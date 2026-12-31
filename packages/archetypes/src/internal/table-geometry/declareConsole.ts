@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
+import type { AutoMovieArchetypeConsole } from "../models/furniture/AutoMovieArchetypeConsole";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

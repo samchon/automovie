@@ -72,6 +72,75 @@ describe("divideSweepRows", () => {
     }
   });
 
+  /** Draw one line of a wall that slides along X over a millimetre of height. */
+  function slide(wall: (t: number) => number, deviation: number): { readonly places: number[]; readonly drawn: number[] } {
+    const told = divideSweepRows({
+      round: false, marks: [0, 1],
+      place: (at) => {
+        const origin = { x: wall(at), y: at / 1000, z: 0 };
+        return {
+          frame: { origin, normal: { x: 0, y: 1, z: 0 }, x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 0, z: 1 } },
+          loops: [[{ x: 0, y: 0 }]],
+          lift: () => origin,
+        };
+      },
+    }, deviation);
+    return { places: told.map(({ at }) => at), drawn: told.map(({ loops }) => loops[0]![0]!.x) };
+  }
+
+  test("draws a wall that runs back past both of its ends to its full reach", () => {
+    // x = 0.3 (10t³ - 15t⁴ + 6t⁵) - 0.2t has the slope 9 t²(1 - t)² - 0.2, which vanishes where
+    // t (1 - t) = sqrt(0.2) / 3. The wall first runs back by 23 mm and later passes its end by as
+    // much, while its middle and quarters stay within a millimetre of the endless line through
+    // both ends.
+    const wall = (t: number): number => 0.3 * t * t * t * (10 - 15 * t + 6 * t * t) - 0.2 * t;
+    const turn: number = (1 - Math.sqrt(1 - (4 * Math.sqrt(0.2)) / 3)) / 2;
+    const deviation: number = 1e-3;
+    const { places, drawn } = slide(wall, deviation);
+    assert.ok(wall(turn) < -0.022);
+    assert.ok(Math.abs(Math.min(...drawn) - wall(turn)) <= deviation);
+    assert.ok(Math.abs(Math.max(...drawn) - wall(1 - turn)) <= deviation);
+    // The first turn lies between 1/8 and 1/4. Neither endpoint reaches it
+    // within a millimetre, but their midpoint does. The other turn mirrors it.
+    assert.ok(wall(1 / 8) - wall(turn) > deviation);
+    assert.ok(wall(1 / 4) - wall(turn) > deviation);
+    assert.ok(wall(3 / 16) - wall(turn) <= deviation);
+    assert.deepEqual(places, [0, 1 / 8, 3 / 16, 1 / 4, 1 / 2, 3 / 4, 13 / 16, 7 / 8, 1]);
+  });
+
+  test("draws a wall that runs back only between its end and its first quarter", () => {
+    // x = c t (t - 1/4) (20 - 16t) / 3 is 0 at both 0 and 1/4, c/2 at the middle and c at both
+    // 3/4 and 1, so every probe lies on the chord. Its slope vanishes where t (1 - t) = 5/48.
+    const turn: number = (1 - Math.sqrt(7 / 12)) / 2;
+    const deviation: number = 1e-3;
+    for (const c of [0.3, -0.3]) {
+      const wall = (t: number): number => (c * t * (t - 0.25) * (20 - 16 * t)) / 3;
+      const { places, drawn } = slide(wall, deviation);
+      const reach: readonly number[] = [wall(turn), wall(1 - turn)];
+      assert.ok(Math.abs(wall(turn)) > 0.028);
+      assert.ok(Math.abs(Math.min(...drawn) - Math.min(...reach)) <= deviation);
+      assert.ok(Math.abs(Math.max(...drawn) - Math.max(...reach)) <= deviation);
+      // Both ends of the first quarter are at zero. Its midpoint reaches
+      // the turn within a millimetre, as does the reflected midpoint at the other end.
+      assert.ok(Math.abs(wall(1 / 8) - wall(turn)) <= deviation);
+      assert.deepEqual(places, [0, 1 / 8, 1 / 4, 1 / 2, 3 / 4, 7 / 8, 1]);
+    }
+    // A wall whose slope never turns back stands on its two ends alone.
+    assert.deepEqual(slide((t) => 0.3 * t, deviation).places, [0, 1]);
+  });
+
+  test("draws a wall that first advances and then passes its start between probes", () => {
+    // Both roots after the start lie between the first quarter and the middle.
+    // At 3/8 the wall is 2.109375 mm behind its start, though all probes are ahead.
+    const wall = (t: number): number => t * (t - 0.3) * (t - 0.45);
+    const deviation: number = 1e-3;
+    for (const path of [wall, (t: number): number => wall(1 - t)]) {
+      const { drawn } = slide(path, deviation);
+      assert.ok(Math.min(...drawn) <= -0.002109375 + deviation);
+      assert.equal(Math.max(...drawn), wall(1));
+    }
+  });
+
   test("reads each place once and tells every ring as it was read", () => {
     const swelling = prepareSweep({ sweep: {
       spine: {

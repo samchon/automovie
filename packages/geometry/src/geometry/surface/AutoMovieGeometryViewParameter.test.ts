@@ -76,4 +76,83 @@ describe("AutoMovieGeometryViewParameter", (): void => {
     assert.equal(AutoMovieGeometryViewParameter.jet(angleParam, 0), null);
     assert.equal(AutoMovieGeometryViewParameter.transferJet(angleParam, undefined, -5), null);
   });
+
+  test("guarantees O(1) per-call evaluation, boundary tolerances, prepare isolation, and edit/undo parity", (): void => {
+    const rawAngle: IAutoMovieConstructionOutlineParameter = {
+      type: "angle",
+      bottom: 10,
+      top: 110,
+    };
+    const preparedRes = AutoMovieGeometryViewParameter.prepare(rawAngle);
+    assert.equal(preparedRes.success, true);
+    if (!preparedRes.success || preparedRes.value === undefined) return;
+    assert.notEqual(preparedRes.value, rawAngle);
+    assert.deepEqual(preparedRes.value, rawAngle);
+
+    // Endpoint tolerance admits tiny outside roundoff and clamps at() cleanly, while farther throws.
+    const tinyBelow: number = 10 - 1e-13;
+    assert.equal(AutoMovieGeometryViewParameter.contains(preparedRes.value, tinyBelow), true);
+    assert.equal(
+      AutoMovieGeometryViewParameter.at(preparedRes.value, tinyBelow),
+      AutoMovieGeometryViewParameter.at(preparedRes.value, 10),
+    );
+    assert.equal(AutoMovieGeometryViewParameter.contains(preparedRes.value, 9), false);
+    assert.throws(() => AutoMovieGeometryViewParameter.at(preparedRes.value, 9));
+
+    // O(1) property reads on parameter descriptor across repeated probes.
+    let propReads: number = 0;
+    const observedParam: IAutoMovieConstructionOutlineParameter = new Proxy(preparedRes.value, {
+      get(target, prop, receiver) {
+        ++propReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const probeStation: number = 60;
+    const x = AutoMovieGeometryViewParameter.at(observedParam, probeStation);
+    const invS = AutoMovieGeometryViewParameter.station(observedParam, x);
+    const rep = AutoMovieGeometryViewParameter.jetRepresentable(observedParam, probeStation);
+    const j = AutoMovieGeometryViewParameter.jet(observedParam, probeStation);
+    const invJ = AutoMovieGeometryViewParameter.inverseJet(observedParam, probeStation);
+    const trJ = AutoMovieGeometryViewParameter.transferJet(observedParam, observedParam, probeStation);
+    assert.ok(propReads <= 40);
+    assert.ok(Math.abs(invS - probeStation) <= 1e-11);
+    assert.equal(rep, true);
+    assert.deepEqual(trJ, [1, 0]);
+
+    // Edit-then-undo parity across all parameter operations.
+    const editedAngle: IAutoMovieConstructionOutlineParameter = {
+      type: "angle",
+      bottom: 10,
+      top: 210,
+    };
+    const editedPrepared = AutoMovieGeometryViewParameter.prepare(editedAngle);
+    const restoredPrepared = AutoMovieGeometryViewParameter.prepare({
+      type: "angle",
+      bottom: 10,
+      top: 110,
+    });
+    assert.equal(editedPrepared.success, true);
+    assert.equal(restoredPrepared.success, true);
+    if (editedPrepared.success && restoredPrepared.success) {
+      assert.notEqual(
+        AutoMovieGeometryViewParameter.at(editedPrepared.value, probeStation),
+        x,
+      );
+      assert.equal(AutoMovieGeometryViewParameter.at(restoredPrepared.value, probeStation), x);
+      assert.equal(AutoMovieGeometryViewParameter.station(restoredPrepared.value, x), invS);
+      assert.deepEqual(AutoMovieGeometryViewParameter.jet(restoredPrepared.value, probeStation), j);
+      assert.deepEqual(
+        AutoMovieGeometryViewParameter.inverseJet(restoredPrepared.value, probeStation),
+        invJ,
+      );
+      assert.deepEqual(
+        AutoMovieGeometryViewParameter.transferJet(
+          restoredPrepared.value,
+          restoredPrepared.value,
+          probeStation,
+        ),
+        trJ,
+      );
+    }
+  });
 });

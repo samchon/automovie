@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigStrength,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 
 /** Where a pair of road wheels stands and what it is called. */
 export interface ICartWheelPair {

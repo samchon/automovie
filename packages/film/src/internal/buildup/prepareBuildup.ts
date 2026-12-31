@@ -9,30 +9,34 @@ import type {
 export function prepareBuildup(
   buildup: IAutoMovieBuildup,
 ): IAutoMovieResult<IAutoMovieBuildup.IPrepared, IAutoMovieConstraintError, null> {
-  const stages: IAutoMovieBuildup.IStage[] = buildup.stages.map(
-    ({ id, label }) => ({ id, label }),
-  );
-  const parts: IAutoMovieBuildup.IPart[] = buildup.parts.map(
-    ({ pattern, enters, leaves }) => ({ pattern, enters, leaves }),
-  );
+  const stages: IAutoMovieBuildup.IStage[] = new Array(buildup.stages.length);
   const positions: Map<string, number> = new Map();
-  for (let index: number = 0; index < stages.length; ++index) {
-    const entry: IAutoMovieBuildup.IStage = stages[index]!;
-    if (positions.has(entry.id))
+  for (let index: number = 0; index < buildup.stages.length; ++index) {
+    const { id, label }: IAutoMovieBuildup.IStage = buildup.stages[index]!;
+    if (positions.has(id))
       return refuse(
-        "type", `buildup.stages[${index}].id`, entry.id,
+        "type", `buildup.stages[${index}].id`, id,
         "A unique stage id.",
-        `Build-up stage "${entry.id}" is declared twice`,
+        `Build-up stage "${id}" is declared twice`,
         "Give each stage a distinct id.",
       );
-    positions.set(entry.id, index);
+    positions.set(id, index);
+    stages[index] = { id, label };
   }
 
-  const partCount: number = parts.length;
+  const partCount: number = buildup.parts.length;
+  const parts: IAutoMovieBuildup.IPart[] = new Array(partCount);
   const enterIndices: Int32Array = new Int32Array(partCount);
   const leaveIndices: Int32Array = new Int32Array(partCount);
   for (let index: number = 0; index < partCount; ++index) {
-    const part: IAutoMovieBuildup.IPart = parts[index]!;
+    const { pattern, enters: rawEnters, leaves: rawLeaves }: IAutoMovieBuildup.IPart =
+      buildup.parts[index]!;
+    const part: IAutoMovieBuildup.IPart = {
+      pattern,
+      enters: rawEnters,
+      leaves: rawLeaves,
+    };
+    parts[index] = part;
     const enters: number | undefined =
       part.enters === null ? -1 : positions.get(part.enters);
     const leaves: number | undefined =

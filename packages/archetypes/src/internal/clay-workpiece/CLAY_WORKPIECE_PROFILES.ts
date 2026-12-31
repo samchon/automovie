@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import type { AutoMovieArchetypeClayWorkpiece } from "../models/props/household/AutoMovieArchetypeClayWorkpiece";
 
 /** The turn of the wall from its foot to its belly, and the lip's rounding. */
 const FOOT = {

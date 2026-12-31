@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshCrossingQuery, AutoMovieGeometryMeshFollow } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -12,13 +12,16 @@ import { settleLoose } from "../loose-simulation/settleLoose";
 import { SIDES, finger, tube } from "../test/bentTube";
 import { measureGarmentStretch } from "./measureGarmentStretch";
 import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
-import { prepareGarmentFollow } from "./prepareGarmentFollow";
-import { prepareGarmentSheet } from "./prepareGarmentSheet";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
+import { readSheetLattice } from "./readSheetLattice";
 
-test("the one solver of sheets brings a sleeve to rest on a finger that has bent twice", (): void => {
+test.each(["mesh", "fixed"])("the one solver of sheets brings a sleeve to rest on a finger that has bent twice (%s)", (spacing): void => {
   const [straight, bent, sleeve] = [finger(false), finger(true), tube(0.01, 2, 28, false)];
-  const follow = prepareGarmentFollow(straight);
+  // Keep the original starting shape and its work limit alongside the support-derived binding.
+  const lattice = spacing === "mesh"
+    ? readSheetLattice(straight)
+    : { cell: 0.022, detour: 0.004, home: 0.05 };
+  const follow = AutoMovieGeometryMeshFollow.prepare(straight, undefined, undefined, lattice);
   assert.ok(follow.success);
   const carry = follow.value(sleeve.positions);
   assert.ok(carry.success);
@@ -33,14 +36,14 @@ test("the one solver of sheets brings a sleeve to rest on a finger that has bent
     flat: Float64Array.from(sleeve.flat.flatMap(({ x, y }) => [x, y])),
     rest: begin,
   };
-  const request = requestGarment(cloth, thickness, raiseObstacles([{ ...bent, clearance }], thickness), [], [], { x: 0, y: 0, z: 0 });
+  const request = requestGarment(cloth, thickness, raiseObstacles([{ ...bent, clearance }], thickness), [], [], { x: 0, y: 0, z: 0 }, 0.5);
   // Cloth rubs on what carries it. Without that a sleeve that fits loosely creeps along the finger until nothing draws it.
   const props = { ...request, contacts: request.contacts.map((one) => ({ ...one, response: { type: "meets", friction: 0.5, restitution: 0 } as const })) };
   const report = createFindingReport("sleeve");
   const budget = { left: props.most };
   const { state: { places }, rests } = settleLoose(prepareLoose(report, props), budget, true);
 
-  const touch = prepareGarmentTouch(prepareGarmentSheet(bent.indices, bent.positions.length / 3), bent.positions);
+  const touch = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(bent.indices, bent.positions.length / 3), bent.positions);
   const place: Float64Array = new Float64Array(8);
   const gaps: readonly number[] = Array.from({ length: places.length / 3 }, (_, point) =>
     touch.any(places[3 * point]!, places[3 * point + 1]!, places[3 * point + 2]!, 0.01, place));

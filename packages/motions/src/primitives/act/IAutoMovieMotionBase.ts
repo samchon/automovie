@@ -1,5 +1,6 @@
 import type {
   IAutoMovieStagingBase,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingValue,
 } from "@automovie/interface";
 
@@ -38,7 +39,7 @@ export namespace IAutoMovieMotionBase {
      *
      * @minimum 0
      */
-    readonly before: number;
+    readonly before: IAutoMovieStagingNumber;
 
     /**
      * The joints.

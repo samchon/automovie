@@ -3,9 +3,11 @@ import type {
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedSet,
+  IAutoMovieResolvedStatement,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IMeasureSource } from "./IMeasureSource";
 import type { ITrack } from "./ITrack";
 
 /** One measure of a statement with everything that it names already found. */
@@ -31,6 +33,8 @@ export type IMeasureReader =
       readonly direction: keyof IAutoMovieDirections;
       /** Number of the moment from which surfaces lie on each other, or -1 where the frames meet. */
       readonly surfaces: number;
+      /** Relation whose material point replaces the named site on a cord. */
+      readonly along?: IAutoMovieResolvedStatement;
       /** Frame pair prepared for the exact interval of this question, shared by its directions. */
       readonly track?: ITrack;
     }
@@ -58,6 +62,8 @@ export type IMeasureReader =
       readonly a: IAutoMovieResolvedSet;
       readonly b: IAutoMovieResolvedSet;
       readonly inside: boolean;
+      /** A passage already reading these same sets over this interval of this motion. */
+      readonly source?: IMeasureSource;
     }
   | { readonly type: "cover"; readonly of: IAutoMovieResolvedFrame; readonly on: IAutoMovieResolvedFrame }
   | { readonly type: "volume"; readonly of: IAutoMovieResolvedSet; readonly plane: IAutoMovieResolvedFrame }

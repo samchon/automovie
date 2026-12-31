@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -61,12 +61,12 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average man": M_AVERAGE_PARAM
     const usual = prepareHumanLimbTube(thumb.skin, ...bones, body);
     // At a bend the quadratic centre line joins the two bone midpoints.
     // The distal joint controls it, while the skin ends on the tip itself.
-    const centre = V.combine([[1 / 8, proximal!], [3 / 4, distal!], [1 / 8, tip!]]);
+    const centre = AutoMovieGeometrySolidVector.combine([[1 / 8, proximal!], [3 / 4, distal!], [1 / 8, tip!]]);
     for (const share of [0.95, 1.05]) {
       const thumbBreadth = body.thumbBreadth * share;
       const tube = prepareHumanLimbTube(thumb.skin, ...bones, { ...body, thumbBreadth });
       const { side, origin } = tube.frame(2);
-      const across = Array.from({ length: 360 }, (_, turn) => V.dot(V.sub(tube.at(2, turn), origin), side));
+      const across = Array.from({ length: 360 }, (_, turn) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(tube.at(2, turn), origin), side));
       assert.ok(Math.abs(Math.max(...across) - Math.min(...across) - thumbBreadth) <= 0.1);
       assert.ok(Math.abs(girthOf(tube, 2) - 0.338 * body.handCircumference) < 0.5);
       assert.deepEqual(distal, joints.leftThumbDistal);

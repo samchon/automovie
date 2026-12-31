@@ -16,19 +16,22 @@ import type { IMotionRow } from "./IMotionRow";
  */
 export function prepareMotionRows(
   motion: IAutoMovieStagedMotion,
-): () => IMotionRow | null {
-  let row: IMotionRow | null | undefined;
-  return (): IMotionRow | null => {
-    if (row !== undefined) return row;
+): (source?: IAutoMovieStagedMotion, cut?: number) => IMotionRow | null {
+  const readers = new Map<IAutoMovieStagedMotion, IMotionRow | null>();
+  return (requested, cut): IMotionRow | null => {
+    const source: IAutoMovieStagedMotion = requested ?? motion;
+    const found = readers.get(source);
+    if (found !== undefined) return found;
     const { value: reader }: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> =
-      AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      AutoMovieKinematicsMotionPlaying.prepare({ motion: source });
     const known: Map<number, IAutoMovieStagedSample> = new Map();
-    row = reader && ((second: number): IAutoMovieStagedSample => {
+    const row: IMotionRow | null = reader && ((second: number): IAutoMovieStagedSample => {
       const sample: IAutoMovieStagedSample = known.get(second) ??
-        reader.read({ second });
+        reader.read({ second, side: second === cut ? "left" : "right" });
       known.set(second, sample);
       return sample;
     });
+    readers.set(source, row);
     return row;
   };
 }

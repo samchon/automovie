@@ -4,7 +4,8 @@ import type { IAutoMovieFluidDomain } from "@automovie/interface";
 import type { IFluidAxis } from "./IFluidAxis";
 import type { IFluidReplay } from "./IFluidReplay";
 import { active } from "./active";
-import { pushFluidFace, pushFluidFaces } from "./pushFluidFaces";
+import { pushFluidFace } from "./pushFluidFace";
+import { pushFluidFaces } from "./pushFluidFaces";
 
 /**
  * Advance a replay from its held step to `ticks` on the Arakawa C grid with
@@ -47,7 +48,7 @@ export function advanceFluidReplay(
   const strideX: number = columns + 1;
 
   const { depth, velocityX, velocityZ } = replay;
-  const work = (replay.work ??= {
+  replay.work ??= {
     fluxX: new Float64Array(velocityX.length),
     fluxZ: new Float64Array(velocityZ.length),
     donorX: new Int32Array(velocityX.length),
@@ -69,7 +70,8 @@ export function advanceFluidReplay(
     activeCount: 0,
     workStep: -1,
     stamp: 0,
-  });
+  };
+  const work = replay.work;
   const {
     fluxX,
     fluxZ,
@@ -134,10 +136,10 @@ export function advanceFluidReplay(
         const westFace: number = rowFace + column;
         if (
           depth[cell]! > 0 ||
-          velocityX[westFace]! !== 0 ||
-          velocityX[westFace + 1]! !== 0 ||
-          velocityZ[cell]! !== 0 ||
-          velocityZ[cell + columns]! !== 0
+          (velocityX[westFace]!) !== 0 ||
+          (velocityX[westFace + 1]!) !== 0 ||
+          (velocityZ[cell]!) !== 0 ||
+          (velocityZ[cell + columns]!) !== 0
         )
           activeCells[count++] = cell;
       }
@@ -501,10 +503,10 @@ export function advanceFluidReplay(
         depth[cell] = nextDepth;
         if (
           nextDepth > 0 ||
-          velocityX[westFace]! !== 0 ||
-          velocityX[westFace + 1]! !== 0 ||
-          velocityZ[cell]! !== 0 ||
-          velocityZ[cell + columns]! !== 0
+          (velocityX[westFace]!) !== 0 ||
+          (velocityX[westFace + 1]!) !== 0 ||
+          (velocityZ[cell]!) !== 0 ||
+          (velocityZ[cell + columns]!) !== 0
         )
           activeCells[nextActiveCount++] = cell;
       }
@@ -667,10 +669,10 @@ export function advanceFluidReplay(
         depth[cell] = nextDepth;
         if (
           nextDepth > 0 ||
-          velocityX[westFace]! !== 0 ||
-          velocityX[westFace + 1]! !== 0 ||
-          velocityZ[southFace]! !== 0 ||
-          velocityZ[southFace + columns]! !== 0
+          (velocityX[westFace]!) !== 0 ||
+          (velocityX[westFace + 1]!) !== 0 ||
+          (velocityZ[southFace]!) !== 0 ||
+          (velocityZ[southFace + columns]!) !== 0
         )
           activeCells[nextActiveCount++] = cell;
       }

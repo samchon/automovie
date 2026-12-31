@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -100,19 +100,19 @@ describe("SupportLoadSolver4x4 and prepareLoadSearch", (): void => {
   });
 
   test("exercises carry/reach/loads with repeated bearings, opposite reaches, infeasible demand, and open rays", (): void => {
-    const up = V.create(0, 1, 0);
-    const tangentX = V.create(1, 0, 0);
+    const up = AutoMovieGeometryVector3.create(0, 1, 0);
+    const tangentX = AutoMovieGeometryVector3.create(1, 0, 0);
     const mu: number = 0.5;
     const inv: number = 1 / Math.hypot(1, mu);
     const cone = { normal: up, tangent: tangentX, cosine: inv, sine: mu * inv, reach: "cone" as const, pull: 0 };
     // Repeated identical bearing at (-0.2, 0, 0) + opposite corner (+0.3, 0, 0.2) + (-0.1, 0, -0.2).
     const bearings: readonly IBearing[] = [
-      { arm: V.create(-0.2, 0, 0), ...cone },
-      { arm: V.create(-0.2, 0, 0), ...cone },
-      { arm: V.create(0.3, 0, 0.2), ...cone },
-      { arm: V.create(-0.1, 0, -0.2), ...cone },
+      { arm: AutoMovieGeometryVector3.create(-0.2, 0, 0), ...cone },
+      { arm: AutoMovieGeometryVector3.create(-0.2, 0, 0), ...cone },
+      { arm: AutoMovieGeometryVector3.create(0.3, 0, 0.2), ...cone },
+      { arm: AutoMovieGeometryVector3.create(-0.1, 0, -0.2), ...cone },
     ];
-    const push = V.create(0, 1, 0);
+    const push = AutoMovieGeometryVector3.create(0, 1, 0);
     const demand = Float64Array.of(0, 1, 0, 0);
     const search = prepareLoadSearch(bearings, push, demand, 0.5);
     const carried = search.carry();
@@ -128,20 +128,20 @@ describe("SupportLoadSolver4x4 and prepareLoadSearch", (): void => {
     const loads = search.loads();
     let fy: number = 0;
     for (let i: number = 0; i < bearings.length; ++i) {
-      const f = V.create(loads[3 * i]!, loads[3 * i + 1]!, loads[3 * i + 2]!);
-      assert.ok(V.dot(f, up) >= -1e-9, "non-negative normal load");
+      const f = AutoMovieGeometryVector3.create(loads[3 * i]!, loads[3 * i + 1]!, loads[3 * i + 2]!);
+      assert.ok(AutoMovieGeometryVector3.dot(f, up) >= -1e-9, "non-negative normal load");
       fy += f.y;
     }
     assert.ok(Math.abs(fy - 1) < 1e-6, `sum fy=${fy}`);
 
     // Infeasible downward demand on upward-only floor -> carry().success === false.
-    const infeasible = prepareLoadSearch(bearings, V.create(0, -1, 0), Float64Array.of(0, -1, 0, 0), 0.5);
+    const infeasible = prepareLoadSearch(bearings, AutoMovieGeometryVector3.create(0, -1, 0), Float64Array.of(0, -1, 0, 0), 0.5);
     assert.equal(infeasible.carry().success, false);
 
     // Unbounded adhesive bearings (`reach: "space"`) yield open ray on reach.
     const glued: readonly IBearing[] = [
-      { arm: V.create(-0.2, 0, 0), normal: up, tangent: tangentX, cosine: 0, sine: 1, reach: "space", pull: 0 },
-      { arm: V.create(0.2, 0, 0), normal: up, tangent: tangentX, cosine: 0, sine: 1, reach: "space", pull: 0 },
+      { arm: AutoMovieGeometryVector3.create(-0.2, 0, 0), normal: up, tangent: tangentX, cosine: 0, sine: 1, reach: "space", pull: 0 },
+      { arm: AutoMovieGeometryVector3.create(0.2, 0, 0), normal: up, tangent: tangentX, cosine: 0, sine: 1, reach: "space", pull: 0 },
     ];
     const openSearch = prepareLoadSearch(glued, push, demand, 0.2);
     assert.equal(openSearch.carry().success, true);

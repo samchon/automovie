@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import { HUMAN_PORE } from "./HUMAN_PORE";
@@ -62,13 +62,13 @@ export function sampleHumanPores(
         const squared: number = dxy2 + dz * dz;
         if (squared >= best) continue;
         best = squared;
-        depth = U.smoothstepBetween(0, 1, mixHash(hxyz + seedD));
+        depth = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, mixHash(hxyz + seedD));
       }
     }
   }
   return depth === 0
     ? 0
-    : -HUMAN_PORE.depthMm * depth * (1 - U.smoothstepBetween(FLOOR, RADIUS, Math.sqrt(best)));
+    : -HUMAN_PORE.depthMm * depth * (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(FLOOR, RADIUS, Math.sqrt(best)));
 }
 
 /** Pore sphere radius `sqrt(3 A / (2 pi))` for the mean section area, millimetres. */

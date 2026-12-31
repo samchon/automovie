@@ -12,6 +12,7 @@ import { HUMAN_MEASURE_ROWS } from "./HUMAN_MEASURE_ROWS";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import { holdHumanMeasure } from "./holdHumanMeasure";
+import { prepareHumanMeasureLinks } from "./prepareHumanMeasureLinks";
 import { prepareHumanMeasureSystem } from "./prepareHumanMeasureSystem";
 import { shiftHumanMeasure } from "./shiftHumanMeasure";
 
@@ -167,6 +168,7 @@ function shoulderDrop(
 ): readonly [intercept: number, slope: number] {
   if (known.cervicaleHeight !== undefined && known.acromialHeight !== undefined)
     return [known.cervicaleHeight - known.acromialHeight, 0];
+  const links = known.stature === undefined ? undefined : prepareHumanMeasureLinks(HUMAN_MEASURE_TABLE[sex]);
   const { rows: entries, byName } = HUMAN_MEASURE_ROWS[sex];
   const sites: HumanMeasureName[] = [];
   const size: number = entries[0]!.loadings.length;
@@ -177,7 +179,7 @@ function shoulderDrop(
       sites.push(name);
       // The forward estimate subtracts growth before centring every
       // observation. The unknown breadth has the same intercept at zero.
-      const intercept: number = -shiftHumanMeasure(name, sex, known.stature, ageYears) -
+      const intercept: number = -shiftHumanMeasure(name, sex, known.stature, ageYears, links) -
         mean;
       loadings.forEach((loading, i): void => {
         right0[i]! += (loading * intercept) / spread / own;
@@ -191,9 +193,10 @@ function shoulderDrop(
     // The breadth and the three heights are bones, which learn of flesh only as far as the survey reaches.
     const value: number = holdHumanMeasure(
       name,
-      stated - shiftHumanMeasure(name, sex, known.stature, ageYears),
+      stated - shiftHumanMeasure(name, sex, known.stature, ageYears, links),
       sex,
       known.stature,
+      links,
     );
     loadings.forEach((loading, i): void => {
       right0[i]! += (loading * (value - mean)) / spread / own;
@@ -209,7 +212,7 @@ function shoulderDrop(
     if (fixed !== undefined) return [fixed, 0];
     const { mean, spread, loadings } = byName[name];
     return [
-      mean + shiftHumanMeasure(name, sex, known.stature, ageYears) + spread * dot(loadings, traits0),
+      mean + shiftHumanMeasure(name, sex, known.stature, ageYears, links) + spread * dot(loadings, traits0),
       spread * dot(loadings, traits1),
     ];
   };

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
+import type { AutoMovieArchetypeStageMatchlock } from "../models/weapons/AutoMovieArchetypeStageMatchlock";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { MATCHLOCK_SIZES } from "../firearm-geometry/MATCHLOCK_SIZES";
 import type { IStagePeriodGunPartBuild } from "../stage-prop-geometry/IStagePeriodGunPartBuild";
@@ -21,7 +21,7 @@ export function declareMatchlockPart(
     matchlockPieces(
       { ...MATCHLOCK_SIZES, ...params.lock },
       MEASURE.less(sized.size.length, sized.size.barrel),
-      build.release * build.triggerTravel,
+      MEASURE.times(build.release, build.triggerTravel),
     ),
   );
 }

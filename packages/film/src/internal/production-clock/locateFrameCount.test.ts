@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { locateFrameCount } from "./exactFrameCount";
+import { locateFrameCount } from "./locateFrameCount";
 import { prepareFrameClock } from "./prepareFrameClock";
 import { readClock } from "./readClock";
 
@@ -27,9 +27,15 @@ describe("locateFrameCount", (): void => {
     secondsCalls = 0;
     const interiorHit = locateFrameCount(counted, interiorSecond, "floor");
     assert.deepEqual(interiorHit, { frame: 10, exact: false });
-    const singleSearchCalls: number = secondsCalls;
-    // One bracketed search checks ~3 boundaries rather than running two full searches.
-    assert.ok(singleSearchCalls <= 6, `secondsCalls=${singleSearchCalls}`);
+    assert.ok(secondsCalls <= 3, `secondsCalls=${secondsCalls}`);
+    for (const count of [8, 16]) {
+      secondsCalls = 0;
+      for (let i: number = 1; i <= count; ++i) {
+        const inside = (base.seconds(i)! + base.seconds(i + 1)!) / 2;
+        assert.deepEqual(locateFrameCount(counted, inside, "floor"), { frame: i, exact: false });
+      }
+      assert.ok(secondsCalls <= 3 * count, `${count} searches used ${secondsCalls} boundaries`);
+    }
 
     // Positive control: readClock().step advances from interior and exact frames accurately.
     const clock = readClock();

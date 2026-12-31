@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryPatchNetwork as Network } from "../../geometry/surface/AutoMovieGeometryPatchNetwork";
+import type { AutoMovieGeometryPatchNetwork } from "../../geometry/surface/AutoMovieGeometryPatchNetwork";
 
 /**
  * Each free curve flips the parity of the one or two patches using it.
@@ -6,7 +6,7 @@ import type { AutoMovieGeometryPatchNetwork as Network } from "../../geometry/su
  * A closed component with an odd root has no admissible assignment.
  */
 export function evenPatchCounts(
-  { curves, patches }: Network.IInput,
+  { curves, patches }: AutoMovieGeometryPatchNetwork.IInput,
   uses: readonly (readonly number[])[],
 ): { raised: number[]; refused?: number } {
   const outside = patches.length;

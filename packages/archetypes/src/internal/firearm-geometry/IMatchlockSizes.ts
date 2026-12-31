@@ -1,3 +1,5 @@
+import type { IAutoMovieModelLine } from "@automovie/interface";
+
 /** The build of a matchlock's lock, metres and degrees. */
 export interface IMatchlockSizes {
   /** The serpentine's pivot off the barrel's line toward `-X` and behind the breech. */
@@ -26,6 +28,9 @@ export interface IMatchlockSizes {
 
   /** The match cord's radius. */
   cord: number;
+
+  /** Measured properties of the loose tail. Without them it stays rigid in the jaw. */
+  matter?: IAutoMovieModelLine.IMatter;
 
   /** How far the cord runs back from the jaw, and how far it sinks there. */
   tail: number;

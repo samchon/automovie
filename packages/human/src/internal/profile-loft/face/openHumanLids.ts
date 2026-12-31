@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -13,17 +13,17 @@ import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
 import { shareHumanHeadMean } from "../../head/head-anatomy/shareHumanHeadMean";
 import { HUMAN_LID_CREASE } from "./HUMAN_LID_CREASE";
-import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
+import { HUMAN_LID_FILM } from "./HUMAN_LID_FILM";
 import type { IHumanLidChord } from "./IHumanLidChord";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
+import { fitHumanLidMargin } from "./fitHumanLidMargin";
 import { nearHumanLidMargin } from "./nearHumanLidMargin";
+import type { prepareHumanFeatures } from "./prepareHumanFeatures";
 
 /**
  * Height of the intercanthal axis against the pupil centre, as a share of the
- * fissure's length. Placing the intercanthal line just below the pupil centre
- * keeps the resting lower lid margin tangent to the inferior corneal limbus
- * (`MRD2 <= limbusRadius`, zero inferior scleral show) while giving a natural
- * `MRD1 ≈ 4.3–5.4 mm` upper lid margin reflex distance (Farkas 1994; Bobrow et al.).
+ * fissure's length. ESTIMATE: the line lies just below the pupil centre.
+ * The actual clearances depend on the measured fissure, tilt and globe.
  */
 const CORNERS: number = -0.019;
 /**
@@ -35,19 +35,21 @@ const CORNERS: number = -0.019;
 const TILT: readonly [women: number, men: number] = [2.4, 0.8];
 /**
  * How far the skin goes back in the crease of the upper lid where the person states none, as a share of the fissure's length.
- * ESTIMATE: ~1.7 mm supratarsal sulcus depth on a 30–31 mm adult fissure so the pretarsal plate and overhanging preseptal fold read clearly across adults when scaled by fissure length.
+ * ESTIMATE: ~1.56 mm supratarsal sulcus depth on a 30–31 mm adult fissure so the pretarsal plate and overhanging preseptal fold read clearly across adults while staying clear of the recessed orbital skull.
  */
-const CREASE_DEPTH: number = 0.056;
+const CREASE_DEPTH: number = 0.052;
+/**
+ * @reference [Garcia et al.](https://pubmed.ncbi.nlm.nih.gov/31188037/),
+ * [results](https://www.academia.edu/80634808/Lower_Eyelid_Contour_in_Graves_Orbitopathy):
+ * in primary gaze the lowest point lay 2.1 ± 1.04 mm temporal to the pupil in
+ * 43 controls (27 women, 16 men, age 38.3 ± 11.1 years).
+ * ESTIMATE: scale the mean offset with a 30 mm opening before applying tilt.
+ * Taper it with the product of the two spans so neither corner can be crossed.
+ */
+const LOWER_OFFSET: number = 4 * 2.1 / 30;
 /** Shares of the fissure's height over and under the intercanthal line. */
 const UPPER: number = 0.508;
 const LOWER: number = 0.492;
-/**
- * Course of the margins in a coordinate centred on the pupil. Skew retains
- * the difference in curvature at the medial and lateral corners, while unit fullness
- * converges cleanly to finite acute canthal angles without blunt horizontal notches.
- */
-const SKEW: number = 1.056;
-const FULLNESS: number = 1;
 /**
  * The margin's front edge stands this far off the eyeball in the corners and in
  * the middle of each lid: the lashes' edge of the upper lid lies further out, and
@@ -85,28 +87,88 @@ const BREADTH = {
 export function openHumanLids(
   eye: AutoMovieVector3Tuple,
   sex: IAutoMovieHumanBodyMeasures["sex"],
-  { face }: { readonly face: Pick<IAutoMovieHumanFace, "eyePair" | "eyeGlobe" | "intercanthalWidth"> },
+  identity: ILidIdentity,
   side: "left" | "right" = "left",
   notes?: IAutoMovieConstructionDiagnostic[],
+  features?: ReturnType<typeof prepareHumanFeatures>,
+  precision: number = 1,
 ): IHumanLidOpening {
+  if (!features) return measure(eye, sex, identity, side, notes, precision).opening;
+  let measured: IMeasuredLids | undefined;
+  const anatomical = (): IHumanLidOpening => {
+    measured ??= measure(eye, sex, identity, side, notes, precision);
+    return measured.opening;
+  };
+  let distance: ReturnType<typeof fitHumanLidMargin>;
+  const drawn = features.draw("lids", side, eye, anatomical, (part) => {
+    const valid: boolean = Number.isFinite(part.radius) && Number.isFinite(part.axial) && part.half.every(Number.isFinite) &&
+      Number.isFinite(part.crease.depth) && part.crease.depth >= 0 &&
+      (part.crease.depth === 0 || Number.isFinite(part.crease.height)) &&
+      part.eye.every((value, i) => value === eye[i]) && part.radius > 0 && part.axial > 0 &&
+      part.half[0] > 0 && part.half[1] > 0 &&
+      part.under > 0 && part.under < part.lap && part.lap < 1;
+    if (valid && part.margin !== measured?.opening.margin)
+      distance = fitHumanLidMargin(part, measured?.opening);
+    return valid;
+  });
+  if (!measured || drawn === measured.opening) return drawn;
+  const original = measured.opening;
+  const inheritBreadth: boolean = drawn.breadth === original.breadth;
+  const inheritBeside: boolean = drawn.beside === original.beside;
+  if (!inheritBreadth && !inheritBeside) return drawn;
+  const fittedMargin = (opening: IHumanLidOpening): IHumanLidOpening => {
+    const read = distance;
+    if (!inheritBeside || !read) return opening;
+    return { ...opening, beside: (left, up) => read(left, up, opening.breadth) };
+  };
+  if (inheritBreadth && drawn.crease === original.crease) return fittedMargin(drawn);
+  const depth: number = drawn.crease.depth;
+  const height: number = depth === 0 ? 0 : drawn.crease.height;
+  if (inheritBreadth && depth !== 0 && depth === original.crease.depth &&
+    height === original.crease.height) return fittedMargin(drawn);
+  const crease = { height, depth };
+  const fitted = measured.support(crease, inheritBreadth ? undefined : drawn.breadth);
+  return fittedMargin({
+    ...drawn,
+    crease,
+    creaseSupport: fitted.creaseSupport,
+    breadth: fitted.breadth,
+    beside: inheritBeside ? fitted.beside : drawn.beside,
+  });
+}
+
+interface ILidIdentity {
+  readonly face: Pick<IAutoMovieHumanFace, "eyePair" | "eyeGlobe" | "intercanthalWidth">;
+}
+
+type Support = Required<Pick<IHumanLidOpening, "breadth" | "beside" | "creaseSupport">>;
+
+interface IMeasuredLids {
+  readonly opening: IHumanLidOpening;
+  readonly support: (crease: IHumanLidOpening["crease"], breadth?: IHumanLidOpening["breadth"]) => Support;
+}
+
+function measure(
+  eye: AutoMovieVector3Tuple,
+  sex: IAutoMovieHumanBodyMeasures["sex"],
+  { face }: ILidIdentity,
+  side: "left" | "right",
+  notes: IAutoMovieConstructionDiagnostic[] | undefined,
+  precision: number,
+): IMeasuredLids {
+  const own = face.eyePair[side];
   const {
     palpebralFissureLength: length, palpebralFissureHeight: height,
     canthalTilt = TILT[sex === "female" ? 0 : 1],
-    creaseHeight = shareHumanHeadMean(sex, "lidCreaseHeight", "lidFissureLength") *
-      length, creaseDepth = CREASE_DEPTH *
-      length,
-  } = face.eyePair[side];
+    creaseDepth = CREASE_DEPTH * length,
+  } = own;
   const rise: number = AutoMovieGeometryMath.tan(canthalTilt * Math.PI / 180);
   // An absent crease has no fold or support to sample. Its dormant height
   // must not widen the lid or move the junction on the brow.
-  const foldHeight: number = creaseDepth === 0 ? 0 : creaseHeight;
-  const upward: number = Math.max(
-    BREADTH.up * length,
-    (foldHeight + OVER * length) / LAP,
-    // Leave the crease itself clear of the shared strip, even on a
-    // high fold. Both the head and the lid read this same breadth.
-    (foldHeight + HUMAN_LID_CREASE * length) / UNDER,
-  );
+  const foldHeight: number = creaseDepth === 0
+    ? 0
+    : own.creaseHeight ?? shareHumanHeadMean(sex, "lidCreaseHeight", "lidFissureLength") * length;
+
   const inside: number = face.intercanthalWidth / 2 - eye[0];
   const globe = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
   const { radial } = globe;
@@ -135,7 +197,7 @@ export function openHumanLids(
     const sclera: number = deep - Math.max(0, off - bend) * slope;
     const medial: number = CARUNCLE *
       length *
-      U.smoothstepBetween(0, 1, (centre - left - length / 4) / (length / 4));
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (centre - left - length / 4) / (length / 4));
     return Math.max(sclera, dome(radius, off)) + medial;
   };
   const line = (share: number, across: number): number => length * CORNERS +
@@ -152,7 +214,7 @@ export function openHumanLids(
     },
     0,
     length,
-    CORNER_ERROR,
+    CORNER_ERROR * precision,
   );
   const middle: readonly [number, number] = [
     inside + across / 2,
@@ -162,23 +224,25 @@ export function openHumanLids(
   // The vertical measurement passes through the pupil (Gao et al., figure 1).
   // In this frame its abscissa is zero. The two corners can be at unequal
   // distances from it even for a horizontal fissure of a symmetric face.
-  const skew = (share: number): number =>
-    AutoMovieGeometryMath.pow(Math.min(1, Math.max(0, share)), SKEW);
-  const pupil: number = skew(-inside / across);
+  const pupil: number = -inside / across;
   if (inside >= 0 || inside + across <= 0) notes?.push({
     node: side === "left" ? "lids" : "lids.right",
     contract: "the pupil lies strictly between the canthi",
     detail: `The margins run from ${inside} to ${inside + across} mm relative to the pupil. The ${height} mm height is drawn across the arch instead.`,
   });
-  const fullness = (share: number): number => {
-    const at: number = skew(share);
-    // Rescale the odds at / (1 - at) so the pupil maps to 1/2, preserving
-    // both ends and a smooth arch. Where no pupil crosses the aperture the
-    // surveyed profile alone defines its course.
-    const medial: number = at * (1 - pupil);
-    const lateral: number = (1 - at) * pupil;
-    const t: number = pupil > 0 && pupil < 1 ? medial / (medial + lateral) : at;
-    return AutoMovieGeometryMath.pow(Math.max(0, 4 * t * (1 - t)), FULLNESS);
+  const span: number = Math.max(0, pupil * (1 - pupil));
+  const lowerPeak: number = pupil + LOWER_OFFSET * span;
+  // At the pupil the lower arch reaches span / (span + (lowerPeak - pupil)^2).
+  // Normalize there so the prescribed vertical aperture stays exact.
+  const lowerScale: number = 1 + LOWER_OFFSET * LOWER_OFFSET * span;
+  const fullness = (share: number, peak: number): number => {
+    const at: number = AutoMovieGeometryMath.clampUnitInterval(share);
+    const arch: number = at * (1 - at);
+    if (span === 0 || arch === 0) return 4 * arch;
+    // This denominator is linear in at. Each arch has its own horizontal
+    // tangent before tilt and stays strictly concave for nearHumanLidMargin.
+    const offset: number = at - peak;
+    return arch / (arch + offset * offset);
   };
   const level = (
     share: number,
@@ -187,13 +251,13 @@ export function openHumanLids(
     low: number,
   ): number =>
     line(share, across) +
-      course * (lid === "upper" ? UPPER * height - low : low / 2 - LOWER * height);
+      course * (lid === "upper" ? UPPER * height - low : lowerScale * (low / 2 - LOWER * height));
   const edge = (
     share: number,
     lid: "upper" | "lower",
     inner: boolean,
   ): AutoMovieVector3Tuple => {
-    const course: number = fullness(share);
+    const course: number = fullness(share, lid === "upper" ? pupil : lowerPeak);
     const [medial, lateral]: readonly [number, number] = inner
       ? [SHORTER.inside * length, SHORTER.outside * length]
       : [0, 0];
@@ -201,18 +265,11 @@ export function openHumanLids(
     const up: number = level(share, course, lid, inner ? LOWERED * length : 0);
     const corner: number = CORNER.inside + share * (CORNER.outside - CORNER.inside);
     const off: number = inner
-      ? FILM
+      ? HUMAN_LID_FILM
       : length * (corner + (LASHES[lid] - corner) * course);
     return [left, up, shell(radial + off, left, up)];
   };
-  const breadth: IHumanLidOpening["breadth"] = (left, up) => {
-    const size: number = AutoMovieGeometryMath.hypot(left, up) || 1;
-    const ratio: number = left / size;
-    const aside: number = ratio * ratio;
-    return aside * length * (left < 0 ? BREADTH.inside : BREADTH.outside) +
-      (1 -
-      aside) * (up > 0 ? upward : BREADTH.down * length);
-  };
+
   // Share the two canthi. Walk the lower margin backwards to close the
   // perimeter, keeping the upper margin first for ties.
   const rim: [number, number][] = new Array(2 * POINTS);
@@ -220,48 +277,55 @@ export function openHumanLids(
     const share: number = (1 -
       AutoMovieGeometryMath.cos(Math.PI * i / POINTS)) /
       2;
-    const course: number = fullness(share);
     const x: number = inside + share * across;
-    rim[i] = [x, level(share, course, "upper", 0)];
+    rim[i] = [x, level(share, fullness(share, pupil), "upper", 0)];
     if (i > 0 && i < POINTS)
-      rim[2 * POINTS - i] = [x, level(share, course, "lower", 0)];
+      rim[2 * POINTS - i] = [x, level(share, fullness(share, lowerPeak), "lower", 0)];
   }
   const segment = (x: number, y: number, end: number, high: number): IHumanLidChord => {
     const dx: number = end - x;
     const dy: number = high - y;
     return { x, y, dx, dy, squared: dx * dx + dy * dy };
   };
+  const lowX: number = inside + across * lowerPeak;
   const segments: IHumanLidChord[] = rim.flatMap(([x, y], i) => {
     const [end, high] = rim[(i + 1) % rim.length]!;
-    // Include the pupil station used by the lid loft. In a level eye
-    // the normal at this extremum is exactly vertical.
-    if (x * end < 0) {
-      const at: number = level(-inside / across, 1, i < POINTS ? "upper" : "lower", 0);
-      return [segment(x, y, 0, at), segment(0, at, end, high)];
+    // Include the pupil station of the loft and both extrema of a level
+    // eye. The lower arc runs from the temporal corner towards the nose.
+    const chords: IHumanLidChord[] = [];
+    if (i >= POINTS && x > lowX && lowX > end && span > 0) {
+      const low: number = level(lowerPeak, 1, "lower", 0);
+      chords.push(segment(x, y, lowX, low));
+      x = lowX;
+      y = low;
     }
-    return [segment(x, y, end, high)];
+    if (x * end < 0) {
+      const lid = i < POINTS ? "upper" : "lower";
+      const at: number = level(pupil, fullness(pupil, lid === "upper" ? pupil : lowerPeak), lid, 0);
+      chords.push(segment(x, y, 0, at));
+      x = 0;
+      y = at;
+    }
+    chords.push(segment(x, y, end, high));
+    return chords;
   });
-  return {
-    eye,
-    radius: radial,
-    axial: derived.axial,
-    shell,
-    middle,
-    breadth,
-    lap: LAP,
-    under: UNDER,
-    crease: { height: foldHeight, depth: creaseDepth },
-    cornea: (radius, left, up) =>
-      dome(radius, AutoMovieGeometryMath.hypot(left, up)),
-    limbus: (radius) => globe.cornealRadius + (radius - radial),
-    margin: (share, lid) => edge(share, lid, false),
-    beside: (left, up) => {
+  // A calibrated crease changes the return to the brow and the head
+  // recess together. Both read the original chords and pupil position.
+  function support(
+    { depth, height: creaseHeight }: IHumanLidOpening["crease"],
+    supplied?: IHumanLidOpening["breadth"],
+  ): Support {
+    // Let the support and its stations return together to the uncreased
+    // section. ESTIMATE: one part in a thousand of the fissure (about a
+    // tenth of a lid cell) resolves the fold enough to place its stations.
+    const creaseSupport: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, length / 1000, depth);
+    const breadth: IHumanLidOpening["breadth"] = supplied ?? lidBreadth(length, creaseHeight, creaseSupport);
+    const beside: IHumanLidOpening["beside"] = (left, up) => {
       const share: number = (left - inside) / across;
       let vertical: number = Infinity;
       if (share >= 0 && share <= 1) {
-        const course: number = fullness(share);
-        const high: number = level(share, course, "upper", 0);
-        const low: number = level(share, course, "lower", 0);
+        const high: number = level(share, fullness(share, pupil), "upper", 0);
+        const low: number = level(share, fullness(share, lowerPeak), "lower", 0);
         if (up <= high && up >= low) return 0;
         // The analytic margin at this abscissa closes the small crescent
         // between the actual opening and its polygon.
@@ -275,11 +339,64 @@ export function openHumanLids(
       // Keep the direction of the closest margin throughout: switching
       // the breadth to vertical at equal distances makes a step.
       return Math.min(vertical, Math.sqrt(x * x + y * y)) / breadth(x, y);
-    },
+    };
+    if (!supplied && across > 0 && length > 0 && height > 0) {
+      // Fullness is in [0, 1]. Both analytic margins and every chord
+      // therefore lie between the two corner levels padded by the arch.
+      // The directional breadth is a convex blend of axial breadths.
+      const inner = line(0, across);
+      const outer = line(1, across);
+      const low = Math.min(inner, outer) - lowerScale * LOWER * height;
+      const high = Math.max(inner, outer) + UPPER * height;
+      const end = inside + across;
+      const width = Math.max(BREADTH.inside * length, BREADTH.outside * length, BREADTH.down * length, breadth(0, 1));
+      const guard = 64 * Number.EPSILON * Math.max(1, width, Math.abs(inside), Math.abs(end), Math.abs(low), Math.abs(high));
+      beside.outside = (left, up, lap) => {
+        const pad = lap * width + guard;
+        return left < inside - pad || left > end + pad || up < low - pad || up > high + pad;
+      };
+    }
+    return { breadth, beside, creaseSupport };
+  }
+  const crease = { height: foldHeight, depth: creaseDepth };
+  const opening: IHumanLidOpening = {
+    eye,
+    radius: radial,
+    axial: derived.axial,
+    shell,
+    middle,
+    ...support(crease),
+    lap: LAP,
+    under: UNDER,
+    crease,
+    cornea: (radius, left, up) =>
+      dome(radius, AutoMovieGeometryMath.hypot(left, up)),
+    limbus: (radius) => globe.cornealRadius + (radius - radial),
+    margin: (share, lid) => edge(share, lid, false),
     half: [across / 2, height / 2],
     inner: (share, lid) => edge(share, lid, true),
   };
+  return { opening, support };
 }
+
+/** The brow must clear the visible fold before the shared strip starts. */
+function lidBreadth(length: number, height: number, creaseSupport: number): IHumanLidOpening["breadth"] {
+  const plain: number = BREADTH.up * length;
+  const raised: number = creaseSupport === 0 ? plain : Math.max(
+    plain,
+    (height + OVER * length) / LAP,
+    (height + HUMAN_LID_CREASE * length) / UNDER,
+  );
+  const upward: number = creaseSupport === 1 ? raised : plain + creaseSupport * (raised - plain);
+  return (left, up) => {
+    const size: number = AutoMovieGeometryMath.hypot(left, up) || 1;
+    const ratio: number = left / size;
+    const aside: number = ratio * ratio;
+    return aside * length * (left < 0 ? BREADTH.inside : BREADTH.outside) +
+      (1 - aside) * (up > 0 ? upward : BREADTH.down * length);
+  };
+}
+
 /**
  * From this share of their breadth on the lids go under the skin of the head, which itself goes under them inside the smaller share.
  * Between both they lie in one skin over 2.0 to 4.0 mm on a fissure of 30 mm. The rows of the head lie 2.4 mm apart, and a narrower

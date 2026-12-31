@@ -119,6 +119,34 @@ describe("evaluateImplicitProjection64", () => {
     }
   });
 
+  test("finds and proves the crossing for a seed far from the origin", () => {
+    const far = 1e9;
+    const out = evaluateImplicitProjection64({
+      ...plane, point: [far - 1.5, far, -far], direction: [1, 0, 0], partials: [[0, 1, 0]], target: { value: 4, partials: [0] }, maxCurvature: 2,
+      field: (p) => sphere([p[0] - far, p[1] - far, p[2] + far]),
+    });
+    // Eight epsilons of the seed's coordinate tell places apart there, 1.8e-6.
+    near([out.offsetMm], [-0.5], 2e-6);
+    assert.equal(out.proven, true);
+  });
+
+  test("tells what a failed search proves", () => {
+    // The ray at height y passes the sphere of radius 2 on a tangent at y = 2 and misses it above.
+    const at = (y: number, maxCurvature?: number): Record<string, unknown> => failure({
+      ...plane, point: [-5, y, 0], direction: [1, 0, 0], partials: [[0, 1, 0]], target: { value: 4, partials: [0] }, field: sphere,
+      ...(maxCurvature === undefined ? {} : { maxCurvature }),
+    });
+    const touched = at(2, 2);
+    assert.equal(touched.reason, "level-touched-without-crossing");
+    near([touched.touchedOffsetMm as number], [5], 1e-6);
+    assert.match(touched.qualification as string, /two crossings closer than that may exist/);
+    const missed = at(2.1, 2);
+    assert.equal(missed.reason, "no-crossing-in-domain");
+    assert.equal(missed.touchedOffsetMm, null);
+    assert.match(missed.qualification as string, /^No crossing exists on the ray/);
+    assert.match(at(2.1).qualification as string, /^No bound on the second derivative was stated/);
+  });
+
   test("reports a direction along the level as without a crossing, with its ray samples", () => {
     const report = failure({ ...plane, direction: [1, 0, 0] });
     assert.equal(report.reason, "no-crossing-in-domain");

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
+import { AutoMovieArchetypeSeatbeltTongue } from "../../templates/vehicles/AutoMovieArchetypeSeatbeltTongue";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -8,7 +8,7 @@ const tongue = (
     Record<AutoMovieArchetypeSeatbeltTongue.Dimension, number>
   > = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeSeatbeltTongue.create({
+  AutoMovieArchetypeSeatbeltTongue.part({
     ...AutoMovieArchetypeSeatbeltTongue.REFERENCE,
     ...changes,
   });

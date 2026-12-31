@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import type { AutoMovieArchetypeCraftTool } from "../models/props/tool/AutoMovieArchetypeCraftTool";
 
 /** Each craft tool dimension's unit. */
 export const CRAFT_TOOL_UNITS: Readonly<

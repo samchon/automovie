@@ -60,7 +60,7 @@ export function sdkWalk(props: sdkWalk.IProps): IAutoMovieStagingGroup {
     named: [
       {
         frame: on(person),
-        in: stood(on(person), moment("start")),
+        in: stood(on(person), from),
         place: { y },
         spread: { distance: 0.03, angle: 8 },
       },
@@ -69,6 +69,9 @@ export function sdkWalk(props: sdkWalk.IProps): IAutoMovieStagingGroup {
   // A longer step brings the hips lower.
   const lowered: number = -0.015 - 0.11 * stride ** 2;
   const swing: number = ((1 - SHARED) * seconds) / 2;
+  const zero = { type: "held", value: 0 } as const;
+  // A sole bearing across its patch can turn on the floor but cannot tip through it.
+  const flat = { ...near(10), turnX: zero, turnZ: zero };
 
   return AutoMovieMotionPassage.course({
     id, from,
@@ -79,21 +82,34 @@ export function sdkWalk(props: sdkWalk.IProps): IAutoMovieStagingGroup {
       const sole: AutoMovieMotionPassage.ICourse.IContact = {
         a: step < 1 ? floor : footprint(gone(step), step),
         b: on(person, `${side(step)}Sole`),
-        hold: step < 1 ? kept(from) : near(10),
+        hold: step < 1 ? kept(from) : flat,
         from: lands, to: null, sets: null,
       };
       if (step > steps - 2) return [sole];
       if (step < 0) return [{ ...sole, to: "off1" }];
-      // The heel comes up while the other foot swings by.
-      return [{ ...sole, to: `mid${step + 1}` }, {
-        a: floor, b: on(person, `${side(step)}ToePads`),
-        hold: { ...kept(step < 1 ? from : moment(`${id}/${lands}`)), turnX: { type: "bounded", least: -10, most: 45 } },
-        from: `mid${step + 1}`, to: `off${step + 2}`, sets: null,
+      // The pads are on a separate link. Their landing pose need not be on the floor.
+      // They meet it as the sole leaves, then keep that spot while the heel rises.
+      const transfer = moment(`${id}/mid${step + 1}`);
+      return [{ ...sole, to: transfer }, {
+        a: along(gone(step)), b: on(person, `${side(step)}ToePads`),
+        hold: {
+          ...kept(transfer), y: zero, turnZ: zero,
+          turnX: { type: "bounded", least: -10, most: 10 },
+        },
+        from: transfer, to: `off${step + 2}`, sets: lands,
       }];
     }),
     balanced: [{ bodies: [person], from: "begin", to: "off1" }, { bodies: [person], from: "stands", to: null }],
     beats: [
-      beat("off1", LOAD, {}),
+      beat("off1", LOAD, {
+        sets: "begin",
+        named: [{
+          frame: { type: "mass", bodies: [person] },
+          in: facing(on(person, "rightSole")),
+          place: { x: 0, z: 0 },
+          spread: { distance: 0.04, angle: 8 },
+        }],
+      }),
       ...each.flatMap((step): readonly IBeat[] => {
         const passing = hips((middle(step - 1) + middle(step)) / 2, lowered + 0.025);
         return [
@@ -104,7 +120,7 @@ export function sdkWalk(props: sdkWalk.IProps): IAutoMovieStagingGroup {
               frame: facing(on(person, `${side(step)}Sole`)), in: footprint((gone(step - 2) + gone(step)) / 2, step),
               place: { x: 0, y: 0.05, z: 0 }, spread: { distance: 0.03, angle: 20 },
             }],
-            sets: step === 1 ? "off1" : null,
+            sets: `off${step}`,
           }),
           beat(`land${step}`, swing, hips(middle(step), lowered)),
         ];

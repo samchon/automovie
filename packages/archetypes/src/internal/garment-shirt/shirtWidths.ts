@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { sectionArc } from "../garment-pattern/sectionArc";
 
 type Formula = IAutoMovieGarmentDeclaration.Formula;
@@ -25,7 +25,7 @@ const FACES = ["front", "back"] as const;
  *   than the waist, its one level
  */
 export function shirtWidths(
-  params: Shirt.IDraft,
+  params: AutoMovieArchetypeShirt.IDraft,
   side: "left" | "right",
 ): readonly Figure[] {
   const quarter = {
@@ -33,22 +33,30 @@ export function shirtWidths(
     back: side === "left" ? "backLeft" : "backRight",
   } as const;
   const eased = (
-    arcs: Shirt.IParams["chest"],
-    ease: Shirt.IQuarters,
+    arcs: AutoMovieArchetypeShirt.IParams["chest"],
+    ease: AutoMovieArchetypeShirt.IQuarters,
     face: "front" | "back",
   ): Formula => ({
     type: "sum",
     values: [sectionArc(arcs, quarter[face]), ease[quarter[face]]],
   });
+  const targets = (
+    level: string,
+    arcs: AutoMovieArchetypeShirt.IParams["chest"],
+    ease: AutoMovieArchetypeShirt.IQuarters,
+  ): Figure[] => FACES.map((face) => ({
+    id: `${level}.eased.${quarter[face]}`,
+    value: eased(arcs, ease, face),
+  }));
   // What both faces have over the chest together, halved.
-  const run = (arcs: Shirt.IParams["chest"], ease: Shirt.IQuarters): Formula => ({
+  const run = (level: string): Formula => ({
     type: "product",
     values: [
       0.5,
       {
         type: "sum",
         values: FACES.flatMap((face): Formula[] => [
-          eased(arcs, ease, face),
+          `${level}.eased.${quarter[face]}`,
           { type: "product", values: [-1, `${side}.chest.${face}`] },
         ]),
       },
@@ -63,17 +71,20 @@ export function shirtWidths(
   }));
   const { levels } = params;
   return [
+    ...targets("chest", params.chest, params.chestEase),
     ...FACES.map((face) => ({
       id: `${side}.chest.${face}`,
-      value: eased(params.chest, params.chestEase, face),
+      value: `chest.eased.${quarter[face]}`,
     })),
-    { id: `${side}.hip.out`, value: run(params.hip, params.hipEase) },
+    ...targets("hip", params.hip, params.hipEase),
+    { id: `${side}.hip.out`, value: run("hip") },
     ...levels.flatMap(({ drop, arcs, ease }, i): Figure[] => [
       {
         id: `${side}.level${i}.height`,
         value: { type: "sum", values: ["underarm", { type: "product", values: [-1, drop] }] },
       },
-      { id: `${side}.level${i}.out`, value: run(arcs, ease) },
+      ...targets(`level${i}`, arcs, ease),
+      { id: `${side}.level${i}.out`, value: run(`level${i}`) },
       ...widths(`level${i}`),
     ]),
     {

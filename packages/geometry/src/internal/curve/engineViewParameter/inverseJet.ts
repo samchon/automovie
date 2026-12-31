@@ -1,5 +1,8 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
+import { angleGapDifference } from "./angleGapDifference";
+import { rootDistance } from "./rootDistance";
+
 /**
  * First two derivatives of station in the selected coordinate.
  *
@@ -16,10 +19,12 @@ export function inverseJet(
         ? station - parameter.pole
         : parameter.pole - station;
     if (distance < 0) return null;
-    return [2 * Math.sqrt(distance), parameter.end === "bottom" ? 2 : -2];
+    return [2 * rootDistance(distance, station, parameter.pole), parameter.end === "bottom" ? 2 : -2];
   }
-  const a: number = station - parameter.bottom;
-  const b: number = parameter.top - station;
+  const { bottom, top } = parameter;
+  const a: number = station - bottom;
+  const b: number = top - station;
   if (a < 0 || b < 0) return null;
-  return [Math.sqrt(a) * Math.sqrt(b), (b - a) / 2];
+  const delta: number = angleGapDifference(station, bottom, top, a, b);
+  return [Math.sqrt(a) * Math.sqrt(b), delta === 0 ? 0 : -delta / 2];
 }

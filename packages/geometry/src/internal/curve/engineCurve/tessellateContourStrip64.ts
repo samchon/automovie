@@ -8,30 +8,7 @@ import { createBinaryMinHeap } from "../../priority-queue/createBinaryMinHeap";
 import type { IContourEdgeRowsUse } from "./IContourEdgeRowsUse";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
 import { prepareContourWalk64 } from "./prepareContourWalk64";
-
-/** Compute triangle area directly from scalar coordinates without tuple allocations. */
-function triangleArea(
-  p: AutoMovieVector3Tuple,
-  q: AutoMovieVector3Tuple,
-  r: AutoMovieVector3Tuple,
-): number {
-  const px: number = p[0],
-    py: number = p[1],
-    pz: number = p[2];
-  const ux: number = q[0] - px,
-    uy: number = q[1] - py,
-    uz: number = q[2] - pz;
-  const vx: number = r[0] - px,
-    vy: number = r[1] - py,
-    vz: number = r[2] - pz;
-  return (
-    hypotBinary64(
-      uy * vz - uz * vy,
-      uz * vx - ux * vz,
-      ux * vy - uy * vx,
-    ) / 2
-  );
-}
+import { triangleCrossLength64 } from "./triangleCrossLength64";
 
 /** Emit a periodic triangle strip between two area-spanning walks. */
 export function tessellateContourStrip64(
@@ -44,7 +21,14 @@ export function tessellateContourStrip64(
   ) => void,
   identity?: (point: AutoMovieVector3Tuple) => string | undefined,
   observe?: (observation: IAutoMovieObservation) => void,
+  maxSolves?: number,
 ): void {
+  // One solve per state of the four-state grid bounds the search in the
+  // size of its DP table. A slit can require multiple successive exclusions
+  // of the same tile in different paths. Exhaustion proves no impossibility.
+  const limit = maxSolves ?? 4 * (rawA.length + 1) * (rawB.length + 1);
+  if (!Number.isSafeInteger(limit) || limit < 1)
+    throw new RangeError("A contour search needs a positive integer solve limit.");
   let dpCalls: number = 0,
     expandedConflicts: number = 0,
     peakQueue: number = 0;
@@ -78,27 +62,37 @@ export function tessellateContourStrip64(
   const n: number = a.length;
   const m: number = b.length;
   const stride: number = m + 1;
+  // Twice the area of each step's triangle. A step that leaves the grid stays
+  // Infinity.
   const areas: Float64Array = new Float64Array((n + 1) * stride * 2).fill(
     Infinity,
   );
-  for (let i: number = 0; i <= n; i++) {
-    const ai: AutoMovieVector3Tuple = a[i === n ? 0 : i]!;
-    const aiNext: AutoMovieVector3Tuple = a[i + 1 === n ? 0 : i + 1]!;
-    const rowBase: number = i * stride;
-    for (let j: number = 0; j <= m; j++) {
-      const bj: AutoMovieVector3Tuple = b[j === m ? 0 : j]!;
-      const cell2: number = (rowBase + j) * 2;
-      if (i < n) {
-        const value: number = triangleArea(ai, aiNext, bj);
-        if (value >= 0) areas[cell2] = value;
-      }
-      if (j < m) {
-        const bjNext: AutoMovieVector3Tuple = b[j + 1 === m ? 0 : j + 1]!;
-        const value: number = triangleArea(ai, bjNext, bj);
-        if (value >= 0) areas[cell2 + 1] = value;
-      }
+  for (let i: number = 0; i < n; i++) {
+    const [px, py, pz]: AutoMovieVector3Tuple = a[i]!;
+    const [nx, ny, nz]: AutoMovieVector3Tuple = a[i + 1 === n ? 0 : i + 1]!;
+    for (let j: number = 0; j < m; j++) {
+      const [qx, qy, qz]: AutoMovieVector3Tuple = b[j]!;
+      const [rx, ry, rz]: AutoMovieVector3Tuple = b[j + 1 === m ? 0 : j + 1]!;
+      const cell2: number = (i * stride + j) * 2;
+      areas[cell2] = triangleCrossLength64(px, py, pz, nx, ny, nz, qx, qy, qz);
+      areas[cell2 + 1] = triangleCrossLength64(
+        px,
+        py,
+        pz,
+        rx,
+        ry,
+        rz,
+        qx,
+        qy,
+        qz,
+      );
     }
   }
+  // The last row and column of the grid repeat the first across the seam.
+  for (let i: number = 0; i < n; i++)
+    areas[(i * stride + m) * 2] = areas[i * stride * 2]!;
+  for (let j: number = 0; j < m; j++)
+    areas[(n * stride + j) * 2 + 1] = areas[j * 2 + 1]!;
   interface Path {
     tiles: [
       AutoMovieVector3Tuple,
@@ -236,7 +230,9 @@ export function tessellateContourStrip64(
       for (let k: number = 0; k < tileCount; ++k) all[k] = k;
       return fail(all, reason);
     }
-    const faces: Map<string, number> = new Map();
+    const packFaceNumeric: boolean = edgeStride <= 2_097_151;
+    const faceStrideBig: bigint = packFaceNumeric ? 0n : BigInt(edgeStride);
+    const faces: Map<number | bigint, number> = new Map();
     const edges: Map<number, IContourEdgeRowsUse> = new Map();
     const links: Map<number, Map<number, Set<number>>> = new Map();
     for (let ti: number = 0; ti < tileCount; ti++) {
@@ -244,7 +240,7 @@ export function tessellateContourStrip64(
       const id0: number = node(tile[0]);
       const id1: number = node(tile[1]);
       const id2: number = node(tile[2]);
-      // Reuse precomputed step area instead of recomputing triangleArea per tile.
+      // The step already holds its triangle's area.
       const measure: number = areas[steps[ti]!]!;
       if (id0 === id1 || id1 === id2 || id0 === id2 || measure <= 0)
         fail([ti], "A contour tiling has a repeated or unresolved-area face");
@@ -267,7 +263,9 @@ export function tessellateContourStrip64(
         s0 = s1;
         s1 = tmp;
       }
-      const face: string = `${s0},${s1},${s2}`;
+      const face: number | bigint = packFaceNumeric
+        ? (s0 * edgeStride + s1) * edgeStride + s2
+        : (BigInt(s0) * faceStrideBig + BigInt(s1)) * faceStrideBig + BigInt(s2);
       const previous: number | undefined = faces.get(face);
       if (previous !== undefined)
         fail([previous, ti], "A contour tiling repeats a sheet face");
@@ -444,6 +442,13 @@ export function tessellateContourStrip64(
       if (!insertedStep) nextForbidden[wi] = step;
       const key: string = nextForbidden.join(",");
       if (visited.has(key)) continue;
+      if (dpCalls >= limit) {
+        diagnostics.add(
+          `Contour solve limit ${limit} reached. The minimum-area strip remains unqualified.`,
+        );
+        publish(initial, false);
+        return;
+      }
       visited.add(key);
       const next: Path | undefined = solve(nextForbidden);
       if (next !== undefined) push(next);

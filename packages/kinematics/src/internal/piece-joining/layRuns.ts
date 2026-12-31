@@ -30,9 +30,11 @@ export function layRuns(
   );
   if (laid.length === 0) return pieces;
   const overlays = groupPieces(laid);
-  const originals = groupPieces(pieces);
+  const originals = pieces.some(({ parted }) => parted?.length) || laid.some(({ parted }) => parted?.length)
+    ? groupPieces(pieces)
+    : null;
   const off: ReadonlyMap<number, NonNullable<IAutoMovieResolvedPieces["parted"]>> = new Map(
-    [...overlays].map(([body, own]) => {
+    !originals ? [] : [...overlays].map(([body, own]) => {
       const below = originals.get(body) ?? [];
       const moved = own.flatMap(({ parted = [] }) => parted);
       if (moved.length === 0 && !below.some(({ parted }) => parted?.length))
@@ -57,7 +59,9 @@ export function layRuns(
   const find = new Map(
     [...overlays].map(([body, list]) => [body, indexOverlays(list)]),
   );
-  return pieces.flatMap(layOn).map((one) => {
+  const joined = pieces.flatMap(layOn);
+  if (!originals) return joined;
+  return joined.map((one) => {
     const parted = off.get(one.body) ?? [];
     return parted.length === 0
       ? one
@@ -70,48 +74,66 @@ export function layRuns(
     const { start, end }: IAutoMovieMotionInterval = one.interval;
     const own = find.get(one.body)?.(one.interval) ?? [];
     if (own.length === 0) return [one];
-    if (start === end)
-      return [own.sort(indexOverlays.byPriority).reduce((
-      below,
-      item,
-    ) => cover(below, item.piece), one)];
+    if (start === end) {
+      own.sort(indexOverlays.byPriority);
+      return [coverAll(one, own, null)];
+    }
     const borders = secondsWithin(
       one.interval,
       own.flatMap(({ start, end }) => [start, end]),
     );
     let next = 0;
-    let active: indexOverlays.IOverlay[] = [];
-    return borders.slice(1).map((to, index) => {
-      const interval = { start: borders[index]!, end: to };
-      while (next < own.length && own[next]!.start <= interval.start)
+    const active: indexOverlays.IOverlay[] = [];
+    const result: IAutoMovieResolvedPieces[] = [];
+    for (let index = 1; index < borders.length; ++index) {
+      const to = borders[index]!;
+      const interval = { start: borders[index - 1]!, end: to };
+      // Drop expired overlays in place while preserving priority order.
+      let write = 0;
+      for (let read = 0; read < active.length; ++read) {
+        const item = active[read]!;
+        if (item.end >= to) active[write++] = item;
+      }
+      active.length = write;
+      let added = false;
+      while (next < own.length && own[next]!.start <= interval.start) {
         active.push(own[next++]!);
-      active = active.filter((item) => item.end >= to);
-      return active.sort(indexOverlays.byPriority).reduce(
-        (below, item) => cover(below, cutPieces(item.piece, interval)),
-        cutPieces(one, interval),
-      );
-    });
+        added = true;
+      }
+      if (added && active.length > 1) active.sort(indexOverlays.byPriority);
+      const base = cutPieces(one, interval);
+      result.push(active.length === 0 ? base : coverAll(base, active, interval));
+    }
+    return result;
   }
 }
 
-/** Take what a run states, and the rest from below it. */
-function cover(
+/** Apply all active runs in priority order onto `below` with a single coordinate/still allocation. */
+function coverAll(
   below: IAutoMovieResolvedPieces,
-  run: IAutoMovieResolvedPieces,
+  runs: readonly indexOverlays.IOverlay[],
+  interval: IAutoMovieMotionInterval | null,
 ): IAutoMovieResolvedPieces {
-  const root = run.place === null
-    ? {}
-    : { holder: run.holder, place: run.place, attitude: run.attitude };
-  return {
-    ...below,
-    ...root,
-    coordinates: below.coordinates.map(
-      (curve, coordinate): IAutoMovieStagedCurve | null => run.coordinates[coordinate] ?? curve,
-    ),
-    still: below.still.map(
-      (value, coordinate) => ((run.coordinates[coordinate] ?? null) === null
-        ? value
-        : run.still[coordinate]!),
-    ),
-  };
+  let holder = below.holder;
+  let place = below.place;
+  let attitude = below.attitude;
+  const coordinates: (IAutoMovieStagedCurve | null)[] = below.coordinates.slice();
+  const still: Float64Array = below.still.slice();
+  for (let i = 0; i < runs.length; ++i) {
+    const piece = runs[i]!.piece;
+    const run = interval === null ? piece : cutPieces(piece, interval);
+    if (run.place !== null) {
+      holder = run.holder;
+      place = run.place;
+      attitude = run.attitude;
+    }
+    for (let c = 0; c < coordinates.length; ++c) {
+      const over = run.coordinates[c] ?? null;
+      if (over !== null) {
+        coordinates[c] = over;
+        still[c] = run.still[c]!;
+      }
+    }
+  }
+  return { ...below, holder, place, attitude, coordinates, still };
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
@@ -20,7 +21,7 @@ export function isBodyStillOn(
   start: number,
   end: number,
 ): boolean {
-  if (body.placements.length === 0) return false;
+  if (start > end || body.placements.length === 0) return false;
   for (let i: number = 0; i < body.loose.length; ++i) {
     const loose = body.loose[i]!;
     if (loose.interval.end >= start && loose.interval.start <= end)
@@ -38,11 +39,23 @@ export function isBodyStillOn(
       if (s >= start && s <= end) return false;
     }
   }
-  for (let i: number = 0; i < body.placements.length; ++i) {
+  let first = 0;
+  let after = body.placements.length;
+  while (first < after) {
+    const middle = Math.floor((first + after) / 2);
+    if (body.placements[middle]!.interval.end < start) first = middle + 1;
+    else after = middle;
+  }
+  let covered = start;
+  let priorPlace: IAutoMovieStagedCurve | undefined;
+  let priorAttitude: IAutoMovieStagedCurve | undefined;
+  let scratch: Float64Array | undefined;
+  for (let i = first; i < body.placements.length; ++i) {
     const placement = body.placements[i]!;
-    if (placement.interval.end < start || placement.interval.start > end)
-      continue;
-    if (placement.type !== "free") return false;
+    const interval = placement.interval;
+    if (interval.start > end) break;
+    if (interval.start > covered || placement.type !== "free") return false;
+    covered = interval.end;
     const placeCurve: IAutoMovieStagedCurve | undefined =
       motion.curves[placement.place];
     const attitudeCurve: IAutoMovieStagedCurve | undefined =
@@ -50,11 +63,20 @@ export function isBodyStillOn(
     if (
       placeCurve === undefined ||
       attitudeCurve === undefined ||
-      !isCurveStillOn(placeCurve, start, end) ||
-      !isCurveStillOn(attitudeCurve, start, end)
+      !isCurveStillOn(placeCurve, Math.max(start, interval.start), Math.min(end, interval.end)) ||
+      !isCurveStillOn(attitudeCurve, Math.max(start, interval.start), Math.min(end, interval.end))
     )
       return false;
+    if (priorPlace && priorAttitude) {
+      // Two sides, each with at most four quaternion components.
+      scratch ??= new Float64Array(8);
+      if (!sameAt(priorPlace, placeCurve, interval.start, scratch) ||
+          !sameAt(priorAttitude, attitudeCurve, interval.start, scratch)) return false;
+    }
+    priorPlace = placeCurve;
+    priorAttitude = attitudeCurve;
   }
+  if (!priorPlace || covered < end) return false;
   for (let i: number = 0; i < body.coordinates.length; ++i) {
     const curveIndex: number = body.coordinates[i]!;
     if (curveIndex < 0) continue;
@@ -64,7 +86,20 @@ export function isBodyStillOn(
   return true;
 }
 
-/** True when every cubic piece of `curve` touching `[start, end]` has zero derivative. */
+/** Opposite quaternion signs still describe the same rotation. */
+function sameAt(left: IAutoMovieStagedCurve, right: IAutoMovieStagedCurve, second: number, scratch: Float64Array): boolean {
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(left, second, "left", scratch);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(right, second, "right", scratch, null, 4);
+  let same = true;
+  let opposite = left.width === 4;
+  for (let i = 0; i < left.width; ++i) {
+    if (scratch[i] !== scratch[i + 4]) same = false;
+    if (scratch[i] !== -scratch[i + 4]!) opposite = false;
+  }
+  return same || opposite;
+}
+
+/** Zero slopes alone do not exclude a jump between two pieces or at the held end. */
 function isCurveStillOn(
   curve: IAutoMovieStagedCurve,
   start: number,
@@ -73,18 +108,23 @@ function isCurveStillOn(
   const { times, coefficients, width, repeats } = curve;
   const pieces: number = times.length - 1;
   if (pieces <= 0) return true;
-  let firstPiece: number = 0;
-  let lastPiece: number = pieces - 1;
-  if (repeats === undefined) {
-    if (end < times[0]! || start > times[pieces]!) return true;
-    firstPiece = findCurvePiece(times, start);
-    if (firstPiece > 0 && times[firstPiece] === start) --firstPiece;
-    lastPiece = findCurvePiece(times, end);
-  }
+  const passes = repeats?.count ?? 1;
+  const last = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, pieces, passes - 1);
+  if (end < times[0]! || start > last) return true;
+  // Compare shifted knots in motion seconds on both sides. Subtracting
+  // the pass duration can round an endpoint past a moving neighbour.
+  const first = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, start, "left", passes);
+  const final = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, end, "right", passes);
+  const across = first.pass !== final.pass;
+  if (across && repeats?.rise.some((rise) => rise !== 0)) return false;
+  const firstPiece = across ? 0 : first.piece;
+  const lastPiece = across ? pieces - 1 : final.piece;
   for (let piece: number = firstPiece; piece <= lastPiece; ++piece) {
     for (let c: number = 0; c < width; ++c) {
       const base: number = 4 * (width * piece + c);
       if (
+        coefficients[base] !== coefficients[4 * (width * firstPiece + c)] ||
+        (curve.terminal && end >= last && curve.terminal[c] !== coefficients[base]) ||
         coefficients[base + 1] !== 0 ||
         coefficients[base + 2] !== 0 ||
         coefficients[base + 3] !== 0
@@ -93,18 +133,4 @@ function isCurveStillOn(
     }
   }
   return true;
-}
-
-function findCurvePiece(times: Float64Array, second: number): number {
-  const pieces: number = times.length - 1;
-  if (second <= times[0]!) return 0;
-  if (second >= times[pieces]!) return pieces - 1;
-  let lo: number = 0;
-  let hi: number = pieces;
-  while (hi - lo > 1) {
-    const mid: number = (lo + hi) >> 1;
-    if (times[mid]! <= second) lo = mid;
-    else hi = mid;
-  }
-  return lo;
 }

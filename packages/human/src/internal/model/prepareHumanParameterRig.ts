@@ -86,6 +86,7 @@ export async function prepareHumanParameterRig(
     success: true,
     value: {
       type: "rebuilt",
+      reason: replace ? "replacement" : stored === null ? "missing" : "invalid",
       address,
       inputDigest,
       size: bytes.byteLength,

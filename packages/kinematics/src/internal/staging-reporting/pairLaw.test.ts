@@ -54,6 +54,77 @@ test("a relation of a rig is missed only beyond the whole tolerance that it decl
   assert.equal(countBreaches(0.2 - 0.0012), 1);
 });
 
+test("a later meeting overrides the same pair even when its two sides are reversed", () => {
+  const { staging } = playStated({
+    end: 1, clearance: null, statements: [],
+    bodies: [{ id: "a", rig: rigOf("a") }, { id: "b", rig: rigOf("b"), place: [0.5, 0, 0] }],
+  });
+  const [one, other] = staging.bodies.map(({ rig }, body): ISolidUnit => ({
+    body, link: 0, numbers: [0], solids: rig.rig.links[0]!.solids,
+  }));
+  const set = (body: number) => ({
+    carried: false, parts: [{ body, links: Int32Array.of(0), solids: new Int32Array() }],
+  });
+  for (const last of ["pass", "solid"] as const) {
+    const pass = { type: "pass" } as const;
+    const solid = { type: "solid" } as const;
+    const laws = last === "solid" ? [pass, solid] : [solid, pass];
+    const meetings = laws.map((law, statement) => ({
+      statement, law, interval: { start: 0, end: 1 },
+      a: set(statement), b: set(1 - statement),
+      bodiesA: new Set([statement]), bodiesB: new Set([1 - statement]),
+    }));
+    const law = pairLaw({
+      staging, second: 0.5, rigs: [[], []], drawn: [[], []], meetings, touches: [],
+    }, one!, other!);
+    if (last === "pass") assert.equal(law, null);
+    else {
+      assert.ok(law && typeof law !== "string");
+      assert.equal(law.type, "solid");
+      assert.equal(law.statement, 1);
+    }
+  }
+});
+
+test("ranked meetings of one pair resolve in any order, and unlike sides that give way resolve to both", (): void => {
+  const { staging } = playStated({
+    end: 1, clearance: null, statements: [],
+    bodies: [{ id: "a", rig: rigOf("a") }, { id: "b", rig: rigOf("b"), place: [0.5, 0, 0] }],
+  });
+  const [one, other] = staging.bodies.map(({ rig }, body): ISolidUnit => ({
+    body, link: 0, numbers: [0], solids: rig.rig.links[0]!.solids,
+  }));
+  const set = (body: number) => ({
+    carried: false, parts: [{ body, links: Int32Array.of(0), solids: new Int32Array() }],
+  });
+  type Stated = Parameters<typeof pairLaw>[0]["meetings"][number];
+  const meeting = (statement: number, law: Stated["law"], rank?: number, turned: boolean = false): Stated => {
+    const sides = turned ? [1, 0] as const : [0, 1] as const;
+    return {
+      statement, law, ...(rank !== undefined && { rank }), interval: { start: 0, end: 1 },
+      a: set(sides[0]), b: set(sides[1]), bodiesA: new Set([sides[0]]), bodiesB: new Set([sides[1]]),
+    };
+  };
+  const read = (...meetings: readonly Stated[]) => {
+    const law = pairLaw({ staging, second: 0.5, rigs: [[], []], drawn: [[], []], meetings, touches: [] }, one!, other!);
+    assert.ok(law && typeof law !== "string");
+    return law;
+  };
+  const near: Stated = meeting(0, { type: "clear", margin: 0.1, yields: "a" }, 1);
+  // A stated rank counts over a later statement without one.
+  for (const order of [[near, meeting(1, { type: "solid" })], [meeting(1, { type: "solid" }), near]])
+    assert.equal(read(...order).statement, 0);
+  // Of one rank the greater distance counts, and as both let the same side give way, that one does.
+  const far: Stated = meeting(1, { type: "clear", margin: 0.2, yields: "b" }, 1, true);
+  for (const order of [[near, far], [far, near]]) {
+    const law = read(...order);
+    assert.deepEqual([law.statement, law.gap, law.yields], [1, 0.2, "a"]);
+  }
+  // One lets its first side give way and the other its second one, so neither side is chosen.
+  const unlike: Stated = meeting(1, { type: "clear", margin: 0.2, yields: "a" }, 1, true);
+  for (const order of [[near, unlike], [unlike, near]]) assert.equal(read(...order).yields, "both");
+});
+
 test("a touch alone states no distance where neither the staging nor a rig does", (): void => {
   const { staging } = playStated({
     end: 1, clearance: null, statements: [],

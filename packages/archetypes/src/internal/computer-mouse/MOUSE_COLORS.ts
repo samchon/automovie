@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
+import type { AutoMovieArchetypeComputerMouse } from "../models/props/instrument/AutoMovieArchetypeComputerMouse";
 
 /** Authored colors of a mouse and its pad; none was matched to a product. */
 export const MOUSE_COLORS: Readonly<

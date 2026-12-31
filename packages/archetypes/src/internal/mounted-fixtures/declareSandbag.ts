@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import type { AutoMovieArchetypeSandbag } from "../models/architecture/structure/AutoMovieArchetypeSandbag";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -56,7 +57,11 @@ export function declareSandbag(
     id: params.id ?? "sandbag",
     name: "sandbag",
     draw,
-    ...(give && { bends: [give.bend], rig: { channels: give.channels } }),
+    ...(give && { bends: [give.bend] }),
+    rig: {
+      symmetries: sidesAlike([["leftEnd", "rightEnd"]]),
+      ...(give && { channels: give.channels }),
+    },
     parts: [
       {
         id: "sandbag",

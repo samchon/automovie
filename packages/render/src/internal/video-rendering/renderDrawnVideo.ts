@@ -1,6 +1,5 @@
 import { AutoMovieFilmSound } from "@automovie/film";
 import type {
-  IAutoMovieConstraintError,
   IAutoMovieControlRecordCamera,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnSurfacePoint,
@@ -36,7 +35,6 @@ import { recordControlTracks } from "../delivery-verification/recordControlTrack
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { writeFlowChannelFrame } from "../delivery-verification/writeFlowChannelFrame";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
-import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
 import type { IDrawAhead } from "../draw-session/IDrawAhead";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
@@ -44,7 +42,6 @@ import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { isDeepPixelFormat } from "../encoded-media/isDeepPixelFormat";
 import { readDeliveryFormat } from "../encoded-media/readDeliveryFormat";
-import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { encodeDeepPng } from "../raster-processing/encodeDeepPng";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
@@ -61,6 +58,7 @@ import { planVideoEncoding } from "./planVideoEncoding";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
 import { videoBackendFailure } from "./videoBackendFailure";
+import { writeVideoSoundtrack } from "./writeVideoSoundtrack";
 
 /**
  * Draw and encode every native frame on the subject's clock.
@@ -224,18 +222,10 @@ export async function renderDrawnVideo(
     ...(planned.warnings ?? []),
     ...(admittedPasses.warnings ?? []),
   ];
-  function audioFinding(
-    finding: IAutoMovieVideoEncodingError | IAutoMovieConstraintError,
-  ): IAutoMovieVideoEncodingError {
-    return finding.domain === "video-encoding"
-      ? finding
-      : { ...finding, domain: "video-encoding", kind: "audio", source: finding };
-  }
-  let mixed: IAutoMovieMixFilmSound.IResult | undefined;
+  let mixed: Omit<IAutoMovieMixFilmSound.IResult, "wav"> | undefined;
   if (filmSound !== undefined && soundtrack !== null) {
-    let soundPath: string = "$input.session.subject.sound";
-    try {
-      const mixing: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
+    const written = await writeVideoSoundtrack({
+      mix: {
         sound: filmSound,
         frameRate,
         totalFrames: plan.frameCount,
@@ -251,26 +241,52 @@ export async function renderDrawnVideo(
         ...(subject.soundEventPreparation === undefined
           ? {}
           : { eventPreparation: subject.soundEventPreparation }),
-      });
-      warnings.push(...(mixing.warnings ?? []).map(audioFinding));
-      if (!mixing.success) lacking.push(...mixing.errors.map(audioFinding));
-      mixed = mixing.value;
-      soundPath = "$input.write";
-      await props.write(soundtrack, mixed.wav);
-    } catch (cause: unknown) {
-      return {
-        success: false,
-        value: null,
-        errors: [videoBackendFailure("audio", soundPath, cause)],
-      };
-    }
+        ...(props.production === undefined
+          ? {}
+          : { production: props.production }),
+        ...(subject.soundSourcePreparation === undefined
+          ? {}
+          : { sourcePreparation: subject.soundSourcePreparation }),
+      },
+      soundtrack,
+      write: props.write,
+      warnings,
+    });
+    if (!written.success) return written;
+    warnings.length = 0;
+    warnings.push(...written.value.warnings);
+    lacking.push(...written.value.lacking);
+    mixed = written.value.metadata;
   }
 
   // The cut is mapped onto the very instants the frames are drawn at, before
-  // any is drawn, so a malformed cut costs no drawing.
-  const times: number[] = schedule === undefined
-    ? buildEncodedFrameTimes(subject.fps, durationSeconds)
-    : schedule.frames.map((frame) => frame.productionSecond);
+  // any is drawn, so a malformed cut costs no drawing. Read timestamps on
+  // demand without materializing a redundant F-length seconds array.
+  const filmClock: IAutoMovieFilmFrameClock = statelessFilmClock();
+  const times: { readonly length: number; at(index: number): number } =
+    schedule !== undefined
+      ? {
+          length: schedule.frames.length,
+          at: (index: number): number => schedule.frames[index]!.productionSecond,
+        }
+      : (() => {
+          if (subject.fps <= 0 || durationSeconds <= 0)
+            return { length: 0, at: (): number => 0 };
+          const rate = filmClock.rate(subject.fps).value;
+          if (!rate) throw new RangeError("Invalid presentation rate");
+          const countResult = filmClock.frameCount(durationSeconds, rate, "nearest");
+          if (!countResult.success)
+            throw new RangeError(countResult.errors[0]!.reason, { cause: countResult.errors });
+          return {
+            length: countResult.value,
+            at: (index: number): number => {
+              const result = filmClock.seconds(index, rate);
+              if (!result.success)
+                throw new RangeError(result.errors[0]!.reason, { cause: result.errors });
+              return result.value;
+            },
+          };
+        })();
   const cut: IAutoMovieDrawnVideoResult["cut"] = schedule?.deliveredCut;
 
   // A depth channel's ranges are known before its first frame, because one
@@ -404,7 +420,7 @@ export async function renderDrawnVideo(
    * loop reaches the frame and both parts of it have settled.
    */
   function draw(index: number): Promise<IDrawnFrame> {
-    const seconds: number = times[index]!;
+    const seconds: number = times.at(index);
     const range: string | null =
       depth === undefined ? null : readControlDepth(depth, index);
     const drawn: Promise<IAutoMovieDrawnPass[]> = observeDrawActivity(
@@ -433,7 +449,8 @@ export async function renderDrawnVideo(
               },
         ),
     );
-    const next: number | undefined = times[index + 1];
+    const next: number | undefined =
+      index + 1 < times.length ? times.at(index + 1) : undefined;
     const flow: Promise<Float32Array | undefined> = measureFlow(seconds, next);
     function refuse(): void {
       refused = true;
@@ -485,7 +502,8 @@ export async function renderDrawnVideo(
   let path: string = "$input.session.frame";
   try {
     fill();
-    for (const [index, seconds] of times.entries()) {
+    for (let index: number = 0; index < times.length; ++index) {
+      const seconds: number = times.at(index);
       filmTime = seconds;
       path = "$input.session.frame";
       const clock: IFrameClock = {
@@ -543,7 +561,7 @@ export async function renderDrawnVideo(
               flows,
               index,
               seconds,
-              times[index + 1]!,
+              times.at(index + 1),
               flow,
               subject.width,
               subject.height,
@@ -634,9 +652,13 @@ export async function renderDrawnVideo(
             args,
             frameRate,
             audio: plan.audio,
+            ...(subject.scheduleFindings?.length && {
+              scheduleFindings: structuredClone(subject.scheduleFindings),
+            }),
             ...(diagnostics === undefined ? {} : { diagnostics }),
           },
       errors,
+      ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
 
@@ -673,6 +695,7 @@ export async function renderDrawnVideo(
   const drawn: Pick<
     IAutoMovieDrawnVideoResult,
     | "frames"
+    | "scheduleFindings"
     | "diagnostics"
     | "sound"
     | "cut"
@@ -682,6 +705,9 @@ export async function renderDrawnVideo(
     | "flow"
   > = {
     frames,
+    ...(subject.scheduleFindings?.length && {
+      scheduleFindings: structuredClone(subject.scheduleFindings),
+    }),
     ...(diagnostics === undefined ? {} : { diagnostics }),
     ...(sound === undefined ? {} : { sound }),
     ...(cut === undefined ? {} : { cut }),
@@ -727,6 +753,7 @@ export async function renderDrawnVideo(
       success: false,
       value: stream === undefined ? value : null,
       errors,
+      ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
   warnings.push(...findFrozenFrames(frames));

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -75,7 +75,7 @@ export function declareHolster(
             width: strap.leather,
             height: sum(difference(rise, strap.leather), strap.lap),
             side: "max" as const,
-            up: -strap.lap,
+            up: scaled<never>(-1, strap.lap),
           },
         ];
   return {

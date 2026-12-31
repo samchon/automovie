@@ -3,7 +3,11 @@ import type { IAutoMovieStagingCoursePoints } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { targetSeconds } from "../least-work/targetSeconds";
+import { acceptStaged } from "../test/acceptStaged";
+import { standBodies } from "../test/standBodies";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
@@ -17,7 +21,158 @@ import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import { keyedProgress } from "./keyedProgress";
+import { playWay } from "./playWay";
 import { waysAt } from "./waysAt";
+
+/**
+ * The seconds at which a way of one second passes a corner, for a progress of one cubic. The way is timed already and
+ * its curves are not read, so only the search for the pass runs.
+ */
+const passCorner = (coefficients: readonly number[], corner: number) => {
+  const told: Parameters<Parameters<typeof playWay>[0]["passes"]["tell"]>[0][] = [];
+  const unused = (): never => assert.fail("a timed way asks for no other calculation");
+  const progress = { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.from(coefficients) };
+  const played = acceptStaged(playWay({
+    passes: {
+      layWay: unused,
+      timeWay: unused,
+      playWay: () => ({ success: true, value: { place: progress, attitude: null, roll: null } }) as never,
+      tell: (finding) => void told.push(finding),
+    },
+    staging: {
+      staging: { ...TRIAL_SETTING, id: "corner" },
+      statements: [{ address: { path: ["way"], passes: [] }, from: 0, to: 1, cuts: [], moments: new Int32Array(0) }],
+      durations: [],
+    } as never,
+    way: {
+      statement: 0, path: { pace: { type: "keyed" }, course: { type: "rate" } }, frame: { type: "fixed", body: -1, link: 0 },
+      laid: { place: progress, attitude: null, corners: Float64Array.of(corner), length: 1 }, marks: [],
+      shortest: { progress, scales: true, least: 1, most: 1 },
+    } as never,
+    seconds: Float64Array.of(0, 1),
+  }));
+  return { passes: [...(played.passes ?? [])], told };
+};
+
+test("a corner that the steps certify has its second, and nothing is told", () => {
+  // The progress t^3 passes an eighth at a half.
+  const { passes, told } = passCorner([0, 0, 0, 1], 0.125);
+  assert.equal(passes.length, 1);
+  near(passes[0]!, 0.5, 1e-8, "the second of the pass");
+  assert.deepEqual(told, []);
+});
+
+test("a corner that no step brings within its width is left without a second and told", () => {
+  // 0.25 + (t - 0.25)^3 with a slope of 1e-12 passes 0.25 where Newton steps close only a third each time.
+  const slope = 1e-12;
+  const { passes, told } = passCorner([0.234375 - slope / 4, 0.1875 + slope, -0.75, 1], 0.25);
+  assert.deepEqual(passes, []);
+  assert.deepEqual(told.map(({ kind, severity }) => [kind, severity]), [["undecided", "warning"]]);
+  // From just before the corner to the end of the way, where no step has gone.
+  assert.ok((told[0]!.value as number) > 0.75 && (told[0]!.value as number) < 0.7501);
+});
+
+for (const [first, second, end] of [[3, 5, 10], [1.5000000000000002, 1.5000000000000004, 3]] as const)
+  test(`a keyed change keeps both sides on its original clock at ${first}`, () => {
+    const zero = { x: 0, y: 0, z: 0 };
+    const at = (index: number) => atMoment(`key${index}`);
+    const block = createBlockRig({ id: "cart", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    withTimed({
+      ...TRIAL_SETTING, id: "cuts", end: at(3), bodies: [placeBody("cart", block, {}, true)],
+      statements: [
+        ...[0, first, second, end].map((time, i) => momentAt(`key${i}`, time)),
+        {
+          type: "path", id: "steps", during: spanOf(at(0), at(3)), pace: { type: "keyed" },
+          course: {
+            type: "points", frame: onBody("cart"), in: TRIAL_WORLD,
+            points: [0, 1, 2, 3].map((x) => ({
+              at: at(x), place: { ...zero, x }, velocity: zero,
+              ...(x > 0 && { incoming: { place: { ...zero, x: x - 1 }, velocity: zero } }),
+            })),
+            attitude: {
+              type: "keyed",
+              keys: [0, 2, 3].map((i) => ({
+                at: at(i), rotation: turnBy("y", i ? 90 : 0), rate: zero,
+                ...(i === 2 && { incoming: { rotation: turnBy("y", 0), rate: zero } }),
+              })),
+            },
+          },
+        },
+      ],
+    }, ({ ways, schedule, staging }) => {
+      const sample = (time: number, side: "left" | "right") => waysAt(ways, time, side)[0]!.at;
+      const resolved = staging.statements[ways[0]!.way.statement]!;
+      assert.deepEqual(Array.from(resolved.moments, (i) => schedule.seconds[i]),
+        [0, end, 0, first, second, end, 0, second, end], JSON.stringify({ moments: [...resolved.moments], seconds: [...schedule.seconds] }));
+      assert.deepEqual([...ways[0]!.bends], [0, first, second, end]);
+      assert.equal(sample(first / 2, "right").position.x, 0);
+      for (const [time, x] of [[first, 1], [second, 2], [end, 3]] as const) {
+        assert.equal(sample(time, "left").position.x, x - 1);
+        assert.equal(sample(time, "right").position.x, x);
+      }
+      assert.equal(sample(second, "left").rotation.y, 0);
+      near(sample(second, "right").rotation.y, Math.SQRT1_2, 1e-14, "right rotation");
+      const { place, attitude } = ways[0]!;
+      assert.ok(attitude);
+      const piece = standBodies({ staging, schedule })[0]!;
+      const write = (turn: typeof attitude) => AutoMovieKinematicsMotionWriting.write({
+        staging, schedule, events: [], loose: [], pieces: [{ ...piece, place, attitude: turn }],
+      });
+      const wrong = write({ ...attitude, times: Float64Array.of(0, first, end),
+        coefficients: Float64Array.from([0, 0, 0, 1, 0, 1, 0, 0].flatMap((one) => [one, 0, 0, 0])) });
+      assert.ok(!wrong.success);
+      assert.equal(wrong.errors.length, 1);
+      assert.match(wrong.errors[0]!.reason, /attitude/iu);
+      const motion = acceptStaged(write(attitude));
+      const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+      const requests = [end, first, second, 0, end].flatMap((time) =>
+        (["right", "left"] as const).map((side) => ({ second: time, side, rates: true })));
+      const batch = player.batch(requests);
+      requests.forEach((request, i) => {
+        const actual = player.read(request).bodies[0]!;
+        assert.equal(actual.type, "present");
+        assert.equal(actual.frames[0], sample(request.second, request.side).position.x);
+        assert.deepEqual(batch[i]!.bodies[0], actual);
+        const state = acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion, ...request }));
+        assert.deepEqual(state.bodies[0]!.sample, actual);
+      });
+    });
+  });
+
+test.each([0.25, 0.5, 0.75])("a cancelled eased path keeps its planned clock up to %d s", (cut) => {
+  const block = createBlockRig({ id: "cart", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const read = (until: number) => withTimed({
+    ...TRIAL_SETTING, id: "trip", end: atMoment("end"), bodies: [placeBody("cart", block, {}, true)],
+    statements: [
+      momentAt("start", 0), momentAt("end", 1), momentAt("cut", until),
+      {
+        type: "group", id: "travel", until: atMoment("cut"),
+        statements: [{
+          type: "path", id: "way", during: spanOf(atMoment("../start"), atMoment("../end")), pace: { type: "eased" },
+          course: {
+            type: "points", frame: onBody("cart"), in: TRIAL_WORLD, attitude: { type: "free" },
+            points: [0, 0.15].map((z) => ({ place: { x: 0, y: 0, z } })),
+          },
+        }],
+      },
+    ],
+  }, ({ ways, schedule, staging }) => {
+    const path = staging.statements[ways[0]!.way.statement]!;
+    const edge = schedule.seconds[path.to]!;
+    const { place, bends } = ways[0]!;
+    assert.equal(place.times.at(-1), edge);
+    assert.equal(bends.at(-1), edge);
+    assert.ok(bends.subarray(0, -1).every((time) => time < edge));
+    return { edge, samples: [cut / 2, cut].map((t) => waysAt(ways, t, "left")[0]!) };
+  });
+  const full = read(1);
+  const stopped = read(cut);
+  assert.equal(stopped.edge, cut);
+  for (const [i, sample] of stopped.samples.entries()) {
+    near(sample.at.position.z, full.samples[i]!.at.position.z, 1e-12, "prefix distance");
+    near(sample.velocity.linear.z, full.samples[i]!.velocity.linear.z, 1e-12, "incoming speed");
+  }
+});
 
 // A cancellation on either side of the middle key must keep the incoming
 // velocity. The time of the cut belongs to the target list only once.

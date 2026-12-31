@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
+import type { AutoMovieArchetypePourVessel } from "../models/props/container/AutoMovieArchetypePourVessel";
 
 /**
  * The published size and empty mass of each vessel, metres and kilograms,

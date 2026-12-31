@@ -3,14 +3,17 @@ import type {
   IAutoMovieResolvedMass,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedViolation,
+  IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAssumed,
   IAutoMovieStagingHeld,
   IAutoMovieStagingReport,
   IAutoMovieStagingReportRound,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
+import type * as iCorrectionFacts from "../internal/staging-reporting/ICorrectionFacts";
 import { reportStaging } from "../internal/staging-reporting/reportStaging";
 import type { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
@@ -55,6 +58,13 @@ export namespace AutoMovieKinematicsStagingReporting {
     readonly added?: Pick<AutoMovieKinematicsMotionAddition.IAdded, "parts" | "frames">;
 
     /**
+     * Coordinates of `laid` that stopped at the end of their range, each with the curve that was
+     * asked of it. What the stop took from an addition is measured from there. Absent, `laid`
+     * shows all that was asked.
+     */
+    readonly unstopped?: readonly IUnstopped[];
+
+    /**
      * Where the declared ways lead their frames, and where the additions on frames led these from
      * the settled movement. How far a frame left its way is measured from there. What the played
      * frame lacks of an addition was taken from it, and a correction below it is no part of that. A
@@ -90,6 +100,12 @@ export namespace AutoMovieKinematicsStagingReporting {
     /** Optional precomputed statement reads for `staging`, avoiding redundant `StatementReads.find`. */
     readonly reads?: IAutoMovieResolvedReads;
 
+    /** Raw per-cell correction excursion facts from a prior report for exact cell reuse. */
+    readonly previousCorrections?: ICorrectionFacts;
+
+    /** Receives raw per-cell correction excursion facts computed by this report for reuse on a later edit. */
+    readonly onCorrections?: (facts: ICorrectionFacts) => void;
+
     /**
      * What was decided for the author while times, ways and poses were found. They are
      * decisions and no successes, so they are taken over as they come. `costs`,
@@ -97,6 +113,21 @@ export namespace AutoMovieKinematicsStagingReporting {
      * are found here and are not handed over.
      */
     readonly assumed: readonly IAssumed[];
+  }
+
+  /** Raw correction excursion facts carried across incremental reports. */
+  export type ICorrectionFacts = iCorrectionFacts.ICorrectionFacts;
+
+  /** What was asked of one coordinate before it stopped at the end of its range. */
+  export interface IUnstopped {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate in its rig. */
+    readonly coordinate: number;
+
+    /** The curve that was asked. */
+    readonly curve: IAutoMovieStagedCurve;
   }
 
   /** One decision for one statement. */
@@ -129,10 +160,14 @@ export namespace AutoMovieKinematicsStagingReporting {
    *
    * It refuses a motion that belongs to another staging. The cost is that of
    * measuring every statement and every limit once.
+   *
+   * @param work Optional observer of this report alone, charged before each row and reading.
+   *   It is not kept and changes no answer. One that throws leaves no report.
    */
   export function report(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<IAutoMovieStagingReport> {
-    return reportStaging(props);
+    return reportStaging(props, work);
   }
 }

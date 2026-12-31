@@ -15,20 +15,9 @@ export function readConvexCoreVertex(
   at: number,
 ): number {
   if (core.kind === "hull") {
-    const { coords, count } = core;
-    let id: number = 0;
-    let most: number = -Infinity;
-    for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
-      const along: number = coords[o]! * x +
-        coords[o +
-        1]! * y +
-        coords[o +
-        2]! * z;
-      if (along > most) {
-        most = along;
-        id = i;
-      }
-    }
+    const { coords } = core;
+    const id = core.support(x, y, z, (i) =>
+      coords[3 * i]! * x + coords[3 * i + 1]! * y + coords[3 * i + 2]! * z);
     out[at] = coords[3 * id]!;
     out[at + 1] = coords[3 * id + 1]!;
     out[at + 2] = coords[3 * id + 2]!;

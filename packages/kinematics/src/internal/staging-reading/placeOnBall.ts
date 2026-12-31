@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalShapeSphere,
@@ -18,22 +18,22 @@ import type {
  * @returns `null` with the fault in the report.
  */
 export function placeOnBall(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   site: IAutoMovieRigidTransform,
   { transform, radius }: IAutoMoviePhysicalShapeSphere,
   along: number,
   across: number,
 ): IAutoMovieRigidTransform | null {
-  const centre: IAutoMovieVector3 = Rigid.prepareRelative(site)(
+  const centre: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.prepareRelative(site)(
     transform,
   ).position;
-  const distance: number = V.length(centre);
+  const distance: number = AutoMovieGeometryVector3.length(centre);
   if (
-    distance <= Reading.UNIT_TOLERANCE * radius ||
-    V.distance(V.scale(centre, -1 / distance), { x: 0, y: 1, z: 0 }) > Reading.UNIT_TOLERANCE
+    distance <= AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE * radius ||
+    AutoMovieGeometryVector3.distance(AutoMovieGeometryVector3.scale(centre, -1 / distance), { x: 0, y: 1, z: 0 }) > AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE
   ) {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "unsupported",
       segments,
       value: [along, across],
@@ -44,12 +44,12 @@ export function placeOnBall(
     return null;
   }
   // A positive turn about Z leads to -X, and one about X to +Z.
-  const turn: IAutoMovieQuaternion = Q.multiply(
-    Q.fromAxisAngleVector({ x: 0, y: 0, z: -along / radius }),
-    Q.fromAxisAngleVector({ x: across / radius, y: 0, z: 0 }),
+  const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: 0, z: -along / radius }),
+    AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: across / radius, y: 0, z: 0 }),
   );
   return {
-    position: V.subtract(centre, Q.rotateVector(turn, centre)),
+    position: AutoMovieGeometryVector3.subtract(centre, AutoMovieGeometryQuaternion.rotateVector(turn, centre)),
     rotation: turn,
   };
 }

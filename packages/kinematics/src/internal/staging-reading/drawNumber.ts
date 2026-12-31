@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryRandom,
-  AutoMovieGeometryMath as GeometryMath,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieNumberDrawn,
@@ -9,12 +9,15 @@ import type {
 } from "@automovie/interface";
 
 import { drawCutNormal } from "../normal-drawing/drawCutNormal";
+import { BESIDE_PASSES } from "./BESIDE_PASSES";
 import type { IDrawOrigin } from "./IDrawOrigin";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
+import type { IReadingScope } from "./IReadingScope";
 import { admitManner } from "./admitManner";
+import { canonicalValue } from "./canonicalValue";
 import { findManners } from "./findManners";
-import { statementBodyIds } from "./statementBodyIds";
+import { numberBodyIds } from "./numberBodyIds";
 
 /**
  * Draw a number by its law.
@@ -30,18 +33,18 @@ import { statementBodyIds } from "./statementBodyIds";
 export function drawNumber(
   reading: IReading,
   entry: IReadingEntry,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   value: IAutoMovieNumberDrawn,
   origin?: IDrawOrigin,
 ): number | null {
   const { report } = reading;
   const { law, mean, deviation, most = Infinity, per } = value;
   const sound: readonly boolean[] = [
-    Reading.checkNumber(report, [...segments, "deviation"], deviation, {
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "deviation"], deviation, {
       least: 0,
     }),
-    Reading.checkNumber(report, [...segments, "most"], value.most, { least: 0 }),
-    law !== "lognormal" || Reading.checkNumber(report, [...segments, "mean"], mean, { above: 0 }),
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "most"], value.most, { least: 0 }),
+    law !== "lognormal" || AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "mean"], mean, { above: 0 }),
   ];
   if (sound.includes(false)) return null;
   const holder: IReadingEntry = holds(entry)
@@ -54,6 +57,7 @@ export function drawNumber(
           reading,
           entry,
           ({ seed: own }): boolean => own !== undefined,
+          numberBodyIds,
         )
       : [];
   const manner: IReadingEntry | null = holder.node.type === "manner"
@@ -66,11 +70,13 @@ export function drawNumber(
   const key: string = value.key ??
     (origin === undefined
       ? segments.slice(holder.segments.length)
-      : [JSON.stringify(origin.moment), ...segments.slice(origin.depth)]
+      : [canonicalValue(reading, origin.moment), ...segments.slice(origin.depth)]
     ).join(".");
   const names: readonly string[] | null = per === "body"
     ? bodyNames(body)
-    : [...entry.address.path, ...entry.address.passes.map(String)];
+    : per === "pass"
+      ? passNames()
+      : [...entry.address.path, ...entry.address.passes.map(String)];
   if (names === null) return null;
   if (deviation === 0 || most === 0) return mean;
   const draw: number = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed(String(seed), ...names, key)).float(
@@ -83,12 +89,12 @@ export function drawNumber(
   }
   const least: number = most >= mean
     ? -Infinity
-    : GeometryMath.log((mean - most) / mean) / deviation;
+    : AutoMovieGeometryMath.log((mean - most) / mean) / deviation;
   const upper: number = most === Infinity
     ? Infinity
-    : GeometryMath.log((mean + most) / mean) / deviation;
+    : AutoMovieGeometryMath.log((mean + most) / mean) / deviation;
   const drawn: number = mean *
-    GeometryMath.exp(deviation * drawCutNormal(draw, least, upper));
+    AutoMovieGeometryMath.exp(deviation * drawCutNormal(draw, least, upper));
   return Math.min(mean + most, Math.max(mean - most, drawn));
 
   function holds({ segments: own }: IReadingEntry): boolean {
@@ -97,16 +103,30 @@ export function drawNumber(
     );
   }
 
+  /** The pass of the innermost cycle around the occurrence, or the staging outside every cycle. */
+  function passNames(): readonly string[] {
+    let scope: IReadingScope | null = entry.scope;
+    while (scope !== null && scope.cycle === null) scope = scope.parent;
+    if (scope === null) return ["pass"];
+    const { address } = scope.cycle!.entry;
+    return [
+      "pass",
+      ...address.path,
+      ...address.passes.map(String),
+      String(scope.beside === undefined ? scope.pass : BESIDE_PASSES[scope.beside]),
+    ];
+  }
+
   /** The one body to which the number belongs. */
   function bodyNames(known: string | undefined): readonly string[] | null {
     const { node } = entry;
-    // Among what reads numbers only a body itself stands as a group.
+    // A body start uses its body id as a group id. A shared input belongs to a real group.
     const stated: string | undefined = known ??
-      ("body" in node ? node.body : node.type === "group" ? node.id : undefined);
-    if (stated !== undefined) return [stated];
-    const ids: readonly string[] = Array.from(statementBodyIds(entry));
-    if (ids.length === 1) return ids;
-    Reading.addFinding(report, {
+      ("body" in node ? node.body : node.type === "group" && entry.shared === undefined ? node.id : undefined);
+    if (stated !== undefined) return identify(stated);
+    const ids: readonly string[] = Array.from(numberBodyIds(entry));
+    if (ids.length === 1) return identify(ids[0]!);
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "ambiguous",
       segments: [...segments, "per"],
       value: per,
@@ -115,5 +135,9 @@ export function drawNumber(
       fix: "Draw for each occurrence, or give the seed by a manner of the body.",
     });
     return null;
+
+    function identify(id: string): readonly string[] {
+      return entry.shared === undefined ? [id] : [id, entry.shared];
+    }
   }
 }

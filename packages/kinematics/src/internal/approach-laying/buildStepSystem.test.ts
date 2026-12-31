@@ -74,6 +74,36 @@ test.each([1, 32, 64])("writing %i successive steps visits only the current step
   for (let i = 0; i < count; ++i) assert.equal(curve.coefficients[12 * i], i);
 });
 
+test("writing the rest after a signed bend leaves no rate or acceleration", () => {
+  const term = {
+    times: Float64Array.of(0, 1, 2),
+    coefficients: Float64Array.of(0, 0.1, 0.2, 0.3, 0.6, 0, 0, 0),
+    sizes: Float64Array.of(-0.1),
+  };
+  const curve = writeSum("scalar", [{ second: 0, value: Float64Array.of(0) }], [term], null);
+  assert.deepEqual([...curve.coefficients.slice(4)], [-0.06, 0, 0, 0]);
+});
+
+test.each([16, 32])("writing %i staggered terms keeps held offsets out of signed advances", (count) => {
+  let reads = 0;
+  const terms = Array.from({ length: count }, (_, i) => ({
+    times: Float64Array.of(i + 1, count + 1),
+    coefficients: Float64Array.of(3, 1, 0, 0),
+    get sizes() {
+      ++reads;
+      return Float64Array.of(i % 2 === 0 ? 1 : -1);
+    },
+  }));
+  const anchors = [{ second: 0, value: Float64Array.of(5) }];
+  const curve = writeSum("scalar", anchors, terms, null);
+  assert.equal(curve.times.length, count + 2);
+  for (let i = 0; i <= count; ++i) {
+    assert.equal(curve.coefficients[4 * i], 5 + Math.floor(i / 2));
+    assert.equal(curve.coefficients[4 * i + 1], i % 2);
+  }
+  assert.ok(reads > 0 && reads <= 2 * count, `${reads} size reads`);
+});
+
 test("writing overlapping terms over many inner knots carries non-bending terms without re-reading them", () => {
   const step = prepareUnitStep(0.5);
   const one = Float64Array.of(1);

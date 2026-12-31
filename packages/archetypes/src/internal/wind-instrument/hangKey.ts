@@ -8,9 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import type { AutoMovieArchetypeWindInstrument } from "../models/music/AutoMovieArchetypeWindInstrument";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { roundPart } from "../device-parts/roundPart";
 import type { IWindBuild } from "./IWindBuild";
 
@@ -32,7 +33,7 @@ export function hangKey(key: IKey): IHungKey {
   const sleeve = `${id}Sleeve`;
   /** From the rod's axis to the pad's middle and to its far edge. */
   const middle = scaled(build.reach, diameter);
-  const edge = scaled(build.reach + 0.5, diameter);
+  const edge = scaled(sum<never>(build.reach, 0.5), diameter);
   const axis = { part: sleeve, align: { y: "center" } } as const;
   const outward = {
     out: { x: 1, y: 0, z: 0 },
@@ -45,20 +46,20 @@ export function hangKey(key: IKey): IHungKey {
       roundPart<Dimension>(id, scaled(0.5, diameter), key.thickness, key.color),
       roundPart<Dimension>(
         sleeve,
-        scaled(0.5 * build.sleeve.width, diameter),
+        scaled(scaled<never>(0.5, build.sleeve.width), diameter),
         scaled(build.sleeve.length, diameter),
         key.color,
-        scaled(0.5 * build.rod, diameter),
+        scaled(scaled<never>(0.5, build.rod), diameter),
       ),
       ...(hole === undefined
         ? []
         : [
             roundPart<Dimension>(
               `${id}Hole`,
-              scaled(0.5 * build.hole.width, diameter),
+              scaled(scaled<never>(0.5, build.hole.width), diameter),
               hole.depth,
               hole.color,
-              scaled(0.5 * build.hole.bore, diameter),
+              scaled(scaled<never>(0.5, build.hole.bore), diameter),
             ),
           ]),
     ],

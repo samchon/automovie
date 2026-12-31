@@ -7,9 +7,12 @@ import { circularSecondMoment } from "./circularSecondMoment";
 export function measureCircularSection(
   radius: number,
 ): IAutoMovieStagingResult<number> {
+  const value: number = radius > 0 ? circularSecondMoment(radius) : 0;
+  if (value > 0 && value < Infinity) return { success: true, value };
   return measureProperty(
     "AutoMoviePhysicsBeamMechanics.circularSecondMoment",
     [["radius", radius, "m", "positive"]],
-    () => circularSecondMoment(radius),
+    () => value,
+    "positive",
   );
 }

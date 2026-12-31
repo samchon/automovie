@@ -47,7 +47,7 @@ export namespace IHumanLimbForm {
   export interface IStation {
     readonly place: number;
     /** Girth at the level as a sum of shares of the person's girths. A girth that is taken here has the share 1. Towards a free end it is that of the skin before it closes. */
-    readonly girth: Readonly<Partial<Record<HumanLimbTape | "headCircumference", number>>>;
+    readonly girth: Readonly<Partial<Record<HumanLimbTape | "headCircumference" | "proximalElbowGirth", number>>>;
     /** The tape is the least one from the level on over this way, as that of the ankle is. */
     readonly least?: number;
     /** The person's own girth at the level. Where it is stated, it takes the place of the sum. */
@@ -86,6 +86,8 @@ export namespace IHumanLimbForm {
     readonly alone?: "front" | "side" | "behind";
     /** Slope with which the line of the half breadths passes the station, in millimetres for a bone. The search for the tapes sets it where the section is the least one, for the marks beside it lean on it. */
     readonly lean?: number;
+    /** The breadth can keep falling past this tape to a hollow before the next station. */
+    readonly through?: true;
     /**
      * The person's own breadth and depth, where they are stated, set the section
      * here. `ratio` and `square` then only start the search. The depth of the chest is
@@ -93,7 +95,7 @@ export namespace IHumanLimbForm {
      */
     readonly section?: "waist" | "chest" | "forearm" | "hip";
     /** Independent calipers in local side, front order. The palm turns the wrist axes. */
-    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth" | "ballBreadth" | "bimalleolarBreadth" | "elbowSkinBreadth"] |
+    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth" | "ballBreadth" | "knuckleBreadth" | "bimalleolarBreadth" | "elbowSkinBreadth"] |
       readonly ["hipBreadth", "buttockDepth"] | readonly ["wristSkinBreadth", "wristDepth"] | readonly ["wristDepth", "wristSkinBreadth"];
     /**
      * From the bone back to the skin without its swellings. The sections of a sharp
@@ -247,6 +249,8 @@ export namespace IHumanLimbForm {
   export interface IBand {
     readonly from: number;
     readonly to: number;
+    /** Rate at which a digit leaves the base halfway through the band, relative to the mean. A single cubic gives 1.5. */
+    readonly middleSlope?: 1;
     /** Two skins farther apart than this are two surfaces. A digit has no such limit, for it rises out of its base wherever that lies. */
     readonly near?: number;
   }

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -22,15 +22,20 @@ export function siegeArmForm<Dimension extends string>({
 }: Readonly<
   Record<"long" | "short" | "butt" | "tip", IDetailForm.Length<Dimension>>
 >): IDetailForm.Form<Dimension> {
-  return Sketch.revolve<Dimension>([
+  return AutoMovieArchetypeSketch.revolve<Dimension>([
     { x: 0, y: scaled(-1, short) },
     { x: scaled(0.9, butt), y: scaled(-1, short) },
     { x: butt, y: difference(scaled(0.1, butt), short) },
     { x: butt, y: 0 },
     ...LASHED.flatMap((share) => {
-      const wood = sum(scaled(1 - share, butt), scaled(share, tip));
+      const wood = sum(scaled(difference<Dimension>(1, share), butt), scaled(share, tip));
       return Array.from({ length: TURNS + 1 }, (_, turn) => {
-        const at = (rise: number) => sum(scaled(share, long), scaled(0.12 * (turn + rise - 0.5 * TURNS), wood));
+        const at = (rise: number) => sum(
+          scaled(share, long),
+          scaled(scaled<Dimension>(0.12, difference<Dimension>(
+            sum<Dimension>(turn, rise), scaled<Dimension>(0.5, TURNS),
+          )), wood),
+        );
         return turn === TURNS
           ? [{ x: wood, y: at(0) }]
           : [{ x: wood, y: at(0) }, { x: scaled(1.05, wood), y: at(0.3) }, { x: scaled(1.05, wood), y: at(0.7) }];

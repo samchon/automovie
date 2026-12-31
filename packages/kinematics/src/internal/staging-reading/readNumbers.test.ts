@@ -1,7 +1,9 @@
 import type {
   IAutoMovieInstantReference,
+  IAutoMovieNumberDrawn,
   IAutoMovieNumberSum,
   IAutoMovieStagingGoal,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingStatement,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,6 +21,52 @@ import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { withTimed } from "../test/trial/withTimed";
+import { createReading } from "./createReading";
+import { listStatements } from "./listStatements";
+import { operandReader } from "./operandReader";
+
+test("a delay term is read once per bound, without searching plain sums for draws", (): void => {
+  const counts = [4, 8].map((count) => {
+    let reads = 0;
+    const delay: IAutoMovieNumberSum = {
+      type: "sum", terms: [{ get value() { ++reads; return 0.25; } }],
+    };
+    const declared = createDrive(Array.from({ length: count }, (_, i) => ({
+      type: "instant" as const, id: "bound" + i,
+      bounds: [{ after: atMoment("begin"), least: delay, most: delay }],
+    })));
+    const staging = acceptStaged(readStaged(declared));
+    for (const { statement } of staging.statements.slice(-count)) {
+      assert.ok(statement.type === "instant");
+      assert.equal(statement.bounds?.[0]?.least, 0.25);
+      assert.equal(statement.bounds?.[0]?.most, 0.25);
+    }
+    return reads;
+  });
+  assert.deepEqual(counts, [8, 16]);
+});
+
+test("repeated requests for one sum share its value only within the occurrence", (): void => {
+  const counts = [4, 8].map((count) => {
+    const staging = createDrive(Array.from({ length: count }, (_, i) => momentAt("m" + i, 1)));
+    const reading = createReading("sums", { ...staging, bodies: [] }, {}, {
+      groups: () => null, ran: () => null, needed: () => null,
+    });
+    listStatements(reading, staging.statements, ["statements"]);
+    let reads = 0;
+    const sum: IAutoMovieNumberSum = {
+      type: "sum", terms: [{ get value() { ++reads; return 0.25; } }],
+    };
+    for (const entry of reading.entries.slice(-count)) {
+      const read = operandReader(reading, entry);
+      assert.equal(read(sum, ["offset"]), 0.25);
+      assert.equal(read(sum, ["offset"]), 0.25);
+    }
+    assert.deepEqual(reading.report.errors, []);
+    return reads;
+  });
+  assert.deepEqual(counts, [4, 8]);
+});
 
 const open = { type: "open" } as const;
 
@@ -170,4 +218,97 @@ test("a weighted pass share keeps the phase and clamps at the last pass", (): vo
       expected.forEach((second, pass) => near(times[pass]!, second, 1e-12, id));
     }
   });
+});
+
+test("a number drawn for each pass is shared by the statements of one pass and drawn anew for the next", (): void => {
+  const read = (per: "pass" | "occurrence") => {
+    const mark = (id: string): IAutoMovieStagingStatement => {
+      const value: IAutoMovieStagingNumber = { type: "drawn", law: "even", mean: 1, deviation: 0.35, per, seed: 5, key: "gap" };
+      return { type: "instant", id, bounds: [{ after: atMoment("begin"), least: value, most: value }] };
+    };
+    const resolved = acceptStaged(readStaged(createDrive([
+      {
+        type: "cycle", id: "drive", from: atMoment("begin"), until: { type: "passes", count: 2 },
+        period: { least: 1, most: 1 }, members: [{ phase: 0, statements: [mark("first"), mark("second")] }],
+      },
+    ])));
+    return ["first", "second"].map((id) => resolved.durations
+      .filter(({ statement }) => statement?.path.at(-1) === id)
+      .map(({ least }) => least));
+  };
+  const [first, second] = read("pass");
+  assert.equal(first!.length, 2);
+  assert.deepEqual(first, second);
+  assert.notEqual(first![0], first![1]);
+  // Drawn for each occurrence, two statements of one pass part.
+  const [one, other] = read("occurrence");
+  assert.notEqual(one![0], other![0]);
+});
+
+test("equal least and most sum-wrapped unkeyed draws align across seeds even when cloned", (): void => {
+  const makeDrawn = (seed: number, key?: string): IAutoMovieNumberDrawn => ({
+    type: "drawn",
+    law: "even",
+    mean: 1,
+    deviation: 0.35,
+    per: "occurrence",
+    seed,
+    ...(key === undefined ? {} : { key }),
+  });
+  const makeSum = (seed: number, key?: string): IAutoMovieNumberSum<IAutoMovieStagingNumber> => ({
+    type: "sum",
+    terms: [{ value: makeDrawn(seed, key) }, { value: 0.1 }],
+  });
+  for (const seed of [3, 17, 41, 97] as const) {
+    // Cloned ASTs in instant.bounds and cycle.period must draw identically and never contradict.
+    const staging = createDrive([
+      {
+        type: "instant",
+        id: "exactInstant",
+        bounds: [{ after: atMoment("begin"), least: makeSum(seed), most: makeSum(seed) }],
+      },
+      {
+        type: "cycle",
+        id: "exactCycle",
+        from: atMoment("begin"),
+        until: { type: "passes", count: 2 },
+        period: { least: makeSum(seed), most: makeSum(seed) },
+        members: [{ phase: 0, statements: [] }],
+      },
+    ]);
+    const resolved = acceptStaged(readStaged(staging));
+    const instantBound = resolved.durations.find(
+      ({ statement }) => statement?.path[0] === "exactInstant",
+    );
+    assert.ok(instantBound !== undefined);
+    near(instantBound.least, instantBound.most, 1e-12, `instant exact seed ${seed}`);
+    const cycleBound = resolved.durations.find(
+      ({ statement }) => statement?.path[0] === "exactCycle",
+    );
+    assert.ok(cycleBound !== undefined);
+    near(cycleBound.least, cycleBound.most, 1e-12, `cycle exact seed ${seed}`);
+  }
+
+  // Distinct explicit keys stay independent (can differ across seeds).
+  let differed: boolean = false;
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8] as const) {
+    const res = readStaged(createDrive([
+      {
+        type: "instant",
+        id: "keyedInstant",
+        bounds: [{
+          after: atMoment("begin"),
+          least: { type: "sum", terms: [{ value: makeDrawn(seed, "low"), factor: 0.25 }, { value: 0.1 }] },
+          most: { type: "sum", terms: [{ value: makeDrawn(seed, "high"), factor: 0.25 }, { value: 1.5 }] },
+        }],
+      },
+    ]));
+    const bound = acceptStaged(res).durations.find(({ statement }) => statement?.path[0] === "keyedInstant");
+    assert.ok(bound !== undefined);
+    if (Math.abs((bound.most - 1.5) - (bound.least - 0.1)) > 1e-9) {
+      differed = true;
+      break;
+    }
+  }
+  assert.ok(differed, "distinct explicit keys must draw independently");
 });

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieRecoveryMetaball,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "../contracts";
@@ -23,10 +23,10 @@ import { prepareMetaballSurface } from "./prepareMetaballSurface";
  * the field that fits the rest of it.
  */
 export function observeMetaballs(
-  source: Artifact.ISource,
-  limits: Artifact.IPolicy,
+  source: IAutoMovieRecoveryMetaball.ISource,
+  limits: IAutoMovieRecoveryMetaball.IPolicy,
   options: Pick<IAutoMovieRecoveryOptions, "cancelled">,
-): IAutoMovieRecoveryResult<Artifact> {
+): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] = "metaball-fit-v1";
   const stop: IRecoveryCancellation = {
     probe: options.cancelled,
@@ -35,13 +35,13 @@ export function observeMetaballs(
   };
   try {
     const diagnostics: string[] = [];
-    const policy: Artifact.IPolicy = admitMetaballPolicy(limits, diagnostics);
+    const policy: IAutoMovieRecoveryMetaball.IPolicy = admitMetaballPolicy(limits, diagnostics);
     const named: IMetaballRegistration = admitMetaballRegistration(
       source.source,
       source.registration,
       source.components.map((c) => c.id),
     );
-    const artifact: Artifact = {
+    const artifact: IAutoMovieRecoveryMetaball = {
       version: 1,
       units: "m",
       source: named.source,
@@ -54,7 +54,7 @@ export function observeMetaballs(
       diagnostics.push(`A hardness of ${limits.hardness} shows no surface, so it was fitted. State one above 1.`);
     for (const [index, component] of source.components.entries()) {
       const id: string = named.ids[index]!;
-      let part: Artifact.IPart;
+      let part: IAutoMovieRecoveryMetaball.IPart;
       if (stop.requested || pollRecoveryCancellation(stop)) {
         part = { id, field: null, termination: "cancelled", iterations: 0,
           coverage: 0, residual: null, diagnostics: ["cancelled"] };
@@ -67,7 +67,7 @@ export function observeMetaballs(
             policy.sourceOrientationSign,
             named.registration.metresPerUnit,
           );
-          const fitted: Artifact.IPart =
+          const fitted: IAutoMovieRecoveryMetaball.IPart =
             fitMetaballComponent(id, surface, policy, () =>
               pollRecoveryCancellation(stop),
             );
@@ -86,7 +86,7 @@ export function observeMetaballs(
         diagnostics.push(id + ": " + reason);
     }
     if (stop.requested)
-      return interruptedRecovery<Artifact>(operator, {
+      return interruptedRecovery<IAutoMovieRecoveryMetaball>(operator, {
         ...recoveryCancellation(operator), value: artifact,
       });
     if (!artifact.parts.some((p) => p.field))

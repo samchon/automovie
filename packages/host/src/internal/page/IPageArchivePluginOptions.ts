@@ -1,9 +1,14 @@
+import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
+
 import type { IPageArchiveMemory } from "./IPageArchiveMemory";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 import type { IPageArchiveRunner } from "./IPageArchiveRunner";
 
 /** How an archive plugin deviates from its production defaults. */
 export interface IPageArchivePluginOptions {
+  /** Start optional accounting for one resolved HTTP request, including its delivery. */
+  beginTrial?: () => IAutoMovieCompilerJobRequest.ITrial;
+
   /** Read the resolved SDK fingerprint for this capture. */
   sdkIdentity?: () => Promise<string>;
 

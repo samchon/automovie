@@ -1,7 +1,8 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
@@ -21,20 +22,50 @@ const PEOPLE: readonly (readonly [string, IAutoMovieHumanParameters])[] = [
 /** Change of the slope over 10 mm that a skin with a radius of 30 mm has. A sharper turn shows as an edge. */
 const EDGE: number = 10 / 30;
 
+function checkSizes(sizes: readonly IHumanTestLeg.ISize[], detail: () => string): void {
+  const wrong: string[] = sizes.flatMap(({ name, asked, drawn }) =>
+    (!humanApproximation.size(drawn, asked) ? [`${name} ${(drawn - asked).toFixed(1)}`] : []));
+  assert.deepEqual(wrong, [], wrong.length ? detail() : undefined);
+}
+
+test.each([4, 8])("the %d matching surveys need no table of sections", (count): void => {
+  let called = 0;
+  const table = (): string => {
+    ++called;
+    return "level: girth outside inside front back";
+  };
+  for (let i = 0; i < count; ++i)
+    checkSizes([{ name: "knee", asked: 380 + i, drawn: 381.875 + i }], table);
+  const passed = called;
+  assert.throws(() => checkSizes([{ name: "thigh", asked: 600, drawn: 603.01 }], table), /level: girth/);
+  assert.deepEqual([passed, called - passed], [0, 1]);
+});
+
+test("the survey rejects a two millimetre knee miss and missing widths", () => {
+  for (let i = 0; i < 8; ++i)
+    assert.throws(() => checkSizes([{ name: "knee", asked: 380 + i, drawn: 382 + i }], () => "outside"), /outside/);
+  for (const [asked, drawn] of [[80, 81], [200, 201.001], [200, 198.999], [200, NaN]] as const)
+    assert.throws(() => checkSizes([{ name: "width", asked, drawn }], () => "outside"), /outside/);
+  for (const drawn of [199, 199.001, 200.999, 201])
+    checkSizes([{ name: "width", asked: 200, drawn }], () => "inside");
+});
+
 describe.each(PEOPLE)("the leg of %s", (_, params): void => {
   // Both cases read the same drawing.
   let drawn: readonly [IHumanTestBody, IHumanTestLeg] | undefined;
+  afterAll((): void => {
+    drawn = undefined;
+  });
   const drawOnce = (): readonly [IHumanTestBody, IHumanTestLeg] => {
     if (drawn) return drawn;
     const body: IHumanTestBody = drawHumanTestBody(params, undefined, "leg");
-    return (drawn = [body, readHumanTestLeg(body)]);
+    drawn = [body, readHumanTestLeg(body)];
+    return drawn;
   };
 
   test("has every stated size at its own landmark", (): void => {
     const [body, leg] = drawOnce();
-    const wrong: string[] = leg.sizes.flatMap(({ name, asked, drawn: size }) =>
-      (Math.abs(size - asked) > Math.max(2, 0.005 * asked) ? [`${name} ${(size - asked).toFixed(1)}`] : []));
-    assert.deepEqual(wrong, [], tellHumanTestLeg(body, leg));
+    checkSizes(leg.sizes, () => tellHumanTestLeg(body, leg));
   });
 
   test("runs from the fold of the buttock to the ankle without an edge", (): void => {

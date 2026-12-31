@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
+import type { AutoMovieArchetypePoolEdge } from "../models/sport/field/AutoMovieArchetypePoolEdge";
 import { touching } from "../contact-surfaces/touching";
 import { COURT_COLORS } from "./COURT_COLORS";
 

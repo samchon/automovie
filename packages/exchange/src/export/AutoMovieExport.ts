@@ -31,6 +31,7 @@ import { captureEditedShape } from "../internal/delivery/shape/captureEditedShap
 import { surfaceSource } from "../internal/delivery/surface/surfaceSource";
 import { writeExportTimeline } from "../internal/delivery/timeline/writeExportTimeline";
 import { listExportWriters } from "../internal/delivery/writer/listExportWriters";
+import type { IAutoMovieJointMapping } from "../motion/IAutoMovieJointMapping";
 
 /**
  * Portable delivery of admitted models, scenes and finished cuts.
@@ -141,6 +142,13 @@ export namespace AutoMovieExport {
      * @default "source"
      */
     readonly names?: "source" | "none";
+
+    /**
+     * Explicit per-model node-to-link mappings (`model.id -> IAutoMovieJointMapping`)
+     * for binding external glTF/GLB assets to an authored `model.rig`. Format-declared
+     * bone roles stay source data and never bind silently.
+     */
+    readonly jointMappings?: Readonly<Record<string, IAutoMovieJointMapping>>;
   }
 
   /**
@@ -193,6 +201,9 @@ export namespace AutoMovieExport {
 
     /** Fields of the request that differ from what follows from the models. */
     readonly request?: Partial<Omit<IAutoMovieExportScene, "type" | "scene">>;
+
+    /** Explicit per-model node-to-link mappings (`model.id -> IAutoMovieJointMapping`). */
+    readonly jointMappings?: Readonly<Record<string, IAutoMovieJointMapping>>;
   }
 
   /** One model and the program that will read it. */
@@ -218,6 +229,12 @@ export namespace AutoMovieExport {
 
     /** What the model itself does not hold, such as external pictures or morph weights. */
     readonly generation?: Partial<Omit<IAutoMovieExportSource.IGeneration, "revision">>;
+
+    /**
+     * Explicit node-to-link mapping for binding an external glTF/GLB appearance
+     * to this model's authored `rig`.
+     */
+    readonly jointMapping?: IAutoMovieJointMapping;
   }
 
   /**

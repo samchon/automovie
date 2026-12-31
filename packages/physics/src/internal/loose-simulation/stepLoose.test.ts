@@ -1,5 +1,9 @@
+import {
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
+  IAutoMovieRigSolid,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -8,13 +12,31 @@ import { describe, test } from "vitest";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { createFindingReport } from "../findings/createFindingReport";
 import { STATE } from "../free-flight/STATE";
+import { alignTurn } from "./alignTurn";
 import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
+import { rideFrame } from "./rideFrame";
 import { stepLoose } from "./stepLoose";
+import { storeStates } from "./storeStates";
+import { turnVectorBy } from "./turnVectorBy";
+import { unpackMemory } from "./unpackMemory";
 
 describe("stepLoose assembly-count and hold-jump regression guard C", (): void => {
+  test.each([8, 16])("Recover half turns when normalized cord directions oppose each other for %i turned links", (count): void => {
+    const turn = [0.5, 0.5, 0.5, 0.5];
+    for (let index = 1; index <= count; ++index) {
+      const length = Math.sqrt(index * index + 1);
+      const rest = [index / length, 1 / length, 0];
+      const now = turnVectorBy(turn, rest).map((x) => -x);
+      const aligned = alignTurn(turn, rest, now);
+      const result = turnVectorBy(aligned, rest);
+      for (let axis = 0; axis < 3; ++axis)
+        assert.ok(Math.abs(result[axis] - now[axis]) <= 1e-12, String(index));
+    }
+  });
+
   const zero = { x: 0, y: 0, z: 0 };
   const still = { x: 0, y: 0, z: 0, w: 1 };
   const always = { start: -1, end: 100 };
@@ -285,7 +307,7 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
       const fx: number = hit.force[0]! + nDot * hit.normal[0]!;
       const fy: number = hit.force[1]! + nDot * hit.normal[1]!;
       const fz: number = hit.force[2]! + nDot * hit.normal[2]!;
-      const ft: number = Math.hypot(fx, fy, fz);
+      const ft: number = Math.sqrt(fx * fx + fy * fy + fz * fz);
       assert.ok(ft <= mu * nDot + 1e-6, `Coulomb cone violated: |Ft|=${ft} > mu*N=${mu * nDot}`);
       totalN += nDot;
       totalFx += hit.force[0]!;
@@ -298,5 +320,478 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
     const coMoving = runContact(0.0999, 1.5, 1.5);
     assert.ok(coMoving.hits.length > 0);
     assert.ok(Math.abs(coMoving.state.rigids[7]! - 1.5) < 1e-6, `common translation must add zero friction work: vx=${coMoving.state.rigids[7]}`);
+  });
+
+  test("Share ride boundaries and compact state reconstruction work", (): void => {
+    // 1. bearRide in rideFrame: N=8 and 2N=16 C1 multi-piece rides reuse boundary and first-piece
+    //    samples (exact 2N+1 = 17 and 33 pose reads), while discontinuous interior knots are
+    //    checked on both sides and rejected rather than smoothed across a velocity jump.
+    const G: number = 9.81;
+    const FRAME: number = 1 / 60;
+    const mass: number = 2;
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const moment: number = (mass * (half[0] * half[0] + half[1] * half[1])) / 3;
+    const boxSolid = (id: string, hx: number, hy: number, hz: number, cy: number): IAutoMovieRigSolid => ({
+      kind: "box",
+      id,
+      material: "wood",
+      halfExtents: { x: hx, y: hy, z: hz },
+      transform: { position: { x: 0, y: cy, z: 0 }, rotation: still },
+    });
+    const runRide = (pieces: number, brake: number, velocityJumpAtMid: number = 0) => {
+      const dt: number = FRAME / pieces;
+      const times: Float64Array = Float64Array.from({ length: pieces + 1 }, (_, k) => k * dt);
+      const v0: number = 1.5;
+      const placeCoeffs: number[] = [];
+      for (let k: number = 0; k < pieces; ++k) {
+        const t0: number = k * dt;
+        const jump: number = velocityJumpAtMid !== 0 && k >= pieces / 2 ? velocityJumpAtMid : 0;
+        const x0: number = v0 * t0 + 0.5 * brake * t0 * t0 + (jump !== 0 ? jump * (t0 - (pieces / 2) * dt) : 0);
+        const vx0: number = v0 + brake * t0 + jump;
+        placeCoeffs.push(
+          x0, vx0, 0.5 * brake, 0,
+          0, 0, 0, 0,
+          0, 0, 0, 0,
+        );
+      }
+      const placeCurve: IAutoMovieStagedCurve = {
+        kind: "place",
+        width: 3,
+        times,
+        coefficients: Float64Array.from(placeCoeffs),
+      };
+      const attCurve: IAutoMovieStagedCurve = curve("attitude", [0, 0, 0, 1]);
+      let placeReads: number = 0;
+      const move = {
+        get place(): IAutoMovieStagedCurve {
+          ++placeReads;
+          return placeCurve;
+        },
+        attitude: attCurve,
+      };
+      const rigidRig: IAutoMovieResolvedRig = {
+        rig: {
+          type: "rig",
+          id: "rideBox",
+          materials: [{ id: "wood", friction: 0.5, restitution: 0 }],
+          links: [{
+            id: "root",
+            solids: [boxSolid("box", half[0], half[1], half[2], 0)],
+            mass: { mass, centre: zero, moments: { x: moment, y: moment, z: moment }, products: zero },
+          }],
+        },
+        digest: "rideBox",
+        links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      };
+      const one = prepareLoose(createFindingReport("ride-8360"), {
+        bodies: [{
+          body: 0,
+          rig: rigidRig,
+          loose: [],
+          pieces: null,
+          shape: [{ second: 0, centre: zero, inertia: Float64Array.of(moment, moment, moment, 0, 0, 0), inner: zero }],
+        }],
+        led: [{
+          body: 9,
+          link: 0,
+          material: { id: "wood", friction: 0.5, restitution: 0 },
+          solid: boxSolid("plate", 10, half[1], 10, -half[1]),
+          move,
+        }],
+        holds: [],
+        contacts: [{
+          statement: 7,
+          during: { start: -1, end: 100 },
+          resists: null,
+          breaks: null,
+          response: { friction: 0.5, restitution: 0, stated: true, compliance: null },
+          a: [{ body: 0, link: null, loose: null }],
+          b: [{ body: 9, link: null, loose: null }],
+        }],
+        changes: [],
+        laws: [],
+        gravity: { x: 0, y: -G, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: FRAME },
+        start: [],
+        most: 1e12,
+      });
+      const rigids: Float64Array = Float64Array.of(0, half[1], 0, 0, 0, 0, 1, v0, 0, 0, 0, 0, 0);
+      const empty: Float64Array = new Float64Array(0);
+      const state = createState(one, { places: empty, speeds: empty, rigids, turns: empty }, 0, one.rest);
+      const span = prepareSpan(one, 0, FRAME, state);
+      placeReads = 0;
+      const frame = rideFrame(one, span, state, 0, FRAME, { left: 1e9 });
+      return { frame, placeReads };
+    };
+
+    // Measure fixed rideFrame setup reads once on a 2-piece ride (1 interior knot, 5 way.read calls),
+    // then verify exact 2*N + 1 = 17 and 33 way.read calls for N=8 and 2N=16 pieces independently of setup.
+    const baseline2 = runRide(2, -0.914);
+    assert.ok(baseline2.frame !== null && baseline2.frame.steps.length === 2);
+    const setupPlaceReads: number = baseline2.placeReads - 5;
+    assert.equal(setupPlaceReads, 7, `expected 7 fixed rideFrame setup reads, got ${setupPlaceReads}`);
+    const wayReadCounts: number[] = [];
+    for (const pieces of [8, 16]) {
+      const cold = runRide(pieces, -0.914);
+      const repeated = runRide(pieces, -0.914);
+      const edited = runRide(pieces, -0.5);
+      const undone = runRide(pieces, -0.914);
+      assert.ok(cold.frame !== null && repeated.frame !== null && edited.frame !== null && undone.frame !== null);
+      assert.equal(cold.frame.steps.length, pieces);
+      const wayReads: number = cold.placeReads - setupPlaceReads;
+      const expectedWayReads: number = 2 * pieces + 1;
+      assert.equal(
+        wayReads,
+        expectedWayReads,
+        `bearRide pieces=${pieces}: wayReads=${wayReads} (total=${cold.placeReads}, setup=${setupPlaceReads}), expected exact ${expectedWayReads}`,
+      );
+      wayReadCounts.push(wayReads);
+      // Independent analytical parity for constant-acceleration ride.
+      const expectedX: number = 1.5 * FRAME - 0.5 * 0.914 * FRAME * FRAME;
+      const expectedVx: number = 1.5 - 0.914 * FRAME;
+      assert.ok(Math.abs(cold.frame.state.rigids[0]! - expectedX) <= 1e-12);
+      assert.ok(Math.abs(cold.frame.state.rigids[7]! - expectedVx) <= 1e-12);
+      assert.deepEqual([...cold.frame.state.rigids], [...repeated.frame.state.rigids]);
+      assert.deepEqual([...cold.frame.state.rigids], [...undone.frame.state.rigids]);
+      assert.ok(edited.frame.state.rigids[7]! > cold.frame.state.rigids[7]!);
+
+      // Discontinuous knot (velocity jump +2 m/s at midpoint): both sides of the knot must be
+      // checked independently and rejected so rideFrame never hides a jump as a smooth ride.
+      const jumped = runRide(pieces, -0.914, 2);
+      assert.equal(jumped.frame, null, `pieces=${pieces}: velocity discontinuity at interior knot must reject rideFrame`);
+    }
+    assert.deepEqual(wayReadCounts, [17, 33]);
+
+    // 2. storeStates / measureMiss / layRun: power-of-2 N=8 and 2N=16 non-cubic frames must not
+    //    re-evaluate the failed whole-run measureMiss at the root of lay(), must preserve exact
+    //    Hermite evaluation parity and cut metadata, and do zero speed work for resting tracks.
+    const makeCordRig = (count: number, parts: number): IAutoMovieResolvedRig => ({
+      rig: {
+        type: "rig",
+        id: `cords-${parts}`,
+        materials: [{ id: "hemp" }],
+        links: [{ id: "root", mass: null, solids: [] }],
+        loose: Array.from({ length: parts }, (_, p) => ({
+          type: "cord" as const,
+          id: `cord${p}`,
+          closed: false,
+          radius: 0.004,
+          density: 0.1,
+          stretch: null,
+          bend: 0,
+          twist: 0,
+          damping: 0,
+          material: "hemp",
+          rest: Float64Array.from({ length: 3 * count }, (_, k) => (k % 3 === 0 ? Math.floor(k / 3) * 0.1 : p * 0.2)),
+          fixed: [],
+        })),
+      },
+      digest: `cords-${parts}`,
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+    });
+    for (const framesN of [8, 16]) {
+      const pointCount: number = 4;
+      const rig = makeCordRig(pointCount, 1);
+      const one = prepareLoose(createFindingReport(`store-${framesN}`), {
+        bodies: [{
+          body: 0,
+          rig,
+          loose: [0],
+          shape: [],
+          pieces: {
+            body: 0,
+            interval: { start: 0, end: 10 },
+            holder: -1,
+            place: curve("place", [0, 0, 0]),
+            attitude: curve("attitude", [0, 0, 0, 1]),
+            coordinates: [],
+            still: new Float64Array(0),
+          },
+        }],
+        led: [], holds: [], contacts: [], changes: [], laws: [],
+        gravity: { x: 0, y: -G, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: framesN * FRAME },
+        start: "settled",
+        most: 1e9,
+      });
+      const dt: number = FRAME;
+      // Non-cubic smooth oscillation (sin(omega * t)) across framesN frames so whole-run measureMiss
+      // fails (returns null) and lay() must subdivide.
+      const omega: number = (2 * Math.PI) / (framesN * dt);
+      const sampleAt = (t: number) => {
+        const places: Float64Array = new Float64Array(3 * pointCount);
+        const speeds: Float64Array = new Float64Array(3 * pointCount);
+        const s: number = AutoMovieGeometryMath.sin(omega * t);
+        const c: number = AutoMovieGeometryMath.cos(omega * t);
+        for (let p: number = 0; p < pointCount; ++p) {
+          places[3 * p] = p * 0.1 + 0.05 * s;
+          places[3 * p + 1] = 0.02 * (1 - c);
+          speeds[3 * p] = 0.05 * omega * c;
+          speeds[3 * p + 1] = 0.02 * omega * s;
+        }
+        return { second: t, places, speeds, rigids: new Float64Array(0), turns: new Float64Array(0) };
+      };
+      let viewCount: number = 0;
+      let frame0MidCoord0Reads: number = 0;
+      const watchExtracted = (arr: Float64Array, countFrame0Mid: boolean): Float64Array =>
+        new Proxy(arr, {
+          get(target, prop) {
+            if (prop === "slice") assert.fail("world tracks must not copy point positions");
+            if (prop === "subarray") {
+              return (...args: Parameters<Float64Array["subarray"]>) => {
+                ++viewCount;
+                const view: Float64Array = target.subarray(...args);
+                assert.equal(view.buffer, target.buffer);
+                if (!countFrame0Mid) return view;
+                return new Proxy(view, {
+                  get(inner, innerProp) {
+                    if (innerProp === "0") ++frame0MidCoord0Reads;
+                    const v: unknown = Reflect.get(inner, innerProp, inner);
+                    return typeof v === "function" ? v.bind(inner) : v;
+                  },
+                });
+              };
+            }
+            const val: unknown = Reflect.get(target, prop, target);
+            return typeof val === "function" ? val.bind(target) : val;
+          },
+        });
+      const baseFrames = Array.from({ length: framesN }, (_, f) => {
+        const s0 = sampleAt(f * dt);
+        const rawMid = sampleAt((f + 0.5) * dt);
+        const s1 = sampleAt((f + 1) * dt);
+        return {
+          start: f * dt,
+          end: (f + 1) * dt,
+          count: 2,
+          states: [
+            { ...s0, places: watchExtracted(s0.places, false) },
+            { ...rawMid, places: watchExtracted(rawMid.places, f === 0) },
+            { ...s1, places: watchExtracted(s1.places, false) },
+          ],
+          steps: [],
+          cases: [],
+          cuts: [],
+          growth: null,
+          one,
+          state: null as never,
+          span: null as never,
+          depth: 0,
+          fault: null,
+        };
+      });
+      const [blocks] = storeStates(one, [baseFrames as never], one, null);
+      assert.ok(blocks !== undefined && blocks.length >= 1);
+      // Each world state supplies exactly one view and no copy.
+      assert.equal(viewCount, 3 * framesN);
+      // Downstream measureMiss witness over the extracted Float64Array: frame 0's midpoint fails
+      // the root whole-run check immediately on coord 0, and must NOT be re-read by a duplicate
+      // lay(0, size) root measureMiss pass (exact bound: 1 root + log2(N) halves + 1 final = log2(N)+2;
+      // duplicate root measureMiss produces log2(N)+3).
+      const expectedLog: number = framesN === 8 ? 3 : 4;
+      assert.ok(
+        frame0MidCoord0Reads > 0 && frame0MidCoord0Reads <= expectedLog + 2,
+        `storeStates framesN=${framesN}: downstream frame0 midpoint coord0 read ${frame0MidCoord0Reads} times (expected in [1, ${expectedLog + 2}])`,
+      );
+      // Verify exact Hermite interpolation error bound against independent cubic evaluator.
+      for (const block of blocks) {
+        const piecesCount: number = Math.round((block.interval.end - block.interval.start) / block.step);
+        assert.ok(block.error <= 0.0001 + 1e-12, `stored error ${block.error} exceeded SHARE*distance`);
+        if (piecesCount > 0) {
+          const h: number = block.step;
+          const midT: number = block.interval.start + 0.5 * h;
+          const exact = sampleAt(midT);
+          const u: number = 0.5;
+          const h00: number = 2 * u * u * u - 3 * u * u + 1;
+          const h10: number = (u * u * u - 2 * u * u + u) * h;
+          const h01: number = -2 * u * u * u + 3 * u * u;
+          const h11: number = (u * u * u - u * u) * h;
+          const width: number = 3 * pointCount;
+          const px: number = h00 * block.places[0]! + h10 * block.speeds[0]! + h01 * block.places[width]! + h11 * block.speeds[width]!;
+          assert.ok(Math.abs(px - exact.places[0]!) <= 0.0002, `Hermite midpoint miss ${Math.abs(px - exact.places[0]!)}`);
+        }
+      }
+      // Resting frames collapse to a single block with zero stored speeds (no unused work).
+      const stillSample = sampleAt(0);
+      stillSample.speeds.fill(0);
+      const restFrames = Array.from({ length: framesN }, (_, f) => ({
+        start: f * dt,
+        end: (f + 1) * dt,
+        count: 1,
+        states: [
+          { ...stillSample, second: f * dt },
+          { ...stillSample, second: (f + 1) * dt },
+        ],
+        steps: [], cases: [], cuts: [], growth: null, one, state: null as never, span: null as never, depth: 0, fault: null,
+      }));
+      const [restBlocks] = storeStates(one, [restFrames as never], one, null);
+      assert.ok(restBlocks !== undefined && restBlocks.length === 1);
+      assert.ok(restBlocks[0]!.speeds.every((v) => v === 0));
+      const conversion: number = Math.abs(0.1 - Math.fround(0.1));
+      assert.ok(restBlocks[0]!.error >= conversion, "a stationary block still rounds its places");
+
+      // An independent check of the single-point Hermite lobe. All three
+      // positions agree. Neither the middle rate nor the conversion is zero.
+      const middle = { ...stillSample, second: dt / 2, speeds: stillSample.speeds.slice() };
+      middle.speeds[0] = 1.1;
+      const first = restFrames[0];
+      const [lobe] = storeStates(one, [[{
+        ...first, count: 2, states: [first.states[0], middle, first.states[1]],
+      }] as never], one, null);
+      assert.equal(lobe.length, 1);
+      assert.equal(lobe[0].step, dt / 2);
+      const width: number = pointCount * 3;
+      const midpoint: number = -lobe[0].speeds[width] * dt / 16;
+      assert.ok(Math.abs(midpoint + 1.1 * dt / 16) <= lobe[0].error);
+      assert.ok(lobe[0].error <= 0.0001);
+
+      const outgoing = { ...middle, speeds: middle.speeds.map((speed) => -speed) };
+      const [impact] = storeStates(one, [[{
+        ...first, count: 2, states: [first.states[0], middle, outgoing, first.states[1]],
+      }] as never], one, null);
+      assert.equal(impact.length, 2);
+      assert.equal(impact[0].interval.end, dt / 2);
+      assert.equal(impact[1].interval.start, dt / 2);
+      assert.equal(impact[0].speeds[width], Math.fround(1.1));
+      assert.equal(impact[1].speeds[0], Math.fround(-1.1));
+    }
+
+    // 3. unpackMemory: O(P + S) single-map lookup at N=8 and 2N=16 parts in reversed order,
+    //    preserving first-wins duplicate handling, ordered reference findings, overflow-safe
+    //    quaternion scaling, zero work for unused optional fields, and cold/repeated/edited/undo parity.
+    for (const partCount of [8, 16]) {
+      const rig = makeCordRig(2, partCount);
+      const makeCase = (label: string) => {
+        const report = createFindingReport(label);
+        const one = prepareLoose(report, {
+          bodies: [{
+            body: 0,
+            rig,
+            loose: Array.from({ length: partCount }, (_, i) => i),
+            shape: [],
+            pieces: {
+              body: 0,
+              interval: { start: 0, end: 10 },
+              holder: -1,
+              place: curve("place", [0, 0, 0]),
+              attitude: curve("attitude", [0, 0, 0, 1]),
+              coordinates: [],
+              still: new Float64Array(0),
+            },
+          }],
+          led: [], holds: [], contacts: [], changes: [], laws: [],
+          gravity: { x: 0, y: -G, z: 0 },
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          interval: { start: 0, end: 1 },
+          start: "settled",
+          most: 1e9,
+        });
+        return { one, report };
+      };
+      const runUnpack = (shift0: number) => {
+        const { one, report } = makeCase(`unpack-${partCount}`);
+        let partReads: number = 0;
+        const wrapState = (raw: AutoMoviePhysicsLooseSimulation.IState): AutoMoviePhysicsLooseSimulation.IState => ({
+          get part() {
+            ++partReads;
+            return raw.part;
+          },
+          places: raw.places,
+          speeds: raw.speeds,
+          rest: raw.rest,
+          memory: raw.memory,
+        });
+        // Reversed order + duplicate for part 0 (with sentinel 99) + 1 unknown extra part.
+        const states: AutoMoviePhysicsLooseSimulation.IState[] = [];
+        for (let p: number = partCount - 1; p >= 0; --p) {
+          const x: number = p === 0 ? shift0 : p * 0.5;
+          states.push(wrapState({
+            part: { body: 0, loose: p, link: null },
+            places: Float64Array.of(x, 0, 0, x + 0.1, 0, 0),
+            speeds: Float64Array.of(0, 0, 0, 0, 0, 0),
+            rest: null,
+            memory: new Float64Array(0),
+          }));
+        }
+        // Duplicate for part 0 MUST lose to the earlier entry (first-wins parity with states.find).
+        states.push(wrapState({
+          part: { body: 0, loose: 0, link: null },
+          places: Float64Array.of(99, 99, 99, 99, 99, 99),
+          speeds: Float64Array.of(0, 0, 0, 0, 0, 0),
+          rest: null,
+          memory: new Float64Array(0),
+        }));
+        // Unknown part MUST emit one ordered "reference" finding.
+        states.push(wrapState({
+          part: { body: 0, loose: partCount + 5, link: null },
+          places: Float64Array.of(0, 0, 0, 0.1, 0, 0),
+          speeds: Float64Array.of(0, 0, 0, 0, 0, 0),
+          rest: null,
+          memory: new Float64Array(0),
+        }));
+        const result = unpackMemory(one, states);
+        return { result, report, partReads, supplied: states.length };
+      };
+      const cold = runUnpack(1.25);
+      const repeated = runUnpack(1.25);
+      const edited = runUnpack(2.5);
+      const undone = runUnpack(1.25);
+      // Single linear pass: each supplied state's .part is read exactly once (N+2 vs O(N^2)).
+      assert.ok(
+        cold.partReads <= cold.supplied,
+        `unpackMemory N=${partCount}: partReads=${cold.partReads} exceeded linear budget ${cold.supplied}`,
+      );
+      // First-wins duplicate handling: part 0 kept 1.25, NOT duplicate sentinel 99.
+      assert.equal(cold.result.state.places[0], 1.25);
+      assert.equal(edited.result.state.places[0], 2.5);
+      assert.deepEqual([...cold.result.state.places], [...repeated.result.state.places]);
+      assert.deepEqual([...cold.result.state.places], [...undone.result.state.places]);
+      assert.deepEqual(
+        cold.report.findings.map(({ kind, value }) => [kind, value]),
+        [["reference", [0, partCount + 5]]],
+      );
+    }
+
+    // Overflow-safe quaternion normalization in unpackMemory (1e200 and 1e-200 normalize cleanly; 0 emits range).
+    const freeReport = createFindingReport("unpack-quat");
+    const freeOne = prepareLoose(freeReport, {
+      bodies: [{
+        body: 0,
+        rig: makeBoxRig(),
+        loose: [],
+        shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }],
+        pieces: null,
+      }],
+      led: [], holds: [], contacts: [], changes: [], laws: [],
+      gravity: { x: 0, y: -G, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 1 },
+      start: [],
+      most: 1e9,
+    });
+    for (const scale of [1e200, 1e-200]) {
+      const unpacked = unpackMemory(freeOne, [{
+        part: { body: 0, link: null, loose: null },
+        places: Float64Array.of(0, 0, 0, 0, 0, 0, scale),
+        speeds: Float64Array.of(0, 0, 0, 0, 0, 0),
+        rest: null,
+        memory: new Float64Array(0),
+      }]);
+      assert.deepEqual([...unpacked.state.rigids.subarray(3, 7)], [0, 0, 0, 1]);
+    }
+    assert.deepEqual(freeReport.findings, []);
+    const zeroQuat = unpackMemory(freeOne, [{
+      part: { body: 0, link: null, loose: null },
+      places: Float64Array.of(0, 0, 0, 0, 0, 0, 0),
+      speeds: Float64Array.of(0, 0, 0, 0, 0, 0),
+      rest: null,
+      memory: new Float64Array(0),
+    }]);
+    assert.deepEqual([...zeroQuat.state.rigids.subarray(3, 7)], [0, 0, 0, 1]);
+    assert.deepEqual(freeReport.findings.map(({ kind }) => kind), ["range"]);
   });
 });

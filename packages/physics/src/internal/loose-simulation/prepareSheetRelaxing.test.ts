@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type { ILooseFabric } from "./ILooseFabric";
 import type { ILooseFold } from "./ILooseFold";
 import type { ISheetRelaxing } from "./ISheetRelaxing";
+import { prepareSheetLayout } from "./prepareSheetLayout";
 import { prepareSheetRelaxing } from "./prepareSheetRelaxing";
 
 describe("prepareSheetRelaxing", (): void => {
@@ -11,12 +12,12 @@ describe("prepareSheetRelaxing", (): void => {
   const STRETCH: number = 100;
 
   /** A strip of squares of one metre along y, two points in each row, with an optional fold across the first square. */
-  function strip(masses: Float64Array, weight: number, fold?: ILooseFold, bend: number = 0, read?: () => void): ISheetRelaxing {
+  function strip(masses: Float64Array, weight: number, fold?: ILooseFold, bend: number = 0, read?: () => void, pivot?: () => void): ISheetRelaxing {
     const total: number = 2 * ROWS;
     // The lower triangle of a square has its corners at (0, 0), (1, 0) and (0, 1), the upper one at (1, 0), (1, 1) and (0, 1).
     const slopes = Float64Array.from({ length: 6 * total }, (_, k) => [-1, -1, 1, 0, 0, 1, 0, -1, 1, 1, -1, 0][k % 12]!);
     const fabric: ILooseFabric = { material: "cloth", retardation: 0, thickness: 0.001, density: 1, stretch: STRETCH, across: STRETCH, shear: STRETCH, bend: 0, contraction: null };
-    return prepareSheetRelaxing(
+    const layout = prepareSheetLayout(
       {
         areas: new Float64Array(total).fill(1 / 2),
         slopes: read ? new Proxy(slopes, {
@@ -25,14 +26,21 @@ describe("prepareSheetRelaxing", (): void => {
             return Reflect.get(target, key);
           },
         }) : slopes,
-        mesh: { cells: Uint32Array.from({ length: 3 * total }, (_, k) => 2 * Math.floor(k / 6) + [0, 1, 2, 1, 3, 2][k % 6]!) } as Parameters<typeof prepareSheetRelaxing>[0]["mesh"],
+        mesh: { cells: Uint32Array.from({ length: 3 * total }, (_, k) => 2 * Math.floor(k / 6) + [0, 1, 2, 1, 3, 2][k % 6]!) },
         folds: fold ? [fold] : [],
         curvatures: Array.from({ length: total }, (_, cell) => fold && cell < 2 ? [{ fold: 0, xx: 1, xy: 0, yy: 0 }] : []),
       },
       Array.from({ length: total }, () => ({ ...fabric, bend })),
       Int32Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point),
-      2 * (ROWS + 1), masses, [0, -weight, 0],
+      2 * (ROWS + 1),
     );
+    const order = pivot ? new Proxy(layout.order, {
+      get(values, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) pivot();
+        return Reflect.get(values, key, values);
+      },
+    }) : layout.order;
+    return prepareSheetRelaxing({ ...layout, order }, masses, [0, -weight, 0]);
   }
 
   /** Relax until the places are known, with a new look for each step. */
@@ -114,6 +122,75 @@ describe("prepareSheetRelaxing", (): void => {
     relaxing.pace(new Float64Array(base.length), 1 / 2);
     relaxing.descend(mutated, none());
     assert.ok(Math.abs(mutated[2]! - first[2]!) > 1e-4);
+  });
+
+  test("a shared pose needs no separate fold copy and can split again without losing a mutation", () => {
+    let copies = 0;
+    let reads = 0;
+    class Points extends Float64Array {
+      public override slice(start?: number, end?: number) {
+        ++copies;
+        return super.slice(start, end);
+      }
+    }
+    const solver = strip(new Float64Array(2 * (ROWS + 1)).fill(1), 1, {
+      points: [1, 2, 0, 3],
+      get angle() {
+        ++reads;
+        return 0;
+      },
+    }, 1);
+    const points = new Points(lay(1));
+    const places = lay(1);
+    for (const n of [8, 16]) {
+      for (let i = 0; i < n; ++i) solver.look(points, points);
+      assert.equal(copies, n === 8 ? 0 : 1);
+      places[2] = points[2]! + 1;
+      const before = reads;
+      solver.look(points, places);
+      assert.equal(reads, before);
+      points[2] = places[2]!;
+      solver.look(points, places);
+      assert.equal(reads, before + 1);
+    }
+  });
+
+  test("a balanced strip skips the solve and still falls when its initial speed changes", (): void => {
+    // The two-column strip has no fill. Each pivot has two successors at
+    // most, so the factorization and one substitution each fit one sweep.
+    // Another sweep checks the residual. Showing the step, testing the gain
+    // and accepting it take the other three turns.
+    for (const count of [8, 16]) {
+      let turns = 0;
+      for (let trial = 1; trial <= count; ++trial) {
+        const masses = new Float64Array(2 * (ROWS + 1)).fill(1 / trial);
+        let pivots = 0;
+        const solver = strip(masses, trial, undefined, 0, undefined, () => { ++pivots; });
+        assert.equal(pivots, masses.length);
+        const places = lay(1);
+        const seconds = 1 / 4;
+        solver.look(places, places);
+        const speeds = new Float64Array(places.length);
+        for (let i = 1; i < speeds.length; i += 3) speeds[i] = trial * seconds;
+        solver.pace(speeds, seconds);
+        const balanced = solver.descend(places, none());
+        assert.ok(balanced.accepted);
+        assert.deepEqual(places, lay(1));
+        assert.equal(balanced.turns, 3);
+        assert.equal(pivots, masses.length);
+        turns += balanced.turns;
+        solver.pace(new Float64Array(places.length), seconds);
+        const step = solver.descend(places, none());
+        assert.ok(step.accepted);
+        // Setup permutation and both substitution permutations (upper-triangular factor indexes slots by turn).
+        assert.equal(pivots, 3 * masses.length);
+        assert.ok(step.turns <= 6);
+        turns += step.turns;
+        for (let k = 0; k < places.length; k += 3)
+          assert.ok(Math.abs(places[k + 1]! - Math.floor(k / 6) + trial * seconds * seconds) < 1e-10);
+      }
+      assert.ok(turns <= (3 + 6) * count, String(turns));
+    }
   });
 
   test("a strip between two fixed ends shares its length evenly", (): void => {
@@ -202,15 +279,66 @@ describe("prepareSheetRelaxing", (): void => {
       relaxing.look(places, places);
       relaxing.pace(new Float64Array(places.length), seconds);
       const { gain, accepted }: ISheetRelaxing.IDescent = relaxing.descend(places, none());
-      // One initial draw, one distribution of the pull and four stiffness reads. A descent of
+      // One initial draw, one distribution of the pull and one stiffness read. A descent of
       // 16 m reaches 0.5 m on its sixth trial. The longer step uses all ten trials.
-      assert.equal(reads, 6 + (seconds === 4 ? 6 : 10));
+      assert.equal(reads, 3 + (seconds === 4 ? 6 : 10));
       return { gain, accepted, went: Math.max(...places.map((value, k) => Math.abs(value - begin[k]!))) };
     });
     // Sixteen metres in four seconds, which the threads allow after some halvings.
     assert.ok(halved!.accepted && halved!.gain === 0 && halved!.went > 0.1, JSON.stringify(halved));
     // A thousandth of a hundred and sixty kilometres still draws the threads out by more than the weight gives.
     assert.deepEqual(exhausted, { gain: 0, accepted: false, went: 0 });
+  });
+
+  test("rejected sheet trials report the pending step without copying the pose", (): void => {
+    let copies = 0;
+    class Places extends Float64Array {
+      public override slice(start?: number, end?: number) {
+        ++copies;
+        return super.slice(start, end);
+      }
+    }
+    const masses = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, i) => i >= 2 * ROWS ? 0 : 1 / 2);
+    const initial = Float64Array.from({ length: 3 * masses.length }, (_, k) => [Math.floor(k / 3) % 2, 0, Math.floor(k / 6)][k % 3]!);
+    const places = new Places(initial);
+    const solver = strip(masses, 1);
+    for (let i = 0; i < 4; ++i) {
+      solver.look(places, places);
+      solver.pace(new Float64Array(places.length), 400);
+      const result = solver.descend(places, none());
+      assert.equal(result.accepted, false);
+      assert.deepEqual([...places], [...initial]);
+      // Unit acceleration for 400 seconds in the implicit step.
+      assert.ok(result.rejected !== undefined && Math.abs(result.rejected - 160000) < 1e-6);
+    }
+    assert.equal(copies, 0);
+  });
+
+  test("interleaved sheet steps retain the stops of their own pose", (): void => {
+    const start = Float64Array.of(0, 0, 0, 0.25, 0, 0, 0, 0.2, 0);
+    const shape = {
+      areas: Float64Array.of(0.02), slopes: Float64Array.of(-5, -5, 5, 0, 0, 5),
+      mesh: { cells: Uint32Array.of(0, 1, 2) }, folds: [], curvatures: [[]],
+    };
+    const fabric = { material: "cloth", retardation: 0, thickness: 0.001, density: 1, stretch: STRETCH, across: STRETCH, shear: STRETCH, bend: 0, contraction: null };
+    const layout = prepareSheetLayout(shape, [fabric], Int32Array.of(0, 1, 2), 3);
+    const open = () => prepareSheetRelaxing(layout, new Float64Array(3).fill(0.02 / 3), [0, 0, 0]);
+    const free = open(), blocked = open(), alone = open();
+    const turn = (solver: ISheetRelaxing, levels: Float64Array): Float64Array => {
+      const places = start.slice();
+      solver.look(places, places);
+      solver.pace(new Float64Array(places.length), 1);
+      solver.descend(places, { levels, gaps: [] });
+      return places;
+    };
+    const stops = Float64Array.of(-1, 0, 0, 0, 1, 0, 0, 0.25, -1, 0, 0, 0);
+    const clear = new Float64Array(12);
+    for (let i = 0; i < 4; ++i) {
+      const expected = turn(alone, clear);
+      assert.ok(expected[3]! - expected[0]! < 0.21);
+      assert.deepEqual(turn(free, clear), expected);
+      assert.deepEqual(turn(blocked, stops), start);
+    }
   });
 
   test("a rejected descent leaves the next short step identical to a fresh one", (): void => {
@@ -271,5 +399,99 @@ describe("prepareSheetRelaxing", (): void => {
     // Its push grows to what the threads pull with, so nothing of it is missed.
     assert.ok(Math.abs(long - 1.1) < 1e-6, String(long));
     assert.ok(gaps[0]!.push > 1, String(gaps[0]!.push));
+  });
+
+  test("LM3: symmetric block assembly reads each triangle slope once per stiffen and preserves resting strip", (): void => {
+    let slopeReads: number = 0;
+    const masses: Float64Array = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point >= 2 * ROWS ? 0 : 1 / 2);
+    const relaxing: ISheetRelaxing = strip(masses, 1, { points: [1, 2, 0, 3], angle: 0 }, 1, () => { ++slopeReads; });
+    const places: Float64Array = lay(1);
+    places[2] = 0.1;
+    relaxing.look(places, places);
+    relaxing.pace(new Float64Array(places.length), 1 / 2);
+    const res: ISheetRelaxing.IDescent = relaxing.descend(places, none());
+    assert.equal(res.accepted, true);
+    // 1 draw + 1 share + 1 stiffen + 1 weigh = 4 reads of slopes[0]; before LM3 stiffen alone read slopes[0] 4 times (7 total).
+    assert.ok(slopeReads <= 4, `LM3 slopeReads=${slopeReads} exceeded single-read stiffen bound 4`);
+  });
+
+  test("#8358: upper-triangular sheet assembly writes 48 and 96 facet blocks (6/facet) and 10 bend blocks per 4-node stencil at N=8 and 2N=16", (): void => {
+    const facetBlockCounts: number[] = [];
+    const bendBlockCounts: number[] = [];
+    for (const rowsCount of [4, 8]) {
+      const total: number = 2 * rowsCount; // 8 and 16 facets
+      const count: number = 2 * (rowsCount + 1);
+      const slopes = Float64Array.from({ length: 6 * total }, (_, k) => [-1, -1, 1, 0, 0, 1, 0, -1, 1, 1, -1, 0][k % 12]!);
+      const fabric: ILooseFabric = { material: "cloth", retardation: 0, thickness: 0.001, density: 1, stretch: STRETCH, across: STRETCH, shear: STRETCH, bend: 1, contraction: null };
+      const fold: ILooseFold = { points: [1, 2, 0, 3], angle: 0 };
+      const layout = prepareSheetLayout(
+        {
+          areas: new Float64Array(total).fill(1 / 2),
+          slopes,
+          mesh: { cells: Uint32Array.from({ length: 3 * total }, (_, k) => 2 * Math.floor(k / 6) + [0, 1, 2, 1, 3, 2][k % 6]!) },
+          folds: [fold],
+          curvatures: Array.from({ length: total }, (_, cell) => cell < 2 ? [{ fold: 0, xx: 1, xy: 0, yy: 0 }] : []),
+        },
+        Array.from({ length: total }, () => fabric),
+        Int32Array.from({ length: count }, (_, point) => point),
+        count,
+      );
+      let facetSlotReads: number = 0;
+      let bendSlotReads: number = 0;
+      const watchedSlots: Int32Array = new Proxy(layout.slots, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++facetSlotReads;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const watchedBent = layout.bent.map((entry) => ({
+        ...entry,
+        slots: new Proxy(entry.slots, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/.test(key)) ++bendSlotReads;
+            return Reflect.get(target, key, target);
+          },
+        }),
+      }));
+      const masses: Float64Array = Float64Array.from({ length: count }, (_, point) => point >= 2 * rowsCount ? 0 : 1 / 2);
+      const relaxing: ISheetRelaxing = prepareSheetRelaxing(
+        { ...layout, slots: watchedSlots, bent: watchedBent },
+        masses,
+        [0, -1, 0],
+      );
+      const places: Float64Array = Float64Array.from(
+        { length: 3 * count },
+        (_, k) => k % 3 === 0 ? Math.floor(k / 3) % 2 : k % 3 === 1 ? Math.floor(k / 6) : 0,
+      );
+      places[2] = 0.15;
+      const initialPlaces: Float64Array = places.slice();
+      relaxing.look(places, places);
+      relaxing.pace(new Float64Array(places.length), 1 / 2);
+      const gap: ISheetRelaxing.IGap = {
+        nodes: [0, 1],
+        shares: [1, -1],
+        up: [1, 0, 0],
+        need: 1.05,
+        even: false,
+        push: 0,
+      };
+      const res: ISheetRelaxing.IDescent = relaxing.descend(places, { levels: new Float64Array(4 * count), gaps: [gap] });
+      assert.equal(res.accepted, true);
+      facetBlockCounts.push(facetSlotReads);
+      bendBlockCounts.push(bendSlotReads);
+      // Verify upper-triangular CSR storage: no column below its row, and strictly V + E entries.
+      for (let node: number = 0; node < count; ++node)
+        for (let s: number = layout.rows[node]!; s < layout.rows[node + 1]!; ++s)
+          assert.ok(layout.columns[s]! >= 3 * node, `lower-triangle column ${layout.columns[s]!} in row ${3 * node}`);
+      // Retry parity: looking at unchanged pre-descent points skips bend reassembly; moved points recompute it.
+      relaxing.look(initialPlaces, initialPlaces);
+      assert.equal(bendSlotReads, 20, "retried look at identical points must skip bend reassembly");
+      relaxing.look(places, places);
+      assert.equal(bendSlotReads, 40, "look at moved points must recompute bend assembly");
+    }
+    // 6 upper-triangular blocks per facet (48 at 8 facets, 96 at 16 facets) vs 72 and 144 in full assembly.
+    assert.deepEqual(facetBlockCounts, [48, 96]);
+    // 2 bend stencils of 4 nodes each: 10 upper-triangular blocks per stencil (20 total) vs 16 per stencil (32 total).
+    assert.deepEqual(bendBlockCounts, [20, 20]);
   });
 });

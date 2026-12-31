@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIceSkate } from "../../models/sport/equipment/AutoMovieArchetypeIceSkate";
+import type { AutoMovieArchetypeIceSkate } from "../models/sport/equipment/AutoMovieArchetypeIceSkate";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";

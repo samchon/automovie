@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigRelationCovered,
@@ -40,7 +41,7 @@ const FINE: number = 1 / 64;
  */
 export function measureCover(
   rig: IAutoMovieResolvedRig,
-  { of, on, tolerance }: IAutoMovieRigRelationCovered,
+  { of, on, tolerance = AutoMovieGeometryRigReadingOperations.PLACEMENT_ACCURACY }: IAutoMovieRigRelationCovered,
 ): ICoverMeasure | string {
   const [upper, lower] = [siteOf(of), siteOf(on)];
   if (typeof upper === "string") return upper;
@@ -59,12 +60,13 @@ export function measureCover(
   const { corners, closed, cells, thick } = laid;
   const distance = (
     carry: (corner: IAutoMovieVector3) => IAutoMovieVector3,
+    breach?: number,
   ): number => {
     const around = corners.map(carry);
     const inside = cells.map((cell) => cell.map(carry));
     let least = Infinity;
     for (const side of bearing.sides) {
-      least = Math.min(least, missOf(side, around, inside));
+      least = Math.min(least, missOf(side, around, inside, breach));
       if (least === 0) break;
     }
     return least;
@@ -86,7 +88,7 @@ export function measureCover(
         );
         return { x: place[0]!, y: place[1]!, z: place[2]! };
       };
-      return -distance(carry);
+      return -distance(carry, tolerance);
     },
   };
 
@@ -94,13 +96,14 @@ export function measureCover(
     { parts, sunk, above }: ICoverSide,
     around: readonly IAutoMovieVector3[],
     inside: readonly (readonly IAutoMovieVector3[])[],
+    breach?: number,
   ): number {
     const height: number | null = above === null ? null : above(around, closed);
     if (height !== null) return height;
     const depth: number = sunk === null
       ? 0
       : inside.reduce((most, cell) => Math.max(most, sunk(cell)), 0);
-    return farthestMiss(inside, parts, depth, FINE * tolerance);
+    return farthestMiss(inside, parts, depth, FINE * tolerance, breach);
   }
 
   function siteOf(

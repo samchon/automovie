@@ -1,17 +1,36 @@
-import type { IAutoMovieWorldSurface } from "@automovie/interface";
+import type {
+  IAutoMovieGroundQueryPoint,
+  IAutoMovieWorldGroundSample,
+  IAutoMovieWorldSurface,
+} from "@automovie/interface";
 
 import { prepareGroundUnder } from "../surface-ground/prepareGroundUnder";
-import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
-import { prepareSurfaceContainsPoint } from "./prepareSurfaceContainsPoint";
+import { shareWorldSurfaceData } from "./shareWorldSurfaceData";
 
 /** Prepare the ground under a point of the surfaces of a world. */
 export function prepareWorldGround(
   surfaces: readonly IAutoMovieWorldSurface[],
-): ReturnType<typeof prepareGroundUnder> {
-  return prepareGroundUnder(
-    surfaces.map((surface) => ({
-      contains: prepareSurfaceContainsPoint(surface.polygon),
-      height: prepareSurfaceGround(surface),
-    })),
-  );
+  prepare = shareWorldSurfaceData(),
+): ReturnType<typeof prepareGroundUnder> & {
+  sample: (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldGroundSample | null;
+} {
+  const rows = surfaces.map((surface, index) => {
+    const { bounds, place, rule } = prepare(surface, index);
+    return {
+      bounds,
+      contains: ({ x, z }: IAutoMovieGroundQueryPoint): boolean => place(x, z) !== "outside",
+      height: rule.height,
+      probe: rule.probe ?? ((x: number, z: number) => {
+        const height: number = rule.height(x, z);
+        return { height, normal: () => rule.sample(x, z, height).normal };
+      }),
+    };
+  });
+  const under = prepareGroundUnder(rows, true);
+  function sample(point: IAutoMovieGroundQueryPoint): IAutoMovieWorldGroundSample | null {
+    const hit = under(point, true);
+    if (hit === null) return null;
+    return { height: hit.height, normal: hit.normal!() };
+  }
+  return Object.assign(under, { sample });
 }

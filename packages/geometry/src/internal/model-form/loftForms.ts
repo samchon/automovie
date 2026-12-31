@@ -9,25 +9,29 @@ import { convexCell } from "./convexCell";
 import { loftCorners } from "./loftCorners";
 import { loftSection } from "./loftSection";
 import { openLoftForms } from "./openLoftForms";
+import { orderLoft } from "./orderLoft";
+import { refineLoftRows } from "./refineLoftRows";
+import { splitLoftFloor } from "./splitLoftFloor";
 import { wallPatchForms } from "./wallPatchForms";
 
 /** The convex cells between the sections of a loft. A stretch without a volume is left out and told. */
 export function loftForms(
-  shape: IAutoMovieModelShapeLoft, tell: (field: string, reason: string) => void,
+  source: IAutoMovieModelShapeLoft, tell: (field: string, reason: string) => void,
 ): IModelForm[] {
+  const shape = orderLoft(source);
   const own: readonly IAutoMovieModelShapeLoft.Section[] = [
     ...shape.outer,
     ...(shape.inner ?? []),
   ];
   let ownCorners: number | undefined;
   const resolveOwnCorners = (): number => (ownCorners ??= loftCorners(own));
-  const outer: IAutoMovieVector3[][] = shape.outer.map((row) =>
+  let outer: IAutoMovieVector3[][] = shape.outer.map((row) =>
     loftSection(row, own, resolveOwnCorners),
   );
-  const inner: IAutoMovieVector3[][] | undefined = shape.inner?.map((row) =>
+  let inner: IAutoMovieVector3[][] | undefined = shape.inner?.map((row) =>
     loftSection(row, own, resolveOwnCorners),
   );
-  const holes: readonly IAutoMovieVector3[][][] = (shape.holes ?? [])
+  let holes: readonly IAutoMovieVector3[][][] = (shape.holes ?? [])
     .map((hole) => {
       let holeCorners: number | undefined;
       const resolveHoleCorners = (): number => (holeCorners ??= loftCorners(hole));
@@ -46,11 +50,35 @@ export function loftForms(
     throw new RangeError("Loft section sizes differ");
   if (holes.some((rows) => rows.some((row) => row.length !== rows[0]!.length)))
     throw new RangeError("The sections of a hole in a loft differ in size");
+  if (shape.curves?.length) {
+    const surfaces = refineLoftRows(shape.curves, inner ? [outer, inner] : [outer, ...holes]);
+    outer = surfaces[0]!;
+    if (inner) inner = surfaces[1]!;
+    else holes = surfaces.slice(1);
+  }
+  const forms: IModelForm[] = [];
+  if (shape.floorThickness !== undefined) {
+    if (!inner || !shape.closed || count < 3) {
+      tell("floorThickness", "A floor needs a closed hollow wall.");
+      return forms;
+    }
+    let floor: IAutoMovieVector3[][];
+    try {
+      floor = splitLoftFloor(outer, inner, shape.floorThickness);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      tell("floorThickness", error.message);
+      return forms;
+    }
+    // Fill only the cavity below the cut. Both copies of the interface
+    // share their vertices, including every intermediate curved row.
+    const plug = loftForms({ type: "loft", outer: floor }, (_, reason) => tell("floorThickness", reason));
+    for (const cell of plug) forms.push(cell);
+  }
   const open: IModelForm[] | null = inner
     ? null
     : openLoftForms(outer, holes, tell);
   if (open) return open;
-  const forms: IModelForm[] = [];
   const rows = inner
     ? []
     : outer.map((points) => {

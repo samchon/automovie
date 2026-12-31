@@ -37,3 +37,35 @@ test("a single fill row contributes at either end and at an exact channel knot",
       [fill.rows[index]!.mass],
     );
 });
+
+test("locates fill rows by binary search, guards empty tables and restores after edits", () => {
+  assert.deepEqual(
+    AutoMoviePhysicsLinkInertia.atRest({ fill: { ...fill, rows: [] }, rests: new Map() }),
+    [],
+  );
+  for (const count of [64, 128]) {
+    let reads: number = 0;
+    const rows = Array.from({ length: count }, (_, i) => ({
+      get share() {
+        ++reads;
+        return i / (count - 1);
+      },
+      mass: fill.rows[1]!.mass,
+    }));
+    const result = AutoMoviePhysicsLinkInertia.atRest({
+      fill: { ...fill, share: 0.5, channels: [], rows },
+      rests: new Map(),
+    });
+    assert.ok(result.length >= 1 && result.length <= 2);
+    assert.ok(reads <= 2 * Math.ceil(Math.log2(count)) + 4, `expected logarithmic reads, got ${reads} for ${count}`);
+  }
+  const rests = new Map([["a", 1]]);
+  const initial = AutoMoviePhysicsLinkInertia.atRest({ fill, rests });
+  for (const value of [0, 2, 1]) {
+    rests.set("a", value);
+    const measured = AutoMoviePhysicsLinkInertia.atRest({ fill, rests });
+    const fresh = AutoMoviePhysicsLinkInertia.atRest({ fill: structuredClone(fill), rests: new Map([["a", value]]) });
+    assert.deepEqual(measured, fresh);
+    if (value === 1) assert.deepEqual(measured, initial);
+  }
+});

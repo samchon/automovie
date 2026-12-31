@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { ILooseCharts } from "./ILooseCharts";
 
 /**
@@ -15,18 +17,18 @@ export function measureOnChart(
   for (let at: number = starts[points[0]!]!; at < starts[points[0]! +
     1]!; ++at) {
     const piece: number = pieces[at]!;
-    let x: number = shares[0]! * places[2 * at]!;
-    let y: number = shares[0]! * places[2 * at + 1]!;
+    const a = places[2 * at]!, b = places[2 * at + 1]!;
+    let x = 0, y = 0;
     let k: number = 1;
     for (; k < points.length; ++k) {
       const end: number = starts[points[k]! + 1]!;
       let own: number = starts[points[k]!]!;
       while (own < end && pieces[own] !== piece) ++own;
       if (own === end) break;
-      x += shares[k]! * places[2 * own]!;
-      y += shares[k]! * places[2 * own + 1]!;
+      x += shares[k]! * (places[2 * own]! - a);
+      y += shares[k]! * (places[2 * own + 1]! - b);
     }
-    if (k === points.length) return Math.sqrt(x * x + y * y);
+    if (k === points.length) return AutoMovieGeometryMath.hypot(x, y);
   }
   return null;
 }

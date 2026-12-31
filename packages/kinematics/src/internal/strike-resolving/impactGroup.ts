@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
   IAutoMovieMotionInterval,
@@ -22,22 +22,24 @@ export function impactGroup(
   const newlyHeld = new Set(timed.touches?.map(({ relation }) => relation));
   const { staging, schedule: { seconds } } = timed;
   const { second } = strikes[0]!;
-  const held: readonly IHeld[] = staging.statements.flatMap((
-    { statement: { type }, frames },
-    statement,
-  ) => {
-    if (type !== "relation" || excluded.has(statement)) return [];
+  const held: IHeld[] = [];
+  for (let statement: number = 0; statement < staging.statements.length; ++statement) {
+    if (excluded.has(statement)) continue;
+    const { statement: { type }, frames } = staging.statements[statement]!;
+    if (type !== "relation") continue;
     const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
-    const active = start <= second && second < end;
-    if (!active) return [];
+    if (start > second || second >= end) continue;
     // What a touch joins from now on was not joined before.
-    if (start === second && newlyHeld.has(statement)) return [];
-    const [a, b] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
-    if (a === null || b === null) return [];
+    if (start === second && newlyHeld.has(statement)) continue;
+    const a: IAutoMovieResolvedFrameFixed | null = rigidFrame(frames[0]!);
+    const b: IAutoMovieResolvedFrameFixed | null = rigidFrame(frames[1]!);
+    if (a === null || b === null) continue;
     const hold: ReturnType<typeof holdOf> = holdOf(staging, statement);
-    const names = Reading.DIRECTION_NAMES.filter((name) => hold[name]?.type !== "open" && hold[name]?.type !== "bounded");
-    return names.length === 0 ? [] : [{ statement, a, b, names }];
-  });
+    const names = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.filter(
+      (name) => hold[name]?.type !== "open" && hold[name]?.type !== "bounded",
+    );
+    if (names.length > 0) held.push({ statement, a, b, names });
+  }
 
   const reached = joltedBodies(
     strikes.flatMap(({ a, b }) => [a.body, b.body].filter((body) => body >= 0)),

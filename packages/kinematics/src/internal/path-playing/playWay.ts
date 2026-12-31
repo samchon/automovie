@@ -89,11 +89,11 @@ export function playWay(
       reason: "The frame is balanced as a whole and its bank besides. The whole one holds the lean of every bend, so it counts alone.",
       fix: "Leave the balanced bank out.",
     }, ["course", "attitude", "bank"], "warning");
-  const place: IAutoMovieStagedCurve = unrollPieces(props.place);
+  const place: IAutoMovieStagedCurve = props.place.repeats !== undefined ? unrollPieces(props.place) : props.place;
   const attitude: IAutoMovieStagedCurve | null = props.attitude &&
-    keepAway(unrollPieces(props.attitude));
+    keepAway(props.attitude.repeats !== undefined ? unrollPieces(props.attitude) : props.attitude);
   const progress: IAutoMovieStagedCurve = keepOnWay(
-    unrollPieces(props.progress),
+    props.progress.repeats !== undefined ? unrollPieces(props.progress) : props.progress,
   );
 
   let diameter: number | undefined;
@@ -147,7 +147,7 @@ export function playWay(
   /** The bounding box diagonal bounds the distance from any point of the way to its start. */
   function extent(): number {
     if (diameter !== undefined) return diameter;
-    let squared: number = 0;
+    const widths: number[] = [];
     const { cubicRange }: typeof AutoMovieGeometryCubicPieceOperations = AutoMovieGeometryCubicPieceOperations;
     for (let axis: number = 0; axis < place.width; ++axis) {
       let low: number = place.coefficients[4 * axis]!;
@@ -162,9 +162,9 @@ export function playWay(
         low = Math.min(low, range.least);
         high = Math.max(high, range.greatest);
       }
-      squared += (high - low) * (high - low);
+      widths.push(high - low);
     }
-    diameter = Math.sqrt(squared);
+    diameter = AutoMovieGeometryMath.norm(widths);
     return diameter;
   }
 
@@ -341,7 +341,7 @@ export function playWay(
     name: "heading" | "bank",
     stated: IAutoMovieStagedCurve,
   ): IAutoMovieStagedCurve {
-    const angle: IAutoMovieStagedCurve = unrollPieces(stated);
+    const angle: IAutoMovieStagedCurve = stated.repeats !== undefined ? unrollPieces(stated) : stated;
     const [from, to]: readonly [number, number] = [
       progress.times[0]!,
       progress.times.at(-1)!,
@@ -379,11 +379,10 @@ export function playWay(
       }, ["course", "attitude", "bank"]);
       return null;
     }
+    const turning = new Float64Array(4);
+    const going = new Float64Array(3);
+    const position = new Float64Array(3);
     const directionOf = (parameter: number): number => {
-      const [turning, going]: readonly [Float64Array, Float64Array] = [
-        new Float64Array(4),
-        new Float64Array(3),
-      ];
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(
         along,
         parameter,
@@ -396,7 +395,7 @@ export function playWay(
         place,
         parameter,
         "right",
-        new Float64Array(3),
+        position,
         going,
         0,
       );

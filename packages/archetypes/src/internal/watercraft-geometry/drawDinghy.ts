@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import type { AutoMovieArchetypeDinghy } from "../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -21,12 +21,15 @@ export function drawDinghy(
   { flat, floor, slide }: AutoMovieArchetypeDinghy.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
+  const fitted = params.jib !== "none";
+  const { jibClewAhead: _ahead, jibClewHeight: _height, jibSwing: _swing, ...bare } = params;
+  const { jibClewAhead: _x, jibClewHeight: _y, jibSwing: _angle, ...hull } = DINGHY_REFERENCE;
   return withReference<Dimension>(
     {
       family: "dinghy",
       units: DINGHY_UNITS,
       seed,
-      fixed: params,
+      fixed: fitted ? params : bare,
       bands: DINGHY_BANDS,
       limits: {
         mass: authoredLimit<Dimension>(
@@ -67,7 +70,7 @@ export function drawDinghy(
           reason: "The daggerboard's slot lies in the flat of the bottom.",
         },
         {
-          terms: { mastAhead: 1, length: -floor.fore.along, mastDiameter: -0.5 },
+          terms: { mastAhead: 1, length: scaled<never>(-1, floor.fore.along), mastDiameter: -0.5 },
           minimum: 0,
           reason: "The mast stands ahead of the cockpit.",
         },
@@ -76,17 +79,17 @@ export function drawDinghy(
           minimum: 0,
           reason: "The daggerboard's case stands over the cockpit floor.",
         },
-        {
+        ...(fitted ? [{
           terms: { length: 0.5, mastAhead: -1, jibClewAhead: -1 },
           minimum: 0,
           reason: "The jib stands between the mast and the bow.",
-        },
+        }] : []),
       ],
       choices: {
         jib: { value: params.jib ?? "fitted", options: { fitted: {}, none: {} } },
       },
     },
-    DINGHY_REFERENCE,
+    fitted ? DINGHY_REFERENCE : hull,
   );
 }
 

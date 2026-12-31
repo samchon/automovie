@@ -1,6 +1,7 @@
-import { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetypeMovingWalkway } from "../../templates/architecture/AutoMovieArchetypeMovingWalkway";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 const LENGTH: number = 20;
 const WIDTH: number = 1.2;
@@ -34,16 +35,19 @@ function rail(
 export const movingWalkwayCases: Readonly<Record<string, IArchetypeCase>> = {
   "moving-walkway-20-m": {
     create: () =>
-      AutoMovieArchetypeMovingWalkway.create({
-        length: LENGTH,
-        plate: 0.05,
-        landing: 1,
-        railDiameter: 0.08,
-        railOffset: 0.1,
-        mass: 4500,
-        width: WIDTH,
-        handrail: HANDRAIL,
-      }),
+      asPartCase(
+        "moving-walkway-20-m",
+        AutoMovieArchetypeMovingWalkway.part({
+          length: LENGTH,
+          plate: 0.05,
+          landing: 1,
+          railDiameter: 0.08,
+          railOffset: 0.1,
+          mass: 4500,
+          width: WIDTH,
+          handrail: HANDRAIL,
+        }),
+      ),
     promises: [
       rail("left", "x", WIDTH / 2 + 0.1),
       rail("right", "x", -(WIDTH / 2 + 0.1)),
@@ -63,7 +67,7 @@ export const movingWalkwayCases: Readonly<Record<string, IArchetypeCase>> = {
           read: {
             type: "distance",
             from: { at: {} },
-            to: { parts: [`${side}Rail`], align: { z: "min" } },
+            to: { parts: [`truss/${side}Rail`], align: { z: "min" } },
             along: "z",
           },
           equals: 0,
@@ -74,7 +78,7 @@ export const movingWalkwayCases: Readonly<Record<string, IArchetypeCase>> = {
           read: {
             type: "distance",
             from: { at: {} },
-            to: { parts: [`${side}Rail`], align: { z: "max" } },
+            to: { parts: [`truss/${side}Rail`], align: { z: "max" } },
             along: "z",
           },
           equals: LENGTH,

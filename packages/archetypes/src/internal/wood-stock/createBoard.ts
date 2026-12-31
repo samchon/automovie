@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
+import type { AutoMovieArchetypeWoodStock } from "../models/props/tool/AutoMovieArchetypeWoodStock";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -30,6 +30,7 @@ export function createBoard(
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
   const cut = quantity<Dimension>("cut");
+  const onOffcut = { operator: ">", left: cut, right: quantity<Dimension>("hold") } as const;
   const across = { x: 0, y: 0, z: 1 };
   const lined: boolean = line !== undefined;
   const kept = lined ? difference<Dimension>(length, cut) : length;
@@ -91,6 +92,7 @@ export function createBoard(
       constraints: places.map(({ from, reason }) => ({
         terms: { length: 1, [from]: -1 },
         minimum: 0,
+        ...(from === "cut" && { open: "minimum" as const }),
         reason,
       })),
     },
@@ -137,9 +139,15 @@ export function createBoard(
       ...(hold === undefined
         ? []
         : [
-            line !== undefined && hold > line
-              ? inward("grip", "board", difference<Dimension>(quantity("hold"), cut))
-              : inward("grip", measured, quantity("hold")),
+            ...(lined
+              ? [
+                  {
+                    ...inward("grip", "board", difference<Dimension>(quantity("hold"), cut)),
+                    enabled: difference<Dimension>(1, onOffcut),
+                  },
+                  { ...inward("grip", "offcut", quantity("hold")), enabled: onOffcut },
+                ]
+              : [inward("grip", "board", quantity("hold"))]),
           ]),
       {
         id: "edge",

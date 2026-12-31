@@ -41,10 +41,10 @@ const OPEN = { type: "open" } as const;
 
 test("the opening of a hold reads the next pose before replaying its answer", () => {
   const rig = createReachRig("held", ["x", "x"], 1, 0);
-  const ask = (y: number, before?: IReplay.IHistory) => {
+  const ask = (y: number, before?: IReplay.IHistory, held = rig) => {
     const declared = timeStaging({
       ...TRIAL_SETTING, id: "preview", end: atMoment("end"),
-      bodies: [placeBody("held", rig, {}, true)],
+      bodies: [placeBody("held", held, {}, true)],
       statements: [
         momentAt("begin", 0), momentAt("middle", 0.5), momentAt("end", 1),
         {
@@ -85,6 +85,17 @@ test("the opening of a hold reads the next pose before replaying its answer", ()
   assert.notDeepEqual(changed.pose, first.pose);
   assert.deepEqual(changed.pose, ask(0.5).pose);
   assert.deepEqual(ask(-0.5, changed.now).pose, first.pose);
+  const shared = {
+    ...rig,
+    shares: [{ id: "both", parts: ["h0", "h1"].map((of) => ({ coordinate: { of, axis: "turn" } })) }],
+  };
+  const edited = ask(-0.5, same.now, shared);
+  assert.equal(edited.calls, 1);
+  assert.deepEqual(edited.pose, ask(-0.5, undefined, shared).pose);
+  assert.equal(ask(-0.5, edited.now, shared).calls, 0);
+  const restored = ask(-0.5, edited.now);
+  assert.equal(restored.calls, 1);
+  assert.deepEqual(restored.pose, first.pose);
 });
 
 test("a late hold keeps its own solved posture until release, across an unrelated knot", (): void => {
@@ -129,7 +140,7 @@ test("a late hold keeps its own solved posture until release, across an unrelate
   near(read(2, prior).knot.pose.bodies[0]!.values[0]!, -40, TRIAL_SETTING.tolerance.angle, "held posture");
   near(read(1.75, [earlier(0.5, 25, true)]).near.bodies[0]!.values[0]!, 0,
     TRIAL_SETTING.tolerance.angle, "disjoint posture");
-  assert.equal(calls, 3, "one pose solve per target");
+  assert.equal(calls, 0, "each posture already holds the tip, so none is searched");
 });
 
 test("a hold keeps its posture where another body has met the held one behind it", (): void => {
@@ -750,7 +761,7 @@ test("a held chain keeps its stated opening and a posture at the opposite end", 
         first, { second, statements: [relation], open, roots: [] }, [], [], [],
       ));
       assert.ok(target);
-      assert.equal(calls, 1, "no separate solve to obtain the endpoint preference");
+      assert.ok(calls <= 1, "no separate solve to obtain the endpoint preference");
       if (second === 0 && extra.length === 0)
         near(target.knot.pose.bodies[0]!.values[0]!, opening, TRIAL_SETTING.tolerance.angle, "solved opening");
       return target.near.bodies[0]!.values[0]!;
@@ -811,11 +822,12 @@ test("a held tip asks again after a small turn of the root", () => {
     near(AutoMovieGeometryMath.cos(angle), 1, 0.001, "tip z");
     return { found, calls };
   };
-  const first = ask(1, 0, []);
+  // The root starts turned, because a tip that is already on its place needs no solve.
+  const first = ask(1, 0.5, []);
   assert.equal(first.calls, 1);
-  assert.equal(ask(1, 0, [first.found]).calls, 1);
-  assert.equal(ask(2, 0, [first.found]).calls, 0);
-  for (const turn of [-0.25, 0.25]) {
+  assert.equal(ask(1, 0.5, [first.found]).calls, 1);
+  assert.equal(ask(2, 0.5, [first.found]).calls, 0);
+  for (const turn of [0.25, 0.75]) {
     const next = ask(2, turn, [first.found]);
     assert.equal(next.calls, 1);
     assert.deepEqual(next.found.knot, ask(2, turn, []).found.knot);

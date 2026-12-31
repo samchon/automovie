@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 
 const WRIST = { bar: "wrist", lap: 0.02 } as const;

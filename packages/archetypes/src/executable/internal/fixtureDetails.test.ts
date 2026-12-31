@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
 import { assertDetailNear } from "../../internal/test/archetypes/assertDetailNear";
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../../internal/models/core/AutoMovieArchetypeDetail";
 import { listArchetypeFamilies } from "../cases/internal/listArchetypeFamilies";
 
 type Points = readonly (readonly [x: number, y: number, z: number])[];

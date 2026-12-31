@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMoviePlanarRegion, IAutoMovieVector2 } from "@automovie/interface";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { admitRegionRings } from "./admitRegionRings";
 import { combinePlanarRegions } from "./combinePlanarRegions";
 import { subtractPlanarRegions } from "./subtractPlanarRegions";
 import { triangulateRegion } from "./triangulateRegion";
@@ -102,5 +103,102 @@ describe("combinePlanarRegions", () => {
     const result = combinePlanarRegions([box(0, 0, 1, 1)], [{ outer: [{ x: 0, y: 0 }, { x: 1, y: 0 }] }], "union");
     assert.ok(!result.success);
     assert.match(result.errors[0]!.reason, /second\[0\]/);
+  });
+
+  test("scales linearly across many disjoint openings and holes while preserving exact warning and rejection order", () => {
+    // 1. Disjoint hole admission: linear vertex reads across H=32 and H=64 (vs O(H^2) quadratic).
+    const readCounts: number[] = [];
+    for (const holeCount of [32, 64]) {
+      let holeReads: number = 0;
+      const wallOuter: IAutoMovieVector2[] = [
+        { x: 0, y: 0 },
+        { x: holeCount * 2 + 2, y: 0 },
+        { x: holeCount * 2 + 2, y: 4 },
+        { x: 0, y: 4 },
+      ];
+      const holes: IAutoMovieVector2[][] = Array.from({ length: holeCount }, (_, i) => {
+        const x0: number = 1 + i * 2;
+        const pts: readonly [number, number][] = [
+          [x0, 1],
+          [x0 + 1, 1],
+          [x0 + 1, 2],
+          [x0, 2],
+        ];
+        return pts.map(([px, py]) => ({
+          get x() {
+            ++holeReads;
+            return px;
+          },
+          y: py,
+        }));
+      });
+      const admitted = admitRegionRings({ outer: wallOuter, holes }, "wall");
+      assert.ok(admitted.success, JSON.stringify(admitted));
+      assert.equal(admitted.value.length, holeCount + 1);
+      readCounts.push(holeReads);
+    }
+    const growth: number = readCounts[1]! / readCounts[0]!;
+    assert.ok(
+      growth <= 2.4,
+      `expected near-linear hole admission scaling between H=32 (${readCounts[0]}) and H=64 (${readCounts[1]}), got ${growth.toFixed(2)}x`,
+    );
+
+    // Exact first-failure order: hole[0] inside hole[1] must be reported even when hole[2] is outside outer.
+    const nestedFault = admitRegionRings(
+      {
+        outer: box(0, 0, 10, 10).outer,
+        holes: [box(3, 3, 1, 1).outer, box(2, 2, 3, 3).outer, box(20, 20, 1, 1).outer],
+      },
+      "nested",
+    );
+    assert.equal(nestedFault.success, false);
+    assert.equal(nestedFault.errors[0]!.path, "$input.holes[0]");
+    assert.match(nestedFault.errors[0]!.reason, /hole\[0\] must lie outside nested hole\[1\]/);
+
+    // 2. Many disjoint windows + reverse-x overlapping warnings in exact (later, earlier) order.
+    for (const k of [16, 32]) {
+      const wall: IAutoMoviePlanarRegion = box(0, 0, k * 2 + 2, 3);
+      const openings: IAutoMoviePlanarRegion[] = Array.from({ length: k }, (_, i) =>
+        box(1 + i * 2, 0.5, 1, 2),
+      );
+      const cut = subtractPlanarRegions(wall, openings);
+      assert.ok(cut.success && cut.warnings === undefined);
+      assert.equal(cut.value.length, 1);
+      assert.equal(cut.value[0]!.holes?.length, k);
+      assert.ok(Math.abs(area(cut.value) - ((k * 2 + 2) * 3 - k * 2)) <= 1e-9);
+    }
+
+    // Reverse x-order openings: warnings must remain sorted by (later, earlier).
+    const revWall: IAutoMoviePlanarRegion = box(0, 0, 20, 4);
+    const revOpenings: IAutoMoviePlanarRegion[] = [
+      box(10, 1, 2, 2), // 0: right
+      box(2, 1, 2, 2), // 1: left
+      box(10.5, 1, 2, 2), // 2: overlaps 0 (area 3)
+      box(2.5, 1, 2, 2), // 3: overlaps 1 (area 3)
+      box(11, 1, 2, 2), // 4: overlaps 0 (area 2) and 2 (area 3)
+    ];
+    const revCut = subtractPlanarRegions(revWall, revOpenings);
+    assert.ok(revCut.success);
+    assert.deepEqual(
+      revCut.warnings?.map(({ path, value }) => ({ path, value })),
+      [
+        { path: "$input.openings[2]", value: { overlaps: 0, area: 3 } },
+        { path: "$input.openings[3]", value: { overlaps: 1, area: 3 } },
+        { path: "$input.openings[4]", value: { overlaps: 0, area: 2 } },
+        { path: "$input.openings[4]", value: { overlaps: 2, area: 3 } },
+      ],
+    );
+
+    // 3. Curved high-vertex opening (64 sides) triggers spatial-grid partPinchedRing with exact area.
+    const sides: number = 64;
+    const round: IAutoMovieVector2[] = Array.from({ length: sides }, (_, i) => ({
+      x: 5 + 1.2 * Math.cos((2 * Math.PI * i) / sides),
+      y: 2 + 1.2 * Math.sin((2 * Math.PI * i) / sides),
+    }));
+    const curvedCut = subtractPlanarRegions(box(0, 0, 10, 4), [{ outer: round }]);
+    assert.ok(curvedCut.success && curvedCut.warnings === undefined);
+    assert.deepEqual(shape(curvedCut.value), [[4, sides]]);
+    const expectedArea: number = 40 - (sides / 2) * 1.44 * Math.sin((2 * Math.PI) / sides);
+    assert.ok(Math.abs(area(curvedCut.value) - expectedArea) <= 1e-9);
   });
 });

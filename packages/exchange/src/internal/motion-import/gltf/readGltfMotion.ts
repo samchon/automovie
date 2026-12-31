@@ -2,6 +2,8 @@ import type { IAutoMovieMotionImport } from "@automovie/interface";
 
 import type { IMotionParts } from "../../gltf/IMotionParts";
 import { readMotionParts } from "../../gltf/readMotionParts";
+import type { IHumanoidSlot } from "../../gltf/rig/IHumanoidSlot";
+import { readVrmHumanoid } from "../../gltf/rig/readVrmHumanoid";
 import { recordMotionReading } from "../recordMotionReading";
 import type { IGltfMotionSource } from "./IGltfMotionSource";
 import { openGltfMotion } from "./openGltfMotion";
@@ -27,10 +29,21 @@ export function readGltfMotion(
       reason: "The file has no animation, so it gives its nodes without a clip.",
     });
   const { nodes, takes }: IMotionParts = readMotionParts(structure, findings);
+  const vrmSlots: IHumanoidSlot[] | null =
+    format === "gltf" ? readVrmHumanoid(structure, findings) : null;
+  const pairs: IAutoMovieMotionImport.IDeclaredPair[] =
+    vrmSlots === null
+      ? []
+      : vrmSlots.map(
+          ({ bone, node }: IHumanoidSlot): IAutoMovieMotionImport.IDeclaredPair => ({
+            from: nodes[node]!.id,
+            name: bone,
+          }),
+        );
   return {
     reading: recordMotionReading(format, bytes, null, resources, findings),
     nodes,
     takes,
-    declared: { pairs: [], channels: [], gaze: null },
+    declared: { pairs, channels: [], gaze: null },
   };
 }

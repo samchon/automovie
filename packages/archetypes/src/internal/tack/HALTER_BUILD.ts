@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
+import type { AutoMovieArchetypeHalter } from "../models/animals/equid/AutoMovieArchetypeHalter";
 
 /**
  * A halter's own sizes where the author states none: all of it is an estimate,

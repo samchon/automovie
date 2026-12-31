@@ -1,6 +1,7 @@
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieFrameReference, IAutoMovieStagingInterval, IAutoMovieStagingRelation } from "@automovie/interface";
 
-import { facingInto } from "./facingInto";
+import { turnBy } from "./turnBy";
 
 /** A contact of a frame with a site that faces it, with whatever else it states. */
 export function meetAt(
@@ -10,5 +11,5 @@ export function meetAt(
   site: IAutoMovieFrameReference,
   rest: Partial<Pick<IAutoMovieStagingRelation, "hold" | "begin" | "end" | "lead">> = {},
 ): IAutoMovieStagingRelation {
-  return { type: "relation", id, during, a, b: facingInto(site), meet: "frames", ...rest };
+  return testInputs.meetAt(turnBy, id, during, a, site, rest);
 }

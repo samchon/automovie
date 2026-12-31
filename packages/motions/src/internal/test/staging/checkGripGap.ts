@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometrySeparationOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieResolvedLink, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -26,7 +26,7 @@ export function checkGripGap(
   const [shape, ...extra] = ball.rig.rig.links[0]!.solids;
   assert.ok(shape?.kind === "sphere" && extra.length === 0);
   assert.deepEqual(shape.transform.position, { x: 0, y: 0, z: 0 });
-  const centre = Separation.prepareSeparationCore(shape);
+  const centre = AutoMovieGeometrySeparationOperations.prepareSeparationCore(shape);
   const cuts = new Set([motion.interval.start, motion.interval.end]);
   const holder = ball.placements[0]!;
   assert.ok(holder.type === "held" && holder.body === actor, JSON.stringify(holder));
@@ -39,7 +39,7 @@ export function checkGripGap(
   for (const placement of ball.placements) {
     assert.ok(placement.type === "held" && placement.body === actor && placement.link === holder.link);
     const place = motion.curves[placement.place]!;
-    assert.equal(Cubic.stagedCurveVaries(place, 0), false);
+    assert.equal(AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(place, 0), false);
     const c = place.coefficients;
     offset = Math.max(offset, length(c[0]!, c[4]!, c[8]!));
     assert.ok(offset <= span);
@@ -53,7 +53,7 @@ export function checkGripGap(
     assert.ok(solids.length > 0 && link >= 0, part);
     return solids.map((solid) => {
       assert.ok(solid.kind !== "mesh" && solid.kind !== "terrain");
-      const core = Separation.prepareSeparationCore(solid);
+      const core = AutoMovieGeometrySeparationOperations.prepareSeparationCore(solid);
       const turns: { curve: IAutoMovieStagedCurve; radius: number }[] = [];
       // Every point of the solid is inside the prepared sphere. Walking up
       // the chain adds each joint displacement by the triangle inequality.
@@ -86,8 +86,8 @@ export function checkGripGap(
     });
   });
   assert.ok(surfaces.length > 0);
-  const work = Separation.createSeparationWorkspace([centre, ...surfaces.map(({ core }) => core)]);
-  const out = Separation.createSeparation();
+  const work = AutoMovieGeometrySeparationOperations.createSeparationWorkspace([centre, ...surfaces.map(({ core }) => core)]);
+  const out = AutoMovieGeometrySeparationOperations.createSeparation();
   const read = (second: number, side: "left" | "right", due: readonly number[]) => {
     const { bodies } = reader.read({ second, side });
     const a = bodies[actor];
@@ -96,7 +96,7 @@ export function checkGripGap(
     const gaps = new Float64Array(surfaces.length);
     for (const index of due) {
       const { core, link, part, farthest } = surfaces[index]!;
-      assert.ok(Separation.separateCores(core, a.frames, 7 * link, centre, b.frames, 0, Infinity, work, out));
+      assert.ok(AutoMovieGeometrySeparationOperations.separateCores(core, a.frames, 7 * link, centre, b.frames, 0, Infinity, work, out));
       assert.ok(out.distance >= 0 && out.distance <= farthest, JSON.stringify({ part, second, side, distance: out.distance, farthest }));
       gaps[index] = out.distance;
     }
@@ -106,7 +106,7 @@ export function checkGripGap(
     const open = due.filter((index) => {
       let speed = 0;
       for (const { curve, radius } of surfaces[index]!.turns) {
-        const { piece, outside } = Cubic.locateCurvePiece(curve.times, a, "right");
+        const { piece, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, a, "right");
         if (outside) continue;
         const rate = boundRate(curve, piece, a, b);
         const width = curve.times[piece + 1]! - curve.times[piece]!;
@@ -157,7 +157,7 @@ export namespace checkGripGap {
 function checkRates({ times, coefficients }: IAutoMovieStagedCurve): void {
   for (let i = 0; i + 1 < times.length; ++i) {
     const width = times[i + 1]! - times[i]!;
-    const hull = Cubic.cubicHullBounds(coefficients, 4 * i, up(width));
+    const hull = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(coefficients, 4 * i, up(width));
     assert.ok(hull.max - hull.min <= 360 && hull.maxAbsRate * width <= 9 * 360);
   }
 }

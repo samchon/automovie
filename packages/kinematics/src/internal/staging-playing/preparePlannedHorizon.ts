@@ -5,6 +5,7 @@ import type {
 
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import type { planLegOperations } from "./planLegOperations";
 
 /**
  * Prepare what tells the earliest second of a leg at which the plan alone decides something,
@@ -17,6 +18,7 @@ export function preparePlannedHorizon(props: {
   readonly leg: Pick<AutoMovieKinematicsStepPlaying.ILeg, "second" | "passed" | "locks" | "ties">;
   readonly keys?: readonly string[];
   readonly horizon?: number;
+  readonly plan?: ReturnType<typeof planLegOperations>;
 }): {
   readonly read: (at: {
     readonly timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule">;
@@ -31,8 +33,8 @@ export function preparePlannedHorizon(props: {
 
   const staticMoments: number[] = [];
   if (choices.length > 0) {
-    const zeroFrom: Map<number, number> = new Map();
-    for (let i: number = 0; i < durations.length; ++i) {
+    const zeroFrom = props.plan?.choices ?? new Map<number, number>();
+    if (!props.plan) for (let i: number = 0; i < durations.length; ++i) {
       const { from, to, least, most } = durations[i]!;
       if (least === 0 && most === 0 && !zeroFrom.has(to))
         zeroFrom.set(to, from);
@@ -54,7 +56,9 @@ export function preparePlannedHorizon(props: {
 
   let hasStaticDynamic: boolean =
     leg.ties !== undefined && leg.ties.states.size > 0;
-  if (!hasStaticDynamic) {
+  if (!hasStaticDynamic && props.plan) {
+    hasStaticDynamic = props.plan.events.some(({ from }) => !leg.passed.has(keys[from]!));
+  } else if (!hasStaticDynamic) {
     for (const { statement, from } of statements) {
       if (
         statement.type === "instant" &&
@@ -74,8 +78,8 @@ export function preparePlannedHorizon(props: {
     for (const [lock, stays] of latest) if (stays) stayedLocks.add(lock);
   }
 
-  let hasConditionalLock: boolean = false;
-  if (!hasStaticDynamic) {
+  let hasConditionalLock: boolean = !!props.plan?.locks.length;
+  if (!hasStaticDynamic && !props.plan) {
     for (const { statement } of statements) {
       if (statement.type === "lock" && statement.while !== undefined) {
         hasConditionalLock = true;

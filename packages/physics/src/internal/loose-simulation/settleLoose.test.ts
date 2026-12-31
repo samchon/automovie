@@ -1,3 +1,4 @@
+import { AutoMovieGeometryGarmentPlacement } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigLooseCord,
@@ -9,7 +10,6 @@ import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { createFindingReport } from "../findings/createFindingReport";
-import { placeGarment } from "../garment-wear/placeGarment";
 import { raiseObstacles } from "../garment-wear/raiseObstacles";
 import { requestGarment } from "../garment-wear/requestGarment";
 import { writeGarmentSheet } from "../garment-wear/writeGarmentSheet";
@@ -399,10 +399,10 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
 
 test("stationary support balances the sheet without stepping and a moving leader keeps the dynamic solve and tells it", (): void => {
   const topology = patch.topology!;
-  const start: Float64Array = placeGarment(topology, patch.placements, support.at, left);
+  const start: Float64Array = AutoMovieGeometryGarmentPlacement.placeGarment(topology, patch.placements, support.at, left);
   const sheet = writeGarmentSheet(patch, topology, fabric, start, patch.name, topology.particles, []);
   const obstacles = raiseObstacles([{ ...block, clearance: support.clearance }], fabric.thickness);
-  const request = requestGarment(sheet, fabric.thickness, obstacles, [], [], { x: 0, y: -9.81, z: 0 });
+  const request = requestGarment(sheet, fabric.thickness, obstacles, [], [], { x: 0, y: -9.81, z: 0 }, fabric.friction);
   for (const moving of [false, true]) {
     const report = createFindingReport("support");
     const one = prepareLoose(report, request);

@@ -1,12 +1,7 @@
-import type {
-  IAutoMovieResolvedRig,
-  IAutoMovieStagingResult,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
-import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
-import { WORLD } from "../frame-moving/WORLD";
 import type { IPasses } from "../leg-solving/IPasses";
-import { chainBounds } from "../reach/chainBounds";
+import { originReach } from "./originReach";
 
 /**
  * How far from the origin of one link of a body others can have a solid in any pose, metres.
@@ -18,36 +13,18 @@ import { chainBounds } from "../reach/chainBounds";
  * @param links Numbers of the links that count, all unless some are named.
  */
 export function reachOf(
-  { boundReach, prepareClearance }: Pick<IPasses, "boundReach" | "prepareClearance">,
+  passes: Pick<IPasses, "boundReach" | "prepareClearance">,
   rig: IAutoMovieResolvedRig,
   from: number = 0,
   links: Iterable<number> = rig.links.keys(),
 ): number {
   // Whoever asks distances of a broken solid tells it. What can be read of it counts here.
-  const { balls } = prepareClearance("reach", { rigs: [rig] }).value!.bodies;
-  const bounds = boundReach === AutoMovieKinematicsReach.bound
-    ? chainBounds(rig, from)
-    : null;
-  const values = bounds === null
-    ? Float64Array.from(rig.coordinates, ({ rest }) => rest)
-    : null;
+  const { balls } = passes.prepareClearance("reach", { rigs: [rig] }).value!.bodies;
+  const farOf: ReturnType<typeof originReach> = originReach(passes, rig, from);
   let greatest: number = 0;
   for (const link of links) {
-    let most: number;
-    if (bounds !== null) most = bounds[link]!;
-    else {
-      const bound: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = boundReach(
-        {
-          rig,
-          from: { link: from, transform: WORLD.at },
-          to: { link, transform: WORLD.at },
-          free: null,
-          values: values!,
-        },
-      );
-      if (!bound.success) return Infinity;
-      most = bound.value.most;
-    }
+    const most: number = farOf(link);
+    if (most === Infinity) return Infinity;
     const [x, y, z, radius] = balls.subarray(
       4 * link,
       4 * link + 4,
@@ -55,5 +32,7 @@ export function reachOf(
     greatest =
       Math.max(greatest, most + Math.sqrt(x * x + y * y + z * z) + radius);
   }
-  return greatest;
+  // Every term is a length. Two sums over the squares, the root and two sums over the lengths lose at most
+  // 4.5 units of roundoff of the whole, and this product one more. Eight units stay above that.
+  return greatest * (1 + 4 * Number.EPSILON);
 }

@@ -3,7 +3,7 @@ import { afterAll, describe, test } from "vitest";
 
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
-import { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
+import { AutoMovieArchetypeKerb } from "../../templates/architecture/AutoMovieArchetypeKerb";
 import type { IArchetypeFamily } from "./internal/IArchetypeFamily";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { inspectArchetypeFamilyDefault } from "./internal/inspectArchetypeFamilyDefault";
@@ -32,7 +32,7 @@ describe("a family hands every stated size to its draw", (): void => {
 
 test("a stated size moves the body of its own family", (): void => {
   const across = (length: number): number => {
-    const step = AutoMovieArchetypeKerb.create({ kind: "step", length, mass: 60 });
+    const step = AutoMovieArchetypeKerb.part({ kind: "step", length, mass: 60 });
     return archetypeExtent(prepareArchetype(step, { tables: ["extent"], sites: [] }).reader, "x").size;
   };
   assert.deepEqual([across(1), across(2)], [1, 2]);

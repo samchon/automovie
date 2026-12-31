@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
+import type { AutoMovieArchetypeCoin } from "../models/props/equipment/AutoMovieArchetypeCoin";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -20,8 +21,8 @@ export function createCoinArchetype(
   const radius = scaled(0.5, diameter);
   const { face, relief, edge } = { ...COIN_BUILD, ...params.build };
   const colors = { ...COIN_COLORS, ...params.colors };
-  const faceRadius = scaled(face / 2, diameter);
-  const lip = scaled((1 - edge.inset) / 2, diameter);
+  const faceRadius = scaled(scaled<never>(0.5, face), diameter);
+  const lip = scaled(scaled<never>(0.5, difference<never>(1, edge.inset)), diameter);
   return {
     type: "model",
     location: params.location,
@@ -42,7 +43,7 @@ export function createCoinArchetype(
               inner: faceRadius,
             },
             {
-              y: scaled(1 - edge.height, thickness),
+              y: scaled(difference<never>(1, edge.height), thickness),
               outer: radius,
               inner: faceRadius,
             },
@@ -57,7 +58,7 @@ export function createCoinArchetype(
           type: "tube",
           stations: [
             { y: 0, outer: faceRadius },
-            { y: scaled(1 - 2 * relief, thickness), outer: faceRadius },
+            { y: scaled(difference<never>(1, scaled<never>(2, relief)), thickness), outer: faceRadius },
           ],
         },
         color: colors.face,

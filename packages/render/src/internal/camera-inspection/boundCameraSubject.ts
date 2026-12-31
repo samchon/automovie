@@ -1,5 +1,6 @@
 import { Box3, type Mesh } from "three";
 
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { readCameraMeshBox } from "./readCameraMeshBox";
 
 /**
@@ -12,14 +13,18 @@ import { readCameraMeshBox } from "./readCameraMeshBox";
  *
  * @param meshes Meshes from listCameraSubjectMeshes, with current
  *   world matrices.
- * @returns A world box in metres, or undefined when the list is empty or any
- *   contribution is empty.
+ * @returns A world box in metres, or undefined when the list is empty, any
+ *   contribution is empty or the pose of a skin does not decide its picture.
  */
 export function boundCameraSubject(meshes: readonly Mesh[]): Box3 | undefined {
   const combined: Box3 = new Box3();
   for (const mesh of meshes) {
     const world: Box3 | undefined = readCameraMeshBox(mesh);
-    if (world === undefined) return undefined;
+    if (
+      world === undefined ||
+      (isAutoMovieSkinnedMesh(mesh) && !mesh.decides("picture"))
+    )
+      return undefined;
     combined.union(world);
   }
   return combined.isEmpty() ? undefined : combined;

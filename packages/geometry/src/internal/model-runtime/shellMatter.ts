@@ -1,19 +1,14 @@
 import type {
-  IAutoMovieCombinePhysicalMassProperties,
   IAutoMoviePhysicalHullMass,
   IAutoMoviePrimitiveShape,
-  IAutoMoviePrincipalTensorFrame,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IModelForm } from "../model-form/IModelForm";
 import { primitiveMatter } from "../model-form/primitiveMatter";
-import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
-import { physicalPrincipalAxes } from "../physical-mass-properties/physicalPrincipalAxes";
 import { solidHullMass } from "../physical-mass-properties/solidHullMass";
-import { addScaled, scale } from "../vectors/vector3";
 import { insetHull } from "./insetHull";
+import { remainingMatter } from "./remainingMatter";
 
 /**
  * What a hollow form is made of: the solid less the solid that lies a wall's
@@ -32,35 +27,7 @@ export function shellMatter(
   if (inner === null)
     throw new RangeError(`A wall of ${wall} m fills the hollow part ${part}`);
   // The cavity of a faceted round solid is faceted, so its outside has to be too.
-  const outer: Matter = form.cell ?? form;
-  const volume: number = outer.volume - inner.volume;
-  const centroid: IAutoMovieVector3 = scale(
-    addScaled(scale(outer.centroid, outer.volume), inner.centroid, -inner.volume),
-    1 / volume,
-  );
-  const rows: readonly IAutoMovieCombinePhysicalMassProperties.IPart[] = [
-    {
-      mass: outer.volume,
-      centerOfMass: outer.centroid,
-      inertia: scale(outer.unit, outer.volume),
-      inertiaRotation: outer.inertiaRotation,
-    },
-    {
-      mass: -inner.volume,
-      centerOfMass: inner.centroid,
-      inertia: scale(inner.unit, -inner.volume),
-      inertiaRotation: inner.inertiaRotation,
-    },
-  ];
-  const { moments, rotation }: IAutoMoviePrincipalTensorFrame = physicalPrincipalAxes(
-    preparePhysicalInertiaTensor(rows)(rows, centroid),
-  );
-  return {
-    volume,
-    centroid,
-    unit: scale(moments, 1 / volume),
-    inertiaRotation: rotation,
-  };
+  return remainingMatter([form.cell ?? form], [inner]);
 }
 
 type Matter = Pick<IModelForm, "volume" | "centroid" | "unit" | "inertiaRotation">;

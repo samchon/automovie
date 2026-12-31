@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import type { AutoMovieArchetypeTransitBus } from "../models/vehicles/land/AutoMovieArchetypeTransitBus";
 
 /** Authored colors of a transit bus, which its author may replace. */
 export const TRANSIT_BUS_COLORS: Readonly<Record<AutoMovieArchetypeTransitBus.Colored, string>> = {

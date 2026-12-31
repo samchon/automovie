@@ -22,7 +22,7 @@ import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
@@ -62,7 +62,7 @@ function nodded(from: number, count: number, seconds: number): IAutoMovieStaging
 }
 
 function gone(least: number, along: IAutoMovieVector3, when: string): IAutoMovieStagingStatement {
-  return seen.moved(onPart("a"), STAGE_START.id, when, { least }, along);
+  return bodySeen.moved(onPart("a"), STAGE_START.id, when, { least }, along);
 }
 
 /** Two who talk across the way, and somebody who goes between them with one shoulder ahead. */
@@ -156,7 +156,7 @@ function taken(): IStagedCase {
 function peeks(): IStagedCase {
   const head = onPart("a", "head");
   const edge: number = 0.25;
-  const hidden = (when: string): IAutoMovieStagingStatement => seen.past("leftCheek", worldAt({ x: edge, y: 0, z: 0 }), AXES.right, when, { least: 0 });
+  const hidden = (when: string): IAutoMovieStagingStatement => bodySeen.past("leftCheek", worldAt({ x: edge, y: 0, z: 0 }), AXES.right, when, { least: 0 });
   return companyCase("social-act-peek", {
     seconds: 0.3 + 0.7 + 1.8 + 0.3 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 2.5 }, facing: 180 }], things: () => [partition({ x: edge - PARTITION / 2, y: 0, z: 0.35 })],
     does: () => [
@@ -167,7 +167,7 @@ function peeks(): IStagedCase {
         returns: [{ end: head, target: held(head, STAGE_START), arrives: 0.3, stance: UNSTATED }, goesHome({ arrives: 0.3 })],
       }),
       hidden("peeks/begin"), hidden("peeks/end"),
-      seen.past("leftCheek", worldAt({ x: edge, y: 0, z: 0 }), AXES.left, "peeks/out", { least: limbs.metre(0.05) }),
+      bodySeen.past("leftCheek", worldAt({ x: edge, y: 0, z: 0 }), AXES.left, "peeks/out", { least: limbs.metre(0.05) }),
     ],
   });
 }

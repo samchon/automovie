@@ -116,9 +116,9 @@ function fold(
   let begin: number = 0;
   let end: number = kept.length - 1;
   while (begin < end && stands(kept[begin]!) && meets(begin)) ++begin;
-  while (end > begin && stands(kept[end]!) && meets(end - 1)) --end;
+  while (!curve.terminal && end > begin && stands(kept[end]!) && meets(end - 1)) --end;
   const count: number = end - begin + 1;
-  if (count === 1 && stands(kept[begin]!))
+  if (!curve.terminal && count === 1 && stands(kept[begin]!))
     return Float64Array.from({ length: width }, (
       _: unknown,
       c: number,
@@ -133,7 +133,10 @@ function fold(
       numbers[stride * index + at] = coefficients[stride * piece + at]!;
   }
   seconds[count] = endOf(end);
-  return { kind: curve.kind, width, times: seconds, coefficients: numbers };
+  return {
+    kind: curve.kind, width, times: seconds, coefficients: numbers,
+    ...(curve.terminal && { terminal: curve.terminal }),
+  };
 }
 
 /** The greatest of what the orders add at the end of a piece, which are all lengths of one kind. */
@@ -169,13 +172,9 @@ function continues(
       before,
     );
     const at: number = stride * piece + c;
-    // A constant following another constant can otherwise disappear before
-    // the endpoint comparison, or change the value of an interior hold.
-    if (
-      coefficients[at + 1] === 0 && coefficients[at + 2] === 0 && coefficients[at + 3] === 0 &&
-      coefficients[at] !== moved[0]
-    )
-      return false;
+    // An offset can dwarf a step between two moving pieces. A join
+    // cannot replace a distinct outgoing value, even on a long track.
+    if (coefficients[at] !== moved[0]) return false;
     const most: number = CLOSENESS * pieceSize(coefficients, at, seconds);
     if (
       Math.abs(coefficients[at]! - moved[0]!) > most ||

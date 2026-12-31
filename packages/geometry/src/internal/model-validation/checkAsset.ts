@@ -6,12 +6,13 @@ import {
 
 import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
 import type { ICheckAssetProps } from "./ICheckAssetProps";
+import { findRefusedEligibility } from "./findRefusedEligibility";
 
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 
 /**
- * Check registration, exact production/consumer authorization, allowed header
- * media and positive bounded pixel edges.
+ * Check registration, exact production/consumer authorization, a recorded
+ * eligibility decision, allowed header media and positive bounded pixel edges.
  *
  * The ledger owns identity and this helper owns the cited slot's closure
  * policy.
@@ -57,6 +58,17 @@ export function checkAsset(props: ICheckAssetProps): void {
       `asset "${props.asset}" carries no ${props.consumer.kind} use for "${props.consumer.id}" in production "${props.input.production}"; add the exact typed ledger entry`,
       props.consumer.id,
     );
+  const refused: string | null = findRefusedEligibility(
+    record,
+    props.input.production,
+  );
+  if (refused !== null)
+    props.out.push(
+      "type",
+      props.path,
+      `asset "${props.asset}" may not be used: ${refused}`,
+      props.asset,
+    );
   const facts: IAutoMovieTextureImageFacts | undefined = props.input.facts(
     props.asset,
   );
@@ -64,7 +76,9 @@ export function checkAsset(props: ICheckAssetProps): void {
     props.out.push(
       "type",
       props.path,
-      `asset "${props.asset}" is bound as an image but its bytes are not a readable PNG, JPEG, WebP or Radiance image`,
+      props.refusal === undefined
+        ? `asset "${props.asset}" is bound as an image but its bytes are not a readable PNG, JPEG, WebP or Radiance image`
+        : `cannot read texture asset "${props.asset}": ${props.refusal}`,
       props.asset,
     );
     return;

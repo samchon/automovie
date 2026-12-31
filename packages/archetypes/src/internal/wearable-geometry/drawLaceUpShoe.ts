@@ -1,13 +1,14 @@
-import type { IAutoMovieModelDraw } from "@automovie/interface";
+import type { IAutoMovieCountedGroup, IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+import type { AutoMovieArchetypeLaceUpShoe } from "../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+import { difference } from "../authored-measures/difference";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { LACE_UP_SHOE_REFERENCE } from "./LACE_UP_SHOE_REFERENCE";
-import { LACE_UP_SHOE_TOE } from "./LACE_UP_SHOE_TOE";
 import { LACE_UP_SHOE_UNITS } from "./LACE_UP_SHOE_UNITS";
+import { TOE_CHORDS } from "./TOE_CHORDS";
 
 /**
  * The draw of a lace-up shoe: its footprint and mass are the author's, its
@@ -20,7 +21,7 @@ import { LACE_UP_SHOE_UNITS } from "./LACE_UP_SHOE_UNITS";
  */
 export function drawLaceUpShoe(
   stated: Readonly<Partial<Record<Dimension, number>>>,
-  rows: number,
+  rows: IAutoMovieCountedGroup.ICount,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   const along = (share: number) => scaled<Dimension>(
@@ -38,6 +39,7 @@ export function drawLaceUpShoe(
       seed,
       fixed: stated,
       laws: {
+        ...TOE_CHORDS,
         heelWidth: across(0.9),
         heelDepth: along(0.16),
         ball: along(0.2),
@@ -114,7 +116,7 @@ export function drawLaceUpShoe(
         },
         {
           terms: {
-            width: 0.5 * Math.min(...LACE_UP_SHOE_TOE.map(({ wide }) => wide)),
+            tipChord: 1,
             wall: -1,
           },
           minimum: 0,
@@ -126,11 +128,13 @@ export function drawLaceUpShoe(
           reason: "The sides stand on the sole.",
         },
         {
-          terms: { ball: 1, eyeletBack: 1, eyeletPitch: 1 - rows },
+          requires: [rows],
+          terms: { ball: 1, eyeletBack: 1, eyeletPitch: difference<never>(1, rows.value) },
           minimum: 0,
           reason: "The eyelets end behind the ball.",
         },
         {
+          requires: [rows],
           terms: { eyeletPitch: 1, eyeletBore: -2, eyeletWire: -4 },
           minimum: 0,
           reason: "The eyelets stand apart in their row.",

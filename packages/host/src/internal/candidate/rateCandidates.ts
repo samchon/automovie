@@ -13,26 +13,31 @@ export function rateCandidates(
   records: readonly IAutoMovieHostCandidateRecord[],
 ): IAutoMovieHostCandidateRate[] {
   const rates: IAutoMovieHostCandidateRate[] = [];
-  const commissions: IAutoMovieHostCandidateRecord.Commission[] = [
-    ...new Set(
-      records.map(
-        (
-          record: IAutoMovieHostCandidateRecord,
-        ): IAutoMovieHostCandidateRecord.Commission => record.commission,
-      ),
-    ),
-  ].sort(AutoMovieGeometryText.compareCodeUnits);
+  type Groups = Map<
+    IAutoMovieHostCandidateRecord.Commission,
+    IAutoMovieHostCandidateRecord[]
+  >;
+  const groups: Map<IAutoMovieHostCandidateRecord.Production, Groups> = new Map();
+  for (const record of records) {
+    const { production, commission } = record;
+    const commissions: Groups = groups.get(production) ?? new Map();
+    const group: IAutoMovieHostCandidateRecord[] = commissions.get(commission) ?? [];
+    group.push(record);
+    commissions.set(commission, group);
+    groups.set(production, commissions);
+  }
   for (const production of Object.keys(
     CANDIDATE_PRODUCTIONS,
-  ) as IAutoMovieHostCandidateRecord.Production[])
-    for (const commission of commissions) {
-      const group: IAutoMovieHostCandidateRecord[] = records.filter(
-        (record: IAutoMovieHostCandidateRecord): boolean =>
-          record.production === production && record.commission === commission,
+  ) as IAutoMovieHostCandidateRecord.Production[]) {
+    const commissions: Groups | undefined = groups.get(production);
+    if (commissions === undefined) continue;
+    for (const commission of [...commissions.keys()].sort(
+      AutoMovieGeometryText.compareCodeUnits,
+    ))
+      rates.push(
+        summarizeCandidateGroup(production, commission, commissions.get(commission)!),
       );
-      if (group.length !== 0)
-        rates.push(summarizeCandidateGroup(production, commission, group));
-    }
+  }
   return rates;
 }
 

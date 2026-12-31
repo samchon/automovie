@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import type { AutoMovieArchetypeBarHospitality } from "../models/props/household/AutoMovieArchetypeBarHospitality";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -101,7 +101,7 @@ export function createShakerCap(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: scaled(0.5 * made.straight, height) },
+          offset: { y: scaled(scaled<never>(0.5, made.straight), height) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: scaled(2, radius),

@@ -14,7 +14,7 @@ export interface IDeclareCareUndercarriageProps {
   track: IAutoMovieModelDeclaration.IBind<number, IBedInputs.Dimension>;
 
   /** From the litter's height down to the underside its columns hold, metres. */
-  under: number;
+  under: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** The parts of the litter, which rise with it. */
   carries: readonly string[];

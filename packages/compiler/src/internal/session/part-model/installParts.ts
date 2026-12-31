@@ -1,18 +1,14 @@
-import {
-  AutoMovieGeometryModel,
-  type IAutoMovieGeometryPartPoseReader,
-} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerParts,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieError,
+  IAutoMovieModel,
   IAutoMovieModelReader,
   IAutoMoviePartModel,
   IAutoMoviePartPerformance,
-  IAutoMoviePartPoseRequest,
-  IAutoMoviePartReader,
+  IAutoMoviePreparedModelReader,
   IAutoMoviePartScene,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -20,14 +16,16 @@ import type {
 import type { IAutoMovieCompilerEdit } from "../../../session";
 import { finding } from "../../diagnostics/finding";
 import type { IBinding } from "../../records/IBinding";
+import { createUsePlan } from "../../records/createUsePlan";
 import type { IForest } from "../../records/inputs/IForest";
 import { collectionKey } from "../../records/inputs/collectionKey";
 import type { IServiceHost } from "../IServiceHost";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { openPartQuery } from "./openPartQuery";
+import { partReaderDemand } from "./partReaderDemand";
 import { passPartOpening } from "./passPartOpening";
 import { stagePartPerformance } from "./stagePartPerformance";
 import { stagePartScene } from "./stagePartScene";
-import { toRelativePartFinding } from "./toRelativePartFinding";
 
 /**
  * Register the lazy `compiler.parts` family for one session and bind it to each view.
@@ -43,6 +41,22 @@ export function installParts(
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerParts {
   const queries: IPartModelQueries = host.openPartModelQueries(registry);
   const { database } = host;
+  // The public display model includes its body. Keep that demand out of the
+  // painted surface shared by skin readers and drawing-only provider requests.
+  const display = openPartQuery<
+    string, IAutoMovieModel, IAutoMovieModelReader.Finding, IAutoMovieModel | null
+  >(registry, () => ({
+    name: "parts.appearance",
+    frozen: true,
+    settled: true,
+    execute(context, { input: id }) {
+      const painted = queries.appearance(context, { id });
+      if (!painted.value || painted.value.body !== null) return painted;
+      // Both projections already carry the same assembly findings.
+      const body = queries.compile(context, { id }, "body").value?.scene.body;
+      return body ? { ...painted, value: { ...painted.value, body } } : painted;
+    },
+  }));
 
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerParts => {
     const binding: IBinding = request.run as IBinding;
@@ -258,94 +272,35 @@ export function installParts(
 
       prepare(
         id: string,
-        poseRequest: IAutoMoviePartPoseRequest,
-      ): IAutoMovieResult<IAutoMoviePartReader, IAutoMovieError, null> {
-        return request.run<
-          IAutoMoviePartReader,
-          IAutoMovieModelReader.Finding,
-          null
-        >(
+        poseRequest: IAutoMoviePreparedModelReader.IPartRequest,
+      ): IAutoMovieResult<
+        IAutoMoviePreparedModelReader,
+        IAutoMovieError,
+        IAutoMoviePreparedModelReader | null
+      > {
+        const binding = request.run as IBinding;
+        // A surface, its paint and its optional coats can each read the
+        // same root. Keep it until they finish even under storage pressure.
+        const plan = "withPlan" in binding && !partReaderDemand(poseRequest).display
+          ? createUsePlan({
+              entries: [
+                { query: "partModel.compile", input: { id }, hasInput: true, uses: 1 },
+              ],
+            })
+          : undefined;
+        const run: IAutoMovieCompilerRequest["run"] =
+          plan !== undefined ? binding.withPlan(plan) : request.run;
+        return run(
           { selection: { target: "part-model", id } },
-          (context) => {
-            const revision: number = database.seen(context).forest.revision;
-            const compiled = queries.compile(context, { id });
-            if (!compiled.success || compiled.value === null) {
-              return {
-                success: false,
-                value: null,
-                errors: compiled.success
-                  ? [
-                      {
-                        domain: "compiler",
-                        producer: "partModel.prepare",
-                        kind: "missing",
-                        severity: "error",
-                        path: "",
-                        segments: [],
-                        sources: [],
-                        iterations: [],
-                        value: id,
-                        expected: "A compiled part-model",
-                        reason: `Part-model "${id}" produced no compiled structure.`,
-                        fix: "Repair the part-model declaration before preparing a reader.",
-                      },
-                    ]
-                  : compiled.errors,
-                ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
-              };
-            }
-            const prepared = AutoMovieGeometryModel.preparePart(
-              compiled.value,
-              poseRequest,
-            );
-            if (!prepared.success) {
-              return {
-                success: false,
-                value: null,
-                errors: prepared.errors.map(toRelativePartFinding),
-                ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
-              };
-            }
-            let active: IAutoMovieGeometryPartPoseReader | null = prepared.value;
-            const handle: IAutoMoviePartReader = {
-              revision,
-              pose(values, from) {
-                if (active === null) {
-                  return {
-                    success: false,
-                    value: null,
-                    errors: [
-                      finding(
-                        "stale",
-                        [],
-                        [],
-                        id,
-                        "An open part-model pose reader",
-                        "This part-model reader was closed.",
-                        "Prepare a fresh reader from an open compiler session.",
-                      ),
-                    ],
-                  };
-                }
-                return active.pose(values, from);
-              },
-              close(): void {
-                active = null;
-              },
-            };
-            return {
-              success: true,
-              value: handle,
-              ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
-            };
-          },
+          (context) => queries.prepare(context, { id }, poseRequest,
+            poseRequest.model?.tables.includes("sweep") ? request.model : undefined),
         );
       },
 
       appearance(id: string) {
         return request.run(
           { selection: { target: "part-model", id } },
-          (context) => queries.appearance(context, { id }),
+          (context) => display(context, { input: id }),
         );
       },
 
@@ -354,7 +309,13 @@ export function installParts(
       },
 
       scene(input: IAutoMoviePartScene) {
-        return stagePartScene(request, database, queries, input);
+        return stagePartScene(
+          request,
+          database,
+          queries,
+          input,
+          host.withPartSceneRidingSupports,
+        );
       },
 
       passage(space, path, state) {

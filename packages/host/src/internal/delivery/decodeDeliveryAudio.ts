@@ -4,6 +4,7 @@ import type { ILineReader } from "../ffmpeg/ILineReader";
 import { createLineReader } from "../ffmpeg/createLineReader";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
+import type { IDeliveryAudioFormat } from "./IDeliveryAudioFormat";
 import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
@@ -50,7 +51,7 @@ export async function decodeDeliveryAudio(
 
   function consumeLine(line: string): void {
     audioLog.push(line);
-    const format: IDeliveryAudioLog.IFormat | undefined = audioLog.format();
+    const format: IDeliveryAudioFormat | undefined = audioLog.format();
     if (state.scan !== undefined || format === undefined) return;
     state.scan = createDeliveryAudioScan(
       format,

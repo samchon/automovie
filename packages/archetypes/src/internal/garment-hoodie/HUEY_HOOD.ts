@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
+import type { AutoMovieArchetypeHoodie } from "../models/garment/AutoMovieArchetypeHoodie";
 
 /**
  * The proportions of a hoodie's hood. Every length is a share of the head's girth.
@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/Au
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
  *   hood's options and the shares its draft states
  */
-export const HUEY_HOOD: Hoodie.IHood = {
+export const HUEY_HOOD: AutoMovieArchetypeHoodie.IHood = {
   /** Degrees the neck seam rises toward the back (`hoodAngle`). */
   angle: 5,
 

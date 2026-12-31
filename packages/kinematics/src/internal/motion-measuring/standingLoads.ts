@@ -11,7 +11,7 @@ import { hasStandingLoads } from "./hasStandingLoads";
 export function standingLoads(
   context: IMeasureContext,
   read: AutoMovieKinematicsLoadReading.IReader["read"],
-): AutoMovieKinematicsLoadReading.IReader | null {
+): Pick<AutoMovieKinematicsLoadReading.IReader, "read"> | null {
   if (!hasStandingLoads(context)) return null;
   const { phases } = context.schedule;
   const answers: (ReturnType<AutoMovieKinematicsLoadReading.IReader["read"]> | undefined)[] =

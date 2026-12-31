@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
+import type { AutoMovieArchetypeLure } from "../models/props/equipment/AutoMovieArchetypeLure";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -12,19 +12,19 @@ import { scaled } from "../authored-measures/scaled";
  *
  * @param id The joint's id, from which the parts take theirs.
  * @param at The eye.
- * @param build How many points it has, where they end and how far it swings.
+ * @param build Where the points end and how far the hook swings.
  * @param color Its flat colour.
  */
 export function declareTrebleHook(
   id: "frontHook" | "rearHook",
   at: Readonly<{ y: Bind; z: Bind }>,
   build: Readonly<
-    Pick<AutoMovieArchetypeLure.IBuild, "points" | "point" | "swing">
+    Pick<AutoMovieArchetypeLure.IBuild, "point" | "swing" | "points">
   >,
   color: string,
 ): {
   parts: Declaration["parts"];
-  repeats: NonNullable<Declaration["repeats"]>;
+  group: IAutoMovieModelDeclaration.IGroup<Dimension>;
   joints: NonNullable<Declaration["joints"]>;
 } {
   const hook = quantity<Dimension>("hook");
@@ -43,31 +43,37 @@ export function declareTrebleHook(
         },
         ...steel,
       },
-      {
-        id: `${id}Point`,
-        shape: {
-          type: "strut",
-          radius,
-          from: { part: null },
-          to: {
-            part: null,
-            offset: {
-              x: scaled(build.point.out, hook),
-              y: scaled(build.point.up, hook),
+    ],
+    group: {
+      index: "point",
+      count: { name: "points", value: build.points, least: 1, reason: "A hook has a point." },
+      atFirst: {
+        parts: [{
+          id: `${id}Point`,
+          shape: {
+            type: "strut",
+            radius,
+            from: { part: null },
+            to: {
+              part: null,
+              offset: {
+                x: scaled(build.point.out, hook),
+                y: scaled(build.point.up, hook),
+              },
             },
           },
-        },
-        ...steel,
+          ...steel,
+        }],
+        repeats: [{
+          parts: [`${id}Point`],
+          at: { part: null, offset: bend },
+          course: { type: "circle" },
+          count: build.points,
+        }],
+        fits: [{ parts: [id, `${id}Point`], depth: radius }],
       },
-    ],
-    repeats: [
-      {
-        parts: [`${id}Point`],
-        at: { part: null, offset: bend },
-        course: { type: "circle" },
-        count: build.points,
-      },
-    ],
+      each: { carries: { [id]: [`${id}Point-{point}`] } },
+    },
     joints: [
       {
         id,
@@ -79,13 +85,7 @@ export function declareTrebleHook(
         },
         travel: build.swing,
         reverse: build.swing,
-        carries: [
-          id,
-          ...Array.from(
-            { length: build.points },
-            (_, index) => `${id}Point-${index}`,
-          ),
-        ],
+        carries: [id],
         rides: null,
       },
     ],

@@ -90,7 +90,7 @@ export function declareMachineSeat(form: {
           )]
         : []),
       ...sides.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => {
-        const x = scaled(side * 0.5, q("holdSpacing"));
+        const x = scaled(scaled<never>(side, 0.5), q("holdSpacing"));
         const radius = scaled(0.5, q("hold"));
         return [
           {

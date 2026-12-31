@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 import { afterAll, describe, test } from "vitest";
 
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
@@ -42,15 +43,15 @@ function tape(
   centre: AutoMovieVector3Tuple,
   axis: AutoMovieVector3Tuple,
 ): number {
-  const side = V.unit(V.cross(axis, [0, 0, 1]))!;
-  const front = V.unit(V.cross(side, axis))!;
+  const side = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(axis, [0, 0, 1]))!;
+  const front = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(side, axis))!;
   const cut: [number, number][] = [];
   const edge = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): void => {
-    const low = V.dot(V.sub(a, centre), axis);
-    const high = V.dot(V.sub(b, centre), axis);
+    const low = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(a, centre), axis);
+    const high = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(b, centre), axis);
     if ((low < 0) === (high < 0)) return;
-    const point = V.add(a, V.scale(V.sub(b, a), low / (low - high)));
-    cut.push([V.dot(point, side), V.dot(point, front)]);
+    const point = AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(b, a), low / (low - high)));
+    cut.push([AutoMovieGeometrySolidVector.dot(point, side), AutoMovieGeometrySolidVector.dot(point, front)]);
   };
   rows.forEach((row, i) => row.forEach((point, j) => {
     edge(point, row[(j + 1) % row.length]!);
@@ -141,7 +142,7 @@ function lower({ joints, stated, sketches: { leg, trunk } }: ReturnType<typeof d
     const firstTrunk = floorOf(edges(trunk, flip));
     const firstRow = Math.min(...trunk.rows[0]!.filter(([x]) => x === 0).map(([, y]) => y));
     const floor = Math.min(firstLeg, firstTrunk);
-    if (Math.abs(floor - target) > Math.max(2, 0.005 * stated.inseam))
+    if (!humanApproximation.position([0, floor, 0], [0, target, 0], stated.inseam))
       misses.push(`inseam ${floor - target} mm: leg ${firstLeg - target}, trunk ${firstTrunk - target}, cap ${trunk.start[1] - target}, row ${firstRow - target}`);
     // The sampled levels lie farther apart than the budget of the height, so
     // they only check that the exact peak is one.
@@ -149,8 +150,7 @@ function lower({ joints, stated, sketches: { leg, trunk } }: ReturnType<typeof d
     assert.ok(peak.girth >= sampled.girth);
     const height = peak.y - stated.calfHeight;
     const size = peak.girth - stated.calfCircumference;
-    if (Math.abs(height) > Math.max(2, stated.calfHeight * 0.005) ||
-      Math.abs(size) > Math.max(2, stated.calfCircumference * 0.005))
+    if (!humanApproximation.size(peak.y, stated.calfHeight) || !humanApproximation.size(peak.girth, stated.calfCircumference))
       misses.push(`calf height ${height}, girth ${size}, girth at requested height ${asked.girth - stated.calfCircumference}`);
   }
   assert.deepEqual(misses, []);
@@ -207,9 +207,9 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
   const { arm, trunk } = sketches;
   assert.ok(arm && trunk);
   const { hips, right, seat, waist, highHip } = readHumanSketchLandmarks(sketches, joints, stated);
-  const delta = V.sub(joints.leftLowerArm!, joints.leftUpperArm!);
+  const delta = AutoMovieGeometrySolidVector.sub(joints.leftLowerArm!, joints.leftUpperArm!);
   // The armpit's height is taken with a hanging arm, so it lies that far down the bone of a raised one.
-  const top = V.add(joints.leftUpperArm!, V.scale(V.unit(delta)!, joints.leftUpperArm![1] - stated.axillaHeight));
+  const top = AutoMovieGeometrySolidVector.add(joints.leftUpperArm!, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.unit(delta)!, joints.leftUpperArm![1] - stated.axillaHeight));
   // Integrate the back of the trunk only where it crosses this interval.
   let back = 0;
   let statedBack = 0;
@@ -218,9 +218,9 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
     const b = trunk.rows[i]![0]!;
     const above = Math.min(Math.max(a[1], b[1]), stated.cervicaleHeight);
     const below = Math.max(Math.min(a[1], b[1]), waist.y);
-    if (above > below) back += V.norm(V.sub(b, a)) * (above - below) / Math.abs(b[1] - a[1]);
+    if (above > below) back += AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(b, a)) * (above - below) / Math.abs(b[1] - a[1]);
     const low = Math.max(Math.min(a[1], b[1]), stated.waistHeight);
-    if (above > low && a[1] !== b[1]) statedBack += V.norm(V.sub(b, a)) * (above - low) / Math.abs(b[1] - a[1]);
+    if (above > low && a[1] !== b[1]) statedBack += AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(b, a)) * (above - low) / Math.abs(b[1] - a[1]);
   }
   const atSeat = readHumanHip(seat, hips, right);
   const observed = {
@@ -229,15 +229,14 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
     waistCircumference: waist.girth,
     backNeckToWaist: back,
     axillaryArmCircumference: tape(arm.rows, top, delta),
-    upperArmCircumference: tape(arm.rows, V.add(joints.leftUpperArm!, V.scale(delta, 0.5)), delta),
+    upperArmCircumference: tape(arm.rows, AutoMovieGeometrySolidVector.add(joints.leftUpperArm!, AutoMovieGeometrySolidVector.scale(delta, 0.5)), delta),
   };
   const misses = (Object.keys(observed) as (keyof typeof observed)[]).flatMap((key) => {
     const asked = stated[key];
     // Nobody has asked for a high hip that the survey leaves out.
     if (asked === undefined) return [];
     const error = observed[key] - asked;
-    // Keep the final skin's 2 mm chord or half-percent tape budget.
-    if (Math.abs(error) <= Math.max(2, 0.005 * asked)) return [];
+    if (humanApproximation.size(observed[key], asked)) return [];
     const findings = notes.filter((note: IAutoMovieConstructionDiagnostic) => note.detail.includes(key));
     return [{ key, error, findings }];
   });

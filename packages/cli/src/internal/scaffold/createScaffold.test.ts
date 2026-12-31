@@ -9,6 +9,25 @@ import { createScaffold } from "./createScaffold";
 import { planScaffoldFiles } from "./planScaffoldFiles";
 
 describe("createScaffold", (): void => {
+  test("Verify emitted scaffold settings against independent workspace fixtures", () => {
+    const member = createScaffold({
+      kind: "workspace-production", member: "ads/spring/show", name: "spot", title: "Spot",
+    });
+    const config = JSON.parse(member["tsconfig.json"]!);
+    assert.deepEqual(config.include, ["evidence.config.ts", "lint.config.ts", "vite.config.ts", "src", "test"]);
+    assert.equal(config.compilerOptions.outDir, "lib");
+    assert.equal(config.compilerOptions.rewriteRelativeImportExtensions, true);
+    assert.doesNotMatch(member["evidence.config.ts"]!, /\brequireSatisfied\b/u);
+    assert.match(member["PROJECT.md"]!, /\(\.\.\/\.\.\/\.\.\/\.agents\/skills\/production\/project-context\.md\)/u);
+    assert.match(member["lint.config.ts"]!, /export default AutoMovieCliLint\.PRESET;/u);
+    assert.deepEqual(
+      [...member["evidence.config.ts"]!.matchAll(/"(!?src\/[^"]+)"/gu)].map((match) => match[1]),
+      ["src/composition/scenes/**/*.ts", "!src/composition/scenes/catalog/**", "src/entities/**/*.ts"],
+    );
+    assert.equal(JSON.parse(member["package.json"]!).name, "spot");
+    assert.equal(member["pnpm-workspace.yaml"], undefined);
+  });
+
   /**
    * A package root whose instructions hold a source note between blank lines
    * and two shared-skill placeholders, one for a file and one for a folder;
@@ -18,11 +37,11 @@ describe("createScaffold", (): void => {
   const PACKAGE: Readonly<Record<string, string>> = {
     "package.json": `{"version":"1.2.3"}`,
     "generated/pnpm-workspace.json": `{"automovie":[],"catalogs":{},"allowBuilds":{}}`,
-    "generated/skills/guide.md": "guide {{name}}\n",
+    "generated/skills/guide.md": "<!-- Source: SDK guide. -->\nguide {{name}}\n",
     "generated/skills/prompting/SKILL.md": "prompting\n",
     "generated/skills/prompting/sub/page.md": "page\n",
     "scaffold/instructions/AGENTS.md":
-      "# {{name}}\r\n\r\n<!-- @reference source -->\r\n\r\nSee {{skills}}/guide.md.\r\n",
+      "# {{name}}\r\n\r\n<!-- Source: SDK manual. -->\r\n\r\nSee {{skills}}/guide.md.\r\n",
     "scaffold/instructions/.agents/skills/$guide.md": "",
     "scaffold/instructions/.agents/skills/$prompting": "",
     "scaffold/production/_gitignore": "node_modules\n",

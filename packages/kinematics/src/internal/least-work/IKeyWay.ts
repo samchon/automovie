@@ -7,4 +7,10 @@ export interface IKeyWay {
   readonly read: (
     share: number,
   ) => { readonly value: readonly number[]; readonly slope: readonly number[] };
+
+  /**
+   * Bound the first to fourth rate of the value by those of the share. The first number of either row
+   * is a length of the value and does not count.
+   */
+  readonly rates: (share: Float64Array) => Float64Array;
 }

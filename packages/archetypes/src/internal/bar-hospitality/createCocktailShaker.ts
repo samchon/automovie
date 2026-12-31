@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import type { AutoMovieArchetypeBarHospitality } from "../models/props/household/AutoMovieArchetypeBarHospitality";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -41,7 +41,7 @@ export function createCocktailShaker(
   const top = sum<Dimension>(height, shoulder);
   // The strainer half way up its shoulder.
   const waist = sum<Dimension>(
-    scaled(1 - made.shoulderTurn, tin),
+    scaled(difference<never>(1, made.shoulderTurn), tin),
     scaled(made.shoulderTurn, neck),
   );
   const circle = (x: Bind, y: Bind, radius: Bind, segments: number) => [

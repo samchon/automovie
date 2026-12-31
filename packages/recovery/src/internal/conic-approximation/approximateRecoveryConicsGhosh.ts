@@ -137,7 +137,7 @@ export function approximateRecoveryConicsGhosh(
   /**
    * Sample the sign of the curvature; evidence of admission, not a proof of it.
    */
-  function admit(a: number, b: number): "regular" | "line" | string {
+  function admit(a: number, b: number): string {
     let sign: number = 0;
     let zero: number = 0;
     let boundary: number = 0;

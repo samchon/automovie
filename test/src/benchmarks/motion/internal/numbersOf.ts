@@ -25,5 +25,12 @@ export function numbersOf(row: IMotionRow): Map<string, number> {
     )
       for (const [inner, number] of Object.entries(value))
         if (typeof number === "number") add(`${name}.${inner}`, number);
+  // The completed search calls firstTouch once per link. Its enclosing
+  // wall span already includes the nested gap reads and solver work.
+  if (row.workload === "first-touch" && row.work === undefined && typeof row.links === "number") {
+    const wall = numbers.get("search.wallMs");
+    if (wall !== undefined && row.links > 0)
+      numbers.set("search.secondsPerCall", wall / 1000 / row.links);
+  }
   return numbers;
 }

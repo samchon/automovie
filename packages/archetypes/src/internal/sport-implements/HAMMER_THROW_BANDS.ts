@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelSource,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeHammerThrow } from "../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { noted } from "../authored-measures/noted";
 
 /**

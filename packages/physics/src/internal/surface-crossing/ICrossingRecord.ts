@@ -5,7 +5,10 @@ export interface ICrossingRecord {
   /** Metres to which the verdict is asked. */
   readonly tolerance: number;
 
-  /** Metres by which a measured depth may be wrong. */
+  /**
+   * Metres by which the vertices of both surfaces together may misstate a depth, by their stated
+   * errors and by the rounding of their places.
+   */
   readonly error: number;
 
   /** The place farthest beyond what is admitted, or `null`. */

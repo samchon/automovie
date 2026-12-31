@@ -1,6 +1,6 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { noted } from "../authored-measures/noted";
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 import { TOOL_PRIMING_SOURCE } from "./TOOL_PRIMING_SOURCE";

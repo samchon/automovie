@@ -19,7 +19,7 @@ test("two squares of one sheet that lie apart are two pieces, with the area of t
     fixed: [],
   };
   const report = createFindingReport("squares");
-  const { meshes } = prepareLoose(report, requestGarment(cloth, 0.001, [], [], [], { x: 0, y: -9.81, z: 0 }));
+  const { meshes } = prepareLoose(report, requestGarment(cloth, 0.001, [], [], [], { x: 0, y: -9.81, z: 0 }, 0.5));
   assert.ok(meshes);
   assert.deepEqual([meshes.sheets.length, meshes.volumes.length], [1, 0]);
   assert.deepEqual([...meshes.facets], [...cloth.triangles]);

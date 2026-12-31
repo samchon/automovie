@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryPhysicalInertiaTensor,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPhysicalInertiaTensor } from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieRigMass,
@@ -25,18 +22,21 @@ export function combineLinkMass(
   parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
 ): IAutoMovieRigMass {
   let mass: number = 0;
-  let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (const part of parts) {
-    mass += part.mass;
-    sum = AutoMovieGeometryVector3.add(
-      sum,
-      AutoMovieGeometryVector3.scale(part.centerOfMass, part.mass),
-    );
+  let sx: number = 0;
+  let sy: number = 0;
+  let sz: number = 0;
+  for (const { mass: weight, centerOfMass } of parts) {
+    mass += weight;
+    sx += centerOfMass.x * weight;
+    sy += centerOfMass.y * weight;
+    sz += centerOfMass.z * weight;
   }
-  const centre: IAutoMovieVector3 =
-    mass === 0
-      ? { x: 0, y: 0, z: 0 }
-      : AutoMovieGeometryVector3.scale(sum, 1 / mass);
+  if (mass === 0)
+    return {
+      mass, centre: { x: 0, y: 0, z: 0 },
+      moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 },
+    };
+  const centre: IAutoMovieVector3 = { x: sx / mass, y: sy / mass, z: sz / mass };
   const [x, y, z] = AutoMovieGeometryPhysicalInertiaTensor.prepareCompute(
     parts,
   )(parts, centre) as [

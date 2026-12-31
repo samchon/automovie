@@ -22,6 +22,112 @@ function stage(): IStage {
 }
 
 describe("readOccludedPoints", (): void => {
+  test("skips unneeded scene walks and casts only at materials that can hide a point", (): void => {
+    const counts: number[][] = [];
+    for (const size of [8, 16]) {
+      let walks = 0;
+      let casts = 0;
+      class CountedScene extends THREE.Scene {
+        public override traverseVisible(callback: (object: THREE.Object3D) => void): void {
+          walks++;
+          super.traverseVisible(callback);
+        }
+      }
+      class Wall extends THREE.Mesh {
+        public override raycast(caster: THREE.Raycaster, hits: THREE.Intersection[]): void {
+          casts++;
+          super.raycast(caster, hits);
+        }
+      }
+      const scene = new CountedScene();
+      const camera = new THREE.PerspectiveCamera();
+      camera.position.z = 5;
+      scene.add(camera);
+      const glass = new THREE.MeshPhysicalMaterial({ transmission: 0.75 });
+      for (let i = 0; i < size; i++) scene.add(new Wall(new THREE.PlaneGeometry(2, 2), glass));
+      scene.updateMatrixWorld(true);
+      const points = Array.from({ length: size }, () => ({ x: 0, y: 0, z: -1 }));
+      assert.deepEqual(readOccludedPoints(scene, camera, []), []);
+      assert.deepEqual(readOccludedPoints(scene, camera, points, 6), Array(size).fill(false));
+      const unused = walks;
+      assert.deepEqual(readOccludedPoints(scene, camera, points), Array(size).fill(false));
+      const clear = casts;
+      glass.transmission = 0.5;
+      assert.deepEqual(readOccludedPoints(scene, camera, points), Array(size).fill(true));
+      counts.push([unused, clear, casts - clear]);
+    }
+    assert.deepEqual(counts, [[0, 0, 8], [0, 0, 16]]);
+  });
+
+  test("prepares only the requested ray data and reads a shared material once per observation", (): void => {
+    const counts: number[][] = [];
+    for (const size of [8, 16]) {
+      const { scene, camera, wall } = stage();
+      const glass = new THREE.MeshPhysicalMaterial();
+      let transmission = 0.75;
+      let materials = 0;
+      Object.defineProperty(glass, "transmission", {
+        get() { materials++; return transmission; },
+      });
+      wall.material = glass;
+      for (let i = 1; i < size; i++) scene.add(new THREE.Mesh(wall.geometry, glass));
+      scene.updateMatrixWorld(true);
+      const mask = camera.layers.mask;
+      let layers = 0;
+      let forwards = 0;
+      Object.defineProperty(camera.layers, "mask", { get() { layers++; return mask; } });
+      camera.matrixWorld.elements = new Proxy(camera.matrixWorld.elements, {
+        get(target, key, receiver) {
+          if (key === "8" || key === "9" || key === "10") forwards++;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const points = Array.from({ length: size }, () => ({ x: 0, y: 0, z: -1 }));
+      assert.deepEqual(readOccludedPoints(scene, camera, points, 6), Array(size).fill(false));
+      const unused = layers;
+      assert.deepEqual(readOccludedPoints(scene, camera, points), Array(size).fill(false));
+      const clear = materials;
+      transmission = 0.5;
+      assert.deepEqual(readOccludedPoints(scene, camera, points), Array(size).fill(true));
+      counts.push([unused, forwards, clear, materials - clear]);
+    }
+    assert.deepEqual(counts, [[0, 0, 1, 1], [0, 0, 1, 1]]);
+  });
+
+  test("checks the hit face and forgets material decisions between observations", (): void => {
+    const { scene, camera, wall } = stage();
+    const opaque = new THREE.MeshBasicMaterial();
+    wall.material = [new THREE.MeshPhysicalMaterial({ transmission: 0.75 }), opaque];
+    wall.geometry.addGroup(0, 3, 0);
+    wall.geometry.addGroup(3, 3, 1);
+    const points = [{ x: -0.5, y: 0, z: -1 }, { x: 0.5, y: 0, z: -1 }];
+    assert.deepEqual(readOccludedPoints(scene, camera, points), [false, true]);
+    opaque.visible = false;
+    assert.deepEqual(readOccludedPoints(scene, camera, points), [false, false]);
+  });
+
+  test("leaves materials behind the first blocker unread for a single ray", (): void => {
+    for (const size of [1, 2, 8, 16]) {
+      const { scene, camera, wall } = stage();
+      let reads = 0;
+      const light = new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, transparent: true });
+      for (let i = 0; i < size; i++) {
+        const material = new THREE.MeshPhysicalMaterial();
+        Object.defineProperty(material, "transmission", {
+          get() { reads++; return 1; },
+        });
+        scene.add(new THREE.Mesh(wall.geometry, material));
+      }
+      scene.updateMatrixWorld(true);
+      const point = [{ x: 0, y: 0, z: -1 }];
+      assert.deepEqual(readOccludedPoints(scene, camera, point), [true]);
+      assert.equal(reads, 0);
+      wall.material = light;
+      assert.deepEqual(readOccludedPoints(scene, camera, point), [false]);
+      assert.equal(reads, size);
+    }
+  });
+
   test("marks a point occluded only when drawn geometry lies on the sight line before it", (): void => {
     const { scene, camera } = stage();
     // Behind the wall; in front of it; behind but beside it; past its edge at a slant.

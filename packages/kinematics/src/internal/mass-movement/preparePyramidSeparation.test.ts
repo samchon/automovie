@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -18,8 +18,8 @@ import { prepareRoundSupport } from "./prepareRoundSupport";
 
 type Contact = AutoMovieKinematicsMassSupport.IContact;
 
-const normal: Vector = { x: 0, y: 1, z: 0 };
-const centre: Vector = { x: 0, y: 0, z: 0 };
+const normal: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+const centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const square: Contact = {
   relation: 0,
   normal,
@@ -41,21 +41,21 @@ test("a strict pyramid separator skips cold solves only beyond the residual band
   const program = prepareBoundedProgram(0);
   for (const scale of [0.125, 1, 64]) {
     const contacts: readonly Contact[] = [
-      { ...square, corners: square.corners.map((p) => V.scale(p, scale)) },
+      { ...square, corners: square.corners.map((p) => AutoMovieGeometryVector3.scale(p, scale)) },
     ];
     const separate = preparePyramidSeparation(contacts);
     assert.ok(separate);
     let skipped: number = 0;
     for (const offset of [3, 0, 1, 1 + Number.EPSILON, -2, 0.4, 3]) {
-      const line: Vector = { x: offset * scale, y: 0, z: 0 };
+      const line: IAutoMovieVector3 = { x: offset * scale, y: 0, z: 0 };
       const question: IBearingQuestion = {
         contacts,
-        force: V.scale(normal, 100 * scale),
+        force: AutoMovieGeometryVector3.scale(normal, 100 * scale),
         height: 0,
         twist: 0,
         near: Number.EPSILON * scale,
       };
-      const length: number = Math.max(...contacts[0]!.corners.map((p) => V.distance(p, line)));
+      const length: number = Math.max(...contacts[0]!.corners.map((p) => AutoMovieGeometryVector3.distance(p, line)));
       const ready = program(question, line, length, null);
       assert.ok(ready);
       const outside: boolean = separate(ready.matrix, ready.system.upper);
@@ -95,6 +95,9 @@ test("a strict pyramid separator leaves facet neighbours and tiny rows to the co
     AutoMovieGeometryMath.adjacentFloat64(edge, false),
     edge,
     AutoMovieGeometryMath.adjacentFloat64(edge, true),
+    // The six equations answer a load that rounding leaves on the facet. One clearly beyond it, yet within the
+    // residual band of the separator, reaches the cold solver.
+    edge * (1 + 1e-9),
     49.8, 0,
   ]) {
     const question: IBearingQuestion = {
@@ -122,7 +125,7 @@ test("a strict pyramid separator leaves facet neighbours and tiny rows to the co
   assert.equal(excluded, 1);
   assert.ok(checked > excluded && checked < 7);
 
-  const line: Vector = { x: 3, y: 0, z: 0 };
+  const line: IAutoMovieVector3 = { x: 3, y: 0, z: 0 };
   const tiny: IBearingQuestion = {
     contacts,
     force: { x: Number.MIN_VALUE, y: 1, z: 0 },
@@ -142,7 +145,7 @@ test("fixed contacts change frame independently of round load and witness search
     prepareRoundSupport([{
       ...square,
       friction,
-      get corners(): readonly Vector[] {
+      get corners(): readonly IAutoMovieVector3[] {
         ++reads;
         return square.corners;
       },
@@ -180,20 +183,21 @@ test.each([4, 8])("round support projects the same force at %i heights without a
     { force, twist: 0 },
   ];
   const heights: readonly number[] = [1, 0.5, -0.2, 1, 0, -0.2, 0.5, 1];
-  const evidence: number[][] = [];
+  const coplanarEvidence: { readonly index: number; readonly row: readonly number[] }[] = [];
+  const steppedEvidence: number[][] = [];
   for (const incline of [0, 0.1]) {
     let reads: number = 0;
-    const normal: Vector = V.normalize({ x: 0, y: 1, z: -incline });
+    const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize({ x: 0, y: 1, z: -incline });
     const plate: Contact = {
       ...square, normal,
       corners: square.corners.map((point) => ({ ...point, y: incline * point.z })),
     };
-    const counted: Vector = { ...normal, get x() { ++reads; return normal.x; } };
+    const counted: IAutoMovieVector3 = { ...normal, get x() { ++reads; return normal.x; } };
     const project = prepareRoundSupport([{ ...plate, normal: counted }], tolerance, false);
     const reader = prepareBearingReader([plate], gravity, tolerance);
     for (const [index, load] of cases.entries()) {
       const row: number[] = [];
-      const moment = V.scale(V.normalize(load.force), load.twist);
+      const moment = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.normalize(load.force), load.twist);
       for (const height of heights.slice(0, count)) {
         const before: number = reads;
         const actual = project({ force: { ...load.force }, twist: load.twist, height });
@@ -208,15 +212,44 @@ test.each([4, 8])("round support projects the same force at %i heights without a
           prepareBearingReader([plate], gravity, tolerance).read(props, about),
         );
       }
-      evidence.push(row);
+      coplanarEvidence.push({ index, row });
+    }
+    // Non-coplanar pair (two heights) exercises the round-cone search on every case's first height
+    // and zero reads on every subsequent height.
+    let steppedReads: number = 0;
+    const upperPlate: Contact = {
+      ...plate,
+      relation: 1,
+      corners: plate.corners.map((point) => ({ x: 0.5 * point.x, y: point.y + 0.2, z: 0.5 * point.z })),
+    };
+    const steppedCounted: IAutoMovieVector3 = { ...normal, get x() { ++steppedReads; return normal.x; } };
+    const projectStepped = prepareRoundSupport([{ ...plate, normal: steppedCounted }, upperPlate], tolerance, false);
+    for (const [index, load] of cases.entries()) {
+      const row: number[] = [];
+      for (const height of heights.slice(0, count)) {
+        const before: number = steppedReads;
+        const actual = projectStepped({ force: { ...load.force }, twist: load.twist, height });
+        row.push(steppedReads - before);
+        const expected = measureSupportRegion({ ...load, height, contacts: [plate, upperPlate], near: 0 }, tolerance, false);
+        assert.deepEqual(actual, expected);
+        assert.equal(actual.bears, index !== cases.length - 2);
+      }
+      steppedEvidence.push(row);
     }
   }
-  assert.ok(evidence.every(([first, ...rest]) => first! > 0 && rest.every((one) => one === 0)),
-    JSON.stringify(evidence));
+  assert.ok(
+    coplanarEvidence.every(({ index, row: [first, ...rest] }) =>
+      ((index === 5 || index === 6) ? first! > 0 : first === 0) && rest.every((one) => one === 0)),
+    JSON.stringify(coplanarEvidence),
+  );
+  assert.ok(
+    steppedEvidence.every(([first, ...rest]) => first! > 0 && rest.every((one) => one === 0)),
+    JSON.stringify(steppedEvidence),
+  );
 });
 
 test("pyramid separation still measures the round cone and preserves the worst miss after warm loads", (): void => {
-  const gravity: Vector = { x: 0, y: -9.81, z: 0 };
+  const gravity: IAutoMovieVector3 = { x: 0, y: -9.81, z: 0 };
   const contacts: readonly Contact[] = [
     { ...square, corners: square.corners.map((p) => ({ ...p, y: 0.1 * p.z })) },
   ];
@@ -226,7 +259,7 @@ test("pyramid separation still measures the round cone and preserves the worst m
     original(question, line),
   );
   const angle: number = Math.PI / 16;
-  const forces: readonly Vector[] = [
+  const forces: readonly IAutoMovieVector3[] = [
     { x: 1, y: 100, z: 3 },
     { x: 49.8 * AutoMovieGeometryMath.cos(angle), y: 100, z: 49.8 * AutoMovieGeometryMath.sin(angle) },
     { x: 51, y: 100, z: 0 },

@@ -4,10 +4,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { followMeasure } from "../motion-addition/followMeasure";
+import type { IJointStretch } from "./IJointStretch";
 import { cubicFaults } from "./cubicFaults";
 import { cubicLevels } from "./cubicLevels";
 import { cutAnswer } from "./cutAnswer";
 import { followTable } from "./followTable";
+import { isolateTableBorders } from "./isolateTableBorders";
 import { keepsCubicLevel } from "./keepsCubicLevel";
 import { pushCurve } from "./pushCurve";
 import { swingFaults } from "./swingFaults";
@@ -381,4 +383,77 @@ test("projected cubic collinear rows do not introduce an isolated chord speed", 
     assert.ok(Math.abs(value[0]! - 1) <= 0.001);
     assert.ok(Math.abs(rate[0]! - 3) < 1e-10);
   }
+});
+
+test("tableFaults skips row isolation when conservative hull stays inside bounds and matches prepared immutable crossings", () => {
+  const rawRows = Float64Array.of(0, -10, 10, 1, -5, 5, 2, -2, 2);
+  let rowReads: number = 0;
+  const rows = new Proxy(rawRows, {
+    get(target, prop) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++rowReads;
+      return Reflect.get(target, prop, target);
+    },
+  });
+  const leader = Float64Array.of(0, 3, -2, 1);
+  // Strictly inside [-2, +2] over the whole leader sweep: zero faults, no planeFaults scan.
+  const insideStretch: IJointStretch = {
+    start: 0, seconds: 1, curves: [Float64Array.of(0, 0, 0, 0), leader],
+  };
+  assert.deepEqual(
+    tableFaults(insideStretch, rows, 3, 1, { least: 0, most: Infinity, tolerance: 0.01, scale: 1, unit: "deg" }),
+    [],
+  );
+  assert.deepEqual(
+    tableFaults(insideStretch, rows, 3, 2, { least: -Infinity, most: 0, tolerance: 0.01, scale: 1, unit: "deg" }),
+    [],
+  );
+  const insideReads: number = rowReads;
+  assert.ok(insideReads > 0);
+
+  // Positive demand control: follower breaches both lower and upper bounds over a cubic leader.
+  // Preparing immutable borders once produces bit-for-bit identical ordered faults on both bounds
+  // while performing fewer row reads than isolating independently for each bound.
+  const breachBoth: IJointStretch = {
+    start: 0, seconds: 1, curves: [Float64Array.of(-12, 16, 0, 0), leader],
+  };
+  const lowBounds = { least: 0, most: Infinity, tolerance: 0.01, scale: 1, unit: "deg" as const };
+  const highBounds = { least: -Infinity, most: 0, tolerance: 0.01, scale: 1, unit: "deg" as const };
+  rowReads = 0;
+  const directLow = tableFaults(breachBoth, rows, 3, 1, lowBounds);
+  const directHigh = tableFaults(breachBoth, rows, 3, 2, highBounds);
+  const directReads: number = rowReads;
+  assert.ok(directLow.length > 0 && directHigh.length > 0);
+
+  rowReads = 0;
+  const preparedBorders = isolateTableBorders(leader, 1, rows, 3);
+  const sharedLow = tableFaults(breachBoth, rows, 3, 1, lowBounds, false, preparedBorders);
+  const sharedHigh = tableFaults(breachBoth, rows, 3, 2, highBounds, false, preparedBorders);
+  const sharedReads: number = rowReads;
+  assert.deepEqual(sharedLow, directLow);
+  assert.deepEqual(sharedHigh, directHigh);
+  assert.ok(sharedReads < directReads, `expected prepared crossings to read fewer rows (${sharedReads} vs ${directReads})`);
+});
+
+test("followTable skips root isolation on constant pieces and matches prepared immutable crossings across columns", () => {
+  const rows1 = Float64Array.of(0, -10, 1, -5, 2, -2);
+  const rows2 = Float64Array.of(0, 10, 1, 5, 2, 2);
+  const combined = Float64Array.of(0, -10, 10, 1, -5, 5, 2, -2, 2);
+  // Constant leader sitting directly on a table row (0) produces exact constant follower.
+  const constantLeader = {
+    kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 0, 0, 0),
+  };
+  const constOut = followTable(constantLeader, rows1, 0.001);
+  const sample = new Float64Array(1);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(constOut, 0.5, "right", sample);
+  assert.equal(sample[0], -10);
+
+  // Non-constant cubic leader: immutable crossings prepared once produce bit-for-bit identical curves for both columns.
+  const cubicLeader = {
+    kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 3, -2, 1),
+  };
+  const prepared = [isolateTableBorders(cubicLeader.coefficients, 1, combined, 3)];
+  assert.deepEqual(followTable(cubicLeader, rows1, 0.001, undefined, prepared), followTable(cubicLeader, rows1, 0.001));
+  assert.deepEqual(followTable(cubicLeader, rows2, 0.001, undefined, prepared), followTable(cubicLeader, rows2, 0.001));
 });

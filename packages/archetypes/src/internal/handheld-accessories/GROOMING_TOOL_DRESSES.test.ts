@@ -2,9 +2,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
-import { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
-import { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeScissors } from "../../templates/props/tool/AutoMovieArchetypeScissors";
+import { AutoMovieArchetypeShavingRazor } from "../../templates/props/tool/AutoMovieArchetypeShavingRazor";
+import { AutoMovieArchetypeSpinningRod } from "../../templates/props/tool/AutoMovieArchetypeSpinningRod";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 import { SCISSORS_SIZE } from "./SCISSORS_SIZE";
 import { SPINNING_ROD_BUILD } from "./SPINNING_ROD_BUILD";
@@ -20,7 +21,10 @@ for (const share of [0.6, 1.4])
     const { thickness, overlap, ring, bow, length, blade, bladeWidth } = SCISSORS_SIZE;
     const fixed = { length: share * length, blade: share * blade, bladeWidth: share * bladeWidth };
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeScissors.create({ fixed, ...options }),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeScissors.part({ ...fixed }),
+        { ...options, seed: 7 },
+      ),
       ["screw", "ring-finger", "ring-thumb", "blade-lower", "blade-upper"],
       0.3 * bow,
     );
@@ -41,9 +45,12 @@ for (const share of [0.6, 1.4])
 test("high detail ribs the handle of a razor and gives its cartridge a guard", () => {
   const { width, headWidth, headHeight } = AutoMovieArchetypeShavingRazor.REFERENCE;
   const points = assertDetailNear(
-    (options) => AutoMovieArchetypeShavingRazor.create({
-      ...AutoMovieArchetypeShavingRazor.REFERENCE, model: "specimen", length: 0.14, mass: 0.04, ...options,
-    }),
+    (options) => AutoMovieArchetypePart.use(
+      AutoMovieArchetypeShavingRazor.part({
+        ...AutoMovieArchetypeShavingRazor.REFERENCE, length: 0.14, kg: 0.04,
+      }),
+      { ...options, seed: 7 },
+    ),
     ["handle", "head"],
     0.3 * width,
   );
@@ -58,12 +65,15 @@ test("high detail ribs the handle of a razor and gives its cartridge a guard", (
 
 for (const bow of [undefined, 0.3])
   test(`high detail dresses the grip and the reel of a rod that ${bow ? "bends" : "is stiff"}`, () => {
-    const { gripDiameter } = AutoMovieArchetypeSpinningRod.REFERENCE;
+    const { gripDiameter, mass: kg, maximumLength: _max, ...ref } = AutoMovieArchetypeSpinningRod.REFERENCE;
     const { spool, knobDiameter } = SPINNING_ROD_BUILD;
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeSpinningRod.create({
-        ...AutoMovieArchetypeSpinningRod.REFERENCE, ...(bow && { bow }), ...options,
-      }),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeSpinningRod.part({
+          ...ref, gripDiameter, kg, ...(bow !== undefined && { bow }),
+        }),
+        { ...options, seed: 7 },
+      ),
       ["butt-grip", "reel", "spool", "knob", "stem", "axle", "arm"],
       0.4 * gripDiameter,
     );

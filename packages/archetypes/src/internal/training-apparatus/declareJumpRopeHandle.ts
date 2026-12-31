@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
+import type { AutoMovieArchetypeJumpRope } from "../models/gym/AutoMovieArchetypeJumpRope";
 import { touching } from "../contact-surfaces/touching";
 import type { JumpRopeHandleDimension } from "./JumpRopeHandleDimension";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";

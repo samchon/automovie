@@ -1,6 +1,6 @@
 import { KEYBOARD_INPUTS } from "./internal/KEYBOARD_INPUTS";
-import { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
-import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
+import { AutoMovieArchetypeDesktopKeyboard } from "../../templates/props/AutoMovieArchetypeDesktopKeyboard";
+import { AutoMovieArchetypeLaptop } from "../../templates/props/AutoMovieArchetypeLaptop";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -9,6 +9,7 @@ import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
+import { asPartCase } from "./internal/asPartCase";
 
 /** Key pitch, metres (0.750 in). */
 const PITCH: number = 0.01905;
@@ -118,15 +119,14 @@ const promises: readonly IArchetypePromise[] = [
 
 /** A thicker and deeper keyboard of an author's own, with caps that stand higher. */
 const ownKeyboard = (
-  changes: Partial<Record<"width" | "depth" | "height" | "mass" | "margin", number>> = {},
+  changes: Partial<Record<"width" | "depth" | "height" | "kg" | "margin", number>> = {},
   build: Partial<AutoMovieArchetypeDesktopKeyboard.IBuild> = {},
 ) =>
-  AutoMovieArchetypeDesktopKeyboard.create({
-    sizes: "specimen",
+  AutoMovieArchetypeDesktopKeyboard.part({
     width: 0.36,
     depth: 0.13,
     height: 0.02,
-    mass: 0.7,
+    kg: 0.7,
     margin: 0.012,
     ...changes,
     build: { floor: 0.25, proud: 0.3, press: 0.15, gap: 0.1, ...build },
@@ -136,8 +136,8 @@ const ownKeyboard = (
 const fullKeyboard = (
   blocks: readonly AutoMovieArchetypeDesktopKeyboard.IKeyBlock[],
 ) =>
-  AutoMovieArchetypeDesktopKeyboard.create({
-    sizes: "specimen", width: 0.45, depth: 0.14, height: 0.03, mass: 0.9, margin: 0.008, blocks,
+  AutoMovieArchetypeDesktopKeyboard.part({
+    width: 0.45, depth: 0.14, height: 0.03, kg: 0.9, margin: 0.008, blocks,
   });
 
 /** How far one key lies from another, in pitches. */
@@ -232,11 +232,11 @@ export const keyboardCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "keyboard-desktop-keys": {
-    create: () => AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard }, 3),
+    create: () => asPartCase("case", AutoMovieArchetypeDesktopKeyboard.part({ ...KEYBOARD_INPUTS.keyboard }), { seed: 3 }),
     promises,
   },
   "keyboard-laptop-keys": {
-    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop }, 3),
+    create: () => asPartCase("case", AutoMovieArchetypeLaptop.part({ ...KEYBOARD_INPUTS.laptop }), { seed: 3 }),
     promises,
   },
 };

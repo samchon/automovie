@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
+import type { AutoMovieArchetypeHobble } from "../models/animals/equid/AutoMovieArchetypeHobble";
 
 /** Authored colors of a hobble, which its author may replace. */
 export const HOBBLE_COLORS: Readonly<

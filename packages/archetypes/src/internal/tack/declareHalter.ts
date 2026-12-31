@@ -2,7 +2,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
+import type { AutoMovieArchetypeHalter } from "../models/animals/equid/AutoMovieArchetypeHalter";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -28,24 +31,26 @@ export function declareHalter(
     ...HALTER_BUILD,
     ...params.build,
   };
-  const nose = length * noseband;
-  const across = (layers: number) => 2 * radius + layers * thickness;
-  const out = (sign: number) => sign * radius;
+  type Dim = AutoMovieArchetypeHalter.Dimension;
+  type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dim>;
+  const nose = scaled<Dim>(noseband, { dimension: "length" });
+  const across = (layers: number) => sum<Dim>(scaled(2, { dimension: "radius" }), scaled(layers, thickness));
+  const out = (sign: number) => scaled<Dim>(sign, { dimension: "radius" });
   const colors = { ...HALTER_COLORS, ...params.colors };
   const color: string = colors.strap;
   /** The strap's inner face meets the head's radius on its side. */
   const face = (
     sign: number,
     axis: "x" | "z",
-    y: number,
-  ): Pick<IBoxRow, "on" | "by"> => {
+    y: IAutoMovieModelDeclaration.IExpression<Dim>,
+  ): Pick<Row, "on" | "by"> => {
     const side = sign > 0 ? "min" : "max";
-    const reach: number = out(sign);
+    const reach = out(sign);
     return axis === "x"
       ? { on: { part: null, offset: { x: reach, y } }, by: { x: side } }
       : { on: { part: null, offset: { y, z: reach } }, by: { z: side } };
   };
-  const straps: readonly IBoxRow[] = [
+  const straps: readonly Row[] = [
     ...(
       [
         ["crown", 0],
@@ -53,7 +58,7 @@ export function declareHalter(
       ] as const
     ).flatMap(([loop, y]) =>
       ([1, -1] as const).flatMap(
-        (sign): IBoxRow[] => {
+        (sign): Row[] => {
           const top: boolean = loop === "crown" && sign < 0;
           return [
             {
@@ -80,11 +85,11 @@ export function declareHalter(
       ),
     ),
     ...([1, -1] as const).map(
-      (sign): IBoxRow => ({
+      (sign): Row => ({
         id: `cheek-${sign > 0 ? "left" : "right"}`,
         color,
-        size: [thickness, nose - width, width],
-        on: { part: null, offset: { x: out(sign), y: width / 2 } },
+        size: [thickness, difference(nose, width), width],
+        on: { part: null, offset: { x: out(sign), y: scaled(0.5, width) } },
         by: { x: sign > 0 ? "min" : "max", y: "min" },
         ...sheetOf(params.sheet, "y", ["seat"]),
       }),
@@ -98,7 +103,7 @@ export function declareHalter(
       by: { x: "max", z: "max" },
     },
   ];
-  const { parts, connections } = declareBoxes(straps);
+  const { parts, connections } = declareBoxes<Dim>(straps);
   return dressModel<AutoMovieArchetypeHalter.Affordance, AutoMovieArchetypeHalter.Dimension>({
     type: "model",
     location: params.location,
@@ -106,15 +111,19 @@ export function declareHalter(
     name: "halter",
     draw: {
       family: "halter",
-      units: { length: "m", radius: "m" },
-      fixed: { length, radius },
+      units: { length: "m", radius: "m", width: "m", loopLength: "m", halfWidth: "m" },
+      fixed: { length, radius, width },
+      laws: {
+        loopLength: { operator: "/", left: { dimension: "width" }, right: noseband },
+        halfWidth: scaled(0.5, { dimension: "width" }),
+      },
       limits: {
         length: {
-          unit: "m", minimum: width / noseband, maximum: null,
+          unit: "m", minimum: "loopLength", maximum: null,
           required: true, open: "minimum", source: "The cheek has positive length between both loops.",
         },
         radius: {
-          unit: "m", minimum: width / 2, maximum: null, required: true,
+          unit: "m", minimum: "halfWidth", maximum: null, required: true,
           source: "The cheek strap fits within the side of the head.",
         },
       },
@@ -128,7 +137,7 @@ export function declareHalter(
         // Where the top strap meets the right one, so it turns away from the head.
         at: {
           part: null,
-          offset: { x: -(radius + thickness), z: -radius },
+          offset: { x: scaled(-1, sum({ dimension: "radius" }, thickness)), z: scaled(-1, { dimension: "radius" }) },
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
         carries: ["crown-dorsal", "buckle"],

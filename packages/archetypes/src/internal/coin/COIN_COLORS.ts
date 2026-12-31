@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
+import type { AutoMovieArchetypeCoin } from "../models/props/equipment/AutoMovieArchetypeCoin";
 
 /** Authored colors of a coin; none was matched to a product. */
 export const COIN_COLORS: Readonly<

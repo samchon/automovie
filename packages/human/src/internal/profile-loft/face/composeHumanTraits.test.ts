@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieHumanModel, AutoMovieHumanParameters as Human, type IAutoMovieHumanPartFactories as Factories } from "../../../index";
+import { AutoMovieHumanModel, AutoMovieHumanParameters, type IAutoMovieHumanPartFactories } from "../../../index";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { prepareHumanTusk } from "../../head/mouth-construction/prepareHumanTusk";
@@ -23,10 +23,10 @@ import { layHumanFace } from "./layHumanFace";
 import { prepareHumanFeatures } from "./prepareHumanFeatures";
 import { shapeHumanEar } from "./shapeHumanEar";
 
-const factories: Factories = { features: {
+const factories: IAutoMovieHumanPartFactories = { features: {
   ridge: {
     region: "brow", revision: "1",
-    prepare({ anatomical, selection }: Factories.IFeatureInput<"brow">): Factories.IFeatureParts["brow"] {
+    prepare({ anatomical, selection }: IAutoMovieHumanPartFactories.IFeatureInput<"brow">): IAutoMovieHumanPartFactories.IFeatureParts["brow"] {
       const shape: ReturnType<typeof anatomical> = anatomical();
       const ridge: NonNullable<typeof shape.browRidge> = shape.browRidge!;
       return { ...shape, browRidge: { ...ridge, height: ridge.height * selection.profile![0]! } };
@@ -34,7 +34,7 @@ const factories: Factories = { features: {
   },
   arch: {
     region: "jaw", revision: "1",
-    prepare({ anatomical, selection }: Factories.IFeatureInput<"jaw">): Factories.IFeatureParts["jaw"] {
+    prepare({ anatomical, selection }: IAutoMovieHumanPartFactories.IFeatureInput<"jaw">): IAutoMovieHumanPartFactories.IFeatureParts["jaw"] {
       const shape: ReturnType<typeof anatomical> = anatomical();
       return { ...shape, intermolarWidth: shape.mandibularWidth * selection.profile![0]! };
     },
@@ -73,13 +73,13 @@ const design: IAutoMovieHumanDesign = {
 
 test("traits of every kind on one person keep their own dimensions and attachments", (): void => {
   const { params, mass } = HUMAN_TEST_PEOPLE.largeMan;
-  const prior: Parameters<typeof Human.resolve>[1] = { type: "mass", ageYears: 34, massKg: mass } as const;
+  const prior: Parameters<typeof AutoMovieHumanParameters.resolve>[1] = { type: "mass", ageYears: 34, massKg: mass } as const;
   const parameters: IAutoMovieHumanParameters = { ...params, design };
-  const resolved: ReturnType<typeof Human.resolve> = Human.resolve(parameters, prior, factories);
+  const resolved: ReturnType<typeof AutoMovieHumanParameters.resolve> = AutoMovieHumanParameters.resolve(parameters, prior, factories);
   assert.ok(resolved.success);
   const { author, estimate, measures, parameters: effective, proportions } = resolved.value;
   assert.deepEqual(author.parameters.design, design);
-  assert.deepEqual(Human.replay(author.identity, estimate.identity, factories).value, resolved.value);
+  assert.deepEqual(AutoMovieHumanParameters.replay(author.identity, estimate.identity, factories).value, resolved.value);
   // A limb's target has a row on each side.
   assert.deepEqual(new Set(proportions!.map(({ name }): string => name)), new Set(design.targets!.map(({ name }): string => name)));
   for (const row of proportions!) assert.equal(row.achievedMm, row.requestedMm);
@@ -90,7 +90,7 @@ test("traits of every kind on one person keep their own dimensions and attachmen
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({
     modelFactories: { human: factories },
     observe: (event) => {
-      if (event.name === "human.admittedParameters" && event.type === "execute") ++admissions;
+      if (event.name === "human.admittedParameters" && event.type === "service") ++admissions;
     },
   });
   try {
@@ -108,18 +108,18 @@ test("traits of every kind on one person keep their own dimensions and attachmen
     const again = () => compiler.model.product(skin, { type: "skinPreparation" });
     assert.equal(admissions, 1);
     assert.deepEqual(again(), result);
-    assert.equal(admissions, 1);
+    assert.equal(admissions, 2);
     const partsWithEar = { ...design.parts, ears: { ...design.parts!.ears, right: ear(69, 18, 39) } };
     const changed = compiler.model.product({
       ...skin, human: { ...human, parameters: { ...parameters, design: { ...design, parts: partsWithEar } } },
     }, { type: "skinPreparation" });
     assert.ok(changed.success);
-    assert.equal(admissions, 2);
+    assert.equal(admissions, 3);
     assert.notEqual(changed.value.identity, preparation.identity);
     assert.deepEqual(changed.value.parameters.design?.parts, partsWithEar);
     assert.deepEqual(changed.value.bind, preparation.bind);
     assert.deepEqual(again(), result);
-    assert.equal(admissions, 2);
+    assert.equal(admissions, 4);
 
     const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(effective);
     const identity: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(effective, measures);

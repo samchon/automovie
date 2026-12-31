@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { larger } from "../authored-measures/larger";
 import { sitting } from "../contact-surfaces/sitting";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -26,7 +27,7 @@ export function declareSideSaddle(
     thickness, fixed, fixedFrom, fixedTo, hold, leaping: bow, leapingFrom, leapingTo, spine, bar, barHeight,
   } = d.fit.side;
   const color: string = d.colors.sideSaddle;
-  const half: number = seatWidth / 2;
+  const half = MEASURE.times(0.5, seatWidth);
   // The front edge of the seat's top, on the median plane.
   const front = { part: "saddle", align: { y: "max", z: "max" } } as const;
   const leaping = {
@@ -73,7 +74,7 @@ export function declareSideSaddle(
         { parts: ["saddle", "fixed-head"], depth: fixed },
         {
           parts: ["saddle", "leaping-head"],
-          depth: larger(bow, larger(bow - leapingFrom.y, bow - leapingTo.y)),
+          depth: larger(bow, larger(MEASURE.less(bow, leapingFrom.y), MEASURE.less(bow, leapingTo.y))),
         },
       ],
       sites: [
@@ -85,8 +86,8 @@ export function declareSideSaddle(
             offset: { z: fixedFrom },
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
           },
-          depth: half + spine,
-          width: seatSize / 2,
+          depth: MEASURE.plus(half, spine),
+          width: MEASURE.times(0.5, seatSize),
         }),
         {
           id: "fixedHead",
@@ -97,7 +98,7 @@ export function declareSideSaddle(
             axes: "model",
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
-          aperture: 2 * fixed,
+          aperture: MEASURE.times(2, fixed),
           length: hold,
         },
         {
@@ -110,7 +111,7 @@ export function declareSideSaddle(
             facing: { out: { x: 0, y: -1, z: 0 } },
           },
           to: leaping.to,
-          aperture: 2 * bow,
+          aperture: MEASURE.times(2, bow),
         },
       ],
     },
@@ -123,7 +124,7 @@ export function declareSideSaddle(
       // the leather lies on the flank of a narrow horse too.
       barHeight,
       // The seat's top, down by the measured drop.
-      treadHeight: thickness - saddle.stirrupDrop,
+      treadHeight: MEASURE.less(thickness, saddle.stirrupDrop),
       ahead: bar,
       color,
       metal: d.colors.metal,

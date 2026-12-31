@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import type { AutoMovieArchetypeNecktie } from "../models/props/equipment/AutoMovieArchetypeNecktie";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
@@ -126,7 +126,7 @@ export function createNecktie(
           type: "loft",
           outer: [
             chamferedSection("xz", knotBottom, neck, thickness, tube),
-            chamferedSection("xz", length, knot, scaled(bulge / 2, thickness), tube),
+            chamferedSection("xz", length, knot, scaled(scaled<never>(0.5, bulge), thickness), tube),
           ],
         },
         color: painted.knot,

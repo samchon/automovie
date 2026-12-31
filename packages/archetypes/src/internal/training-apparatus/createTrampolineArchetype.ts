@@ -1,19 +1,13 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import type { AutoMovieArchetypeTrampoline } from "../models/gym/AutoMovieArchetypeTrampoline";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { TRAMPOLINE_BANDS } from "./TRAMPOLINE_BANDS";
+import { TRAMPOLINE_SPRINGS } from "./TRAMPOLINE_SPRINGS";
 import { TRAMPOLINE_UNITS } from "./TRAMPOLINE_UNITS";
 import { declareTrampoline } from "./declareTrampoline";
-
-/** Estimated springs of a trampoline whose author states none. */
-const AUTHORED_SPRINGS: Required<AutoMovieArchetypeTrampoline.ISprings> = {
-  side: 24,
-  end: 12,
-  radius: 0.006,
-};
 
 /** Declare a trampoline. */
 export function createTrampolineArchetype(
@@ -74,7 +68,7 @@ export function createTrampolineArchetype(
       location,
       id,
       colors,
-      springs: { ...AUTHORED_SPRINGS, ...springs },
+      springs: { ...TRAMPOLINE_SPRINGS, ...springs },
       cloth,
     },
   );

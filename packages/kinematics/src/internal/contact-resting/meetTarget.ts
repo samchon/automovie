@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
@@ -40,6 +40,7 @@ import { earliestContact } from "../schedule-setting/earliestContact";
 import { wantedReach } from "../schedule-setting/wantedReach";
 import { askRange } from "../statement-measuring/askRange";
 import { limitGoer } from "../way-playing/limitGoer";
+import { encloseTargetGap } from "./encloseTargetGap";
 
 /**
  * Find when a contact with something that moves comes about, and ask for that time.
@@ -96,7 +97,7 @@ export function meetTarget(
   const walk = new StatementWalk(resolved);
   walk.window();
   const keyed: { index: number; bound: IMeasureBound }[] = [];
-  for (const [index, name] of Reading.DIRECTION_NAMES.entries()) {
+  for (const [index, name] of AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.entries()) {
     const direction = hold[name];
     if (direction === undefined) six[index] = 0;
     else if (direction.type === "held") {
@@ -198,9 +199,26 @@ export function meetTarget(
   // A target that stands is read once behind the begin, where it may still have come to a stop.
   const isStanding: boolean = !isMutual && other.frame.type === "fixed" &&
     standsOver(staging, pieces, other.frame.body === -1 ? [] : [other.frame.body], interval);
+  const standingTarget: boolean = keyed.length === 0 && (isStanding || isMutual);
+  const enclosed = !standingTarget && !isMutual && keyed.length === 0 &&
+    other.frame.type === "fixed" && other.frame.body >= 0 && other.frame.link === 0
+    ? encloseTargetGap(
+        pieces,
+        other.frame.body,
+        other.frame.transform,
+        other.point,
+        own.at,
+        interval,
+      )
+    : null;
   let standing: IAutoMovieStagingResult<readonly IMoving[]> | undefined;
   const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find({
     interval,
+    standing: standingTarget,
+    certify: true,
+    ...(enclosed === null
+      ? { cuts: seconds }
+      : { enclose: enclosed.enclose, cuts: [...seconds, ...enclosed.cuts] }),
     step: AutoMovieGeometryMotionSampling.FRAME_STEP,
     tolerance: tolerance.time,
     target: (at) => {

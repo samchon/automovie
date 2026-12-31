@@ -6,6 +6,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { HUMAN_SKIN_ASSEMBLY } from "../../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../../profile-loft/IHumanSkinNode";
 import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
+import { buildHumanSurface } from "../../profile-loft/buildHumanSurface";
 import { composeHumanSkin } from "../../profile-loft/composeHumanSkin";
 import { drawHumanLids } from "../../profile-loft/face/drawHumanLids";
 import { drawHumanLips } from "../../profile-loft/face/drawHumanLips";
@@ -38,26 +39,40 @@ function parent(name: string, node: IHumanSkinNode = HUMAN_SKIN_ASSEMBLY): IHuma
  */
 export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanFace>, drawn: IHumanSkinSketch): {
   readonly node: IHumanSkinNode.IBlend;
+  /** Ordered nasal union and paired vestibular cut for contour queries. */
+  readonly cutNode: IHumanSkinNode.IBlend;
   readonly sketches: Readonly<Record<string, IHumanSkinSketch>>;
   readonly body: IDistance;
   readonly cut: IDistance;
   readonly ridge: IDistance;
   readonly side: (ahead: number, over: number) => number;
+  /** The same head and lips joined to both lids, before the nasal joins. */
+  readonly cheek: IDistance;
+  /** A single unblended original sketch, in the same frame as the join. */
+  readonly original: (name: "head" | "lids") => IDistance;
+  /** Ordered production union prefixes from the head through the nasal joins. */
+  readonly prefixes: () => readonly (readonly [name: string, distance: IDistance])[];
+  /** Foremost retained triangle forward coordinate in millimetres at `(left, up)`, or `null` if uncovered. */
+  readonly mesh: (left: number, up: number, opened?: boolean) => number | null;
   readonly describe: (point: AutoMovieVector3Tuple) => string;
 } {
   const { nose } = head;
   const [left, right] = lids;
-  const node = parent("noseWing")!;
+  const node = parent("noseRim")!;
   const opening = parent("nostril")!;
   assert.equal(node.type, "union");
   assert.equal(opening.type, "difference");
-  const sketches = {
+  const sketches: Readonly<Record<string, IHumanSkinSketch>> = {
     head: drawn,
     lids: { ...drawHumanLids(head, left), half: left.half[0] },
     ...(right && { "lids.right": { ...drawHumanLids(head, right), half: right.half[0] } }),
-    lips: drawHumanLips(head, mouth), ...drawHumanNose(nose),
+    // Match the physical slit width used by drawHumanOpenings. The lip
+    // rows are invariant, but their detail also determines the mesh grid.
+    lips: drawHumanLips(head, mouth, (0.4 / 25) * mouth.half),
+    ...drawHumanNose(nose),
     nostril: { ...drawHumanNostril(nose), half: nose.half },
   };
+  const cutNode: IHumanSkinNode.IBlend = { ...opening, children: [node, ...opening.children.slice(1)] };
   function prepare(part: IHumanSkinNode): IDistance {
     const { tree, mirror } = composeHumanSkin(part, sketches);
     return AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
@@ -67,29 +82,84 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   let ridge: IDistance | undefined;
   let leaves: readonly (readonly [string, IDistance])[] | undefined;
   let stages: readonly (readonly [string, IDistance])[] | undefined;
+  let solidMesh: ((left: number, up: number) => number | null) | undefined;
+  let openedMesh: ((left: number, up: number) => number | null) | undefined;
   const body: IDistance = (point) => (joined ??= prepare(node))(point);
-  const cut: IDistance = (point) => (opened ??= prepare({ ...opening, children: [node, ...opening.children.slice(1)] }))(point);
-  const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose))(point);
+  const cut: IDistance = (point) => (opened ??= prepare(cutNode))(point);
+  const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose!))(point);
+  function prepareMesh(part: IHumanSkinNode.IBlend): (left: number, up: number) => number | null {
+    const { positions, indices } = buildHumanSurface(part, sketches, "deferNormals");
+    // One conversion per retained vertex. Keep both sides, including
+    // triangles on the right of the midline under an unequal lid.
+    const mm = new Float64Array(positions.length);
+    for (let i = 0; i < positions.length; i += 3) {
+      mm[i] = -1000 * positions[i + 2]!;
+      mm[i + 1] = 1000 * positions[i + 1]!;
+      mm[i + 2] = 1000 * positions[i]!;
+    }
+    return (x: number, y: number): number | null => {
+      let foremost: number = -Infinity;
+      let hit: boolean = false;
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = 3 * indices[i]!;
+        const b = 3 * indices[i + 1]!;
+        const c = 3 * indices[i + 2]!;
+        const ay = mm[a + 1]!, by = mm[b + 1]!, cy = mm[c + 1]!;
+        if ((ay < y && by < y && cy < y) || (ay > y && by > y && cy > y)) continue;
+        const ax = mm[a]!, bx = mm[b]!, cx = mm[c]!;
+        if ((ax < x && bx < x && cx < x) || (ax > x && bx > x && cx > x)) continue;
+        const area: number = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        if (area === 0) continue;
+        const v: number = ((x - ax) * (cy - ay) - (y - ay) * (cx - ax)) / area;
+        const w: number = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / area;
+        if (v >= 0 && w >= 0 && v + w <= 1) {
+          const az = mm[a + 2]!, bz = mm[b + 2]!, cz = mm[c + 2]!;
+          const z: number = az + v * (bz - az) + w * (cz - az);
+          if (!hit || z > foremost) foremost = z;
+          hit = true;
+        }
+      }
+      return hit ? foremost : null;
+    };
+  }
   // Follow the first operand back to the cheek. Each prefix retains the
   // production widths and both sides of the face, including separate lids.
   function joins(part: IHumanSkinNode): [string, IDistance][] {
     if (typeof part === "string" || part.type !== "union") return [];
     const previous = joins(part.children[0]!);
     const { tree, mirror, used } = composeHumanSkin(part, sketches);
-    return [...previous, [[...used].join("+"), AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror)]];
+    assert.ok(tree.type === "union");
+    return [...previous, [[...used].join("+") + ` (width ${tree.radius} mm)`, AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror)]];
   }
+  function originals(): NonNullable<typeof leaves> {
+    return leaves ??= Object.entries(sketches).filter(([key]) => key !== "nostril").map(([key, sketch]) =>
+      [key, key === "nose" ? bridge : AutoMovieGeometryLoftAssembly.prepareDistance(sketch)] as const);
+  }
+  function prefixes(): NonNullable<typeof stages> {
+    return stages ??= joins(node.children[0]!);
+  }
+  let cheek: IDistance | undefined;
   return {
-    node, sketches, body, cut,
+    node, cutNode, sketches, body, cut, prefixes,
+    mesh: (left, up, withCut = false) => (withCut ? openedMesh ??= prepareMesh(cutNode) : solidMesh ??= prepareMesh(node))(left, up),
+    cheek: (point) => {
+      if (!cheek) {
+        const before = prefixes().find(([key]) => key.includes("lids") && !key.includes("nose"));
+        assert.ok(before, "Expected the joined cheek before the nasal ridge");
+        cheek = before[1];
+      }
+      return cheek(point);
+    },
+    original: (name) => originals().find(([key]) => key === name)![1],
     ridge: bridge,
     // Only a failed observation needs the individual parts. A positive
     // distance to every part at a joined crossing measures blend growth.
     describe: (point) => {
-      leaves ??= Object.entries(sketches).filter(([key]) => key !== "nostril").map(([key, sketch]) =>
-        [key, key === "nose" ? bridge : AutoMovieGeometryLoftAssembly.prepareDistance(sketch)] as const);
-      stages ??= joins(node.children[0]!);
+      const parts = originals();
+      const joinsSoFar = prefixes();
       return `at ${point} mm, before cutting ${body(point)}, after cutting ${cut(point)}, ` +
-        `joins ${stages.map(([key, read]) => `${key} ${read(point)}`).join(", ")}, ` +
-        `original parts ${leaves.map(([key, read]) => `${key} ${read(point)}`).join(", ")}`;
+        `joins ${joinsSoFar.map(([key, read]) => `${key} ${read(point)}`).join(", ")}, ` +
+        `original parts ${parts.map(([key, read]) => `${key} ${read(point)}`).join(", ")}`;
     },
     side: (ahead, over) => {
       const at = (x: number): number => body(nose.place(x, ahead * nose.long, -over * nose.long));

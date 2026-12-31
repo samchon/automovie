@@ -1,8 +1,10 @@
+import type { IAutoMovieFormationMotionSegment } from "@automovie/interface";
+
+/** The authored start and the part of the cue after all earlier travel. */
 export interface IFormationCadenceCue {
   start: number;
-  end: number;
+  closed: number;
+  throughGap: number;
   motion: string | null;
-  distance: number;
-  turn: number;
-  ratio: (t: number) => number;
+  sample: (t: number) => IAutoMovieFormationMotionSegment;
 }

@@ -3,8 +3,11 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeSword } from "../models/weapons/AutoMovieArchetypeSword";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeSword.Dimension;
 
@@ -24,25 +27,28 @@ export function drawSwordCup(
   { cupDepth, guard, guardForm, guardHeight }: Readonly<AutoMovieArchetypeSword.IShape>,
 ): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>[] {
   if (guardForm !== "cup") return [];
-  const radius: number = 0.5 * guard;
+  const radius = scaled<Dimension>(0.5, guard);
+  const inside = difference<Dimension>(radius, guardHeight);
   /** How far the roll stands out from the wall. */
-  const roll: number = 0.6 * guardHeight;
+  const roll = scaled<Dimension>(0.6, guardHeight);
+  const lip = difference<Dimension>(roll, cupDepth);
+  const shoulder = sum<Dimension>(lip, roll);
   const wall = (thick: number) => ([out, up]: readonly [number, number]) => ({
-    x: out * radius - thick,
-    y: (up - 1) * cupDepth - thick * up,
+    x: difference<Dimension>(scaled<Dimension>(out, radius), thick),
+    y: difference<Dimension>(scaled<Dimension>(difference<Dimension>(up, 1), cupDepth), scaled<Dimension>(up, thick)),
   });
   return [
     {
       part: "guard",
-      form: Sketch.revolve<Dimension>([
-        { x: 0, y: -guardHeight },
+      form: AutoMovieArchetypeSketch.revolve<Dimension>([
+        { x: 0, y: scaled<Dimension>(-1, guardHeight) },
         ...[...BOWL].reverse().map(wall(guardHeight)),
-        { x: radius - guardHeight, y: 2 * roll - cupDepth },
-        { x: radius - guardHeight - roll, y: roll - cupDepth },
-        { x: radius - guardHeight, y: -cupDepth },
-        { x: radius, y: -cupDepth },
-        { x: radius + roll, y: roll - cupDepth },
-        { x: radius, y: 2 * roll - cupDepth },
+        { x: inside, y: shoulder },
+        { x: difference<Dimension>(inside, roll), y: lip },
+        { x: inside, y: scaled<Dimension>(-1, cupDepth) },
+        { x: radius, y: scaled<Dimension>(-1, cupDepth) },
+        { x: sum<Dimension>(radius, roll), y: lip },
+        { x: radius, y: shoulder },
         ...BOWL.map(wall(0)),
         { x: 0, y: 0 },
       ]),

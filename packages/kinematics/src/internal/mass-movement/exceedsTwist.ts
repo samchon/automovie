@@ -1,5 +1,5 @@
-import { AutoMovieGeometryOutwardIntervalOperations as Interval } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMassLoad } from "./IMassLoad";
@@ -7,7 +7,8 @@ import type { IMassLoad } from "./IMassLoad";
 /**
  * Confirm strict separation after rounding a candidate turning limit.
  *
- * For a single point the remaining moment is taken about that point.
+ * A force at one point has zero moment along its own line. Without
+ * force a point cannot supply a moment about any axis.
  * For a level patch with no pull, dotting the moment with the resultant
  * cancels its lever arm. The result is the normal force times the twist
  * about the centre of pressure. Jung's radius bounds the effective arm
@@ -16,29 +17,22 @@ import type { IMassLoad } from "./IMassLoad";
  */
 export function exceedsTwist(
   { force, moment }: IMassLoad,
-  centre: Vector,
   contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
-  normal: Vector,
-  corners: readonly Vector[],
+  normal: IAutoMovieVector3,
+  corners: readonly IAutoMovieVector3[],
   friction: number,
   single: boolean,
 ): boolean {
-  const { pointOutwardInterval: point, multiplyOutwardIntervals: times, addOutwardIntervals: add } = Interval;
+  const { pointOutwardInterval: point, multiplyOutwardIntervals: times, addOutwardIntervals: add } = AutoMovieGeometryOutwardIntervalOperations;
   const axes = ["x", "y", "z"] as const;
   const corner = corners[0]!;
-  const dot = (a: Vector, b: Vector): Interval.IOutwardInterval =>
+  const dot = (a: IAutoMovieVector3, b: IAutoMovieVector3): AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval =>
     axes.reduce((sum, axis) => add(sum, times(point(a[axis]), point(b[axis]))), point(0));
   try {
     if (single) {
       if (corners.some((other) => axes.some((axis) => other[axis] !== corner[axis]))) return false;
-      const arm = (axis: keyof Vector) => add(point(corner[axis]), point(-centre[axis]));
-      let residual = dot(normal, moment);
-      for (let i = 0; i < 3; ++i) {
-        const a = axes[(i + 1) % 3]!;
-        const b = axes[(i + 2) % 3]!;
-        const opposite = add(times(arm(b), point(force[a])), times(arm(a), point(-force[b])));
-        residual = add(residual, times(point(normal[axes[i]!]!), opposite));
-      }
+      if (axes.every((axis) => force[axis] === 0)) return axes.some((axis) => moment[axis] !== 0);
+      const residual = dot(force, moment);
       return residual[0] > 0 || residual[1] < 0;
     }
 

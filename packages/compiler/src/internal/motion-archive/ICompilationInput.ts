@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerOwner,
   IAutoMovieStagedState,
   IAutoMovieStagingDemand,
+  IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
 /** Which declared staging is compiled, and from what it goes on. */
@@ -19,4 +20,7 @@ export interface ICompilationInput {
 
   /** Optional consumer demand narrowing horizon, tolerance, outputs or report. */
   readonly demand?: IAutoMovieStagingDemand;
+
+  /** Part scenes can bind different carriers to identical staged bodies. */
+  readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
 }

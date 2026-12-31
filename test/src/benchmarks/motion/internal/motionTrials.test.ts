@@ -23,9 +23,10 @@ test("only counted garment fits, sessions and explicitly counted cast correction
   assert.equal(await markWorkload("cast", [], false), undefined);
   const sessions = await markWorkload("sessions", [], false);
   assert.ok(sessions);
-  const query = "const { record, answer } = find(request, frame, query, asked);";
+  const query = "const { record, answer, borrowed } = find(request, frame, query, asked);";
   const marked = sessions.instrument("packages/compiler/src/internal/records/register.ts", query);
   assert.match(marked, /pose-input[\s\S]+find\(request[\s\S]+pose-answer/u);
+  assert.match(marked, /pose-answer.*answer, version: asked\.version, serial: record\.serial, borrowed/u);
   assert.throws(sessions.finish, /Missing session/u);
   const path = "packages/kinematics/src/internal/span-correcting/correctSpans.ts";
   const source = "const looked = checkMovement(timed);";

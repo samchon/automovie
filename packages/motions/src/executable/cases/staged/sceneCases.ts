@@ -22,7 +22,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { handHangs } from "./handHangs";
@@ -65,11 +65,11 @@ function answered(answer: "look" | "still" | "acknowledge"): IStagedCase {
     seconds: 3.4, persons: [{ id: "a" }, { id: "b", at: { x: 0.8, y: 0, z: 1.5 }, facing: 180 }],
     does: () => [
       says("talks", "b", BEGIN, 1.08),
-      ...(answer === "still" ? [seen.moved("head", STAGE_START.id, [STAGE_START.id, "talks/end"], { most: limbs.leg(0.001) })] : [
+      ...(answer === "still" ? [bodySeen.moved("head", STAGE_START.id, [STAGE_START.id, "talks/end"], { most: limbs.leg(0.001) })] : [
         // The head turns to the speaker, so that nods stay free, and the eyes stay on them.
         AutoMovieMotionPosture.show({ id: "turns", location: here(), from: at(STAGE_START.id, cue), bends: [{ coordinate: { body: "a", of: "head", axis: "twist" }, value: 16, spread: 3 }, { coordinate: { body: "a", of: "neck", axis: "twist" }, value: 9, spread: 3 }], arrives: 0.35, lasts: answer === "look" ? 0.6 : null }),
         AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from: at(STAGE_START.id, cue), toward: face, arrives: 0.35, lasts: answer === "look" ? 0.6 : null }),
-        seen.turned("head", "chest", "turns/arrival", { least: 15, most: 35 }),
+        bodySeen.turned("head", "chest", "turns/arrival", { least: 15, most: 35 }),
       ]),
       ...(answer === "acknowledge" ? [
         playRows("nods", nods, [[0, nod(0)], ...Array.from({ length: count }, (): readonly playRows.IRow[] => [[cycle / 2, nod(degrees)], [cycle / 2, nod(0)]]).flat()]),
@@ -90,7 +90,7 @@ function cleared(): IStagedCase {
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "cup", grip: handle(), lies: worldAt({ x, y, z }), arrives: 0.45, clear: 0.08, holds: at("puts/leaves"), carry: propAct.comes(onPart("cup"), worldAt({ x, y: y + 0.08, z }), 0.35, propAct.nearly(5)) }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "cup", on: worldAt({ x: x - 0.2, y, z }), arrives: 0.45, releases: 0.12 }),
-      seen.apart(onPart("cup", "grip"), "rightPalm", "puts/end", { least: limbs.metre(0.1) }),
+      bodySeen.apart(onPart("cup", "grip"), "rightPalm", "puts/end", { least: limbs.metre(0.1) }),
     ],
   });
 }
@@ -113,7 +113,7 @@ function clearedOnto(): IStagedCase {
         carry: propAct.comes(onPart("cup"), shifted(onPart("a", "chest"), { x: -0.15, y: -0.2, z: 0.34 }), 0.5, propAct.nearly(10)),
       }),
       propAct.puts({ id: "puts", from: at("walks/end"), thing: "cup", on: surface, arrives: 0.6, releases: 0.12, returns: null }), propAct.passes("hand hangs", at("puts/leaves"), [handHangs("right", 0.6)]),
-      seen.apart(onPart("cup"), surface, "hand hangs/end", { most: 0.001 }), seen.apart(onPart("cup", "grip"), "rightPalm", "hand hangs/end", { least: limbs.metre(0.1) }),
+      bodySeen.apart(onPart("cup"), surface, "hand hangs/end", { most: 0.001 }), bodySeen.apart(onPart("cup", "grip"), "rightPalm", "hand hangs/end", { least: limbs.metre(0.1) }),
     ],
   });
 }
@@ -125,7 +125,7 @@ function glances(from: number, toward: IAutoMovieFrameReference, twist: playRows
     playRows.once("trunk turns", from, twist, [0.35, lasts, 0.35]), AutoMovieMotionReach.look({ ...glance, id: "head turns", frame: onPart("a", "head"), axis: AXES.ahead, within: 25 }), AutoMovieMotionAttention.eyes({ ...glance, body: "a", id: "sees" }),
     // The head comes back with the trunk.
     propAct.passes("head comes back", at("head turns/end"), [propAct.comes(onPart("a", "head"), shifted(onPart("a", "chest"), { y: 0.27 }), 0.4, { x: OPEN, y: OPEN, z: OPEN, turnX: ABOUT, turnY: ABOUT, turnZ: ABOUT })]),
-    seen.turned("head", "hips", "head turns/arrival", { least: -130, most: -40 }),
+    bodySeen.turned("head", "hips", "head turns/arrival", { least: -130, most: -40 }),
   ];
 }
 
@@ -142,7 +142,7 @@ function glancedOnTheWay(): readonly IStagedCase[] {
     { z: 0.6, stands: 0.3, flies: 0.05 }, { z: 1.4, stands: 0.28, flies: 0.08 }, { z: 2.35, stands: 0.27, flies: 0.1 }, { z: 3.3, stands: 0.27, flies: 0.1 },
     { z: 4.25, stands: 0.27, flies: 0.1 }, { z: 5.2, stands: 0.27, flies: 0.1 }, { z: 6.15, stands: 0.27, flies: 0.1 },
   ];
-  const on = (from: string, to: string, least: number, most: number) => seen.moved("hips", from, to, { least, most }, AXES.ahead);
+  const on = (from: string, to: string, least: number, most: number) => bodySeen.moved("hips", from, to, { least, most }, AXES.ahead);
   return [
     companyCase("scene-look-back-walk", {
       seconds: goesAlong.lasts(walk) + 0.5, persons: [{ id: "a", moves: true }],
@@ -162,7 +162,7 @@ function turnedBack(): IStagedCase {
     back: null, steps: [["right", -75, 0.5], ["left", -100, 0.5], ["right", -180, 0.5], ["left", -180, 0.5]],
     also: [
       AutoMovieMotionAttention.attend({ body: "a", id: "sees", location: here(), from: STAGE_START, toward: place, arrives: 0.45, follows: 0.2, lasts: null }),
-      seen.past("rightUpperArm", "leftUpperArm", AXES.left, "turns/closed", { least: limbs.leg(0.269) }), seen.turned("chest", worldAt(ORIGIN), "turns/loaded", { least: -45, most: 10 }),
+      bodySeen.past("rightUpperArm", "leftUpperArm", AXES.left, "turns/closed", { least: limbs.leg(0.269) }), bodySeen.turned("chest", worldAt(ORIGIN), "turns/loaded", { least: -45, most: 10 }),
     ],
   });
 }
@@ -176,7 +176,7 @@ function cameTo(answer: "touch" | "stand"): IStagedCase {
   /** A share of the way there. */
   const step = (side: AutoMovieBodySide, share: number): stepsTo.IStep => ({ side, to: { type: "between", members: [{ frame: facing(held(onPart("a", `${side}Sole`), STAGE_START)), weight: 1 - share }, { frame: sole(side), weight: share }] } });
   const way: Pick<stepsTo.IWay, "steps" | "seconds"> = { steps: [step("right", 0.33), step("left", 0.67), { side: "right", to: sole("right") }, { side: "left", to: sole("left") }], seconds: 0.6 };
-  const across = (part: string) => seen.past(part, lead, AXES.back, "comes/land4", { least: gap - 0.1, most: gap + 0.1 });
+  const across = (part: string) => bodySeen.past(part, lead, AXES.back, "comes/land4", { least: gap - 0.1, most: gap + 0.1 });
   const patted: IAutoMovieFrameReference = shifted(lead, { y: 0.005 });
   const pat = (when: number): propAct.IPressed => [patted, when, 0.12];
   const does: readonly IAutoMovieStagingGroup[] = answer === "stand" ? [] : [propAct.presses("pats", at("comes/end"), "rightPalm", [pat(1), ...Array.from({ length: pats - 1 }, () => pat(0.28))], { clear: 0.08, hold: propAct.nearly(35) }), propAct.passes("hand hangs", at("pats/end", 0.2), [handHangs("right", 0.8)])];
@@ -187,7 +187,7 @@ function cameTo(answer: "touch" | "stand"): IStagedCase {
     })],
     does: () => [
       { ...after("call", STAGE_START, call), location: here() }, standsUntil("a", at("call")), stepsTo({ id: "comes", from: at("call"), ...way }), ...does, across("sternum"),
-      ...(answer === "touch" ? [seen.moved("rightPalm", "pats/leave0", "pats/contact1", { most: limbs.arm(0.206) })] : (["leftPalm", "rightPalm"] as const).map((palm) => seen.apart(palm, lead, ["comes/begin", "comes/end"], { least: 0.15 }))),
+      ...(answer === "touch" ? [bodySeen.moved("rightPalm", "pats/leave0", "pats/contact1", { most: limbs.arm(0.206) })] : (["leftPalm", "rightPalm"] as const).map((palm) => bodySeen.apart(palm, lead, ["comes/begin", "comes/end"], { least: 0.15 }))),
     ],
   });
 }

@@ -1,13 +1,13 @@
 import type { IAutoMovieError } from "../errors/IAutoMovieError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
+import type { IAutoMoviePreparedModelReader } from "../model/IAutoMoviePreparedModelReader";
 import type { IAutoMoviePartModel } from "../part-model/IAutoMoviePartModel";
 import type { IAutoMoviePartPerformance } from "../part-model/IAutoMoviePartPerformance";
 import type { IAutoMoviePartPlay } from "../part-model/IAutoMoviePartPlay";
-import type { IAutoMoviePartPoseRequest } from "../part-model/IAutoMoviePartPoseRequest";
-import type { IAutoMoviePartReader } from "../part-model/IAutoMoviePartReader";
 import type { IAutoMoviePartScene } from "../part-model/IAutoMoviePartScene";
 import type { IAutoMoviePartSpace } from "../part-model/IAutoMoviePartSpace";
+import type { IAutoMovieStagedMotion } from "../staging/compiled/IAutoMovieStagedMotion";
 
 /**
  * Compiler service managing registered part-model declarations, pose readers,
@@ -38,38 +38,49 @@ export interface IAutoMovieCompilerParts {
   /**
    * Prepare a pose reader pinned to the current revision for the named `"part-model"`.
    *
-   * Returns `null` on failure without leaking live handles.
+   * Failure carries a usable partial reader alongside located findings when the
+   * compiled structure and requested ports/controls admit one, or `null` when no
+   * reader can be prepared. Never fabricates a reader for an absent model or
+   * closed session.
    */
   prepare(
     id: string,
-    request: IAutoMoviePartPoseRequest,
-  ): IAutoMovieResult<IAutoMoviePartReader, IAutoMovieError, null>;
+    request: IAutoMoviePreparedModelReader.IPartRequest,
+  ): IAutoMovieResult<
+    IAutoMoviePreparedModelReader,
+    IAutoMovieError,
+    IAutoMoviePreparedModelReader | null
+  >;
 
   /**
    * Compile and prepare a fixed-root playback handle over registered part models.
    *
-   * Returns `null` on failure without leaking live handles.
+   * Failure never grants a certified live handle (`value: null`), while retaining
+   * any compiled drawable `motion` alongside all located findings for inspection.
    */
   stage(
     input: IAutoMoviePartPerformance,
-  ): IAutoMovieResult<IAutoMoviePartPlay, IAutoMovieError, null>;
+  ): IAutoMovieCompilerParts.PlayResult;
 
   /**
    * Compile and prepare a scene playback handle over a composed space, fixed or moving
    * bodies, space couplings, timed port attachments and staging groups.
    *
-   * Returns `null` on failure without leaking live handles.
+   * Failure never grants a certified live handle (`value: null`), while retaining
+   * any compiled drawable `motion` alongside all located findings for inspection.
    */
   scene(
     input: IAutoMoviePartScene,
-  ): IAutoMovieResult<IAutoMoviePartPlay, IAutoMovieError, null>;
+  ): IAutoMovieCompilerParts.PlayResult;
 
   /**
    * Compute remaining passable polygons in wall-plane metres (`+X` across, `+Y` up)
    * for one scoped opening path at the given control state.
    *
    * Outer contours are counterclockwise and holes are clockwise. A valid blocked
-   * opening returns an empty list; a missing opening or invalid state fails with `null`.
+   * opening returns an empty list; a failed space with an independently resolvable
+   * opening retains its uncertified passage polygons alongside located findings,
+   * while a missing opening, unknown blockers or invalid state fails with `null`.
    */
   passage(
     space: IAutoMoviePartSpace,
@@ -78,7 +89,7 @@ export interface IAutoMovieCompilerParts {
   ): IAutoMovieResult<
     readonly (readonly [number, number])[][],
     IAutoMovieError,
-    null
+    readonly (readonly [number, number])[][] | null
   >;
 
   /**
@@ -91,4 +102,19 @@ export interface IAutoMovieCompilerParts {
   appearance(
     id: string,
   ): IAutoMovieResult<IAutoMovieModel, IAutoMovieError, IAutoMovieModel | null>;
+}
+export namespace IAutoMovieCompilerParts {
+  /** A prepared performance or the findings that prevented its admission. */
+  export type PlayResult =
+    | IAutoMovieResult.ISuccess<IAutoMoviePartPlay>
+    | IPlayFailure;
+
+  /** A failed stage or scene never supplies a certified live playback handle. */
+  export interface IPlayFailure extends IAutoMovieResult.IFailure<null> {
+    /**
+     * Drawable motion compiled alongside the failure for inspection, when the
+     * staging produced one. Absent when compilation was impossible.
+     */
+    readonly motion?: IAutoMovieStagedMotion;
+  }
 }

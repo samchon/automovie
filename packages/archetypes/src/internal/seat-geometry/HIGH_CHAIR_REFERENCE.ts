@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
+import type { AutoMovieArchetypeHighChair } from "../models/furniture/AutoMovieArchetypeHighChair";
 
 /**
  * The sizes a high chair has until its author states others. The legs, the

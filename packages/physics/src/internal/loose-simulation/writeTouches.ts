@@ -29,11 +29,9 @@ import { readRunOut } from "./readRunOut";
 import { readSpeed } from "./readSpeed";
 import { squared } from "./squared";
 import { staysSliding } from "./staysSliding";
-import {
-  type IPreparedRigidYield,
-  prepareRigidYield,
-  yieldFromPrepared,
-} from "./yieldOfRigid";
+import type { IPreparedRigidYield } from "./IPreparedRigidYield";
+import { prepareRigidYield } from "./prepareRigidYield";
+import { yieldFromPrepared } from "./yieldFromPrepared";
 
 /** A cord does not rebound from what is firm, so nothing of its speed is left there. */
 const FIRM: Pick<ILooseRule, "sides" | "ratio"> = {
@@ -149,13 +147,18 @@ export function writeTouches(
       const other: number = depths.get(b * carriers.length + solid) ?? 0;
       if (Math.max(first, other) > 0) deeper = first >= other ? a : b;
       depth -= Math.max(0, first, other);
+      const scale = Math.max(
+        Math.abs(places[3 * b] - places[3 * a]),
+        Math.abs(places[3 * b + 1] - places[3 * a + 1]),
+        Math.abs(places[3 * b + 2] - places[3 * a + 2]),
+      );
       let [along, whole]: [number, number] = [0, 0];
       for (let axis: number = 0; axis < 3; ++axis) {
-        const way: number = places[3 * b + axis] - places[3 * a + axis];
-        along += way * (at[axis] + radius * up[axis] - places[3 * a + axis]);
+        const way = (places[3 * b + axis] - places[3 * a + axis]) / (scale || 1);
+        along += way * ((at[axis] - places[3 * a + axis]) + radius * up[axis]);
         whole += way * way;
       }
-      const share: number = Math.min(1, Math.max(0, along / whole));
+      const share = scale === 0 ? 0 : Math.min(1, Math.max(0, along / scale / whole));
       shares = [1 - share, share];
     }
     const free: number = Math.max(0, Math.min(had?.sunk ?? 0, depth));
@@ -232,7 +235,7 @@ export function writeTouches(
       // A cord lies on the solid as a cylinder does, a point for half of both pieces beside it.
       const long: number = points.length > 1
         ? lengths[item - masses.length]
-        : (masses[item] - loads[item]) / cords[cord].cord.density;
+        : (masses[item] - (loads.length ? loads[item] : 0)) / cords[cord].cord.density;
       const lies = rule.layers.length > 0 && !middle
         ? areaOfContact({ edge: 2 * long, round: 0, radius: thick }, depth)
         : { area: 0, growth: 0 };
@@ -441,6 +444,7 @@ export function writeTouches(
     }
     touches.push({
       pair,
+      shares,
       depth,
       anchor,
       strikes,

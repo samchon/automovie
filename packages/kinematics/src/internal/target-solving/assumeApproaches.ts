@@ -14,7 +14,9 @@ import { lengthOfWay } from "../way-playing/lengthOfWay";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
+import { indexArrivals } from "./indexArrivals";
 import { listArrivals } from "./listArrivals";
+import { preparePeakShapes } from "./preparePeakShapes";
 import { speedAsked } from "./speedAsked";
 
 /**
@@ -33,18 +35,22 @@ export function assumeApproaches(
   plans: readonly IApproachPlan[],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsStagingReporting.IAssumed[]> {
   const { passes, staging } = timed;
+  const shapeOf = preparePeakShapes(passes);
   const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
+  let lookup: ReturnType<typeof indexArrivals> | undefined;
   for (const [index, { second, statements, knot }] of targets.entries()) {
     if (
       statements.every((statement) => speedAsked(timed, statement, second) === null)
     )
       continue;
+    const slots = (lookup ??= indexArrivals(plans))(index);
     const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(
       timed,
       movement,
       targets,
       plans,
       index,
+      slots,
     );
     if (!arrivals.success) return arrivals;
     const led: IAutoMovieResolvedPose = lessAdded(
@@ -65,27 +71,18 @@ export function assumeApproaches(
       groups.set(key, group);
       group.of.push(one);
     };
-    for (const one of arrivals.value) {
+    for (const [position, one] of arrivals.value.entries()) {
       // A row of keys states its begin and its share itself.
       if (one.paced !== null) continue;
-      const plan: IApproachPlan = plans.find(
-        ({ body, freedom, meets }) => body === one.body && freedom === one.freedom && meets.some((
-          { target },
-        ) => target === index),
-      )!;
-      const { statement, time, isBeginStated }: IApproachPlan.IMeet = plan.meets.find(
-        ({ target }) => target === index,
-      )!;
+      const { plan, place } = slots[position]!;
+      const { statement, time, isBeginStated } = plans[plan]!.meets[place]!;
       const rate: number = rateAlong(led, one);
       const way: number = lengthOfWay(one);
       if (way === 0 || rate < 0) continue;
       if (!isBeginStated) add("start", statement, time.begin, one);
       if (time.share !== null) continue;
-      const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
-        {
-          peak: time.peak,
-          meets: { type: "product", product: (rate * one.seconds) / way },
-        },
+      const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = shapeOf(time.peak)(
+        { type: "product", product: (rate * one.seconds) / way },
       );
       if (!step.success) continue;
       add("share", statement, step.value.share, one);

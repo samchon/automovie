@@ -22,7 +22,10 @@ import { raiseHumanNeckCords } from "../face-motion/raiseHumanNeckCords";
 import { readHumanFaceRegion } from "../face-motion/readHumanFaceRegion";
 import { shareHumanJawSkin } from "../face-motion/shareHumanJawSkin";
 import { shareHumanLidSkin } from "../face-motion/shareHumanLidSkin";
+import type { shoulderBorder } from "../figure-rig/shoulderBorder";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
+import { activateHumanCalves } from "../muscle-bellies/activateHumanCalves";
+import type { IHumanRim } from "../skin-net/IHumanRim";
 import { HUMAN_EYE_POCKET_OWNERS } from "./HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanBone } from "./IHumanBone";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
@@ -36,12 +39,13 @@ import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
 import type { IHumanSkeleton } from "./IHumanSkeleton";
 import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
+import { applyHumanFaceGains } from "./applyHumanFaceGains";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { deriveHumanJawSlides } from "./deriveHumanJawSlides";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
 import { leastHumanShift } from "./leastHumanShift";
-import { matchHumanShapes } from "./matchHumanShapes";
+import { pairHumanFissureSides } from "./pairHumanFissureSides";
 import { pairHumanSides } from "./pairHumanSides";
 import { prepareHumanJawPose } from "./prepareHumanJawPose";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
@@ -53,8 +57,8 @@ import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import type { prepareHumanTargetShape } from "./prepareHumanTargetShape";
 import { readHumanGain } from "./readHumanGain";
+import { selectHumanJawFace } from "./selectHumanJawFace";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
-import { reflectHumanShape } from "./reflectHumanShape";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
@@ -71,6 +75,7 @@ export function prepareHumanFaceSkin(
   shape: ReturnType<typeof prepareHumanTargetShape>,
   restPositions: Float32Array = Float32Array.from(input.mesh.positions),
   sharedPartners?: Int32Array,
+  readBorder?: typeof shoulderBorder,
 ): IHumanFaceSkin {
   const {
     accuracy, mesh, normals, rig, helpers, correctives, eyeMeshes,
@@ -100,12 +105,15 @@ export function prepareHumanFaceSkin(
   // The skin of the head, and what of it the jaw moves.
   const tRim: number = emitSubStage === undefined ? 0 : performance.now();
   const notes: IAutoMovieConstructionDiagnostic[] = [];
+  let materialRim: IHumanRim | undefined;
   const rimSides: Int8Array = readHumanMouthRimSides(
     mesh.indices,
     mesh.coordinates,
     mesh.owners,
     mesh.positions,
     notes,
+    mesh.net,
+    (rim) => { materialRim = rim; },
   );
   const lipContact: (z: number) => number = prepareHumanLipContact(
     mesh.positions,
@@ -320,40 +328,37 @@ export function prepareHumanFaceSkin(
       },
     });
   }
-  // Each motion goes as far as this person's own strength of it.
-  carried.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
-    const gain: number = readHumanGain(gains, target.name);
-    if (gain !== 1)
-      carried[i] = { ...target, positions: Array.from(target.positions, (
-        shift: number,
-      ): number => gain * shift) };
-  });
-  // The weights of two sides that are reflections differ by the last steps of their solve. The motions
-  // of these sides are made reflections to the last digit, so that what follows is solved for one.
-  const partners: Int32Array = sharedPartners ?? pairHumanSides(positions, indices);
-  carried.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
-    const right: IAutoMovieMeshMorphTarget | undefined = target.name.endsWith("Left")
-      ? carried.find(({ name }): boolean => name === target.name.replace(/Left$/u, "Right"))
-      : undefined;
-    if (
-      right !== undefined && matchHumanShapes(right, target, partners, leastHumanShift(accuracy))
-    )
-      carried[i] = { ...target, ...reflectHumanShape(right, partners) };
-  });
-  const moving: ReadonlySet<string> = new Set([
-    ...carried.map(({ name }): string => name),
-    ...listHumanLidShares().flatMap(([name]): string[] => [`${name}Left`, `${name}Right`]),
-    ...chains.flatMap(({ motions }) => motions.map(({ field }): string => field)),
-  ]);
-  for (const name of Object.keys(gains ?? {}))
-    if (!moving.has(name)) notes.push({
-      node: "face",
-      contract: "a strength belongs to a motion of the skin, the lids or the tongue",
-      detail: `The face has no motion ${name} whose strength could change. The jaw and the eyeballs move by their own measures.`,
-    });
+  const partners: Int32Array =
+    sharedPartners ??
+    (() => {
+      const paired: Int32Array = pairHumanSides(positions, indices);
+      pairHumanFissureSides(positions, indices, paired);
+      return paired;
+    })();
+  applyHumanFaceGains(carried, gains, partners, leastHumanShift(accuracy));
+  const channels = carried.map(({ name }) => name);
+  const requested = gains && Object.keys(gains);
+  const check = requested && requested.length > 0;
+  const shares = check || lids?.sides.length ? listHumanLidShares() : [];
+  if (check) {
+    const moving = new Set(channels);
+    for (const [name] of shares) {
+      moving.add(name + "Left");
+      moving.add(name + "Right");
+    }
+    for (const { motions } of chains)
+      for (const { field } of motions) moving.add(field);
+    for (const name of requested)
+      if (!moving.has(name)) notes.push({
+        node: "face",
+        contract: "a strength belongs to a motion of the skin, the lids or the tongue",
+        detail: `The face has no motion ${name} whose strength could change. The jaw and the eyeballs move by their own measures.`,
+      });
+  }
   // The rig is stated once, with all that a channel moves, so that every shape below is made in
   // the poses that are drawn.
   const skinRig: IAutoMovieSkinRig = stateHumanSkinRig({
+    readBorder,
     skeleton,
     jointAxes: rig.jointAxes,
     restFrames: rig.restFrames,
@@ -369,7 +374,7 @@ export function prepareHumanFaceSkin(
       ...(lids?.expressionJoints ?? []),
       ...gaze,
     ],
-    channels: carried.map(({ name }): string => name),
+    channels: [...channels, ...activateHumanCalves.channels.map(({ id }) => id)],
   });
   const skinPoser: IHumanSkinPoser = prepareHumanSkinPoser(skinRig);
   const jawPalette: number = paletteIndex.get("jaw")!;
@@ -390,7 +395,10 @@ export function prepareHumanFaceSkin(
           rig: lids,
           skin: skinPoser,
           positions,
-          partners,
+          // A lid's declared travel can differ by less than the skin cutoff.
+          partners: !check || shares.every(([name]) =>
+            readHumanGain(gains, name + "Left") === readHumanGain(gains, name + "Right"),
+          ) ? partners : undefined,
           palette,
           boneIndices,
           weights,
@@ -445,14 +453,7 @@ export function prepareHumanFaceSkin(
   const { face, articulation }: IHumanJawTargets =
     prepareHumanJawTargets({
       accuracy,
-      face: carried.filter(
-        (t: IAutoMovieMeshMorphTarget): boolean =>
-          !lids?.sides.some(
-            (side: IHumanLidRig.ISide): boolean =>
-              listHumanLidShares().some(([name]): boolean =>
-                t.name === `${name}${HUMAN_JOINT_TABLE.get(side.eye)?.side === "left" ? "Left" : "Right"}`),
-          ),
-      ),
+      face: selectHumanJawFace(carried, lids?.sides, shares),
       jaw,
       positions,
       restPositions,
@@ -477,11 +478,23 @@ export function prepareHumanFaceSkin(
     positions,
     indices,
     rimSides,
+    materialRim,
     lining: inside,
     // The upper lip gives way up to the nose's base and the lower one down to the chin's edge.
     upper: { red: mouth.upper / 1000, reach: (mouth.subnasale - mouth.stomion) / 1000 },
     lower: { red: mouth.lower / 1000, reach: (mouth.stomion - mouth.menton[1]) / 1000 },
   });
+  if (emitSubStage !== undefined) {
+    emitSubStage({
+      stage: "faceUnits",
+      subStage: "lipSeal",
+      milliseconds: performance.now() - tMouth,
+      counts: {
+        lipVertices: seal?.vertices.length ?? 0,
+        rimEdges: seal?.edges.length ?? 0,
+      },
+    });
+  }
   function listed(targets: readonly IAutoMovieMeshMorphTarget[]): number[] {
     // Fan expansion keeps the first occurrence of each seed.
     const seen: Uint8Array = new Uint8Array(vertexCount);
@@ -503,6 +516,24 @@ export function prepareHumanFaceSkin(
   const full: number | undefined = jaw.channels.find(
     (channel: IHumanJawRig.IChannel): boolean => channel.channel === "jawOpen",
   )?.flexion;
+  // Position shifts are in metres and changes of normals are unitless.
+  // Compare the missed share, keeping one finding per operation.
+  let missed = 0, row = -1;
+  function onMiss(vertex: number, share: number): void {
+    if (share > missed) {
+      missed = share;
+      row = vertex;
+    }
+  }
+  function reportMiss(node: string, operation: string): void {
+    if (missed === 0) return;
+    notes.push({
+      node,
+      contract: "the skin blend reproduces the posed correction from rest",
+      detail: `During ${operation} the blend at vertex ${row} left ${100 * missed}% of a requested change unresolved. Kept the limited rest correction.`,
+    });
+    missed = 0;
+  }
   const expressions: IAutoMovieMeshMorphTarget[] = seal === null
     ? face
     : prepareHumanMouthTargets({
@@ -510,8 +541,16 @@ export function prepareHumanFaceSkin(
         seal,
         positions,
         partners,
+        gains,
         face,
         shape,
+        onSubStage: emitSubStage,
+        onUnresolvedClosure: (angles, tolerance) => {
+          notes.push({
+            node: "jaw", contract: "lip contact throughout jaw flexion",
+            detail: `The pose reader bounds no interior maximum between consecutive samples at ${angles.join(", ")} degrees. The ${1000 * tolerance} mm allowance above endpoint separation remains unverified inside those intervals.`,
+          });
+        },
         ...(opening === undefined || full === undefined ? {} : {
           jaw: {
             corrective: opening,
@@ -519,6 +558,7 @@ export function prepareHumanFaceSkin(
             limit: jaw.flexionLimit,
             pose: prepareHumanJawPose({
               mesh: boundMesh,
+              onMiss,
               rig: skinPoser,
               // A closed mouth moves the seal and the lips' own targets, and the
               // shade of a moved vertex reaches the ring round it.
@@ -530,7 +570,8 @@ export function prepareHumanFaceSkin(
             }),
           },
         }),
-      });
+      }, notes);
+  reportMiss("jaw", "mouth closure");
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceUnits",
@@ -553,6 +594,7 @@ export function prepareHumanFaceSkin(
   const mixed: IAutoMovieMeshMorphTarget[] = targets.length === 0
     ? []
     : prepareHumanMixTargets({
+        onMiss,
         accuracy,
         restPositions,
         mesh: { ...boundMesh, targets },
@@ -579,7 +621,9 @@ export function prepareHumanFaceSkin(
         ),
         partners,
         shape,
+        onSubStage: emitSubStage,
       });
+  reportMiss("face", "combined expressions");
   targets.push(...mixed);
   if (emitSubStage !== undefined) {
     emitSubStage({

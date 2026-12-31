@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedStatement,
@@ -17,7 +17,7 @@ export function holdOf(
   body: number,
 ): IBodyHolder | null {
   if (statement.type !== "relation" || statement.meet !== "frames") return null;
-  const whole: boolean = Reading.DIRECTION_NAMES.every((name): boolean => {
+  const whole: boolean = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.every((name): boolean => {
     const direction = statement.hold?.[name];
     return direction === undefined || direction.type === "held" || direction.type === "kept";
   });

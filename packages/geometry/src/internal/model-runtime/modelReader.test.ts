@@ -15,6 +15,7 @@ import type {
 
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
@@ -25,6 +26,7 @@ import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
 import { poseModel } from "./poseModel";
 import { prepareModelCores } from "./prepareModelCores";
+import { suppliedModel } from "./suppliedModel";
 
 function buildWalkwayRecord(count: number): IModelRecord {
   const parts: IAutoMovieModelElement[] = [];
@@ -829,7 +831,10 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       new ModelIssues(),
     );
     assert.equal(sample.type, "cavity");
-    assert.ok(sample.room.width > 0);
+    // Room reports the remaining clearance beside and above the load.
+    assert.equal(sample.room.width, 0.4 / 2 - 0.05);
+    assert.equal(sample.room.depth, 0.4 / 2 - 0.05);
+    assert.equal(sample.room.height, 0.4 - (0.1 + 0.05));
     // Old modelCavity read posed.affordances.find, eagerly posing all 12 sites;
     // resolving via posed.site(index) avoids touching posed.affordances (0 reads).
     assert.equal(fullAffordancesRead, 0, `expected 0 full affordances reads, got ${fullAffordancesRead}`);
@@ -885,7 +890,558 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       to: { from: { part: "p_0" }, to: { site: "s_1" } },
     });
     assert.equal(dir.type, "direction");
+    assert.deepEqual(dir.unit, { x: 0, y: 1, z: 0 });
+    assert.equal(dir.angleDegrees, 90);
+    // The slide leaves 0.7 metre to the second site along +X. Lifting
+    // the target by one metre makes a stale rest placement observable.
+    const raised = modelDirection(record, trackedPose, siteSet, {
+      type: "direction", state, from: { site: "s_0", axis: "y" },
+      to: { from: { part: "p_0" }, to: { at: { x: 1, y: 1 } } },
+    });
+    assert.ok(raised.angleDegrees !== null);
+    assert.ok(Math.abs(raised.angleDegrees - Math.atan(0.7) * 180 / Math.PI) < 1e-10);
     assert.equal(fullAffordancesRead, 0, `expected 0 full affordances reads, got ${fullAffordancesRead}`);
     assert.equal(fullPartsRead, 0, `expected 0 full parts reads, got ${fullPartsRead}`);
+  });
+
+  test("solids, extent and crossings select named parts before posing unrelated links", (): void => {
+    for (const count of [8, 16]) {
+      const walkway: IModelRecord = buildWalkwayRecord(count);
+      // A part without a solid would leave nothing to pose for the question about solids.
+      const base: IModelRecord = {
+        ...walkway,
+        solids: Object.fromEntries(walkway.model.parts.map(({ id }) => [id, [{
+          kind: "sphere" as const, id, material: "wood", radius: 0.1,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }]])),
+      };
+      const posedIds: Set<string> = new Set();
+      const tracked: IModelRecord = {
+        ...base,
+        links: new Proxy(base.links, {
+          get(target, prop, receiver) {
+            if (typeof prop === "string") posedIds.add(prop);
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+      };
+      const expectedReader = modelReader(base, { tables: ["solids", "extent", "crossings"], sites: [] });
+      const trackedReader = modelReader(tracked, { tables: ["solids", "extent", "crossings"], sites: [] });
+      const moved = { travel_0: [0.25] };
+
+      const expectedOne = expectedReader.read({ type: "solids", state: moved, parts: ["pallet_0"] });
+      const actualOne = trackedReader.read({ type: "solids", state: moved, parts: ["pallet_0"] });
+      assert.ok(expectedOne.success && actualOne.success);
+      assert.deepEqual(actualOne.value, expectedOne.value);
+      assert.deepEqual([...posedIds], ["pallet_0"]);
+
+      const expectedExtent = expectedReader.read({
+        type: "extent", state: moved, parts: ["pallet_0"], along: { x: 1, y: 0, z: 0 },
+      });
+      const actualExtent = trackedReader.read({
+        type: "extent", state: moved, parts: ["pallet_0"], along: { x: 1, y: 0, z: 0 },
+      });
+      assert.ok(expectedExtent.success && actualExtent.success);
+      assert.deepEqual(actualExtent.value, expectedExtent.value);
+      assert.deepEqual([...posedIds], ["pallet_0"]);
+
+      // Positive control: requesting a second part poses exactly both parts, leaving 2..N-1 untouched.
+      const expectedTwo = expectedReader.read({ type: "solids", state: moved, parts: ["pallet_0", "pallet_1"] });
+      const actualTwo = trackedReader.read({ type: "solids", state: moved, parts: ["pallet_0", "pallet_1"] });
+      assert.ok(expectedTwo.success && actualTwo.success);
+      assert.deepEqual(actualTwo.value, expectedTwo.value);
+      assert.deepEqual([...posedIds].sort(compareCodeUnits), ["pallet_0", "pallet_1"]);
+    }
+  });
+
+  test("reuses sparse posed parts and sites across repeated queries at the same non-rest batch state", (): void => {
+    const base: IModelRecord = buildWalkwayRecord(8);
+    let linkReads: number = 0;
+    let siteRidesReads: number = 0;
+    const tracked: IModelRecord = {
+      ...base,
+      model: {
+        ...base.model,
+        affordances: base.model.affordances.map((site) =>
+          site.id === "step_0"
+            ? {
+                ...site,
+                get rides(): string | undefined {
+                  ++siteRidesReads;
+                  return site.rides;
+                },
+              }
+            : site,
+        ),
+      },
+      links: new Proxy(base.links, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string") ++linkReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    };
+    const reader = modelReader(tracked, { tables: ["solids", "extent", "site"], sites: ["step_0"] });
+    const moved = { travel_0: [0.25] };
+    const results = reader.batch([
+      { type: "solids", state: moved, parts: ["pallet_0"] },
+      { type: "extent", state: moved, parts: ["pallet_0"], along: { x: 1, y: 0, z: 0 } },
+      { type: "solids", state: moved, parts: ["pallet_0"] },
+      { type: "site", state: moved, id: "step_0", placement: identity() },
+      { type: "site", state: moved, id: "step_0", placement: identity() },
+    ]);
+    for (const r of results) assert.ok(r.success);
+    // Caching sparse part/site reads poses pallet_0 once (1 link read across 3 part queries)
+    // and step_0 once (2 rides reads = 1 deltaOf + 1 spread in moveBase, vs 4 without caching).
+    assert.equal(linkReads, 1, `expected 1 link read across 3 repeated part queries, got ${linkReads}`);
+    assert.equal(siteRidesReads, 2, `expected 2 site rides reads (1 pose) across 2 repeated site queries, got ${siteRidesReads}`);
+
+    // Positive control: a new batch poses pallet_0 + pallet_1 once each (2 link reads) and step_0 once (2 rides reads).
+    linkReads = 0;
+    siteRidesReads = 0;
+    const twoResults = reader.batch([
+      { type: "solids", state: moved, parts: ["pallet_0", "pallet_1"] },
+      { type: "extent", state: moved, parts: ["pallet_0", "pallet_1"], along: { x: 1, y: 0, z: 0 } },
+      { type: "site", state: moved, id: "step_0", placement: identity() },
+    ]);
+    for (const r of twoResults) assert.ok(r.success);
+    assert.equal(linkReads, 2, `expected 2 link reads for 2 parts across 2 queries, got ${linkReads}`);
+    assert.equal(siteRidesReads, 2, `expected 2 site rides reads (1 pose) in positive control, got ${siteRidesReads}`);
+  });
+
+  test("preserves partial bicubic atlas mesh and findings without aborting batch siblings, while refusing incomplete crossing proofs", (): void => {
+    const controls = Array.from({ length: 16 }, (_: unknown, i: number) => ({
+      x: (i % 4) / 3,
+      y: Math.floor(i / 4) / 3,
+      z: 0,
+    }));
+    const second: number[] = [];
+    for (let row: number = 0; row < 4; ++row)
+      for (let column: number = 0; column < 4; ++column) {
+        if (column === 0) second.push(4 * row + 3);
+        else {
+          second.push(controls.length);
+          controls.push({ x: 1 + column / 3, y: row / 3, z: 0 });
+        }
+      }
+    const base: IModelRecord = suppliedModel({
+      id: "atlas-mix",
+      name: "atlas-mix",
+      origin: "generated",
+      asset: null,
+      parts: [
+        {
+          id: "partial",
+          name: "partial",
+          material: null,
+          attachedBone: null,
+          geometry: {
+            type: "bicubic-atlas",
+            topologyDomain: "generic-plane",
+            controls,
+            patches: [
+              { id: "plane", controlIds: Array.from({ length: 16 }, (_: unknown, i: number) => i) },
+              { id: "second", controlIds: second },
+            ],
+            tolerance: 0.001,
+            maxCells: 16,
+            maxVertices: 5,
+          },
+          transform: identity(),
+        },
+        {
+          id: "clean",
+          name: "clean",
+          material: null,
+          attachedBone: null,
+          geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+          transform: identity(),
+        },
+      ],
+      materials: [],
+      body: null,
+      affordances: [],
+    });
+    const reader = modelReader(base, { tables: ["mesh", "crossings"], sites: [] });
+    const [firstPartial, cleanMesh, crossingProof, secondPartial] = reader.batch([
+      { type: "mesh", part: "partial", state: {} },
+      { type: "mesh", part: "clean", state: {} },
+      {
+        type: "crossings",
+        parts: ["partial"],
+        state: {},
+        from: { at: { x: 0.5, y: 0.5, z: -1 } },
+        to: { at: { x: 0.5, y: 0.5, z: 1 } },
+      },
+      { type: "mesh", part: "partial", state: {} },
+    ] as const);
+    assert.equal(firstPartial.success, false);
+    assert.ok(firstPartial.value !== null && firstPartial.value.type === "mesh" && firstPartial.value.mesh.positions.length > 0);
+    assert.ok(firstPartial.errors.length > 0);
+    // Clean sibling in the same batch is unaffected.
+    assert.equal(cleanMesh.success, true);
+    assert.ok(cleanMesh.value.type === "mesh" && cleanMesh.value.mesh.positions.length > 0);
+    // Crossing proof refuses incomplete geometry with value: null rather than claiming 0 crossings.
+    assert.equal(crossingProof.success, false);
+    assert.equal(crossingProof.value, null);
+    assert.ok(crossingProof.errors.length > 0);
+    // Cached geometry replays the same findings on repeat reads.
+    assert.equal(secondPartial.success, false);
+    assert.ok(secondPartial.value !== null);
+    assert.equal(secondPartial.errors.length, firstPartial.errors.length);
+  });
+
+  test("batch resolves each distinct immutable nonempty state once across singleton solids and pose while guarding mutable callbacks and invalid states", (): void => {
+    function buildDoorRecord(partCount: number): IModelRecord {
+      const parts: IAutoMovieModelElement[] = [];
+      const connections: IAutoMovieModelConnection[] = [];
+      const carried: string[] = [];
+      for (let i: number = 0; i < partCount; ++i) {
+        const partId: string = `leaf_${i}`;
+        carried.push(partId);
+        parts.push({
+          id: partId,
+          shape: { type: "box", width: 0.1, height: 0.2, depth: 0.05 },
+        });
+        connections.push({
+          parent: { part: null, offset: { x: 0.2 + i * 0.1, y: 0.5, z: 0 } },
+          child: { part: partId },
+        });
+      }
+      const input: IModelInput = {
+        id: `door_${partCount}`,
+        family: "door",
+        name: "door",
+        stands: false,
+        dimensions: {},
+        provenance: { models: {}, bands: {}, figures: {}, units: {} },
+        parts,
+        connections,
+        joints: [
+          {
+            id: "hinge",
+            kind: "hinge",
+            at: { part: null },
+            carries: carried,
+            travel: 90,
+          },
+        ],
+        sites: [
+          {
+            id: "threshold",
+            at: { part: "leaf_0", align: { y: "max" } },
+            width: 0.4,
+            depth: 0.2,
+          },
+        ],
+        materials: [],
+        images: [],
+        fragments: [],
+        lines: [],
+        physics: { mass: 10, material: "wood" },
+      };
+      const issues: ModelIssues = new ModelIssues();
+      const record: IModelRecord = assembleModel(
+        input,
+        (shape: IAutoMovieModelShape, physical: boolean, index: number) =>
+          issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+        issues,
+      );
+      assert.equal(issues.errors.length, 0);
+      assert.equal(Object.keys(record.solids).length, partCount);
+      return record;
+    }
+
+    function countRecord(base: IModelRecord) {
+      let rangeReads: number = 0;
+      let unitReads: number = 0;
+      let channelReads: number = 0;
+      let homeReads: number = 0;
+      const joint = base.joints[0]!;
+      const axis = joint.axes[0]!;
+      const countedAxis = {
+        direction: axis.direction,
+        get home() {
+          ++homeReads;
+          return axis.home;
+        },
+        get channel() {
+          ++channelReads;
+          return axis.channel;
+        },
+        get unit() {
+          ++unitReads;
+          return axis.unit;
+        },
+        get range() {
+          ++rangeReads;
+          return axis.range;
+        },
+      };
+      const record: IModelRecord = {
+        ...base,
+        joints: [{ ...joint, axes: [countedAxis] }],
+      };
+      return {
+        record,
+        reset() {
+          rangeReads = 0;
+          unitReads = 0;
+          channelReads = 0;
+          homeReads = 0;
+        },
+        counts: () => ({ rangeReads, unitReads, channelReads, homeReads }),
+      };
+    }
+
+    for (const partCount of [8, 16]) {
+      const base: IModelRecord = buildDoorRecord(partCount);
+      const partIds: readonly string[] = Array.from({ length: partCount }, (_, i) => `leaf_${i}`);
+      const oracle = modelReader(base, { tables: ["solids", "pose", "state"], sites: [] });
+      const { record, reset, counts } = countRecord(base);
+      const reader = modelReader(record, { tables: ["solids", "pose", "state"], sites: [] });
+
+      for (const withPose of [false, true]) {
+        const shared: IAutoMovieModelReader.IState = { hinge: [45] };
+        reset();
+        const reads = reader.batch([
+          ...partIds.map((part) => ({ type: "solids" as const, state: shared, parts: [part] })),
+          ...(withPose ? [{ type: "pose" as const, state: shared }] : []),
+        ]);
+        assert.equal(counts().rangeReads, 2, `P=${partCount} G=${withPose ? 1 : 0}: expected 1 state resolution (2 range reads), got ${counts().rangeReads}`);
+        assert.equal(counts().unitReads, 1, `P=${partCount} G=${withPose ? 1 : 0}: expected 1 pose, got ${counts().unitReads}`);
+        for (let i: number = 0; i < partCount; ++i)
+          assert.deepEqual(reads[i], oracle.read({ type: "solids", state: { hinge: [45] }, parts: [partIds[i]!] }));
+        if (withPose)
+          assert.deepEqual(reads[partCount], oracle.read({ type: "pose", state: { hinge: [45] } }));
+
+        // Distinct equal state objects in the same batch also share one resolution and one pose.
+        reset();
+        const copiedReads = reader.batch([
+          ...partIds.map((part) => ({ type: "solids" as const, state: { hinge: [45] }, parts: [part] })),
+          ...(withPose ? [{ type: "pose" as const, state: { hinge: [45] } }] : []),
+        ]);
+        assert.equal(counts().rangeReads, 2);
+        assert.equal(counts().unitReads, 1);
+        assert.deepEqual(copiedReads, reads);
+      }
+
+      // Two distinct states in one batch resolve twice and pose twice.
+      reset();
+      const mixed = reader.batch([
+        ...partIds.slice(0, partCount / 2).map((part) => ({ type: "solids" as const, state: { hinge: [30] }, parts: [part] })),
+        ...partIds.slice(partCount / 2).map((part) => ({ type: "solids" as const, state: { hinge: [60] }, parts: [part] })),
+      ]);
+      assert.equal(counts().rangeReads, 4);
+      assert.equal(counts().unitReads, 2);
+      for (let i: number = 0; i < partCount; ++i)
+        assert.deepEqual(
+          mixed[i],
+          oracle.read({ type: "solids", state: { hinge: [i < partCount / 2 ? 30 : 60] }, parts: [partIds[i]!] }),
+        );
+
+      // Invalid out-of-range state resolves once and preserves every sibling's error and partial solids.
+      reset();
+      const outOfRange = reader.batch([
+        ...partIds.map((part) => ({ type: "solids" as const, state: { hinge: [120] }, parts: [part] })),
+        { type: "pose" as const, state: { hinge: [120] } },
+      ]);
+      assert.equal(counts().rangeReads, 2);
+      assert.equal(counts().unitReads, 1);
+      for (let i: number = 0; i < partCount; ++i) {
+        assert.equal(outOfRange[i]!.success, false);
+        assert.deepEqual(outOfRange[i], oracle.read({ type: "solids", state: { hinge: [120] }, parts: [partIds[i]!] }));
+      }
+      assert.deepEqual(outOfRange[partCount], oracle.read({ type: "pose", state: { hinge: [120] } }));
+
+      // Overflowing coordinate that throws inside modelState resolves once and replays failure to all siblings.
+      reset();
+      const overflowing = reader.batch(
+        partIds.map((part) => ({ type: "solids" as const, state: { hinge: [Infinity] }, parts: [part] })),
+      );
+      assert.equal(counts().channelReads, 1, `expected 1 state resolution before throw, got ${counts().channelReads}`);
+      assert.equal(counts().unitReads, 0);
+      for (let i: number = 0; i < partCount; ++i) {
+        assert.equal(overflowing[i]!.success, false);
+        assert.deepEqual(overflowing[i], oracle.read({ type: "solids", state: { hinge: [Infinity] }, parts: [partIds[i]!] }));
+      }
+
+      // Mutable getter on the same object reference must NEVER alias by identity.
+      let angle: number = 15;
+      const dynamic: IAutoMovieModelReader.IState = {
+        get hinge() {
+          angle += 15;
+          return [angle];
+        },
+      };
+      reset();
+      const [firstDyn, secondDyn] = reader.batch([
+        { type: "solids" as const, state: dynamic, parts: ["leaf_0"] },
+        { type: "solids" as const, state: dynamic, parts: ["leaf_1"] },
+      ]);
+      assert.equal(counts().rangeReads, 4);
+      assert.equal(counts().unitReads, 2);
+      assert.deepEqual(firstDyn, oracle.read({ type: "solids", state: { hinge: [30] }, parts: ["leaf_0"] }));
+      assert.deepEqual(secondDyn, oracle.read({ type: "solids", state: { hinge: [45] }, parts: ["leaf_1"] }));
+
+      // Cross-batch mutation and undo: batch cache does not leak across separate batch calls.
+      const mutable: { hinge: number[] } = { hinge: [45] };
+      const initial = reader.batch([{ type: "solids" as const, state: mutable, parts: ["leaf_0"] }, { type: "solids" as const, state: mutable, parts: ["leaf_1"] }]);
+      mutable.hinge[0] = 60;
+      reset();
+      const changed = reader.batch([{ type: "solids" as const, state: mutable, parts: ["leaf_0"] }, { type: "solids" as const, state: mutable, parts: ["leaf_1"] }]);
+      assert.equal(counts().rangeReads, 2);
+      assert.deepEqual(changed[0], oracle.read({ type: "solids", state: { hinge: [60] }, parts: ["leaf_0"] }));
+      mutable.hinge[0] = 45;
+      const undone = reader.batch([{ type: "solids" as const, state: mutable, parts: ["leaf_0"] }, { type: "solids" as const, state: mutable, parts: ["leaf_1"] }]);
+      assert.deepEqual(undone, initial);
+
+      // Own computed key "__proto__" must survive snapshot copying and preserve point/batch diagnostic parity.
+      const protoState: IAutoMovieModelReader.IState = { ["__proto__"]: [1] };
+      const protoOracle = oracle.read({ type: "solids", state: protoState, parts: ["leaf_0"] });
+      assert.equal(protoOracle.success, false);
+      assert.ok(protoOracle.errors.some((e) => e.reason === "Invalid coordinates for __proto__"));
+      reset();
+      const protoBatch = reader.batch(
+        partIds.map((part) => ({ type: "solids" as const, state: { ["__proto__"]: [1] }, parts: [part] })),
+      );
+      assert.equal(counts().homeReads, 1);
+      assert.equal(counts().unitReads, 0);
+      for (let i: number = 0; i < partCount; ++i)
+        assert.deepEqual(protoBatch[i], oracle.read({ type: "solids", state: { ["__proto__"]: [1] }, parts: [partIds[i]!] }));
+
+      // Primitive malformed non-array states sharing the "!" key produce identical diagnostics to point reads.
+      const malformedStates = [
+        { hinge: undefined as unknown as readonly number[] },
+        { hinge: "bad" as unknown as readonly number[] },
+        { hinge: 42 as unknown as readonly number[] },
+      ] as const;
+      const expectedMalformed = oracle.read({ type: "solids", state: malformedStates[0], parts: ["leaf_0"] });
+      assert.equal(expectedMalformed.success, false);
+      assert.ok(expectedMalformed.errors.some((e) => e.reason === "Invalid coordinates for hinge"));
+      reset();
+      const malformedBatch = reader.batch(
+        malformedStates.map((state) => ({ type: "solids" as const, state, parts: ["leaf_0"] })),
+      );
+      assert.equal(counts().homeReads, 1);
+      assert.equal(counts().unitReads, 0);
+      for (let i: number = 0; i < malformedStates.length; ++i) {
+        const point = oracle.read({ type: "solids", state: malformedStates[i]!, parts: ["leaf_0"] });
+        assert.deepEqual(point, expectedMalformed);
+        assert.deepEqual(malformedBatch[i], point);
+      }
+
+      // Getter-bearing non-array objects bypass the snapshot cache rather than aliasing "!".
+      let lengthReads: number = 0;
+      const getterNonArray = {
+        hinge: {
+          get length(): number {
+            ++lengthReads;
+            return 1;
+          },
+        } as unknown as readonly number[],
+      };
+      const getterBatch = reader.batch([
+        { type: "solids" as const, state: getterNonArray, parts: ["leaf_0"] },
+        { type: "solids" as const, state: getterNonArray, parts: ["leaf_1"] },
+      ]);
+      assert.equal(lengthReads, 2);
+      assert.deepEqual(getterBatch[0], oracle.read({ type: "solids", state: malformedStates[0], parts: ["leaf_0"] }));
+      assert.deepEqual(getterBatch[1], oracle.read({ type: "solids", state: malformedStates[0], parts: ["leaf_1"] }));
+    }
+  });
+
+  test("poseModel defers joint axis-angle preparation for unmoved joints across N=16 and N=32", (): void => {
+    const directionReadsBySize: number[] = [];
+    for (const jointCount of [16, 32]) {
+      let directionReads: number = 0;
+      const parts: IAutoMovieModelElement[] = [];
+      const connections: IAutoMovieModelConnection[] = [];
+      for (let i: number = 0; i < jointCount; ++i) {
+        const partId: string = `leaf_${i}`;
+        parts.push({
+          id: partId,
+          shape: { type: "box", width: 0.1, height: 0.2, depth: 0.05 },
+        });
+        connections.push({
+          parent: { part: null, offset: { x: i, y: 0.5, z: 0 } },
+          child: { part: partId },
+        });
+      }
+      const issues: ModelIssues = new ModelIssues();
+      const base: IModelRecord = assembleModel(
+        {
+          id: `multi_hinge_${jointCount}`,
+          family: "door",
+          name: "multi_hinge",
+          stands: false,
+          dimensions: {},
+          provenance: { models: {}, bands: {}, figures: {}, units: {} },
+          parts,
+          connections,
+          joints: [],
+          sites: [],
+          materials: [],
+          images: [],
+          fragments: [],
+          lines: [],
+          physics: { mass: 10, material: "wood" },
+        },
+        (shape: IAutoMovieModelShape, physical: boolean, index: number) =>
+          issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+        issues,
+      );
+      assert.equal(issues.errors.length, 0);
+      const joints: IModelRecord["joints"] = Array.from({ length: jointCount }, (_, i) => ({
+        id: `hinge_${i}`,
+        kind: "hinge" as const,
+        parts: [`leaf_${i}`],
+        parent: null,
+        rest: {
+          translation: { x: i, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        axes: [
+          {
+            channel: "turn",
+            unit: "deg" as const,
+            range: [-90, 90] as readonly [number, number],
+            home: 0,
+            get direction() {
+              ++directionReads;
+              return { x: 0, y: 1, z: 0 };
+            },
+          },
+        ],
+      }));
+      const links: Record<string, string> = {};
+      const restState: Record<string, readonly number[]> = {};
+      for (let i: number = 0; i < jointCount; ++i) {
+        links[`leaf_${i}`] = `hinge_${i}`;
+        restState[`hinge_${i}`] = [0];
+      }
+      const record: IModelRecord = { ...base, joints, links };
+      const pose = poseModel(record);
+      // Preparation must not eagerly prepare axis-angle functions for unmoved joints.
+      assert.equal(directionReads, 0);
+
+      // Moving only hinge_0 prepares axis-angle only for hinge_0 (1 read regardless of N=16,32).
+      const moved0 = pose({ ...restState, hinge_0: [45] });
+      assert.ok(moved0.part!(0).transform !== null);
+      directionReadsBySize.push(directionReads);
+      assert.equal(directionReads, 1);
+
+      // Repeated poses of hinge_0 reuse the cached axis-angle turn function (0 extra reads).
+      const movedAgain = pose({ ...restState, hinge_0: [60] });
+      assert.ok(movedAgain.part!(0).transform !== null);
+      assert.equal(directionReads, 1);
+
+      // Positive control: moving hinge_1 prepares hinge_1 once (1 -> 2), leaving 2..N-1 untouched.
+      const movedTwo = pose({ ...restState, hinge_0: [45], hinge_1: [30] });
+      assert.ok(movedTwo.part!(1).transform !== null);
+      assert.equal(directionReads, 2);
+    }
+    assert.equal(directionReadsBySize[0], directionReadsBySize[1]);
   });
 });

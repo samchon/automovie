@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartJoint } from "../mechanism/IPartJoint";
@@ -26,15 +27,15 @@ import type { ShipSize } from "./ShipSize";
  * A positive turn of either brings the blade's trailing edge, and with it the ship, toward port.
  */
 export function shipHelm(
-  helm: ScenicShip.IForm["helm"],
+  helm: AutoMovieArchetypeScenicShip.IForm["helm"],
   size: ShipSize,
-  build: ScenicShip.IBuild,
+  build: AutoMovieArchetypeScenicShip.IBuild,
 ): IShipOutfit {
   return helm === "oar" ? steeringOar(size, build) : wheelAndRudder(size, build);
 }
 
 /** The standing area of the helmsman, who faces ahead. */
-function stand(x: PartMeasure, size: ShipSize, area: ScenicShip.IBuild["stand"]): IPartContact {
+function stand(x: PartMeasure, size: ShipSize, area: AutoMovieArchetypeScenicShip.IBuild["stand"]): IPartContact {
   return padContact([area.width, area.depth], [x, size.freeboard, size.helmAt], facing("+y"));
 }
 
@@ -49,7 +50,7 @@ function hung(at: PartPoint, size: ShipSize): Omit<IPartJoint, "drive"> {
   };
 }
 
-function wheelAndRudder(size: ShipSize, build: ScenicShip.IBuild): IShipOutfit {
+function wheelAndRudder(size: ShipSize, build: AutoMovieArchetypeScenicShip.IBuild): IShipOutfit {
   const { helm, rudder } = build;
   const { freeboard, draft, rudderStock, rudderLength, pedestalDepth } = size;
   const pedestal: PartMeasure = plus(size.helmAt, size.helmAhead);
@@ -57,10 +58,10 @@ function wheelAndRudder(size: ShipSize, build: ScenicShip.IBuild): IShipOutfit {
   const axis: PartMeasure = plus(freeboard, size.helmHeight);
   const face: PartMeasure = minus(pedestal, times(0.5, pedestalDepth));
   // Just aft of the pedestal, with its axle toward the helmsman.
-  const middle: PartPoint = [0, axis, minus(face, 0.5 * helm.hubLength)];
+  const middle: PartPoint = [0, axis, minus(face, times(0.5, helm.hubLength))];
   const aft = facing("-z");
   const radius: PartMeasure = times(0.5, size.helmWheel);
-  const thick: number = helm.tyre + helm.rim;
+  const thick: PartMeasure = plus(helm.tyre, helm.rim);
   const stern: PartMeasure = times(-0.5, size.length);
   const stock: PartMeasure = minus(stern, plus(rudderStock, rudder.gap));
   return {
@@ -79,7 +80,7 @@ function wheelAndRudder(size: ShipSize, build: ScenicShip.IBuild): IShipOutfit {
       ...Object.fromEntries(
         rudder.arms.map((depth, arm): [string, IPartSolid] => [
           `rudderArm${arm}`,
-          tubeSolid("steel", [rudder.arm, 0], rudder.gap, [0, times(-depth, draft), stern], {
+          tubeSolid("steel", [rudder.arm, 0], rudder.gap, [0, product(times(-1, depth), draft), stern], {
             ...BY_VOLUME,
             turn: aft,
           }),
@@ -104,7 +105,7 @@ function wheelAndRudder(size: ShipSize, build: ScenicShip.IBuild): IShipOutfit {
           materials: { tyre: "oak", rim: "oak", spoke: "oak" },
           weights: { tyre: BY_VOLUME.weight, rim: BY_VOLUME.weight, spoke: BY_VOLUME.weight },
         }),
-        sites: { helmRim: roundContact(minus(radius, 0.5 * thick), middle, aft, thick) },
+        sites: { helmRim: roundContact(minus(radius, times(0.5, thick)), middle, aft, thick) },
       },
       rudder: {
         joint: { ...hung([0, 0, stock], size), drive: "follower" },
@@ -130,7 +131,7 @@ function wheelAndRudder(size: ShipSize, build: ScenicShip.IBuild): IShipOutfit {
   };
 }
 
-function steeringOar(size: ShipSize, build: ScenicShip.IBuild): IShipOutfit {
+function steeringOar(size: ShipSize, build: AutoMovieArchetypeScenicShip.IBuild): IShipOutfit {
   const { steeringOar: oar, rudder } = build;
   const { freeboard, draft, rudderStock, rudderLength, gripLength } = size;
   const side: PartMeasure = times(0.5, size.beam);

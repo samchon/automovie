@@ -1,7 +1,9 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieNumberSum,
@@ -22,6 +24,10 @@ import { drawNumber } from "./drawNumber";
 import { entryFrameNames } from "./entryFrameNames";
 import { evaluateSum } from "./evaluateSum";
 import { findManners } from "./findManners";
+import { numberBodyIds } from "./numberBodyIds";
+import { ownMomentKey } from "./ownMomentKey";
+import { readShared } from "./readShared";
+import { readTableRows } from "./readTableRows";
 import { resolveBodyFrame } from "./resolveBodyFrame";
 import { resolveCoordinate } from "./resolveCoordinate";
 import { restFrame } from "./restFrame";
@@ -35,19 +41,34 @@ import { restFrame } from "./restFrame";
 export function plainNumber(
   reading: IReading,
   entry: IReadingEntry,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   value: Exclude<IAutoMovieStagingNumber, number>,
   origin?: IDrawOrigin,
+  drawKey?: (path: AutoMovieGeometryRigReadingOperations.ReadingPath) => string | undefined,
 ): number | null {
   const { report, staging } = reading;
   const resolveOperand = (
     operand: IAutoMovieStagingNumber,
-    path: Reading.ReadingPath,
+    path: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number | null =>
     typeof operand === "number"
       ? operand
-      : plainNumber(reading, entry, path, operand, origin);
+      : plainNumber(reading, entry, path, operand, origin, drawKey);
   switch (value.type) {
+    case "shared": {
+      const { id, number, pass } = value;
+      const amount: number | null = readShared(
+        reading, entry, segments, "number", id, number,
+        (owner) => typeof number === "number"
+          ? number
+          : plainNumber(reading, owner, [...segments, "number"], number),
+        pass,
+      );
+      if (amount !== null && value.positive &&
+          !AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "number"], amount, { above: 0 }))
+        return null;
+      return amount;
+    }
     case "sum":
       return evaluateSum(
         value as IAutoMovieNumberSum<IAutoMovieStagingNumber>,
@@ -113,7 +134,7 @@ export function plainNumber(
         );
         return share === null
           ? null
-          : share * V.distance(restPlace(from), restPlace(to));
+          : share * AutoMovieGeometryVector3.distance(restPlace(from), restPlace(to));
       }
       refuse(
         "unsupported",
@@ -129,10 +150,10 @@ export function plainNumber(
         value.length,
         [...segments, "length"],
       );
-      const fall: number = V.length(staging.gravity);
+      const fall: number = AutoMovieGeometryVector3.length(staging.gravity);
       if (
         length === null ||
-        Reading.checkNumber(report, [...segments, "length"], length, { above: 0, unit: "m" }) === false
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "length"], length, { above: 0, unit: "m" }) === false
       )
         return null;
       if (fall > 0) {
@@ -155,32 +176,38 @@ export function plainNumber(
     }
     case "table":
       return readTable(value);
-    case "drawn":
-      return drawNumber(reading, entry, segments, value, origin);
+    case "drawn": {
+      const key = value.key === undefined ? drawKey?.(segments) : undefined;
+      return drawNumber(reading, entry, segments, key === undefined ? value : { ...value, key }, origin);
+    }
   }
 
   function restPlace(
     { body, link, transform }: Extract<IAutoMovieResolvedFrame, { readonly type: "fixed" }>,
   ): IAutoMovieVector3 {
-    return Rigid.preparePoint(restFrame(reading, body, link))(
+    return AutoMovieGeometryRigidTransform.preparePoint(restFrame(reading, body, link))(
       transform.position,
     );
   }
 
   function readTable(
-    { by, rows, otherwise }: IAutoMovieNumberTable,
+    table: IAutoMovieNumberTable,
   ): number | null {
-    if (
-      Reading.checkRising(report, [...segments, "rows"], "at", rows.map((
-      { at },
-    ): number => at), 1) ===
-      false
-    )
-      return null;
+    const { by, otherwise } = table;
+    const data = readTableRows(reading, table);
+    const { rows } = data;
+    if (!data.positions) {
+      const positions = rows.map(({ at }) => at);
+      // A refusal belongs to its field. Only a successful proof can be shared.
+      if (!AutoMovieGeometryRigReadingOperations.checkRising(report, [...segments, "rows"], "at", positions, 1)) return null;
+      data.positions = positions;
+    }
+    const { positions } = data;
     const manners: readonly IReadingEntry[] = findManners(
       reading,
       entry,
       (manner): boolean => valueOf(manner) !== undefined,
+      numberBodyIds,
     );
     const manner: IReadingEntry | null = admitManner(
       reading,
@@ -203,16 +230,49 @@ export function plainNumber(
     }
     reading.usedValues.add(`${manner.segments.join(".")} ${by}`);
     const at: number = valueOf(manner.node as IAutoMovieStagingManner)!;
-    const next: number = rows.findIndex((row): boolean => row.at >= at);
-    if (next < 0) return rows[rows.length - 1]!.value;
+    let next = 0;
+    let after = positions.length;
+    while (next < after) {
+      const middle = Math.floor((next + after) / 2);
+      if (positions[middle]! >= at) after = middle;
+      else next = middle + 1;
+    }
+    if (next === rows.length) return rows[rows.length - 1]!.value;
     if (next === 0) return rows[0]!.value;
-    const [low, high] = [rows[next - 1]!, rows[next]!];
-    return low.value +
-      ((at -
-      low.at) /
-      (high.at -
-      low.at)) * (high.value -
-      low.value);
+    const low = { at: positions[next - 1]!, value: rows[next - 1]!.value };
+    const high = { at: positions[next]!, value: rows[next]!.value };
+    const step: number = ((at - low.at) / (high.at - low.at)) * (high.value - low.value);
+    const result: number = low.value + step;
+    if (
+      origin && origin.moment.type !== "between" &&
+      origin.moment.offset === table && at < high.at &&
+      Math.abs(result) < Number.MAX_VALUE
+    ) {
+      // FastTwoSum recovers the signed error of the final addition exactly.
+      const error: number = Math.abs(low.value) >= Math.abs(step)
+        ? step - (result - low.value)
+        : low.value - (result - step);
+      if (error !== 0) {
+        const other: number = AutoMovieGeometryMath.adjacentFloat64(result, error > 0);
+        // Earlier subtractions, division and multiplication may also have
+        // rounded. Compare the original weighted sum to the midpoint after
+        // clearing its positive denominator, without rounding the products.
+        if (
+          other - result === 2 * error &&
+          AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
+            [2, high.at, low.value], [-2, at, low.value],
+            [2, at, high.value], [-2, low.at, high.value],
+            [-high.at, result], [-high.at, other],
+            [low.at, result], [low.at, other],
+          ]) === 0
+        )
+          (reading.offsetTies ??= new Map()).set(
+            ownMomentKey(entry.address, segments.slice(0, -1).join(".")),
+            other,
+          );
+      }
+    }
+    return result;
 
     function valueOf({ values }: IAutoMovieStagingManner): number | undefined {
       return values?.find(({ name }): boolean => name === by)?.value;
@@ -226,7 +286,7 @@ export function plainNumber(
     reason: string,
     fix: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind,
       segments: [...segments, field],
       expected,

@@ -45,6 +45,7 @@ export namespace IPartLineSpec {
       readonly clearance?: number;
       readonly axis: IAutoMovieVector3 | null;
       readonly side: IAutoMovieVector3 | null;
+      readonly drive?: IAutoMovieModelLine.IDrive;
     } | null;
   }
 }

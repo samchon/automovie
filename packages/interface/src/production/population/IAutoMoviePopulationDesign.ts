@@ -91,6 +91,12 @@ export interface IAutoMoviePopulationDesign {
 
   /** Members that a node of the scene shows in place of the crowd. */
   heroes?: IAutoMoviePopulationDesign.IHero[];
+
+  /**
+   * Optional binding to an environment's declared seats, lanes, and ground
+   * surfaces so crowd placements follow place edits automatically (#8817).
+   */
+  readonly place?: IAutoMoviePopulationDesign.IPlaceBinding;
 }
 
 /** Named shapes of `IAutoMoviePopulationDesign`. */
@@ -102,5 +108,33 @@ export namespace IAutoMoviePopulationDesign {
 
     /** Id of the node, unique among the heroes. */
     actor: string;
+
+    /** Optional start second from which this hero replaces the crowd slot (#8817). */
+    readonly from?: number;
+
+    /** Optional end second until which this hero replaces the crowd slot (#8817). */
+    readonly to?: number;
+  }
+
+  /** Binding from a population to seats, lanes, and ground of a declared place (#8817). */
+  export interface IPlaceBinding {
+    /** Environment declaration id supplying the target seats, lanes, and ground. */
+    readonly environment: string;
+    /** Named seat or station anchor paths to occupy in order. */
+    readonly sites?: readonly (readonly [string, ...string[]])[];
+    /** Named route or lane paths along which members stand or move. */
+    readonly lanes?: readonly (readonly [string, ...string[]])[];
+    /** Whether member elevations sample the place's compiled ground and floors. */
+    readonly ground?: boolean;
+    /** Optional target occupancy share in `[0, 1]` across available sites or area (#8817). */
+    readonly share?: number;
+    /** Optional target areal density in members per square metre (#8817). */
+    readonly density?: number;
+    /** Optional region path scoping where members are placed (#8817). */
+    readonly region?: readonly [string, ...string[]];
+    /** Optional named areas or sites kept clear of placed members (#8817). */
+    readonly clearAreas?: readonly (readonly [string, ...string[]])[];
+    /** Optional instant in seconds at which moving boundary gaps are sampled (#8817). */
+    readonly gapInstant?: number;
   }
 }

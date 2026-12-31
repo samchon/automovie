@@ -1,0 +1,11 @@
+# Inspect matched silhouettes
+
+Run `pnpm install --frozen-lockfile` at the workspace root. The inspector uses the root development dependencies and Node 22.23.2. Run `pnpm test:captures` to exercise the matcher and the real OpenCV.js backend.
+
+Capture the subject twice with the [mask pass](../../packages/render/docs/capture-requests.md#passes), keeping the subject, selection, time, pose, finish, lighting, renderer and raster fixed. Reuse the first capture's fixed camera text. Keep each original 8-bit PNG beside its complete record. Isolate the subject against black without overlays. The inspector treats every visible nonblack pixel as foreground, so other objects would change the silhouette.
+
+Run `pnpm inspect:captures .\before\record.json .\after\record.json`. The command reads the records and writes JSON to standard output. It checks each still's SHA-256 before decoding and compares only uniquely matched masks with the same applied camera matrices. A missing backend, incomplete pair, unreadable still or empty silhouette sets a failing exit status. Review `missing` and any independent views that could still be measured.
+
+Read `views` alongside the original stills. Coordinates start at the top left. Inspect the boxes of detached components and enclosed gaps. Follow the largest boundary displacement in each direction from `at` to `nearest`. For a supported neutral adult shape, each side includes region evidence and the report lists `uncovered` views and conditions. No pixel distance establishes visual acceptance. Inspect even identical silhouettes in the other requested passes.
+
+The [Apache-2.0 OpenCV.js distribution](https://github.com/TechStark/opencv-js) supplies the [OpenCV 4.12 image processing bindings](https://github.com/opencv/opencv/blob/4.12.0/platforms/js/opencv_js.config.py). The loader separates readiness from the module's self-resolving thenable. The [OpenCV matrix tests](https://github.com/opencv/opencv/blob/4.12.0/modules/js/test/test_mat.js) show typed data access and explicit deletion. The [MIT-licensed PNG decoder](https://github.com/pngjs/pngjs/blob/main/lib/parser-sync.js) reads original samples with CRC checks, following its [synchronous decoding tests](https://github.com/pngjs/pngjs/blob/main/test/convert-images-spec.js).

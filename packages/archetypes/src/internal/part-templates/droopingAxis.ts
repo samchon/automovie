@@ -1,4 +1,3 @@
-import { scaled } from "../authored-measures/scaled";
 import type { IStandingBodies } from "./IStandingBodies";
 
 /**
@@ -11,19 +10,11 @@ import type { IStandingBodies } from "./IStandingBodies";
  */
 export function droopingAxis(
   bearing: IStandingBodies.Measure,
-): IStandingBodies.Turn {
-  const sine: IStandingBodies.Measure = {
-    function: "sin",
-    of: scaled(0.5, bearing),
+): IStandingBodies.ITurns {
+  return {
+    turns: [
+      { axis: "y", degrees: bearing },
+      { axis: "z", degrees: -90 },
+    ],
   };
-  const cosine: IStandingBodies.Measure = {
-    function: "cos",
-    of: scaled(0.5, bearing),
-  };
-  return [
-    scaled(-Math.SQRT1_2, sine),
-    scaled(Math.SQRT1_2, sine),
-    scaled(-Math.SQRT1_2, cosine),
-    scaled(Math.SQRT1_2, cosine),
-  ];
 }

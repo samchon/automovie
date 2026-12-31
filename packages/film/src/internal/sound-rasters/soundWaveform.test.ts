@@ -9,7 +9,7 @@ import type {
 
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
 import { productionSoundRefused } from "../test/engine/productionSoundRefused";
-import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
+import { requireProductionSoundMix } from "../test/engine/audio/requireProductionSoundMix";
 import { soundSpectrogram } from "./soundSpectrogram";
 import { soundWaveform } from "./soundWaveform";
 
@@ -31,7 +31,7 @@ describe("soundWaveform", (): void => {
       ],
     };
     const mixed: IAutoMovieRenderedProductionSound =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan,
         // A 0.3 s 220 Hz line at 0.1 peak inside its 0.4 s window.
         dialogue: new Map([
@@ -176,5 +176,74 @@ describe("soundWaveform", (): void => {
       69, 184, 113, 255, 53, 172, 121, 255, 62, 179, 116, 255,
     ];
     assert.deepEqual([...soundSpectrogram(impulses, 3, 4).rgba], [...evenRow, ...evenRow, ...evenRow, ...oddRow], "spectral raster preserves the signed phase between two stereo impulses");
+  });
+
+  test("reuses repeated raster windows and matches direct baseline RGBA byte-for-byte", (): void => {
+    // 1. Repeated-window case: 1 stereo frame drawn across width = 8, 16 columns.
+    // Waveform and spectrogram must read the single frame once (O(1) PCM reads, not O(width)).
+    for (const width of [8, 16]) {
+      const single = Float32Array.of(0.5, -0.25);
+      let waveReads: number = 0;
+      let specReads: number = 0;
+      const wavePcm = new Proxy(single, {
+        get(target, prop): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++waveReads;
+          const v = Reflect.get(target, prop, target);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      });
+      const specPcm = new Proxy(single, {
+        get(target, prop): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++specReads;
+          const v = Reflect.get(target, prop, target);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      });
+      const w = soundWaveform(wavePcm, width, 8, 2);
+      const s = soundSpectrogram(specPcm, width, 8, 2);
+      assert.equal(waveReads, 2);
+      assert.equal(specReads, 2);
+      // Every column equals column 0 byte-for-byte.
+      for (let x: number = 1; x < width; ++x)
+        for (let y: number = 0; y < 8; ++y)
+          for (let c: number = 0; c < 4; ++c) {
+            assert.equal(w.rgba[(y * width + x) * 4 + c], w.rgba[(y * width) * 4 + c]);
+            assert.equal(s.rgba[(y * width + x) * 4 + c], s.rgba[(y * width) * 4 + c]);
+          }
+    }
+
+    // 2. Empty PCM reads zero samples and produces identical repeated columns.
+    const emptyWave = soundWaveform(new Float32Array(0), 4, 4, 2);
+    const emptySpec = soundSpectrogram(new Float32Array(0), 4, 4, 2);
+    assert.equal(emptyWave.rgba.length, 4 * 4 * 4);
+    assert.equal(emptySpec.rgba.length, 4 * 4 * 4);
+
+    // 3. Distinct-window positive control: 512 stereo frames across width = 4 distinct centres.
+    const distinct = Float32Array.from({ length: 512 * 2 }, (_, i): number =>
+      0.4 * Math.sin((2 * Math.PI * 11 * i) / 512),
+    );
+    let distinctWaveReads: number = 0;
+    let distinctSpecReads: number = 0;
+    const dwPcm = new Proxy(distinct, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++distinctWaveReads;
+        const v = Reflect.get(target, prop, target);
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+    const dsPcm = new Proxy(distinct, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++distinctSpecReads;
+        const v = Reflect.get(target, prop, target);
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+    const dw = soundWaveform(dwPcm, 4, 8, 2);
+    const ds = soundSpectrogram(dsPcm, 4, 8, 2);
+    assert.equal(distinctWaveReads, 512 * 2);
+    assert.ok(distinctSpecReads > 512);
+    // Exact byte-for-byte parity against plain Float32Array call.
+    assert.deepEqual(dw.rgba, soundWaveform(distinct, 4, 8, 2).rgba);
+    assert.deepEqual(ds.rgba, soundSpectrogram(distinct, 4, 8, 2).rgba);
   });
 });

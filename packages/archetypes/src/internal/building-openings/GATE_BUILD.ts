@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../models/architecture/building/AutoMovieArchetypeGate";
 
 /**
  * The build of a gate, an estimate but for the wing's foot: the Speedlane

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
+import type { AutoMovieArchetypeRemote } from "../models/props/instrument/AutoMovieArchetypeRemote";
 
 /**
  * A remote control as its maker measures it.

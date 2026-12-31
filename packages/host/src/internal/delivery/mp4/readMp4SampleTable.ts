@@ -51,6 +51,7 @@ export function readMp4SampleTable(
     true,
   );
 
+  let timing: IMp4SampleTable["timing"] | undefined;
   let duration: bigint = 0n;
   let delta: number | null | undefined;
   for (let run: number = 0; run < times.runs; run++) {
@@ -63,6 +64,9 @@ export function readMp4SampleTable(
     count,
     duration: toSafeMp4Number(duration),
     delta: delta ?? null,
+    get timing(): IMp4SampleTable["timing"] {
+      return (timing ??= readTiming(times, offsets));
+    },
     *[Symbol.iterator](): Generator<IMp4Sample, void, undefined> {
       const deltas: Iterator<number> = expand(times);
       const shifts: Iterator<number> | undefined =
@@ -118,6 +122,37 @@ function readRuns(movie: Buffer, box: IMp4Box): IRuns {
   let count: number = 0;
   for (let run: number = 0; run < runs; run++) count += at(run)[0];
   return { runs, count, at };
+}
+
+/** Within an intersection of two runs only the ends can be extrema. */
+function readTiming(times: IRuns, offsets?: IRuns): IMp4SampleTable["timing"] {
+  let run: number = 0;
+  let left: number = offsets === undefined ? times.count : 0;
+  let shift: number = 0;
+  let start: number = 0;
+  let lastDts: number = 0;
+  let firstCts: number = Infinity;
+  let lastCts: number = -Infinity;
+  for (let i: number = 0; i < times.runs; ++i) {
+    const [count, ticks] = times.at(i);
+    let samples: number = count;
+    while (samples > 0) {
+      while (left === 0) [left, shift] = offsets!.at(run++);
+      const length: number = Math.min(left, samples);
+      lastDts = start + (length - 1) * ticks;
+      firstCts = Math.min(firstCts, start + shift);
+      lastCts = Math.max(lastCts, lastDts + shift);
+      start = lastDts + ticks;
+      samples -= length;
+      left -= length;
+    }
+  }
+  return {
+    firstDts: 0,
+    lastDts,
+    firstCts: times.count === 0 ? 0 : firstCts,
+    lastCts: times.count === 0 ? 0 : lastCts,
+  };
 }
 
 /** Each sample's value, run by run. */

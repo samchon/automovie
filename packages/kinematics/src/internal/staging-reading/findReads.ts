@@ -5,6 +5,7 @@ import type {
 
 import { listTies } from "../solve-order/listTies";
 import { numberUnknowns } from "./numberUnknowns";
+import { prepareSolidOwners } from "./prepareSolidOwners";
 import { prepareWays } from "./prepareWays";
 import { prepareWishes } from "./prepareWishes";
 import { readStatementUnknowns } from "./readStatementUnknowns";
@@ -16,10 +17,12 @@ export function findReads(
   const roots: Int32Array = numberUnknowns(staging);
   const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const wished = prepareWishes(staging);
+  const ownersOf = prepareSolidOwners();
   const statements: readonly IAutoMovieResolvedReads.IStatement[] = Array.from(
     staging.statements.keys(),
-    (one: number) => readStatementUnknowns(staging, roots, ways, one, wished),
+    (one: number) => readStatementUnknowns(staging, roots, ways, one, wished, ownersOf),
   );
+  const empty = new Int32Array(0);
   const rows = staging.bodies.map(
     (
       { rig },
@@ -43,7 +46,7 @@ export function findReads(
       ({ root, coordinates }): IAutoMovieResolvedReads.IBody => ({
         root: Int32Array.from(root),
         coordinates: coordinates.map((readers: readonly number[]): Int32Array =>
-          Int32Array.from(readers),
+          readers.length ? Int32Array.from(readers) : empty,
         ),
       }),
     ),

@@ -1,0 +1,144 @@
+import type { IAutoMovieModelConstraint } from "@automovie/interface";
+
+import type { AutoMovieArchetypeRetailCheckout } from "../models/furniture/AutoMovieArchetypeRetailCheckout";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { RETAIL_CHECKOUT_UNITS } from "./RETAIL_CHECKOUT_UNITS";
+
+type Dimension = AutoMovieArchetypeRetailCheckout.Dimension;
+
+const SCANNER_LIMITS = authoredLimits<Dimension>(RETAIL_CHECKOUT_UNITS, {
+  headWidth: "The width of the head across X at the window.",
+  headBackWidth: "The width of the head across X at the back.",
+  headHeight: "The height of the head.",
+  headDepth: "The depth of the head along Z.",
+  headChamfer: "The chamfer of the head's housing.",
+  handleLength: "The rise of the pistol grip from its foot to the head.",
+  handleWidth: "The width of the grip across X.",
+  handleDepth: "The depth of the grip from front to back.",
+  handleLean: "How far the grip's foot lies behind its top along Z.",
+  footHeight: "The height of the grip's flat foot.",
+  footDiameter: "The diameter of the grip's flat foot.",
+  triggerWidth: "The width of the trigger across X.",
+  triggerHeight: "The drop of the trigger below the head.",
+  triggerDepth: "How far the trigger stands before the grip.",
+  triggerTravel: "The way the trigger is pressed toward the grip.",
+  windowWidth: "The width of the scan window across X.",
+  windowHeight: "The height of the scan window.",
+  windowThickness: "The thickness of the scan window along Z.",
+  mass: "The mass of the scanner.",
+});
+
+const COUNTER_LIMITS = authoredLimits<Dimension>(RETAIL_CHECKOUT_UNITS, {
+  length: "The length of the counter along X without its hook.",
+  depth: "The depth of the counter's body along Z.",
+  height: "The height of the belt's top above the floor.",
+  topThickness: "The thickness of the top plate.",
+  inlayProud: "How far the belt and the scanner glass stand above the top.",
+  toeKick: "The height of the recessed toe kick.",
+  toeRecess: "The inset of the recessed toe kick.",
+  beltLength: "The length of the belt along X.",
+  beltWidth: "The width of the belt along Z.",
+  beltThickness: "The thickness of the belt round its rollers.",
+  scannerLength: "The length of the scanner glass along X.",
+  scannerWidth: "The width of the scanner glass along Z.",
+  packingLength: "The length of the packing area at the bagging end.",
+  ledgeDepth: "How far the customer ledge stands out along Z.",
+  ledgeThickness: "The thickness of the customer ledge.",
+  baggingReach: "How far the bagging hook reaches beyond the end at +X.",
+  baggingRadius: "The radius of the bagging hook's curl.",
+  wireDiameter: "The diameter of the bagging hook's wire.",
+  mass: "The mass of the empty counter.",
+});
+
+const SCANNER_FIT: readonly IAutoMovieModelConstraint<Dimension>[] = [
+  {
+    terms: { headDepth: 1, handleDepth: -1, triggerDepth: -2 },
+    minimum: 0,
+    reason: "The grip and the trigger lie under the head.",
+  },
+  {
+    terms: { triggerDepth: 1, triggerTravel: -1 },
+    minimum: 0,
+    reason: "A full press ends at the grip.",
+  },
+];
+
+const COUNTER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
+  {
+    terms: { length: 1, beltLength: -1, scannerLength: -1, packingLength: -1 },
+    minimum: 0,
+    reason: "The belt, scanner glass and packing area fit along the counter.",
+  },
+  {
+    terms: { depth: 1, beltWidth: -1 },
+    minimum: 0,
+    reason: "The belt fits in the counter's depth.",
+  },
+  {
+    terms: { beltLength: 1, beltThickness: -1 },
+    minimum: 0,
+    reason: "The belt runs between two rollers of its thickness.",
+  },
+  {
+    terms: { height: 1, topThickness: -1, inlayProud: -1, toeKick: -1 },
+    minimum: 0,
+    reason: "The body stands between the toe kick and the top plate.",
+  },
+  {
+    terms: { length: 1, toeRecess: -2 },
+    minimum: 0,
+    reason: "The toe kick keeps a length between its recesses.",
+  },
+  {
+    terms: { depth: 1, toeRecess: -2 },
+    minimum: 0,
+    reason: "The toe kick keeps a depth between its recesses.",
+  },
+  {
+    terms: { baggingReach: 1, baggingRadius: -1 },
+    minimum: 0,
+    reason: "The bagging hook runs straight before its curl.",
+  },
+  {
+    terms: { baggingRadius: 1, wireDiameter: -1 },
+    minimum: 0,
+    reason: "The bagging hook's curl leaves room for the bag's handles.",
+  },
+];
+
+/** The solid scanner head needs the chamfer checks only on the profiled model. */
+export const RETAIL_CHECKOUT_FIT = {
+  barcodeScanner: {
+    limits: SCANNER_LIMITS,
+    constraints: [
+      {
+        terms: { headBackWidth: 1, headChamfer: -2 },
+        minimum: 0,
+        reason: "Both chamfers fit across the back of the head.",
+      },
+      {
+        terms: { headHeight: 1, headChamfer: -2 },
+        minimum: 0,
+        reason: "Both chamfers fit in the head's height.",
+      },
+      {
+        terms: { headBackWidth: 1, handleWidth: -1 },
+        minimum: 0,
+        reason: "The grip's top lies under the head.",
+      },
+      ...SCANNER_FIT,
+    ],
+  },
+  rectangularHead: [
+    {
+      terms: { headWidth: 1, handleWidth: -1 },
+      minimum: 0,
+      reason: "The grip's top lies under the rectangular head.",
+    },
+    ...SCANNER_FIT,
+  ],
+  checkoutCounter: {
+    limits: COUNTER_LIMITS,
+    constraints: COUNTER_CONSTRAINTS,
+  },
+} as const;

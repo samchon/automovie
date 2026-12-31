@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import type { AutoMovieArchetypeMovingWalkway } from "../models/architecture/building/AutoMovieArchetypeMovingWalkway";
 
 /** The colours of a moving walkway, which are chosen and which an author can state over. */
 export const MOVING_WALKWAY_COLORS: Readonly<

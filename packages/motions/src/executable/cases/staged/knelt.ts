@@ -8,8 +8,6 @@ import { kneelCases } from "./kneelCases";
  *
  * @param way The knee alone, both knees with the thighs upright, or the seat on the heels.
  */
-export function knelt(name: string, way: "one" | "both" | "sitBack", more: goesOn.IMore): IStagedCase {
-  const shown: IStagedCase | undefined = kneelCases().find((one) => one.name === `kneel-${way}`);
-  if (shown === undefined) throw new Error(`No case kneels in the way ${way}.`);
-  return goesOn(name, shown, more);
+export function knelt(name: string, way: "one" | "both" | "sitBack", more: goesOn.IMore, start = kneelCases.start): IStagedCase {
+  return goesOn(name, start(way), more);
 }

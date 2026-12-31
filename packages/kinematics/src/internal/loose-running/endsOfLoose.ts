@@ -180,7 +180,7 @@ export function endsOfLoose(props: {
             ...groupsOfMass(timed, bodies, interval).flatMap(({ on }) => on),
           ]),
         ],
-        weigh: (body) => massesOfLinks(staging, pieces, body, begin),
+        weigh: (body) => massesOfLinks(staging, pieces, body, begin, timed.passes.weighRig?.(staging.bodies[body]!.rig).masses),
         track: (one) => follow(one, segments, tell),
       }).bear(frame, inside);
       return written === null ? null : endOf(written);

@@ -1,8 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeChessPiece } from "../models/props/equipment/AutoMovieArchetypeChessPiece";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { roundSection } from "../container-geometry/roundSection";
@@ -46,15 +47,15 @@ export function drawChessPiece(
     if (shape.type !== "tube") return [];
     if (id === "body") {
       const [flare, waist, neck, ring, top] = shape.stations;
-      return [{ part: id, form: Sketch.revolve<Dimension>([
+      return [{ part: id, form: AutoMovieArchetypeSketch.revolve<Dimension>([
         ...HOLLOW.map(([up, share]) => ({
-          x: sum(scaled<Dimension>(share, flare!.outer), scaled<Dimension>(1 - share, waist!.outer)),
+          x: sum(scaled<Dimension>(share, flare!.outer), scaled<Dimension>(difference<never>(1, share), waist!.outer)),
           y: scaled<Dimension>(up, waist!.y),
         })),
         { x: neck!.outer, y: neck!.y },
         ...COLLAR.map(([up, share]) => ({
           x: scaled<Dimension>(share, top!.outer),
-          y: sum(scaled<Dimension>(1 - up, ring!.y), scaled<Dimension>(up, top!.y)),
+          y: sum(scaled<Dimension>(difference<never>(1, up), ring!.y), scaled<Dimension>(up, top!.y)),
         })),
       ]) }];
     }
@@ -63,7 +64,7 @@ export function drawChessPiece(
       part: id,
       form: shape.stations.length > 2
         // A lathe leaves a head curved from one of its stations to the next.
-        ? Sketch.loft<Dimension>(shape.stations.map((station) => roundSection<Dimension>(station.y, station.outer)))
+        ? AutoMovieArchetypeSketch.loft<Dimension>(shape.stations.map((station) => roundSection<Dimension>(station.y, station.outer)))
         : TOWER,
     }];
   });

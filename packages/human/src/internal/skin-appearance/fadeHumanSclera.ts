@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 /**
  * Fade the tissue over the white of an eye into the wall behind the lids.
@@ -12,12 +12,14 @@ import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
  * @param scale Iris radii per pixel.
  * @param equator Radius of the globe, iris radii.
  * @param wall Factors of the wall (`measureHumanConjunctiva`).
- * @returns Factors of their own, those of the wall from the equator on.
+ * @param inPlace Whether this is the last use of a private tissue buffer.
+ * @returns Faded factors, copied unless the caller releases the original.
  */
 export function fadeHumanSclera(
   tint: Float32Array, size: number, scale: number, equator: number, wall: readonly number[],
+  inPlace: boolean = false,
 ): Float32Array {
-  const out: Float32Array = Float32Array.from(tint);
+  const out: Float32Array = inPlace ? tint : Float32Array.from(tint);
   const from: number = FROM * equator;
   for (let y: number = 0, i: number = 0; y < size; ++y) {
     const up: number = y + 0.5 - size / 2;
@@ -25,7 +27,7 @@ export function fadeHumanSclera(
       const aside: number = x + 0.5 - size / 2;
       const r: number = scale * Math.sqrt(aside * aside + up * up);
       if (r <= from) continue;
-      const share: number = U.smoothstepBetween(from, equator, r);
+      const share: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(from, equator, r);
       for (let c: number = 0; c < 3; ++c)
         out[i +
         c] = tint[i +

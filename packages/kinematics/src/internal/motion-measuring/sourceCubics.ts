@@ -43,6 +43,10 @@ export function sourceCubics(
   return {
     unit,
     cuts,
+    piece: (start, end) => {
+      const curve = cubic(start, end);
+      return curve instanceof Float64Array && order !== 0 ? cubicDerivative(curve, order) : curve;
+    },
     localValue: (start: number, offset: number): number | null => {
       const curve: Float64Array | IMeasureOpen = cubic(start);
       return curve instanceof Float64Array ? at(curve, 0, offset) : null;

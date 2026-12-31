@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Quaternion,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -8,12 +8,19 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import { FRAME } from "../influence/FRAME";
+import { boundMove } from "../influence/boundMove";
+import { carryBound } from "../influence/carryBound";
 import { listFrameSeconds } from "../influence/listFrameSeconds";
 import { readMoveFrame } from "../influence/readMoveFrame";
 import { standsWithin } from "../loose-simulation/standsWithin";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
+import { SPARE } from "./SPARE";
+import { boundSolidStep } from "./boundSolidStep";
 import { placeMove } from "./placeMove";
 
 /**
@@ -27,41 +34,64 @@ export function rideSolid(
   start: number,
   end: number,
 ): IFlightWay {
+  const values = new Float64Array(7);
+  const rates = new Float64Array(7);
+  const frame: Float64Array = new Float64Array(FRAME);
   const read = (
     second: number,
+    initial: boolean = false,
+    side?: "left" | "right",
   ): { readonly place: IAutoMovieVector3; readonly attitude: IAutoMovieQuaternion } => {
-    const own: Float64Array = new Float64Array(7);
-    placeMove(solid, second, own, 0);
+    const own = values;
+    if (initial) placeMove(solid, second, own, 0);
+    else {
+      readMoveFrame(solid, second, frame, 0, side ?? (second < end ? "right" : "left"), own, rates);
+      const x = own[3];
+      const y = own[4];
+      const z = own[5];
+      const w = own[6];
+      const size = Math.sqrt(x * x + y * y + z * z + w * w);
+      for (let k = 3; k < 7; ++k) own[k] /= size;
+    }
     return {
       place: { x: own[0], y: own[1], z: own[2] },
       attitude: { x: own[3], y: own[4], z: own[5], w: own[6] },
     };
   };
-  const first = read(start);
-  const back: IAutoMovieQuaternion = Quaternion.inverse(first.attitude);
-  const lever: IAutoMovieVector3 = Quaternion.rotateVector(
+  const first = read(start, true);
+  const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(first.attitude);
+  const lever: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     back,
-    Vector.subtract({ x: state[0], y: state[1], z: state[2] }, first.place),
+    AutoMovieGeometryVector3.subtract({ x: state[0], y: state[1], z: state[2] }, first.place),
   );
-  const held: IAutoMovieQuaternion = Quaternion.multiply(back, {
+  const held: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(back, {
     x: state[3],
     y: state[4],
     z: state[5],
     w: state[6],
   });
-  const frame: Float64Array = new Float64Array(FRAME);
+  // A constant attitude makes the carried offset constant. Between place
+  // knots the result is exactly cubic, including its two endpoint rates.
+  // cutWay separately limits any changing centre of mass to a picture.
+  const fixed = standsWithin(solid.attitude, start, end);
+  const marks = listFrameSeconds(fixed ? solid.place : solid, start, end);
+  const offset = upperProduct(upperHypot3(lever.x, lever.y, lever.z), 1 + SPARE);
   return {
     start,
     end,
-    knots: [...new Set(listFrameSeconds(solid))].filter((second) => second > start && second < end).sort(
-      (a, b) => a - b,
-    ),
-    step: standsWithin(solid, start, end) ? Infinity : PICTURE,
-    read: (second, out): void => {
-      const { place, attitude } = read(second);
-      const far: IAutoMovieVector3 = Quaternion.rotateVector(attitude, lever);
-      const now: IAutoMovieQuaternion = Quaternion.multiply(attitude, held);
-      readMoveFrame(solid, second, frame, 0, second < end ? "right" : "left");
+    knots: [...new Set(marks)].filter((second) => second > start && second < end).sort((a, b) => a - b),
+    step: fixed ? Infinity : PICTURE,
+    cubicCentre: fixed,
+    carry: (from, to, reach) => boundSolidStep(solid, from, to, upperSum(reach, offset)),
+    // Its place rests in the axes of the solid.
+    pace: (from, to) =>
+      carryBound(boundMove(solid, from, to), {
+        reach: offset, speed: 0, turning: 0, acceleration: 0, twist: 0,
+      }),
+    read: (second, out, side): void => {
+      const { place, attitude } = read(second, false, side);
+      const far: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(attitude, lever);
+      const now: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(attitude, held);
       const [a, b, c]: [number, number, number] = [
         frame[15],
         frame[16],

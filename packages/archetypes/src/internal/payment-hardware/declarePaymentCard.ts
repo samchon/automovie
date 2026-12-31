@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
+import type { AutoMovieArchetypePaymentHardware } from "../models/props/instrument/AutoMovieArchetypePaymentHardware";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -48,8 +49,8 @@ export function declarePaymentCard(
     );
   const chip = patch(build.chip);
   const stripe = patch(build.stripe);
-  const front = { y: scaled(1 - build.film / 2, thickness) };
-  const back = { y: scaled(build.film / 2, thickness) };
+  const front = { y: scaled(difference<never>(1, scaled<never>(0.5, build.film)), thickness) };
+  const back = { y: scaled(scaled<never>(0.5, build.film), thickness) };
   return {
     type: "model",
     location: params.location,
@@ -61,7 +62,7 @@ export function declarePaymentCard(
       extrudedPart(
         "card",
         card,
-        scaled(1 - 2 * build.film, thickness),
+        scaled(difference<never>(1, scaled<never>(2, build.film)), thickness),
         colors.core,
       ),
       extrudedPart("front", card, film, colors.faces, [chip]),
@@ -88,7 +89,7 @@ export function declarePaymentCard(
         },
         aperture: thickness,
         // The straight run of the edge between its two rounded corners.
-        length: scaled(1 - 2 * build.corner, height),
+        length: scaled(difference<never>(1, scaled<never>(2, build.corner)), height),
       },
       {
         id: "chipEnd",

@@ -1,15 +1,24 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { standCurve } from "../curve-writing/standCurve";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassWorld } from "./IMassWorld";
+import { cutCurveNumbers } from "./cutCurveNumbers";
+import { layMassCourse } from "./layMassCourse";
+import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
+import { listPressureCuts } from "./listPressureCuts";
+import { measureRegionReserve } from "./measureRegionReserve";
+import { outlineMassRegion } from "./outlineMassRegion";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { readMassCourses } from "./readMassCourses";
+import { readPressure } from "./readPressure";
 
 const ZERO = { x: 0, y: 0, z: 0 } as const;
 
@@ -79,6 +88,661 @@ function makeCourse(inner: IAutoMovieStagedCurve): IMassCourse {
   };
 }
 
+test.each([-1, 1])("a change of support preserves both position ranges in direction %i", (sign) => {
+  const course = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 1.5), coefficients: new Float64Array(12),
+  });
+  const one = course.stretches[0]!;
+  const patch = (relation: number, x: number, z: number) => ({
+    moves: null,
+    at: {
+      ...one.source.contacts[0]!.at, relation,
+      corners: [-0.03, 0.03].flatMap((dx) => [-0.06, 0.06].map((dz) => ({
+        x: sign * x + dx, y: 0, z: z + dz,
+      }))),
+    },
+  });
+  const kept = patch(1, -0.1, 0);
+  const phases = [
+    { begin: 0, end: 0.4, contacts: [patch(0, 0.1, 0), kept] },
+    { begin: 0.4, end: 0.85, contacts: [kept] },
+    { begin: 0.85, end: 1.5, contacts: [kept, patch(2, 0.1, 0.12)] },
+  ];
+  const stretches = phases.map(({ begin, end, contacts }, phase) => ({
+    ...one, begin, end, source: { ...one.source, phase, interval: { start: begin, end }, contacts },
+  }));
+  const wish = (second: number, place: number, tolerance?: number) => ({
+    second, rank: 1, weight: 1,
+    along: [{
+      direction: { ...ZERO, x: sign }, place,
+      ...(tolerance === undefined ? {} : { within: { least: place - tolerance, most: place + tolerance } }),
+    }],
+  });
+  const wants = [wish(0.4, -0.1, 0.0228), wish(0.625, -0.09), wish(0.85, 0.07, 0.0572), wish(1.5, 0.12)];
+  const ways = leanMass({
+    ...course, stretches, wants, start: { place: { ...ZERO, y: 0.52 }, rate: ZERO }, end: null,
+  }, { ...makeWorld(), tolerance: 0.001 }, () => []);
+  assert.ok(Math.abs(ways[0]!.read(0, "right").rate.x) < 0.00005);
+  for (const [index, second, target, tolerance] of [[0, 0.4, -0.1, 0.0228], [1, 0.85, 0.07, 0.0572]] as const) {
+    const left = ways[index]!.read(second, "left");
+    const right = ways[index + 1]!.read(second, "right");
+    assert.ok(Math.abs(sign * left.place.x - target) <= tolerance, JSON.stringify(left));
+    assert.ok(Math.abs(left.place.x - right.place.x) < 1e-12);
+    assert.ok(Math.abs(left.rate.x - right.rate.x) < 1e-12);
+  }
+});
+
+test("a repeated contact unloads at the final cut on the outgoing side only", () => {
+  const world = makeWorld();
+  const course = makeCourse(standCurve("place", [0, 0, 0], { start: 0, end: 1 }));
+  const stretch = course.stretches[0]!;
+  const contact = stretch.source.contacts[0]!;
+  const load: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 0.25),
+    coefficients: Float64Array.of(8, 4, 0, 0),
+    terminal: Float64Array.of(0),
+    repeats: { count: 2, rise: Float64Array.of(2) },
+  };
+  const contacts = [{ ...contact, at: { ...contact.at, force: 8 }, load }];
+  const loaded = { ...stretch, source: { ...stretch.source, contacts } };
+  assert.deepEqual(listPressureCuts(loaded, world.near)?.active, [0.25, 0.5]);
+  for (const [second, left, right] of [[0.5, 11, 2], [0.25, 9, 10], [0, 8, 8], [0.75, 2, 2]] as const) {
+    const read = (side: "left" | "right") =>
+      readPressure(loaded, second, side, course.start.place, [], world.frame).contacts[0]!.force;
+    assert.equal(read("right"), right);
+    assert.equal(read("left"), left);
+  }
+  assert.deepEqual(cutCurveNumbers(load, { begin: 0.5, end: 1 }), [[2, 0, 0, 0]]);
+});
+
+test.each([8, 16])("%i pressure samples share contact and force reads across both footprint outlines", (count) => {
+  const world = makeWorld();
+  const interval = { start: 0, end: 1 };
+  const course = makeCourse(standCurve("place", [0, 0, 0], interval));
+  const stretch = course.stretches[0]!;
+  const pad = stretch.source.contacts[0]!.at;
+  const habit = pad.corners.map(({ x, z }) => ({ x: x / 2, y: 0, z: z / 2 }));
+  const force: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
+    coefficients: Float64Array.from([4, 8].flatMap((value) => [
+      0, 0, 0, 0, -value, 0, 0, 0, 0, 0, 0, 0,
+    ])),
+  };
+  const applied = [
+    { statement: 1, force, moment: null, at: standCurve("place", [0.125, 0, 0], interval) },
+    { statement: 2, force: standCurve("place", [0, -2, 0], interval), moment: null },
+  ];
+  const contacts = [{ at: { ...pad, habit }, moves: null }];
+  const direct = { ...stretch, source: { ...stretch.source, contacts, applied } };
+  assert.deepEqual(listPressureCuts(direct, world.near), { stated: [], found: [0.5], active: [0.5] });
+  let forces = 0;
+  let footprints = 0;
+  const counted = {
+    ...direct,
+    source: {
+      ...direct.source,
+      applied: applied.map((one) => ({ ...one, get force() { ++forces; return one.force; } })),
+      get contacts() { ++footprints; return contacts; },
+    },
+  };
+  const burdens = [{ force: { ...ZERO, y: -1 }, place: { ...ZERO, x: -0.25 } }];
+  const centre = { ...ZERO, y: 1 };
+  for (let i = 0; i < count; ++i) {
+    const side = i % 2 ? "left" : "right";
+    const push = side === "left" ? 4 : 8;
+    const sample = readPressure(counted, 0.5, side, centre, burdens, world.frame);
+    assert.equal(sample.applied.y, -push - 2);
+    assert.equal(sample.force.y, -push - 3);
+    assert.equal(sample.moment.z, 0.25 - 0.125 * push);
+    assert.equal(sample.fixed, push + 1);
+    for (const preferred of [false, true]) {
+      const region = outlineMassRegion(
+        counted, 0.5, side, centre, ZERO, ZERO, burdens, preferred, world, undefined, sample,
+      );
+      assert.ok(region);
+      assert.deepEqual(region, outlineMassRegion(direct, 0.5, side, centre, ZERO, ZERO, burdens, preferred, world));
+      const reserve = measureRegionReserve(region, centre, world.close).reserve;
+      assert.ok(preferred ? reserve < 0.15 : reserve > 0.15);
+    }
+  }
+  assert.equal(forces, 2 * count);
+  assert.equal(footprints, count);
+});
+
+test.each([8, 16])("a pressure fit over %i stretches reads each side of the lift once", (count) => {
+  const base = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  });
+  const one = base.stretches[0]!;
+  const stretches = Array.from({ length: count }, (_, phase) => {
+    const begin = phase / count;
+    const end = (phase + 1) / count;
+    return { ...one, begin, end, source: { ...one.source, phase, interval: { start: begin, end } } };
+  });
+  const clock = Array.from({ length: count * 4 + 1 }, (_, k) => k / (count * 4));
+  const run = (rise: number, seconds: number[]) => {
+    let reads = 0;
+    let knots = 0;
+    const seen = new Set<string>();
+    const ways = leanMass({
+      ...base, stretches,
+      wants: [{ rank: 1, weight: 1, second: 0.5, along: [{ direction: { ...ZERO, z: 1 }, place: 0.1 }] }],
+    }, makeWorld(), () => [], {
+      seconds: new Proxy(seconds, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++knots;
+          return Reflect.get(target, key);
+        },
+      }),
+      read: (second, side) => {
+        ++reads;
+        seen.add(second + side);
+        return {
+          place: { ...ZERO, y: 1 + rise * second * (1 - second) },
+          rate: { ...ZERO, y: rise * (1 - 2 * second) },
+        };
+      },
+    });
+    const before = reads;
+    const samples = ways.map((way, i) => {
+      assert.ok(way);
+      return [way.seconds, way.read((i + 1) / count, "left"), way.read(i / count, "right")];
+    });
+    assert.equal(reads, before);
+    assert.ok(seen.has("0.5left") && seen.has("0.5right"));
+    return { samples, reads, distinct: seen.size, knots };
+  };
+  const original = run(0.1, clock);
+  const edited = run(-0.1, clock);
+  assert.notDeepEqual(edited.samples, original.samples);
+  assert.deepEqual(run(0.1, clock.slice().reverse()).samples, original.samples);
+  assert.deepEqual([original.reads, original.knots], [original.distinct, clock.length]);
+});
+
+test.each([-1, 1])("a recorded base follows a pressure pulse between its keys in direction %i", (sign) => {
+  const base: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  };
+  base.coefficients[4] = 1;
+  const course = makeCourse(base);
+  const stretch = course.stretches[0]!;
+  const pad = stretch.source.contacts[0]!.at;
+  const begin = 0.415;
+  const end = 0.423;
+  const contacts = [-1, 1].map((side, relation): AutoMovieKinematicsMassMovement.IContact => ({
+    moves: null,
+    at: {
+      ...pad, relation, share: 0.5,
+      corners: pad.corners.map(({ x, z }) => ({ x: sign * side * 0.1 + x / 8, y: 0, z })),
+    },
+    load: {
+      kind: "scalar", width: 1, times: Float64Array.of(0, begin, end, 1),
+      coefficients: Float64Array.of(0.5, 0, 0, 0, 0.5 + 0.4 * side, 0, 0, 0, 0.5, 0, 0, 0),
+    },
+  }));
+  const world = makeWorld();
+  // A calculated load knot survives writing, without being promoted to
+  // a declared pressure boundary. Both kinds still partition the fit.
+  const force: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 0.25, 0.75, 1),
+    coefficients: new Float64Array(36),
+  };
+  const loaded = {
+    ...stretch,
+    source: { ...stretch.source, inner: null, contacts, applied: [{ statement: 2, force, moment: null }] },
+  };
+  assert.deepEqual(listPressureCuts(loaded, world.near), {
+    stated: [begin, end], found: [0.25, 0.75], active: [0.25, begin, end, 0.75],
+  });
+  const recorded = layMassCourse({ ...course, base, stretches: [loaded] }, world, [], () => []);
+  assert.deepEqual(recorded.stated, [0, begin, end, 1]);
+  for (const second of [0.25, begin, end, 0.75]) assert.ok(recorded.seconds.includes(second));
+  const [way] = leanBase({
+    ...course, base, stretches: [{ ...stretch, source: { ...stretch.source, inner: null, contacts } }],
+  }, base, world, () => []);
+  assert.ok(way);
+  for (const t of [begin, end]) {
+    assert.ok(way.seconds.includes(t));
+    for (const side of ["left", "right"] as const) {
+      const dt = side === "left" ? -1e-7 : 1e-7;
+      const { place, rate } = way.read(t, side);
+      const acceleration = (way.read(t + dt, side).rate.x - rate.x) / dt;
+      const pressure = sign * (place.x - acceleration / world.fall);
+      const loaded = t === begin ? side === "right" : side === "left";
+      assert.ok(Math.abs(pressure - (loaded ? 0.08 : 0)) <= 0.025 + world.tolerance,
+        JSON.stringify({ t, side, pressure }));
+    }
+  }
+});
+
+test.each([-1, 1])("the contacts bear only the residual shear of a short push in direction %i", (sign) => {
+  const begin = 3 / 16;
+  const end = begin + 1 / 64;
+  const friction = 0.08;
+  const world = makeWorld();
+  const coefficients = new Float64Array(36);
+  const force: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, begin, end, 1), coefficients,
+  };
+  const course = makeCourse(force);
+  const stretch = course.stretches[0]!;
+  const contacts = stretch.source.contacts.map((one) => ({ ...one, at: { ...one.at, friction } }));
+  const push = sign * 0.86;
+  coefficients[12] = push * stretch.source.mass;
+  const applied = [{ statement: 0, force, moment: null }];
+  const [way] = leanMass({
+    ...course, stretches: [{ ...stretch, source: { ...stretch.source, inner: null, contacts, applied } }],
+  }, world, () => []);
+  assert.ok(way);
+  for (const t of [begin, end]) {
+    assert.ok(way.seconds.includes(t));
+    for (const side of ["left", "right"] as const) {
+      const dt = side === "left" ? -1e-6 : 1e-6;
+      const acceleration = (way.read(t + dt, side).rate.x - way.read(t, side).rate.x) / dt;
+      const active = t === begin ? side === "right" : side === "left";
+      const shear = acceleration - (active ? push : 0);
+      assert.ok(Math.abs(shear) <= world.fall * friction, JSON.stringify({ t, side, shear }));
+    }
+  }
+});
+
+test.each(["left", "right"] as const)("a short torque peak on the %s of an inner knot stays within friction", (side) => {
+  const peak = 3 / 16;
+  const span = 1 / 64;
+  const from = side === "left" ? peak - span : peak;
+  const torque = 77;
+  const coefficients = new Float64Array(36);
+  // The angular momentum is continuous. Its rate ramps from 0 to 77 Nm
+  // or back to 0, entirely between the ordinary pressure samples.
+  coefficients[13] = side === "left" ? 0 : torque;
+  coefficients[14] = (side === "left" ? torque : -torque) / (2 * span);
+  coefficients[24] = torque * span / 2;
+  const course = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, from, from + span, 1), coefficients,
+  });
+  const stretch = course.stretches[0]!;
+  const friction = 0.08;
+  const contacts = stretch.source.contacts.map((one) => ({ ...one, at: { ...one.at, friction } }));
+  const world = makeWorld();
+  let checked = 0;
+  const [way] = leanMass({
+    ...course, stretches: [{ ...stretch, source: { ...stretch.source, contacts } }],
+  }, world, (second, at) => {
+    if (second === peak && at === side) ++checked;
+    return [];
+  });
+  assert.ok(way);
+  assert.ok(checked > 0);
+  const dt = side === "left" ? -1e-6 : 1e-6;
+  const before = way.read(peak, side).rate;
+  const after = way.read(peak + dt, side).rate;
+  const x = (after.x - before.x) / dt;
+  const z = (after.z - before.z) / dt;
+  assert.ok(Math.sqrt(x * x + z * z) <= friction * world.fall, JSON.stringify({ x, z }));
+});
+
+test.each([
+  ["left", "constant"], ["right", "constant"], ["left", "linear"], ["right", "linear"],
+] as const)("a short unloading ramp on the %s of a torque peak uses its own lift (%s acceleration)", (side, shape) => {
+  const peak = 3 / 16;
+  const span = 1 / 64;
+  const sign = side === "left" ? -1 : 1;
+  const from = side === "left" ? peak - span : peak;
+  const torque = 58;
+  const coefficients = new Float64Array(36);
+  coefficients[13] = side === "left" ? 0 : torque;
+  coefficients[14] = -sign * torque / (2 * span);
+  coefficients[24] = torque * span / 2;
+  const course = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, from, from + span, 1), coefficients,
+  });
+  const stretch = course.stretches[0]!;
+  const friction = 0.08;
+  const contacts = stretch.source.contacts.map((one) => ({ ...one, at: { ...one.at, friction } }));
+  const world = makeWorld();
+  const drop = 4;
+  // The cubic returns to rest in one piece. Even averaging over
+  // just that piece would miss the drop at its first instant.
+  const linear = shape === "linear";
+  for (const width of linear ? [1 / 32768] : [1 / 32768, 1 / 16384, 1 / 4096]) {
+    const [way] = leanMass({
+      ...course, stretches: [{ ...stretch, source: { ...stretch.source, contacts } }],
+    }, world, () => [], {
+      seconds: [0, peak, peak + sign * width, ...(linear ? [] : [peak + 2 * sign * width]), 1].sort((a, b) => a - b),
+      read: (second) => {
+        const t = Math.min(linear ? width : 2 * width, Math.max(0, sign * (second - peak)));
+        if (linear) return {
+          place: { ...ZERO, y: 1 - drop * t * t * (0.5 - t / (3 * width)) },
+          rate: { ...ZERO, y: -sign * drop * t * (1 - t / width) },
+        };
+        const u = Math.max(0, t - width);
+        return {
+          place: { ...ZERO, y: 1 - drop * (t * t - 2 * u * u) / 2 },
+          rate: { ...ZERO, y: -sign * drop * (t - 2 * u) },
+        };
+      },
+    });
+    assert.ok(way);
+    const dt = sign * width / (linear ? 512 : 64);
+    const a = way.read(peak, side).rate;
+    const b = way.read(peak + dt, side).rate;
+    const shear = Math.hypot((b.x - a.x) / dt, (b.z - a.z) / dt);
+    assert.ok(shear <= friction * (world.fall - drop), String(shear / (world.fall - drop)));
+  }
+});
+
+test.each([
+  [6.5, 0.12, 0.1],
+  // Only the lighter side misses. There is no earlier correction to trigger another pass.
+  [8.5, 0.04, 0.04],
+] as const)("the lighter side of a lift change can run out of pressure before the side with more shear (drop %s)", (drop, x, z) => {
+  const world = makeWorld();
+  const turning = { x: -17, y: 0, z: 1 };
+  const course = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
+    coefficients: Float64Array.of(
+      0, -17, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0,
+      -8.5, -17, 0, 0, 0, 0, 0, 0, 0.5, 1, 0, 0,
+    ),
+  });
+  const [way] = leanMass({
+    ...course,
+    wants: [{
+      second: 0.5, rank: 1, weight: 1,
+      along: [
+        { direction: { ...ZERO, x: 1 }, place: x },
+        { direction: { ...ZERO, z: 1 }, place: z },
+      ],
+    }],
+  }, world, () => [], {
+    // A short dip starts halfway through the turn and ends at rest.
+    seconds: [0, 0.5, 2 / 3, 5 / 6, 1],
+    read: (second) => {
+      const t = Math.max(0, second - 0.5);
+      const u = Math.max(0, second - 2 / 3);
+      const v = Math.max(0, second - 5 / 6);
+      return {
+        place: { ...ZERO, y: 1 - drop * (t * t - 3 * u * u + 3 * v * v) / 2 },
+        rate: { ...ZERO, y: -drop * (t - 3 * u + 3 * v) },
+      };
+    },
+  });
+  assert.ok(way);
+  for (const dt of [-1e-6, 1e-6]) {
+    const side = dt < 0 ? "left" : "right";
+    const point = way.read(0.5, side);
+    const rate = way.read(0.5 + dt, side).rate;
+    const centre = { ...point.place, y: 1 };
+    const change = {
+      x: (rate.x - point.rate.x) / dt,
+      y: dt < 0 ? 0 : -drop,
+      z: (rate.z - point.rate.z) / dt,
+    };
+    const region = outlineMassRegion(course.stretches[0]!, 0.5, side, centre, change, turning, [], false, world);
+    assert.ok(region);
+    const { reserve } = measureRegionReserve(region, centre, world.close);
+    assert.ok(reserve >= -world.tolerance, JSON.stringify({ side, reserve }));
+  }
+});
+
+test.each([8, 16])("Check how uneven hull sampling affects the chosen support center at %i points", (count) => {
+  const inner: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: new Float64Array(12),
+  };
+  const base = makeCourse(inner);
+  const initial = base.stretches[0]!;
+  const pad = initial.source.contacts[0]!.at;
+  for (const sign of [-1, 1]) {
+    const up = sign === 1 ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0.8, z: 0.6 };
+    const frame = prepareLevelFrame(up);
+    const world = { ...makeWorld(), frame, gravity: frame.leave({ ...ZERO, y: -9.81 }) };
+    // The entire crown adds at most 1 mm to a symmetric 400 mm long sole.
+    // Its area is at most 1/400 of the rectangle's, all within 201 mm of centre.
+    const pressure = (crown: number) => {
+      let readings = 0;
+      const seen = new Set<string>();
+      const corner = (x: number, z: number) => frame.leave({ x, y: 0, z: z * sign });
+      const contacts = [
+        [corner(-0.2, -0.2), corner(0.2, -0.2)],
+        Array.from({ length: count }, (_, i) => {
+          const u = 2 * i / (count - 1) - 1;
+          return corner(0.2 * u, 0.2 + crown * (1 - u * u));
+        }),
+      ];
+      const stretches: IMassCourse["stretches"] = [0, 1].map((phase) => ({
+        ...initial, begin: phase, end: phase + 1,
+        source: {
+          ...initial.source, phase, interval: { start: phase, end: phase + 1 }, inner: null,
+          contacts: (phase ? contacts : [pad.corners.map(frame.leave)]).map((corners, relation) => ({
+            moves: null, at: { ...pad, relation, corners, normal: up },
+          })),
+          reaches: Array.from({ length: phase + 1 }, (_, branch) => ({
+            middle: inner, span: 2, fixed: true, branch,
+          })),
+        },
+      }));
+      const result = leanMass({
+        ...base, stretches, end: null,
+        wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: 0 }] }],
+      }, world, (second, side) => {
+        ++readings;
+        const key = second + side;
+        assert.ok(!seen.has(key), key);
+        seen.add(key);
+        return [];
+      });
+      const before = readings;
+      const read = result[1]!.read(2, "left");
+      const centre = read.place.z + read.rate.z / Math.sqrt(world.fall);
+      assert.ok(before > 0);
+      // Both ends of each stretch and the two sides of the one wish.
+      const boundaries = [...seen].filter((key) => /^(0|0\.5|1|2)(left|right)$/.test(key));
+      assert.ok(boundaries.length <= 6);
+      assert.ok(seen.has("2left"));
+      for (let i = count; i >= 0; --i) result[1]!.read(1 + i / count, "left");
+      assert.equal(readings, before);
+      return centre;
+    };
+    const plain = pressure(0);
+    assert.ok(Math.abs(plain) < world.close, String(plain));
+    const raised = pressure(0.001);
+    assert.ok(Math.abs(raised) <= 0.201 / 400 + world.close, String(raised));
+    assert.equal(pressure(0), plain);
+  }
+});
+
+test.each([8, 16])("%i new contacts on an existing chain keep the last stated balance", (count) => {
+  const middle: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: new Float64Array(12),
+  };
+  const course = makeCourse(middle);
+  const stretch = course.stretches[0]!;
+  const pressure = (added: number) => {
+    const stretches = [0, 1].map((phase) => ({
+      ...stretch, begin: phase, end: phase + 1,
+      source: {
+        ...stretch.source, phase, interval: { start: phase, end: phase + 1 }, inner: null,
+        reaches: Array.from({ length: 1 + phase * added }, () => ({ middle, span: 2, fixed: true, branch: 1 })),
+      },
+    }));
+    return leanMass({
+      ...course, stretches, end: null,
+      wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: 0.075 }] }],
+    }, makeWorld(), () => [])[1]!;
+  };
+  const planted = pressure(0);
+  const extra = pressure(count);
+  for (const t of [2, 1.5, 1, 1.75])
+    assert.deepEqual(extra.read(t, "left"), planted.read(t, "left"));
+});
+
+test.each([[8, 0], [16, 0], [8, 0.125], [16, 0.125]] as const)(
+  "%i readings on a steadily lifting deck at %s preserve relative height and pressure", (count, speed) => {
+  const world = makeWorld();
+  const inner: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  };
+  const course = makeCourse(inner);
+  const stretch = course.stretches[0]!;
+  const solve = (lift: number) => {
+    const interval = { start: 0, end: 1 };
+    const place = { ...inner, coefficients: Float64Array.of(0, 0, 0, 0, 0, lift, 0, 0, 0, 0, 0, 0) };
+    const moves = lift === 0 ? null : {
+      body: 1, interval, holder: -1, place, attitude: null, coordinates: [], still: new Float64Array(),
+    };
+    let contactReads = 0;
+    let normalReads = 0;
+    const trackedContacts = stretch.source.contacts.map((contact) => ({
+      ...contact,
+      get moves() {
+        ++contactReads;
+        return moves;
+      },
+      get at() {
+        ++normalReads;
+        return contact.at;
+      },
+    }));
+    const path: IMassCourse = {
+      ...course, end: null,
+      stretches: [{ ...stretch, source: {
+        ...stretch.source, contacts: trackedContacts,
+      } }],
+      wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: 0.05 }] }],
+    };
+    const base = { ...place, coefficients: place.coefficients.slice() };
+    base.coefficients[4] = 1;
+    base.coefficients[8] = 0.25;
+    let preparations = 0;
+    const burdens = () => { ++preparations; return []; };
+    const [led] = leanMass(path, world, burdens, {
+      seconds: [0, 1],
+      read: (second) => ({ place: { ...ZERO, y: 1 + lift * second }, rate: { ...ZERO, y: lift } }),
+    });
+    const [borne] = leanBase({ ...path, base }, base, world, burdens);
+    assert.ok(led && borne);
+    const before = preparations;
+    const readsBefore = contactReads;
+    const normalsBefore = normalReads;
+    const answers: IMassPoint[][] = [];
+    for (let i = count; i >= 0; --i) {
+      const t = i / count;
+      answers.push([led.read(t, "left"), borne.read(t, "right")]);
+    }
+    assert.ok(before > 0 && readsBefore > 0 && normalsBefore > 0);
+    assert.equal(preparations, before);
+    assert.equal(contactReads, readsBefore);
+    assert.equal(normalReads, normalsBefore);
+    return answers;
+  };
+  const up = solve(speed);
+  if (speed) {
+    const still = solve(0);
+    assert.deepEqual(up, still);
+    assert.deepEqual(solve(-speed), still);
+  }
+});
+
+test("a sideways excursion between equal deck positions cannot use the vertical lift", () => {
+  // x = t(t - 1/2)(t - 1) vanishes at both ends and the midpoint.
+  const place: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 0.5, -1.5, 1, 0, 0.125, 0, 0, 0, 0, 0, 0),
+  };
+  const course = makeCourse(place);
+  const stretch = course.stretches[0]!;
+  const moves = {
+    body: 1, interval: stretch.source.interval, holder: -1, place,
+    attitude: null, coordinates: [], still: new Float64Array(),
+  };
+  const path = { ...course, stretches: [{
+    ...stretch, source: { ...stretch.source, contacts: stretch.source.contacts.map((one) => ({ ...one, moves })) },
+  }] };
+  assert.deepEqual(leanMass(path, makeWorld(), () => []), [null]);
+  assert.deepEqual(leanBase(path, place, makeWorld(), () => []), [null]);
+});
+
+test.each([0, -0.125, 0.125])("a support offset by %d preserves the attainable component of entry speed", (x) => {
+  const base = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 0.5), coefficients: new Float64Array(12),
+  });
+  const stretch = base.stretches[0]!;
+  const { at } = stretch.source.contacts[0]!;
+  const corners = [x - 0.05, x + 0.05].flatMap((side) =>
+    [-0.125, 0.2].map((z) => ({ x: side, y: 0, z })));
+  const world = { ...makeWorld(), gravity: { ...ZERO, y: -1 }, fall: 1 };
+  const calls: string[] = [];
+  const [lean] = leanMass({
+    ...base, end: null,
+    stretches: [{
+      ...stretch, end: 0.5, source: {
+        ...stretch.source, inner: null, interval: { start: 0, end: 0.5 },
+        contacts: [{ moves: null, at: { ...at, corners, friction: 1 } }],
+      },
+    }],
+    wants: [{ second: 0.25, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: 0.01 }] }],
+  }, world, (second, side) => { calls.push(second + side); return []; });
+  const count = calls.length;
+  const start = lean!.read(0, "right");
+  const mid = lean!.read(0.25, "right");
+  assert.ok(Math.abs(start.rate.z) <= world.tolerance, JSON.stringify(start.rate));
+  // Integrate pressure on the near edge until 0.25 then a ramp to the kept inner edge at 0.1.
+  const residual = 0.075 + 0.025 * (AutoMovieGeometryMath.exp(-0.25) - AutoMovieGeometryMath.exp(-0.5)) / 0.25;
+  assert.ok(Math.abs(start.rate.x - Math.sign(x) * residual) <= world.tolerance);
+  // From rest a pressure no farther back than -0.125 bounds the forward motion.
+  const coshQuarter = 0.5 * (AutoMovieGeometryMath.exp(0.25) + AutoMovieGeometryMath.exp(-0.25));
+  assert.ok(mid.place.z <= 0.125 * (coshQuarter - 1) + world.tolerance);
+  assert.deepEqual(lean!.read(0, "right"), start);
+  assert.ok(count > 0 && count <= 4);
+  assert.equal(new Set(calls).size, count);
+  assert.equal(calls.length, count);
+});
+
+test.each([[1, false], [-1, false], [1, true], [-1, true]] as const)(
+  "a newly planted chain shares the standing load in direction %i with incoming speed %s", (sign, moving) => {
+  const middle = (z: number): IAutoMovieStagedCurve => ({
+    kind: "place", width: 3, times: Float64Array.of(0, 2),
+    coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, z, 0, 0, 0),
+  });
+  const base = makeCourse(middle(0));
+  const initial = base.stretches[0]!;
+  const stretches: IMassCourse["stretches"] = [0, 1].map((phase) => {
+    const supports = phase ? [0, (moving ? 1 : 0.2) * sign] : [0];
+    const begin = phase ? (moving ? 0.25 : 1) : 0;
+    const end = begin + (!phase && moving ? 0.25 : 1);
+    return {
+      ...initial, begin, end,
+      source: {
+        ...initial.source, phase, interval: { start: begin, end }, inner: null,
+        contacts: supports.map((z, relation) => {
+          const { at } = initial.source.contacts[0]!;
+          return { moves: null, at: { ...at, relation, friction: 1, corners: moving ? [{ ...ZERO, z }] : at.corners.map((p) => ({ ...p, z: p.z + z })) } };
+        }),
+        reaches: supports.map((z) => ({ middle: middle(z), span: 2, fixed: true })),
+      },
+    };
+  });
+  // With unit gravity and height, integrate exp(-t) p(t) for pressure
+  // through (.25, 0), (.75, .75), (1.25, .5), constant thereafter.
+  // The first support is a point, so c(t) = speed sinh(t) before .25.
+  const rise = 1 - AutoMovieGeometryMath.exp(-0.5);
+  const speed = moving ? sign * AutoMovieGeometryMath.exp(-0.25) * (1 - AutoMovieGeometryMath.exp(-1) + rise * rise) / 2 : 0;
+  const second = moving ? 0.125 : 0.5;
+  const place = speed * 0.5 * (AutoMovieGeometryMath.exp(second) - AutoMovieGeometryMath.exp(-second));
+  const course: IMassCourse = {
+    ...base, stretches, end: null, start: { ...base.start, rate: { ...ZERO, z: speed } },
+    wants: [{ second, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place }] }],
+  };
+  const world = moving ? { ...makeWorld(), gravity: { ...ZERO, y: -1 }, fall: 1 } : makeWorld();
+  const path = leanMass(course, world, () => []);
+  const initialRate = path[0]!.read(0, "right").rate.z;
+  assert.ok(Math.abs(initialRate - speed) <= world.tolerance, String(initialRate));
+  assert.ok(Math.abs(path[0]!.read(second, "right").place.z - place) <= world.tolerance);
+  const read = path[1]!.read(stretches[1]!.end, "left");
+  const resting = read.place.z + read.rate.z / Math.sqrt(world.fall);
+  assert.ok(Math.abs(resting - sign * (moving ? 0.5 : 0.1)) < world.close, String(resting));
+});
+
 test("a mass that goes from one support to the next outlines each of them once at a second", (): void => {
   const course: IMassCourse = makeCourse({
     kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
@@ -104,6 +768,7 @@ test("a mass that goes from one support to the next outlines each of them once a
     },
   );
   assert.ok(leans.every((lean) => lean !== null));
+  assert.ok(asked.length > 0);
   assert.deepEqual([...asked].sort(), [...new Set(asked)].sort());
 });
 
@@ -318,12 +983,441 @@ describe("leanMass analytical load parabola", (): void => {
     for (const second of [0, 0.25, 0.5, 0.5 + 5e-7, 0.5 + 1e-6, 0.75, 1.0]) {
       const point = lean.read(second, "right");
       assert.ok(
-        Number.isFinite(point.place.x) &&
-          Number.isFinite(point.place.z) &&
+        point.place.x > -Infinity && point.place.x < Infinity &&
+          point.place.z > -Infinity && point.place.z < Infinity &&
           Math.abs(point.place.x) < 1 &&
           Math.abs(point.place.z) < 1,
         `expected bounded CoM lean at ${second}s, got (${point.place.x}, ${point.place.z})`,
       );
     }
+  });
+
+  test("a place-only return at the end of a free run uses terminal capture pressure inside support", (): void => {
+    const world: IMassWorld = makeWorld();
+    const height: number = 0.9;
+    const omega: number = Math.sqrt(world.fall / height);
+    const heel: number = -0.07;
+    const toe: number = 0.14;
+    const base: IMassCourse = makeCourse({
+      kind: "place", width: 3, times: Float64Array.of(0, 1.1), coefficients: new Float64Array(12),
+    });
+    const stretch = base.stretches[0]!;
+    const makeRecoveryCourse = (end: IMassPoint | null, terminalRate?: number): IMassCourse => ({
+      ...base,
+      start: { place: { x: 0, y: height, z: 0 }, rate: ZERO },
+      end,
+      stretches: [{
+        ...stretch,
+        begin: 0,
+        end: 1.1,
+        source: {
+          ...stretch.source,
+          interval: { start: 0, end: 1.1 },
+          inner: null,
+          contacts: [{
+            moves: null,
+            at: {
+              ...stretch.source.contacts[0]!.at,
+              corners: [
+                { x: -0.12, y: 0, z: heel },
+                { x: 0.12, y: 0, z: heel },
+                { x: 0.12, y: 0, z: toe },
+                { x: -0.12, y: 0, z: toe },
+              ],
+            },
+          }],
+        },
+      }],
+      wants: [
+        { second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: -0.026 }] },
+        { second: 0.7, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: -0.033 }] },
+        {
+          second: 1.1,
+          rank: 1,
+          weight: 1,
+          along: [{ direction: { ...ZERO, z: 1 }, place: 0, ...(terminalRate !== undefined ? { rate: terminalRate } : {}) }],
+        },
+      ],
+    });
+
+    // Place-only return at t = 1.1 s (no terminal rate, end = null): reaches z = 0 within tolerance
+    // while keeping ZMP and terminal capture point strictly inside [heel, toe].
+    const [recovered] = leanMass(makeRecoveryCourse(null), world, () => []);
+    assert.ok(recovered);
+    const atEnd: IMassPoint = recovered.read(1.1, "left");
+    assert.ok(Math.abs(atEnd.place.z) <= world.tolerance, `expected return to 0 within ${world.tolerance}, got ${atEnd.place.z}`);
+    const capture: number = atEnd.place.z + atEnd.rate.z / omega;
+    assert.ok(capture >= heel - world.tolerance && capture <= toe + world.tolerance, `capture point ${capture} outside [${heel}, ${toe}]`);
+    const beside: number = 1e-5;
+    for (let i = 1; i < 44; ++i) {
+      const t = (1.1 * i) / 44;
+      const acc = (recovered.read(t + beside, "left").rate.z - recovered.read(t - beside, "right").rate.z) / (2 * beside);
+      const zmp = recovered.read(t, "left").place.z - acc / (omega * omega);
+      assert.ok(zmp >= heel - 1e-3 && zmp <= toe + 1e-3, `ZMP ${zmp} at ${t}s outside [${heel}, ${toe}]`);
+    }
+
+    // Negative control 1: an explicit terminal rate 0 fixes terminal DCM at 0 (c + v/omega = 0).
+    const [rested] = leanMass(makeRecoveryCourse(null, 0), world, () => []);
+    assert.ok(rested);
+    const restedEnd: IMassPoint = rested.read(1.1, "left");
+    assert.ok(Math.abs(restedEnd.place.z + restedEnd.rate.z / omega) <= 1e-12, "explicit rate 0 must keep terminal DCM at 0");
+
+    // Negative control 2: explicit end state keeps closes=false and fixes terminal DCM at 0.
+    const [fixedEnd] = leanMass(makeRecoveryCourse({ place: { x: 0, y: height, z: 0 }, rate: ZERO }), world, () => []);
+    assert.ok(fixedEnd);
+    const fixedAtEnd: IMassPoint = fixedEnd.read(1.1, "left");
+    assert.ok(Math.abs(fixedAtEnd.place.z + fixedAtEnd.rate.z / omega) <= 1e-12, "explicit end must keep terminal DCM at 0");
+  });
+
+  test("a landing before a trailing uncommanded free stretch re-centres over its planted supports", (): void => {
+    const world = {
+      frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }),
+      gravity: { x: 0, y: -9.81, z: 0 },
+      fall: 9.81,
+      tolerance: 0.001,
+      near: 1e-9,
+      fine: 1e-6,
+      close: 1e-6,
+    };
+    const height = 0.52;
+    const corners = [
+      { x: 0.1, y: 0, z: 0.25 },
+      { x: -0.1, y: 0, z: 0.25 },
+      { x: 0.1, y: 0, z: -0.25 },
+      { x: -0.1, y: 0, z: -0.25 },
+    ];
+    const contacts = corners.map((corner, relation) => ({
+      moves: null,
+      at: {
+        relation,
+        corners: [corner],
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 1,
+        most: null,
+        share: null,
+        force: null,
+        habit: null,
+        pull: 0,
+      },
+    }));
+    const reaches = corners.map((corner, branch) => ({
+      middle: {
+        kind: "place" as const,
+        width: 3 as const,
+        times: Float64Array.of(0, 1.8),
+        coefficients: Float64Array.of(
+          corner.x, 0, 0, 0,
+          0, 0, 0, 0,
+          corner.z, 0, 0, 0,
+        ),
+      },
+      span: 0.6,
+      fixed: true,
+      branch,
+    }));
+    const buildCourse = (holdOffCentreAtEnd: boolean): IMassCourse => ({
+      base: null,
+      start: { place: { x: 0, y: height, z: 0 }, rate: ZERO },
+      end: null,
+      wants: [
+        { second: 0.4, rank: 1, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0 }] },
+        { second: 0.85, rank: 1, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0.05 }] },
+        ...(holdOffCentreAtEnd
+          ? [{ second: 1.55, rank: 1, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0.05 }] }]
+          : []),
+      ],
+      stretches: [
+        {
+          begin: 0, end: 0.65, law: "borne", joins: [], pushes: [], holders: [],
+          source: { phase: 0, interval: { start: 0, end: 0.65 }, mass: 20, contacts, reaches, applied: [], inner: null },
+        },
+        {
+          begin: 0.65, end: 1.05, law: "free", joins: [], pushes: [], holders: [],
+          source: { phase: 1, interval: { start: 0.65, end: 1.05 }, mass: 20, contacts: [], applied: [], inner: null },
+        },
+        {
+          begin: 1.05, end: 1.55, law: "borne", joins: [], pushes: [], holders: [],
+          source: { phase: 2, interval: { start: 1.05, end: 1.55 }, mass: 20, contacts, reaches, applied: [], inner: null },
+        },
+        {
+          begin: 1.55, end: 1.8, law: "free", joins: [], pushes: [], holders: [],
+          source: { phase: 3, interval: { start: 1.55, end: 1.8 }, mass: 20, contacts: [], applied: [], inner: null },
+        },
+      ],
+    });
+    const omega = Math.sqrt(world.fall / height);
+
+    // Without a wish at 1.55 s, landing before trailing free [1.55, 1.8] re-centres terminal DCM at x = 0
+    // (distinct from body position, which approaches 0 exponentially with rate -omega * x).
+    const centred = leanMass(buildCourse(false), world, () => []);
+    assert.ok(centred[2]);
+    const atRelease = centred[2]!.read(1.55, "left");
+    const dcm = atRelease.place.x + atRelease.rate.x / omega;
+    assert.ok(Math.abs(dcm) <= world.close, `expected terminal DCM near 0, got ${dcm}`);
+    // Insert two additional points on the toe edge without changing the support rectangle.
+    // Averaging the six vertices would move its centre by 1/12 metre along Z.
+    const same = buildCourse(false);
+    const uneven = leanMass({
+      ...same,
+      stretches: same.stretches.map((stretch, index) => index !== 2 ? stretch : {
+        ...stretch,
+        source: {
+          ...stretch.source,
+          contacts: contacts.map((contact, i) => i > 1 ? contact : {
+            ...contact,
+            at: {
+              ...contact.at,
+              corners: [...contact.at.corners, { x: i === 0 ? 0.03 : -0.03, y: 0, z: 0.25 }],
+            },
+          }),
+        },
+      }),
+    }, world, () => []);
+    for (const [index, second, side] of [
+      [1, 1.05, "left"], [2, 1.05, "right"], [2, 1.3, "right"], [2, 1.55, "left"],
+    ] as const) {
+      const expected = centred[index]!.read(second, side);
+      const actual = uneven[index]!.read(second, side);
+      for (const axis of ["x", "z"] as const) {
+        assert.ok(Math.abs(expected.place[axis] - actual.place[axis]) <= world.close);
+        assert.ok(Math.abs(expected.rate[axis] - actual.rate[axis]) <= world.close);
+      }
+    }
+    const toe = uneven[2]!.read(1.55, "left");
+    assert.ok(Math.abs(toe.place.z + toe.rate.z / omega) <= world.close);
+    assert.ok(
+      atRelease.place.x > 0 && atRelease.rate.x < 0,
+      `expected body still converging toward centroid 0 with negative velocity, got ${JSON.stringify(atRelease)}`,
+    );
+
+    // Negative control: an explicit wish at 1.55 s preserves x = 0.05 and terminal DCM = 0.05 instead of re-centring.
+    const held = leanMass(buildCourse(true), world, () => []);
+    assert.ok(held[2]);
+    const heldRelease = held[2]!.read(1.55, "left");
+    assert.ok(Math.abs(heldRelease.place.x - 0.05) <= world.tolerance, `expected wished x=0.05, got ${heldRelease.place.x}`);
+    assert.ok(
+      atRelease.place.x < heldRelease.place.x - world.tolerance,
+      `re-centred release (${atRelease.place.x}) must lie strictly inward of held control (${heldRelease.place.x})`,
+    );
+
+    // Post-split flight group (starts in air at 0.90 s with no wishes -> lines.length === 1):
+    // landing onto 4 planted feet [1.05, 1.55] before trailing free [1.55, 1.8] follows the exact
+    // linear-load LIPM ODE c'' = omega^2 (c - p(t)) with p(t) = p0 (1 - t/T), c(0) = p0, xi(T) = 0,
+    // whose closed-form terminal state is c(T) = (p0 / (2 omega T)) (1 - exp(-2 omega T)), c'(T) = -omega c(T).
+    const p0 = 0.05;
+    const duration = 0.5;
+    const exactPlace = (p0 / (2 * omega * duration)) * (1 - AutoMovieGeometryMath.exp(-2 * omega * duration));
+    const exactRate = -omega * exactPlace;
+    const postSplit: IMassCourse = {
+      base: null,
+      start: { place: { x: p0, y: height, z: 0 }, rate: ZERO },
+      end: null,
+      wants: [],
+      stretches: [
+        {
+          begin: 0.9, end: 1.05, law: "free", joins: [], pushes: [], holders: [],
+          source: { phase: 0, interval: { start: 0.9, end: 1.05 }, mass: 20, contacts: [], applied: [], inner: null },
+        },
+        {
+          begin: 1.05, end: 1.55, law: "borne", joins: [], pushes: [], holders: [],
+          source: { phase: 1, interval: { start: 1.05, end: 1.55 }, mass: 20, contacts, reaches, applied: [], inner: null },
+        },
+        {
+          begin: 1.55, end: 1.8, law: "free", joins: [], pushes: [], holders: [],
+          source: { phase: 2, interval: { start: 1.55, end: 1.8 }, mass: 20, contacts: [], applied: [], inner: null },
+        },
+      ],
+    };
+    const splitLean = leanMass(postSplit, world, () => []);
+    assert.ok(splitLean[1]);
+    const splitEnd = splitLean[1]!.read(1.55, "left");
+    assert.ok(Math.abs(splitEnd.place.x + splitEnd.rate.x / omega) <= world.close, "post-split flight landing must re-centre terminal DCM to 0");
+    assert.ok(
+      Math.abs(splitEnd.place.x - exactPlace) <= 1e-12,
+      `expected closed-form LIPM terminal place ${exactPlace}, got ${splitEnd.place.x}`,
+    );
+    assert.ok(
+      Math.abs(splitEnd.rate.x - exactRate) <= 1e-11,
+      `expected closed-form LIPM terminal rate ${exactRate}, got ${splitEnd.rate.x}`,
+    );
+
+    // Any horizontal wish at the landing instant (whether ranked or unranked, such as a
+    // terminal hop catch over an asymmetric foot patch) must hold its requested place
+    // instead of shifting to the support polygon centroid.
+    for (const rank of [Infinity, 1]) {
+      const heldLanding = leanMass({
+        ...postSplit,
+        wants: [{ second: 1.05, rank, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: p0 }] }],
+      }, world, () => []);
+      assert.ok(heldLanding[1]);
+      const heldEnd = heldLanding[1]!.read(1.55, "left");
+      assert.ok(Math.abs(heldEnd.place.x - p0) <= world.close, `landing wish (rank ${rank}) must hold x=${p0}, got ${heldEnd.place.x}`);
+      assert.ok(Math.abs(heldEnd.rate.x) <= world.close, `landing wish (rank ${rank}) must hold zero rate, got ${heldEnd.rate.x}`);
+    }
+  });
+
+  test("wide quadruped four-contact stance respects Coulomb friction cone when shifting load before a kick (#8517)", (): void => {
+    const world = {
+      frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }),
+      gravity: { x: 0, y: -9.81, z: 0 },
+      fall: 9.81,
+      tolerance: 0.001,
+      near: 1e-9,
+      fine: 1e-6,
+      close: 1e-6,
+    };
+    const h: number = 1.0;
+    const g: number = world.fall;
+    const mu: number = 0.6;
+    const hoof = (
+      x: number,
+      z: number,
+      relation: number,
+    ): IMassCourse["stretches"][number]["source"]["contacts"][number] => ({
+      moves: null,
+      at: {
+        relation,
+        normal: { x: 0, y: 1, z: 0 },
+        corners: [
+          { x: x - 0.05, y: 0, z: z - 0.05 },
+          { x: x + 0.05, y: 0, z: z - 0.05 },
+          { x: x + 0.05, y: 0, z: z + 0.05 },
+          { x: x - 0.05, y: 0, z: z + 0.05 },
+        ],
+        friction: mu,
+        most: null,
+        share: null,
+        force: null,
+        habit: null,
+        pull: 0,
+      },
+    });
+    // Wide 1.6 m quadruped stance: front hooves at z = +0.8 m, rear hooves at z = -0.8 m (|z|/h = 0.8 > mu = 0.6).
+    const fourHooves = [
+      hoof(-0.25, 0.8, 0),
+      hoof(0.25, 0.8, 1),
+      hoof(-0.25, -0.8, 2),
+      hoof(0.25, -0.8, 3),
+    ];
+    const threeHooves = [
+      hoof(-0.25, 0.8, 0),
+      hoof(0.25, 0.8, 1),
+      hoof(-0.25, -0.8, 2),
+    ];
+    // Also add nonzero limb angular momentum rate `inner` pitching during the 4-hoof -> 3-hoof
+    // transition (as when a quadruped shifts weight and winds up a hind leg to kick at t = 0.5 s).
+    const kickInner = {
+      kind: "place" as const,
+      width: 3 as const,
+      times: Float64Array.of(0, 0.5),
+      coefficients: Float64Array.of(
+        0, 80, 120, 0,
+        0, 0, 0, 0,
+        0, 0, 0, 0,
+      ),
+    };
+    const course: IMassCourse = {
+      base: null,
+      start: { place: { x: 0, y: h, z: 0 }, rate: ZERO },
+      end: { place: { x: 0.1, y: h, z: 0.6 }, rate: ZERO },
+      wants: [
+        {
+          second: 0.5,
+          rank: 1,
+          weight: 1,
+          along: [{ direction: { x: 0, y: 0, z: 1 }, place: 0.55 }],
+        },
+      ],
+      stretches: [
+        {
+          begin: 0,
+          end: 0.5,
+          law: "borne",
+          joins: [],
+          pushes: [],
+          holders: [],
+          source: { phase: 0, interval: { start: 0, end: 0.5 }, mass: 450, contacts: fourHooves, applied: [], inner: kickInner },
+        },
+        {
+          begin: 0.5,
+          end: 1.0,
+          law: "borne",
+          joins: [],
+          pushes: [],
+          holders: [],
+          source: { phase: 1, interval: { start: 0.5, end: 1.0 }, mass: 450, contacts: threeHooves, applied: [], inner: null },
+        },
+      ],
+    };
+    const leaned = leanMass(course, world, () => []);
+    assert.ok(leaned[0] && leaned[1]);
+    // Measure actual horizontal acceleration near t = 0.0, 0.25, and 0.5 (left side of four-hoof stretch):
+    // must stay within the Coulomb friction cone ||a_horiz|| <= mu * g!
+    const eps: number = 1e-4;
+    for (const [t0, t1, side] of [
+      [0, eps, "right"],
+      [0.25 - eps / 2, 0.25 + eps / 2, "right"],
+      [0.5 - eps, 0.5, "left"],
+    ] as const) {
+      const r0 = leaned[0]!.read(t0, side).rate;
+      const r1 = leaned[0]!.read(t1, side).rate;
+      const ax: number = (r1.x - r0.x) / eps;
+      const az: number = (r1.z - r0.z) / eps;
+      const ratio: number = Math.sqrt(ax * ax + az * az) / g;
+      assert.ok(
+        ratio <= mu + 0.02,
+        `at t=${t1} expected horizontal friction ratio <= ${mu}, got ${ratio} (ax=${ax}, az=${az})`,
+      );
+    }
+  });
+
+  test("tightenTurning samples inner knots without inflating pressure checks on dense lift cuts", (): void => {
+    const peak = 3 / 16;
+    const span = 1 / 64;
+    const torque = 77;
+    const coefficients = new Float64Array(36);
+    coefficients[13] = torque;
+    coefficients[14] = -torque / (2 * span);
+    coefficients[24] = (torque * span) / 2;
+    const base = makeCourse({
+      kind: "place",
+      width: 3,
+      times: Float64Array.of(0, peak, peak + span, 1),
+      coefficients,
+    });
+    const stretch = base.stretches[0]!;
+    const friction = 0.08;
+    const contacts = stretch.source.contacts.map((one) => ({ ...one, at: { ...one.at, friction } }));
+    const world = makeWorld();
+    const run = (extraRisingKnots: number): { readonly calls: number; readonly acc: number } => {
+      let calls = 0;
+      const extra = Array.from({ length: extraRisingKnots }, (_, i) => (i + 1) / (extraRisingKnots + 1));
+      const [way] = leanMass(
+        { ...base, stretches: [{ ...stretch, source: { ...stretch.source, contacts } }] },
+        world,
+        () => {
+          ++calls;
+          return [];
+        },
+        {
+          seconds: [0, ...extra, 1],
+          read: (second) => ({
+            place: { x: 0, y: 1 + 0.1 * second * (1 - second), z: 0 },
+            rate: { x: 0, y: 0.1 * (1 - 2 * second), z: 0 },
+          }),
+        },
+      );
+      assert.ok(way);
+      const dt = 1e-6;
+      const before = way.read(peak, "right").rate;
+      const after = way.read(peak + dt, "right").rate;
+      const ax = (after.x - before.x) / dt;
+      const az = (after.z - before.z) / dt;
+      return { calls, acc: Math.sqrt(ax * ax + az * az) };
+    };
+    const coarse = run(0);
+    const dense = run(64);
+    assert.equal(dense.calls, coarse.calls, "extra rising knots must not inflate tightenTurning burden probes");
+    assert.ok(dense.acc <= friction * world.fall + 1e-3, String(dense.acc));
   });
 });

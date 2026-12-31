@@ -1,9 +1,17 @@
 export * from "./AutoMovieGeometryAffordanceMarks";
 export * from "./AutoMovieGeometryGarment";
+export * as AutoMovieGeometryGarmentPlacement from "./AutoMovieGeometryGarmentPlacement";
 export * from "./AutoMovieGeometryModel";
+export * from "./AutoMovieGeometryPartLaws";
+export * from "./AutoMovieGeometryPartTolerance";
+export type * from "./IAutoMovieGeometryLineCourse";
+export type * from "./IAutoMovieGeometryLineInput";
+export type * from "./IAutoMovieGeometryModelSweep";
 export type * from "./IAutoMovieGeometryPartAppearanceOptions";
 export type * from "./IAutoMovieGeometryPartCompiled";
 export type * from "./IAutoMovieGeometryPartInput";
 export type * from "./IAutoMovieGeometryPartPoseReader";
 export type * from "./IAutoMovieGeometryPartSpaceCompiled";
 export type * from "./IAutoMovieGeometryPartSpaceInput";
+export type * from "./IAutoMovieGeometryUnreadNames";
+export type * from "./IAutoMovieGeometryUnreadNamesInput";

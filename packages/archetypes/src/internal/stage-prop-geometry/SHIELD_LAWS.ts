@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import type { AutoMovieArchetypeShield } from "../models/weapons/AutoMovieArchetypeShield";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

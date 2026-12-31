@@ -25,7 +25,7 @@ import { CHEST_START } from "./CHEST_START";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
@@ -100,7 +100,7 @@ function holdsInfant(): IStagedCase {
     does: () => [
       inHand.pinched("infant", { side: "left", out: AXES.down, fingers: AXES.ahead, before: {} }), propAct.shapes("bears", STAGE_START, "left", FINGERS.cupped, 0.3, null),
       propAct.brings("holds", BEGIN, [comesTo(infant, lies, 0.7), propAct.comes(onPart("a", "rightPalm"), facing(onPart("infant", "back")), 0.7, propAct.nearly(30))], 2),
-      seen.apart(onPart("infant", "head"), onPart("a", "leftLowerArm"), ["holds/brought", "holds/end"], { most: limbs.metre(0.25) }),
+      bodySeen.apart(onPart("infant", "head"), onPart("a", "leftLowerArm"), ["holds/brought", "holds/end"], { most: limbs.metre(0.25) }),
     ],
   });
 }

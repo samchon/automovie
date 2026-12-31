@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieResolvedFrame,
@@ -13,6 +13,7 @@ import type { PlainStatement } from "./PlainStatement";
 import { approachKeys } from "./approachKeys";
 import { listAtoms } from "./listAtoms";
 import { numberUnknowns } from "./numberUnknowns";
+import { prepareSolidOwners } from "./prepareSolidOwners";
 import { prepareWays } from "./prepareWays";
 import { prepareWishes } from "./prepareWishes";
 import { readStatementUnknowns } from "./readStatementUnknowns";
@@ -36,10 +37,10 @@ export function checkWishes(
   { report, entries }: IReading,
   staging: IAutoMovieResolvedStaging,
 ): void {
-  const segments: readonly Reading.ReadingPath[] = entries.filter((
+  const segments: readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] = entries.filter((
     { number },
   ): boolean => number >= 0).map(
-    (entry): Reading.ReadingPath => entry.segments,
+    (entry): AutoMovieGeometryRigReadingOperations.ReadingPath => entry.segments,
   );
   const together: Map<number, number[]> = new Map<number, number[]>();
   staging.statements.forEach(({ from, rank }, statement: number): void => {
@@ -84,15 +85,16 @@ export function checkWishes(
         [],
       );
       const wished = prepareWishes(staging);
+      const ownersOf = prepareSolidOwners();
       read =
-        (wish) => readStatementUnknowns(staging, roots, ways, wish, wished);
+        (wish) => readStatementUnknowns(staging, roots, ways, wish, wished, ownersOf);
     }
     /** The first wish that states an approach for each coordinate, and what it states. */
     const first: Map<string, { readonly wish: number; readonly key: string }> = new Map<string, { readonly wish: number; readonly key: string }>();
     const told: Set<string> = new Set<string>();
     for (const wish of stated) {
       const resolved: IAutoMovieResolvedStatement = staging.statements[wish]!;
-      const field: Reading.ReadingPath = resolved.statement.type === "goal"
+      const field: AutoMovieGeometryRigReadingOperations.ReadingPath = resolved.statement.type === "goal"
         ? ["approach"]
         : ["begin", "approach"];
       const keyOf: (body: number, coordinate: number) => string = approachKeys(
@@ -120,7 +122,7 @@ export function checkWishes(
           const { id, rig }: IAutoMovieResolvedStaging["bodies"][number] = staging.bodies[body]!;
           const { link, of } = rig.coordinates[coordinate]!;
           const part: string = link < 0 ? of : rig.links[link]!.id;
-          Reading.addFinding(report, {
+          AutoMovieGeometryRigReadingOperations.addFinding(report, {
             told: true,
             kind: "conflict",
             segments: [...segments[wish]!, ...field],
@@ -145,7 +147,7 @@ export function checkWishes(
       return;
     if (TURNS.every((name): boolean => (hold[name]?.type ?? "open") === "open"))
       return;
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       warning: true,
       kind: "conflict",
       segments: [...segments[wish]!, "aim", "hold"],

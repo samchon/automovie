@@ -70,7 +70,9 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
       turn,
     ) =>
       turn.row === row && turn.points.includes(turned ? across[row]![j]!.nearest : j)) ? [e] : []);
-    const known: number = lines.findIndex((line) => line.turns.join() === turns.join());
+    const known: number = lines.findIndex((line) =>
+      line.turns.length === turns.length &&
+      turns.every((turn, index) => line.turns[index] === turn));
     if (known >= 0) return known;
     return lines.push({ turns, cubic: tips
       ? prepareCubicKnots(stations, undefined, [], turns)
@@ -88,6 +90,43 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
           };
     },
   );
+  const turnsOf = (knots: readonly number[]): number[] =>
+    Array.from(
+      { length: m + 5 },
+      (_, k) => knots[(k - 2 + m) % m]! + knots[m]! * Math.floor((k - 2) / m),
+    );
+  const phaseTurns: readonly number[] = turnsOf(phases);
+  // Cache per-row PCHIP passage and solved 3D bends across unturned and turned spill visits.
+  const preparedRows: ({
+    readonly own: readonly number[];
+    readonly passage: AutoMovieGeometryPchip64;
+    readonly points: Float64Array;
+    readonly starts: Float64Array;
+    readonly ends: Float64Array;
+  } | null | undefined)[] = new Array(n);
+  /** The solved curve round one sketch and the way of the common phase along it, or null for a single place. */
+  const prepareRow = (station: number) => {
+    const existing = preparedRows[station];
+    if (existing !== undefined) return existing;
+    const curve = round[station];
+    if (!curve) {
+      preparedRows[station] = null;
+      return null;
+    }
+    const row: readonly AutoMovieVector3Tuple[] = rows[station]!;
+    const points: Float64Array = new Float64Array(3 * m);
+    for (let j: number = 0; j < m; ++j) points.set(row[j]!, 3 * j);
+    const { starts, ends } = curve.cubic.solve!(points, 3);
+    const prepared = {
+      own: curve.lengths,
+      passage: new AutoMovieGeometryPchip64(phaseTurns, turnsOf(curve.lengths)),
+      points,
+      starts,
+      ends,
+    };
+    preparedRows[station] = prepared;
+    return prepared;
+  };
   /** Places on one sketch and their slopes against the common phase. */
   const outline = (
     e: number, vs: readonly [number, number][], derivatives: boolean,
@@ -104,58 +143,34 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
       for (let c = 0; c < wide; ++c) places.set(row[0]!, 3 * c);
       return { places, slopes };
     }
-    const own: number[] = curve.lengths;
-    const turns = (knots: readonly number[]): number[] =>
-      Array.from(
-        { length: m + 5 },
-        (_, k) => knots[(k - 2 + m) % m]! + knots[m]! * Math.floor((k - 2) / m),
-      );
-    const passage: AutoMovieGeometryPchip64 = new AutoMovieGeometryPchip64(
-      turns(phases),
-      turns(own),
-    );
-    const rates: number[] = [];
-    const { value, slope } = curve.cubic.weigh(
-      vs.map(([j, share]): [number, number] => {
-        const phase: number = phases[j]! + share * (phases[j + 1]! - phases[j]!);
-        if (derivatives) rates.push(passage.at(phase, true));
-        const reached: number = (passage.at(phase) - own[j]!) / (own[j + 1]! - own[j]!);
-        const at: [number, number] = [j, Math.min(1, Math.max(0, reached))];
-        return turned ? crossLoftOutline(own, at) : at;
-      }),
-      derivatives,
-    );
-    // All samples use the same control points in the same order.
-    const points: Float64Array = new Float64Array(3 * m);
-    for (let j: number = 0; j < m; ++j) points.set(row[j]!, 3 * j);
+    const { own, passage, points, starts, ends } = prepareRow(station)!;
+    const rates: Float64Array | null = derivatives ? new Float64Array(wide) : null;
+    const mapped: [number, number][] = new Array<[number, number]>(wide);
     for (let c: number = 0; c < wide; ++c) {
-      const weights: Float64Array = value[c]!;
-      const derivative: Float64Array | undefined = slope[c];
-      const rate: number = rates[c]!;
-      let x: number = 0, y: number = 0, z: number = 0;
-      let dx: number = 0, dy: number = 0, dz: number = 0;
-      for (let j: number = 0; j < m; ++j) {
-        const w: number = weights[j]!;
-        const px: number = points[3 * j]!;
-        const py: number = points[3 * j + 1]!;
-        const pz: number = points[3 * j + 2]!;
-        x += w * px;
-        y += w * py;
-        z += w * pz;
-        if (derivative) {
-          const d: number = rate * derivative[j]!;
-          dx += d * px;
-          dy += d * py;
-          dz += d * pz;
-        }
+      const [j, share]: [number, number] = vs[c]!;
+      const phase: number = phases[j]! + share * (phases[j + 1]! - phases[j]!);
+      if (rates !== null) rates[c] = passage.at(phase, true);
+      const reached: number = (passage.at(phase) - own[j]!) / (own[j + 1]! - own[j]!);
+      const at: [number, number] = [j, Math.min(1, Math.max(0, reached))];
+      mapped[c] = turned ? crossLoftOutline(own, at) : at;
+    }
+    curve.cubic.evaluate!(
+      points,
+      starts,
+      ends,
+      3,
+      mapped,
+      places,
+      derivatives ? slopes : undefined,
+    );
+    if (rates !== null) {
+      for (let c: number = 0; c < wide; ++c) {
+        const rate: number = rates[c]!;
+        const o: number = 3 * c;
+        slopes[o] = slopes[o]! * rate;
+        slopes[o + 1] = slopes[o + 1]! * rate;
+        slopes[o + 2] = slopes[o + 2]! * rate;
       }
-      places[3 * c] = x;
-      places[3 * c + 1] = y;
-      places[3 * c + 2] = z;
-      if (!derivatives) continue;
-      slopes[3 * c] = dx;
-      slopes[3 * c + 1] = dy;
-      slopes[3 * c + 2] = dz;
     }
     return { places, slopes };
   };
@@ -169,7 +184,7 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
     phases,
     lines,
     owned,
-    round,
+    prepareRow,
     outline,
   };
 }

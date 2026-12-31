@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeVolleyballNet } from "../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import { noted } from "../authored-measures/noted";
 
 /**

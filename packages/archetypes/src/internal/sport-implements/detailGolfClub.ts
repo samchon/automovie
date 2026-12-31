@@ -1,7 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeGolfClub } from "../models/sport/equipment/AutoMovieArchetypeGolfClub";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -79,11 +80,11 @@ export function detailGolfClub(
             section: {
               type: "polygon",
               points: side.map(([u, v]) => {
-                const deep = u < 0 ? u * (1 - back * drawn) : u;
-                const high = v * (1 - (v < 0 ? foot : top) * drawn);
+                const deep = u < 0 ? scaled<Dimension>(u, difference<Dimension>(1, scaled<Dimension>(back, drawn))) : u;
+                const high = scaled<Dimension>(v, difference<Dimension>(1, scaled<Dimension>(v < 0 ? foot : top, drawn)));
                 // The face leans back by the loft, and so does the back of a blade.
-                const lean = hollow ? (deep + 1) / 2 : 1;
-                return [[0, sum(scaled(deep, half), scaled(-high * lean, fall))], high] as const;
+                const lean = hollow ? scaled<Dimension>(0.5, sum<Dimension>(deep, 1)) : 1;
+                return [[0, sum(scaled(deep, half), scaled<Dimension>(scaled<Dimension>(-1, scaled<Dimension>(high, lean)), fall))], high] as const;
               }),
             },
           })),

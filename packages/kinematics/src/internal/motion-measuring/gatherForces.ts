@@ -85,7 +85,7 @@ export function gatherForces(
   for (const [member, number] of numbers.entries()) {
     const found = measure.contactsAt(phase, number, second, side);
     if (!found.success) return openMeasure(found);
-    for (const { at: contact } of found.value) {
+    for (const contact of found.value) {
       if (seen.has(contact.relation)) continue;
       seen.add(contact.relation);
       const resolved: IAutoMovieResolvedStatement | undefined = staging.statements[contact.relation];

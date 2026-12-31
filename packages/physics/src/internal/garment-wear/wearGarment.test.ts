@@ -1,4 +1,8 @@
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentSupport, IAutoMovieGarmentTopology, IAutoMovieStagingResult } from "@automovie/interface";
+import {
+  AutoMovieGeometryGarmentPlacement,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
+import type { IAutoMovieGarmentCut, IAutoMovieGarmentSolver, IAutoMovieGarmentSupport, IAutoMovieGarmentTopology, IAutoMovieStagingResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -6,7 +10,6 @@ import { AutoMoviePhysicsGarment } from "../../garment/AutoMoviePhysicsGarment";
 import { block, fabric, flat, left, patch, point, support } from "../test/garmentPatch";
 import { countGarmentInside } from "./countGarmentInside";
 import { fitGarment } from "./fitGarment";
-import { placeGarment } from "./placeGarment";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { wearGarment } from "./wearGarment";
 
@@ -80,6 +83,69 @@ test("a patch comes to rest on what lies below it, at the distance that it keeps
     const y: number = value.positions[3 * i + 1]!;
     assert.ok(y >= 0.002 && y <= 0.002 + fabric.thickness, `${i}: ${y}`);
   }
+});
+
+test("a button and an overlay pull separate faces into contact without welding their centres", (): void => {
+  const panel = patch.pattern.panels[0]!;
+  const placed = patch.placements.patch!;
+  const cloth = patch.topology!;
+  const given: IAutoMovieGarmentSolver.IWearSupport = {
+    ...support, wearer: { positions: [], indices: [], joints: {} }, gravity: { x: 0, y: 0, z: 0 },
+  };
+  for (const plies of [1, 3])
+    for (const fastening of ["open", "button", "overlay"]) {
+      const button = fastening !== "overlay";
+      const cut: IAutoMovieGarmentCut = {
+        ...patch,
+        pattern: { panels: [panel, { ...panel, id: "lap" }] },
+        placements: {
+          patch: placed,
+          lap: { ...placed, translation: { ...placed.translation, y: placed.translation.y + 0.01 } },
+        },
+        closures: button ? [{ id: "button", left: { panel: "patch", point }, right: { panel: "lap", point } }] : [],
+        topology: {
+          ...cloth, flat: [...flat, ...flat], panels: [...cloth.panels, ...flat.map(() => "lap")],
+          particles: [...cloth.particles, ...cloth.particles.map((row) => row + 5)],
+          indices: [...cloth.indices, ...cloth.indices.map((row) => row + 5)],
+          masses: [...cloth.masses, ...cloth.masses.map((mass) => plies * mass)],
+          plies: [...flat.map(() => 1), ...flat.map(() => plies)],
+          ...(button
+            ? { closures: [{ id: "button", left: 4, right: 9 }] }
+            : { overlays: [{ id: "lap", above: [9], below: [4], side: "outer" as const }] }),
+        },
+      };
+      const fit = AutoMoviePhysicsGarment.wear(cut, {
+        ...given, fastened: fastening === "button" ? ["button"] : [],
+      }, left, []);
+      assert.ok(fit.success, JSON.stringify(fit));
+      assert.deepEqual(fit.warnings ?? [], []);
+      const { positions } = fit.value;
+      const gap: number = positions[3 * 9 + 1]! - positions[3 * 4 + 1]!;
+      const thickness: number = (1 + plies) * fabric.thickness / 2;
+      const details = JSON.stringify({ fastening, plies, gap, thickness });
+      if (fastening === "open") assert.ok(Math.abs(gap - 0.01) <= 1e-12, details);
+      else assert.ok(gap >= thickness && gap <= thickness + fabric.thickness / 2, details);
+
+      if (fastening !== "button") continue;
+      // The upper panel must slide as it lands. An initial slant makes
+      // following only the tangent plane pull the button out of its cloth.
+      for (const x of [0.01, 0.02]) {
+        const lap = cut.placements.lap!;
+        const tilted = AutoMoviePhysicsGarment.wear({
+          ...cut,
+          placements: { ...cut.placements, lap: { ...lap, translation: { ...lap.translation, x } } },
+        }, { ...support, fastened: ["button"] }, left, []);
+        assert.ok(tilted.success, tilted.success ? "" : JSON.stringify(tilted.errors));
+        assert.deepEqual(tilted.warnings ?? [], []);
+        const moved = tilted.value.positions;
+        const distance = AutoMovieGeometryMath.hypot(
+          moved[27]! - moved[12]!, moved[28]! - moved[13]!, moved[29]! - moved[14]!,
+        );
+        assert.ok(Math.abs(distance - thickness - fabric.thickness / 4) < 1e-12);
+        assert.ok(moved[28]! - moved[13]! >= thickness);
+        assert.ok(tilted.value.extension <= support.stretch);
+      }
+    }
 });
 
 test("two separated panels close before the joined sheet settles under gravity", (): void => {
@@ -330,7 +396,7 @@ test("a piece turns about the garment's Y, X and Z axes in that order", () => {
   /** Where one metre below and one metre beside the pivot go, as metres to the left, up and to the front. */
   const turned = (turn: IAutoMovieGarmentCut.IPlacement["turn"]): number[] => {
     // The wearer's left is +X, so the front is +Z.
-    const placed = placeGarment({ flat: [{ x: 1, y: 1 }, { x: 2, y: 2 }], panels: ["sleeve", "sleeve"] },
+    const placed = AutoMovieGeometryGarmentPlacement.placeGarment({ flat: [{ x: 1, y: 1 }, { x: 2, y: 2 }], panels: ["sleeve", "sleeve"] },
       { sleeve: { pivot: { x: 1, y: 2 }, translation: { x: 0, y: 0, z: 0 }, turn } }, { x: 0, y: 0, z: 0 }, left);
     return Array.from(placed, (value) => Math.round(value * 1e9) / 1e9 + 0);
   };
@@ -411,7 +477,7 @@ test("keeps the same assembly holds for flat pieces lying across a named axis", 
     },
     front: { x: 0, y: 0, z: 1 },
   };
-  const given: IAutoMovieGarmentSupport = {
+  const given: IAutoMovieGarmentSolver.IWearSupport = {
     ...support, wearer: { ...block, rings: { axis } }, gravity: { x: 0, y: 0, z: 0 },
   };
   const named = (around: string): IAutoMovieGarmentCut => ({
@@ -471,7 +537,7 @@ for (const thickness of [fabric.thickness, 0.01])
       const one = patch.pattern.panels[0]!;
       const placed = patch.placements.patch!;
       const square = flat.map(({ x, y }) => ({ x: x / 10, y: y / 10 }));
-      const given: IAutoMovieGarmentSupport = {
+      const given: IAutoMovieGarmentSolver.IWearSupport = {
         ...support, wearer: { positions: [], indices: [], joints: {} },
         gravity: { x: 0, y: 0, z: 0 }, moves: { stitches: 1 / 60, weight: 1 / 60 },
       };
@@ -532,3 +598,87 @@ for (const thickness of [fabric.thickness, 0.01])
       }
       assert.equal(seam.expected, reason);
     });
+
+test("a flat seam whose mean height grazes a raised obstacle closes over it instead of pinning against the ridge", (): void => {
+  const radius: number = 0.02;
+  const sides: number = 16;
+  const half: number = 0.06;
+  const barPositions: number[] = [-half, half].flatMap((x) =>
+    Array.from({ length: sides }, (_, k) => {
+      const turn: number = (2 * Math.PI * k) / sides;
+      return [
+        x,
+        radius * AutoMovieGeometryMath.cos(turn),
+        radius * AutoMovieGeometryMath.sin(turn),
+      ];
+    }).flat(),
+  );
+  const barIndices: number[] = Array.from({ length: sides }, (_, k) => {
+    const next: number = (k + 1) % sides;
+    return [
+      k, next, sides + k, sides + k, next, sides + next,
+      ...(k > 0 && next > 0 ? [sides, sides + k, sides + next, 0, next, k] : []),
+    ];
+  }).flat();
+  const rows: number = 4;
+  const wide: number = 0.03;
+  const high: number = 0.04;
+  const stripFlat = Array.from({ length: 2 * (rows + 1) }, (_, i) => ({
+    x: (i % 2) * wide,
+    y: (Math.floor(i / 2) * high) / rows,
+  }));
+  const stripIndices: number[] = Array.from({ length: rows }, (_, row) =>
+    [0, 1, 2, 1, 3, 2].map((corner) => 2 * row + corner),
+  ).flat();
+  const count: number = stripFlat.length;
+  const topLeft: number = 2 * rows;
+  const topRight: number = 2 * rows + 1;
+  const ordered = new Map<number, number>();
+  const packedParticles: number[] = Array.from({ length: 2 * count }, (_, row) => {
+    const head: number = row === count + topLeft ? topLeft : row === count + topRight ? topRight : row;
+    if (!ordered.has(head)) ordered.set(head, ordered.size);
+    return ordered.get(head)!;
+  });
+  const panel = patch.pattern.panels[0]!;
+  const topology: IAutoMovieGarmentTopology = {
+    flat: [...stripFlat, ...stripFlat],
+    panels: [...stripFlat.map(() => "front"), ...stripFlat.map(() => "back")],
+    particles: packedParticles,
+    indices: [...stripIndices, ...stripIndices.map((i) => i + count)],
+    masses: new Array<number>(ordered.size).fill((fabric.density * wide * high) / (2 * count)),
+    seams: [{ id: "crest", a: [topLeft, topRight], b: [count + topLeft, count + topRight], notches: [null, null] }],
+    rims: [],
+  };
+  const makeCut = (frontTop: number, backTop: number): IAutoMovieGarmentCut => ({
+    ...patch,
+    pattern: { panels: [{ ...panel, id: "front" }, { ...panel, id: "back" }] },
+    topology,
+    placements: {
+      front: { pivot: { x: 0, y: high }, translation: { x: -wide / 2, y: frontTop, z: radius + 0.008 }, turn: { y: 0, z: 0 } },
+      back: { pivot: { x: 0, y: high }, translation: { x: -wide / 2, y: backTop, z: -(radius + 0.008) }, turn: { y: 0, z: 0 } },
+    },
+  });
+  const given: IAutoMovieGarmentSolver.IWearSupport = {
+    ...support,
+    wearer: { positions: barPositions, indices: barIndices, joints: {} },
+    clearance: 0.0013,
+    deviation: 0.0005,
+    gravity: { x: 0, y: 0, z: 0 },
+  };
+  // Mean top height 0.02075 lies +0.75 mm above the unraised bar (radius 0.02),
+  // inside the raised bar + cloth contact reach (~1.57 mm). The seam must lift over
+  // the bar and close without any seam-gap error or unsettled motion warning.
+  const grazing = fitGarment(makeCut(0.024, 0.0175), given, left);
+  assert.ok(grazing.success, grazing.success ? "" : JSON.stringify(grazing));
+  assert.equal(grazing.warnings, undefined, JSON.stringify(grazing.warnings));
+  assert.ok(grazing.value.positions[3 * packedParticles[topLeft]! + 1]! > radius + 0.0013);
+  // Positive control: a seam well above the raised bar still keeps its shared height during drawing.
+  const clearPrepared = wearGarment(makeCut(0.032, 0.032), given, left, []);
+  assert.ok(clearPrepared.success);
+  const clearDrawn = clearPrepared.value.draw();
+  assert.ok(clearDrawn);
+  for (const row of [topLeft, topRight, count + topLeft, count + topRight])
+    assert.ok(Math.abs(clearDrawn.value[3 * row + 1]! - 0.032) <= 0.0005);
+  const clearWorn = clearPrepared.value.finish(clearPrepared.value.hang(clearDrawn));
+  assert.ok(clearWorn.success, clearWorn.success ? "" : JSON.stringify(clearWorn));
+});

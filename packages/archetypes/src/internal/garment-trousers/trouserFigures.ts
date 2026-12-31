@@ -1,6 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { trouserBlock } from "./trouserBlock";
 
@@ -34,23 +35,30 @@ const QUARTERS = [
  * - `crotch.<face>`: the eased centre seam.
  * - `corner` and `belowCorner`: the average height of the waist's side corner above the
  *   centre, and how far below it the fitted one may lie, and `<side>.corner` where none is fitted.
- * - `levels.<i>.height` and `.<side>`, and `darts.<i>.half`.
+ * - `levels.<i>.height`, `.<quarter>` and `.<side>`, and `darts.<i>.half`.
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the wider of two
  *   sections governs the seat
  */
-export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
+export function trouserFigures(params: AutoMovieArchetypeTrousers.IParams): readonly Figure[] {
   const { rise, depth } = params;
+  const block = trouserBlock(params);
   return [
     { id: "rise", value: rise },
     { id: "depth", value: depth },
-    { id: "corner", value: { type: "product", values: [depth, trouserBlock(params).raise] } },
+    { id: "corner", value: { type: "product", values: [depth, block.raise] } },
     { id: "belowCorner", value: { type: "product", values: [-1, depth] } },
     { id: "seatLevel", value: { type: "sum", values: [rise, { type: "product", values: [-1, depth] }] } },
     ...(["front", "back"] as const).map((face): Figure => ({
       id: `crotch.${face}`,
       value: { type: "sum", values: [params.crotch[face], params.crotchEase[face]] },
     })),
+    ...params.levels.flatMap(({ arcs, ease }, i): Figure[] =>
+      QUARTERS.map(([, , quarter]): Figure => ({
+        id: `levels.${i}.${quarter}`,
+        value: { type: "sum", values: [sectionArc(arcs, quarter), ease[quarter]] },
+      })),
+    ),
     ...QUARTERS.flatMap(([id, face, quarter]): Figure[] => {
       const dart = params.darts.find((one) => one.quarter === quarter);
       const intake: number = dart?.intake ?? 0;
@@ -64,11 +72,7 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
           value: {
             type: "most", values: [
               `${id}.seatArc`,
-              ...params.levels.map(
-                ({ arcs, ease }): Formula => ({
-                  type: "sum", values: [sectionArc(arcs, quarter), ease[quarter]],
-                }),
-              ),
+              ...params.levels.map((_, i) => `levels.${i}.${quarter}`),
             ],
           },
         },
@@ -107,7 +111,7 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
       ];
     }),
     ...(["left", "right"] as const).flatMap((side): Figure[] => {
-      const leg: Trousers.ILeg = params[side];
+      const leg: AutoMovieArchetypeTrousers.ILeg = params[side];
       return [
         // Without the wearer's own side no length fits the corner.
         ...(params.side === undefined ? [{ id: `${side}.corner`, value: "corner" }] : []),
@@ -143,7 +147,23 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
         },
       ];
     }),
-    ...params.levels.flatMap(({ drop, arcs, ease }, i): Figure[] => [
+    { id: "leg.axis", value: { type: "sum", values: [
+      1, { type: "product", values: [-1, block.grainline, { type: "sum", values: [1, block.fork] }] },
+    ] } },
+    { id: "leg.front", value: block.leg },
+    { id: "leg.back", value: garmentDifference(1, block.leg) },
+    ...(["left", "right"] as const).flatMap((side) =>
+      (["front", "back"] as const).flatMap((face): Figure[] => [
+        { id: `${side}.${face}.axis`, value: {
+          type: "product", values: [`${side}.${face}.seat`, "leg.axis"],
+        } },
+        ...["kneeRound", "hem"].map((girth): Figure => ({
+          id: `${side}.${face}.${girth}`,
+          value: { type: "product", values: [`${side}.${girth}`, `leg.${face}`, 0.5] },
+        })),
+      ]),
+    ),
+    ...params.levels.flatMap(({ drop }, i): Figure[] => [
       {
         id: `levels.${i}.height`,
         value: { type: "sum", values: [rise, { type: "product", values: [-1, drop] }] },
@@ -152,12 +172,8 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
         (side): Figure => ({
           id: `levels.${i}.${side.toLowerCase()}`,
           value: {
-            type: "sum", values: [`front${side}`, `back${side}`].flatMap((
-              name,
-            ) => {
-              const quarter = name as keyof Trousers.IQuarters;
-              return [sectionArc(arcs, quarter), ease[quarter]];
-            }),
+            type: "sum",
+            values: [`levels.${i}.front${side}`, `levels.${i}.back${side}`],
           },
         }),
       ),

@@ -27,8 +27,9 @@ import type { IPreparedStockRayMesh } from "./IPreparedStockRayMesh";
 import type { ISampleCameraOcclusionProps } from "./ISampleCameraOcclusionProps";
 import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
 import { TRIANGLE_RUN } from "./TRIANGLE_RUN";
-import { meetsTriangleRun } from "./meetsTriangleRun";
+import { buildTriangleRunHierarchy } from "./buildTriangleRunHierarchy";
 import { projectedRectangle } from "./projectedRectangle";
+import { readTriangleRunMasks } from "./readTriangleRunMasks";
 import { readTriangleRuns } from "./readTriangleRuns";
 
 /**
@@ -116,8 +117,36 @@ export function sampleCameraOcclusion(
     clear: 0,
   };
 
+  // The rays of all samples, so that the runs of a mesh are sorted out for all of
+  // them at once. A sample without a direction keeps its place and is not traced.
+  const rays: Ray[] = [];
+  for (const u of SAMPLE_OFFSETS)
+    for (const v of SAMPLE_OFFSETS) {
+      const x: number = rectangle.minX + u * (rectangle.maxX - rectangle.minX);
+      const y: number = rectangle.minY + v * (rectangle.maxY - rectangle.minY);
+      const ray: Ray = new Ray();
+      ray.origin.set(x, y, nearDepth).applyMatrix4(inverse);
+      interior.set(x, y, innerDepth).applyMatrix4(inverse);
+      ray.direction.subVectors(interior, ray.origin).normalize();
+      rays.push(ray);
+    }
+  const packets: Map<IPreparedStockRayMesh, Uint16Array> = new Map();
+  function masksOf(stock: IPreparedStockRayMesh): Uint16Array {
+    let masks: Uint16Array | undefined = packets.get(stock);
+    if (masks === undefined) {
+      masks = readTriangleRunMasks(
+        stock.runs!,
+        stock.hierarchy!,
+        rays.map((ray: Ray): Ray => ray.clone().applyMatrix4(stock.inverseMatrix)),
+      );
+      packets.set(stock, masks);
+    }
+    return masks;
+  }
+
   function traceGroup(
     group: readonly IRayCandidate[],
+    sample: number,
     earlyStopDistance: number | undefined,
   ): IClosestRayHit | undefined {
     let closest: IClosestRayHit | undefined;
@@ -132,6 +161,8 @@ export function sampleCameraOcclusion(
           hitWorld,
           closest,
           earlyStopDistance,
+          1 << sample,
+          masksOf,
         );
         if (
           earlyStopDistance !== undefined &&
@@ -164,60 +195,55 @@ export function sampleCameraOcclusion(
     return closest;
   }
 
-  for (const u of SAMPLE_OFFSETS)
-    for (const v of SAMPLE_OFFSETS) {
-      const x: number = rectangle.minX + u * (rectangle.maxX - rectangle.minX);
-      const y: number = rectangle.minY + v * (rectangle.maxY - rectangle.minY);
-      raycaster.ray.origin.set(x, y, nearDepth).applyMatrix4(inverse);
-      interior.set(x, y, innerDepth).applyMatrix4(inverse);
-      raycaster.ray.direction
-        .subVectors(interior, raycaster.ray.origin)
-        .normalize();
-      if (raycaster.ray.direction.lengthSq() === 0) continue;
+  for (let sample: number = 0; sample < rays.length; ++sample) {
+    raycaster.ray.copy(rays[sample]!);
+    if (raycaster.ray.direction.lengthSq() === 0) continue;
 
-      const subject: IClosestRayHit | undefined = traceGroup(
-        targetCandidates,
-        undefined,
-      );
-      if (subject === undefined) continue;
-      const subjectDistance: number = subject.distance;
-      const epsilon: number =
-        DEPTH_ROUNDING * Math.max(1, subjectDistance);
-      const blocker: IClosestRayHit | undefined =
-        blockerCandidates.length === 0
-          ? undefined
-          : traceGroup(
-              blockerCandidates,
-              witnesses.blocker !== undefined
-                ? subjectDistance - epsilon
-                : undefined,
-            );
-      if (
-        blocker !== undefined &&
-        blocker.distance < subjectDistance - epsilon
-      ) {
-        ++witnesses.blocked;
-        if (witnesses.blocker === undefined) {
-          witnesses.blocker = {
-            x: blocker.point.x,
-            y: blocker.point.y,
-            z: blocker.point.z,
-          };
-          witnesses.blockerPath =
-            readRenderInspectionEntityPath({ root: scene, object: blocker.object });
-        }
-      } else if (
-        !unsupportedBlocker &&
-        !uncertainBounds.some((bounds: Box3): boolean =>
-          bounds.containsPoint(raycaster.ray.origin) ||
-          (raycaster.ray.intersectBox(bounds, unknownHit) !== null &&
-            unknownHit.distanceTo(raycaster.ray.origin) <= subjectDistance + epsilon),
-        ) &&
-        (blocker === undefined || blocker.distance > subjectDistance + epsilon)
-      ) {
-        ++witnesses.clear;
-      } else witnesses.uncertain = (witnesses.uncertain ?? 0) + 1;
-    }
+    const subject: IClosestRayHit | undefined = traceGroup(
+      targetCandidates,
+      sample,
+      undefined,
+    );
+    if (subject === undefined) continue;
+    const subjectDistance: number = subject.distance;
+    const epsilon: number =
+      DEPTH_ROUNDING * Math.max(1, subjectDistance);
+    const blocker: IClosestRayHit | undefined =
+      blockerCandidates.length === 0
+        ? undefined
+        : traceGroup(
+            blockerCandidates,
+            sample,
+            witnesses.blocker !== undefined
+              ? subjectDistance - epsilon
+              : undefined,
+          );
+    if (
+      blocker !== undefined &&
+      blocker.distance < subjectDistance - epsilon
+    ) {
+      ++witnesses.blocked;
+      if (witnesses.blocker === undefined) {
+        witnesses.blocker = {
+          x: blocker.point.x,
+          y: blocker.point.y,
+          z: blocker.point.z,
+        };
+        witnesses.blockerPath =
+          readRenderInspectionEntityPath({ root: scene, object: blocker.object });
+      }
+    } else if (
+      !unsupportedBlocker &&
+      !uncertainBounds.some((bounds: Box3): boolean =>
+        bounds.containsPoint(raycaster.ray.origin) ||
+        (raycaster.ray.intersectBox(bounds, unknownHit) !== null &&
+          unknownHit.distanceTo(raycaster.ray.origin) <= subjectDistance + epsilon),
+      ) &&
+      (blocker === undefined || blocker.distance > subjectDistance + epsilon)
+    ) {
+      ++witnesses.clear;
+    } else witnesses.uncertain = (witnesses.uncertain ?? 0) + 1;
+  }
   return witnesses.blocked > 0 || witnesses.clear > 0 ? witnesses : undefined;
 }
 
@@ -286,6 +312,8 @@ function intersectStockCandidate(
   hitWorld: Vector3,
   best: IClosestRayHit | undefined,
   earlyStopDistance: number | undefined,
+  bit: number,
+  masksOf: (stock: IPreparedStockRayMesh) => Uint16Array,
 ): IClosestRayHit | undefined {
   const worldRay: Ray = raycaster.ray;
   if (!worldRay.intersectsSphere(candidate.worldSphere)) return best;
@@ -389,18 +417,25 @@ function intersectStockCandidate(
   const far: number = raycaster.far;
   let closest: IClosestRayHit | undefined = best;
 
-  const runs: Float64Array | null = readTriangleRuns(
-    mesh.geometry,
-    candidate.position,
-    candidate.start,
-    candidate.end,
-  );
-  let checked: number = runs === null ? Infinity : candidate.start;
+  if (candidate.runs === undefined) {
+    const built: Float64Array | null = readTriangleRuns(
+      mesh.geometry,
+      candidate.position,
+      candidate.start,
+      candidate.end,
+    );
+    candidate.runs = built;
+    candidate.hierarchy =
+      built === null ? null : buildTriangleRunHierarchy(built);
+  }
+  const masks: Uint16Array | null =
+    candidate.runs === null ? null : masksOf(candidate);
+  const step: number = 3 * TRIANGLE_RUN;
+  let checked: number = masks === null ? Infinity : candidate.start;
   for (let i: number = candidate.start; i + 2 < candidate.end; i += 3) {
     if (i === checked) {
-      checked += 3 * TRIANGLE_RUN;
-      const at: number = (2 * (i - candidate.start)) / TRIANGLE_RUN;
-      if (!meetsTriangleRun(runs!, at, ox, oy, oz, dx, dy, dz)) {
+      checked += step;
+      if ((masks![(i - candidate.start) / step]! & bit) === 0) {
         i = checked - 3;
         continue;
       }

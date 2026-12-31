@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { AutoMovieArchetypeScenicShip } from "../../templates/vehicles/AutoMovieArchetypeScenicShip";
+import { asPartCase } from "./internal/asPartCase";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
@@ -24,8 +25,8 @@ function stands(
 /** One of the reference ships with its author's changes. */
 const ship =
   (kind: AutoMovieArchetypeScenicShip.Kind) =>
-  (change: Partial<AutoMovieArchetypeScenicShip.ISharedParams> = {}) =>
-    AutoMovieArchetypeScenicShip.create({
+  (change: Partial<AutoMovieArchetypeScenicShip.IPartParams> = {}) =>
+    AutoMovieArchetypeScenicShip.part({
       ...WATERCRAFT_INPUTS.scenicShip[kind],
       ...change,
     });
@@ -43,12 +44,7 @@ const BARGE = {
 export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
   "scenic-ship-oared-20-m": {
     create: () =>
-      AutoMovieArchetypeScenicShip.create(
-        {
-          ...WATERCRAFT_INPUTS.scenicShip.oared,
-        },
-        1,
-      ),
+      asPartCase("scenicShip", AutoMovieArchetypeScenicShip.part({ ...WATERCRAFT_INPUTS.scenicShip.oared }), { seed: 1 }),
     promises: [
       stands("the walkway runs down the middle", "top", "x", 0),
       {
@@ -147,12 +143,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "scenic-ship-square-sail": {
     create: () =>
-      AutoMovieArchetypeScenicShip.create(
-        {
-          ...WATERCRAFT_INPUTS.scenicShip.squareSail,
-        },
-        1,
-      ),
+      asPartCase("scenicShip", AutoMovieArchetypeScenicShip.part({ ...WATERCRAFT_INPUTS.scenicShip.squareSail }), { seed: 1 }),
     promises: [
       stands("the boarding gap is amidships", "boarding", "z", 0),
       {
@@ -211,7 +202,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "scenic-ship-longship": {
     create: () =>
-      AutoMovieArchetypeScenicShip.create({
+      AutoMovieArchetypeScenicShip.part({
         kind: "own",
         name: "longship",
         form: { lines: "fine", built: "wood", helm: "oar", oars: true, sails: true },
@@ -270,12 +261,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "scenic-ship-wheelhouse-19-m": {
     create: () =>
-      AutoMovieArchetypeScenicShip.create(
-        {
-          ...WATERCRAFT_INPUTS.scenicShip.wheelhouse,
-        },
-        1,
-      ),
+      asPartCase("scenicShip", AutoMovieArchetypeScenicShip.part({ ...WATERCRAFT_INPUTS.scenicShip.wheelhouse }), { seed: 1 }),
     promises: [
       {
         name: "the helm stands under the wheelhouse roof's middle",

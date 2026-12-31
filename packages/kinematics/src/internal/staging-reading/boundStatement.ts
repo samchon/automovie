@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieResolvedDuration,
@@ -35,13 +35,19 @@ export function boundStatement(
   }
   const single: boolean = "when" in statement &&
     statement.when.type === "moment";
-  const { node, part } = entry;
+  // A named release can coincide with arrival through a later statement.
+  const deferred: boolean = statement.type === "goal" && statement.when.type === "interval" &&
+    statement.when.to !== null && statement.when.atCoincidence === "moment";
+  const { part } = entry;
   if (part !== undefined) boundPart(part);
-  else if (single === false && statement.type !== "replace") {
+  else if (!single && !deferred && statement.type !== "replace" && statement.type !== "set") {
     const least: number = Math.max(time, rampOf(statement));
     // One key alone takes no time.
-    if (statement.type !== "keys" || from !== to || rampOf(statement) > time)
-      bound(from, to, isWholeStaging(reading, from, to) ? 0 : least);
+    if (statement.type !== "keys" || from !== to || rampOf(statement) > time) {
+      if (from >= 0 && to >= 0 && "pace" in statement && statement.pace.type === "keyed")
+        reading.tracks.push({ address, moments: [from, to], ordered: rampOf(statement) });
+      else bound(from, to, isWholeStaging(reading, from, to) ? 0 : least);
+    }
   }
   if (statement.type === "base" && isMoment(statement.ramp)) {
     const over: number = momentOf(statement.ramp, ["ramp"]);
@@ -55,7 +61,7 @@ export function boundStatement(
   } else if (part === undefined || part.whole.entries[0] === entry)
     boundRows(statement, []);
   if (statement.type === "goal")
-    boundApproach(statement.approach as IAutoMovieStagingApproach | undefined, to, ["approach"]);
+    boundApproach(statement.approach as IAutoMovieStagingApproach | undefined, from, ["approach"]);
   if (statement.type === "relation")
     boundApproach(statement.begin?.approach as IAutoMovieStagingApproach | undefined, from, ["begin", "approach"]);
 
@@ -65,10 +71,11 @@ export function boundStatement(
    * exclusions that meet leave none.
    */
   function boundPart({ whole, from: after, to: before, ordered }: IReadingPart): void {
-    const except = node.type === "relation" ? (node.except ?? []) : [];
+    const except = entry.exclusions ?? [];
     const exclusionEdge = (index: number, field: "from" | "to"): number => {
-      const stated: IAutoMovieInstantReference | null = except[index]![field];
-      return stated === null ? 1 : momentOf(stated, ["except", index, field]);
+      const { origin, value } = except[index]!;
+      const stated: IAutoMovieInstantReference | null = value[field];
+      return stated === null ? 1 : momentOf(stated, ["except", origin, field]);
     };
     const [begin, end] = (["begin", "end"] as const).map((side): number =>
       momentOf({ type: "whole", entry, side }, []),
@@ -95,7 +102,7 @@ export function boundStatement(
     let reach: number = 0;
     bounds?.forEach(
       (
-        { after, least = -Infinity, most = Infinity, prefers = null },
+        { after, least = -Infinity, most = Infinity, prefers = null, exactZero },
         index: number,
       ): void => {
         const wish: IAutoMovieResolvedDuration["prefers"] = prefers === null || typeof prefers === "number"
@@ -108,14 +115,17 @@ export function boundStatement(
               seconds: prefers.seconds,
               power: prefers.power,
             };
+        // Resolve the preference once, including a draw. A coincident
+        // moment still has to satisfy both independently stated bounds.
+        const coincides = exactZero === true && wish === 0;
         addDuration(
           reading,
           address,
           momentOf(after, ["bounds", index, "after"]),
           to,
-          least,
-          most,
-          wish,
+          coincides ? Math.max(0, least) : least,
+          coincides ? Math.min(0, most) : most,
+          coincides ? null : wish,
         );
       },
     );
@@ -131,7 +141,7 @@ export function boundStatement(
   function boundApproach(
     approach: IAutoMovieStagingApproach | undefined,
     wish: number,
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): void {
     if (approach === undefined) return;
     const begin: number = approach.from === undefined
@@ -140,7 +150,7 @@ export function boundStatement(
     approaches(begin, 0);
     approach.own?.forEach(
       ({ from: start, later = 0, beside }, index: number): void => {
-        const own: Reading.ReadingPath = [...place, "own", index];
+        const own: AutoMovieGeometryRigReadingOperations.ReadingPath = [...place, "own", index];
         const base: number = start === undefined
           ? begin
           : momentOf(start, [...own, "from"]);
@@ -225,7 +235,7 @@ export function boundStatement(
       reading.tracks.push({ address, moments });
   }
 
-  function boundRows(value: unknown, place: Reading.ReadingPath): void {
+  function boundRows(value: unknown, place: AutoMovieGeometryRigReadingOperations.ReadingPath): void {
     if (
       typeof value !== "object" ||
       value === null ||
@@ -244,11 +254,10 @@ export function boundStatement(
         : undefined;
       if (isMoment(at)) {
         const moment: number = momentOf(at, [...place, index, "at"]);
-        bound(
-          before,
-          moment,
-          isWholeStaging(reading, before, moment) ? 0 : time,
-        );
+        if (statement.type === "path" && statement.pace.type === "keyed") {
+          if (before >= 0 && moment >= 0)
+            reading.tracks.push({ address, moments: [before, moment], ordered: 0 });
+        } else bound(before, moment, isWholeStaging(reading, before, moment) ? 0 : time);
         before = moment;
       }
       boundRows(row, [...place, index]);
@@ -257,7 +266,7 @@ export function boundStatement(
 
   function momentOf(
     moment: IAutoMovieInstantReference | IOwnEdge,
-    place:Reading.ReadingPath,
+    place:AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number {
     return findMoment(reading, entry, moment, [...segments, ...place]);
   }

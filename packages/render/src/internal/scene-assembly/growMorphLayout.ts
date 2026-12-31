@@ -27,6 +27,10 @@ export function growMorphLayout(
   grown: ReadonlyMap<string, IPartMorphSupport>,
 ): ISparseMorphLayout | undefined {
   const names: string[] = [...(current?.names ?? [])];
+  const nameIndices: Map<string, number> = new Map();
+  for (let i: number = 0; i < names.length; ++i) {
+    if (!nameIndices.has(names[i]!)) nameIndices.set(names[i]!, i);
+  }
   const added: [number, IPartMorphSupport][] = [];
   for (const [name, support] of grown) {
     let reaches: boolean = false;
@@ -36,9 +40,13 @@ export function growMorphLayout(
         carriesVertex(support.posBits, v) || carriesVertex(support.normBits, v);
     }
     if (!reaches) continue;
-    const known: number = names.indexOf(name);
-    if (known === -1) names.push(name);
-    added.push([known === -1 ? names.length - 1 : known, support]);
+    let known: number | undefined = nameIndices.get(name);
+    if (known === undefined) {
+      known = names.length;
+      names.push(name);
+      nameIndices.set(name, known);
+    }
+    added.push([known, support]);
   }
   if (added.length === 0) return undefined;
 

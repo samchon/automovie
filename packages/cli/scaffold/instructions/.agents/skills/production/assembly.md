@@ -2,57 +2,66 @@
 
 ## Film assembly
 
-Build one film per screenplay folder and repeat the [motion preflight](../motion/playback.md#before-capture) on the assembled film. In viewing order, check scenes against the screenplay for omissions, unintended repeats and shifts in audience knowledge. Carry composed cuts, pauses, transitions, titles and [control channels](../motion/shot.md#preserve-the-cue) into assembly.
+Build one film per screenplay folder. Preserve cuts, pauses, transitions, titles and [control channels](../motion/shot.md#preserve-the-cue).
+
+Repeat the [motion preflight](../motion/playback.md#before-capture) on the assembled film. In viewing order, check scenes against the screenplay for omissions, unintended repeats and shifts in audience knowledge.
 
 ## Render
 
-<!-- @reference `AutoMovieRenderVideo.planVideoEncoding`, `AutoMovieRenderVideo.DELIVERY_FORMATS`, `AutoMovieRenderProductionAacProfile` and `AutoMovieRenderMp4SrgbColour` in `@automovie/render` define the native and shipped delivery profiles; `RENDER_OPTIONS` in `@automovie/host` documents `--background` and `--passes`. -->
+Check the [delivery profile](project-context.md#the-delivery-profile) against the encoder before rendering. Choose a duration yielding whole frames at the exact frame rate. For the default full-range sRGB-tagged H.264 MP4, use positive even dimensions. For a soundtrack in this format, expect one 48 kHz stereo AAC track.
 
-Check the [delivery profile](project-context.md#the-delivery-profile) against the encoder before rendering. The default is full-range sRGB-tagged H.264 MP4 with positive even dimensions and exact frame rate. A soundtrack adds one 48 kHz stereo AAC track. Choose a duration yielding whole frames. Plan separate assembly for unsupported formats. Verify the decoded file after any conversion.
+Plan separate assembly for unsupported formats. Verify the decoded file after any conversion.
 
-Render a transparent beauty layer with `--background transparent` (or `--delivery layer`). With `--passes`, each guide keeps alpha where it drew.
+Render a transparent beauty layer with `--background transparent` or `--delivery layer`. With `--passes`, use each guide's alpha to identify drawn areas.
 
-On a new host or changed export, decode one shot across a join before scaling up. After each conversion, compare darks, highlights and color range at matched frames against the delivery renderer or graded take.
+On a new host or after an export change, decode one shot across a join before rendering more. After each conversion, compare darks, highlights and color range with the delivery renderer or graded take at matched frames.
 
 Render the full hint or direct 3D film with `pnpm run render --subject <name>` after [passage review](../motion/playback.md#passage-review). For a generated film, assemble finished takes and [composited elements](../video/diffusion/finishing.md#compositing).
 
-Leave the production untouched during rendering. Finish edits before resuming with `--checkpoint-dir`. Any file change restarts frame rendering.
+Leave the production untouched during rendering. Finish edits before resuming with `--checkpoint-dir`. Expect frame rendering to restart if checkpoint inputs changed.
 
 ### Required contact checks
 
-<!-- @reference `IAutoMovieStagingAudit` in `@automovie/interface`; `IAutoMovieRenderFilmProduction.inspectionChecks` and `IAutoMovieRenderSelectPlacedChecksContinuity` in `@automovie/render`. -->
+Declare all required contacts in staging and require a passing [motion audit](checks.md#motion-audit) before rendering. Never count undeclared contacts as audited. Include these contacts.
 
-The [motion audit](checks.md#motion-audit) judges only declared contacts. Declare these contacts in staging and require a passing audit before rendering.
-
-- each support contact of a performer or vehicle (foot, hoof, wheel, seat)
+- each support contact of a performer or vehicle
 - each attachment between an object and its carrier
 - each prop handover, with both holders
 
-For tracks spanning a cut, return `continuity` checks from `AutoMovieRenderInspection.selectPlacedChecks` in the film's `inspectionChecks`, each with `required: true`.
+For each tracked placement, including tracks spanning a cut, return `continuity` checks from `AutoMovieRenderInspection.selectPlacedChecks` in the film's `inspectionChecks`, each with `required: true`. Set displacement and rotation limits separately from required placement.
+
+For continuous steps within a shot, set `maxSpeed` in meters per shot-local second to constrain displacement and `maxAngularSpeed` in radians per shot-local second to constrain rotation. Omit a limit only if that motion is unrestricted. For extra allowance per step, set both `tolerance.distance` in meters and `tolerance.angle` in radians. Use zero for an unused allowance. Never rely on these checks across cuts or declared breaks.
+
+For a required match across a hard cut, set `IAutoMovieSequenceShot.continuity` on the incoming play. Use consecutive plays of the same scene with the same rig and no intervening transition. Preserve intentional breaks. For each check, name the staged body in `node`, choose the `component` and set the maximum change in `tolerance`.
+
+- For `translation` use meters. For `rotation` use radians. Specify `link` to check one link or omit it to check all links.
+- For `weights`, omit `link`. Set one tolerance for the greatest change across all the body's channels, each measured in its own units. Never repeat the check to select individual channels.
 
 ### Black, still and silent stretches
 
-Repair stretches flagged by delivery intent in `render-report.json`'s `findings`. Add the reported `delivery.allowances` entry only for stretches the film or soundtrack intends. Verify each in the decoded cut. Never allow encoding-induced or uncompared stretches.
+Check each stretch flagged in `render-report.json`'s `findings` against the decoded cut. Add the reported `delivery.allowances` entry only for intentional stretches. Repair the rest. Never allow stretches caused by encoding or left unchecked.
 
 ### Other deliveries
 
-<!-- @reference `readDeliveryProfile` and `readDeliveryFormat` in `@automovie/host` and `AutoMovieRenderVideo.DELIVERY_FORMATS` in `@automovie/render` define `automovie.deliveries`. -->
-
-Declare alternate outputs (web size, silent cut, editing intermediate) under `automovie.deliveries` in `package.json` with `base` (`film` or `layer`) and overrides. Render with `--delivery <name>`.
+Declare alternate outputs under `automovie.deliveries` in `package.json` with `base` (`film` or `layer`) and overrides. Render with `--delivery <name>`.
 
 - Set `audio` to `film` or `none` (`layer` accepts only `none`).
 - Use a shipped `format` (`h264`, `hevc-pq`, `prores-hq`, `av1`) or `IAutoMovieDeliveryFormat`. Omit `format` on `layer`.
-- Optional `suffix` must match the container (`.mp4` or `.mov`) when `format` is set.
-- With `format`, `crf` starts at 0 on the encoder's scale. Without `format`, x264 takes `(0, 51]`. Omit `crf` on `layer`.
+- When setting `format`, match any `suffix` to the container (`.mp4` or `.mov`).
+- With `format`, choose `crf` on the encoder's scale starting at 0. Without `format`, use `(0, 51]` for x264. Omit `crf` on `layer`.
 - List content checks to report in `checks`. Never shorten `checks` to pass one.
 
 ## Captions
 
-<!-- @reference [DCMP's captioning guidance](https://dcmp.org/learn/225-captioning-tip-sheet) on essential sounds and audience knowledge; [Netflix timed text guides](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977) on distributor and language conventions. -->
+Align captions for the accepted cut's spoken words to decoded audio. Return unapproved wording changes to their owner. Move a caption boundary to a nearby cut only if speech and reveal timing hold.
 
-Align captions of the accepted cut's spoken words to decoded audio. Return unapproved wording changes to their owner. Snap a caption boundary to a nearby cut only when speech and reveal timing hold. Include essential non-speech sounds and identify speakers using only what the audience knows then.
+Include essential non-speech sounds. Identify speakers using only what the audience knows then.
 
-Follow the delivery profile's style guide for line length, count, reading speed, duration, speaker labels, bracketed sounds and lyric markers. Deliver the required format ([WebVTT](https://www.w3.org/TR/webvtt1/), [IMSC](https://www.w3.org/TR/ttml-imsc1.2/) or SRT), burning captions in only when required. Play the captioned cut with audio to check placement against screen text, action and first and last cues.
+Follow the delivery profile's style guide for line length, count, reading speed, duration, speaker labels, bracketed sounds and lyric markers.
+
+Deliver WebVTT, IMSC or SRT as specified. Burn captions in only when required.
+
+Play the captioned cut with audio. Check placement against screen text and action, including the first and last cues.
 
 ## Handoff
 

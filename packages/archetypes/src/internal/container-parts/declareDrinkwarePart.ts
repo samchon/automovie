@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeDrinkware } from "../models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -58,7 +58,6 @@ export function declareDrinkwarePart(
     stand,
     scaled<string>(0.5, sum<string>(lower.y, upper.y)),
   );
-  const thickness: Measure = scaled<string>(0.5, size.handleDiameter);
   const bar =
     form.handle && params.handle === undefined
       ? barHandle("handle", {
@@ -67,8 +66,10 @@ export function declareDrinkwarePart(
           at: [difference<string>(waist, wall), middle, 0],
           // The fingers have the whole loop between the two posts.
           length: sum<string>(size.handleLoop, scaled<string>(2, size.handleDiameter)),
-          radius: thickness,
-          stand: sum<string>(wall, sum<string>(size.handleOpening, thickness)),
+          radius: scaled<string>(0.5, size.handleDiameter),
+          stand: sum<string>(
+            wall, sum<string>(size.handleOpening, scaled<string>(0.5, size.handleDiameter)),
+          ),
           matter,
         })
       : undefined;
@@ -240,17 +241,15 @@ function roundedOutlineDrawing(
   const rim = outline[outline.length - 1]!;
   const lip: Measure = scaled<string>(0.5, wall);
   const up: Measure = difference<string>(rim.y, lip);
-  const cut: number = 1 - Math.SQRT1_2;
-  const high: Measure = difference<string>(rim.y, scaled<string>(cut, lip));
-  const inner: Measure = difference<string>(rim.radius, wall);
   const side = outline.slice(0, -1).map(({ y, radius }) => ({ x: radius, y }));
-  return Sketch.revolve<string>([
+  return AutoMovieArchetypeSketch.revolve<string>([
     ...side,
-    { x: rim.radius, y: up },
-    { x: difference<string>(rim.radius, scaled<string>(cut, lip)), y: high },
-    { x: difference<string>(rim.radius, lip), y: rim.y },
-    { x: sum<string>(inner, scaled<string>(cut, lip)), y: high },
-    { x: inner, y: up },
+    {
+      center: { x: difference<string>(rim.radius, lip), y: up },
+      radii: { x: lip, y: lip },
+      from: 0,
+      to: 180,
+    },
     ...side.map(({ x, y }) => ({ x: difference<string>(x, wall), y })).reverse(),
     side[0]!,
   ]);

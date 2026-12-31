@@ -27,10 +27,21 @@ export interface IAutoMovieEnvironmentFurnishing {
   room: IAutoMovieEnvironmentRoomSpace;
 
   /** Floor that stays free, such as a door's swing. */
-  keepClear?: readonly IAutoMovieEnvironmentArea[];
+  keepClear?: readonly (IAutoMovieEnvironmentArea | IAutoMovieEnvironmentFurnishing.IThreshold)[];
 
   /** The pieces, in any order. */
   pieces?: readonly IAutoMovieEnvironmentPiece[];
+
+  /**
+   * Names of unfilled optional pieces. Omission or an empty list means none.
+   *
+   * After applying overrides, omit each piece that depends on an absent one
+   * through `piece`, `beside.across` or `outline.of`, directly or indirectly.
+   * A declared piece takes precedence over a conflicting absence and the
+   * compiler reports the conflict. Other unknown references and cycles remain
+   * errors. Row members have their own names and do not use this list.
+   */
+  absent?: readonly string[];
 
   /** Groups that stand many times, laid after every piece has its place. */
   rows?: readonly IAutoMovieEnvironmentPieceRow[];
@@ -44,4 +55,20 @@ export interface IAutoMovieEnvironmentFurnishing {
    * the pieces first and then each group's pieces in order.
    */
   overrides?: Readonly<Record<string, IAutoMovieEnvironmentRelationAt>>;
+}
+
+export namespace IAutoMovieEnvironmentFurnishing {
+  /** Floor to reserve across an opening's clear width, measured from its centre plane. */
+  export interface IThreshold {
+    /** Name unique among the reserved areas. */
+    readonly id: string;
+    /** Literal path of a level opening in the same layout. */
+    readonly threshold: readonly [building: string, level: string, opening: string];
+    /** Reserve toward the named side of the opening's wall. */
+    readonly side: "from" | "to";
+    /** Positive distance in metres normal to the opening. */
+    readonly depth: number;
+    /** A threshold supplies its own outline. */
+    readonly outline?: never;
+  }
 }

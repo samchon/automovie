@@ -1,8 +1,8 @@
 import type { IAutoMovieEncodePng } from "@automovie/interface";
 
+import { isSha256Digest } from "../internal/capture-stills/isSha256Digest";
 import { digestSha256Bytes } from "../internal/picture-encoding/digestSha256Bytes";
 import { encodePng } from "../internal/picture-encoding/encodePng";
-import { isRawSha256 as isRawSha256Digest } from "../internal/picture-encoding/isRawSha256";
 import { encodeUtf8Bytes } from "../internal/render-id-encoding/encodeUtf8Bytes";
 
 /** Public operations for Auto Movie Engine Picture. */
@@ -16,7 +16,7 @@ export namespace AutoMovieGeometryPicture {
    * `AutoMovieGeometrySha256DigestPattern` for prefixed content identities.
    */
   export function isRawSha256(value: unknown): value is string {
-    return isRawSha256Digest(value);
+    return isSha256Digest(value);
   }
 
   /**
@@ -26,10 +26,9 @@ export namespace AutoMovieGeometryPicture {
    * The engine runs in the viewer's browser bundle as well as in Node, so it
    * cannot reach `node:crypto`, and `SubtleCrypto` is asynchronous and absent
    * outside a secure context. The transform is therefore written out with
-   * 32-bit integer arithmetic normalized by `>>> 0`, so every platform produces
-   * the digest `createHash("sha256")` produces for the same bytes. Whole blocks
-   * are read straight from the input; only the final one or two padded blocks
-   * are copied.
+   * 32-bit integer arithmetic, so every platform produces the digest
+   * `createHash("sha256")` produces for the same bytes. Each byte is read once,
+   * straight from the input.
    *
    * @param bytes The bytes to digest; only read.
    * @returns `sha256:` followed by 64 lowercase hexadecimal digits.

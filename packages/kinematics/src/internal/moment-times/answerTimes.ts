@@ -18,7 +18,7 @@ import { hurriedRows } from "./hurriedRows";
  */
 export function answerTimes(
   { durations, tolerance }: AutoMovieKinematicsMomentTimes.IProps,
-  { inner, passed }: IMomentPlan,
+  { inner }: IMomentPlan,
   { seconds, rows, late, given, wishes }: IMomentSolution,
 ): AutoMovieKinematicsMomentTimes.IPlan {
   const missed: IAutoMovieResolvedSchedule.IMiss[] = [];
@@ -30,12 +30,10 @@ export function answerTimes(
   for (const { duration, from, to, layer, wish } of rows) {
     const { least, most }: IAutoMovieResolvedDuration = durations[duration];
     const lasts: number = seconds[to] - seconds[from];
-    const isShort: boolean = passed.has(duration) && lasts < least - tolerance;
     if (
-      isShort ||
-      ((late.has(duration) ||
-      passed.has(duration)) &&
-      lasts > most + tolerance)
+      seconds[from] < Infinity &&
+      seconds[to] < Infinity &&
+      (lasts < least - tolerance || lasts > most + tolerance)
     )
       unmet.add(duration);
     if (layer !== 1 && !late.has(duration)) continue;

@@ -23,6 +23,15 @@ export interface IDrawnRig {
     values: Float64Array,
   ) => AutoMovieGeometryRigPoseOperations.IPosedRig;
 
+  /**
+   * List the numbers of the staged coordinates that can change what is read of the rig of the
+   * model as `pose` gives it, rising. While these keep their bits, so does all that is read,
+   * whatever the others do. Some of them may change nothing.
+   */
+  readonly movers: (
+    read: AutoMovieGeometryRigPoseOperations.IRigDependency,
+  ) => readonly number[];
+
   /** Pose it by frames that were read already. Its frames are then in the axes of those. */
   readonly follow: (
     posed: AutoMovieGeometryRigPoseOperations.IPosedRig,

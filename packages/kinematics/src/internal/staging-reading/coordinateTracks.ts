@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStaging,
   IAutoMovieStagingChoice,
@@ -9,13 +9,15 @@ import type {
 
 import { bindCouplings } from "./bindCouplings";
 import { checkTracks } from "./checkTracks";
+import { expandOscillation } from "./expandOscillation";
 import { mapChanged } from "./mapChanged";
+import { writeRun } from "./writeRun";
 import { writeTracks } from "./writeTracks";
 
 /** Bind group declarations once, before ranking, unrolling or repairing their statements. */
 export function coordinateTracks(
   staging: IAutoMovieStaging,
-  report: Reading.IReadingReport,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
 ): IAutoMovieStaging {
   const path: (string | number)[] = [];
   return visit(staging);
@@ -35,6 +37,8 @@ export function coordinateTracks(
     index: number,
     list: "statements" | "before" | "after" = "statements",
   ): IAutoMovieStagingStatement {
+    if (node.type === "keys" && node.oscillation !== undefined)
+      return expandOscillation(node, report, [...path, list, index]);
     if (
       node.type !== "group" &&
       node.type !== "cycle" &&
@@ -44,7 +48,10 @@ export function coordinateTracks(
     path.push(list, index);
     let result: IAutoMovieStagingStatement = node;
     if (node.type === "group") {
-      const inside: IAutoMovieStagingGroup = visit(node);
+      const visited: IAutoMovieStagingGroup = visit(node);
+      const inside: IAutoMovieStagingGroup = visited.run === undefined
+        ? visited
+        : writeRun(visited, visited.run, report, [...path, "run"]);
       const group: IAutoMovieStagingGroup = inside.bindings === undefined
         ? inside
         : bindCouplings(inside, inside.bindings, report, [...path, "bindings"]);

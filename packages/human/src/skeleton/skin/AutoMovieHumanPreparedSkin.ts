@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
@@ -146,6 +147,20 @@ export namespace AutoMovieHumanPreparedSkin {
     size?: number,
     factories?: IAutoMovieHumanPartFactories,
   ): IDressedModel {
-    return dressHumanSkin(prepared, author, size, factories);
+    const dressed = dressHumanSkin(prepared, author, size, factories);
+    if (dressed.model === prepared.model) return dressed;
+    const made = AutoMovieGeometryModel.assembleModel(dressed.model);
+    if (!made.value)
+      throw new RangeError("No part of the appearance could be assembled.", { cause: made });
+    return {
+      ...dressed,
+      model: made.value,
+      findings: [
+        ...dressed.findings,
+        ...[...made.success ? [] : made.errors, ...made.warnings ?? []].map(({ segments, reason }) => ({
+          path: segments.join("."), reason,
+        })),
+      ],
+    };
   }
 }

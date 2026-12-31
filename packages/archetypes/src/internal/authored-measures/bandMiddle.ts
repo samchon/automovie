@@ -1,4 +1,7 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { scaled } from "./scaled";
+import { sum } from "./sum";
 
 /**
  * The size that a part takes from a published band where its author states none.
@@ -9,6 +12,9 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
  * @param band The published band.
  * @returns The middle of the band in its own unit.
  */
-export function bandMiddle({ minimum, maximum }: IAutoMovieModelBand): number {
-  return (minimum + maximum) / 2;
+export function bandMiddle({
+  minimum,
+  maximum,
+}: IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>): IAutoMovieModelDeclaration.IArithmetic<never> {
+  return scaled<never>(0.5, sum<never>(minimum, maximum));
 }

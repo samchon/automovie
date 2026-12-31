@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import type { AutoMovieArchetypeFloorHazardPatch } from "../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 
 /**
  * A sign's cap, bar and warning where the author states none. The sizes are

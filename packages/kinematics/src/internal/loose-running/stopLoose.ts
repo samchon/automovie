@@ -27,8 +27,14 @@ export function stopLoose(
 ): readonly ILooseCourse[] {
   let byMembers: Map<string, ILooseRequest> | undefined;
   return loose.map((course) => {
-    const ended: readonly ILooseRun[] = course.runs.filter(({ interval }) => interval.end <= second);
-    const across: ILooseRun | undefined = course.runs.find(({ interval }) => interval.start < second && second < interval.end);
+    const ended: ILooseRun[] = [];
+    let across: ILooseRun | undefined;
+    for (let i: number = 0; i < course.runs.length; ++i) {
+      const run: ILooseRun = course.runs[i]!;
+      if (run.interval.end <= second) ended.push(run);
+      else if (across === undefined && run.interval.start < second && second < run.interval.end)
+        across = run;
+    }
     if (across === undefined) return { ...course, stopped: ended };
     // The same members can be released again. Only their request across
     // this cut can have produced the crossing run.

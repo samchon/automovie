@@ -12,11 +12,12 @@ export function durabilityOfEdges(
   for (const edge of edges) {
     if (edge.inner.length > 0) return 0;
     if (edge.type === "input") {
-      const colon: number = edge.collection.indexOf(":");
-      const length: number = Number(edge.collection.slice(0, colon));
-      const type: string = edge.collection.slice(colon + 1, colon + 1 + length);
-      const next: 0 | 1 | 2 = durabilityOf(type, kinds);
-      if (next < tier) tier = next;
+      if (edge.durability === undefined) {
+        const colon: number = edge.collection.indexOf(":");
+        const length: number = Number(edge.collection.slice(0, colon));
+        edge.durability = durabilityOf(edge.collection.slice(colon + 1, colon + 1 + length), kinds);
+      }
+      if (edge.durability < tier) tier = edge.durability;
     } else if (edge.record.durability < tier) {
       tier = edge.record.durability as 0 | 1 | 2;
     }

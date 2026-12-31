@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeSledgehammer.ts#AutoMovieArchetypeSledgehammer.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeSledgehammer.part` delegates once to `src/internal/templates/props-equipment/hand-prop-parts/declareSledgehammerPart.ts` with `params` and `REFERENCE`. `declareSledgehammerPart` selects `kind` (`"sledgehammer"` default or `"pickaxe"`), resolves `form = params.form ?? SLEDGEHAMMER_FORMS[kind]`, `base = DEFAULTS[kind]`, `ref = reference[kind]` and `colors` over `SLEDGEHAMMER_COLORS`, and preserves `ref.headMass`/`ref.mass` only when `unchanged` (no free size, pick-shape or form override was given). Using only symbolic `MEASURE` expressions, the `pick` branch builds the lofted `ARMS` head with quadratic droop offset `times(times(out, out), droop)` and the non-pick branch builds a `boxPiece` head; both emit the `handle` `rodPiece` with `HICKORY_HANDLE_DENSITY`, dress pieces via `dressPieces` with `FITTING_DETAILS.sledgehammer`, and publish `face` and `grip` (`bodyGrip`) through `declareObjectPart`. All helpers belong to `src/internal/templates/props-equipment/`, `@automovie/interface`, public primitives and public templates without cycles or cross-builder private imports. Inactive head branch is omitted; no local domain calculation, solver, tolerance, random draw or store runs. Faulty values pass unchanged to the compiler and engine owners, which evaluate geometry, mass and clearance.
+
+- satisfied: true

@@ -15,7 +15,7 @@ import { tintHumanSkinMark } from "./tintHumanSkinMark";
  * are divided, as the drawn skin interpolates its own, so a patch that ends at
  * one colour on two regions keeps it on the way from one to the other.
  *
- * @param layers The marks.
+ * @param layers The marks and their emitted counts, when known. Empty slots retain their stream index.
  * @param pigmentation The authored pigments, or undefined for the prepared skin,
  *   whose regions are unknown.
  * @param paint The person's skin, or undefined without one.
@@ -26,7 +26,7 @@ import { tintHumanSkinMark } from "./tintHumanSkinMark";
  * @returns One per layer, and the largest ratio of each at any vertex.
  */
 export function prepareHumanSkinMarkTints(
-  layers: readonly Pick<IHumanSkinMarkLayer, "ink">[],
+  layers: readonly (Pick<IHumanSkinMarkLayer, "ink"> & { readonly count?: number })[],
   pigmentation: IAutoMovieHumanPigmentation | undefined,
   paint: Pick<IHumanSkinPaint, "base" | "factors" | "vertices"> | undefined,
   cover: (
@@ -37,7 +37,12 @@ export function prepareHumanSkinMarkTints(
 ): { readonly tints: readonly IHumanSkinMarkTint[]; readonly most: readonly (readonly [number, number, number])[] } {
   const tints: IHumanSkinMarkTint[] = [];
   const most: (readonly [number, number, number])[] = [];
-  for (const { ink } of layers) {
+  for (const { ink, count } of layers) {
+    if (count === 0) {
+      tints.push({ ratio: NEUTRAL, local: null });
+      most.push(NEUTRAL);
+      continue;
+    }
     const ratio: readonly [number, number, number] = tintHumanSkinMark(
       ink,
       pigmentation,
@@ -99,6 +104,8 @@ export function prepareHumanSkinMarkTints(
   }
   return { tints, most };
 }
+
+const NEUTRAL: readonly [number, number, number] = [1, 1, 1];
 
 /** Relative error of the vertex factors, which are single precision. */
 const SAME: number = 1e-6;

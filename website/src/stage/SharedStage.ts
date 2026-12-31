@@ -32,6 +32,9 @@ export namespace SharedStage {
      * @returns Whether the picture changed since the last draw.
      */
     tick(now: number): boolean;
+
+    /** Main-thread time in milliseconds immediately after the canvas copy. */
+    onDrawn?(copied: number): void;
   }
 
   /** The renderer's canvas grows to the largest view and never shrinks. */
@@ -207,5 +210,6 @@ export namespace SharedStage {
       width,
       height,
     );
+    view.onDrawn?.(performance.now());
   }
 }

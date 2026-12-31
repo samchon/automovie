@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
+import type { AutoMovieArchetypeMagazine } from "../models/weapons/AutoMovieArchetypeMagazine";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -188,10 +188,10 @@ export function declareMagazine(
           { y: 0, outer: round },
           { y: difference(roundLength, nose), outer: round },
           {
-            y: difference(roundLength, scaled(1 - ogive.along, nose)),
+            y: difference(roundLength, scaled(difference<Dimension>(1, ogive.along), nose)),
             outer: sum(
               scaled(ogive.closed, tip),
-              scaled(1 - ogive.closed, round),
+              scaled(difference<Dimension>(1, ogive.closed), round),
             ),
           },
           { y: roundLength, outer: tip },

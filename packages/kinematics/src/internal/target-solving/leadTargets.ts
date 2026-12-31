@@ -13,6 +13,7 @@ import { holdFindings } from "../leg-solving/holdFindings";
 import { tellWork } from "../leg-solving/tellWork";
 import { valueOrBefore } from "../leg-solving/valueOrBefore";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { solvedPrefix } from "../span-correcting/solvedPrefix";
 import { repeatSolve } from "../span-recalling/repeatSolve";
 import { turnStrikes } from "../strike-resolving/turnStrikes";
 import { layWayJoints } from "../way-playing/layWayJoints";
@@ -24,10 +25,15 @@ import { assumeApproaches } from "./assumeApproaches";
 import { carryPlaced } from "./carryPlaced";
 import { findTargets } from "./findTargets";
 import { fitRates } from "./fitRates";
+import { indexArrivals } from "./indexArrivals";
 import { layApproaches } from "./layApproaches";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
 import { prepareMovement } from "./prepareMovement";
+import { preparePeakShapes } from "./preparePeakShapes";
+import { preparePostures } from "./preparePostures";
+import { prepareTargetBodies } from "./prepareTargetBodies";
+import type { prepareTargetTimes } from "./prepareTargetTimes";
 import { rankTargets } from "./rankTargets";
 import { straightWays } from "./straightWays";
 import { trackAnswers } from "./trackAnswers";
@@ -54,6 +60,7 @@ import { weighTargets } from "./weighTargets";
  * @param initial The movement with everything that earlier steps have finished.
  * @param earlier What the steps before this one have solved, for a hold that goes on from them.
  * @param heard Where masses go at the second of a target, by a movement that was led through these targets before.
+ * @param times The sweep of this clock, shared by the steps of a play. Absent, this step makes its own.
  */
 export function leadTargets(
   declared: ITimed,
@@ -61,12 +68,13 @@ export function leadTargets(
   step: number,
   earlier: readonly ISolvedKnot[] = [],
   heard: ReadonlyMap<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> = new Map(),
+  times?: prepareTargetTimes.ITimes,
 ): ILed {
   const { movement: start, targets: found } = layWayJoints(
     declared,
     initial,
     step,
-    findTargets(declared, step),
+    findTargets(declared, step, times),
   );
   if (found.length === 0)
     return {
@@ -124,17 +132,25 @@ export function leadTargets(
   ): readonly AutoMovieKinematicsPoseSolve.IMassPlace[] => {
     const known: readonly AutoMovieKinematicsPoseSolve.IMassPlace[] = heard.get(second) ??
       [];
+    const extra: readonly AutoMovieKinematicsPoseSolve.IMassPlace[] = weighed.get(second) ??
+      [];
+    if (known.length === 0) return extra;
+    if (extra.length === 0) return known;
+    const seen: Set<number> = new Set();
+    for (let i: number = 0; i < known.length; ++i) {
+      const group = known[i]!.bodies;
+      for (let j: number = 0; j < group.length; ++j) seen.add(group[j]!);
+    }
     return [
       ...known,
-      ...(weighed.get(second) ?? []).filter(({ bodies }) => !known.some((one) => one.bodies.some((
-        body,
-      ) => bodies.includes(body)))),
+      ...extra.filter(({ bodies }) => !bodies.some((body) => seen.has(body))),
     ];
   };
   /** Bodies whose mass was moved before any pose, so that nothing of their first way is left. */
   const moved: ReadonlySet<number> = new Set(
     Array.from(movedChanged.values()).flat(),
   );
+  const participants = targetBodies(timed, start, found, moved, heard, weighed);
   let movement: IMovement = start;
   let targets: readonly IPosedTarget[] = [];
   let plans: readonly IApproachPlan[] = [];
@@ -143,6 +159,7 @@ export function leadTargets(
   // Only the last ways are played, so what an earlier laying tells goes with it.
   let release: () => void = () => undefined;
 
+  const shapeOf = preparePeakShapes(timed.passes);
   const lay = (): IAutoMovieStagingResult<null> => {
     const held: ReturnType<typeof holdFindings> = holdFindings(timed);
     const laid: ReturnType<typeof layApproaches> = layApproaches(
@@ -155,6 +172,7 @@ export function leadTargets(
         ? undefined
         : { changed: movedChanged, pieces: movedPieces },
       movement === start ? undefined : movement,
+      shapeOf,
     );
     if (!laid.success) return laid;
     ({ movement, beyond } = laid.value);
@@ -172,6 +190,7 @@ export function leadTargets(
   for (let pass: number = 0; pass <= last; ++pass) {
     const posed: IPosedTarget[] = [...targets];
     const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
+    const postures = preparePostures(staging, targets, earlier, solved, posed);
     let shared: ReturnType<typeof prepareMovement> | undefined;
     const read: readonly IAutoMovieResolvedPieces[] = movedPieces === null
       ? movement.pieces
@@ -184,13 +203,12 @@ export function leadTargets(
         read,
       );
       const masses: ReturnType<typeof weightsAt> = weightsAt(target.second);
+      const caught = arrivals.get(target.second);
       const walking: ReadonlySet<number> | undefined = movedPieces === null
         ? undefined
-        : new Set(
-            [...moved].filter(
-              (body) => !arrivals.get(target.second)?.includes(body),
-            ),
-          );
+        : !caught?.length
+          ? moved
+          : new Set([...moved].filter((body) => !caught.includes(body)));
       const solve = (at: ITimed): ReturnType<typeof poseTarget> => tellWork(
         staging.staging.id,
         "pose",
@@ -200,7 +218,7 @@ export function leadTargets(
         () =>
           poseTarget(
             at,
-            { ...movement, pieces: read, placed: pieces },
+            { ...movement, pieces: read, placed: pieces, participants },
             target,
             targets,
             solved,
@@ -211,7 +229,11 @@ export function leadTargets(
               : undefined,
             walking,
             earlier,
+            postures,
           ),
+        at.passes.progress === undefined
+          ? {}
+          : { __automovieMotionProgress: at.passes.progress },
       );
       const one: ReturnType<typeof poseTarget> = !answers || !replay
         ? solve(timed)
@@ -227,6 +249,7 @@ export function leadTargets(
                   ...key,
                   step,
                   target,
+                  participants,
                   masses,
                   walking,
                   earlier,
@@ -278,29 +301,43 @@ export function leadTargets(
   }
 
   const fitted: IPosedTarget[] = [...targets];
+  const slots = indexArrivals(plans);
+  // Rates read the same position pass until every arrival has been fitted.
+  // No speed question means no array of knots or moment index.
+  let positions: ReturnType<typeof solvedPrefix> | undefined;
+  const positionsOf = () => {
+    positions ??= solvedPrefix(targets.map(({ knot }) => knot));
+    return positions;
+  };
   for (const index of targets.keys()) {
     if (handedBack.has(index)) continue;
-    const one = madeOr(
-      fitRates(timed, movement, targets, plans, index, start.pieces),
-      {
-        target: targets[index]!,
-        plans,
-      },
+    const rates = fitRates(
+      timed, movement, targets, plans, index, start.pieces, slots(index), shapeOf, positionsOf, participants,
     );
-    fitted[index] = one.target;
+    const one = madeOr(rates, { target: targets[index]!, plans });
+    fitted[index] = rates.success && !rates.warnings?.length
+      ? one.target
+      : { ...one.target, reported: true };
     ({ plans } = one);
   }
-  if (fitted.some((one, index) => one !== targets[index])) {
-    targets = fitted;
-    madeOr(lay(), null);
-  }
+  const changed = fitted.some((one, index) => one.knot !== targets[index]!.knot);
+  targets = fitted;
+  if (changed) madeOr(lay(), null);
   // Each laying writes the movement itself, so the answer here is the one that is there already.
   madeOr(
-    straightWays(timed, movement, targets, plans, (poses) => {
-      passed = poses;
-      const laid: IAutoMovieStagingResult<null> = lay();
-      return laid.success ? { success: true, value: movement } : laid;
-    }),
+    straightWays(
+      timed,
+      movement,
+      targets,
+      plans,
+      (poses) => {
+        passed = poses;
+        const laid: IAutoMovieStagingResult<null> = lay();
+        return laid.success ? { success: true, value: movement } : laid;
+      },
+      shapeOf,
+      participants,
+    ),
     movement,
   );
   const assumed = madeOr(assumeApproaches(timed, movement, targets, plans), []);
@@ -315,6 +352,39 @@ export function leadTargets(
 }
 
 /**
+ * All ranks of the step share their solved knots. Keep the same bodies
+ * throughout, including holders, named moments and fixed frame owners.
+ * An undeclared touch can connect components that the staging separates.
+ */
+function targetBodies(
+  timed: ITimed,
+  movement: IMovement,
+  targets: readonly ITarget[],
+  moved: ReadonlySet<number>,
+  ...places: readonly ReadonlyMap<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]>[]
+): Int32Array | undefined {
+  const count = timed.staging.bodies.length;
+  if (count < 2 || timed.touches?.length) return undefined;
+  const used = new Set(moved);
+  const statements = new Set<number>();
+  for (const target of targets) {
+    for (const { body } of target.open) used.add(body);
+    for (const body of target.roots) used.add(body);
+    for (const number of target.statements) statements.add(number);
+    for (const bySecond of places)
+      for (const { bodies } of bySecond.get(target.second) ?? [])
+        for (const body of bodies) used.add(body);
+  }
+  for (const { bodies } of movement.masses)
+    for (const body of bodies) used.add(body);
+  for (const { a, b } of movement.gaps ?? []) {
+    used.add(a.body);
+    used.add(b.body);
+  }
+  return (timed.targetBodies ?? prepareTargetBodies())(timed, used, statements);
+}
+
+/**
  * An isolated slide passing an instantaneous place has one outgoing
  * rate, that of its continuing base. Take it before the first laying.
  * A hold, a prescribed speed or another unknown needs the full rate solve.
@@ -326,6 +396,7 @@ function handBack(
   target: IPosedTarget,
 ): IPosedTarget | null {
   const { second, knot, statements, laid } = target;
+  if (target.reported || knot.parts.some(({ stopped }) => stopped !== "settled")) return null;
   if (freedom === "root" || until !== second || statements.length !== 1 || laid.length !== 1 ||
     laid[0]!.root || laid[0]!.coordinates.length !== 1 || knot.before || knot.carried?.length ||
     knot.asked.length !== 1 || knot.asked[0]!.statements.length !== 1 || knot.asked[0]!.statements[0] !== statements[0]) return null;

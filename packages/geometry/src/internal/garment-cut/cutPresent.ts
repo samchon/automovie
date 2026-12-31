@@ -1,7 +1,9 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
+import type { ICutSource } from "./ICutSource";
+
 export function cutPresent(
-  values: ReadonlyMap<string, number>,
+  values: ICutSource<number>,
   condition?: IAutoMovieGarmentDeclaration.IPresence,
 ): boolean {
   if (!condition) return true;

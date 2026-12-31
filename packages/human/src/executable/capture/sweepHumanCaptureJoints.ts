@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type { IAutoMovieRigPose, IAutoMovieSkinRig } from "@automovie/interface";
 
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
@@ -24,7 +24,7 @@ import { listHumanClinicalJoints } from "./listHumanClinicalJoints";
 export function sweepHumanCaptureJoints(
   skin: Pick<IAutoMovieSkinRig, "rig" | "readings">,
 ): IHumanCapturePoseEntry[] {
-  const rig: RigPose.INumberedRig = RigPose.numberRig(skin.rig);
+  const rig: AutoMovieGeometryRigPoseOperations.INumberedRig = AutoMovieGeometryRigPoseOperations.numberRig(skin.rig);
   const entries: IHumanCapturePoseEntry[] = [];
   for (const { bone, axes, state } of listHumanClinicalJoints(skin))
     for (const { id, least, most } of axes) {
@@ -53,8 +53,8 @@ export function sweepHumanCaptureJoints(
   return entries;
 }
 
-function admits(rig: RigPose.INumberedRig, values: readonly IAutoMovieRigPose.IValue[]): boolean {
-  return RigPose.checkRigPose(rig, { values }).every((fault) =>
+function admits(rig: AutoMovieGeometryRigPoseOperations.INumberedRig, values: readonly IAutoMovieRigPose.IValue[]): boolean {
+  return AutoMovieGeometryRigPoseOperations.checkRigPose(rig, { values }).every((fault) =>
     fault.reason !== "root" && fault.taken !== null && Math.abs(fault.value - fault.taken) <= ROUNDING);
 }
 

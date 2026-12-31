@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 import type { IPassChoice } from "./IPassChoice";
 import type { IReading } from "./IReading";
@@ -22,7 +22,7 @@ import type { IReadingScope } from "./IReadingScope";
  */
 export function findEntry(
   { report }: IReading,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   scope: IReadingScope,
   name: string,
   { pass, later }: IPassChoice = {},
@@ -70,7 +70,7 @@ export function findEntry(
       cycles = cyclesOf(scopes, steps[++step]!);
     }
     if (cycles.length > 1) {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "ambiguous",
         segments,
         value: name,
@@ -85,7 +85,7 @@ export function findEntry(
     const number: number = pass < 0 ? passes.length + pass : pass;
     const found: IReadingScope | undefined = passes[number];
     if (found === undefined) {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "range",
         segments: [...segments.slice(0, -1), "pass"],
         value: pass,
@@ -180,7 +180,7 @@ export function findEntry(
   }
 
   function lost(what: string): null {
-    Reading.refuseName(
+    AutoMovieGeometryRigReadingOperations.refuseName(
       report,
       segments,
       name,
@@ -203,8 +203,8 @@ export function findEntry(
     reason: string,
     fix: string,
   ): void {
-    const place: Reading.ReadingPath = [...segments.slice(0, -1), field];
-    Reading.addFinding(report, {
+    const place: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments.slice(0, -1), field];
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "unsupported",
       segments: place,
       value,

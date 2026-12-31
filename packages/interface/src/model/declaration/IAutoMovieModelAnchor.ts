@@ -76,6 +76,10 @@ export interface IAutoMovieModelAnchor {
    * A joint or site whose frame is the starting frame. Beside a `part` that is an
    * `assembly`, a name this model does not declare is one of the assembled
    * model's, at rest.
+   *
+   * Joints and sites share one lookup namespace here (as in `loop` couplings,
+   * landmark sources and `frame` symmetries), so a joint and a site must not
+   * reuse the same name when referenced through `contact`.
    */
   contact?: string;
 

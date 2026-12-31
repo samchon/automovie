@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
+import { AutoMovieArchetypeSelfieStick } from "../../templates/props/AutoMovieArchetypeSelfieStick";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { facingPromise } from "./internal/facingPromise";
@@ -13,9 +13,10 @@ const R = AutoMovieArchetypeSelfieStick.REFERENCE;
 type Changes = Partial<Omit<AutoMovieArchetypeSelfieStick.IParams, "location" | "id">>;
 
 const stick = (changes: Changes = {}) =>
-  AutoMovieArchetypeSelfieStick.create({
+  AutoMovieArchetypeSelfieStick.part({
     ...R,
     ...changes,
+    kg: changes.mass ?? R.mass,
   });
 
 /** Height of the phone's seat on the closed stick. */

@@ -1,8 +1,9 @@
-import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import type { AutoMovieArchetypeHairCare } from "../models/props/household/AutoMovieArchetypeHairCare";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IHairbrushHead } from "./IHairbrushHead";
+import { bristleStation } from "./bristleStation";
 import { declareHairbrushPin } from "./declareHairbrushPin";
 
 /**
@@ -18,12 +19,11 @@ export function declarePaddleHead(
   form: AutoMovieArchetypeHairCare.IPaddleBuild,
   colors: Readonly<Record<AutoMovieArchetypeHairCare.PaddleColored, string>>,
 ): IHairbrushHead {
+  const stations = bristleStation(counts.length);
   const columns = counts.map((count, index) => ({
     id: `bristle${index + 1}`,
-    share:
-      counts.length === 1
-        ? 0
-        : (form.field / 2) * ((2 * index) / (counts.length - 1) - 1),
+    // One column is centred. The outer two span the stated fraction of the paddle.
+    share: scaled<never>(form.field, stations.at(index)),
     count,
   }));
   const handleLength = quantity<Dimension>("handleLength");
@@ -69,9 +69,9 @@ export function declarePaddleHead(
         shape: {
           type: "ellipsoid",
           radii: {
-            x: scaled(form.cushion / 2, headWidth),
+            x: scaled(scaled<never>(0.5, form.cushion), headWidth),
             y: dome,
-            z: scaled(form.cushion / 2, headLength),
+            z: scaled(scaled<never>(0.5, form.cushion), headLength),
           },
         },
         color: colors.cushion,
@@ -112,7 +112,7 @@ export function declarePaddleHead(
         part: "cushion",
         offset: { y: sum(top, quantity<Dimension>("bristleRadius")) },
       },
-      width: scaled(form.field, headWidth),
+      width: stations.width<Dimension>(scaled(form.field, headWidth), quantity<Dimension>("bristleRadius")),
       depth: scaled(form.face, headLength),
     },
   };

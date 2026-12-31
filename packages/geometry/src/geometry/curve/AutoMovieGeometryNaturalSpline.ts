@@ -17,7 +17,9 @@ import { AutoMovieGeometryPeriodicCubic } from "./AutoMovieGeometryPeriodicCubic
  */
 export namespace AutoMovieGeometryNaturalSpline {
   /**
-   * Solve the tridiagonal system of the knot curvatures. Fewer than two knots
+   * Solve the knot curvatures and retain the left tangent of each span.
+   * The result owns its knot snapshot. Keep all its arrays unchanged.
+   * Fewer than two knots
    * return zero curvatures; duplicate adjacent knots divide by zero and yield
    * non-finite curvatures.
    *
@@ -90,7 +92,8 @@ export namespace AutoMovieGeometryNaturalSpline {
    *
    * Its knot curvatures `M` solve `M[j-1] + 4 M[j] + M[j+1] = 6 (y[j+1] - 2
    * y[j] + y[j-1]) / h^2` round the cycle, `h = 2 pi / m`. One run
-   * forward and one run back round the cycle solve them.
+   * forward and one run back round the cycle solve them. Values so large that
+   * the solve or a reading could leave binary64 throw.
    *
    * @param values The values at the `m >= 3` phases.
    * @returns The spline as a function of phase, radians, any real.

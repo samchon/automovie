@@ -8,27 +8,20 @@
 // `next build` reads the index and copies `public/`. A person whose skin or
 // underwear fails is left out. Without a name everybody is built in order.
 // Name people to build only those.
-import type { IAutoMovieHumanParameters, IAutoMovieModel } from "@automovie/interface";
-import { execFileSync } from "node:child_process";
+import type { IAutoMovieModel } from "@automovie/interface";
 import fs from "node:fs";
 import path from "node:path";
 
 import type { IPerson } from "../src/people/IPerson";
 import { preparePerson } from "../src/people/preparePerson";
-import { requireAdult } from "../src/people/requireAdult";
+import { type IPerformer, personEntry, readCast } from "../src/people/readCast";
+import { reportSiteFailure } from "../src/smoke/siteFailure";
 import { bake } from "./bake";
 
 /** Whom the page offers, in its order, from the example cast of the Human package. */
 const OFFERED: readonly string[] = ["hana", "caio", "imani", "jun", "olivia", "kojo"];
 
 const FOLDER: string = path.join(process.cwd(), "public/baked/people");
-
-interface IPerformer {
-  readonly id: string;
-  readonly name: string;
-  readonly massKg: number;
-  readonly parameters: IAutoMovieHumanParameters;
-}
 
 async function main(): Promise<void> {
   const only: readonly string[] = process.argv.slice(2);
@@ -40,41 +33,29 @@ async function main(): Promise<void> {
   fs.writeFileSync(path.join(FOLDER, "index.json"), JSON.stringify(whole));
 }
 
-function readCast(ids: readonly string[]): readonly IPerformer[] {
-  return JSON.parse(execFileSync(
-    process.execPath,
-    ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/cast.ts", ...ids],
-    { cwd: path.resolve(process.cwd(), "../packages/human"), encoding: "utf8" },
-  ));
-}
-
 /** What the page says about a finished person. Its file stands beside theirs. */
 function entryOf(id: string): string {
   return path.join(FOLDER, `${id}.json`);
 }
 
-async function build({ id, name, massKg, parameters }: IPerformer): Promise<void> {
+async function build(performer: IPerformer): Promise<void> {
   const started: number = Date.now();
-  const { ageYears, anatomy: { sex, stature } } = parameters.body;
-  if (ageYears === undefined || stature === undefined || (sex !== "female" && sex !== "male"))
-    throw new Error(`${name} needs an age, a sex and a height`);
+  const { id, massKg, parameters } = performer;
   fs.rmSync(entryOf(id), { force: true });
   fs.rmSync(path.join(FOLDER, `${id}.bin`), { force: true });
-  requireAdult(ageYears, name);
-  const { value, errors, failed } = preparePerson({ id, massKg, sex, parameters });
+  const person = personEntry(performer);
+  const { value, errors, failed } = preparePerson({ id, massKg, sex: person.sex, parameters });
   for (const { path: at, reason } of errors) console.error(`  ${id}: ${at}: ${reason}`);
-  const took: string = `${((Date.now() - started) / 1000).toFixed(1)} s`;
+  const elapsed = (): string => `${((Date.now() - started) / 1000).toFixed(1)} s`;
   if (value === null) {
+    reportSiteFailure({ type: "person", index: OFFERED.indexOf(id), stage: failed.stage, findings: errors });
     console.error(`${id} failed at ${failed.stage}`, JSON.stringify(failed.measurement ?? null));
-    console.log(`${id}: left out after ${took}`);
+    console.log(`${id}: left out after ${elapsed()}`);
     return;
   }
   const size: number = await bake<IAutoMovieModel>("people", id, value);
-  const person: IPerson = {
-    id, name, sex, age: Math.round(ageYears), height: Math.round(stature / 10), weight: Math.round(massKg),
-  };
   fs.writeFileSync(entryOf(id), JSON.stringify(person));
-  console.log(`${id}: ${size} KiB, built in ${took}`);
+  console.log(`${id}: ${size} KiB, built in ${elapsed()}`);
 }
 
 main().catch((error: unknown): void => {

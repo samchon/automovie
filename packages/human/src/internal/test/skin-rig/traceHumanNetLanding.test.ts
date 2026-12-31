@@ -25,7 +25,12 @@ test("a corner separates the interpolated normal, the spread, the projection and
   assert.throws(() => landing.trace.land(2, [0, 0, 0], [0, 0, 1], 0, 0, 0, [0, 0, 0], [0, 0, 0], [0, 0, 1]),
     /Unexpected landing/u);
   assert.equal(landing.count(), 3);
-  const { corners, landedDots } = landing.face([0, 1, 2], final);
+  const normals = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, -1);
+  const { corners, landedDots, positionsOnly, normalsOnly, openedDots } = landing.face([0, 1, 2], final, normals);
+  // The first point rises 2 mm, changing the area vector from (0,0,1) to (2,2,1).
+  assert.deepEqual(positionsOnly, [-1, 1, 1]);
+  assert.deepEqual(normalsOnly, [0, 0, -1]);
+  assert.deepEqual(openedDots, [2, 2, -1]);
   // One cross product and one projection of unit axes.
   assert.ok(landedDots.every((dot, i) => nclose(dot, i === 0 ? -1 : 1, 2 * Number.EPSILON)));
   const first = corners[0]!;
@@ -40,6 +45,7 @@ test("a corner separates the interpolated normal, the spread, the projection and
   const other = landing.read(3, final);
   assert.deepEqual(other.normal, [-1, 0, 0]);
   assert.deepEqual(other.point, [-2, 4, 0]);
+  assert.deepEqual([0, 1, 2].map((axis) => landing.coordinate(3, axis)), [-2, 4, 0]);
   assert.equal(other.independent, 0);
   assert.deepEqual(other.firstCrossing?.holds, [0.75, 1]);
   assert.equal(corners[2]!.firstCrossing, null);

@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
-  AutoMovieGeometryOutwardIntervalOperations as Interval,
+  AutoMovieGeometryExactPolynomialsOperations,
+  AutoMovieGeometryOutwardIntervalOperations,
   AutoMovieGeometrySortedSearchOperations,
 } from "@automovie/geometry";
 import type {
@@ -37,10 +37,10 @@ export function sourceFollower(
   borders: readonly ILeadBorder[] | ((
     leader: Float64Array,
     duration: number,
-  ) => readonly Polynomial.IGridRoot[]),
+  ) => readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[]),
   plane: (values: readonly number[], change?: number) => ILeadPlane,
   interval: IAutoMovieMotionInterval,
-  columnRange?: (curve: Float64Array, duration: number) => Interval.IOutwardInterval,
+  columnRange?: (curve: Float64Array, duration: number) => AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval,
 ): IMeasureSource {
   const body: IAutoMovieStagedBody = motion.bodies[number]!;
   const leading = (second: number): readonly Float64Array[] => leaders.map(
@@ -57,7 +57,7 @@ export function sourceFollower(
   const crossings: readonly number[] = knots.slice(1).flatMap((to, index) => {
     const from: number = knots[index]!;
     const cubics: readonly Float64Array[] = leading(from);
-    const roots: readonly Polynomial.IGridRoot[] = typeof borders === "function"
+    const roots: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] = typeof borders === "function"
       ? borders(cubics[0]!, to - from)
       : borders.flatMap(({ weights, value }) => {
           const mixed: Float64Array = Float64Array.from([0, 1, 2, 3], (power) =>
@@ -66,10 +66,10 @@ export function sourceFollower(
               0,
             ),
           );
-          return Polynomial.encloseCubicLevel(mixed, to - from, value).interior;
+          return AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(mixed, to - from, value).interior;
         });
     return roots.flatMap((root) => {
-      const absolute: Polynomial.IGridRoot = Polynomial.projectCubicRoot(root, from);
+      const absolute: AutoMovieGeometryExactPolynomialsOperations.IGridRoot = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot(root, from);
       const low: number = Math.max(from, absolute.start);
       const high: number = Math.min(to, absolute.end);
       if (low >= high) return low > from && low < to ? [low] : [];
@@ -143,7 +143,7 @@ export function sourceFollower(
       );
       try {
         const [a, b] = columnRange(leading(start)[0]!, duration);
-        const [least, most] = Interval.addOutwardIntervals([min, max], [-b, -a]);
+        const [least, most] = AutoMovieGeometryOutwardIntervalOperations.addOutwardIntervals([min, max], [-b, -a]);
         return {
           ...first, last: last.first,
           least: Math.min(first.first, last.first, least),
@@ -174,7 +174,7 @@ export function sourceFollower(
       if (range.type === "open") return [-Infinity, Infinity];
       const { min, max } = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(bound, 0, end - start);
       try {
-        return Interval.addOutwardIntervals([range.least, range.most], [-max, -min]);
+        return AutoMovieGeometryOutwardIntervalOperations.addOutwardIntervals([range.least, range.most], [-max, -min]);
       } catch (error) {
         // The difference may overflow even with two representable ranges.
         if (!(error instanceof Error && error.message === "ordered enclosure is not representable")) throw error;

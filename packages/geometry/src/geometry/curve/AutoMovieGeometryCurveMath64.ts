@@ -58,8 +58,8 @@ export namespace AutoMovieGeometryCurveMath64 {
    * extrapolation is not clamped.
    */
   export function mix(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
     t: number,
   ): AutoMovieVector3Tuple {
     return implementation.mix(a, b, t);
@@ -68,13 +68,14 @@ export namespace AutoMovieGeometryCurveMath64 {
   /**
    * Convert endpoint values and derivatives to cubic Bernstein coefficients
    * using the supplied positive physical or phase interval dy. Derivatives are
-   * with respect to that interval's chart, not the unit cubic parameter.
+   * with respect to that interval's chart, not the unit cubic parameter. The
+   * four controls are fresh triples.
    */
   export function hermite(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-    da: AutoMovieVector3Tuple,
-    db: AutoMovieVector3Tuple,
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
+    da: Readonly<AutoMovieVector3Tuple>,
+    db: Readonly<AutoMovieVector3Tuple>,
     dy: number,
   ): IAutoMovieCurveMath64.Span {
     return implementation.hermite(a, b, da, db, dy);
@@ -86,10 +87,9 @@ export namespace AutoMovieGeometryCurveMath64 {
    * unit-parameter derivatives. Endpoints and derivatives own fresh triples.
    * The inverse is algebraic in real arithmetic; finite evaluation does not
    * promise bitwise round trips or recover handles already lost to rounding. A
-   * noncubic net and unresolved binary64 derivatives throw. Existing endpoint
-   * evaluation is tried first, then fixed equivalent quotient orders for
-   * unresolved components. This is not an arbitrary-precision guarantee for
-   * every mathematically representable derivative.
+   * noncubic net and unresolved binary64 derivatives throw. Only the incident pair
+   * contributes at each end. If scale or subtraction overflows or a nonzero
+   * rate rounds to zero, the quotient is evaluated on a common dyadic grid.
    */
   export function toHermite(
     span: readonly (readonly number[])[],
@@ -130,7 +130,7 @@ export namespace AutoMovieGeometryCurveMath64 {
    * units.
    */
   export function split(
-    a: readonly AutoMovieVector3Tuple[],
+    a: readonly Readonly<AutoMovieVector3Tuple>[],
     t: number,
     affine: boolean = false,
   ): [IAutoMovieCurveMath64.Span, IAutoMovieCurveMath64.Span] {
@@ -140,21 +140,17 @@ export namespace AutoMovieGeometryCurveMath64 {
   /**
    * Subdivide one cubic by positive relative widths while retaining coefficient
    * units; nonpositive widths reject. The widths determine fractions and need
-   * not sum to one.
+   * not sum to one. A cut that rounds to one uses the reverse chart. A
+   * fraction too small to represent even on its nearer side rejects.
    */
   export function partition(
-    a: readonly AutoMovieVector3Tuple[],
+    a: readonly Readonly<AutoMovieVector3Tuple>[],
     widths: readonly number[],
     affine: boolean = false,
   ): IAutoMovieCurveMath64.Span[] {
     return implementation.partition(a, widths, affine);
   }
 
-  /**
-   * Delegates to the engine slope owner AutoMovieGeometryPchip64.slopes with the
-   * same station ordering and derivative units; that selected public operation
-   * documents admission, arithmetic, cost and ownership.
-   */
   /**
    * The shape-preserving piecewise cubic Hermite (PCHIP) slopes dy/dx at
    * strictly increasing stations (Fritsch and Carlson 1980). Two points use
@@ -173,11 +169,6 @@ export namespace AutoMovieGeometryCurveMath64 {
   }
 
   /**
-   * Delegates to the engine slope owner AutoMovieGeometryPchip64.fieldSlopes with
-   * the same station ordering and derivative units; that selected public
-   * operation documents admission, arithmetic, cost and ownership.
-   */
-  /**
    * The PCHIP slopes of each component of three-component nodes along the
    * stations, row by row.
    *
@@ -193,9 +184,11 @@ export namespace AutoMovieGeometryCurveMath64 {
   }
 
   /**
-   * Periodic scalar PCHIP over the supplied angular widths, using one wrapped
-   * neighbor on each end. Returns one-third angular derivatives so multiplying
-   * by a span width produces a cubic handle offset.
+   * Periodic componentwise PCHIP over the supplied angular widths, one per
+   * support; the last width returns to the first support. Returns one-third
+   * angular derivatives so multiplying by a span width produces a cubic handle
+   * offset. Unmatched counts, nonpositive widths and unrepresentable secants
+   * throw.
    */
   export function angular(
     points: readonly AutoMovieVector3Tuple[],

@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { createCollisionPrismGeometry } from "../test/render/createCollisionPrismGeometry";
 import type { CollisionHitResolution } from "./CollisionHitResolution";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
+import type { ICollisionWitnessBudget } from "./ICollisionWitnessBudget";
 import type { IContactScope } from "./IContactScope";
 import { judgeDrawnPair } from "./judgeDrawnPair";
+import { judgeDrawnRoom } from "./judgeDrawnRoom";
+import { placeRigidSurface } from "./placeRigidSurface";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
@@ -30,14 +34,20 @@ function judge(
   first: ICollisionPartSurface,
   second: ICollisionPartSurface,
   scopes: readonly IContactScope[] = [],
+  give: number = 0,
+  budget: ICollisionWitnessBudget = { comparisons: null, surfaceTriangles: null },
 ): CollisionHitResolution {
-  return judgeDrawnPair({
-    first,
-    second,
-    give: 0,
-    scopes,
-    budget: { comparisons: null, surfaceTriangles: null },
-  });
+  return judgeDrawnPair({ first, second, give, scopes, budget });
+}
+
+/** Half of a bar of 1 m by 1 m along x, shifted along x. */
+function prism(
+  from: number,
+  to: number,
+  half: "below" | "above" = "below",
+  shift: number = 0,
+): ICollisionPartSurface {
+  return rigid(readCollisionTopology(createCollisionPrismGeometry(from, to, half))!, [shift, 0, 0]);
 }
 
 /** A bar of 2 m along x, posed anew as a skin is, whose vertices belong to one of two joints. */
@@ -97,6 +107,127 @@ describe("judgeDrawnPair", (): void => {
     assert.ok(met.success && met.type === "witness");
     assert.deepEqual(judge(right, block(-1)), { success: true, type: "clear" });
     assert.deepEqual(judge(left, right), { success: false, type: "incomplete" });
+  });
+
+  test("distinguishes a common ball from an edge inside the other body", (): void => {
+    const cube: ICollisionPartSurface = rigid(box(1, 1, 1), [0, 0, 0]);
+    const inCube = ({ x, y, z }: THREE.Vector3Like): number =>
+      0.5 - Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+    // The distance to the slanted side is the rest of y + z up to 1, across the diagonal.
+    const inBar = (from: number, to: number) => ({ x, y, z }: THREE.Vector3Like): number =>
+      Math.min(x - from, to - x, y, z, (1 - y - z) * Math.SQRT1_2);
+    for (const [name, first, second, depthAt] of [
+      ["equal cubes", cube, rigid(box(1, 1, 1), [0, 0, 0]), inCube],
+      ["equal bars", prism(0, 2), prism(0, 2), inBar(0, 2)],
+      ["bars along one axis", prism(0, 2), prism(0, 2, "below", 1), inBar(1, 2)],
+    ] as const)
+      for (const [a, b] of [[first, second], [second, first]] as const) {
+        const met: CollisionHitResolution = judge(a, b);
+        assert.ok(met.success && met.type === "witness", name);
+        assert.ok(met.separation < -0.00001, name);
+        assert.ok(depthAt(met.point) >= -met.separation - 1e-6, `${name} at ${JSON.stringify(met.point)}`);
+        assert.equal(met.cut, undefined);
+      }
+    const small: ICollisionPartSurface = rigid(box(0.2, 0.2, 0.2), [0, 0, 0]);
+    for (const [a, b] of [[cube, small], [small, cube]] as const) {
+      // A strictly enclosed cube has no intersections with the enclosing surface.
+      const edge: CollisionHitResolution = judge(a, b);
+      assert.ok(edge.success && edge.type === "witness");
+      assert.equal(edge.cut, 0);
+      assert.ok(Math.abs(edge.separation + 0.4) <= 1e-6);
+      assert.ok(inCube(edge.point) >= -edge.separation - 1e-6);
+    }
+    const around: ICollisionPartSurface = rigid(box(2, 1, 1), [1, 0.5, 0.5]);
+    const inside: ICollisionPartSurface = prism(0, 2);
+    for (const [a, b] of [[around, inside], [inside, around]] as const) {
+      // The diagonal from (0, 1, 0) to (2, 0, 1) lies on the slanted face.
+      // Its midpoint lies half a metre inside the box and on the prism.
+      const edge: CollisionHitResolution = judge(a, b);
+      assert.ok(edge.success && edge.type === "witness");
+      assert.deepEqual(edge.point, { x: 1, y: 0.5, z: 0.5 });
+      assert.ok(Math.abs(edge.separation + 0.5) <= 1e-6);
+      // The other faces touch the box. Their triangle intersections include the end diagonals.
+      assert.ok(edge.cut !== undefined && edge.cut >= 2 * Math.SQRT2);
+      const room: CollisionHitResolution | null = judgeDrawnRoom(
+        {
+          a: { surface: placeRigidSurface(a)! },
+          b: { surface: placeRigidSurface(b)! },
+          tolerance: 0.00001,
+        },
+        false,
+        { comparisons: null, surfaceTriangles: null },
+      );
+      assert.ok(room?.success && room.type === "witness");
+      assert.ok(room.separation < -0.00001);
+      assert.ok(inBar(0, 2)(room.point) >= -room.separation - 1e-6);
+    }
+  });
+
+  test("clears closed bodies that touch or stand apart, and a sheet on a body", (): void => {
+    const lower: ICollisionPartSurface = prism(0, 2);
+    const sheet: ICollisionTopology = readCollisionTopology(new THREE.PlaneGeometry(1, 1))!;
+    for (const [name, first, second] of [
+      ["halves of one box", lower, prism(0, 2, "above")],
+      ["bars end to end", lower, prism(0, 2, "below", 2)],
+      ["bars end to end, of the other half", lower, prism(0, 2, "above", 2)],
+      ["halves apart along x", lower, prism(0, 2, "above", 2.5)],
+      ["a sheet on a cube", rigid(box(1, 1, 1), [0, 0, 0]), rigid(sheet, [0, 0, 0.5])],
+    ] as const)
+      for (const [a, b] of [[first, second], [second, first]] as const)
+        assert.deepEqual(judge(a, b), { success: true, type: "clear" }, name);
+  });
+
+  test("admits a common room by the give or an allowance of the pair, and by one of a joint there alone", (): void => {
+    const cube: ICollisionPartSurface = rigid(box(2, 1, 1), [0, 0, 0]);
+    const scopes = (maxPenetration: number, joint?: string): IContactScope[] => [
+      { first: joint === undefined ? undefined : [joint], second: undefined, maxPenetration },
+    ];
+    // No ball in the common bar has a radius of more than half of its height.
+    assert.deepEqual(judge({ read: bar() }, cube, [], 0.5), { success: true, type: "clear" });
+    const beyond: CollisionHitResolution = judge({ read: bar() }, cube, [], 0.2);
+    assert.ok(beyond.success && beyond.type === "witness" && beyond.separation < -0.2);
+
+    const permitted: CollisionHitResolution = judge({ read: bar() }, cube, scopes(0.5));
+    assert.ok(permitted.success && permitted.type === "permitted");
+    assert.equal(permitted.allowance, 0.5);
+    assert.ok(permitted.separation < -0.00001 && permitted.separation >= -0.5);
+    const deeper: CollisionHitResolution = judge({ read: bar() }, cube, scopes(0.2));
+    assert.ok(deeper.success && deeper.type === "witness" && deeper.separation < -0.2);
+
+    for (const depth of [0.2, 0.5]) {
+      const far: CollisionHitResolution = judge({ read: bar() }, cube, scopes(depth, "left"));
+      assert.ok(far.success && far.type === "witness");
+    }
+    // Outside of the named joint nothing is admitted. The joint of a place is that of the corner with
+    // the greatest of three weights, so no place of the right one lies beyond x = -1/3.
+    const outside: CollisionHitResolution = judge({ read: bar() }, cube, scopes(0.5, "left"));
+    assert.ok(outside.success && outside.type === "witness" && outside.point.x >= -1 / 3 - 1e-6);
+    const both: CollisionHitResolution = judge({ read: bar() }, cube, [
+      ...scopes(0.5, "left"), ...scopes(0.5, "right"),
+    ]);
+    assert.ok(both.success && both.type === "permitted" && both.allowance === 0.5);
+  });
+
+  test("tells the room of the piece that a part owns, and not that of another piece", (): void => {
+    const read: ICollisionPartSurface["read"] = bar();
+    const right: ICollisionPartSurface = { read, owns: (point): boolean => point.x >= 0 };
+    // Equal in section, so no edge of either goes into the other.
+    const met: CollisionHitResolution = judge(right, rigid(box(2, 1, 1), [0, 0, 0]));
+    assert.ok(met.success && met.type === "witness" && met.point.x >= -1 / 3 - 1e-6);
+    assert.deepEqual(judge(right, rigid(box(0.2, 1, 1), [-0.9, 0, 0])), { success: true, type: "clear" });
+  });
+
+  test("charges the search for a common room to the triangles, and ends with them", (): void => {
+    const spend = (left: number): { readonly told: CollisionHitResolution; readonly spent: number } => {
+      const budget = { comparisons: 1, surfaceTriangles: left };
+      const told: CollisionHitResolution = judge(prism(0, 2), prism(0, 2, "above"), [], 0, budget);
+      return { told, spent: left - budget.surfaceTriangles };
+    };
+    const { told, spent }: ReturnType<typeof spend> = spend(1_000_000);
+    assert.deepEqual(told, { success: true, type: "clear" });
+    assert.ok(spent > 0);
+    assert.deepEqual(spend(spent), { told, spent });
+    assert.deepEqual(spend(spent - 1).told, { success: false, type: "budget" });
   });
 
   test("charges the vertices of a rigid surface once for all of its pairs", (): void => {

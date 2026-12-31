@@ -1,164 +1,180 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
-import { quaternionAt } from "../frame-reading/quaternionAt";
 import { vectorAt } from "../frame-reading/vectorAt";
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
-import type { IClipBody } from "./IClipBody";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipKeys } from "./IClipKeys";
+import type { IClipNumber } from "./IClipNumber";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
-import { compareClipPoses } from "./compareClipPoses";
-import { findRigCoordinates } from "./findRigCoordinates";
-import { joinClipPoses } from "./joinClipPoses";
-import { measurePoseRate } from "./measurePoseRate";
+import type { IClipRow } from "./IClipRow";
+import type { IClipSpent } from "./IClipSpent";
+import { listChannelCoordinates } from "./listChannelCoordinates";
 import { orderClipLeaders } from "./orderClipLeaders";
+import { poseClipRow } from "./poseClipRow";
 import { prepareClipBody } from "./prepareClipBody";
+import { prepareClipInterpolation } from "./prepareClipInterpolation";
+import { prepareClipProof } from "./prepareClipProof";
+import { prepareClipRows } from "./prepareClipRows";
+import { rateClipPoses } from "./rateClipPoses";
 import { reduceClipKeys } from "./reduceClipKeys";
 
-const RAD_PER_DEG: number = Math.PI / 180;
+/** Where the coordinates begin in an `IClipRow`. */
+const VALUES: number = 7;
 
 /**
  * Keep the fewest samples whose cubics hold every joint, site and attitude within the
- * tolerance at all other samples.
+ * tolerance of the cubics through all samples, at every second.
  *
  * All coordinates share their keys, and the error is measured at the body. So the joints
- * of a chain need no parts of a tolerance.
+ * of a chain need no parts of a tolerance. A sample whose removal is not proved to hold is kept.
  *
- * @param bodies The swept links at each sample.
+ * @param bodyAt The swept links at each sample.
  * @param sweep Place the links for a pose.
  * @param firm Samples that are keys in any case.
+ * @param spentAt What the cubics through all samples may already miss of the recording on both sides of a sample. It is
+ *   taken from the tolerance, so both together stay within it. Absent, nothing.
  */
 export function keyClipPoses(
-  { rig, clip, map, tolerance }: AutoMovieKinematicsClipFitting.IProps,
+  props: AutoMovieKinematicsClipFitting.IProps,
   frames: readonly IClipFrame[],
   poses: readonly IClipPose[],
-  bodies: readonly Float64Array[],
+  bodyAt: (index: number) => Float64Array,
   sweep: (pose: IClipPose) => Float64Array,
   firm: readonly number[],
   contactSides?: ReadonlyMap<number, ReadonlyMap<number, -1 | 0 | 1>>,
   keyTimes?: ReadonlySet<number>,
+  travel?: readonly Float64Array[],
+  fits?: (from: number, to: number, piece: number) => boolean,
+  numbers?: readonly IClipNumber[],
+  incoming?: ReadonlyMap<number, Float64Array>,
+  led: readonly ILedCoordinate[] = orderClipLeaders(props.rig),
+  place = prepareClipBody(props.rig),
+  coordinates: readonly number[] = listChannelCoordinates(props),
+  translationOnly = false,
+  rates: readonly IClipPoseRate[] = rateClipPoses({
+    props, frames, poses, channels: coordinates, contactSides, keyTimes, travel, numbers, incoming, isMovedOnly: translationOnly,
+  }),
+  spentAt?: (index: number) => IClipSpent,
 ): IClipKeys {
-  const rates: readonly IClipPoseRate[] = frames.map((_, index) =>
-    measurePoseRate(
-      frames,
-      poses,
-      index,
-      clip.loop === "repeat",
-      contactSides?.get(index),
-      keyTimes,
-    ),
-  );
-  const channels = map.channels.map(({ to, error }) => ({
-    coordinate: findRigCoordinates(rig, { of: to })!.coordinates[0]!,
-    error,
-  }));
-  // Precompute downstream lever-arm upper bounds per link so smooth spans skip full FK sweeps.
-  // Returns `null` when non-link site offsets or unbounded prismatic slides cannot be bounded statically.
-  const reachFromLink: Float64Array | null = computeDownstreamReach(rig);
-  const rootReach: number = reachFromLink !== null
-    ? reachFromLink[0]!
-    : Infinity;
-  const coordCount: number = rig.coordinates.length;
-  const coordLever: Float64Array = new Float64Array(coordCount);
-  const coordIsTurn: Uint8Array = new Uint8Array(coordCount);
-  if (reachFromLink !== null) {
-    for (let c: number = 0; c < coordCount; ++c) {
-      const info = rig.coordinates[c]!;
-      if (info.unit === "deg") {
-        coordIsTurn[c] = 1;
-        coordLever[c] = reachFromLink[info.link]! * RAD_PER_DEG;
-      } else {
-        coordIsTurn[c] = 0;
-        coordLever[c] = 1;
-      }
-    }
+  const { rig, map, tolerance } = props;
+  // The samples may already have taken the other half.
+  const share: number = spentAt === undefined ? 1 : 1 / 2;
+  const channels = coordinates.map((coordinate, i) => ({ coordinate, error: share * map.channels[i]!.error }));
+  // Adjacent firm keys leave no candidate to place or certify.
+  if (firm.length === frames.length) return { kept: firm, poses, rates, distance: 0, angle: 0 };
+  // A channel tolerance does not bound the displacement of a joint driven
+  // through an arbitrary coupling. Follow the ordered laws back to their inputs.
+  const drivers = new Set<number>();
+  if (channels.length) for (let i = led.length - 1; i >= 0; --i) {
+    const { follower, leaders } = led[i]!;
+    if (rig.coordinates[follower]!.link >= 0 || drivers.has(follower))
+      for (const source of leaders) drivers.add(source);
   }
-  const led: readonly ILedCoordinate[] = orderClipLeaders(rig);
-  const place: ReturnType<typeof prepareClipBody> = prepareClipBody(rig);
-  /** The samples that were compared with joined poses, each with its sites. */
-  const placed: Map<number, IClipBody> = new Map();
-  const sampled = (at: number): IClipBody => {
-    const known: IClipBody = placed.get(at) ?? place(bodies[at]!);
-    placed.set(at, known);
-    return known;
-  };
   const halfDistTol: number = 0.5 * tolerance.distance;
-  const halfAngleTol: number = 0.5 * tolerance.angle;
-
+  const rows = prepareClipRows(frames, poses, rates);
+  const prove = translationOnly && travel
+    ? undefined
+    : prepareClipProof({ rig, led, tolerance, frames, poses, rates, rows, place, bodyAt, sweep, spentAt });
   const measure = (
     from: number,
     to: number,
     at: number,
   ): { readonly distance: number; readonly angle: number; readonly channel: number } => {
     const start: number = frames[from]!.time;
-    const pose: IClipPose = joinClipPoses(
-      rig,
-      led,
-      poses[from]!,
-      rates[from]!,
-      poses[to]!,
-      rates[to]!,
-      frames[to]!.time - start,
-      frames[at]!.time - start,
-    );
+    // With fixed joints and attitude all links and sites acquire exactly
+    // the same displacement. Bound this one cubic in world coordinates.
+    if (translationOnly && travel) {
+      const span = frames[to]!.time - start;
+      const elapsed = frames[at]!.time - start;
+      const u = elapsed / span;
+      const read = prepareClipInterpolation(span, elapsed);
+      const a = poses[from]!.root;
+      const b = poses[to]!.root;
+      const l = travel[from]!;
+      const incomingTravel = rates[to]!.incomingTravel;
+      const r = incomingTravel !== undefined ? incomingTravel : travel[to]!;
+      const offset = (i: number) => read(a[i]!, l[i]!, b[i]!, r[i]!) - poses[at]!.root[i]!;
+      const atIncoming = rates[at]!.incomingTravel;
+      const rightDelta = (i: number) => 6 * u * (1 - u) * (b[i]! - a[i]!) / span +
+        (1 - u) * (1 - 3 * u) * l[i]! + u * (3 * u - 2) * r[i]! - travel[at]![i]!;
+      const leftDelta = (i: number) => 6 * u * (1 - u) * (b[i]! - a[i]!) / span +
+        (1 - u) * (1 - 3 * u) * l[i]! + u * (3 * u - 2) * r[i]! - (atIncoming !== undefined ? atIncoming[i]! : travel[at]![i]!);
+      const leftW = frames[at]!.time - frames[at - 1]!.time;
+      const rightW = frames[at + 1]!.time - frames[at]!.time;
+      const distance = AutoMovieGeometryMath.hypot(offset(0), offset(1), offset(2));
+      const rateErr = Math.max(
+        rightW * AutoMovieGeometryMath.hypot(rightDelta(0), rightDelta(1), rightDelta(2)),
+        leftW * AutoMovieGeometryMath.hypot(leftDelta(0), leftDelta(1), leftDelta(2)),
+      ) / 3;
+      const channel = (distance + rateErr) / halfDistTol;
+      return { distance, angle: 0, channel };
+    }
+    const joined: IClipRow = rows.join(from, to, at);
+    const pose: IClipPose = poseClipRow(rig, led, joined);
     const ref: IClipPose = poses[at]!;
+    const leftWidth: number = frames[at]!.time - frames[at - 1]!.time;
+    const rightWidth: number = frames[at + 1]!.time - frames[at]!.time;
     let channel: number = 0;
-    for (let i: number = 0; i < channels.length; ++i) {
-      const { coordinate, error } = channels[i]!;
-      const err: number = Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) /
-        error;
+    if (travel) {
+      // On either incident subinterval the difference of the two root
+      // cubics is a cubic. Its inner Bernstein control is the endpoint
+      // error plus one third of the width times the rate error.
+      const known: IClipRow = rows.sample(at);
+      const rateErr: number = Math.max(
+        rightWidth * AutoMovieGeometryVector3.distance(vectorAt(joined.leaving, 0), vectorAt(known.leaving, 0)),
+        leftWidth * AutoMovieGeometryVector3.distance(vectorAt(joined.arriving, 0), vectorAt(known.arriving, 0)),
+      ) / 3;
+      channel = (AutoMovieGeometryVector3.distance(vectorAt(joined.numbers, 0), vectorAt(known.numbers, 0)) + rateErr) / halfDistTol;
+      if (channel > 1) return { distance: 0, angle: 0, channel };
+    }
+    const width: number = Math.max(leftWidth, rightWidth);
+    for (const { coordinate, error } of channels) {
+      const slope: number = joined.leaving[VALUES + coordinate]!;
+      // Preserve both Hermite data at this knot unless the merged channel
+      // agrees exactly. Its follower can amplify even a small rate change.
+      if (drivers.has(coordinate) && (pose.values[coordinate] !== ref.values[coordinate] ||
+          slope !== rates[at]!.values[coordinate]))
+        return { distance: 0, angle: 0, channel: Infinity };
+      const err = (Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) +
+        width * Math.abs(slope - rates[at]!.values[coordinate]!) / 3) / error;
+      if (err > 1) return { distance: 0, angle: 0, channel: err };
       if (err > channel) channel = err;
     }
-    if (reachFromLink !== null) {
-      // Cheap sound Lipschitz upper bound before full FK sweep.
-      const rootDist: number = V.distance(
-        vectorAt(pose.root, 0),
-        vectorAt(ref.root, 0),
-      );
-      const rootAngleRad: number = Q.angle(
-        quaternionAt(pose.root, 3),
-        quaternionAt(ref.root, 3),
-      );
-      let boundAngleDeg: number = M.degrees(rootAngleRad);
-      let boundDist: number = rootDist + rootAngleRad * rootReach;
-      if (boundDist <= halfDistTol && boundAngleDeg <= halfAngleTol) {
-        for (let c: number = 0; c < coordCount; ++c) {
-          const diff: number = Math.abs(pose.values[c]! - ref.values[c]!);
-          if (diff === 0) continue;
-          boundDist += diff * coordLever[c]!;
-          if (coordIsTurn[c] === 1) boundAngleDeg += diff;
-          if (boundDist > halfDistTol || boundAngleDeg > halfAngleTol) break;
-        }
-        if (boundDist <= halfDistTol && boundAngleDeg <= halfAngleTol)
-          return { distance: boundDist, angle: boundAngleDeg, channel };
-      }
-    }
-    return {
-      ...compareClipPoses(place(sweep(pose)), sampled(at)),
-      channel,
-    };
+    const { distance, angle, isProved } = prove!({ from, to, at, joined, pose });
+    return { distance, angle, channel: isProved ? channel : Infinity };
   };
   // The last reading of a key goes to the next key that is kept, so it is the error between both.
   const errors: Map<number, { readonly to: number; distance: number; angle: number }> = new Map();
+  // Only a complete certificate replaces a previously accepted interval.
+  // A failed attempt to remove its end must leave the report unchanged.
+  let left = -1;
+  let right = -1;
+  let visits = 0;
+  let farthest = 0;
+  let widest = 0;
   const kept: readonly number[] = reduceClipKeys(firm, (from, to, at) => {
     const { distance, angle, channel } = measure(from, to, at);
-    const known = errors.get(from);
-    if (known?.to === to) {
-      known.distance = Math.max(known.distance, distance);
-      known.angle = Math.max(known.angle, angle);
-    } else errors.set(from, { to, distance, angle });
-    return Math.max(
-      distance / tolerance.distance,
-      angle / tolerance.angle,
-      channel,
-    );
+    const miss = Math.max(distance / tolerance.distance, angle / tolerance.angle, channel);
+    // An overflowed distance can leave no comparable miss, and that is no fit.
+    const isNear: boolean = miss <= 1;
+    if (!isNear) return miss;
+    if (fits && (!fits(from, to, at - 1) || (at === to - 1 && !fits(from, to, at)))) return 2;
+    if (left !== from || right !== to) {
+      left = from;
+      right = to;
+      visits = 0;
+      farthest = 0;
+      widest = 0;
+    }
+    farthest = Math.max(farthest, distance);
+    widest = Math.max(widest, angle);
+    if (++visits === to - from - 1) errors.set(from, { to, distance: farthest, angle: widest });
+    return miss;
   });
   let distance: number = 0;
   let angle: number = 0;
@@ -170,45 +186,4 @@ export function keyClipPoses(
     angle = Math.max(angle, known.angle);
   });
   return { kept, poses, rates, distance, angle };
-}
-
-/**
- * Upper bound on distance from each link origin to any descendant link or site, metres.
- * Returns `null` if any site uses a non-link placement or any prismatic joint has unbounded travel.
- */
-function computeDownstreamReach(
-  rig: IAutoMovieResolvedRig,
-): Float64Array | null {
-  const count: number = rig.links.length;
-  const reach: Float64Array = new Float64Array(count);
-  for (let s: number = 0; s < rig.sites.length; ++s) {
-    const link: number = rig.sites[s]!.link;
-    if (link < 0) continue;
-    const on = rig.rig.sites![s]!.on;
-    if (on.type !== "link") return null;
-    const siteOff: number = V.length(on.frame.position);
-    if (siteOff > reach[link]!) reach[link] = siteOff;
-  }
-  for (let l: number = count - 1; l >= 0; --l) {
-    const { parent, joint, first, count: dofCount } = rig.links[l]!;
-    let slideMax: number = 0;
-    for (let d: number = 0; d < dofCount; ++d) {
-      const coord = rig.coordinates[first + d]!;
-      if (coord.unit !== "deg") {
-        const travel: number = Math.max(
-          Math.abs(coord.least),
-          Math.abs(coord.most),
-        );
-        if (travel === Infinity) return null;
-        slideMax += travel;
-      }
-    }
-    // Include intra-joint slide travel in `reach[l]` so turn axes on the same link account for it.
-    reach[l] = reach[l]! + slideMax;
-    if (parent < 0) continue;
-    const jointOff: number = V.length(rig.rig.joints![joint]!.frame.position);
-    const candidate: number = jointOff + reach[l]!;
-    if (candidate > reach[parent]!) reach[parent] = candidate;
-  }
-  return reach;
 }

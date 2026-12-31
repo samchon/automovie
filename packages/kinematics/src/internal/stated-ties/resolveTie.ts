@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieResolvedRig,
@@ -40,7 +40,7 @@ export function resolveTie(
         : {
             type: "direction",
             relation: walk.named(),
-            direction: Reading.DIRECTION_NAMES.indexOf(one.direction),
+            direction: AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.indexOf(one.direction),
           },
     ) - 1;
 

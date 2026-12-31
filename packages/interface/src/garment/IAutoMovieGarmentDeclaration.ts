@@ -1,8 +1,11 @@
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieCountedGroup } from "../model/declaration/IAutoMovieCountedGroup";
+import type { IAutoMovieGarmentArithmetic } from "./IAutoMovieGarmentArithmetic";
 import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 import type { IAutoMovieGarmentFinish } from "./IAutoMovieGarmentFinish";
 import type { IAutoMovieGarmentFold } from "./IAutoMovieGarmentFold";
+import type { IAutoMovieGarmentFunction } from "./IAutoMovieGarmentFunction";
 import type { IAutoMovieGarmentLeast } from "./IAutoMovieGarmentLeast";
 import type { IAutoMovieGarmentLeastBy } from "./IAutoMovieGarmentLeastBy";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
@@ -10,13 +13,19 @@ import type { IAutoMovieGarmentMost } from "./IAutoMovieGarmentMost";
 import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
 import type { IAutoMovieGarmentOverlay } from "./IAutoMovieGarmentOverlay";
 import type { IAutoMovieGarmentProduct } from "./IAutoMovieGarmentProduct";
+import type { IAutoMovieGarmentQuotient } from "./IAutoMovieGarmentQuotient";
 import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
 import type { IAutoMovieGarmentSectionHeight } from "./IAutoMovieGarmentSectionHeight";
 import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
 import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
 import type { IAutoMovieGarmentSolid } from "./IAutoMovieGarmentSolid";
+import type { IAutoMovieGarmentSpan } from "./IAutoMovieGarmentSpan";
 import type { IAutoMovieGarmentSum } from "./IAutoMovieGarmentSum";
 import type { IAutoMovieGarmentTangent } from "./IAutoMovieGarmentTangent";
+import type { IAutoMovieGarmentTrigonometry } from "./IAutoMovieGarmentTrigonometry";
+import type { IAutoMovieGarmentWearerAngle } from "./IAutoMovieGarmentWearerAngle";
+import type { IAutoMovieGarmentWearerDistance } from "./IAutoMovieGarmentWearerDistance";
+import type { IAutoMovieGarmentWearerJoint } from "./IAutoMovieGarmentWearerJoint";
 
 /**
  * Everything a family states about one garment, as plain data in metres. The
@@ -50,6 +59,9 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
 
   /** The flat pieces, in output order. */
   readonly pieces: readonly IAutoMovieGarmentDeclaration.IPiece[];
+
+  /** Indexed pieces, seams and additions to existing charts, expanded before cutting. */
+  readonly groups?: readonly IAutoMovieGarmentDeclaration.IGroup[];
 
   /** Seams between runs, named by piece and run. */
   readonly seams: readonly IAutoMovieGarmentSeam[];
@@ -105,6 +117,44 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
   readonly spacing?: number;
 }
 export namespace IAutoMovieGarmentDeclaration {
+  /** One sequence of contributions to the garment. */
+  export type IGroup = IAutoMovieCountedGroup<IGroupBody>;
+
+  /** A named edge used for joining charts before cutting the garment. */
+  export interface IPort {
+    /** Directed intervals in sewing order. */
+    readonly spans: readonly IAutoMovieGarmentSpan[];
+
+    /** Whole run names for length constraints. */
+    readonly runs: readonly IRunName[];
+  }
+
+  /**
+   * Chart declarations contributed together at one index. In a coordinate's
+   * `plus` map, a coefficient such as `"{i}"` or `"-{i}"` reads the index
+   * or its negative. Other names retain their meaning as figure references.
+   */
+  export interface IGroupBody
+    extends Partial<Pick<
+      IAutoMovieGarmentDeclaration,
+      "figures" | "pieces" | "seams" | "closures" | "sites" | "solids"
+    >> {
+    /** Inner sequences that can refer to this index. */
+    readonly groups?: readonly IGroup[];
+
+    /** Named edges available to callers when they expand a chart for assembly. */
+    readonly ports?: Readonly<Record<string, IPort>>;
+
+    /** Constructions appended in chart order by piece id. */
+    readonly points?: Readonly<Record<string, readonly Construction[]>>;
+
+    /** Stitch runs appended in loop order by piece id. */
+    readonly runs?: Readonly<Record<string, readonly IRun[]>>;
+
+    /** Opening by piece id and run id. A null entry closes a previously open run. */
+    readonly openings?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  }
+
   /**
    * A condition on a figure: the element is present only while the figure is
    * positive, or with `positive: false` only while it is not.
@@ -123,16 +173,27 @@ export namespace IAutoMovieGarmentDeclaration {
   }
 
   /**
-   * Resolve references to earlier figures. A finding tells a missing value or a result that
-   * is not finite. That figure has no value then, and what reads it is left out of the cut.
+   * Resolve earlier figures and the requested wearer's landmarks in the
+   * same surface frame. Report missing inputs and invalid results at their
+   * operand paths in declaration order. A missing joint reports `reference`
+   * at `joint` or at `from` then `to`, below the figure's value and its
+   * enclosing layer's garment when dressed. Invalid projections report
+   * `range` at the formula. Omit only dependent cut entries.
    */
   export type Formula =
     | number
     | string
     | IAutoMovieGarmentSectionHeight
     | IAutoMovieGarmentSectionMeasure
+    | IAutoMovieGarmentWearerJoint
+    | IAutoMovieGarmentWearerDistance
+    | IAutoMovieGarmentWearerAngle
+    | IAutoMovieGarmentArithmetic
+    | IAutoMovieGarmentFunction
+    | IAutoMovieGarmentTrigonometry
     | IAutoMovieGarmentSum
     | IAutoMovieGarmentProduct
+    | IAutoMovieGarmentQuotient
     | IAutoMovieGarmentLeast
     | IAutoMovieGarmentMost
     | IAutoMovieGarmentLeastBy
@@ -149,7 +210,7 @@ export namespace IAutoMovieGarmentDeclaration {
     | number
     | {
         readonly at: number;
-        readonly plus?: Readonly<Record<string, number>>;
+        readonly plus?: Readonly<Record<string, Amount>>;
         readonly of?: readonly (IMeasure | IHeading)[];
       };
 
@@ -165,7 +226,7 @@ export namespace IAutoMovieGarmentDeclaration {
 
     readonly to: Point;
 
-    readonly times: number;
+    readonly times: Amount;
   }
 
   /**
@@ -178,7 +239,7 @@ export namespace IAutoMovieGarmentDeclaration {
     /** Name of a `cross` or `along` point of the piece. */
     readonly at: string;
 
-    readonly times: number;
+    readonly times: Amount;
   }
 
   /** A point of a piece's chart,stated or named among the piece's `points`. */
@@ -728,12 +789,13 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly across: readonly { readonly piece: string; readonly point: Point }[];
   }
 
-  /** A round section that must pass an opening of the sewn garment. */
+  /** Required length of a finished rim and an optional check of its clear opening. */
   export interface IPassage {
     readonly opening: string;
 
     /**
-     * Circumference of the section.
+     * Minimum circumference in metres at the allowed extension.
+     * Length alone gives no verdict on passage of a shape.
      *
      * @exclusiveMinimum 0
      */
@@ -744,6 +806,70 @@ export namespace IAutoMovieGarmentDeclaration {
      * the section must pass the opening as it was cut.
      */
     readonly stretch?: IStretch;
+
+    /** Omit to check only the rim length. A missing measurement leaves fit undecided. */
+    readonly fit?: IPassageFit;
+  }
+
+  /** Full spans in metres in the plane of passage, with fixed orientation. */
+  export interface IPassageShape {
+    /**
+     * Side to side.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+
+    /**
+     * Front to back.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly depth: number;
+  }
+
+  /**
+   * Check translation through a rectangular opening in the section frame.
+   * The cut remains available on a span violation (`contact`) or missing
+   * measurement (`undecided`). This checks one section in one state.
+   */
+  export interface IPassageFit {
+    /**
+     * Section on the wearer of the dressing, even when another supplies
+     * the draft measurements. Omit to use only the stated shape.
+     *
+     * @minLength 1
+     */
+    readonly section?: string;
+
+    /**
+     * Bare spans to admit. When a section is also named, both must fit.
+     * Without either, the section to check is unknown.
+     */
+    readonly shape?: IPassageShape;
+
+    /**
+     * Intervening dressing layer ids, innermost first. Each contributes
+     * one full thickness of its support fabric at its minimum clearance
+     * or immediately outside the preceding layer. Empty for bare passage.
+     *
+     * @uniqueItems true
+     */
+    readonly layers: readonly string[];
+
+    /**
+     * All shut closure ids of this cut at measurement. Empty means open.
+     * A dressing with another state needs its own measurement.
+     *
+     * @uniqueItems true
+     */
+    readonly fastened: readonly string[];
+
+    /**
+     * Clear rectangle measured at the stated extension and closure state.
+     * Omit when only the length of the rim is known.
+     */
+    readonly aperture?: IPassageShape;
   }
 
   /** Measured extension of a finished edge, such as ribbed knit or elastic. */

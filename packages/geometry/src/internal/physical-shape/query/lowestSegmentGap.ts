@@ -25,10 +25,10 @@ export function lowestSegmentGap(
   size: number,
 ): number {
   let left: IPlace = { at: 0, ...read(0) };
-  if (!(left.slope < 0)) return 0;
+  if (left.slope >= 0) return 0;
   let right: IPlace = { at: 1, ...read(1) };
   let best: IPlace = right.gap < left.gap ? right : left;
-  if (!(right.slope > 0)) return best.at;
+  if (right.slope <= 0) return best.at;
   const rounding: number = nestedCoordinateRounding(
     size + Math.abs(left.gap) + Math.abs(right.gap),
   );
@@ -37,13 +37,13 @@ export function lowestSegmentGap(
     const width: number = right.at - left.at;
     const slack: number = (right.gap - left.gap - right.slope * width) /
       (left.slope - right.slope);
-    if (!(best.gap - (left.gap + left.slope * slack) > rounding)) break;
+    if (best.gap - (left.gap + left.slope * slack) <= rounding) break;
     const guesses: readonly number[] = [
-      left.at + settle(left, right, rise),
+      left.at + (settle(left, right, rise) ?? 0),
       left.at + slack,
       left.at + width / 2,
     ];
-    while (turn < 2 && !(guesses[turn]! > left.at && guesses[turn]! < right.at))
+    while (turn < 2 && (guesses[turn]! <= left.at || guesses[turn]! >= right.at))
       ++turn;
     const place: IPlace = { at: guesses[turn]!, ...read(guesses[turn]!) };
     if (place.gap < best.gap) best = place;
@@ -56,18 +56,21 @@ export function lowestSegmentGap(
   return best.at;
 }
 
-/** Where the gap is least behind the left end if both ends lie over one feature, or `NaN` where that is not told. */
-function settle(left: IPlace, right: IPlace, rise: number): number {
-  if (!(left.reach >= 0 && right.reach >= 0)) return NaN;
+/** How far behind the left end the gap is least if both ends lie over one feature, or `null` where that is not told. */
+function settle(left: IPlace, right: IPlace, rise: number): number | null {
+  if (left.reach < 0 || right.reach < 0) return null;
   // Half the slope of the squared distance, which is linear.
   const start: number = left.reach * (left.slope + rise);
   const square: number = (right.reach * (right.slope + rise) - start) /
     (right.at - left.at);
+  // A distance that is not curved has no least place of its own. Neither has one that the radius outruns.
+  const curve: number = square * (square - rise * rise);
+  if (square <= 0 || curve <= 0) return null;
   const middle: number = -start / square;
   const nearest: number = Math.sqrt(
     Math.max(0, left.reach * left.reach + start * middle),
   );
-  return middle + (rise * nearest) / Math.sqrt(square * (square - rise * rise));
+  return middle + (rise * nearest) / Math.sqrt(curve);
 }
 
 /** A gap with its parameter. */

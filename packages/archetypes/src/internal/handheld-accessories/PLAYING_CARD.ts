@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypePlayingCard } from "../models/props/equipment/AutoMovieArchetypePlayingCard";
 
 /**
  * A poker-size playing card: 3½ × 2½ in, Bicycle's poker deck listed as 88 × 63

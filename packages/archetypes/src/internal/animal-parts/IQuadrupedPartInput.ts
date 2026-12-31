@@ -4,8 +4,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import type { IQuadrupedProportionsColors } from "../quadruped-anatomy/IQuadrupedProportionsColors";
 import type { QuadrupedJoints } from "../quadruped-anatomy/QuadrupedJoints";
@@ -30,7 +30,7 @@ export interface IQuadrupedPartInput {
   /** The heart girth, metres. */
   readonly girth: IStandingBodies.Measure;
 
-  /** Kilograms of the whole animal with everything it wears. */
+  /** Kilograms of the whole animal with everything it wears and without its attachments. */
   readonly massKg: IStandingBodies.Measure;
 
   /** Radii that `body` states by name, metres. */

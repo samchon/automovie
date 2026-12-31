@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
+import type { AutoMovieGeometrySparseQuadratic } from "@automovie/geometry";
 
 import type { IActiveProjectionState } from "./IActiveProjectionState";
 
@@ -7,7 +7,7 @@ import type { IActiveProjectionState } from "./IActiveProjectionState";
  * solution `x` on CSC constraint matrix `matrix`.
  */
 export function extractActiveProjection(
-  matrix: Quadratic.IMatrix,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   x: readonly number[],
   lower: readonly number[],
   upper: readonly number[],

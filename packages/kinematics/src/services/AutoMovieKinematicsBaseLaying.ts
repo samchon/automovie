@@ -9,6 +9,7 @@ import type { IKeyedCurves } from "../internal/least-work/IKeyedCurves";
 import { layBases } from "../internal/least-work/layBases";
 import { writeKeyed } from "../internal/least-work/writeKeyed";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
+import type { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
 
 /** Turn the declared base movements into curves. */
 export namespace AutoMovieKinematicsBaseLaying {
@@ -37,6 +38,18 @@ export namespace AutoMovieKinematicsBaseLaying {
      * Absent, none is known, and a base that names one is left out.
      */
     readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
+
+    /**
+     * What of the motion is read. Absent or `null`, every body is laid. When given, only
+     * demanded bodies and the bodies their root frames follow are laid.
+     */
+    readonly demand?: AutoMovieKinematicsMotionDemand.IDemand | null;
+
+    /**
+     * Seconds at which the curves have to give the movement itself. Each fit has a knot there, read from its
+     * law on both sides. Those outside of a body's time are left out. Absent, only the bends are knots.
+     */
+    readonly instants?: readonly number[];
   }
 
   /**
@@ -66,7 +79,12 @@ export namespace AutoMovieKinematicsBaseLaying {
    * What a base states of a coordinate is exact, except for a damped pace that takes up a
    * rate beside its way. That one, a root in a moving frame, a turn at an even, a
    * fastest or a damped pace, a ring and the corners of a table are written in cubics
-   * within half the tolerance.
+   * within half the tolerance. The rates of what moves them prove this at every second,
+   * not only at those that were read. A projection and a frame between others can jump. A root
+   * in one of these has such rates wherever no jump is possible. Elsewhere, and on a hull, a
+   * mesh, a height grid or graded ground, it is written from single seconds, and an
+   * `undecided` warning names the time. So does any other fit whose rates leave it open.
+   * At each of `instants` such a curve still has the value and the rate that its law gives.
    *
    * Where one base takes over from another, both are blended over its ramp with
    * continuous value and rate, turns by the shortest way. Before every base a

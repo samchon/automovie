@@ -1,14 +1,15 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
-import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedLead } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
@@ -69,6 +70,9 @@ export namespace IDeclareQuadrupedAnimalProps {
     extends ICohort, Pick<IDeclareQuadrupedBodyProps, "ears"> {
     key: string;
 
+    /** Authored measurements and bounds present only on this row. */
+    measurements?: Pick<IAutoMovieModelOption, "fixed" | "limits">;
+
     /** The ids of the humps the row's fragments lay, which a pack clears. */
     humps?: readonly string[];
 
@@ -84,6 +88,6 @@ export namespace IDeclareQuadrupedAnimalProps {
     withers: number;
 
     /** That height over the cohort's own. */
-    scale: number;
+    scale: IAutoMovieModelDeclaration.IExpression<string>;
   }
 }

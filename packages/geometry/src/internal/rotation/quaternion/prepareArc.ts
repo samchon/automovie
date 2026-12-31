@@ -18,25 +18,37 @@ export function prepareArc(
   a: IAutoMovieQuaternion,
   b: IAutoMovieQuaternion,
 ): (ratio: number) => IAutoMovieQuaternion {
-  const sign: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0
-    ? -1
-    : 1;
-  const x: number = b.x * sign;
-  const y: number = b.y * sign;
-  const z: number = b.z * sign;
-  const w: number = b.w * sign;
-  const angle: number =
-    2 * asinBinary64(hypotBinary64(a.x - x, a.y - y, a.z - z, a.w - w) / 2);
-  if (angle === 0) return (): IAutoMovieQuaternion => a;
+  const ax: number = a.x;
+  const ay: number = a.y;
+  const az: number = a.z;
+  const aw: number = a.w;
+  const bx: number = b.x;
+  const by: number = b.y;
+  const bz: number = b.z;
+  const bw: number = b.w;
+  const sign: number = ax * bx + ay * by + az * bz + aw * bw < 0 ? -1 : 1;
+  const x: number = bx * sign;
+  const y: number = by * sign;
+  const z: number = bz * sign;
+  const w: number = bw * sign;
+  const halfChord: number = Math.min(
+    1,
+    hypotBinary64(ax - x, ay - y, az - z, aw - w) / 2,
+  );
+  const angle: number = 2 * asinBinary64(halfChord);
+  if (angle === 0)
+    return (): IAutoMovieQuaternion => ({ x: ax, y: ay, z: az, w: aw });
   const denominator: number = sinBinary64(angle);
+  if (denominator === 0)
+    return (): IAutoMovieQuaternion => ({ x: ax, y: ay, z: az, w: aw });
   return (ratio: number): IAutoMovieQuaternion => {
     const left: number = sinBinary64((1 - ratio) * angle) / denominator;
     const right: number = sinBinary64(ratio * angle) / denominator;
     return {
-      x: left * a.x + right * x,
-      y: left * a.y + right * y,
-      z: left * a.z + right * z,
-      w: left * a.w + right * w,
+      x: left * ax + right * x,
+      y: left * ay + right * y,
+      z: left * az + right * z,
+      w: left * aw + right * w,
     };
   };
 }

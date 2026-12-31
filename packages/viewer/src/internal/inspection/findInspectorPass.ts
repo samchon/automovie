@@ -11,7 +11,9 @@ import {
 export function findInspectorPass(
   instance: Pick<IAutoMovieRenderDrawScene, "passes">,
   id: string,
+  prepared?: ReadonlyMap<string, IAutoMovieRenderPass>,
 ): IAutoMovieRenderPass | undefined {
+  if (prepared !== undefined) return prepared.get(id);
   return AutoMovieRenderPass.list(instance.passes).find(
     (pass: IAutoMovieRenderPass): boolean => pass.id === id,
   );

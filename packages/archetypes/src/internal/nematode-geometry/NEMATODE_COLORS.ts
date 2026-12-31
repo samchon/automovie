@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeNematode } from "../../models/animals/wildlife/AutoMovieArchetypeNematode";
+import type { AutoMovieArchetypeNematode } from "../models/animals/wildlife/AutoMovieArchetypeNematode";
 
 /** Authored colors of the roundworm, which its author may replace. */
 export const NEMATODE_COLORS: Readonly<

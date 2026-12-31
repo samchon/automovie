@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import type { AutoMovieArchetypeCraftTool } from "../models/props/tool/AutoMovieArchetypeCraftTool";
 
 /**
  * Estimated size of each kind where its author states none, metres and

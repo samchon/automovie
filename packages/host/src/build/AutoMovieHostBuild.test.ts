@@ -1,12 +1,62 @@
 import assert from "node:assert/strict";
+import { channel } from "node:diagnostics_channel";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import { loadConfigFromFile, resolveConfig, type InlineConfig } from "vite";
 import { describe, test } from "vitest";
 
 import { AutoMovieHostBuild } from "./AutoMovieHostBuild";
 
 describe("AutoMovieHostBuild.build", () => {
+  test("separates output discovery from Vite plugin resolution across edits and undo", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-build-config-"));
+    const events: unknown[] = [];
+    const probe = channel(root);
+    const record = (event: unknown): void => { events.push(event); };
+    probe.subscribe(record);
+    try {
+      const configure = (outDir: string) => fs.writeFile(path.join(root, "vite.config.mjs"), [
+        'import { channel } from "node:diagnostics_channel";',
+        "const probe = channel(" + JSON.stringify(root) + ");",
+        "const outDir = " + JSON.stringify(outDir) + ";",
+        "export default ({ command, mode }) => {",
+        "  probe.publish([command, mode, outDir]);",
+        '  return { build: { outDir }, plugins: [{ name: "production",',
+        '    config() { probe.publish("resolve " + outDir); },',
+        "  }] };",
+        "};",
+      ].join("\n"));
+      const vite = {
+        loadConfigFromFile,
+        async build(inline: InlineConfig): Promise<void> {
+          // Let Vite load and merge the production's own plugins without bundling a page.
+          const resolved = await resolveConfig(inline, "build", "production", "production");
+          assert.equal(resolved.plugins.filter(({ name }) => name === "production").length, 1);
+          assert.equal(resolved.build.target, "es2022");
+          assert.equal(resolved.build.outDir, inline.build?.outDir);
+          await fs.mkdir(resolved.build.outDir);
+          await fs.writeFile(path.join(resolved.build.outDir, "index.html"), "page");
+        },
+      };
+      await configure("first");
+      assert.deepEqual(events, []);
+      for (const [index, name] of ["first", "first", "second", "first"].entries()) {
+        if (index >= 2) await configure(name);
+        await AutoMovieHostBuild.build({ root, vite });
+        assert.deepEqual(events.splice(0), [
+          ["build", "production", name], ["build", "production", name], "resolve " + name,
+        ]);
+        const page = path.join(root, name, "index.html");
+        assert.equal(await fs.readFile(page, "utf8"), "page");
+        await fs.unlink(page);
+      }
+    } finally {
+      probe.unsubscribe(record);
+      await fs.rm(root, { recursive: true });
+    }
+  });
+
   test("stages build output in a sibling folder and swaps it atomically over the earlier output", async () => {
     const root: string = await fs.mkdtemp(
       path.join(os.tmpdir(), "automovie-host-build-"),

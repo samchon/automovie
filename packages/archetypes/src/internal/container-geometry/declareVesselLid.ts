@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import type { AutoMovieArchetypeCookingPot } from "../models/props/household/AutoMovieArchetypeCookingPot";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -26,11 +26,11 @@ export function declareVesselLid(
 > {
   const { plate, lip, slack, knob, lift } = build;
   const radius = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
-  const outer = difference<Dimension>(radius, wall + slack);
-  const post = (id: string, across: number, height: number, color: string) =>
+  const outer = difference<Dimension>(radius, sum<never>(wall, slack));
+  const post = (id: string, across: IAutoMovieModelDeclaration.IBind<number, Dimension>, height: number, color: string) =>
     ({
       id,
-      shape: { type: "cylinder", radius: across / 2, height },
+      shape: { type: "cylinder", radius: scaled<Dimension>(0.5, across), height },
       color,
     }) as const;
   return {
@@ -52,7 +52,7 @@ export function declareVesselLid(
         },
         color: colors.lid,
       },
-      post("lid-stem", knob.neck * knob.diameter, knob.stem, colors.knob),
+      post("lid-stem", scaled<never>(knob.neck, knob.diameter), knob.stem, colors.knob),
       post("lid-knob", knob.diameter, knob.height, colors.knob),
     ],
     connections: [
@@ -61,7 +61,7 @@ export function declareVesselLid(
       placeAt<Dimension>("lid-stem", { y: sum(rim, plate) }, { y: "min" }),
       placeAt<Dimension>(
         "lid-knob",
-        { y: sum(rim, plate + knob.stem) },
+        { y: sum(rim, sum<never>(plate, knob.stem)) },
         { y: "min" },
       ),
     ],

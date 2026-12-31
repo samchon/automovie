@@ -35,7 +35,7 @@ export function primitiveMatter(
         throw new RangeError("Unrepresentable capsule half-length");
       ({ volume, inertia: unit } = capsuleMass(r, h / 2));
     } else {
-      if (!(h / 2 > 0))
+      if (h / 2 <= 0)
         throw new RangeError("Unrepresentable primitive half-height");
       const rr: number = r * r;
       const cylinder: number = Math.PI * rr * h;

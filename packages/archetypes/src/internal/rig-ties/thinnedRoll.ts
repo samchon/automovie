@@ -16,36 +16,18 @@ import { scaled } from "../authored-measures/scaled";
  *   roll that is `left` then.
  */
 export function thinnedRoll<D extends string>(full: Measure<D>, core: Measure<D>): {
-  readonly value: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCouplingFormula.ITerm, D>;
+  readonly value: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCouplingFormula.IWinding, D>;
   readonly most: Measure<D>;
   readonly left: Measure<D>;
 } {
-  const most: Measure<D> = scaled(1 - LAST_TURN, difference(full, core));
-  const area = (radius: Measure<D>) => ({
-    type: "*",
-    left: radius,
-    right: radius,
-  }) as const;
+  const most: Measure<D> = scaled(difference<D>(1, LAST_TURN), difference(full, core));
   return {
     value: {
-      type: "min",
-      left: {
-        type: "-",
-        left: full,
-        right: {
-          type: "sqrt",
-          of: {
-            type: "-",
-            left: area(full),
-            right: {
-              type: "*",
-              left: "leader",
-              right: { type: "-", left: area(full), right: area(core) },
-            },
-          },
-        },
-      },
-      right: most,
+      type: "winding",
+      fullRadius: full,
+      coreRadius: core,
+      retained: LAST_TURN,
+      unit: "m",
     },
     most,
     left: difference(full, most),

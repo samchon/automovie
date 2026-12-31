@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
+import type { AutoMovieArchetypeCat } from "../models/animals/domestic/AutoMovieArchetypeCat";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { CAT_SPECIES } from "./CAT_SPECIES";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";

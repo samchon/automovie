@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

@@ -8,6 +8,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 import type { ISurfacePoints } from "../motion-measuring/ISurfacePoints";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { pairSurfaces } from "../surface-touch/pairSurfaces";
+import { pinSurface } from "../surface-touch/pinSurface";
 import type { AskedDirection } from "./AskedDirection";
 import type { ISurfacesAsk } from "./ISurfacesAsk";
 import { tellMeasured } from "./tellMeasured";
@@ -50,8 +51,8 @@ export function askSurfaces(
   if (!slips && y === null) return { surfaces: plain, directions };
   const pair: ReturnType<typeof pairSurfaces> = pairSurfaces(
     staging,
-    frames[0]!,
-    frames[1]!,
+    pinSurface(staging, frames[0]!),
+    pinSurface(staging, frames[1]!),
   );
   if (pair.type === "none") {
     findings.push(tellMeasured(

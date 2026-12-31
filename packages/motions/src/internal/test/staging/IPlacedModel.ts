@@ -8,6 +8,6 @@ export interface IPlacedModel {
   /** The declaration that gives its rig. */
   readonly declaration: IAutoMovieDeclaration;
 
-  /** Metres from the ground to its root while it stands at rest. */
+  /** Metres above the model origin at the stated root site, or the root itself. */
   readonly height: number;
 }

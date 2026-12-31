@@ -1,3 +1,6 @@
+import { mixCoordinate } from "../curve/engineCurveMath64/mixCoordinate";
+import { evaluateCubicScalar } from "./evaluateCubicScalar";
+
 /**
  * Evaluate nonempty scalar Bernstein coefficients by de Casteljau's algorithm,
  * preserving supplied coefficients at `t = 0` and `t = 1`.
@@ -17,25 +20,20 @@ export function evaluateBernsteinScalar(
   if (c.length === 2) {
     const first: number = c[0]!,
       second: number = c[1]!;
-    return first + t * (second - first);
+    return mixCoordinate(first, second, t);
   }
-  if (c.length === 3 || c.length === 4) {
+  if (c.length === 4) return evaluateCubicScalar(c[0]!, c[1]!, c[2]!, c[3]!, t);
+  if (c.length === 3) {
     let first: number = c[0]!,
-      second: number = c[1]!,
-      third: number = c[2]!;
-    if (c.length === 4) {
-      const fourth: number = c[3]!;
-      first = first + t * (second - first);
-      second = second + t * (third - second);
-      third = third + t * (fourth - third);
-    }
-    first = first + t * (second - first);
-    second = second + t * (third - second);
-    return first + t * (second - first);
+      second: number = c[1]!;
+    const third: number = c[2]!;
+    first = mixCoordinate(first, second, t);
+    second = mixCoordinate(second, third, t);
+    return mixCoordinate(first, second, t);
   }
   const row: number[] = [...c];
   for (let length: number = row.length; length > 1; length--)
     for (let i: number = 0; i + 1 < length; i++)
-      row[i] = row[i]! + t * (row[i + 1]! - row[i]!);
+      row[i] = mixCoordinate(row[i]!, row[i + 1]!, t);
   return row[0]!;
 }

@@ -34,6 +34,8 @@ export function followPieces(
     ]);
   const root = (kind: "place" | "attitude"): IAutoMovieStagedCurve | null => {
     const [before, after] = [front[kind], behind[kind]];
+    if (before && after)
+      return chainCurves([coverTime(before, front.interval), coverTime(after, behind.interval)]);
     const seam: ArrayLike<number> | null =
       after !== null
         ? coverTime.valuesAt(after, behind.interval.start, "right")

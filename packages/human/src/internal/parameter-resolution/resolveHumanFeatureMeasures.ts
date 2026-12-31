@@ -8,7 +8,7 @@ import type {
   IAutoMovieHumanParts,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanPartFactories as Factories } from "../../model";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadJointsOf } from "../head/head-joints/humanHeadJointsOf";
@@ -28,7 +28,7 @@ export function resolveHumanFeatureMeasures(
   keepJawWidth: boolean,
   findings: IAutoMovieHumanError[],
   fixed: boolean,
-  factories?: Factories,
+  factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieHumanParameters {
   const rows: IAutoMovieHumanParts["features"] = source.design?.parts?.features;
   if (!rows?.length) return source;
@@ -37,8 +37,8 @@ export function resolveHumanFeatureMeasures(
   function draw<K extends "jaw" | "teeth" | "globe">(
     region: K,
     side: AutoMovieBodySide | undefined,
-    anatomical: () => Factories.IFeatureParts[K],
-    apply: (profile: Factories.IFeatureParts[K]) => IAutoMovieHumanHeadIdentity,
+    anatomical: () => IAutoMovieHumanPartFactories.IFeatureParts[K],
+    apply: (profile: IAutoMovieHumanPartFactories.IFeatureParts[K]) => IAutoMovieHumanHeadIdentity,
   ): void {
     const index: number = rows!.findIndex(
       (row: IAutoMovieHumanParts.IFeature): boolean => row.region === region && (!row.side || row.side === side),
@@ -47,13 +47,13 @@ export function resolveHumanFeatureMeasures(
     const selection: IAutoMovieHumanParts.IFeature = rows![index]!;
     if (selection.factory === "anatomical") return;
     const path: string = "$.design.parts.features." + index;
-    const builder: Factories.IFeatureBuilder<K> = humanFeatureFactory(
+    const builder: IAutoMovieHumanPartFactories.IFeatureBuilder<K> = humanFeatureFactory(
       region,
       selection.factory,
       factories,
     )!;
     measurements ??= humanBodyAnatomyResolve(source);
-    const profile: Factories.IFeatureParts[K] = builder.prepare({
+    const profile: IAutoMovieHumanPartFactories.IFeatureParts[K] = builder.prepare({
       selection,
       side,
       measurements,
@@ -125,13 +125,13 @@ export function resolveHumanFeatureMeasures(
       );
     }
   }
-  draw("jaw", undefined, (): Factories.IFeatureParts["jaw"] => ({
+  draw("jaw", undefined, (): IAutoMovieHumanPartFactories.IFeatureParts["jaw"] => ({
     mandibularWidth: head.mandibularWidth, jawAheadOfTragion: head.jawAheadOfTragion,
     jawBelowTragion: head.jawBelowTragion, submentalInclination: head.submentalInclination,
     pogonionAboveMenton: head.pogonionAboveMenton, pogonionAheadOfGlabella: head.pogonionAheadOfGlabella,
     intermolarWidth: head.face.mouth.dentition?.intermolarWidth,
   }), ({ intermolarWidth, mandibularWidth, jawAheadOfTragion, jawBelowTragion,
-    submentalInclination, pogonionAboveMenton, pogonionAheadOfGlabella }: Factories.IFeatureParts["jaw"]): IAutoMovieHumanHeadIdentity => {
+    submentalInclination, pogonionAboveMenton, pogonionAheadOfGlabella }: IAutoMovieHumanPartFactories.IFeatureParts["jaw"]): IAutoMovieHumanHeadIdentity => {
     if (keepJawWidth && mandibularWidth !== head.mandibularWidth)
       findings.push(humanParameterError("constraint", "$.design.parts.features." +
         rows.findIndex(({ region }: IAutoMovieHumanParts.IFeature): boolean => region === "jaw"), "the selected jaw width",
@@ -148,17 +148,17 @@ export function resolveHumanFeatureMeasures(
   draw(
     "teeth",
     undefined,
-    (): Factories.IFeatureParts["teeth"] => head.face.mouth.dentition ?? {},
+    (): IAutoMovieHumanPartFactories.IFeatureParts["teeth"] => head.face.mouth.dentition ?? {},
     (
-      dentition: Factories.IFeatureParts["teeth"],
+      dentition: IAutoMovieHumanPartFactories.IFeatureParts["teeth"],
     ): IAutoMovieHumanHeadIdentity => ({
       ...head,
       face: { ...head.face, mouth: { ...head.face.mouth, dentition } },
     }),
   );
   for (const side of ["left", "right"] as const)
-    draw("globe", side, (): Factories.IFeatureParts["globe"] => head.face.eyeGlobe?.[side] ?? {}, (
-      eye: Factories.IFeatureParts["globe"],
+    draw("globe", side, (): IAutoMovieHumanPartFactories.IFeatureParts["globe"] => head.face.eyeGlobe?.[side] ?? {}, (
+      eye: IAutoMovieHumanPartFactories.IFeatureParts["globe"],
     ): IAutoMovieHumanHeadIdentity => ({
       ...head, face: { ...head.face, eyeGlobe: { ...head.face.eyeGlobe ?? { left: {}, right: {} }, [side]: eye } },
     }));

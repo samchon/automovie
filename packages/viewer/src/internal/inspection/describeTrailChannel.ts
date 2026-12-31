@@ -11,10 +11,12 @@ import { prepareQuantityFormat } from "./prepareQuantityFormat";
  *
  * @param channel The channel.
  * @param index The sample's index in the trail.
+ * @param prepare Number formatting shared by the panel's channels.
  */
 export function describeTrailChannel(
   channel: IAutoMovieInspectionTrailChannel,
   index: number,
+  prepare: typeof prepareQuantityFormat = prepareQuantityFormat,
 ): string {
   const absent: string = "no value here";
   const { resolution } = channel;
@@ -27,12 +29,12 @@ export function describeTrailChannel(
       const value: number | null = channel.values[index] ?? null;
       return value === null
         ? absent
-        : prepareQuantityFormat({ unit, resolution })(value);
+        : prepare({ unit, resolution })(value);
     }
     case "vector": {
       const value: IAutoMovieVector3 | null = channel.values[index] ?? null;
       if (value === null) return absent;
-      const format: (part: number) => string = prepareQuantityFormat({
+      const format: (part: number) => string = prepare({
         unit,
         resolution,
       });
@@ -42,11 +44,11 @@ export function describeTrailChannel(
       const value: IAutoMovieInspectionTrailChannel.IPlace | null =
         channel.values[index] ?? null;
       if (value === null) return absent;
-      const formatPos: (part: number) => string = prepareQuantityFormat({
+      const formatPos: (part: number) => string = prepare({
         unit,
         resolution,
       });
-      const formatRot: (part: number) => string = prepareQuantityFormat({});
+      const formatRot: (part: number) => string = prepare({});
       const { x: px, y: py, z: pz } = value.position;
       const { x, y, z, w } = value.rotation;
       return `(${formatPos(px)}, ${formatPos(py)}, ${formatPos(pz)}), rotation (${formatRot(x)}, ${formatRot(y)}, ${formatRot(z)}, ${formatRot(w)})`;

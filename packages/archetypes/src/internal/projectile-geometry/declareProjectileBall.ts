@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
 import { touching } from "../contact-surfaces/touching";
 import { PROJECTILE_COLORS } from "./PROJECTILE_COLORS";
 

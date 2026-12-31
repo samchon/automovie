@@ -39,7 +39,8 @@ export function dressingRig(
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const errors: IRigFinding[] = [];
   const losses: [name: string, reason: string][] = [];
-  const taken: ReadonlySet<string> = new Set([ROOT]);
+  const taken = new Set([ROOT]);
+  const inner: string[] = [];
   const loose: IAutoMovieRigLooseSheet[] = [];
   const sites: IAutoMovieRigSite[] = [];
   for (const [index, layer] of layers.entries()) {
@@ -63,15 +64,19 @@ export function dressingRig(
       cut: layer.cut,
       ties,
     });
+    let name = looseId(layer.id, taken);
+    while (taken.has(name)) name = looseId(name, taken);
+    taken.add(name);
     const sheet: IAutoMovieRigLooseSheet = AutoMoviePhysicsGarmentSheet.write(
       layer.cut,
       topology,
       layer.support.fabric,
       layer.surface.mesh.positions,
-      looseId(layer.id, taken),
+      name,
       points,
-      loose.map((one) => one.id),
+      inner.slice(),
     );
+    inner.push(sheet.id);
     const drawn: readonly IAutoMovieGarmentTopology.ISite[] = topology.sites ??
       [];
     const placed: readonly IAutoMovieRigSite[] = garmentSites(

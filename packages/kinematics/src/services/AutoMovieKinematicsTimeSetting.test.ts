@@ -118,6 +118,76 @@ describe("AutoMovieKinematicsTimeSetting", (): void => {
       const settled = AutoMovieKinematicsTimeSetting.settle(staging, timed.schedule.seconds);
       // Statement starting at the never-coming event is muted (from = -1, to = -1) by settle.
       assert.ok(settled.statements.some((s) => s.address.path[0] === "after-event" && s.from === -1 && s.to === -1));
+      // Settling a staging whose moments are all finite returns it unchanged by reference (zero clones).
+      const finiteSeconds = Float64Array.from(timed.schedule.seconds, (s) => (Number.isFinite(s) ? s : 2 * timeScale));
+      const onceSettled = AutoMovieKinematicsTimeSetting.settle(staging, finiteSeconds);
+      assert.equal(AutoMovieKinematicsTimeSetting.settle(onceSettled, finiteSeconds), onceSettled);
+      // Restoring the original seconds after an edit reproduces the exact settled staging.
+      assert.deepEqual(AutoMovieKinematicsTimeSetting.settle(staging, timed.schedule.seconds), settled);
     }
+
+    // open skips reader discovery when staging.end is undefined and preserves edit/restore parity.
+    const baseStaging = acceptStaged(readStaged(PERSON_LIFTS_STAGING));
+    const openEnded = { ...baseStaging, staging: { ...baseStaging.staging, end: undefined } };
+    const openedNoEnd = AutoMovieKinematicsTimeSetting.open(openEnded);
+    assert.deepEqual(openedNoEnd.readers, []);
+    const openedWithEnd = AutoMovieKinematicsTimeSetting.open(baseStaging);
+    assert.deepEqual(AutoMovieKinematicsTimeSetting.open(openEnded), openedNoEnd);
+    assert.deepEqual(AutoMovieKinematicsTimeSetting.open(baseStaging), openedWithEnd);
+  });
+
+  test("set bounds solveTimes/findReads/readHolders work counts, reuses prepared inputs across internal retiming, and preserves edit/restore parity", (): void => {
+    const baseStaging = acceptStaged(readStaged(PERSON_LIFTS_STAGING));
+    const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging: baseStaging }));
+    const run = (
+      staging: typeof baseStaging,
+      durations: readonly AutoMovieKinematicsTimeSetting.IAskedDuration[] = [],
+    ) => {
+      let solveCalls = 0;
+      let findReadsCalls = 0;
+      let readHoldersCalls = 0;
+      const base = bindPasses();
+      const passes: ReturnType<typeof bindPasses> = {
+        ...base,
+        solveTimes: (unit, props) => {
+          ++solveCalls;
+          return base.solveTimes(unit, props);
+        },
+        findReads: (unit, props) => {
+          ++findReadsCalls;
+          return base.findReads(unit, props);
+        },
+        readHolders: (props) => {
+          ++readHoldersCalls;
+          return base.readHolders(props);
+        },
+      };
+      const timed = acceptStaged(AutoMovieKinematicsTimeSetting.set({
+        passes,
+        staging,
+        reads,
+        ways: [],
+        state: { durations, limits: new Map(), wanted: [] },
+      }));
+      return { timed, solveCalls, findReadsCalls, readHoldersCalls };
+    };
+
+    const fresh = run(baseStaging);
+    assert.equal(fresh.solveCalls, 1);
+    assert.equal(fresh.findReadsCalls, 0);
+    assert.equal(fresh.readHoldersCalls, 1);
+
+    // Edit state duration bound, then restore original state and verify exact parity with fresh.
+    const edited = run(baseStaging, [{
+      statement: 0,
+      found: 1,
+      bound: { from: 0, to: 1, least: fresh.timed.schedule.seconds[1]! + 0.5, most: Infinity, prefers: null, statement: null, limit: null },
+    }]);
+    assert.ok(edited.timed.schedule.seconds[1]! >= fresh.timed.schedule.seconds[1]! + 0.5 - 1e-9);
+    const restored = run(baseStaging);
+    assert.deepEqual(restored.timed.schedule.seconds, fresh.timed.schedule.seconds);
+    assert.deepEqual(restored.timed.schedule.phases, fresh.timed.schedule.phases);
+    assert.equal(restored.solveCalls, 1);
+    assert.equal(restored.findReadsCalls, 0);
   });
 });

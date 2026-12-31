@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import type { AutoMovieArchetypeRetailCheckout } from "../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { touching } from "../contact-surfaces/touching";
 import { RETAIL_CHECKOUT_COLORS } from "./RETAIL_CHECKOUT_COLORS";
 import { drawRetailCheckout } from "./drawRetailCheckout";
@@ -241,7 +241,7 @@ export function createCheckoutCounterArchetype(
         },
         // Equal steps over the whole way round, by a hair closer than their pitch.
         spacing: { most: BELT_RIB.pitch },
-        travels: { id: "band", by: { of: "run" }, step: BELT_RIB.pitch },
+        travels: { id: "band", by: { of: "run" }, step: "distance" },
         sites: touching([
           {
             id: "slat",

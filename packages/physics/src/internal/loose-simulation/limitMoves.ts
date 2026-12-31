@@ -15,15 +15,39 @@ const SHARE: number = 17 / 40;
  *   Graphics 40, 2020: the way of each vertex bounded so that no edge can cross another.
  */
 export function limitMoves(
-  { places, before, lightness }: Pick<ILooseSweep, "places" | "before" | "lightness">,
+  { places, before, lightness, workspace }: Pick<ILooseSweep, "places" | "before" | "lightness" | "workspace">,
   close: readonly ILooseClose[],
 ): { readonly closes: number; readonly cut: number } {
   let cut: number = 0;
   let worst: number = 0;
+  let previous: number = Infinity;
   /** The way of each point of a pair along its gap. */
   const ways: number[] = [];
-  for (let pass: number = 0; pass <= PASSES; ++pass)
-    for (const { points, shares, own, up, gap, still } of close) {
+  // A pair is read again only after one of its points has moved. Until then its last closing stands.
+  const readAt: Int32Array = new Int32Array(close.length);
+  const closings: Float64Array = new Float64Array(close.length);
+  const movedAt: Map<number, number> = new Map();
+  let tick: number = 0;
+  for (let pass: number = 0; ; ++pass) {
+    // A later pair can undo an earlier correction. While something may have passed and the passes
+    // still draw it in, they go on beyond the usual number.
+    const corrects: boolean = pass < PASSES || (pass < MOST_PASSES && worst > 1 && worst < previous);
+    previous = pass === 0 ? Infinity : worst;
+    worst = 0;
+    let changed: boolean = false;
+    for (let index: number = 0; index < close.length; ++index) {
+      const { points, shares, own, up, gap, still } = close[index]!;
+      if (pass > 0) {
+        let stale: boolean = false;
+        for (let k: number = 0; k < points.length && !stale; ++k)
+          stale = (movedAt.get(points[k]!) ?? 0) >= readAt[index]!;
+        if (!stale) {
+          worst = Math.max(worst, closings[index]!);
+          continue;
+        }
+      }
+      readAt[index] = ++tick;
+      workspace?.work.debit("operations");
       let [least, most]: [number, number] = [Infinity, -Infinity];
       for (let k: number = 0; k < points.length; ++k) {
         const at: number = 3 * points[k]!;
@@ -34,10 +58,9 @@ export function limitMoves(
         else most = Math.max(most, ways[k]!);
       }
       const closes: number = most - least;
-      if (pass === PASSES) {
-        worst = Math.max(worst, closes / gap);
-        continue;
-      }
+      closings[index] = closes / gap;
+      worst = Math.max(worst, closes / gap);
+      if (!corrects) continue;
       const limit: number = 2 * SHARE * gap;
       if (closes <= limit) continue;
       const firsts: boolean = still === 0 ||
@@ -59,6 +82,8 @@ export function limitMoves(
             const point: number = points[k]!;
             const more: number = lightness[point]! * shares[k]! * impulse;
             if (more === 0) continue;
+            changed = true;
+            movedAt.set(point, ++tick);
             const p3: number = 3 * point;
             places[p3]! += more * up[0]!;
             places[p3 + 1]! += more * up[1]!;
@@ -88,13 +113,21 @@ export function limitMoves(
           ? Math.max(0, mean - SHARE * gap - ways[k]!)
           : Math.min(0, mean + SHARE * gap - ways[k]!);
         if (more === 0) continue;
+        changed = true;
+        movedAt.set(point, ++tick);
         for (let axis: number = 0; axis < 3; ++axis)
           places[3 * point + axis]! += more * up[axis]!;
         cut = Math.max(cut, Math.abs(more));
       }
     }
+    // Only a pass with no corrections measured every pair at the final positions.
+    if (!changed) break;
+  }
   return { closes: worst, cut };
 }
 
-/** Passes over all gaps. What the last one leaves shows in the way. */
+/** Passes that correct in any case. */
 const PASSES: number = 3;
+
+/** Most passes that correct, however slowly they draw in. What the last one leaves shows in the way. */
+const MOST_PASSES: number = 32;

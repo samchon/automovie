@@ -24,10 +24,17 @@ export function readJointStep(
     ...locked,
     ...poses.flatMap((pose, number) => listTied(pose, ties[number])),
   ]);
+  const moverFrames: Map<number, Float64Array> = new Map();
   return {
-    leads: joints.map(({ parent, mover }) => (parent < 0
-      ? readMover(movers[mover], null, second, "left")
-      : null)),
+    leads: joints.map(({ parent, mover }) => {
+      if (parent >= 0) return null;
+      let frame: Float64Array | undefined = moverFrames.get(mover);
+      if (frame === undefined) {
+        frame = readMover(movers[mover]!, null, second, "left");
+        moverFrames.set(mover, frame);
+      }
+      return frame;
+    }),
     before: poses.map((pose) => readPose(pose, old, second)),
     asks: drives.map((drive) => (held.has(drive.number)
       ? null

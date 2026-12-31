@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMesh,
@@ -42,6 +42,7 @@ export function strokeHumanHair(
   centre: AutoMovieVector3Tuple,
   vertices: number,
 ): IAutoMovieMesh {
+  if (vertices < 4) return { positions: [], indices: [], normals: [], uvs: [], colors: [], skin: null };
   const { points, positions: way }: IHumanHairStrands = strands;
   const end: number = points - 1;
   const block: number = Math.max(1, Math.ceil(end / PIECES));
@@ -110,6 +111,7 @@ export function strokeHumanHair(
           const rim: number = Math.min(1.4, Math.max(
             Math.abs(paths[3 * (points * m + j)]!), Math.abs(paths[3 * (points * m + j) + 1]!),
           ));
+          // coverHumanHair already scales every offset to HUMAN_HAIR_SOURCE_HEIGHT.
           const part: boolean = piece === 0 && up > 0.047 && aside < 0.024;
           const temple: boolean = ahead > 0.018 && Math.abs(aside - 0.076) < 0.026 && up > -0.11 && up < 0.03;
           const cheek: boolean = ahead > 0.057 && up > -0.145 && up < 0.034 && aside < 0.127;
@@ -199,8 +201,8 @@ export function strokeHumanHair(
       const face: AutoMovieVector3Tuple = faceHumanHair(way[at]! - centre[0], way[at + 1]! - centre[1], way[at + 2]! - centre[2]);
       // Strips that all lie flat on the head would vanish together at its outline. Toward the
       // roots they should: a hair is seen there from its side, and would stand out as a hook.
-      const nx: number = face[0] + roll * 0.46 * U.smoothstepBetween(0.15, 0.42, along) *
-        (1 - U.smoothstepBetween(0, 0.55, Math.abs(face[0])));
+      const nx: number = face[0] + roll * 0.46 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.15, 0.42, along) *
+        (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.55, Math.abs(face[0])));
       const [, ny, nz]: AutoMovieVector3Tuple = face;
       let across: AutoMovieVector3Tuple = (square([ty * nz - tz * ny, tz * nx - tx * nz, tx * ny - ty * nx]) ??
         square(Math.abs(ty) < 0.8 ? [0, 1, 0] : [1, 0, 0]))!;
@@ -223,9 +225,9 @@ export function strokeHumanHair(
       const share: number = (arc[j]! - start) / length;
       const fade: number =
         (start === 0
-          ? 0.2 + 0.8 * U.smoothstepBetween(0, 0.12, along)
-          : U.smoothstepBetween(0, 0.21, share)) *
-        (last === end ? 1 - U.smoothstepBetween(0.73, 1, along) : 1 - U.smoothstepBetween(0.74, 1, share));
+          ? 0.2 + 0.8 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.12, along)
+          : AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.21, share)) *
+        (last === end ? 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.73, 1, along) : 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.74, 1, share));
       const half: number = radius * (0.055 + 0.945 * fade);
       const row: number = positions.length / 3;
       for (const sign of [-1, 1]) {

@@ -2,6 +2,7 @@ import type { ViewerClockChange } from "../playback/ViewerClockChange";
 import { admitViewerClock } from "../playback/admitViewerClock";
 import { clampViewerSecond } from "../playback/clampViewerSecond";
 import { moveViewerClock } from "../playback/moveViewerClock";
+import { snapshotViewerClockChange } from "../playback/snapshotViewerClockChange";
 import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { publishInspectorPlayhead } from "./publishInspectorPlayhead";
 
@@ -19,21 +20,22 @@ export function setInspectorPlayhead(
   state: IInspectorPlayheadState,
   change: ViewerClockChange,
 ): void {
+  const settings: ViewerClockChange = snapshotViewerClockChange(change);
   const { clock, durationSeconds }: IInspectorPlayheadState = state;
   if (
-    change.interval !== undefined &&
+    settings.interval !== undefined &&
     durationSeconds > 0 &&
-    (change.interval[0] < 0 || change.interval[1] > durationSeconds)
+    (settings.interval[0] < 0 || settings.interval[1] > durationSeconds)
   )
     throw new Error(
       `Inspector interval must remain inside [0,${durationSeconds}]`,
     );
-  clock.transport = admitViewerClock(clock, change);
+  clock.transport = admitViewerClock(clock, settings);
   const second: number = clampViewerSecond(
     clock.transport.interval,
     state.seconds,
   );
-  if (change.interval !== undefined && second !== state.seconds) {
+  if (settings.interval !== undefined && second !== state.seconds) {
     moveViewerClock(clock, second, true);
     state.seconds = second;
   }

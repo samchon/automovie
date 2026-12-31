@@ -31,7 +31,17 @@ const SHARED: ReadonlySet<string> = new Set<IRigFinding["kind"]>([
 export function relativeFinding(
   finding: IAutoMovieCompilerFinding,
 ): IRigFinding {
+  return within(finding, []);
+}
+
+function within(
+  finding: IAutoMovieCompilerFinding,
+  enclosing: readonly number[],
+): IRigFinding {
   const { kind, value } = finding;
+  // A published cause already includes the ordinals of its parent.
+  // The next publication walks that parent before it walks the cause.
+  const iterations = finding.iterations.slice(enclosing.length);
   const number: boolean = Array.isArray(value) &&
     value.every((entry) => typeof entry === "number");
   return {
@@ -46,6 +56,7 @@ export function relativeFinding(
           : "conflict",
     severity: finding.severity,
     segments: finding.segments,
+    ...(iterations.length && { via: iterations.map((iteration) => ({ segments: [], iteration })) }),
     path: "",
     sources: [],
     iterations: [],
@@ -60,7 +71,7 @@ export function relativeFinding(
     ...(finding.feasible === undefined ? {} : { feasible: finding.feasible }),
     ...(finding.causes === undefined
       ? {}
-      : { causes: finding.causes.map(relativeFinding) }),
+      : { causes: finding.causes.map((cause) => within(cause, finding.iterations)) }),
     ...(finding.termination === undefined
       ? {}
       : { termination: finding.termination }),

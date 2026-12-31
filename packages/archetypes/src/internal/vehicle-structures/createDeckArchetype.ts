@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -5,10 +6,10 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
-import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
+import type { AutoMovieArchetypeDeck } from "../models/vehicles/water/AutoMovieArchetypeDeck";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { DECK_COLORS } from "./DECK_COLORS";
 import { DECK_GUARD } from "./DECK_GUARD";
@@ -206,7 +207,7 @@ export function createDeckArchetype(
             part: "plate",
             align: { x: edge, y: "max", z: "min" },
             offset: {
-              x: { operator: "*", left: -0.5 * sign, right: breadth },
+              x: { operator: "*", left: scaled<never>(-0.5, sign), right: breadth },
               y: post,
             },
             facing: { out: { x: 0, y: 0, z: 1 } },
@@ -237,7 +238,7 @@ export function createDeckArchetype(
             part: "plate",
             align: { x: edge, y: "max", z: "min" },
             offset: {
-              x: { operator: "*", left: -0.5 * sign, right: breadth },
+              x: { operator: "*", left: scaled<never>(-0.5, sign), right: breadth },
               y: lowestAxis,
             },
           },
@@ -253,6 +254,7 @@ export function createDeckArchetype(
         }),
       ),
     ],
+    rig: { symmetries: sidesAlike([["leftRail", "rightRail"]]) },
     sites: touching([
       ...sides.map(({ side }) => ({
         id: `${side}Rail` as const,
@@ -276,7 +278,7 @@ export function createDeckArchetype(
         depth: length,
       },
     ]),
-    physics: { density: AutoMovieArchetypeDensity.STEEL, material: "steel" },
+    physics: { density: 7850, material: "steel" },
   };
 }
 type Dim = AutoMovieArchetypeDeck.Dimension;

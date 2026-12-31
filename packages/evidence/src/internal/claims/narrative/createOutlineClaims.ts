@@ -59,7 +59,7 @@ export function createOutlineClaims(
   const outlineDisabled: boolean =
     (layer.outlineStage ?? layer.stage) !== "evidence";
   if (!disabled || !outlineDisabled)
-    validateLayerOutline(story.location, layer, outline);
+    validateLayerOutline(story.location, layer, outline, story.readDirectory);
   return [
     {
       name: `${layer.name} outline parts answer their own principle checklist`,

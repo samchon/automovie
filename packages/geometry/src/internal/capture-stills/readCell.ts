@@ -1,7 +1,7 @@
 import type { IAutoMovieCaptureRecord } from "@automovie/interface";
 
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 import type { IStoredStill } from "./IStoredStill";
 import { hasCellAddress } from "./hasCellAddress";
 import { readStill } from "./readStill";
@@ -12,7 +12,7 @@ import { readStill } from "./readStill";
 export function readCell(
   value: unknown,
 ): IAutoMovieCaptureRecord.IObservationCell | null {
-  const row: IFields | null = fieldsOf(value);
+  const row: ICaptureRecordFields | null = readCaptureRecordFields(value);
   if (row === null || !hasCellAddress(row)) return null;
   const { view, pass, time }: IAutoMovieCaptureRecord.IObservedCellAddress =
     row;
@@ -20,7 +20,7 @@ export function readCell(
     return row.motionTrails === undefined
       ? { success: false, view, pass, time }
       : null;
-  const still: (IFields & IStoredStill) | null = readStill(row);
+  const still: (ICaptureRecordFields & IStoredStill) | null = readStill(row);
   if (still === null) return null;
   return {
     success: true,

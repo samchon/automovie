@@ -31,6 +31,9 @@ export interface IAutoMovieGarmentLimit {
   /** The figure must not be greater than this. */
   readonly maximum?: IAutoMovieGarmentDeclaration.Amount;
 
+  /** Require a whole number in addition to the bounds. Omit to allow fractions. */
+  readonly whole?: true;
+
   /**
    * How a figure outside the range is told. `warning` suits one that the garment can still be
    * sewn and worn with. Absent: as an error.

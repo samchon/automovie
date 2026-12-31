@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
+import type { AutoMovieArchetypeBall } from "../models/sport/equipment/AutoMovieArchetypeBall";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { roundSize } from "../authored-measures/roundSize";

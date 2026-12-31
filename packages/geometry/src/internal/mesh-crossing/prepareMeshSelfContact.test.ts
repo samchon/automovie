@@ -7,6 +7,8 @@ import type {
   IAutoMovieMeshSelfContact,
 } from "@automovie/interface";
 
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { countLeastUnits } from "../test/engine/countLeastUnits";
 import { prepareMeshSelfContact } from "./prepareMeshSelfContact";
 import { trianglesPierce } from "./trianglesPierce";
 
@@ -71,7 +73,7 @@ function area(positions: ArrayLike<number>, indices: ArrayLike<number>, triangle
 }
 
 /** Two tori of `n` by `n` quads that pass through each other. */
-function tori(n: number): IAutoMovieMesh & { positions: number[]; indices: number[] } {
+function tori(n: number): Omit<IAutoMovieMesh, "positions" | "indices"> & { positions: number[]; indices: number[] } {
   const positions: number[] = [];
   const indices: number[] = [];
   for (let copy: number = 0; copy < 2; ++copy) {
@@ -101,6 +103,22 @@ function tori(n: number): IAutoMovieMesh & { positions: number[]; indices: numbe
     }
   }
   return { positions, indices, normals: null, uvs: null, skin: null };
+}
+
+/** The exact product of the winding normals of two triangles, up to a positive factor. */
+function facingProduct(positions: readonly number[]): bigint {
+  const p: bigint[] = positions.map(countLeastUnits);
+  const normal = (at: number): bigint[] => {
+    const u: bigint[] = [0, 1, 2].map((k) => p[at + 3 + k]! - p[at + k]!);
+    const v: bigint[] = [0, 1, 2].map((k) => p[at + 6 + k]! - p[at + k]!);
+    return [0, 1, 2].map((k) => {
+      const i: number = (k + 1) % 3;
+      const j: number = (k + 2) % 3;
+      return u[i]! * v[j]! - u[j]! * v[i]!;
+    });
+  };
+  const [a, b] = [normal(0), normal(9)];
+  return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
 }
 
 describe("prepareMeshSelfContact", () => {
@@ -379,6 +397,200 @@ describe("prepareMeshSelfContact", () => {
       strict.crossings.map((c) => `${c.triangle} ${c.other}`),
       expected,
     );
+  });
+
+  it("ends at one crossing of the full census and at none where the census is empty", () => {
+    const mesh = tori(24);
+    const measure = prepareMeshSelfContact(mesh);
+    for (const margin of [0, 0.015]) {
+      const census = measure(mesh.positions, { margin });
+      const first = measure(mesh.positions, { margin }, true);
+      assert.ok(census.crossings.length > 1);
+      assert.equal(first.crossings.length, 1);
+      const key = ({ triangle, other, coplanar }: IAutoMovieMeshSelfContact["crossings"][number]): string =>
+        `${triangle} ${other} ${coplanar}`;
+      assert.ok(census.crossings.map(key).includes(key(first.crossings[0]!)));
+      // Facing pairs met before the crossing are pairs of the census.
+      const facing = new Set(census.facing.map((f) => `${f.triangle} ${f.other} ${f.distance}`));
+      for (const f of first.facing) assert.ok(facing.has(`${f.triangle} ${f.other} ${f.distance}`));
+    }
+    const apart = Array.from(mesh.positions, (value, k) =>
+      k >= mesh.positions.length / 2 && k % 3 === 1 ? value + 2 : value);
+    assert.deepEqual(measure(apart, undefined, true), measure(apart));
+    assert.deepEqual(measure(apart, undefined, true), { crossings: [], facing: [] });
+  });
+
+  it("keeps crossings and facing distances of a figure at both ends of the size range", () => {
+    // A floor, a blade through it and a sheet a quarter above it that looks down.
+    const figure: number[] = [
+      0, 0, 0, 4, 0, 0, 0, 4, 0,
+      0.5, 0.5, -1, 0.5, 0.5, 0.125, 1, 0.5, 0.125,
+      1, 1, 0.25, 1, 2, 0.25, 2, 1, 0.25,
+    ];
+    for (const exponent of [-300, -181, 0, 181, 300]) {
+      const size: number = powerOfTwo(exponent);
+      const positions: number[] = figure.map((value) => value * size);
+      const measure = prepareMeshSelfContact({
+        positions, indices: null, normals: null, uvs: null, skin: null,
+      });
+      assert.deepEqual(measure(positions, { margin: 0.25 * size }), {
+        crossings: [{ triangle: 0, other: 1, coplanar: false }],
+        facing: [{ triangle: 0, other: 2, distance: 0.25 * size }],
+      }, `2^${exponent}`);
+      assert.deepEqual(measure(positions, { margin: 0.249 * size }).facing, [], `2^${exponent} beyond`);
+    }
+  });
+
+  it("agrees with the exact sign on faces just past a right angle at any size", () => {
+    // The second face stands on the first one's normal but for a tilt, so the
+    // product of the two normals has the sign of the tilt alone.
+    const tilt: number = powerOfTwo(-40);
+    for (const exponent of [-300, 0, 300])
+      for (const sign of [1, -1]) {
+        const size: number = powerOfTwo(exponent);
+        const positions: number[] = [
+          0.1, 0.2, 0.3, 1.3, 0.7, 0.4, 0.4, 1.6, 0.9,
+          0.3, 0.4, 1.1, 0, 0, 0, 0, 0, 0,
+        ];
+        const u: number[] = [1.2, 0.5, 0.1];
+        const v: number[] = [0.3, 1.4, 0.6];
+        const n: number[] = [0, 1, 2].map((k) => {
+          const i: number = (k + 1) % 3;
+          const j: number = (k + 2) % 3;
+          return u[i]! * v[j]! - u[j]! * v[i]!;
+        });
+        // One edge along u, the other along the normal and slightly along v.
+        for (let k: number = 0; k < 3; ++k) {
+          positions[12 + k] = positions[9 + k]! + u[k]!;
+          positions[15 + k] = positions[9 + k]! + n[k]! + sign * tilt * v[k]!;
+        }
+        const placed: number[] = positions.map((value) => value * size);
+        // u x (n + tilt v) = u x n + tilt n, whose product with n is the tilt.
+        const exact: bigint = facingProduct(placed);
+        assert.equal(exact < 0n, sign < 0);
+        const { facing, crossings } = prepareMeshSelfContact({
+          positions: placed, indices: null, normals: null, uvs: null, skin: null,
+        })(placed, { margin: 4 * size });
+        assert.deepEqual(crossings, []);
+        assert.equal(facing.length, sign < 0 ? 1 : 0, `2^${exponent} ${sign}`);
+      }
+  });
+
+  it("answers local edits, their undo and a pose edited in place as a new reader does", () => {
+    const mesh = tori(16);
+    const { positions } = mesh;
+    const options = { margin: 0.05 };
+    const measure = prepareMeshSelfContact(mesh);
+    const check = (pose: number[], label: string): void =>
+      assert.deepStrictEqual(measure(pose, options), prepareMeshSelfContact(mesh)(pose, options), label);
+    // Twenty vertices of the second torus rise, or only the sign of a zero changes.
+    const raised: number[] = positions.map((value, k) =>
+      k >= positions.length - 60 && k % 3 === 1 ? value + 0.3 : value);
+    const signed: number[] = positions.map((value) => (Object.is(value, 0) ? -0 : value));
+    const apart: number[] = positions.map((value, k) =>
+      k >= positions.length / 2 && k % 3 === 1 ? value + 2 : value);
+    assert.notDeepStrictEqual(measure(raised, options), measure(positions, options));
+    for (const [label, pose] of Object.entries({
+      positions, raised, again: raised, undone: positions, signed, apart, back: raised,
+    }))
+      check(pose, label);
+    const edited: number[] = positions.slice();
+    check(edited, "before the edit in place");
+    edited[1] = edited[1]! + 0.4;
+    check(edited, "after the edit in place");
+  });
+
+  it("keeps the first list for the next measurement only when asked to retain it", () => {
+    const mesh = tori(16);
+    const expected = prepareMeshSelfContact(mesh)(mesh.positions);
+    assert.ok(expected.crossings.length > 0);
+    const raised: number[] = mesh.positions.map((value, k) =>
+      k >= mesh.positions.length - 60 && k % 3 === 1 ? value + 0.3 : value);
+    for (const retain of [true, false]) {
+      const measure = prepareMeshSelfContact(mesh);
+      assert.deepStrictEqual(measure(mesh.positions, { retain }), expected);
+      const sort = Array.prototype.sort;
+      let sorts: number = 0;
+      let again: IAutoMovieMeshSelfContact;
+      try {
+        Array.prototype.sort = function (this: unknown[], compare?: (a: unknown, b: unknown) => number) {
+          ++sorts;
+          return sort.call(this, compare);
+        } as typeof sort;
+        again = measure(mesh.positions, { retain });
+      } finally {
+        Array.prototype.sort = sort;
+      }
+      // A list kept for an unchanged pose is copied without ordering a new one.
+      assert.equal(sorts === 0, retain, `${sorts} sorts`);
+      assert.deepStrictEqual(again, expected);
+      assert.deepStrictEqual(measure(raised, { retain }), prepareMeshSelfContact(mesh)(raised));
+    }
+  });
+
+  it("recovers from a pose that fails while it is read", () => {
+    const mesh = tori(12);
+    const options = { margin: 0.05 };
+    const moved: number[] = mesh.positions.map((value, k) => (k % 3 === 1 ? 2 * value : value));
+    for (const before of [0, 1, 2, 3]) {
+      const measure = prepareMeshSelfContact(mesh);
+      for (let i: number = 0; i < before; ++i) measure(mesh.positions, options);
+      const broken: number[] = new Proxy(moved, {
+        get(values: number[], key: string | symbol, receiver: unknown): unknown {
+          if (key === String(moved.length / 2)) throw new Error("unreadable");
+          return Reflect.get(values, key, receiver);
+        },
+      });
+      assert.ok(throwsError(() => measure(broken, options), "unreadable"));
+      for (const pose of [mesh.positions, moved, mesh.positions])
+        assert.deepStrictEqual(
+          measure(pose, options), prepareMeshSelfContact(mesh)(pose, options), `${before} poses before`);
+    }
+  });
+
+  it("keeps the outer pose while a callback measures another one", () => {
+    const mesh = tori(12);
+    const other: number[] = mesh.positions.map((value, k) => (k % 3 === 1 ? 2 * value : value));
+    const margin: number = 0.05;
+    const expected = prepareMeshSelfContact(mesh)(mesh.positions, { margin });
+    const inner = prepareMeshSelfContact(mesh)(other, { margin });
+    assert.ok(expected.facing.length > 1);
+    const measure = prepareMeshSelfContact(mesh);
+    for (let round: number = 0; round < 4; ++round) {
+      const facing: IAutoMovieMeshSelfContact["facing"][number][] = [];
+      const { crossings } = measure(mesh.positions, {
+        margin,
+        onFacing: (triangle: number, second: number, distance: number): void => {
+          if (facing.length === 0) assert.deepStrictEqual(measure(other, { margin }), inner);
+          facing.push({ triangle, other: second, distance });
+        },
+      });
+      facing.sort((a, b) => a.triangle - b.triangle || a.other - b.other);
+      assert.deepStrictEqual({ crossings, facing }, expected, `round ${round}`);
+    }
+  });
+
+  it("reads the faces alone where most vertices belong to none", () => {
+    for (const unused of [100, 200]) {
+      const positions: number[] = [
+        0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0, 0, 6, 0, 0, 5, 1, 0,
+        ...Array.from({ length: 3 * unused }, (_, k) => 10 + k),
+      ];
+      const measure = prepareMeshSelfContact({
+        positions, indices: [0, 1, 2, 3, 4, 5], normals: null, uvs: null, skin: null,
+      });
+      for (let round: number = 0; round < 4; ++round) {
+        let reads: number = 0;
+        const pose: number[] = new Proxy(positions, {
+          get(values: number[], key: string | symbol, receiver: unknown): unknown {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+            return Reflect.get(values, key, receiver);
+          },
+        });
+        assert.deepEqual(measure(pose), { crossings: [], facing: [] });
+        assert.equal(reads, 18, `${unused} unused, round ${round}`);
+      }
+    }
   });
 
   it("keeps the crossings of 32k triangles when it also looks for facing pairs", () => {

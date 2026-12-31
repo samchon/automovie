@@ -30,19 +30,27 @@ export function hangPoints(
   const { links, points } = lag;
   const { movers, masses } = one;
   const places: Float64Array = new Float64Array(3 * masses.length);
-  readTies(one, second, side, places, null);
+  const leads: Float64Array = new Float64Array(places.length);
+  readTies(one, second, side, places, leads);
   const frames: readonly Float64Array[] = links.map(({ mover, root }) =>
     readMover(movers[mover], root, second, side),
   );
   const downs: readonly (readonly number[])[] = frames.map((frame) =>
     turnVector(frame, { x: 0, y: -1, z: 0 }, 1),
   );
+  const pointCount: number = masses.length;
+  const carriedCache: Map<number, readonly number[]> = new Map();
   function carry(link: number, point: number): readonly number[] {
-    return readPoint(frames[link], 0, {
-      x: base[3 * point],
-      y: base[3 * point + 1],
-      z: base[3 * point + 2],
+    const key: number = link * pointCount + point;
+    const hit: readonly number[] | undefined = carriedCache.get(key);
+    if (hit !== undefined) return hit;
+    const computed: readonly number[] = readPoint(frames[link]!, 0, {
+      x: base[3 * point]!,
+      y: base[3 * point + 1]!,
+      z: base[3 * point + 2]!,
     });
+    carriedCache.set(key, computed);
+    return computed;
   }
   const carried: Float64Array = places.slice();
   const speeds: Float64Array = new Float64Array(carried.length);
@@ -55,6 +63,9 @@ export function hangPoints(
         speeds[3 * point + axis] += share * goes[axis];
       }
     }
+  const passes: Float64Array | null = one.laws.some(({ law }) => law.type === "fluid")
+    ? new Float64Array(carried.length)
+    : null;
   const pulls: Float64Array = pullPoints(
     one,
     lag,
@@ -62,6 +73,7 @@ export function hangPoints(
     speeds,
     second,
     side,
+    passes,
   );
   const rates: Float64Array = new Float64Array(points.length);
   for (const [number, { point, carriers, way, firm, rate }] of points.entries()) {
@@ -96,7 +108,7 @@ export function hangPoints(
     }
     places.set(place, 3 * point);
   }
-  return { places, rates };
+  return { places, speeds: leads, rates, pulled: { carried, pulls, passes, downs } };
 }
 
 /** Take a share of a turn about its axis. */

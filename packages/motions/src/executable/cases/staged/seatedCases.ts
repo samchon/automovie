@@ -9,7 +9,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { chairArms } from "./chairArms";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
@@ -47,7 +47,7 @@ function rises(push: "thighs" | "armrests"): IStagedCase {
       { ...seatWay.risen(), name: "standing", arrives: standing - seatOff - 0.6 }, { ...seatWay.risen(), name: "stood", arrives: 0.35 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "begin", to: "seatOff", sets: null })], balanced: [{ bodies: ["a"], from: "standing", to: null }],
-    also: [seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.27) }, AXES.up)],
+    also: [bodySeen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.27) }, AXES.up)],
   }), push === "armrests" ? "armchair" : "stool");
 }
 
@@ -102,7 +102,7 @@ function crosses(): IStagedCase {
       ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "footDown", to: null, sets: null })]),
     ],
     balanced: [],
-    also: [seen.past("rightKnee", onPart("a", "rightUpperLeg"), AXES.right, "set/ankleContact", { least: limbs.leg(0.11) })],
+    also: [bodySeen.past("rightKnee", onPart("a", "rightUpperLeg"), AXES.right, "set/ankleContact", { least: limbs.leg(0.11) })],
   }));
 }
 
@@ -117,7 +117,7 @@ function bounces(): IStagedCase {
       floorWay.tucked("left", 0, { from: "begin", to: null, sets: null }),
     ],
     balanced: [],
-    also: [playRows("bounces", setCase.BEGIN, pulsed(down, [{ "leftFoot.flexion": -15 }], { count, seconds: 1 / cadence })), seen.moved("leftHeel", "bounces/key0", "bounces/key1", { least: limbs.leg(0.022) }, AXES.up)],
+    also: [playRows("bounces", setCase.BEGIN, pulsed(down, [{ "leftFoot.flexion": -15 }], { count, seconds: 1 / cadence })), bodySeen.moved("leftHeel", "bounces/key0", "bounces/key1", { least: limbs.leg(0.022) }, AXES.up)],
   }));
 }
 

@@ -1,57 +1,46 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
-/** Share of its size by which a value that does not change may differ through rounding. */
-const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
+import { curveRangeChanges } from "./curveRangeChanges";
 
 /** Whether any component of a curve changes within an interval. */
 export function changesDuring(
-  { times, coefficients, width, repeats }: IAutoMovieStagedCurve,
-  { start, end }: IAutoMovieMotionInterval,
+  curve: IAutoMovieStagedCurve,
+  interval: IAutoMovieMotionInterval,
 ): boolean {
-  if (repeats?.rise.some((rise) => rise !== 0)) return true;
-  const last: number = times.length - 2;
-  for (let c: number = 0; c < width; ++c) {
-    let least: number = Infinity;
-    let greatest: number = -Infinity;
-    for (let piece: number = 0; piece <= last; ++piece) {
-      const begin: number = times[piece]!;
-      const length: number = times[piece + 1]! - begin;
-      // The first and the last piece are read too where the interval lies outside the curve.
-      if (
-        !repeats &&
-        ((piece < last &&
-        begin + length <= start) ||
-        (piece > 0 &&
-        begin >= end))
-      )
-        continue;
-      const from: number = repeats
-        ? 0
-        : Math.min(length, Math.max(0, start - begin));
-      const to: number = repeats
-        ? length
-        : Math.min(length, Math.max(from, end - begin));
-      const range = Cubic.cubicRange(
-        coefficients,
-        4 * (width * piece + c),
-        from,
-        to,
-      );
-      least = Math.min(least, range.least);
-      greatest = Math.max(greatest, range.greatest);
-    }
-    if (
-      greatest - least >
-      ROUNDING * Math.max(1, Math.abs(least), Math.abs(greatest))
-    )
-      return true;
+  const { times, width, repeats } = curve;
+  if (repeats !== undefined) {
+    for (let c: number = 0; c < repeats.rise.length; ++c)
+      if (repeats.rise[c] !== 0) return true;
+    const last: number = times.length - 2;
+    return last >= 0 && curveRangeChanges(curve, 0, last, interval.start, interval.end, true, width);
   }
-  return false;
+  const last: number = times.length - 2;
+  if (last < 0) return false;
+  const { start, end } = interval;
+  let firstPiece: number = 0;
+  let lastPiece: number = last;
+  if (last > 0) {
+    let lo: number = 0;
+    let hi: number = last;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >>> 1;
+      const begin: number = times[mid]!;
+      if (begin + (times[mid + 1]! - begin) <= start) lo = mid + 1;
+      else hi = mid;
+    }
+    firstPiece = lo;
+    lo = 0;
+    hi = last;
+    while (lo < hi) {
+      const mid: number = (lo + hi + 1) >>> 1;
+      if (times[mid]! < end) lo = mid;
+      else hi = mid - 1;
+    }
+    lastPiece = lo;
+    if (firstPiece > lastPiece) return false;
+  }
+  return curveRangeChanges(curve, firstPiece, lastPiece, start, end, false, width);
 }

@@ -10,6 +10,7 @@ import type { IPlayback } from "./IPlayback";
 import type { IPlayedMoment } from "./IPlayedMoment";
 import type { ISection } from "./ISection";
 import { evaluateGroups } from "./evaluateGroups";
+import { groupCurves } from "./groupCurves";
 import { locatePiece } from "./locatePiece";
 import { momentWithin } from "./momentWithin";
 import { placeRoot } from "./placeRoot";
@@ -29,30 +30,50 @@ export function playMoment(
 ): IPlayedMoment {
   const { motion, still, curves, begins, scratch } = playback;
   const { second, side } = momentWithin(motion.interval, asked, facing);
-  const section: ISection = playback.sections[locatePiece(
+  const index: number = locatePiece(
     begins,
     begins.length,
     second,
     side,
-  )]!;
+  );
+  const section: ISection = playback.sections[index]!;
+  const active = playback.active?.[index] ?? playback;
+  const outgoing = facing === "right";
+  const terminal = second > active.firstTerminal || (second === active.firstTerminal && outgoing);
+  let applied = 0;
   const slot: number = scratch.depth++;
   try {
-    let values: Float64Array | undefined = scratch.values[slot];
-    if (values === undefined) {
-      values = new Float64Array(still.length);
-      scratch.values[slot] = values;
-    }
-    values.set(still);
+    scratch.values[slot] ??= still.slice();
+    const values: Float64Array = scratch.values[slot];
     let rates: Float64Array | null = null;
     if (rated) {
       let r: Float64Array | undefined = scratch.rates[slot];
       if (r === undefined) {
         r = new Float64Array(still.length);
         scratch.rates[slot] = r;
-      } else r.fill(0);
+      } else if (playback.selectedPieces) {
+        // A held piece can be constant where the previous one was moving.
+        r.fill(0);
+      }
       rates = r;
     }
-    evaluateGroups(playback.groups, second, side, values, rates, cursor);
+    const groups = playback.selectedPieces
+      ? groupCurves(motion.curves, curves, values, { second, side })
+      : active.groups;
+    evaluateGroups(groups, second, side, values, rates, cursor);
+    // Existence and ordinary rates keep the inward side at the motion end.
+    // Only a curve with an explicit final value can change there.
+    if (terminal)
+      for (const cut of active.terminals) {
+        const at = cut.second;
+        if (second < at || (second === at && !outgoing)) {
+          if (playback.singleMoment) continue;
+          break;
+        }
+        values.set(cut.values, cut.slot);
+        ++applied;
+        rates?.fill(0, cut.slot, cut.slot + cut.width);
+      }
 
     const bodies: Map<number, IPlacedBody> = new Map();
     for (let o: number = 0; o < section.order.length; ++o) {
@@ -108,7 +129,7 @@ export function playMoment(
       const swept = AutoMovieKinematicsTreeSweep.sweep({
         ...(masses && { masses }),
         rig: body.rig,
-        want: { ...playback.wants[number]!, velocities: rated },
+        want: rated ? playback.wantsRated[number]! : playback.wantsPlain[number]!,
         pose: {
           body: number,
           ...root,
@@ -136,6 +157,16 @@ export function playMoment(
     return { second, side, section, bodies };
   } finally {
     --scratch.depth;
+    // A terminal can overwrite a constant. Restore it on this read so
+    // earlier seeks need no reset, even when the active holders change.
+    if (applied && !playback.singleMoment) {
+      const values = scratch.values[slot]!;
+      for (let index = 0; index < applied; ++index) {
+        const cut = active.terminals[index]!;
+        for (let i = 0; i < cut.width; ++i)
+          values[cut.slot + i] = still[cut.slot + i]!;
+      }
+    }
   }
 }
 

@@ -3,10 +3,11 @@ import type { IAutoMovieRig, IAutoMovieStagedCurve, IAutoMovieStagingStatement }
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsLoadReading as Loads } from "../../services/AutoMovieKinematicsLoadReading";
+import { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
-import { AutoMovieKinematicsStagingReporting as Reporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { standCurve } from "../curve-writing/standCurve";
+import { preparePhaseContacts } from "../mass-movement/preparePhaseContacts";
 import { easedPieces } from "../path-timing/easedPieces";
 import { easedStep } from "../path-timing/easedStep";
 import { acceptStaged } from "../test/acceptStaged";
@@ -72,11 +73,11 @@ test("a point carries an elevated load at peak speed but cannot supply a tipping
   };
   const eased: playStated.IPlayed = pointLoad(path);
   for (const played of [eased, pointLoad([[0, 0.5, Number.EPSILON], 0.5, 0]), eased]) {
-    const reader: Loads.IReader = Loads.prepare(played);
+    const reader: AutoMovieKinematicsLoadReading.IReader = AutoMovieKinematicsLoadReading.prepare(played);
     for (const second of [1, 0.5, 1.5, 1])
       for (const side of ["right", "left"] as const) {
         const reading = reader.read(second, side);
-        assert.deepEqual(reading, Loads.read({ ...played, second, side }));
+        assert.deepEqual(reading, AutoMovieKinematicsLoadReading.read({ ...played, second, side }));
         const [contact] = reading;
         if (played === eased && second !== 1) {
           assert.deepEqual(contact, { type: "unknown", missing: "contacts that can bear what relation rests holds" });
@@ -118,13 +119,22 @@ test.each(["knot", "placement"])("a contact and the mass it bears use the same s
     },
   };
   assert.equal(played.schedule.phases.length, 1);
-  const measure = prepareBearingMeasure(createContext(played, null));
-  const loads = Loads.prepare(played);
+  const context = createContext(played, null);
+  const measure = prepareBearingMeasure(context);
+  const full = preparePhaseContacts({
+    staging: context.staging, schedule: context.schedule, pieces: context.pieces,
+    bodies: Int32Array.of(1), phase: 0, slips: false,
+  });
+  const loads = AutoMovieKinematicsLoadReading.prepare(played);
   for (const side of ["right", "left", "right", "left"] as const) {
     const x: number = side === "left" ? 0 : 1;
     const contacts = measure.contactsAt(0, 1, 1, side);
     assert.ok(contacts.success);
-    assert.equal(contacts.value[0]!.at.corners[0]!.x, x);
+    assert.equal(contacts.value[0]!.corners[0]!.x, x);
+    const anchored = full.readAt(1, side);
+    assert.ok(anchored.success);
+    assert.deepEqual(contacts.value, anchored.value.map(({ at }) => at));
+    assert.deepEqual(contacts.warnings, anchored.warnings);
     const bearing = measure.bearing([1], 1, side, 1e-4);
     assert.ok(!("type" in bearing));
     assert.equal(bearing.contacts[0]!.corners[0]!.x, x);
@@ -133,6 +143,55 @@ test.each(["knot", "placement"])("a contact and the mass it bears use the same s
     assert.equal(contact.point.x, x);
     assert.ok(Math.abs(contact.force.y - 19.62) <= 1e-10);
   }
+});
+
+test.each([8, 16])("%i effort and reserve samples share solid preparation across separate contact readers", (count) => {
+  const block = (id: string): IAutoMovieRig => {
+    const rig = createBlockRig({
+      id, mass: 2, half: { x: 0.5, y: 0.5, z: 0.5 },
+      sites: [{ id: "face", frame: TRIAL_ORIGIN }],
+    });
+    return {
+      ...rig,
+      sites: [{ ...rig.sites![0]!, surface: { type: "solid", solid: rig.links[0]!.solids[0]!.id } }],
+    };
+  };
+  const played = playStated({
+    end: 1,
+    bodies: [
+      { id: "base", fixed: true, rig: block("base"), place: [0, 0, 0] },
+      { id: "box", rig: block("box"), place: [0, 1, 0] },
+    ],
+    statements: [{
+      type: "relation", id: "rests", meet: "frames", during: spanOf(atMoment("start")),
+      a: onBody("base", "face"), b: onBody("box", "face"),
+      hold: { y: { type: "held", value: 1 } },
+    }],
+  });
+  const context = createContext(played, null);
+  const forms = new Set<unknown>();
+  let selections = 0;
+  const measure = prepareBearingMeasure({
+    ...context,
+    prepareSolids: (props, temporary) => {
+      ++selections;
+      const result = context.prepareSolids!(props, temporary);
+      for (const row of result.value.cores) for (const core of row) forms.add(core);
+      return result;
+    },
+  });
+  assert.equal(selections, 0);
+  for (let i = 0; i < count; ++i) {
+    const second = i % 2 ? i / count : 1 - i / count;
+    const side = i % 2 ? "right" : "left";
+    const contact = measure.contactsAt(0, 1, second, side);
+    assert.ok(contact.success);
+    assert.equal(contact.value[0]!.corners.length, 4);
+    const reserve = measure.reserve([1], second, side, 1e-4, true);
+    assert.ok(typeof reserve === "number" && Math.abs(reserve - 0.5) < 1e-9);
+  }
+  assert.equal(selections, 2);
+  assert.equal(forms.size, 2);
 });
 
 test("the first overload follows the acceleration of the carrier even between drawn pictures", (): void => {
@@ -149,7 +208,7 @@ test("the first overload follows the acceleration of the carrier even between dr
   });
   const context = createContext(played, null);
   const normal = sourceLoad(context, played.numberOf("rests"), "normal", played.motion.interval);
-  const reader = Loads.prepare(played);
+  const reader = AutoMovieKinematicsLoadReading.prepare(played);
   for (const [second, side, acceleration] of [
     [end, "right", 0], [start, "right", 1], [start, "left", 0], [end, "left", 1],
     [start, "right", 1], [end, "right", 0],
@@ -165,7 +224,7 @@ test("the first overload follows the acceleration of the carrier even between dr
   for (const [from, to, second] of [
     [0, 2, start], [0, start, null], [start, end, start], [end, 2, null],
   ] as const)
-    assert.deepEqual(Loads.over({
+    assert.deepEqual(AutoMovieKinematicsLoadReading.over({
       ...played, relation: 0, interval: { start: from, end: to }, most: 20,
     }), { second, missing: null });
 });
@@ -182,22 +241,22 @@ test("an applied force opens a short interval of a standing load while an impuls
     type: "influence", id: "tap", when: { type: "moment", at: atMoment("push") },
     law: { type: "impulse", ...exert, impulse: { x: 0, y: -3, z: 0 } },
   }]);
-  const quiet = Loads.read({ ...plain, second: 0.503, side: "right" });
+  const quiet = AutoMovieKinematicsLoadReading.read({ ...plain, second: 0.503, side: "right" });
   assert.ok(quiet[0]?.type === "loaded");
   assert.ok(Math.abs(quiet[0].force.y - 19.62) <= 1e-10);
   const missing: string = "force of press";
   for (const played of [plain, forced, struck, forced, plain]) {
-    const reader: Loads.IReader = Loads.prepare(played);
+    const reader: AutoMovieKinematicsLoadReading.IReader = AutoMovieKinematicsLoadReading.prepare(played);
     for (const second of [0.503, 0.507, 0.505, 0.507, 0.503]) {
       for (const side of ["left", "right"] as const) {
         const inside = second === 0.505 || (second === 0.503) === (side === "right");
         const expected = played === forced && inside ? [{ type: "unknown", missing }] : quiet;
         assert.deepEqual(reader.read(second, side), expected);
-        assert.deepEqual(Loads.read({ ...played, second, side }), expected);
+        assert.deepEqual(AutoMovieKinematicsLoadReading.read({ ...played, second, side }), expected);
       }
     }
     for (const [start, end, inside] of [[0, 0.503, false], [0.507, 2, false], [0, 2, true], [0.503, 0.507, true]] as const)
-      assert.deepEqual(Loads.over({ ...played, relation: 0, interval: { start, end }, most: 20 }), {
+      assert.deepEqual(AutoMovieKinematicsLoadReading.over({ ...played, relation: 0, interval: { start, end }, most: 20 }), {
         second: null, missing: played === forced && inside ? missing : null,
       });
   }
@@ -241,9 +300,50 @@ test("a push on a carried box reaches the lower contact and the reserve of the s
       assert.ok(Math.abs(value.first - (source === normal ? 4 * 9.81 : 0)) <= 1e-10);
     }
   }
-  assert.deepEqual(Loads.over({ ...played, relation: 0, interval, most: 40 }), {
+  assert.deepEqual(AutoMovieKinematicsLoadReading.over({ ...played, relation: 0, interval, most: 40 }), {
     second: null, missing: "force of press",
   });
+});
+
+test.each([1, 4])("everybody who asks for one of %i stacked groups at an instant shares its load", (count): void => {
+  const [base, box] = pointLoad([0, 0.5, 0]).staging.bodies;
+  const layers = Array.from({ length: count }, (_, index) => index);
+  const played = playStated({
+    end: 1,
+    bodies: [
+      { id: "base", fixed: true, rig: base!.rig.rig, place: [0, 0.5, 0] },
+      ...layers.map((index) => ({
+        id: `box-${index}`, rig: box!.rig.rig,
+        by: { body: index ? `box-${index - 1}` : "base", relation: `rests-${index}` },
+        place: [0, index ? 0.2 : 0.6, 0] as const,
+      })),
+    ],
+    statements: layers.map((index): IAutoMovieStagingStatement => ({
+      type: "relation", id: `rests-${index}`, meet: "surfaces", during: spanOf(atMoment("start")),
+      a: onBody(index ? `box-${index - 1}` : "base", "top"), b: onBody(`box-${index}`, "rest"),
+    })),
+  });
+  const context = createContext(played, null);
+  const measure = prepareBearingMeasure(context);
+  const all = layers.map((index) => index + 1);
+  for (const [second, side] of [[0.5, "right"], [0.25, "left"], [0.5, "right"]] as const) {
+    const shared = measure.bearing([1], second, side, 1e-4);
+    // Whatever part of the stack is named beside its lowest box, the same boxes are carried.
+    for (const asked of [all, [...all].reverse(), [1, count]])
+      assert.equal(measure.bearing(asked, second, side, 1e-4), shared);
+    assert.ok(!("type" in shared));
+    assert.deepEqual([...shared.bodies], all);
+    assert.ok(Math.abs(shared.loads![0]!.force.y - 2 * count * 9.81) <= 1e-9);
+    // Another resolution, another group and another reader each have an answer of their own.
+    assert.notEqual(measure.bearing([1], second, side, 1e-3), shared);
+    assert.deepEqual(prepareBearingMeasure(context).bearing([1], second, side, 1e-4), shared);
+    if (count > 1) {
+      const upper = measure.bearing([count], second, side, 1e-4);
+      assert.ok(!("type" in upper));
+      assert.deepEqual([...upper.bodies], [count]);
+      assert.ok(Math.abs(upper.loads![0]!.force.y - 2 * 9.81) <= 1e-9);
+    }
+  }
 });
 
 test("the report distinguishes a load before a push, through it and after it", (): void => {
@@ -261,7 +361,7 @@ test("the report distinguishes a load before a push, through it and after it", (
     { type: "goal", id: "end", aim, when: { type: "moment", at: atMoment("letGo") } },
     { type: "goal", id: "after", aim, when: spanOf(atMoment("letGo")) },
   ]);
-  const report = acceptStaged(Reporting.report({
+  const report = acceptStaged(AutoMovieKinematicsStagingReporting.report({
     ...played, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [],
   }));
   const answers = (id: string) => report.statements[played.numberOf(id)]!.answers;

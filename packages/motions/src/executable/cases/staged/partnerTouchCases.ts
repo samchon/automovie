@@ -12,7 +12,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
 import { partnerCase } from "./partnerCase";
@@ -125,7 +125,7 @@ function moving(): readonly IStagedCase[] {
 function missed(): IStagedCase {
   return partnerCase("touch-staged-miss", {
     touches: [{ arrives: 0.45, lasts: 0.4, ends: [{ end: "rightPalm", on: "leftCheek", fingers: "flat", moves: { type: "misses", by: 0.06 } }] }],
-    also: () => [seen.apart("rightPalm", onPart("b", "leftCheek"), "touch0/contact", { least: limbs.metre(0.05) })],
+    also: () => [bodySeen.apart("rightPalm", onPart("b", "leftCheek"), "touch0/contact", { least: limbs.metre(0.05) })],
   });
 }
 

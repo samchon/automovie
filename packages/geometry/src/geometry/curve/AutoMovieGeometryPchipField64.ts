@@ -40,7 +40,7 @@ export class AutoMovieGeometryPchipField64 {
         Object.freeze(Array.from(row)),
       ),
     );
-    const field: IPchipField = preparePchipField(x, y, derivatives);
+    const field: IPchipField = preparePchipField(this.x, this.y, derivatives);
     this.derivatives = field.derivatives;
     this.coefficients = field.coefficients;
   }

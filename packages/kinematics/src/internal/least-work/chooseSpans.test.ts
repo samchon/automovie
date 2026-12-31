@@ -715,4 +715,53 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
       },
     );
   });
+
+  test("support finding writes separate writable freedoms from whole-body reads", (): void => {
+    const rig: IAutoMovieRig = drawChain("person", [{ length: 1 }, { length: 1 }]);
+    withTimed(
+      {
+        ...TRIAL_SETTING,
+        id: "support-writes",
+        end: atMoment("end"),
+        bodies: [placeBody("person", rig)],
+        statements: [momentAt("start", 0), momentAt("end", 2)],
+      },
+      ({ staging, schedule, reads }) => {
+        const whole = { body: 0, root: true, coordinates: Int32Array.of(0, 1) };
+        const onlyLeg = { body: 0, root: true, coordinates: Int32Array.of(0) };
+        const result = chooseSpans(
+          {
+            staging,
+            schedule,
+            reads,
+            interval: { start: 0, end: 2 },
+            opened: [],
+            pieces: [],
+            masses: [],
+            clearances: [],
+            wanted: [],
+            last: null,
+          },
+          [
+            {
+              statement: -1,
+              of: { type: "limit", body: "person", part: "link-0", field: "support", limit: { value: 0, unit: "m" } },
+              bodies: Int32Array.of(0),
+              interval: { start: 0.5, end: 1.0 },
+              worst: 0.75,
+              weight: 1,
+              cells: { first: 0, weights: Float64Array.of(1) },
+              remains: { value: -0.05, unit: "m" },
+              reads: [whole],
+              writes: [onlyLeg],
+            },
+          ],
+        );
+        assert.ok(result.success);
+        assert.equal(result.value.length, 1);
+        const coords = Array.from(result.value[0]!.unknowns[0]!.coordinates);
+        assert.deepEqual(coords, [0], "only writable coordinate 0 should be recruited, not massless coordinate 1");
+      },
+    );
+  });
 });

@@ -18,17 +18,73 @@ import { LOFT_READING_MISS } from "./LOFT_READING_MISS";
 export function countLoftParts(
   detail: number,
   lines: readonly ILine[],
+  minimum: number = 2,
 ): number {
-  const longest: number = Math.max(...lines.map(({ length }) => length));
+  let longest: number = 0;
+  for (let i: number = 0; i < lines.length; ++i) {
+    const len: number = lines[i]!.length;
+    if (len > longest) longest = len;
+  }
   // The lines along and round share what a reading may miss.
   const allowance: number = LOFT_READING_MISS * detail / 2;
   // Where sketch points stand closer than that, half of an interval already follows it, and the whole one often does.
-  if (longest <= 2 * detail)
-    return lines.every((line) => missOf(line, 1) <= allowance) ? 1 : 2;
+  if (longest <= 2 * detail) {
+    for (let i: number = 0; i < lines.length; ++i) {
+      if (missOf(lines[i]!, 1) > allowance) return 2;
+    }
+    return 1;
+  }
   const most: number = Math.max(4, Math.ceil(longest / (2 * detail)));
-  let parts: number = 2;
-  for (const line of lines)
-    while (parts < most && missOf(line, parts) > allowance) ++parts;
+  let parts: number = Math.min(most, Math.max(2, minimum));
+  for (let i: number = 0; i < lines.length && parts < most; ++i) {
+    const line: ILine = lines[i]!;
+    const length: number = line.length;
+    if (length === 0) continue;
+    if (line.bends === null) {
+      parts = most;
+      break;
+    }
+    // Hoist norms, facing and curvature-change rate once per visited line.
+    const b0: AutoMovieVector3Tuple = line.bends[0];
+    const b1: AutoMovieVector3Tuple = line.bends[1];
+    const start: number = hypotBinary64(b0[0], b0[1], b0[2]);
+    const end: number = hypotBinary64(b1[0], b1[1], b1[2]);
+    const facing: number = b0[0] * b1[0] + b0[1] * b1[1] + b0[2] * b1[2];
+    const bend: number = Math.max(start, end);
+    const bendCube: number = bend * bend * bend;
+    const change: number = (Math.abs(facing < 0 ? start + end : start - end) +
+      Math.abs(line.across[0] - line.across[1])) / length +
+      length * bendCube / 2;
+    const evalMiss = (count: number): number => {
+      const radius: number = length / count / Math.SQRT2;
+      return radius * radius * radius * (bendCube * radius / 8 + change / 11);
+    };
+    if (evalMiss(parts) <= allowance) continue;
+    // Small linear prefix avoids extra search work on increments of 1.
+    if (parts + 1 >= most || evalMiss(parts + 1) <= allowance) {
+      parts = Math.min(most, parts + 1);
+      continue;
+    }
+    // Exponentially bracket the first passing integer up to `most`, then bisect.
+    let lo: number = parts + 1;
+    let step: number = 2;
+    let hi: number = Math.min(most, lo + step);
+    while (hi < most && evalMiss(hi) > allowance) {
+      lo = hi;
+      step *= 2;
+      hi = Math.min(most, lo + step);
+    }
+    if (hi === most && evalMiss(most) > allowance) {
+      parts = most;
+      break;
+    }
+    while (lo + 1 < hi) {
+      const mid: number = lo + Math.floor((hi - lo) / 2);
+      if (evalMiss(mid) > allowance) lo = mid;
+      else hi = mid;
+    }
+    parts = hi;
+  }
   return parts;
 }
 

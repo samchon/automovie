@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,13 +20,15 @@ import { solidOfSite } from "./solidOfSite";
 export function sourceOfSite(
   rig: IAutoMovieResolvedRig,
   site: number,
+  pin?: IAutoMovieRigidTransform,
 ): IAutoMovieRigSolid | AutoMovieGeometrySurfaceGapOperations.ISurfaceGapPoints | null {
   if (site < 0) return null;
   const { on, surface } = findSite(rig, site);
-  if (on.type !== "link") return null;
+  const local = on.type === "link" ? on.frame : pin;
+  if (!local) return null;
   if (surface.type === "solid") return solidOfSite(rig, site, surface.solid);
   const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(
-    on.frame,
+    local,
   );
   const parts = (
     all: readonly (readonly IAutoMovieVector3[])[],

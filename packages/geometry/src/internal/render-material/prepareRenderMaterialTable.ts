@@ -5,32 +5,37 @@ import type { IRenderMaterialResolution } from "./IRenderMaterialResolution";
 import { resolveRenderMaterialCandidates } from "./resolveRenderMaterialCandidates";
 
 /**
- * Resolve every material id the models declare, once each.
+ * Resolve each requested material once, retaining request order and refusals.
  *
- * One pass groups the declarations by id; each group then resolves to its one
- * definition or to the refusal a citation of that id reports. A reader indexes
- * the table by id and never resolves again.
+ * Without a selection, index every declared id in declaration order. The
+ * optional reader receives each contributing model once in population order
+ * so a texture owner can collect its images without a second material scan.
  */
 export function prepareRenderMaterialTable(
   models: readonly IAutoMovieModel[],
+  requested?: ReadonlySet<string>,
+  onModel?: (model: IAutoMovieModel) => void,
 ): Map<string, IRenderMaterialResolution> {
-  const groups: Map<string, IRenderMaterialCandidate[]> = new Map<
-    string,
-    IRenderMaterialCandidate[]
-  >();
-  for (const model of models)
+  const table: Map<string, IRenderMaterialResolution> = new Map();
+  if (requested?.size === 0) return table;
+  const groups: Map<string, IRenderMaterialCandidate[]> = new Map();
+  if (requested !== undefined)
+    for (const id of requested) groups.set(id, []);
+  for (const model of models) {
+    let used: boolean = false;
     for (const material of model.materials) {
-      const group: IRenderMaterialCandidate[] | undefined = groups.get(
-        material.id,
-      );
-      const candidate: IRenderMaterialCandidate = { model: model.id, material };
-      if (group === undefined) groups.set(material.id, [candidate]);
-      else group.push(candidate);
+      const id: string = material.id;
+      let group: IRenderMaterialCandidate[] | undefined = groups.get(id);
+      if (group === undefined) {
+        if (requested !== undefined) continue;
+        group = [];
+        groups.set(id, group);
+      }
+      group.push({ model: model.id, material });
+      used = true;
     }
-  const table: Map<string, IRenderMaterialResolution> = new Map<
-    string,
-    IRenderMaterialResolution
-  >();
+    if (used) onModel?.(model);
+  }
   for (const [id, group] of groups)
     table.set(id, resolveRenderMaterialCandidates(id, group));
   return table;

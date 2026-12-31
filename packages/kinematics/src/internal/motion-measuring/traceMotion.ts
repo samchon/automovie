@@ -7,27 +7,35 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionMeasuring } from "../../services/AutoMovieKinematicsMotionMeasuring";
+import { distinctFindings } from "../finding-placing/distinctFindings";
 import { answerWith } from "../staged-answers/answerWith";
 import { clipInterval } from "../staged-answers/clipInterval";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureReader } from "./IMeasureReader";
 import type { IMeasureSource } from "./IMeasureSource";
+import type { ITrack } from "./ITrack";
+import { boundSeen } from "./boundSeen";
 import { createContext } from "./createContext";
+import { memoizeTrack } from "./memoizeTrack";
 import { nameStatement } from "./nameStatement";
+import { prepareTraceProof } from "./prepareTraceProof";
+import { prepareTrack } from "./prepareTrack";
 import { resolveDirection } from "./resolveDirection";
 import { resolveMeasures } from "./resolveMeasures";
 import { sourceMeasure } from "./sourceMeasure";
 import { traceSource } from "./traceSource";
+import { traceTravel } from "./traceTravel";
 
 /**
  * Write one measure of a statement over an interval of a motion as one curve.
  *
  * What the measure lacks for a while is told, and the curve goes on there with the nearest value
- * that is known.
+ * that is known. Where nothing bounds the error of the curve between its readings, that is told once.
  */
 export function traceMotion(
   props: AutoMovieKinematicsMotionMeasuring.ITraceProps,
+  prepared?: IMeasureContext,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMotionMeasuring.ITraced, AutoMovieKinematicsMotionMeasuring.ITraced | null> {
   const { staging, schedule, motion, statement, measure, tolerance } = props;
   const findings: Finding[] = [];
@@ -39,11 +47,21 @@ export function traceMotion(
   };
   const refuse = (
     finding: Parameters<typeof stagedFinding>[1],
-  ): IAutoMovieStagingResult<never, null> => ({
-    success: false,
-    value: null,
-    errors: [...findings, stagedFinding(PRODUCER, finding)],
-  });
+  ): IAutoMovieStagingResult<AutoMovieKinematicsMotionMeasuring.ITraced, AutoMovieKinematicsMotionMeasuring.ITraced | null> => {
+    const told: readonly Finding[] = distinctFindings([
+      ...findings,
+      stagedFinding(PRODUCER, finding),
+    ]);
+    const errors: readonly Finding[] = told.filter(
+      ({ severity }) => severity === "error",
+    );
+    const warnings: readonly Finding[] = told.filter(
+      ({ severity }) => severity !== "error",
+    );
+    return warnings.length === 0
+      ? { success: false, value: null, errors }
+      : { success: false, value: null, errors, warnings };
+  };
   const interval: IAutoMovieMotionInterval = clipInterval(
     props.interval,
     motion.interval,
@@ -79,13 +97,50 @@ export function traceMotion(
       reason: `The statement "${nameStatement(resolved.address)}" has no such measure.`,
       fix: "Count the measures of the statement from 0 in the order of its declaration, or name a direction of a relation or of a goal of place.",
     });
-  const context: IMeasureContext = createContext(props, null);
+  const context = prepared ?? createContext(props, null);
+  const wantsRate: boolean = hasRate(reader);
+  let sharedTrack: ITrack | undefined;
+  if (reader.type === "travel" && tolerance !== Infinity) {
+    const stated = schedule.seconds[reader.since];
+    if (stated !== undefined && stated < end) {
+      const begun = Math.max(stated, motion.interval.start);
+      const counted = { start: begun, end };
+      sharedTrack = memoizeTrack(prepareTrack(context, reader.in, reader.frame, counted));
+      const seen = boundSeen(context, reader.in, reader.frame, counted);
+      if (seen !== null) {
+        const traced = traceTravel(sharedTrack, seen, begun, interval, tolerance, staging.staging.tolerance.time);
+        if (traced !== null) return answerWith(traced, findings);
+      }
+    }
+  } else if (reader.type === "rate" && reader.of.type === "travel" && tolerance !== Infinity) {
+    const { since, frame, in: seen } = reader.of;
+    const begun = schedule.seconds[since];
+    if (begun !== undefined && begun < interval.end)
+      sharedTrack = memoizeTrack(prepareTrack(context, seen, frame, { start: Math.max(begun, start), end }));
+  } else if (wantsRate || (tolerance !== Infinity &&
+      (reader.type === "speed" || (reader.type === "rate" && reader.of.type === "rate")))) {
+    let base: IMeasureReader = reader;
+    while (base.type === "rate") base = base.of;
+    if (
+      base.type === "distance" ||
+      base.type === "angle" ||
+      base.type === "speed" ||
+      (base.type === "direction" && base.surfaces < 0)
+    ) {
+      sharedTrack = memoizeTrack(
+        base.type === "direction" && base.track
+          ? base.track
+          : prepareTrack(context, base.from, base.to, interval, base.type === "direction" ? base.along : undefined),
+      );
+    }
+  }
   const read = (one: IMeasureReader): IMeasureSource | null => sourceMeasure(
     context,
     one,
     interval,
     null,
     tolerance,
+    sharedTrack,
   );
   const source: IMeasureSource | null = read(reader);
   if (!source)
@@ -95,13 +150,22 @@ export function traceMotion(
       fix: "Ask for the measure itself or for its first or second rate.",
     });
 
-  const { curve, error, open } = traceSource(
+  const rateSource: IMeasureSource | null = wantsRate && !source.piece
+    ? read({ type: "rate", of: reader })
+    : null;
+  const { curve, error, open, unproved } = traceSource(
     source,
-    hasRate(reader) ? read({ type: "rate", of: reader }) : null,
+    rateSource,
     interval,
     tolerance,
     staging.staging.tolerance.time,
+    // Where every error is allowed nothing is left to prove.
+    tolerance === Infinity ? undefined : prepareTraceProof(context, reader, source, sharedTrack, interval),
+    "refit",
+    props.instants,
   );
+  if (source.findings) findings.push(...source.findings());
+  if (rateSource?.findings) findings.push(...rateSource.findings());
   if (curve === null)
     return refuse({
       kind: "missing", segments: ["measure"], value: measure, expected: "A measure with a value at one second at least",
@@ -114,26 +178,47 @@ export function traceMotion(
         segments: ["tolerance"],
         value: error,
         expected: `An observed error of at most ${tolerance} ${source.unit}`,
-        reason: `The fitted curve differs from the measure by ${error} ${source.unit} at the time resolution of ${staging.staging.tolerance.time} s.`,
-        fix: "Use a finer time resolution to allow shorter pieces.",
+        reason: `The observed error including measurement uncertainty is bounded by ${error} ${source.unit} at the time resolution of ${staging.staging.tolerance.time} s.${unproved === null ? "" : ` From ${unproved.start} to ${unproved.end} s nothing bounds what lies between the readings, so it can be greater there.`}`,
+        fix: "Use a finer time resolution for shorter pieces or refine the measured geometry.",
       },
       "warning",
     );
-  for (const missing of new Set(open.map((one) => one.missing))) {
-    const spans: readonly IAutoMovieMotionInterval[] = open.filter((one) => one.missing === missing).map(
-      (one) => one.interval,
-    );
+  // A miss already denies the tolerance to the whole curve, and it names the open time itself.
+  else if (unproved !== null)
     tell(
       {
-        kind: "missing",
+        kind: "undecided",
         segments: ["measure"],
         value: measure,
-        expected: "A measure with a value at every second",
-        reason: `Between ${spans[0]!.start} and ${spans.at(-1)!.end} s it has none for a while: ${missing}. The nearest known value is kept there.`,
-        fix: "State what is missing, or follow the measure while it exists.",
+        expected: `An error of at most ${tolerance} ${source.unit} at every second`,
+        reason: `The curve was compared at single seconds, where it is off by at most ${error} ${source.unit}. From ${unproved.start} to ${unproved.end} s nothing bounds all of what lies between them.`,
+        fix: "Use a measure with a bounded range or name the instants at which the curve has to take the value of the measure.",
       },
       "warning",
     );
+  if (open.length > 0) {
+    const missingRanges = new Map<string, { first: number; last: number }>();
+    for (let i: number = 0; i < open.length; ++i) {
+      const one = open[i]!;
+      const existing = missingRanges.get(one.missing);
+      if (existing === undefined)
+        missingRanges.set(one.missing, { first: one.interval.start, last: one.interval.end });
+      else
+        existing.last = one.interval.end;
+    }
+    for (const [missing, range] of missingRanges) {
+      tell(
+        {
+          kind: "missing",
+          segments: ["measure"],
+          value: measure,
+          expected: "A measure with a value at every second",
+          reason: `Between ${range.first} and ${range.last} s it has none for a while: ${missing}. The nearest known value is kept there.`,
+          fix: "State what is missing, or follow the measure while it exists.",
+        },
+        "warning",
+      );
+    }
   }
   return answerWith({ unit: source.unit, values: curve, error }, findings);
 }

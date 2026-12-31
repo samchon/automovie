@@ -42,7 +42,10 @@ const PERIOD: number = 1 / 24;
  */
 export function measureStagedAttention(
   input: IAutoMovieCompilerFilm.IAttention,
-): IFilmResult<IAutoMovieCompilerFilm.IAttentionSpan[]> {
+): IFilmResult<
+  readonly IAutoMovieCompilerFilm.IAttentionSpan[],
+  readonly IAutoMovieCompilerFilm.IAttentionSpan[] | null
+> {
   const { motion, subjects, interval, holds = [], shortest = 1.5, relativeSpeed = 24 /
     1080 } = input;
   const { start, end } = interval;
@@ -60,34 +63,23 @@ export function measureStagedAttention(
     return refuse("film.attention", "clock", ["interval"], { start, end },
       `An interval inside ${motion.interval.start} to ${motion.interval.end} s`,
       "The staging does not run over the whole interval.", "Select ordered film seconds within the staging.");
-  for (const [i, hold] of holds.entries()) if (hold.start >= hold.end)
-    return refuse("film.attention", "clock", ["holds", i], { ...hold }, "A finite intentional hold",
-      "This hold has no positive duration.", "Supply increasing film seconds for the hold.");
+  let held: Map<string, IAutoMovieMotionInterval[]> | undefined;
+  for (const [i, hold] of holds.entries()) {
+    const { start: from, end: to } = hold;
+    if (from >= to)
+      return refuse("film.attention", "clock", ["holds", i], { ...hold }, "A finite intentional hold",
+        "This hold has no positive duration.", "Supply increasing film seconds for the hold.");
+    if (to <= start || from >= end || !subjects.length) continue;
+    const { subject } = hold;
+    held ??= new Map();
+    const group = held.get(subject);
+    const span = { start: from, end: to };
+    if (group) group.push(span);
+    else held.set(subject, [span]);
+  }
   const bodyIndexById: Map<string, number> = new Map();
   for (let i: number = 0; i < motion.bodies.length; ++i)
     bodyIndexById.set(motion.bodies[i]!.id, i);
-
-  // Restrict the motion player to the bodies named in `subjects` so bystanders
-  // outside the attention query are never evaluated.
-  const requestedIndices: number[] = [];
-  const requestedSet: Set<number> = new Set();
-  for (const subject of subjects) {
-    const number: number | undefined = bodyIndexById.get(subject);
-    if (number !== undefined && !requestedSet.has(number)) {
-      requestedSet.add(number);
-      requestedIndices.push(number);
-    }
-  }
-  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> =
-    AutoMovieKinematicsMotionPlaying.prepare({
-      motion,
-      ...(requestedIndices.length < motion.bodies.length
-        ? { bodies: Int32Array.from(requestedIndices) }
-        : {}),
-    });
-  if (!prepared.success) return refuse("film.attention", "service", ["motion"], motion.staging,
-    prepared.errors[0]!.expected, prepared.errors[0]!.reason, prepared.errors[0]!.fix);
-  const { value: player } = prepared;
 
   const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   const spans: IAutoMovieCompilerFilm.IAttentionSpan[] = [];
@@ -130,6 +122,8 @@ export function measureStagedAttention(
     | { readonly kind: "task"; readonly taskIndex: number }
   )[] = [];
   const tasks: IAttentionSubjectTask[] = [];
+  const requestedIndices: number[] = [];
+  let links: Map<IAutoMovieStagedBody["rig"], ReadonlyMap<string, IAutoMovieRigLink>> | undefined;
   const rightQueries: Map<number, ISampleTarget[]> = new Map();
   const leftQueries: Map<number, ISampleTarget[]> = new Map();
   const seenSubjects: Set<string> = new Set();
@@ -190,12 +184,29 @@ export function measureStagedAttention(
     }
 
     const taskIndex: number = tasks.length;
-    const subjectHolds: readonly IAutoMovieMotionInterval[] = holds.filter(
-      (hold): boolean => hold.subject === subject,
-    );
+    const subjectHolds = held?.get(subject) ?? [];
+    if (subjectHolds.some((hold, i) => i > 0 && hold.start < subjectHolds[i - 1]!.start))
+      subjectHolds.sort((a, b) => a.start - b.start);
+    // Merge in the private list so a long hold cannot hide earlier ends
+    // from the cursor as successive appearances pass them.
+    let used: number = 0;
+    for (const hold of subjectHolds) {
+      const prior = subjectHolds[used - 1];
+      if (!prior || hold.start > prior.end) subjectHolds[used++] = hold;
+      else if (hold.end > prior.end)
+        subjectHolds[used - 1] = { start: prior.start, end: hold.end };
+    }
+    subjectHolds.length = used;
     const freeTasks: IAttentionFreeTask[] = [];
+    let linksById: ReadonlyMap<string, IAutoMovieRigLink> | undefined;
+    let first: number = 0;
+    let lastStart: number = -Infinity;
+    let ends: Set<number> | undefined;
     for (const part of present) {
-      for (const free of outside(part, subjectHolds)) {
+      if (part.start < lastStart) first = 0;
+      lastStart = part.start;
+      while (first < subjectHolds.length && subjectHolds[first]!.end <= part.start) ++first;
+      for (const free of outside(part, subjectHolds, first)) {
         if (free.end - free.start < shortest) continue;
         if (
           AutoMovieKinematicsStagedSampling.isBodyStillOn(
@@ -208,6 +219,19 @@ export function measureStagedAttention(
           freeTasks.push({ free, staticStill: true, speeds: null });
           continue;
         }
+        // Only an unheld moving span needs a player and a mass lookup.
+        if (!linksById) {
+          requestedIndices.push(number);
+          links ??= new Map();
+          linksById = links.get(body.rig);
+          if (!linksById) {
+            const indexed = new Map<string, IAutoMovieRigLink>();
+            for (const declared of body.rig.rig.links)
+              indexed.set(declared.id, declared);
+            links.set(body.rig, indexed);
+            linksById = indexed;
+          }
+        }
         const count: number = Math.max(
           1,
           Math.ceil((free.end - free.start) / PERIOD - PERIOD_STEP_EPSILON),
@@ -218,9 +242,9 @@ export function measureStagedAttention(
             i === count
               ? free.end
               : free.start + ((free.end - free.start) * i) / count;
-          const last: boolean = present.some(
-            (intervalPart): boolean => intervalPart.end === second,
-          );
+          const last: boolean = present.length === 1
+            ? part.end === second
+            : (ends ??= new Set(present.map((span) => span.end))).has(second);
           const bucketMap: Map<number, ISampleTarget[]> = last
             ? leftQueries
             : rightQueries;
@@ -234,9 +258,6 @@ export function measureStagedAttention(
         freeTasks.push({ free, staticStill: false, speeds });
       }
     }
-    const linksById: Map<string, IAutoMovieRigLink> = new Map();
-    for (const declared of body.rig.rig.links)
-      linksById.set(declared.id, declared);
     tasks.push({
       index,
       subject,
@@ -252,6 +273,7 @@ export function measureStagedAttention(
 
   // Phase 2: evaluate each unique (second, side) once for all active subjects.
   function runQueryBatch(
+    player: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"],
     queries: ReadonlyMap<number, readonly ISampleTarget[]>,
     left: boolean,
   ): void {
@@ -285,10 +307,21 @@ export function measureStagedAttention(
       }
     }
   }
-  runQueryBatch(rightQueries, false);
-  runQueryBatch(leftQueries, true);
+  if (requestedIndices.length) {
+    const prepared = AutoMovieKinematicsMotionPlaying.prepare({
+      motion,
+      ...(requestedIndices.length < motion.bodies.length
+        ? { bodies: Int32Array.from(requestedIndices) }
+        : {}),
+    });
+    if (!prepared.success) return refuse("film.attention", "service", ["motion"], motion.staging,
+      prepared.errors[0]!.expected, prepared.errors[0]!.reason, prepared.errors[0]!.fix);
+    runQueryBatch(prepared.value, rightQueries, false);
+    runQueryBatch(prepared.value, leftQueries, true);
+  }
 
   // Phase 3: extract still spans and findings in exact subject order.
+  let answered: number = 0;
   for (const entry of entries) {
     if (entry.kind === "error") {
       pushSubjectFault(
@@ -302,6 +335,7 @@ export function measureStagedAttention(
     }
     const task: IAttentionSubjectTask = tasks[entry.taskIndex]!;
     let open: boolean = false;
+    const subjectSpans: IAutoMovieCompilerFilm.IAttentionSpan[] = [];
     for (const freeTask of task.freeTasks) {
       const { free, staticStill, speeds } = freeTask;
       let still: readonly IAutoMovieMotionInterval[];
@@ -322,14 +356,15 @@ export function measureStagedAttention(
         still[0]!.start > free.start ||
         still[0]!.end < free.end;
       for (const span of still) {
-        const whole: IAutoMovieStagedBound = volumeOf(
+        const whole: IAutoMovieStagedBound | undefined = volumeOf(
           task.number,
           span.start + (span.end - span.start) / 2,
           (reason): void => {
             task.failed = reason;
           },
-        )!;
-        spans.push({
+        );
+        if (!whole) continue;
+        subjectSpans.push({
           subject: task.subject,
           start: span.start,
           end: span.end,
@@ -361,9 +396,13 @@ export function measureStagedAttention(
         "Some part of this body moves, and without the masses nobody can tell whether the body as a whole does.",
         "State the mass of every link of its rig.",
       );
+    else {
+      ++answered;
+      spans.push(...subjectSpans);
+    }
   }
   return errors.length
-    ? { success: false, value: null, errors }
+    ? { success: false, value: answered > 0 ? spans : null, errors }
     : { success: true, value: spans };
 }
 
@@ -385,7 +424,7 @@ interface IAttentionSubjectTask {
   readonly subject: string;
   readonly number: number;
   readonly body: IAutoMovieStagedBody;
-  readonly linksById: ReadonlyMap<string, IAutoMovieRigLink>;
+  readonly linksById: ReadonlyMap<string, IAutoMovieRigLink> | undefined;
   readonly size: number;
   failed: string | null;
   readonly freeTasks: IAttentionFreeTask[];
@@ -401,11 +440,18 @@ interface ISampleTarget {
 function outside(
   interval: IAutoMovieMotionInterval,
   holds: readonly IAutoMovieMotionInterval[],
+  first: number,
 ): readonly IAutoMovieMotionInterval[] {
-  let left: readonly IAutoMovieMotionInterval[] = [interval];
-  for (const hold of holds)
-    left = left.flatMap((part): IAutoMovieMotionInterval[] => [
-      { start: part.start, end: Math.min(part.end, hold.start) }, { start: Math.max(part.start, hold.end), end: part.end },
-    ].filter((rest): boolean => rest.start < rest.end));
-  return left;
+  if (first === holds.length) return [interval];
+  const free: IAutoMovieMotionInterval[] = [];
+  let cursor: number = interval.start;
+  for (let i = first; i < holds.length; ++i) {
+    const hold = holds[i]!;
+    if (hold.start >= interval.end) break;
+    if (hold.start > cursor) free.push({ start: cursor, end: hold.start });
+    cursor = Math.max(cursor, hold.end);
+    if (cursor >= interval.end) return free;
+  }
+  if (cursor < interval.end) free.push({ start: cursor, end: interval.end });
+  return free;
 }

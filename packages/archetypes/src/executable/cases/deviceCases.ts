@@ -1,10 +1,11 @@
 import { KEYBOARD_INPUTS } from "./internal/KEYBOARD_INPUTS";
-import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
-import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
-import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
-import { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
+import { AutoMovieArchetypeCamera } from "../../templates/props/AutoMovieArchetypeCamera";
+import { AutoMovieArchetypeLaptop } from "../../templates/props/AutoMovieArchetypeLaptop";
+import { AutoMovieArchetypePhone } from "../../templates/props/AutoMovieArchetypePhone";
+import { AutoMovieArchetypeTablet } from "../../templates/props/AutoMovieArchetypeTablet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /**
  * A screen on a device's outside face reads upright: its normal leaves along
@@ -92,37 +93,37 @@ const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
 /** The devices' cases. */
 export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
   "device-phone-screen": {
-    create: () => AutoMovieArchetypePhone.create({ }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePhone.part({ }), { seed: 1 }),
     promises: screenPromises("glass", { axis: "z", side: "max" }),
   },
   "device-tablet-wifi-screen": {
-    create: () => AutoMovieArchetypeTablet.create({ model: "wifi" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeTablet.part({ model: "wifi" }), { seed: 1 }),
     promises: screenPromises("glass", { axis: "z", side: "max" }),
   },
   "device-tablet-cellular-screen": {
-    create: () => AutoMovieArchetypeTablet.create({ model: "cellular" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeTablet.part({ model: "cellular" }), { seed: 1 }),
     promises: screenPromises("glass", { axis: "z", side: "max" }),
   },
   "device-camera-grIII-screen": {
-    create: () => AutoMovieArchetypeCamera.create({ model: "grIII" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeCamera.part({ model: "grIII" }), { seed: 1 }),
     promises: screenPromises("body", { axis: "z", side: "min" }),
   },
   "device-camera-x100vi-screen": {
-    create: () => AutoMovieArchetypeCamera.create({ model: "x100vi" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeCamera.part({ model: "x100vi" }), { seed: 1 }),
     promises: screenPromises("body", { axis: "z", side: "min" }),
   },
   "device-laptop-air13-screen": {
-    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeLaptop.part({ ...KEYBOARD_INPUTS.laptop, model: "air13" }), { seed: 1 }),
     state: { hinge: KEYBOARD_INPUTS.laptop.opening },
     promises: LAPTOP_SCREEN,
   },
   "device-laptop-air15-screen": {
-    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air15" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeLaptop.part({ ...KEYBOARD_INPUTS.laptop, model: "air15" }), { seed: 1 }),
     state: { hinge: KEYBOARD_INPUTS.laptop.opening },
     promises: LAPTOP_SCREEN,
   },
   "device-laptop-air13-closed": {
-    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }),
+    create: () => AutoMovieArchetypeLaptop.part({ ...KEYBOARD_INPUTS.laptop, model: "air13" }),
     promises: [
       {
         name: "the closed screen lies on the deck's top, over its middle",
@@ -171,7 +172,7 @@ export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "device-laptop-air13-past-travel": {
-    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }),
+    create: () => AutoMovieArchetypeLaptop.part({ ...KEYBOARD_INPUTS.laptop, model: "air13" }),
     state: { hinge: 111 },
     faults: "Coordinate outside travel on hinge",
   },

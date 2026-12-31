@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
+import { AutoMovieArchetypeAccessHardware } from "../../templates/architecture/AutoMovieArchetypeAccessHardware";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -30,7 +30,7 @@ const hardware = (
   changes: Changes = {},
   build?: Partial<AutoMovieArchetypeAccessHardware.IBuild>,
 ) =>
-  AutoMovieArchetypeAccessHardware.create({
+  AutoMovieArchetypeAccessHardware.part({
     kind,
     ...AutoMovieArchetypeAccessHardware.REFERENCE[kind],
     ...changes,

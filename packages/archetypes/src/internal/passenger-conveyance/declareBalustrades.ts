@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelFit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetypeEscalator } from "../models/architecture/building/AutoMovieArchetypeEscalator";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -35,7 +35,7 @@ export function declareBalustrades<D extends string>(props: {
   skirt: AutoMovieArchetypeEscalator.IBuild["skirt"];
   balustrade: AutoMovieArchetypeEscalator.IBalustrade;
   /** How far below its upper surface the band returns, metres. */
-  drop: number;
+  drop: Bind<D>;
   landing: number;
   /** The caller's parts on one side: the handrail's runs, and the skirts beside the band. */
   beside: (side: "left" | "right") => {
@@ -50,7 +50,7 @@ export function declareBalustrades<D extends string>(props: {
 } {
   const { line, side, rail, railDiameter, handrail, skirt, balustrade, drop, landing, beside, colors } = props;
   const outer: Bind<D> = sum(side, rail);
-  const deck: number = rail - skirt.gap;
+  const deck = difference<D>(rail, skirt.gap);
   const first = line[0]!;
   const last = line.at(-1)!;
   const newel: Bind<D> = scaled(0.5, difference(handrail, skirt.above));
@@ -72,14 +72,14 @@ export function declareBalustrades<D extends string>(props: {
     ...over(handrail).slice(1, -1).reverse(),
     round(first, 90, 270),
   ];
-  const cladding = [...over(-drop), ...over(skirt.above).reverse()];
+  const cladding = [...over(scaled<D>(-1, drop)), ...over(skirt.above).reverse()];
   const bases = declareBoxes<D>(
     SIDES.flatMap(([name, sign]) =>
       ENDS.map(([end, , along]) => {
         const { y, z } = end === "Lower" ? first : last;
         return {
           id: `${name}${end}Base`,
-          size: [deck, skirt.above, sum(newel, railDiameter / 2)] as const,
+          size: [deck, skirt.above, sum(newel, scaled<D>(0.5, railDiameter))] as const,
           on: {
             part: null,
             offset: { x: scaled(sign, sum(side, skirt.gap)), y, z },
@@ -105,8 +105,8 @@ export function declareBalustrades<D extends string>(props: {
           shape: {
             type: "path",
             points: line.map(({ y, z }) => ({
-              x: scaled(sign, sum(side, skirt.gap + deck / 2)),
-              y: sum(y, skirt.above - skirt.thickness / 2),
+              x: scaled(sign, sum(side, sum<D>(skirt.gap, scaled<D>(0.5, deck)))),
+              y: sum(y, difference<D>(skirt.above, scaled<D>(0.5, skirt.thickness))),
               z,
             })),
             section: { width: deck, thickness: skirt.thickness, across: ACROSS },
@@ -120,7 +120,7 @@ export function declareBalustrades<D extends string>(props: {
           shape: {
             type: "path",
             points: [{ center: { x: 0, y: 0 }, radii: { x: newel, y: newel }, from: 90, to }],
-            radius: railDiameter / 2,
+            radius: scaled<D>(0.5, railDiameter),
           },
           color: colors.rails,
         })),
@@ -134,7 +134,7 @@ export function declareBalustrades<D extends string>(props: {
             { y: first.y, z: difference(first.z, landing) },
             ...line,
             { y: last.y, z: sum(last.z, landing) },
-          ].map(({ y, z }) => ({ x: 0, y: difference(y, drop + skirt.thickness / 2), z })),
+          ].map(({ y, z }) => ({ x: 0, y: difference(y, sum<D>(drop, scaled<D>(0.5, skirt.thickness))), z })),
           section: { width: scaled(2, outer), thickness: skirt.thickness, across: ACROSS },
         },
         color: colors.skirts,
@@ -145,14 +145,14 @@ export function declareBalustrades<D extends string>(props: {
     fits: SIDES.flatMap(([name]) => {
       const { rails, skirts } = beside(name);
       return [
-        { parts: [`${name}Panel`, ...ENDS.map(([end]) => `${name}${end}Newel`), ...rails], depth: railDiameter / 2 },
-        { parts: [`${name}Deck`, `${name}Cladding`, ...skirts], depth: skirt.thickness / 2 },
+        { parts: [`${name}Panel`, ...ENDS.map(([end]) => `${name}${end}Newel`), ...rails], depth: scaled<D>(0.5, railDiameter) },
+        { parts: [`${name}Deck`, `${name}Cladding`, ...skirts], depth: scaled<D>(0.5, skirt.thickness) },
       ];
     }),
     connections: [
       ...SIDES.flatMap(([name, sign]) => [
-        placeAt<D>(`${name}Panel`, { x: scaled(sign, difference(outer, balustrade.thickness / 2)) }, undefined, FORWARD),
-        placeAt<D>(`${name}Cladding`, { x: scaled(sign, difference(outer, skirt.thickness / 2)) }, undefined, FORWARD),
+        placeAt<D>(`${name}Panel`, { x: scaled(sign, difference(outer, scaled<D>(0.5, balustrade.thickness))) }, undefined, FORWARD),
+        placeAt<D>(`${name}Cladding`, { x: scaled(sign, difference(outer, scaled<D>(0.5, skirt.thickness))) }, undefined, FORWARD),
         placeAt<D>(`${name}Deck`, {}),
         ...ENDS.map(([end]) => {
           const { y, z } = end === "Lower" ? first : last;

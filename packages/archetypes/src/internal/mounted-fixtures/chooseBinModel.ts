@@ -1,6 +1,6 @@
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
+import type { AutoMovieArchetypeBin } from "../models/architecture/structure/AutoMovieArchetypeBin";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BIN_UNITS } from "./BIN_UNITS";

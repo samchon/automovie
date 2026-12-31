@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
+import type { AutoMovieArchetypeCueTable } from "../models/sport/court/AutoMovieArchetypeCueTable";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -66,16 +66,16 @@ export function declareCueTable(
   const sideX = (toward: number) => ({
     operator: "*",
     left: { dimension: "width" },
-    right: toward * 0.5,
+    right: { operator: "*" as const, left: toward, right: 0.5 },
   } as const);
   const cornerX = (toward: number) => ({
     operator: "*",
-    left: toward * 0.5,
+    left: { operator: "*" as const, left: toward, right: 0.5 },
     right: { operator: "-", left: width, right: corner },
   } as const);
   const cornerZ = (toward: number) => ({
     operator: "*",
-    left: toward * 0.5,
+    left: { operator: "*" as const, left: toward, right: 0.5 },
     right: { operator: "-", left: length, right: corner },
   } as const);
   // Each stretch begins at its side pocket's mouth and ends at the corner
@@ -249,7 +249,7 @@ export function declareCueTable(
             offset: {
               x: edge(quarter.outer, halfWidth),
               y: tray,
-              z: scaled(0.5 * quarter.z, side),
+              z: scaled(scaled<Dimension>(0.5, quarter.z), side),
             },
           },
           child: {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
+import type { AutoMovieArchetypePolearm } from "../models/weapons/AutoMovieArchetypePolearm";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";

@@ -40,7 +40,8 @@ import { readInspectionSurface } from "./readInspectionSurface";
  * the box grown by the displacement's largest reach and for leaves turning in
  * the wind the box their preparation grew by their reach, their paths are listed in
  * `skipped` instead of read. An unknown vertex shader has no CPU bound, so its
- * path is always reported.
+ * path is always reported. So is that of a skin whose pose does not decide its
+ * picture.
  *
  * Returns the surfaces in traversal order, or a failure when the triangles to
  * read exceed `triangleBudget`.
@@ -171,6 +172,11 @@ export function snapshotInspectionSurfaces(
     // check, so compare live joint matrices once after budget admission.
     if (admit === undefined && isAutoMovieSkinnedMesh(object))
       object.computeBoundingBox();
+    // No box holds a vertex that the rounding of the shader leaves open, so nothing rules the skin out.
+    if (isAutoMovieSkinnedMesh(object) && !object.decides("picture")) {
+      skip(entry.path, null);
+      continue;
+    }
     const surface: IInspectionSurface | null = readInspectionSurface(
       scene,
       entry,

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryRotationOperations,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigSite,
@@ -68,7 +68,7 @@ export function eyeSite(
     const front: IAutoMovieVector3 = joint?.tip
       ? { x: joint.tip[0], y: joint.tip[1], z: joint.tip[2] }
       : centre;
-    const radius: number = V.distance(centre, front);
+    const radius: number = AutoMovieGeometryVector3.distance(centre, front);
     return [
       {
         id: lidId,
@@ -115,7 +115,7 @@ export function eyeSite(
         type: "link",
         id: bone,
         frame: {
-          position: V.subtract(V.scale(V.add(eyes[0], eyes[1]), 0.5), origin),
+          position: AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(eyes[0], eyes[1]), 0.5), origin),
           rotation: ahead,
         },
       },

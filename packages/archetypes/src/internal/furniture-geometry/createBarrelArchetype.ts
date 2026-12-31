@@ -4,10 +4,12 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
+import type { AutoMovieArchetypeBarrel } from "../models/furniture/AutoMovieArchetypeBarrel";
 import { difference } from "../authored-measures/difference";
 import { figureOptions } from "../authored-measures/figureOptions";
+import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { contentsOf } from "../vessel-contents/contentsOf";
@@ -41,7 +43,7 @@ export function createBarrelArchetype(
   const inner = difference<AutoMovieArchetypeBarrel.Dimension>(radius, wall);
   const hollow = difference<AutoMovieArchetypeBarrel.Dimension>(
     height,
-    2 * wall,
+    scaled<never>(2, wall),
   );
   const held =
     contents === undefined
@@ -73,7 +75,7 @@ export function createBarrelArchetype(
         : [
             {
               terms: { height: 1 },
-              minimum: contents.depth + 2 * wall,
+              minimum: sum<never>(contents.depth, scaled<never>(2, wall)),
               reason: "The contents stand between the two heads.",
             },
           ],

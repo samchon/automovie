@@ -1,15 +1,19 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { quotient } from "../authored-measures/quotient";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import type { IVesselInputs } from "./IVesselInputs";
+import { rimSector } from "./rimSector";
 
 /**
  * The floor, wall, rim and inside every vessel shares. The wall flares straight
@@ -25,21 +29,28 @@ export function declareVesselWell(
   const radius = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
   const height = quantity<Dimension>("height");
   const tall = difference<Dimension>(height, floor);
-  const cut = build.notches?.depth ?? 0;
   const count = build.notches?.count ?? 0;
+  const cut = build.notches?.depth ?? 0;
   const turn = build.notches?.turn ?? 0;
-  /** The wall's section a share of the way up from the floor to the rim. */
-  const station = (at: number, y: Value) => {
-    const outer = scaled(foot + (1 - foot) * at, radius);
-    return { y, outer, inner: difference<Dimension>(outer, wall) };
-  };
-  const pitch = 360 / Math.max(count, 1);
-  // The arcs lie about the axes, so that a cut rim keeps its full diameter.
-  const rims = Array.from({ length: count }, (_, index) => ({
-    id: `rim-${index}`,
-    from: index * pitch - (pitch - turn) / 2,
-    to: index * pitch + (pitch - turn) / 2,
-  }));
+  const bottom = difference<never>(1, cut);
+  const rimBase = scaled(difference<never>(1, scaled<never>(cut, difference<never>(1, foot))), radius);
+  const station = (outer: Value, y: Value) => ({
+    y, outer, inner: difference<Dimension>(outer, wall),
+  });
+  const side = (outer: Value, height: Value): IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement, Dimension
+  > => ({
+    id: "wall",
+    shape: {
+      type: "tube",
+      segments: SIDES,
+      stations: [station(scaled(foot, radius), 0), station(outer, height)],
+    },
+    color,
+    roughness,
+  });
+  const plain = side(radius, tall);
+  const { arc, bearing } = rimSector<IAutoMovieCountedGroup.Index>({ dimension: "{notch}" }, count, turn);
   return {
     parts: [
       {
@@ -48,37 +59,7 @@ export function declareVesselWell(
         color,
         roughness,
       },
-      {
-        id: "wall",
-        shape: {
-          type: "tube",
-          segments: SIDES,
-          stations: [station(0, 0), station(1 - cut, scaled(1 - cut, tall))],
-        },
-        color,
-        roughness,
-      },
-      ...rims.map(
-        ({
-          id,
-          from,
-          to,
-        }): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelElement,
-          Dimension
-        > => ({
-          id,
-          shape: {
-            type: "tube",
-            // An even number of sides puts a corner on the arc's middle.
-            segments: 2 * Math.ceil((SIDES * (to - from)) / 720),
-            stations: [station(1 - cut, 0), station(1, scaled(cut, tall))],
-            arc: { from, to },
-          },
-          color,
-          roughness,
-        }),
-      ),
+      ...(build.notches ? [] : [plain]),
     ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
@@ -86,10 +67,6 @@ export function declareVesselWell(
         parent: { part: "floor", align: { y: "max" } },
         child: { part: "wall", align: { y: "min" } },
       },
-      ...rims.map(({ id }) => ({
-        parent: { part: "wall", align: { y: "max" } } as const,
-        child: { part: id, align: { y: "min" } } as const,
-      })),
     ],
     sites: [
       {
@@ -110,36 +87,49 @@ export function declareVesselWell(
         },
       },
     ],
-    rests: rims.map(
-      (
-        _,
-        index,
-      ): IAutoMovieModelDeclaration.INode<
-        IAutoMovieModelSite<`rest-${number}`>,
-        Dimension
-      > => ({
-        id: `rest-${index}`,
-        at: {
-          part: null,
-          offset: { y: sum<Dimension>(floor, scaled(1 - cut, tall)) },
-          turn: { y: -(index + 0.5) * pitch },
-          reach: {
-            x: difference<Dimension>(
-              scaled(foot + (1 - foot) * (1 - cut), radius),
-              wall / 2,
-            ),
+    groups: build.notches ? [{
+      index: "notch",
+      count: { name: "notches", value: count, least: 0, reason: "The rim can be unbroken." },
+      empty: { parts: [plain] },
+      atFirst: { parts: [side(rimBase, scaled(bottom, tall))] },
+      each: {
+        parts: [{
+          id: "rim-{notch}",
+          shape: {
+            type: "tube",
+            // An even number of sides puts a corner on the arc's middle.
+            segments: scaled<IAutoMovieCountedGroup.Index>(-2, {
+              function: "floor",
+              of: scaled<IAutoMovieCountedGroup.Index>(
+                quotient<never>(scaled<never>(-1, SIDES), 720),
+                difference(arc.to, arc.from),
+              ),
+            }),
+            stations: [station(rimBase, 0), station(radius, scaled(cut, tall))],
+            arc,
           },
-        },
-        materialPart: "wall",
-        width: wall,
-        // The chord across the notch.
-        depth: {
-          operator: "*",
-          left: { function: "sin", of: turn / 2 },
-          right: scaled(2 * (foot + (1 - foot) * (1 - cut)), radius),
-        },
-      }),
-    ),
+          color,
+          roughness,
+        }],
+        connections: [{
+          parent: { part: "wall", align: { y: "max" } },
+          child: { part: "rim-{notch}", align: { y: "min" } },
+        }],
+        sites: touching([{
+          id: "rest-{notch}",
+          at: {
+            part: null,
+            offset: { y: sum<Dimension>(floor, scaled(bottom, tall)) },
+            turn: { y: bearing },
+            reach: { x: difference<Dimension>(rimBase, scaled<never>(0.5, wall)) },
+          },
+          materialPart: "wall",
+          width: wall,
+          // The chord across the notch.
+          depth: scaled<Dimension>({ function: "sin", of: scaled<never>(0.5, turn) }, scaled(2, rimBase)),
+        }]),
+      },
+    }] : undefined,
   };
 }
 type Dimension = IVesselInputs.Dimension;
@@ -164,9 +154,6 @@ interface IVesselWell {
     Dimension
   >[];
 
-  /** The bottoms of the notches, from `+X` toward `+Z`. */
-  rests: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelSite<`rest-${number}`>,
-    Dimension
-  >[];
+  /** The cut wall, each arc and its rest, or the unbroken wall of a dish without cuts. */
+  groups?: readonly IAutoMovieModelDeclaration.IGroup<Dimension>[];
 }

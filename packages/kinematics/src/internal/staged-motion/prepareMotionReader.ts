@@ -25,8 +25,9 @@ export function prepareMotionReader(
 ): IAutoMovieStagingResult<Reader, Reader> {
   const { bodies } = props.motion;
   const errors: StagedFinding[] = [];
-  const asked: boolean[] = bodies.map(() => props.bodies === undefined);
-  for (const [index, number] of (props.bodies ?? new Int32Array(0)).entries())
+  const selected = props.bodies;
+  const asked: boolean[] = new Array<boolean>(bodies.length).fill(selected === undefined);
+  if (selected) for (const [index, number] of selected.entries()) {
     if (pointsAt(number, bodies.length)) asked[number] = true;
     else
       errors.push(stagedFinding("AutoMovieKinematicsMotionPlaying.prepare", {
@@ -37,9 +38,10 @@ export function prepareMotionReader(
         reason: `The motion has no body with the number ${number}. The others are read.`,
         fix: "Ask for a body that the motion has.",
       }));
+  }
 
   const playback: IPlayback = prepareStagedMotion(props.motion, asked);
-  const firstOf = firstExistence(props.motion);
+  const firstOf: ReturnType<typeof firstExistence> = firstExistence(props.motion);
   const read = (
     request: AutoMovieKinematicsMotionPlaying.IRead,
   ): IAutoMovieStagedSample =>
@@ -51,20 +53,40 @@ export function prepareMotionReader(
       undefined,
       request.stated ? firstOf : undefined,
     );
+  let batchCursor: Int32Array | undefined;
+  let batchBusy: boolean = false;
   const batch = (
     requests: readonly AutoMovieKinematicsMotionPlaying.IRead[],
   ): IAutoMovieStagedSample[] => {
-    const cursor: Int32Array = new Int32Array(playback.groups.length);
-    return requests.map((request) =>
-      readStagedMotion(
-        playback,
-        request.second,
-        request.side ?? "right",
-        request.rates ?? false,
-        cursor,
-        request.stated ? firstOf : undefined,
-      ),
-    );
+    if (requests.length === 0) return [];
+    const ownCursor: boolean = !batchBusy;
+    let cursor: Int32Array;
+    if (ownCursor) {
+      batchBusy = true;
+      if (batchCursor === undefined)
+        batchCursor = new Int32Array(playback.groups.length);
+      else batchCursor.fill(0);
+      cursor = batchCursor;
+    } else {
+      cursor = new Int32Array(playback.groups.length);
+    }
+    try {
+      const out: IAutoMovieStagedSample[] = new Array<IAutoMovieStagedSample>(requests.length);
+      for (let i: number = 0; i < requests.length; ++i) {
+        const request = requests[i]!;
+        out[i] = readStagedMotion(
+          playback,
+          request.second,
+          request.side ?? "right",
+          request.rates ?? false,
+          cursor,
+          request.stated ? firstOf : undefined,
+        );
+      }
+      return out;
+    } finally {
+      if (ownCursor) batchBusy = false;
+    }
   };
   return answerWith({ read, batch }, errors);
 }

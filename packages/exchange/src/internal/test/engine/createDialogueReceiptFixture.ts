@@ -1,3 +1,4 @@
+import { dialogueInput } from "@automovie/config/test-inputs";
 import { AutoMovieGeometryCanonicalJson } from "@automovie/geometry";
 import type {
   IAutoMovieProductionPhonemeChunk,
@@ -37,36 +38,8 @@ export function createDialogueReceiptFixture(props: {
   receipt: IAutoMovieProductionTtsReceipt;
   receiptBytes: Uint8Array;
 } {
-  const data: Buffer = Buffer.alloc(props.samples.length * 4);
-  props.samples.forEach((sample: number, index: number): void => {
-    data.writeFloatLE(sample, index * 4);
-  });
-  const header: Buffer = Buffer.alloc(44);
-  header.write("RIFF", 0, "ascii");
-  header.writeUInt32LE(36 + data.length, 4);
-  header.write("WAVE", 8, "ascii");
-  header.write("fmt ", 12, "ascii");
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(3, 20);
-  header.writeUInt16LE(1, 22);
-  header.writeUInt32LE(props.sampleRate, 24);
-  header.writeUInt32LE(props.sampleRate * 4, 28);
-  header.writeUInt16LE(4, 32);
-  header.writeUInt16LE(32, 34);
-  header.write("data", 36, "ascii");
-  header.writeUInt32LE(data.length, 40);
-  const pcm: Uint8Array = new Uint8Array(Buffer.concat([header, data]));
-
-  const request: Pick<
-    IAutoMovieProductionTtsReceipt,
-    "text" | "model" | "modelRevision" | "conditioning" | "inferenceArguments"
-  > = {
-    text: props.text,
-    model: "fixture/speech-model",
-    modelRevision: "0123456789abcdef0123456789abcdef01234567",
-    conditioning: { mode: "voice", voice: "fixture-voice" } as const,
-    inferenceArguments: { speed: 1, seed: 7, normalize: true },
-  };
+  const { pcm, data, request, generatorProvenance, generatedAt, sourceSampleRate, sourceSamples } =
+    dialogueInput(props.text, props.samples, props.sampleRate);
   const receipt: IAutoMovieProductionTtsReceipt = {
     version: 7,
     line: props.line,
@@ -80,13 +53,10 @@ export function createDialogueReceiptFixture(props: {
         request.inferenceArguments,
       ]),
     ),
-    generatorProvenance: {
-      cost: "local compute",
-      consumer: { kind: "dialogue-synthesis", reason: "test fixture line" },
-    },
-    generatedAt: "2026-11-23T00:00:00.000Z",
-    sourceSampleRate: props.sampleRate,
-    sourceSamples: props.samples.length,
+    generatorProvenance,
+    generatedAt,
+    sourceSampleRate,
+    sourceSamples,
     pcmDigest: `sha256:${createHash("sha256").update(data).digest("hex")}`,
     ...(props.phonemeChunks === undefined
       ? {}

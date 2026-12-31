@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
+import type { AutoMovieArchetypeBarbell } from "../models/gym/AutoMovieArchetypeBarbell";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";
@@ -22,6 +22,8 @@ export function createBarbellArchetype(
   AutoMovieArchetypeBarbell.Dimension
 > {
   const { kind } = params;
+  const loaded = { operator: ">", left: params.load, right: 0 } as const;
+  const empty = { operator: "-", left: 1, right: loaded } as const;
   return declareBarbell(withReference<AutoMovieArchetypeBarbell.Dimension>({
     family: "barbell",
     units: BARBELL_UNITS,
@@ -45,16 +47,25 @@ export function createBarbellArchetype(
       grip: { minimum: 0, maximum: "between", open: "both", required: true, unit: "m", source: "The hands hold the shaft between the collars." },
       hand: { minimum: 0, maximum: "grip", open: "both", required: true, unit: "m", source: "The two hands lie beside each other." },
       load: { minimum: 0, maximum: null, required: true, unit: "kg", source: "A sleeve carries discs or nothing." },
-      ...(params.load === 0 ? {
-        stack: { minimum: 0, maximum: 0, unit: "m", source: "An empty sleeve has no discs." },
-        disc: { minimum: 0, maximum: 0, unit: "m", source: "An empty sleeve has no discs." },
-      } as const : {
-        stack: { minimum: 0, maximum: null, open: "minimum", required: true, unit: "m", source: "The discs of one side have a thickness." },
-        disc: { minimum: "sleeve", maximum: null, open: "minimum", required: true, unit: "m", source: "A disc spanning the sleeve is wider than it." },
-      } as const),
     },
+    clauses: [
+      {
+        enabled: empty,
+        limits: {
+          stack: { minimum: 0, maximum: 0, unit: "m", source: "An empty sleeve has no discs." },
+          disc: { minimum: 0, maximum: 0, unit: "m", source: "An empty sleeve has no discs." },
+        },
+      },
+      {
+        enabled: loaded,
+        limits: {
+          stack: { minimum: 0, maximum: null, open: "minimum", required: true, unit: "m", source: "The discs of one side have a thickness." },
+          disc: { minimum: "sleeve", maximum: null, open: "minimum", required: true, unit: "m", source: "A disc spanning the sleeve is wider than it." },
+        },
+      },
+    ],
     constraints: [
       { terms: { between: 1, grip: -1, hand: -1 }, minimum: 0, reason: "Each hand closes on the shaft and not on a sleeve." },
     ],
-  }, BARBELL_RULE), params);
+  }, BARBELL_RULE), params, loaded);
 }

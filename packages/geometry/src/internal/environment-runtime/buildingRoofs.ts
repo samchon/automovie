@@ -5,12 +5,17 @@ import type {
   IAutoMovieEnvironmentLevel,
   IAutoMovieEnvironmentPlanPoint,
   IAutoMovieEnvironmentRoof,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
+import { footprintDoubleArea } from "../space-footprint/footprintDoubleArea";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
+import type { IRoomFace } from "./IRoomFace";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IPlanSlope } from "./IPlanSlope";
@@ -20,6 +25,8 @@ import { environmentOutline } from "./environmentOutline";
 import type { environmentSlab } from "./environmentSlab";
 import { keepAbove } from "./keepAbove";
 import { planHeight } from "./planHeight";
+import { planPieces } from "./planPieces";
+import { slabReleases } from "./slabReleases";
 import { wallReach } from "./wallReach";
 
 /**
@@ -35,8 +42,10 @@ export function buildingRoofs(
     readonly level: IAutoMovieEnvironmentLevel; readonly y: number; readonly plan: ReturnType<typeof buildingWalls>;
   }[],
   raise: (path: IAutoMovieEnvironmentAnchor["path"], kind: string, finish: IAutoMovieEnvironmentFinish,
-    corners: Parameters<typeof environmentSlab>[2]) => void,
-): void {
+    corners: Parameters<typeof environmentSlab>[2], carrier: IAutoMovieEnvironmentLevel | undefined,
+    panel?: { face: string; massKg: number | null }) => void,
+): Map<IAutoMovieEnvironmentLevel, IRoomFace[]> {
+  const covers = new Map<IAutoMovieEnvironmentLevel, IRoomFace[]>();
   const seen = new Set<string>();
   for (const roof of body.roofs ?? []) {
     const field = ["entries", id, "content", "roofs", roof.id];
@@ -48,26 +57,26 @@ export function buildingRoofs(
     });
   }
 
+  return covers;
+
   function lay(
-    { id: name, outline, slopes, thickness, finish = body.finish, height }: IAutoMovieEnvironmentRoof,
+    { id: name, outline, slopes, thickness, finish = body.finish, height, releases }: IAutoMovieEnvironmentRoof,
     field: string[],
   ): void {
     if (thickness <= 0)
       throw new EnvironmentFault([...field, "thickness"], "Expected positive roof thickness");
-    const { boundary, holes } = environmentOutline(outline, environmentFrame());
+    const { boundary: plan, holes } = environmentOutline(outline, environmentFrame());
+    const origin = plan[0]!;
+    const boundary = plan.map((p) => ({ x: p.x - origin.x, z: p.z - origin.z }));
     const eps: number = placeWeldDistance(boundary);
-    // Twice the area; its sign tells the way round.
-    const turn: number = boundary.reduce((sum: number, p, i): number => {
-      const q = boundary[(i + 1) % boundary.length]!;
-      return sum + p.x * q.z - p.z * q.x;
-    }, 0);
+    const turn: number = footprintDoubleArea(plan, "z");
     const names: readonly string[] = outline.type === "rectangle"
       ? ["-z", "+x", "+z", "-x"]
       : boundary.map((_, i) => String(i));
     /** How far inside each edge a point lies. */
     const edges: readonly IPlanSlope[] = boundary.map((a, i) => {
       const b = boundary[(i + 1) % boundary.length]!;
-      const length: number = hypotBinary64(b.x - a.x, b.z - a.z) * Math.sign(turn);
+      const length: number = horizontalDistance(a, b) * Math.sign(turn);
       if (!length)
         throw new EnvironmentFault([...field, "outline"], "Expected a roof with an area and no corner stated twice in a row");
       const [x, z]: [number, number] = [
@@ -87,7 +96,7 @@ export function buildingRoofs(
     const tops: readonly number[] = storeys.map(
       ({ level, y }) => y + level.height + (level.open ? 0 : body.slabThickness),
     );
-    const base: number = height ?? tops.at(-1) ?? 0;
+    const base: number = height ?? (tops.length ? Math.max(...tops) : 0);
     const planes: readonly IPlanSlope[] = edges.flatMap((edge, i) => {
       const climb: number | undefined = slopes[names[i]!];
       return climb === undefined
@@ -97,21 +106,57 @@ export function buildingRoofs(
     if (!planes.length)
       throw new EnvironmentFault([...field, "slopes"], "A roof needs an edge from which it climbs");
 
-    let count: number = 0;
-    for (const [i, plane] of planes.entries()) {
-      const area = under(boundary, i);
-      if (spans(area)) put("roof", finish, area.map((p) => {
-        const low: number = planHeight(plane, p);
-        return { x: p.x, z: p.z, low, high: low + thickness };
-      }));
-    }
     // The highest storey that ends no higher than the eaves carries the roof.
     const carrier: number = tops.reduce(
-      (last, top, i) => top <= base + eps ? i : last,
+      (last, top, i) => top <= base + eps && (last < 0 || tops[last]! < top) ? i : last,
       -1,
     );
     const storey = storeys[carrier];
+    const panels: IRoomFace[] = [];
+    let count: number = 0;
+    const areas = releases?.length ? planes.map((_, i) => under(boundary, i)) : undefined;
+    const hosts = areas?.map((area) => ({
+      outer: area.map((p) => ({ x: p.x + origin.x, y: p.z + origin.z })),
+    }));
+    const cuts = hosts && slabReleases(releases!, hosts.filter((_, i) => spans(areas![i]!)),
+      [], thickness, field, builder.report);
+    for (const [i, plane] of planes.entries()) {
+      const area = areas?.[i] ?? under(boundary, i);
+      if (!spans(area)) continue;
+      const corners = area.map((p) => {
+        const low = planHeight(plane, p);
+        return { x: p.x + origin.x, z: p.z + origin.z, low, high: low + thickness };
+      });
+      const norm = hypotBinary64(1, hypotBinary64(plane.x, plane.z));
+      panels.push({
+        id: "roofs/" + name + "/" + panels.length, kind: "ceiling", behind: null,
+        outline: corners.map(({ x, z, low }) => ({ x, y: low, z })),
+        holes: [], openings: [], material: finish.material ?? null,
+        normal: { x: plane.x / norm, y: -1 / norm, z: plane.z / norm },
+      });
+      const host = hosts?.[i];
+      const pieces = host && cuts?.get(host);
+      if (!host || !pieces?.length) {
+        put("roof", finish, corners);
+        continue;
+      }
+      const rest = combinePlanarRegions([host], pieces, "difference");
+      if (!rest.success) {
+        builder.report(new EnvironmentFault([...field, "releases"], rest.errors[0]!.reason));
+        put("roof", finish, corners);
+        continue;
+      }
+      const lift = (ring: readonly IAutoMovieVector2[]) => ring.map(({ x, y: z }) =>
+        ({ x, z, y: planHeight(plane, { x: x - origin.x, z: z - origin.z }) }));
+      const slab = ({ x, y, z }: { x: number; y: number; z: number }) => ({ x, z, low: y, high: y + thickness });
+      for (const { outer, holes } of rest.value)
+        for (const part of planPieces(lift(outer), holes?.map(lift))) put("roof", finish, part.map(slab));
+      for (const piece of pieces)
+        raise([id, "roofs", name, "releases", piece.id], "roof", finish, lift(piece.outer).map(slab), storey?.level,
+          { face: panels.at(-1)!.id, massKg: piece.massKg });
+    }
     if (!storey) return;
+    if (storey.level.open) covers.set(storey.level, [...(covers.get(storey.level) ?? []), ...panels]);
     const low: number = tops[carrier]!;
     for (const wall of storey.plan.walls) {
       if (wall.to !== null || !wall.thickness) continue;
@@ -130,8 +175,8 @@ export function buildingRoofs(
         const along: number = wallReach(wall, up, off)[end];
         const across: number = up * sinBinary64(angle) + off;
         return {
-          x: wall.a.x + x * along - z * across,
-          z: wall.a.z + z * along + x * across,
+          x: wall.a.x - origin.x + x * along - z * across,
+          z: wall.a.z - origin.z + z * along + x * across,
         };
       };
       let foot: IAutoMovieEnvironmentPlanPoint[] = [
@@ -141,17 +186,31 @@ export function buildingRoofs(
         foothold(0, 1),
       ];
       for (const edge of edges) foot = keepAbove(foot, edge);
-      for (const [i, plane] of planes.entries()) {
-        const area = keepAbove(under(foot, i), {
-          ...plane,
-          at: plane.at - low,
-        });
-        const corners = area.map((p) => {
-          const high: number = planHeight(plane, p);
-          return { x: p.x, z: p.z, low, high: high - low > eps ? high : low };
-        });
-        if (spans(area) && corners.some(({ high }) => high > low))
-          put("wall", wall.finish, corners);
+      // Follow the top edges of the uncut wall. Its windows stay reserved even
+      // where they reach above the eaves, and lower parapets still meet the roof.
+      const along = (wall.a.x - origin.x) * x + (wall.a.z - origin.z) * z;
+      for (const [j, a] of wall.outline.entries()) {
+        const b = wall.outline[(j + 1) % wall.outline.length]!;
+        if (a.x <= b.x) continue;
+        let strip = foot;
+        if (b.x > 0) strip = keepAbove(strip, { x, z, at: -along - b.x });
+        if (a.x < wall.length) strip = keepAbove(strip, { x: -x, z: -z, at: along + a.x });
+        const slope = (a.y - b.y) * cosBinary64(angle) / (a.x - b.x);
+        const start = ((!storey.level.open || wall.lean) && Math.max(a.y, b.y) <= up)
+          ? { x: 0, z: 0, at: low }
+          : { x: x * slope, z: z * slope, at: storey.y + b.y * cosBinary64(angle) - slope * (along + b.x) };
+        for (const [i, plane] of planes.entries()) {
+          const area = keepAbove(under(strip, i), {
+            x: plane.x - start.x, z: plane.z - start.z, at: plane.at - start.at,
+          });
+          if (!spans(area)) continue;
+          const corners = area.map((p) => {
+            const low = planHeight(start, p);
+            const high = planHeight(plane, p);
+            return { x: p.x + origin.x, z: p.z + origin.z, low, high: high - low > eps ? high : low };
+          });
+          if (corners.some((c) => c.high > c.low)) put("wall", wall.finish, corners);
+        }
       }
     }
 
@@ -160,7 +219,7 @@ export function buildingRoofs(
       face: IAutoMovieEnvironmentFinish,
       corners: Parameters<typeof environmentSlab>[2],
     ): void {
-      raise([id, "roofs", name, String(count++)], kind, face, corners);
+      raise([id, "roofs", name, String(count++)], kind, face, corners, storey?.level);
     }
 
     /** The part of an area over which one plane is the lowest. Of two equal planes the first holds. */
@@ -195,7 +254,7 @@ export function buildingRoofs(
           area[0]!.z) - (p.z -
           area[0]!.z) * (q.x -
           area[0]!.x);
-        around += hypotBinary64(q.x - p.x, q.z - p.z);
+        around += horizontalDistance(p, q);
       }
       return Math.abs(twice) > eps * around;
     }

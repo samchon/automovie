@@ -8,8 +8,13 @@ export function readUnitPowers(unit: string): readonly number[] {
   const powers: number[] = MODEL_BASE_UNITS.map(() => 0);
   const [over, ...under] = unit.split("/");
   const add = (factor: string, sign: 1 | -1): void => {
-    const [, base, power] = /^([a-z]+)(\d*)$/.exec(factor)!;
-    powers[MODEL_BASE_UNITS.indexOf(base!)]! += sign * Number(power || 1);
+    const match: RegExpExecArray | null = /^([a-z]+)(\d*)$/.exec(factor);
+    if (!match) throw new RangeError(`Unsupported unit factor ${factor}`);
+    const base: string = match[1]!;
+    const power: string = match[2]!;
+    const idx: number = MODEL_BASE_UNITS.indexOf(base);
+    if (idx < 0) throw new RangeError(`Unknown base unit ${base}`);
+    powers[idx]! += sign * Number(power || 1);
   };
   if (over !== "1") for (const factor of over!.split("*")) add(factor, 1);
   for (const factor of under) add(factor, -1);

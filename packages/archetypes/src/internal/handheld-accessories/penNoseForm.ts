@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
@@ -33,9 +34,9 @@ export function penNoseForm<D extends string>(
   ball: Measure<D>,
   length: Measure<D>,
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IRevolve, D> {
-  return Sketch.revolve<D>(
+  return AutoMovieArchetypeSketch.revolve<D>(
     NOSE.map(([up, share]) => ({
-      x: sum<D>(scaled<D>(1 - share, ball), scaled<D>(share, barrel)),
+      x: sum<D>(scaled<D>(difference<never>(1, share), ball), scaled<D>(share, barrel)),
       y: scaled<D>(up, length),
     })),
   );

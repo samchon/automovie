@@ -1,7 +1,10 @@
 import type { IQuadraticEdge } from "../quadratic-program/IQuadraticEdge";
 import type { ISparseLdl } from "../sparse-linear-algebra/ISparseLdl";
+import type { ISparseLdlPart } from "../sparse-linear-algebra/ISparseLdlPart";
 import { prepareSparseLdl } from "../sparse-linear-algebra/prepareSparseLdl";
 import { solveSparseLdl } from "../sparse-linear-algebra/solveSparseLdl";
+import { solveSparseLdlParts } from "../sparse-linear-algebra/solveSparseLdlParts";
+import { splitSparseLdl } from "../sparse-linear-algebra/splitSparseLdl";
 
 /**
  * Solve the heat of a surface for each bone.
@@ -42,23 +45,28 @@ export function solveCoverHeat(
   const factor: ISparseLdl | undefined = prepareSparseLdl(diagonal, edges);
   if (factor === undefined)
     throw new RangeError("A vertex of the cover takes no heat and passes none");
+  // Pieces that pass no heat to each other sweep only the bones that load them.
+  const parts: ISparseLdlPart[] | null = splitSparseLdl(factor);
+  const sweep: (load: Float64Array, channels: number) => Float64Array =
+    parts === null
+      ? (load: Float64Array, channels: number): Float64Array =>
+          solveSparseLdl(factor, load, channels)
+      : (load: Float64Array, channels: number): Float64Array =>
+          solveSparseLdlParts(parts, load, channels);
 
   const answers: Float64Array[] = [];
   for (let first: number = 0; first < loads.length; first += BLOCK)
-    answers.push(...solve(factor, loads.slice(first, first + BLOCK)));
+    answers.push(...solve(loads.slice(first, first + BLOCK)));
   return answers;
 
-  function solve(
-    factor: ISparseLdl,
-    block: readonly Float64Array[],
-  ): Float64Array[] {
+  function solve(block: readonly Float64Array[]): Float64Array[] {
     const channels: number = block.length;
     const load: Float64Array = new Float64Array(n * channels);
     for (let c: number = 0; c < channels; ++c)
       for (let i: number = 0; i < n; ++i)
         load[i * channels +
         c] = block[c]![i]!;
-    const answer: Float64Array = solveSparseLdl(factor, load, channels);
+    const answer: Float64Array = sweep(load, channels);
     /** The last correction of each channel, at first the answer itself. */
     const last: Float64Array = new Float64Array(channels);
     for (let i: number = 0, base: number = 0; i < n; ++i, base += channels)
@@ -72,8 +80,7 @@ export function solveCoverHeat(
     const open: number[] = Array.from(last.keys());
     for (let round: number = 0; open.length > 0; ++round) {
       const width: number = open.length;
-      const step: Float64Array = solveSparseLdl(
-        factor,
+      const step: Float64Array = sweep(
         miss(load, answer, channels, open, residualBuf),
         width,
       );

@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
+import type { AutoMovieArchetypeCord } from "../models/props/equipment/AutoMovieArchetypeCord";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { CORD_LOOKS } from "./CORD_LOOKS";

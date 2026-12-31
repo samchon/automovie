@@ -74,7 +74,18 @@ export function beginReplaced(
     : [];
 
   const bodies: Int32Array = new Int32Array(staging.bodies.length).fill(-1);
-  const after: IAutoMovieResolvedPose.IBody[] = [];
+  const unknown: string[] = [];
+  if (before.length > 0) {
+    const check = (body: number): void => {
+      const { rig, id } = staging.bodies[body]!;
+      if (rig.mass === null) unknown.push(id);
+    };
+    for (const { body } of before) check(body);
+    for (const body of begun) check(body);
+  }
+  const compare: boolean = before.length > 0 && unknown.length === 0;
+  const actions: AutoMovieKinematicsTreeSweep.IAction[] = [];
+  const inertias: AutoMovieKinematicsTreeSweep.IInertia[] = [];
   const states: IAutoMovieStagedState.IBody[] = [];
   for (const body of begun) {
     const place: number = named.indexOf(body, count) - count;
@@ -85,11 +96,16 @@ export function beginReplaced(
     );
     const { id, rig } = staging.bodies[body]!;
     const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree(
-      { rig, pose, want: { velocities: true } },
+      { rig, pose, want: { velocities: true, mass: compare ? "actionInertia" : false } },
     );
-    if (!swept.success) swept.errors.forEach(tell);
-    after.push(pose);
-    if (!swept.success) continue;
+    if (!swept.success) {
+      swept.errors.forEach(tell);
+      continue;
+    }
+    if (compare) {
+      actions.push(swept.value.action!);
+      inertias.push(swept.value.inertia!);
+    }
     bodies[body] = states.length;
     states.push({
       id,
@@ -98,7 +114,8 @@ export function beginReplaced(
       held: null,
     });
   }
-  if (before.length > 0) tellReplaced(timed, change, before, after);
+  if (before.length > 0)
+    tellReplaced(timed, change, before, unknown, actions.length === begun.length ? { actions, inertias } : null);
   return { moment: from, state: { bodies: states, relations: [] }, bodies };
 
   function beginAt(

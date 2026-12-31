@@ -3,7 +3,7 @@ import type {
   IAutoMovieInspectionPickPoint,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi, type MockInstance } from "vitest";
 
 import { describeInspectorPicks } from "./describeInspectorPicks";
 
@@ -65,6 +65,34 @@ describe("describeInspectorPicks", (): void => {
     ]);
     // A caller that knows no pixel gets six significant digits.
     assert.equal(rows([])[0]![0], "depth 0.0304123 m");
+  });
+
+  test("shares the numeric precision of a pick across hits and attributes", (): void => {
+    const point = { u: 0.25, v: 0.5 };
+    const opened: MockInstance = vi.spyOn(Intl, "NumberFormat");
+    try {
+      const counts: number[] = [];
+      for (const size of [0, 8, 16]) {
+        opened.mockClear();
+        const pick: IAutoMovieInspectionPick = {
+          point, skipped: [],
+          hits: Array.from({ length: size }, (): IAutoMovieInspectionPick["hits"][number] => ({
+            path: "cart", opaque: true, depth: 2.5,
+            point: { x: 0, y: 1, z: -2.5 },
+            surface: { path: "cart", topology: "sha256:cart", corner: 0, barycentric: [1, 0, 0] },
+            attributes: [{ id: "weight", label: "weight", value: 0.5 }],
+          })),
+        };
+        const hits = describeInspectorPicks([point], [pick], [])[0]!.hits!;
+        assert.equal(hits.length, size);
+        for (const hit of hits) assert.deepEqual(hit.rows,
+          ["weight 0.5", "opaque", "depth 2.5 m", "at (0 m, 1 m, -2.5 m)"]);
+        counts.push(opened.mock.calls.length);
+      }
+      assert.deepEqual(counts, [0, 1, 1]);
+    } finally {
+      opened.mockRestore();
+    }
   });
 
   test("prints one line for each attribute of each hit in order, whatever it is", (): void => {

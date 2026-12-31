@@ -1,6 +1,5 @@
 import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -13,20 +12,19 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
-import { worldAt } from "../../../internal/test/staging/worldAt";
+import { sum } from "../../../internal/statement/sum";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMotionShooting";
 import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
 import { otherOf } from "../../../internal/whole-body/otherOf";
+import { squareTo } from "../../../internal/whole-body/squareTo";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { inclined } from "./inclined";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
-import { bodyWish } from "./bodyWish";
+import { bodySeen } from "./bodySeen";
 import { chargedShot } from "./chargedShot";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
@@ -79,7 +77,7 @@ function madeReady(): IStagedCase {
       propAct.drives({
         id: "cocks", from: at("raises/shown"), join: { a: onPart("rifle", "hammer"), b: facing(onPart("a", "rightThumbPad")), hold: propAct.nearly(60) }, joint: ["rifle", "cock"], arrives: 0.3, values: [[COCKED, 0.35]], lasts: 0.1,
       }),
-      ...pointed(ALONE, "raises/shown", READY.rise), seen.apart("rightThumbPad", onPart("rifle", "hammer"), "cocks/value0", { most: 0.015 }),
+      ...pointed(ALONE, "raises/shown", READY.rise), bodySeen.apart("rightThumbPad", onPart("rifle", "hammer"), "cocks/value0", { most: 0.015 }),
     ],
   });
 }
@@ -91,19 +89,20 @@ function presented(name: string, side: AutoMovieBodySide): IStagedCase {
     seconds: 2.6, persons: [placed(soldier)], things: () => [rifle(soldier, COCKED)],
     does: () => [
       ...hasRifle(soldier), jointKept("rifle", "trigger", 0), jointKept("rifle", "cock", COCKED), brought(soldier, AIM, "raises", BEGIN, 1.2), ...pointed(soldier, "raises/shown", 0),
-      seen.apart(onPart("rifle", "butt"), `${side}UpperArm`, "raises/shown", { most: 0.14 }), seen.apart(onPart("rifle", "foreEnd"), `${otherOf(side)}Palm`, "raises/shown", { most: 0.05 }),
+      bodySeen.apart(onPart("rifle", "butt"), `${side}UpperArm`, "raises/shown", { most: 0.14 }), bodySeen.apart(onPart("rifle", "foreEnd"), `${otherOf(side)}Palm`, "raises/shown", { most: 0.05 }),
     ],
   });
 }
 
 /** A rifle with a deeper butt is laid into the shoulder itself, and its barrel is pointed from there. */
 function laidIn(): IStagedCase {
-  const { SIZES, BUILD } = AutoMovieArchetypeStagePercussionRifle;
+  const { SIZES } = AutoMovieArchetypeStagePercussionRifle;
+  const stock = { butt: 0.06, comb: 0.02 } as const;
   const pocket = shifted(onPart("a", "rightChest"), { z: 0.07 });
   return companyCase("rifle-present-butt", {
     seconds: 2.6, persons: [placed(ALONE)],
     things: () => [inHand.loose(partModel("rifle", AutoMovieArchetypeStagePercussionRifle.part({
-      cap: true, width: 1.1 * SIZES.width, depth: 1.15 * SIZES.depth, build: { butt: 1.2 * BUILD.butt, comb: 1.2 * BUILD.comb },
+      cap: true, width: 1.1 * SIZES.width, depth: 1.15 * SIZES.depth, build: { butt: 1.2 * stock.butt, comb: 1.2 * stock.comb },
     })), [{ of: "cock", value: COCKED }])],
     does: () => [
       ...hasRifle(ALONE), jointKept("rifle", "trigger", 0), jointKept("rifle", "cock", COCKED),
@@ -114,7 +113,7 @@ function laidIn(): IStagedCase {
         ],
         works: [], lasts: 1.2, returns: [], stance: UNSTATED,
       }),
-      ...pointed(ALONE, "raises/shown", 0), seen.apart(onPart("rifle", "butt"), pocket, "raises/shown", { most: 0.005 }),
+      ...pointed(ALONE, "raises/shown", 0), bodySeen.apart(onPart("rifle", "butt"), pocket, "raises/shown", { most: 0.005 }),
     ],
   });
 }
@@ -169,10 +168,10 @@ function fires(soldier: ISoldier, id: string, from: IAutoMovieInstantReference, 
     AutoMovieMotionReach.bring({ ...back(shot === "none" ? 0.24 : 0.1), id: `${id} stays`, location: here(), from: at(`${id}/end`), stays: null, stance: UNSTATED }),
     { ...after(soon, launch, 0.05), location: here() },
     ...(shot === "none"
-      ? [seen.moved(muzzle, `${id}/launch`, `${id}/end`, { most: -0.03 }, AXES.up)]
-      : [seen.moved(onPart(thing, "butt"), `${id}/launch`, soon, { most: -0.001 }, AXES.ahead)]),
+      ? [bodySeen.moved(muzzle, `${id}/launch`, `${id}/end`, { most: -0.03 }, AXES.up)]
+      : [bodySeen.moved(onPart(thing, "butt"), `${id}/launch`, soon, { most: -0.001 }, AXES.ahead)]),
     ...(shot === "shown"
-      ? [chargedShot({ shot: ballId, muzzle, radius: BALL.diameter / 2, speed: BALL.speed, leaves: launch }), seen.moved(onPart(ballId, "body"), `${id}/launch`, soon, { least: 12 }, AXES.ahead)]
+      ? [chargedShot({ shot: ballId, muzzle, radius: BALL.diameter / 2, speed: BALL.speed, leaves: launch }), bodySeen.moved(onPart(ballId, "body"), `${id}/launch`, soon, { least: 12 }, AXES.ahead)]
       : []),
   ];
 }
@@ -184,7 +183,7 @@ function hasRifle({ person, rifle: thing, side }: ISoldier): readonly IAutoMovie
     return AutoMovieMotionPosture.show({ id: `${person} ${hand} holds`, location: here(), from: STAGE_START, bends: [first!, ...others], arrives: 0.3, lasts: null });
   };
   return [
-    inHand.holds(thing, barGrip.join(side, { person, on: shifted(onPart(thing, "grip"), undefined, turnedBy("x", -65 * outOf(side))), radius: 0.018, turn: side === "right" ? 0 : 180, hold: "firm" })),
+    inHand.holds(thing, barGrip.join(side, { person, on: shifted(onPart(thing, "grip"), undefined, turnedBy("x", sum({ value: -65, factor: outOf(side) }))), radius: 0.018, turn: side === "right" ? 0 : 180, hold: "firm" })),
     // The index is left to the trigger, and the thumb to the cock.
     closes(side, ["Index", "Thumb"]), closes(otherOf(side), []),
   ];
@@ -205,20 +204,19 @@ function brought(soldier: ISoldier, carriage: ICarriage, id: string, from: IAuto
 }
 
 /** Where the wrist of the stock is when the butt is before the shoulder, the barrel straight ahead in the world and raised. */
-function carried({ side, x }: ISoldier, { up, ahead, rise }: ICarriage): IAutoMovieFrameOffset {
-  const [level, risen] = [AutoMovieGeometryMath.cos((rise * Math.PI) / 180), AutoMovieGeometryMath.sin((rise * Math.PI) / 180)];
-  const position: IAutoMovieVector3 = {
-    x: x + SHOULDER.x * outOf(side), y: SHOULDER.y + up + WRIST.y * level + WRIST.z * risen, z: ahead - WRIST.y * risen + WRIST.z * level,
-  };
+function carried(soldier: ISoldier, { up, ahead, rise }: ICarriage): IAutoMovieFrameOffset {
+  const butt = shifted(shoulder(soldier), { y: up, z: ahead }, turnedBy("x", sum({ value: rise, factor: -1 })));
   // The site looks back along the stock, and its `+Z` to the right.
-  return shifted({ type: "world" }, position, bodyWish.turnTo(inclined(AXES.back, AXES.down, rise), AXES.right));
+  return shifted(butt, WRIST, squareTo(AXES.right, AXES.back));
 }
 
 /** The barrel is raised by some degrees and points neither to the left nor to the right. */
 function pointed({ rifle: thing }: ISoldier, when: string, rise: number): readonly IAutoMovieStagingStatement[] {
-  const angle = (id: string, axisA: IAutoMovieVector3, degrees: number) =>
-    promised(`${thing} ${id}`, here(), at(when), { type: "angle", a: { type: "world" }, axisA, b: onPart(thing, "mouth"), axisB: AXES.up }, { least: degrees - 5, most: degrees + 5 });
-  return [angle("is raised", AXES.up, 90 - rise), angle("is straight", AXES.left, 90)];
+  const angle = (id: string, axisA: IAutoMovieVector3, elevation: number) =>
+    promised(`${thing} ${id}`, here(), at(when), { type: "angle", a: { type: "world" }, axisA, b: onPart(thing, "mouth"), axisB: AXES.up }, {
+      least: sum(90, { value: elevation, factor: -1 }, -5), most: sum(90, { value: elevation, factor: -1 }, 5),
+    });
+  return [angle("is raised", AXES.up, rise), angle("is straight", AXES.left, 0)];
 }
 
 /** The shoulder of the hand under the fore-end is ahead. */
@@ -226,8 +224,12 @@ function placed({ person, side, x }: ISoldier): companyCase.IPerson {
   return { id: person, at: { x, y: 0, z: 0 }, facing: BLADE * outOf(side) };
 }
 
-function markOf({ side, x }: ISoldier): IAutoMovieFrameOffset {
-  return worldAt({ x: x + SHOULDER.x * outOf(side), y: SHOULDER.y + AIM.up, z: 25 });
+function shoulder({ side, x }: ISoldier): IAutoMovieFrameOffset {
+  return shifted({ type: "world" }, { x: sum(x, { value: SHOULDER.x, factor: outOf(side) }), y: SHOULDER.y });
+}
+
+function markOf(soldier: ISoldier): IAutoMovieFrameOffset {
+  return shifted(shoulder(soldier), { y: AIM.up, z: 25 });
 }
 
 function rifle({ rifle: id }: ISoldier, cock: number): IPlacedModel {
@@ -248,7 +250,7 @@ const AIM: ICarriage = { up: 0.06, ahead: 0.04, rise: 0 };
 const READY: ICarriage = { up: -0.2, ahead: 0.09, rise: 25 };
 
 /** Degrees of the drawn cock, metres of the trigger, and seconds from its break to the shot. */
-const COCKED: number = AutoMovieArchetypeStagePercussionRifle.LOCK.cock;
+const COCKED: number = 50;
 const TRIGGER: number = 0.006;
 const LOCK: number = 0.02;
 

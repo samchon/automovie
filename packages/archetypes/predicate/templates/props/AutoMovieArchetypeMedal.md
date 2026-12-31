@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeMedal.ts#AutoMovieArchetypeMedal.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeMedal.part` delegates once to `src/internal/templates/props-equipment/wearable-geometry/declareMedalPart.ts` with `params` and `REFERENCE`. `declareMedalPart` resolves `ownSizes` over `publishedSize` readings of `MEDAL_BANDS` (`diameter`, `ribbon`, `mass`) merged with `reference`, merges `params.colors` over `MEDAL_COLORS`, and derives loop semi-axes, foot and disc center solely with symbolic `MEASURE` expressions. It declares a closed `loft` `ribbon` (attaching `yields: { type: "sheet", along: "x", ...params.sheet }` only when `params.sheet !== undefined`) weighted with `MATERIAL_DENSITIES.polyester`, and a `disc` `rodPiece` weighted with `MATERIAL_DENSITIES.steel`, dressed via `dressPieces` with `PROP_DETAILS.medal`. It emits `grip`, `wear`, `nape` and `seam` sites through `declareObjectPart`. All helpers live inside `src/internal/templates/props-equipment/`, `@automovie/interface`, public primitives and public templates without cycles or cross-builder private imports. Optional sheet yield is omitted when absent; no local geometry, drape, mass, fit or clearance calculation, tolerance, random draw or store runs. Faulty values pass unchanged to the compiler and engine owners, which evaluate loft geometry, mass, drape and clearance.
+
+- satisfied: true

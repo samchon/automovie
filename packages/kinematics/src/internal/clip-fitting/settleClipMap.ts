@@ -10,7 +10,9 @@ import type { ClipFindingReport } from "./ClipFindingReport";
 import type { IClipOrigins } from "./IClipOrigins";
 import type { clipFinding } from "./clipFinding";
 import { findRigEnd } from "./findRigEnd";
+import type { indexClipTracks } from "./indexClipTracks";
 import { listClipChain } from "./listClipChain";
+import type { nameRigCoordinate } from "./nameRigCoordinate";
 import { settleClipContact } from "./settleClipContact";
 import { settleClipTurn } from "./settleClipTurn";
 import { settleRigValues } from "./settleRigValues";
@@ -33,6 +35,8 @@ export function settleClipMap(
   body: string,
   tolerance: IAutoMovieTolerance,
   tell: ClipFindingReport,
+  coordinateName: ReturnType<typeof nameRigCoordinate>,
+  lookup: ReturnType<typeof indexClipTracks>,
 ): { readonly map: IAutoMovieClipMap; readonly origins: IClipOrigins } {
   const add = (
     kind: Told["kind"],
@@ -49,7 +53,7 @@ export function settleClipMap(
     links.map(({ id }, index) => [id, index]),
   );
   const targets: ReadonlyMap<string, number> = new Map(
-    rig.links.map(({ id }, index) => [id, index]),
+    map.pairs.length || map.chains.length ? rig.links.map(({ id }, index) => [id, index] as const) : [],
   );
   const known = (segments: Segments, id: string): boolean =>
     numbers.has(id) ||
@@ -117,6 +121,12 @@ export function settleClipMap(
       return add("reference", [...segments, "to"], to[0], "A first link that carries the last one", `${to[0]} does not carry ${to[1]}. The entry is left out.`, "Name the chain from its carrier outward.");
     return take([...segments, "to"], chain, from[0]);
   });
+  const axes = new Set<string>();
+  const scalars = new Set<string>();
+  if (map.slides.length || map.channels.length) for (const { of, motion } of rig.coordinates) {
+    if (map.slides.length && motion === "slide") axes.add(of);
+    if (map.channels.length && motion === "channel") scalars.add(of);
+  }
   const sliding: Set<string> = new Set();
   const driven: Set<string> = new Set();
   const slides: readonly number[] = keep(map.slides, (
@@ -128,7 +138,7 @@ export function settleClipMap(
       !known([...segments, "from"], from) || !above([...segments, "scale"], scale, "The entry is left out.")
     )
       return false;
-    if (!rig.coordinates.some((one) => one.of === to && one.motion === "slide"))
+    if (!axes.has(to))
       return add("reference", [...segments, "to"], to, "A joint of the rig with a sliding axis", `The rig has no joint ${to} that slides. The entry is left out.`, "Name such a joint.");
     if (!sliding.has(to)) {
       sliding.add(to);
@@ -141,14 +151,14 @@ export function settleClipMap(
     index,
   ) => {
     const segments: Segments = ["map", "channels", index];
-    const track = clip.tracks.find(({ channel }) => channel.kind === "node" && channel.node === node && channel.path === path);
+    const track = lookup(node, path);
     if (!track)
       return add("reference", segments, `${node}.${path}`, "A track of the recording", `The recording has no track ${path} of ${node}. The entry is left out.`, "Name one of its tracks.");
     const width: number = track.values.length / track.times.length / (track.interpolation === "cubicspline" ? 3 : 1);
     if (component < 0 || component >= width || component % 1 !== 0)
       return add("range", [...segments, "component"], component, `A whole number from 0 to ${width - 1}`, `A key of this track has ${width} numbers. The entry is left out.`, "Name one of them.");
     if (
-      !rig.coordinates.some((one) => one.of === to && one.motion === "channel")
+      !scalars.has(to)
     )
       return add("reference", [...segments, "to"], to, "A channel of the rig", `The rig has no channel ${to}. The entry is left out.`, "Name one of its channels.");
     if (!driven.has(to)) {
@@ -159,6 +169,7 @@ export function settleClipMap(
   });
 
   /** Whether the end of a chain is on the rig, and the recorded one goes from its carrier to a link. */
+  const endOf = findRigEnd(rig);
   const reaches = (
     segments: Segments,
     name: string,
@@ -167,7 +178,7 @@ export function settleClipMap(
     tip: "tip" | "point",
     link: string | null,
   ): boolean => {
-    const number: number = findRigEnd(rig, end);
+    const number: number = endOf(end);
     if (number < 0)
       return add("reference", [...segments, name], end, "An end of the rig", `The rig has no end ${end}. The entry is left out.`, "Name one of its ends.");
     if (!known([...segments, "carrier"], base)) return false;
@@ -204,7 +215,7 @@ export function settleClipMap(
   });
 
   const { place } = map;
-  const values = place.values && settleRigValues(rig, body, place.values, tell);
+  const values = place.values && settleRigValues(rig, body, place.values, tell, coordinateName);
   const { carrier: _, ...rest } = map;
   return {
     map: {

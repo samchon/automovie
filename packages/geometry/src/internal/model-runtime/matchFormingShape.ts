@@ -10,7 +10,9 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { arcSegments } from "../model-form/arcSegments";
 import { ellipseAxes } from "../model-form/ellipseAxes";
+import { expandTubeIntervals } from "../model-form/expandTubeIntervals";
 import { outlineWays } from "../model-form/outlineWays";
+import { ringProfileRadius } from "../model-form/ringProfileRadius";
 import { roundSegments } from "../model-form/roundSegments";
 import { torusPlan } from "../model-form/torusPlan";
 
@@ -41,14 +43,29 @@ export function matchFormingShape(
     };
   }
   if (own.type === "ring" && other.type === "ring") {
-    if (other.segments !== undefined || own.profile.length === 0) return other;
-    const around: number = own.arc ? own.arc.to - own.arc.from : 360;
-    const start: number = own.arc?.from ?? 0;
-    const radius: number = Math.max(...own.profile.map(({ x }) => x));
-    const segments: number =
-      own.segments ??
-        roundSegments(radius, around, { from: start, touch: own.radii });
-    return { ...other, segments };
+    if (own.profile.length === 0) return other;
+    const around = own.arc ? own.arc.to - own.arc.from : 360;
+    const segments = other.segments ?? own.segments ??
+      roundSegments(ringProfileRadius(own.profile), around, {
+        from: own.arc?.from ?? 0,
+        touch: own.radii,
+      });
+    // The meridian samples must correspond as well as the sectors around Y.
+    const matchArcs = other.profile.length === own.profile.length &&
+      other.profile.some((item) => "center" in item && item.segments === undefined);
+    if (!matchArcs && segments === other.segments) return other;
+    const profile = matchArcs
+      ? other.profile.map((item, i) => {
+          const reference = own.profile[i]!;
+          if ("center" in item && item.segments === undefined && "center" in reference)
+            return {
+              ...item,
+              segments: reference.segments ?? arcSegments(reference, ellipseAxes(reference)),
+            };
+          return item;
+        })
+      : other.profile;
+    return { ...other, segments, profile };
   }
   if (own.type === "dome" && other.type === "dome") {
     if (other.longitudes !== undefined && other.latitudes !== undefined)
@@ -106,21 +123,25 @@ function matchTubeRounds(
   const orderedOwn: readonly IAutoMovieModelShapeTube.IStation[] = orderTubeStations(
     own,
   );
-  const last: number = orderedOwn.length - 1;
+  const expanded = expandTubeIntervals(orderedOwn);
+  const last = expanded.length - 1;
+  let index = 0;
   let changed: boolean = false;
   const matched: IAutoMovieModelShapeTube.IStation[] = target.map(
     (
       station: IAutoMovieModelShapeTube.IStation,
       i: number,
     ): IAutoMovieModelShapeTube.IStation => {
-      const ref: IAutoMovieModelShapeTube.IStation = orderedOwn[i]!;
+      const at = index;
+      const ref = orderedOwn[i]!;
+      index += ref.ellipse?.intervals ?? 1;
       if (
         station.round === undefined ||
         station.round.segments !== undefined ||
         ref.round === undefined
       )
         return station;
-      const count: number | null = ownCornerSegments(orderedOwn, i, last);
+      const count: number | null = ownCornerSegments(expanded, at, last);
       if (count === null) return station;
       changed = true;
       return { ...station, round: { ...station.round, segments: count } };
@@ -161,7 +182,7 @@ function ownCornerSegments(
 ): number | null {
   const station: IAutoMovieModelShapeTube.IStation = stations[i]!;
   const round = station.round;
-  if (!round || !(round.radius > 0)) return null;
+  if (!round || round.radius <= 0) return null;
   if (round.segments !== undefined) return round.segments;
   const at: IAutoMovieVector2 = { x: station.outer, y: station.y };
   const prev: IAutoMovieVector2 =
@@ -174,14 +195,14 @@ function ownCornerSegments(
       : { x: stations[i + 1]!.outer, y: stations[i + 1]!.y };
   const backLen: number = hypotBinary64(prev.x - at.x, prev.y - at.y);
   const onLen: number = hypotBinary64(next.x - at.x, next.y - at.y);
-  if (!(backLen > 0) || !(onLen > 0)) return null;
+  if (backLen <= 0 || onLen <= 0) return null;
   const bx: number = (prev.x - at.x) / backLen;
   const by: number = (prev.y - at.y) / backLen;
   const ox: number = (next.x - at.x) / onLen;
   const oy: number = (next.y - at.y) / onLen;
   const sine: number = Math.abs(bx * oy - by * ox);
   const cosine: number = bx * ox + by * oy;
-  if (!(sine > 0)) return null;
+  if (sine <= 0) return null;
   const turn: number = atan2Binary64(sine, -cosine);
   return roundSegments(round.radius, turn * (180 / Math.PI));
 }

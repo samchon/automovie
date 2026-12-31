@@ -10,6 +10,7 @@ export function nrows(
   eps: number,
 ): boolean {
   return (
+    Number.isFinite(eps) && eps >= 0 &&
     actual.length === expected.length &&
     actual.every(
       (row: readonly number[], k: number): boolean =>

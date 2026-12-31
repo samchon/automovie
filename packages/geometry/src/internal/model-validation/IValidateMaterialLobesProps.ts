@@ -22,6 +22,12 @@ export interface IValidateMaterialLobesProps {
   /** Diagnostic path of the parts list. */
   partsPath: string;
 
+  /** Optional pre-indexed parts grouped by material id for O(1) lookup in model validation. */
+  partsByMaterial?: ReadonlyMap<
+    string,
+    readonly { readonly part: IAutoMovieModelPart; readonly index: number }[]
+  >;
+
   /** Collector receiving findings. */
   collector: IViolationAppendRangeItemsSink;
 }

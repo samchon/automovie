@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
@@ -25,7 +25,7 @@ export function ledFaults(
     ([own, ...others]): number => {
       for (const [slot, value] of others.entries())
         values[leaders[slot]!] = value;
-      return own! - Room.boundsOf(rig, coupling, follower, values, values)!.most;
+      return own! - AutoMovieGeometryRigRoomOperations.boundsOf(rig, coupling, follower, values, values)!.most;
     },
   );
 }

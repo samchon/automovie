@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 
 /**
  * The joints and sites of a four-legged animal that is not an equid: one joint

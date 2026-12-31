@@ -19,6 +19,7 @@ import { AutoMovieKinematicsStagingOpening } from "../../services/AutoMovieKinem
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import { AutoMovieKinematicsTimeSetting } from "../../services/AutoMovieKinematicsTimeSetting";
+import { bindWeights } from "../leg-solving/bindWeights";
 import { sameInput } from "../span-recalling/sameInput";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import type { IStagingPlay } from "./IStagingPlay";
@@ -36,32 +37,52 @@ import { resolveDemand } from "./resolveDemand";
 export function compileStagingMotion(
   props: IStagingPlay,
 ): IAutoMovieStagingResult<IPlayedStaging, IPlayedStaging | null> {
-  const { passes, demand, inspect } = props;
+  const { demand, inspect, placementStarts } = props;
+  const passes: AutoMovieKinematicsStepPlaying.IPasses = {
+    ...props.passes,
+    ...bindWeights(props.passes),
+    // Both the opening and subsequent choices read the same placement defaults.
+    readStaging: placementStarts?.length
+      ? (unit, input) => props.passes.readStaging(unit, { ...input, placementStarts })
+      : props.passes.readStaging,
+  };
   const resolvedDemand = resolveDemand(demand);
   const stagingInput: IAutoMovieStaging = resolvedDemand.applyToStaging(
     props.staging,
   );
-  const drawn = drawnBodies(stagingInput);
+  // Non-null clearance already includes every body; inline rigs never invoke props.rig.
+  const drawn = stagingInput.clearance === null &&
+    stagingInput.bodies.some(({ rig }) => rig.type !== "rig")
+    ? drawnBodies(stagingInput)
+    : null;
   // A shared declaration gives every occurrence the same rig, including its offsets.
-  const references = new Set<string>();
+  type Reference = IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>;
+  const references = new Set<Reference | string>();
   const key = (
-    { target, id, scope }: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
-  ): string =>
-    JSON.stringify([
-      target,
-      id,
-      (scope ?? []).map((one) => [one.type, one.id]),
-    ]);
+    { target, id, scope }: Reference,
+  ): string => {
+    let out = `${target.length}:${target}:${id.length}:${id}`;
+    if (scope !== undefined && scope.length > 0) {
+      out += `:${scope.length}`;
+      for (const { type, id } of scope) out += `:${type.length}:${type}:${id.length}:${id}`;
+    }
+    return out;
+  };
   if (drawn && drawn.size)
     for (const { id, rig } of stagingInput.bodies)
-      if (drawn.has(id) && rig.type !== "rig") references.add(key(rig));
+      if (drawn.has(id) && rig.type !== "rig" && !references.has(rig)) {
+        references.add(rig);
+        references.add(key(rig));
+      }
   const declared: ReturnType<typeof AutoMovieKinematicsStagingOpening.read> =
     AutoMovieKinematicsStagingOpening.read({
       ...props,
+      passes,
       staging: stagingInput,
       rig: (reference) =>
         props.rig(reference, {
-          drawn: drawn === null || (references.size > 0 && references.has(key(reference))),
+          drawn: drawn === null ||
+            (references.size > 0 && (references.has(reference) || references.has(key(reference)))),
         }),
     });
   if (declared.value === null)
@@ -71,22 +92,29 @@ export function compileStagingMotion(
     props.continues,
     rigs,
   );
+  const carried = new Map<string, number>();
   const whole: IAutoMovieResolvedStaging = continueStaging(
     declared.value.staging,
     continues,
+    carried,
   );
   const { id } = whole.staging;
   const asked: IPlayedStaging.IAsked = {
     continues: props.continues,
     demand: demand ?? null,
+    ...(props.ridingSupports?.length && { ridingSupports: props.ridingSupports }),
+    ...(placementStarts?.length && { placementStarts }),
   };
+  const before: IPlayedStaging | null =
+    props.before?.asked && sameInput(props.before.asked, asked)
+      ? props.before
+      : null;
   const played: ReturnType<typeof playStagingMotion> = playStagingMotion(
     passes,
     readLeg,
     resolvedDemand,
-    props.before?.asked && sameInput(props.before.asked, asked)
-      ? (props.before.legs ?? [])
-      : [],
+    before,
+    props.ridingSupports,
   );
   if (played.success) {
     const { staging } = played.value.timed ?? { staging: whole };
@@ -107,21 +135,75 @@ export function compileStagingMotion(
         ...played.value.findings,
         ...extra,
       ],
-      { ...played.value, asked },
+      withHandoff({ ...played.value, asked }),
     );
   }
-  const last: IAutoMovieResolvedStaging = played.value?.staging ?? whole;
-  const standing: IPlayedStaging = standMotion(passes, last);
+  if (played.value.prefix !== undefined) {
+    const { prefix } = played.value;
+    const prefixStaging = prefix.timed?.staging ?? whole;
+    const extra: readonly AutoMovieKinematicsStepPlaying.IFinding[] =
+      inspect === undefined
+        ? []
+        : declare(
+            prefixStaging,
+            inspect({
+              bodies: stagingInput.bodies,
+              motion: prefix.motion,
+              timed: prefix.timed,
+            }),
+          );
+    const failedFindings = played.value.reading === null
+      ? AutoMovieKinematicsFindingPlacing.read(played)
+      : declare(played.value.reading.staging, AutoMovieKinematicsFindingPlacing.read(played));
+    return answer(
+      [
+        ...AutoMovieKinematicsFindingPlacing.read(declared),
+        ...prefix.findings,
+        ...failedFindings,
+        ...extra,
+      ],
+      withHandoff({ ...prefix, asked }),
+      false,
+    );
+  }
+  const last: IAutoMovieResolvedStaging = played.value.reading?.staging ?? whole;
+  passes.debit?.("attempts");
+  passes.onFallback?.();
+  const standing = standMotion(passes, last);
+  const extra: readonly AutoMovieKinematicsStepPlaying.IFinding[] =
+    inspect === undefined || standing.played === null
+      ? []
+      : declare(
+          standing.staging,
+          inspect({
+            bodies: stagingInput.bodies,
+            motion: standing.played.motion,
+            timed: undefined,
+          }),
+        );
   return answer(
     [
       ...AutoMovieKinematicsFindingPlacing.read(declared),
-      ...(played.value === null
+      ...(played.value.reading === null
         ? AutoMovieKinematicsFindingPlacing.read(played)
         : declare(last, AutoMovieKinematicsFindingPlacing.read(played))),
-      ...declare(last, standing.findings),
+      ...declare(standing.staging, standing.findings),
+      ...extra,
     ],
-    standing,
+    standing.played === null ? null : withHandoff({ ...standing.played, ...lent(before) }),
+    false,
   );
+
+  // Only the opening takes a state from outside. Decisions within the movement
+  // do not add cuts. Project those starts after the writer has digested the motion.
+  function withHandoff(value: IPlayedStaging): IPlayedStaging {
+    if (!carried.size) return value;
+    const { motion } = value;
+    const indices = motion.bodies.map(({ id }) => carried.get(id) ?? -1);
+    return indices.some((index) => index >= 0)
+      ? { ...value, motion: { ...motion, carried: indices } }
+      : value;
+  }
 
   /** Read the staging with what is decided. */
   function readLeg(
@@ -148,10 +230,9 @@ export function compileStagingMotion(
         value: null,
         errors: AutoMovieKinematicsFindingPlacing.read(again),
       };
-    const staging: IAutoMovieResolvedStaging = continueStaging(
-      again.value,
-      continues,
-    );
+    const staging: IAutoMovieResolvedStaging = again.value === whole
+      ? whole
+      : continueStaging(again.value, continues);
     const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> =
       staging === declared.value!.staging
         ? { success: true, value: all }
@@ -175,11 +256,25 @@ export function compileStagingMotion(
   }
 }
 
+/**
+ * What an edition of which nothing was played hands on: what it was lent itself. So a corrected declaration takes over
+ * what the edition before the fault had, and editions that fail in a row add nothing to it.
+ */
+function lent(before: IPlayedStaging | null): Pick<IPlayedStaging, "legs" | "flights" | "asked"> {
+  if (before === null) return {};
+  const { legs, flights, asked } = before;
+  return { ...(legs && { legs }), ...(flights && { flights }), ...(asked && { asked }) };
+}
+
 /** Fallback standing motion without eagerly building the staging report. */
 function standMotion(
   passes: AutoMovieKinematicsStepPlaying.IPasses,
   staging: IAutoMovieResolvedStaging,
-): IPlayedStaging {
+): {
+  readonly played: IPlayedStaging | null;
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly findings: readonly AutoMovieKinematicsStepPlaying.IFinding[];
+} {
   const { id, tolerance } = staging.staging;
   const findings: AutoMovieKinematicsStepPlaying.IFinding[] = [
     AutoMovieKinematicsFindingPlacing.write({
@@ -191,12 +286,14 @@ function standMotion(
       fix: "Mend what the other findings name.",
     }),
   ];
-  const { seconds, missed } = passes.solveTimes(`${id}/standing`, {
+  const solvedTimes = passes.solveTimes(`${id}/standing`, {
     ...AutoMovieKinematicsTimeSetting.open(staging),
     durations: staging.durations,
     tolerance: tolerance.time,
     wanted: [],
-  }).value;
+  });
+  findings.push(...AutoMovieKinematicsFindingPlacing.read(solvedTimes));
+  const { seconds, missed } = solvedTimes.value;
   const settled: IAutoMovieResolvedStaging = AutoMovieKinematicsTimeSetting.settle(
     staging,
     seconds,
@@ -208,7 +305,7 @@ function standMotion(
       missed,
     });
   const schedule: IAutoMovieResolvedSchedule = cut.value;
-  if (!cut.success) findings.push(...cut.errors);
+  findings.push(...AutoMovieKinematicsFindingPlacing.read(cut));
   const pieces: readonly IAutoMovieResolvedPieces[] =
     AutoMovieKinematicsMovementWriting.stand(
       { ...passes, tell: (finding) => findings.push(finding) },
@@ -217,7 +314,7 @@ function standMotion(
     );
   const written: IAutoMovieStagingResult<
     IAutoMovieStagedMotion,
-    IAutoMovieStagedMotion
+    IAutoMovieStagedMotion | null
   > = AutoMovieKinematicsFindingPlacing.locate(
     settled,
     settled.statements,
@@ -229,15 +326,20 @@ function standMotion(
       events: [],
     }),
   );
-  const motion: IAutoMovieStagedMotion = written.value;
-  if (!written.success) findings.push(...written.errors);
+  findings.push(...AutoMovieKinematicsFindingPlacing.read(written));
+  const motion: IAutoMovieStagedMotion | null = written.value;
+  if (motion === null) return { played: null, staging: settled, findings };
   return {
-    motion,
+    staging: settled,
     findings,
-    reportBasis: {
-      type: "standing",
-      staging: settled,
-      schedule,
+    played: {
+      motion,
+      findings,
+      reportBasis: {
+        type: "standing",
+        staging: settled,
+        schedule,
+      },
     },
   };
 }
@@ -260,6 +362,7 @@ function declare(
 function answer(
   all: readonly AutoMovieKinematicsStepPlaying.IFinding[],
   value: IPlayedStaging | null,
+  maySucceed: boolean = true,
 ): IAutoMovieStagingResult<IPlayedStaging, IPlayedStaging | null> {
   const findings: readonly AutoMovieKinematicsStepPlaying.IFinding[] =
     AutoMovieKinematicsFindingPlacing.distinct(all);
@@ -268,7 +371,7 @@ function answer(
   const warnings: readonly AutoMovieKinematicsStepPlaying.IFinding[] =
     findings.filter(({ severity }) => severity !== "error");
   const beside = warnings.length === 0 ? {} : { warnings };
-  return errors.length === 0 && value !== null
+  return maySucceed && errors.length === 0 && value !== null
     ? { success: true, value, ...beside }
     : { success: false, value, errors, ...beside };
 }

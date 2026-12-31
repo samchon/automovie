@@ -21,32 +21,35 @@ import {
   type IAutoMovieResult,
   type IAutoMovieSoundLayout,
   type IAutoMovieVideoEncodingError,
+  type IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
-import { joinDialogueVisemes as joinDialogueVisemesInternal } from "../internal/dialogue-visemes/joinDialogueVisemes";
-import { phonemesToVisemes as phonemesToVisemesInternal } from "../internal/dialogue-visemes/phonemesToVisemes";
+import * as joinDialogueVisemesModule from "../internal/dialogue-visemes/joinDialogueVisemes";
+import * as phonemesToVisemesModule from "../internal/dialogue-visemes/phonemesToVisemes";
 import type { IFilmRecordingList } from "../internal/film-sound/IFilmRecordingList";
 import type { IFilmRecordings } from "../internal/film-sound/IFilmRecordings";
-import type { IMeasureDialogueLipSyncProps as IMeasureDialogueLipSyncPropsInternal } from "../internal/film-sound/IMeasureDialogueLipSyncProps";
-import type { IMixFilmProps as IMixFilmPropsInternal } from "../internal/film-sound/IMixFilmProps";
-import type { IMixedFilm as IMixedFilmInternal } from "../internal/film-sound/IMixedFilm";
-import { listFilmRecordings as listFilmRecordingsInternal } from "../internal/film-sound/listFilmRecordings";
-import { measureDialogueLipSync as measureDialogueLipSyncInternal } from "../internal/film-sound/measureDialogueLipSync";
-import { mixFilm as mixFilmInternal } from "../internal/film-sound/mixFilm";
-import { applyInteriorAcousticResponse as applyInteriorAcousticResponseInternal } from "../internal/interior-acoustics/applyInteriorAcousticResponse";
-import { lipSyncWindowFrames as lipSyncWindowFramesInternal } from "../internal/lip-sync/lipSyncWindowFrames";
-import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-sync/measureLipSyncLag";
-import { soundOpening as soundOpeningInternal } from "../internal/lip-sync/soundOpening";
-import { createLoudnessMeter as createLoudnessMeterInternal } from "../internal/loudness-metering/createLoudnessMeter";
-import { masterProductionSound as masterProductionSoundInternal } from "../internal/sound-limiting/masterProductionSound";
-import { dialogueActivity as dialogueActivityInternal } from "../internal/sound-mixing/dialogueActivity";
-import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
-import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
-import { deriveSoundPropagation as deriveSoundPropagationInternal } from "../internal/sound-propagation/deriveSoundPropagation";
-import { assertRasterInput as assertRasterInputInternal } from "../internal/sound-rasters/assertRasterInput";
-import { soundSpectrogram as soundSpectrogramInternal } from "../internal/sound-rasters/soundSpectrogram";
-import { soundWaveform as soundWaveformInternal } from "../internal/sound-rasters/soundWaveform";
-import { renderProductionSound as renderProductionSoundInternal } from "../internal/sound-rendering/renderProductionSound";
+import type * as iMeasureDialogueLipSyncProps from "../internal/film-sound/IMeasureDialogueLipSyncProps";
+import type * as iMixFilmProps from "../internal/film-sound/IMixFilmProps";
+import type * as iMixedFilm from "../internal/film-sound/IMixedFilm";
+import { listFilmRecordings } from "../internal/film-sound/listFilmRecordings";
+import * as measureDialogueLipSyncModule from "../internal/film-sound/measureDialogueLipSync";
+import * as mixFilmModule from "../internal/film-sound/mixFilm";
+import * as applyInteriorAcousticResponseModule from "../internal/interior-acoustics/applyInteriorAcousticResponse";
+import * as lipSyncWindowFramesModule from "../internal/lip-sync/lipSyncWindowFrames";
+import * as measureLipSyncLagModule from "../internal/lip-sync/measureLipSyncLag";
+import * as soundOpeningModule from "../internal/lip-sync/soundOpening";
+import * as createLoudnessMeterModule from "../internal/loudness-metering/createLoudnessMeter";
+import * as masterProductionSoundModule from "../internal/sound-limiting/masterProductionSound";
+import * as dialogueActivityModule from "../internal/sound-mixing/dialogueActivity";
+import * as dialogueFrameLevelsModule from "../internal/sound-mixing/dialogueFrameLevels";
+import * as speechEndFrameModule from "../internal/sound-mixing/speechEndFrame";
+import { prepareFilmSoundSources } from "../internal/sound-planning/prepareFilmSoundSources";
+import * as resolveScoreGraceTimingModule from "../internal/sound-planning/resolveScoreGraceTiming";
+import * as deriveSoundPropagationModule from "../internal/sound-propagation/deriveSoundPropagation";
+import * as assertRasterInputModule from "../internal/sound-rasters/assertRasterInput";
+import * as soundSpectrogramModule from "../internal/sound-rasters/soundSpectrogram";
+import * as soundWaveformModule from "../internal/sound-rasters/soundWaveform";
+import * as renderProductionSoundModule from "../internal/sound-rendering/renderProductionSound";
 import {
   AutoMovieFilmProductionSoundEvidenceRasters,
 } from "./AutoMovieFilmProductionSoundEvidenceRasters";
@@ -75,7 +78,7 @@ export namespace AutoMovieFilmSound {
   export function applyInteriorAcousticResponse(
     props: IAutoMovieApplyInteriorAcousticResponse.IProps,
   ): IAutoMovieResult<Float32Array<ArrayBufferLike>, IAutoMovieConstraintError> {
-    return applyInteriorAcousticResponseInternal(props);
+    return applyInteriorAcousticResponseModule.applyInteriorAcousticResponse(props);
   }
 
   /** Checks raster input dimensions and whole frames of PCM before a sound image is emitted. */
@@ -86,7 +89,7 @@ export namespace AutoMovieFilmSound {
     source: string,
     channels: number = 2,
   ): void {
-    return assertRasterInputInternal(pcm, width, height, source, channels);
+    return assertRasterInputModule.assertRasterInput(pcm, width, height, source, channels);
   }
 
   /**
@@ -100,21 +103,21 @@ export namespace AutoMovieFilmSound {
     levels: ArrayLike<number>,
     range?: IAutoMovieDialogueActivityRange,
   ): number[] {
-    return dialogueActivityInternal(levels, range);
+    return dialogueActivityModule.dialogueActivity(levels, range);
   }
 
   /** Derives distance, arrival and spectral propagation for a sound cue. */
   export function deriveSoundPropagation(
     props: IAutoMovieDeriveSoundPropagation.IProps,
   ): NonNullable<IAutoMovieProductionSoundEvent["propagation"]> {
-    return deriveSoundPropagationInternal(props);
+    return deriveSoundPropagationModule.deriveSoundPropagation(props);
   }
 
   /** Binds timed visemes to the uniquely resolved dialogue speaker. */
   export function joinDialogueVisemes(
     props: IAutoMovieJoinDialogueVisemes.IProps,
   ): IAutoMovieDialogueVisemeCompilation {
-    return joinDialogueVisemesInternal(props);
+    return joinDialogueVisemesModule.joinDialogueVisemes(props);
   }
 
   /**
@@ -124,23 +127,24 @@ export namespace AutoMovieFilmSound {
    */
   export function masterProductionSound(
     props: IAutoMovieMasterProductionSound.IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieResult<
     IAutoMovieRenderedProductionSound,
     IAutoMovieConstraintError
   > {
-    return masterProductionSoundInternal(props);
+    return masterProductionSoundModule.masterProductionSound(props, work);
   }
 
   /** Number of frames `seconds` of lag need on each side of a measured span. */
   export function lipSyncWindowFrames(fps: number, seconds: number): number {
-    return lipSyncWindowFramesInternal(fps, seconds);
+    return lipSyncWindowFramesModule.lipSyncWindowFrames(fps, seconds);
   }
 
   /** Measures how far a sound's level lies from the channel that moves with it. */
   export function measureLipSyncLag(
     props: IAutoMovieMeasureLipSyncLag.IProps,
   ): IAutoMovieMeasureLipSyncLag.IResult {
-    return measureLipSyncLagInternal(props);
+    return measureLipSyncLagModule.measureLipSyncLag(props);
   }
 
   /**
@@ -156,7 +160,7 @@ export namespace AutoMovieFilmSound {
     values: ArrayLike<number>,
     sound: string,
   ): number | null {
-    return soundOpeningInternal(rig, values, sound);
+    return soundOpeningModule.soundOpening(rig, values, sound);
   }
 
   /** Samples one dialogue line's linear RMS level on its film-frame clock. */
@@ -165,7 +169,7 @@ export namespace AutoMovieFilmSound {
     line: ILineFrames,
     samples: ArrayLike<number>,
   ): Float64Array {
-    return dialogueFrameLevelsInternal(clock, line, samples);
+    return dialogueFrameLevelsModule.dialogueFrameLevels(clock, line, samples);
   }
 
   /**
@@ -175,7 +179,7 @@ export namespace AutoMovieFilmSound {
   export function phonemesToVisemes(
     props: IAutoMovieProductionPhonemesToVisemes.IProps,
   ): IAutoMovieResult<IAutoMovieProductionViseme[], IAutoMovieConstraintError> {
-    return phonemesToVisemesInternal(props);
+    return phonemesToVisemesModule.phonemesToVisemes(props);
   }
 
   /** Produces a spectrogram raster of the mean of all channels, two by default. */
@@ -187,7 +191,7 @@ export namespace AutoMovieFilmSound {
       .height,
     channels: number = 2,
   ): IAutoMovieProductionSoundRaster {
-    return soundSpectrogramInternal(pcm, width, height, channels);
+    return soundSpectrogramModule.soundSpectrogram(pcm, width, height, channels);
   }
 
   /** Produces a waveform raster of the loudest channel, of two by default. */
@@ -198,7 +202,7 @@ export namespace AutoMovieFilmSound {
       .height,
     channels: number = 2,
   ): IAutoMovieProductionSoundRaster {
-    return soundWaveformInternal(pcm, width, height, channels);
+    return soundWaveformModule.soundWaveform(pcm, width, height, channels);
   }
 
   /**
@@ -211,7 +215,7 @@ export namespace AutoMovieFilmSound {
     startFrame: number,
     samples: number,
   ): number {
-    return speechEndFrameInternal(clock, startFrame, samples);
+    return speechEndFrameModule.speechEndFrame(clock, startFrame, samples);
   }
 
   /**
@@ -224,11 +228,12 @@ export namespace AutoMovieFilmSound {
    */
   export function renderProductionSound(
     props: IAutoMovieRenderProductionSound.IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieResult<
     IAutoMovieRenderedProductionSound,
     IAutoMovieConstraintError
   > {
-    return renderProductionSoundInternal(props);
+    return renderProductionSoundModule.renderProductionSound(props, work);
   }
 
   /**
@@ -240,7 +245,7 @@ export namespace AutoMovieFilmSound {
     channels: number | readonly IAutoMovieSoundLayout.ISpeaker[],
     sampleRate: number = 48_000,
   ): IAutoMovieLoudnessMeter {
-    return createLoudnessMeterInternal(channels, sampleRate);
+    return createLoudnessMeterModule.createLoudnessMeter(channels, sampleRate);
   }
 
   /**
@@ -254,7 +259,7 @@ export namespace AutoMovieFilmSound {
   export function listRecordings(
     props: Pick<IAutoMovieMixFilmSound.IProps, "sound" | "events" | "eventPreparation">,
   ): IRecordingList {
-    return listFilmRecordingsInternal(props);
+    return listFilmRecordings(props);
   }
 
   /** The recordings that a film's soundtrack needs. */
@@ -270,6 +275,24 @@ export namespace AutoMovieFilmSound {
   }
 
   /**
+   * Pre-resolves JSON-serializable spatial trajectories, room spans, and
+   * findings for authored sound items declaring a `source` without an explicit
+   * `place`, for mixing across a process boundary without a live production
+   * reader.
+   *
+   * Returns `undefined` with zero production reads when no item needs source
+   * resolution.
+   */
+  export function prepareSoundSources(
+    props: IPrepareSoundSourcesProps,
+  ): IAutoMovieMixFilmSound.ISourcePreparation | undefined {
+    return prepareFilmSoundSources(props);
+  }
+
+  /** Inputs for serializable spatial sound source preparation. */
+  export type IPrepareSoundSourcesProps = prepareFilmSoundSources.IProps;
+
+  /**
    * Plans, mixes and masters a film's soundtrack from decoded recordings.
    *
    * Each line is placed over its speech span. Speech past the film's end is cut there. A
@@ -282,15 +305,16 @@ export namespace AutoMovieFilmSound {
    */
   export function mixFilm(
     props: IMixFilmProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieResult<
     IMixedFilm,
     IAutoMovieVideoEncodingError | IAutoMovieConstraintError
   > {
-    return mixFilmInternal(props);
+    return mixFilmModule.mixFilm(props, work);
   }
 
   /** A film's sound list on its clock, with the recordings it names. */
-  export type IMixFilmProps = IMixFilmPropsInternal;
+  export type IMixFilmProps = iMixFilmProps.IMixFilmProps;
 
   /** Decoded recordings, each with the findings of its reader. */
   export type IRecordings = IFilmRecordings;
@@ -305,7 +329,7 @@ export namespace AutoMovieFilmSound {
   }
 
   /** The mastered soundtrack before it is stored in a file. */
-  export type IMixedFilm = IMixedFilmInternal;
+  export type IMixedFilm = iMixedFilm.IMixedFilm;
 
   /**
    * Measures the lip-sync of adopted dialogue against the bodies as they were drawn.
@@ -322,9 +346,34 @@ export namespace AutoMovieFilmSound {
   export function measureDialogueLipSync(
     props: IMeasureDialogueLipSyncProps,
   ): IAutoMovieDialogueLipSync[] {
-    return measureDialogueLipSyncInternal(props);
+    return measureDialogueLipSyncModule.measureDialogueLipSync(props);
   }
 
   /** What measuring the lip-sync of adopted dialogue reads. */
-  export type IMeasureDialogueLipSyncProps = IMeasureDialogueLipSyncPropsInternal;
+  export type IMeasureDialogueLipSyncProps = iMeasureDialogueLipSyncProps.IMeasureDialogueLipSyncProps;
+
+  /**
+   * Resolves Film's inferred performance timing policy for a score grace step
+   * whose source declaration omits explicit timing (`steal-time-previous`,
+   * `steal-time-following`, `make-time`).
+   *
+   * Structurally compatible with Exchange's `IGraceTimingPolicy` callback so a
+   * production caller may pass `AutoMovieFilmSound.resolveScoreGraceTiming`
+   * directly without duplicating timing heuristics or guessing a missing tempo.
+   */
+  export function resolveScoreGraceTiming(
+    context: IScoreGraceTimingContext,
+    options?: IScoreGraceTimingOptions,
+  ): IScoreGraceTimingDecision | null {
+    return resolveScoreGraceTimingModule.resolveScoreGraceTiming(context, options);
+  }
+
+  /** Literal score context supplied for one unstated grace step. */
+  export type IScoreGraceTimingContext = resolveScoreGraceTimingModule.resolveScoreGraceTiming.IContext;
+
+  /** Placement and tick duration returned by Film's inferred grace timing policy. */
+  export type IScoreGraceTimingDecision = resolveScoreGraceTimingModule.resolveScoreGraceTiming.IDecision;
+
+  /** Optional arithmetic parameters overriding Film's default grace timing shares. */
+  export type IScoreGraceTimingOptions = resolveScoreGraceTimingModule.resolveScoreGraceTiming.IOptions;
 }

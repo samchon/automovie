@@ -1,6 +1,5 @@
 import {
   addMotionKeyFractions,
-  roundMotionKeyFraction,
   scaleMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { IRegionEdge } from "./IRegionEdge";
@@ -71,8 +70,8 @@ export function selectRegionEdges(
         from,
         to,
         middle,
-        middleFx: roundMotionKeyFraction(middle.x),
-        middleFy: roundMotionKeyFraction(middle.y),
+        middleFx: middle.near.x,
+        middleFy: middle.near.y,
         level: compareRegionPlaces(from, to, "y") === 0,
         members: [edge],
       };
@@ -84,10 +83,6 @@ export function selectRegionEdges(
 
     const cmpY: number = compareRegionPlaces(from, to, "y");
     const cmpX: number = compareRegionPlaces(from, to, "x");
-    const fx0: number = roundMotionKeyFraction(from.x);
-    const fx1: number = roundMotionKeyFraction(to.x);
-    const fy0: number = roundMotionKeyFraction(from.y);
-    const fy1: number = roundMotionKeyFraction(to.y);
     preparedEdges[i] = {
       edge,
       from,
@@ -98,8 +93,8 @@ export function selectRegionEdges(
       yHi: cmpY <= 0 ? to : from,
       xLo: cmpX <= 0 ? from : to,
       xHi: cmpX <= 0 ? to : from,
-      fxMax: fx0 >= fx1 ? fx0 : fx1,
-      fyMax: fy0 >= fy1 ? fy0 : fy1,
+      fxMax: Math.max(from.near.x, to.near.x),
+      fyMax: Math.max(from.near.y, to.near.y),
       ySpans: cmpY !== 0,
       xSpans: cmpX !== 0,
     };

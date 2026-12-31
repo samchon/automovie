@@ -4,7 +4,9 @@ import type {
   IAutoMovieModelDrawingFinish,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeHandgun.Dimension;
@@ -13,18 +15,25 @@ type Body = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawingFinish.IBody,
 
 /** How high the sights stand over the slide, metres. A design choice, as are the forms below. */
 const SIGHT = 0.0035;
+const SIGHT_HALF = sum<Dimension>(scaled<Dimension>(0.5, SIGHT), 0.00025);
+const SHOULDER = difference<Dimension>(scaled<never>(-1, SIGHT), 0.003);
 
 /** Seven upright grooves by which the slide is drawn back: metres from its rear end, and how deep. */
-const GROOVES = Array.from({ length: 7 }, (_, k) => 0.006 + 0.005 * k).flatMap((
+const GROOVES = Array.from({ length: 7 }, (_, k) =>
+  sum<Dimension>(0.006, scaled<Dimension>(0.005, k)),
+).flatMap((
   start,
 ) => [
-  [start, 0], [start + 0.0006, 0.0006], [start + 0.0024, 0.0006], [start + 0.003, 0],
+  [start, 0],
+  [sum(start, 0.0006), 0.0006],
+  [sum(start, 0.0024), 0.0006],
+  [sum(start, 0.003), 0],
 ] as const);
 
 /** Sections from the rear end to the front one, each drawn as deep as the grooves are there. */
 const grooved = (
-  section: (depth: number) => IAutoMovieModelDrawingFinish.ISection,
-): IAutoMovieModelDrawingFinish.IDrawn => ({
+  section: (depth: number) => IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawingFinish.ISection, Dimension>,
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawingFinish.IDrawn, Dimension> => ({
   type: "drawn",
   axis: "z",
   stations: [
@@ -58,7 +67,7 @@ export function drawPistolSlide(
   { slide, barrel, bore }: AutoMovieArchetypeHandgun.IBuild,
 ): readonly Drawing[] {
   /** The barrel's top over the middle of the slide's height. */
-  const roof: number = 0.5 * slide.height - bore + barrel;
+  const roof = sum<Dimension>(difference<Dimension>(scaled<Dimension>(0.5, slide.height), bore), barrel);
   const sight = (
     section: IAutoMovieModelDrawingFinish.ISection,
     half: number,
@@ -66,8 +75,8 @@ export function drawPistolSlide(
   ): Body => ({
     form: { type: "drawn", axis: "z", stations: [{ at: 0, section }, { at: 1 }] },
     // Its foot is sunk half a millimetre into the roof.
-    size: { x: [0, half], y: [0, 0.5 * SIGHT + 0.00025], z: [0, 0.0015] },
-    at: { y: [1, -0.5 * SIGHT - 0.00025], z: [-1, at] },
+    size: { x: [0, half], y: [0, SIGHT_HALF], z: [0, 0.0015] },
+    at: { y: [1, scaled(-1, SIGHT_HALF)], z: [-1, at] },
   });
   return [
     {
@@ -88,10 +97,10 @@ export function drawPistolSlide(
                   [0, roof],
                 ],
                 [[0, barrel], -1],
-                [[1, -depth], -1],
+                [[1, scaled<Dimension>(-1, depth)], -1],
                 [
-                  [1, -depth],
-                  [1, -SIGHT - 0.003],
+                  [1, scaled<Dimension>(-1, depth)],
+                  [1, SHOULDER],
                 ],
                 [
                   [1, -0.003],
@@ -103,7 +112,7 @@ export function drawPistolSlide(
                 ],
                 [
                   [-1, depth],
-                  [1, -SIGHT - 0.003],
+                  [1, SHOULDER],
                 ],
               ],
             })),
@@ -125,7 +134,7 @@ export function drawPistolSlide(
           {
             form: grooved((depth) => ({
               type: "rectangle",
-              half: [[1, -depth], 1],
+              half: [[1, scaled<Dimension>(-1, depth)], 1],
             })),
           },
         ],

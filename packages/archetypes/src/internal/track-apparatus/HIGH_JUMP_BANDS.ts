@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeHighJump } from "../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { noted } from "../authored-measures/noted";
 import { HIGH_JUMP_BAR_SOURCE } from "./HIGH_JUMP_BAR_SOURCE";
 import { HIGH_JUMP_BOX_SOURCE } from "./HIGH_JUMP_BOX_SOURCE";

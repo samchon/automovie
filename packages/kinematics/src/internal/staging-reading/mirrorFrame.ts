@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 import type { IMirror } from "./IMirror";
 import type { IMirroredFrame } from "./IMirroredFrame";
@@ -12,7 +12,7 @@ import { mirrorVector } from "./mirrorVector";
 export function mirrorFrame(
   reading: IReading,
   mirror: IMirror,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   frame: PlainFrame,
 ): IMirroredFrame {
   switch (frame.type) {

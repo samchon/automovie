@@ -7,6 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedCamera,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { IPairPlacement } from "./IPairPlacement";
@@ -28,10 +29,13 @@ import { regionCentre } from "./regionCentre";
  */
 export function fitPair(
   input: Pick<IPairPlacement, "points" | "projection" | "gate">,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieResolvedCamera | null {
   const v: typeof AutoMovieGeometryVector3 = AutoMovieGeometryVector3;
   const { rays, angle, theta, phi, up } = input.gate;
+  work?.debit("operations", input.points[0].length);
   const first: IAutoMovieVector3 | null = regionCentre(input.points[0]);
+  work?.debit("operations", input.points[1].length);
   const second: IAutoMovieVector3 | null = regionCentre(input.points[1]);
   if (!first || !second) return null;
   const line: IAutoMovieVector3 = v.subtract(second, first);

@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 
 /**
  * The upper parts of the two tins that hold the loose cartridges of a cartridge

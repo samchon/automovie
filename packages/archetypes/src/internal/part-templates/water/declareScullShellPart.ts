@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoubleScull as DoubleScull } from "../../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -33,23 +34,23 @@ const MATERIAL = "epoxyGlassFibre";
  * rower: a seat that slides toward the bow and two footplates astern of it.
  */
 export function declareScullShellPart(
-  { cockpit, aft, fore, post, section, fin, place, rigger }: DoubleScull.IBuild,
-  size: Readonly<Record<DoubleScull.Dimension, PartMeasure>>,
+  { cockpit, aft, fore, post, section, fin, place, rigger }: AutoMovieArchetypeDoubleScull.IBuild,
+  size: Readonly<Record<AutoMovieArchetypeDoubleScull.Dimension, PartMeasure>>,
   totalKg: PartMeasure,
-  drawings: DoubleScull.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeDoubleScull.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { length, beam, rim, wall, seatHeight, seatDepth, slideTravel } = size;
   const bottom: PartMeasure = times(-1, size.draft);
   const side: PartMeasure = times(0.5, beam);
-  const middle = (way: -1 | 1): Section => [times(way * cockpit, length), side, 0, bottom];
-  const quarter = (way: -1 | 1, { along, half, keel }: DoubleScull.IQuarter): Section => [
-    times(way * along, length),
+  const middle = (way: -1 | 1): Section => [product(times(way, cockpit), length), side, 0, bottom];
+  const quarter = (way: -1 | 1, { along, half, keel }: AutoMovieArchetypeDoubleScull.IQuarter): Section => [
+    product(times(way, along), length),
     times(half, beam),
     0,
     times(keel, bottom),
   ];
   const stem = (way: -1 | 1): Section => [
-    times(0.5 * way, length),
+    product(times(0.5, way), length),
     post.half,
     times(post.chine, rim),
     times(post.keel, rim),
@@ -80,9 +81,9 @@ export function declareScullShellPart(
           [times(section.flat, half), keel],
         ],
         inner: [
-          [times(section.inner * section.rim, half), rim],
+          [product(product(section.inner, section.rim), half), rim],
           [times(section.inner, half), plus(chine, wall)],
-          [times(section.inner * section.flat, half), plus(keel, wall)],
+          [product(product(section.inner, section.flat), half), plus(keel, wall)],
         ],
       })),
     ),
@@ -95,7 +96,7 @@ export function declareScullShellPart(
       [
         0,
         minus(bottom, times(0.5, size.finDepth)),
-        plus(times(-cockpit, length), times(0.5, size.finLength)),
+        plus(product(times(-1, cockpit), length), times(0.5, size.finLength)),
       ],
       BY_VOLUME,
     ),
@@ -105,7 +106,7 @@ export function declareScullShellPart(
   const railTop: PartMeasure = minus(seatHeight, place.seat);
   const railUnder: PartMeasure = minus(railTop, place.railHigh);
   const run: PartMeasure = plus(slideTravel, seatDepth);
-  const thick = leaning(0.5 * place.plate, size.plateTilt);
+  const thick = leaning(times(0.5, place.plate), size.plateTilt);
   const slope = leaning(times(0.5, size.plateDepth), size.plateTilt);
   const low: PartMeasure = plus(seatHeight, size.workHeight);
   for (const [station, at] of [
@@ -126,8 +127,8 @@ export function declareScullShellPart(
           ([["left", -0.5], ["right", 0.5]] as const).map(([name, share]) => [
             name,
             [
-              share * place.railsApart,
-              plus(railUnder, 0.5 * place.railHigh),
+              product(share, place.railsApart),
+              plus(railUnder, times(0.5, place.railHigh)),
               plus(hind, times(0.5, run)),
             ],
           ]),
@@ -147,13 +148,13 @@ export function declareScullShellPart(
     const barAt: PartMeasure = minus(heelAt, slope.up, times(2, thick.aside));
     solids[`${station}FootBar`] = barSolid(
       MATERIAL,
-      [0.5 * place.bar, 0],
+      [times(0.5, place.bar), 0],
       [times(-1, room(barHeight)), barHeight, barAt],
       [room(barHeight), barHeight, barAt],
       BY_VOLUME,
     );
     for (const [name, sign] of [["Left", -1], ["Right", 1]] as const) {
-      const x: PartMeasure = times(0.5 * sign, size.plateSpacing);
+      const x: PartMeasure = product(times(0.5, sign), size.plateSpacing);
       solids[`${station}${name}Footplate`] = boxSolid(
         MATERIAL,
         [size.plateWidth, place.plate, size.plateDepth],
@@ -168,12 +169,12 @@ export function declareScullShellPart(
       );
       // Two stays from the middle of the gunwale meet at the shank of the lock.
       const lock: PartMeasure = sign < 0 ? plus(low, size.workStep) : low;
-      for (const [stay, ahead] of [["ForeStay", rigger.fore], ["HindStay", -rigger.aft]] as const)
+      for (const [stay, ahead] of [["ForeStay", rigger.fore], ["HindStay", times(-1, rigger.aft)]] as const)
         solids[`${station}${name}${stay}`] = barSolid(
           "aluminium",
-          [0.5 * rigger.thick, 0],
-          [times(0.25 * sign * section.rim * (1 + section.inner), beam), rim, plus(at, ahead)],
-          [times(0.5 * sign, size.span), minus(lock, rigger.under), minus(at, size.lockAstern)],
+          [times(0.5, rigger.thick), 0],
+          [product(product(product(times(0.25, sign), section.rim), plus(1, section.inner)), beam), rim, plus(at, ahead)],
+          [product(times(0.5, sign), size.span), minus(lock, rigger.under), minus(at, size.lockAstern)],
           BY_VOLUME,
         );
     }
@@ -189,7 +190,7 @@ export function declareScullShellPart(
         seat: boxSolid(
           MATERIAL,
           [size.seatWidth, place.seat, seatDepth],
-          [0, minus(seatHeight, 0.5 * place.seat), at],
+          [0, minus(seatHeight, times(0.5, place.seat)), at],
           BY_VOLUME,
         ),
       },

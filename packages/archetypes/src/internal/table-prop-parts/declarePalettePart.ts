@@ -1,6 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
+import type { AutoMovieArchetypePalette } from "../models/props/equipment/AutoMovieArchetypePalette";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { outlineForm } from "../detail-forms/outlineForm";
@@ -8,13 +10,11 @@ import { circleOutline } from "../device-parts/circleOutline";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { PALETTE_FORMS } from "../handheld-accessories/PALETTE_FORMS";
 import { PALETTE_SIZES } from "../handheld-accessories/PALETTE_SIZES";
-import { limpSheet } from "../household-parts/limpSheet";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 
 type Measure = IObjectPart.Measure;
 
@@ -48,7 +48,7 @@ export function declarePalettePart(
       mass: ref.mass,
     },
     params,
-    [params.thumbHole, params.form],
+    [form.hole ? params.thumbHole : undefined, params.form],
   );
   const { width, depth, thickness, held, inset, holdLength } = size;
   const matter: IObjectPart.Matter = form.material === "fabric" ? "fabric" : "wood";
@@ -57,6 +57,7 @@ export function declarePalettePart(
   const halfD: Measure = times(0.5, depth);
   const halfT: Measure = times(0.5, thickness);
   const holdX: Measure = less(inset, halfW);
+  const grip: IObjectPart.Point = [holdX, times(-1, halfT), 0];
   const thumbHole: Measure = params.thumbHole ?? ref.thumbHole ?? 0.025;
   const holeR: Measure = times(0.5, thumbHole);
 
@@ -69,7 +70,6 @@ export function declarePalettePart(
           holes: [circleOutline<string>(holeR, { x: holdX, y: 0 })],
         },
         matter,
-        volume: product<string>(width, depth, thickness),
         color,
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         drawing: outlineForm<string>(
@@ -77,7 +77,7 @@ export function declarePalettePart(
             { center: { x: 0, y: 0 }, radii: { x: halfW, y: halfD }, from: -112.5, to: 180 },
             ...HOLLOW.map(([across, down]) => ({
               x: times(across, halfW),
-              y: plus(times(-down, halfD), times(down - 1, holeR)),
+              y: plus(times(scaled<never>(-1, down), halfD), times(difference<never>(down, 1), holeR)),
             })),
           ],
           thickness,
@@ -93,7 +93,11 @@ export function declarePalettePart(
     : {
         ...boxPiece([width, thickness, depth], { matter, color }),
         drawing: APPARATUS_DRESSES.sheetY,
-        ...limpSheet(params.sheet),
+        at: grip,
+        mount: grip,
+        ...(params.sheet === undefined ? {} : {
+          yields: { type: "sheet", along: "x", ...params.sheet },
+        }),
       };
 
   return declareObjectPart({
@@ -101,7 +105,7 @@ export function declarePalettePart(
     pieces: { board },
     sites: {
       grip: {
-        at: [holdX, times(-1, halfT), 0],
+        at: grip,
         turn: OBJECT_TURNS.X_TO_POS_Z_DOWN,
         surface: { type: "span", length: holdLength, radius: halfT },
         matter,

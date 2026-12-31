@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
+import type { AutoMovieArchetypeSeatbeltTongue } from "../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
 
 /** An estimated tongue that the cars' buckles take; no tongue was measured. */
 export const SEATBELT_TONGUE_REFERENCE: Readonly<

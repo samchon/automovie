@@ -2,9 +2,7 @@
 
 ## Files
 
-<!-- @reference `automovie.layout` as the host's readProductionLayout reads it. -->
-
-Commit redistributable images and generation requests. Keep audio and video ignored by Git. Before saving a restricted asset, ignore `private/` beside its kind and document how to restore it.
+Include redistributable images and generation requests in authorized commits. Keep audio and video ignored by Git. Before saving a restricted asset, ignore `private/` beside its kind and document how to restore it.
 
 | Location | Holds |
 | --- | --- |
@@ -14,10 +12,12 @@ Commit redistributable images and generation requests. Keep audio and video igno
 | `media/acquired/images/`, `media/acquired/models/` | Third-party images, 3D models and motion |
 | Ignored `media/acquired/audios/`, `media/acquired/videos/` | Third-party sound, video and study footage |
 | Ignored `media/capture/<film>/`, `media/automovie/<film>/` | Stills and command outputs for one film |
-| `media/automovie/<film>/frames/accepted/<revision>/` | Accepted delivery sheets moved from capture |
+| Ignored `media/automovie/<film>/frames/accepted/<revision>/` | Accepted delivery sheets moved from capture |
 | `media/manifest.json` | Record for every gitignored media file |
 
-`<domain>` matches the subject's [record](../story/settings.md), with `cast` for every performer. Keep each frozen 3D form or motion clip beside its sidecar. If `automovie.layout` in `package.json` moves these paths, update `.gitignore` and `package.json` scripts. Always keep media and records outside `cache`, which may disappear at any time.
+Match `<domain>` to the subject's [record](../story/settings.md), using `cast` for every performer. Keep each frozen 3D form or motion clip beside its sidecar.
+
+If `automovie.layout` in `package.json` moves these paths, update `.gitignore` and `package.json` scripts. Keep media and records outside `cache`.
 
 ## Records
 
@@ -27,17 +27,33 @@ Preserve original bytes. Record these details for each request and media file, o
 - license, attribution and usage terms across code, weights, body models, data, territory and service plan
 - content digest, content credentials and watermarks
 
+### Imported characters and motion
+
+Keep one eligibility record per acquired item variant: item and variant IDs, source, terms URL and the date read, byte count, initial and current digests, sidecars and transformations.
+
+Decide each use separately as permitted, refused or unknown, naming the term that decides it.
+
+1. Acquire the file.
+2. Upload it to a service.
+3. Adapt it.
+4. Show it in one named output.
+5. Share the source file.
+6. Redistribute a derivative, such as a reusable rig.
+
+Treat unknown as refused. A catalog label, display name or item ID permits nothing by itself. Decide again when the bytes, the terms or the output change, including new bytes under the same ID. Never overwrite the recorded original.
+
+Write the decision as `eligibility` on the asset's `IAutoMovieAssetProvenance` record. Texture and font admission refuses a record whose decision names other bytes or permits no acquisition, adaptation of a processed file or output in the production.
+
 ### Fonts and stills
 
-<!-- @reference `IAutoMovieFontSource` and `IAutoMovieSurfaceGraphicLayerImage` in `@automovie/interface`, with the asset ledger's `IAutoMovieAssetProvenance`. -->
-
-Record a production-synthesized font as an `"embedded"` font source with `origin` naming its source file and builder function. Record licensed font files and each still shown by a surface graphic as project assets with provenance `license`. For fonts, use `"font"` under the font source's id. Commit font files only with that record.
+- For a production-synthesized font, use an `"embedded"` font source and name its source file and builder function in `origin`.
+- For licensed `"asset"` font files and project surface-graphic stills not carried by a prop's model, export their `IAutoMovieAssetProvenance` records (project-relative `path`, `sha256:` `digest` and uses) as `assets` from `src/assets.ts` (or `automovie.layout.assets` in `package.json`) so the host serves the matching TrueType font or PNG, JPEG or WebP bytes, and pass the matching `IAutoMovieAssetLedger` on `IAutoMovieSequence.ledger` for any sequence whose shots use them.
+- For an `"asset"` font file, include `license` and a `"font"` use under the font source's ID. Include font files in authorized commits only when the license permits redistribution and the record accompanies them.
+- For a project surface-graphic still, record a `"surface-graphic"` use under the shot's ID.
 
 ## Render reports
 
-<!-- @reference `IRenderReport` and `renderVideoImplementation` in `@automovie/host` define publication, findings and guide passes. -->
-
-Failed runs can leave stale videos and guide passes. Before using any output, verify `render-report.json`. Re-render on mismatch.
+Before using a video or guide pass, verify `render-report.json`. Re-render on mismatch.
 
 1. Require `status: published`.
 2. Match `source.sha256` to the video's SHA-256.
@@ -45,4 +61,4 @@ Failed runs can leave stale videos and guide passes. Before using any output, ve
 
 Inspect audit `findings` in `render-report.json` and repair reported defects before accepting delivery.
 
-`cut` lists each entry's output `liveFrames` as `[first, endExclusive)`, starting at its transition's first frame (where a dissolve still favors the prior shot or a fade is still fading out).
+Read each entry's output `liveFrames` in `cut` as `[first, endExclusive)`. Count from the first transition frame, even when a dissolve still favors the prior shot or a fade is still fading out.

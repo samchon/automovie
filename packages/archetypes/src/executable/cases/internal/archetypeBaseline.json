@@ -132,14 +132,6 @@
     {
       "module": "environments/AutoMovieArchetypeEnvironmentRide.ts",
       "exportName": "AutoMovieArchetypeEnvironmentRide",
-      "method": "coasterCar",
-      "variants": [
-        "default"
-      ]
-    },
-    {
-      "module": "environments/AutoMovieArchetypeEnvironmentRide.ts",
-      "exportName": "AutoMovieArchetypeEnvironmentRide",
       "method": "trackedRide",
       "variants": [
         "default"

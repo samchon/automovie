@@ -12,7 +12,7 @@ export namespace AutoMovieGeometryLoftTopology {
    * both in ascending phase. Phases are radians, reduced to `[0, 2pi)`, and
    * each ring starts at its least phase; on equal next phases the lower ring
    * advances first. Each triangle is wound lower, upper, then the next vertex
-   * of the ring that advanced.
+   * of the ring that advanced. A ring of one vertex closes the other with a fan.
    */
   export function zipper(
     indices: number[],

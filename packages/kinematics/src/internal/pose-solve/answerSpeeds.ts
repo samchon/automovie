@@ -16,25 +16,70 @@ import { readOpponents } from "./readOpponents";
  * keep what they have, and what presses then is what held it back.
  */
 export function answerSpeeds(
-  { speeds, findings }: IPoseProblem,
+  { speeds, findings, work }: IPoseProblem,
   asked: readonly (readonly IRateRow[])[],
   weights: Float64Array,
   rates: Float64Array,
 ): readonly AutoMovieKinematicsPoseSolve.IAnswer[] {
-  const valueOf = ({ change }: IRateRow): number => change.reduce(
-    (sum: number, share: number, unknown: number): number => sum + share * rates[unknown]!,
-    0,
-  );
+  // Index wished speed rows by speed in a single pass and memoize row dot products so shared
+  // stronger rows are evaluated once across multiple missed speeds.
+  const speedRank: Map<IPoseProblem.ISpeed, number> = new Map();
+  const speedRows: Map<IPoseProblem.ISpeed, IRateRow[]> = new Map();
+  for (let r: number = 0; r < asked.length; ++r) {
+    const rows: readonly IRateRow[] = asked[r]!;
+    for (let i: number = 0; i < rows.length; ++i) {
+      const row: IRateRow = rows[i]!;
+      const speed: IPoseProblem.ISpeed | null = row.speed;
+      if (speed === null || !speed.wished) continue;
+      if (!speedRank.has(speed)) speedRank.set(speed, r);
+      let list: IRateRow[] | undefined = speedRows.get(speed);
+      if (list === undefined) {
+        list = [];
+        speedRows.set(speed, list);
+      }
+      list.push(row);
+    }
+  }
+
+  const keptCache: Map<IRateRow, IRateRow> = new Map();
+  const valueCache: Map<IRateRow, { readonly change: Float64Array; readonly value: number }> = new Map();
+  const evalRow = (row: IRateRow): { readonly change: Float64Array; readonly value: number } => {
+    let cached = valueCache.get(row);
+    if (cached !== undefined) return cached;
+    const change: Float64Array = row.change;
+    let sum: number = 0;
+    for (let u: number = 0; u < change.length; ++u) sum += change[u]! * rates[u]!;
+    cached = { change, value: sum };
+    valueCache.set(row, cached);
+    return cached;
+  };
+  const valueOf = (row: IRateRow): number => evalRow(row).value;
+  const keep = (row: IRateRow): IRateRow => {
+    let kept: IRateRow | undefined = keptCache.get(row);
+    if (kept !== undefined) return kept;
+    const { change, value } = evalRow(row);
+    kept = {
+      change,
+      ...(row.turn === undefined ? {} : { turn: row.turn }),
+      ...(row.pinned === undefined ? {} : { pinned: row.pinned }),
+      least: Math.min(row.least, value),
+      most: Math.max(row.most, value),
+      weight: row.weight,
+      sharpness: row.sharpness,
+      statement: row.statement,
+      behind: row.behind,
+      speed: row.speed,
+    };
+    keptCache.set(row, kept);
+    return kept;
+  };
+
   const answers: AutoMovieKinematicsPoseSolve.IAnswer[] = [];
   for (const speed of speeds) {
     if (!speed.wished) continue;
-    const rank: number = asked.findIndex((rows) =>
-      rows.some((row) => row.speed === speed),
-    );
-    if (rank < 0) continue;
-    const wish: readonly IRateRow[] = asked[rank]!.filter(
-      (row) => row.speed === speed,
-    );
+    const rank: number | undefined = speedRank.get(speed);
+    if (rank === undefined) continue;
+    const wish: readonly IRateRow[] = speedRows.get(speed)!;
     const lacks: number = lengthOf(
       wish.map((row: IRateRow): number => {
         const value: number = valueOf(row);
@@ -55,21 +100,19 @@ export function answerSpeeds(
       });
       continue;
     }
-    const keep = (row: IRateRow): IRateRow => {
-      const value: number = valueOf(row);
-      return {
-        ...row,
-        least: Math.min(row.least, value),
-        most: Math.max(row.most, value),
-      };
-    };
-    const stronger: readonly (readonly IRateRow[])[] = [...asked.slice(0, rank), asked[rank]!.filter((
-      row,
-    ) => row.speed !== speed)].map(
-      (rows) => rows.map(keep),
-    );
+    const stronger: (readonly IRateRow[])[] = new Array(rank + 1);
+    for (let r: number = 0; r < rank; ++r) {
+      stronger[r] = asked[r]!.map(keep);
+    }
+    const peerRows: IRateRow[] = [];
+    const ownRank: readonly IRateRow[] = asked[rank]!;
+    for (let i: number = 0; i < ownRank.length; ++i) {
+      const row: IRateRow = ownRank[i]!;
+      if (row.speed !== speed) peerRows.push(keep(row));
+    }
+    stronger[rank] = peerRows;
     const program = takeStaged(
-      rankRates([...stronger, wish], weights, rates),
+      rankRates([...stronger, wish], weights, rates, null, work),
       findings,
     );
     answers.push({

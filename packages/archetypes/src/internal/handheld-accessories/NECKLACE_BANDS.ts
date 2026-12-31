@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeNecklace } from "../models/props/equipment/AutoMovieArchetypeNecklace";
 import { MEDAL_MEDAL_SOURCE } from "../wearable-geometry/MEDAL_MEDAL_SOURCE";
 import { MEDAL_RIBBON_SOURCE } from "../wearable-geometry/MEDAL_RIBBON_SOURCE";
 import { NECKLACE_BREADTH_SOURCE } from "../wearable-geometry/NECKLACE_BREADTH_SOURCE";

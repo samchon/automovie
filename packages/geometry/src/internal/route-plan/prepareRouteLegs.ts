@@ -130,7 +130,7 @@ export function prepareRouteLegs(
       before: IMark | null,
     ): IMark | null {
       if (!keep(stand.breach)) return null;
-      const steady: boolean = before !== null && stand.feet.every((
+      const steady: boolean = swift && share < 1 && before !== null && stand.feet.every((
         { ground: under },
         i,
       ) =>
@@ -138,6 +138,7 @@ export function prepareRouteLegs(
       // Both sides of a border are one place for the solids.
       if (
         before !== null &&
+        travel * (share - before.share) <= rounding &&
         movedBetween(before.stand, stand, share - before.share) <= rounding
       )
         return { share, stand, room: before.room, free: before.free, steady };
@@ -173,6 +174,7 @@ export function prepareRouteLegs(
       { up: two, y: to }: IRouteStand,
       share: number,
     ): number {
+      if (one === two) return travel * share + Math.abs(to - y);
       const lean: number = 2 *
         asinBinary64(Math.min(1, hypotBinary64(one.x - two.x, one.y - two.y, one.z - two.z) / 2));
       return travel * share + Math.abs(to - y) + body.reach * lean;
@@ -193,19 +195,17 @@ export function prepareRouteLegs(
      * as long as its spare room, so the next one is taken in the middle of what lies between them.
      */
     function clear(a: IMark, b: IMark): boolean {
-      const ahead: IMark[] = [b];
+      let ahead: IMark[] | undefined;
       let from: IMark = a;
-      for (let to: IMark | undefined = b; to !== undefined; to = ahead.at(-1)) {
+      for (let to: IMark | undefined = b; to !== undefined; to = ahead?.at(-1)) {
         const moved: number = movedBetween(from.stand, to.stand, to.share - from.share);
-        const [behind, before]: readonly [number, number] = [
-          Math.max(0, from.room - clearance),
-          Math.max(0, to.room - clearance),
-        ];
+        const behind: number = Math.max(0, from.room - clearance);
+        const before: number = Math.max(0, to.room - clearance);
         // What two readings leave open lets a solid in by half of it at most. A step of the
         // ground is no longer way to divide.
         if (moved - behind - before <= FINEST * spacing || travel * (to.share - from.share) <= FINEST * spacing) {
           from = to;
-          ahead.pop();
+          ahead?.pop();
           continue;
         }
         const middle: IMark | null = step(
@@ -213,7 +213,7 @@ export function prepareRouteLegs(
           from.share + (to.share - from.share) * (0.5 + (behind - before) / (2 * moved)),
         );
         if (middle === null) return false;
-        ahead.push(middle);
+        (ahead ??= [b]).push(middle);
       }
       return true;
     }

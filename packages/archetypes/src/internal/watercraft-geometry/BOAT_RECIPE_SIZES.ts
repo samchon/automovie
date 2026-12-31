@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 
 /**
  * Estimated construction sizes of the hulls.

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMeasureContext } from "./IMeasureContext";
+import { addEventCuts } from "./addEventCuts";
 import { coordinateKnots } from "./coordinateKnots";
 import { curveKnots } from "./curveKnots";
 import { existenceEdges } from "./existenceEdges";
@@ -24,6 +25,7 @@ export function cutBodies(
   bodies: Iterable<number>,
   interval: IAutoMovieMotionInterval,
   influences: IMeasureContext["influences"] = [],
+  events: ReturnType<typeof addEventCuts.prepare> = addEventCuts,
 ): readonly number[] {
   const group: Set<number> = new Set(bodies);
   const joins: readonly (readonly number[])[] = motion.relations.map(forceBodies);
@@ -65,12 +67,6 @@ export function cutBodies(
         cuts.push(during.start, during.end);
         break;
       }
-  for (const { bodies: struck, kind, second } of motion.events)
-    if (
-      (kind === "impact" ||
-      kind === "change") &&
-      struck.some((body) => group.has(body))
-    )
-      cuts.push(second);
+  events(motion, group, cuts);
   return cuts;
 }

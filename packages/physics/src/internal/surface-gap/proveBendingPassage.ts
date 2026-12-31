@@ -4,10 +4,11 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
+import { areTrianglesSeparated } from "../continuous-contact/areTrianglesSeparated";
 import { isCornerApartFromFace } from "../continuous-contact/isCornerApartFromFace";
 import { isEdgeApartFromEdge } from "../continuous-contact/isEdgeApartFromEdge";
-import type { ICrossingSlot } from "../surface-crossing/ICrossingSlot";
-import { doCrossingBoxesMeet } from "../surface-crossing/doCrossingBoxesMeet";
 import type { IGapSweep } from "./IGapSweep";
 import type { IGapWay } from "./IGapWay";
 
@@ -15,16 +16,26 @@ import type { IGapWay } from "./IGapWay";
  * Prove that two surfaces of which one bends do not meet on their ways.
  *
  * Each triangle is held by the box of its corners at both ends. Where two of these boxes meet,
- * the corners of each triangle are proven to keep off the other face, and each edge off each
- * other edge. What a turning surface leaves the straight way by, and the errors of the places,
- * are added to the distance that they keep.
+ * one direction is tried that parts both triangles all the way. Without one, the corners of each
+ * triangle are proven to keep off the other face, and each edge off each other edge. What a
+ * surface leaves the straight way by, and the errors of the places, are added to the distance
+ * that they keep.
  */
 export function proveBendingPassage(a: IGapWay, b: IGapWay): boolean {
   const arcA: number | null = a.arc();
+  if (arcA === null) return false;
   const arcB: number | null = b.arc();
-  if (arcA === null || arcB === null) return false;
-  const least: number = a.unsure + b.unsure + arcA + arcB;
-  if (!doCrossingBoxesMeet(boxWay(a.slots, least), boxWay(b.slots, 0))) return true;
+  if (arcB === null) return false;
+  const least: number = upperSum(upperSum(a.unsure, b.unsure), upperSum(arcA, arcB));
+  if (least === Infinity) return false;
+  const [a0, a1] = a.slots;
+  const [b0, b1] = b.slots;
+  for (let i = 0; i < 3; ++i) {
+    if (lowerSum(Math.min(a0.box[i]!, a1.box[i]!), -least) >
+        Math.max(b0.box[i + 3]!, b1.box[i + 3]!) ||
+      upperSum(Math.max(a0.box[i + 3]!, a1.box[i + 3]!), least) <
+        Math.min(b0.box[i]!, b1.box[i]!)) return true;
+  }
   const one: IGapSweep = a.sweep();
   const other: IGapSweep = b.sweep();
   return AutoMovieGeometrySurfaceTreeOperations.visitRayHierarchyPairs(
@@ -41,13 +52,6 @@ export function proveBendingPassage(a: IGapWay, b: IGapWay): boolean {
 }
 
 type Corners = readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-
-/** The box of a surface at both ends, wider by some metres. */
-function boxWay([from, to]: readonly [ICrossingSlot, ICrossingSlot], more: number): Float64Array {
-  return from.box.map((value: number, i: number): number =>
-    i < 3 ? Math.min(value, to.box[i]!) - more : Math.max(value, to.box[i]!) + more,
-  );
-}
 
 function readCorners(
   { corner }: AutoMovieGeometrySpatialSearchOperations.IRayHierarchy,
@@ -68,13 +72,14 @@ function isTriangleApart(
   least: number,
 ): boolean {
   return (
-    EDGES.every(([i]): boolean => isCornerApartFromFace([a[i], ...b], [toA[i], ...toB], least)) &&
-    EDGES.every(([i]): boolean => isCornerApartFromFace([b[i], ...a], [toB[i], ...toA], least)) &&
-    EDGES.every(([i, j]): boolean =>
-      EDGES.every(([k, l]): boolean =>
-        isEdgeApartFromEdge([a[i], a[j], b[k], b[l]], [toA[i], toA[j], toB[k], toB[l]], least),
-      ),
-    )
+    areTrianglesSeparated([a, b], [toA, toB], least) ||
+    (EDGES.every(([i]): boolean => isCornerApartFromFace([a[i], ...b], [toA[i], ...toB], least)) &&
+      EDGES.every(([i]): boolean => isCornerApartFromFace([b[i], ...a], [toB[i], ...toA], least)) &&
+      EDGES.every(([i, j]): boolean =>
+        EDGES.every(([k, l]): boolean =>
+          isEdgeApartFromEdge([a[i], a[j], b[k], b[l]], [toA[i], toA[j], toB[k], toB[l]], least),
+        ),
+      ))
   );
 }
 

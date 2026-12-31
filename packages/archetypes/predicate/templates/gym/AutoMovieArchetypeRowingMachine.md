@@ -1,0 +1,7 @@
+# src/templates/gym/AutoMovieArchetypeRowingMachine.ts#AutoMovieArchetypeRowingMachine.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/gym/gym-parts/declareRowingMachinePart.ts#declareRowingMachinePart`. For `legs: "specimen"` it wraps `build` in `specimenPart("rowingMachine", { seatHeight: "m", massKg: "kg" }, ...)` so missing specimen values reach the compiler as authored limits; otherwise it reads `ROWING_MACHINE_LEGS[legsKey]`. `build` reads defaults from `ROWING_MACHINE_REFERENCE` and `TRAINING_COLORS.rowingMachine`, and emits `frame`, `seat`, `handle` and optional `fan` bodies via `declareStandingBodies` with `dressOf(TRAINING_DRESSES.rowingMachine, ...)`: rail, front/rear feet, solid flywheel box or holed extrusion housing with `fanAxle`/stays and endless `fan` hinge, tilted foot stretcher plates (`leftFoot`/`rightFoot`), sliding `seat` (`seatTravel`), sliding `handle` (`handleTravel`) with `handle`/`leftGrip`/`rightGrip` span sites, `chain` line connecting `handle` to the symbolic `chainOutlet`, `declareMirrorSymmetry` pairs and `totalKg: massKg`. `@automovie/compiler`, `@automovie/geometry` and `@automovie/physics` evaluate extrusions, slides, chain routing, sites and allocated mass.
+
+- satisfied: true

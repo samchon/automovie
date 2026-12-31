@@ -8,14 +8,8 @@ export function boxGap2(
   otherLow: readonly number[],
   otherHigh: readonly number[],
 ): number {
-  let total: number = 0;
-  for (let axis: number = 0; axis < 3; ++axis) {
-    const apart: number = Math.max(
-      0,
-      low[axis]! - otherHigh[axis]!,
-      otherLow[axis]! - high[axis]!,
-    );
-    total += apart * apart;
-  }
-  return total;
+  const dx: number = Math.max(0, low[0]! - otherHigh[0]!, otherLow[0]! - high[0]!);
+  const dy: number = Math.max(0, low[1]! - otherHigh[1]!, otherLow[1]! - high[1]!);
+  const dz: number = Math.max(0, low[2]! - otherHigh[2]!, otherLow[2]! - high[2]!);
+  return dx * dx + dy * dy + dz * dz;
 }

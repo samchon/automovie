@@ -46,4 +46,13 @@ export interface IAutoMovieEnvironmentObject {
    * scenery only.
    */
   prop?: Omit<IAutoMoviePropSpec, "node" | "model">;
+
+  /**
+   * Least distance in metres from which a camera may view this object without
+   * breaking its backdrop viewing distance demand. Absent, no minimum viewing
+   * distance is checked.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly minimumViewingDistance?: number;
 }

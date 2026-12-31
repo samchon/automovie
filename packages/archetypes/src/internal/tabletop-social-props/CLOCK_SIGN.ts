@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 
 /** The signs of a chess clock's display, authored. */
 export const CLOCK_SIGN: AutoMovieArchetypeTabletopSocialProps.ISign = {

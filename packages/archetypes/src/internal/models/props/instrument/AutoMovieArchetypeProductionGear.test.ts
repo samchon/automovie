@@ -1,0 +1,62 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { archetypeFamilyCompiler } from "../../../../executable/cases/internal/archetypeFamilyCompiler";
+import { requireArchetypeFixture } from "../../../test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeProductionGear } from "./AutoMovieArchetypeProductionGear";
+
+const { REFERENCE } = AutoMovieArchetypeProductionGear;
+const KINDS = ["clapperboard", "boomPole", "tripodCameraRig"] as const;
+const LEG_JOINTS = [0, 1, 2].flatMap((leg) => [
+  `legFold${leg}`,
+  `legSection${leg}`,
+]);
+const gear = (
+  kind: AutoMovieArchetypeProductionGear.Kind,
+  dimensions: Partial<
+    Record<AutoMovieArchetypeProductionGear.Dimension, number>
+  >,
+): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeProductionGear.create({
+    kind,
+    ...dimensions,
+  });
+
+const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
+  archetypeFamilyCompiler.model.compile(declaration).success;
+
+describe("AutoMovieArchetypeProductionGear", (): void => {
+  test("builds each kind from its reference layout", (): void => {
+    for (const kind of KINDS)
+      assert.ok(compiles(gear(kind, REFERENCE[kind])), kind);
+  });
+
+  test("reports the measures of another kind", (): void => {
+    assert.ok(!compiles(gear("clapperboard", REFERENCE.boomPole)));
+  });
+
+  test("folds and shortens the three legs of the rig", (): void => {
+    const rig = gear("tripodCameraRig", REFERENCE.tripodCameraRig);
+    const { model } = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(rig));
+    const joints = model.affordances
+      .map(({ id }) => id)
+      .filter((id) => id.startsWith("leg"));
+    assert.deepEqual(new Set(joints), new Set(LEG_JOINTS));
+  });
+
+  test("takes the build an author states and keeps the rest", (): void => {
+    const { BUILD } = AutoMovieArchetypeProductionGear;
+    const wide = AutoMovieArchetypeProductionGear.create({
+      kind: "tripodCameraRig",
+      ...REFERENCE.tripodCameraRig,
+      build: { leg: { ...BUILD.leg, pivot: 8 } },
+    });
+    assert.ok(!compiles(wide), "the feet stand inside the pivots");
+  });
+
+  test("reports an inner tube drawn out of the outer one", (): void => {
+    const pole = { ...REFERENCE.boomPole, extension: 1.3 };
+    assert.ok(!compiles(gear("boomPole", pole)));
+  });
+});

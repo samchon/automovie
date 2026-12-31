@@ -1,9 +1,5 @@
-import {
-  type AutoMovieBernsteinPolynomial64,
-  type AutoMovieVector3Tuple,
-} from "@automovie/interface";
+import { type AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
 import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 import type {
   IAutoMovieRefineContourInteractions64,
@@ -11,12 +7,15 @@ import type {
 import type {
   IAutoMovieRefineContourInteractions64Ring,
 } from "../../../geometry/curve/IAutoMovieRefineContourInteractions64Ring";
+import type { IAutoMovieSplitContourLeaf64 } from "../../../geometry/curve/IAutoMovieSplitContourLeaf64";
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
 import { AutoMovieGeometryContourSlit64 } from "../../../geometry/surface/AutoMovieGeometryContourSlit64";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { orient2d } from "../../binary64/orient2d";
-import { clone as clone64 } from "../engineCurveMath64/clone";
+import { clone } from "../engineCurveMath64/clone";
+import { encloseChordDistance64 } from "./encloseChordDistance64";
 import { prepareChordContacts64 } from "./prepareChordContacts64";
+import { splitContourLeaf64 } from "./splitContourLeaf64";
 
 /** Refine interacting display chords from their Bernstein restrictions. */
 export function refineContourInteractions64<
@@ -129,56 +128,36 @@ export function refineContourInteractions64<
       orient(p, q, a) * orient(p, q, b) <= 0
     );
   }
-  function error(point: AutoMovieVector3Tuple): number {
-    const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
-    if (source === undefined) return 0;
+  /** Prepare the split of the leaf at a ring's point, unless that cannot change its chord. */
+  function prepareSplit(
+    ring: R,
+    at: number,
+    source: IAutoMovieContourLoftCurves64.ILeaf | undefined,
+  ): ILeafSplit<R> | undefined {
+    if (source === undefined || source.depth >= 30) return undefined;
+    const mid: number = (source.start + source.end) / 2;
+    if (mid <= source.start || mid >= source.end) return undefined;
     const net: AutoMovieVector3Tuple[] =
       AutoMovieGeometryContourLoftCurves64.controls(source);
-    return Math.max(
-      AutoMovieGeometryContourSlit64.closest(net[1]!, net[0]!, net[3]!).distance,
-      AutoMovieGeometryContourSlit64.closest(net[2]!, net[0]!, net[3]!).distance,
-    );
+    const [low, high]: readonly [number, number] = encloseChordDistance64(net);
+    if (low > 0) return { ring, at, source, mid, net, low, high };
+    if (liesOnChord(net)) return undefined;
+    // Off the chord by less than the rounding, or than any binary64 magnitude.
+    const distance: number = measureChordDistance(net);
+    return distance > 0
+      ? { ring, at, source, mid, net, low: distance, high: distance }
+      : undefined;
   }
-  /** Split the leaf at a point, and tell at which index how many points stand in its place. */
+  /** Split a leaf, and tell at which index how many points stand in its place. */
   function refine(
-    ring: R,
-    point: AutoMovieVector3Tuple,
+    { ring, at, source, mid, net }: ILeafSplit<R>,
     replaced: (at: number, count: number) => void,
   ): boolean {
-    const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
-    if (source === undefined || source.depth >= 30 || error(point) <= 0)
-      return false;
-    const mid: number = (source.start + source.end) / 2;
-    if (mid <= source.start || mid >= source.end) return false;
     let children: IAutoMovieContourLoftCurves64.ILeaf[];
     try {
-      const halves: [
-        AutoMovieBernsteinPolynomial64,
-        AutoMovieBernsteinPolynomial64,
-      ] = AutoMovieGeometryBernsteinSubdivision64.split(
-        AutoMovieGeometryContourLoftCurves64.controls(source),
-        0.5,
-      );
-      children = [
-        ...AutoMovieGeometryContourLoftCurves64.partition(
-          {
-            net: halves[0],
-            start: source.start,
-            end: mid,
-            depth: source.depth + 1,
-          },
-          toleranceMm,
-        ),
-        ...AutoMovieGeometryContourLoftCurves64.partition(
-          {
-            net: halves[1],
-            start: mid,
-            end: source.end,
-            depth: source.depth + 1,
-          },
-          toleranceMm,
-        ),
-      ];
+      const { before, after }: IAutoMovieSplitContourLeaf64.IResult =
+        splitContourLeaf64({ ...source, net }, mid, toleranceMm);
+      children = [...before, ...after];
     } catch (failure: unknown) {
       diagnostics.push(
         `Bernstein interaction refinement unresolved: ${failure instanceof Error ? failure.message : String(failure)}`,
@@ -186,11 +165,12 @@ export function refineContourInteractions64<
       return false;
     }
     for (let ci: number = 0; ci < children.length; ++ci) {
-      const net = AutoMovieGeometryContourLoftCurves64.controls(children[ci]!);
-      const p0 = net[0]!;
+      const childNet: AutoMovieVector3Tuple[] =
+        AutoMovieGeometryContourLoftCurves64.controls(children[ci]!);
+      const p0: AutoMovieVector3Tuple = childNet[0]!;
       let allEqual: boolean = true;
-      for (let pi: number = 1; pi < net.length; ++pi) {
-        const pt = net[pi]!;
+      for (let pi: number = 1; pi < childNet.length; ++pi) {
+        const pt: AutoMovieVector3Tuple = childNet[pi]!;
         if (pt[0] !== p0[0] || pt[1] !== p0[1] || pt[2] !== p0[2]) {
           allEqual = false;
           break;
@@ -198,16 +178,14 @@ export function refineContourInteractions64<
       }
       if (allEqual) return false;
     }
-    const at: number = ring.points.indexOf(point);
-    if (at < 0)
-      throw new Error("Interaction refinement lost shared source ownership");
+    const point: AutoMovieVector3Tuple = ring.points[at]!;
     const replacement: AutoMovieVector3Tuple[] = new Array(children.length);
     for (let i: number = 0; i < children.length; ++i) {
       const child: IAutoMovieContourLoftCurves64.ILeaf = children[i]!;
       const p: AutoMovieVector3Tuple =
         i === 0
           ? point
-          : clone64(AutoMovieGeometryContourLoftCurves64.controls(child)[0]!);
+          : clone(AutoMovieGeometryContourLoftCurves64.controls(child)[0]!);
       register(ring, { p, phase: child.start, leaf: child });
       replacement[i] = p;
     }
@@ -243,23 +221,27 @@ export function refineContourInteractions64<
             );
           break;
         }
-        const pa: AutoMovieVector3Tuple =
-          a.points[
-            a.winding > 0 ? met[0] : (met[0] + 1) % a.points.length
-          ]!;
-        const pb: AutoMovieVector3Tuple =
-          b.points[
-            b.winding > 0 ? met[1] : (met[1] + 1) % b.points.length
-          ]!;
-        diagnostics.push(
-          `Projected chord contact: ${a.id}@${leaf(pa)?.start}..${leaf(pa)?.end}; ${b.id}@${leaf(pb)?.start}..${leaf(pb)?.end}; dropped axis ${drop}`,
+        const atA: number =
+          a.winding > 0 ? met[0] : (met[0] + 1) % a.points.length;
+        const atB: number =
+          b.winding > 0 ? met[1] : (met[1] + 1) % b.points.length;
+        const leafA: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(
+          a.points[atA]!,
         );
-        const onSplit = (ring: R) => (at: number, count: number): void =>
-          contacts.split(ring, at, count);
-        const aFirst: boolean = error(pa) >= error(pb);
-        const refined: boolean = aFirst
-          ? refine(a, pa, onSplit(a)) || refine(b, pb, onSplit(b))
-          : refine(b, pb, onSplit(b)) || refine(a, pa, onSplit(a));
+        const leafB: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(
+          b.points[atB]!,
+        );
+        diagnostics.push(
+          `Projected chord contact: ${a.id}@${leafA?.start}..${leafA?.end}; ${b.id}@${leafB?.start}..${leafB?.end}; dropped axis ${drop}`,
+        );
+        const refined: boolean = orderSplits(
+          prepareSplit(a, atA, leafA),
+          prepareSplit(b, atB, leafB),
+        ).some((split: ILeafSplit<R>): boolean =>
+          refine(split, (at: number, count: number): void =>
+            contacts.split(split.ring, at, count),
+          ),
+        );
         if (refined) {
           changes++;
           continue;
@@ -278,4 +260,54 @@ export function refineContourInteractions64<
     chordPairs,
     exactOrientationTests,
   };
+}
+
+/** A leaf that a contact may split, with bounds on its rounded distance from its chord. */
+interface ILeafSplit<R extends IAutoMovieRefineContourInteractions64Ring> {
+  readonly ring: R;
+  readonly at: number;
+  readonly source: IAutoMovieContourLoftCurves64.ILeaf;
+  readonly mid: number;
+  readonly net: AutoMovieVector3Tuple[];
+  /** Equal to the upper bound where the distance is measured. */
+  readonly low: number;
+  readonly high: number;
+}
+
+/** Put the leaf farther from its chord first, and the first one on a tie. */
+function orderSplits<R extends IAutoMovieRefineContourInteractions64Ring>(
+  a: ILeafSplit<R> | undefined,
+  b: ILeafSplit<R> | undefined,
+): ILeafSplit<R>[] {
+  if (a === undefined) return b === undefined ? [] : [b];
+  if (b === undefined) return [a];
+  if (a.low >= b.high) return [a, b];
+  if (a.high < b.low) return [b, a];
+  return distanceOf(a) >= distanceOf(b) ? [a, b] : [b, a];
+
+  function distanceOf({ low, high, net }: ILeafSplit<R>): number {
+    return low === high ? low : measureChordDistance(net);
+  }
+}
+
+/** Tell exactly whether both inner controls lie on the finite chord. */
+function liesOnChord(net: readonly AutoMovieVector3Tuple[]): boolean {
+  const start: AutoMovieVector3Tuple = net[0]!;
+  const end: AutoMovieVector3Tuple = net[3]!;
+  return [net[1]!, net[2]!].every(
+    (control: AutoMovieVector3Tuple): boolean =>
+      control.every(
+        (value: number, k: number): boolean =>
+          value >= Math.min(start[k]!, end[k]!) &&
+          value <= Math.max(start[k]!, end[k]!),
+      ) && !AutoMovieGeometryContourLoftCurves64.hasArea([start, end, control]),
+  );
+}
+
+/** Distance of the farther inner control from the finite chord, rounded once. */
+function measureChordDistance(net: readonly AutoMovieVector3Tuple[]): number {
+  return Math.max(
+    AutoMovieGeometryContourSlit64.closest(net[1]!, net[0]!, net[3]!).distance,
+    AutoMovieGeometryContourSlit64.closest(net[2]!, net[0]!, net[3]!).distance,
+  );
 }

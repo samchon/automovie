@@ -1,7 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedContact,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ISharedContact } from "./ISharedContact";
@@ -21,7 +21,7 @@ import type { ISharedContact } from "./ISharedContact";
  */
 export function readContactShare(
   { normal, share, force, most }: Pick<IAutoMovieResolvedContact, "normal" | "share" | "force" | "most">,
-  whole: Vector,
+  whole: IAutoMovieVector3,
 ): Pick<ISharedContact, "least" | "most"> | null {
   const count: number =
     (share !== null ? 1 : 0) +
@@ -42,8 +42,8 @@ export function readContactShare(
     upper = Math.min(upper, share);
   }
   if (force !== null || most !== null) {
-    const pressed: number = normal ? V.dot(whole, normal) : V.length(whole);
-    if (!(pressed > 0)) return null;
+    const pressed: number = normal ? AutoMovieGeometryVector3.dot(whole, normal) : AutoMovieGeometryVector3.length(whole);
+    if (pressed <= 0) return null;
     if (force !== null) {
       const part: number = force / pressed;
       least = Math.max(least, part);

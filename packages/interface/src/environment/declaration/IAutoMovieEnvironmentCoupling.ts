@@ -14,9 +14,66 @@ import type { IAutoMovieRigCouplingTie } from "../../rig/IAutoMovieRigCouplingTi
  * the follower stays.
  */
 export type IAutoMovieEnvironmentCoupling =
-  | Omit<IAutoMovieRigCouplingSum<IAutoMovieEnvironmentCoupling.IJoint>, "id" | keyof IAutoMovieRigCouplingTie>
-  | Omit<IAutoMovieRigCouplingTable<IAutoMovieEnvironmentCoupling.IJoint>, "id" | "repeats" | keyof IAutoMovieRigCouplingTie>;
+  | IAutoMovieEnvironmentCoupling.ISum
+  | IAutoMovieEnvironmentCoupling.ITable;
 export namespace IAutoMovieEnvironmentCoupling {
+  /** A follower and leader with explicit rows in their own coordinate units. */
+  export type ITable = Omit<
+    IAutoMovieRigCouplingTable<IJoint>,
+    "id" | "repeats" | "closed" | keyof IAutoMovieRigCouplingTie
+  >;
+
+  /** A sum with every window expressed as numeric rows, or a direct table. */
+  export type IResolved =
+    | Omit<IAutoMovieRigCouplingSum<IJoint>, "id" | keyof IAutoMovieRigCouplingTie>
+    | ITable;
+
+  /** The first term follows the others and has no table. */
+  export interface ISum extends Omit<
+    IAutoMovieRigCouplingSum<IJoint>,
+    "id" | "terms" | keyof IAutoMovieRigCouplingTie
+  > {
+    /** @minItems 1 */
+    readonly terms: readonly ITerm[];
+  }
+
+  /** One term of the sum. A profile replaces the coordinate's value before multiplication. */
+  export interface ITerm extends Omit<IAutoMovieRigCouplingSum.ITerm<IJoint>, "table"> {
+    /** Explicit rows or a symmetric window. Omit to read the coordinate itself. */
+    readonly table?: IRows | IWindow;
+  }
+
+  /** A profile stated by its samples alone. */
+  export interface IRows extends IAutoMovieRigCouplingSum.ITable {
+    readonly halfWidth?: never;
+    readonly plateau?: never;
+  }
+
+  /**
+   * A symmetric gain centred on zero. The gain is one across the plateau,
+   * falls linearly to zero at either edge and stays zero beyond it.
+   * A window takes neither explicit rows nor a repeat.
+   */
+  export interface IWindow {
+    /**
+     * Distance from zero to either edge in the coordinate's own unit.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly halfWidth: number;
+
+    /**
+     * Fraction of the full width over which the gain stays one.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    readonly plateau: number;
+
+    readonly rows?: never;
+    readonly repeats?: never;
+  }
+
   /** A joint of a placed thing, or the way of a car. */
   export interface IJoint {
     /**

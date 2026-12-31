@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
+import type { AutoMovieArchetypeLiddedCase } from "../models/props/container/AutoMovieArchetypeLiddedCase";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -65,13 +65,13 @@ export function declareCaseFittings(
         boxPart<Dimension>(
           `${id}-base`,
           latch.width,
-          latch.base * latch.height,
+          scaled<never>(latch.base, latch.height),
           latch.thickness,
           color,
         ),
         boxPart<Dimension>(
           `${id}-keeper`,
-          latch.keeper * latch.width,
+          scaled<never>(latch.keeper, latch.width),
           wall,
           latch.thickness,
           color,
@@ -89,14 +89,14 @@ export function declareCaseFittings(
           `corner-${id}-side`,
           corner.thickness,
           strip,
-          corner.leg + corner.thickness,
+          sum<never>(corner.leg, corner.thickness),
           color,
         ),
       ]),
     ],
     connections: [
       ...LATCHES.flatMap(({ id, side }) => {
-        const x = scaled<Dimension>((side * latch.apart) / 2, width);
+        const x = scaled<Dimension>(scaled<never>(0.5, scaled<never>(side, latch.apart)), width);
         return [
           placeAt<Dimension>(
             id,
@@ -118,7 +118,7 @@ export function declareCaseFittings(
       ...CORNERS.flatMap(({ id, x, z }) => [
         placeAt<Dimension>(
           `corner-${id}-face`,
-          { x: scaled(x / 2, width), y: wall, z: scaled(z / 2, depth) },
+          { x: scaled(scaled<never>(0.5, x), width), y: wall, z: scaled(scaled<never>(0.5, z), depth) },
           {
             x: x === 1 ? "max" : "min",
             y: "min",
@@ -128,9 +128,9 @@ export function declareCaseFittings(
         placeAt<Dimension>(
           `corner-${id}-side`,
           {
-            x: scaled(x / 2, width),
+            x: scaled(scaled<never>(0.5, x), width),
             y: wall,
-            z: sum(scaled(z / 2, depth), z * corner.thickness),
+            z: sum(scaled(scaled<never>(0.5, z), depth), scaled<never>(z, corner.thickness)),
           },
           {
             x: x === 1 ? "min" : "max",
@@ -146,7 +146,7 @@ export function declareCaseFittings(
       at: {
         part: null,
         offset: {
-          x: scaled<Dimension>((side * latch.apart) / 2, width),
+          x: scaled<Dimension>(scaled<never>(0.5, scaled<never>(side, latch.apart)), width),
           y: foot,
           z: sum<Dimension>(front, latch.thickness),
         },
@@ -170,7 +170,7 @@ export function declareCaseFittings(
     keepers: LATCHES.map(({ id }) => `${id}-keeper`),
     rig: {
       couplings: LATCHES.map(({ id }) =>
-        shutUntil<Dimension>("lid", id, latch.release * latch.turn),
+        shutUntil<Dimension>("lid", id, scaled<never>(latch.release, latch.turn)),
       ),
     },
   };

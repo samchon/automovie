@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelRelation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import type { AutoMovieArchetypeHighJump } from "../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -257,7 +257,7 @@ export function declareHighJump(
         parent: {
           part: null,
           offset: {
-            x: scaled(side * 0.5, difference(length, endLength)),
+            x: scaled(scaled<Dimension>(side, 0.5), difference(length, endLength)),
             y: flat,
             z,
           },

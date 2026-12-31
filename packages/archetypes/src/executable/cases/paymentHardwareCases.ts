@@ -1,4 +1,4 @@
-import { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
+import { AutoMovieArchetypePaymentHardware } from "../../templates/props/AutoMovieArchetypePaymentHardware";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -20,10 +20,11 @@ type Changes = Partial<
 > & { build?: Partial<Build> };
 
 const hardware = (kind: Kind, changes: Changes = {}) =>
-  AutoMovieArchetypePaymentHardware.create({
+  AutoMovieArchetypePaymentHardware.part({
     kind,
     ...REFERENCE[kind],
     ...changes,
+    kg: changes.mass ?? REFERENCE[kind].mass,
   });
 
 /** A smaller and thicker card of an author's own, with a larger chip. */

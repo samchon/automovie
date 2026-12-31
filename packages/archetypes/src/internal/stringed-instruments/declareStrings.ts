@@ -1,8 +1,9 @@
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelSite,
 } from "@automovie/interface";
+
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * The strings of an instrument on its back, each a `bar` along `string<n>` from
@@ -22,24 +23,28 @@ export function declareStrings<D extends string>(
   nut: IStringEnd<D>,
   bridge: IStringEnd<D>,
   handed: "right" | "left" = "right",
-): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<`string${number}`>, D>[] {
-  const place = (
-    end: IStringEnd<D>,
-    index: number,
-  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D> => ({
+): IAutoMovieModelDeclaration.IGroup<D> {
+  type Scope = D | "{string}" | "{string.reverse}";
+  const place = (end: IStringEnd<D>): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Scope> => ({
     ...end.at,
     spread: {
-      index,
+      index: { dimension: handed === "right" ? "{string.reverse}" : "{string}" },
       count,
       course: { type: "line", along: "z", align: "center", length: end.span },
     },
   });
-  return Array.from({ length: count }, (_, k) => ({
-    id: `string${k + 1}` as const,
-    symmetry: "round",
-    at: place(bridge, handed === "right" ? count - 1 - k : k),
-    to: place(nut, handed === "right" ? count - 1 - k : k),
-  }));
+  return {
+    count: { name: "strings", value: count, least: 1, reason: "A string runs from the bridge to the nut." },
+    index: "string",
+    each: {
+      sites: touching([{
+        id: "string{string.number}",
+        symmetry: "round",
+        at: place(bridge),
+        to: place(nut),
+      }]),
+    },
+  };
 }
 
 interface IStringEnd<D extends string> {

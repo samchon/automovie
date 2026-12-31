@@ -1,14 +1,21 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieRig,
 } from "@automovie/interface";
+import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { turnBy } from "../test/trial/turnBy";
 import { environmentRig } from "./environmentRig";
 
 const still = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
@@ -38,6 +45,61 @@ function read(anchored: readonly IAutoMovieEnvironmentCollisionShape[], movable:
 }
 
 describe("The rig of an environment", (): void => {
+  test("a fixed solid keeps its world pose and uses a fallback only for unknown material", () => {
+    const shape = thing("pier", { kind: "box", halfExtents: { x: 1, y: 0.1, z: 1 } });
+    const first = AutoMovieKinematicsRigMaking.solid(shape, "wood");
+    assert.deepEqual(first, { ...shape.geometry, transform: shape.frame, id: shape.id, material: "wood" });
+    const lawn = ground({ kind: "constant", value: 0 });
+    assert.deepEqual(AutoMovieKinematicsRigMaking.solid(lawn, "wood"), {
+      kind: "terrain", id: lawn.id, material: "grass", ground: lawn.geometry,
+    });
+    assert.deepEqual(AutoMovieKinematicsRigMaking.solid(shape, "wood"), first);
+  });
+
+  test("retains moving collision around a hatch", () => {
+    for (const spaceId of ["deck", "ship/deck"]) {
+      const shape = ground({ kind: "constant", value: 0 }, [[
+        { x: 2, z: 0.5 }, { x: 4, z: 0.5 }, { x: 4, z: 1.5 }, { x: 2, z: 1.5 },
+      ]]);
+      assert.ok(shape.geometry.kind === "ground");
+      const rig = environmentRig("ship", {
+        key: "ship", movable: [], anchored: [
+          { ...shape, geometry: { ...shape.geometry, spaceId }, id: "hatch" },
+          thing("pier", { kind: "box", halfExtents: { x: 1, y: 0.1, z: 1 } }),
+        ],
+      }, [], [], [{ path: ["deck"], parentPath: null, restOffset: still }]);
+      assert.deepEqual(rig.links[0]!.solids.map(({ id }) => id), ["pier"]);
+      const deck = rig.links[1]!;
+      assert.deepEqual(deck.solids.map(({ id }) => id), ["hatch"]);
+      const admitted = AutoMovieKinematicsRigAdmission.admit({ rig });
+      if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
+      const values = new Float64Array(admitted.value.coordinates.length);
+      values[admitted.value.coordinates.findIndex(({ axis }) => axis === "rz")] = 5;
+      const sweep = AutoMovieKinematicsTreeSweep.sweep({
+        rig: admitted.value, pose: { body: 0, root: still, values, rates: null, velocity: null }, want: {},
+      });
+      if (!sweep.success) assert.fail(JSON.stringify(sweep.errors));
+      assert.deepEqual([...sweep.value.frames.subarray(0, 7)], [0, 0, 0, 0, 0, 0, 1]);
+      const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: [
+        { parent: -1, line: null, solids: deck.solids },
+        { parent: -1, line: null, solids: [{
+          kind: "sphere", radius: 0.05, material: "probe", id: "probe", transform: still,
+        }] },
+      ] });
+      if (!bodies.success) assert.fail(JSON.stringify(bodies.errors));
+      const places = new Float64Array(14);
+      places.set(sweep.value.frames.subarray(7, 14));
+      const angle = Math.PI / 36;
+      for (const x of [1, 3]) for (const y of [-0.2, -0.01, 0.01, 0.2]) {
+        places.set([x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle), 1, 0, 0, 0, 1], 7);
+        const read = AutoMoviePhysicsClearanceReading.read({
+          bodies: bodies.value, places, pairs: [{ a: 0, b: 1, gap: 0, type: "apart" }],
+        });
+        if (!read.success) assert.fail(JSON.stringify(read.errors));
+        assert.equal(read.value[0]!.distance < 0, x === 1 && Math.abs(y) < 0.05, JSON.stringify(read.value));
+      }
+    }
+  });
   test("is one link with every fixed thing and every named place, and passes the admission", (): void => {
     const box = { kind: "box", halfExtents: { x: 0.5, y: 0.5, z: 0.5 } } as const;
     const rig = read([ground({ kind: "constant", value: 0.3 }), thing("wall", box)], [thing("cart", box)]);
@@ -68,5 +130,135 @@ describe("The rig of an environment", (): void => {
   test("a ground with a hole is met by its rule alone", (): void => {
     const rig = read([ground({ kind: "constant", value: 0 }, [[{ x: 1, z: 1 }, { x: 2, z: 1 }, { x: 2, z: 1.5 }]])]);
     assert.ok(rig.sites!.every((site) => !site.id.endsWith("#patch")));
+  });
+
+  test("riding places build nested moving links, concave open-mesh ground, port offsets, and exact 5-degree heel sweep", (): void => {
+    const box = { kind: "box", halfExtents: { x: 0.4, y: 0.2, z: 0.4 } } as const;
+    const deckGround: IAutoMovieEnvironmentCollisionShape = {
+      id: "deck/floor",
+      entryId: "deck-floor",
+      partId: null,
+      anchored: true,
+      material: null,
+      frame: still,
+      bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 4, y: 0, z: 4 } },
+      geometry: {
+        kind: "ground",
+        spaceId: "deck",
+        surfaceId: "floor",
+        key: "deck-floor",
+        rule: { kind: "constant", value: 1 },
+        holes: [],
+        // L-shaped concave deck outline
+        boundary: [
+          { x: 0, z: 0 },
+          { x: 4, z: 0 },
+          { x: 4, z: 2 },
+          { x: 2, z: 2 },
+          { x: 2, z: 4 },
+          { x: 0, z: 4 },
+        ],
+      },
+    };
+    const holedDeckGround: IAutoMovieEnvironmentCollisionShape = {
+      id: "deck/hatch",
+      entryId: "deck-hatch",
+      partId: null,
+      anchored: true,
+      material: null,
+      frame: { ...still, position: { x: 1, y: 1, z: 1 } },
+      bounds: { min: { x: 0, y: 1, z: 0 }, max: { x: 2, y: 1, z: 2 } },
+      geometry: {
+        kind: "ground",
+        spaceId: "deck",
+        surfaceId: "hatch",
+        key: "deck-hatch",
+        rule: { kind: "constant", value: 1 },
+        holes: [[{ x: 0.5, z: 0.5 }, { x: 1, z: 0.5 }, { x: 1, z: 1 }]],
+        boundary: [{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 2, z: 2 }, { x: 0, z: 2 }],
+      },
+    };
+    const cabinTable: IAutoMovieEnvironmentCollisionShape = {
+      ...thing("deck/cabin/table", box),
+      entryId: "cabin-table",
+      frame: { ...still, position: { x: 3, y: 1, z: 0 } },
+    };
+    const portRotation = turnBy("y", 90);
+    const rig = environmentRig(
+      "ship",
+      { key: "ship", anchored: [deckGround, holedDeckGround, cabinTable], movable: [] },
+      [
+        { path: ["deck", "cabin", "seat"], frame: { ...still, position: { x: 3, y: 1, z: 0 } } },
+        { path: ["pier"], frame: { ...still, position: { x: -5, y: 0, z: 0 } } },
+      ],
+      [
+        { id: "deck-floor", path: ["deck", "floor"], iterations: [] },
+        { id: "deck-hatch", path: ["deck", "hatch"], iterations: [] },
+        { id: "cabin-table", path: ["deck", "cabin", "table"], iterations: [] },
+      ],
+      [
+        { path: ["deck"], parentPath: null, restOffset: still },
+        // Translated and rotated carrier port frame on deck
+        {
+          path: ["deck", "cabin"],
+          parentPath: ["deck"],
+          carrierWorldFrame: { position: { x: 2, y: 1, z: 0 }, rotation: portRotation },
+          restOffset: { position: { x: 0, y: 0, z: 1 }, rotation: AutoMovieGeometryQuaternion.identity() },
+        },
+        // Cycle members must be skipped without dropping valid siblings
+        { path: ["loopA"], parentPath: ["loopB"], restOffset: still },
+        { path: ["loopB"], parentPath: ["loopA"], restOffset: still },
+      ],
+    );
+
+    assert.deepEqual(rig.links.map(({ id }) => id), ["ground", "deck", "deck/cabin"]);
+    const deckLink = rig.links[1]!;
+    const cabinLink = rig.links[2]!;
+    const floorSolid = deckLink.solids.find(({ id }) => id === "deck/floor");
+    assert.ok(floorSolid && floorSolid.kind === "mesh");
+    assert.equal(floorSolid.closed, false);
+    // Zero-thickness open surface mesh: every vertex lies at local y = 0
+    for (let i = 1; i < floorSolid.positions.length; i += 3) {
+      assert.equal(floorSolid.positions[i], 0);
+    }
+    // Non-flat/holed riding ground stays on the riding link, never silently demoted to static ground
+    const hatchSite = rig.sites!.find(({ id }) => id === "deck/hatch");
+    assert.ok(hatchSite && hatchSite.on.type === "link" && hatchSite.on.id === "deck");
+    // Cabin solid belongs to cabin link, with linkObstacles tracking per-link owners
+    assert.deepEqual(cabinLink.solids.map(({ id }) => id), ["deck/cabin/table"]);
+    assert.equal(rig.linkObstacles?.length, 3);
+    assert.equal(rig.linkObstacles?.[2]?.[0]?.path.join("/"), "deck/cabin/table");
+
+    const admitted = AutoMovieKinematicsRigAdmission.admit({ rig });
+    if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
+
+    // Apply 5-degree heel around +Z on deck (coordinates [0..5] = x,y,z,rx,ry,rz)
+    const values = new Float64Array(admitted.value.coordinates.length);
+    const rzIdx = admitted.value.coordinates.findIndex(
+      ({ of: jointId, axis }) => jointId === "deck#ride" && axis === "rz",
+    );
+    assert.ok(rzIdx >= 0);
+    values[rzIdx] = 5;
+    const swept = AutoMovieKinematicsTreeSweep.sweep({
+      rig: admitted.value,
+      pose: { body: 0, root: still, velocity: null, values, rates: null },
+      want: {},
+    });
+    if (!swept.success) assert.fail(JSON.stringify(swept.errors));
+    const seatSiteIdx = admitted.value.sites.findIndex(({ id }) => id === "deck/cabin/seat");
+    assert.ok(seatSiteIdx >= 0);
+    const seatLink = admitted.value.sites[seatSiteIdx]!.link;
+    const base = 7 * seatLink;
+    const linkWorld = {
+      position: { x: swept.value.frames[base]!, y: swept.value.frames[base + 1]!, z: swept.value.frames[base + 2]! },
+      rotation: { x: swept.value.frames[base + 3]!, y: swept.value.frames[base + 4]!, z: swept.value.frames[base + 5]!, w: swept.value.frames[base + 6]! },
+    };
+    const seatWorld = AutoMovieGeometryRigidTransform.prepareCompose(linkWorld)(
+      (rig.sites![seatSiteIdx]!.on as { readonly frame: typeof still }).frame,
+    );
+    // 5-degree rotation of (3, 1, 0) about +Z -> (2.9014, 1.2577, 0)
+    assert.ok(nclose(seatWorld.position.x, 2.9014, 2e-4), `got x=${seatWorld.position.x}`);
+    assert.ok(nclose(seatWorld.position.y, 1.2577, 2e-4), `got y=${seatWorld.position.y}`);
+    assert.ok(nclose(seatWorld.position.z, 0, 1e-6), `got z=${seatWorld.position.z}`);
   });
 });

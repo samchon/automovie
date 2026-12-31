@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { test } from "vitest";
 
 import { CHAIN_INPUTS } from "../../executable/cases/internal/CHAIN_INPUTS";
-import { AutoMovieArchetypeFish as Fish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeFish } from "../models/animals/aquatic/AutoMovieArchetypeFish";
 import { assertArchetypeDetail } from "../test/archetypes/assertArchetypeDetail";
 import { assertDetailSelection } from "../test/archetypes/assertDetailSelection";
 import { assertJointContact } from "../test/archetypes/assertJointContact";
@@ -17,10 +17,10 @@ import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixt
 
 /** The trout's visible body: its head, then the skin over the links behind it. */
 function prepareFish(detail: "low" | "high"): {
-  site: (id: Fish.Affordance) => IAutoMovieVector3;
+  site: (id: AutoMovieArchetypeFish.Affordance) => IAutoMovieVector3;
   body: (state: IAutoMovieModelReader.IState) => readonly [IAutoMovieMesh, IAutoMovieMesh];
 } {
-  const { reader, model, site } = prepareArchetype(Fish.create({
+  const { reader, model, site } = prepareArchetype(AutoMovieArchetypeFish.create({
     ...CHAIN_INPUTS.fish, detail,
   }, 13), { tables: ["pose", "mesh"] });
   const flanks = posedSkin(model.parts.find(({ id }) => id === "flanks")!);
@@ -87,7 +87,7 @@ for (const detail of ["low", "high"] as const)
 
 test("a detailed trout draws its head and a forked tail fin, and keeps its other parts", () => {
   const { base, detailed } = assertDetailSelection(
-    (options) => Fish.create({ ...CHAIN_INPUTS.fish, ...options }, 13),
+    (options) => AutoMovieArchetypeFish.create({ ...CHAIN_INPUTS.fish, ...options }, 13),
     "segment-0",
     [{ segment1: [45], leftPectoral: [45] }],
   );
@@ -141,7 +141,7 @@ for (const detail of ["low", "high"] as const)
       const sections = CHAIN_INPUTS.fish.sections.map((section) => ({
         ...section, width: section.width * width,
       }));
-      const { reader, site } = prepareArchetype(Fish.create({
+      const { reader, site } = prepareArchetype(AutoMovieArchetypeFish.create({
         ...CHAIN_INPUTS.fish, sections, detail,
       }, 23), { tables: ["pose", "mesh"] });
       for (let i = 1; i < sections.length - 1; i++) {
@@ -161,7 +161,7 @@ for (const detail of ["low", "high"] as const)
       const sections = CHAIN_INPUTS.fish.sections.map(({ width, depth }) => ({
         width: width * widthScale, depth,
       }));
-      const { publication, reader } = prepareArchetype(Fish.create({
+      const { publication, reader } = prepareArchetype(AutoMovieArchetypeFish.create({
         ...CHAIN_INPUTS.fish, sections, caudalSpread: spread, detail,
       }, 13));
       const measure = measureArchetypeJoin(publication);
@@ -194,9 +194,9 @@ for (const [peduncle, scale, seed] of [[0.21, 0.8, 3], [0.3, 1.2, 19]] as const)
       width: width * scale, depth,
     }));
     const params = { ...CHAIN_INPUTS.fish, peduncle, sections };
-    const low = Fish.create({ ...params, detail: "low" }, seed);
-    const high = Fish.create({ ...params, detail: "high" }, seed);
-    assert.deepEqual(low, Fish.create(params, seed));
+    const low = AutoMovieArchetypeFish.create({ ...params, detail: "low" }, seed);
+    const high = AutoMovieArchetypeFish.create({ ...params, detail: "high" }, seed);
+    assert.deepEqual(low, AutoMovieArchetypeFish.create(params, seed));
     const fish = prepareArchetype(high, { tables: [] });
     assertArchetypeDetail(low, high, [-45, 22.5, 45].map((angle) => Object.fromEntries(
       fish.reader.joints.map(({ id }, i) => [id, [i % 2 ? angle : -angle]]),
@@ -231,7 +231,7 @@ for (const detail of ["low", "high"] as const)
       const sections = CHAIN_INPUTS.fish.sections.map(({ width, depth }) => ({
         width: width * scale, depth,
       }));
-      const { publication, reader } = prepareArchetype(Fish.create({
+      const { publication, reader } = prepareArchetype(AutoMovieArchetypeFish.create({
         ...CHAIN_INPUTS.fish, sections, detail,
       }, 13), { tables: ["pose", "mesh"] });
       const measure = measureArchetypeJoin(publication);

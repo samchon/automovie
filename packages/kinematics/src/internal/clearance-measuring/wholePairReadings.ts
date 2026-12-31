@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-import type { AutoMovieKinematicsClearanceMeasuring as Measuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IKnownPair } from "./IKnownPair";
 
 /**
@@ -8,9 +8,9 @@ import type { IKnownPair } from "./IKnownPair";
  * Only the complete set of brackets accounts for the clear spaces between them.
  */
 export function wholePairReadings(
-  entries: readonly Measuring.IUnitMeasurement[],
+  entries: readonly AutoMovieKinematicsClearanceMeasuring.IUnitMeasurement[],
   { start, end }: IAutoMovieMotionInterval,
-  searches: Measuring.IMeasurements["searches"],
+  searches: AutoMovieKinematicsClearanceMeasuring.IMeasurements["searches"],
 ): readonly IKnownPair[] | null {
   if (entries.length === 0) return null;
   const first = entries[0]!.proof;

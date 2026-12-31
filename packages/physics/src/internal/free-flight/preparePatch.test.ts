@@ -34,3 +34,21 @@ test("no patch is wider than the ball", (): void => {
   assert.equal(wide(1e6), RADIUS);
   near(wide(5000 * capOf(0.04)), Math.sqrt(2 * RADIUS * 0.04));
 });
+
+test("the forward load encloses the inverse on both sides of a pressure plateau", (): void => {
+  const wide = preparePatch({ compliance: null, pressed: {
+    area: 1, rows: [{ force: 1000, depth: 0.01 }, { force: 1000, depth: 0.02 }, { force: 1500, depth: 0.03 }],
+    greatest: 0.04,
+  } }, RADIUS);
+  for (const depth of [0.005, 0.01, 0.017, 0.02, 0.03, 0.035, 0.04, 0.02, 0.005]) {
+    const pressure = depth <= 0.01 ? 1e5 * depth : 1000 + 5e4 * Math.max(0, depth - 0.02);
+    const load = pressure * capOf(depth) / depth;
+    const radius = Math.sqrt(2 * RADIUS * depth);
+    const low = wide(load, "lower"), high = wide(load, "upper");
+    near(wide(load), radius);
+    assert.ok(low <= radius && high >= radius);
+    if (depth < 0.04) assert.ok(high - low < 1e-12);
+  }
+  assert.ok(wide(1e9, "lower") <= Math.sqrt(2 * RADIUS * 0.04));
+  assert.ok(wide(1e9, "upper") >= Math.sqrt(2 * RADIUS * 0.04));
+});

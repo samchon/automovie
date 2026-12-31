@@ -102,7 +102,7 @@ export function buildMediumShader(
     // stands for.
     const place: string = source === null
       ? `float opacity = 1.0 - exp(-uExtinction[k] * (far - near));
-      bool even = uPlaced[k] == 1 || uExtinction[k] * (far - near) < 1e-3;
+      bool even = uPlaced[k] != 0 || uExtinction[k] * (far - near) < 1e-3;
       float s = near + (even ? share * (far - near) : -log(1.0 - share * opacity) / uExtinction[k]);
       float weight = even ? far - near : opacity / (uExtinction[k] * (1.0 - share * opacity));`
       : `float slope = tan(mix(from, to, share));
@@ -176,6 +176,7 @@ ${writeMediumWay(media, "u")}
 
 // Share of the medium's coefficients at a place of the ray.
 float density(int k, float s) {
+  if (uPlaced[k] == 2) return exp(-(hazeCrossing[k].x + hazeCrossing[k].y * s) / hazeCrossing[k].z);
   float off = s - hazeCrossing[k].x;
   return uPlaced[k] == 1 ? max(hazeCrossing[k].z - hazeCrossing[k].w * off * off, 0.0) : 1.0;
 }

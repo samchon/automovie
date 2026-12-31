@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { MOBILITY_INPUTS } from "../../executable/cases/internal/MOBILITY_INPUTS";
-import { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieArchetypeCane";
-import { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
-import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import { AutoMovieArchetypeCane } from "../models/props/equipment/AutoMovieArchetypeCane";
+import { AutoMovieArchetypeInfusionStand } from "../models/props/equipment/AutoMovieArchetypeInfusionStand";
+import { AutoMovieArchetypeWalker } from "../models/props/equipment/AutoMovieArchetypeWalker";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { prepareStationery } from "../test/archetypes/prepareStationery";
 import { stationerySite } from "../test/archetypes/stationerySite";

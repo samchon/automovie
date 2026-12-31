@@ -8,9 +8,16 @@ import { loftWitnessInReach } from "../loft-solid/loftWitnessInReach";
 import { nearestLoftTriangle } from "../loft-solid/nearestLoftTriangle";
 import { prepareLoftOwners } from "../loft-solid/prepareLoftOwners";
 import { projectLoftTriangleExact } from "../loft-solid/projectLoftTriangleExact";
+import { MESH_LEAF_SIZE } from "../mesh-query-hierarchy/MESH_LEAF_SIZE";
+import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
 import type { ILoftAddedJoin } from "./ILoftAddedJoin";
+import type { ILoftPairContext } from "./ILoftPairContext";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
+import type { ILoftTreeIndex } from "./ILoftTreeIndex";
+import { certifyLoftFaceSeparation } from "./certifyLoftFaceSeparation";
 import { loftNeighbourReach } from "./loftNeighbourReach";
+import { prepareLoftHoldMinima } from "./prepareLoftHoldMinima";
+import { prepareLoftPairContext } from "./prepareLoftPairContext";
 import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
 import { reachLoftFace } from "./reachLoftFace";
 
@@ -26,14 +33,28 @@ import { reachLoftFace } from "./reachLoftFace";
 export function findAddedLoftJoins(
   net: ILoftSkinNet & { readonly source?: Float64Array }, tree: ILoftComposition, positions: Float64Array,
   source?: Iterable<number>, cut?: Float64Array, view: ILoftFrame | null = null,
+  /** Index of the tree, where the caller has it. */
+  index?: ILoftTreeIndex,
 ) {
   const added: string[][] = [];
   const addedWitnesses: ILoftAddedJoin[] = [];
   const outsideWitnesses: ILoftAddedJoin[] = [];
   const result = { added, addedWitnesses, outsideWitnesses };
   if (net.parts.length < 2) return result;
-  const treeIndex = prepareLoftTreeIndex(tree);
+  const treeIndex: ILoftTreeIndex = index ?? prepareLoftTreeIndex(tree);
   const stands: readonly ILoftComposition.IPart[] = treeIndex.parts;
+  const standIndices = new Map<ILoftComposition.IPart, number>();
+  for (let i: number = 0; i < stands.length; ++i) standIndices.set(stands[i]!, i);
+  const holdMinima: (Float64Array | null | undefined)[] = new Array<undefined>(stands.length);
+  const holdMinimaOf = (part: ILoftComposition.IPart): Float64Array | null => {
+    const idx: number | undefined = standIndices.get(part);
+    if (idx === undefined) return prepareLoftHoldMinima(part.solid, part.holds);
+    const saved: Float64Array | null | undefined = holdMinima[idx];
+    if (saved !== undefined) return saved;
+    const computed: Float64Array | null = prepareLoftHoldMinima(part.solid, part.holds);
+    holdMinima[idx] = computed;
+    return computed;
+  };
   // Repeated leaves still participate in the ordered field. Only discount
   // a self-pair if it represented one surface in both compositions.
   const current: Int32Array = Int32Array.from(
@@ -52,11 +73,18 @@ export function findAddedLoftJoins(
   const spans = new Float64Array(count);
   const limits = new Float64Array(stands.length);
   const groups = stands.map((): number[] => []);
+  // A saved neighbour may merely have been close. Only an edge between
+  // owners proves a previous crossing. Read it from the whole source net:
+  // fitted crossings omit edges on the reflected half.
+  const joined = new Set<number>();
   for (let f = 0; f < indices.length; f += 3) {
     let size = 0;
     for (let j = 0; j < 3; ++j) {
-      size =
-        Math.max(size, edgeSquared(positions, indices[f + j]!, indices[f + (j + 1) % 3]!));
+      const a = indices[f + j]!;
+      const b = indices[f + (j + 1) % 3]!;
+      size = Math.max(size, edgeSquared(positions, a, b));
+      // A closed net visits both orientations of each edge.
+      if (owners[a]! < owners[b]!) joined.add(owners[a]! * stands.length + owners[b]!);
     }
     for (let j = 0; j < 3; ++j) {
       const id = indices[f + j]!;
@@ -83,12 +111,28 @@ export function findAddedLoftJoins(
       box[a + 3] = Math.max(box[a + 3]!, v);
     }
   }
+  // The join belongs to a common ancestor. Its radius cannot exceed the
+  // largest radius in the tree. Preserve the exact test's addition order
+  // so the enlarged limits are monotone even at a rounded equality.
+  let widest = 0;
+  for (const radius of treeIndex.radii) widest = Math.max(widest, radius);
+  let longest = 0;
+  let coarsest = 0;
+  const active: number[] = [];
+  for (let i = 0; i < groups.length; ++i) {
+    if (!groups[i]!.length) continue;
+    active.push(i);
+    longest = Math.max(longest, limits[i]!);
+    coarsest = Math.max(coarsest, stands[i]!.solid.detail);
+  }
+  const hierarchy = active.length <= MESH_LEAF_SIZE ? undefined :
+    buildMeshQueryHierarchy(active.map((owner) => {
+      const box = boxes[owner]!;
+      const low = box.slice(0, 3);
+      const high = box.slice(3);
+      return { owner, low, high, centre: low.map((v, k) => v / 2 + high[k]! / 2) };
+    }));
   const hit = new Float64Array(3);
-  // A saved neighbour may merely have been close. Unless there was a
-  // crossing, its first intersection is still a change of the net.
-  const joined = new Set<number>();
-  for (const { on } of net.crossings) for (const a of on) for (const b of on)
-    if (a.part < b.part) joined.add(a.part * stands.length + b.part);
   const found = new Set<number>();
   const outside = new Set<number>();
   stands.forEach((part, other) => {
@@ -102,16 +146,36 @@ export function findAddedLoftJoins(
         high[a] = Math.max(high[a]!, point[a]!);
       }
     }
-    groups.forEach((ids, one) => {
-      if (!ids.length || same(one, other)) return;
+    const broad = longest + (widest + 2 * LOFT_ROOM * Math.max(detail, coarsest)) + rise;
+    const candidates: number[] = [];
+    if (hierarchy) {
+      const stack = [hierarchy];
+      while (stack.length) {
+        const node = stack.pop()!;
+        if (node.low[0]! > high[0]! + broad || node.high[0]! < low[0]! - broad ||
+          node.low[1]! > high[1]! + broad || node.high[1]! < low[1]! - broad ||
+          node.low[2]! > high[2]! + broad || node.high[2]! < low[2]! - broad) continue;
+        if (node.type === "branch") stack.push(node.left, node.right);
+        else for (const item of node.triangles) candidates.push(item.owner);
+      }
+      // The first added witness for each pair follows declaration order.
+      candidates.sort((a, b) => a - b);
+    }
+    (hierarchy ? candidates : active).forEach((one) => {
+      if (same(one, other)) return;
+      const ids = groups[one]!;
       const pair = Math.min(one, other) * stands.length + Math.max(one, other);
       if (found.has(pair)) return;
       const cell = Math.max(detail, stands[one]!.solid.detail);
       const gap = 2 * LOFT_ROOM * cell;
+      const box = boxes[one]!;
+      const maximum = limits[one]! + (widest + gap) + rise;
+      for (let a = 0; a < 3; ++a)
+        if (box[a]! > high[a]! + maximum || box[a + 3]! < low[a]! - maximum)
+          return;
       const width = treeIndex.joinWidth(one, other);
       const allowance = width + gap;
       const room = limits[one]! + allowance + rise;
-      const box = boxes[one]!;
       for (let a = 0; a < 3; ++a)
         if (
         box[a]! > high[a]! + room || box[a + 3]! < low[a]! - room
@@ -119,19 +183,49 @@ export function findAddedLoftJoins(
         return;
       const crossed = joined.has(pair);
       let rejected = outside.has(pair);
+      let pairContext: ILoftPairContext | undefined;
+      const partOne = stands[one]!;
       // A face is read once for a pair, from the first of its corners that comes near.
       const clear = new Set<number>();
+      let certifiedFace = false;
       const reachFaces = (id: number): NonNullable<ILoftAddedJoin["face"]> | null => {
+        certifiedFace = false;
         for (let k = net.graph.starts[id]!; k < net.graph.starts[id + 1]!; ++k) {
           const offset = net.graph.incident[k]!;
           if (clear.has(offset)) continue;
           clear.add(offset);
-          const cornerOf = (j: number) => {
-            const i = 3 * indices[offset + j]!;
-            return enterLoftFrame(part.frame, positions[i]!, positions[i + 1]!, positions[i + 2]!);
-          };
-          const near = reachLoftFace(part, [cornerOf(0), cornerOf(1), cornerOf(2)], allowance + rise);
-          if (near) return { ...near, offset, at: leaveLoftFrame(part.frame, ...near.at) };
+          const v0 = indices[offset]!;
+          const v1 = indices[offset + 1]!;
+          const v2 = indices[offset + 2]!;
+          const world0: readonly [number, number, number] = [positions[3 * v0]!, positions[3 * v0 + 1]!, positions[3 * v0 + 2]!];
+          const world1: readonly [number, number, number] = [positions[3 * v1]!, positions[3 * v1 + 1]!, positions[3 * v1 + 2]!];
+          const world2: readonly [number, number, number] = [positions[3 * v2]!, positions[3 * v2 + 1]!, positions[3 * v2 + 2]!];
+          const local0 = enterLoftFrame(part.frame, world0[0], world0[1], world0[2]);
+          const local1 = enterLoftFrame(part.frame, world1[0], world1[1], world1[2]);
+          const local2 = enterLoftFrame(part.frame, world2[0], world2[1], world2[2]);
+          const hitFace = reachLoftFace(part, [local0, local1, local2], allowance + rise);
+          if (!hitFace) continue;
+          pairContext ??= prepareLoftPairContext(tree, treeIndex, one, other, joined, holdMinimaOf);
+          const allowNoBridge = !unchanged && !crossed && pairContext.pureUnionPath
+            && faceOwnersKnow(owners, near, starts, count, one, other, v0, v1, v2);
+          const allowDominators = !unchanged && !crossed && pairContext.lcaType === "union";
+          if (
+            certifyLoftFaceSeparation(
+              tree,
+              pairContext,
+              partOne,
+              part,
+              [world0, world1, world2],
+              hitFace.at,
+              hitFace.distance,
+              allowNoBridge,
+              allowDominators,
+            )
+          ) {
+            certifiedFace = true;
+            continue;
+          }
+          return { ...hitFace, offset, at: leaveLoftFrame(part.frame, ...hitFace.at) };
         }
         return null;
       };
@@ -160,6 +254,11 @@ export function findAddedLoftJoins(
           && !loftWitnessInReach(exactLoftWitness(part.solid, triangle, ...point), reach);
         const face = far ? null : reachFaces(id);
         if (!face && rejected) continue;
+        if (!face && !far && certifiedFace) {
+          rejected = true;
+          outside.add(pair);
+          continue;
+        }
         const witness: ILoftAddedJoin = {
           vertex: id, owner: one, other, triangle, radius, span, width, gap, rise, reach, distance,
           near: !unchanged && !crossed && knowsPart(near, starts, id, other), joined: crossed, unchanged,
@@ -256,6 +355,25 @@ function cornerRadius(
     }
   }
   return Math.sqrt(size);
+}
+
+/** Every corner of the triangle owned by `one` must already carry `other` in its saved neighbourhood. */
+function faceOwnersKnow(
+  owners: Int32Array,
+  near: Int32Array,
+  starts: Uint32Array,
+  count: number,
+  one: number,
+  other: number,
+  v0: number,
+  v1: number,
+  v2: number,
+): boolean {
+  for (const v of [v0, v1, v2]) {
+    if (owners[v] !== one) continue;
+    if (v >= count || !knowsPart(near, starts, v, other)) return false;
+  }
+  return true;
 }
 
 function sameSource(

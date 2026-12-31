@@ -36,4 +36,14 @@ describe("zipper", () => {
     zipper(plain, [0, 1, 2], [0, third, 2 * third], [3, 4, 5], [0, third, 2 * third]);
     assert.deepEqual(shifted, plain);
   });
+
+  test("closes a ring onto a ring of one vertex with a fan", () => {
+    // The step of the single vertex onto itself would repeat an index.
+    const below: number[] = [];
+    zipper(below, [9], [0.3], [0, 1, 2], [0, third, 2 * third]);
+    assert.deepEqual(below, [9, 0, 1, 9, 1, 2, 9, 2, 0]);
+    const above: number[] = [];
+    zipper(above, [0, 1, 2], [0, third, 2 * third], [9], [0.3]);
+    assert.deepEqual(above, [0, 9, 1, 1, 9, 2, 2, 9, 0]);
+  });
 });

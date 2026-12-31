@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeRailPlatform as RailPlatform } from "../../../models/vehicles/rail/AutoMovieArchetypeRailPlatform";
+import { AutoMovieArchetypeRailPlatform } from "../../models/vehicles/rail/AutoMovieArchetypeRailPlatform";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
@@ -13,10 +13,10 @@ import { times } from "../mechanism/times";
 
 /** Declare a stretch of platform on the `+X` side of the vehicle whose place it shares. */
 export function declareRailPlatformPart(
-  params: RailPlatform.IPartParams = {},
+  params: AutoMovieArchetypeRailPlatform.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { drawings, ...stated } = params;
-  const size = sized<keyof RailPlatform.IBuild>(RailPlatform.BUILD, stated);
+  const size = sized<keyof AutoMovieArchetypeRailPlatform.IBuild>(AutoMovieArchetypeRailPlatform.BUILD, stated);
   const { height, length, depth, strip, density } = size;
   const edge: PartMeasure = plus(times(0.5, size.vehicleWidth), size.gap);
   const end: PartMeasure = times(0.5, length);
@@ -29,13 +29,13 @@ export function declareRailPlatformPart(
             "concrete",
             [edge, 0, times(-1, end)],
             [plus(edge, strip), height, end],
-            { weight },
+            { weight, color: AutoMovieArchetypeRailPlatform.COLORS.strip },
           ),
           deck: blockSolid(
             "concrete",
             [plus(edge, strip), 0, times(-1, end)],
             [plus(edge, depth), height, end],
-            { weight },
+            { weight, color: AutoMovieArchetypeRailPlatform.COLORS.deck },
           ),
         },
         sites: {

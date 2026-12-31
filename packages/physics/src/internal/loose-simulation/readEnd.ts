@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -22,6 +22,7 @@ import { squared } from "./squared";
  * root of their body, which is told.
  *
  * @param states Thirteen numbers for each rigid body.
+ * @param side Whether something that leads counts as it was before a jump at the second or as it goes on.
  */
 export function readEnd(
   one: ILooseReader,
@@ -29,13 +30,14 @@ export function readEnd(
   places: Float64Array,
   states: Float64Array,
   second: number,
+  side: "left" | "right" = "right",
 ): ILooseEndReading {
-  const end: ILooseEnd = spotEnd(given, second);
+  const end: ILooseEnd = spotEnd(given, second, side);
   const { points, weights, mover, rigid, own: at, site, made } = end;
   if (made)
-    return readMade(readEnd, one, { made, own: at }, places, states, second);
+    return readMade(readEnd, one, { made, own: at }, places, states, second, side);
   if (mover >= 0 || rigid >= 0) {
-    const frame: Float64Array = readSeat(one, end, states, second);
+    const frame: Float64Array = readSeat(one, end, states, second, side);
     return {
       place: [frame[0], frame[1], frame[2]],
       frame,
@@ -57,14 +59,15 @@ export function readEnd(
     places,
     states,
     second,
+    side,
   );
   const placed = ask(new Float64Array(own.length), { x: 0, y: 0, z: 0 });
   if (!placed && one.report.once(`site/${statement}`))
     one.report.tell("undecided", [statement, second], "matter that tells one attitude", `The points of a frame of statement ${statement} tell no single attitude at second ${second}, because they lie on one place or point straight back. It has the attitude of the root of its body then.`, "Name points that lie apart, or hold the place alone.", [statement]);
   const rotation: IAutoMovieQuaternion = placed?.at.rotation ??
-    Quaternion.normalize(Quaternion.multiply(root, rest));
+    AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(root, rest));
   const beside: IAutoMovieVector3 = offset
-    ? Quaternion.rotateVector(rotation, offset)
+    ? AutoMovieGeometryQuaternion.rotateVector(rotation, offset)
     : { x: 0, y: 0, z: 0 };
   const position: IAutoMovieVector3 = {
     x: place[0] + beside.x,

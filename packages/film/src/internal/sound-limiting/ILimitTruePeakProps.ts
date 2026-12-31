@@ -34,7 +34,9 @@ export interface ILimitTruePeakProps {
   scratch?: {
     /** Per-frame required-gain buffer, length at least `pcm.length / channels`. */
     required: Float32Array;
-    /** Look-ahead hold buffer, length at least `frames + Math.round(lookAheadSeconds * sampleRate)`. */
+    /** Release ring, length at least `1 + Math.round(lookAheadSeconds * sampleRate)`. */
     held: Float32Array;
+    /** Sliding minimum indices. Each pass starts with an empty deque. */
+    deque?: Int32Array;
   };
 }

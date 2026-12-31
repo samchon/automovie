@@ -2,6 +2,7 @@ import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/i
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
+import { sum } from "../../../internal/statement/sum";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -13,7 +14,7 @@ import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { danceWay } from "./danceWay";
 import { handAt } from "./handAt";
@@ -137,11 +138,16 @@ function stepsOf({ beat, opens, apart, beside, figures, rises = [], meter = 4, s
     const [first, ...others] = danced.map((place, index): danceWay.IStep => {
       const [to, before] = [place[person], danced[index - 1]?.[person] ?? { x: 0, z: 0, turn: 0 }];
       const side: AutoMovieBodySide = (index % 2 === 0) === (person === "a") ? "left" : "right";
-      const beatOfBar: number = ((place.n - 1) % meter) + 1;
+      const barBeat = (n: number): number => ((n - 1) % meter) + 1;
+      const beatOfBar: number = barBeat(place.n);
+      const last: IPlaces | undefined = danced[index - 1];
       const turned: number = ((((to.turn - before.turn) % 360) + 540) % 360) - 180;
       const up: boolean = rises.includes(beatOfBar);
       return {
+        until: danced[index + 2] === undefined ? null : `off beat${danced[index + 2]!.n}`,
         name: `beat${place.n}`, at: opens + (place.n - 1) * beat, side, foot: danceWay.footAt(side, to), ball: up, rises: up ? 0.032 : beatOfBar === 1 ? -0.043 : -0.022,
+        // The feet step in turn, so the one that stays is up where the beat before was one that rises.
+        bears: last !== undefined && rises.includes(barBeat(last.n)) ? "ToePads" : "Sole",
         // The body comes after the foot.
         hips: { x: before.x + LEANS * (to.x - before.x), z: before.z + LEANS * (to.z - before.z), turn: to.turn - (1 - LEANS) * turned },
       };
@@ -149,6 +155,17 @@ function stepsOf({ beat, opens, apart, beside, figures, rises = [], meter = 4, s
     return [first!, ...others];
   };
   return { a: of("a"), b: of("b") };
+}
+
+/** In these figures the leader starts left, the follower right, and the feet alternate. */
+function alternating(steps: ISteps, person: "a" | "b"): Pick<danceWay.ISteps, "opening" | "endFacing" | "steps"> {
+  const first: string = `off ${steps[0].name}`;
+  const second: string | null = steps[1] ? `off ${steps[1].name}` : null;
+  return {
+    steps,
+    opening: person === "a" ? { left: first, right: second } : { left: second, right: first },
+    endFacing: sum({ value: steps.at(-2)?.foot.turn ?? 0, factor: 0.5 }, { value: steps.at(-1)!.foot.turn ?? 0, factor: 0.5 }),
+  };
 }
 
 interface IDance {
@@ -174,7 +191,7 @@ function danced(name: string, { style, holds, offers, person, also }: IDance): I
   return companyCase(`dance-${name}`, {
     seconds: lasting + 0.5, persons: [{ id: "a", moves: true }, { id: "b", moves: true, at: { x: -2 * beside, y: 0, z: apart }, facing: 180, ...(person === undefined ? {} : { person }) }],
     does: () => [
-      ...(["a", "b"] as const).map((who) => danceWay.steps({ person: who, id: `${who} dances`, steps: steps[who], lift: 0.027, closes })),
+      ...(["a", "b"] as const).map((who) => danceWay.steps({ person: who, id: `${who} dances`, ...alternating(steps[who], who), lift: 0.027, closes })),
       ...[...holds, ...(offers === null ? [] : [["joins", joined] as const])].map(([id, held, until = lasting]) => AutoMovieMotionGrappling.hold({
         id, location: here(), from: BEGIN, holds: held, arrives: taken, loads: 0, lasts: until - 0.3 - taken, stance: UNSTATED, returns: [],
       })),
@@ -193,7 +210,7 @@ function lies(who: "a" | "b", end: string, on: string, tilt: number): AutoMovieM
 
 /** The breasts and the noses do not pass each other as long as `a` faces ahead. */
 function clear(...beats: readonly number[]): readonly IAutoMovieStagingStatement[] {
-  return beats.flatMap((n) => ["sternum", "nose"].map((site) => seen.past(onPart("b", site), onPart("a", site), AXES.ahead, `a dances/beat${n}`, { least: 0 })));
+  return beats.flatMap((n) => ["sternum", "nose"].map((site) => bodySeen.past(onPart("b", site), onPart("a", site), AXES.ahead, `a dances/beat${n}`, { least: 0 })));
 }
 
 const WALTZ: Omit<IStyle, "figures"> = { beat: 60 / 90, opens: 1, apart: 0.44, beside: 0.05, rises: [2, 3], meter: 3 };
@@ -206,10 +223,10 @@ function waltz(): IStagedCase {
     style: { ...WALTZ, figures: [BOX, ARCH] }, offers: SIDEWAYS, holds: [["frames", CLOSED, archFrom]],
     also: () => [
       propAct.brings("arches", at(STAGE_START.id, archFrom), [propAct.comes(onPart("a", "leftPalm"), over, 0.7 * WALTZ.beat, propAct.ANYHOW)], 5.2 * WALTZ.beat), ...clear(1, 2, 3, 4, 5, 6),
-      seen.past("rightHeel", "rightToePads", AXES.up, "a dances/beat3", { least: limbs.leg(0.033) }), seen.moved("crown", "a dances/beat1", "a dances/beat3", { least: limbs.leg(0.033) }, AXES.up),
-      ...[8, 9, 10, 11].map((n) => seen.past("leftPalm", onPart("b", "crown"), AXES.up, `a dances/beat${n}`, { least: 0 })),
+      bodySeen.past("rightHeel", "rightToePads", AXES.up, "a dances/beat3", { least: limbs.leg(0.033) }), bodySeen.moved("crown", "a dances/beat1", "a dances/beat3", { least: limbs.leg(0.033) }, AXES.up),
+      ...[8, 9, 10, 11].map((n) => bodySeen.past("leftPalm", onPart("b", "crown"), AXES.up, `a dances/beat${n}`, { least: 0 })),
       // Half way through, the back of `b` is toward `a`.
-      seen.past(onPart("b", "sternum"), onPart("b", "upperBack"), AXES.ahead, "a dances/beat9", { least: limbs.metre(0.08, "b") }),
+      bodySeen.past(onPart("b", "sternum"), onPart("b", "upperBack"), AXES.ahead, "a dances/beat9", { least: limbs.metre(0.08, "b") }),
     ],
   });
 }
@@ -227,9 +244,9 @@ function alone(): IStagedCase {
       arrives: 0.55, lasts: steps.at(-1)!.at - 0.6,
       hands: { left: { at: SIDEWAYS, fingers: FINGERS.eased }, right: { at: { ...limbs.reach(0.241, 0.172, 0.552), fingers: { x: -1, y: 0, z: 0.2 }, palm: AXES.back }, fingers: FINGERS.eased } },
     }],
-    back: null, stands: () => [danceWay.steps({ steps, lift: 0.027 })],
+    back: null, stands: () => [danceWay.steps({ ...alternating(steps, "a"), lift: 0.027 })],
     also: [
-      ...([["beat3", AXES.left], ["beat6", AXES.back], ["stood", AXES.ahead]] as const).map(([when, way]) => seen.past("sternum", "upperBack", way, `dances/${when}`, { least: limbs.leg(0.108) })),
+      ...([["beat3", AXES.left], ["beat6", AXES.back], ["stood", AXES.ahead]] as const).map(([when, way]) => bodySeen.past("sternum", "upperBack", way, `dances/${when}`, { least: limbs.leg(0.108) })),
     ],
   });
 }
@@ -242,8 +259,8 @@ function salsa(): IStagedCase {
   return danced("salsa", {
     style: { ...SALSA, figures: [BASIC, CROSSED] }, offers: NEARER, holds: [["frames", CLOSED, SALSA.opens + 8 * SALSA.beat]],
     also: () => [
-      ...clear(1, 2, 3, 5, 6, 7), ...([["beat2", "beat3", 1], ["beat5", "beat6", 1]] as const).map(([since, when]) => seen.moved("hips", `a dances/${since}`, `a dances/${when}`, { least: limbs.leg(0.022) })),
-      seen.past("hips", onPart("b", "hips"), AXES.ahead, "a dances/beat15", { least: limbs.metre(0.26) }),
+      ...clear(1, 2, 3, 5, 6, 7), ...([["beat2", "beat3", 1], ["beat5", "beat6", 1]] as const).map(([since, when]) => bodySeen.moved("hips", `a dances/${since}`, `a dances/${when}`, { least: limbs.leg(0.022) })),
+      bodySeen.past("hips", onPart("b", "hips"), AXES.ahead, "a dances/beat15", { least: limbs.metre(0.26) }),
     ],
   });
 }
@@ -252,7 +269,7 @@ function salsa(): IStagedCase {
 function stopped(): readonly IStagedCase[] {
   return (["finish", "close", "cut"] as const).map((ends) => danced(`salsa-stopped-${ends}`, {
     style: { ...SALSA, figures: [LEFT_BASIC, LEFT_BASIC], ...(ends === "finish" ? {} : { stops: { steps: 9, ends } }) }, offers: NEARER, holds: [["frames", CLOSED]],
-    also: () => [seen.past("sternum", "upperBack", AXES.left, "a dances/beat9", { least: limbs.leg(0.087) })],
+    also: () => [bodySeen.past("sternum", "upperBack", AXES.left, "a dances/beat9", { least: limbs.leg(0.087) })],
   }));
 }
 
@@ -269,9 +286,9 @@ function swaying(): IStagedCase {
     style: { ...SLOW, figures: [rocking(8, 90)] }, offers: null,
     holds: [["holds", [lies("a", "rightPalm", "leftKidney", 50), lies("a", "leftPalm", "rightKidney", 50), lies("b", "rightPalm", "nape", 60), lies("b", "leftPalm", "yoke", 60)]]],
     also: () => [
-      seen.past(onPart("b", "hips"), "hips", AXES.left, "a dances/stood", { least: limbs.metre(0.26) }), seen.apart("sternum", onPart("b", "sternum"), ["a dances/beat1", "a dances/beat15"], { least: limbs.metre(0.02), most: limbs.metre(0.25) }),
+      bodySeen.past(onPart("b", "hips"), "hips", AXES.left, "a dances/stood", { least: limbs.metre(0.26) }), bodySeen.apart("sternum", onPart("b", "sternum"), ["a dances/beat1", "a dances/beat15"], { least: limbs.metre(0.02), most: limbs.metre(0.25) }),
       // The arms of `b` lie over the shoulders.
-      ...SIDES.map((side) => seen.past(onPart("b", `${side}Forearm`), side === "left" ? "rightShoulderTop" : "leftShoulderTop", AXES.up, "a dances/beat1", { least: 0 })),
+      ...SIDES.map((side) => bodySeen.past(onPart("b", `${side}Forearm`), side === "left" ? "rightShoulderTop" : "leftShoulderTop", AXES.up, "a dances/beat1", { least: 0 })),
     ],
   });
 }
@@ -281,7 +298,7 @@ function cheeks(side: AutoMovieBodySide): IStagedCase {
   const cheek: AutoMovieMotionClosing.IGrip = { grip: { ...laidOn(["a", `${side}Cheek`], ["b", `${side}Cheek`]), hold: propAct.ANYHOW }, closes: null };
   return danced(`slow-${side === "left" ? "left-" : ""}cheek`, {
     style: { ...SLOW, figures: [rocking(4, 0)] }, offers: { ...NEARER, up: limbs.arm(0), ahead: limbs.arm(0.31) }, holds: [["holds", [...CLOSED, cheek]]],
-    also: () => SIDES.map((foot) => seen.moved(`${foot}Sole`, "a dances/begin", "a dances/stood", { most: limbs.leg(0.043) })),
+    also: () => SIDES.map((foot) => bodySeen.moved(`${foot}Sole`, "a dances/begin", "a dances/stood", { most: limbs.leg(0.043) })),
   });
 }
 

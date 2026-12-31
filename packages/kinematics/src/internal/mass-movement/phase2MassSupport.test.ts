@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -155,7 +155,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       }),
       undefined,
     );
-    const tiltedNormal = V.normalize({ x: 0.2, y: 0.98, z: 0 });
+    const tiltedNormal = AutoMovieGeometryVector3.normalize({ x: 0.2, y: 0.98, z: 0 });
     assert.equal(
       measureFlatSupport({
         ...question,
@@ -163,7 +163,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
           { ...lowFloor, normal: tiltedNormal },
           { ...highStep, normal: tiltedNormal },
         ],
-        force: V.scale(tiltedNormal, 200),
+        force: AutoMovieGeometryVector3.scale(tiltedNormal, 200),
       }),
       undefined,
     );
@@ -1194,14 +1194,13 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       1e-4,
       false,
     );
-    if (finite4095Region !== undefined) {
-      assert.equal(finite4095Region.bears, true);
-      const at5000 = measureRegionReserve(finite4095Region, { x: 0, z: 5000 }, 1e-6);
-      assert.ok(
-        at5000.reserve < 0 && Math.abs(at5000.reserve + 905) <= 2,
-        `3-contact 2^-59/-2^-48 region must cap at z=4095 (reserve ~-905 at z=5000), got ${at5000.reserve}`,
-      );
-    }
+    assert.ok(finite4095Region, "the finite support must have a resolved boundary");
+    assert.equal(finite4095Region.bears, true);
+    const at5000 = measureRegionReserve(finite4095Region, { x: 0, z: 5000 }, 1e-6);
+    assert.ok(
+      at5000.reserve < 0 && Math.abs(at5000.reserve + 905) <= 2,
+      `3-contact 2^-59/-2^-48 region must cap at z=4095 (reserve ~-905 at z=5000), got ${at5000.reserve}`,
+    );
 
     // Improvement #4: findBoundedFeasiblePlace certifies infeasible sliding via Farkas dual
     // lower bound and validates feasible witnesses far outside the initial box.
@@ -1304,14 +1303,13 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       curvedTol,
       false,
     );
-    if (curvedRegion !== undefined) {
-      assert.equal(curvedRegion.bears, true);
-      const maxX: number = Math.max(...curvedRegion.corners.map(({ x }) => x));
-      assert.ok(
-        Math.abs(maxX - 4001) <= 1e-3,
-        `expected curved far region reaching ~4001, got ${maxX}`,
-      );
-    }
+    assert.ok(curvedRegion, "the curved support must have a resolved boundary");
+    assert.equal(curvedRegion.bears, true);
+    const maxX: number = Math.max(...curvedRegion.corners.map(({ x }) => x));
+    assert.ok(
+      Math.abs(maxX - 4001) <= 1e-3,
+      `expected curved far region reaching ~4001, got ${maxX}`,
+    );
   });
 
   test("Multi-level parallel frictional witness matches Clarabel across feasible/infeasible wrenches, twists, leans, heights, and scales with 0 LPs", (): void => {
@@ -1659,7 +1657,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
           { x: -0.3, y: 0, z: 0.2 },
         ],
         habit: null,
-        normal: V.normalize({ x: 0.1, y: 0.99, z: 0 }),
+        normal: AutoMovieGeometryVector3.normalize({ x: 0.1, y: 0.99, z: 0 }),
         friction: 0.5,
         most: null,
         pull: 0,
@@ -1675,7 +1673,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
           { x: 0.2, y: 0.35, z: 0.2 },
         ],
         habit: null,
-        normal: V.normalize({ x: -0.1, y: 0.99, z: 0 }),
+        normal: AutoMovieGeometryVector3.normalize({ x: -0.1, y: 0.99, z: 0 }),
         friction: 0.5,
         most: null,
         pull: 0,
@@ -1729,7 +1727,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
         relation: 0,
         corners: [{ x: -0.4, y: 0, z: 0 }],
         habit: null,
-        normal: V.normalize({ x: 0.25, y: 0.96, z: 0 }),
+        normal: AutoMovieGeometryVector3.normalize({ x: 0.25, y: 0.96, z: 0 }),
         friction: 0.6,
         most: null,
         pull: 0,
@@ -1740,7 +1738,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
         relation: 1,
         corners: [{ x: 0.4, y: 0.3, z: 0 }],
         habit: null,
-        normal: V.normalize({ x: -0.25, y: 0.96, z: 0 }),
+        normal: AutoMovieGeometryVector3.normalize({ x: -0.25, y: 0.96, z: 0 }),
         friction: 0.6,
         most: null,
         pull: 0,

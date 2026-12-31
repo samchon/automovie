@@ -4,7 +4,7 @@
  * A step of an algorithm that asks the host once is counted here without a counter in it.
  */
 export function watchMath(
-  name: "ceil" | "max" | "trunc",
+  name: "ceil" | "floor" | "max" | "trunc",
   act: () => void,
 ): readonly (readonly number[])[] {
   const own: (...values: number[]) => number = Math[name];

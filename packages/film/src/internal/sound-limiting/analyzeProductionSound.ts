@@ -3,9 +3,12 @@ import type {
   IAutoMovieProductionSoundAnalysis,
   IAutoMovieProductionSoundEvent,
   IAutoMovieProductionSoundPlan,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
-import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
+import { measureLoudnessState } from "../loudness-metering/measureLoudnessState";
+import { pushLoudnessSamples } from "../loudness-metering/pushLoudnessSamples";
+import { withLoudnessMeter } from "../loudness-metering/withLoudnessMeter";
 import type { ISoundSampleClock } from "../sound-rendering/ISoundSampleClock";
 
 /**
@@ -25,6 +28,7 @@ export function analyzeProductionSound(
     IAutoMovieLoudnessMeter.IMeasurement,
     "integratedLufs" | "truePeakDbtp"
   >,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieProductionSoundAnalysis {
   const { channels }: IAutoMovieProductionSoundPlan = plan;
   const sampleFrames: number = Math.floor(pcm.length / channels);
@@ -64,6 +68,8 @@ export function analyzeProductionSound(
   let clipping: number = 0;
   let longestSilence: number = 0;
   let silence: number = 0;
+  work?.debit("operations", sampleFrames * channels);
+  work?.debit("traversed", sampleFrames * channels * pcm.BYTES_PER_ELEMENT);
   for (
     let frame: number = 0, base: number = 0;
     frame < sampleFrames;
@@ -101,12 +107,18 @@ export function analyzeProductionSound(
   }
   let measured: typeof measuredMaster = measuredMaster;
   if (measured === undefined) {
-    const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(
+    measured = withLoudnessMeter(
       plan.layout?.speakers ?? channels,
       plan.sampleRate,
+      true,
+      work,
+      (state) => {
+        work?.debit("operations", pcm.length);
+        work?.debit("traversed", pcm.byteLength);
+        pushLoudnessSamples(state, pcm);
+        return measureLoudnessState(state, true);
+      },
     );
-    meter.push(pcm);
-    measured = meter.measure();
   }
   const { numerator, denominator } = clock.frameRate;
   return {

@@ -1,11 +1,11 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
@@ -21,20 +21,24 @@ import { readLinkFrame } from "./readLinkFrame";
 export function readMassCentre(
   parts: readonly IMassPart[],
   placing: IBodyPlacing,
-): IAutoMovieStagingResult<{ readonly mass: number; readonly centre: Vector }> {
-  const mass: number = parts.reduce((sum, one) => sum + one.mass, 0);
-  let centre: Vector = { x: 0, y: 0, z: 0 };
+  mass = parts.reduce((sum, one) => sum + one.mass, 0),
+): IAutoMovieStagingResult<{ readonly mass: number; readonly centre: IAutoMovieVector3 }> {
+  const sweeps = new Map<number, AutoMovieKinematicsTreeSweep.ISweep>();
+  let centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const { body, link, mass: own, at } of parts) {
-    const placed: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = placing.now(
-      body,
-    );
-    if (!placed.success) return placed;
+    let sweep = sweeps.get(body);
+    if (sweep === undefined) {
+      const placed = placing.now(body);
+      if (!placed.success) return placed;
+      sweep = placed.value;
+      sweeps.set(body, sweep);
+    }
     const { position, rotation }: IAutoMovieRigidTransform = readLinkFrame(
-      placed.value.frames,
+      sweep.frames,
       link,
     );
     centre =
-      V.addScaled(centre, V.add(position, Q.rotateVector(rotation, at.position)), own / mass);
+      AutoMovieGeometryVector3.addScaled(centre, AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, at.position)), own / mass);
   }
   return { success: true, value: { mass, centre } };
 }

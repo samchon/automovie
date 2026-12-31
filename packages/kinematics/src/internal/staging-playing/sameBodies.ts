@@ -6,8 +6,15 @@ import type {
 
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import { solidGroups } from "../movement-plan/solidGroups";
 import { sameInput } from "../span-recalling/sameInput";
+import { DEFAULT_RANKS } from "../staging-reading/DEFAULT_RANKS";
+import { changedBoundaries } from "./changedBoundaries";
+import { intersectsCuts } from "./intersectsCuts";
+import { movingOf } from "./movingOf";
+import { sameBindings } from "./sameBindings";
 import { sameDeclaration } from "./sameDeclaration";
+import { sameFittings } from "./sameFittings";
 
 /**
  * Find the bodies that two editions of a staging move in the same way.
@@ -16,10 +23,11 @@ import { sameDeclaration } from "./sameDeclaration";
  * in the same way when everything that is said of it is the same to the last bit, its seconds included, and
  * comes in the same order. Nothing in the one edition can then lead to another answer than in the other one.
  *
- * Where a clearance holds between all bodies they all hang together, so none is found. Things that move by
- * themselves are never found.
+ * A shared clearance reopens every possible participant, except a body
+ * whose solid lifetime is isolated in both editions. Loose runs also reopen.
  *
  * @param open Ids of the bodies that count as changed.
+ * @param together Owners of a finding that can only be moved as a whole.
  * @returns Their numbers in the edition after, with those of the bodies that stand still. Empty when nothing
  *   that moves is among them.
  */
@@ -27,13 +35,10 @@ export function sameBodies(
   before: Plan,
   after: Plan,
   open: Iterable<string>,
+  together: readonly (readonly string[])[] = [],
 ): ReadonlySet<number> {
   const none: ReadonlySet<number> = new Set();
-  if (
-    after.staging.staging.clearance !== null ||
-    !sameInput(rulesOf(before), rulesOf(after))
-  )
-    return none;
+  if (!sameInput(rulesOf(before), rulesOf(after))) return none;
   const [old, now]: readonly IStated[][] = [before, after].map(readStatements);
   const moving: ReadonlySet<string> = new Set([
     ...movingOf(before),
@@ -45,6 +50,14 @@ export function sameBodies(
       requests.flatMap(({ members }) => members.map(({ part }) => staging.bodies[part.body]!.id)),
     ),
   ]);
+  if (after.staging.staging.clearance !== null)
+    for (const { staging, schedule } of [before, after]) {
+      const groups = solidGroups(staging, schedule.seconds);
+      if (groups.length < 2) return none;
+      const alone = new Set(groups.flatMap((group) => group.length === 1 ? group : []));
+      for (const [body, { id }] of staging.bodies.entries())
+        if (!alone.has(body)) changed.add(id);
+    }
 
   const bodies: ReadonlyMap<string, number> = new Map(
     before.staging.bodies.map(({ id }, body) => [id, body]),
@@ -55,9 +68,14 @@ export function sameBodies(
   if (bodies.size !== before.staging.bodies.length || kept.size !== after.staging.bodies.length)
     return none;
   for (const id of bodies.keys()) if (!kept.has(id)) changed.add(id);
+  // The mass solver and the rate limits divide a body's life at the
+  // shared phase boundaries, even those declared by another body.
+  const cuts: readonly number[] = changedBoundaries(before.schedule, after.schedule);
   for (const [number, { id }] of after.staging.bodies.entries()) {
     const earlier: number | undefined = bodies.get(id);
-    if (earlier === undefined || !isSameBody(before, earlier, after, number))
+    const { from, to } = after.staging.bodies[number]!;
+    if (earlier === undefined || !isSameBody(before, earlier, after, number) ||
+      (moving.has(id) && intersectsCuts(cuts, after.schedule.seconds[from]!, after.schedule.seconds[to]!)))
       changed.add(id);
   }
 
@@ -155,6 +173,40 @@ export function sameBodies(
   for (const { id } of after.staging.bodies)
     follow("body", [id], bodies.get(id) ?? 0);
 
+  // Default ordinal ranks shift when another group's statements move before this one.
+  // Keep a group only when its own statement rank preorder (strict order and ties) is identical.
+  const groupRanks = new Map<string, { readonly before: number; readonly after: number }[]>();
+  for (const one of now!) {
+    const earlier: IStated | undefined = known.get(one.name);
+    if (earlier === undefined) continue;
+    const oldRank = before.staging.statements[earlier.number]!.rank;
+    const newRank = after.staging.statements[one.number]!.rank;
+    if (oldRank === null || newRank === null) continue;
+    for (const group of new Set(one.named.filter((id) => moving.has(id)).map(groupOf))) {
+      let list = groupRanks.get(group);
+      if (list === undefined) {
+        list = [];
+        groupRanks.set(group, list);
+      }
+      list.push({ before: oldRank, after: newRank });
+    }
+  }
+  for (const [group, list] of groupRanks) {
+    if (anew.has(group) || list.every((pair) => pair.before === pair.after)) continue;
+    list.sort((a, b) => a.before - b.before || a.after - b.after);
+    for (let i: number = 1; i < list.length; ++i) {
+      const prev = list[i - 1]!;
+      const curr = list[i]!;
+      if (
+        (prev.before < curr.before) !== (prev.after < curr.after) ||
+        (prev.before === curr.before) !== (prev.after === curr.after)
+      ) {
+        anew.add(group);
+        break;
+      }
+    }
+  }
+
   // A start in another body's frame reads that body even in the absence
   // of a statement. Follow both editions toward the reader only. A fixed
   // body can itself start on a carrier and give that place to a group.
@@ -173,6 +225,18 @@ export function sameBodies(
         else link(groupOf(carrier.id), id);
       }
     }
+  // A finding can span several independent groups. If one owner opens,
+  // all its other owners and any groups reading them must open as well.
+  for (const ids of together) {
+    if (ids.length < 2) continue;
+    const first = groupOf(ids[0]!);
+    for (let i = 1; i < ids.length; ++i) {
+      const other = groupOf(ids[i]!);
+      if (other === first) continue;
+      link(first, other);
+      link(other, first);
+    }
+  }
   for (const source of anew)
     for (const target of readers.get(source) ?? []) anew.add(groupOf(target));
 
@@ -222,16 +286,6 @@ function readStatements({ staging, reads }: Plan): IStated[] {
   });
 }
 
-/** Ids of the bodies that move. One that is fixed moves where a statement states, moves or pushes it. */
-function movingOf({ staging, reads }: Plan): readonly string[] {
-  const stated: ReadonlySet<number> = new Set(
-    reads.statements.flatMap(({ changes }) => Array.from(changes)),
-  );
-  return staging.bodies.flatMap(
-    ({ id, fixed }, body) => (fixed && !stated.has(body) ? [] : [id]),
-  );
-}
-
 /** What holds for the whole staging. */
 function rulesOf({ staging: { staging } }: Plan): unknown {
   const { tolerance, gravity, clearance } = staging;
@@ -248,18 +302,20 @@ function isSameBody(
     one.staging.bodies[first]!,
     other.staging.bodies[last]!,
   ];
-  const { rig, from, to, ...rest } = a!;
-  const { rig: rigNow, from: begins, to: ends, ...now } = b!;
+  const { rig, from, to, pickup, fittings, ...rest } = a!;
+  const { rig: rigNow, from: begins, to: ends, pickup: picked, fittings: fitted, ...now } = b!;
   // The same numeric slot can name a different carrier after a reorder.
+  if (!sameFittings(one, fittings, other, fitted)) return false;
   const frame = rest.start?.in;
   if (frame && frame.type !== "derived" && frame.body !== -1 &&
       one.staging.bodies[frame.body]?.id !== other.staging.bodies[frame.body]?.id)
     return false;
+  // A matching digest narrows the comparison. An independent admission
+  // must still describe the same limits, solids and coordinate order.
   return (rig === rigNow ||
-    (rig.digest !== "" &&
-    rig.digest === rigNow.digest)) &&
+    (rig.digest !== "" && rig.digest === rigNow.digest && sameInput(rig, rigNow))) &&
     sameInput(rest, now) &&
-    isSameTime(one, [from, to], other, [begins, ends]);
+    isSameTime(one, [from, to, pickup ?? -1], other, [begins, ends, picked ?? -1]);
 }
 
 function isSameStatement(
@@ -272,9 +328,27 @@ function isSameStatement(
     one.staging.statements[first]!,
     other.staging.statements[last]!,
   ];
-  return sameDeclaration(a!, b!) &&
+  const sameDecl: boolean =
+    sameDeclaration(a!, b!) ||
+    (isDefaultOrdinalRank(a!) &&
+      isDefaultOrdinalRank(b!) &&
+      Object.is(a!.materialFriction, b!.materialFriction) &&
+      sameInput(a!.statement, b!.statement, "declaration"));
+  return sameDecl &&
+    sameBindings(one, a!, other, b!) &&
+    a!.moments.length === b!.moments.length && a!.cuts.length === b!.cuts.length &&
     isSameTime(one, momentsOf(a!), other, momentsOf(b!)) &&
     sameInput(one.opened.get(first), other.opened.get(last));
+}
+
+function isDefaultOrdinalRank(one: IAutoMovieResolvedStatement): boolean {
+  const { statement, rank } = one;
+  return (
+    rank !== null &&
+    rank >= DEFAULT_RANKS.other &&
+    (statement.type === "goal" || statement.type === "path" || statement.type === "keys") &&
+    statement.rank === undefined
+  );
 }
 
 function momentsOf(

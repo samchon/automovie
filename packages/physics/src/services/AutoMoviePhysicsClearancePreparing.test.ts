@@ -1,4 +1,4 @@
-import type { IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieRigSolid, IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieStagingResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -19,6 +19,38 @@ describe("Solids that are asked for distances", (): void => {
     const [cx = 0, cy = 0, cz = 0, radius = 0] = balls.subarray(4 * link, 4 * link + 4);
     return Math.hypot(x - cx, y - cy, z - cz) <= radius + 1e-12;
   };
+
+  test("restores the original hierarchy after replacing one immutable selection", () => {
+    const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+    const mesh = surface(CORNERS, SIDES, true);
+    const links = alone(mesh);
+    const first = select({ links });
+    assert.ok(first.success);
+    for (const changed of [surface(CORNERS, [0, 1, 9], true), mesh]) {
+      const result = select({ links: alone(changed) });
+      assert.deepEqual(result, prepare(alone(structuredClone(changed))));
+      assert.equal(result.success, changed === mesh);
+      if (changed === mesh) {
+        assert.deepEqual(result, first);
+        assert.equal(result.value.trees[0]![0], first.value.trees[0]![0]);
+      }
+    }
+  });
+
+  test("refreshes a reused list before evicting the least recent selection", () => {
+    const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+    const mesh = surface(CORNERS, SIDES, true);
+    const make = () => ({ links: [{ parent: -1, line: null, solids: [mesh, mesh] }] });
+    const hot = make();
+    const cold = make();
+    const first = select(hot).value.links[0]!.solids;
+    const second = select(cold).value.links[0]!.solids;
+    for (let i = 0; i < 254; ++i) select(make());
+    assert.equal(select(hot).value.links[0]!.solids, first);
+    select(make());
+    assert.equal(select(hot).value.links[0]!.solids, first);
+    assert.notEqual(select(cold).value.links[0]!.solids, second);
+  });
 
   test("selections prepare each immutable shape once and repeat faults in request order", () => {
     const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
@@ -84,6 +116,42 @@ describe("Solids that are asked for distances", (): void => {
     assert.ok(prepared.success);
     const [cores, trees] = [prepared.value.cores[0], prepared.value.trees[0]];
     assert.ok(cores?.[0] && cores[1] === null && trees?.[0] === null && trees[1]);
+  });
+
+  test("a translated partial rule keeps the covered triangles and reports every missing area in order", () => {
+    for (const x of [100000, 0, -100000]) {
+      const square = (low: number, high: number) => [
+        { x: x + low, z: low }, { x: x + high, z: low },
+        { x: x + high, z: high }, { x: x + low, z: high },
+      ];
+      const solid: IAutoMovieRigSolid = {
+        kind: "terrain", id: "half", material: "earth",
+        ground: {
+          kind: "ground", spaceId: "field", surfaceId: "field", key: "field",
+          boundary: square(0, 1), holes: [square(0.125, 0.375)], depth: 0.25,
+          rule: {
+            kind: "graded", extent: { x, z: 0, width: 0.5, depth: 1 },
+            relief: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 },
+            beds: [], tolerance: 0.01,
+          },
+        },
+      };
+      const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+      for (const n of [2, 4]) {
+        const links: AutoMoviePhysicsClearancePreparing.ILink[] = Array.from(
+          { length: n }, (): AutoMoviePhysicsClearancePreparing.ILink => ({ parent: -1, line: null, solids: [solid] }),
+        );
+        const result = select({ links });
+        assert.equal(result.success, false, String(x));
+        assert.deepEqual(result.errors.map((error) => error.segments),
+          links.map((_, i) => ["links", i, "solids", 0]));
+        for (const [i, error] of result.errors.entries()) {
+          assert.equal(result.value.faults[i], error.reason);
+          assert.ok(result.value.trees[i]?.[0]);
+          assert.equal(error.value, 0.5);
+        }
+      }
+    }
   });
 
   test("a ground that is no plane becomes triangles, and one that its rule covers in part has that part", (): void => {
@@ -193,6 +261,23 @@ describe("Solids that are asked for distances", (): void => {
     assert.deepEqual(faults.map((fault) => fault !== null), [false, false, false, false, true, false]);
   });
 
+  test("joining an edited part and restoring it agrees with fresh combined preparation", () => {
+    const left = alone(surface(CORNERS, SIDES, true));
+    const right = alone(surface(CORNERS.map((v) => v * 3), SIDES, true));
+    const broken = alone(surface(CORNERS, [0, 1, 9], true));
+    const parts = [prepare(left).value, prepare(right).value];
+    const original = parts[1]!;
+    const first = AutoMoviePhysicsClearancePreparing.join({ parts });
+    for (const replacement of [broken, right]) {
+      parts[1] = replacement === right ? original : prepare(replacement).value;
+      const joined = AutoMoviePhysicsClearancePreparing.join({ parts });
+      assert.deepEqual(joined, prepare(structuredClone([...left, ...replacement])).value);
+      assert.equal(joined.faults[0], null);
+      assert.equal(joined.faults[1] === null, replacement === right);
+      if (replacement === right) assert.deepEqual(joined, first);
+    }
+  });
+
   test("enclosing balls rescale linearly with length units", (): void => {
     const scale: number = 3.5;
     const base = prepare([
@@ -224,5 +309,99 @@ describe("Solids that are asked for distances", (): void => {
     assert.ok(base.success && scaled.success);
     for (let i: number = 0; i < 4; ++i)
       assert.ok(Math.abs(scaled.value.balls[i]! - base.value.balls[i]! * scale) < 1e-11);
+  });
+
+  test("skips cross-call retention maps on one-shot prepare, bounds selection cache, and joins without re-reading solids", (): void => {
+    const OrigMap = globalThis.Map;
+    for (const count of [8, 16]) {
+      const solids: AutoMoviePhysicsClearancePreparing.ILink["solids"][number][] = [];
+      let transformReads: number = 0;
+      for (let i: number = 0; i < count; ++i) {
+        const tf = at(i * 0.5, 0, 0);
+        solids.push({
+          kind: "sphere",
+          id: `s-${count}-${i}`,
+          material: "stone",
+          radius: 0.2,
+          get transform() {
+            ++transformReads;
+            return tf;
+          },
+        });
+      }
+      const links: AutoMoviePhysicsClearancePreparing.ILink[] = solids.map((s) => ({
+        parent: -1,
+        line: null,
+        solids: [s],
+      }));
+
+      // One-shot prepare allocates at most 1 local deduplication Map (never 4 cross-call retention Maps).
+      let oneShotMaps: number = 0;
+      (globalThis as { Map: typeof Map }).Map = new Proxy(OrigMap, {
+        construct(target, argArray, newTarget) {
+          ++oneShotMaps;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      let oneShot: ReturnType<typeof prepare>;
+      try {
+        oneShot = prepare(links);
+      } finally {
+        (globalThis as { Map: typeof Map }).Map = OrigMap;
+      }
+      assert.ok(oneShot.success);
+      assert.ok(oneShotMaps <= 1, `N=${count}: one-shot prepare allocated ${oneShotMaps} Maps`);
+      const readsAfterFirst: number = transformReads;
+      assert.ok(readsAfterFirst > 0);
+
+      // join() reuses already-prepared parts with 0 solid transform re-reads vs fresh prepare().
+      const partA = prepare(links.slice(0, count / 2));
+      const partB = prepare(links.slice(count / 2));
+      assert.ok(partA.success && partB.success);
+      const readsBeforeJoin: number = transformReads;
+      const joined = AutoMoviePhysicsClearancePreparing.join({ parts: [partA.value, partB.value] });
+      assert.equal(transformReads, readsBeforeJoin, `N=${count}: join must read 0 solid transforms`);
+      assert.equal(joined.links.length, count);
+
+      // prepareSelections() skips solid rebuilds on repeated selections vs fresh prepare() control.
+      const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+      const firstSel = select({ links });
+      assert.ok(firstSel.success);
+      const readsAfterSel1: number = transformReads;
+      const secondSel = select({ links });
+      assert.ok(secondSel.success);
+      assert.equal(transformReads, readsAfterSel1, `N=${count}: cached selection must perform 0 rebuilds`);
+    }
+
+    // Bounded retention eviction: pushing > 1024 distinct solids evicts the oldest cached entry.
+    const bounded = AutoMoviePhysicsClearancePreparing.prepareSelections();
+    let firstSolidReads: number = 0;
+    const tf0 = at(0, 0, 0);
+    const firstSolid: AutoMoviePhysicsClearancePreparing.ILink["solids"][number] = {
+      kind: "sphere",
+      id: "evict-0",
+      material: "stone",
+      radius: 0.1,
+      get transform() {
+        ++firstSolidReads;
+        return tf0;
+      },
+    };
+    bounded({ links: [{ parent: -1, line: null, solids: [firstSolid] }] });
+    const afterFirst: number = firstSolidReads;
+    assert.ok(afterFirst > 0);
+    // Repeated immediately -> cached (0 extra reads).
+    bounded({ links: [{ parent: -1, line: null, solids: [firstSolid] }] });
+    assert.equal(firstSolidReads, afterFirst);
+    // Insert 1030 distinct solids to overflow MAX_KNOWN_SOLIDS / MAX_SINGLE_LISTS (1024).
+    const flood: AutoMoviePhysicsClearancePreparing.ILink[] = Array.from({ length: 1030 }, (_, i) => ({
+      parent: -1,
+      line: null,
+      solids: [{ kind: "sphere" as const, id: `flood-${i}`, material: "stone", radius: 0.1, transform: at(i, 0, 0) }],
+    }));
+    bounded({ links: flood });
+    // Re-querying firstSolid with a fresh wrapper array proves eviction took place.
+    bounded({ links: [{ parent: -1, line: null, solids: [firstSolid] }] });
+    assert.ok(firstSolidReads > afterFirst, "selection preparer must evict oldest entries past cap");
   });
 });

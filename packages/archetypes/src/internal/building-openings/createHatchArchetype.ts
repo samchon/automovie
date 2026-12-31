@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import type { AutoMovieArchetypeHatch } from "../models/architecture/building/AutoMovieArchetypeHatch";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { HATCH_BANDS } from "./HATCH_BANDS";
 import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";

@@ -7,6 +7,7 @@ import type {
   IAutoMovieGarmentCut,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanParameters,
+  IAutoMovieModelProducts,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -21,10 +22,24 @@ const minimalAuthor: IAutoMovieHumanParameters = {
   body: { anatomy: { sex: "female", stature: 1650 } },
   head: HUMAN_TEST_PEOPLE.averageWoman.params.head,
 };
+// Closed outward-wound box (0.12 m × 1.65 m × 0.20 m, waist girth 0.64 m) inside the garments.
+const HALF_X: number = 0.06;
+const HALF_Z: number = 0.10;
+const HEIGHT: number = 1.65;
 const wearer: IAutoMovieDressingSurface = {
   type: "surface",
-  positions: new Float32Array([0, 0, 0, 0.1, 0, 0, 0, 0.1, 0]),
-  indices: [0, 1, 2],
+  positions: new Float32Array([
+    -HALF_X, 0, -HALF_Z, HALF_X, 0, -HALF_Z, HALF_X, 0, HALF_Z, -HALF_X, 0, HALF_Z,
+    -HALF_X, HEIGHT, -HALF_Z, HALF_X, HEIGHT, -HALF_Z, HALF_X, HEIGHT, HALF_Z, -HALF_X, HEIGHT, HALF_Z,
+  ]),
+  indices: [
+    0, 1, 2, 0, 2, 3,
+    4, 6, 5, 4, 7, 6,
+    1, 5, 6, 1, 6, 2,
+    0, 3, 7, 0, 7, 4,
+    3, 2, 6, 3, 6, 7,
+    0, 4, 5, 0, 5, 1,
+  ],
   joints: {
     neck: { x: 0, y: 1.42, z: 0 },
     leftUpperArm: { x: 0, y: 1.37, z: 0.19 },
@@ -80,6 +95,9 @@ test("resolved body girths let a person who omits arm, hand and knee girths wear
         by: [region.name === "chest" ? outfit === "coat" ? "shirt" : outfit : "trousers"],
       }),
     ));
+    for (const layer of dressing.layers.slice(1)) {
+      assert.ok("type" in layer.at && layer.at.type === "joint" && layer.at.name === "neck", layer.id);
+    }
   }
 });
 
@@ -95,24 +113,50 @@ const taken: AutoMovieHumanGarmentWearer.IMeasurement = {
 function cut(index: number): IAutoMovieGarmentCut {
   const dressing: IAutoMovieDressing =
     declareHumanOutfit(wearer, taken, humanBodyAnatomyResolve(minimalAuthor), "hoodie", minimalAuthor.head.circumference);
-  const { garment, id }: IAutoMovieDressing.ILayer = dressing.layers[index]!;
-  assert.ok(garment.type === "garment");
+  const layer: IAutoMovieDressing.ILayer = dressing.layers[index]!;
+  assert.ok(layer.garment.type === "garment");
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    return takeHumanProduct(id, compiler.model.product(garment, { type: "cut" }), true);
+    const layers: IAutoMovieModelProducts["layers"] = takeHumanProduct(
+      layer.id,
+      compiler.model.product({ ...dressing, layers: [layer], coverage: undefined }, { type: "layers" }),
+      true,
+    );
+    return layers[0]!.cut;
   } finally {
     compiler.close();
   }
 }
 
-test("a pullover passes the measured head independently of the neck", (): void => {
-  const { solution }: IAutoMovieGarmentCut = cut(1);
+test("a pullover passes the measured head independently of the neck and uses symbolic wearer landmarks", (): void => {
+  const dressing: IAutoMovieDressing =
+    declareHumanOutfit(wearer, taken, humanBodyAnatomyResolve(minimalAuthor), "hoodie", minimalAuthor.head.circumference);
+  const { garment } = dressing.layers[1]!;
+  assert.ok(garment.type === "garment");
   const head: number = minimalAuthor.head.circumference / 1000;
+  assert.equal(garment.figures?.find(({ id }) => id === "head")?.value, head);
+  assert.ok(garment.figures?.some(({ id }) => id === "anchor.drop"));
+  const serialized: string = JSON.stringify(garment.figures);
+  assert.ok(serialized.includes('"type":"wearerJoint"'));
+  assert.ok(serialized.includes('"type":"wearerDistance"'));
+  const { solution }: IAutoMovieGarmentCut = cut(1);
   assert.equal(solution.head, head);
   assert.ok(solution["left.hoodBase"]! + solution["right.hoodBase"]! >= head);
 });
 
-test("trousers take up the excess at the back and leave a wider front waist undarted", (): void => {
+test("trousers take up the excess at the back, leave a wider front waist undarted, and use symbolic leg landmarks", (): void => {
+  const dressing: IAutoMovieDressing =
+    declareHumanOutfit(wearer, taken, humanBodyAnatomyResolve(minimalAuthor), "hoodie", minimalAuthor.head.circumference);
+  const { garment } = dressing.layers[0]!;
+  assert.ok(garment.type === "garment");
+  const serialized: string = JSON.stringify(garment.figures);
+  assert.ok(serialized.includes('"joint":"leftLowerLeg"'));
+  assert.ok(serialized.includes('"joint":"leftFoot"'));
+  for (const side of ["left", "right"]) {
+    assert.ok(garment.figures?.some(({ id }) => id === `${side}.front.intake`));
+    assert.ok(garment.figures?.some(({ id }) => id === `${side}.back.intake`));
+    assert.ok(garment.limits?.filter(({ path }) => path.startsWith("darts[") && !path.endsWith(".quarter")).every(({ when }) => when?.positive === true));
+  }
   const { solution }: IAutoMovieGarmentCut = cut(0);
   for (const side of ["left", "right"]) {
     assert.equal(solution[`${side}.front.reach`], solution[`${side}.front.waistArc`]);

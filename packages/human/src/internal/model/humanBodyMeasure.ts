@@ -11,15 +11,13 @@ import type {
 import { humanFootPlacesAnkle } from "../foot/foot-places/humanFootPlacesAnkle";
 import { humanMassFromBmi } from "../measure-estimate/humanMassFromBmi";
 import { HUMAN_PARAMETER_FIELDS } from "../parameter-resolution/HUMAN_PARAMETER_FIELDS";
-import type { IHumanParameterMeasure } from "../parameter-resolution/IHumanParameterMeasure";
-import type { IHumanParameterRange } from "../parameter-resolution/IHumanParameterRange";
 import { estimateHumanBody } from "../parameter-resolution/estimateHumanBody";
-import { humanParameterDomain } from "../parameter-resolution/humanParameterDomain";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
 import type { HumanMeasureOf } from "./HumanMeasureOf";
 import type { IHumanMeasure } from "./IHumanMeasure";
 import type { IHumanStandingPositions } from "./IHumanStandingPositions";
+import { admitHumanMeasure } from "./admitHumanMeasure";
 import type { humanMeasureInput } from "./humanMeasureInput";
 import { humanMeasurePlaces } from "./humanMeasurePlaces";
 import { humanObservationFrame } from "./humanObservationFrame";
@@ -70,11 +68,12 @@ export function humanBodyMeasure(
       if (errors.length) return { success: false, value: null, errors };
       return checked(input.name, standing(measure, { centres, tips }), errors);
     }
+    case "measured":
+      return checked(input.name, metres(HUMAN_MEASURES[input.name].reading, input.value), errors);
     case "tape": {
       const { field: key, reading }: IHumanMeasure.ITape = HUMAN_MEASURES[input.name];
-      const { [key]: stated, ...others } = input.anatomy;
-      const direct: number | undefined = admit(
-        stated,
+      const direct: number | undefined = admitHumanMeasure(
+        input.anatomy[key],
         HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields[key],
         "$.body.anatomy." + key,
         warnings,
@@ -84,6 +83,8 @@ export function humanBodyMeasure(
       let reason: string = "No survey prior.";
       if (input.prior) {
         warnings.push(...disagreement(input.massKg, input.prior));
+        const others = { ...input.anatomy };
+        delete others[key];
         const result = estimateHumanBody(others, input.prior, undefined, key);
         const prediction = result.value.inferred[0];
         if (!result.success && prediction)
@@ -109,7 +110,7 @@ export function humanBodyMeasure(
       const { field, reading }: IHumanMeasure.IHead = HUMAN_MEASURES[input.name];
       const path: string = "$.parameters.head." + field;
       const value: number | undefined =
-        admit(
+        admitHumanMeasure(
           input.value,
           HUMAN_PARAMETER_FIELDS.head.fields[field],
           path,
@@ -135,7 +136,7 @@ export function humanBodyMeasure(
     }
     case "mass": {
       const stature: number | undefined =
-        admit(
+        admitHumanMeasure(
           input.stature,
           HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields.stature,
           "$.body.anatomy.stature",
@@ -209,29 +210,6 @@ function standing(
   return sum / paths.length;
 }
 
-/** A stated number as its field admits it, or `undefined` where nothing usable is stated. */
-function admit(
-  value: number | undefined,
-  rule: IHumanParameterRange | IHumanParameterMeasure,
-  path: string,
-  warnings: Errors,
-): number | undefined {
-  if (value === undefined) return undefined;
-  const { admits, expected, nearest }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(
-    rule,
-  );
-  if (admits(value)) return value;
-  const near: number | undefined = nearest(value);
-  warnings.push({
-    ...humanParameterError("measurement", path, expected,
-      near === undefined
-        ? "Observation outside its declared domain. It counts as not stated."
-        : `Observation outside its declared domain. It counts as ${near}.`, value),
-    severity: "warning",
-  });
-  return near;
-}
-
 /** What a prior says against a stated weight. The weight counts as the mass, and the prior still predicts the body. */
 function disagreement(
   mass: number | undefined,
@@ -288,7 +266,7 @@ function paired(
         ...humanParameterError("constraint", path, row.field, "Missing sided measurement. The other side counts for both."),
         severity: "warning",
       });
-    const own: number | undefined = admit(
+    const own: number | undefined = admitHumanMeasure(
       one,
       row.part === "hands"
         ? hands.fields[side].fields[row.field]

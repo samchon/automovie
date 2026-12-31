@@ -1,13 +1,11 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import type { AutoMovieArchetypeMakeupItem } from "../models/props/household/AutoMovieArchetypeMakeupItem";
 
 /** Units of the makeup item measurements. */
 export const MAKEUP_ITEM_UNITS: Readonly<
   Record<AutoMovieArchetypeMakeupItem.Dimension, AutoMovieModelUnit>
 > = {
-  diameter: "m",
-  thickness: "m",
   handleLength: "m",
   handleDiameter: "m",
   ferruleLength: "m",

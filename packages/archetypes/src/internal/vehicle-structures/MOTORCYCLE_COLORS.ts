@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeMotorcycle } from "../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 
 /** Authored colors of a motorcycle or a scooter, which its author may replace. */
 export const MOTORCYCLE_COLORS: Readonly<

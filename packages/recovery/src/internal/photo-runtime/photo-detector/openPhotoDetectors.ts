@@ -9,6 +9,7 @@ import { readPhotoModelFiles } from "../photo-model/readPhotoModelFiles";
 import type { IPhotoDetectorLoadRequest } from "./IPhotoDetectorLoadRequest";
 import type { IPhotoDetectors } from "./IPhotoDetectors";
 import { closePhotoDetectors } from "./closePhotoDetectors";
+import { yieldPhotoTask } from "./yieldPhotoTask";
 
 /**
  * Open every detector of a model set on the requested backend.
@@ -18,7 +19,7 @@ import { closePhotoDetectors } from "./closePhotoDetectors";
  * they can share one backend. The first failure closes those already open.
  *
  * @param request The load request.
- * @param packaged The engines this worker holds, by name.
+ * @param packaged The installed engines, by name.
  * @param base The page URL.
  * @param signal Cancels downloads and later engines.
  * @returns The detectors, or why they could not open.
@@ -67,7 +68,7 @@ export async function openPhotoDetectors(
   for (const { spec, engine, files } of prepared) {
     let result: IPhotoDetectorResult<IPhotoEngineSession>;
     try {
-      signal.throwIfAborted();
+      await yieldPhotoTask(signal);
       result = await engine.open(
         { files, options: spec.options ?? {}, backend: request.backend },
         signal,

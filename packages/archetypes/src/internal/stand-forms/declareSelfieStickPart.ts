@@ -1,7 +1,9 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
+import type { AutoMovieArchetypeSelfieStick } from "../models/props/equipment/AutoMovieArchetypeSelfieStick";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { quantity } from "../authored-measures/quantity";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { ballPiece } from "../object-parts/ballPiece";
@@ -9,18 +11,19 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { followingJoint } from "../part-templates/followingJoint";
+import { SELFIE_COLORS } from "../selfie-stick/SELFIE_COLORS";
+import { SELFIE_LAWS } from "../selfie-stick/SELFIE_LAWS";
+import { SELFIE_STICK_DRESS } from "../selfie-stick/SELFIE_STICK_DRESS";
+import { SELFIE_UNITS } from "../selfie-stick/SELFIE_UNITS";
+import { selfieStickConstraints } from "../selfie-stick/selfieStickConstraints";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { sprungClampPieces } from "./sprungClampPieces";
 
 type Measure = IObjectPart.Measure;
 
 const { plus, less, times } = MEASURE;
-
-/**
- * Density of the grip with the battery and the board in it, kg/m³. With it the reference stick
- * has its reference mass.
- */
-const GRIP: number = 1121;
 
 /**
  * A telescoping stick along `+Y` from its grip's end. The first tube stands fast in the grip,
@@ -30,104 +33,147 @@ export function declareSelfieStickPart(
   params: AutoMovieArchetypeSelfieStick.IPartParams,
   reference: typeof AutoMovieArchetypeSelfieStick.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const { size, kg } = ownSizes(reference, params, [params.tubes]);
-  const { gripLength, gripDiameter, shaftDiameter, sectionLength } = size;
-  const { jawThickness, buttonDiameter, strapRadius } = size;
-  // Estimates, which stand until the author states the sizes.
-  const wall: Measure = params.tubeWall ?? times(0.04, shaftDiameter);
-  const play: Measure = params.tubePlay ?? times(0.01, shaftDiameter);
-  const floor: Measure = params.gripFloor ?? times(0.05, gripLength);
-  const headDiameter: Measure = params.headDiameter ?? times(0.9, shaftDiameter);
-  const head: Measure = times(0.5, headDiameter);
-  const capHeight: Measure = params.buttonHeight ?? times(0.3, buttonDiameter);
-  const capSeat: Measure = params.buttonSeat ?? times(0.2, buttonDiameter);
-  const strapWidth: Measure = params.strapWidth ?? times(0.2, strapRadius);
-  const halfStrap: Measure = times(0.5, params.strapThickness ?? times(0.04, strapRadius));
+  const colors = { ...SELFIE_COLORS, ...params.colors };
+  const { size, kg } = ownSizes(reference, params, [
+    params.tubes, params.tubeWall, params.tubePlay, params.gripFloor, params.headDiameter,
+    params.buttonHeight, params.buttonSeat, params.strapWidth, params.strapThickness,
+    params.backWidth,
+  ]);
+  const { mass: _referenceMass, ...main } = size;
+  const lesser = Object.keys(SELFIE_LAWS) as AutoMovieArchetypeSelfieStick.LesserDimension[];
+  const bindings = {
+    ...main,
+    ...Object.fromEntries(lesser.flatMap((name) =>
+      params[name] === undefined ? [] : [[name, params[name]]],
+    )),
+  };
+  const gripLength = quantity("gripLength");
+  const gripDiameter = quantity("gripDiameter");
+  const shaftDiameter = quantity("shaftDiameter");
+  const sectionLength = quantity("sectionLength");
+  const jawThickness = quantity("jawThickness");
+  const buttonDiameter = quantity("buttonDiameter");
+  const strapRadius = quantity("strapRadius");
+  const wall = quantity("tubeWall");
+  const play = quantity("tubePlay");
+  const floor = quantity("gripFloor");
+  const head: Measure = times(0.5, quantity("headDiameter"));
+  const capHeight = quantity("buttonHeight");
+  const capSeat = quantity("buttonSeat");
+  const strapWidth = quantity("strapWidth");
+  const halfStrap: Measure = times(0.5, quantity("strapThickness"));
 
   /** Tubes that slide. The last of them carries the head. */
-  const moving: number = (params.tubes ?? 7) - 1;
+  const { count, moving, constraints } = selfieStickConstraints(
+    params.tubes ?? 7,
+    params.overlap !== undefined,
+  );
   const shaft: Measure = times(0.5, shaftDiameter);
   const bore: Measure = plus(shaft, play);
   /** Outer radius of a tube: a wall and a play less than the one round it. */
-  const radius = (index: number): Measure => less(shaft, times(index, plus(wall, play)));
-  const pieces: Record<string, IObjectPart.IPiece> = {};
-  const moves: Record<string, IObjectPart.IMove> = {
-    extension: { type: "slide", range: [0, size.extension], at: [0, floor, 0] },
-  };
-  const couplings: IAutoMovieModelCoupling[] = [];
-  for (let index: number = 0; index <= moving; ++index) {
-    const [last, first] = [index === moving, index === 0];
-    const length: Measure = last ? plus(sectionLength, size.neckLength) : sectionLength;
-    const on: string | undefined = first ? undefined : last ? "extension" : `tube${index}`;
-    pieces[last ? "shaft" : `section${index}`] = rodPiece(radius(index), length, {
+  const radius = (index: Measure): Measure => less(shaft, times(index, plus(wall, play)));
+  const tube = (index: Measure, length: Measure, on?: string) =>
+    rodPiece(radius(index), length, {
       matter: "aluminium",
+      color: colors.tube,
       bore: less(radius(index), wall),
       at: [0, plus(floor, times(0.5, length)), 0],
       on,
     });
-    if (first || last) continue;
-    moves[`tube${index}`] = {
-      type: "slide",
-      range: [0, times(index / moving, size.extension)],
-      at: [0, floor, 0],
-      drive: "follower",
-    };
-    couplings.push(followingJoint(`tube${index}`, "extension", index / moving));
-  }
+  const index = { dimension: "{tube}" } as const;
+  const share = MEASURE.over(index, moving);
 
   const headAt: IObjectPart.Point = [
     0,
-    plus(floor, sectionLength, size.neckLength, head),
+    plus(floor, sectionLength, quantity("neckLength"), head),
     0,
   ];
   const clamp = sprungClampPieces(
     {
-      width: size.clampWidth,
-      depth: size.clampDepth,
+      width: quantity("clampWidth"),
+      depth: quantity("clampDepth"),
       thickness: jawThickness,
-      opening: size.clampHeight,
-      travel: size.clampTravel,
-      backWidth: params.backWidth ?? times(0.6, size.clampWidth),
-      bevel: params.bevel ?? times(0.15, jawThickness),
+      opening: quantity("clampHeight"),
+      travel: quantity("clampTravel"),
+      backWidth: quantity("backWidth"),
+      bevel: quantity("bevel"),
     },
-    less(plus(headAt[1], head), params.headSeat ?? times(0.1, headDiameter)),
+    less(plus(headAt[1], head), quantity("headSeat")),
     "clampPitch",
+    colors.clamp,
   );
   const grip: Measure = times(0.5, gripDiameter);
-  const capY: Measure = params.buttonPlace ?? times(0.8, gripLength);
+  const capY: Measure = quantity("buttonPlace");
   const capTop: IObjectPart.Point = [0, capY, plus(grip, capHeight)];
-  return declareObjectPart({
+  const stick = declareObjectPart({
+    groups: [{
+      count,
+      index: "end",
+      atFirst: {
+        pieces: {
+          section0: tube(0, sectionLength),
+          shaft: tube(moving, plus(sectionLength, quantity("neckLength")), "extension"),
+        },
+      },
+    }, {
+      count,
+      index: "tube",
+      first: 1,
+      extra: -2,
+      each: {
+        pieces: { "section{tube}": tube(index, sectionLength, "tube{tube}") },
+        moves: {
+          "tube{tube}": {
+            type: "slide",
+            range: [0, times(share, quantity("extension"))],
+            at: [0, floor, 0],
+            drive: "follower",
+          },
+        },
+        rig: { couplings: [followingJoint("tube{tube}", "extension", share)] },
+      },
+    }],
     kg,
-    pieces: {
+    pieces: dressPieces({
       gripBody: rodPiece(grip, gripLength, {
         matter: "plastic",
-        kgPerM3: GRIP,
+        color: colors.grip,
         bore,
         at: [0, times(0.5, gripLength), 0],
       }),
-      gripEnd: rodPiece(bore, floor, { matter: "plastic", at: [0, times(0.5, floor), 0] }),
-      ...pieces,
-      head: ballPiece(head, { matter: "plastic", at: headAt, on: "clampPitch" }),
+      gripEnd: rodPiece(bore, floor, { matter: "plastic", color: colors.grip, at: [0, times(0.5, floor), 0] }),
+      head: ballPiece(head, { matter: "plastic", color: colors.clamp, at: headAt, on: "clampPitch" }),
       ...clamp.pieces,
       shutterCap: rodPiece(times(0.5, buttonDiameter), plus(capHeight, capSeat), {
         matter: "rubber",
+        color: colors.button,
         at: [0, capY, plus(grip, times(0.5, less(capHeight, capSeat)))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         on: "shutterButton",
       }),
-      // A stiff ring under the grip's end.
+      // The seam at the top of the loop is fast to the end of the grip.
       wristStrap: rodPiece(plus(strapRadius, halfStrap), strapWidth, {
         matter: "fabric",
+        color: colors.strap,
         bore: less(strapRadius, halfStrap),
-        at: [0, times(-1, strapRadius), 0],
+        mount: [0, 0, times(-1, strapRadius)],
+        sites: {
+          wristStrap: {
+            at: [0, 0, less(strapRadius, halfStrap)],
+            facing: { out: [0, 0, -1], along: [0, 1, 0] },
+            surface: { type: "point" },
+            matter: "fabric",
+          },
+        },
+        yields: params.sheet && { type: "sheet", along: "x", ...params.sheet },
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
-    },
+    }, SELFIE_STICK_DRESS),
     moves: {
-      ...moves,
+      extension: { type: "slide", range: [0, quantity("extension")], at: [0, floor, 0] },
       clampPitch: {
         type: "hinge",
-        range: [times(-1, size.pitchTravel), size.pitchTravel],
+        range: [times(-1, quantity("pitchTravel")), quantity("pitchTravel")],
         at: headAt,
         turn: OBJECT_TURNS.Y_TO_POS_X,
         on: "extension",
@@ -135,12 +181,11 @@ export function declareSelfieStickPart(
       ...clamp.moves,
       shutterButton: {
         type: "slide",
-        range: [0, size.buttonTravel],
+        range: [0, quantity("buttonTravel")],
         at: capTop,
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
       },
     },
-    rig: { couplings },
     sites: {
       grip: bodyGrip([0, times(0.5, gripLength), 0], "y+z", gripLength, grip, {
         matter: "plastic",
@@ -153,18 +198,23 @@ export function declareSelfieStickPart(
         on: "shutterButton",
       },
       phoneMount: clamp.mount,
-      // The hanging stick bears on the wrist at the far end of its loop.
-      wristStrap: {
-        at: [0, less(halfStrap, times(2, strapRadius)), 0],
-        turn: OBJECT_TURNS.X_TO_POS_Z,
-        surface: { type: "point" },
-        matter: "fabric",
-      },
       strapSeam: {
         turn: OBJECT_TURNS.X_TO_POS_Z_DOWN,
         surface: { type: "point" },
         matter: "fabric",
       },
+    },
+  });
+  return passedOn(stick, {
+    bindings,
+    draw: {
+      family: "selfieStick",
+      units: SELFIE_UNITS,
+      laws: SELFIE_LAWS,
+      limits: authoredLimits(SELFIE_UNITS, Object.fromEntries(
+        [...Object.keys(main), ...lesser].map((name) => [name, `The object has a ${name}.`]),
+      )),
+      constraints,
     },
   });
 }

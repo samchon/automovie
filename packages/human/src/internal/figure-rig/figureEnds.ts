@@ -5,7 +5,6 @@ import {
 import type {
   IAutoMovieRigBend,
   IAutoMovieRigEnd,
-  IAutoMovieRigJoint,
   IAutoMovieRigSite,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -13,7 +12,7 @@ import type {
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import { FIGURE_DIGITS } from "./FIGURE_DIGITS";
 import { FIGURE_SIDES } from "./FIGURE_SIDES";
-import { restFrames } from "./restFrames";
+import { prepareFigureLookup } from "./prepareFigureLookup";
 
 /**
  * The chains of a figure, each at rest where its site lies when every coordinate is 0.
@@ -22,16 +21,14 @@ import { restFrames } from "./restFrames";
  * stays down and back, which is assumed: no measured table by the place of the hand
  * exists, and this direction says nothing for a hand high above the shoulder.
  *
- * @param joints The joints of the figure, parents first.
+ * @param frames World frames of the links at clinical zero.
  */
 export function figureEnds(
-  joints: readonly IAutoMovieRigJoint[],
+  frames: ReadonlyMap<string, IAutoMovieRigidTransform>,
   sites: readonly IAutoMovieRigSite[],
 ): readonly IAutoMovieRigEnd[] {
   const { ENDS, SITES } = AutoMovieHumanRigIds;
-  const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames(
-    joints,
-  );
+  const siteOf = prepareFigureLookup(sites, (site) => site.id);
   const elbow: IAutoMovieRigBendDirection = AutoMovieGeometryVector3.normalize({
     x: 0,
     y: -1,
@@ -44,14 +41,14 @@ export function figureEnds(
       end(ENDS[`${side}Toes`], "hips", SITES[`${side}ToePads`], { bend: toward(`${side}LowerLeg`, { x: 0, y: 0, z: 1 }), hangs: true }),
       ...FIGURE_DIGITS.map((digit) => end(ENDS[`${side}${digit}`], `${side}Hand`, SITES[`${side}${digit}Tip`])),
     ]),
-    ...(sites.some(({ id }) => id === SITES.eyes) ? [end(ENDS.head, "chest", SITES.eyes)] : []),
+    ...(siteOf(SITES.eyes) ? [end(ENDS.head, "chest", SITES.eyes)] : []),
   ];
 
   function end(
     id: string, from: string, site: string,
     more: Pick<IAutoMovieRigEnd, "bend" | "hangs"> = {},
   ): IAutoMovieRigEnd {
-    const { on } = sites.find((one) => one.id === site)!;
+    const { on } = siteOf(site)!;
     if (on.type !== "link")
       throw new Error(`The site ${site} has no rigid frame.`);
     const world: IAutoMovieRigidTransform = place(on.id, on.frame);

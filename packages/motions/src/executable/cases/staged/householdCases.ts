@@ -17,7 +17,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { gulpRows } from "./gulpRows";
@@ -76,7 +76,7 @@ function loadsLaundry(opened: boolean): IStagedCase {
         id: "loads", from: at("takes/end"), thing: "bundle", base: "face", on: tableAt.spot({ x: seat.x - 0.1 }), hold: nearly(4), arrives: 0.8, releases: 0.3, clear: half, returns: { arrives: 0.6 },
         ...(opened ? { through: [propAct.comes(face, outAt(gate, AXES.down, AXES.ahead), 0.5, nearly(20))] } : {}),
       }),
-      seen.moved(face, "loads/leaves", "loads/end", { most: 0.003 }),
+      bodySeen.moved(face, "loads/leaves", "loads/end", { most: 0.003 }),
     ],
   });
 }
@@ -94,7 +94,7 @@ function washesDish(): IStagedCase {
       taken("sponge", gripOf({ on: onPart("sponge", "grip") })),
       propAct.slides({ id: "scrubs", from: at("takes/end"), on: tableAt.spot({ x: -0.12 }, 0, "dish"), end: face, arrives: 0.7, tilt: 3, points: [[0, near - 0.35], [0, far - 0.35, stroke], [0, near - 0.35, stroke], [0, far - 0.35, stroke], [0, near - 0.35, stroke]] }),
       propAct.leads("lifts", at("scrubs/end"), face, [[outAt({ x: -0.12, y: height + 0.05, z: near }, AXES.down, AXES.ahead), 0.5]], nearly(15)),
-      seen.moved(face, "scrubs/contact", "scrubs/end", { most: 0.003 }), seen.moved(face, "scrubs/end", "lifts/arrival0", { least: 0.045 }, AXES.up),
+      bodySeen.moved(face, "scrubs/contact", "scrubs/end", { most: 0.003 }), bodySeen.moved(face, "scrubs/end", "lifts/arrival0", { least: 0.045 }, AXES.up),
     ],
   });
 }
@@ -131,7 +131,7 @@ function inhales(): IStagedCase {
       propAct.brings("inhales", at("takes/end"), [propAct.comes(piece, lips, 0.8, propAct.within(12))], 1.6), propAct.leads("lowers", at("inhales/end"), onPart("inhaler"), [[worldAt({ x: -0.2, y: 1.05, z: 0.32 }), 0.7]], nearly(20)),
       AutoMovieMotionPosture.play({ id: "canister goes down", location: here(), from: STAGE_START, body: "inhaler", pace: { type: "keyed" }, keys: [pushed(0, 0), pushed(2.2, 0), pushed(0.25, travel), pushed(0.3, 0)] }),
       playRows("presses", 2.2, [[0, { "rightIndexProximal.flexion": 20 }], [0.25, presses], [0.3, { "rightIndexProximal.flexion": 20 }]]), playRows.once("breathes", 2.4, breathes, [0.7, 0.5, 0.6]),
-      seen.apart(piece, onPart("a", "mouth"), ["inhales/brought", "inhales/end"], { most: 0.01 }),
+      bodySeen.apart(piece, onPart("a", "mouth"), ["inhales/brought", "inhales/end"], { most: 0.01 }),
     ],
   });
 }
@@ -145,7 +145,7 @@ function takesMedicine(): IStagedCase {
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "cup", grip: barGrip.join("right", { on: onPart("cup", "grip"), radius: 0.005 }), lies: tableAt.spot({}, 180, "shelf"), arrives: 0.7, clear: 0.06 }),
       propAct.leads("drinks", at("takes/end"), lip, [[atLips(0.004, 0), 0.8], [atLips(0.004, 0, 30), 0.4], [atLips(0.004, 0, 30), 0.8], [worldAt({ x: -0.12, y: 1.15, z: 0.32 }), 0.7]], nearly(6)),
-      playRows("swallows", 2.6, gulpRows(0.16, 0.8)), seen.apart(lip, onPart("a", "mouth"), ["drinks/arrival0", "drinks/arrival2"], { most: 0.015 }), seen.moved(onPart("cup", "grip"), "drinks/arrival0", "drinks/arrival1", { least: 0.02 }, AXES.up),
+      playRows("swallows", 2.6, gulpRows(0.16, 0.8)), bodySeen.apart(lip, onPart("a", "mouth"), ["drinks/arrival0", "drinks/arrival2"], { most: 0.015 }), bodySeen.moved(onPart("cup", "grip"), "drinks/arrival0", "drinks/arrival1", { least: 0.02 }, AXES.up),
     ],
   });
 }
@@ -167,8 +167,8 @@ function sips(cradled: boolean): IStagedCase {
       ...(cradled ? [
         propAct.shapes("cradles", BEGIN, "left", FINGERS.cupped, 0.8, null), ...steadies("holds too", "left", at("takes/contact"), { a: onPart("mug", "body"), b: facing(onPart("a", "leftPalm")), hold: nearly(25) }, 0.8, null),
         propAct.keeps("keeps", at("sips/arrival4"), propAct.comes(lip, atLips(0.16, 0.22), 0.9, nearly(6))),
-      ] : [propAct.puts({ id: "puts", from: at("sips/arrival4"), thing: "mug", on: stands, arrives: 0.9 }), seen.moved(lip, "takes/contact", "puts/leaves", { most: 0.003 })]),
-      seen.apart(lip, onPart("a", "mouth"), ["sips/arrival0", "sips/arrival2"], { most: 0.015 }),
+      ] : [propAct.puts({ id: "puts", from: at("sips/arrival4"), thing: "mug", on: stands, arrives: 0.9 }), bodySeen.moved(lip, "takes/contact", "puts/leaves", { most: 0.003 })]),
+      bodySeen.apart(lip, onPart("a", "mouth"), ["sips/arrival0", "sips/arrival2"], { most: 0.015 }),
     ],
   });
 }
@@ -192,7 +192,7 @@ function eats(): IStagedCase {
       propAct.takes({ id: "takes", from: at("chews/key6"), thing: "napkin", grip: gripOf({ side: "left", on: onPart("napkin", "grip") }), lies: lay, arrives: 0.8, closes: { side: "left" }, holds: at("puts/leaves") }),
       propAct.leads("dabs", at("takes/end"), face, [[before(0.004, 0, 0.02), 0.9], [before(0.004, 0, -0.02), 0.4], [before(0.004, 0, 0.02), 0.4]], nearly(30)),
       propAct.puts({ id: "puts", from: at("dabs/arrival2"), thing: "napkin", on: lay, arrives: 0.9, returns: { side: "left" } }), propAct.home(at("dabs/arrival0"), "right", 0.6),
-      seen.apart(bite, mouth, "eats/arrival0", { least: 0.03 }), seen.apart(bite, mouth, ["eats/arrival1", "eats/arrival2"], { most: 0.015 }), seen.apart(face, mouth, ["dabs/arrival0", "dabs/arrival2"], { most: 0.03 }),
+      bodySeen.apart(bite, mouth, "eats/arrival0", { least: 0.03 }), bodySeen.apart(bite, mouth, ["eats/arrival1", "eats/arrival2"], { most: 0.015 }), bodySeen.apart(face, mouth, ["dabs/arrival0", "dabs/arrival2"], { most: 0.03 }),
     ],
   });
 }

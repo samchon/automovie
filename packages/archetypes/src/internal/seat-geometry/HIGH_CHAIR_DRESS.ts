@@ -1,6 +1,6 @@
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
-import { ROUND_DRESSES as ROUND } from "../detail-forms/ROUND_DRESSES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { roundedBox } from "../detail-forms/roundedBox";
 
 /**
@@ -8,9 +8,9 @@ import { roundedBox } from "../detail-forms/roundedBox";
  * tray with a rim, and tube legs on rubber feet.
  */
 export const HIGH_CHAIR_DRESS: readonly IDetailForm.Row[] = [
-  [/^leg-\d$/, ROUND.legFromFoot],
+  [/^leg-\d$/, ROUND_DRESSES.legFromFoot],
   [/^seat$/, roundedBox(0.3)],
   [/^back$/, roundedBox(0.45, { along: "z", corner: 2 })],
   [/^side-(left|right)$/, roundedBox(0.45, { along: "x", corner: 1.5 })],
-  [/^tray$/, JOINERY.tray],
+  [/^tray$/, JOINERY_DRESSES.tray],
 ];

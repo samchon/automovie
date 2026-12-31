@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRig,
   IAutoMovieStagedCurve,
@@ -184,8 +184,8 @@ describe("Approach time bounds for path paces", (): void => {
       const { times, coefficients } = curve;
       for (let piece = 0; piece + 1 < times.length; ++piece) {
         const span: number = times[piece + 1]! - times[piece]!;
-        const speed = Cubic.cubicRange(coefficients, 4 * piece, 0, span, 1);
-        const gain = Cubic.cubicRange(coefficients, 4 * piece, 0, span, 2);
+        const speed = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * piece, 0, span, 1);
+        const gain = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * piece, 0, span, 2);
         assert.ok(angle > 0 ? speed.least >= -1e-9 : speed.greatest <= 1e-9);
         assert.ok(Math.max(Math.abs(speed.least), Math.abs(speed.greatest)) <= 59.4);
         assert.ok(Math.max(Math.abs(gain.least), Math.abs(gain.greatest)) <= 29.7);
@@ -216,8 +216,8 @@ describe("Approach time bounds for path paces", (): void => {
       const { times, coefficients } = curve;
       for (let i = 0; i + 1 < times.length; ++i) {
         const span = times[i + 1]! - times[i]!;
-        const speed = Cubic.cubicRange(coefficients, 4 * i, 0, span, 1);
-        const gain = Cubic.cubicRange(coefficients, 4 * i, 0, span, 2);
+        const speed = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * i, 0, span, 1);
+        const gain = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * i, 0, span, 2);
         assert.ok(Math.max(Math.abs(speed.least), Math.abs(speed.greatest)) <= 59.4);
         assert.ok(Math.max(Math.abs(gain.least), Math.abs(gain.greatest)) <= 29.7);
       }
@@ -340,15 +340,15 @@ function checkLimits(
 ): void {
   for (let i: number = 0; i + 1 < times.length; ++i) {
     const span: number = times[i + 1]! - times[i]!;
-    const speed = Cubic.cubicRange(coefficients, 4 * i, 0, span, 1);
-    const gain = Cubic.cubicRange(coefficients, 4 * i, 0, span, 2);
+    const speed = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * i, 0, span, 1);
+    const gain = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * i, 0, span, 2);
     assert.ok(span > 0);
     assert.ok(Math.max(Math.abs(speed.least), Math.abs(speed.greatest)) <= 59.4);
     assert.ok(Math.max(Math.abs(gain.least), Math.abs(gain.greatest)) <= 29.7);
     if (direction !== undefined) assert.ok(direction > 0 ? speed.least >= -1e-9 : speed.greatest <= 1e-9);
     if (i === 0) continue;
     const width: number = times[i]! - times[i - 1]!;
-    near(Cubic.cubicValue(coefficients, 4 * (i - 1), width), coefficients[4 * i]!, 1e-9, "position seam");
-    near(Cubic.cubicRate(coefficients, 4 * (i - 1), width), coefficients[4 * i + 1]!, 1e-9, "velocity seam");
+    near(AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * (i - 1), width), coefficients[4 * i]!, 1e-9, "position seam");
+    near(AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, 4 * (i - 1), width), coefficients[4 * i + 1]!, 1e-9, "velocity seam");
   }
 }

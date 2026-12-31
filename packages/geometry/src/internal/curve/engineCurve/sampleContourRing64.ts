@@ -5,7 +5,8 @@ import {
 
 import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 import type { IAutoMovieSampleContourRing64 } from "../../../geometry/curve/IAutoMovieSampleContourRing64";
-import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
+import type { IContourTessellation64 } from "../../loft/engineContourLoftCurves64/IContourTessellation64";
+import { tessellateContour64 } from "../../loft/engineContourLoftCurves64/tessellateContour64";
 
 /**
  * Sample one closed polynomial contour ring.
@@ -19,40 +20,21 @@ export function sampleContourRing64(
 ): IAutoMovieSampleContourRing64.IResult {
   const name: string = curve.name;
   try {
-    const knots: IAutoMovieContourLoftCurves64.IKnot[] = AutoMovieGeometryContourLoftCurves64.tessellate(
+    const { knots, area, period }: IContourTessellation64 = tessellateContour64(
       curve,
       toleranceMm,
     );
-    const points: AutoMovieVector3Tuple[] = knots.map(
-      (knot: IAutoMovieContourLoftCurves64.IKnot): AutoMovieVector3Tuple =>
-        knot.p,
-    );
-    const period: number = curve.phaseIntervals.reduce(
-      (sum: number, width: number): number => sum + width,
-      0,
-    );
-    let unsupported: string | undefined;
-    try {
-      if (
-        !AutoMovieGeometryContourLoftCurves64.hasArea(points) ||
-        points.some((point: AutoMovieVector3Tuple, i: number): boolean =>
-          point.every(
-            (value: number, axis: number): boolean =>
-              value === points[(i + 1) % points.length][axis],
-          ),
-        )
-      )
-        unsupported =
-          "Generating closed curve has no noncollapsed two-dimensional sampled boundary";
-    } catch (failure: unknown) {
-      unsupported =
-        `Generating curve rank unresolved: ${failure instanceof Error ? failure.message : String(failure)}`;
-    }
     return {
       name,
       knots,
       period,
-      ...(unsupported === undefined ? {} : { unsupported }),
+      // A ring with area also has no two neighbouring knots in one place.
+      ...(area
+        ? {}
+        : {
+            unsupported:
+              "Generating closed curve has no noncollapsed two-dimensional sampled boundary",
+          }),
     };
   } catch (failure: unknown) {
     const endpoint: Readonly<AutoMovieVector3Tuple> | undefined =

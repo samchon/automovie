@@ -17,7 +17,9 @@ import { selectTracks } from "./selectTracks";
  * the actual playback occurrence. Occurrence, object and ancestor changes
  * and missing samples end the current segment. An explicit supported remount
  * can continue inside one uninterrupted occurrence. A second whose moment is
- * kept from an earlier sampling is not placed again.
+ * kept from an earlier sampling is not placed again, except the second to
+ * place last. When the paths that its scene holds differ from the ones read
+ * before it, every second is read again for them.
  */
 export async function sampleInspectionTrails(
   props: ISampleInspectionTrailsProps,
@@ -26,28 +28,43 @@ export async function sampleInspectionTrails(
   if (props.times.length === 0 || props.times.some((time) => time < 0))
     throw new Error("Trail times must be one or more nonnegative seconds");
   const times: number[] = [...props.times].sort((a, b) => a - b);
-  const tracks: ITrack[] = selectTracks(props.scene, props.patterns);
-  const paths: string = JSON.stringify(tracks.map(({ path }) => path));
-  const kept: IKeptTrailMoments = props.kept ?? { paths, moments: new Map() };
+  let tracks: ITrack[] = selectTracks(props.scene, props.patterns);
+  const pathsOf = (selected: readonly ITrack[]): string =>
+    JSON.stringify(selected.map(({ path }) => path));
+  const kept: IKeptTrailMoments = props.kept ?? {
+    paths: pathsOf(tracks),
+    moments: new Map(),
+  };
   const moments: Map<number, ITrailMoment> = kept.moments;
-  if (kept.paths !== paths) {
+  const follow = (): void => {
+    const paths: string = pathsOf(tracks);
+    if (kept.paths === paths) return;
     kept.paths = paths;
     moments.clear();
-  }
+  };
+  follow();
   const wanted: ReadonlySet<number> = new Set(times);
   for (const seconds of moments.keys())
     if (!wanted.has(seconds)) moments.delete(seconds);
-  if (props.placed !== undefined)
-    moments.set(
-      props.placed.seconds,
-      readTrailMoment(props, tracks, props.placed.scope),
-    );
-  for (const seconds of wanted) {
+  const last: number | undefined = props.last;
+  // A second round follows only a change of paths at the last second.
+  for (let round: number = 0; round < 2; ++round) {
+    for (const seconds of wanted) {
+      if (props.current?.() === false) return [];
+      if (seconds === last || moments.has(seconds)) continue;
+      const scope: number | null = await props.seek(seconds);
+      if (props.current?.() === false) return [];
+      moments.set(seconds, readTrailMoment(props, tracks, scope));
+    }
+    if (last === undefined) break;
     if (props.current?.() === false) return [];
-    if (moments.has(seconds)) continue;
-    const scope: number | null = await props.seek(seconds);
+    const scope: number | null = await props.seek(last);
     if (props.current?.() === false) return [];
-    moments.set(seconds, readTrailMoment(props, tracks, scope));
+    const followed: string = kept.paths;
+    tracks = selectTracks(props.scene, props.patterns);
+    if (round === 0) follow();
+    moments.set(last, readTrailMoment(props, tracks, scope));
+    if (kept.paths === followed) break;
   }
   const ordered: ITrailMoment[] = times.map((seconds) => moments.get(seconds)!);
   const breaks: boolean[] = ordered.map(

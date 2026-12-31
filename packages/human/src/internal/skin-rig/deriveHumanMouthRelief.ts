@@ -75,8 +75,7 @@ export function deriveHumanMouthRelief(input: {
   // Rows follow the normal crossed with +X: to the person's left over the floor.
   const start: number = (side * (rows - 1) * STEP) / 2;
 
-  // Build exact conservative 2D (x, z) bounding boxes for the lip and every
-  // non-missing crown so empty palate/pharynx/cheek grid points skip `wall(x, z)`.
+  // Box zero covers the lip. Each further box covers one present crown.
   const boxes: [minX: number, maxX: number, minZ: number, maxZ: number][] = [
     [
       lipMinX - HUMAN_MOUTH_PRIOR_LIP_THICKNESS - BOX_EPS,
@@ -85,9 +84,7 @@ export function deriveHumanMouthRelief(input: {
       mouthWidth + BOX_EPS,
     ],
   ];
-  for (let i: number = 0; i < teeth.length; ++i) {
-    const tooth: IAutoMovieHumanToothPlacement = teeth[i]!;
-    if (tooth.crown.missing) continue;
+  for (const tooth of wall.crowns) {
     const hw: number = tooth.crown.width / 2;
     const hd: number = tooth.crown.depth / 2;
     const a0: number = tooth.along[0];
@@ -150,26 +147,22 @@ export function deriveHumanMouthRelief(input: {
 
   const heights: number[] = new Array<number>(rows * columns).fill(0);
   const fineRow: Float64Array = new Float64Array(fineCols);
-  const activeMark: Uint32Array = new Uint32Array(fineCols);
   const rowColMax: Float64Array = new Float64Array(columns);
-  let rowStamp: number = 0;
 
   for (let fr: number = 0; fr < fineRows; ++fr) {
     const z: number = start - side * (fr - SAMPLES) * fineStep;
     fineRow.set(coverByX);
-    if (rowStamp === 0xffffffff) {
-      activeMark.fill(0);
-      rowStamp = 0;
-    }
-    ++rowStamp;
     for (let b: number = 0; b < boxCount; ++b) {
       if (z < boxMinZ[b]! || z > boxMaxZ[b]!) continue;
       const lo: number = boxFxLo[b]!;
       const hi: number = boxFxHi[b]!;
+      // Heights are measured toward the tongue on both jaws. Taking the
+      // maximum here also resolves overlaps with the lip and other crowns.
+      const tooth: IAutoMovieHumanToothPlacement | undefined = b === 0 ? undefined : wall.crowns[b - 1]!;
       for (let fx: number = lo; fx <= hi; ++fx) {
-        if (activeMark[fx] === rowStamp) continue;
-        activeMark[fx] = rowStamp;
-        const stands: number | null = wall(xs[fx]!, z);
+        const stands: number | null = tooth === undefined
+          ? wall.lip(xs[fx]!, z)
+          : wall.crown(tooth, xs[fx]!, z);
         if (stands !== null) {
           const h: number = side * (stands - plane);
           if (h > fineRow[fx]!) fineRow[fx] = h;

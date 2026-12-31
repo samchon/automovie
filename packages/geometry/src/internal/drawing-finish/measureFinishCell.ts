@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ringProfileRadius } from "../model-form/ringProfileRadius";
 import { restExtent } from "../model-runtime/restExtent";
 import type { IFinishCell } from "./IFinishCell";
 import type { IRoundWall } from "./IRoundWall";
@@ -49,9 +50,7 @@ function radiiOf(
   shape: IAutoMovieModelShape,
 ): Readonly<Record<"x" | "z", number>> | null {
   if (shape.type === "ring")
-    return round(Math.max(...shape.profile.map((
-    { x },
-  ) => x)));
+    return round(ringProfileRadius(shape.profile));
   if (shape.type === "torus") return round(shape.radius + shape.tube);
   if (shape.type === "ellipsoid" || shape.type === "dome") return shape.radii;
   const wall: IRoundWall | undefined = roundWall(shape);

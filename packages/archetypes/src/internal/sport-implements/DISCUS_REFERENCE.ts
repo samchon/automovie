@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
+import type { AutoMovieArchetypeDiscus } from "../models/sport/equipment/AutoMovieArchetypeDiscus";
 import { DISCUS_SHAPE } from "./DISCUS_SHAPE";
 
 /**

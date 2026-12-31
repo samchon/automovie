@@ -71,7 +71,7 @@ export function patchPattern(
     y = 0,
   ): void {
     const cells = pattern.split(" ").map((quad) =>
-      [...quad].map((v) => parseInt(v, 16)),
+      Array.from(quad, (v) => parseInt(v, 16)),
     );
     const key = (u: number, v: number): number => 16 * Math.min(u, v) +
       Math.max(u, v);
@@ -114,11 +114,13 @@ export function patchPattern(
         inner = Array.from({ length: extras.get(edge) ?? 0 }, vertex);
         between.set(edge, inner);
       }
-      return [
-        corners[u] ??= vertex(),
-        ...(u < v ? inner : [...inner].reverse()),
-        corners[v] ??= vertex(),
-      ];
+      corners[u] ??= vertex();
+      corners[v] ??= vertex();
+      return [corners[u]!, ...(u < v ? inner : [...inner].reverse()), corners[v]!];
+
+
+
+
     }
     for (const cell of cells) {
       const [p, q, r, s] = cell as [number, number, number, number];

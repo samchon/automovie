@@ -1,4 +1,6 @@
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -21,10 +23,10 @@ const POLE: IDetailForm.Meridian = [
 /** A round-ended length of a bent bar whose middle is knurled for the hand. */
 const KNURLED_LENGTH: IDetailForm.Dress = turnedForm([
   ...POLE,
-  ...Array.from({ length: 12 }, (_, ring): IDetailForm.Meridian => [
-    [1, 0.26 + 0.04 * ring], [0.95, 0.27 + 0.04 * ring], [0.95, 0.28 + 0.04 * ring], [1, 0.29 + 0.04 * ring],
+  ...Array.from({ length: 12 }, (_, ring): IDetailForm.Meridian<IDetailForm.Length<never>> => [
+    [1, sum<never>(0.26, scaled<never>(0.04, ring))], [0.95, sum<never>(0.27, scaled<never>(0.04, ring))], [0.95, sum<never>(0.28, scaled<never>(0.04, ring))], [1, sum<never>(0.29, scaled<never>(0.04, ring))],
   ]).flat(),
-  ...[...POLE].reverse().map(([radius, , rise = 0]) => [radius, 1, -rise] as const),
+  ...[...POLE].reverse().map(([radius, , rise = 0]) => [radius, 1, scaled<never>(-1, rise)] as const),
 ]);
 
 /** Where the channels round a foam roller begin. */
@@ -38,7 +40,7 @@ const ROLLER: IDetailForm.Dress = {
     type: "drawn", axis: "y", bored: true,
     stations: [
       { at: 0, scale: 0.94, section: { type: "ellipse", half: [1, 1] } }, { at: [0, 0.06] },
-      ...CHANNELS.flatMap((at) => [{ at }, { at: at + 0.01, scale: 0.95 }, { at: at + 0.03, scale: 0.95 }, { at: at + 0.04 }]),
+      ...CHANNELS.flatMap((at) => [{ at }, { at: sum<never>(at, 0.01), scale: 0.95 }, { at: sum<never>(at, 0.03), scale: 0.95 }, { at: sum<never>(at, 0.04) }]),
       { at: [1, -0.06] }, { at: 1, scale: 0.94 },
     ],
   } }],
@@ -46,15 +48,15 @@ const ROLLER: IDetailForm.Dress = {
 
 /** Sleeves with their plates. */
 const LOADED: readonly IDetailForm.Row[] = [
-  [/^sleeve-/, A.barSleeve],
-  [/^discs-/, A.loadPlate],
+  [/^sleeve-/, APPARATUS_DRESSES.barSleeve],
+  [/^discs-/, APPARATUS_DRESSES.loadPlate],
 ];
 
 /** Which form draws each part of the strength equipment. */
 export const STRENGTH_DRESSES = {
   battleRope: [
     [/^bight$/, windings(10, 0.88)],
-    [/^handle-/, A.grip],
+    [/^handle-/, APPARATUS_DRESSES.grip],
   ],
   curlBar: [[/^(middle|inner-|outer-)/, KNURLED_LENGTH], ...LOADED],
   trapBar: [[/^(handle-|high-)/, KNURLED_LENGTH], ...LOADED],
@@ -85,7 +87,7 @@ export const STRENGTH_DRESSES = {
   ],
   foamRoller: [[/^roller$/, ROLLER]],
   landmine: [
-    [/^plate$/, A.sheetY],
+    [/^plate$/, APPARATUS_DRESSES.sheetY],
     [/^arm$/, bar],
     [/^tube$/, easedRing],
     [
@@ -105,26 +107,26 @@ export const STRENGTH_DRESSES = {
   ],
   legPress: [
     ...SEATED_DRESS,
-    [/^foot-plate$/, A.treadBack],
-    [/^pegs$/, A.beadedBar],
-    [/^discs-/, A.loadPlate],
+    [/^foot-plate$/, APPARATUS_DRESSES.treadBack],
+    [/^pegs$/, APPARATUS_DRESSES.beadedBar],
+    [/^discs-/, APPARATUS_DRESSES.loadPlate],
     [
       /^(spine|cross|rail|leg|skid|runner|seat-post|back-post|hold-bar)/,
-      A.tubeY,
+      APPARATUS_DRESSES.tubeY,
     ],
   ],
   suspensionTrainer: [
-    [/^handle-/, A.grip],
+    [/^handle-/, APPARATUS_DRESSES.grip],
     [/^loop$/, bar],
   ],
   resistanceBand: [
-    [/^handle-/, A.grip],
+    [/^handle-/, APPARATUS_DRESSES.grip],
     [/^bend-/, easedRing],
   ],
-  weightPlate: [[/^(disc|hub|rim)$/, A.loadPlate]],
+  weightPlate: [[/^(disc|hub|rim)$/, APPARATUS_DRESSES.loadPlate]],
   wristRoller: [
     [/^middle$/, bar],
-    [/^grip-/, A.grip],
+    [/^grip-/, APPARATUS_DRESSES.grip],
     [/^clip$/, bar],
   ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

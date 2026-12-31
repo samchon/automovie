@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import type { AutoMovieArchetypeCraftTool } from "../models/props/tool/AutoMovieArchetypeCraftTool";
 
 /** The rows that divide a craft tool's length and keep its eye and loop open. */
 export function craftToolConstraints(

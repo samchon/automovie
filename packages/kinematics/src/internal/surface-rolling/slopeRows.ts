@@ -21,17 +21,18 @@ export function slopeRows(
       seconds[middle]!,
       seconds[middle + 1]!,
     ];
-    const weights: readonly number[] = [
-      (2 * second - b! - c!) / ((a! - b!) * (a! - c!)),
-      (2 * second - a! - c!) / ((b! - a!) * (b! - c!)),
-      (2 * second - a! - b!) / ((c! - a!) * (c! - b!)),
-    ];
-    return rows[middle]!.map((_, slot: number): number =>
-      weights.reduce(
-        (sum: number, weight: number, near: number): number =>
-          sum + weight * rows[middle - 1 + near]![slot]!,
-        0,
-      ),
-    );
+    // Newton's divided differences keep a constant exactly still even
+    // when the first two times are adjacent binary64 numbers.
+    const left = b! - a!;
+    const right = c! - b!;
+    const span = c! - a!;
+    return rows[middle]!.map((value, slot: number): number => {
+      const incoming = (value - rows[middle - 1]![slot]!) / left;
+      const outgoing = (rows[middle + 1]![slot]! - value) / right;
+      const change = outgoing - incoming;
+      return second <= b!
+        ? incoming + change * (((second - a!) + (second - b!)) / span)
+        : outgoing + change * (right / span);
+    });
   });
 }

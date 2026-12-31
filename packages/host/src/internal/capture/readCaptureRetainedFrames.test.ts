@@ -10,7 +10,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
-import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { readCaptureRetainedFrames } from "./readCaptureRetainedFrames";
 
 describe("readCaptureRetainedFrames", () => {
@@ -322,6 +322,47 @@ describe("readCaptureRetainedFrames", () => {
         found.map(({ success }): boolean => success),
         cameras.map((camera: string): boolean => camera === "near"),
       );
+    });
+  });
+
+  test("Bind asynchronous capture to immutable camera and shot identity", async () => {
+    await withRoot(async (root) => {
+      const request = AutoMovieRenderCapture.formatPlanRequest(
+        AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams("subject=hero")),
+      );
+      const record = {
+        state: "complete", subject: { name: "hero" }, request,
+        rows: ["near", "far"].map((camera, index) => row({
+          frame: 3, view: "film", camera, file: `frame-${3 + index}.png`, fileSha256: hash(still),
+        })),
+      };
+      const lookup = {
+        root, record: "record.json", recordSha256: await write(root, record),
+        subject: "hero", view: "film", pass: "beauty", fromFrame: 3, endFrame: 4,
+        source: { type: "drawn" as const, projectionKey: "near" },
+        render: {
+          AutoMovieRenderCapture,
+          AutoMovieRenderInspectionCamera: { recordedProjectionKey: (camera: string | null) => camera },
+        },
+      };
+      const first = AutoMovieHostCapture.readRetainedFrames(lookup);
+      lookup.source.projectionKey = "far";
+      lookup.pass = "depth";
+      lookup.recordSha256 = "0".repeat(64);
+      const [result] = await first;
+      assert.ok(result?.success);
+      assert.equal(result.value.picture?.file, path.join(root, "frame-3.png"));
+      await assert.rejects(AutoMovieHostCapture.readRetainedFrames(lookup),
+        /does not match its expected SHA-256/u);
+      lookup.recordSha256 = await write(root, record);
+      lookup.pass = "beauty";
+      const [changed] = await AutoMovieHostCapture.readRetainedFrames(lookup);
+      assert.ok(changed?.success);
+      assert.equal(changed.value.picture?.file, path.join(root, "frame-4.png"));
+      await fs.writeFile(path.join(root, "frame-4.png"), "tampered");
+      const [tampered] = await AutoMovieHostCapture.readRetainedFrames(lookup);
+      assert.ok(tampered && !tampered.success);
+      assert.equal(tampered.value?.picture, null);
     });
   });
 

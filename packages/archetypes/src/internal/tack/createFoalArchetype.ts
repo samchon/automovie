@@ -1,9 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import type { AutoMovieArchetypeFoal } from "../../models/animals/equid/AutoMovieArchetypeFoal";
+import { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeFoal } from "../models/animals/equid/AutoMovieArchetypeFoal";
 import { FOAL_MEASURES } from "../equid-body/FOAL_MEASURES";
-import { createEquidArchetype } from "./createEquidArchetype";
 
 /**
  * A foal at its own sizes, or at the mean sizes of its age where the author
@@ -22,7 +21,7 @@ export function createFoalArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquid.Affordance> {
   const foal = { age: params.age, maximum: weaning };
   if (params.withersHeight !== undefined)
-    return createEquidArchetype(family, params, seed, foal);
+    return AutoMovieArchetypeEquid.equid(family, params, seed, foal);
   const measure = FOAL_MEASURES.find(({ age }) => age === params.age);
   if (measure === undefined)
     return {
@@ -37,7 +36,7 @@ export function createFoalArchetype(
       parts: [], physics: null,
     };
   const { withersHeight, girth, mass } = measure;
-  return createEquidArchetype(
+  return AutoMovieArchetypeEquid.equid(
     family,
     { ...params, withersHeight, girth, mass },
     seed,

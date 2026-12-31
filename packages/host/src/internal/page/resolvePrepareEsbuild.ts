@@ -28,28 +28,24 @@ export async function resolvePrepareEsbuild(
     }
   | IPageArchiveBuildFailure
 > {
-  const candidates: string[] = [];
+  let firstError: unknown;
   let dir: string = path.dirname(path.resolve(resolvedRoot, entryFile));
-  while (isProductionCheckPathWithin(resolvedRoot, dir)) {
-    const pkgInfo = await stat(path.join(dir, "package.json")).catch(
-      (): null => null,
-    );
-    if (pkgInfo !== null && pkgInfo.isFile()) candidates.push(dir);
+  if (!isProductionCheckPathWithin(resolvedRoot, dir)) dir = resolvedRoot;
+  for (;;) {
+    if (
+      dir === resolvedRoot ||
+      (await stat(path.join(dir, "package.json")).catch(() => null))?.isFile()
+    ) {
+      try {
+        const esbuild: typeof Esbuild = loadProductionEsbuild(dir);
+        return { success: true, esbuild, buildRoot: dir };
+      } catch (error) {
+        firstError ??= error;
+      }
+    }
     if (dir === resolvedRoot) break;
     const parent: string = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  if (!candidates.includes(resolvedRoot)) candidates.push(resolvedRoot);
-
-  let firstError: unknown;
-  for (const candidateRoot of candidates) {
-    try {
-      const esbuild: typeof Esbuild = loadProductionEsbuild(candidateRoot);
-      return { success: true, esbuild, buildRoot: candidateRoot };
-    } catch (error) {
-      firstError ??= error;
-    }
+    dir = parent === dir ? resolvedRoot : parent;
   }
   return {
     success: false,

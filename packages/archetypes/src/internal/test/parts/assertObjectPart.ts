@@ -2,8 +2,10 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import type { IPartFixture } from "../archetypes/IPartFixture";
+import { assertDrawnExtent } from "../archetypes/assertDrawnExtent";
 import { assertTriple } from "../archetypes/assertTriple";
 import { openPartFixture } from "../archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../archetypes/requireArchetypeFixture";
 import { portSites } from "./portSites";
 
 /** What a test knows of an object from its source. */
@@ -48,7 +50,17 @@ export function assertObjectPart(
     high: { part: ported, detail: "high" },
   });
   try {
-    const names: readonly string[] = Object.keys(part.sites ?? {});
+    assertDrawnExtent(fixture, "low", "high");
+    const names: readonly string[] = fixture.sites("low");
+    assert.deepEqual(fixture.sites("high"), names);
+    for (const [name, site] of Object.entries(ported.sites ?? {})) {
+      if (!("each" in site)) assert.ok(names.includes(name), name);
+      else {
+        const use = ported.uses[site.use]!;
+        const keys = use.copies?.map(({ key }) => key) ?? use.course?.keys;
+        for (const key of keys ?? []) assert.ok(names.includes(name + key), name + key);
+      }
+    }
     for (const id of ["low", "high"]) {
       const { mass } = fixture.weigh(id);
       assert.ok(Math.abs(mass - expected.kg) <= 1e-9 + 1e-6 * expected.kg, `${id}: ${mass} kg`);
@@ -78,7 +90,7 @@ export function assertObjectPart(
         );
       }
     }
-    for (const { control, slides, least, most } of independentRanges(part)) {
+    for (const { control, slides, least, most } of independentRanges(ported, fixture)) {
       const before = expected.after?.[control] ?? {};
       const move = (port: string, value: number, id: string): IPartFixture.IPort =>
         fixture.port(id, port, { ...before, [control]: value });
@@ -109,16 +121,41 @@ export function assertObjectPart(
 /** The numeric ranges of the local joints that a public control moves by itself. */
 function independentRanges(
   part: IAutoMoviePartAssembly,
+  fixture: IPartFixture,
 ): readonly IRange[] {
   return Object.entries(part.controls ?? {}).flatMap(([control, target]): readonly IRange[] => {
-    const join = "joint" in target ? part.joins[target.joint] : undefined;
-    if (join === undefined || join.type === "fixed" || join.drive === "follower") return [];
+    if (!("joint" in target)) return [];
+    const join = part.joins[target.joint];
+    assert.ok(join, control);
+    if (join.type === "fixed" || join.drive === "follower") return [];
     const slides: boolean = join.type === "slide";
-    if (join.range === "endless") return [{ control, slides, least: 0, most: 90 }];
-    const [least, most] = join.range;
-    return typeof least === "number" && typeof most === "number"
-      ? [{ control, slides, least, most }]
-      : [];
+    if (join.type === "ball") {
+      assert.ok(target.axis, control);
+      const freedom = join[target.axis].range;
+      if (freedom === null) return [{ control, slides, least: 0, most: 90 }];
+      const { least, most } = freedom;
+      if (typeof least === "number" && typeof most === "number")
+        return [{ control, slides, least, most }];
+    } else {
+      if (join.range === "endless") return [{ control, slides, least: 0, most: 90 }];
+      const [least, most] = join.range;
+      if (!join.stops?.length && typeof least === "number" && typeof most === "number")
+        return [{ control, slides, least, most }];
+    }
+    // Read both compiled limits whenever a draw or a contact determines travel.
+    const range = (id: string) => {
+      const joint = requireArchetypeFixture(fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id }, { type: "joints" },
+      )).find((entry) => entry.id === target.joint);
+      const axis = target.axis === undefined
+        ? joint?.axes[0]
+        : joint?.axes.find((entry) => entry.channel === target.axis);
+      assert.ok(axis?.range, id + " " + control);
+      return axis.range;
+    };
+    const actual = range("low");
+    assert.deepEqual(range("high"), actual);
+    return [{ control, slides, least: actual[0], most: actual[1] }];
   });
 }
 

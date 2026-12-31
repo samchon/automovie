@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
+import type { AutoMovieArchetypeViolinBow } from "../models/music/AutoMovieArchetypeViolinBow";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";

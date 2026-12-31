@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeStageTrailHandspike.ts#AutoMovieArchetypeStageTrailHandspike.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeStageTrailHandspike.part` delegates once to `src/internal/templates/props-equipment/stage-prop-parts/declareStageTrailHandspikePart.ts` with `params`. `declareStageTrailHandspikePart` resolves `ownSizes` over `FIELD_IMPLEMENTS_HANDSPIKE` (tracking `params.build` as a mass change), merges `params.build` over `STAGE_TRAIL_HANDSPIKE_BUILD` and `params.colors` over `STAGE_TRAIL_HANDSPIKE_COLORS`, and derives lever, stop, strap and ring offsets purely with symbolic `MEASURE` expressions. It declares `foot` and `lever` (`turnedPiece` with `MATERIAL_DENSITIES.hickory`), `stop` (`rodPiece`), `strap` (`rodPiece` with bore `upperR`), and `ring` (`stand-forms/torusPiece` tilted `90` about Z), with iron pieces weighted by `MATERIAL_DENSITIES.wroughtIron`, dressed via `dressPieces` with `PROP_DETAILS.handspike`, and publishes `face` and `grip` (`bodyGrip`) through `declareObjectPart`. All helpers live inside `src/internal/templates/props-equipment/`, `@automovie/interface`, public primitives and public templates without cycles or cross-builder private imports. No local solver, tolerance, random draw or store runs; faulty inputs pass unchanged to the compiler and engine owners, which evaluate geometry, mass and clearance.
+
+- satisfied: true

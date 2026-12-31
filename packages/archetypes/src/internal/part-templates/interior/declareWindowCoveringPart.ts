@@ -1,7 +1,13 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
-import { AutoMovieArchetypeWindowCovering as Covering } from "../../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { CURTAIN_BUILD } from "../../window-covering/CURTAIN_BUILD";
+import { placedPort } from "../placedPort";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartLine } from "../mechanism/IPartLine";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -14,9 +20,10 @@ import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
-import { following } from "../mechanism/following";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { gripContact } from "../mechanism/gripContact";
 import { heft } from "../mechanism/heft";
+import { memberGroup } from "../mechanism/memberGroup";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { plus } from "../mechanism/plus";
@@ -27,7 +34,7 @@ import { tubeSolid } from "../mechanism/tubeSolid";
 import { wireArc } from "../mechanism/wireArc";
 
 /** Declare the rod of a curtain, one side's cloth or a venetian blind, each toward `+Z`. */
-export function declareWindowCoveringPart(params: Covering.IPartParams): IAutoMoviePartAssembly {
+export function declareWindowCoveringPart(params: AutoMovieArchetypeWindowCovering.IPartParams): IAutoMoviePartAssembly {
   switch (params.kind) {
     case "curtain":
       return curtain(params);
@@ -43,27 +50,33 @@ const SIDES = [
   ["right", -1],
 ] as const;
 
+/** What the compiler checks of the way from ring to ring, which has a ring at both ends. */
+const spaced = (value: number) => ({
+  name: "spacings", value, least: 1, most: MOST_COPIES - 1,
+  reason: "A cloth hangs from a ring at either side.",
+});
+
 /**
  * A rod with rings that share the way of the leading ones evenly, down to none for the last, and
  * a stiff hem on each leading ring.
  */
-function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
+function curtain(params: AutoMovieArchetypeWindowCovering.ICurtainPartParams): IAutoMoviePartAssembly {
   const {
     kind: _kind,
-    mass = Covering.REFERENCE.curtain.mass,
-    spacings = CURTAIN_BUILD.spacings,
+    mass = AutoMovieArchetypeWindowCovering.REFERENCE.curtain.mass,
+    spacings: asked = CURTAIN_BUILD.spacings,
     fittings,
     drawings,
     ...stated
   } = params;
   const { ring, tube, finial, bracket } = { ...CURTAIN_BUILD.fittings, ...fittings };
-  const size = sized<Covering.CurtainDimension>(Covering.REFERENCE.curtain, stated);
+  const size = sized<AutoMovieArchetypeWindowCovering.CurtainDimension>(AutoMovieArchetypeWindowCovering.REFERENCE.curtain, stated);
   const { drop, mountHeight, wallGap, hemWidth, hemThickness } = size;
   const { rodDiameter, drawTravel, wandLength } = size;
   const half: PartMeasure = times(0.5, size.width);
   // The rings hang on the top of the rod, and the cloth on their lowest point.
-  const ringY: PartMeasure = minus(mountHeight, times(ring - tube - 0.5, rodDiameter));
-  const hook: PartMeasure = minus(mountHeight, times(2 * ring - 0.5, rodDiameter));
+  const ringY: PartMeasure = minus(mountHeight, times(minus(ring, tube, 0.5), rodDiameter));
+  const hook: PartMeasure = minus(mountHeight, times(minus(times(2, ring), 0.5), rodDiameter));
   const foot: PartMeasure = minus(hook, drop);
   const wand: PartMeasure = times(0.5, size.wandDiameter);
   const wandAt = (y: PartMeasure): PartPoint => [
@@ -73,7 +86,9 @@ function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
   ];
   const held: Record<string, IPartSolid> = {};
   const members: Record<string, IPartMember> = {};
-  const couplings: IAutoMovieModelCoupling[] = [following("trackRight", "track")];
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [
+    AutoMovieArchetypeCoupling.follow({ id: "trackRightFollows", leader: "track", follower: "trackRight" }),
+  ];
   const pairs: [string, string][] = [
     ["track", "trackRight"],
     ["leftDrawEdge", "rightDrawEdge"],
@@ -98,7 +113,7 @@ function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
       hem: boxSolid(
         "polyester",
         [hemWidth, drop, hemThickness],
-        [times(0.5 * way, hemWidth), plus(foot, times(0.5, drop)), 0],
+        [times(times(0.5, way), hemWidth), plus(foot, times(0.5, drop)), 0],
         heft(0.15),
       ),
     };
@@ -136,46 +151,42 @@ function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
       solids,
       sites,
     };
-    for (let index = 0; index <= spacings; ++index) {
-      const name: string = `${side}Ring${index}`;
-      const share: number = 1 - index / spacings;
+  }
+  const rings = (fixed: boolean): IAutoMoviePartAssembly.IGroupBody => {
+    const fraction: PartMeasure = { operator: "/", left: { dimension: "{ring}" }, right: asked };
+    const share = minus(1, fraction);
+    const row: Record<string, IPartMember> = {};
+    const ties: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
+    for (const [side, way] of SIDES) {
+      const name = `${side}Ring{ring}`;
       const at: PartPoint = [
-        times(way, plus(hemWidth, times(index / spacings, minus(size.panelWidth, hemWidth)))),
+        times(way, plus(hemWidth, times(fraction, minus(size.panelWidth, hemWidth)))),
         ringY,
         0,
       ];
-      members[name] = {
-        // The outermost ring stays where it is.
-        joint:
-          share === 0
-            ? undefined
-            : {
-                type: "slide",
-                at,
-                turn: facing(out),
-                range: [0, times(share, drawTravel)],
-                drive: "follower",
-              },
-        solids: {
-          ring: wireArc(
-            "aluminium",
-            times(ring, rodDiameter),
-            times(tube, rodDiameter),
-            at,
-            facing("+x"),
-            undefined,
-            heft(0.01),
-          ),
+      row[name] = {
+        joint: fixed ? undefined : {
+          type: "slide", at, turn: facing(way === 1 ? "+x" : "-x"),
+          range: [0, times(share, drawTravel)], drive: "follower",
         },
-        sites: { [`${side}Hook${index}`]: pointContact([at[0], hook, 0], facing("-y")) },
+        solids: {
+          ring: wireArc("aluminium", times(ring, rodDiameter), times(tube, rodDiameter),
+            at, facing("+x"), undefined, heft(0.01)),
+        },
+        sites: { [`${side}Hook{ring}`]: pointContact([at[0], hook, 0], facing("-y")) },
       };
-      if (share !== 0) couplings.push(following(name, "track", share));
-      if (way === 1) {
-        if (share !== 0) pairs.push([name, `rightRing${index}`]);
-        pairs.push([`leftHook${index}`, `rightHook${index}`]);
-      }
+      if (!fixed)
+        ties.push(AutoMovieArchetypeCoupling.follow({ id: `${name}Follows`, leader: "track", follower: name }, share));
     }
-  }
+    return memberGroup({
+      members: { body: {}, ...row },
+      couplings: ties,
+      pairs: [
+        ...(!fixed ? [["leftRing{ring}", "rightRing{ring}"] as const] : []),
+        ["leftHook{ring}", "rightHook{ring}"],
+      ],
+    });
+  };
   return declareMechanismPart({
     members: {
       body: {
@@ -196,45 +207,84 @@ function curtain(params: Covering.ICurtainPartParams): IAutoMoviePartAssembly {
     pairs,
     totalKg: mass,
     drawings,
+    groups: [{
+      count: spaced(asked), index: "ring", extra: 1,
+      beforeLast: rings(false), atLast: rings(true),
+    }],
   });
 }
 
 /** A cloth that hangs flat below the middle of its heading. */
-function curtainPanel(params: Covering.ICurtainPanelPartParams): IAutoMoviePartAssembly {
-  const { kind: _kind, spacings = CURTAIN_BUILD.spacings, drawings, ...stated } = params;
-  const { width, length, thickness, arealMass } = sized<Covering.CurtainPanelDimension>(
-    Covering.REFERENCE.curtainPanel,
+function curtainPanel(params: AutoMovieArchetypeWindowCovering.ICurtainPanelPartParams): IAutoMoviePartAssembly {
+  const {
+    kind: _kind,
+    spacings: asked = CURTAIN_BUILD.spacings,
+    cloth,
+    drawings,
+    ...stated
+  } = params;
+  const { width, length, thickness, arealMass } = sized<AutoMovieArchetypeWindowCovering.CurtainPanelDimension>(
+    AutoMovieArchetypeWindowCovering.REFERENCE.curtainPanel,
     stated,
   );
-  const foot: PartMeasure = times(-1, length);
-  const eyelets: Record<string, IPartContact> = {};
-  for (let index = 0; index <= spacings; ++index)
-    eyelets[`eyelet${index}`] = pointContact(
-      [times(0.5 - index / spacings, width), 0, 0],
-      facing("+y"),
-    );
+  const halfLength: PartMeasure = times(0.5, length);
+  const eyelet = placedPort({
+    at: [times(minus(0.5, { operator: "/", left: { dimension: "{eye}" }, right: asked }), width), halfLength, 0],
+    turn: facing("+y"),
+  });
+  const ref = { use: "body-panel", name: "eyelet{eye}" };
   return declareMechanismPart({
     members: {
       body: {
         solids: {
-          panel: boxSolid("polyester", [width, length, thickness], [0, times(0.5, foot), 0], {
+          panel: {
+            shape: { type: "box", width, height: length, depth: thickness },
+            at: [0, 0, 0],
+            material: "polyester",
+            origin: [0, halfLength, 0],
             weight: {
               type: "density",
               kgPerM3: { operator: "/", left: arealMass, right: thickness },
             },
-          }),
-        },
-        sites: {
-          heading: edgeContact(width, [0, 0, 0], facing("+y")),
-          lowerHem: edgeContact(width, [0, foot, 0], facing("-y")),
-          ...eyelets,
-          leftCorner: pointContact([times(0.5, width), foot, 0], facing("-y")),
-          rightCorner: pointContact([times(-0.5, width), foot, 0], facing("-y")),
+            ...(cloth === undefined
+              ? {}
+              : {
+                  yields: {
+                    type: "sheet",
+                    along: "y",
+                    fabric: cloth.fabric,
+                    source: cloth.source,
+                  },
+                }),
+            sites: {
+              heading: edgeContact(width, [0, halfLength, 0], facing("+y")),
+              lowerHem: edgeContact(width, [0, times(-1, halfLength), 0], facing("-y")),
+              leftCorner: pointContact(
+                [times(0.5, width), times(-1, halfLength), 0],
+                facing("-y"),
+              ),
+              rightCorner: pointContact(
+                [times(-0.5, width), times(-1, halfLength), 0],
+                facing("-y"),
+              ),
+            },
+          },
         },
       },
     },
     pairs: [["leftCorner", "rightCorner"]],
     drawings,
+    groups: [{
+      count: spaced(asked), index: "eye", extra: 1,
+      each: {
+        childPorts: { "body-panel": { "eyelet{eye}": eyelet } },
+        childSites: {
+          "body-panel": { "eyelet{eye}": { frame: eyelet.frame, surface: { type: "point" } } },
+        },
+        ports: { "eyelet{eye}": ref },
+        sites: { "eyelet{eye}": ref },
+      },
+    }],
   });
 }
 
@@ -245,19 +295,20 @@ function curtainPanel(params: Covering.ICurtainPanelPartParams): IAutoMoviePartA
  * Four live ladder cords span the head rail and bottom bar, and one live lift cord runs from the
  * cord lock to the moving tassel.
  */
-function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
+function blinds(params: AutoMovieArchetypeWindowCovering.IBlindsPartParams): IAutoMoviePartAssembly {
   const {
     kind: _kind,
-    mass = Covering.REFERENCE.blinds.mass,
-    slatCount = Covering.REFERENCE.blinds.slatCount,
-    stackPitch = Covering.REFERENCE.blinds.stackPitch,
+    mass = AutoMovieArchetypeWindowCovering.REFERENCE.blinds.mass,
+    slatCount: asked = AutoMovieArchetypeWindowCovering.REFERENCE.blinds.slatCount,
+    stackPitch = AutoMovieArchetypeWindowCovering.REFERENCE.blinds.stackPitch,
     build,
     drawings,
     ...stated
   } = params;
-  const { ladder, ladderCord, fitting, inset, tassel } = { ...Covering.BLINDS_BUILD, ...build };
-  const size = sized<Exclude<Covering.BlindsDimension, "slatCount" | "stackPitch">>(
-    Covering.REFERENCE.blinds,
+  const slatCount: PartMeasure = { dimension: "{slat.count}" };
+  const { ladder, ladderCord, fitting, inset, tassel } = { ...AutoMovieArchetypeWindowCovering.BLINDS_BUILD, ...build };
+  const size = sized<Exclude<AutoMovieArchetypeWindowCovering.BlindsDimension, "slatCount" | "stackPitch">>(
+    AutoMovieArchetypeWindowCovering.REFERENCE.blinds,
     stated,
   );
   const { width, mountHeight, headHeight, headDepth, slatDepth, bottomHeight } = size;
@@ -267,53 +318,49 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
   const barTop: PartMeasure = plus(minus(mountHeight, size.drop), bottomHeight);
   const railFoot: PartMeasure = minus(mountHeight, headHeight);
   const run: PartMeasure = minus(size.drop, headHeight, bottomHeight);
-  const step: PartMeasure = times(1 / (slatCount + 1), run);
+  const step: PartMeasure = { operator: "/", left: run, right: plus(slatCount, 1) };
   // How far the stack rises from one slat until it takes the next one.
   const rise: PartMeasure = minus(step, stackPitch);
-  const travel: PartMeasure = times(slatCount + 1, rise);
+  const travel: PartMeasure = times(plus(slatCount, 1), rise);
 
   const cord: PartMeasure = times(0.5, size.cordDiameter);
   const board = (y: PartMeasure, height: PartMeasure, share: number): IPartSolid =>
     boxSolid("aluminium", [width, height, slatDepth], [0, y, 0], heft(share));
 
   const members: Record<string, IPartMember> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
-  for (let index = 0; index < slatCount; ++index) {
-    const y: PartMeasure = plus(barTop, times(index + 1, step));
-    const lifted: string = `slatLift${index}`;
-    const below: string = index === 0 ? "lift" : `slatLift${index - 1}`;
-    const slat: string = `slat${index}`;
-    members[lifted] = {
-      joint: {
-        type: "slide",
-        at: [0, y, 0],
-        turn: facing("+y"),
-        range: [0, times(slatCount - index, rise)],
-        drive: "follower",
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
+  const slats = (below: string): IAutoMoviePartAssembly.IGroupBody => {
+    const index: PartMeasure = { dimension: "{slat}" };
+    const y = plus(barTop, times(plus(index, 1), step));
+    const lifted = "slatLift{slat}";
+    const slat = "slat{slat}";
+    return memberGroup({
+      members: {
+        body: {},
+        [lifted]: {
+          joint: {
+            type: "slide", at: [0, y, 0], turn: facing("+y"),
+            range: [0, times(minus(slatCount, index), rise)], drive: "follower",
+          },
+        },
+        [slat]: {
+          on: lifted,
+          joint: {
+            type: "hinge", at: [0, y, 0], turn: facing("+x"),
+            range: [times(-1, tiltTravel), tiltTravel], drive: "follower",
+          },
+          solids: { slat: board(y, size.slatThickness, 0.06) },
+        },
       },
-    };
-    members[slat] = {
-      on: lifted,
-      joint: {
-        type: "hinge",
-        at: [0, y, 0],
-        turn: facing("+x"),
-        range: [times(-1, tiltTravel), tiltTravel],
-        drive: "follower",
-      },
-      solids: { slat: board(y, size.slatThickness, 0.06) },
-    };
-    couplings.push(following(slat, "slatTilt"), {
-      type: "pickup",
-      id: `${lifted}Pickup`,
-      leader: { of: below },
-      follower: { of: lifted },
-      // The joint of each stands on the upper face of the bar or in the middle of the slat.
-      point: { part: below, contact: "root" },
-      against: { part: lifted, contact: "root" },
-      gap: stackPitch,
+      couplings: [AutoMovieArchetypeCoupling.follow({ id: `${slat}Follows`, leader: "slatTilt", follower: slat }), {
+        type: "pickup", id: `${lifted}Pickup`,
+        leader: { of: below }, follower: { of: lifted },
+        point: { part: below, contact: "root" },
+        against: { part: lifted, contact: "root" },
+        gap: stackPitch,
+      }],
     });
-  }
+  };
 
   const box: PartMeasure = times(fitting, headHeight);
   const aside: PartMeasure = minus(half, times(inset, headHeight));
@@ -357,7 +404,7 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
       ),
     },
   };
-  couplings.push(following("cordPull", "lift", 1));
+  couplings.push(AutoMovieArchetypeCoupling.follow({ id: "cordPullFollows", leader: "lift", follower: "cordPull" }));
 
   const lines: Record<string, IPartLine> = {
     liftCord: {
@@ -373,8 +420,8 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
     ["ladderRightFront", -1, 1],
     ["ladderRightBack", -1, -1],
   ] as const) {
-    const x: PartMeasure = times(side * ladder, width);
-    const z: PartMeasure = times(0.5 * edge, slatDepth);
+    const x: PartMeasure = times(side, times(ladder, width));
+    const z: PartMeasure = times(times(0.5, edge), slatDepth);
     lines[label] = {
       from: { at: [x, railFoot, z] },
       to: { on: "lift", at: [x, barTop, z] },
@@ -382,7 +429,7 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
       material: "nylon",
     };
   }
-  return declareMechanismPart({
+  const blind = declareMechanismPart({
     members: {
       body: {
         solids: {
@@ -440,5 +487,22 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
     couplings,
     totalKg: mass,
     drawings,
+    groups: [],
   });
+  const { lift, cordPull, ...joins } = blind.joins;
+  const first = slats("lift");
+  // The compiler binds {slat.count} to zero in the empty branch, leaving the bar and cord linked.
+  const slides = { lift: lift!, cordPull: cordPull! };
+  return {
+    ...blind,
+    joins,
+    groups: [{
+      count: { name: "slatCount", value: asked, least: 1, most: MOST_COPIES,
+        reason: "Slats hang between the head rail and the bar." },
+      index: "slat",
+      atFirst: { ...first, joins: { ...first.joins, ...slides } },
+      afterFirst: slats("slatLift{slat.previous}"),
+      empty: { joins: slides },
+    }],
+  };
 }

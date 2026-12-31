@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshInspectionOperations as Mesh } from "@automovie/geometry";
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 
 import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
 
@@ -7,14 +7,14 @@ import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
  * stage or an absent joint may leave it with no target to read at all.
  */
 export function prepareHumanTargetShape(
-  surface: Parameters<typeof Mesh.prepareMorphTargetShape>[0],
+  surface: Parameters<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>[0],
   observe?: IHumanSkinStageObserver["onSubStage"],
-): ReturnType<typeof Mesh.prepareMorphTargetShape> {
-  let shape: ReturnType<typeof Mesh.prepareMorphTargetShape> | undefined;
-  return (shift, moved, pose) => {
+): ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> {
+  let shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> | undefined;
+  return (shift, moved, pose, slot) => {
     if (shape === undefined) {
       const start: number = observe === undefined ? 0 : performance.now();
-      shape = Mesh.prepareMorphTargetShape(surface);
+      shape = AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(surface);
       observe?.({
         stage: "faceUnits",
         subStage: "targetShapeFan",
@@ -25,6 +25,6 @@ export function prepareHumanTargetShape(
         },
       });
     }
-    return shape(shift, moved, pose);
+    return shape(shift, moved, pose, slot);
   };
 }

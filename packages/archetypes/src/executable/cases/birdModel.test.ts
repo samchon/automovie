@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeBird } from "../../templates/animals/AutoMovieArchetypeBird";
 
 const SIDES = ["left", "right"] as const;
 const MID = {

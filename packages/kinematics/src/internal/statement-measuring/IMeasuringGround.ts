@@ -46,6 +46,9 @@ export interface IMeasuringGround {
   /** The solids that keep a distance, or `null`. */
   readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
 
+  /** Present for the pairs of one measured statement, including an empty selection. */
+  readonly selection?: IMeasuringScene.ISelection;
+
   /** Shared across poses of this ground, first prepared on a valid request. */
   readonly clearance?: NonNullable<IMeasuringScene["clearance"]>;
 

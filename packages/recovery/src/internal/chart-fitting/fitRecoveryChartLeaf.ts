@@ -29,6 +29,8 @@ import { completeRecoveryChartFit } from "./completeRecoveryChartFit";
 import { createRecoveryChartLeafControls } from "./createRecoveryChartLeafControls";
 import { planRecoveryChartRefinement } from "./planRecoveryChartRefinement";
 import { prepareRecoveryChartCollar } from "./prepareRecoveryChartCollar";
+import type { IRecoveryChartAreaPart } from "./IRecoveryChartAreaPart";
+import type { IRecoveryChartLeafBlock } from "./IRecoveryChartLeafBlock";
 import { prepareRecoveryChartFitSystem } from "./prepareRecoveryChartFitSystem";
 import { prepareRecoveryChartWindows } from "./prepareRecoveryChartWindows";
 
@@ -74,6 +76,10 @@ function fit(
     attemptedPatches: number[] = [],
     refinementWarnings: IAutoMovieRecoveryError.IAdmission[] = [];
   const resting: Set<string> = new Set();
+  /** The rows and the normal block of each cell, kept while its observations stay. */
+  const retained: Map<string, IRecoveryChartLeafBlock> = new Map();
+  /** The quadrature rows of each triangle on each cell, kept while the cell stays. */
+  const areaParts: IRecoveryChartAreaPart.Retained = new Map();
   let previous: IAutoMovieRecoveryChartLeafFit.IResult | undefined,
     committed: number = 0,
     requests: ReturnType<typeof planRecoveryChartRefinement>["requests"] = [],
@@ -443,7 +449,7 @@ function fit(
       ),
       maxObservations: input.maxObservationRows,
       physicalGradientLengthMm: input.physicalGradientLengthMm,
-    });
+    }, areaParts);
     if (!quadrature.success && previous !== undefined)
       return retainFailure(quadrature, round);
     const area: IAutoMovieRecoveryChartAreaObservations.IResult | null = quadrature.success
@@ -476,6 +482,7 @@ function fit(
     };
     const assembled: ReturnType<typeof prepareRecoveryChartFitSystem> = prepareRecoveryChartFitSystem(
       problem,
+      retained,
     );
     if (
       previous &&

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryPriorityQueueOperations } from "@automovie/geometry";
 
 import { visitHumanRimEdges } from "../skin-rig/visitHumanRimEdges";
 
@@ -44,48 +44,49 @@ export function spreadHumanRimSides(
     if (list) list.add(to);
     else links.set(from, new Set([to]));
   }
-  // A vertex of the upper rim that follows one of the lower rim along the skin.
-  const corners: Set<number> = new Set();
-  sides.forEach((side: number, v: number): void => {
-    if (
-      side > 0 && [...links.get(v) ?? []].some((next: number): boolean => sides[next]! < 0)
-    )
-      corners.add(v);
-  });
-  const spread: Int8Array = new Int8Array(sides.length);
+  // An upper rim touching a lower one ends both paths at the corner.
+  // Keep its label, but remove it from the search in both directions.
+  const spread: Int8Array = sides.slice();
   const distance: Float64Array = new Float64Array(sides.length).fill(Infinity);
-  for (let v: number = 0; v < sides.length; ++v) {
-    if (sides[v] === 0 || corners.has(v)) continue;
-    spread[v] = sides[v]!;
-    distance[v] = 0;
-  }
-  let front: Set<number> = new Set(
-    [...links.keys()].filter((node) => distance[node] === 0),
+  type Entry = { at: number; length: number; side: number };
+  // A shorter upper path must win even across a zero-length edge.
+  // The generic shortest-path search settles equal keys by vertex alone.
+  const queue = AutoMovieGeometryPriorityQueueOperations.createBinaryMinHeap<Entry>(
+    (a, b) => a.length < b.length ||
+      (a.length === b.length && (a.side > b.side || (a.side === b.side && a.at < b.at))),
   );
-  while (front.size > 0) {
-    const next: Set<number> = new Set();
-    for (const a of front) {
-      if (corners.has(a)) continue;
-      for (const b of links.get(a)!) {
-        const reach: number = distance[a]! + AutoMovieGeometryMath.hypot(
-          positions[3 * a]! - positions[3 * b]!,
-          positions[3 * a + 1]! - positions[3 * b + 1]!,
-          positions[3 * a + 2]! - positions[3 * b + 2]!,
-        );
-        if (
-          reach > distance[b]! ||
-          (reach === distance[b] &&
-          spread[b]! >= spread[a]!)
-        )
-          continue;
-        distance[b] = reach;
-        spread[b] = spread[a]!;
-        next.add(b);
-      }
+  for (const [at, neighbours] of links) {
+    const side = sides[at]!;
+    if (!side) continue;
+    if (side > 0)
+      for (const other of neighbours)
+        if (sides[other]! < 0) {
+          near[at] = 0;
+          break;
+        }
+    if (!near[at]) continue;
+    distance[at] = 0;
+    queue.push({ at, side, length: 0 });
+  }
+  while (queue.size()) {
+    const { at, length, side } = queue.pop();
+    if (!near[at]) continue;
+    // Finalize before traversing. Only the first settled endpoint ever
+    // measures this undirected edge, even after a shorter path was found.
+    near[at] = 0;
+    for (const other of links.get(at)!) {
+      if (!near[other]) continue;
+      const reach: number = length + AutoMovieGeometryMath.hypot(
+        positions[3 * at]! - positions[3 * other]!,
+        positions[3 * at + 1]! - positions[3 * other + 1]!,
+        positions[3 * at + 2]! - positions[3 * other + 2]!,
+      );
+      if (reach > distance[other]! || (reach === distance[other]! && spread[other]! >= side))
+        continue;
+      distance[other] = reach;
+      spread[other] = side;
+      queue.push({ at: other, length: reach, side });
     }
-    front = next;
   }
-  return spread.map((_side: number, v: number): number =>
-    corners.has(v) ? 1 : spread[v]!,
-  );
+  return spread;
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import type { AutoMovieArchetypePresentationTools } from "../models/props/instrument/AutoMovieArchetypePresentationTools";
 
 /** The build of each tool. The sizes are estimates that an author can state over. */
 export const PRESENTATION_BUILD: AutoMovieArchetypePresentationTools.IBuild = {

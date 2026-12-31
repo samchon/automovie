@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerRequest,
   IAutoMovieFilmCutMeasure,
@@ -9,16 +10,21 @@ import type {
 import type { IBoundEdit } from "../binding/IBoundEdit";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
+import { traceRequest } from "../binding/traceRequest";
 import type { IFindings } from "../diagnostics/IFindings";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
+import { displayTime } from "../edit-clock/displayTime";
 import type { ISpan } from "../edit-clock/ISpan";
 import { spanSegments } from "../edit-clock/spanSegments";
+import { subtractTime } from "../edit-clock/subtractTime";
 import type { IStages } from "../staged/IStages";
 import { prepareStages } from "../staged/prepareStages";
 import type { IShotReader } from "./IShotReader";
+import type { ITextureUses } from "./ITextureUses";
 import { ProductionReader } from "./ProductionReader";
+import { collectTextureUses } from "./collectTextureUses";
 import { continuity } from "./continuity";
 import { cutView } from "./cutView";
 import { filmInterval } from "./filmInterval";
@@ -27,7 +33,9 @@ import { judgeCut } from "./judgeCut";
 import { measureCut } from "./measureCut";
 import { playEvents } from "./playEvents";
 import { preparePlay } from "./preparePlay";
+import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { sameScene } from "./sameScene";
+import { shareFontFindings } from "./shareFontFindings";
 
 /**
  * Prepare every play of an edit for reading.
@@ -40,27 +48,122 @@ export function prepareProduction(
   request: IAutoMovieCompilerRequest,
   queries: ReturnType<typeof filmQueries>,
   bound: IBoundEdit,
+  found: IFindings = { errors: [], warnings: [] },
+  checkRevision?: IStages["checkRevision"],
 ): IFilmResult<ProductionReader, ProductionReader | null> {
   const { edit, sequence } = bound;
-  const stages: IStages = prepareStages(request);
-  const found: IFindings = { errors: [], warnings: [] };
+  const stages: IStages = prepareStages(
+    request,
+    queries.populationModel?.bind(undefined, request),
+    checkRevision,
+  );
+  const admitFonts: ReturnType<typeof shareFontFindings> = shareFontFindings(
+    sequence.ledger,
+  );
+  const textures: ITextureUses | undefined = sequence.ledger
+    ? collectTextureUses()
+    : undefined;
   const plays: Map<string, IShotReader> = new Map();
+  const playDependencies: Map<string, IAutoMovieCompilerDependency[]> =
+    new Map();
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
   const continued: IAutoMovieProductionReader.IContinuity[] = [];
   const cuts: IAutoMovieFilmCutMeasure[] = [];
+  let knownShots: Map<string, resolveShotScreenLayers.IShotDeclaration> | undefined;
+  for (const binding of bound.bindings.values()) {
+    const hasShotLayer: boolean = (binding.shot.surfaceGraphics ?? []).some(
+      (track) =>
+        track.keys.some((key) =>
+          key.graphic.layers.some((layer) => layer.kind === "shot"),
+        ),
+    );
+    if (!hasShotLayer) continue;
+    knownShots = new Map();
+    for (const [entryId, candidate] of bound.bindings) {
+      if (knownShots.has(candidate.shot.id)) continue;
+      const layers: resolveShotScreenLayers.DynamicLayer[] = [];
+      for (const track of candidate.shot.surfaceGraphics ?? []) {
+        for (const key of track.keys) {
+          for (const layer of key.graphic.layers) {
+            if (
+              layer.kind === "feed" ||
+              layer.kind === "shot" ||
+              layer.kind === "footage"
+            ) {
+              layers.push(layer);
+            }
+          }
+        }
+      }
+      knownShots.set(candidate.shot.id, {
+        entryId,
+        duration: displayTime(
+          subtractTime(candidate.range.end, candidate.range.start),
+        ),
+        layers,
+      });
+    }
+    break;
+  }
+  function recordPlayDeps(
+    entryId: string,
+    extra: readonly IAutoMovieCompilerDependency[],
+  ): void {
+    let list: IAutoMovieCompilerDependency[] | undefined =
+      playDependencies.get(entryId);
+    if (list === undefined) {
+      const initial = bound.entryDependencies?.get(entryId);
+      if (initial?.length) request.debit?.("dependencies", initial.length);
+      list = [...(initial ?? [])];
+      playDependencies.set(entryId, list);
+    }
+    if (extra.length) request.debit?.("dependencies", extra.length);
+    for (const dep of extra) list.push(dep);
+  }
   function prepare(span: ISpan): IShotReader | null {
     const { entryId, play } = span.entry;
     const place: readonly (string | number)[] = spanSegments(span);
+    const captured = stages.captureDependencies
+      ? stages.captureDependencies(() =>
+          traceRequest(request, () =>
+            preparePlay(
+              request,
+              stages,
+              queries,
+              bound.bindings.get(entryId)!,
+              edit,
+              span,
+              undefined,
+              knownShots,
+              admitFonts,
+              textures,
+            ),
+          ),
+        )
+      : {
+          value: traceRequest(request, () =>
+            preparePlay(
+              request,
+              stages,
+              queries,
+              bound.bindings.get(entryId)!,
+              edit,
+              span,
+              undefined,
+              knownShots,
+              admitFonts,
+              textures,
+            ),
+          ),
+          dependencies: [] as readonly IAutoMovieCompilerDependency[],
+        };
+    recordPlayDeps(entryId, [
+      captured.value.dependency,
+      ...captured.dependencies,
+    ]);
     const prepared: IShotReader | null = gather(
       found,
-      preparePlay(
-        request,
-        stages,
-        queries,
-        bound.bindings.get(entryId)!,
-        edit,
-        span,
-      ),
+      captured.value.value,
       place,
     );
     if (prepared) plays.set(entryId, prepared);
@@ -75,17 +178,36 @@ export function prepareProduction(
     const play: IShotReader | null = prepare(span);
     if (!play) continue;
     const place: readonly (string | number)[] = spanSegments(span);
+    const capturedEvents = stages.captureDependencies
+      ? stages.captureDependencies(() =>
+          traceRequest(request, () =>
+            playEvents(request, stages, edit, span, play.binding, play),
+          ),
+        )
+      : {
+          value: traceRequest(request, () =>
+            playEvents(request, stages, edit, span, play.binding, play),
+          ),
+          dependencies: [] as readonly IAutoMovieCompilerDependency[],
+        };
+    recordPlayDeps(span.entry.entryId, [
+      capturedEvents.value.dependency,
+      ...capturedEvents.dependencies,
+    ]);
     const visible: readonly IAutoMovieCompilerFilm.IEvent[] =
-      gather(found, playEvents(request, stages, edit, span, play.binding, play), place) ??
-        [];
+      gather(found, capturedEvents.value.value, place) ?? [];
     for (const event of visible) events.push(event);
-    for (const [j, id] of (input.requiredEvents ?? []).entries())
-      if (
-        visible.filter((event): boolean => event.id === id && isDeclaredEvent(event)).length !==
-        1
-      )
-        found.errors.push(filmFinding("film.events", "edit", [...place, "requiredEvents", j], id,
-          "One visible shot event", "The event is missing or ambiguous in this play.", "Check this occurrence's trim and event id."));
+    const required: readonly string[] | undefined = input.requiredEvents;
+    if (required?.length) {
+      const declaredCounts: Map<string, number> = new Map();
+      for (const event of visible)
+        if (isDeclaredEvent(event))
+          declaredCounts.set(event.id, (declaredCounts.get(event.id) ?? 0) + 1);
+      for (const [j, id] of required.entries())
+        if (declaredCounts.get(id) !== 1)
+          found.errors.push(filmFinding("film.events", "edit", [...place, "requiredEvents", j], id,
+            "One visible shot event", "The event is missing or ambiguous in this play.", "Check this occurrence's trim and event id."));
+    }
     const prior: ISpan | undefined = edit.spans[i - 1];
     const previous: IShotReader | undefined = prior?.index === span.index - 1
       ? plays.get(prior.entry.entryId)
@@ -158,8 +280,19 @@ export function prepareProduction(
       b: IAutoMovieCompilerFilm.IEvent,
     ): number => a.productionSecond - b.productionSecond,
   );
-  return conclude<ProductionReader | null>(
-    new ProductionReader(bound, plays, events, continued, cuts),
+  const reader = new ProductionReader(
+    bound,
+    plays,
+    events,
+    continued,
+    cuts,
     found,
+    stages,
+    playDependencies,
+    textures?.snapshot(),
+    request.work,
   );
+  // A finding's value or cause can refer to a declaration used by the
+  // reader. Give the first caller the same isolation as every later caller.
+  return conclude<ProductionReader | null>(reader, reader.preparationFindings);
 }

@@ -15,6 +15,7 @@ import { growthEnvelope } from "../model-vegetation/growthEnvelope";
 import { growthForm } from "../model-vegetation/growthForm";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
+import type { IPreparedPatternInput } from "./IPreparedPatternInput";
 import { convexForm } from "./convexForm";
 import { coursedForms } from "./coursedForms";
 import { extrudedForms } from "./extrudedForms";
@@ -29,18 +30,27 @@ import { roundedBox } from "./roundedBox";
 import { stoneForm } from "./stoneForm";
 
 /** Build the forms of one shape, beside what of its statement could not be followed. */
-export function modelForms({ shape, physical }: {
-  readonly shape: IAutoMovieModelShape;
-  readonly physical: boolean;
-}): IAutoMovieResult<readonly IModelForm[], Finding, readonly IModelForm[] | null> {
+export function modelForms(
+  input: {
+    readonly shape: IAutoMovieModelShape;
+    readonly physical: boolean;
+  },
+  nestedForms?: (input: {
+    readonly shape: IAutoMovieModelShape;
+    readonly physical: boolean;
+  }) => IAutoMovieResult<readonly IModelForm[], Finding, readonly IModelForm[] | null>,
+): IAutoMovieResult<readonly IModelForm[], Finding, readonly IModelForm[] | null> {
+  const { shape, physical } = input;
   const told: Finding[] = [];
-  const tell = (field: string, reason: string): void => {
+  const tell = (
+    field: string | readonly (string | number)[], reason: string, value: number | null = null,
+  ): void => {
     told.push(
       familyFinding(
         "model.form",
         "range",
-        [field],
-        null,
+        typeof field === "string" ? [field] : field,
+        value,
         reason,
         "Correct this field of the form.",
       ),
@@ -89,13 +99,26 @@ export function modelForms({ shape, physical }: {
       case "revolution":
         return drawn([meshForm(shape, physical ? tell : undefined, tell)]);
       case "blade":
+        if (shape.fuller) {
+          const { width, depth } = shape.fuller;
+          if (width <= 0 || width >= 1)
+            tell(["fuller", "width"], "The width fraction must be between zero and one.", width);
+          if (depth <= 0)
+            tell(["fuller", "depth"], "The recess needs a positive depth.", depth);
+          if (told.length) return drawn([]);
+        }
         return { success: true, value: [bladeForm(shape)] };
       case "oval":
         return { success: true, value: [ovalForm(shape)] };
       case "stone":
         return drawn([stoneForm(shape, tell)]);
-      case "bar":
       case "path":
+        if (shape.bendRadius !== undefined && shape.bendRadius <= 0) {
+          tell("bendRadius", "A bend needs a positive radius.", shape.bendRadius);
+          return drawn([]);
+        }
+        return { success: true, value: linearForms(shape) };
+      case "bar":
       case "strut":
       case "plate":
         return { success: true, value: linearForms(shape) };
@@ -124,6 +147,8 @@ export function modelForms({ shape, physical }: {
       case "loft":
         return drawn(loftForms(shape, tell));
       case "pattern": {
+        const prepared: IPreparedPatternInput = input;
+        const buildChild = nestedForms ?? modelForms;
         const grows = (_field: string, reason: string): void => tell(
           "rule",
           reason,
@@ -131,7 +156,7 @@ export function modelForms({ shape, physical }: {
         const envelope: IGrowthEnvelope | undefined = shape.rule.type === "growth" && shape.rule.within
           ? growthEnvelope(
               shape.rule.within,
-              modelForms({ shape: shape.rule.within.shape, physical: false }),
+              prepared.withinForms ?? buildChild({ shape: shape.rule.within.shape, physical: false }),
               grows,
             )
           : undefined;
@@ -144,7 +169,7 @@ export function modelForms({ shape, physical }: {
             "Mark the part as drawn and give the model a part that takes its loads."));
           return drawn([growthForm(rule, grows, envelope)]);
         }
-        const element: ReturnType<typeof modelForms> = modelForms({
+        const element: ReturnType<typeof modelForms> = prepared.elementForms ?? buildChild({
           shape: shape.element,
           physical,
         });

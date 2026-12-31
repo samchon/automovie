@@ -1,9 +1,11 @@
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { measureStatement } from "../statement-measuring/measureStatement";
 import type { IFaults } from "./IFaults";
 import type { ISampled } from "./ISampled";
 import type { IStatementLook } from "./IStatementLook";
@@ -11,6 +13,7 @@ import type { KeptPart } from "./KeptPart";
 import { comparedFrames } from "./comparedFrames";
 import { followRound } from "./followRound";
 import { movementParts } from "./movementParts";
+import { prepareHeldProof } from "./prepareHeldProof";
 import { prepareStatementPose } from "./prepareStatementPose";
 import { prepareWanted } from "./prepareWanted";
 import { rootWithin } from "./rootWithin";
@@ -37,16 +40,29 @@ export function statementFaults(
 ): IFaults {
   const { staging, schedule } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
+  const relation = one.statement.type === "relation" ? one.statement : null;
+  const time: number = relation?.tolerance?.time ?? staging.staging.tolerance.time;
+  const held: boolean = relation !== null && AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.some(
+    (axis) => relation.hold?.[axis]?.type !== "open",
+  );
   const look: IStatementLook = {
     number,
     wanted: wanted === null ? null : prepareWanted(props, number, wanted),
     bounds: statementBounds(one, schedule.seconds),
     rolled,
   };
+  const measure = measureStatement.prepare();
   return searchFaults({
-    held: one.statement.type === "relation",
+    held,
     ...(wanted === null && rolled === null && one.statement.type === "goal" && one.statement.aim.type === "frame"
-      ? { within: (part: IAutoMovieMotionInterval, first: ISampled) => rootWithin(one, props.pieces, part, first) }
+      ? {
+          within: (inside: IAutoMovieMotionInterval, first: ISampled): boolean | null =>
+            rootWithin(one, props.pieces, inside, first),
+        }
+      : {}),
+    // The slip of a round one is a sum over the time, which no bound of the frames covers.
+    ...(rolled === null && held && relation !== null
+      ? { between: prepareHeldProof(props, one, relation), finest: time }
       : {}),
     // A round surface has rolled since its begin, so each second of it reads all before.
     ...(look.rolled === null ? { kept } : {}),
@@ -59,8 +75,8 @@ export function statementFaults(
       interval,
     ),
     side: one.from === one.to ? "left" : "right",
-    time: staging.staging.tolerance.time,
+    time,
     read: (second, side): ISampled | string =>
-      sampleStatement(props, look, second, side, readPose(second, side)),
+      sampleStatement(props, look, second, side, readPose(second, side), measure),
   });
 }

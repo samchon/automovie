@@ -34,6 +34,7 @@ export function prepareMeshes(
   const sheets: ILooseMeshes.ISheet[] = [];
   const volumes: ILooseMeshes.IVolume[] = [];
   const facets: number[] = [];
+  const offsets = new Uint32Array(matters.length + 1);
   const laid: Parameters<typeof layCharts>[0][number][] = [];
   const areas: Float64Array = new Float64Array(count);
   const kinds: Uint32Array = new Uint32Array(count);
@@ -41,6 +42,7 @@ export function prepareMeshes(
   const groups: { readonly points: readonly number[]; readonly damping: number }[] = [];
   let wear: number = 0;
   for (const [number, matter] of matters.entries()) {
+    offsets[number] = facets.length;
     const { declared, first, mesh: { cells, parents } } = matter;
     if (declared.type === "cord") continue;
     const width: number = declared.type === "sheet" ? 3 : 4;
@@ -75,6 +77,7 @@ export function prepareMeshes(
     }
   }
   if (sheets.length + volumes.length === 0) return null;
+  offsets[matters.length] = facets.length;
 
   const edges: Map<number, readonly [number, number]> = new Map();
   for (let at: number = 0; at < facets.length; at += 3) {
@@ -105,6 +108,7 @@ export function prepareMeshes(
     groups,
     wear,
     joins: joinPoints(count, joined),
+    offsets,
     facets: Uint32Array.from(facets),
     edges: Uint32Array.from([...[...edges.values()].flat(), ...pieces]),
     points: Uint32Array.from([...new Set([...facets, ...pieces])]).sort(),
@@ -121,11 +125,14 @@ function listKinds(
   fabrics: readonly ILooseFabric[],
 ): readonly number[] {
   const shares: Float64Array = new Float64Array(count * materials.length);
-  const numbers: Map<string, number> = new Map();
-  for (const [k, { id }] of materials.entries())
-    if (!numbers.has(id)) numbers.set(id, k);
+  const numbers = new Map<string, Map<number | undefined, number>>();
+  for (const [k, { id, friction }] of materials.entries()) {
+    let kinds = numbers.get(id);
+    if (!kinds) numbers.set(id, kinds = new Map());
+    if (!kinds.has(friction)) kinds.set(friction, k);
+  }
   for (const [cell, fabric] of fabrics.entries()) {
-    const kind: number = numbers.get(fabric.material)!;
+    const kind: number = numbers.get(fabric.material)!.get(fabric.friction)!;
     for (let at: number = 3 * cell; at < 3 * cell + 3; ++at)
       shares[cells[at] * materials.length + kind] += areas[cell];
   }

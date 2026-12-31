@@ -33,25 +33,28 @@ export function timePath(
 ): IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming, AutoMovieKinematicsPathTiming.ITiming | null> {
   const { start, end, duration, marks, tolerance }: AutoMovieKinematicsPathTiming.IProps = given;
   const told: ReturnType<typeof stagedFinding>[] = [...checkPace(given)];
+  const toldReasons: Set<string> = new Set(told.map(({ reason }) => reason));
   // Several stretches may tell the same.
   const tell = (errors: readonly ReturnType<typeof stagedFinding>[]): void => {
-    for (const error of errors)
-      if (
-      told.every(({ reason }): boolean => reason !== error.reason)
-    )
+    for (const error of errors) {
+      if (toldReasons.has(error.reason)) continue;
+      toldReasons.add(error.reason);
       told.push(error);
+    }
   };
   const keyed: boolean = given.pace.type === "keyed" || marks.length > 0;
   const pace: AutoMovieKinematicsPathTiming.IProps["pace"] = keyed
     ? { type: "keyed" }
     : given.pace;
-  const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = given.along.map(
+  const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = !given.along.some(({ curve }) => curve.repeats)
+    ? given.along
+    : given.along.map(
     (
       track: AutoMovieKinematicsPathTiming.ITrack,
-    ): AutoMovieKinematicsPathTiming.ITrack => ({
-      ...track,
-      curve: unrollPieces(track.curve),
-    }),
+    ): AutoMovieKinematicsPathTiming.ITrack =>
+      track.curve.repeats !== undefined
+        ? { ...track, curve: unrollPieces(track.curve) }
+        : track,
   );
 
   const moves = ({ at }: AutoMovieKinematicsPathTiming.IRest): boolean => (at <= 0 &&

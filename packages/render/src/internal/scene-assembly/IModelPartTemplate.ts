@@ -6,8 +6,10 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderDrawingGroup } from "../../scene/mesh/IAutoMovieRenderDrawingGroup";
 import type { ISkinCopies } from "../skeletal-pose/ISkinCopies";
 import type { ISkinPoseTemplate } from "../skeletal-pose/ISkinPoseTemplate";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
 import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
 
@@ -36,6 +38,24 @@ export interface IModelPartTemplate {
 
   /** Whether the weights change along the surface, or a solved surface can add to its normals. */
   readonly skinSlopes: boolean;
+
+  /** Whether this part carries per-vertex color multipliers. */
+  readonly colored: boolean;
+
+  /** Whether this part carries per-vertex normal relief weights. */
+  readonly weighted: boolean;
+
+  /** Whether this part uses sparse CSR GPU morph textures. */
+  readonly sparseMorph: boolean;
+
+  /** Vertex deformations installed on this part's material. */
+  readonly vertexDeformations: readonly IVertexDeformation[];
+
+  /** Optional clipped surface-metre UV band from drawing-group provenance (#8822). */
+  readonly band?: readonly [number, number];
+
+  /** Optional drawing-group provenance attached to this chunk (#8822). */
+  readonly drawingGroup?: IAutoMovieRenderDrawingGroup;
 
   /** Where the slopes of the weights lie, for a part whose weights change. */
   readonly slopes: AutoMovieGeometrySkinning.ISkinSlopeLayout | undefined;

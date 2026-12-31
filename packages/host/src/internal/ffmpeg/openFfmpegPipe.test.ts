@@ -9,16 +9,19 @@ import { createDeliveryVideoLog } from "../delivery/createDeliveryVideoLog";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import type { IFfmpegPipe } from "./IFfmpegPipe";
-import type { IFfmpegPipeLog } from "./IFfmpegPipeLog";
-import { createFfmpegPipeLog } from "./createFfmpegPipeLog";
+import type { ILineReader } from "./ILineReader";
+import { createLineReader } from "./createLineReader";
 import { openFfmpegPipe } from "./openFfmpegPipe";
 
-/** A process that reads its whole input and writes the given text to its error output. */
-function writer(chunks: readonly string[]): AutoMovieHostFfmpeg.IRun {
+/**
+ * A process that reads its whole input and writes the given text to its error
+ * output, run by a runner that resolves with the last part it kept.
+ */
+function writer(chunks: readonly string[], kept: string = ""): AutoMovieHostFfmpeg.IRun {
   return async (_binary, _args, _accept, output): Promise<string> => {
     for await (const _ of output!.stdin!);
     for (const chunk of chunks) output!.stderr!(chunk);
-    return "";
+    return kept;
   };
 }
 
@@ -34,8 +37,9 @@ describe("openFfmpegPipe", (): void => {
       },
       async (binary, args, _accept, output): Promise<string> => {
         for await (const chunk of output!.stdin!) received.push([...chunk]);
-        output!.stderr!([binary, ...args].join(" ") + "\n");
-        return "";
+        const log: string = [binary, ...args].join(" ") + "\n";
+        output!.stderr!(log);
+        return log;
       },
     );
     await pipe.write(Uint8Array.of(1, 2));
@@ -85,17 +89,17 @@ describe("openFfmpegPipe", (): void => {
     assert.equal(stopped, 1);
   });
 
-  test("keeps the last 65,536 characters of a log, however it arrives", async (): Promise<void> => {
-    // "final diagnostic" has 16 characters.
-    const kept: string = "x".repeat(65_520) + "final diagnostic";
-    const block: string = "x".repeat(4096);
-    for (const chunks of [
-      ["x".repeat(1024 * 1024) + "final diagnostic"],
-      [...Array.from({ length: 256 }, (): string => block), "final diagnostic"],
-    ]) {
-      const log: string = await openFfmpegPipe("loud", [], undefined, writer(chunks)).finish();
-      assert.ok(log === kept, `${log.length} characters kept`);
-    }
+  test("asks its runner for the bounded end of the log, without a reader too", async (): Promise<void> => {
+    const pipe: IFfmpegPipe = openFfmpegPipe(
+      "quiet", [], undefined, async (_binary, _args, _accept, output): Promise<string> => {
+        for await (const _ of output!.stdin!);
+        // A runner keeps only the last part of a log when it has someone to hand the chunks to.
+        assert.ok(output!.stderr !== undefined);
+        output!.stderr("first part\n");
+        return "last part\n";
+      },
+    );
+    assert.equal(await pipe.finish(), "last part\n");
   });
 
   test("a reader sees every line whole, also those beyond the kept text", async (): Promise<void> => {
@@ -106,10 +110,9 @@ describe("openFfmpegPipe", (): void => {
       (line: string): void => {
         if (line !== "skip") rows.push(line.length > 80 ? `${line.length} characters` : line);
       },
-      writer(["head", "er\r", "\n" + "skip\n".repeat(32_768), "x".repeat(65_000), "x".repeat(537) + "\nlast ", "\u03c0"]),
+      writer(["head", "er\r", "\n" + "skip\n".repeat(32_768), "x".repeat(65_000), "x".repeat(537) + "\nlast ", "\u03c0"], "kept"),
     );
-    const suffix: string = await pipe.finish();
-    assert.ok(!suffix.includes("header"));
+    assert.equal(await pipe.finish(), "kept");
     assert.deepEqual(rows, ["header", "65537 characters", "last \u03c0"]);
   });
 
@@ -167,7 +170,7 @@ test("a fast and a slow process receive exact rasters through two draws ahead of
 
 test("fragmented reference timing and detector records survive unrelated log volume", async (): Promise<void> => {
   const reader: IDeliveryVideoLog = createDeliveryVideoLog();
-  const stderr: IFfmpegPipeLog = createFfmpegPipeLog(reader.push);
+  const stderr: ILineReader = createLineReader(reader.push);
   stderr.push("Input #0, rawvideo\r\n  Stream #0:0: Video: rawvideo\r\nStream mapping:\r");
   stderr.push("\n[Parsed_showinfo_0 @ x] config in time_base: 1/24, fps: 24\n");
   stderr.push("[Parsed_showinfo_0 @ x] n: 0 pts: 0 pts_time:0 duration: 1 x\n");
@@ -177,7 +180,7 @@ test("fragmented reference timing and detector records survive unrelated log vol
   stderr.push("[Parsed_showinfo_0 @ x] n: 1 pts: 1 pts_time:0.04166666666666667 duration: 1 x\n");
   stderr.push("[Parsed_metadata_4 @ x] frame:1 pts:1 pts_time:0.04166666666666667\n");
   stderr.push("[Parsed_metadata_4 @ x] lavfi.black_end=0.04166666666666667");
-  assert.ok(!stderr.finish().includes("Stream mapping"));
+  stderr.finish();
   const decoded: IDeliveryDecode = await reader.finish({ frameRate: [24, 1], frameCount: 2 });
   assert.ok(decoded.video.success && decoded.video.continuous);
   assert.deepEqual(decoded.video.observations, [{

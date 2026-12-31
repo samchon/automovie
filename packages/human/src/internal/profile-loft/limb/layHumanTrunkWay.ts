@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -17,7 +17,7 @@ export function layHumanTrunkWay(
   hips: AutoMovieVector3Tuple, neck: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple[] {
   const [first, second]: AutoMovieVector3Tuple[] = BETWEEN.map((share) =>
-    V.combine([
+    AutoMovieGeometrySolidVector.combine([
       [1 - share, hips],
       [share, neck],
     ]),

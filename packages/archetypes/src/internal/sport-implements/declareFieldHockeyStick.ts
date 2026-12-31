@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
+import type { AutoMovieArchetypeFieldHockeyStick } from "../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -59,7 +59,7 @@ export function declareFieldHockeyStick(
         { y: scaled(-1, edge), outer: bend, inner },
         { y: 0, outer: bend, inner },
       ],
-      arc: { from, to: from + 90 },
+      arc: { from, to: sum<Dimension>(from, 90) },
     },
   });
   const broad = (y: Bind): Node<IAutoMovieVector3>[] =>

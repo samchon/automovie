@@ -1,6 +1,7 @@
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionReader,
+  IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
 import { listStagedPlays } from "../production-scheduling/listStagedPlays";
@@ -22,13 +23,27 @@ export function prepareStagingReports(
   production: IAutoMovieProductionReader,
   frameAt: (second: number) => number,
   layout: IAutoMovieProductionReader["layout"] = production.layout,
+  staged: ReturnType<typeof listStagedPlays> = listStagedPlays(production, layout),
 ): IReadDiagnostics {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
-  for (const entryId of listStagedPlays(production, layout)) {
-    const { value: compiled }: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(
-      entryId,
-    );
-    if (!compiled) continue;
+  // The reader gives each occurrence a fresh wrapper. Share the description
+  // only for the very same motion and report, then project each trim separately.
+  const described = staged.size > 1
+    ? new Map<
+        IAutoMovieStagingCompilation["motion"],
+        Map<IAutoMovieStagingCompilation["report"], readonly IStagingMiss[]>
+      >()
+    : undefined;
+  for (const [entryId, { value: compiled }] of staged) {
+    let reports = described?.get(compiled.motion);
+    let misses = reports?.get(compiled.report);
+    if (!misses) {
+      misses = listStagingMisses(compiled);
+      if (described) {
+        if (!reports) described.set(compiled.motion, reports = new Map());
+        reports.set(compiled.report, misses);
+      }
+    }
     const secondOf = (second: number): number | null => projectPlaySecond(
       production,
       entryId,
@@ -37,7 +52,7 @@ export function prepareStagingReports(
     );
     for (
       const [index, { code, bodies, interval, worst, message, remains }] of
-      listStagingMisses(compiled).entries()
+      misses.entries()
     ) {
       const seen: IAutoMovieInspectionDiagnostics.IInterval | null = intervalOf(
         interval,

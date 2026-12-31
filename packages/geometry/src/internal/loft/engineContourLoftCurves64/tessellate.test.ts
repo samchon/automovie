@@ -47,7 +47,7 @@ const square: AutoMovieCubicBezierControls3[] = [
 ];
 
 describe("tessellate", () => {
-  test("tags each flat span's start with its phase and compact restriction", () => {
+  test("tags each flat span's start with its phase, restriction and net", () => {
     const knots: IAutoMovieContourLoftCurves64.IKnot[] = tessellate(contour(square), 0.1);
     assert.deepEqual(
       knots.map((knot) => [knot.p, knot.phase]),
@@ -58,7 +58,18 @@ describe("tessellate", () => {
         [[0, 3, 0], 0.75],
       ],
     );
-    assert.deepEqual(knots[1]!.leaf, { original: square[1], path: 0, start: 0.25, end: 0.5, depth: 0 });
+    // The knot keeps the net of its refinement, so a consumer does not rebuild it.
+    assert.deepEqual(knots[1]!.leaf, {
+      net: square[1],
+      original: square[1],
+      path: 0,
+      start: 0.25,
+      end: 0.5,
+      depth: 0,
+    });
+    // A moved knot leaves the net alone.
+    knots[1]!.p[0] = 7;
+    assert.deepEqual(knots[1]!.leaf!.net![0], [3, 0, 0]);
   });
 
   test("splits a span off the knots' line until the knots span an area", () => {
@@ -105,5 +116,46 @@ describe("tessellate", () => {
     ];
     assert.throws(() => tessellate(contour(lens), 1e-12), /leaf subdivision budget/);
     assert.throws(() => tessellate(contour(lens), 1e-3, 8), /leaf subdivision budget/);
+  });
+
+  test("distinguishes exact contour budget L vs L-1 on reversing rims from true zero-area hull and phase/depth limits (#8181)", () => {
+    // 1. Reversing rim with nonzero transverse bow: initial flat partition yields collinear
+    // endpoints, so the area-restoration loop splits once to reach L = 3 leaves.
+    const bowedReversing: AutoMovieCubicBezierControls3[] = [
+      [[0, 0, 0], [1, 1, 0], [2, 1, 0], [3, 0, 0]],
+      [[3, 0, 0], [2, 1, 0], [1, 1, 0], [0, 0, 0]],
+    ];
+    const bowedKnots: IAutoMovieContourLoftCurves64.IKnot[] = tessellate(contour(bowedReversing), 10);
+    const exactBowed: number = bowedKnots.length;
+    assert.equal(exactBowed, 3);
+    assert.equal(tessellate(contour(bowedReversing), 10, exactBowed).length, exactBowed);
+    assert.throws(() => tessellate(contour(bowedReversing), 10, exactBowed - 1), /leaf subdivision budget/);
+
+    // 2. Pure 1D reversing rim with zero transverse extent: chord partition splits to L leaves,
+    // and the area-restoration check terminates cleanly on geometric zero-area hull (never throws).
+    const flatReversing: AutoMovieCubicBezierControls3[] = [
+      [[0, 0, 0], [5, 0, 0], [-2, 0, 0], [3, 0, 0]],
+      [[3, 0, 0], [-2, 0, 0], [5, 0, 0], [0, 0, 0]],
+    ];
+    const flatKnots: IAutoMovieContourLoftCurves64.IKnot[] = tessellate(contour(flatReversing), 0.25);
+    const exactFlat: number = flatKnots.length;
+    assert.ok(exactFlat >= 8);
+    assert.equal(tessellate(contour(flatReversing), 0.25, exactFlat).length, exactFlat);
+    assert.throws(() => tessellate(contour(flatReversing), 0.25, exactFlat - 1), /leaf subdivision budget/);
+
+    // 3. Unrepresentable phase midpoint in area-restoration loop reports phase unresolved, not budget.
+    const tinyPhase: IAutoMovieCubicBezierCurve64 = {
+      type: "cubicBezier",
+      name: "tiny-phase-lens",
+      closed: true,
+      unit: "mm",
+      phaseUnit: "turn",
+      phaseIntervals: [1, Number.EPSILON],
+      spans: [
+        [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]],
+        [[3, 0, 0], [2, 1, 0], [1, 1, 0], [0, 0, 0]],
+      ],
+    };
+    assert.throws(() => tessellate(tinyPhase, 10, 64), /phase is unresolved/);
   });
 });

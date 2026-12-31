@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
+import type { AutoMovieArchetypeViolin } from "../models/music/AutoMovieArchetypeViolin";
 import { VIOLIN_BUILD } from "../stringed-instruments/VIOLIN_BUILD";
 import { carveInstrument } from "../stringed-instruments/carveInstrument";
 import { declareViolin } from "../stringed-instruments/declareViolin";

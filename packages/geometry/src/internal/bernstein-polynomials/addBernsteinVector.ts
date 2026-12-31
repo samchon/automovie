@@ -3,8 +3,6 @@ import type {
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
-import { add } from "../curve/engineCurveMath64/add";
-import { scale } from "../curve/engineCurveMath64/scale";
 import { elevateBernsteinVector } from "./elevateBernsteinVector";
 
 /** Elevate to a common degree, then add the scaled vector polynomial. */
@@ -13,10 +11,13 @@ export function addBernsteinVector(
   b: readonly AutoMovieVector3Tuple[],
   factor: number = 1,
 ): AutoMovieBernsteinPolynomial64 {
-  const degree: number = Math.max(a.length, b.length) - 1,
-    x: AutoMovieBernsteinPolynomial64 = elevateBernsteinVector(a, degree),
-    y: AutoMovieBernsteinPolynomial64 = elevateBernsteinVector(b, degree);
-  return x.map((p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-    add(p, scale(y[i]!, factor)),
-  );
+  const degree: number = Math.max(a.length, b.length) - 1;
+  const x: readonly AutoMovieVector3Tuple[] =
+    a.length < b.length ? elevateBernsteinVector(a, degree) : a;
+  const y: readonly AutoMovieVector3Tuple[] =
+    b.length < a.length ? elevateBernsteinVector(b, degree) : b;
+  return x.map((p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple => {
+    const q: AutoMovieVector3Tuple = y[i]!;
+    return [p[0] + factor * q[0], p[1] + factor * q[1], p[2] + factor * q[2]];
+  });
 }

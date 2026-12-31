@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 import { noted } from "../authored-measures/noted";
 import { BOAT_BLADE_BANDS } from "./BOAT_BLADE_BANDS";
 

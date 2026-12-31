@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagingResult,
@@ -78,7 +78,7 @@ export function findLowBetween(
       looks[index]!,
     ];
     const lasts: number = other.second - one.second;
-    Cubic.writeCubicPiece(
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
       piece,
       0,
       lasts,
@@ -87,10 +87,10 @@ export function findLowBetween(
       other.over,
       other.rate,
     );
-    const lowest: number = Cubic.cubicTurns(piece, 0, 0, lasts)
-      .filter((after) => Cubic.cubicAcceleration(piece, 0, after) > 0)[0] ?? lasts / 2;
+    const lowest: number = AutoMovieGeometryCubicPieceOperations.cubicTurns(piece, 0, 0, lasts)
+      .filter((after) => AutoMovieGeometryCubicPieceOperations.cubicAcceleration(piece, 0, after) > 0)[0] ?? lasts / 2;
     const second = one.second + lowest;
-    if (!(one.second < second && second < other.second)) continue;
+    if (second <= one.second || second >= other.second) continue;
     const look: IAutoMovieStagingResult<ILook> = lookAt(second);
     if (!look.success) return look;
     keep(look.value);

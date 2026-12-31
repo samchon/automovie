@@ -1,12 +1,9 @@
 import type {
-  IAutoMovieMesh,
-  IAutoMovieMeshMorphTarget,
   IAutoMovieModelOutput,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { deriveAreaWeightedNormals32 } from "../primitive-meshing/deriveAreaWeightedNormals32";
-import { skinScaleTarget } from "./skinScaleTarget";
+import { prepareScaleTargets } from "./prepareScaleTargets";
 
 /**
  * Give a skinned part a morph target for each of its axes along which an output of the
@@ -14,54 +11,18 @@ import { skinScaleTarget } from "./skinScaleTarget";
  *
  * The joints alone place a skin, so the scale of its node changes nothing. A scale by
  * `1 + w` moves the rest place of every vertex by `w` times its coordinate along the axis,
- * which is a morph target without any error. The normal turns by the first order of `w`.
- * Such a target reaches the contacts, the shadows and the bounds of the skin by the way
+ * which is a morph target without any error. The direction of the normal is exact too. Where all
+ * three axes have weights of their own, that takes further targets, which move the normal by the
+ * product of two channels, as `withScaleTargets` states.
+ *
+ * These targets reach the contacts, the shadows and the bounds of the skin by the way
  * that every other one takes. A part without such an output comes back as it is.
  */
 export function addSkinScaleTargets(
   part: IAutoMovieModelPart,
   outputs: readonly IAutoMovieModelOutput[],
 ): IAutoMovieModelPart {
-  if (part.attachedBone !== null || part.geometry.type !== "mesh") return part;
-  const { mesh }: { readonly mesh: IAutoMovieMesh } = part.geometry;
-  if (mesh.skin === null) return part;
-  const axes: ReadonlySet<Axis> = new Set(
-    outputs.flatMap(({ to }): readonly Axis[] =>
-      to.type === "scale" && to.part === part.id ? [to.axis] : [],
-    ),
-  );
-  if (!axes.size) return part;
-
-  const positions: Float32Array = Float32Array.from(mesh.positions);
-  const normals: ArrayLike<number> = mesh.normals ??
-    deriveAreaWeightedNormals32(positions, mesh.indices);
-  const made: readonly IAutoMovieMeshMorphTarget[] = [...axes].map(
-    (axis): IAutoMovieMeshMorphTarget => ({
-      name: skinScaleTarget({ part: part.id, axis }),
-      positions: along(positions, axis, 1),
-      normals: along(normals, axis, -1),
-    }),
-  );
-  return {
-    ...part,
-    geometry: {
-      ...part.geometry,
-      mesh: { ...mesh, targets: [...(mesh.targets ?? []), ...made] },
-    },
-  };
-}
-
-type Axis = "x" | "y" | "z";
-
-/** The part of each vector that lies along an axis, times a sign. */
-function along(
-  vectors: ArrayLike<number>,
-  axis: Axis,
-  sign: number,
-): Float32Array {
-  const offset: number = { x: 0, y: 1, z: 2 }[axis];
-  const out: Float32Array = new Float32Array(vectors.length);
-  for (let at: number = offset; at < out.length; at += 3)
-    out[at] = sign * vectors[at]!;
-  return out;
+  if (part.attachedBone !== null || part.geometry.type !== "mesh" || part.geometry.mesh.skin === null)
+    return part;
+  return prepareScaleTargets(outputs)(part);
 }

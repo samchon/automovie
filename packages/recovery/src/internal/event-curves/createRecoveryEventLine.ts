@@ -26,8 +26,6 @@ export function createRecoveryEventLine(
       "collapsed",
       "A named line needs positive length",
     );
-  const ma: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.clone(a),
-    mb: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.clone(b);
   return createRecoveryEventCurve({
     type: "cubicBezier",
     name: id,
@@ -38,8 +36,8 @@ export function createRecoveryEventLine(
     spans: [
       [
         a,
-        AutoMovieGeometryCurveMath64.mix(ma, mb, 1 / 3),
-        AutoMovieGeometryCurveMath64.mix(ma, mb, 2 / 3),
+        AutoMovieGeometryCurveMath64.mix(a, b, 1 / 3),
+        AutoMovieGeometryCurveMath64.mix(a, b, 2 / 3),
         b,
       ],
     ],

@@ -20,7 +20,7 @@ const { less, times } = MEASURE;
  */
 export function ramrodPieces(
   rod: Readonly<Record<"y" | "z" | "radius" | "length" | "travel" | "free", Measure>>,
-  pipe: Readonly<Record<"radius" | "bore" | "length", number>>,
+  pipe: Readonly<Record<"radius" | "bore" | "length", Measure>>,
   pipes: Readonly<Record<string, Measure>>,
 ): Omit<IPropPieces, "couplings"> {
   const { y, z, radius, length } = rod;

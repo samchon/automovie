@@ -85,6 +85,32 @@ test("the counted frame guard rejects repeated writes even when versions and has
   ]) assert.equal(judge(change).status, "fault");
 });
 
+test("the counted frame guard reconciles strict misses with every reported rank", () => {
+  // At 181 frames the nearest ranks are 91, 172, 180 and 181. A frame
+  // exactly on its deadline still belongs to the timely prefix.
+  for (const [timely, late, field] of [
+    [0, 1, "maxMs"], [1, 2, "p99Ms"], [9, 10, "p95Ms"], [90, 91, "p50Ms"],
+  ] as const) {
+    for (const [actual, wrong] of [[timely, late], [late, timely]] as const) {
+      const durations = Array.from({ length: 181 }, (_, i) =>
+        sample.budgetMs + Number(i < actual)).reverse();
+      const playback = {
+        ...sample, missedFrames: actual, p50Ms: durations[90], p95Ms: durations[171],
+        p99Ms: durations[179], maxMs: durations[180],
+      };
+      for (const stage of ["joint", "morph", "material", "unchangedPose", "particles", "sample",
+        "repeat", "deliveredRepeat", "deliveredSample"]) {
+        const good = { ...row, [stage]: playback };
+        assert.deepEqual(compareFormationWork(good, good), []);
+        const invalid = { ...row, [stage]: { ...playback, missedFrames: wrong } };
+        assert.deepEqual(compareFormationWork(invalid, invalid), ["base", "head"].map(
+          (side) => `${side}.${stage}.missedFrames contradicts ${field}`,
+        ));
+      }
+    }
+  }
+});
+
 test("the counted frame guard rejects the same missing measurement on both revisions", () => {
   for (const [stageName, field] of [
     ["delivery", "cpuMs"], ["release", "wallMs"], ["poseRelease", "wallMs"],
@@ -131,6 +157,18 @@ test("formation counters refuse missing, repeated or already marked matrix write
   assert.throws(() => markFormations().instrument(file, marked), /Duplicate/);
   for (const count of [0, 2])
     assert.throws(() => markFormations().instrument(file, site.repeat(count)), /Missing or repeated/);
+  const arrangementFile = "packages/render/src/internal/formation-instancing/writePopulationArrangement.ts";
+  const arrangementSite = [
+    "if (translateOnly && array !== undefined) {",
+    "  array[base + 12] = point.x;",
+    "} else mesh.setMatrixAt(index, matrix(slot, designed, point, mirrored));",
+    "instanceMatrix.needsUpdate = true;",
+  ].join("\n");
+  const markedArrangement = markFormations().instrument(arrangementFile, arrangementSite);
+  assert.equal(markedArrangement.split("formation.arrangementMatrixWrites").length - 1, 2);
+  assert.equal(markedArrangement.split("formation.arrangementVersions").length - 1, 1);
+  assert.throws(() => markFormations().instrument(arrangementFile, markedArrangement), /Duplicate/);
+  assert.throws(() => markFormations().instrument(arrangementFile, "instanceMatrix.needsUpdate = true;"), /Missing or repeated/);
 });
 
 test("formation counters cover the actual placement, rewrite and slot owners exactly once", async () => {
@@ -145,6 +183,10 @@ test("formation counters cover the actual placement, rewrite and slot owners exa
     const code = readFileSync(resolve(__dirname, "../../../../..", file), "utf8");
     const marked: string = marker.instrument(file, code);
     assert.throws(() => marker.instrument(file, code), /Duplicate/);
+    if (name === "writePopulationArrangement") {
+      assert.equal(marked.split("formation.arrangementMatrixWrites").length - 1, 2);
+      assert.equal(marked.split("formation.arrangementVersions").length - 1, 1);
+    }
     if (name === "showPopulationChunks")
       for (const part of ["batchVisits", "boundChecks", "boundSpheres"])
         assert.equal(marked.split("formation." + part).length - 1, 1);

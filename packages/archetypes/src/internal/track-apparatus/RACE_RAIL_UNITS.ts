@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import type { AutoMovieArchetypeRaceRail } from "../models/sport/field/AutoMovieArchetypeRaceRail";
 
 /** Each dimension's unit. */
 export const RACE_RAIL_UNITS: Readonly<

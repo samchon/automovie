@@ -1,23 +1,27 @@
+import { findingLines } from "@automovie/config/findings";
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
+import type { IArchetypeCaptureFault } from "./IArchetypeCaptureFault";
+import { noteFaults } from "./noteFaults";
+
 /**
- * Take what a result draws, whatever is wrong with it, and note each fault.
+ * Take what a capture cannot do without, whatever is wrong with it, and note each finding.
  *
- * @param label What the result was asked for, which opens each noted fault.
- * @param faults Where the faults are noted, for whoever shows or checks them.
- * @throws When the result has nothing to draw.
+ * @param label What the result was asked for.
+ * @param faults Where the findings are noted, for whoever shows or checks them.
+ * @throws When the result has nothing to draw. The message tells every finding noted so far,
+ *   and the cause holds them.
  */
 export function takeDrawn<Value, Finding extends IAutoMovieError, Fallback>(
   label: string,
   result: IAutoMovieResult<Value, Finding, Fallback>,
-  faults: string[],
+  faults: IArchetypeCaptureFault[],
 ): NonNullable<Value | Fallback> {
-  const named: string[] = (result.success ? [] : result.errors).map(
-    ({ path, reason }) => `${label}: ${path}: ${reason}`,
-  );
-  const value: Value | Fallback = result.value;
-  if (value === null || value === undefined)
-    throw new Error([`${label}: nothing is drawn`, ...named].join("\n"));
-  faults.push(...named);
+  const value: NonNullable<Value | Fallback> | null = noteFaults(label, result, faults);
+  if (value === null)
+    throw new Error(
+      [`${label}: nothing is drawn`, ...findingLines(faults)].join("\n"),
+      { cause: faults },
+    );
   return value;
 }

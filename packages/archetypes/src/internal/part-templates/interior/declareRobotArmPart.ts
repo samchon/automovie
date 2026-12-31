@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeRobotArm as RobotArm } from "../../../models/architecture/interior/AutoMovieArchetypeRobotArm";
+import { AutoMovieArchetypeRobotArm } from "../../models/architecture/interior/AutoMovieArchetypeRobotArm";
 import type { IPartJoint } from "../mechanism/IPartJoint";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -12,7 +12,7 @@ import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
-import { following } from "../mechanism/following";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { heft } from "../mechanism/heft";
 import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
@@ -21,15 +21,15 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
-type Dimension = Exclude<RobotArm.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeRobotArm.Dimension, "mass">;
 
 /**
  * Declare an arm that stands upright on its plate at rest, with its forearm level toward `+Z` and
  * its two fingers down.
  */
-export function declareRobotArmPart(params: RobotArm.IPartParams = {}): IAutoMoviePartAssembly {
-  const { mass = RobotArm.REFERENCE.mass, drawings, ...stated } = params;
-  const size = sized<Dimension>(RobotArm.REFERENCE, stated);
+export function declareRobotArmPart(params: AutoMovieArchetypeRobotArm.IPartParams = {}): IAutoMoviePartAssembly {
+  const { mass = AutoMovieArchetypeRobotArm.REFERENCE.mass, drawings, ...stated } = params;
+  const size = sized<Dimension>(AutoMovieArchetypeRobotArm.REFERENCE, stated);
   const { shoulderHeight, forearm, hand, armDiameter, fingerThickness, jaw } = size;
   // Estimated shares of the greater sizes, where no lesser one is stated.
   const plate: PartMeasure = stated.plateThickness ?? times(0.12, shoulderHeight);
@@ -149,7 +149,9 @@ export function declareRobotArmPart(params: RobotArm.IPartParams = {}): IAutoMov
       leftFinger: finger(1, undefined),
       rightFinger: finger(-1, "follower"),
     },
-    couplings: [following("rightFinger", "leftFinger")],
+    couplings: [
+      AutoMovieArchetypeCoupling.follow({ id: "rightFingerFollows", leader: "leftFinger", follower: "rightFinger" }),
+    ],
     totalKg: mass,
     drawings,
   });

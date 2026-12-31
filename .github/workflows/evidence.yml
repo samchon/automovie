@@ -3,10 +3,8 @@ on:
   pull_request:
     paths:
       - ".github/workflows/evidence.yml"
+      - "config/src/internal/workspace/statementCitationErrors.ts"
       - "packages/**"
-      - "config/src/evidence/**"
-      - "config/src/internal/statements/**"
-      - "config/package.json"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -30,3 +28,37 @@ jobs:
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
       - run: pnpm evidence
+        shell: pwsh
+      - name: Check test citations in satisfied declaration clauses
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          @'
+          import fs from "node:fs";
+          import path from "node:path";
+          import { statementCitationErrors } from "./config/src/internal/workspace/statementCitationErrors.ts";
+          import { API } from "typescript/sync";
+          const api = new API({ cwd: process.cwd() });
+          try {
+            const names = ["archetypes", "environments", "motions"];
+            for (const name of names) {
+              const root = "packages/" + name + "/";
+              const directory = root + "predicate";
+              if (!fs.existsSync(directory)) continue;
+              const local = (file) => {
+                const target = file.startsWith("packages/") ? file : root + file;
+                return fs.existsSync(target) ? fs.readFileSync(target, "utf8") : undefined;
+              };
+              for (const file of fs.readdirSync(directory, { recursive: true })) {
+                if (!file.endsWith(".md")) continue;
+                const statement = path.join(directory, file);
+                for (const error of await statementCitationErrors(api, fs.readFileSync(statement, "utf8"), local)) {
+                  console.error(statement, error);
+                  process.exitCode = 1;
+                }
+              }
+            }
+          } finally {
+            api.close();
+          }
+          '@ | node --input-type=module

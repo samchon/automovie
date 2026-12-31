@@ -126,6 +126,28 @@ test("checks capture time against its cell address and retained clock", (): void
   assert.equal(currentComparison.rows, current.rows);
   assert.equal(currentComparison.diagnostics, current.diagnostics);
 
+  const source = {
+    role: "hero", entity: "walker", rootPath: "/walker",
+    worldFrameSha256: "a".repeat(64), manifestSha256: "b".repeat(64),
+  };
+  const cue = {
+    id: "step", shot: "turn", entry: 0, bodies: ["walker"],
+    kind: "begin", shotTime: 0.25, globalTime: 1,
+  };
+  const retained = {
+    ...current,
+    subject: { ...current.subject, fps: 24, durationSeconds: 2 },
+    section: { worldRoot: source },
+    playedCue: cue,
+  };
+  assert.deepEqual(AutoMovieGeometryCaptureRecord.worldRoot(retained), {
+    subject: "film", fps: 24, durationSeconds: 2, rows: current.rows,
+    files: current.files, source, cue,
+  });
+  assert.equal(AutoMovieGeometryCaptureRecord.worldRoot({
+    ...retained, playedCue: { ...cue, entry: -1 },
+  }), null);
+
   const currentObservation = AutoMovieGeometryCaptureRecord.observe(current);
   assert(currentObservation.success && currentObservation.value !== null);
   assert.equal(currentObservation.value.episodes, current.diagnostics.episodes);

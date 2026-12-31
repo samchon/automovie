@@ -37,7 +37,25 @@ export function mapRootCurve(
       coefficients[at(2)] = mapped.z;
       if (width === 4) coefficients[at(3)] = mapped.w;
     }
-  return { kind: curve.kind, width, times, coefficients };
+  return {
+    kind: curve.kind, width, times, coefficients,
+    ...(curve.terminal && { terminal: mapEnd(curve.terminal, 0) }),
+    ...(curve.repeats && { repeats: {
+      count: curve.repeats.count,
+      rise: mapEnd(curve.repeats.rise, 1),
+    } }),
+  };
+
+  /** A held end is a position. The gain of a pass is a difference. */
+  function mapEnd(values: Float64Array, power: 0 | 1): Float64Array {
+    const xyz = { x: values[0]!, y: values[1]!, z: values[2]! };
+    if (width === 4) {
+      const q = multiply(multiply(left, { ...xyz, w: values[3]! }), right);
+      return Float64Array.of(q.x, q.y, q.z, q.w);
+    }
+    const point = mapPlace(xyz, power);
+    return Float64Array.of(point.x, point.y, point.z);
+  }
 
   /** Only the first power of a cubic, which has no time in it, is moved. */
   function mapPlace(

@@ -59,8 +59,8 @@ export function holdMeshes(
   if (numbers.length === 0) return { loads, parted };
   const { places, states, lightness, forces, length } = sweep;
   const square: number = length * length;
-  let nodes: { readonly points: readonly number[]; readonly rigids: readonly number[] } | null = null;
   for (let n: number = 0; n < numbers.length; ++n) {
+    sweep.workspace?.work.debit("operations");
     const hold: number = numbers[n]!;
     const spec = one.holds[hold]!;
     const { statement, a, b, over, directions, turns, rows, breaks } = spec;
@@ -243,13 +243,6 @@ export function holdMeshes(
         continue;
       }
     }
-    if (nodes === null) {
-      nodes = {
-        points: Array.from(one.masses, (_, point) => point),
-        rigids: one.rigids.map((_, rigid) => rigid),
-      };
-    }
-    const activeNodes = nodes;
     if (over) {
       const way = { ...one.holds[hold], over };
       const read = readStrand(one, way, places, states, second);
@@ -268,7 +261,7 @@ export function holdMeshes(
         { end, known, place, way },
       ) => ({
         way: [...way, 0, 0, 0],
-        grips: gripEnd(one, activeNodes, end, 1, place, places, states, second, known).grips,
+        grips: gripEnd(one, null, end, 1, place, places, states, second, known).grips,
       }));
       const [pull]: Float64Array = pullRows(sweep, [
         { pulled, miss, give: soft },
@@ -287,16 +280,15 @@ export function holdMeshes(
       second,
     );
     const grips: readonly ILooseGrip[] = [
-      ...gripEnd(one, activeNodes, a, 1, near.place, places, states, second, near).grips,
-      ...gripEnd(one, activeNodes, b, -1, near.place, places, states, second, far).grips,
+      ...gripEnd(one, null, a, 1, near.place, places, states, second, near).grips,
+      ...gripEnd(one, null, b, -1, near.place, places, states, second, far).grips,
     ];
-    const [ox, oy, oz] = readOpening(
-      one,
-      one.holds[hold],
-      before,
-      begin,
-      second,
-    );
+    let opening = cache?.openings.get(hold);
+    if (opening === undefined) {
+      opening = readOpening(one, spec, before, begin, second);
+      cache?.openings.set(hold, opening);
+    }
+    const [ox, oy, oz] = opening;
     /** The first end without the way that is not closed yet. */
     const met: readonly [number, number, number] = [
       near.place[0] - ox,
@@ -400,12 +392,15 @@ function pullRows(
         const [all, key, width]: readonly [Map<number, Float64Array>, number, number] = point < 0
           ? [bodies, node, 6]
           : [points, point, 3];
+        sweep.workspace?.work.debit("operations");
+        if (!all.has(key)) sweep.workspace?.doubles(width * count);
         const sum: Float64Array = all.get(key) ??
           new Float64Array(width * count);
         all.set(key, sum);
         for (let k: number = 0; k < width; ++k) sum[width * row + k] += own[k];
       }
   const list: readonly number[] = [...points.keys()];
+  sweep.workspace?.doubles((3 * list.length + count + 1) * count);
   const moves: Float64Array = new Float64Array(3 * list.length * count);
   for (const [k, point] of list.entries())
     for (let row: number = 0; row < count; ++row)

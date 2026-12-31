@@ -1,3 +1,5 @@
+import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
+import { fitHumanVertexFields } from "./fitHumanVertexFields";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -36,7 +38,7 @@ function over(
 test("a field that triangles can hold returns as it is", (): void => {
   const mesh: ReturnType<typeof sheet> = sheet();
   const plane = (x: number, z: number): number => 0.2 + 3 * x + 2 * z;
-  const fit: Float64Array = fitHumanVertexField(mesh.positions, mesh.indices, 0.001, over(mesh, plane));
+  const { values: fit } = fitHumanVertexField(mesh.positions, mesh.indices, 0.001, over(mesh, plane));
   // Samples at the centres of 23 x 23 parts miss a second moment by 1 / 1058.
   for (let v: number = 0; v < fit.length; ++v)
     assert.ok(Math.abs(fit[v]! - plane(mesh.positions[3 * v]!, mesh.positions[3 * v + 2]!)) < 1e-3);
@@ -49,7 +51,7 @@ test("a stripe narrower than a triangle keeps its light, wherever it runs", (): 
   for (const shift of [0, 0.25, 0.5, 0.75]) {
     // Over a ground of 0.3 no value leaves the range, so nothing is clamped.
     const stripe = (x: number): number => 0.3 + 0.4 * Math.max(0, 1 - Math.abs(x - CELL * (3 + shift)) / 0.005);
-    const values: Float64Array = fitHumanVertexField(mesh.positions, mesh.indices, 0.0005, over(mesh, stripe));
+    const { values } = fitHumanVertexField(mesh.positions, mesh.indices, 0.0005, over(mesh, stripe));
     const total = (read: (v: number) => number): number => {
       let sum: number = 0;
       for (const v of mesh.indices) sum += read(v) * CELL * CELL / 6;
@@ -67,7 +69,7 @@ test("a stripe narrower than a triangle keeps its light, wherever it runs", (): 
 test("no vertex leaves the range of the field at an edge", (): void => {
   const mesh: ReturnType<typeof sheet> = sheet();
   const half = (x: number): number => x < CELL * 3.5 ? 0.6 : 0;
-  const fit: Float64Array = fitHumanVertexField(mesh.positions, mesh.indices, 0.001, over(mesh, half));
+  const { values: fit } = fitHumanVertexField(mesh.positions, mesh.indices, 0.001, over(mesh, half));
   assert.equal(Math.max(...fit), 0.6);
   assert.equal(Math.min(...fit), 0);
 });
@@ -166,4 +168,99 @@ test("shadeHumanScalp skips triangles outside hair AABB bounds and matches unbou
   assert.equal(boundedCoverCalls, boundedReachCalls);
   // Positive control: a scalp vertex inside bounds receives both shadow and hair tint.
   assert.ok(bounded[0]! < 0.3);
+});
+
+test("Read bone weights once per shadowed scalp vertex and skip distant skin", (): void => {
+  for (const count of [8, 16]) {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let i: number = 0; i < count; ++i) {
+      const x: number = i * 0.01;
+      positions.push(x, 0, 0, x + 0.001, 0, 0, x, 0, 0.001);
+      indices.push(3 * i, 3 * i + 1, 3 * i + 2);
+    }
+    // Two copies of one triangle use the same physical vertices and different colours.
+    positions.push(...positions.slice(0, 9));
+    indices.push(3 * count, 3 * count + 1, 3 * count + 2);
+    const colors: number[] = positions.map((_, i) => i < 9 ? 0.5 : 1);
+    const mesh = { positions, indices, normals: null, colors };
+    const bounds = [-0.001, -0.001, -0.001, 0.002, 0.001, 0.002] as const;
+    const shadow = Object.assign(() => 0.5, { bounds });
+    const cover = Object.assign(() => 0.25, { bounds });
+    const reads: number[] = [];
+    const out = shadeHumanScalp(mesh, shadow, (v) => {
+      reads.push(v);
+      return 0.5;
+    }, { cover, factors: [0.25, 0.25, 0.25] });
+    assert.deepEqual(reads, [0, 1, 2]);
+    for (let i: number = 0; i < out.length; ++i) {
+      const own: number = colors[i]!;
+      const expected: number = i < 9 || i >= 9 * count ? 0.75 * (own + 0.25 * (0.25 - own)) : own;
+      assert.ok(Math.abs(out[i]! - expected) <= 0.005 * own);
+    }
+    reads.length = 0;
+    const clear = shadeHumanScalp(mesh, () => 1, (v) => { reads.push(v); return 1; });
+    assert.deepEqual(clear, colors);
+    assert.deepEqual(reads, []);
+  }
+});
+
+test("Report unresolved hair field solves and share only common triangle preparation", (): void => {
+  for (const count of [8, 16]) {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let i: number = 0; i < count + 2; ++i) {
+      positions.push(i * 0.001, 0, i % 2 * 1e-11);
+      if (i < count) indices.push(i, i + 1, i + 2);
+    }
+    const findings: IHumanAppearanceFinding[] = [];
+    // Keep the full strip active. A short prefix alone can converge before
+    // the iteration budget of the entire mesh is spent.
+    const reach = ([x]: readonly [number, number, number]): number => x < 0.002 ? 0 : 0.75;
+    const [strip, clear] = fitHumanVertexFields(positions, indices, 0.0025, 2, (t, a, b, c, _active, out) => {
+      const x: number = a * positions[3 * t]! + b * positions[3 * (t + 1)]! + c * positions[3 * (t + 2)]!;
+      out[0] = 1 - reach([x, 0, 0]);
+      out[1] = 0;
+    });
+    assert.ok(strip!.residual !== null && strip!.residual > 1e-5);
+    assert.equal(clear!.residual, null);
+    const colors = shadeHumanScalp({ positions, indices, normals: null }, reach, () => 1, undefined, findings);
+    assert.deepEqual(colors, Array.from(strip!.values).flatMap((v) => [1 - v, 1 - v, 1 - v]));
+    assert.ok(colors.every(Number.isFinite));
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0]!.path, "hair.shadow");
+    assert.ok(findings[0]!.reason.includes(`residual ${strip!.residual}`));
+  }
+});
+
+test("Share only common hair field triangle preparation", (): void => {
+  for (const count of [8, 16]) {
+    const { positions, indices } = sheet();
+    let reads: number = 0;
+    const mesh = new Proxy(positions, {
+      get(target, key) {
+        if (key !== "length") ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const solve = (...fields: ((t: number) => number)[]) => {
+      reads = 0;
+      return fitHumanVertexFields(mesh, indices.slice(0, 3 * count), CELL, fields.length,
+        (t, _a, _b, _c, _active, out) => {
+          fields.forEach((field, i) => { out[i] = field(t); });
+        });
+    };
+    const all = (t: number): number => (1 + t) / count;
+    const [full] = solve(all);
+    const once: number = reads;
+    assert.deepEqual(solve(all, all), [full, full]);
+    assert.equal(reads, once);
+    for (const overlap of [0, 2, count / 2]) {
+      const left = (t: number): number => t < count / 2 + overlap ? 1 : 0;
+      const right = (t: number): number => t >= count / 2 - overlap ? all(t) : 0;
+      const expected = [solve(left)[0], solve(right)[0]];
+      assert.deepEqual(solve(left, right), expected);
+      assert.equal(reads, once);
+    }
+  }
 });

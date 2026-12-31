@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLadle } from "../../models/props/household/AutoMovieArchetypeLadle";
+import type { AutoMovieArchetypeLadle } from "../models/props/household/AutoMovieArchetypeLadle";
 
 /** Authored colors of a ladle, which its author may replace. */
 export const LADLE_COLORS: Readonly<

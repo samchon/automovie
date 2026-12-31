@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../models/vehicles/land/AutoMovieArchetypeCar";
 
 /** Authored colors of a car, which its author may replace. */
 export const CAR_COLORS: Readonly<Record<AutoMovieArchetypeCar.Colored, string>> = {

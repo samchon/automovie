@@ -10,9 +10,14 @@ import type { IJointTransform } from "./IJointTransform";
 import type { IPostStrainMorph } from "./IPostStrainMorph";
 import { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareMorphedPositionsBuffer } from "./prepareMorphedPositionsBuffer";
+import { shareSkinTransforms } from "./shareSkinTransforms";
 
 /** Blend one pose, preparing any required offsets only on the first position read.
  * The fold patch uses this same blend without an offset source.
+ *
+ * Dual quaternions of several joints can cancel at a vertex. Their sum then has no direction
+ * beyond its rounding, and the vertex follows the joint with the greatest weight, the first
+ * one on a tie.
  */
 export function prepareSkinBlend(
   mesh: IAutoMovieMesh,
@@ -20,11 +25,17 @@ export function prepareSkinBlend(
   prepareOffsets: ((
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
-  ) => (posed: readonly IAutoMovieResolvedBone[]) => Float64Array) | undefined,
+  ) => (
+    posed: readonly IAutoMovieResolvedBone[],
+    transforms?: ReturnType<typeof prepareJointTransforms>,
+    requested?: ArrayLike<number>,
+  ) => Float64Array) | undefined,
+  transforms?: ReturnType<typeof prepareJointTransforms>,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   residual?: IPostStrainMorph,
   offsets?: Float64Array,
+  current?: ReturnType<typeof prepareJointTransforms>,
 ) => (
   subset: ArrayLike<number> | undefined,
   matrices?: Float64Array,
@@ -32,16 +43,18 @@ export function prepareSkinBlend(
   morphWeights?: readonly (number | undefined)[],
   needed?: Uint8Array,
   slots?: Int32Array,
+  plain?: Float64Array,
 ) => void {
   const skin: IAutoMovieMeshSkin = mesh.skin!;
-  const transforms: ReturnType<typeof prepareJointTransforms> =
-    prepareJointTransforms(skin.joints, rest);
   const count: number = mesh.positions.length / 3;
   const stride: number = skin.influences ?? 4;
   const indices: Int32Array = Int32Array.from(skin.boneIndices);
   const weights: Float64Array = Float64Array.from(skin.weights);
   const dual: boolean = skin.method === "dual-quaternion";
   const jointCount: number = skin.joints.length;
+  // The weights add up to one and the quaternions are units. Each of the four sums of `stride`
+  // products so rounds by at most `stride` half units, and their length by twice that.
+  const cancelled: number = stride * Number.EPSILON;
   for (let vertex: number = 0; vertex < count; ++vertex) {
     const base: number = stride * vertex;
     let sum: number = 0;
@@ -57,30 +70,36 @@ export function prepareSkinBlend(
   );
   const ready: Uint8Array = new Uint8Array(dual ? 0 : jointCount);
   const jRotDual: Float64Array = new Float64Array(dual ? jointCount * 8 : 0);
-  const map: Float64Array = new Float64Array(12);
+  const shared = shareSkinTransforms(count, stride, indices, weights);
+  let pose = 0;
+  const direct = new Float64Array(12);
+  let map: Float64Array = direct;
+  let ownTransforms = transforms;
   let joints: readonly IJointTransform[];
+  const resolvedJoints = (): readonly IJointTransform[] => joints;
   let bones: readonly IAutoMovieResolvedBone[];
   let shift: Float64Array | undefined;
   let correct: ReturnType<NonNullable<typeof prepareOffsets>> | undefined;
-  let surface: Float64Array | undefined;
-  let vectors: Float64Array | undefined;
+  let extra: IPostStrainMorph | undefined;
   let morph: ReturnType<typeof prepareMorphedPositionsBuffer> | undefined;
   return (
     posed: readonly IAutoMovieResolvedBone[],
     residual?: IPostStrainMorph,
     offsets?: Float64Array,
+    current?: ReturnType<typeof prepareJointTransforms>,
   ): typeof evaluate => {
     bones = posed;
     shift = offsets;
-    joints = transforms(posed);
-    surface = undefined;
-    vectors =
-      residual === undefined
-        ? undefined
-        : (morph ??= prepareMorphedPositionsBuffer(mesh))(
-            residual.weights,
-            residual.vectors,
-          );
+    if (current) joints = current(posed);
+    else {
+      ownTransforms ??= prepareJointTransforms(skin.joints, rest);
+      joints = ownTransforms(posed);
+    }
+    extra = residual;
+    if (shared && ++pose > 0xffffffff) {
+      shared.stamps.fill(0);
+      pose = 1;
+    }
     if (dual) {
       for (let j: number = 0; j < jointCount; ++j) {
         const joint: IJointTransform = joints[j]!;
@@ -125,20 +144,30 @@ export function prepareSkinBlend(
     morphWeights?: readonly (number | undefined)[],
     needed?: Uint8Array,
     slots?: Int32Array,
+    plain?: Float64Array,
   ): void {
-    const positions: Float64Array | undefined =
-      out === undefined
-        ? undefined
-        : (surface ??= (morph ??= prepareMorphedPositionsBuffer(mesh))(
-            morphWeights,
-          ));
+    const length: number = subset?.length ?? count;
+    if (length === 0) return;
+    let positions: Float64Array | undefined;
+    let vectors: Float64Array | undefined;
+    if (out !== undefined) {
+      morph ??= prepareMorphedPositionsBuffer(mesh);
+      positions = morph(morphWeights, undefined, subset, needed);
+      if (extra) vectors = morph(extra.weights, extra.vectors, subset, needed);
+    }
+    // Offsets for a subset are valid for this read alone, so they are not kept
+    // as the offsets of the pose.
+    let moved: Float64Array | undefined = shift;
     if (
       positions !== undefined &&
       skin.correctives !== undefined &&
-      prepareOffsets !== undefined
-    )
-      shift ??= (correct ??= prepareOffsets(mesh, rest))(bones);
-    const length: number = subset?.length ?? count;
+      prepareOffsets !== undefined &&
+      moved === undefined
+    ) {
+      correct ??= prepareOffsets(mesh, rest);
+      moved = correct(bones, resolvedJoints, subset);
+      if (subset === undefined) shift = moved;
+    }
 
     // Fast scalar-register path for pure position skinning (prepareSkinMesh /
     // prepareSkinMeshInto) without Jacobian/residual outputs.
@@ -147,9 +176,11 @@ export function prepareSkinBlend(
       positions !== undefined &&
       matrices === undefined &&
       vectors === undefined &&
-      needed === undefined
+      shared === undefined &&
+      needed === undefined &&
+      plain === undefined
     ) {
-      const activeShift: Float64Array | undefined = shift;
+      const activeShift: Float64Array | undefined = moved;
       if (dual) {
         for (let at: number = 0; at < length; ++at) {
           const vertex: number = subset !== undefined ? subset[at]! : at;
@@ -176,7 +207,20 @@ export function prepareSkinBlend(
             dz += weight * jRotDual[jOff + 6]!;
             dw += weight * jRotDual[jOff + 7]!;
           }
-          const inv: number = 1 / hypotBinary64(rx, ry, rz, rw);
+          let size: number = hypotBinary64(rx, ry, rz, rw);
+          if (size <= cancelled) {
+            const jOff: number = heaviest(base, end);
+            rx = jRotDual[jOff]!;
+            ry = jRotDual[jOff + 1]!;
+            rz = jRotDual[jOff + 2]!;
+            rw = jRotDual[jOff + 3]!;
+            dx = jRotDual[jOff + 4]!;
+            dy = jRotDual[jOff + 5]!;
+            dz = jRotDual[jOff + 6]!;
+            dw = jRotDual[jOff + 7]!;
+            size = hypotBinary64(rx, ry, rz, rw);
+          }
+          const inv: number = 1 / size;
           const nx: number = rx * inv;
           const ny: number = ry * inv;
           const nz: number = rz * inv;
@@ -271,8 +315,22 @@ export function prepareSkinBlend(
       const vertex: number = subset !== undefined ? subset[at]! : at;
       const point: boolean =
         out !== undefined && (needed === undefined || !!needed[vertex]);
-      if (dual) blendDual(vertex, point);
-      else blendLinear(vertex, point);
+      const slot = shared?.slots[vertex] ?? -1;
+      if (shared && slot >= 0) {
+        // The boundary can ask for a point after a matrix-only request
+        // for the same row. Keep all twelve coefficients for this pose.
+        shared.maps[slot] ??= new Float64Array(12);
+        map = shared.maps[slot];
+        if (shared.stamps[slot] !== pose) {
+          if (dual) blendDual(vertex, true);
+          else blendLinear(vertex, true);
+          shared.stamps[slot] = pose;
+        }
+      } else {
+        map = direct;
+        if (dual) blendDual(vertex, point);
+        else blendLinear(vertex, point);
+      }
       if (matrices !== undefined) {
         const base: number = slots?.[vertex] ?? 9 * at;
         if (base >= 0 && base < matrices.length)
@@ -296,10 +354,30 @@ export function prepareSkinBlend(
       let x: number = positions[offset]!;
       let y: number = positions[offset + 1]!;
       let z: number = positions[offset + 2]!;
-      if (shift !== undefined) {
-        x += shift[offset]!;
-        y += shift[offset + 1]!;
-        z += shift[offset + 2]!;
+      if (plain) {
+        // A normal correction compares two images of the same face.
+        // Both use this exact joint palette and vertex blend.
+        plain[offset] = map[0]! * x + map[1]! * y + map[2]! * z + map[9]!;
+        plain[offset + 1] = map[3]! * x + map[4]! * y + map[5]! * z + map[10]!;
+        plain[offset + 2] = map[6]! * x + map[7]! * y + map[8]! * z + map[11]!;
+      }
+      if (moved !== undefined) {
+        x += moved[offset]!;
+        y += moved[offset + 1]!;
+        z += moved[offset + 2]!;
+      }
+      // A stationary rim has only one image. Compare the actual inputs
+      // including signed zero, since a caller can supply offsets on the rim.
+      if (
+        plain &&
+        Object.is(x, positions[offset]) &&
+        Object.is(y, positions[offset + 1]) &&
+        Object.is(z, positions[offset + 2])
+      ) {
+        out[offset] = plain[offset]!;
+        out[offset + 1] = plain[offset + 1]!;
+        out[offset + 2] = plain[offset + 2]!;
+        continue;
       }
       out[offset] = map[0]! * x + map[1]! * y + map[2]! * z + map[9]!;
       out[offset + 1] = map[3]! * x + map[4]! * y + map[5]! * z + map[10]!;
@@ -383,13 +461,34 @@ export function prepareSkinBlend(
         dw += weight * jRotDual[jOff + 7]!;
       }
     }
-    const inv: number = 1 / hypotBinary64(rx, ry, rz, rw);
+    let size: number = hypotBinary64(rx, ry, rz, rw);
+    if (size <= cancelled) {
+      const jOff: number = heaviest(base, end);
+      rx = jRotDual[jOff]!;
+      ry = jRotDual[jOff + 1]!;
+      rz = jRotDual[jOff + 2]!;
+      rw = jRotDual[jOff + 3]!;
+      dx = jRotDual[jOff + 4]!;
+      dy = jRotDual[jOff + 5]!;
+      dz = jRotDual[jOff + 6]!;
+      dw = jRotDual[jOff + 7]!;
+      size = hypotBinary64(rx, ry, rz, rw);
+    }
+    const inv: number = 1 / size;
     writeRotation(map, 0, rx * inv, ry * inv, rz * inv, rw * inv);
     if (!point) return;
     const factor: number = 2 * inv * inv;
     map[9] = factor * (rw * dx - dw * rx + ry * dz - rz * dy);
     map[10] = factor * (rw * dy - dw * ry + rz * dx - rx * dz);
     map[11] = factor * (rw * dz - dw * rz + rx * dy - ry * dx);
+  }
+
+  /** The packed row of the joint with the greatest weight, the first one on a tie. */
+  function heaviest(base: number, end: number): number {
+    let most: number = base;
+    for (let k: number = base + 1; k < end; ++k)
+      if (weights[k]! > weights[most]!) most = k;
+    return 8 * indices[most]!;
   }
 
   /** Write the row-major matrix of a unit quaternion at `offset` of `m`. */

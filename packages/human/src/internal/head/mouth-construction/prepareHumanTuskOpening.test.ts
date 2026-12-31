@@ -9,6 +9,7 @@ import { sealHumanLips } from "../../profile-loft/face/sealHumanLips";
 import { HUMAN_TEST_FACES } from "../../test/skin-rig/HUMAN_TEST_FACES";
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import { checkHumanTuskSpace } from "./checkHumanTuskSpace";
+import { prepareHumanTuskOpening } from "./prepareHumanTuskOpening";
 import { sketchHumanTusk } from "./sketchHumanTusk";
 
 /** Millimetres. A straight, closed contact above and below the same horizontal line. */
@@ -20,6 +21,34 @@ const mouth: IHumanMouth = {
   beside: () => 0,
   slit: { cut: 0.9, open: { from: 0.4, to: 0.7 }, front: () => 146, behind: () => 9 },
 };
+
+test("a crown parts coincident material rows and their children without moving a shared corner", () => {
+  const positions = Float64Array.of(
+    0.14, 1.5, -0.002, 0.14, 1.5, 0, 0.14, 1.5, 0.002,
+    0.14, 1.5, 0, 0.14, 1.5, -0.001,
+  );
+  const net = {
+    rims: { lip: [Int32Array.of(0, 1, 2), Int32Array.of(0, 3, 2)] as const },
+    splits: [Int32Array.of(1, 4, 0)],
+  };
+  const tusk: IAutoMovieHumanTusk = {
+    root: "lower.left.canine", exposedLength: 18, curvature: 0, splay: 0, taper: 1, opening: "part",
+  };
+  const opened = prepareHumanTuskOpening(mouth, {
+    positions, parts: ["lips"], owners: new Int32Array(5), net,
+  }, {
+    mesh: {
+      positions: [0.14, 1.502, -0.003, 0.14, 1.499, 0.003, 0.141, 1.5, 0],
+      indices: [0, 1, 2], normals: null, uvs: null, skin: null,
+    },
+    owners: [["lips"]],
+  }, [{ tusk, hits: [{ triangle: 0, other: 0, coplanar: false }] }]);
+  assert.ok(opened.has(tusk));
+  assert.equal(positions[1], 1.5);
+  assert.equal(positions[7], 1.5);
+  assert.ok(positions[4]! > 1.5 && positions[10]! < 1.5);
+  assert.equal(positions[13], positions[4]);
+});
 
 function fixture() {
   const points: number[] = [];

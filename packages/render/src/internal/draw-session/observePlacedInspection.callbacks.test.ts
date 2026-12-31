@@ -1,0 +1,246 @@
+import { createTestProduction } from "../test/engine/createTestProduction";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionRequest,
+  IAutoMoviePlaybackEntry,
+} from "@automovie/interface";
+import {
+  AutoMovieRenderDrawPlacement,
+  AutoMovieRenderFilm,
+  AutoMovieRenderInspectionCamera,
+  AutoMovieRenderInspectionRequest,
+  type IAutoMovieRenderDrawScene,
+  type IAutoMovieRenderFilmProduction,
+  type IAutoMovieRenderInspectionHandle,
+} from "../../index";
+import {
+  BoxGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Scene,
+} from "three";
+
+import { observePlacedInspection } from "./observePlacedInspection";
+
+/**
+ * Each view observes the current delivery camera requirements.
+ *
+ * Scenarios:
+ *
+ * 1. Two views at each of two exact instants bind four fresh inspections and
+ *    seek all four pictures. Motion inspection visits the preceding frame.
+ *    The delivery-camera reader runs four times. Moving to
+ *    the earlier instant again evaluates it again.
+ * 2. A mutation of one returned packet leaves the next packet intact.
+ * 3. A changed mode, delivery raster, delivery projection, camera layers,
+ *    scene or shot clock receives a fresh observation. An omitted audit runs none.
+ * 4. An arbitrary draw callback and a film's authored diagnostics run again
+ *    at the same time and refuse a mismatched packet on the second call.
+ *
+ */
+test("reads changed camera requirements across draws of one subject", async (): Promise<void> => {
+  const scene: Scene = new Scene();
+  const camera: PerspectiveCamera = new PerspectiveCamera(60, 2, 0.1, 100);
+  const actor: Mesh<BoxGeometry, MeshBasicMaterial> = new Mesh(
+    new BoxGeometry(1, 1, 1),
+    new MeshBasicMaterial(),
+  );
+  actor.name = "actor";
+  actor.position.z = -4;
+  scene.add(actor);
+  const audits: number[] = [];
+  let required = true;
+  const seeks: number[] = [];
+  const production: IAutoMovieRenderFilmProduction = {
+    scene,
+    camera,
+    seek: (seconds: number): void => {
+      seeks.push(seconds);
+    },
+    inspectionCamera: (
+      sample: IAutoMovieRenderDrawScene.IPlacedSample,
+    ): IAutoMovieRenderFilmProduction.IInspectionCamera => {
+      audits.push(sample.time.filmTime);
+      return { targets: required ? [{ path: "actor", target: actor }] : [] };
+    },
+    dispose: (): void => {
+      actor.geometry.dispose();
+      actor.material.dispose();
+    },
+  };
+  const subject: IAutoMovieRenderDrawScene = await AutoMovieRenderFilm.subject(
+    "stock",
+    {
+      durationSeconds: 2,
+      fps: 4,
+      width: 32,
+      height: 16,
+      create: async () => production,
+    },
+  ).create();
+  const placement: AutoMovieRenderDrawPlacement = new AutoMovieRenderDrawPlacement(
+    "stock",
+    subject,
+    { localClippingEnabled: false },
+  );
+  const request: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(
+    (): undefined => undefined,
+  );
+  const selected: IAutoMovieInspectionRequest = {
+    ...request,
+    parts: ["actor"],
+  };
+  const pictures: number[] = [];
+  try {
+    const first = await draw(0.5, request);
+    assert.equal(first.packet?.time.outputFrame, 2);
+    assert.equal(
+      first.packet?.coverage.some(
+        (row) => row.check === "camera-framing" && row.success,
+      ),
+      true,
+    );
+    Object.assign(first.packet!.time, { filmTime: 1.5 });
+    required = false;
+    const side = await draw(0.5, selected);
+    assert.equal(side.packet?.coverage.some((row) => row.check === "camera-framing"), false);
+    required = true;
+    assert.equal(side.packet?.time.filmTime, 0.5);
+    assert.equal(side.packet?.time.outputFrame, 2);
+    assert.notEqual(first.handle, side.handle);
+    assert.equal(first.camera, camera);
+    assert.notEqual(side.camera, camera);
+    const later = await draw(0.75, request);
+    const laterSide = await draw(0.75, selected);
+    assert.notEqual(later.handle, laterSide.handle);
+    assert.equal(laterSide.packet?.time.outputFrame, 3);
+    assert.deepEqual(audits, [0.5, 0.5, 0.75, 0.75]);
+    assert.deepEqual(pictures, [0.5, 0.5, 0.75, 0.75]);
+    assert.equal(seeks.includes(0.25), true);
+
+    await draw(0.5, request);
+    await draw(0.5, selected, "delivery");
+    subject.width = 64;
+    await draw(0.5, request, "delivery");
+    camera.zoom = 2;
+    camera.updateProjectionMatrix();
+    await draw(0.5, request, "delivery");
+    camera.layers.enable(1);
+    await draw(0.5, request, "delivery");
+    assert.equal(audits.length, 9);
+
+    assert.equal(
+      (await draw(0.5, selected, "delivery", true)).packet,
+      undefined,
+    );
+    await draw(0.5, request, "delivery");
+    placement.restore();
+    await draw(0.5, request, "delivery");
+    assert.equal(audits.length, 11);
+
+    const entry: IAutoMoviePlaybackEntry = {
+      entry: 0,
+      shot: "first",
+      start: 0,
+      played: 2,
+      offset: 0,
+    };
+    placement.restore();
+    const replacement: Scene = new Scene();
+    replacement.add(actor);
+    subject.scene = replacement;
+    await draw(0.5, request, "delivery");
+    subject.production = createTestProduction([{ shot: "first", duration: 2 }], subject.fps);
+    subject.cut = { entries: [entry], runtime: 2 };
+    await draw(0.5, request, "delivery");
+    entry.offset = 0.25;
+    subject.production = createTestProduction([{ shot: "first", duration: 2, start: 0.25 }], subject.fps);
+    await draw(0.5, selected, "delivery");
+    await draw(0.5, request, "delivery");
+    assert.equal(audits.length, 15);
+
+    for (const film of [false, true]) {
+      let calls: number = 0;
+      const inspectPlaced: NonNullable<IAutoMovieRenderDrawScene["inspectPlaced"]> =
+        (sample): IAutoMovieInspectionDiagnostics => ({
+          scope: "custom",
+          time: ++calls === 1 ? sample.time : { filmTime: 0 },
+          findings: [],
+          coverage: [],
+        });
+      const custom: IAutoMovieRenderDrawScene = film
+        ? await AutoMovieRenderFilm.subject("custom", {
+            durationSeconds: 2,
+            fps: 4,
+            create: async () => ({ ...production, inspectPlaced }),
+          }).create()
+        : { ...subject, inspectPlaced };
+      assert.equal(
+        observePlacedInspection(custom, 0.5, "capture", undefined, false, () => {})
+          ?.time.outputFrame,
+        2,
+      );
+      assert.throws(
+        () =>
+          observePlacedInspection(custom, 0.5, "capture", undefined, false, () => {}),
+        /Inspection diagnostics do not match the placed sample/,
+      );
+      assert.equal(calls, 2);
+    }
+  } finally {
+    placement.restore();
+    subject.dispose();
+  }
+
+  async function draw(
+    seconds: number,
+    review: IAutoMovieInspectionRequest,
+    mode: "capture" | "delivery" = "capture",
+    omit: boolean = false,
+  ): Promise<{
+    handle: IAutoMovieRenderInspectionHandle;
+    packet: IAutoMovieInspectionDiagnostics | undefined;
+    camera: AutoMovieRenderInspectionCamera.IResolveViewResult["camera"];
+  }> {
+    let packet: IAutoMovieInspectionDiagnostics | undefined;
+    const lastSeek: number = seeks.length;
+    const handle: IAutoMovieRenderInspectionHandle = await placement.inspect(
+      review,
+      seconds,
+      (_placed, forget): void => {
+        assert.deepEqual(seeks.slice(lastSeek), [seconds]);
+        if (!omit)
+          packet = observePlacedInspection(
+            subject,
+            seconds,
+            mode,
+            undefined,
+            false,
+            forget,
+            undefined,
+            "motion",
+          );
+      },
+    );
+    const text: string = review === request ? "film" : "4,0,-4:0,0,-4";
+    const resolved: AutoMovieRenderInspectionCamera.IResolveViewResult =
+      AutoMovieRenderInspectionCamera.resolveView({
+        text,
+        view: AutoMovieRenderInspectionRequest.parseView(text),
+        bounds: null,
+        camera,
+        seconds,
+        width: subject.width,
+        height: subject.height,
+      });
+    pictures.push(seconds);
+    return {
+      handle,
+      packet,
+      camera: resolved.camera,
+    };
+  }
+});

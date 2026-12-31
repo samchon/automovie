@@ -13,7 +13,7 @@ import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
 import { fightWay } from "./fightWay";
@@ -64,13 +64,13 @@ function guarded(lead: AutoMovieBodySide): IStagedCase {
 
 /** One foot is ahead of the other one. */
 function stands(lead: AutoMovieBodySide, when: string) {
-  return [seen.past(`${lead}Sole`, `${otherOf(lead)}Sole`, AXES.ahead, when, { least: limbs.metre(STANCE - 0.04), most: limbs.metre(STANCE + 0.04) })];
+  return [bodySeen.past(`${lead}Sole`, `${otherOf(lead)}Sole`, AXES.ahead, when, { least: limbs.metre(STANCE - 0.04), most: limbs.metre(STANCE + 0.04) })];
 }
 
 /** Both fists are before the jaw at a moment, and up until another one. */
 function raised(when: string, until: string) {
   return SIDES.flatMap((side) => [
-    seen.past(`${side}Palm`, `${side}Jaw`, AXES.ahead, when, { least: limbs.arm(0.035) }), seen.past(`${side}Palm`, `${side}UpperArm`, AXES.up, when === until ? when : [when, until], { least: limbs.arm(0.087) }),
+    bodySeen.past(`${side}Palm`, `${side}Jaw`, AXES.ahead, when, { least: limbs.arm(0.035) }), bodySeen.past(`${side}Palm`, `${side}UpperArm`, AXES.up, when === until ? when : [when, until], { least: limbs.arm(0.087) }),
   ]);
 }
 
@@ -110,7 +110,7 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
         ],
       }),
       ...(hands ? fightAct.guards({ arrives: at("goes/guard") }) : []),
-      ...stands(lead, "goes/guard"), ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/guard", `goes/lands${steps}`, { least: limbs.metre(steps * metres - 0.03), most: limbs.metre(steps * metres + 0.03) }, { x: way.x, y: 0, z: way.z })),
+      ...stands(lead, "goes/guard"), ...SIDES.map((side) => bodySeen.moved(`${side}Sole`, "goes/guard", `goes/lands${steps}`, { least: limbs.metre(steps * metres - 0.03), most: limbs.metre(steps * metres + 0.03) }, { x: way.x, y: 0, z: way.z })),
       ...(hands ? raised("goes/guard", `goes/lands${steps}`) : []),
     ],
   });

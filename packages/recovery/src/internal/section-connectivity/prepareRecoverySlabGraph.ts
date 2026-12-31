@@ -13,13 +13,14 @@ import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmi
 /**
  * Prepares millimetre heights for repeated open-slab queries.
  *
- * Keep source arrays unchanged. Candidate faces must cover the open slab in
- * source order. Supports and probes use original face IDs.
+ * Keep source arrays unchanged. The public query needs every component
+ * in the open slab. A terminal walk needs the complete components touching
+ * its seed. Supports and probes use original face IDs.
  */
 export function prepareRecoverySlabGraph(
   source: IAutoMovieRecoverySlabGraph.IPrepareSource,
 ): IAutoMovieResult<
-  (input: Omit<IAutoMovieRecoverySlabGraph.IObserveInput, "triangles" | "canon" | "heights">) =>
+  (input: IComponentQuery) =>
     IAutoMovieResult<IAutoMovieRecoverySlabConnectivityGroup[], IAutoMovieRecoveryError.IAdmission, null>,
   IAutoMovieRecoveryError.IAdmission,
   null
@@ -81,10 +82,7 @@ export function prepareRecoverySlabGraph(
   let busy: boolean = false;
 
   function query(
-    input: Omit<
-      IAutoMovieRecoverySlabGraph.IObserveInput,
-      "triangles" | "canon" | "heights"
-    >,
+    input: IComponentQuery,
   ): IAutoMovieResult<IAutoMovieRecoverySlabConnectivityGroup[], IAutoMovieRecoveryError.IAdmission, null> {
     const owned: boolean = !busy;
     const scratch: ISlabScratch = owned ? sharedScratch : allocateScratch();
@@ -97,10 +95,7 @@ export function prepareRecoverySlabGraph(
   }
 
   function runQuery(
-    input: Omit<
-      IAutoMovieRecoverySlabGraph.IObserveInput,
-      "triangles" | "canon" | "heights"
-    >,
+    input: IComponentQuery,
     scratch: ISlabScratch,
   ): IAutoMovieResult<IAutoMovieRecoverySlabConnectivityGroup[], IAutoMovieRecoveryError.IAdmission, null> {
     if (input.beforeMm >= input.afterMm)
@@ -365,4 +360,12 @@ export function prepareRecoverySlabGraph(
     return { success: true, value: [...groups.values()] };
   }
   return { success: true, value: query };
+}
+
+interface IComponentQuery extends Omit<
+  IAutoMovieRecoverySlabGraph.IObserveInput,
+  "triangles" | "canon" | "heights" | "candidates"
+> {
+  /** All faces of the requested components in original face order. */
+  candidates?: readonly number[];
 }

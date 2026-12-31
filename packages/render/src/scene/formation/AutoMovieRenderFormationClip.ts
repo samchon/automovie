@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { applyFormationClipCadence as applyFormationClipCadenceImplementation } from "../../internal/formation-instancing/applyFormationClipCadence";
-import { bakeFormationClip as bakeFormationClipImplementation } from "../../internal/formation-instancing/bakeFormationClip";
-import { createFormationClipShadowMaterials as createFormationClipShadowMaterialsImplementation } from "../../internal/formation-instancing/createFormationClipShadowMaterials";
-import { prepareApplyFormationClipCadence as prepareApplyFormationClipCadenceImplementation } from "../../internal/formation-instancing/prepareApplyFormationClipCadence";
+import * as applyFormationClipCadenceModule from "../../internal/formation-instancing/applyFormationClipCadence";
+import * as bakeFormationClipModule from "../../internal/formation-instancing/bakeFormationClip";
+import * as createFormationClipShadowMaterialsModule from "../../internal/formation-instancing/createFormationClipShadowMaterials";
+import * as prepareApplyFormationClipCadenceModule from "../../internal/formation-instancing/prepareApplyFormationClipCadence";
 import { readBoundFormationClip } from "../../internal/formation-instancing/readBoundFormationClip";
 import { reportSceneRetirement } from "../../internal/scene-assembly/reportSceneRetirement";
 import type { IAutoMovieRenderBakeFormationClipProps } from "./IAutoMovieRenderBakeFormationClipProps";
@@ -44,7 +44,7 @@ export namespace AutoMovieRenderFormationClip {
     cycle: IAutoMovieRenderFormationClip,
     palette: readonly THREE.Material[],
   ): IShadowMaterials {
-    return createFormationClipShadowMaterialsImplementation(cycle, palette);
+    return createFormationClipShadowMaterialsModule.createFormationClipShadowMaterials(cycle, palette);
   }
 
   /**
@@ -66,7 +66,7 @@ export namespace AutoMovieRenderFormationClip {
     const baked: IAutoMovieResult<
       IAutoMovieRenderFormationClip | null,
       IAutoMovieConstraintError
-    > = bakeFormationClipImplementation(input);
+    > = bakeFormationClipModule.bakeFormationClip(input);
     if (baked.success) return baked.value;
     const error: Error = new Error(baked.errors[0]!.reason);
     reportSceneRetirement(
@@ -88,7 +88,7 @@ export namespace AutoMovieRenderFormationClip {
     IAutoMovieRenderFormationClip | null,
     IAutoMovieConstraintError
   > {
-    return bakeFormationClipImplementation(input);
+    return bakeFormationClipModule.bakeFormationClip(input);
   }
 
   /**
@@ -104,7 +104,7 @@ export namespace AutoMovieRenderFormationClip {
     cycle: IAutoMovieRenderFormationClip,
     segments: readonly IAutoMovieFormationMotionSegment[],
   ): IAutoMovieRenderFormationCadence {
-    return applyFormationClipCadenceImplementation(cycle, segments);
+    return applyFormationClipCadenceModule.applyFormationClipCadence(cycle, segments);
   }
 
   /** Prepare this tier's completed cadence history and its live uniform write. */
@@ -112,7 +112,7 @@ export namespace AutoMovieRenderFormationClip {
     cycle: IAutoMovieRenderFormationClip,
     segments: AutoMovieGeometryPopulationFormation.IFormationCadenceReader,
   ): (t: number) => void {
-    return prepareApplyFormationClipCadenceImplementation(cycle, segments);
+    return prepareApplyFormationClipCadenceModule.prepareApplyFormationClipCadence(cycle, segments);
   }
 
   /**

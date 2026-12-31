@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
+import { AutoMovieArchetypeBeverageSingleUse } from "../../internal/models/props/container/AutoMovieArchetypeBeverageSingleUse";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";

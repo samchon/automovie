@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import type { AutoMovieArchetypeWeaponRack } from "../models/weapons/AutoMovieArchetypeWeaponRack";
 
 /**
  * The recesses and the slots of a weapon rack. Both makers read have six slots.

@@ -1,21 +1,13 @@
 # src/templates/interaction/social/AutoMovieMotionCollaboration.ts#AutoMovieMotionCollaboration.bucketBrigadePass
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`bucketBrigadePass` combines `rest`, `pickUp`, `handOver` and `putDown` in one act. A supplied support bears each item from the beginning of the line until its lift. Each transfer waits for the holder to finish the preceding step and the next holder to return.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The function orders the steps from the authored line and takes every place, time and pose from it; which holder is free follows from the list itself.
+Every item is picked up by `AutoMovieMotionHandling.pickUp`, goes from hand to hand by `AutoMovieMotionExchange.handOver` and is put down by `AutoMovieMotionHandling.putDown`. Until it is lifted, `AutoMovieMotionContact.rest` keeps it on its place.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+A step begins when the item has come and its holder is free. The holder is free at the end of the step in which it gave the item before. That step follows from the authored order of holders, so `withdrawals` keeps its name for each position in the line and no time is compared.
 
-- satisfied: true
+The begin of a step is an instant with both as lower bounds, and the compiler finds its second. Each grip lasts until the next holder has the item, by the name of that moment. The act ends after the last step of every item.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionCollaboration.test.ts` checks that a waiting item remains at its source with either body order and plays both the single-pass and two-change relay transfers through the SDK (both verified passing locally on HEAD). `AutoMovieMotionCollaboration.manner.test.ts` plays `bucketBrigadePass` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required grip continuity and placement met.
+In `src/templates/interaction/social/AutoMovieMotionCollaboration.test.ts`, "things go down a line, and each change waits for whoever is still busy" fails if a step starts before its item or its holder is free, "each holder opens at release and the receiving jaw stays closed until the stack bears the load" fails if a grip ends before the next holder has the item, and "A queued item rests on its source until its own turn, also with the bodies in reverse order" fails if a waiting item has no support.
 
 - satisfied: true

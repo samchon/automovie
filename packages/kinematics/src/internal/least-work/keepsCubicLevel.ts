@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
@@ -62,7 +62,7 @@ export function keepsCubicLevel(
       }
     }
   }
-  const roots: Polynomial.IGridRoots = Polynomial.encloseCubicLevel(values, seconds, level);
+  const roots: AutoMovieGeometryExactPolynomialsOperations.IGridRoots = AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(values, seconds, level);
   const direction: number = isLeast ? 1 : -1;
   return roots.atStart * direction >= 0 &&
     roots.atEnd * direction >= 0 &&

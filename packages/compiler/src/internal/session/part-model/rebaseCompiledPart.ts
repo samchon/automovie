@@ -1,0 +1,151 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  type IAutoMovieGeometryPartCompiled,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieModelPlace,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
+import { setOwnProperty } from "../../records/setOwnProperty";
+
+/**
+ * Rebase a compiled part model so that {@link mountPort}'s rest frame lies at the model origin.
+ *
+ * Used for environment part-use slots (`object`, `building` opening fill, `furnishing` piece,
+ * `carrier` car, `carrier` stop fitting and `terrain` species) so the filling's mount port
+ * stands directly on the environment placement frame, matching `applySpaceSlots` in part spaces
+ * while preserving every part, link, joint, control, site and port identifier.
+ */
+export function rebaseCompiledPart(
+  compiled: IAutoMovieGeometryPartCompiled,
+  mountPort: IAutoMovieGeometryPartCompiled.IPort,
+): IAutoMovieGeometryPartCompiled {
+  const { translation: t, rotation: r } = mountPort.restFrame;
+  if (
+    t.x === 0 && t.y === 0 && t.z === 0 &&
+    r.x === 0 && r.y === 0 && r.z === 0 && Math.abs(r.w) === 1
+  )
+    return compiled;
+
+  const shift: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse({
+    position: t,
+    rotation: r,
+  });
+  const composeShift = AutoMovieGeometryRigidTransform.prepareCompose(shift);
+  const shiftPoint = AutoMovieGeometryRigidTransform.preparePoint(shift);
+
+  const shiftRigid = (frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
+    composeShift(frame);
+
+  const shiftTransform = (frame: IAutoMovieTransform): IAutoMovieTransform => {
+    const next = composeShift({
+      position: frame.translation,
+      rotation: frame.rotation,
+    });
+    return {
+      translation: next.position,
+      rotation: next.rotation,
+      scale: frame.scale,
+    };
+  };
+
+  const shiftAffordances = <Item extends IAutoMovieModelPlace>(
+    list: readonly Item[],
+  ): Item[] =>
+    list.map((aff) => ({
+      ...aff,
+      frame: shiftTransform(aff.frame),
+    }));
+
+  const parts = compiled.scene.parts.map((part) => ({
+    ...part,
+    transform: shiftTransform(
+      part.transform ?? {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    ),
+  }));
+
+  const solids: Record<string, readonly IAutoMoviePhysicalShape[]> = {};
+  for (const [partId, list] of Object.entries(compiled.solids)) {
+    setOwnProperty(solids, partId, list.map((solid) => ({
+      ...solid,
+      transform: shiftRigid(solid.transform),
+    })));
+  }
+
+  const contacts = compiled.contacts.map((contact) => ({
+    ...contact,
+    point: shiftPoint(contact.point),
+    normal: AutoMovieGeometryQuaternion.rotateVector(shift.rotation, contact.normal),
+  }));
+
+  const linkFrames: Record<string, IAutoMovieTransform> = {};
+  for (const [linkId, frame] of Object.entries(compiled.linkFrames))
+    setOwnProperty(linkFrames, linkId, shiftTransform(frame));
+
+  const joints = compiled.joints.map((joint) =>
+    joint.parent === null ? { ...joint, rest: shiftTransform(joint.rest) } : joint,
+  );
+
+  const ports: Record<string, IAutoMovieGeometryPartCompiled.IPort> = {};
+  for (const [name, port] of Object.entries(compiled.ports)) {
+    setOwnProperty(ports, name, {
+      ...port,
+      restFrame: shiftTransform(port.restFrame),
+    });
+  }
+
+  const sites: Record<string, IAutoMovieGeometryPartCompiled.ISite> = {};
+  for (const [name, site] of Object.entries(compiled.sites)) {
+    setOwnProperty(sites, name, {
+      ...site,
+      restFrame: shiftTransform(site.restFrame),
+    });
+  }
+
+  const occurrences = compiled.occurrences.map((occ) => ({
+    ...occ,
+    restFrame: shiftTransform(occ.restFrame),
+  }));
+
+  const modelParts = compiled.model.parts.map((part) => ({
+    ...part,
+    transform: shiftTransform(
+      part.transform ?? {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    ),
+  }));
+
+  return {
+    ...compiled,
+    scene: {
+      ...compiled.scene,
+      parts,
+      ...(compiled.scene.affordances
+        ? { affordances: shiftAffordances(compiled.scene.affordances) }
+        : {}),
+    },
+    model: {
+      ...compiled.model,
+      parts: modelParts,
+      affordances: shiftAffordances(compiled.model.affordances),
+    },
+    solids,
+    contacts,
+    linkFrames,
+    joints,
+    ports,
+    sites,
+    occurrences,
+  };
+}

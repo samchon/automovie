@@ -23,9 +23,9 @@ export function walkOnLoft(
   y: number,
   z: number,
 ): ILoftPlace {
-  const { solid, columns, faces } = chart;
+  const { solid, rows: strips, columns, wide, faces } = chart;
   const across: number = columns.length;
-  const rows: number = faces.length / 2 / across;
+  const rows: number = strips.length;
   const coeffs: Float64Array = solid.triangleCoeffs ??
     prepareLoftTriangleCoeffs(solid.positions, solid.triangles);
   let best: number = Infinity;
@@ -33,9 +33,12 @@ export function walkOnLoft(
   let s: number = 0;
   let t: number = 0;
   let cell: number = start;
-  const look = (at: number): boolean => {
-    let closer: boolean = false;
-    const base: number = 2 * at;
+  const periodic: boolean = solid.period !== 0;
+  const rawRows: number = (solid.charts.length / 2 - (periodic ? 0 : 2)) / wide + (periodic ? 0 : 1);
+  const hasSeam: boolean = rows !== rawRows || across !== wide;
+  // Probe starting cell's two triangles directly.
+  {
+    const base: number = 2 * cell;
     for (let half: number = 0; half < 2; ++half) {
       const face: number = faces[base + half]!;
       if (face < 0) continue;
@@ -50,20 +53,32 @@ export function walkOnLoft(
         best,
         walkShared,
       );
-      if (!(d < best)) continue;
-      best = d;
-      nearest = face;
-      s = walkShared[1]!;
-      t = walkShared[2]!;
-      closer = true;
+      if (d < best) {
+        best = d;
+        nearest = face;
+        s = walkShared[1]!;
+        t = walkShared[2]!;
+      }
     }
-    return closer;
-  };
-  const periodic: boolean = solid.period !== 0;
-  look(cell);
+  }
   for (let from: number = -1; from !== cell;) {
-    // Inside a triangle no neighbour of a smooth sheet is closer.
-    if (nearest >= 0 && s > 0 && t > 0 && s + t < 1) break;
+    // Inside a triangle no neighbour of a smooth sheet is closer; cells bordering a turn or corner seam may bend concavely.
+    if (nearest >= 0 && s > 0 && t > 0 && s + t < 1) {
+      if (!hasSeam) break;
+      const seamRow: number = Math.floor(cell / across);
+      const seamCol: number = cell - seamRow * across;
+      const rawRow: number = strips[seamRow]!;
+      const col: number = columns[seamCol]!;
+      const prevCol: number = columns[(seamCol + across - 1) % across]!;
+      const nextCol: number = columns[(seamCol + 1) % across]!;
+      const onSeam: boolean =
+        (seamRow > 0 && strips[seamRow - 1]! + 1 !== rawRow) ||
+        (seamRow + 1 < rows && strips[seamRow + 1] !== rawRow + 1) ||
+        (periodic && (seamRow === 0 || seamRow === rows - 1) && strips[rows - 1]! + 1 !== strips[0]! + rawRows) ||
+        (prevCol + 1) % wide !== col ||
+        (col + 1) % wide !== nextCol;
+      if (!onSeam) break;
+    }
     from = cell;
     const row: number = Math.floor(from / across);
     const column: number = from - row * across;
@@ -78,24 +93,54 @@ export function walkOnLoft(
       const rowBase: number = ((r + rows) % rows) * across;
       for (let c: number = first; c <= last; ++c) {
         const at: number = rowBase + (c + across) % across;
-        if (at !== from && look(at)) cell = at;
+        if (at === from) continue;
+        const base: number = 2 * at;
+        let closer: boolean = false;
+        for (let half: number = 0; half < 2; ++half) {
+          const face: number = faces[base + half]!;
+          if (face < 0) continue;
+          const d: number = projectLoftTriangle(
+            solid,
+            coeffs,
+            face,
+            x,
+            y,
+            z,
+            Infinity,
+            best,
+            walkShared,
+          );
+          if (d < best) {
+            best = d;
+            nearest = face;
+            s = walkShared[1]!;
+            t = walkShared[2]!;
+            closer = true;
+          }
+        }
+        if (closer) cell = at;
       }
     }
   }
   const { triangles } = solid;
-  const shares: readonly [number, number, number] = [1 - s - t, s, t];
+  const w0: number = 1 - s - t;
+  const shares: readonly [number, number, number] = [w0, s, t];
+  const triBase: number = 3 * nearest;
+  const v0: number = triangles[triBase]!;
+  const v1: number = triangles[triBase + 1]!;
+  const v2: number = triangles[triBase + 2]!;
   const place: ILoftPlace = standOnLoft(
     chart,
     cell,
-    [
-      triangles[3 * nearest]!,
-      triangles[3 * nearest + 1]!,
-      triangles[3 * nearest + 2]!,
-    ],
+    [v0, v1, v2],
     shares,
   );
   const { at, normal, rise } = place;
+  const wayX: number = x - at[0] + rise * normal[0];
+  const wayY: number = y - at[1] + rise * normal[1];
+  const wayZ: number = z - at[2] + rise * normal[2];
   const outside: boolean = readLoftSide(solid, {
+    coeffs,
     nearest,
     shares,
     beside: () => {
@@ -117,11 +162,8 @@ export function walkOnLoft(
       }
       return list;
     },
-    way: [
-      x - at[0] + rise * normal[0],
-      y - at[1] + rise * normal[1],
-      z - at[2] + rise * normal[2],
-    ],
+    way: [wayX, wayY, wayZ],
   });
-  return { ...place, distance: (outside ? 1 : -1) * Math.sqrt(best) - rise };
+  place.distance = (outside ? 1 : -1) * Math.sqrt(best) - rise;
+  return place;
 }

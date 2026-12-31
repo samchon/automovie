@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKendoKote } from "../../models/sport/equipment/AutoMovieArchetypeKendoKote";
+import type { AutoMovieArchetypeKendoKote } from "../models/sport/equipment/AutoMovieArchetypeKendoKote";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -43,7 +43,7 @@ export function declareKendoKote(
   const start = side > 0 ? 0 : 180;
   const gap = scaled(0.5, quantity<Dimension>("thumbGap"));
   const from = sum(start, gap);
-  const to = difference(start + 360, gap);
+  const to = difference(sum<Dimension>(start, 360), gap);
   const closed = difference(difference(height, pad), sum(cuffLength, opening));
   const padded = kendoPad(params, colors.pad);
   const upright = { x: 90 };

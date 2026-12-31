@@ -1,0 +1,137 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
+
+import type { PartMeasure } from "../../internal/templates/gym/animal-parts/PartMeasure";
+
+import { declareHeavyBagPart } from "../../internal/templates/gym/gym-parts/declareHeavyBagPart";
+import { HEAVY_BAG_UNITS } from "../../internal/templates/gym/training-apparatus/HEAVY_BAG_UNITS";
+import { TRAINING_COLORS } from "../../internal/templates/gym/training-apparatus/TRAINING_COLORS";
+
+/** A hanging heavy bag, also called a punching bag or sandbag. */
+export namespace AutoMovieArchetypeHeavyBag {
+  /**
+   * The affordance ids:
+   *
+   * - `target`: the struck face at mid-height, `+Y` along `+Z`.
+   * - `hook`: the hanging point at the origin.
+   * - `swing`: the hinge to and fro, positive away from the striker, degrees.
+   * - `sway`: the hinge sideways, positive toward `+X`, degrees.
+   * - `twist`: the turn of the bag round itself, degrees.
+   */
+  export type Affordance = "target" | "hook" | "swing" | "sway" | "twist";
+
+  /**
+   * The free dimensions, metres unless stated:
+   *
+   * - `height`: the bag's.
+   * - `diameter`: the bag's.
+   * - `mass`: the whole with its chain, kilograms.
+   * - `chain`: from the hook down to the bag's top.
+   * - `chainDiameter`: one strand's.
+   * - `chainMass`: all strands together, kilograms.
+   * - `swingTravel`: how far the bag swings to any side, degrees; 90 when absent, where
+   *   it lies level with its hook.
+   * - `twistTravel`: how far it turns round itself either way, degrees; half a turn when
+   *   absent.
+   */
+  export type Dimension =
+    | "height" | "diameter" | "mass"
+    | "chain" | "chainDiameter" | "chainMass"
+    | "swingTravel" | "twistTravel";
+
+  /** Each dimension's unit, which its band and any model's figure for it share. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = HEAVY_BAG_UNITS;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bag`, `chain`: each its own.
+   */
+  export type Colored = "chain" | "bag";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.heavyBag;
+
+  /** Measurements of the installed apparatus. */
+  export interface IParams extends Record<
+    "height" | "diameter" | "mass",
+    number
+  >, Partial<Record<"swingTravel" | "twistTravel", number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
+
+    /** The chain it hangs on; hung straight from its top when absent. */
+    chain?: IChain;
+
+    /** How deep the bag gives under a measured load; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** The model's id, unique in a scene; `heavyBag` when absent. */
+    id?: string;
+  }
+
+  /** Taut strands from the hook to the rim of the bag's top. */
+  export interface IChain {
+    /** From the hook down to the bag's top, metres. */
+    length: number;
+
+    /** Thickness of one strand, metres. */
+    diameter: number;
+
+    /** All strands together, kilograms, part of the whole's `mass`. */
+    mass: number;
+
+    /**
+     * Strands round the rim; four when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    strands?: number;
+  }
+
+  /** The band of each free dimension. */
+  export const BANDS = {} as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    height: 1.32,
+    diameter: 0.35,
+    mass: 45,
+  } as const;
+
+  /** A hanging heavy bag as one part, metres, degrees and kilograms. */
+  export interface IPartParams {
+    readonly height?: PartMeasure;
+    readonly diameter?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly swingTravel?: PartMeasure;
+    readonly twistTravel?: PartMeasure;
+    readonly chain?: Readonly<{
+      readonly length: PartMeasure;
+      readonly diameter: PartMeasure;
+      readonly mass: PartMeasure;
+      readonly strands?: number;
+    }>;
+    /** How deep the bag gives under a measured load; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a hanging heavy bag as one part suspended from `hook` at the origin.
+   *
+   * Exposes `hook`, `target`, `swing`, `sway` and `twist`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHeavyBagPart(params);
+  }
+}

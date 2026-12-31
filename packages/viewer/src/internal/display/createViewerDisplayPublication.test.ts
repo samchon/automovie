@@ -31,6 +31,27 @@ function publication() {
   };
 }
 
+void test("rejects a copy when disposal occurs inside a publication callback", () => {
+  for (const phase of ["prepare", "commit", "changed"]) {
+    let released = 0;
+    let started = 0;
+    let stop = phase !== "changed";
+    const owner = createViewerDisplayPublication({
+      copy: (): boolean => {
+        if (stop) owner.dispose();
+        return true;
+      },
+      start: (): void => { started++; },
+      release: (): void => { released++; },
+    });
+    if (!stop) assert.equal(owner.commit("start", 1), true);
+    stop = true;
+    const accepted = phase === "prepare" ? owner.prepare()
+      : phase === "commit" ? owner.commit("commit", 2) : owner.changed();
+    assert.deepEqual([accepted, released, started], [false, 1, phase === "changed" ? 1 : 0]);
+  }
+});
+
 void test("admits the latest saved pixels despite a later staging refusal", () => {
   const staged = publication();
   assert.equal(staged.owner.active(), true);

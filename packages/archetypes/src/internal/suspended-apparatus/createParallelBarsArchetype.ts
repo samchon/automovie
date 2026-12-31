@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
+import type { AutoMovieArchetypeParallelBars } from "../models/gym/AutoMovieArchetypeParallelBars";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

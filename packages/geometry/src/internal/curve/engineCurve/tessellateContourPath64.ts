@@ -4,15 +4,17 @@ import {
   type IAutoMovieTessellateContourPath64,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { binary64SumProductsSign } from "../../binary64/binary64SumProductsSign";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
+import { computeContourNormals64 } from "./computeContourNormals64";
+import { triangleCrossLength64 } from "./triangleCrossLength64";
 
 /**
  * Build indexed strips from saved millimetre rings and their walks.
  *
- * Stations must increase in Y with positive XZ winding.
+ * Stations must increase in Y with positive XZ winding. A face is omitted only
+ * where its published corners are collinear or its area overflows, and it then
+ * adds nothing to a normal.
  */
 export function tessellateContourPath64(
   input: IAutoMovieTessellateContourPath64.IInput,
@@ -62,7 +64,7 @@ export function tessellateContourPath64(
       pair.startQ >= q.pointsMm.length ||
       /[^PQ]/.test(pair.steps) ||
       pair.steps.length !== p.pointsMm.length + q.pointsMm.length ||
-      [...pair.steps].filter((step: string): boolean => step === "P").length !==
+      (pair.steps.match(/P/g)?.length ?? 0) !==
         p.pointsMm.length ||
       pair.objectiveAreaMm2 < 0
     )
@@ -71,21 +73,13 @@ export function tessellateContourPath64(
       );
     pairIds.add(pair.id);
   }
-  const positions: number[] = [],
-    indices: number[] = [],
-    normals: number[] = [];
-  const mesh: IAutoMovieMesh = {
-    positions,
-    indices,
-    normals,
-    uvs: null,
-    skin: null,
-    physicalVertices: { sources: [], vertices: [] },
-  };
+  // One point for every saved polygon point, in published metres.
+  const vertices: AutoMovieVector3Tuple[] = [],
+    triangles: [number, number, number][] = [];
   const offsets: Map<string, number> = new Map(),
     construction: IAutoMovieTessellateContourPath64.IConstructionPolygon[] = [];
   for (const polygon of input.polygons) {
-    offsets.set(polygon.id, positions.length / 3);
+    offsets.set(polygon.id, vertices.length);
     const points: [number, number, number][] = polygon.pointsMm.map(
       (point: Readonly<AutoMovieVector3Tuple>): [number, number, number] => [
         point[0] * 0.001,
@@ -93,16 +87,7 @@ export function tessellateContourPath64(
         point[2] * 0.001,
       ],
     );
-    for (const point of points) {
-      const id: number = positions.length / 3;
-      positions.push(...point);
-      normals.push(0, 0, 0);
-      mesh.physicalVertices!.sources.push({
-        domain: input.topologyDomain,
-        id,
-      });
-      mesh.physicalVertices!.vertices.push(id);
-    }
+    for (const point of points) vertices.push(point);
     construction.push({ id: polygon.id, points: [...points, points[0]!] });
   }
   const reports: IAutoMovieTessellateContourPath64.IPairResult[] = [];
@@ -116,7 +101,7 @@ export function tessellateContourPath64(
       qo: number = offsets.get(pair.qId)!;
     const report: IAutoMovieTessellateContourPath64.IPairResult = {
       id: pair.id,
-      firstTriangle: indices.length / 3,
+      firstTriangle: triangles.length,
       triangles: 0,
       omittedTriangles: 0,
       areaMm2: 0,
@@ -132,36 +117,15 @@ export function tessellateContourPath64(
           : [qo + ((j + 1) % q.pointsMm.length), po + i, qo + j];
       if (step === "P") i = (i + 1) % p.pointsMm.length;
       else j = (j + 1) % q.pointsMm.length;
-      const a: number[] = positions.slice(3 * ids[0], 3 * ids[0] + 3),
-        b: number[] = positions.slice(3 * ids[1], 3 * ids[1] + 3),
-        c: number[] = positions.slice(3 * ids[2], 3 * ids[2] + 3);
-      const u: number[] = b.map((x: number, k: number): number => x - a[k]!),
-        v: number[] = c.map((x: number, k: number): number => x - a[k]!);
-      const products: number[] = [
-        u[1]! * v[2]!,
-        u[2]! * v[1]!,
-        u[2]! * v[0]!,
-        u[0]! * v[2]!,
-        u[0]! * v[1]!,
-        u[1]! * v[0]!,
-      ];
-      const normal: number[] = [
-        products[0]! - products[1]!,
-        products[2]! - products[3]!,
-        products[4]! - products[5]!,
-      ];
-      // The norm is twice the area in square metres.
+      const [ax, ay, az]: Readonly<AutoMovieVector3Tuple> = vertices[ids[0]]!;
+      const [bx, by, bz]: Readonly<AutoMovieVector3Tuple> = vertices[ids[1]]!;
+      const [cx, cy, cz]: Readonly<AutoMovieVector3Tuple> = vertices[ids[2]]!;
+      // Half of twice the area in square metres, in square millimetres.
       const areaMm2: number =
-        hypotBinary64(normal[0]!, normal[1]!, normal[2]!) * 500_000;
-      // Detects overflow of this code's own edges, products and area, not an
-      // invalid input, before opposite infinities can meet.
-      if (
-        u.some(AutoMovieGeometryMath.overflowsBinary64) ||
-        v.some(AutoMovieGeometryMath.overflowsBinary64) ||
-        products.some(AutoMovieGeometryMath.overflowsBinary64) ||
-        areaMm2 === Infinity ||
-        areaMm2 === 0
-      ) {
+        triangleCrossLength64(ax, ay, az, bx, by, bz, cx, cy, cz) * 500_000;
+      // Zero means collinear published corners. Infinity detects overflow of
+      // this code's own area, not an invalid input.
+      if (areaMm2 === 0 || areaMm2 === Infinity) {
         report.omittedTriangles++;
         continue;
       }
@@ -170,10 +134,8 @@ export function tessellateContourPath64(
       if (pairAreaMm2 === Infinity)
         throw new Error(`Contour pair "${pair.id}" area must remain finite`);
       report.areaMm2 = pairAreaMm2;
-      indices.push(...ids);
+      triangles.push(ids);
       report.triangles++;
-      for (const id of ids)
-        for (let k: number = 0; k < 3; k++) normals[3 * id + k] += normal[k]!;
       const face: string = [...ids]
         .sort((a: number, b: number): number => a - b)
         .join(":");
@@ -201,23 +163,10 @@ export function tessellateContourPath64(
       );
     reports.push(report);
   }
-  for (let i: number = 0; i < normals.length; i += 3) {
-    const length: number = hypotBinary64(
-      normals[i]!,
-      normals[i + 1]!,
-      normals[i + 2]!,
-    );
-    // The upper bound detects overflow of this code's own normal sum, not an
-    // invalid input.
-    if (length > 0 && length !== Infinity)
-      for (let k: number = 0; k < 3; k++) normals[i + k] /= length;
-    else {
-      normals[i] = 0;
-      normals[i + 1] = 0;
-      normals[i + 2] = 0;
+  const normals: number[] = computeContourNormals64(vertices, triangles);
+  for (let i: number = 0; i < normals.length; i += 3)
+    if (normals[i] === 0 && normals[i + 1] === 0 && normals[i + 2] === 0)
       diagnostics.push(`Unresolved generated normal at vertex ${i / 3}`);
-    }
-  }
   const badEdges: number = [...edges.values()].filter(
     (edge: { uses: number; orientation: number }): boolean =>
       edge.uses > 2 || (edge.uses === 2 && edge.orientation !== 0),
@@ -229,5 +178,23 @@ export function tessellateContourPath64(
   diagnostics.push(
     "Open pilot slab boundaries retained; polygon simplicity, self-intersection, source fidelity and optimizer correctness are not certified",
   );
+  const mesh: IAutoMovieMesh = {
+    positions: vertices.flat(),
+    indices: triangles.flat(),
+    normals,
+    uvs: null,
+    skin: null,
+    physicalVertices: {
+      sources: vertices.map(
+        (_: Readonly<AutoMovieVector3Tuple>, id: number) => ({
+          domain: input.topologyDomain,
+          id,
+        }),
+      ),
+      vertices: vertices.map(
+        (_: Readonly<AutoMovieVector3Tuple>, id: number): number => id,
+      ),
+    },
+  };
   return { mesh, construction, pairs: reports, diagnostics };
 }

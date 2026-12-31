@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
@@ -20,7 +21,7 @@ import { shiftCarAnchor } from "./shiftCarAnchor";
 export function declareCarWipers(l: ICarLayout): ICarGroup {
   const { pillar, sheet, wiper } = l.build;
   const { spindle, arm, blade } = wiper;
-  const half = difference(l.half, pillar.inset + pillar.radius);
+  const half = difference(l.half, sum<never>(pillar.inset, pillar.radius));
   const height = difference(difference(l.top, sheet.roof), l.belt);
   const length: Bind<number> = {
     operator: "min",
@@ -29,7 +30,7 @@ export function declareCarWipers(l: ICarLayout): ICarGroup {
   };
   const foot = (across: number): Bind<IAutoMovieModelAnchor> =>
     shiftCarAnchor(l.at.firewall, {
-      x: scaled(l.side * across, half),
+      x: scaled(scaled<never>(l.side, across), half),
       y: difference(l.belt, l.floor),
     });
   // On the glass over its foot, with +X up the glass and +Z along the resting arm, so
@@ -37,22 +38,22 @@ export function declareCarWipers(l: ICarLayout): ICarGroup {
   const pivot = (across: number): Bind<IAutoMovieModelAnchor> => ({
     ...foot(across),
     facing: {
-      out: { x: 0, y: 0, z: -l.side },
+      out: { x: 0, y: 0, z: scaled<never>(-1, l.side) },
       along: {
-        to: shiftCarAnchor(foot(across), { y: height, z: -pillar.lean }),
+        to: shiftCarAnchor(foot(across), { y: height, z: scaled<never>(-1, pillar.lean) }),
       },
     },
     reach: { x: wiper.foot },
   });
   const on = (
     across: number,
-    out: number,
+    out: IAutoMovieModelDeclaration.IExpression<never>,
     along: Bind<number>,
   ): Bind<IAutoMovieModelAnchor> => ({
     ...pivot(across),
-    reach: { x: wiper.foot, y: -l.side * out, z: along },
+    reach: { x: wiper.foot, y: scaled<never>(scaled<never>(-1, l.side), out), z: along },
   });
-  const over = blade.gap + 2 * blade.radius + arm;
+  const over = sum<never>(sum<never>(blade.gap, scaled<never>(2, blade.radius)), arm);
   return {
     parts: declareBars<CarDimension>(
       WIPERS.flatMap(([id, seat]) => {
@@ -62,7 +63,7 @@ export function declareCarWipers(l: ICarLayout): ICarGroup {
             id: `${id}-spindle`,
             radius: spindle,
             from: on(across, 0, 0),
-            to: on(across, over + arm, 0),
+            to: on(across, sum<never>(over, arm), 0),
             ...l.looks.dark,
           },
           {
@@ -77,10 +78,10 @@ export function declareCarWipers(l: ICarLayout): ICarGroup {
             radius: blade.radius,
             from: on(
               across,
-              blade.gap + blade.radius,
+              sum<never>(blade.gap, blade.radius),
               scaled(blade.from, length),
             ),
-            to: on(across, blade.gap + blade.radius, length),
+            to: on(across, sum<never>(blade.gap, blade.radius), length),
             ...l.looks.dark,
           },
         ];

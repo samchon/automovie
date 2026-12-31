@@ -1,9 +1,11 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
+import { scaled } from "../authored-measures/scaled";
 import type { IBaysRow } from "./IBaysRow";
 
 /**
@@ -11,9 +13,9 @@ import type { IBaysRow } from "./IBaysRow";
  * step, in the fewest equal steps no longer than `most`.
  */
 export function declareBays(row: IBaysRow): {
-  parts: IAutoMovieModelElement[];
-  connections: IAutoMovieModelConnection[];
-  repeat: IAutoMovieModelRepeat;
+  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never>[];
+  connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, never>[];
+  repeat: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, never>;
 } {
   const post: string = `${row.id}-post`;
   const window: string = `${row.id}-window`;
@@ -24,8 +26,8 @@ export function declareBays(row: IBaysRow): {
         id: post,
         shape: {
           type: "box",
-          width: row.x[1] - row.x[0],
-          height: row.y[1] - row.y[0],
+          width: row.width,
+          height: row.height,
           depth: row.post,
         },
         ...row.frame,
@@ -34,15 +36,15 @@ export function declareBays(row: IBaysRow): {
         id: window,
         shape: {
           type: "plate",
-          width: row.x[1] - row.x[0],
-          thickness: row.y[1] - row.y[0],
+          width: row.width,
+          thickness: row.height,
           from: { part: post, align: { ...line, z: "max" } },
           // The next step's frame, which the last copy of a line still has;
           // its post's own next copy would not exist.
           to: {
             part: null,
             copy: "next",
-            offset: { x: (row.x[1] - row.x[0]) / 2 },
+            offset: { x: scaled<never>(0.5, row.width) },
           },
           lies: "above",
         },
@@ -59,16 +61,17 @@ export function declareBays(row: IBaysRow): {
       parts: [post, window],
       at: {
         part: null,
-        offset: { x: row.x[0], y: row.y[0], z: row.z[0] },
+        offset: { x: row.x, y: row.y },
       },
       course: {
         type: "line",
         along: "z",
-        align: "min",
-        length: row.z[1] - row.z[0],
+        align: "center",
+        length: row.length,
         space: "start",
       },
       spacing: { most: row.most },
+      ...(row.exclude === undefined ? {} : { fill: { exclude: row.exclude } }),
     },
   };
 }

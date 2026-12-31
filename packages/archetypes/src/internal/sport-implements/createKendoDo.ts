@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKendoDo } from "../../models/sport/equipment/AutoMovieArchetypeKendoDo";
+import type { AutoMovieArchetypeKendoDo } from "../models/sport/equipment/AutoMovieArchetypeKendoDo";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";

@@ -1,11 +1,13 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeTransitBus } from "../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { VEHICLE_LENS_LIGHT } from "../vehicle-structures/VEHICLE_LENS_LIGHT";
 
 const { INCH }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;
 const TYRE = 0.305;
 // The 22.5 in rim's radius and the 70-series sidewall over the tyre's width.
-const RADIUS: number = 11.25 * INCH + 0.7 * TYRE;
+const RADIUS = sum<never>(scaled<never>(0.5, 22.5 * INCH), scaled<never>(0.7, TYRE));
 
 /**
  * How the bus is made where its author states nothing else, metres. The

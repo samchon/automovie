@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypePram } from "../models/vehicles/land/AutoMovieArchetypePram";
 import { noted } from "../authored-measures/noted";
 import { PRAM_BUGABOO_SOURCE } from "../wheeled-carriages/PRAM_BUGABOO_SOURCE";
 import { PRAM_WHEEL } from "./PRAM_WHEEL";

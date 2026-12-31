@@ -85,7 +85,7 @@ export function reachLoftFace(
   const shares = new Float64Array(3);
   /** Take a place on the face if it is closer. */
   const take = (square: number, k: number, place: () => Vector): void => {
-    if (!(square < least)) return;
+    if (square >= least) return;
     least = square;
     triangle = k;
     at = place();
@@ -184,7 +184,7 @@ export function reachLoftFace(
     --top;
     const node: number = nodeStack[top]!;
     const square: number = distStack[top]!;
-    if (!(square < least)) continue;
+    if (square >= least) continue;
     const first: number = nodes[2 * node]!;
     const second: number = nodes[2 * node + 1]!;
     if (second < 0) {

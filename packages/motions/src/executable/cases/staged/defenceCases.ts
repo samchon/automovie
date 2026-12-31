@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { fightCourse } from "../../../internal/fight/fightCourse";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -17,7 +18,7 @@ import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
@@ -38,19 +39,19 @@ type IAnswer = AutoMovieMotionStriking.IDefend.IAnswer;
 export function defenceCases(): readonly IStagedCase[] {
   return [
     // The back of each hand on its own cheek.
-    defence("cover", { blow: JAB, on: "chin", hands: SIDES, answers: SIDES.map(toCheek), shows: SIDES.map((side) => seen.apart(own(`${side}HandBack`), own(`${side}Cheek`), "defend/arrival", { most: 0.05 })) }),
+    defence("cover", { blow: JAB, on: "chin", hands: SIDES, answers: SIDES.map(toCheek), shows: SIDES.map((side) => bodySeen.apart(own(`${side}HandBack`), own(`${side}Cheek`), "defend/arrival", { most: 0.05 })) }),
     // The palm of the side to which the fist comes is a forearm before the chin.
-    defence("parry", { blow: JAB, on: "chin", hands: ["right"], shape: "flat", answers: [before("rightPalm", { x: 0.02, y: 0.3, z: 0.34 }, { x: 0.3, y: 0, z: 1 })], shows: [seen.apart(own("rightPalm"), own("chin"), "defend/arrival", { least: limbs.metre(0.18, "b"), most: limbs.metre(0.34, "b") })] }),
+    defence("parry", { blow: JAB, on: "chin", hands: ["right"], shape: "flat", answers: [before("rightPalm", { x: 0.02, y: 0.3, z: 0.34 }, { x: 0.3, y: 0, z: 1 })], shows: [bodySeen.apart(own("rightPalm"), own("chin"), "defend/arrival", { least: limbs.metre(0.18, "b"), most: limbs.metre(0.34, "b") })] }),
     defence("highBlock", {
-      blow: HOOK, on: "rightTemple", hands: ["right"], answers: [before("rightPalm", { x: -0.13, y: 0.46, z: 0.1 }, AXES.left)], shows: [seen.past(own("rightPalm"), own("rightTemple"), AXES.up, "defend/arrival", { least: 0 })],
+      blow: HOOK, on: "rightTemple", hands: ["right"], answers: [before("rightPalm", { x: -0.13, y: 0.46, z: 0.1 }, AXES.left)], shows: [bodySeen.past(own("rightPalm"), own("rightTemple"), AXES.up, "defend/arrival", { least: 0 })],
     }),
-    defence("elbowBlock", { blow: ROUND_KICK, on: "leftRibs", hands: ["left"], answers: [{ end: own("leftElbow"), target: shifted(own("leftRibs"), { y: 0.03 }), stance: UNSTATED }], shows: [seen.apart(own("leftElbow"), own("leftRibs"), "defend/arrival", { most: limbs.metre(0.06, "b") })] }),
+    defence("elbowBlock", { blow: ROUND_KICK, on: "leftRibs", hands: ["left"], answers: [{ end: own("leftElbow"), target: shifted(own("leftRibs"), { y: 0.03 }), stance: UNSTATED }], shows: [bodySeen.apart(own("leftElbow"), own("leftRibs"), "defend/arrival", { most: limbs.metre(0.06, "b") })] }),
     // The knee comes to the height of the hip over a folded shin.
     defence("check", {
       blow: ROUND_KICK, on: "leftThighOuter", hands: [], lifts: "left", answers: [
         { end: own("leftKnee"), target: bodyWish.spot("b", { x: 0.14, y: 0.93, z: 0.36 }), stance: UNSTATED }, { end: own("leftSole"), target: bodyWish.spot("b", { x: 0.14, y: 0.44, z: 0.32 }), stance: UNSTATED },
       ],
-      shows: [seen.past(own("leftKnee"), own("leftUpperLeg"), AXES.up, "defend/arrival", { least: limbs.metre(-0.09, "b") }), seen.past(own("leftSole"), GROUND_TOP, AXES.up, "defend/arrival", { least: limbs.metre(0.1, "b") })],
+      shows: [bodySeen.past(own("leftKnee"), own("leftUpperLeg"), AXES.up, "defend/arrival", { least: limbs.metre(-0.09, "b") }), bodySeen.past(own("leftSole"), GROUND_TOP, AXES.up, "defend/arrival", { least: limbs.metre(0.1, "b") })],
     }),
     // The head leaves the line sideways, down under it, or back out of its reach.
     defence("slip", { blow: CROSS, on: "chin", hands: [], evades: true, answers: [headTo({ x: 0.2, y: -0.06, z: 0.06 })], shows: [headGoes(AXES.right, 0.12)] }),
@@ -70,13 +71,13 @@ interface IBlow extends Pick<fightAct.IBlow, "end" | "back" | "along" | "chest">
 
   /** The hand that leaves the guard, or the foot that leaves the ground. */
   readonly hand?: AutoMovieBodySide;
-  readonly kicks?: AutoMovieBodySide;
+  readonly kicks?: fightCourse.IKick;
 }
 
 const JAB: IBlow = { end: fightAct.knuckles("left"), hand: "left", distance: 1.02, back: v(0.08, -0.06, -0.45), along: v(0, 0.05, 1), speed: 6, drives: 0.14, chest: [-12, -35], faces: [-5, -14] };
 const CROSS: IBlow = { end: fightAct.knuckles("right"), hand: "right", distance: 1.08, back: v(-0.12, -0.06, -0.5), along: v(0, 0.05, 1), speed: 8, drives: 0.14, chest: [-25, 40], faces: [-10, 16] };
 const HOOK: IBlow = { end: fightAct.knuckles("left"), hand: "left", distance: 0.85, back: v(0.3, -0.08, -0.2), along: v(-0.95, 0, 0.3), speed: 7, drives: 0.14, chest: [20, -45], faces: [8, -18] };
-const ROUND_KICK: IBlow = { end: onPart("a", "rightShin"), kicks: "right", distance: 1.15, back: v(-0.4, -0.3, -0.35), along: v(0.75, 0.1, 0.65), speed: 9, drives: 0.17, faces: [15, 60] };
+const ROUND_KICK: IBlow = { end: onPart("a", "rightShin"), kicks: { foot: "right", bears: 7.5, draws: null }, distance: 1.15, back: v(-0.4, -0.3, -0.35), along: v(0.75, 0.1, 0.65), speed: 9, drives: 0.17, faces: [15, 60] };
 
 interface IDefence {
   readonly blow: IBlow;
@@ -119,7 +120,7 @@ function defence(name: string, { blow, on, hands, shape = "fist", answers: [firs
         ],
       }),
       // Nothing comes to the place that was meant.
-      seen.apart(end, own(on), ["defend/read", "defend/leaves"], { least: limbs.metre(0.03, "b") }), ...shows,
+      bodySeen.apart(end, own(on), ["defend/read", "defend/leaves"], { least: limbs.metre(0.03, "b") }), ...shows,
     ],
   });
 }
@@ -152,7 +153,7 @@ function headTo(shift: { readonly x?: number; readonly y?: number; readonly z?: 
 }
 
 function headGoes(along: IAutoMovieVector3, least: number): IAutoMovieStagingStatement {
-  return seen.moved(own("head"), "defend/read", "defend/arrival", { least: limbs.metre(least, "b") }, along);
+  return bodySeen.moved(own("head"), "defend/read", "defend/arrival", { least: limbs.metre(least, "b") }, along);
 }
 
 function own(part: string) {

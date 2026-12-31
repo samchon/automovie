@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
+import type { AutoMovieArchetypeIroningSet } from "../models/props/household/AutoMovieArchetypeIroningSet";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { flutedKnob } from "../detail-forms/flutedKnob";
 import { piecedForm } from "../detail-forms/piecedForm";

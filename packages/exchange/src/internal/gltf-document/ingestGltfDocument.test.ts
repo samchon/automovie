@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type { IAutoMovieClip, IAutoMovieIngestResult, IAutoMovieNode, IAutoMovieTrack } from "@automovie/interface";
 import {
   Document,
@@ -156,6 +156,66 @@ describe("ingestGltfDocument", (): void => {
     assert.deepEqual(findings!.map(({ path }): string => path), ["nodes[0]"]);
   });
 
+  test("reports multi-cycle node indices via indexed lookup with linear node-list reads at N=8 and 2N=16 cycles", (): void => {
+    for (const cycleCount of [8, 16]) {
+      const document: Document = new Document();
+      for (let c: number = 0; c < cycleCount; ++c) {
+        const a: Node = document.createNode(`a_${c}`);
+        const b: Node = document.createNode(`b_${c}`);
+        a.addChild(b);
+        b.addChild(a);
+      }
+      const rawRoot = document.getRoot();
+      const rawNodes: Node[] = rawRoot.listNodes();
+      let nodeListElementReads: number = 0;
+      const watchedNodes: Node[] = new Proxy(rawNodes, {
+        get(target: Node[], prop: string | symbol): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop))
+            ++nodeListElementReads;
+          const value: unknown = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      const watchedRoot = new Proxy(rawRoot, {
+        get(target: typeof rawRoot, prop: string | symbol): unknown {
+          if (prop === "listNodes") return (): Node[] => watchedNodes;
+          const value: unknown = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      const watchedDoc: Document = new Proxy(document, {
+        get(target: Document, prop: string | symbol): unknown {
+          if (prop === "getRoot") return (): typeof rawRoot => watchedRoot;
+          const value: unknown = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      const result: AutoMovieIngestDocument.IResult =
+        AutoMovieIngestDocument.ingestDocument(watchedDoc);
+      // Linear in nodeCount (forEach + indexGltfParents + map <= 6 * nodeCount);
+      // old gltfNodes.indexOf(node) per cycle adds cycleCount * (cycleCount - 1) quadratic reads.
+      assert.ok(
+        nodeListElementReads <= rawNodes.length * 6,
+        `cycleCount=${cycleCount}: nodeListElementReads=${nodeListElementReads}`,
+      );
+      // Discriminating control: scanning rawNodes via indexOf for every cycle node exceeds the linear bound at N=16.
+      let linearScanReads: number = nodeListElementReads;
+      for (let c: number = 0; c < cycleCount; ++c) {
+        const needle: Node = rawNodes[c * 2]!;
+        for (let i: number = 0; i < rawNodes.length; ++i) {
+          ++linearScanReads;
+          if (rawNodes[i] === needle) break;
+        }
+      }
+      if (cycleCount === 16)
+        assert.ok(linearScanReads > rawNodes.length * 6);
+      assert.deepEqual(
+        (result.findings ?? []).map(({ path }): string => path),
+        Array.from({ length: cycleCount }, (_: unknown, c: number): string => `nodes[${c * 2}]`),
+      );
+    }
+  });
+
   test("reads the keys of an unknown interpolation as linear", (): void => {
     const { document, sampler }: IAnimatedDocument = animatedDocument();
     sampler.setInterpolation("BEZIER" as "LINEAR");
@@ -163,6 +223,32 @@ describe("ingestGltfDocument", (): void => {
     assert.equal(clips[0]!.tracks[0]!.interpolation, "linear");
     assert.deepEqual(findings!.map(({ path }): string => path), ["animations[0].channels[0]"]);
     assert.match(findings![0]!.reason, /"BEZIER"/u);
+  });
+
+  test("reads a shared clock once and refuses every channel that uses a bad one", (): void => {
+    const { document, time, values, sampler }: IAnimatedDocument = animatedDocument();
+    time.setArray(new Float32Array([1, 0]));
+    const second: AnimationSampler = document.createAnimationSampler().setInput(time).setOutput(values);
+    const scaled: AnimationChannel = document
+      .createAnimationChannel()
+      .setTargetNode(document.getRoot().listNodes()[0]!)
+      .setTargetPath("scale")
+      .setSampler(second);
+    document.getRoot().listAnimations()[0]!.addSampler(second).addChannel(scaled);
+    assert.equal(sampler.getInput(), second.getInput());
+    const reads = vi.spyOn(time, "getArray");
+
+    const { clips, findings }: AutoMovieIngestDocument.IResult =
+      AutoMovieIngestDocument.ingestDocument(document);
+
+    assert.deepEqual(clips[0]!.tracks, []);
+    assert.deepEqual(
+      findings!.map(({ path }): string => path),
+      ["animations[0].channels[0]", "animations[0].channels[1]"],
+    );
+    assert.equal(findings![0]!.reason, findings![1]!.reason);
+    assert.equal(reads.mock.calls.length, 1);
+    reads.mockRestore();
   });
 
   describe("leaves out a malformed channel with its reason", (): void => {
@@ -209,6 +295,21 @@ describe("ingestGltfDocument", (): void => {
         "with descending times",
         ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([1, 0])),
         /Key 1 is at 0/u,
+      ],
+      [
+        "with a first time that is not a number",
+        ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([NaN, 1])),
+        /Key 0 is at NaN/u,
+      ],
+      [
+        "with a later time that is not a number",
+        ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([0, NaN])),
+        /Key 1 is at NaN/u,
+      ],
+      [
+        "with an endless time",
+        ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([0, Infinity])),
+        /Key 1 is at Infinity/u,
       ],
     ];
     for (const [name, mutate, reason] of cases)

@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
+import type { AutoMovieArchetypeDeskTools } from "../models/props/household/AutoMovieArchetypeDeskTools";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -40,7 +40,7 @@ export function createStapler(
   const nose = difference<Dimension>(halfWidth, halfLength);
   const { magazine } = build;
   const wall = scaled(magazine.wall, width);
-  const side = scaled(magazine.width / 2, width);
+  const side = scaled(scaled<never>(0.5, magazine.width), width);
   const inner = difference<Dimension>(side, wall);
   const deep = scaled(magazine.height, arm);
   const seat = sum<Dimension>(open, deep);
@@ -155,14 +155,14 @@ export function createStapler(
         id: "staples",
         shape: {
           type: "box",
-          width: scaled(2 * build.strip.width, inner),
+          width: scaled(scaled<never>(2, build.strip.width), inner),
           height: scaled(build.strip.height, difference<Dimension>(deep, wall)),
           depth: scaled(build.staples, length),
         },
         color: colors.steel,
         surface: "steel",
       },
-      strip("cap", scaled(1 - magazine.height, arm), colors.cap),
+      strip("cap", scaled(difference<never>(1, magazine.height), arm), colors.cap),
     ],
     connections: [
       {
@@ -180,7 +180,7 @@ export function createStapler(
       {
         parent: {
           part: null,
-          offset: { y: base, z: scaled(magazine.length / 2, length) },
+          offset: { y: base, z: scaled(scaled<never>(0.5, magazine.length), length) },
         },
         child: { part: "anvil", align: { y: "min", z: "max" } },
       },
@@ -191,14 +191,14 @@ export function createStapler(
       {
         parent: {
           part: null,
-          offset: { y: sum(open, wall), z: scaled(magazine.length / 2, length) },
+          offset: { y: sum(open, wall), z: scaled(scaled<never>(0.5, magazine.length), length) },
         },
         child: { part: "staples", align: { y: "min", z: "max" } },
       },
       {
         parent: {
           part: null,
-          offset: { y: sum(open, scaled((1 + magazine.height) / 2, arm)) },
+          offset: { y: sum(open, scaled(scaled<never>(0.5, sum<never>(1, magazine.height)), arm)) },
           turn: { x: -90 },
         },
         child: { part: "cap" },

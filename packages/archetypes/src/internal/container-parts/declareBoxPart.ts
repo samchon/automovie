@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import type { AutoMovieArchetypeBox } from "../models/props/container/AutoMovieArchetypeBox";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -16,6 +17,7 @@ import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
@@ -25,7 +27,6 @@ export function declareBoxPart(
   params: AutoMovieArchetypeBox.IPartParams,
   reference: Readonly<Record<"width" | "height" | "depth" | "mass", number>>,
 ): IAutoMoviePartAssembly {
-  const matter: IObjectPart.Matter = "paper";
   const board: Measure = params.board ?? BOX_BUILD.board;
   const { size, kg } = ownSizes(reference, params, [
     params.board,
@@ -35,6 +36,41 @@ export function declareBoxPart(
     params.rightHandle,
   ]);
   const { width, height, depth } = size;
+  const { minorReach } = params;
+  if (minorReach === undefined) {
+    const reach: Measure = MEASURE.least(
+      MEASURE.times(0.5, depth),
+      MEASURE.less(MEASURE.times(0.5, width), board),
+    );
+    return carton(params, kg, width, height, depth, board, reach);
+  }
+  return declareDrawnPart<"width" | "height" | "depth" | "board" | "minorReach">(
+    {
+      family: "box",
+      units: { width: "m", height: "m", depth: "m", board: "m", minorReach: "m" },
+      constraints: [
+        {
+          terms: { width: 1, minorReach: -2, board: -2 },
+          minimum: 0,
+          reason: "The inner flaps do not meet across the width.",
+        },
+      ],
+    },
+    { width, height, depth, board, minorReach },
+    (s) => carton(params, kg, s.width, s.height, s.depth, s.board, s.minorReach),
+  );
+}
+
+function carton(
+  params: AutoMovieArchetypeBox.IPartParams,
+  kg: number | undefined,
+  width: Measure,
+  height: Measure,
+  depth: Measure,
+  board: Measure,
+  minor: Measure,
+): IAutoMoviePartAssembly {
+  const matter: IObjectPart.Matter = "paper";
   // The side flaps lie on the walls, and the front and back ones on the side flaps.
   const lower: Measure = difference<string>(height, scaled<string>(2, board));
   const upper: Measure = difference<string>(height, board);
@@ -42,7 +78,6 @@ export function declareBoxPart(
   const x: Measure = scaled<string>(0.5, width);
   const z: Measure = scaled<string>(0.5, depth);
   const major: Measure = z;
-  const minor: Measure = params.minorReach ?? z;
   const middle: Measure = scaled<string>(0.5, height);
   const crown: Measure = sum<string>(upper, scaled<string>(0.5, board));
   const under: Measure = sum<string>(lower, scaled<string>(0.5, board));

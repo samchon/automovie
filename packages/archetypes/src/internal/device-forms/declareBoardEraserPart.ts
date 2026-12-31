@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import type { AutoMovieArchetypePresentationTools } from "../models/props/instrument/AutoMovieArchetypePresentationTools";
+import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -28,7 +29,7 @@ export function declareBoardEraserPart(
   const { size, kg } = ownSizes(reference, params);
   const { length, width, bodyHeight, feltThickness } = size;
   const backing: Measure = times(build.backing, bodyHeight);
-  const ridge: Measure = times(1 - build.backing, bodyHeight);
+  const ridge: Measure = times(difference<never>(1, build.backing), bodyHeight);
   const [ridgeLength, ridgeWidth] = [
     times(build.ridge.length, length),
     times(build.ridge.width, width),

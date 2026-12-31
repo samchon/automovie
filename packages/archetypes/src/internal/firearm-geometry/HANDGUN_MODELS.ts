@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 
 /**
  * Each frame's published pistols, every figure of a model from the same pistol,

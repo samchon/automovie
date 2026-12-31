@@ -5,7 +5,7 @@ import {
 import assert from "node:assert/strict";
 
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { prepareGarmentGap } from "./prepareGarmentGap";
 
@@ -40,6 +40,32 @@ function box(half: number): IAutoMovieGarmentSolver.ISurface {
 }
 const near = (a: number, b: number): void => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 const dip = (depth: number) => (x: number, y: number): number => AutoMovieGeometryMath.hypot(x, y) < 0.05 ? 0.02 - depth : 0.02;
+
+test.each([1, 2])("burial needs no extra distances for %i patches outside the enclosing box", (count): void => {
+  const inner = box(1);
+  const patch = sheet(0.2, () => 2);
+  const indices = Array.from({ length: count }, (_, i) =>
+    Array.from(patch.indices, (v) => v + i * patch.positions.length / 3)).flat();
+  const positions = Array.from({ length: count }, (_, i) =>
+    Array.from(patch.positions, (v, k) => k % 3 === 0 ? v + i * 0.4 : v)).flat();
+  const roots = vi.spyOn(Math, "sqrt");
+  try {
+    const open = prepareGarmentGap({ inner, solid: false });
+    const first = open({ positions, indices });
+    const base = roots.mock.calls.length;
+    const closed = prepareGarmentGap({ inner, solid: true });
+    const next = closed({ positions, indices });
+    const total = roots.mock.calls.length - base;
+    assert.deepEqual(next, first);
+    near(next.distance, 1);
+    for (let i = 2; i < positions.length; i += 3) positions[i] = 0;
+    near(closed({ positions, indices }).distance, -1);
+    assert.ok(roots.mock.calls.length > total + base);
+    assert.equal(total, base);
+  } finally {
+    roots.mockRestore();
+  }
+});
 
 test("indexed shells touching at an edge or a corner keep the burial sign of each volume", (): void => {
   const cube = box(1);
@@ -373,6 +399,31 @@ function countedSurface(source: IAutoMovieGarmentSolver.ISurface) {
     },
   };
 }
+
+test.each([8, 16])("Refit affected garment faces and prove topology reuse across poses at %i reads", (count) => {
+  const inner = box(1);
+  const read = prepareGarmentGap({ inner, solid: true });
+  const patch = sheet(0.2, () => 0.5);
+  const indices = Array.from(patch.indices);
+  const thickness = { base: 0.002, faces: Array.from({ length: indices.length / 3 }, () => 0.002) };
+  const tracked = countedSurface({ ...patch, indices });
+  for (let i = 0; i < count; ++i) {
+    if (i === 1 || i === 2) indices.reverse();
+    const positions = Array.from(patch.positions, (v, k) => k % 3 === 2 ? v + i / 128 : v);
+    const outer = { positions, indices, thickness };
+    const cold = measureGarmentGap({ outer, inner, solid: true });
+    near(cold.distance, -0.501 + i / 128);
+    assert.deepEqual(read({ ...outer, indices: tracked.surface.indices }), cold);
+    assert.deepEqual(read({ ...tracked.surface, thickness }), measureGarmentGap({
+      outer: { ...patch, indices, thickness }, inner, solid: true,
+    }));
+  }
+  // The first call reads only the tracked indices. Check a complete
+  // snapshot too, where the query and the local half thickness share it.
+  const same = countedSurface(patch);
+  for (let i = 0; i < count; ++i) read({ ...same.surface, thickness });
+  same.expectCopies(count);
+});
 
 test("one snapshot serves open, crossed and enclosed pieces in either order", (): void => {
   const crossing = {

@@ -1,13 +1,16 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelDeclaration,
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
+import type { AutoMovieArchetypeHandSaw } from "../models/props/tool/AutoMovieArchetypeHandSaw";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { HAND_SAW_COLORS } from "./HAND_SAW_COLORS";
@@ -47,26 +50,47 @@ export function createHandSawArchetype(
     front,
     quantity("toothDepth"),
   );
-  /** A place along the tooth line, as a share of the blade from its heel. */
-  const along = (share: number) => scaled<HandToolDrawDimension>(
-    share - 0.5,
-    blade,
-  );
+  const back = scaled<HandToolDrawDimension>(-0.5, bladeWidth);
+  const heel = scaled<HandToolDrawDimension>(-0.5, blade);
   const toothed: readonly Point[] = [
-    { x: scaled(-0.5, bladeWidth), y: along(0) },
-    { x: gullet, y: along(0) },
-    ...Array.from({ length: teeth }, (_, tooth): readonly Point[] => [
-      { x: front, y: along((tooth + 0.5) / teeth) },
-      { x: gullet, y: along((tooth + 1) / teeth) },
-    ]).flat(),
-    { x: scaled(-0.5, bladeWidth), y: along(1) },
+    { x: back, y: heel },
+    { x: gullet, y: heel },
   ];
+  type Scope = HandToolDrawDimension | IAutoMovieCountedGroup.Index<"tooth">;
+  /** Each tooth peaks halfway from one gullet to the next. */
+  const along = (step: number) => {
+    const position = sum<Scope>(quantity("{tooth}"), step);
+    const share = quotient<Scope>(position, quantity("{tooth.count}"));
+    return scaled<Scope>(difference<Scope>(share, 0.5), blade);
+  };
   return {
     type: "model",
     id: params.id ?? "tool",
     location: params.location,
     name: "saw",
     draw: drawHandTool("saw", { ...params, teeth }, seed),
+    groups: [
+      {
+        index: "tooth",
+        count: {
+          name: "teeth",
+          value: teeth,
+          least: 1,
+          reason: "A cutting edge needs teeth.",
+        },
+        each: {
+          outlines: {
+            teeth: [
+              { x: front, y: along(0.5) },
+              { x: gullet, y: along(1) },
+            ],
+          },
+        },
+        atLast: {
+          outlines: { teeth: [{ x: back, y: scaled(0.5, blade) }] },
+        },
+      },
+    ],
     parts: [
       {
         id: "handle",
@@ -100,7 +124,7 @@ export function createHandSawArchetype(
           to: {
             part: "blade",
             align: { y: "min" as const },
-            offset: { y: cheek, z: scaled(0.5 * side, quantity("cheekSpacing")) },
+            offset: { y: cheek, z: scaled(scaled<HandToolDrawDimension>(0.5, side), quantity("cheekSpacing")) },
           },
         },
         color: colors.handle,

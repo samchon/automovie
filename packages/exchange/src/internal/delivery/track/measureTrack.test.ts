@@ -90,4 +90,41 @@ describe("measuring a written channel", (): void => {
     assert.deepEqual(outcomes.map(({ feature, status }) => [feature, status]), [["animation", "baked"]]);
     assert.deepEqual(evidence(outcomes[0]).witness, ["local-second", "2"]);
   });
+
+  test("packs track data directly into Float32Array without per-key flatMap allocations", (): void => {
+    const times: number[] = Array.from({ length: 40 }, (_: unknown, i: number): number => i * 0.25);
+    const { take } = createTake(
+      { path: "translation", times, interpolation: "LINEAR" },
+      times,
+      (time: number): number[] => [time, -time, time * 0.5],
+    );
+    let flatMapReads: number = 0;
+    const baseTrack = take.tracks[0]!;
+    const baseChannel = baseTrack.channels[0]!;
+    const countedTimes: readonly number[] = new Proxy(baseChannel.times, {
+      get(target: readonly number[], prop: string | symbol): unknown {
+        if (prop === "flatMap") ++flatMapReads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const countedChannels = new Proxy(
+      [{ ...baseChannel, times: countedTimes }],
+      {
+        get(target, prop: string | symbol): unknown {
+          if (prop === "flatMap") ++flatMapReads;
+          return Reflect.get(target, prop);
+        },
+      },
+    );
+    const { outcomes, finding } = measureTrack(
+      {
+        ...take,
+        tracks: [{ ...baseTrack, channels: countedChannels }],
+      },
+      0,
+    );
+    assert.equal(finding, null);
+    assert.equal(outcomes[1]!.status, "preserved");
+    assert.equal(flatMapReads, 0);
+  });
 });

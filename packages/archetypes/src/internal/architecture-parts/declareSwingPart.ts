@@ -1,44 +1,23 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import type { AutoMovieArchetypeSwing } from "../models/architecture/structure/AutoMovieArchetypeSwing";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { SWING_FIT } from "../mounted-fixtures/SWING_FIT";
+import { SWING_REFERENCE } from "../mounted-fixtures/SWING_REFERENCE";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { SWING_UNITS } from "../mounted-fixtures/SWING_UNITS";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareSwingPartParams } from "./IDeclareSwingPartParams";
+import { contactSite } from "./contactSite";
 import { gripSite } from "./gripSite";
 
 type Dimension = AutoMovieArchetypeSwing.Dimension;
-
-const REF = {
-  pivot: 2.4,
-  clearance: 0.4,
-  seatWidth: 0.45,
-  seatDepth: 0.17,
-  grip: 0.6,
-  sideAllowance: 0.3,
-  postDiameter: 0.08,
-  beamDiameter: 0.1,
-  seatMass: 4,
-  mass: 104,
-  thickness: 0.03,
-  chainDiameter: 0.02,
-  gripLength: 0.2,
-} as const;
-
-/** Parameters for declaring a playground swing as a reusable part. */
-export interface IDeclareSwingPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Color overrides over {@link FIXTURE_COLORS.swing}. */
-  readonly colors?: Readonly<
-    Partial<Record<"frame" | "seat" | "chain", string>>
-  >;
-}
 
 /**
  * Declare a playground swing on two chains with fixed frame posts and crossbeam,
@@ -69,50 +48,33 @@ export function declareSwingPart(
         seatMass: "Swinging seat and chains mass.",
       }),
       constraints: [
+        ...SWING_FIT,
         {
-          terms: { clearance: 1, thickness: -1 },
+          terms: { grip: 1, gripLength: -0.5 },
           minimum: 0,
-          open: "minimum",
-          reason: "The seat hangs clear of the ground.",
+          reason: "The bottom of the grip is on the chain above the seat.",
         },
         {
-          terms: { pivot: 1, clearance: -1 },
+          terms: { pivot: 1, clearance: -1, grip: -1, gripLength: -0.5 },
           minimum: 0,
-          open: "minimum",
-          reason: "The seat hangs below its pivot.",
-        },
-        {
-          terms: { pivot: 1, beamDiameter: -0.5 },
-          minimum: 0,
-          open: "minimum",
-          reason: "The posts carry the beam.",
-        },
-        {
-          terms: { sideAllowance: 1, postDiameter: -0.5, chainDiameter: -0.5 },
-          minimum: 0,
-          reason: "The seat and its chains hang between the posts.",
-        },
-        {
-          terms: { mass: 1, seatMass: -1 },
-          minimum: 0,
-          reason: "The seat is a part of the swing's mass.",
+          reason: "The top of the grip reaches no farther than the pivot.",
         },
       ],
     },
     {
-      pivot: params.pivot ?? REF.pivot,
-      clearance: params.clearance ?? REF.clearance,
-      seatWidth: params.seatWidth ?? REF.seatWidth,
-      seatDepth: params.seatDepth ?? REF.seatDepth,
-      thickness: params.thickness ?? REF.thickness,
-      chainDiameter: params.chainDiameter ?? REF.chainDiameter,
-      grip: params.grip ?? REF.grip,
-      gripLength: params.gripLength ?? REF.gripLength,
-      sideAllowance: params.sideAllowance ?? REF.sideAllowance,
-      postDiameter: params.postDiameter ?? REF.postDiameter,
-      beamDiameter: params.beamDiameter ?? REF.beamDiameter,
-      mass: params.mass ?? REF.mass,
-      seatMass: params.seatMass ?? REF.seatMass,
+      pivot: params.pivot ?? SWING_REFERENCE.pivot,
+      clearance: params.clearance ?? SWING_REFERENCE.clearance,
+      seatWidth: params.seatWidth ?? SWING_REFERENCE.seatWidth,
+      seatDepth: params.seatDepth ?? SWING_REFERENCE.seatDepth,
+      thickness: params.thickness ?? SWING_REFERENCE.thickness,
+      chainDiameter: params.chainDiameter ?? SWING_REFERENCE.chainDiameter,
+      grip: params.grip ?? SWING_REFERENCE.grip,
+      gripLength: params.gripLength ?? SWING_REFERENCE.gripLength,
+      sideAllowance: params.sideAllowance ?? SWING_REFERENCE.sideAllowance,
+      postDiameter: params.postDiameter ?? SWING_REFERENCE.postDiameter,
+      beamDiameter: params.beamDiameter ?? SWING_REFERENCE.beamDiameter,
+      mass: params.mass ?? SWING_REFERENCE.mass,
+      seatMass: params.seatMass ?? SWING_REFERENCE.seatMass,
     },
     (q) => {
       const {
@@ -130,34 +92,35 @@ export function declareSwingPart(
         mass,
         seatMass,
       } = q;
-      const halfSeat = M.times(0.5, seatWidth);
-      const postX = M.plus(halfSeat, sideAllowance);
-      const beamR = M.times(0.5, beamDiameter);
-      const postR = M.times(0.5, postDiameter);
-      const postH = M.less(pivot, beamR);
-      const chainR = M.times(0.5, chainDiameter);
-      const chainLen = M.less(pivot, clearance);
-      const chainMidY = M.plus(clearance, M.times(0.5, chainLen));
-      const frameMass = M.less(mass, seatMass);
-      const postMass = M.times(0.35, frameMass);
-      const beamMass = M.times(0.3, frameMass);
+      const halfSeat = MEASURE.times(0.5, seatWidth);
+      const postX = MEASURE.plus(halfSeat, sideAllowance);
+      const beamR = MEASURE.times(0.5, beamDiameter);
+      const postR = MEASURE.times(0.5, postDiameter);
+      const postH = MEASURE.less(pivot, beamR);
+      const chainR = MEASURE.times(0.5, chainDiameter);
+      const chainLen = MEASURE.less(pivot, clearance);
+      const chainMidY = MEASURE.plus(clearance, MEASURE.times(0.5, chainLen));
+      const frameMass = MEASURE.less(mass, seatMass);
+      const postMass = MEASURE.times(0.35, frameMass);
+      const beamMass = MEASURE.times(0.3, frameMass);
 
       return declareStandingBodies({
         base: "frame",
+        rig: { symmetries: sidesAlike([["leftChain", "rightChain"]]) },
         totalKg: mass,
         bodies: {
           frame: {
             solids: {
               leftPost: {
                 shape: { type: "cylinder", radius: postR, height: postH },
-                at: [postX, M.times(0.5, postH), 0],
+                at: [postX, MEASURE.times(0.5, postH), 0],
                 material: "steel",
                 color: colors.frame,
                 weight: { type: "measured", kg: postMass },
               },
               rightPost: {
                 shape: { type: "cylinder", radius: postR, height: postH },
-                at: [M.times(-1, postX), M.times(0.5, postH), 0],
+                at: [MEASURE.times(-1, postX), MEASURE.times(0.5, postH), 0],
                 material: "steel",
                 color: colors.frame,
                 weight: { type: "measured", kg: postMass },
@@ -166,7 +129,7 @@ export function declareSwingPart(
                 shape: {
                   type: "cylinder",
                   radius: beamR,
-                  height: M.times(2, postX),
+                  height: MEASURE.times(2, postX),
                 },
                 at: [0, pivot, 0],
                 turn: facing("+x", "+y"),
@@ -186,7 +149,7 @@ export function declareSwingPart(
                   height: thickness,
                   depth: seatDepth,
                 },
-                at: [0, M.less(clearance, M.times(0.5, thickness)), 0],
+                at: [0, MEASURE.less(clearance, MEASURE.times(0.5, thickness)), 0],
                 material: "wood",
                 color: colors.seat,
                 share: 2,
@@ -201,37 +164,27 @@ export function declareSwingPart(
               },
               rightChainLink: {
                 shape: { type: "cylinder", radius: chainR, height: chainLen },
-                at: [M.times(-1, halfSeat), chainMidY, 0],
+                at: [MEASURE.times(-1, halfSeat), chainMidY, 0],
                 material: "steel",
                 color: colors.chain,
                 share: 0.5,
               },
             },
             sites: {
-              seat: {
-                at: [0, clearance, M.times(0.5, seatDepth)],
-                surface: {
-                  type: "rectangle",
-                  width: seatWidth,
-                  depth: seatDepth,
-                  frame: {
-                    position: { x: 0, y: 0, z: M.times(-0.5, seatDepth) },
-                    rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  },
-                },
-                width: seatWidth,
-                depth: seatDepth,
-              },
+              seat: contactSite(
+                { type: "seat", width: seatWidth, depth: seatDepth },
+                [0, clearance, MEASURE.times(0.5, seatDepth)],
+              ),
               leftChain: gripSite(
                 gripLength,
                 chainR,
-                [halfSeat, M.plus(clearance, grip), 0],
+                [halfSeat, MEASURE.plus(clearance, grip), 0],
                 facing("-z", "+y"),
               ),
               rightChain: gripSite(
                 gripLength,
                 chainR,
-                [M.times(-1, halfSeat), M.plus(clearance, grip), 0],
+                [MEASURE.times(-1, halfSeat), MEASURE.plus(clearance, grip), 0],
                 facing("-z", "+y"),
               ),
             },

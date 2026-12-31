@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IImpactBody } from "./IImpactBody";
@@ -16,7 +16,7 @@ import { readFreedomRates } from "./readFreedomRates";
 export function readImpactAfter(
   source: AutoMoviePhysicsImpact.IBody,
   prepared: IImpactBody | null,
-  origin: Vector,
+  origin: IAutoMovieVector3,
 ): AutoMoviePhysicsImpact.IAfter {
   const [{ origin: own, linear, angular }] = source.links;
   if (prepared === null) {
@@ -25,12 +25,12 @@ export function readImpactAfter(
     const rates: Float64Array = readFreedomRates(source);
     for (let freedom: number = 0; freedom < rates.length; ++freedom)
       if (source.freedoms[freedom]!.turns)
-        rates[freedom] = Math3.degrees(rates[freedom]!);
+        rates[freedom] = AutoMovieGeometryMath.degrees(rates[freedom]!);
     return { linear, angular, rates };
   }
   const rates: Float64Array = prepared.rates.slice();
-  let turned: Vector = V.create();
-  let moved: Vector = V.create();
+  let turned: IAutoMovieVector3 = AutoMovieGeometryVector3.create();
+  let moved: IAutoMovieVector3 = AutoMovieGeometryVector3.create();
   let still: boolean = true;
   for (
     let at: number = 0;
@@ -43,18 +43,18 @@ export function readImpactAfter(
     const { freedom, turn, way } = prepared.movements[at]!;
     if (freedom >= 0) rates[freedom] += change;
     else {
-      turned = V.addScaled(turned, turn, change);
-      moved = V.addScaled(moved, way, change);
+      turned = AutoMovieGeometryVector3.addScaled(turned, turn, change);
+      moved = AutoMovieGeometryVector3.addScaled(moved, way, change);
     }
   }
   for (let freedom: number = 0; freedom < rates.length; ++freedom)
     if (source.freedoms[freedom]!.turns)
-      rates[freedom] = Math3.degrees(rates[freedom]!);
+      rates[freedom] = AutoMovieGeometryMath.degrees(rates[freedom]!);
   return {
     linear: still
       ? linear
-      : V.add(linear, V.add(moved, V.cross(turned, V.subtract(own, origin)))),
-    angular: still ? angular : V.addScaled(angular, turned, Math3.degrees(1)),
+      : AutoMovieGeometryVector3.add(linear, AutoMovieGeometryVector3.add(moved, AutoMovieGeometryVector3.cross(turned, AutoMovieGeometryVector3.subtract(own, origin)))),
+    angular: still ? angular : AutoMovieGeometryVector3.addScaled(angular, turned, AutoMovieGeometryMath.degrees(1)),
     rates,
   };
 }

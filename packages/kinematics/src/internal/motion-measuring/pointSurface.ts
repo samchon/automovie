@@ -1,15 +1,15 @@
-import {
+﻿import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedRig,
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { PinnedFrame } from "../surface-touch/PinnedFrame";
 import type { ISurfacePoints } from "./ISurfacePoints";
 import { findSite } from "./findSite";
 import { listSolids } from "./listSolids";
@@ -20,11 +20,12 @@ import { listSolids } from "./listSolids";
  */
 export function pointSurface(
   rig: IAutoMovieResolvedRig,
-  { site, transform }: IAutoMovieResolvedFrameFixed,
+  { site, transform, pin }: PinnedFrame,
 ): ISurfacePoints | null {
   if (site < 0) return null;
   const { on, surface, rolls: stated } = findSite(rig, site);
-  if (on.type !== "link") return null;
+  const local = on.type === "link" ? on.frame : pin;
+  if (!local) return null;
   const back = AutoMovieGeometryQuaternion.inverse(transform.rotation);
   const seen = (
     place: IAutoMovieRigidTransform,
@@ -51,14 +52,14 @@ export function pointSurface(
       AutoMovieGeometryQuaternion.rotateVector(place.rotation, axis),
     );
   const rolls: IAutoMovieVector3 | null = stated
-    ? turned(on.frame, stated)
+    ? turned(local, stated)
     : null;
   if (surface.type === "point")
-    return { points: seen(on.frame, [{ x: 0, y: 0, z: 0 }]), radius: 0, disc: null, flat: false, rolls };
+    return { points: seen(local, [{ x: 0, y: 0, z: 0 }]), radius: 0, disc: null, flat: false, rolls };
   if (surface.type === "line")
-    return { points: seen(on.frame, surface.points), radius: surface.radius, disc: null, flat: false, rolls };
+    return { points: seen(local, surface.points), radius: surface.radius, disc: null, flat: false, rolls };
   if (surface.type === "patch")
-    return { points: seen(on.frame, surface.outline.map(({ x, z }) => ({ x, y: 0, z }))), radius: 0, disc: null, flat: true, rolls };
+    return { points: seen(local, surface.outline.map(({ x, z }) => ({ x, y: 0, z }))), radius: 0, disc: null, flat: true, rolls };
   const solid: IAutoMovieRigSolid | undefined = listSolids(rig).find(
     (one) => one.solid.id === surface.solid,
   )?.solid;

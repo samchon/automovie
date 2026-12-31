@@ -27,6 +27,29 @@ test("a drag that grows with the speed is met in a few shots", (): void => {
   assert.ok(shoot([10, 0], (aim) => Array.from(aim, (one) => one - 0.02 * one * Math.abs(one)), 1e-3) <= 6);
 });
 
+test("a mixed aim that does not miss by less is given up for the plain correction of the shot before it", (): void => {
+  const aiming = prepareAiming([1]);
+  assert.deepEqual([...aiming([0], [1])], [1]);
+  // Half of the correction arrived, so the two shots ask for the whole rest at once.
+  assert.deepEqual([...aiming([1], [0.5])], [2]);
+  // That shot misses by more, so the aim is the one before it moved by its own miss.
+  assert.deepEqual([...aiming([2], [-3])], [1.5]);
+  // Neither the failed shot nor the one before it is mixed into the next correction.
+  assert.deepEqual([...aiming([1.5], [0.25])], [1.75]);
+});
+
+test("a shot that rebounds off other solids than the one before it is corrected by its own miss alone", (): void => {
+  for (const [first, second] of [
+    [[{ solid: 0 }], [{ solid: 1 }]],
+    [[], [{ solid: 0 }]],
+    [[{ solid: 0 }], [{ solid: 0 }, { solid: 1 }]],
+  ] as const) {
+    const aiming = prepareAiming([1]);
+    assert.deepEqual([...aiming([0], [1], first)], [1]);
+    assert.deepEqual([...aiming([1], [0.5], second)], [1.5]);
+  }
+});
+
 test("a shot that is met or misses as before asks for the plain correction", (): void => {
   const aiming = prepareAiming([1, 1]);
   assert.deepEqual([...aiming([1, 2], [0.5, 0])], [1.5, 2]);

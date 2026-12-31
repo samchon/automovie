@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
+import type { AutoMovieArchetypeExerciseMat } from "../models/gym/AutoMovieArchetypeExerciseMat";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { EXERCISE_MAT_SIZES } from "./EXERCISE_MAT_SIZES";
 import { EXERCISE_MAT_UNITS } from "./EXERCISE_MAT_UNITS";

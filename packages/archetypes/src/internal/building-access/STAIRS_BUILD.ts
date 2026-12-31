@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
+import type { AutoMovieArchetypeStairs } from "../models/architecture/building/AutoMovieArchetypeStairs";
 
 /**
  * The least place the accessibility standard gives a stair's rail: 1 1/2 in

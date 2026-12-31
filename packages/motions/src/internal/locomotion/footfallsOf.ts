@@ -1,54 +1,55 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 /**
- * Where both feet stand by the authored order of their steps.
+ * List the stands of both feet and the two that are down after each step.
  *
- * A foot stays where its last step put it, and leaves with its next one. A step of the other foot changes neither.
+ * Both initial contacts come first, followed by landings in declaration order.
+ * Every stand ends at the moment its author states, and none is looked for.
  */
-export function footfallsOf<Step extends { readonly side: AutoMovieBodySide }>(
-  steps: readonly Step[],
+export function footfallsOf<Step>(
+  steps: readonly footfallsOf.IStep<Step>[],
+  opening: footfallsOf.IOpening,
 ): footfallsOf.IFootfalls<Step> {
-  const [left, right]: readonly [IWritten<Step>, IWritten<Step>] = [
-    { side: "left", step: null, number: 0, leaves: null },
-    { side: "right", step: null, number: 0, leaves: null },
-  ];
-  const stands: IWritten<Step>[] = [left, right];
-  const after: Readonly<Record<AutoMovieBodySide, IWritten<Step>>>[] = [{ left, right }];
-  for (const [index, step] of steps.entries()) {
-    const feet: Readonly<Record<AutoMovieBodySide, IWritten<Step>>> = after[index]!;
-    const stand: IWritten<Step> = { side: step.side, step, number: index + 1, leaves: null };
-    feet[step.side].leaves = stand.number;
-    stands.push(stand);
-    after.push({ ...feet, [step.side]: stand });
+  type Stand = footfallsOf.IStand<Step>;
+  const left: Stand = { side: "left", step: null, from: "begin", to: opening.left, after: 0 };
+  const right: Stand = { side: "right", step: null, from: "begin", to: opening.right, after: 0 };
+  const landed = steps.map(({ side, step, landing, until }, index): Stand => (
+    { side, step, from: landing, to: until, after: index + 1 }));
+  let pair: Readonly<Record<AutoMovieBodySide, Stand>> = { left, right };
+  const after = [pair];
+  for (const stand of landed) {
+    pair = { ...pair, [stand.side]: stand };
+    after.push(pair);
   }
-  return { stands, after };
+  return { stands: [left, right, ...landed], after };
 }
 export namespace footfallsOf {
-  /** One foot at one place, from its landing until it leaves again. */
-  export interface IFootfall<Step> {
+  /** Moment when each foot leaves its initial position. With null it stays. */
+  export type IOpening = Readonly<Record<AutoMovieBodySide, string | null>>;
+
+  /** A single step with its boundary names supplied by the course. */
+  export interface IStep<Step> {
     readonly side: AutoMovieBodySide;
+    readonly step: Step;
+    readonly departure: string;
+    readonly landing: string;
 
-    /** The step that brought it there, `null` where it stood at the begin. */
+    /** Moment when this foot leaves that landing. With null it stays. */
+    readonly until: string | null;
+  }
+
+  /** One position of a foot, including its initial position. */
+  export interface IStand<Step> {
+    readonly side: AutoMovieBodySide;
     readonly step: Step | null;
-
-    /** Number of that step, counted from 1, and 0 at the begin. */
-    readonly number: number;
-
-    /** Number of the step with which it leaves, `null` where it stays. */
-    readonly leaves: number | null;
+    readonly from: string;
+    /** Number of completed steps when this foot came down. */
+    readonly after: number;
+    readonly to: string | null;
   }
 
-  /** The stands of both feet. */
   export interface IFootfalls<Step> {
-    /** Both feet at the begin, the left one first, and then the one of each step in their order. */
-    readonly stands: readonly IFootfall<Step>[];
-
-    /** Where each foot stands after so many steps. */
-    readonly after: readonly Readonly<Record<AutoMovieBodySide, IFootfall<Step>>>[];
+    readonly stands: readonly IStand<Step>[];
+    readonly after: readonly Readonly<Record<AutoMovieBodySide, IStand<Step>>>[];
   }
-}
-
-/** A footfall whose leaving is written once the next step of that foot is read. */
-interface IWritten<Step> extends Omit<footfallsOf.IFootfall<Step>, "leaves"> {
-  leaves: number | null;
 }

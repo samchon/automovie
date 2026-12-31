@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
@@ -53,8 +53,8 @@ export function joinFreeRates(
       const u = first ? 0 : second - times[knot - 1]!;
       const level = coefficients[idle]!;
       if (coefficients[idle + 1] !== 0 || coefficients[idle + 2] !== 0 || coefficients[idle + 3] !== 0 ||
-        Cubic.cubicValue(coefficients, moving, u) !== level) return null;
-      const rate = Cubic.cubicRate(coefficients, moving, u);
+        AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, moving, u) !== level) return null;
+      const rate = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, moving, u);
       if (!rate || Math.abs(rate) > (speed ?? Infinity)) return null;
       // A zero-displacement Hermite segment with one tangent v has
       // peak acceleration 4|v|/h and excursion 4|v|h/27. Round outwards.
@@ -62,12 +62,12 @@ export function joinFreeRates(
       const h = least + Number.EPSILON * Math.max(Math.abs(second), least);
       const at = first ? second - h : second + h;
       const duration = Math.abs(second - at);
-      if (!(duration >= least && times[0]! < at && at < times[last]!)) return null;
+      if (duration < least || at <= times[0]! || at >= times[last]!) return null;
       const change = (first ? -1 : 1) * 4 * rate * duration / 27;
       if (Math.abs(change) > room || level + change < axis.least || level + change > axis.most)
         return null;
       const bridge = new Float64Array(4);
-      Cubic.writeCubicPiece(bridge, 0, duration, level, first ? 0 : rate, level, first ? rate : 0);
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(bridge, 0, duration, level, first ? 0 : rate, level, first ? rate : 0);
       return { at, bridge };
     };
     const start = edge(true);

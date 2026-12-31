@@ -2,9 +2,9 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { prepareMorphTargetShape } from "../../operations/AutoMovieGeometryMeshInspectionOperations";
 import type { IMorphTargetPose } from "./IMorphTargetPose";
 import type { IMorphTargetShape } from "./IMorphTargetShape";
-import { prepareMorphTargetShape } from "./prepareMorphTargetShape";
 
 interface IMesh {
   positions: number[];
@@ -74,6 +74,80 @@ function same(
 }
 
 describe("prepareMorphTargetShape", (): void => {
+  for (const rows of [16, 32])
+    test(`reads packed shifts once per needed vertex on a sheet with ${rows} rows`, () => {
+      const mesh = sheet(rows);
+      const moved = [rows + 1, 0, rows + 1];
+      // Independent two-ring oracle. The normal rows touch a moved triangle.
+      // Only their incident triangles need a shifted point for the unposed cross products.
+      const ring = (inside: ReadonlySet<number>): Set<number> => {
+        const result = new Set<number>();
+        for (let i = 0; i < mesh.indices.length; i += 3) {
+          const tri = mesh.indices.slice(i, i + 3);
+          if (tri.some((v) => inside.has(v))) for (const v of tri) result.add(v);
+        }
+        return result;
+      };
+      const output = ring(new Set(moved));
+      const support = ring(output);
+      const reads = new Map<number, number>();
+      const slot = (v: number): number | undefined => {
+        reads.set(v, 1 + (reads.get(v) ?? 0));
+        return v === 0 ? 1 : v === rows + 1 ? 0 : undefined;
+      };
+      const target = prepareMorphTargetShape(mesh);
+      assert.deepEqual(target(new Float64Array(), [], undefined, slot),
+        { positions: [], indices: [], normals: [] });
+      assert.equal(reads.size, 0);
+      for (const rise of [0.25, -0.5, 0.25]) {
+        const dense = new Float64Array(mesh.positions.length);
+        dense[3 * (rows + 1) + 1] = rise;
+        dense[1] = -rise;
+        const packed = Float64Array.of(0, rise, 0, 0, -rise, 0);
+        for (const pose of [undefined, quarter(mesh, dense)]) {
+          reads.clear();
+          const actual = target(packed, moved, pose, slot);
+          assert.deepEqual(actual, prepareMorphTargetShape(mesh)(dense, moved, pose));
+          assert.deepEqual(new Set(actual.indices), output);
+          assert.deepEqual(new Set(reads.keys()), pose ? output : support);
+          for (const count of reads.values()) assert.equal(count, 1);
+        }
+      }
+      const zero = new Float64Array(mesh.positions.length);
+      assert.deepEqual(target(new Float64Array(), moved, undefined, () => undefined),
+        target(zero, moved));
+      assert.throws(() => target(zero, moved, undefined, () => { throw new Error("absent"); }), /absent/);
+      assert.deepEqual(target(zero, moved), prepareMorphTargetShape(mesh)(zero, moved));
+    });
+
+  test("packed targets alternate dense words, distant islands and omitted slots", () => {
+    for (const size of [32, 64]) {
+      const mesh = sheet(size);
+      const solve = prepareMorphTargetShape(mesh);
+      const last = size * size - 1;
+      for (const moved of [[63, 31, 32, 31, 0], [last, 0], [32, 63], [31, 32, 0]]) {
+        const row = [...new Set(moved)];
+        const packed = new Float64Array(3 * row.length);
+        const positions = new Float64Array(mesh.positions.length);
+        row.forEach((v, i) => {
+          packed[3 * i + 1] = positions[3 * v + 1] = (i + 1) / 16;
+        });
+        const target = solve(packed, moved, undefined, (v) => {
+          const i = row.indexOf(v);
+          return i < 0 ? undefined : i;
+        });
+        const expected = new Set<number>();
+        for (let i = 0; i < mesh.indices.length; i += 3) {
+          const triangle = mesh.indices.slice(i, i + 3);
+          if (triangle.some((v) => row.includes(v)))
+            for (const v of triangle) expected.add(v);
+        }
+        assert.deepEqual(target.indices, [...expected].sort((a, b) => a - b));
+        assert.deepEqual(target, prepareMorphTargetShape(mesh)(positions, moved));
+      }
+    }
+  });
+
   test("prepares the fan once and keeps poses independent across nested and failed reads", (): void => {
     const mesh: IMesh = sheet(7);
     let reads: number = 0;

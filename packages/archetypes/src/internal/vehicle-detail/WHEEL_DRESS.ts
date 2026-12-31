@@ -1,3 +1,4 @@
+import { difference } from "../authored-measures/difference";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { ringForm } from "../detail-forms/ringForm";
@@ -14,8 +15,8 @@ const TREAD: IDetailForm.Meridian = [
 ];
 
 /** The same rows from the other end. */
-const mirrored = (rows: IDetailForm.Meridian): IDetailForm.Meridian =>
-  [...rows].reverse().map(([share, height]) => [share, 1 - height]);
+const mirrored = (rows: IDetailForm.Meridian): IDetailForm.Meridian<IDetailForm.Length<never>> =>
+  [...rows].reverse().map(([share, height]) => [share, difference<never>(1, height)]);
 
 /** The wheel of a railway carriage: boss, web and rim, and its flange at the lower end. */
 const RAIL: IDetailForm.Meridian = [

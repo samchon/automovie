@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryAnimationChannelsOperations,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySortedSearchOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
@@ -22,6 +23,8 @@ export function shareDeliveryRefinement(
   tracks: readonly IDeliveryTrack[],
   start: number,
   samples: ReadonlyMap<number, readonly ArrayLike<number>[]>,
+  grid: readonly number[],
+  clocks: Map<IDeliveryTrack, number[]>,
   splits: ReadonlyMap<number, ReadonlyMap<number, number>>,
   cuts: readonly number[],
   verify: (
@@ -30,22 +33,35 @@ export function shareDeliveryRefinement(
   ) => IAutoMovieExportError | null,
   dirty: ReadonlySet<number> | undefined,
 ): IAutoMovieExportError | null {
-  const grid: number[] = Array.from(samples.keys()).sort(
-    (a: number, b: number): number => a - b,
-  );
   const gridLength: number = grid.length;
-  const gridRows: (readonly ArrayLike<number>[])[] = new Array<
-    readonly ArrayLike<number>[]
-  >(gridLength);
-  for (let g: number = 0; g < gridLength; ++g)
-    gridRows[g] = samples.get(grid[g]!)!;
+  // With one clock, only a chord split by a sibling can fail here. Its
+  // endpoints and every inserted key inside it belong to the split tree.
+  // Include pivots too, so an already divided parent is never checked again.
+  let shared: number[] = [];
+  if (!cuts.length) {
+    const points = new Set<number>();
+    for (const [left, ends] of splits) {
+      points.add(left);
+      for (const [right, middle] of ends) {
+        points.add(right);
+        points.add(middle);
+      }
+    }
+    shared = [...points];
+    shared.sort((a, b) => a - b);
+  }
   const mandatory: Set<number> = new Set(cuts);
   for (let slot: number = 0; slot < tracks.length; ++slot) {
     if (dirty && !dirty.has(slot)) continue;
     const track: IDeliveryTrack = tracks[slot]!;
-    const keys: number[] = Array.from(track.keys.keys()).sort(
-      (a: number, b: number): number => a - b,
-    );
+    let keys: number[] | undefined = clocks.get(track);
+    if (!cuts.length) keys = shared.filter((time) => track.keys.has(time));
+    else if (keys?.length !== track.keys.size) {
+      // A foreign clock can include mandatory observations outside the
+      // split tree. Keys are only inserted, so size identifies a change.
+      keys = [...track.keys.keys()].sort((a, b) => a - b);
+      clocks.set(track, keys);
+    }
     const width: number = track.width;
     const estimate: number[] = new Array<number>(width);
     const { measure } = track;
@@ -63,7 +79,9 @@ export function shareDeliveryRefinement(
       const right: number = keys[i]!;
       const middle: number | undefined = splits.get(left)?.get(right);
       if (middle === undefined && !cuts.length) continue;
-      while (cursor < gridLength && grid[cursor]! <= left) ++cursor;
+      if (!cuts.length && cursor < gridLength && grid[cursor]! <= left)
+        cursor = AutoMovieGeometrySortedSearchOperations.searchSorted(grid, left, "right", gridLength);
+      else while (cursor < gridLength && grid[cursor]! <= left) ++cursor;
       if (cursor === gridLength || grid[cursor]! >= right) continue;
       const a: ArrayLike<number> = track.keys.get(left)!;
       const b: ArrayLike<number> = track.keys.get(right)!;
@@ -97,7 +115,7 @@ export function shareDeliveryRefinement(
             estimate[k] = aFround![k]! + u * dFround![k]!;
         }
         if (
-          measureChannelDifference(measure, estimate, gridRows[cursor]![slot]!) <=
+          measureChannelDifference(measure, estimate, samples.get(t)![slot]!) <=
           tolerance
         ) {
           previous = false;

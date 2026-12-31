@@ -8,9 +8,39 @@ export function orderDistance(
   to: number,
 ): number {
   const { reading: { moments, durations }, distances } = order;
-  const known: Float64Array | undefined = distances.get(from);
-  // An edge that nobody named before makes a moment, and then the ways have to be found again.
-  if (known?.length === moments.length) return known[to]!;
+  const known = distances.get(from);
+  if (known) {
+    const { values, extra } = known;
+    const at = (i: number): number => i < values.length ? values[i]! : extra[i - values.length]!;
+    let next = known.durationCount;
+    // A new share only reads earlier moments. A fixed offset has one
+    // reverse edge as well. Check it after rounding before retaining the
+    // earlier distances. A contradiction instead needs the new round cap.
+    if (known.settled) {
+      for (let i = values.length + extra.length; i < moments.length; ++i) {
+        const { second, between } = moments[i]!;
+        if (second !== null) break;
+        if (between) {
+          if (between.from >= i || between.to >= i) break;
+          const value = (1 - between.share) * at(between.from) + between.share * at(between.to);
+          extra.push(value > -Infinity ? value : -Infinity);
+        } else {
+          const edge = durations[next];
+          if (!edge || edge.to !== i || edge.from >= i || edge.least !== edge.most ||
+              Math.abs(edge.least) === Infinity) break;
+          const base = at(edge.from);
+          const value = base + edge.least;
+          if (value - edge.most > base) break;
+          extra.push(value);
+          ++next;
+        }
+      }
+    }
+    if (values.length + extra.length === moments.length && next === durations.length) {
+      known.durationCount = next;
+      return at(to);
+    }
+  }
   let prepared = order.prepared;
   if (
     prepared === undefined ||
@@ -24,7 +54,8 @@ export function orderDistance(
     };
     order.prepared = prepared;
   }
-  const found: Float64Array = prepared.run(from);
-  distances.set(from, found);
+  let settled = true;
+  const found = prepared.run(from, () => { settled = false; });
+  distances.set(from, { values: found, extra: [], settled, durationCount: durations.length });
   return found[to]!;
 }

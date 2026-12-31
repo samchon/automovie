@@ -1,87 +1,55 @@
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.blow
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`blow` returns one act of wind-up, contact, follow-through and return with the ends that are held up.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Every end, target, time and speed is the author's; `delivered` only assembles them.
+`delivered` calls `AutoMovieMotionStrike.strike` for a bare limb and `AutoMovieMotionStrike.swing` when the author lists grips. Steps are an `AutoMovieMotionPassage.course`, and raised and returning ends are `AutoMovieMotionReach.bring`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The empty or filled list of grips alone decides between the two primitives. The windup, delivery, finish, meeting law and speed pass through to the one that is called.
 
-- satisfied: true
+`turn`, `contact` and `finish` are its moments, and `end` comes with the last return. A blow that is called off keeps its course and its grips, since both stand outside the part that is cut.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `blow` under a manner with two seeds, two skill table values, outside-id preservation, and target/speed/return checks.
+In `src/templates/activity/striking/AutoMovieMotionStriking.test.ts`, "a balanced blow follows its approach and holds the tip in the plane of the post" fails if the approach or the hold is replaced on its way to `strike`. "blow covers held implement grips/holds and body goes course" fails if grips do not reach `swing`. "a drawn end calls off every blow and answer at one moment, and the steps and the grips go on" fails if the raised ends and the strike draw two ends, or if the course or the grips are cut.
 
 - satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.guard
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`guard` returns one act that takes the guard and keeps it, with the sways and looks on it.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Places, times, sways and stance are inputs.
+Raised ends are `AutoMovieMotionReach.bring`, eyes and head `AutoMovieMotionReach.look`, the swaying guard `AutoMovieMotionPosture.layOver`, and steps an optional `AutoMovieMotionPassage.course`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+A raise that names `guard` arrives at the common `arrival`. Any other raise keeps its own authored time. All of them stay until `end`, or open when `lasts` is `null`.
 
-- satisfied: true
+A literal zero stay is passed on as zero, so a guard that is only shown for a moment is a wish at that moment. The function compares no distance to an opponent.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionStriking.test.ts` plays `guard` with finite `lasts` and `lasts: null`, `sways` (verified at quarter- and three-quarter-period extrema on a free coordinate), `looks`, and a stated `stance` through the SDK, and `AutoMovieMotionStriking.manner.test.ts` plays `guard` under a manner with two seeds, two skill table values, outside-id preservation, and target checks.
+In `src/templates/activity/striking/AutoMovieMotionStriking.test.ts`, "on a guard with no dwell only the earlier hand stays up until the beat" fails if a zero stay becomes an interval or an earlier raise loses its time. "a guard draws its beat once and keeps an independent raise with identical settings separate" fails if raises that share the guard draw again. "a guard stays between an opponent that moves and what it guards" fails if the place is fixed at one reading of the opponent.
 
 - satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.defend
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`defend` returns one act that reads the attack, puts the ends in place until after the contact and returns.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The times, the answers and the returns are the author's, and the act changes neither the blow nor its moment.
+Each answer is an `AutoMovieMotionReach.bring` that is there at `arrival` and stays until `leaves`. Evading steps are an `AutoMovieMotionPassage.course` from `read` on, and returns are further calls of `bring`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+`contact` is an input: the moment of the blow that is answered. The defence copies it and counts its own stay from there. It does not look for that moment.
 
-- satisfied: true
+Reaction time, arrival and stay are three authored durations in a row. A defence that comes too late for the contact stays declared as it is, for the compiler to report.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionStriking.test.ts` plays `defend` with `goes: null`, a `goes` course, and a stated `stance` through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `defend` under a manner with two seeds, two skill table values, outside-id preservation, and contact/return checks.
+In `src/templates/activity/striking/AutoMovieMotionStriking.test.ts`, "a defence sets out after it has read the attack, is there when it comes, and goes back" fails if the three durations do not add up in their order or the stay is not counted from `contact`. "defend covers goes course and stated stance" fails if the steps begin before `read`.
 
 - satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.exchange
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`exchange` returns one act in which each blow sets out from the contact before and each answer reads its own blow.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The order of the blows and their delays are the author's.
+Every turn of the exchange is one call of this namespace's `blow` and one of `defend` for each answer. There is no other statement than the clock that joins them.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+`set0` counts from the begin, and a later turn from the contact before it, by the authored `when`. `contact0` and so on name the contacts of the blows, and each defence receives the one it answers.
 
-- satisfied: true
+The loop goes through the authored turns in order. The act ends with the last blow. One shared cut calls off every blow and every defence, each with its own supports.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionStriking.test.ts:116-137` checks the moments of two blows and an answer against the authored delays and the places of the ends at them. It is green in CI on `34c2cd1e2b1`. `AutoMovieMotionStriking.manner.test.ts` plays `exchange` under a manner with two seeds, two skill table values, outside-id preservation, and contact/target checks.
+In `src/templates/activity/striking/AutoMovieMotionStriking.test.ts`, "blows of an exchange follow the contact before, and each answer reads its own blow, bearing %s" fails if a turn counts from another moment than the contact before it, or if an answer reads another blow. "a drawn end calls off every blow and answer at one moment, and the steps and the grips go on" fails if one of them draws its own end.
 
 - satisfied: true

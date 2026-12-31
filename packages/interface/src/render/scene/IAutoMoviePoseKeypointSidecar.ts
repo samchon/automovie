@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerFinding } from "../../errors/IAutoMovieCompilerFinding";
 import type { IAutoMoviePoseKeypointFrame } from "../capture/IAutoMoviePoseKeypointFrame";
 import type { IAutoMoviePoseKeypointMiss } from "./IAutoMoviePoseKeypointMiss";
 
@@ -25,6 +26,9 @@ export interface IAutoMoviePoseKeypointSidecar {
 
   /** One record per output frame, in play order, `frames[i].frame === i`. */
   frames: IAutoMoviePoseKeypointFrame[];
+
+  /** Ordered preparation and scheduling findings for the whole edit. Absent when none accompany the frames. */
+  readonly scheduleFindings?: readonly IAutoMovieCompilerFinding[];
 
   /**
    * What the frames leave out, by its first frame. A body without joints is

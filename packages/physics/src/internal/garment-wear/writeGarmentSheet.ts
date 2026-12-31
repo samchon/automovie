@@ -8,6 +8,8 @@ import type {
 
 import type { IGarmentCloth } from "./IGarmentCloth";
 import { prepareGarmentPanels } from "./prepareGarmentPanels";
+import { readClothRun } from "./readClothRun";
+import { readGarmentStack } from "./readGarmentStack";
 
 /**
  * Make a sheet of a sewn cloth.
@@ -95,17 +97,14 @@ export function writeGarmentSheet(
     { stack, own },
   ) => stack !== 1 || own !== undefined).map(
     ({ from, count, stack, own }) => {
-      const cloth: IGarmentCloth = own ?? fabric;
+      const thickness: number = measured.faces?.[from] ?? measured.base;
+      // A run of the sheet's own cloth names no material and reads that of the sheet.
       return {
         from,
         count,
-        ...(own === undefined ? {} : { material: own.id, retardation: own.damping }),
-        thickness: measured.faces?.[from] ?? measured.base,
-        density: stack * (own?.density ?? density),
-        stretch: cloth.warp && stack * cloth.warp,
-        across: cloth.weft && stack * cloth.weft,
-        shear: cloth.shear && stack * cloth.shear,
-        bend: stack * stack * cloth.bending,
+        ...(own === undefined
+          ? readGarmentStack(fabric, density, thickness, stack)
+          : { friction: own.friction, ...readClothRun(own, own.density, thickness, stack) }),
       };
     },
   );
@@ -128,16 +127,9 @@ export function writeGarmentSheet(
     id,
     rest,
     fixed: [],
-    material: fabric.id,
-    ...(fabric.damping === undefined ? {} : { retardation: fabric.damping }),
+    ...readClothRun(fabric, density, fabric.thickness, 1),
     triangles: Uint32Array.from(indices, pointOf),
     flat: pieces,
-    thickness: fabric.thickness,
-    density,
-    stretch: fabric.warp,
-    across: fabric.weft,
-    shear: fabric.shear,
-    bend: fabric.bending,
     thread: threads,
     ...(pressed.length === 0 ? {} : { folds: pressed }),
     ...(thick.length === 0 ? {} : { panels: thick }),

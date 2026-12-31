@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryRenderInventoryOperations,
+  AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometrySkinKeys,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
@@ -15,12 +16,14 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
+import type { IAutoMovieRenderDrawingGroup } from "../../scene/mesh/IAutoMovieRenderDrawingGroup";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../material-textures/createDefaultRenderMaterial";
 import type { ISkinCopies } from "../skeletal-pose/ISkinCopies";
 import { listSkinCopies } from "../skeletal-pose/listSkinCopies";
 import { listSkinDeformations } from "../skeletal-pose/listSkinDeformations";
 import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterialWearResult";
+import { applyBandClippingShading } from "../surface-shaders/applyBandClippingShading";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { applyWearShading } from "../surface-shaders/applyWearShading";
 import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
@@ -40,6 +43,7 @@ import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { listRigOverlaps } from "./listRigOverlaps";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
 import { readModelBody } from "./readModelBody";
+import { readModelFits } from "./readModelFits";
 import { readRigRest } from "./readRigRest";
 import { readSkinRest } from "./readSkinRest";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
@@ -66,13 +70,28 @@ export function buildModelTemplate(
   model: IAutoMovieModel,
   resolveTexture: AutoMovieRenderTextureResolver | undefined,
   own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
+  drawingGroups?: readonly IAutoMovieRenderDrawingGroup[],
 ): IModelTemplate {
-  const rest: IRigRest | null = model.rig ? readRigRest(model.rig) : null;
+  // A declaration can be edited and submitted again under the same identity.
+  // Share the numbering and poses only during this template's construction.
+  const poser = model.rig && AutoMovieGeometryRigPoseOperations.prepareRigPoser(model.rig);
+  const rest: IRigRest | null = poser ? readRigRest(poser) : null;
   const definitions: Map<string, IAutoMovieMaterial> = new Map(
     model.materials.map(
       (m: IAutoMovieMaterial): [string, IAutoMovieMaterial] => [m.id, m],
     ),
   );
+  const effectiveGroups: readonly IAutoMovieRenderDrawingGroup[] | undefined =
+    drawingGroups ?? model.drawingGroups;
+  const groupByPartId: ReadonlyMap<string, IAutoMovieRenderDrawingGroup> | undefined =
+    effectiveGroups !== undefined && effectiveGroups.length > 0
+      ? new Map(
+          effectiveGroups.map((g): [string, IAutoMovieRenderDrawingGroup] => [
+            g.partId,
+            g,
+          ]),
+        )
+      : undefined;
   const materialCache: Map<string, THREE.MeshStandardMaterial> = new Map();
   const parts: (IModelPartTemplate | IUndrawnPartTemplate)[] = [];
   const geometryFindings: Map<string, readonly IAutoMovieGeometryError[]> =
@@ -80,30 +99,45 @@ export function buildModelTemplate(
   let morphBytes: number = 0;
   const repeats: Int32Array =
     AutoMovieGeometryRenderInventoryOperations.listRepeatedParts(model);
+  const scaleTargets: ReturnType<typeof AutoMovieGeometrySkinKeys.prepareScaleTargets> =
+    AutoMovieGeometrySkinKeys.prepareScaleTargets(model.outputs ?? []);
   for (const [at, declared] of model.parts.entries()) {
+    const declaredGroup: IAutoMovieRenderDrawingGroup | undefined =
+      groupByPartId?.get(declared.id);
+    const declaredBand: readonly [number, number] | undefined =
+      declaredGroup?.band;
     if (repeats[at] !== at) {
       const first: IModelPartTemplate | IUndrawnPartTemplate =
         parts[repeats[at]!]!;
-      parts.push({ ...first, part: declared });
-      const known: readonly IAutoMovieGeometryError[] | undefined =
-        geometryFindings.get(first.part.id);
-      if (known !== undefined)
-        geometryFindings.set(
-          declared.id,
-          known.map((finding): IAutoMovieGeometryError => ({
-            ...finding,
-            path: finding.path.replace(
-              `parts.${first.part.id}.`,
-              (): string => `parts.${declared.id}.`,
-            ),
-          })),
+      const firstBand: readonly [number, number] | undefined =
+        first.geometry === null ? undefined : first.band;
+      if (sameBand(declaredBand, firstBand)) {
+        parts.push(
+          first.geometry === null
+            ? { ...first, part: declared }
+            : {
+                ...first,
+                part: declared,
+                ...(declaredGroup !== undefined ? { drawingGroup: declaredGroup } : {}),
+              },
         );
-      continue;
+        const known: readonly IAutoMovieGeometryError[] | undefined =
+          geometryFindings.get(first.part.id);
+        if (known !== undefined)
+          geometryFindings.set(
+            declared.id,
+            known.map((finding): IAutoMovieGeometryError => ({
+              ...finding,
+              path: finding.path.replace(
+                `parts.${first.part.id}.`,
+                (): string => `parts.${declared.id}.`,
+              ),
+            })),
+          );
+        continue;
+      }
     }
-    const part: IAutoMovieModelPart = AutoMovieGeometrySkinKeys.addScaleTargets(
-      declared,
-      model.outputs ?? [],
-    );
+    const part: IAutoMovieModelPart = scaleTargets(declared);
     const bound: IAutoMovieMeshSkin | null =
       part.attachedBone === null && part.geometry.type === "mesh"
         ? part.geometry.mesh.skin
@@ -215,6 +249,7 @@ export function buildModelTemplate(
       mat.vertexColors = colored;
       if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
       installVertexDeformations(mat, vertexDeformations);
+      if (declaredBand !== undefined) applyBandClippingShading(mat, declaredBand);
       const sourceGeo: THREE.BufferGeometry = geo;
       const worn: IApplyMaterialWearResult = applyWearShading(
         sourceGeo,
@@ -238,7 +273,7 @@ export function buildModelTemplate(
           geo.userData.automovieSourceVertices = Int32Array.from(rawIndices);
       }
     } else {
-      const cacheKey: string = `${definition === undefined ? "none" : `id:${definition.id}`}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|rest=${skinRest ? 1 : 0}|slope=${skinSlopes ? 1 : 0}|sm=${sparseMorph ? 1 : 0}`;
+      const cacheKey: string = `${definition === undefined ? "none" : `id:${definition.id}`}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|rest=${skinRest ? 1 : 0}|slope=${skinSlopes ? 1 : 0}|sm=${sparseMorph ? 1 : 0}|b=${declaredBand ? `${declaredBand[0]},${declaredBand[1]}` : ""}`;
       const cached: THREE.MeshStandardMaterial | undefined =
         materialCache.get(cacheKey);
       if (cached === undefined) {
@@ -252,6 +287,7 @@ export function buildModelTemplate(
           if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
           installVertexDeformations(mat, vertexDeformations);
         }
+        if (declaredBand !== undefined) applyBandClippingShading(mat, declaredBand);
         materialCache.set(cacheKey, mat);
       } else mat = cached;
     }
@@ -275,6 +311,12 @@ export function buildModelTemplate(
       dualQuaternion,
       skinRest,
       skinSlopes,
+      colored,
+      weighted,
+      sparseMorph,
+      vertexDeformations,
+      ...(declaredBand !== undefined ? { band: declaredBand } : {}),
+      ...(declaredGroup !== undefined ? { drawingGroup: declaredGroup } : {}),
       slopes,
       driven: listDrivenMorphTargets(
         drawnGeometry.type === "mesh"
@@ -284,15 +326,34 @@ export function buildModelTemplate(
       regions,
     });
   }
+  let overlaps: IModelTemplate["overlaps"] = [];
+  let body: IModelTemplate["body"];
+  if (poser && rest) {
+    const depthOf = readModelFits(model, effectiveGroups);
+    overlaps = listRigOverlaps(model.id, parts, poser, depthOf);
+    body = readModelBody(model, rest, parts, depthOf);
+  }
   return {
     rest,
     parts,
     geometryFindings,
     morphBytes,
-    overlaps: listRigOverlaps(model, parts),
-    body: readModelBody(model, rest, parts),
+    overlaps,
+    body,
     skins: prepareSkins(model),
+    ...(effectiveGroups !== undefined && effectiveGroups.length > 0
+      ? { drawingGroups: effectiveGroups }
+      : {}),
   };
+}
+
+function sameBand(
+  a: readonly [number, number] | undefined,
+  b: readonly [number, number] | undefined,
+): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  return a[0] === b[0] && a[1] === b[1];
 }
 
 /** Prepare the solving of the skins once, when a copy is first posed by itself. */

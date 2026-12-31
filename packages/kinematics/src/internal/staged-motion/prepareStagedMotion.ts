@@ -1,12 +1,13 @@
-import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
-import { weighLinks } from "../tree-sweep/weighLinks";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IPlayback } from "./IPlayback";
+import { activeCurves } from "./activeCurves";
 import { cutSections } from "./cutSections";
 import { groupCurves } from "./groupCurves";
 import { isWhole } from "./isWhole";
@@ -23,14 +24,17 @@ import { spanLoose } from "./spanLoose";
  * @param wants What is read of a body, by its number. Where it names links, only the curves
  *   on the way to them are read, and the links that hold others must be named. Absent, the
  *   whole body is read.
- * @param only The only moment that is read, or `null` for any. Nothing else is laid then.
+ * @param demand One moment, held frames with their startup checks, or any moment.
+ * @param weigh Weighs each rig once for whoever prepares several readings. Absent, this one weighs for itself.
  */
 export function prepareStagedMotion(
   motion: IAutoMovieStagedMotion,
   asked: readonly boolean[],
   wants: ReadonlyMap<number, AutoMovieKinematicsTreeSweep.IWant> = new Map(),
-  only: ReturnType<typeof momentWithin> | null = null,
+  demand: ReturnType<typeof momentWithin> | "held" | null = null,
+  weigh: ReturnType<typeof prepareWeights> = prepareWeights(),
 ): IPlayback {
+  const only = demand === "held" ? null : demand;
   const computed: boolean[] = [...asked];
   if (!only) {
     const open = asked.flatMap((one, number) => one ? [number] : []);
@@ -47,39 +51,67 @@ export function prepareStagedMotion(
     computed.some((one, i) => one && !asked[i]) ? asked : null,
     only,
   );
-  const here = only ? cuts.sections[0]! : null;
-  if (here) {
-    computed.fill(false);
-    for (const index of here.order) computed[index] = true;
-  }
-
   const curves: Int32Array = new Int32Array(motion.curves.length).fill(-1);
+  const terminals: IPlayback["terminals"][number][] = [];
+  let firstTerminal = Infinity;
   let size: number = 0;
   const lay = (curve: number): number => {
     if (curves[curve]! < 0) {
       curves[curve] = size;
-      size += motion.curves[curve]!.width;
+      const { width, times, terminal, repeats } = motion.curves[curve]!;
+      if (terminal) {
+        const pass = (repeats?.count ?? 1) - 1;
+        const second = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, times.length - 1, pass);
+        firstTerminal = Math.min(firstTerminal, second);
+        terminals.push({
+          second,
+          slot: size,
+          width,
+          values: repeats ? terminal.map((value, i) => value + pass * repeats.rise[i]!) : terminal,
+        });
+      }
+      size += width;
     }
     return curves[curve]!;
   };
-  const wholes: IPlayback["wholes"] = motion.bodies.map(({ rig }, number) => {
-    if (!computed[number] || !isWhole(rig)) return null;
+  // A holder may itself be held only while its dependent is absent.
+  // Bind roots from the selected orders, including detached links on that side.
+  computed.fill(false);
+  let previous: IPlayback["sections"][number] | undefined;
+  for (const section of cuts.sections) {
+    if (previous && section.placements === previous.placements && section.order === previous.order)
+      continue;
+    for (const number of section.order) {
+      computed[number] = true;
+      const placement = motion.bodies[number]!.placements[section.placements[number]!]!;
+      lay(placement.place);
+      lay(placement.attitude);
+      for (const part of section.parted[number]!) {
+        lay(part.place);
+        lay(part.attitude);
+      }
+    }
+    previous = section;
+  }
+  let expanded: Map<IAutoMovieResolvedRig, AutoMovieGeometryRigPoseOperations.IWholeRig> | undefined;
+  const wholes: IPlayback["wholes"] = motion.bodies.map((body, number) => {
+    if (!computed[number]) return null;
+    const { rig } = body;
+    if (!isWhole(rig)) return null;
     const { links, mass } = wants.get(number) ?? {};
-    return !links || mass || links.some((link) => link >= rig.whole!.first.link)
-      ? AutoMovieGeometryRigPoseOperations.prepareWholeRig(rig)
-      : null;
+    if (links && !mass && !links.some((link) => link >= rig.whole!.first.link))
+      return null;
+    let whole = expanded?.get(rig);
+    if (!whole) {
+      whole = AutoMovieGeometryRigPoseOperations.prepareWholeRig(rig);
+      (expanded ??= new Map()).set(rig, whole);
+    }
+    return whole;
   });
   const numbers: [slot: number, value: number][] = [];
   const coordinates: readonly (Int32Array | null)[] = motion.bodies.map(
     (body, number) => {
       if (!computed[number]) return null;
-      const roots = here
-        ? [body.placements[here.placements[number]!]!, ...here.parted[number]!]
-        : [...body.placements, ...(body.parted ?? [])];
-      for (const root of roots) {
-        lay(root.place);
-        lay(root.attitude);
-      }
       const read: Uint8Array | null = readCoordinates(
         body.rig,
         wants.get(number),
@@ -95,28 +127,47 @@ export function prepareStagedMotion(
   );
   const still: Float64Array = new Float64Array(size);
   for (const [slot, value] of numbers) still[slot] = value;
-  const groups: IPlayback["groups"] = groupCurves(
+  const groups: IPlayback["groups"] = demand === "held" ? [] : groupCurves(
     motion.curves,
     curves,
     still,
     only,
   );
-  const weighed: readonly (ReturnType<typeof weighLinks> | null)[] = motion.bodies.map((
-    { rig },
+  if (!only && terminals.length > 1) terminals.sort((a, b) => a.second - b.second);
+  const active = demand === null && (groups.length > 0 || terminals.length > 0) &&
+    cuts.sections.some((section) => section.placements !== cuts.sections[0]!.placements ||
+      section.order !== cuts.sections[0]!.order)
+    ? activeCurves(motion, cuts.sections, curves, coordinates, groups, terminals)
+    : undefined;
+  // Bodies with one rig share its masses, and each of them still tells what was assumed for it.
+  const weighed: readonly (ReturnType<typeof weigh> | null)[] = motion.bodies.map((
+    body,
     number,
   ) =>
-    (computed[number] && wants.get(number)?.mass ? weighLinks(rig) : null));
+    (computed[number] && wants.get(number)?.mass ? weigh(body.rig) : null));
+  const wantsPlain: AutoMovieKinematicsTreeSweep.IWant[] = motion.bodies.map(
+    (_, number) => ({ ...(wants.get(number) ?? {}), velocities: false }),
+  );
+  const wantsRated: AutoMovieKinematicsTreeSweep.IWant[] = motion.bodies.map(
+    (_, number) => ({ ...(wants.get(number) ?? {}), velocities: true }),
+  );
   return {
     motion,
     asked,
     groups,
+    ...(active && { active }),
+    ...(demand === "held" && { selectedPieces: true }),
+    ...(only && { singleMoment: true }),
+    firstTerminal,
+    terminals,
     still,
     curves,
     coordinates,
     wholes,
     masses: weighed.map((one) => one && one.masses),
     findings: weighed.flatMap((one) => one?.findings ?? []),
-    wants: motion.bodies.map((_, number) => wants.get(number) ?? {}),
+    wantsPlain,
+    wantsRated,
     loose: motion.bodies.map((body, number) => (asked[number]
       ? spanLoose(body)
       : [])),

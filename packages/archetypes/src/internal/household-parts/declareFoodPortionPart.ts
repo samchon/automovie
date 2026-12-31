@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
+import type { AutoMovieArchetypeFoodPortion } from "../models/props/household/AutoMovieArchetypeFoodPortion";
 import { scaled } from "../authored-measures/scaled";
 import { FOOD_PORTION_COLORS } from "../handheld-accessories/FOOD_PORTION_COLORS";
 import { FOOD_PORTION_SIZES } from "../handheld-accessories/FOOD_PORTION_SIZES";
@@ -23,6 +23,7 @@ export function declareFoodPortionPart(
     pieces: {
       portion: boxPiece([width, height, depth], {
         matter: "food",
+        yields: params.squeeze,
         color: params.color ?? FOOD_PORTION_COLORS[kind],
         at: [0, scaled<string>(0.5, height), 0],
         bevel: scaled<string>(0.15, height),

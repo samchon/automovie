@@ -17,6 +17,12 @@ export function measureClipArrival(
   height: (frame: number) => number,
   index: number,
 ): number {
+  // An unrelated STEP leaves the point at the same height. Use the
+  // incoming branch alone and never divide by the zero event duration.
+  if (frames[index - 1]?.jumps && frames[index - 1]!.time === frames[index]!.time) {
+    if (height(index - 1) !== height(index)) return 0;
+    --index;
+  }
   const before: IClipNeighbour[] = [];
   for (
     let at: number = index -

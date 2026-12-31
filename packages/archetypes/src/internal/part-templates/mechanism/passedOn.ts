@@ -1,10 +1,7 @@
-import type {
-  IAutoMoviePartAssembly,
-  IAutoMoviePartRef,
-  IAutoMoviePartUse,
-} from "@automovie/interface";
+import type { IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { forwarded } from "./forwarded";
 
 /**
  * A thing that is one use of a part and publishes all that the part does under the same names.
@@ -16,16 +13,10 @@ export function passedOn(
   part: IAutoMoviePartAssembly,
   options: Omit<IAutoMoviePartUse, "part">,
 ): IAutoMoviePartAssembly {
-  const forward = (table: object | undefined): Readonly<Record<string, IAutoMoviePartRef>> =>
-    Object.fromEntries(Object.keys(table ?? {}).map((name) => [name, A.ref("drawn", name)]));
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "drawn",
-    uses: { drawn: A.use(part, options) },
+    uses: { drawn: AutoMovieArchetypePart.use(part, options) },
     joins: {},
-    ports: forward(part.ports),
-    sites: forward(part.sites),
-    controls: forward(part.controls),
-    bands: forward(part.bands),
-    boundaries: forward(part.boundaries),
+    ...forwarded("drawn", part),
   });
 }

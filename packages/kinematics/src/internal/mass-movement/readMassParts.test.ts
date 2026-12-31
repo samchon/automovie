@@ -1,13 +1,13 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -19,6 +19,7 @@ import type { IMassLoad } from "./IMassLoad";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
 import { readLinkFrame } from "./readLinkFrame";
+import { readMassCentre } from "./readMassCentre";
 import { readMassLoad } from "./readMassLoad";
 import { readMassParts } from "./readMassParts";
 import { refuseMass } from "./refuseMass";
@@ -28,7 +29,7 @@ function referenceReadMassParts(
   parts: readonly IMassPart[],
   placing: IBodyPlacing,
 ): IAutoMovieStagingResult<IMassReading> {
-  const axes: readonly Vector[] = [
+  const axes: readonly IAutoMovieVector3[] = [
     { x: 1, y: 0, z: 0 },
     { x: 0, y: 1, z: 0 },
     { x: 0, y: 0, z: 1 },
@@ -41,28 +42,28 @@ function referenceReadMassParts(
     const { frames, velocities } = placed.value;
     const frame: IAutoMovieRigidTransform = readLinkFrame(frames, link);
     const [x, y, z, a, b, c] = velocities!.subarray(6 * link, 6 * link + 6);
-    const turning: Vector = {
-      x: a! / Rotation.RAD2DEG,
-      y: b! / Rotation.RAD2DEG,
-      z: c! / Rotation.RAD2DEG,
+    const turning: IAutoMovieVector3 = {
+      x: a! / AutoMovieGeometryRotationOperations.RAD2DEG,
+      y: b! / AutoMovieGeometryRotationOperations.RAD2DEG,
+      z: c! / AutoMovieGeometryRotationOperations.RAD2DEG,
     };
-    const part: IAutoMovieRigidTransform = Rigid.prepareCompose(frame)(at);
-    const direct = Rigid.prepareDirection(part);
-    const write = (place: number, value: Vector, rate: Vector): void => {
+    const part: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(frame)(at);
+    const direct = AutoMovieGeometryRigidTransform.prepareDirection(part);
+    const write = (place: number, value: IAutoMovieVector3, rate: IAutoMovieVector3): void => {
       values.set([value.x, value.y, value.z], 12 * index + place);
       rates.set([rate.x, rate.y, rate.z], 12 * index + place);
     };
     write(
       0,
       part.position,
-      V.add(
+      AutoMovieGeometryVector3.add(
         { x: x!, y: y!, z: z! },
-        V.cross(turning, V.subtract(part.position, frame.position)),
+        AutoMovieGeometryVector3.cross(turning, AutoMovieGeometryVector3.subtract(part.position, frame.position)),
       ),
     );
     for (const [axis, unit] of axes.entries()) {
-      const direction: Vector = direct(unit);
-      write(3 + 3 * axis, direction, V.cross(turning, direction));
+      const direction: IAutoMovieVector3 = direct(unit);
+      write(3 + 3 * axis, direction, AutoMovieGeometryVector3.cross(turning, direction));
     }
   }
   return { success: true, value: { values, rates } };
@@ -71,12 +72,12 @@ function referenceReadMassParts(
 /** Reference implementation matching original readMassLoad arithmetic line-for-line. */
 function referenceReadMassLoad(
   parts: readonly IMassPart[],
-  gravity: Vector,
+  gravity: IAutoMovieVector3,
   begin: IMassReading,
   finish: IMassReading,
   seconds: number,
   last: boolean,
-): IMassLoad & { readonly centre: Vector } {
+): IMassLoad & { readonly centre: IAutoMovieVector3 } {
   const { values } = last ? finish : begin;
   const bends: Float64Array = begin.values.map((value, number) => {
     if (seconds === 0) return 0;
@@ -94,26 +95,26 @@ function referenceReadMassLoad(
     );
   });
   const mass: number = parts.reduce((sum, part) => sum + part.mass, 0);
-  const none: Vector = { x: 0, y: 0, z: 0 };
-  const centre: Vector = parts.reduce(
+  const none: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const centre: IAutoMovieVector3 = parts.reduce(
     (sum, part, index) =>
-      V.addScaled(sum, vectorAt(values, 12 * index), part.mass / mass),
+      AutoMovieGeometryVector3.addScaled(sum, vectorAt(values, 12 * index), part.mass / mass),
     none,
   );
-  let [force, moment]: readonly [Vector, Vector] = [none, none];
+  let [force, moment]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [none, none];
   for (const [index, { mass: own, spread }] of parts.entries()) {
     const at: number = 12 * index;
-    const push: Vector = V.scale(
-      V.subtract(vectorAt(bends, at), gravity),
+    const push: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.subtract(vectorAt(bends, at), gravity),
       own,
     );
-    force = V.add(force, push);
+    force = AutoMovieGeometryVector3.add(force, push);
     moment =
-      V.add(moment, V.cross(V.subtract(vectorAt(values, at), centre), push));
+      AutoMovieGeometryVector3.add(moment, AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(vectorAt(values, at), centre), push));
     for (const [axis, name] of (["x", "y", "z"] as const).entries())
-      moment = V.addScaled(
+      moment = AutoMovieGeometryVector3.addScaled(
         moment,
-        V.cross(
+        AutoMovieGeometryVector3.cross(
           vectorAt(values, at + 3 + 3 * axis),
           vectorAt(bends, at + 3 + 3 * axis),
         ),
@@ -128,7 +129,7 @@ function makeSweep(linkCount: number, seed: number): AutoMovieKinematicsTreeSwee
   const velocities: Float64Array = new Float64Array(6 * linkCount);
   for (let l: number = 0; l < linkCount; ++l) {
     const k: number = seed * 17 + l + 1;
-    const q = Q.normalize({
+    const q = AutoMovieGeometryQuaternion.normalize({
       x: 0.13 * (k % 5) - 0.2,
       y: -0.17 * (k % 7) + 0.3,
       z: 0.11 * (k % 3) - 0.1,
@@ -268,6 +269,29 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
       );
   });
 
+  test.each([8, 16])("a centre reads each of two bodies once across %i interleaved links", (size) => {
+    const sweeps = [makeSweep(size, 1), makeSweep(size, 2)];
+    const parts = Array.from({ length: size }, (_, link) => ({
+      body: link % 2, link, mass: 1, spread: { x: 0, y: 0, z: 0 },
+      at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }));
+    const calls: number[] = [];
+    const read: IBodyPlacing = {
+      now: (body) => {
+        calls.push(body);
+        return { success: true, value: sweeps[body]! };
+      },
+      begun: (body) => ({ success: true, value: sweeps[body]! }),
+    };
+    const result = readMassCentre(parts, read);
+    assert.ok(result.success);
+    assert.deepEqual(calls, [0, 1]);
+    const full = readMassParts(parts, read);
+    assert.ok(full.success);
+    const load = readMassLoad(parts, { x: 0, y: -1, z: 0 }, full.value, full.value, 0, false);
+    assert.deepEqual(result.value, { centre: load.centre, mass: size });
+  });
+
   test("hoists placing.now to B lookups for B bodies regardless of part count, preserves first-failure order, streams bends without 12P allocation, and matches reference Object.is-identically", (): void => {
     const bodyCount: number = 3;
     const partsPerBody: number = 16;
@@ -289,7 +313,7 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
           mass: 1.5 + 0.25 * b + 0.1 * l,
           at: {
             position: { x: 0.04 * (l + 1), y: -0.02 * b, z: 0.03 * (l % 3) },
-            rotation: Q.normalize({ x: 0.05 * b, y: -0.07 * (l % 4), z: 0.03, w: 0.99 }),
+            rotation: AutoMovieGeometryQuaternion.normalize({ x: 0.05 * b, y: -0.07 * (l % 4), z: 0.03, w: 0.99 }),
           },
           spread: { x: 0.08 + 0.01 * l, y: 0.12 + 0.02 * b, z: 0.06 + 0.005 * l },
         });
@@ -337,7 +361,7 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
     assert.equal(finishRef.success, true);
 
     // Verify readMassLoad allocates zero 12P bend Float64Array and matches reference Object.is-identically.
-    const gravity: Vector = { x: 0.1, y: -9.81, z: -0.05 };
+    const gravity: IAutoMovieVector3 = { x: 0.1, y: -9.81, z: -0.05 };
     for (const [seconds, last] of [
       [0.02, false],
       [0.02, true],

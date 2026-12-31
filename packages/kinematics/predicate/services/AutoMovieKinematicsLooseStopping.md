@@ -1,85 +1,83 @@
-# src/services/AutoMovieKinematicsLooseStopping.ts#AutoMovieKinematicsLooseStopping.stop
+# src/services/AutoMovieKinematicsLooseStopping.ts#AutoMovieKinematicsLooseStopping.moverOf
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`stopLoose` compares the requested second with run intervals. `looseKey` matches a request by the declared body identifiers and rig part indices, independent of member order. The solver receives the matching request, the carriers' curves and any previous end state. No subject name selects a restart rule.
+[moverOfLoose](../../src/internal/loose-running/moverOfLoose.ts) tells whether a simulation, the lag behind the carrier or the pose of the body moves a loose thing, and from which second a simulation does. It reads the declaration and no movement, and it has no branch for an action or a rig. `AutoMoviePhysicsLooseFollowing.choose` keeps the rule itself. `moverOf` returns the mover, and says simulation when one is needed at any second of the life. The Compiler asks it in [tellWorn](../../../compiler/src/internal/staging-compilation/tellWorn.ts).
+
+Inside the package [simulatedFrom](../../src/internal/loose-running/simulatedFrom.ts) uses the second. [simulateLoose](../../src/internal/loose-running/simulateLoose.ts) lets a request follow by its lag up to there and simulates it from there on. So a simulation runs only from the first second at which something needs forces.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#named-method
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-In `src/internal/loose-running/stopLoose.ts`, a run ending at or before the cut is kept. Only a run whose open interval contains the cut and whose members have a matching request is played again. A previous end state wins, otherwise the run starts at its own original start. This preserves an earlier run that survived an unrelated decision.
+[moverOfLoose](../../src/internal/loose-running/moverOfLoose.ts) treats a timed fitting as a hold on the named sheet only. The first nonempty overlap with the lifetime starts simulation and release retains the resulting speeds. An explicit simulation still starts with the body.
 
-`simulateLoose.ts` still describes its operation budget per second as a guess and uses a fixed 1/60 s for a staging of zero duration. Establish the bounds from the requested accuracy and the work of the motion, including how to evaluate the initial state without a frame interval.
+- Demand: reviewed and applied. A whole body, a released joint, a part that its body names and loose joints are answered without reading a statement.
+- Direct calculation: reviewed and applied. The kind of a statement and its begin follow from its type, its frames and its seconds.
+- Solving: reviewed and not applicable. Nothing is solved or simulated here.
+- Decomposition: reviewed and applied. Kinematics reads the statements and Physics decides which of them need forces. What a statement did goes on behind its end and any one that needs forces decides alone, so each call asks Physics for one kind and never for a growing list.
+- Bounds: reviewed and applied. A lasting statement counts when it shares more than one second with the life and, for an influence or a cut, with the life of its frames. An impulse or a cut at one moment counts from the begin of the life up to its end, which is left out. In a life without a length a statement counts when it holds then.
+- Simplification: reviewed and applied. One pass collects what acts on the part, and the walk in rising order stops at the first second that needs forces.
+- Approximation: reviewed and not applicable. The answer is discrete and its second is that of the schedule.
 
-- satisfied: false
+- satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
+Each call reads its inputs anew and keeps nothing, so an edit or its undo has nothing to rebuild.
 
-The request index in `stopLoose.ts` belongs to one call and is built only for a crossing. `playRuns.ts` and `stopLoose.ts` keep the findings on the corresponding run. Compiler `playLegs.ts` resolves omitted entries through `placeTold` before the next reading. `cutFinished.ts` chooses the original or stopped runs for each course, then `playLegs.ts` reports only the chosen findings, retaining the first by kind, segments and reason. The tests “a cut reports only the chosen intervals at the declared body, once and in order” and “a cut after renumbering takes each finding from the run actually used” in the compiler's `playLegs.test.ts` and `joinFinished.test.ts` exercise both selections and an invalid declaration beside a valid body.
-
-The lag path still calls `AutoMoviePhysicsLooseFollowing.follow`, whose fixed passes per second are independent of the declared accuracy. Derive those passes from the motion and its tolerance.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-In `src/internal/loose-running/simulateLoose.test.ts`, “a cut isolates a missing carrier and runs only the crossing requests” calls the exported stop function on a fixed cord and a falling cuboid, varying the cuboid's scale, rotation and height and reversing the request order. It counts calls at both ends, without a matching request and across a cut, then compares the independent fall with and without a carrier error. “A cut keeps the direct simulation's first error, warning and fallback motion” checks the partial curves and the first of two duplicate findings against direct simulation.
+[orderRequests](../../src/internal/leg-solving/orderRequests.ts) asks [simulatedFrom](../../src/internal/loose-running/simulatedFrom.ts) once for each request, after it is known what rolls, and keeps the second as `forced`. Every run of the request and a run that is stopped read it there. Playback asks for none.
 
 - satisfied: true
 
 # src/services/AutoMovieKinematicsLooseStopping.ts#AutoMovieKinematicsLooseStopping.stiffen
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`stiffLoose` reads each rig's loose part kind and rest coordinates and each declared body's start and end in the schedule. It copies the point coordinates of every non-joint part identically, regardless of the body or movement.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: writes for each loose part that is no joint chain one state: its rest shape at rest on the root of its body. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+[stiffLoose](../../src/internal/loose-running/stiffLoose.ts) writes a stiff rest shape for each sheet, cord or other loose part made of points, over the life of its body. The compiler asks it in [compileStagingMotion](../../src/internal/staging-playing/compileStagingMotion.ts) for a standing motion, where nobody runs these parts. It has no branch for a rig and solves nothing.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
-
-A cloth or cord that should move by itself is kept rigid in its rest shape (packages/kinematics/src/internal/loose-running/stiffLoose.ts) and no finding says so. Repair: report each stiffened part.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-`src/services/AutoMovieKinematicsLooseStopping.test.ts` checks the sheet and cord of a hinged rig over 0.5 and 4 seconds, including every rest coordinate and zero speed. The missing-carrier test in `src/internal/loose-running/simulateLoose.test.ts` checks the fixed three-point cord on a single link and the absence of a stiffened entry for the independent rigid body.
+- Demand: reviewed and applied. Rigid bodies and loose joints are skipped before a second is read or an interval is made.
+- Direct calculation: reviewed and applied. The rest shape is copied as it is, with speeds of zero.
+- Solving: reviewed and not applicable. Nothing is solved or simulated.
+- Decomposition: reviewed and applied. Each body and each part is written by itself.
+- Bounds: reviewed and applied. A life without a length gets a step of 1, because one stored state has no next one.
+- Simplification: reviewed and applied. One plain loop makes the interval and the list only for a body that has such a part.
+- Approximation: reviewed and applied. The places are stored as single precision, like every played loose part, so each number is rounded once to the nearest one.
 
 - satisfied: true
 
-# src/services/AutoMovieKinematicsLooseStopping.ts#AutoMovieKinematicsLooseStopping.moverOf
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-`moverOfLoose` looks up the requested part in its rig and the list of simulated parts in the staging. It reads statements that overlap the body's lifetime and classifies how they act on that part. Physics `chooseMover` selects a mechanism from these interactions, the part kind and the author's simulation request.
+Each call writes its buffers once before the motion is written, and playback reads them without a solve. There is no global cache or `WeakMap`.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#named-method
+# src/services/AutoMovieKinematicsLooseStopping.ts#AutoMovieKinematicsLooseStopping.stop
 
-The method and rule: chooses simulation, lag or pose from what the author asks and states of the part. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+[stopLoose](../../src/internal/loose-running/stopLoose.ts) ends the courses of loose things at a second. It keeps each run that has ended by then and runs only the one that lies across the second again, up to it. [playLegs](../../src/internal/staging-playing/playLegs.ts) asks for it where a decision ends a leg. Physics keeps the laws and the stepping behind [simulateLoose](../../src/internal/loose-running/simulateLoose.ts). No branch names an action or a rig.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-`src/services/AutoMovieKinematicsLooseStopping.test.ts` checks that an unrequested sheet and cord on a hinged rig both follow by lag and that the whole body uses simulation. “A cut isolates a missing carrier and runs only the crossing requests” in `src/internal/loose-running/simulateLoose.test.ts` checks simulation for an explicitly named cord on a fixed link and a free rigid body, independent of its scale and rotation.
+- Demand: reviewed and applied. Without a run across the second neither the requests are read nor a simulation begins. A crossing run needs one simulation.
+- Direct calculation: reviewed and applied. The crossing requests are indexed once by their members and not searched for each course.
+- Solving: reviewed and applied. The unknown is the state of the loose things at the second. Up to the second that needs forces it only follows by its lag.
+- Decomposition: reviewed and applied. Things that run together are one course, and each course is ended by itself.
+- Bounds: reviewed and applied. A request counts only where its life holds the second inside, so members that are released twice take the request of that release.
+- Simplification: reviewed and applied. One loop over the runs finds the ended ones and the crossing one.
+- Approximation: reviewed and applied. The stopped run is cut only where the whole run was cut, by borders that never hang on the asked second. Its steps are those of Physics, which bounds them.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Ended runs are returned as the same objects. The crossing run reads the second of its request from `forced` and does not work it out again. It cannot reuse the longer run, which stores no state inside. There is no global cache or `WeakMap`, and playback reads the stopped run without a solve.
 
 - satisfied: true

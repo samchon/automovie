@@ -2,7 +2,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import type { AutoMovieArchetypeMovingWalkway } from "../models/architecture/building/AutoMovieArchetypeMovingWalkway";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -36,12 +36,12 @@ export function createMovingWalkwayArchetype(
   const width = { dimension: "width" } as const;
   const handrail = { dimension: "handrail" } as const;
   const mass = { dimension: "mass" } as const;
-  const across: Value = { operator: "+", left: width, right: 2 * railOffset };
+  const across: Value = { operator: "+", left: width, right: scaled<Dimension>(2, railOffset) };
   const rail: Value = { operator: "*", left: 0.5, right: across };
   const opposite: Value = { operator: "*", left: -0.5, right: across };
   const side: Value = { operator: "*", left: 0.5, right: width };
   // The pallets hang from the course that comes back this far below.
-  const drop: number = 2 * turn;
+  const drop = scaled<Dimension>(2, turn);
   const balustrades = declareBalustrades<Dimension>({
     line: [
       { y: 0, z: 0 },
@@ -66,12 +66,12 @@ export function createMovingWalkwayArchetype(
       (
         [
           ["Skirt", 0, "min", length, skirt.above],
-          ["EntryPit", 0, "max", landing, -plate],
-          ["ExitPit", length, "min", landing, -plate],
+          ["EntryPit", 0, "max", landing, scaled<Dimension>(-1, plate)],
+          ["ExitPit", length, "min", landing, scaled<Dimension>(-1, plate)],
         ] as const
       ).map(([id, z, by, depth, top]) => ({
         id: `${name}${id}`,
-        size: [skirt.thickness, drop + top, depth] as const,
+        size: [skirt.thickness, sum<Dimension>(drop, top), depth] as const,
         on: { part: null, offset: { x: scaled<Dimension>(sign, sum<Dimension>(side, skirt.gap)), y: top, z } },
         by: { x: inner, y: "max", z: by } as const,
         color: colors.skirts,
@@ -138,7 +138,7 @@ export function createMovingWalkwayArchetype(
       ...declareBars<Dimension>(
         sides.map(([side, x]) => ({
           id: `${side}Rail`,
-          radius: railDiameter / 2,
+          radius: scaled<Dimension>(0.5, railDiameter),
           // Along the pallet band, from its entry end to its exit end.
           from: { part: null, offset: { x, y: handrail } },
           to: { part: null, offset: { x, y: handrail, z: length } },
@@ -150,7 +150,7 @@ export function createMovingWalkwayArchetype(
     // and their undersides close up where the band bends.
     fits: [
       ...balustrades.fits,
-      { parts: ["entryLanding", "exitLanding", "pallet"], depth: plate / 2 },
+      { parts: ["entryLanding", "exitLanding", "pallet"], depth: scaled<Dimension>(0.5, plate) },
     ],
     connections: [
       ...plates.connections,
@@ -163,19 +163,19 @@ export function createMovingWalkwayArchetype(
         parts: ["pallet"],
         at: {
           part: null,
-          offset: { y: -turn, z: scaled(0.5, length) },
+          offset: { y: scaled<Dimension>(-1, turn), z: scaled(0.5, length) },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
         },
         // Both ends of a pallet lie on the course, which turns down at each comb.
         course: {
           type: "oval",
           radius: turn,
-          lap: sum(scaled(2, length), 2 * Math.PI * turn),
+          lap: sum(scaled(2, length), scaled<Dimension>(2, scaled<Dimension>(Math.PI, turn))),
           link: pitch,
         },
         // Equal steps over the whole way round, by a hair closer than their pitch.
         spacing: { most: pitch },
-        travels: { id: "band", by: { of: "run" }, step: pitch },
+        travels: { id: "band", by: { of: "run" }, step: "distance" },
         sites: touching([
           {
             id: "pallet",

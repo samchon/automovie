@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPriorityQueueOperations as Queue } from "@automovie/geometry";
+import { AutoMovieGeometryPriorityQueueOperations } from "@automovie/geometry";
 
 import type { ILooseMesh } from "./ILooseMesh";
 import { squared } from "./squared";
@@ -53,7 +53,7 @@ export function measureAlong(
     }
   }
 
-  const heap = Queue.createBinaryMinHeap<IQueueEntry>(
+  const heap = AutoMovieGeometryPriorityQueueOperations.createBinaryMinHeap<IQueueEntry>(
     (a, b) => a.distance < b.distance || (a.distance === b.distance && a.node < b.node),
   );
   for (const seat of seats) {

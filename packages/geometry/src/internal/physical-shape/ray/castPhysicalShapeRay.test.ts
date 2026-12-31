@@ -27,6 +27,14 @@ describe("castPhysicalShapeRay", () => {
     assert.equal(field.reads(), 8);
   });
 
+  it("returns the centre sample and a zero normal when the field has no gradient", () => {
+    const field = ball();
+    const origin = { x: 0, y: 0, z: 0 };
+    const hit = castPhysicalShapeRay(field.read, origin, { x: 1, y: 0, z: 0 }, 1, 1e-5);
+    assert.deepEqual(hit, { point: origin, normal: origin, sample: { distance: -1, at: origin } });
+    assert.equal(field.reads(), 7);
+  });
+
   it("hits at once from inside", () => {
     const hit = castPhysicalShapeRay(ball().read, { x: 0, y: 0.5, z: 0 }, { x: 0, y: 0, z: 1 }, 1, 1e-5)!;
     assert.deepEqual(hit.point, { x: 0, y: 0.5, z: 0 });

@@ -114,6 +114,9 @@ export interface IAutoMovieCompiledModel<
   /** The lines laid again between their ends at every joint value. */
   spans: readonly IAutoMovieCompiledModel.ILine[];
 
+  /** Compiled drawn-only webs anchored to moving links, evaluated per pose on demand (#8841). */
+  readonly webs?: readonly IAutoMovieCompiledModel.IWeb[];
+
   /**
    * The beam every copy of a scattered `pattern` turns on in the wind, by part id:
    * its declared `stem` carrying, as `leaves`, the area of one copy before it
@@ -121,15 +124,46 @@ export interface IAutoMovieCompiledModel<
    */
   stems: Readonly<Record<string, IAutoMovieMotionBranch>>;
 
-  /** The value of each dimension this variant has, in its unit. */
+  /**
+   * Resolved values in their declared units. A part model keeps root names
+   * local and prefixes nested names with their occurrence path and `/`.
+   * Only active occurrences contribute. Omit unresolved dimensions.
+   */
   dimensions: Readonly<Partial<Record<Dimension, number>>>;
 
-  /** Where each dimension came from. */
+  /**
+   * Bands, choices, figure sources and units under the same names as
+   * `dimensions`. Qualify nested axes in both `models` and `figures`.
+   */
   provenance: IAutoMovieCompiledModel.IProvenance<Dimension>;
 }
 
 /** What a compiled model is made of. */
 export namespace IAutoMovieCompiledModel {
+  /** Drawn-only surface anchored to moving links, with no solid, mass or contact (#8841). */
+  export interface IWeb {
+    /** Compiled scene part identifier for this web mesh. */
+    readonly partId: string;
+
+    /** Number of authored lines across the web (at least 2). */
+    readonly rows: number;
+
+    /** Number of places along each line (at least 2). */
+    readonly cols: number;
+
+    /** Whether the last line closes back onto the first line. */
+    readonly closed: boolean;
+
+    /** Whether vertex normals smooth along each line. */
+    readonly smooth: boolean;
+
+    /** Row-major (`r * cols + c`) link-local anchor points. */
+    readonly anchors: readonly {
+      readonly link: string;
+      readonly localPoint: IAutoMovieVector3;
+    }[];
+  }
+
   /** One convex solid shared by appearance, mass and contact. */
   export interface ICell {
     /** Corners in the part's frame, metres. */
@@ -333,6 +367,8 @@ export namespace IAutoMovieCompiledModel {
       clearance?: number;
       axis: IAutoMovieVector3 | null;
       side: IAutoMovieVector3 | null;
+      /** Friction at the surface carried by `at`. Absent, the line slides freely. */
+      drive?: IAutoMovieModelLine.IDrive;
     } | null;
   }
 

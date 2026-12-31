@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieRigAxis,
   IAutoMovieRigJoint,
@@ -42,7 +42,7 @@ export function stateSkinHelper(
   );
   // Slides lie in the parent, and an axis is stated in the frame of the joint.
   const back = (way: IAutoMovieVector3): IAutoMovieVector3 =>
-    Q.rotateVector(Q.inverse(rest.rotation), way);
+    AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(rest.rotation), way);
   return {
     ...joint,
     motion: {

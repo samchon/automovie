@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { MICROPHONE_BUILDS } from "./MICROPHONE_BUILDS";
@@ -123,7 +124,7 @@ export function declareLavalierMicrophone(
         id: "mount",
         shape: {
           type: "strut",
-          radius: { operator: "*", left: build.mount / 2, right: clipThickness },
+          radius: scaled(build.mount, scaled(0.5, clipThickness)),
           from: { part: null, offset: { z: clipThickness } },
           to: { part: null, offset: { z: capsuleZ } },
         },

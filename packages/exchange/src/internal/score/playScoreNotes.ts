@@ -3,24 +3,28 @@ import type {
   IAutoMovieScore,
 } from "@automovie/interface";
 
+import type { IGraceTimingPolicy } from "./IGraceTimingPolicy";
 import type { IScoreDraft } from "./IScoreDraft";
 import { playGraceNotes } from "./playGraceNotes";
 import { playOrnaments } from "./playOrnaments";
 import { prepareScoreTempoMap } from "./prepareScoreTempoMap";
 
 /**
- * Lay the written notes of a score out as they sound, with their grace notes and ornaments.
+ * Lay the written notes of a score out with their format-stated grace notes,
+ * caller-resolved grace notes and ornaments.
  *
  * A score without either comes back as it is. Otherwise a quarter note is divided into at
- * least `FINEST` parts, and each new place goes to the nearest of them. A second takes the
- * default tempo of a MIDI file where the score sets none.
+ * least `FINEST` parts, and each new place goes to the nearest of them. Missing tempos
+ * stay `null` rather than guessing a default pace.
  *
  * @param unsupported Told what the file leaves open, at the tick of the written note.
+ * @param graceTiming Optional caller-supplied policy for unstated grace timing.
  * @returns The notes in ticks of the score, which are whole ticks once multiplied by `scale`.
  */
 export function playScoreNotes(
   { clock, notes, tempos }: IAutoMovieScore,
   unsupported: IAutoMovieDecodedScore.IUnsupported[],
+  graceTiming?: IGraceTimingPolicy,
 ): { notes: readonly IAutoMovieScore.INote[]; scale: number } {
   if (
     clock.type !== "quarter" ||
@@ -39,20 +43,31 @@ export function playScoreNotes(
     ({ track, onset }: IScoreDraft, reason: string): void => {
       unsupported.push({ kind, track, tick: nearest(onset), reason });
     };
-  const nearest = (tick: number): number => Math.round(tick * scale) / scale;
+  const nearest = (tick: number): number => {
+    const whole: number = Math.trunc(tick);
+    return whole + Math.round((tick - whole) * scale) / scale;
+  };
   const drafts: IScoreDraft[] = notes.map((note): IScoreDraft => ({ ...note }));
-  playGraceNotes(
+  const { at, seconds } = prepareScoreTempoMap(ticks, tempos);
+  const fitsEnd = (endTick: number): boolean => {
+    // Ensure terminal grace end ticks remain finite after grid scaling and tempo conversion.
+    if (endTick < Infinity && endTick * scale < Infinity) {
+      const endSec: number | null = seconds(endTick);
+      return endSec === null || endSec < Infinity;
+    }
+    return false;
+  };
+  const placed: IScoreDraft[] = playGraceNotes(
     drafts,
     ticks,
-    (tick): number =>
-      tempos.filter((tempo): boolean => tempo.tick <= tick).at(-1)
-        ?.secondsPerQuarter ?? DEFAULT_QUARTER,
+    (tick): number | null => at(tick)?.secondsPerQuarter ?? null,
     tell("graceNote"),
+    graceTiming,
+    fitsEnd,
   );
-  const { seconds } = prepareScoreTempoMap(ticks, tempos);
   return {
     scale,
-    notes: playOrnaments(drafts, ticks, tell("ornament"))
+    notes: playOrnaments(placed, ticks, tell("ornament"))
       .map((note): IAutoMovieScore.INote => {
         const onset: number = nearest(note.onset);
         const end: number = nearest(note.onset + note.duration);
@@ -78,10 +93,3 @@ export function playScoreNotes(
  * part lasts about a millisecond, the time that MIDI takes to send a note.
  */
 const FINEST: number = 960;
-
-/**
- * Seconds of a quarter note where a score sets no tempo.
- *
- * @reference Standard MIDI Files 1.0, set tempo: 120 quarter notes per minute without one
- */
-const DEFAULT_QUARTER: number = 0.5;

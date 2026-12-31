@@ -1,6 +1,6 @@
 import type {
   IAutoMovieInstantReference,
-  IAutoMovieStagingInterval,
+  IAutoMovieStagingBase,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
@@ -13,8 +13,11 @@ export function leading(
   arrives: AutoMovieMotionWhen | undefined,
   end: IAutoMovieInstantReference | null,
   { at }: IOwnNames,
-): IAutoMovieStagingInterval {
-  return arrives === undefined || arrives === 0
-    ? during(at(name), end)
-    : during(at("begin"), at(name));
+): IAutoMovieStagingBase["during"] {
+  const arrival = at(name);
+  if (arrives === undefined || arrives === 0) return during(arrival, end);
+  const approach = during(at("begin"), arrival);
+  return typeof arrives === "number"
+    ? approach
+    : { ...approach, atCoincidence: { to: end } };
 }

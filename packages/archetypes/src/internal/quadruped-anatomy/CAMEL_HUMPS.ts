@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import type { AutoMovieArchetypeCamel } from "../models/animals/wildlife/AutoMovieArchetypeCamel";
 import { CAMEL_CONSTRUCTION } from "./CAMEL_CONSTRUCTION";
 
 /** The dromedary's one hump, estimated as `CAMEL_CONSTRUCTION`. */

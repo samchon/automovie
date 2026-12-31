@@ -30,11 +30,9 @@ import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readRows } from "./readRows";
 import { readSpeed } from "./readSpeed";
-import {
-  type IPreparedRigidYield,
-  prepareRigidYield,
-  yieldFromPrepared,
-} from "./yieldOfRigid";
+import type { IPreparedRigidYield } from "./IPreparedRigidYield";
+import { prepareRigidYield } from "./prepareRigidYield";
+import { yieldFromPrepared } from "./yieldFromPrepared";
 
 /**
  * Let cords rebound from what is firm, behind the step in which they met it.
@@ -59,7 +57,7 @@ export function reboundCords(
   span: ILooseSpan,
   { state, touches, laps, second, length }: { readonly state: ILooseState; readonly touches: readonly ILooseTouch[]; readonly laps: readonly ILooseLapTouch[]; readonly second: number; readonly length: number },
 ): IRebound | null {
-  const { props: { gravity }, masses, pieces, gives, cords, solids, owners, carriers, movers, rigids, holds, ties, distance } = one;
+  const { props: { gravity }, masses, pieces, gives, solids, owners, carriers, movers, rigids, holds, ties, distance } = one;
   const weight: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
@@ -148,21 +146,10 @@ export function reboundCords(
   }
   const stops: readonly IStop[] = [
     ...touches.map((
-      { pair: { points, solid, cord, rule: { still } }, normal, load: { point: place } },
+      { pair: { points, solid, rule: { still } }, shares = [1], normal, load: { point: place } },
       index,
     ): IStop => {
       const up: readonly number[] = normal.map((value) => -value);
-      let shares: readonly number[] = [1];
-      if (points.length > 1) {
-        const [a, b]: readonly number[] = points;
-        const way: readonly number[] = [0, 1, 2].map((axis) => places[3 * b + axis] - places[3 * a + axis]);
-        const along: number = way.reduce((sum, value, axis) => sum + value * (place[axis] + cords[cord].radius * up[axis] - places[3 * a + axis]), 0);
-        const share: number = Math.min(1, Math.max(0, along / way.reduce((
-          sum,
-          value,
-        ) => sum + value * value, 0)));
-        shares = [1 - share, share];
-      }
       const { rigid } = solids[solid]!;
       const grips: ILooseGrip[] = points.map((point, k) => ({ node: system.points[point], point, share: shares[k], arm: null }));
       if (rigid >= 0)

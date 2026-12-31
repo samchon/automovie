@@ -11,7 +11,7 @@ import type { PhotoDetectorBackend } from "../../../photo/runtime/structures/Pho
 /**
  * Make TensorFlow.js run on a backend.
  *
- * A backend that this worker does not hold or that fails to start is
+ * A backend that the runtime does not hold or that fails to start is
  * reported and never replaced by another.
  *
  * @param backend The backend's name in the TensorFlow.js registry.

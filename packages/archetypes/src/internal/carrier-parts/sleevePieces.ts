@@ -31,17 +31,17 @@ export function sleevePieces(
   const flank = (side: 1 | -1): IObjectPart.IPiece =>
     boxPiece([wall, height, depth], {
       ...more,
-      at: [plus(x, times(0.5 * side, less(width, wall))), y, z],
+      at: [plus(x, times(times(0.5, side), less(width, wall))), y, z],
     });
   const across = (side: 1 | -1): IObjectPart.IPiece =>
     through === "y"
       ? boxPiece([inner, height, wall], {
           ...more,
-          at: [x, y, plus(z, times(0.5 * side, less(depth, wall)))],
+          at: [x, y, plus(z, times(times(0.5, side), less(depth, wall)))],
         })
       : boxPiece([inner, wall, depth], {
           ...more,
-          at: [x, plus(y, times(0.5 * side, less(height, wall))), z],
+          at: [x, plus(y, times(times(0.5, side), less(height, wall))), z],
         });
   return {
     [`${name}Left`]: flank(1),

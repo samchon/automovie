@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentWay } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetypeEscalator } from "../models/architecture/building/AutoMovieArchetypeEscalator";
 
 /** The middle line of the steps from landing to landing, in the direction of the band. */
 export function declareEscalatorWay(

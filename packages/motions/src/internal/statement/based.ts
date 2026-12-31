@@ -1,22 +1,23 @@
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieInstantNamed,
-  IAutoMovieStagingInterval,
+  IAutoMovieStagingBase,
 } from "@automovie/interface";
 
 import type { IAutoMovieMotionBase } from "../../primitives/act/IAutoMovieMotionBase";
 import type { StatementDraft } from "./StatementDraft";
-import { at } from "./at";
+import { clockNumber } from "./clockNumber";
 import { stated } from "./stated";
 import { sum } from "./sum";
 
 /** The poses that are meant on the way to a meeting and at it. */
 export function based(
-  interval: IAutoMovieStagingInterval,
-  { id, offset = 0 }: AutoMovieResolvedNumbers<IAutoMovieInstantNamed>,
+  interval: IAutoMovieStagingBase["during"],
+  moment: AutoMovieResolvedNumbers<IAutoMovieInstantNamed>,
   joints: readonly IAutoMovieMotionBase[],
   tag: string,
 ): readonly StatementDraft[] {
+  const scope: string = moment.id.startsWith("@") ? `${moment.id.split("/", 1)[0]}/` : "";
   return joints.map(
     ({ keys, ...base }: IAutoMovieMotionBase, index: number): StatementDraft =>
       stated({
@@ -24,8 +25,14 @@ export function based(
         type: "base" as const,
         id: `joint${index}${tag}`,
         during: interval,
-        keys: keys.map(({ before, values }: IAutoMovieMotionBase.IKey) => ({
-          at: at(id, sum(offset, { value: before, factor: -1 })),
+        keys: keys.map(({ before, values }: IAutoMovieMotionBase.IKey, order: number) => ({
+          at: {
+            ...moment,
+            offset: sum(moment.offset ?? 0, {
+              value: clockNumber(`${scope}joint${index}${tag}.before${order}`, before),
+              factor: -1,
+            }),
+          },
           values,
         })),
       }),

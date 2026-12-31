@@ -17,7 +17,7 @@ import { FOURS } from "./FOURS";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
 import { goesOn } from "./goesOn";
@@ -87,7 +87,7 @@ function inchworm(): IStagedCase {
         beats: [beat("stood", 1.2, { root: tumbleWay.hipsAt({ x: 0, z: limbs.leg(lands) }, limbs.leg(1)), named: [floorWay.raised("chest", limbs.legs({ x: 0, z: lands }))], sets: "begin" }), beat("kept", 0.4)],
         contacts: SIDES.map((side) => footing(`${side}Heel`, limbs.legs({ z: lands }), { from: "stood", to: null, sets: "begin" })),
       }),
-      covers("crawls", count * STRIDE), ...kneesClear("crawls/end"), ...swings("crawls", count, [["leftPalm", "rightPalm"], ["leftSole", "rightSole"]]), seen.leans("hips", "neck", AXES.up, "rises/stood", { most: 15 }),
+      covers("crawls", count * STRIDE), ...kneesClear("crawls/end"), ...swings("crawls", count, [["leftPalm", "rightPalm"], ["leftSole", "rightSole"]]), bodySeen.leans("hips", "neck", AXES.up, "rises/stood", { most: 15 }),
     ],
   });
 }
@@ -112,7 +112,7 @@ function crabWalks(): IStagedCase {
   return goes("floor-crab-walk", { ...sat, ...down }, [], {
     from: "lifted", count: 1, stride: -STRIDE, bearers, hips: [[0, 0.462, -0.452], [1, 0.462, -0.452 - STRIDE]],
     also: [
-      rollWay.faces("up", ["crawls/begin", "crawls/end"]), covers("crawls", -STRIDE), seen.past("seat", GROUND_TOP, AXES.up, ["crawls/begin", "crawls/end"], { least: limbs.leg(0.054) }),
+      rollWay.faces("up", ["crawls/begin", "crawls/end"]), covers("crawls", -STRIDE), bodySeen.past("seat", GROUND_TOP, AXES.up, ["crawls/begin", "crawls/end"], { least: limbs.leg(0.054) }),
       ...swings("crawls", 1, [["leftPalm", "rightSole"], ["rightPalm", "leftSole"]]),
     ],
   });
@@ -188,21 +188,21 @@ function onHandsAndFeet(back: number, phase: (side: AutoMovieBodySide, hand: boo
 
 /** The hips go some legs ahead while the act lasts. */
 function covers(act: string, legs: number): IAutoMovieStagingStatement {
-  return seen.moved("hips", `${act}/begin`, `${act}/end`, { least: limbs.leg(legs - 0.053), most: limbs.leg(legs + 0.053) }, AXES.ahead);
+  return bodySeen.moved("hips", `${act}/begin`, `${act}/end`, { least: limbs.leg(legs - 0.053), most: limbs.leg(legs + 0.053) }, AXES.ahead);
 }
 
 function kneesClear(until: string): readonly IAutoMovieStagingStatement[] {
-  return SIDES.map((side) => seen.past(`${side}Knee`, GROUND_TOP, AXES.up, ["crawls/begin", until], { least: limbs.leg(0.022) }));
+  return SIDES.map((side) => bodySeen.past(`${side}Knee`, GROUND_TOP, AXES.up, ["crawls/begin", until], { least: limbs.leg(0.022) }));
 }
 
 /** Every limb goes a stride in each pass, first the ones and then the others. */
 function swings(act: string, count: number, [first, second]: readonly [readonly string[], readonly string[]]): readonly IAutoMovieStagingStatement[] {
   const swung = (part: string, within: IAutoMovieStagingBound): IAutoMovieStagingStatement =>
-    seen.moved(part, `${act}/begin`, at(`${act}/begin`, PERIOD / 2), within);
+    bodySeen.moved(part, `${act}/begin`, at(`${act}/begin`, PERIOD / 2), within);
   // As the first ones have landed for the first time, the second ones have not left yet.
   return [
     ...second.map((part) => swung(part, { most: limbs.leg(0.053) })), ...first.map((part) => swung(part, { least: limbs.leg(STRIDE - 0.053) })),
-    ...[...first, ...second].map((part) => seen.moved(part, `${act}/begin`, `${act}/end`, { least: limbs.leg(count * STRIDE - 0.053), most: limbs.leg(count * STRIDE + 0.053) })),
+    ...[...first, ...second].map((part) => bodySeen.moved(part, `${act}/begin`, `${act}/end`, { least: limbs.leg(count * STRIDE - 0.053), most: limbs.leg(count * STRIDE + 0.053) })),
   ];
 }
 

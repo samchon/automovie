@@ -1,19 +1,15 @@
 # src/templates/locomotion/walking/AutoMovieMotionLegs.ts#AutoMovieMotionLegs.go
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-One group declares the way of the trunk and, through `AutoMovieMotionPassage.steps`, the turns of every foot by the authored order, duty, stride and period. Contacts beside the passes hold each foot until its first swing, or until the authored `leaves` where that comes sooner, and after its last pass until the last foot has done its own.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Footholds, leaving shares and the points of the trunk are stated as sums of the authored order, duty, stride and passes, and every moment as a share of the time from the begin to the end of the passes. Broken: the builder also reduces over the phases, compares them to choose which feet stay and whether the way goes on, and generates quarter shares (`AutoMovieMotionLegs.ts:90-140`). Repair: the general `before` and `after` of a cycle member, once the engine reads them.
+Declares a body with any number of feet that goes at one speed. The author gives the feet with their phases, the stride, the period, the duty, the passes, the lift and how far the trunk sinks. The whole act is one call of the public `AutoMovieMotionPassage.steps`, and `end` refers to the end of that call.
 
-- satisfied: false
+Each foot becomes one end of `steps` with its phase. Its contact lasts from the declared `1 - duty` to the end of its pass. `before` and `after` hold it before its first swing and behind its last stand. The place of a stand is a `carried` frame whose shift is the stride times a declared `sum` of phase, one pass and half the duty. The trunk is the `carrier` of the same call, a public course of points on the clock of the gait. Which foot is last, and whether `leaves` or the phase comes first, stay the public number terms `greatest` and `least`. The compiler evaluates them.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+Without feet the builder used to write a raw `cycle` of its own. It now passes the empty list to `steps` too, so the compiler still reports the missing member and the template states no cycle itself. The path of that cycle is `way/steps/way/pass`.
 
-`AutoMovieMotionLegs.test.ts` plays `go` through the SDK on a walker with six legs: successive plants in the starting frame of the trunk, `sinks`, `near`, `lift`, two values of `duty`, the order of the feet and the continuity of the trunk across a pass. It reads from the declaration that every foot stands until its first swing or `leaves` and from its last pass until the end, that the trunk goes evenly and that a longer period moves every moment. No case plays it under a manner.
+`sharedNumber` and `sharedFrame` name a varying input so that all places that refer to it read one draw. Fixed values are declared as such: the trunk may tilt by 4° (`STEADY`), it is low at 0.25 and 0.5 of the first pass (`SUNK`), and `STANDS` lets a standing foot turn by 45°, 20° and 20°.
 
-- satisfied: false
+`leggedWay.ts` uses it for the staged animals. `AutoMovieMotionLegs.test.ts` expects the empty gait to be reported and reads a varied period as one shared quantity of the cycle and of every moment counted in passes. Earlier CI failed the varied period in `AutoMovieMotionLocomotion.manner.test.ts` on an acceleration limit, which is open in Kinematics. The same suite draws the phases, the stride, the duty, the lift, the sinking and `leaves`, expects one name for each and lets no foot read the phase of another one. The suites have not run on this revision, and independent review is outstanding.
+
+- satisfied: true

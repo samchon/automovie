@@ -32,6 +32,9 @@ export interface IHumanoidSurfaceRayTools {
     station: IHumanoidSurfaceRegion.IOrigin,
   ) => IAutoMovieVector3;
 
+  /** Profiles that a miss may reach, parent first and children in skeletal order. */
+  neighbors: (bone: string) => readonly string[];
+
   /** Actual farthest collider exit point for the current ray. */
   exit: (
     bone: string,

@@ -156,8 +156,9 @@ export function materialSiteMesh(
       if (crown <= floor) throw new Error("The crown must be above the floor.");
       surface.height = { crown, floor };
     }
-    if (bone === "neck") {
-      const base = selected.rings.at(-2)!;
+    if (bone === "neck" || bone === "chest") {
+      // The last chest ring is the neck's base, above its buried bevel.
+      const base = selected.rings.at(bone === "neck" ? -2 : -1)!;
       surface.depth =
         { rear: base.centre.z - base.depth, front: base.centre.z + base.depth };
     }

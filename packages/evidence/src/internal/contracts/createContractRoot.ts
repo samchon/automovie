@@ -12,18 +12,20 @@ import { createContractDirectory } from "./createContractDirectory";
  *
  * The same local Markdown bytes are both pre-draft instructions and later
  * evidence targets. Config constructs the graph but owns no document mirror.
- * Parameter contracts: The production location and optional shared tree; read, not
- * retained.
- * Parameter scope: The contract family the reference addresses.
- * Returns: The `/`-separated root relative to the production's configuration
- * directory.
+ * Resolve the directory on the first lookup. Only an installed contract
+ * needs the portable Markdown root.
  */
 export function createContractRoot(
   contracts: IContractLocation,
-  scope: "shared" | "language" | "work",
-): string {
-  return createReferenceRoot(
-    contracts.location,
-    createContractDirectory(contracts, scope),
-  );
+  scope: "shared" | "local",
+) {
+  const directory = createContractDirectory(contracts, scope);
+  const { location } = contracts;
+  let root: string | undefined;
+  return {
+    directory,
+    get root(): string {
+      return (root ??= createReferenceRoot(location, directory));
+    },
+  };
 }

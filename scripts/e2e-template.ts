@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
+import { createRequire, findPackageJSON } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 
 import { packedEntryErrors } from "@automovie/config/packed-entry-errors";
 import { sdkArchiveErrors } from "@automovie/config/sdk-archive";
+import { installedConsumerErrors } from "@automovie/config/sdk-consumer";
 
 type IPackageManifest = Parameters<typeof sdkArchiveErrors>[0] & { private?: boolean };
 
@@ -25,6 +27,7 @@ function main(): void {
       path.join(workspace, "packages"),
       path.join(temporary, "tarballs"),
     );
+    checkIsolatedDeclarations(temporary, archives);
     const overrides: string = workspaceOverrides(archives);
     checkStandaloneLauncher(path.join(temporary, "launcher"), archives);
     const production: string = path.join(temporary, "production");
@@ -33,11 +36,149 @@ function main(): void {
     // Keep the generated catalogs and bind only their package resolution.
     fs.appendFileSync(path.join(production, "pnpm-workspace.yaml"), overrides);
     pnpm(production, ["install", "--no-frozen-lockfile"]);
+    checkInstalledConsumer(workspace, production, archives);
     pnpm(production, ["run", "build"]);
+    // Compile migrated vehicle and garment imports from the packed root entry.
+    fs.writeFileSync(path.join(production, "src", "archetypeEntries.ts"), `
+import { AutoMovieArchetypeCart, AutoMovieArchetypeShirt } from "@automovie/archetypes";
+
+export function outfit(input: AutoMovieArchetypeShirt.IDraft) {
+  return [AutoMovieArchetypeCart.part({ kind: "cart" }), AutoMovieArchetypeShirt.draft(undefined, input)];
+}
+`);
     pnpm(production, ["run", "lint"]);
   } finally {
     fs.rmSync(temporary, { recursive: true });
   }
+}
+
+/** Exercise each public root before installing a scaffold that supplies both. */
+function checkIsolatedDeclarations(
+  temporary: string,
+  archives: ReadonlyMap<string, string>,
+): void {
+  const examples: Record<string, string> = {
+    archetypes: `
+import { AutoMovieArchetypeCart } from "@automovie/archetypes";
+
+const cart = AutoMovieArchetypeCart.part({ kind: "cart" });
+if (cart.type !== "assembly" || !cart.uses[cart.base])
+  throw new Error("The cart has no base part");
+`,
+    environments: `
+import { AutoMovieEnvironmentOpening } from "@automovie/environments";
+
+const door = AutoMovieEnvironmentOpening.betweenRooms({
+  id: "entry", kind: "passage", from: "hall", to: "studio", width: 1, height: 2,
+});
+if (door.wall.from !== "hall" || door.wall.to !== "studio" ||
+    door.fill.type !== "void" || door.fill.width !== 1 || door.fill.height !== 2)
+  throw new Error("The passage does not join the requested rooms");
+`,
+  };
+  const shared: string = "@automovie/interface";
+  const contract: string | undefined = archives.get(shared);
+  assert.ok(contract, "Missing packed Interface");
+  const compiler: string = path.resolve("node_modules/typescript/bin/tsc");
+  const failures: Error[] = [];
+  for (const [folder, example] of Object.entries(examples)) {
+    const name: string = "@automovie/" + folder;
+    const directory: string = path.join(temporary, folder);
+    try {
+      const archive: string | undefined = archives.get(name);
+      assert.ok(archive, "Missing archive " + name);
+      fs.mkdirSync(directory);
+      const manifest: string = path.join(directory, "package.json");
+      fs.writeFileSync(manifest, JSON.stringify({ private: true, dependencies: { [name]: archive } }));
+      fs.writeFileSync(path.join(directory, "pnpm-workspace.yaml"),
+        "autoInstallPeers: false\nhoist: false\nnodeLinker: isolated\n" +
+        workspaceOverrides(new Map([[shared, contract]])));
+      pnpm(directory, ["install", "--offline", "--ignore-scripts", "--no-frozen-lockfile"]);
+
+      const entry: string = createRequire(manifest).resolve(name);
+      const owner: NodeJS.Require = createRequire(entry);
+      assert.deepEqual(Object.keys(owner(name + "/package.json").dependencies ?? {}), [shared]);
+      for (const file of [entry, owner.resolve(shared)])
+        assert.ok(fs.realpathSync(file).startsWith(directory + path.sep), "External resolution: " + file);
+      for (const other of [...archives.keys(), "@automovie/config"])
+        if (other !== name && other !== shared)
+          assert.throws(() => owner.resolve(other), { code: "MODULE_NOT_FOUND" }, other);
+
+      // Use the checkout's compiler only as a tool. Resolve and check all
+      // declaration imports from the isolated installation, including type-only ones.
+      fs.writeFileSync(path.join(directory, "example.mts"), example);
+      for (const args of [
+        [compiler, "--strict", "--skipLibCheck", "false", "--noEmitOnError",
+          "--target", "esnext", "--module", "esnext", "--moduleResolution", "bundler", "example.mts"],
+        ["example.mjs"],
+      ]) {
+        const result: ReturnType<typeof spawnSync> = spawnSync(process.execPath, ["--no-global-search-paths", ...args], {
+          cwd: directory, stdio: "inherit",
+        });
+        if (result.error) throw result.error;
+        assert.equal(result.status, 0, args[0]);
+      }
+      console.log("Compiled and ran isolated consumer of " + name);
+    } catch (cause) {
+      failures.push(new Error("Isolated consumer failed for " + name, { cause }));
+    }
+  }
+  if (failures.length) throw new AggregateError(failures, "Packed declaration checks failed");
+}
+
+/** Resolve public entries from the production and dependencies from their installed owner. */
+function checkInstalledConsumer(
+  workspace: string,
+  production: string,
+  archives: ReadonlyMap<string, string>,
+): void {
+  const scaffold: string = path.join(workspace, "packages/cli/scaffold/production");
+  const read = (folder: string, file: string): string =>
+    fs.readFileSync(path.join(folder, file), "utf8");
+  const manifest = JSON.parse(read(scaffold, "package.json"));
+  const consumer = JSON.parse(read(production, "package.json"));
+  const base: string = path.join(production, "package.json");
+  const sdkNames = (dependencies: Record<string, string> = {}): string[] =>
+    Object.keys(dependencies).filter((name) => name === "automovie" || name.startsWith("@automovie/")).sort();
+  const names = sdkNames({ ...manifest.dependencies, ...manifest.devDependencies });
+  assert.deepEqual(sdkNames({ ...consumer.dependencies, ...consumer.devDependencies }), names);
+  assert.deepEqual(consumer.scripts, manifest.scripts);
+  const members: Parameters<typeof installedConsumerErrors>[0][number][] = [];
+  const queue = new Map(names.map((name) => [name, base]));
+  for (const [name, parent] of queue) {
+    assert.ok(archives.has(name), "Missing SDK archive " + name);
+    const source = JSON.parse(read(path.join(workspace, "packages",
+      name === "automovie" ? "cli" : name.slice("@automovie/".length)), "package.json"));
+    // Compiler does not expose package.json as a public entry.
+    const located = findPackageJSON(name, parent);
+    assert.ok(located, name);
+    const file: string = fs.realpathSync(located);
+    const load = createRequire(parent);
+    const folder: string = path.dirname(file);
+    const installed = JSON.parse(read(folder, "package.json"));
+    const resolved: Record<string, string> = {};
+    for (const [key, entry] of Object.entries(installed.exports as IPackageManifest["publishConfig"]["exports"])) {
+      if (typeof entry === "string") continue;
+      const specifier: string = name + key.slice(1);
+      resolved[specifier] = path.relative(folder, load.resolve(specifier)).split(path.sep).join("/");
+      if (entry.types && fs.existsSync(path.join(folder, entry.types)))
+        resolved[specifier + "#types"] = entry.types.replace(/^\.\//u, "");
+    }
+    if (installed.bin?.automovie && fs.existsSync(path.join(folder, installed.bin.automovie)))
+      resolved["bin"] = installed.bin.automovie;
+    const local = createRequire(file);
+    const dependencies = sdkNames(installed.dependencies).filter((dependency) =>
+      fs.existsSync(local.resolve(dependency)));
+    for (const dependency of dependencies)
+      if (!queue.has(dependency)) queue.set(dependency, file);
+    members.push({ source, installed, resolved, dependencies, expected: sdkNames(source.dependencies) });
+  }
+  assert.deepEqual(installedConsumerErrors(members, {
+    source: read(scaffold, "evidence.config.ts"),
+    installed: read(production, "evidence.config.ts"),
+    guide: read(production, ".agents/skills/production/SKILL.md"),
+    citations: read(production, ".agents/skills/production/citations.md"),
+  }), []);
 }
 
 /** Check the launcher tarball outside every SDK dependency tree. */

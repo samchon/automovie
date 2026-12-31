@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
@@ -24,21 +24,21 @@ export function listCurveKnots(
     first = 1;
     while (first < high) {
       const middle: number = Math.floor((first + high) / 2);
-      if (Cubic.curveKnotSecond(times, last, middle) < from) first = middle + 1;
+      if (AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, last, middle) < from) first = middle + 1;
       else high = middle;
     }
   }
   for (let pass: number = first; pass < count; ++pass) {
     let knot: number = repeatStart || pass === 0 ? 0 : 1;
     if (knot > last) break;
-    const start: number = Cubic.curveKnotSecond(times, knot, pass);
+    const start: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, knot, pass);
     if (start > to) break;
     if (start < from) {
       let high: number = times.length;
       ++knot;
       while (knot < high) {
         const middle: number = Math.floor((knot + high) / 2);
-        if (Cubic.curveKnotSecond(times, middle, pass) < from)
+        if (AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, middle, pass) < from)
           knot = middle + 1;
         else high = middle;
       }
@@ -47,7 +47,7 @@ export function listCurveKnots(
       ++knot;
     }
     for (; knot <= last; ++knot) {
-      const second: number = Cubic.curveKnotSecond(times, knot, pass);
+      const second: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, knot, pass);
       if (second > to) break;
       seconds.push(second);
     }

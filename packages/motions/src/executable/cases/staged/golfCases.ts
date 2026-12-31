@@ -14,7 +14,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { hitAct } from "./hitAct";
@@ -51,8 +51,8 @@ function drive(): IStagedCase {
       }),
       // The trunk stays bent over the ball while it turns.
       bodyWish.goes("the trunk is bent", "a", "chest", { at: at("hit/contact"), from: at("hit/turn") }, { z: 0.1 }), bodyWish.goes("the hips are behind", "a", undefined, { at: at("hit/contact"), from: at("hit/turn") }, { z: -0.13 }),
-      seen.past(FACE, "crown", AXES.up, "hit/turn", { least: limbs.metre(0.1) }), seen.past(FACE, "crown", AXES.up, "hit/finish", { least: limbs.metre(0.1) }), seen.past(FACE, "sternum", AXES.left, "hit/turn", { most: limbs.metre(-0.5) }), seen.past(FACE, "sternum", AXES.left, "hit/finish", { least: limbs.metre(0.5) }),
-      seen.past("crown", "hips", AXES.ahead, "hit/contact", { least: limbs.leg(0.216) }), ...onGrass(), metBy(["club"], ["tee"], { type: "pass" }), metBy(["ball"], ["tee"], { type: "solid" }),
+      bodySeen.past(FACE, "crown", AXES.up, "hit/turn", { least: limbs.metre(0.1) }), bodySeen.past(FACE, "crown", AXES.up, "hit/finish", { least: limbs.metre(0.1) }), bodySeen.past(FACE, "sternum", AXES.left, "hit/turn", { most: limbs.metre(-0.5) }), bodySeen.past(FACE, "sternum", AXES.left, "hit/finish", { least: limbs.metre(0.5) }),
+      bodySeen.past("crown", "hips", AXES.ahead, "hit/contact", { least: limbs.leg(0.216) }), ...onGrass(), metBy(["club"], ["tee"], { type: "pass" }), metBy(["ball"], ["tee"], { type: "solid" }),
     ],
   });
 }
@@ -69,7 +69,7 @@ function putt(): IStagedCase {
         stands: { part: GRIP, turns: [held(v(0.93, -0.35, 0), v(-0.35, -0.93, 0.1)), held(v(1, 0, 0), v(0, -0.995, 0.1)), held(v(0.93, 0.35, 0), v(0.35, -0.93, 0.1))] },
         chest: [-8, 0, 8], leaves: 1.4, preparation: 0.5, delivery: 0.32, finish: 0.35,
       }),
-      seen.moved(FACE, "hit/turn", "hit/contact", { least: limbs.metre(0.1), most: limbs.metre(0.4) }), seen.past(FACE, GROUND_TOP, AXES.up, ["hit/turn", "hit/finish"], { most: 0.2 }), seen.past("crown", "hips", AXES.ahead, "hit/contact", { least: limbs.leg(0.269) }), ...onGrass(),
+      bodySeen.moved(FACE, "hit/turn", "hit/contact", { least: limbs.metre(0.1), most: limbs.metre(0.4) }), bodySeen.past(FACE, GROUND_TOP, AXES.up, ["hit/turn", "hit/finish"], { most: 0.2 }), bodySeen.past("crown", "hips", AXES.ahead, "hit/contact", { least: limbs.leg(0.269) }), ...onGrass(),
     ],
   });
 }
@@ -82,10 +82,10 @@ function address(): IStagedCase {
     seconds: 3.6, persons: [{ id: "a", moves: true }], things: () => [clubOf("driver")],
     does: () => [
       ...stands({ ...BALL, x: behind.x + ballAct.RADIUS.golf }), propAct.leads("waggles", at("goes/over"), FACE, [back, there, back, there], propAct.ANYHOW),
-      ...["goes/over", "waggles/arrival1", "waggles/arrival3"].map((when) => seen.apart(FACE, bodyWish.spot("a", behind), when, { most: 0.05 })), ...["waggles/arrival0", "waggles/arrival2"].map((when) => seen.moved(FACE, "goes/over", when, { most: limbs.metre(-0.1) }, AXES.left)),
+      ...["goes/over", "waggles/arrival1", "waggles/arrival3"].map((when) => bodySeen.apart(FACE, bodyWish.spot("a", behind), when, { most: 0.05 })), ...["waggles/arrival0", "waggles/arrival2"].map((when) => bodySeen.moved(FACE, "goes/over", when, { most: limbs.metre(-0.1) }, AXES.left)),
       // The hands hang under the shoulders of a trunk that leans by 25 to 45 degrees.
-      seen.leans("hips", "neck", AXES.up, "goes/over", { least: 25, most: 45 }), ...SIDES.map((side) => seen.past(`${side}Hand`, `${side}UpperArm`, AXES.ahead, "goes/over", { least: limbs.arm(-0.172), most: limbs.arm(0.258) })),
-      seen.past("leftSole", "rightSole", AXES.left, "goes/plants", { least: limbs.leg(0.441), most: limbs.leg(0.505) }), ...onGrass(),
+      bodySeen.leans("hips", "neck", AXES.up, "goes/over", { least: 25, most: 45 }), ...SIDES.map((side) => bodySeen.past(`${side}Hand`, `${side}UpperArm`, AXES.ahead, "goes/over", { least: limbs.arm(-0.172), most: limbs.arm(0.258) })),
+      bodySeen.past("leftSole", "rightSole", AXES.left, "goes/plants", { least: limbs.leg(0.441), most: limbs.leg(0.505) }), ...onGrass(),
     ],
   });
 }

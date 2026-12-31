@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
+import type { AutoMovieArchetypeHammock } from "../models/props/household/AutoMovieArchetypeHammock";
 
 /** The build of a hammock. The sizes are estimates that an author can state over. */
 export const HAMMOCK_BUILD: AutoMovieArchetypeHammock.IBuild = {

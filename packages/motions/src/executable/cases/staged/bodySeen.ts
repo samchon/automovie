@@ -60,7 +60,12 @@ export namespace bodySeen {
   }
 
   function nameOf(part: IPart): string {
-    return typeof part === "string" ? part : part.type === "body" ? [part.body, part.frame ?? "root"].join(" ") : part.type === "held" ? `the place of ${nameOf(part.frame)}` : part.type === "offset" ? `beside ${nameOf(part.from)}` : part.type;
+    if (typeof part !== "string" && part.type === "carried" && part.frame.type === "world")
+      return `beside ${nameOf(part.to)}`;
+    if (typeof part === "string") return part;
+    // A garment site includes its layer path. Only the condition's id needs a single segment.
+    if (part.type === "body") return [part.body, part.frame ?? "root"].join(" ").replaceAll("/", " ");
+    return part.type === "held" ? `the place of ${nameOf(part.frame)}` : part.type === "offset" ? `beside ${nameOf(part.from)}` : part.type;
   }
 
   function alongOf({ x, y, z }: IAutoMovieVector3): string {

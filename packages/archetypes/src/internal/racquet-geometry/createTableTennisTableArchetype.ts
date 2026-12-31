@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
+import type { AutoMovieArchetypeTableTennisTable } from "../models/sport/court/AutoMovieArchetypeTableTennisTable";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { TABLE_TENNIS_TABLE_REFERENCE } from "./TABLE_TENNIS_TABLE_REFERENCE";

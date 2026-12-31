@@ -1,17 +1,21 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
+import type { AutoMovieArchetypeLongCane } from "../models/props/equipment/AutoMovieArchetypeLongCane";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { scaled } from "../authored-measures/scaled";
 import { LONG_CANE_DRESS } from "../handheld-accessories/LONG_CANE_DRESS";
+import { LONG_CANE_FOOT } from "../handheld-accessories/LONG_CANE_FOOT";
+import { LONG_CANE_SPAN } from "../handheld-accessories/LONG_CANE_SPAN";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { bodyGrip } from "../object-parts/bodyGrip";
-import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
+import { TUBE_BORE } from "./TUBE_BORE";
 import { cappedSleeve } from "./cappedSleeve";
+import { declareTubularAid } from "./declareTubularAid";
+import { roundGrip } from "./roundGrip";
 
 type Measure = IObjectPart.Measure;
 
@@ -35,16 +39,17 @@ export function declareLongCanePart(
   params: AutoMovieArchetypeLongCane.IPartParams,
   reference: typeof AutoMovieArchetypeLongCane.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const { size, kg } = ownSizes({ ...reference, foot: 0.25 }, params, [params.tubeWall]);
+  const { size, kg } = ownSizes({ ...reference, foot: LONG_CANE_FOOT }, params, [params.tubeWall]);
   const { length, gripLength, foot } = size;
   const tube: Measure = times(0.5, size.diameter);
   const palm: Measure = times(0.5, size.gripDiameter);
-  const bore: Measure = less(tube, params.tubeWall ?? WALL);
+  const tubeWall: Measure = params.tubeWall ?? WALL;
+  const bore: Measure = less(tube, tubeWall);
   const [low, next, ...rest] = TIP.map(([up, out]) => ({
     y: times(up, tube),
     radius: times(out, tube),
   }));
-  const ferrule: Measure = times(TIP[TIP.length - 1]![0], tube);
+  const ferrule: Measure = times(TIP.at(-1)![0], tube);
   const grip: IObjectPart.Point = [0, less(length, times(0.5, gripLength)), 0];
   const between = (from: Measure, to: Measure): IObjectPart.IPiece =>
     rodPiece(tube, less(to, from), {
@@ -52,7 +57,30 @@ export function declareLongCanePart(
       bore,
       at: [0, times(0.5, plus(from, to)), 0],
     });
-  return declareObjectPart({
+  return declareTubularAid("longCane", {
+    length, foot, gripLength, tubeWall, diameter: size.diameter, gripDiameter: size.gripDiameter,
+  }, [
+    TUBE_BORE,
+    LONG_CANE_SPAN,
+    {
+      terms: { foot: 1, diameter: scaled<never>(-0.5, TIP.at(-1)![0]) },
+      minimum: 0,
+      open: "minimum",
+      reason: "The lower tube starts above the ferrule.",
+    },
+    {
+      terms: { gripDiameter: 1, diameter: -1 },
+      minimum: 0,
+      open: "minimum",
+      reason: "The sleeve has a wall around the shaft.",
+    },
+    {
+      terms: { gripLength: 1, diameter: -0.5 },
+      minimum: 0,
+      open: "minimum",
+      reason: "The grip has room for the shaft below its cap.",
+    },
+  ], {
     kg,
     pieces: dressPieces(
       {
@@ -72,7 +100,7 @@ export function declareLongCanePart(
       LONG_CANE_DRESS,
     ),
     sites: {
-      grip: bodyGrip(grip, "y+z", gripLength, palm, { matter: "rubber" }),
+      grip: roundGrip(grip, "y+z", gripLength, palm, { matter: "rubber" }),
       tip: {
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
         surface: { type: "round", radius: times(TIP[0][1], tube) },

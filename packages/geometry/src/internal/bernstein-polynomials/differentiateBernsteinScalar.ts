@@ -3,12 +3,14 @@ export function differentiateBernsteinScalar(
   c: readonly number[],
   scale: number = 1,
 ): number[] {
-  return c.length === 1
-    ? [0]
-    : c
-        .slice(1)
-        .map(
-          (p: number, i: number): number =>
-            (p - c[i]!) * (c.length - 1) * scale,
-        );
+  const degree: number = c.length - 1;
+  if (degree === 0) return [0];
+  const out: number[] = new Array<number>(degree);
+  let previous: number = c[0]!;
+  for (let i: number = 0; i < degree; ++i) {
+    const current: number = c[i + 1]!;
+    out[i] = (current - previous) * degree * scale;
+    previous = current;
+  }
+  return out;
 }

@@ -1,4 +1,4 @@
-import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./archetypeFamilyCompiler";
 import type { IArchetypeFamily } from "./IArchetypeFamily";
 import { explainArchetypeFaults } from "./explainArchetypeFaults";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
@@ -12,9 +12,9 @@ export function inspectArchetypeFamilyDefault(
   family: IArchetypeFamily,
   seed: number,
 ): string[] {
-  const built = compiler.model.compile(family.create(undefined, seed));
+  const built = archetypeFamilyCompiler.model.compile(family.create(undefined, seed));
   return built.success
-    ? inspectArchetypeModel(compiler, built.value).map(
+    ? inspectArchetypeModel(archetypeFamilyCompiler, built.value).map(
         (finding: string): string => `seed ${seed}: ${finding}`,
       )
     : [`seed ${seed} is faulty: ${explainArchetypeFaults(built)}`];

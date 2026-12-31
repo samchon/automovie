@@ -44,6 +44,11 @@ import { searchRelationWorst } from "./searchRelationWorst";
  * A relation holds when no more is missing than the coordinates of both things
  * can part by rounding.
  *
+ * A follower stands where its leaders take it, by the couplings that `modelState` applies.
+ * One that is only pushed is read at the ends of its room beside that place and between them.
+ * Where that room has no end or no pose can state it, or a leader has no last place, a warning
+ * says that the relation is not read there.
+ *
  * @param indices Ordinals of the relations in the declaration, where some were dropped.
  */
 export function checkModelRelations(
@@ -68,6 +73,8 @@ export function checkModelRelations(
     mirrors,
   );
   const things: Map<string, { readonly thing: IRelationThing; readonly reach: number }> = new Map();
+  /** The relations and coordinates already warned of, since one relation compares many pairs. */
+  const unread: Set<string> = new Set();
   for (const [i, relation] of relations.entries()) {
     const index: number = indices?.[i] ?? i;
     try {
@@ -309,6 +316,10 @@ export function checkModelRelations(
   ): void {
     const near: number = weldDistance(maxReach);
     let worst: { readonly miss: IRelationMiss; readonly at: IAutoMovieModelReader.IState } | undefined;
+    /** What each driver takes at rest. A stated pose tells every coordinate that is not zero. */
+    const rests: Map<string, readonly number[]> = new Map();
+    /** The pushed followers that stand beside their leader there, which are always told. */
+    const beside: Set<string> = new Set();
     if (poses?.length) {
       const measure = prepareMeasure();
       const states: readonly IAutoMovieModelReader.IState[] = poses.map(
@@ -345,11 +356,17 @@ export function checkModelRelations(
         },
         upperBound,
       );
+      for (const { id, restRow, beside: apart } of activeDrivers)
+        if (!apart) rests.set(id, restRow);
+        else if ((worst?.at[id]?.[0] ?? 0) !== 0) beside.add(id);
+      if (worst) worst = { miss: worst.miss, at: kinematics.stateOf(worst.at) };
+      for (const place of kinematics.collectUnread(a, b)) tellUnread(place, index);
     }
     if (!worst) return;
     const { miss, at } = worst;
     if (miss.missing <= near) return;
-    const turned: readonly string[] = Object.entries(at).filter(([, row]) => row.some(Boolean))
+    const turned: readonly string[] = Object.entries(at)
+      .filter(([id, row]) => beside.has(id) || row.some((value, axis) => value !== (rests.get(id)?.[axis] ?? 0)))
       .map(([id, row]) => `${id} at ${row.join(", ")}`);
     const target: string = type === "clear"
       ? b
@@ -362,6 +379,24 @@ export function checkModelRelations(
       `${a.name} ${miss.reason} ${target} ${turned.length ? `with ${turned.join(" and ")}` : "at rest"}, ` +
         `so ${relationMetres(miss.missing)} is missing.`,
       "Change the dimensions that size or place these two by the missing distance."));
+  }
+
+  /** Warn once for each relation and coordinate of places that no pose of the search reaches. */
+  function tellUnread(place: IRelationKinematics.IUnread, index: number): void {
+    const key: string = `${index}\0${place.id}`;
+    if (unread.has(key)) return;
+    unread.add(key);
+    const path: readonly (string | number)[] = ["relations", index];
+    if (place.type === "unranged")
+      issues.warn("model.relation", "missing", path,
+        `${place.id} states no range, so the relation is not read over its whole travel.`, place.id,
+        `State the range of ${place.id}, or the poses at which the relation holds.`);
+    else
+      issues.warn("model.relation", "undecided", path,
+        `${place.id} may run ahead of ${place.leader}, and the relation is read only where ${place.leader} takes it.`, place.id,
+        place.stated
+          ? `State the range of ${place.id}, or poses with both ${place.leader} and ${place.id}, to read the relation where it runs ahead.`
+          : `Measure the places of ${place.id} ahead of ${place.leader} apart from this relation, because no pose states them.`);
   }
 }
 

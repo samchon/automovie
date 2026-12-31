@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
+import type { AutoMovieArchetypeHeavyBag } from "../models/gym/AutoMovieArchetypeHeavyBag";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Project } from "typescript/sync";
 
 import { readSdkProject } from "../program/readSdkProject.ts";
+import type { ISdkManifest } from "../surface/ISdkManifest";
 import type { ISdkPackage } from "../surface/ISdkPackage";
 import { readSdkPackage } from "../surface/readSdkPackage.ts";
 import type { IWorkspaceMember } from "../workspace/IWorkspaceMember";
@@ -13,30 +14,32 @@ import { unusedByPackage } from "./unusedByPackage.ts";
 /** Print the public names of the packages that nothing outside their package uses. */
 export function reportUnusedNames(args: readonly string[]): void {
   const root: string = process.cwd();
-  const members: readonly IWorkspaceMember[] = readWorkspaceMembers(root);
+  const parsed = new Map<string, ISdkManifest>();
+  const members = readWorkspaceMembers(root, parsed);
   const published: readonly IWorkspaceMember[] = members.filter(
     (member: IWorkspaceMember): boolean => !member.private,
   );
-  const findMember = (arg: string): IWorkspaceMember | undefined =>
-    published.find(
-      (member: IWorkspaceMember): boolean =>
-        member.folder === arg || path.posix.basename(member.folder) === arg,
-    );
-  const unknown: string | undefined = args.find(
-    (arg: string): boolean => findMember(arg) === undefined,
-  );
-  if (unknown !== undefined) throw new Error(`No published package ${unknown}`);
-  const asked: readonly IWorkspaceMember[] = args.length
-    ? args.map((arg: string): IWorkspaceMember => findMember(arg)!)
-    : published;
+  const asked = new Set<string>();
+  if (args.length === 0) {
+    for (const { folder } of published) asked.add(folder);
+  } else {
+    const aliases = new Map<string, string>();
+    for (const { folder } of published) {
+      const name = path.posix.basename(folder);
+      if (!aliases.has(folder)) aliases.set(folder, folder);
+      if (!aliases.has(name)) aliases.set(name, folder);
+    }
+    for (const arg of args) {
+      const folder = aliases.get(arg);
+      if (folder === undefined) throw new Error(`No published package ${arg}`);
+      asked.add(folder);
+    }
+  }
 
   const manifests: ReadonlyMap<string, ISdkPackage> = new Map(
     published.map((member: IWorkspaceMember): [string, ISdkPackage] => [
       member.folder,
-      readSdkPackage(
-        false,
-        fs.readFileSync(path.join(root, member.folder, "package.json"), "utf8"),
-      ),
+      readSdkPackage(false, parsed.get(member.folder)!),
     ]),
   );
 
@@ -65,18 +68,18 @@ export function reportUnusedNames(args: readonly string[]): void {
     "tsconfig.sdk.json",
     (project: Project): Map<string, string[]> =>
       new Map(
-        asked.map((member: IWorkspaceMember): [string, string[]] => {
-          const manifest: ISdkPackage = manifests.get(member.folder)!;
+        [...asked].map((folder: string): [string, string[]] => {
+          const manifest: ISdkPackage = manifests.get(folder)!;
           const exported: Set<string> = new Set(
             manifest.entries.flatMap((entry: string): string[] =>
               listPublicNames(
                 project,
-                path.join(root, member.folder, "src", entry),
+                path.join(root, folder, "src", entry),
               ),
             ),
           );
           return [
-            member.folder,
+            folder,
             [...exported].sort((a: string, b: string): number =>
               a < b ? -1 : 1,
             ),

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
+import { AutoMovieArchetypeDeskMonitor } from "../../templates/props/AutoMovieArchetypeDeskMonitor";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
@@ -13,10 +13,11 @@ const { single: S, dualStand: D } = AutoMovieArchetypeDeskMonitor.REFERENCE;
 type Changes = Partial<Record<AutoMovieArchetypeDeskMonitor.Dimension, number>>;
 
 const monitor = (kind: AutoMovieArchetypeDeskMonitor.Kind, changes: Changes = {}) =>
-  AutoMovieArchetypeDeskMonitor.create({
+  AutoMovieArchetypeDeskMonitor.part({
     kind,
     ...AutoMovieArchetypeDeskMonitor.REFERENCE[kind],
     ...changes,
+    kg: changes.mass ?? AutoMovieArchetypeDeskMonitor.REFERENCE[kind].mass,
   });
 
 const fault = (changes: Changes, reason: string): IArchetypeCase => ({
@@ -78,7 +79,7 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "deskMonitor-three-panels": {
-    create: () => AutoMovieArchetypeDeskMonitor.create({ kind: "dualStand", panels: 3, ...D }),
+    create: () => AutoMovieArchetypeDeskMonitor.part({ kind: "dualStand", panels: 3, ...D, kg: D.mass }),
     promises: [
       RESTING_PROMISE,
       facingPromise("face3", "z", 0),
@@ -142,7 +143,7 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "deskMonitor-large": {
     create: () =>
-      AutoMovieArchetypeDeskMonitor.create({
+      AutoMovieArchetypeDeskMonitor.part({
         kind: "single",
         panelWidth: 0.7,
         panelHeight: 0.4,
@@ -159,7 +160,7 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
         tiltForward: 5,
         buttonDiameter: 0.014,
         buttonTravel: 0.001,
-        mass: 7,
+        kg: 7,
         build: { head: { width: 2, height: 1 } },
       }),
     promises: [

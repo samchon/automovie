@@ -13,14 +13,14 @@ import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { benchAcross } from "./benchAcross";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { exerciseCase } from "./exerciseCase";
 import { legSeen } from "./legSeen";
 import { limbs } from "./limbs";
 import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { setCase } from "./setCase";
-import { weightHeld as weight } from "./weightHeld";
+import { weightHeld } from "./weightHeld";
 
 /** Exercises in which one leg carries most of the body. */
 export function oneLegCases(): readonly IStagedCase[] {
@@ -50,7 +50,7 @@ function lateralLunge(side: AutoMovieBodySide): IStagedCase {
   return exerciseCase(`one-leg-lateral-lunge-${side}`, { kind: "lateralLunge", side }, {
     also: setCase.TWICE.flatMap((n) => [
       legSeen.bent(side, `set/low${n}`, 60, 105), legSeen.bent(otherOf(side), `set/low${n}`, -2, 25),
-      seen.past(`${side}Sole`, held(onPart("a"), STAGE_START), AXES[side], `set/low${n}`, { least: limbs.leg(0.538) }),
+      bodySeen.past(`${side}Sole`, held(onPart("a"), STAGE_START), AXES[side], `set/low${n}`, { least: limbs.leg(0.538) }),
     ]),
   });
 }
@@ -68,7 +68,7 @@ function splitSquat(name: string, side: AutoMovieBodySide, height?: number): ISt
   const [rear, { beside, on }]: readonly [AutoMovieBodySide, ReturnType<typeof benchAcross>] = [otherOf(side), benchAcross(-0.85, height)];
   return exerciseCase(`one-leg-${name}`, { kind: "bulgarianSplitSquat", side, on }, {
     beside,
-    also: setCase.TWICE.flatMap((n) => [legSeen.bent(side, `set/low${n}`, 75, 105), legSeen.levelThigh(side, `set/low${n}`, 20), seen.past(`${rear}Sole`, `${rear}FootTop`, AXES.up, `set/low${n}`, { least: limbs.leg(0.022) })]),
+    also: setCase.TWICE.flatMap((n) => [legSeen.bent(side, `set/low${n}`, 75, 105), legSeen.levelThigh(side, `set/low${n}`, 20), bodySeen.past(`${rear}Sole`, `${rear}FootTop`, AXES.up, `set/low${n}`, { least: limbs.leg(0.022) })]),
   });
 }
 
@@ -80,7 +80,7 @@ function stepUp(name: string, side: AutoMovieBodySide, alternates: boolean): ISt
       return [
         legSeen.bent(lead, `set/on${n}`, 50, 110), legSeen.bent(lead, `set/high${n}`, -2, 25),
         // The other leg gives no push on the way.
-        seen.past(`${otherOf(lead)}ToePads`, onPart("box", "top"), AXES.up, `set/follows${n}`, { least: 0.02 }),
+        bodySeen.past(`${otherOf(lead)}ToePads`, onPart("box", "top"), AXES.up, `set/follows${n}`, { least: 0.02 }),
       ];
     }),
   });
@@ -100,13 +100,13 @@ function pistolSquat(side: AutoMovieBodySide): IStagedCase {
 function deadlift(side: AutoMovieBodySide): IStagedCase {
   const other: AutoMovieBodySide = otherOf(side);
   return exerciseCase(`one-leg-single-leg-deadlift-${side}`, { kind: "singleLegDeadlift", side, loads: { left: "left", right: "right" } }, {
-    beside: () => SIDES.map((hand) => weight.dumbbell(hand, 8)),
+    beside: () => SIDES.map((hand) => weightHeld.dumbbell(hand, 8)),
     also: [
-      ...SIDES.map((hand) => weight.inHand(hand)),
+      ...SIDES.map((hand) => weightHeld.inHand(hand)),
       ...setCase.TWICE.flatMap((n) => [
         legSeen.bent(side, `set/low${n}`, 0, 30),
         promised(`the free leg is level at ${n}`, here(), at(`set/low${n}`), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: { type: "aimed", from: onPart("a", `${other}UpperLeg`), axis: AXES.ahead, toward: onPart("a", `${other}Foot`) }, axisB: AXES.ahead }, { least: 75, most: 105 }),
-        ...SIDES.map((hand) => seen.moved(`${hand}Palm`, STAGE_START.id, `set/low${n}`, { least: limbs.arm(0.432) })),
+        ...SIDES.map((hand) => bodySeen.moved(`${hand}Palm`, STAGE_START.id, `set/low${n}`, { least: limbs.arm(0.432) })),
       ]),
     ],
   });
@@ -114,7 +114,7 @@ function deadlift(side: AutoMovieBodySide): IStagedCase {
 
 /** The front thigh is level, and the rear knee is close to the ground without touching it. */
 function lunged(front: AutoMovieBodySide, moment: string): readonly IAutoMovieStagingStatement[] {
-  return [legSeen.levelThigh(front, moment, 20), seen.past(`${otherOf(front)}LowerLeg`, GROUND_TOP, AXES.up, moment, { least: limbs.leg(0.054), most: limbs.leg(0.268) })];
+  return [legSeen.levelThigh(front, moment, 20), bodySeen.past(`${otherOf(front)}LowerLeg`, GROUND_TOP, AXES.up, moment, { least: limbs.leg(0.054), most: limbs.leg(0.268) })];
 }
 
 /** Metres from the ground to the top of the box. */

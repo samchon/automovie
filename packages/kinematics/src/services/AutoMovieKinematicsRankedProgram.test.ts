@@ -56,6 +56,18 @@ describe("Ranks one inside the other", (): void => {
     const again = acceptStaged(AutoMovieKinematicsRankedProgram.solve({ size: 2, ranks, weights: Float64Array.of(1, 1), start: first.active, rounds: 50 }));
     near(again.step, [...first.step]);
     assert.ok(again.rounds <= first.rounds);
+    const run = (rounds: number) => acceptStaged(AutoMovieKinematicsRankedProgram.solve({
+      size: 2, ranks, weights: Float64Array.of(1, 1), start: null, rounds, tolerance: 1e-10,
+    }));
+    const settled = run(50);
+    assert.equal(settled.stopped, "settled");
+    near(settled.step, [...first.step]);
+    assert.ok(settled.pressures[0]!.length > 0);
+    for (const [i, row] of settled.pressures.entries()) {
+      assert.equal(row.length, settled.active[i]!.length);
+      assert.ok(row.every(Number.isFinite));
+    }
+    assert.equal(run(1).stopped, "rounds");
   });
 
   test("nothing asked is nothing done", (): void => {

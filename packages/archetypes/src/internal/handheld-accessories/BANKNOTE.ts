@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
+import type { AutoMovieArchetypeBanknote } from "../models/props/equipment/AutoMovieArchetypeBanknote";
 
 /**
  * The note made when no size is given, a United States banknote: "6.14 length ×

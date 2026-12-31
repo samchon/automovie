@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
   preparePhysicalShapeBounds,
@@ -14,23 +14,23 @@ import type {
 import type {
   prepareReadShapeSupport,
 } from "../physical-shape/support/prepareReadShapeSupport";
-import { CONTACT_BOX_CORNERS } from "./CONTACT_BOX_CORNERS";
-import { CONTACT_CONVEX_CORE } from "./CONTACT_CONVEX_CORE";
-import { CONTACT_SUPPORT_FRAME } from "./CONTACT_SUPPORT_FRAME";
 import type { IRoundContact } from "./IRoundContact";
-import type { ShapeNearest } from "./ShapeNearest";
+import type { ShapeNearestAt } from "./ShapeNearestAt";
 
 /*
  * One shape of a pair, with its wires and the readers of the other.
  */
 export interface IShapeContact {
+  readonly shape: IAutoMoviePhysicalShape;
+  /** Parent translation beyond which support features need a relative search. */
+  readonly translationLimit?: number;
   frame: ReturnType<typeof preparePhysicalShapeFrame>;
   wires: IPhysicalShapeWires;
-  readonly [CONTACT_BOX_CORNERS]?: readonly IAutoMovieVector3[];
-  readonly [CONTACT_CONVEX_CORE]?: IConvexCore;
-  readonly [CONTACT_SUPPORT_FRAME]?: boolean;
+  readonly boxCorners?: readonly IAutoMovieVector3[];
+  readonly convexCore?: IConvexCore;
+  readonly shareFrame?: boolean;
   bounds: ReturnType<typeof preparePhysicalShapeBounds>;
-  nearest: ShapeNearest;
+  readonly nearestAt: ShapeNearestAt;
   radius: number;
   place: ReturnType<typeof preparePlaceShapeSupport>;
   support: ReturnType<typeof prepareReadShapeSupport>;

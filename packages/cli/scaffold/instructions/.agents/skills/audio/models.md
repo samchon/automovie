@@ -1,8 +1,8 @@
 # Audio models
 
-<!-- @reference Every linked page was opened on 2026-12-23. -->
+Follow [model choice](../production/model-choice.md) and [check rights](acquisition.md#source-choice). Verify languages, inputs, controls, normalization, limits, formats and seeds in the exact checkpoint or endpoint guide.
 
-Follow [model choice](../production/model-choice.md) and check rights under [source choice](acquisition.md#source-choice). Model facts were checked on 2026-12-23. Verify languages, inputs, controls, normalization, limits, formats and seeds in the exact checkpoint or endpoint guide.
+Choose by the required performance and the rights to use the voice, recording, code and weights.
 
 ## Speech
 
@@ -18,55 +18,44 @@ Follow [model choice](../production/model-choice.md) and check rights under [sou
 
 ### Voice cloning
 
-| Model | Offers | Terms |
-| --- | --- | --- |
-| [VoxCPM2](https://github.com/OpenBMB/VoxCPM) | Voice design from text, cloning from reference audio and continuation from audio with its transcript, in 30 languages | Apache-2.0 code and weights |
-| [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) | Base for arbitrary reference cloning, VoiceDesign for descriptions and CustomVoice for supplied speakers, in ten languages | Apache-2.0 |
-| [CosyVoice3](https://github.com/QwenAudio/CosyVoice) | Cross-language reference cloning and performance instructions. Its [examples](https://github.com/QwenAudio/CosyVoice/blob/main/example.py) distinguish the two modes. | The [Fun-CosyVoice3-0.5B-2512 checkpoint](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512) covers nine languages under Apache-2.0 |
-| [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) | Reference synthesis and few-shot voice adaptation, which needs prepared training recordings | MIT repository. Check pretrained components and recordings separately. |
-| [Chatterbox](https://github.com/resemble-ai/chatterbox) | Multilingual reference cloning. Smaller Turbo and Nano models target English. | See its repository |
-| [XTTS-v2](https://huggingface.co/coqui/XTTS-v2) | Cloning from one or several references across 17 languages | Coqui Public Model License, which the maintained [TTS code fork](https://github.com/idiap/coqui-ai-TTS) does not relicense |
+| Candidate | Verify before selecting |
+| --- | --- |
+| [VoxCPM2](https://github.com/OpenBMB/VoxCPM) | Distinguish voice design, cloning and transcript-based continuation. Check language coverage and Apache-2.0 terms for code and weights |
+| [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) | Match Base to a voice reference, VoiceDesign to a description or CustomVoice to a supplied speaker. Check language support and Apache-2.0 terms |
+| [CosyVoice3](https://github.com/QwenAudio/CosyVoice) | Separate cross-language cloning from delivery instructions. Confirm the [checkpoint](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512) covers the required language and license |
+| [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) | Prepare training recordings for adaptation. Verify rights to pretrained components and recordings separately from MIT code |
+| [Chatterbox](https://github.com/resemble-ai/chatterbox) | Check multilingual support before using Turbo or Nano for a non-English voice |
+| [XTTS-v2](https://huggingface.co/coqui/XTTS-v2) | Confirm language and reference count. Apply the checkpoint's Coqui Public Model License even when using a code fork |
 
 ### Voice design and dialogue
 
-| Model | Offers | Terms |
-| --- | --- | --- |
-| [MOSS-TTS](https://github.com/OpenMOSS/MOSS-TTS) | Separate models for long speech, dialogue, voice design, realtime speech and effects. The [v1.5 speech checkpoint](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5) clones and controls duration across 31 languages. | Apache-2.0 |
-| [MOSS-TTSD](https://github.com/OpenMOSS/MOSS-TTSD) | Speaker-bound references and transcript prefixes for continued dialogue, with release-specific speakers and languages | See its repository |
-| [Fish Drama 3](https://huggingface.co/fishaudio/drama-3) | Multiple characters and long content with reference voices and local revisions. Its [direction guide](https://docs.fish.audio/features/text-to-speech/drama-3) distinguishes line delivery, momentary sounds and word-scoped changes. | Fish Audio Community License |
-| [S2-Pro](https://github.com/fishaudio/fish-speech) | Smaller predecessor to Drama 3 | Fish Audio Research License |
-| [Higgs TTS 3](https://huggingface.co/bosonai/higgs-tts-3-4b) | Conversational reference cloning and inline performance controls | A custom license whose creator-use grant has attribution conditions, separate from hosted or product use |
+- Compare [MOSS-TTS](https://github.com/OpenMOSS/MOSS-TTS) variants for long speech, voice design, cloning, duration control and realtime output. For [MOSS-TTSD](https://github.com/OpenMOSS/MOSS-TTSD), check speaker limits, languages and transcript prefixes for continued dialogue.
+- For [Fish Drama 3](https://huggingface.co/fishaudio/drama-3), map each character to a reference and check [direction syntax](https://docs.fish.audio/features/text-to-speech/drama-3) for local revisions, sounds and word-level delivery. Check the Community License separately from [S2-Pro](https://github.com/fishaudio/fish-speech) research terms.
+- For [Higgs TTS 3](https://huggingface.co/bosonai/higgs-tts-3-4b), confirm support for conversational references and inline direction. Check creator attribution, hosted use and product rights separately.
 
 ### Emotion and continuation
 
-| Model | Offers | Terms |
-| --- | --- | --- |
-| [IndexTTS-2.5](https://github.com/index-tts/index-tts) | Separate speaker and emotion references, with speed and pronunciation controls. Speed scales duration. IndexTTS-2's exact duration control is disabled. | Bilibili Model Use License |
-| [F5-TTS](https://github.com/SWivid/F5-TTS) | Flow matching for reference-and-transcript continuation. Its [inference guide](https://github.com/SWivid/F5-TTS/blob/main/src/f5_tts/infer/README.md) covers reference trimming, punctuation and number readings. | MIT code, CC-BY-NC-4.0 official [weights](https://huggingface.co/SWivid/F5-TTS). Check community checkpoints separately. |
+- For [IndexTTS](https://github.com/index-tts/index-tts), check speaker and emotion inputs separately. Verify pronunciation and speed controls under the Bilibili Model Use License. Never treat speed scaling as exact duration control.
+- For [F5-TTS](https://github.com/SWivid/F5-TTS), match the reference transcript after trimming. Check punctuation and number readings. Check noncommercial restrictions on the [official weights](https://huggingface.co/SWivid/F5-TTS) independently of MIT code and community checkpoints.
 
 ### Conversion and hosted speech
 
-- [OpenVoice V2](https://github.com/myshell-ai/OpenVoice), MIT, separates base speech synthesis from tone-color conversion in six languages. Use it for performance conversion, because reference-conditioned TTS can choose new timing.
-- [ElevenLabs](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices) uses bracket delivery tags for Eleven v3 and v4. Check pronunciation and pause capabilities by version. [Voice design](https://elevenlabs.io/docs/eleven-creative/voices/voice-design) separates voice traits from preview text, and [Voice changer](https://elevenlabs.io/docs/overview/capabilities/voice-changer) converts an existing performance.
-- [Gemini 3.8 TTS](https://aistudio.google.com/docs/speech-generation#migration) uses structured speaker turns, a style field for sustained delivery and inline vocal events in angle brackets.
-- [VibeVoice](https://github.com/microsoft/VibeVoice) separates ASR and realtime synthesis from its original TTS release, whose code Microsoft removed. Neither its recognizer nor an experimental speaker clones an arbitrary reference.
+- To preserve timing, use performance conversion such as [OpenVoice V2](https://github.com/myshell-ai/OpenVoice) or [Voice Changer](https://elevenlabs.io/docs/overview/capabilities/voice-changer). Check the language and conversion rights.
+- For [ElevenLabs](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices), verify bracket tags, pronunciation and pause controls by version. Keep [voice traits](https://elevenlabs.io/docs/eleven-creative/voices/voice-design) separate from preview text.
+- For [Gemini TTS](https://aistudio.google.com/docs/speech-generation#migration), check structured turns, sustained style and inline vocal event syntax.
+- For [VibeVoice](https://github.com/microsoft/VibeVoice), require explicit reference cloning support. Reject recognition-only or fixed-speaker variants for that task.
 
 ## Effects and ambience
 
-- [ElevenLabs Sound Effects](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert) exposes duration, looping and prompt influence separately from the description.
-- [Stable Audio 3](https://github.com/Stability-AI/stable-audio-3) generates effects and instrumental music under Stability's Community License. Its [prompt guide](https://stability.ai/guides/stable-audio-3-prompt-guide) covers sources, acoustic character, stems, audio variations and continuation.
-- [MOSS-SoundEffect](https://github.com/OpenMOSS/MOSS-TTS) specializes in effects.
-- [MMAudio](https://github.com/hkchengrex/MMAudio) conditions sound on a video clip, optionally with text. Code is MIT and checkpoints CC-BY-NC-4.0.
+- Set duration, looping and prompt influence independently for [ElevenLabs Sound Effects](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert).
+- Compare [Stable Audio](https://github.com/Stability-AI/stable-audio-3) with [MOSS-SoundEffect](https://github.com/OpenMOSS/MOSS-TTS). Check support for stems, variations or continuation and verify Stability's Community License when applicable.
+- For video-conditioned effects with [MMAudio](https://github.com/hkchengrex/MMAudio), verify text support and CC-BY-NC-4.0 checkpoint restrictions separately from MIT code.
 
 ## Music
 
-- [ElevenLabs Music](https://elevenlabs.io/docs/api-reference/music/compose) accepts a single prompt or a structured composition plan. Controls for instrumental output and section durations depend on the request mode and model version.
-- [Lyria](https://aistudio.google.com/docs/music-generation) accepts text or an image for music. The clip and full-song endpoints have different duration behavior.
+- For [ElevenLabs Music](https://elevenlabs.io/docs/api-reference/music/compose), choose prompt or composition plan by instrumental and section-duration controls in the requested version.
+- For [Lyria](https://aistudio.google.com/docs/music-generation), confirm text or image inputs and the duration limits of the requested clip or full-song endpoint.
 
 ## Combined audio
 
-<!-- @reference Codex native audio capabilities and UI guardrails were checked in the Codex and ChatGPT tool guide on 2026-12-26. -->
-
-Codex native audio (checked on 2026-12-26) generates and layers stereo effects, ambience or room tone, instrumental music and synthetic speech or narration from a supplied script. It supports timeline cues and conversational mix changes.
-
-Before choosing this tool, verify the Codex or ChatGPT UI offers it and check limits in its current guide. This UI-only tool disallows voice cloning, singing, lyrics, artist imitation and uploading or editing existing audio files. Follow [take adoption](acquisition.md#take-adoption) for exports.
+Before selecting native audio in the Codex or ChatGPT UI, check availability and current limits for stereo effects, room tone, instrumental music, scripted narration, timeline cues and mix changes. Never use that route for voice cloning, singing, lyrics, artist imitation or uploading or editing existing audio. Follow [take adoption](acquisition.md#take-adoption) for exports.

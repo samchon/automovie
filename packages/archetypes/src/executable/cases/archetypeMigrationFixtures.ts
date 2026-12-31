@@ -1,23 +1,22 @@
-import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
-import { AutoMovieArchetypeSpace } from "../../environments/AutoMovieArchetypeSpace";
-import { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
-import { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
-import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
-import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
-import { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
-import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
-import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
-import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
-import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
-import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
-import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
-import { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
-import { AutoMovieArchetypeWheelHub } from "../../models/vehicles/land/AutoMovieArchetypeWheelHub";
-import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
-import { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import { AutoMovieArchetypeCoasterCar } from "../../internal/models/vehicles/land/AutoMovieArchetypeCoasterCar";
+import { AutoMovieArchetypePanel } from "../../internal/models/architecture/building/AutoMovieArchetypePanel";
+import { AutoMovieArchetypeMixer } from "../../internal/models/architecture/interior/AutoMovieArchetypeMixer";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeGarmentStorage } from "../../internal/models/furniture/AutoMovieArchetypeGarmentStorage";
+import { AutoMovieArchetypeFireRing } from "../../internal/models/nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeFlower } from "../../internal/models/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeGrass } from "../../internal/models/nature/AutoMovieArchetypeGrass";
+import { AutoMovieArchetypeRock } from "../../internal/models/nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetypeShrub } from "../../internal/models/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeTent } from "../../internal/models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeTree } from "../../internal/models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeWalker } from "../../internal/models/props/equipment/AutoMovieArchetypeWalker";
+import { AutoMovieArchetypeAircraft } from "../../internal/models/vehicles/air/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeHelicopter } from "../../internal/models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeSpacecraft } from "../../internal/models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypeWheelHub } from "../../internal/models/vehicles/land/AutoMovieArchetypeWheelHub";
+import { AutoMovieArchetypeWheelModule } from "../../internal/models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeWheelService } from "../../internal/models/vehicles/land/AutoMovieArchetypeWheelService";
 import type { IArchetypeMigrationFixture } from "./IArchetypeMigrationFixture";
 
 /**
@@ -42,8 +41,30 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
           mass: AutoMovieArchetypeWheelHub.REFERENCE.mass,
         }),
       expectedAffordances: ["fastenerMount", "liftMount", "mount", "spin"],
+      expectedContacts: ["fastenerMount", "liftMount", "mount"],
+      expectedControls: ["spin"],
       expectedBehavior:
         "Builds a carrier with turning flange and pilot exposing spin, mount, fastenerMount and liftMount.",
+    },
+    {
+      id: "wheel-hub-part",
+      module: "models/vehicles/land/AutoMovieArchetypeWheelHub.ts",
+      exportName: "AutoMovieArchetypeWheelHub",
+      method: "part",
+      variant: "default",
+      owner: "AC31",
+      target: "AC31:WheelHub",
+      sharedBuilder:
+        "internal/part-templates/wheel-service/declareServiceHubPart.ts#declareServiceHubPart",
+      create: () =>
+        AutoMovieArchetypeWheelHub.part({
+          mass: AutoMovieArchetypeWheelHub.REFERENCE.mass,
+        }),
+      expectedAffordances: ["base", "fastenerMount", "liftMount", "mount", "spin"],
+      expectedContacts: ["base", "fastenerMount", "liftMount", "mount"],
+      expectedControls: ["spin"],
+      expectedBehavior:
+        "Part hub preserves mount, fastenerMount, liftMount contacts and endless spin control.",
     },
     {
       id: "wheel-service-grouped-hub",
@@ -60,8 +81,30 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
           mass: AutoMovieArchetypeWheelHub.REFERENCE.mass,
         }),
       expectedAffordances: ["fastenerMount", "liftMount", "mount", "spin"],
+      expectedContacts: ["fastenerMount", "liftMount", "mount"],
+      expectedControls: ["spin"],
       expectedBehavior:
         "Grouped WheelService.createHub shares the underlying hub builder and exposes the same affordances as WheelHub.create.",
+    },
+    {
+      id: "wheel-service-part-hub",
+      module: "models/vehicles/land/AutoMovieArchetypeWheelService.ts",
+      exportName: "AutoMovieArchetypeWheelService",
+      method: "partHub",
+      variant: "default",
+      owner: "AC31",
+      target: "AC31:WheelHub",
+      sharedBuilder:
+        "internal/part-templates/wheel-service/declareServiceHubPart.ts#declareServiceHubPart",
+      create: () =>
+        AutoMovieArchetypeWheelService.partHub({
+          mass: AutoMovieArchetypeWheelHub.REFERENCE.mass,
+        }),
+      expectedAffordances: ["base", "fastenerMount", "liftMount", "mount", "spin"],
+      expectedContacts: ["base", "fastenerMount", "liftMount", "mount"],
+      expectedControls: ["spin"],
+      expectedBehavior:
+        "Grouped WheelService.partHub shares declareServiceHubPart and exposes the same contacts and spin control as WheelHub.part.",
     },
     {
       id: "garment-storage-rack",
@@ -79,8 +122,28 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
           ...AutoMovieArchetypeGarmentStorage.REFERENCE.garmentRack,
         }),
       expectedAffordances: ["leftPost", "rail", "rightPost"],
+      expectedContacts: ["leftPost", "rail", "rightPost"],
+      expectedControls: [],
       expectedBehavior:
         "Storage furniture is counted separately from clothing construction and exposes rail and post contacts.",
+    },
+    {
+      id: "garment-storage-rack-part",
+      module: "models/furniture/AutoMovieArchetypeGarmentStorage.ts",
+      exportName: "AutoMovieArchetypeGarmentStorage",
+      method: "part",
+      variant: "kind=garmentRack",
+      owner: "AC33",
+      target: "AC33:GarmentStorage",
+      sharedBuilder:
+        "internal/part-templates/furniture/declareGarmentStoragePart.ts#declareGarmentStoragePart",
+      create: () =>
+        AutoMovieArchetypeGarmentStorage.part({ kind: "garmentRack" }),
+      expectedAffordances: ["base", "leftPost", "rail", "rightPost"],
+      expectedContacts: ["base", "leftPost", "rail", "rightPost"],
+      expectedControls: [],
+      expectedBehavior:
+        "Part garment rack preserves rail and post contacts separately from clothing construction.",
     },
     {
       id: "walker-standard",
@@ -107,6 +170,13 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "rightGrip",
         "rightWheelSpin",
         "tip",
+      ],
+      expectedContacts: ["leftGrip", "rightGrip", "tip"],
+      expectedControls: [
+        "leftFold",
+        "leftWheelSpin",
+        "rightFold",
+        "rightWheelSpin",
       ],
       expectedBehavior:
         "Standard folding walker exposes grips, tip, side fold hinges and front wheel spin joints.",
@@ -140,12 +210,131 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "seatFold",
         "tip",
       ],
+      expectedContacts: ["leftGrip", "rightGrip", "seat", "tip"],
+      expectedControls: [
+        "frontLeftSwivel",
+        "frontLeftWheelSpin",
+        "frontRightSwivel",
+        "frontRightWheelSpin",
+        "leftBrakeLever",
+        "rearLeftWheelSpin",
+        "rearRightWheelSpin",
+        "rightBrakeLever",
+        "seatFold",
+      ],
       expectedBehavior:
         "Rollator variant exposes seat, seatFold, brake levers, front swivels and four wheel spin joints.",
     },
     {
+      id: "walker-part-standard",
+      module: "models/props/equipment/AutoMovieArchetypeWalker.ts",
+      exportName: "AutoMovieArchetypeWalker",
+      method: "part",
+      variant: "variant=standard",
+      owner: "AC37",
+      target: "AC37:Walker",
+      sharedBuilder: null,
+      create: () => AutoMovieArchetypeWalker.part({ variant: "standard" }),
+      expectedAffordances: [
+        "base",
+        "leftFold",
+        "leftFoot",
+        "leftGrip",
+        "leftRelease",
+        "leftRoad",
+        "leftWheelSpin",
+        "rightFold",
+        "rightFoot",
+        "rightGrip",
+        "rightRelease",
+        "rightRoad",
+        "rightWheelSpin",
+        "tip",
+      ],
+      expectedContacts: [
+        "base",
+        "leftFoot",
+        "leftGrip",
+        "leftRoad",
+        "rightFoot",
+        "rightGrip",
+        "rightRoad",
+        "tip",
+      ],
+      expectedControls: [
+        "leftFold",
+        "leftRelease",
+        "leftWheelSpin",
+        "rightFold",
+        "rightRelease",
+        "rightWheelSpin",
+      ],
+      channels: ["leftRelease", "rightRelease"],
+      expectedBehavior:
+        "A folding frame releases each side independently and bears on feet and two wheels.",
+    },
+    {
+      id: "walker-part-rollator",
+      module: "models/props/equipment/AutoMovieArchetypeWalker.ts",
+      exportName: "AutoMovieArchetypeWalker",
+      method: "part",
+      variant: "variant=rollator",
+      owner: "AC37",
+      target: "AC37:Walker",
+      sharedBuilder: null,
+      create: () => AutoMovieArchetypeWalker.part({ variant: "rollator" }),
+      expectedAffordances: [
+        "base",
+        "frontLeftRoad",
+        "frontLeftSwivel",
+        "frontLeftWheelSpin",
+        "frontRightRoad",
+        "frontRightSwivel",
+        "frontRightWheelSpin",
+        "leftBrakeLever",
+        "leftBrakeLeverPush",
+        "leftGrip",
+        "rearLeftRoad",
+        "rearLeftWheelSpin",
+        "rearRightRoad",
+        "rearRightWheelSpin",
+        "rightBrakeLever",
+        "rightBrakeLeverPush",
+        "rightGrip",
+        "seat",
+        "seatFold",
+        "tip",
+      ],
+      expectedContacts: [
+        "base",
+        "frontLeftRoad",
+        "frontRightRoad",
+        "leftBrakeLeverPush",
+        "leftGrip",
+        "rearLeftRoad",
+        "rearRightRoad",
+        "rightBrakeLeverPush",
+        "rightGrip",
+        "seat",
+        "tip",
+      ],
+      expectedControls: [
+        "frontLeftSwivel",
+        "frontLeftWheelSpin",
+        "frontRightSwivel",
+        "frontRightWheelSpin",
+        "leftBrakeLever",
+        "rearLeftWheelSpin",
+        "rearRightWheelSpin",
+        "rightBrakeLever",
+        "seatFold",
+      ],
+      expectedBehavior:
+        "A rollator folds its seat and brakes the rear wheels with its hand levers.",
+    },
+    {
       id: "part-leaf-new-export",
-      module: "models/core/AutoMovieArchetypePart.ts",
+      module: "primitives/assembly/AutoMovieArchetypePart.ts",
       exportName: "AutoMovieArchetypePart",
       method: "leaf",
       variant: "default",
@@ -166,6 +355,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
           },
         }),
       expectedAffordances: ["base"],
+      expectedContacts: ["base"],
+      expectedControls: [],
       expectedBehavior:
         "Newly introduced composable part leaf declaration exposes its authored ports directly.",
     },
@@ -180,7 +371,10 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       sharedBuilder:
         "internal/part-templates/declareWheelModulePart.ts#declareWheelModulePart",
       create: () => AutoMovieArchetypeWheelModule.compose(),
+      controlOwner: "hub",
       expectedAffordances: ["base", "mark", "road", "spin"],
+      expectedContacts: ["base", "mark", "road"],
+      expectedControls: ["spin"],
       expectedBehavior:
         "Composable wheel module mounts wheel on rotating hub flange with single spin coordinate and rolling band.",
     },
@@ -203,6 +397,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "rightPush",
         "rightSwing",
       ],
+      expectedContacts: ["leftPush", "mount", "passage", "rightPush"],
+      expectedControls: ["leftSwing", "rightSwing"],
       expectedBehavior:
         "Frameless double-swing opening declares empty installation mount, passage site and opposite-signed leaf hinges.",
     },
@@ -218,6 +414,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "internal/part-templates/declareMixerPart.ts#declareMixerPart",
       create: () => AutoMovieArchetypeMixer.compose(),
       expectedAffordances: ["base", "grip", "lift", "mount", "mouth", "tap"],
+      expectedContacts: ["base", "grip", "mount", "mouth"],
+      expectedControls: ["lift", "tap"],
       expectedBehavior:
         "Deck mixer carries serial lift on an empty turning turret frame while keeping the spout mouth fixed.",
     },
@@ -233,6 +431,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "internal/nature-parts/declareFireRingPart.ts#declareFireRingPart",
       create: () => AutoMovieArchetypeFireRing.part(),
       expectedAffordances: ["base", "edge", "fire"],
+      expectedContacts: ["base", "edge", "fire"],
+      expectedControls: [],
       expectedBehavior:
         "A fire ring part keeps the edge and the fire of the created ring.",
     },
@@ -247,6 +447,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       sharedBuilder:
         "internal/nature-parts/declareFlowerPart.ts#declareFlowerPart",
       create: () => AutoMovieArchetypeFlower.part(),
+      controlOwner: "drawn",
       expectedAffordances: [
         "base",
         "bloom",
@@ -255,6 +456,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "stemBend2",
         "stemBend3",
       ],
+      expectedContacts: ["base", "bloom"],
+      expectedControls: ["stem", "stemBend", "stemBend2", "stemBend3"],
       expectedBehavior:
         "A flower part leans on its stem, bows on its stem bend with two followers and names its bloom.",
     },
@@ -270,7 +473,10 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "internal/nature-parts/declareGrassPart.ts#declareGrassPart",
       create: () =>
         AutoMovieArchetypeGrass.part({ form: { blades: 2, culms: 1 } }),
+      controlOwner: "drawn",
       expectedAffordances: ["base", "blade0", "blade1", "culm0", "culm0Tip"],
+      expectedContacts: ["base", "culm0Tip"],
+      expectedControls: ["blade0", "blade1", "culm0"],
       expectedBehavior:
         "A clump of grass leans each blade and each culm on a control of its own.",
     },
@@ -286,6 +492,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "internal/nature-parts/declareRockPart.ts#declareRockPart",
       create: () => AutoMovieArchetypeRock.part(),
       expectedAffordances: ["base", "grip", "side", "top"],
+      expectedContacts: ["base", "grip", "side", "top"],
+      expectedControls: [],
       expectedBehavior:
         "A stone part keeps the grip, the side and the top of the created stone.",
     },
@@ -307,6 +515,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "stem1",
         "stem1Heart",
       ],
+      expectedContacts: ["base", "stem0Heart", "stem1Heart"],
+      expectedControls: ["stem0", "stem1"],
       expectedBehavior:
         "A shrub part leans each stem with its sector of the crown.",
     },
@@ -321,6 +531,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       sharedBuilder:
         "internal/nature-parts/declareTentPart.ts#declareTentPart",
       create: () => AutoMovieArchetypeTent.part(),
+      controlOwner: "drawn",
       expectedAffordances: [
         "backDoor",
         "backInnerDoor",
@@ -341,6 +552,23 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "frontRightFlapSeam",
         "inside",
       ],
+      expectedContacts: [
+        "backDoor",
+        "backInnerDoor",
+        "backLeftFlapEdge",
+        "backLeftFlapSeam",
+        "backRightFlapEdge",
+        "backRightFlapSeam",
+        "base",
+        "frontDoor",
+        "frontInnerDoor",
+        "frontLeftFlapEdge",
+        "frontLeftFlapSeam",
+        "frontRightFlapEdge",
+        "frontRightFlapSeam",
+        "inside",
+      ],
+      expectedControls: ["backLeftFlap", "backRightFlap", "frontLeftFlap", "frontRightFlap"],
       expectedBehavior:
         "A tent part opens four rigid flaps on hinges, each with a seam at its jamb and a free edge.",
     },
@@ -365,6 +593,8 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "seat0",
         "trunk",
       ],
+      expectedContacts: ["base", "bole", "branch0", "branch0Tip", "crownTop", "seat0", "trunk"],
+      expectedControls: ["branch0Bend"],
       expectedBehavior:
         "A tree part keeps its trunk and its bole, and each lower branch its bar and its seat.",
     },
@@ -436,6 +666,67 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "throttle",
         "throttleKnob",
       ],
+      expectedContacts: [
+        "base",
+        "elevatorEdge",
+        "flapKnob",
+        "leftAileronEdge",
+        "leftDoorGrip",
+        "leftDoorPull",
+        "leftFlapEdge",
+        "leftSeat",
+        "leftSeatLeftPedal",
+        "leftSeatRightPedal",
+        "leftSillEdge",
+        "leftWheelMark",
+        "leftWheelRoad",
+        "leftYokeLeftGrip",
+        "leftYokeRightGrip",
+        "noseWheelMark",
+        "noseWheelRoad",
+        "propellerTip",
+        "rightAileronEdge",
+        "rightDoorGrip",
+        "rightDoorPull",
+        "rightFlapEdge",
+        "rightSeat",
+        "rightSeatLeftPedal",
+        "rightSeatRightPedal",
+        "rightSillEdge",
+        "rightWheelMark",
+        "rightWheelRoad",
+        "rightYokeLeftGrip",
+        "rightYokeRightGrip",
+        "rudderEdge",
+        "throttleKnob",
+      ],
+      expectedControls: [
+        "elevator",
+        "flapLever",
+        "leftAileron",
+        "leftColumn",
+        "leftDoor",
+        "leftDoorRelease",
+        "leftFlap",
+        "leftPedal",
+        "leftWheel",
+        "leftYoke",
+        "noseSteer",
+        "noseWheel",
+        "propeller",
+        "rightAileron",
+        "rightColumn",
+        "rightDoor",
+        "rightDoorRelease",
+        "rightFlap",
+        "rightPedal",
+        "rightWheel",
+        "rightYoke",
+        "rudder",
+        "throttle",
+      ],
+      controlOwner: "drawn",
+      channels: ["leftDoorRelease", "rightDoorRelease"],
       expectedBehavior:
         "An aircraft part keeps every contact and control of the created aircraft and names the edge of each flight surface.",
     },
@@ -505,6 +796,70 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "tailBlade1Tip",
         "tailRotor",
       ],
+      expectedContacts: [
+        "base",
+        "leftCollectiveGrip",
+        "leftCyclicGrip",
+        "leftFrontDoorGrip",
+        "leftFrontDoorPull",
+        "leftFrontSeat",
+        "leftFrontSillEdge",
+        "leftRearDoorGrip",
+        "leftRearDoorPull",
+        "leftRearSeat",
+        "leftRearSillEdge",
+        "leftSeatLeftPedal",
+        "leftSeatRightPedal",
+        "mainBlade0Edge",
+        "mainBlade0Tip",
+        "mainBlade1Edge",
+        "mainBlade1Tip",
+        "rightCollectiveGrip",
+        "rightCyclicGrip",
+        "rightFrontDoorGrip",
+        "rightFrontDoorPull",
+        "rightFrontSeat",
+        "rightFrontSillEdge",
+        "rightRearDoorGrip",
+        "rightRearDoorPull",
+        "rightRearSeat",
+        "rightRearSillEdge",
+        "rightSeatLeftPedal",
+        "rightSeatRightPedal",
+        "tailBlade0Edge",
+        "tailBlade0Tip",
+        "tailBlade1Edge",
+        "tailBlade1Tip",
+      ],
+      expectedControls: [
+        "cyclicPitch",
+        "cyclicRoll",
+        "leftCollective",
+        "leftFrontDoor",
+        "leftFrontDoorRelease",
+        "leftPedal",
+        "leftRearDoor",
+        "leftRearDoorRelease",
+        "mainBlade0",
+        "mainBlade1",
+        "mainRotor",
+        "rightCollective",
+        "rightFrontDoor",
+        "rightFrontDoorRelease",
+        "rightPedal",
+        "rightRearDoor",
+        "rightRearDoorRelease",
+        "tailBlade0",
+        "tailBlade1",
+        "tailRotor",
+      ],
+      controlOwner: "drawn",
+      channels: [
+        "leftFrontDoorRelease",
+        "leftRearDoorRelease",
+        "rightFrontDoorRelease",
+        "rightRearDoorRelease",
+      ],
       expectedBehavior:
         "A helicopter part keeps every contact and control of the created helicopter and gives each blade a control, a tip and an edge.",
     },
@@ -537,21 +892,37 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "thrust",
         "thrustGrip",
       ],
+      expectedContacts: [
+        "aftHandrail",
+        "attitudeGrip",
+        "base",
+        "boardingGrip",
+        "boardingMouth",
+        "boardingWalkway",
+        "cabinTop",
+        "controlConsole",
+        "crewSeat",
+        "forwardHandrail",
+        "hatchEdge",
+        "thrustGrip",
+      ],
+      expectedControls: ["attitudePitch", "attitudeRoll", "boardingHatch", "thrust"],
+      controlOwner: "drawn",
       expectedBehavior:
         "A spacecraft part keeps every contact and control of the created craft and names the free edge of its hatch.",
     },
     {
       id: "coaster-car-part",
-      module: "environments/AutoMovieArchetypeEnvironmentRide.ts",
-      exportName: "AutoMovieArchetypeEnvironmentRide",
-      method: "coasterCarPart",
+      module: "models/vehicles/land/AutoMovieArchetypeCoasterCar.ts",
+      exportName: "AutoMovieArchetypeCoasterCar",
+      method: "part",
       variant: "restraint=true",
       owner: "AC39",
-      target: "AC39:EnvironmentRide.coasterCarPart",
+      target: "AC39:CoasterCar.part",
       sharedBuilder:
-        "internal/space-templates/declareCoasterCarPart.ts#declareCoasterCarPart",
+        "internal/ride-vehicles/declareCoasterCarPart.ts#declareCoasterCarPart",
       create: () =>
-        AutoMovieArchetypeEnvironmentRide.coasterCarPart({
+        AutoMovieArchetypeCoasterCar.part({
           mass: 320,
           restraint: true,
         }),
@@ -570,74 +941,31 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "restraint",
         "restraintBar",
         "restraintRelease",
+        "running",
         "seat",
       ],
+      expectedContacts: [
+        "base",
+        "boarding",
+        "floorCenter",
+        "frontLeftRail",
+        "frontRightRail",
+        "rearLeftRail",
+        "rearRightRail",
+        "restraintBar",
+        "running",
+        "seat",
+      ],
+      expectedControls: [
+        "frontLeftSpin",
+        "frontRightSpin",
+        "rearLeftSpin",
+        "rearRightSpin",
+        "restraint",
+        "restraintRelease",
+      ],
+      channels: ["restraintRelease"],
       expectedBehavior:
         "Composable coaster car assembly exposes base, seat, boarding, four wheel hinges/bands and latched lap-bar restraint.",
-    },
-    {
-      id: "tracked-ride-space",
-      module: "environments/AutoMovieArchetypeEnvironmentRide.ts",
-      exportName: "AutoMovieArchetypeEnvironmentRide",
-      method: "trackedRideSpace",
-      variant: "default",
-      owner: "AC39",
-      target: "AC39:EnvironmentRide.trackedRideSpace",
-      sharedBuilder:
-        "internal/space-templates/declareTrackedRideSpace.ts#declareTrackedRideSpace",
-      create: () =>
-        AutoMovieArchetypeEnvironmentRide.trackedRideSpace({
-          id: "coaster",
-          path: {
-            points: [
-              { x: 0, y: 0, z: 0 },
-              { x: 0, y: 0, z: 20 },
-            ],
-            join: "straight",
-          },
-          rail: { gauge: 1.2, width: 0.1, height: 0.12 },
-          platform: { length: 3, width: 1.5, thickness: 0.18 },
-          cars: [
-            {
-              id: "carrier",
-              frame: { xyz: [0, 0, 4], xyzw: [0, 0, 0, 1] },
-              rest: 4,
-            },
-          ],
-          stations: [
-            {
-              id: "platform",
-              frame: { xyz: [1.4, 0, 5], xyzw: [0, 0, 0, 1] },
-            },
-          ],
-        }),
-      expectedAffordances: ["carrier", "stops/platform"],
-      expectedBehavior:
-        "Tracked ride space places each ride car once by literal id for single-ownership staging replacement.",
-    },
-    {
-      id: "space-compose-building",
-      module: "environments/AutoMovieArchetypeSpace.ts",
-      exportName: "AutoMovieArchetypeSpace",
-      method: "compose",
-      variant: "default",
-      owner: "AC15",
-      target: "AC15:Space.compose",
-      sharedBuilder:
-        "internal/space-templates/composeSpace.ts#composeSpace",
-      create: () =>
-        AutoMovieArchetypeSpace.compose({
-          id: "room",
-          places: [
-            AutoMovieArchetypeSpace.placement(
-              "door",
-              AutoMovieArchetypePanel.doubleSwing(),
-              { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
-            ),
-          ],
-        }),
-      expectedAffordances: ["door"],
-      expectedBehavior:
-        "Reusable space composition accepts part placements and nested child spaces independently of part slots.",
     },
   ];

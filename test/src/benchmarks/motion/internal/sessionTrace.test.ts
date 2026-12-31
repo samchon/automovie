@@ -6,7 +6,7 @@ import * as kinematics from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { channel } from "node:diagnostics_channel";
 import { inflateRawSync } from "node:zlib";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import type { IMotionRow } from "../IMotionRow.ts";
 import { SESSION_CHANNEL } from "./SESSION_CHANNEL.ts";
@@ -203,12 +203,26 @@ test("timing omits the session instrumentation and a counted bundle rejects miss
   const counted = await markWorkload("sessions", [], false);
   assert.ok(counted);
   const file = "packages/compiler/src/internal/records/register.ts";
-  const source = "const { record, answer } = find(request, frame, query, asked);";
-  assert.throws(() => counted.instrument(file, ""));
-  assert.throws(() => counted.instrument(file, source + source));
+  const source = "const { record, answer, borrowed } = find(request, frame, query, asked);";
+  const legacy = "const { record, answer } = find(request, frame, query, asked);";
+  for (const invalid of ["", source + source, legacy + legacy, legacy + source,
+    source.replace("answer, borrowed", "borrowed"), source.replace("asked", "other")])
+    assert.throws(() => counted.instrument(file, invalid), /Unexpected site/u);
+  const previous = await markWorkload("sessions", [], false);
+  assert.ok(previous);
+  const old = previous.instrument(file, legacy);
+  assert.equal(old.split(legacy).length, 2);
+  assert.doesNotMatch(old, /borrowed/u);
+  assert.match(old, /pose-input[\s\S]+find\(request[\s\S]+pose-answer.*serial: record\.serial/u);
   const marked = counted.instrument(file, source);
   assert.throws(() => counted.instrument(file, source), /Repeated session source/u);
   assert.equal(marked.split(source).length, 2);
+  for (const text of [old, marked]) {
+    assert.equal(text.split('name: "pose.lookup"').length, 2);
+    assert.equal(text.split('kind: "pose-input"').length, 2);
+    assert.equal(text.split('kind: "pose-answer"').length, 2);
+  }
+  assert.match(marked, /pose-answer.*answer, version: asked\.version, serial: record\.serial, borrowed/u);
   assert.ok(
     marked.indexOf("pose-input") < marked.indexOf(source) && marked.indexOf(source) < marked.indexOf("pose-answer"),
   );
@@ -330,6 +344,85 @@ test("session accounting cannot mistake public keys or sparse holes for markers"
   assert.notEqual(stringifyObservation(circle), stringifyObservation([{ $ref: 0 }]));
   assert.notEqual(stringifyObservation({ $ref: 0 }), stringifyObservation({ $$ref: 0 }));
   assert.notEqual(stringifyObservation([undefined]), stringifyObservation([{ $undefined: true }]));
+});
+
+test("sampled reads skip the clock when no stage asks for elapsed values", () => {
+  for (const size of [8, 16]) {
+    const extra = Array.from({ length: size - 3 }, (_, i) => i + 1);
+    const samples: [boolean, number][] = [];
+    const read = ({ second, side }: { second: number; side: string }) => [second, side];
+    let ticks = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => ++ticks);
+    try {
+      const plain = sampleSession(0, size, read, undefined, "reader", extra);
+      assert.equal(ticks, 0);
+      const observed = sampleSession(0, size, read, undefined, "reader", extra,
+        (first, elapsed) => samples.push([first, elapsed]));
+      assert.equal(observed, plain);
+      assert.equal(ticks, 4 * size);
+      assert.deepEqual(samples, Array.from({ length: 2 * size }, (_, i) => [i === 0, 1]));
+    } finally {
+      clock.mockRestore();
+    }
+  }
+});
+
+test("Move product guarantees to their readers and bound failure diagnostics", () => {
+  function compare(left: IMotionRow, right: IMotionRow) {
+    const witnesses = new Set([left, right].map((row) => (row.trace as { witness: string }).witness));
+    const from = vi.spyOn(Buffer, "from");
+    try {
+      const messages = compareSessions(left, right);
+      // The enclosing witnesses still have to be opened. Account separately
+      // for any decoded backing bytes used to locate the mismatch.
+      let decoded = 0;
+      for (const args of from.mock.calls as readonly unknown[][]) {
+        const [value, encoding] = args;
+        if (encoding === "base64" && typeof value === "string" && !witnesses.has(value))
+          decoded += Buffer.byteLength(value, "base64");
+      }
+      return { messages, decoded };
+    } finally {
+      from.mockRestore();
+    }
+  }
+  for (const size of [8192, 16384]) {
+    const bytes = new Uint8Array(size);
+    bytes.fill(127);
+    const row = () => trial("limb", { value: bytes.buffer });
+    const before = row();
+    const equal = compare(before, row());
+    assert.deepEqual(equal.messages, []);
+    assert.equal(equal.decoded, 0);
+    const identity = digest(Buffer.from(bytes).toString("base64"));
+    for (const at of [0, 1, 2, size - 1]) {
+      bytes[at] = 1;
+      const { messages, decoded } = compare(before, row());
+      bytes[at] = 127;
+      assert.ok(decoded <= 12, String(decoded));
+      assert.ok(messages[0]?.includes(`answer.value.bytes[${at}] [127,1]`));
+      assert.ok(messages[0]?.includes(`lengths [${size},${size}]`));
+      assert.ok(messages[0]?.includes(identity));
+      assert.ok(Buffer.byteLength(messages.join("")) < 1024);
+    }
+    const shorter = trial("limb", { value: bytes.slice(0, size - 1).buffer });
+    const missing = trial("limb", {});
+    for (const [base, head] of [[before, shorter], [shorter, before]] as const) {
+      const { messages, decoded } = compare(base, head);
+      assert.ok(decoded <= 12);
+      assert.ok(messages[0]?.includes(`bytes[${size - 1}]`));
+      assert.ok(messages[0]?.includes("$missing"));
+    }
+    const view = trial("limb", { value: bytes });
+    for (const [base, head] of [
+      [before, missing], [missing, before], [view, missing], [missing, view],
+    ] as const) {
+      const { messages, decoded } = compare(base, head);
+      assert.equal(decoded, 0);
+      assert.ok(messages[0]?.includes(identity));
+      assert.ok(Buffer.byteLength(messages.join("")) < 1024);
+    }
+  }
 });
 
 test("session accounting compares the view offset and every backing byte", () => {

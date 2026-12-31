@@ -10,12 +10,12 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { linkChain } from "../motion-measuring/linkChain";
 import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
 import { findPoseHolder } from "../pose-joining/findPoseHolder";
+import type { IContactSource } from "./IContactSource";
 import type { IPlacedLinks } from "./IPlacedLinks";
 import { readContactSide } from "./readContactSide";
 
@@ -34,7 +34,7 @@ const WORLD: IAutoMovieRigidTransform = {
  * @param within Bodies whose place already waits for this one.
  */
 export function placeLinks(
-  props: AutoMovieKinematicsContactPlacing.IProps, body: number, links: readonly number[], second: number, within: readonly number[] = [],
+  props: IContactSource, body: number, links: readonly number[], second: number, within: readonly number[] = [],
 ): IAutoMovieStagingResult<IPlacedLinks> {
   if (body === -1)
     return { success: true, value: { values: new Float64Array(0), links: links.map(() => WORLD) } };
@@ -48,13 +48,17 @@ export function placeLinks(
       reason: `${[...within, body].map((one) => staging.bodies[one]!.id).join(" stands in ")}, so none of them has a place.`,
       fix: "State the root of one of them in the world.",
     }, ["bodies", body]);
-  const entry: IAutoMovieResolvedPieces | null = findPieces(
-    pieces,
-    body,
-    second,
-    "right",
-  );
-  if (!entry && pieces.some((one) => one.body === body))
+  // A holder may be reached through several chains. Include the ancestry
+  // because a different chain can make a delayed placement cyclic.
+  const key = props.placements &&
+    `${body}/${Object.is(second, -0) ? "-0" : second}/${links.join()}/${within.join()}`;
+  const known = key === undefined ? undefined : props.placements!.get(key);
+  if (known) return { success: true, value: known };
+  const lookup = props.lookup?.();
+  const entry: IAutoMovieResolvedPieces | null = lookup
+    ? lookup.at(body, second, "right")
+    : findPieces(pieces, body, second, "right");
+  if (!entry && (lookup ? lookup.byBody.has(body) : pieces.some((one) => one.body === body)))
     return refuseWay(PRODUCER, {
       kind: "missing",
       value: second,
@@ -130,8 +134,12 @@ export function placeLinks(
     });
   }
   const placed: IAutoMovieRigidTransform = root!;
+  const finish = (result: IPlacedLinks): IAutoMovieStagingResult<IPlacedLinks> => {
+    if (key !== undefined) props.placements!.set(key, result);
+    return { success: true, value: result };
+  };
   if (links.every((link) => link === 0))
-    return { success: true, value: { values: values!, links: links.map(() => placed) } };
+    return finish({ values: values!, links: links.map(() => placed) });
   const swept = AutoMovieKinematicsTreeSweep.sweep({
     rig,
     pose: { body, root: placed, values: values!, velocity: null, rates: null },
@@ -139,23 +147,20 @@ export function placeLinks(
   });
   if (!swept.success) return swept;
   const { frames } = swept.value;
-  return {
-    success: true,
-    value: {
-      values: values!,
-      links: links.map((link) => ({
-        position: {
-          x: frames[7 * link]!,
-          y: frames[7 * link + 1]!,
-          z: frames[7 * link + 2]!,
-        },
-        rotation: {
-          x: frames[7 * link + 3]!,
-          y: frames[7 * link + 4]!,
-          z: frames[7 * link + 5]!,
-          w: frames[7 * link + 6]!,
-        },
-      })),
-    },
-  };
+  return finish({
+    values: values!,
+    links: links.map((link) => ({
+      position: {
+        x: frames[7 * link]!,
+        y: frames[7 * link + 1]!,
+        z: frames[7 * link + 2]!,
+      },
+      rotation: {
+        x: frames[7 * link + 3]!,
+        y: frames[7 * link + 4]!,
+        z: frames[7 * link + 5]!,
+        w: frames[7 * link + 6]!,
+      },
+    })),
+  });
 }

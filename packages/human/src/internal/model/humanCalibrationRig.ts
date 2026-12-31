@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
@@ -56,7 +56,7 @@ export function humanCalibrationRig(
     const transverse: IPoint = outstretched.has(joint)
       ? { x: 0, y: 1, z: 0 }
       : { x: 1, y: 0, z: 0 };
-    const phase = Q.rotateVector(Q.inverse(rest.turnOf.get(bone)!), transverse);
+    const phase = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(rest.turnOf.get(bone)!), transverse);
     const common = { joint, source: "Human neutral calibration" };
     native.push({
       ...common,
@@ -91,9 +91,9 @@ export function humanCalibrationRig(
     ...rig.value,
     bones: rig.value.bones.map((entry) => {
       const { transverse: x, tangent: y } = stations.get(entry.bone)!;
-      const rotation = Q.multiply(
+      const rotation = AutoMovieGeometryQuaternion.multiply(
         rest.turnOf.get(entry.bone)!,
-        M.quaternionFromBasis(x, y, V.cross(x, y)),
+        AutoMovieGeometryMath.quaternionFromBasis(x, y, AutoMovieGeometryVector3.cross(x, y)),
       );
       return {
         ...entry,

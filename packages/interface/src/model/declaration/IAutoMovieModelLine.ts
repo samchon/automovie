@@ -169,7 +169,7 @@ export namespace IAutoMovieModelLine {
 
   /** A guide the line runs through, or a round body it runs over. */
   export interface IPass {
-    /** The guide, or the centre of the body; its orientation is ignored. */
+    /** The guide point or body centre. The body moves with the frame carrying this point. */
     at: IAutoMovieModelAnchor;
 
     /** The body. Absent, the line runs through the point itself. */
@@ -182,8 +182,9 @@ export namespace IAutoMovieModelLine {
    */
   export interface IRound {
     /**
-     * From the centre to the middle of the line, metres: the groove's radius and
-     * the line's own.
+     * Distance from the centre or axis to the line's centreline at contact,
+     * metres. Add the line's radius or half its flat thickness to the radius
+     * of the guide surface.
      *
      * @exclusiveMinimum 0
      */
@@ -211,6 +212,36 @@ export namespace IAutoMovieModelLine {
      * Absent, it goes the shorter way round.
      */
     side?: IAutoMovieVector3;
+
+    /**
+     * Friction between the line and this surface. Absent, the guide redirects
+     * the line without transferring tangential force. A dynamic response
+     * requires the line's matter, positive rest length and positive mass.
+     */
+    drive?: IDrive;
+  }
+
+  /**
+   * Friction at a round guide.
+   *
+   * Slip is relative to the moving surface at the contact point, including
+   * rotation of the frame carrying the guide. Without contact there is no force.
+   */
+  export interface IDrive {
+    /**
+     * Dimensionless coefficient of static friction. Zero allows free sliding.
+     *
+     * @minimum 0
+     */
+    readonly friction: number;
+
+    /**
+     * Dimensionless coefficient of sliding friction, at most `friction`.
+     * Omit to use `friction` for both.
+     *
+     * @minimum 0
+     */
+    readonly sliding?: number;
   }
 
   /** A line's end, optionally held by a site. */

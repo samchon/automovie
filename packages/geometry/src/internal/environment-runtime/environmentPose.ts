@@ -13,7 +13,7 @@ export function environmentPose(
 ): IEnvironmentInput.IModel {
   const solids = { ...model.solids };
   for (const [i, part] of pose.parts.entries()) {
-    const shapes = solids[part.id];
+    const shapes = Object.hasOwn(solids, part.id) ? solids[part.id] : undefined;
     if (!shapes?.length) continue;
     const rest = model.scene.parts[i]!.transform ?? identity();
     const placed = part.transform ?? identity();

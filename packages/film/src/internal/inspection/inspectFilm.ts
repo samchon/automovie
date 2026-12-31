@@ -28,10 +28,8 @@ import { preparePlay } from "../reader/preparePlay";
 import { standalone } from "../reader/standalone";
 import { namedBodies } from "../staged/namedBodies";
 import { prepareStages } from "../staged/prepareStages";
-import {
-  type IPreparedInspectionContext,
-  inspectSample,
-} from "./inspectSample";
+import type { IPreparedInspectionContext } from "./IPreparedInspectionContext";
+import { inspectSample } from "./inspectSample";
 import { inspectionFindings } from "./inspectionFindings";
 
 /**
@@ -75,11 +73,15 @@ export function inspectFilm(
   if (subject.type === "current") {
     const bound: IBoundEdit | null = gather(
       found,
-      bindEdit(request, {
-        type: "sequence-key",
-        sequenceId: subject.sequenceId,
-        scope: subject.scope ?? [],
-      }),
+      bindEdit(
+        request,
+        {
+          type: "sequence-key",
+          sequenceId: subject.sequenceId,
+          scope: subject.scope ?? [],
+        },
+        { mode: "clock", entryId: subject.entryId },
+      ),
     );
     if (!bound) return nothing();
     const { edit, bindings } = bound;
@@ -111,9 +113,11 @@ export function inspectFilm(
     occurrence = { edit, span };
     reader = play;
   } else if (subject.type === "retained") {
-    const production: IAutoMovieProductionReader | null = gather(
+    const production: IAutoMovieProductionReader | null = gather<IAutoMovieProductionReader>(
       found,
-      prepare(subject.production),
+      subject.production instanceof ProductionReader
+        ? conclude<ProductionReader | null>(subject.production, subject.production.preparationFindings)
+        : prepare(subject.production),
     );
     if (!production) return nothing();
     if (!(production instanceof ProductionReader)) return invalid();
@@ -165,13 +169,19 @@ export function inspectFilm(
     ),
   );
   if (!times) return nothing();
-  // A camera that is pushed has told what is wrong with its surroundings when it was prepared.
-  if (
-    (check.check === "clearance" ||
-    check.check === "visibility") &&
-    reader.binding.shot.clearance.type !== "push"
-  )
-    gather(found, reader.staged.links());
+  // A retained check can use a different grid from the push. Report each
+  // additional layout once, including the left limit of the terminal sample.
+  if (check.check === "clearance" || check.check === "visibility") {
+    const seen = new Set(reader.pushLinks);
+    function include(second: number, side: "left" | "right"): void {
+      const result = reader.staged.links(second, side);
+      if (seen.has(result)) return;
+      seen.add(result);
+      gather(found, result);
+    }
+    for (const { filmSecond } of times) include(filmSecond, "right");
+    if (check.terminal) include(film(end), "left");
+  }
   const region = reader.binding.shot.subjects.find(
     (item): boolean => item.id === check.target,
   );
@@ -192,10 +202,11 @@ export function inspectFilm(
         }
       : {}),
   };
+  const seenFindings: Set<string> = new Set();
   for (const instant of times)
-    samples.push(inspectSample(check, reader, instant, prepared));
+    samples.push(inspectSample(check, reader, instant, prepared, found, seenFindings));
   if (check.terminal) samples.push(inspectSample(check, reader,
-    { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }, prepared));
+    { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }, prepared, found, seenFindings));
   return publish<IAutoMovieCompilerFilm.IReport>(
     conclude<IAutoMovieCompilerFilm.IReport | null>(
       {

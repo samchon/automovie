@@ -1,7 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { CANNON_MASSES } from "../stage-mechanisms/CANNON_MASSES";
 import { FIELD_GUN_CARRIAGE } from "../firearm-geometry/FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_DRESS } from "../firearm-geometry/FIELD_GUN_DRESS";
 import { FIELD_GUN_FORMS } from "../firearm-geometry/FIELD_GUN_FORMS";
@@ -61,7 +62,7 @@ export function fieldGunPart(
       trunnionHeight: FIELD_GUN_CARRIAGE.trunnionHeight,
       wheelDiameter: FIELD_GUN_CARRIAGE.wheel,
       track: FIELD_GUN_CARRIAGE.track,
-      mass: FIELD_GUN_TUBE.mass + FIELD_GUN_CARRIAGE.mass + 2 * FIELD_GUN_CARRIAGE.wheelMass,
+      mass: CANNON_MASSES.fieldGun,
     },
     params,
     [own, params.leftWheel, params.rightWheel],
@@ -73,48 +74,48 @@ export function fieldGunPart(
   const axleKg = measured(own?.carriage?.axleMass, carriage.axleMass, [own?.carriage]);
 
   const radius: Measure = times(0.5, size.wheelDiameter);
-  const breech: number = 0.5 * tube.breech;
-  const pin: number = 0.5 * tube.trunnion;
-  const ring: number = tube.baseRing - tube.trunnionToFace;
+  const breech: Measure = times(0.5, tube.breech);
+  const pin: Measure = times(0.5, tube.trunnion);
+  const ring: Measure = less(tube.baseRing, tube.trunnionToFace);
   const width: number = carriage.plates;
-  const depth: number = build.stockDepth * width;
-  const arm: number = 0.5 * carriage.arm;
-  const trunnions: IObjectPart.Point = [0, size.trunnionHeight, -carriage.trunnionBehind];
+  const depth: Measure = times(build.stockDepth, width);
+  const arm: Measure = times(0.5, carriage.arm);
+  const trunnions: IObjectPart.Point = [0, size.trunnionHeight, times(-1, carriage.trunnionBehind)];
 
   // The stock slopes from the ground to the axle's top, and stands square on that line.
-  const contact: number = -carriage.trailContact;
+  const contact: Measure = times(-1, carriage.trailContact);
   const rise: Measure = plus(radius, arm);
-  const long: Measure = root(plus(contact * contact, times(rise, rise)));
-  const slope: Measure = over(rise, -contact);
+  const long: Measure = root(plus(times(contact, contact), times(rise, rise)));
+  const slope: Measure = over(rise, carriage.trailContact);
   const above = (way: Measure): Measure => times(0.5, times(depth, over(way, long)));
 
-  const trailLength: Measure = less(carriage.trailEnd - carriage.trailContact, radius);
+  const trailLength: Measure = less(less(carriage.trailEnd, carriage.trailContact), radius);
   const trailEnd: Measure = less(radius, carriage.trailEnd);
   const trailMiddle: Measure = less(contact, times(0.5, trailLength));
 
   const cheekHeight: Measure = less(size.trunnionHeight, radius);
-  const cheekLength: number = ring + 2 * pin;
+  const cheekLength: Measure = plus(ring, times(2, pin));
 
   // The screw stands on the stock straight under the base ring.
-  const screwZ: number = -carriage.trunnionBehind - ring;
+  const screwZ: Measure = less(times(-1, carriage.trunnionBehind), ring);
   const head: Measure = less(size.trunnionHeight, breech);
   const seat: Measure = plus(
-    times(slope, screwZ - contact),
-    times(depth, over(long, -contact)),
+    times(slope, less(screwZ, contact)),
+    times(depth, over(long, carriage.trailContact)),
   );
   const screwLength: Measure = less(head, seat);
   /** How far the base ring's lower side sinks while the muzzle rises by an angle. */
-  const sink = (degrees: number): Measure =>
+  const sink = (degrees: Measure): Measure =>
     plus(times(ring, sine(degrees)), times(breech, less(cosine(degrees), 1)));
-  const elevations = [-carriage.depression, carriage.elevation] as const;
-  const turns = (degrees: number): Measure => times(360 / screw.pitch, sink(degrees));
+  const elevations = [times(-1, carriage.depression), carriage.elevation] as const;
+  const turns = (degrees: Measure): Measure => times(360, over(sink(degrees), screw.pitch));
 
-  const handspike: number = build.handspike * service.handspike;
+  const handspike: Measure = times(build.handspike, service.handspike);
   /** The primer in the vent's mouth, from which the lanyard runs straight back. */
   const primer = {
     y: plus(size.trunnionHeight, breech),
     z: plus(
-      -carriage.trunnionBehind + tube.trunnionToFace - tube.boreLength,
+      less(less(tube.trunnionToFace, carriage.trunnionBehind), tube.boreLength),
       less(
         times(0.25, size.bore),
         times(less(breech, times(0.5, size.bore)), over(cosine(tube.vent), sine(tube.vent))),
@@ -129,9 +130,9 @@ export function fieldGunPart(
         radius,
         bore: arm,
         width: carriage.tyre,
-        nave: build.nave * arm,
-        naveLength: build.naveLength * carriage.tyre,
-        spoke: build.spoke * carriage.tyre,
+        nave: times(build.nave, arm),
+        naveLength: times(build.naveLength, carriage.tyre),
+        spoke: times(build.spoke, carriage.tyre),
         spokes: carriage.spokes,
         color: wood,
       },
@@ -148,7 +149,7 @@ export function fieldGunPart(
     { name: "right", side: -1, part: params.rightWheel },
   ] as const;
   const axle = (side: number): IObjectPart.IPlaced => ({
-    at: [times(0.5 * side, size.track), radius, 0],
+    at: [times(times(0.5, side), size.track), radius, 0],
     turn: OBJECT_TURNS.Y_TO_POS_X,
   });
   return declareObjectPart({
@@ -160,8 +161,8 @@ export function fieldGunPart(
             ...beam,
             at: [
               0,
-              plus(times(0.5, rise), above(-contact)),
-              less(0.5 * contact, above(rise)),
+              plus(times(0.5, rise), above(carriage.trailContact)),
+              less(times(0.5, contact), above(rise)),
             ],
             turn: tilted("x", times(-1, arctangent(slope))),
           }),
@@ -169,7 +170,7 @@ export function fieldGunPart(
         },
         trail: boxPiece([width, depth, trailLength], {
           ...beam,
-          at: [0, 0.5 * depth, trailMiddle],
+          at: [0, times(0.5, depth), trailMiddle],
         }),
         ...Object.fromEntries(
           wheels.map(({ name, side }): [string, IObjectPart.IPiece] => [
@@ -177,9 +178,9 @@ export function fieldGunPart(
             boxPiece([tube.trunnionLength, cheekHeight, cheekLength], {
               ...beam,
               at: [
-                0.5 * side * (width + tube.trunnionLength),
+                times(times(0.5, side), plus(width, tube.trunnionLength)),
                 plus(radius, times(0.5, cheekHeight)),
-                pin - carriage.trunnionBehind - 0.5 * cheekLength,
+                less(less(pin, carriage.trunnionBehind), times(0.5, cheekLength)),
               ],
             }),
           ]),
@@ -191,7 +192,7 @@ export function fieldGunPart(
           at: [0, radius, 0],
           turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
         }),
-        screw: rodPiece(0.5 * screw.bar, screwLength, {
+        screw: rodPiece(times(0.5, screw.bar), screwLength, {
           ...bar,
           on: "screwRise",
           at: [0, less(head, times(0.5, screwLength)), screwZ],
@@ -202,17 +203,17 @@ export function fieldGunPart(
               handspike: rodPiece(HANDSPIKE, handspike, {
                 ...beam,
                 drawn: true,
-                at: [0, depth, less(trailEnd, 0.5 * handspike)],
+                at: [0, depth, less(trailEnd, times(0.5, handspike))],
                 turn: OBJECT_TURNS.Y_TO_POS_Z,
               }),
               cord: rodPiece(CORD, service.lanyard, {
                 matter: "fabric",
                 drawn: true,
                 on: "lanyard",
-                at: [0, primer.y, less(primer.z, 0.5 * service.lanyard)],
+                at: [0, primer.y, less(primer.z, times(0.5, service.lanyard))],
                 turn: OBJECT_TURNS.Y_TO_POS_Z,
               }),
-              toggle: rodPiece(0.5 * service.toggle.diameter, service.toggle.length, {
+              toggle: rodPiece(times(0.5, service.toggle.diameter), service.toggle.length, {
                 matter: "wood",
                 drawn: true,
                 on: "lanyard",
@@ -309,11 +310,11 @@ export function fieldGunPart(
         surface: { type: "point" },
       },
       axle: bodyGrip([0, radius, 0], "x+z", width, arm, { matter: "iron", on: "recoil" }),
-      screw: bodyGrip(
+      screwGrip: bodyGrip(
         [0, less(head, screw.bar), screwZ],
         "y-z",
-        2 * screw.bar,
-        0.5 * screw.bar,
+        times(2, screw.bar),
+        times(0.5, screw.bar),
         { matter: "iron", on: "screw" },
       ),
       ...Object.fromEntries(
@@ -322,7 +323,7 @@ export function fieldGunPart(
           {
             matter: "iron",
             on: `${name}Spin`,
-            at: [0.5 * side * carriage.axle, radius, 0],
+            at: [times(times(0.5, side), carriage.axle), radius, 0],
             turn: side > 0 ? OBJECT_TURNS.Y_TO_POS_X : OBJECT_TURNS.Y_TO_NEG_X,
             surface: { type: "round", radius: arm },
           },
@@ -332,17 +333,17 @@ export function fieldGunPart(
         ? {}
         : {
             handspike: bodyGrip(
-              [0, depth, less(trailEnd, 0.5 * handspike)],
+              [0, depth, less(trailEnd, times(0.5, handspike))],
               "z+y",
               handspike,
               HANDSPIKE,
               { matter: "wood", on: "recoil" },
             ),
-            lanyard: bodyGrip(
+            lanyardGrip: bodyGrip(
               [0, primer.y, toggle],
               "x-z",
               service.toggle.length,
-              0.5 * service.toggle.diameter,
+              times(0.5, service.toggle.diameter),
               { matter: "wood", on: "lanyard" },
             ),
           }),
@@ -353,14 +354,14 @@ export function fieldGunPart(
         {
           on: `${name}Spin`,
           radius,
-          interval: [SHOULDER - 0.5 * carriage.tyre, 0.5 * carriage.tyre - SHOULDER],
+          interval: [less(SHOULDER, times(0.5, carriage.tyre)), less(times(0.5, carriage.tyre), SHOULDER)],
           matter: "iron",
         },
       ]),
     ),
     rig: {
       couplings: [
-        geared("screwRise", "screw", screw.pitch / 360),
+        geared("screwRise", "screw", { operator: "/", left: screw.pitch, right: 360 }),
         {
           // The base ring rests on the screw's head.
           type: "linkage",
@@ -370,7 +371,7 @@ export function fieldGunPart(
           point: {
             part: "elevationFrame",
             contact: "component:tube",
-            offset: { y: -breech, z: -ring },
+            offset: { y: times(-1, breech), z: times(-1, ring) },
           },
           against: { part: "screwRiseFrame", contact: "joint:screw" },
           along: { x: 0, y: 1, z: 0 },

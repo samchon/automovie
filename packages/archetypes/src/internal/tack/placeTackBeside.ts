@@ -1,6 +1,8 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
+import { MEASURE } from "../authored-measures/MEASURE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
+import type { ITackForm } from "./ITackForm";
 
 /**
  * The place a line from `from`, straight out to the equid's left or right, ends
@@ -14,10 +16,10 @@ import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
  * @param out Metres beyond the barrel's widest point.
  */
 export function placeTackBeside(
-  from: IAutoMovieModelAnchor,
+  from: ITackForm.Bound<IAutoMovieModelAnchor>,
   sign: number,
-  out: number = 0,
-): IAutoMovieModelAnchor {
+  out: ITackForm.Bound<number> = 0,
+): ITackForm.Bound<IAutoMovieModelAnchor> {
   const toward = { x: sign, y: 0, z: 0 };
   return {
     part: null,
@@ -29,7 +31,7 @@ export function placeTackBeside(
           part: "trunk",
           align: { x: sign > 0 ? "max" : "min" },
           axes: "model",
-          offset: { x: sign * out },
+          offset: { x: MEASURE.times(sign, out) },
           facing: { out: toward, along: { x: 0, y: 1, z: 0 } },
         },
       },

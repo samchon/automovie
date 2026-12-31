@@ -43,6 +43,12 @@ const admit = (rig: IAutoMovieRig, keep?: readonly string[]): IAutoMovieResolved
   acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig, ...(keep && { keep }) }));
 
 describe("A rig without the links that only follow", (): void => {
+  test("publishing a control alone does not ask for the joint to move independently", () => {
+    const named = { ...CRANE, controls: { label: { target: "spin" } } };
+    assert.deepEqual(admit(named, []).links, admit(CRANE, []).links);
+    assert.deepEqual(admit(named, ["spin"]).links, admit(CRANE, ["spin"]).links);
+  });
+
   test("has what moves by itself, and the whole rig beside it in the same numbers", (): void => {
     const full: IAutoMovieResolvedRig = admit(CRANE);
     const cut: IAutoMovieResolvedRig = admit(CRANE, []);

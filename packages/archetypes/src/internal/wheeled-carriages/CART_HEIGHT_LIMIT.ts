@@ -1,6 +1,6 @@
 import type { IAutoMovieModelLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 
 /**
  * The height at the withers of the animal before a cart that is made for no range of

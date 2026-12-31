@@ -7,19 +7,19 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
-import { missesOf as theMissesOf } from "../internal/finding-placing/missesOf";
-import type { ILockChange as LockChange } from "../internal/joint-keeping/ILockChange";
-import type { ITieChange as TieChange } from "../internal/joint-keeping/ITieChange";
+import * as missesOfModule from "../internal/finding-placing/missesOf";
+import type * as iLockChange from "../internal/joint-keeping/ILockChange";
+import type * as iTieChange from "../internal/joint-keeping/ITieChange";
 import { carryBodyTies } from "../internal/joint-keeping/carryBodyTies";
 import { coordinatesAt } from "../internal/joint-keeping/coordinatesAt";
 
 /** Carry the state of the ties of a rig along a movement. */
 export namespace AutoMovieKinematicsTieCarrying {
   /** A second at which the condition of a lock begins or ceases to hold. */
-  export type ILockChange = LockChange;
+  export type ILockChange = iLockChange.ILockChange;
 
   /** A second at which ties between the coordinates of a body engage, let go or turn back. */
-  export type ITieChange = TieChange;
+  export type ITieChange = iTieChange.ITieChange;
 
   /**
    * What the ties of a body remember where its coordinates have some values.
@@ -50,6 +50,6 @@ export namespace AutoMovieKinematicsTieCarrying {
     rig: IAutoMovieResolvedRig,
     tolerance: IAutoMovieTolerance,
   ): Float64Array {
-    return theMissesOf(rig, tolerance);
+    return missesOfModule.missesOf(rig, tolerance);
   }
 }

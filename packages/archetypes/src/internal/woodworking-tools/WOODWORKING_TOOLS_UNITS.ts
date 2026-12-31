@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import type { AutoMovieArchetypeWoodworkingTool } from "../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 
 /** Units of the woodworking-tool measurements. */
 export const WOODWORKING_TOOLS_UNITS: Readonly<

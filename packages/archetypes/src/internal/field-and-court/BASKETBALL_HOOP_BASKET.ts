@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
+import type { AutoMovieArchetypeBasketballHoop } from "../models/sport/court/AutoMovieArchetypeBasketballHoop";
 
 /**
  * The net under a basketball ring where the author states none. The sizes are

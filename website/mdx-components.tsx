@@ -1,7 +1,7 @@
 import type { MDXComponents } from "nextra/mdx-components";
-import { useMDXComponents as getDocsMDXComponents } from "nextra-theme-docs";
+import * as nextraThemeDocs from "nextra-theme-docs";
 
-const docsComponents: MDXComponents = getDocsMDXComponents();
+const docsComponents: MDXComponents = nextraThemeDocs.useMDXComponents();
 
 /**
  * The components every MDX page of the site renders with: the docs theme's,

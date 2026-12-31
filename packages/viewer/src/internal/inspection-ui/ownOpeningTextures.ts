@@ -1,5 +1,7 @@
 import type { IAutoMovieRenderAllocations } from "@automovie/render";
 
+import { releaseInspectorSteps } from "../inspection/releaseInspectorSteps";
+
 /**
  * Three creates empty textures outside its material manager in the constructor
  * and again when restoring the context. Bracket its synchronous restore listener
@@ -33,13 +35,25 @@ export function ownOpeningTextures(
       end();
       canvas.addEventListener("webglcontextrestored", end);
       return (): void => {
-        canvas.removeEventListener("webglcontextlost", lost);
-        canvas.removeEventListener("webglcontextrestored", begin);
-        canvas.removeEventListener("webglcontextrestored", end);
-        if (!owned.size) return;
-        for (const { handle } of allocations.list())
-          if (owned.has(handle)) gl.deleteTexture(handle as WebGLTexture);
-        owned.clear();
+        const steps: (() => void)[] = [
+          (): void => canvas.removeEventListener("webglcontextlost", lost),
+          (): void => canvas.removeEventListener("webglcontextrestored", begin),
+          (): void => canvas.removeEventListener("webglcontextrestored", end),
+        ];
+        if (owned.size) {
+          const retained: Set<object> = new Set(owned);
+          owned.clear();
+          try {
+            for (const { handle } of allocations.list())
+              if (retained.has(handle))
+                steps.push((): void => gl.deleteTexture(handle as WebGLTexture));
+          } catch (error) {
+            steps.push((): void => {
+              throw error;
+            });
+          }
+        }
+        releaseInspectorSteps(steps);
       };
     },
   };

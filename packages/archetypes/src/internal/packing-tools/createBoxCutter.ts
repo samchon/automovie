@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import type { AutoMovieArchetypePackingTools } from "../models/props/tool/AutoMovieArchetypePackingTools";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -198,10 +198,10 @@ export function createBoxCutter(
           outer: [
             { x: scaled(-0.5, sliderLength), y: 0 },
             { x: scaled(0.5, sliderLength), y: 0 },
-            { x: scaled(form.ridge / 2, sliderLength), y: sliderRise },
-            { x: scaled(hollow.long / 2, sliderLength), y: scaled(hollow.up, sliderRise) },
-            { x: scaled(-hollow.long / 2, sliderLength), y: scaled(hollow.up, sliderRise) },
-            { x: scaled(-form.ridge / 2, sliderLength), y: sliderRise },
+            { x: scaled(scaled<Dimension>(0.5, form.ridge), sliderLength), y: sliderRise },
+            { x: scaled(scaled<Dimension>(0.5, hollow.long), sliderLength), y: scaled(hollow.up, sliderRise) },
+            { x: scaled(scaled<Dimension>(-0.5, hollow.long), sliderLength), y: scaled(hollow.up, sliderRise) },
+            { x: scaled(scaled<Dimension>(-0.5, form.ridge), sliderLength), y: sliderRise },
           ],
           depth: sliderWidth,
         },

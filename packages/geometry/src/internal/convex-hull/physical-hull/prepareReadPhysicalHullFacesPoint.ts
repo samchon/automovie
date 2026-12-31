@@ -243,10 +243,47 @@ function prepareNearest(
         }
         if (within) {
           const n: IAutoMovieVector3 = faces[f]!.normal;
+          const offset: number = planes[4 * f + 3]!;
+          const nx: number = n.x;
+          const ny: number = n.y;
+          const nz: number = n.z;
+          const ax: number = Math.abs(nx);
+          const ay: number = Math.abs(ny);
+          const az: number = Math.abs(nz);
+          // Reconstruct the dominant coordinate from the plane offset so extreme
+          // offsets (e.g. px = 1e200, n = +X, offset = 1) avoid px - d * nx cancellation.
+          let rx: number = px - d * nx;
+          let ry: number = py - d * ny;
+          let rz: number = pz - d * nz;
+          let candX: number = rx;
+          let candY: number = ry;
+          let candZ: number = rz;
+          if (ax >= ay && ax >= az && ax > 0) {
+            candX = (offset - ny * ry - nz * rz) / nx;
+          } else if (ay >= az && ay > 0) {
+            candY = (offset - nx * rx - nz * rz) / ny;
+          } else if (az > 0) {
+            candZ = (offset - nx * rx - ny * ry) / nz;
+          }
+          if (
+            Math.abs(candX) < Infinity &&
+            Math.abs(candY) < Infinity &&
+            Math.abs(candZ) < Infinity
+          ) {
+            const rawRes: number = Math.abs(nx * rx + ny * ry + nz * rz - offset);
+            const candRes: number = Math.abs(
+              nx * candX + ny * candY + nz * candZ - offset,
+            );
+            if (candRes <= rawRes) {
+              rx = candX;
+              ry = candY;
+              rz = candZ;
+            }
+          }
           return {
             distance: d,
-            point: { x: px - d * n.x, y: py - d * n.y, z: pz - d * n.z },
-            normal: d > tolerance ? { x: n.x, y: n.y, z: n.z } : outward,
+            point: { x: rx, y: ry, z: rz },
+            normal: d > tolerance ? { x: nx, y: ny, z: nz } : outward,
           };
         }
       }

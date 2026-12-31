@@ -4,8 +4,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoard as Board } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeBoard } from "../models/architecture/structure/AutoMovieArchetypeBoard";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import { BOARD_BANDS } from "../mounted-fixtures/BOARD_BANDS";
@@ -16,7 +16,6 @@ import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { FIXTURE_SIZES } from "../mounted-fixtures/FIXTURE_SIZES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { catalogued } from "../part-templates/mechanism/catalogued";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { sized } from "../part-templates/mechanism/sized";
@@ -24,10 +23,16 @@ import { dressOf } from "../sport-parts/dressOf";
 import { edgeSite } from "./edgeSite";
 import { padSite } from "./padSite";
 
-type Dimension = Board.Dimension;
+type Dimension = AutoMovieArchetypeBoard.Dimension;
 type Measure = IStandingBodies.Measure;
 
-const KIND_REFERENCE: Readonly<Record<Board.Kind, Readonly<Partial<Record<Dimension, number>>>>> = {
+const DEFAULT_SIZE: Readonly<Record<AutoMovieArchetypeBoard.Kind, AutoMovieArchetypeBoard.Size>> = {
+  whiteboard: "48-15/32x72-1/2",
+  blackboard: "4x6ft",
+  noticeBoard: "4x5ft",
+};
+
+const KIND_REFERENCE: Readonly<Record<AutoMovieArchetypeBoard.Kind, Readonly<Partial<Record<Dimension, number>>>>> = {
   whiteboard: { mass: 18 },
   blackboard: { mount: 0.8, mass: 24 },
   noticeBoard: { mount: 1.2, mass: 8 },
@@ -43,7 +48,7 @@ const MOUNT_LIMIT: IAutoMovieModelLimit<Dimension> = {
 
 /** Declare a wall-mounted whiteboard, blackboard or notice board as a reusable part. */
 export function declareBoardPart(
-  params: Board.IPartParams = { kind: "whiteboard" },
+  params: AutoMovieArchetypeBoard.IPartParams = { kind: "whiteboard" },
 ): IAutoMoviePartAssembly {
   const {
     kind = "whiteboard",
@@ -53,12 +58,14 @@ export function declareBoardPart(
     colors: chosen,
     ...stated
   } = params;
-  const form: Board.IForm = customForm ?? BOARD_FORMS[kind];
+  const form: AutoMovieArchetypeBoard.IForm = customForm ?? BOARD_FORMS[kind];
   const bands: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     customForm === undefined && source === "published" ? BOARD_BANDS[kind] : {};
+  const sheets: Readonly<Partial<Record<AutoMovieArchetypeBoard.Size, Readonly<Partial<Record<Dimension, number>>>>>> =
+    BOARD_SIZES[kind];
   const sheet: Readonly<Partial<Record<Dimension, number>>> =
     customForm === undefined && source === "published"
-      ? catalogued(BOARD_SIZES[kind], size)
+      ? sheets[size ?? DEFAULT_SIZE[kind]]!
       : {};
   const defaults: Readonly<Partial<Record<Dimension, number>>> = {
     ...(customForm === undefined ? KIND_REFERENCE[kind] : {}),
@@ -89,11 +96,11 @@ export function declareBoardPart(
     },
     sized<Dimension>(defaults, stated),
     ({ width, height, depth, tray, trayHeight, mount, mass }) => {
-      const boardMidY: Measure = M.plus(mount, M.times(0.5, height));
+      const boardMidY: Measure = MEASURE.plus(mount, MEASURE.times(0.5, height));
       const solids: Record<string, IStandingBodies.Solid> = {
         board: {
           shape: { type: "box", width, height, depth },
-          at: [0, boardMidY, M.times(0.5, depth)],
+          at: [0, boardMidY, MEASURE.times(0.5, depth)],
           material: "composite",
           color: boardColor,
           weight: { type: "allocated" },
@@ -103,7 +110,7 @@ export function declareBoardPart(
           ? {
               tray: {
                 shape: { type: "box", width, height: trayHeight, depth: tray },
-                at: [0, mount, M.times(0.5, tray)],
+                at: [0, mount, MEASURE.times(0.5, tray)],
                 material: "composite",
                 color: trayColor,
                 weight: { type: "allocated" },
@@ -118,7 +125,7 @@ export function declareBoardPart(
           ? {
               top: edgeSite(
                 width,
-                [0, M.plus(mount, M.times(0.5, trayHeight)), tray],
+                [0, MEASURE.plus(mount, MEASURE.times(0.5, trayHeight)), tray],
                 facing("+y", "+x"),
               ),
             }

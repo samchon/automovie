@@ -1,5 +1,5 @@
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieInstantReference, IAutoMovieStagingGoal } from "@automovie/interface";
-
 
 /** The wish that a coordinate lies within a spread of a value at one moment. */
 export function goalOnValue(props: {
@@ -11,13 +11,5 @@ export function goalOnValue(props: {
   readonly value: number;
   readonly spread: number;
 }): IAutoMovieStagingGoal {
-  const { id, at, body, of, axis, value, spread } = props;
-  return {
-    type: "goal", id, when: { type: "moment", at },
-    aim: {
-      type: "measure",
-      measure: { type: "coordinate", coordinate: { body, of, axis } },
-      within: { least: value - spread, most: value + spread },
-    },
-  };
+  return testInputs.goalOnValue(props);
 }

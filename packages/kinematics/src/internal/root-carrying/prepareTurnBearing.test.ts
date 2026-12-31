@@ -6,6 +6,7 @@ import { standCurve } from "../curve-writing/standCurve";
 import type { IMassGroup } from "../mass-leading/IMassGroup";
 import { massDuring } from "../mass-leading/massDuring";
 import { prepareMassReaders } from "../mass-leading/prepareMassReaders";
+import type { IMovingContact } from "../mass-movement/IMovingContact";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -75,9 +76,89 @@ test.each([
     for (const second of [0.4, 0.45])
       assert.ok(bears(phaseOf(FRICTION), second, { edge: LEAVE, sign: 1 }, { x: 0, y: most / 2, z: 0 }));
     assert.deepEqual(seen, ["0.5 left", "0.5 right"]);
+    // The base stays fixed. Across a cut the square can rest on one corner,
+    // so even a turn that used little of the earlier friction is impossible.
+    const phase = phaseOf(FRICTION);
+    const contact = phase.contacts[0]!;
+    const down = { ...TRIAL_ORIGIN, rotation: { x: 1, y: 0, z: 0, w: 0 } };
+    const turn = 0.04;
+    const level = [0, 0, 0, 1];
+    const tilted = [turn, 0, turn, Math.sqrt(1 - 2 * turn * turn)];
+    const pad: IMovingContact = {
+      ...contact,
+      patches: {
+        pinned: true, tolerance: TRIAL_SETTING.tolerance.distance,
+        sites: [
+          { at: TRIAL_ORIGIN, solid: null, site: null },
+          { at: down, solid: null, site: {
+            id: "pad", on: { type: "link", id: "box", frame: down },
+            surface: { type: "patch", outline: contact.at.corners.map(({ x, z }) => ({ x, z })) },
+          } },
+        ],
+        motions: [null, {
+          ...pieces[0]!, place: null,
+          attitude: {
+            kind: "attitude", width: 4, times: Float64Array.of(0, 0.4, 0.45, LEAVE),
+            coefficients: Float64Array.from([level, tilted, level].flatMap(
+              (q) => q.flatMap((value) => [value, 0, 0, 0]),
+            )),
+          },
+        }],
+      },
+    };
+    const pinned: IMassGroup.IPhase = { ...phase, contacts: [pad] };
+    const face = pad.patches!.sites[1];
+    const clear: IMovingContact = {
+      ...contact,
+      at: { ...contact.at, relation: 1 },
+      patches: {
+        ...pad.patches!,
+        sites: [
+          { ...face, at: TRIAL_ORIGIN },
+          { ...face, at: { ...down, position: { x: 3 * side, y: 0, z: 0 } } },
+        ],
+        motions: [null, null],
+        separatedAtAnchor: true,
+      },
+    };
+    for (const y of [-most / 4, most / 4]) {
+      const after = (second: number) => bears(pinned, second, { edge: 0, sign: 1 }, { x: 0, y, z: 0 });
+      assert.equal(turns(0.4, y, pinned), true);
+      assert.equal(after(0.4), false);
+      assert.equal(turns(0.45, y, pinned), false);
+      assert.equal(after(0.45), true);
+      assert.equal(turns(0.45, y, { ...phase, contacts: [clear, pad] }), false);
+      assert.equal(turns(0.45, y, { ...phase, contacts: [clear] }), true);
+    }
     // What nobody knows refuses nothing.
     assert.ok(turns(0.4, 2 * most, phaseOf(FRICTION, pieces[0]!)));
     const unknown = prepareTurnBearing(timed, 0, massDuring([{ ...record, load: null }], 0), prepareMassReaders(timed, pieces));
     assert.ok(unknown(phaseOf(FRICTION), 0.4, { edge: LEAVE, sign: -1 }, { x: 0, y: 2 * most, z: 0 }));
+
+    // #8143: aligned massOf reuses swept masses via inertiaOfMasses (B sweeps instead of 2B),
+    // zero extra sweeps on identical side hit, and separate sweep on opposite side.
+    let sweeps = 0;
+    const countedTimed = {
+      ...timed,
+      passes: {
+        ...timed.passes,
+        sweepTree: (asked: Parameters<typeof timed.passes.sweepTree>[0]) => {
+          ++sweeps;
+          return timed.passes.sweepTree(asked);
+        },
+      },
+    };
+    const countedBears = prepareTurnBearing(
+      countedTimed,
+      0,
+      massDuring([record], 0),
+      prepareMassReaders(countedTimed, pieces),
+    );
+    assert.equal(countedBears(phaseOf(FRICTION), 0.4, { edge: LEAVE, sign: -1 }, { x: 0, y: 0.5 * most, z: 0 }), true);
+    assert.equal(sweeps, 1, "first bearing query must perform B=1 sweep instead of 2B=2");
+    assert.equal(countedBears(phaseOf(FRICTION), 0.2, { edge: LEAVE, sign: -1 }, { x: 0, y: 0.5 * most, z: 0 }), false);
+    assert.equal(sweeps, 1, "identical side hit must perform zero additional sweeps");
+    assert.equal(countedBears(phaseOf(FRICTION), 0.4, { edge: LEAVE, sign: 1 }, { x: 0, y: 0.5 * most, z: 0 }), true);
+    assert.equal(sweeps, 2, "opposite side across release reads separately with 1 sweep");
   });
 });

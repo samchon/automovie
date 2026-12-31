@@ -4,23 +4,21 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { readStaging } from "../staging/readStaging";
 import type { ICompilationInput } from "./ICompilationInput";
 
-/** Read a declared staging, or tell which ones its scope has. */
+/** Select a staging without reading its rows, or tell which ones its scope has. */
 export function findStaging(
   context: IAutoMovieCompilerQueryContext,
   { id, scope }: Pick<ICompilationInput, "id" | "scope">,
   producer: string,
-  includeReport: boolean = true,
-): IAutoMovieStagingResult<IAutoMovieStaging> {
+): IAutoMovieStagingResult<IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging>> {
   const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging> | undefined = context.member(
     "staging",
     id,
     scope,
   );
   if (member)
-    return { success: true, value: readStaging(member, includeReport) };
+    return { success: true, value: member };
   return {
     success: false,
     value: null,

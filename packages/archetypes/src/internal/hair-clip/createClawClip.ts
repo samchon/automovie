@@ -6,8 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
-import { authoredLimits } from "../authored-measures/authoredLimits";
+import type { AutoMovieArchetypeHairClip } from "../models/props/equipment/AutoMovieArchetypeHairClip";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
@@ -19,7 +18,7 @@ import { geared } from "../rig-ties/geared";
 import { HAIR_CLIP_BUILDS } from "./HAIR_CLIP_BUILDS";
 import { HAIR_CLIP_COLORS } from "./HAIR_CLIP_COLORS";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
-import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
+import { CLAW_CLIP_DRAW } from "./CLAW_CLIP_DRAW";
 
 type Dimension = AutoMovieArchetypeHairClip.Dimension;
 type Affordance = AutoMovieArchetypeHairClip.Affordance;
@@ -76,7 +75,7 @@ export function createClawClip(
   const depth = quantity("depth");
   const thickness = quantity("thickness");
   const tube = scaled(0.5, thickness);
-  const barrel = scaled(0.5 * build.barrel, thickness);
+  const barrel = scaled(scaled<never>(0.5, build.barrel), thickness);
   const ring = quantity("ring");
   const wingWidth = quantity("wingWidth");
   const rise = scaled(0.5, ring);
@@ -117,12 +116,12 @@ export function createClawClip(
             ...look,
           }),
         ),
-        {
+        ...(teeth.length > 1 ? [{
           id: `beam${side}`,
           shape: {
-            type: "strut",
+            type: "strut" as const,
             radius: tube,
-            round: true,
+            round: true as const,
             from: {
               part: `tooth${side}0`,
               station: { arc: 0, angle: beam },
@@ -133,7 +132,7 @@ export function createClawClip(
             },
           },
           ...look,
-        },
+        }] : []),
         {
           id: `wing${side}`,
           shape: {
@@ -159,29 +158,10 @@ export function createClawClip(
     id: params.id ?? "clawClip",
     name: "claw clip",
     draw: {
-      family: "hairClip",
-      units: HAIR_CLIP_UNITS,
+      ...CLAW_CLIP_DRAW,
       seed,
       fixed: params,
       choices: { kind: { value: "clawClip", options: HAIR_CLIP_LIMITS } },
-      // Estimates, which stand until the author states the sizes.
-      laws: {
-        ring: scaled(0.6, height),
-        wingWidth: scaled(0.6, depth),
-        wingSpread: scaled(0.25, width),
-      },
-      limits: authoredLimits<Dimension>(HAIR_CLIP_UNITS, {
-        ring: "The closed teeth make a ring.",
-        wingWidth: "A wing has a width.",
-        wingSpread: "The upper edges of the wings stand apart.",
-      }),
-      constraints: [
-        {
-          terms: { height: 1, ring: -1, thickness: -1 },
-          minimum: 0,
-          reason: "The wings rise above the hinge.",
-        },
-      ],
     },
     relations: [
       { type: "apart", things: ["wingLeft"], from: ["wingRight"] },
@@ -198,16 +178,14 @@ export function createClawClip(
           ...build.leftTeeth.map((_, i) => `toothLeft${i}`),
           ...build.rightTeeth.map((_, i) => `toothRight${i}`),
         ],
-        depth: larger(scaled(0.5, thickness), scaled(0.5 * build.barrel, thickness)),
+        depth: larger(scaled(0.5, thickness), scaled(scaled<never>(0.5, build.barrel), thickness)),
       },
-      {
-        parts: ["beamLeft", ...build.leftTeeth.map((_, i) => `toothLeft${i}`)],
-        depth: tube,
-      },
-      {
-        parts: ["beamRight", ...build.rightTeeth.map((_, i) => `toothRight${i}`)],
-        depth: tube,
-      },
+      ...jaws.flatMap(({ side, teeth }) =>
+        teeth.length > 1 ? [{
+          parts: [`beam${side}`, ...teeth.map((_, i) => `tooth${side}${i}`)],
+          depth: tube,
+        }] : [],
+      ),
     ],
     parts,
     connections: jaws.flatMap(({ side, teeth }) =>
@@ -235,7 +213,7 @@ export function createClawClip(
         ...(joint === "jawAngle" ? { travel: quantity("jawAngle") } : {}),
         carries: [
           `wing${side}`,
-          `beam${side}`,
+          ...(teeth.length > 1 ? [`beam${side}`] : []),
           ...teeth.map((_, i) => `tooth${side}${i}`),
         ],
         rides: null,

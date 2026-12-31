@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { IStagedMarkProps } from "./IStagedMarkProps";
 import { listStagedMarks } from "./listStagedMarks";
@@ -88,6 +88,32 @@ describe("listStagedMarks", (): void => {
       ["crane/contact", { type: "points", points: [7, 0, 0] }],
       ["stone/contact", { type: "points", points: [0, 2, 0] }],
     ]);
+  });
+
+  test("formats the common force scale only for visible arrows", (): void => {
+    const costs: number[] = [];
+    for (const count of [8, 16]) {
+      const state = staged(Array.from({ length: count }, () => relation({})));
+      const none = { x: 0, y: 0, z: 0 };
+      for (const magnitude of [0, null, 10]) {
+        const format = vi.spyOn(Number.prototype, "toPrecision");
+        try {
+          const marks = list(state, new Set(["force"]), {
+            loads: () => Array.from({ length: count }, () => magnitude === null
+              ? { type: "unknown" as const, missing: "mass" }
+              : { type: "loaded" as const, moment: none, force: { ...none, x: magnitude }, point: none }),
+          });
+          costs.push(format.mock.calls.length);
+          assert.deepEqual(marks.map(({ label }) => label),
+            magnitude === 0 ? [] : new Array<string>(count).fill(
+              magnitude === null ? "force unknown, missing mass" : "force, longest arrow 10.0 N",
+            ));
+        } finally {
+          format.mockRestore();
+        }
+      }
+    }
+    assert.deepEqual(costs, [0, 0, 1, 0, 0, 1]);
   });
 
   test("draws each force that is told, a quarter of the picture high for the greatest, and names the unknown one", (): void => {

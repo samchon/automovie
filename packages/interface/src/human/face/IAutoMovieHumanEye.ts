@@ -37,9 +37,9 @@ export interface IAutoMovieHumanEye {
   creaseHeight?: number;
 
   /**
-   * How far the skin goes back in the crease of the upper lid. 0 is a lid without a crease,
-   * and without the fold above it. Absent: 0.0035 of the fissure's length, about 0.1, read on
-   * one woman.
+   * How far the skin recedes at the upper lid crease. If omitted, the depth is
+   * 0.052 times `palpebralFissureLength` (1.56 mm for a 30 mm fissure).
+   * Zero removes both the crease and the fold above it.
    *
    * @minimum 0
    */

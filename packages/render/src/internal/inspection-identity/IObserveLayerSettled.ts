@@ -1,4 +1,4 @@
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import type { IAutoMovieSceneCollision, IAutoMovieSubjectBox } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { IAtOutcome } from "./IAtOutcome";
@@ -12,10 +12,11 @@ export interface IObserveLayerSettled {
   readonly layerId: string;
   readonly localSeconds: number;
   readonly collected: AutoMovieRenderInspectionGeometry.IResult;
+  readonly placedBoxes?: readonly (IAutoMovieSubjectBox | undefined)[];
   /** The exact local allowances for this placed sample. */
   readonly allowances?: readonly IAutoMovieSceneCollision.IAllowance[];
   /**
-   * Non-clear outcomes keyed by `${min(a,b)}\u0000${max(a,b)}`. Present only
+   * Non-clear outcomes keyed by `collisionPairKey`. Present only
    * when the layer's broadphase completed without exhausting its budget.
    */
   readonly settledOutcomes?: ReadonlyMap<string, IAtOutcome>;

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIELD_GOAL_BANDS } from "./FIELD_GOAL_BANDS";
 import { FIELD_GOAL_FRAMES } from "./FIELD_GOAL_FRAMES";
@@ -47,11 +47,11 @@ export function createFieldGoalArchetype(
       laws:
         pocket === null
           ? undefined
-          : { slope: { type: "distance", offsets: ["height", "lean"] } },
-      fixed:
-        pocket === null
-          ? fixed
-          : { ...fixed, lean: pocket.base - pocket.crest },
+          : {
+              lean: { operator: "-", left: pocket.base, right: pocket.crest },
+              slope: { type: "distance", offsets: ["height", "lean"] },
+            },
+      fixed,
     },
     params,
     {

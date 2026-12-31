@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { carcass } from "../detail-forms/carcass";
 
 /** The tables that stand on steel tubes. */
@@ -18,8 +18,8 @@ const TUBES: ReadonlySet<AutoMovieArchetypeTable.Kind | undefined> = new Set([
 export const tableDress = (
   kind?: AutoMovieArchetypeTable.Kind,
 ): readonly IDetailForm.Row[] => [
-  [/^top$/, JOINERY.top],
-  [/^leg-/, TUBES.has(kind) ? JOINERY.tubeLeg : JOINERY.turnedLeg],
+  [/^top$/, JOINERY_DRESSES.top],
+  [/^leg-/, TUBES.has(kind) ? JOINERY_DRESSES.tubeLeg : JOINERY_DRESSES.turnedLeg],
   [/^pedestal-/, carcass(1)],
   [/^base$/, carcass(4)],
 ];

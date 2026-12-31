@@ -4,7 +4,10 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IFieldGunSizes } from "./IFieldGunSizes";
 import { declareBoredTube } from "./declareBoredTube";
 
@@ -23,12 +26,13 @@ export function declareFieldGunTube(
 ): IAutoMovieModelDeclaration {
   const { tube } = build;
   const front: number = tube.trunnionToFace;
-  const ring: number = tube.baseRing - front;
-  const end: number = sizes.length - front;
-  const across: number =
-    0.5 * tube.rimbases + tube.trunnionLength;
-  const breech: number = 0.5 * tube.breech;
-  const trunnionRadius: number = 0.5 * tube.trunnion;
+  const times = scaled<never>;
+  const ring = difference<never>(tube.baseRing, front);
+  const end = difference<never>(sizes.length, front);
+  const across = sum<never>(times(0.5, tube.rimbases), tube.trunnionLength);
+  const breech = times(0.5, tube.breech);
+  const bore = times(0.5, sizes.bore);
+  const trunnionRadius = times(0.5, tube.trunnion);
   const forward = {
     facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
   } as const;
@@ -44,7 +48,7 @@ export function declareFieldGunTube(
         color,
         breech,
         sizes.bore,
-        tube.baseRing - tube.boreLength,
+        difference<never>(tube.baseRing, tube.boreLength),
         ring,
       ),
       {
@@ -52,8 +56,8 @@ export function declareFieldGunTube(
         color,
         shape: {
           type: "strut",
-          radius: build.cascabel * breech,
-          from: { part: null, offset: { z: -end } },
+          radius: times(build.cascabel, breech),
+          from: { part: null, offset: { z: times(-1, end) } },
           // Up to the base ring, where the breech starts.
           to: { part: "breech", align: { y: "min" } },
         },
@@ -67,13 +71,13 @@ export function declareFieldGunTube(
           segments: 30,
           radii: "face",
           stations: [
-            { y: 0, outer: breech, inner: 0.5 * sizes.bore },
-            { y: front, outer: 0.5 * tube.swell, inner: 0.5 * sizes.bore },
+            { y: 0, outer: breech, inner: bore },
+            { y: front, outer: times(0.5, tube.swell), inner: bore },
           ],
         },
       },
       // One on each side, anchored on the barrel's outer surface and seated by its radius.
-      ...([1, -1] as const).map((side): IAutoMovieModelElement => ({
+      ...([1, -1] as const).map((side): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never> => ({
         id: side === 1 ? "trunnion-left" : "trunnion-right",
         color,
         shape: {
@@ -83,9 +87,9 @@ export function declareFieldGunTube(
             part: "breech",
             align: { x: side > 0 ? "max" : "min", z: "max" },
             axes: "model",
-            offset: { x: -side * trunnionRadius },
+            offset: { x: times(-side, trunnionRadius) },
           },
-          to: { part: null, offset: { x: side * across } },
+          to: { part: null, offset: { x: times(side, across) } },
         },
       })),
     ],
@@ -93,7 +97,7 @@ export function declareFieldGunTube(
     fits: [{ parts: ["breech", "chase", "trunnion-left", "trunnion-right"], depth: trunnionRadius }],
     connections: [
       {
-        parent: { part: null, offset: { z: -ring }, ...forward },
+        parent: { part: null, offset: { z: times(-1, ring) }, ...forward },
         child: { part: "breech" },
       },
       { parent: { part: null, ...forward }, child: { part: "chase" } },
@@ -105,7 +109,7 @@ export function declareFieldGunTube(
       balance: {
         at: {
           about: { part: null },
-          support: { part: null, offset: { z: -ring } },
+          support: { part: null, offset: { z: times(-1, ring) } },
           bears: tube.preponderance,
         },
         against: ["breech", "cascabel"],

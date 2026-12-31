@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { describe, test, vi } from "vitest";
 
 import { createTestProduction } from "../test/engine/createTestProduction";
+import { stageTestProduction } from "../test/engine/stageTestProduction";
+import { prepareFilmBodies } from "../production-scheduling/prepareFilmBodies";
 import { collectStagedAllowances } from "./collectStagedAllowances";
 import { listStagedContacts } from "./listStagedContacts";
 
@@ -26,6 +28,74 @@ function compile(
 }
 
 describe("contacts of staged bodies", (): void => {
+  for (const count of [16, 32])
+    test(`reads the two drawn margins once for ${count} contact windows`, (): void => {
+      const compilation = compile(
+        Array.from({ length: count }, () => pair("box", "crane", 0)),
+        { box: [0.001], crane: [0.002] },
+      );
+      let reads: number = 0;
+      const bodies = compilation.motion.bodies.map((body) => ({
+        ...body,
+        get rig() { ++reads; return body.rig; },
+      }));
+      const contacts = listStagedContacts(
+        { motion: { ...compilation.motion, bodies }, report: compilation.report },
+        (interval) => ({ ...interval, source: interval, endInclusive: false }),
+      );
+      assert.deepEqual(contacts.map(({ drawn }) => drawn), Array(count).fill(0.003));
+      assert.ok(reads <= bodies.length, `${reads} rig reads`);
+    });
+
+  for (const count of [16, 32])
+    test(`skips ${count} expired mesh contacts at a placed frame`, (): void => {
+      const root = new THREE.Scene();
+      let expired: number = 0;
+      const prior = Array.from({ length: count }, (_, i) => `prior-${i}`);
+      const names = ["crane", "box", ...prior];
+      const models = Object.fromEntries(names.map((name) => {
+        const mesh = new THREE.Mesh();
+        mesh.name = name;
+        root.add(mesh);
+        return [name, {
+          write: (): void => {},
+          get object(): THREE.Mesh {
+            if (name.startsWith("prior-")) ++expired;
+            return mesh;
+          },
+        }];
+      }));
+      const pairs: IAutoMovieStagingReportPair[] = [
+        pair("crane", "box", 0.02, {
+          answer: { ...pair("crane", "box", 0).answer, interval: { start: 3, end: 4 } },
+        }),
+        ...prior.map((id) => pair("crane", id, 0.005)),
+        pair("crane", "box", 0.01, {
+          answer: { ...pair("crane", "box", 0).answer, interval: { start: 2, end: 4 } },
+        }),
+      ];
+      const production = stageTestProduction(
+        createTestProduction([{ shot: "yard", duration: 4 }]),
+        { "play-0": {
+          bodies: names, report: { pairs },
+          motion: { bodies: compile(pairs, Object.fromEntries(names.map((name) => [name, []]))).motion.bodies },
+        } },
+      );
+      const bodies = prepareFilmBodies(production, () => models)!;
+      bodies.place(3);
+      const at: (root: THREE.Object3D, local: number, offset: number) =>
+        ReturnType<typeof bodies.allowances> = bodies.allowances;
+      const frame = at(root, 8, 5);
+      assert.equal(expired, 0, `${expired} expired mesh resolutions`);
+      assert.deepEqual(frame.map((row) => row.maxPenetration), [0.02, 0.01]);
+      assert.deepEqual(at(root, 9, 5), frame);
+      assert.deepEqual(at(root, 9.5, 5), []);
+      assert.equal(at(root, 7.5, 5).length, count + 1);
+      assert.equal(bodies.allowances(root).length, count + 2);
+      models.box!.object.visible = false;
+      assert.deepEqual(at(root, 8, 5), []);
+    });
+
   test("takes the difference of the drawn surfaces from the rigs, and excuses nothing where they do not state it", (): void => {
     const drawnOf = (drawn: Parameters<typeof compile>[1]): number =>
       listStagedContacts(compile([pair("crane", "crate", 0)], drawn), (interval) => ({ ...interval, source: interval, endInclusive: false }))[0]!.drawn;
@@ -92,11 +162,11 @@ describe("contacts of staged bodies", (): void => {
     assert.ok(found.every(({ startSeconds, endSeconds }): boolean => startSeconds === 0 && endSeconds === 1));
   });
 
-  test("collects staged allowances without intermediate flatMap or slice allocations", (): void => {
+  test.each([8, 16])("resolves %i self-contact meshes once and emits every distinct pair", (count): void => {
     const root: THREE.Scene = new THREE.Scene();
     const group: THREE.Group = new THREE.Group();
     group.name = "crate";
-    for (let i: number = 0; i < 8; ++i) {
+    for (let i: number = 0; i < count; ++i) {
       const mesh: THREE.Mesh = new THREE.Mesh();
       mesh.name = `part-${i}`;
       group.add(mesh);
@@ -109,14 +179,26 @@ describe("contacts of staged bodies", (): void => {
     const sliceSpy = vi.spyOn(Array.prototype, "slice");
     let found: ReturnType<typeof collectStagedAllowances>;
     try {
-      found = collectStagedAllowances(root, contacts, (id) => (id === "crate" ? group : undefined));
+      let resolutions: number = 0;
+      found = collectStagedAllowances(root, contacts, (id) => {
+        ++resolutions;
+        return id === "crate" ? group : undefined;
+      });
+      assert.ok(resolutions <= 1);
       assert.equal(flatMapSpy.mock.calls.length, 0);
       assert.equal(sliceSpy.mock.calls.length, 0);
     } finally {
       flatMapSpy.mockRestore();
       sliceSpy.mockRestore();
     }
-    // 8 choose 2 = 28 unique self-contact pairs.
-    assert.equal(found.length, 28);
+    assert.equal(found.length, count * (count - 1) / 2);
+    const pairs = new Set(found.map(({ first, second }) => `${first} ${second}`));
+    for (let i: number = 0; i < count; ++i)
+      for (let j: number = i + 1; j < count; ++j)
+        assert.ok(pairs.has(`crate/part-${i} crate/part-${j}`));
+    for (const allowance of found) {
+      assert.equal(allowance.maxPenetration, 0.012);
+      assert.deepEqual([allowance.startSeconds, allowance.endSeconds, allowance.endInclusive], [0, 1, true]);
+    }
   });
 });

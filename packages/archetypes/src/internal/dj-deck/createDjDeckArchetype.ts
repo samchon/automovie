@@ -1,7 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
+import type { AutoMovieArchetypeDjDeck } from "../models/music/AutoMovieArchetypeDjDeck";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -63,7 +64,8 @@ export function createDjDeckArchetype(
 
   const foot = scaled(form.footHeight, height);
   const deckThickness = scaled(deck, height);
-  const deckBottom = scaled(1 - deck, height);
+  const deckBottom = difference(height, deckThickness);
+  const platterX = scaled(layout.platter.x, width);
   const platterZ = scaled(layout.platter.z, depth);
   const mixerX = scaled(layout.mixer, width);
   const platterBottom = sum(height, scaled(form.spindleHeight, platterHeight));
@@ -76,14 +78,14 @@ export function createDjDeckArchetype(
   const cueTop = sum(height, scaled(form.cueRise, buttonTravel));
   const cueBevel = scaled(form.cueBevel, buttonTravel);
   const cueFoot = difference(buttonSize, scaled(2, cueBevel));
-  const stopHeight = scaled(0.8 * form.knobGap, knobDiameter);
+  const stopHeight = scaled(0.8, scaled(form.knobGap, knobDiameter));
   const stopDepth = scaled(0.12, knobDiameter);
   const stopRadius = scaled(0.35, knobDiameter);
 
   const platters = SIDES.map(({ side, sign, spin }) => ({
     side,
     spin,
-    x: scaled(layout.platter.x * sign, width),
+    x: scaled(sign, platterX),
   }));
   const knobs = SIDES.flatMap(({ side, sign }) =>
     BANDS.map((band, row) => ({
@@ -110,7 +112,7 @@ export function createDjDeckArchetype(
   ] as const;
   const cues = SIDES.map(({ side, sign }) => ({
     id: `cue${side}` as const,
-    x: scaled(layout.platter.x * sign, width),
+    x: scaled(sign, platterX),
   }));
   /** Sizes across and along a fader's way, set to the model's X and Z. */
   const laid = (sideways: boolean, across: Size, along: Size) =>
@@ -134,8 +136,8 @@ export function createDjDeckArchetype(
   const feet = ([-1, 1] as const).flatMap((x) =>
     ([-1, 1] as const).map((z) => ({
       id: `foot${x === 1 ? "Right" : "Left"}${z === 1 ? "Front" : "Back"}`,
-      x: scaled(form.footPlace[0] * x, width),
-      z: scaled(form.footPlace[1] * z, depth),
+      x: scaled(scaled<never>(x, form.footPlace[0]), width),
+      z: scaled(scaled<never>(z, form.footPlace[1]), depth),
     })),
   );
   const turned = platters.flatMap(({ side }) => [
@@ -147,14 +149,14 @@ export function createDjDeckArchetype(
   const pushed = cues.map(({ id }) => `${id}Cap`);
   const draw = authoredDraw<Dimension>("djDeck", DJ_UNITS, params, seed, [
     {
-      terms: { width: 0.5 - layout.platter.x, platterDiameter: -rim / 2 },
+      terms: { width: difference<never>(0.5, layout.platter.x), platterDiameter: scaled<never>(-0.5, rim) },
       minimum: 0,
       reason: "The platters lie within the console's width.",
     },
     {
       terms: {
-        depth: 0.5 - Math.abs(layout.platter.z),
-        platterDiameter: -rim / 2,
+        depth: difference<never>(0.5, larger(layout.platter.z, scaled<never>(-1, layout.platter.z))),
+        platterDiameter: scaled<never>(-0.5, rim),
       },
       minimum: 0,
       reason: "The platters fit the console's depth.",
@@ -257,7 +259,7 @@ export function createDjDeckArchetype(
         ),
         roundPart<Dimension>(
           `platterRim${side}`,
-          scaled(rim / 2, platterDiameter),
+          scaled(scaled<never>(0.5, rim), platterDiameter),
           scaled(form.rimHeight, platterHeight),
           colors.rim,
           scaled(0.5, platterDiameter),
@@ -361,7 +363,7 @@ export function createDjDeckArchetype(
           `${id}Cap`,
           {
             x: buttonSize,
-            y: sum(deckThickness, scaled(form.cueRise - 1, buttonTravel)),
+            y: sum(deckThickness, scaled(difference<never>(form.cueRise, 1), buttonTravel)),
             z: buttonSize,
           },
           cueBevel,
@@ -401,7 +403,7 @@ export function createDjDeckArchetype(
           {
             x,
             y: platterTop,
-            z: sum(platterZ, scaled(-form.platterMarkBehind, platterDiameter)),
+            z: difference(platterZ, scaled(form.platterMarkBehind, platterDiameter)),
           },
           { y: "min" },
         ),
@@ -411,7 +413,7 @@ export function createDjDeckArchetype(
         placeAt<Dimension>(`${id}Knob`, { x, y: knobBottom, z }),
         placeAt<Dimension>(
           `${id}Mark`,
-          { x, y: knobTop, z: sum(z, scaled(-form.knobMarkBehind, knobDiameter)) },
+          { x, y: knobTop, z: difference(z, scaled(form.knobMarkBehind, knobDiameter)) },
           { y: "min" },
         ),
         placeAt<Dimension>(
@@ -502,16 +504,16 @@ export function createDjDeckArchetype(
         id: "eqKnobs",
         at: {
           part: null,
-          offset: { y: knobTop, z: scaled((highest + lowest) / 2, depth) },
+          offset: { y: knobTop, z: scaled(scaled<never>(0.5, sum<never>(highest, lowest)), depth) },
           facing: UP,
         },
-        width: sum(scaled(2 * layout.mixer, width), knobDiameter),
-        depth: sum(scaled(lowest - highest, depth), knobDiameter),
+        width: sum(scaled(2, mixerX), knobDiameter),
+        depth: sum(scaled(difference<never>(lowest, highest), depth), knobDiameter),
       },
       {
         id: "cueButtons",
         at: { part: null, offset: { y: cueTop, z: cueZ }, facing: UP },
-        width: sum(scaled(2 * layout.platter.x, width), buttonSize),
+        width: sum(scaled(2, platterX), buttonSize),
         depth: buttonSize,
       },
     ]),

@@ -1,10 +1,10 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieRigSolidMesh } from "@automovie/interface";
 
 /** Test the triangles of a solid, and of a closed one whether they bound a volume. */
 export function checkMesh(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   { positions, indices, closed }: IAutoMovieRigSolidMesh,
 ): void {
   const before: number = report.errors.length;
@@ -95,13 +95,13 @@ export function checkMesh(
     refuse([...segments, "indices"], volume, "Triangles that run counterclockwise seen from outside", `The surface bounds a volume of ${volume} m³.`, "Turn the triangles.");
 
   function refuse(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     value: number | boolean | readonly number[],
     expected: string,
     reason: string,
     fix: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments: place,
       value,

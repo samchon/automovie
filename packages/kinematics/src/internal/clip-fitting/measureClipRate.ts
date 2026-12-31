@@ -11,15 +11,25 @@ export function measureClipRate(
   row: (index: number) => Float64Array,
   width: number,
   neighbours: readonly IClipNeighbour[],
+  prepared?: readonly number[],
+  indices?: readonly number[],
 ): Float64Array {
   const rate: Float64Array = new Float64Array(width);
-  const weights: readonly number[] = weighClipNeighbours(neighbours);
+  if (!width) return rate;
+  const weights = prepared ?? weighClipNeighbours(neighbours);
+  let previous: number | undefined;
+  let origin: Float64Array;
   neighbours.forEach(({ index, from }, order) => {
     const there: Float64Array = row(index);
-    const here: Float64Array = row(from);
+    if (from !== previous) {
+      previous = from;
+      origin = row(from);
+    }
     const weight: number = weights[order]!;
-    for (let c: number = 0; c < width; ++c)
-      rate[c] = rate[c]! + weight * (there[c]! - here[c]!);
+    for (let c: number = 0; c < width; ++c) {
+      const i = indices?.[c] ?? c;
+      rate[c] = rate[c]! + weight * (there[i]! - origin[i]!);
+    }
   });
   return rate;
 }

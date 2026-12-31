@@ -1,14 +1,15 @@
 import { CAT_SPECIES } from "../../internal/quadruped-anatomy/CAT_SPECIES";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
-import { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
-import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
-import { AutoMovieArchetypePony } from "../../models/animals/equid/AutoMovieArchetypePony";
-import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
+import { AutoMovieArchetypeCat } from "../../templates/animals/AutoMovieArchetypeCat";
+import { AutoMovieArchetypeDog } from "../../templates/animals/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeOx } from "../../templates/animals/AutoMovieArchetypeOx";
+import { AutoMovieArchetypeCamel } from "../../templates/animals/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../templates/animals/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypePony } from "../../templates/animals/AutoMovieArchetypePony";
+import { AutoMovieArchetypeDonkey } from "../../templates/animals/AutoMovieArchetypeDonkey";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 const COLLAR = {
   width: 0.02,
@@ -43,9 +44,7 @@ const GROUND: IArchetypePromise = {
 export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   "dog-pet-collar-lead": {
     create: () =>
-      AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet", collar: COLLAR },
-        43,
-      ),
+      asPartCase("case", AutoMovieArchetypeDog.part({ massKg: 22, cohort: "pet", collar: COLLAR }), { seed: 43 }),
     promises: [
       {
         name: "the lead is a contact the dog can be led by",
@@ -61,29 +60,27 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "dog-nonpositive-mass-faulty": {
-    create: () => AutoMovieArchetypeDog.create({ mass: 0 }, 43),
+    create: () => asPartCase("case", AutoMovieArchetypeDog.part({ massKg: 0 }), { seed: 43 }),
     faults: "Value outside Positive complete animal mass including tack",
   },
   "dog-nonpositive-collar-faulty": {
     create: () =>
-      AutoMovieArchetypeDog.create({
-          mass: 22,
+      asPartCase("case", AutoMovieArchetypeDog.part({
+          massKg: 22,
           collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 },
-        },
-        43,
-      ),
+        }), { seed: 43 }),
     faults: "Value outside A physical part has positive length",
   },
   "pony-default-builds": {
-    create: () => AutoMovieArchetypePony.create(EQUID_INPUTS.pony),
+    create: () => AutoMovieArchetypePony.part({ ...EQUID_INPUTS.pony, massKg: EQUID_INPUTS.pony.mass }),
     promises: [GROUND],
   },
   "donkey-default-builds": {
-    create: () => AutoMovieArchetypeDonkey.create(EQUID_INPUTS.donkey),
+    create: () => AutoMovieArchetypeDonkey.part({ ...EQUID_INPUTS.donkey, massKg: EQUID_INPUTS.donkey.mass }),
     promises: [GROUND],
   },
   "ox-roping-targets": {
-    create: () => AutoMovieArchetypeOx.create({ ...AutoMovieArchetypeOx.REFERENCE, mass: 450 }),
+    create: () => AutoMovieArchetypeOx.part({ ...AutoMovieArchetypeOx.REFERENCE, massKg: 450 }),
     promises: [
       {
         name: "the horns' target stands above the head's",
@@ -135,25 +132,26 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ox-yoked-packed-and-led": {
     create: () =>
-      AutoMovieArchetypeOx.create({
+      asPartCase("case", AutoMovieArchetypeOx.part({
         ...AutoMovieArchetypeOx.REFERENCE,
+        massKg: AutoMovieArchetypeOx.REFERENCE.mass,
         lead: LEAD,
         equipment: {
           yoke: { width: 0.8, radius: 0.04, neckAt: 0.3, clearance: 0.01, hook: HOOK },
           pack: { length: 0.5, width: 0.3, thickness: 0.06, railRadius: 0.02, clearance: 0.005, hook: HOOK },
         },
-      }, 73),
+      }), { seed: 73 }),
     promises: [GROUND],
   },
   "ox-nonpositive-mass-faulty": {
-    create: () => AutoMovieArchetypeOx.create({ ...AutoMovieArchetypeOx.REFERENCE, mass: 0 }),
+    create: () => AutoMovieArchetypeOx.part({ ...AutoMovieArchetypeOx.REFERENCE, massKg: 0 }),
     faults: "Value outside Positive complete animal mass including tack",
   },
   "ox-long-upright-horns": {
     create: () =>
-      AutoMovieArchetypeOx.create({
+      AutoMovieArchetypeOx.part({
         ...AutoMovieArchetypeOx.REFERENCE,
-        mass: 450,
+        massKg: 450,
         horns: { length: 0.5, radius: 0.03, lean: 0 },
       }),
     promises: [
@@ -174,7 +172,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cat-adult-bare": {
     create: () =>
-      AutoMovieArchetypeCat.create({
+      AutoMovieArchetypeCat.part({
       }),
     promises: [
       GROUND,
@@ -194,7 +192,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "deer-buck-antlers": {
     create: () =>
-      AutoMovieArchetypeDeer.create({ cohort: "boso-adult-male" }),
+      AutoMovieArchetypeDeer.part({ cohort: "boso-adult-male" }),
     promises: [
       {
         name: "the left antler's beam rises more than it spreads, its 48.9 cm curve against half its 26.9 cm tip-to-tip width (Ochiai and Asada 1995)",
@@ -211,12 +209,12 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "deer-led": {
     create: () =>
-      AutoMovieArchetypeDeer.create({ ...AutoMovieArchetypeDeer.REFERENCE, mass: 60.4, lead: LEAD }, 73),
+      asPartCase("case", AutoMovieArchetypeDeer.part({ ...AutoMovieArchetypeDeer.REFERENCE, massKg: 60.4, lead: LEAD }), { seed: 73 }),
     promises: [GROUND],
   },
   "deer-doe-with-antlers": {
     create: () =>
-      AutoMovieArchetypeDeer.create({
+      AutoMovieArchetypeDeer.part({
         cohort: "boso-adult-female",
         antlers: true,
       }),
@@ -232,9 +230,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "camel-hump-behind-the-back-centre": {
     create: () =>
-      AutoMovieArchetypeCamel.create({ mass: 450, cohort: AutoMovieArchetypeCamel.REFERENCE.cohort },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeCamel.part({ massKg: 450, cohort: AutoMovieArchetypeCamel.REFERENCE.cohort }), { seed: 1 }),
     promises: [
       {
         name: "the hump's middle lies behind the back's centre",
@@ -250,8 +246,8 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "camel-two-humps": {
     create: () =>
-      AutoMovieArchetypeCamel.create({
-        mass: 500,
+      AutoMovieArchetypeCamel.part({
+        massKg: 500,
         cohort: AutoMovieArchetypeCamel.REFERENCE.cohort,
         humps: [
           { radius: 0.09, behind: -0.25 },
@@ -281,8 +277,8 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "camel-two-humps-under-a-pack": {
     create: () =>
-      AutoMovieArchetypeCamel.create({
-        mass: 560,
+      AutoMovieArchetypeCamel.part({
+        massKg: 560,
         cohort: AutoMovieArchetypeCamel.REFERENCE.cohort,
         humps: [
           { radius: 0.09, behind: -0.25 },
@@ -313,8 +309,8 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "deer-young-stag-spikes": {
     create: () =>
-      AutoMovieArchetypeDeer.create({
-        mass: 40,
+      AutoMovieArchetypeDeer.part({
+        massKg: 40,
         cohort: "boso-adult-male",
         build: { withers: 0.7 },
         antlerForm: {

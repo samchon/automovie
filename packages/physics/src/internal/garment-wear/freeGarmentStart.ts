@@ -40,6 +40,7 @@ export function freeGarmentStart(
   return untangleGarmentStart({
     points,
     faces,
+    incident,
     charts: prepareGarmentCharts(
       faces,
       spots.length,

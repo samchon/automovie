@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { createJobTrial } from "../job/createJobTrial";
 import { equalBinaries } from "./equalBinaries";
 
 type Numbers = Float64Array | Float32Array | Uint8Array | Int16Array;
@@ -36,6 +37,19 @@ test("two views are equal exactly where each pair of their elements is, wherever
           }
         }
     }
+});
+
+test("the same range needs no payload reads and a different NaN encoding needs a float comparison", () => {
+  const trial = createJobTrial({ traversed: 16 });
+  const a = new Uint32Array([0x7fc00001, 0]).buffer;
+  const b = new Uint32Array([0xffc00001, 0]).buffer;
+  assert.ok(equalBinaries(new Float32Array(a), new Float32Array(a), trial.debit));
+  assert.equal(trial.usage().spent.traversed, 0);
+  assert.ok(equalBinaries(new Float32Array(a, 0, 1), new Float32Array(b, 0, 1), trial.debit));
+  assert.equal(trial.usage().spent.traversed, 16);
+  assert.equal(trial.usage().exceeded, null);
+  assert.ok(!equalBinaries(new Float32Array(a, 0, 1), new Float32Array(a, 4, 1), trial.debit));
+  assert.equal(trial.usage().exceeded, "traversed");
 });
 
 test("any two NaN are one, and what lies behind them is still compared", (): void => {

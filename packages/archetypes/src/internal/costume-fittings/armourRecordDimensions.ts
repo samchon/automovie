@@ -1,14 +1,16 @@
-/** Museum measurements in centimetres and grams. An unreported depth stays absent. */
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
+
+/** Museum measurements in metres and kilograms. An unreported depth stays absent. */
 export function armourRecordDimensions(
   height: number,
   width: number,
   depth: number | null,
-  grams: number,
+  mass: NonNullable<AutoMovieArchetypeArmour.RecordSizes["mass"]>,
 ) {
   return {
-    height: height / 100,
-    width: width / 100,
-    ...(depth === null ? {} : { depth: depth / 100 }),
-    mass: grams / 1000,
+    height,
+    width,
+    ...(depth === null ? {} : { depth }),
+    mass,
   };
 }

@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeExerciseBall } from "../../models/gym/AutoMovieArchetypeExerciseBall";
+import type { AutoMovieArchetypeExerciseBall } from "../models/gym/AutoMovieArchetypeExerciseBall";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { EXERCISE_BALL_DRESSES } from "../ball-equipment/EXERCISE_BALL_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -23,23 +23,19 @@ export function declareExerciseBallPart({
   massKg = 1.2,
   material = "plastic",
   color = EXERCISE_BALL_COLORS[fill],
-  drawing = dressOf(EXERCISE_BALL_DRESSES[fill], "ball"),
   squeeze,
+  drawing = squeeze === undefined ? dressOf(EXERCISE_BALL_DRESSES[fill], "ball") : undefined,
   rebound,
   ...traits
 }: AutoMovieArchetypeExerciseBall.IPartParams = {}): IAutoMoviePartAssembly {
-  const radius: IStandingBodies.Measure = M.times(0.5, diameter);
-  const restitution: number | undefined =
-    traits.restitution ??
-    (rebound !== undefined ? Math.sqrt(rebound.rise / rebound.drop) : undefined);
+  const radius: IStandingBodies.Measure = MEASURE.times(0.5, diameter);
   const palm = (turn: IStandingBodies.Turn): IStandingBodies.ISite => ({
     at: [0, radius, 0],
     turn,
     surface: { type: "span", length: radius, radius },
   });
-  return declareRestingBall({
+  const base: IAutoMoviePartAssembly = declareRestingBall({
     ...traits,
-    ...(restitution !== undefined ? { restitution } : {}),
     ...(squeeze !== undefined ? { yields: squeeze } : {}),
     shape: "sphere",
     diameter,
@@ -47,7 +43,7 @@ export function declareExerciseBallPart({
     material,
     hollow: fill === "air",
     color,
-    drawing: squeeze === undefined ? drawing : undefined,
+    drawing,
     sites: {
       leftGrip: palm(PART_FRAMES.Y_TO_POS_X),
       rightGrip: palm(PART_FRAMES.Y_TO_NEG_X),
@@ -55,8 +51,16 @@ export function declareExerciseBallPart({
         at: [0, diameter, 0],
         surface: { type: "rectangle", width: radius, depth: radius },
       },
-      seat: frontEdgeSeat([0, diameter, M.times(0.5, radius)], radius, radius),
+      seat: frontEdgeSeat([0, diameter, MEASURE.times(0.5, radius)], radius, radius),
     },
     rig: { symmetries: [declareMirrorSymmetry([["leftGrip", "rightGrip"]])] },
   });
+  return traits.restitution === undefined && rebound !== undefined
+    ? {
+        ...base,
+        flight: {
+          restitution: { type: "rebound", drop: rebound.drop, rise: rebound.rise },
+        },
+      }
+    : base;
 }

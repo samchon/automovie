@@ -1,9 +1,9 @@
-import { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDinghy } from "../../templates/vehicles/AutoMovieArchetypeDinghy";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 import { faultyCases } from "./internal/faultyCases";
 
-const BOAT: AutoMovieArchetypeDinghy.IParams = {
+const BOAT: AutoMovieArchetypeDinghy.IPartParams = {
   ...WATERCRAFT_INPUTS.dinghy,
 };
 
@@ -11,7 +11,7 @@ const BOAT: AutoMovieArchetypeDinghy.IParams = {
 export const dinghyCases: Readonly<Record<string, IArchetypeCase>> = {
   "dinghy-trimmed-sheet": {
     create: () =>
-      AutoMovieArchetypeDinghy.create({
+      AutoMovieArchetypeDinghy.part({
         ...WATERCRAFT_INPUTS.dinghy,
       }),
     state: { boom: 31, sheetSwing: 18, sheetLift: 24 },
@@ -29,7 +29,7 @@ export const dinghyCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "dinghy-with-its-board-up-and-its-helm-over": {
-    create: () => AutoMovieArchetypeDinghy.create(BOAT),
+    create: () => AutoMovieArchetypeDinghy.part(BOAT),
     state: { daggerboard: 0.45, rudder: 40, boom: -65, jib: 20 },
     promises: [
       {
@@ -65,8 +65,28 @@ export const dinghyCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "dinghy-floor-lies-inside-its-hull": {
-    create: () => AutoMovieArchetypeDinghy.create({ ...BOAT, length: 4.2, beam: 1.6, jib: "none" }),
+    create: () => AutoMovieArchetypeDinghy.part({ ...BOAT, length: 4.2, beam: 1.6, jib: "none" }),
     promises: [
+      {
+        name: "the sail clew follows the quarter-length mast and the longer boom",
+        read: { type: "distance", from: { at: { y: 1.18, z: -1.638 } }, to: { site: "clew" } },
+        equals: 0,
+      },
+      {
+        name: "the rudder pivot stays on the raised stern of the longer hull",
+        read: { type: "distance", from: { at: { y: 0.31, z: -2.1 } }, to: { site: "rudder" } },
+        equals: 0,
+      },
+      {
+        name: "the sheet block remains on the cockpit centreline",
+        read: { type: "distance", from: { at: { y: 0.13, z: -0.05 } }, to: { site: "sheetBlock" } },
+        equals: 0,
+      },
+      {
+        name: "the sheet hand stays forward of the block at the stated height",
+        read: { type: "distance", from: { at: { y: 0.7, z: 0.45 } }, to: { site: "mainSheet" } },
+        equals: 0,
+      },
       {
         name: "the cockpit floor stands off both sides",
         read: { type: "gap", from: ["cockpit"], to: ["shell-left", "shell-right", "transom"] },
@@ -75,7 +95,7 @@ export const dinghyCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "dinghy-own-build": {
-    create: () => AutoMovieArchetypeDinghy.create({ ...BOAT, build: { slide: 0.008, boardHead: 0.09 } }),
+    create: () => AutoMovieArchetypeDinghy.part({ ...BOAT, build: { slide: 0.008, boardHead: 0.09 } }),
     promises: [
       {
         name: "the board lies in its case with its author's room",
@@ -91,7 +111,7 @@ export const dinghyCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...faultyCases((change) => AutoMovieArchetypeDinghy.create({ ...BOAT, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeDinghy.part({ ...BOAT, ...change }), {
     "dinghy-board-behind-the-flat-bottom": [
       { boardAhead: 0.7 },
       "The daggerboard's slot lies in the flat of the bottom.",

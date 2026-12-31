@@ -58,6 +58,28 @@ describe("validateMesh", (): void => {
     assert.deepEqual(check({ skin: { ...wide, influences: 0 } }), [["range", "$m.skin.influences", 0]]);
   });
 
+  test("skips topology on malformed references while keeping independent findings", () => {
+    for (const bad of [0.5, NaN, undefined, 3, -1]) {
+      const indices: number[] = [0, 1, 2];
+      if (bad === undefined) delete indices[1];
+      else indices[1] = bad;
+      let reads: number = 0;
+      const guarded = new Proxy(indices, {
+        get(list, key, receiver) {
+          if (key === "1" && ++reads > 1) assert.fail("invalid index revisited");
+          return Reflect.get(list, key, receiver);
+        },
+      });
+      const items = check({ indices: guarded, targets: [{ name: "a", positions: [], normals: null }] });
+      assert.deepEqual(items.map((item) => item[1]), ["$m.indices[1]", "$m.targets[0].positions"]);
+      assert.ok(Object.is(items[0]![2], bad));
+      indices[1] = 1;
+      assert.deepEqual(check({ indices }), []);
+    }
+    const incomplete = check({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1] });
+    assert.deepEqual(incomplete.map((item) => item[1]), ["$m.positions"]);
+  });
+
   test("an index must be an integer vertex reference", (): void => {
     const items = check({ indices: [0, 3, 0.5] }).filter((item) => String(item[1]).startsWith("$m.indices["));
     assert.deepEqual(items, [

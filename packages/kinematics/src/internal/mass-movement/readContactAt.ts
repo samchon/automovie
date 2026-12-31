@@ -10,6 +10,7 @@ export function readContactAt(
   span: IMassSpan,
   at: number,
 ): AutoMovieKinematicsMassSupport.IContact {
+  if (!contact.load && !contact.slides?.length && !contact.passes) return contact.at;
   return {
     ...contact.at,
     ...readContactForces({ ...contact.at, ...takeContactCurves(contact) }, span, at),

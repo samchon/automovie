@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
+import type { AutoMovieArchetypeWallet } from "../models/props/equipment/AutoMovieArchetypeWallet";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { pocketOutline } from "../device-parts/pocketOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";
@@ -74,35 +74,24 @@ export function declareWalletPart(
   const out: Measure = times(0.5, height);
   const hinge: Measure = less(leather, times(0.5, width));
 
-  const board = (wide: Measure, high: Measure, round: Measure): Measure =>
-    less(times(wide, high), times(4 - Math.PI, times(round, round)));
-  const rim = (wide: Measure, high: Measure): Measure =>
-    less(times(wide, high), times(less(wide, times(2, seam)), less(high, seam)));
-  const [leafArea, pocketArea] = [
-    board(leafWidth, height, corner),
-    board(pocketWidth, pocketHeight, seam),
-  ];
   const outline = roundedOutline<string>(leafWidth, height, corner);
   const layers = [
-    { outline, area: leafArea, deep: leather, color: colors.hide, z: 0 },
+    { outline, deep: leather, color: colors.hide, z: 0 },
     {
       outline: pocketOutline<string>(leafWidth, height, seam),
-      area: rim(leafWidth, height),
       deep: billGap,
       color: colors.hem,
       z: 0,
     },
-    { outline, area: leafArea, deep: leather, color: colors.liner, z: 0 },
+    { outline, deep: leather, color: colors.liner, z: 0 },
     {
       outline: pocketOutline<string>(pocketWidth, pocketHeight, seam),
-      area: rim(pocketWidth, pocketHeight),
       deep: cardGap,
       color: colors.hem,
       z: drop,
     },
     {
       outline: roundedOutline<string>(pocketWidth, pocketHeight, seam),
-      area: pocketArea,
       deep: leather,
       color: colors.pocket,
       z: drop,
@@ -139,7 +128,7 @@ export function declareWalletPart(
     const level = (y: Measure): Measure => ("on" in rest ? less(thickness, y) : y);
     let below: Measure = 0;
     layers.forEach((layer, index) => {
-      pieces[names[index]!] = cutPiece(layer.outline, layer.deep, layer.area, {
+      pieces[names[index]!] = cutPiece(layer.outline, layer.deep, {
         ...carried,
         matter: "leather",
         kgPerM3: SEWN,

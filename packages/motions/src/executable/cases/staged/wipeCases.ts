@@ -1,16 +1,23 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { at } from "../../../internal/statement/at";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeReacher } from "../../../internal/test/staging/placeReacher";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { ON_FACE } from "./ON_FACE";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
 import { propAct } from "./propAct";
@@ -24,7 +31,31 @@ import { tableAt } from "./tableAt";
  * where it was. Then the hand goes as far as the arm does, and the findings say how far it is off.
  */
 export function wipeCases(): readonly IStagedCase[] {
-  return [wipes("surface-wipe-counter", 0.7), wipes("surface-wipe-leans", 1.04), wipes("surface-wipe-refuses-beyond-the-arm", 1.3, true)];
+  return [wipes("surface-wipe-counter", 0.7), wipes("surface-wipe-leans", 1.04), wipes("surface-wipe-refuses-beyond-the-arm", 1.3, true),
+    edgeWipe("surface-wipe-narrow", 0.2), edgeWipe("surface-wipe-wide", 0.4)];
+}
+
+/** A work arm wipes the whole width of a replaceable table top, from left to right. */
+function edgeWipe(name: string, width: number): IStagedCase {
+  const half = { x: width / 2, y: 0.3, z: 0.2 };
+  return {
+    name,
+    stage: () => ({
+      seconds: 2.5,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeBox({ id: "table", half, mass: null, at: { x: 0, y: half.y, z: 0.65 } }),
+      ],
+      statements: [AutoMovieMotionContact.slide({
+        id: "wipes", from: STAGE_START, a: onPart("table", "top"), b: onPart("arm", "tip"),
+        arrives: 1, lasts: 1, stance: UNSTATED, hold: { ...OPEN_TURNS, ...ON_FACE },
+        way: {
+          points: [{ place: { x: -half.x, y: 0, z: 0 } }, { place: { x: half.x, y: 0, z: 0 } }],
+          attitude: { type: "free" }, pace: { type: "eased" },
+        },
+      })],
+    }),
+  };
 }
 
 /** The middle of the patch is so many arms ahead of the person. */
@@ -43,9 +74,9 @@ function wipes(name: string, ahead: number, upright: boolean = false): IStagedCa
       propAct.slides({ id: "wipes", from: BEGIN, on: patch, end: onPart("a", "rightPalm"), arrives: 0.5, tilt: 12, points: [[0, -radius], around[0]!, ...around.slice(1)] }),
       propAct.home(at("wipes/end"), "right", 0.5),
       ...(upright ? [
-        propAct.keeps("stays upright", STAGE_START, propAct.comes(chest, held(chest, STAGE_START), 0.1, propAct.within(5))), seen.apart("rightPalm", "rightUpperArm", ["wipes/contact", "wipes/end"], { least: limbs.arm(0.9) }),
-      ] : [seen.apart("rightPalm", patch, ["wipes/contact", "wipes/end"], { least: radius - 0.01, most: radius + 0.01 })]),
-      ...(ahead > 1 && !upright ? [seen.past("sternum", onPart("a"), AXES.ahead, ["wipes/contact", "wipes/end"], { least: limbs.leg(0.11) })] : []),
+        propAct.keeps("stays upright", STAGE_START, propAct.comes(chest, held(chest, STAGE_START), 0.1, propAct.within(5))), bodySeen.apart("rightPalm", "rightUpperArm", ["wipes/contact", "wipes/end"], { least: limbs.arm(0.9) }),
+      ] : [bodySeen.apart("rightPalm", patch, ["wipes/contact", "wipes/end"], { least: radius - 0.01, most: radius + 0.01 })]),
+      ...(ahead > 1 && !upright ? [bodySeen.past("sternum", onPart("a"), AXES.ahead, ["wipes/contact", "wipes/end"], { least: limbs.leg(0.11) })] : []),
     ],
   });
 }

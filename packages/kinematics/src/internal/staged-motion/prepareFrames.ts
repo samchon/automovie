@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerReader,
   IAutoMovieCoordinateReference,
@@ -30,15 +30,17 @@ import { wholeMotion } from "./wholeMotion";
 export function prepareFrames(
   props: AutoMovieKinematicsFramePlaying.IProps,
 ): IAutoMovieStagingResult<Reader, Reader> {
+  if (!props.frames.length)
+    return { success: true, value: { read: () => [], batch: (requests) => requests.map(() => []) } };
   const motion: IAutoMovieStagedMotion = wholeMotion(props.motion);
-  const report: Reading.IReadingReport = Reading.openReport(PRODUCER);
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport(PRODUCER);
   const moments: StagedMoments = new StagedMoments(motion, report);
-  const layouts: Map<number, Reading.IRigLayout> = new Map();
+  const layouts: Map<number, AutoMovieGeometryRigReadingOperations.IRigLayout> = new Map();
   const names: IFrameNames = {
     address: { path: [], passes: [] },
     bodies: new Map(motion.bodies.map(({ id }, number) => [id, number])),
     layoutOf: (body) => {
-      const layout: Reading.IRigLayout = layouts.get(body) ?? layoutRig(motion.bodies[body]!.rig);
+      const layout: AutoMovieGeometryRigReadingOperations.IRigLayout = layouts.get(body) ?? layoutRig(motion.bodies[body]!.rig);
       layouts.set(body, layout);
       return layout;
     },
@@ -48,11 +50,11 @@ export function prepareFrames(
   };
   const rangeOf = (
     coordinate: IAutoMovieCoordinateReference,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): readonly [number, number] | null => {
     const body: number | undefined = names.bodies.get(coordinate.body);
     if (body === undefined) {
-      Reading.refuseName(
+      AutoMovieGeometryRigReadingOperations.refuseName(
         report,
         [...segments, "body"],
         coordinate.body,
@@ -61,14 +63,14 @@ export function prepareFrames(
       );
       return null;
     }
-    const layout: Reading.IRigLayout | null = names.layoutOf(body);
+    const layout: AutoMovieGeometryRigReadingOperations.IRigLayout | null = names.layoutOf(body);
     const number: number | null = layout &&
-      Reading.findRigCoordinate(layout, report, segments, coordinate);
+      AutoMovieGeometryRigReadingOperations.findRigCoordinate(layout, report, segments, coordinate);
     if (number === null) return null;
     const { least, most } = motion.bodies[body]!.rig.coordinates[number]!;
     if (least > -Infinity && most < Infinity && least <= most)
       return [least, most];
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "missing",
       segments,
       value: coordinate.of,
@@ -79,14 +81,16 @@ export function prepareFrames(
     return null;
   };
 
-  const known: Map<string, { reference: IAutoMovieFrameReference; frame: IAutoMovieResolvedFrame }> = new Map();
+  const known = props.frames.length > 1
+    ? new Map<string, { reference: IAutoMovieFrameReference; frame: IAutoMovieResolvedFrame }>()
+    : undefined;
   const count = (): number => report.errors.length +
     report.told.length +
     report.warnings.length;
   const frames: readonly (IAutoMovieResolvedFrame | null)[] = props.frames.map(
     (reference: IAutoMovieFrameReference, index) => {
-      const text: string = JSON.stringify(reference);
-      const before = known.get(text);
+      const text: string = known ? JSON.stringify(reference) : "";
+      const before = known?.get(text);
       if (before && sameInput(before.reference, reference)) return before.frame;
       const start: number = count();
       const segments: readonly (string | number)[] = ["frames", index];
@@ -97,7 +101,7 @@ export function prepareFrames(
         settleFrame(report, segments, reference, rangeOf),
       );
       if (found && count() === start)
-        known.set(text, { reference, frame: found });
+        known?.set(text, { reference, frame: found });
       return found;
     },
   );

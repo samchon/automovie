@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import type { AutoMovieArchetypeInstrumentAccessory } from "../models/music/AutoMovieArchetypeInstrumentAccessory";
+import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { smaller } from "../authored-measures/smaller";
@@ -111,7 +112,7 @@ export function createSaxophoneStrap(
           type: "torus",
           radius: hook,
           tube: scaled(hookWire, cord),
-          arc: { from: 0, to: 360 - hookMouth },
+          arc: { from: 0, to: difference<never>(360, hookMouth) },
           round: true,
         },
         color: colors.hook,
@@ -125,8 +126,8 @@ export function createSaxophoneStrap(
         depth: larger(
           scaled(0.5, thick),
           smaller(
-            scaled(0.5 * adjuster.width, thick),
-            smaller(scaled(0.5 * adjuster.height, thick), scaled(0.5 * adjuster.depth, thick)),
+            scaled(adjuster.width, cord),
+            smaller(scaled(adjuster.height, cord), scaled(adjuster.depth, cord)),
           ),
         ),
       },

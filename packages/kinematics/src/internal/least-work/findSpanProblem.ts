@@ -4,7 +4,6 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedReads,
-  IAutoMovieResolvedRig,
   IAutoMovieResolvedSpan,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
@@ -16,53 +15,26 @@ import type { ISpanProblem } from "./ISpanProblem";
 import { asksForForces } from "./asksForForces";
 import { couplingCoordinates } from "./couplingCoordinates";
 import { frameUnknowns } from "./frameUnknowns";
-import { prepareHeldReads } from "./prepareHeldReads";
+import type { prepareSpanIndex } from "./prepareSpanIndex";
 import { statementInterval } from "./statementInterval";
-
-/** Statements that ask something of a pose. What the others do is in the curves already. */
-const ASKING: ReadonlySet<string> = new Set([
-  "relation",
-  "coupling",
-  "goal",
-  "path",
-  "keys",
-  "lock",
-  "meeting",
-  "base",
-]);
-
-/** Statements that make another body of one, or move what others ask. */
-const CHANGING: ReadonlySet<string> = new Set([
-  "replace",
-  "cut",
-  "shape",
-  "manner",
-]);
 
 /** Limits that are kept by what the curves of the span alone do not tell. */
 const BEYOND: ReadonlySet<string> = new Set(["support", "clearance"]);
 
 /**
- * Gather everything on which the answer of a span rests, or give `null` when that is more
- * than its curves, its statements and its rigs.
- *
- * It is more where a force counts, where a part moves by its own mechanics, where another
- * statement is read by name, where a tie remembers what it found before, and where a balance or
- * the distance to anything near is missed.
- * A base counts with what it lets a correction do, since its keys are in the curves.
- *
- * @param roots Number of the root of each body.
+ * Gather what a span reads. Forces, changing ties and statements that read other
+ * statements require their own solve. A base counts by the corrections it permits.
  */
 export function findSpanProblem(
   props: AutoMovieKinematicsWorkSharing.IProps,
-  roots: Int32Array,
+  index: ReturnType<typeof prepareSpanIndex>,
   span: IAutoMovieResolvedSpan,
+  opened: readonly number[],
 ): ISpanProblem | null {
   const { staging, schedule, reads, violations } = props;
+  const { roots } = reads;
   const { interval: { start, end } } = span;
-  const open: ReadonlySet<number> = new Set(
-    span.unknowns.flatMap((unknown) => unknownNumbers(roots, unknown)),
-  );
+  const open = new Set(opened);
   if (open.size === 0 || start >= end) return null;
   if (
     Array.from(span.violations, (one: number) => violations[one]!).some((
@@ -73,26 +45,21 @@ export function findSpanProblem(
 
   const statements: number[] = [];
   const unknowns: IAutoMovieResolvedPart.IUnknown[] = [...span.unknowns];
-  for (const [number, one] of staging.statements.entries()) {
+  const candidates = new Set<number>();
+  for (const key of open)
+    for (const number of index.asking.get(key) ?? []) candidates.add(number);
+  for (const { body } of span.unknowns)
+    for (const number of index.changing.get(body) ?? []) candidates.add(number);
+  for (const number of [...candidates].sort((a, b) => a - b)) {
+    const one = staging.statements[number]!;
     const time: IAutoMovieMotionInterval | null = statementInterval(
       one,
       schedule,
     );
     if (time === null || time.end < start || time.start > end) continue;
     const { type } = one.statement;
-    if (CHANGING.has(type)) {
-      if (span.unknowns.some(({ body }): boolean => one.bodies.includes(body)))
-        return null;
-      continue;
-    }
-    if (type === "addition") {
-      // An addition that moves a frame moves what a wish on that frame asks.
-      if (one.frames.some((frame) => touches(frameUnknowns(staging, frame))))
-        return null;
-      continue;
-    }
+    if (index.changingTypes.has(type) || type === "addition") return null;
     const read: IAutoMovieResolvedReads.IStatement = reads.statements[number]!;
-    if (!ASKING.has(type) || !touches(read.unknowns)) continue;
     if (type === "base") {
       if (
         one.statement.type === "base" &&
@@ -115,23 +82,21 @@ export function findSpanProblem(
     );
   }
 
-  const numbers: Set<number> = new Set(
-    prepareHeldReads(props)(unknowns).flatMap((unknown) =>
-      unknownNumbers(roots, unknown),
-    ),
-  );
-  for (const [body, { rig }] of staging.bodies.entries())
-    tieIn(rig, roots[body]! + 1, numbers);
+  const held = index.held(unknowns);
+  const numbers = new Set(held.flatMap((unknown) => unknownNumbers(roots, unknown)));
+  // Added numbers join the same queue. A share or loop can have many members.
+  const seen = new Set<readonly number[]>();
+  for (const key of numbers)
+    for (const group of index.ties.get(key) ?? []) {
+      if (seen.has(group)) continue;
+      seen.add(group);
+      for (const tied of group) numbers.add(tied);
+    }
   const bodies: readonly ISpanProblem.IBody[] = orderBodies().map(
     (body: number) => partsOf(body),
   );
   return { span, statements, bodies, read: numbers, upright: weighs() };
 
-  function touches(some: readonly IAutoMovieResolvedPart.IUnknown[]): boolean {
-    return some.flatMap((unknown) => unknownNumbers(roots, unknown)).some(
-      (one: number): boolean => open.has(one),
-    );
-  }
 
   function keptUnknowns(
     { frames }: IAutoMovieResolvedStatement,
@@ -155,21 +120,11 @@ export function findSpanProblem(
         ];
       },
     );
-    const read = (body: number): boolean => {
-      for (
-        let number: number = roots[body]!;
-        number < roots[body +
-        1]!;
-        ++number
-      )
-        if (
-        numbers.has(number)
-      )
-        return true;
-      return false;
-    };
-    return [...new Set([...named, ...staging.bodies.keys()])].filter(
-      (body: number): boolean => body >= 0 && read(body),
+    // Ties are local to a rig, so they add no other body.
+    const read = new Set(held.filter(({ root, coordinates }) => root || coordinates.length)
+      .map(({ body }) => body));
+    return [...new Set([...named, ...[...read].sort((a, b) => a - b)])].filter(
+      (body) => body >= 0 && read.has(body),
     );
   }
 
@@ -246,29 +201,4 @@ function bodiesOf(frame: IAutoMovieResolvedFrame): readonly number[] {
   return frame.type === "derived"
     ? [...frame.of.flatMap(bodiesOf), ...frame.bodies]
     : [frame.body];
-}
-
-/** Add what couplings, shares and ranges by another value tie to a coordinate that is read. */
-function tieIn(
-  rig: IAutoMovieResolvedRig,
-  first: number,
-  numbers: Set<number>,
-): void {
-  const ties: readonly (readonly number[])[] = [
-    ...rig.couplings.map((coupling) => couplingCoordinates(rig, coupling)),
-    ...rig.shares.map((share): readonly number[] => Array.from(share.coordinates)),
-    ...rig.coordinates.flatMap(({ by }, coordinate: number) => (by === null ? [] : [[coordinate, by.coordinate]])),
-  ];
-  for (let size: number = -1; size < numbers.size; ) {
-    size = numbers.size;
-    for (const tie of ties)
-      if (
-      tie.some((one: number): boolean => numbers.has(first + one))
-    )
-      for (
-      const one of
-      tie
-    )
-      numbers.add(first + one);
-  }
 }

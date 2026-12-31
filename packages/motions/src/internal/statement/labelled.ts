@@ -22,11 +22,11 @@ import { wound } from "./wound";
  * of its own with the label. A plain name then always means what the author meant, however deep it
  * stands.
  *
- * @param label Name of the module. A builder that stands in one with the same label would find its
- *   own names where the outer one means those of the outer, so builders of one module never call
- *   each other within an act.
+ * @param label Name of the module and its outer group.
+ * @param wayLabel Label of the inner group. Give it a separate name when a shared input
+ *   belongs to the outer group. Refer to the inner statements through `way/` in that case.
  */
-export function labelled(label: string): ILabelled {
+export function labelled(label: string, wayLabel: string = label): ILabelled {
   const own: IOwnNames = {
     at: ((id: string, offset?: IAutoMovieInstantNamed["offset"]) =>
       at(`@${label}/${id}`, offset)) as typeof at,
@@ -36,7 +36,7 @@ export function labelled(label: string): ILabelled {
   return {
     ...own,
     label,
-    act: (props, write) => act(props, write, label),
+    act: (props, write) => act(props, write, label, wayLabel),
     borne: (stance, end) => borne(stance, end, own),
     keeping: (name, stays, end) => keeping(name, stays, end, own),
     lasts: (after, when) => lasts(after, when, own),
@@ -44,7 +44,7 @@ export function labelled(label: string): ILabelled {
     meets: (name, arrives, stays) => meets(name, arrives, stays, own),
     shareOf: (cycle, share, passed, of) =>
       shareOf(cycle, share, passed, of, own),
-    touchesOf: (tag, touches) => touchesOf(tag, touches, own),
+    touchesOf: (tag, touches) => touchesOf(tag, touches, own, label),
     wound: (joints, through) => wound(joints, through, own),
   };
 }

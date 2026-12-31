@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieErrorBase,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieStagedMotion,
@@ -8,6 +9,9 @@ import type { ISceneRecipe } from "../catalog/stage";
 
 /** All that a browser needs to draw one example. It is plain data, so a file can hold it. */
 export interface IPreparedMotion {
+  readonly findings: readonly IAutoMovieErrorBase[];
+  /** Missed and unverified checks, separate from the compiler's finding counts. */
+  readonly checks: readonly string[];
   readonly motion: IAutoMovieStagedMotion;
 
   /** How each body is drawn, by its id. A body without an entry is drawn from its solids. */

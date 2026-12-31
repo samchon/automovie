@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { BALL_AND_SLIDE_RIG } from "../internal/test/BALL_AND_SLIDE_RIG";
 import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
@@ -22,6 +22,7 @@ import { carryMotion } from "../internal/test/carryMotion";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsMotionBounding } from "./AutoMovieKinematicsMotionBounding";
 import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 } as const;
 const TILTED = { x: 0.48, y: 0, z: 0.36, w: 0.8 } as const;
@@ -61,6 +62,55 @@ describe("Bounds between two seconds", (): void => {
     };
   };
   const standing = (end: number): IAutoMovieStagedCurve => curve("place", [0, end], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+
+  test.each([8, 16])("bound %i sections with one solid preparation and one sweep per continuous knot", (count) => {
+    const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+    const make = (jump: boolean, radius: number) => alone(
+      hinge([ball(radius, { x: 0, y: 1, z: 0 })]), standing(1),
+      curve("scalar", times, times.slice(0, -1).map((t) =>
+        jump && t >= 0.5 ? [1 - t, -1, 0, 0] : [t, 1, 0, 0])),
+    );
+    const base = make(false, 0.1);
+    const changed = make(true, 0.2);
+    const spy = vi.spyOn(AutoMovieKinematicsTreeSweep, "sweep");
+    try {
+      for (const motion of [base, changed]) {
+        spy.mockClear();
+        const [whole] = bound(motion, 0, 1);
+        assert.equal(spy.mock.calls.length, count + (motion === base ? 1 : 2));
+        assert.equal(whole!.leap > 0, motion === changed);
+      }
+    } finally {
+      spy.mockRestore();
+    }
+
+    for (const motion of [base, changed, base]) {
+      let reads = 0;
+      const body = motion.bodies[0]!;
+      const { rig } = body;
+      const counted = {
+        ...motion, bodies: [{
+          ...body, rig: {
+            ...rig, rig: { ...rig.rig, links: rig.rig.links.map((link) => ({
+              ...link, get solids() { ++reads; return link.solids; },
+            })) },
+          },
+        }],
+      };
+      const ask = AutoMovieKinematicsMotionBounding.prepare(counted);
+      const empty = { interval: motion.interval, bodies: new Int32Array(), links: true };
+      assert.deepEqual(ask(empty), AutoMovieKinematicsMotionBounding.bound({ motion, ...empty }));
+      assert.equal(reads, 0);
+      for (let i = count - 1; i >= 0; --i) {
+        const interval = { start: times[i]!, end: times[i + 1]! };
+        const props = { interval, bodies: null, links: i % 2 === 0 };
+        assert.deepEqual(ask(props), AutoMovieKinematicsMotionBounding.bound({ motion, ...props }));
+      }
+      const clipped = { interval: { start: -1, end: 0.5 }, bodies: null, links: true };
+      assert.deepEqual(ask(clipped), AutoMovieKinematicsMotionBounding.bound({ motion, ...clipped }));
+      assert.equal(reads, rig.rig.links.length);
+    }
+  });
 
   /** Points on the surface of a solid, in the axes of its link. */
   const pointsOf = (solid: IAutoMovieRigSolid): readonly IAutoMovieVector3[] => {

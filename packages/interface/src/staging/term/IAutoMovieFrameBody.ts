@@ -9,10 +9,20 @@ export interface IAutoMovieFrameBody {
   readonly body: string;
 
   /**
-   * A site or a link of the body's rig, whose ids share one namespace. Absent,
-   * it is the root link.
+   * A public site or public link of the body. Absent, it is the root link.
+   *
+   * On a hand-written rig, links and sites share one namespace. On a body made
+   * of parts, only what the outermost part publishes (its public sites, its
+   * root link and the links of its own joints) is reachable here; nested
+   * internal paths and synthetic suffixes are never public names.
    */
   readonly frame?: string;
+
+  /**
+   * Explicitly addresses a place's ground or surface patch without synthetic
+   * suffixes on {@link frame}. Absent addresses the named site or link directly.
+   */
+  readonly surface?: "ground" | "patch";
 
   /**
    * A place on the surface of the named site. The frame then stands at that

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import type { AutoMovieArchetypeHairCare } from "../models/props/household/AutoMovieArchetypeHairCare";
 
 /** Units of the hairbrush and hairdryer measurements. */
 export const HAIR_CARE_UNITS: Readonly<

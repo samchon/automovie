@@ -11,7 +11,7 @@ interface ICastMember extends AutoMovieHumanParameters.IPerson {
  * units. Tapes, calipers, head landmarks and finishes are independent choices
  * for each person. The first two groups compare builds at the same stature.
  * The older adults have their own eyelids, profiles and skin finish.
- * The last four are minors. Check them by numbers only and never draw them.
+ * The last four are minors. Every view requires verified opaque sportswear.
  *
  * The scale follows the age bands of NHANES 2015–2018 (NCHS Series 3,
  * No. 46). The head uses FaceBase inter-landmark distances. The pigmentation

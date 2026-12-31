@@ -1,6 +1,5 @@
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedReads,
 } from "@automovie/interface";
@@ -8,7 +7,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { coordinatesOnWay } from "./coordinatesOnWay";
-import { indexPiecesByBody } from "./indexPiecesByBody";
+import { movementIndex } from "./movementIndex";
 import { poseBody } from "./poseBody";
 import { statementMoments } from "./statementMoments";
 
@@ -21,13 +20,15 @@ import { statementMoments } from "./statementMoments";
  * does not read is not read here either, so its value in the pose does not count.
  */
 export function prepareStatementPose(
-  { staging, schedule, reads, pieces }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces">,
+  props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces">,
   number: number,
 ): (
   second: number,
   side: AutoMovieCompilerSide,
 ) => Pick<AutoMovieKinematicsStatementMeasuring.IProps, "pose" | "kept"> | string {
+  const { staging, schedule, reads, pieces } = props;
   const listAsked = (): IAsked => {
+    const index = movementIndex(props);
     const { ends, unknowns, loose, masses, carried }: IAutoMovieResolvedReads.IStatement = reads.statements[number]!;
     return {
       bodies: [
@@ -35,8 +36,8 @@ export function prepareStatementPose(
           { body },
         ): number => body), ...loose, ...masses, ...carried]),
       ].filter((body: number): boolean => body >= 0),
-      coordinates: coordinatesOnWay(staging, pieces, unknowns, new Set([...loose, ...masses, ...carried])),
-      byBody: indexPiecesByBody(pieces),
+      coordinates: coordinatesOnWay(staging, pieces, unknowns, new Set([...loose, ...masses, ...carried]), index.holders),
+      index,
     };
   };
   let asked: IAsked | undefined;
@@ -59,7 +60,7 @@ export function prepareStatementPose(
         side,
         seen,
         asked.coordinates,
-        asked.byBody,
+        asked.index,
         sweeps,
       );
       if (typeof read === "string") {
@@ -107,5 +108,5 @@ export function prepareStatementPose(
 interface IAsked {
   readonly bodies: readonly number[];
   readonly coordinates: ReturnType<typeof coordinatesOnWay>;
-  readonly byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>;
+  readonly index: ReturnType<typeof movementIndex>;
 }

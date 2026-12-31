@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 
 import type { IHumanSwingTwistLimit } from "./IHumanSwingTwistLimit";
@@ -18,7 +18,7 @@ export function prepareLimbReach(
   const { along, from, across } = limbFrame(axes);
   const ends: readonly number[] = border.map((end) => Math.min(reach, end));
   const most = (azimuth: number): number => {
-    const place: number = M.positiveModulo(azimuth, 360) / (360 / ends.length);
+    const place: number = AutoMovieGeometryMath.positiveModulo(azimuth, 360) / (360 / ends.length);
     const before: number = Math.floor(place) % ends.length;
     const after: number = (before + 1) % ends.length;
     return ends[before]! +
@@ -32,9 +32,9 @@ export function prepareLimbReach(
     across,
     most,
     past: (direction) => {
-      const [first, second] = [V.dot(direction, from), V.dot(direction, across)];
-      return M.degrees(M.atan2(M.hypot(first, second), V.dot(direction, along))) -
-        most(M.degrees(M.atan2(second, first)));
+      const [first, second] = [AutoMovieGeometryVector3.dot(direction, from), AutoMovieGeometryVector3.dot(direction, across)];
+      return AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.hypot(first, second), AutoMovieGeometryVector3.dot(direction, along))) -
+        most(AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(second, first)));
     },
   };
 }

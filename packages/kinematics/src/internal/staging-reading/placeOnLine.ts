@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryMath as GeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -16,20 +16,20 @@ import type {
  * the line by the least turn at each bend and keeps its distance from it.
  */
 export function placeOnLine(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   { points, closed }: Extract<IAutoMovieRigSurface, { readonly type: "line" }>,
   along: number,
 ): IAutoMovieRigidTransform | null {
   const pieces: readonly { readonly from: IAutoMovieVector3; readonly way: IAutoMovieVector3; readonly length: number }[] =
     points.slice(closed ? 0 : 1).map((_, index: number) => {
       const from: IAutoMovieVector3 = points[index]!;
-      const step: IAutoMovieVector3 = V.subtract(
+      const step: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         points[(index + 1) % points.length]!,
         from,
       );
-      const length: number = V.length(step);
-      return { from, length, way: V.scale(step, 1 / length) };
+      const length: number = AutoMovieGeometryVector3.length(step);
+      return { from, length, way: AutoMovieGeometryVector3.scale(step, 1 / length) };
     });
   const whole: number = pieces.reduce(
     (sum: number, { length }): number => sum + length,
@@ -41,8 +41,8 @@ export function placeOnLine(
     distance: Infinity,
   };
   pieces.forEach(({ from, way, length }, piece: number): void => {
-    const at: number = Math.min(length, Math.max(0, -V.dot(from, way)));
-    const distance: number = V.length(V.addScaled(from, way, at));
+    const at: number = Math.min(length, Math.max(0, -AutoMovieGeometryVector3.dot(from, way)));
+    const distance: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.addScaled(from, way, at));
     if (distance < near.distance) near = { piece, at, distance };
   });
   const before: number = pieces.slice(0, near.piece).reduce(
@@ -51,12 +51,12 @@ export function placeOnLine(
   );
   if (
     closed === false &&
-    Reading.checkNumber(report, segments, along, { least: -before, most: whole - before, unit: "m" }) === false
+    AutoMovieGeometryRigReadingOperations.checkNumber(report, segments, along, { least: -before, most: whole - before, unit: "m" }) === false
   )
     return null;
   let left: number = closed ? along % whole : along;
   let { piece, at } = near;
-  let turn: IAutoMovieQuaternion = Reading.IDENTITY.rotation;
+  let turn: IAutoMovieQuaternion = AutoMovieGeometryRigReadingOperations.IDENTITY.rotation;
   const forward: boolean = left > 0;
   for (;;) {
     const { from, way, length } = pieces[piece]!;
@@ -67,14 +67,14 @@ export function placeOnLine(
       (closed === false &&
       pieces[next] === undefined)
     ) {
-      const origin: IAutoMovieVector3 = V.scale(
-        V.addScaled(pieces[near.piece]!.from, pieces[near.piece]!.way, near.at),
+      const origin: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.addScaled(pieces[near.piece]!.from, pieces[near.piece]!.way, near.at),
         -1,
       );
       return {
-        position: V.add(
-          V.addScaled(from, way, at + left),
-          Q.rotateVector(turn, origin),
+        position: AutoMovieGeometryVector3.add(
+          AutoMovieGeometryVector3.addScaled(from, way, at + left),
+          AutoMovieGeometryQuaternion.rotateVector(turn, origin),
         ),
         rotation: turn,
       };
@@ -83,6 +83,6 @@ export function placeOnLine(
     piece = (next + pieces.length) % pieces.length;
     at = forward ? 0 : pieces[piece]!.length;
     turn =
-      Q.normalize(Q.multiply(GeometryMath.rotationBetween(way, pieces[piece]!.way), turn));
+      AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryMath.rotationBetween(way, pieces[piece]!.way), turn));
   }
 }

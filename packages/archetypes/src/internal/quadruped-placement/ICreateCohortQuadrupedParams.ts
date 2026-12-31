@@ -1,7 +1,7 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedLead } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 
 /**
  * Authored construction choices, independent of the reference cohort's

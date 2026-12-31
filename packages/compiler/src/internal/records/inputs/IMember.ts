@@ -20,4 +20,7 @@ export interface IMember {
    * `data`, beside those of the other declarations of the same root.
    */
   readonly immutable?: ReadonlySet<object>;
+
+  /** Lazily computed canonical SHA-256 digest over all declared fields of this member. */
+  digest?: string;
 }

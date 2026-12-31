@@ -1,8 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeHairCare } from "../models/props/household/AutoMovieArchetypeHairCare";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -84,31 +85,33 @@ function dryer(
   const body = scaled(0.5, quantityOf("bodyDiameter"));
   const outlet = scaled(0.5, quantityOf("nozzleDiameter"));
   const length = quantityOf("bodyLength");
-  const seam: number = (shoulder + narrowing) / 2;
-  const row = (radius: number, at: number) => ({
+  type Share = IAutoMovieModelDeclaration.IExpression<never>;
+  const seam = scaled<never>(0.5, sum<never>(shoulder, narrowing));
+  const row = (radius: Share, at: Share) => ({
     x: scaled(radius, body),
     y: scaled(at, length),
   });
   /** A share of the way from the housing's full round to its outlet. */
   const nose = (way: number, share: number) => ({
-    x: sum(scaled(1 - share, body), scaled(share, outlet)),
-    y: scaled(narrowing + (1 - narrowing) * way, length),
+    x: sum(scaled(difference<never>(1, share), body), scaled(share, outlet)),
+    y: scaled(sum<never>(narrowing, scaled<never>(difference<never>(1, narrowing), way)), length),
   });
-  const round = (share: number): number => intake + (1 - intake) * share;
-  const lip = row((intake + intakeBore) / 2, 0);
+  const round = (share: number) =>
+    sum<never>(intake, scaled<never>(difference<never>(1, intake), share));
+  const lip = row(scaled<never>(0.5, sum<never>(intake, intakeBore)), 0);
   return [
     {
       part: "housing",
-      form: Sketch.revolve<Dimension>([
+      form: AutoMovieArchetypeSketch.revolve<Dimension>([
         lip,
-        row(intake, 0.06 * shoulder),
-        row(round(0.45), 0.3 * shoulder),
-        row(round(0.82), 0.65 * shoulder),
+        row(intake, scaled<never>(0.06, shoulder)),
+        row(round(0.45), scaled<never>(0.3, shoulder)),
+        row(round(0.82), scaled<never>(0.65, shoulder)),
         row(1, shoulder),
-        row(1, seam - 0.006),
-        row(0.98, seam - 0.004),
-        row(0.98, seam + 0.004),
-        row(1, seam + 0.006),
+        row(1, difference<never>(seam, 0.006)),
+        row(0.98, difference<never>(seam, 0.004)),
+        row(0.98, sum<never>(seam, 0.004)),
+        row(1, sum<never>(seam, 0.006)),
         row(1, narrowing),
         nose(0.25, 0.1),
         nose(0.5, 0.4),
@@ -117,7 +120,7 @@ function dryer(
         { x: scaled(nozzleBore, outlet), y: length },
         row(bore, narrowing),
         row(bore, shoulder),
-        row(intakeBore, 0.06 * shoulder),
+        row(intakeBore, scaled<never>(0.06, shoulder)),
         lip,
       ]),
     },

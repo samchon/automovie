@@ -9,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { drawModel } from "./drawModel";
 import { modelArithmetic } from "./modelArithmetic";
@@ -21,6 +22,73 @@ const box: IAutoMovieModelDraw = {
   },
   laws: { sum: { operator: "+", left: { dimension: "width" }, right: { dimension: "height" } } },
 };
+
+test("a constraint on repeated members applies precisely when their count is admitted", () => {
+  for (const value of [2, 0, -1, 2.5, Number.NaN, 5, 4]) {
+    const result = drawModel({
+      family: "rail", units: { pitch: "m" }, fixed: { pitch: 2 },
+      constraints: [{
+        requires: [{ name: "posts", value, least: 1, most: 4, reason: "Whole posts." }],
+        terms: { pitch: value }, maximum: 3, reason: "The row must fit the opening.",
+      }, { terms: { pitch: 1 }, maximum: 1, reason: "The pitch has its own limit." }],
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((finding) => finding.segments),
+      value === 2 || value === 4 ? [["constraints", 0], ["constraints", 1]] : [["constraints", 1]]);
+  }
+});
+
+test("a row that depends on two counts uses their shared ceiling before reading coefficients", () => {
+  for (const peer of [3, 4, 1, 6, 2.5]) {
+    const result = drawModel({
+      family: "frame", units: { pitch: "m" }, fixed: { pitch: 1 },
+      constraints: [{
+        requires: [{
+          name: "stations", value: 4, least: 2, reason: "Whole stations.",
+          budget: { total: 7, peer: { least: 2, value: peer } },
+        }],
+        terms: { pitch: 4 }, maximum: 3, reason: "The stations must fit.",
+      }],
+    });
+    assert.equal(result.success, peer === 4);
+    if (!result.success) assert.deepEqual(result.errors.map(({ segments }) => segments), [["constraints", 0]]);
+  }
+});
+
+test("a strict comparison jumps at the first representable greater size and returns a number", () => {
+  for (const rise of [6 - 4 * Number.EPSILON, 6, 6 + 4 * Number.EPSILON]) {
+    const result: ReturnType<typeof drawModel> = drawModel({
+      family: "riser", units: { rise: "m", limit: "m", steps: "" }, fixed: { rise, limit: 6 },
+      laws: { steps: { operator: "+", left: 2, right: {
+        operator: ">", left: { dimension: "rise" }, right: { dimension: "limit" },
+      } } },
+    });
+    assert.ok(result.success);
+    assert.equal(result.value.dimensions.steps, rise > 6 ? 3 : 2);
+  }
+});
+
+test("a strict comparison refuses incompatible inputs and a dimensional result", () => {
+  for (const [limit, answer] of [["kg", ""], ["m", "m"]] as const) {
+    const result: ReturnType<typeof drawModel> = drawModel({
+      family: "limit", units: { rise: "m", limit, answer }, fixed: { rise: 8, limit: 6 },
+      laws: { answer: { operator: ">", left: { dimension: "rise" }, right: { dimension: "limit" } } },
+    });
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ segments }) => segments.includes("answer")));
+  }
+});
+
+test("only absent draw policies report missing on both axes and bands", () => {
+  const result = drawModel({
+    ...box, choices: { finish: { options: { plain: {}, bright: {} } } },
+    fixed: { height: 0 },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.filter((e) => e.kind === "missing").map((e) => e.segments),
+    [["choices", "finish"], ["bands", "width"]]);
+  assert.ok(result.errors.some((e) => e.kind === "range" && e.segments[0] === "fixed"));
+});
 
 test("an explicit unseeded policy respects fixed choices and constrained bands", () => {
   const result = drawModel({
@@ -179,6 +247,69 @@ test("an unknown option gives way to the first that fits the other choices", ():
   assert.equal(result.value.dimensions.width, 5);
   assert.deepEqual(result.errors.map(({ segments }) => segments), [["choices", "model", "value"]]);
   assert.deepEqual(result.errors[0]!.feasible, { kind: "alternatives", values: ["big", "small", "vast"] });
+
+  // A size supplied only by an unknown later sibling must not make a sound earlier axis inactive.
+  const carBase: IAutoMovieModelDraw = {
+    family: "van",
+    unseeded: "midpoint",
+    units: { recline: "degrees", wheel: "m" },
+    fixed: { recline: 35, wheel: 0.6898 },
+    choices: {
+      back: {
+        options: {
+          fixed: { limits: { recline: { unit: "degrees", minimum: 0, maximum: 0, source: "seat" } } },
+          moving: { limits: { recline: { unit: "degrees", minimum: 0, open: "minimum", maximum: null, source: "seat" } } },
+        },
+      },
+      tyre: {
+        value: "r18",
+        options: {
+          r16: { figures: { wheel: 0.6859 } },
+          r17: { figures: { wheel: 0.6898 } },
+        },
+      },
+    },
+  };
+  const unknownTyre = drawModel(carBase);
+  assert.ok(!unknownTyre.success);
+  assert.equal(unknownTyre.value?.provenance.models.back, "moving");
+  assert.equal(unknownTyre.value?.provenance.models.tyre, "r17");
+  assert.deepEqual(unknownTyre.errors.map(({ segments }) => segments), [["choices", "tyre", "value"]]);
+
+  const knownTyre = drawModel({
+    ...carBase,
+    choices: {
+      ...carBase.choices,
+      tyre: { ...carBase.choices!.tyre!, value: "r17" },
+    },
+  });
+  assert.ok(knownTyre.success);
+  assert.deepEqual(unknownTyre.value?.dimensions, knownTyre.value.dimensions);
+
+  // Control: a genuinely inactive size on an option of `back` (not supplied by `tyre`) still disqualifies `fixed`.
+  const withSpoiler = drawModel({
+    ...carBase,
+    units: { recline: "degrees", wheel: "m", headrest: "m" },
+    fixed: { recline: 0, wheel: 0.6898, headrest: 0.25 },
+    choices: {
+      back: {
+        options: {
+          fixed: { limits: { recline: { unit: "degrees", minimum: 0, maximum: 0, source: "seat" } } },
+          moving: {
+            limits: {
+              recline: { unit: "degrees", minimum: 0, maximum: 45, source: "seat" },
+              headrest: { unit: "m", minimum: 0.1, maximum: 0.4, source: "seat" },
+            },
+          },
+        },
+      },
+      tyre: carBase.choices!.tyre!,
+    },
+  });
+  assert.ok(!withSpoiler.success);
+  assert.equal(withSpoiler.value?.provenance.models.back, "moving");
+  assert.equal(withSpoiler.value?.provenance.models.tyre, "r17");
+  assert.deepEqual(withSpoiler.errors.map(({ segments }) => segments), [["choices", "tyre", "value"]]);
 });
 
 test("rounding alone breaks neither a row nor a dependent limit, and a real miss does", (): void => {
@@ -317,6 +448,32 @@ test("constraints on arithmetic results are checked after resolving their inputs
   assert.deepEqual(result.errors[0]!.segments, ["constraints", 0]);
 });
 
+test("constant formulas on either bound narrow a draw and check the completed row", () => {
+  const minimum = { operator: "+", left: 1, right: 0.5 } as const;
+  const maximum = { operator: "*", left: 1.25, right: 2 } as const;
+  for (const fixed of [{}, { width: 1 }, { width: 2 }, { width: 3 }]) {
+    const base = { ...box, fixed, seed: 3 };
+    const terms = { width: 1 };
+    const reason = "interval";
+    assert.deepEqual(
+      drawModel({ ...base, constraints: [{ terms, minimum, maximum, reason }] }),
+      drawModel({ ...base, constraints: [{ terms, minimum: 1.5, maximum: 2.5, reason }] }),
+    );
+  }
+  const broken = { operator: "/", left: 1, right: 0 } as const;
+  const result = drawModel({
+    ...box, fixed: { width: 2, height: 3 },
+    constraints: [
+      { terms: { width: 1 }, minimum: broken, maximum: broken, reason: "ratio" },
+      { terms: { height: 1 }, maximum, reason: "clearance" },
+    ],
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [
+    ["constraints", 0, "minimum"], ["constraints", 0, "maximum"], ["constraints", 1],
+  ]);
+});
+
 test("a coefficient stated as a formula binds a draw as its number does", (): void => {
   const source = { type: "estimate", reason: "design" } as const;
   const body = (
@@ -391,22 +548,24 @@ test("independent options never probe a fixed measurement outside their branches
   assert.equal(reads, 1); // Only the selected measurement binds the width.
 });
 
-test("a stated count is drawn whole, and the sizes that follow from it read the drawn one", (): void => {
+test("a stated count is drawn whole, and an invalid count reports once and yields zero downstream", (): void => {
   const count = { unit: "", minimum: 2, maximum: null, whole: true, source: "ladder" } as const;
   const ladder = (rungs: number) => drawModel({ family: "ladder", units: { rungs: "", rise: "m" }, fixed: { rungs },
     limits: { rungs: count }, laws: { rise: { operator: "*", left: { dimension: "rungs" }, right: 0.3 } } });
   const whole = ladder(7);
   assert.ok(whole.success);
   assert.equal(whole.value.dimensions.rungs, 7);
-  const broken = ladder(6.6);
-  assert.ok(!broken.success);
-  assert.deepEqual(broken.errors.map(({ segments, value }) => [segments, value]), [[["fixed", "rungs"], 6.6]]);
-  assert.deepEqual(broken.value?.dimensions, whole.value.dimensions);
-  // 1.4 is no count, and the one rung that is drawn is one too few.
-  const few = ladder(1.4);
-  assert.ok(!few.success);
-  assert.deepEqual(few.errors.map(({ segments, value }) => [segments, value]),
-    [[["fixed", "rungs"], 1.4], [["fixed", "rungs"], 1]]);
+  assert.equal(whole.value.dimensions.rise, 2.1);
+  for (const invalid of [6.6, 1.4, 0.5, 0, -1]) {
+    const res = ladder(invalid);
+    assert.ok(!res.success);
+    assert.deepEqual(
+      res.errors.map(({ segments, value }) => [segments, value]),
+      [[["fixed", "rungs"], invalid]],
+    );
+    assert.equal(res.value?.dimensions.rungs, 0);
+    assert.equal(res.value?.dimensions.rise, 0);
+  }
   // An option that asks for a count gives way where the stated value is none.
   const chosen = drawModel({ family: "ladder", unseeded: "midpoint", units: { rungs: "" }, fixed: { rungs: 6.5 }, choices: { kind: { options: {
     counted: { limits: { rungs: count } }, measured: { limits: { rungs: { ...count, whole: undefined } } },
@@ -593,4 +752,464 @@ test("chooseModelOptions prepares option tables once instead of re-reading optio
   // Old conflict() scanned option.fixed across all keys on every leaf (> 1,000 reads);
   // preparing option tables once reads option.fixed <= 64 times.
   assert.ok(fixedReads <= 64, `expected <= 64 option.fixed reads, got ${fixedReads}`);
+});
+
+test("open integer constraints narrow strictly, zero-coefficient absent terms keep rows active, and open named limits reject boundary values", (): void => {
+  // Whole band [1, 3] with strict upper bound x < 2 must select 1 with no error.
+  const upperStrict = drawModel({
+    family: "strict-whole",
+    unseeded: "midpoint",
+    units: { x: "" },
+    bands: { x: { unit: "", minimum: 1, maximum: 3, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { x: 1 }, maximum: 2, open: "maximum", reason: "below two" }],
+  });
+  assert.ok(upperStrict.success);
+  assert.equal(upperStrict.value.dimensions.x, 1);
+
+  // Reversed sign: -x > -2 (equivalent to x < 2) must also select 1.
+  const negStrict = drawModel({
+    family: "strict-whole-neg",
+    unseeded: "midpoint",
+    units: { x: "" },
+    bands: { x: { unit: "", minimum: 1, maximum: 3, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { x: -1 }, minimum: -2, open: "minimum", reason: "above neg two" }],
+  });
+  assert.ok(negStrict.success);
+  assert.equal(negStrict.value.dimensions.x, 1);
+
+  // Zero-coefficient absent optional term must not disable the constraint row during band sampling.
+  const zeroAbsentSampled = drawModel({
+    family: "zero-coeff-band",
+    unseeded: "midpoint",
+    units: { x: "", opt: "" },
+    bands: { x: { unit: "", minimum: 1, maximum: 3, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { x: 1, opt: 0 }, maximum: 1, reason: "cap at one" }],
+  });
+  assert.ok(zeroAbsentSampled.success);
+  assert.equal(zeroAbsentSampled.value.dimensions.x, 1);
+
+  // Positive control: non-zero absent optional term disables the row so midpoint 2 is drawn.
+  const nonzeroAbsent = drawModel({
+    family: "nonzero-coeff-band",
+    unseeded: "midpoint",
+    units: { x: "", opt: "" },
+    bands: { x: { unit: "", minimum: 1, maximum: 3, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { x: 1, opt: 1 }, maximum: 1, reason: "cap at one" }],
+  });
+  assert.ok(nonzeroAbsent.success);
+  assert.equal(nonzeroAbsent.value.dimensions.x, 2);
+
+  // Zero-coefficient absent optional term must not disable the constraint row on fixed check.
+  const zeroAbsent = drawModel({
+    family: "zero-coeff",
+    units: { width: "m", opt: "m" },
+    fixed: { width: 3 },
+    constraints: [{ terms: { width: 1, opt: 0 }, maximum: 2, reason: "width cap" }],
+  });
+  assert.ok(!zeroAbsent.success);
+  assert.deepEqual(zeroAbsent.errors.map(({ segments }) => segments), [["constraints", 0]]);
+
+  // Closed named limit with a loose interior value must NOT re-evaluate the dependent law for rounding.
+  let lawReads: number = 0;
+  const looseClosed = drawModel({
+    family: "loose-closed",
+    units: { base: "m", val: "m", twice: "m" },
+    fixed: { base: 1, val: 5 },
+    laws: {
+      twice: {
+        operator: "*",
+        left: 2,
+        right: {
+          get dimension(): string {
+            ++lawReads;
+            return "base";
+          },
+        },
+      },
+    },
+    limits: { val: { unit: "m", minimum: "twice", maximum: null, source: "clearance" } },
+  });
+  assert.ok(looseClosed.success);
+  assert.equal(lawReads, 1, `expected 1 law evaluation on loose interior closed limit, got ${lawReads}`);
+
+  // Named open minimum limit rejects the boundary and slightly below, while accepting strictly above.
+  const openNamed = (val: number) => drawModel({
+    family: "open-named",
+    units: { base: "m", val: "m" },
+    fixed: { base: 1, val },
+    limits: { val: { unit: "m", minimum: "base", maximum: null, open: "minimum", source: "clearance" } },
+  });
+  assert.ok(!openNamed(1).success);
+  assert.ok(!openNamed(1 - Number.EPSILON / 2).success);
+  assert.ok(openNamed(1 + 1e-6).success);
+});
+
+test("solves narrow positive brackets below global width floors without declaring impossibility (#8181)", () => {
+  for (const s of [Math.pow(2, -44), Math.pow(2, -45)]) {
+    const exact: number = (21 * s) / 64;
+    const target: number = exact * exact;
+    const solved = drawModel({
+      family: "narrow-root",
+      units: { x: "" },
+      laws: {
+        x: {
+          type: "solve",
+          minimum: 0,
+          maximum: s,
+          measure: {
+            operator: "*",
+            left: { dimension: "x" },
+            right: { dimension: "x" },
+          },
+          value: target,
+        },
+      },
+    });
+    assert.ok(solved.success, `s=${s}: ${JSON.stringify(solved)}`);
+    const got: number = solved.value.dimensions.x!;
+    assert.ok(
+      Math.abs(got * got - target) <= 1e-9 * Math.max(1, target),
+      `s=${s} got=${got} exact=${exact}`,
+    );
+    assert.ok(Math.abs(got - exact) <= 1e-6 * s, `s=${s} got=${got} exact=${exact}`);
+  }
+});
+
+test("bounds draw constraints, arithmetic domains and solve brackets by derived rounding while scaling linearly (#8242)", (): void => {
+  // R3: band [0.1, 0.2] with other size 0.9 and x + y <= 1 must accept 0.1 with zero findings.
+  const r3 = drawModel({
+    family: "r3-closed",
+    unseeded: "midpoint",
+    units: { x: "m", y: "m" },
+    fixed: { y: 0.9 },
+    bands: { x: { unit: "m", minimum: 0.1, maximum: 0.2, source: { type: "estimate", reason: "span" } } },
+    constraints: [{ terms: { x: 1, y: 1 }, maximum: 1, reason: "fits unit" }],
+  });
+  assert.ok(r3.success, JSON.stringify(r3));
+  assert.equal(r3.value.dimensions.x, 0.1);
+
+  // R3 negative controls: genuine miss and strict equality must both fail.
+  const r3Miss = drawModel({
+    family: "r3-miss",
+    unseeded: "midpoint",
+    units: { x: "m", y: "m" },
+    fixed: { y: 0.9 },
+    bands: { x: { unit: "m", minimum: 0.100001, maximum: 0.2, source: { type: "estimate", reason: "span" } } },
+    constraints: [{ terms: { x: 1, y: 1 }, maximum: 1, reason: "fits unit" }],
+  });
+  assert.ok(!r3Miss.success);
+  const r3Strict = drawModel({
+    family: "r3-strict",
+    unseeded: "midpoint",
+    units: { x: "m", y: "m" },
+    fixed: { y: 0.9 },
+    bands: { x: { unit: "m", minimum: 0.1, maximum: 0.2, source: { type: "estimate", reason: "span" } } },
+    constraints: [{ terms: { x: 1, y: 1 }, maximum: 1, open: "maximum", reason: "strictly below unit" }],
+  });
+  assert.ok(!r3Strict.success);
+
+  // R4: whole band [3, 5] with 0.1 * n <= 0.3 must accept 3 (and reversed sign -0.1 * n >= -0.3).
+  const r4 = drawModel({
+    family: "r4-whole",
+    unseeded: "midpoint",
+    units: { n: "" },
+    bands: { n: { unit: "", minimum: 3, maximum: 5, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { n: 0.1 }, maximum: 0.3, reason: "three tenths" }],
+  });
+  assert.ok(r4.success, JSON.stringify(r4));
+  assert.equal(r4.value.dimensions.n, 3);
+  const r4Neg = drawModel({
+    family: "r4-whole-neg",
+    unseeded: "midpoint",
+    units: { n: "" },
+    bands: { n: { unit: "", minimum: 3, maximum: 5, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { n: -0.1 }, minimum: -0.3, reason: "three tenths reversed" }],
+  });
+  assert.ok(r4Neg.success, JSON.stringify(r4Neg));
+  assert.equal(r4Neg.value.dimensions.n, 3);
+  const r4Strict = drawModel({
+    family: "r4-strict",
+    unseeded: "midpoint",
+    units: { n: "" },
+    bands: { n: { unit: "", minimum: 3, maximum: 5, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { n: 0.1 }, maximum: 0.3, open: "maximum", reason: "strictly below three tenths" }],
+  });
+  assert.ok(!r4Strict.success);
+
+  // P11: 8 and 16 banded terms in one row must stay <= 3K band-extrema visits.
+  for (const k of [8, 16] as const) {
+    let bandReads: number = 0;
+    const units: Record<string, "m"> = {};
+    const bands: Record<string, IAutoMovieModelBand> = {};
+    const terms: Record<string, number> = {};
+    for (let i: number = 0; i < k; ++i) {
+      const key: string = `d${String(i).padStart(2, "0")}`;
+      units[key] = "m";
+      terms[key] = 1;
+      bands[key] = {
+        unit: "m",
+        get minimum(): number {
+          ++bandReads;
+          return 0.1;
+        },
+        maximum: 0.5,
+        source: { type: "estimate", reason: "slot" },
+      };
+    }
+    const res = drawModel({
+      family: `p11-${k}`,
+      unseeded: "midpoint",
+      units,
+      bands,
+      constraints: [{ terms, maximum: k * 0.25, reason: "sum cap" }],
+    });
+    assert.ok(res.success, JSON.stringify(res));
+    // narrowed() + suffix preparation + band loop itself stay strictly linear;
+    // the quadratic O(K^2) scan would do >= K*(K-1) + 4K reads (>= 88 at K=8, >= 304 at K=16).
+    const baseReadsPerBand: number = 5;
+    assert.ok(
+      bandReads <= (baseReadsPerBand + 3) * k,
+      `K=${k}: expected linear band reads <= ${(baseReadsPerBand + 3) * k}, got ${bandReads}`,
+    );
+  }
+
+  // R7: solve bracket from derived 0.1 + 0.2 to 0.3 collapses within rounding and verifies original law,
+  // whereas an inverted literal bracket is rejected.
+  const r7 = drawModel({
+    family: "r7-solve",
+    units: { x: "m" },
+    laws: {
+      x: {
+        type: "solve",
+        minimum: { operator: "+", left: 0.1, right: 0.2 },
+        maximum: 0.3,
+        measure: { operator: "*", left: { dimension: "x" }, right: 2 },
+        value: 0.6,
+      },
+    },
+  });
+  assert.ok(r7.success, JSON.stringify(r7));
+  assert.ok(Math.abs(r7.value.dimensions.x! - 0.3) <= 1e-15);
+  const r7Literal = drawModel({
+    family: "r7-literal",
+    units: { x: "m" },
+    laws: {
+      x: {
+        type: "solve",
+        minimum: 0.30000000000000004,
+        maximum: 0.3,
+        measure: { operator: "*", left: { dimension: "x" }, right: 2 },
+        value: 0.6,
+      },
+    },
+  });
+  assert.ok(!r7Literal.success);
+
+  // R8: sqrt cancellation 0.3 - (0.1 + 0.2) and acos/asin of (0.1 * 3 / 0.3) clamp within derived rounding,
+  // while bare invalid literals and genuine arithmetic misses stay refused.
+  const r8 = drawModel({
+    family: "r8-domains",
+    units: { a: "m", b: "m", c: "m", root: "m", angCos: "degrees", angSin: "degrees" },
+    fixed: { a: 0.1, b: 0.2, c: 0.3 },
+    laws: {
+      root: {
+        function: "sqrt",
+        of: {
+          operator: "*",
+          left: 1,
+          right: {
+            operator: "-",
+            left: { operator: "*", left: { dimension: "c" }, right: { dimension: "c" } },
+            right: {
+              operator: "*",
+              left: { operator: "+", left: { dimension: "a" }, right: { dimension: "b" } },
+              right: { operator: "+", left: { dimension: "a" }, right: { dimension: "b" } },
+            },
+          },
+        },
+      },
+      angCos: {
+        function: "acos",
+        of: {
+          operator: "/",
+          left: { operator: "*", left: { dimension: "a" }, right: 3 },
+          right: { dimension: "c" },
+        },
+      },
+      angSin: {
+        function: "asin",
+        of: {
+          operator: "/",
+          left: { operator: "*", left: { dimension: "a" }, right: 3 },
+          right: { dimension: "c" },
+        },
+      },
+    },
+  });
+  assert.ok(r8.success, JSON.stringify(r8));
+  assert.equal(r8.value.dimensions.root, 0);
+  assert.equal(r8.value.dimensions.angCos, 0);
+  assert.equal(r8.value.dimensions.angSin, 90);
+
+  const r8Bad = drawModel({
+    family: "r8-literal-refusal",
+    units: { litSqrt: "", litAcos: "degrees", badArith: "degrees" },
+    laws: {
+      litSqrt: { function: "sqrt", of: -1e-16 },
+      litAcos: { function: "acos", of: 1.0000000000000002 },
+      badArith: {
+        function: "acos",
+        of: {
+          operator: "+",
+          left: { operator: "/", left: { operator: "*", left: 0.1, right: 3 }, right: 0.3 },
+          right: 1e-12,
+        },
+      },
+    },
+  });
+  assert.ok(!r8Bad.success);
+  assert.deepEqual(
+    r8Bad.errors.map((e) => e.segments),
+    [["laws", "badArith"], ["laws", "litAcos"], ["laws", "litSqrt"]],
+  );
+});
+
+test("resolveDraw reads each band preset once, prunes conflicting prefixes across N vs 2N irrelevant axes, and handles shared options across fixed and varying contexts", (): void => {
+  const source = { type: "estimate" as const, reason: "design" };
+
+  // 1. Single modelBand read per band/preset while retaining malformed-source findings.
+  for (const count of [8, 16]) {
+    let valueReads: number = 0;
+    const units: Record<string, "m"> = {};
+    const bands: Record<string, IAutoMovieModelDraw["bands"] extends Readonly<Record<string, infer V>> | undefined ? V : never> = {};
+    for (let i: number = 0; i < count; ++i) {
+      const key: string = `p_${String(i).padStart(2, "0")}`;
+      units[key] = "m";
+      bands[key] = {
+        unit: "m",
+        source,
+        get value(): number {
+          ++valueReads;
+          return 1 + i * 0.1;
+        },
+      };
+    }
+    const res = AutoMovieGeometryModel.resolveDraw({ family: "presets", units, bands, seed: 1 });
+    assert.ok(res.success);
+    assert.equal(valueReads, count);
+  }
+  const malformed = AutoMovieGeometryModel.resolveDraw({
+    family: "malformed-preset",
+    units: { span: "m" },
+    bands: { span: { unit: "m", value: 1.5, source: { type: "estimate", reason: "" } } },
+    seed: 1,
+  });
+  assert.ok(!malformed.success);
+  assert.equal(malformed.value?.dimensions.span, 1.5);
+
+  // 2. Incompatible first choice + mandatory last choice around N=8 vs 2N=16 irrelevant binary axes:
+  //    descent must backjump past unrelated binary axes instead of enumerating 2^N combinations.
+  for (const axisCount of [8, 16]) {
+    const runFamily = (lastLimitMax: number, depTouch: boolean) => {
+      let lastLookups: number = 0;
+      const units: Record<string, "m"> = { shared: "m" };
+      const choices: Record<string, IAutoMovieModelChoice> = {
+        a_first: {
+          options: {
+            bad: { fixed: { shared: 10 } },
+            good: { fixed: { shared: 2 } },
+          },
+        },
+      };
+      for (let i: number = 0; i < axisCount; ++i) {
+        const ax: string = `m_${String(i).padStart(2, "0")}`;
+        const dim: string = `d_${String(i).padStart(2, "0")}`;
+        units[dim] = "m";
+        choices[ax] = {
+          options: {
+            lo: { fixed: { [dim]: 1 } },
+            hi: depTouch && i === axisCount - 1
+              ? { fixed: { [dim]: 2, shared: 10 } }
+              : { fixed: { [dim]: 2 } },
+          },
+        };
+      }
+      const lastOpt: IAutoMovieModelOption = {
+        limits: { shared: { minimum: 0, maximum: lastLimitMax, unit: "m", source } },
+      };
+      choices.z_last = {
+        value: "only",
+        options: {
+          get only(): IAutoMovieModelOption {
+            ++lastLookups;
+            return lastOpt;
+          },
+        },
+      };
+      const out = AutoMovieGeometryModel.resolveDraw({
+        family: "prune",
+        units,
+        choices,
+        unseeded: "midpoint",
+      });
+      return { out, lastLookups };
+    };
+
+    const normal = runFamily(5, false);
+    assert.ok(normal.out.success, JSON.stringify(normal.out));
+    assert.equal(normal.out.value.provenance.models.a_first, "good");
+    // Setup reads z_last once in collect; descent must touch it O(1) times (<= 8), never 2^axisCount.
+    assert.ok(normal.lastLookups <= 8, `excessive lookups ${normal.lastLookups} for N=${axisCount}`);
+
+    // Editing the last choice's limit changes the winner to "bad" (first eligible option).
+    const widened = runFamily(12, false);
+    assert.ok(widened.out.success, JSON.stringify(widened.out));
+    assert.equal(widened.out.value.provenance.models.a_first, "bad");
+    assert.ok(widened.lastLookups <= 8, `excessive lookups ${widened.lastLookups} for N=${axisCount}`);
+
+    // True dependency control: an intermediate axis touching `shared` must still be explored.
+    const depUnits: Record<string, "m"> = { shared: "m", pad: "m" };
+    const depChoices: Record<string, IAutoMovieModelChoice> = {
+      a_first: {
+        options: {
+          needFix: { limits: { shared: { minimum: 0, maximum: 5, required: true, unit: "m", source } } },
+          z_fallback: { fixed: { shared: 1 } },
+        },
+      },
+      m_mid: {
+        options: {
+          none: { fixed: { pad: 1 } },
+          supply: { fixed: { shared: 3, pad: 2 } },
+        },
+      },
+    };
+    const dep = AutoMovieGeometryModel.resolveDraw({
+      family: "dep",
+      units: depUnits,
+      choices: depChoices,
+      unseeded: "midpoint",
+    });
+    assert.ok(dep.success, JSON.stringify(dep));
+    assert.equal(dep.value.provenance.models.a_first, "needFix");
+    assert.equal(dep.value.provenance.models.m_mid, "supply");
+    assert.equal(dep.value.dimensions.shared, 3);
+  }
+
+  // 3. Shared option object visited first under a fixed axis and then under a varying axis
+  //    must still register its variable keys for eligibility checking.
+  const sharedOpt: IAutoMovieModelOption = {
+    limits: { span: { minimum: 2, maximum: 4, unit: "m", source } },
+  };
+  const sharedDraw = AutoMovieGeometryModel.resolveDraw({
+    family: "shared-opt",
+    units: { span: "m" },
+    fixed: { span: 1 },
+    choices: {
+      a_fixed: { value: "keep", options: { keep: {}, unused: sharedOpt } },
+      b_varies: { options: { a_restricted: sharedOpt, open: { fixed: { span: 1 } } } },
+    },
+    unseeded: "midpoint",
+  });
+  assert.ok(sharedDraw.success, JSON.stringify(sharedDraw));
+  assert.equal(sharedDraw.value.provenance.models.b_varies, "open");
 });

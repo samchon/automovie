@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import type { AutoMovieArchetypeDrinkware } from "../models/props/container/AutoMovieArchetypeDrinkware";
 
 /** The sizes of the parts one vessel has. */
 export function drinkwareSizes({

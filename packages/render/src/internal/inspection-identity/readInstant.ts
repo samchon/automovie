@@ -9,6 +9,7 @@ import type { ICollectCollisionPartsBudget } from "../collision-inspection/IColl
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { contactAllowancesAtLayer } from "../collision-inspection/contactAllowancesAtLayer";
+import { indexContactAllowances } from "../collision-inspection/indexContactAllowances";
 import { readCollisionMotion } from "../collision-inspection/readCollisionMotion";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
@@ -44,7 +45,7 @@ export function readInstant(
     );
     const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
     const motion: Map<string, ICollisionMotionPose> = new Map();
-    for (const part of collected.parts) {
+    for (const [index, part] of collected.parts.entries()) {
       parts.set(part.id, part);
       if (readMotion && (activeIds === undefined || activeIds.has(part.id))) {
         const prevPose: ICollisionMotionPose | undefined =
@@ -52,7 +53,7 @@ export function readInstant(
             ? prevLayer.motion.get(part.id)
             : undefined;
         const pose: ICollisionMotionPose | null =
-          prevPose !== undefined ? prevPose : readCollisionMotion(part);
+          prevPose ?? readCollisionMotion(part, reuse?.placedBoxes?.[index]);
         if (pose !== null) motion.set(part.id, pose);
       }
     }
@@ -60,13 +61,14 @@ export function readInstant(
       seconds,
       layerId: layer.id,
       localSeconds: layer.localSeconds,
-      allowances: reuse?.allowances ??
+      ...(layer.required === undefined ? {} : { required: layer.required }),
+      allowances: indexContactAllowances(reuse?.allowances ??
         contactAllowancesAtLayer(
           layer.allowances,
           layer.filmContactAllowances,
           layer.localSeconds - seconds,
           layer.localSeconds,
-        ),
+        )),
       geometry,
       posed: new Set(),
       collected,

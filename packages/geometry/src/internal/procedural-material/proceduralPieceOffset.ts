@@ -7,19 +7,22 @@ export function proceduralPieceOffset(
   scale: number,
 ): [number, number, number] {
   const words: [number, number, number] = pcg3d(seed, hashFnv1a32(id), 48);
-  const span: number = SPREAD * scale;
-  return [
-    (words[0] / 4294967296) * span,
-    (words[1] / 4294967296) * span,
-    (words[2] / 4294967296) * span,
-  ];
+  // Scale the fractions first so an overflowing span cannot erase small offsets.
+  words[0] *= FEATURE_STEP;
+  words[1] *= FEATURE_STEP;
+  words[2] *= FEATURE_STEP;
+  if (scale === 1) return words;
+  words[0] *= scale;
+  words[1] *= scale;
+  words[2] *= scale;
+  return words;
 }
 
 /**
- * Features over which the pieces of one pattern are spread along each axis.
+ * Feature widths per word unit for a spread of 64 features.
  *
  * Two pieces look alike where their offsets differ by less than a feature on all
  * three axes, which two of them do once in some thirty thousand pairs. A shader
  * reads the point in 32-bit floats, and 64 features leave it 2^-18 of a feature.
  */
-const SPREAD: number = 64;
+const FEATURE_STEP: number = 64 / 4294967296;

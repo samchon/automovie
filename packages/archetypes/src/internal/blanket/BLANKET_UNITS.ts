@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
+import type { AutoMovieArchetypeBlanket } from "../models/props/household/AutoMovieArchetypeBlanket";
 
 /** Units of the blanket measurements. */
 export const BLANKET_UNITS: Readonly<

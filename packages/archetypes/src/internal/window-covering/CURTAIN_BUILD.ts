@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import type { AutoMovieArchetypeWindowCovering } from "../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 
 /**
  * Estimated build of a curtain whose author states none: the spacings between

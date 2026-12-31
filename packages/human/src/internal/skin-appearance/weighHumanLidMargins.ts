@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 import { HUMAN_LID_OWNERS } from "../eye-rig/HUMAN_LID_OWNERS";
 import { HUMAN_LID_RING } from "../eye-rig/HUMAN_LID_RING";
@@ -30,7 +30,7 @@ export function weighHumanLidMargins(
     if (!drawn[coordinates[3 * v]!]) return 0;
     // The second half of the turn lies inside the lid.
     const turn: number = coordinates[3 * v + 2]! / (2 * Math.PI);
-    return turn > 0.5 ? 1 : 1 - U.smoothstepBetween(WET, 1, turn / HUMAN_LID_RING.front);
+    return turn > 0.5 ? 1 : 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(WET, 1, turn / HUMAN_LID_RING.front);
   });
 }
 

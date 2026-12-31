@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import type { AutoMovieArchetypePram } from "../models/vehicles/land/AutoMovieArchetypePram";
 
 /** Authored colors of a pram, which its author may replace. */
 export const PRAM_COLORS: Readonly<

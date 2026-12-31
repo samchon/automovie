@@ -1,0 +1,37 @@
+export { placeConsumers } from "./placeConsumers.ts";
+export { placeSources } from "./placeSources.ts";
+
+/** Each original call and the public name that now supplies it. */
+export const placeLedger = [
+  { key: "AutoMovieArchetypeEnvironment.building", owner: "environments", target: "AutoMovieEnvironmentLayout.building" },
+  { key: "AutoMovieArchetypeEnvironment.create", owner: "environments", target: "AutoMovieEnvironmentLayout.create" },
+  { key: "AutoMovieArchetypeEnvironment.lift", owner: "environments", target: "AutoMovieEnvironmentLayout.lift" },
+  { key: "AutoMovieArchetypeEnvironment.model", owner: "environments", target: "AutoMovieEnvironmentFeature.model" },
+  { key: "AutoMovieArchetypeEnvironment.passage", owner: "environments", target: "AutoMovieEnvironmentFeature.passage" },
+  { key: "AutoMovieArchetypeEnvironment.terrain", owner: "environments", target: "AutoMovieEnvironmentFeature.terrain" },
+  { key: "AutoMovieArchetypeEnvironment.tree", owner: "environments", target: "AutoMovieEnvironmentFeature.tree" },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.bedroomKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.cafeKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom", owner: "environments", target: "AutoMovieEnvironmentRoom.furnishedRoom" },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.gymKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.kitchenKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.officeKit", owner: "delete", target: null },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.placementSet", owner: "environments", target: "AutoMovieEnvironmentFixture.placementSet" },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.plannedRoom", owner: "environments", target: "AutoMovieEnvironmentRoom.plannedRoom" },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.prop", owner: "environments", target: "AutoMovieEnvironmentFeature.prop" },
+  { key: "AutoMovieArchetypeEnvironmentFurnishing.roomSpace", owner: "environments", target: "AutoMovieEnvironmentRoom.roomSpace" },
+  { key: "AutoMovieArchetypeEnvironmentRide.trackedRide", owner: "environments", target: "AutoMovieEnvironmentRide.trackedRide" },
+  { key: "AutoMovieArchetypeEnvironmentRide.trackedRideSpace", owner: "environments", target: "AutoMovieEnvironmentRide.trackedRideSpace" },
+  { key: "AutoMovieArchetypeSpace.building", owner: "environments", target: "AutoMovieEnvironmentStructure.building" },
+  { key: "AutoMovieArchetypeSpace.compose", owner: "environments", target: "AutoMovieEnvironmentSpace.compose" },
+  { key: "AutoMovieArchetypeSpace.lift", owner: "environments", target: "AutoMovieEnvironmentStructure.lift" },
+  { key: "AutoMovieArchetypeSpace.opening", owner: "environments", target: "AutoMovieEnvironmentSite.opening" },
+  { key: "AutoMovieArchetypeSpace.passage", owner: "environments", target: "AutoMovieEnvironmentSite.passage" },
+  { key: "AutoMovieArchetypeSpace.placement", owner: "environments", target: "AutoMovieEnvironmentSite.placement" },
+  { key: "AutoMovieArchetypeSpace.terrain", owner: "environments", target: "AutoMovieEnvironmentSite.terrain" },
+  { key: "IAutoMovieArchetypeEnvironmentBuildingFootprint", owner: "environments", target: "IAutoMovieEnvironmentBuildingFootprint" },
+  { key: "IAutoMovieArchetypeEnvironmentBuildingPoint", owner: "environments", target: "IAutoMovieEnvironmentBuildingPoint" },
+  { key: "AutoMovieArchetypeCoasterCar.create", owner: "archetypes", target: null },
+  { key: "AutoMovieArchetypeCoasterCar.part", owner: "archetypes", target: "AC39:CoasterCar.part" },
+];

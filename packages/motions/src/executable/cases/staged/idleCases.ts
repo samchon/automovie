@@ -11,7 +11,7 @@ import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { chestLifted } from "./chestLifted";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { goesOn } from "./goesOn";
@@ -60,17 +60,17 @@ function moods(): readonly IStagedCase[] {
       { id: "rests", rest: { "neck.flexion": 10, "head.flexion": 8, ...FACES.panting } },
       { id: "breathes", rest: chestLifted(16, 0), stirs: beats(chestLifted(16, 0), chestLifted(11, 8), { after: 0, count, seconds: 60 / 26 }) },
     ],
-    also: [seen.bent("head", "set/settled", 5, 11), seen.moved("crown", "set/begin", "set/settled", { most: limbs.leg(-0.011) }, AXES.up)],
+    also: [bodySeen.bent("head", "set/settled", 5, 11), bodySeen.moved("crown", "set/begin", "set/settled", { most: limbs.leg(-0.011) }, AXES.up)],
   });
   return [
-    idleCase("idle-standing-neutral", { also: SIDES.map((side) => seen.moved(`${side}Sole`, "set/begin", "set/home", { most: limbs.leg(0.002) })) }),
+    idleCase("idle-standing-neutral", { also: SIDES.map((side) => bodySeen.moved(`${side}Sole`, "set/begin", "set/home", { most: limbs.leg(0.002) })) }),
     // Two nods in answer.
     idleCase("idle-standing-listening", {
       plays: [
         { id: "rests", rest: { "chest.flexion": 4, "head.abduction": 5, ...FACES.listening } },
         { id: "nods", rest: { "head.flexion": 0 }, stirs: [1.2, 1.4].flatMap((after) => stir({ "head.flexion": 0 }, { "head.flexion": 7 }, [after, 0.2, 0.05, 0.3])) },
       ],
-      also: [seen.bent("head", "nods/key3", 4, 9), seen.bent("head", "nods/key7", 4, 9)],
+      also: [bodySeen.bent("head", "nods/key3", 4, 9), bodySeen.bent("head", "nods/key7", 4, 9)],
     }),
     // The weight goes over the left foot and comes back, and then a look at the wrist.
     idleCase("idle-standing-waiting", {
@@ -82,7 +82,7 @@ function moods(): readonly IStagedCase[] {
         { name: "lowered", arrives: 0.5 },
       ],
       plays: [{ id: "looks", rest: down, stirs: stir(down, watch, [1.9, 0.5, 0.7, 0.5]) }],
-      also: [seen.moved(onPart("a"), "set/stands", "set/shifted", { least: limbs.leg(0.022) }, AXES.left), seen.past("leftWrist", onPart("a"), AXES.up, ["set/watched", "set/watches"], { least: limbs.arm(0.09) }), seen.bent("head", "looks/key3", 6, 13)],
+      also: [bodySeen.moved(onPart("a"), "set/stands", "set/shifted", { least: limbs.leg(0.022) }, AXES.left), bodySeen.past("leftWrist", onPart("a"), AXES.up, ["set/watched", "set/watches"], { least: limbs.arm(0.09) }), bodySeen.bent("head", "looks/key3", 6, 13)],
     }),
     // Folded arms, and the toes of one foot tap over a heel that stays.
     idleCase("idle-standing-impatient", {
@@ -94,7 +94,7 @@ function moods(): readonly IStagedCase[] {
     idleCase("idle-standing-impatient-sigh", {
       pose: { hands: onSides.EASED, meets: SIDES.map((side) => lies(`${side}Palm`, `${side}Hip`)) },
       plays: [{ id: "rests", rest: FACES.impatient }, { id: "sighs", rest: chestLifted(0, 0), stirs: stir(chestLifted(0, 0), chestLifted(-4, 8), [1.5, 0.8, 0.2, 0.9]) }],
-      also: SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Hip`, ["set/settled", "set/kept"], { most: limbs.arm(0.051) })),
+      also: SIDES.map((side) => bodySeen.apart(`${side}Palm`, `${side}Hip`, ["set/settled", "set/kept"], { most: limbs.arm(0.051) })),
     }),
     // A thumb that beats 105 times in a minute, glances to both sides and a shift of the weight.
     idleCase("idle-standing-nervous", {
@@ -104,9 +104,9 @@ function moods(): readonly IStagedCase[] {
         { id: "rests", rest: { "chest.flexion": 4, ...shoulders({ up: 6 }), ...FACES.worried } }, { id: "darts", rest: turned(0, 0), stirs: [...stir(turned(0, 0), turned(10, 16), [0.8, 0.2, 0.3, 0.2]), ...stir(turned(0, 0), turned(-10, -16), [0.9, 0.2, 0.3, 0.2])] },
         { id: "fidgets", rest: { "rightThumbProximal.flexion": 14 }, stirs: beats({ "rightThumbProximal.flexion": 14 }, { "rightThumbProximal.flexion": 28 }, { after: 0, count: 9, seconds: 60 / 105 }) },
       ],
-      also: [seen.apart("leftPalm", "rightPalm", ["set/settled", "set/kept"], { most: limbs.arm(0.206) }), seen.bent("rightThumbProximal", "fidgets/key2", 20, 32)],
+      also: [bodySeen.apart("leftPalm", "rightPalm", ["set/settled", "set/kept"], { most: limbs.arm(0.206) }), bodySeen.bent("rightThumbProximal", "fidgets/key2", 20, 32)],
     }),
-    idleCase("idle-standing-bored", { ...bored, also: [seen.moved(onPart("a"), "set/begin", "set/settled", { least: limbs.leg(0.022) }, AXES.left)] }),
+    idleCase("idle-standing-bored", { ...bored, also: [bodySeen.moved(onPart("a"), "set/begin", "set/settled", { least: limbs.leg(0.022) }, AXES.left)] }),
     // The arm that points leaves the rest of the wait as it is.
     idleCase("idle-standing-overlaid", {
       ...bored,
@@ -115,15 +115,15 @@ function moods(): readonly IStagedCase[] {
         ...(["points", "pointed"] as const).map((name): idleCase.IMove => ({ name, arrives: 0.8, hands: { right: { fingers: FINGERS.one, at: { surface: "IndexTip", ...limbs.reach(0.21, 0.21, 1.04), fingers: AXES.ahead, palm: AXES.down } } } })),
         { name: "lowered", arrives: 0.8 },
       ],
-      also: [seen.past("rightIndexTip", "sternum", AXES.ahead, ["set/points", "set/pointed"], { least: limbs.arm(0.52) })],
+      also: [bodySeen.past("rightIndexTip", "sternum", AXES.ahead, ["set/points", "set/pointed"], { least: limbs.arm(0.52) })],
     }),
-    idleCase("idle-standing-confident", { plays: [{ id: "rests", rest: { "chest.flexion": -6, "head.flexion": -3, ...shoulders({ up: -2, ahead: -8 }), ...FACES.smirk } }], also: [seen.bent("chest", "set/settled", -9, -3)] }),
+    idleCase("idle-standing-confident", { plays: [{ id: "rests", rest: { "chest.flexion": -6, "head.flexion": -3, ...shoulders({ up: -2, ahead: -8 }), ...FACES.smirk } }], also: [bodySeen.bent("chest", "set/settled", -9, -3)] }),
     exhausted("exhausted", 6, 2), exhausted("exhausted-long", 12, 4),
     // Low on both feet with the hands before the body, and a look to either side.
     idleCase("idle-standing-alert", {
       settles: 0.4, leaves: 0.4, pose: { hips: limbs.legs({ y: -0.03, z: -0.07 }), chest: limbs.legs({ z: 0.02 }), hands: ready },
       plays: [{ id: "rests", rest: FACES.alert }, { id: "scans", rest: turned(0, 0), stirs: [...stir(turned(0, 0), turned(16, 22), [0.6, 0.2, 0.6, 0.25]), ...stir(turned(0, 0), turned(-16, -22), [0.7, 0.2, 0.6, 0.25])] }],
-      also: [seen.moved(onPart("a"), "set/begin", "set/settled", { most: limbs.leg(-0.011) }, AXES.up), ...SIDES.map((side) => seen.past(`${side}Palm`, "sternum", AXES.ahead, ["set/settled", "set/kept"], { least: limbs.arm(0.09) }))],
+      also: [bodySeen.moved(onPart("a"), "set/begin", "set/settled", { most: limbs.leg(-0.011) }, AXES.up), ...SIDES.map((side) => bodySeen.past(`${side}Palm`, "sternum", AXES.ahead, ["set/settled", "set/kept"], { least: limbs.arm(0.09) }))],
     }),
     // The arms are crossed, and one shiver goes through the back.
     idleCase("idle-standing-cold", { pose: CROSSED, plays: [huddled(6), shivers(10, 1.5, [1.5])], also: folded() }),
@@ -140,10 +140,10 @@ function cold(): readonly IStagedCase[] {
     ]),
   ];
   const frozen = { settles: 0.4, leaves: 0.4, pose: CROSSED } as const;
-  const rubbed = (round: string) => [seen.apart("leftPalm", "rightElbow", `set/down1${round}`, { most: limbs.arm(0.103) }), ...folded(`set/up3${round}`)];
+  const rubbed = (round: string) => [bodySeen.apart("leftPalm", "rightElbow", `set/down1${round}`, { most: limbs.arm(0.103) }), ...folded(`set/up3${round}`)];
   const chilly = { hands: onSides.EASED, meets: SIDES.map((side) => lies(`${side}Palm`, `${side}PocketFront`)) } as const;
   return [
-    idleCase("idle-cold-chilly", { pose: chilly, plays: [huddled(0), shivers(6, 1, [1.5])], also: SIDES.map((side) => seen.apart(`${side}Palm`, `${side}PocketFront`, ["set/settled", "set/kept"], { most: limbs.arm(0.051) })) }),
+    idleCase("idle-cold-chilly", { pose: chilly, plays: [huddled(0), shivers(6, 1, [1.5])], also: SIDES.map((side) => bodySeen.apart(`${side}Palm`, `${side}PocketFront`, ["set/settled", "set/kept"], { most: limbs.arm(0.051) })) }),
     idleCase("idle-cold-shivering", { pose: CROSSED, plays: [huddled(6), shivers(10, 1.5, [0.8, 1.2])], also: folded() }),
     idleCase("idle-cold-freezing", { ...frozen, moves: rubs("", 1.8), plays: [huddled(6), shivers(10, 2, [0.4, 2.2])], also: rubbed("") }),
     // The same twice over.
@@ -161,8 +161,8 @@ function shivers(bow: number, by: number, afters: readonly number[]): idleCase.I
   return { id: "shivers", rest, stirs: afters.flatMap((after) => beats(rest, { "chest.flexion": bow + by }, { after, count: 9, seconds: 1 / 9 })) };
 }
 
-function folded(when: seen.IWhen = ["set/settled", "set/kept"]) {
-  return [seen.apart("leftPalm", "rightUpperArmOuter", when, { most: limbs.arm(0.051) }), seen.apart("rightPalm", "leftUpperArmOuter", when, { most: limbs.arm(0.051) })];
+function folded(when: bodySeen.IWhen = ["set/settled", "set/kept"]) {
+  return [bodySeen.apart("leftPalm", "rightUpperArmOuter", when, { most: limbs.arm(0.051) }), bodySeen.apart("rightPalm", "leftUpperArmOuter", when, { most: limbs.arm(0.051) })];
 }
 
 /** The feet stay where they stood unless one of them goes to the wall, and the wall or the counter bears the rest. */
@@ -183,18 +183,18 @@ function leaning(): readonly IStagedCase[] {
         // The face looks ahead, so its +Z points down from half its height.
         on: [{ a: shifted(shifted(onPart("wall", "face"), { z: TALL / 2 }), limbs.legs({ x: -0.11, z: -0.46 })), b: onPart("a", "rightSole"), hold: tilted(30), ...KEPT }],
       },
-      also: [seen.moved("rightSole", "set/begin", "set/settled", { least: limbs.leg(0.38) }, AXES.up), seen.moved("leftSole", "set/begin", "set/kept", { most: limbs.leg(0.002) })],
+      also: [bodySeen.moved("rightSole", "set/begin", "set/settled", { least: limbs.leg(0.38) }, AXES.up), bodySeen.moved("leftSole", "set/begin", "set/kept", { most: limbs.leg(0.002) })],
     }),
     // The left arm on a wall at that side, the other hand in its pocket.
     idleCase("idle-leaning-shoulder", {
       ...span, balanced: upright, beside: () => [wall({ x: 0.4 + THICK / 2, z: 0 }, -90)], pose: { hips: limbs.legs({ x: 0.13, y: -0.01 }), chest: limbs.legs({ x: 0.19 }), hands: { right: { fingers: FINGERS.eased } }, meets: [lies("rightPalm", "rightPocketFront")] },
-      bears: [leansOn("wall", "face", "leftUpperArmOuter")], also: [seen.moved("sternum", "set/begin", "set/settled", { least: limbs.leg(0.05) }, AXES.left), seen.apart("rightPalm", "rightPocketFront", ["set/settled", "set/kept"], { most: limbs.arm(0.051) })],
+      bears: [leansOn("wall", "face", "leftUpperArmOuter")], also: [bodySeen.moved("sternum", "set/begin", "set/settled", { least: limbs.leg(0.05) }, AXES.left), bodySeen.apart("rightPalm", "rightPocketFront", ["set/settled", "set/kept"], { most: limbs.arm(0.051) })],
     }),
     // Both forearms on a counter.
     goesOn("idle-leaning-forearms", idleCase("idle-leaning-forearms", {
       ...span, balanced: upright, pose: { hips: limbs.legs({ y: -0.02, z: -0.18 }), chest: limbs.legs({ z: 0.09 }), hands: onSides.EASED }, plays: [{ id: "bows", rest: { "spine.flexion": 12, "chest.flexion": 12, "head.flexion": -14 } }],
       bears: SIDES.map((side) => ({ a: tableAt.spot({ x: 0.18 * outOf(side), z: -0.1 }, 0, "counter"), b: onPart("a", `${side}Forearm`), hold: tilted(70), ...KEPT })),
-      also: [seen.moved("sternum", "set/begin", "set/settled", { least: limbs.leg(0.11) }, AXES.ahead)],
+      also: [bodySeen.moved("sternum", "set/begin", "set/settled", { least: limbs.leg(0.11) }, AXES.ahead)],
     }), { seconds: 0, tables: [tableAt({ x: 0, y: 1.02, z: 0.5 }, { id: "counter", x: 0.6, z: 0.15, kind: "counter" })], does: () => [] }),
   ];
 }

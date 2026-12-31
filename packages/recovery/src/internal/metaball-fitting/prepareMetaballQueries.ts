@@ -7,7 +7,7 @@ import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieMesh,
   IAutoMovieMeshWinding,
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
 import type { IMetaballFace } from "./IMetaballFace";
@@ -33,9 +33,9 @@ export function prepareMetaballQueries(
   for (let i: number = 0; i < count; ++i) {
     const face: IMetaballFace = faces[i]!;
     faceOrdinals.set(face, i);
-    const a: Point = face.a;
-    const b: Point = face.b;
-    const c: Point = face.c;
+    const a: AutoMovieVector3Tuple = face.a;
+    const b: AutoMovieVector3Tuple = face.b;
+    const c: AutoMovieVector3Tuple = face.c;
     const ax: number = a[0];
     const ay: number = a[1];
     const az: number = a[2];
@@ -104,17 +104,17 @@ export function prepareMetaballQueries(
   const windingQuery: (point: readonly number[]) => IAutoMovieMeshWinding =
     AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery(mesh);
 
-  function distance(p: Point): number {
+  function distance(p: AutoMovieVector3Tuple): number {
     return nearestSurface(p)?.distance ?? Infinity;
   }
 
-  function nearest(p: Point): Point {
+  function nearest(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     const found: AutoMovieGeometryMeshInspectionOperations.INearestSurfacePoint | null =
       nearestSurface(p);
     return found === null ? [p[0], p[1], p[2]] : found.point;
   }
 
-  function ray(face: IMetaballFace, direction: Point): number {
+  function ray(face: IMetaballFace, direction: AutoMovieVector3Tuple): number {
     const excluded: number | undefined = faceOrdinals.get(face);
     const hit: number | null = rayCaster.nearest(
       face.centroid,
@@ -131,7 +131,7 @@ export function prepareMetaballQueries(
     return hit === null ? Infinity : hit;
   }
 
-  function inside(p: Point): boolean {
+  function inside(p: AutoMovieVector3Tuple): boolean {
     if (
       p[0] < lo0 || p[0] > hi0 ||
       p[1] < lo1 || p[1] > hi1 ||

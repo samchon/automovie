@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerStorage,
   IAutoMovieDeclaration,
@@ -461,14 +461,71 @@ describe("Stored compilation robustness: demand alternation, nested causes, miss
     const missing1 = openReal([refStage(10)]);
     const fail1 = await missing1.keep(refStorage, "ref-stage");
     assert.ok(!fail1.success);
+    assert.equal(fail1.value, null);
+    assert.deepEqual(
+      fail1.errors.map((e) => ({
+        kind: e.kind,
+        segments: e.segments,
+        sources: e.sources,
+        causes: e.causes?.map((c) => ({ kind: c.kind, sources: c.sources })) ?? [],
+      })),
+      fail1.errors.map((e) => ({
+        kind: e.kind,
+        segments: e.segments,
+        sources: [
+          { file: "ref.ts", line: 10, column: 1 },
+          { file: "ref.ts", line: 11, column: 1 },
+          { file: "ref.ts", line: 12, column: 1 },
+        ],
+        causes: e.causes?.map((c) => ({ kind: c.kind, sources: c.sources })) ?? [],
+      })),
+    );
+    assert.ok(fail1.errors.some((e) => e.kind === "reference" && e.value === "ball"));
+    assert.deepEqual(missing1.runs, ["ref-stage"]);
     missing1.db.close();
 
-    // Moving the source lines updates reported error sources cleanly.
+    // Moving the source lines updates reported error sources cleanly, keeping the same ordered
+    // error kinds/paths/causes and updated 3-level source stack (value: null is unarchived).
     const missing2 = openReal([refStage(40)]);
     const fail2 = await missing2.keep(refStorage, "ref-stage");
     assert.ok(!fail2.success);
-    assert.notDeepEqual(fail2.errors, fail1.errors);
+    assert.equal(fail2.value, null);
+    assert.equal(fail2.errors.length, fail1.errors.length);
+    assert.deepEqual(
+      fail2.errors.map((e) => [e.kind, e.segments, e.value, e.causes?.map((c) => c.kind) ?? []]),
+      fail1.errors.map((e) => [e.kind, e.segments, e.value, e.causes?.map((c) => c.kind) ?? []]),
+    );
+    assert.deepEqual(
+      fail2.errors.map((e) => e.sources),
+      fail1.errors.map(() => [
+        { file: "ref.ts", line: 40, column: 1 },
+        { file: "ref.ts", line: 41, column: 1 },
+        { file: "ref.ts", line: 42, column: 1 },
+      ]),
+    );
     missing2.db.close();
+
+    // A partial failure WITH a non-null motion IS archived: shifting its source lines restores
+    // the retained partial compilation with updated current lines and zero extra solves.
+    const partialStorage = createStorage();
+    const partial1 = open([slide(1, 10), REACH], { fault: "partial miss" });
+    const keptPartial1 = await partial1.keep(partialStorage);
+    assert.equal(keptPartial1.success, false);
+    assert.ok(keptPartial1.value !== null);
+    assert.equal(keptPartial1.value.type, "rebuilt");
+    assert.equal(keptPartial1.value.compilation.report.statements[0]?.location?.line, 10);
+    assert.deepEqual(partial1.runs, ["slide"]);
+    partial1.db.close();
+
+    const partial2 = open([slide(1, 40), REACH], { fault: "partial miss" });
+    const keptPartial2 = await partial2.keep(partialStorage);
+    assert.equal(keptPartial2.success, false);
+    assert.ok(keptPartial2.value !== null);
+    assert.equal(keptPartial2.value.type, "restored");
+    assert.equal(keptPartial2.value.compilation.report.statements[0]?.location?.line, 40);
+    assert.deepEqual(keptPartial2.errors.map((e) => e.reason), ["partial miss"]);
+    assert.deepEqual(partial2.runs, []);
+    partial2.db.close();
 
     // Adding the missing rig repairs the compilation and stores the valid result.
     const repaired = openReal([makeRig("ball"), refStage(40)]);
@@ -488,7 +545,7 @@ describe("Stored compilation robustness: demand alternation, nested causes, miss
     const validRows = readArchive(storedBefore.bytes);
     assert.equal(validRows.length, 1);
     const poisonedBytes = writeArchive([
-      { ...validRows[0]!, answer: Plain.encodePlainContent({ malformed: true }).bytes },
+      { ...validRows[0]!, answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({ malformed: true }).bytes },
     ]);
     badStorage.objects.set(seeded.address, {
       ...storedBefore,

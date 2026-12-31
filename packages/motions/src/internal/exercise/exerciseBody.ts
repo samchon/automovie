@@ -9,8 +9,7 @@ import type {
 
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
-import { held } from "../statement/held";
-import { onPart } from "../statement/onPart";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import { sum } from "../statement/sum";
 import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
@@ -35,11 +34,7 @@ export function exerciseBody(
   const { footing, footRaised } = standsOn(who);
   const spreads = spreadsOf(body);
   const other: AutoMovieBodySide = otherOf(side);
-  const part = (name: string): IAutoMovieFrameReference => onPart(body, name);
-  const times = (usual: number): readonly number[] => Array.from(
-    { length: count ?? usual },
-    (_, index) => index + 1,
-  );
+  const part = (name: string): IAutoMovieFrameReference => AutoMovieMotionFrame.on(body, name);
 
   /** A share of a length, or degrees, to a side of the body, as counted to the left. */
   const aside = (own: AutoMovieBodySide, value: number): IAutoMovieNumberSum => sum(
@@ -75,49 +70,38 @@ export function exerciseBody(
     right: { arm: own, fingers },
   });
 
-  /** Passes in which the side that works takes one repetition. */
-  const same = (usual: number): exerciseBody.ISides => ({
-    pass: [side],
-    count: count ?? usual,
-  });
+  /** A pass in which the side that works takes one repetition. */
+  const same: exerciseBody.IOrder = [side];
 
-  /** Passes in which both sides take one repetition each. */
-  const pairs = (usual: number): exerciseBody.ISides => ({
-    pass: [side, other],
-    count: count ?? usual,
-  });
+  /** A pass in which both sides take one repetition each. */
+  const pairs: exerciseBody.IOrder = [side, other];
 
-  /** The usual sides, gone through once. A stated count asks for so many pairs instead. */
-  const sequence = (usual: exerciseBody.IOrder): exerciseBody.ISides => (
-    count === undefined ? { pass: usual, count: 1 } : pairs(count)
-  );
-
+  let floor: ReturnType<typeof floorWays> | undefined;
+  let into: ReturnType<typeof stanceWays>["into"] | undefined;
+  let shoulders: IAutoMovieNumberLength | undefined;
   return {
     /** The side that works or begins, and the other one. */
     side, other, on, ground,
-    leg, arm, legs, aside, reach, both, armed, part, times, footing, footRaised, spreads,
+    leg, arm, legs, aside, reach, both, armed, part, footing, footRaised, spreads,
 
-    /** The sides that work in one pass, and how often it comes. */
-    same, pairs, sequence,
+    /** The sides that work in one pass. */
+    same, pairs,
 
-    /** The same side again and again, or the other order where the author lets the sides alternate. */
-    turns: (
-      usual: number,
-      alternating: exerciseBody.ISides,
-    ): exerciseBody.ISides => (alternates ? alternating : same(usual)),
+    /** The same side again and again, or both in turn where the author lets the sides alternate. */
+    turns: alternates ? pairs : same,
+
+    /** The number of each repetition, counted from 1. */
+    times: (): readonly number[] => Array.from({ length: count }, (_, index) => index + 1),
 
     /** The repetitions of a set: one pass that comes again, or each turn written out where the author expands them. */
     set: (
-      sides: exerciseBody.ISides,
+      sides: exerciseBody.IOrder,
       write: (side: AutoMovieBodySide) => IExerciseCourse.IRepetition,
     ): IExerciseCourse.ISet => {
-      const stated: exerciseBody.ISides = order === undefined
-        ? sides
-        : { pass: order, count: 1 };
-      const pass: readonly IExerciseCourse.IRepetition[] = stated.pass.map(write);
+      const pass: readonly IExerciseCourse.IRepetition[] = (order ?? sides).map(write);
       return expanded
-        ? { count: 1, turns: Array.from({ length: stated.count }, () => pass).flat() }
-        : { count: stated.count, turns: pass };
+        ? { count: 1, turns: Array.from({ length: count }, () => pass).flat() }
+        : { count, turns: pass };
     },
 
     /** Both ends of both feet where they stood, from the begin on. */
@@ -132,25 +116,39 @@ export function exerciseBody(
     down: (
       way: floorWays.IWay,
       parts: readonly string[],
+      returns?: Readonly<Record<string, string>>,
     ): readonly IExerciseCourse.IRest[] => parts.map((
       name,
     ) => {
       const { from, to: _to, sets, hold = {}, ...first } = way.on(name, null);
-      return { part: name, since: from, sets, on: (span, lay) => ({ ...first, hold: lay === undefined ? hold : laid(hold, lay), ...span }) };
+      return {
+        part: name, since: from, sets,
+        ...(returns?.[name] === undefined ? {} : { lay: returns[name] }),
+        on: (span, lay) => ({ ...first, hold: lay === undefined ? hold : laid(hold, lay), ...span }),
+      };
     }),
 
     /** Ways down to the ground, whose first foot is that of the side that works. */
-    floor: floorWays({ ...who, first: side }),
-    into: stanceWays(who).into,
+    get floor() {
+      floor ??= floorWays({ ...who, form: floorWays.FORM, first: side });
+      return floor;
+    },
+    get into() {
+      into ??= stanceWays(who).into;
+      return into;
+    },
 
     /** From one shoulder to the other. */
-    shoulders: sized.of({ body, from: "leftUpperArm", to: "rightUpperArm" }, 1),
+    get shoulders() {
+      shoulders ??= sized.of({ body, from: "leftUpperArm", to: "rightUpperArm" }, 1);
+      return shoulders;
+    },
 
     /** Hips that have risen by so many legs, or sunk where it is negative, wherever the feet let them be. */
     risen: (legs: number): sized.IOpenShift => ({ x: null, y: leg(legs), z: null }),
 
     /** A part so far from where it was as the body stood. An axis that is not stated is open. */
-    gone: (name: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: part(name), in: held(part(name), stood), place, spread: spreads.chest }),
+    gone: (name: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: part(name), in: AutoMovieMotionFrame.held(part(name), stood), place, spread: spreads.chest }),
 
     /** Both ends of a foot at a place, where it stood when none is stated. */
     stands: (
@@ -180,25 +178,19 @@ export function exerciseBody(
     twisted: (
       degrees: sized.IShare,
       angle: number = 6,
-    ): IAutoMovieMotionPlacing => ({ frame: part("chest"), in: held(part("chest"), stood), facing: degrees, spread: { ...spreads.chest, angle } }),
+    ): IAutoMovieMotionPlacing => ({ frame: part("chest"), in: AutoMovieMotionFrame.held(part("chest"), stood), facing: degrees, spread: { ...spreads.chest, angle } }),
   };
 }
 export namespace exerciseBody {
   /** Sides that work one after the other. */
   export type IOrder = readonly [AutoMovieBodySide, ...AutoMovieBodySide[]];
 
-  /** One pass of a set, and how often it comes. */
-  export interface ISides {
-    readonly pass: IOrder;
-    readonly count: number;
-  }
-
   /** Who exercises, on what, with which side and how often. */
-  export interface IWho extends Omit<floorWays.IWho, "lay" | "first"> {
+  export interface IWho extends Omit<floorWays.IWho, "lay" | "first" | "form"> {
     readonly side: AutoMovieBodySide;
 
-    /** Passes. Those that are usual for the exercise when absent. */
-    readonly count: number | undefined;
+    /** Passes. */
+    readonly count: number;
 
     /** Whether the sides change from one repetition to the next. */
     readonly alternates: boolean;
@@ -206,7 +198,7 @@ export namespace exerciseBody {
     /** Whether each repetition is written out, so that one of them can differ. */
     readonly expanded: boolean;
 
-    /** The sides of all repetitions, which then come once in this order. `count` and `alternates` decide them when absent. */
+    /** The sides of one pass in this order, instead of those of the exercise. */
     readonly order: IOrder | undefined;
 
     readonly on: IOn;

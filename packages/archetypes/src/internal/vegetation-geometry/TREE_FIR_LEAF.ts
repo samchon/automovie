@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 
 /**
  * A spray of a conifer's needles as one flat blade, sized against its limbs.

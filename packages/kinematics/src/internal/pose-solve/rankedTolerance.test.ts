@@ -198,5 +198,8 @@ describe("pose-solve ranked tolerances", (): void => {
     assert.equal(rated.success, true);
     assert.equal(rated.value.stopped, "settled");
     assert.ok(Math.abs(rated.value.step[0]! - 0.4) < 1e-4);
+    // #7797: count actual active-set solver iterations (rounds), not iteration caps.
+    assert.ok(rated.value.rounds >= 1 && rated.value.rounds <= 4, `expected small actual rankRates rounds, got ${rated.value.rounds}`);
+    assert.ok(pressed.value.program.rounds >= 1 && pressed.value.program.rounds <= 4, `expected small actual pressWish rounds, got ${pressed.value.program.rounds}`);
   });
 });

@@ -35,6 +35,7 @@ export function fitHumanNeckTapes<T extends ITrial>(
   };
   const result = (stop: IFit<T>["stop"]): IFit<T> => ({
     drawn: best,
+    slopes,
     trials,
     selected,
     stop,
@@ -51,6 +52,11 @@ export function fitHumanNeckTapes<T extends ITrial>(
     if (whole === 0 || a === 0) return result("singular");
     const rawWider: number = (a * base - c * girth) / whole;
     const pinned: boolean = now.end * rawWider > 0;
+    // At a breadth limit the base can only follow the neck. A smaller
+    // neck can shorten an impossible base tape at the cost of missing
+    // its own. Stop on the fitted neck while retaining the base miss.
+    if (pinned && Math.abs(girth) <= tape)
+      return { drawn: now, slopes, selected: now === best ? selected : trials, trials, stop: "stationary" };
     // A base that can go no farther leaves its tape as it is, and the neck has its own beside it.
     const rawSize: number = pinned ? girth / a : (d * girth - b * base) / whole;
     const span: number = pinned ? Math.abs(rawSize) : Math.max(Math.abs(rawSize), Math.abs(rawWider));
@@ -67,7 +73,21 @@ export function fitHumanNeckTapes<T extends ITrial>(
     // A bound may shorten the last step without spoiling its reading.
     // Judge it before deciding whether another secant can be formed.
     residual = farOf(next);
-    if (residual <= tape) return result("met");
+    // Include the last accepted secant in the response passed to the
+    // trunk, even when no further neck iteration will be needed.
+    const x = next.size - now.size, y = next.wide - now.wide;
+    const long = x * x + y * y;
+    const off = (row: readonly [number, number], gain: number): readonly [number, number] => {
+      const more = (gain - row[0] * x - row[1] * y) / long;
+      return [row[0] + more * x, row[1] + more * y];
+    };
+    if (residual <= tape) {
+      if (long >= STILL)
+        slopes = [off(slopes[0], next.girth - now.girth), off(slopes[1], next.base - now.base)];
+      return result("met");
+    }
+    if (pinned && next.end === now.end && Math.abs(errorsOf(next)[0]) <= tape)
+      return { drawn: next, slopes, selected: trials, trials, stop: "stationary" };
     // The base can also cross the narrowing part of the neck. There
     // its two tape responses need not have the same signs as those of
     // a cylinder. After a rejected trial measure both columns at the
@@ -97,19 +117,7 @@ export function fitHumanNeckTapes<T extends ITrial>(
       residual = farOf(best);
       continue;
     }
-    const [x, y]: [number, number] = [
-      next.size - now.size,
-      next.wide - now.wide,
-    ];
-    const long: number = x * x + y * y;
     if (long < STILL) return result("stationary");
-    const off = (
-      row: readonly [number, number],
-      gain: number,
-    ): readonly [number, number] => {
-      const more: number = (gain - row[0] * x - row[1] * y) / long;
-      return [row[0] + more * x, row[1] + more * y];
-    };
     slopes =
       [off(slopes[0], next.girth - now.girth), off(slopes[1], next.base - now.base)];
     now = next;
@@ -133,6 +141,8 @@ interface ITrial {
 
 interface IFit<T> {
   readonly drawn: T;
+  /** Rows for the two tapes, columns for neck radius and base half breadth. */
+  readonly slopes: readonly [readonly [number, number], readonly [number, number]];
   readonly trials: number;
   readonly selected: number;
   readonly stop: "missing" | "singular" | "stationary" | "limit" | "met" | "unordered";

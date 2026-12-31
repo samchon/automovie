@@ -15,13 +15,14 @@ import type { ILooseSystem } from "./ILooseSystem";
 import { RISES } from "./RISES";
 import { addGrips } from "./addGrips";
 import { countsSliding } from "./countsSliding";
+import { dotAcross } from "./dotAcross";
 import { easePress } from "./easePress";
 import { isEased } from "./isEased";
 import { isPoint } from "./isPoint";
 import { isSoft } from "./isSoft";
 import { listAnswering } from "./listAnswering";
+import type { IPreparedRigidYield } from "./IPreparedRigidYield";
 import { measureInert } from "./measureInert";
-import type { IPreparedRigidYield } from "./yieldOfRigid";
 import { prepareLayers } from "./prepareLayers";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
@@ -64,6 +65,7 @@ import { writeRoll } from "./writeRoll";
  *   the state in which two bodies meet.
  * @param held Where something that sticks came in touch in this step, by pair. It is kept
  *   over the rounds.
+ * @param trials Points already tried on the static branch in this step. Omit on the final round.
  * @returns What pushes, the points that overlap without a push, and what holds back a turn.
  * @reference Cundall and Strack, A discrete numerical model for granular assemblies,
  *   Géotechnique 29, 1979: the shear force from the slip that is added up.
@@ -80,14 +82,17 @@ export function writeMeets(
   reach: number,
   opens: boolean,
   held: Map<string, readonly ILooseSpot[]>,
-): { readonly hits: readonly ILooseHit[]; readonly lying: readonly ILooseSpot[]; readonly rolls: readonly ILooseRoll[] } {
+  trials?: Map<ILooseMeet, Set<number>>,
+): { readonly hits: readonly ILooseHit[]; readonly lying: readonly ILooseSpot[]; readonly rolls: readonly ILooseRoll[]; readonly predicted: boolean } {
   const { props: { gravity }, solids, rigids, distance } = one;
   const weight: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const hits: ILooseHit[] = [];
+  let predicted: boolean = false;
   const lying: ILooseSpot[] = [];
   const rolls: ILooseRoll[] = [];
+  const yieldCache: Map<number, IPreparedRigidYield> = new Map();
   /** How a place moves with both sides, the first against the second. */
   function gripsAt(
     { a, b }: ILooseMeet,
@@ -373,8 +378,7 @@ export function writeMeets(
     );
     if (roll) rolls.push(roll);
   }
-  const yieldCache: Map<number, IPreparedRigidYield> = new Map();
-  return { hits, lying, rolls };
+  return { hits, lying, rolls, predicted };
 
   /** What all points of a pair stop together, seen from the middle of their push. */
   function readBlow(meet: ILooseMeet, borne: readonly IBorne[]): IBlow {
@@ -498,11 +502,22 @@ export function writeMeets(
     const rise: number = wx * normal[0] +
       wy * normal[1] +
       wz * normal[2];
-    const spring = pushSpring(
-      [wx - rise * normal[0], wy - rise * normal[1], wz - rise * normal[2]],
-      give,
-      friction * press,
-    );
+    const across: [number, number, number] = [wx - rise * normal[0], wy - rise * normal[1], wz - rise * normal[2]];
+    let spring = pushSpring(across, give, friction * press);
+    // A small trial pressure at a slow foot can put it on the sliding
+    // branch while the support is forming. Try sticking once per point.
+    // The next round must check the Coulomb limit at the corrected pose.
+    if (trials && spring.slips && !slides && friction > 0 &&
+        dotAcross(slip, slip, normal) <= 2 * weight * RISES * distance && !trials.get(meet)?.has(id)) {
+      let tried = trials.get(meet);
+      if (!tried) {
+        tried = new Set();
+        trials.set(meet, tried);
+      }
+      tried.add(id);
+      spring = pushSpring(across, give, Infinity);
+      predicted = true;
+    }
     const stays: boolean = staysSliding(
       rule,
       slides,

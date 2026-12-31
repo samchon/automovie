@@ -1,15 +1,28 @@
 import assert from "node:assert/strict";
 
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { joinHumanNeckSide } from "./joinHumanNeckSide";
 import { runHumanNeckMeridian } from "./runHumanNeckMeridian";
 
 const HEIGHTS = { shoulder: 1340, base: 1395, neck: 1432 };
+
+test("a measured side neck tangent belongs to both adjacent spans", () => {
+  const widths = { shoulder: 182, base: 75, neck: 53 };
+  const run = runHumanNeckMeridian(widths, HEIGHTS, 45);
+  assert.equal(run.limited, undefined);
+  // A 45 degree tangent runs one millimetre outward per millimetre down.
+  for (const step of [-0.001, 0.001])
+    assert.ok(Math.abs((75 - run.at(HEIGHTS.base + step)) / step - 1) < 0.0001);
+  assert.equal(run.at(HEIGHTS.shoulder), widths.shoulder);
+  assert.equal(run.at(HEIGHTS.neck), widths.neck);
+  assert.ok(runHumanNeckMeridian(widths, HEIGHTS, 0).limited! > 0);
+  assert.ok(runHumanNeckMeridian(widths, HEIGHTS, 90).limited! < 90);
+});
 const lines = (at: (height: number) => number, from: number, to: number): number[] =>
   Array.from({ length: 201 }, (_, i) => at(from + (to - from) * i / 200));
 
-test.each([54, 60, 75])("the side of a neck 53 mm wide is one convex line through a base %i mm wide", (base) => {
+test.each([54, 60, 75, 96])("the side of a neck 53 mm wide is one convex line through a base %i mm wide", (base) => {
   const run = runHumanNeckMeridian({ shoulder: 182, base, neck: 53 }, HEIGHTS);
   assert.equal(run.base, base);
   assert.ok(Math.abs(run.at(1340) - 182) < 1e-9 && Math.abs(run.at(1395) - base) < 1e-9 && run.at(1432) === 53);
@@ -21,6 +34,69 @@ test.each([54, 60, 75])("the side of a neck 53 mm wide is one convex line throug
   for (const [wider, from] of [[{ base: base + 1, neck: 53 }, 1340], [{ base, neck: 53.5 }, 1395]] as const) {
     const { at } = runHumanNeckMeridian({ shoulder: 182, ...wider }, HEIGHTS);
     assert.ok(lines(at, from, 1440).every((one, i) => one >= lines(run.at, from, 1440)[i]! - 1e-9));
+  }
+});
+
+test("the broad neck base meets the upright shaft without a crease", () => {
+  // A tangent circle of radius 4 mm bounds the same turn as the exposed
+  // shaft check. A vertical tangent by itself permits unbounded curvature.
+  const { at } = runHumanNeckMeridian({ shoulder: 182, base: 96, neck: 53 }, HEIGHTS);
+  for (const h of [1, 0.5, 0.25]) {
+    const offset = at(HEIGHTS.neck - h) - 53;
+    assert.ok(offset >= 0 && offset <= 4 - Math.sqrt(16 - h * h), String(offset));
+  }
+});
+
+test("one reading of each level prepares broad neck sections without a power evaluation", () => {
+  // Halfway between shoulder and shaft, 85 lies on the parabola through
+  // both. At 90 the two parabolas meet. At 100 a straight shoulder line
+  // meets the shaft parabola at height 200/3. At 110 only a line fits.
+  const expected = (base: number, y: number): number => {
+    if (base === 110) return 160 - y;
+    const left = 100 - y;
+    if (base === 100) return y <= 200 / 3 ? 160 - 1.2 * y : 60 + 0.018 * left * left;
+    if (base === 90) return y <= 50 ? 160 - 1.6 * y + 0.004 * y * y : 60 + 0.012 * left * left;
+    return 60 + 0.01 * left * left;
+  };
+  const faults = [];
+  for (const count of [16, 32]) {
+    for (const base of [85, 90, 100, 100, 110, 85]) {
+      const reads: [number, number, number] = [0, 0, 0];
+      const heights = {
+        get shoulder() { ++reads[0]; return 0; },
+        get base() { ++reads[1]; return 50; },
+        get neck() { ++reads[2]; return 100; },
+      };
+      const input = Array.from({ length: count + 1 }, (_, i) => (13 * i % (count + 1)) * 100 / count);
+      // Binary64 logarithms and powers split the arguments into words.
+      const words = vi.spyOn(DataView.prototype, "setFloat64");
+      const result = (() => {
+        try {
+          const line = runHumanNeckMeridian({ shoulder: 160, base, neck: 60 }, heights);
+          const values = input.map(line.at);
+          const backwards = input.slice().reverse().map(line.at);
+          return { values, backwards, writes: words.mock.calls.length };
+        } finally {
+          words.mockRestore();
+        }
+      })();
+      assert.deepEqual(result.backwards.reverse(), result.values);
+      const error = Math.max(...result.values.map((x, i) => Math.abs(x - expected(base, input[i]!))));
+      if (!(error < 1e-9) || reads.some((n) => n !== 1) || result.writes !== 0)
+        faults.push({ count, base, reads, writes: result.writes, error });
+    }
+  }
+  assert.deepEqual(faults, []);
+});
+
+test("the narrow base retains its cubic upper outline", () => {
+  const line = runHumanNeckMeridian(
+    { shoulder: 160, base: 72.5, neck: 60 },
+    { shoulder: 0, base: 50, neck: 100 },
+  );
+  for (let y = 50; y <= 100; ++y) {
+    const left = 1 - y / 100;
+    assert.ok(Math.abs(line.at(y) - (60 + 100 * left * left * left)) < 1e-9);
   }
 });
 

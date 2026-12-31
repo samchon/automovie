@@ -25,13 +25,16 @@ import type { ILineDrive } from "./ILineDrive";
 import type { IMadeJoint } from "./IMadeJoint";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
+import type { IStopAxis } from "./IStopAxis";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
 import { bendIndex } from "./bendIndex";
+import { coupledStop } from "./coupledStop";
 import { followedJoints } from "./followedJoints";
 import { invertFrame } from "./invertFrame";
 import { jointBeam } from "./jointBeam";
 import { jointMoves } from "./jointMoves";
+import { limitBend } from "./limitBend";
 import { makeBends } from "./makeBends";
 import { makeFormedSites } from "./makeFormedSites";
 import { makeTravels } from "./makeTravels";
@@ -109,7 +112,7 @@ export function modelJoints(
       { id },
     ) => JSON.stringify([name, id]))),
   ]);
-  const led: ReadonlySet<string> = followedJoints(input, rigged);
+  const led: ReadonlyMap<string, IJointLaw | undefined> = followedJoints(input, rigged);
   /** The pieces that each joint carries, once every owner is known. */
   let carried: Map<string, string[]> | undefined;
   const riders: Map<string, string> = new Map();
@@ -126,9 +129,14 @@ export function modelJoints(
     add,
     carrier: carrying,
   };
-  makeBends(making, pieces);
+  const stopped = makeBends(making, pieces);
   makeTravels(making);
   makeFormedSites(making);
+  for (const bend of stopped)
+    limitBend(bend, making, made, (id) => {
+      const joint = inputs.get(id);
+      return joint ? parentOf(joint) : made.get(id)?.parent();
+    });
   for (const id of [...made.keys(), ...inputs.keys()]) {
     try {
       visit(id);
@@ -263,6 +271,12 @@ export function modelJoints(
       : joint && owners.get(modelPartName(joint.at.part) ?? "");
   }
 
+  function parentOf(joint: IAutoMovieModelJoint): string | null {
+    return joint.rides === undefined
+      ? riders.get(joint.id) ?? carrying(joint.at)
+      : joint.rides;
+  }
+
   function visit(id: string): IAutoMovieTransform {
     const done = frames.get(id);
     if (done) return done;
@@ -336,9 +350,7 @@ export function modelJoints(
       throw new RangeError(`Skin ${base} cannot anchor joint ${id}`);
     const part: string | null = modelPartName(joint.at.part);
     const frame: IAutoMovieTransform = layout.anchor(joint.at);
-    const parent: string | null = joint.rides ?? (joint.rides === null
-      ? null
-      : (riders.get(id) ?? carrying(joint.at)));
+    const parent: string | null = parentOf(joint);
     if (parent === id)
       throw new RangeError(`Joint ${id} is placed on ${part}, which it carries, so it must state what it rides`);
     const mount: IAutoMovieTransform | undefined = parent === null
@@ -469,10 +481,33 @@ export function modelJoints(
             throw new RangeError(`Unrepresentable turn at ${id}`);
           return turn;
         }
-        if (!jointMoves(id, stop.point.part, owners, carrier))
+        const riders: string[] | undefined = led.size ? [] : undefined;
+        if (!jointMoves(id, stop.point.part, owners, carrier, riders))
           throw new RangeError(`Joint ${id} must move the point that meets its stop`);
         const point: IAutoMovieVector3 = layout.anchor(stop.point).translation;
         const plane: IAutoMovieTransform = layout.anchor(stop.plane);
+        if (riders?.length) {
+          const chain: IStopAxis[] = [];
+          for (const name of riders) {
+            const rider = inputs.get(name);
+            if (!led.get(name) || !rider || rider.kind === "ball") continue;
+            const pivot: IAutoMovieTransform = frames.get(name) ?? layout.anchor(rider.at);
+            const traits: IJointTraits = jointTraits(rider);
+            chain.push({
+              id: name, origin: pivot.translation, turns: traits.turns,
+              direction: rotateVector(pivot.rotation, traits.way), home: 0,
+            });
+          }
+          if (chain.length) {
+            chain.push({
+              id, origin: frame.translation, turns,
+              direction: rotateVector(frame.rotation, direction), home: 0,
+            });
+            const hit: number | null = coupledStop(point, plane, chain, led, way, turns ? 360 : Infinity);
+            if (hit === null) throw new RangeError(`The point driven by ${id} misses the plane`);
+            return hit;
+          }
+        }
         const along: IAutoMovieVector3 = scale(
           rotateVector(frame.rotation, direction),
           way,

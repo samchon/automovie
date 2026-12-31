@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import type { AutoMovieArchetypeAircraft } from "../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -31,7 +31,7 @@ export function declareAircraftSurfaces(props: {
 }): IAircraftPieces {
   const { build, color, roof, trail, tail, tailTop, fin } = props;
   const { edge } = build;
-  const thin: number = 0.5 * edge;
+  const thin = scaled<never>(0.5, edge);
   const { gap, flap, aileron, elevator, rudder } = build.surfaces;
   const length = quantity<Dimension>("length");
   const chord = quantity<Dimension>("chord");
@@ -139,7 +139,7 @@ export function declareAircraftSurfaces(props: {
               to: 360,
             },
             { x: thin, y: difference<Dimension>(rudderChord, finNose) },
-            { x: -thin, y: difference<Dimension>(rudderChord, finNose) },
+            { x: scaled<never>(-1, thin), y: difference<Dimension>(rudderChord, finNose) },
           ],
           depth: difference<Dimension>(fin, foot),
         },

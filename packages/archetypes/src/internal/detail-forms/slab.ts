@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { ICellDress } from "./ICellDress";
 import { outline } from "./outline";
 
@@ -25,11 +26,11 @@ export function slab(
         outline: outline(
           [
             [-0.5, a],
-            [0.5, -a],
+            [0.5, scaled<never>(-1, a)],
           ],
           [
             [-0.5, b],
-            [0.5, -b],
+            [0.5, scaled<never>(-1, b)],
           ],
           radius,
         ),

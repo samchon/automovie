@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import type { AutoMovieArchetypeFish } from "../models/animals/aquatic/AutoMovieArchetypeFish";
 
 /** Authored colors of the trout, which its author may replace. */
 export const FISH_COLORS: Readonly<

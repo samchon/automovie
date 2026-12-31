@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { createFindingReport } from "../internal/findings/createFindingReport";
 import { prepareLoose } from "../internal/loose-simulation/prepareLoose";
+import { readYield } from "../internal/loose-simulation/readYield";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
 type IProps = AutoMoviePhysicsLooseSimulation.IProps;
@@ -52,6 +53,37 @@ describe("Sheets and volumes that are moved", (): void => {
   }
 
   const [LONG, STRETCH, DENSITY]: readonly [number, number, number] = [0.4, 18, 0.5];
+
+  test("loose sheets fall from their rest coordinates and a pinned edge stays at its carrier", () => {
+    const duration: number = 1 / 32;
+    const interval = { start: 0, end: duration };
+    for (const [width, depth] of [[0.2, 0.2], [0.5, 0.1], [0.125, 0.75]] as const) {
+      const mesh = grid(2, 2, (x, y) => [width * x, -depth * y, 0]);
+      const original = mesh.rest.slice();
+      const sheet: IAutoMovieRigLooseSheet = {
+        ...mesh, type: "sheet", id: "cloth", thickness: 0.001, density: DENSITY,
+        stretch: STRETCH, shear: STRETCH / 2, bend: 1e-6, material: "linen", damping: 0, fixed: [],
+      };
+      const free = simulate({ bodies: [body(0, sheet)], start: [], interval });
+      const held = simulate({
+        bodies: [body(0, { ...sheet, fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2) }] })],
+        start: [], interval,
+      });
+      assert.deepEqual(mesh.rest, original);
+      assert.equal(free.end.length, 1);
+      assert.equal(held.end.length, 1);
+      for (const [i, value] of original.entries()) {
+        const fall: number = i % 3 === 1 ? GRAVITY * duration * duration / 2 : 0;
+        near(free.end[0]!.places[i]!, value - fall, 0.001, "free displacement");
+        if (i < 9) near(held.end[0]!.places[i]!, value, 0.001, "fixed edge");
+      }
+      const resumed = simulate({
+        bodies: [body(0, sheet)], start: free.end, interval: { start: duration, end: 2 * duration },
+      });
+      near(resumed.end[0]!.places[1]!, -2 * GRAVITY * duration * duration, 0.001, "resumed fall");
+    }
+  });
+
   /** A strip of 0.1 m width that hangs by its upper edge. A shear of half the stretch draws nothing in. */
   function strip(panels?: readonly { readonly from: number; readonly count: number; readonly stretch: number; readonly shear: number; readonly density: number }[]): IBody {
     return body(0, {
@@ -162,8 +194,8 @@ describe("Sheets and volumes that are moved", (): void => {
     near(end[0].places[3 * 2 + 1], 0.2, 0.001, "height of the held point");
   });
 
-  test("a sheet comes to rest on a plate by half its thickness, and the plate bears its weight", (): void => {
-    const { end, loads } = simulate({
+  test("a sheet comes to rest on a plate by half its thickness, and the plate bears its weight", async ({ annotate }): Promise<void> => {
+    const { end, loads, loose: [blocks] } = simulate({
       bodies: [body(0, {
         type: "sheet", id: "cloth", ...grid(4, 4, (x, z) => [0.2 * x, 0.02, -0.2 * z]), thickness: 0.004, density: 1, stretch: 500, shear: 200, bend: 1e-4, material: "linen", damping: 0.9, fixed: [],
       })],
@@ -172,6 +204,17 @@ describe("Sheets and volumes that are moved", (): void => {
     for (let point: number = 0; point < 25; ++point) near(end[0].places[3 * point + 1], 0.002, 0.001, `height of point ${point}`);
     const borne: number = loads.filter((load) => load.body === 9).reduce((sum, { force }) => sum + force.coefficients[4 * (3 * (force.times.length - 2) + 1)], 0);
     near(borne, -GRAVITY * 0.04, 0.02 * GRAVITY * 0.04, "push on the plate");
+    assert.equal(blocks.at(-1)!.memory?.data, end[0].memory);
+    const knots = blocks.map(({ places }) => places.length / 75);
+    const buffers = new Set(blocks.flatMap(({ places, speeds }) => [places.buffer, speeds.buffer]));
+    const bytes = [...buffers].reduce((sum, buffer) => sum + buffer.byteLength, 0);
+    assert.equal(bytes, 2 * 300 * knots.reduce((a, b) => a + b, 0));
+    const memory = end[0].memory.buffer;
+    assert.ok(!buffers.has(memory));
+    // Fixed fields before any additional rows for contacts.
+    assert.ok(memory.byteLength >= 8 * (1 + 9 + 4 * 75 + 1 + 3 * 32 + 25 + 3 + 1));
+    await annotate(JSON.stringify({ name: "sheet", points: 25, blocks: blocks.length, knots,
+      places: bytes / 2, speeds: bytes / 2, memory: memory.byteLength }));
   });
 
   test("a run of triangles slides and creeps by its own material", (): void => {
@@ -223,6 +266,60 @@ describe("Sheets and volumes that are moved", (): void => {
     const mean: number = Array.from({ length: 25 }, (_, point) => end[0].places[3 * point + 1]).reduce((sum, value) => sum + value, 0) / 25;
     // Each point counts alike here, and the corners weigh less, so the shape may add what the sheet bends.
     near(mean, -(GRAVITY / 2) * 0.2 ** 2 / 2, 0.005, "way of the sheet");
+  });
+
+  test("fluid lag reuses checked cell masses without rereading sheet areas", (): void => {
+    for (const rows of [2, 4]) {
+      const one = prepareLoose(createFindingReport("displacement"), {
+        bodies: [body(0, {
+          type: "sheet", id: "panel", ...grid(1, rows, (x, y) => [x, y, 0]), thickness: 0.01,
+          density: 2, stretch: 100, shear: 50, bend: 0.001, face: 2, material: "linen", fixed: [],
+        })],
+        led: [], holds: [], contacts: [], changes: [], gravity: { x: 0, y: -GRAVITY, z: 0 },
+        laws: [{
+          type: "fluid", statement: 1, on: [0], during: always, size: null, surface: { type: "moves", move: stands },
+          bounded: true, density: 1000, viscosity: 0.001, flow: { x: 0, y: 0, z: 0 },
+        }],
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: always, start: "settled", most: 1e12,
+      });
+      const { sheet } = one.meshes!.sheets[0];
+      let visits = 0;
+      const measured = { ...sheet, get areas() {
+        visits += sheet.areas.length;
+        return sheet.areas;
+      } };
+      const result = readYield({ ...one, matters: [measured] }, 0);
+      assert.ok(result.takes.every((value) => Math.abs(value - 0.005) < 1e-14));
+      assert.ok(result.faces.every((value) => value === 0.5));
+      assert.equal(visits, 0);
+    }
+  });
+
+  test("a volume reads only the four boundary faces of its own tetrahedron", (): void => {
+    for (const count of [2, 4]) {
+      const one = prepareLoose(createFindingReport("volumes"), {
+        bodies: Array.from({ length: count }, (_, k) => body(k, {
+          type: "volume", id: "block", rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+          tetrahedra: Uint32Array.of(0, 1, 2, 3), density: 10, stiffness: 1000, contraction: 0,
+          material: "linen", damping: 0, fixed: [],
+        })),
+        led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -GRAVITY, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: always, start: "settled", most: 1e12,
+      });
+      assert.ok(one.meshes);
+      let visits: number = 0;
+      const facets = new Proxy(one.meshes.facets, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const meshes = { ...one.meshes, facets };
+      const yields = one.matters.map((_, k) => readYield({ ...one, meshes }, k).faces);
+      assert.ok(yields[0].every((value) => value > 0));
+      for (const faces of yields) assert.deepEqual(faces, yields[0]);
+      assert.ok(visits <= 12 * count, String(visits));
+    }
   });
 
   test("a column that does not widen sinks by its own weight as an elastic one does", (): void => {
@@ -304,7 +401,23 @@ describe("Sheets and volumes that are moved", (): void => {
         material: "linen",
         fixed: [{ link: "root", points: Uint32Array.of(0, 2, 6, 8) }],
       };
-      return simulate({ bodies: [body(0, sheet)], interval: { start: 0, end: 0.1 } });
+      const props: IProps = {
+        bodies: [body(0, sheet)], interval: { start: 0, end: 0.1 },
+        led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -GRAVITY, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, start: "settled", most: 1e12,
+      };
+      const report = createFindingReport("sheet");
+      const { masses } = prepareLoose(report, props);
+      assert.deepEqual(report.findings, []);
+      const mass = 0.1 * 0.1 * sheet.density;
+      const weight = mass * GRAVITY;
+      near(masses.reduce((sum, share) => sum + share, 0), mass, 1e-15, "mass of the patch");
+      const result = simulate(props);
+      const borne = result.loads.filter(({ body }) => body === 0).reduce(
+        (sum, { force }) => sum + force.coefficients[force.coefficients.length - 8]!, 0,
+      );
+      near(borne, -weight, 0.02 * weight, "load on the four corners");
+      return result;
     }
     const base = patch(false, false);
     const flipped = patch(true, false);
@@ -313,6 +426,7 @@ describe("Sheets and volumes that are moved", (): void => {
     const yBase: number = base.end[0]!.places[3 * 4 + 1]!;
     const yFlip: number = flipped.end[0]!.places[3 * 4 + 1]!;
     const yRefl: number = reflected.end[0]!.places[3 * 4 + 1]!;
+    assert.ok(yBase < -0.002 && yFlip < -0.002 && yRefl < -0.002, JSON.stringify({ yBase, yFlip, yRefl }));
     near(yFlip, yBase, 0.002, "diagonal flip center sag");
     near(yRefl, yBase, 0.001, "reflection center sag");
     for (let pt: number = 0; pt < 9; ++pt) {

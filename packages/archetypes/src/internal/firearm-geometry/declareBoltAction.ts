@@ -1,4 +1,7 @@
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { larger } from "../authored-measures/larger";
 import type { ILongGunLockSizesBolt } from "../stage-mechanisms/ILongGunLockSizesBolt";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
@@ -18,7 +21,8 @@ export function declareBoltAction(
 > {
   const { reach, stroke, lift, radius, handle, body, knob, well, floor } = bolt;
   const breech = { part: "receiver", align: { z: "max" } } as const;
-  const root: number = knob - stroke - body;
+  const length = sum<AutoMovieArchetypeLongGun.Dimension>(stroke, body);
+  const root = difference(knob, length);
   return {
     parts: [
       {
@@ -27,7 +31,7 @@ export function declareBoltAction(
         shape: {
           type: "strut",
           radius,
-          from: { ...breech, offset: { z: -stroke - body } },
+          from: { ...breech, offset: { z: scaled(-1, length) } },
           to: breech,
         },
       },
@@ -38,7 +42,7 @@ export function declareBoltAction(
           type: "strut",
           radius: handle,
           from: { ...breech, offset: { z: root } },
-          to: { ...breech, offset: { x: -reach, z: root } },
+          to: { ...breech, offset: { x: scaled<AutoMovieArchetypeLongGun.Dimension>(-1, reach), z: root } },
         },
       },
     ],
@@ -75,10 +79,10 @@ export function declareBoltAction(
         id: "magazine",
         at: {
           ...breech,
-          offset: { y: well, z: -0.5 * stroke },
+          offset: { y: well, z: scaled<AutoMovieArchetypeLongGun.Dimension>(-0.5, stroke) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        depth: well + floor,
+        depth: sum<AutoMovieArchetypeLongGun.Dimension>(well, floor),
       },
     ],
     rig: {

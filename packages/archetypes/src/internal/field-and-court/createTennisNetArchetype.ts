@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
+import type { AutoMovieArchetypeTennisNet } from "../models/sport/court/AutoMovieArchetypeTennisNet";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { TENNIS_NET_BANDS } from "./TENNIS_NET_BANDS";

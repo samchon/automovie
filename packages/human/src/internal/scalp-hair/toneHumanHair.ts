@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 /**
  * Brightness of hair along its way, one in the middle of it.
@@ -11,11 +11,11 @@ import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 export function toneHumanHair(along: number): number {
   const root: number = 1 -
     0.018 * ROOTS * (1 -
-    U.smoothstepBetween(0, 0.23, along));
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.23, along));
   const tip: number = (1 +
-    0.004 * TIPS * U.smoothstepBetween(0.18, 0.88, along)) *
+    0.004 * TIPS * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.18, 0.88, along)) *
     (1 -
-    0.34 * U.smoothstepBetween(0.38, 0.82, along));
+    0.34 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.38, 0.82, along));
   return root * tip;
 }
 

@@ -6,9 +6,9 @@ import type { ITrackBend } from "./ITrackBend";
 import type { ITrackEnd } from "./ITrackEnd";
 
 /**
- * Prepare the second rates of a track, which has readings of its values and first rates alone.
+ * Read second rates directly when the track supplies them.
  *
- * Differentiate the quadratic through three rates on the requested side of a cut.
+ * Otherwise differentiate the quadratic through three rates on the requested side of a cut.
  * A distant origin can round the displacement away even when the rate is exact.
  *
  * @param shortest Greatest time span of the readings, in seconds.
@@ -20,6 +20,8 @@ export function prepareBend(
   second: number,
   side: AutoMovieCompilerSide,
 ) => ITrackBend | IMeasureOpen {
+  const direct = track.directBend?.();
+  if (direct) return direct;
   const cuts: readonly number[] = [...new Set(track.cuts)].sort(
     (a, b) => a - b,
   );

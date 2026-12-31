@@ -26,7 +26,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
 import { inHand } from "./inHand";
@@ -62,7 +62,7 @@ function shows(person: string, from: number, place: IAutoMovieFrameReference): r
   return [
     inHand.holds("cup", barGrip.join("right", { person, on: onPart("cup", "grip"), radius: 0.006, turn: 180, hold: "firm" })),
     propAct.brings("shows", at(STAGE_START.id, from), [propAct.comes(cup, place, RAISES, propAct.nearly(5))], STAYS), propAct.passes("restores", at("shows/end"), [propAct.comes(cup, held(cup, STAGE_START), BACK)]),
-    seen.moved(cup, STAGE_START.id, "shows/brought", { least: limbs.metre(0.2) }), seen.moved(cup, STAGE_START.id, "restores/end", { most: 0.002 }),
+    bodySeen.moved(cup, STAGE_START.id, "shows/brought", { least: limbs.metre(0.2) }), bodySeen.moved(cup, STAGE_START.id, "restores/end", { most: 0.002 }),
   ];
 }
 
@@ -72,7 +72,7 @@ const vessel = (): IPlacedModel => inHand.loose(partModel("cup", AutoMovieArchet
 function shown(name: string, seconds: number, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
   return companyCase(name, {
     seconds, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 2 }, facing: 180 }], things: () => [vessel()],
-    does: () => [...shows("b", BEGIN, shifted(held(onPart("b"), STAGE_START), { x: -0.2, y: 0.38, z: 0.4 })), ...does(), seen.moved("hips", STAGE_START.id, [STAGE_START.id, "shows/brought"], { most: limbs.leg(0.01) })],
+    does: () => [...shows("b", BEGIN, shifted(held(onPart("b"), STAGE_START), { x: -0.2, y: 0.38, z: 0.4 })), ...does(), bodySeen.moved("hips", STAGE_START.id, [STAGE_START.id, "shows/brought"], { most: limbs.leg(0.01) })],
   });
 }
 
@@ -89,7 +89,7 @@ function fell(): IStagedCase {
       ],
       contacts: [...contacts, ...["seat", "lowerBack", "upperBack", "headBack", "leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => on(part, null))],
     }),
-    ...["hips", "chest", "head"].map((part) => seen.past(part, GROUND_TOP, AXES.up, "set/supine", { most: limbs.metre(0.3) })),
+    ...["hips", "chest", "head"].map((part) => bodySeen.past(part, GROUND_TOP, AXES.up, "set/supine", { most: limbs.metre(0.3) })),
   ]);
 }
 
@@ -99,7 +99,7 @@ function left(): IStagedCase {
   const step = (side: AutoMovieBodySide, far: number, degrees: number): stepsTo.IStep => ({ side, to: shifted(worldAt({ x: -far, y: 0, z: 0 }), { x: 0, z: 0.1 * outOf(side) }, turnedBy("y", degrees)) });
   const way: Pick<stepsTo.IWay, "steps" | "seconds"> = { steps: [step("right", 0.2, -60), step("left", 0.65, -90), step("right", 1.15, -90), step("left", 1.65, -90), step("right", 1.65, -90)], seconds: 0.55 };
   return shown("scene-prop-cue-exit", SHOWN + stepsTo.lasts(way) + 0.5, () => [
-    standsUntil("a", at("shows/brought")), stepsTo({ id: "leaves", from: at("shows/brought"), ...way }), seen.moved("hips", "shows/brought", "leaves/land5", { least: limbs.leg(1.56), most: limbs.leg(1.881) }, AXES.right), seen.turned("hips", { type: "world" }, "leaves/end", { least: -110, most: -70 }),
+    standsUntil("a", at("shows/brought")), stepsTo({ id: "leaves", from: at("shows/brought"), ...way }), bodySeen.moved("hips", "shows/brought", "leaves/land5", { least: limbs.leg(1.56), most: limbs.leg(1.881) }, AXES.right), bodySeen.turned("hips", { type: "world" }, "leaves/end", { least: -110, most: -70 }),
   ]);
 }
 
@@ -110,7 +110,7 @@ function startled(): IStagedCase {
   const from: IAutoMovieInstantReference = at("shows/brought", latency);
   return shown("scene-prop-cue-react", SHOWN + 2.6, () => [
     standsStill("a", here()), playRows.once("starts", SHOWN + latency, start, [0.2, 0.6, 0.7]), AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from, toward: onPart("cup", "grip"), arrives: 0.2, lasts: 1 }),
-    AutoMovieMotionReach.look({ id: "head follows", location: here(), from, frame: onPart("a", "head"), axis: AXES.ahead, toward: cup, within: 20, arrives: 0.25, lasts: 1 }), seen.past("sternum", "hips", AXES.back, "starts/key1", { least: limbs.leg(-0.096) }),
+    AutoMovieMotionReach.look({ id: "head follows", location: here(), from, frame: onPart("a", "head"), axis: AXES.ahead, toward: cup, within: 20, arrives: 0.25, lasts: 1 }), bodySeen.past("sternum", "hips", AXES.back, "starts/key1", { least: limbs.leg(-0.096) }),
   ]);
 }
 
@@ -120,7 +120,7 @@ function sitsOn(seat: IAutoMovieFrameReference, feet: (side: AutoMovieBodySide) 
     AutoMovieMotionContact.bear({ id: "a sits", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: [{ a: seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }] }),
     ...SIDES.flatMap((side) => propAct.steadies(`${side} foot rests`, side, STAGE_START, facesOf(feet(side)), 0.3, null)),
     ...propAct.steadies("left hand holds on", "left", STAGE_START, hand, 0.3, null),
-    seen.moved("leftPalm", "shows/brought", ["shows/brought", "shows/end"], { most: limbs.arm(0.017) }), seen.moved("seat", "shows/brought", ["shows/brought", "shows/end"], { most: limbs.leg(0.01) }),
+    bodySeen.moved("leftPalm", "shows/brought", ["shows/brought", "shows/end"], { most: limbs.arm(0.017) }), bodySeen.moved("seat", "shows/brought", ["shows/brought", "shows/end"], { most: limbs.leg(0.01) }),
   ];
 }
 
@@ -181,7 +181,7 @@ function bentPole(): IStagedCase {
       propAct.brings("plants", at(STAGE_START.id, 0.3), [propAct.comes(palm, worldAt(hand), 0.9, propAct.ANYHOW), propAct.comes(tip, planted, 0.9, propAct.ANYHOW)], 0),
       AutoMovieMotionContact.hold({ a: planted, b: tip, hold: propAct.ANYHOW, id: "tip stays", location: here(), from: at("plants/brought"), lead: 0, lasts: null, stance: UNSTATED }),
       propAct.keeps("bends", at("plants/end"), propAct.comes(palm, worldAt({ ...hand, z: hand.z + ahead(0.999) - ahead(bent) }), 0.8, propAct.ANYHOW)),
-      seen.apart(grip, tip, "plants/brought", { least: 0.98 * length }), seen.apart(grip, tip, "bends/arrival", { most: (bent + 0.015) * length }), seen.moved(tip, "plants/brought", ["plants/brought", "bends/arrival"], { most: 0.002 }), seen.apart(palm, grip, ["plants/brought", "bends/arrival"], { most: 0.05 }),
+      bodySeen.apart(grip, tip, "plants/brought", { least: 0.98 * length }), bodySeen.apart(grip, tip, "bends/arrival", { most: (bent + 0.015) * length }), bodySeen.moved(tip, "plants/brought", ["plants/brought", "bends/arrival"], { most: 0.002 }), bodySeen.apart(palm, grip, ["plants/brought", "bends/arrival"], { most: 0.05 }),
     ],
   });
 }

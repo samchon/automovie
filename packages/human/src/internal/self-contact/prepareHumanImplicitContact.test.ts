@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -14,7 +14,7 @@ import type {
   IAutoMovieSkinRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
@@ -23,7 +23,130 @@ import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { humanContactClearance } from "./humanContactClearance";
+import { createHumanContactBakeEvaluator } from "./createHumanContactBakeEvaluator";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
+
+test.each([1, 2, 16, 32])("Prepare contact regions once and skip unused rest poses for %i requests", (count): void => {
+  const upper = "leftUpperArm";
+  const lower = "leftLowerArm";
+  const rig = createHumanHingeRig(upper, { x: 1, y: 0, z: 0 }, [
+    { link: lower, parent: upper, at: { x: 0, y: 0.05, z: 0 }, most: 110 },
+  ]);
+  let reads = 0;
+  const vertexRegions = new Proxy([0, 1], {
+    get(rows, key) {
+      if (key === "0" || key === "1") ++reads;
+      return Reflect.get(rows, key);
+    },
+  });
+  const sample = createHumanContactBakeEvaluator({
+    rig, vertexRegions, carriers: [upper, lower], clearance: humanContactClearance(HUMAN_SKIN_ACCURACY),
+    positions: [0, 0.025, 0, 0, 0.075, 0], normals: null, indices: null,
+    skin: { joints: [upper, lower], method: "dual-quaternion", boneIndices: [0, 0, 0, 0, 1, 0, 0, 0],
+      weights: [1, 0, 0, 0, 1, 0, 0, 0] },
+    jobs: [
+      { bone: lower, pair: [1, 0], rest: 0, range: [0, 110] },
+      { bone: lower, pair: [1, 0], rest: 0, range: [0, 90] },
+    ],
+  });
+  for (let i = 0; i < count; ++i)
+    assert.deepEqual(sample(0, 0), { vertices: new Int32Array(), shifts: new Float64Array() });
+  assert.equal(reads, 0);
+  const bent = sample(0, 55);
+  assert.equal(reads, 2);
+  assert.deepEqual(sample(1, 55), bent);
+  sample(0, 0);
+  assert.deepEqual(sample(0, 55), bent);
+  assert.equal(reads, 2);
+});
+
+test("contact bake skips fold offsets when no fold bends past onset and evaluates active folds once per sample", (): void => {
+  const upper = "leftUpperArm";
+  const lower = "leftLowerArm";
+  const rig = createHumanHingeRig(upper, { x: 1, y: 0, z: 0 }, [
+    { link: lower, parent: upper, at: { x: 0, y: 0.05, z: 0 }, most: 110 },
+  ]);
+  let movedReads: number = 0;
+  const rawMoved = [0, 1];
+  const moved = new Proxy(rawMoved, {
+    get(target, key) {
+      if (key === "0" || key === "1") ++movedReads;
+      return Reflect.get(target, key);
+    },
+  });
+  const prepare = AutoMovieGeometrySkinning.prepareSkinMeshInto;
+  let blends: number = 0;
+  let restReads: number = 0;
+  const spy = vi.spyOn(AutoMovieGeometrySkinning, "prepareSkinMeshInto").mockImplementation((mesh, rest) => {
+    const blend = prepare(mesh, rest);
+    return (...args) => {
+      // The unbent support of each limb is read once at setup. Every
+      // live pose needs one combined blend with both inverse Jacobians.
+      if (args[0] === rest) ++restReads;
+      else {
+        ++blends;
+        assert.equal(args[3]?.length, rawMoved.length);
+        assert.equal(args[5]?.length, 9 * rawMoved.length);
+      }
+      return blend(...args);
+    };
+  });
+  const create = () => createHumanContactBakeEvaluator({
+    rig,
+    vertexRegions: [0, 1],
+    carriers: [upper, lower],
+    clearance: humanContactClearance(HUMAN_SKIN_ACCURACY),
+    positions: [0, 0.025, 0, 0, 0.075, 0],
+    normals: [0, 0, 1, 0, 0, 1],
+    indices: [0, 1, 0],
+    skin: {
+      joints: [upper, lower],
+      method: "dual-quaternion",
+      boneIndices: [0, 0, 0, 0, 1, 0, 0, 0],
+      weights: [1, 0, 0, 0, 1, 0, 0, 0],
+      correctives: {
+        moved,
+        folds: [{
+          center: { x: 0, y: 0.05, z: 0 },
+          radius: { x: 0.05, y: 0.05, z: 0.05 },
+          plateau: 0.25,
+          share: 0.5,
+          passes: 2,
+          from: 0.8,
+          to: 1.5,
+          swings: [{
+            bone: lower,
+            parent: upper,
+            axis: { x: 0, y: 1, z: 0 },
+            toward: { x: 0, y: 0, z: 1 },
+          }],
+        }],
+      },
+    },
+    jobs: [{ bone: lower, pair: [1, 0], rest: 0, range: [0, 110] }],
+  });
+  try {
+    const sample = create();
+    // Below onset (20 degrees < 0.8 radians) there is no fold graph to build.
+    const shallow = sample(0, 20);
+    assert.equal(movedReads, 0);
+    const active = sample(0, 80);
+    const afterFirstActive: number = movedReads;
+    assert.ok(afterFirstActive > 0);
+    // Restore a straight pose between bends. The graph already holds the
+    // support indices, so even an active pose needs no further traversal.
+    assert.deepEqual(sample(0, 20), shallow);
+    assert.equal(movedReads, afterFirstActive);
+    sample(0, 90);
+    assert.deepEqual(sample(0, 80), active);
+    assert.equal(movedReads, afterFirstActive);
+    assert.equal(spy.mock.calls.length, 1);
+    assert.ok(restReads <= 2);
+    assert.equal(blends, 5);
+  } finally {
+    spy.mockRestore();
+  }
+});
 
 test("baked elbow flexion keeps both limbs on their own side and preserves the neutral arm",(): void => {
   const length: number = 0.05;
@@ -79,8 +202,8 @@ test("baked elbow flexion keeps both limbs on their own side and preserves the n
   });
   assert.equal(contact, null);
   assert.ok(targets.length > 0);
-  const read: ReturnType<typeof RigPose.prepareShapeWeights> =
-    RigPose.prepareShapeWeights(targets, poser);
+  const read: ReturnType<typeof AutoMovieGeometryRigPoseOperations.prepareShapeWeights> =
+    AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, poser);
   const baked: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
     AutoMovieGeometrySkinning.prepareSkinMeshInto(
       { ...mesh, targets },
@@ -129,8 +252,8 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
     assert.ok(targets.length > 0);
     const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
       AutoMovieGeometrySkinning.prepareSkinMeshInto({ ...bodyMesh, targets }, rest);
-    const weights: ReturnType<typeof RigPose.prepareShapeWeights> =
-      RigPose.prepareShapeWeights(targets, poser);
+    const weights: ReturnType<typeof AutoMovieGeometryRigPoseOperations.prepareShapeWeights> =
+      AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, poser);
     for (const target of targets) {
       const peak = target.weight?.factors[0]?.curve.points.find((point): boolean => point.output === 1);
       assert.ok(peak);

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
+import type { AutoMovieArchetypeCandle } from "../models/props/household/AutoMovieArchetypeCandle";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";

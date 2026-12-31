@@ -13,3 +13,13 @@ export function lineHumanShoulder(
 ): number {
   return (2 - turn) * rise - (1 - turn) * rise * rise;
 }
+
+export namespace lineHumanShoulder {
+  /** Height at a fraction of the way inwards, using the smaller root without cancellation near the acromion. */
+  export function rise(inward: number, turn: number): number {
+    if (inward <= 0) return 0;
+    if (inward >= 1) return 1;
+    const slope = 2 - turn;
+    return 2 * inward / (slope + Math.sqrt(slope * slope - 4 * (1 - turn) * inward));
+  }
+}

@@ -43,8 +43,9 @@ export namespace AutoMovieKinematicsTreeSweep {
   /** Results beside the frames. An absent one is not computed. */
   export interface IWant {
     /**
-     * Numbers of the links that are read. Those above them are computed too, and
-     * the numbers of all others are not a number. Absent, all links are read.
+     * Links to place beside the root, the links whose derivatives are asked
+     * and their ancestors. Other frames contain NaN. A mass request or an
+     * absent selection places all links.
      */
     readonly links?: Int32Array;
 
@@ -55,13 +56,14 @@ export namespace AutoMovieKinematicsTreeSweep {
     readonly derivatives?: Int32Array;
 
     /**
-     * Centre of mass, its change with each coordinate, and the matrix that
-     * turns speeds into angular momentum.
+     * True requests both full matrices. A named request returns the centre alone,
+     * the three angular columns of the root, the action on the pose rates or
+     * both the columns and the action. Missing rates count as zero.
      */
-    readonly mass?: boolean;
+    readonly mass?: boolean | "centre" | "inertia" | "action" | "actionInertia";
   }
 
-  /** The answer. Members that were not asked for are `null`. */
+  /** The answer. A named mass result is present only when requested. */
   export interface ISweep {
     /**
      * Seven numbers for each link: place x, y, z in the world, metres, then the
@@ -78,18 +80,45 @@ export namespace AutoMovieKinematicsTreeSweep {
     /** One matrix for each asked link, in the order of the request. */
     readonly derivatives: readonly Float64Array[] | null;
 
-    /** What the masses give together. */
+    /** The full matrices when requested. */
     readonly mass: IMass | null;
+
+    /** The result for a centre alone. */
+    readonly centre?: ICentre;
+
+    /** The result for inertia alone or together with the action. */
+    readonly inertia?: IInertia;
+
+    /** The result for the action alone or together with inertia. */
+    readonly action?: IAction;
   }
 
   /** The common mass of a body. */
-  export interface IMass {
+  export interface ICentre {
     /** Kilograms. */
     readonly mass: number;
 
     /** Centre of mass in the world, metres. Links that weigh nothing together count alike. */
     readonly centre: IAutoMovieVector3;
+  }
 
+  /** Angular momentum about the centre per degree per second of root rotation. */
+  export interface IInertia extends ICentre {
+    /** World components by row and world rotation axes by column, stored by rows. */
+    readonly turning: Float64Array;
+  }
+
+  /** Motion of the mass at the stated rates, in world axes. */
+  export interface IAction extends ICentre {
+    /** Metres per second, excluding flow into or out of a room. */
+    readonly velocity: IAutoMovieVector3;
+
+    /** Angular momentum about the centre, kg m squared per second. */
+    readonly turning: IAutoMovieVector3;
+  }
+
+  /** The full maps from root and joint rates to centre velocity and momentum. */
+  export interface IMass extends ICentre {
     /**
      * Velocity of the centre as the links carry it, metres per second, or `null` where no
      * velocities are asked. What flows in or out of a room of a link adds nothing to it.

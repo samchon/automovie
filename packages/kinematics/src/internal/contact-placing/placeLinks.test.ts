@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -41,5 +42,5 @@ test("a link is placed by the curves from the root to it, and no other joint is 
   assert.deepEqual([...read].sort((a, b) => a - b), [hip!, knee!].sort((a, b) => a - b));
   assert.deepEqual([values[hip!], values[knee!]], [10 + hip!, 10 + knee!]);
   // The upper part is 0.5 m long and turns down from the level by its hip.
-  assert.ok(Math.abs(links[0]!.position.y - (2 - 0.5 * Math.sin(((10 + hip!) * Math.PI) / 180))) < 1e-12);
+  assert.ok(Math.abs(links[0]!.position.y - (2 - 0.5 * AutoMovieGeometryMath.sin(((10 + hip!) * Math.PI) / 180))) < 1e-12);
 });

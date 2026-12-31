@@ -61,6 +61,21 @@ test("an explicit reference to a nested declaration includes the target owner ch
     () => ({ success: true, value: 1, warnings: [warning] }));
   assert.deepEqual(result.warnings![0].sources.map((location) => location.line), [1, 2, 3, 4, 5, 6]);
   assert.equal(result.warnings![0].value, "inner");
+  const occurrence = db.bind("", [])({
+    selection: { target: "sequence", id: "caller" },
+    sourcePath: ["entries", "use", "shot"],
+    segments: ["show", "take/2"],
+    iterations: [1],
+  }, () => ({ success: true, value: 1, warnings: [{ ...warning, segments: ["name"] }] }));
+  assert.deepEqual(occurrence.warnings, [{
+    ...result.warnings![0], path: '$.show["take/2"].name', segments: ["show", "take/2", "name"], iterations: [1],
+  }]);
+  const hopped = db.bind("", [])({ selection: { target: "sequence", id: "caller" } },
+    () => ({ success: true, value: 1, warnings: [{
+      ...warning, segments: ["name"],
+      via: [{ segments: ["show", "take/2"], sourcePath: ["entries", "use", "shot"], iteration: 1 }],
+    }] }));
+  assert.deepEqual(hopped, occurrence);
   const extra = { ...caller.entries[0]!, id: "another", location: at(8) };
   for (const entries of [[extra, ...caller.entries], [...caller.entries, extra]]) {
     assert.ok(db.submit("", { update: [{ ...caller, entries }] }).success);

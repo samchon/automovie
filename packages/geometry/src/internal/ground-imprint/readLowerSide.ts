@@ -1,4 +1,5 @@
 import type { AutoMovieGeometryGroundImprint } from "../../space/AutoMovieGeometryGroundImprint";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { orient2d } from "../binary64/orient2d";
 
 /**
@@ -11,6 +12,9 @@ export function readLowerSide(
   spacing: number,
 ): Map<number, Map<number, number>> {
   const { positions, indices }: AutoMovieGeometryGroundImprint.ISurface = surface;
+  // Safe lattice indices add at most 53 bits to each factor of a projected area.
+  const scale: number = spacing > powerOfTwo(440) ? powerOfTwo(-600)
+    : spacing < powerOfTwo(-480) ? powerOfTwo(600) : 1;
   const lower: Map<number, Map<number, number>> = new Map();
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = indices[i]! * 3;
@@ -82,17 +86,17 @@ export function readLowerSide(
       const zStart: number = Math.max(near, Math.floor(zMin / spacing));
       const zEnd: number = Math.min(far, Math.ceil(zMax / spacing));
       if (zStart > zEnd) continue;
-      const ux: number = ax - px;
-      const vx: number = bx - px;
-      const wx: number = cx - px;
+      const ux: number = (ax - px) * scale;
+      const vx: number = (bx - px) * scale;
+      const wx: number = (cx - px) * scale;
       let row: Map<number, number> | undefined = lower.get(x);
       for (let z: number = zStart; z <= zEnd; ++z) {
         const pz: number = z * spacing;
         // From the point itself, the two directions of an edge give the same number with opposite
         // signs, so of two triangles at an edge one always holds the point.
-        const uz: number = az - pz;
-        const vz: number = bz - pz;
-        const wz: number = cz - pz;
+        const uz: number = (az - pz) * scale;
+        const vz: number = (bz - pz) * scale;
+        const wz: number = (cz - pz) * scale;
         const u: number = way * (vx * wz - vz * wx);
         if (u < 0) continue;
         const v: number = way * (wx * uz - wz * ux);
@@ -106,7 +110,8 @@ export function readLowerSide(
           by = positions[b + 1]!;
           cy = positions[c + 1]!;
         }
-        const height: number = (u * ay + v * by! + w * cy!) / whole;
+        const height: number = ay === by && ay === cy ? ay :
+          (u / whole) * ay + (v / whole) * by! + (w / whole) * cy!;
         if (row === undefined) {
           row = new Map();
           lower.set(x, row);

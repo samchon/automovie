@@ -1,59 +1,74 @@
-# src/math/optimization/AutoMovieGeometryPlanarHull.ts#AutoMovieGeometryPlanarHull.prepareBoundaryLength
+# src/math/optimization/AutoMovieGeometryPlanarHull.ts#AutoMovieGeometryPlanarHull.prepareVertices
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The call closure (`prepareBoundaryLength`, `hypotBinary64`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareBoundaryLength` (src/math/optimization/AutoMovieGeometryPlanarHull.ts:60) is decided solely by the coordinate keys and ordered boundary points.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`prepareBoundaryLength`, `hypotBinary64`, `powerOfTwo`) was read in full. Method: closed polygonal perimeter sum `sum hypotBinary64(dx, dy)` over consecutive cyclic vertex pairs (scaled IEEE-754 `hypotBinary64`, returning `0` for `< 2` points). No tolerance or unbounded iteration is used.
+Geometry owns deterministic 2D counter-clockwise convex hull extraction over arbitrary record or tuple coordinate keys in `src/internal/convex-hull/planarHull/prepareVertices.ts`, serving support footprints, balance polygons, loft contours, and bounding hulls across packages without caller-specific rules. Earlier checks passed on unrelated XY/XZ records and tuples, reversed/sorted rings, star polygons, point clouds, and reference-identity controls in `src/math/optimization/AutoMovieGeometryPlanarHull.test.ts` (92/92 earlier Route cases passed across 18 files).
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-Verified through the public namespace in src/math/optimization/AutoMovieGeometryPlanarHull.test.ts across named keys (`"x"/"y"`) and tuple keys (`0/1`), rectangles and triangles at scales `1e-3..1e3`, and empty/single-point zero results.
+- Requested properties: Reviewed and applied in `prepareVertices.ts`; preserves input records by reference identity and uses `O(N)` fast paths for `N >= 16` (already sorted, strictly convex cyclic CCW/CW ring, star-shaped simple polygon via Melkman deque, and Akl-Toussaint 8-extreme octagon interior filter) before falling back to sorting and Andrew's monotone chain (`prepareSortedPlanarHull`).
+- Shape construction: Reviewed and applied; preserves exact convex hull vertices without closing duplicate and strips collinear interior edge points on straight runs.
+- Spatial queries: Reviewed and applied; `N = 128, 256` coordinate-read work bounds in `AutoMovieGeometryPlanarHull.test.ts` verify convex rings `<= 2N`, star polygons and clouds `<= 6N`, and sorted inputs `<= 20N`, whereas shuffled general inputs exceed `20N`.
+- Coupling: Reviewed and applied as direct geometric hull construction with certified tier fallback to monotone chain.
+- Numerical decisions: Reviewed and applied in `prepareVertices.ts` and `prepareSortedPlanarHull.ts`; adaptive exact `orient2d` gates convexity, star winding, Melkman deque pop/skip/close, and Andrew's monotone chain, and Akl-Toussaint retains uncertain, overflowing, or underflowing candidates, previously verified on determinant-one controls at `N = 16, 32` across scales `2^-600..2^600`.
+- Approximation: Reviewed and inapplicable; exact convex hull boundary.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless across preparation and query calls; prepares `prepareSortedPlanarHull(x, y)` once per coordinate-key pair and reuses the returned reader across multiple point sets without rebuilding (`AutoMovieGeometryPlanarHull.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit of `prepareVertices.ts` and `prepareSortedPlanarHull.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
 
 - satisfied: true
 
 # src/math/optimization/AutoMovieGeometryPlanarHull.ts#AutoMovieGeometryPlanarHull.preparePerimeter
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The call closure (`preparePerimeter`, `prepareVertices`, `prepareSortedPlanarHull`, `prepareBoundaryLength`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `preparePerimeter` (src/math/optimization/AutoMovieGeometryPlanarHull.ts:43) is decided solely by the coordinate keys and point set.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`preparePerimeter`, `prepareVertices`, `prepareSortedPlanarHull`, `prepareBoundaryLength`, `hypotBinary64`) was read in full. Method: Andrew's monotone chain planar convex hull (`prepareSortedPlanarHull`) followed by closed boundary length via scaled IEEE-754 `hypotBinary64` (returning `0` for `< 2` points and twice segment length on collinear points). No tolerance or unbounded iteration is used.
+Geometry owns measuring the closed convex-hull perimeter of unordered planar points in `src/internal/convex-hull/planarHull/preparePerimeter.ts` for arbitrary record or tuple keys without caller-specific rules. Earlier checks passed on rectangles, triangles, collinear segments (2x length), tuples, and empty/single inputs across scales `1e-3..1e3` in `src/math/optimization/AutoMovieGeometryPlanarHull.test.ts` (92/92 earlier Route cases passed).
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-Verified through the public namespace in src/math/optimization/AutoMovieGeometryPlanarHull.test.ts across named and tuple keys, squares with interior/collinear points, triangles, segments at scales `1e-3..1e3`, and empty/single-point zero results.
-
-- satisfied: true
-
-# src/math/optimization/AutoMovieGeometryPlanarHull.ts#AutoMovieGeometryPlanarHull.prepareVertices
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The call closure (`prepareVertices`, `prepareSortedPlanarHull`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepareVertices` (src/math/optimization/AutoMovieGeometryPlanarHull.ts:22) is decided solely by the coordinate keys and point set.
+- Requested properties: Reviewed and applied; composes `prepareVertices(x, y)` and `prepareBoundaryLength(x, y)` to compute only the scalar perimeter without computing area or centroids.
+- Shape construction: Reviewed and applied; delegates hull extraction to `prepareVertices`, inheriting its verified `O(N)` fast paths and exact orientation fallback.
+- Spatial queries: Reviewed and applied; inherits `prepareVertices` filtering and coordinate-read work bounds (`AutoMovieGeometryPlanarHull.test.ts`).
+- Coupling: Reviewed and applied as direct composition `length(vertices(points))`.
+- Numerical decisions: Reviewed and applied; inherits adaptive exact `orient2d` from `prepareVertices` and `hypotBinary64` plus Neumaier compensated edge summation from `prepareBoundaryLength`.
+- Approximation: Reviewed and inapplicable; exact binary64 perimeter of the convex hull.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#named-method
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The call closure (`prepareVertices`, `prepareSortedPlanarHull`) was read in full. Method: lexicographic sort on `(x, y)` followed by Andrew's monotone chain counter-clockwise convex hull (`prepareSortedPlanarHull`), retaining original point object identities. Holds no constant above 2, no tolerance and no unbounded iteration.
+Stateless across calls; prepares `prepareVertices(x, y)` and `prepareBoundaryLength(x, y)` once per coordinate-key pair and reuses both closures across point sets without rebuilding (`AutoMovieGeometryPlanarHull.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+# src/math/optimization/AutoMovieGeometryPlanarHull.ts#AutoMovieGeometryPlanarHull.prepareBoundaryLength
 
-Verified through the public namespace in src/math/optimization/AutoMovieGeometryPlanarHull.test.ts across named and tuple keys, unordered rectangles with interior and collinear points, triangles at scales `1e-3..1e3`, identity preservation, and empty/single-point cases.
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Geometry owns measuring the closed perimeter of an already-ordered planar vertex boundary in `src/internal/convex-hull/planarHull/prepareBoundaryLength.ts` so callers holding an ordered hull or outline skip hull construction without caller-specific rules. Earlier checks passed on ordered hulls, tuples, `< 2` vertex zero length, and scale sweeps in `src/math/optimization/AutoMovieGeometryPlanarHull.test.ts` (92/92 earlier Route cases passed).
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied in `prepareBoundaryLength.ts`; returns `0` for `points.length < 2` and sums edge lengths in one zero-allocation pass without sorting or hull computation.
+- Shape construction: Reviewed and inapplicable; scalar boundary metric.
+- Spatial queries: Reviewed and inapplicable; linear traversal of ordered vertices.
+- Coupling: Reviewed and applied in closed form via `hypotBinary64(b[x] - a[x], b[y] - a[y])`.
+- Numerical decisions: Reviewed and applied in `prepareBoundaryLength.ts`; uses Neumaier compensated summation (`sum + residual`) alongside `hypotBinary64` and returns `Infinity` when an edge difference or running sum already exceeds `Number.MAX_VALUE` (since any overflowing coordinate difference implies true perimeter `> Number.MAX_VALUE`), previously verified on the 16-short-edges control against `2^53` perimeter (`AutoMovieGeometryPlanarHull.test.ts`).
+- Approximation: Reviewed and inapplicable; exact sum of Euclidean edge lengths in binary64.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless, allocation-free reader prepared once per coordinate-key pair `(x, y)` and reused across ordered boundaries without rebuilding (`AutoMovieGeometryPlanarHull.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit of `prepareBoundaryLength.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
 
 - satisfied: true

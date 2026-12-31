@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
+import type { AutoMovieArchetypeSpinningRod } from "../models/props/tool/AutoMovieArchetypeSpinningRod";
 import { HAND_TOOL_DRAW_GRIP } from "../hand-tool-geometry/HAND_TOOL_DRAW_GRIP";
 
 /**

@@ -13,7 +13,8 @@ import type { IFindings } from "../diagnostics/IFindings";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 
-const { SHOT_CHANNELS, resolveChannel, writeChannel } = AutoMovieGeometryAnimationChannelsOperations;
+const { SHOT_CHANNELS, prepareChannelWriter, resolveChannel } =
+  AutoMovieGeometryAnimationChannelsOperations;
 const { ClipPlaybackInputError, prepareSampleClip } = AutoMovieGeometryKeyframesOperations;
 
 /**
@@ -134,9 +135,10 @@ export function prepareAdjustments(
           // The limit from the left is read at the number right before the second.
           const at: number = side === "left" ? second * (1 - Number.EPSILON) : second;
           const samples = combined.sample(at);
+          const write = prepareChannelWriter(rest);
           let state: IState = rest;
           for (let i: number = 0; i < acceptedTargets.length; ++i)
-            state = writeChannel(state, acceptedTargets[i]!, samples[i]!.value);
+            state = write(acceptedTargets[i]!, samples[i]!.value);
           return state;
         }
       : null,

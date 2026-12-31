@@ -49,7 +49,9 @@ test("the mouth opens through the head before lining and closes only on the fini
       assert.ok(typeof node !== "string" && node.type === "difference");
       assert.deepEqual(node.children, name === "shape.head.slit"
         ? ["head", "lipSlit"]
-        : ["head", "lipSlit", "mouth.sac"]);
+        : ["head", {
+            type: "union", radius: { share: 1 / 25, of: ["lips"] }, children: ["lipSlit", "mouth.sac"],
+          }]);
     }
     const positions: Float64Array = walls.slice();
     region.finish?.(MOUTH, positions);

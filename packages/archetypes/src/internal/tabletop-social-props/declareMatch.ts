@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -16,11 +16,11 @@ import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
  * One match lying along `+Z`, its axis at the height `y` over its `place` on the
  * floor: a square stick and a rounded head on the stick's `+Z` end.
  */
-export function declareMatch(
+export function declareMatch<D extends string = never>(
   stick: string,
   head: string,
   place: Pick<
-    IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>,
+    IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension | D>,
     "spread"
   >,
   y: Value,
@@ -28,7 +28,7 @@ export function declareMatch(
   profile: AutoMovieArchetypeTabletopSocialProps.IMatched["head"] = MATCH_HEAD,
 ): Readonly<{
   parts: readonly Node<IAutoMovieModelElement>[];
-  connections: readonly Node<IAutoMovieModelConnection>[];
+  connections: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension | D>[];
 }> {
   const painted = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...colors };
   const stickLength = { dimension: "stickLength" } as const;
@@ -55,7 +55,7 @@ export function declareMatch(
           type: "tube",
           stations: profile.map(({ along, out }) => ({
             y: scaled(along, headLength),
-            outer: scaled(0.5 * out, headDiameter),
+            outer: scaled(scaled<never>(0.5, out), headDiameter),
           })),
         },
         color: painted.head,

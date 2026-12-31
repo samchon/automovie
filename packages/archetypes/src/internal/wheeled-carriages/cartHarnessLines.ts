@@ -25,14 +25,14 @@ export function cartHarnessLines(
     },
     {
       id: "line-left",
-      radius: CART_READINGS.line / 2,
+      radius: CART_READINGS.lineRadius,
       length: CART_READINGS.lineLength,
       horse: ["leftBit", "leftRing", "leftTerret"],
       cart: "leftLineGrip",
     },
     {
       id: "line-right",
-      radius: CART_READINGS.line / 2,
+      radius: CART_READINGS.lineRadius,
       length: CART_READINGS.lineLength,
       horse: ["rightBit", "rightRing", "rightTerret"],
       cart: "rightLineGrip",

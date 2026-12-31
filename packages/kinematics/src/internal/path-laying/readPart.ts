@@ -3,13 +3,19 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import { trackPiece } from "../path-timing/trackPiece";
 import type { IWayPart } from "./IWayPart";
 
-/** The components of a stretch of a curve at a parameter, those of its nearest end outside of it. */
+/**
+ * The components of a stretch of a curve at a parameter, those of its nearest end outside of it.
+ *
+ * @param toward A parameter in the piece that is read, for a knot whose pieces differ. Absent, the
+ *   piece behind the knot.
+ */
 export function readPart(
   { times, coefficients }: IWayPart,
   width: number,
   at: number,
+  toward: number = at,
 ): readonly number[] {
-  const piece: number = trackPiece(times, at);
+  const piece: number = trackPiece(times, toward);
   const seconds: number = Math.max(
     0,
     Math.min(at, times.at(-1)!) - times[piece]!,

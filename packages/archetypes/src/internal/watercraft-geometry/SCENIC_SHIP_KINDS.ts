@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { kindsOf } from "../authored-measures/kindsOf";
 
 /** Kind choices in historical sequence. */

@@ -2,6 +2,8 @@ import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearancePair } from "./IClearancePair";
+import type { IClearancePart } from "./IClearancePart";
+import { upperSum } from "./upperSum";
 
 /**
  * Prove separation on a world axis when both link origins travel straight.
@@ -10,6 +12,9 @@ import type { IClearancePair } from "./IClearancePair";
  * corner in any attitude stay within the sum of its absolute coordinates
  * of the origin. Add its radius. Taking the greatest of each component
  * separately encloses the whole hull, at the cost of a looser bound.
+ *
+ * The position of a solid and its corners are added outward here. Their
+ * stored sum was rounded, so a far position could hide a part of the solid.
  *
  * The two ends suffice for the signed difference of two affine paths.
  * Check the proposed excess and the distance that will be reported with
@@ -31,8 +36,8 @@ export function boundAxisGap(
   if (pair.type !== "apart" || pair.common >= 0 || gap < 0 ||
     !a.hull?.length || !b.hull?.length || !straight(a.link) || !straight(b.link))
     return -Infinity;
-  const left = extent(a.hull);
-  const right = extent(b.hull);
+  const left = extent(a);
+  const right = extent(b);
   const reach = (left[3] + right[3]) +
     (left[0] + left[1] + left[2] + right[0] + right[1] + right[2]);
   for (let axis = 0; axis < 3; ++axis) {
@@ -78,10 +83,32 @@ export function boundAxisGap(
     return !turns || !slides;
   }
 
-  function extent(hull: Float64Array): [number, number, number, number] {
+  function extent(part: IClearancePart): [number, number, number, number] {
+    const hull = part.hull!;
     const size: [number, number, number, number] = [0, 0, 0, 0];
-    for (let i = 0; i < hull.length; ++i)
-      size[i % 4] = Math.max(size[i % 4]!, Math.abs(hull[i]!));
+    let begin = 0;
+    for (const one of part.solids) {
+      const offsets = one.type === "convex" ? one.corners.corners ?? one.corners.offsets : undefined;
+      if (one.type !== "convex" || offsets === undefined) {
+        // The box around a surface was already rounded outward.
+        const end = begin + 4 * (one.type === "convex" ? one.corners.count : 8);
+        for (; begin < end; ++begin)
+          size[begin % 4] = Math.max(size[begin % 4]!, Math.abs(hull[begin]!));
+        continue;
+      }
+      const { count, radius, turnError = 0, origin, centre } = one.corners;
+      const place = origin ?? centre;
+      for (let i = 0; i < offsets.length; ++i) {
+        const axis = i % 3;
+        size[axis] = Math.max(
+          size[axis]!,
+          upperSum(place[axis]!, offsets[i]!),
+          upperSum(-place[axis]!, -offsets[i]!),
+        );
+      }
+      size[3] = Math.max(size[3], upperSum(radius, turnError));
+      begin += 4 * count;
+    }
     return size;
   }
 }

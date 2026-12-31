@@ -5,7 +5,7 @@
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanLimbs.ts averageWoman averageMan`
  * from packages/human. A first word `sides` compares the leg with its mirrored forms instead. Every length is in millimetres and tells how far the skin lies from the straight line between the joints.
  */
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { closeHumanLegs } from "../../../executable/capture/closeHumanLegs";
@@ -58,7 +58,7 @@ function tellSides(name: string, params: IAutoMovieHumanParameters): void {
     const rows = Array.from({ length: 29 }, (_, i) => {
       const place: number = 0.3 + i * 0.06;
       const [from, to, share] = place < 1 ? [hip!, knee!, place] : [knee!, ankle!, place - 1];
-      const [x, level, z]: AutoMovieVector3Tuple = V.add(from, V.scale(V.sub(to, from), share));
+      const [x, level, z]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(from, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(to, from), share));
       const points: number[][] = sliceHumanSkin(level, [sketches.leg!.rows], []).map((point) => [point[0] - x, point[1] - z]);
       const by = (axis: number, sign: number): number[] => points.reduce((far, point) => (sign * point[axis]! > sign * far[axis]! ? point : far));
       return [place, by(0, 1), by(0, -1), by(1, 1), by(1, -1)] as const;
@@ -107,7 +107,7 @@ function tellLeg(drawn: IHumanTestBody): string[] {
     `hip, knee and ankle, outwards, up and forwards: ${bones.map((bone) => bone.map((one) => one.toFixed(1)).join(" ")).join(", ")}`,
     "place, level: girth, breadth, depth; outside, inside, front, back; from the middle at rest, in the picture; flat within 1", ...PLACES.map((place) => {
     const bone: number = Math.min(1, Math.floor(place));
-    const [x, level, z]: AutoMovieVector3Tuple = V.add(bones[bone]!, V.scale(V.sub(bones[bone + 1]!, bones[bone]!), place - bone));
+    const [x, level, z]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(bones[bone]!, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(bones[bone + 1]!, bones[bone]!), place - bone));
     const points = sliceHumanSkin(level, [leg!.rows], []);
     const [across, along]: [number[], number[]] = [points.map((point) => point[0] - x), points.map((point) => point[1] - z)];
     const [inside, outside, back, front]: number[] = [Math.min(...across), Math.max(...across), Math.min(...along), Math.max(...along)];
@@ -118,18 +118,18 @@ function tellLeg(drawn: IHumanTestBody): string[] {
 
 function tellWrist({ joints, sketches: { arm } }: IHumanTestBody): string[] {
   const [elbow, wrist]: AutoMovieVector3Tuple[] = [joints.leftLowerArm!, joints.leftHand!];
-  const along: AutoMovieVector3Tuple = V.unit(V.sub(wrist!, elbow!))!;
-  const line: AutoMovieVector3Tuple = V.sub(joints.leftIndexProximal!, joints.leftLittleProximal!);
-  const across: AutoMovieVector3Tuple = V.unit(V.sub(line, V.scale(along, V.dot(line, along))))!;
-  const beside: AutoMovieVector3Tuple = V.cross(along, across);
-  const [thumb, back]: [string, string] = ["thumb's side", V.dot(beside, V.cross(line, V.sub(joints.leftMiddleProximal!, wrist!))) > 0 ? "back" : "palm"];
+  const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(wrist!, elbow!))!;
+  const line: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(joints.leftIndexProximal!, joints.leftLittleProximal!);
+  const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(line, AutoMovieGeometrySolidVector.scale(along, AutoMovieGeometrySolidVector.dot(line, along))))!;
+  const beside: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(along, across);
+  const [thumb, back]: [string, string] = ["thumb's side", AutoMovieGeometrySolidVector.dot(beside, AutoMovieGeometrySolidVector.cross(line, AutoMovieGeometrySolidVector.sub(joints.leftMiddleProximal!, wrist!))) > 0 ? "back" : "palm"];
   return [`way past the wrist, tilt: girth, breadth, depth; ${thumb}, little finger's side, ${back}, other side`, ...arm!.rows.flatMap((row): string[] => {
-    const places: number[] = row.map((point) => V.dot(V.sub(point, wrist!), along));
+    const places: number[] = row.map((point) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, wrist!), along));
     const way: number = places.reduce((sum, one) => sum + one, 0) / row.length;
     if (Math.abs(way) > BESIDE) return [];
-    const [a, b]: number[][] = [across, beside].map((axis) => row.map((point) => V.dot(V.sub(point, wrist!), axis)));
+    const [a, b]: number[][] = [across, beside].map((axis) => row.map((point) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, wrist!), axis)));
     const [left, right, low, high]: number[] = [Math.max(...a!), Math.min(...a!), Math.max(...b!), Math.min(...b!)];
-    const girth: number = row.reduce((sum, point, i) => sum + V.distance(point, row[(i + 1) % row.length]!), 0);
+    const girth: number = row.reduce((sum, point, i) => sum + AutoMovieGeometrySolidVector.distance(point, row[(i + 1) % row.length]!), 0);
     return [`${way.toFixed(1)}, ${(Math.max(...places) - Math.min(...places)).toFixed(1)}: ${[girth, left! - right!, low! - high!, left!, right!, low!, high!].map((size) => size.toFixed(1)).join(", ")}`];
   })];
 }

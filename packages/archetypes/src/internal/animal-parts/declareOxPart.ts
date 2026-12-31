@@ -1,12 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import type { AutoMovieArchetypeOx } from "../models/animals/domestic/AutoMovieArchetypeOx";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
-import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { roundRod } from "../part-templates/roundRod";
-import { turnedFrame } from "../part-templates/turnedFrame";
+import { splayedFrame } from "../part-templates/splayedFrame";
 import { OX_COLORS } from "../quadruped-anatomy/OX_COLORS";
 import { OX_EARS } from "../quadruped-anatomy/OX_EARS";
 import { OX_HORNS } from "../quadruped-anatomy/OX_HORNS";
@@ -20,7 +19,6 @@ import { declareYokeFitting } from "../tack-parts/declareYokeFitting";
 import type { IQuadrupedFigure } from "./IQuadrupedFigure";
 import type { IQuadrupedFitting } from "./IQuadrupedFitting";
 import { declareSpeciesPart } from "./declareSpeciesPart";
-import { pointAgainst } from "./pointAgainst";
 import { tintedFitting } from "./tintedFitting";
 import { turnAgainst } from "./turnAgainst";
 
@@ -50,14 +48,14 @@ export function declareOxPart(
     footMaterial: "hoof",
     own: ({ scale }) => {
       // The stock horns and ears grow with the animal.
-      const grown = (stock: number, own: number | undefined): Measure =>
-        own ?? M.times(stock, scale);
+      const grown = (stock: Measure, own: Measure | undefined): Measure =>
+        own ?? MEASURE.times(stock, scale);
       return {
         ears: ({ head }) => {
           const radius: Measure = grown(OX_EARS.radius, ears?.radius);
           return {
             // Rooted its radius inside the side of the skull, and straight out.
-            root: [M.less(head.radius, radius), 0, 0],
+            root: [MEASURE.less(head.radius, radius), 0, 0],
             lean: 0,
             splay: 90,
             solid: {
@@ -96,34 +94,39 @@ export function declareOxPart(
 
 /** The poll and the middle between the hocks, each as wide as what a loop closes round. */
 function declareTargets({ barrel, head, hind, track }: IQuadrupedFigure): IQuadrupedFitting {
-  const thigh: readonly IQuadrupedFigure.IBar[] = [hind.bars[0], hind.bars[1]];
+  const [upper, lower] = hind.bars;
   return {
     on: {
       head: {
         sites: {
           poll: {
-            turn: turnAgainst(head.lean, PART_FRAMES.IDENTITY),
+            turn: turnAgainst(head.lean),
+            holds: {},
             surface: { type: "point" },
-            width: M.times(2, head.radius),
+            width: MEASURE.times(2, head.radius),
           },
         },
       },
-      trunk: {
+    },
+    // The target stays with the trunk. Follow the two resting leg segments
+    // in the median plane, independently of either leg's moving joints.
+    bones: {
+      hockLine: {
+        parent: "trunk",
+        internal: true,
+        basis: {
+          at: [0, hind.height, MEASURE.times(-0.5, barrel.trunk)],
+          turn: { turns: [{ axis: "x", degrees: upper.lean }] },
+        },
+        at: [0, upper.length, 0],
+        turn: { turns: [{ axis: "x", degrees: MEASURE.less(lower.lean, upper.lean) }] },
         sites: {
           hind: {
-            at: [
-              0,
-              M.plus(
-                hind.height,
-                ...thigh.map(({ length, lean }) => M.times(length, M.cosine(lean))),
-              ),
-              M.plus(
-                M.times(-0.5, barrel.trunk),
-                ...thigh.map(({ length, lean }) => M.times(length, M.sine(lean))),
-              ),
-            ],
+            at: [0, lower.length, 0],
+            turn: turnAgainst(lower.lean),
+            holds: {},
             surface: { type: "point" },
-            width: M.times(2, track),
+            width: MEASURE.times(2, track),
           },
         },
       },
@@ -146,14 +149,13 @@ function declareHorns(
   >,
 ): IQuadrupedFitting {
   const base = (sign: 1 | 0 | -1): IStandingBodies.Point =>
-    pointAgainst(head.lean, [
-      M.times(sign * apart, head.radius),
-      M.times(rise, head.radius),
-      0,
-    ]);
+    [MEASURE.times(sign, MEASURE.times(apart, head.radius)), MEASURE.times(rise, head.radius), 0];
   return {
-    on: {
-      head: {
+    bones: {
+      hornRoots: {
+        internal: true,
+        parent: "head",
+        turn: turnAgainst(head.lean),
         solids: Object.fromEntries(
           ([["leftHorn", 1], ["rightHorn", -1]] as const).map(
             ([name, sign]): [string, IStandingBodies.Solid] => [
@@ -161,7 +163,7 @@ function declareHorns(
               {
                 shape: roundRod(length, radius),
                 at: base(sign),
-                turn: turnAgainst(head.lean, turnedFrame("z", -sign * lean)),
+                turn: splayedFrame(0, MEASURE.times(-sign, lean)),
                 material: "hoof",
                 weight: { type: "density", kgPerM3: MATERIAL_DENSITIES.bone },
               },
@@ -171,9 +173,9 @@ function declareHorns(
         sites: {
           horns: {
             at: base(0),
-            turn: turnAgainst(head.lean, PART_FRAMES.IDENTITY),
+            holds: {},
             surface: { type: "point" },
-            width: M.times(2 * apart, head.radius),
+            width: MEASURE.times(2, MEASURE.times(apart, head.radius)),
           },
         },
       },

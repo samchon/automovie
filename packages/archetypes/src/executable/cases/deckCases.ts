@@ -1,12 +1,12 @@
 import { DECK_GUARD } from "../../internal/vehicle-structures/DECK_GUARD";
-import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeDeck } from "../../templates/vehicles/AutoMovieArchetypeDeck";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { faultyCases } from "./internal/faultyCases";
 import { partReaches } from "./internal/partReaches";
 
 /** A short deck whose guardrail is wholly its author's. */
-const lowDeck = (changes: Partial<AutoMovieArchetypeDeck.IParams> = {}) =>
-  AutoMovieArchetypeDeck.create({
+const lowDeck = (changes: Partial<AutoMovieArchetypeDeck.IPartParams> = {}) =>
+  AutoMovieArchetypeDeck.part({
     length: 2,
     beam: 1.2,
     plate: 0.01,
@@ -25,7 +25,7 @@ const lowDeck = (changes: Partial<AutoMovieArchetypeDeck.IParams> = {}) =>
 export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
   "deck-4-by-1.4": {
     create: () =>
-      AutoMovieArchetypeDeck.create({
+      AutoMovieArchetypeDeck.part({
         length: 4,
         beam: 1.4,
         plate: 0.02,
@@ -62,7 +62,7 @@ export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "deck-3-by-1.4": {
     create: () =>
-      AutoMovieArchetypeDeck.create({
+      AutoMovieArchetypeDeck.part({
         length: 3,
         beam: 1.4,
         plate: 0.02,

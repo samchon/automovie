@@ -1,12 +1,17 @@
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type { IAutoMovieResolvedPart, IAutoMovieResolvedPose, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagingGoal, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { layBase } from "../root-carrying/layBase";
+import { BALL_AND_SLIDE_RIG } from "../test/BALL_AND_SLIDE_RIG";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -15,6 +20,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -25,6 +31,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
 import { poseTarget } from "./poseTarget";
 import { prepareCostComparison } from "./prepareCostComparison";
+import { prepareMovement } from "./prepareMovement";
 import { repeatAnswer } from "./repeatAnswer";
 import { solidsAt } from "./solidsAt";
 
@@ -107,7 +114,7 @@ test("a clearance answer follows the solved opening of the finger", () => {
   assert.equal(claw(same)[2], claw(first)[2]);
   assert.equal(claw(first)[3], 0);
   assert.equal(claw(same)[3], 12);
-  for (const [before, after] of [[0, 15], [15, null], [null, 0], [15, 15 + 2 ** -49]] as const) {
+  for (const [before, after] of [[0, 15], [15, null], [null, 0], [15, 15 + AutoMovieGeometryMath.pow(2, -49)]] as const) {
     const prior = ask(1, before);
     calls.length = 0;
     const current = ask(2, after, [prior]);
@@ -174,6 +181,57 @@ test.each([
   if (found === null) return;
   assert.deepEqual(found.pose.bodies, [{ ...near.bodies[0]!, values: Float64Array.of(one.turn ?? 0, 0, STOP, one.neck ?? 0) }]);
   assert.deepEqual([found.answers, found.rounds], [answer.answers, 0]);
+});
+
+test("repeating a finger answer reuses the mesh but checks its present place and gap", () => {
+  const source = stage(REACHES).staging.staging;
+  const block = createBlockRig({ id: "plate", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, sites: [] });
+  const timed = timeStaging({
+    ...source,
+    bodies: [source.bodies[0]!, placeBody("block", {
+      ...block, links: [{ ...block.links[0]!, solids: [{
+        kind: "mesh", id: "face", material: "surface", transform: TRIAL_ORIGIN, closed: false,
+        positions: Float64Array.of(0, -1, -1, 0, 1, -1, 0, 0, 1), indices: Uint32Array.of(0, 1, 2),
+      }] }],
+    }, { place: BLOCK }, true)],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const { sameCosts, plan: { repeatReader } } = prepareMovement(timed, { pieces }, 2);
+  const rigs = timed.staging.bodies.map(({ rig }) => rig);
+  const { bodies: original, first } = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs }));
+  let gathers = 0;
+  const bodies = { ...original, get trees() { ++gathers; return original.trees; } };
+  const holds = numberOf(timed, "holds");
+  const part = { unknowns: [FINGER], statements: Int32Array.of(holds), after: new Int32Array() };
+  const pose = (angle: number, x: number): IAutoMovieResolvedPose => ({ bodies: [
+    { body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 0, angle, 0), velocity: null, rates: null },
+    { body: 1, root: placed(x, 0, 0.69), values: new Float64Array(), velocity: null, rates: null },
+  ] });
+  const stood = pose(STOP, BLOCK.position.x);
+  const answer: AutoMovieKinematicsPoseSolve.ISolved = {
+    pose: { bodies: [stood.bodies[0]!] }, limits: [], rounds: 7, stopped: "settled", eased: true,
+    answers: [{ statement: holds, pair: -1, part: null, outcome: { type: "met", remains: { value: 0, unit: "m" }, by: "samples" } }],
+  };
+  const before: IPosedTarget = {
+    second: 1, statements: [holds], open: [FINGER], roots: [], laid: [FINGER], near: pose(0, BLOCK.position.x), starts: () => "rest",
+    knot: { second: 1, pose: stood, asked: [part], parts: [answer] },
+  };
+  const ask = (x: number, gap: number) => {
+    const pair = { type: "apart", a: first[0]! + rigs[0]!.coordinates[2]!.link, b: first[1]!, gap } as const;
+    return repeatAnswer(timed, {
+      pieces, part, second: 2, near: pose(0, x), starts: () => "rest",
+      solids: { first, solids: { first, bodies, slack: 0, pairs: [{ pair, statement: null, rank: 0 }] } },
+    }, [before], sameCosts, repeatReader);
+  };
+  // The tip pad ends at x = 0.05 + 0.02. At x = 0.09 the plate leaves only 20 mm.
+  assert.equal(ask(0.124, 0.03)?.rounds, 0);
+  assert.ok(gathers > 0);
+  gathers = 0;
+  assert.equal(ask(0.09, 0.03), null);
+  assert.equal(ask(0.124, 0.03)?.rounds, 0);
+  assert.equal(gathers, 0);
+  assert.equal(ask(0.124, 0.06), null);
+  assert.ok(gathers > 0);
 });
 
 test("a pass from a different source cannot hide an earlier exact answer", () => {
@@ -244,6 +302,60 @@ test("the last base at a shared end determines only its own joint cost", () => {
   assert.equal(same(0, FINGER.coordinates, 2, 3), true);
   assert.equal(same(0, Int32Array.of(0), 2, 0), true);
   assert.equal(same(0, Int32Array.of(0, 2), 2, 0), false);
+});
+
+test.each(["range", "ball", "latch"] as const)("a repeated joint answer checks the rest of its %s", (kind) => {
+  const arm = createReachRig("arm", ["x", "y"], 0.3, 0);
+  const rig: IAutoMovieRig = kind === "ball" ? BALL_AND_SLIDE_RIG : kind === "latch"
+    ? { ...arm, couplings: [{
+        type: "latch", id: "catch", locked: { of: "h1" }, by: { of: "h0" }, free: { least: -10, most: 10 },
+      }] }
+    : { ...arm, joints: arm.joints!.map((joint) => joint.id !== "h1" || joint.motion.type !== "axes" ? joint : ({
+        ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({
+          ...axis, rangeBy: { coordinate: { of: "h0" }, rows: [
+            { at: -170, least: -170, most: 170 }, { at: 0, least: -170, most: 170 }, { at: 170, least: -170, most: 0 },
+          ] },
+        })) },
+      })) };
+  const of = kind === "ball" ? "neck" : "h1";
+  const axis = kind === "ball" ? "x" : "turn";
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "limited", end: atMoment("end"),
+    bodies: [placeBody("arm", rig, {}, true)],
+    statements: [
+      momentAt("start", 0), momentAt("first", 1), momentAt("end", 2),
+      goalOnValue({ id: "bend", at: atMoment("first"), body: "arm", of, axis, value: 90, spread: 0 }),
+    ],
+  });
+  const coordinates = timed.staging.bodies[0]!.rig.coordinates;
+  const joint = coordinates.findIndex((one) => one.of === of && one.axis === axis);
+  const other = coordinates.findIndex((one) => kind === "ball" ? one.of === of && one.axis === "y" : one.of === "h0");
+  assert.ok(joint >= 0 && other >= 0);
+  const move = acceptStaged(layBase(timed));
+  const target = acceptStaged(poseTarget(timed, move, {
+    second: 1, statements: [numberOf(timed, "bend")], roots: [],
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(joint) }],
+  }, [], [], []))!;
+  const part = target.knot.asked[0]!;
+  assert.deepEqual(Array.from(part.unknowns[0]!.coordinates), [joint]);
+  const again = (value: number) => {
+    const initial = target.near.bodies[0]!;
+    const values = initial.values.slice();
+    values[other] = value;
+    return repeatAnswer(timed, {
+      pieces: move.pieces, part, second: 2, near: { bodies: [{ ...initial, values }] },
+      starts: target.starts, solids: null,
+    }, [target]);
+  };
+  const same = again(0);
+  if (kind === "latch") assert.equal(same, null);
+  else {
+    assert.ok(same);
+    assert.equal(same.rounds, 0);
+    assert.equal(same.pose.bodies[0]!.values[joint], 90);
+  }
+  assert.equal(again(170), null);
+  assert.deepEqual(again(0), same);
 });
 
 test("a repeated joint answer respects a new local correction cost", () => {
@@ -354,4 +466,165 @@ test.each([
     : one));
   assert.equal(angleOf(ask(2, kept, [first])), angleOf(first));
   assert.equal(asked, 1);
+});
+
+test("repeatAnswer reuses a fixed world goal or standing frames relation when an independent limb moves, and invalidates on ancestor, root, rolled, or curved changes", (): void => {
+  // 1. World goal REACHES: moving independent neck (coordinate 3) reuses h2; moving ancestor h0 or root invalidates.
+  const goalTimed = stage(REACHES);
+  const goalStatement = numberOf(goalTimed, "holds");
+  const goalPart: IAutoMovieResolvedPart = {
+    unknowns: [FINGER],
+    statements: Int32Array.of(goalStatement),
+    after: new Int32Array(0),
+  };
+  const makePose = (rootX: number, values: readonly number[]): IAutoMovieResolvedPose => ({
+    bodies: [
+      { body: 0, root: placed(rootX, 0, 0), values: Float64Array.from(values), velocity: null, rates: null },
+      { body: 1, root: BLOCK, values: new Float64Array(0), velocity: null, rates: null },
+    ],
+  });
+  const stood = makePose(0, [0, 0, STOP, 0]);
+  const settled: AutoMovieKinematicsPoseSolve.ISolved = {
+    pose: { bodies: [stood.bodies[0]!] },
+    limits: [],
+    rounds: 5,
+    stopped: "settled",
+    eased: true,
+    answers: [{ statement: goalStatement, pair: -1, part: null, outcome: { type: "met", remains: { value: 0, unit: "m" }, by: "samples" } }],
+  };
+  const priorGoal: IPosedTarget = {
+    second: 0,
+    statements: [goalStatement],
+    open: [FINGER],
+    roots: [],
+    laid: [FINGER],
+    near: makePose(0, [0, 0, 0, 0]),
+    starts: () => "rest",
+    knot: { second: 0, pose: stood, asked: [goalPart], parts: [settled] },
+  };
+  const goalPieces = acceptStaged(layBase(goalTimed)).pieces;
+  const neckMoved = repeatAnswer(
+    goalTimed,
+    { pieces: goalPieces, part: goalPart, second: 0.2, near: makePose(0, [0, 0, 0, 45]), starts: () => "rest", solids: null },
+    [priorGoal],
+  );
+  assert.ok(neckMoved !== null, "moving independent neck must reuse world goal answer");
+  assert.equal(neckMoved.rounds, 0);
+  assert.equal(neckMoved.pose.bodies[0]!.values[2], STOP);
+  assert.equal(neckMoved.pose.bodies[0]!.values[3], 45);
+  assert.equal(
+    repeatAnswer(
+      goalTimed,
+      { pieces: goalPieces, part: goalPart, second: 0.2, near: makePose(0, [10, 0, 0, 0]), starts: () => "rest", solids: null },
+      [priorGoal],
+    ),
+    null,
+    "moving ancestor h0 must invalidate",
+  );
+  assert.equal(
+    repeatAnswer(
+      goalTimed,
+      { pieces: goalPieces, part: goalPart, second: 0.2, near: makePose(0.2, [0, 0, 0, 0]), starts: () => "rest", solids: null },
+      [priorGoal],
+    ),
+    null,
+    "moving root must invalidate",
+  );
+
+  // 2. Standing frames relation solved once across 0 -> 0.2 s while independent neck moves; rolled (surfaces) and curved relations invalidate.
+  const blockWithSite = createBlockRig({
+    id: "block",
+    half: { x: 0.05, y: 0.05, z: 0.05 },
+    mass: null,
+    sites: [{ id: "face", frame: TRIAL_ORIGIN }],
+  });
+  for (const variant of ["standing", "surfaces", "curved"] as const) {
+    const relTimed = timeStaging({
+      ...TRIAL_SETTING,
+      id: `rel-${variant}`,
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+      end: atMoment("end"),
+      bodies: [
+        placeBody("claw", CLAW, {}, true),
+        ...(variant === "surfaces" ? [placeBody("block", blockWithSite, { place: BLOCK }, true)] : []),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("mid", 0.2),
+        momentAt("end", 1),
+        {
+          type: "relation",
+          id: "pin",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          a: variant === "surfaces" ? onBody("block", "face") : TRIAL_WORLD,
+          b: onBody("claw", "tip"),
+          meet: variant === "surfaces" ? "surfaces" : "frames",
+          hold: {
+            x: variant === "curved"
+              ? {
+                  type: "held",
+                  value: {
+                    keys: [
+                      { at: atMoment("begin"), value: 0.15 },
+                      { at: atMoment("end"), value: 0.2 },
+                    ],
+                  },
+                }
+              : { type: "held", value: 0.15 },
+            z: { type: "held", value: 0.8598076211353316 },
+            turnY: { type: "held", value: STOP },
+          },
+        },
+      ],
+    });
+    const relIndex = numberOf(relTimed, "pin");
+    const relPart: IAutoMovieResolvedPart = {
+      unknowns: [FINGER],
+      statements: Int32Array.of(relIndex),
+      after: new Int32Array(0),
+    };
+    const relBodies = (neck: number, finger: number): IAutoMovieResolvedPose["bodies"] => [
+      { body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 0, finger, neck), velocity: null, rates: null },
+      ...(variant === "surfaces" ? [{ body: 1, root: BLOCK, values: new Float64Array(0), velocity: null, rates: null }] : []),
+    ];
+    const relStood: IAutoMovieResolvedPose = { bodies: relBodies(0, STOP) };
+    const relSettled: AutoMovieKinematicsPoseSolve.ISolved = {
+      pose: { bodies: [relStood.bodies[0]!] },
+      limits: [],
+      rounds: 4,
+      stopped: "settled",
+      eased: true,
+      answers: [{ statement: relIndex, pair: -1, part: null, outcome: { type: "met", remains: { value: 0, unit: "m" }, by: "samples" } }],
+    };
+    const relBefore: IPosedTarget = {
+      second: 0,
+      statements: [relIndex],
+      open: [FINGER],
+      roots: [],
+      laid: [FINGER],
+      near: { bodies: relBodies(0, 0) },
+      starts: () => "rest",
+      knot: { second: 0, pose: relStood, asked: [relPart], parts: [relSettled] },
+    };
+    const relNext = repeatAnswer(
+      relTimed,
+      {
+        pieces: acceptStaged(layBase(relTimed)).pieces,
+        part: relPart,
+        second: 0.2,
+        near: { bodies: relBodies(35, 0) },
+        starts: () => "rest",
+        solids: null,
+      },
+      [relBefore],
+    );
+    if (variant === "standing") {
+      assert.ok(relNext !== null, "standing frames relation must reuse when only independent neck moves");
+      assert.equal(relNext.rounds, 0);
+      assert.equal(relNext.pose.bodies[0]!.values[2], STOP);
+      assert.equal(relNext.pose.bodies[0]!.values[3], 35);
+    } else {
+      assert.equal(relNext, null, `${variant} relation must invalidate reuse`);
+    }
+  }
 });

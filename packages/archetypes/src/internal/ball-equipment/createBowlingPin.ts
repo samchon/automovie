@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
+import type { AutoMovieArchetypeBowlingPin } from "../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { BOWLING_PIN_FIGURES } from "./BOWLING_PIN_FIGURES";
 import { BOWLING_PIN_MASS } from "./BOWLING_PIN_MASS";

@@ -6,11 +6,13 @@ import type {
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingTrial } from "./IReadingTrial";
+import { admitManner } from "./admitManner";
 import { boundTracks } from "./boundTracks";
 import { boundWays } from "./boundWays";
 import { listStatements } from "./listStatements";
 import { partRelations } from "./partRelations";
 import { readEntries } from "./readEntries";
+import { settleWindings } from "./settleWindings";
 
 /**
  * Read one group of a choice as if it had been taken, without a trace in the reading.
@@ -32,6 +34,16 @@ export function readTrial(
     members: undefined,
     frames: undefined,
     operands: undefined,
+    shared: reading.shared && new Map(reading.shared),
+    open: [...reading.open],
+    openSet: undefined,
+    cycleMembers: undefined,
+    resolvedEdges: undefined,
+    tableRows: undefined,
+    mannerTargets: undefined,
+    pendingManners: new Map(),
+    resolved: undefined,
+    offsetTies: undefined,
     manners: [...reading.manners],
     moments: [...reading.moments],
     durations: [...reading.durations],
@@ -60,12 +72,19 @@ export function readTrial(
       },
     },
   );
+  settleWindings(trial, reading.entries.length);
   partRelations(trial, reading.entries.length);
-  const read: readonly IAutoMovieResolvedStatement[] = readEntries(
+  const read: IAutoMovieResolvedStatement[] = readEntries(
     trial,
     reading.entries.length,
   );
-  boundWays(trial);
+  boundWays(trial, read);
   boundTracks(trial);
+  if (reading.resolved && read.length === trial.numbered.length - reading.numbered.length) {
+    // Trial entries retain the numbers of the enclosing declarations.
+    // Only the suffix belongs to this trial, including its own bounds.
+    trial.resolved = [...reading.resolved, ...read];
+    admitManner.confirm(trial, trial.resolved);
+  }
   return { reading: trial, statements: read };
 }

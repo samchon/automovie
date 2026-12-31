@@ -43,7 +43,7 @@ function lay(
     const length: number = "radius" in piece
       ? (piece.radius * Math.abs(turn) * Math.PI) / 180
       : piece.length;
-    if (!(length > 0))
+    if (length <= 0)
       throw new RangeError("A piece of a path needs a length, or a radius and a turn");
     const laying: ILaidPiece = {
       way,

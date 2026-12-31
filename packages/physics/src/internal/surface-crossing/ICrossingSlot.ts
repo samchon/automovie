@@ -21,6 +21,9 @@ export interface ICrossingSlot {
   /** The frame: its three axes and its origin in the world. */
   readonly place: Float64Array;
 
+  /** Inverse of the current placement, or null for a flat frame. */
+  inverse?: Float64Array | null;
+
   /** Least and greatest corner in the frame of the part. */
   extent: Float64Array;
 
@@ -29,6 +32,9 @@ export interface ICrossingSlot {
 
   /** Whether its box is in the tree of the session, which holds only parts with a triangle. */
   boxed: boolean;
+
+  /** Whether a group change or a wider box can introduce new partners. */
+  search: boolean;
 
   /** The surface as it was last placed, or `null` before. */
   part: ICrossingPart | null;

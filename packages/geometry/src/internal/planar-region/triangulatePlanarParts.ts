@@ -7,7 +7,8 @@ import type {
 
 import type { IRegionCorner } from "./IRegionCorner";
 import { partPlanarRegion } from "./partPlanarRegion";
-import { triangulateAdmittedRegion, triangulateRegion } from "./triangulateRegion";
+import { triangulateAdmittedRegion } from "./triangulateAdmittedRegion";
+import { triangulateRegion } from "./triangulateRegion";
 
 /**
  * Cut a region into triangles, and one whose rings cross into those of each part that they bound.

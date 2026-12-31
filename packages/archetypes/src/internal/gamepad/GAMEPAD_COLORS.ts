@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
+import type { AutoMovieArchetypeGamepad } from "../models/props/instrument/AutoMovieArchetypeGamepad";
 
 /** Authored colors of a controller; none was matched to a product. */
 export const GAMEPAD_COLORS: Readonly<

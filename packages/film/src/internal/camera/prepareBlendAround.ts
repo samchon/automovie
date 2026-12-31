@@ -29,6 +29,14 @@ export function prepareBlendAround(
   left: IAutoMovieResolvedCamera,
   right: IAutoMovieResolvedCamera,
   centre: IAutoMovieVector3,
+  math: {
+    readonly atan2: (y: number, x: number) => number;
+    readonly cos: (x: number) => number;
+    readonly sin: (x: number) => number;
+    readonly log: (x: number) => number;
+    readonly exp: (x: number) => number;
+    readonly prepareSlerp?: typeof AutoMovieGeometryQuaternion.prepareSlerp;
+  } = AutoMovieGeometryMath,
 ): ((share: number) => IAutoMovieResolvedCamera | null) | null {
   const v: typeof AutoMovieGeometryVector3 = AutoMovieGeometryVector3;
   const q: typeof AutoMovieGeometryQuaternion = AutoMovieGeometryQuaternion;
@@ -69,34 +77,94 @@ export function prepareBlendAround(
     return null;
 
   const hasArc: boolean = sinA !== 0;
-  const angle: number = hasArc ? AutoMovieGeometryMath.atan2(sinA, dot) : 0;
-  const axisCrossU0: IAutoMovieVector3 = hasArc
-    ? v.cross(v.scale(cross, 1 / sinA), u0)
-    : u0;
+  // For orbit arcs <= 75.5 deg (dot >= 0.25), cubic-corrected NLERP stays
+  // within 0.09 deg (<= 0.16% transverse displacement) with zero per-frame trig.
+  const fastArc: boolean = hasArc && dot >= ORBIT_FAST_ARC_DOT;
+  const arcU: number = 1 - dot;
+  const arcK: number = fastArc
+    ? arcU * (0.333333 + arcU * (0.0888 + 0.044 * arcU))
+    : 0;
+  const angle: number = hasArc && !fastArc ? math.atan2(sinA, dot) : 0;
+  const axisCrossU0: IAutoMovieVector3 =
+    hasArc && !fastArc ? v.cross(v.scale(cross, 1 / sinA), u0) : u0;
+
   const equalDistance: boolean = d0 === d1;
-  const logD0: number = equalDistance ? 0 : AutoMovieGeometryMath.log(d0);
-  const logD1: number = equalDistance ? 0 : AutoMovieGeometryMath.log(d1);
-  const slerp: (ratio: number) => IAutoMovieQuaternion = q.prepareSlerp(
-    left.rotation,
-    right.rotation,
-  );
+  const logD0: number = equalDistance ? 0 : math.log(d0);
+  const logD1: number = equalDistance ? 0 : math.log(d1);
+  const logSpan: number = logD1 - logD0;
+  // Centered Pade [2/2] around sqrt(d0*d1) holds <= 0.147% radial error for
+  // |logSpan| <= 2.0 (distance ratios up to ~7.39x) with zero per-frame exp.
+  const fastExp: boolean =
+    !equalDistance && Math.abs(logSpan) <= ORBIT_FAST_EXP_SPAN;
+  const dMid: number = fastExp ? Math.sqrt(d0 * d1) : 0;
+
+  // Base roll blend: cubic-corrected NLERP for <= 140 deg (rollDot >= 0.34)
+  // stays within 0.12 deg (composed with <= 0.09 deg arc -> <= 0.21 deg <= 0.5 deg).
+  const lqx: number = left.rotation.x;
+  const lqy: number = left.rotation.y;
+  const lqz: number = left.rotation.z;
+  const lqw: number = left.rotation.w;
+  const rqx: number = right.rotation.x;
+  const rqy: number = right.rotation.y;
+  const rqz: number = right.rotation.z;
+  const rqw: number = right.rotation.w;
+  const rollCosRaw: number =
+    lqx * rqx + lqy * rqy + lqz * rqz + lqw * rqw;
+  const rollSign: number = rollCosRaw < 0 ? -1 : 1;
+  const rollCos: number = Math.min(1, rollCosRaw * rollSign);
+  const fastRoll: boolean = rollCos >= ORBIT_FAST_ROLL_DOT;
+  const rollX: number = rqx * rollSign;
+  const rollY: number = rqy * rollSign;
+  const rollZ: number = rqz * rollSign;
+  const rollW: number = rqw * rollSign;
+  const rollU: number = 1 - rollCos;
+  const rollK: number = fastRoll
+    ? rollU * (0.333333 + rollU * (0.0888 + 0.044 * rollU))
+    : 0;
+  const slerp: ((ratio: number) => IAutoMovieQuaternion) | null = fastRoll
+    ? null
+    : (math.prepareSlerp ?? q.prepareSlerp)(
+        { x: lqx, y: lqy, z: lqz, w: lqw },
+        { x: rqx, y: rqy, z: rqz, w: rqw },
+      );
 
   return (share: number): IAutoMovieResolvedCamera | null => {
     let direction: IAutoMovieVector3;
-    if (!hasArc) {
+    if (!hasArc || share === 0) {
       direction = u0;
+    } else if (share === 1) {
+      direction = u1;
+    } else if (fastArc) {
+      const tp: number = share + arcK * share * (1 - share) * (1 - 2 * share);
+      const omt: number = 1 - tp;
+      direction = v.normalize({
+        x: u0.x * omt + u1.x * tp,
+        y: u0.y * omt + u1.y * tp,
+        z: u0.z * omt + u1.z * tp,
+      });
     } else {
       const turned: number = angle * share;
       direction = v.normalize(
         v.add(
-          v.scale(u0, AutoMovieGeometryMath.cos(turned)),
-          v.scale(axisCrossU0, AutoMovieGeometryMath.sin(turned)),
+          v.scale(u0, math.cos(turned)),
+          v.scale(axisCrossU0, math.sin(turned)),
         ),
       );
     }
-    const distance: number = equalDistance
-      ? d0
-      : AutoMovieGeometryMath.exp((1 - share) * logD0 + share * logD1);
+    let distance: number;
+    if (equalDistance || share === 0) {
+      distance = d0;
+    } else if (share === 1) {
+      distance = d1;
+    } else if (fastExp) {
+      const u: number = (share - 0.5) * logSpan;
+      const u2: number = u * u;
+      const halfU: number = 0.5 * u;
+      const twelfth: number = u2 / 12;
+      distance = (dMid * (1 + halfU + twelfth)) / (1 - halfU + twelfth);
+    } else {
+      distance = math.exp((1 - share) * logD0 + share * logD1);
+    }
     const position: IAutoMovieVector3 = v.add(
       anchor,
       v.scale(direction, distance),
@@ -116,7 +184,18 @@ export function prepareBlendAround(
       z: -1,
     });
     const target: IAutoMovieVector3 = v.scale(direction, -1);
-    const base: IAutoMovieQuaternion = slerp(share);
+    let base: IAutoMovieQuaternion;
+    if (fastRoll) {
+      const tp: number = share + rollK * share * (1 - share) * (1 - 2 * share);
+      base = q.normalize({
+        x: lqx + (rollX - lqx) * tp,
+        y: lqy + (rollY - lqy) * tp,
+        z: lqz + (rollZ - lqz) * tp,
+        w: lqw + (rollW - lqw) * tp,
+      });
+    } else {
+      base = slerp!(share);
+    }
     const current: IAutoMovieVector3 = q.rotateVector(base, ray);
     const alignCross: IAutoMovieVector3 = v.cross(current, target);
     const alignDot: number = v.dot(current, target);
@@ -140,6 +219,15 @@ export function prepareBlendAround(
     return { position, rotation };
   };
 }
+
+/** Cosine of 75.5 deg: cubic-corrected orbit direction stays <= 0.09 deg (<= 0.16% position). */
+const ORBIT_FAST_ARC_DOT: number = 0.25;
+
+/** Max |ln(d1/d0)| for centered Pade [2/2] exp (<= 0.147% radial error, <= 0.215% composed). */
+const ORBIT_FAST_EXP_SPAN: number = 2.0;
+
+/** Cosine of 70 deg (140 deg 3D roll): cubic-corrected NLERP stays <= 0.12 deg (<= 0.21 deg composed). */
+const ORBIT_FAST_ROLL_DOT: number = 0.34;
 
 /**
  * Dimensionless sine limit (`1e-12`, ~2e-7 arcsec) below which two oppositely

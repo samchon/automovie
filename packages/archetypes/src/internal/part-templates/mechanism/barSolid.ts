@@ -3,7 +3,6 @@ import type { PartFinish } from "./PartFinish";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
 import { spanning } from "./spanning";
-import { tubeSolid } from "./tubeSolid";
 
 /**
  * A round bar from the middle of one end to that of the other, the lower one first.
@@ -17,6 +16,11 @@ export function barSolid(
   to: PartPoint,
   options: PartFinish = {},
 ): IPartSolid {
-  const { length, turn } = spanning(from, to);
-  return tubeSolid(material, radii, length, from, { ...options, turn });
+  const end = { outer: radii[0], inner: radii[1] };
+  return {
+    ...options,
+    material,
+    at: [0, 0, 0],
+    shape: { ...spanning(from, to), wall: { from: end, to: end } },
+  };
 }

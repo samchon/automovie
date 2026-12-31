@@ -1,13 +1,15 @@
 import type {
   IAutoMovieRig,
+  IAutoMovieRigJoint,
   IAutoMovieRigLink,
   IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { provePlaced } from "../clearance-measuring/provePlaced";
 import { playStated } from "../test/playStated";
 import type { IAskedPair } from "./IAskedPair";
@@ -212,5 +214,185 @@ describe("placeUnits", (): void => {
     for (const [index, interval] of near.flat().entries())
       for (const border of ["start", "end"] as const)
         assert.ok(Math.abs(far.flat()[index]![border] - interval[border]) <= time);
+  });
+
+  test("placeUnits sweeps only the ancestor closure of queried units across N vs 2N unrelated branches", (): void => {
+    const law: IAskedPair["law"] = { type: "clear", isFirstInside: false, gap: 0.05, slack: 0.001, statement: -1, away: true, yields: null };
+    const measure = (branchCount: number) => {
+      const links: IAutoMovieRigLink[] = [
+        { id: "root", mass: null, solids: [box("root-b", { x: 0.08, y: 0.08, z: 0.08 })] },
+        { id: "arm", mass: null, solids: [box("tip", { x: 0.15, y: 0.05, z: 0.05 }, { x: 1.6, y: 0, z: 0 })] },
+      ];
+      const joints: IAutoMovieRigJoint[] = [
+        {
+          id: "shoulder",
+          parent: "root",
+          child: "arm",
+          frame: { position: { x: 0, y: 0.2, z: 0 }, rotation: still },
+          motion: { type: "axes", axes: [{ id: "yaw", motion: "turn", direction: { x: 0, y: 1, z: 0 }, rest: 0, range: { least: -180, most: 180 } }] },
+        },
+      ];
+      const values: Record<string, readonly number[]> = { shoulder: [-20, 40] };
+      for (let b: number = 0; b < branchCount; ++b) {
+        links.push({ id: `extra-${b}`, mass: null, solids: [box(`eb-${b}`, { x: 0.05, y: 0.05, z: 0.05 })] });
+        joints.push({
+          id: `extra-j-${b}`,
+          parent: "root",
+          child: `extra-${b}`,
+          frame: { position: { x: 0, y: 0.4 + b * 0.1, z: 0 }, rotation: still },
+          motion: { type: "axes", axes: [{ id: "spin", motion: "turn", direction: { x: 0, y: 1, z: 0 }, rest: 0, range: { least: -180, most: 180 } }] },
+        });
+        values[`extra-j-${b}`] = [0, 30 + b * 5];
+      }
+      const rig: IAutoMovieRig = { type: "rig", id: `multi-${branchCount}`, materials: [{ id: "steel" }], sites: [], links, joints };
+      const motion = playStated({
+        end: 1,
+        statements: [],
+        bodies: [
+          { id: "machine", rig, place: [0, 0, [0, 1]], values },
+          { id: "post", rig: rigOf("post", false), place: [1.6, 0.2, 0.5] },
+        ],
+      }).motion;
+      const allUnits = unitsOf(motion);
+      const queriedUnits = allUnits.filter(({ body, link }) => (body === 0 && link === 1) || body === 1);
+      let activeLinksSwept: number = 0;
+      const orig = AutoMovieKinematicsTreeSweep.sweep;
+      const spy = vi.spyOn(AutoMovieKinematicsTreeSweep, "sweep").mockImplementation((props) => {
+        const out = orig(props);
+        if (out.success) {
+          const { frames } = out.value;
+          for (let l: number = 0; l < props.rig.links.length; ++l)
+            if (!Number.isNaN(frames[7 * l]!)) ++activeLinksSwept;
+        }
+        return out;
+      });
+      try {
+        const placed = placeUnits(motion, queriedUnits, motion.interval);
+        const [proven] = provePlaced(placed, [{ a: 0, b: 1, law }], motion.interval, 0.001);
+        return { proven: proven!, activeLinksSwept, knots: placed.knots?.length ?? 0 };
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    const n4 = measure(4);
+    const n8 = measure(8);
+    assert.deepEqual(n8.proven, n4.proven);
+    assert.equal(n8.knots, n4.knots);
+    assert.equal(n8.activeLinksSwept, n4.activeLinksSwept);
+  });
+
+  test("a continuous V-shaped velocity jump through placeUnits -> provePlaced witnesses the crossing without zero-sag pruning (finding 1)", (): void => {
+    // Exact clearance-invariance.md control: sphere of radius 1/8 with centre
+    // Y(t) = 1/16 + |t - 1/2| / 2 over [0, 1] above level ground at y = 0,
+    // gap = 1/64, slack = 1/1024. Continuous position (no break), sharp velocity
+    // jump at t = 0.5 (-1/2 -> +1/2 m/s), so placeUnits fills bend with Infinity
+    // across 0.5 while both halves [0, 0.5] and [0.5, 1] stay finite.
+    // Surface distance at t = 0.5 is 1/16 - 1/8 = -1/16 m, while endpoints clear at +3/16 m.
+    const sphereRig: IAutoMovieRig = {
+      type: "rig",
+      id: "v-sphere",
+      materials: [{ id: "steel" }],
+      sites: [],
+      links: [
+        { id: "base", mass: null, solids: [] },
+        {
+          id: "ball",
+          mass: null,
+          solids: [{ kind: "sphere", id: "ball-solid", material: "steel", radius: 1 / 8, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+        },
+      ],
+      joints: [
+        {
+          id: "rail",
+          parent: "base",
+          child: "ball",
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+          motion: {
+            type: "axes",
+            axes: [{ id: "slide", motion: "slide", direction: { x: 0, y: 1, z: 0 }, rest: 0, range: { least: -1, most: 1 } }],
+          },
+        },
+      ],
+    };
+    const groundRig: IAutoMovieRig = {
+      type: "rig",
+      id: "v-ground",
+      materials: [{ id: "steel" }],
+      sites: [],
+      links: [
+        {
+          id: "ground",
+          mass: null,
+          solids: [
+            {
+              kind: "terrain",
+              id: "level-ground",
+              material: "steel",
+              ground: {
+                kind: "ground",
+                spaceId: "yard",
+                surfaceId: "level",
+                key: "level",
+                rule: { kind: "constant", value: 0 },
+                holes: [],
+                boundary: [{ x: -2, z: -2 }, { x: 2, z: -2 }, { x: 2, z: 2 }, { x: -2, z: 2 }],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const baseMotion = playStated({
+      end: 1,
+      statements: [],
+      bodies: [
+        { id: "slider", rig: sphereRig, place: [0, 0, 0], values: { rail: [5 / 16, 5 / 16] } },
+        { id: "floor", rig: groundRig, fixed: true, place: [0, 0, 0] },
+      ],
+    }).motion;
+    const vCurve: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 0.5, 1),
+      coefficients: Float64Array.of(
+        5 / 16, -0.5, 0, 0,
+        1 / 16, 0.5, 0, 0,
+      ),
+    };
+    const motion = withCurve(baseMotion, vCurve);
+    const units = unitsOf(motion);
+    const placed = placeUnits(motion, units, { start: 0, end: 1 });
+    // Continuous position across t = 0.5 (no break), infinite bend across 0.5, finite rates on each half.
+    assert.equal(placed.breaks.length, 0);
+    const probeWhole = new Float64Array(4 * placed.bodies.links.length);
+    placed.bend(0, 1, probeWhole);
+    assert.ok(probeWhole.every((v) => v === Infinity), "expected Infinity bend across velocity jump");
+    const probeLeft = new Float64Array(4 * placed.bodies.links.length);
+    const probeRight = new Float64Array(4 * placed.bodies.links.length);
+    placed.bend(0, 0.5, probeLeft);
+    placed.bend(0.5, 1, probeRight);
+    assert.ok(probeLeft.every((v) => Number.isFinite(v)), "expected finite bend on [0, 0.5]");
+    assert.ok(probeRight.every((v) => Number.isFinite(v)), "expected finite bend on [0.5, 1]");
+    const law: IAskedPair["law"] = {
+      type: "clear",
+      isFirstInside: false,
+      gap: 1 / 64,
+      slack: 1 / 1024,
+      statement: -1,
+      away: true,
+      yields: null,
+    };
+    const [proven] = provePlaced(placed, [{ a: 0, b: 1, law }], { start: 0, end: 1 }, 1 / 1024);
+    assert.ok(proven !== undefined);
+    assert.deepEqual(proven.open, []);
+    assert.equal(proven.breaches.length, 1);
+    assert.ok(
+      Math.abs(proven.breaches[0]!.least - (-1 / 16)) <= 1 / 1024 + 1e-12,
+      `expected witnessed -1/16 m at 0.5 s, got ${proven.breaches[0]!.least}`,
+    );
+    assert.ok(
+      Math.abs(proven.breaches[0]!.worst - 0.5) <= 1 / 512,
+      `expected worst near 0.5 s, got ${proven.breaches[0]!.worst}`,
+    );
   });
 });

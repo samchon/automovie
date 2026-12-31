@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
+import type { AutoMovieArchetypeStartingGate } from "../models/sport/field/AutoMovieArchetypeStartingGate";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -40,7 +40,7 @@ export function declareStartingGate(
   const clear = difference(pitch, partition);
   const leafWidth = scaled(0.5, clear);
   const beam = sum(scaled(stalls, pitch), partition);
-  const more = stalls + 1;
+  const more = sum<Dimension>(stalls, 1);
   const middle = ({
     operator: "*",
     left: { dimension: "depth" },

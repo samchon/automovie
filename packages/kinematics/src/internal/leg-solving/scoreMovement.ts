@@ -9,6 +9,7 @@ import { fillCells } from "../least-work/fillCells";
 import { isRateLimit } from "../schedule-setting/isRateLimit";
 import { addressKey } from "../staging-reading/addressKey";
 import type { IMovementScore } from "./IMovementScore";
+import { compareScores } from "./compareScores";
 
 /**
  * Tell how well a movement meets what is asked, as numbers that can be compared.
@@ -23,15 +24,30 @@ import type { IMovementScore } from "./IMovementScore";
  * Nothing bounds how near the pair has come, so losing the reading is never better than any distance
  * that was read. Two pairs can share an opponent, so each reading counts by itself.
  *
+ * Beside another score the ranks are read from the strongest one on. Where all stronger ones are alike, a miss above
+ * the greatest one of the other score makes this movement worse, whatever else it misses. The answer then ends with
+ * that rank. `compareScores` says of it what it would say of the whole score, but it is no score to compare others with.
+ *
  * @param checked What the check of the movement has found.
  * @param isCounted Which misses count. Absent, all of them do.
+ * @param against Score of another movement. A score that is as good or better is always whole.
  */
 export function scoreMovement(
   { statements }: Pick<IAutoMovieResolvedStaging, "statements">,
   { answers }: Pick<AutoMovieKinematicsBaseChecking.IChecked, "answers">,
   isCounted: (miss: IMissed) => boolean = () => true,
+  against?: IMovementScore,
 ): IMovementScore {
-  const found: Map<AutoMovieStagingRank, number[]> = new Map();
+  /** The cells of each miss by its rank. They are read when their rank is. */
+  const found: Map<AutoMovieStagingRank, (() => Float64Array)[]> = new Map();
+  const add = (miss: IMissed, cells: () => Float64Array): void => {
+    if (!isCounted(miss)) return;
+    const rank: AutoMovieStagingRank | null = rankOf(statements, miss);
+    if (rank === null) return;
+    const own = found.get(rank);
+    if (own === undefined) found.set(rank, [cells]);
+    else own.push(cells);
+  };
   /** Numbers of the statements by their address, made for the first reading that is missing. */
   let numbers: ReadonlyMap<string, number> | undefined;
   for (const { untested } of answers.clearances)
@@ -40,37 +56,41 @@ export function scoreMovement(
         ? (numbers ??= new Map(statements.map(({ address }, number) => [addressKey(address), number])))
             .get(addressKey(of.statement)) ?? -1
         : -1;
-      if (!isCounted({ of, statement })) continue;
-      const rank: AutoMovieStagingRank | null = rankOf(statements, { of, statement });
-      if (rank === null) continue;
-      let own = found.get(rank);
-      if (own === undefined) found.set(rank, own = []);
-      for (const weight of fillCells(interval, () => Infinity).weights)
-        own.push(weight);
+      add({ of, statement }, () => fillCells(interval, () => Infinity).weights);
     }
   for (
     const list of
     [answers.requirements, answers.supports, answers.clearances]
   )
     for (const { violations } of list)
-      for (const miss of violations) {
-        if (!isCounted(miss)) continue;
-        const rank: AutoMovieStagingRank | null = rankOf(statements, miss);
-        if (rank === null) continue;
+      for (const miss of violations)
+        add(miss, () => miss.cells.weights);
+
+  const score: IMovementScore.IRank[] = [];
+  /** Whether both movements miss the same in every rank that was read. */
+  let isEven: boolean = against !== undefined;
+  for (const rank of [...found.keys()].sort((a, b) => (a < b ? -1 : 1))) {
+    const other: IMovementScore.IRank | undefined = isEven ? against![score.length] : undefined;
+    if (other !== undefined && other.rank < rank) isEven = false;
+    /** The greatest miss with which this movement can still be as good. */
+    const most: number = !isEven ? Infinity : other?.rank === rank ? other.misses[0]! : 0;
+    const misses: number[] = [];
+    for (const cells of found.get(rank)!)
+      for (const weight of cells()) {
         // A cell is allowed to miss by its tolerance.
-        let own = found.get(rank);
-        for (const weight of miss.cells.weights) {
-          if (!(weight > 1)) continue;
-          if (own === undefined) found.set(rank, own = []);
-          own.push(Math.ceil(weight));
-        }
+        if (weight <= 1) continue;
+        const miss: number = Math.ceil(weight);
+        if (miss > most) return [...score, { rank, misses: [miss] }];
+        misses.push(miss);
       }
-  return Array.from(found, ([rank, misses]): IMovementScore.IRank => ({ rank, misses: misses.sort((
-    a,
-    b,
-  ) => (a < b ? 1 : a > b ? -1 : 0)) })).sort(
-    (a, b) => (a.rank < b.rank ? -1 : 1),
-  );
+    if (misses.length === 0) continue;
+    score.push({ rank, misses: misses.sort((a, b) => (a < b ? 1 : a > b ? -1 : 0)) });
+    if (!isEven) continue;
+    const order: number = compareScores(score.slice(-1), [other!]);
+    if (order > 0) return score;
+    isEven = order === 0;
+  }
+  return score;
 }
 
 /** What is not met, or not known to be met. */

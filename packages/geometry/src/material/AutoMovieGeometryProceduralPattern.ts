@@ -3,8 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { proceduralFrame } from "../internal/procedural-material/proceduralFrame";
-import type { AutoMovieGeometryMaterial } from "./AutoMovieGeometryMaterial";
+import { createProceduralFractal } from "../internal/procedural-material/createProceduralFractal";
+import { createProceduralJoints } from "../internal/procedural-material/createProceduralJoints";
+import { createProceduralRings } from "../internal/procedural-material/createProceduralRings";
+import { createProceduralWeave } from "../internal/procedural-material/createProceduralWeave";
 
 /**
  * Common procedural patterns written as nodes.
@@ -20,11 +22,7 @@ export namespace AutoMovieGeometryProceduralPattern {
    * 100 along the brushing direction gives brushed metal.
    */
   export function fractal(props: IFractalProps): IAutoMovieProceduralPattern {
-    return centred({
-      type: "noise",
-      ...octaves(props),
-      at: props.stretch === undefined ? space(1) : stretched(props.stretch),
-    });
+    return createProceduralFractal(props);
   }
 
   /**
@@ -33,23 +31,7 @@ export namespace AutoMovieGeometryProceduralPattern {
    * share of 0.25 gives rough stones.
    */
   export function joints(props: IJointsProps): IAutoMovieProceduralPattern {
-    const { share }: IJointsProps = props;
-    function distance(nearest: 1 | 2): IAutoMovieProceduralPattern {
-      return { type: "cells", at: space(1), layer: props.layer, nearest };
-    }
-    return {
-      type: "sum",
-      of: [
-        product(
-          constant(1 - share),
-          clamped({
-            type: "sum",
-            of: [distance(2), product(constant(-1), distance(1))],
-          }),
-        ),
-        product(constant(share), fractal({ ...props, layer: props.layer + 1 })),
-      ],
-    };
+    return createProceduralJoints(props);
   }
 
   /**
@@ -58,38 +40,7 @@ export namespace AutoMovieGeometryProceduralPattern {
    * grain along the axis.
    */
   export function rings(props: IRingsProps): IAutoMovieProceduralPattern {
-    const frame: AutoMovieGeometryMaterial.IProceduralFrame = proceduralFrame(
-      props.axis,
-    );
-    const radius: IAutoMovieProceduralPattern = {
-      type: "sum",
-      of: [
-        {
-          type: "length",
-          of: [coordinate(frame.across, 1), coordinate(frame.normal, 1)],
-        },
-        product(constant(props.amplitude), {
-          type: "noise",
-          ...octaves(props),
-          at: space(1 / props.wander),
-        }),
-      ],
-    };
-
-    // The cosine of a turn per ring, from its valley on the line.
-    return {
-      type: "sum",
-      of: [
-        constant(0.5),
-        product(constant(-0.5), {
-          type: "sine",
-          of: {
-            type: "sum",
-            of: [product(constant(2 * Math.PI), radius), constant(Math.PI / 2)],
-          },
-        }),
-      ],
-    };
+    return createProceduralRings(props);
   }
 
   /**
@@ -103,76 +54,7 @@ export namespace AutoMovieGeometryProceduralPattern {
    * weaves in its own plane.
    */
   export function weave(props: IWeaveProps): IAutoMovieProceduralPattern {
-    const frame: AutoMovieGeometryMaterial.IProceduralFrame = proceduralFrame(
-      props.axis,
-    );
-    const along: IAutoMovieProceduralPattern = coordinate(frame.along, 1);
-    const across: IAutoMovieProceduralPattern = coordinate(frame.across, 1);
-
-    // One thread system: `position` counts its threads and `run` follows one.
-    function threads(
-      position: IAutoMovieProceduralPattern,
-      run: IAutoMovieProceduralPattern,
-      side: number,
-      layer: number,
-    ): IAutoMovieProceduralPattern {
-      const index: IAutoMovieProceduralPattern = {
-        type: "floor",
-        of: position,
-      };
-      const profile: IAutoMovieProceduralPattern = {
-        type: "sine",
-        of: product(constant(Math.PI), {
-          type: "sum",
-          of: [position, product(constant(-1), index)],
-        }),
-      };
-
-      // One on even threads and minus one on odd ones.
-      const parity: IAutoMovieProceduralPattern = {
-        type: "sum",
-        of: [
-          constant(1),
-          product(constant(-2), index),
-          product(constant(4), {
-            type: "floor",
-            of: product(constant(0.5), index),
-          }),
-        ],
-      };
-      return product(
-        profile,
-        profile,
-        {
-          type: "sum",
-          of: [
-            constant(0.5),
-            product(constant(0.5 * side), parity, {
-              type: "sine",
-              of: product(constant(Math.PI), run),
-            }),
-          ],
-        },
-        {
-          type: "sum",
-          of: [
-            constant(1 - props.jitter),
-            product(constant(props.jitter), {
-              type: "random",
-              at: { x: index, y: constant(0), z: constant(0) },
-              layer,
-            }),
-          ],
-        },
-      );
-    }
-    return {
-      type: "maximum",
-      of: [
-        threads(across, along, 1, props.layer),
-        threads(along, across, -1, props.layer + 1),
-      ],
-    };
+    return createProceduralWeave(props);
   }
 
   /** Blotches, stretched along a direction when `stretch` is stated. */
@@ -245,74 +127,5 @@ export namespace AutoMovieGeometryProceduralPattern {
      * @type uint32
      */
     layer: number;
-  }
-
-  function octaves(
-    props: IAutoMovieProceduralPattern.IFractal,
-  ): IAutoMovieProceduralPattern.IFractal {
-    return {
-      layer: props.layer,
-      octaves: props.octaves,
-      lacunarity: props.lacunarity,
-      gain: props.gain,
-    };
-  }
-
-  function constant(value: number): IAutoMovieProceduralPattern {
-    return { type: "constant", value };
-  }
-
-  function product(
-    ...of: IAutoMovieProceduralPattern[]
-  ): IAutoMovieProceduralPattern {
-    return { type: "product", of };
-  }
-
-  function coordinate(
-    axis: readonly [number, number, number],
-    factor: number,
-  ): IAutoMovieProceduralPattern {
-    return {
-      type: "coordinate",
-      direction: {
-        x: factor * axis[0],
-        y: factor * axis[1],
-        z: factor * axis[2],
-      },
-    };
-  }
-
-  function space(factor: number): IAutoMovieProceduralPattern.IPlace {
-    return {
-      x: coordinate([1, 0, 0], factor),
-      y: coordinate([0, 1, 0], factor),
-      z: coordinate([0, 0, 1], factor),
-    };
-  }
-
-  function stretched(props: IStretch): IAutoMovieProceduralPattern.IPlace {
-    const frame: AutoMovieGeometryMaterial.IProceduralFrame = proceduralFrame(
-      props.axis,
-    );
-    return {
-      x: coordinate(frame.along, 1),
-      y: coordinate(frame.across, props.ratio),
-      z: coordinate(frame.normal, props.ratio),
-    };
-  }
-
-  function centred(
-    noise: IAutoMovieProceduralPattern,
-  ): IAutoMovieProceduralPattern {
-    return { type: "sum", of: [constant(0.5), product(constant(0.5), noise)] };
-  }
-
-  function clamped(
-    value: IAutoMovieProceduralPattern,
-  ): IAutoMovieProceduralPattern {
-    return {
-      type: "minimum",
-      of: [constant(1), { type: "maximum", of: [constant(0), value] }],
-    };
   }
 }

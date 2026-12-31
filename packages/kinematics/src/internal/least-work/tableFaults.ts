@@ -1,13 +1,14 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations,
 } from "@automovie/geometry";
 
 import { rowPlane } from "../staging-reporting/rowPlane";
 import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
-import { firstTableRow } from "./firstTableRow";
+import { isInsideTable } from "./isInsideTable";
+import { isolateTableBorders } from "./isolateTableBorders";
 import { planeFaults } from "./planeFaults";
 import { restartCubic } from "./restartCubic";
 import { tableCubic } from "./tableCubic";
@@ -25,51 +26,55 @@ import { tableCubic } from "./tableCubic";
  * @param column Which number of a row the coordinate is compared with.
  * @param bounds Bounds of the coordinate less the value of the table.
  * @param repeats Whether the two-column table repeats modulo its span.
+ * @param preparedBorders Optional immutable row crossings already isolated for `(other, seconds, rows, width)`.
  */
 export function tableFaults(
-  { start, seconds, curves: [own, other] }: IJointStretch,
+  stretch: IJointStretch,
   rows: Float64Array,
   width: number,
   column: number,
   bounds: ICubicBounds,
   repeats: boolean = false,
+  preparedBorders?: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[],
 ): IFault[] {
-  const origin: number = other![0]!;
-  const local = Float64Array.of(0, other![1]!, other![2]!, other![3]!);
-  const { min, max } = Cubic.cubicHullBounds(local, 0, seconds);
+  const { start, seconds, curves: [own, other] } = stretch;
   if (!repeats) {
-    const borders: Polynomial.IGridRoot[] = [];
-    for (let row = firstTableRow(rows, width, origin, min); row < rows.length; row += width) {
-      const level: number = rows[row]!;
-      if (level - origin > max) break;
-      borders.push(...Polynomial.encloseCubicLevel(other!, seconds, level).interior);
-    }
+    if (isInsideTable(stretch, rows, width, column, bounds)) return [];
+    const borders: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] =
+      preparedBorders ?? isolateTableBorders(other!, seconds, rows, width);
     return planeFaults(start, seconds, borders, (from, inside) => {
       const follower = tableCubic(other!, from, inside, rows, width, column);
       return restartCubic(own!, from).map((value, power) => value - follower[power]!);
     }, bounds);
   }
+  const origin: number = other![0]!;
+  const o1: number = other![1]!;
+  const o2: number = other![2]!;
+  const o3: number = other![3]!;
+  const isOtherConstant: boolean = o1 === 0 && o2 === 0 && o3 === 0;
+  const { min, max } = isOtherConstant
+    ? { min: 0, max: 0 }
+    : AutoMovieGeometryCubicPieceOperations.cubicHullBounds(Float64Array.of(0, o1, o2, o3), 0, seconds);
   const last: number = rows.length - width;
   const firstX: number = rows[0]!;
   const round: number = rows[last]! - firstX;
   const gain: number = rows[last + column]! - rows[column]!;
   const fromTurn: number = Math.floor((origin + min - firstX) / round);
   const toTurn: number = Math.floor((origin + max - firstX) / round);
-  const borders: Polynomial.IGridRoot[] = [];
-  for (let turn: number = fromTurn; turn <= toTurn + 1; ++turn) {
-    const rowLimit: number = turn <= toTurn ? last : width;
-    for (let row: number = 0; row < rowLimit; row += width) {
-      const level: number = rows[row]! + turn * round;
-      const offset: number = level - origin;
-      if (offset < min) continue;
-      if (offset > max) break;
-      borders.push(...Polynomial.encloseCubicLevel(other!, seconds, level).interior);
+  const borders: AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] = [];
+  if (!isOtherConstant) {
+    for (let turn: number = fromTurn; turn <= toTurn + 1; ++turn) {
+      const rowLimit: number = turn <= toTurn ? last : width;
+      for (let row: number = 0; row < rowLimit; row += width) {
+        const level: number = rows[row]! + turn * round;
+        const offset: number = level - origin;
+        if (offset < min) continue;
+        if (offset > max) break;
+        borders.push(...AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(other!, seconds, level).interior);
+      }
     }
   }
   const begin: number = origin;
-  const o1: number = other![1]!;
-  const o2: number = other![2]!;
-  const o3: number = other![3]!;
   return planeFaults(start, seconds, borders, (from, inside) => {
     const curve = restartCubic(other!, from);
     const moved = from * (o1 + from * (o2 + from * o3));

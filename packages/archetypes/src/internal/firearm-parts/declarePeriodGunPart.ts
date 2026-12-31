@@ -40,31 +40,31 @@ export function declarePeriodGunPart(
   },
   build: IStagePeriodGunPartBuild,
   lock: IPropPieces,
-  channel?: { readonly radius: number; readonly below: number },
+  channel?: { readonly radius: Measure; readonly below: Measure },
 ): IAutoMoviePartAssembly {
   const { length, barrel, depth, width } = size;
   const { butt, wristRadius, wristDrop, foreDrop } = build;
   const wood = { matter: "wood" } as const;
   const breech: Measure = less(length, barrel);
-  const wrist: number = build.pull - build.handRoom;
+  const wrist: Measure = less(build.pull, build.handRoom);
   const middle: Measure = less(build.comb, times(0.5, depth));
   // The fore-stock's upper face lies in the barrel's wall, clear of its bore.
-  const bed: number = -0.5 * (build.radius + 0.5 * build.bore);
+  const bed: Measure = times(-0.5, plus(build.radius, times(0.5, build.bore)));
   const reach: Measure = less(barrel, build.foreShort);
   const foreWidth: Measure = times(build.foreWidth, width);
-  const fore = (from: number, to: number, wide: Measure, x: Measure): IObjectPart.IPiece =>
-    boxPiece([wide, to - from, reach], {
+  const fore = (from: Measure, to: Measure, wide: Measure, x: Measure): IObjectPart.IPiece =>
+    boxPiece([wide, less(to, from), reach], {
       ...wood,
-      at: [x, 0.5 * (from + to), plus(breech, times(0.5, reach))],
+      at: [x, times(0.5, plus(from, to)), plus(breech, times(0.5, reach))],
     });
-  const cheek = (side: 1 | -1, radius: number, floor: number): IObjectPart.IPiece =>
+  const cheek = (side: 1 | -1, radius: Measure, floor: Measure): IObjectPart.IPiece =>
     fore(
       floor,
       bed,
       less(times(0.5, foreWidth), radius),
-      times(0.5 * side, plus(times(0.5, foreWidth), radius)),
+      times(times(0.5, side), plus(times(0.5, foreWidth), radius)),
     );
-  const floor: number = channel === undefined ? bed : -channel.below - channel.radius;
+  const floor: Measure = channel === undefined ? bed : less(times(-1, channel.below), channel.radius);
   const tube = boredBarrel({
     calibre: build.bore,
     radius: build.radius,
@@ -74,7 +74,7 @@ export function declarePeriodGunPart(
     z: breech,
   });
   const trigger = gunTrigger(
-    { y: -build.triggerDrop, z: build.pull },
+    { y: times(-1, build.triggerDrop), z: build.pull },
     build.triggerTravel,
     build.trigger,
   );
@@ -83,22 +83,22 @@ export function declarePeriodGunPart(
   const pieces: Readonly<Record<string, IObjectPart.IPiece>> = {
     butt: boxPiece([width, depth, butt], {
       ...wood,
-      at: [0, middle, 0.5 * butt],
+      at: [0, middle, times(0.5, butt)],
       bevel: times(build.chamfer, width),
     }),
     stock: taperedStock(
       { y: middle, z: butt, width, height: depth, cut: times(build.chamfer, width) },
       {
-        y: -wristDrop,
+        y: times(-1, wristDrop),
         z: wrist,
-        width: 2 * wristRadius,
-        height: 2 * wristRadius,
-        cut: 0.5 * wristRadius,
+        width: times(2, wristRadius),
+        height: times(2, wristRadius),
+        cut: times(0.5, wristRadius),
       },
       wood,
     ),
-    wrist: rodBetween(wristRadius, [0, -wristDrop, wrist], [0, -0.5 * wristDrop, breech], wood),
-    "fore-stock": fore(-foreDrop, floor, foreWidth, 0),
+    wrist: rodBetween(wristRadius, [0, times(-1, wristDrop), wrist], [0, times(-0.5, wristDrop), breech], wood),
+    "fore-stock": fore(times(-1, foreDrop), floor, foreWidth, 0),
     ...(channel !== undefined
       ? {
           "fore-left": cheek(1, channel.radius, floor),
@@ -117,7 +117,7 @@ export function declarePeriodGunPart(
       ...trigger.sites,
       ...lock.sites,
       grip: bodyGrip(
-        [0, -0.75 * wristDrop - build.gripDrop, times(0.5, plus(wrist, breech))],
+        [0, less(times(-0.75, wristDrop), build.gripDrop), times(0.5, plus(wrist, breech))],
         "y-z",
         build.gripLength,
         wristRadius,
@@ -125,10 +125,10 @@ export function declarePeriodGunPart(
       ),
       foreEnd: {
         ...bodyGrip(
-          [0, 0.5 * (bed - foreDrop), plus(breech, hold)],
+          [0, times(0.5, less(bed, foreDrop)), plus(breech, hold)],
           "z-y",
           times(2, least(hold, less(reach, hold))),
-          0.5 * build.foreHold,
+          times(0.5, build.foreHold),
           wood,
         ),
         holds: { turnX: { type: "open" } },
@@ -147,12 +147,12 @@ export function declarePeriodGunPart(
       },
       // The swivels hang under the fore-stock's front and the butt's toe.
       slingFront: {
-        at: [0, -foreDrop, less(plus(breech, reach), build.slingBack)],
+        at: [0, times(-1, foreDrop), less(plus(breech, reach), build.slingBack)],
         turn: OBJECT_TURNS.X_TO_POS_Z_DOWN,
         surface: { type: "point" },
       },
       slingRear: {
-        at: [0, less(build.comb, depth), 0.5 * butt],
+        at: [0, less(build.comb, depth), times(0.5, butt)],
         turn: OBJECT_TURNS.X_TO_POS_Z_DOWN,
         surface: { type: "point" },
       },

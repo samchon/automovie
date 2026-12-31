@@ -20,7 +20,8 @@ export function searchShortestPaths(
   const distances: Float64Array<ArrayBuffer> = (
     props.distances ?? new Float64Array(props.count)
   ).fill(Infinity);
-  const open: IIndexMinHeap = createIndexMinHeap();
+  if (!props.sources.length) return distances;
+  const open: IIndexMinHeap = createIndexMinHeap(new Uint32Array(props.count));
   for (const source of props.sources)
     if (source.distance < distances[source.node]!) {
       distances[source.node] = source.distance;
@@ -40,9 +41,6 @@ export function searchShortestPaths(
     before = open.key();
     from = open.pop();
 
-    // A shorter path reached the node after this one was queued, and that
-    // path has already been followed.
-    if (before > distances[from]!) continue;
     settled?.(from);
     edges(from, offer);
   }

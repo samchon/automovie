@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeMovingWalkway } from "../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { noted } from "../authored-measures/noted";
 import { MOVING_WALKWAY_KONE_SOURCE } from "./MOVING_WALKWAY_KONE_SOURCE";
 

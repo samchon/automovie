@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
+import type { AutoMovieArchetypeStartingGate } from "../models/sport/field/AutoMovieArchetypeStartingGate";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { countLimit } from "../authored-measures/countLimit";

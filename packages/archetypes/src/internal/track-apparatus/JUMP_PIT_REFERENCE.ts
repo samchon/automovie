@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
+import type { AutoMovieArchetypeJumpPit } from "../models/sport/field/AutoMovieArchetypeJumpPit";
 
 /**
  * What a jump pit measures where its author says nothing, metres, by event: the

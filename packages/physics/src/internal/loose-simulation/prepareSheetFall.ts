@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPriorityQueueOperations as Queue } from "@automovie/geometry";
+import { AutoMovieGeometryPriorityQueueOperations } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 
 /**
@@ -31,24 +31,42 @@ export function prepareSheetFall(
 ) => boolean {
   const pull: number = longOf(...gravity);
   const [dx, dy, dz]: readonly number[] = gravity.map((value) => value / pull);
-  const sides: readonly { readonly a: number; readonly b: number; readonly long: number }[] = [
-    ...Array.from(triangles, (point, corner) => {
-      const next: number = corner % 3 === 2 ? corner - 2 : corner + 1;
-      const [p, q]: [number, number] = [3 * point, 3 * triangles[next]!];
-      return {
-        a: nodes[point]!, b: nodes[triangles[next]!]!,
-        long: flat
-          ? longOf(flat[2 * corner]! - flat[2 * next]!, flat[2 * corner + 1]! - flat[2 * next + 1]!, 0)
-          : longOf(rest[p]! - rest[q]!, rest[p + 1]! - rest[q + 1]!, rest[p + 2]! - rest[q + 2]!),
-      };
-    }),
-    ...links,
-  ];
   const nodeCount: number = weights.length;
+  // Deduplicate undirected edges (min, max), keeping the smaller rest length for conservative stretch and shortest paths.
+  const edgeMap: Map<number, number> = new Map();
+  const sides: { a: number; b: number; long: number }[] = [];
+  function addSide(u: number, v: number, long: number): void {
+    if (u === v) return;
+    const lo: number = u < v ? u : v;
+    const hi: number = u < v ? v : u;
+    const key: number = lo * nodeCount + hi;
+    const existing: number | undefined = edgeMap.get(key);
+    if (existing !== undefined) {
+      if (long < sides[existing]!.long) sides[existing]!.long = long;
+      return;
+    }
+    edgeMap.set(key, sides.length);
+    sides.push({ a: lo, b: hi, long });
+  }
+  for (let corner: number = 0; corner < triangles.length; ++corner) {
+    const point: number = triangles[corner]!;
+    const next: number = corner % 3 === 2 ? corner - 2 : corner + 1;
+    const other: number = triangles[next]!;
+    const p: number = 3 * point;
+    const q: number = 3 * other;
+    const long: number = flat
+      ? longOf(flat[2 * corner]! - flat[2 * next]!, flat[2 * corner + 1]! - flat[2 * next + 1]!, 0)
+      : longOf(rest[p]! - rest[q]!, rest[p + 1]! - rest[q + 1]!, rest[p + 2]! - rest[q + 2]!);
+    addSide(nodes[point]!, nodes[other]!, long);
+  }
+  for (let i: number = 0; i < links.length; ++i) {
+    const { a, b, long } = links[i]!;
+    addSide(a, b, long);
+  }
   const neighborLists: number[][] = Array.from({ length: nodeCount }, () => []);
   const lengthLists: number[][] = Array.from({ length: nodeCount }, () => []);
-  for (const { a, b, long } of sides) {
-    if (a === b) continue;
+  for (let i: number = 0; i < sides.length; ++i) {
+    const { a, b, long } = sides[i]!;
     neighborLists[a]!.push(b);
     lengthLists[a]!.push(long);
     neighborLists[b]!.push(a);
@@ -58,7 +76,7 @@ export function prepareSheetFall(
   const parts: { readonly own: readonly number[]; readonly reach: number }[] = [];
   const ways: Float64Array = new Float64Array(nodeCount).fill(Infinity);
   const known: Uint8Array = new Uint8Array(nodeCount);
-  const heap = Queue.createBinaryMinHeap<{ readonly node: number; readonly distance: number }>(
+  const heap = AutoMovieGeometryPriorityQueueOperations.createBinaryMinHeap<{ readonly node: number; readonly distance: number }>(
     (a, b) => a.distance < b.distance || (a.distance === b.distance && a.node < b.node),
   );
   for (let first: number = 0; first < nodeCount; ++first) {

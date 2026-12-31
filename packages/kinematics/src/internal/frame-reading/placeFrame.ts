@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
-  AutoMovieGeometryFrameRuleOperations as Rule,
+  AutoMovieGeometryFrameRuleOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -35,7 +35,7 @@ export function placeFrame(
   scene: IFrameScene,
   frame: IAutoMovieResolvedFrame,
   velocityOnly: boolean = false,
-): IAutoMovieStagingResult<Rule.IFramePlace> {
+): IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> {
   const give = (
     velocity: Required<IAutoMovieStagingVelocity> | null,
   ): Float64Array | null => velocity && Float64Array.of(
@@ -46,7 +46,7 @@ export function placeFrame(
   );
   const recall = (
     reason: string,
-  ): IAutoMovieStagingResult<Rule.IFramePlace> => {
+  ): IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> => {
     const kept: AutoMovieKinematicsFrameReading.IKept | undefined = scene.kept.find(
       (one) => sameContent(one.frame, frame),
     );
@@ -97,14 +97,14 @@ export function placeFrame(
   if (frame.type === "fixed") {
     if (frame.body < 0)
       return { success: true, value: { at: frame.transform, sources: [], given: new Float64Array(6) } };
-    const link: Rule.IFramePlace | null = placeLink(
+    const link: AutoMovieGeometryFrameRuleOperations.IFramePlace | null = placeLink(
       scene,
       frame.body,
       frame.link,
       velocityOnly,
     );
     return link !== null
-      ? { success: true, value: Rule.fixFrame(link, frame.transform) }
+      ? { success: true, value: AutoMovieGeometryFrameRuleOperations.fixFrame(link, frame.transform) }
       : refuseFrame(
           "missing",
           frame.body,
@@ -127,7 +127,7 @@ export function placeFrame(
       scene.kept.some((one) => sameContent(one.frame, frame))
     )
       return recall("A frame asks where its body would be without any correction, and that place is not given.");
-    const based: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
+    const based: IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> = placeFrame(
       { ...scene, links: scene.bases },
       frame.of[0]!,
       velocityOnly,
@@ -144,10 +144,10 @@ export function placeFrame(
   }
   if (rule.type === "mass") return placeMass(scene, frame.bodies, velocityOnly);
 
-  const of: Rule.IFramePlace[] = [];
-  const named: IAutoMovieStagingResult<Rule.IFramePlace>[] = [];
+  const of: AutoMovieGeometryFrameRuleOperations.IFramePlace[] = [];
+  const named: IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace>[] = [];
   for (const inner of frame.of) {
-    const placed: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
+    const placed: IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> = placeFrame(
       scene,
       inner,
       velocityOnly,
@@ -158,18 +158,18 @@ export function placeFrame(
   }
   if (rule.type === "carried")
     return addWarnings(
-      { success: true, value: Rule.placeCarried(of[0]!, of[1]!, of[2]!).value },
+      { success: true, value: AutoMovieGeometryFrameRuleOperations.placeCarried(of[0]!, of[1]!, of[2]!).value },
       named,
     );
   if (rule.type === "aligned")
     return addWarnings(
-      { success: true, value: Rule.placeAligned(of[0]!, of[1]!).value },
+      { success: true, value: AutoMovieGeometryFrameRuleOperations.placeAligned(of[0]!, of[1]!).value },
       named,
     );
   if (rule.type === "between")
     return addWarnings(
       tellRuled(
-        Rule.placeBetween(
+        AutoMovieGeometryFrameRuleOperations.placeBetween(
           of,
           rule.members.map(({ weight }) => weight),
         ),
@@ -179,7 +179,7 @@ export function placeFrame(
   if (rule.type === "aimed")
     return addWarnings(
       tellRuled(
-        Rule.placeAimed(of[0]!, of[1]!, rule.axis, rule.upright ?? null),
+        AutoMovieGeometryFrameRuleOperations.placeAimed(of[0]!, of[1]!, rule.axis, rule.upright ?? null),
       ),
       named,
     );
@@ -194,7 +194,7 @@ export function placeFrame(
   return addWarnings(
     {
       success: true,
-      value: Rule.fixFrame(of[0]!, {
+      value: AutoMovieGeometryFrameRuleOperations.fixFrame(of[0]!, {
         position: AutoMovieGeometryVector3.add(rule.by.position, shift),
         rotation,
       }),

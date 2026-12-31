@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import type { AutoMovieArchetypeCraftTool } from "../models/props/tool/AutoMovieArchetypeCraftTool";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /** Density of what a craft tool's shaft is made of, kilograms per cubic metre. */

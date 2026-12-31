@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
+import type { AutoMovieArchetypePoloMallet } from "../models/sport/equipment/AutoMovieArchetypePoloMallet";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { withReference } from "../authored-measures/withReference";

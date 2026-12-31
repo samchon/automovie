@@ -19,6 +19,23 @@ import { takeStaged } from "../staged-answers/takeStaged";
 import type { IDrawnUse } from "./IDrawnUse";
 import { scalarPieces } from "./scalarPieces";
 
+function statementsByUnknownBody(
+  reads: IAutoMovieResolvedReads,
+  body: number,
+): readonly number[] {
+  const list: number[] = [];
+  for (let one: number = 0; one < reads.statements.length; ++one) {
+    const { unknowns } = reads.statements[one]!;
+    for (let i: number = 0; i < unknowns.length; ++i) {
+      if (unknowns[i]!.body === body) {
+        list.push(one);
+        break;
+      }
+    }
+  }
+  return list;
+}
+
 /**
  * Draw a change of the pose for every joint and slide of a body.
  *
@@ -71,21 +88,31 @@ export function drawManner(
   if (reads === null) return [];
 
   const named: readonly number[] = of === undefined
-    ? Array.from(staging.statements.keys())
+    ? statementsByUnknownBody(reads, body)
     : Array.from(read.statements);
   const wishes: readonly IWish[] = named.flatMap((one): readonly IWish[] => {
     const { address, rank } = staging.statements[one]!;
+    if (rank === null) return [];
     const unknown = reads.statements[one]!.unknowns.find((other) => other.body === body);
-    const lasts: IAutoMovieMotionInterval | null = rank === null || unknown === undefined
+    const lasts: IAutoMovieMotionInterval | null = unknown === undefined
       ? null
       : statementInterval(props.staging.statements[one]!, props.schedule);
-    return lasts && lasts.start <= span.end && lasts.end >= span.start
-      ? (() => {
-          const key: string = JSON.stringify([address.path, address.passes]);
-          return [{ ...lasts, key, keyHash: hash(key), coordinates: new Set(unknown!.coordinates) }];
-        })()
-      : [];
+    if (!lasts || lasts.start > span.end || lasts.end < span.start) return [];
+    const key: string = JSON.stringify([address.path, address.passes]);
+    return [{ ...lasts, key, keyHash: hash(key), coordinates: new Set(unknown!.coordinates) }];
   }).sort((a, b) => a.start - b.start || (a.key < b.key ? -1 : 1));
+  const wishesByCoordinate: Map<number, IWish[]> = new Map();
+  for (let i: number = 0; i < wishes.length; ++i) {
+    const wish: IWish = wishes[i]!;
+    for (const coordinate of wish.coordinates) {
+      let list = wishesByCoordinate.get(coordinate);
+      if (list === undefined) {
+        list = [];
+        wishesByCoordinate.set(coordinate, list);
+      }
+      list.push(wish);
+    }
+  }
   const middle: number = (span.start + span.end) / 2;
   const aloneKey: string = JSON.stringify([read.address.path, read.address.passes]);
   const alone: IHold = {
@@ -95,16 +122,16 @@ export function drawManner(
     end: middle,
   };
   let drawNormal: ((draw: number) => number) | null = null;
+  const fallbackHolds: readonly IHold[] = joinHolds(
+    wishes.length > 0 ? wishes : [alone],
+  );
 
   return rig.coordinates.flatMap(
     ({ of: joint, axis, motion }, coordinate): readonly IDrawnUse[] => {
       if (motion === "channel") return [];
-      const own: readonly IWish[] = wishes.filter(({ coordinates }) =>
-        coordinates.has(coordinate),
-      );
-      const holds: readonly IHold[] = joinHolds(
-        own.length > 0 ? own : wishes.length > 0 ? wishes : [alone],
-      );
+      const own: readonly IWish[] | undefined = wishesByCoordinate.get(coordinate);
+      const holds: readonly IHold[] =
+        own !== undefined && own.length > 0 ? joinHolds(own) : fallbackHolds;
       const name: number = hash(JSON.stringify([id, joint, axis]));
       return [
         {

@@ -19,6 +19,7 @@ export type * from "./IAutoMovieJointClearance";
 export type * from "./IAutoMovieJointClearanceBounds";
 export type * from "./IAutoMovieJointClearanceExact";
 export type * from "./IAutoMoviePassageObstacle";
+export type * from "./IAutoMovieRouteManner";
 export type * from "./IAutoMovieRoutePlan";
 export type * from "./IAutoMovieSetPieceSupport";
 export type * from "./IAutoMovieWallMount";

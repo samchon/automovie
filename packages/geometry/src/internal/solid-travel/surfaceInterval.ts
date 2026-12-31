@@ -3,13 +3,13 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import { adjacentFloat64 } from "../binary64/binary64Operations";
 import { representableBinary64 } from "../binary64/representableBinary64";
 import {
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
@@ -47,8 +47,8 @@ export function surfaceInterval(
   const leftError: number = arcError(a.rotation, own.reach);
   const rightError: number = arcError(b.rotation, other.reach);
   if (leftError === Infinity || rightError === Infinity) return [-Infinity, null];
-  const turn = add(fraction(leftError), fraction(rightError));
-  const threshold: IMotionKeyFraction = fraction(margin);
+  const turn = addMotionKeyFractions(toMotionKeyFraction(leftError), toMotionKeyFraction(rightError));
+  const threshold: IMotionKeyFraction = toMotionKeyFraction(margin);
   const point: ReturnType<typeof pointGap> = pointGap(first, own, a, second, other, b, time, margin);
   if (point !== null) return bounds(point[0], point[1]);
   const left: ISeparationCore | undefined = own.body.cores?.[0];
@@ -74,27 +74,27 @@ export function surfaceInterval(
   );
   const square: IMotionKeyFraction | null = measure(false);
   if (square === null) return [-Infinity, null];
-  const radii: IMotionKeyFraction = add(fraction(left?.radius ?? 0), fraction(right?.radius ?? 0));
-  const spread: IMotionKeyFraction = add(fraction(own.body.spread), fraction(other.body.spread));
-  const error: IMotionKeyFraction = add(spread, turn);
+  const radii: IMotionKeyFraction = addMotionKeyFractions(toMotionKeyFraction(left?.radius ?? 0), toMotionKeyFraction(right?.radius ?? 0));
+  const spread: IMotionKeyFraction = addMotionKeyFractions(toMotionKeyFraction(own.body.spread), toMotionKeyFraction(other.body.spread));
+  const error: IMotionKeyFraction = addMotionKeyFractions(spread, turn);
   const inside = surface && (
     enclosesTraveller(own.body, one.origin, one.rotation, other.body, two.origin, two.rotation) ||
     enclosesTraveller(other.body, two.origin, two.rotation, own.body, one.origin, one.rotation));
   if (inside || (!disc && square.numerator === 0n)) {
     // Intersection gives an upper bound of zero for the proxy. Read the
     // signed depth for delivery only after accounting for both errors.
-    if (compare(error, threshold) >= 0) return [-Infinity, null];
+    if (compareMotionKeyFractions(error, threshold) >= 0) return [-Infinity, null];
     if (!walls && !disc && !readDepth()) return [-Infinity, null];
     return [-Infinity, out.distance > -Infinity && out.distance <= 0 ? out.distance : null];
   }
-  const limit: IMotionKeyFraction = add(radii, threshold);
+  const limit: IMotionKeyFraction = addMotionKeyFractions(radii, threshold);
   if (spread.numerator === 0n && !disc)
-    return bounds(roundedSphereGap(square, radii), compare(square, multiply(limit, limit)));
+    return bounds(roundedSphereGap(square, radii), compareMotionKeyFractions(square, multiplyMotionKeyFractions(limit, limit)));
   // The polygon enclosing a disc can only reduce the distance. A proxy
   // surface can lie on either side of the actual one.
-  const clear: IMotionKeyFraction = add(add(limit, spread), turn);
-  if (compare(square, multiply(clear, clear)) >= 0)
-    return bounds(roundedSphereGap(square, add(radii, spread)), 1);
+  const clear: IMotionKeyFraction = addMotionKeyFractions(addMotionKeyFractions(limit, spread), turn);
+  if (compareMotionKeyFractions(square, multiplyMotionKeyFractions(clear, clear)) >= 0)
+    return bounds(roundedSphereGap(square, addMotionKeyFractions(radii, spread)), 1);
   // Any intersection with the inscribed hull is also an intersection
   // with the disc. A miss of this hull alone proves nothing.
   const upper = disc ? measure(true) : square;
@@ -102,17 +102,17 @@ export function surfaceInterval(
   if (disc && spread.numerator === 0n && square.numerator > 0n) {
     const lowerGap = roundedSphereGap(square, radii);
     const upperGap = roundedSphereGap(upper, radii);
-    if (Object.is(lowerGap, upperGap) && compare(upper, multiply(limit, limit)) < 0)
+    if (Object.is(lowerGap, upperGap) && compareMotionKeyFractions(upper, multiplyMotionKeyFractions(limit, limit)) < 0)
       return bounds(upperGap, -1);
   }
-  const hit: IMotionKeyFraction = subtract(limit, error);
-  if (hit.numerator <= 0n || compare(upper, multiply(hit, hit)) >= 0)
+  const hit: IMotionKeyFraction = subtractMotionKeyFractions(limit, error);
+  if (hit.numerator <= 0n || compareMotionKeyFractions(upper, multiplyMotionKeyFractions(hit, hit)) >= 0)
     return [-Infinity, null];
   if (!walls && !disc && !readDepth()) return [-Infinity, null];
   return [-Infinity, out.distance > -Infinity && out.distance < margin ? out.distance : null];
 
   function readDepth(): boolean {
-    const delta: number[] = two.origin.map((value, i) => round(subtract(value, one.origin[i]!)));
+    const delta: number[] = two.origin.map((value, i) => roundMotionKeyFraction(subtractMotionKeyFractions(value, one.origin[i]!)));
     if (!delta.every(representableBinary64)) return false;
     if (
       !readSurfaceGap(own.body, { position: origin, rotation: one.rotation }, other.body, {
@@ -131,11 +131,11 @@ export function surfaceInterval(
       // that half step exact when the next value is the margin.
       if (!representableBinary64(gap) || gap === margin || Math.abs(gap) === Number.MAX_VALUE)
         return [-Infinity, null, gap === margin];
-      const side = fraction(adjacentFloat64(gap, gap < margin));
-      const middle = scale(add(fraction(gap), side), 1n, 2n);
+      const side = toMotionKeyFraction(adjacentFloat64(gap, gap < margin));
+      const middle = scaleMotionKeyFraction(addMotionKeyFractions(toMotionKeyFraction(gap), side), 1n, 2n);
       if (gap < margin)
-        return [-Infinity, compare(add(middle, turn), threshold) < 0 ? gap : null];
-      return [round(subtract(middle, turn), -1), null];
+        return [-Infinity, compareMotionKeyFractions(addMotionKeyFractions(middle, turn), threshold) < 0 ? gap : null];
+      return [roundMotionKeyFraction(subtractMotionKeyFractions(middle, turn), -1), null];
     }
     if (sign < 0) return [-Infinity, gap > -Infinity && gap < margin ? gap : null, gap === margin];
     if (gap === Infinity) return [Number.MAX_VALUE, null];

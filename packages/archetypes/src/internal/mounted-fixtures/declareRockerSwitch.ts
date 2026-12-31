@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
+import type { AutoMovieArchetypeSwitch } from "../models/architecture/structure/AutoMovieArchetypeSwitch";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -81,7 +81,7 @@ export function declareRockerSwitch(
         at: {
           part: "face",
           align: { z: "max" as const },
-          offset: { y: scaled<Dimension>(0.25 * up, size) },
+          offset: { y: scaled<Dimension>(scaled<never>(0.25, up), size) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width,

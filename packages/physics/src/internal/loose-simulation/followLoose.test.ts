@@ -35,6 +35,23 @@ describe("Loose parts that follow what holds them", (): void => {
     return [...answer.value.end[0].places.slice(-3)];
   }
 
+  test("restores the mover after editing statements and explicit simulation on the same choice", () => {
+    const stated: AutoMoviePhysicsLooseFollowing.IStated[] = ["met", "immersed"];
+    const choice = { type: "cord" as const, simulated: false, stated };
+    const choose = AutoMoviePhysicsLooseFollowing.choose;
+    const first = choose(choice);
+    assert.deepEqual(first, { by: "lag", because: null });
+    for (const [last, simulated, because] of [
+      ["held", false, "stated"], ["held", true, "asked"], ["immersed", false, null],
+    ] as const) {
+      stated[1] = last;
+      choice.simulated = simulated;
+      const result = choose(choice);
+      assert.deepEqual(result, choose({ type: "cord", simulated, stated: ["met", last] }));
+      assert.deepEqual(result, because === null ? first : { by: "simulation", because });
+    }
+  });
+
   test("a limp cord hangs down however its root is turned, and a stiff one goes with it", (): void => {
     const half: number = Math.SQRT1_2;
     const [limp, stiff] = [0, 1e6].map((bend) => tipOf(hang([[0], [0], [0]], [0, 0, half, half], { bend })));
@@ -166,5 +183,21 @@ describe("Loose parts that follow what holds them", (): void => {
     const scaledTip = tipOf(scaledProps);
     for (let axis: number = 0; axis < 3; ++axis)
       assert.ok(Math.abs(scaledTip[axis]! - baseTip[axis]! * sL) < 2e-3 * sL, `axis ${axis}: ${scaledTip[axis]} vs ${baseTip[axis]! * sL}`);
+  });
+
+  test("restores followed cord end state and findings after editing and undoing bend stiffness", (): void => {
+    const half: number = Math.SQRT1_2;
+    const props = hang([[0], [0], [0]], [0, 0, half, half], { bend: 0 });
+    const cord = props.bodies[0]!.rig.rig.loose![0] as { bend: number };
+    const first = AutoMoviePhysicsLooseFollowing.follow(props);
+    assert.ok(first.success);
+    for (const bend of [1e6, 0]) {
+      cord.bend = bend;
+      const measured = AutoMoviePhysicsLooseFollowing.follow(props);
+      const fresh = AutoMoviePhysicsLooseFollowing.follow(hang([[0], [0], [0]], [0, 0, half, half], { bend }));
+      assert.deepEqual(measured, fresh);
+      if (bend === 0) assert.deepEqual(measured, first);
+      else assert.notDeepEqual(measured.value.end[0]!.places, first.value.end[0]!.places);
+    }
   });
 });

@@ -1,23 +1,28 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeTrampoline } from "../models/gym/AutoMovieArchetypeTrampoline";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { placedPort } from "../part-templates/placedPort";
 import { roundRod } from "../part-templates/roundRod";
-import { strutBetween } from "../part-templates/strutBetween";
+
 import { dressOf } from "../sport-parts/dressOf";
 import { TRAINING_COLORS } from "../training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../training-apparatus/TRAINING_DRESSES";
 import { TRAMPOLINE_BANDS } from "../training-apparatus/TRAMPOLINE_BANDS";
+import { TRAMPOLINE_SPRINGS } from "../training-apparatus/TRAMPOLINE_SPRINGS";
 
 type Measure = IStandingBodies.Measure;
 
 /**
- * A trampoline standing on four legs with four frame rails and a bed suspended on spring
- * webs that dips vertically by `dip`.
+ * A trampoline standing on four legs with a spring at each hook of the moving bed.
+ *
+ * The compiler reports a count of springs that no pair of hems can hang on. That pair then has
+ * none, and the frame, the bed and the other pair stand.
  */
 export function declareTrampolinePart(
   input: AutoMovieArchetypeTrampoline.IPartParams = {},
@@ -28,21 +33,21 @@ export function declareTrampolinePart(
   const margin: Measure = input.margin ?? TRAMPOLINE_BANDS.margin!.value;
   const railRadius: Measure = input.railRadius ?? 0.035;
   const bedThickness: Measure = input.bedThickness ?? 0.01;
-  const dip: Measure = input.dip ?? M.less(height, bedThickness);
+  const dip: Measure = input.dip ?? MEASURE.less(height, bedThickness);
   const massKg: Measure = input.massKg ?? 125;
-  const springRadius: Measure = input.springs?.radius ?? 0.006;
+  const springRadius: Measure = input.springs?.radius ?? TRAMPOLINE_SPRINGS.radius;
+  const side: number = input.springs?.side ?? TRAMPOLINE_SPRINGS.side;
+  const end: number = input.springs?.end ?? TRAMPOLINE_SPRINGS.end;
   const colors = { ...TRAINING_COLORS.trampoline, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.trampoline, piece);
 
-  const halfW: Measure = M.times(0.5, width);
-  const halfL: Measure = M.times(0.5, length);
-  const inset: Measure = M.less(margin, railRadius);
-  const frameX: Measure = M.plus(halfW, inset);
-  const frameZ: Measure = M.plus(halfL, inset);
-  const negFrameX: Measure = M.times(-1, frameX);
-  const negFrameZ: Measure = M.times(-1, frameZ);
-  const negHalfW: Measure = M.times(-1, halfW);
-  const negHalfL: Measure = M.times(-1, halfL);
+  const halfW: Measure = MEASURE.times(0.5, width);
+  const halfL: Measure = MEASURE.times(0.5, length);
+  const inset: Measure = MEASURE.less(margin, railRadius);
+  const frameX: Measure = MEASURE.plus(halfW, inset);
+  const frameZ: Measure = MEASURE.plus(halfL, inset);
+  const negFrameX: Measure = MEASURE.times(-1, frameX);
+  const negFrameZ: Measure = MEASURE.times(-1, frameZ);
 
   const frameSolids: Record<string, IStandingBodies.Solid> = {
     leg1: {
@@ -81,28 +86,36 @@ export function declareTrampolinePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([frameX, height, negFrameZ], [frameX, height, frameZ], railRadius),
+      shape: roundRod(MEASURE.times(2, frameZ), railRadius),
+      at: [frameX, height, negFrameZ],
+      turn: PART_FRAMES.Y_TO_POS_Z,
       drawing: dress("rail-left"),
     },
     railRight: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([negFrameX, height, negFrameZ], [negFrameX, height, frameZ], railRadius),
+      shape: roundRod(MEASURE.times(2, frameZ), railRadius),
+      at: [negFrameX, height, negFrameZ],
+      turn: PART_FRAMES.Y_TO_POS_Z,
       drawing: dress("rail-right"),
     },
     railFront: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([negFrameX, height, frameZ], [frameX, height, frameZ], railRadius),
+      shape: roundRod(MEASURE.times(2, frameX), railRadius),
+      at: [negFrameX, height, frameZ],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: dress("rail-front"),
     },
     railBack: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([negFrameX, height, negFrameZ], [frameX, height, negFrameZ], railRadius),
+      shape: roundRod(MEASURE.times(2, frameX), railRadius),
+      at: [negFrameX, height, negFrameZ],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: dress("rail-back"),
     },
   };
@@ -113,15 +126,16 @@ export function declareTrampolinePart(
       surface: { type: "rectangle", width, depth: length },
     },
   };
-  if (input.hemEdges === true) {
-    const hemDepth: Measure = M.times(4, springRadius);
+  const { cloth } = input;
+  if (input.hemEdges === true || cloth !== undefined) {
+    const hemDepth: Measure = MEASURE.times(4, springRadius);
     bedSites["leftHemEdge"] = {
       at: [halfW, height, 0],
       turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
       surface: { type: "rectangle", width: length, depth: hemDepth },
     };
     bedSites["rightHemEdge"] = {
-      at: [negHalfW, height, 0],
+      at: [MEASURE.times(-1, halfW), height, 0],
       turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
       surface: { type: "rectangle", width: length, depth: hemDepth },
     };
@@ -130,71 +144,93 @@ export function declareTrampolinePart(
       surface: { type: "rectangle", width, depth: hemDepth },
     };
     bedSites["backHemEdge"] = {
-      at: [0, height, negHalfL],
+      at: [0, height, MEASURE.times(-1, halfL)],
       surface: { type: "rectangle", width, depth: hemDepth },
     };
   }
 
-  const webs: Record<string, IStandingBodies.IWeb> = {
-    springsLeft: {
-      material: "steel",
-      color: colors.springs,
-      lines: [
-        [
-          { on: "bed", at: [halfW, height, negHalfL] },
-          { on: "bed", at: [halfW, height, halfL] },
-        ],
-        [
-          { on: "frame", at: [frameX, height, negHalfL] },
-          { on: "frame", at: [frameX, height, halfL] },
-        ],
-      ],
+  // Opposite hems share each station. Only the hooks on the bed descend with dip.
+  const i = { dimension: "{spring}" };
+  const bed = AutoMovieArchetypePart.ref(cloth === undefined ? "bed" : "frame", "top");
+  const rail = AutoMovieArchetypePart.ref("frame", "base");
+  const coil = { material: "steel", color: colors.springs, radius: springRadius };
+  const left = MEASURE.less(halfW, springRadius);
+  const right = MEASURE.times(-1, left);
+  const front = MEASURE.less(halfL, springRadius);
+  const back = MEASURE.times(-1, front);
+  const z = MEASURE.times(MEASURE.less(MEASURE.over(MEASURE.times(2, i), MEASURE.less(side, 1)), 1), halfL);
+  const x = MEASURE.times(MEASURE.less(MEASURE.over(MEASURE.times(2, i), MEASURE.less(end, 1)), 1), halfW);
+  const groups: IAutoMoviePartAssembly.IGroup[] = [
+    {
+      index: "spring",
+      count: {
+        name: "sideSprings", value: side, least: 2, reason: CORNERS,
+        budget: { total: HALF, peer: { value: end, least: 2 } },
+      },
+      each: {
+        lines: {
+          "spring-left-{spring.next}": {
+            ...coil, from: { at: bed, offset: [left, 0, z] }, to: { at: rail, offset: [frameX, height, z] },
+          },
+          "spring-right-{spring.next}": {
+            ...coil, from: { at: bed, offset: [right, 0, z] }, to: { at: rail, offset: [negFrameX, height, z] },
+          },
+        },
+      },
     },
-    springsRight: {
-      material: "steel",
-      color: colors.springs,
-      lines: [
-        [
-          { on: "bed", at: [negHalfW, height, negHalfL] },
-          { on: "bed", at: [negHalfW, height, halfL] },
-        ],
-        [
-          { on: "frame", at: [negFrameX, height, negHalfL] },
-          { on: "frame", at: [negFrameX, height, halfL] },
-        ],
-      ],
+    {
+      index: "spring",
+      count: {
+        name: "endSprings", value: end, least: 2, reason: CORNERS,
+        budget: { total: HALF, peer: { value: side, least: 2 } },
+      },
+      each: {
+        lines: {
+          "spring-front-{spring.next}": {
+            ...coil, from: { at: bed, offset: [x, 0, front] }, to: { at: rail, offset: [x, height, frameZ] },
+          },
+          "spring-back-{spring.next}": {
+            ...coil, from: { at: bed, offset: [x, 0, back] }, to: { at: rail, offset: [x, height, negFrameZ] },
+          },
+        },
+      },
     },
-    springsFront: {
-      material: "steel",
-      color: colors.springs,
-      lines: [
-        [
-          { on: "bed", at: [negHalfW, height, halfL] },
-          { on: "bed", at: [halfW, height, halfL] },
-        ],
-        [
-          { on: "frame", at: [negHalfW, height, frameZ] },
-          { on: "frame", at: [halfW, height, frameZ] },
-        ],
-      ],
-    },
-    springsBack: {
-      material: "steel",
-      color: colors.springs,
-      lines: [
-        [
-          { on: "bed", at: [negHalfW, height, negHalfL] },
-          { on: "bed", at: [halfW, height, negHalfL] },
-        ],
-        [
-          { on: "frame", at: [negHalfW, height, negFrameZ] },
-          { on: "frame", at: [halfW, height, negFrameZ] },
-        ],
-      ],
-    },
-  };
+  ];
 
-  return declareStandingBodies({
+  if (cloth !== undefined) {
+    const frame = declareStandingBodies({
+      base: "frame",
+      bodies: { frame: { solids: frameSolids, sites: bedSites } },
+      totalKg: massKg,
+    });
+    // Each fixed join holds one edge. A centre join would pin the bed where it should yield.
+    const hems = ["leftHemEdge", "rightHemEdge", "frontHemEdge", "backHemEdge"];
+    const ports = Object.fromEntries(hems.map((name) => {
+      const { at, turn } = bedSites[name]!;
+      return [name, placedPort({
+        at: [at![0], MEASURE.times(0.5, bedThickness), at![2]], turn, accepts: "base",
+      })];
+    }));
+    const sheet = AutoMovieArchetypePart.leaf({
+      element: {
+        material: "fabric", color: colors.bed, weight: { type: "allocated" },
+        shape: { type: "box", width, height: bedThickness, depth: length },
+      },
+      ports,
+      yields: { type: "sheet", along: "z", fabric: cloth.fabric, source: cloth.source },
+      drawing: dress("bed"),
+    });
+    return suspended({
+      ...frame,
+      uses: { ...frame.uses, bed: AutoMovieArchetypePart.use(sheet) },
+      joins: {
+        ...frame.joins,
+        ...Object.fromEntries(hems.map((name) => [name, AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", name), AutoMovieArchetypePart.ref("bed", name))])),
+      },
+    });
+  }
+
+  return suspended(declareStandingBodies({
     base: "frame",
     bodies: {
       frame: { solids: frameSolids },
@@ -205,7 +241,7 @@ export function declareTrampolinePart(
             color: colors.bed,
             weight: { type: "allocated" },
             shape: { type: "box", width, height: bedThickness, depth: length },
-            at: [0, M.less(height, M.times(0.5, bedThickness)), 0],
+            at: [0, MEASURE.less(height, MEASURE.times(0.5, bedThickness)), 0],
             drawing: dress("bed"),
           },
         },
@@ -222,7 +258,15 @@ export function declareTrampolinePart(
         range: [0, dip],
       },
     },
-    webs,
     totalKg: massKg,
-  });
+  }));
+
+  function suspended(assembly: IAutoMoviePartAssembly): IAutoMoviePartAssembly {
+    return { ...assembly, groups };
+  }
 }
+
+const CORNERS: string = "Each hem has a spring at both of its corners.";
+
+/** Half the springs of an assembly, which two hems alike share with the other two. */
+const HALF: number = 0x7fffffff;

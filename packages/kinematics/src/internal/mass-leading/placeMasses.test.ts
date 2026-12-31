@@ -23,6 +23,7 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBarLink } from "../test/trial/createBarLink";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { keepRoot } from "../test/trial/keepRoot";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
@@ -36,7 +37,9 @@ import { turnBy } from "../test/trial/turnBy";
 import { layWays } from "../way-playing/layWays";
 import type { IMassAsked } from "./IMassAsked";
 import type { IMassFound } from "./IMassFound";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import { askLed } from "./askLed";
+import { assumedMasses } from "./assumedMasses";
 import { findLed } from "./findLed";
 import { findMassGroups } from "./findMassGroups";
 import { massDuring } from "./massDuring";
@@ -48,6 +51,43 @@ import { readMass } from "./readMass";
 const POST: number = 1;
 
 describe("What a solve hears of a common mass", (): void => {
+  test.each([16, 32])("%i missing mass declarations require no dummy pose sweep", (count) => {
+    onFirstWay(standing(1.2, 60, false, true), (timed) => {
+      const { rig } = timed.staging.bodies[POST]!;
+      const missing = {
+        ...rig, mass: null, rig: { ...rig.rig, links: rig.rig.links.map((link) => ({ ...link, mass: null })) },
+      };
+      const expected = weighLinks(missing).findings;
+      assert.ok(expected.length > 0);
+      let coordinates = 0;
+      const counted = {
+        ...missing,
+        get coordinates() { ++coordinates; return rig.coordinates; },
+      };
+      for (let i = 0; i < count; ++i) assert.deepEqual(assumedMasses(counted), expected);
+      assert.equal(coordinates, 0);
+    });
+  });
+
+  test.each([16, 32])("a root already led in flight reads no ranks among %i statements", (count) => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
+      const record = movement.masses.find(({ interval }) => interval.start <= 0.5 && interval.end >= 0.5)!;
+      const flight = { ...movement, masses: [{ ...record, leads: true, load: null }] };
+      let reads = 0;
+      const sample = timed.staging.statements[0]!;
+      const statements = Array.from({ length: count }, () => ({
+        ...sample, get rank() { ++reads; return sample.rank; },
+      }));
+      const counted = { ...timed, staging: { ...timed.staging, statements } };
+      assert.deepEqual(valueOf(placeMasses(counted, flight, 0.5)), []);
+      assert.equal(reads, 0);
+      const heard = valueOf(placeMasses(counted, flight, 0.5, true));
+      assert.equal(heard.length, 1);
+      assert.equal(reads, count);
+    });
+  });
+
   test("the record of a mass tells whether its root follows it, so no plan of the roots is read", (): void => {
     onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
       const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
@@ -70,6 +110,7 @@ describe("What a solve hears of a common mass", (): void => {
       const preview = valueOf(placeMasses(counted, movement, 0.5, true));
       const settled = valueOf(placeMasses(counted, movement, 0.5));
       const active: number = plans - empty - inactive;
+      assert.ok(stages > unused);
       assert.deepEqual(preview.map(({ edges }) => edges.length), [4, 0, 4]);
       assert.deepEqual(preview.filter(({ edges }) => edges.length > 0), settled);
       const next = massDuring(movement.masses, POST)(0.5, "right")!;
@@ -87,21 +128,43 @@ describe("What a solve hears of a common mass", (): void => {
   });
 
   test("where contacts only come or only go, those on the side that has them all give the borders", (): void => {
+    for (const [from, to] of [["middle", "end"], ["begin", "middle"]] as const) {
+      const base: IAutoMovieStaging = standing(1.2, 60, false);
+      const staging: IAutoMovieStaging = {
+        ...base,
+        statements: [...base.statements, meetAt(
+          "leans-on", spanOf(atMoment(from), atMoment(to)), onBody("ground", "floor"), onBody("post", "ball"),
+        )],
+      };
+      onFirstWay(staging, (timed, first, step) => {
+        const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
+        const [before, behind] = recordsAtMiddle(movement);
+        assert.deepEqual([before.bearing.length, behind.bearing.length], from === "middle" ? [1, 2] : [2, 1]);
+        const [borders, ...others] = valueOf(placeMasses(timed, { ...movement, masses: [before, behind] }, 0.5))
+          .flatMap(({ edges }) => (edges.length > 0 ? [edges] : []));
+        assert.equal(others.length, 0);
+        // The sole reaches 0.1 m to each side, and the ball another 0.1 m to one side of it.
+        const reached: number[] = borders!
+          .filter(({ normal }) => Math.abs(normal.z) > 0.5).map(({ most }) => most).sort((one, other) => one - other);
+        assert.equal(reached.length, 2);
+        near(reached[0]!, 0.1, TRIAL_SETTING.tolerance.distance, "border of the sole");
+        near(reached[1]!, 0.2, TRIAL_SETTING.tolerance.distance, "border of the ball");
+      });
+    }
+  });
+
+  test("contacts that one side names without having them leave the other side its own borders", (): void => {
     onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
       const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
-      const recordOf = (ends: (one: IMovement.IMass) => number): Extract<IMovement.IMass, { readonly bearing: Int32Array }> => {
-        const record: IMovement.IMass = movement.masses.find((one) => one.bodies.includes(POST) && ends(one) === 0.5)!;
-        assert.ok("bearing" in record);
-        return record;
-      };
-      const [before, behind] = [recordOf(({ interval }) => interval.end), recordOf(({ interval }) => interval.start)];
+      const [before, behind] = recordsAtMiddle(movement);
       const both: Int32Array = Int32Array.of(...before.bearing, ...behind.bearing);
+      assert.equal(both.length, 2);
       const bordersOf = (one: IMovement.IMass, other: IMovement.IMass): number =>
         valueOf(placeMasses(timed, { ...movement, masses: [one, other] }, 0.5)).filter(({ edges }) => edges.length > 0).length;
-      // Each side bears by another relation, so both count. One that keeps the other's as well counts alone.
+      // Each side has only the relation of its own time, whatever its record names.
       assert.equal(bordersOf(before, behind), 2);
-      assert.equal(bordersOf(before, { ...behind, bearing: both }), 1);
-      assert.equal(bordersOf({ ...before, bearing: both }, behind), 1);
+      assert.equal(bordersOf(before, { ...behind, bearing: both }), 2);
+      assert.equal(bordersOf({ ...before, bearing: both }, behind), 2);
     });
   });
 
@@ -169,6 +232,27 @@ describe("What a solve hears of a common mass", (): void => {
       near(asked[0]!.centre[2]!, 0, 0.1, "over the sole along Z");
       assert.ok(places.some(({ edges }) => edges.length > 0));
     }
+  });
+
+  test("goals that state the root where its contacts change need no movement of its mass", (): void => {
+    for (const [height, mass] of [[0.6, 30], [2.5, 400]] as const)
+      for (const isStated of [true, false]) {
+        const base: IAutoMovieStaging = standing(height, mass, false, true);
+        const goals = (isStated ? ["middle", "end"] : ["end"]).map((at) =>
+          goalOnPlace(`at-${at}`, atMoment(at), onBody("post"), { x: 0, y: 0.1, z: 0 }));
+        onFirstWay({ ...base, statements: [...base.statements, ...goals] }, (source, first, step) => {
+          let moves: number = 0;
+          const timed: ITimed = { ...source, passes: { ...source.passes, moveMass: (...args) => {
+            ++moves;
+            return source.passes.moveMass(...args);
+          } } };
+          const heard = valueOf(weighTargets(timed, first, step, [0.5])).get(0.5)!;
+          const previews: number = moves;
+          valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
+          assert.deepEqual([previews, moves - previews], isStated ? [0, 0] : [1, 1]);
+          assert.equal(heard.length === 0, isStated);
+        });
+      }
   });
 
   test("a changing support shares the preview groups only for the same pieces, loads and request", () => {
@@ -245,6 +329,144 @@ describe("What a solve hears of a common mass", (): void => {
     });
   });
 
+  test.each([8, 16])("%i transfers rank the centre once and finish each pair of borders before the next", (count) => {
+    const names = Array.from({ length: count + 2 }, (_, index) => "t" + index);
+    const seconds = names.map((_, index) => index / (count + 1));
+    const changes = seconds.slice(1, -1).reverse();
+    onFirstWay({
+      ...standing(1.2, 60, false), end: atMoment(names.at(-1)!),
+      statements: [
+        ...names.map((name, i) => momentAt(name, seconds[i]!)),
+        ...names.slice(1).map((name, i) => meetAt("stand" + i,
+          spanOf(atMoment(names[i]!), atMoment(name)), onBody("ground", "floor"), onBody("post", "sole"))),
+      ],
+    }, (timed, first, step) => {
+      const expected = valueOf(weighTargets(timed, first, step, changes));
+      const { statements } = timed.staging;
+      let ranks = 0;
+      let measures = 0;
+      let consumed = 0;
+      let peak = 0;
+      let handed = 0;
+      let drop = false;
+      const counted: ITimed = {
+        ...timed,
+        staging: { ...timed.staging, statements: statements.map((one) => ({
+          ...one, get rank() { if (measures) ++ranks; return one.rank; },
+        })) },
+        passes: {
+          ...timed.passes,
+          measureSupport: (props) => {
+            const result = timed.passes.measureSupport(props);
+            assert.ok(result.success);
+            const support = result.value;
+            ++measures;
+            peak = Math.max(peak, measures - consumed);
+            let taken = false;
+            return { ...result, value: {
+              ...support, reserve: drop ? -1 : support.reserve,
+              get edges() {
+                if (!taken) ++consumed;
+                taken = true;
+                return support.edges;
+              },
+            } };
+          },
+        },
+      };
+      const actual = valueOf(weighTargets(counted, first, step, changes, (changed) => {
+        assert.deepEqual([...changed.keys()], changes);
+        handed = consumed;
+      }));
+      assert.deepEqual(actual, expected);
+      for (const one of actual.values()) assert.deepEqual(one.map(({ edges }) => edges.length), [4, 0, 4]);
+      assert.deepEqual({ measures, consumed, peak, handed, ranks }, {
+        measures: count * 2, consumed: count * 2, peak: 2, handed: count * 2, ranks: statements.length,
+      });
+      drop = true;
+      measures = ranks = consumed = 0;
+      const empty = valueOf(weighTargets(counted, first, step, changes, () => assert.fail("no survivors")));
+      assert.ok([...empty.values()].every((places) => places.length === 0));
+      assert.deepEqual([measures, consumed, ranks], [count * 2, 0, 0]);
+    });
+  });
+
+  test("a reentrant observer cannot change the places by editing its handover", () => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const fresh = () => valueOf(weighTargets(timed, first, step, [0.5]));
+      const expected = fresh();
+      const actual = valueOf(weighTargets(timed, first, step, [0.5], (changed) => {
+        assert.deepEqual(fresh(), expected);
+        if (changed instanceof Map) changed.clear();
+      }));
+      assert.deepEqual(actual, expected);
+      assert.throws(() => weighTargets(timed, first, step, [0.5], () => {
+        throw new Error("stopped after preview");
+      }), /stopped after preview/);
+      assert.deepEqual(fresh(), expected);
+    });
+  });
+
+  test.each([8, 16])("%i previews need no second support reading after the handover", (count) => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const expected = weighTargets(timed, first, step, [0.5]);
+      let measurements = 0;
+      let repeated = 0;
+      const measured: ITimed = {
+        ...timed,
+        passes: {
+          ...timed.passes,
+          measureSupport: (props) => {
+            ++measurements;
+            return timed.passes.measureSupport(props);
+          },
+        },
+      };
+      for (let i = 0; i < count; ++i) {
+        const before = measurements;
+        let handed = before;
+        const actual = weighTargets(measured, first, step, [0.5], (changed) => {
+          assert.deepEqual(changed.get(0.5), [POST]);
+          handed = measurements;
+        });
+        assert.ok(handed > before);
+        repeated += measurements - handed;
+        assert.deepEqual(actual, expected);
+      }
+      assert.equal(repeated, 0);
+    });
+  });
+
+  test.each([8, 16])("%i refused and restored handovers keep the centre and only the measured borders", (count) => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const fresh = valueOf(weighTargets(timed, first, step, [0.5])).get(0.5)!;
+      assert.deepEqual(fresh.map(({ edges }) => edges.length), [4, 0, 4]);
+      const missing = refuseMass("support", "missing", null, "Friction", "No friction was given.", "State friction.");
+      let refused = 0;
+      const reads: number[] = [];
+      const counted: ITimed = {
+        ...timed,
+        passes: {
+          ...timed.passes,
+          measureSupport: (props) => {
+            const relation = props.contacts[0]!.relation;
+            reads.push(relation);
+            return relation === refused || refused < 0 ? missing : timed.passes.measureSupport(props);
+          },
+        },
+      };
+      for (let i = 0; i < count; ++i) {
+        refused = [3, 4, -1, 0][i % 4]!;
+        reads.length = 0;
+        const actual = valueOf(weighTargets(counted, first, step, [0.5])).get(0.5);
+        assert.deepEqual(reads, [3, 4]);
+        assert.deepEqual(actual, fresh.filter((_, index) =>
+          index === 1 || (refused >= 0 && refused !== (index === 0 ? 3 : 4)),
+        ));
+      }
+    });
+  });
+
   test("where the contacts change, weighTargets reports the mass-moved preview pieces for changed bodies", (): void => {
     onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
       let seenChanged: ReadonlyMap<number, readonly number[]> | null = null;
@@ -307,8 +529,26 @@ describe("A mass of which a step finishes only a part", (): void => {
   });
 });
 
-/** A post on one hinged foot, whose root is not the link that stands. */
+/** The records of the post that end and that begin in the middle. */
+function recordsAtMiddle({ masses }: Pick<IMovement, "masses">): readonly [BorneMass, BorneMass] {
+  const recordOf = (at: (one: IMovement.IMass) => number): BorneMass => {
+    const record: IMovement.IMass = masses.find((one) => one.bodies.includes(POST) && at(one) === 0.5)!;
+    assert.ok("bearing" in record);
+    return record;
+  };
+  return [recordOf(({ interval }) => interval.end), recordOf(({ interval }) => interval.start)];
+}
+
+/** A common mass outside a flight. */
+type BorneMass = Extract<IMovement.IMass, { readonly bearing: Int32Array }>;
+
+/** A post on one hinged foot with a sole and a ball beside it, whose root is not the link that stands. */
 function createPostRig(height: number, mass: number): IAutoMovieRig {
+  const under = (id: string, [from, to]: readonly [number, number]): NonNullable<IAutoMovieRig["sites"]>[number] => ({
+    id, material: "surface",
+    surface: { type: "patch", outline: [{ x: -0.1, z: from }, { x: 0.1, z: from }, { x: 0.1, z: to }, { x: -0.1, z: to }] },
+    on: { type: "link", id: "foot", frame: { position: { x: 0, y: -0.1, z: 0 }, rotation: turnBy("x", 180) } },
+  });
   const bar = (id: string, from: number, to: number, weight: number): ReturnType<typeof createBarLink> =>
     createBarLink({
       id, from: { x: 0, y: from, z: 0 }, to: { x: 0, y: to, z: 0 }, radius: 0.05, material: "surface", mass: weight, centre: 0.5, gyration: 0.3,
@@ -321,11 +561,7 @@ function createPostRig(height: number, mass: number): IAutoMovieRig {
       id: "ankle", parent: "trunk", child: "foot", frame: TRIAL_ORIGIN,
       motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -40, most: 40 }, rest: 0 }] },
     }],
-    sites: [{
-      id: "sole", material: "surface",
-      surface: { type: "patch", outline: [{ x: -0.1, z: -0.1 }, { x: 0.1, z: -0.1 }, { x: 0.1, z: 0.1 }, { x: -0.1, z: 0.1 }] },
-      on: { type: "link", id: "foot", frame: { position: { x: 0, y: -0.1, z: 0 }, rotation: turnBy("x", 180) } },
-    }],
+    sites: [under("sole", [-0.1, 0.1]), under("ball", [0.1, 0.2])],
   };
 }
 

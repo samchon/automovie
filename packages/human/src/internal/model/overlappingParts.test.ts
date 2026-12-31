@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMoviePhysicalShape, IAutoMovieQuaternion } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -7,7 +7,7 @@ import { test } from "vitest";
 import { overlappingParts } from "./overlappingParts";
 
 const ball = (id: string, radius: number, y: number = 0): IAutoMoviePhysicalShape => ({
-  id, kind: "sphere", material: "body", radius, transform: { position: { x: 0, y, z: 0 }, rotation: Q.identity() },
+  id, kind: "sphere", material: "body", radius, transform: { position: { x: 0, y, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
 });
 const part = (
   bone: string, parent: string | null, [x, y, z]: readonly [number, number, number], ...shapes: IAutoMoviePhysicalShape[]
@@ -39,16 +39,16 @@ test("parts beyond a short middle part count when most turns bring them together
     part("wrist", "arm", [0, 0.1, 0], ball("wrist", 0.02)),
     part("tool", "wrist", [0, 0.2, 0], ball("tool", 0.1, 0.5)),
   ];
-  const half: IAutoMovieQuaternion = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(180);
+  const half: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(180);
   assert.deepEqual(names(arm), []);
   // Of the turns of both joints, only a half turn of the tool alone folds it onto the arm.
-  assert.deepEqual(names(arm, [Q.identity(), half]), []);
-  const folded: readonly overlappingParts.IOverlap[] = overlappingParts(arm, (bone) => [bone === "tool" ? half : Q.identity()]);
+  assert.deepEqual(names(arm, [AutoMovieGeometryQuaternion.identity(), half]), []);
+  const folded: readonly overlappingParts.IOverlap[] = overlappingParts(arm, (bone) => [bone === "tool" ? half : AutoMovieGeometryQuaternion.identity()]);
   assert.deepEqual(folded, [{ a: "arm", b: "tool", joints: 2, depth: null, share: 1 }]);
 });
 
 test("a body gives the same overlaps in every order of its parts", (): void => {
-  const half: IAutoMovieQuaternion = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(180);
+  const half: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(180);
   // The arms stand 0.3 apart and lie in each other. The tool reaches the root only when it is folded.
   const [root, left, right, wrist, tool] = [
     part("root", null, [0, 0, 0], ball("root", 0.05)),
@@ -60,7 +60,7 @@ test("a body gives the same overlaps in every order of its parts", (): void => {
   for (const parts of [
     [root, left, right, wrist, tool], [left, right, root, tool, wrist], [tool, right, wrist, left, root],
   ]) {
-    const found = overlappingParts(parts, (bone) => [bone === "tool" ? half : Q.identity()])
+    const found = overlappingParts(parts, (bone) => [bone === "tool" ? half : AutoMovieGeometryQuaternion.identity()])
       .map(({ a, b, joints, depth, share }) => ({ pair: [a, b].sort().join("/"), joints, depth, share }));
     assert.deepEqual(found.map(({ pair, joints, share }) => [pair, joints, share]), [
       ["left/right", 2, null], ["root/tool", 2, 1],

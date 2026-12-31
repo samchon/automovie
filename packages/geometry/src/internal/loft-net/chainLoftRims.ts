@@ -31,10 +31,10 @@ export function chainLoftRims(indices: Uint32Array, owners: Int32Array, crossing
   const links: Map<number, number[]> = new Map();
   const link = (one: number | undefined, other: number | undefined): void => {
     if (one === undefined || other === undefined) return;
-    let listA: number[] | undefined = links.get(one);
+    const listA: number[] | undefined = links.get(one);
     if (listA) listA.push(other);
     else links.set(one, [other]);
-    let listB: number[] | undefined = links.get(other);
+    const listB: number[] | undefined = links.get(other);
     if (listB) listB.push(one);
     else links.set(other, [one]);
   };

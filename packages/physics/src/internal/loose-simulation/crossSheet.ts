@@ -1,6 +1,9 @@
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCut } from "./ILooseCut";
 import type { ILooseMesh } from "./ILooseMesh";
+import { buildBoxTree } from "./buildBoxTree";
+import { findBoxes } from "./findBoxes";
 import { squared } from "./squared";
 import { weighCell } from "./weighCell";
 
@@ -24,9 +27,6 @@ export function crossSheet(
 ): readonly ILooseCut[] {
   function cornersOf(cell: number): readonly number[] {
     return [cells[3 * cell], cells[3 * cell + 1], cells[3 * cell + 2]];
-  }
-  function placeOf(point: number): readonly number[] {
-    return [rest[3 * point], rest[3 * point + 1], rest[3 * point + 2]];
   }
   function mix(
     from: readonly number[],
@@ -52,22 +52,60 @@ export function crossSheet(
     );
   }
 
+  // Build one AABB tree over triangles expanded by their longest edge so each stretch only tests nearby triangles.
+  const cellCount: number = parents.length;
+  const longest: Float64Array = new Float64Array(cellCount);
+  const triBoxes: Float64Array = new Float64Array(6 * cellCount);
+  for (let cell: number = 0; cell < cellCount; ++cell) {
+    const p0: number = 3 * cells[3 * cell]!;
+    const p1: number = 3 * cells[3 * cell + 1]!;
+    const p2: number = 3 * cells[3 * cell + 2]!;
+    const x0: number = rest[p0]!, y0: number = rest[p0 + 1]!, z0: number = rest[p0 + 2]!;
+    const x1: number = rest[p1]!, y1: number = rest[p1 + 1]!, z1: number = rest[p1 + 2]!;
+    const x2: number = rest[p2]!, y2: number = rest[p2 + 1]!, z2: number = rest[p2 + 2]!;
+    const e01: number = Math.sqrt(squared(x1 - x0) + squared(y1 - y0) + squared(z1 - z0));
+    const e12: number = Math.sqrt(squared(x2 - x1) + squared(y2 - y1) + squared(z2 - z1));
+    const e20: number = Math.sqrt(squared(x0 - x2) + squared(y0 - y2) + squared(z0 - z2));
+    const maxEdge: number = Math.max(e01, e12, e20);
+    longest[cell] = maxEdge;
+    const pad: number = maxEdge * (1 + 64 * Number.EPSILON);
+    const b: number = 6 * cell;
+    triBoxes[b] = Math.min(x0, x1, x2) - pad;
+    triBoxes[b + 1] = Math.min(y0, y1, y2) - pad;
+    triBoxes[b + 2] = Math.min(z0, z1, z2) - pad;
+    triBoxes[b + 3] = Math.max(x0, x1, x2) + pad;
+    triBoxes[b + 4] = Math.max(y0, y1, y2) + pad;
+    triBoxes[b + 5] = Math.max(z0, z1, z2) + pad;
+  }
+  const tree: IBoxTree | null = cellCount > 0 ? buildBoxTree(triBoxes) : null;
+  const segBox: Float64Array = new Float64Array(6);
+
   const cuts: ILooseCut[] = [];
   let last: { readonly cell: number; readonly corners: ReadonlySet<number>; readonly place: readonly number[] } | null = null;
+  let prevEndWeights: Map<number, readonly number[]> = new Map();
   for (let stretch: number = 0; stretch + 1 < seconds.length; ++stretch) {
     const [begin, end]: readonly (readonly number[])[] = [
       [...path.subarray(3 * stretch, 3 * stretch + 3)],
       [...path.subarray(3 * stretch + 3, 3 * stretch + 6)],
     ];
+    segBox[0] = Math.min(begin[0]!, end[0]!);
+    segBox[1] = Math.min(begin[1]!, end[1]!);
+    segBox[2] = Math.min(begin[2]!, end[2]!);
+    segBox[3] = Math.max(begin[0]!, end[0]!);
+    segBox[4] = Math.max(begin[1]!, end[1]!);
+    segBox[5] = Math.max(begin[2]!, end[2]!);
     function weigh(cell: number, share: number): readonly number[] {
       return weighCell(rest, cornersOf(cell), mix(begin, end, share));
     }
+    const candidates: readonly number[] = tree ? findBoxes(tree, triBoxes, segBox, 0) : [];
+    const nextEndWeights: Map<number, readonly number[]> = new Map();
     const over: IOver[] = [];
-    for (let cell: number = 0; cell < parents.length; ++cell) {
-      const [first, second]: readonly (readonly number[])[] = [
-        weigh(cell, 0),
-        weigh(cell, 1),
-      ];
+    for (let idx: number = 0; idx < candidates.length; ++idx) {
+      const cell: number = candidates[idx]!;
+      const corners: readonly number[] = cornersOf(cell);
+      const first: readonly number[] = prevEndWeights.get(cell) ?? weighCell(rest, corners, begin);
+      const second: readonly number[] = weighCell(rest, corners, end);
+      nextEndWeights.set(cell, second);
       let [from, to]: [number, number] = [0, 1];
       for (const [k, value] of first.entries()) {
         const rate: number = second[k] - value;
@@ -76,21 +114,15 @@ export function crossSheet(
         else if (value < 0) to = -Infinity;
       }
       if (to - from <= NONE) continue;
-      const corners: readonly number[] = cornersOf(cell);
-      const [middle, places]: readonly [number, readonly (readonly number[])[]] = [
-        (from + to) / 2,
-        corners.map(placeOf),
-      ];
+      const middle: number = (from + to) / 2;
       const apart: number = distance(
         mix(begin, end, middle),
-        lay(corners, weigh(cell, middle)),
+        lay(corners, weighCell(rest, corners, mix(begin, end, middle))),
       );
-      if (
-        apart <=
-        Math.max(...places.map((place, k) => distance(place, places[(k + 1) % 3])))
-      )
+      if (apart <= longest[cell]!)
         over.push({ cell, from, to, apart });
     }
+    prevEndWeights = nextEndWeights;
     const shares: readonly number[] = [...new Set(over.flatMap(({ from, to }) => [from, to]))].sort(
       (a, b) => a - b,
     );

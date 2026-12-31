@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../models/vehicles/water/AutoMovieArchetypeScenicShip";
 
 /** The build of a fictional ship. The sizes are estimates that an author can state over. */
 export const SCENIC_SHIP_BUILD: Readonly<AutoMovieArchetypeScenicShip.IBuild> = {

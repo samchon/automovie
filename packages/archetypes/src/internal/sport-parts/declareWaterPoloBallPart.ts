@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeWaterPoloBall } from "../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { BALL_DRESSES } from "../ball-equipment/BALL_DRESSES";
 import { WATER_POLO_BALL_BANDS } from "../ball-equipment/WATER_POLO_BALL_BANDS";
@@ -24,7 +24,7 @@ export function declareWaterPoloBallPart({
   return declareRestingBall({
     ...traits,
     shape: "sphere",
-    diameter: M.times(1 / Math.PI, circumference ?? bandMiddle(rule.circumference)),
+    diameter: MEASURE.over(circumference ?? bandMiddle(rule.circumference), Math.PI),
     massKg: massKg ?? bandMiddle(rule.mass),
     material,
     hollow: true,

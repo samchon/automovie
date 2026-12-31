@@ -72,8 +72,8 @@ import { listRenderInspectionPaths } from "./listRenderInspectionPaths";
 import { placeInspectionLabels } from "./placeInspectionLabels";
 import { prepareInspectionPatterns } from "./prepareInspectionPatterns";
 import { readInspectionIdentities } from "./readInspectionIdentities";
-import { readRenderInspectionPath } from "./readRenderInspectionPath";
 import { surfaceLegend } from "./surfaceLegend";
+import { traverseInspectionPaths } from "./traverseInspectionPaths";
 import { underlayLegend } from "./underlayLegend";
 
 /**
@@ -328,11 +328,7 @@ export function applyRenderInspection(
     string,
     THREE.Object3D
   >();
-  scene.traverse((object: THREE.Object3D): void => {
-    const path: string = readRenderInspectionPath({
-      root: scene,
-      object,
-    });
+  traverseInspectionPaths(scene, (object, path): void => {
     if (!anchors.has(path)) anchors.set(path, object);
   });
 

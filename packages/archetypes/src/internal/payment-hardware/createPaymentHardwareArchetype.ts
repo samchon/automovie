@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
+import type { AutoMovieArchetypePaymentHardware } from "../models/props/instrument/AutoMovieArchetypePaymentHardware";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { PAYMENT_BUILD } from "./PAYMENT_BUILD";
 import { PAYMENT_UNITS } from "./PAYMENT_UNITS";

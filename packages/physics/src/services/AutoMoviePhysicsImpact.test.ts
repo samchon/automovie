@@ -1,7 +1,7 @@
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
 
@@ -10,12 +10,12 @@ type Body = AutoMoviePhysicsImpact.IBody;
 type Link = AutoMoviePhysicsImpact.ILink;
 
 describe("Speeds after an impact", (): void => {
-  const zero: Vector = V.create();
-  const up: Vector = V.create(0, 1);
-  const spin = (degrees: Vector): Vector => V.scale(degrees, Math3.radians(1));
+  const zero: IAutoMovieVector3 = AutoMovieGeometryVector3.create();
+  const up: IAutoMovieVector3 = AutoMovieGeometryVector3.create(0, 1);
+  const spin = (degrees: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryVector3.scale(degrees, AutoMovieGeometryMath.radians(1));
 
   /** A solid sphere. */
-  const ball = (mass: number, linear: Vector, centre: Vector = zero, radius = 0.1, angular: Vector = zero): Body => {
+  const ball = (mass: number, linear: IAutoMovieVector3, centre: IAutoMovieVector3 = zero, radius = 0.1, angular: IAutoMovieVector3 = zero): Body => {
     const inertia: number = 0.4 * mass * (radius * radius);
     return {
       body: 0, root: "answers", freedoms: [],
@@ -26,8 +26,8 @@ describe("Speeds after an impact", (): void => {
   const answer = (restitution: number, friction = 0, stated = true): AutoMoviePhysicsImpact.IResponse =>
     ({ friction, restitution, stated, compliance: null });
   const touch = (
-    a: AutoMoviePhysicsImpact.ISide, b: AutoMoviePhysicsImpact.ISide, point: Vector,
-    response: AutoMoviePhysicsImpact.IResponse | null, normal: Vector = up,
+    a: AutoMoviePhysicsImpact.ISide, b: AutoMoviePhysicsImpact.ISide, point: IAutoMovieVector3,
+    response: AutoMoviePhysicsImpact.IResponse | null, normal: IAutoMovieVector3 = up,
   ): AutoMoviePhysicsImpact.ITouch => ({ statement: -1, a, b, point, normal, response });
   const ask = (props: Partial<AutoMoviePhysicsImpact.IProps>): ReturnType<Impact["resolve"]> =>
     AutoMoviePhysicsImpact.resolve({ bodies: [], touches: [], joins: [], pushes: [], ...props });
@@ -44,38 +44,38 @@ describe("Speeds after an impact", (): void => {
   const near = (actual: number | undefined, expected: number, error: number): void => {
     assert.ok(actual !== undefined && Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
   };
-  const same = (actual: Vector | undefined, expected: Vector, error: number): void => {
-    assert.ok(actual && V.distance(actual, expected) <= error, `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  const same = (actual: IAutoMovieVector3 | undefined, expected: IAutoMovieVector3, error: number): void => {
+    assert.ok(actual && AutoMovieGeometryVector3.distance(actual, expected) <= error, `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
   };
 
   /** The same draws in every run. */
   const draws = (...seed: number[]) => {
     let count: number = 0;
-    const between = (low: number, high: number): number => low + (high - low) * Math3.seededValue(...seed, ++count);
-    const direction = (): Vector => {
+    const between = (low: number, high: number): number => low + (high - low) * AutoMovieGeometryMath.seededValue(...seed, ++count);
+    const direction = (): IAutoMovieVector3 => {
       const height: number = between(-1, 1);
       const angle: number = between(0, 2 * Math.PI);
       const across: number = Math.sqrt(1 - height * height);
-      return V.create(across * Math3.cos(angle), height, across * Math3.sin(angle));
+      return AutoMovieGeometryVector3.create(across * AutoMovieGeometryMath.cos(angle), height, across * AutoMovieGeometryMath.sin(angle));
     };
     return { between, direction };
   };
   /** A box or a bar whose centre is `centre`. */
-  const block = (mass: number, { x, y, z }: Vector, centre: Vector, linear: Vector, angular: Vector = zero): Link => ({
+  const block = (mass: number, { x, y, z }: IAutoMovieVector3, centre: IAutoMovieVector3, linear: IAutoMovieVector3, angular: IAutoMovieVector3 = zero): Link => ({
     origin: centre, centre, mass, linear, angular,
     inertia: Float64Array.of(mass * (y * y + z * z) / 12, mass * (z * z + x * x) / 12, mass * (x * x + y * y) / 12, 0, 0, 0),
   });
   /** An open chain in space with a hinge between each two links. All of it moves as one. */
-  const chain = (count: number, begin: Vector, { between, direction }: ReturnType<typeof draws>): Body => {
-    const linear: Vector = V.scale(direction(), between(0, 4));
-    const angular: Vector = V.scale(direction(), between(0, 300));
+  const chain = (count: number, begin: IAutoMovieVector3, { between, direction }: ReturnType<typeof draws>): Body => {
+    const linear: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(direction(), between(0, 4));
+    const angular: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(direction(), between(0, 300));
     const links: Link[] = [];
     const freedoms: AutoMoviePhysicsImpact.IFreedom[] = [];
-    let place: Vector = begin;
+    let place: IAutoMovieVector3 = begin;
     for (let link: number = 0; link < count; ++link) {
-      const next: Vector = V.addScaled(place, direction(), between(0.1, 0.4));
-      const speed: Vector = V.add(linear, V.cross(spin(angular), V.subtract(place, begin)));
-      links.push({ ...block(between(0.1, 8), V.create(0.1, 0.2, 0.3), V.mean([place, next]), speed, angular), origin: place });
+      const next: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(place, direction(), between(0.1, 0.4));
+      const speed: IAutoMovieVector3 = AutoMovieGeometryVector3.add(linear, AutoMovieGeometryVector3.cross(spin(angular), AutoMovieGeometryVector3.subtract(place, begin)));
+      links.push({ ...block(between(0.1, 8), AutoMovieGeometryVector3.create(0.1, 0.2, 0.3), AutoMovieGeometryVector3.mean([place, next]), speed, angular), origin: place });
       if (link) freedoms.push({ link, last: count - 1, turns: link % 3 > 0, axis: direction(), place, state: "free" });
       place = next;
     }
@@ -84,15 +84,15 @@ describe("Speeds after an impact", (): void => {
   /** Kinetic energy and momentum of links whose speeds are known. */
   const sum = (links: readonly Link[]) => {
     let energy: number = 0;
-    let momentum: Vector = zero;
-    let turning: Vector = zero;
+    let momentum: IAutoMovieVector3 = zero;
+    let turning: IAutoMovieVector3 = zero;
     for (const { mass, inertia, origin, centre, linear, angular } of links) {
-      const w: Vector = spin(angular);
-      const speed: Vector = V.add(linear, V.cross(w, V.subtract(centre, origin)));
-      const own: Vector = V.create(inertia[0] * w.x, inertia[1] * w.y, inertia[2] * w.z);
-      energy += ((mass ?? 0) * V.dot(speed, speed) + V.dot(w, own)) / 2;
-      momentum = V.addScaled(momentum, speed, mass ?? 0);
-      turning = V.add(turning, V.addScaled(own, V.cross(centre, speed), mass ?? 0));
+      const w: IAutoMovieVector3 = spin(angular);
+      const speed: IAutoMovieVector3 = AutoMovieGeometryVector3.add(linear, AutoMovieGeometryVector3.cross(w, AutoMovieGeometryVector3.subtract(centre, origin)));
+      const own: IAutoMovieVector3 = AutoMovieGeometryVector3.create(inertia[0] * w.x, inertia[1] * w.y, inertia[2] * w.z);
+      energy += ((mass ?? 0) * AutoMovieGeometryVector3.dot(speed, speed) + AutoMovieGeometryVector3.dot(w, own)) / 2;
+      momentum = AutoMovieGeometryVector3.addScaled(momentum, speed, mass ?? 0);
+      turning = AutoMovieGeometryVector3.add(turning, AutoMovieGeometryVector3.addScaled(own, AutoMovieGeometryVector3.cross(centre, speed), mass ?? 0));
     }
     return { energy, momentum, turning };
   };
@@ -101,32 +101,49 @@ describe("Speeds after an impact", (): void => {
     const moved: Link[] = [];
     for (const [index, link] of links.entries()) {
       const base: Link | undefined = moved[index - 1];
-      let turn: Vector = base ? base.angular : angular;
-      let speed: Vector = base ? V.add(base.linear, V.cross(spin(base.angular), V.subtract(link.origin, base.origin))) : linear;
+      let turn: IAutoMovieVector3 = base ? base.angular : angular;
+      let speed: IAutoMovieVector3 = base ? AutoMovieGeometryVector3.add(base.linear, AutoMovieGeometryVector3.cross(spin(base.angular), AutoMovieGeometryVector3.subtract(link.origin, base.origin))) : linear;
       for (const [at, { link: first, turns, axis, place }] of freedoms.entries()) {
         if (first !== index) continue;
-        if (turns) turn = V.addScaled(turn, axis, rates[at]);
+        if (turns) turn = AutoMovieGeometryVector3.addScaled(turn, axis, rates[at]);
         speed = turns
-          ? V.add(speed, V.cross(V.scale(spin(axis), rates[at]), V.subtract(link.origin, place)))
-          : V.addScaled(speed, axis, rates[at]);
+          ? AutoMovieGeometryVector3.add(speed, AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.scale(spin(axis), rates[at]), AutoMovieGeometryVector3.subtract(link.origin, place)))
+          : AutoMovieGeometryVector3.addScaled(speed, axis, rates[at]);
       }
       moved.push({ ...link, linear: speed, angular: turn });
     }
     return moved;
   };
 
+  test.each([8, 16])("reads the joint ranges of %i unstruck links once in chain and sibling order", (count): void => {
+    const links = Array.from({ length: count }, (_, i) =>
+      block(1, AutoMovieGeometryVector3.create(1, 1, 1), zero, AutoMovieGeometryVector3.create(i + 1)));
+    for (const span of [1, 3, count]) {
+      let reads = 0;
+      const freedoms = links.map((_, i): AutoMoviePhysicsImpact.IFreedom => ({
+        get link() { ++reads; return i; },
+        get last() { ++reads; return Math.min(count - 1, i + span - i % span - 1); },
+        axis: AutoMovieGeometryVector3.create(1), place: zero, turns: false, state: "free",
+      }));
+      const result = resolve({ bodies: [{ body: 0, root: "keeps", links, freedoms }] });
+      // The first link after a finished group moves against the world.
+      assert.deepEqual(Array.from(result.bodies[0].rates), links.map((_, i) => i % span === 0 ? i + 1 : 1));
+      assert.ok(reads <= 2 * count, JSON.stringify({ span, reads }));
+    }
+  });
+
   test("separate bounces inspect their responses linearly and apply only their own push", (): void => {
     for (const count of [16, 32])
       for (const pushed of [false, true]) {
         let reads: number = 0;
         const bodies = Array.from({ length: count }, (_, body) =>
-          ({ ...ball(2, V.create(0, -2), V.create(0, 0.1)), body }));
+          ({ ...ball(2, AutoMovieGeometryVector3.create(0, -2), AutoMovieGeometryVector3.create(0, 0.1)), body }));
         const touches = bodies.map(({ body }) => ({
           ...touch(side(-1), side(body), zero, null),
           get response() { ++reads; return answer(0.5); },
         }));
         const pushes = pushed
-          ? bodies.map(({ body }) => ({ on: side(body), point: zero, impulse: V.create(0, 2), moment: null }))
+          ? bodies.map(({ body }) => ({ on: side(body), point: zero, impulse: AutoMovieGeometryVector3.create(0, 2), moment: null }))
           : [];
         const found = resolve({ bodies, touches, pushes });
         assert.ok(reads > 0 && reads <= 8 * count, String(reads));
@@ -157,24 +174,24 @@ describe("Speeds after an impact", (): void => {
     for (let index: number = 0; index < 200; ++index) {
       const { between, direction } = draws(1, index);
       const [radius, share, friction] = [between(0.02, 2), between(0, 1), between(0, 1)];
-      const linear: Vector = V.create(between(-5, 5), -between(0.1, 9), between(-5, 5));
-      const angular: Vector = V.scale(direction(), between(0, 900));
+      const linear: IAutoMovieVector3 = AutoMovieGeometryVector3.create(between(-5, 5), -between(0.1, 9), between(-5, 5));
+      const angular: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(direction(), between(0, 900));
       const { bodies: [after], touches: [met] } = resolve({
-        bodies: [ball(between(0.01, 90), linear, V.create(3, radius, 1), radius, angular)],
-        touches: [touch(side(-1), side(0), V.create(3, 0, 1), answer(share, friction, index % 2 === 0))],
+        bodies: [ball(between(0.01, 90), linear, AutoMovieGeometryVector3.create(3, radius, 1), radius, angular)],
+        touches: [touch(side(-1), side(0), AutoMovieGeometryVector3.create(3, 0, 1), answer(share, friction, index % 2 === 0))],
       });
       // A solid sphere stops slipping after 2 / 7 of its slip has gone.
-      const slip: Vector = V.horizontal(V.add(linear, V.cross(spin(angular), V.create(0, -radius))));
-      const lost: number = Math.min(friction * (1 + share) * -linear.y, (2 / 7) * V.length(slip));
-      same(after?.linear, V.addScaled(V.create(linear.x, -share * linear.y, linear.z), V.normalize(slip), -lost), 1e-12);
-      assert.equal(met?.kind, lost < (2 / 7) * V.length(slip) ? "slides" : "sticks");
+      const slip: IAutoMovieVector3 = AutoMovieGeometryVector3.horizontal(AutoMovieGeometryVector3.add(linear, AutoMovieGeometryVector3.cross(spin(angular), AutoMovieGeometryVector3.create(0, -radius))));
+      const lost: number = Math.min(friction * (1 + share) * -linear.y, (2 / 7) * AutoMovieGeometryVector3.length(slip));
+      same(after?.linear, AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.create(linear.x, -share * linear.y, linear.z), AutoMovieGeometryVector3.normalize(slip), -lost), 1e-12);
+      assert.equal(met?.kind, lost < (2 / 7) * AutoMovieGeometryVector3.length(slip) ? "slides" : "sticks");
     }
   });
 
   test("a slip at the arrival takes the friction in motion, and none takes that at rest", (): void => {
     // The way from the touch to the centre leans, so the push that stops the body needs 0.493 of itself across.
     const strike = (response: Partial<AutoMoviePhysicsImpact.IResponse>, across: number) => ({
-      bodies: [ball(1, V.create(across, -1), V.create(0.3, 0.4), Math.sqrt(1 / 4.8))], touches: [touch(side(-1), side(0), zero, { ...answer(0), ...response })],
+      bodies: [ball(1, AutoMovieGeometryVector3.create(across, -1), AutoMovieGeometryVector3.create(0.3, 0.4), Math.sqrt(1 / 4.8))], touches: [touch(side(-1), side(0), zero, { ...answer(0), ...response })],
     });
     const both = { friction: 0.6, sliding: 0.2 };
     assert.deepEqual(resolve(strike(both, 0)), resolve(strike({ friction: 0.6 }, 0)));
@@ -190,8 +207,8 @@ describe("Speeds after an impact", (): void => {
   test("two balls keep momentum, and all energy at a full rebound", (): void => {
     for (const ratio of [1e-3, 1 / 3, 1, 40, 1e3]) {
       const { bodies: [lower, upper], lost } = resolve({
-        bodies: [ball(ratio, V.create(0, 2)), ball(1, V.create(0, -4), V.create(0, 0.2))],
-        touches: [touch(side(0), side(1), V.create(0, 0.1), answer(1))],
+        bodies: [ball(ratio, AutoMovieGeometryVector3.create(0, 2)), ball(1, AutoMovieGeometryVector3.create(0, -4), AutoMovieGeometryVector3.create(0, 0.2))],
+        touches: [touch(side(0), side(1), AutoMovieGeometryVector3.create(0, 0.1), answer(1))],
       });
       const common: number = (2 * ratio - 4) / (ratio + 1);
       near(lower?.linear.y, 2 * common - 2, 1e-12);
@@ -202,29 +219,65 @@ describe("Speeds after an impact", (): void => {
 
   test("a row of balls hands the whole speed to its last one", (): void => {
     for (const [reverse, stated] of [[false, true], [false, false], [true, false]]) {
-      const touches = [0, 1, 2, 3].map((one) => touch(side(one), side(one + 1), V.create(one + 0.5), answer(1, 0, stated), V.create(1)));
+      const touches = [0, 1, 2, 3].map((one) => touch(side(one), side(one + 1), AutoMovieGeometryVector3.create(one + 0.5), answer(1, 0, stated), AutoMovieGeometryVector3.create(1)));
       const { bodies } = resolve({
-        bodies: [0, 1, 2, 3, 4].map((one) => ball(1, V.create(one ? 0 : 3), V.create(one), 0.5)),
+        bodies: [0, 1, 2, 3, 4].map((one) => ball(1, AutoMovieGeometryVector3.create(one ? 0 : 3), AutoMovieGeometryVector3.create(one), 0.5)),
         touches: reverse ? touches.reverse() : touches,
       });
       for (const [index, { linear }] of bodies.entries()) near(linear.x, index === 4 ? 3 : 0, 1e-12);
     }
     // Without a rebound all go on together, however many stand in the row.
     const { bodies } = resolve({
-      bodies: [0, 1, 2, 3, 4].map((one) => ball(1, V.create(one ? 0 : 3), V.create(one), 0.5)),
-      touches: [0, 1, 2, 3].map((one) => touch(side(one), side(one + 1), V.create(one + 0.5), answer(0), V.create(1))),
+      bodies: [0, 1, 2, 3, 4].map((one) => ball(1, AutoMovieGeometryVector3.create(one ? 0 : 3), AutoMovieGeometryVector3.create(one), 0.5)),
+      touches: [0, 1, 2, 3].map((one) => touch(side(one), side(one + 1), AutoMovieGeometryVector3.create(one + 0.5), answer(0), AutoMovieGeometryVector3.create(1))),
     });
     for (const { linear } of bodies) near(linear.x, 0.6, 1e-12);
+  });
+
+  test("four sliding supports separate in either order when the body lands at a tilt", () => {
+    const center = AutoMovieGeometryVector3.create(0, 0.4655, 0);
+    const feet = [AutoMovieGeometryVector3.create(0.1, 0, 0.25), AutoMovieGeometryVector3.create(-0.1, 0, 0.25),
+      AutoMovieGeometryVector3.create(0.1, 0, -0.25), AutoMovieGeometryVector3.create(-0.1, 0, -0.25)];
+    const failures: string[] = [];
+    const offset = feet.map(({ x, z }) => AutoMovieGeometryVector3.create(x - 0.015026, 0, z + 0.0189));
+    for (const order of [feet, feet.slice().reverse(), offset, offset.slice().reverse()])
+      for (const friction of [0.6, 0.8, 1])
+        for (const vx of [-0.04427611248477706, -0.08938992995698229, -0.15, -0.4])
+          for (const vy of [-0.001, -0.01, -0.04, -0.040875, -0.2, -0.4])
+            for (const [wx, wz] of [[-2, 3], [0.5, -0.5], [1, -4], [-0.5, 0], [0, 0]] as const) {
+              const result = ask({
+                bodies: [{
+                  body: 0, root: "answers", freedoms: [],
+                  links: [{
+                    origin: center, centre: center, mass: 20,
+                    inertia: Float64Array.of(0.6, 0.8, 0.3, 0, 0, 0),
+                    linear: AutoMovieGeometryVector3.create(vx, vy, 0.01), angular: AutoMovieGeometryVector3.create(wx, 0, wz),
+                  }],
+                }],
+                touches: order.map((point) => touch(side(-1), side(0), point, answer(0, friction))),
+              });
+              for (const { impulse } of result.value.touches) {
+                assert.ok(impulse.y >= -1e-12);
+                assert.ok(Math.hypot(impulse.x, impulse.z) <= friction * Math.max(0, impulse.y) + 1e-11);
+              }
+              const after = result.value.bodies[0]!;
+              const speeds = order.map((point) =>
+                after.linear.y + AutoMovieGeometryVector3.cross(spin(after.angular), AutoMovieGeometryVector3.subtract(point, center)).y);
+              if (!result.success || speeds.some((speed) => speed < -1e-9))
+                failures.push([order[0]!.x, order[0]!.z, friction, vx, vy, wx, wz,
+                  Math.min(...speeds), result.success ? "closing" : result.errors[0]?.value].join(" "));
+            }
+    assert.deepEqual(failures, []);
   });
 
   test("a level box leaves its four corners without turning", (): void => {
     for (const share of [0, 0.5, 1])
       for (const stated of [true, false]) {
         const { bodies: [after], touches } = resolve({
-          bodies: [{ body: 0, root: "answers", freedoms: [], links: [block(3, V.create(0.6, 0.4, 0.8), V.create(0, 0.2), V.create(0, -2))] }],
-          touches: [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, z]) => touch(side(-1), side(0), V.create(0.3 * x, 0, 0.4 * z), answer(share, 0, stated))),
+          bodies: [{ body: 0, root: "answers", freedoms: [], links: [block(3, AutoMovieGeometryVector3.create(0.6, 0.4, 0.8), AutoMovieGeometryVector3.create(0, 0.2), AutoMovieGeometryVector3.create(0, -2))] }],
+          touches: [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, z]) => touch(side(-1), side(0), AutoMovieGeometryVector3.create(0.3 * x, 0, 0.4 * z), answer(share, 0, stated))),
         });
-        same(after?.linear, V.create(0, 2 * share), 1e-9);
+        same(after?.linear, AutoMovieGeometryVector3.create(0, 2 * share), 1e-9);
         same(after?.angular, zero, 1e-7);
         near(touches.reduce((total, { impulse }) => total + impulse.y, 0), 6 * (1 + share), 1e-9);
       }
@@ -234,8 +287,8 @@ describe("Speeds after an impact", (): void => {
     for (const mass of [1, 4, 100, 1e5])
       for (const share of [0, 0.5, 1]) {
         const { bodies: [light, heavy], lost } = resolve({
-          bodies: [ball(1, zero, V.create(0, 0.1)), ball(mass, V.create(0, -1), V.create(0, 0.3))],
-          touches: [touch(side(-1), side(0), zero, answer(share, 0, false)), touch(side(0), side(1), V.create(0, 0.2), answer(share, 0, false))],
+          bodies: [ball(1, zero, AutoMovieGeometryVector3.create(0, 0.1)), ball(mass, AutoMovieGeometryVector3.create(0, -1), AutoMovieGeometryVector3.create(0, 0.3))],
+          touches: [touch(side(-1), side(0), zero, answer(share, 0, false)), touch(side(0), side(1), AutoMovieGeometryVector3.create(0, 0.2), answer(share, 0, false))],
         });
         assert.ok(light && heavy && light.linear.y > -1e-7 && heavy.linear.y - light.linear.y > -1e-7);
         const left: number = ((light.linear.y * light.linear.y) + mass * (heavy.linear.y * heavy.linear.y)) / 2;
@@ -252,10 +305,10 @@ describe("Speeds after an impact", (): void => {
       const count: number = 2 + (index % 29);
       const stated: boolean = index % 2 === 0;
       const share: number = way.between(0, stated ? 1.2 : 1);
-      const bodies: readonly Body[] = [chain(count, zero, way), chain(1 + (index % 4), V.create(1), way)];
-      const normal: Vector = way.direction();
+      const bodies: readonly Body[] = [chain(count, zero, way), chain(1 + (index % 4), AutoMovieGeometryVector3.create(1), way)];
+      const normal: IAutoMovieVector3 = way.direction();
       const { bodies: after, touches: [met], lost } = resolve({
-        bodies, touches: [touch(side(0, index % count), side(1), V.create(0.5, 0.1), answer(share, way.between(0, 1.5), stated), normal)],
+        bodies, touches: [touch(side(0, index % count), side(1), AutoMovieGeometryVector3.create(0.5, 0.1), answer(share, way.between(0, 1.5), stated), normal)],
       });
       const [before, end] = [bodies.flatMap(({ links }) => links), bodies.flatMap((body, one) => follow(body, after[one]))].map(sum);
       near(lost, before.energy - end.energy, 1e-11 * before.energy);
@@ -265,9 +318,9 @@ describe("Speeds after an impact", (): void => {
       if (!stated || !met || met.kind === "none") continue;
       const [a, b] = [bodies[0], bodies[1]].map((body, one) => {
         const link: Link = follow(body, after[one])[one ? 0 : index % count];
-        return V.add(link.linear, V.cross(spin(link.angular), V.subtract(V.create(0.5, 0.1), link.origin)));
+        return AutoMovieGeometryVector3.add(link.linear, AutoMovieGeometryVector3.cross(spin(link.angular), AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.create(0.5, 0.1), link.origin)));
       });
-      near(V.dot(normal, V.subtract(b, a)), share * met.speed, 1e-10);
+      near(AutoMovieGeometryVector3.dot(normal, AutoMovieGeometryVector3.subtract(b, a)), share * met.speed, 1e-10);
     }
   });
 
@@ -276,10 +329,10 @@ describe("Speeds after an impact", (): void => {
     for (const degrees of [5, 25, 45, 70, 85])
       for (const friction of [0, 0.2, 0.6, 1.5])
         for (const slide of [-3, 0, 0.5, 2]) {
-          const x = Math3.cos(Math3.radians(degrees));
-          const y = Math3.sin(Math3.radians(degrees));
+          const x = AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(degrees));
+          const y = AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(degrees));
           const link = {
-            ...block(2, zero, V.create(x, y), V.create(slide, -1)),
+            ...block(2, zero, AutoMovieGeometryVector3.create(x, y), AutoMovieGeometryVector3.create(slide, -1)),
             inertia: Float64Array.of(1, 1, 2 / 3, 0, 0, 0),
           };
           const body: Body = { body: 0, root: "answers", freedoms: [], links: [link] };
@@ -305,9 +358,9 @@ describe("Speeds after an impact", (): void => {
           const mode = Math.abs(slip) < 1e-12 ? "sticks" : "slides";
           modes.add(slide * slip < -1e-12 ? "reverses" : mode);
           assert.equal(touches[0]!.kind, mode);
-          same(touches[0]!.impulse, V.create(rub, push), 1e-10);
-          same(touches[0]!.slip, V.create(slip), 1e-10);
-          same(bodies[0]!.linear, V.create(slide + rub / 2, -1 + push / 2), 1e-10);
+          same(touches[0]!.impulse, AutoMovieGeometryVector3.create(rub, push), 1e-10);
+          same(touches[0]!.slip, AutoMovieGeometryVector3.create(slip), 1e-10);
+          same(bodies[0]!.linear, AutoMovieGeometryVector3.create(slide + rub / 2, -1 + push / 2), 1e-10);
           const spin = 1.5 * (y * rub - x * push);
           const along = slide + rub / 2;
           const away = -1 + push / 2;
@@ -324,8 +377,8 @@ describe("Speeds after an impact", (): void => {
       for (const friction of [0, 0.2, 0.6, 1.5])
         for (const slide of [-3, 0, 2]) {
           const share: number = 0.5;
-          const [x, y] = [Math3.cos(Math3.radians(degrees)), Math3.sin(Math3.radians(degrees))];
-          const links: readonly Link[] = [{ ...block(2, zero, V.create(x, y), V.create(slide, -1)), inertia: Float64Array.of(1, 1, 2 / 3, 0, 0, 0) }];
+          const [x, y] = [AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(degrees)), AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(degrees))];
+          const links: readonly Link[] = [{ ...block(2, zero, AutoMovieGeometryVector3.create(x, y), AutoMovieGeometryVector3.create(slide, -1)), inertia: Float64Array.of(1, 1, 2 / 3, 0, 0, 0) }];
           const { bodies: [after] } = resolve({
             bodies: [{ body: 0, root: "answers", freedoms: [], links }],
             touches: [touch(side(-1), side(0), zero, answer(share, friction, false))],
@@ -347,17 +400,19 @@ describe("Speeds after an impact", (): void => {
           if (slide !== 0 && Math.sign(across) !== Math.sign(slide)) continue;
           ++compared;
           near(after?.linear.y, -1 + push / 2, 1e-4);
-          near(after?.linear.x, slide + rub / 2, 1e-4);        }
+          near(after?.linear.x, slide + rub / 2, 1e-4);
+        }
+    assert.ok(compared >= 20, `expected non-reversing slanted-rod comparisons, got ${compared}`);
   });
 
   test("a stiff joint puts more mass behind the touch", (): void => {
     const bars = (state: "free" | "stiff"): Body => ({
       body: 0, root: "answers",
-      freedoms: [{ link: 1, last: 1, turns: true, axis: V.create(0, 0, 1), place: V.create(1), state }],
-      links: [0.5, 1.5].map((x) => ({ ...block(1, V.create(1), V.create(x), V.create(0, -1)), inertia: Float64Array.of(1e-6, 1 / 12, 1 / 12, 0, 0, 0) })),
+      freedoms: [{ link: 1, last: 1, turns: true, axis: AutoMovieGeometryVector3.create(0, 0, 1), place: AutoMovieGeometryVector3.create(1), state }],
+      links: [0.5, 1.5].map((x) => ({ ...block(1, AutoMovieGeometryVector3.create(1), AutoMovieGeometryVector3.create(x), AutoMovieGeometryVector3.create(0, -1)), inertia: Float64Array.of(1e-6, 1 / 12, 1 / 12, 0, 0, 0) })),
     });
     const mass = (state: "free" | "stiff"): number | undefined =>
-      resolve({ bodies: [bars(state)], touches: [touch(side(-1), side(0, 1), V.create(2), answer(0))] }).touches[0]?.mass;
+      resolve({ bodies: [bars(state)], touches: [touch(side(-1), side(0, 1), AutoMovieGeometryVector3.create(2), answer(0))] }).touches[0]?.mass;
     // One rigid bar of 2 kg and 2 m shows 1 / (1/2 + 1/(2/3)) = 0.5 kg at its end.
     near(mass("stiff"), 0.5, 1e-12);
     // With a hinge in the middle the end shows 1 / 3.5 kg.
@@ -370,16 +425,16 @@ describe("Speeds after an impact", (): void => {
       const [first, second] = [rates[0], rates[0] + rates[1]];
       return {
         body: 0, root: "keeps",
-        freedoms: [zero, V.create(0.3)].map((place, link) => ({ link, last: 1, turns: true, axis: V.create(0, 0, 1), place, state: "free" as const })),
+        freedoms: [zero, AutoMovieGeometryVector3.create(0.3)].map((place, link) => ({ link, last: 1, turns: true, axis: AutoMovieGeometryVector3.create(0, 0, 1), place, state: "free" as const })),
         links: [
-          { ...block(2, V.create(0.3), V.create(0.15), V.create(), V.create(0, 0, Math3.degrees(first))), origin: zero },
-          { ...block(1, V.create(0, 0.3), V.create(0.3, 0.15), V.create(0, 0.3 * first), V.create(0, 0, Math3.degrees(second))), origin: V.create(0.3) },
+          { ...block(2, AutoMovieGeometryVector3.create(0.3), AutoMovieGeometryVector3.create(0.15), AutoMovieGeometryVector3.create(), AutoMovieGeometryVector3.create(0, 0, AutoMovieGeometryMath.degrees(first))), origin: zero },
+          { ...block(1, AutoMovieGeometryVector3.create(0, 0.3), AutoMovieGeometryVector3.create(0.3, 0.15), AutoMovieGeometryVector3.create(0, 0.3 * first), AutoMovieGeometryVector3.create(0, 0, AutoMovieGeometryMath.degrees(second))), origin: AutoMovieGeometryVector3.create(0.3) },
         ],
       };
     };
-    const point: Vector = V.create(0.3, 0.3);
-    const touches = [touch(side(0, 1), side(1), point, answer(0.6), V.create(-1))];
-    const target: Body = ball(0.4, V.create(1), V.create(0.2, 0.3));
+    const point: IAutoMovieVector3 = AutoMovieGeometryVector3.create(0.3, 0.3);
+    const touches = [touch(side(0, 1), side(1), point, answer(0.6), AutoMovieGeometryVector3.create(-1))];
+    const target: Body = ball(0.4, AutoMovieGeometryVector3.create(1), AutoMovieGeometryVector3.create(0.2, 0.3));
     // Both joints give the point the same speed along -x, 0.3 for each unit. Their mass
     // matrix is 0.18, 0.03 and 0.03 between them, so the end moves by 3 for a unit push.
     const mobility: number = ((0.3 * 0.3) * (0.18 + 0.03 - 2 * 0.03)) / (0.18 * 0.03 - (0.03 * 0.03));
@@ -388,16 +443,16 @@ describe("Speeds after an impact", (): void => {
       const rate: number = 6 / 0.3;
       const { bodies: [, away], touches: [met] } = resolve({ bodies: [arm([share * rate, (1 - share) * rate]), target], touches });
       near(met?.mass, 1 / (mobility + 1 / 0.4), 1e-12);
-      same(away?.linear, V.create(1 - (1.6 * 7) / (mobility + 1 / 0.4) / 0.4), 1e-11);
+      same(away?.linear, AutoMovieGeometryVector3.create(1 - (1.6 * 7) / (mobility + 1 / 0.4) / 0.4), 1e-11);
     }
   });
 
   test("a pair that passes, parts, or does not answer keeps its speeds to the last bit", (): void => {
     const { between, direction } = draws(4);
     const body: Body = chain(4, zero, { between, direction });
-    const other: Body = ball(2, V.create(-9, 1), V.create(1));
+    const other: Body = ball(2, AutoMovieGeometryVector3.create(-9, 1), AutoMovieGeometryVector3.create(1));
     const met = (a: boolean, b: boolean, response: AutoMoviePhysicsImpact.IResponse | null, normal = 1) =>
-      resolve({ bodies: [body, other], touches: [touch(side(0, 3, a), side(1, 0, b), V.create(0.9), response, V.create(normal))] });
+      resolve({ bodies: [body, other], touches: [touch(side(0, 3, a), side(1, 0, b), AutoMovieGeometryVector3.create(0.9), response, AutoMovieGeometryVector3.create(normal))] });
     for (const { bodies: [one, two], touches: [through], lost } of [
       met(true, true, null), met(false, false, answer(1, 1)), met(true, true, answer(1, 1), -1),
     ]) {
@@ -409,22 +464,22 @@ describe("Speeds after an impact", (): void => {
     // A side that goes on is a wall that moves with the speed of its point.
     const { bodies: [kept, away] } = met(false, true, answer(0.5, 0.4));
     const last: Link = body.links[3];
-    const wall: Vector = V.add(last.linear, V.cross(spin(last.angular), V.subtract(V.create(0.9), last.origin)));
+    const wall: IAutoMovieVector3 = AutoMovieGeometryVector3.add(last.linear, AutoMovieGeometryVector3.cross(spin(last.angular), AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.create(0.9), last.origin)));
     const { bodies: [still] } = resolve({
-      bodies: [ball(2, V.subtract(V.create(-9, 1), wall), V.create(1))],
-      touches: [touch(side(-1), side(0), V.create(0.9), answer(0.5, 0.4), V.create(1))],
+      bodies: [ball(2, AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.create(-9, 1), wall), AutoMovieGeometryVector3.create(1))],
+      touches: [touch(side(-1), side(0), AutoMovieGeometryVector3.create(0.9), answer(0.5, 0.4), AutoMovieGeometryVector3.create(1))],
     });
     assert.deepEqual(kept.linear, body.links[0].linear);
-    same(V.subtract(away.linear, wall), still.linear, 1e-12);
+    same(AutoMovieGeometryVector3.subtract(away.linear, wall), still.linear, 1e-12);
   });
 
   test("a bound stops its joint one way and lets it go the other", (): void => {
     const strike = (state: "free" | "least" | "most" | "stiff"): number | undefined => {
       const door: Body = {
-        body: 0, root: "keeps", freedoms: [{ link: 0, last: 0, turns: true, axis: V.create(0, 0, 1), place: zero, state }],
-        links: [{ ...block(1, V.create(1), V.create(0.5), zero), origin: zero }],
+        body: 0, root: "keeps", freedoms: [{ link: 0, last: 0, turns: true, axis: AutoMovieGeometryVector3.create(0, 0, 1), place: zero, state }],
+        links: [{ ...block(1, AutoMovieGeometryVector3.create(1), AutoMovieGeometryVector3.create(0.5), zero), origin: zero }],
       };
-      return resolve({ bodies: [door, ball(1, V.create(0, -2), V.create(1, 0.1))], touches: [touch(side(0), side(1), V.create(1), answer(0.5))] }).bodies[1]?.linear.y;
+      return resolve({ bodies: [door, ball(1, AutoMovieGeometryVector3.create(0, -2), AutoMovieGeometryVector3.create(1, 0.1))], touches: [touch(side(0), side(1), AutoMovieGeometryVector3.create(1), answer(0.5))] }).bodies[1]?.linear.y;
     };
     // The end of a hinged bar shows a third of its mass, so the common speed is -1.5.
     for (const state of ["free", "most"] as const) near(strike(state), -1.5 + 0.5 * 0.5, 1e-12);
@@ -434,15 +489,15 @@ describe("Speeds after an impact", (): void => {
 
   test("joins hold through the push, and contradicting ones are named", (): void => {
     const unit: Float64Array = Float64Array.from({ length: 36 }, (_, at) => (at % 7 === 0 ? 1 : 0));
-    const [left, right] = [ball(1, zero), ball(2, zero, V.create(1))];
-    const weld: AutoMoviePhysicsImpact.IJoin = { statement: 7, a: side(0), b: side(1), point: V.create(0.5), rows: unit, speeds: new Float64Array(6) };
+    const [left, right] = [ball(1, zero), ball(2, zero, AutoMovieGeometryVector3.create(1))];
+    const weld: AutoMoviePhysicsImpact.IJoin = { statement: 7, a: side(0), b: side(1), point: AutoMovieGeometryVector3.create(0.5), rows: unit, speeds: new Float64Array(6) };
     const { bodies: [one, two], touches: [met], joins: [push] } = resolve({
-      bodies: [left, right, ball(1, V.create(-3), V.create(1.2))],
-      touches: [touch(side(1), side(2), V.create(1.1), answer(0), V.create(1))], joins: [weld],
+      bodies: [left, right, ball(1, AutoMovieGeometryVector3.create(-3), AutoMovieGeometryVector3.create(1.2))],
+      touches: [touch(side(1), side(2), AutoMovieGeometryVector3.create(1.1), answer(0), AutoMovieGeometryVector3.create(1))], joins: [weld],
     });
     // Both welded balls stop the third as one mass of 3 kg, and the first gets its share.
-    same(one?.linear, V.create(-0.75), 1e-12);
-    same(two?.linear, V.create(-0.75), 1e-12);
+    same(one?.linear, AutoMovieGeometryVector3.create(-0.75), 1e-12);
+    same(two?.linear, AutoMovieGeometryVector3.create(-0.75), 1e-12);
     near(met?.mass, 0.75, 1e-12);
     near(push?.[3], 0.75, 1e-12);
 
@@ -457,40 +512,83 @@ describe("Speeds after an impact", (): void => {
     near(result.value.bodies[0]?.linear.x, 2, 1e-12);
   });
 
+  test.each([8, 16])("uses a point list only on overflow for %i pushes and restores the same motion", (count) => {
+    const mean = vi.spyOn(AutoMovieGeometryVector3, "mean");
+    try {
+      const run = (x: number) => {
+        const center = AutoMovieGeometryVector3.create(x);
+        return resolve({
+          bodies: [ball(2, zero, center)],
+          pushes: Array.from({ length: count }, () => ({
+            on: side(0), point: center, impulse: AutoMovieGeometryVector3.create(0, 2 / count), moment: null,
+          })),
+        });
+      };
+      const original = run(0);
+      same(original.bodies[0]?.linear, up, 1e-12);
+      same(original.bodies[0]?.angular, zero, 1e-12);
+      const shifted = run(1e6);
+      const finitePoints = mean.mock.calls.reduce((sum, [points]) => sum + points.length, 0);
+      assert.deepEqual(shifted, original);
+      assert.deepEqual(run(Number.MAX_VALUE), original);
+      assert.deepEqual(run(0), original);
+      assert.equal(finitePoints, 0);
+      assert.deepEqual(mean.mock.calls.map(([points]) => points.length), [count]);
+    } finally {
+      mean.mockRestore();
+    }
+  });
+
+  test("matches fresh impulses and findings after contact edits and undo", () => {
+    const bodies = [ball(2, AutoMovieGeometryVector3.create(0, -2), AutoMovieGeometryVector3.create(0, 0.1))];
+    const touches = [touch(side(-1), side(0), zero, answer(0.5))];
+    const original = ask({ bodies, touches });
+    for (const restitution of [1, 0, 0.5]) {
+      touches[0] = touch(side(-1), side(0), zero, answer(restitution));
+      const actual = ask({ bodies, touches });
+      assert.deepEqual(actual, ask({
+        bodies: [ball(2, AutoMovieGeometryVector3.create(0, -2), AutoMovieGeometryVector3.create(0, 0.1))],
+        touches: [touch(side(-1), side(0), zero, answer(restitution))],
+      }));
+      near(actual.value.touches[0]?.impulse.y, 4 * (1 + restitution), 1e-12);
+      if (restitution === 0.5) assert.deepEqual(actual, original);
+    }
+  });
+
   test("a declared push changes speed and turning by its mass", (): void => {
     const { bodies: [after], lost } = resolve({
-      bodies: [ball(2, V.create(1))],
-      pushes: [{ on: side(0), point: V.create(0, 0.1), impulse: V.create(4), moment: V.create(0, 0.02) }],
+      bodies: [ball(2, AutoMovieGeometryVector3.create(1))],
+      pushes: [{ on: side(0), point: AutoMovieGeometryVector3.create(0, 0.1), impulse: AutoMovieGeometryVector3.create(4), moment: AutoMovieGeometryVector3.create(0, 0.02) }],
     });
-    same(after?.linear, V.create(3), 1e-12);
-    same(after?.angular, V.create(0, Math3.degrees(0.02 / 0.008), -Math3.degrees(0.4 / 0.008)), 1e-9);
+    same(after?.linear, AutoMovieGeometryVector3.create(3), 1e-12);
+    same(after?.angular, AutoMovieGeometryVector3.create(0, AutoMovieGeometryMath.degrees(0.02 / 0.008), -AutoMovieGeometryMath.degrees(0.4 / 0.008)), 1e-9);
     near(lost, -(8 + ((0.02 * 0.02) + (0.4 * 0.4)) / 0.016), 1e-9);
   });
 
   test("speeds do not change with the size of everything", (): void => {
     const at = (size: number) => resolve({
-      bodies: [ball(Math3.pow(size, 3), V.create(1, 2), V.create(0, -0.1 * size), 0.1 * size), ball(4 * Math3.pow(size, 3), V.create(0, -3), V.create(0, 0.1 * size), 0.1 * size)],
+      bodies: [ball(AutoMovieGeometryMath.pow(size, 3), AutoMovieGeometryVector3.create(1, 2), AutoMovieGeometryVector3.create(0, -0.1 * size), 0.1 * size), ball(4 * AutoMovieGeometryMath.pow(size, 3), AutoMovieGeometryVector3.create(0, -3), AutoMovieGeometryVector3.create(0, 0.1 * size), 0.1 * size)],
       touches: [touch(side(0), side(1), zero, answer(0.4, 0.2, false))],
     });
     const base = at(1);
     for (const size of [0.01, 100]) {
       const scaled = at(size);
       for (const [index, { linear }] of scaled.bodies.entries()) same(linear, base.bodies[index].linear, 1e-12);
-      same(V.scale(scaled.touches[0].impulse, 1 / Math3.pow(size, 3)), base.touches[0].impulse, 1e-11);
+      same(AutoMovieGeometryVector3.scale(scaled.touches[0].impulse, 1 / AutoMovieGeometryMath.pow(size, 3)), base.touches[0].impulse, 1e-11);
     }
   });
 
   test("the length of a touch is half a swing on the spring of both materials", (): void => {
     const { touches: [met] } = resolve({
-      bodies: [ball(2, V.create(0, -1))], touches: [touch(side(-1), side(0), V.create(0, -0.1), { ...answer(0.5), compliance: 8e-8 })],
+      bodies: [ball(2, AutoMovieGeometryVector3.create(0, -1))], touches: [touch(side(-1), side(0), AutoMovieGeometryVector3.create(0, -0.1), { ...answer(0.5), compliance: 8e-8 })],
     });
     near(met?.lasts ?? undefined, Math.PI * 4e-4, 1e-15);
   });
 
   test("what is unknown or has no direction is told beside the answer", (): void => {
-    const [link] = ball(1, V.create(0, -1)).links;
+    const [link] = ball(1, AutoMovieGeometryVector3.create(0, -1)).links;
     const bodies = (more: Partial<Link>): readonly Body[] => [{ body: 0, root: "answers", freedoms: [], links: [{ ...link, ...more }] }];
-    const touches = [touch(side(-1), side(0), V.create(0, -0.1), answer(0))];
+    const touches = [touch(side(-1), side(0), AutoMovieGeometryVector3.create(0, -0.1), answer(0))];
     // Against the ground every mass stops alike, so an assumed one only warns.
     const assumed = ask({ bodies: bodies({ mass: null }), touches });
     assert.ok(assumed.success && assumed.warnings?.[0]?.kind === "missing");
@@ -507,12 +605,59 @@ describe("Speeds after an impact", (): void => {
     assert.equal(tell({ bodies: bodies({ mass: null }), touches: [{ ...touches[0], response: null }] })[0], undefined);
   });
 
+  test("only an unknown mass needs the solids and only their placement needs a frame", () => {
+    const stated = { mass: 4, centre: zero, moments: AutoMovieGeometryVector3.create(2, 2, 2), products: zero };
+    const work: number[][] = [];
+    for (const count of [8, 16]) {
+      let lists = 0;
+      let placements = 0;
+      let faces = 0;
+      let closed = false;
+      const solids = Array.from({ length: count }, (_, i) => ({
+        kind: "mesh" as const, id: String(i), material: "foam",
+        get closed() { return closed; },
+        get transform() {
+          ++placements;
+          return { position: zero, rotation: { ...zero, w: 1 } };
+        },
+        positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+        get indices() {
+          ++faces;
+          return Uint32Array.of(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3);
+        },
+      }));
+      function weigh(mass: typeof stated | null) {
+        lists = placements = faces = 0;
+        const result = AutoMoviePhysicsImpact.weigh({
+          mass,
+          get solids() { ++lists; return solids; },
+        });
+        work.push([lists, placements, faces]);
+        return result;
+      }
+      assert.equal(weigh(stated), stated);
+      const open = weigh(null);
+      assert.equal(open.mass, 1);
+      closed = true;
+      const full = weigh(null);
+      near(full.mass, 1000 * count / 6, 1e-9);
+      assert.deepEqual(full.centre, AutoMovieGeometryVector3.create(0.5, 0.5, 0.5));
+      near(full.moments.x, 0.3 * full.mass, 1e-9);
+      closed = false;
+      assert.deepEqual(weigh(null), open);
+      assert.equal(weigh(stated), stated);
+    }
+    assert.deepEqual(work, [8, 16].flatMap((n) => [
+      [0, 0, 0], [1, n, 0], [1, n, n], [1, n, 0], [0, 0, 0],
+    ]));
+  });
+
   test("weigh returns stated link mass verbatim and rescales assumed solid mass across shapes", (): void => {
     const stated = {
       mass: 4.5,
-      centre: V.create(0.1, -0.2, 0.3),
-      moments: V.create(0.5, 0.6, 0.7),
-      products: V.create(0.01, -0.02, 0.03),
+      centre: AutoMovieGeometryVector3.create(0.1, -0.2, 0.3),
+      moments: AutoMovieGeometryVector3.create(0.5, 0.6, 0.7),
+      products: AutoMovieGeometryVector3.create(0.01, -0.02, 0.03),
     };
     assert.equal(AutoMoviePhysicsImpact.weigh({ mass: stated, solids: [] }), stated);
 
@@ -527,9 +672,30 @@ describe("Speeds after an impact", (): void => {
     const base = AutoMoviePhysicsImpact.weigh({ mass: null, solids: [boxSolid(1)] });
     const sL: number = 2.5;
     const scaled = AutoMoviePhysicsImpact.weigh({ mass: null, solids: [boxSolid(sL)] });
-    assert.ok(base.mass > 0);
-    near(scaled.mass / base.mass, Math3.pow(sL, 3), 1e-12);
-    near(scaled.moments.x / base.moments.x, Math3.pow(sL, 5), 1e-12);
+    // Box 0.2 x 0.4 x 0.3 at water density 1000 kg/m^3 -> 24 kg and even-ball moment (2/5) * 24 * 0.0725 = 0.696.
+    near(base.mass, 24, 1e-12);
+    near(base.moments.x, 0.696, 1e-12);
+    near(scaled.mass / base.mass, AutoMovieGeometryMath.pow(sL, 3), 1e-12);
+    near(scaled.moments.x / base.moments.x, AutoMovieGeometryMath.pow(sL, 5), 1e-12);
+  });
+
+  test("a common velocity cannot hide a rebound or an impossible pair of closing walls", () => {
+    for (const speed of [0, 2 ** 31, -(2 ** 31)]) {
+      const bodies: Body[] = [
+        ball(1, AutoMovieGeometryVector3.create(0, speed)),
+        { ...ball(1, AutoMovieGeometryVector3.create(0, speed + 1), AutoMovieGeometryVector3.create(0, -0.2)), body: 1, root: "keeps" },
+        { ...ball(1, AutoMovieGeometryVector3.create(0, speed - 1), AutoMovieGeometryVector3.create(0, 0.2)), body: 2, root: "keeps" },
+      ];
+      const touches = [
+        touch(side(1, 0, false), side(0), AutoMovieGeometryVector3.create(0, -0.1), answer(0)),
+        touch(side(2, 0, false), side(0), AutoMovieGeometryVector3.create(0, 0.1), answer(0), AutoMovieGeometryVector3.create(0, -1)),
+      ];
+      const trapped = ask({ bodies, touches });
+      assert.ok(!trapped.success && trapped.errors.some(({ kind }) => kind === "undecided"), String(speed));
+      const free = resolve({ bodies, touches: [touches[0]!] });
+      assert.equal(free.bodies[0]!.linear.y - speed, 1);
+      assert.equal(free.touches[0]!.impulse.y, 1);
+    }
   });
 
   test("reports undecided when opposing non-answering walls close on a body, and rescales respond compliance by units", (): void => {
@@ -537,13 +703,13 @@ describe("Speeds after an impact", (): void => {
     // exhausting the round budget and reporting an undecided finding.
     const result = ask({
       bodies: [
-        ball(1, V.create(0, 0), V.create(0, 0), 0.1),
-        { ...ball(1, V.create(0, 1), V.create(0, -0.2), 0.1), body: 1, root: "keeps" },
-        { ...ball(1, V.create(0, -1), V.create(0, 0.2), 0.1), body: 2, root: "keeps" },
+        ball(1, AutoMovieGeometryVector3.create(0, 0), AutoMovieGeometryVector3.create(0, 0), 0.1),
+        { ...ball(1, AutoMovieGeometryVector3.create(0, 1), AutoMovieGeometryVector3.create(0, -0.2), 0.1), body: 1, root: "keeps" },
+        { ...ball(1, AutoMovieGeometryVector3.create(0, -1), AutoMovieGeometryVector3.create(0, 0.2), 0.1), body: 2, root: "keeps" },
       ],
       touches: [
-        touch(side(1, 0, false), side(0, 0, true), V.create(0, -0.1), answer(0, 0, false), V.create(0, 1)),
-        touch(side(2, 0, false), side(0, 0, true), V.create(0, 0.1), answer(0, 0, false), V.create(0, -1)),
+        touch(side(1, 0, false), side(0, 0, true), AutoMovieGeometryVector3.create(0, -0.1), answer(0, 0, false), AutoMovieGeometryVector3.create(0, 1)),
+        touch(side(2, 0, false), side(0, 0, true), AutoMovieGeometryVector3.create(0, 0.1), answer(0, 0, false), AutoMovieGeometryVector3.create(0, -1)),
       ],
     });
     assert.equal(result.success, false);

@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import type { AutoMovieArchetypeHairClip } from "../models/props/equipment/AutoMovieArchetypeHairClip";
+import { quotient } from "../authored-measures/quotient";
 
 /** The builds of the hair fasteners. The sizes are estimates that an author can state over. */
 export const HAIR_CLIP_BUILDS: AutoMovieArchetypeHairClip.IBuilds = {
@@ -14,7 +15,7 @@ export const HAIR_CLIP_BUILDS: AutoMovieArchetypeHairClip.IBuilds = {
       { along: 0.55, inward: 0 },
       { along: 0.65, inward: 1 },
       { along: 0.75, inward: 0 },
-      { along: 1, inward: 2 / 3 },
+      { along: 1, inward: quotient<never>(2, 3) },
     ],
   },
   headband: { closing: 20 },

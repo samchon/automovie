@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
@@ -19,7 +19,7 @@ export function placeRigSite(
     site,
   );
   const offset: number = 7 * link;
-  return Rigid.prepareCompose({ position: vectorAt(frames, offset), rotation: quaternionAt(frames, offset + 3) })(
+  return AutoMovieGeometryRigidTransform.prepareCompose({ position: vectorAt(frames, offset), rotation: quaternionAt(frames, offset + 3) })(
     transform,
   );
 }

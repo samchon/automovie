@@ -1,10 +1,9 @@
 ---
 name: contracts
-description: Defines what every public physics calculation must prove about its source.
+description: Defines evidence for public Physics operations.
 ---
 
-# Physics contracts
+# Physics evidence
 
-Answer the [clauses](clauses.md) before writing a public calculation, check, preparation or simulation, wherever its file lies under `src/`, and again after changing anything it reaches. Write its [statement](../../../../compiler/.agents/skills/contracts/SKILL.md#statements) below `predicate/`. Judge in it the packages the function calls too, and give the file and line of a broken part.
-
-Export each service from its own file in `src/services/`. Keep it stateless, with every physical input explicit, and install no queries.
+- [Check the Physics clauses](clauses.md) for each public operation.
+- [Identify covered operations, record answers and verify proof](../../../../../config/.agents/skills/tooling/evidence.md).

@@ -20,7 +20,7 @@ import { AutoMovieMotionSocial } from "../../../templates/interaction/social/Aut
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
@@ -28,7 +28,6 @@ import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { handShown } from "./handShown";
-import { hopping } from "./hopping";
 import { knucklesOf } from "./knucklesOf";
 import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
@@ -162,7 +161,7 @@ function handKissed(): IStagedCase {
         id: "kisses", location: here(), from: at("holds/closed"), a: onPart("b", "rightHandBack"), b: onPart("a", "mouth"), hold: tilted(60), arrives: 0.7, lasts: 1.2,
         stance: { ...UNSTATED, named: [{ frame: chest, in: held(chest, STAGE_START), place: { y: -0.05, z: 0.18 }, spread: { distance: 0.04, angle: 15 } }] },
       }),
-      seen.moved(hand, "holds/closed", "kisses/contact", { least: limbs.metre(0.1) }, AXES.up),
+      bodySeen.moved(hand, "holds/closed", "kisses/contact", { least: limbs.metre(0.1) }, AXES.up),
     ],
   });
 }
@@ -190,8 +189,7 @@ function thumbs(side: AutoMovieBodySide): IStagedCase {
 
 /** Both jump toward each other, and the chests touch at the top. */
 function bumped(): IStagedCase {
-  const [height, crouches, pushes] = [0.25, 0.4, 0.3];
-  const flies: number = hopping.airtime(height);
+  const [flies, crouches, pushes] = [0.45152, 0.4, 0.3];
   // `a` stands at 0 and comes to 0.12, and `b` stands at 0.62 and comes to 0.5.
   const comes: number = 0.12;
   const jump = (person: string): AutoMovieMotionSocial.IChestBump.IJump => {
@@ -212,7 +210,7 @@ function bumped(): IStagedCase {
       AutoMovieMotionSocial.chestBump({
         id: "bumps", location: here(), from: BEGIN, jumps: [jump("a"), jump("b")], crouches, pushes, flies, share: 0.5, meets: [{ a: onPart("a", "sternum"), b: onPart("b", "sternum"), hold: tilted(20) }], dwell: 0.06, lasts: null,
       }),
-      ...PEOPLE.map((person) => seen.past(onPart(person, "leftToePads"), GROUND_TOP, AXES.up, "bumps/contact", { least: limbs.metre(0.05, person) })),
+      ...PEOPLE.map((person) => bodySeen.past(onPart(person, "leftToePads"), GROUND_TOP, AXES.up, "bumps/contact", { least: limbs.metre(0.05, person) })),
     ],
   });
 }

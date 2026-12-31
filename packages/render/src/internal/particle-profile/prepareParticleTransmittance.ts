@@ -1,4 +1,3 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieEffectParticle,
   IAutoMovieEffectRecipe,
@@ -6,9 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPreparedParticleTransmittance } from "./IPreparedParticleTransmittance";
 import { PARTICLE_PROFILE } from "./PARTICLE_PROFILE";
-import { measureParticleCover } from "./measureParticleCover";
-import { prepareParticlePlacement } from "./prepareParticlePlacement";
+import { evaluateParticleTransmittance } from "./evaluateParticleTransmittance";
+import { prepareParticleTransmittanceState } from "./prepareParticleTransmittanceState";
 
 /**
  * Prepare the share of light that passes an effect's particles on the way from
@@ -34,58 +34,8 @@ export function prepareParticleTransmittance(
   profile: readonly IAutoMovieEffectRecipe.IParticleCover[] = PARTICLE_PROFILE,
   turn?: IAutoMovieEffectRecipe.IParticle["turn"],
 ): (point: IAutoMovieVector3) => number {
-  const place: ReturnType<typeof prepareParticlePlacement> =
-    prepareParticlePlacement(camera, turn);
-  const discs = particles.map((particle) => {
-    const matrix: number[] = [];
-    place(particle, matrix);
-    const across: IAutoMovieVector3 = share(matrix, 0);
-    const along: IAutoMovieVector3 = share(matrix, 4);
-    const normal: IAutoMovieVector3 = share(matrix, 8);
-    const center: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-      particle.position,
-      camera.position,
-    );
-    return {
-      across,
-      along,
-      normal,
-      center,
-      opacity: particle.opacity,
-      height: AutoMovieGeometryVector3.dot(normal, center),
-    };
-  });
-  return (point) => {
-    const sight: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-      point,
-      camera.position,
-    );
-    let passed: number = 1;
-    for (const { across, along, normal, center, opacity, height } of discs) {
-      const slope: number = AutoMovieGeometryVector3.dot(normal, sight);
-      if (slope === 0) continue;
-      const reach: number = height / slope;
-      if (reach <= 0 || reach >= 1) continue;
-      const met: IAutoMovieVector3 = {
-        x: sight.x * reach - center.x,
-        y: sight.y * reach - center.y,
-        z: sight.z * reach - center.z,
-      };
-      const u: number = AutoMovieGeometryVector3.dot(met, across);
-      const v: number = AutoMovieGeometryVector3.dot(met, along);
-      passed *=
-        1 - opacity * measureParticleCover(profile, Math.sqrt(u * u + v * v));
-    }
-    return passed;
-  };
-}
-
-/** A column over its squared length: its dot product reads the share along it. */
-function share(matrix: readonly number[], offset: number): IAutoMovieVector3 {
-  const [x, y, z] = matrix.slice(
-    offset,
-    offset + 3,
-  ) as [number, number, number];
-  const squared: number = x * x + y * y + z * z;
-  return { x: x / squared, y: y / squared, z: z / squared };
+  const state: IPreparedParticleTransmittance =
+    prepareParticleTransmittanceState(camera, particles, profile, turn);
+  return (point: IAutoMovieVector3): number =>
+    evaluateParticleTransmittance(state, point);
 }

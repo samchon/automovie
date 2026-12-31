@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
+import type { AutoMovieArchetypeRadio } from "../models/props/instrument/AutoMovieArchetypeRadio";
 
 /** The build of a two-way radio. The sizes are estimates that an author can state over. */
 export const RADIO_BUILD: AutoMovieArchetypeRadio.IBuild = {

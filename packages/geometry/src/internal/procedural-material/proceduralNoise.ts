@@ -1,6 +1,8 @@
 import { fadeGradientNoise } from "../gradient-noise/fadeGradientNoise";
+import type { ProceduralSeed } from "./ProceduralSeed";
 import { lerp } from "./lerp";
-import { pcg3d } from "./pcg3d";
+import { permutePcg3d } from "./permutePcg3d";
+import { proceduralKey } from "./proceduralKey";
 
 /**
  * Evaluate 3D improved Perlin gradient noise on the integer lattice with
@@ -9,7 +11,7 @@ import { pcg3d } from "./pcg3d";
  * @reference Perlin (2002), "Improving Noise", ACM Trans. Graph. 21(3):681-682
  */
 export function proceduralNoise(
-  seed: number,
+  seed: ProceduralSeed,
   salt: number,
   x: number,
   y: number,
@@ -22,30 +24,32 @@ export function proceduralNoise(
   const v: number = y - j;
   const w: number = z - k;
 
-  // One corner's gradient dotted with the offset from it (Perlin 2002, `grad`);
-  // the key is hashed once for the eight corners.
-  const key: [number, number, number] = pcg3d(seed, salt, 0x9e3779b9);
+  if (u === 0 && v === 0 && w === 0) return 0;
+  const [kx, ky, kz]: readonly [number, number, number] =
+    typeof seed === "number" ? proceduralKey(seed, salt) : seed(salt);
+  // Perlin's gradient dotted with the offset from this corner.
   function corner(di: number, dj: number, dk: number): number {
     const h: number =
-      pcg3d(
-        ((i + di) ^ key[0]) >>> 0,
-        ((j + dj) ^ key[1]) >>> 0,
-        ((k + dk) ^ key[2]) >>> 0,
-      )[0] & 15;
+      permutePcg3d((i + di) ^ kx, (j + dj) ^ ky, (k + dk) ^ kz) & 15;
     const px: number = u - di;
     const py: number = v - dj;
     const pz: number = w - dk;
-    const a: number = h < 8 ? px : py;
-    const b: number = h < 4 ? py : h === 12 || h === 14 ? px : pz;
-    return ((h & 1) === 0 ? a : -a) + ((h & 2) === 0 ? b : -b);
+    const g1: number = h < 8 ? px : py;
+    const g2: number = h < 4 ? py : h === 12 || h === 14 ? px : pz;
+    return ((h & 1) === 0 ? g1 : -g1) + ((h & 2) === 0 ? g2 : -g2);
   }
-  const fu: number = fadeGradientNoise(u);
-  const fv: number = fadeGradientNoise(v);
-  const fw: number = fadeGradientNoise(w);
-  const x00: number = lerp(corner(0, 0, 0), corner(1, 0, 0), fu);
-  const x10: number = lerp(corner(0, 1, 0), corner(1, 1, 0), fu);
-  const x01: number = lerp(corner(0, 0, 1), corner(1, 0, 1), fu);
-  const x11: number = lerp(corner(0, 1, 1), corner(1, 1, 1), fu);
-  const value: number = lerp(lerp(x00, x10, fv), lerp(x01, x11, fv), fw);
+  const fu: number = u === 0 ? 0 : fadeGradientNoise(u);
+  const fv: number = v === 0 ? 0 : fadeGradientNoise(v);
+  function row(dj: number, dk: number): number {
+    const left: number = corner(0, dj, dk);
+    return u === 0 ? left : lerp(left, corner(1, dj, dk), fu);
+  }
+  function plane(dk: number): number {
+    const near: number = row(0, dk);
+    return v === 0 ? near : lerp(near, row(1, dk), fv);
+  }
+  const lower: number = plane(0);
+  const value: number =
+    w === 0 ? lower : lerp(lower, plane(1), fadeGradientNoise(w));
   return Math.max(-1, Math.min(1, value));
 }

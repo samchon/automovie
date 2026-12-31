@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
+import type { AutoMovieArchetypeCricketWicket } from "../models/sport/field/AutoMovieArchetypeCricketWicket";
 
 /**
  * What the Law fixes for senior cricket, metres: the stumps' tops 71.12 cm up,

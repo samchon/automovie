@@ -11,11 +11,12 @@ import assert from "node:assert/strict";
 import { describe, it, test } from "vitest";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRigidTransform as Rigid } from "../../math/algebra/AutoMovieGeometryRigidTransform";
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryRigidTransform } from "../../math/algebra/AutoMovieGeometryRigidTransform";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { AutoMovieGeometryGarment } from "../../model/AutoMovieGeometryGarment";
 import type { ICutInput } from "./ICutInput";
 import { cutGarment } from "./cutGarment";
+import { expandGarmentGroups } from "./expandGarmentGroups";
 import { cutParameter } from "./cutParameter";
 
 function rectangle(id: string): IAutoMovieGarmentDeclaration.IPiece {
@@ -33,6 +34,146 @@ function rectangle(id: string): IAutoMovieGarmentDeclaration.IPiece {
 const base: ICutInput["garment"] = {
   name: "panel", density: 3, pieces: [rectangle("front")], seams: [],
 };
+
+test("indexed charts preserve named ports, loop edits, nested numeric indices and independent panels", () => {
+  const count = { name: "wrap.courses", value: 3, least: 1, most: 8, reason: "Whole courses." };
+  const group: IAutoMovieGarmentDeclaration.IGroup = {
+    count, index: "i", first: 1,
+    each: {
+      pieces: [rectangle("band{i}")],
+      ports: { "start.{i}": {
+        spans: [{ panel: "band{i}", edge: "right", from: 0, to: 1 }],
+        runs: [{ piece: "band{i}", run: "right" }],
+      } },
+      groups: [{
+        count: { ...count, name: "sides", value: 2 }, index: "j",
+        each: {
+          points: { "band{i}": [{
+            type: "point", id: "p{j.flat}", x: { at: 0, plus: { spacing: "{j.flat}" } },
+            y: { at: 0, plus: { spacing: "-{i}" } },
+          }] },
+        },
+      }],
+    },
+    atSecond: { openings: { "band{i}": { base: null } } },
+    beforeLast: { openings: { "band{i}": { top: "band{i.next}" } } },
+    atLast: { openings: { "band{i}": { top: "band{i.first}" } } },
+  };
+  const result = expandGarmentGroups({ pieces: base.pieces, groups: [group] });
+  assert.ok(result.success);
+  assert.deepEqual(result.value.ports!["start.2"], {
+    spans: [{ panel: "band2", edge: "right", from: 0, to: 1 }],
+    runs: [{ piece: "band2", run: "right" }],
+  });
+  const pieces = result.value.pieces!;
+  assert.equal(pieces[0], base.pieces[0]);
+  assert.deepEqual(pieces.slice(1).map((piece) => piece.runs[2]!.opening), ["band2", "band3", "band1"]);
+  assert.ok(!("opening" in pieces[2]!.runs[0]!));
+  assert.deepEqual(pieces[2]!.points![1], {
+    type: "point", id: "p3", x: { at: 0, plus: { spacing: 3 } }, y: { at: 0, plus: { spacing: -2 } },
+  });
+  const failed = { ...count, value: 3.5 };
+  const rejected = { ...group, count: failed };
+  const bare = expandGarmentGroups({ pieces: base.pieces, groups: [rejected, rejected] });
+  assert.ok(!bare.success);
+  assert.deepEqual(bare.errors.map((error) => error.segments), [["wrap", "courses"]]);
+  assert.deepEqual(bare.value.pieces, base.pieces);
+  const cut = cutGarment({ sections: {}, garment: {
+    ...base, groups: [rejected, rejected],
+    limits: [{ path: count.name, value: failed.value, reason: count.reason,
+      whole: true, minimum: count.least, maximum: count.most }],
+  } });
+  assert.ok(!cut.success && cut.value);
+  assert.deepEqual(cut.errors.map(({ segments, value }) => [segments, value]), [[["wrap", "courses"], 3.5]]);
+  assert.equal(cut.value.pattern.panels.length, 1);
+});
+
+test("a chart cut after expansion matches a separately authored loop", () => {
+  const panel = rectangle("front");
+  const grouped = cutGarment({ garment: {
+    ...base, pieces: [{ ...panel, runs: [] }], groups: [{
+      index: "edge", count: { name: "edges", value: 4, least: 3, reason: "Closed polygon." },
+      cycle: panel.runs.map((run) => ({ runs: { front: [run] } })),
+    }],
+  }, sections: {} });
+  const explicit = cutGarment({ garment: base, sections: {} });
+  assert.ok(explicit.success);
+  assert.deepEqual(grouped, explicit);
+});
+
+test("a diamond edge fits its declared length on both sides of the solved axis", () => {
+  for (const width of [0.009, 0.024, 0.052]) {
+    const result = cutGarment({ sections: {}, garment: {
+      ...base,
+      unknowns: [{ id: "rise", from: 0.0275, below: 0.055 }],
+      solve: [{
+        unknowns: ["rise"],
+        lengths: [{ runs: [{ piece: "diamond", run: "out" }], equals: 0.055 }],
+      }],
+      pieces: [{
+        id: "diamond", grain: { x: 0, y: 1 },
+        runs: [
+          { id: "out", from: { x: 0, y: 0 }, allowance: 0, opening: "rim",
+            through: [{ x: width / 2, y: { at: 0, plus: { rise: 0.5 } } }] },
+          { id: "in", from: { x: 0, y: { at: 0, plus: { rise: 1 } } }, allowance: 0, opening: "rim",
+            through: [{ x: -width / 2, y: { at: 0, plus: { rise: 0.5 } } }] },
+        ],
+      }],
+    } });
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const rise = result.value.solution.rise!;
+    assert.ok(rise > 0 && rise < 0.055);
+    assert.ok(Math.abs(Math.hypot(rise, width) - 0.055) < 1e-8);
+    const edges = result.value.pattern.panels[0]!.edges;
+    assert.equal(edges.length, 2);
+    assert.ok(Math.abs(edges[0]!.points[1]!.x - edges[1]!.points[1]!.x - width) < 1e-12);
+    for (const { points } of edges) {
+      assert.equal(points.length, 3);
+      const [a, m, b] = points;
+      const walked = Math.hypot(m!.x - a!.x, m!.y - a!.y) + Math.hypot(b!.x - m!.x, b!.y - m!.y);
+      assert.ok(Math.abs(walked - 0.055) < 1e-8);
+    }
+  }
+});
+
+test("a failed ratio preserves independent measure findings and leaves valid panels available", () => {
+  const result = cutGarment({ sections: {}, garment: {
+    ...base,
+    figures: [
+      { id: "drop", value: 0 },
+      { id: "intake", value: { type: "quotient", numerator: 0.08, denominator: "drop" } },
+    ],
+    limits: [
+      { path: "height", value: 0, above: 0, reason: "positive height" },
+      { path: "span", value: -0.2, above: 0, reason: "positive span", severity: "warning" },
+    ],
+  } });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ segments, value }) => [segments, value]), [
+    [["figures", 1, "value", "denominator"], 0], [["height"], 0],
+  ]);
+  assert.deepEqual(result.warnings?.map(({ segments }) => segments), [["span"]]);
+  assert.equal(result.value!.outlines[0]!.grossArea, 2);
+});
+
+test("a whole count checks the original value independently of the interval", () => {
+  const result = cutGarment({ sections: {}, garment: {
+    ...base,
+    figures: [{ id: "count", value: 3.5 }],
+    limits: [
+      { path: "copies", value: { at: 0, plus: { count: 1 } }, whole: true, minimum: 3, reason: "whole copies" },
+      { path: "extent", value: 3.5, minimum: 3, reason: "continuous length" },
+      { path: "minimum", value: 3, whole: true, minimum: 3, reason: "three or more" },
+      { path: "small", value: 2, whole: true, minimum: 3, reason: "three or more" },
+    ],
+  } });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+    ["range", ["copies"], 3.5], ["range", ["small"], 2],
+  ]);
+  assert.equal(result.value!.solution.count, 3.5);
+  assert.equal(result.value!.outlines[0]!.grossArea, 2);
+});
 
 test("cut offsets, mirrored dart mass, material seam and open rim agree", (): void => {
   const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
@@ -319,13 +460,16 @@ test("sites follow a mirrored piece with their cloth to the left", (): void => {
 test("a solid lies at its site with its own offset and turn, and follows the bent cloth", (): void => {
   const disc = { type: "cylinder", radius: 0.01, height: 0.004 } as const;
   const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
-    ...base, figures: [{ id: "open", value: 0 }],
+    ...base, figures: [
+      { id: "open", value: 0 },
+      { id: "offset", value: { type: "product", values: [disc.height, 0.5] } },
+    ],
     sites: [
       { type: "ledge", id: "edge", at: { type: "run", piece: "front", run: "right" } },
       { type: "ledge", id: "none", when: { figure: "open", positive: true }, at: { type: "run", piece: "front", run: "left" } },
     ],
     solids: [
-      { id: "button", site: "edge", shape: disc, turn: { x: 90 }, offset: { y: -0.05, z: 0.002 }, mass: 0.001 },
+      { id: "button", site: "edge", shape: disc, turn: { x: 90 }, offset: { y: -0.05, z: "offset" }, mass: 0.001 },
       { id: "ball", site: "edge", shape: { type: "sphere", radius: 0.01 }, mass: 0.002 },
       { id: "hidden", site: "edge", when: { figure: "open", positive: true }, shape: disc, mass: 0.001 },
       { id: "homeless", site: "none", shape: disc, mass: 0.001 },
@@ -338,13 +482,13 @@ test("a solid lies at its site with its own offset and turn, and follows the ben
   // The disc is 20 mm wide and 4 mm thick, so its line lies across it, 2 mm inside its rim.
   assert.ok(Math.abs(button!.radius - 0.002) < 1e-9);
   assert.ok(button!.line.every((end) => Math.abs(end.y + 0.05) < 1e-3 && Math.abs(end.z - 0.002) < 1e-9 || Math.abs(end.x) < 1e-3));
-  assert.ok(Math.abs(V.distance(button!.line[0], button!.line[1]) - 0.016) < 1e-3);
+  assert.ok(Math.abs(AutoMovieGeometryVector3.distance(button!.line[0], button!.line[1]) - 0.016) < 1e-3);
   // A ball has no long side. Its line stays inside it and still has a length.
-  assert.ok(Math.abs(ball!.radius - 0.005) < 1e-3 && V.distance(ball!.line[0], ball!.line[1]) > 0.009);
+  assert.ok(Math.abs(ball!.radius - 0.005) < 1e-3 && AutoMovieGeometryVector3.distance(ball!.line[0], ball!.line[1]) > 0.009);
 
   const { flat } = result.value.topology!;
   const turn = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: 0.42, z: 0.56 });
-  const place = Rigid.preparePoint({ position: { x: 1, y: 2, z: 3 }, rotation: turn });
+  const place = AutoMovieGeometryRigidTransform.preparePoint({ position: { x: 1, y: 2, z: 3 }, rotation: turn });
   const positions: number[] = flat.flatMap(({ x, y }) => {
     const at: IAutoMovieVector3 = place({ x, y, z: 0 });
     return [at.x, at.y, at.z];
@@ -352,9 +496,9 @@ test("a solid lies at its site with its own offset and turn, and follows the ben
   const { parts, materials } = AutoMovieGeometryGarment.placeSolids("coat", result.value, positions);
   assert.deepEqual([parts.map(({ id }) => id), materials], [["layer.coat/button", "layer.coat/ball"], []]);
   // The edge ends the cloth at x = 2, so 5 cm into the cloth and 2 mm out of it.
-  assert.ok(V.distance(parts[0]!.transform!.translation, place({ x: 1.95, y: 0.5, z: 0.002 })) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(parts[0]!.transform!.translation, place({ x: 1.95, y: 0.5, z: 0.002 })) < 1e-9);
   const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(parts[0]!.transform!.rotation, { x: 0, y: 1, z: 0 });
-  assert.ok(V.distance(axis, AutoMovieGeometryQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 })) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(axis, AutoMovieGeometryQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 })) < 1e-9);
 });
 
 test("a solid that cannot be had is told and left out, and the rest is cut", (): void => {
@@ -472,7 +616,7 @@ test("each site keeps to its place and axes on cloth that is turned, moved and b
   assert.ok(result.success, JSON.stringify(result));
   const { flat, particles, sites } = result.value.topology!;
   const turn = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: 0.42, z: 0.56 });
-  const place = Rigid.preparePoint({ position: { x: 1, y: 2, z: 3 }, rotation: turn });
+  const place = AutoMovieGeometryRigidTransform.preparePoint({ position: { x: 1, y: 2, z: 3 }, rotation: turn });
   /** The sheet, with its upper half bent straight up out of the outer side. */
   const bent = ({ x, y }: IAutoMovieVector2): IAutoMovieVector3 =>
     y > 0.5 ? { x, y: 0.5, z: y - 0.5 } : { x, y, z: 0 };
@@ -495,10 +639,10 @@ test("each site keeps to its place and axes on cloth that is turned, moved and b
       continue;
     }
     const [position, y, z] = expected[site.id]!;
-    assert.ok(V.distance(frame!.position, place(position)) < 1e-9, site.id);
+    assert.ok(AutoMovieGeometryVector3.distance(frame!.position, place(position)) < 1e-9, site.id);
     const rotate = (axis: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(turn, axis);
-    assert.ok(V.distance(AutoMovieGeometryQuaternion.rotateVector(frame!.rotation, { x: 0, y: 1, z: 0 }), rotate(y)) < 1e-9, site.id);
-    assert.ok(V.distance(AutoMovieGeometryQuaternion.rotateVector(frame!.rotation, { x: 0, y: 0, z: 1 }), rotate(z)) < 1e-9, site.id);
+    assert.ok(AutoMovieGeometryVector3.distance(AutoMovieGeometryQuaternion.rotateVector(frame!.rotation, { x: 0, y: 1, z: 0 }), rotate(y)) < 1e-9, site.id);
+    assert.ok(AutoMovieGeometryVector3.distance(AutoMovieGeometryQuaternion.rotateVector(frame!.rotation, { x: 0, y: 0, z: 1 }), rotate(z)) < 1e-9, site.id);
   }
 });
 
@@ -523,11 +667,11 @@ test("the end of a sleeve points out of the arm hole, toward the start of its fi
   const [hand, shoulder] = sites!.map((site) => AutoMovieGeometryGarment.readSite(site, (particle) => cloth[particle]!)!);
   const axis = (frame: IAutoMovieRigidTransform, x: number, y: number) =>
     AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x, y, z: 0 });
-  assert.ok(V.distance(hand!.position, { x: 0, y: 0, z: 0 }) < 1e-9);
-  assert.ok(V.distance(axis(hand!, 0, 1), { x: 0, y: -1, z: 0 }) < 1e-9);
-  assert.ok(V.distance(axis(hand!, 1, 0), { x: 0, y: 0, z: 1 }) < 1e-9);
-  assert.ok(V.distance(shoulder!.position, { x: 0, y: 1, z: 0 }) < 1e-9);
-  assert.ok(V.distance(axis(shoulder!, 0, 1), { x: 0, y: 1, z: 0 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(hand!.position, { x: 0, y: 0, z: 0 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(axis(hand!, 0, 1), { x: 0, y: -1, z: 0 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(axis(hand!, 1, 0), { x: 0, y: 0, z: 1 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(shoulder!.position, { x: 0, y: 1, z: 0 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(axis(shoulder!, 0, 1), { x: 0, y: 1, z: 0 }) < 1e-9);
 });
 
 test("the mouth of a tube that lies pressed flat leads away from its cloth, on whichever side a layer lies", (): void => {
@@ -545,7 +689,7 @@ test("the mouth of a tube that lies pressed flat leads away from its cloth, on w
     for (const [i, { x, y }] of flat.entries()) cloth[particles[i]!] = { x: Math.min(x, 2 - x), y, z: x > 1 && x < 2 ? height : 0 };
     const hand = AutoMovieGeometryGarment.readSite(sites![0]!, (particle) => cloth[particle]!);
     assert.ok(hand, `${height}`);
-    assert.ok(V.distance(AutoMovieGeometryQuaternion.rotateVector(hand.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }) < 0.02, `${height}`);
+    assert.ok(AutoMovieGeometryVector3.distance(AutoMovieGeometryQuaternion.rotateVector(hand.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }) < 0.02, `${height}`);
   }
 });
 

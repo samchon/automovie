@@ -39,7 +39,7 @@ test("mass keys stay distinct when a take-up time rounds to either neighboring k
   for (const interior of [true, false]) {
     const keys = read(rounds, interior);
     assert.deepEqual(keys.map(({ second }) => second), [1, middle, 1.5]);
-    for (const key of keys) assert.ok(Number.isFinite(key.rate.y));
+    for (const key of keys) assert.ok(key.rate.y > -Infinity && key.rate.y < Infinity);
   }
   const distinct = read(0.25 - Number.EPSILON, true);
   assert.deepEqual(
@@ -68,10 +68,42 @@ test("passed keys return on both end cubics in one ordered sweep", (): void => {
       const second = 2 * index / count;
       assert.equal(key.second, second);
       const t = Math.min(second, 2 - second, 0.5);
-      const offset = t * (1 - 2 * t) ** 2;
+      const remain = 1 - 2 * t;
+      const offset = t * remain * remain;
       assert.equal(key.place.x, offset === 0 || second < 1 ? offset : -offset);
       assert.equal(key.rate.x, (1 - 2 * t) * (1 - 6 * t) || 0);
     }
+  }
+});
+
+test("a height turns a slow rate against its way no harder as that rate goes to zero", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const [length, way] = [0.4, -0.036];
+  const pace = way / length;
+  const nodes = [0, length].map((second, index) => ({ second, place: { ...zero, y: way * index } }));
+  // A rate is taken up in a time in proportion to it, as a weight does that.
+  const keysOf = (rate: number, isEnd: boolean) => easeMassKeys(
+    nodes, isEnd ? zero : { ...zero, y: rate }, isEnd ? { ...zero, y: rate } : zero,
+    ({ y }) => Math.abs(y) / 4, (_second, _node, _rate, _sign, chord) => chord, () => false, true,
+  );
+  for (const isEnd of [false, true]) {
+    for (const share of [1e-9, 1e-5, 0.1, 0.5, 1]) {
+      const keys = keysOf(-share * pace, isEnd);
+      let ends = 0;
+      for (const [index, to] of keys.entries()) {
+        if (index === 0) continue;
+        const from = keys[index - 1]!;
+        const time = to.second - from.second;
+        const speed = (to.place.y - from.place.y) / time;
+        const begun = (6 * speed - 4 * from.rate.y - 2 * to.rate.y) / time;
+        const ended = (2 * from.rate.y + 4 * to.rate.y - 6 * speed) / time;
+        ends = Math.max(ends, Math.abs(begun), Math.abs(ended));
+      }
+      const most = ((6 + 4 * share) * Math.abs(pace)) / length;
+      assert.ok(ends <= most * (1 + 1e-9), `${ends} m/s2 over ${most} m/s2 for ${share}, end ${isEnd}`);
+    }
+    // A rate that is faster than the way would run beyond it, so it is taken up first.
+    assert.equal(keysOf(-2 * pace, isEnd).length, 3);
   }
 });
 

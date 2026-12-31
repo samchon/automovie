@@ -49,6 +49,9 @@ export interface IPoseRow {
   /** What the value has to its greatest one, in tolerances. Below 0 it is missed. */
   readonly upper: number;
 
+  /** Signed error at the worse endpoint when the enclosure exceeds the requested width. */
+  readonly enclosedError?: number;
+
   /** Interior target for a step toward a solid contact. The declared upper bound still scores the pose. */
   readonly directUpper?: number;
 

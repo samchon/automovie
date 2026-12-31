@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 
 /**
@@ -14,10 +14,10 @@ export function findLoftLandmarks(
   { rows, start, end }: ILoftSolidSketch, prominence: number,
 ): { rows: number[]; points: number[] } {
   const radii: number[][] = rows.map((row) => {
-    const middle: AutoMovieVector3Tuple = V.combine(
+    const middle: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
       row.map((point) => [1 / row.length, point] as const),
     );
-    return row.map((point) => V.distance(point, middle));
+    return row.map((point) => AutoMovieGeometrySolidVector.distance(point, middle));
   });
   const mean = (values: readonly number[]): number => values.reduce((
     sum,
@@ -25,7 +25,7 @@ export function findLoftLandmarks(
   ) => sum + value, 0) /
     values.length;
   const girths: number[] = rows.map((row) =>
-    mean(row.map((point, j) => V.distance(point, row[(j + 1) % row.length]!))) * row.length / (2 * Math.PI));
+    mean(row.map((point, j) => AutoMovieGeometrySolidVector.distance(point, row[(j + 1) % row.length]!))) * row.length / (2 * Math.PI));
   const wide: number[] = radii.map((row) => Math.max(...row));
   const narrow: number[] = radii.map((row) => Math.min(...row));
   const closed: boolean = !(start && end);

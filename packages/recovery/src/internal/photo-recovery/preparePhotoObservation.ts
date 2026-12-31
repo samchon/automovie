@@ -3,22 +3,22 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRecoveryError } from "../contracts";
 
-import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
-import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
+import type { AutoMovieRecoveryHumanPhoto } from "../../photo/AutoMovieRecoveryHumanPhoto";
+import type { AutoMovieRecoveryPhotoCalibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
 /** Correct every site and the silhouette. What cannot be corrected is left out and named. */
 export function preparePhotoObservation(
-  prepared: Calibration.IPrepared,
-  input: Calibration.IObservation,
-): IAutoMovieResult<Photo.IProjectionView, IAutoMovieRecoveryError, Photo.IProjectionView | null> {
+  prepared: AutoMovieRecoveryPhotoCalibration.IPrepared,
+  input: AutoMovieRecoveryPhotoCalibration.IObservation,
+): IAutoMovieResult<AutoMovieRecoveryHumanPhoto.IProjectionView, IAutoMovieRecoveryError, AutoMovieRecoveryHumanPhoto.IProjectionView | null> {
   if (!input.visible.size && !input.mask)
     return {
       success: false, value: null,
       errors: [recoveryFinding("$input", "refused", "Supply a confirmed site or labelled silhouette.")],
     };
   const errors: IAutoMovieRecoveryError[] = [];
-  const visible = new Map<string, Photo.IVisibleSite>();
+  const visible = new Map<string, AutoMovieRecoveryHumanPhoto.IVisibleSite>();
   for (const [id, { pixel, confidence }] of input.visible) {
     const path: string = `$input.visible[${JSON.stringify(id)}]`;
     if (
@@ -34,7 +34,7 @@ export function preparePhotoObservation(
       );
       continue;
     }
-    const corrected: ReturnType<Calibration.IPrepared["correct"]> = prepared.correct(
+    const corrected: ReturnType<AutoMovieRecoveryPhotoCalibration.IPrepared["correct"]> = prepared.correct(
       input.capture,
       pixel,
     );
@@ -44,7 +44,7 @@ export function preparePhotoObservation(
       error: IAutoMovieRecoveryError,
     ): IAutoMovieRecoveryError => ({ ...error, path })));
   }
-  const view: Photo.IProjectionView = {
+  const view: AutoMovieRecoveryHumanPhoto.IProjectionView = {
     width: prepared.width,
     height: prepared.height,
     camera: structuredClone(prepared.camera),
@@ -52,7 +52,7 @@ export function preparePhotoObservation(
     visible,
   };
   if (input.mask) {
-    const mask: ReturnType<Calibration.IPrepared["mask"]> = prepared.mask(
+    const mask: ReturnType<AutoMovieRecoveryPhotoCalibration.IPrepared["mask"]> = prepared.mask(
       input.capture,
       input.mask,
     );

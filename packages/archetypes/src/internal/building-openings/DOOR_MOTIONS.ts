@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
 import type { IDoorMotion } from "./IDoorMotion";
 
 /** How the leaf of each kind of door moves. */

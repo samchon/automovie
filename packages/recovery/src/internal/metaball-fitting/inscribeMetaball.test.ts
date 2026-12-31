@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -17,7 +17,7 @@ describe("inscribeMetaball", (): void => {
       // The ball through both ends would be three wide.
       [[0, 0, 3], [0, 0, 1], 6, [0, 0, 2]],
       [[0, -2, 0], [0, -1, 0], 4, [0, -1, 0]],
-    ] as [Point, Point, number, Point][]) {
+    ] as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, number, AutoMovieVector3Tuple][]) {
       const sphere: IMetaballSphere = inscribeMetaball(surface, { centroid, normal, thickness }, 1e-6);
       assert.ok(nclose(sphere.size, 1, 1e-6), `${sphere.size}`);
       for (const [axis, value] of center.entries())
@@ -27,7 +27,7 @@ describe("inscribeMetaball", (): void => {
 
   test("lets the surface reach into the ball by the tolerance", (): void => {
     // Near an edge the exact ball is as small as the distance to it.
-    const probe = { centroid: [0.99, 0, 3] as Point, normal: [0, 0, 1] as Point, thickness: 6 };
+    const probe = { centroid: [0.99, 0, 3] as AutoMovieVector3Tuple, normal: [0, 0, 1] as AutoMovieVector3Tuple, thickness: 6 };
     assert.ok(nclose(inscribeMetaball(surface, probe, 1e-9).size, 0.01, 1e-8));
     const loose: number = inscribeMetaball(surface, probe, 0.5).size;
     // The wall lies 0.01 from the axis, so a radius of 0.51 is the last allowed.
@@ -39,7 +39,7 @@ describe("inscribeMetaball", (): void => {
     // Adversarial surface whose nearest point shrinks radius by only 1e-4 per step
     // (exceeding tolerance 1e-9 so an unbounded while(true) loop runs hundreds of steps).
     const slow: Pick<IMetaballSurface, "nearest"> = {
-      nearest(center: Point): Point {
+      nearest(center: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
         ++calls;
         if (calls > 200) throw new Error("inscribeMetaball exceeded 200 unbounded iterations");
         const r: number = 1 - center[0];
@@ -58,5 +58,7 @@ describe("inscribeMetaball", (): void => {
     );
     assert.ok(calls <= 65, `expected <= 65 calls, got ${calls}`);
     assert.ok(result.size > 0 && result.size <= 1);
+    assert.ok(nclose(result.center[0] + result.size, 1, 1e-12));
+    assert.ok(result.unresolved !== undefined && result.unresolved > 1e-9);
   });
 });

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
@@ -31,15 +31,15 @@ export function seeRigTouch(
       touch,
       frame,
     );
-    return { position: V.scale(position, own ?? scale), rotation };
+    return { position: AutoMovieGeometryVector3.scale(position, own ?? scale), rotation };
   }
   const linkPos = vectorAt(body, 7 * touch.link);
   const linkRot = quaternionAt(body, 7 * touch.link + 3);
-  const composedPos = V.add(linkPos, Q.rotateVector(linkRot, touch.frame.position));
-  const composedRot = Q.multiply(linkRot, touch.frame.rotation);
-  const invStands = Q.inverse(stands.rotation);
+  const composedPos = AutoMovieGeometryVector3.add(linkPos, AutoMovieGeometryQuaternion.rotateVector(linkRot, touch.frame.position));
+  const composedRot = AutoMovieGeometryQuaternion.multiply(linkRot, touch.frame.rotation);
+  const invStands = AutoMovieGeometryQuaternion.inverse(stands.rotation);
   return {
-    position: Q.rotateVector(invStands, V.subtract(composedPos, stands.position)),
-    rotation: Q.multiply(invStands, composedRot),
+    position: AutoMovieGeometryQuaternion.rotateVector(invStands, AutoMovieGeometryVector3.subtract(composedPos, stands.position)),
+    rotation: AutoMovieGeometryQuaternion.multiply(invStands, composedRot),
   };
 }

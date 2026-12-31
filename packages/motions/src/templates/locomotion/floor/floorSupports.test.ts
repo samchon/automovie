@@ -1,17 +1,17 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieStagingGroup } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, expectTypeOf, test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { at } from "../../../internal/statement/at";
+import { facing } from "../../../internal/statement/facing";
+import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { assertNear } from "../../../internal/test/staging/assertNear";
-import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { initialFrames } from "../../../internal/test/staging/initialFrames";
-import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
-import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
+import { courseGoals } from "../../../internal/test/staging/courseGoals";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
+import { numberOf } from "../../../internal/test/staging/numberOf";
 import { readSupports } from "../../../internal/test/staging/readSupports";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { AutoMovieMotionFloor } from "./AutoMovieMotionFloor";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
@@ -30,8 +30,8 @@ describe("Declared supports during changes of stance", (): void => {
         for (const rises of [false, true])
           for (const hold of [0, 0.3]) {
             const { sites, beats } = supports(AutoMovieMotionKneel.kneel({
-              ...START, ground: GROUND, id: "kneel", side, on, rises,
-              seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold },
+              ...START, ground: GROUND, id: "kneel", still: 0.3, side, on, leans: 0, form: AutoMovieMotionKneel.FORM, braced: true, rises,
+              seconds: { ...AutoMovieMotionKneel.SHIFTS, step: 0.4, lower: 0.5, settle: 0.3, hold },
             }));
             assert.equal(beats.includes("kept"), hold > 0);
             assert.equal(beats.includes("rest"), rises);
@@ -54,7 +54,7 @@ describe("Declared supports during changes of stance", (): void => {
       for (const [onto, last] of [
         ["seat", "seated"], ["back", "supine"], ["front", "prone"], ["hands", "plank"], ["fours", "fours"],
       ] as const) {
-        const standing = { ...START, ground: GROUND, side, still: 0.3 };
+        const standing = { ...START, ground: GROUND, side, form: AutoMovieMotionFloor.FORM, still: 0.3 };
         for (const custom of [false, true]) {
           const down = supports(AutoMovieMotionFloor.down({
             ...standing, id: "down", onto, until: at("up/begin"),
@@ -90,6 +90,21 @@ describe("Declared supports during changes of stance", (): void => {
             assert.deepEqual(down.sites("stepped"), [...palms, `${side}Knee`, `${side}ToePads`].sort(byName));
             assert.deepEqual(down.sites("fours"), [...toes, ...palms, "leftKnee", "rightKnee"].sort(byName));
           }
+          if (onto === "hands" || onto === "front" || onto === "fours") {
+            const other = side === "left" ? "right" : "left";
+            const palms = ["leftPalm", "rightPalm"];
+            const toes = ["leftToePads", "rightToePads"];
+            if (onto === "front") assert.deepEqual(up.sites("prone"), [...palms, ...toes].sort(byName));
+            const held = [...palms, `${side}ToePads`];
+            if (onto === "fours") held.push(`${side}Knee`);
+            for (const beat of [onto === "fours" ? "fours" : "plank", "follows"])
+              assert.deepEqual(up.sites(beat), held.sort(byName), `${onto} at ${beat}`);
+            for (const beat of ["stepped", "steps"])
+              assert.deepEqual(up.sites(beat), [...palms, `${other}ToePads`].sort(byName), `${onto} at ${beat}`);
+            if (onto === "fours") assert.deepEqual(up.sites("tips"), [...palms, ...toes].sort(byName));
+            assert.deepEqual(up.sites("folds"), toes);
+            assert.deepEqual(up.sites("stands"), FEET);
+          }
           if (custom) {
             assert.equal(down.delay(last), 1.1);
             assert.equal(up.delay("stands"), 0.9);
@@ -100,22 +115,79 @@ describe("Declared supports during changes of stance", (): void => {
       }
       const tabled = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.5 }, { at: 1, value: 0.2 }] };
       const downCustomStill = supports(AutoMovieMotionFloor.down({
-        ...START, id: "downStill", onto: "seat", ground: GROUND, side, still: tabled, seconds: { seated: tabled },
+        ...START, id: "downStill", onto: "seat", ground: GROUND, side, form: AutoMovieMotionFloor.FORM, still: tabled, seconds: { seated: tabled },
       }));
       assert.deepEqual(downCustomStill.delay("seated"), tabled);
       const upCustomStill = supports(AutoMovieMotionFloor.up({
-        ...START, id: "upStill", off: "seat", ground: GROUND, side, from: at("downStill/end"), stood: START.from, still: tabled,
+        ...START, id: "upStill", off: "seat", ground: GROUND, side, form: AutoMovieMotionFloor.FORM, from: at("downStill/end"), stood: START.from, still: tabled,
       }));
       assert.deepEqual(downCustomStill.delay("still"), tabled);
       assert.deepEqual(upCustomStill.delay("seated"), tabled);
     });
   }
 
-  test("the prone handover admits a straight knee with both toe pads flat at their declared places", () => {
-    const down = supports(AutoMovieMotionFloor.down({ ...START, id: "down", onto: "front", ground: GROUND, still: 0.3 }));
-    const up = supports(AutoMovieMotionFloor.up({
-      ...START, id: "up", off: "front", ground: GROUND, from: at("down/end"), stood: START.from, still: 0.3,
-    }));
+  test("the same authored toe position bears the descent and the return", () => {
+    type IDown = AutoMovieMotionFloor.IDown;
+    expectTypeOf<Omit<IDown, "ground">>().not.toExtend<IDown>();
+    expectTypeOf<Omit<IDown, "side">>().not.toExtend<IDown>();
+    expectTypeOf<Omit<IDown, "form">>().not.toExtend<IDown>();
+    const stance = { ...START, ground: GROUND, side: "right", form: { ...AutoMovieMotionFloor.FORM, back: -0.83 }, still: 0.3 } as const;
+    const down = supports(AutoMovieMotionFloor.down({ ...stance, id: "down", onto: "front" }));
+    const up = supports(AutoMovieMotionFloor.up({ ...stance, id: "up", off: "front", from: at("down/end"), stood: START.from }));
+    const expected = { type: "length", from: onPart("actor"), to: onPart("actor", "leftSole"), share: -0.83 };
+    assert.deepEqual(limbsOf(START.body).leg(-0.83), expected);
+    for (const act of [down, up]) {
+      const shifts = act.way.statements.flatMap((one) => {
+        if (one.type !== "relation" || one.b.type !== "offset" || one.b.from.type !== "body" ||
+            !one.b.from.frame?.endsWith("ToePads") || one.a.type !== "carried") return [];
+        const { to } = one.a;
+        assert.ok(to.type === "aligned" && to.place.type === "held" && to.place.frame.type === "offset");
+        return [to.place.frame.shift?.z];
+      });
+      assert.deepEqual(shifts, [expected, expected]);
+    }
+  });
+
+  test("a drawn form of a way down or up is one for all the supports and joints that follow it", (): void => {
+    const form: AutoMovieMotionFloor.IDown["form"] = {
+      reach: drawnAbout(0.54), palms: drawnAbout(0.24), back: drawnAbout(-0.92), shank: drawnAbout(-0.53), seat: drawnAbout(-0.55), elbow: drawnAbout(5),
+    };
+    const stance = { ...START, ground: GROUND, side: "right", form, still: 0.3 } as const;
+    const [reach, palms, back, shank, seat, elbow] = [
+      [0.54, "@Passage/form.reach"], [0.24, "@Passage/form.palms"], [-0.92, "@Passage/form.back"],
+      [-0.53, "@Passage/form.shank"], [-0.55, "@Passage/form.seat"], [5, "@Passage/form.elbow"],
+    ] as const;
+    for (const [onto, used] of [["front", [reach, palms, back, elbow]], ["fours", [reach, shank, elbow]], ["seat", [seat, elbow]]] as const) {
+      const names = new Map<number, string>(used);
+      assert.deepEqual(sharedDraws(AutoMovieMotionFloor.down({ ...stance, id: "down", onto })), names, onto);
+      assert.deepEqual(sharedDraws(AutoMovieMotionFloor.up({ ...stance, id: "up", off: onto, from: at("down/end"), stood: START.from })), names, onto);
+    }
+  });
+
+  test("an arm swings or hangs at the beats at which its palm does not bear, and is left to the palm at the others", (): void => {
+    const stance = { ...START, ground: GROUND, side: "right", form: AutoMovieMotionFloor.FORM, still: 0.3 } as const;
+    const swings = (group: IAutoMovieStagingGroup) => {
+      const { at: goalsAt } = courseGoals(group, "actor");
+      return Object.fromEntries(supports(group).beats.flatMap((beat) => {
+        const arms = goalsAt(beat).flatMap(({ aim }) =>
+          aim.type === "measure" && aim.measure.type === "coordinate" && aim.measure.coordinate.axis === "x" &&
+          aim.measure.coordinate.of.endsWith("UpperArm") ? [[aim.measure.coordinate.of, aim.within]] : []);
+        return arms.length === 0 ? [] : [[beat, arms]];
+      }));
+    };
+    const both = (degrees: number) => ["leftUpperArm", "rightUpperArm"].map((of) => [of, { least: degrees, most: degrees }]);
+    // Both palms are behind the body at `props` and `seated`, and on the ground from `folds` on.
+    assert.deepEqual(swings(AutoMovieMotionFloor.down({ ...stance, id: "down", onto: "back" })), { crouches: both(30), rolls: both(30), supine: both(0) });
+    assert.deepEqual(swings(AutoMovieMotionFloor.up({ ...stance, id: "up", off: "back", from: at("down/end"), stood: START.from })),
+      { rolls: both(30), crouches: both(30), stands: both(0) });
+    assert.deepEqual(swings(AutoMovieMotionFloor.down({ ...stance, id: "down", onto: "hands" })), {});
+    assert.deepEqual(swings(AutoMovieMotionFloor.up({ ...stance, id: "up", off: "hands", from: at("down/end"), stood: START.from })), { stands: both(0) });
+  });
+
+  test("the prone handover keeps the trunk and both stated toe offsets on the ground", () => {
+    const stance = { ...START, ground: GROUND, side: "right", form: AutoMovieMotionFloor.FORM, still: 0.3 } as const;
+    const down = supports(AutoMovieMotionFloor.down({ ...stance, id: "down", onto: "front" }));
+    const up = supports(AutoMovieMotionFloor.up({ ...stance, id: "up", off: "front", from: at("down/end"), stood: START.from }));
     const sites = ["abdomen", "leftToePads", "rightToePads", "sternum"];
     for (const [act, beat] of [[down, "prone"], [up, "begin"]] as const) {
       assert.deepEqual(act.sites(beat), sites);
@@ -125,66 +197,16 @@ describe("Declared supports during changes of stance", (): void => {
         const { to } = one.a;
         assert.ok(to.type === "aligned" && to.place.type === "held" && to.place.frame.type === "offset");
         assert.deepEqual(to.place.frame.shift?.z, limbsOf(START.body).leg(-0.92));
+        assert.deepEqual(to.place.frame.shift?.z, { type: "length", from: onPart("actor"), to: onPart("actor", "leftSole"), share: -0.92 });
         return [one.b.from.frame];
       });
       assert.deepEqual(pads.sort(byName), ["leftToePads", "rightToePads"]);
-    }
-
-    for (const size of ["f-small", "f-average", "m-large"] as const) {
-      const body = placeAthlete(START.body, size, "floor");
-      const { rig } = body;
-      assert.ok(rig.type === "rig");
-      const standing = initialFrames(body);
-      const rest = initialFrames({ ...body, start: {
-        in: { type: "world" }, place: { position: ORIGIN, rotation: rotatedBy("x", 0) },
-      } });
-      const leg = distanceOf(rest(null).position, rest("leftSole").position);
-      const height = rest("abdomen").position.z;
-      const ankle = rest("leftFoot").position;
-      const toes = rest("leftToes").position;
-      // Pitch the foot 70 degrees, with the toes bent back to horizontal.
-      // The ankle must clear the ground by the vertical projection of the foot.
-      const pitch = 70;
-      const drop = (ankle.y - toes.y) * M.cos(M.radians(pitch)) +
-        (toes.z - ankle.z) * M.sin(M.radians(pitch));
-      const lift = M.degrees(M.asin((drop - height) / (rest("leftUpperLeg").position.y - ankle.y)));
-      const sweep = (angle: number, z: number) => {
-        const values = ["left", "right"].flatMap(side => [
-          { of: side + "UpperLeg", axis: "flexion", value: -angle },
-          { of: side + "LowerLeg", axis: "flexion", value: 0 },
-          { of: side + "Foot", axis: "flexion", value: 90 + angle - pitch },
-          { of: side + "Toes", axis: "flexion", value: pitch },
-        ]);
-        for (const { of, value } of values) {
-          const motion = rig.joints?.find(({ id }) => id === of)?.motion;
-          assert.ok(motion?.type === "axes");
-          const range = motion.axes.find(({ id }) => id === "flexion")?.range;
-          assert.ok(range && range.least <= value && value <= range.most);
-        }
-        return initialFrames({ ...body, start: {
-          in: { type: "world" }, place: { position: { x: 0, y: height, z }, rotation: rotatedBy("x", 90) }, values,
-        } });
-      };
-      // A horizontal straight leg at the same foot pitch drives the pads through the floor.
-      assert.ok(sweep(0, 0)("leftToePads").position.y < -0.001);
-      const target = standing("leftToePads").position.z - 0.92 * leg;
-      const placed = sweep(lift, target - sweep(lift, 0)("leftToePads").position.z);
-      for (const site of sites) {
-        const { position, rotation } = placed(site);
-        assertNear(position.y, 0, site, 0.001);
-        assertNear(Q.rotateVector(rotation, { ...ORIGIN, y: 1 }).y, -1, site, 1e-10);
-        if (site.endsWith("ToePads")) {
-          const from = standing(site).position;
-          assertNear(position.x, from.x, site, 0.001);
-          assertNear(position.z, from.z - 0.92 * leg, site, 0.001);
-        }
-      }
     }
   });
 
   test("keeps the seat through gathering and the feet through standing, with the cut scoped to the way", (): void => {
     const on = onPart("stool", "top");
-    const input = { ...START, id: "sit", on, seconds: { lowers: 0.77, sits: 0.63 } };
+    const input = { ...START, id: "sit", on, seconds: { lowers: 0.77, sits: 0.63 }, lowerLean: 0.13, lowerShare: 0.65, leans: 0 };
     const full = AutoMovieMotionSeat.sit(input);
     const stopped = AutoMovieMotionSeat.sit({ ...input, until: at("start", 0.6) });
     const sit = supports(full);
@@ -221,14 +243,89 @@ describe("Declared supports during changes of stance", (): void => {
     assert.deepEqual(bends, ["leftLowerLeg", "rightLowerLeg"].map((of) => ({ body: "actor", of, axis: "flexion" })));
   });
 
-  test("the chest of a sitter is ahead of the seat by the stated share of a leg", (): void => {
+  const ahead = (share: number) => ({
+    type: "held", value: { type: "length", from: onPart("actor"), to: onPart("actor", "leftSole"), share },
+  });
+
+  test("the rising chest changes from a seat reference to both feet, with an independent lean at each beat", () => {
+    const on = onPart("stool", "top"), from = at("sit/end");
+    // Both feet are read as the rise begins, whichever act sat the body down.
+    const between = {
+      type: "between",
+      members: ["leftSole", "rightSole"].map((part) => ({ frame: facing(held(onPart("actor", part), at("@Passage/begin"))), weight: 0.5 })),
+    };
+    const duration = () => ({ type: "drawn", law: "even", mean: 0.4, deviation: 0.05, per: "occurrence" } as const);
+    const seconds = { gathers: duration(), rises: duration(), stands: duration() };
+    const rise = (gatherLean: number, riseLean: number) => {
+      const group = AutoMovieMotionSeat.rise({ ...START, id: "rise", from, on, seconds, gatherLean, riseLean });
+      const { frame } = courseGoals(group, "actor");
+      const { way, delay } = supports(group);
+      for (const [beat, reference, share] of [["gathers", on, gatherLean], ["rises", between, riseLean], ["stands", between, 0]] as const) {
+        const chest = frame(beat, "chest");
+        assert.deepEqual(chest.in, reference);
+        assert.deepEqual(chest.hold?.z, ahead(share));
+        assert.equal(delay(beat), seconds[beat]);
+      }
+      assert.deepEqual(frame("stands").in, between);
+      return way.statements.filter((one) => one.type === "relation");
+    };
+    const contacts = rise(0.31, 0.12);
+    assert.deepEqual(rise(0.24, 0.12), contacts);
+    assert.deepEqual(rise(0.31, 0.08), contacts);
+  });
+
+  test("equal leans of a rise that are drawn stay two draws, one at each beat", () => {
+    const gatherLean = drawnAbout(0.2), riseLean = drawnAbout(0.2);
+    const { frame } = courseGoals(AutoMovieMotionSeat.rise({
+      ...START, id: "rise", from: at("sit/end"), on: onPart("stool", "top"), seconds: { gathers: 0.35, rises: 0.3, stands: 0.35 }, gatherLean, riseLean,
+    }), "actor");
+    // Neither length binds its share to a name, so each place draws for itself.
+    for (const [beat, lean] of [["gathers", gatherLean], ["rises", riseLean]] as const) {
+      const z = frame(beat, "chest").hold?.z;
+      assert.ok(z?.type === "held" && typeof z.value === "object" && "share" in z.value, beat);
+      assert.equal(z.value.share, lean, beat);
+    }
+    assert.deepEqual(frame("stands", "chest").hold?.z, ahead(0));
+  });
+
+  test("a sitter comes down by one drawn share of the way to a seat that moves", () => {
+    const on = onPart("cart", "top");
+    const { way } = supports(AutoMovieMotionSeat.sit({
+      ...START, id: "sit", on, seconds: { lowers: 0.77, sits: 0.63 }, lowerLean: 0.2, lowerShare: drawnAbout(0.4), leans: 0.08,
+    }));
+    const seat = way.statements.flatMap((goal) => goal.type === "goal" && goal.aim.type === "frame" &&
+      goal.aim.frame.type === "body" && goal.aim.frame.frame === "seat" ? [goal.aim.in] : []);
+    const share = { type: "shared", id: "@Passage/lowerShare", number: drawnAbout(0.4) };
+    // The stand is held at the begin. The seat is not, so that part of the way goes along with the cart.
+    assert.deepEqual(seat, [{
+      type: "between",
+      members: [
+        { frame: held(onPart("actor", "seat"), at("@Passage/begin")), weight: { type: "sum", terms: [{ value: 1 }, { value: share, factor: -1 }] } },
+        { frame: on, weight: share },
+      ],
+    }]);
+    const rests = way.statements.flatMap((one) => one.type === "relation" && one.during.from.type === "instant" &&
+      one.during.from.id === "@Passage/sits" ? [one.a] : []);
+    assert.deepEqual(rests, [on]);
+  });
+
+  test("the chest of a sitter is ahead by the stated shares of a leg, and the seat is down by its own share at `lowers`", (): void => {
     const tabled = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.9 }, { at: 1, value: 0.5 }] };
-    const { way, delay } = supports(AutoMovieMotionSeat.sit({ ...START, id: "sit", on: onPart("stool", "top"), seconds: { lowers: tabled, sits: 0.63 }, leans: 0.08 }));
+    const { way, delay } = supports(AutoMovieMotionSeat.sit({ ...START, id: "sit", on: onPart("stool", "top"), seconds: { lowers: tabled, sits: 0.63 }, lowerLean: 0.2, lowerShare: 0.4, leans: 0.08 }));
     assert.deepEqual(delay("lowers"), tabled);
-    const ahead = way.statements.flatMap((goal) =>
-      goal.type === "goal" && goal.when.type === "moment" && goal.when.at.type === "instant" && goal.when.at.id === "@Passage/sits" &&
-      goal.aim.type === "frame" && goal.aim.frame.type === "body" && goal.aim.frame.frame === "chest" ? [goal.aim.hold?.z] : []);
-    assert.deepEqual(ahead, [{ type: "held", value: limbsOf("actor").leg(0.08) }]);
+    const aims = (frame: string, beat: string) => way.statements.flatMap((goal) =>
+      goal.type === "goal" && goal.when.type === "moment" && goal.when.at.type === "instant" && goal.when.at.id === `@Passage/${beat}` &&
+      goal.aim.type === "frame" && goal.aim.frame.type === "body" && goal.aim.frame.frame === frame ? [goal.aim] : []);
+    for (const [beat, share] of [["lowers", 0.2], ["sits", 0.08]] as const)
+      assert.deepEqual(aims("chest", beat).map(({ hold }) => hold?.z), [ahead(share)], beat);
+    const [lowered, ...others] = aims("seat", "lowers");
+    assert.ok(lowered?.in?.type === "between" && others.length === 0);
+    const [stood, seated] = lowered.in.members.map(({ weight }) => numberOf(weight));
+    assertNear(stood!, 0.6, "share left of the way down");
+    assertNear(seated!, 0.4, "share of the way down");
+    // What is left of the way comes from the same draw as the share.
+    const drawn = AutoMovieMotionSeat.sit({ ...START, id: "sit", on: onPart("stool", "top"), seconds: { lowers: 0.77, sits: 0.63 }, lowerLean: 0.2, lowerShare: drawnAbout(0.4), leans: 0.08 });
+    assert.deepEqual(sharedDraws(drawn), new Map([[0.4, "@Passage/lowerShare"]]));
   });
 });
 

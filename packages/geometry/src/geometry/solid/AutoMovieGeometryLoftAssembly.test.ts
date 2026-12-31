@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { describe, expect, it } from "vitest";
 
-import { AutoMovieGeometryLoftAssembly as Assembly } from "./AutoMovieGeometryLoftAssembly";
+import { AutoMovieGeometryLoftAssembly } from "./AutoMovieGeometryLoftAssembly";
 
 /** Points round every exact shape, and the angle between two of them. */
 const COUNT: number = 48;
@@ -54,7 +54,7 @@ const missBall = (radius: number, detail: number, finest: number = detail): numb
  */
 const detailOf = (radius: number, d: number): number => Math.sqrt(18 * radius * d / 3) / (2 * Math.sqrt(3) * 4);
 
-function ball(centre: AutoMovieVector3Tuple, radius: number, detail: number): Assembly.ISketch {
+function ball(centre: AutoMovieVector3Tuple, radius: number, detail: number): AutoMovieGeometryLoftAssembly.ISketch {
   const [x, y, z] = centre;
   return {
     detail,
@@ -71,20 +71,20 @@ function ball(centre: AutoMovieVector3Tuple, radius: number, detail: number): As
 }
 
 /** An upright post of 25 sketches a metre apart. What its ends disturb has faded over eight sketches where |y| <= 4. */
-const post = (detail: number, outline: (y: number) => AutoMovieVector3Tuple[], corners: number[] = []): Assembly.ISketch => ({
+const post = (detail: number, outline: (y: number) => AutoMovieVector3Tuple[], corners: number[] = []): AutoMovieGeometryLoftAssembly.ISketch => ({
   detail, corners, start: [0, -13, 0], end: [0, 13, 0], rows: Array.from({ length: 25 }, (_, i) => outline(i - 12)),
 });
 const faded = (radius: number): number => radius * FADE ** 8;
 
-const part = (name: string, sketch: Assembly.ISketch, ...places: Assembly.IPlace[]): Assembly.IPart =>
+const part = (name: string, sketch: AutoMovieGeometryLoftAssembly.ISketch, ...places: AutoMovieGeometryLoftAssembly.IPlace[]): AutoMovieGeometryLoftAssembly.IPart =>
   ({ type: "part", name, sketch, places });
 
 /** The plane that parts left from right, and the place of a part beyond it. */
-const MIDDLE: Assembly.IPlane = { point: [0, 0, 0], normal: [1, 0, 0] };
-const ACROSS: Assembly.IPlace = Assembly.reflection(MIDDLE);
+const MIDDLE: AutoMovieGeometryLoftAssembly.IPlane = { point: [0, 0, 0], normal: [1, 0, 0] };
+const ACROSS: AutoMovieGeometryLoftAssembly.IPlace = AutoMovieGeometryLoftAssembly.reflection(MIDDLE);
 
 /** Vertices less edges plus faces of a closed mesh. Every edge has to join two faces that run opposite ways along it. */
-function euler({ indices }: Assembly.IMesh): number {
+function euler({ indices }: AutoMovieGeometryLoftAssembly.IMesh): number {
   const edges: Map<string, number> = new Map();
   for (let k = 0; k < indices.length; k += 3)
     for (let i = 0; i < 3; ++i) {
@@ -99,7 +99,7 @@ function euler({ indices }: Assembly.IMesh): number {
 
 /** Largest value of a field over the vertices and over the centres of the faces, where it is asked. */
 function farthest(
-  { positions: p, indices }: Assembly.IMesh, field: (...at: AutoMovieVector3Tuple) => number,
+  { positions: p, indices }: AutoMovieGeometryLoftAssembly.IMesh, field: (...at: AutoMovieVector3Tuple) => number,
   asked: (...at: AutoMovieVector3Tuple) => boolean = () => true,
 ): { vertex: number; face: number } {
   const [far, seen] = [{ vertex: 0, face: 0 }, { vertex: 0, face: 0 }];
@@ -128,7 +128,7 @@ function slopeOf(field: (...at: AutoMovieVector3Tuple) => number, at: AutoMovieV
 const toBall = ([cx, cy, cz]: AutoMovieVector3Tuple, radius: number) => (...[x, y, z]: AutoMovieVector3Tuple): number =>
   Math.hypot(x - cx, y - cy, z - cz) - radius;
 
-function volume({ positions: p, indices }: Assembly.IMesh): number {
+function volume({ positions: p, indices }: AutoMovieGeometryLoftAssembly.IMesh): number {
   let sum: number = 0;
   for (let k = 0; k < indices.length; k += 3) {
     const [a, b, c] = [3 * indices[k]!, 3 * indices[k + 1]!, 3 * indices[k + 2]!];
@@ -179,7 +179,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
   it("meshes one closed loft within the deviation it is asked for", () => {
     const [coarse, fine] = [0.2, 0.02].map((d) => {
       const detail: number = detailOf(10, d);
-      const mesh: Assembly.IMesh = Assembly.mesh(part("ball", ball([1, 2, 3], 10, detail)));
+      const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(part("ball", ball([1, 2, 3], 10, detail)));
       expect(euler(mesh)).toBe(2);
       const far = farthest(mesh, toBall([1, 2, 3], 10));
       const near: number = missBall(10, detail);
@@ -191,7 +191,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     });
     expect(fine!.face).toBeLessThan(coarse!.face);
     // Cells far wider than a face of this deviation still have their vertices on the ball.
-    const mesh: Assembly.IMesh = Assembly.mesh(part("ball", ball([1, 2, 3], 10, 1.5)));
+    const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(part("ball", ball([1, 2, 3], 10, 1.5)));
     expect(euler(mesh)).toBe(2);
     expect(farthest(mesh, toBall([1, 2, 3], 10)).vertex).toBeLessThanOrEqual(missBall(10, 1.5));
   }, SLOW);
@@ -201,7 +201,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     for (const narrowing of [0, 0.25]) {
       const [coarse, fine] = [0.2, 0.02].map((d) => {
         const detail: number = detailOf(6, d);
-        const mesh: Assembly.IMesh = Assembly.mesh(part("post", post(detail, (y) => Array.from({ length: COUNT }, (_, j) => {
+        const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(part("post", post(detail, (y) => Array.from({ length: COUNT }, (_, j) => {
           const wide: number = 7 - narrowing * y;
           return [wide * Math.cos(STEP * j), y, wide * Math.sin(STEP * j)];
         }))));
@@ -221,30 +221,30 @@ describe("AutoMovieGeometryLoftAssembly", () => {
   it.each([1, 10])("reads the rounded distance of a tree in order, in the frame of the caller with %i steps per side", (n) => {
     const side = (f: (v: number) => AutoMovieVector3Tuple): AutoMovieVector3Tuple[] =>
       Array.from({ length: n }, (_, i) => f(10 * i / n - 5));
-    const square: Assembly.ISketch = post(0.5, (y) => [
+    const square: AutoMovieGeometryLoftAssembly.ISketch = post(0.5, (y) => [
       ...side((v) => [5, y, v]), ...side((v) => [-v, y, 5]), ...side((v) => [-5, y, -v]), ...side((v) => [v, y, -5]),
     ], [0, n, 2 * n, 3 * n]);
-    const box = (name: string, x: number, z: number): Assembly.IPart =>
+    const box = (name: string, x: number, z: number): AutoMovieGeometryLoftAssembly.IPart =>
       part(name, square, { origin: [x, 2, z], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
     const [a, b, c] = [box("first", 0, 0), box("across", 5, -5), box("parallel", 0, 0)];
-    const mirror: Assembly.IPlane = { point: [0, 2, 0], normal: [0, 1, 0] };
+    const mirror: AutoMovieGeometryLoftAssembly.IPlane = { point: [0, 2, 0], normal: [0, 1, 0] };
     const radius: number = 2;
     const at: AutoMovieVector3Tuple = [5, 2, 0];
-    const join = (...children: Assembly.INode[]): number =>
-      Assembly.prepareDistance({ type: "union", radius, children }, mirror)(at);
+    const join = (...children: AutoMovieGeometryLoftAssembly.INode[]): number =>
+      AutoMovieGeometryLoftAssembly.prepareDistance({ type: "union", radius, children }, mirror)(at);
     // The compact cubic deepens a square crossing by R/6 and leaves parallel skins level.
     expect.soft(join(a, b)).toBeCloseTo(-radius / 6, 9);
     expect.soft(join(a, c)).toBeCloseTo(0, 9);
     expect.soft(join(a, c, b)).toBeCloseTo(-radius / 6, 9);
     expect.soft(join(a, b, c)).toBeLessThan(-radius / 6);
-    expect.soft(Assembly.prepareDistance({ type: "difference", radius, children: [a, b] })(at)).toBeCloseTo(radius / 6, 9);
+    expect.soft(AutoMovieGeometryLoftAssembly.prepareDistance({ type: "difference", radius, children: [a, b] })(at)).toBeCloseTo(radius / 6, 9);
   });
 
   it("reads the signed distance of a part", () => {
     // The lift follows the skin over the foot on the flat sample. A place away from the skin has that foot up
     // to r from the middle of the sample, where the way to it leans by r / 2 over the radius and over the place.
     for (const asked of [1.5, 0.9, 0.09]) {
-      const read = Assembly.prepareDistance(ball([1, 2, 3], 10, asked));
+      const read = AutoMovieGeometryLoftAssembly.prepareDistance(ball([1, 2, 3], 10, asked));
       // The legs are two of these long: two details, or half the way between two points of the sketches.
       const detail: number = Math.max(asked, STEP * 10 / 4);
       for (const far of [8, 10, 13])
@@ -255,8 +255,8 @@ describe("AutoMovieGeometryLoftAssembly", () => {
 
   it("joins a part with its reflection into one closed body", () => {
     const detail: number = detailOf(10, 0.2);
-    const sketch: Assembly.ISketch = ball([6, 0, 0], 10, detail);
-    const mesh: Assembly.IMesh = Assembly.mesh({
+    const sketch: AutoMovieGeometryLoftAssembly.ISketch = ball([6, 0, 0], 10, detail);
+    const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh({
       type: "union", radius: 0, children: [part("left", sketch), part("right", sketch, ACROSS)],
     });
     expect(euler(mesh)).toBe(2);
@@ -275,15 +275,15 @@ describe("AutoMovieGeometryLoftAssembly", () => {
 
   it("meshes a symmetric body as one half and its reflection", () => {
     // The two limbs cross the plane, touch it and stand apart from it.
-    const trunk: Assembly.ISketch = ball([0, 0, 0], 8, 1.2);
+    const trunk: AutoMovieGeometryLoftAssembly.ISketch = ball([0, 0, 0], 8, 1.2);
     // Samples lie one step between points apart here when countLoftParts keeps parts = 1 within 2 * detail, and a place between them follows the angle to the second order.
     const edge: number = Math.sqrt(2) * 8 * STEP;
     for (const at of [3, 5, 5.4]) {
-      const limb: Assembly.ISketch = ball([at, 9, 1], 5, 0.8);
-      const tree: Assembly.INode = {
+      const limb: AutoMovieGeometryLoftAssembly.ISketch = ball([at, 9, 1], 5, 0.8);
+      const tree: AutoMovieGeometryLoftAssembly.INode = {
         type: "union", radius: 0.5, children: [part("trunk", trunk), part("left", limb), part("right", limb, ACROSS)],
       };
-      const mesh: Assembly.IMesh = Assembly.mesh(tree, MIDDLE);
+      const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(tree, MIDDLE);
       const { positions: p, normals: n, charts: c, owners, parts } = mesh;
       const half: number = p.length / 6;
       for (let v = 0; v < half; ++v) {
@@ -300,10 +300,10 @@ describe("AutoMovieGeometryLoftAssembly", () => {
             expect(Math.abs(turn - Math.round(turn))).toBeLessThanOrEqual((edge ** 2 / (8 * (wide - edge) ** 2) + STEP ** 4) / (2 * Math.PI));
         } else expect([c[2 * w], c[2 * w + 1]]).toEqual([c[2 * v], c[2 * v + 1]]);
       }
-      expect(euler(mesh)).toBe(euler(Assembly.mesh(tree)));
+      expect(euler(mesh)).toBe(euler(AutoMovieGeometryLoftAssembly.mesh(tree)));
       // Where no two skins join, a vertex lies on the closest one. Beside the plane it is held off by a hundredth of its cell.
       // Skins that face each other also join where a ball of half the diagonal of a cell does not pass between them.
-      const [body, arm] = [Assembly.prepareDistance(trunk), Assembly.prepareDistance(limb)];
+      const [body, arm] = [AutoMovieGeometryLoftAssembly.prepareDistance(trunk), AutoMovieGeometryLoftAssembly.prepareDistance(limb)];
       const reads = (...[x, y, z]: AutoMovieVector3Tuple): { far: number; way: AutoMovieVector3Tuple }[] => [
         { far: body([x, y, z]), way: [x, y, z] as AutoMovieVector3Tuple },
         { far: arm([x, y, z]), way: [x - at, y - 9, z - 1] as AutoMovieVector3Tuple },
@@ -322,9 +322,9 @@ describe("AutoMovieGeometryLoftAssembly", () => {
   it("stands one part at five places of a star and shapes every arm alike", () => {
     // Five balls round the axis through (3, 1, -2), whose neighbours cross like two balls beside each other.
     const [hub, far, detail]: [AutoMovieVector3Tuple, number, number] = [[3, 1, -2], 10, detailOf(10, 0.2)];
-    const places: Assembly.IPlace[] = Assembly.turns({ point: hub, direction: [0, 4, 0] }, 5);
-    const sketch: Assembly.ISketch = ball([hub[0] + far, hub[1], hub[2]], 10, detail);
-    const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 0, children: [part("arm", sketch, ...places)] });
+    const places: AutoMovieGeometryLoftAssembly.IPlace[] = AutoMovieGeometryLoftAssembly.turns({ point: hub, direction: [0, 4, 0] }, 5);
+    const sketch: AutoMovieGeometryLoftAssembly.ISketch = ball([hub[0] + far, hub[1], hub[2]], 10, detail);
+    const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh({ type: "union", radius: 0, children: [part("arm", sketch, ...places)] });
     expect(mesh.parts).toEqual(Array.from({ length: 5 }, () => "arm"));
     // The five balls all hold the hub, so together they are one body without a hole.
     expect(euler(mesh)).toBe(2);
@@ -353,16 +353,16 @@ describe("AutoMovieGeometryLoftAssembly", () => {
 
   it("reflects a part and a whole body across a plane anywhere", () => {
     const detail: number = detailOf(10, 0.2);
-    const level: Assembly.IPlane = { point: [5, -7, 2], normal: [0, 0, 3] };
-    const sketch: Assembly.ISketch = ball([1, 3, 8], 10, detail);
-    const tree: Assembly.INode = {
-      type: "union", radius: 0, children: [part("front", sketch), part("back", sketch, Assembly.reflection(level))],
+    const level: AutoMovieGeometryLoftAssembly.IPlane = { point: [5, -7, 2], normal: [0, 0, 3] };
+    const sketch: AutoMovieGeometryLoftAssembly.ISketch = ball([1, 3, 8], 10, detail);
+    const tree: AutoMovieGeometryLoftAssembly.INode = {
+      type: "union", radius: 0, children: [part("front", sketch), part("back", sketch, AutoMovieGeometryLoftAssembly.reflection(level))],
     };
     const [front, back] = [toBall([1, 3, 8], 10), toBall([1, 3, -4], 10)];
     const { ridge, clear } = crossed(12, detail);
     const field = (...at: AutoMovieVector3Tuple): number => Math.min(front(...at), back(...at));
     const lone = (...at: AutoMovieVector3Tuple): boolean => clear(front(...at), back(...at));
-    for (const mesh of [Assembly.mesh(tree), Assembly.mesh(tree, level)]) {
+    for (const mesh of [AutoMovieGeometryLoftAssembly.mesh(tree), AutoMovieGeometryLoftAssembly.mesh(tree, level)]) {
       expect(euler(mesh)).toBe(2);
       expect(volume(mesh)).toBeGreaterThan(0);
       expect(farthest(mesh, field, lone).vertex).toBeLessThanOrEqual(missBall(10, detail));
@@ -373,7 +373,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       });
     }
     // Meshed as one half, the other half is its reflection up to the rounding of the way to the plane and back.
-    const { positions: p, normals: n } = Assembly.mesh(tree, level);
+    const { positions: p, normals: n } = AutoMovieGeometryLoftAssembly.mesh(tree, level);
     const half: number = p.length / 2;
     for (let i = 0; i < half; i += 3) {
       expect(Math.abs(p[half + i]! - p[i]!)).toBeLessThanOrEqual(1e-12);
@@ -383,9 +383,93 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     }
   }, SLOW);
 
+  it("inverts the dominant part's nonuniform chord phases to authored columns", () => {
+    const sketch = ball([0, 0, 0], 4, 0.4);
+    const oval = { ...sketch, rows: sketch.rows.map((row) =>
+      row.map(([x, y, z]): AutoMovieVector3Tuple => [2 * x, y, z])) };
+    const tree = part("oval", oval);
+    const chords = AutoMovieGeometryLoftAssembly.prepareField(tree);
+    const columns = AutoMovieGeometryLoftAssembly.prepareField(tree, undefined, "columns");
+    const middle = Math.floor(oval.rows.length / 2);
+    for (const index of [0, 3, 12, 23, 47]) {
+      const point = oval.rows[middle]![index]!;
+      const hit = columns(point);
+      const original = chords(point);
+      expect(hit.share).toBeGreaterThanOrEqual(0);
+      expect(hit.share).toBeLessThan(1);
+      const delta = hit.share - index / COUNT;
+      expect(Math.abs(delta - Math.round(delta))).toBeLessThan(1e-12);
+      expect({ ...hit, share: original.share }).toEqual(original);
+      if (index === 3) expect(Math.abs(original.share - hit.share)).toBeGreaterThan(0.01);
+    }
+  });
+
+  it("gives the normal of the loft at the chart it reports, on a drawn part and on its reflection", () => {
+    // An egg of few points. The mean of the normals at its samples is off by more than a thousandth.
+    const [cx, cy, cz]: AutoMovieVector3Tuple = [5, 1, -2];
+    const egg: AutoMovieGeometryLoftAssembly.ISketch = {
+      detail: 3, start: [cx, cy - 10, cz], end: [cx, cy + 10, cz],
+      rows: [[-6, 8], [0, 10], [6, 8]].map(([y, wide]) => Array.from({ length: 8 }, (_, j): AutoMovieVector3Tuple =>
+        [cx + wide! * Math.cos(Math.PI * j / 4), cy + y!, cz + 1.8 * wide! * Math.sin(Math.PI * j / 4)])),
+    };
+    const [drawn, reflected] = [AutoMovieGeometryLoftAssembly.prepareField(part("egg", egg)), AutoMovieGeometryLoftAssembly.prepareField(part("egg", egg, ACROSS))];
+    const step: number = 1e-5;
+    for (const level of [-0.9, 0.2, 1.1]) for (const turn of [0.3, 1.7, 3.1, 5.2]) for (const far of [7, 14]) {
+      const [x, y, z]: AutoMovieVector3Tuple = [
+        cx + far * Math.cos(level) * Math.cos(turn), cy + far * Math.sin(level), cz + 1.8 * far * Math.cos(level) * Math.sin(turn),
+      ];
+      const { normal, station, share, distance } = drawn([x, y, z]);
+      const wrap = (v: number): number => v - Math.floor(v);
+      const at = AutoMovieGeometryLoftAssembly.sample(egg, Float64Array.of(
+        station + step, wrap(share), station - step, wrap(share), station, wrap(share + step), station, wrap(share - step)));
+      const slope = (k: number, a: number): number => at[3 * k + a % 3]! - at[3 * k + 3 + a % 3]!;
+      const across: number[] = [0, 1, 2].map((a) =>
+        slope(0, a + 1) * slope(2, a + 2) - slope(0, a + 2) * slope(2, a + 1));
+      // The egg bulges everywhere, so its normal points away from the middle.
+      const outward: number = Math.sign(across[0]! * (at[0]! - cx) + across[1]! * (at[1]! - cy) + across[2]! * (at[2]! - cz));
+      const size: number = outward * Math.hypot(...across);
+      expect(Math.hypot(...normal.map((v, a) => v - across[a]! / size))).toBeLessThan(1e-6);
+      const other = reflected([-x, y, z]);
+      expect([other.distance, other.station, other.share]).toEqual([distance, station, share]);
+      expect(Math.hypot(other.normal[0] + normal[0], other.normal[1] - normal[1], other.normal[2] - normal[2])).toBeLessThan(1e-14);
+    }
+    // At a tip the loft runs in every direction round it, and the mean of the samples beside it stays.
+    drawn([cx, cy - 11, cz]).normal.forEach((v, a) => expect(v).toBeCloseTo(a === 1 ? -1 : 0, 9));
+  });
+
+  it("returns the world slope and chart of each active union and cut on a placed field", () => {
+    const detail = detailOf(10, 0.2);
+    const cutter = ball([12, 0, 0], 4, detail);
+    const tree: AutoMovieGeometryLoftAssembly.INode = {
+      type: "difference", radius: 0, children: [
+        { type: "union", radius: 0, children: [
+          part("body", ball([0, 0, 0], 10, detail)),
+          part("boss", ball([0, 8, 0], 5, detail)),
+        ] },
+        part("cutter", cutter, AutoMovieGeometryLoftAssembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 1)[0]!, ACROSS),
+      ],
+    };
+    const read = AutoMovieGeometryLoftAssembly.prepareField(tree, MIDDLE);
+    const distance = AutoMovieGeometryLoftAssembly.prepareDistance(tree, MIDDLE);
+    for (const sign of [1, -1]) {
+      const sample: AutoMovieVector3Tuple = [9 * sign, 0, 0];
+      const hit = read(sample);
+      expect(hit.distance).toBe(distance(sample));
+      expect(hit.distance).toBeGreaterThan(0);
+      expect(hit.part).toBe("cutter");
+      expect(hit.normal[0] * sign).toBeGreaterThan(0.99);
+      const chart = new Float64Array([hit.station, hit.share - Math.floor(hit.share)]);
+      expect(Math.abs(AutoMovieGeometryLoftAssembly.sample(cutter, chart)[0]! - 8)).toBeLessThan(detail);
+      expect(read([7 * sign, 0, 0]).distance).toBeLessThan(0);
+    }
+    expect(read([0, 12, 0]).part).toBe("boss");
+    expect(read([0, 12, 0]).distance).toBeLessThan(0);
+    expect(read([0, -9, 0]).part).toBe("body");
+  });
+
   it("cuts a part away with an outward surface in the opening", () => {
     const detail: number = detailOf(10, 0.2);
-    const mesh: Assembly.IMesh = Assembly.mesh({
+    const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh({
       type: "difference", radius: 0, children: [part("body", ball([0, 0, 0], 10, detail)), part("cut", ball([12, 0, 0], 10, detail))],
     });
     expect(euler(mesh)).toBe(2);
@@ -418,14 +502,14 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       return Math.min(a, b) + shared * level * level / 2 * Math.abs(a - b) - (1 - cosine ** 2) * h ** 3 * 4 / 6;
     };
     for (const detail of [0.4, 0.2]) {
-      const mesh: Assembly.IMesh = Assembly.mesh({
+      const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh({
         type: "union", radius: 4, children: [part("a", ball([6, 0, 0], 10, detail)), part("b", ball([-6, 0, 0], 10, detail))],
       });
       expect(euler(mesh)).toBe(2);
       expect(farthest(mesh, (...at) => field(...at) / Math.max(1, slopeOf(field, at))).vertex).toBeLessThanOrEqual(missBall(10, detail));
     }
     // Wider cells leave the skins alone as well where they do not join.
-    const wide: Assembly.IMesh = Assembly.mesh({
+    const wide: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh({
       type: "union", radius: 4, children: [part("a", ball([6, 0, 0], 10, 1.5)), part("b", ball([-6, 0, 0], 10, 1.5))],
     });
     expect(euler(wide)).toBe(2);
@@ -437,7 +521,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     const balls: [AutoMovieVector3Tuple, number, number][] = [
       [[-1.5, -0.3, -0.3], 2.4, 1.2], [[-2.3, 0.5, 5.2], 2.9, 0.6], [[5.7, -2.1, -1.3], 6.2, 1.2],
     ];
-    euler(Assembly.mesh({
+    euler(AutoMovieGeometryLoftAssembly.mesh({
       type: "union", radius: 7.9, children: balls.map((of, i) => part(`ball${i}`, ball(...of))),
     }));
   });
@@ -453,7 +537,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       [0, -4, 0], [0, 4, 0],
     ]);
     for (const detail of [1.5, detailOf(10, 0.2)]) {
-      const mesh: Assembly.IMesh = Assembly.mesh(part("ball", { rows, corners: [0, side], detail }));
+      const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(part("ball", { rows, corners: [0, side], detail }));
       expect(euler(mesh)).toBe(2);
       // The curve of a sketch ends at each pole, where it has lost its bend.
       const near: number = 2 * bend(10) + loose(10, 0) + miss(10, detail);
@@ -477,8 +561,8 @@ describe("AutoMovieGeometryLoftAssembly", () => {
 
   it("does not swell where one part runs on in another", () => {
     for (const detail of [1.5, 0.4]) {
-      const children: Assembly.INode[] = [part("a", ball([0, 0, 0], 10, detail)), part("b", ball([0, 0, 0], 10, detail))];
-      const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 4, children });
+      const children: AutoMovieGeometryLoftAssembly.INode[] = [part("a", ball([0, 0, 0], 10, detail)), part("b", ball([0, 0, 0], 10, detail))];
+      const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh({ type: "union", radius: 4, children });
       expect(euler(mesh)).toBe(2);
       expect(farthest(mesh, toBall([0, 0, 0], 10)).vertex).toBeLessThanOrEqual(missBall(10, detail));
     }
@@ -488,8 +572,8 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     // Skins that face each other join over four cells of width w. Each stands g before the plane between them,
     // so g - x - (1 - 2 x / w)^2 w / 4 = 0 on the axis, and nowhere are they closer to it.
     const [w, g] = [4 * 0.5, 0.6];
-    const children: Assembly.INode[] = [part("a", ball([5 + g, 0, 0], 5, 0.5)), part("b", ball([-5 - g, 0, 0], 5, 0.5))];
-    const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 3, children });
+    const children: AutoMovieGeometryLoftAssembly.INode[] = [part("a", ball([5 + g, 0, 0], 5, 0.5)), part("b", ball([-5 - g, 0, 0], 5, 0.5))];
+    const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh({ type: "union", radius: 3, children });
     expect(euler(mesh)).toBe(4);
     let least: number = Infinity;
     for (let v = 0; v < mesh.positions.length; v += 3) least = Math.min(least, Math.abs(mesh.positions[v]!));
@@ -499,14 +583,14 @@ describe("AutoMovieGeometryLoftAssembly", () => {
   it("keeps a sketch round beside sketches with uneven steps", () => {
     // The points of every other sketch crowd to one side of the same circle, up to 1.7 steps apart.
     for (const detail of [0.8, 0.2]) {
-      const sketch: Assembly.ISketch = post(detail, (y) => Array.from({ length: COUNT }, (_, j) => {
+      const sketch: AutoMovieGeometryLoftAssembly.ISketch = post(detail, (y) => Array.from({ length: COUNT }, (_, j) => {
         const even: number = STEP * j;
         const turn: number = y % 2 ? even : even + 0.7 * Math.sin(even);
         return [10 * Math.cos(turn), y, 10 * Math.sin(turn)];
       }));
-      expect(euler(Assembly.mesh(part("post", sketch)))).toBe(2);
+      expect(euler(AutoMovieGeometryLoftAssembly.mesh(part("post", sketch)))).toBe(2);
       // On a sketch itself its neighbours have no say, and the normals lift its flat samples onto the circle.
-      const read = Assembly.prepareDistance(sketch);
+      const read = AutoMovieGeometryLoftAssembly.prepareDistance(sketch);
       let far: number = 0;
       for (const y of [-4, -3, 0, 3, 4])
         for (let k = 0; k < 360; ++k)
@@ -518,7 +602,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
   it("turns sharply at the corners of a sketch and only there", () => {
     const square: [number, number][] = [[1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0]];
     const detail: number = 0.2;
-    const mesh: Assembly.IMesh = Assembly.mesh(part("post", post(
+    const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(part("post", post(
       detail, (y) => square.map(([x, z]): AutoMovieVector3Tuple => [5 * x, y, 5 * z]), [0, 2, 4, 6])));
     expect(euler(mesh)).toBe(2);
     // The sides are flat, so only the ends of the post and the settling move a vertex.
@@ -537,9 +621,9 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       const wide: number = 12 + 5 * level + 3 * Math.sin(5 * level);
       return [20 * level * level + wide * Math.cos(turn), 80 * level, 0.7 * wide * Math.sin(turn)];
     }));
-    const sketch: Assembly.ISketch = { detail: 2, rows, start: [0, -6, 0], end: [20, 86, 0] };
+    const sketch: AutoMovieGeometryLoftAssembly.ISketch = { detail: 2, rows, start: [0, -6, 0], end: [20, 86, 0] };
     const tolerance: number = 0.1;
-    const kept = Assembly.reduce(sketch, tolerance);
+    const kept = AutoMovieGeometryLoftAssembly.reduce(sketch, tolerance);
     // Fourth derivatives along the tube, 3 * 5^4, and round it, at most the width.
     expect(kept.rows.length).toBeLessThanOrEqual(2 / longest(tolerance, 3 * 5 ** 4) + 2 * held(17, tolerance));
     expect(kept.points.length).toBeLessThanOrEqual(2 * 2 * Math.PI / longest(tolerance, 12 + 5 + 3));
@@ -555,7 +639,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       + kink(narrow, longest(tolerance, 12 + 5));
     // The sketches and the points round them each go within the tolerance.
     for (const detail of [2, 1]) {
-      const mesh: Assembly.IMesh = Assembly.mesh(part("tube", { ...sketch, detail, rows: kept.places }));
+      const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(part("tube", { ...sketch, detail, rows: kept.places }));
       expect(farthest(mesh, (...at) => field(...at) / slopeOf(field, at), (_, y) => y >= 4 && y <= 76).vertex)
         .toBeLessThanOrEqual(2 * tolerance + miss(narrow, detail, detail, change));
     }
@@ -564,7 +648,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
   it("drops reflected points in pairs and keeps pinned ones", () => {
     const rows: AutoMovieVector3Tuple[][] = [0, 5, 10, 15, 20].map((y) => Array.from({ length: 40 }, (_, j) =>
       [10 * Math.sin(Math.PI * j / 20), y, 14 * Math.cos(Math.PI * j / 20)]));
-    const { points } = Assembly.reduce(
+    const { points } = AutoMovieGeometryLoftAssembly.reduce(
       { detail: 2, rows, start: [0, -4, 0], end: [0, 24, 0] }, 0.1, { mirror: "points", pinned: [7] });
     // The pinned point, its reflection and the two on the plane stay besides.
     expect(points.length).toBeLessThanOrEqual(2 * 2 * Math.PI / longest(0.1, 14) + 4);
@@ -578,7 +662,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       const turn: number = Math.PI * j / 24 + 0.05 * Math.sin(i);
       return [40 * Math.cos(turn), 5 * i, 40 * Math.sin(turn)];
     }));
-    const kept = Assembly.reduce({ detail: 5.6, rows, start: [0, -20, 0], end: [0, 220, 0] }, 0.35);
+    const kept = AutoMovieGeometryLoftAssembly.reduce({ detail: 5.6, rows, start: [0, -20, 0], end: [0, 220, 0] }, 0.35);
     // The tube is straight, so only its ends ask for sketches, and six knots are the fewest of a closed line.
     expect(kept.rows.length).toBeLessThan(2 * held(40, 0.35) + 6);
     const far: number = Math.max(...kept.places.flat().map(([x, , z]) => Math.abs(Math.hypot(x, z) - 40)));
@@ -591,9 +675,9 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       const [wide, turn] = [40 + Math.sin(Math.PI * i / 4), Math.PI * j / 24];
       return [wide * Math.cos(turn), 5 * i, wide * Math.sin(turn)];
     }));
-    const sketch: Assembly.ISketch = { detail: 5.6, rows, start: [0, -20, 0], end: [0, 220, 0] };
+    const sketch: AutoMovieGeometryLoftAssembly.ISketch = { detail: 5.6, rows, start: [0, -20, 0], end: [0, 220, 0] };
     const slack: number[][] = rows.map((row, i) => row.map(() => (i > 20 ? 3 : 0)));
-    const [firm, loose] = [Assembly.reduce(sketch, 0.35), Assembly.reduce(sketch, 0.35, { slack })];
+    const [firm, loose] = [AutoMovieGeometryLoftAssembly.reduce(sketch, 0.35), AutoMovieGeometryLoftAssembly.reduce(sketch, 0.35, { slack })];
     const count = (kept: typeof firm, upper: boolean): number => kept.rows.filter((r) => r > 20 === upper).length;
     // A wave of eight sketches that is higher than the tolerance needs two of them in every period.
     const waves: number = 2 * 20 / 8;
@@ -606,7 +690,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     // round the tube is far below the rest of four times that derivative.
     const change: number = 4 * (Math.PI / 20) ** 3;
     const off = (kept: typeof firm, eased: boolean): number[] => {
-      const read = Assembly.prepareDistance({ ...sketch, detail: 1, rows: kept.places });
+      const read = AutoMovieGeometryLoftAssembly.prepareDistance({ ...sketch, detail: 1, rows: kept.places });
       return rows.map((row, i) => Math.max(...row.map((at) => Math.abs(read(at))))
         - 2 * (0.35 + (eased ? slack[i]![0]! : 0)) - lift(39, 1, change));
     };
@@ -620,7 +704,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       const [wide, turn] = [20 + 6 * Math.sin(Math.PI * i / 22), Math.PI * j / 24];
       return [wide * Math.cos(turn), 3 * i, 0.7 * wide * Math.sin(turn)];
     }));
-    const kept = Assembly.reduce(
+    const kept = AutoMovieGeometryLoftAssembly.reduce(
       { detail: 2, rows, start: [0, -8, 0], end: [0, 140, 0] }, 0.5, { prominence: 2 });
     expect(kept.rows).toEqual(expect.arrayContaining([11, 33]));
     expect(kept.points).toEqual(expect.arrayContaining([0, 12, 24, 36]));
@@ -631,7 +715,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     const change: number = kink(3) + 2 / Math.sqrt(3) * 10 / (3 * 7 ** 2);
     const [coarse, fine] = [0.5, 0.05].map((d) => {
       const detail: number = detailOf(3, d);
-      const mesh: Assembly.IMesh = Assembly.mesh(part("ring", {
+      const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(part("ring", {
         detail, rows: Array.from({ length: COUNT }, (_, i) => Array.from({ length: COUNT }, (__, j): AutoMovieVector3Tuple => {
           const wide: number = 10 + 3 * Math.cos(STEP * j);
           return [wide * Math.cos(STEP * i), 3 * Math.sin(STEP * j), wide * Math.sin(STEP * i)];
@@ -654,11 +738,11 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     // The walls and gaps between the balls are thinner than the finest cells.
     for (const type of ["union", "difference"] as const)
       for (const apart of [9.6, 9.9, 10, 10.1, 10.4]) {
-        const children: Assembly.INode[] = [
+        const children: AutoMovieGeometryLoftAssembly.INode[] = [
           part("a", ball([0, 0, 0], 10, 2)),
           part("b", ball(type === "union" ? [apart, 6, 17] : [apart - 9.7, 0.2, 0.1], type === "union" ? 10 : 9.8, 2)),
         ];
-        const mesh: Assembly.IMesh = Assembly.mesh({ type, radius: 0, children });
+        const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh({ type, radius: 0, children });
         euler(mesh);
         const next: Map<number, number>[] = Array.from({ length: mesh.positions.length / 3 }, () => new Map());
         for (let k = 0; k < mesh.indices.length; ++k) {
@@ -677,25 +761,26 @@ describe("AutoMovieGeometryLoftAssembly", () => {
   });
 
   it("closes the seam between coarse and fine parts", () => {
-    const mesh: Assembly.IMesh = Assembly.mesh({
+    const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh({
       type: "union", radius: 1, children: [part("coarse", ball([0, 0, 0], 20, 6)), part("fine", ball([19, 3, 1], 4, 0.8))],
     });
     expect(euler(mesh)).toBe(2);
   });
 
   it("verifies reflection, turns, prepareDistance, reduce and mesh across scales and refusals", () => {
+    let first: readonly [number, number] | undefined;
     for (const scale of [0.1, 1, 10]) {
-      const refl = Assembly.reflection({ point: [scale, 0, 0], normal: [1, 0, 0] });
+      const refl = AutoMovieGeometryLoftAssembly.reflection({ point: [scale, 0, 0], normal: [1, 0, 0] });
       expect(refl.origin[0]).toBeCloseTo(2 * scale, 10);
       expect(refl.axes[0]![0]).toBeCloseTo(-1, 10);
 
-      const places = Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 4);
+      const places = AutoMovieGeometryLoftAssembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 4);
       expect(places.length).toBe(4);
       expect(places[0]!.axes[0]![0]).toBeCloseTo(1, 10);
       expect(places[2]!.axes[0]![0]).toBeCloseTo(-1, 10);
 
       const r: number = 2 * scale;
-      const smallBall: Assembly.ISketch = {
+      const smallBall: AutoMovieGeometryLoftAssembly.ISketch = {
         detail: r,
         rows: [
           [
@@ -711,20 +796,234 @@ describe("AutoMovieGeometryLoftAssembly", () => {
         start: [0, -r, 0],
         end: [0, r, 0],
       };
-      const dist = Assembly.prepareDistance(smallBall);
+      const dist = AutoMovieGeometryLoftAssembly.prepareDistance(smallBall);
       expect(dist([0, 0, 0])).toBeLessThan(0);
       expect(dist([3 * r, 0, 0])).toBeGreaterThan(0);
 
-      const reduced = Assembly.reduce(smallBall, 0.2 * r);
+      const relative = [dist([0, 0, 0]) / r, dist([3 * r, 0, 0]) / r] as const;
+      first ??= relative;
+      expect(relative[0]).toBeCloseTo(first[0], 10);
+      expect(relative[1]).toBeCloseTo(first[1], 10);
+
+      const reduced = AutoMovieGeometryLoftAssembly.reduce(smallBall, 0.2 * r);
       expect(reduced.rows.length).toBeGreaterThanOrEqual(2);
       expect(reduced.points.length).toBeGreaterThanOrEqual(4);
 
-      const built = Assembly.mesh({ type: "part", name: "b", sketch: smallBall });
+      const built = AutoMovieGeometryLoftAssembly.mesh({ type: "part", name: "b", sketch: smallBall });
       expect(built.indices.length).toBeGreaterThan(0);
     }
 
-    expect(() => Assembly.reflection({ point: [0, 0, 0], normal: [0, 0, 0] })).toThrow(RangeError);
-    expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 0, 0] }, 4)).toThrow(RangeError);
-    expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 0)).toThrow(RangeError);
+    expect(() => AutoMovieGeometryLoftAssembly.reflection({ point: [0, 0, 0], normal: [0, 0, 0] })).toThrow(RangeError);
+    expect(() => AutoMovieGeometryLoftAssembly.turns({ point: [0, 0, 0], direction: [0, 0, 0] }, 4)).toThrow(RangeError);
+    expect(() => AutoMovieGeometryLoftAssembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 0)).toThrow(RangeError);
   });
+});
+
+it("builds one distance loft per shared sketch across placements and retained probes", () => {
+  for (const count of [4, 8]) {
+    const make = (radius: number) => {
+      const source = ball([0, 0, 0], radius, 0.25);
+      let builds = 0;
+      const sketch = { ...source, get start() { ++builds; return source.start!; } };
+      const read = AutoMovieGeometryLoftAssembly.prepareDistance({
+        type: "union", radius: 0,
+        children: Array.from({ length: count }, (_, i) => ({
+          type: "part", name: String(i), sketch,
+          places: [{ axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [5 * i, 0, 0] }],
+        })),
+      });
+      expect(builds).toBe(1);
+      return () => {
+        const values = Array.from({ length: count }, (_, i) => read([5 * i, 2, 0]));
+        expect(builds).toBe(1);
+        for (const distance of values) expect(distance).toBeCloseTo(2 - radius, 10);
+        return values;
+      };
+    };
+    const original = make(1);
+    const before = original();
+    const changed = make(1.5);
+    expect(changed()).toEqual(make(1.5)());
+    expect(original()).toEqual(before);
+    expect(original()).toEqual(make(1)());
+  }
+});
+
+it("uses grid fast path for single-part mesh and prepareNet, transforms mirrored meshes in place, and matches fresh across edit and undo", () => {
+  const makeBall = (radius: number): AutoMovieGeometryLoftAssembly.ISketch => {
+    const places = [0.25, 0.5, 0.75];
+    return {
+      detail: 1.5,
+      places,
+      start: [0, -radius, 0],
+      end: [0, radius, 0],
+      rows: places.map((share) =>
+        Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+          const wide = radius * Math.sin(Math.PI * share);
+          const a = (2 * Math.PI * j) / 12;
+          return [wide * Math.cos(a), -radius * Math.cos(Math.PI * share), wide * Math.sin(a)];
+        }),
+      ),
+    };
+  };
+
+  // Single unmirrored part skips contouring via meshLoftGrid in both mesh() and prepareNet().
+  const singleTree: AutoMovieGeometryLoftAssembly.INode = { type: "part", name: "solo", sketch: makeBall(6) };
+  const soloMesh = AutoMovieGeometryLoftAssembly.mesh(singleTree);
+  const { mesh: netMesh, net } = AutoMovieGeometryLoftAssembly.prepareNet(singleTree);
+  expect(soloMesh.contour?.clearRunsFound).toBe(0);
+  expect(soloMesh.contour?.cellsSkipped).toBe(0);
+  expect(netMesh.contour?.clearRunsFound).toBe(0);
+  expect(netMesh.contour?.cellsSkipped).toBe(0);
+  expect(netMesh.positions).toEqual(soloMesh.positions);
+  expect(netMesh.indices).toEqual(soloMesh.indices);
+
+  // Carry the single-part net to a resized sketch, then restore and check fresh parity.
+  const resized = AutoMovieGeometryLoftAssembly.carry(net, { type: "part", name: "solo", sketch: makeBall(7.5) });
+  expect(resized.incompatible).toBeNull();
+  if (resized.incompatible === null) {
+    expect(resized.lost).toEqual([]);
+    expect(resized.turned.count).toBe(0);
+    expect(resized.positions).not.toEqual(netMesh.positions);
+  }
+  const restored = AutoMovieGeometryLoftAssembly.carry(net, singleTree);
+  expect(restored.incompatible).toBeNull();
+  if (restored.incompatible === null) {
+    expect(restored.lost).toEqual([]);
+    for (let i = 0; i < netMesh.positions.length; ++i) {
+      expect(Math.abs(restored.positions[i]! - netMesh.positions[i]!)).toBeLessThan(1e-6);
+    }
+  }
+
+  // Mirrored assembly across a tilted plane exercises in-place turnBack and edit/undo parity.
+  const tiltedPlane: AutoMovieGeometryLoftAssembly.IPlane = { point: [2, 1, 0], normal: [0, 0, 1] };
+  const makePair = (offsetZ: number): AutoMovieGeometryLoftAssembly.IBlend => {
+    const sk = makeBall(5);
+    const shifted: AutoMovieGeometryLoftAssembly.ISketch = {
+      ...sk,
+      start: [0, -5, offsetZ],
+      end: [0, 5, offsetZ],
+      rows: sk.rows.map((r) => r.map(([x, y, z]): AutoMovieVector3Tuple => [x, y, z + offsetZ])),
+    };
+    return {
+      type: "union",
+      radius: 1,
+      children: [
+        { type: "part", name: "a", sketch: shifted },
+        { type: "part", name: "b", sketch: shifted, places: [AutoMovieGeometryLoftAssembly.reflection(tiltedPlane)] },
+      ],
+    };
+  };
+  let builds = 0;
+  const pairBase = makePair(3);
+  const countedPair: AutoMovieGeometryLoftAssembly.IBlend = {
+    ...pairBase,
+    children: pairBase.children.map((ch) =>
+      ch.type === "part"
+        ? {
+            ...ch,
+            sketch: {
+              ...ch.sketch,
+              get start() {
+                ++builds;
+                return ch.sketch.start!;
+              },
+            },
+          }
+        : ch,
+    ),
+  };
+  const mirrored = AutoMovieGeometryLoftAssembly.mesh(countedPair, tiltedPlane);
+  expect(mirrored.turned.count).toBe(0);
+  expect(builds).toBe(2);
+  const mirroredEdit = AutoMovieGeometryLoftAssembly.mesh(makePair(4), tiltedPlane);
+  expect(mirroredEdit.positions).not.toEqual(mirrored.positions);
+  const mirroredUndo = AutoMovieGeometryLoftAssembly.mesh(makePair(3), tiltedPlane);
+  expect(mirroredUndo.positions).toEqual(mirrored.positions);
+  expect(mirroredUndo.indices).toEqual(mirrored.indices);
+});
+
+it("verifies reflection, turns, reduce, carry reuse and prepareDistance pruning boundaries with edit/undo parity", () => {
+  // reflection: refuses zero normal, normalizes arbitrary-scale normals, stays involutive across extreme scales.
+  expect(() => AutoMovieGeometryLoftAssembly.reflection({ point: [0, 0, 0], normal: [0, 0, 0] })).toThrow(RangeError);
+  for (const s of [1e-6, 1, 1e6]) {
+    const unit = AutoMovieGeometryLoftAssembly.reflection({ point: [0, 0, 3 * s], normal: [0, 0, 1] });
+    const scaled = AutoMovieGeometryLoftAssembly.reflection({ point: [0, 0, 3 * s], normal: [0, 0, 7 * s] });
+    expect(scaled.origin[2]).toBeCloseTo(unit.origin[2], 6);
+    expect(scaled.axes).toEqual(unit.axes);
+    // Applying reflection twice returns the original point.
+    const apply = (place: AutoMovieGeometryLoftAssembly.IPlace, p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+      place.origin[0] + place.axes[0][0] * p[0] + place.axes[1][0] * p[1] + place.axes[2][0] * p[2],
+      place.origin[1] + place.axes[0][1] * p[0] + place.axes[1][1] * p[1] + place.axes[2][1] * p[2],
+      place.origin[2] + place.axes[0][2] * p[0] + place.axes[1][2] * p[1] + place.axes[2][2] * p[2],
+    ];
+    const probe: AutoMovieVector3Tuple = [2 * s, -s, 5 * s];
+    const twice = apply(unit, apply(unit, probe));
+    expect(Math.abs(twice[0] - probe[0])).toBeLessThanOrEqual(1e-10 * s);
+    expect(Math.abs(twice[1] - probe[1])).toBeLessThanOrEqual(1e-10 * s);
+    expect(Math.abs(twice[2] - probe[2])).toBeLessThanOrEqual(1e-10 * s);
+  }
+
+  // turns: refuses count <= 0, non-integer count, and zero-length axis; emits exact count frames.
+  expect(() => AutoMovieGeometryLoftAssembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 0)).toThrow(RangeError);
+  expect(() => AutoMovieGeometryLoftAssembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, -2)).toThrow(RangeError);
+  expect(() => AutoMovieGeometryLoftAssembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 1.5)).toThrow(RangeError);
+  expect(() => AutoMovieGeometryLoftAssembly.turns({ point: [0, 0, 0], direction: [0, 0, 0] }, 4)).toThrow(RangeError);
+  for (const count of [4, 8]) {
+    const turnsA = AutoMovieGeometryLoftAssembly.turns({ point: [1, 2, 3], direction: [0, 1, 0] }, count);
+    const turnsB = AutoMovieGeometryLoftAssembly.turns({ point: [1, 2, 3], direction: [0, 1, 0] }, count);
+    expect(turnsA.length).toBe(count);
+    expect(turnsA).toEqual(turnsB);
+  }
+
+  // reduce: drops redundant rows on a straight cylinder, refuses a negative tolerance, preserves input immutability & edit/undo parity.
+  const makeTube = (radius: number): AutoMovieGeometryLoftAssembly.ISketch => ({
+    detail: 0.5,
+    start: [0, -1, 0],
+    end: [0, 11, 0],
+    rows: Array.from({ length: 11 }, (_, r) =>
+      Array.from({ length: 16 }, (__, j): AutoMovieVector3Tuple => {
+        const a = (2 * Math.PI * j) / 16;
+        return [radius * Math.cos(a), r, radius * Math.sin(a)];
+      }),
+    ),
+  });
+  const tube = makeTube(4);
+  const snapshot = JSON.stringify(tube);
+  expect(() => AutoMovieGeometryLoftAssembly.reduce(tube, -0.1)).toThrow(RangeError);
+  const reduced = AutoMovieGeometryLoftAssembly.reduce(tube, 0.25);
+  expect(reduced.rows.length).toBeLessThan(tube.rows.length);
+  expect(JSON.stringify(tube)).toBe(snapshot);
+  const reducedEdited = AutoMovieGeometryLoftAssembly.reduce(makeTube(6), 0.25);
+  expect(reducedEdited.places).not.toEqual(reduced.places);
+  expect(AutoMovieGeometryLoftAssembly.reduce(makeTube(4), 0.25)).toEqual(reduced);
+
+  // prepareDistance: single preparation reused across near and distant queries with bounded part pruning.
+  for (const count of [4, 8]) {
+    const sk = makeTube(2);
+    let builds = 0;
+    const tree: AutoMovieGeometryLoftAssembly.INode = {
+      type: "union",
+      radius: 0.2,
+      children: Array.from({ length: count }, (_, i): AutoMovieGeometryLoftAssembly.IPart => ({
+        type: "part",
+        name: `p${i}`,
+        sketch: {
+          ...sk,
+          get start() {
+            ++builds;
+            return sk.start!;
+          },
+        },
+        places: [{ origin: [i * 30, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }],
+      })),
+    };
+    const dist = AutoMovieGeometryLoftAssembly.prepareDistance(tree);
+    expect(builds).toBe(count);
+    const farDist = dist([1000, 5, 0]);
+    const nearDist = dist([0, 5, 2]);
+    expect(builds).toBe(count);
+    expect(farDist).toBeGreaterThan(700);
+    expect(Math.abs(nearDist)).toBeLessThan(0.2);
+  }
 });

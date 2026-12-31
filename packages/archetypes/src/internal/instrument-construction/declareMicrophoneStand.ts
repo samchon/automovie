@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -118,7 +118,7 @@ export function declareMicrophoneStand(
       },
       roundPart<Dimension>(
         "heightClutch",
-        scaled(0.5 * clutch.thick, lower),
+        scaled(clutch.thick, scaled(0.5, lower)),
         collar,
         colors.locks,
         scaled(0.5, lower),
@@ -151,7 +151,7 @@ export function declareMicrophoneStand(
             },
             rodPart<Dimension>(
               "tiltKnob",
-              scaled(0.5 * knob.thick, upper),
+              scaled(knob.thick, scaled(0.5, upper)),
               { y: minHeight },
               { x: knobEnd, y: minHeight },
               colors.locks,
@@ -197,7 +197,7 @@ export function declareMicrophoneStand(
               depth: {
                 operator: "max" as const,
                 left: slender,
-                right: scaled(0.5 * knob.thick, upper),
+                right: scaled(knob.thick, scaled(0.5, upper)),
               },
             },
             { parts: ["boom", "clip"], depth: scaled(build.boom, slender) },

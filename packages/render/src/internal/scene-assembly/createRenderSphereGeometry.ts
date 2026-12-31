@@ -1,9 +1,7 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
-import {
-  createClosedSphereGeometry as createClosedSphereGeometryImplementation,
-} from "../soft-surface/createClosedSphereGeometry";
+import * as createClosedSphereGeometryModule from "../soft-surface/createClosedSphereGeometry";
 
 /**
  * Create a complete sphere with one exact positional sample at its periodic
@@ -17,7 +15,7 @@ import {
 export const createRenderSphereGeometry = function createClosedSphereGeometry(
   props: AutoMovieRenderSceneLayout.ICreateClosedSphereGeometryProps = {},
 ): THREE.SphereGeometry {
-  return createClosedSphereGeometryImplementation(
+  return createClosedSphereGeometryModule.createClosedSphereGeometry(
     props.radius,
     props.widthSegments,
     props.heightSegments,

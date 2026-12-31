@@ -3,6 +3,7 @@ import type * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { readCameraLens } from "../camera-inspection/readCameraLens";
+import { withDetailTiers } from "../model-lod/withDetailTiers";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IDrawBeautyAroundSample } from "./IDrawBeautyAroundSample";
 import type { IDrawBeautyLayer } from "./IDrawBeautyLayer";
@@ -13,8 +14,8 @@ import { renderWithoutBackdrop } from "./renderWithoutBackdrop";
 
 /**
  * Place a layer at `seconds` and accumulate its shutter and lens samples when
- * its optics there have `samples`, each inside the indirect stage for that
- * sample's camera; returns those optics, or undefined for a layer
+ * its optics there have `samples`, each inside the indirect stage and with the
+ * detail tiers certified for that sample's camera; returns those optics, or undefined for a layer
  * {@link drawBeautyLayer} draws as one sample, as it draws a panorama, whose camera
  * then has the fault `panorama-one-sample`. The scene is placed at
  * `seconds` again after the last sample.
@@ -76,7 +77,18 @@ export async function sampleDrawBeauty(
               ? {}
               : { supersample: props.supersample }),
           },
-          draw,
+          (): void =>
+            withDetailTiers(
+              {
+                scene: scene.scene,
+                camera: sample.camera,
+                viewport: { width: props.width, height: props.height },
+                pass: "beauty",
+                shadowsActive: renderer.shadowMap.enabled,
+                panorama: false,
+              },
+              draw,
+            ),
         ),
       ),
   });

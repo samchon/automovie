@@ -1,9 +1,12 @@
+import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import type * as Esbuild from "esbuild";
 
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 
 /** What the runner needs beyond the request itself. */
 export interface IPageArchivePreparationProps extends IPageArchiveRequest {
+  /** Optional caller-owned measurement of a resolved preparation. */
+  readonly trial?: IAutoMovieCompilerJobRequest.ITrial;
   /** The production root, resolving the entry's dependencies. */
   root: string;
 
@@ -13,6 +16,12 @@ export interface IPageArchivePreparationProps extends IPageArchiveRequest {
 
     /** Hears the bytes that a child kept, or infinity when it ended without saying. */
     readonly wrote: (bytes: number) => void;
+
+    /**
+     * The digest of the whole script of an entry that lists no stage of its own,
+     * so that its stages are kept while the script stays the same.
+     */
+    readonly whole?: string;
   };
 
   /** The production's esbuild, bundling the entry for the child. */

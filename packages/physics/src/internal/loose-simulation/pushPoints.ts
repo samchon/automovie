@@ -3,8 +3,8 @@ import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILoosePush } from "./ILoosePush";
-import { SAME } from "./SAME";
 import { gripEnd } from "./gripEnd";
+import { ownsImpulse } from "./ownsImpulse";
 import { readEnd } from "./readEnd";
 import { readGrips } from "./readGrips";
 
@@ -13,7 +13,8 @@ import { readGrips } from "./readGrips";
  *
  * What carries the same place and is rigid gets its share by itself.
  *
- * @param type Forces that act at the second, newtons, or pushes that happen there, newton seconds.
+ * @param type Forces that act up to the second, newtons, with what jumps there as it was before, or pushes that happen there,
+ *   newton seconds.
  * @returns Three numbers for each point, or `null` when nothing acts.
  */
 export function pushPoints(
@@ -27,29 +28,26 @@ export function pushPoints(
     ({ law: { type: own, during: { start, end } } }) =>
       own === type &&
       (type === "impulse"
-        ? Math.abs(start - second) <= SAME
+        ? ownsImpulse(one.props.interval.start, second, start)
         : second > start && second <= end),
   );
   if (acting.length === 0) return null;
-  // Points and bodies stand for themselves here.
-  const nodes = {
-    points: Array.from(one.masses, (_, point) => point),
-    rigids: one.rigids.map((_, rigid) => rigid),
-  };
   const out: Float64Array = new Float64Array(3 * one.masses.length);
+  const side: "left" | "right" = type === "force" ? "left" : "right";
   for (const { law, at, axes } of acting) {
-    const known: ILooseEndReading = readEnd(one, at, places, states, second);
+    const known: ILooseEndReading = readEnd(one, at, places, states, second, side);
     const frame: Float64Array = readEnd(
       one,
       axes,
       places,
       states,
       second,
+      side,
     ).frame!;
-    const size: number = readSize(law.size, second);
+    const size: number = readSize(law.size, second, side);
     const { grips } = gripEnd(
       one,
-      nodes,
+      null,
       at,
       1,
       known.place,
@@ -57,6 +55,7 @@ export function pushPoints(
       states,
       second,
       known,
+      side,
     );
     const way: readonly number[] = [
       ...turnVector(frame, law.type === "force" ? law.force : law.impulse, size),

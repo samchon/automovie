@@ -15,12 +15,14 @@ import { statedBy } from "../joint-keeping/statedBy";
 import { takeOver } from "../joint-keeping/takeOver";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { followRange } from "../least-work/followRange";
+import { openFit } from "../least-work/openFit";
 import { cutPieces } from "../piece-joining/cutPieces";
 import { followPieces } from "../piece-joining/followPieces";
 import { rampAt } from "../root-carrying/rampAt";
 import { nextSecond } from "../schedule-setting/nextSecond";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ITimed } from "./ITimed";
+import { requestedInstants } from "./requestedInstants";
 
 /**
  * Let what is stated of a body go on from where its finished curves have led it.
@@ -63,18 +65,24 @@ export function resumeStated(
   const covers = ({ start, end }: IAutoMovieMotionInterval): boolean => start <= second &&
     second < end;
 
-  /** Meet a base. One that has begun before the second was met there, so nothing of it is told again. */
+  /**
+   * Meet a base. One that has begun before the second was met there, so nothing of it is told again.
+   *
+   * @param isGoing Whether that base ran before the second too, so a jump that it states there stays.
+   */
   const meet = (
     pieces: IAutoMovieResolvedPieces,
     freedom: "root" | number,
     at: number,
     isNew: boolean,
+    isGoing: boolean = false,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> =>
     takeOver(timed, pieces, [
       {
         freedom,
         second: at,
         ramp: isNew ? rampAt(timed, body, freedom, at) : null,
+        ...(isGoing && { base: laid }),
       },
     ]);
 
@@ -91,6 +99,7 @@ export function resumeStated(
       "root",
       second,
       rooted.start === second,
+      rooted.start < second,
     );
     if (!over.success) return over;
     entry = over.value;
@@ -127,6 +136,7 @@ export function resumeStated(
         coordinate,
         second,
         based.start === second,
+        based.start < second,
       );
       if (!over.success) return over;
       entry = over.value;
@@ -225,6 +235,17 @@ export function resumeStated(
       (coordinate) =>
         coordinateTolerance(rig, coordinate, staging.staging.tolerance),
       staging.staging.tolerance.time,
+      (coordinate, start, end): void => {
+        const { of, axis } = rig.coordinates[coordinate]!;
+        timed.passes.tell(openFit(
+          `${id} ${of}${axis === null ? "" : ` ${axis}`}`,
+          coordinateTolerance(rig, coordinate, staging.staging.tolerance),
+          start,
+          end,
+          "AutoMovieKinematicsStepPlaying.play",
+        ), start);
+      },
+      requestedInstants(timed.passes),
     );
     if (!pushed) continue;
     const [follower, curve] = pushed;

@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
-import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import { AutoMovieArchetypeFryingPan } from "../models/props/household/AutoMovieArchetypeFryingPan";
+import { AutoMovieArchetypePetBowl } from "../models/props/household/AutoMovieArchetypePetBowl";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 const { REFERENCE } = AutoMovieArchetypePetBowl;

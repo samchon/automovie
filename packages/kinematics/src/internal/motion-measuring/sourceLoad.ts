@@ -136,6 +136,7 @@ export function sourceLoad(
         [relation.a, relation.b].flatMap(frameBodies),
         interval,
         context.influences,
+        context.eventCuts,
       ),
     ],
     ...sampleSeen(fixed === null ? read : (second, side) =>

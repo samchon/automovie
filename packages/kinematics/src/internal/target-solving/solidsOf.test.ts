@@ -10,6 +10,7 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { indexPairs } from "./indexPairs";
 import { solidsOf } from "./solidsOf";
 
 const ORIGIN = { x: 0, y: 0, z: 0 } as const;
@@ -153,5 +154,152 @@ describe("solidsOf", (): void => {
       ],
       "proximal part must keep both moved meeting pairs and exclude the distal goal pair",
     );
+  });
+
+  test("omits rigid same-body kept self-pairs when only root or joints at/above LCA move, and keeps them when a joint below LCA or coupled joint moves", (): void => {
+    const bodyRig: IAutoMovieRig = {
+      type: "rig",
+      id: "figure",
+      materials: [{ id: "skin", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        {
+          id: "hips",
+          mass: null,
+          solids: [{ kind: "sphere", id: "h", material: "skin", radius: 0.05, transform: { position: ORIGIN, rotation: STILL } }],
+        },
+        {
+          id: "chest",
+          mass: null,
+          solids: [{ kind: "sphere", id: "c", material: "skin", radius: 0.05, transform: { position: ORIGIN, rotation: STILL } }],
+        },
+        {
+          id: "hand",
+          mass: null,
+          solids: [{ kind: "sphere", id: "a", material: "skin", radius: 0.03, transform: { position: ORIGIN, rotation: STILL } }],
+        },
+        {
+          id: "leg",
+          mass: null,
+          solids: [{ kind: "sphere", id: "l", material: "skin", radius: 0.04, transform: { position: ORIGIN, rotation: STILL } }],
+        },
+      ],
+      joints: [
+        {
+          id: "spine",
+          parent: "hips",
+          child: "chest",
+          frame: { position: { x: 0, y: 0.3, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -45, most: 45 }, rest: 0 }],
+          },
+        },
+        {
+          id: "arm",
+          parent: "chest",
+          child: "hand",
+          frame: { position: { x: 0.2, y: 0.1, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "swing", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }],
+          },
+        },
+        {
+          id: "hip",
+          parent: "hips",
+          child: "leg",
+          frame: { position: { x: 0.1, y: -0.1, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "swing", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }],
+          },
+        },
+      ],
+    };
+    const resolved = AutoMovieKinematicsRigAdmission.admit({ rig: bodyRig }).value!;
+    const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [resolved] }).value!;
+    // Local link indices: 0=hips, 1=chest, 2=hand, 3=leg.
+    // Coordinates: 0=spine.bend (link 1), 1=arm.swing (link 2), 2=hip.swing (link 3).
+    const staging = {
+      bodies: [{ id: "figure", fixed: false, start: null, from: 0, to: 1, rig: resolved }],
+      statements: [],
+    } as unknown as Pick<IAutoMovieResolvedStaging, "bodies" | "statements">;
+    const reads = { statements: [] } as unknown as Pick<IAutoMovieResolvedReads, "statements">;
+    const allSolids: NonNullable<AutoMovieKinematicsPoseSolve.IProps["solids"]> = {
+      bodies: prepared.bodies,
+      first: prepared.first,
+      slack: 0.0005,
+      pairs: [
+        { pair: { type: "apart", a: 2, b: 1, gap: 0 }, statement: null, rank: 0 }, // hand vs chest (LCA = chest)
+        { pair: { type: "apart", a: 2, b: 0, gap: 0 }, statement: null, rank: 0 }, // hand vs hips (LCA = hips)
+      ],
+    };
+
+    // Free root + leg coordinate moves neither arm nor spine: both arm-vs-trunk self-pairs are rigidly invariant.
+    const rootAndLeg = solidsOf(
+      allSolids,
+      prepared.first,
+      new Set([0]),
+      new Set(),
+      new Set(),
+      { staging, reads, unknowns: [{ body: 0, root: true, coordinates: Int32Array.of(2) }] },
+    );
+    assert.equal(rootAndLeg, null, "root + leg unknowns cannot change hand-vs-chest or hand-vs-hips distance");
+
+    // Spine coordinate (link 1) is AT LCA(hand, chest)=chest (invariant!) but BELOW LCA(hand, hips)=hips (movable!).
+    const spineOnly = solidsOf(
+      allSolids,
+      prepared.first,
+      new Set([0]),
+      new Set(),
+      new Set(),
+      { staging, reads, unknowns: [{ body: 0, root: true, coordinates: Int32Array.of(0) }] },
+    );
+    assert.ok(spineOnly !== null);
+    assert.deepEqual(
+      spineOnly.pairs.map(({ pair }) => [pair.a, pair.b]),
+      [[2, 0]],
+      "spine moves hand relative to hips, while chest and hand rotate rigidly together",
+    );
+
+    // Arm coordinate (link 2) is below both LCAs: both pairs must stay.
+    const armOnly = solidsOf(
+      allSolids,
+      prepared.first,
+      new Set([0]),
+      new Set(),
+      new Set(),
+      { staging, reads, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(1) }] },
+    );
+    assert.ok(armOnly !== null);
+    assert.deepEqual(
+      armOnly.pairs.map(({ pair }) => [pair.a, pair.b]),
+      [[2, 1], [2, 0]],
+    );
+
+    // Only the leg is open. Its follower is in a separate subtree, on both queried pairs.
+    const coupled = AutoMovieKinematicsRigAdmission.admit({
+      rig: {
+        ...bodyRig,
+        couplings: [{
+          type: "table", id: "stride",
+          leader: { of: "hip", axis: "swing" },
+          follower: { of: "arm", axis: "swing" },
+          rows: [{ leader: -90, follower: 45 }, { leader: 90, follower: -45 }],
+        }],
+      },
+    });
+    assert.ok(coupled.success);
+    const scope = {
+      staging: { ...staging, bodies: [{ ...staging.bodies[0]!, rig: coupled.value }] },
+      reads,
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(2) }],
+    };
+    for (const selection of [scope, { ...scope, index: indexPairs(allSolids.pairs) }]) {
+      const result = solidsOf(
+        allSolids, prepared.first, new Set([0]), new Set(), new Set(), selection,
+      );
+      assert.deepEqual(result?.pairs, allSolids.pairs);
+    }
   });
 });

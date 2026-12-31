@@ -1,11 +1,8 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
-import type { IWrench } from "../motion-measuring/IWrench";
 import type { ILevelRegion } from "./ILevelRegion";
 import type { ILevelSide } from "./ILevelSide";
 import type { IMassBurden } from "./IMassBurden";
@@ -13,8 +10,7 @@ import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
 import { listRegionCorners } from "./listRegionCorners";
 import { measureMassSupport } from "./measureMassSupport";
-import { placeStretchContacts } from "./placeStretchContacts";
-import { sumAppliedForces } from "./sumAppliedForces";
+import { readPressure } from "./readPressure";
 
 /**
  * Outline where a common mass can be at one second, so that its contacts bear it.
@@ -25,42 +21,26 @@ import { sumAppliedForces } from "./sumAppliedForces";
  * @param change Acceleration that its contacts give it, in level axes.
  * @param turning Moment that its limbs ask for, newton metres in level axes.
  * @param habit Whether only the parts count that are pressed by habit.
+ * @param round A reader of round cone outlines prepared for this movement.
+ * @param pressure The same sided sample when only the turn or preferred footprint changes.
  * @returns `null` where no place helps, or none is bounded.
  */
 export function outlineMassRegion(
   stretch: IMassStretch,
   second: number,
   side: AutoMovieCompilerSide,
-  centre: Vector,
-  change: Vector,
-  turning: Vector,
+  centre: IAutoMovieVector3,
+  change: IAutoMovieVector3,
+  turning: IAutoMovieVector3,
   burdens: readonly IMassBurden[],
   habit: boolean,
-  { frame, gravity, fall, tolerance, close, search }: IMassWorld,
+  { frame, gravity, fall, tolerance, close, search, work }: IMassWorld,
+  round?: Parameters<typeof measureMassSupport>[3],
+  pressure: ReturnType<typeof readPressure> = readPressure(stretch, second, side, centre, burdens, frame),
 ): ILevelRegion | null {
-  const { mass, applied } = stretch.source;
-  const own: Vector = frame.leave(centre);
-  let { force, moment }: IWrench = sumAppliedForces(applied, second, side, own);
-  // The upright part of what presses at a place of its own, and does not move with the mass.
-  let fixed: number = applied.reduce(
-    (sum, one) => (one.at
-      ? sum - frame.enter(sumAppliedForces([one], second, side, own).force).y
-      : sum),
-    0,
-  );
-  for (const burden of burdens) {
-    const push: Vector = frame.leave(burden.force);
-    force = V.add(force, push);
-    if (!burden.place) continue;
-    moment =
-      V.add(moment, V.cross(V.subtract(frame.leave(burden.place), own), push));
-    fixed -= burden.force.y;
-  }
-  const contacts: readonly AutoMovieKinematicsMassSupport.IContact[] = placeStretchContacts(
-    stretch,
-    second,
-    side,
-  );
+  const { mass } = stretch.source;
+  const { own, force, moment, fixed, contacts } = pressure;
+  work?.debit("operations", contacts.reduce((sum, { corners }) => sum + corners.length, 1));
   const { value } = measureMassSupport(
     {
       mass,
@@ -80,6 +60,8 @@ export function outlineMassRegion(
       loads: false,
     },
     search,
+    false,
+    round,
   );
   if (!value?.edges.length) return null;
   // The load moves by less than the mass, because what is fixed stays.
@@ -87,7 +69,7 @@ export function outlineMassRegion(
   const part: number = load > 0 ? Math.max(OWN, 1 - fixed / load) : 1;
   const sides: readonly ILevelSide[] = value.edges.flatMap(
     ({ normal, most }): readonly ILevelSide[] => {
-      const { x, y, z }: Vector = frame.enter(normal);
+      const { x, y, z }: IAutoMovieVector3 = frame.enter(normal);
       const length: number = Math.sqrt(x * x + z * z);
       if (length < UPRIGHT) return [];
       const here: number = (x * centre.x + z * centre.z) / length;
@@ -101,9 +83,15 @@ export function outlineMassRegion(
       ];
     },
   );
-  return sides.length
-    ? { sides, corners: listRegionCorners(sides, close) }
-    : null;
+  if (!sides.length) return null;
+  let corners: ILevelRegion["corners"] | undefined;
+  return {
+    sides,
+    get corners() {
+      corners ??= listRegionCorners(sides, close);
+      return corners;
+    },
+  };
 }
 
 /** Level part of the direction of a side below which it bounds no level place. */

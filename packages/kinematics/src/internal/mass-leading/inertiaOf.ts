@@ -6,7 +6,7 @@ import type {
 
 import type { IPasses } from "../leg-solving/IPasses";
 import { inertiaOfMasses } from "./inertiaOfMasses";
-import { sweepMasses } from "./sweepMasses";
+import { sweepMassValues } from "./sweepMassValues";
 
 /**
  * Tell the inertia of all bodies of a pose, taken as one stiff thing, about their common centre of
@@ -24,11 +24,7 @@ export function inertiaOf(
   { bodies }: IAutoMovieResolvedPose,
   body: number,
 ): IAutoMovieStagingResult<Float64Array> {
-  const swept: ReturnType<typeof sweepMasses> = sweepMasses(
-    passes,
-    staging,
-    bodies,
-  );
+  const swept = sweepMassValues(passes, staging, bodies, "inertia", (one) => one.inertia!);
   return swept.success
     ? { success: true, value: inertiaOfMasses(swept.value, bodies, body) }
     : swept;

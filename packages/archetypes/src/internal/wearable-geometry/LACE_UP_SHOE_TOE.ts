@@ -1,8 +1,7 @@
-/**
- * Where the toe's sections stand, as shares of the toe's depth ahead of the
- * ball, with the share of the ball's width that the sole's ellipse has there.
- */
-export const LACE_UP_SHOE_TOE = [0, 0.5, 0.8, 0.95].map((ahead) => ({
-  ahead,
-  wide: Math.sqrt(1 - ahead * ahead),
-}));
+/** Stations ahead of the ball, in shares of the depth of the toe, and the widths there. */
+export const LACE_UP_SHOE_TOE = [
+  { ahead: 0, half: "halfBall" },
+  { ahead: 0.5, half: "midChord" },
+  { ahead: 0.8, half: "endChord" },
+  { ahead: 0.95, half: "tipChord" },
+] as const;

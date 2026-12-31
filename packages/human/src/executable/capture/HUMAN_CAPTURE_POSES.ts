@@ -5,6 +5,7 @@
 export const HUMAN_CAPTURE_POSES = [
   "style-outfit",
   "dressed",
+  "sports",
   "hair-matrix",
   "lash-matrix",
   "blink-matrix",

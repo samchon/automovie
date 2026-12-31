@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import type { AutoMovieArchetypeWeaponRack } from "../models/weapons/AutoMovieArchetypeWeaponRack";
 
 /**
  * Two sold six-sword stands, metres. The second's base thickness is not

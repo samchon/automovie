@@ -1,12 +1,11 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import type { IShown } from "../expression/IShown";
 import { OPEN } from "../statement/OPEN";
 import { OPEN_TURNS } from "../statement/OPEN_TURNS";
 import { ZERO } from "../statement/ZERO";
-import { facing } from "../statement/facing";
-import { shifted } from "../statement/shifted";
 import { BACK_PARTS } from "../whole-body/BACK_PARTS";
 import { FEET } from "../whole-body/FEET";
 import { FINGERS } from "../whole-body/FINGERS";
@@ -30,8 +29,8 @@ type IPose = IExerciseCourse.IPose;
  * sun salutation.
  *
  * All degrees and seconds are chosen, and so are the places of hands and feet. How high the body is
- * follows from what bears it. Two repetitions are usual. Where the sides take turns, a position has
- * the name of the side with the number of the repetition.
+ * follows from what bears it. Where the sides take turns, a position has the name of the side with
+ * the number of the repetition.
  */
 export const FLOOR_EXERCISES = {
   pushUp: (p) => pushUp(p, {}),
@@ -46,12 +45,12 @@ export const FLOOR_EXERCISES = {
   },
   mountainClimber,
   // The shoulders curl off the ground while the lower back stays.
-  crunch: (p) => risen(p, ["curl", "lower"], { ...p.floor.lying(), leans: -65, arms: [70, 5] }, 0.6, ["upperBack", "headBack"]),
+  crunch: (p) => risen(p, ["curl", "lower"], { ...p.floor.lying(), leans: -65, arms: [70, 5] }, 0.6, ["upperBack", "headBack"], ["upperBack", "headBack"]),
   // The trunk comes up toward the knees.
-  sitUp: (p) => risen(p, ["up", "down"], { ...p.floor.lying(), leans: 0, arms: [70, 5] }, 1, ["lowerBack", "upperBack", "headBack"]),
+  sitUp: (p) => risen(p, ["up", "down"], { ...p.floor.lying(), leans: 0, arms: [70, 5] }, 1, ["lowerBack", "upperBack", "headBack"], ["upperBack", "headBack"]),
   bicycleCrunch, lyingLegRaise,
   // The hips go up into one line with the thighs over feet and shoulders that stay.
-  gluteBridge: (p) => risen(p, ["bridge", "lower"], { hips: null, bends: limbsBent({ hip: 0 }), arms: HANGING }, 0.7, ["seat", "lowerBack"]),
+  gluteBridge: (p) => risen(p, ["bridge", "lower"], { hips: null, bends: limbsBent({ hip: 0 }), arms: HANGING }, 0.7, ["seat", "lowerBack"], []),
   russianTwist, birdDog, forearmPlank, hollowHold, deadBug, superman,
 } as const satisfies Record<string, (p: IBody) => IExerciseCourse>;
 
@@ -60,7 +59,7 @@ function sidePlank(p: IBody): IExerciseCourse {
   const { side, other } = p;
   const down: floorWays.IWay = p.floor.plank();
   /** The shoulder a straight arm over its palm. */
-  const over = shifted(facing(p.part(`${side}Palm`)), { y: p.arm(1) });
+  const over = AutoMovieMotionFrame.beside(AutoMovieMotionFrame.facing(p.part(`${side}Palm`)), { y: p.arm(1) });
   const pose: IPose = {
     hips: null, arms: HANGING, hands: { [side]: {}, [other]: { fingers: FINGERS.flat, arm: [0, 0, 90, -80] } }, bends: limbsBent({ hip: 0, knee: 0 }),
     // The other shoulder stands over that one, as far as both are apart.
@@ -69,9 +68,10 @@ function sidePlank(p: IBody): IExerciseCourse {
   return { goes: {
     positions: [...down.positions, { ...pose, name: "sided", arrives: 0.7 }, { ...pose, name: "held", arrives: 2 }],
     contacts: [
-      ...down.contacts, down.on(`${side}Palm`, null), ...[`${other}Palm`, `${other}ToePads`, `${side}ToePads`].map((
-        part,
-      ) => down.on(part, "plank")),
+      ...down.contacts,
+      down.on(`${side}Palm`, null),
+      down.on(`${other}Palm`, "plank"),
+      down.on(`${side}ToePads`, "plank"),
       // The lower foot rolls onto its edge.
       { ...down.on(`${side}ToePads`, null), from: "plank", hold: { x: ZERO, y: ZERO, z: ZERO, ...OPEN_TURNS } },
     ],
@@ -163,7 +163,7 @@ function mountainClimber(p: IBody): IExerciseCourse {
       down,
       SIDES.flatMap((side) => [`${side}Palm`, `${side}ToePads`]),
     ),
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [p.other, p.side].flatMap((side) => [
         {
           ...top,
@@ -196,9 +196,9 @@ function bicycleCrunch(p: IBody): IExerciseCourse {
     palm: HEADINGS.ahead,
   });
   return {
-    goes: until(down, "supine", ["upperBack", "headBack", ...FEET]),
+    goes: until(down, "supine", FEET),
     rests: p.down(down, ["seat", "lowerBack"]),
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [p.other, p.side].map((side) => ({
         ...p.floor.lying(),
         leans: -65,
@@ -228,7 +228,7 @@ function lyingLegRaise(p: IBody): IExerciseCourse {
       { ...low, name: "straight", arrives: 0.8 },
     ]),
     rests: p.down(down, BACK_PARTS),
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [
         { ...high, name: "raise", arrives: 1 },
         { ...high, name: "held", arrives: 0.3 },
@@ -249,7 +249,7 @@ function russianTwist(p: IBody): IExerciseCourse {
   return {
     goes: down,
     rests: p.down(down, ["seat", ...FEET]),
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [p.other, p.side].map((side) => ({
         ...p.floor.sitting(),
         leans: -30,
@@ -275,8 +275,10 @@ function birdDog(p: IBody): IExerciseCourse {
     rests: p.down(
       down,
       SIDES.flatMap((side) => [`${side}Palm`, `${side}Knee`, `${side}ToePads`]),
+      // The trailing knee leaves at fours. Its first planted mark is the return of the leading hand.
+      { [`${p.other}Knee`]: `${p.side}Back` },
     ),
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [p.side, p.other].flatMap(
         (hand): readonly IExerciseCourse.IRepeated[] => {
           const pose: IPose = {
@@ -323,7 +325,7 @@ function forearmPlank(p: IBody): IExerciseCourse {
         return [
           // The palm is as far ahead of the elbow as the forearm is long.
           down.on(`${side}ToePads`, null), { ...palm, hold: { ...palm.hold, z: OPEN } },
-          { a: shifted(p.ground, p.legs({ x: p.aside(side, 0.214), z: 0.599 })), b: p.part(`${side}Elbow`), hold: { x: ZERO, y: ZERO, z: ZERO, ...OPEN_TURNS }, ...span },
+          { a: AutoMovieMotionFrame.beside(p.ground, p.legs({ x: p.aside(side, 0.214), z: 0.599 })), b: p.part(`${side}Elbow`), hold: { x: ZERO, y: ZERO, z: ZERO, ...OPEN_TURNS }, ...span },
           // The whole forearm lies there.
           { a: p.ground, b: p.part(`${side}Forearm`), hold: { ...OPEN_TURNS, x: OPEN, y: ZERO, z: OPEN }, ...span },
         ];
@@ -376,7 +378,7 @@ function deadBug(p: IBody): IExerciseCourse {
       { ...ready, name: "ready", arrives: 1.2 },
     ]),
     rests: p.down(down, BACK_PARTS),
-    set: p.set(p.pairs(1), (arm) => {
+    set: p.set(p.pairs, (arm) => {
       const low: IPose = {
         ...ready,
         hands: { ...hands, [arm]: { ...FLAT, arm: OVER } },
@@ -414,7 +416,7 @@ function superman(p: IBody): IExerciseCourse {
       [{ ...low, name: "long", arrives: 1.2 }],
     ),
     rests: p.down(down, FRONTS),
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [
         { ...high, name: "top", arrives: 1 },
         { ...high, name: "held", arrives: 0.5 },
@@ -431,12 +433,13 @@ function risen(
   pose: IPose,
   seconds: number,
   leaves: readonly string[],
+  placedOnReturn: readonly string[],
 ): IExerciseCourse {
   const down: floorWays.IWay = p.floor.supine();
   return {
     goes: down,
-    rests: p.down(down, [...BACK_PARTS, ...FEET]),
-    set: p.set(p.same(2), () => ({
+    rests: p.down(down, [...BACK_PARTS, ...FEET], Object.fromEntries(placedOnReturn.map((part) => [part, low]))),
+    set: p.set(p.same, () => ({
       positions: [
         { ...pose, name: up, arrives: seconds },
         { ...pose, name: "held", arrives: 0.25 },

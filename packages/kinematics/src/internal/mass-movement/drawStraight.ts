@@ -9,8 +9,9 @@ const READ: readonly number[] = [1 / 4, 1 / 2, 3 / 4];
 /**
  * Write numbers that are known at each second as straight pieces.
  *
- * A piece is halved until it meets the numbers between its ends, or until it is as short as an
- * instant may be wrong, as beside a jump. Numbers that never change are one piece.
+ * A piece is halved until it meets the numbers between its ends. Two
+ * constant sides of a jump can be written separately once the crossing
+ * lies within the time tolerance. Other unresolved pieces have no curve.
  *
  * @param cuts Seconds of all jumps, with both ends, rising.
  * @param allowed Greatest distance of the numbers from their piece.
@@ -30,21 +31,40 @@ export function drawStraight(
     const stretch: IAutoMovieMotionInterval = { start: cuts[index]!, end };
     const [opened, closed] = [read(stretch, stretch.start), read(stretch, end)];
     if (!opened || !closed) return null;
-    const open: { readonly from: number; readonly to: number; readonly first: readonly number[]; readonly last: readonly number[] }[] = [
+    const open: {
+      readonly from: number;
+      readonly to: number;
+      readonly first: readonly number[];
+      readonly last: readonly number[];
+      readonly middle?: { readonly second: number; readonly value: readonly number[] };
+    }[] = [
       { from: stretch.start, to: end, first: opened, last: closed },
     ];
     for (let piece = open.pop(); piece; piece = open.pop()) {
-      const { from, to, first, last } = piece;
-      const between = READ.map((part) =>
-        read(stretch, from + part * (to - from)),
+      const { from, to, first, last, middle: known } = piece;
+      const duration: number = to - from;
+      const timesOf = READ.map((part) => from + part * duration);
+      const middle: number = timesOf[1]!;
+      if (middle <= from || middle >= to) {
+        // No interior number remains on this clock. Re-reading either
+        // endpoint cannot certify an unresolved change.
+        if (duration <= 0 || first.some((value, i) => value !== last[i])) return null;
+        times.push(to);
+        pieces.push([first, last, duration]);
+        continue;
+      }
+      const between = timesOf.map((at) =>
+        at === from ? first : at === to ? last :
+          known?.second === at ? known.value : read(stretch, at),
       );
       if (between.some((one) => !one)) return null;
-      const met: boolean = to - from <= shortest || between.every((
+      const met: boolean = between.every((
         one,
         place,
       ) =>
         Math.sqrt(one!.reduce((sum, value, number) => {
-          const error = value - first[number]! - READ[place]! * (last[number]! - first[number]!);
+          const share: number = (timesOf[place]! - from) / duration;
+          const error = value - first[number]! - share * (last[number]! - first[number]!);
           return sum + error * error;
         }, 0)) <= allowed);
       if (met) {
@@ -52,11 +72,34 @@ export function drawStraight(
         pieces.push([first, last, to - from]);
         continue;
       }
-      const middle = from + (to - from) / 2;
-      if (middle <= from || middle >= to) return null;
+      if (duration <= shortest) {
+        let left = from;
+        let right = to;
+        for (const [slot, one] of between.entries()) {
+          if (one!.every((value, i) => Object.is(value, first[i]))) left = timesOf[slot]!;
+          else if (one!.every((value, i) => Object.is(value, last[i]))) right = Math.min(right, timesOf[slot]!);
+          else return null;
+        }
+        if (left >= right) return null;
+        // Locate the first representable second of the new constant
+        // value. Never draw a slope across the jump.
+        for (;;) {
+          const at = left + (right - left) / 2;
+          if (at <= left || at >= right) break;
+          const one = read(stretch, at);
+          if (!one) return null;
+          if (one.every((value, i) => Object.is(value, first[i]))) left = at;
+          else if (one.every((value, i) => Object.is(value, last[i]))) right = at;
+          else return null;
+        }
+        if (right >= to) return null;
+        times.push(right, to);
+        pieces.push([first, first, right - from], [last, last, to - right]);
+        continue;
+      }
       open.push(
-        { from: middle, to, first: between[1]!, last },
-        { from, to: middle, first, last: between[1]! },
+        { from: middle, to, first: between[1]!, last, middle: { second: timesOf[2]!, value: between[2]! } },
+        { from, to: middle, first, last: between[1]!, middle: { second: timesOf[0]!, value: between[0]! } },
       );
     }
   }

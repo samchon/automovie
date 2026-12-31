@@ -3,10 +3,8 @@ import type {
   IAutoMovieCurveMath64,
 } from "@automovie/interface";
 
-import { add } from "./add";
 import { clone } from "./clone";
 import { mix } from "./mix";
-import { scale } from "./scale";
 
 /**
  * Subdivide a cubic by de Casteljau at `t`.
@@ -14,15 +12,17 @@ import { scale } from "./scale";
  * `affine` selects the blend operation order.
  */
 export function split(
-  a: readonly AutoMovieVector3Tuple[],
+  a: readonly Readonly<AutoMovieVector3Tuple>[],
   t: number,
   affine: boolean = false,
 ): [IAutoMovieCurveMath64.Span, IAutoMovieCurveMath64.Span] {
   function blend(
-    p: AutoMovieVector3Tuple,
-    q: AutoMovieVector3Tuple,
+    p: Readonly<AutoMovieVector3Tuple>,
+    q: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return affine ? mix(p, q, t) : add(scale(p, 1 - t), scale(q, t));
+    if (affine) return mix(p, q, t);
+    const s: number = 1 - t;
+    return [s * p[0] + t * q[0], s * p[1] + t * q[1], s * p[2] + t * q[2]];
   }
   const b: AutoMovieVector3Tuple[] = [
     blend(a[0]!, a[1]!),

@@ -3,10 +3,13 @@ import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import { GAUSS_LEGENDRE_10 } from "../motion-path/geometry/GAUSS_LEGENDRE_10";
 import type { ILine } from "./ILine";
 import type { IRouteSpot } from "./IRouteSpot";
+import { sumCubic } from "./sumCubic";
+import { sumHeading } from "./sumHeading";
 
 /**
  * Walk over a ground along bends and slopes that are cubics of the metres.
@@ -19,17 +22,19 @@ import type { IRouteSpot } from "./IRouteSpot";
  * @param start Where the walk begins, at 0 metres of the lines.
  * @param bends The bend to the left for each stretch, one over metres.
  * @param slopes The slope for each stretch, over the same metres.
- * @param error Greatest distance between the walk and the spline through its places.
- * @returns The begin and every place at which a spline needs a knot.
- *
- * @reference [M. Abramowitz and I. A. Stegun, Handbook of Mathematical Functions (NBS, 1964), §25.4.29]: 10-point Gauss-Legendre quadrature integrating unit heading along arc length.
+ * @param error Greatest distance between the walk and a spline whose knots are as even as in one
+ *   stretch. It spaces the places and proves nothing across stretches.
+ * @param work Charged the lines, and the nodes of each curved stretch before it is walked.
+ * @returns The begin, every place at which a derivative jumps, and those between them.
  */
 export function walkLines(
   start: IRouteSpot,
   bends: readonly ILine[],
   slopes: readonly ILine[],
   error: number,
+  work?: IAutoMovieWorkObserver,
 ): readonly IRouteSpot[] {
+  work?.debit("operations", bends.length + slopes.length);
   const { cubicRange, cubicValue, restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const { writeSineCosine } = AutoMovieGeometryBinary64Operations;
   const spots: IRouteSpot[] = [start];
@@ -77,12 +82,6 @@ export function walkLines(
       return Math.max(-least, most);
     };
     const begin: IRouteSpot = spots.at(-1)!;
-    const sum = ([a, b, c, d]: Float64Array, ahead: number): number => ahead *
-      (a! +
-      ahead * (b! / 2 +
-      ahead * (c! / 3 +
-      (ahead *
-      d!) / 4)));
     const steepest: number = greatest(0);
     if (steepest === 0) {
       if (spots.length + 1 > 0xffff_ffff) return [];
@@ -93,7 +92,7 @@ export function walkLines(
         ground,
         x: begin.x + length * trig[0]!,
         z: begin.z + length * trig[1]!,
-        y: begin.y + sum(rising, length),
+        y: begin.y + sumCubic(rising, length),
         angle: begin.angle,
         slope: cubicValue(rising, 0, length),
       });
@@ -101,8 +100,9 @@ export function walkLines(
     }
     const change: number = greatest(1);
     const second: number = greatest(2);
-    // The error of a cubic spline is at most 5/384 of the fourth power of its interval times
+    // The error of an even cubic spline is at most 5/384 of the fourth power of its interval times
     // the greatest fourth derivative, and that of a way over its metres follows from the bend.
+    // Unlike stretches beside each other can miss by more, which the fit measures.
     const fourth: number = AutoMovieGeometryMath.pow(steepest, 3) +
       3 * steepest * change +
       second;
@@ -117,29 +117,24 @@ export function walkLines(
     // A JavaScript array can hold at most 2^32 - 1 entries.
     const fits = spots.length + count <= 0xffff_ffff;
     if (!fits) return [];
+    work?.debit("operations", count * GAUSS_LEGENDRE_10.length);
     let [x, z] = [begin.x, begin.z];
     for (let part: number = 1; part <= count; ++part) {
       const [near, far] = [
         (length * (part - 1)) / count,
         (length * part) / count,
       ];
-      const halfStep: number = (far - near) / 2;
-      const mid: number = (near + far) / 2;
-      for (const [node, weight] of GAUSS_LEGENDRE_10) {
-        const at: number = begin.angle + sum(bending, mid + halfStep * node);
-        writeSineCosine(at, trig, 0);
-        const scaled: number = halfStep * weight;
-        x += scaled * trig[0]!;
-        z += scaled * trig[1]!;
-      }
+      const [across, along] = sumHeading(begin.angle, bending, near, far);
+      x += across;
+      z += along;
       const ground = start.ground + (part === count ? to : from + far);
       if (ground > spots.at(-1)!.ground)
         spots.push({
           ground,
           x,
           z,
-          y: begin.y + sum(rising, far),
-          angle: begin.angle + sum(bending, far),
+          y: begin.y + sumCubic(rising, far),
+          angle: begin.angle + sumCubic(bending, far),
           slope: cubicValue(rising, 0, far),
         });
       else return [];

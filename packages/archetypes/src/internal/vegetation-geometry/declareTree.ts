@@ -1,16 +1,19 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
+import { roundSection } from "../container-geometry/roundSection";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
 import { TREE_FORMS } from "./TREE_FORMS";
 import { TREE_NAMES } from "./TREE_NAMES";
@@ -27,6 +30,7 @@ import { TREE_NAMES } from "./TREE_NAMES";
 export function declareTree(
   params: AutoMovieArchetypeTree.IParams,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeTree.Dimension>,
+  count: IAutoMovieCountedGroup.ICount,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTree.Affordance, AutoMovieArchetypeTree.Dimension> {
   const { id = "tree", location, kind } = params;
   const limb = "branchHeight" in params ? params : undefined;
@@ -75,30 +79,6 @@ export function declareTree(
   };
   const colors = { ...form.colors, ...params.form?.colors, ...params.colors };
   const { bark } = colors;
-  // The branches wind up the trunk, each turned the divergence from the last
-  // and a gap higher, the first at the branch height.
-  const limbs: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTree.Dimension>[] =
-    limb === undefined
-      ? []
-      : [
-          {
-            id: "branch",
-            roughness: 0.8,
-            color: bark,
-            density: { as: "trunk" },
-            shape: {
-              type: "strut",
-              radius: branchRadius,
-              from: { part: null },
-              to: {
-                part: null,
-                reach: {
-                  z: { operator: "+", left: radius, right: branchLength },
-                },
-              },
-            },
-          },
-        ];
   const model: IAutoMovieModelDeclaration<AutoMovieArchetypeTree.Affordance, AutoMovieArchetypeTree.Dimension> = {
     type: "model",
     location,
@@ -113,7 +93,6 @@ export function declareTree(
         mass: trunk,
         shape: { type: "cylinder", radius, height: base },
       },
-      ...limbs,
       {
         id: "crown",
         roughness: 0.8,
@@ -178,10 +157,33 @@ export function declareTree(
         },
       },
     ],
-    repeats:
-      limb === undefined
-        ? []
-        : [
+    // A bare trunk has no branch template, seat, climbing surface or branch fit.
+    groups: limb === undefined ? [] : [
+      {
+        count,
+        index: "bough",
+        atFirst: {
+          parts: [
+            {
+              id: "branch",
+              roughness: 0.8,
+              color: bark,
+              density: { as: "trunk" },
+              shape: {
+                type: "strut",
+                radius: branchRadius,
+                from: { part: null },
+                to: {
+                  part: null,
+                  reach: {
+                    z: { operator: "+", left: radius, right: branchLength },
+                  },
+                },
+              },
+            },
+          ],
+          fitParts: { 0: ["branch"] },
+          repeats: [
             {
               parts: ["branch"],
               separator: "",
@@ -191,7 +193,7 @@ export function declareTree(
                 angle: limb.divergence,
                 rise: { dimension: "branchGap" },
               },
-              count: { dimension: "branches" },
+              count: limb.branches,
               sites: [
                 {
                   id: "branch",
@@ -225,8 +227,25 @@ export function declareTree(
               ],
             },
           ],
-    // The crown's wood grows out of the trunk, and so does each branch.
-    fits: [{ parts: ["trunk", "wood", "leaves", ...limbs.map(({ id: branch }) => branch)], depth: radius }],
+          sites: touching([
+            {
+              id: "bole",
+              symmetry: "round",
+              at: {
+                part: "trunk",
+                facing: {
+                  out: { x: 0, y: 0, z: 1 },
+                  along: { x: 0, y: 1, z: 0 },
+                },
+              },
+              length: base,
+              radius,
+            },
+          ]),
+        },
+      },
+    ],
+    fits: [{ parts: ["trunk", "wood", "leaves"], depth: radius }],
     connections: [
       { parent: { part: null }, child: { part: "trunk", align: { y: "min" } } },
       {
@@ -239,23 +258,6 @@ export function declareTree(
       },
     ],
     sites: touching([
-      ...(limb === undefined
-        ? []
-        : [
-            {
-              id: "bole" as const,
-              symmetry: "round" as const,
-              at: {
-                part: "trunk",
-                facing: {
-                  out: { x: 0, y: 0, z: 1 },
-                  along: { x: 0, y: 1, z: 0 },
-                },
-              },
-              length: base,
-              radius,
-            },
-          ]),
       {
         id: "trunk",
         at: {
@@ -273,57 +275,49 @@ export function declareTree(
   };
   if (params.detail !== "high") return model;
   type Position = IAutoMovieModelDeclaration.IExpression<AutoMovieArchetypeTree.Dimension>;
-  const section = (
-    station: Position,
-    outline: readonly (readonly [across: number, along: number, corner?: true])[],
-  ) =>
-    Sketch.section(station, outline.map(([across, along, corner]) =>
-      ({ point: [scaled(across, radius), scaled(along, radius)] as const, ...(corner && { corner }) })));
   const half = scaled(0.5, base);
   const foot = scaled(-1, half);
-  // The bole keeps its measured radius from the ground, including the contact at breast height.
-  const bole = ([foot, half] as const).map((station) =>
-    section(station, [
-      [1, 0],
-      [Math.SQRT1_2, Math.SQRT1_2],
-      [0, 1],
-      [-Math.SQRT1_2, Math.SQRT1_2],
-      [-1, 0],
-      [-Math.SQRT1_2, -Math.SQRT1_2],
-      [0, -1],
-      [Math.SQRT1_2, -Math.SQRT1_2],
-    ]),
-  );
-  // Between its cardinal sides a buttress with a round nose runs out over the ground. It rises
-  // one radius, at most halfway to the crown, and ends in the surface of the bole.
-  const NOSE = 0.22;
-  const [near, far] = [0.5 * NOSE, Math.sqrt(0.75) * NOSE];
-  const buttress = (station: Position, reach: number) => section(station, [
-    [0.5, -NOSE, true],
-    [reach - NOSE, -NOSE, true],
-    [reach - NOSE + near, -far],
-    [reach - NOSE + far, -near],
-    [reach, 0],
-    [reach - NOSE + far, near],
-    [reach - NOSE + near, far],
-    [reach - NOSE, NOSE, true],
-    [0.5, NOSE, true],
+  const bole = [roundSection(foot, radius), roundSection(half, radius)];
+  // The buttress ends in a semicircle tangent to its two straight sides.
+  const nose = scaled(0.22, radius);
+  const buttress = (station: Position, reach: Position) => AutoMovieArchetypeSketch.section(station, [
+    { point: [scaled(0.5, radius), scaled(-1, nose)], corner: true },
+    {
+      center: { x: difference({ operator: "*", left: reach, right: radius }, nose), y: 0 },
+      radii: { x: nose, y: nose },
+      from: -90,
+      to: 90,
+      segments: 6,
+      start: { corner: true },
+      end: { corner: true },
+    },
+    { point: [scaled(0.5, radius), nose], corner: true },
   ]);
   const rise: Position = { operator: "min", left: radius, right: half };
   const spread = params.form?.root?.spread ?? form.root?.spread ?? 1;
-  const root = Sketch.loft([
+  const root = AutoMovieArchetypeSketch.loft([
     buttress(foot, spread),
-    buttress(difference(scaled(0.5, rise), half), 1 + (spread - 1) / 6),
+    buttress(difference(scaled(0.5, rise), half), sum(1, scaled(quotient<never>(1, 6), difference(spread, 1)))),
     buttress(difference(rise, half), 1),
   ]);
+  const flared = { operator: ">", left: spread, right: 1 } as const;
+  const stem = { form: AutoMovieArchetypeSketch.loft(bole) };
   return AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
-    drawings: [{
-      part: "trunk",
-      form: Sketch.group([
-        { form: Sketch.loft(bole) },
-        ...(spread > 1 ? [45, 135, 225, 315].map((y) => ({ form: root, turn: { y } })) : []),
-      ]),
-    }],
+    drawings: [
+      {
+        part: "trunk",
+        enabled: difference<never>(1, flared),
+        form: AutoMovieArchetypeSketch.group([stem]),
+      },
+      {
+        part: "trunk",
+        enabled: flared,
+        form: AutoMovieArchetypeSketch.group([
+          stem,
+          ...[45, 135, 225, 315].map((y) => ({ form: root, turn: { y } })),
+        ]),
+      },
+    ],
   });
 }

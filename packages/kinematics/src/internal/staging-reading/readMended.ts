@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 import { locateDeclared } from "./locateDeclared";
 import { mendText } from "./mendText";
@@ -19,41 +19,41 @@ export function readMended<Text extends object, Value>(
   declared: Text,
   { read, isLeft, propose, order }: IManner<Text, Value>,
 ): IMended<Value> {
-  const found: Map<string, Reading.IReadingFinding> = new Map<string, Reading.IReadingFinding>();
-  const leftOut: Reading.ReadingPath[] = [];
-  let locate: (segments: Reading.ReadingPath) => Reading.ReadingPath = (segments) => segments;
-  const lost: Map<string, Reading.IReadingFinding> = new Map<string, Reading.IReadingFinding>();
+  const found: Map<string, AutoMovieGeometryRigReadingOperations.IReadingFinding> = new Map<string, AutoMovieGeometryRigReadingOperations.IReadingFinding>();
+  const leftOut: AutoMovieGeometryRigReadingOperations.ReadingPath[] = [];
+  let locate: (segments: AutoMovieGeometryRigReadingOperations.ReadingPath) => AutoMovieGeometryRigReadingOperations.ReadingPath = (segments) => segments;
+  const lost: Map<string, AutoMovieGeometryRigReadingOperations.IReadingFinding> = new Map<string, AutoMovieGeometryRigReadingOperations.IReadingFinding>();
   const done: Set<string> = new Set<string>();
   let text: Text = declared;
   for (;;) {
     const { report, value } = read(text);
     if (report.errors.length === 0) return close(value, report);
-    const faults: readonly (readonly [Reading.IReadingFinding, Reading.IReadingRemedy | undefined])[] = orderFindings(report.errors, text, order).map(
+    const faults: readonly (readonly [AutoMovieGeometryRigReadingOperations.IReadingFinding, AutoMovieGeometryRigReadingOperations.IReadingRemedy | undefined])[] = orderFindings(report.errors, text, order).map(
       (finding) => [
         finding,
         [report.remedies.get(finding) ?? [], propose(text, finding)].flat().find(
-          (one: Reading.IReadingRemedy): boolean => done.has(keyOf(one)) === false,
+          (one: AutoMovieGeometryRigReadingOperations.IReadingRemedy): boolean => done.has(keyOf(one)) === false,
         ),
       ],
     );
     const ended: boolean = faults.some(
       ([, remedy]): boolean => remedy === undefined,
     );
-    const asked: readonly Reading.IReadingRemedy[] = faults.flatMap(
-      ([, remedy]): readonly Reading.IReadingRemedy[] => (remedy === undefined
+    const asked: readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[] = faults.flatMap(
+      ([, remedy]): readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[] => (remedy === undefined
         ? []
         : [remedy]),
     );
-    const remedies: readonly Reading.IReadingRemedy[] = asked.filter(
+    const remedies: readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[] = asked.filter(
       (inner): boolean =>
         asked.every((outer): boolean => isInside(inner.at, outer.at) === false),
     );
-    const remedySet: ReadonlySet<Reading.IReadingRemedy> = new Set(remedies);
+    const remedySet: ReadonlySet<AutoMovieGeometryRigReadingOperations.IReadingRemedy> = new Set(remedies);
     for (const [finding, asks] of faults) {
-      const remedy: Reading.IReadingRemedy | undefined = asks !== undefined && remedySet.has(asks)
+      const remedy: AutoMovieGeometryRigReadingOperations.IReadingRemedy | undefined = asks !== undefined && remedySet.has(asks)
         ? asks
         : undefined;
-      const told: Reading.IReadingFinding = {
+      const told: AutoMovieGeometryRigReadingOperations.IReadingFinding = {
         ...place(finding),
         ...causeOf(finding),
         reason: remedy === undefined
@@ -70,18 +70,18 @@ export function readMended<Text extends object, Value>(
       if (typeof id === "string" && lost.has(id) === false) lost.set(id, told);
     }
     if (ended) return close(null, report);
-    const gone: readonly Reading.ReadingPath[] = remedies.flatMap(
-      (one): readonly Reading.ReadingPath[] => ("to" in one
+    const gone: readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] = remedies.flatMap(
+      (one): readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] => ("to" in one
         ? []
         : [locate(one.at)]),
     );
     remedies.forEach(
-      (one: Reading.IReadingRemedy): void => void done.add(keyOf(one)),
+      (one: AutoMovieGeometryRigReadingOperations.IReadingRemedy): void => void done.add(keyOf(one)),
     );
     const seenGone: Set<string> = new Set<string>();
-    const uniqueGone: Reading.ReadingPath[] = [];
+    const uniqueGone: AutoMovieGeometryRigReadingOperations.ReadingPath[] = [];
     for (let i: number = 0; i < gone.length; ++i) {
-      const one: Reading.ReadingPath = gone[i]!;
+      const one: AutoMovieGeometryRigReadingOperations.ReadingPath = gone[i]!;
       const k: string = pathKey(one);
       if (!seenGone.has(k)) {
         seenGone.add(k);
@@ -99,12 +99,12 @@ export function readMended<Text extends object, Value>(
 
   function close(
     value: Value | null,
-    { told, warnings: noted }: Reading.IReadingReport,
+    { told, warnings: noted }: AutoMovieGeometryRigReadingOperations.IReadingReport,
   ): IMended<Value> {
-    const mended: readonly Reading.IReadingFinding[] = Array.from(
+    const mended: readonly AutoMovieGeometryRigReadingOperations.IReadingFinding[] = Array.from(
       found.values(),
     );
-    const isWarning = ({ severity }: Reading.IReadingFinding): boolean => severity ===
+    const isWarning = ({ severity }: AutoMovieGeometryRigReadingOperations.IReadingFinding): boolean => severity ===
       "warning";
     return {
       value,
@@ -125,31 +125,31 @@ export function readMended<Text extends object, Value>(
     };
   }
 
-  function place(finding: Reading.IReadingFinding): Reading.IReadingFinding {
+  function place(finding: AutoMovieGeometryRigReadingOperations.IReadingFinding): AutoMovieGeometryRigReadingOperations.IReadingFinding {
     return leftOut.length === 0
       ? finding
       : { ...finding, segments: locate(finding.segments) };
   }
 
   /** The same place can be left out once and written once. */
-  function keyOf(remedy: Reading.IReadingRemedy): string {
+  function keyOf(remedy: AutoMovieGeometryRigReadingOperations.IReadingRemedy): string {
     return `${"to" in remedy ? "1" : "0"}|${pathKey(locate(remedy.at))}`;
   }
 
   /** What was left out before and is named here. */
   function causeOf(
-    { kind, value }: Reading.IReadingFinding,
-  ): Pick<Reading.IReadingFinding, "causes"> {
+    { kind, value }: AutoMovieGeometryRigReadingOperations.IReadingFinding,
+  ): Pick<AutoMovieGeometryRigReadingOperations.IReadingFinding, "causes"> {
     if (kind !== "reference" || typeof value !== "string") return {};
-    const cause: Reading.IReadingFinding | undefined = value.split("/").flatMap(
-      (id: string): readonly Reading.IReadingFinding[] => (lost.has(id)
+    const cause: AutoMovieGeometryRigReadingOperations.IReadingFinding | undefined = value.split("/").flatMap(
+      (id: string): readonly AutoMovieGeometryRigReadingOperations.IReadingFinding[] => (lost.has(id)
         ? [lost.get(id)!]
         : []),
     )[0];
     return cause === undefined ? {} : { causes: [cause] };
   }
 
-  function describe(remedy: Reading.IReadingRemedy): string {
+  function describe(remedy: AutoMovieGeometryRigReadingOperations.IReadingRemedy): string {
     if (remedy.note !== undefined) return remedy.note;
     if ("to" in remedy) return `It is read as ${JSON.stringify(remedy.to)}.`;
     const last: string | number | undefined = remedy.at[remedy.at.length - 1];
@@ -161,7 +161,7 @@ export function readMended<Text extends object, Value>(
   }
 
   /** The id of an entry, if it has one. */
-  function idOf(at: Reading.ReadingPath): unknown {
+  function idOf(at: AutoMovieGeometryRigReadingOperations.ReadingPath): unknown {
     return at.concat("id").reduce((value: unknown, segment): unknown =>
       (typeof value === "object" && value !== null ? (value as Readonly<Record<string, unknown>>)[segment] : undefined), text);
   }
@@ -169,7 +169,7 @@ export function readMended<Text extends object, Value>(
 
 /** What one reading of a text gives. Its value counts only when the report has no error. */
 interface IRead<Value> {
-  readonly report: Reading.IReadingReport;
+  readonly report: AutoMovieGeometryRigReadingOperations.IReadingReport;
   readonly value: Value;
 }
 
@@ -184,8 +184,8 @@ interface IManner<Text extends object, Value> {
   /** What can be done about a fault, from what takes the least away to what takes the most. */
   readonly propose: (
     text: Text,
-    finding: Reading.IReadingFinding,
-  ) => readonly Reading.IReadingRemedy[];
+    finding: AutoMovieGeometryRigReadingOperations.IReadingFinding,
+  ) => readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[];
 
   /** The fields in the order in which their findings are told. */
   readonly order: readonly string[];
@@ -197,19 +197,19 @@ interface IMended<Value> {
   readonly value: Value | null;
 
   /** What differs from the declaration, in its order and at its places. */
-  readonly errors: readonly Reading.IReadingFinding[];
+  readonly errors: readonly AutoMovieGeometryRigReadingOperations.IReadingFinding[];
 
   /** What does not. */
-  readonly warnings: readonly Reading.IReadingFinding[];
+  readonly warnings: readonly AutoMovieGeometryRigReadingOperations.IReadingFinding[];
 
   /** The places of the declaration that were not read. */
-  readonly leftOut: readonly Reading.ReadingPath[];
+  readonly leftOut: readonly AutoMovieGeometryRigReadingOperations.ReadingPath[];
 }
 
 /** Whether a place lies inside of another one and is not that one. */
 function isInside(
-  at: Reading.ReadingPath,
-  outer: Reading.ReadingPath,
+  at: AutoMovieGeometryRigReadingOperations.ReadingPath,
+  outer: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): boolean {
   return at.length > outer.length &&
     outer.every((
@@ -219,7 +219,7 @@ function isInside(
 }
 
 /** Collision-free string key for a reading path without JSON serialization. */
-function pathKey(path: Reading.ReadingPath): string {
+function pathKey(path: AutoMovieGeometryRigReadingOperations.ReadingPath): string {
   let key: string = "";
   for (let i: number = 0; i < path.length; ++i) {
     const segment: string | number = path[i]!;

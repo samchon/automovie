@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
+import type { AutoMovieArchetypeEarbuds } from "../models/props/instrument/AutoMovieArchetypeEarbuds";
 
 /** The builds of a bud and its case. The sizes are estimates that an author can state over. */
 export const EARBUDS_BUILDS: AutoMovieArchetypeEarbuds.IBuilds = {

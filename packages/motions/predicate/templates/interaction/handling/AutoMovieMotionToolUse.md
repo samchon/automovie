@@ -1,21 +1,13 @@
 # src/templates/interaction/handling/AutoMovieMotionToolUse.ts#AutoMovieMotionToolUse.useTool
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`useTool` returns one act that comes to the work, repeats the stroke and goes back.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The stroke, its period and count and the places are inputs.
+The tool comes to its work by `AutoMovieMotionReach.bring`, works by `AutoMovieMotionReach.repeat`, and goes back by `bring`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The stroke is authored with its places, touches, period and number of passes, and is passed on whole. It starts when the tool is ready, and the return when the last pass ends.
 
-- satisfied: true
+A hammer, a saw and a brush differ in this input alone, and the source has no branch for a kind of tool. Bearings and balance last for the whole act.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionToolUse.test.ts` plays `useTool` with `returns` and `returns: null`, empty and non-empty `touches`, and stated `bearings` through the SDK. `AutoMovieMotionToolUse.manner.test.ts` plays `useTool` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required stroke places and return met.
+In `src/templates/interaction/handling/AutoMovieMotionToolUse.test.ts`, "%d strokes are alike, and the tool goes back behind the last one" fails if a pass differs or the return does not count from `done`. "each stroke touches the work, and the act ends with the last one when the tool does not go back, bearing %s" fails if a touch of a pass is lost or an absent return adds time. "a stroke is called off on the way down, bar length %s, sets %s" fails if the cut does not reach the repeated stroke.
 
 - satisfied: true

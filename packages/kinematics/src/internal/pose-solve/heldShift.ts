@@ -12,7 +12,7 @@ import { sharpnessOf } from "./sharpnessOf";
  * the first affected rank may choose it. The caller remeasures all ranks.
  */
 export function heldShift(
-  { props, bodies, freedoms }: IPoseProblem,
+  { props, bodies, freedoms, work }: IPoseProblem,
   state: IPoseState,
 ): Float64Array | null {
   const [body] = bodies;
@@ -46,7 +46,7 @@ export function heldShift(
         for (let i = first; i < first + 3; ++i)
           step[i] = step[i]! + row.change[i]! * row.lower * row.weight;
     }
-    if (!missed || !(weight > 0)) return null;
+    if (!missed || weight <= 0) return null;
     for (let i = first; i < first + 3; ++i) {
       const value = step[i]! / weight;
       if (Math.abs(value) > freedoms[i]!.step ||
@@ -114,7 +114,7 @@ export function heldShift(
           rows.every(({ change, lower }) => Math.abs(change.reduce((left, value, i) =>
             left - value * exact[i]!, lower)) <= EXACT_RESIDUAL))
           return exact;
-        const balance = prepareBalance(matrix, weights, free);
+        const balance = prepareBalance(matrix, weights, free, undefined, work);
         const linked = add(balance.pull(balance.load(target)).slice(0, width));
         let fraction = 1;
         let reached = 1;
@@ -135,7 +135,7 @@ export function heldShift(
           const used = terms.reduce((sum, [i, factor]) => sum + factor * linked[i]!, 0);
           if (used > room) fraction = Math.min(fraction, room / used);
         }
-        if (!(fraction > 0)) break;
+        if (fraction <= 0) break;
         if (fraction < 1) for (const [i, value] of linked.entries()) linked[i] = value * fraction;
         if (linked.every((value, i) => Math.abs(value) <= freedoms[i]!.step &&
           value >= least[i]! && value <= most[i]!) &&

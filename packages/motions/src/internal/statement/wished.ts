@@ -17,7 +17,7 @@ import { windowOf } from "./windowOf";
 export function wished(
   id: string,
   when: IAutoMovieInstantReference | IAutoMovieStagingInterval,
-  { end, target, hold, approach, by, rank }: AutoMovieMotionReach.ITarget,
+  { end, target, hold, tolerance, approach, by, rank }: AutoMovieMotionReach.ITarget,
   from?: IAutoMovieInstantReference,
 ): StatementDraft {
   return stated({
@@ -27,11 +27,12 @@ export function wished(
     by,
     rank,
     approach: from === undefined ? approach : { from, ...approach },
-    aim: {
+    aim: stated({
       type: "frame" as const,
       in: target,
       frame: end,
       hold: { ...OPEN_TURNS, ...hold },
-    },
+      tolerance,
+    }),
   });
 }

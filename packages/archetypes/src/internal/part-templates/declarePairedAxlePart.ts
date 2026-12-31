@@ -3,13 +3,12 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWheelModule } from "../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { scaled } from "../authored-measures/scaled";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
-import { declareWheelModulePart } from "./declareWheelModulePart";
 import { partPort } from "./partPort";
 
 /**
@@ -21,11 +20,11 @@ export function declarePairedAxlePart(
   const leftUse =
     params.left !== undefined
       ? asPartUse(params.left)
-      : A.use(declareWheelModulePart());
+      : AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.compose());
   const rightUse =
     params.right !== undefined
       ? asPartUse(params.right)
-      : A.use(declareWheelModulePart());
+      : AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.compose());
   const track = params.track ?? 1.0;
   const carrierWidth = params.carrierWidth ?? 2.0;
   const carrierHeight = params.carrierHeight ?? 0.02;
@@ -36,7 +35,7 @@ export function declarePairedAxlePart(
   const halfHeight = scaled(0.5, carrierHeight);
   const negHalfHeight = scaled(-0.5, carrierHeight);
 
-  const carrier: IAutoMoviePartLeaf = A.leaf({
+  const carrier: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "box",
@@ -57,59 +56,59 @@ export function declarePairedAxlePart(
   });
 
   // The kingpin stands upright and carries a level axle that points out of the vehicle.
-  const leftKnuckle = A.frame({
+  const leftKnuckle = AutoMovieArchetypePart.frame({
     kingpin: partPort([0, 0, 0], "base"),
     axle: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
   });
-  const rightKnuckle = A.frame({
+  const rightKnuckle = AutoMovieArchetypePart.frame({
     kingpin: partPort([0, 0, 0], "base"),
     axle: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_NEG_X_ROLL),
   });
 
   const steerRange = params.steerRange;
   const leftPivot = [
-    A.ref("carrier", "left"),
-    A.ref("leftKnuckle", "kingpin"),
+    AutoMovieArchetypePart.ref("carrier", "left"),
+    AutoMovieArchetypePart.ref("leftKnuckle", "kingpin"),
   ] as const;
   const rightPivot = [
-    A.ref("carrier", "right"),
-    A.ref("rightKnuckle", "kingpin"),
+    AutoMovieArchetypePart.ref("carrier", "right"),
+    AutoMovieArchetypePart.ref("rightKnuckle", "kingpin"),
   ] as const;
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "carrier",
     uses: {
-      carrier: A.use(carrier),
-      leftKnuckle: A.use(leftKnuckle),
-      rightKnuckle: A.use(rightKnuckle),
+      carrier: AutoMovieArchetypePart.use(carrier),
+      leftKnuckle: AutoMovieArchetypePart.use(leftKnuckle),
+      rightKnuckle: AutoMovieArchetypePart.use(rightKnuckle),
       left: leftUse,
       right: rightUse,
     },
     joins: {
       ...(steerRange !== undefined
         ? {
-            leftSteer: A.hinge(...leftPivot, steerRange),
-            rightSteer: A.hinge(...rightPivot, steerRange),
+            leftSteer: AutoMovieArchetypePart.hinge(...leftPivot, steerRange),
+            rightSteer: AutoMovieArchetypePart.hinge(...rightPivot, steerRange),
           }
         : {
-            leftHold: A.fixed(...leftPivot),
-            rightHold: A.fixed(...rightPivot),
+            leftHold: AutoMovieArchetypePart.fixed(...leftPivot),
+            rightHold: AutoMovieArchetypePart.fixed(...rightPivot),
           }),
-      leftMount: A.fixed(A.ref("leftKnuckle", "axle"), A.ref("left", "base")),
-      rightMount: A.fixed(
-        A.ref("rightKnuckle", "axle"),
-        A.ref("right", "base"),
+      leftMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("leftKnuckle", "axle"), AutoMovieArchetypePart.ref("left", "base")),
+      rightMount: AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("rightKnuckle", "axle"),
+        AutoMovieArchetypePart.ref("right", "base"),
       ),
     },
     ports: {
-      base: A.ref("carrier", "base"),
-      top: A.ref("carrier", "top"),
-      leftMark: A.ref("left", "mark"),
-      rightMark: A.ref("right", "mark"),
+      base: AutoMovieArchetypePart.ref("carrier", "base"),
+      top: AutoMovieArchetypePart.ref("carrier", "top"),
+      leftMark: AutoMovieArchetypePart.ref("left", "mark"),
+      rightMark: AutoMovieArchetypePart.ref("right", "mark"),
     },
     controls: {
-      leftSpin: A.ref("left", "spin"),
-      rightSpin: A.ref("right", "spin"),
+      leftSpin: AutoMovieArchetypePart.ref("left", "spin"),
+      rightSpin: AutoMovieArchetypePart.ref("right", "spin"),
       ...(steerRange !== undefined
         ? {
             leftSteer: { joint: "leftSteer" },
@@ -120,8 +119,8 @@ export function declarePairedAxlePart(
     ...(rolling
       ? {
           bands: {
-            leftRoad: A.ref("left", "road"),
-            rightRoad: A.ref("right", "road"),
+            leftRoad: AutoMovieArchetypePart.ref("left", "road"),
+            rightRoad: AutoMovieArchetypePart.ref("right", "road"),
           },
         }
       : {}),

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -83,7 +83,7 @@ function shape(
     name, indices: vertices === null ? null : [...vertices], normals: null,
     positions: rows.flatMap((vertex: number): AutoMovieVector3Tuple => {
       const point: AutoMovieVector3Tuple = at(POSITIONS, vertex);
-      return Vector.sub(move(point), point);
+      return AutoMovieGeometrySolidVector.sub(move(point), point);
     }),
   };
 }
@@ -172,9 +172,9 @@ test("every point of a lash moves with its root, and only a still shape is left 
     for (let vertex: number = 0; vertex < vertices; ++vertex) {
       const { seat }: IHumanLashRoot = roots[Math.floor((vertex * roots.length) / vertices)]!;
       const now: AutoMovieVector3Tuple = move(seat);
-      const [x, y, z]: AutoMovieVector3Tuple = measureHumanLidTurn(Vector.sub(seat, eye), Vector.sub(now, eye));
-      const arm: AutoMovieVector3Tuple = turnHumanLidRay(Vector.sub(at(part.mesh.positions, vertex), seat), x, y, z);
-      assert.ok(Vector.distance(at(moved, vertex), Vector.add(now, arm)) < 2 * SINGLE, `${target.name} vertex ${vertex}`);
+      const [x, y, z]: AutoMovieVector3Tuple = measureHumanLidTurn(AutoMovieGeometrySolidVector.sub(seat, eye), AutoMovieGeometrySolidVector.sub(now, eye));
+      const arm: AutoMovieVector3Tuple = turnHumanLidRay(AutoMovieGeometrySolidVector.sub(at(part.mesh.positions, vertex), seat), x, y, z);
+      assert.ok(AutoMovieGeometrySolidVector.distance(at(moved, vertex), AutoMovieGeometrySolidVector.add(now, arm)) < 2 * SINGLE, `${target.name} vertex ${vertex}`);
     }
   }
   follow(([x, y, z]) => [x, y, z + 0.00025], lateral!);

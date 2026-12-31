@@ -1,5 +1,9 @@
-/** Compare ordered solver inputs iteratively, including the order of maps and the sign of zero. */
-export function sameInput(a: unknown, b: unknown): boolean {
+/**
+ * Compare ordered solver inputs iteratively, including the order of maps and the sign of zero.
+ * Archives can sort record fields. Declarations compare every field by name
+ * including source locations. Rigs also ignore source locations.
+ */
+export function sameInput(a: unknown, b: unknown, mode: "ordered" | "declaration" | "rig" = "ordered"): boolean {
   const stack: unknown[] = [a, b];
   while (stack.length > 0) {
     const right: unknown = stack.pop();
@@ -49,13 +53,17 @@ export function sameInput(a: unknown, b: unknown): boolean {
     }
     const prototype: unknown = Object.getPrototypeOf(left);
     if (prototype !== null && prototype !== Object.prototype) return false;
-    const keys: readonly string[] = Object.keys(left);
-    if (keys.length !== Object.keys(right).length) return false;
+    const keys: readonly string[] = mode === "rig"
+      ? Object.keys(left).filter((key) => key !== "location") : Object.keys(left);
+    const otherKeys: readonly string[] = mode === "rig"
+      ? Object.keys(right).filter((key) => key !== "location") : Object.keys(right);
+    if (keys.length !== otherKeys.length) return false;
     const leftRecord = left as Record<string, unknown>;
     const rightRecord = right as Record<string, unknown>;
     for (let i: number = keys.length - 1; i >= 0; --i) {
       const key: string = keys[i]!;
-      if (!Object.hasOwn(right, key)) return false;
+      if (otherKeys[i] !== key &&
+        (mode === "ordered" || !Object.prototype.propertyIsEnumerable.call(right, key))) return false;
       stack.push(leftRecord[key], rightRecord[key]);
     }
   }

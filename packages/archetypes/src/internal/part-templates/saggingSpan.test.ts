@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { assertTriple } from "../test/archetypes/assertTriple";
 import { readPart } from "../test/archetypes/readPart";
 import type { ISaggingSpan } from "./ISaggingSpan";
+import { PART_FRAMES } from "./PART_FRAMES";
 import { declareStandingBodies } from "./declareStandingBodies";
 import { roundRod } from "./roundRod";
 import { saggingSpan } from "./saggingSpan";
@@ -24,23 +25,26 @@ const spanned = (
       material: "steel",
       weight: { type: "allocated" },
       shape: roundRod(length, 0.01),
+      // Probes follow the span at each stated station. They face up at rest.
+      sites: Object.fromEntries(Object.entries(ends).map(([id, [x, , z]]) => [
+        id,
+        {
+          at: [0, 1.2 + (input.along === "z" ? z : x), 0] as const,
+          turn: input.along === "z" ? PART_FRAMES.Y_TO_NEG_Z : PART_FRAMES.Y_TO_NEG_X_ROLL,
+          surface: { type: "span", length: 0.01 } as const,
+        },
+      ])),
     }),
     sites: { bar: { at: [0, 2, 0], surface: { type: "span", length: 2.4 } } },
     ...input,
   });
-  const bodies = Object.fromEntries(
-    Object.entries(span.bodies).map(([name, body]) => [
-      name,
-      ends[name] !== undefined ? { ...body, ports: { [name]: { at: ends[name] } } } : body,
-    ]),
-  );
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: "frame",
-    bodies: { frame: span.body, ...bodies },
+    bodies: { frame: span.body, ...span.bodies },
     joints: span.joints,
     totalKg: 12,
-    rig: { couplings: span.couplings },
   });
+  return { ...assembly, bends: span.bends };
 };
 
 test("lays a rigid span as one rod", () => {

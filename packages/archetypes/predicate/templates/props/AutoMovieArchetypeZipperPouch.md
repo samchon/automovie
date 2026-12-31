@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeZipperPouch.ts#AutoMovieArchetypeZipperPouch.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates to `src/internal/templates/zipper-pouch/container-parts/declareZipperPouchPart.ts#declareZipperPouchPart`, passing `params` unchanged. The public template and its reachable helper closure under `src/internal/templates/zipper-pouch/` import only `@automovie/interface`, public primitives (`AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`), public template `AutoMovieArchetypeShell`, and own helpers. `declareZipperPouchPart` merges authored `fixed` and top-level overrides (top-level winning, with `fixed.mass` used when `kg` is absent) onto `ZIPPER_POUCH_SIZE` and reads `ZIPPER_POUCH_LIPS`, builds the fabric shell with `sewnWalls` over `openBoxPieces` (forwarding optional `sheet` yielding declarations), adds seams, stops, sliding `zipper` carriage with `slider` and `tab`, a counted `pair` group over `ZIPPER_POUCH_LIPS` declaring `frontLip{pair}`/`backLip{pair}` follower hinges driven by `passing` couplings against `slider`, applies `dressPieces`, and exposes `boxSites`, `thumb`, `index`, and `brace` through `declareObjectPart`. Symbolic coordinates use `scaled`, `sum`, `difference`, and `quotient` over `AutoMovieArchetypeMeasure`. Geometry, cloth seams, slider-coupled parting motion, mass allocation, detail meshing, and findings belong to the compiler, geometry, kinematics, and physics owners without local solving or stores.
+
+- satisfied: true

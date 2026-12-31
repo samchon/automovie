@@ -1,3 +1,6 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { fitHumanPigment } from "./fitHumanPigment";
+import { measureHumanSkinLab } from "./measureHumanSkinLab";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -56,4 +59,58 @@ test("every admitted corner stays inside the linear sRGB gamut", (): void => {
         assert.equal(value.clipped, 0);
         for (const channel of value.rgb) assert.ok(channel > 0 && channel < 1);
       }
+});
+
+test("Remove repeated spectral solves from clipped skin pigment grids", (): void => {
+  const log = AutoMovieGeometryMath.log(320);
+  for (const count of [16, 32]) {
+    for (let index = 0; index < count; ++index) {
+      const share = index / count;
+      const lab: [number, number, number] = index % 3 === 0 ? [140, 0, 0]
+        : index % 3 === 1 ? [-20, 0, 0]
+        : measureHumanSkinLab(humanSkinReflectance(0.1, share, 0.01).rgb);
+      let solves = 0;
+      const measured = new Proxy(lab, {
+        get(values, key) {
+          if (key === "0") ++solves;
+          return Reflect.get(values, key);
+        },
+      });
+      const answer = fitHumanPigment(measured, share, 0);
+      let best = { melanin: 0, haemoglobin: 0.001, residual: Infinity };
+      let u = 0.5;
+      let v = 0.5;
+      let limit = 0;
+      for (let reach = 0.5; ; reach /= 2) {
+        const x = u;
+        const y = v;
+        let worst = 0;
+        const pairs = new Set<string>();
+        for (let i = -3; i <= 3; ++i)
+          for (let j = -3; j <= 3; ++j) {
+            const a = Math.max(0, Math.min(1, x + reach * i / 3));
+            const b = Math.max(0, Math.min(1, y + reach * j / 3));
+            pairs.add(a + "/" + b);
+            const melanin = 0.5 * a * a;
+            const haemoglobin = 0.001 * AutoMovieGeometryMath.exp(b * log);
+            const sample = measureHumanSkinLab(humanSkinReflectance(melanin, share, haemoglobin).rgb);
+            const residual = AutoMovieGeometryMath.hypot(sample[0] - lab[0], sample[1] - lab[1], sample[2] - lab[2]);
+            worst = Math.max(worst, residual);
+            if (residual < best.residual) {
+              best = { melanin, haemoglobin, residual };
+              u = a;
+              v = b;
+            }
+          }
+        const fresh = pairs.size - Number(reach !== 0.5);
+        if (reach < 0.5 && (x === 0 || x === 1) && (y === 0 || y === 1)) assert.ok(fresh <= 15);
+        limit += fresh;
+        if (worst - best.residual <= 0.02) break;
+        assert.ok(reach > Number.EPSILON);
+      }
+      assert.deepEqual(answer, best);
+      assert.equal(solves, limit);
+      if (lab[0] > 100) assert.ok(answer.residual > 0);
+    }
+  }
 });

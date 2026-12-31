@@ -13,12 +13,14 @@ export interface IBearing {
   /** Cosine and sine of the half angle of the friction cone. */
   readonly cosine: number;
   readonly sine: number;
+  readonly cosineSq?: number;
 
   /**
    * What the contact can give: the friction cone, or without a limit on its
    * pull both ways along the normal, or with friction any force.
    */
   readonly reach: "cone" | "line" | "space";
+  readonly reachKind?: 0 | 1 | 2;
 
   /** Finite pull, newtons, by which the cone is moved. */
   readonly pull: number;

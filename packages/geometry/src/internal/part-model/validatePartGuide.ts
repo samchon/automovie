@@ -45,8 +45,16 @@ export function validatePartGuide(
   }
   const from: IAutoMovieVector3 = portA.restFrame.translation;
   const to: IAutoMovieVector3 = portB.restFrame.translation;
-  const near: number = weldDistance(Math.max(1, gap, length(from), length(to)));
-  const steps: readonly IGuideStep[] = foldGuideSteps(readSteps(), from, to, near);
+  const rawSteps: readonly IGuideStep[] = readSteps();
+  let reach: number = Math.max(gap, length(from), length(to));
+  for (const step of rawSteps) {
+    reach = Math.max(reach, length(step.origin));
+    if (!step.turns) {
+      reach = Math.max(reach, Math.abs(step.range[0]), Math.abs(step.range[1]));
+    }
+  }
+  const near: number = reach > 0 ? weldDistance(reach) : 0;
+  const steps: readonly IGuideStep[] = foldGuideSteps(rawSteps, from, to, near);
   const { greatest, bound, settled, poses }: IGuideSeparation =
     measureGuideSeparation(steps, from, to, gap + near);
   if (greatest > gap + near)

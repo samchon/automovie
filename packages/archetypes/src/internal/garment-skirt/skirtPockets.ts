@@ -1,12 +1,12 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
-import { slantedBag } from "../garment-pattern/slantedBag";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 /**
- * The mouth of one quarter's pocket, by the shares of `mouths`, and the corners of its bag.
- * They read the points of `skirtPoints`.
+ * The mouth of one quarter's pocket and the corners of its bag read the points of
+ * `skirtPoints`. A front uses the two figures `pocket.start` and `pocket.bag`.
+ * A back uses `pocket.inner`, `pocket.outer` and the signed share `pocket.drop`.
+ * The skirt declares only the figures for the selected faces.
  *
  * Whatever a mouth or its bag keeps clear of, it keeps the seam allowance from it, or
  * `mouths.clear` where that is wider.
@@ -25,20 +25,18 @@ import { slantedBag } from "../garment-pattern/slantedBag";
  * hem where the bag would reach farther down.
  */
 export function skirtPockets(
-  { allowances: { seam, waist } }: Pick<Skirt.IBlockDraft, "allowances">,
-  mouths: Trousers.IMouths,
   depth: number,
   face: "front" | "back",
   side: "left" | "right",
 ): readonly Construction[] {
   const sign: 1 | -1 = (face === "front") === (side === "left") ? 1 : -1;
-  const clear: number = Math.max(seam, mouths.clear);
-  const across = (times: number): Coordinate => ({
+  const across = (times: string): Coordinate => ({
     at: 0,
     of: [{ measure: "x", from: "centre", to: `${side}.waist`, times }],
   });
-  const read = (measure: "x" | "y", to: string, at: number): Coordinate => ({
+  const read = (measure: "x" | "y", to: string, at: number, clearance: number = 0): Coordinate => ({
     at,
+    ...(clearance && { plus: { "pocket.clear": clearance } }),
     of: [{ measure, from: { x: 0, y: 0 }, to: `${side}.${to}`, times: 1 }],
   });
   const darted = (positive: boolean): IAutoMovieGarmentDeclaration.IPresence => ({
@@ -63,16 +61,15 @@ export function skirtPockets(
           id: `${side}.${id}Sewn`,
           point: corner,
           axis: "y",
-          minimum: read("y", `${id}Hem`, clear),
+          minimum: read("y", `${id}Hem`, 0, 1),
         },
       ];
     },
   );
   if (face === "front") {
-    const { side: from, bag } = mouths.front;
     const level: Coordinate = {
-      at: -Math.max(waist, mouths.clear),
-      plus: { [`${face}.rise`]: 1 },
+      at: 0,
+      plus: { [`${face}.rise`]: 1, "pocket.top": -1 },
     };
     // A place on that level, kept so many clearances outside a dart.
     const beside = (
@@ -80,7 +77,7 @@ export function skirtPockets(
       x: Coordinate,
       times: number,
     ): readonly Construction[] => {
-      const dart: Coordinate = read("x", "dartMouthOut", sign * times * clear);
+      const dart: Coordinate = read("x", "dartMouthOut", 0, sign === 1 ? times : -times);
       return [
         { type: "point", id: `${side}.${id}`, when: darted(false), x, y: level },
         {
@@ -94,13 +91,13 @@ export function skirtPockets(
       ];
     };
     return [
-      ...beside("pocketTop", across(1 - from), 2),
+      ...beside("pocketTop", across("pocket.start"), 2),
       {
         type: "shift",
         id: `${side}.pocketEndRaw`,
         from: `${side}.seat`,
         degrees: sign === 1 ? 180 : 0,
-        length: clear,
+        length: { at: 0, plus: { "pocket.clear": 1 } },
       },
       // Keep the lower outer corner outside the upper mouth corner so an out-of-bounds
       // mouth dropped by `leaveOpenings` never turns its bag into a self-crossing bowtie.
@@ -113,12 +110,17 @@ export function skirtPockets(
           ? { minimum: read("x", "pocketTop", 0) }
           : { maximum: read("x", "pocketTop", 0) }),
       },
-      ...beside("pocketBag", across((1 - from) * (1 - bag)), 1),
-      ...slantedBag(`${side}.`, depth, sign * clear),
+      ...beside("pocketBag", across("pocket.bag"), 1),
+      ...AutoMovieArchetypeGarment.slantedBag({
+        prefix: `${side}.`,
+        depth,
+        sign,
+        clear: { at: 0, plus: { "pocket.clear": 1 } },
+      }),
       ...sewn,
     ];
   }
-  const { centre, below, width } = mouths.back;
+  // The signed drop multiplies this quarter's finished width.
   const level: Coordinate = {
     at: 0,
     plus: { [`${face}.rise`]: 1 },
@@ -127,13 +129,13 @@ export function skirtPockets(
         measure: "distance",
         from: "centre",
         to: `${side}.waist`,
-        times: -below,
+        times: "pocket.drop",
       },
     ],
   };
-  const corners: readonly (readonly [string, number])[] = [
-    ["pocketOuter", centre + width / 2],
-    ["pocketInner", centre - width / 2],
+  const corners: readonly (readonly [string, string])[] = [
+    ["pocketOuter", "pocket.outer"],
+    ["pocketInner", "pocket.inner"],
   ];
   return [...corners.flatMap(([id, share]): Construction[] => {
     const place = { x: across(share), y: level };
@@ -145,7 +147,7 @@ export function skirtPockets(
         when: darted(true),
         point: place,
         axis: "y",
-        maximum: read("y", "dartTip", -clear),
+        maximum: read("y", "dartTip", 0, -1),
       },
       {
         type: "shift",

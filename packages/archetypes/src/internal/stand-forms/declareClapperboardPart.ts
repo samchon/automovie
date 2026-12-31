@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import type { AutoMovieArchetypeProductionGear } from "../models/props/instrument/AutoMovieArchetypeProductionGear";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sweptSkin } from "../device-forms/sweptSkin";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -42,45 +42,46 @@ export function declareClapperboardPart(
     boxPiece([width, stickHeight, thickness], { matter: "wood", bevel, at: [0, y, 0], on });
 
   /** The pale stripes of one stick, which lean one way on the lower and the other on the upper. */
-  const stripes = (
-    name: string,
-    y: Measure,
-    lean: 1 | -1,
-    on?: string,
-  ): Record<string, IObjectPart.IPiece> =>
-    Object.fromEntries(
-      Array.from({ length: sticks.stripes }, (_, index) => {
-        const deep: Measure = times(sticks.proud, thickness);
-        const outline = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(
-          ([right, up]) =>
-            [
-              times((right / 2) * sticks.stripe + lean * up * sticks.lean, width),
-              times(up * (0.5 - sticks.bare), stickHeight),
-            ] as const,
-        );
-        const stripe: IObjectPart.IPiece = {
-          ...boxPiece(
-            [times(sticks.stripe, width), times(1 - 2 * sticks.bare, stickHeight), deep],
-            {
-              matter: "plastic",
-              drawn: true,
-              at: [times((2 * index - sticks.stripes + 1) * sticks.stripe, width), y, 0],
-              on,
-            },
-          ),
-          drawing: sweptSkin("z", [
-            { at: times(-0.5, deep), outline },
-            { at: times(0.5, deep), outline },
-          ]),
-        };
-        return [`${name}${index}`, stripe];
-      }),
+  const stripe = (y: Measure, lean: 1 | -1, on?: string): IObjectPart.IPiece => {
+    const deep: Measure = times(sticks.proud, thickness);
+    const outline = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(
+      ([right, up]) =>
+        [
+          times(plus(times(times(0.5, right), sticks.stripe), times(times(lean, up), sticks.lean)), width),
+          times(times(up, less(0.5, sticks.bare)), stickHeight),
+        ] as const,
     );
+    return {
+      ...boxPiece(
+        [times(sticks.stripe, width), times(less(1, times(2, sticks.bare)), stickHeight), deep],
+        {
+          matter: "plastic",
+          drawn: true,
+          at: [times(times(plus(less(times(2, { dimension: "{stripe}" }), sticks.stripes), 1), sticks.stripe), width), y, 0],
+          on,
+        },
+      ),
+      drawing: sweptSkin("z", [
+        { at: times(-0.5, deep), outline },
+        { at: times(0.5, deep), outline },
+      ]),
+    };
+  };
   const bolt: IObjectPart.IPlaced = {
     at: [times(-0.5, width), lowerTop, 0],
     turn: OBJECT_TURNS.Y_TO_POS_Z,
   };
   return declareObjectPart({
+    groups: [{
+      count: { name: "stripes", value: sticks.stripes, least: 0, reason: "A stick can be plain." },
+      index: "stripe",
+      each: {
+        pieces: {
+          "lowerStripe{stripe}": stripe(stickY[0], 1),
+          "clapStripe{stripe}": stripe(stickY[1], -1, "hinge"),
+        },
+      },
+    }],
     kg,
     pieces: dressPieces(
       {
@@ -92,9 +93,7 @@ export function declareClapperboardPart(
         }),
         lowerStick: stick(stickY[0]),
         clapStick: stick(stickY[1], "hinge"),
-        ...stripes("lowerStripe", stickY[0], 1),
-        ...stripes("clapStripe", stickY[1], -1, "hinge"),
-        hingeBolt: rodPiece(times(sticks.bolt / 2, stickHeight), times(sticks.boltLength, thickness), {
+        hingeBolt: rodPiece(times(times(0.5, sticks.bolt), stickHeight), times(sticks.boltLength, thickness), {
           matter: "steel",
           ...bolt,
         }),

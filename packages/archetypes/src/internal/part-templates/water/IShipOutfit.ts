@@ -1,9 +1,14 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 
 /** One outfit of a ship, such as its rowers' benches with their oars, or its masts with their sails. */
 export interface IShipOutfit {
+  /** Fittings repeated by the compiler in the ship's frame. */
+  readonly groups?: readonly IAutoMoviePartAssembly.IGroup[];
+
   /** What is fixed to the hull. */
   readonly solids: Readonly<Record<string, IPartSolid>>;
 

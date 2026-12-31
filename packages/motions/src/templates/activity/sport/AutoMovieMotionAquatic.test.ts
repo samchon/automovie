@@ -6,10 +6,14 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { findStatement } from "../../../internal/test/staging/findStatement";
+import { numberOf } from "../../../internal/test/staging/numberOf";
+import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { rateAt } from "../../../internal/test/staging/rateAt";
 import { AutoMovieMotionAquatic } from "./AutoMovieMotionAquatic";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
@@ -67,7 +71,7 @@ describe("A body that swims", (): void => {
       bodies: [placeReacher({ id: "arm", length: 0.3, at: { x: 2, y: 0, z: 0 } }), placeBox({ id: "trunk", half: { x: 0.2, y: 0.1, z: 0.5 }, mass: 30, at: { x: 0, y: 1, z: 0 } })],
       statements: [AutoMovieMotionAquatic.swim({
         id: "swims", from: STAGE_START,
-        strokes: { period: { least: 1, most: 1 }, count: 2, parts: [{ id: "arm", phase: 0, positions: [], contacts: [], joints: [{ body: "arm", pace: { type: "keyed" }, keys: [turn(0, 0), turn(0.5, 40), turn(1, 0)] }] }] },
+        strokes: { period: { least: 1, most: 1 }, count: 2, parts: [{ id: "arm", phase: 0, overlap: 0, positions: [], contacts: [], joints: [{ body: "arm", pace: { type: "keyed" }, keys: [turn(0, 0), turn(0.5, 40), turn(1, 0)] }] }] },
         carrier: {
           pace: { type: "even", ramp: 0.2 },
           course: { type: "points", frame: onPart("trunk"), in: { type: "world" }, points: [{ place: { x: 0, y: 1, z: 2 } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
@@ -96,7 +100,7 @@ describe("A body that swims", (): void => {
           period: { least: 1, most: 1 }, count: 2,
           parts: [
             {
-              id: "catch", phase: 0, positions: [], joints: [],
+              id: "catch", phase: 0, overlap: 0, positions: [], joints: [],
               contacts: [{
                 a: onPart("table", "top"), b: onPart("arm", "tip"), from: 0.4, to: 0.6, sets: 1,
                 begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 },
@@ -104,7 +108,7 @@ describe("A body that swims", (): void => {
               }],
             },
             {
-              id: "reach", phase: 0, contacts: [], joints: [],
+              id: "reach", phase: 0, overlap: 0, contacts: [], joints: [],
               positions: [{ name: "pull", share: 0.5, root: null, named: [], bends: [{ coordinate: { body: "other", of: "bend" }, value: -35 }] }],
             },
           ],
@@ -125,6 +129,74 @@ describe("A body that swims", (): void => {
 });
 
 describe("A body that treads water", (): void => {
+  test.each([8, 16])("a joint without sines has no wave and holds its mean through one pass over %i cycles", (cycles) => {
+    for (const period of [0.5, 0.75, 0.5]) {
+      const act = AutoMovieMotionAquatic.treadWater({
+        id: "treads", from: STAGE_START, body: "swimmer", cycles, ramp: 0.3, period,
+        stays: { frame: onPart("swimmer"), in: { type: "world" }, place: ORIGIN, spread: { distance: 0.01, angle: 5 } },
+        limbs: [{ id: "leg", phase: 0, joints: [{ of: "left-kneeFlexion", sign: -1, curve: { mean: 22, sines: [] } }] }],
+      });
+      const second = secondsOf(act);
+      for (const name of ["begin", "way/holds/begin"]) assert.equal(second(name), 0);
+      for (const name of ["end", "way/holds/end"]) assert.equal(second(name), cycles * period);
+      const holds = findStatement(act, "way/holds", "group");
+      assert.deepEqual(holds.statements.map(({ id }) => id), ["begin", "end", "way"]);
+      const pass = findStatement(act, "way/holds/way/pass", "cycle");
+      assert.deepEqual(pass.until, { type: "passes", count: 1 });
+      assert.deepEqual([pass.period.least, pass.period.most].map(numberOf), [cycles * period, cycles * period]);
+      assert.equal(pass.members.length, 1);
+      const [means, ...others] = pass.members[0]!.statements;
+      assert.ok(means?.type === "base" && others.length === 0);
+      assert.equal(means.body, "swimmer");
+      assert.equal(means.ramp, 0.3);
+      assert.deepEqual(means.keys.map(({ at, values }) => {
+        assert.ok(at.type === "edge" && at.statement === "@Posture/pass");
+        return [at.side, values.map(({ of, value }) => [of, numberOf(value)])];
+      }), [["begin", [["left-kneeFlexion", -22]]], ["end", [["left-kneeFlexion", -22]]]]);
+      assert.deepEqual(findStatement(act, "way", "group").statements.map(({ id }) => id), ["holds", "stays"]);
+    }
+  });
+
+  test("a drawn mean is one value at both edges of the pass that holds it", () => {
+    const mean = { type: "drawn", law: "even", per: "occurrence", mean: 22, deviation: 3 } as const;
+    const act = AutoMovieMotionAquatic.treadWater({
+      id: "treads", from: STAGE_START, body: "swimmer", cycles: 8, ramp: 0.3, period: 0.5,
+      stays: { frame: onPart("swimmer"), in: { type: "world" }, place: ORIGIN, spread: { distance: 0.01, angle: 5 } },
+      limbs: [{ id: "leg", phase: 0, joints: [
+        { of: "left-kneeFlexion", sign: 1, curve: { mean, sines: [] } }, { of: "right-kneeFlexion", sign: -1, curve: { mean, sines: [] } },
+      ] }],
+    });
+    const [means] = findStatement(act, "way/holds/way/pass", "cycle").members[0]!.statements;
+    assert.ok(means?.type === "base");
+    const [first, last] = means.keys.map(({ values }) => values);
+    assert.deepEqual(first, last);
+    // Each joint draws for itself, and its own name gives both keys the same draw.
+    const names = first!.map(({ value }) => {
+      const read = typeof value === "object" && value.type === "sum" ? value.terms[0]!.value : value;
+      assert.ok(typeof read === "object" && read.type === "shared");
+      assert.deepEqual(read.number, mean);
+      return read.id;
+    });
+    assert.equal(new Set(names).size, 2);
+  });
+
+  test("a drawn tread clock holds one mean between both named edges", () => {
+    const played = playActs({
+      seconds: 5, bodies: [placeSwimmer(1.52)],
+      statements: [AutoMovieMotionAquatic.treadWater({
+        id: "treads", from: STAGE_START, body: "swimmer", cycles: 8, ramp: 0.25,
+        period: { type: "drawn", law: "even", key: "kick", per: "body", seed: 17, mean: 0.5, deviation: 0.05 },
+        stays: { frame: onPart("swimmer"), in: { type: "world" }, place: ORIGIN, spread: { distance: 0.01, angle: 5 } },
+        limbs: [{ id: "leg", phase: 0, joints: [{ of: "left-kneeFlexion", sign: -1, curve: { mean: 22, sines: [] } }] }],
+      })],
+    });
+    const end = played.second("treads/end");
+    assert.ok(end >= 3.6 && end <= 4.4);
+    assert.equal(played.second("treads/way/holds/begin"), played.second("treads/begin"));
+    assert.equal(played.second("treads/way/holds/end"), end);
+    for (const t of [0.25, end / 2, end - 0.25]) assertNear(played.value("swimmer", "left-kneeFlexion", t), -22, "held mean", 0.5);
+  });
+
   test("the cycle is the measured one at the measured stature and grows with the root of the stature", (): void => {
     // Gomes et al. 2014: 0.52 s at 1.52 m. Four times the length swings twice as slowly.
     assertNear(tread(1.52).second("treads/end"), 5 * 0.52, "measured stature", 0.002);
@@ -162,5 +234,11 @@ describe("A body that treads water", (): void => {
     assertNear(start, 0, "starts at rest", 0.5);
     assert.ok(mid > start + 2 && mid < steady - 2, `ramp grows between start (${start}), mid (${mid}), steady (${steady})`);
     assertNear(steady, 25, "reaches steady mean after ramp", 1);
+    // The waves are whole at 0.3 s, and no joint jumps or changes its speed at once there.
+    for (const joint of ["left-kneeFlexion", "right-kneeFlexion", "left-hipTwist", "leftArm-shoulderAbduction", "rightArm-shoulderAbduction"]) {
+      const [before, behind] = (["left", "right"] as const).map((side) => [played.value("swimmer", joint, 0.3, undefined, side), rateAt(played, "swimmer", joint, 0.3, side)]);
+      assertNear(before![0]!, behind![0]!, `${joint} as the waves are whole`, 1e-6);
+      assertNear(before![1]!, behind![1]!, `rate of ${joint} as the waves are whole`, 0.5);
+    }
   });
 });

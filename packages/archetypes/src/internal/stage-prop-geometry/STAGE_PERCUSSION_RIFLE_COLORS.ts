@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import type { AutoMovieArchetypeStagePercussionRifle } from "../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 
 /** Authored colors of a percussion rifle, which its author may replace. */
 export const STAGE_PERCUSSION_RIFLE_COLORS: Readonly<

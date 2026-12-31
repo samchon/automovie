@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 
 /** What a bag has besides its body. */
 export interface IBagFittings {

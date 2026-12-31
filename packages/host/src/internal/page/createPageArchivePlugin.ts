@@ -1,8 +1,10 @@
 import {
   AutoMovieCompiler,
+  type IAutoMovieCompilerJobRequest,
   type IAutoMovieCompilerStorage,
 } from "@automovie/compiler";
 import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import {
@@ -17,8 +19,10 @@ import {
 } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
-import { pipeline } from "node:stream/promises";
+import { finished, pipeline } from "node:stream/promises";
+import { types } from "node:util";
 
+import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import type { IProductionLayout } from "../production/layout/IProductionLayout";
@@ -41,9 +45,11 @@ import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 import { abortedPageArchivePreparation } from "./abortedPageArchivePreparation";
 import { createBundleStore } from "./createBundleStore";
 import { createCompilerStorage } from "./createCompilerStorage";
+import { createPageArchiveAdmission } from "./createPageArchiveAdmission";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
 import { createPageArchiveQueue } from "./createPageArchiveQueue";
 import { createPageArchiveTrimmer } from "./createPageArchiveTrimmer";
+import { createResolvedArchiveDelivery } from "./createResolvedArchiveDelivery";
 import { describePageArchiveFailure } from "./describePageArchiveFailure";
 import { isPageArchiveProducer } from "./isPageArchiveProducer";
 import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
@@ -51,8 +57,10 @@ import { publishPageArchive } from "./publishPageArchive";
 import { readPageArchiveLimit } from "./readPageArchiveLimit";
 import { readPageArchiveProgram } from "./readPageArchiveProgram";
 import { resolvePageArchive } from "./resolvePageArchive";
+import { resolvePrepareEsbuild } from "./resolvePrepareEsbuild";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 import { runResolvedArchive } from "./runResolvedArchive";
+import { streamPageArchive } from "./streamPageArchive";
 import { trimCacheFolder } from "./trimCacheFolder";
 import { verifyPageArchive } from "./verifyPageArchive";
 
@@ -81,15 +89,38 @@ export function createPageArchivePlugin(
   options?: IPageArchivePluginOptions,
 ): IPageArchivePlugin {
   const resolvedRoot: string = path.resolve(root);
+  let realRoot: string | undefined;
   const host: string = `127.0.0.1:${port}`;
   const trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
     resolvedRoot,
     readPageArchiveLimit(resolvedRoot),
   );
-  const storage: IAutoMovieCompilerStorage = createCompilerStorage(
-    resolvedRoot,
-    trimmer,
-  );
+  const shutdown = new AbortController();
+  const signal = shutdown.signal;
+  // Closing the compiler can settle an HTTP caller before its child,
+  // verifier or storage operation releases the last borrowed resource.
+  const running = new Set<Promise<unknown>>();
+  async function own<T>(start: () => Promise<T>): Promise<T> {
+    signal.throwIfAborted();
+    const result = start();
+    running.add(result);
+    try {
+      return await result;
+    } finally {
+      running.delete(result);
+    }
+  }
+  // Keep a single storage identity for joining jobs. Reads and conditional
+  // writes inherit the dispatcher's trial even after the HTTP caller leaves.
+  const trials = options?.beginTrial
+    ? new AsyncLocalStorage<IAutoMovieCompilerJobRequest.ITrial>()
+    : undefined;
+  const objects = createCompilerStorage(resolvedRoot, trimmer, signal, trials);
+  const storage: IAutoMovieCompilerStorage = {
+    read: (address) => own(() => objects.read(address)),
+    readBounded: (address, options) => own(() => objects.readBounded!(address, options)),
+    store: (request) => own(() => objects.store(request)),
+  };
   let compiler: AutoMovieCompiler | undefined;
   const archives = options?.archives;
   const sdkIdentity = options?.sdkIdentity ??
@@ -115,8 +146,12 @@ export function createPageArchivePlugin(
     folder: stagesFolder,
     wrote: (bytes: number): void => void stageTrimmer.stored(bytes),
   };
-  const shutdown: AbortController = new AbortController();
-  const signal: AbortSignal = shutdown.signal;
+  const acquire = createPageArchiveAdmission(signal);
+  // A preparation keeps its parsed input while it waits for output space.
+  // Never make it compete with its own output for the last reservation.
+  const acquireInput = createPageArchiveAdmission(signal);
+  const deliver = createResolvedArchiveDelivery(acquire, signal);
+  const writing: Set<ServerResponse> = new Set();
   const stderr: ((chunk: string) => void) | undefined = options?.stderr;
   const onPrepare: ((request: IPageArchiveRequest) => void) | undefined =
     options?.onPrepare;
@@ -132,7 +167,7 @@ export function createPageArchivePlugin(
     );
     const pending: Promise<string> = mkdir(programsFolder, { recursive: true })
       .then(async (): Promise<string> => {
-        await writeFile(file, script);
+        await writeFile(file, script, { signal });
         writtenScripts.add(file);
         return file;
       })
@@ -153,6 +188,7 @@ export function createPageArchivePlugin(
     if (!bundle.success) return bundle;
     if (signal.aborted) return abortedPageArchivePreparation();
     const scriptFile: string = await prepareScriptFile(identity, bundle.script);
+    if (signal.aborted) return abortedPageArchivePreparation();
     return runPageArchivePreparation({
       root: bundle.root,
       entry: request.entry,
@@ -184,6 +220,29 @@ export function createPageArchivePlugin(
   const active: Map<IncomingMessage, Promise<void>> = new Map();
   const holds: IPageArchiveHolds = createPageArchiveHolds(resolvedRoot);
 
+  // A replacement rebuilds the program, but the server still owns the same
+  // installation. A failed resolution must not poison a later preparation.
+  const installations = new Map<string, ReturnType<typeof resolvePrepareEsbuild>>();
+  function resolveBuild(root: string, entry: string): ReturnType<typeof resolvePrepareEsbuild> {
+    const known = installations.get(entry);
+    if (known) return known;
+    const pending = resolvePrepareEsbuild(root, entry);
+    installations.set(entry, pending);
+    const forget = (): void => {
+      if (installations.get(entry) === pending) installations.delete(entry);
+    };
+    void (async (): Promise<void> => {
+      let result: Awaited<typeof pending>;
+      try {
+        result = await pending;
+      } catch {
+        forget();
+        return;
+      }
+      if (!result.success) forget();
+    })();
+    return pending;
+  }
   /** Bundle an entry as its sources stand now, or anew for a replacement. */
   async function programOf(
     entry: string,
@@ -196,6 +255,7 @@ export function createPageArchivePlugin(
       sdk,
       bundles.open(sdk, replace),
       replace,
+      resolveBuild,
     );
   }
 
@@ -247,14 +307,32 @@ export function createPageArchivePlugin(
     active.set(req, task);
   }
 
-  async function close(): Promise<void> {
+  let closing: Promise<void> | undefined;
+  function close(): Promise<void> {
+    return (closing ??= drain());
+  }
+
+  async function drain(): Promise<void> {
     // An interrupted client cannot cancel a shared run. Only the server owns it.
+    const failures: unknown[] = [];
+    function finish(release: () => void): void {
+      try {
+        release();
+      } catch (cause) {
+        failures.push(cause);
+      }
+    }
     shutdown.abort();
-    compiler?.close();
-    for (const req of active.keys()) if (!req.complete) req.destroy();
-    await Promise.all(active.values());
-    await Promise.all([
-      trimmer.close(),
+    finish(() => compiler?.close());
+    for (const response of writing) finish(() => response.destroy());
+    for (const req of active.keys()) if (!req.complete) finish(() => req.destroy());
+    for (const result of await Promise.allSettled(active.values()))
+      if (result.status === "rejected") failures.push(result.reason);
+    await Promise.allSettled(running);
+    finish(() => trials?.disable());
+    const results = await Promise.allSettled([
+      // The last trim must still see the archives this server holds.
+      trimmer.close().finally(() => holds.release()),
       stageTrimmer.close(),
       ...[...writtenScripts].map(
         (file: string): Promise<void> => rm(file, { force: true }),
@@ -262,10 +340,24 @@ export function createPageArchivePlugin(
     ]);
     writtenScripts.clear();
     scriptFiles.clear();
+    finish(() => bundles.close());
+    installations.clear();
+    for (const result of results)
+      if (result.status === "rejected") failures.push(result.reason);
+    if (failures.length === 1) throw failures[0];
+    if (failures.length)
+      throw new AggregateError(failures, "Archive server shutdown failed.", { cause: failures[0] });
+  }
+
+  /** Keep the backing bytes reserved until Node has flushed or lost this response. */
+  async function send(res: ServerResponse, bytes: Uint8Array | string): Promise<void> {
+    if (res.destroyed) return;
+    writing.add(res);
     try {
-      await holds.release();
+      res.end(bytes);
+      await finished(res, { cleanup: true });
     } finally {
-      bundles.close();
+      writing.delete(res);
     }
   }
 
@@ -298,45 +390,61 @@ export function createPageArchivePlugin(
     );
     if (req.method === "GET" || req.method === "PUT") await holds.hold(file);
     if (req.method === "GET") {
-      const held: Uint8Array | undefined = archives?.read(file);
-      if (held !== undefined) {
-        res.setHeader("Content-Type", "application/octet-stream");
-        res.setHeader("Content-Length", held.byteLength);
-        res.end(held);
-        return;
-      }
-      // Measure and stream the same file even if another page replaces it.
-      const fill = archives?.beginFill(file);
-      let entry: FileHandle;
+      const size = archives && (archives.read(file)?.byteLength ?? (await stat(file)).size);
+      const cacheable = size !== undefined && acceptablePageArchiveSize(size) &&
+        archives?.fits(file, size);
+      const chunk = Math.min(64 * 1024, PAGE_ARCHIVE_BYTES);
+      const reserved = cacheable ? size : chunk;
+      const release = await acquire(reserved);
       try {
-        entry = await open(file, "r");
-      } catch (error: unknown) {
-        if ((error as NodeJS.ErrnoException).code === "EISDIR") {
-          refuseSize(res);
+        signal.throwIfAborted();
+        if (res.destroyed) return;
+        const bytes = cacheable && await archives?.fill(file, size, async () => {
+          const entry = await open(file, "r");
+          try {
+            const info = await entry.stat();
+            if (!info.isFile() || info.size !== size) return undefined;
+            signal.throwIfAborted();
+            const buffer = Buffer.allocUnsafeSlow(size);
+            let offset: number = 0;
+            while (offset < size) {
+              const { bytesRead } = await entry.read(buffer, offset, size - offset, offset);
+              signal.throwIfAborted();
+              if (bytesRead === 0) throw new Error("Truncated archive");
+              offset += bytesRead;
+            }
+            return buffer;
+          } finally {
+            await entry.close();
+          }
+        });
+        signal.throwIfAborted();
+        if (res.destroyed) return;
+        if (bytes) {
+          res.setHeader("Content-Type", "application/octet-stream");
+          res.setHeader("Content-Length", bytes.byteLength);
+          await send(res, bytes);
           return;
         }
+        // Measure and stream the same file, even after a concurrent replacement.
+        const entry: FileHandle = await open(file, "r");
+        try {
+          const info = await entry.stat();
+          if (!info.isFile() || !acceptablePageArchiveSize(info.size))
+            return refuseSize(res);
+          res.setHeader("Content-Type", "application/octet-stream");
+          res.setHeader("Content-Length", info.size);
+          writing.add(res);
+          await streamPageArchive(entry, info.size, res, Math.min(chunk, reserved), signal);
+        } finally {
+          writing.delete(res);
+          await entry.close();
+        }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "EISDIR") return refuseSize(res);
         throw error;
-      }
-      try {
-        const info = await entry.stat();
-        const size: number = info.size;
-        if (!info.isFile() || !acceptablePageArchiveSize(size)) {
-          refuseSize(res);
-          return;
-        }
-        res.setHeader("Content-Type", "application/octet-stream");
-        res.setHeader("Content-Length", size);
-        if (fill === undefined)
-          await pipeline(entry.createReadStream(), res, { signal });
-        else {
-          // Fill the host's memory once; later pages read no disk.
-          const bytes: Buffer = await entry.readFile({ signal });
-          signal.throwIfAborted();
-          fill(bytes);
-          res.end(bytes);
-        }
       } finally {
-        await entry.close();
+        release();
       }
       return;
     }
@@ -406,7 +514,42 @@ export function createPageArchivePlugin(
       res.end();
       return;
     }
-    const text: string | null = await readBody(req, length);
+    const release = await acquireInput(length);
+    try {
+      signal.throwIfAborted();
+      if (res.destroyed) return;
+      const trial = resolved ? options?.beginTrial?.() : undefined;
+      if (!trials || !trial) return await prepareBody(req, res, resolved, producer, length);
+      const drop = trial.reserve(length, "admission");
+      try {
+        await trials.run(trial, prepareBody, req, res, resolved, producer, length);
+      } finally {
+        drop();
+        // Node reports the process high water in KiB, including prior requests.
+        trial.sample("rss", process.resourceUsage().maxRSS * 1024);
+      }
+    } finally {
+      release();
+    }
+  }
+
+  async function prepareBody(
+    req: IncomingMessage,
+    res: ServerResponse,
+    resolved: boolean,
+    producer: string,
+    length: number,
+  ): Promise<void> {
+    const trial = trials?.getStore();
+    const release = trial?.reserve(length);
+    let text: string | null;
+    try {
+      trial?.debit("traversed", length);
+      text = await readBody(req, length);
+    } finally {
+      release?.();
+    }
+    signal.throwIfAborted();
     let body: unknown;
     try {
       body = text === null ? null : JSON.parse(text);
@@ -433,23 +576,39 @@ export function createPageArchivePlugin(
         Object.keys(record).some((key: string): boolean => !RESOLVED_FIELDS.has(key))
       )
         return refuse(res, 400, "Expected a resolved preparation with its identity.");
-      const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler();
+      compiler ??= new AutoMovieCompiler({
+        brands: types,
+        // Transfer admission bounds HTTP writers. The compiler separately
+        // charges private verification copies until settlement, even after
+        // disconnect. Two overlapping copies need room for both in this cap.
+        jobs: { maximumBytes: MEMORY_BUDGET_BYTES },
+        ...(trials && { trial: () => trials.getStore() }),
+      });
+      const session: AutoMovieCompiler = compiler;
       const replace: boolean = record.replace === true;
+      // The claimed identity is checked by the child. A request with new
+      // content and an old claim must reach that check, even on a store hit.
+      const preparation = record.preparation;
+      const jobIdentity = AutoMovieCompiler.digest(preparation);
       const { identity: program, bundle }: IPageArchiveProgram =
         await programOf(RESOLVED_ARCHIVE_ENTRY, replace);
-      const result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>> =
-        await session.runJob({
+      return deliver(
+        JSON.stringify([producer, jobIdentity, program]),
+        replace,
+        () => session.runJob({
           name: producer,
-          identity: input,
+          identity: jobIdentity,
           sdkIdentity: program,
           maximumBytes: PAGE_ARCHIVE_BYTES,
+          ...(trial && { trial }),
           replace,
           storage,
           verify: (bytes: Uint8Array): Promise<string | null> =>
-            refusalOf(producer, bytes, input),
-          run: async (cancellation: AbortSignal) =>
-            runResolvedArchive(bundle, producer, record.preparation, {
+            own(() => refusalOf(producer, bytes, input)),
+          run: (cancellation: AbortSignal) => own(async () => {
+            const archive = await runResolvedArchive(bundle, producer, preparation, {
               output: layout.cache(randomUUID()),
+              ...(trial && { trial }),
               ...(bundle.success
                 ? { scriptFile: await prepareScriptFile(program, bundle.script) }
                 : {}),
@@ -457,23 +616,43 @@ export function createPageArchivePlugin(
               stages,
               timeoutMs,
               ...(stderr === undefined ? {} : { stderr }),
-            }),
-        });
-      signal.throwIfAborted();
-      if (!result.success) {
-        for (const { kind, reason } of result.errors)
-          tell(producer, { subject: input, stage: kind, error: reason });
-        res.statusCode = result.errors[0]?.kind === "result" ? 422 : 500;
-        res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify(result.errors));
-        return;
-      }
-      res.statusCode = 200;
-      res.setHeader("Content-Type", "application/octet-stream");
-      res.setHeader("Content-Length", result.value.bytes.byteLength);
-      res.setHeader("X-AutoMovie-Identity", result.value.identity);
-      res.end(result.value.bytes);
-      return;
+            });
+            if ("stage" in archive) return archive;
+            if (archive.identity !== input)
+              return { stage: "report", message: "The archive belongs to a different resolved input." };
+            // The job owns the complete request. The archive envelope and
+            // HTTP response retain the producer's verified subject identity.
+            return { identity: jobIdentity, bytes: archive.bytes };
+          }),
+        }).then((result) => {
+          // Report the run once. Each joined writer gets its own response.
+          if (!signal.aborted) {
+            for (const warning of result.warnings ?? []) {
+              const line = JSON.stringify(warning) + "\n";
+              if (stderr === undefined) process.stderr.write(line);
+              else stderr(line);
+            }
+            if (!result.success)
+              for (const { kind, reason } of result.errors)
+                tell(producer, { subject: input, stage: kind, error: reason });
+          }
+          return result;
+        }),
+        async (result) => {
+          if (res.destroyed) return;
+          if (!result.success) {
+            res.statusCode = result.errors[0]?.kind === "result" ? 422 : 500;
+            res.setHeader("Content-Type", "application/json");
+            return send(res, JSON.stringify(result.errors));
+          }
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/octet-stream");
+          res.setHeader("Content-Length", result.value.bytes.byteLength);
+          res.setHeader("X-AutoMovie-Identity", input);
+          return send(res, result.value.bytes);
+        },
+        trial,
+      );
     }
     const identity: unknown = record.identity;
     const entry: unknown = record.entry;
@@ -491,6 +670,7 @@ export function createPageArchivePlugin(
     const subject: string = record.subject || entry;
     const entryFile: string | null = await resolvePrepareEntry(
       resolvedRoot,
+      (realRoot ??= await realpath(resolvedRoot)),
       entry,
       modulePath,
     );
@@ -539,12 +719,17 @@ export function createPageArchivePlugin(
       },
     );
     const { invocation, listeners }: IPreparationProgress = active.progress;
-    if (req.headers.accept === "application/json-seq") listeners.add(res);
+    const detach = (): void => { listeners.delete(res); };
+    if (req.headers.accept === "application/json-seq" && !res.destroyed) {
+      listeners.add(res);
+      res.once("close", detach);
+    }
     let outcome: IPageArchiveOutcome | IPageArchiveStoreFailure;
     try {
       outcome = await active.promise;
     } finally {
-      listeners.delete(res);
+      res.off("close", detach);
+      detach();
     }
     signal.throwIfAborted();
     if (res.destroyed) return;
@@ -688,14 +873,16 @@ export function createPageArchivePlugin(
     req: IncomingMessage,
     maximum: number,
   ): Promise<string | null> {
-    const chunks: Buffer[] = [];
+    const bytes = Buffer.allocUnsafeSlow(maximum);
     let total: number = 0;
     for await (const chunk of req) {
-      total += (chunk as Buffer).byteLength;
-      if (total > maximum) return null;
-      chunks.push(chunk as Buffer);
+      signal.throwIfAborted();
+      const part = chunk as Buffer;
+      if (total + part.byteLength > maximum) return null;
+      bytes.set(part, total);
+      total += part.byteLength;
     }
-    return Buffer.concat(chunks).toString("utf8");
+    return total === maximum ? bytes.toString("utf8") : null;
   }
 
   return {
@@ -812,12 +999,10 @@ async function verifyContainedEntryPath(
  */
 async function resolvePrepareEntry(
   resolvedRoot: string,
+  realRoot: string,
   entry: string,
   modulePath: string | undefined,
 ): Promise<string | null> {
-  const realRoot: string = await realpath(resolvedRoot).catch(
-    (): string => resolvedRoot,
-  );
   const normalizedEntry: string = entry.replace(/\\/gu, "/");
   const fromRoot: string = path.resolve(resolvedRoot, normalizedEntry);
   if (

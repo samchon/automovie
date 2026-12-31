@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieHumanInput, IAutoMovieModelProducts, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -52,7 +52,7 @@ test("sites are measured once and then follow the links that carry them", (): vo
         z: position.z + point.z * forward.z,
       }, 1e-9));
       assert.ok(vclose(frame.normal, sole, 1e-9));
-      assert.ok(vclose(Q.rotateVector(frame.rotation, ahead), forward, 1e-9));
+      assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(frame.rotation, ahead), forward, 1e-9));
     }
   }
   assert.deepEqual(measured, names);
@@ -75,12 +75,47 @@ test("measuring a second site keeps earlier notices even on failure", () => {
   }
 });
 
+test("a missing measurement keeps the original request indices and usable results beside their notices", () => {
+  const missing = humanFinding("human.site", "reference", ["soleRight"], "a measured foot", "no right foot");
+  const partial = humanFinding("human.site", "range", ["heelLeft"], "a heel", "nearest heel");
+  const warning = { ...partial, severity: "warning" as const, reason: "short heel" };
+  const result = prepareHumanSites(["ballLeft", "soleRight", "heelLeft"], (name) => {
+    if (name === "soleRight") return { success: false, value: null, errors: [missing] };
+    if (name === "heelLeft") return { success: false, value: sites.heelLeft, errors: [partial], warnings: [warning] };
+    return { success: true, value: sites.ballLeft };
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors, [missing, partial]);
+  assert.deepEqual(result.warnings, [warning]);
+  assert.ok(result.value);
+  assert.deepEqual(result.value.sites.map(({ index }) => index), [0, 2]);
+  const left = turned(0, { x: 2, y: 1, z: 0 });
+  for (let i = 0; i < 2; ++i) {
+    const placed: ReturnType<AutoMovieHumanModel.ISites["read"]> =
+      result.value.read((bone) => bone === "leftFoot" ? left : undefined);
+    assert.ok(!placed.success);
+    assert.deepEqual(placed.errors, [missing, partial]);
+    assert.deepEqual(placed.warnings, [warning]);
+    assert.deepEqual(placed.value?.map(({ index, point }) => [index, point]), [
+      [0, { x: 2, y: 0.9, z: 0.2 }], [2, { x: 2, y: 0.9, z: -0.05 }],
+    ]);
+  }
+  const none = prepareHumanSites(["soleRight"], () => ({ success: false, value: null, errors: [missing] }));
+  assert.ok(!none.success && none.value === null);
+  assert.deepEqual(none.errors, [missing]);
+});
+
 test("each link that is absent is told", (): void => {
   const prepared = prepareHumanSites(["ballLeft", "soleRight"], (name) => ({ success: true, value: sites[name as Name] }));
   assert.ok(prepared.success);
   const none = prepared.value.read(() => undefined);
   assert.ok(!none.success);
   assert.deepEqual(none.errors.map(({ value }) => value), ["leftFoot", "rightFoot"]);
+  assert.equal(none.value, null);
+  const left = prepared.value.read((bone) => bone === "leftFoot" ? turned(0, { x: 0, y: 1, z: 0 }) : undefined);
+  assert.ok(!left.success);
+  assert.deepEqual(left.errors, [none.errors[1]]);
+  assert.deepEqual(left.value?.map(({ index, point }) => [index, point]), [[0, { x: 0, y: 0.9, z: 0.2 }]]);
 });
 
 test("the sites of a surveyed foot are read after its session is closed, and nothing is computed anew", (): void => {
@@ -106,8 +141,15 @@ test("the sites of a surveyed foot are read after its session is closed, and not
   try {
     const prepared = AutoMovieHumanModel.prepareSites(compiler.model, subject, ["ballLeft", "heelLeft"]);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    const mixed = AutoMovieHumanModel.prepareSites(compiler.model, subject, ["ballLeft", "soleRight"]);
+    assert.ok(!mixed.success && mixed.value);
     compiler.close();
     executed = 0;
+    const partial = mixed.value.read((link) => link === "leftFoot" ? turned(0, { x: 0, y: 1, z: 0 }) : undefined);
+    assert.ok(!partial.success && partial.value);
+    assert.deepEqual(partial.errors, mixed.errors);
+    assert.deepEqual(partial.value.map(({ index }) => index), [0]);
+    assert.ok(vclose(partial.value[0]!.point, { x: 0, y: 0.9, z: 0.2 }, 1e-9));
     for (const x of [2, 0, 2]) {
       const sample = prepared.value.read((link) => link === "leftFoot" ? turned(Math.PI / 2, { x, y: 1, z: 0 }) : undefined);
       if (!sample.success) assert.fail(JSON.stringify(sample.errors));
@@ -115,7 +157,7 @@ test("the sites of a surveyed foot are read after its session is closed, and not
         const { point, normal, rotation } = sample.value[index]!;
         assert.ok(vclose(point, { x: x + z, y: 0.9, z: 0 }, 1e-9));
         assert.ok(vclose(normal, sole, 1e-9));
-        assert.ok(vclose(Q.rotateVector(rotation, ahead), { x: 1, y: 0, z: 0 }, 1e-9));
+        assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(rotation, ahead), { x: 1, y: 0, z: 0 }, 1e-9));
       }
     }
     assert.equal(executed, 0);

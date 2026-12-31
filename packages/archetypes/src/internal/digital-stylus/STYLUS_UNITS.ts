@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
+import type { AutoMovieArchetypeStylus } from "../models/props/instrument/AutoMovieArchetypeStylus";
 
 /** Units of the stylus measurements. */
 export const STYLUS_UNITS: Readonly<

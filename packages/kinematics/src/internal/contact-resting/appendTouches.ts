@@ -9,10 +9,10 @@ import type {
 
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import { linkChain } from "../motion-measuring/linkChain";
-import { momentKeys } from "../staging-opening/momentKeys";
 import { addressKey } from "../staging-reading/addressKey";
 import type { IFoundTouch } from "./IFoundTouch";
 import type { ITouch } from "./ITouch";
+import { prepareTouchMoments } from "./prepareTouchMoments";
 import { touchName } from "./touchName";
 
 /**
@@ -35,7 +35,7 @@ export function appendTouches(
   found: readonly IFoundTouch[],
 ): IAppended {
   if (found.length === 0) return { staging, touches: [], seconds: [] };
-  let keys: readonly string[] | undefined;
+  let keys: ReturnType<typeof prepareTouchMoments> | undefined;
   const numbers: ReadonlyMap<string, number> = new Map(
     staging.statements.flatMap(
       ({ statement, address }, number): (readonly [string, number])[] =>
@@ -77,7 +77,7 @@ export function appendTouches(
     };
     const known: number = moment === null
       ? -1
-      : (keys ??= momentKeys(staging)).indexOf(moment);
+      : (keys ??= prepareTouchMoments(staging)).indexOf(moment);
     const id: string = address.path.at(-1)!;
     const world = { type: "world" } as const;
     const laid = {

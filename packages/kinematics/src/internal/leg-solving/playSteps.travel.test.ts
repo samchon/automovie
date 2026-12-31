@@ -192,6 +192,22 @@ describe("A coordinate between two of its keys", (): void => {
             const off: number = (curve === null ? still[0]! : evaluateStagedCurve(curve, second)[0]!) - wayOf(travel, second);
             if (Math.abs(off) > 1e-9 * travel.far) misses.push([timed.staging.bodies[body]!.id, second, off]);
           }
+        // The horizontal travel is identical. The pin's vertical slide
+        // must meet the board, even during its descent and recovery.
+        const height = (body: number, second: number): number => {
+          const piece = movement.pieces.find((one) => one.body === body &&
+            one.interval.start <= second && second <= one.interval.end)!;
+          const dip = piece.coordinates[1];
+          return dip ? evaluateStagedCurve(dip, second)[0]! : piece.still[1] ?? 0;
+        };
+        for (const second of [0.3, 0.30625, 0.3125, 0.35, 0.4, 0.42, 0.5, 0.5375, 0.54375, 0.55]) {
+          const board = height(1, second);
+          const gap = height(0, second) - board;
+          if (Math.abs(gap) > TRIAL_SETTING.tolerance.distance) misses.push(["touches", second, gap]);
+          const expected = !asked.sinks || second === 0.3 || second === 0.55
+            ? 0 : second < 0.3125 || second > 0.5375 ? -0.005 : -0.01;
+          if (Math.abs(board - expected) > TRIAL_SETTING.tolerance.distance) misses.push(["board", second, board - expected]);
+        }
         assert.deepEqual(misses, [], detail);
       });
 });

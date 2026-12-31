@@ -8,9 +8,13 @@ import type {
 } from "../compiler";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieMotionInterval } from "../motion";
-import type { IAutoMovieProductionFrameRate } from "../production";
+import type {
+  IAutoMovieAssetLedger,
+  IAutoMovieProductionFrameRate,
+} from "../production";
 import type { IAutoMovieStagedLoad } from "../staging/compiled/IAutoMovieStagedLoad";
 import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
+import type { IAutoMovieTextureClosureInput } from "../validation/IAutoMovieTextureClosureInput";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
 import type { IAutoMovieFilmCutMeasure } from "./IAutoMovieFilmCutMeasure";
@@ -43,6 +47,14 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   playId(index: number, shotId?: string): string | undefined;
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;
+  /**
+   * The production and asset records that the sequence declares. They state the
+   * digest of each project file that the pictures name. Omitted when the sequence
+   * declares none.
+   */
+  readonly ledger?: IAutoMovieAssetLedger;
+  /** Every prepared image binding of a ledger-backed edit, before frame selection. */
+  readonly textures?: IAutoMovieTextureClosureInput.IInventory;
   /**
    * Every continuity requirement that the edit meets, with what was compared for it.
    *
@@ -130,10 +142,16 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
    * Read the bodies of a layer without its picture.
    *
    * They are also given where the layer has no picture because its camera has no place.
+   *
+   * @param bodies Ids of the bodies that are read, for a caller that needs only
+   *   a few. Their holders are computed with them, and the sample holds every
+   *   other body as `absent`. An id of no body chooses nothing. Absent, every
+   *   body is read.
    */
   layerStaged(
     entryId: string,
     productionSecond: number,
+    bodies?: readonly string[],
   ): IAutoMovieResult<IAutoMovieFilmView.IStaged, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
    * Sample the selected play for a shutter exposure, independently of the live cut.

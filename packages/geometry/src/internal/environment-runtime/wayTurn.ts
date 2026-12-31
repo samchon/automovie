@@ -19,7 +19,7 @@ export function wayTurn(
   before: IAutoMovieEnvironmentPlanPoint | undefined,
   after: IAutoMovieEnvironmentPlanPoint | undefined,
   half: number,
-  { radius, landing = 0 }: { readonly radius?: number | undefined; readonly landing?: number | undefined },
+  { radius, landing = 0, width }: { readonly width?: number; readonly radius?: number | undefined; readonly landing?: number | undefined },
   tell: (field: "radius" | null, reason: string) => void,
 ): IWayTurn {
   const corner: IWayTurn = {
@@ -50,6 +50,7 @@ export function wayTurn(
     );
   }
   // Clipper2 4be46556 CPP/Clipper2Lib/src/clipper.offset.cpp:258-270: borders drawn out to their meeting.
-  const skew: number = half * across / opening;
+  // Clearance on a bend depends on both neighbours. The two mitres share only the station width.
+  const skew: number = (width === undefined ? half : width / 2) * across / opening;
   return { ...corner, skew, level: Math.max(Math.abs(skew), landing / 2) };
 }

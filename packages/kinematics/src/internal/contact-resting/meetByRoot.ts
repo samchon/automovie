@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
@@ -21,6 +21,8 @@ import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
 import { relationsRead } from "../frame-moving/relationsRead";
 import { relativeTo } from "../frame-moving/relativeTo";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { borneBodies } from "../frame-owners/borneBodies";
 import type { ITimed } from "../leg-solving/ITimed";
 
 /**
@@ -43,22 +45,28 @@ export function meetByRoot(
   body: number,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const pair = [frames[0]!, frames[1]!] as const;
+  let neededBodies: ReadonlySet<number> | undefined;
   const kept: ReturnType<typeof keptFrames> = keptFrames(
     { passes, staging, schedule, tracks },
     pair,
     second,
     "left",
-    (at, side) =>
-      at === second
-        ? { success: true, value: pose }
-        : readPose({
-            passes,
-            staging,
-            pieces,
-            bodies: staging.bodies.keys(),
-            second: at,
-            side,
-          }),
+    (at, side) => {
+      if (at === second) return { success: true, value: pose };
+      neededBodies ??= borneBodies(staging, pieces, [
+        body,
+        ...bodiesOfFrame(pair[0]),
+        ...bodiesOfFrame(pair[1]),
+      ]);
+      return readPose({
+        passes,
+        staging,
+        pieces,
+        bodies: neededBodies,
+        second: at,
+        side,
+      });
+    },
   );
   if (!kept.success) return kept;
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn(
@@ -83,7 +91,7 @@ export function meetByRoot(
       ? (statement.aim.hold ?? {})
       : {};
   const six: Float64Array = directionsBetween(target.at, own.at);
-  Reading.DIRECTION_NAMES.forEach((name, index): void => {
+  AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.forEach((name, index): void => {
     if (isMass && index >= 3) return;
     const direction = hold[name];
     const middle: number | null = direction?.type === "bounded" ? middleOf(direction) : null;

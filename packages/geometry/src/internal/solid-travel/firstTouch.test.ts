@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
-import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { MOTION_KEY_ZERO } from "../exact-polynomials/motionKeyFraction";
 import { createSurfaceGap } from "../surface-gap/createSurfaceGap";
 import { createSurfaceGapWorkspace } from "../surface-gap/createSurfaceGapWorkspace";
@@ -581,7 +581,7 @@ test("interior margin crossing asks exact numbers only next to the margin", (): 
     let reads: number = 0;
     const tip: IAutoMovieRigSolid = { ...base("tip", at(1, 0, 0)), kind: "sphere", get radius() { ++reads; return 0.125; } };
     const arm: Traveller = goes("arm", [tip], ...Array.from({ length: paces + 1 }, (_, i): Stop =>
-      [i / paces, origin, Q.prepareAxisAngle(at(0, 0, 1))((90 * i) / paces)]));
+      [i / paces, origin, AutoMovieGeometryQuaternion.prepareAxisAngle(at(0, 0, 1))((90 * i) / paces)]));
     prepareTraveller(arm, [], (fault) => { throw fault; });
     const prepared: number = reads;
     reads = 0;
@@ -870,7 +870,7 @@ test("a way with a corner goes round what the straight way hits", (): void => {
 
 test("a turning body meets what only its turn reaches", (): void => {
   // A bar of two metres turns ten degrees a second about its middle, towards a post beside it.
-  const bar = goes("bar", [box("beam", at(1, 0.05, 0.05))], [0, at(0, 0, 0)], [9, at(0, 0, 0), Q.prepareAxisAngle(at(0, 1, 0))(90)]);
+  const bar = goes("bar", [box("beam", at(1, 0.05, 0.05))], [0, at(0, 0, 0)], [9, at(0, 0, 0), AutoMovieGeometryQuaternion.prepareAxisAngle(at(0, 1, 0))(90)]);
   const post = goes("post", [ball("top", 0.1, at(0, 0, 0.9))], [0, at(0, 0, 0)]);
   // The post is met when its middle lies 0.15 beside the middle line of the bar.
   const degrees: number = 90 - Math.asin(0.15 / 0.9) * 180 / Math.PI;
@@ -933,7 +933,7 @@ test("each of four feet on a slope finds its own place and the normal of the slo
   const up: IAutoMovieVector3 = at(-Math.sin(angle), Math.cos(angle), 0);
   // The upper side of the hill goes through the origin and rises along x.
   const hill = goes("hill", [box("side", at(5, 0.5, 5))],
-    [0, at(-0.5 * up.x, -0.5 * up.y, 0), Q.prepareAxisAngle(at(0, 0, 1))(20)]);
+    [0, at(-0.5 * up.x, -0.5 * up.y, 0), AutoMovieGeometryQuaternion.prepareAxisAngle(at(0, 0, 1))(20)]);
   for (const x of [-0.8, 0.8])
     for (const z of [-0.2, 0.2]) {
       const found = touch(goes("hoof", [ball("sole", radius)], [0, at(x, height, z)], [1, at(x, height - 3, z)]), [hill]);

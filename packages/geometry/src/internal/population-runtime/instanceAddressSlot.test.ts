@@ -34,6 +34,18 @@ describe("instanceAddressSlot", () => {
       assert.equal(instanceAddressSlot(EXPLICIT, instanceAddress(EXPLICIT, slot)), slot);
   });
 
+  test("finds the first of two members with one id, and a member without an id by its number", () => {
+    const twice = {
+      ...EXPLICIT, count: 3, layout: { kind: "explicit", transforms: [transform("a"), transform("a")] },
+    } as IAutoMovieCompiledPopulation;
+    assert.equal(instanceAddressSlot(twice, "population:rocks:a"), 0);
+    // The list ends before the third member, which keeps the address of its slot.
+    assert.equal(instanceAddress(twice, 2), "population:rocks:slot:000002");
+    assert.equal(instanceAddressSlot(twice, "population:rocks:slot:000002"), 2);
+    // The second has an id, so its number is no address.
+    assert.equal(instanceAddressSlot(twice, "population:rocks:slot:000001"), null);
+  });
+
   test("refuses a foreign prefix, a malformed index and a slot past the count", () => {
     assert.equal(instanceAddressSlot(GRID, "population:other:slot:000001"), null);
     assert.equal(instanceAddressSlot(GRID, "population:trees:slot:1"), null);

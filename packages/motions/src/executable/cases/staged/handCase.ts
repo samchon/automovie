@@ -9,7 +9,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
 import { SIDES } from "../../../internal/whole-body/SIDES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
@@ -32,9 +32,8 @@ export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, 
   const shown: number = strokes.reduce((sum, stroke) => sum + stroke.arrives + (stroke.lasts ?? 0), 0);
   const used: readonly AutoMovieBodySide[] = SIDES.filter((side) => strokes.some(({ hands }) => hands[side] !== undefined));
   // A hand keeps its fingers from one stroke to the next until a stroke changes them.
-  const fingers = (side: AutoMovieBodySide, index: number): fingerBends.IFingers =>
-    strokes.slice(0, index + 1).reduce<fingerBends.IFingers>((kept, { hands }) => hands[side]?.fingers ?? kept, {});
-  const [first, ...others] = strokes.map(({ arrives: comes, lasts = 0, hands, meets = [] }, index): AutoMovieMotionGesture.IStroke => ({
+  const fingers: Record<AutoMovieBodySide, fingerBends.IFingers> = { left: {}, right: {} };
+  const [first, ...others] = strokes.map(({ arrives: comes, lasts = 0, hands, meets = [] }): AutoMovieMotionGesture.IStroke => ({
     arrives: comes, lasts, shakes: [],
     places: [
       ...used.flatMap((side) => {
@@ -46,8 +45,9 @@ export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, 
       ...meets.map(([end, target, hold]) => ({ end: onPart("a", end), target, ...(hold === undefined ? {} : { hold }), stance: UNSTATED })),
     ],
     shape: used.flatMap((side) => {
-      const { at: place, arm }: handCase.IHand = hands[side] ?? {};
-      return [...(place !== undefined || arm === undefined ? [] : armBends({ body: "a", side }, arm)), ...fingerBends(side, fingers(side, index))];
+      const { at: place, arm, fingers: change }: handCase.IHand = hands[side] ?? {};
+      if (change !== undefined) fingers[side] = change;
+      return [...(place !== undefined || arm === undefined ? [] : armBends({ body: "a", side }, arm)), ...fingerBends(side, fingers[side])];
     }),
   }));
   return standingCase(name, BEGIN + shown + (back ?? 0) + 0.3, () => [
@@ -57,7 +57,7 @@ export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, 
     }),
     ...(wears === undefined ? [] : [playRows("wears", BEGIN, [[0, still(wears)], [arrives, wears], [shown - arrives, wears], ...(back === null ? [] : [[back, still(wears)] as const])])]),
     ...SIDES.filter((side) => !used.includes(side)).map((side) =>
-      seen.moved(palmOf(side), STAGE_START.id, "gesture/stroke0", { most: 0.05 })),
+      bodySeen.moved(palmOf(side), STAGE_START.id, "gesture/stroke0", { most: 0.05 })),
     ...also,
   ], stands, beside);
 }

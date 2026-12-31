@@ -1,8 +1,9 @@
 import { COIN_BUILD } from "../../internal/coin/COIN_BUILD";
-import { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
+import { AutoMovieArchetypeCoin } from "../../templates/props/AutoMovieArchetypeCoin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
@@ -11,10 +12,8 @@ const { REFERENCE, STANDARDS } = AutoMovieArchetypeCoin;
 
 type Sizes = Readonly<Record<AutoMovieArchetypeCoin.Dimension, number>>;
 
-const coin = (sizes: Sizes) =>
-  AutoMovieArchetypeCoin.create({
-    ...sizes,
-  });
+const coin = (id: string, { mass, ...sizes }: Sizes) =>
+  asPartCase(id, AutoMovieArchetypeCoin.part({ ...sizes, kg: mass }));
 
 /** The coin's own size and weight, read from the built model. */
 const measures = ({ diameter, thickness, mass }: Sizes): IArchetypePromise[] => [
@@ -32,10 +31,11 @@ const measures = ({ diameter, thickness, mass }: Sizes): IArchetypePromise[] => 
 /** What a thumb and a table need of the coin. */
 export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
   "coin-rest": {
-    create: () => coin(REFERENCE),
+    create: () => coin("coin-rest", REFERENCE),
     promises: [
       ...measures(REFERENCE),
-      facingPromise("edge", "y", 0),
+      // Fingers close round the edge, so its site looks out to a palm and not up its axis.
+      facingPromise("edge", "z", 0),
       facingPromise("faceObverse", "y", 0),
       facingPromise("faceReverse", "y", 180),
       ...placedAt("faceObverse", { y: (1 - COIN_BUILD.relief) * REFERENCE.thickness }),
@@ -43,25 +43,28 @@ export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "coin-quarter-dollar": {
-    create: () => coin(STANDARDS.quarterDollar),
+    create: () => coin("coin-quarter-dollar", STANDARDS.quarterDollar),
     promises: measures(STANDARDS.quarterDollar),
   },
   "coin-one-euro": {
-    create: () => coin(STANDARDS.oneEuro),
+    create: () => coin("coin-one-euro", STANDARDS.oneEuro),
     promises: measures(STANDARDS.oneEuro),
   },
   "coin-two-euro": {
-    create: () => coin(STANDARDS.twoEuro),
+    create: () => coin("coin-two-euro", STANDARDS.twoEuro),
     promises: measures(STANDARDS.twoEuro),
   },
   "coin-own-rim": {
     create: () =>
-      AutoMovieArchetypeCoin.create({
-        diameter: 0.04,
-        thickness: 0.003,
-        mass: 0.03,
-        build: { face: 0.7, relief: 0.2 },
-      }),
+      asPartCase(
+        "coin-own-rim",
+        AutoMovieArchetypeCoin.part({
+          diameter: 0.04,
+          thickness: 0.003,
+          kg: 0.03,
+          build: { face: 0.7, relief: 0.2 },
+        }),
+      ),
     promises: [
       ...measures({ diameter: 0.04, thickness: 0.003, mass: 0.03 }),
       partReaches("face", "x", "max", 0.014),
@@ -69,7 +72,7 @@ export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "coin-thick-as-a-pellet": {
-    create: () => coin({ ...REFERENCE, thickness: 0.013 }),
+    create: () => coin("coin-thick-as-a-pellet", { ...REFERENCE, thickness: 0.013 }),
     promises: measures({ ...REFERENCE, thickness: 0.013 }),
   },
 };

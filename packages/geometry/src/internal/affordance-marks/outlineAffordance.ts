@@ -35,16 +35,15 @@ export function outlineAffordance(
   }
   const { surface, frame }: ISiteSurface = siteSurface(affordance);
   if (surface.type === "point") return null;
+  const place = preparePoint(frame);
   return surface.type === "line"
     ? {
         closed: surface.closed,
-        corners: surface.points.map(preparePoint(frame)),
+        corners: surface.points.map(place),
       }
     : {
         closed: true,
-        corners: surface.outline.map(({ x, z }) =>
-          preparePoint(frame)({ x, y: 0, z }),
-        ),
+        corners: surface.outline.map(({ x, z }) => place({ x, y: 0, z })),
       };
 }
 

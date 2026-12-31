@@ -1,239 +1,187 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerReference,
+  IAutoMovieErrorBase,
+  IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMovieModelPlace,
+  IAutoMovieModelProducts,
   IAutoMoviePart,
   IAutoMoviePartModel,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResult,
 } from "@automovie/interface";
+import { types } from "node:util";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import type { IPartDetailCheck } from "./IPartDetailCheck";
+import { compareDrawnDetail } from "./compareDrawnDetail";
+import { comparePartPhysics } from "./comparePartPhysics";
+import { drawsJoinedBodies } from "./drawsJoinedBodies";
 import { partSurfaceDigest } from "./partSurfaceDigest";
 
-/** Number of part families compiled per bounded compiler session batch. */
+/** Number of part choices compiled per bounded compiler session batch. */
 const BATCH_SIZE: number = 100;
 
-/** Tolerance for comparing mass (kg) and center-of-mass / site coordinates (m). */
-const EPS: number = 1e-6;
-
 /**
- * Assemble each part family once and verify both `"low"` and `"high"` detail
- * modes: equal mass, joints and sites, plus a differing drawn surface unless
- * `sameDetailReason` justifies why nothing more exists.
+ * Assemble each choice of a part family once and verify both `"low"` and `"high"` detail modes:
+ * equal mass/inertia, joints, sites, colliders and findings, visible drawings as large as the part
+ * with closed surfaces, plus a differing drawn geometry unless `sameDetailReason` justifies why
+ * nothing more exists. An input whose choices all give one thing is reported too.
  */
 export function checkPartDetailCoverage(
   subjects: readonly IPartDetailCheck.ISubject[],
 ): IPartDetailCheck.IReport {
   const findings: IPartDetailCheck.IFinding[] = [];
+  /** What each choice gives, as text that two choices share only if they give the same. */
+  const given: Map<string, string> = new Map();
+  /** The closed surfaces of the family that is read, whose choices share most of them. */
+  let closed: { readonly key: string; readonly of: Map<string, IAutoMovieMesh[]> } = {
+    key: "",
+    of: new Map(),
+  };
   let differing: number = 0;
   let justifiedEqual: number = 0;
   let unjustifiedEqual: number = 0;
+  const report = (
+    subject: IPartDetailCheck.ISubject,
+    kind: IPartDetailCheck.IFinding["kind"],
+    detail: string,
+  ): void => {
+    const { key, choice = "default", owner, target } = subject;
+    findings.push({ kind, key, choice, owner, target, detail });
+  };
 
   for (let start: number = 0; start < subjects.length; start += BATCH_SIZE) {
-    const batch: readonly IPartDetailCheck.ISubject[] = subjects.slice(
-      start,
-      start + BATCH_SIZE,
-    );
     const built: {
       readonly subject: IPartDetailCheck.ISubject;
-      readonly lowId: string;
-      readonly highId: string;
+      readonly ids: readonly [low: string, high: string];
       readonly part: IAutoMoviePart;
     }[] = [];
     const models: IAutoMoviePartModel[] = [];
 
-    for (let i: number = 0; i < batch.length; i++) {
-      const subject: IPartDetailCheck.ISubject = batch[i]!;
+    for (const [i, subject] of subjects.slice(start, start + BATCH_SIZE).entries()) {
       let part: IAutoMoviePart;
       try {
         part = subject.build();
       } catch (error) {
-        findings.push({
-          kind: "build-error",
-          key: subject.key,
-          owner: subject.owner,
-          target: subject.target,
-          detail: error instanceof Error ? error.message : String(error),
-        });
+        report(subject, "build-error", error instanceof Error ? error.message : String(error));
         continue;
       }
-      const lowId: string = `m${start + i}-low`;
-      const highId: string = `m${start + i}-high`;
-      built.push({ subject, lowId, highId, part });
+      const ids = [`m${start + i}-low`, `m${start + i}-high`] as const;
+      built.push({ subject, ids, part });
       models.push(
-        A.model(lowId, A.use(part, { detail: "low" })),
-        A.model(highId, A.use(part, { detail: "high" })),
+        AutoMovieArchetypePart.model(ids[0], AutoMovieArchetypePart.use(part, { detail: "low" })),
+        AutoMovieArchetypePart.model(ids[1], AutoMovieArchetypePart.use(part, { detail: "high" })),
       );
     }
 
     if (models.length === 0) continue;
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler({ brands: types });
     try {
       const replaced = compiler.parts.replace(models);
+      let refused: Map<number, string[]> | undefined;
+      let common: string[] | undefined;
       if (!replaced.success) {
-        for (const { subject } of built) {
-          findings.push({
-            kind: "compile-error",
-            key: subject.key,
-            owner: subject.owner,
-            target: subject.target,
-            detail: replaced.errors.map((e) => e.reason).join("; "),
-          });
+        // In a fresh session every declaration is an addition. A rejected pair does
+        // not prevent the compiler from retaining the other declarations.
+        refused = new Map();
+        for (const error of replaced.errors) {
+          const [operation, index] = error.domain === "compiler" ? error.segments : [];
+          if (operation !== "add" || typeof index !== "number" || !models[index]) {
+            (common ??= []).push(error.reason);
+            continue;
+          }
+          const pair = Math.floor(index / 2);
+          const reasons = refused.get(pair);
+          if (reasons === undefined) refused.set(pair, [error.reason]);
+          else reasons.push(error.reason);
         }
-        continue;
       }
 
-      for (const { subject, lowId, highId } of built) {
-        const lowRef: IAutoMovieCompilerReference<"part-model"> = {
-          type: "reference",
-          target: "part-model",
-          id: lowId,
-        };
-        const highRef: IAutoMovieCompilerReference<"part-model"> = {
-          type: "reference",
-          target: "part-model",
-          id: highId,
-        };
-
-        let lowProps;
-        let highProps;
-        let lowJoints;
-        let highJoints;
-        let lowSites;
-        let highSites;
-        let lowApp;
-        let highApp;
+      for (const [index, { subject, ids, part }] of built.entries()) {
+        const reasons = refused?.get(index);
+        if (common !== undefined || reasons !== undefined) {
+          report(subject, "compile-error", [...(common ?? []), ...(reasons ?? [])].join("; "));
+          continue;
+        }
+        let low: IRead | readonly string[];
+        let high: IRead | readonly string[];
         try {
-          lowProps = compiler.model.product(lowRef, { type: "properties" });
-          highProps = compiler.model.product(highRef, { type: "properties" });
-          lowJoints = compiler.model.product(lowRef, { type: "joints" });
-          highJoints = compiler.model.product(highRef, { type: "joints" });
-          lowSites = compiler.model.product(lowRef, { type: "affordances" });
-          highSites = compiler.model.product(highRef, { type: "affordances" });
-          lowApp = compiler.parts.appearance(lowId);
-          highApp = compiler.parts.appearance(highId);
+          low = readDetail(compiler, part, ids[0]);
+          high = readDetail(compiler, part, ids[1]);
         } catch (error) {
-          findings.push({
-            kind: "compile-error",
-            key: subject.key,
-            owner: subject.owner,
-            target: subject.target,
-            detail: `threw: ${error instanceof Error ? error.message : String(error)}`,
-          });
+          report(subject, "compile-error", `threw: ${error instanceof Error ? error.message : String(error)}`);
+          continue;
+        }
+        if (!("appearance" in low) || !("appearance" in high)) {
+          const failed = (read: IRead | readonly string[]): readonly string[] =>
+            "appearance" in read ? [] : read;
+          report(subject, "compile-error", causesOf([...failed(low), ...failed(high)]).join("; "));
           continue;
         }
 
-        if (
-          !lowProps.success ||
-          !highProps.success ||
-          !lowJoints.success ||
-          !highJoints.success ||
-          !lowSites.success ||
-          !highSites.success ||
-          lowApp.value === null ||
-          highApp.value === null
-        ) {
-          const reasons: string[] = [
-            lowProps,
-            highProps,
-            lowJoints,
-            highJoints,
-            lowSites,
-            highSites,
-            lowApp,
-            highApp,
-          ]
-            .filter((r) => !r.success)
-            .flatMap((r) => r.errors.map((e) => `${e.kind}: ${e.reason}`));
-          findings.push({
-            kind: "compile-error",
-            key: subject.key,
-            owner: subject.owner,
-            target: subject.target,
-            detail: reasons.join("; ") || "appearance returned null",
-          });
-          continue;
-        }
+        const { key, choice, owner, target } = subject;
+        if (closed.key !== key) closed = { key, of: new Map() };
+        findings.push(
+          ...comparePartPhysics({
+            key,
+            ...(choice === undefined ? {} : { choice }),
+            owner,
+            target,
+            lowProps: low.properties,
+            highProps: high.properties,
+            lowJoints: low.joints,
+            highJoints: high.joints,
+            lowSites: low.sites,
+            highSites: high.sites,
+            lowSolids: low.solids,
+            highSolids: high.solids,
+            lowFindings: low.findings,
+            highFindings: high.findings,
+          }),
+        );
+        const expand = AutoMovieGeometryModel.createPartGroupReader();
+        for (const { kind, detail } of compareDrawnDetail({
+          plain: low.extent,
+          low: low.appearance,
+          high: high.appearance,
+          joined: (id) => drawsJoinedBodies(part, id, expand),
+          ...(subject.open === undefined ? {} : { open: subject.open }),
+          closed: closed.of,
+        }))
+          report(subject, kind, detail);
 
-        const massErr: string | null = compareProperties(
-          lowProps.value,
-          highProps.value,
-        );
-        if (massErr !== null) {
-          findings.push({
-            kind: "mass-mismatch",
-            key: subject.key,
-            owner: subject.owner,
-            target: subject.target,
-            detail: massErr,
-          });
-        }
+        const lowDigest: string = partSurfaceDigest(low.appearance).digest;
+        const highDigest: string = partSurfaceDigest(high.appearance).digest;
+        given.set(`${key} ${choice ?? "default"}`, JSON.stringify([
+          low.properties, low.joints, low.sites, low.solids, low.rig, lowDigest, highDigest,
+          // No product of a model shows a rolling band, so the part itself tells it.
+          part.type === "assembly" ? part.bands : undefined,
+          high.appearance.materials.map(({ baseColor, opacity }) => [baseColor, opacity]),
+        ]));
 
-        const jointsErr: string | null = compareJoints(
-          lowJoints.value,
-          highJoints.value,
-        );
-        if (jointsErr !== null) {
-          findings.push({
-            kind: "joints-mismatch",
-            key: subject.key,
-            owner: subject.owner,
-            target: subject.target,
-            detail: jointsErr,
-          });
-        }
-
-        const sitesErr: string | null = compareSites(
-          lowSites.value,
-          highSites.value,
-        );
-        if (sitesErr !== null) {
-          findings.push({
-            kind: "sites-mismatch",
-            key: subject.key,
-            owner: subject.owner,
-            target: subject.target,
-            detail: sitesErr,
-          });
-        }
-
-        const lowDigest: IPartDetailCheck.ISurfaceDigest = partSurfaceDigest(
-          lowApp.value as IAutoMovieModel,
-        );
-        const highDigest: IPartDetailCheck.ISurfaceDigest = partSurfaceDigest(
-          highApp.value as IAutoMovieModel,
-        );
-        const same: boolean = lowDigest.digest === highDigest.digest;
         const justified: boolean =
           typeof subject.sameDetailReason === "string" &&
           subject.sameDetailReason.trim().length > 0;
-
-        if (same) {
+        if (lowDigest === highDigest) {
           if (justified) {
             justifiedEqual++;
           } else {
             unjustifiedEqual++;
-            findings.push({
-              kind: "equal-detail",
-              key: subject.key,
-              owner: subject.owner,
-              target: subject.target,
-              detail: `low and high surfaces are identical (${lowDigest.digest}) with no sameDetailReason in inventory`,
-            });
+            report(
+              subject,
+              "equal-detail",
+              `low and high surfaces are identical (${lowDigest}) with no sameDetailReason in inventory`,
+            );
           }
         } else {
           differing++;
-          if (justified) {
-            findings.push({
-              kind: "stale-same-detail-reason",
-              key: subject.key,
-              owner: subject.owner,
-              target: subject.target,
-              detail: `high differs from low (${lowDigest.digest} vs ${highDigest.digest}) but sameDetailReason is set`,
-            });
-          }
+          if (justified)
+            report(
+              subject,
+              "stale-same-detail-reason",
+              `high differs from low (${lowDigest} vs ${highDigest}) but sameDetailReason is set`,
+            );
         }
       }
     } finally {
@@ -241,68 +189,169 @@ export function checkPartDetailCoverage(
     }
   }
 
+  for (const [subject, names] of variedInputs(subjects)) {
+    const { axis, from } = subject.varies!;
+    // A start that states the input is one of its choices, and a flag alone is told from none.
+    const compared: readonly string[] =
+      ` ${from}`.includes(` ${axis}=`) || (names.length === 1 && names[0]!.endsWith(`${axis}=true`))
+        ? [from, ...names]
+        : names;
+    // A lone name is all that the input admits, so nothing can tell it from another.
+    if (compared.length === 1) continue;
+    const start: string | undefined = given.get(`${subject.key} ${compared[0]}`);
+    if (start !== undefined && compared.every((name) => given.get(`${subject.key} ${name}`) === start))
+      report(subject, "idle-choice", `every choice of ${axis} gives one thing: ${compared.join(", ")}`);
+  }
+
+  const order = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
   return {
     checked: subjects.length,
     differing,
     justifiedEqual,
     unjustifiedEqual,
     findings: findings.sort((a, b) =>
-      a.key < b.key ? -1 : a.key > b.key ? 1 : a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0,
-    ),
+      order(a.key, b.key) || order(a.choice, b.choice) || order(a.kind, b.kind)),
   };
 }
 
-function compareProperties(
-  low: { readonly mass: number; readonly centerOfMass: { readonly x: number; readonly y: number; readonly z: number } } | null,
-  high: { readonly mass: number; readonly centerOfMass: { readonly x: number; readonly y: number; readonly z: number } } | null,
-): string | null {
-  if (low === null && high === null) return null;
-  if (low === null || high === null)
-    return `mass null mismatch: low=${low === null ? "null" : low.mass}, high=${high === null ? "null" : high.mass}`;
-  if (!nclose(low.mass, high.mass, EPS))
-    return `mass differs: low=${low.mass} vs high=${high.mass}`;
-  if (
-    !nclose(low.centerOfMass.x, high.centerOfMass.x, EPS) ||
-    !nclose(low.centerOfMass.y, high.centerOfMass.y, EPS) ||
-    !nclose(low.centerOfMass.z, high.centerOfMass.z, EPS)
-  )
-    return `centerOfMass differs: low=(${low.centerOfMass.x},${low.centerOfMass.y},${low.centerOfMass.z}) vs high=(${high.centerOfMass.x},${high.centerOfMass.y},${high.centerOfMass.z})`;
-  return null;
+/** What one detail of a part gives. */
+interface IRead {
+  readonly properties: IAutoMovieModelProducts["properties"];
+  readonly joints: readonly IAutoMovieModelProducts.IJoint[];
+  readonly sites: IAutoMovieModelProducts["affordances"];
+  readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
+
+  /** The stated rig as text, whose channels no other product shows. */
+  readonly rig: string;
+  readonly extent: IAutoMovieModelProducts.IExtent | null;
+  readonly appearance: IAutoMovieModel;
+  readonly findings: readonly IAutoMovieErrorBase[];
 }
 
-function compareJoints(
-  low: readonly { readonly id: string; readonly kind: string }[],
-  high: readonly { readonly id: string; readonly kind: string }[],
-): string | null {
-  if (low.length !== high.length)
-    return `joint count differs: low=${low.length} vs high=${high.length}`;
-  for (let i: number = 0; i < low.length; i++) {
-    if (low[i]!.id !== high[i]!.id || low[i]!.kind !== high[i]!.kind)
-      return `joint[${i}] differs: low=${low[i]!.id}:${low[i]!.kind} vs high=${high[i]!.id}:${high[i]!.kind}`;
-  }
-  return null;
+/** @returns What the detail gives, or the reasons why a product of it fails. */
+function readDetail(
+  compiler: AutoMovieCompiler,
+  part: IAutoMoviePart,
+  id: string,
+): IRead | readonly string[] {
+  const reasons: string[] = [];
+  const findings: IAutoMovieErrorBase[] = [];
+  const take = <Value, Fallback>(
+    product: string,
+    result: IAutoMovieResult<Value, IAutoMovieErrorBase, Fallback>,
+  ): Value | Fallback => {
+    // Each detail has a model of its own, whose id is no part of what it tells.
+    for (const warning of result.warnings ?? []) {
+      // Only the high detail asks for a drawing, so only it can tell that a piece has none.
+      if (
+        "producer" in warning && warning.producer === "model.drawing" &&
+        warning.kind === "missing"
+      )
+        continue;
+      findings.push({
+        ...warning,
+        path: warning.path.replaceAll(id, "part"),
+        reason: warning.reason.replaceAll(id, "part"),
+        value: typeof warning.value === "string"
+          ? warning.value.replaceAll(id, "part")
+          : warning.value,
+      });
+    }
+    if (!result.success)
+      for (const { kind, reason } of result.errors)
+        reasons.push(`${product} ${kind}: ${reason.replaceAll(id, "part")}`);
+    return result.value;
+  };
+  const source = { type: "reference", target: "part-model", id } as const;
+  const properties = take("properties", compiler.model.product(source, { type: "properties" }));
+  const joints = take("joints", compiler.model.product(source, { type: "joints" }));
+  const sites = take("sites", compiler.model.product(source, { type: "affordances" }));
+  const solids = take("solids", compiler.model.product(source, { type: "solids" }));
+  const rig = take("rig", compiler.model.product(source, { type: "statedRig" }));
+  const features = part.type === "leaf"
+    ? take("features", compiler.model.product(source, { type: "features" }))
+    : null;
+  const extent = take("extent", compiler.model.product(source, { type: "restExtent" }));
+  const appearance = take("appearance", compiler.parts.appearance(id));
+  if (reasons.length > 0) return reasons;
+  if (joints === null || sites === null || solids === null || appearance === null)
+    return ["appearance returned null"];
+  return {
+    properties,
+    joints,
+    sites,
+    solids: features === null ? solids : rootSolids(solids, features, id),
+    rig: JSON.stringify(rig).replaceAll(id, "part"),
+    extent,
+    // A leaf alone gives its piece the id of the model.
+    appearance: part.type === "leaf"
+      ? {
+          ...appearance,
+          parts: appearance.parts.map((piece) => ({ ...piece, id: piece.id.replace(id, "part") })),
+        }
+      : appearance,
+    findings,
+  };
 }
 
-function compareSites(
-  low: readonly IAutoMovieModelPlace[],
-  high: readonly IAutoMovieModelPlace[],
-): string | null {
-  if (low.length !== high.length)
-    return `site count differs: low=${low.length} vs high=${high.length}`;
-  const lowSorted = [...low].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const highSorted = [...high].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  for (let i: number = 0; i < lowSorted.length; i++) {
-    const a: IAutoMovieModelPlace = lowSorted[i]!;
-    const b: IAutoMovieModelPlace = highSorted[i]!;
-    if (a.id !== b.id) return `site[${i}] id differs: low=${a.id} vs high=${b.id}`;
-    const ta = a.frame.translation;
-    const tb = b.frame.translation;
-    if (
-      !nclose(ta.x, tb.x, EPS) ||
-      !nclose(ta.y, tb.y, EPS) ||
-      !nclose(ta.z, tb.z, EPS)
-    )
-      return `site ${a.id} translation differs: low=(${ta.x},${ta.y},${ta.z}) vs high=(${tb.x},${tb.y},${tb.z})`;
+/** What is said of a name that is missing because the piece that has it could not be built. */
+const CONSEQUENCE: RegExp =
+  /: (?:Child ".*" exposes no |Assembly has no |The assembly has no |Unavailable input |Unconnected member |No part of the model )/;
+
+/**
+ * Each reason once, although every product and both details repeat it. A child that failed also
+ * lacks every name that its parent reads from it, so those reasons count only when they stand alone.
+ */
+function causesOf(reasons: readonly string[]): readonly string[] {
+  const seen: Map<string, string> = new Map();
+  for (const reason of reasons) {
+    const said: string = reason.slice(reason.indexOf(": ") + 2);
+    if (!seen.has(said)) seen.set(said, reason);
   }
-  return null;
+  const all: readonly string[] = [...seen.values()];
+  const causes: readonly string[] = all.filter((reason) =>
+    !CONSEQUENCE.test(reason));
+  return causes.length > 0 ? causes : all;
+}
+
+/** The first choice of each varied input, with the names of all choices of it. */
+function variedInputs(
+  subjects: readonly IPartDetailCheck.ISubject[],
+): ReadonlyMap<IPartDetailCheck.ISubject, readonly string[]> {
+  const firsts: Map<string, IPartDetailCheck.ISubject> = new Map();
+  const groups: Map<IPartDetailCheck.ISubject, string[]> = new Map();
+  for (const subject of subjects) {
+    if (subject.varies === undefined) continue;
+    const group: string = JSON.stringify([subject.key, subject.varies.from, subject.varies.axis]);
+    const first: IPartDetailCheck.ISubject = firsts.get(group) ?? subject;
+    firsts.set(group, first);
+    groups.set(first, [...(groups.get(first) ?? []), subject.choice ?? "default"]);
+  }
+  return groups;
+}
+
+/**
+ * A standalone leaf inherits its model id. Use the compiler's feature ordinal
+ * for each physical cell, leaving all authored assembly keys untouched.
+ */
+function rootSolids(
+  solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>,
+  features: readonly IAutoMovieModelProducts.IFeature[],
+  modelId: string,
+): Record<string, readonly IAutoMoviePhysicalShape[]> {
+  const out: Record<string, readonly IAutoMoviePhysicalShape[]> = {};
+  const seen = new Set<string>();
+  for (const { source, partId } of features) {
+    if (!Object.hasOwn(solids, partId)) continue;
+    if (source.path.length !== 1 || source.path[0] !== modelId)
+      throw new Error(`Unexpected root solid path for ${partId}`);
+    const key = JSON.stringify(source.feature ?? 0);
+    if (seen.has(partId) || Object.hasOwn(out, key))
+      throw new Error(`Repeated root solid ${partId} or feature ${key}`);
+    seen.add(partId);
+    out[key] = solids[partId]!;
+  }
+  if (seen.size !== Object.keys(solids).length)
+    throw new Error(`Missing physical feature for a solid of ${modelId}`);
+  return out;
 }

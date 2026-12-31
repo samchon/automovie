@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { projected } from "../authored-measures/projected";
 import { ARMOUR_SEGMENTS } from "./ARMOUR_SEGMENTS";
 import { MAIL_THICKNESS } from "./MAIL_THICKNESS";
@@ -29,7 +31,7 @@ export function armourLaws(
               right: {
                 operator: "-",
                 left: 1,
-                right: { function: "sin", of: build.rim - 90 },
+                right: { function: "sin", of: difference<never>(build.rim, 90) },
               },
             },
           };
@@ -122,15 +124,15 @@ function woven(
       left: {
         operator: "+",
         left: {
-          operator: "*", left: 2 * (1 - neck * shoulder) * wide, right: across,
+          operator: "*", left: scaled<never>(scaled<never>(2, difference<never>(1, scaled<never>(neck, shoulder))), wide), right: across,
         },
-        right: { operator: "*", left: 2 * (1 - arm), right: through },
+        right: { operator: "*", left: scaled<never>(2, difference<never>(1, arm)), right: through },
       },
       right: {
         operator: "/",
         left: {
           operator: "*",
-          left: { operator: "*", left: (1 - neck) * wide, right: across },
+          left: { operator: "*", left: scaled<never>(difference<never>(1, neck), wide), right: across },
           right: through,
         },
         right: { dimension: "height" },

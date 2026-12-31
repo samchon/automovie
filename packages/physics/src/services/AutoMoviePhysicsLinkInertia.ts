@@ -6,8 +6,9 @@ import type {
 
 import { combineLinkMass } from "../internal/link-inertia/combineLinkMass";
 import { contentsAtRest } from "../internal/link-inertia/contentsAtRest";
+import { isRigidInertia } from "../internal/rigid-inertia/isRigidInertia";
 
-/** Combine rigid sub-part mass properties stated in one common frame into a composite link mass. */
+/** Combine the masses of rigid parts into that of one link, and judge the inertia of a link. */
 export namespace AutoMoviePhysicsLinkInertia {
   /** One room and the channel values at the rig's rest pose. */
   export interface IAtRestProps {
@@ -37,5 +38,17 @@ export namespace AutoMoviePhysicsLinkInertia {
    */
   export function combine(props: IProps): IAutoMovieRigMass {
     return combineLinkMass(props.parts);
+  }
+
+  /**
+   * Tell whether some rigid matter can have these moments and products.
+   *
+   * No principal moment may be below 0 or exceed the sum of the two others. A violation that the rounding of a turned or
+   * shifted tensor explains is admitted, so a rod and a flat plate pass in any attitude. The mass is not read.
+   */
+  export function isRigid(
+    { moments, products }: Pick<IAutoMovieRigMass, "moments" | "products">,
+  ): boolean {
+    return isRigidInertia(moments.x, moments.y, moments.z, products.x, products.y, products.z);
   }
 }

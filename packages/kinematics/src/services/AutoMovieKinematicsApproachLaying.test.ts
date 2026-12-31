@@ -509,6 +509,23 @@ describe("Ways through many targets", (): void => {
   });
   const free = { unknowns: [{ body: 0, root: true, coordinates: new Int32Array(0), tolerances: new Float64Array(0) }] };
 
+  test.each([8, 16])("running pieces for %i bodies are grouped once", (count) => {
+    const bodies = Array.from({ length: count }, (_, body) => ({ ...pose([0]).bodies[0]!, body }));
+    let reads = 0;
+    const over = bodies.map(({ body }) => ({
+      get body() { ++reads; return body; },
+      holder: -1, interval: { start: 0, end: 1 }, place: null, attitude: null,
+      coordinates: [null], still: Float64Array.of(0),
+    }));
+    const unknowns = bodies.map(({ body }) => ({
+      body, root: false, coordinates: Int32Array.of(0), tolerances: Float64Array.of(TOLERANCE.distance),
+    }));
+    const laid = lay({ bodies }, [], { over, unknowns });
+    assert.ok(reads <= 8 * count);
+    assert.equal(laid.pieces.length, count);
+    for (const [i, piece] of laid.pieces.entries()) assert.equal(piece, over[i]);
+  });
+
   test.each([-1, 1])("the movement toward %i cannot borrow a preceding rest", (change) => {
     const still = pose([0]);
     const hinge = lay(still, [target(1, still, 0), target(2, still, 0), target(3, pose([change]), 0)]);
@@ -602,14 +619,14 @@ describe("Ways through many targets", (): void => {
     }
   });
 
-  test("a root turns the shorter way and by at most one degree off the even turn", (): void => {
+  test("a root turns the shorter way within half a degree of the even turn", (): void => {
     const half = Math.PI / 4;
     const laid = lay(root(PLACE, UPRIGHT), [target(1, root(PLACE, { x: 0, y: -Math.sin(half), z: 0, w: -Math.cos(half) }), 0)], free).pieces[0];
     const even = curveOf(lay(pose([0]), [target(1, pose([90]), 0)]));
     assert.ok(laid?.attitude);
     for (let index = 0; index <= 20; index += 1) {
       const [x = 1, y = 0, z = 1, w = 0] = evaluateStagedCurve(laid.attitude, index / 20, 0);
-      near((Math.atan2(y, w) * 360) / Math.PI, evaluateStagedCurve(even, index / 20, 0)[0] ?? 0, 1);
+      near((Math.atan2(y, w) * 360) / Math.PI, evaluateStagedCurve(even, index / 20, 0)[0] ?? 0, 0.5);
       assert.ok(x === 0 && z === 0);
     }
   });
@@ -668,6 +685,12 @@ describe("Ways through many targets", (): void => {
     const laid = lay(pose([4, 0]), [target(1, pose([4, 1]), 0)]);
     assert.equal(laid.pieces[0]?.coordinates[0], null);
     assert.equal(laid.pieces[0]?.still[0], 4);
+    assert.ok(laid.pieces[0]?.coordinates[1] !== null);
+    // Edit and restore parity against fresh lay.
+    const edited = lay(pose([4, 0]), [target(1, pose([5, 1]), 0)]);
+    assert.ok(edited.pieces[0]?.coordinates[0] !== null);
+    const restored = lay(pose([4, 0]), [target(1, pose([4, 1]), 0)]);
+    assert.deepEqual(restored, laid);
   });
 
   test("seconds that contradict each other are told with their target, and the rest is met", (): void => {

@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { drawHumanTissue } from "./drawHumanTissue";
 import { placeHumanPress } from "./placeHumanPress";
+import { humanRegionMembers } from "./humanRegionMembers";
 import { prepareHumanTissue } from "./prepareHumanTissue";
 
 /** Millionth of a metre, far below the tenth of a millimetre to which a press is read. */
@@ -76,6 +77,23 @@ test("a press is read at the deepest vertex and at the nearest one of the other 
     crossings: 1, crossingArea: 0, contactArea: 0, triangles: [], depth: 0.1,
   };
   const vertices: number[] = [0, 0, 0, 1, 1, 1];
+  let reads = 0;
+  const counted = new Proxy(vertices, {
+    get(list, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(list, key);
+    },
+  });
+  const members = humanRegionMembers(counted);
+  assert.equal(reads, 0);
+  for (const offset of [0, 1, 0]) {
+    const posed = positions.slice();
+    posed[9] = offset ? 20 : 0.9;
+    const press = { ...pair, pockets: [{ vertex: 1, depth: 0.1 }, null] as const };
+    assert.deepEqual(placeHumanPress(press, posed, surface, counted, members),
+      placeHumanPress(press, posed, surface, vertices));
+    assert.equal(reads, vertices.length);
+  }
   const met = { triangle: 0, other: 1, kind: "piercing" } as const;
   assert.deepEqual(
     placeHumanPress({ ...pair, pockets: [{ vertex: 1, depth: 0.1 }, null] }, positions, surface, vertices),

@@ -7,56 +7,28 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
-import type { ICompilationInput } from "../motion-archive/ICompilationInput";
-import { findStaging } from "../motion-archive/findStaging";
+import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import { withReport } from "./withReport";
 
 /**
- * Project the report out of a staging compilation result, attributing a missing
- * selection to `staging.report` when the compilation returned no value.
+ * Normalize compile and report requests so standalone reports reuse the shared
+ * checked report without wrapping full motion in a compilation record, while
+ * compiled calls still share one checked draft and report pass.
  */
-export function projectStagingReport<
-  Input extends Compilation.IRequest | ICompilationInput,
->(
-  run: (
-    context: IAutoMovieCompilerQueryContext,
-    input: Input,
-  ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>,
-  context: IAutoMovieCompilerQueryContext,
-  input: Input,
-): IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport | null> {
-  const result = run(context, input);
-  // A missing selection belongs to the public operation that asked for it.
-  if (result.value === null && "id" in input) {
-    const found = findStaging(context, input, "staging.report");
-    if (!found.success) return found;
-  }
-  return result.success
-    ? { ...result, value: result.value.report }
-    : { ...result, value: result.value && result.value.report };
-}
-
-/**
- * Read the report from the complete compilation within the session.
- *
- * A report request always wants the checked result. Its projection keeps the
- * motion buffers inside the session when only the report crosses the boundary.
- * A compile that skips checks keeps its own key.
- */
-export function recordStagingReport<Input extends Compilation.IRequest | ICompilationInput>(
+export function recordStagingReport<Input extends AutoMovieCompilerStagingCompilation.IRequest>(
   records: IAutoMovieCompilerRecords,
   run: (
     context: IAutoMovieCompilerQueryContext,
     input: Input,
   ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>,
+  report: (
+    context: IAutoMovieCompilerQueryContext,
+    input: Input,
+  ) => IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport | null>,
   identity: (input: Input) => string,
 ): {
   readonly compile: typeof run;
-  readonly report: (
-    context: IAutoMovieCompilerQueryContext,
-    input: Input,
-  ) => IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport | null>;
+  readonly report: typeof report;
 } {
   const project = records.record<
     Input,
@@ -68,12 +40,12 @@ export function recordStagingReport<Input extends Compilation.IRequest | ICompil
     frozen: true,
     settled: true,
     identity,
-    compute: (context, input) => projectStagingReport(run, context, input),
+    compute: (context, input) => report(context, input),
   });
 
   return {
     compile: (context, input) =>
-      run(context, input.demand?.report === false ? input : withReport(input)),
-    report: (context, input) => project(context, withReport(input)),
+      run(context, withReport(input, input.staging.tolerance, "compile")),
+    report: (context, input) => project(context, withReport(input, input.staging.tolerance)),
   };
 }

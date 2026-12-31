@@ -30,6 +30,15 @@ export namespace IAutoMovieNumberSum {
     /** Scale after addition. Absent or empty, 1. */
     readonly factor?: QuantityT | readonly QuantityT[];
 
+    /**
+     * Integer power of the scaled sum before wrapping. Absent, 1. A negative
+     * power requires a nonzero sum. A power of zero gives 1 after all operands
+     * have been read. Each operand is read once regardless of the power.
+     *
+     * @type int32
+     */
+    readonly power?: number;
+
     /** Give the resulting heading in (-180, 180] degrees. Absent, keep the full value. */
     readonly wrap?: "degrees";
   }

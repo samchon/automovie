@@ -1,5 +1,4 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 
 /**
  * The tack's own sizes where the author states none, metres; the neck strap's is
@@ -26,8 +25,8 @@ export const TACK_FITTINGS: Readonly<AutoMovieArchetypeEquid.IFittings> = {
     barHeight: 0.03,
   },
   stirrup: {
-    height: 4.5 * AutoMovieArchetypeUnits.INCH,
-    eye: 1.25 * AutoMovieArchetypeUnits.INCH,
+    height: 0.1143,
+    eye: 0.03175,
     depth: 0.05,
     thickness: 0.01,
     base: 0.5,
@@ -37,7 +36,7 @@ export const TACK_FITTINGS: Readonly<AutoMovieArchetypeEquid.IFittings> = {
   },
   reins: { ring: 0.05, apart: 0.08, rise: 0.15, short: 0.1 },
   lead: {
-    diameter: (5 / 8) * AutoMovieArchetypeUnits.INCH,
+    diameter: 0.015875,
     ring: { x: 0.03, z: -0.05 },
     hand: { x: 0.25, y: -0.35, z: -0.05 },
   },
@@ -70,6 +69,6 @@ export const TACK_FITTINGS: Readonly<AutoMovieArchetypeEquid.IFittings> = {
     loop: 0.1,
     clear: 0.03,
   },
-  harness: { blinker: 0.01, neckStrap: 1 / 3, girth: 60, bit: 0.5, tug: 2 },
-  pack: { breeching: 1 * AutoMovieArchetypeUnits.INCH },
+  harness: { blinker: 0.01, neckStrap: { operator: "/", left: 1, right: 3 }, girth: 60, bit: 0.5, tug: 2 },
+  pack: { breeching: 0.0254 },
 };

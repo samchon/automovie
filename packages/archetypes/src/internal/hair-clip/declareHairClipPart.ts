@@ -1,24 +1,58 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import type { AutoMovieArchetypeHairClip } from "../models/props/equipment/AutoMovieArchetypeHairClip";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { quantity } from "../authored-measures/quantity";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
+import { ellipsePoint } from "../object-parts/ellipsePoint";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { geared } from "../rig-ties/geared";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
+import { CLAW_CLIP_DRAW } from "./CLAW_CLIP_DRAW";
 import { HAIR_CLIP_BUILDS } from "./HAIR_CLIP_BUILDS";
 import { HAIR_CLIP_COLORS } from "./HAIR_CLIP_COLORS";
 import { HAIR_CLIP_DRESS } from "./HAIR_CLIP_DRESS";
+import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
+import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
+import { bobbyPinDraw } from "./bobbyPinDraw";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
+const { plus, less, times } = MEASURE;
+
+/** The pin bends over its half round. The band bends on both sides of its crown. */
+function spreadBend(
+  part: "wire" | "arch",
+  sag: Measure,
+  length: Measure,
+  start?: Measure,
+): Pick<IObjectPart, "bends" | "rig"> {
+  return {
+    bends: [{
+      form: "free",
+      part,
+      bend: {
+        id: "spreadBend",
+        about: { x: 0, y: 0, z: part === "wire" ? -1 : 1 },
+        ...(start === undefined ? {} : { start, length }),
+        longest: { operator: "/", left: length, right: 8 },
+        halvings: 3,
+        sag,
+        held: part === "wire" ? "last" : 0.5,
+        by: { coordinate: { of: "spread" }, full: 1 },
+      },
+    }],
+    rig: {
+      channels: [{ id: "spread", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+    },
+  };
+}
 
 /** Declare a claw clip, bobby pin or headband standing on `y = 0`. */
 export function declareHairClipPart(
@@ -52,18 +86,26 @@ function declareClawClipPart(
   );
   const build = { ...HAIR_CLIP_BUILDS.clawClip, ...params.build };
   const colors = { ...HAIR_CLIP_COLORS, ...params.colors };
-  const { width, height, depth, thickness, jawAngle } = size;
+  const { mass: _referenceMass, ...main } = size;
+  const { mass: _weight, ...limits } = HAIR_CLIP_LIMITS.clawClip.limits ?? {};
+  const width = quantity("width");
+  const height = quantity("height");
+  const depth = quantity("depth");
+  const thickness = quantity("thickness");
+  const jawAngle = quantity("jawAngle");
 
   const tube: Measure = times(0.5, thickness);
-  const barrelR: Measure = times(0.5 * build.barrel, thickness);
-  const ring: Measure = params.ring ?? times(0.6, height);
-  const wingWidth: Measure = params.wingWidth ?? times(0.6, depth);
-  const wingSpread: Measure = params.wingSpread ?? times(0.25, width);
+  const barrelR: Measure = times(build.barrel, tube);
+  const ring = quantity("ring");
+  const wingWidth = quantity("wingWidth");
+  const wingSpread = quantity("wingSpread");
   const rise: Measure = times(0.5, ring);
   const centre: Measure = plus(tube, rise);
   const hingeY: Measure = plus(centre, rise);
   const toothRx: Measure = less(times(0.5, width), tube);
+  const beam = ellipsePoint("clawClip", toothRx, rise, 45);
   const wingH: Measure = less(height, hingeY);
+  const wingRun: Measure = less(wingSpread, barrelR);
 
   const pieces: Record<string, IObjectPart.IPiece> = {
     barrel: rodPiece(barrelR, depth, {
@@ -104,35 +146,69 @@ function declareClawClipPart(
           ],
         },
         matter: "plastic",
-        volume: product<string>(Math.PI, tube, tube, plus(toothRx, rise), 1.5),
         color: colors.jaws,
         at: [0, 0, times(share, depth)],
         on,
       };
     });
-    const firstZ: Measure = times(teeth[0]!, depth);
-    const lastZ: Measure = times(teeth[teeth.length - 1]!, depth);
-    const beamLen: Measure = less(lastZ, firstZ);
-    const beamX: Measure = times(sign * Math.SQRT1_2, toothRx);
-    const beamY: Measure = plus(centre, times(Math.SQRT1_2, rise));
-    pieces[`beam${side}`] = rodPiece(tube, beamLen, {
+    if (teeth.length > 1) {
+      const firstZ: Measure = times(teeth[0]!, depth);
+      const lastZ: Measure = times(teeth[teeth.length - 1]!, depth);
+      const beamX: Measure = times(sign, beam.x);
+      const beamY: Measure = plus(centre, beam.y);
+      pieces[`beam${side}`] = {
+        shape: {
+          type: "path",
+          radius: tube,
+          round: true,
+          points: [
+            { x: beamX, y: beamY, z: firstZ },
+            { x: beamX, y: beamY, z: lastZ },
+          ],
+        },
+        matter: "plastic",
+        color: colors.jaws,
+        on,
+      };
+    }
+    // Local X follows the barrel. Local Z joins the two ends of the inner face.
+    const span: Measure = { dimension: "wingSpan" };
+    const widthOfWing: Measure = { dimension: "wingWidth" };
+    const stock: Measure = { dimension: "wingThickness" };
+    const outer: Measure = times(sign, times(0.5, stock));
+    pieces[`wing${side}`] = boxPiece([widthOfWing, stock, span], {
       matter: "plastic",
       color: colors.jaws,
-      at: [beamX, beamY, times(0.5, plus(firstZ, lastZ))],
-      turn: OBJECT_TURNS.Y_TO_POS_Z,
-      on,
-    });
-    const wingX: Measure = times(0.5 * sign, plus(barrelR, wingSpread));
-    const wingY: Measure = plus(hingeY, times(0.5, wingH));
-    pieces[`wing${side}`] = boxPiece([thickness, wingH, wingWidth], {
-      matter: "plastic",
-      color: colors.jaws,
-      at: [wingX, wingY, 0],
+      at: [times(sign, barrelR), hingeY, 0],
+      facing: { out: [wingH, times(sign, less(barrelR, wingSpread)), 0], along: [0, 0, 1] },
+      mount: [0, times(-1, outer), times(-0.5, span)],
+      sizing: {
+        bindings: {
+          wingRise: wingH, wingRun, wingWidth, wingThickness: thickness,
+          gripDepth: times(0.5, less(height, ring)),
+        },
+        draw: {
+          family: "clawClipWing",
+          units: {
+            wingRise: "m", wingRun: "m", wingSpan: "m",
+            wingWidth: "m", wingThickness: "m", gripDepth: "m",
+          },
+          laws: { wingSpan: { type: "distance", offsets: ["wingRise", "wingRun"] } },
+        },
+      },
+      sites: {
+        [side === "Left" ? "leftGrip" : "rightGrip"]: {
+          at: [0, outer, 0],
+          facing: { out: [0, sign, 0], along: [1, 0, 0] },
+          surface: { type: "rectangle", width: widthOfWing, depth: { dimension: "gripDepth" } },
+          matter: "plastic",
+        },
+      },
       on,
     });
   }
 
-  return declareObjectPart({
+  const clip = declareObjectPart({
     kg,
     pieces: dressPieces(pieces, HAIR_CLIP_DRESS),
     moves: {
@@ -151,29 +227,31 @@ function declareClawClipPart(
       },
     },
     rig: {
+      symmetries: sidesAlike([
+        ["jawAngle", "jawAngleRight"],
+        ["leftGrip", "rightGrip"],
+      ]),
       couplings: [geared("jawAngleRight", "jawAngle", 1)],
     },
     sites: {
-      leftGrip: {
-        on: "jawAngle",
-        at: [times(0.5, plus(barrelR, wingSpread)), plus(hingeY, times(0.5, wingH)), 0],
-        turn: OBJECT_TURNS.Y_TO_POS_X,
-        surface: { type: "rectangle", width: wingWidth, depth: times(0.5, less(height, ring)) },
-        matter: "plastic",
-      },
-      rightGrip: {
-        on: "jawAngleRight",
-        at: [times(-0.5, plus(barrelR, wingSpread)), plus(hingeY, times(0.5, wingH)), 0],
-        turn: OBJECT_TURNS.Y_TO_NEG_X,
-        surface: { type: "rectangle", width: wingWidth, depth: times(0.5, less(height, ring)) },
-        matter: "plastic",
-      },
       wear: {
         at: [0, 0, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
         surface: { type: "point" },
         matter: "plastic",
       },
+    },
+  });
+  return passedOn(beam.bind(clip), {
+    draw: {
+      ...CLAW_CLIP_DRAW,
+      limits: { ...limits, ...CLAW_CLIP_DRAW.limits },
+    },
+    bindings: {
+      ...main,
+      ...(params.ring === undefined ? {} : { ring: params.ring }),
+      ...(params.wingWidth === undefined ? {} : { wingWidth: params.wingWidth }),
+      ...(params.wingSpread === undefined ? {} : { wingSpread: params.wingSpread }),
     },
   });
 }
@@ -194,14 +272,23 @@ function declareBobbyPinPart(
   );
   const { crimps } = { ...HAIR_CLIP_BUILDS.bobbyPin, ...params.build };
   const colors = { ...HAIR_CLIP_COLORS, ...params.colors };
-  const { width, length, thickness } = size;
+  const { mass: _referenceMass, ...main } = size;
+  const { mass: _weight, ...limits } = HAIR_CLIP_LIMITS.bobbyPin.limits ?? {};
+  const draw = bobbyPinDraw(crimps);
+  const width = quantity("width");
+  const length = quantity("length");
+  const thickness = quantity("thickness");
 
   const tube: Measure = times(0.5, thickness);
   const half: Measure = times(0.5, width);
-  const crimp: Measure = params.crimp ?? times(0.3, width);
+  const crimp = quantity("crimp");
+  const bendLength: Measure = times(Math.PI, half);
 
-  return declareObjectPart({
+  const pin = declareObjectPart({
     kg,
+    ...(params.spread === undefined
+      ? {}
+      : spreadBend("wire", quantity("spreadSag"), bendLength, less(length, half))),
     pieces: {
       wire: {
         shape: {
@@ -219,10 +306,9 @@ function declareBobbyPinPart(
           ],
         },
         matter: "steel",
-        volume: product<string>(Math.PI, tube, tube, times(2, length)),
         color: colors.wire,
         at: [0, tube, 0],
-        turn: tilted("x", 90),
+        turn: OBJECT_TURNS.Y_TO_POS_Z,
       },
     },
     sites: {
@@ -238,6 +324,18 @@ function declareBobbyPinPart(
         surface: { type: "point" },
         matter: "steel",
       },
+    },
+  });
+  return passedOn(pin, {
+    draw: {
+      ...draw,
+      units: { ...HAIR_CLIP_UNITS, spreadSag: "m" },
+      limits: { ...limits, ...draw.limits },
+    },
+    bindings: {
+      ...main,
+      ...(params.crimp === undefined ? {} : { crimp: params.crimp }),
+      ...(params.spread === undefined ? {} : { spreadSag: params.spread }),
     },
   });
 }
@@ -258,15 +356,28 @@ function declareHeadbandPart(
   );
   const { closing } = { ...HAIR_CLIP_BUILDS.headband, ...params.build };
   const colors = { ...HAIR_CLIP_COLORS, ...params.colors };
-  const { width, height, thickness } = size;
+  const { mass: _referenceMass, ...main } = size;
+  const { mass: _weight, ...limits } = HAIR_CLIP_LIMITS.headband.limits ?? {};
+  const width = quantity("width");
+  const height = quantity("height");
+  const thickness = quantity("thickness");
 
   const tube: Measure = times(0.5, thickness);
   const rx: Measure = plus(times(0.5, width), tube);
   const ry: Measure = plus(height, tube);
-  const centerY: Measure = plus(times(sine(closing), ry), tube);
-  const tipX: Measure = times(cosine(closing), rx);
+  const tip = ellipsePoint("headband", rx, ry, closing);
+  const centerY: Measure = plus(tip.y, tube);
 
-  return declareObjectPart({
+  const end = (sign: 1 | -1): IObjectPart.ISite => ({
+    at: [times(sign, tip.x), times(-1, tip.y), 0],
+    facing: { out: [sign, 0, 0], along: [0, 1, 0] },
+    surface: { type: "span", length: thickness, radius: tube },
+    matter: "plastic",
+  });
+  const band = declareObjectPart({
+    ...(params.spread === undefined
+      ? { rig: { symmetries: sidesAlike([["leftTip", "rightTip"]]) } }
+      : spreadBend("arch", quantity("spreadSag"), times(2, height))),
     kg,
     pieces: {
       arch: {
@@ -278,36 +389,36 @@ function declareHeadbandPart(
             {
               center: { x: 0, y: 0 },
               radii: { x: rx, y: ry },
-              from: -closing,
-              to: 180 + closing,
+              from: times(-1, closing),
+              to: plus(180, closing),
             },
           ],
         },
         matter: "plastic",
-        volume: product<string>(Math.PI, tube, tube, plus(rx, ry), 2),
         color: colors.band,
         at: [0, centerY, 0],
+        sites: {
+          leftTip: end(1),
+          rightTip: end(-1),
+          wear: {
+            at: [0, height, 0],
+            turn: OBJECT_TURNS.Y_TO_NEG_Y,
+            surface: { type: "point" },
+            matter: "plastic",
+          },
+        },
       },
     },
-    sites: {
-      leftTip: {
-        at: [tipX, tube, 0],
-        turn: OBJECT_TURNS.Y_TO_POS_X,
-        surface: { type: "span", length: thickness, radius: tube },
-        matter: "plastic",
-      },
-      rightTip: {
-        at: [times(-1, tipX), tube, 0],
-        turn: OBJECT_TURNS.Y_TO_NEG_X,
-        surface: { type: "span", length: thickness, radius: tube },
-        matter: "plastic",
-      },
-      wear: {
-        at: [0, plus(centerY, height), 0],
-        turn: OBJECT_TURNS.Y_TO_NEG_Y,
-        surface: { type: "point" },
-        matter: "plastic",
-      },
+  });
+  return passedOn(tip.bind(band), {
+    draw: {
+      family: "hairClip",
+      units: { ...HAIR_CLIP_UNITS, spreadSag: "m" },
+      limits,
+    },
+    bindings: {
+      ...main,
+      ...(params.spread === undefined ? {} : { spreadSag: params.spread }),
     },
   });
 }

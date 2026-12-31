@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
+import type { AutoMovieArchetypeLiddedCase } from "../models/props/container/AutoMovieArchetypeLiddedCase";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";

@@ -10,6 +10,7 @@ import type { CollisionHitResolution } from "../collision-inspection/CollisionHi
 import { COLLISION_TOLERANCE } from "../collision-inspection/COLLISION_TOLERANCE";
 import { collisionPairKey } from "../collision-inspection/collisionPairKey";
 import { contactAllowancesAtLayer } from "../collision-inspection/contactAllowancesAtLayer";
+import { indexContactAllowances } from "../collision-inspection/indexContactAllowances";
 import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import { observeSweptCollision } from "../collision-inspection/observeSweptCollision";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
@@ -129,6 +130,7 @@ export function observeLayer(
   }
   let done: number = 0;
   let expired: boolean = false;
+  const windows: ReturnType<typeof indexContactAllowances> = indexContactAllowances(allowances);
   for (const hit of result.findings) {
     expired ||= done > 0 && props.expired?.() === true;
     if (expired) {
@@ -152,7 +154,7 @@ export function observeLayer(
     const outcome: CollisionHitResolution = resolveCollisionHit({
       hit,
       surfaces: collected.surfaces,
-      allowances,
+      allowances: windows.get(collisionPairKey(hit.first, hit.second)) ?? [],
       seconds: layer.localSeconds,
       give: readCollisionAllowance(collected, hit.first, hit.second),
       budget,

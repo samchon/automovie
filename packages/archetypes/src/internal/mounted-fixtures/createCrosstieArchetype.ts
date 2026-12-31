@@ -4,7 +4,8 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
+import type { AutoMovieArchetypeCrosstie } from "../models/architecture/structure/AutoMovieArchetypeCrosstie";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import type { ObstacleDimension } from "./ObstacleDimension";
@@ -43,7 +44,7 @@ export function createCrosstieArchetype(
     family: "obstacle",
     units: fixtureDrawObstacle,
     seed,
-    fixed: params,
+    fixed: pickSizes<Dimension, number>(params, Object.keys(fixtureDrawObstacle) as Dimension[]),
     limits,
     choices,
   });

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import type { AutoMovieArchetypeOx } from "../models/animals/domestic/AutoMovieArchetypeOx";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
 
@@ -8,5 +8,5 @@ import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
  */
 export const OX_EARS: Readonly<AutoMovieArchetypeOx.IEars> = {
   length: OX_BODY_MEASURES.ear,
-  radius: OX_BODY_MEASURES.ear * OX_CONSTRUCTION.earRadius,
+  radius: { operator: "*", left: OX_BODY_MEASURES.ear, right: OX_CONSTRUCTION.earRadius },
 };

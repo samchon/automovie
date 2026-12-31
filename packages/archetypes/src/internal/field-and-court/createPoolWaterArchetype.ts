@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePoolWater } from "../../models/sport/field/AutoMovieArchetypePoolWater";
+import type { AutoMovieArchetypePoolWater } from "../models/sport/field/AutoMovieArchetypePoolWater";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { POOL_WATER_UNITS } from "./POOL_WATER_UNITS";
 import { declarePoolWater } from "./declarePoolWater";

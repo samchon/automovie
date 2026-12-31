@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
+import type { AutoMovieArchetypePalette } from "../models/props/equipment/AutoMovieArchetypePalette";
 import { kindsOf } from "../authored-measures/kindsOf";
 
 /** Every kind. */

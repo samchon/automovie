@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../models/vehicles/land/AutoMovieArchetypeWheelService";
 
 /** The colours of the wheel, hub, fastener, wrench and jack. */
 export const WHEEL_SERVICE_COLORS: Readonly<

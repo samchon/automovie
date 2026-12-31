@@ -1,31 +1,91 @@
 # src/services/AutoMovieKinematicsMassMovement.ts#AutoMovieKinematicsMassMovement.move
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the phases, contacts, masses and wishes that the declaration and the rigs give. The earlier identifier scan found mechanism and geometry terms such as joint kinds, lever arm and wheel axle. The lean calculation selects a representation by frequency and elapsed time alone.
+[moveCommonMasses](../../src/internal/mass-movement/moveCommonMasses.ts) moves the common mass of each group of bodies over its contacts, through the air, on a pivot or on what carries it, and writes the load that the contacts bear. Its inputs are phases, contacts, pushes, holds, wishes and the two end states. No branch names a motion, action, character or rig.
 
-- satisfied: true
+The [compiler](../../../compiler/src/internal/staging-compilation/registerPasses.ts) records the operation as `passes.moveMass`, and [moveMasses](../../src/internal/mass-leading/moveMasses.ts) is its production caller. That caller reads the inputs from the staging.
 
-## @evidence .agents/skills/contracts/clauses.md#named-method
+- [findMassGroups](../../src/internal/mass-leading/findMassGroups.ts) gives the groups and holds, and [weighPhase](../../src/internal/mass-leading/weighPhase.ts) the contacts and loads of a phase.
+- [beginMass](../../src/internal/mass-leading/beginMass.ts) and [endMass](../../src/internal/mass-leading/endMass.ts) give the end states, and [wishMass](../../src/internal/mass-leading/wishMass.ts) the wished places with the limits that the statements declare.
+- [rootUnderMass](../../src/internal/root-carrying/rootUnderMass.ts) lays the root under the returned centre.
 
-`mass-movement/solveMassLean.ts` solves the same inverted pendulum equation on each supported interval. For frequency w and duration T with wT at most one, it integrates the quadratic load with zero initial response. The first omitted terms of the two dimensionless series are bounded by 1/19! and 2/20!, and subsequent terms shrink by at least a factor of 420. Longer intervals use decaying exponentials measured from opposite ends. Both forms propagate the boundary condition through the original knots, including changes of carried mass.
+On the target path, [weighTargets](../../src/internal/target-solving/weighTargets.ts) indexes holds by group after finding the mass groups. Its bond and membership queries visit the holds of the requested group. [leadTargets](../../src/internal/target-solving/leadTargets.ts) records body numbers in a set while merging heard and weighed places. If no body arrives at the target second, the walking input is the movement already obtained. An arrival still requires the corresponding change of membership. These changes preserve the physical preview and its findings where requested. They establish no bound on how many previews a whole leg needs.
 
-Plans common-mass support, lean, and flight trajectories using closed-form exponential/cubic laws and certified wrench support regions. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`mass-movement/{solveMassLean,fitContactWay}.ts` in `904118e9b1`, `mass-movement/{buildBoundedSystem,findBoundedFeasiblePlace,prepareBoundedSupportSolver,probeUnboxedDirection,solveActiveProjection}.ts` in Wave 5, and `packages/geometry/src/internal/quadratic-program/{quadraticProgram/solveQuadraticInterior,equilibrateQuadraticCoefficients,prepareKktFactor}.ts` in `a89d772a9c`).
+An unsupported flight without holds can advance directly from its initial state and applied forces. On a supported stretch the pressure distribution can remain unknown even when a centre is given. The fit uses the wishes, borders and friction limits of that stretch. A wish that cannot be met stays missed, and the answer names the relations that stand against it. An invalid group gets no movement and an infinite miss for each wish, and the other groups keep theirs.
 
-The height that a chain to a contact allows has a closed form. With the reach s of the chain and the level distance d from its middle, `mass-movement/reachedHeights.ts` leaves the heights within the root of s² - d². It holds no tolerance and no step of its own.
+`findLaw` in [readMassCourses](../../src/internal/mass-movement/readMassCourses.ts) chooses the law of each stretch from its contacts, its holders and whether something leads it. Without contact or bearer a group flies. Where all contacts slide it slides, and where all pass on the force of an axle it rolls. Below contacts without a normal it swings, unless a wish or a holder leads it. Otherwise it is borne. A mass that joins brings its momentum into the common centre. All lengths, masses and directions are inputs, so no size or direction has a rule of its own.
 
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
-
-Code inspection (`packages/kinematics/src/internal/mass-movement/moveCommonMasses.ts:47-189`): validates positive mass and non-empty phase duration per group, isolating invalid groups with `range`/`reference` findings while laying all remaining groups in deterministic bearer-first order, uses closed-form exponential or key-based cubics without output-frame-rate sampling, and reports end-of-flight misses and unknown axles via `answerWith`. Covered by `packages/kinematics/src/services/AutoMovieKinematicsMassMovement.test.ts`.
+The optional `work` observer reaches every group through its world. It is charged before each part of the calculation and enters neither an answer nor a finding. One that throws ends the call without an answer. Without an observer the same calculations run, because only the charges are guarded by it.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-`packages/kinematics/src/services/AutoMovieKinematicsMassMovement.test.ts` checks groups on moving contacts, alternating supports and flights, and reads both sides of each knot of a short angular momentum change at two masses and with either sign. `packages/kinematics/src/internal/mass-movement/solveMassLean.test.ts` compares an interval with its subdivision across the change of formula, checks a pulse against its integrated load, preserves the shift when mass joins and compares rotated cyclic paths. These controls leave the full engine check for this revision outstanding.
+[leanBase](../../src/internal/mass-movement/leanBase.ts) cuts the base and the common vertical support motion at their combined knots. It subtracts the four deck coefficients from the four height coefficients before finding the lowest clearance. It uses the acceleration of the base in the world for the normal force. Taking the two extrema independently had changed the number of pressure pieces even on a steadily rising deck. [leanMass](../../src/internal/mass-movement/leanMass.ts) also subtracts the lift when it reads the relative height. A deck that turns or moves sideways fails the common lift test in [prepareGroundLift](../../src/internal/mass-movement/prepareGroundLift.ts).
 
-- satisfied: false
+[layMassCourse](../../src/internal/mass-movement/layMassCourse.ts) separates angular knots at the precision of the centre before adding interior pressure samples. A sample close to a knot cannot displace it. [moveCommonMasses](../../src/internal/mass-movement/moveCommonMasses.ts) carries the retained boundaries into the record and [readInstants](../../src/internal/mass-movement/readInstants.ts) selects both sides of a merged turn.
+
+Three properties follow from these calculations.
+
+- A deck that lifts steadily adds the same height to the mass and to its supports. `prepareGroundLift` projects that lift once and gives its knots and its reader to all pressure samples of the stretch. The relative height is therefore that of a deck at rest.
+- [joinSeconds](../../src/internal/mass-movement/joinSeconds.ts) keeps every stated second as it is and drops a calculated one that is too close to a kept one. The record reads the place and rate on both inward sides of each kept knot from the same course.
+- Where a reach shortens a rise, `layMassCourse` compares the lift of the pressure fit with that of the finished course. It fits again until they agree, and otherwise reports the second through `unresolvedLift`. `checkMassReach` then tests the written cubic itself.
+
+At one corner [limitsOfLoad](../../src/internal/mass-movement/limitsOfLoad.ts) takes the moment along the force. A change of centre can shift the force line but leaves that component unchanged. [exceedsTwist](../../src/internal/mass-movement/exceedsTwist.ts) confirms its sign with an outward interval for the unnormalized dot product. Without force the whole couple remains. An arm `r` adds `r × F` to the moment, and `F · (r × F)` is 0 for every `r`. A displaced force line therefore gives no twist, while a couple along the force does.
+
+- Demand: reviewed and applied. The support solver is built at the first search. Wishes for a departure are added only where a borne stretch goes over into a free one. Where reach changes lift, [changedLift](../../src/internal/mass-movement/changedLift.ts) compares height, speed, loss of contact and pressure displacement over the combined cuts. Only an unresolved change prompts another fit, up to eight refinements. A remaining change gives an undecided finding. `search` in [moveCommonMasses](../../src/internal/mass-movement/moveCommonMasses.ts) assigns the solver by `??=`. A group that only flies has no borne stretch, so it asks for zero solvers and zero programs. A pressure transfer over two supports asks for at least one.
+- Direct calculation: reviewed and applied. [stepMassDrive](../../src/internal/mass-movement/stepMassDrive.ts) advances flights, slides and swings by their laws. [solveMassLean](../../src/internal/mass-movement/solveMassLean.ts) solves the inverted pendulum over a quadratic path of pressure in closed form. [writeMassRecords](../../src/internal/mass-movement/writeMassRecords.ts) takes the load from the second rate of the written cubic.
+- Solving: reviewed and applied. The unknowns are the shifts of the pressure and the slack of the wishes that may yield. [prepareShiftLoads](../../src/internal/mass-movement/prepareShiftLoads.ts) solves connected linear systems where nothing bounds the shifts, and a sparse quadratic program elsewhere. [boundUnilateralFall](../../src/internal/mass-movement/boundUnilateralFall.ts) finds the least change of rates and passing heights together that asks no contact to pull. Where none exists the keys stay, and the measure of the finished movement tells the pull. These calculations construct the course. Reading a finished cubic requires only its coefficients, the second and the side.
+- Decomposition: reviewed and applied. [prepareMassConnections](../../src/internal/mass-movement/prepareMassConnections.ts) joins only groups that a hold connects. Bearers are laid before what they carry, and loads are written in the other order. Where a hold reverses, the groups are laid by time and then by their distance from a support.
+- Bounds: reviewed and applied.
+  - [LIFT_REFINEMENTS](../../src/internal/mass-movement/LIFT_REFINEMENTS.ts) allows eight iterations per refinement loop. This is not a bound of eight fits for an entire call. [settledMassLean](../../src/internal/mass-movement/settledMassLean.ts) bounds the difference of two passes over a whole piece, by `max(D, F)` and `D + w^2 F T^2 / 8`, and stops at a quarter of a thousandth of the tolerance.
+  - [leanBase](../../src/internal/mass-movement/leanBase.ts) solves again until each piece presses within a thousandth of the tolerance of the load it was solved for, at most eight more times.
+  - The samples of a stretch are limited to 65,536.
+  - Whatever a limit leaves open is told as `undecided`, or as `range` for a swing that the clock cannot resolve. Only the adopted course is told.
+- Simplification: reviewed and applied. The preview and the final fit of a course share one preparation of its leads. A stretch whose bearers stay the same looks up its graph twice and selects each carried record once, whatever its number of samples. [prepareMassTransfer](../../src/internal/mass-movement/prepareMassTransfer.ts) compares the graph objects at both inward ends and then reads the selected records alone. No timing exists for the present source.
+- Approximation: reviewed and applied.
+  - On a piece of pressure the centre leaves its cubic by at most `B (w h)^4 / 384`, where `B` is the greater distance from the pressed place at the two ends. The step allows a `w h` of 0.5 and a `B (w h)^2` of three tolerances, so this stays within a five-hundredth of the tolerance.
+  - [listSwingSamples](../../src/internal/mass-movement/listSwingSamples.ts) bounds the fourth rate of a swing and spends half the tolerance on the cubic.
+  - [writeMassRecords](../../src/internal/mass-movement/writeMassRecords.ts) bounds the terms of a carried moment above the third degree and compares them with the moment that the lift allows. It halves the span where they exceed it.
+  - [checkMassReach](../../src/internal/mass-movement/checkMassReach.ts) tests the control points of the written cubics against the reach of each chain.
+  - A transfer that misses its limits on the followed curve is dropped for the ordinary fit. Its miss is measured on the written record.
+  - Pressure within a support is read at the cuts and samples of the fit. The finished movement is measured by [prepareBearingMeasure](../../src/internal/motion-measuring/prepareBearingMeasure.ts), which bounds the time between readings for contacts at rest and says where its answer rests on samples.
+
+[leanMass](../../src/internal/mass-movement/leanMass.ts) collects the wishes for the closing time in declaration order while visiting each wish once in `listLines`. It takes one reading of `second` per wish in this pass, and the later pass over the sorted seconds looks each of them up by its number. This count covers `listLines` alone and not the pressure solve.
+
+[drawStraight](../../src/internal/mass-movement/drawStraight.ts) captures the middle reading of the current piece before visiting the sample times. It uses that value at the same second and reads the stretch at other seconds. This avoids closing over a mutable piece and does not change the acceptance rule. Where two adjacent seconds have different values, no number lies between them, and the reader gives no curve instead of a slope.
+
+Where another chain plants after the last wish, `standingPlace` in [leanMass](../../src/internal/mass-movement/leanMass.ts) takes the area centroid of the final pressure outline. The centroid belongs to the hull, so more corners on an edge of the same outline do not move it. Outside this condition the last load follows the wished line.
+
+This operation writes the common centre and its load. Where the feet of a finished walk land also depends on the root under that centre and on the poses that follow it, so no bound for that place is claimed here. The answer gives the miss of every wish in `missed`, measured on the written cubic, and the finished movement is measured again by the balance reader.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+After a data copy, [prepareContactMotions](../../src/internal/mass-movement/prepareContactMotions.ts) reconstructs the frame readers. It groups the shared input curves only within the same staging and schedule and keeps each displacement law and interval separate. The lookup and local shape readers stay out of the serialized contact.
+
+One call builds one support solver at most, one ordered clock and one graph of bearers per connected set of groups, and one reader per moving contact. The graph gives the order of the leaders, the mass that they share and the way of the loads. A wished second is read once from the written centre, also where several wishes share it. The caller supplies the mass of each phase. A contact on a common mass can still need link weights when its original frame is read after a data copy.
+
+[sweepMassValues](../../src/internal/mass-leading/sweepMassValues.ts) requests the centre or the momentum action of the posed links for [massAt](../../src/internal/mass-leading/massAt.ts). A rigid turn requests the three angular columns. [prepareMassReaders](../../src/internal/mass-leading/prepareMassReaders.ts) asks for them together with the action once per ordered group, signed second and side. [joinActions](../../src/internal/mass-leading/joinActions.ts) sums in the same order as a full contraction. The reader keeps the action and the inertia of a second and side separately, and a later question sweeps only for the missing part. A request for the centre alone passes `centre` to the sweep and asks for no momentum product.
+
+[moveMasses](../../src/internal/mass-leading/moveMasses.ts) prepares each connected set of groups separately. An impact can change joint rates, pushes and the required motion of the centre. When another arrival has to be settled in the same step, the caller compares the prepared groups, holds, gravity and tolerance with the preceding question for that set. An equal question supplies the same movement and findings. The caller still prepares the question, places the root and reports findings for the current pass. This reuse ends with the step. The compiler separately records calls by unit. The unit names the staging, the bodies of the connected set and its first phase, so an edit of one stack does not change the question of a neighbour that no hold joins to it.
+
+[weighTargets](../../src/internal/target-solving/weighTargets.ts) separates roots placed by goals from those led by mass once per preview. [prepareRootSettlement](../../src/internal/mass-leading/prepareRootSettlement.ts) requires support through each phase, a stated place at each contact change and no coupled moving partner. A subsequent support miss can still reopen the root. [supportAtRest](../../src/internal/mass-leading/supportAtRest.ts) asks for the first moments of the group with its carried bodies. It uses the same root checks and summation order as the moving load. It does not ask for principal axes or momentum.
+
+[prepareMassInputs](../../src/internal/mass-leading/prepareMassInputs.ts) indexes root wishes, release candidates, joint locks, the sections that take over a root and rest values on demand. At a shared start, [endMass](../../src/internal/mass-leading/endMass.ts) uses the first matching section in source order. The readers of reaches, lifts, contact leads and known paths share one grouping of curves. The placement of a support depends on the body, relation and last known second. A silent preview and a reported pass have separate anchor readings. [prepareMassRecords](../../src/internal/mass-leading/prepareMassRecords.ts) retains both records at a transfer and preserves input order when time runs backwards. The support and pose consumers use the same selected records.
+
+For a known centre, [readMass](../../src/internal/mass-leading/readMass.ts) evaluates the specified cubic and its first derivative at the requested side. [activeSupports](../../src/internal/mass-leading/activeSupports.ts) measures the contact region only for a loaded record with bearing contacts. [placeMasses](../../src/internal/mass-leading/placeMasses.ts) takes that same centre and velocity when the support has been measured. A centre without a support reading comes directly from its curve. When phases meet, both sets of contacts may constrain the pose and only the latest record supplies its centre. An explicit root, a contact meeting, a departure or an impact may still require a separate physical decision.
+
+A caller that has already measured the supports of a second hands them to `placeMasses` as `measured`. Then `activeSupports` is not called, also where that reading was empty.
+
+The answer holds finished cubics of the centre and the load. [rootUnderMass](../../src/internal/root-carrying/rootUnderMass.ts) and the written motion use them, and playback reads those curves alone, so it asks for no movement. There is no global cache.
+
+[prepareTurnBearing](../../src/internal/root-carrying/prepareTurnBearing.ts) reads the pressure area on a fixed base at the same second and side as the load. It uses that one reading for both the added turn and the load alone. The patch is placed anew at each second, so a pad that tips onto one corner bears with that corner alone and with its whole face again after it comes back. The inertia still comes from the pose at the end of the turn.
+
+The turn calculation shares the frame readers of copied patches through [prepareContactMotions](../../src/internal/mass-movement/prepareContactMotions.ts). A disjoint patch supplies no force. A missing frame leaves the turn undecided. A pad outside of its base is placed as no contact and leaves the list before the limits are read, so it cannot support a turn on another pad.
+
+The shared reader takes each distinct body once in request order. The pose already has that order, so each reading passes its bodies directly to the sweep. If a root is missing, the first gap identifies the body before any partial mass is summed.
+
+- satisfied: true

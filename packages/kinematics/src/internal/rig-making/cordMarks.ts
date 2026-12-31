@@ -16,7 +16,7 @@ export function cordMarks(
   const marks: number[] = [];
   for (const mark of [0, ...holds, ...(closed ? [] : [length])].sort((a, b) => a - b)) {
     // They come in order, so no mark lies nearer than the last one.
-    if (marks.length > 0 && !(mark - marks[marks.length - 1]! > same)) continue;
+    if (marks.length > 0 && mark - marks[marks.length - 1]! <= same) continue;
     if (closed && length - mark <= same) continue;
     marks.push(mark);
   }

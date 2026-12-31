@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -21,11 +21,14 @@ export function strideHumanLashes(
   for (const line of lines) {
     let [longest, sharpest]: [number, number] = [0, 0];
     let before: AutoMovieVector3Tuple | null = null;
+    let from: AutoMovieVector3Tuple = line[0]!;
     for (let k: number = 1; k <= steps; ++k) {
-      const step: AutoMovieVector3Tuple = V.sub(line[k]!, line[k - 1]!);
-      longest = Math.max(longest, V.norm(step));
-      const way: AutoMovieVector3Tuple | null = V.unit(step);
-      if (way !== null && before !== null) sharpest = Math.max(sharpest, V.norm(V.sub(way, before)));
+      const to: AutoMovieVector3Tuple = line[k]!;
+      const step: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(to, from);
+      from = to;
+      longest = Math.max(longest, AutoMovieGeometrySolidVector.norm(step));
+      const way: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(step);
+      if (way !== null && before !== null) sharpest = Math.max(sharpest, AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(way, before)));
       before = way ?? before;
     }
     sag += longest * sharpest / 8;

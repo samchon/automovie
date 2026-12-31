@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDart } from "../../models/sport/equipment/AutoMovieArchetypeDart";
+import type { AutoMovieArchetypeDart } from "../models/sport/equipment/AutoMovieArchetypeDart";
+import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { DART_BUILD } from "./DART_BUILD";
 import { DART_REFERENCE } from "./DART_REFERENCE";
@@ -26,7 +27,7 @@ export function createDartArchetype(
               length: 1,
               pointLength: -1,
               barrelLength: -1,
-              flightWidth: -build.flight.long,
+              flightWidth: scaled<never>(-1, build.flight.long),
             },
             minimum: 0,
             reason: "The flight ends behind the barrel, where the hand holds it.",

@@ -38,6 +38,28 @@ describe("Seconds of all moments", (): void => {
   const gone = (seconds: Float64Array, which: readonly number[]): void =>
     assert.deepEqual([...seconds.keys()].filter((at) => seconds[at] === Infinity), which);
 
+  for (const [start, step] of [[0, 1e-110], [2 ** 42, 1 / 1024]] as const)
+    test.each([16, 32])(`a clock from ${start} keeps %i distinct ties and their end`, (count) => {
+      const moments = [moment(0), moment(), moment(0), ...Array.from({ length: count }, () => moment())];
+      const durations = [bound(3, 1, 0, 0)];
+      for (let i = 0; i < count; ++i) {
+        const at = start + (count - i) * step;
+        durations.push(bound(2, i + 3, at, at), bound(i + 3, 1, 0, Infinity));
+      }
+      let reads = 0;
+      const watched = durations.map((duration) => ({
+        ...duration,
+        get least() { ++reads; return duration.least; },
+      }));
+      const answer = solve(moments, watched);
+      if (start === 0) acceptStaged(answer);
+      else assert.deepEqual(missStaged(answer).errors.map(({ kind }) => kind), ["range"]);
+      const { seconds } = answer.value;
+      assert.equal(seconds[1], start + count * step);
+      for (let i = 0; i < count; ++i) assert.equal(seconds[i + 3], start + (count - i) * step);
+      assert.ok(reads >= count && reads <= 128 * count, String(reads));
+    });
+
   test("a preferred duration is met when the bounds allow it", (): void => {
     const { seconds, missed } = acceptStaged(solve(
       [moment(0), moment(), moment()], [bound(0, 2, 0.4, 3, 1.2), bound(2, 1, 0.5, Infinity)],
@@ -865,5 +887,54 @@ describe("Seconds of all moments", (): void => {
       assert.deepEqual(errors.map(({ kind }) => kind), ["range"]);
       near(value.seconds, [0, 1]);
     }
+  });
+
+  test("no-op cuts and unaffected components avoid re-solving and match fresh calls across edits and restore", () => {
+    // Component A: moments 0 -> 3 (ends at 2s) and cut moment 2 (event at 5s > 2s, so cutting [0, 3] is a no-op).
+    // Component B: moments 4 -> 5 disconnected from A.
+    const baseMoments = [moment(0), moment(10), moment(null), moment(null), moment(2), moment(null)];
+    const runWithCut = (cuts: readonly AutoMovieKinematicsMomentTimes.ICut[]) => {
+      let reads = 0;
+      const rawB = bound(4, 5, 3, 3);
+      const watchedB: IAutoMovieResolvedDuration = {
+        ...rawB,
+        get least() {
+          ++reads;
+          return rawB.least;
+        },
+      };
+      const result = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+        moments: baseMoments,
+        durations: [bound(0, 3, 2, 2), watchedB],
+        tolerance: 1e-3,
+        events: [{ moment: 2, second: 5 }],
+        wanted: [],
+        cuts,
+      }));
+      return { result, reads };
+    };
+    const baseline = runWithCut([]);
+    const withNoOpCut = runWithCut([{ moment: 2, from: 0, to: 3 }]);
+    // A no-op cut adds zero extra reads on the disconnected component B.
+    assert.equal(withNoOpCut.reads, baseline.reads);
+    near(withNoOpCut.result.seconds, [0, 10, 5, 2, 2, 5]);
+    const edited = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+      moments: baseMoments,
+      durations: [bound(0, 3, 4, 4), bound(4, 5, 3, 3)],
+      tolerance: 1e-3,
+      events: [{ moment: 2, second: 5 }],
+      wanted: [],
+      cuts: [],
+    }));
+    near(edited.seconds, [0, 10, 5, 4, 2, 5]);
+    const restored = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+      moments: baseMoments,
+      durations: [bound(0, 3, 2, 2), bound(4, 5, 3, 3)],
+      tolerance: 1e-3,
+      events: [{ moment: 2, second: 5 }],
+      wanted: [],
+      cuts: [{ moment: 2, from: 0, to: 3 }],
+    }));
+    near(restored.seconds, [...withNoOpCut.result.seconds]);
   });
 });

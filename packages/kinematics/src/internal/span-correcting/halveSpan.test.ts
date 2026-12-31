@@ -17,6 +17,25 @@ const cubicMiss = (start: number, end: number): number => {
 };
 
 describe("Dividing the time between solved seconds", (): void => {
+  test("a failed split consumes a subdivision but does not stop either adjacent check", () => {
+    const interval = { start: 0, end: 1 };
+    const work = { ...spanOf([0, 1]), between: [0.5], unjoined: [0.5], halved: [interval] };
+    const next = halveSpan(work, [
+      rateOf("acceleration", 0, 0.5, 0.25, 0),
+      rateOf("acceleration", 0.5, 1, 0.75, 0),
+    ], IDS);
+    assert.deepEqual(next.ended, []);
+    assert.deepEqual(next.work.between, [0.25, 0.5, 0.75]);
+    assert.deepEqual(next.work.halved, [interval, { start: 0, end: 0.5 }, { start: 0.5, end: 1 }]);
+    assert.deepEqual(next.work.unjoined, [0.5]);
+    const missed = { ...missOf(0.5, 0.5, 1), worst: 0.5 };
+    const atSplit = halveSpan(work, [missed], IDS);
+    assert.deepEqual(atSplit.work.between, [0.375, 0.5]);
+    assert.deepEqual(atSplit.work.halved, [interval, { start: 0, end: 0.5 }]);
+    const met = { ...work, unjoined: undefined, knots: [0, 0.5, 1].map((at) => knotAt(at)) };
+    assert.equal(halveSpan(met, [missed], IDS).work, met);
+  });
+
   test("an acceleration miss reopens only the generated neighbours of the divided gap", () => {
     const initial = spanOf([0, 1]);
     const work = { ...initial, between: [0.5], knots: [0, 0.5, 1].map((at) => knotAt(at)) };
@@ -172,6 +191,16 @@ describe("Dividing the time between solved seconds", (): void => {
       halveSpan(plain, [missOf(0, 1, 0.002)], IDS, { distance: 0.001, angle: 1 }, corners, undefined, 0).work.between,
       [0.25, 0.26, 0.4, 0.41, 0.6],
     );
+  });
+
+  test("a moving corner gets the spacing of the current solve before either side is discarded", () => {
+    const corners = (_statement: number, _time: unknown, worst: number, apart = 0) => {
+      const radius = Math.max(1 / 64, apart / 2);
+      return [worst - radius, worst + radius];
+    };
+    const split = halveSpan(spanOf([0, 1]), [missOf(0, 1, 0.002)], IDS,
+      { distance: 0.001, angle: 1 }, corners, undefined, 1 / 16);
+    assert.deepEqual(split.work.between, [0.46875, 0.53125]);
   });
 
   test("only a joint restriction changes the reference of later splits", (): void => {
@@ -537,6 +566,19 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(halveSpan(work, [interior, boundary], IDS).work.between, [0.5]);
   });
 
+  test("retain necessary jerk splits when no other bend dominates", () => {
+    const plain = spanOf([0, 1]);
+    const miss = { ...missOf(0, 1, 0.1), worst: 0.48 };
+    for (const seconds of [[0.375], [0.25, 0.75], [0.75, 0.25]]) {
+      const bends = seconds.map((second) => ({ second, rate: 0, acceleration: 0, jerk: 50000 }));
+      const work = { ...plain, span: { ...plain.span, bends } };
+      const answer = halveSpan(work, [miss], IDS, { distance: 0.001, angle: 1 });
+      assert.deepEqual(answer.work.between, [...seconds].sort((a, b) => a - b));
+      assert.deepEqual(answer.work.halved, []);
+      assert.deepEqual(answer.ended, []);
+    }
+  });
+
   test("dominant bends silence adjacent eased-step jerk bends and read the bend list once", (): void => {
     const plain: ISpanWork = spanOf([0, 1.8]);
     // Four strong rate/acceleration bends paired with four nearby C2 eased-step jerk jumps
@@ -574,6 +616,46 @@ describe("Dividing the time between solved seconds", (): void => {
     // Narrow miss near 0.50788: dominant bend 0.5 wins over 0.50788 (old nearestBend picked 0.50788).
     const narrow = { ...missOf(0.5, 0.54, 0.02), worst: 0.52 };
     assert.deepEqual(halveSpan({ ...plain, span: { ...plain.span, bends: rawBends } }, [narrow], IDS, allowed).work.between, [0.5]);
+  });
+
+  test("halveSpan reads halving history once across N vs 2N violations while preserving exhausted-gap reports (#7908)", (): void => {
+    const measure = (violationCount: number) => {
+      const gapCount: number = 64;
+      const seconds: number[] = Array.from({ length: gapCount + 1 }, (_, i) => i);
+      // 32 halving records: gaps [0, 1]..[3, 4] are covered 3 times (exhausted), later gaps covered 1 time.
+      const rawHalved = [
+        { start: 0, end: 4 },
+        { start: 0, end: 4 },
+        { start: 0, end: 4 },
+        ...Array.from({ length: 29 }, (_, i) => ({ start: 4 + i * 2, end: 6 + i * 2 })),
+      ];
+      let halvedReads: number = 0;
+      const countedHalved = new Proxy(rawHalved, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++halvedReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const base = spanOf(seconds);
+      const work: ISpanWork = { ...base, halved: countedHalved };
+      const violations = Array.from({ length: violationCount }, (_, i) => {
+        const g: number = i % gapCount;
+        return missOf(g, g + 1, 0.5);
+      });
+      const out = halveSpan(work, violations, IDS);
+      return { halvedReads, between: out.work.between, ended: out.ended };
+    };
+    const rN = measure(32);
+    const r2N = measure(64);
+    // Difference-array prepass reads each halving record once plus one final spread (2 * 32 = 64),
+    // strictly constant across N = 32 and 2N = 64 violations (no per-violation filter scan!).
+    assert.equal(rN.halvedReads, 64);
+    assert.equal(r2N.halvedReads, 64);
+    // Exhausted gaps [0, 1]..[3, 4] retain failed-boundary refinement reports while unexhausted gaps subdivide.
+    assert.equal(rN.ended.length, 4);
+    assert.equal(rN.between.length, 28);
+    assert.equal(r2N.ended.length, 4);
+    assert.equal(r2N.between.length, 60);
   });
 });
 

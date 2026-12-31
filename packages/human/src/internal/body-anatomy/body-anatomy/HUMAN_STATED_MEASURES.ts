@@ -9,4 +9,12 @@ export const HUMAN_STATED_MEASURES = [
   "forearmDepth",
   "rectusAbdominisThickness",
   "abdominalSubcutaneousFatThickness",
+  "breastBaseWidth",
+  "breastFoldHeight",
+  "breastProjection",
+  "breastUpperFullness",
+  "breastSag",
+  "trapeziusSlope",
+  "deltoidHeight",
+  "glutealFoldLength",
 ] as const;

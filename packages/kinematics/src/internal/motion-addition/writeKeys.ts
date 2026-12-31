@@ -2,7 +2,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
 import { constantPieces } from "./constantPieces";
-import { curveOfKeys } from "./curveOfKeys";
+import { curveOfScalarKeys } from "./curveOfScalarKeys";
 import { spanPieces } from "./spanPieces";
 
 /**
@@ -20,13 +20,7 @@ export function writeKeys(
   const curve: IAutoMovieStagedCurve | number | null =
     typeof scalar === "number"
       ? scalar
-      : curveOfKeys(
-          scalar.keys.map(({ value, rate }, index) => ({
-            second: seconds[index]!,
-            value,
-            rate: rate ?? null,
-          })),
-        );
+      : curveOfScalarKeys(scalar.keys, seconds);
   if (curve === null) return null;
   return typeof curve === "number"
     ? constantPieces(curve, begin, end)

@@ -41,13 +41,13 @@ export function runOut(
   second: number,
   below: readonly IAutoMovieResolvedPieces[],
   parts: IMovement["added"]["parts"],
-): readonly IAutoMovieResolvedPieces[] {
+): readonly IMovement.ICorrection[] {
   const { staging, reads, schedule } = timed;
   let sections: readonly IRootSection[] | undefined;
   let roots: Map<number, IRootSection> | undefined;
   let led: ReadonlySet<number> | undefined;
   let rolling: ReadonlySet<number> | undefined;
-  const added: IAutoMovieResolvedPieces[] = [];
+  const added: IMovement.ICorrection[] = [];
   if (bodies.size === 0) return added;
   // The first piece on each side owns the cut. Corrections add in play order.
   const prefix = new Map<number, IAutoMovieResolvedPieces>();
@@ -137,6 +137,7 @@ export function runOut(
     if (joints.some((one) => one !== null))
       added.push({
         body, interval: { start: second, end: until }, holder: last.holder, place: null, attitude: null,
+        fadeFrom: second,
         coordinates: joints, still: new Float64Array(rig.coordinates.length),
       });
 

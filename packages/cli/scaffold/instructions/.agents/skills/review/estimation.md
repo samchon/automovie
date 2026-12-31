@@ -1,14 +1,16 @@
 # Estimation
 
-Estimate quality only on request and without edits. Research no external facts, prescribe no repairs and change no stage or review. Never give estimates to approval reviewers or present them as human judgment or approval.
+Estimate quality only on request. Leave the work, stages and reviews unchanged. Do no external research and prescribe no repairs.
+
+Never share estimates with approval reviewers or present them as human judgment or approval.
 
 ## Judges
 
-Use at least two authorized [fresh contexts](../multi-agent/assignments.md#independent-review), or one disclosed judge on request. Each judge assesses twice independently. The coordinator only assigns and aggregates.
+Use at least two authorized [fresh contexts](../multi-agent/assignments.md#independent-review), or one disclosed judge on request. Have each judge assess twice independently. Limit the coordinator to assignment and aggregation.
 
-Supply only scope, method, unannotated material and up to two central experience axes from [project context](../production/project-context.md) (note if none). Withhold author identity, generation method, planning notes and other judgments.
+Supply only scope, method, unannotated material and up to two central experience axes from [project context](../production/project-context.md). State when no axis applies. Withhold author identity, generation method, planning notes and other judgments.
 
-Unless narrowed, assess every selected layer in [document layout](../story/document-layout.md). Read each unit once per judgment [as its recipient](narrative.md#reading-as-the-recipient). Lock reactions before scoring each file for settings, brief and treatments or each scene or sequence for scripts, screenplays and videos. Judge pace and rhythm from [continuous viewing](delivery-review.md#video).
+Unless the user narrows the scope, assess all selected [layers](../story/document-layout.md). Read each unit once per judgment [as its recipient](narrative.md#reading-as-the-recipient). Judge pace and rhythm from [continuous viewing](delivery-review.md#video).
 
 ## Axes
 
@@ -27,7 +29,9 @@ For each axis, report experienced effects and losses with the passages causing t
 
 ## Scores
 
-Score only on request. Assign each assessed axis an anchor.
+Score only on request, after recording final reactions. Use a separate score for each file in settings, the brief and treatments and for each scene or sequence in scripts, screenplays and videos.
+
+Assign each assessed axis an anchor.
 
 | Anchor | Experienced effect | Reference share of weak units |
 | --- | --- | --- |
@@ -43,8 +47,8 @@ Average judgments by axis, then axes by card, reporting judge range beside each 
 
 ## Comparison and report
 
-<!-- @reference Paired comparison: Thurstone 1927, "A law of comparative judgment", doi:10.1037/h0070288. Ranking from paired results: Bradley and Terry 1952, "Rank analysis of incomplete block designs", doi:10.1093/biomet/39.3-4.324. -->
-
-On each axis, compare every pair of editions in both orders. Record a tie if order changes the choice. Tally wins, losses, ties and inter-judge disagreements. With three or more editions, rank with a paired comparison model (such as Bradley-Terry) only when a win chain connects every edition. Otherwise report raw counts.
+1. Compare every pair of editions in both orders on each axis. Record a tie if the order changes the choice.
+2. Tally wins, losses, ties and disagreements between judges.
+3. With three or more editions, rank by a paired comparison model such as Bradley-Terry only if a chain of wins connects every edition. Otherwise report raw counts.
 
 Report scope, editions, intended experience, models, judge counts, read units, unavailable checks and whether a human judged. Compare only matching models, scope, editions, axes and method.

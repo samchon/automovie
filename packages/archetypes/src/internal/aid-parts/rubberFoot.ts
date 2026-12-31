@@ -29,7 +29,8 @@ const USUAL = { radius: 1.5, height: 3.6 } as const;
  * @param tube Radius of the tube, metres.
  * @param at The place on the ground under the tube.
  * @param more The foot's own radius and height where they are measured, and what carries it.
- * @returns The foot, the height at which the tube stands in it, and its contact.
+ * @returns The foot and contact, the seat and sleeve heights in metres, and the lip radius
+ *   as a share of the base radius.
  */
 export function rubberFoot(
   tube: Measure,
@@ -41,6 +42,8 @@ export function rubberFoot(
 ): {
   readonly piece: IObjectPart.IPiece;
   readonly seat: Measure;
+  readonly height: Measure;
+  readonly lipShare: number;
   readonly contact: IObjectPart.ISite;
 } {
   const {
@@ -59,7 +62,9 @@ export function rubberFoot(
       { radius: tube, open: "above", closed: floor },
       { ...carried, matter: "rubber", at },
     ),
+    height,
     seat: plus(at[1], floor),
+    lipShare: OUTLINE.at(-1)![1],
     contact: {
       ...carried,
       at,

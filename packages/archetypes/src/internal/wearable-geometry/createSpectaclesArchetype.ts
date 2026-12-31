@@ -8,7 +8,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
+import type { AutoMovieArchetypeSpectacles } from "../models/props/equipment/AutoMovieArchetypeSpectacles";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -151,7 +151,7 @@ export function createSpectaclesArchetype(
                   offset: {
                     x: scaled(sign, side),
                     y: line,
-                    z: scaled(-back, thickness),
+                    z: scaled(scaled<never>(-1, back), thickness),
                   },
                 },
               },
@@ -163,7 +163,7 @@ export function createSpectaclesArchetype(
               shape: {
                 type: "loft",
                 outer: [
-                  { z: scaled(-back, thickness), y: line },
+                  { z: scaled(scaled<never>(-1, back), thickness), y: line },
                   { z: scaled(-1, quantity("templeBend")), y: line },
                   { z: scaled(-1, depth), y: tip },
                 ].map(({ z, y }) =>
@@ -240,7 +240,7 @@ export function createSpectaclesArchetype(
           offset: {
             x: scaled(sign, side),
             y: line,
-            z: scaled(-back, thickness),
+            z: scaled(scaled<never>(-1, back), thickness),
           },
           facing: {
             out: { x: 0, y: sign, z: 0 },

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -10,9 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { hasViolation } from "../test/archetypes/hasViolation";
-import { createFluidBindingPondDomain as pondDomain } from "../test/engine/createFluidBindingPondDomain";
-import { createNotchedFluidBasinEnvironment as notchedEnvironment } from "../test/engine/createNotchedFluidBasinEnvironment";
+import { createFluidBindingPondDomain } from "../test/engine/createFluidBindingPondDomain";
+import { createNotchedFluidBasinEnvironment } from "../test/engine/createNotchedFluidBasinEnvironment";
 import { basinEnvironment } from "../test/motions/basinEnvironment";
+import { appendNested } from "../validation-shared/appendNested";
 import { validateFluidFeatures } from "./validateFluidFeatures";
 
 /** A court bounded by x, z in [0, 2] and y in [0, 1], a rim wall, and a volume-less garden. */
@@ -99,6 +101,28 @@ function refusals(validation: IAutoMovieConstraintValidation): [string, string][
     : validation.errors.map((v) => [v.path, v.expected]);
 }
 
+test.each([8, 16])("fluid validation shares nested path handling for %i pairs", (count): void => {
+  const validation = validateFluidFeatures(props({ domains: [pool("pool", 1)] }));
+  assert.ok(!validation.success);
+  const out = new AutoMovieGeometryViolationCollector();
+  const path = "$input";
+  const error = { ...validation.errors[0], value: 0, path, reason: path, fix: path };
+  const warning = { ...error, severity: "warning" as const };
+  let calls = 0;
+  for (let k = 0; k < count; ++k) {
+    const nested = "$&.domains[" + k + "]";
+    appendNested(out, { ...validation, errors: [error], warnings: [warning] }, () => {
+      ++calls;
+      return nested;
+    });
+    assert.deepEqual(out.items.slice(2 * k), [error, warning].map((item) => ({
+      ...item, path: nested, reason: nested, fix: nested,
+    })));
+  }
+  assert.equal(calls, 2 * count);
+  assert.equal(appendNested, AutoMovieGeometryViolationCollector.appendNested);
+});
+
 test("admits a resolved feature whose lattice stands in its basin", () => {
   assert.deepEqual(validateFluidFeatures(props()), { success: true, value: null });
 });
@@ -162,14 +186,14 @@ describe("the atrium pond bound to its basin", () => {
   const FEATURE = "$input.features[0].domain";
 
   test("admits the pond, and a named material beside a blank-named twin", () => {
-    assert.ok(bind(pondDomain()).success);
-    const named = validateFluidFeatures({ environment: basinEnvironment(), features: [atrium({ id: "blank", material: "  " }), atrium({ id: "named", material: "water-glass" })], domains: [pondDomain()] });
+    assert.ok(bind(createFluidBindingPondDomain()).success);
+    const named = validateFluidFeatures({ environment: basinEnvironment(), features: [atrium({ id: "blank", material: "  " }), atrium({ id: "named", material: "water-glass" })], domains: [createFluidBindingPondDomain()] });
     assert.ok(!hasViolation(named, "type", "$input.features[1].material"));
   });
 
   test("carries the domain's Courant refusal with its overshoot under the domain's path", () => {
     // 1 s * sqrt(8 * 2) * sqrt(1/0.25 + 1/0.25) = 4 sqrt(8), past the limit of 1.
-    const unstable = bind(pondDomain({ solver: { fixedStepDuration: 1, gravity: 8, drag: 0, dryDepth: 0, referenceDepth: 2, maxSteps: 100 } }));
+    const unstable = bind(createFluidBindingPondDomain({ solver: { fixedStepDuration: 1, gravity: 8, drag: 0, dryDepth: 0, referenceDepth: 2, maxSteps: 100 } }));
     assert.ok(!unstable.success);
     assert.ok(
       unstable.errors.some(
@@ -181,7 +205,7 @@ describe("the atrium pond bound to its basin", () => {
 
   test("checks every bed centre, not only the lattice corners, against a concave basin", () => {
     // Centres at -0.5, 0, 0.5 on a flat bed between floor -1 and ceiling 4.
-    const flat = pondDomain({
+    const flat = createFluidBindingPondDomain({
       grid: { columns: 3, rows: 3, cellX: 0.5, cellZ: 0.5, origin: { x: -0.75, y: 0, z: -0.75 } },
       bed: new Array<number>(9).fill(0),
       depth: new Array<number>(9).fill(0.25),
@@ -191,8 +215,8 @@ describe("the atrium pond bound to its basin", () => {
     reports(bind({ ...flat, bed: flat.bed.map((height: number, i: number): number => (i === 4 ? 100 : height)) }), "type", FEATURE);
     // Centres -0.75..0.75 bridge the notch between two convex halves; -1.75..-1 sit in the west half.
     const lattice = (origin: IAutoMovieFluidDomain["grid"]["origin"], cellX: number): IAutoMovieFluidDomain["grid"] => ({ columns: 4, rows: 4, cellX, cellZ: 0.5, origin });
-    reports(bind(pondDomain({ grid: lattice({ x: -1, y: 0, z: -1 }, 0.5) }), notchedEnvironment()), "type", FEATURE);
-    assert.ok(bind(pondDomain({ grid: lattice({ x: -1.875, y: 0, z: -1 }, 0.25) }), notchedEnvironment()).success);
+    reports(bind(createFluidBindingPondDomain({ grid: lattice({ x: -1, y: 0, z: -1 }, 0.5) }), createNotchedFluidBasinEnvironment()), "type", FEATURE);
+    assert.ok(bind(createFluidBindingPondDomain({ grid: lattice({ x: -1.875, y: 0, z: -1 }, 0.25) }), createNotchedFluidBasinEnvironment()).success);
   });
 });
 

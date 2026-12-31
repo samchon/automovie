@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMixer } from "../../../models/architecture/interior/AutoMovieArchetypeMixer";
+import type { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
 import { FIXTURE_DRESSES } from "../../fixture-detail/FIXTURE_DRESSES";
 import type { IPartJoint } from "../mechanism/IPartJoint";
 import type { IPartSolid } from "../mechanism/IPartSolid";

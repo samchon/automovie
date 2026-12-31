@@ -4,9 +4,10 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import type { AutoMovieArchetypeLoad } from "../models/furniture/AutoMovieArchetypeLoad";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { boxPart } from "../device-parts/boxPart";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -14,8 +15,6 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 /**
  * An open crate: a floor between two sides and two ends, each end with a grip
  * hole under its lip, and what it holds, which is weighed and not drawn.
- *
- * @param held Whether the crate holds anything.
  */
 export function declareCrate(
   {
@@ -23,7 +22,6 @@ export function declareCrate(
     hole,
     color,
   }: AutoMovieArchetypeLoad.ICrateBuild & { color: string },
-  held: boolean,
 ): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
@@ -31,13 +29,14 @@ export function declareCrate(
   const length = { dimension: "length" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
-  const inner = difference<Dimension>(length, 2 * wall);
-  const across = difference<Dimension>(depth, 2 * wall);
+  const endsThickness = scaled<never>(2, wall);
+  const inner = difference<Dimension>(length, endsThickness);
+  const across = difference<Dimension>(depth, endsThickness);
   // The contents end under the holes, so that fingers pass through.
-  const filled = difference<Dimension>(height, wall + hole.drop + hole.height);
+  const filled = difference<Dimension>(height, sum<never>(wall, sum<never>(hole.drop, hole.height)));
   const opening = rectangleOutline<Dimension>(hole.width, hole.height, {
     x: 0,
-    y: difference(scaled(0.5, height), hole.drop + hole.height / 2),
+    y: difference(scaled(0.5, height), sum<never>(hole.drop, scaled<never>(0.5, hole.height))),
   });
   const sides = [
     ["front", 1],
@@ -62,20 +61,17 @@ export function declareCrate(
           [opening],
         ),
       ),
-      ...(held
-        ? [
-            {
-              ...boxPart<Dimension>("contents", inner, filled, across, color),
-              mass: { dimension: "load" as const },
-              opacity: 0,
-            },
-          ]
-        : []),
+      {
+        ...boxPart<Dimension>("contents", inner, filled, across, color),
+        enabled: { operator: ">", left: { dimension: "load" }, right: 0 },
+        mass: { dimension: "load" },
+        opacity: 0,
+      },
     ],
     connections: [
       { parent: { part: null }, child: { part: "crate", align: { y: "min" } } },
       ...sides.map(([side, sign]): Node<IAutoMovieModelConnection> => ({
-        parent: { part: null, offset: { z: scaled(sign * 0.5, depth) } },
+        parent: { part: null, offset: { z: scaled(scaled<never>(0.5, sign), depth) } },
         child: {
           part: `side-${side}`,
           align: { y: "min", z: sign === 1 ? "max" : "min" },
@@ -85,19 +81,15 @@ export function declareCrate(
         // Turned so that the board's thickness lies along the crate's length.
         parent: {
           part: null,
-          offset: { x: scaled(sign * 0.5, length) },
-          turn: { y: 90 * sign },
+          offset: { x: scaled(scaled<never>(0.5, sign), length) },
+          turn: { y: scaled<never>(90, sign) },
         },
         child: { part: `end-${side}`, align: { y: "min", z: "max" } },
       })),
-      ...(held
-        ? [
-            {
-              parent: { part: "crate", align: { y: "max" as const } },
-              child: { part: "contents", align: { y: "min" as const } },
-            },
-          ]
-        : []),
+      {
+        parent: { part: "crate", align: { y: "max" } },
+        child: { part: "contents", align: { y: "min" } },
+      },
     ],
   };
 }

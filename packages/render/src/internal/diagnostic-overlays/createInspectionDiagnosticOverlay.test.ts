@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieConstraintError,
-  IAutoMovieInspectionDiagnostics as Diagnostics,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
   IAutoMovieMotionError,
@@ -24,19 +24,19 @@ describe("createInspectionDiagnosticOverlay", (): void => {
 
   interface IWitness {
     x: number;
-    confidence?: Diagnostics.IFinding["confidence"];
-    category?: Diagnostics.IFinding["category"];
+    confidence?: IAutoMovieInspectionDiagnostics.IFinding["confidence"];
+    category?: IAutoMovieInspectionDiagnostics.IFinding["category"];
     filmTime?: number;
     located?: false;
   }
 
   /** A sample at 1 s with one collision finding per witness. */
-  function packet(witnesses: IWitness[]): Diagnostics {
+  function packet(witnesses: IWitness[]): IAutoMovieInspectionDiagnostics {
     return {
       scope: "s",
       time: { filmTime: 1 },
       coverage: [],
-      findings: witnesses.map((witness: IWitness, index: number): Diagnostics.IFinding => ({
+      findings: witnesses.map((witness: IWitness, index: number): IAutoMovieInspectionDiagnostics.IFinding => ({
         check: "collision",
         key: `k${index}`,
         code: "scene-penetration",
@@ -91,7 +91,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     const { scene, overlay } = harness();
     const [finding] = packet([{ x: 1 }]).findings;
     const sizes: number[] = [];
-    function draw(changes: Partial<Diagnostics.IFinding>): void {
+    function draw(changes: Partial<IAutoMovieInspectionDiagnostics.IFinding>): void {
       overlay.render({
         scene,
         diagnostics: { ...packet([]), findings: [{ ...finding!, ...changes }] },
@@ -358,6 +358,49 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     assert.equal(released.length, watched.length);
     assert.deepEqual(new Set(released), new Set(watched));
     assert.deepEqual(InspectionScene.dots(scene), []);
+  });
+
+  test.each([8, 16])("projects each of %i marks once over the pictures of one sample", (count: number): void => {
+    const { scene, overlay } = harness();
+    let reads: number = 0;
+    function sample(): IAutoMovieInspectionDiagnostics {
+      const whole: IAutoMovieInspectionDiagnostics = packet(
+        Array.from({ length: count }, (_, x): IWitness => ({ x })),
+      );
+      for (const finding of whole.findings) {
+        const point = finding.witness.point!;
+        Object.defineProperty(finding.witness, "point", {
+          get: () => {
+            ++reads;
+            return point;
+          },
+        });
+      }
+      return whole;
+    }
+    const draw = (diagnostics: IAutoMovieInspectionDiagnostics, filmTime?: number): number =>
+      overlay.render({
+        scene,
+        diagnostics,
+        filmTime,
+        width: 640,
+        height: 360,
+        stroke: 2,
+        render: (): void => {},
+      })[0]!.count;
+    const first: IAutoMovieInspectionDiagnostics = sample();
+    assert.equal(draw(first), count);
+    assert.equal(draw(first), count);
+    assert.equal(reads, count);
+    // Another sample, and the same one read at another time, are projected anew.
+    assert.equal(draw(sample()), count);
+    assert.equal(reads, 2 * count);
+    draw(first, 2);
+    assert.equal(reads, 3 * count);
+    overlay.dispose();
+    draw(first, 2);
+    assert.equal(reads, 4 * count);
+    overlay.dispose();
   });
 
   test("detaches the overlay when the render throws and disposes idempotently", (): void => {

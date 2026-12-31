@@ -54,18 +54,6 @@ export namespace GalleryCatalogue {
   }
 
   /**
-   * One family's displayed name and its producers by export name, in export
-   * order.
-   */
-  interface IFamilyEntries {
-    /** The family's subpath name, such as `furniture`. */
-    name: string;
-
-    /** Each producer with its export name. */
-    entries: [string, IProducer][];
-  }
-
-  /**
    * A producer by its export name.
    *
    * @param id The export name, such as `createSeat`.
@@ -94,57 +82,30 @@ export namespace GalleryCatalogue {
    */
   export function catalogue(): IGalleryCatalogue {
     const aliases: IGalleryCatalogue.IAlias[] = [];
-    const families: IFamilyEntries[] = ArchetypeRegistry.families().map(
-      (family): IFamilyEntries => ({
-        name: family.id,
-        entries: family.factories.map(
-          (factory): [string, IProducer] => [factory.id, factory],
-        ),
-      }),
-    );
-    const subjects: Map<IProducer["call"], string> = new Map(
-      families.flatMap(({ entries }: IFamilyEntries) =>
-        entries.map(
-          ([id, made]: [string, IProducer]): [IProducer["call"], string] => [
-            made.call,
-            id,
-          ],
-        ),
-      ),
-    );
-    const groups: IGalleryCatalogue.IGroup[] = families.map(
-      ({ name, entries }: IFamilyEntries): IGalleryCatalogue.IGroup => {
-        return {
-          name,
-          subjects: entries.flatMap(
-            ([id, made]: [string, IProducer]): IGalleryCatalogue.ISubject[] => {
-              const { key, list }: IVariants = variants(made);
-              const replacements:
-                | IGalleryCatalogue.IAliasVariant[]
-                | undefined = replacementsOf(subjects, made, list);
-              if (replacements !== undefined) {
-                aliases.push({ id, variants: replacements });
-                return [];
-              }
-              return [
-                {
-                  id,
-                  label: formatArchetypeLabel(id),
-                  group: name,
-                  variantKey: key,
-                  variants: list.map(
-                    (variant: string): IGalleryCatalogue.IVariant => ({
-                      id: variant,
-                      label: variant,
-                    }),
-                  ),
-                },
-              ];
-            },
-          ),
-        };
-      },
-    );
+    const families = ArchetypeRegistry.families();
+    const subjects = new Map<IProducer["call"], string>();
+    for (const family of families)
+      for (const factory of family.factories) subjects.set(factory.call, factory.id);
+    const groups = families.map(({ id: name, factories }): IGalleryCatalogue.IGroup => {
+      const visible: IGalleryCatalogue.ISubject[] = [];
+      for (const made of factories) {
+        const { id } = made;
+        const { key, list } = variants(made);
+        const replacements = replacementsOf(subjects, made, list);
+        if (replacements !== undefined) {
+          aliases.push({ id, variants: replacements });
+          continue;
+        }
+        visible.push({
+          id,
+          label: formatArchetypeLabel(id),
+          group: name,
+          variantKey: key,
+          variants: list.map((variant) => ({ id: variant, label: variant })),
+        });
+      }
+      return { name, subjects: visible };
+    });
     return { groups, aliases };
   }
 
@@ -154,7 +115,7 @@ export namespace GalleryCatalogue {
     made: IProducer,
     list: readonly string[],
   ): IGalleryCatalogue.IAliasVariant[] | undefined {
-    if (Object.keys(made.producers).length === 0 || list.length === 0)
+    if (list.length === 0)
       return undefined;
     const replacements: IGalleryCatalogue.IAliasVariant[] = [];
     const used: Map<string, Set<string>> = new Map();
@@ -163,9 +124,8 @@ export namespace GalleryCatalogue {
       if (selected === undefined || selected.call === made.call) return undefined;
       const subject: string | undefined = subjects.get(selected.call);
       if (subject === undefined) return undefined;
-      const choices: readonly string[] = variants(selected).list;
-      const variant: string =
-        made.producerVariants?.[id] ?? (choices.length === 0 ? "" : id);
+      const choices = selected.variant.values;
+      const variant: string = choices.length === 0 ? "" : id;
       if (choices.length === 0 ? variant !== "" : !choices.includes(variant))
         return undefined;
       let seen: Set<string> | undefined = used.get(subject);

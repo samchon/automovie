@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBowlingLane } from "../../models/sport/court/AutoMovieArchetypeBowlingLane";
+import type { AutoMovieArchetypeBowlingLane } from "../models/sport/court/AutoMovieArchetypeBowlingLane";
 
 /** Each bowling lane dimension's unit. */
 export const BOWLING_LANE_UNITS: Readonly<

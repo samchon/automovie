@@ -5,6 +5,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import { test, vi } from "vitest";
 
+import { throwsError } from "../../assertions/throwsError.ts";
 import { bundleTests } from "./bundleTests.ts";
 import { writeLocations } from "./writeLocations.ts";
 
@@ -83,6 +84,42 @@ test("a source requires an installed package by the form it has for require, bes
     const bundled: Map<string, string> = await bundleTests(process.cwd(), [entry], path.join(root, "out"));
     const loaded: Record<string, unknown> = await import(pathToFileURL(bundled.get(entry)!).href);
     assert.deepEqual(loaded["read"], { imported: "import", required: "require", at: required });
+  }));
+
+test.each([8, 16])("Reject vacuous readers recounted implementation details and unrelated exceptions (%i markers)", (count) =>
+  inFolder(async (root, write) => {
+    const line = (token: string): string => "export default [" + Array.from({ length: count }, () => token).join(",") + "];";
+    const source = line("__automovieFilename");
+    const file = write("packed.mjs", [source]);
+    // A missing map must identify this bundle. An unrelated failure is no proof.
+    const reason = ["ENOENT", file + ".map"];
+    assert.equal(throwsError(() => writeLocations(root), reason), true);
+    assert.equal(throwsError(() => { throw new TypeError(file); }, reason), false);
+    write("packed.mjs.map", [JSON.stringify({
+      version: 3, sources: ["entry.ts"], names: [], mappings: "AAAA",
+    })]);
+    const indexOf = String.prototype.indexOf;
+    let visited = 0;
+    const scan = vi.spyOn(String.prototype, "indexOf").mockImplementation(function (
+      this: string, value: string, from = 0,
+    ): number {
+      const at = indexOf.call(this, value, from);
+      if (this === source && value === "\n") visited += (at < 0 ? source.length : at + 1) - from;
+      return at;
+    });
+    try {
+      // Replay the former per-marker newline search to calibrate the counter.
+      for (let i = 0; i < count; ++i) source.indexOf("\n", 0);
+      assert.equal(visited, count * source.length);
+      visited = 0;
+      writeLocations(root);
+    } finally {
+      scan.mockRestore();
+    }
+    assert.ok(visited <= source.length, String(visited));
+    assert.equal(fs.readFileSync(file, "utf8"), line(JSON.stringify(path.join(root, "entry.ts"))));
+    const loaded = await import(pathToFileURL(file).href);
+    assert.deepEqual(loaded.default, Array.from({ length: count }, () => path.join(root, "entry.ts")));
   }));
 
 test("rewrites markers without splitting the bundle into every line", (): Promise<void> =>

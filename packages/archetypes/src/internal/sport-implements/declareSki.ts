@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
+import type { AutoMovieArchetypeSki } from "../models/sport/equipment/AutoMovieArchetypeSki";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -144,7 +144,7 @@ export function declareSki(
         sum(
           stance,
           scaled(
-            away / 2,
+            scaled<Dimension>(0.5, away),
             sum(
               quantity<Dimension>("soleLength"),
               quantity<Dimension>("bindingLength"),

@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
+import type { AutoMovieArchetypeTrafficCone } from "../models/architecture/structure/AutoMovieArchetypeTrafficCone";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -15,6 +15,7 @@ import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { STREET_COLORS } from "./STREET_COLORS";
 import type { StreetFixtureDimension } from "./StreetFixtureDimension";
+import { trafficConeBands } from "./trafficConeBands";
 
 /**
  * A tapered shell with white collars round it, open below through its square
@@ -60,28 +61,16 @@ export function declareTrafficCone(
       inset,
     ),
   });
-  // Where the author places no collar, one takes the middle third, an authored look.
-  const collars: readonly (readonly [Value, Value])[] = params.collars?.map(
-    ({ below, height: high }) => [below, below + high] as const,
-  ) ?? [[scaled(1 / 3, taper), scaled(2 / 3, taper)]];
-  const bands: { from: Value; to: Value; color: string }[] = [];
-  let reached: Value = 0;
-  for (const [from, to] of collars) {
-    // Two collars that meet, or one at the tip, leave nothing of the cone between.
-    if (from !== reached)
-      bands.push({ from: reached, to: from, color: colors.cone });
-    bands.push({ from, to, color: colors.collar });
-    reached = to;
-  }
-  bands.push({ from: reached, to: taper, color: colors.cone });
+  const bands = trafficConeBands<Dimension>(taper, params.collars, colors);
   // Numbered from the foot up.
   const pieces = bands.map(
     (
-      { from, to, color },
+      { from, to, color, enabled },
       index,
     ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
       id: `cone-${bands.length - index}`,
       color,
+      ...(enabled === undefined ? {} : { enabled }),
       shape: {
         type: "loft",
         closed: true,
@@ -117,15 +106,18 @@ export function declareTrafficCone(
         parent: { part: null, turn: { x: 90 } },
         child: { part: "base", align: { z: "max" } },
       },
-      ...pieces.map(({ id }) => ({ parent: { part: null }, child: { part: id } })),
+      ...pieces.map(({ id, enabled }) => ({
+        parent: { part: null }, child: { part: id },
+        ...(enabled === undefined ? {} : { enabled }),
+      })),
     ],
     sites: touching([
       {
         id: "top",
         symmetry: "round",
         at: {
-          part: `cone-${bands.length}`,
-          align: { y: "max" },
+          part: null,
+          offset: { y: height },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: tip,

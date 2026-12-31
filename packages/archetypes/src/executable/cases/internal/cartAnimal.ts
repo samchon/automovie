@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../../templates/vehicles/AutoMovieArchetypeCart";
 
 type Point = { readonly x: number; readonly y: number; readonly z: number };
 

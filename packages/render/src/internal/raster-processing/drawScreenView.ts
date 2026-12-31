@@ -5,7 +5,7 @@ import type { IPngHighRange } from "./IPngHighRange";
 import type { IPngTexels } from "./IPngTexels";
 import { PQ } from "./PQ";
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
-import { encodeSrgbByte } from "./encodeSrgbByte";
+import { encodeSrgbByteWith } from "./encodeSrgbByteWith";
 
 /** Linear light to BT.709 primaries, by rows (Rec. ITU-R BT.2087; P3 likewise). */
 const TO_BT709: Readonly<
@@ -31,6 +31,14 @@ const LUMINANCE: Readonly<
   "p3-d65": [0.228975, 0.691739, 0.079287],
 };
 
+const DEFAULT_SCREEN_MATH: Readonly<{
+  readonly pow: (base: number, exp: number) => number;
+  readonly sqrt: (x: number) => number;
+}> = {
+  pow: AutoMovieGeometryMath.pow,
+  sqrt: Math.sqrt,
+};
+
 /**
  * View a picture of high dynamic range on a normal screen: an sRGB picture
  * whose white is the light of a white page.
@@ -48,6 +56,10 @@ const LUMINANCE: Readonly<
 export function drawScreenView(
   { width, height, data }: IPngTexels,
   { transfer, primaries }: IPngHighRange,
+  math: {
+    readonly pow: (base: number, exp: number) => number;
+    readonly sqrt: (x: number) => number;
+  } = DEFAULT_SCREEN_MATH,
 ): IAutoMovieRasterImage {
   const deep: boolean = data instanceof Uint16Array;
   const top: number = deep ? 65_535 : 255;
@@ -57,7 +69,10 @@ export function drawScreenView(
   function lightOf(code: number): number {
     let value: number = light[code]!;
     if (value < 0) {
-      value = transfer === "pq" ? PQ.decode(code / top) : decodeHlg(code / top);
+      value =
+        transfer === "pq"
+          ? PQ.decode(code / top, math.pow)
+          : decodeHlg(code / top);
       light[code] = value;
     }
     return value;
@@ -66,13 +81,18 @@ export function drawScreenView(
   const matrix: readonly number[] = TO_BT709[primaries];
 
   // The roll-off, in values relative to the peak's.
-  const scale: number = PQ.encode(SCREEN_VIEW.peak);
-  const target: number = PQ.encode(SCREEN_VIEW.white) / scale;
+  const scale: number = PQ.encode(SCREEN_VIEW.peak, math.pow);
+  const target: number = PQ.encode(SCREEN_VIEW.white, math.pow) / scale;
   const knee: number = 1.5 * target - 0.5;
+  let cappedLight: number = -1;
   /** What a pixel keeps of its light, by its brightest channel, in cd/m². */
   function shareOf(most: number): number {
     if (most <= 0) return 0;
-    const value: number = Math.min(1, PQ.encode(most) / scale);
+    const value: number = Math.min(1, PQ.encode(most, math.pow) / scale);
+    if (value === 1) {
+      if (cappedLight < 0) cappedLight = PQ.decode(target * scale, math.pow);
+      return cappedLight / (most * SCREEN_VIEW.white);
+    }
     let rolled: number = value;
     if (value > knee) {
       const t: number = (value - knee) / (1 - knee);
@@ -83,23 +103,52 @@ export function drawScreenView(
         (cube - 2 * square + t) * (1 - knee) +
         (3 * square - 2 * cube) * target;
     }
-    return PQ.decode(rolled * scale) / (most * SCREEN_VIEW.white);
+    return PQ.decode(rolled * scale, math.pow) / (most * SCREEN_VIEW.white);
   }
   // The brightest code of a PQ pixel decides its share, so each code is rolled off once.
-  const shares: Float64Array = new Float64Array(transfer === "pq" ? top + 1 : 0).fill(
-    -1,
-  );
+  const shares: Float64Array = new Float64Array(
+    transfer === "pq" ? top + 1 : 0,
+  ).fill(-1);
   const pixels: Uint8ClampedArray<ArrayBuffer> = new Uint8ClampedArray(
     width * height * 4,
   );
+  let prevR: number = -1;
+  let prevG: number = -1;
+  let prevB: number = -1;
+  let outR: number = 0;
+  let outG: number = 0;
+  let outB: number = 0;
   for (let at: number = 0; at < data.length; at += 4) {
-    let r: number = lightOf(data[at]!);
-    let g: number = lightOf(data[at + 1]!);
-    let b: number = lightOf(data[at + 2]!);
+    const rawR: number = data[at]!;
+    let rawG: number;
+    let rawB: number;
+    if (rawR === prevR) {
+      rawG = data[at + 1]!;
+      if (rawG === prevG) {
+        rawB = data[at + 2]!;
+        if (rawB === prevB) {
+          pixels[at] = outR;
+          pixels[at + 1] = outG;
+          pixels[at + 2] = outB;
+          pixels[at + 3] = deep ? data[at + 3]! >> 8 : data[at + 3]!;
+          continue;
+        }
+      } else {
+        rawB = data[at + 2]!;
+      }
+    } else {
+      rawG = data[at + 1]!;
+      rawB = data[at + 2]!;
+    }
+    prevR = rawR;
+    prevG = rawG;
+    prevB = rawB;
+    let r: number = lightOf(rawR);
+    let g: number = lightOf(rawG);
+    let b: number = lightOf(rawB);
     if (transfer === "hlg") {
       const gain: number =
-        SCREEN_VIEW.peak *
-          AutoMovieGeometryMath.pow(wr * r + wg * g + wb * b, 0.2);
+        SCREEN_VIEW.peak * math.pow(wr * r + wg * g + wb * b, 0.2);
       r *= gain;
       g *= gain;
       b *= gain;
@@ -107,25 +156,37 @@ export function drawScreenView(
     let share: number;
     if (transfer === "hlg") share = shareOf(Math.max(r, g, b));
     else {
-      const most: number = Math.max(data[at]!, data[at + 1]!, data[at + 2]!);
+      const most: number = Math.max(rawR, rawG, rawB);
       if (shares[most]! < 0) shares[most] = shareOf(lightOf(most));
       share = shares[most]!;
     }
     r *= share;
     g *= share;
     b *= share;
-    for (let channel: number = 0; channel < 3; ++channel)
-      pixels[at + channel] = encodeSrgbByte(
-        Math.min(
-          1,
-          Math.max(
-            0,
-            matrix[channel * 3]! * r +
-              matrix[channel * 3 + 1]! * g +
-              matrix[channel * 3 + 2]! * b,
-          ),
-        ),
-      );
+    outR = encodeSrgbByteWith(
+      Math.min(
+        1,
+        Math.max(0, matrix[0]! * r + matrix[1]! * g + matrix[2]! * b),
+      ),
+      math.sqrt,
+    );
+    outG = encodeSrgbByteWith(
+      Math.min(
+        1,
+        Math.max(0, matrix[3]! * r + matrix[4]! * g + matrix[5]! * b),
+      ),
+      math.sqrt,
+    );
+    outB = encodeSrgbByteWith(
+      Math.min(
+        1,
+        Math.max(0, matrix[6]! * r + matrix[7]! * g + matrix[8]! * b),
+      ),
+      math.sqrt,
+    );
+    pixels[at] = outR;
+    pixels[at + 1] = outG;
+    pixels[at + 2] = outB;
     pixels[at + 3] = deep ? data[at + 3]! >> 8 : data[at + 3]!;
   }
   return { width, height, pixels };

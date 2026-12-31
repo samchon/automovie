@@ -7,7 +7,7 @@ import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beastCase } from "./beastCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { levelOf } from "./levelOf";
 import { placeBeast } from "./placeBeast";
 
@@ -26,7 +26,7 @@ function acts(what: AutoMovieMotionAnimal.IActName, kind: placeBeast.Kind): ISta
       seconds: animalActLasts(what) + 0.4,
       statements: [
         AutoMovieMotionAnimal.does({ id: "acts", location: here(), from: STAGE_START, body: kind, trunk: levelOf(animal), ground: GROUND_TOP, size, feet: AutoMovieMotionAnimal.FEET, what }),
-        ...(SEEN[what] ?? []).map(({ site, at: beat, least, most }) => seen.past(onPart(kind, site), GROUND_TOP, AXES.up, `acts/${beat}`, {
+        ...(SEEN[what] ?? []).map(({ site, at: beat, least, most }) => bodySeen.past(onPart(kind, site), GROUND_TOP, AXES.up, `acts/${beat}`, {
           ...(least === undefined ? {} : { least: least * size }), ...(most === undefined ? {} : { most: most * size }),
         })),
       ],

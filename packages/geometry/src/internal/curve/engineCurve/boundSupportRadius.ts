@@ -12,11 +12,11 @@ import { roundingBound } from "../../scalar-arithmetic/roundingBound";
  * the whole turn, or throw when it is not positive.
  *
  * The turn is divided into cells. A cell's radius is at least its middle value
- * less half the cell times the largest slope; where that does not decide, at
- * least the middle value less its own slope and the largest second derivative.
- * A cell neither decides is halved. The radius is not positive once a middle
- * value is no more than its own rounding or subdivision reaches binary64
- * resolution without certifying positivity.
+ * less half the cell times the largest slope. Where that does not decide, it is
+ * at least the middle value less its own slope and the largest second
+ * derivative. Both subtract the rounding of what they read. A cell neither
+ * decides is halved. The radius is unresolved once a middle value is no more
+ * than its own rounding or subdivision reaches binary64 resolution.
  */
 export function boundSupportRadius(
   harmonics: readonly IAutoMovieGenerateSupportCurve64.IHarmonic[],
@@ -42,12 +42,20 @@ export function boundSupportRadius(
     slope += amplitude * n;
     curvature += amplitude * n * n;
   }
-  // Each harmonic rounds its two waves, products and sums (including angle
-  // recurrence drift bounded by 2n ULPs <= 2H ULPs). Its angle, up to a turn,
+  // Round both derivative bounds up past the errors of their own sums.
+  slope += roundingBound(2 * count + 8, slope);
+  curvature += roundingBound(2 * count + 8, curvature);
+  // Each harmonic rounds its two waves, products and sums, and its waves drift
+  // by at most 2n units over the angle recurrence. The angle, up to a turn,
   // rounds three times and moves the value by the slope.
   const rounding: number =
-    roundingBound(8 * count, magnitude) +
+    roundingBound(8 * count + 8, magnitude) +
     roundingBound(3, 2 * Math.PI * slope);
+  // The slope at a cell's middle rounds alike, and its angle moves it by the
+  // second derivative.
+  const slopeRounding: number =
+    roundingBound(8 * count + 8, slope) +
+    roundingBound(3, 2 * Math.PI * curvature);
   // Detects overflow of this code's own bounds, not an invalid input.
   if (
     AutoMovieGeometryMath.overflowsBinary64(magnitude) ||
@@ -100,10 +108,13 @@ export function boundSupportRadius(
       throw new Error(
         "Positive curvature radius remains unresolved for this support family",
       );
-    let bound: number = radius - half * slope;
+    let bound: number = radius - rounding - half * slope;
     if (bound <= 0)
       bound =
-        radius - half * Math.abs(turning) - (half * half * curvature) / 2;
+        radius -
+        rounding -
+        half * (Math.abs(turning) + slopeRounding) -
+        (half * half * curvature) / 2;
     if (bound > 0) {
       lower = Math.min(lower, bound);
     } else {

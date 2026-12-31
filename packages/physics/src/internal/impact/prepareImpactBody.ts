@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IFinding } from "../findings/IFinding";
@@ -28,47 +28,66 @@ import { tellImpact } from "./tellImpact";
 export function prepareImpactBody(
   source: AutoMoviePhysicsImpact.IBody,
   index: number,
-  origin: Vector,
+  origin: IAutoMovieVector3,
   told: IFinding[],
 ): IImpactBody | null {
   const { links, freedoms, root } = source;
   let movements: readonly IImpactMovement[] = [
     ...(root === "answers"
       ? [0, 1, 2, 3, 4, 5].map((axis) => {
-          const unit: Vector = V.create(axis % 3 === 0 ? 1 : 0, axis % 3 === 1 ? 1 : 0, axis % 3 === 2 ? 1 : 0);
+          const unit: IAutoMovieVector3 = AutoMovieGeometryVector3.create(axis % 3 === 0 ? 1 : 0, axis % 3 === 1 ? 1 : 0, axis % 3 === 2 ? 1 : 0);
           return {
             link: 0, last: links.length - 1, freedom: -1,
-            turn: axis < 3 ? unit : V.create(), way: axis < 3 ? V.create() : unit,
+            turn: axis < 3 ? unit : AutoMovieGeometryVector3.create(), way: axis < 3 ? AutoMovieGeometryVector3.create() : unit,
           };
         })
       : []),
     ...freedoms.flatMap(({ link, last, turns, axis, place, state }, freedom) => (state === "stiff" ? [] : [{
       link, last, freedom,
-      turn: turns ? axis : V.create(),
-      way: turns ? V.cross(V.subtract(place, origin), axis) : axis,
+      turn: turns ? axis : AutoMovieGeometryVector3.create(),
+      way: turns ? AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(place, origin), axis) : axis,
     }])),
   ];
-
-  const unknown: readonly number[] = links.flatMap(({ mass }, link) =>
-    (mass === null && movements.some((one) => one.link <= link && link <= one.last) ? [link] : []));
+  const unknown: number[] = [];
+  let total: number = 0;
+  let count: number = 0;
+  let cover: Int32Array | undefined;
+  let moving: number = 0;
+  for (let at: number = 0; at < links.length; ++at) {
+    const { mass } = links[at]!;
+    // Only missing masses need the union of the moving subtrees. Differences
+    // also work for overlapping movements supplied outside preorder.
+    if (mass === null && root !== "answers" && cover === undefined) {
+      cover = new Int32Array(links.length + 1);
+      for (const { link, last } of movements) {
+        if (last < at) continue;
+        ++cover[Math.max(at, link)]!;
+        --cover[last + 1]!;
+      }
+    }
+    if (cover) moving += cover[at]!;
+    if (mass !== null) {
+      total += mass;
+      ++count;
+    } else if (root === "answers" || moving > 0) unknown.push(at);
+  }
   let weighed: AutoMoviePhysicsImpact.IBody = source;
   if (unknown.length > 0) {
-    const known: readonly number[] = links.flatMap(({ mass }) => mass ?? []);
-    const mean: number = known.length > 0
-      ? known.reduce((sum, mass) => sum + mass, 0) / known.length
-      : UNKNOWN;
-    weighed =
-      { ...source, links: links.map((link, at) => (unknown.includes(at) ? { ...link, mass: mean } : link)) };
+    const mean: number = count > 0 ? total / count : UNKNOWN;
+    const filled = links.slice();
+    for (const at of unknown) filled[at] = { ...links[at]!, mass: mean };
+    weighed = { ...source, links: filled };
     told.push(tellImpact(
       ["bodies", index],
       "missing", [index, ...unknown], "The mass of each link that answers an impact",
-      `Link ${unknown.join(" and ")} of body ${index} has to answer the impact and has no mass. It counts as ${mean} kilograms${known.length > 0 ? ", the mean of the other links" : ""}.`,
+      `Link ${unknown.join(" and ")} of body ${index} has to answer the impact and has no mass. It counts as ${mean} kilograms${count > 0 ? ", the mean of the other links" : ""}.`,
       "State the mass of the link, or let this side go on as it was.",
     ));
   }
   const factored = factorSymmetric(
     composeMass(weighed.links, movements, origin),
     movements.length,
+    buildMovementParents(movements),
   );
   const held: Set<number> = new Set();
   for (const row of factored.dropped) held.add(movements[row]!.link);
@@ -100,3 +119,38 @@ export function prepareImpactBody(
  * is independent of mass.
  */
 const UNKNOWN: number = 1;
+
+/**
+ * Build the branch-induced ancestor parent array in O(N) via an active-ancestor stack
+ * when `movements` form nested top-down link subtrees; returns `undefined` if any pair
+ * is non-nested or out of DFS preorder.
+ */
+function buildMovementParents(
+  movements: readonly IImpactMovement[],
+): Int32Array | undefined {
+  const count: number = movements.length;
+  if (count === 0) return undefined;
+  const parents: Int32Array = new Int32Array(count).fill(-1);
+  const stack: number[] = [];
+  let closedLast: number = -1;
+  for (let i: number = 0; i < count; ++i) {
+    const mi: IImpactMovement = movements[i]!;
+    if (mi.link > mi.last) return undefined;
+    while (stack.length > 0 && movements[stack[stack.length - 1]!]!.last < mi.link) {
+      const done: number = stack.pop()!;
+      const doneLast: number = movements[done]!.last;
+      if (doneLast > closedLast) closedLast = doneLast;
+    }
+    if (stack.length > 0) {
+      const p: number = stack[stack.length - 1]!;
+      const mp: IImpactMovement = movements[p]!;
+      if (mp.link > mi.link || mi.last > mp.last) return undefined;
+      if (mi.link <= closedLast) return undefined;
+      parents[i] = p;
+    } else if (mi.link <= closedLast) {
+      return undefined;
+    }
+    stack.push(i);
+  }
+  return parents;
+}

@@ -6,15 +6,13 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieConicApproximation } from "../contracts";
 
+import type { IRecoveryAhnSample } from "./IRecoveryAhnSample";
 import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
 import { measureRecoveryConicDistance } from "./measureRecoveryConicDistance";
 import { recoveryConicResult } from "./recoveryConicResult";
 import { settleRecoveryConicOptions } from "./settleRecoveryConicOptions";
 import { snapshotRecoveryPlanarPoint } from "./snapshotRecoveryPlanarPoint";
-import {
-  type IRecoveryAhnSample,
-  solveRecoveryAhnWeight,
-} from "./solveRecoveryAhnWeight";
+import { solveRecoveryAhnWeight } from "./solveRecoveryAhnWeight";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
 /**

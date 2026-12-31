@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * The chest pocket of a jacket. Its place and its width are shares of the
@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
  *   options of the chest pocket of its jacket
  */
-export const JAEGER_POCKET: Shirt.IPocket = {
+export const JAEGER_POCKET: AutoMovieArchetypeShirt.IPocket = {
   /** The middle of the mouth, from the centre (`chestPocketPlacement`). */
   centre: 0.52,
 

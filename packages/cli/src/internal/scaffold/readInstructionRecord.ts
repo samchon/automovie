@@ -7,18 +7,19 @@ import { INSTRUCTION_RECORD } from "./INSTRUCTION_RECORD";
  * Read which instructions the last installation wrote.
  *
  * @param directory The installation directory.
- * @returns The digest of each written text by its path, empty when an
- *   installation left no record.
+ * @returns The stored text and its digests, empty for a new installation.
  * @throws If the record is not one an installation wrote.
  */
 export function readInstructionRecord(
   directory: string,
-): ReadonlyMap<string, string> {
+): { source: string; digests: ReadonlyMap<string, string> } {
   const file: string = path.join(directory, INSTRUCTION_RECORD);
-  if (!fs.existsSync(file)) return new Map();
+  if (!fs.existsSync(file)) return { source: "", digests: new Map() };
+  let source = "";
   let record: unknown;
   try {
-    record = JSON.parse(fs.readFileSync(file, "utf8"));
+    source = fs.readFileSync(file, "utf8");
+    record = JSON.parse(source);
   } catch {
     record = null;
   }
@@ -26,7 +27,7 @@ export function readInstructionRecord(
     typeof record === "object" && record !== null && !Array.isArray(record)
       ? Object.entries(record)
       : [["", null]];
-  return new Map(
+  const digests = new Map(
     entries.map(([relative, digest]): [string, string] => {
       if (typeof digest !== "string" || !/^[0-9a-f]{64}$/u.test(digest))
         throw new Error(
@@ -35,4 +36,5 @@ export function readInstructionRecord(
       return [relative, digest];
     }),
   );
+  return { source, digests };
 }

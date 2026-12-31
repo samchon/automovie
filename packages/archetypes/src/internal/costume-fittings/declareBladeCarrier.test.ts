@@ -8,18 +8,18 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 
 function build(declaration: IAutoMovieModelDeclaration) {
-  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
   const { model } = publication;
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, {
+    archetypeFamilyCompiler.model.prepare(publication, {
       tables: ["extent"],
       sites: model.affordances.map(({ id }) => id),
     }),
@@ -108,7 +108,7 @@ describe("a blade carrier", (): void => {
         near(belt.frame.translation.y, (throat.y.low + throat.y.high) / 2, `${label} hook at the throat's middle`);
         near(belt.frame.translation.z, (throat.z.low + throat.z.high) / 2, `${label} hook z`);
         near(out(built, "belt").x, -1, `${label} hook faces the wearer`);
-        assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
+        assert.deepEqual(inspectArchetypeModel(archetypeFamilyCompiler, built.publication), []);
       }
     });
 
@@ -119,7 +119,7 @@ describe("a blade carrier", (): void => {
     const outline = build(create()).model;
     assert.equal(outline.properties, null);
     assert.deepEqual(outline.affordances, build(create(0.45)).model.affordances);
-    requireDrawnFaults(compiler.model.compile(create(0)));
+    requireDrawnFaults(archetypeFamilyCompiler.model.compile(create(0)));
   });
 
   test("takes the length its blade's source gives, or its author's", (): void => {
@@ -148,7 +148,7 @@ describe("a blade carrier", (): void => {
 
   test("reports throat not shorter than carrier length and a missing width that the blade's source does not give", (): void => {
     assert.ok(
-      !compiler.model.compile(
+      !archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeHolster.create({
           kind: "scabbard",
           blade: "crecy",
@@ -159,7 +159,7 @@ describe("a blade carrier", (): void => {
       "throat equal to length",
     );
     assert.ok(
-      !compiler.model.compile(
+      !archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeHolster.create({
           kind: "scabbard",
           blade: "sabre",
@@ -169,7 +169,7 @@ describe("a blade carrier", (): void => {
       "sabre requires an explicit width",
     );
     assert.ok(
-      !compiler.model.compile(
+      !archetypeFamilyCompiler.model.compile(
         AutoMovieArchetypeHolster.create({
           kind: "sheath",
           blade: "dagger",

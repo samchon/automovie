@@ -4,7 +4,7 @@ import type { IMovementScore } from "./IMovementScore";
 
 /** What one time of work on a step has made and found. */
 export interface IRound {
-  /** What its movement misses. */
+  /** What its movement misses. That of a repair which is no better may end where that is decided. */
   readonly score: IMovementScore;
 
   /** Kinds that a further round could mend. */
@@ -31,5 +31,20 @@ export namespace IRound {
 
     /** Repairs that were tried. */
     readonly rounds: number;
+
+    /** Whether a repair stopped helping or the budget ran out. */
+    readonly termination: NonNullable<IAutoMovieStagingReportRound["termination"]>;
+
+    /** Which attempt supplied the remaining miss, including a rejected retry. */
+    readonly attempts: IAttempts;
+  }
+
+  /** Attempts count from one, including the initial movement. */
+  export interface IAttempts {
+    readonly selected: number;
+    readonly renewals: number;
+    readonly reason: "limit" | "failed" | "tie" | "worse" | "no-progress";
+    /** A retry that failed or whose score did not improve on the selection. */
+    readonly rejected?: number;
   }
 }

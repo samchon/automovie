@@ -49,6 +49,16 @@ export interface IAutoMovieRig extends IAutoMovieCompilerNode {
   /** Named scalars that move no link. */
   readonly channels?: readonly IAutoMovieRigChannel[];
 
+  /**
+   * The public controls of an assembled part model, by name. Each names its joint
+   * or channel in this rig and, where needed, a particular axis of that joint.
+   * Absent, there is no separate table of public names.
+   */
+  readonly controls?: Readonly<Record<string, {
+    readonly target: string;
+    readonly axisId?: string;
+  }>>;
+
   /** What several coordinates owe each other. */
   readonly couplings?: readonly IAutoMovieRigCoupling[];
 
@@ -57,6 +67,15 @@ export interface IAutoMovieRig extends IAutoMovieCompilerNode {
 
   /** Named frames with the surfaces that touch, hold and are held. */
   readonly sites?: readonly IAutoMovieRigSite[];
+
+  /**
+   * Unordered pairs of contact sites that correspond at rest.
+   *
+   * State each pair once. Either site may ride any link or loose part.
+   * A pair imposes no constraint on their poses and supplies no motion map.
+   * A missing site, a self-pair or a repeated pair leaves that row out.
+   */
+  readonly restPairs?: readonly IAutoMovieRig.IRestPair[];
 
   /** Chains that end at a site. */
   readonly ends?: readonly IAutoMovieRigEnd[];
@@ -98,4 +117,14 @@ export interface IAutoMovieRig extends IAutoMovieCompilerNode {
 
   /** Rest rhythms and amplitudes, for whoever writes additions for this rig. */
   readonly habits?: readonly IAutoMovieRigHabit[];
+}
+
+export namespace IAutoMovieRig {
+  /** Correspondence between two distinct contact sites at rest. */
+  export interface IRestPair {
+    /** Id of one site. */
+    readonly from: string;
+    /** Id of the other site. */
+    readonly to: string;
+  }
 }

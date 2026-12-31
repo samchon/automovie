@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
+import { preparePhysicalShapeBoundsFromFrame } from "../physical-bounds/preparePhysicalShapeBoundsFromFrame";
 import { materialRecord } from "../physical-material/materialRecord";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 
@@ -15,15 +15,17 @@ export function environmentShape(
   entryId: string, partId: string, index: number, parent: IAutoMovieRigidTransform,
   shape: IAutoMoviePhysicalShape, anchored: boolean, material: AutoMovieModelMaterial | null,
   substances?: Readonly<Record<string, IAutoMovieModelSubstance>>,
+  measure: ReturnType<typeof preparePhysicalShapeBoundsFromFrame> = preparePhysicalShapeBoundsFromFrame(shape),
 ): IAutoMovieEnvironmentCollisionShape {
+  const frame: IAutoMovieRigidTransform = prepareCompose(parent)(shape.transform);
   return {
     id: JSON.stringify([entryId, partId, index]),
     entryId,
     partId,
     anchored,
     material: material === null ? null : materialRecord(material, substances),
-    frame: prepareCompose(parent)(shape.transform),
-    bounds: preparePhysicalShapeBounds(shape)(parent),
+    frame,
+    bounds: measure(frame.position, frame.rotation),
     geometry: shape.kind === "box"
       ? { kind: "box", halfExtents: shape.halfExtents }
       : shape.kind === "sphere"
@@ -34,6 +36,10 @@ export function environmentShape(
               radius: shape.radius,
               halfLength: shape.halfLength,
             }
-          : { kind: "hull", points: shape.points },
+          : {
+              kind: "hull",
+              points: shape.points,
+              ...(shape.affineCapsule ? { affineCapsule: shape.affineCapsule } : {}),
+            },
   };
 }

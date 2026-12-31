@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
+import type { AutoMovieArchetypeHighChair } from "../models/furniture/AutoMovieArchetypeHighChair";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -83,7 +83,7 @@ export function declareHighChair(
             to: {
               part: "seat",
               align: { x, y: "min", z },
-              offset: { x: scaled(-sx, radius), z: scaled(-sz, radius) },
+              offset: { x: scaled(scaled<never>(-1, sx), radius), z: scaled(scaled<never>(-1, sz), radius) },
             },
             round: true,
           },

@@ -11,6 +11,36 @@ import { tintHumanSkinMark } from "./tintHumanSkinMark";
 
 type ITriple = [number, number, number];
 
+test("a bright lip shares its raised corners with adjacent skin and composes with lighter marks", (): void => {
+  const corners = [0, 1, 2, 2, 1, 3, 3, 4, 5];
+  const base: ITriple = [0.18, 0.08, 0.06];
+  const factors = Float32Array.of(
+    0.4, 0.8, 0.3, 0.8, 0.6, 0.6, 0.9, 0.8, 0.9,
+    0.95, 1, 1, 1, 1, 1, 1, 1, 1,
+  );
+  const lip = { ratio: [1.4, 0.8, 1.15], triangles: Uint8Array.of(1, 0, 0) };
+  for (const lift of [[1, 1, 1], [1.2, 1.1, 1.2]] as const) {
+    const drawn = liftHumanSkinTone(base, factors, corners, lift, null, lip);
+    if (lift[0] === 1)
+      assert.deepEqual([0, 1, 2].map((t) => drawn.headroom.touches!(t)), [true, true, false]);
+    else assert.equal(drawn.headroom.touches, undefined);
+    for (const t of [0, 1, 2]) {
+      const weights: ITriple = [0.2, 0.3, 0.5];
+      const rise: ITriple = [1, 1, 1];
+      drawn.headroom.read(t, weights, rise);
+      for (let c: number = 0; c < 3; ++c) {
+        const between = (values: Float32Array): number =>
+          weights.reduce((sum, w, k) => sum + w * values[3 * corners[3 * t + k]! + c]!, 0);
+        const original: number = between(factors) * base[c]!;
+        const raised: number = between(drawn.factors) * drawn.base[c]!;
+        assert.ok(nclose(raised / rise[c]!, original, 1e-6));
+        if (t === 0) assert.ok(rise[c]! >= lift[c]! * lip.ratio[c]! - 1e-6);
+        if (t === 2) assert.ok(nclose(rise[c]!, drawn.headroom.full[c]!, 1e-6));
+      }
+    }
+  }
+});
+
 test("untouched skin keeps its colour and a lighter mark reaches white at most", (): void => {
   const corners: number[] = [0, 1, 2, 2, 1, 3];
   const wall: Uint8Array = Uint8Array.from([0, 1]);

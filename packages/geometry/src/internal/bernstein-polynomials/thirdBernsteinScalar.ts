@@ -1,15 +1,8 @@
-import type {
-  AutoMovieBernsteinPolynomial64,
-  AutoMovieVector3Tuple,
-} from "@automovie/interface";
+import { splitBernsteinScalar } from "./splitBernsteinScalar";
 
-import { thirdBernsteinVector } from "./thirdBernsteinVector";
-
-/** Partition one scalar path into three exact consecutive restrictions. */
+/** Bisect the remaining two thirds on their local chart. */
 export function thirdBernsteinScalar(c: readonly number[]): number[][] {
-  return thirdBernsteinVector(
-    c.map((x: number): AutoMovieVector3Tuple => [x, 0, 0]),
-  ).map((p: AutoMovieBernsteinPolynomial64): number[] =>
-    p.map((v: AutoMovieVector3Tuple): number => v[0]),
-  );
+  const [first, tail] = splitBernsteinScalar(c, 1 / 3);
+  const [second, third] = splitBernsteinScalar(tail, 0.5);
+  return [first, second, third];
 }

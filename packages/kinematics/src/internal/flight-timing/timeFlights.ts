@@ -35,10 +35,16 @@ import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import { listFree } from "../schedule-setting/listFree";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IFlightAsked } from "./IFlightAsked";
+import type { IKeptFinding } from "./IKeptFinding";
+import type { IKeptFlight } from "./IKeptFlight";
+import { findKept } from "./findKept";
 import { flightsOf } from "./flightsOf";
-import { forcesOnFlight } from "./forcesOnFlight";
+import { influencesOnFlight } from "./influencesOnFlight";
+import { inputOfFlight } from "./inputOfFlight";
 import { leavingSpeed } from "./leavingSpeed";
+import { prepareForces } from "./prepareForces";
 import { stiffShape } from "./stiffShape";
+import { tellKept } from "./tellKept";
 
 /**
  * Bound the time of each flight whose length nobody states, by where it leads and what is stated of
@@ -55,13 +61,18 @@ import { stiffShape } from "./stiffShape";
  * Nothing is asked of it. The movement as it is known so far decides both places, so it is asked
  * again when that is known better.
  *
+ * A flight whose begin, places and influences have the same values as one that is kept, or that the edition before has
+ * found, is not flown again. It gets the same time and tells the same findings.
+ *
  * @param pieces The movement as far as it is known.
  * @param step Number of the step in which the asked flights end, or `null` for all flights.
+ * @param kept The flights that were timed before, by default those of all legs. Those that are timed now are added.
  */
 export function timeFlights(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   step: number | null = null,
+  kept: IKeptFlight[] = timed.passes.flights?.timed ?? [],
 ): IAutoMovieStagingResult<readonly IAskedDuration[], readonly IAskedDuration[]> {
   const { passes, staging, reads, steps, schedule: { seconds } } = timed;
   const free: ReadonlySet<number> = listFree(staging);
@@ -121,8 +132,8 @@ export function timeFlights(
         readPose({ passes, staging, pieces, bodies, second, side }),
       );
       if (pose === null || pose.bodies.length < bodies.length) return null;
-      const mass: IMassState | null = take(
-        massAt(passes, staging, pose, bodies),
+      const mass = take(
+        massAt(passes, staging, pose, bodies, "centre"),
       );
       return mass === null
         ? null
@@ -209,23 +220,26 @@ export function timeFlights(
         ),
       },
     ];
-    const outside: ReturnType<typeof forcesOnFlight> = forcesOnFlight({
+    // Physics reads the frames while it prepares the influences and flies, so a doubt about one is kept with these.
+    let found: IKeptFinding[] = [];
+    const written: ReturnType<typeof influencesOnFlight> = influencesOnFlight({
       timed: heard,
       pieces,
       flight,
       root: begun.root,
       centre: first,
       carried: own.slice(1),
+      doubt: (number, finding) => found.push({ statement: input.statements.indexOf(number), finding }),
       tell,
     });
-    const inertia: Float64Array | null = outside === null
-      ? null
-      : take(inertiaOf(passes, staging, begun.pose, body));
-    const timing = AutoMoviePhysicsFlightTiming.time({
+    const inertia: IAutoMovieStagingResult<Float64Array | null> = written === null
+      ? { success: true, value: null }
+      : inertiaOf(passes, staging, begun.pose, body);
+    const asked: Omit<AutoMoviePhysicsFlightTiming.IProps, "outside"> = {
       body: {
         body,
         mass: begun.mass.mass,
-        shape: [stiffShape(start, inertia)],
+        shape: [stiffShape(start, inertia.success ? inertia.value : null)],
         solids: [],
       },
       gravity,
@@ -237,12 +251,27 @@ export function timeFlights(
         turning: leaving.angular,
       },
       wishes,
-      outside,
       begins: start,
-    });
-    for (const finding of findingsOf(timing))
-      tell({ ...finding, segments: [] });
-    const { least, most, prefers } = timing.value;
+    };
+    const input: IKeptFlight["input"] = inputOfFlight(staging.bodies[body]!.id, asked, written);
+    let flown: IKeptFlight | undefined = findKept(kept, passes.flights?.before?.timed, input);
+    if (flown === undefined) {
+      const prepared: IKeptFinding[] = found;
+      const outside: ReturnType<typeof prepareForces> | null = written === null
+        ? null
+        : prepareForces(written, (finding) => prepared.push({ statement: null, finding }));
+      const during: IKeptFinding[] = [];
+      found = during;
+      const timing = AutoMoviePhysicsFlightTiming.time({ ...asked, outside });
+      for (const finding of findingsOf(timing)) during.push({ statement: null, finding });
+      flown = { input, time: timing.value, prepared, flown: during };
+      kept.push(flown);
+    }
+    const place: IPasses.IFinding["segments"] = ["bodies", body];
+    tellKept(staging, input, flown.prepared, place, tell);
+    take(inertia);
+    tellKept(staging, input, flown.flown, place, tell);
+    const { least, most, prefers } = flown.time;
     const timedFlight = prefers > 0 && prefers < Infinity;
     if (!timedFlight) return [];
     const bound = { from, statement: null, limit: null };
@@ -396,7 +425,7 @@ interface IArrived {
 interface IReached {
   readonly pose: IAutoMovieResolvedPose;
   readonly root: IAutoMovieResolvedPose.IBody["root"];
-  readonly mass: IMassState;
+  readonly mass: Pick<IMassState, "mass" | "centre">;
 }
 
 /** The frame of a statement that is none of a body, or `null` when it has none. */

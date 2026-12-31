@@ -4,7 +4,7 @@ import {
 } from "@automovie/interface";
 
 import { closestPreparedSegmentPoints } from "../closestPreparedSegmentPoints";
-import { prepareClosestSegment } from "../prepareClosestSegment";
+import { segmentFromEndpoints } from "../segmentFromEndpoints";
 
 /**
  * Closest witnesses on bounded segments in one metre coordinate frame. Inputs
@@ -20,8 +20,8 @@ import { prepareClosestSegment } from "../prepareClosestSegment";
  * of Distance Between Line Segments (2023), sections 2 and 4; here the
  * clipped stationary line is minimised by its residual segment directly.
  *
- * Local differences are scaled by their largest component before dot
- * products. hypotBinary64 retains tiny residual lengths without squaring them to
+ * Local differences use a common power of two from the largest magnitude
+ * before dot products. Scaled norms retain tiny residuals without squaring them to
  * zero. Exact zero-length segments remain points. Overflowed differences, a
  * nonzero span whose scaled squared length underflows, or an unrepresentable
  * witness distance refuse rather than fabricate separation. Binary64
@@ -41,7 +41,7 @@ export function closestPointsBetweenSegments(
   d: IAutoMovieVector3,
 ): IAutoMovieClosestSegmentPoints {
   return closestPreparedSegmentPoints(
-    prepareClosestSegment(a, b),
-    prepareClosestSegment(c, d),
+    segmentFromEndpoints(a, b),
+    segmentFromEndpoints(c, d),
   );
 }

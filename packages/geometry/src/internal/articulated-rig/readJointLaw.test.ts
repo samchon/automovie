@@ -56,3 +56,40 @@ test("a law takes other names, and is none where one of its joints has none", ()
   assert.deepEqual(renameLaw(law, (id) => `car/${id}`), { ...law, id: "car/rack", terms: [{ id: "car/pinion", type: "ratio", ratio: 0.5 }] });
   assert.equal(renameLaw(law, (id) => (id === "pinion" ? undefined : id)), undefined);
 });
+
+test("counted sum terms require positive safe integer factors while uncounted signed factors stay legal", (): void => {
+  const counted = readJointLaw({
+    ...sum,
+    terms: [
+      { coordinate: { of: "rack" }, factor: 36, count: true },
+      { coordinate: { of: "pinion" }, factor: 12, count: true },
+    ],
+  }, joint);
+  assert.deepEqual(counted, {
+    id: "rack",
+    reversible: true,
+    terms: [{ id: "pinion", type: "ratio", ratio: -12 / 36 }],
+  });
+  for (const badFactor of [-12, 0, 1.5, Infinity, Number.NaN]) {
+    assert.equal(
+      readJointLaw({
+        ...sum,
+        terms: [
+          { coordinate: { of: "rack" }, factor: badFactor, count: true },
+          { coordinate: { of: "pinion" }, factor: 12, count: true },
+        ],
+      }, joint),
+      null,
+    );
+    assert.equal(
+      readJointLaw({
+        ...sum,
+        terms: [
+          { coordinate: { of: "rack" }, factor: 36, count: true },
+          { coordinate: { of: "pinion" }, factor: badFactor, count: true },
+        ],
+      }, joint),
+      null,
+    );
+  }
+});

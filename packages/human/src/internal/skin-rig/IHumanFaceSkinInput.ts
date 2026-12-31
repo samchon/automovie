@@ -5,6 +5,7 @@ import type {
   IAutoMovieMeshSkinCorrectives,
 } from "@automovie/interface";
 
+import type { IHumanSurfaceNet } from "../profile-loft/IHumanSurfaceNet";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanHelper } from "./IHumanHelper";
@@ -21,7 +22,9 @@ export interface IHumanFaceSkinInput extends Pick<
   readonly accuracy: number;
 
   /** The skin at rest, metres, with its owner charts. */
-  readonly mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices" | "coordinates" | "owners">;
+  readonly mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices" | "coordinates" | "owners"> & {
+    readonly net?: IHumanSurfaceNet;
+  };
 
   /** Smooth rest normals, xyz per vertex. */
   readonly normals: number[];

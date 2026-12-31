@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import type { AutoMovieArchetypeSquid } from "../models/animals/aquatic/AutoMovieArchetypeSquid";
 
 /** Units of the measurements. */
 export const SQUID_UNITS: Readonly<
-  Record<AutoMovieArchetypeSquid.Dimension, AutoMovieModelUnit>
+  Record<AutoMovieArchetypeSquid.DrawKey, AutoMovieModelUnit>
 > = {
   mantleLength: "m",
   mantleDiameter: "m",
@@ -12,4 +12,8 @@ export const SQUID_UNITS: Readonly<
   armLength: "m",
   tentacleLength: "m",
   mass: "kg",
+  arms: "",
+  armLinks: "",
+  tentacleLinks: "",
+  mantleStations: "",
 };

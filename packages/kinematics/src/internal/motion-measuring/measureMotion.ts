@@ -137,6 +137,7 @@ export function measureMotion(
     resolution,
     staging.staging.tolerance.time,
   );
+  if (source.findings) errors.push(...source.findings());
   return answerWith(
     writeMeasured(source.unit, asked ? joinSpans(spans) : spans),
     errors,

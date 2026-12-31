@@ -1,11 +1,16 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IContactMotion } from "./IContactMotion";
+import type { IMassConnection } from "./IMassConnection";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
 import { findSlide } from "./findSlide";
+import { prepareContactMotions } from "./prepareContactMotions";
+import { prepareMassBearers } from "./prepareMassBearers";
+import { prepareMassConnections } from "./prepareMassConnections";
 import { sortSeconds } from "./sortSeconds";
 import { tellMass } from "./tellMass";
 
@@ -25,36 +30,28 @@ export function readMassCourses(
   groups: readonly AutoMovieKinematicsMassMovement.IGroup[],
   holds: readonly AutoMovieKinematicsMassMovement.IHold[],
   moves: readonly boolean[],
-  { frame: { enter }, near }: Pick<IMassWorld, "frame" | "near">,
+  { frame: { enter } }: Pick<IMassWorld, "frame"> & Partial<Pick<IMassWorld, "near">>,
   findings: StagedFinding[],
-): readonly (IMassCourse | null)[] {
-  const borders: readonly number[] = holds.length
-    ? [
-        ...holds.flatMap(({ interval: { start, end } }) => [start, end]),
-        ...groups.flatMap(({ phases }) =>
-          phases.flatMap(({ interval: { start, end } }) => [start, end]),
-        ),
-      ]
-    : [];
-  const holdersAt = (group: number, second: number): readonly number[] =>
-    holds.flatMap(({ a, b, interval: { start, end } }) =>
-      start <= second && second <= end && (a === group || b === group)
+  connections: readonly IMassConnection[] = prepareMassConnections(groups, holds),
+): readonly (IConnectedCourse | null)[] {
+  const holdersDuring = (group: number, begin: number, finish: number): readonly number[] => {
+    // Every hold boundary is a cut, so positive overlap identifies
+    // the owner even when the span contains no representable midpoint.
+    return connections[group]!.holds.flatMap(({ a, b, interval: { start, end } }) =>
+      start < finish && begin < end
         ? [a === group ? b : a]
         : [],
     );
-  /** Whether a group or one that is held together with it has a contact. */
-  const isBorne = (group: number, second: number): boolean => {
-    const joined: Set<number> = new Set([group]);
-    for (const one of joined) {
-      if (
-        groups[one]!.phases.some(({ contacts, interval: { start, end } }) => contacts.length && start < second && second < end)
-      ) return true;
-      holdersAt(one, second).forEach((other) => joined.add(other));
-    }
-    return false;
   };
-
-  return groups.map((group, number): IMassCourse | null => {
+  const reported = new Set<IContactMotion>();
+  const prepareContact = prepareContactMotions((motion, second, side) => {
+    if (reported.has(motion)) return;
+    reported.add(motion);
+    findings.push(tellMass("undecided", second, "A resolved contact frame and velocity",
+      `The contact frame for body ${motion.body} could not be read at ${second} s on the ${side}. Its contribution to the movement is unresolved.`,
+      "Supply the frame and its movement on this side of the boundary."));
+  });
+  const courses = groups.map((group, number): IMassCourse | null => {
     if (!moves[number]) return null;
     const start = {
       place: enter(group.start.centre),
@@ -67,7 +64,7 @@ export function readMassCourses(
     const to: number = lasting[lasting.length - 1]!.interval.end;
     type Along = AutoMovieKinematicsMassMovement.IAlong;
     const wants: IMassCourse["wants"] = group.wishes.map(({
-      second: asked, along, rank, weight, statement,
+      second: asked, along, rank, weight, statement, transferLimits,
     }: AutoMovieKinematicsMassMovement.IWish): IMassCourse["wants"][number] => {
       const second: number = Math.min(Math.max(asked, from), to);
       if (second !== asked)
@@ -76,6 +73,11 @@ export function readMassCourses(
         second,
         rank: rank ?? Infinity,
         weight,
+        ...(transferLimits && {
+          transferLimits: transferLimits.map(({ direction, least, most }) => ({
+            direction: enter(direction), least, most,
+          })),
+        }),
         along: along.map((one: Along): Along => ({
           ...one,
           direction: enter(one.direction),
@@ -83,6 +85,13 @@ export function readMassCourses(
       };
     });
 
+    const wantSeconds: Float64Array = Float64Array.from(
+      wants,
+      ({ second }) => second,
+    ).sort();
+    let wantCursor: number = 0;
+    const { borders } = connections[number]!;
+    let cursor = 0;
     const stretches: IMassStretch[] = [];
     let carried: Pick<IMassStretch, "joins" | "pushes"> = { joins: [], pushes: [] };
     for (const [index, phase] of group.phases.entries()) {
@@ -92,7 +101,7 @@ export function readMassCourses(
       for (const { at: { relation, normal, friction } } of contacts)
         if (normal && friction === null)
           findings.push(tellMass("missing", relation, "A coefficient of friction", `Relation ${relation} states no friction in phase ${phase.phase}. It counts as one that never slips.`, "State the friction of the relation, or the materials of both sites.", index));
-      if (!(interval.end > interval.start)) {
+      if (interval.end <= interval.start) {
         carried = { joins, pushes };
         findings.push(tellMass("range", [interval.start, interval.end], "An end behind the begin", `The phase ${phase.phase} has no length, so it is left out.`, "Give it a length.", index));
         continue;
@@ -100,28 +109,31 @@ export function readMassCourses(
       carried = { joins: [], pushes: [] };
       const source: AutoMovieKinematicsMassMovement.IPhase = {
         ...phase,
-        contacts: contacts.map((contact) => (contact.at.normal && contact.at.friction === null
+        contacts: contacts.map((contact) => prepareContact(contact.at.normal && contact.at.friction === null
           ? { ...contact, at: { ...contact.at, friction: Infinity } }
           : contact)),
       };
+      while (cursor < borders.length && borders[cursor]! <= interval.start) ++cursor;
+      const first = cursor;
+      while (cursor < borders.length && borders[cursor]! < interval.end) ++cursor;
       const inner: readonly number[] = [
-        ...borders,
+        ...borders.slice(first, cursor),
         ...contacts.flatMap(({ slides = [] }) => slides.flatMap(
           ({ interval: one }) => [one.start, one.end],
         )),
-      ].filter((second) => second > interval.start + near && second < interval.end - near);
+      ].filter((second) => second > interval.start && second < interval.end);
       const cuts: readonly number[] = [
         interval.start,
-        ...sortSeconds(inner, near),
+        ...sortSeconds(inner, 0),
         interval.end,
       ];
       for (const [part, begin] of cuts.slice(0, -1).entries()) {
         const end: number = cuts[part + 1]!;
-        const middle: number = (begin + end) / 2;
-        const holders: readonly number[] = holdersAt(number, middle);
-        const wanted: boolean = (group.end !== null && end === to) || wants.some(
-          ({ second }) => begin <= second && second <= end,
-        );
+        const holders: readonly number[] = holdersDuring(number, begin, end);
+        while (wantCursor < wantSeconds.length && wantSeconds[wantCursor]! < begin)
+          ++wantCursor;
+        const wanted: boolean = (group.end !== null && end === to) ||
+          (wantCursor < wantSeconds.length && wantSeconds[wantCursor]! <= end);
         stretches.push({
           source,
           begin,
@@ -131,9 +143,7 @@ export function readMassCourses(
           holders,
           law: contacts.length
             ? findLaw(contacts, begin, end, holders.length > 0 || wanted, start.place)
-            : isBorne(number, middle)
-              ? "borne"
-              : "free",
+            : "free",
         });
       }
     }
@@ -149,13 +159,32 @@ export function readMassCourses(
     };
   });
 
+  if (!holds.length) return courses;
+  // The graph reads the original, undirected holds. A contactless group is
+  // carried exactly when a shorter path to a support starts at a neighbour.
+  const connected: (IConnectedCourse | null)[] = courses.slice();
+  for (const [group, { members }] of connections.entries()) {
+    if (members.length < 2 || group !== members[0]) continue;
+    const graph = prepareMassBearers(courses, members);
+    for (const one of members) {
+      const course = courses[one]!;
+      const stretches = course.stretches.map((stretch): IMassStretch => {
+        if (stretch.source.contacts.length || !stretch.holders.length) return stretch;
+        const holders = graph(stretch.begin).bearers[one]!;
+        return { ...stretch, holders, law: holders.length ? "borne" : "free" };
+      });
+      connected[one] = { ...course, stretches, graph };
+    }
+  }
+  return connected;
+
   /** Tell what decides the movement over some contacts. */
   function findLaw(
     contacts: readonly AutoMovieKinematicsMassMovement.IContact[],
     begin: number,
     end: number,
     led: boolean,
-    start: Vector,
+    start: IAutoMovieVector3,
   ): IMassStretch["law"] {
     if (contacts.every(({ slides }) => findSlide(slides ?? [], { begin, end })))
       return "slides";
@@ -166,4 +195,8 @@ export function readMassCourses(
     );
     return hangs && !led ? "swings" : "borne";
   }
+}
+
+interface IConnectedCourse extends IMassCourse {
+  readonly graph?: ReturnType<typeof prepareMassBearers>;
 }

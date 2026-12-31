@@ -1,13 +1,16 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypePanel } from "../models/architecture/building/AutoMovieArchetypePanel";
+import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSlides } from "../../templates/mechanisms/AutoMovieArchetypeSlides";
 import { scaled } from "../authored-measures/scaled";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
-import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
-import { partFrame } from "./partFrame";
-import { partPort } from "./partPort";
+
+const IDENTITY = [0, 0, 0, 1] as const;
+const Y_TO_POS_X_ROLL = [0, 0, -Math.SQRT1_2, Math.SQRT1_2] as const;
+const Y_TO_POS_Z = [Math.SQRT1_2, 0, 0, Math.SQRT1_2] as const;
 
 /**
  * Declare a sliding panel or gate along a fixed horizontal installation rail.
@@ -21,18 +24,17 @@ export function declareSlidePanelPart(
   const travel = params.travel ?? openingWidth;
   const material: string = params.material ?? "wood";
 
-  const railFrame = A.frame(
+  const railFrame = AutoMovieArchetypePart.frame(
     {
-      mount: partPort([0, 0, 0], "base"),
-      track: partPort(
-        [0, scaled(0.5, openingHeight), 0],
-        "support",
-        PART_FRAMES.Y_TO_POS_X_ROLL,
-      ),
+      mount: { frame: { xyz: [0, 0, 0], xyzw: IDENTITY }, accepts: "base" },
+      track: {
+        frame: { xyz: [0, scaled(0.5, openingHeight), 0], xyzw: Y_TO_POS_X_ROLL },
+        accepts: "support",
+      },
     },
     {
       passage: {
-        frame: partFrame([0, 0, 0]),
+        frame: { xyz: [0, 0, 0], xyzw: IDENTITY },
         surface: {
           type: "rectangle",
           width: openingWidth,
@@ -47,8 +49,8 @@ export function declareSlidePanelPart(
   const leafUse =
     params.leaf !== undefined
       ? asPartUse(params.leaf)
-      : A.use(
-          A.leaf({
+      : AutoMovieArchetypePart.use(
+          AutoMovieArchetypePart.leaf({
             element: {
               shape: {
                 type: "box",
@@ -60,23 +62,20 @@ export function declareSlidePanelPart(
               weight: { type: "density", kgPerM3: 600 },
             },
             ports: {
-              carrier: partPort(
-                [0, 0, 0],
-                "base",
-                PART_FRAMES.Y_TO_POS_X_ROLL,
-              ),
+              carrier: {
+                frame: { xyz: [0, 0, 0], xyzw: Y_TO_POS_X_ROLL },
+                accepts: "base",
+              },
             },
             sites: {
               push: {
-                frame: partFrame(
-                  [0, 0, scaled(0.5, thickness)],
-                  PART_FRAMES.Y_TO_POS_Z,
-                ),
-                surface: {
-                  type: "rectangle",
-                  width: openingWidth,
-                  depth: openingHeight,
-                },
+                ...AutoMovieArchetypeContact.of({
+                  frame: {
+                    xyz: [0, 0, scaled(0.5, thickness)],
+                    xyzw: Y_TO_POS_Z,
+                  },
+                  shape: { type: "pad", width: openingWidth, depth: openingHeight },
+                }),
                 material,
               },
             },
@@ -84,28 +83,22 @@ export function declareSlidePanelPart(
           }),
         );
 
-  return A.assemble({
+  return AutoMovieArchetypeSlides.part({
     base: "rail",
-    uses: {
-      rail: A.use(railFrame),
-      leaf: leafUse,
+    body: railFrame,
+    slides: {
+      leaf: {
+        part: leafUse,
+        at: AutoMovieArchetypePart.ref("rail", "track"),
+        demand: { mount: "carrier" },
+        travel: [0, travel],
+        joinName: "open",
+        publish: { sites: { push: "push" } },
+      },
     },
-    joins: {
-      open: A.slide(
-        A.ref("rail", "track"),
-        A.ref("leaf", "carrier"),
-        [0, travel],
-      ),
-    },
-    ports: {
-      mount: A.ref("rail", "mount"),
-    },
-    sites: {
-      push: A.ref("leaf", "push"),
-      passage: A.ref("rail", "passage"),
-    },
-    controls: {
-      open: { joint: "open" },
+    publish: {
+      ports: { mount: AutoMovieArchetypePart.ref("rail", "mount") },
+      sites: { passage: AutoMovieArchetypePart.ref("rail", "passage") },
     },
   });
 }

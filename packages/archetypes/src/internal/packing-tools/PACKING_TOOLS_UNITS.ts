@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import type { AutoMovieArchetypePackingTools } from "../models/props/tool/AutoMovieArchetypePackingTools";
 
 /** Units of the packing-tool measurements. */
 export const PACKING_TOOLS_UNITS: Readonly<

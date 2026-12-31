@@ -11,15 +11,23 @@ import type {
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { jointTraits } from "../affordance-admission/jointTraits";
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
+import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILineStop } from "../model-lines/ILineStop";
 import { tautLine } from "../model-lines/tautLine";
 import { axis } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion";
-import { distance, dot, length, normalize, subtract } from "../vectors/vector3";
+import { add, cross, distance, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { IClosure } from "./IClosure";
 import type { ILineDrive } from "./ILineDrive";
+import type { ILineStanding } from "./ILineStanding";
 import type { IMechanismMove } from "./IMechanismMove";
+import { bowOf } from "./bowOf";
+import { closureOpening } from "./closureOpening";
 import { closureRows } from "./closureRows";
+import { distanceBow } from "./distanceBow";
+import { lineBow } from "./lineBow";
 import { lineTransmission } from "./lineTransmission";
 import { mechanismMoves } from "./mechanismMoves";
 import { mirrorAxis } from "./mirrorAxis";
@@ -29,7 +37,8 @@ import { restsDead } from "./restsDead";
 
 /**
  * Measure where a follower stands over the range of its leader, or the leader over the follower's.
- * What a mechanism cannot reach of a range is told, and the rows are as far as it goes.
+ * What a mechanism cannot reach of a range is told, and the rows are as far as it goes. Where a
+ * line may jump on a round body between two rows, a warning tells it.
  */
 export function mechanismRows(
   spec: IAutoMovieModelCouplingLine | IAutoMovieModelCouplingLinkage | IAutoMovieModelCouplingPassing,
@@ -37,7 +46,7 @@ export function mechanismRows(
   owners: ReadonlyMap<string, string>, carrier: (
     joint: string,
   ) => string | null | undefined,
-  drives: Map<string, ILineDrive>, tell: (reason: string) => void,
+  drives: Map<string, ILineDrive>, tell: (reason: string, severity?: "warning") => void,
 ): IJointLaw.IRow[] {
   const { anchor } = layout;
   const moved = mechanismMoves(leader, follower, owners, carrier);
@@ -56,7 +65,7 @@ export function mechanismRows(
     { at: line.from, round: undefined },
     ...(line.through ?? []),
     { at: line.to, round: undefined },
-  ].map(({ at, round }) => {
+  ].map(({ at, round }): ILineStanding => {
     const way = (direction: IAutoMovieVector3): IAutoMovieVector3 =>
       at.axes === "model"
         ? normalize(direction)
@@ -113,12 +122,14 @@ export function mechanismRows(
   ).length;
   const rest: number = drawn(0, 0);
   const slack: number = reach - Math.abs((line.length ?? rest) - rest);
-  if (!(rest > 0) || !(slack > 0))
+  if (rest <= 0 || slack <= 0)
     throw new RangeError("A line that drives a joint must be tight at rest");
   return follow(
     (lead, follow) => drawn(lead, follow) - rest,
     slack,
     LINE_ROUNDING * rest,
+    rest,
+    (from, to) => lineBow(stops, from, to),
   );
 
   // A local offset or a face on a reflected part need not have the same
@@ -183,7 +194,84 @@ export function mechanismRows(
       (lead, follow) => span(lead, follow) - rest,
       within ?? WITHIN,
       ROUNDING * size,
+      size,
+      (from, to) => {
+        if (!way) return distanceBow(near, far, from, to);
+        const [a, b] = [near, far].map(({ move, at }) => move.rates(at, from, to));
+        return bowOf(a!.speed + b!.speed, a!.acceleration + b!.acceleration);
+      },
+      (leads) => slide(leads) ?? swing(leads),
     );
+
+    /**
+     * Intersect the circle on which a hinge carries one point with the sphere or the plane that
+     * the loop keeps, on the branch that the rows before predict.
+     */
+    function swing(leads: boolean): IClosure["solve"] {
+      if (!jointTraits(leads ? follower : leader).turns) return undefined;
+      const moving = leads ? near : far;
+      const driver = leads ? far : near;
+      const rides = (move: IMechanismMove): boolean => leads ? move.follows : move.leads;
+      const driven = (move: IMechanismMove): boolean => leads ? move.leads : move.follows;
+      if (!rides(moving.move) || driven(moving.move) || rides(driver.move)) return undefined;
+      // The point turns as `centre + u cos φ + v sin φ`, read at three places of the hinge.
+      const placed = (angle: number): IAutoMovieVector3 =>
+        moving.move.place(moving.at, leads ? 0 : angle, leads ? angle : 0);
+      const [start, quarter, half] = [placed(0), placed(90), placed(180)];
+      const centre: IAutoMovieVector3 = scale(add(start, half), 0.5);
+      const u: IAutoMovieVector3 = scale(subtract(start, half), 0.5);
+      const v: IAutoMovieVector3 = subtract(quarter, centre);
+      const met: number = ROUNDING * size;
+      const radius: number = length(u);
+      if (radius <= met || (way && hypotBinary64(dot(way, u), dot(way, v)) <= ROUNDING * radius * length(way)))
+        return undefined;
+      // The span takes the near point from the far one.
+      const sense: number = leads ? 1 : -1;
+      return (at: number, predicted: number): number | null => {
+        const point: IAutoMovieVector3 =
+          driver.move.place(driver.at, leads ? at : 0, leads ? 0 : at);
+        const offset: IAutoMovieVector3 = subtract(centre, point);
+        // `a cos φ + b sin φ = c` keeps the distance, or the travel along the stated direction.
+        const [a, b, c]: readonly [number, number, number] = way
+          ? [dot(way, u), dot(way, v), sense * rest - dot(way, offset)]
+          : [2 * dot(offset, u), 2 * dot(offset, v), rest * rest - dot(offset, offset) - radius * radius];
+        const reach: number = hypotBinary64(a, b);
+        const closes = (followed: number): boolean =>
+          Math.abs(span(leads ? at : followed, leads ? followed : at) - rest) <= met;
+        if (reach === 0) return closes(predicted) ? predicted : null;
+        const middle: number = atan2Binary64(b, a) * (180 / Math.PI);
+        const apart: number = acosBinary64(Math.max(-1, Math.min(1, c / reach))) * (180 / Math.PI);
+        const nearest = (angle: number): number =>
+          angle + 360 * Math.round((predicted - angle) / 360);
+        const [first, second] = [nearest(middle - apart), nearest(middle + apart)];
+        const followed: number =
+          Math.abs(first - predicted) <= Math.abs(second - predicted) ? first : second;
+        // Beyond the reach of the circle, its nearest place closes the loop by rounding alone.
+        return Math.abs(c) <= reach || closes(followed) ? followed : null;
+      };
+    }
+
+    /** Intersect an independent slider's line with the rod sphere, on the side occupied at rest. */
+    function slide(leads: boolean): IClosure["solve"] {
+      const slider = leads ? follower : leader;
+      const traits = jointTraits(slider);
+      if (traits.turns || near.move.leads || far.move.follows) return undefined;
+      const moving = leads ? near : far;
+      const driver = leads ? far : near;
+      const axis = rotateVector(slider.frame.rotation, traits.way);
+      const initial = subtract(moving.at, driver.at);
+      const side: number = Math.sign(dot(initial, axis));
+      const rate: number = way ? dot(way, axis) : side;
+      if (rate === 0) return undefined;
+      return (at: number): number | null => {
+        const point = driver.move.place(driver.at, leads ? at : 0, leads ? 0 : at);
+        if (way) return dot(way, subtract(point, driver.at)) / rate;
+        const offset = subtract(moving.at, point);
+        const normal = cross(offset, axis);
+        const square: number = rest * rest - dot(normal, normal);
+        return square < 0 ? null : side * Math.sqrt(square) - dot(offset, axis);
+      };
+    }
   }
 
   function passing(coupling: IAutoMovieModelCouplingPassing): IJointLaw.IRow[] {
@@ -222,14 +310,27 @@ export function mechanismRows(
     throw new RangeError("A passing drive must cross the plane within its stroke");
   }
 
-  /** Follow one of the two joints over the range of the other one, and give the rows by the leader. */
+  /**
+   * Follow one of the two joints over the range of the other one, and give the rows by the leader.
+   *
+   * @param size Reach of what the two joints move, metres, to which a slide is probed in proportion.
+   * @param bow How far `miss` leaves a straight line over a quarter of a way, or `null` where
+   *   nothing bounds it. A warning names the first two rows with no bound between them.
+   */
   function follow(
     miss: (leader: number, follower: number) => number, within: number, met: number,
+    size: number,
+    bow: (from: IMechanismMove.Travels, to: IMechanismMove.Travels) => number | null,
+    explicit?: (leads: boolean) => IClosure["solve"],
   ): IJointLaw.IRow[] {
+    // A slide over a loop without a reach changes its distance evenly, so any probe reads it.
+    const probeOf = (joint: IAutoMovieModelPlaceJoint): number =>
+      jointTraits(joint).turns || size <= 0 ? PROBE : PROBE * size;
+    const [leading, following]: readonly [number, number] = [probeOf(leader), probeOf(follower)];
     // Several ribs lead one runner. The first one gives it a range, and it leads none of them at its dead centre.
     const leads: boolean = leader.travel !== undefined &&
       (follower.travel === undefined ||
-        !restsDead({ miss, met, probe: PROBE }));
+        !restsDead({ miss, met, probe: [leading, following] }));
     const [driver, followed] = leads ? [leader, follower] : [follower, leader];
     const { minimum, maximum }: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(
       driver,
@@ -237,18 +338,40 @@ export function mechanismRows(
     if (driver.travel === undefined || minimum === null || maximum === null)
       throw new RangeError(`${leader.id} or ${follower.id} must state its range`);
     const turns: boolean = jointTraits(followed).turns;
+    const driverTurns: boolean = jointTraits(driver).turns;
+    const driven: IClosure["miss"] = leads ? miss : (lead, follow) => miss(follow, lead);
+    const travels = ([a, b]: IClosure.Row): IMechanismMove.Travels => leads ? [a, b] : [b, a];
+    /** Each way without a bound, from the row nearer to rest to the farther one. */
+    const unbounded: Map<number, Set<number>> = new Map();
     const { rows, stops }: IClosure.IResult = closureRows({
-      miss: leads ? miss : (lead, follow) => miss(follow, lead),
+      solve: explicit?.(leads),
+      miss: driven,
+      opening: (from, to) => {
+        const bent: number | null = bow(travels(from), travels(to));
+        if (bent === null) {
+          const ends: Set<number> = unbounded.get(from[0]) ?? new Set();
+          unbounded.set(from[0], ends.add(to[0]));
+        }
+        return closureOpening(driven, from, to, bent ?? 0, met);
+      },
       ends: [minimum, maximum],
       within,
       met,
       most: turns ? TURN * (180 / Math.PI) : Infinity,
-      probe: PROBE,
+      probe: leads ? [leading, following] : [following, leading],
+      ...(driverTurns ? { maxStep: 45 } : {}),
     });
     const dead = (at: number): string =>
       `${driver.id} cannot lead ${followed.id} beyond ${at}, where the two stand at a dead centre or out of reach`;
     if (rows.length < 2) throw new RangeError(dead(0));
     for (const at of stops) tell(dead(at));
+    const open: number = unbounded.size === 0 ? -1 : rows.findIndex(([at], i) =>
+      i > 0 && (unbounded.get(rows[i - 1]![0])?.has(at) || unbounded.get(at)?.has(rows[i - 1]![0])));
+    if (open > 0)
+      tell(
+        `The line that moves ${followed.id} may change its side of a round body, or a neighbour may come within one, between ${rows[open - 1]![0]} and ${rows[open]![0]} of ${driver.id}, so its length there is read at three places and has no bound`,
+        "warning",
+      );
     const stated: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(
       followed,
     );
@@ -313,8 +436,8 @@ interface ILayout extends Pick<Layout, "anchor"> {
   readonly input: Pick<Layout["input"], "lines">;
 }
 
-/** How far a loop may be open between two rows, metres. A micrometre keeps every joint on its contact. */
-const WITHIN: number = 1e-6;
+/** How far a loop may be open between two rows, metres, matching `IAutoMovieModelCouplingLinkage.within` default. */
+const WITHIN: number = 1e-5;
 
 /** The share of the size of a loop that counts as rounding: a few thousand roundings of its places. */
 const ROUNDING: number = 1e-12;
@@ -325,5 +448,12 @@ const LINE_ROUNDING: number = 1e-10;
 /** The farthest that a followed joint turns between two rows, radians, so that it cannot reach the other side of a loop. */
 const TURN: number = 0.1;
 
-/** Metres or degrees over which the change of a distance is read. */
+/**
+ * Degrees of a turn, or share of the size of a loop on a slide, over which the change of a distance
+ * is read.
+ *
+ * At a dead centre two readings to both sides part by the cube of the share, about 1e-15 of the
+ * size. The limit there is twice the rounding of a row, at least 2e-12 of the size, so a dead centre
+ * is told at every size.
+ */
 const PROBE: number = 1e-5;

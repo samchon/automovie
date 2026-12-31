@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometrySolidQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -159,7 +159,7 @@ export function deriveHumanTongueRig(
         (value: number): number => gain * value,
       ) as
         [number, number, number, number, number, number];
-      const slide: AutoMovieVector3Tuple = Q.rotate(slideFrame(p), [
+      const slide: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(slideFrame(p), [
         (x * scale) / 1000,
         (y * scale) / 1000,
         (side * sz * scale) / 1000,
@@ -187,12 +187,12 @@ export function deriveHumanTongueRig(
     (p: IPlaced): IHumanHelper => {
       const parent = frameOf(p.parent);
       const back: AutoMovieQuaternionTuple = inverse(parent.rotation);
-      const offset: AutoMovieVector3Tuple = Q.rotate(back, [
+      const offset: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(back, [
         p.position[0] - parent.position[0]!,
         p.position[1] - parent.position[1]!,
         p.position[2] - parent.position[2]!,
       ]);
-      const local: AutoMovieQuaternionTuple = Q.multiply(
+      const local: AutoMovieQuaternionTuple = AutoMovieGeometrySolidQuaternion.multiply(
         back,
         p.rotation,
       );

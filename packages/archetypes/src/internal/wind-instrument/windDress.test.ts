@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
-import { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import { AutoMovieArchetypeBugle } from "../models/music/AutoMovieArchetypeBugle";
+import { AutoMovieArchetypeWindInstrument } from "../models/music/AutoMovieArchetypeWindInstrument";
 import { quantity } from "../authored-measures/quantity";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 import { drawFlare } from "./drawFlare";

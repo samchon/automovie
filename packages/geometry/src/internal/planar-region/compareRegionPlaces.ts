@@ -12,6 +12,7 @@ export function compareRegionPlaces(
   b: IRegionPlace,
   axis: "x" | "y",
 ): number {
-  const [p, q]: [number, number] = [a.near[axis], b.near[axis]];
+  const p: number = a.near[axis];
+  const q: number = b.near[axis];
   return p > q ? 1 : p < q ? -1 : compareMotionKeyFractions(a[axis], b[axis]);
 }

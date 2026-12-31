@@ -32,12 +32,32 @@ export namespace AutoMovieKinematicsCoordinateTolerance {
     return coordinateTolerance(rig, coordinate, tolerance);
   }
 
+  /** Default staging clock tolerance (seconds), independent of local spatial extent. */
+  export const DEFAULT_CLOCK_TOLERANCE: number = 0.001;
+
+  /**
+   * Compose Geometry-measured spatial and angular tolerances with the default staging clock
+   * tolerance into a complete {@link IAutoMovieTolerance}.
+   *
+   * Returns `null` when the spatial measurement is `null` or either component is non-finite
+   * or non-positive so callers report a `missing` tolerance finding instead of inventing one.
+   */
+  export function staging(
+    spatial: Pick<IAutoMovieTolerance, "distance" | "angle"> | null,
+  ): IAutoMovieTolerance | null {
+    if (spatial === null) return null;
+    const { distance, angle } = spatial;
+    return distance > 0 && distance < Infinity && angle > 0 && angle < Infinity
+      ? { distance, angle, time: DEFAULT_CLOCK_TOLERANCE }
+      : null;
+  }
+
   /**
    * Give the greatest way past the end of its range that counts as none, in the unit of the
    * coordinate.
    *
-   * It is 0.001 rad for an angle of any rig. A slide has the tolerance of the staging for a
-   * distance, and a channel what {@link read} gives. The check and the report of a movement
+   * A turn uses the requested angle up to one milliradian. A slide uses the distance
+   * tolerance, and a channel what {@link read} gives. The check and the report of a movement
    * take the same number, so what is solved within it is never called a breach. It gives no
    * more room to a pose, whose bound stays the end of the range.
    */

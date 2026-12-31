@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelChoice,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
   IAutoMovieModelValue,
@@ -24,7 +25,10 @@ import { authoredLimit } from "./authoredLimit";
  */
 export function specimenChoice<D extends string>(
   value: "published" | "specimen" | undefined,
-  published: Readonly<Partial<Record<D, IAutoMovieModelBand | IAutoMovieModelValue>>>,
+  published: Readonly<Partial<Record<
+    D,
+    IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>> | IAutoMovieModelValue
+  >>>,
   units: Readonly<Record<D, AutoMovieModelUnit>>,
   limits?: Readonly<Partial<Record<D, IAutoMovieModelLimit<D>>>>,
   catalogue?: {

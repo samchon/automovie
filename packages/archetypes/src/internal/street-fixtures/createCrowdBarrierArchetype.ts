@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import type { AutoMovieArchetypeCrowdBarrier } from "../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
@@ -20,7 +21,7 @@ export function createCrowdBarrierArchetype(
     family: "obstacle",
     units: fixtureDrawObstacle,
     seed,
-    fixed: params,
+    fixed: pickSizes<Dimension, number>(params, Object.keys(fixtureDrawObstacle) as Dimension[]),
     limits: {
       length,
       height: length,

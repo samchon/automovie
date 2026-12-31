@@ -1,11 +1,13 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 
 /** Units of the tabletop-prop measurements. */
 export const TABLETOP_SOCIAL_PROPS_UNITS: Readonly<
   Record<AutoMovieArchetypeTabletopSocialProps.Dimension, AutoMovieModelUnit>
 > = {
+  cards: "",
+  matches: "",
   cardWidth: "m",
   cardLength: "m",
   cardThickness: "m",

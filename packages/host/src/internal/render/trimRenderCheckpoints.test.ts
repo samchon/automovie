@@ -9,6 +9,7 @@ import { describe, test, vi } from "vitest";
 import { hashText } from "../file/hashText";
 import type { IRenderCheckpointTrim } from "./IRenderCheckpointTrim";
 import type { IStoredRenderCheckpoint } from "./IStoredRenderCheckpoint";
+import { formerRenderCheckpoints } from "./formerRenderCheckpoints";
 import { trimRenderCheckpoints } from "./trimRenderCheckpoints";
 
 const DAY: number = 24 * 60 * 60_000;
@@ -17,6 +18,56 @@ const NO_LIMIT = { maximumBytes: null, maximumDays: null };
 const NOTHING = { maximumBytes: 0, maximumDays: 0 };
 
 describe("trimRenderCheckpoints", () => {
+  test.each([8, 16])("Index checkpoint eviction and retain unaffected frames after edits (%i folders)", async (count) => {
+    await withFolder(async (folder) => {
+      const paths = Array.from({ length: count }, (_, i) =>
+        keep(folder, i.toString(16), count - i, 1),
+      );
+      const lock = path.join(paths[1]!, ".render-checkpoint");
+      fs.mkdirSync(lock);
+      fs.writeFileSync(path.join(lock, `owner-${process.pid}-.render-abc123`), "");
+      const order = fs.readdirSync(folder, { withFileTypes: true })
+        .map(({ name }) => path.join(folder, name));
+      const refused = path.join(paths[2]!, "frame-0.bin");
+      const remove = fsPromises.rm;
+      const drops = vi.spyOn(fsPromises, "rm").mockImplementation(async (file, options) => {
+        if (file === refused) throw Object.assign(new Error("busy"), { code: "EBUSY" });
+        await remove(file, options);
+      });
+      syncBuiltinESMExports();
+      try {
+        const maximumBytes = 115 * count / 2;
+        const trim = await trimRenderCheckpoints(
+          folder, paths[0]!, { maximumDays: null, maximumBytes }, NOW,
+        );
+        const expected = paths.slice(3, 3 + count / 2);
+        assert.deepEqual(folders(trim.dropped), expected);
+        const all = [...trim.dropped, ...trim.former];
+        let probes = 0;
+        const dropped = trim.dropped.map((entry) => entry);
+        for (const [index, entry] of trim.dropped.entries())
+          Object.defineProperty(dropped, index, { get() { ++probes; return entry; } });
+        assert.deepEqual(formerRenderCheckpoints(all, paths[0]!, dropped), trim.former);
+        assert.ok(probes <= expected.length);
+        probes = 0;
+        assert.deepEqual(all.filter((item) => !dropped.includes(item)), trim.former);
+        assert.ok(probes > expected.length);
+        assert.deepEqual(folders(trim.former), order.filter((file) =>
+          file !== paths[0] && !expected.includes(file),
+        ));
+        assert.equal(trim.former.reduce((sum, entry) => sum + entry.bytes, 115), maximumBytes);
+        assert.equal(drops.mock.calls.filter(([file]) =>
+          path.basename(String(file)) === "frame-0.bin",
+        ).length, expected.length + 1);
+        for (const file of paths)
+          assert.equal(fs.existsSync(path.join(file, "frame-0.bin")), !expected.includes(file));
+      } finally {
+        drops.mockRestore();
+        syncBuiltinESMExports();
+      }
+    });
+  });
+
   test("without a limit it drops nothing and tells what the former inputs hold", async () => {
     await withFolder(async (folder: string): Promise<void> => {
       const current: string = keep(folder, "a", 0, 3);

@@ -1,10 +1,17 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryEnvironment,
+  AutoMovieGeometryModel,
+  AutoMovieGeometryPlainContentOperations,
+} from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerCollection,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerParts,
+  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerSharedStore,
   IAutoMovieError,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieResult,
   IAutoMovieStagingAudit,
   IAutoMovieStagingCompilation,
@@ -17,10 +24,12 @@ import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 import { auditStagings } from "./internal/audit/auditStagings";
 import { refresh } from "./internal/bundle/refresh";
-import { describeFinding } from "./internal/diagnostics";
+import { collection } from "./internal/content/collection";
+import { describeFinding, renderPath } from "./internal/diagnostics";
+import { createJobTrial } from "./internal/job/createJobTrial";
 import { jobAddress } from "./internal/job/jobAddress";
 import { createSharedStore } from "./internal/records/createSharedStore";
-import { AutoMovieCompilerModule } from "./internal/session";
+import { AutoMovieCompilerModule, createSession } from "./internal/session";
 import type { modelProviders } from "./internal/session/modelProviders";
 import { statelessFilm } from "./internal/session/statelessFilm";
 import { statelessMotion } from "./internal/session/statelessMotion";
@@ -28,6 +37,7 @@ import type {
   IAutoMovieCompilerBundle,
   IAutoMovieCompilerExecution,
   IAutoMovieCompilerGenerator,
+  IAutoMovieCompilerJobRequest,
   IAutoMovieCompilerStorage,
 } from "./session";
 
@@ -56,7 +66,51 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   private families: IFamilies = {};
 
   public constructor(props: AutoMovieCompiler.IProps = {}) {
-    super(props);
+    super(props, createSession);
+  }
+
+  /**
+   * Build independent declarations in ascending index order without opening a session.
+   *
+   * Reject an invalid count or either invalid inclusive bound before calling the
+   * builder. A zero count in range succeeds with an empty collection.
+   */
+  public static readonly collection: IAutoMovieCompilerCollection = collection;
+
+  /**
+   * Measure one job experiment including nested jobs using the same trial.
+   *
+   * Overrides may tighten the research ceilings. An invalid allowance throws
+   * before dispatch. Observation records overruns without truncating results.
+   * In bounded mode a breach stops new work at a safe boundary. Jobs return
+   * a finding and direct synchronous requests throw before accepting a partial answer.
+   */
+  public static readonly createJobTrial: typeof createJobTrial = createJobTrial;
+
+  /**
+   * Read the concrete names of grouped garment pieces, runs and ports before cutting.
+   * Independent contributions remain available alongside any count findings.
+   */
+  public static expandGarmentGroups(
+    input: IAutoMovieGarmentDeclaration.IGroupBody,
+  ): IAutoMovieResult<IAutoMovieGarmentDeclaration.IGroupBody, IAutoMovieCompilerFinding> {
+    // Blocks can also carry limits for the later cut. A names-only request
+    // ends here, so it must report its own rejected counts.
+    const { limits: _limits, ...body }: IAutoMovieGarmentDeclaration.IGroupBody &
+      Pick<IAutoMovieGarmentDeclaration, "limits"> = input;
+    const result = AutoMovieGeometryModel.expandGarmentGroups(body);
+    if (result.success && !result.warnings) return result;
+    const beside = result.warnings ? { warnings: result.warnings.map(publish) } : {};
+    return result.success
+      ? { success: true, value: result.value, ...beside }
+      : { success: false, value: result.value, errors: result.errors.map(publish), ...beside };
+
+    function publish(entry: IAutoMovieCompilerFinding): IAutoMovieCompilerFinding {
+      return {
+        ...entry, path: renderPath(entry.segments),
+        ...(entry.causes && { causes: entry.causes.map(publish) }),
+      };
+    }
   }
 
   /**
@@ -124,7 +178,7 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    * arrays. Delegates to `AutoMovieGeometryPlainContentOperations.digestPlainContent`.
    */
   public static digest(value: unknown): string {
-    return Plain.digestPlainContent(value);
+    return AutoMovieGeometryPlainContentOperations.digestPlainContent(value);
   }
 
   /**
@@ -133,7 +187,7 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    * `AutoMovieGeometryPlainContentOperations.encodePlainContent`.
    */
   public static encode(value: unknown): Uint8Array {
-    return Plain.encodePlainContent(value).bytes.slice();
+    return AutoMovieGeometryPlainContentOperations.encodePlainContent(value).bytes.slice();
   }
 
   /**
@@ -147,7 +201,7 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    * payload decodes to the altered scalar.
    */
   public static decode(bytes: Uint8Array): unknown {
-    return Plain.decodePlainContent(bytes);
+    return AutoMovieGeometryPlainContentOperations.decodePlainContent(bytes);
   }
 
   /**
@@ -275,7 +329,16 @@ export declare namespace AutoMovieCompiler {
      * implementations to each process that compiles a selected revision.
      * Their provider resolves only the choices made by each declaration.
      */
-    readonly modelFactories?: Parameters<typeof modelProviders>[0];
+    readonly modelFactories?: Parameters<typeof modelProviders>[1];
+
+    /**
+     * Optional open registry of additional environment content kinds resolved in O(1)
+     * per entry alongside the built-in kinds (#8827).
+     *
+     * Snapshotted when the session opens; distinct implementations under the same kind
+     * name partition shared-store entries so changed registrations never reuse stale layouts.
+     */
+    readonly environmentKinds?: Parameters<typeof AutoMovieGeometryEnvironment.install>[3];
 
     /**
      * Optional caller-owned bounded store that shares pure invariant query answers
@@ -285,5 +348,64 @@ export declare namespace AutoMovieCompiler {
 
     /** Observe work independently of authored events. Omit for no telemetry. */
     readonly observe?: IAutoMovieCompilerExecution.Observe;
+
+    /**
+     * Optional host-kept results of named stages, which a query may run through.
+     * It must answer what the stage would answer. A session with
+     * `modelFactories`, `generators` or `environmentKinds` offers its queries none.
+     */
+    readonly keep?: IAutoMovieCompilerQueryContext["keep"];
+
+    /**
+     * Optional trial for the caller's current operation. A synchronous request
+     * takes it once and shares it with its nested queries. A job can supply
+     * its own trial. Omit this to perform no experiment accounting.
+     */
+    readonly trial?: () => IAutoMovieCompilerJobRequest.ITrial | undefined;
+
+    /**
+     * Optional host-supplied non-throwing internal-slot brand checks (for example
+     * `node:util`'s `types`). Omit in browser environments without host brand tests.
+     */
+    readonly brands?: IBrands;
+
+    /**
+     * Optional aggregate admission bounds for concurrent independent `runJob` cohorts.
+     *
+     * Joined overlapping requests for the same address share one slot and byte reservation.
+     * Omit for unbounded job admission.
+     */
+    readonly jobs?: IJobLimits;
+  }
+
+  /** Aggregate concurrency and reserved-byte bounds for `runJob`. */
+  export interface IJobLimits {
+    /**
+     * Maximum number of independent job cohorts active simultaneously.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly concurrency?: number;
+
+    /**
+     * Maximum aggregate reserved `maximumBytes` across active independent job cohorts.
+     * The same limit separately bounds private verification copies until their
+     * verifiers settle, including after cancellation. A copy that cannot fit
+     * is refused with a result finding. Callers own their returned bytes.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly maximumBytes?: number;
+  }
+
+  /** Host-supplied non-throwing internal-slot brand checks. */
+  export interface IBrands {
+    isMap(item: object): boolean;
+    isSet(item: object): boolean;
+    isAnyArrayBuffer(item: object): boolean;
+    isArrayBuffer?(item: object): boolean;
+    isSharedArrayBuffer?(item: object): boolean;
   }
 }

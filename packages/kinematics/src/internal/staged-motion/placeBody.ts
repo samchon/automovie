@@ -9,6 +9,8 @@ import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematics
 import type { IBodyCurves } from "./IBodyCurves";
 import { placeRoot } from "./placeRoot";
 
+const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+
 /**
  * Place all links of a body at one second and side by the steps of the player, so that a
  * proof and a picture see the same places.
@@ -18,6 +20,8 @@ import { placeRoot } from "./placeRoot";
  *   `null` in the world.
  * @param links Numbers of the links that are read. Those above them are placed too, and no
  *   other one. Absent, all links are placed.
+ * @param activeCoords Optional precomputed coordinate indices along the ancestor closure of
+ *   `links` so only curves needed by the swept links are evaluated.
  */
 export function placeBody(
   rig: IAutoMovieResolvedRig,
@@ -29,6 +33,13 @@ export function placeBody(
   scratchValues?: Float64Array,
   scratchRates?: Float64Array | null,
   links?: Int32Array,
+  activeCoords?: Int32Array,
+  readCoords?: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    values: Float64Array,
+    rates: Float64Array | null,
+  ) => void,
 ): AutoMovieKinematicsTreeSweep.ISweep {
   const width: number = rig.coordinates.length;
   // The root and each link that came off have a place and an attitude behind the coordinates.
@@ -45,9 +56,8 @@ export function placeBody(
       rates = new Float64Array(size);
     }
   }
-  values.set(curves.still);
   const read = (curve: IAutoMovieStagedCurve, offset: number): void =>
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+    readStagedCurve(
       curve,
       second,
       side,
@@ -55,9 +65,40 @@ export function placeBody(
       rates,
       offset,
     );
-  for (let index: number = 0; index < curves.coordinates.length; ++index) {
-    const curve: IAutoMovieStagedCurve | null = curves.coordinates[index]!;
-    if (curve !== null) read(curve, index);
+  if (readCoords !== undefined) {
+    values.set(curves.still);
+    readCoords(second, side, values, rates);
+  } else if (activeCoords !== undefined) {
+    for (let i: number = 0; i < activeCoords.length; ++i) {
+      const index: number = activeCoords[i]!;
+      const curve: IAutoMovieStagedCurve | null = curves.coordinates[index]!;
+      if (curve !== null) read(curve, index);
+      else values[index] = curves.still[index]!;
+    }
+  } else if (links !== undefined) {
+    const visited = new Uint8Array(rig.links.length);
+    for (let i: number = 0; i < links.length; ++i) {
+      for (
+        let at: number = links[i]!;
+        at >= 0 && !visited[at];
+        at = rig.links[at]!.parent
+      ) {
+        visited[at] = 1;
+        const { first, count } = rig.links[at]!;
+        if (first < 0) continue;
+        for (let c: number = first; c < first + count; ++c) {
+          const curve: IAutoMovieStagedCurve | null = curves.coordinates[c]!;
+          if (curve !== null) read(curve, c);
+          else values[c] = curves.still[c]!;
+        }
+      }
+    }
+  } else {
+    values.set(curves.still);
+    for (let index: number = 0; index < curves.coordinates.length; ++index) {
+      const curve: IAutoMovieStagedCurve | null = curves.coordinates[index]!;
+      if (curve !== null) read(curve, index);
+    }
   }
   read(curves.place, width);
   read(curves.attitude, width + 3);

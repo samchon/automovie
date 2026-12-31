@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
+import type { AutoMovieArchetypeIceHockeyStick } from "../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -79,9 +79,9 @@ export function declareIceHockeyStick(
                   part: "blade",
                   align: { y: "min" },
                   offset: {
-                    x: scaled(across / 2, head),
+                    x: scaled(scaled<Dimension>(across, 0.5), head),
                     y: scaled(inside, thickness),
-                    z: scaled(front / 2, thickness),
+                    z: scaled(scaled<Dimension>(front, 0.5), thickness),
                   },
                 }),
               ),
@@ -145,7 +145,7 @@ export function declareIceHockeyStick(
             from: {
               part: null,
               offset: {
-                x: scaled(toe / 2, reach),
+                x: scaled(scaled<Dimension>(toe, 0.5), reach),
                 y: scaled(0.5, head),
                 z: sum(quantity<Dimension>("curve"), thickness),
               },

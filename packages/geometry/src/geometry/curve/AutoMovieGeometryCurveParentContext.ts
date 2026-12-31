@@ -11,7 +11,8 @@ import { publishCurveParentBoundary } from "../../internal/curve/publishCurvePar
 import { readCurveParentDirection } from "../../internal/curve/readCurveParentDirection";
 import { readCurveParentFrame } from "../../internal/curve/readCurveParentFrame";
 import { readInverseCurveParentDirection } from "../../internal/curve/readInverseCurveParentDirection";
-import { transformCurveParentPoint } from "../../internal/curve/transformCurveParentPoint";
+import { readInverseCurveParentPoint } from "../../internal/curve/readInverseCurveParentPoint";
+import { transformCurveParentFramePoint } from "../../internal/curve/transformCurveParentFramePoint";
 import { transformInverseCurveParentPoint } from "../../internal/curve/transformInverseCurveParentPoint";
 
 /**
@@ -23,32 +24,22 @@ import { transformInverseCurveParentPoint } from "../../internal/curve/transform
  */
 export class AutoMovieGeometryCurveParentContext {
   /**
-   * JSON serialization of resolved frames and edges in insertion order; equal
-   * strings do not authenticate another context's copied operator.
-   */
-  public readonly revision: string;
-
-  /**
    * Admit and resolve the supplied parent-first frames and clone the directed
    * edge declarations. Construction throws before a usable context exists if a
-   * transform or graph endpoint is invalid.
+   * transform or graph endpoint is invalid or a resolved translation leaves
+   * binary64.
    */
   public constructor(
     localFrames: readonly IAutoMovieCurveHierarchyFrame64[],
     edges: readonly IAutoMovieCurveBoundaryEdge64[],
   ) {
-    this.revision = prepareCurveParentContext(
-      localFrames,
-      edges,
-      this.frames,
-      this.matrices,
-      this.edges,
-    );
+    prepareCurveParentContext(localFrames, edges, this.frames, this.edges);
   }
 
   /**
    * Rotate a finite local vector into world coordinates without translation,
-   * preserving its physical units.
+   * preserving its physical units. An unknown node or a result outside binary64
+   * throws.
    */
   public direction(
     bone: string,
@@ -59,18 +50,20 @@ export class AutoMovieGeometryCurveParentContext {
 
   /**
    * Transform a finite local millimetre point to world millimetres using the
-   * resolved affine matrix.
+   * resolved rotation and translation. An unknown node or a result outside
+   * binary64 throws; partial sums that overflow do not.
    */
   public point(
     bone: string,
     point: Readonly<AutoMovieVector3Tuple>,
   ): Readonly<AutoMovieVector3Tuple> {
-    return transformCurveParentPoint(this.frames, this.matrices, bone, point);
+    return transformCurveParentFramePoint(this.frames, bone, point);
   }
 
   /**
    * Rotate a finite world vector back to a node chart with the transpose of its
-   * resolved proper rotation.
+   * resolved proper rotation. An unknown node or a result outside binary64
+   * throws.
    */
   public inverseDirection(
     bone: string,
@@ -81,13 +74,18 @@ export class AutoMovieGeometryCurveParentContext {
 
   /**
    * Pull a world millimetre point into the node chart by subtracting world
-   * translation and applying the inverse direction transform.
+   * translation and applying the inverse direction transform. An unknown node or
+   * a result outside binary64 throws. Where a subclass overrides
+   * `inverseDirection`, so does a difference outside binary64.
    */
   public inversePoint(
     bone: string,
     point: Readonly<AutoMovieVector3Tuple>,
   ): Readonly<AutoMovieVector3Tuple> {
-    return transformInverseCurveParentPoint(this.frames, this, bone, point);
+    // Custom contexts may override the inverse direction operation.
+    return this.inverseDirection === AutoMovieGeometryCurveParentContext.prototype.inverseDirection
+      ? readInverseCurveParentPoint(this.frames, bone, point)
+      : transformInverseCurveParentPoint(this.frames, this, bone, point);
   }
 
   /**
@@ -110,7 +108,6 @@ export class AutoMovieGeometryCurveParentContext {
     return publishCurveParentBoundary(
       this.edges,
       this.published,
-      this.revision,
       region,
       bone,
       boundary,
@@ -129,22 +126,17 @@ export class AutoMovieGeometryCurveParentContext {
     return bindCurveParentBoundary(
       this.edges,
       this.published,
-      this.revision,
       region,
       bone,
       operator,
     );
   }
+
   /*
    * Resolved world frames owned by this context, keyed by node.
    */
   private readonly frames: Map<string, IAutoMovieCurveHierarchyFrame64> =
     new Map();
-
-  /*
-   * Column-major local-to-world matrices reused by point transforms.
-   */
-  private readonly matrices: Map<string, number[]> = new Map();
 
   /*
    * Cloned and frozen routing declarations keyed by boundary ID.
@@ -167,9 +159,6 @@ export namespace AutoMovieGeometryCurveParentContext {
   export interface IPublication {
     /** Frozen routing record authorizing the publication. */
     readonly edge: IAutoMovieCurveBoundaryEdge64;
-
-    /** Resolved graph identity at the time of publication. */
-    readonly contextRevision: string;
 
     /** Independent frozen copy of the owner's generated boundary. */
     readonly value: IAutoMovieCurveBoundary64;

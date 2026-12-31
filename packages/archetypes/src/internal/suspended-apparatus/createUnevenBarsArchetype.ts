@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
+import type { AutoMovieArchetypeUnevenBars } from "../models/gym/AutoMovieArchetypeUnevenBars";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { withReference } from "../authored-measures/withReference";
 import { UNEVEN_BARS_BANDS } from "./UNEVEN_BARS_BANDS";

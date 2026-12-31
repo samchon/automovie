@@ -1,7 +1,8 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetypeEscalator } from "../models/architecture/building/AutoMovieArchetypeEscalator";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { ESCALATOR_TRANSITIONS } from "./ESCALATOR_TRANSITIONS";
 
 type Option = IAutoMovieModelOption<AutoMovieArchetypeEscalator.Dimension>;
 
@@ -12,19 +13,14 @@ const rise = authoredLimit<AutoMovieArchetypeEscalator.Dimension>(
 
 /**
  * Only the low-rise 0.5 m/s configuration permits a 35 degree incline.
- *
- * @param pitch How deep a step is, metres.
  */
 export function inclinesEscalator(
   speed: AutoMovieArchetypeEscalator.Speed,
-  pitch: number,
 ): Readonly<Record<string, Option>> {
   // EN 115-1 horizontal run and transition radii (KONE 5.7 and 5.9).
-  const landing = (level: number, upperRadius: number, lowerRadius: number) =>
-    ({ level, flat: level * pitch, upperRadius, lowerRadius });
   const low: Option = {
-    limits: { rise: { ...rise, maximum: 6 } },
-    figures: landing(2, 1, 1),
+    limits: { rise: { ...rise, maximum: ESCALATOR_TRANSITIONS.threshold } },
+    figures: ESCALATOR_TRANSITIONS.low,
   };
   const ratings: Readonly<Record<string, Option>> = {
     "0.5": {
@@ -33,15 +29,15 @@ export function inclinesEscalator(
           options: {
             low,
             high: {
-              limits: { rise: { ...rise, minimum: 6, open: "minimum" } },
-              figures: landing(3, 1, 1),
+              limits: { rise: { ...rise, minimum: ESCALATOR_TRANSITIONS.threshold, open: "minimum" } },
+              figures: ESCALATOR_TRANSITIONS.high,
             },
           },
         },
       },
     },
-    "0.65": { limits: { rise }, figures: landing(3, 1.5, 1) },
-    "0.75": { limits: { rise }, figures: landing(4, 2.6, 2) },
+    "0.65": { limits: { rise }, figures: ESCALATOR_TRANSITIONS[0.65] },
+    "0.75": { limits: { rise }, figures: ESCALATOR_TRANSITIONS[0.75] },
   };
   const value = String(speed);
   const choices = { speed: { value, options: ratings } };

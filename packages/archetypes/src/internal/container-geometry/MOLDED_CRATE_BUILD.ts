@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import type { AutoMovieArchetypeMoldedCrate } from "../models/props/container/AutoMovieArchetypeMoldedCrate";
 
 /**
  * The build of a molded crate. The crate's source gives its outside sizes and

@@ -17,10 +17,12 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { holdFindings } from "../leg-solving/holdFindings";
 import { playMovement } from "../leg-solving/playMovement";
+import { simulatedIn } from "../loose-running/simulatedIn";
 import type { IOutside } from "../outside-influence/IOutside";
 import { rootUnderMass } from "../root-carrying/rootUnderMass";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { lookUntil } from "../span-correcting/lookUntil";
+import { sameInput } from "../span-recalling/sameInput";
 import { applyJointImpacts } from "../strike-resolving/applyJointImpacts";
 import { meetOutside } from "../strike-resolving/meetOutside";
 import { prepareIncoming } from "../strike-resolving/prepareIncoming";
@@ -32,8 +34,10 @@ import { askLed } from "./askLed";
 import { beginMass } from "./beginMass";
 import { countSeen } from "./countSeen";
 import { endMass } from "./endMass";
+import { findLed } from "./findLed";
 import { findMassGroups } from "./findMassGroups";
 import { leadInWorld } from "./leadInWorld";
+import { prepareMassInputs } from "./prepareMassInputs";
 import { prepareMassReaders } from "./prepareMassReaders";
 import { wayOfMass } from "./wayOfMass";
 import { weighPhase } from "./weighPhase";
@@ -77,7 +81,8 @@ export function moveMasses(
   const looked: number = targets.length === 0
     ? Infinity
     : lookUntil(timed, targets);
-  const planned: readonly IMassAsked[] = askLed(timed, step);
+  const all = known?.plan?.timed === timed ? known.plan.led : findLed(timed);
+  const planned: readonly IMassAsked[] = askLed(timed, step, all);
   const asked: readonly IMassAsked[] = [
     ...(looked === Infinity ? planned : planned.flatMap((
       one,
@@ -88,8 +93,9 @@ export function moveMasses(
     ...tipped.filter(({ interval: { start, end } }) => start < end),
   ];
   const incoming = prepareIncoming(timed, asked);
+  const arrivals = incoming.advance === null ? undefined : new Map<string, IArrival>();
   const move = (now: ITimed, name: string) => moveFrom(
-    now, movement, pieces, step, targets, asked, name, incoming, corrections, known,
+    now, movement, pieces, step, targets, asked, all, name, incoming, arrivals, corrections, known,
   );
   if (incoming.advance === null) return move(timed, part);
   // Each renewal settles at least one more impact second. Start from the
@@ -104,6 +110,12 @@ export function moveMasses(
   }
 }
 
+/** The last movement of one connected set during this step's arrivals. */
+interface IArrival {
+  readonly input: Parameters<ITimed["passes"]["moveMass"]>[1];
+  readonly answer: ReturnType<ITimed["passes"]["moveMass"]>;
+}
+
 /** Lay one set of outside pushes and its joint changes on the unchanged first way. */
 function moveFrom(
   timed: ITimed,
@@ -112,8 +124,10 @@ function moveFrom(
   step: number,
   targets: readonly IPosedTarget[],
   asked: readonly IMassAsked[],
+  all: readonly IMovement.ILed[],
   part: string,
   incoming: ReturnType<typeof prepareIncoming>,
+  arrivals: Map<string, IArrival> | undefined,
   corrections?: readonly IAutoMovieResolvedPieces[],
   known?: IMassFound,
 ): IAutoMovieStagingResult<IMassed> {
@@ -146,7 +160,7 @@ function moveFrom(
     known.asked.every((one, index) => isSameAsked(one, asked[index]!));
   const found: ReturnType<typeof findMassGroups> = isKnown
     ? { success: true, value: known! }
-    : findMassGroups(timed, pieces, step, asked, outside);
+    : findMassGroups(timed, pieces, step, asked, outside, all);
   if (!found.success) return found;
   const { groups, holds } = found.value;
   const holdsByGroup: Map<number, IMassGroup.IHold[]> = new Map();
@@ -167,11 +181,14 @@ function moveFrom(
     }
   }
   // Every group reads the same movement, and what one of its answers changes is laid on another one.
+  const source = prepareMassInputs(timed, pieces);
   const massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
     timed,
     pieces,
+    source.framePieces,
   );
 
+  const simulated = simulatedIn(timed);
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
   let { led } = movement;
   let masses: IMovement.IMass[] = [...movement.masses];
@@ -244,10 +261,16 @@ function moveFrom(
     const names: string = members.map((index) => staging.bodies[groups[index]!.body]!.id).join(
       "+",
     );
-    const moved: ReturnType<typeof passes.moveMass> = passes.moveMass(
-      `${staging.staging.id}/${names}/${first.phases[0]!.phase}${part}`,
-      { gravity, groups: inputs, holds: joined, tolerance: tolerance.distance },
-    );
+    const unit = `${staging.staging.id}/${names}/${first.phases[0]!.phase}`;
+    const input = { gravity, groups: inputs, holds: joined, tolerance: tolerance.distance };
+    // A new impact changes only some sets. Compare the complete prepared
+    // question, including pushes and holds, before reusing an answer.
+    // Findings and root placement still belong to this pass.
+    const prior = arrivals?.get(unit);
+    const moved = prior && sameInput(prior.input, input)
+      ? prior.answer
+      : passes.moveMass(unit + part, input);
+    arrivals?.set(unit, { input, answer: moved });
     for (const finding of findingsOf(moved)) {
       const [part, phase] = finding.segments;
       // The call names a phase by its number in its group. In doubt it is told.
@@ -265,7 +288,9 @@ function moveFrom(
       // The call speaks of all bodies of a group, and each record of those that are in it then.
       const groupHolds: readonly IMassGroup.IHold[] = holdsByGroup.get(index) ?? [];
       const own: readonly IMovement.IMass[] = records
-        .filter(({ interval }) => (interval.start + interval.end) / 2 < group.until)
+        // cutPhases divides at until. A short closing interval may have
+        // no representable midpoint distinct from its right endpoint.
+        .filter(({ interval }) => interval.end <= group.until)
         .map((record) => {
           const { bodies, contacts } = phaseDuring(group, record.interval);
           const bearing: number[] = contacts.map(({ at }) => at.relation);
@@ -344,6 +369,8 @@ function moveFrom(
         index,
         outside,
         massOf,
+        !isAlone,
+        source,
       );
       if (phase.success) phases.push(phase.value);
       return phase;
@@ -359,6 +386,7 @@ function moveFrom(
         hasStartPush: (phases[0]!.pushes?.length ?? 0) > 0,
       },
       massOf,
+      source,
     );
     if (!start.success) return start;
     const end: ReturnType<typeof endMass> = endMass(
@@ -367,10 +395,11 @@ function moveFrom(
       group,
       isHeldAt(group.phases.at(-1)!.interval.end),
       massOf,
+      source,
     );
     if (!end.success) return end;
     const wishes: ReturnType<typeof wishMass> = group.isLed
-      ? wishMass(told, pieces, group, targets, start.value, corrections, groups)
+      ? wishMass(told, pieces, group, targets, start.value, corrections, groups, massOf, source)
       : { success: true, value: [] };
     if (!wishes.success) return wishes;
     const wanted: readonly AutoMovieKinematicsMassMovement.IWish[] = [
@@ -399,6 +428,7 @@ function moveFrom(
         pieces,
         group,
         massOf,
+        source,
       );
       if (!way.success) return way;
       base = way.value;
@@ -429,6 +459,24 @@ function moveFrom(
       start: schedule.seconds[from]!,
       end: schedule.seconds[to]!,
     };
+    let overwriteEnd: number = time.end;
+    if (simulated.length > 0 && overwriteEnd < life.end) {
+      let extended: boolean = true;
+      while (extended && overwriteEnd < life.end) {
+        extended = false;
+        for (const one of simulated) {
+          if (!one.bodies.includes(body)) continue;
+          const interval: IAutoMovieMotionInterval =
+            schedule.phases[one.phase]!.interval;
+          if (interval.start <= overwriteEnd && overwriteEnd < interval.end) {
+            overwriteEnd = Math.min(life.end, interval.end);
+            extended = true;
+          }
+        }
+      }
+    }
+    const writeTime: IAutoMovieMotionInterval =
+      overwriteEnd === time.end ? time : { start: time.start, end: overwriteEnd };
     const index: number = stated.findIndex((one) => one.body === body);
     const entry: IAutoMovieResolvedPieces = stated[index]!;
     const write = (kind: "place" | "attitude"): IAutoMovieStagedCurve =>
@@ -437,7 +485,7 @@ function moveFrom(
         before: entry[kind],
         curve: root[kind],
         values: firstOf(root[kind]),
-        time,
+        time: writeTime,
         life,
       });
     stated[index] =
@@ -512,14 +560,14 @@ function firstOf({ width, coefficients }: IAutoMovieStagedCurve): Float64Array {
 /** Each record lies within one phase of the group. */
 function phaseDuring(
   { phases }: IMassGroup,
-  { start, end }: IAutoMovieMotionInterval,
+  { start }: IAutoMovieMotionInterval,
 ): IMassGroup.IPhase {
-  const middle: number = (start + end) / 2;
+  // The record owns its opening side even if its midpoint rounds to the cut.
   let low: number = 0;
   let high: number = phases.length - 1;
   while (low < high) {
     const mid: number = (low + high) >>> 1;
-    if (middle <= phases[mid]!.interval.end) high = mid;
+    if (start < phases[mid]!.interval.end) high = mid;
     else low = mid + 1;
   }
   return phases[low]!;

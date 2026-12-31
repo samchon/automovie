@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
+import { AutoMovieArchetypeScarf } from "../../templates/props/AutoMovieArchetypeScarf";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -14,7 +14,7 @@ const WEIGHT = FLAT.length * FLAT.width * FLAT.arealMass;
 type Change = Partial<Record<AutoMovieArchetypeScarf.Dimension | "turn", number>>;
 
 const worn = (drape: AutoMovieArchetypeScarf.IWornParams, change: Change = {}) =>
-  AutoMovieArchetypeScarf.create({ ...drape, ...change });
+  AutoMovieArchetypeScarf.part({ ...drape, ...change });
 
 const open = (change?: Change) => worn(drapedOpen, change);
 const loop = (change?: Change) => worn(singleLoop, change);
@@ -93,7 +93,7 @@ const neckClear = (toward: string, x: number, z: number): IArchetypePromise => (
 const FLAT_SIDE = neckClear("the middle of a flat", 0.991445, 0.130526);
 
 const scarf = (changes: { width?: number; thickness?: number } = {}) =>
-  AutoMovieArchetypeScarf.create({
+  AutoMovieArchetypeScarf.part({
     ...FLAT,
     ...changes,
   });

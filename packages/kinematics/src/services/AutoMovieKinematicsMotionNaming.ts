@@ -39,12 +39,17 @@ export namespace AutoMovieKinematicsMotionNaming {
    */
   export function index(props: IProps): IAutoMovieStagingResult<INames> {
     const { bodies } = props.motion;
+    const numbers = (rows: readonly { readonly id: string }[]): ReadonlyMap<string, number> => {
+      const result = new Map<string, number>();
+      for (let i = 0; i < rows.length; ++i) result.set(rows[i]!.id, i);
+      return result;
+    };
     return {
       success: true,
       value: {
-        bodies: new Map(bodies.map((body, number) => [body.id, number])),
-        links: bodies.map((body) => new Map(body.rig.links.map((link, number) => [link.id, number]))),
-        sites: bodies.map((body) => new Map(body.rig.sites.map((site, number) => [site.id, number]))),
+        bodies: numbers(bodies),
+        links: bodies.map((body) => numbers(body.rig.links)),
+        sites: bodies.map((body) => numbers(body.rig.sites)),
         coordinates: bodies.map((body) => {
           const found = new Map<string, number[]>();
           body.rig.coordinates.forEach((coordinate, number) => {

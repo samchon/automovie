@@ -29,15 +29,23 @@ describe("controls", () => {
     assert.equal(controls(leaf), leaf.net);
   });
 
-  test("rebuilds a half-path restriction high bit first and stores it on the leaf", () => {
-    const first: IAutoMovieContourLoftCurves64.ILeaf = { original: line, path: 0, start: 0, end: 0.5, depth: 1 };
-    assert.deepEqual(controls(first), [
-      [0, 0, 0],
-      [0.5, 0, 0],
-      [1, 0, 0],
-      [1.5, 0, 0],
-    ]);
-    assert.equal(first.net, controls(first));
+  test("rebuilds a half-path restriction high bit first and leaves the leaf unchanged", () => {
+    const first: IAutoMovieContourLoftCurves64.ILeaf = Object.freeze({
+      original: line,
+      path: 0,
+      start: 0,
+      end: 0.5,
+      depth: 1,
+    });
+    // A frozen leaf throws at any write. A second read rebuilds the same net.
+    for (let read: number = 0; read < 2; ++read)
+      assert.deepEqual(controls(first), [
+        [0, 0, 0],
+        [0.5, 0, 0],
+        [1, 0, 0],
+        [1.5, 0, 0],
+      ]);
+    assert.equal(first.net, undefined);
     // Path 0b10: the second half, then its first half.
     const quarter: IAutoMovieContourLoftCurves64.ILeaf = { original: line, path: 2, start: 0.5, end: 0.75, depth: 2 };
     assert.deepEqual(controls(quarter), [

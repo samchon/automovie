@@ -127,3 +127,30 @@ test("fixed endpoint acceleration bounds three adjacent positions without prescr
   assert.equal(accelerationConflict(from, to, 0.5, { ...via, time: 2 }), null);
   assert.equal(accelerationConflict(from, to, 0, key(epoch + 2, 0, null)), null);
 });
+
+test("joint signed endpoint speeds and acceleration bound reachable displacement including reversal, equality, and nonmonotonicity", () => {
+  // O5: h=1, D=15/16, v0=v1=1/2, V=1, A=2 -> reachable maximum is 7/8 (< 15/16); h=17/16 suffices at equality.
+  for (const dir of [1, -1]) {
+    const left = key(0, 0, dir * 0.5);
+    const right = key(1, dir * (15 / 16), dir * 0.5);
+    // Uncapped acceleration alone sees A* = 7/4 <= 2 (no conflict without speed cap).
+    assert.equal(accelerationConflict(left, right, 2), null);
+    // Joint speed=1 & acceleration=2 catches reachable max 7/8 and gives exact duration 17/16.
+    const joint = accelerationConflict(left, right, 2, undefined, 1);
+    assert.equal(joint?.bound, "displacement");
+    near(joint.allowed, 7 / 8, 1e-14, "joint trapezoidal reachable maximum");
+    near(joint.least!, 17 / 16, 1e-14, "exact trapezoidal minimum duration");
+    // Equality at h = 17/16 is feasible.
+    assert.equal(accelerationConflict(left, { ...right, second: 17 / 16 }, 2, undefined, 1), null);
+    // Exact boundary at D = 7/8, h = 1 is feasible.
+    assert.equal(accelerationConflict(left, { ...right, value: dir * (7 / 8) }, 2, undefined, 1), null);
+  }
+
+  // O5 nonmonotonicity: D=1, v0=v1=1, V=1, A=1/2 -> feasible at h=1, impossible at h=2 (min reach 3/2 > 1).
+  const start = key(0, 0, 1);
+  assert.equal(accelerationConflict(start, key(1, 1, 1), 0.5, undefined, 1), null);
+  const tooLong = accelerationConflict(start, key(2, 1, 1), 0.5, undefined, 1);
+  assert.equal(tooLong?.bound, "displacement");
+  // Sound lower bound must never forbid the feasible h=1 duration or demand > 2 s.
+  assert.ok(tooLong.least === null || tooLong.least <= 1, `unexpected duration lower bound ${tooLong.least}`);
+});

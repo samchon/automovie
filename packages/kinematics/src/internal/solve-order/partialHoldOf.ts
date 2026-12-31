@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedStatement,
@@ -22,7 +22,7 @@ export function partialHoldOf(
   if (statement.type !== "relation" || statement.meet !== "frames") return null;
   let constrains: boolean = false;
   let whole: boolean = true;
-  for (const name of Reading.DIRECTION_NAMES) {
+  for (const name of AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES) {
     const direction = statement.hold?.[name];
     if (
       direction === undefined ||

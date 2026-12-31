@@ -1,33 +1,96 @@
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearancePart } from "./IClearancePart";
-import { placePoint } from "./placePoint";
-import { readLever } from "./readLever";
+import { exactCollinear } from "./exactCollinear";
+import { turnsAboutLine } from "./turnsAboutLine";
+
+const { binary64SumProductsSign } = AutoMovieGeometryBinary64Operations;
 
 /**
- * Whether the turn of a link leaves the shape of a part where it is, because the own axes
- * of all its solids lie on the line about which the link turns.
+ * Whether the turn of a link provably leaves the shape of a part where it is, because
+ * both the centre and the symmetry direction of every solid lie exactly on the link's
+ * turning line.
  *
- * The part has to be fixed to the link. Then one pose tells it for all of them, and for the link of
- * the part itself {@link IClearancePart.spins} has the answer.
+ * Checks original unrounded centre and direction components independently with exact
+ * dyadic 2x2 determinants (`binary64SumProductsSign`) and retains spin whenever a
+ * frame transformation introduces rotational uncertainty.
  */
 export function turnsInItself(
   links: readonly AutoMoviePhysicsClearancePreparing.ILink[],
   link: number,
-  { link: outer, axes, ball }: Pick<IClearancePart, "link" | "axes" | "ball">,
+  { link: outer, axes }: Pick<IClearancePart, "link" | "axes" | "ball">,
   places: Float64Array,
-  scratch: Float64Array,
+  _scratch: Float64Array,
 ): boolean {
   if (axes === null) return false;
-  for (let at: number = 0; at < axes.length; at += 3) {
-    placePoint(places, 7 * outer, axes, at, scratch);
-    if (
-      readLever(links[link]!, link, places, scratch[0]!, scratch[1]!, scratch[2]!, scratch) >
-      ON_LINE * ball[3]!
-    )
-      return false;
+  const { line } = links[link]!;
+  const atLink: number = 7 * link;
+  const atOuter: number = 7 * outer;
+  const sameRotation: boolean =
+    link === outer ||
+    (places[atOuter + 3] === places[atLink + 3] &&
+      places[atOuter + 4] === places[atLink + 4] &&
+      places[atOuter + 5] === places[atLink + 5] &&
+      places[atOuter + 6] === places[atLink + 6]);
+  if (!sameRotation) return false;
+  const sameOrigin: boolean =
+    link === outer ||
+    (places[atOuter] === places[atLink] &&
+      places[atOuter + 1] === places[atLink + 1] &&
+      places[atOuter + 2] === places[atLink + 2]);
+  if (sameOrigin) return turnsAboutLine(line, axes);
+  // Distinct link origins with the same rotation only stay exact in link coordinates
+  // when the shared rotation is identity (zero quaternion imaginary part).
+  if (
+    places[atLink + 3] !== 0 ||
+    places[atLink + 4] !== 0 ||
+    places[atLink + 5] !== 0
+  )
+    return false;
+  const lx: number = places[atLink]!;
+  const ly: number = places[atLink + 1]!;
+  const lz: number = places[atLink + 2]!;
+  const ox: number = places[atOuter]!;
+  const oy: number = places[atOuter + 1]!;
+  const oz: number = places[atOuter + 2]!;
+  for (let at: number = 0; at < axes.length; at += 6) {
+    const cx: number = axes[at]!;
+    const cy: number = axes[at + 1]!;
+    const cz: number = axes[at + 2]!;
+    const dx: number = axes[at + 3]!;
+    const dy: number = axes[at + 4]!;
+    const dz: number = axes[at + 5]!;
+    if (line === null) {
+      if (dx !== 0 || dy !== 0 || dz !== 0) return false;
+      if (
+        binary64SumProductsSign([[ox], [-lx], [cx]]) !== 0 ||
+        binary64SumProductsSign([[oy], [-ly], [cy]]) !== 0 ||
+        binary64SumProductsSign([[oz], [-lz], [cz]]) !== 0
+      )
+        return false;
+    } else {
+      if (
+        binary64SumProductsSign([
+          [oy, line.z], [-ly, line.z], [cy, line.z],
+          [-oz, line.y], [lz, line.y], [-cz, line.y],
+        ]) !== 0 ||
+        binary64SumProductsSign([
+          [oz, line.x], [-lz, line.x], [cz, line.x],
+          [-ox, line.z], [lx, line.z], [-cx, line.z],
+        ]) !== 0 ||
+        binary64SumProductsSign([
+          [ox, line.y], [-lx, line.y], [cx, line.y],
+          [-oy, line.x], [ly, line.x], [-cy, line.x],
+        ]) !== 0
+      )
+        return false;
+      if (
+        (dx !== 0 || dy !== 0 || dz !== 0) &&
+        !exactCollinear(dx, dy, dz, line.x, line.y, line.z)
+      )
+        return false;
+    }
   }
   return true;
 }
-
-/** Share of the radius of a part within which its axis lies on a line: rounding with six digits to spare. */
-const ON_LINE: number = 1e-9;

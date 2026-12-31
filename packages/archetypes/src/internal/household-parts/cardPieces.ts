@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -6,7 +6,6 @@ import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { cutCorners } from "../object-parts/cutCorners";
-import { product } from "../object-parts/product";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "../tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
 
 type Measure = IObjectPart.Measure;
@@ -30,7 +29,7 @@ export function cardPieces(
   size: Readonly<
     Record<"cardWidth" | "cardLength" | "cardThickness" | "corner" | "margin", Measure>
   >,
-  number: number,
+  number: number | string,
   colors: AutoMovieArchetypeTabletopSocialProps.IColored["colors"],
   level: Measure = 0,
   on?: string,
@@ -59,13 +58,6 @@ export function cardPieces(
       ),
       depth,
     },
-    volume: product<string>(
-      depth,
-      difference<string>(
-        product<string>(width, length),
-        product<string>(2, corner, corner),
-      ),
-    ),
   });
   return {
     [`card${number}`]: {

@@ -3,6 +3,10 @@ import * as THREE from "three";
 import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
 import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
+import type { ITopologyInput } from "../collision-inspection/ITopologyInput";
+import { digestSurfaceTopology } from "../collision-inspection/digestSurfaceTopology";
+import { matchesTopologyInput } from "../collision-inspection/matchesTopologyInput";
+import { readTopologyInput } from "../collision-inspection/readTopologyInput";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { matchesStockDisplayShader } from "../displayed-geometry/matchesStockDisplayShader";
 import type { IRigidPartRanges } from "../formation-instancing/IRigidPartRanges";
@@ -29,6 +33,7 @@ export function findSurfaceOwners(
 ): Map<string, ISurfaceOwner | null> {
   const owners: Map<string, ISurfaceOwner | null> = new Map();
   const bounds: Map<IRigidPartRanges, THREE.Box3 | null> = new Map();
+  const digests: Map<THREE.BufferGeometry, IDigest> = new Map();
   function own(path: string, owner: ISurfaceOwner): void {
     owners.set(path, owners.has(path) ? null : owner);
   }
@@ -56,9 +61,24 @@ export function findSurfaceOwners(
       )
     )
       return;
+    // An ambiguous path or a point outside the drawn ranges needs no digest.
+    // All instances using the same buffers share it for this settled frame.
+    const topology = (): string => {
+      const geometry: THREE.BufferGeometry = object.geometry;
+      const known: IDigest | undefined = digests.get(geometry);
+      if (known !== undefined && matchesTopologyInput(known.input, geometry, "buffers"))
+        return known.value;
+      const input: ITopologyInput | null = readTopologyInput(geometry);
+      const value: string = digestSurfaceTopology(geometry);
+      digests.set(geometry, { input, value });
+      return value;
+    };
     if (path !== undefined) {
-      if (isAutoMovieSkinnedMesh(object)) object.computeBoundingBox();
-      own(path, { object, ranges, world: object.matrixWorld });
+      if (isAutoMovieSkinnedMesh(object)) {
+        object.computeBoundingBox();
+        if (!object.decides("picture")) return;
+      }
+      own(path, { object, ranges, topology, world: object.matrixWorld });
     } else if (isInstancedMesh(object))
       visitInstancePickSurfaces(
         scene,
@@ -71,6 +91,7 @@ export function findSurfaceOwners(
         ): void =>
           own(surface.path, {
             object,
+            topology,
             ranges: surface.ranges,
             world: world.clone(),
           }),
@@ -79,4 +100,9 @@ export function findSurfaceOwners(
       );
   });
   return owners;
+}
+
+interface IDigest {
+  input: ITopologyInput | null;
+  value: string;
 }

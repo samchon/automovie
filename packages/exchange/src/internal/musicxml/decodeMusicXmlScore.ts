@@ -105,6 +105,7 @@ export function decodeMusicXmlScore(
   const tempos: { tick: number; order: number; secondsPerQuarter: number }[] =
     [];
   const meters: IAutoMovieScore.IMeter[] = [];
+  const seenMeters: Set<string> = new Set();
   const notes: IDraft[] = [];
   const unsupported: IAutoMovieDecodedScore.IUnsupported[] = [];
   const bars: IScoreBar[] = [];
@@ -158,8 +159,7 @@ export function decodeMusicXmlScore(
         ? stated
         : { ...stated, "make-time": String(amount(made, "time of a grace note")) };
     };
-    const ticks = (element: IXmlElement, what: string): number => {
-      const value: string | null = xmlText(element, "duration");
+    const ticksOf = (value: string | null, what: string): number => {
       if (value === null) {
         tell(`A ${what} has no duration. It was read with none.`);
         return 0;
@@ -172,6 +172,8 @@ export function decodeMusicXmlScore(
         );
       return found;
     };
+    const ticks = (element: IXmlElement, what: string): number =>
+      ticksOf(xmlText(element, "duration"), what);
 
     return (index: number, start: number): IReadMeasure | null => {
       const measure: IXmlElement | undefined = measures[index];
@@ -209,15 +211,11 @@ export function decodeMusicXmlScore(
               continue;
             }
             const { numerator, denominator, groups, ambiguous }: IScoreMeter = meter;
-            if (
-              !meters.some(
-                (other: IAutoMovieScore.IMeter): boolean =>
-                  other.tick === tick &&
-                  other.numerator === numerator &&
-                  other.denominator === denominator,
-              )
-            )
+            const meterKey: string = `${tick}:${numerator}:${denominator}`;
+            if (!seenMeters.has(meterKey)) {
+              seenMeters.add(meterKey);
               meters.push({ tick, numerator, denominator, groups, ambiguous });
+            }
           }
         } else if (element.name === "backup") {
           offset = Math.max(offset - ticks(element, "backup"), 0);
@@ -225,24 +223,74 @@ export function decodeMusicXmlScore(
           offset += ticks(element, "forward");
           extent = Math.max(extent ?? 0, offset);
         } else if (element.name === "note") {
-          const has = (name: string): boolean =>
-            xmlChildren(element, name).length !== 0;
-          const chord: boolean = has("chord");
+          let chord: boolean = false;
+          let rest: boolean = false;
+          let cue: boolean = false;
+          let grace: IXmlElement | undefined;
+          let durationText: string | null = null;
+          let staff: string | null = null;
+          let pitched: IXmlElement | undefined;
+          let unpitched: IXmlElement | undefined;
+          let instrument: IXmlElement | undefined;
+          let voice: string | null = null;
+          const marks: IAutoMovieScore.IMark[] = [];
+          let tieStart: boolean = false;
+          let tieStop: boolean = false;
+          for (const child of element.children) {
+            switch (child.name) {
+              case "chord":
+                chord = true;
+                break;
+              case "rest":
+                rest = true;
+                break;
+              case "cue":
+                cue = true;
+                break;
+              case "grace":
+                if (grace === undefined) grace = child;
+                break;
+              case "duration":
+                if (durationText === null) durationText = child.text.trim();
+                break;
+              case "staff":
+                if (staff === null) staff = child.text.trim();
+                break;
+              case "pitch":
+                if (pitched === undefined) pitched = child;
+                break;
+              case "unpitched":
+                if (unpitched === undefined) unpitched = child;
+                break;
+              case "instrument":
+                if (instrument === undefined) instrument = child;
+                break;
+              case "voice":
+                if (voice === null) voice = child.text.trim();
+                break;
+              case "notations":
+                for (const notation of child.children)
+                  marks.push(markOf(notation));
+                break;
+              case "tie":
+                if (child.attributes.type === "start") tieStart = true;
+                else if (child.attributes.type === "stop") tieStop = true;
+                break;
+              default:
+                break;
+            }
+          }
           const onset: number = chord ? chordOnset : offset;
-          const [grace]: IXmlElement[] = xmlChildren(element, "grace");
           const duration: number =
-            grace === undefined ? ticks(element, "note") : 0;
+            grace === undefined ? ticksOf(durationText, "note") : 0;
           if (!chord) {
             chordOnset = offset;
             offset += duration;
           }
           extent = Math.max(extent ?? 0, onset + duration);
-          if (has("rest")) continue;
+          if (rest) continue;
 
           const at: number = start + onset;
-          const staff: string | null = xmlText(element, "staff");
-          const [pitched]: IXmlElement[] = xmlChildren(element, "pitch");
-          const [unpitched]: IXmlElement[] = xmlChildren(element, "unpitched");
           const height: number | null =
             pitched === undefined ? null : heightOf(pitched);
           if (unpitched === undefined && height === null) {
@@ -253,8 +301,7 @@ export function decodeMusicXmlScore(
             );
             continue;
           }
-          const id: string | undefined = xmlChildren(element, "instrument")[0]
-            ?.attributes.id;
+          const id: string | undefined = instrument?.attributes.id;
           const octave: string | null =
             unpitched === undefined ? null : xmlText(unpitched, "display-octave");
           const note: IDraft = {
@@ -278,35 +325,30 @@ export function decodeMusicXmlScore(
                 : (instruments.get(id) ?? { id, name: null, key: null }),
             grace: grace === undefined ? null : graceOf(grace.attributes),
             ...(grace !== undefined && chord ? { chord } : {}),
-            cue: has("cue"),
-            marks: xmlChildren(element, "notations").flatMap(
-              ({ children }: IXmlElement): IAutoMovieScore.IMark[] =>
-                children.map(markOf),
-            ),
+            cue,
+            marks,
             velocity: null,
             onset: at,
             duration,
-            voice: xmlText(element, "voice"),
+            voice,
             staff: staff === null ? null : finiteNumber(staff),
           };
-          if (note.grace === null && !note.cue) {
-            const ties: readonly (string | undefined)[] = xmlChildren(
-              element,
-              "tie",
-            ).map(({ attributes }: IXmlElement): string | undefined => attributes.type);
-            const key: string = JSON.stringify([note.pitch, note.display, id]);
-            const held: IDraft | undefined = tied.get(key);
-            if (
-              ties.includes("stop") &&
-              held !== undefined &&
-              held.onset + held.duration === at
-            ) {
-              held.duration += duration;
-              held.marks = [...held.marks, ...note.marks];
-              if (!ties.includes("start")) tied.delete(key);
-              continue;
+          if (note.grace === null && !note.cue && (tieStop || tieStart)) {
+            const displayPart: string =
+              note.display === null
+                ? "n"
+                : `${note.display.step === null ? "n" : `${note.display.step.length}:${note.display.step}`}|${note.display.octave === null ? "n" : note.display.octave}`;
+            const key: string = `${note.pitch === null ? "n" : note.pitch}|${displayPart}|${id === undefined ? "u" : `${id.length}:${id}`}`;
+            if (tieStop) {
+              const held: IDraft | undefined = tied.get(key);
+              if (held !== undefined && held.onset + held.duration === at) {
+                held.duration += duration;
+                for (const mark of note.marks) held.marks.push(mark);
+                if (!tieStart) tied.delete(key);
+                continue;
+              }
             }
-            if (ties.includes("start")) tied.set(key, note);
+            if (tieStart) tied.set(key, note);
           }
           notes.push(note);
         } else if (element.name === "direction") {
@@ -526,7 +568,9 @@ interface IReadMeasure {
 
 /** A note being read, which grows by the notes tied to it. */
 type IDraft = {
-  -readonly [K in keyof Omit<IAutoMovieScore.INote, "seconds">]: IAutoMovieScore.INote[K];
+  -readonly [K in keyof Omit<IAutoMovieScore.INote, "seconds" | "marks">]: IAutoMovieScore.INote[K];
+} & {
+  marks: IAutoMovieScore.IMark[];
 };
 
 /** The written height of a `pitch` in semitones, middle C 60, or null for none. */

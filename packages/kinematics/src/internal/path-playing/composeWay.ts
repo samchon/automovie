@@ -8,8 +8,10 @@ import type { IWayJoint } from "../way-playing/IWayJoint";
 import { MOST_PIECES } from "./MOST_PIECES";
 import { boundComposition } from "./boundComposition";
 import { fitJointPiece } from "./fitJointPiece";
+import { fitLongCubic } from "./fitLongCubic";
 import { leastLength } from "./leastLength";
 import { listWaySpans } from "./listWaySpans";
+import { terminalOfWay } from "./terminalOfWay";
 
 /**
  * Write a curve over a progress as cubics of the seconds, with its value and rate at each
@@ -54,15 +56,15 @@ export function composeWay(
     const at = (second: number): number => cubicValue(progress.coefficients, 4 * pace, second - start) -
       base;
     const cubic = (c: number): number => 4 * (width * piece + c);
-    const size = (read: (c: number) => number): number => Math.sqrt(
-      components.reduce((sum, c) => {
-        const value: number = read(c);
-        return sum + value * value;
-      }, 0),
-    );
+    const size = (read: (c: number) => number): number =>
+      AutoMovieGeometryMath.norm(components.map(read));
     let allowance: number = 0;
     let minimumLength: number = 1;
     const parts = (first: number, last: number): number => {
+      // An affine clock gives the exact cubic. Only a quaternion still
+      // needs a lower bound on its length before normalisation.
+      if (way.kind !== "attitude" && progress.coefficients[4 * pace + 2] === 0 &&
+        progress.coefficients[4 * pace + 3] === 0) return 1;
       const speed = cubicRange(
         progress.coefficients,
         4 * pace,
@@ -102,7 +104,7 @@ export function composeWay(
         : leastLength(
             components.map((c) => cubicValue(way.coefficients, cubic(c), low)),
             components.map((c) => cubicValue(way.coefficients, cubic(c), high)),
-            ((high - low) * (high - low) / 8) * bend,
+            bend * (high - low) * (high - low) / 8,
           );
       minimumLength = length;
       const count: number = length <= 0
@@ -117,7 +119,8 @@ export function composeWay(
         allowance = bound / length / AutoMovieGeometryMath.pow(count, 4);
       return count;
     };
-    const count: number = parts(from, to);
+    const required: number = parts(from, to);
+    const count = required >= 1 ? required : Infinity;
     if (count + times.length > MOST_PIECES) return count + times.length;
     const write = (first: number, last: number, bound: number): boolean => {
       // Write the change in progress as t P(t) from the start of this part. For a way
@@ -137,24 +140,43 @@ export function composeWay(
       const p: number = p1 + h * (p2 + h * p3);
       const slope: number = p2 + 2 * h * p3;
       const out: Float64Array = new Float64Array(4 * width);
+      const extended = h > 1 && 1 / h / h / h < Number.MIN_VALUE / Number.EPSILON;
+      const unit = extended ? new Float64Array(out.length) : null;
       const elapsed: number = progress.times[pace + 1]! - start;
       for (const c of components) {
         const offset: number = cubic(c);
         out[4 * c] = cubicValue(way.coefficients, offset, low);
+        if (unit) unit[4 * c] = out[4 * c]!;
         // A constant clock gives one value, independent of every derivative of the way.
         if (p1 === 0 && p2 === 0 && p3 === 0) continue;
         const q1: number = cubicRate(way.coefficients, offset, low);
         const q2: number = cubicAcceleration(way.coefficients, offset, low) / 2;
         const q3: number = way.coefficients[offset + 3]!;
+        if (unit) {
+          const high = at(last);
+          const endRate = cubicRate(progress.coefficients, 4 * pace, last - start);
+          AutoMovieGeometryCubicPieceOperations.writeCubicPiece(unit, 4 * c, 1,
+            out[4 * c]!, q1 * (p1 * h), cubicValue(way.coefficients, offset, high),
+            cubicRate(way.coefficients, offset, high) * (endRate * h));
+        }
         if (p2 === 0 && p3 === 0) {
           // An affine clock only changes the units. Scale the distance first so that
           // travelling one whole way divides its length directly by its duration.
-          out[4 * c + 1] = q1 * (p1 * elapsed) / elapsed;
+          const distance = q1 * (p1 * elapsed);
+          out[4 * c + 1] = distance === 0 || AutoMovieGeometryMath.overflowsBinary64(distance)
+            ? q1 * p1
+            : distance / elapsed;
           out[4 * c + 2] = q2 * p1 * p1;
           out[4 * c + 3] = q3 * p1 * p1 * p1;
           continue;
         }
-        const r: number = q1 * (p2 + h * p3) + p * p * (q2 + h * p * q3);
+        if (q2 === 0 && q3 === 0) {
+          out[4 * c + 1] = q1 * p1;
+          out[4 * c + 2] = q1 * p2;
+          out[4 * c + 3] = q1 * p3;
+          continue;
+        }
+        const r: number = q1 * (p2 + h * p3) + (q2 + h * p * q3) * p * p;
         const rate: number = q1 * p3 +
           p * (2 * q2 * slope +
           q3 * p * (p +
@@ -172,6 +194,29 @@ export function composeWay(
         Math.abs(stored - h),
       );
       let loss = 0;
+      if (unit) {
+        // Compare coefficients on a unit clock. A subnormal third term can
+        // still contribute a whole turn or a whole step at the far end.
+        const residual = size((c) => {
+          const i = 4 * c;
+          return Math.abs(out[i + 1]! * h - unit[i + 1]!) +
+            Math.abs(out[i + 2]! * h * h - unit[i + 2]!) +
+            Math.abs(out[i + 3]! * h * h * h - unit[i + 3]!);
+        }) / minimumLength;
+        if (bound + residual <= tolerance) bound += residual;
+        else {
+          if (drift !== 0 || limits) return false;
+          const actual = fitLongCubic(unit, begin + first, h,
+            (tolerance - bound) * minimumLength, times, coefficients);
+          if (bound + actual / minimumLength <= tolerance) {
+            end = begin + last;
+            incoming = undefined;
+            error = Math.max(error, bound + actual / minimumLength);
+            return true;
+          }
+          return false;
+        }
+      }
       // Where composition itself is cubic, write it at the stored clock origin.
       // Only the strip between the true and rounded switch can play the wrong
       // polynomial. Compare the two extensions there in a common local clock.
@@ -192,7 +237,7 @@ export function composeWay(
             const rate = cubicRange(out, 4 * c, Math.min(0, shift), Math.max(h, h + tail), 1);
             return Math.max(-rate.least, rate.greatest);
           }));
-        if (!(loss <= tolerance)) return false;
+        if (AutoMovieGeometryMath.overflowsBinary64(loss) || loss + bound > tolerance) return false;
         if (shift !== 0)
           for (const c of components)
             AutoMovieGeometryCubicPieceOperations.restartCubicPiece(out, 4 * c, out, 4 * c, shift);
@@ -208,6 +253,9 @@ export function composeWay(
           }
         } else return false;
       }
+      // Even an exact composition can require unrepresentable coefficients.
+      // Conversion to seconds may overflow on a very short clock.
+      if (out.some(AutoMovieGeometryMath.overflowsBinary64)) return false;
       incoming = translate ? out : undefined;
       incomingLength = last - (begin + first - begin);
       const fit = limits === undefined
@@ -247,17 +295,20 @@ export function composeWay(
       const last: number = part === count - 1
         ? to
         : from + ((to - from) * (part + 1)) / count;
-      if (!write(first, last, allowance)) return MOST_PIECES + 1;
+      if (first < last && write(first, last, allowance)) continue;
+      return MOST_PIECES + 1;
     }
   }
   if (!times.length) return Infinity;
   times.push(end);
+  const terminal = terminalOfWay(way, progress);
   return {
     curve: {
       kind: way.kind,
       width,
       times: Float64Array.from(times),
       coefficients: Float64Array.from(coefficients),
+      ...(terminal && { terminal }),
     },
     error,
   };

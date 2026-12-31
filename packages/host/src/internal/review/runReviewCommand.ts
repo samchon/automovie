@@ -1,5 +1,4 @@
 import type * as Render from "@automovie/render";
-import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
@@ -69,10 +68,6 @@ async function reviewInspector(
       env,
       signal,
     });
-  await fs.writeFile(
-    path.join(out, "playback.json"),
-    JSON.stringify(recorded, null, 2),
-  );
   process.stdout.write(
     `review: ${recorded.video}\n${formatCount(recorded.errors.length, "page error")}\n`,
   );

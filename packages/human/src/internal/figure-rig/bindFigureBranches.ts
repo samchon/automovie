@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -18,7 +18,7 @@ export function bindFigureBranches(
 ): IHumanSkinPiece[] {
   const pieces: IHumanSkinPiece[] = [];
   for (const { bone, frame, surfaces } of placed) {
-    const point: ReturnType<typeof R.preparePoint> = R.preparePoint(frame);
+    const point: ReturnType<typeof AutoMovieGeometryRigidTransform.preparePoint> = AutoMovieGeometryRigidTransform.preparePoint(frame);
     for (const { id, positions: raw, indices } of surfaces) {
       const positions: number[] = new Array<number>(raw.length);
       for (let i = 0; i < raw.length; i += 3) {

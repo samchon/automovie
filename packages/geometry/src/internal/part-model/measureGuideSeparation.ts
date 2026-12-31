@@ -5,6 +5,7 @@ import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine"
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { addScaled, cross, distance, dot, subtract } from "../vectors/vector3";
+import { VISUAL_APPROXIMATION_POLICY } from "../visual-tolerance/VISUAL_APPROXIMATION_POLICY";
 import type { IGuideSeparation } from "./IGuideSeparation";
 import type { IGuideStep } from "./IGuideStep";
 import { boundGuideReach } from "./boundGuideReach";
@@ -26,7 +27,8 @@ const ROUNDS: number = 32;
  * over their lines, which answers for turns that are free. Where a stop holds them back,
  * the travel is divided into spans. The value, the slopes and the greatest curvature at the
  * middle of a span bound the distance in it, and only a span is halved that may exceed
- * `gap`, or the greatest distance found once that exceeds `gap`.
+ * `gap`, or the greatest distance found once that exceeds `gap`. `gap` alone decides whether
+ * the ends part too far. How closely the greatest distance is told follows only after that.
  *
  * @param steps Folded steps from `from` to `to`.
  * @param gap Distance that the ends may reach. Below it the greatest one is not asked for.
@@ -69,6 +71,12 @@ export function measureGuideSeparation(
       sinMost: trig[0]!,
     };
   });
+  if (steps.length === 1) {
+    const only: IPreparedStep = preparedSteps[0]!;
+    const chosen: number = farthest(only, to, from, only.least);
+    const apart: number = distance(moveValue(only.step, -chosen, from, trig), to);
+    return { greatest: apart, bound: apart, settled: true, poses: 1 };
+  }
   const levers: readonly number[] = readLevers(preparedSteps, to);
   const centre: readonly number[] = preparedSteps.map(({ least, most }) => (least + most) / 2);
   const stepCos: Float64Array = new Float64Array(steps.length);
@@ -76,7 +84,6 @@ export function measureGuideSeparation(
   let poses: number = 0;
   let greatest: number = 0;
   climb([...centre], carried(centre));
-  if (steps.length === 1) return { greatest, bound: greatest, settled: true, poses };
 
   const reach: number = boundGuideReach(steps, from, to, Math.max(gap, greatest));
   let settled: boolean = true;
@@ -89,7 +96,7 @@ export function measureGuideSeparation(
     ),
   ];
   for (let span: ISpan | undefined = open.pop(); span; span = open.pop()) {
-    if (span.bound <= (greatest > gap ? greatest + RESOLUTION : gap)) {
+    if (span.bound <= (greatest > gap ? greatest + unknown() : gap)) {
       bound = Math.max(bound, span.bound);
       continue;
     }
@@ -147,8 +154,17 @@ export function measureGuideSeparation(
       const apart: number = distance(target, to);
       const gain: number = apart - greatest;
       if (gain > 0) greatest = apart;
-      if (gain <= RESOLUTION / ROUNDS || steps.length === 1) return;
+      if (gain <= unknown() / ROUNDS || steps.length === 1) return;
     }
+  }
+
+  /**
+   * Metres by which the greatest distance found may fall short of the true one.
+   *
+   * Below 2 mm the permitted share of a size is less than `RESOLUTION`.
+   */
+  function unknown(): number {
+    return Math.min(RESOLUTION, VISUAL_APPROXIMATION_POLICY.maxRelativeSize * greatest);
   }
 
   /** Where `to` stands before each step, with the steps after it at their values. */
@@ -243,11 +259,22 @@ function readLevers(
   let from: IAutoMovieVector3 = to;
   let lever: number = 0;
   for (let i: number = steps.length - 1; i >= 0; --i) {
-    const { step: { turns, origin }, least, most } = steps[i]!;
-    lever += distance(from, origin);
-    levers[i] = lever;
-    if (!turns) lever += Math.max(Math.abs(least), Math.abs(most));
-    from = origin;
+    const { step: { turns, origin, axis }, least, most } = steps[i]!;
+    if (turns) {
+      // Any point on the turn line is fixed by the turn; projecting `from` onto the line
+      // avoids inflating the lever radius by arbitrary axial offsets along `axis`.
+      const nearest: IAutoMovieVector3 = addScaled(
+        origin,
+        axis,
+        dot(axis, subtract(from, origin)),
+      );
+      lever += distance(from, nearest);
+      levers[i] = lever;
+      from = nearest;
+    } else {
+      levers[i] = lever;
+      lever += Math.max(Math.abs(least), Math.abs(most));
+    }
   }
   return levers;
 }
@@ -259,12 +286,23 @@ function moveTrig(
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const arm: IAutoMovieVector3 = subtract(point, origin);
+  // Rodrigues via orthogonal increments: avoids dot(axis, arm) * (1 - cos) overflow on huge
+  // axial coordinates, and splits cosine >= 0 vs cosine < 0 so |1 - cos| <= 1 or |cos| <= 1
+  // never doubles a 1e308 radial coordinate into Infinity at 180 degrees.
   const side: IAutoMovieVector3 = cross(axis, arm);
-  const along: number = dot(axis, arm) * (1 - cosine);
+  const negPerp: IAutoMovieVector3 = cross(axis, side);
+  if (cosine >= 0) {
+    const oneMinusCos: number = 1 - cosine;
+    return {
+      x: point.x + negPerp.x * oneMinusCos + side.x * sine,
+      y: point.y + negPerp.y * oneMinusCos + side.y * sine,
+      z: point.z + negPerp.z * oneMinusCos + side.z * sine,
+    };
+  }
   return {
-    x: origin.x + arm.x * cosine + side.x * sine + axis.x * along,
-    y: origin.y + arm.y * cosine + side.y * sine + axis.y * along,
-    z: origin.z + arm.z * cosine + side.z * sine + axis.z * along,
+    x: (point.x + negPerp.x) - negPerp.x * cosine + side.x * sine,
+    y: (point.y + negPerp.y) - negPerp.y * cosine + side.y * sine,
+    z: (point.z + negPerp.z) - negPerp.z * cosine + side.z * sine,
   };
 }
 
@@ -300,9 +338,26 @@ function farthest(
   }
   const arm: IAutoMovieVector3 = subtract(point, origin);
   const aim: IAutoMovieVector3 = subtract(target, origin);
-  // How far the arm points toward the target is `even · cos + odd · sin` and a constant.
-  const even: number = dot(arm, aim) - dot(axis, arm) * dot(axis, aim);
-  const odd: number = dot(cross(axis, arm), aim);
+  // Project both vectors perpendicular to the unit axis via cross products so
+  // large shared axial offsets cannot cancel in dot(arm, aim) - (k·arm)(k·aim).
+  const kCrossArm: IAutoMovieVector3 = cross(axis, arm);
+  const kCrossAim: IAutoMovieVector3 = cross(axis, aim);
+  const maxArm: number = Math.max(Math.abs(kCrossArm.x), Math.abs(kCrossArm.y), Math.abs(kCrossArm.z));
+  const maxAim: number = Math.max(Math.abs(kCrossAim.x), Math.abs(kCrossAim.y), Math.abs(kCrossAim.z));
+  if (maxArm === 0 || maxAim === 0) return present;
+  // Divide directly rather than multiplying by 1 / max, avoiding subnormal reciprocal overflow.
+  const ax: number = kCrossArm.x / maxArm;
+  const ay: number = kCrossArm.y / maxArm;
+  const az: number = kCrossArm.z / maxArm;
+  const bx: number = kCrossAim.x / maxAim;
+  const by: number = kCrossAim.y / maxAim;
+  const bz: number = kCrossAim.z / maxAim;
+  // (k × aim) × k = aim - (k · aim) k = aim_perp, scaled by invAim.
+  const px: number = by * axis.z - bz * axis.y;
+  const py: number = bz * axis.x - bx * axis.z;
+  const pz: number = bx * axis.y - by * axis.x;
+  const even: number = ax * bx + ay * by + az * bz;
+  const odd: number = ax * px + ay * py + az * pz;
   if (even === 0 && odd === 0) return present;
   const opposite: number = atan2Binary64(-odd, -even) * RAD2DEG;
   const inside: number = opposite + 360 * Math.ceil((least - opposite) / 360);

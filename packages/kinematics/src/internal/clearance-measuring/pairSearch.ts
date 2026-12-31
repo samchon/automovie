@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionInterval, IAutoMovieStagedMotion } from "@automovie/interface";
 
-import type { AutoMovieKinematicsClearanceMeasuring as Measuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { heldCurves } from "../staged-motion/heldCurves";
 
 /**
@@ -14,9 +14,9 @@ export function pairSearch(
   interval: IAutoMovieMotionInterval,
   size: number,
   bodies: Iterable<number>,
-): Measuring.IPairSearch | null {
+): AutoMovieKinematicsClearanceMeasuring.IPairSearch | null {
   const seen = new Set<number>();
-  const paths: Measuring.IPairSearch["paths"][number][] = [];
+  const paths: AutoMovieKinematicsClearanceMeasuring.IPairSearch["paths"][number][] = [];
   for (const body of bodies) {
     const chain = new Set<number>();
     let next = body;

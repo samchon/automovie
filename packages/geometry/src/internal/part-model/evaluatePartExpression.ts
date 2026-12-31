@@ -13,6 +13,7 @@ export function evaluatePartExpression(
   values: Readonly<Record<string, number>>,
   units: Readonly<Record<string, string>>,
   expectedUnit?: string,
+  measures?: Map<object, IModelMeasure>,
 ): number {
   if (typeof expression === "number") return expression;
   const measure: IModelMeasure = modelArithmetic(
@@ -26,15 +27,18 @@ export function evaluatePartExpression(
         : undefined;
       return unit === undefined ? { value } : { value, unit };
     },
+    undefined,
+    measures ?? new Map(),
+    expectedUnit,
   );
   if (
     expectedUnit !== undefined &&
     measure.unit !== undefined &&
-    measure.unit !== "" &&
     measure.unit !== expectedUnit
   )
     throw new RangeError(
       `Expected unit ${expectedUnit}, received ${measure.unit}.`,
     );
+  // Only a literal has no unit. A measured ratio must stay dimensionless.
   return measure.value;
 }

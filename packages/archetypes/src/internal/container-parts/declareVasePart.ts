@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
+import type { AutoMovieArchetypeVase } from "../models/props/container/AutoMovieArchetypeVase";
 import { scaled } from "../authored-measures/scaled";
 import { VESSEL_BUILDS } from "../container-geometry/VESSEL_BUILDS";
 import { turnedWall } from "../detail-forms/turnedWall";

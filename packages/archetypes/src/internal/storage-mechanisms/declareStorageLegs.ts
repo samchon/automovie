@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IStorageCase } from "./IStorageCase";
@@ -48,8 +48,8 @@ export function declareStorageLegs({
         parent: {
           part: null,
           offset: {
-            x: scaled(0.5 * sx, quantity<Dimension>("width")),
-            z: scaled(0.5 * sz, quantity<Dimension>("depth")),
+            x: scaled(scaled<never>(0.5, sx), quantity<Dimension>("width")),
+            z: scaled(scaled<never>(0.5, sz), quantity<Dimension>("depth")),
           },
         },
         child: { part: leg, align: { x, y: "min", z } },

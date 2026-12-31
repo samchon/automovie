@@ -1,5 +1,6 @@
 import type { Document, YAMLMap, YAMLSeq } from "yaml";
 
+import type { IWorkspaceSource } from "./IWorkspaceSource";
 import { assertMemberPath } from "./assertMemberPath";
 import { readWorkspacePatterns } from "./readWorkspacePatterns";
 import { selectMemberPattern } from "./selectMemberPattern";
@@ -24,11 +25,12 @@ export function completeScaffoldWorkspace(
     specifiers: readonly string[],
   ) => ReadonlyMap<string, string>,
   member?: string,
+  prepared?: IWorkspaceSource,
 ): string {
   const yaml: typeof import("yaml") = require("yaml");
-  const document: Document = yaml.parseDocument(source, { merge: true });
+  const document: Document = prepared?.document ?? yaml.parseDocument(source, { merge: true });
   if (document.errors.length) throw document.errors[0];
-  const root: Map<string, unknown> = mapping(
+  const root: Map<string, unknown> = prepared?.root ?? mapping(
     document.toJS({ mapAsMap: true }),
     "pnpm-workspace.yaml",
   );
@@ -44,16 +46,6 @@ export function completeScaffoldWorkspace(
     root.get("overrides"),
     "overrides",
   );
-  const packages: Readonly<Record<string, string>> = catalogs.automovie ?? {};
-  const specifiers: string[] = [...new Map([...sdk, ...overrides])]
-    .filter(([name]: [string, unknown]): boolean =>
-      Object.hasOwn(packages, name),
-    )
-    .map(([, specifier]: [string, unknown]): unknown => specifier)
-    .filter(
-      (specifier: unknown): specifier is string =>
-        typeof specifier === "string",
-    );
   let siblings: ReadonlyMap<string, string> | undefined;
 
   // pnpm reads the default catalog from a top-level `catalog` or from
@@ -63,7 +55,7 @@ export function completeScaffoldWorkspace(
   let catalogsIsolated: boolean = false;
   if (member !== undefined) {
     assertMemberPath(member);
-    const patterns: readonly string[] = readWorkspacePatterns(
+    const patterns: readonly string[] = prepared?.patterns ?? readWorkspacePatterns(
       root.get("packages"),
     );
     const pattern: string | null = selectMemberPattern(patterns, member);
@@ -101,13 +93,22 @@ export function completeScaffoldWorkspace(
     for (const [name, range] of missing) {
       const link: string | undefined =
         catalog === "automovie" && !overrides.has(name)
-          ? (siblings ??= findSiblings(specifiers)).get(name)
+          ? (siblings ??= resolveSiblings()).get(name)
           : undefined;
       document.setIn([...keys, name], link ?? range);
     }
     changed = true;
   }
   return changed ? document.toString() : source;
+
+  function resolveSiblings(): ReadonlyMap<string, string> {
+    const packages = catalogs.automovie ?? {};
+    const specifiers: string[] = [];
+    for (const [name, value] of new Map([...sdk, ...overrides]))
+      if (Object.hasOwn(packages, name) && typeof value === "string")
+        specifiers.push(value);
+    return findSiblings(specifiers);
+  }
 }
 
 /**

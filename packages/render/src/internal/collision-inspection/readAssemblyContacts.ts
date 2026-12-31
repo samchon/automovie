@@ -38,16 +38,19 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  *
  * @param built The parts and their built placements.
  * @param stated The metres that two parts, by uuid, may lie in each other. With it
- *   each pair that lies deeper goes to `overlaps`; it stays a touching pair. A pair
- *   that may lie in each other at any depth, `Infinity`, is not measured.
- * @param asked Whether two parts, by uuid, are compared at all. Absent, all are.
+ *   each pair that lies deeper, or fills the same room deeper, goes to `overlaps`, and so
+ *   does one of which physics cannot decide it, without a depth. Either stays a touching
+ *   pair, since it is told as built. A pair that may lie in each other at any depth,
+ *   `Infinity`, is not measured.
+ * @param topologyOf Reads the mesh in its local axes. A caller that reads the same
+ *   buffers for another check may share its reading.
  * @returns Each touching pair as `uuid|uuid`, the smaller first.
  */
 export function readAssemblyContacts(
   built: AutoMovieRenderCollisionSource.IAssemblyBuilt,
   stated?: (first: string, second: string) => number,
   overlaps: IAssemblyOverlap[] = [],
-  asked?: (first: string, second: string) => boolean,
+  topologyOf: typeof readCollisionTopology = readCollisionTopology,
 ): ReadonlySet<string> {
   const budget: ICollisionSurfaceBudget = {
     posedVertices: null,
@@ -58,7 +61,7 @@ export function readAssemblyContacts(
     if (!(part instanceof THREE.Mesh) || part.constructor !== THREE.Mesh)
       continue;
     const topology: ICollisionTopology | null =
-      readCollisionTopology(part.geometry);
+      topologyOf(part.geometry);
     if (topology === null) continue;
     const box: IAutoMovieSubjectBox = readCollisionWorldBox(
       topology.bounds,
@@ -106,7 +109,6 @@ export function readAssemblyContacts(
       continue;
     const a: string = boxes[i]!.id;
     const b: string = boxes[j]!.id;
-    if (asked?.(a, b) === false) continue;
     const apart: AutoMoviePhysicsSurfaceGap.IProof | null = AutoMoviePhysicsSurfaceGap.prove({
       a: placeRigidSurface(surfaces.get(a))!,
       b: placeRigidSurface(surfaces.get(b))!,
@@ -124,7 +126,8 @@ export function readAssemblyContacts(
       scopes: [],
       budget: { comparisons: null, surfaceTriangles: null },
     });
-    if (deep.success && deep.type === "witness")
+    if (!deep.success) overlaps.push({ first: a, second: b, depth: null });
+    else if (deep.type === "witness")
       overlaps.push({ first: a, second: b, depth: -deep.separation });
   }
   return found;

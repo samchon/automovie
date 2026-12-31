@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
-import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeDensity } from "../models/core/AutoMovieArchetypeDensity";
+import type { AutoMovieArchetypeDumbbell } from "../models/gym/AutoMovieArchetypeDumbbell";
 import { touching } from "../contact-surfaces/touching";
 import { LOAD_COLORS } from "./LOAD_COLORS";
 
@@ -50,11 +50,11 @@ export function declareDumbbell(
         },
       },
       ...([
-        { name: "left", side: 1 },
-        { name: "right", side: -1 },
+        { name: "left", side: 1, end: "max" },
+        { name: "right", side: -1, end: "min" },
       ] as const).map(
         (
-          { name, side },
+          { name, side, end },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeDumbbell.Dimension> => ({
           id: `head-${name}`,
           color: colors.heads,
@@ -67,7 +67,7 @@ export function declareDumbbell(
             },
             length: { radii: { dimension: "squat" } },
             // The head stands on the handle's end and runs away from its middle.
-            from: { part: "handle", align: { y: side > 0 ? "max" : "min" } },
+            from: { part: "handle", align: { y: end } },
             to: {
               part: null,
               offset: { x: { operator: "*", left: side, right: handle } },

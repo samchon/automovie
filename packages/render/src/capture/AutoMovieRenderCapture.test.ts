@@ -33,7 +33,13 @@ import {
 
 import { planGuidePassOutputs } from "../internal/capture-guides/planGuidePassOutputs";
 import { CAPTURE_GAP_MARK } from "../internal/capture-layout/CAPTURE_GAP_MARK";
+import { SCREEN_VIEW } from "../internal/raster-processing/SCREEN_VIEW";
+import { decodePng } from "../internal/raster-processing/decodePng";
+import { drawScreenView } from "../internal/raster-processing/drawScreenView";
+import { writePngChunk } from "../internal/raster-processing/writePngChunk";
+import { writePngFile } from "../internal/raster-processing/writePngFile";
 import { createCaptureMemory } from "../internal/test/render/capture/createCaptureMemory";
+import { createTestScheduleFinding } from "../internal/test/engine/createTestScheduleFinding";
 import { requireVideoValue } from "../internal/test/requireVideoValue";
 
 describe("motion trails", (): void => {
@@ -581,47 +587,8 @@ describe("finding diff", (): void => {
   };
 
   /**
-   * A capture compared with an earlier round diffs the two rounds' recorded
-   * findings and decides the round outcome from its errors.
-   *
-   * Scenarios:
-   *
-   * 1. An earlier confirmed error gone while its obligation is still checked at its
-   *    second is `fixed`, and the outcome is `better`.
-   * 2. One identity at rank 0.02 and then 0.05 is `carried` and `worse`, and the
-   *    outcome is `worse`.
-   * 3. A candidate at rank 0.5 that becomes confirmed at rank 0.1 is `worse`,
-   *    because confidence orders before rank.
-   * 4. An identity without a rank and then with rank 0.01 is `worse`, because an
-   *    absent rank orders below any present one.
-   * 5. A finding absent because this round deferred its obligation is `unmatched`
-   *    with cause `deferred`, and the outcome is `same`, not `better`.
-   * 6. A finding absent because this round sampled only another second is
-   *    `unmatched` with cause `not-sampled`.
-   * 7. One error fixed and another unmatched gives the outcome `same`.
-   * 8. An error at a second the earlier round also checked, with no earlier finding,
-   *    is `new`, and the outcome is `worse`.
-   * 9. A new warning with no change in errors is listed as `new` and leaves the
-   *    outcome `same`.
-   * 10. Two episodes of one identity, at 1 s and 2 s with ranks 0.1 and 0.3, give one
-   *     entry at the rank 0.3 observation.
-   * 11. An earlier record without diagnostics gives no finding diff and names the
-   *     earlier round as lacking them.
-   * 12. Two observations of one identity at disjoint times are unmatched and keep
-   *     both observations.
-   * 13. Rechecking only the milder of two earlier episodes is unmatched.
-   * 14. A real improvement is kept, but a carried error with deferred coverage
-   *     prevents the round from counting as better.
-   * 15. A finding at the same film second in a different occurrence gives two
-   *     unmatched entries.
-   * 16. A rebuilt round that covers both moments still needs the earlier round to
-   *     have observed the rebuilt finding's interval.
-   * 17. Equal ranks at the same checked sample leave the finding unchanged.
-   * 18. A slower capture checks the same time bounds as a faster one but omits its
-   *     failing sample. Carried, fixed and new classifications all need that
-   *     sample, while a shared exact second and a same-grid interior sample
-   *     remain comparable.
-   *
+   * Preserve one round trip for a fixed error and the stored clock cases.
+   * The comparison suite covers ranks, coverage gaps and episode boundaries.
    */
   test("classifies findings only over samples both rounds checked on the same clocks", async (): Promise<void> => {
     const memory: createCaptureMemory.IMemory = createCaptureMemory();
@@ -746,258 +713,6 @@ describe("finding diff", (): void => {
     // 1. A fixed error.
     await capture("at=1&round=f1", fixed([finding("a")], [row("a")]));
     assert.deepEqual(states(await capture("at=1&round=f2&compare=f1", fixed([], [row("a")]))),
-      ["better", ["a:fixed"]],
-    );
-
-    // 2. A deeper rank.
-    await capture("at=1&round=w1", fixed([finding("a", 0.02)], [row("a")]));
-    assert.deepEqual(states(
-        await capture(
-          "at=1&round=w2&compare=w1",
-          fixed([finding("a", 0.05)], [row("a")]),
-        ),
-      ),
-      ["worse", ["a:carried:worse"]],
-    );
-
-    // 3. Confidence before rank.
-    await capture(
-      "at=1&round=c1",
-      fixed([finding("a", 0.5, "candidate")], [row("a")]),
-    );
-    assert.deepEqual(states(
-        await capture(
-          "at=1&round=c2&compare=c1",
-          fixed([finding("a", 0.1)], [row("a")]),
-        ),
-      ),
-      ["worse", ["a:carried:worse"]],
-    );
-
-    // 4. An absent rank.
-    await capture("at=1&round=n1", fixed([finding("a")], [row("a")]));
-    assert.deepEqual(states(
-        await capture(
-          "at=1&round=n2&compare=n1",
-          fixed([finding("a", 0.01)], [row("a")]),
-        ),
-      ),
-      ["worse", ["a:carried:worse"]],
-    );
-
-    // 5. A deferred obligation.
-    await capture("at=1&round=d1", fixed([finding("a")], [row("a")]));
-    assert.deepEqual(states(
-        await capture(
-          "at=1&round=d2&compare=d1",
-          fixed([], [row("a", "deferred")]),
-        ),
-      ),
-      ["same", ["a:unmatched:deferred"]],
-    );
-
-    // 6. An unsampled second.
-    await capture("at=1&round=s1", fixed([finding("a")], [row("a")]));
-    assert.deepEqual(states(await capture("at=2&round=s2&compare=s1", fixed([], [row("a")]))),
-      ["same", ["a:unmatched:not-sampled"]],
-    );
-
-    // 7. One fixed and one unmatched error.
-    await capture(
-      "at=1&round=m1",
-      fixed([finding("a"), finding("b")], [row("a"), row("b")]),
-    );
-    assert.deepEqual(states(
-        await capture(
-          "at=1&round=m2&compare=m1",
-          fixed([], [row("a"), row("b", "deferred")]),
-        ),
-      ),
-      ["same", ["a:fixed", "b:unmatched:deferred"]],
-    );
-
-    // 8. A new error.
-    await capture("at=1&round=e1", fixed([], [row("a")]));
-    assert.deepEqual(states(
-        await capture(
-          "at=1&round=e2&compare=e1",
-          fixed([finding("a")], [row("a")]),
-        ),
-      ),
-      ["worse", ["a:new"]],
-    );
-
-    // 9. A new warning.
-    await capture("at=1&round=v1", fixed([], [row("v")]));
-    assert.deepEqual(states(
-        await capture(
-          "at=1&round=v2&compare=v1",
-          fixed([finding("v", 0.1, "confirmed", "warning")], [row("v")]),
-        ),
-      ),
-      ["same", ["v:new"]],
-    );
-
-    // 10. Two episodes of one identity.
-    await capture(
-      "at=1,2&round=p1",
-      (seconds: number): ISample => ({
-        findings: [finding("a", seconds === 1 ? 0.1 : 0.3)],
-        coverage: [row("a")],
-      }),
-    );
-    const split: IAutoMovieCaptureFindingDiff | undefined = await capture(
-      "at=1,2&round=p2&compare=p1",
-      fixed([finding("a", 0.2)], [row("a")]),
-    );
-    assert.deepEqual(split?.success === true
-        ? split.entries.map(
-            (entry: IAutoMovieCaptureFindingDiff.IEntry): unknown[] => [
-              entry.state,
-              entry.state === "carried" ? entry.change : null,
-              entry.earlier?.finding.witness.rank,
-              entry.earlier?.time.filmTime,
-            ],
-          )
-        : null,
-      [["carried", "better", 0.3, 2]],
-    );
-
-    // 11. An earlier record without diagnostics.
-    await capture("at=1&round=o1", null);
-    assert.deepEqual(await capture("at=1&round=o2&compare=o1", fixed([], [row("a")])),
-      { success: false, lacking: ["earlier"] },
-    );
-
-    // 12. A lower rank at a different time is not a measured improvement.
-    await capture("at=1&round=t1", fixed([finding("a", 0.3)], [row("a")]));
-    const disjoint: IAutoMovieCaptureFindingDiff | undefined = await capture(
-      "at=2&round=t2&compare=t1",
-      fixed([finding("a", 0.1)], [row("a")]),
-    );
-    assert.deepEqual(states(disjoint),
-      ["same", ["a:unmatched:not-sampled"]],
-    );
-    const unmatched: IAutoMovieCaptureFindingDiff.IEntry | undefined =
-      disjoint?.success === true ? disjoint.entries[0] : undefined;
-    assert.deepEqual([unmatched?.earlier?.time.filmTime, unmatched?.current?.time.filmTime],
-      [1, 2],
-    );
-
-    // 13. A common sample cannot establish what happened at an omitted episode.
-    const partial: IAutoMovieCaptureFindingDiff | undefined = await capture(
-      "at=1&round=p3&compare=p1",
-      fixed([finding("a", 0.05)], [row("a")]),
-    );
-    assert.deepEqual(states(partial),
-      ["same", ["a:unmatched:not-sampled"]],
-    );
-    const omittedWorst: IAutoMovieCaptureFindingDiff.IEntry | undefined =
-      partial?.success === true ? partial.entries[0] : undefined;
-    assert.deepEqual(omittedWorst?.earlier?.time.filmTime,
-      2,
-    );
-
-    // 14. Returning a finding in a deferred sample does not check its obligation.
-    await capture(
-      "at=1&round=q1",
-      fixed([finding("a", 0.3), finding("b", 0.3)], [row("a"), row("b")]),
-    );
-    assert.deepEqual(states(
-        await capture(
-          "at=1&round=q2&compare=q1",
-          fixed(
-            [finding("a", 0.1), finding("b", 0.1)],
-            [row("a"), row("b", "deferred")],
-          ),
-        ),
-      ),
-      ["same", ["a:carried:better", "b:unmatched:deferred"]],
-    );
-
-    // 15. Equal film seconds in different occurrences cannot establish coverage.
-    assert.deepEqual(states(
-        await capture(
-          "at=1&round=t3&compare=t1",
-          fixed([finding("a", 0.1)], [row("a")]),
-          "another-shot",
-        ),
-      ),
-      ["same", ["a:unmatched:not-sampled", "a:unmatched:not-sampled"]],
-    );
-
-    // 16. The old round must also cover the moments this round observed.
-    assert.deepEqual(states(
-        await capture(
-          "at=1,2&round=t4&compare=t1",
-          (seconds: number): ISample => ({
-            findings: seconds === 2 ? [finding("a", 0.1)] : [],
-            coverage: [row("a")],
-          }),
-        ),
-      ),
-      ["same", ["a:unmatched:not-sampled"]],
-    );
-
-    // 17. The same checked rank does not change the round.
-    assert.deepEqual(states(
-        await capture(
-          "at=1&round=t5&compare=t1",
-          fixed([finding("a", 0.3)], [row("a")]),
-        ),
-      ),
-      ["same", ["a:carried:same"]],
-    );
-
-    // 18. Equal elapsed bounds can enclose different sampled frames.
-    const dense: string = "at=0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1";
-    const sparse: string = "at=0,0.5,1";
-    function atTenth(seconds: number): ISample {
-      return {
-        findings: seconds === 0.1 ? [finding("a", 9)] : [],
-        coverage: [row("a")],
-      };
-    }
-    await capture(`${dense}&round=g1`, atTenth);
-    const carriedAcrossGrids: IAutoMovieCaptureFindingDiff | undefined =
-      await capture(
-        `${sparse}&round=g2&compare=g1`,
-        (seconds: number): ISample => ({
-          findings: seconds === 0.5 ? [finding("a", 1)] : [],
-          coverage: [row("a")],
-        }),
-        "shot",
-        2,
-      );
-    const fixedAcrossGrids: IAutoMovieCaptureFindingDiff | undefined =
-      await capture(
-        `${sparse}&round=g3&compare=g1`,
-        fixed([], [row("a")]),
-        "shot",
-        2,
-      );
-    const newAcrossGrids: IAutoMovieCaptureFindingDiff | undefined =
-      await capture(`${dense}&round=g4&compare=g3`, atTenth);
-    assert.deepEqual([carriedAcrossGrids, fixedAcrossGrids, newAcrossGrids].map(states),
-      Array.from({ length: 3 }, (): [string, string[]] => [
-        "same",
-        ["a:unmatched:not-sampled"],
-      ]),
-    );
-    assert.deepEqual(states(
-        await capture(`${dense}&round=g5&compare=g1`, fixed([], [row("a")])),
-      ),
-      ["better", ["a:fixed"]],
-    );
-    await capture("at=0.5&round=g6", fixed([finding("a", 2)], [row("a")]));
-    assert.deepEqual(states(
-        await capture(
-          "at=0.5&round=g7&compare=g6",
-          fixed([], [row("a")]),
-          "shot",
-          2,
-        ),
-      ),
       ["better", ["a:fixed"]],
     );
 
@@ -1583,8 +1298,10 @@ describe("graphics plate", (): void => {
 
     // 3. The capture writes the graphics still with its alpha and beauty without.
     const memory: createCaptureMemory.IMemory = createCaptureMemory();
+    const finding = createTestScheduleFinding();
     const subject: IAutoMovieCaptureSubject = {
       name: "plate",
+      scheduleFindings: [finding],
       durationSeconds: 1,
       fps: 10,
       width: 2,
@@ -1600,7 +1317,7 @@ describe("graphics plate", (): void => {
       subject,
       cuts: [],
     }));
-    await AutoMovieRenderCapture.run({
+    const record = await AutoMovieRenderCapture.run({
       plan,
       draw: async (): Promise<IAutoMovieCaptureDrawing> => ({
         picture: { ...plate, pixels: plate.pixels.slice() },
@@ -1616,6 +1333,8 @@ describe("graphics plate", (): void => {
       revision: "r",
       match: "cell",
     }).then(requireVideoValue);
+    assert.deepEqual(record.scheduleFindings, [finding]);
+    assert.notEqual(record.scheduleFindings![0], finding);
     function still(pass: string): Uint8Array {
       return [...memory.files].find(([path]: [string, Uint8Array]): boolean =>
         path.endsWith(`-${pass}.png`),
@@ -1877,6 +1596,172 @@ describe("video pairing", (): void => {
         ["unmatched", "f10-file-beauty", null],
         ["unmatched", null, "f10-film-depth"],
       ],
+    );
+  });
+
+  test("applies BT.2390 screen roll-off to cICP RGBA video stills, bypasses missing cICP and refuses unsupported HDR primaries before transfer", async (): Promise<void> => {
+    async function encodeRgba16Png(
+      width: number,
+      height: number,
+      samples: Uint16Array,
+      cicp?: readonly [number, number, number, number],
+    ): Promise<Uint8Array> {
+      const stride: number = width * 8 + 1;
+      const rows: Uint8Array<ArrayBuffer> = new Uint8Array(stride * height);
+      for (let y: number = 0; y < height; ++y) {
+        let dst: number = y * stride;
+        rows[dst++] = 0;
+        let src: number = y * width * 4;
+        for (let x: number = 0; x < width; ++x) {
+          for (let ch: number = 0; ch < 4; ++ch) {
+            const code: number = samples[src + ch]!;
+            rows[dst++] = code >> 8;
+            rows[dst++] = code & 0xff;
+          }
+          src += 4;
+        }
+      }
+      const notes: Uint8Array[] =
+        cicp === undefined
+          ? []
+          : [writePngChunk("cICP", Uint8Array.from(cicp))];
+      return writePngFile({ width, height, depth: 16, colour: 6 }, notes, rows);
+    }
+
+    const totalPixels: number = SOURCE.width * SOURCE.height;
+    const hlgSamples: Uint16Array = new Uint16Array(totalPixels * 4);
+    for (let i: number = 0; i < totalPixels; ++i) {
+      hlgSamples[i * 4] = 44_000;
+      hlgSamples[i * 4 + 1] = 36_000;
+      hlgSamples[i * 4 + 2] = 28_000;
+      hlgSamples[i * 4 + 3] = ((i * 451) + 0x00ff) & 0xffff;
+    }
+    const validHlgPng: Uint8Array = await encodeRgba16Png(
+      SOURCE.width,
+      SOURCE.height,
+      hlgSamples,
+      [9, 18, 0, 1],
+    );
+    const plain16Png: Uint8Array = await encodeRgba16Png(
+      SOURCE.width,
+      SOURCE.height,
+      hlgSamples,
+    );
+    const unsupportedPrimariesPng: Uint8Array = await encodeRgba16Png(
+      SOURCE.width,
+      SOURCE.height,
+      hlgSamples,
+      [2, 18, 0, 1],
+    );
+
+    const memory: createCaptureMemory.IMemory = createCaptureMemory();
+    async function runWithFrames(
+      round: string,
+      frames: ReadonlyMap<number, Uint8Array>,
+    ): Promise<
+      Awaited<ReturnType<typeof AutoMovieRenderCapture.runVideo>>
+    > {
+      const request: IAutoMovieCapturePlanRequest =
+        AutoMovieRenderCapture.parsePlanRequest(
+          new URLSearchParams(`at=0,0.5,1&round=${round}`),
+        );
+      return AutoMovieRenderCapture.runVideo({
+        file: "hdr.mp4",
+        subject: SOURCE,
+        request,
+        storage: memory.storage,
+        root: "out",
+        revision: "r",
+        run: async (args: readonly string[]): Promise<void> => {
+          const filter: string = args[args.indexOf("-vf") + 1]!;
+          if (filter.startsWith("scdet")) {
+            await memory.storage.writeFile(filter.split("file=")[1]!, "");
+            return;
+          }
+          const pattern: string = args.at(-1)!;
+          const ordered: readonly number[] = [0, 5, 10];
+          for (let k: number = 0; k < ordered.length; ++k) {
+            const payload: Uint8Array | undefined = frames.get(ordered[k]!);
+            if (payload === undefined) continue;
+            await memory.storage.writeFile(
+              pattern.replace(
+                /%0(\d+)d/u,
+                (_: string, width: string): string =>
+                  String(k).padStart(Number(width), "0"),
+              ),
+              payload,
+            );
+          }
+        },
+      });
+    }
+
+    const result = await runWithFrames(
+      "hdr-control",
+      new Map<number, Uint8Array>([
+        [0, validHlgPng],
+        [5, plain16Png],
+        [10, unsupportedPrimariesPng],
+      ]),
+    );
+    assert.equal(result.success, true);
+    assert.equal(result.warnings, undefined);
+    const record: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
+      requireVideoValue(result);
+    assert.equal(record.rows.length, 3);
+
+    // Frame 0: valid BT.2020 HLG cICP RGBA PNG preserves exact source bytes,
+    // curve and BT.2390 displayed bytes.
+    const hdrRow: IAutoMovieCaptureCellRecord = record.rows[0]!;
+    assert.equal(hdrRow.success, true);
+    assert.ok(hdrRow.source !== undefined);
+    assert.equal(hdrRow.source.curve, SCREEN_VIEW.curve);
+    const storedSource: Uint8Array | undefined = memory.files.get(
+      `out/rounds/hdr-control/${hdrRow.source.file}`,
+    );
+    assert.ok(storedSource !== undefined);
+    assert.deepEqual(storedSource, validHlgPng);
+    const storedDisplay: Uint8Array | undefined = memory.files.get(
+      `out/rounds/hdr-control/${hdrRow.file}`,
+    );
+    assert.ok(storedDisplay !== undefined);
+    const decodedDisplay = await decodePng(storedDisplay, {
+      checksums: true,
+      transparency: false,
+    });
+    const expectedDisplay: IAutoMovieRasterImage = drawScreenView(
+      { width: SOURCE.width, height: SOURCE.height, data: hlgSamples },
+      { transfer: "hlg", primaries: "bt2020" },
+    );
+    assert.equal(hdrRow.hash, AutoMovieRenderPicture.hashRasterImage(expectedDisplay));
+    for (let i: number = 0; i < totalPixels; ++i) {
+      assert.equal(decodedDisplay.data[i * 4], expectedDisplay.pixels[i * 4]);
+      assert.equal(
+        decodedDisplay.data[i * 4 + 1],
+        expectedDisplay.pixels[i * 4 + 1],
+      );
+      assert.equal(
+        decodedDisplay.data[i * 4 + 2],
+        expectedDisplay.pixels[i * 4 + 2],
+      );
+    }
+
+    // Frame 5: missing cICP bypasses roll-off and keeps original 16-bit PNG bytes verbatim.
+    const bypassRow: IAutoMovieCaptureCellRecord = record.rows[1]!;
+    assert.equal(bypassRow.success, true);
+    assert.equal(bypassRow.source, undefined);
+    assert.deepEqual(
+      memory.files.get(`out/rounds/hdr-control/${bypassRow.file}`),
+      plain16Png,
+    );
+
+    // Frame 10: unsupported HDR primaries (code 2) fails before transfer with no .source.png written.
+    const refusedRow: IAutoMovieCaptureCellRecord = record.rows[2]!;
+    assert.equal(refusedRow.success, false);
+    assert.match(refusedRow.cause, /colour primaries 2/u);
+    assert.equal(
+      memory.files.get(`out/rounds/hdr-control/${refusedRow.name}.source.png`),
+      undefined,
     );
   });
 

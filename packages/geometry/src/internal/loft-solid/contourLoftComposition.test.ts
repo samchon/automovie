@@ -2,16 +2,18 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometryLoftAssembly as Assembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
+import { AutoMovieGeometryLoftAssembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { signedSolidAngleTriangle } from "../fast-winding/signedSolidAngleTriangle";
 import { createSignedMeshQuery } from "../mesh-signed-query/createSignedMeshQuery";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolid } from "./ILoftSolid";
 import { contourLoftComposition } from "./contourLoftComposition";
+import { findFinestLoftDetail } from "./findFinestLoftDetail";
 import { leaveLoftFrame } from "./leaveLoftFrame";
 import { measureLoftRoom } from "./measureLoftRoom";
 import { placeBeyondLoft } from "./placeBeyondLoft";
@@ -304,16 +306,26 @@ test("no face lies turned over where cells of very different sizes meet, and the
 });
 
 /** Two balls that cross in a wide, a middle and a narrow circle, with cells alike and unlike beside it. */
-const CROSSINGS = (["union", "difference"] as const).flatMap((type) =>
-  [9, 13, 17].flatMap((apart) =>
-    ([[0.8, 0.8], [3, 0.8], [0.8, 3]] as const).map(([first, second]) => {
-      const one: ILoftSolid = ball(-apart / 2, first);
-      return {
-        name: `${type} ${apart} ${first}/${second}`, type, apart, one,
-        pair: [part("one", one), part("other", ball(apart / 2, second))],
-        centres: [[-apart / 2, 0, 0], [apart / 2, 0, 0]] as AutoMovieVector3Tuple[],
-      };
-    })));
+const CROSSINGS = [9, 13, 17].flatMap((apart) => {
+  const spheres = new Map<number, ILoftSolid>();
+  const sphere = (x: number, detail: number): ILoftSolid => {
+    const key = Math.sign(x) * detail;
+    const known = spheres.get(key);
+    if (known) return known;
+    const solid = ball(x, detail);
+    spheres.set(key, solid);
+    return solid;
+  };
+  return ([[0.8, 0.8], [3, 0.8], [0.8, 3]] as const).flatMap(([first, second]) => {
+    const one = sphere(-apart / 2, first);
+    const other = sphere(apart / 2, second);
+    return (["union", "difference"] as const).map((type) => ({
+      name: `${type} ${apart} ${first}/${second}`, type, apart, one,
+      pair: [part("one", one), part("other", other)],
+      centres: [[-apart / 2, 0, 0], [apart / 2, 0, 0]] as AutoMovieVector3Tuple[],
+    }));
+  });
+});
 
 /** Distances at which two balls meet almost back to back, in a circle of the radius 2.2 and 1, and at which they pass 0.1 apart. */
 const TOUCHES: readonly number[] = [19.5, 19.9, 20.1];
@@ -422,7 +434,7 @@ test("no face lies turned over along a thin rim, alone or where a third body is 
 });
 
 /** An upright body of elliptic sections, half as high as `high` tells. */
-const bulbSketch = (detail: number, high: number, wide: number, deep: number): Assembly.ISketch => ({
+const bulbSketch = (detail: number, high: number, wide: number, deep: number): AutoMovieGeometryLoftAssembly.ISketch => ({
   detail, start: [0, -high, 0], end: [0, high, 0],
   rows: [1, 2, 3, 4, 5, 6, 7].map((i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
     const [level, turn]: [number, number] = [i * Math.PI / 8, j * Math.PI / 8];
@@ -441,7 +453,7 @@ test("a translated narrow join keeps local edges and reflected charts on both si
   const apart = 9.8;
   const sketch = bulbSketch(1.5, radius, radius, radius);
   const extent = (y: number, z: number): number[] => {
-    const mesh = Assembly.mesh({
+    const mesh = AutoMovieGeometryLoftAssembly.mesh({
       type: "union", radius: 0.2, children: [
         { type: "part", name: "a", sketch, places: [standAt(apart, y, z)] },
         { type: "part", name: "b", sketch, places: [{ axes: REFLECTED.axes, origin: [-apart, y, z] }] },
@@ -487,6 +499,33 @@ test("a translated narrow join keeps local edges and reflected charts on both si
     assert.ok(Math.abs(size - moved[k]!) < 0.2 * sketch.detail);
 });
 
+/** A distant grain alone would also have a closed skin and no turned triangles. */
+function checkGrid(mesh: ILoftMesh, primary: string, inside: AutoMovieVector3Tuple): void {
+  const { positions, indices, owners, parts } = mesh;
+  assert.ok(indices.some((id) => parts[owners[id]!] === primary), primary);
+  assert.equal(countDoubled(mesh), 0);
+  // Sum oriented solid angles from the actual triangles, independently of the
+  // loft field, its vertex normals and the reported count of turned faces.
+  const rays = new Float64Array(positions.length);
+  const turns = ([x, y, z]: AutoMovieVector3Tuple): number => {
+    for (let i = 0; i < positions.length; i += 3) {
+      const a = positions[i]! - x;
+      const b = positions[i + 1]! - y;
+      const c = positions[i + 2]! - z;
+      const length = Math.hypot(a, b, c);
+      rays[i] = a / length;
+      rays[i + 1] = b / length;
+      rays[i + 2] = c / length;
+    }
+    let angle = 0;
+    for (let i = 0; i < indices.length; i += 3)
+      angle += signedSolidAngleTriangle(rays, 3 * indices[i]!, 3 * indices[i + 1]!, 3 * indices[i + 2]!);
+    return angle / (4 * Math.PI);
+  };
+  assert.equal(Math.round(turns(inside)), 1);
+  assert.ok(Math.abs(turns([0, 0, -16])) < 0.5);
+}
+
 /**
  * Turned faces of a body on eight grids. A far grain is the finest and ends the box, so it alone sets the
  * grid: a step moves that by an eighth of a cell.
@@ -494,8 +533,9 @@ test("a translated narrow join keeps local edges and reflected charts on both si
 const turnedOnGrids = (...bodies: ILoftComposition[]): { readonly k: number; readonly count: number }[] =>
   Array.from({ length: 8 }, (_, k) => {
     const far: number = 14 + k * 0.36 / 4;
-    const { turned } = contourLoftComposition({ type: "union", radius: 0, children: [...bodies, part("grain", GRAIN, standAt(far, far, far))] });
-    return { k, ...turned };
+    const mesh = contourLoftComposition({ type: "union", radius: 0, children: [...bodies, part("grain", GRAIN, standAt(far, far, far))] });
+    checkGrid(mesh, "rod", [0, 0, 0]);
+    return { k, ...mesh.turned };
   }).filter(({ count }) => count > 0);
 
 test("a sharp plate leaves a rod without a turned face on either side of the crease", () => {
@@ -528,33 +568,34 @@ const THICK: ILoftSolid = bulb(CELL, 3, 6, 6);
 const COARSE_GRAIN: ILoftSolid = bulb(CELL, 1, 1, 1);
 
 for (const type of ["union", "difference"] as const)
-  test(`a ${type} of a rod and a plate turns no face over, whatever its round is in cells of the finest part`, () => {
-    assert.deepEqual([0, 1, 1.14, 2, 2.86, 3.5].flatMap((cells) => Array.from({ length: 8 }, (_, k) => {
+  test.each([0, 1, 1.14, 2, 2.86, 3.5])(`a ${type} of a rod and a plate turns no face over with a round of %s cells`, (cells) => {
+    assert.deepEqual(Array.from({ length: 8 }, (_, k) => {
       // The far grain ends the box, so a step moves the grid by an eighth of a cell.
       const far: number = 14 + k * CELL / 4;
-      const { turned } = contourLoftComposition({
+      const mesh = contourLoftComposition({
         type: "union", radius: 0, children: [
           { type, radius: cells * CELL, children: [part("plate", THICK), part("rod", THROUGH)] },
           part("grain", COARSE_GRAIN, standAt(far, far, far)),
         ],
       });
-      return { cells, k, ...turned };
-    }).filter(({ count }) => count > 0)), []);
+      checkGrid(mesh, "plate", [4.5, 0, 0]);
+      return { cells, k, ...mesh.turned };
+    }).filter(({ count }) => count > 0), []);
   });
 
 /** Widths of a round in cells, from none to one that its cells resolve. */
 const ROUNDS: readonly number[] = [0, 1, 2, 3.5];
 
 for (const cut of ROUNDS)
-  test(`a cut with a round of ${cut} cells across the seam of two bodies turns no face over`, () => {
+  test.each(ROUNDS)(`a cut with a round of ${cut} cells across a seam of %s cells turns no face over`, (seam) => {
     // The two bodies meet at an angle in a seam, and a third is taken away where the seam runs.
     const slant = (angle: number, x: number): ILoftFrame => {
       const [c, s] = [cosBinary64(angle), sinBinary64(angle)];
       return { axes: [[c, s, 0], [-s, c, 0], [0, 0, 1]], origin: [x, 0, 0] };
     };
-    assert.deepEqual(ROUNDS.flatMap((seam) => [0.35, 0.9].flatMap((angle) => [0, 3, 6].flatMap((k) => {
+    assert.deepEqual([0.35, 0.9].flatMap((angle) => [0, 3, 6].flatMap((k) => {
       const far: number = 14 + k * CELL / 4;
-      const { turned } = contourLoftComposition({
+      const mesh = contourLoftComposition({
         type: "union", radius: 0, children: [
           { type: "difference", radius: cut * CELL, children: [
             { type: "union", radius: seam * CELL, children: [part("one", THROUGH, slant(angle, 0)), part("other", THROUGH, slant(-angle, 0))] },
@@ -563,8 +604,9 @@ for (const cut of ROUNDS)
           part("grain", COARSE_GRAIN, standAt(far, far, far)),
         ],
       });
-      return turned.count ? [{ seam, angle, k, ...turned }] : [];
-    }))), []);
+      checkGrid(mesh, "one", [0, 0, -1]);
+      return mesh.turned.count ? [{ seam, angle, k, ...mesh.turned }] : [];
+    })), []);
   });
 
 /** The k-th number of an even spread over 0 to 1 of the i-th draw: multiples of the roots of primes. */
@@ -610,7 +652,7 @@ const tellFaces = (tree: ILoftComposition, { positions, normals, indices }: ILof
     const size: number = hypotBinary64(...area);
     const facing: number[] = ids.map((id) => dot(area, at(normals, id)) / size);
     if (facing[0]! + facing[1]! + facing[2]! > 0) return [];
-    const off = (p: AutoMovieVector3Tuple): string => told([tree, ...bodies].map((body) => (readLoftComposition(body, ...p)?.distance ?? NaN) / CELL));
+    const off = (p: AutoMovieVector3Tuple): string => told([tree, ...bodies].map((body) => (readLoftComposition(body, ...p)?.distance ?? Infinity) / CELL));
     const real: AutoMovieVector3Tuple[] = ids.map((id) => {
       const sum: AutoMovieVector3Tuple = [0, 0, 0];
       for (const { weight, reading: { normal } } of readLoftComposition(tree, ...at(positions, id))!.parts) normal.forEach((n, k) => sum[k]! += weight * n);
@@ -625,15 +667,24 @@ const tellFaces = (tree: ILoftComposition, { positions, normals, indices }: ILof
 /** Draws of 480 in which a wall thins out below a cell and no place of one vertex ends the fold there. */
 const THIN: readonly number[] = [57, 70, 114, 123, 150, 159, 190, 193, 201, 210, 237, 269];
 
+type Splinter = ReturnType<typeof drawThree> & { mesh: ILoftMesh };
+let splinter: Splinter | undefined;
+function drawSplinter(): Splinter {
+  if (splinter) return splinter;
+  const draw = drawThree(57);
+  splinter = { ...draw, mesh: contourLoftComposition(draw.tree) };
+  return splinter;
+}
+
 for (const symmetric of [false, true])
   test(`a wall that thins out below a cell turns no face over${symmetric ? ", nor does its reflection" : ""}`, () => {
     assert.deepEqual(THIN.flatMap((i) => {
-      const { told, tree: one } = drawThree(i);
+      const { told, tree: one } = !symmetric && i === 57 ? drawSplinter() : drawThree(i);
       const reflect = (node: ILoftComposition): ILoftComposition => node.type === "part"
         ? { ...node, frame: reflectLoftFrame(node.frame) }
         : { ...node, children: node.children.map(reflect) };
       const tree: ILoftComposition = symmetric ? { type: "union", radius: 0, children: [one, reflect(one)] } : one;
-      const mesh: ILoftMesh = contourLoftComposition(tree, symmetric);
+      const mesh: ILoftMesh = !symmetric && i === 57 ? drawSplinter().mesh : contourLoftComposition(tree, symmetric);
       const { positions, normals, indices, partners, owners, charts, turned } = mesh;
       // A vertex that leaves takes all that is written of it, and its partner with it.
       assert.deepEqual([normals.length, 3 * owners.length, 1.5 * charts.length], [positions.length, positions.length, positions.length]);
@@ -701,8 +752,7 @@ test("a fine body that enters a coarse cell between its edges, or lets it shrink
 });
 
 test("a splinter that a step of the grid brings and takes gets no face, and the mesh tells it", () => {
-  const { tree } = drawThree(57);
-  const { crumbs, turned }: ILoftMesh = contourLoftComposition(tree);
+  const { tree, mesh: { crumbs, turned } } = drawSplinter();
   assert.deepEqual([crumbs.count, turned.count], [1, 0]);
   assert.ok(Math.abs(readLoftComposition(tree, ...crumbs.at!)!.distance) < CELL / 10);
 });
@@ -784,6 +834,75 @@ test("symmetric twin lookup indexes parts by solid identity instead of scanning 
   );
 });
 
+test("symmetric twin lookup preserves distinct solid identity when midline and paired parts share identical frames", () => {
+  const ballAt = (
+    cx: number,
+    cy: number,
+    radius: number,
+    detail: number,
+  ): ILoftSolid =>
+    prepareLoftSolid({
+      detail,
+      rows: [1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const level: number = (Math.PI * i) / 8;
+        const wide: number = radius * sinBinary64(level);
+        return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+          const turn: number = (Math.PI * j) / 8;
+          return [
+            cx + wide * cosBinary64(turn),
+            cy - radius * cosBinary64(level),
+            wide * sinBinary64(turn),
+          ];
+        });
+      }),
+      start: [cx, cy - radius, 0],
+      end: [cx, cy + radius, 0],
+    });
+  // Distinct solids all sharing only `frame = null` and `frame = REFLECTED`:
+  // midline `trunk` and `head` must reflect onto themselves, while `arm` and `hip`
+  // must reflect onto their own same-solid twins without collapsing across solids.
+  const trunkSolid: ILoftSolid = ballAt(0, 0, 7, 3);
+  const headSolid: ILoftSolid = ballAt(0, 14, 5, 3);
+  const armSolid: ILoftSolid = ballAt(11, 4, 4, 3);
+  const hipSolid: ILoftSolid = ballAt(11, -10, 4, 3);
+  const tree: ILoftComposition = {
+    type: "union",
+    radius: 0,
+    children: [
+      part("arm.right", armSolid, REFLECTED),
+      part("hip.right", hipSolid, REFLECTED),
+      part("trunk", trunkSolid, null),
+      part("head", headSolid, null),
+      part("arm.left", armSolid, null),
+      part("hip.left", hipSolid, null),
+    ],
+  };
+  const mesh: ILoftMesh = contourLoftComposition(tree, true);
+  const half: number = mesh.owners.length / 2;
+  assert.ok(half > 0);
+  const expectedTwin: Readonly<Record<string, string>> = {
+    trunk: "trunk",
+    head: "head",
+    "arm.left": "arm.right",
+    "hip.left": "hip.right",
+  };
+  const seenPositive: Set<string> = new Set();
+  const seenReflected: Set<string> = new Set();
+  for (let v: number = 0; v < half; ++v) {
+    const posName: string = mesh.parts[mesh.owners[v]!]!;
+    const refName: string = mesh.parts[mesh.owners[half + v]!]!;
+    seenPositive.add(posName);
+    seenReflected.add(refName);
+    assert.equal(
+      refName,
+      expectedTwin[posName],
+      `vertex ${v} (${posName}) reflected onto ${refName} instead of ${expectedTwin[posName]}`,
+    );
+  }
+  assert.deepEqual([...seenPositive].sort(), ["arm.left", "head", "hip.left", "trunk"]);
+  assert.deepEqual([...seenReflected].sort(), ["arm.right", "head", "hip.right", "trunk"]);
+});
+
 test("rejects non-representable infinite grid extents immediately instead of looping in octave computation", () => {
   const base: ILoftSolid = ball(0, 0.01);
   const hugeSolid: ILoftSolid = {
@@ -799,6 +918,27 @@ test("rejects non-representable infinite grid extents immediately instead of loo
   // Positive control: ordinary finite solid contours cleanly.
   const finiteMesh: ILoftMesh = contourLoftComposition(part("finite", ball(0, 3)));
   assert.ok(finiteMesh.positions.length > 0);
+});
+
+test("findFinest stops at the grid unit without overlooking a hidden finer skin", () => {
+  const fine = part("fine", ball(0, 0.5));
+  let visits = 0;
+  const tail: ILoftComposition = {
+    type: "union", radius: 0,
+    get children(): readonly ILoftComposition[] {
+      ++visits;
+      return [fine];
+    },
+  };
+  const tree: ILoftComposition = {
+    type: "union", radius: 0, children: [part("coarse", ball(0, 2)), fine, tail],
+  };
+  const finest = (side: number, known: number): number =>
+    findFinestLoftDetail(tree, 10, 0, 0, side, Math.sqrt(3) * side / 2, known, 0.5, 1);
+  assert.equal(finest(2, 2), 0.5);
+  assert.equal(finest(2, 0.5), 0.5);
+  assert.equal(finest(0.5, 2), 2);
+  assert.equal(visits, 0);
 });
 
 test("findFinest skips unbounded root-0 retry when a coarse cell center lies deep inside a finer part", () => {
@@ -832,6 +972,709 @@ test("findFinest skips unbounded root-0 retry when a coarse cell center lies dee
   assert.ok(
     fineNodeReads < 988_000,
     `expected < 988,000 fine node reads without root-0 retries in findFinest, got ${fineNodeReads}`,
+  );
+});
+
+test("translated and small-scale boolean cuts stay manifold with valid winding after shared ring smoothing", () => {
+  // Translated sharp difference cut at (+500, -250, +125) and small-scale rounded union cut.
+  const baseA: ILoftSolid = bulb(0.8, 10, 6, 6);
+  const baseB: ILoftSolid = bulb(0.8, 6, 4, 4);
+  const tx: number = 500;
+  const ty: number = -250;
+  const tz: number = 125;
+  const translatedCut: ILoftMesh = contourLoftComposition({
+    type: "difference",
+    radius: 0,
+    children: [
+      part("body", baseA, standAt(tx, ty, tz)),
+      part("cutter", baseB, standAt(tx + 4, ty, tz + 2)),
+    ],
+  });
+  assert.deepEqual(translatedCut.turned, { count: 0, at: null });
+  assert.equal(countDoubled(translatedCut), 0);
+  const translatedQuery = createSignedMeshQuery(
+    {
+      positions: [...translatedCut.positions],
+      normals: null,
+      uvs: null,
+      indices: [...translatedCut.indices],
+      skin: null,
+    },
+    { boundary: "closed" },
+  );
+  assert.ok(translatedQuery([tx - 3, ty, tz]).signedDistance < -0.5);
+  assert.ok(translatedQuery([tx + 5, ty, tz + 2]).signedDistance > 0.2);
+
+  // Small-scale rounded cut (cell = 0.05) exercises non-unit scale across all 3 smoothing passes and landing.
+  const smallA: ILoftSolid = bulb(0.05, 0.5, 0.35, 0.35);
+  const smallB: ILoftSolid = bulb(0.05, 0.3, 0.25, 0.25);
+  const smallCut: ILoftMesh = contourLoftComposition({
+    type: "difference",
+    radius: 0.1,
+    children: [
+      part("outer", smallA, standAt(0, 0, 0)),
+      part("notch", smallB, standAt(0.25, 0, 0.1)),
+    ],
+  });
+  assert.deepEqual(smallCut.turned, { count: 0, at: null });
+  assert.equal(countDoubled(smallCut), 0);
+  const smallQuery = createSignedMeshQuery(
+    {
+      positions: [...smallCut.positions],
+      normals: null,
+      uvs: null,
+      indices: [...smallCut.indices],
+      skin: null,
+    },
+    { boundary: "closed" },
+  );
+  assert.ok(smallQuery([-0.15, 0, 0]).signedDistance < -0.05);
+  assert.ok(smallQuery([0.35, 0, 0.1]).signedDistance > 0.02);
+});
+
+test("multi-detail blend and reflected midline contour stay closed, manifold, and skip dead coarse crossings (#8195, #8172)", () => {
+  // Coarse symmetric midline torso (detail = 3) joined with a fine side feature (detail = 0.75)
+  // so unit = 0.75 while torso cells stop at detail = 3 (size = 4 > 1) and reflected torso vertices
+  // resolve charts via bounded local reach.
+  const torso: ILoftSolid = ball(0, 3);
+  const fineLeft: ILoftSolid = ball(11, 0.75);
+  let torsoNodeReads: number = 0;
+  const countedTorso: ILoftSolid = {
+    ...torso,
+    nodes: new Proxy(torso.nodes, {
+      get(target, key): unknown {
+        if (typeof key === "string" && Number.isInteger(Number(key))) ++torsoNodeReads;
+        return Reflect.get(target, key, target);
+      },
+    }),
+  };
+  const makeTree = (t: ILoftSolid): ILoftComposition => ({
+    type: "union",
+    radius: 1.5,
+    children: [
+      part("torso", t),
+      part("fine.left", fineLeft),
+      part("fine.right", fineLeft, REFLECTED),
+    ],
+  });
+  const mesh: ILoftMesh = contourLoftComposition(makeTree(countedTorso), true);
+  const plain: ILoftMesh = contourLoftComposition(makeTree(torso), true);
+  assert.deepEqual(mesh, plain);
+  assert.ok(mesh.positions.length > 0 && mesh.indices.length > 0);
+  assert.deepEqual(mesh.turned, { count: 0, at: null });
+  assert.equal(countDoubled(mesh), 0);
+  assert.ok(torsoNodeReads > 0);
+  const query = createSignedMeshQuery(
+    {
+      positions: [...mesh.positions],
+      normals: null,
+      uvs: null,
+      indices: [...mesh.indices],
+      skin: null,
+    },
+    { boundary: "closed" },
+  );
+  assert.ok(query([0, 0, 0]).signedDistance < -5);
+  assert.ok(query([11, 0, 0]).signedDistance < -5);
+  assert.ok(query([-11, 0, 0]).signedDistance < -5);
+  assert.ok(query([25, 0, 0]).signedDistance > 3);
+});
+
+test("splices certified clear off-plane tube runs with m+n collars and preserves closed manifoldness, symmetry, and sublinear interior work", () => {
+  const makeTube = (cx: number, halfLen: number, sketches: number): ILoftSolid => {
+    const radius: number = 2.5;
+    const rows: AutoMovieVector3Tuple[][] = Array.from({ length: sketches }, (_, i) => {
+      const y: number = -halfLen + (2 * halfLen * i) / (sketches - 1);
+      return Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+        const a: number = (Math.PI * j) / 6;
+        return [cx + radius * cosBinary64(a), y, radius * sinBinary64(a)];
+      });
+    });
+    return prepareLoftSolid({
+      detail: 1.0,
+      rows,
+      start: [cx, -halfLen - radius, 0],
+      end: [cx, halfLen + radius, 0],
+    });
+  };
+  const makeCap = ([x, y, z]: AutoMovieVector3Tuple): ILoftSolid => prepareLoftSolid({
+    detail: 1.0,
+    rows: [1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const level: number = (Math.PI * i) / 8;
+      const wide: number = 3.5 * sinBinary64(level);
+      return Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+        const a: number = (Math.PI * j) / 6;
+        return [x + wide * cosBinary64(a), y - 3.5 * cosBinary64(level), z + wide * sinBinary64(a)];
+      });
+    }),
+    start: [x, y - 3.5, z],
+    end: [x, y + 3.5, z],
+  });
+
+  const runAssembly = (halfLen: number, sketches: number, symmetric: boolean): { mesh: ILoftMesh; coeffReads: number } => {
+    const tube: ILoftSolid = makeTube(15, halfLen, sketches);
+    let coeffReads: number = 0;
+    const countedTube: ILoftSolid = {
+      ...tube,
+      triangleCoeffs: new Proxy(tube.triangleCoeffs!, {
+        get(target, key): unknown {
+          if (typeof key === "string" && Number(key) % 16 === 0) ++coeffReads;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const topCap: ILoftSolid = makeCap([15, halfLen + 1, 0]);
+    const botCap: ILoftSolid = makeCap([15, -halfLen - 1, 0]);
+    const rightHalf: ILoftComposition = {
+      type: "union",
+      radius: 1.5,
+      children: [part("limb", countedTube), part("top", topCap), part("bot", botCap)],
+    };
+    const tree: ILoftComposition = symmetric
+      ? {
+          type: "union",
+          radius: 1.5,
+          children: [
+            rightHalf,
+            {
+              type: "union",
+              radius: 1.5,
+              children: [
+                part("limb.right", countedTube, REFLECTED),
+                part("top.right", topCap, REFLECTED),
+                part("bot.right", botCap, REFLECTED),
+              ],
+            },
+          ],
+        }
+      : rightHalf;
+    return { mesh: contourLoftComposition(tree, symmetric), coeffReads };
+  };
+
+  // Asymmetric growing clear length: L = 32 (halfLen = 16) vs L = 64 (halfLen = 32).
+  const shortRun = runAssembly(16, 12, false);
+  const longRun = runAssembly(32, 22, false);
+  for (const { mesh } of [shortRun, longRun]) {
+    assert.ok(mesh.positions.length > 0 && mesh.indices.length > 0);
+    assert.deepEqual(mesh.turned, { count: 0, at: null });
+    assert.deepEqual(mesh.crumbs, { count: 0, at: null });
+    assert.equal(countDoubled(mesh), 0);
+    const query = createSignedMeshQuery(
+      { positions: [...mesh.positions], normals: null, uvs: null, indices: [...mesh.indices], skin: null },
+      { boundary: "closed" },
+    );
+    assert.ok(query([15, 0, 0]).signedDistance < -2.2);
+    assert.ok(query([18.5, 0, 0]).signedDistance > 0.8);
+    assert.ok(Math.abs(query([17.5, 0, 0]).signedDistance) < 0.08);
+  }
+  // Doubling tube length with fixed joins must grow triangle projection work well below 2x.
+  assert.ok(
+    longRun.coeffReads < 1.65 * shortRun.coeffReads,
+    `expected sublinear clear-run projection work: short=${shortRun.coeffReads}, long=${longRun.coeffReads}`,
+  );
+  assert.ok(longRun.mesh.contour !== undefined);
+  assert.ok(longRun.mesh.contour.clearRunsFound >= 1);
+  assert.ok(longRun.mesh.contour.clearRunsSpliced >= 1);
+  assert.ok(longRun.mesh.contour.cellsSkipped > shortRun.mesh.contour!.cellsSkipped);
+  assert.deepEqual(longRun.mesh.contour.restarts, []);
+
+  // Symmetric paired off-plane tube run: closed, manifold, paired partners, zero turned faces.
+  const symRun = runAssembly(20, 14, true);
+  assert.deepEqual(symRun.mesh.turned, { count: 0, at: null });
+  assert.deepEqual(symRun.mesh.crumbs, { count: 0, at: null });
+  assert.ok(symRun.mesh.contour !== undefined);
+  assert.deepEqual(symRun.mesh.contour.restarts, []);
+  const symLongRun = runAssembly(32, 22, true);
+  assert.ok(symLongRun.mesh.contour !== undefined);
+  assert.ok(
+    symLongRun.mesh.contour.clearRunsFound >= 1,
+    JSON.stringify(symLongRun.mesh.contour),
+  );
+  // Either clear runs spliced cleanly (0 restarts) or an explicit restart reason was recorded.
+  assert.ok(
+    (symLongRun.mesh.contour.clearRunsSpliced >= 1 &&
+      symLongRun.mesh.contour.cellsSkipped > 0 &&
+      symLongRun.mesh.contour.restarts.length === 0) ||
+      symLongRun.mesh.contour.restarts.length === 1,
+    JSON.stringify(symLongRun.mesh.contour),
+  );
+  assert.equal(countDoubled(symRun.mesh), 0);
+  assert.ok(symRun.mesh.partners !== null && symRun.mesh.partners.length === symRun.mesh.owners.length);
+  const symQuery = createSignedMeshQuery(
+    { positions: [...symRun.mesh.positions], normals: null, uvs: null, indices: [...symRun.mesh.indices], skin: null },
+    { boundary: "closed" },
+  );
+  assert.ok(symQuery([15, 0, 0]).signedDistance < -2.2);
+  assert.ok(symQuery([-15, 0, 0]).signedDistance < -2.2);
+  assert.ok(symQuery([0, 0, 0]).signedDistance > 10);
+});
+
+test("conservative local blend refinement resolves narrow ear-like cuts without global retessellation, origin rephasing, cracks, or turned faces (#9083)", () => {
+  // Mirrors HUMAN_SKIN_ASSEMBLY.ts:52-57:
+  //   (head union_6.97 ear) difference_0.40 (earHollow difference_0 ear)
+  // alongside a remote coarse body to prove zero `.31 * solidUnit` grid rephasing.
+  const headSolid: ILoftSolid = bulb(1.4, 14, 12, 12);
+  const headFine: ILoftSolid = bulb(0.4, 14, 12, 12);
+  const earCoarse: ILoftSolid = bulb(0.75, 7, 4, 6);
+  const earFine: ILoftSolid = bulb(0.4, 7, 4, 6);
+  const hollowSolid: ILoftSolid = bulb(1.9, 5, 4.5, 4.5);
+  const hollowFine: ILoftSolid = bulb(0.4, 5, 4.5, 4.5);
+  const remoteSolid: ILoftSolid = bulb(1.4, 4, 4, 4);
+
+  // Ear protrudes from side of head; earHollow overlaps both head (carving an open
+  // hollow with a 0.40 mm rounded rim) and ear (so `earHollow difference_0 ear`
+  // leaves an `A = ear, B = -ear` bowl coincidence zone plus the exposed cut rim).
+  const earFrame: ILoftFrame = standAt(12.5, 0, -2.0);
+  const hollowFrame: ILoftFrame = standAt(12.5, 0, 2.5);
+  const remoteFrame: ILoftFrame = standAt(-24, 0, 0);
+
+  const runVariant = (
+    ear: ILoftSolid,
+    cutRadius: number,
+    cutDetail?: number,
+    head: ILoftSolid = headSolid,
+    hollow: ILoftSolid = hollowSolid,
+  ): {
+    readonly mesh: ILoftMesh;
+    readonly tree: ILoftComposition;
+    readonly earSlabs: number;
+    readonly earCoeffs: number;
+    readonly ms: number;
+  } => {
+    let earSlabs: number = 0;
+    let earCoeffs: number = 0;
+    const countedEar: ILoftSolid = {
+      ...ear,
+      get nodeSlabs(): Float64Array | undefined {
+        ++earSlabs;
+        return ear.nodeSlabs;
+      },
+      triangleCoeffs: new Proxy(ear.triangleCoeffs!, {
+        get(target, key): unknown {
+          if (typeof key === "string" && Number(key) % 16 === 0) ++earCoeffs;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const earPart: ILoftComposition.IPart = part("ear", countedEar, earFrame);
+    const tree: ILoftComposition = {
+      type: "union",
+      radius: 0,
+      children: [
+        {
+          type: "difference",
+          radius: cutRadius,
+          ...(cutDetail !== undefined && { detail: cutDetail }),
+          children: [
+            {
+              type: "union",
+              radius: 6.97,
+              children: [part("head", head), earPart],
+            },
+            {
+              type: "difference",
+              radius: 0,
+              children: [part("earHollow", hollow, hollowFrame), earPart],
+            },
+          ],
+        },
+        part("remote", remoteSolid, remoteFrame),
+      ],
+    };
+    const t0: number = performance.now();
+    const mesh: ILoftMesh = contourLoftComposition(tree);
+    const ms: number = performance.now() - t0;
+    return { mesh, tree, earSlabs, earCoeffs, ms };
+  };
+
+  const widened = runVariant(earCoarse, 0.75, undefined);
+  const unrefined = runVariant(earCoarse, 0.4, undefined);
+  const local = runVariant(earCoarse, 0.4, 0.4);
+  const globalRef = runVariant(earFine, 0.4, undefined);
+  const allFineTree: ILoftComposition = {
+    type: "difference",
+    radius: 0.4,
+    children: [
+      {
+        type: "union",
+        radius: 6.97,
+        children: [part("head", headFine), part("ear", earFine, earFrame)],
+      },
+      {
+        type: "difference",
+        radius: 0,
+        children: [part("earHollow", hollowFine, hollowFrame), part("ear", earFine, earFrame)],
+      },
+    ],
+  };
+
+  // Measure topology, cracks, turned faces, crumbs, and cut-rim accuracy across all variants.
+  const verifyClosed = (label: string, mesh: ILoftMesh): { verts: number; faces: number; euler: number } => {
+    assert.deepEqual(mesh.turned, { count: 0, at: null }, `${label}: turned faces`);
+    assert.deepEqual(mesh.crumbs, { count: 0, at: null }, `${label}: crumbs`);
+    assert.equal(countDoubled(mesh), 0, `${label}: open or non-manifold edges`);
+    const verts: number = mesh.positions.length / 3;
+    const faces: number = mesh.indices.length / 3;
+    const undirected: Set<string> = new Set();
+    for (let i: number = 0; i < mesh.indices.length; i += 3) {
+      const a: number = mesh.indices[i]!;
+      const b: number = mesh.indices[i + 1]!;
+      const c: number = mesh.indices[i + 2]!;
+      for (const [u, v] of [[a, b], [b, c], [c, a]] as const) {
+        undirected.add(u < v ? `${u},${v}` : `${v},${u}`);
+      }
+    }
+    const euler: number = verts - undirected.size + faces;
+    // Two disjoint closed components (head+ear + remote) => Euler chi = 4.
+    assert.equal(euler, 4, `${label}: expected Euler chi = 4 for 2 closed bodies, got ${euler}`);
+    return { verts, faces, euler };
+  };
+
+  const mWidened = verifyClosed("widened", widened.mesh);
+  const mUnrefined = verifyClosed("unrefined", unrefined.mesh);
+  const mLocal = verifyClosed("local", local.mesh);
+  const mGlobal = verifyClosed("globalRef", globalRef.mesh);
+
+  // 1. Remote body must remain BIT-EXACT (zero `.31 * solidUnit` origin rephasing!).
+  const remoteCoords = (mesh: ILoftMesh): number[] => {
+    const out: number[] = [];
+    for (let v: number = 0; v < mesh.owners.length; ++v) {
+      if (mesh.parts[mesh.owners[v]!] === "remote") {
+        out.push(mesh.positions[3 * v]!, mesh.positions[3 * v + 1]!, mesh.positions[3 * v + 2]!);
+      }
+    }
+    return out;
+  };
+  const remoteUnrefined = remoteCoords(unrefined.mesh);
+  const remoteLocal = remoteCoords(local.mesh);
+  assert.ok(remoteUnrefined.length > 0);
+  assert.deepEqual(remoteLocal, remoteUnrefined, "remote coarse body must be bit-identical without origin rephasing");
+
+  // 2. Cut-rim triangle midpoint error against the all-fine 0.40 mm SDF and each variant's own SDF.
+  const rimMidpointError = (
+    mesh: ILoftMesh,
+    refTree: ILoftComposition,
+  ): { maxErr: number; meanErr: number; rimFaces: number } => {
+    let maxErr: number = 0;
+    let sumErr: number = 0;
+    let rimFaces: number = 0;
+    for (let i: number = 0; i < mesh.indices.length; i += 3) {
+      const a: number = mesh.indices[i]!;
+      const b: number = mesh.indices[i + 1]!;
+      const c: number = mesh.indices[i + 2]!;
+      const names = [mesh.parts[mesh.owners[a]!], mesh.parts[mesh.owners[b]!], mesh.parts[mesh.owners[c]!]];
+      if (!names.includes("earHollow")) continue;
+      ++rimFaces;
+      const mx: number = (mesh.positions[3 * a]! + mesh.positions[3 * b]! + mesh.positions[3 * c]!) / 3;
+      const my: number = (mesh.positions[3 * a + 1]! + mesh.positions[3 * b + 1]! + mesh.positions[3 * c + 1]!) / 3;
+      const mz: number = (mesh.positions[3 * a + 2]! + mesh.positions[3 * b + 2]! + mesh.positions[3 * c + 2]!) / 3;
+      const err: number = Math.abs(readLoftComposition(refTree, mx, my, mz)!.distance);
+      if (err > maxErr) maxErr = err;
+      sumErr += err;
+    }
+    return { maxErr, meanErr: rimFaces ? sumErr / rimFaces : 0, rimFaces };
+  };
+  const rimWidened = rimMidpointError(widened.mesh, allFineTree);
+  const rimUnrefined = rimMidpointError(unrefined.mesh, allFineTree);
+  const rimLocal = rimMidpointError(local.mesh, allFineTree);
+  const rimLocalOwn = rimMidpointError(local.mesh, local.tree);
+  const rimGlobal = rimMidpointError(globalRef.mesh, allFineTree);
+  assert.ok(rimLocalOwn.maxErr < 0.15, `expected tight local own-SDF maxErr, got ${rimLocalOwn.maxErr}`);
+  assert.ok(rimLocalOwn.meanErr < 0.025, `expected tight local own-SDF meanErr, got ${rimLocalOwn.meanErr}`);
+
+  // Local refinement must resolve the 0.40 mm cut rim substantially tighter than coarse unrefined/widened.
+  assert.ok(mWidened.faces > 0);
+  assert.ok(rimLocal.rimFaces > rimUnrefined.rimFaces, `expected local rim refinement: ${JSON.stringify({ rimUnrefined, rimLocal, rimGlobal })}`);
+  assert.ok(
+    rimLocal.meanErr < rimUnrefined.meanErr,
+    `expected tighter mean rim error with local refinement: ${JSON.stringify({ rimWidened, rimUnrefined, rimLocal, rimGlobal })}`,
+  );
+  assert.ok(
+    rimLocal.meanErr < rimWidened.meanErr,
+    `expected tighter mean rim error than widened 0.75 cut: ${JSON.stringify({ rimWidened, rimLocal })}`,
+  );
+
+  // 3. Work-count guard: local refinement must stay well below global ear retessellation cost.
+  assert.ok(
+    mLocal.faces < mGlobal.faces,
+    `expected fewer total faces than global ear refinement: ${JSON.stringify({ mUnrefined, mLocal, mGlobal })}`,
+  );
+  assert.ok(
+    local.earCoeffs < globalRef.earCoeffs,
+    `expected fewer ear triangle projections than global ear refinement: local=${local.earCoeffs}, global=${globalRef.earCoeffs}, unrefined=${unrefined.earCoeffs}`,
+  );
+
+  // 3b. Full-proportion auricle control (larger ear shell vs localized 0.40 mm concha cut)
+  // plus m-average scale (ear.detail = 0.8081, cut = 0.4241) and shifted translation (+50, -30, +20).
+  const largeEarCoarse: ILoftSolid = bulb(0.8081, 15, 7, 11);
+  const largeEarFine: ILoftSolid = bulb(0.4241, 15, 7, 11);
+  const runLarge = (
+    ear: ILoftSolid,
+    cutDetail?: number,
+    offset: readonly [number, number, number] = [0, 0, 0],
+  ) => {
+    let slabs: number = 0;
+    let coeffs: number = 0;
+    const counted: ILoftSolid = {
+      ...ear,
+      get nodeSlabs(): Float64Array | undefined {
+        ++slabs;
+        return ear.nodeSlabs;
+      },
+      triangleCoeffs: new Proxy(ear.triangleCoeffs!, {
+        get(target, key): unknown {
+          if (typeof key === "string" && Number(key) % 16 === 0) ++coeffs;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const [dx, dy, dz] = offset;
+    const ePart = part("ear", counted, standAt(14 + dx, dy, -3 + dz));
+    const mesh = contourLoftComposition({
+      type: "difference",
+      radius: 0.4241,
+      ...(cutDetail !== undefined && { detail: cutDetail }),
+      children: [
+        {
+          type: "union",
+          radius: 6.97,
+          children: [part("head", headSolid, standAt(dx, dy, dz)), ePart],
+        },
+        {
+          type: "difference",
+          radius: 0,
+          children: [part("earHollow", hollowSolid, standAt(12.5 + dx, dy, 2.5 + dz)), ePart],
+        },
+      ],
+    });
+    return { mesh, slabs, coeffs, faces: mesh.indices.length / 3 };
+  };
+  const largeUnref = runLarge(largeEarCoarse, undefined);
+  const largeLocal = runLarge(largeEarCoarse, 0.4241);
+  const largeGlobal = runLarge(largeEarFine, undefined);
+  const largeShifted = runLarge(largeEarCoarse, 0.4241, [50, -30, 20]);
+  assert.equal(largeShifted.faces, largeLocal.faces);
+  assert.equal(largeShifted.slabs, largeLocal.slabs);
+  assert.equal(largeShifted.coeffs, largeLocal.coeffs);
+  for (const [tag, run] of [["largeLocal", largeLocal], ["largeShifted", largeShifted]] as const) {
+    assert.deepEqual(run.mesh.turned, { count: 0, at: null }, `${tag}: turned`);
+    assert.deepEqual(run.mesh.crumbs, { count: 0, at: null }, `${tag}: crumbs`);
+    assert.equal(countDoubled(run.mesh), 0, `${tag}: doubled`);
+  }
+  // On a full-proportion auricle, local blend refinement avoids the bulk of global ear retessellation.
+  assert.ok(
+    largeLocal.faces < 0.85 * largeGlobal.faces,
+    `expected large-ear local faces << global: local=${largeLocal.faces}, global=${largeGlobal.faces}, unref=${largeUnref.faces}`,
+  );
+  assert.ok(
+    largeLocal.slabs < 0.7 * largeGlobal.slabs,
+    `expected large-ear local slabs << global: local=${largeLocal.slabs}, global=${largeGlobal.slabs}, unref=${largeUnref.slabs}`,
+  );
+  assert.ok(
+    largeLocal.coeffs < 0.65 * largeGlobal.coeffs,
+    `expected large-ear local coeffs << global: local=${largeLocal.coeffs}, global=${largeGlobal.coeffs}, unref=${largeUnref.coeffs}`,
+  );
+
+  // 4. Edit/restore parity: contouring `detail: undefined` after `detail: 0.4` matches fresh `unrefined` bit-for-bit.
+  const restored = runVariant(earCoarse, 0.4, undefined);
+  assert.deepEqual(restored.mesh, unrefined.mesh);
+
+  // 5. Shifted-grid & symmetric parity with local blend detail = 0.4 on acute/oblique difference cuts.
+  const acuteCut = (k: number): ILoftMesh => {
+    const shift: number = 14 + k * 0.75 / 4;
+    return contourLoftComposition({
+      type: "union",
+      radius: 0,
+      children: [
+        {
+          type: "difference",
+          radius: 0.4,
+          detail: 0.4,
+          children: [part("ear", earCoarse), part("hollow", hollowSolid, standAt(2.8, 0, 0))],
+        },
+        part("grain", bulb(0.75, 1, 1, 1), standAt(shift, shift, shift)),
+      ],
+    });
+  };
+  for (const k of [0, 2, 5, 7]) {
+    const m: ILoftMesh = acuteCut(k);
+    assert.deepEqual(m.turned, { count: 0, at: null }, `acute shift k=${k}`);
+    assert.equal(countDoubled(m), 0, `acute shift k=${k} doubled edges`);
+  }
+
+  // Symmetric mirror across x = 0 with paired ear/hollow cut.
+  const symMesh: ILoftMesh = contourLoftComposition(
+    {
+      type: "difference",
+      radius: 0.4,
+      detail: 0.4,
+      children: [
+        {
+          type: "union",
+          radius: 6.97,
+          children: [
+            part("head", headSolid),
+            part("ear", earCoarse, earFrame),
+            part("ear.right", earCoarse, reflectLoftFrame(earFrame)),
+          ],
+        },
+        {
+          type: "difference",
+          radius: 0,
+          children: [
+            part("earHollow", hollowSolid, hollowFrame),
+            part("ear", earCoarse, earFrame),
+          ],
+        },
+        {
+          type: "difference",
+          radius: 0,
+          children: [
+            part("earHollow.right", hollowSolid, reflectLoftFrame(hollowFrame)),
+            part("ear.right", earCoarse, reflectLoftFrame(earFrame)),
+          ],
+        },
+      ],
+    },
+    true,
+  );
+  assert.deepEqual(symMesh.turned, { count: 0, at: null });
+  assert.deepEqual(symMesh.crumbs, { count: 0, at: null });
+  assert.equal(countDoubled(symMesh), 0);
+  const symHalf: number = symMesh.positions.length / 2;
+  for (let i: number = 0; i < symHalf; i += 3) {
+    assert.equal(symMesh.positions[symHalf + i], -symMesh.positions[i]!);
+    assert.equal(symMesh.positions[symHalf + i + 1], symMesh.positions[i + 1]);
+    assert.equal(symMesh.positions[symHalf + i + 2], symMesh.positions[i + 2]);
+  }
+
+  // Public Assembly.mesh and Assembly.prepareDistance parity with IBlend.detail.
+  const pubHead: AutoMovieGeometryLoftAssembly.ISketch = bulbSketch(1.4, 10, 9, 9);
+  const pubCut: AutoMovieGeometryLoftAssembly.ISketch = bulbSketch(1.9, 5, 4, 4);
+  const pubTree: AutoMovieGeometryLoftAssembly.INode = {
+    type: "difference",
+    radius: 0.4,
+    detail: 0.4,
+    children: [
+      { type: "part", name: "head", sketch: pubHead },
+      { type: "part", name: "cut", sketch: pubCut, places: [standAt(7, 0, 0)] },
+    ],
+  };
+  const pubMesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(pubTree);
+  const pubDist = AutoMovieGeometryLoftAssembly.prepareDistance(pubTree);
+  assert.deepEqual(pubMesh.turned, { count: 0, at: null });
+  assert.equal(countDoubled(pubMesh), 0);
+  let maxPubDist: number = 0;
+  for (let i: number = 0; i < pubMesh.positions.length; i += 3) {
+    const d: number = Math.abs(
+      pubDist([pubMesh.positions[i]!, pubMesh.positions[i + 1]!, pubMesh.positions[i + 2]!]),
+    );
+    if (d > maxPubDist) maxPubDist = d;
+  }
+  assert.ok(maxPubDist < 0.05, `expected Assembly.mesh vertices on prepareDistance zero-set, got ${maxPubDist}`);
+
+  // Invalid blend detail rejected by contourLoftComposition.
+  assert.throws(
+    () =>
+      contourLoftComposition({
+        type: "difference",
+        radius: 0.4,
+        detail: 0,
+        children: [part("head", headSolid), part("hollow", hollowSolid, hollowFrame)],
+      }),
+    RangeError,
+  );
+});
+
+test("distant fine parts inside a local-blend base incur zero extra reads and do not lower ear cut detail (#9083)", () => {
+  const bulbSketch = (
+    detail: number,
+    rx: number,
+    ry: number,
+    rz: number,
+    rings: number = 9,
+    cols: number = 14,
+  ): AutoMovieGeometryLoftAssembly.ISketch => ({
+    detail,
+    rows: Array.from({ length: rings }, (_, i) => {
+      const phi: number = (Math.PI * (i + 1)) / (rings + 1);
+      const s: number = sinBinary64(phi);
+      const c: number = -cosBinary64(phi);
+      return Array.from({ length: cols }, (_, j): AutoMovieVector3Tuple => {
+        const theta: number = (2 * Math.PI * j) / cols;
+        return [rx * s * cosBinary64(theta), ry * c, rz * s * sinBinary64(theta)];
+      });
+    }),
+    start: [0, -ry, 0],
+    end: [0, ry, 0],
+  });
+  const headSolid: ILoftSolid = prepareLoftSolid(bulbSketch(1.2, 12, 12, 12));
+  const earSolid: ILoftSolid = prepareLoftSolid(bulbSketch(0.7484, 3.8, 6.2, 4.4));
+  const hollowSolid: ILoftSolid = prepareLoftSolid(bulbSketch(1.9, 3.2, 4.4, 3.4));
+  const lidSolid: ILoftSolid = prepareLoftSolid(bulbSketch(0.307, 2.2, 1.8, 1.8));
+  const earFrame: ILoftFrame = standAt(13.2, 0, 0);
+  const hollowFrame: ILoftFrame = standAt(10.8, 0, 0);
+  const lidFrame: ILoftFrame = standAt(0, 2.0, 12.2);
+
+  const measure = (
+    cutDetail: number | undefined,
+  ): { readonly mesh: ILoftMesh; readonly lidSlabs: number; readonly headSlabs: number } => {
+    let lidSlabs: number = 0;
+    let headSlabs: number = 0;
+    const countedLid: ILoftSolid = {
+      ...lidSolid,
+      get nodeSlabs(): Float64Array | undefined {
+        ++lidSlabs;
+        return lidSolid.nodeSlabs;
+      },
+    };
+    const countedHead: ILoftSolid = {
+      ...headSolid,
+      get nodeSlabs(): Float64Array | undefined {
+        ++headSlabs;
+        return headSolid.nodeSlabs;
+      },
+    };
+    const earPart: ILoftComposition.IPart = part("ear", earSolid, earFrame);
+    const tree: ILoftComposition = {
+      type: "difference",
+      radius: cutDetail !== undefined ? 0.4 : 0.7484,
+      ...(cutDetail !== undefined ? { detail: cutDetail } : {}),
+      children: [
+        {
+          type: "union",
+          radius: 4.5,
+          children: [
+            {
+              type: "union",
+              radius: 0.9,
+              children: [part("head", countedHead), part("lid", countedLid, lidFrame)],
+            },
+            earPart,
+          ],
+        },
+        {
+          type: "difference",
+          radius: 0,
+          children: [part("hollow", hollowSolid, hollowFrame), earPart],
+        },
+      ],
+    };
+    return { mesh: contourLoftComposition(tree), lidSlabs, headSlabs };
+  };
+  const lidBase = measure(undefined);
+  const lidLocal = measure(0.4);
+  assert.deepEqual(lidLocal.mesh.turned, { count: 0, at: null });
+  assert.deepEqual(lidLocal.mesh.crumbs, { count: 0, at: null });
+  assert.equal(countDoubled(lidLocal.mesh), 0);
+  assert.equal(
+    lidLocal.lidSlabs,
+    lidBase.lidSlabs,
+    `distant fine lid must incur zero extra slab reads (base=${lidBase.lidSlabs}, local=${lidLocal.lidSlabs})`,
+  );
+  assert.ok(
+    lidLocal.headSlabs < lidBase.headSlabs * 1.2,
+    `head slab reads should grow minimally with local ear cut (base=${lidBase.headSlabs}, local=${lidLocal.headSlabs})`,
   );
 });
 

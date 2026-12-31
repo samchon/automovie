@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
@@ -30,10 +30,10 @@ export function prepareHumanTusk(
   const { axis, u, v, rows } = humanToothCrownSections(tooth);
   const root: readonly AutoMovieVector2Tuple[] = rows[0]!.outline;
   const { exposedLength: length, taper } = tusk;
-  const splay: number = M.radians(tusk.splay);
-  const turn: number = M.radians(tusk.curvature);
+  const splay: number = AutoMovieGeometryMath.radians(tusk.splay);
+  const turn: number = AutoMovieGeometryMath.radians(tusk.curvature);
   const bend: number = Math.abs(turn);
-  const radius: number = Math.max(...root.map(([a, b]) => M.hypot(a, b)));
+  const radius: number = Math.max(...root.map(([a, b]) => AutoMovieGeometryMath.hypot(a, b)));
   // Successive normal sections meet at the centre of curvature. The
   // inside wall must stop short of that line even at the widest section.
   const inside: number = Math.max(...root.map(([, b]) => turn * b));
@@ -66,18 +66,18 @@ export function prepareHumanTusk(
     intervals,
     section(share) {
       const half: number = share * turn / 2;
-      const chord: number = length * share * (half === 0 ? 1 : M.sin(half) / half);
+      const chord: number = length * share * (half === 0 ? 1 : AutoMovieGeometryMath.sin(half) / half);
       const angle: number = splay + share * turn;
       return {
-        centre: V.combine([
+        centre: AutoMovieGeometrySolidVector.combine([
           [1, tooth.neck],
-          [chord * M.cos(splay + half), axis],
-          [chord * M.sin(splay + half), v],
+          [chord * AutoMovieGeometryMath.cos(splay + half), axis],
+          [chord * AutoMovieGeometryMath.sin(splay + half), v],
         ]),
         across: u,
-        out: V.combine([
-          [M.cos(angle), v],
-          [-M.sin(angle), axis],
+        out: AutoMovieGeometrySolidVector.combine([
+          [AutoMovieGeometryMath.cos(angle), v],
+          [-AutoMovieGeometryMath.sin(angle), axis],
         ]),
         scale: (1 - share) * (1 + (1 - taper) * share),
       };

@@ -11,7 +11,7 @@ import { isUnborne } from "../span-correcting/isUnborne";
 import type { IMassAsked } from "./IMassAsked";
 import { askLed } from "./askLed";
 import { findOpenRoots } from "./findOpenRoots";
-import { isRootSettled } from "./isRootSettled";
+import { prepareRootSettlement } from "./prepareRootSettlement";
 
 /**
  * Find the bodies of one step that their contacts do not bear.
@@ -31,6 +31,7 @@ export function findTipped(
   before: readonly IMassAsked[],
 ): ITipped {
   const { staging, schedule, steps } = timed;
+  let isSettled: ReturnType<typeof prepareRootSettlement> | undefined;
   let open: readonly IMovement.ILed[] | undefined;
   const nowByBody: Map<number, IAutoMovieMotionInterval[]> = new Map();
   for (const { body, from, to } of steps[step]!.stretches) {
@@ -52,6 +53,7 @@ export function findTipped(
     }),
   );
   const led: IMassAsked[] = before.filter(({ isLed }) => isLed);
+  let isLedAnew = false;
   const times: Map<number, IAutoMovieMotionInterval> = new Map(
     before.filter(({ isLed }) => !isLed).map(({ body, interval }) => [
       body,
@@ -64,19 +66,29 @@ export function findTipped(
         (one) => overlapInTime(one, interval),
       );
       if (own.length === 0) continue;
-      open ??= findOpenRoots(timed);
+      isSettled ??= prepareRootSettlement(timed);
+      open ??= isSettled.partition(findOpenRoots(timed));
       const roots: readonly IMovement.ILed[] = open.filter(
         (one) => one.body === body && overlapInTime(one.interval, interval),
       );
       if (roots.length > 0) {
         const settled: readonly IMovement.ILed[] = roots.filter((one) =>
-          isRootSettled(timed, body, one.interval),
+          isSettled!(body, one.interval),
         );
-        for (const one of askLed(timed, step, settled))
-          if (
-            !led.some((other) => other.body === body && other.interval.start === one.interval.start)
-          )
-            led.push(one);
+        for (const one of askLed(timed, step, settled)) {
+          if (covers(led, one)) continue;
+          isLedAnew = true;
+          // A longer request can replace a shorter one at the same root.
+          // Keep the other intervals so later retries see the full history.
+          for (let i = led.length - 1; i >= 0; --i) {
+            const prior = led[i]!;
+            if (prior.body === body && one.interval.start <= prior.interval.start &&
+                prior.interval.end <= one.interval.end &&
+                (prior.until ?? prior.interval.end) <= (one.until ?? one.interval.end))
+              led.splice(i, 1);
+          }
+          led.push(one);
+        }
         continue;
       }
       const { rig } = staging.bodies[body]!;
@@ -106,6 +118,7 @@ export function findTipped(
     }
   return {
     violations: found,
+    isLedAnew,
     asked: [
       ...led,
       ...Array.from(times, ([body, interval]) => ({
@@ -117,8 +130,32 @@ export function findTipped(
   };
 }
 
+/**
+ * Earlier leads must cover both the preview and the part finished now.
+ * Touching intervals cover their union. Even a one-bit gap is new work.
+ */
+function covers(led: readonly IMassAsked[], one: IMassAsked): boolean {
+  let read = one.interval.start;
+  let done = read;
+  const finish = one.until ?? one.interval.end;
+  while (read < one.interval.end || done < finish) {
+    const beforeRead = read;
+    const beforeDone = done;
+    for (const { body, interval, until } of led) {
+      if (body !== one.body) continue;
+      if (interval.start <= read) read = Math.max(read, interval.end);
+      if (interval.start <= done) done = Math.max(done, until ?? interval.end);
+    }
+    if (read === beforeRead && done === beforeDone) return false;
+  }
+  return true;
+}
+
 /** What tips over in one step. */
 interface ITipped {
+  /** A root needs to be led over seconds no earlier round covered. */
+  readonly isLedAnew: boolean;
+
   /** The violations that a movement of the mass can mend. */
   readonly violations: readonly IAutoMovieResolvedViolation[];
 

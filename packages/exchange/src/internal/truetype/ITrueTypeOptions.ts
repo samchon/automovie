@@ -11,4 +11,10 @@ export interface ITrueTypeOptions {
 
   /** OpenType tag of the language system within the script, such as "KOR ". */
   readonly language?: string;
+
+  /**
+   * Maximum number of expanded kerning pairs kept by `decode`, a positive safe integer.
+   * Defaults to 65,536; pairs past this limit are omitted with a finding.
+   */
+  readonly maxKerningPairs?: number;
 }

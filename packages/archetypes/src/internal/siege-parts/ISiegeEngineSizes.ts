@@ -33,7 +33,7 @@ export interface ISiegeEngineSizes {
   readonly cocked: number;
 
   /** Radius of the release rod, its length and how far it is drawn. */
-  readonly pin: number;
+  readonly pin: Measure;
   readonly pinLength: Measure;
   readonly pinTravel: number;
 

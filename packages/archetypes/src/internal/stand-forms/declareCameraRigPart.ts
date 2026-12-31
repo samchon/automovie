@@ -1,6 +1,9 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import type { AutoMovieArchetypeProductionGear } from "../models/props/instrument/AutoMovieArchetypeProductionGear";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -8,15 +11,16 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { rodBetween } from "../object-parts/rodBetween";
+import { pieceLeaf } from "../object-parts/pieceLeaf";
 import { rodPiece } from "../object-parts/rodPiece";
+import { strutBetween } from "../part-templates/strutBetween";
 import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { tripodLegs } from "./tripodLegs";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over, root, sine, cosine, arctangent } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /** The legs, aluminium tubes whose lower sections are drawn as full rods, kg/m³. */
 const TUBES = { matter: "aluminium", kgPerM3: 1690 } as const;
@@ -40,14 +44,14 @@ export function declareCameraRigPart(
   const { headHeight, legDiameter, columnDiameter: column } = size;
   const { cameraWidth, cameraHeight, cameraDepth, lensDiameter, lensLength } = size;
   /** A height above the tripod's hub, in column diameters. */
-  const above = (share: number): Measure => plus(headHeight, times(share, column));
+  const above = (share: IAutoMovieModelDeclaration.IExpression<never>): Measure => plus(headHeight, times(share, column));
   const plateTop: Measure = above(head.plate);
   const lensY: Measure = plus(plateTop, times(0.5, cameraHeight));
   const front: Measure = times(0.5, cameraDepth);
 
   const hubY: Measure = less(headHeight, times(0.5, legDiameter));
   const pivot: Measure = times(leg.pivot, column);
-  const rod: Measure = times(leg.rod / 2, legDiameter);
+  const rod: Measure = times(scaled<never>(0.5, leg.rod), legDiameter);
   const reach: Measure = times(0.5, size.spread);
   const legs = tripodLegs({
     pivot: { y: hubY, out: pivot },
@@ -57,29 +61,27 @@ export function declareCameraRigPart(
     upper: leg.upper,
     lower: leg.lower,
     first: 0,
-    // Until the leg hangs straight down from its pivot.
-    fold: arctangent(over(less(reach, pivot), less(hubY, rod))),
     matter: TUBES,
-  });
+  }, kg !== undefined);
 
   /** A round piece of the lens that begins at a share of the lens's length. */
   const lensPiece = (
-    radius: number,
-    from: number,
-    length: number,
-    more: Pick<IObjectPart.IPiece, "matter" | "kgPerM3"> & { bore?: number; on?: string },
+    radius: IAutoMovieModelDeclaration.IExpression<never>,
+    from: IAutoMovieModelDeclaration.IExpression<never>,
+    length: IAutoMovieModelDeclaration.IExpression<never>,
+    more: Pick<IObjectPart.IPiece, "matter" | "kgPerM3"> & { bore?: IAutoMovieModelDeclaration.IExpression<never>; on?: string },
   ): IObjectPart.IPiece =>
     rodPiece(times(radius, lensDiameter), times(length, lensLength), {
       on: "tilt",
       ...more,
       bore: times(more.bore ?? 0, lensDiameter),
-      at: [0, lensY, plus(front, times(from + length / 2, lensLength))],
+      at: [0, lensY, plus(front, times(sum<never>(from, scaled<never>(0.5, length)), lensLength))],
       turn: OBJECT_TURNS.Y_TO_POS_Z,
     });
   const ring: IObjectPart.Point = [
     0,
     lensY,
-    plus(front, times(lens.ring + lens.ringLength / 2, lensLength)),
+    plus(front, times(sum<never>(lens.ring, scaled<never>(0.5, lens.ringLength)), lensLength)),
   ];
   const { tab } = lens;
   const finderSize = [
@@ -88,56 +90,65 @@ export function declareCameraRigPart(
     times(finder.depth, cameraDepth),
   ] as const;
   const eye = [
-    times(-finder.aside, cameraWidth),
+    times(scaled<never>(-1, finder.aside), cameraWidth),
     plus(plateTop, cameraHeight, times(0.5, finderSize[1])),
-    times(-finder.behind, cameraDepth),
+    times(scaled<never>(-1, finder.behind), cameraDepth),
   ] as const;
 
   /** A point of the handle, by its share of the way from the camera's back to its end. */
-  const along = (share: number): IObjectPart.Point => [
+  const along = (share: IAutoMovieModelDeclaration.IExpression<never>): IObjectPart.Point => [
     less(times(0.5, cameraWidth), times(handle.inset, column)),
-    above(head.plate - head.thickness / 2 - handle.fall * share),
+    above(difference<never>(difference<never>(head.plate, scaled<never>(0.5, head.thickness)), scaled<never>(handle.fall, share))),
     times(-1, plus(front, times(share, size.handleLength))),
   ];
   const fall: Measure = times(handle.fall, column);
-  const slope: Measure = times(0.5, arctangent(over(fall, size.handleLength)));
-  const sleeveFrom: number = handle.sleeveFrom * (1 + handle.root) - handle.root;
-  const barRadius: Measure = times(handle.rod / 2, column);
-  const sleeveRadius: Measure = times(handle.sleeve / 2, column);
-  const [sine2, cosine2] = [sine(slope), cosine(slope)].map((value) =>
-    times(Math.SQRT1_2, value),
-  );
+  const sleeveFrom = difference<never>(scaled<never>(handle.sleeveFrom, sum<never>(1, handle.root)), handle.root);
+  const sleeveRadius: Measure = { dimension: "radius" };
+  const sleeveLength: Measure = times(difference<never>(1, sleeveFrom), { dimension: "length" });
+  const barRadius: Measure = times(scaled<never>(0.5, handle.rod), column);
+  const sleeve = dressPieces({
+    handleSleeve: rodPiece(sleeveRadius, sleeveLength, {
+      matter: "rubber",
+      bore: { dimension: "bore" },
+      sites: {
+        panGrip: {
+          turn: OBJECT_TURNS.UPRIGHT_FACING_NEG_Z,
+          surface: { type: "span", length: sleeveLength, radius: sleeveRadius },
+          matter: "rubber",
+        },
+      },
+    }),
+  }, PROP_DETAILS.productionGear);
 
   const drum: IObjectPart.Point = [0, above(head.drum), 0];
   return declareObjectPart({
     kg,
     pieces: dressPieces(
       {
-        ...legs.pieces,
         hub: rodPiece(plus(pivot, times(0.5, legDiameter)), legDiameter, {
           ...CASTING,
           at: [0, hubY, 0],
         }),
-        headBase: rodPiece(times(head.base / 2, column), times(head.baseHeight, column), {
+        headBase: rodPiece(times(scaled<never>(0.5, head.base), column), times(head.baseHeight, column), {
           ...CASTING,
-          at: [0, above(head.baseHeight / 2), 0],
+          at: [0, above(scaled<never>(0.5, head.baseHeight)), 0],
           on: "pan",
         }),
         // From the base's top to the middle of the drum.
         neck: boxPiece(
           [
             times(head.neck, column),
-            times(head.drum - head.baseHeight, column),
+            times(difference<never>(head.drum, head.baseHeight), column),
             times(head.neck, column),
           ],
           {
             ...CASTING,
             bevel: times(edge.head, column),
-            at: [0, above((head.drum + head.baseHeight) / 2), 0],
+            at: [0, above(scaled<never>(0.5, sum<never>(head.drum, head.baseHeight))), 0],
             on: "pan",
           },
         ),
-        tiltDrum: rodPiece(times(head.drumDiameter / 2, column), times(head.drumWidth, column), {
+        tiltDrum: rodPiece(times(scaled<never>(0.5, head.drumDiameter), column), times(head.drumWidth, column), {
           ...CASTING,
           at: drum,
           turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
@@ -146,7 +157,7 @@ export function declareCameraRigPart(
         tiltPlate: boxPiece([cameraWidth, times(head.thickness, column), cameraDepth], {
           ...CASTING,
           bevel: times(edge.head, column),
-          at: [0, above(head.plate - head.thickness / 2), 0],
+          at: [0, above(difference<never>(head.plate, scaled<never>(0.5, head.thickness))), 0],
           on: "tilt",
         }),
         camera: boxPiece([cameraWidth, cameraHeight, cameraDepth], {
@@ -155,12 +166,12 @@ export function declareCameraRigPart(
           at: [0, lensY, 0],
           on: "tilt",
         }),
-        lens: lensPiece(lens.barrel / 2, 0, 1 - lens.hood, HOUSING),
-        lensGlass: lensPiece(lens.glass / 2, 1 - lens.hood, lens.glassThickness, { matter: "glass" }),
-        lensHood: lensPiece(0.5, 1 - lens.hood, lens.hood, { ...HOUSING, bore: lens.barrel / 2 }),
-        ring: lensPiece(lens.ringWidth / 2, lens.ring, lens.ringLength, {
+        lens: lensPiece(scaled<never>(0.5, lens.barrel), 0, difference<never>(1, lens.hood), HOUSING),
+        lensGlass: lensPiece(scaled<never>(0.5, lens.glass), difference<never>(1, lens.hood), lens.glassThickness, { matter: "glass" }),
+        lensHood: lensPiece(0.5, difference<never>(1, lens.hood), lens.hood, { ...HOUSING, bore: scaled<never>(0.5, lens.barrel) }),
+        ring: lensPiece(scaled<never>(0.5, lens.ringWidth), lens.ring, lens.ringLength, {
           ...HOUSING,
-          bore: lens.barrel / 2 + lens.clear,
+          bore: sum<never>(scaled<never>(0.5, lens.barrel), lens.clear),
           on: "focusRing",
         }),
         // Its foot is let into the ring by its own bevel.
@@ -168,14 +179,14 @@ export function declareCameraRigPart(
           [
             times(tab.width, lensDiameter),
             times(tab.width, lensDiameter),
-            times(tab.length * lens.ringLength, lensLength),
+            times(scaled<never>(tab.length, lens.ringLength), lensLength),
           ],
           {
             ...HOUSING,
             bevel: times(tab.edge, lensDiameter),
             at: [
               0,
-              plus(lensY, times((lens.ringWidth + tab.width) / 2 - tab.edge, lensDiameter)),
+              plus(lensY, times(difference<never>(scaled<never>(0.5, sum<never>(lens.ringWidth, tab.width)), tab.edge), lensDiameter)),
               ring[2],
             ],
             on: "focusRing",
@@ -183,21 +194,49 @@ export function declareCameraRigPart(
         ),
         viewfinder: boxPiece(finderSize, {
           ...HOUSING,
-          bevel: times(edge.finder * finder.height, cameraHeight),
+          bevel: times(scaled<never>(edge.finder, finder.height), cameraHeight),
           at: eye,
           on: "tilt",
         }),
-        handleRod: rodBetween(barRadius, along(1), along(-handle.root), { ...CASTING, on: "tilt" }),
-        handleSleeve: rodBetween(sleeveRadius, along(1), along(sleeveFrom), {
-          matter: "rubber",
-          bore: barRadius,
+        handleRod: {
+          ...CASTING,
+          ...strutBetween(along(1), along(scaled<never>(-1, handle.root)), barRadius),
           on: "tilt",
-        }),
+        },
       },
       PROP_DETAILS.productionGear,
     ),
+    components: {
+      ...legs,
+      handleSleeve: {
+        part: {
+          draw: {
+            family: "panHandle",
+            units: { fall: "m", run: "m", length: "m", radius: "m", bore: "m" },
+            laws: { length: { type: "distance", offsets: ["fall", "run"] } },
+          },
+          bindings: { fall, run: size.handleLength, radius: times(scaled<never>(0.5, handle.sleeve), column), bore: barRadius },
+          part: {
+            ...pieceLeaf(sleeve.handleSleeve!, kg !== undefined),
+            ports: {
+              base: {
+                // Camera up in the sleeve's frame. Its +Y runs up the rod to the camera.
+                frame: {
+                  type: "facing",
+                  xyz: [0, 0, 0],
+                  out: [0, { dimension: "fall" }, times(-1, { dimension: "run" })],
+                },
+                accepts: "both",
+              },
+            },
+          },
+        },
+        on: "tilt",
+        at: along(scaled<never>(0.5, sum<never>(1, sleeveFrom))),
+        sites: { panGrip: "panGrip" },
+      },
+    },
     moves: {
-      ...legs.moves,
       pan: {
         type: "hinge",
         range: [times(-1, size.panTravel), size.panTravel],
@@ -219,28 +258,12 @@ export function declareCameraRigPart(
       },
     },
     sites: {
-      ...legs.sites,
-      panGrip: {
-        at: along((1 + sleeveFrom) / 2),
-        // Its axis runs up the handle to the camera, and the palm comes from above.
-        turn: [times(-1, sine2!), times(-1, cosine2!), sine2!, cosine2!],
-        surface: {
-          type: "span",
-          length: times(
-            1 - sleeveFrom,
-            root(plus(times(fall, fall), times(size.handleLength, size.handleLength))),
-          ),
-          radius: sleeveRadius,
-        },
-        matter: "rubber",
-        on: "tilt",
-      },
       // The tab on the ring's top leaves the hand one turn: from below.
       focusGrip: bodyGrip(
         ring,
         "z-y",
         times(lens.ringLength, lensLength),
-        times(lens.ringWidth / 2, lensDiameter),
+        times(scaled<never>(0.5, lens.ringWidth), lensDiameter),
         { matter: "plastic", on: "focusRing" },
       ),
       viewfinder: {

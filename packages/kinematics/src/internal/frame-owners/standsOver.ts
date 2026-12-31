@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { groupPieces } from "../piece-joining/groupPieces";
 import { isStill } from "../staged-motion/isStill";
 import { borneBodies } from "./borneBodies";
 
@@ -22,13 +23,14 @@ export function standsOver(
   named: Iterable<number>,
   { start, end }: IAutoMovieMotionInterval,
 ): boolean {
-  return [...borneBodies(staging, pieces, named)].every((
+  const groups = groupPieces(pieces);
+  return [...borneBodies(staging, groups, named)].every((
     body: number,
   ): boolean => {
-    const [own, other]: readonly IAutoMovieResolvedPieces[] = pieces.filter((
+    const [own, other]: readonly IAutoMovieResolvedPieces[] = (groups.get(body) ?? []).filter((
       one,
     ) =>
-      one.body === body && one.interval.start < end && start < one.interval.end);
+      one.interval.start < end && start < one.interval.end);
     if (
       own === undefined || other !== undefined || start < own.interval.start || own.interval.end < end
     )
@@ -41,12 +43,19 @@ export function standsOver(
 
   /** Whether the pieces of a curve that reach into the interval all have one value. */
   function isLevel(
-    { times, coefficients, repeats, width }: IAutoMovieStagedCurve,
+    { times, coefficients, repeats, width, terminal }: IAutoMovieStagedCurve,
   ): boolean {
     if (repeats !== undefined) return false;
+    // The query reads the right side at start and the left side at end.
+    // A shorter curve can already have entered its final hold between them.
+    const finish = times[times.length - 1]!;
+    if (start >= finish) return true;
     let [first, last]: [number, number] = [0, times.length - 1];
     while (first < last && times[first + 1]! <= start) ++first;
     while (first < last && end <= times[last - 1]!) --last;
+    if (terminal && finish < end)
+      for (let c = 0; c < width; ++c)
+        if (terminal[c] !== coefficients[4 * (first * width + c)]) return false;
     return isStill(
       coefficients.subarray(4 * width * first, 4 * width * last),
       width,

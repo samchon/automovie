@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import type { AutoMovieArchetypeBarHospitality } from "../models/props/household/AutoMovieArchetypeBarHospitality";
 
 /**
  * A shaker, its cap, a machine and a tamper. The sizes are estimates that an

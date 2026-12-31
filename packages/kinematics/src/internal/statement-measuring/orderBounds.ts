@@ -16,7 +16,7 @@ export function orderBounds(
   findings: StagedFinding[],
 ): IAskedRange {
   const { least, most, leastRate } = asked;
-  if (!(least > most)) return asked;
+  if (least <= most) return asked;
   if (least - most > tolerance)
     findings.push(tellMeasured(
       statement, "conflict", "A least value below the greatest one", `At this second at least ${least} and at most ${most} are asked, and no value is both. The least one is played.`,

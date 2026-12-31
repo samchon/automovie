@@ -38,13 +38,13 @@ const METAL: IAutoMovieGarmentSolid.Material = {
  */
 export const GARMENT_FASTENERS = {
   /** 18L (~11 mm) shirt button; thickness and finish estimated. */
-  shirtButton: garmentButton({ width: 0.011, thickness: 0.0025, density: 1300 }, PLASTIC),
+  shirtButton: garmentButton({ radius: 0.0055, offset: 0.00125, thickness: 0.0025, density: 1300 }, PLASTIC),
 
   /** 32L (~20 mm) coat button; thickness and finish estimated. */
-  coatButton: garmentButton({ width: 0.02, thickness: 0.004, density: 1300 }, PLASTIC),
+  coatButton: garmentButton({ radius: 0.01, offset: 0.002, thickness: 0.004, density: 1300 }, PLASTIC),
 
   /** 27L (~17 mm) metal trouser tack button; thickness and finish estimated. */
-  trouserButton: garmentButton({ width: 0.017, thickness: 0.003, density: 7000 }, METAL),
+  trouserButton: garmentButton({ radius: 0.0085, offset: 0.0015, thickness: 0.003, density: 7000 }, METAL),
 
   /**
    * Zipper slider with pull tab, 30 mm long along the teeth, on both edges of a zipper.

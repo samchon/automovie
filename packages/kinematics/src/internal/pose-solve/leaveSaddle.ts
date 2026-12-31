@@ -1,7 +1,15 @@
-import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieSingularDecomposition,
+} from "@automovie/interface";
 
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { bodyOfLink } from "../frame-owners/bodyOfLink";
+import { massGroup } from "../frame-reading/massGroup";
+import { connectedCoordinates } from "../least-work/connectedCoordinates";
 import { lengthOf } from "../least-work/lengthOf";
 import { takeStaged } from "../staged-answers/takeStaged";
+import { framesOfAsk } from "../statement-measuring/framesOfAsk";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -410,26 +418,16 @@ function readBends(
 ): IBends | null {
   const { freedoms } = problem;
   const size: number = freedoms.length;
-  const slopeAt = (at: IPoseState): Float64Array | null => {
-    const slope: Float64Array = new Float64Array(size);
-    let found: number = 0;
-    visitRows(at, ({ change }, key): void => {
-      const share: number | undefined = shares.get(key);
-      if (share === undefined) return;
-      ++found;
-      change.forEach((one: number, unknown: number): void => {
-        slope[unknown] = slope[unknown]! + share * one;
-      });
-    });
-    return found === shares.size ? slope : null;
-  };
   const pulls = new Map<IPoseRow, number>();
+  const rowKeys = new Map<IPoseRow, string>();
   visitRows(state, (row, key) => {
     const share = shares.get(key);
-    if (share !== undefined) pulls.set(row, share);
+    if (share !== undefined) {
+      pulls.set(row, share);
+      rowKeys.set(row, key);
+    }
   });
-  const here: Float64Array | null = slopeAt(state);
-  if (here === null) return null;
+  if (pulls.size !== shares.size) return null;
 
   const { least, most } = state.box;
   const [fixed, open]: [number[], number[]] = [[], []];
@@ -437,19 +435,46 @@ function readBends(
     if (most[unknown]! >= 2 * APART || least[unknown]! <= -2 * APART)
       open.push(unknown);
     else fixed.push(unknown);
-  const exact = fixedBends(problem, state, pulls, steps);
-  if (exact !== null) return { matrix: exact, fixed };
-  const matrix: readonly Float64Array[] = Array.from(
-    { length: size },
-    () => new Float64Array(size),
-  );
+  const { matrix, numeric: numericPulls } = fixedBends(problem, state, pulls, steps);
+  if (numericPulls.size === 0) return { matrix, fixed };
+  const numericShares = new Map<string, number>();
+  for (const [row, share] of numericPulls) numericShares.set(rowKeys.get(row)!, share);
+
+  const activeMask: Uint8Array | null = activePullUnknowns(problem, numericPulls);
+  const activeOpen: readonly number[] =
+    activeMask === null
+      ? open
+      : open.filter((unknown) => activeMask[unknown] === 1);
+  if (activeOpen.length === 0) return { matrix, fixed };
+
+  const here: Float64Array = new Float64Array(size);
+  for (const [row, share] of numericPulls) {
+    const { change } = row;
+    for (let unknown: number = 0; unknown < size; ++unknown) {
+      const one: number = change[unknown]!;
+      if (one !== 0) here[unknown] = here[unknown]! + share * one;
+    }
+  }
+  const slopeAt = (at: IPoseState): Float64Array | null => {
+    const slope: Float64Array = new Float64Array(size);
+    let found: number = 0;
+    visitRows(at, ({ change }, key): void => {
+      const share: number | undefined = numericShares.get(key);
+      if (share === undefined) return;
+      ++found;
+      change.forEach((one: number, unknown: number): void => {
+        slope[unknown] = slope[unknown]! + share * one;
+      });
+    });
+    return found === numericShares.size ? slope : null;
+  };
   const unitOf = (unknown: number): Float64Array => {
     const unit: Float64Array = new Float64Array(size);
     unit[unknown] = 1;
     return unit;
   };
 
-  const partial = pullSlope(problem, pulls);
+  const partial = pullSlope(problem, numericPulls);
   const readAt = (step: Float64Array): Float64Array | null => {
     const pose = movePose(problem, state.pose, step);
     return partial === null
@@ -477,7 +502,13 @@ function readBends(
         _,
         unknown,
       ) =>
-        (most[unknown]! < APART ? -APART : least[unknown]! > -APART ? APART : 0)));
+        (activeMask !== null && activeMask[unknown] === 0
+          ? 0
+          : most[unknown]! < APART
+            ? -APART
+            : least[unknown]! > -APART
+              ? APART
+              : 0)));
     const from: Float64Array | null = side === 0 ? inside!.slope : here;
     const beside: Float64Array | null = readAt(
       side === 0
@@ -491,42 +522,61 @@ function readBends(
   };
 
   const free = listFree([...held, ...fixed.map(unitOf)], size, FREE);
-  if (free.length < open.length) {
+  const activeFree: readonly (readonly number[] | Float64Array)[] =
+    activeMask === null
+      ? free
+      : orthonormalActive(free, activeOpen, size, FREE);
+  if (activeFree.length === 0) return { matrix, fixed };
+  if (activeFree.length < activeOpen.length) {
     const bends: Float64Array[] = [];
-    for (const way of free) {
+    for (const way of activeFree) {
       const bend: Float64Array | null = bendAlong(way);
       if (bend === null) return null;
       bends.push(bend);
     }
     // Two ways are told twice, which cancels what the order of two turns of a root leaves.
-    const between = (one: number, other: number): number => bends[one]!.reduce(
-      (sum: number, bend: number, unknown: number): number =>
-        sum + (bend * free[other]![unknown]! + bends[other]![unknown]! * free[one]![unknown]!) / 2, 0);
-    // Project one row at a time. Expanding an outer product for every
-    // pair of free directions would take fourth powers of the rig size.
-    const projected = new Float64Array(size);
-    for (let one = 0; one < free.length; ++one) {
-      projected.fill(0);
-      for (let other = 0; other < free.length; ++other) {
-        const bend = between(one, other);
-        free[other]!.forEach((part, column) => {
-          projected[column]! += bend * part;
-        });
+    const between = (one: number, other: number): number => {
+      let sum: number = 0;
+      const bOne = bends[one]!;
+      const bOther = bends[other]!;
+      const fOne = activeFree[one]!;
+      const fOther = activeFree[other]!;
+      for (let i: number = 0; i < activeOpen.length; ++i) {
+        const u: number = activeOpen[i]!;
+        sum += (bOne[u]! * fOther[u]! + bOther[u]! * fOne[u]!) / 2;
       }
-      free[one]!.forEach((part, unknown) => {
-        if (part === 0) return;
+      return sum;
+    };
+    // Project one row at a time within the active subspace.
+    const projected = new Float64Array(size);
+    for (let one = 0; one < activeFree.length; ++one) {
+      projected.fill(0);
+      for (let other = 0; other < activeFree.length; ++other) {
+        const bend = between(one, other);
+        const fOther = activeFree[other]!;
+        for (let i: number = 0; i < activeOpen.length; ++i) {
+          const col: number = activeOpen[i]!;
+          projected[col]! += bend * fOther[col]!;
+        }
+      }
+      const fOne = activeFree[one]!;
+      for (let i: number = 0; i < activeOpen.length; ++i) {
+        const unknown: number = activeOpen[i]!;
+        const part: number = fOne[unknown]!;
+        if (part === 0) continue;
         const row = matrix[unknown]!;
-        projected.forEach((value, column) => {
-          row[column]! += part * value;
-        });
-      });
+        for (let j: number = 0; j < activeOpen.length; ++j) {
+          const col: number = activeOpen[j]!;
+          row[col]! += part * projected[col]!;
+        }
+      }
     }
     return { matrix, fixed };
   }
-  for (const unknown of open) {
+  for (const unknown of activeOpen) {
     const bend: Float64Array | null = bendAlong(unitOf(unknown));
     if (bend === null) return null;
-    for (const other of open) {
+    for (const other of activeOpen) {
       // Both open directions contribute to the same symmetric entry.
       const part: number = bend[other]! / 2;
       matrix[unknown]![other] = matrix[unknown]![other]! + part;
@@ -534,4 +584,174 @@ function readBends(
     }
   }
   return { matrix, fixed };
+}
+
+/**
+ * Mark every unknown that structurally can affect any row in `pulls`, or `null` when a row's
+ * dependency cannot be bounded to a subset of unknowns.
+ */
+function activePullUnknowns(
+  { freedoms, bodies, bodyIndex, ground, props }: IPoseProblem,
+  pulls: ReadonlyMap<IPoseRow, number>,
+): Uint8Array | null {
+  const mask = new Uint8Array(freedoms.length);
+  const byBody: ReadonlyMap<number, IPoseProblem.IBody> =
+    bodyIndex ?? new Map(bodies.map((one) => [one.body, one]));
+  const markBody = (body: number): void => {
+    const own = byBody.get(body);
+    if (own === undefined) return;
+    if (own.root) {
+      for (let i: number = 0; i < 6; ++i) mask[own.first + i] = 1;
+    }
+    for (let c: number = 0; c < own.columns.length; ++c) {
+      const u: number = own.columns[c]!;
+      if (u >= 0) mask[u] = 1;
+    }
+  };
+  const markCoupled = (own: IPoseProblem.IBody, seed: ReadonlySet<number>): void => {
+    if (seed.size === 0 || own.rig.couplings.length === 0) return;
+    for (const c of connectedCoordinates(own.rig, seed)) {
+      const u: number = own.columns[c]!;
+      if (u >= 0) mask[u] = 1;
+    }
+  };
+  const markLinkAncestors = (body: number, link: number): void => {
+    if (body < 0) return;
+    const own = byBody.get(body);
+    if (own === undefined) return;
+    if (own.root) {
+      for (let i: number = 0; i < 6; ++i) mask[own.first + i] = 1;
+    }
+    let coupled: Set<number> | undefined;
+    for (let at: number = link; at > 0; at = own.rig.links[at]!.parent) {
+      const { first, count } = own.rig.links[at]!;
+      for (let offset: number = 0; offset < count; ++offset) {
+        const coord: number = first + offset;
+        const u: number = own.columns[coord]!;
+        if (u >= 0) mask[u] = 1;
+        if (own.rig.coordinates[coord]!.by !== null)
+          (coupled ??= new Set()).add(coord);
+      }
+    }
+    if (coupled !== undefined) markCoupled(own, coupled);
+  };
+  const markFrame = (frame: IAutoMovieResolvedFrame): void => {
+    if (frame.type === "fixed") {
+      markLinkAncestors(frame.body, frame.link);
+      return;
+    }
+    if (frame.type === "loose") {
+      markBody(frame.body);
+      return;
+    }
+    if (
+      frame.rule.type === "held" ||
+      frame.rule.type === "delayed" ||
+      frame.rule.type === "base"
+    )
+      return;
+    if (frame.rule.type === "mass") {
+      for (const body of frame.bodies) markBody(body);
+      for (const body of massGroup(ground.placing.relations, frame.bodies))
+        markBody(body);
+      return;
+    }
+    for (const sub of frame.of) markFrame(sub);
+    for (const body of bodiesOfFrame(frame)) markBody(body);
+  };
+  for (const [row, share] of pulls) {
+    if (share === 0) continue;
+    if (row.pair >= 0) {
+      const solids = props.solids;
+      const entry = solids?.pairs[row.pair];
+      if (!solids || !entry) return null;
+      const bodyA: number = bodyOfLink(solids.first, entry.pair.a);
+      const bodyB: number = bodyOfLink(solids.first, entry.pair.b);
+      if (bodyA >= 0 && solids.first[bodyA]! >= 0)
+        markLinkAncestors(bodyA, entry.pair.a - solids.first[bodyA]!);
+      if (bodyB >= 0 && solids.first[bodyB]! >= 0)
+        markLinkAncestors(bodyB, entry.pair.b - solids.first[bodyB]!);
+      continue;
+    }
+    if (!row.ask || row.implied || row.limit !== null) return null;
+    const { ask } = row;
+    const markUse = (body: number, coordinates: readonly number[] | Int32Array): void => {
+      const own = byBody.get(body);
+      if (own === undefined) return;
+      const seed: Set<number> = new Set();
+      for (let i: number = 0; i < coordinates.length; ++i) {
+        const coord: number = coordinates[i]!;
+        const u: number = own.columns[coord]!;
+        if (u >= 0) mask[u] = 1;
+        if (own.rig.couplings.length > 0) seed.add(coord);
+      }
+      if (seed.size > 0) markCoupled(own, seed);
+    };
+    if (ask.type === "values") {
+      for (const { use } of ask.values) markUse(use.body, use.coordinates);
+      continue;
+    }
+    if (ask.type === "comfort") {
+      markUse(ask.body, ask.uses.map(({ coordinate }) => coordinate));
+      continue;
+    }
+    if (ask.type === "tie" || ask.type === "solids") return null;
+    if (ask.type === "measure" && ask.reader.type === "coordinate") {
+      markUse(ask.reader.use.body, ask.reader.use.coordinates);
+      continue;
+    }
+    for (const frame of framesOfAsk(ask)) markFrame(frame);
+  }
+  return mask;
+}
+
+/** Orthonormal basis of the projections of `free` onto `activeOpen`, supported only on `activeOpen`. */
+function orthonormalActive(
+  free: readonly (readonly number[])[],
+  activeOpen: readonly number[],
+  size: number,
+  rounding: number,
+): readonly Float64Array[] {
+  const basis: Float64Array[] = [];
+  for (let i: number = 0; i < free.length && basis.length < activeOpen.length; ++i) {
+    const source = free[i]!;
+    const vec = new Float64Array(size);
+    let norm2: number = 0;
+    for (let k: number = 0; k < activeOpen.length; ++k) {
+      const u: number = activeOpen[k]!;
+      const v: number = source[u]!;
+      vec[u] = v;
+      norm2 += v * v;
+    }
+    if (norm2 <= rounding * rounding) continue;
+    // Two-pass modified Gram-Schmidt keeps orthogonality accurate near rounding.
+    for (let pass: number = 0; pass < 2; ++pass) {
+      for (let b: number = 0; b < basis.length; ++b) {
+        const prev = basis[b]!;
+        let dot: number = 0;
+        for (let k: number = 0; k < activeOpen.length; ++k) {
+          const u: number = activeOpen[k]!;
+          dot += vec[u]! * prev[u]!;
+        }
+        if (dot === 0) continue;
+        for (let k: number = 0; k < activeOpen.length; ++k) {
+          const u: number = activeOpen[k]!;
+          vec[u] = vec[u]! - dot * prev[u]!;
+        }
+      }
+    }
+    let rem2: number = 0;
+    for (let k: number = 0; k < activeOpen.length; ++k) {
+      const u: number = activeOpen[k]!;
+      rem2 += vec[u]! * vec[u]!;
+    }
+    if (rem2 <= rounding * rounding) continue;
+    const inv: number = 1 / Math.sqrt(rem2);
+    for (let k: number = 0; k < activeOpen.length; ++k) {
+      const u: number = activeOpen[k]!;
+      vec[u] = vec[u]! * inv;
+    }
+    basis.push(vec);
+  }
+  return basis;
 }

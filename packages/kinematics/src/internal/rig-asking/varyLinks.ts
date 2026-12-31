@@ -2,7 +2,6 @@ import type { IAutoMovieRigJoint } from "@automovie/interface";
 
 import type { ICoordinateSpread } from "./ICoordinateSpread";
 import type { IRigBox } from "./IRigBox";
-import { spreadCoordinates } from "./spreadCoordinates";
 
 const RADIAN: number = Math.PI / 180;
 
@@ -16,16 +15,10 @@ const RADIAN: number = Math.PI / 180;
  */
 export function varyLinks(
   box: IRigBox,
-  from: Float64Array,
-  to: Float64Array,
+  { low, high, way }: ICoordinateSpread,
   out: Float64Array,
 ): void {
   const { rig, coordinates } = box;
-  const { low, high, way }: ICoordinateSpread = spreadCoordinates(
-    box,
-    from,
-    to,
-  );
   out.fill(0);
   for (const coordinate of coordinates.counted) {
     const { link, unit } = rig.coordinates[coordinate]!;

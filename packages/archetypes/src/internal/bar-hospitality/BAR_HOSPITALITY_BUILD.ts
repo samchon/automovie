@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import type { AutoMovieArchetypeBarHospitality } from "../models/props/household/AutoMovieArchetypeBarHospitality";
 
 const TAMPER: AutoMovieArchetypeBarHospitality.ITamperBuild = {
   tamperFace: 0.25,

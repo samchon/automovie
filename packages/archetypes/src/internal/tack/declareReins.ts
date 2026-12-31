@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { sum } from "../authored-measures/sum";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { HARNESS_ENDS } from "./HARNESS_ENDS";
@@ -31,7 +32,7 @@ export function declareReins(
     /** The bit's ring beside the mouth on this side. */
     const bit = bitted
       ? { part: HARNESS_ENDS.bit[side] }
-      : placeTackMouth(d, sign * ring * d.withersHeight);
+      : placeTackMouth(d, MEASURE.times(sign, MEASURE.times(ring, d.withersHeight)));
     const out = { x: 0, y: 1, z: 0 };
     return {
       side,
@@ -41,9 +42,9 @@ export function declareReins(
       hand: {
         // Short of the plane of the shoulder joints.
         ...placeTackBack({
-          x: sign * apart,
+          x: MEASURE.times(sign, apart),
           y: rise,
-          z: d.saddleBehind - short,
+          z: MEASURE.less(d.saddleBehind, short),
         }),
         facing: { out, along: { to: bit } },
       },
@@ -67,7 +68,7 @@ export function declareReins(
           lines: [
             {
               id: `rein-${side}`,
-              from: { part: null, contact: `${side}Rein`, overhang: grip / 2 },
+              from: { part: null, contact: `${side}Rein`, overhang: MEASURE.times(0.5, grip) },
               to: bit,
               // The neck strut's own Y runs from the shoulder to the poll.
               // Wrap the line's centre, keeping its inside edge on the coat.
@@ -76,13 +77,13 @@ export function declareReins(
                 round: {
                   axis: { x: 0, y: 1, z: 0 },
                   side: { x: sign, y: 0, z: 0 },
-                  radius: sum(measureQuadruped(d.body.neck.radius, d.withersHeight), diameter / 2),
+                  radius: sum(measureQuadruped(d.body.neck.radius, d.withersHeight), MEASURE.times(0.5, diameter)),
                   clearance: 0,
                 },
               }],
               // The held run stays taut. The run down to the bit can sag.
               ...(length === undefined ? {} : { length, hangs: [1] }),
-              radius: diameter / 2,
+              radius: MEASURE.times(0.5, diameter),
               color,
               share: 0,
             },

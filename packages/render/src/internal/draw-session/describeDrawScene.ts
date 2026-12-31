@@ -1,8 +1,11 @@
+import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieCaptureInstant,
   IAutoMovieCaptureSubject,
+  IAutoMovieCompilerFilm,
   IAutoMovieInspectionDrawable,
   IAutoMovieMark,
+  IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -77,6 +80,42 @@ export function describeDrawScene(
     (mark: IAutoMovieMark): string => mark.kind,
   );
 
+  let schedule: IAutoMovieCompilerFilm.ISchedule | undefined;
+  let scheduleFindings: IAutoMovieCaptureSubject["scheduleFindings"];
+  if (scene.production !== undefined) {
+    const result = productionSchedule(scene.production);
+    const rawSchedule: IAutoMovieCompilerFilm.ISchedule = result.value;
+    scheduleFindings = result.warnings;
+    // Film accounts for playback. The subject still owns construction,
+    // placement and inspection, whose inputs are absent from the schedule.
+    schedule =
+      rawSchedule.frameDependencies === undefined
+        ? rawSchedule
+        : {
+            ...rawSchedule,
+            frameDependencies: rawSchedule.frameDependencies.map((span) => ({
+              ...span,
+              complete: false,
+              identity: null,
+              files: [],
+            })),
+          };
+  }
+
+  const soundSourcePreparation:
+    | IAutoMovieMixFilmSound.ISourcePreparation
+    | undefined =
+    scene.production !== undefined &&
+    scene.sound !== undefined &&
+    schedule !== undefined
+      ? AutoMovieFilmSound.prepareSoundSources({
+          sound: scene.sound,
+          production: scene.production,
+          frameRate: schedule.rate,
+          totalFrames: schedule.frames.length,
+        })
+      : undefined;
+
   const subject: IAutoMovieCaptureSubject = {
     name,
     durationSeconds: scene.durationSeconds,
@@ -90,7 +129,11 @@ export function describeDrawScene(
       : scene.soundEvents === undefined
         ? {}
         : { soundEvents: scene.soundEvents() }),
-    ...(scene.production === undefined ? {} : { schedule: productionSchedule(scene.production) }),
+    ...(soundSourcePreparation === undefined
+      ? {}
+      : { soundSourcePreparation }),
+    ...(schedule === undefined ? {} : { schedule }),
+    ...(scheduleFindings?.length && { scheduleFindings }),
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
     views: [...new Set<string>([
       ...Object.keys(scene.views ?? {}),

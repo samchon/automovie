@@ -1,12 +1,21 @@
 ---
 name: construction
-description: Declares object and animal families and the spaces of an action for the compiler to build.
+description: Defines reusable primitives, templates and the limits of a declaration.
 ---
 
 # Parametric construction
 
 | Task | Read |
 | --- | --- |
-| Decide what a declaration may hold or report a missing capability | [Declarations](principle.md) |
-| Compose a family, define its dimensions, contact sites or spaces, or place its files | [Write a family](family.md) |
-| Choose low or high detail for a model | [Visual detail](family.md#visual-detail) |
+| Decide what belongs in a declaration | [Declarations](principle.md) |
+| Handle invalid inputs | [Faulty values](principle.md#faulty-values) |
+| Request a general compiler capability | [Missing capabilities](principle.md#missing-capabilities) |
+| Replace a public declaration | [Replace a declaration](principle.md#replace-a-declaration) |
+| Choose a primitive or template | [Primitives and templates](composition.md) |
+| Accept a caller's part | [Slots](slots.md) |
+| Define parameters, measures and conditional parts | [Parameters and measures](family.md) |
+| Connect parts and repeat them | [Assemblies](assembly.md) |
+| Specify mass and material properties | [Physical inputs](materials.md) |
+| Choose low or high detail | [Visual detail](detail.md) |
+| Name and orient sites and mirrored pairs | [Contact sites](sites.md) |
+| Place declarations and their helpers | [Package files](files.md) |

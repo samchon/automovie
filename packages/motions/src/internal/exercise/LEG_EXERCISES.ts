@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
+import { ZERO } from "../statement/ZERO";
 import { sum } from "../statement/sum";
 import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
@@ -20,7 +21,7 @@ type IPose = IExerciseCourse.IPose;
 /**
  * Exercises without a weight in which the legs step, jump or lower the body, and quiet stands.
  *
- * All lengths, degrees and seconds are chosen. Three repetitions are usual, and two of a skip.
+ * All lengths, degrees and seconds are chosen.
  */
 export const LEG_EXERCISES = {
   quarterSquat: (p) => squat(p, { y: -0.108, z: -0.108 }, -0.022),
@@ -61,7 +62,7 @@ function squat(p: IBody, hips: sized.IPlace, chest: number): IExerciseCourse {
       balanced: [{ from: "begin", to: null }],
     },
     rests: p.feet(),
-    set: p.set(p.same(3), () => ({
+    set: p.set(p.same, () => ({
       positions: [
         { ...low, name: "bottom", arrives: 1.5 },
         { ...low, name: "held", arrives: 0.2 },
@@ -76,7 +77,7 @@ function squat(p: IBody, hips: sized.IPlace, chest: number): IExerciseCourse {
 function lunge(p: IBody, twists: boolean): IExerciseCourse {
   return {
     goes: { positions: [], balanced: [{ from: "begin", to: "still" }] }, rests: p.feet(),
-    set: p.set(p.turns(3, p.sequence([p.side, p.other, p.side])), (side) => {
+    set: p.set(p.turns, (side) => {
       const rear: AutoMovieBodySide = otherOf(side);
       const over: IPose = { hips: null, bears: { [`${rear}Sole`]: 1 }, arms: HANGING };
       const swing: IPose = { hips: null, bears: { [`${rear}ToePads`]: 1 }, arms: HANGING, feet: [p.footRaised(side, p.legs({ y: 0.065, z: HALFWAY }))] };
@@ -98,6 +99,7 @@ function lunge(p: IBody, twists: boolean): IExerciseCourse {
 
 /** One step ahead, and then the hips go down and up between feet that stay. */
 function splitSquat(p: IBody): IExerciseCourse {
+  const low = deep(p);
   const over: IPose = {
     hips: null,
     bears: { [`${p.other}Sole`]: 1 },
@@ -136,10 +138,10 @@ function splitSquat(p: IBody): IExerciseCourse {
         { from: "apart", to: SET_END },
       ],
     },
-    set: p.set(p.same(3), () => ({
+    set: p.set(p.same, () => ({
       positions: [
-        { ...deep(p), name: "bottom", arrives: 1.5 },
-        { ...deep(p), name: "held", arrives: 0.2 },
+        { ...low, name: "bottom", arrives: 1.5 },
+        { ...low, name: "held", arrives: 0.2 },
         { ...high, name: "top", arrives: 1.2 },
         { ...high, name: "rest", arrives: 0.3 },
       ],
@@ -174,7 +176,7 @@ function marching(p: IBody, bent: limbsBent.IDegrees): IExerciseCourse {
       balanced: [{ from: "begin", to: "load" }],
     },
     rests: p.feet(),
-    set: p.set(p.sequence([p.side, p.other, p.side]), (leg) => ({
+    set: p.set(p.pairs, (leg) => ({
       positions: [
         {
           ...over(leg),
@@ -209,8 +211,16 @@ function marching(p: IBody, bent: limbsBent.IDegrees): IExerciseCourse {
  */
 function skip(p: IBody): IExerciseCourse {
   return {
-    goes: { positions: [], balanced: [{ from: SET_END, to: null }] }, rests: p.feet(),
-    set: p.set(p.pairs(1), (side) => {
+    goes: { positions: [], balanced: [{ from: SET_END, to: null }] },
+    // Rock over the width of the pad. Pitch and yaw in one rotation vector would tip that edge onto a corner.
+    rests: p.feet().map((rest): IExerciseCourse.IRest => rest.part.endsWith("ToePads") ? {
+      ...rest,
+      on: (span, lay) => {
+        const contact = rest.on(span, lay);
+        return { ...contact, hold: { ...contact.hold, turnY: ZERO, turnZ: ZERO } };
+      },
+    } : rest),
+    set: p.set(p.pairs, (side) => {
       const bears: AutoMovieBodySide = otherOf(side);
       // The raised leg keeps its bend against the hips, and so flies with them.
       const hop: Pick<IPose, "arms" | "hands" | "bends"> = {
@@ -218,10 +228,12 @@ function skip(p: IBody): IExerciseCourse {
       };
       /** So many legs higher, over the toes that bear. */
       const over = (rises: number): Pick<IPose, "hips" | "bears"> => ({ hips: p.risen(rises), bears: { [`${bears}ToePads`]: 1 } });
+      // Meet the floor on the same high toes, then sink as the heel comes down.
+      const high = over(0.043);
       return {
         positions: [
-          { ...over(-0.064), ...hop, name: "loaded", arrives: 0.25 }, { ...over(0.043), ...hop, name: "takeoff", arrives: 0.13 },
-          { hips: null, ...hop, name: "apex", arrives: 0.095 }, { hips: null, ...hop, name: "landed", arrives: 0.095 },
+          { ...over(-0.064), ...hop, name: "loaded", arrives: 0.25 }, { ...high, ...hop, name: "takeoff", arrives: 0.13 },
+          { hips: null, ...hop, name: "apex", arrives: 0.095 }, { ...high, ...hop, name: "landed", arrives: 0.095 },
           { ...over(-0.053), ...hop, name: "absorbed", arrives: 0.13 }, { ...STANDS, hands: p.armed([10, 60]), name: "down", arrives: 0.2 },
         ],
         lifts: [
@@ -258,7 +270,7 @@ function jumpingJack(p: IBody): IExerciseCourse {
   return {
     goes: { positions: [], balanced: [{ from: SET_END, to: null }] },
     rests: p.feet(),
-    set: p.set(p.same(3), () => ({
+    set: p.set(p.same, () => ({
       positions: [
         {
           hips: p.legs({ y: -0.075 }),

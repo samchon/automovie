@@ -5,17 +5,17 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
-import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
-import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
-import { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
-import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
-import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
-import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import { AutoMovieArchetypeDog } from "../../internal/models/animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeHorse } from "../../internal/models/animals/equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeInstrumentAccessory } from "../../internal/models/music/AutoMovieArchetypeInstrumentAccessory";
+import { AutoMovieArchetypeMicrophone } from "../../internal/models/music/AutoMovieArchetypeMicrophone";
+import { AutoMovieArchetypeBag } from "../../internal/models/props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeDiveMask } from "../../internal/models/props/equipment/AutoMovieArchetypeDiveMask";
+import { AutoMovieArchetypeFaceMask } from "../../internal/models/props/equipment/AutoMovieArchetypeFaceMask";
+import { AutoMovieArchetypeNecktie } from "../../internal/models/props/equipment/AutoMovieArchetypeNecktie";
+import { AutoMovieArchetypeNecklace } from "../../internal/models/props/equipment/AutoMovieArchetypeNecklace";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
 const MATTER: IAutoMovieModelLine.IMatter = {
   stretch: null,
@@ -147,7 +147,7 @@ describe("limp cords", () => {
       assert.deepEqual(cords(create()), {});
       const limp = create(MATTER);
       assert.deepEqual(cords(limp), held);
-      assert.ok(compiler.model.compile(limp).success);
+      assert.ok(archetypeFamilyCompiler.model.compile(limp).success);
       // Every place that holds a cord is one of the model's own.
       const sites = new Set(limp.sites?.map(({ id }) => id));
       for (const id of Object.values(held).flat()) assert.ok(sites.has(id), id);

@@ -21,6 +21,7 @@ export function placeRound(
   { flat, round }: Pick<IRollingPair, "flat" | "round">,
   second: number,
   side: AutoMovieCompilerSide,
+  pieceIndex?: Parameters<typeof placeFixed>[6],
 ): IPlaceState | string {
   const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
   const around: IPlaceState | string = placeFixed(
@@ -30,6 +31,7 @@ export function placeRound(
     second,
     side,
     seen,
+    pieceIndex,
   );
   if (typeof around === "string") return around;
   const there: IPlaceState | string = placeFixed(
@@ -39,6 +41,7 @@ export function placeRound(
     second,
     side,
     seen,
+    pieceIndex,
   );
   return typeof there === "string" ? there : placeSeenFrom(around, there);
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { IFilmResult } from "./IFilmResult";
@@ -12,7 +13,7 @@ import type { IFilmResult } from "./IFilmResult";
 export function registerFilm<Input, Output>(
   registry: IAutoMovieCompilerRegistry,
   name: string,
-  service: (input: Input) => Output,
+  service: (input: Input, work?: IAutoMovieWorkObserver) => Output,
 ): (
   request: IAutoMovieCompilerRequest | IAutoMovieCompilerQueryContext,
   input: Input,
@@ -30,9 +31,14 @@ export function registerFilm<Input, Output>(
         key: IAutoMovieCompilerContentKey<Input>,
       ) => {
         try {
+          const work: IAutoMovieWorkObserver | undefined = context.work?.();
           return {
             success: true,
-            value: context.service(name, service, key.input),
+            value: context.service(
+              name,
+              work ? (input: Input) => service(input, work) : service,
+              key.input,
+            ),
           };
         } catch (error: unknown) {
           return {

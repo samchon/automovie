@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
+import type { AutoMovieArchetypeCamera } from "../models/props/instrument/AutoMovieArchetypeCamera";
 
 /**
  * What a published camera has otherwise than `CAMERA_BUILD`. Of the two read

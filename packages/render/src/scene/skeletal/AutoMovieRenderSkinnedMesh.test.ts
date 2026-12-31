@@ -107,12 +107,28 @@ test("shares one current skin pose between point, bounds and ray queries, follow
   assert(opposed !== null);
   assert.equal(admissions, 0);
   // The middle of the triangle goes twice its distance from the axis, and the mean
-  // of the two rotations is as long as the root of a half.
-  assert(nclose(opposed.radius, Math.SQRT2 + 4, 1e-4));
+  // of the two rotations is as long as the root of a half. The shader rounds by 840.78 steps of
+  // 2^-23 m, counted as below for the sphere at rest, which reaches 2 sqrt(2) m from the axis:
+  // 592.11 sqrt(2) = 837.37, and half of the reach of the posed sphere, sqrt(2) + 2.
+  const joined: number = Math.SQRT2 + 4 + (840.78 * (65 / 64)) / 8388608;
+  assert(nclose(opposed.radius, joined, 1e-4));
   for (let i: number = 0; i < positions.count; ++i)
     assert(opposed.containsPoint(mesh.getVertexPosition(i, new THREE.Vector3())));
   mesh.computeBoundingBox();
-  assert(nclose(mesh.boundingBox.min.y, -2 - (1 / 131072), 1e-6));
+  // The shader's roundings, counted by hand in steps of 2^-23 m. The farthest vertex rests 2 m from
+  // the axis. The mean of two rotations a half turn apart has the length b = sqrt(1/2). No joint
+  // shifts, and the bind is the identity, whose nine elements have the root of squares sqrt(3).
+  // - The rest place in the frame of the joints: 4.5 * 2 sqrt(3) = 15.59.
+  // - The direction of the blend: 25 of a rotation read from a matrix and 2 of the sum, over b, and
+  //   10 of the normalization: 48.18.
+  // - The dual part, which is cross(r, p) with |p| = 2: 2 * 48.18 + 15.59 + 3 sqrt(2) * 2 = 120.44.
+  // - The shift, twice a product of both: 2 * (2 * 48.18 + 120.44 + 2 sqrt(3)) = 440.55.
+  // - Eleven sums, in any order, of the rest place and the shift: 11 * (2 sqrt(3) + 4 sqrt(3)) = 114.32.
+  //   The products of the rest place: 1.5 * 2 sqrt(3) = 5.20.
+  // - The scale of the joints 6.5 * 2 and the way back to the mesh 5.5 sqrt(3) * 2: 32.05.
+  // - The place that the CPU keeps in binary32: 1.
+  // The sum is 593.11. One part in 64 more covers the products of errors.
+  assert(nclose(mesh.boundingBox.min.y, -2 - (593.11 * (65 / 64)) / 8388608, 1e-6));
 
   geometry.morphTargetsRelative = false;
   mesh.morphTargetInfluences![0] = 1;
@@ -122,9 +138,14 @@ test("shares one current skin pose between point, bounds and ray queries, follow
     (): boolean => true,
   );
   assert(exact !== null);
-  // The absolute target holds every vertex at one place.
+  // The absolute target holds every vertex at one place, so the sphere is the rounding alone. As
+  // above, with the target at 4 m, whose way of 4 + 2 m counts beside it, so 10 m from the axis:
+  // - The shift: 2 * (10 * 48.18 + 602.21 + 10 sqrt(3)) = 2202.73.
+  // - The way of the target, 6 m off by 120.37, with its turn: 3 * 120.37 + 205.96 * 6 = 1596.86.
+  // - Eighteen sums of 30 sqrt(3) + 6 sqrt(3) + 12 sqrt(2): 1427.84. The rest place: 25.98.
+  // - The scale and the way back of 16 m: 256.42. The place that the CPU keeps: 2.
   assert(vclose(exact.center, { x: 0, y: 0, z: 4 }, 1e-6));
-  assert(nclose(exact.radius, 0, 1e-4));
+  assert(nclose(exact.radius, (5511.82 * (65 / 64)) / 8388608, 1e-4));
   assert.equal(mesh.readBoundingSphere(refuse), null);
   geometry.morphTargetsRelative = true;
   mesh.morphTargetInfluences![0] = 0;
@@ -147,7 +168,7 @@ test("shares one current skin pose between point, bounds and ray queries, follow
   weights.setXYZW(1, 0.5, 0.5, 0, 0);
   weights.needsUpdate = true;
   const rejoined: number | undefined = mesh.readBoundingSphere(refuse)?.radius;
-  assert(rejoined !== undefined && nclose(rejoined, Math.SQRT2 + 4, 1e-4));
+  assert(rejoined !== undefined && nclose(rejoined, joined, 1e-4));
   assert.equal(admissions, 2);
   assert(vclose(second(mesh), { x: 0, y: -2, z: 0 }, 1e-6));
 

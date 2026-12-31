@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";

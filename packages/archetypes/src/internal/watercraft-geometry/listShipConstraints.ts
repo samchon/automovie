@@ -1,6 +1,8 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import type { IShipForm } from "./IShipForm";
 
 type Row = IAutoMovieModelConstraint<AutoMovieArchetypeScenicShip.Dimension>;
@@ -120,7 +122,7 @@ export function listShipConstraints(
     ...SHIP,
     {
       terms: { length: 0.5, helmAt: 1 },
-      minimum: stand.depth / 2,
+      minimum: scaled<never>(0.5, stand.depth),
       reason: "The helmsman stands on the deck.",
     },
     ...HELM[helm],
@@ -157,7 +159,7 @@ export function listShipConstraints(
  */
 function rowed(benches: number, aft: number): Row[] {
   // Benches beyond the first one, ahead of the boarding gap.
-  const beyond: number = Math.ceil(benches / 2) - 1;
+  const beyond = { function: "floor" as const, of: scaled<never>(0.5, difference<never>(benches, 1)) };
   return [
     {
       terms: {
@@ -173,7 +175,7 @@ function rowed(benches: number, aft: number): Row[] {
     },
     {
       terms: {
-        beam: (1 - aft) / 2,
+        beam: scaled<never>(0.5, difference<never>(1, aft)),
         railRadius: -1,
         oarInboard: -1,
         gripLength: 0.5,
@@ -196,7 +198,7 @@ function rowed(benches: number, aft: number): Row[] {
       terms: {
         straight: 0.5,
         benchFirst: -1,
-        benchPitch: -beyond,
+        benchPitch: scaled<never>(-1, beyond),
         benchDepth: -0.5,
         lockAft: -1,
       },

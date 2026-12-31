@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+
+/** Radius in metres for the 3/4 inch driving line used by both reins. */
+const LINE_RADIUS: number = 0.375 * AutoMovieArchetypeUnits.INCH;
 
 /**
  * Sizes of carts that a source gives by themselves, metres.
@@ -11,7 +14,8 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  */
 export const CART_READINGS = {
   grip: 0.13,
-  line: (3 / 4) * AutoMovieArchetypeUnits.INCH,
+  line: 2 * LINE_RADIUS,
+  lineRadius: LINE_RADIUS,
   lineLength: 14 * AutoMovieArchetypeUnits.FOOT,
   rickshawSeat: 21 * AutoMovieArchetypeUnits.INCH,
   rickshawFootboard: 23 * AutoMovieArchetypeUnits.INCH,

@@ -47,8 +47,9 @@ export function layAddition(
 ): LaidAddition | null {
   const { statement, addition: { law, on, ramp }, begin, end, given, scales, steps } = work;
   const each: number = steps === 0 ? 0 : tolerance / steps;
-  const most: number = scales.reduce(
-    (product, scale) => product * greatestSize(scale),
+  const scaleSizes: readonly number[] = scales.map(greatestSize);
+  const most: number = scaleSizes.reduce(
+    (product, scaleSize) => product * scaleSize,
     1,
   );
   if (most === 0) return null;
@@ -85,21 +86,36 @@ export function layAddition(
   const size: number = greatestSize(written);
   if (size === 0) return null;
   let scale: IAutoMovieStagedCurve = constantPieces(1, begin, end);
-  for (const one of scales) {
+  let greatest: number = 1;
+  for (let index: number = 0; index < scales.length; ++index) {
+    const one: IAutoMovieStagedCurve = scales[index]!;
+    if (
+      index === 0 &&
+      one.repeats === undefined &&
+      one.times[0] === begin &&
+      one.times[one.times.length - 1] === end
+    ) {
+      scale = one;
+      greatest = scaleSizes[0]!;
+      continue;
+    }
     const before: IAutoMovieStagedCurve = scale;
     const next: IAutoMovieStagedCurve | null = reach(
-      greatestSize(before) * greatestSize(one),
+      greatest * scaleSizes[index]!,
       each / size,
       (error) => multiplyPieces(before, one, error),
     );
     if (next === null) return null;
     scale = next;
+    if (index + 1 < scales.length) greatest = greatestSize(scale);
   }
+  let finalGreatest: number | undefined = scales.length <= 1 ? greatest : undefined;
   const laid: Map<number, IAutoMovieStagedCurve | null> = new Map();
   return (delay) => {
     const known: IAutoMovieStagedCurve | null | undefined = laid.get(delay);
     if (known !== undefined) return known;
-    const greatest: number = greatestSize(scale);
+    finalGreatest ??= greatestSize(scale);
+    const scaleBound: number = finalGreatest;
     const held: IAutoMovieStagedCurve = spanPieces(
       shiftPieces(written, delay),
       begin,
@@ -107,10 +123,10 @@ export function layAddition(
     );
     // An addition that grows from nothing also sets out gently where it is late. Half of the error serves that.
     const law: IAutoMovieStagedCurve = ramp > 0
-      ? leaveHeld(held, written.times[0]! + delay, each / 2 / greatest)
+      ? leaveHeld(held, written.times[0]! + delay, each / 2 / scaleBound)
       : held;
     const product: IAutoMovieStagedCurve | null = reach(
-      size * greatest,
+      size * scaleBound,
       law === held ? each : each / 2,
       (error) => multiplyPieces(law, scale, error),
     );
@@ -140,6 +156,8 @@ export function layAddition(
     return (error: number): ReturnType<typeof writeWave> => writeWave(
       shifted,
       given as IAutoMovieStagedCurve,
+      // The staged curve supplies both the value and its rate to the target.
+      error,
       error,
     );
   }

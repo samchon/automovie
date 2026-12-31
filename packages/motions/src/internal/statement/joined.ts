@@ -1,10 +1,12 @@
 import type {
   IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
   IAutoMovieStagingInterval,
   IAutoMovieStagingRelation,
 } from "@automovie/interface";
 
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
+import { approached } from "./approached";
 import { stated } from "./stated";
 
 /** Two frames that stay together for a time, with whatever else is stated about it. */
@@ -13,8 +15,9 @@ export function joined(
   interval: IAutoMovieStagingInterval,
   a: IAutoMovieFrameReference,
   b: IAutoMovieFrameReference,
-  { hold, begin, end, lead, load, friction, tolerance, closes, cord }: Omit<IAutoMovieMotionJoin, "a" | "b"> = {},
+  { hold, begin, end, lead, load, friction, tolerance, closes, cord, except }: Omit<IAutoMovieMotionJoin, "a" | "b"> = {},
   meet: "frames" | "surfaces" = "frames",
+  from?: IAutoMovieInstantReference,
 ): Omit<IAutoMovieStagingRelation, "location"> {
   return stated({
     type: "relation" as const,
@@ -24,7 +27,7 @@ export function joined(
     b,
     meet,
     hold,
-    begin,
+    begin: from === undefined ? begin : approached(begin, from),
     end,
     lead,
     load,
@@ -32,5 +35,6 @@ export function joined(
     tolerance,
     closes,
     cord,
+    except,
   });
 }

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { clone } from "../curve/engineCurveMath64/clone";
-import { mix } from "../curve/engineCurveMath64/mix";
+import { interpolateBernsteinRow } from "./interpolateBernsteinRow";
 
 /**
  * Split a nonempty vector polynomial at one parameter by De Casteljau's
@@ -14,28 +14,17 @@ export function splitBernsteinVector(
   c: readonly AutoMovieVector3Tuple[],
   t: number,
 ): [AutoMovieBernsteinPolynomial64, AutoMovieBernsteinPolynomial64] {
-  if (t === 0)
-    return [
-      c.map((): AutoMovieVector3Tuple => clone(c[0]!)),
-      c.map(clone),
-    ];
-  if (t === 1)
-    return [
-      c.map(clone),
-      c.map((): AutoMovieVector3Tuple => clone(c.at(-1)!)),
-    ];
-  let row: AutoMovieBernsteinPolynomial64 = c.map(clone);
-  const a: AutoMovieBernsteinPolynomial64 = [clone(row[0]!)],
-    b: AutoMovieBernsteinPolynomial64 = [clone(row.at(-1)!)];
-  while (row.length > 1) {
-    row = row
-      .slice(0, -1)
-      .map(
-        (p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-          mix(p, row[i + 1]!, t),
-      );
-    a.push(clone(row[0]!));
-    b.push(clone(row.at(-1)!));
+  const right: AutoMovieBernsteinPolynomial64 = c.map(clone);
+  if (t === 0 || t === 1) {
+    const end: AutoMovieVector3Tuple = t === 0 ? right[0]! : right.at(-1)!;
+    const constant: AutoMovieBernsteinPolynomial64 = right.map(() => clone(end));
+    return t === 0 ? [constant, right] : [right, constant];
   }
-  return [a, b.reverse()];
+  // Each reduction leaves the last active control in its final right-hand slot.
+  const left: AutoMovieBernsteinPolynomial64 = [clone(right[0]!)];
+  for (let n: number = right.length; n > 1; --n) {
+    interpolateBernsteinRow(right, n, t);
+    left.push(clone(right[0]!));
+  }
+  return [left, right];
 }

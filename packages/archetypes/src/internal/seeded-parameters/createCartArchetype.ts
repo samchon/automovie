@@ -1,15 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeShoppingTrolley } from "../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
+import { AutoMovieArchetypeWheelbarrow } from "../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
 import { createCarriageArchetype } from "../wheeled-carriages/createCarriageArchetype";
 import { createChariotArchetype } from "../wheeled-carriages/createChariotArchetype";
 import { createHorseCartArchetype } from "../wheeled-carriages/createHorseCartArchetype";
 import { createLimberArchetype } from "../wheeled-carriages/createLimberArchetype";
 import { createOwnCartArchetype } from "../wheeled-carriages/createOwnCartArchetype";
 import { createRickshawArchetype } from "../wheeled-carriages/createRickshawArchetype";
-import { createShoppingTrolleyArchetype } from "../wheeled-carriages/createShoppingTrolleyArchetype";
 import { createWagonArchetype } from "../wheeled-carriages/createWagonArchetype";
-import { createWheelbarrowArchetype } from "../wheeled-carriages/createWheelbarrowArchetype";
 
 /**
  * A wheeled load carrier, pushed by hand or drawn: a shopping trolley, a
@@ -28,9 +28,9 @@ export function createCartArchetype(
     case "own":
       return createOwnCartArchetype(params, seed);
     case "trolley":
-      return createShoppingTrolleyArchetype(params, seed);
+      return AutoMovieArchetypeShoppingTrolley.create(params, seed);
     case "wheelbarrow":
-      return createWheelbarrowArchetype(params, seed);
+      return AutoMovieArchetypeWheelbarrow.create(params, seed);
     case "cart":
       return createHorseCartArchetype(params, seed);
     case "rickshaw":

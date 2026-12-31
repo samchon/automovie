@@ -20,6 +20,22 @@ test("a last fraction of a millimetre at the radius limit can bring the neck wit
   assert.equal(fit.selected, 2);
 });
 
+test.each([-1, 1] as const)("a base pinned at %s still lets the neck meet its own tape", (end) => {
+  const body = { neckCircumference: 100 * Math.PI, neckBaseCircumference: 400 + end * 80 };
+  const sizes: number[] = [];
+  const fit = fitHumanNeckTapes((size) => {
+    sizes.push(size);
+    // Both linear responses share the same reference section.
+    const offset = size - 50;
+    return { size, wide: size + 10, end, girth: body.neckCircumference + 2 * Math.PI * offset, base: 400 + 4 * offset };
+  }, body, 50, [50 + end, 60 + end], 0.25, 12);
+  assert.deepEqual(sizes, [50 + end, 50]);
+  assert.equal(fit.stop, "stationary");
+  assert.equal(fit.selected, 2);
+  assert.equal(fit.drawn.girth, body.neckCircumference);
+  assert.equal(fit.drawn.base, 400);
+});
+
 test("a missing base cannot replace an earlier closed tape or supply a secant", () => {
   const wanted = { neckCircumference: 300, neckBaseCircumference: 360 };
   const radius: number = 300 / (2 * Math.PI);

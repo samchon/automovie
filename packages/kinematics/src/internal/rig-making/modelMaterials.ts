@@ -28,7 +28,8 @@ import { soleSphere } from "./soleSphere";
  * material `<part>#surface`.
  */
 export function modelMaterials(
-  source: Pick<IModelSource, "outcome" | "restitution" | "substances" | "yields">,
+  source: Pick<IModelSource, "outcome" | "restitution" | "substances" | "yields"> &
+    Partial<Pick<IModelSource, "statedRig" | "partSites">>,
   links: readonly IAutoMovieRigLink[],
   loose: readonly IAutoMovieRigLoose[],
   sites: readonly IAutoMovieRigSite[],
@@ -40,6 +41,16 @@ export function modelMaterials(
   for (const part of loose) if (part.type !== "joints") ids.add(part.material);
   for (const { material } of sites)
     if (material !== undefined) ids.add(material);
+  // A drawing can carry a contact without contributing a solid. Leave
+  // undeclared names for rig admission to report at the referring sites.
+  const { partSites } = source;
+  for (const { id, material } of source.statedRig?.sites ?? [])
+    if (
+      material !== undefined &&
+      (Object.hasOwn(source.substances, material) ||
+        (partSites && Object.hasOwn(partSites, id) && partSites[id]!.material === material))
+    )
+      ids.add(material);
   const pressed: ReadonlyMap<string, IAutoMovieRigMaterial.IPressed> = new Map(
     Object.entries(source.yields).flatMap(
       (

@@ -129,6 +129,51 @@ test("a gap that a joint crosses within its speed is strained where its accelera
   assert.deepEqual(prepare({ speed: 1080 })!.strained([left, bare]), []);
 });
 
+test("a speed cap cuts the distance a joint can gain under acceleration from rest to rest", () => {
+  const travel = prepare({ speed: 1, acceleration: 4 })!;
+  const uncapped = prepare({ acceleration: 4 })!;
+  for (const sign of [-1, 1]) {
+    const knots = [turned(0, 0), turned(1, 0.9 * sign)];
+    assert.deepEqual(travel.unreachable(knots), []);
+    assert.deepEqual(uncapped.strained(knots), []);
+    // Ramping up and down takes a quarter second each. With the 1 ms clock allowance
+    // the speed becomes 1.001 and the two ramps still cost 1.001² / (4 * 1.001²).
+    assert.deepEqual(travel.strained([turned(0, 0), turned(1, 0.7509 * sign)]), []);
+    assert.deepEqual(travel.strained(knots), [{ start: 0, end: 1 }]);
+    assert.deepEqual(travel.strained([turned(0, 0), turned(1, 0.7511 * sign)]), [{ start: 0, end: 1 }]);
+  }
+});
+
+test("a neighbour can press a joint by its tangent without exhausting the speed", () => {
+  const travel = prepare({ speed: 20, acceleration: 8 })!;
+  const trial = turned(0.5, 0);
+  const knot: ISolvedKnot = {
+    ...trial,
+    parts: [{
+      pose: trial.pose, rounds: 1, eased: false, stopped: "settled", limits: [],
+      answers: [{ statement: 0, pair: -1, part: "y", outcome: {
+        type: "nearest", remains: { value: 0.01, unit: "m" },
+        against: [{ type: "limit", body: "arm", part: "joint-1", field: "acceleration",
+          limit: { value: 8, unit: "deg/s2" } }],
+      } }],
+    }],
+  };
+  for (const sign of [-1, 1]) {
+    // Each neighbour lies one degree away. The one moving at two degrees
+    // per second reaches the trial without accelerating. The other needs 8.
+    const left = turned(0, -sign);
+    const right = turned(1, sign);
+    const coming = turned(1, sign);
+    coming.pose.bodies[0]!.rates![0] = 2 * sign;
+    const free = (second: number) => second === 0.5;
+    assert.deepEqual(travel.pressed([left, knot, right], free), [{ by: 0, run: [0.5] }, { by: 1, run: [0.5] }]);
+    assert.deepEqual(travel.pressed([left, knot, { ...right, before: coming.pose }], free), [{ by: 0, run: [0.5] }]);
+    left.pose.bodies[0]!.rates![0] = 2 * sign;
+    assert.deepEqual(travel.pressed([left, knot, right], free), [{ by: 1, run: [0.5] }]);
+    assert.deepEqual(travel.pressed([left, knot, right], () => false), []);
+  }
+});
+
 test("a speed just inside the clock allowance keeps both knots available", () => {
   const travel = prepare({ speed: 20 })!;
   // Twenty degrees per second over one second plus the trial's 1 ms.

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import type { IArmourShell } from "./IArmourShell";
 import { armourFacets } from "./armourFacets";
 import { armourPadding } from "./armourPadding";
@@ -24,7 +24,7 @@ export function declareBrimmedHelmet(
     : { x: bowl(width), y: under(height), z: bowl(depth) };
   const base = { x: under(radii.x), z: under(radii.z) };
   const latitude = { from: 0, to: 90 } as const;
-  const round: number = armourFacets(build.facet, null);
+  const round = armourFacets(build.facet, null);
   const halfDepth = { operator: "*", left: 0.5, right: depth } as const;
   return {
     parts: [

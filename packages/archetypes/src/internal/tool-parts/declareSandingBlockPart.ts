@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import type { AutoMovieArchetypeWoodworkingTool } from "../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -31,7 +31,7 @@ export function declareSandingBlockPart(
       at: [
         0,
         sum<string>(sheetThickness, scaled<string>(0.5, sheetRise)),
-        scaled<string>(0.5 * side, difference<string>(blockLength, sheetThickness)),
+        scaled<string>(scaled<string>(0.5, side), difference<string>(blockLength, sheetThickness)),
       ],
     });
   return declareObjectPart({

@@ -432,8 +432,9 @@ export function prepareRegionContactDepth(
       }
       if (lowSeeds.length === 0 && highSeeds.length === 0)
         return { depth: null, pockets: [null, null] };
-      const normalAt: ReturnType<typeof prepareNormals> =
-        normals ??= prepareNormals(positions, face);
+      normals ??= prepareNormals(positions, face);
+      const normalAt: ReturnType<typeof prepareNormals> = normals;
+
       const first: IRegionContactPocket | null =
         pocketDepth(positions, normalAt, outside, low, high, lowSeeds);
       const second: IRegionContactPocket | null =

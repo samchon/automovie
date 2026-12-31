@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDisjointSetOperations as DisjointSet } from "@automovie/geometry";
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 
 /**
  * Tell for each point to which piece of the matter it belongs, as the least number of a
@@ -12,7 +12,7 @@ export function labelPieces(
   width: number,
   count: number,
 ): readonly number[] {
-  return DisjointSet.labelDisjointSet(
+  return AutoMovieGeometryDisjointSetOperations.labelDisjointSet(
     count,
     Array.from({ length: cells.length }, (_, at): [number, number] => [
       cells[at - (at % width)],

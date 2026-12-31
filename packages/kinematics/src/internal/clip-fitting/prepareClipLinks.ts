@@ -2,10 +2,12 @@ import type { IAutoMovieTrack } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import type { IClipLink } from "./IClipLink";
+import { indexClipTracks } from "./indexClipTracks";
 
 /** Number the links of the recording and give each its tracks. */
 export function prepareClipLinks(
   { clip, links, map }: AutoMovieKinematicsClipFitting.IProps,
+  lookup = indexClipTracks(clip),
 ): readonly IClipLink[] {
   const numbers: ReadonlyMap<string, number> = new Map(
     links.map(({ id }, index) => [id, index]),
@@ -31,20 +33,11 @@ export function prepareClipLinks(
     [carrier, point.link, support.link]
   )
     use(id);
-  const byNode: Map<string, Map<string, IAutoMovieTrack>> = new Map();
-  for (const track of clip.tracks) {
-    const { channel } = track;
-    if (channel.kind !== "node") continue;
-    const paths = byNode.get(channel.node) ??
-      new Map<string, IAutoMovieTrack>();
-    if (!paths.has(channel.path)) paths.set(channel.path, track);
-    byNode.set(channel.node, paths);
-  }
   return links.map(({ id, parent, rest, compare }, index) => {
     const track = (
       path: "translation" | "rotation" | "scale",
     ): IAutoMovieTrack | null =>
-      byNode.get(id)?.get(path) ?? null;
+      lookup(id, path) ?? null;
     return {
       id, rest,
       parent: parent === null ? -1 : numbers.get(parent)!,

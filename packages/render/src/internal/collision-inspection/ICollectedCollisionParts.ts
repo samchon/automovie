@@ -1,4 +1,4 @@
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import type { IAutoMovieSceneCollision, IAutoMovieSubjectBox } from "@automovie/interface";
 
 import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
@@ -11,6 +11,8 @@ export interface ICollectedCollisionParts {
    * Parts in traversal order.
    */
   readonly parts: IAutoMovieSceneCollision.IPart[];
+  /** Outward shape bounds in the same traversal order, before tree padding. */
+  readonly placedBoxes?: readonly (IAutoMovieSubjectBox | undefined)[];
   /**
    * Lazy drawn surfaces by part identity.
    */

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
+import type { AutoMovieArchetypeStageFootwear } from "../models/props/equipment/AutoMovieArchetypeStageFootwear";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -17,7 +17,7 @@ export function createStageFootwearArchetype(
   AutoMovieArchetypeStageFootwear.Affordance,
   Dimension
 > {
-  const { colors, kind, location, id, ...fixed } = params;
+  const { colors, kind, location, id, sheet: _sheet, ...fixed } = params;
   return declareStageFootwear(
     withReference<Dimension>(
       {

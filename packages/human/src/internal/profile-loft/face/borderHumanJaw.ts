@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPchip64, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryPchip64, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 
@@ -29,8 +29,8 @@ const REAR_LEVEL: number = 45;
 export function borderHumanJaw(
   direction: number,
 ): { readonly place: number; readonly throatward: number; readonly border: number } {
-  const throatward: number = U.smoothstepBetween(ROUND[0], ROUND[1], direction);
-  const rear: number = direction < 0 ? U.smoothstepBetween(0, REAR_LEVEL, -direction) : 0;
+  const throatward: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(ROUND[0], ROUND[1], direction);
+  const rear: number = direction < 0 ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, REAR_LEVEL, -direction) : 0;
   const frontPlace: number = LEAVE + throatward * (cervical.place - LEAVE);
   const frontBorder: number = BORDER.at(Math.max(0, Math.min(menton.direction, direction)));
   return {

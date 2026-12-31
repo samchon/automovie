@@ -10,10 +10,12 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IWorld } from "../leg-solving/IWorld";
 import { passesAside } from "../leg-solving/passesAside";
 import { playMovement } from "../leg-solving/playMovement";
+import { prepareStepInputs } from "../leg-solving/prepareStepInputs";
 import { restageTimed } from "../leg-solving/restageTimed";
 import { sameInput } from "../span-recalling/sameInput";
 import { silenceStatements } from "../staging-opening/silenceStatements";
 import { layBase } from "./layBase";
+import { prepareRoots } from "./prepareRoots";
 
 /**
  * Lay the movement that the bases, the ways and the additions give by themselves.
@@ -76,17 +78,20 @@ export function groundMovement(
     corrections: [],
     masses: [],
   });
+  const { inputs, neighbours } = prepareStepInputs.forPlay(timed, "contacts");
   for (const step of timed.steps.keys()) {
     if (!played.success) return played;
     const rested: IAutoMovieStagingResult<ITimed> = placeRests(
       timed,
       played.value,
       step,
+      inputs[step]!,
+      neighbours,
     );
     if (!rested.success) return rested;
     if (rested.value === timed) continue;
     // What is held at such a place hangs on it.
-    timed = rested.value;
+    timed = prepareRoots(rested.value, timed.roots?.staging === timed.staging ? inputs[step]!.relations : undefined);
     played = playMovement(timed, played.value);
   }
   if (played.success && replay && before)

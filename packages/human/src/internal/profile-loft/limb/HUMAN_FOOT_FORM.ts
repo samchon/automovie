@@ -24,10 +24,14 @@ export const HUMAN_FOOT_FORM: IHumanLimbForm = {
     // The survey tapes and spans the ball over the first and the fifth head. Derived: their line passes 0.031 of the foot's
     // length behind the joint of the second toe, which is 0.06 of this bone. The heads bear the foot, so its middle lies low enough for the
     // sole to reach the ground here. At 0.066 it hung 1.3 mm (average woman) and 1.7 mm (average man) over it, between the outer edge and the end.
-    { place: 0.94, girth: { ballOfFootCircumference: 1 }, ratio: 0.455, square: 0.143, side: -0.14, front: -0.05, calipers: ["ballBreadth"] },
+    // These seed values precede projection onto the person's outer heads and the standing tape fit.
+    // ESTIMATE: the smooth section supplies the arc lost to the 36 chords of the drawing.
+    // A regular ring has arc to chord ratio (pi / 36) / sin(pi / 36). The skin still meets the same breadth.
+    { place: 0.94, girth: { ballOfFootCircumference: 1.00127 }, ratio: 0.455, square: 0.143, side: -0.14, front: -0.09, calipers: ["ballBreadth"] },
     // Own: under the webs of the toes the closing end lies midway between the back of the foot and its sole. Lower, it came out between
     // the toes at the sole. ESTIMATE for adults of both sexes, read on the average woman and man.
-    { place: 1.1, girth: { ballOfFootCircumference: 0.8 }, ratio: 0.44, square: 0.143, side: -0.15, front: -0.03 },
+    // Centre that end on the bone. The pad must bear the weight before the toe webs on broad feet too.
+    { place: 1.1, girth: { ballOfFootCircumference: 0.8 }, ratio: 0.44, square: 0.143, side: -0.15, front: 0 },
   ],
   swellings: {
     instep: { place: 0.183, direction: 81.4, height: 0.902, above: 0.245, below: 0.367, width: 43.8 },

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -40,16 +40,16 @@ export function magazineBox(
     const centre: Measure = times(0.5, plus(upper[1], lower[1]));
     /** How far the box's middle lies off the solid's at a share of the height. */
     const shift = (share: number): Measure =>
-      less(plus(times(1 - share, lower[1]), times(share, upper[1])), centre);
+      less(plus(times(less(1, share), lower[1]), times(share, upper[1])), centre);
     const side = (toward: 1 | -1): IObjectPart.IPiece => ({
       ...boxPiece([wall, height, times(2, half.z)], {
         matter: "plastic",
         at: [times(toward, less(half.x, times(0.5, wall))), middle, centre],
       }),
-      drawing: Sketch.loft<string>(
+      drawing: AutoMovieArchetypeSketch.loft<string>(
         pressed.map(([share, depth]) =>
-          Sketch.section<string>(
-            times(share - 0.5, height),
+          AutoMovieArchetypeSketch.section<string>(
+            times(less(share, 0.5), height),
             flank(toward, depth, half.z, wall).map(([x, z]) => ({
               point: [x, plus(z, shift(share))] as const,
               corner: true,
@@ -67,7 +67,7 @@ export function magazineBox(
         }),
         drawing: taperedDrawing(
           [0, 1].map((share) => ({
-            y: times(share - 0.5, height),
+            y: times(less(share, 0.5), height),
             width: inner,
             depth: wall,
             z: shift(share),
@@ -97,7 +97,7 @@ function flank(
 ): readonly (readonly [x: Measure, z: Measure])[] {
   /** A knot so many walls inside the outer face. */
   const knot = (inside: number, z: Measure): readonly [Measure, Measure] => [
-    times(toward * (0.5 - inside), wall),
+    times(times(toward, less(0.5, inside)), wall),
     z,
   ];
   const corner = (front: 1 | -1) =>
@@ -106,11 +106,11 @@ function flank(
     (
       [
         [from, 0],
-        [from + 0.05, pressed],
-        [to - 0.05, pressed],
+        [plus(from, 0.05), pressed],
+        [less(to, 0.05), pressed],
         [to, 0],
       ] as const
-    ).map(([along, inside]) => knot(inside, times(-toward * along, half))),
+    ).map(([along, inside]) => knot(inside, times(times(-toward, along), half))),
   );
   // Seen from above, from the front of the left side to its back and from the back of the right one.
   return [

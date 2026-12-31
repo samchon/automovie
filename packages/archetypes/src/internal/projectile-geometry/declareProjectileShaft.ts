@@ -3,10 +3,11 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { PROJECTILE_COLORS } from "./PROJECTILE_COLORS";
@@ -34,7 +35,7 @@ export function declareProjectileShaft(
   const material = params.material ?? "wood";
   const { fletching } = params;
   const count: number = fletching?.count ?? feathers;
-  const fletched: boolean = fletching !== undefined && count > 0;
+  const fletched: boolean = fletching !== undefined;
   const pinched = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -84,7 +85,7 @@ export function declareProjectileShaft(
             {
               id: "vane",
               color: colors.vanes,
-              mass: scaled(1 / count, quantity<Dimension>("featherMass")),
+              mass: quotient<Dimension>(quantity<Dimension>("featherMass"), count),
               shape: {
                 type: "box",
                 width: quantity<Dimension>("featherThickness"),

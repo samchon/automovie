@@ -1,47 +1,42 @@
-import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
-import { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
+import { AutoMovieArchetypeCar } from "../../templates/vehicles/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeSeatbeltTongue } from "../../templates/vehicles/AutoMovieArchetypeSeatbeltTongue";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A sedan with a manual cockpit, which has every control. */
 const sedan = (): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeCar.create(
+  asPartCase("case", AutoMovieArchetypeCar.part(
     {
       ...CAR_INPUTS.sedan,
       kind: "sedan",
       model: "corolla",
       cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" },
-    },
-    7,
-  );
+    }), { seed: 7 });
 
 /** A van's cab, whose belts hang on its bulkhead. */
 const van = (): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeCar.create(
+  asPartCase("case", AutoMovieArchetypeCar.part(
     {
       ...CAR_INPUTS.van,
       kind: "van",
       model: "transitL1",
       cockpit: { transmission: "automatic", start: "key", parkingBrake: "lever" },
-    },
-    7,
-  );
+    }), { seed: 7 });
 
 /** A pickup driven from the right, whose rear belts hang on its cab's back. */
 const pickup = (): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeCar.create(
+  asPartCase("case", AutoMovieArchetypeCar.part(
     {
       ...CAR_INPUTS.pickup,
       kind: "pickup",
       model: "ranger4x2",
       drive: "right",
       cockpit: { transmission: "automatic", start: "key", parkingBrake: "lever" },
-    },
-    7,
-  );
+    }), { seed: 7 });
 
 /** What holds each belt stays on the body, free of the seat and the door. */
 const belts = (
@@ -334,7 +329,7 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "car-cockpit-long-travels": {
     create: () =>
-      AutoMovieArchetypeCar.create(
+      asPartCase("case", AutoMovieArchetypeCar.part(
         {
           ...CAR_INPUTS.sedan,
           kind: "sedan",
@@ -346,9 +341,7 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
           buttonPress: 0.006,
           gearSwing: 20,
           parkingSwing: 40,
-        },
-        7,
-      ),
+        }), { seed: 7 }),
     state: travelEndState({
       accelerator: "travel",
       brakePedal: "travel",
@@ -412,7 +405,7 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "car-cockpit-buttons-pressed": {
     create: () =>
-      AutoMovieArchetypeCar.create(
+      asPartCase("case", AutoMovieArchetypeCar.part(
         {
           ...CAR_INPUTS.sedan,
           kind: "sedan",
@@ -422,9 +415,7 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
             start: "button",
             parkingBrake: "button",
           },
-        },
-        7,
-      ),
+        }), { seed: 7 }),
     state: travelEndState({
       startButton: "travel",
       parkingBrakeButton: "travel",

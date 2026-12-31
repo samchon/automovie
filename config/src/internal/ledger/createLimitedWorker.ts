@@ -46,7 +46,7 @@ export function createLimitedWorker(
       const end: WorkerResponse = {
         __vitest_worker_response__: true,
         type: "testfileFinished",
-        ...(errors.length === 0 ? {} : { error: new AggregateError(errors) }),
+        ...(errors.length === 0 ? {} : { error: new AggregateError(errors, "Test files failed in the worker") }),
       };
       events.emit("message", end);
       return;
@@ -76,7 +76,10 @@ export function createLimitedWorker(
       const stepLeft: number = (step?.at ?? began) + effectiveStepLimit(step) - now;
       if (fileLeft > 0 && stepLeft > 0)
         watch(file, began, Math.min(fileLeft, stepLeft));
-      else replacement = replace(file, step, fileLeft <= 0);
+      else {
+        const spent = fileLeft <= 0;
+        replacement = replace(file, step, spent, spent ? began : step?.at ?? began, now);
+      }
     }, ms);
   }
 
@@ -85,22 +88,33 @@ export function createLimitedWorker(
     file: ITestFile,
     step: IUnitStep | undefined,
     spent: boolean,
+    started: number,
+    now: number,
   ): Promise<void> {
     detach();
     const prior = stopped.get(file.filepath);
-    const replayed: boolean = !cancelled && !spent && step?.id !== undefined && !prior?.has(step.id);
+    const attempt = (prior?.size ?? 0) + 1;
+    const key = step?.id === undefined ? undefined : JSON.stringify([step.id, step.name]);
+    const replayed = !cancelled && !spent && key !== undefined && !prior?.has(key);
+    const effective = spent ? limitMs : effectiveStepLimit(step);
     if (replayed) {
-      if (prior) prior.add(step!.id!);
-      else stopped.set(file.filepath, new Set([step!.id!]));
+      if (prior) prior.add(key);
+      else stopped.set(file.filepath, new Set([key]));
       left.unshift(file);
     } else
       errors.push(
         new Error(
-          `${file.filepath} was stopped after its limit of ${spent ? limitMs : effectiveStepLimit(step)} ms${step === undefined ? "" : ` in "${step.name}"`} and counts as failed.`,
+          `${file.filepath} was stopped after its limit of ${effective} ms${step === undefined ? "" : ` in "${step.name}"`} and counts as failed.`,
         ),
       );
     try {
-      onStop(file.filepath, step, replayed);
+      onStop(file.filepath, step, replayed, {
+        kind: spent ? "file" : "step",
+        attempt,
+        deadline: started + effective,
+        limitMs: effective,
+        elapsedMs: now - started,
+      });
       await worker.stop();
       worker = create(options);
       await worker.start();

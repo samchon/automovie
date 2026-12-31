@@ -82,12 +82,14 @@ export interface IAutoMovieSweepTransport {
 
   /**
    * Write twelve scalars as origin, first axis, second axis and normal. Frame
-   * queries require transport compiled with frames.
+   * queries require transport compiled with frames. The first axis follows the
+   * path without turning about it, within 0.05 degrees over the whole path
+   * except beside a cusp or a turn too tight for the frame table.
    *
    * @param u Normalized chord coordinate, clamped to [0, 1].
    * @param out Borrowed destination with twelve writable scalars from at.
    * @param at Scalar starting offset in out.
-   * @throws Error when the transport carries no frame table.
+   * @throws Error when the transport carries no frame there.
    */
   frame(u: number, out: Float64Array, at: number): void;
 }

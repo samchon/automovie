@@ -138,3 +138,126 @@ test("reuses precomputed loose vertex list across placements without rescanning 
   assert.equal(firstRun.others.length, baseVerts + 1);
   assert.equal(secondRun.others.length, baseVerts + 1);
 });
+
+test("prunes empty neighbors, deep-inside FEW-leaf boxes, and Lipschitz-certified vertices cleanly (#8224)", () => {
+  const part: ILoftComposition.IPart = ball(0);
+  // Empty neighbors return open immediately with zero solid triangle/position work.
+  let emptyReads: number = 0;
+  const emptyTracked: ILoftComposition.IPart = {
+    ...part,
+    solid: {
+      ...part.solid,
+      triangles: new Proxy(part.solid.triangles, {
+        get(target, prop): unknown {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++emptyReads;
+          return Reflect.get(target, prop, target) as unknown;
+        },
+      }),
+    },
+  };
+  const emptyResult = readLoftBeside({ part: emptyTracked, joins: [], cutters: [], open: OPEN });
+  assert.equal(emptyReads, 0);
+  assert.equal(emptyResult.others.length, part.solid.positions.length / 3);
+  assert.ok(emptyResult.others.every((entry) => entry === OPEN));
+
+  // Deep penetration (centers 4 apart, radius 10): most interior vertices lie deep inside `other`
+  // beyond `width = 1.5`, so FEW-leaf pruning + 1-Lipschitz ball certificates skip redundant triangle searches
+  // while matching an independent per-vertex direct oracle.
+  const other: ILoftComposition.IPart = ball(4);
+  let coeffReads: number = 0;
+  const trackedOther: ILoftComposition.IPart = {
+    ...other,
+    solid: {
+      ...other.solid,
+      triangleCoeffs: new Proxy(other.solid.triangleCoeffs!, {
+        get(target, prop): unknown {
+          if (typeof prop === "string" && Number(prop) % 16 === 0) ++coeffReads;
+          return Reflect.get(target, prop, target) as unknown;
+        },
+      }),
+    },
+  };
+  const { others, depth } = readLoftBeside({
+    part,
+    joins: [{ part: trackedOther, cell: CELL, width: 1.5, cuts: [] }],
+    cutters: [],
+    open: OPEN,
+  });
+  const { positions } = part.solid;
+  let deepCount: number = 0;
+  let bandCount: number = 0;
+  for (let v: number = 0; v < others.length; ++v) {
+    const x: number = positions[3 * v]!;
+    const y: number = positions[3 * v + 1]!;
+    const z: number = positions[3 * v + 2]!;
+    const expected: number = Math.hypot(x - 4, y, z) - RADIUS;
+    const far: number = others[v]!.far;
+    if (expected < -1.6 - 2 * other.solid.rise) {
+      ++deepCount;
+      assert.equal(far, -Infinity);
+    } else if (expected > 1.6) {
+      assert.equal(far, OPEN.far);
+    } else if (Math.abs(expected) < 1.4) {
+      ++bandCount;
+      assert.ok(Math.abs(far - expected) < 0.03, `v=${v}: ${far} vs ${expected}`);
+    }
+  }
+  assert.ok(deepCount > 100 && bandCount > 40);
+  // Exact depth query on a certified deep-inside vertex still resolves accurately.
+  const sampleDeep: number = others.findIndex((entry) => entry.far === -Infinity);
+  assert.ok(sampleDeep >= 0);
+  const dx: number = positions[3 * sampleDeep]! - 4;
+  const dy: number = positions[3 * sampleDeep + 1]!;
+  const dz: number = positions[3 * sampleDeep + 2]!;
+  assert.ok(Math.abs(depth(sampleDeep, 100) - (RADIUS - Math.hypot(dx, dy, dz))) < 0.03);
+  assert.ok(coeffReads > 0 && coeffReads < 60 * (bandCount + deepCount), `coeffReads=${coeffReads}`);
+});
+
+test("dual empty spheres from previous vertex witness skip ray casts in readLoftBeside while flipping across boundary", () => {
+  const part: ILoftComposition.IPart = ball(0);
+  const other: ILoftComposition.IPart = ball(11);
+  // Count solid.triangles reads on `other`: nearestLoftTriangle uses triangleCoeffs,
+  // while crossLoftSolid (winding ray cast) reads solid.triangles heavily on each hit leaf.
+  let triReads: number = 0;
+  const trackedOther: ILoftComposition.IPart = {
+    ...other,
+    solid: {
+      ...other.solid,
+      triangles: new Proxy(other.solid.triangles, {
+        get(target, prop): unknown {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++triReads;
+          const val: unknown = Reflect.get(target, prop, target);
+          return typeof val === "function" ? val.bind(target) : val;
+        },
+      }),
+    },
+  };
+  const { others } = readLoftBeside({
+    part,
+    joins: [{ part: trackedOther, cell: CELL, width: 2.5, cuts: [] }],
+    cutters: [],
+    open: OPEN,
+  });
+  // Verify exact sign transitions across the boundary of `other` (both outside > 0 and inside < 0).
+  const { positions } = part.solid;
+  let positiveNear: number = 0;
+  let negativeNear: number = 0;
+  for (let v: number = 0; v < others.length; ++v) {
+    const x: number = positions[3 * v]!;
+    const y: number = positions[3 * v + 1]!;
+    const z: number = positions[3 * v + 2]!;
+    const expected: number = Math.hypot(x - 11, y, z) - RADIUS;
+    const far: number = others[v]!.far;
+    if (expected > 0.25 && expected < 2.2) {
+      ++positiveNear;
+      assert.ok(far > 0 && Math.abs(far - expected) < 0.04, `v=${v}: ${far} vs ${expected}`);
+    } else if (expected < -0.25 && expected > -2.2) {
+      ++negativeNear;
+      assert.ok(far < 0 && Math.abs(far - expected) < 0.04, `v=${v}: ${far} vs ${expected}`);
+    }
+  }
+  assert.ok(positiveNear > 20 && negativeNear > 20);
+  // With dual empty spheres in both settle and visit pruning, triangle reads stay well below
+  // casting a full BVH ray per vertex (ball has ~768 triangle entries; >50% of band & visit ray casts drop).
+  assert.ok(triReads < 30 * (positiveNear + negativeNear), `triReads=${triReads}`);
+});

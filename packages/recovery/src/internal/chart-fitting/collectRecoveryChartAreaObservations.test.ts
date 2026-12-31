@@ -4,6 +4,7 @@ import type { IAutoMovieRecoveryChartAreaObservations } from "../contracts";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 import { collectRecoveryChartAreaObservations } from "./collectRecoveryChartAreaObservations";
+import type { IRecoveryChartAreaPart } from "./IRecoveryChartAreaPart";
 
 const triangle: IAutoMovieRecoveryChartAreaObservations.IInput = {
   verticesMm: [[0, 0, 0], [4, 0, 0], [0, 2, 0]],
@@ -13,6 +14,54 @@ const triangle: IAutoMovieRecoveryChartAreaObservations.IInput = {
   v: [0, 1],
   maxObservations: 147,
 };
+
+for (const count of [128, 256])
+  test(`checks ${count} horizontal strips once across vertical cuts`, (): void => {
+    type Bounds = [number, number, number, number];
+    let reads: number = 0;
+    const rectangles: Bounds[] = Array.from(
+      { length: count },
+      (_, i): Bounds => [i / count, (i + 1) / count, 0, 0.5],
+    );
+    for (let i: number = 0; i < count; ++i)
+      rectangles.push(new Proxy<Bounds>(
+        [0, 1, 0.5 + i / (2 * count), 0.5 + (i + 1) / (2 * count)],
+        {
+          get(target, key, receiver): unknown {
+            if (key === "2") ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        },
+      ));
+    const source = {
+      ...triangle,
+      parameters: [[0, 0], [1 / count, 0], [0, 0.5]],
+    };
+    const value = requireRecoveryValue(
+      collectRecoveryChartAreaObservations({ ...source, rectangles }),
+    );
+    const plain = requireRecoveryValue(collectRecoveryChartAreaObservations({
+      ...triangle,
+      u: [0, 1],
+    }));
+    assert.deepEqual(value, plain);
+    // Includes the spatial index's bounds and centre comparisons at each level.
+    assert.ok(reads <= 12 * count * Math.log2(count), `${reads} strip reads`);
+  });
+
+test("reports the first broken stripe and its original interval pair", (): void => {
+  for (const start of [0.25, 0.75]) {
+    const result = collectRecoveryChartAreaObservations({
+      ...triangle,
+      rectangles: [[0, 0.25, 0, 1], [0.25, 1, 0, 0.5], [0.25, 0.75, start, 1]],
+    });
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.path, "$input.rectangles");
+    assert.deepEqual(result.errors[0]!.value, {
+      u: [0.25, 0.75], prior: 0.5, current: start,
+    });
+  }
+});
 
 test("clips a physical triangle at the middle knot and integrates its area and centroid", (): void => {
   const result = requireRecoveryValue(collectRecoveryChartAreaObservations(triangle));
@@ -65,6 +114,36 @@ test("integrates without a limit or a slope where these have no meaning", (): vo
   assert.ok(!told.success);
   assert.deepEqual(told.value, plain);
   assert.deepEqual(told.errors.map((finding) => finding.path), ["$input.maxObservations", "$input.physicalGradientLengthMm"]);
+});
+
+test("keeps the rows of a triangle on a rectangle while the rectangle stays", (): void => {
+  type Bounds = [number, number, number, number];
+  const retained: IRecoveryChartAreaPart.Retained = new Map();
+  const whole: Bounds[] = [[0, 0.5, 0, 1], [0.5, 1, 0, 1]];
+  const split: Bounds[] = [[0, 0.5, 0, 0.5], [0, 0.5, 0.5, 1], [0.5, 1, 0, 1]];
+  const input = { ...triangle, maxObservations: undefined };
+  const first = requireRecoveryValue(collectRecoveryChartAreaObservations({ ...input, rectangles: whole }, retained));
+  assert.equal(retained.size, 2);
+
+  // Dividing the left cell moves the right one to another patch number.
+  const second = requireRecoveryValue(collectRecoveryChartAreaObservations({ ...input, rectangles: split }, retained));
+  assert.deepEqual(second, requireRecoveryValue(collectRecoveryChartAreaObservations({ ...input, rectangles: split })));
+  const before = first.observations.filter(({ patch }) => patch === 1);
+  const after = second.observations.filter(({ patch }) => patch === 2);
+  assert.equal(after.length, before.length);
+  after.forEach((row, index) => assert.equal(row.pointMm, before[index]!.pointMm));
+  assert.deepEqual([...retained.keys()].sort(), ["0,0.5,0,0.5", "0,0.5,0.5,1", "0.5,1,0,1"]);
+
+  // Nothing moved, so every row is the one that was kept or its renumbered copy.
+  const third = requireRecoveryValue(collectRecoveryChartAreaObservations({ ...input, rectangles: split }, retained));
+  third.observations.forEach((row, index) => assert.equal(row.pointMm, second.observations[index]!.pointMm));
+
+  // A budget refuses kept rows where it refuses integrated ones.
+  const limited = { ...triangle, rectangles: split, maxObservations: 98 };
+  assert.deepEqual(
+    collectRecoveryChartAreaObservations(limited, retained),
+    collectRecoveryChartAreaObservations(limited),
+  );
 });
 
 test("refuses the first child that would exceed the row budget and rejects reversed UV winding", (): void => {

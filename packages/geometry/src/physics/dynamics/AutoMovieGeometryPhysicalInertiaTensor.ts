@@ -43,10 +43,12 @@ export namespace AutoMovieGeometryPhysicalInertiaTensor {
   /**
    * Prepare a rigid part's intrinsic angular momentum reader, kg m²/s.
    *
-   * It reads the unit principal-to-common rotation and the angular velocity,
-   * rad/s, and matches the tensor about the part's own centre entry by entry,
-   * in the same summation order; the centre subtraction stays so non-finite
-   * inputs propagate. The caller admits the inputs.
+   * The momentum is about the part's own centre, so its mass and place do not
+   * enter it. The caller admits the inputs.
+   *
+   * @param part The part whose principal moments are read once here.
+   * @returns From the unit principal-to-common rotation and the angular
+   *   velocity in the common frame, rad/s, the momentum in the common frame.
    */
   export function prepareSpin(
     part: IAutoMovieCombinePhysicalMassProperties.IPart,

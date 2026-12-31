@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 
 /** Authored colors of the carriers' parts, which an author may replace. */
 export const CART_COLORS: Readonly<Record<AutoMovieArchetypeCart.Colored, string>> = {

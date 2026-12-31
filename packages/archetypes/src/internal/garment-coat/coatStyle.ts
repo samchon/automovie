@@ -3,19 +3,14 @@ import type {
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
-import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
+import type { AutoMovieArchetypeCoat } from "../models/garment/AutoMovieArchetypeCoat";
+import { AutoMovieArchetypeGarmentClosure } from "../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { slitLimits } from "../garment-pattern/slitLimits";
-import { solidAt } from "../garment-pattern/solidAt";
-import type { IShirtStyle } from "../garment-shirt/IShirtStyle";
-import { cuffSites } from "../garment-shirt/cuffSites";
 import { hemBandDepth } from "../garment-shirt/hemBandDepth";
-import { placketButtons } from "../garment-shirt/placketButtons";
 import { sideLevels } from "../garment-shirt/sideLevels";
-import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
-import { zipSite } from "../garment-shirt/zipSite";
 import { coatBelt } from "./coatBelt";
 import { coatCollar } from "./coatCollar";
 import { coatNeck } from "./coatNeck";
@@ -28,18 +23,34 @@ const SIDES = [
 
 /** The collar, the pockets and the places of a coat on the shirt's cut. */
 export function coatStyle(
-  params: Coat.IParams,
+  params: AutoMovieArchetypeCoat.IParams,
   attachedWaist: boolean,
-): IShirtStyle {
+): AutoMovieArchetypeShirt.IStyle {
   const {
-    pocket, zip, stations, button = GARMENT_FASTENERS.coatButton, slider = GARMENT_FASTENERS.slider,
+    pocket, zip, stations, button = AutoMovieArchetypeGarmentClosure.FASTENERS.coatButton, slider,
   } = params;
-  const hemDepth: number = hemBandDepth(params);
-  const hemSuffix: string = hemDepth > 0 ? ".hem" : "";
-  const pull = zip ? zipSite("zipPull", stations) : [];
+  const hemBand: number | undefined = hemBandDepth(params);
+  const hemDepth: number = hemBand ?? 0;
+  const hemSuffix: string = hemBand === undefined ? "" : ".hem";
+  const marks = stations.map((y) => ({ point: { x: 0, y }, toward: { x: 0, y: 0 } }));
   const front = zip
-    ? { sites: pull, solids: pull.map(({ id }) => solidAt(id, slider)) }
-    : placketButtons(stations, button);
+    ? AutoMovieArchetypeGarmentClosure.pull({
+        id: "zipPull",
+        piece: "left.placket",
+        closure: "placket",
+        rest: {
+          point: { x: 0, y: (stations[0] ?? 0) / 2 },
+          toward: { x: 0, y: 0 },
+        },
+        marks,
+        ...(slider === undefined ? {} : { body: slider }),
+      })
+    : AutoMovieArchetypeGarmentClosure.placket({
+        prefix: "button",
+        piece: "left.placket",
+        marks,
+        body: button,
+      });
   const neck = coatNeck(params);
   const lapped: boolean = !zip && !attachedWaist;
   const pockets = pocket && {
@@ -52,18 +63,39 @@ export function coatStyle(
     // over it. An estimate: sleeve and hem are turned once, which changes how thick and
     // stiff these edges hang.
     plies: { cuff: 2, placket: 3, hem: 2, ...params.plies },
-    neck: coatCollar({ ...params, button }, lapped ? params.placket : 0),
+    neck: coatCollar({ ...params, button }, lapped ? params.placket : undefined),
     ...(attachedWaist ? { attachedWaist: true } : {}),
     ...(lapped ? { lapped: neck.type === "stand" ? "stand" : "lapel" } as const : {}),
     ...(neck.type === "stand" ? {} : { lapel: neck.type === "shawl" ? {} : { gorge: neck.params.collar.gorge } }),
     parts: [
       ...(params.belt ? [coatBelt(params.belt, params.allowance.seam, hemDepth)] : []),
-      ...(pockets ? [pockets.left.part, pockets.right.part] : []),
+      ...(pockets && pocket ? [
+        {
+          ...pockets.left.part,
+          figures: [
+            ...(pockets.left.part.figures ?? []),
+            { id: "pocket.width", value: pocket.width },
+            { id: "pocket.depth", value: pocket.depth },
+            { id: "pocket.minimum", value: {
+              type: "sum" as const, values: [hemDepth, "pocket.depth"],
+            } },
+          ],
+        },
+        pockets.right.part,
+      ] : []),
     ],
     openings: pockets && { left: [pockets.left.mouth], right: [pockets.right.mouth] },
     sites: [
-      ...(attachedWaist ? [] : [wearSite(params.torso)]),
-      ...cuffSites(params, false),
+      ...(attachedWaist ? [] : [{
+        type: "socket" as const,
+        id: "wear",
+        depth: params.torso,
+        at: { type: "opening" as const, opening: "hem" },
+      }]),
+      ...AutoMovieArchetypeShirt.cuffs({
+        left: params.left,
+        ...(params.right === undefined ? {} : { right: params.right }),
+      }).sites!,
       ...SIDES.flatMap(([side, word]): IAutoMovieGarmentSite[] => [
         {
           type: "socket",
@@ -88,23 +120,20 @@ export function coatStyle(
         id: "backHem",
         at: { type: "run" as const, piece: `left.back${hemSuffix}`, run: "hem", to: 1 / 4 },
       }]),
-      ...front.sites,
+      ...(front.sites ?? []),
     ],
-    solids: front.solids,
+    solids: front.solids ?? [],
     limits: [
-      ...(pocket ? pocketLimits(params, pocket, hemDepth) : []),
+      ...(pocket ? pocketLimits(params, pocket) : []),
       ...(zip ? [zipLimit(stations)] : []),
     ],
   };
 }
 
 function pocketLimits(
-  params: Coat.IParams,
-  pocket: Coat.IPocket,
-  hemDepth: number,
+  params: AutoMovieArchetypeCoat.IParams,
+  pocket: AutoMovieArchetypeCoat.IPocket,
 ): IAutoMovieGarmentLimit[] {
-  const inner: number = pocket.centre - pocket.width / 2;
-  const outer: number = pocket.centre + pocket.width / 2;
   return [
       ...garmentLimits("pocket", pocket, ["width", "depth"], {
         above: 0,
@@ -114,13 +143,13 @@ function pocketLimits(
       {
         path: "pocket.level",
         value: pocket.level,
-        above: hemDepth + pocket.depth,
+        above: "pocket.minimum",
         below: "underarm",
         reason: "the pocket lies between the hem and the armhole",
       },
       {
         path: "pocket.centre",
-        value: inner,
+        value: { at: pocket.centre, plus: { "pocket.width": -0.5 } },
         minimum: params.placket,
         reason: "the pocket lies outside the facing",
       },
@@ -128,7 +157,7 @@ function pocketLimits(
         sideLevels(params).map(
           (level): IAutoMovieGarmentLimit => ({
             path: "pocket.centre",
-            value: outer,
+            value: { at: pocket.centre, plus: { "pocket.width": 0.5 } },
             below: `${side}.${level}.front`,
             reason: "the pocket ends before the side seam",
           }),

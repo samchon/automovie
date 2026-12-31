@@ -10,6 +10,10 @@ import type {
   IAutoMovieMeshPhysicalVertices,
 } from "@automovie/interface";
 
+import type { IHumanSurfaceNet } from "../profile-loft/IHumanSurfaceNet";
+import { checkHumanCutBoundary } from "../skin-net/checkHumanCutBoundary";
+import { indexHumanEdgeIntervals } from "../skin-net/indexHumanEdgeIntervals";
+import { indexHumanRims } from "../skin-net/indexHumanRims";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { humanSkinPhysicalRows } from "../skin-rig/humanSkinPhysicalRows";
@@ -21,6 +25,7 @@ import type { IHumanTissue } from "./IHumanTissue";
 import type { IHumanTissuePlace } from "./IHumanTissuePlace";
 import { carryHumanLinks } from "./carryHumanLinks";
 import { humanContactClearance } from "./humanContactClearance";
+import { humanRegionMembers } from "./humanRegionMembers";
 import { inspectHumanContactNormals } from "./inspectHumanContactNormals";
 import { placeHumanPress } from "./placeHumanPress";
 import { prepareHumanTissue } from "./prepareHumanTissue";
@@ -35,9 +40,12 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * runs it.
  */
 export function prepareHumanSelfContact(
-  prepared: IAutoMovieHumanPreparedSkin,
+  prepared: IAutoMovieHumanPreparedSkin & { readonly surfaceNet?: IHumanSurfaceNet },
 ): IHumanSelfContact {
   const body: IAutoMovieMesh = prepared.bodyMesh;
+  let addresses: ReturnType<typeof indexHumanRims> | undefined;
+  let intervals: ReturnType<typeof indexHumanEdgeIntervals> | undefined;
+  const cutEdges = new Map<number, IHumanContactTrace["corners"][number]["cut"]>();
   if (body.skin === null || body.skin === undefined)
     throw new Error("Self-contact needs the prepared body's skin.");
   const parts: { name: string; mesh: IAutoMovieMesh }[] = [
@@ -48,6 +56,22 @@ export function prepareHumanSelfContact(
     mesh.positions.length;
   const bodyLength: number = meshPositionsLength(body);
   const bodyCount: number = bodyLength / 3;
+  const net = prepared.surfaceNet;
+  if (net?.cuts?.length && net.splits.length) intervals = indexHumanEdgeIntervals(net);
+  for (const claim of net?.cuts ?? []) {
+    checkHumanCutBoundary(claim, bodyCount, prepared.owners.length);
+    const { owner, occurrence, edges } = claim;
+    const name = prepared.owners[owner]!;
+    for (let i = 0; i < edges.length; i += 2) {
+      const a = edges[i]!, b = edges[i + 1]!;
+      if (intervals?.(a, b) === null)
+        throw new Error("Superseded or ambiguous physical cut edge in self-contact.");
+      if (cutEdges.has(a * bodyCount + b))
+        throw new Error("Multiply owned physical cut edge in self-contact.");
+      cutEdges.set(a * bodyCount + b, { owner: name, occurrence, forward: true });
+      cutEdges.set(b * bodyCount + a, { owner: name, occurrence, forward: false });
+    }
+  }
   if (prepared.coordinates.length !== bodyLength)
     throw new Error("Self-contact requires the prepared material coordinates.");
   const partNames: readonly string[] = parts.map(
@@ -153,8 +177,9 @@ export function prepareHumanSelfContact(
     // Each side stops at the clearance, so two of them lie between faces that touch.
     2 * (body.contact?.clearance ?? humanContactClearance(HUMAN_SKIN_ACCURACY)),
   );
+  const members = humanRegionMembers(vertexRegions);
   const tissueOf: (region: string, vertex: number) => IHumanTissue | null =
-    prepareHumanTissue(prepared, positions, regions, vertexRegions);
+    prepareHumanTissue(prepared, positions, regions, vertexRegions, members);
   return {
     ...surface,
     parts: partNames,
@@ -164,7 +189,7 @@ export function prepareHumanSelfContact(
       posed: ArrayLike<number>,
     ): readonly [IHumanTissuePlace, IHumanTissuePlace] | null {
       const vertices: readonly [number, number] | null = placeHumanPress(
-        pair, posed, surface, vertexRegions,
+        pair, posed, surface, vertexRegions, members,
       );
       if (vertices === null) return null;
       const [first, second] = vertices;
@@ -227,9 +252,21 @@ export function prepareHumanSelfContact(
             topology,
             corners: vertices.map((
               vertex: number,
+              corner: number,
             ): IHumanContactTrace["corners"][number] => {
               const i: number = 3 * vertex;
+              const rims = part === 0 && prepared.surfaceNet
+                ? (addresses ??= indexHumanRims(prepared.surfaceNet, bodyLength / 3)).get(vertex)
+                : undefined;
+              const end = vertices[(corner + 1) % 3]!;
+              const cut = part === 0 ? cutEdges.get(vertex * bodyCount + end) : undefined;
+              const interval = part === 0 && prepared.surfaceNet
+                ? (intervals ??= indexHumanEdgeIntervals(prepared.surfaceNet))(vertex, end)
+                : undefined;
               return {
+                ...(rims && { rims }),
+                ...(cut && { cut }),
+                ...(interval !== undefined && { interval }),
                 vertex: vertex - first,
                 rest: [positions[i]!, positions[i + 1]!, positions[i + 2]!],
                 posed: [posed[i]!, posed[i + 1]!, posed[i + 2]!],

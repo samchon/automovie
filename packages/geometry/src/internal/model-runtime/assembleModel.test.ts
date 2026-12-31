@@ -18,9 +18,12 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 
 import { modelForms } from "../model-form/modelForms";
+import { modelPartMatrices } from "../model-parts/modelPartMatrices";
+import { validateModel } from "../model-validation/validateModel";
 import { identity } from "../rigid-transforms/transform/identity";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { cross, dot, length, subtract } from "../vectors/vector3";
@@ -28,15 +31,28 @@ import { rotateVector } from "../rotation/quaternion";
 import { assembleTestModel } from "../test/model/assembleTestModel";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
+import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
+import { arcStation } from "./arcStation";
+import { intersectInsetPlanes } from "./intersectInsetPlanes";
+import { makeBends } from "./makeBends";
 import { modelAttempt } from "./modelAttempt";
 import { modelKey } from "./modelKey";
 import { modelProduct } from "./modelProduct";
 import { modelResult } from "./modelResult";
 import { mountFrame } from "./mountFrame";
 import { modelReader } from "./modelReader";
+import { compilePartLine } from "../part-model/compilePartLine";
+import { finalizePartLine } from "../part-model/finalizePartLine";
+import { resolvePartCouplings } from "../part-model/resolvePartCouplings";
+import { stateAssemblyCoupling } from "../part-model/stateAssemblyCoupling";
+import { stateAssemblyRig } from "../part-model/stateAssemblyRig";
+import { nestStatedRig } from "./nestStatedRig";
+import { scopeSkinRig } from "./scopeSkinRig";
+import { prepareInsetPlanes } from "./prepareInsetPlanes";
 import { suppliedJoint } from "./suppliedJoint";
 import { suppliedModel } from "./suppliedModel";
+import { convexCell } from "../model-form/convexCell";
 
 const panel: IModelInput = {
   id: "panel", family: "door", name: "door", stands: false, dimensions: {},
@@ -553,6 +569,43 @@ test("a bar ends off the model it is used with, which the compiled bar does not 
   assert.throws(() => compile({ ...tool, joints: [{ id: "turn", kind: "hinge", endless: true, at: { part: null }, carries: ["wheel"] }] }));
 });
 
+test("a free sheet keeps its empty holds while a missing support leaves the sheet rigid", () => {
+  const film = { type: "sheet", along: "y", source: "test", fabric: { bending: 1e-5 } } as const;
+  for (const held of [[], ["missing"]] as const) {
+    const input: IModelInput = {
+      ...panel, parts: [{ ...panel.parts[0]!, yields: { ...film, held } }],
+    };
+    const result = modelResult("model.assembly", (issues) =>
+      assembleModel(input, (shape, physical) => issues.take(modelForms({ shape, physical }), []), issues));
+    if (held.length) {
+      assert.ok(!result.success && result.value);
+      assert.deepEqual(result.errors.map(({ segments }) => segments), [["parts", 0, "yields", "held", 0]]);
+      assert.equal(result.value.model.yields.leaf, undefined);
+    } else {
+      assert.ok(result.success);
+      assert.deepEqual(result.value.model.yields.leaf, { ...film, held });
+    }
+  }
+});
+
+test("stream limits retain the valid resting outlet and report the original output index", () => {
+  const input: IModelInput = {
+    ...panel, indices: { outputs: [2, 4] },
+    rig: { channels: [{ id: "flow", unit: "1", range: null, rest: 0 }] },
+    outputs: [
+      { channel: "flow", factor: 1, to: { type: "stream", part: "leaf", speed: -1, falls: 0 } },
+      { channel: "flow", factor: 1, to: { type: "stream", part: "leaf", speed: 0, falls: 2 } },
+    ],
+  };
+  const result = modelResult("model.assembly", (issues) =>
+    assembleModel(input, (shape, physical) => issues.take(modelForms({ shape, physical }), []), issues));
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [
+    ["outputs", 2, "to", "speed"], ["outputs", 2, "to", "falls"],
+  ]);
+  assert.deepEqual(result.value.scene.outputs, [input.outputs![1]]);
+});
+
 test("a part's own friction and give reach the product through a nested model, under its placed names", (): void => {
   const against = { against: "rubber", static: 0.7, kinetic: 0.5, source: "wet" } as const;
   const sheet = { type: "sheet", along: "y", held: ["pull"], source: "test",
@@ -595,6 +648,22 @@ test("a cord and what lies on it keep their names through a nested model", (): v
   // Loose at both ends, it is a cord as well.
   assert.deepEqual(compile({ ...rope, parts: [{ ...rope.parts[0]!, yields: { ...cord, held: [], carries: [] } }, rope.parts[1]!] })
     .model.yields.lash, { type: "cord", held: [], deviation: 0.001, matter: cord.matter });
+});
+
+test("sheet accuracy follows the placed part and keeps the source index of a bad limit", () => {
+  const sheet = { type: "sheet", along: "y", held: ["pull"], source: "test",
+    fabric: { bending: 1e-5 }, accuracy: { traction: Infinity, compliance: 0, nodalError: 0 } } as const;
+  const leaf = panel.parts[0]!;
+  assert.deepEqual(compile({ ...panel, parts: [{ ...leaf, yields: sheet }] }).model.yields, { leaf: sheet });
+  const bad: IModelInput = {
+    ...panel, partIndices: [7],
+    parts: [{ ...leaf, yields: { ...sheet, accuracy: { ...sheet.accuracy, nodalError: -1 } } }],
+  };
+  const result = modelResult("model.assembly", (issues) =>
+    assembleModel(bad, (shape, physical) => issues.take(modelForms({ shape, physical }), []), issues));
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [["parts", 7, "yields", "accuracy", "nodalError"]]);
+  assert.deepEqual(result.value.model.yields, {});
 });
 
 test("a friction pair or a give that no test could measure is refused at its own field", (): void => {
@@ -732,6 +801,43 @@ test("a rig-only fixed link publishes its contact body in the same frame as its 
   assert.equal(modelProduct(suppliedModel(scene), { type: "body" }), null);
 });
 
+test("supplied sites use their link even when a root part has its name", () => {
+  const { scene } = compile(panel);
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: identity().rotation };
+  const entity: IAutoMovieSuppliedEntity = {
+    id: "frame", root: { id: "base", frame },
+    joints: [{ parent: "base", child: "leaf", frame, motion: { type: "axes", axes: [{
+      id: "spin", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0,
+    }] } }],
+    bodies: [{ link: "base", body: null, shapes: [], parts: ["leaf"] }],
+    sites: [{ id: "grip", link: "leaf", affordance: { id: "grip", frame: identity(), extent: null } }],
+  };
+  const record = suppliedModel({ ...scene, entity, affordances: [] });
+  assert.equal(record.links.leaf, undefined);
+  assert.equal(record.model.affordances[0]!.rides, "leaf");
+});
+
+test("supplied site membership reads each stated affordance once while preserving its priority", () => {
+  const { scene } = compile(panel);
+  const counts = [8, 16].map((n) => {
+    let probes = 0;
+    const affordances = Array.from({ length: n }, (_, i) => ({
+      get id() { ++probes; return String(i); }, frame: identity(), extent: null,
+    }));
+    const frame = { position: { x: 0, y: 0, z: 0 }, rotation: identity().rotation };
+    const result = suppliedModel({ ...scene, affordances, entity: {
+      id: "frame", root: { id: "base", frame }, joints: [], bodies: [],
+      sites: Array.from({ length: n }, (_, i) => ({
+        id: String(2 * i), link: "base", affordance: { id: String(2 * i), frame: identity(), extent: null },
+      })),
+    } });
+    assert.equal(result.model.affordances.length, n + n / 2);
+    assert.equal(result.model.affordances[0], affordances[0]);
+    return probes;
+  });
+  assert.deepEqual(counts, [8, 16]);
+});
+
 test("the links of a supplied entity come in any order, and one that cannot move rides the one before it", (): void => {
   const { scene } = compile(panel);
   const at = (x: number, y: number = 0) => ({ position: { x, y, z: 0 }, rotation: identity().rotation });
@@ -776,6 +882,36 @@ test("the links of a supplied entity come in any order, and one that cannot move
   assert.ok(!loose.success);
   assert.deepEqual(loose.errors.map(({ segments }) => segments), [["entity", "joints", 2, "parent"], ["entity", "bodies", 2, "link"]]);
   assert.deepEqual(loose.value?.joints.map(({ id }) => id), ["hinge"]);
+
+  // A supplied asset with two sound boxes and one unresolved material preserves both parts with unassigned material.
+  const twoBoxes = {
+    ...scene,
+    parts: [
+      { ...scene.parts[0]!, id: "good", material: scene.materials[0]?.id ?? null },
+      { ...scene.parts[0]!, id: "unassigned", material: "missing-mat" },
+      { ...scene.parts[0]!, id: "good", material: scene.materials[0]?.id ?? null },
+    ],
+  };
+  const partialSupplied = modelResult("model.supplied", (issues) => {
+    admitModelAsset(twoBoxes, issues);
+    return suppliedModel(twoBoxes, false, issues);
+  });
+  assert.equal(partialSupplied.success, false);
+  assert.ok(partialSupplied.value !== null);
+  assert.deepEqual(partialSupplied.value.model.parts.map((p) => [p.id, p.material]), [
+    ["good", scene.materials[0]?.id ?? null],
+    ["unassigned", null],
+  ]);
+  assert.ok(partialSupplied.errors.some((e) => e.segments.join(".") === "source.model.parts.1.material"));
+  assert.ok(partialSupplied.errors.some((e) => e.segments.join(".") === "source.model.parts.2.id"));
+
+  // Empty supplied asset still returns value: null.
+  const emptySupplied = modelResult("model.supplied", (issues) => {
+    admitModelAsset({ ...scene, parts: [] }, issues);
+    return suppliedModel({ ...scene, parts: [] }, false, issues);
+  });
+  assert.equal(emptySupplied.success, false);
+  assert.equal(emptySupplied.value, null);
 });
 
 test("a joint of a rig keeps its own statement beside the coordinates that a model has", (): void => {
@@ -1265,6 +1401,64 @@ test("a loose part of a nested model names the parts that it is and carries as t
   assert.deepEqual([rope.parts, rope.carries!.map(({ part }) => part)], [[leaf], [leaf]]);
 });
 
+test("a contact fit keeps the overlap below one tick of a projected endpoint", () => {
+  for (const extra of [0, 2 ** -54, -(2 ** -55)]) {
+    const built = compile({
+      ...panel, joints: [], sites: [],
+      parts: [
+        { id: "leaf", shape: { type: "sphere", radius: 1 } },
+        { id: "pin", shape: { type: "sphere", radius: 0.25 + extra } },
+      ],
+      connections: [
+        { parent: { part: null }, child: { part: "leaf" } },
+        { parent: { part: "leaf", offset: { x: 1.25 } }, child: { part: "pin" } },
+      ],
+      fits: [{ parts: ["leaf", "pin"], contact: { x: 1, y: 0, z: 0 } }],
+    });
+    assert.equal(built.scene.fits![0]!.depth, Math.max(0, extra));
+  }
+});
+
+test("a contact fit measures every placed cell along the first element's own axis at rest", () => {
+  const contact = { x: 0, y: 4, z: 0 };
+  const setup = (rotation: number, lift: number): IModelInput => ({
+    ...panel, joints: [], sites: [],
+    parts: [...panel.parts, { id: "roll", shape: {
+      type: "tube", segments: 8, stations: [
+        { y: -1, outer: 0.5 }, { y: 0, outer: 0.25 }, { y: 1, outer: 0.25 },
+      ],
+    } }],
+    connections: [
+      { parent: { part: null, turn: { z: rotation } }, child: { part: "leaf" } },
+      { parent: { part: "leaf", offset: { y: 1.5 + lift }, turn: { x: 30 } }, child: { part: "roll" } },
+    ],
+    fits: [{ parts: ["leaf", "roll"], contact }],
+  });
+  for (const angle of [0, 37, 90]) {
+    for (const lift of [0.75, 2]) {
+      const built = compile(setup(angle, lift));
+      const [fit] = built.scene.fits!;
+      assert.equal(built.scene.fits!.length, 1);
+      assert.deepEqual(fit!.parts, ["leaf", JSON.stringify(["roll", 0]), JSON.stringify(["roll", 1])]);
+      assert.ok(!("contact" in fit!));
+      // The lower rim reaches below the roll's middle by cos(30) + 0.5 sin(30).
+      const depth = Math.max(0, Math.sqrt(3) / 2 + 0.25 - lift);
+      assert.ok(Math.abs(fit!.depth! - depth) < 1e-12);
+    }
+  }
+  const input = setup(0, 1);
+  for (const bad of [
+    { parts: ["leaf", "roll"], depth: 1, contact },
+    { parts: ["leaf", "roll"], contact: { x: 0, y: 0, z: 0 } },
+    { parts: ["leaf"], contact }, { parts: ["roll", "roll"], contact },
+    { parts: ["leaf", "roll", "leaf"], contact },
+  ]) {
+    const failed = modelAttempt("model.assembly", () => compile({ ...input, fits: [bad] }));
+    assert.ok(!failed.success);
+    assert.deepEqual(failed.errors.map(({ segments }) => segments), [["fits", 0, "contact"]]);
+  }
+});
+
 test("a fit reaches the scene by part id, also from a nested model, and a lost name is told", (): void => {
   const fitted: IModelInput = { ...panel, joints: [], sites: [],
     parts: [...panel.parts, { id: "pin", shape: { type: "sphere", radius: 0.1 } }],
@@ -1552,7 +1746,7 @@ test("a rib sets its runner's travel and a passing lip stays closed to the cross
   ] } });
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const stroke = reader.joints[0]!.axes[0]!.range!;
-  assert.ok(stroke[0] === 0 && Math.abs(stroke[1] - 4) < 1e-12);
+  assert.ok(stroke[0] === 0 && Math.abs(stroke[1] - 4) < 1e-12, stroke.join(", "));
   const open = reader.read({ type: "state", state: { rib: [90] } });
   assert.ok(open.success);
   assert.equal(open.value.state.runner![0], stroke[1]);
@@ -2755,6 +2949,9 @@ test("enforces mass allocation budgets, radial fits, rolling bands, reversals, a
     },
   });
   assert.ok(!fitTight.success);
+  assert.deepEqual(fitTight.errors.map(({ kind, segments }) => [kind, ...segments]), [
+    ["range", "root", "joins", "m"],
+  ]);
   const fitMismatch = AutoMovieGeometryModel.assemblePart({
     id: "fit-mismatch",
     root: {
@@ -2767,6 +2964,9 @@ test("enforces mass allocation budgets, radial fits, rolling bands, reversals, a
     },
   });
   assert.ok(!fitMismatch.success);
+  assert.deepEqual(fitMismatch.errors.map(({ kind, segments }) => [kind, ...segments]), [
+    ["conflict", "root", "joins", "m"],
+  ]);
 
   // 3. Incoming mount on a moving jaw is rejected as an unapproved reversal.
   const jawAssembly: IAutoMoviePartAssembly = {
@@ -2812,6 +3012,25 @@ test("enforces mass allocation budgets, radial fits, rolling bands, reversals, a
     },
   });
   assert.ok(!badSlide.success);
+  assert.ok(badSlide.errors.some(({ kind, segments }) =>
+    kind === "unsupported" && segments.join(".") === "root.joins.s.range",
+  ));
+  const emptyBand = AutoMovieGeometryModel.assemblePart({
+    id: "empty-band",
+    root: { part: {
+      ...jawAssembly,
+      bands: {
+        tread: {
+          at: { use: "jaw", name: "pin" }, axis: { joint: "clamp" },
+          radius: 0.04, interval: [0, 0], material: "steel", coaxialGap: 0, coaxialAngle: 0,
+        },
+      },
+    } },
+  });
+  assert.ok(!emptyBand.success);
+  assert.deepEqual(emptyBand.errors.map(({ kind, segments }) => [kind, ...segments]), [
+    ["range", "root", "bands", "tread", "interval"],
+  ]);
 
   // 5. Precompiled child reuse via resolveCompiled shares geometry without rebuilding.
   const wheelCompiled = AutoMovieGeometryModel.assemblePart({
@@ -2858,4 +3077,902 @@ test("enforces mass allocation budgets, radial fits, rolling bands, reversals, a
     (part) => part.geometry === wheelCompiled.value.model.parts[0]!.geometry,
   );
   assert.equal(wheelParts.length, 2);
+});
+
+test("nesting a rigged assembly preserves scene.rig, attachedBone, skin joints, and transforms", (): void => {
+  const childScene = {
+    id: "pod",
+    name: "pod",
+    origin: "generated" as const,
+    asset: null,
+    body: null,
+    materials: [
+      {
+        id: "alloy",
+        name: "alloy",
+        baseColor: AutoMovieGeometryMath.srgbHexToLinearColor("#666673"),
+        metallic: 0.5,
+        roughness: 0.4,
+        emissive: null,
+        opacity: 1,
+        baseColorTexture: null,
+      },
+    ],
+    rig: {
+      root: { position: { x: 0, y: 0.2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      rig: {
+        type: "rig" as const,
+        id: "pod-rig",
+        links: [
+          { id: "hub", mass: null, solids: [] },
+          { id: "fin", mass: null, solids: [] },
+        ],
+        joints: [
+          {
+            id: "flap",
+            parent: "hub",
+            child: "fin",
+            frame: { position: { x: 0, y: 0.3, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            motion: { type: "axes" as const, axes: [] },
+          },
+        ],
+        channels: [{ id: "spread", unit: "share" as const, range: { least: 0, most: 1 }, rest: 0 }],
+      },
+    },
+    parts: [
+      {
+        id: "casing",
+        name: "casing",
+        material: "alloy",
+        attachedBone: "fin",
+        transform: {
+          translation: { x: 0.1, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        geometry: { type: "primitive" as const, shape: { type: "box" as const, width: 0.2, height: 0.2, depth: 0.2 } },
+      },
+    ],
+    outputs: [{ channel: "spread", factor: 0.5, to: { type: "scale" as const, part: "casing", axis: "y" as const } }],
+  };
+  const childRecord = suppliedModel(childScene);
+  const parent = compile({
+    ...panel,
+    joints: [],
+    sites: [],
+    physics: null,
+    parts: [
+      { id: "stand", drawn: true, color: "#555555", roughness: 0.5, shape: { type: "box", width: 1, height: 1, depth: 1 } },
+      { id: "mounted", drawn: true, shape: { type: "assembly", model: { type: "reference", target: "model", id: "pod" } } },
+    ],
+    assemblies: { 1: childRecord },
+    connections: [
+      { parent: { part: "stand", offset: { x: 2, y: 1, z: 0 } }, child: { part: "mounted" } },
+    ],
+  });
+  assert.ok(parent.scene.rig, "parent scene must retain merged child rig");
+  const nestedPart = parent.scene.parts.find((part) => part.name === "casing");
+  assert.ok(nestedPart);
+  assert.ok(nestedPart.attachedBone !== null, "nested bone attachment must be preserved");
+  assert.ok(parent.scene.rig.rig.links.some((link) => link.id === nestedPart.attachedBone));
+  // Bone-local transform stays bone-local without double-composing the assembly translation.
+  assert.deepEqual(nestedPart.transform?.translation, { x: 0.1, y: 0, z: 0 });
+  assert.ok(vclose(parent.scene.rig.root.position, { x: 2, y: 1.2, z: 0 }, 1e-12));
+  assert.equal(parent.scene.outputs?.length, 1);
+  assert.ok(parent.scene.rig.rig.channels?.some((ch) => ch.id === parent.scene.outputs![0]!.channel));
+  assert.ok(validateModel({ model: parent.scene }).success);
+});
+
+test("standalone AutoMovieGeometryModel.assembleModel preserves skin/UV/morph data, rig, bone attachments, and reports missing or conflicting references with partial values", (): void => {
+  const mat = {
+    id: "shell-mat",
+    name: "shell-mat",
+    baseColor: AutoMovieGeometryMath.srgbHexToLinearColor("#998c80"),
+    metallic: 0,
+    roughness: 0.7,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: null,
+  };
+  const rig = {
+    root: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    rig: {
+      type: "rig" as const,
+      id: "figure-rig",
+      links: [
+        { id: "pelvis", mass: null, solids: [] },
+        { id: "head", mass: null, solids: [] },
+      ],
+      joints: [
+        {
+          id: "neck",
+          parent: "pelvis",
+          child: "head",
+          frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          motion: { type: "axes" as const, axes: [] },
+        },
+      ],
+      channels: [{ id: "blink", unit: "share" as const, range: { least: 0, most: 1 }, rest: 0 }],
+    },
+  };
+  const mesh = {
+    positions: new Float32Array([0, 0, 0, 0.2, 0, 0, 0, 0.2, 0]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    uvs: new Float32Array([0, 0, 1, 0, 0, 1]),
+    colors: new Float32Array([0.8, 0.7, 0.6, 0.8, 0.7, 0.6, 0.8, 0.7, 0.6]),
+    indices: new Uint32Array([0, 1, 2]),
+    skin: {
+      joints: ["pelvis", "head"],
+      boneIndices: new Uint16Array([0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0]),
+      weights: new Float32Array([0.6, 0.4, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0]),
+    },
+    targets: [
+      {
+        name: "blink",
+        indices: new Uint32Array([2]),
+        positions: new Float32Array([0, -0.02, 0]),
+        normals: null,
+      },
+    ],
+  };
+
+  const assembled = AutoMovieGeometryModel.assembleModel({
+    id: "standalone-rigged",
+    name: null,
+    materials: [mat],
+    rig,
+    parts: [
+      {
+        id: "skin",
+        name: "skin",
+        geometry: { type: "mesh", mesh },
+        material: "shell-mat",
+        attachedBone: null,
+        transform: null,
+      },
+      {
+        id: "eye",
+        name: "eye",
+        geometry: { type: "primitive", shape: { type: "sphere", radius: 0.012 } },
+        material: null,
+        attachedBone: "head",
+        transform: {
+          translation: { x: 0.03, y: 0.05, z: 0.08 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      },
+    ],
+    outputs: [{ channel: "blink", factor: -1, to: { type: "scale", part: "eye", axis: "y" } }],
+    fits: [{ parts: ["skin", "eye"], depth: 0.005 }],
+  });
+  assert.ok(assembled.success);
+  assert.equal(assembled.value.name, null);
+  assert.equal(assembled.value.rig?.rig.links.length, 2);
+  assert.equal(assembled.value.parts[0]!.transform, null);
+  assert.equal(assembled.value.parts[0]!.geometry.type, "mesh");
+  assert.equal(assembled.value.parts[0]!.geometry.mesh.positions, mesh.positions);
+  assert.equal(assembled.value.parts[0]!.geometry.mesh.skin!.weights, mesh.skin.weights);
+  assert.equal(assembled.value.parts[0]!.geometry.mesh.targets![0]!.name, "blink");
+  assert.equal(assembled.value.parts[1]!.attachedBone, "head");
+  assert.equal(assembled.value.parts[1]!.material, null);
+  assert.deepEqual(assembled.value.parts[1]!.transform?.translation, { x: 0.03, y: 0.05, z: 0.08 });
+  assert.equal(assembled.value.outputs?.length, 1);
+  assert.equal(assembled.value.fits?.length, 1);
+  assert.ok(validateModel({ model: assembled.value }).success);
+
+  // Missing references (bone, material, output channel, fit part) + malformed mesh on sibling part preserve usable partial model.
+  const partial = AutoMovieGeometryModel.assembleModel({
+    id: "partial-rigged",
+    materials: [mat],
+    rig,
+    parts: [
+      {
+        id: "skin",
+        name: "skin",
+        geometry: {
+          type: "mesh",
+          mesh: {
+            ...mesh,
+            // One valid triangle plus one out-of-range triangle: vertex identity & weights preserved.
+            indices: new Uint32Array([0, 1, 2, 0, 1, 99]),
+          },
+        },
+        material: "shell-mat",
+        attachedBone: null,
+        transform: null,
+      },
+      {
+        id: "bad-mesh",
+        name: "bad-mesh",
+        geometry: {
+          type: "mesh",
+          mesh: {
+            positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+            normals: new Float32Array([0, 0, 1]),
+            uvs: null,
+            indices: new Uint32Array([0, 1, 2]),
+            skin: null,
+          },
+        },
+        material: "shell-mat",
+        attachedBone: null,
+        transform: null,
+      },
+      {
+        id: "bad-refs",
+        name: "bad-refs",
+        geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+        material: "ghost-mat",
+        attachedBone: "ghost-bone",
+        transform: null,
+      },
+      {
+        id: "part-skin-conflict",
+        name: "part-skin-conflict",
+        geometry: {
+          type: "mesh",
+          mesh: {
+            positions: new Float32Array([0, 0, 0, 0.2, 0, 0, 0, 0.2, 0]),
+            normals: null,
+            uvs: null,
+            indices: new Uint32Array([0, 1, 2]),
+            skin: {
+              joints: ["bad-refs"],
+              binds: [identity()],
+              boneIndices: new Uint16Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+              weights: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+            },
+          },
+        },
+        material: "shell-mat",
+        attachedBone: "head",
+        transform: null,
+      },
+    ],
+    outputs: [
+      { channel: "missing-ch", factor: 1, to: { type: "scale", part: "bad-refs", axis: "x" } },
+      { channel: "blink", factor: 1, to: { type: "scale", part: "bad-refs", axis: "y" } },
+    ],
+    fits: [{ parts: ["skin", "ghost-part"], depth: 0.01 }],
+  });
+  assert.equal(partial.success, false);
+  assert.ok(partial.value !== null);
+  assert.deepEqual(partial.value.parts.map((p) => p.id), ["skin", "bad-refs", "part-skin-conflict"]);
+  assert.equal(partial.value.parts[0]!.geometry.type, "mesh");
+  assert.equal(partial.value.parts[0]!.geometry.mesh.positions, mesh.positions);
+  assert.equal(partial.value.parts[0]!.geometry.mesh.skin!.weights, mesh.skin.weights);
+  assert.equal(partial.value.parts[0]!.geometry.mesh.indices!.length, 3);
+  assert.equal(partial.value.parts[1]!.material, null);
+  assert.equal(partial.value.parts[1]!.attachedBone, null);
+  assert.equal(partial.value.parts[2]!.attachedBone, null);
+  assert.equal(partial.value.outputs?.length, 1);
+  assert.equal(partial.value.outputs![0]!.channel, "blink");
+  assert.ok(
+    partial.errors.some(
+      (e) =>
+        e.producer === "model.form" &&
+        (e.via ?? []).some((hop) => hop.segments.join(".") === "parts.1.shape"),
+    ),
+  );
+  assert.ok(partial.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "parts.2.material"));
+  assert.ok(partial.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "parts.2.attachedBone"));
+  assert.ok(partial.errors.some((e) => e.kind === "conflict" && e.segments.join(".") === "parts.3.attachedBone"));
+  assert.ok(partial.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "outputs.0.channel"));
+  assert.ok(partial.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "fits.0.parts.1"));
+
+  // Empty parts or total part failure yields value: null.
+  const empty = AutoMovieGeometryModel.assembleModel({ id: "empty", materials: [], parts: [] });
+  assert.equal(empty.success, false);
+  assert.equal(empty.value, null);
+  assert.ok(empty.errors.some((e) => e.segments.join(".") === "parts"));
+});
+
+test("merging multiple nested rigged assemblies and applying root mount transforms preserves exact world placements without double transform", (): void => {
+  const pod = AutoMovieGeometryModel.assembleModel({
+    id: "pod",
+    materials: [],
+    rig: {
+      root: { position: { x: 0, y: 0.25, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      rig: {
+        type: "rig",
+        id: "pod-rig",
+        links: [
+          { id: "base", mass: null, solids: [] },
+          { id: "tip", mass: null, solids: [] },
+        ],
+        joints: [
+          {
+            id: "lift",
+            parent: "base",
+            child: "tip",
+            frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            motion: { type: "axes", axes: [] },
+          },
+        ],
+      },
+    },
+    parts: [
+      {
+        id: "beacon",
+        name: "beacon",
+        geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+        material: null,
+        attachedBone: "tip",
+        transform: {
+          translation: { x: 0.1, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      },
+    ],
+  });
+  assert.ok(pod.success);
+  const podRecord = suppliedModel(pod.value);
+  const mounted = compile({
+    ...panel,
+    joints: [],
+    sites: [],
+    physics: null,
+    mount: {
+      translation: { x: 10, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    parts: [
+      { id: "deck", drawn: true, color: "#444444", roughness: 0.5, shape: { type: "box", width: 4, height: 0.2, depth: 1 } },
+      { id: "leftPod", drawn: true, shape: { type: "assembly", model: { type: "reference", target: "model", id: "pod" } } },
+      { id: "rightPod", drawn: true, shape: { type: "assembly", model: { type: "reference", target: "model", id: "pod" } } },
+    ],
+    assemblies: { 1: podRecord, 2: podRecord },
+    connections: [
+      { parent: { part: "deck", offset: { x: -1, y: 0.1, z: 0 } }, child: { part: "leftPod" } },
+      { parent: { part: "deck", offset: { x: 1, y: 0.1, z: 0 } }, child: { part: "rightPod" } },
+    ],
+  });
+  assert.ok(mounted.scene.rig);
+  assert.ok(validateModel({ model: mounted.scene }).success);
+  const beacons = mounted.scene.parts.filter((part) => part.name === "beacon");
+  assert.equal(beacons.length, 2);
+  assert.notEqual(beacons[0]!.attachedBone, beacons[1]!.attachedBone);
+  const matrices = modelPartMatrices(mounted.scene);
+  const worldPositions = beacons.map((part) => {
+    const m = matrices.get(part)!;
+    return { x: m[12]!, y: m[13]!, z: m[14]! };
+  });
+  // Left pod: mount(10,0,0) + conn(-1,0.1,0) + root(0,0.25,0) + joint(0,0.5,0) + local(0.1,0,0) = (9.1, 0.85, 0)
+  // Right pod: mount(10,0,0) + conn(1,0.1,0) + root(0,0.25,0) + joint(0,0.5,0) + local(0.1,0,0) = (11.1, 0.85, 0)
+  assert.ok(vclose(worldPositions[0]!, { x: 9.1, y: 0.85, z: 0 }, 1e-12));
+  assert.ok(vclose(worldPositions[1]!, { x: 11.1, y: 0.85, z: 0 }, 1e-12));
+
+  // Declared joint ownership conflicting with attachedBone reports conflict and preserves partial part.
+  const conflict = modelResult("model.assembly", (issues) =>
+    assembleModel(
+      {
+        ...panel,
+        physics: null,
+        parts: [{ id: "leaf", drawn: true, color: "#666666", roughness: 0.6, shape: { type: "box", width: 1, height: 1, depth: 1 } }],
+        partBindings: { 0: { attachedBone: "base" } },
+        skinRig: pod.value.rig!,
+      },
+      (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+      issues,
+    ),
+  );
+  assert.equal(conflict.success, false);
+  assert.ok(conflict.value !== null);
+  assert.equal(conflict.value.scene.parts[0]!.attachedBone, null);
+  assert.ok(conflict.errors.some((e) => e.kind === "conflict" && e.segments.join(".") === "parts.0.attachedBone"));
+});
+
+test("Preserve authored arc ends and bound repeated bend and inset searches", (): void => {
+  // 1. arcStation preserves authored end angles like 30.1 deg, negative and wrapped equivalents,
+  // and refuses angles just outside the interval.
+  const arcShape = {
+    type: "path" as const,
+    points: [
+      {
+        center: { x: 0, y: 0 },
+        radii: { x: 1, y: 1 },
+        from: 0,
+        to: 30.1,
+      },
+    ],
+    width: 0.1,
+    thickness: 0.05,
+  };
+  const endDirect = arcStation(arcShape, { arc: 0, angle: 30.1 });
+  const endNeg = arcStation(arcShape, { arc: 0, angle: 30.1 - 360 });
+  const endWrap = arcStation(arcShape, { arc: 0, angle: 30.1 + 360 });
+  const startDirect = arcStation(arcShape, { arc: 0, angle: 0 });
+  assert.ok(vclose(endDirect.translation, endNeg.translation, 1e-12));
+  assert.ok(vclose(endDirect.translation, endWrap.translation, 1e-12));
+  assert.ok(vclose(startDirect.translation, { x: 1, y: 0, z: 0 }, 1e-12));
+  assert.throws(() => arcStation(arcShape, { arc: 0, angle: 30.1001 }), /outside the selected arc/);
+  assert.throws(() => arcStation(arcShape, { arc: 0, angle: -0.001 }), /outside the selected arc/);
+
+  // 2. makeBends indexes pieces once instead of filtering all pieces for every bend (N=8 and 2N=16).
+  const measureBends = (count: number): number => {
+    let elementReads: number = 0;
+    const pieces = Array.from({ length: count }, (_, i) => {
+      const id: string = `bar-${i}`;
+      return {
+        get element() {
+          ++elementReads;
+          return { id };
+        },
+        part: { id: `${id}-0` },
+      };
+    });
+    const placed = new Map(
+      Array.from({ length: count }, (_, i) => [
+        `bar-${i}`,
+        {
+          frame: identity(),
+          bend: {
+            hinges: [
+              {
+                id: `h-${i}`,
+                parent: null,
+                frame: identity(),
+                travel: 15,
+                rows: [{ leader: 0, follower: 0 }],
+              },
+            ],
+            owners: [`h-${i}`],
+          },
+        },
+      ]),
+    );
+    const owners: Map<string, string> = new Map();
+    const bends = Array.from({ length: count }, (_, i) => ({ part: `bar-${i}` }));
+    makeBends(
+      {
+        input: { bends } as unknown as IModelInput,
+        layout: { placed, path: () => ["bends"] } as never,
+        issues: { tell: () => {} } as never,
+        owners,
+        riders: new Map(),
+        carrier: () => null,
+        add: () => true,
+      },
+      pieces as never,
+    );
+    assert.equal(owners.size, count);
+    return elementReads;
+  };
+  const reads8: number = measureBends(8);
+  const reads16: number = measureBends(16);
+  // Old O(B*P) scanned 64 and 256 times; single pass scans exactly 8 and 16 times.
+  assert.equal(reads8, 8, `makeBends piece reads at 8: ${reads8}`);
+  assert.equal(reads16, 16, `makeBends piece reads at 16: ${reads16}`);
+
+  // Zero work when there are no bends.
+  let unusedReads: number = 0;
+  makeBends(
+    {
+      input: {} as unknown as IModelInput,
+      layout: { placed: new Map(), path: () => [] } as never,
+      issues: { tell: () => {} } as never,
+      owners: new Map(),
+      riders: new Map(),
+      carrier: () => null,
+      add: () => true,
+    },
+    [
+      {
+        get element() {
+          ++unusedReads;
+          return { id: "x" };
+        },
+        part: { id: "x-0" },
+      },
+    ] as never,
+  );
+  assert.equal(unusedReads, 0);
+
+  // 3. intersectInsetPlanes bounds non-adjacent plane searches with a sound normal-offset hierarchy
+  // while preserving parallel planes, reversed piece order, and exact inset faces.
+  const measureInsetDrum = (sides: number): { readonly faceCount: number; readonly heightCalls: number } => {
+    const pts = [];
+    for (let i: number = 0; i < sides; ++i) {
+      const a: number = (2 * Math.PI * i) / sides;
+      const x: number = Math.cos(a);
+      const z: number = Math.sin(a);
+      pts.push({ x, y: -0.5, z }, { x, y: 0.5, z });
+    }
+    const cell = convexCell(pts);
+    assert.ok(cell?.cell);
+    const hull = cell.cell.hull;
+    const prepared = prepareInsetPlanes(hull, 0.05);
+    let heightCalls: number = 0;
+    const countedPlanes = new Proxy(prepared.planes, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop) && Number(prop) % 4 === 0)
+          ++heightCalls;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const out = intersectInsetPlanes(hull, { ...prepared, planes: countedPlanes });
+    assert.ok(out !== null);
+    assert.equal(out.faces.length, hull.faces.length);
+    return { faceCount: out.faces.length, heightCalls };
+  };
+  const inset8 = measureInsetDrum(8);
+  const inset16 = measureInsetDrum(16);
+  // 16-sided drum has 18 faces -> all-pairs would probe ~18*17 = 306 plane tests; bounded search prunes far faces.
+  assert.ok(inset8.heightCalls < 90, `inset plane reads at 8 sides: ${inset8.heightCalls}`);
+  assert.ok(inset16.heightCalls < 210, `inset plane reads at 16 sides: ${inset16.heightCalls}`);
+});
+
+test("propagates round guide drive through assembleModel, compilePartLine, finalizePartLine, and stated cord guides (#8853)", (): void => {
+  // 1. assembleModel: positive propagation with static+sliding and static-only, passive omission,
+  //    and negative rejection on negative friction / sliding > friction.
+  const makeLineModel = (
+    drive?: { readonly friction: number; readonly sliding?: number },
+  ): IModelInput => ({
+    ...panel,
+    joints: [],
+    sites: [],
+    connections: [{ parent: { part: null }, child: { part: "leaf", align: { x: "min" } } }],
+    lines: [
+      {
+        id: "belt",
+        radius: 0.01,
+        from: { part: null, offset: { x: 0, y: 0, z: 0 } },
+        to: { part: null, offset: { x: 2, y: 0, z: 0 } },
+        through: [
+          {
+            at: { part: null, offset: { x: 1, y: 0.5, z: 0 } },
+            round: {
+              radius: 0.1,
+              axis: { x: 0, y: 0, z: 1 },
+              side: { x: 0, y: 1, z: 0 },
+              ...(drive !== undefined ? { drive } : {}),
+            },
+          },
+        ],
+      },
+    ],
+  });
+  const passive = compile(makeLineModel(undefined));
+  assert.equal(passive.model.spans[0]?.through?.[0]?.round?.drive, undefined);
+  const driven = compile(makeLineModel({ friction: 0.5, sliding: 0.3 }));
+  assert.deepEqual(driven.model.spans[0]?.through?.[0]?.round?.drive, { friction: 0.5, sliding: 0.3 });
+  const staticOnly = compile(makeLineModel({ friction: 0.4 }));
+  assert.deepEqual(staticOnly.model.spans[0]?.through?.[0]?.round?.drive, { friction: 0.4 });
+  for (const badDrive of [
+    { friction: -0.1 },
+    { friction: Infinity },
+    { friction: 0.4, sliding: -0.01 },
+    { friction: 0.4, sliding: 0.5 },
+  ]) {
+    const failed = modelResult("model.assembly", (issues) =>
+      assembleModel(
+        makeLineModel(badDrive),
+        (shape, physical, index) =>
+          issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+        issues,
+      ),
+    );
+    assert.equal(failed.success, false);
+    assert.ok(
+      failed.errors.some((e) => e.segments.includes("drive")),
+      JSON.stringify(failed.errors),
+    );
+  }
+
+  // 2. compilePartLine + finalizePartLine: positive propagation and negative range rejection.
+  const localFrames = new Map([["root", identity()]]);
+  const resolveAnchor = (
+    x: number,
+    y: number,
+  ) => ({
+    link: "root",
+    portFrame: { translation: { x, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+    occurrence: ["root"],
+  });
+  const okIssues = modelResult("model.line", (issues) => {
+    const compiled = compilePartLine(
+      "cord",
+      "cord",
+      {
+        radius: 0.01,
+        from: { at: { use: "a", name: "p" } },
+        to: { at: { use: "b", name: "p" } },
+        through: [
+          {
+            at: { at: { use: "c", name: "p" } },
+            round: {
+              radius: 0.1,
+              axis: { x: 0, y: 0, z: 1 },
+              side: { x: 0, y: 1, z: 0 },
+              drive: { friction: 0.6, sliding: 0.2 },
+            },
+          },
+        ],
+      },
+      (place) =>
+        place.at.use === "a"
+          ? resolveAnchor(0, 0)
+          : place.at.use === "b"
+            ? resolveAnchor(2, 0)
+            : resolveAnchor(1, 0.5),
+      localFrames,
+      ["lines", "cord"],
+      issues,
+    );
+    assert.ok(compiled !== null);
+    return finalizePartLine(
+      compiled.spec,
+      "root",
+      localFrames,
+      new Map(),
+      new Map(),
+      () => "site",
+    );
+  });
+  assert.equal(okIssues.success, true);
+  assert.deepEqual(okIssues.value?.through?.[0]?.round?.drive, { friction: 0.6, sliding: 0.2 });
+
+  const badPartLine = modelResult("model.line", (issues) =>
+    compilePartLine(
+      "cord",
+      "cord",
+      {
+        radius: 0.01,
+        from: { at: { use: "a", name: "p" } },
+        to: { at: { use: "b", name: "p" } },
+        through: [
+          {
+            at: { at: { use: "c", name: "p" } },
+            round: {
+              radius: 0.1,
+              drive: { friction: 0.2, sliding: 0.4 },
+            },
+          },
+        ],
+      },
+      (place) =>
+        place.at.use === "a"
+          ? resolveAnchor(0, 0)
+          : place.at.use === "b"
+            ? resolveAnchor(2, 0)
+            : resolveAnchor(1, 0.5),
+      localFrames,
+      ["lines", "cord"],
+      issues,
+    ),
+  );
+  assert.equal(badPartLine.success, false);
+  assert.equal(badPartLine.value, null);
+  assert.ok(badPartLine.errors.some((e) => e.segments.includes("sliding")));
+
+  // 3. Stated cord guides link remap & root-local center/axis/side transforms in
+  //    nestStatedRig, scopeSkinRig, and stateAssemblyRig.
+  const cord = {
+    type: "cord" as const,
+    id: "rope",
+    closed: false,
+    radius: 0.01,
+    density: 0.1,
+    stretch: 1000,
+    bend: 0,
+    twist: 0,
+    damping: 0,
+    material: "rope-mat",
+    rest: new Float64Array([0, 0, 0, 1, 0, 0]),
+    fixed: [{ link: "base", points: new Uint32Array([0]) }],
+    guides: [
+      {
+        link: "base",
+        center: { x: 1, y: 0, z: 0 },
+        radius: 0.1,
+        axis: { x: 0, y: 0, z: 1 },
+        side: { x: 1, y: 0, z: 0 },
+        drive: { friction: 0.5, sliding: 0.25 },
+      },
+      {
+        link: "arm",
+        center: { x: 0, y: 2, z: 0 },
+        radius: 0.1,
+        axis: null,
+        side: null,
+      },
+    ],
+  };
+  const q90 = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+  const nested = nestStatedRig(
+    {
+      stated: { loose: [cord] },
+      root: "base",
+      rename: (id) => `sub/${id}`,
+    },
+    "carrier",
+    { position: { x: 10, y: 0, z: 0 }, rotation: q90 },
+    { position: { x: 10, y: 0, z: 0 }, rotation: q90 },
+  );
+  const nestedCord = nested.loose?.[0];
+  assert.ok(nestedCord && nestedCord.type === "cord" && nestedCord.guides?.length === 2);
+  assert.equal(nestedCord.guides[0]!.link, "carrier");
+  assert.ok(nclose(nestedCord.guides[0]!.center.x, 10, 1e-12));
+  assert.ok(nclose(nestedCord.guides[0]!.center.z, -1, 1e-12));
+  assert.ok(nclose(nestedCord.guides[0]!.axis!.x, 1, 1e-12));
+  assert.ok(nclose(nestedCord.guides[0]!.side!.z, -1, 1e-12));
+  assert.deepEqual(nestedCord.guides[0]!.drive, { friction: 0.5, sliding: 0.25 });
+  assert.equal(nestedCord.guides[1]!.link, "sub/arm");
+  assert.deepEqual(nestedCord.guides[1]!.center, { x: 0, y: 2, z: 0 });
+
+  const scoped = scopeSkinRig(
+    {
+      rig: {
+        type: "rig",
+        id: "skin",
+        links: [{ id: "base", mass: null, solids: [] }, { id: "arm", mass: null, solids: [] }],
+        joints: [],
+        loose: [cord],
+      },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      readings: [],
+      twists: [],
+    },
+    (id) => `skin/${id}`,
+    (id) => `skin/${id}`,
+  );
+  const scopedCord = scoped.rig.rig.loose?.[0];
+  assert.ok(scopedCord && scopedCord.type === "cord" && scopedCord.guides?.length === 2);
+  assert.deepEqual(scopedCord.guides.map((g) => g.link), ["skin/base", "skin/arm"]);
+
+  const statedResult = modelResult("model.assembly", (issues) =>
+    stateAssemblyRig(
+      { loose: [cord] },
+      {
+        link: (id) => (id === "base" ? "L0" : id === "arm" ? "L1" : null),
+        coordinate: () => null,
+        site: () => null,
+        end: () => null,
+        range: () => null,
+        parts: () => [],
+        frame: () => identity(),
+        joint: () => null,
+        parent: () => null,
+        place: () => null,
+        add: (id) => `asm/${id}`,
+      },
+      ["rig"],
+      (row) => row,
+      issues,
+      () => new Set(),
+    ),
+  );
+  assert.equal(statedResult.success, true);
+  const statedCord = statedResult.value?.stated.loose?.[0];
+  assert.ok(statedCord && statedCord.type === "cord" && statedCord.guides?.length === 2);
+  assert.deepEqual(statedCord.guides.map((g) => g.link), ["L0", "L1"]);
+});
+
+test("validates ITerm.count positive safe integers before scaling and preserves signed factors and neighbors", (): void => {
+  const drives = new Map<string, "independent" | "follower" | "passive">([
+    ["driver", "independent"],
+    ["driven", "follower"],
+    ["other", "follower"],
+  ]);
+  const channels = new Map();
+  const validGear = {
+    type: "sum" as const,
+    id: "gear",
+    terms: [
+      { coordinate: { of: "driven" }, factor: 36, count: true as const },
+      { coordinate: { of: "driver" }, factor: 12, count: true as const },
+    ],
+    range: { least: 0, most: 0 },
+  };
+  const signedNeighbor = {
+    type: "sum" as const,
+    id: "signed",
+    terms: [
+      { coordinate: { of: "other" }, factor: 1 },
+      { coordinate: { of: "driver" }, factor: -0.5 },
+    ],
+    range: { least: 0, most: 0 },
+  };
+  const ok = modelResult("model.assembly", (issues) =>
+    resolvePartCouplings(
+      [
+        { row: validGear, path: ["rig", "couplings", 0] },
+        { row: signedNeighbor, path: ["rig", "couplings", 1] },
+      ],
+      drives,
+      new Map([["driver", "independent"]]),
+      new Map(),
+      channels,
+      () => null,
+      issues,
+    ),
+  );
+  assert.equal(ok.success, true);
+  assert.equal(ok.value?.laws.length, 2);
+  const gearLaw = ok.value!.laws.find((l) => l.id === "driven")!;
+  assert.equal(gearLaw.terms[0]!.type, "ratio");
+  if (gearLaw.terms[0]!.type === "ratio") {
+    assert.ok(nclose(gearLaw.terms[0]!.ratio, -12 / 36, 1e-12));
+  }
+
+  for (const badFactor of [0, -12, 1.5, Infinity]) {
+    const bad = modelResult("model.assembly", (issues) =>
+      resolvePartCouplings(
+        [
+          {
+            row: {
+              ...validGear,
+              terms: [
+                { coordinate: { of: "driven" }, factor: badFactor, count: true as const },
+                { coordinate: { of: "driver" }, factor: 12, count: true as const },
+              ],
+            },
+            path: ["rig", "couplings", 0],
+          },
+          { row: signedNeighbor, path: ["rig", "couplings", 1] },
+        ],
+        drives,
+        new Map([["driver", "independent"]]),
+        new Map(),
+        channels,
+        () => null,
+        issues,
+      ),
+    );
+    assert.equal(bad.success, false);
+    assert.ok(
+      bad.errors.some(
+        (e) =>
+          e.kind === "range" &&
+          e.segments.at(-3) === "terms" &&
+          e.segments.at(-2) === 0 &&
+          e.segments.at(-1) === "factor",
+      ),
+      JSON.stringify(bad.errors),
+    );
+    // Independent neighbor coupling survives.
+    assert.ok(bad.value?.laws.some((l) => l.id === "other"));
+
+    const asmBad = modelResult("model.assembly", (issues) =>
+      stateAssemblyCoupling(
+        {
+          ...validGear,
+          terms: [
+            { coordinate: { of: "driven" }, factor: 36, count: true as const },
+            { coordinate: { of: "driver" }, factor: badFactor, count: true as const },
+          ],
+        },
+        {
+          link: () => null,
+          coordinate: (id) => id,
+          site: () => null,
+          end: () => null,
+          range: () => null,
+          parts: () => [],
+          frame: () => identity(),
+          joint: () => null,
+          parent: () => null,
+          place: () => null,
+          add: (id) => id,
+        },
+        ["rig", "couplings", 0],
+        issues,
+      ),
+    );
+    assert.equal(asmBad.success, false);
+    assert.equal(asmBad.value, null);
+    assert.ok(
+      asmBad.errors.some(
+        (e) =>
+          e.kind === "range" &&
+          e.segments.at(-3) === "terms" &&
+          e.segments.at(-2) === 1 &&
+          e.segments.at(-1) === "factor",
+      ),
+      JSON.stringify(asmBad.errors),
+    );
+  }
 });

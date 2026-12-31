@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryPlainContentOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieStagingCompilation,
@@ -87,7 +87,7 @@ export function readStored(
   // something else wrote with a digest of its own end in one of these errors of the decoder.
   try {
     return checkCompilation(
-      Plain.decodePlainContent(payload) as IAutoMovieStagingCompilation,
+      AutoMovieGeometryPlainContentOperations.decodePlainContent(payload) as IAutoMovieStagingCompilation,
       PRODUCER,
     );
   } catch (error) {

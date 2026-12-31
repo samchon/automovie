@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeRelayBaton } from "../models/sport/equipment/AutoMovieArchetypeRelayBaton";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
@@ -23,7 +23,7 @@ export function declareRelayBatonPart({
   color = RELAY_BATON_COLOR,
   drawing = dressOf(SPORT_DRESSES.relayBaton, "tube"),
 }: AutoMovieArchetypeRelayBaton.IPartParams = {}): IAutoMoviePartAssembly {
-  const radius: IStandingBodies.Measure = M.times(0.5, diameter);
+  const radius: IStandingBodies.Measure = MEASURE.times(0.5, diameter);
   const mouth: IStandingBodies.ISite["surface"] = { type: "round", radius };
   const front: IStandingBodies.ISite = { at: [0, length, 0], surface: mouth };
   const back: IStandingBodies.ISite = { turn: PART_FRAMES.Y_TO_NEG_Y, surface: mouth };
@@ -33,7 +33,7 @@ export function declareRelayBatonPart({
       baton: {
         solids: {
           tube: {
-            shape: roundRod(length, radius, radius, M.less(radius, wall)),
+            shape: roundRod(length, radius, radius, MEASURE.less(radius, wall)),
             material,
             color,
             weight: { type: "measured", kg: massKg },
@@ -42,7 +42,7 @@ export function declareRelayBatonPart({
         },
         sites: {
           grip: {
-            at: [0, M.times(0.5, length), 0],
+            at: [0, MEASURE.times(0.5, length), 0],
             turn: SITE_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
             surface: { type: "span", length, radius },
             holds: { turnX: { type: "open" } },

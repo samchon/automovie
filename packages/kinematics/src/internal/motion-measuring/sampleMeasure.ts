@@ -22,6 +22,7 @@ export function sampleMeasure(
   before: IMeasureRange | null,
 ): IMeasureRange | IMeasureOpen {
   const samples: (readonly [number, number])[] = [];
+  let offsets: (readonly [number, number])[] | undefined;
   let [least, most]: [number, number] = [Infinity, -Infinity];
   let last: IMeasureRange | null = before;
   for (const second of seenSeconds({ start, end }, [])) {
@@ -32,6 +33,8 @@ export function sampleMeasure(
     );
     if (one.type === "open") return one;
     [least, most] = [Math.min(least, one.least), Math.max(most, one.most)];
+    if (one.offsets && !offsets) offsets = samples.map(() => [0, 0] as const);
+    offsets?.push(one.offsets?.[0] ?? [0, 0]);
     samples.push([second, one.first]);
     last = one;
   }
@@ -43,6 +46,7 @@ export function sampleMeasure(
     last: samples.at(-1)![1],
     by: "samples",
     samples,
+    ...(offsets && { offsets }),
     state: last!.state,
   };
 }

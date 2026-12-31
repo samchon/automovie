@@ -21,7 +21,7 @@ export function formatCaptureAddress(
 
 /** Every mark the grammar writes, as a query encodes it and as itself. */
 const READABLE: ReadonlyMap<string, string> = new Map<string, string>(
-  [...`${INSPECTION_SEPARATORS}/`].map((mark: string): [string, string] => [
+  Array.from(`${INSPECTION_SEPARATORS}/`, (mark: string): [string, string] => [
     encodeURIComponent(mark),
     mark,
   ]),

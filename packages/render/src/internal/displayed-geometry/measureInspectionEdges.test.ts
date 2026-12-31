@@ -5,6 +5,45 @@ import * as THREE from "three";
 import { measureInspectionEdges } from "./measureInspectionEdges";
 
 describe("measureInspectionEdges", (): void => {
+  test("poses each used welded corner once per refresh of a fan", (): void => {
+    const reads: number[] = [];
+    for (const size of [8, 16]) {
+      const positions: number[] = [0, 0, 0];
+      const indices: number[] = [];
+      const ends: number[] = [];
+      for (let i: number = 1; i < size; ++i) {
+        positions.push(i, 1, 0);
+        if (i === 1) continue;
+        indices.push(size, i - 1, i);
+        if (i === 2) ends.push(0, 1);
+        ends.push(i - 1, i, i, 0);
+      }
+      // Index a duplicate of the hub and leave the last vertex unused.
+      positions.push(0, 0, 0, -1, -1, -1);
+      const geometry: THREE.BufferGeometry = new THREE.BufferGeometry()
+        .setIndex(indices)
+        .setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      const mesh: THREE.Mesh = new THREE.Mesh(geometry);
+      const pose = mesh.getVertexPosition.bind(mesh);
+      let calls: number = 0;
+      mesh.getVertexPosition = (index: number, point: THREE.Vector3): THREE.Vector3 => {
+        ++calls;
+        return pose(index, point);
+      };
+      const measured = measureInspectionEdges({ mesh, path: "fan" });
+      for (const z of [0, 3]) {
+        if (z !== 0) {
+          geometry.getAttribute("position").setZ(0, z);
+          measured.refresh();
+        }
+        assert.deepEqual(segments(measured), ends.flatMap((i) => i === 0 ? [0, 0, z] : [i, 1, 0]));
+        reads.push(calls);
+        calls = 0;
+      }
+    }
+    assert.deepEqual(reads, [8, 8, 16, 16]);
+  });
+
   function segments(measured: ReturnType<typeof measureInspectionEdges>): number[] {
     const shape = measured.marks[0]!.shape;
     assert.equal(shape.type, "segments");

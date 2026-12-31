@@ -5,14 +5,15 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeAircraft } from "../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { stroked } from "../rig-ties/stroked";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
@@ -24,6 +25,7 @@ import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";
 import { AIRCRAFT_BUILD } from "./AIRCRAFT_BUILD";
 import { AIRCRAFT_COLORS } from "./AIRCRAFT_COLORS";
+import { AIRCRAFT_SIDES } from "./AIRCRAFT_SIDES";
 import { AIRCRAFT_UNITS } from "./AIRCRAFT_UNITS";
 import { declareAircraftCabin } from "./declareAircraftCabin";
 import { declareAircraftSurfaces } from "./declareAircraftSurfaces";
@@ -126,7 +128,7 @@ export function createAircraft(
 
   // Heights: the propeller's axis clears the ground by the POH's clearance
   // with a blade straight down.
-  const axis: number = airscrew.clearance + airscrew.diameter / 2;
+  const axis = sum<never>(airscrew.clearance, scaled<never>(0.5, airscrew.diameter));
   const bottom: Bind<number> = {
     operator: "*",
     left: form.fuselageBottomRatio,
@@ -233,7 +235,7 @@ export function createAircraft(
     ).map(
       ([blade, root]): Bind<IBoxRow> => ({
         id: blade,
-        size: [form.bladeChord, airscrew.diameter / 2, form.bladeThickness],
+        size: [form.bladeChord, scaled<never>(0.5, airscrew.diameter), form.bladeThickness],
         on: { part: "spinner" },
         by: { y: root },
         color: colors.blades,
@@ -561,6 +563,11 @@ export function createAircraft(
     sites: touching([...cabin.sites, ...surfaces.sites]),
     rig: {
       channels: doors.channels,
+      symmetries: sidesAlike(
+        AIRCRAFT_SIDES.pairs,
+        "x",
+        AIRCRAFT_SIDES.opposed.map((of) => ({ of })),
+      ),
       couplings: [
         ...(doors.couplings ?? []),
         ...cabin.couplings,
@@ -583,14 +590,14 @@ export function createAircraft(
     const roll = scaled(cut, difference(high, low));
     const top = difference(high, roll);
     const base = sum(low, roll);
-    const edge = scaled(1 - cut * 2, width);
+    const edge = scaled(difference<never>(1, scaled<never>(cut, 2)), width);
     const opposite = scaled(-1, edge);
     const right = scaled(-1, width);
-    const inset = scaled(1 - 0.6 * cut, width);
+    const inset = scaled(difference<never>(1, scaled<never>(0.6, cut)), width);
     const lower = sum(low, scaled(0.3, roll));
     const upper = difference(high, scaled(0.3, roll));
     const inner = scaled(-1, inset);
-    return Sketch.section<AutoMovieArchetypeAircraft.Dimension>(z, [
+    return AutoMovieArchetypeSketch.section<AutoMovieArchetypeAircraft.Dimension>(z, [
       { point: [low, opposite], corner: true },
       { point: [lower, inner] },
       { point: [base, right], corner: true },
@@ -611,12 +618,12 @@ export function createAircraft(
     u: { x: 0, y: 1, z: 0 },
     v: { x: 1, y: 0, z: 0 },
   } as const;
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: [
       {
         part: "cowling",
-        form: Sketch.loft(
+        form: AutoMovieArchetypeSketch.loft(
           [
             station(firewall, bottom, cowl, half, 0.04),
             station(propeller, chin, cowl, chinHalf, 0.34),
@@ -626,7 +633,7 @@ export function createAircraft(
       },
       {
         part: "tailcone",
-        form: Sketch.loft(
+        form: AutoMovieArchetypeSketch.loft(
           [
             station(tail, tailBottom, tailTop, tailHalf, 0.28),
             station(trail, bottom, roof, half, 0.04),

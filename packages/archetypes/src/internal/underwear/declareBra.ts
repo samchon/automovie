@@ -4,12 +4,13 @@ import type {
   IAutoMovieGarmentSectionMeasure,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
-import { sewRuns } from "../garment-pattern/sewRuns";
 import type { IUnderwearPanels } from "./IUnderwearPanels";
 import { share } from "./share";
 import { underwearBlock } from "./underwearBlock";
@@ -38,7 +39,7 @@ const ORIGIN = { x: 0, y: 0 };
  *   and its `lengthAdjustment` at 0. It lets no hem end above the underbust line
  */
 export function declareBra(
-  params: Underwear.IBlockDraft,
+  params: AutoMovieArchetypeUnderwear.IBlockDraft,
 ): IUnderwearPanels {
   const { hpsToWaistBack } = params.measures;
   const measured: boolean = typeof params.measures.chest === "string" ||
@@ -48,54 +49,67 @@ export function declareBra(
         FACES.map((face: Face): string => `${side}.${face}.`),
       )
     : [""];
-  const cut: Underwear.IBraCut = underwearCut(params, "bra");
-  const block: Underwear.IBraBlock = underwearBlock(params, "bra");
+  const cut: AutoMovieArchetypeUnderwear.IBraCut = underwearCut(params, "bra");
+  const block: AutoMovieArchetypeUnderwear.IBraBlock = underwearBlock(params, "bra");
+  const slope = params.fit === "close" ? params.measures.shoulderSlope : undefined;
   return {
-    figures: figures(params.measures, cut, block, quarters),
+    figures: [
+      ...figures(params.measures, cut, block, quarters, slope),
+      ...(params.rings?.trunk === undefined ? [{ id: "bandDrop", value: GARMENT_STAND.cuff }] : []),
+    ],
     pieces: SIDES.flatMap((side: Side): IAutoMovieGarmentDeclaration.IPiece[] =>
       FACES.flatMap((face: Face): IAutoMovieGarmentDeclaration.IPiece[] =>
         pieces(params, cut, block, side, face, measured)),
     ),
     seams: [
       ...["", ".band"].flatMap((part) => [
-        sewRuns(
-          `front.centre${part}`,
-          `left.front${part}`,
-          `right.front${part}`,
-          ["centre"],
-        ),
-        sewRuns(`back.centre${part}`, `right.back${part}`, `left.back${part}`, [
-          "centre",
-        ]),
+        ...AutoMovieArchetypeGarment.sew({
+          id: `front.centre${part}`,
+          a: `left.front${part}`,
+          b: `right.front${part}`,
+          runs: ["centre"],
+        }).seams!,
+        ...AutoMovieArchetypeGarment.sew({
+          id: `back.centre${part}`,
+          a: `right.back${part}`,
+          b: `left.back${part}`,
+          runs: ["centre"],
+        }).seams!,
       ]),
       ...SIDES.flatMap((side) => {
         // The piece named first is the one its chart does not mirror.
         const [a, b]: readonly Face[] =
           side === "left" ? FACES : [...FACES].reverse();
         return [
-          sewRuns(`${side}.side`, `${side}.${a}`, `${side}.${b}`, [
-            "side",
-            "side.chest",
-          ]),
-          sewRuns(`${side}.side.band`, `${side}.${a}.band`, `${side}.${b}.band`, [
-            "side",
-          ]),
+          ...AutoMovieArchetypeGarment.sew({
+            id: `${side}.side`,
+            a: `${side}.${a}`,
+            b: `${side}.${b}`,
+            runs: ["side", "side.chest"],
+          }).seams!,
+          ...AutoMovieArchetypeGarment.sew({
+            id: `${side}.side.band`,
+            a: `${side}.${a}.band`,
+            b: `${side}.${b}.band`,
+            runs: ["side"],
+          }).seams!,
           // The two faces have their own slopes, and the longer one is eased into the other.
-          {
-            ...sewRuns(`${side}.shoulder`, `${side}.${a}`, `${side}.${b}`, ["shoulder"]),
-            ease: "spread" as const,
-          },
+          ...AutoMovieArchetypeGarment.sew({
+            id: `${side}.shoulder`,
+            a: `${side}.${a}`,
+            b: `${side}.${b}`,
+            runs: ["shoulder"],
+            ease: "spread",
+          }).seams!,
           // The band is sewn stretched.
-          ...FACES.map((face) => ({
-            ...sewRuns(
-              `${side}.${face}.hem`,
-              `${side}.${face}`,
-              `${side}.${face}.band`,
-              ["hem"],
-              ["join"],
-            ),
-            ease: "spread" as const,
-          })),
+          ...FACES.flatMap((face) => AutoMovieArchetypeGarment.sew({
+            id: `${side}.${face}.hem`,
+            a: `${side}.${face}`,
+            b: `${side}.${face}.band`,
+            runs: ["hem"],
+            others: ["join"],
+            ease: "spread",
+          }).seams!),
         ];
       }),
     ],
@@ -113,7 +127,7 @@ export function declareBra(
       }),
       {
         path: "cut.bra.strapWidth",
-        value: cut.strapFrom + cut.strapWidth,
+        value: of({ strapEnd: 1 }),
         maximum: 1,
         reason: "the strap ends on the shoulder",
       },
@@ -171,10 +185,14 @@ export function declareBra(
         below: "shoulder",
         reason: "the shoulder ends outside the neck",
       },
+      ...(slope === undefined ? [] : [{
+        path: "measures.shoulderSlope", value: slope, minimum: 0, below: 90,
+        reason: "a shoulder falls from the neck",
+      }]),
       ...quarters.map((key: string): IAutoMovieGarmentLimit => ({
         path: "measures.shoulderToShoulder",
         value: of({ pitch: 1 }),
-        below: key + "chestWidth",
+        below: key + (slope === undefined ? "chestWidth" : "chestOnSlope"),
         reason: "the armhole runs out from its pitch to the underarm",
       })),
       {
@@ -205,10 +223,11 @@ function of(
  * The levels below the high point of the shoulder of the back and the widths of a quarter.
  */
 function figures(
-  measures: Underwear.IMeasures,
-  cut: Underwear.IBraCut,
-  block: Underwear.IBraBlock,
+  measures: AutoMovieArchetypeUnderwear.IMeasures,
+  cut: AutoMovieArchetypeUnderwear.IBraCut,
+  block: AutoMovieArchetypeUnderwear.IBraBlock,
   quarters: readonly string[],
+  slope: number | undefined,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { hpsToBust, hpsToWaistFront, hpsToWaistBack, waistToArmpit, waistToHips } = measures;
   return [
@@ -269,11 +288,32 @@ function figures(
         ],
       },
     },
+    { id: "high", value: { type: "quotient", numerator: "measures.neck", denominator: block.collar } },
     {
       id: "shoulder",
-      value: { type: "product", values: [measures.shoulderToShoulder, 0.5, cut.shoulder] },
+      // On a measured back, half the neck tape runs between the two
+      // side neck points. Lay that arc out to the block's collar width
+      // before projecting the remaining length down each shoulder.
+      value: slope === undefined
+        ? { type: "product", values: [measures.shoulderToShoulder, 0.5, cut.shoulder] }
+        : { type: "product", values: [
+            cut.shoulder,
+            { type: "sum", values: [
+              { type: "product", values: [measures.shoulderToShoulder, 0.5] },
+              { type: "product", values: ["measures.neck", -0.25] },
+              "high",
+            ] },
+          ] },
     },
-    { id: "high", value: { type: "product", values: ["measures.neck", 1 / block.collar] } },
+    { id: "handle.neck", value: { type: "sum", values: [block.handles.neck, block.bend] } },
+    ...FACES.flatMap((face): IAutoMovieGarmentDeclaration.IFigure[] => [
+      { id: `${face}.neckDrop`, value: {
+        type: "product", values: [-1, face === "front" ? cut.neckFront : cut.neckBack],
+      } },
+      { id: `${face}.neckShare`, value: { type: "sum", values: [1, `${face}.neckDrop`] } },
+      { id: `${face}.cornerDrop`, value: { type: "sum", values: [1, block.armhole[face].drop] } },
+    ]),
+    { id: "strapEnd", value: { type: "sum", values: [cut.strapFrom, cut.strapWidth] } },
     { id: "pitch", value: { type: "product", values: ["shoulder", block.pitch] } },
     ...widths(measures, cut, quarters.length > 1),
     // A share of the bust level, or the whole way to the underarm where that is
@@ -319,8 +359,12 @@ function figures(
         ],
       },
     },
-    // In from each underarm to the pitch.
-    ...quarters.map((key: string): IAutoMovieGarmentDeclaration.IFigure => {
+    // A tape over the back includes the level neck and the sloping shoulders.
+    // Check the pitch on that same tape by projecting the available width
+    // up the slope. sec(a) = 1 + tan(a) tan(a/2).
+    ...(slope === undefined ? [] : measuredShoulder(quarters, slope, cut, block)),
+    // Without a slope the shoulder measure already spans the flat chart.
+    ...(slope === undefined ? quarters : []).map((key: string): IAutoMovieGarmentDeclaration.IFigure => {
       const width: string = key + "chestWidth";
       return {
         id: key + "underarmIn",
@@ -337,10 +381,40 @@ function figures(
   ];
 }
 
+function measuredShoulder(
+  quarters: readonly string[],
+  slope: number,
+  cut: AutoMovieArchetypeUnderwear.IBraCut,
+  block: AutoMovieArchetypeUnderwear.IBraBlock,
+): IAutoMovieGarmentDeclaration.IFigure[] {
+  return [
+    { id: "shoulderSlope", value: slope },
+    { id: "handle.pitch", value: { type: "product", values: [block.pitch, block.handles.underarm] } },
+    { id: "handle.chest", value: garmentDifference(1, block.handles.underarm) },
+    { id: "neckSpan", value: { type: "product", values: ["high", cut.shoulder] } },
+    { id: "neckPitch", value: { type: "product", values: ["neckSpan", block.pitch] } },
+    {
+      id: "slopeExcess",
+      value: { type: "product", values: [
+        { type: "tan", degrees: "shoulderSlope" },
+        { type: "tan", degrees: { type: "product", values: ["shoulderSlope", 0.5] } },
+      ] },
+    },
+    ...quarters.map((key): IAutoMovieGarmentDeclaration.IFigure => ({
+      id: key + "chestOnSlope",
+      value: { type: "sum", values: [
+        key + "chestWidth",
+        { type: "product", values: [key + "chestWidth", "slopeExcess"] },
+        { type: "product", values: [-1, "neckPitch", "slopeExcess"] },
+      ] },
+    })),
+  ];
+}
+
 /** Carry the same change of width down both faces of each side so their seam runs match. */
 function widths(
-  measures: Underwear.IMeasures,
-  cut: Underwear.IBraCut,
+  measures: AutoMovieArchetypeUnderwear.IMeasures,
+  cut: AutoMovieArchetypeUnderwear.IBraCut,
   measured: boolean,
 ): IAutoMovieGarmentDeclaration.IFigure[] {
   type Formula = IAutoMovieGarmentDeclaration.Formula;
@@ -353,7 +427,7 @@ function widths(
         id: key + "hemWidth",
         value: { type: "sum", values: [
           { type: "product", values: [width, cut.taper] },
-          { type: "product", values: [key + "waistWidth", 1 - cut.taper] },
+          { type: "product", values: [key + "waistWidth", garmentDifference(1, cut.taper)] },
         ] },
       });
   }
@@ -405,7 +479,7 @@ function widths(
             { type: "product", values: [-1, width] },
           ]),
         }] },
-        ...chest.map((width: string): Formula => ({ type: "product", values: [width, cut.leastWaist - 1] })),
+        ...chest.map((width: string): Formula => ({ type: "product", values: [width, { type: "sum", values: [cut.leastWaist, -1] }] })),
       ] },
     });
     for (const [i, face] of FACES.entries()) {
@@ -418,9 +492,9 @@ function widths(
 
 /** One quarter and the quarter of the band below it. */
 function pieces(
-  params: Underwear.IBlockDraft,
-  cut: Underwear.IBraCut,
-  block: Underwear.IBraBlock,
+  params: AutoMovieArchetypeUnderwear.IBlockDraft,
+  cut: AutoMovieArchetypeUnderwear.IBraCut,
+  block: AutoMovieArchetypeUnderwear.IBraBlock,
   side: Side,
   face: Face,
   measured: boolean,
@@ -435,18 +509,27 @@ function pieces(
   const mirror: boolean = (side === "left") !== (face === "front");
   const around: string | undefined = params.rings?.trunk;
   const key: string = measured ? id + "." : "";
-  function placement(drop: number): IAutoMovieGarmentDeclaration.IPlacement {
+  const projected = params.fit === "close" && params.measures.shoulderSlope !== undefined;
+  function placement(band: boolean): IAutoMovieGarmentDeclaration.IPlacement {
     return {
       ...(around === undefined ? {} : { around }),
       translation: {
-        x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
-        y: of({ waistBack: 1 }, -drop),
-        z: GARMENT_STAND.bodice[face],
+        x: side === "left" ? GARMENT_STAND.middle : -GARMENT_STAND.middle,
+        y: of({ waistBack: 1, ...(band && around === undefined && { bandDrop: -1 }) }),
+        // At 45 degrees the outer seam comes inward by a quarter's
+        // diagonal projection. Leave the same reach clear for the wearer.
+        z: around === undefined && projected
+          ? of({ [key + "chestWidth"]: face === "front" ? Math.SQRT2 : -Math.SQRT2 })
+          : GARMENT_STAND.bodice[face],
       },
       // A ring reads the cloth from the centre line. On a flat stand, drawing
       // its lateral seam straight in from a frontal plane can trap an arm
       // between the front and back panels before the armhole is sewn.
-      turn: { y: (face === "front" ? 0 : 180) + (around !== undefined ? 0 : mirror ? -45 : 45) },
+      turn: {
+        y: face === "front"
+          ? around !== undefined ? 0 : mirror ? -45 : 45
+          : around !== undefined ? 180 : mirror ? 135 : 225,
+      },
     };
   }
   const curve = { segments, allowance };
@@ -465,8 +548,8 @@ function pieces(
       id,
       grain: UP,
       mirror,
-      placement: placement(0),
-      points: [...seam, ...topPoints(face, cut, block, key)],
+      placement: placement(false),
+      points: [...seam, ...topPoints(face, cut, block, key, projected)],
       runs: [
         // The side ends square to it, so the source's curve is straight.
         { id: "hem", from: { x: 0, y: hemY }, ...curve },
@@ -501,7 +584,7 @@ function pieces(
       grain: UP,
       mirror,
       // Only a flat start needs room between the two edges to draw them in.
-      placement: placement(around === undefined ? GARMENT_STAND.cuff : 0),
+      placement: placement(true),
       points: seam,
       runs: [
         {
@@ -520,7 +603,7 @@ function pieces(
 
 /** The side from the bust line down to the hem. */
 function sidePoints(
-  taper: Underwear.IBraCut["taper"],
+  taper: AutoMovieArchetypeUnderwear.IBraCut["taper"],
   key: string,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const chest: IAutoMovieGarmentDeclaration.Coordinate = of({
@@ -566,16 +649,26 @@ function sidePoints(
 /** The armhole, the strap and the neckline. */
 function topPoints(
   face: Face,
-  cut: Underwear.IBraCut,
-  block: Underwear.IBraBlock,
+  cut: AutoMovieArchetypeUnderwear.IBraCut,
+  block: AutoMovieArchetypeUnderwear.IBraBlock,
   key: string,
+  projected: boolean,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const shoulder: IAutoMovieGarmentDeclaration.Coordinate = of({ shoulder: 1 });
+  const shoulder: IAutoMovieGarmentDeclaration.Coordinate = projected
+    ? share("x", ORIGIN, "acromion", 1)
+    : of({ shoulder: 1 });
   const level: IAutoMovieGarmentDeclaration.Coordinate = of({ underarm: -1 });
-  const depth: number = face === "front" ? cut.neckFront : cut.neckBack;
+  const drop = `${face}.neckDrop`;
   const { armhole, handles } = block;
-  const { curve, drop } = armhole[face];
+  const { curve } = armhole[face];
   return [
+    ...(projected ? [{
+      type: "shift" as const,
+      id: "acromion",
+      from: { x: of({ neckSpan: 1 }), y: 0 },
+      degrees: of({ shoulderSlope: -1 }),
+      length: of({ shoulder: 1, neckSpan: -1 }),
+    }] : []),
     { type: "point", id: "high", x: of({ high: 1 }), y: face === "front" ? of({ frontRise: 1 }) : 0 },
     {
       type: "shift",
@@ -605,8 +698,8 @@ function topPoints(
       id: "centre",
       x: 0,
       y: {
-        ...share("y", ORIGIN, "neck", 1 - depth),
-        plus: { bustLevel: -depth },
+        ...share("y", ORIGIN, "neck", `${face}.neckShare`),
+        plus: { bustLevel: drop },
       },
     },
     {
@@ -620,7 +713,7 @@ function topPoints(
       id: "neckAim",
       from: "neck",
       to: "tip",
-      length: share("y", "centre", "neck", handles.neck + block.bend),
+      length: share("y", "centre", "neck", "handle.neck"),
     },
     {
       type: "rotate",
@@ -634,7 +727,7 @@ function topPoints(
       id: "strap",
       from: "high",
       to: "tip",
-      fraction: cut.strapFrom + cut.strapWidth,
+      fraction: of({ strapEnd: 1 }),
     },
     { type: "point", id: "underarm", x: of({ [key + "chestWidth"]: 1 }), y: level },
     {
@@ -655,7 +748,12 @@ function topPoints(
     {
       type: "point",
       id: "underarmIn",
-      x: of({ [key + "underarmIn"]: 1 }),
+      x: projected
+        ? {
+            ...share("x", ORIGIN, "acromion", "handle.pitch"),
+            plus: { [key + "chestWidth"]: "handle.chest" },
+          }
+        : of({ [key + "underarmIn"]: 1 }),
       y: level,
     },
     {
@@ -669,7 +767,7 @@ function topPoints(
       id: "cornerDrop",
       from: "strap",
       to: "corner",
-      fraction: 1 + drop,
+      fraction: of({ [`${face}.cornerDrop`]: 1 }),
     },
     {
       type: "toward",

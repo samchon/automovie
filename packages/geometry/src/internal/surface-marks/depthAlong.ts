@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISurfaceLineBody } from "../surface-line/ISurfaceLineBody";
 import { addScaled } from "../vectors/vector3/addScaled";
-import { dot } from "../vectors/vector3/dot";
+import { clearAlong } from "./clearAlong";
 
 /**
  * Read how far a point has to go against its normal until nothing of a solid lies behind it.
@@ -17,11 +17,8 @@ export function depthAlong(
   outward: IAutoMovieVector3,
   greatest: number,
 ): number {
-  const from: IAutoMovieVector3 = addScaled(point, outward, -greatest);
-  const [first] = body.crossings(from, outward, 0);
-  if (first === undefined) return 0;
-  // A line that first goes out has begun inside of the solid.
-  return dot(first.normal, outward) >= 0
-    ? greatest
-    : Math.max(0, greatest - first.distance);
+  return Math.max(
+    0,
+    greatest - clearAlong(body, addScaled(point, outward, -greatest), outward),
+  );
 }

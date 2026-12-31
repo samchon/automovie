@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
+import type { AutoMovieArchetypeHandcuffs } from "../models/props/equipment/AutoMovieArchetypeHandcuffs";
 
 /**
  * An estimated clearance in metres and swings in degrees where the author

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath, AutoMovieGeometrySurfaceGroundOperations } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieHeightRule,
@@ -33,24 +34,55 @@ function heightsOf(
     case "constant":
       return [rule.value];
     case "plane":
-      return planeHeights(rule, boundary);
+      return planeHeights(rule, boundary, false);
     case "heightfield":
       return rule.samples;
     case "graded": {
       const { relief, beds } = rule;
       return [
-        ...(relief.kind === "plane" ? planeHeights(relief, boundary) : [relief.mean - relief.amplitude, relief.mean + relief.amplitude]),
+        ...reliefHeights(relief, boundary),
         ...beds.flatMap(({ height, polygon }) => planeHeights(height, polygon)),
       ];
     }
   }
 }
 
-function planeHeights(
-  { originHeight, slopeX, slopeZ }: IAutoMovieHeightRule.IPlane,
-  corners: readonly { readonly x: number; readonly z: number }[],
+function reliefHeights(
+  relief: IAutoMovieHeightRule.IGraded["relief"],
+  boundary: readonly { readonly x: number; readonly z: number }[],
 ): readonly number[] {
-  return corners.map(({ x, z }) => originHeight + slopeX * x + slopeZ * z);
+  if (relief.kind === "plane") return planeHeights(relief, boundary);
+  if (relief.kind === "noise")
+    return [relief.mean - relief.amplitude, relief.mean + relief.amplitude];
+  const raw: number[] = [...planeHeights(relief.base, boundary)];
+  for (const line of relief.lines ?? []) raw.push(...line.heights);
+  if (relief.grid !== undefined) raw.push(...relief.grid.heights);
+  if (relief.noise === undefined) return raw;
+  const [low, high] = extent(raw);
+  const spread: number = Math.SQRT2 * Math.abs(relief.noise.amplitude);
+  return [low - spread, high + spread];
+}
+
+function planeHeights(
+  height: IAutoMovieHeightRule.IPlane,
+  corners: readonly { readonly x: number; readonly z: number }[],
+  graded = true,
+): readonly number[] {
+  const read = AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround({ height });
+  const values = corners.map(({ x, z }) => read(x, z));
+  // Graded relief and beds also evaluate the rounded products directly.
+  // Enclose both readings when translation cancels against the slopes.
+  if (graded) {
+    const { originHeight, slopeX, slopeZ } = height;
+    for (const { x, z } of corners) {
+      const alongX = originHeight + slopeX * x;
+      const alongZ = slopeZ * z;
+      // Opposite overflows cancel to no height.
+      if (AutoMovieGeometryMath.overflowsBinary64(alongX) && alongX === -alongZ) continue;
+      values.push(alongX + alongZ);
+    }
+  }
+  return values;
 }
 
 function extent(

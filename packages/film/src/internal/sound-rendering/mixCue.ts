@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionSoundCue } from "@automovie/interface";
+import type {
+  IAutoMovieProductionSoundCue,
+  IAutoMovieWorkObserver,
+} from "@automovie/interface";
 
 import type { ISoundStage } from "../spatial-sound/ISoundStage";
 import { STEREO_STAGE } from "../spatial-sound/STEREO_STAGE";
@@ -29,6 +32,12 @@ export function mixCue(
   scoreEnvelope: Float32Array | undefined,
   sampleAtFrame: ISoundSampleClock["at"],
   stage: ISoundStage = STEREO_STAGE,
+  clipSamples?: {
+    readonly start: number;
+    readonly end: number;
+    readonly startFrame?: number;
+  },
+  work?: IAutoMovieWorkObserver,
 ): void {
   if (cue.gain === 0) return;
   const start: number = range.presentation.start;
@@ -40,17 +49,51 @@ export function mixCue(
     length,
     Math.min(range.source.end, source.length) - sourceStart,
   );
-  const gainsAt: ReturnType<typeof preparePlacedGains> =
-    preparePlacedGains(stage, cue.place, cue.startFrame, sampleAtFrame);
-  for (let index: number = 0; index < count; ++index) {
-    const remain: number = length - index;
-    const fade: number = (index < fadeIn ? index / fadeIn : 1) *
-      (remain < fadeOut ? remain / fadeOut : 1);
-    const position: number = start + index;
-    const value: number = source[sourceStart + index]! * cue.gain * fade *
-      (scoreEnvelope?.[position] ?? 1);
-    const gains: ArrayLike<number> = gainsAt(index);
-    for (let channel: number = 0; channel < stage.channels; ++channel)
-      pcm[position * stage.channels + channel]! += value * gains[channel]!;
+  const firstIndex: number =
+    clipSamples === undefined
+      ? 0
+      : Math.max(0, clipSamples.start - start);
+  const lastIndex: number =
+    clipSamples === undefined
+      ? count
+      : Math.min(count, clipSamples.end - start);
+  if (lastIndex <= firstIndex) return;
+  const spreadMeters: number | undefined =
+    cue.source?.type === "region" ? cue.source.spreadMeters : undefined;
+  const initialFrame: number | undefined =
+    clipSamples?.startFrame !== undefined && clipSamples.startFrame > cue.startFrame
+      ? clipSamples.startFrame
+      : undefined;
+  let release: (() => void) | undefined;
+  try {
+    const gainsAt: ReturnType<typeof preparePlacedGains> =
+      preparePlacedGains(
+        stage,
+        cue.place,
+        cue.startFrame,
+        sampleAtFrame,
+        spreadMeters,
+        initialFrame,
+        work && ((bytes): void => {
+          release = work.reserve(bytes);
+        }),
+      );
+    const frames: number = lastIndex - firstIndex;
+    work?.debit("operations", frames * stage.channels);
+    work?.debit("traversed", frames * Float32Array.BYTES_PER_ELEMENT *
+      ((scoreEnvelope ? 2 : 1) + 2 * stage.channels));
+    for (let index: number = firstIndex; index < lastIndex; ++index) {
+      const remain: number = length - index;
+      const fade: number = (index < fadeIn ? index / fadeIn : 1) *
+        (remain < fadeOut ? remain / fadeOut : 1);
+      const position: number = start + index;
+      const value: number = source[sourceStart + index]! * cue.gain * fade *
+        (scoreEnvelope?.[position] ?? 1);
+      const gains: ArrayLike<number> = gainsAt(index);
+      for (let channel: number = 0; channel < stage.channels; ++channel)
+        pcm[position * stage.channels + channel]! += value * gains[channel]!;
+    }
+  } finally {
+    release?.();
   }
 }

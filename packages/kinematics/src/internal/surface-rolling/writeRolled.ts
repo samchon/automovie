@@ -10,6 +10,7 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
+  IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import type { IPlaceState } from "../least-work/IPlaceState";
@@ -24,6 +25,7 @@ import type { IRollView } from "./IRollView";
 import { REST_VELOCITY } from "./REST_VELOCITY";
 import { placeFixed } from "./placeFixed";
 import { slopeRows } from "./slopeRows";
+import { staysNear } from "./staysNear";
 
 /**
  * Write what rolling adds to a body as corrections of its pieces, or say what is missing.
@@ -47,6 +49,7 @@ export function writeRolled({
   movesRoot,
   jumps,
   reach,
+  tolerance = staging.staging.tolerance,
 }: {
   readonly staging: IAutoMovieResolvedStaging;
   readonly pieces: readonly IAutoMovieResolvedPieces[];
@@ -56,9 +59,10 @@ export function writeRolled({
   readonly movesRoot: boolean;
   readonly jumps: ReadonlySet<number>;
   readonly reach: number;
+  readonly tolerance?: IAutoMovieTolerance;
 }): readonly IAutoMovieResolvedPieces[] | string {
   const { rig } = staging.bodies[body]!;
-  const { distance, angle, time } = staging.staging.tolerance;
+  const { distance, angle, time } = tolerance;
   const { degrees, radians } = AutoMovieGeometryMath;
   const corrections: IAutoMovieResolvedPieces[] = [];
   for (const entry of pieces.filter((one): boolean => one.body === body)) {
@@ -122,7 +126,8 @@ export function writeRolled({
           tolerance,
           time,
         );
-        return typeof few === "string" ? dense : few;
+        // The fit compares three places of a piece, so the whole of it is compared here.
+        return typeof few === "string" || !staysNear(dense, few, tolerance) ? dense : few;
       };
 
       const coordinates: readonly (IAutoMovieStagedCurve | null)[] =

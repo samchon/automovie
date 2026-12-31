@@ -30,122 +30,37 @@ import {
   type IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
 
-import {
-  acosBinary64 as acosBinary64Implementation,
-  adjacentFloat64 as adjacentFloat64Implementation,
-  asinBinary64 as asinBinary64Implementation,
-  atan2Binary64 as atan2Binary64Implementation,
-  cosBinary64 as cosBinary64Implementation,
-  decomposeFiniteBinary64 as decomposeFiniteBinary64Implementation,
-  expBinary64 as expBinary64Implementation,
-  fitsBinary64Product as fitsBinary64ProductImplementation,
-  hypotBinary64 as hypotBinary64Implementation,
-  log1pBinary64 as log1pBinary64Implementation,
-  logBinary64 as logBinary64Implementation,
-  normBinary64 as normBinary64Implementation,
-  powBinary64 as powBinary64Implementation,
-  sinBinary64 as sinBinary64Implementation,
-  tanBinary64 as tanBinary64Implementation,
-} from "../../internal/binary64/binary64Operations";
-import { overflowsBinary64 as isBinary64Overflow } from "../../internal/binary64/overflowsBinary64";
-import {
-  linearColorToSrgbHex as linearColorToSrgbHexImplementation,
-  srgbHexToLinearColor as srgbHexToLinearColorImplementation,
-} from "../../internal/color-transfer/srgbColor";
-import {
-  measureHullDistance2D as measureHullDistance2DImplementation,
-  orient2d as orient2dImplementation,
-  prepareConvexHull2D as prepareConvexHull2DImplementation,
-  preparePointHullDistance as preparePointHullDistanceImplementation,
-  preparePointInHull as preparePointInHullImplementation,
-} from "../../internal/convex-hull/hullQueries";
+import * as binary64Operations from "../../internal/binary64/binary64Operations";
+import * as overflowsBinary64Module from "../../internal/binary64/overflowsBinary64";
+import * as srgbColor from "../../internal/color-transfer/srgbColor";
+import * as hullQueries from "../../internal/convex-hull/hullQueries";
 import * as AutoMovieCoreMathDelaunay from "../../internal/delaunay/delaunayTetrahedra";
-import {
-  decomposeSingularMatrix as decomposeSingularMatrixImplementation,
-  reduceQrDesign as reduceQrDesignImplementation,
-  reduceQrDesigns as reduceQrDesignsImplementation,
-} from "../../internal/dense-linear-algebra/matrixReduction";
+import * as matrixReduction from "../../internal/dense-linear-algebra/matrixReduction";
 import { prepareDenseSolver } from "../../internal/dense-linear-algebra/prepareDenseSolver";
 import { prepareDenseSolverPair } from "../../internal/dense-linear-algebra/prepareDenseSolverPair";
 import { solveDenseSystem } from "../../internal/dense-linear-algebra/solveDenseSystem";
 import * as AutoMovieCoreMathPinnedElastica from "../../internal/elastic-curves/pinnedElastica";
-import { polynomialUnitRoots as polynomialUnitRootsImplementation } from "../../internal/exact-polynomials/polynomialUnitRoots";
-import {
-  interpolateTrianglePoint as interpolateTrianglePointImplementation,
-  prepareCubicHermiteValue as prepareCubicHermiteValueImplementation,
-} from "../../internal/interpolation/interpolation";
-import {
-  cofactorJacobian as cofactorJacobianImplementation,
-  determinantMatrix3 as determinantMatrix3Implementation,
-} from "../../internal/matrix/matrixDifferentials";
-import {
-  createMeshEdgeKey as createMeshEdgeKeyImplementation,
-  createMeshPhysicalPartitionMatcher as createMeshPhysicalPartitionMatcherImplementation,
-  resolveMeshPhysicalVertices as resolveMeshPhysicalVerticesImplementation,
-  weldMeshVertices as weldMeshVerticesImplementation,
-} from "../../internal/mesh-topology/physicalMeshPartition";
-import {
-  bracketedBisection as bracketedBisectionImplementation,
-  bracketedCrossing as bracketedCrossingImplementation,
-  bracketedMinimum as bracketedMinimumImplementation,
-  bracketedRoot as bracketedRootImplementation,
-  bracketedRootSearch as bracketedRootSearchImplementation,
-} from "../../internal/numeric-search/bracketedSearch";
+import * as polynomialUnitRootsModule from "../../internal/exact-polynomials/polynomialUnitRoots";
+import * as interpolation from "../../internal/interpolation/interpolation";
+import * as matrixDifferentials from "../../internal/matrix/matrixDifferentials";
+import * as physicalMeshPartition from "../../internal/mesh-topology/physicalMeshPartition";
+import * as bracketedSearch from "../../internal/numeric-search/bracketedSearch";
 import { searchBracketedCrossing } from "../../internal/numeric-search/bracketedSearch/searchBracketedCrossing";
-import {
-  mixSeed as mixSeedImplementation,
-  seededValue as seededValueImplementation,
-} from "../../internal/numeric-seeds/seedMixing";
-import { minimizeSimplexQuadratic as minimizeSimplexQuadraticImplementation } from "../../internal/optimization/minimizeSimplexQuadratic";
+import * as seedMixing from "../../internal/numeric-seeds/seedMixing";
+import * as minimizeSimplexQuadraticModule from "../../internal/optimization/minimizeSimplexQuadratic";
 import { addCompensatedProduct } from "../../internal/quadratic-program/addCompensatedProduct";
 import { equilibrateQuadraticCoefficients } from "../../internal/quadratic-program/equilibrateQuadraticCoefficients";
 import { orderKktPattern } from "../../internal/quadratic-program/orderKktPattern";
 import { prepareKktFactor } from "../../internal/quadratic-program/prepareKktFactor";
-import {
-  admitQuadraticProgram as admitQuadraticProgramImplementation,
-  assembleQuadraticProgram as assembleQuadraticProgramImplementation,
-  createQuadraticConicProgram as createQuadraticConicProgramImplementation,
-  createQuadraticConstraintBasis as createQuadraticConstraintBasisImplementation,
-  createQuadraticFactor as createQuadraticFactorImplementation,
-  createQuadraticMemory as createQuadraticMemoryImplementation,
-  measureQuadraticState as measureQuadraticStateImplementation,
-  polishQuadraticProgram as polishQuadraticProgramImplementation,
-  prepareEqualityQuadraticProgram as prepareEqualityQuadraticProgramImplementation,
-  refineQuadraticProgram as refineQuadraticProgramImplementation,
-  solveQuadraticInterior as solveQuadraticInteriorImplementation,
-  solveQuadraticKernel as solveQuadraticKernelImplementation,
-  solveQuadraticProgram as solveQuadraticProgramImplementation,
-  solveQuadraticStep as solveQuadraticStepImplementation,
-  solveQuadraticWorkingSetStep as solveQuadraticWorkingSetStepImplementation,
-  type QuadraticData,
-} from "../../internal/quadratic-program/quadraticProgram";
-import { solveBoundedDisplacement as solveBoundedDisplacementImplementation } from "../../internal/quadratic-program/solveBoundedDisplacement";
-import {
-  prepareFitRigidMeshTransform as prepareFitRigidMeshTransformImplementation,
-  prepareTransformedBoxBounds as prepareTransformedBoxBoundsImplementation,
-  rigidTransformVelocity as rigidTransformVelocityImplementation,
-} from "../../internal/rigid-transforms/rigidMotionGeometry";
+import * as quadraticProgram from "../../internal/quadratic-program/quadraticProgram";
+import * as solveBoundedDisplacementModule from "../../internal/quadratic-program/solveBoundedDisplacement";
+import * as rigidMotionGeometry from "../../internal/rigid-transforms/rigidMotionGeometry";
 import { prepareShortestArcFrom } from "../../internal/rotation/prepareShortestArcFrom";
 import { prepareSplitSwingTwist } from "../../internal/rotation/prepareSplitSwingTwist";
 import { prepareSwingTwistProjection } from "../../internal/rotation/prepareSwingTwistProjection";
-import {
-  quaternionFromBasis as quaternionFromBasisImplementation,
-  quaternionInterpolationCriticalRatios as quaternionInterpolationCriticalRatiosImplementation,
-} from "../../internal/rotation/rotationOperations";
+import * as rotationOperations from "../../internal/rotation/rotationOperations";
 import { shortestArcBetween } from "../../internal/rotation/shortestArcBetween";
-import {
-  addPositiveModulo as addPositiveModuloImplementation,
-  clamp as clampImplementation,
-  clampUnitInterval as clampUnitIntervalImplementation,
-  degrees as degreesImplementation,
-  midpoint as midpointImplementation,
-  periodicWidth as periodicWidthImplementation,
-  positiveModulo as positiveModuloImplementation,
-  radians as radiansImplementation,
-  roundToThousandths as roundToThousandthsImplementation,
-  shortestDegrees as shortestDegreesImplementation,
-  wrapDegrees as wrapDegreesImplementation,
-} from "../../internal/scalar-arithmetic/scalarArithmetic";
+import * as scalarArithmetic from "../../internal/scalar-arithmetic/scalarArithmetic";
 import {
   closestSegmentDistanceSquared,
   prepareSegmentDistanceSquaredBelow,
@@ -154,12 +69,8 @@ import {
   preparePointSegmentLength,
   preparePointSegmentSquaredLength,
 } from "../../internal/segment-geometry/pointSegmentParameter";
-import {
-  closestPointsBetweenSegments as closestPointsBetweenSegmentsImplementation,
-  prepareClosestPointOnSegmentXZ as prepareClosestPointOnSegmentXZImplementation,
-  segmentSegmentDistance as segmentSegmentDistanceImplementation,
-} from "../../internal/segment-geometry/segmentDistanceOperations";
-import { kaiserBesselI0 as kaiserBesselI0Implementation } from "../../internal/special-functions/bessel";
+import * as segmentDistanceOperations from "../../internal/segment-geometry/segmentDistanceOperations";
+import * as bessel from "../../internal/special-functions/bessel";
 import type { IAutoMovieCreateQuadraticMemory } from "./IAutoMovieCreateQuadraticMemory";
 import type { IAutoMovieMeasureQuadraticState } from "./IAutoMovieMeasureQuadraticState";
 import type { IAutoMovieQuadraticConicProgram } from "./IAutoMovieQuadraticConicProgram";
@@ -185,11 +96,11 @@ export namespace AutoMovieGeometryMath {
    * and normalization.
    *
    * @param x Finite argument (`|x| <= 700` yields finite binary64 values; larger
-   *   magnitudes overflow to `Infinity`).
+   *   magnitudes can overflow to `Infinity`).
    * @returns `I₀(x)`.
    */
   export function kaiserBesselI0(x: number): number {
-    return kaiserBesselI0Implementation(x);
+    return bessel.kaiserBesselI0(x);
   }
 
   /**
@@ -234,7 +145,7 @@ export namespace AutoMovieGeometryMath {
     offset: number,
     period: number,
   ): number {
-    return addPositiveModuloImplementation(value, offset, period);
+    return scalarArithmetic.addPositiveModulo(value, offset, period);
   }
 
   /**
@@ -254,7 +165,7 @@ export namespace AutoMovieGeometryMath {
    *   either direction throws instead of returning an infinity.
    */
   export function adjacentFloat64(value: number, upper: boolean): number {
-    return adjacentFloat64Implementation(value, upper);
+    return binary64Operations.adjacentFloat64(value, upper);
   }
 
   /**
@@ -288,7 +199,7 @@ export namespace AutoMovieGeometryMath {
   export function admitQuadraticProgram(
     input: [IAutoMovieSolveQuadraticProgram.IInput][0],
   ): void {
-    admitQuadraticProgramImplementation(input);
+    quadraticProgram.admitQuadraticProgram(input);
   }
 
   /**
@@ -311,7 +222,7 @@ export namespace AutoMovieGeometryMath {
   export function assembleQuadraticProgram(
     input: IAutoMovieSolveQuadraticProgram.IInput,
   ): ISparseQuadraticProgram {
-    return assembleQuadraticProgramImplementation(input);
+    return quadraticProgram.assembleQuadraticProgram(input);
   }
 
   /**
@@ -379,7 +290,7 @@ export namespace AutoMovieGeometryMath {
     tolerance: number,
     end: "lower" | "upper" = "upper",
   ): number {
-    return bracketedBisectionImplementation(holds, low, high, tolerance, end);
+    return bracketedSearch.bracketedBisection(holds, low, high, tolerance, end);
   }
 
   /**
@@ -407,7 +318,7 @@ export namespace AutoMovieGeometryMath {
   export function bracketedCrossing(
     props: IBracketedCrossingProps,
   ): IBracketedCrossingResult {
-    return bracketedCrossingImplementation(props);
+    return bracketedSearch.bracketedCrossing(props);
   }
 
   /**
@@ -452,7 +363,7 @@ export namespace AutoMovieGeometryMath {
     tolerance: number,
     limit: number = Infinity,
   ): IBracketedMinimumResult {
-    return bracketedMinimumImplementation(f, low, high, tolerance, limit);
+    return bracketedSearch.bracketedMinimum(f, low, high, tolerance, limit);
   }
 
   /**
@@ -487,7 +398,7 @@ export namespace AutoMovieGeometryMath {
     tolerance: number,
     limit: number = 64,
   ): number {
-    return bracketedRootImplementation(f, low, high, tolerance, limit);
+    return bracketedSearch.bracketedRoot(f, low, high, tolerance, limit);
   }
 
   /**
@@ -513,7 +424,7 @@ export namespace AutoMovieGeometryMath {
     tolerance: number,
     limit: number = 64,
   ): IAutoMovieRootSearch.ILimitedResult {
-    return bracketedRootSearchImplementation(f, low, high, tolerance, limit);
+    return bracketedSearch.bracketedRootSearch(f, low, high, tolerance, limit);
   }
 
   /**
@@ -524,7 +435,7 @@ export namespace AutoMovieGeometryMath {
    * parameters and blend fractions share this one owner.
    */
   export function clampUnitInterval(value: number): number {
-    return clampUnitIntervalImplementation(value);
+    return scalarArithmetic.clampUnitInterval(value);
   }
 
   /**
@@ -538,7 +449,7 @@ export namespace AutoMovieGeometryMath {
     start: Pick<IAutoMovieVector3, "x" | "z">,
     end: Pick<IAutoMovieVector3, "x" | "z">,
   ): (point: Pick<IAutoMovieVector3, "x" | "z">) => IAutoMovieVector3 {
-    return prepareClosestPointOnSegmentXZImplementation(start, end);
+    return segmentDistanceOperations.prepareClosestPointOnSegmentXZ(start, end);
   }
 
   /**
@@ -555,8 +466,8 @@ export namespace AutoMovieGeometryMath {
    * of Distance Between Line Segments (2023), sections 2 and 4; here the
    * clipped stationary line is minimised by its residual segment directly.
    *
-   * Local differences are scaled by their largest component before dot
-   * products. Math.hypot retains tiny residual lengths without squaring them to
+   * Local differences use a common power of two from the largest magnitude
+   * before dot products. Scaled norms retain tiny residuals without squaring them to
    * zero. Exact zero-length segments remain points. Overflowed differences, a
    * nonzero span whose scaled squared length underflows, or an unrepresentable
    * witness distance refuse rather than fabricate separation. Binary64
@@ -575,7 +486,7 @@ export namespace AutoMovieGeometryMath {
     c: IAutoMovieVector3,
     d: IAutoMovieVector3,
   ): IAutoMovieClosestSegmentPoints {
-    return closestPointsBetweenSegmentsImplementation(a, b, c, d);
+    return segmentDistanceOperations.closestPointsBetweenSegments(a, b, c, d);
   }
 
   /**
@@ -595,7 +506,7 @@ export namespace AutoMovieGeometryMath {
   export function cofactorJacobian(
     jacobian: readonly number[],
   ): IAutoMovieJacobianCofactor {
-    return cofactorJacobianImplementation(jacobian);
+    return matrixDifferentials.cofactorJacobian(jacobian);
   }
 
   /**
@@ -611,7 +522,7 @@ export namespace AutoMovieGeometryMath {
   export function prepareConvexHull2D(): (
     points: readonly IAutoMovieVector3[],
   ) => IAutoMovieVector3[] {
-    return prepareConvexHull2DImplementation();
+    return hullQueries.prepareConvexHull2D();
   }
 
   /**
@@ -624,7 +535,7 @@ export namespace AutoMovieGeometryMath {
   export function createQuadraticConicProgram(
     input: ISparseQuadraticProgram,
   ): IAutoMovieQuadraticConicProgram {
-    return createQuadraticConicProgramImplementation(input);
+    return quadraticProgram.createQuadraticConicProgram(input);
   }
 
   /**
@@ -645,7 +556,7 @@ export namespace AutoMovieGeometryMath {
     free: readonly boolean[],
     variables: number,
   ): IAutoMovieQuadraticConstraintBasis {
-    return createQuadraticConstraintBasisImplementation(
+    return quadraticProgram.createQuadraticConstraintBasis(
       rows,
       bounds,
       free,
@@ -673,9 +584,9 @@ export namespace AutoMovieGeometryMath {
    * still establish the original primal/dual residual and objective-gap tests.
    */
   export function createQuadraticFactor(
-    data: QuadraticData,
+    data: quadraticProgram.QuadraticData,
   ): IAutoMovieCreateQuadraticFactor.IResult {
-    return createQuadraticFactorImplementation(data);
+    return quadraticProgram.createQuadraticFactor(data);
   }
 
   /**
@@ -688,8 +599,8 @@ export namespace AutoMovieGeometryMath {
    * @throws {RangeError} The binding changes the prepared dimensions or slots.
    */
   export function prepareQuadraticFactor(
-    data: QuadraticData,
-  ): (numeric: QuadraticData) => IAutoMovieCreateQuadraticFactor.IResult {
+    data: quadraticProgram.QuadraticData,
+  ): (numeric: quadraticProgram.QuadraticData) => IAutoMovieCreateQuadraticFactor.IResult {
     return prepareKktFactor(data);
   }
 
@@ -702,7 +613,7 @@ export namespace AutoMovieGeometryMath {
   export function createQuadraticMemory(
     bytes: number,
   ): IAutoMovieCreateQuadraticMemory.IResult {
-    return createQuadraticMemoryImplementation(bytes);
+    return quadraticProgram.createQuadraticMemory(bytes);
   }
 
   /**
@@ -727,7 +638,7 @@ export namespace AutoMovieGeometryMath {
   export function createMeshEdgeKey(
     vertexCount: number,
   ): (from: number, to: number) => number | string {
-    return createMeshEdgeKeyImplementation(vertexCount);
+    return physicalMeshPartition.createMeshEdgeKey(vertexCount);
   }
 
   /**
@@ -749,7 +660,7 @@ export namespace AutoMovieGeometryMath {
   export function createMeshPhysicalPartitionMatcher(
     mesh: IAutoMovieMesh,
   ): (candidate: IAutoMovieMesh) => boolean {
-    return createMeshPhysicalPartitionMatcherImplementation(mesh);
+    return physicalMeshPartition.createMeshPhysicalPartitionMatcher(mesh);
   }
 
   /**
@@ -769,7 +680,7 @@ export namespace AutoMovieGeometryMath {
     inTangent: number,
     span: number,
   ): (u: number) => number {
-    return prepareCubicHermiteValueImplementation(
+    return interpolation.prepareCubicHermiteValue(
       left,
       outTangent,
       right,
@@ -794,7 +705,7 @@ export namespace AutoMovieGeometryMath {
     rows: readonly (readonly number[])[],
     budget: IAutoMovieSingularMatrixBudget,
   ): IAutoMovieSingularDecomposition {
-    return decomposeSingularMatrixImplementation(rows, budget);
+    return matrixReduction.decomposeSingularMatrix(rows, budget);
   }
 
   /**
@@ -806,11 +717,10 @@ export namespace AutoMovieGeometryMath {
    *
    * @param matrix Nine finite components in row-major order.
    * @returns The signed determinant in cubed input units for a common unit.
-   * @throws Error for an incorrect length, or a determinant that is zero or
-   *   overflows.
+   * @throws Error for an incorrect length or a determinant that overflows.
    */
   export function determinantMatrix3(matrix: readonly number[]): number {
-    return determinantMatrix3Implementation(matrix);
+    return matrixDifferentials.determinantMatrix3(matrix);
   }
 
   /**
@@ -825,8 +735,8 @@ export namespace AutoMovieGeometryMath {
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
    */
   export function equilibrateQuadraticProgram(
-    program: QuadraticData,
-  ): QuadraticData {
+    program: quadraticProgram.QuadraticData,
+  ): quadraticProgram.QuadraticData {
     return equilibrateQuadraticCoefficients(program);
   }
 
@@ -859,7 +769,7 @@ export namespace AutoMovieGeometryMath {
     reference: readonly number[],
     vertices: readonly number[],
   ): (target: readonly number[]) => IAutoMovieFitRigidMeshTransform.IResult {
-    return prepareFitRigidMeshTransformImplementation(reference, vertices);
+    return rigidMotionGeometry.prepareFitRigidMeshTransform(reference, vertices);
   }
 
   /**
@@ -877,7 +787,7 @@ export namespace AutoMovieGeometryMath {
     points: readonly IAutoMovieVector3[],
     weights: readonly number[],
   ): IAutoMovieVector3 {
-    return interpolateTrianglePointImplementation(points, weights);
+    return interpolation.interpolateTrianglePoint(points, weights);
   }
 
   /**
@@ -892,7 +802,7 @@ export namespace AutoMovieGeometryMath {
   export function linearColorToSrgbHex(
     color: Pick<IAutoMovieColor, "r" | "g" | "b">,
   ): string {
-    return linearColorToSrgbHexImplementation(color);
+    return srgbColor.linearColorToSrgbHex(color);
   }
 
   /**
@@ -900,31 +810,29 @@ export namespace AutoMovieGeometryMath {
    * quantities. Residual signs are rx=-Px-A'z-q_tau and rz=Ax+s-b_tau. Costs
    * divide by tau and undo objective scaling; infeasibility quantities remain
    * homogeneous. Stable Euclidean norms retain the preceding solver's residual
-   * definitions. Product/addition corrections remain through sparse residuals
-   * and costs; the gap is formed before the two reported costs round to
-   * individual numbers.
+   * definitions. Residuals and costs are plain binary64 sums, as in Clarabel.
+   * The gap is the difference of the two costs before objective scaling is
+   * undone.
    *
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/residuals.rs}
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/info.rs}
    */
   export function measureQuadraticState(
-    data: QuadraticData,
+    data: quadraticProgram.QuadraticData,
     state: IAutoMovieQuadraticState,
   ): IAutoMovieMeasureQuadraticState.IResult {
-    return measureQuadraticStateImplementation(data, state);
+    return quadraticProgram.measureQuadraticState(data, state);
   }
 
   /**
    * Binary64 midpoint of two finite coordinates, preserving the ordinary
    * summed-half expression whenever its sum is representable.
    *
-   * A same-sign pair past half the largest double can overflow on addition
-   * although its midpoint is finite. Only that case uses left plus half the
-   * difference; opposite-sign pairs cannot overflow the sum. The result is
-   * rounded arithmetic, not an exact-real enclosure.
+   * When the sum overflows, halve each operand before adding. Otherwise
+   * adding first preserves contributions from subnormal coordinates.
    */
   export function midpoint(left: number, right: number): number {
-    return midpointImplementation(left, right);
+    return scalarArithmetic.midpoint(left, right);
   }
 
   /**
@@ -946,7 +854,7 @@ export namespace AutoMovieGeometryMath {
     budget: IAutoMovieSimplexBudget,
     work?: ((work: number) => void) | ISimplexCharge<ErrorT>,
   ): IAutoMovieResult<IAutoMovieSimplexMinimum, ErrorT, null> {
-    return minimizeSimplexQuadraticImplementation(
+    return minimizeSimplexQuadraticModule.minimizeSimplexQuadratic(
       width,
       atoms,
       tolerance,
@@ -969,7 +877,7 @@ export namespace AutoMovieGeometryMath {
    * instance-set runtimes.
    */
   export function mixSeed(seed: number, salt: number): number {
-    return mixSeedImplementation(seed, salt);
+    return seedMixing.mixSeed(seed, salt);
   }
 
   /**
@@ -979,7 +887,7 @@ export namespace AutoMovieGeometryMath {
    * without allocating a dense N-by-N matrix. Dense fill is still possible for
    * intrinsically dense graphs; the factor's actual nonzeros own that cost.
    */
-  export function orderQuadraticMatrix(data: QuadraticData): Int32Array {
+  export function orderQuadraticMatrix(data: quadraticProgram.QuadraticData): Int32Array {
     return orderKktPattern(data);
   }
 
@@ -995,7 +903,7 @@ export namespace AutoMovieGeometryMath {
    * @returns True when the operation overflowed.
    */
   export function overflowsBinary64(value: number): boolean {
-    return isBinary64Overflow(value);
+    return overflowsBinary64Module.overflowsBinary64(value);
   }
 
   /**
@@ -1013,7 +921,7 @@ export namespace AutoMovieGeometryMath {
   export function decomposeFiniteBinary64(
     value: number,
   ): IAutoMovieBinary64Dyadic {
-    return decomposeFiniteBinary64Implementation(value);
+    return binary64Operations.decomposeFiniteBinary64(value);
   }
 
   /**
@@ -1025,7 +933,7 @@ export namespace AutoMovieGeometryMath {
   export function preparePointHullDistance(
     hull: readonly IAutoMovieVector3[],
   ): (point: IAutoMovieVector3) => number {
-    return preparePointHullDistanceImplementation(hull);
+    return hullQueries.preparePointHullDistance(hull);
   }
 
   /**
@@ -1040,7 +948,7 @@ export namespace AutoMovieGeometryMath {
     a: readonly IAutoMovieVector3[],
     b: readonly IAutoMovieVector3[],
   ): number {
-    return measureHullDistance2DImplementation(a, b);
+    return hullQueries.measureHullDistance2D(a, b);
   }
 
   /**
@@ -1051,7 +959,7 @@ export namespace AutoMovieGeometryMath {
   export function preparePointInHull(
     hull: readonly IAutoMovieVector3[],
   ): (point: IAutoMovieVector3) => boolean {
-    return preparePointInHullImplementation(hull);
+    return hullQueries.preparePointInHull(hull);
   }
 
   /**
@@ -1157,7 +1065,7 @@ export namespace AutoMovieGeometryMath {
     ) => number,
     fixedPrimalEligible: boolean,
   ): IAutoMovieQuadraticPolishingResult {
-    return polishQuadraticProgramImplementation(
+    return quadraticProgram.polishQuadraticProgram(
       input,
       native,
       options,
@@ -1180,7 +1088,7 @@ export namespace AutoMovieGeometryMath {
    * count on the original coefficients distinguishes tangency from a split.
    */
   export function polynomialUnitRoots(input: readonly number[]): number[] {
-    return polynomialUnitRootsImplementation(input);
+    return polynomialUnitRootsModule.polynomialUnitRoots(input);
   }
 
   /**
@@ -1192,7 +1100,7 @@ export namespace AutoMovieGeometryMath {
    * serialized continuity phase.
    */
   export function positiveModulo(value: number, period: number): number {
-    return positiveModuloImplementation(value, period);
+    return scalarArithmetic.positiveModulo(value, period);
   }
 
   /**
@@ -1207,7 +1115,7 @@ export namespace AutoMovieGeometryMath {
     y: IAutoMovieVector3,
     z: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
-    return quaternionFromBasisImplementation(x, y, z);
+    return rotationOperations.quaternionFromBasis(x, y, z);
   }
 
   /**
@@ -1222,7 +1130,7 @@ export namespace AutoMovieGeometryMath {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ): number[] {
-    return quaternionInterpolationCriticalRatiosImplementation(a, b);
+    return rotationOperations.quaternionInterpolationCriticalRatios(a, b);
   }
 
   /**
@@ -1237,7 +1145,7 @@ export namespace AutoMovieGeometryMath {
     right: readonly number[],
     budget: IAutoMovieQrDesignBudget,
   ): IAutoMovieQrDesignReduction {
-    return reduceQrDesignImplementation(rows, right, budget);
+    return matrixReduction.reduceQrDesign(rows, right, budget);
   }
 
   /**
@@ -1251,7 +1159,7 @@ export namespace AutoMovieGeometryMath {
     rights: readonly (readonly number[])[],
     budget: IAutoMovieQrDesignBudget,
   ): IAutoMovieQrDesignReduction.IBatch {
-    return reduceQrDesignsImplementation(rows, rights, budget);
+    return matrixReduction.reduceQrDesigns(rows, rights, budget);
   }
 
   /**
@@ -1286,7 +1194,7 @@ export namespace AutoMovieGeometryMath {
     initial: IAutoMovieSolveQuadraticProgram.IResult,
     options: IAutoMovieQuadraticRefinementOptions,
   ): IAutoMovieQuadraticRefinementResult {
-    return refineQuadraticProgramImplementation(input, initial, options);
+    return quadraticProgram.refineQuadraticProgram(input, initial, options);
   }
 
   /**
@@ -1308,7 +1216,7 @@ export namespace AutoMovieGeometryMath {
   export function resolveMeshPhysicalVertices(
     mesh: Pick<IAutoMovieMesh, "positions" | "physicalVertices">,
   ): IAutoMovieResolvedPhysicalVertices {
-    return resolveMeshPhysicalVerticesImplementation(mesh);
+    return physicalMeshPartition.resolveMeshPhysicalVertices(mesh);
   }
 
   /**
@@ -1332,7 +1240,7 @@ export namespace AutoMovieGeometryMath {
     current: Readonly<Pick<IAutoMovieTransform, "translation" | "rotation">>,
     elapsedSeconds: number,
   ): IAutoMovieRigidTransformVelocity.IResult {
-    return rigidTransformVelocityImplementation(
+    return rigidMotionGeometry.rigidTransformVelocity(
       previous,
       current,
       elapsedSeconds,
@@ -1353,7 +1261,7 @@ export namespace AutoMovieGeometryMath {
    *   requested decimal precision and is returned unchanged.
    */
   export function roundToThousandths(value: number): number {
-    return roundToThousandthsImplementation(value);
+    return scalarArithmetic.roundToThousandths(value);
   }
 
   /**
@@ -1363,7 +1271,7 @@ export namespace AutoMovieGeometryMath {
    * independent decisions such as misfire, hit, scale, or palette.
    */
   export function seededValue(...values: number[]): number {
-    return seededValueImplementation(...values);
+    return seedMixing.seededValue(...values);
   }
 
   /**
@@ -1378,7 +1286,7 @@ export namespace AutoMovieGeometryMath {
     c: IAutoMovieVector3,
     d: IAutoMovieVector3,
   ): number {
-    return segmentSegmentDistanceImplementation(a, b, c, d);
+    return segmentDistanceOperations.segmentSegmentDistance(a, b, c, d);
   }
 
   /**
@@ -1484,7 +1392,7 @@ export namespace AutoMovieGeometryMath {
     IAutoMovieGeometryError,
     IAutoMovieSolveBoundedDisplacement.IResult | null
   > {
-    return solveBoundedDisplacementImplementation(input);
+    return solveBoundedDisplacementModule.solveBoundedDisplacement(input);
   }
 
   /**
@@ -1516,13 +1424,13 @@ export namespace AutoMovieGeometryMath {
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
    */
   export function solveQuadraticInterior(
-    data: QuadraticData,
+    data: quadraticProgram.QuadraticData,
     workspace: Float64Array,
     originalCount: number,
     factor: IAutoMovieCreateQuadraticFactor.IResult | undefined = undefined,
     initialSolve?: ((rhs: Float64Array) => Float64Array | undefined) | null,
   ): IAutoMovieSolveQuadraticKernel.IResult {
-    return solveQuadraticInteriorImplementation(
+    return quadraticProgram.solveQuadraticInterior(
       data,
       workspace,
       originalCount,
@@ -1552,7 +1460,7 @@ export namespace AutoMovieGeometryMath {
   export function solveQuadraticKernel(
     input: IAutoMovieSolveQuadraticKernel.IInput,
   ): IAutoMovieSolveQuadraticKernel.IResult {
-    return solveQuadraticKernelImplementation(input);
+    return quadraticProgram.solveQuadraticKernel(input);
   }
 
   /**
@@ -1571,7 +1479,7 @@ export namespace AutoMovieGeometryMath {
   export function solveQuadraticProgram(
     input: IAutoMovieSolveQuadraticProgram.IInput,
   ): IAutoMovieSolveQuadraticProgram.IResult {
-    return solveQuadraticProgramImplementation(input);
+    return quadraticProgram.solveQuadraticProgram(input);
   }
 
   /**
@@ -1593,7 +1501,7 @@ export namespace AutoMovieGeometryMath {
   export function prepareEqualityQuadraticProgram(
     input: IAutoMovieSolveQuadraticProgram.IInput,
   ): (bounds: readonly number[]) => IAutoMovieSolveQuadraticProgram.IResult {
-    return prepareEqualityQuadraticProgramImplementation(input);
+    return quadraticProgram.prepareEqualityQuadraticProgram(input);
   }
 
   /**
@@ -1605,10 +1513,10 @@ export namespace AutoMovieGeometryMath {
    *
    * Goulart and Chen (2024), sections 3.2-3.3, derive this condensed solve. The
    * combined RHS includes Mehrotra's affine product correction and uses the
-   * first-iteration damping of the preceding Clarabel configuration. Twofold
-   * sums retain cancellation in the scalar Schur equation and direction
-   * reconstruction. Expanding P*(xi-ci)^2-P*ci^2 removes cancelling ci
-   * squares.
+   * first-iteration damping of the preceding Clarabel configuration. A twofold
+   * sum retains cancellation in the denominator of the scalar Schur equation.
+   * Its numerator and the direction are plain binary64 sums. Expanding
+   * P*(xi-ci)^2-P*ci^2 removes cancelling ci squares.
    *
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/kktsystem.rs}
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/variables.rs}
@@ -1616,7 +1524,7 @@ export namespace AutoMovieGeometryMath {
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
    */
   export function solveQuadraticStep(
-    data: QuadraticData,
+    data: quadraticProgram.QuadraticData,
     state: IAutoMovieQuadraticState,
     reading: IAutoMovieMeasureQuadraticState.IResult,
     solve: (rhs: Float64Array) => Float64Array | undefined,
@@ -1626,7 +1534,7 @@ export namespace AutoMovieGeometryMath {
     damping: number,
     affine?: IAutoMovieQuadraticState,
   ): IAutoMovieQuadraticState | undefined {
-    return solveQuadraticStepImplementation(
+    return quadraticProgram.solveQuadraticStep(
       data,
       state,
       reading,
@@ -1666,7 +1574,7 @@ export namespace AutoMovieGeometryMath {
     free: readonly boolean[],
     preceding: readonly number[],
   ): IAutoMovieQuadraticWorkingSetStep {
-    return solveQuadraticWorkingSetStepImplementation(
+    return quadraticProgram.solveQuadraticWorkingSetStep(
       diagonal,
       linear,
       rows,
@@ -1698,7 +1606,7 @@ export namespace AutoMovieGeometryMath {
    * opacity is irrelevant states that by overwriting `a` with `null`.
    */
   export function srgbHexToLinearColor(hex: string): IAutoMovieColor {
-    return srgbHexToLinearColorImplementation(hex);
+    return srgbColor.srgbHexToLinearColor(hex);
   }
 
   /**
@@ -1714,7 +1622,7 @@ export namespace AutoMovieGeometryMath {
   export function weldMeshVertices(
     positions: ArrayLike<number>,
   ): IAutoMovieWeldMeshVertices.IResult {
-    return weldMeshVerticesImplementation(positions);
+    return physicalMeshPartition.weldMeshVertices(positions);
   }
 
   /**
@@ -1726,7 +1634,7 @@ export namespace AutoMovieGeometryMath {
    * @returns The angle in radians.
    */
   export function radians(degrees: number): number {
-    return radiansImplementation(degrees);
+    return scalarArithmetic.radians(degrees);
   }
 
   /**
@@ -1738,7 +1646,7 @@ export namespace AutoMovieGeometryMath {
    * @returns The angle in degrees.
    */
   export function degrees(radians: number): number {
-    return degreesImplementation(radians);
+    return scalarArithmetic.degrees(radians);
   }
 
   /**
@@ -1750,7 +1658,7 @@ export namespace AutoMovieGeometryMath {
    * @returns The equivalent angle in [-180, 180).
    */
   export function wrapDegrees(degrees: number): number {
-    return wrapDegreesImplementation(degrees);
+    return scalarArithmetic.wrapDegrees(degrees);
   }
 
   /**
@@ -1761,7 +1669,7 @@ export namespace AutoMovieGeometryMath {
    * @returns The equivalent angle in (-180, 180].
    */
   export function shortestDegrees(degrees: number): number {
-    return shortestDegreesImplementation(degrees);
+    return scalarArithmetic.shortestDegrees(degrees);
   }
 
   /**
@@ -1774,7 +1682,7 @@ export namespace AutoMovieGeometryMath {
    * @returns `low` below it, `high` above it, else `value`.
    */
   export function clamp(value: number, low: number, high: number): number {
-    return clampImplementation(value, low, high);
+    return scalarArithmetic.clamp(value, low, high);
   }
 
   /**
@@ -1792,19 +1700,21 @@ export namespace AutoMovieGeometryMath {
     b: readonly number[],
     c: readonly number[],
   ): number {
-    return orient2dImplementation(a, b, c);
+    return hullQueries.orient2d(a, b, c);
   }
 
   /**
-   * Whether a product's magnitude stays within binary64, tested before the
-   * product is formed.
+   * Whether the rounded product fits in binary64.
+   *
+   * Only a tie with the rounded quotient needs the product. A zero factor
+   * always fits, including when the other factor is an infinite limit.
    *
    * @param x The first factor.
    * @param y The second factor.
    * @returns Whether `x y` does not overflow.
    */
   export function fitsBinary64Product(x: number, y: number): boolean {
-    return fitsBinary64ProductImplementation(x, y);
+    return binary64Operations.fitsBinary64Product(x, y);
   }
 
   /**
@@ -1823,7 +1733,7 @@ export namespace AutoMovieGeometryMath {
     period: number,
     k: number,
   ): number {
-    return periodicWidthImplementation(xs, n, period, k);
+    return scalarArithmetic.periodicWidth(xs, n, period, k);
   }
 
   /** The chord-to-arc ratio for a pinned elastica parameter. */
@@ -1831,7 +1741,12 @@ export namespace AutoMovieGeometryMath {
     return AutoMovieCoreMathPinnedElastica.pinnedElasticaChord(m);
   }
 
-  /** Prepare the pinned elastica parameter of chord-to-arc ratios. */
+  /**
+   * Invert the first-mode chord ratio, returning zero for ratios at least one.
+   *
+   * Signed ratios must exceed the chord at PINNED_ELASTICA_HIGHEST.
+   * The lower endpoint and smaller ratios throw.
+   */
   export function preparePinnedElasticaParameter(): (ratio: number) => number {
     return AutoMovieCoreMathPinnedElastica.preparePinnedElasticaParameter();
   }
@@ -1843,7 +1758,10 @@ export namespace AutoMovieGeometryMath {
     return AutoMovieCoreMathPinnedElastica.preparePinnedElasticaSlope(m);
   }
 
-  /** The greatest curvature of a pinned elastica. */
+  /**
+   * The greatest curvature of a pinned elastica, per metre.
+   * @throws RangeError for a zero or negative arc length in metres.
+   */
   export function pinnedElasticaCurvature(m: number, length: number): number {
     return AutoMovieCoreMathPinnedElastica.pinnedElasticaCurvature(m, length);
   }
@@ -1975,7 +1893,7 @@ export namespace AutoMovieGeometryMath {
   export function prepareTransformedBoxBounds(
     box: IAutoMovieSubjectBox,
   ): (matrix: readonly number[]) => IAutoMovieSubjectBox {
-    return prepareTransformedBoxBoundsImplementation(box);
+    return rigidMotionGeometry.prepareTransformedBoxBounds(box);
   }
 
   /**
@@ -2007,7 +1925,7 @@ export namespace AutoMovieGeometryMath {
    * @returns `base ** exponent` evaluated by fdlibm.
    */
   export function pow(base: number, exponent: number): number {
-    return powBinary64Implementation(base, exponent);
+    return binary64Operations.powBinary64(base, exponent);
   }
 
   /**
@@ -2020,7 +1938,7 @@ export namespace AutoMovieGeometryMath {
    * @returns The sine, or NaN for an infinite angle.
    */
   export function sin(angle: number): number {
-    return sinBinary64Implementation(angle);
+    return binary64Operations.sinBinary64(angle);
   }
 
   /**
@@ -2031,7 +1949,7 @@ export namespace AutoMovieGeometryMath {
    * @returns The cosine, or NaN for an infinite angle.
    */
   export function cos(angle: number): number {
-    return cosBinary64Implementation(angle);
+    return binary64Operations.cosBinary64(angle);
   }
 
   /**
@@ -2042,7 +1960,7 @@ export namespace AutoMovieGeometryMath {
    *   minus to plus pi.
    */
   export function atan2(y: number, x: number): number {
-    return atan2Binary64Implementation(y, x);
+    return binary64Operations.atan2Binary64(y, x);
   }
 
   /**
@@ -2052,7 +1970,7 @@ export namespace AutoMovieGeometryMath {
    * the last place.
    */
   export function exp(exponent: number): number {
-    return expBinary64Implementation(exponent);
+    return binary64Operations.expBinary64(exponent);
   }
 
   /**
@@ -2063,7 +1981,7 @@ export namespace AutoMovieGeometryMath {
    * @returns The tangent, or NaN for an infinite angle.
    */
   export function tan(angle: number): number {
-    return tanBinary64Implementation(angle);
+    return binary64Operations.tanBinary64(angle);
   }
 
   /**
@@ -2076,7 +1994,7 @@ export namespace AutoMovieGeometryMath {
    *   lies beyond one.
    */
   export function asin(value: number): number {
-    return asinBinary64Implementation(value);
+    return binary64Operations.asinBinary64(value);
   }
 
   /**
@@ -2089,7 +2007,7 @@ export namespace AutoMovieGeometryMath {
    *   one.
    */
   export function acos(value: number): number {
-    return acosBinary64Implementation(value);
+    return binary64Operations.acosBinary64(value);
   }
 
   /**
@@ -2102,7 +2020,7 @@ export namespace AutoMovieGeometryMath {
    * @returns The logarithm, `-Infinity` at zero and NaN below it.
    */
   export function log(value: number): number {
-    return logBinary64Implementation(value);
+    return binary64Operations.logBinary64(value);
   }
 
   /**
@@ -2113,7 +2031,7 @@ export namespace AutoMovieGeometryMath {
    * @returns `log(1 + value)`.
    */
   export function log1p(value: number): number {
-    return log1pBinary64Implementation(value);
+    return binary64Operations.log1pBinary64(value);
   }
 
   /**
@@ -2128,18 +2046,20 @@ export namespace AutoMovieGeometryMath {
    *   is NaN.
    */
   export function hypot(x: number, y: number, z?: number, w?: number): number {
-    return hypotBinary64Implementation(x, y, z, w);
+    return binary64Operations.hypotBinary64(x, y, z, w);
   }
 
   /**
-   * Compute the Euclidean norm of an arbitrary-length sequence identically on every
-   * IEEE 754 binary64 host using max-magnitude scaling and Kahan summation in O(1) space.
+   * Compute the Euclidean norm with constant auxiliary storage.
+   *
+   * Through four components the reader takes a direct magnitude or scaled
+   * hypot. Longer inputs use a maximum scan and compensated sum of squares.
    *
    * @param values Real components in a common unit.
    * @returns Nonnegative Euclidean norm (`0` for empty input; `Infinity` on overflow).
    */
   export function norm(values: ArrayLike<number>): number {
-    return normBinary64Implementation(values);
+    return binary64Operations.normBinary64(values);
   }
 
   /**

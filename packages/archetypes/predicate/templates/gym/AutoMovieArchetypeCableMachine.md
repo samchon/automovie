@@ -1,0 +1,7 @@
+# src/templates/gym/AutoMovieArchetypeCableMachine.ts#AutoMovieArchetypeCableMachine.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/gym/gym-parts/declareCableMachinePart.ts#declareCableMachinePart`. That helper emits one or two (`spacing !== undefined`) columns through `declareStandingBodies`, with frame boxes/rods, guide rods, a mounted `restingStack` conditional use, a lifted `stack` body weighted by `selected` and coupled to `draw` via `followingJoint` at symbolic `MEASURE.over(1, ratio)`, a `carriage` slide with `CARRIAGE` `travelVariants`, pulley/aim/twist endless hinges, a `draw` slide, `cableDraw`/`cableStack` lines, optional yoke struts and paired or single grip sites, optional `seat` with `knees` roller or tilted `plates`, `APPARATUS_DRESSES`/`ROUND_DRESSES`/`layeredForm` drawings, and `declareMirrorSymmetry` pairs. It mounts the assembly via `AutoMovieArchetypePart.use` inside `AutoMovieArchetypePart.assemble` with `checkEquipmentOptions(chosenBySize(...))` so the `carriageShift` size drives the `carriage` choice and inactive `paired` options (`hands`, `hand`) remain visible to the draw for compiler findings. No cable routing, ratio solving, stack mass validation or placement math executes locally; `@automovie/compiler`, `@automovie/geometry` and `@automovie/physics` evaluate choices, couplings, lines, sites and mass.
+
+- satisfied: true

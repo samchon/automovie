@@ -241,3 +241,50 @@ test("WR-R3/G16: convexClearance honors caller distance tolerance with bounded s
     `WR-R3/G16: caller tolerance 1e-4 must use fewer core evaluations (${coarseReads}) than 64*EPS (${tightReads})`,
   );
 });
+
+test("convexClearance bisection fallback rejects far-side midpoints instead of crossing the obstruction", (): void => {
+  // Strictly convex quartic-profile hull x = 1 - t^4 with geometrically refined vertices near t = 0:
+  // Newton shrinks y by ~3/4 per step and reaches BISECT_AFTER=24 with left >> rounding while low=-2 puts mid on the far (-Y) side.
+  const ts: number[] = [0];
+  let cur: number = 1;
+  for (let k: number = 0; k < 36; ++k) {
+    ts.push(cur, -cur);
+    cur *= 0.75;
+  }
+  const pts: IAutoMovieVector3[] = [];
+  for (const t of ts) {
+    const t2: number = t * t;
+    const x: number = 1 - t2 * t2;
+    pts.push({ x, y: t, z: -0.2 }, { x, y: t, z: 0.2 });
+  }
+  const fixed = clearanceSolid("fixed", identity(), {
+    frame: identity(),
+    solid: {
+      id: "fixed",
+      kind: "hull",
+      points: pts,
+      material: "wood",
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    },
+  });
+  const moving = clearanceSolid("moving", identity(), {
+    frame: identity(),
+    solid: {
+      id: "moving",
+      kind: "sphere",
+      radius: 0.1,
+      material: "wood",
+      transform: { position: { x: 1.1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    },
+  });
+  const got: number | null = convexClearance(
+    moving,
+    fixed,
+    up,
+    0,
+    [-2, 1],
+    64 * Number.EPSILON,
+  );
+  assert.ok(got !== null, "expected approach-side tangent clearance near 0, got null");
+  assert.ok(got >= -1e-4 && got <= 0.05, `got ${got}, expected near 0`);
+});

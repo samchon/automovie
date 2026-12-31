@@ -1,5 +1,6 @@
 import type { ILooseLayer } from "./ILooseLayer";
-import { prepareLayers } from "./prepareLayers";
+import { comparePressure } from "./comparePressure";
+import { readLayerDepth } from "./readLayerDepth";
 
 /**
  * Read which share of its speed measured matter gives back after a blow, or `null` when none of it states what stays.
@@ -12,38 +13,29 @@ import { prepareLayers } from "./prepareLayers";
  */
 export function returnOfLayers(layers: readonly ILooseLayer[]): number | null {
   if (!layers.some(({ pressed: { keeps } }) => (keeps ?? 0) > 0)) return null;
-  const pressure: number = Math.min(
-    ...layers.map(({ pressed: { rows, area } }) => rows[rows.length - 1].force / area),
-  );
-  const depths: readonly number[] = layers.map((layer) => {
-    const { pressures, leastSum, mostSum } = prepareLayers([layer]);
-    return readTableDepth(pressures, leastSum, mostSum, pressure);
-  });
-  const lost: number = layers.reduce(
-    (sum, { pressed: { keeps } }, k) => sum + (keeps ?? 0) * depths[k],
-    0,
-  );
-  return Math.sqrt(1 - lost / depths.reduce((sum, depth) => sum + depth, 0));
-}
-
-/** Greatest combined depth of a prepared layer table at a pressure, metres. */
-function readTableDepth(
-  pressures: Float64Array,
-  leastSum: Float64Array,
-  mostSum: Float64Array,
-  pressure: number,
-): number {
-  const count: number = pressures.length;
-  if (count === 0) return 0;
-  if (pressure <= pressures[0]!) return pressure === pressures[0]! ? mostSum[0]! : 0;
-  for (let i: number = 1; i < count; ++i) {
-    const to: number = pressures[i]!;
-    if (pressure > to) continue;
-    if (pressure === to) return mostSum[i]!;
-    const from: number = pressures[i - 1]!;
-    const near: number = mostSum[i - 1]!;
-    const far: number = leastSum[i]!;
-    return near + ((far - near) * (pressure - from)) / (to - from);
+  let force = 0;
+  let area = 0;
+  for (const { pressed } of layers) {
+    const last = pressed.rows[pressed.rows.length - 1]!.force;
+    if (area === 0 || comparePressure(last, pressed.area, force, area) < 0) {
+      force = last;
+      area = pressed.area;
+    }
   }
-  return mostSum[count - 1]!;
+  // Scale both sums by the deepest layer so the total cannot overflow.
+  let scale = 0;
+  let returned = 0;
+  let total = 0;
+  for (const { pressed } of layers) {
+    const depth = readLayerDepth(pressed, force, area);
+    if (depth === 0) continue;
+    if (depth > scale) {
+      returned *= scale / depth;
+      total *= scale / depth;
+      scale = depth;
+    }
+    total += depth / scale;
+    returned += (1 - (pressed.keeps ?? 0)) * (depth / scale);
+  }
+  return total === 0 ? null : Math.sqrt(returned / total);
 }

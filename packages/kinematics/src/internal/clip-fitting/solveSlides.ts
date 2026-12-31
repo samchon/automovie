@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieSingularDecomposition,
@@ -32,16 +32,14 @@ export function solveSlides(
       maxSweeps: 64,
     },
   );
-  return directions.map((_, index) => {
-    let shift: number = 0;
-    for (let k: number = 0; k < found.numericalRank; ++k) {
-      const left: readonly number[] = found.leftColumns[k]!;
-      const along: number = V.dot(
-        { x: left[0]!, y: left[1]!, z: left[2]! },
-        wanted,
-      );
-      shift += (found.rightColumns[k]![index]! * along) / found.singularValues[k]!;
-    }
-    return shift;
-  });
+  const shifts = directions.map(() => 0);
+  for (let k = 0; k < found.numericalRank; ++k) {
+    const left = found.leftColumns[k]!;
+    const along = AutoMovieGeometryVector3.dot({ x: left[0]!, y: left[1]!, z: left[2]! }, wanted);
+    const right = found.rightColumns[k]!;
+    const divisor = found.singularValues[k]!;
+    for (let i = 0; i < shifts.length; ++i)
+      shifts[i] = shifts[i]! + right[i]! * along / divisor;
+  }
+  return shifts;
 }

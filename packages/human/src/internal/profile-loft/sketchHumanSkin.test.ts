@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
+import { layHumanHeadLayout } from "../model/layHumanHeadLayout";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_ARM_FORM } from "./limb/HUMAN_ARM_FORM";
 import type { IHumanLimbForm } from "./limb/IHumanLimbForm";
@@ -92,4 +93,44 @@ test("custom part form overrides change the overridden sketch while omitted part
   assert.deepEqual(overridden.sketches.trunk!.rows, baseline.sketches.trunk!.rows);
   assert.deepEqual(overridden.sketches.leg!.rows, baseline.sketches.leg!.rows);
   assert.deepEqual(overridden.sketches.head!.rows, baseline.sketches.head!.rows);
+});
+
+test("independent knee tapes stay on their own legs with a fresh or shared head layout", (): void => {
+  const { params } = HUMAN_TEST_PEOPLE.averageMan;
+  const body = { ...humanBodyAnatomyResolve(params), midpatellaHeight: 490, calfHeight: 360 };
+  const head = humanHeadAnatomyResolve(params, body);
+  const joints = { ...humanCanonicalJointsOf(params) };
+  // Equal 400 mm vertical spans give an independent ruler even beside the rounded joint.
+  for (const side of ["left", "right"])
+    for (const [name, height] of [["UpperLeg", 900], ["LowerLeg", 500], ["Foot", 100]] as const) {
+      const key = side + name;
+      const [x, , z] = joints[key]!;
+      joints[key] = [x, height, z];
+    }
+  const draw = (left: number | undefined, right: number | undefined, shared: boolean) => {
+    const { sketches } = sketchHumanSkin(
+      joints, body, head, undefined, undefined, undefined, undefined, undefined, undefined,
+      shared ? layHumanHeadLayout : undefined,
+      { left: { midpatellaHeight: left }, right: { midpatellaHeight: right } },
+    );
+    const pair = [sketches.leg!, sketches["leg.right"]!];
+    for (const [side, height] of [left ?? 490, right ?? 490].entries()) {
+      const places = pair[side]?.places;
+      assert.ok(places, `Missing leg ${side}`);
+      const levels = places.map((place) => 900 - 400 * place);
+      for (const tape of [height, body.calfHeight])
+        assert.ok(levels.some((y) => Math.abs(y - tape) < 1e-9), JSON.stringify({ side, tape, levels }));
+    }
+    const median = sketches.trunk!.rows.map((row) => [row[0]!, row[row.length / 2]!]);
+    return { pair, median };
+  };
+  const first = draw(480, 500, false);
+  const swapped = draw(500, 480, true);
+  const fallback = draw(undefined, 500, true);
+  assert.deepEqual(swapped.pair[0], first.pair[1]);
+  assert.deepEqual(swapped.pair[1], first.pair[0]);
+  assert.deepEqual(fallback.pair[1], first.pair[1]);
+  assert.notDeepEqual(fallback.pair[0], first.pair[0]);
+  // A reflection exchanges the two halves while both median points stay put.
+  assert.deepEqual(swapped.median, first.median);
 });

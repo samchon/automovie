@@ -5,7 +5,6 @@ import type { ViteUserConfig } from "vitest/config";
 import { bundledTests } from "../bundle/bundledTests.ts";
 import { SOURCE_ENDINGS } from "../workspace/SOURCE_ENDINGS.ts";
 import { HANG_LIMIT_MS } from "./HANG_LIMIT_MS.ts";
-import { recordUnits } from "./recordUnits.ts";
 import { resolveUnitWorkers } from "./resolveUnitWorkers.ts";
 import { unitFolder } from "./unitFolder.ts";
 
@@ -37,7 +36,13 @@ export function buildUnitConfig(root: string): ViteUserConfig {
       include: [`src/**/*.test.{${SOURCE_ENDINGS.join(",")}}`],
       exclude: ["**/node_modules/**", "**/lib/**"],
       testTimeout: HANG_LIMIT_MS,
-      ...(folder === undefined ? {} : recordUnits(folder, HANG_LIMIT_MS)),
+      ...(folder === undefined ? {} : recording(folder)),
     },
   };
+}
+
+/** Keep the reporter, worker and step ledger out of ordinary test startup. */
+function recording(folder: string): NonNullable<ViteUserConfig["test"]> {
+  const { recordUnits } = require("./recordUnits.ts") as typeof import("./recordUnits.ts");
+  return recordUnits(folder, path.join(__dirname, "StepRunner.ts"), HANG_LIMIT_MS);
 }

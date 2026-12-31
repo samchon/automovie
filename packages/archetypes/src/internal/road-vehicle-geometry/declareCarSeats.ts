@@ -1,3 +1,4 @@
+import { sum } from "../authored-measures/sum";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
@@ -17,10 +18,7 @@ const UP = { x: 0, y: 1, z: 0 };
  * The front pair of seats and, where there is a second row, the rear bench, each with
  * its reclining back.
  */
-export function declareCarSeats(
-  l: ICarLayout,
-  reclines: boolean,
-): ICarGroup {
+export function declareCarSeats(l: ICarLayout): ICarGroup {
   const row = shiftCarAnchor;
   const seats = [
     {
@@ -62,7 +60,7 @@ export function declareCarSeats(
           on: row(at, {
             x,
             y: cushionTop,
-            z: -l.build.seat.offset,
+            z: scaled<never>(-1, l.build.seat.offset),
           }),
           by: { y: "max", z: "min" } as const,
           ...l.looks.cloth,
@@ -80,21 +78,19 @@ export function declareCarSeats(
       ]),
     ),
     // A back whose recline is 0 does not recline, so it has no hinge.
-    joints:
-      reclines
-        ? rows.map(({ id, name }) => ({
-            id: `${id}Back` as const,
-            kind: "hinge",
-            at: {
-              part: `backrest-${name}`,
-              align: { y: "min", z: "max" },
-              facing: { out: { x: -1, y: 0, z: 0 }, along: UP },
-            },
-            carries: [`backrest-${name}`],
-            rides: null,
-            travel: l.d.recline,
-          }))
-        : [],
+    joints: rows.map(({ id, name }) => ({
+      enabled: { operator: ">" as const, left: l.d.recline, right: 0 },
+      id: `${id}Back` as const,
+      kind: "hinge",
+      at: {
+        part: `backrest-${name}`,
+        align: { y: "min", z: "max" },
+        facing: { out: { x: -1, y: 0, z: 0 }, along: UP },
+      },
+      carries: [`backrest-${name}`],
+      rides: null,
+      travel: l.d.recline,
+    })),
     sites: [
       ...rows.map(({ id, name, width }) => (sitting({
         id,
@@ -123,8 +119,8 @@ export function declareCarSeats(
 function bench(l: ICarLayout): Bind<number> {
   const { besideReel, besideWheelhouse } = l.build.seat;
   if (l.body.rear === "room")
-    return difference(l.d.width, 2 * (l.build.belt.inside + besideReel));
+    return difference(l.d.width, scaled<never>(2, sum<never>(l.build.belt.inside, besideReel)));
   return l.body.rear === "bed"
-    ? difference(l.d.bedWidth, 2 * besideReel)
+    ? difference(l.d.bedWidth, scaled<never>(2, besideReel))
     : scaled(2, difference(l.arch.inside.rear, besideWheelhouse));
 }

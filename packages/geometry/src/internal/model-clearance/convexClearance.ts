@@ -91,7 +91,7 @@ export function convexClearance(
     if (step >= BISECT_AFTER) {
       // Bracketed fallback if curvature near a grazing tangent slows Newton convergence.
       const mid: number = 0.5 * (bracketLow + travel);
-      if (mid <= bracketLow || mid >= travel) return travel;
+      if (mid <= bracketLow || mid >= travel) return hasBracket ? travel : null;
       place[0] = dx * mid;
       place[1] = dy * mid;
       place[2] = dz * mid;
@@ -106,18 +106,57 @@ export function convexClearance(
         work,
         found,
       );
-      if (found.distance - gap <= 0) {
+      const midLeft: number = found.distance - gap;
+      if (midLeft <= 0) {
+        // True obstruction witness at mid: the first contact lies in [mid, travel].
         bracketLow = mid;
         hasBracket = true;
+      } else if (dot(found.normal, direction) <= 0) {
+        // Separated midpoint on the far side of the minimum: narrow bracketLow
+        // without claiming an obstruction exists.
+        bracketLow = mid;
       } else {
+        if (midLeft <= limit) return mid;
         travel = mid;
       }
-      if (travel - bracketLow <= limit) return travel;
+      if (travel - bracketLow <= limit) {
+        if (hasBracket) return travel;
+        place[0] = dx * travel;
+        place[1] = dy * travel;
+        place[2] = dz * travel;
+        separateCores(
+          fixed.core,
+          still,
+          0,
+          moving.core,
+          place,
+          0,
+          Infinity,
+          work,
+          found,
+        );
+        return found.distance - gap <= limit ? travel : null;
+      }
       continue;
     }
     travel = next;
   }
-  return travel;
+  if (hasBracket) return travel;
+  place[0] = dx * travel;
+  place[1] = dy * travel;
+  place[2] = dz * travel;
+  separateCores(
+    fixed.core,
+    still,
+    0,
+    moving.core,
+    place,
+    0,
+    Infinity,
+    work,
+    found,
+  );
+  return found.distance - gap <= limit ? travel : null;
 }
 
 /** The share of a coordinate that the distance of two placed solids may miss by rounding. */
@@ -127,7 +166,7 @@ const ROUNDING: number = 64 * Number.EPSILON;
 const DEFAULT_TOLERANCE: number = 0.1 * PLACEMENT_ACCURACY;
 
 /** Maximum Newton / bracketed fallback steps so clearance always terminates in bounded time. */
-const MAX_STEPS: number = 32;
+const MAX_STEPS: number = 72;
 
 /** Newton steps before switching to bracketed bisection on grazing tangents. */
-const BISECT_AFTER: number = 24;
+const BISECT_AFTER: number = 16;

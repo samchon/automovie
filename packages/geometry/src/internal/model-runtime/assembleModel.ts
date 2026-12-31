@@ -17,7 +17,9 @@ import type {
   IAutoMovieModelShape,
   IAutoMovieModelSubstance,
   IAutoMovieModelYield,
+  IAutoMovieMotionBranch,
   IAutoMoviePhysicalShape,
+  IAutoMovieSkinRig,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -38,11 +40,12 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { inverse, rotateVector } from "../rotation/quaternion";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { distance, length as norm, normalize } from "../vectors/vector3";
+import * as vector3 from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import type { INestedRig } from "./INestedRig";
+import type { INestedSkinRig } from "./INestedSkinRig";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
 import { applyModelDrawings } from "./applyModelDrawings";
@@ -50,13 +53,17 @@ import { bendIndex } from "./bendIndex";
 import { checkModelLooks } from "./checkModelLooks";
 import { checkModelMaterials } from "./checkModelMaterials";
 import { checkPartContacts } from "./checkPartContacts";
+import { checkStream } from "./checkStream";
+import { contactFitDepth } from "./contactFitDepth";
 import { invertFrame } from "./invertFrame";
 import { isCordMatter } from "./isCordMatter";
+import { mergeSkinRigs } from "./mergeSkinRigs";
 import { mirrorDrawings } from "./mirrorDrawings";
 import { mirrorPlace } from "./mirrorPlace";
 import { modelAssetNames } from "./modelAssetNames";
 import { modelDrag } from "./modelDrag";
 import { modelEntity } from "./modelEntity";
+import { modelFormings } from "./modelFormings";
 import { modelFragments } from "./modelFragments";
 import { modelFriction } from "./modelFriction";
 import { modelJoints } from "./modelJoints";
@@ -69,9 +76,12 @@ import { modelSite } from "./modelSite";
 import { placeAssembly } from "./placeAssembly";
 import { placeLight } from "./placeLight";
 import { placeModel } from "./placeModel";
+import type { prepareFillRoom } from "./prepareFillRoom";
 import { resolveFillOutput } from "./resolveFillOutput";
 import { siteAperture } from "./siteAperture";
+import { transformSkinRig } from "./transformSkinRig";
 import { unweighedParts } from "./unweighedParts";
+import { validateAssembledRig } from "./validateAssembledRig";
 
 /**
  * Build the tables of a model from its bound declaration. Each statement that cannot be
@@ -93,6 +103,14 @@ export function assembleModel(
     issues,
   );
   const input = layout.input;
+  if (input.partBindings !== undefined && input.parts.length === 0)
+    issues.tell(
+      "model.assembly",
+      "range",
+      ["parts"],
+      "A model needs at least one part.",
+      null,
+    );
   const assets = modelAssetNames(input, issues);
   const { materials, images } = assets;
   const used: Set<string> = new Set(layout.placed.keys());
@@ -146,8 +164,9 @@ export function assembleModel(
     ),
   );
   const mounts: ReturnType<typeof placeAssembly>[] = [];
+  const skinRigs: INestedSkinRig[] = [];
   for (const [name, placement] of layout.placed) {
-    const { element, wall, frame, nested, bend } = placement;
+    const { element, wall, frame, nested, bend, binding, moved } = placement;
     const rawForms = bend?.forms ?? placement.forms;
     const forms =
       fillTargets.has(name) && element.drawn && rawForms.length > 1
@@ -175,6 +194,7 @@ export function assembleModel(
             lights,
             outputs,
             fits,
+            skinRigs,
           },
           issues,
           layout.partPath(name),
@@ -184,14 +204,32 @@ export function assembleModel(
     }
     const surface: AutoMovieModelMaterial | undefined = element.surface ??
       physics?.material;
-    const material: string = modelMaterial(
-      element,
-      materials,
-      assets,
-      issues,
-      layout.partPath(name),
-      made(surface)?.appearance,
-    );
+    let material: string | null;
+    if (binding?.unmaterialized) {
+      material = null;
+    } else if (
+      binding !== undefined &&
+      element.material !== undefined &&
+      !assets.stated.has(element.material)
+    ) {
+      issues.tell(
+        "model.assembly",
+        "reference",
+        [...layout.partPath(name), "material"],
+        `Missing material ${element.material}`,
+        element.material,
+      );
+      material = null;
+    } else {
+      material = modelMaterial(
+        element,
+        materials,
+        assets,
+        issues,
+        layout.partPath(name),
+        made(surface)?.appearance,
+      );
+    }
     const friction = touches.frictions.get(name);
     const give = touches.yields.get(name);
     for (const [index, form] of forms.entries()) {
@@ -201,20 +239,33 @@ export function assembleModel(
         while (used.has(id)) id = "#" + id;
         used.add(id);
       }
-      const transform: IAutoMovieTransform = compose(frame, form.frame);
+      // `compose` keeps the scale of the form alone, and a supplied part states one of its own.
+      const worldTransform: IAutoMovieTransform = {
+        ...compose(frame, form.frame),
+        scale: {
+          x: frame.scale.x * form.frame.scale.x,
+          y: frame.scale.y * form.frame.scale.y,
+          z: frame.scale.z * form.frame.scale.z,
+        },
+      };
+      const keepNullTransform: boolean =
+        binding !== undefined &&
+        !moved &&
+        binding.transform === null &&
+        isIdentityTransform(form.frame);
       const part: IAutoMovieModelPart = {
         id,
-        name,
+        name: binding !== undefined && binding.name !== undefined ? binding.name : name,
         geometry: form.geometry,
-        transform,
+        transform: keepNullTransform ? null : worldTransform,
         material,
-        attachedBone: null,
+        attachedBone: binding?.attachedBone ?? null,
       };
       pieces.push({
         element,
         ...(wall !== undefined && { wall }),
         part,
-        frame: transform,
+        frame: worldTransform,
         form,
       });
       if (physics && !element.drawn && form.solid) {
@@ -225,8 +276,8 @@ export function assembleModel(
             id,
             material: materialId(surface ?? physics.material),
             transform: {
-              position: transform.translation,
-              rotation: transform.rotation,
+              position: worldTransform.translation,
+              rotation: worldTransform.rotation,
             },
           },
         ]);
@@ -236,7 +287,7 @@ export function assembleModel(
       if (give) yields.set(id, give);
       const feature: IAutoMovieModelProducts.IFeature = {
         partId: id,
-        frame: transform,
+        frame: worldTransform,
         cells: cells.has(id) ? [index] : [],
         source: forms.length > 1 || bend || element.shape.type === "strap" || element.shape.type === "drape"
           ? { path: [name], feature: index }
@@ -263,8 +314,10 @@ export function assembleModel(
     const byId = new Map(pieces.map((piece) => [piece.part.id, piece]));
     for (const { source, partId } of features) {
       const piece = byId.get(partId)!;
-      const found: Source = pathNode(byPath, source.path).value ??=
-        { group: [], features: new Map() };
+      const node = pathNode(byPath, source.path);
+      node.value ??= { group: [], features: new Map() };
+      const found: Source = node.value;
+
       if (typeof source.feature !== "string") found.group.push(piece);
       if (source.feature !== undefined)
         found.features.set(source.feature, piece);
@@ -277,6 +330,76 @@ export function assembleModel(
   const nested: INestedRig[] = mounts.flatMap(
     (mount) => mount(assembly, contacts) ?? [],
   );
+  const ownSkinRig: IAutoMovieSkinRig | null = input.skinRig
+    ? (layout.rootTransform
+        ? transformSkinRig(input.skinRig, layout.rootTransform)
+        : input.skinRig)
+    : null;
+  const allocateRigName = (base: string): string => {
+    let candidate: string = base;
+    while (names.has(candidate)) candidate = "#" + candidate;
+    names.add(candidate);
+    return candidate;
+  };
+  const sceneRig: IAutoMovieSkinRig | null = mergeSkinRigs(
+    input.id,
+    ownSkinRig,
+    skinRigs,
+    allocateRigName,
+  );
+  const rigLinkIds: ReadonlySet<string> = new Set(
+    sceneRig?.rig.links.map(({ id }) => id) ?? [],
+  );
+  const rigChannelIds: ReadonlySet<string> | undefined = sceneRig
+    ? new Set([
+        ...(sceneRig.rig.channels ?? []).map(({ id }) => id),
+        ...(sceneRig.rig.joints ?? []).map(({ id }) => id),
+        ...(sceneRig.rig.shares ?? []).map(({ id }) => id),
+        ...(sceneRig.readings ?? []).map(({ id }) => id),
+        ...joints.map(({ id }) => id),
+        ...(input.rig?.channels ?? []).map(({ id }) => id),
+        ...(input.rig?.shares ?? []).map(({ id }) => id),
+        ...(input.formings?.length
+          ? modelFormings(input.formings).channels.map(({ id }) => id)
+          : []),
+      ])
+    : undefined;
+  for (const [index, entry] of (input.suppliedLights ?? []).entries()) {
+    const id: string = entry.light.id;
+    if (lightIds.has(id)) {
+      issues.tell(
+        "model.light",
+        "duplicate",
+        ["lights", index, "light", "id"],
+        "Two lights have this name.",
+        id,
+      );
+      continue;
+    }
+    lightIds.add(id);
+    let link: string | null = entry.link;
+    if (link !== null && !rigLinkIds.has(link) && !frames.has(link)) {
+      issues.tell(
+        "model.light",
+        "reference",
+        ["lights", index, "link"],
+        `The model has no link "${link}" for this light.`,
+        link,
+      );
+      link = null;
+    }
+    const placedLight: IAutoMovieModel.ILight =
+      link === null && layout.rootTransform
+        ? {
+            link: null,
+            light: {
+              ...entry.light,
+              transform: compose(layout.rootTransform, entry.light.transform),
+            },
+          }
+        : { link, light: entry.light };
+    lights.push(placedLight);
+  }
   for (const lamp of lamps) issues.attempt("model.light", [...layout.path(lamp), "at"], () => {
     const at: IAutoMovieTransform = layout.anchor(lamp.at);
     const carrier = support(lamp.at.part, at.translation);
@@ -312,6 +435,7 @@ export function assembleModel(
   let declaredParts: ReadonlySet<string> | undefined;
   /** What each emission rests at, by the light or the material and its name. */
   const emissions: Map<string, number> = new Map();
+  let fillRooms: Map<IAutoMovieModelPart, ReturnType<typeof prepareFillRoom>> | undefined;
   for (const output of input.outputs ?? []) {
     const { to, rest } = output;
     if (
@@ -344,6 +468,17 @@ export function assembleModel(
         `The model has no ${field} of this name.`,
         name,
       );
+    const validStream = to.type !== "stream" || checkStream(to, layout.path(output), issues);
+    if (rigChannelIds !== undefined && !rigChannelIds.has(output.channel)) {
+      issues.tell(
+        "model.output",
+        "reference",
+        [...layout.path(output), "channel"],
+        `The model rig has no channel "${output.channel}".`,
+        output.channel,
+      );
+      continue;
+    }
     if (to.type === "light" && !lightIds.has(to.light))
       missing("light", to.light);
     else if (
@@ -356,6 +491,7 @@ export function assembleModel(
     else if ("part" in to) {
       const moved: readonly IModelPiece[] = namedPieces(to.part);
       if (!moved.length) missing("part", to.part);
+      if (!validStream) continue;
       for (const { part } of moved)
         if (to.type === "fill") {
           const resolved: IAutoMovieModelOutputFill | null = resolveFillOutput(
@@ -363,6 +499,7 @@ export function assembleModel(
             to,
             layout.path(output),
             issues,
+            (fillRooms ??= new Map()),
           );
           if (resolved !== null) outputs.push({ ...output, to: resolved });
         } else outputs.push({ ...output, to: { ...to, part: part.id } });
@@ -382,7 +519,12 @@ export function assembleModel(
         issues.tell("model.fit", "reference", [...layout.path(fit), "parts", index], "The model has no part of this name.", name);
       for (const { part } of named) parts.push(part.id);
     }
-    if (fit.depth !== undefined && fit.depth < 0)
+    if (fit.contact !== undefined) {
+      const direction = fit.contact;
+      const depth = issues.attempt("model.fit", [...layout.path(fit), "contact"], () =>
+        contactFitDepth(fit, direction, layout.placed.get(fit.parts[0]!)?.frame, namedPieces, solids));
+      if (depth !== undefined) fits.push({ parts, depth });
+    } else if (fit.depth !== undefined && fit.depth < 0)
       issues.tell("model.fit", "range", [...layout.path(fit), "depth"], "Expected a depth of at least 0.", fit.depth);
     else if (parts.length > 1) fits.push({ ...fit, parts });
   }
@@ -444,6 +586,25 @@ export function assembleModel(
     if (part) contacts.push({ id: site.id, part, point: value.frame.translation,
       normal: rotateVector(value.frame.rotation, { x: 0, y: 1, z: 0 }) });
   }
+  const keptSuppliedAffordances: IAutoMovieModelPlace[] = [];
+  for (const [index, entry] of (input.suppliedAffordances ?? []).entries()) {
+    if (!entry.id || seen.has(entry.id)) {
+      issues.tell(
+        "model.site",
+        "duplicate",
+        ["affordances", index, "id"],
+        "Duplicate affordance name.",
+        entry.id,
+      );
+      continue;
+    }
+    seen.add(entry.id);
+    const placed: IAutoMovieModelPlace = layout.rootTransform
+      ? { ...entry, frame: compose(layout.rootTransform, entry.frame) }
+      : entry;
+    affordances.push(placed);
+    keptSuppliedAffordances.push(placed);
+  }
   const sited: Set<string> = new Set(affordances.map(({ id }) => id));
   for (const [id, give] of yields) {
     if (give.type === "squeeze") continue;
@@ -495,7 +656,7 @@ export function assembleModel(
         throw new RangeError(`Line ${id} needs a radius or a section`);
       if (
         radius !== null && radius <= 0 ||
-        section && Math.min(section.width, section.thickness, norm(section.across)) <= 0
+        section && Math.min(section.width, section.thickness, vector3.length(section.across)) <= 0
       )
         throw new RangeError(`Invalid line dimensions or mass basis on ${id}`);
       // A length, a mass or a matter that no line has is told, and the line is drawn without it.
@@ -594,22 +755,38 @@ export function assembleModel(
       // The line is drawn with its tails. Only its rest volume contributes to
       // the assembly mass. No rigid collision is implied.
       const form = lineForm(spec, resolved);
-      let height = 0;
-      for (const [i, point] of points.entries())
-        if (i > 0) height += distance(points[i - 1]!, point);
+      // The material asks nothing of a shape. The length of the way is summed only
+      // for a reader of the shape's height, such as a finish drawn over the line.
+      const stated: Omit<IAutoMovieModelElement, "shape"> = { id, ...appearance };
+      let summed: number | undefined;
+      const way = (): number => {
+        if (summed === undefined) {
+          summed = 0;
+          for (const [i, point] of points.entries())
+            if (i > 0) summed += vector3.distance(points[i - 1]!, point);
+        }
+        return summed;
+      };
       const element: IAutoMovieModelElement = {
-        id,
-        ...appearance,
+        ...stated,
         shape: section
           ? {
               type: "box",
               width: section.width,
-              height,
+              get height(): number {
+                return way();
+              },
               depth: section.thickness,
             }
-          : { type: "cylinder", height, radius: radius! },
+          : {
+              type: "cylinder",
+              get height(): number {
+                return way();
+              },
+              radius: radius!,
+            },
       };
-      const material = modelMaterial(element, materials, assets, issues, path);
+      const material = modelMaterial(stated, materials, assets, issues, path);
       const part: IAutoMovieModelPart = {
         id,
         name: id,
@@ -653,7 +830,7 @@ export function assembleModel(
     pieces,
     masses,
   );
-  const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic;
+  const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic ?? input.acoustic;
   const contact = physics?.rests ? { rests: physics.rests } : {};
   // An unknown material is told where the model names it. A common one goes on by its
   // name, which no stated record may carry.
@@ -670,6 +847,60 @@ export function assembleModel(
   );
   const { entity, sites, statedRig }: ReturnType<typeof modelEntity> = issues.attempt("model.entity", ["rig"], () =>
     modelEntity(input, layout, pieces, assembly, moments, solids, restitution, issues, nested)) ?? { entity: null, sites: [], statedRig: null };
+  const partIds: ReadonlySet<string> = new Set(parts.map(({ id }) => id));
+  const suppliedStems: Record<string, IAutoMovieMotionBranch> = {};
+  if (input.suppliedStems !== undefined) {
+    for (const [partId, branch] of Object.entries(input.suppliedStems)) {
+      if (!partIds.has(partId)) {
+        issues.tell(
+          "model.assembly",
+          "reference",
+          ["stems", partId],
+          `The model has no part "${partId}" for this stem.`,
+          partId,
+        );
+        continue;
+      }
+      suppliedStems[partId] = branch;
+    }
+  }
+  const resolvedStems: Record<string, IAutoMovieMotionBranch> = {
+    ...Object.fromEntries(
+      pieces.flatMap(({ part, form }) =>
+        form.stem ? [[part.id, form.stem] as const] : [],
+      ),
+    ),
+    ...suppliedStems,
+  };
+  const needsRigValidation: boolean =
+    sceneRig !== null ||
+    input.partBindings !== undefined ||
+    input.suppliedBody !== undefined ||
+    keptSuppliedAffordances.length > 0 ||
+    parts.some(
+      (part) =>
+        part.attachedBone !== null ||
+        (part.geometry.type === "mesh" &&
+          (part.geometry.mesh.skin !== null ||
+            part.geometry.mesh.targets !== undefined ||
+            part.geometry.mesh.colors !== undefined ||
+            part.geometry.mesh.moreUvs !== undefined ||
+            part.geometry.mesh.reliefWeights !== undefined)),
+    );
+  if (needsRigValidation) {
+    validateAssembledRig(
+      parts,
+      sceneRig,
+      properties ? null : (input.suppliedBody ?? null),
+      keptSuppliedAffordances.length > 0 ? keptSuppliedAffordances : null,
+      (index: number) => {
+        const piece: IModelPiece | undefined = pieces[index];
+        return piece ? layout.partPath(piece.element.id) : ["parts", index];
+      },
+      owners,
+      issues,
+    );
+  }
   const model: IAutoMovieCompiledModel = {
     id: input.id,
     name: input.name,
@@ -687,18 +918,14 @@ export function assembleModel(
     yields: Object.fromEntries(yields),
     entity,
     material: physics ? materialId(physics.material) : null,
-    contact: outcome,
-    friction: pair?.static ?? null,
-    kineticFriction: pair?.kinetic ?? null,
-    restitution,
+    contact: outcome ?? input.suppliedBody?.contact ?? null,
+    friction: pair?.static ?? input.suppliedBody?.friction ?? null,
+    kineticFriction: pair?.kinetic ?? input.suppliedBody?.kineticFriction ?? null,
+    restitution: restitution ?? input.suppliedBody?.restitution ?? null,
     ...(acoustic ? { acoustic } : {}),
-    drag: modelDrag(physics?.drag),
+    drag: modelDrag(physics?.drag) ?? input.suppliedBody?.drag ?? null,
     spans,
-    stems: Object.fromEntries(
-      pieces.flatMap(({ part, form }) =>
-        form.stem ? [[part.id, form.stem] as const] : [],
-      ),
-    ),
+    stems: resolvedStems,
     fractures: modelFragments(
       input.fragments,
       pieces,
@@ -717,7 +944,7 @@ export function assembleModel(
       : input.provenance,
   };
   const body: IAutoMovieBody | null = !properties
-    ? null
+    ? (input.suppliedBody ?? null)
     : {
         mass: properties.mass,
         centerOfMass: properties.centerOfMass,
@@ -733,7 +960,7 @@ export function assembleModel(
       link: (id) => links.get(id),
       undrawn: () => {
         clear ??= modelMaterial(
-          { id: "undrawn", shape: { type: "sphere", radius: 1 }, opacity: 0 }, materials, assets, issues, []);
+          { id: "undrawn", opacity: 0 }, materials, assets, issues, []);
         return clear;
       },
     });
@@ -748,7 +975,7 @@ export function assembleModel(
         (layoutGeometry ??= new Map()).set(index, form.geometry);
   const scene: IAutoMovieModel = {
     id: model.id,
-    name: model.name,
+    name: input.sceneName !== undefined ? input.sceneName : model.name,
     origin: "generated",
     parts,
     materials,
@@ -756,9 +983,11 @@ export function assembleModel(
     body,
     affordances,
     asset: null,
+    ...(sceneRig && { rig: sceneRig }),
     ...(lights.length && { lights }),
     ...(outputs.length && { outputs }),
     ...(fits.length && { fits }),
+    ...(Object.keys(suppliedStems).length && { stems: suppliedStems }),
     ...(model.acoustic ? { acoustic: model.acoustic } : {}),
   };
   return {
@@ -821,7 +1050,7 @@ export function assembleModel(
     end: IAutoMovieModelLine.IEnd,
     way: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    const unit: IAutoMovieVector3 = normalize(way);
+    const unit: IAutoMovieVector3 = vector3.normalize(way);
     if (end.contact) return unit;
     const piece = support(end.part, layout.anchor(end).translation);
     const rest: IAutoMovieVector3 = end.axes === "model"
@@ -837,7 +1066,7 @@ export function assembleModel(
     if (
       round &&
       (round.radius <= 0 ||
-      [round.axis, round.side].some((way) => way && norm(way) <= 0))
+      [round.axis, round.side].some((way) => way && vector3.length(way) <= 0))
     )
       throw new RangeError("A round body needs a radius above 0 and directions of a length");
     let clearance: number | undefined = round?.clearance;
@@ -856,6 +1085,37 @@ export function assembleModel(
       );
       clearance = undefined;
     }
+    let drive: IAutoMovieModelLine.IDrive | undefined;
+    if (round?.drive !== undefined) {
+      const rawDrive: IAutoMovieModelLine.IDrive = round.drive;
+      if (rawDrive.friction < 0 || rawDrive.friction === Infinity) {
+        issues.tell(
+          "model.line",
+          "range",
+          [...path, "through", index, "round", "drive", "friction"],
+          "Expected a nonnegative finite round guide friction coefficient.",
+          rawDrive.friction,
+        );
+      } else if (
+        rawDrive.sliding !== undefined &&
+        (rawDrive.sliding < 0 || rawDrive.sliding > rawDrive.friction)
+      ) {
+        issues.tell(
+          "model.line",
+          "range",
+          [...path, "through", index, "round", "drive", "sliding"],
+          "Expected a nonnegative sliding friction coefficient not exceeding static friction.",
+          rawDrive.sliding,
+        );
+      } else {
+        drive = {
+          friction: rawDrive.friction,
+          ...(rawDrive.sliding !== undefined
+            ? { sliding: rawDrive.sliding }
+            : {}),
+        };
+      }
+    }
     return {
       at: endpoint(at, () => {}),
       round: round
@@ -864,6 +1124,7 @@ export function assembleModel(
             ...(clearance !== undefined && { clearance }),
             axis: round.axis ? across(at, round.axis) : null,
             side: round.side ? across(at, round.side) : null,
+            ...(drive !== undefined && { drive }),
           }
         : null,
     };
@@ -888,4 +1149,20 @@ export function assembleModel(
       ),
     };
   }
+}
+
+function isIdentityTransform(transform: IAutoMovieTransform): boolean {
+  const { translation, rotation, scale } = transform;
+  return (
+    translation.x === 0 &&
+    translation.y === 0 &&
+    translation.z === 0 &&
+    rotation.x === 0 &&
+    rotation.y === 0 &&
+    rotation.z === 0 &&
+    rotation.w === 1 &&
+    scale.x === 1 &&
+    scale.y === 1 &&
+    scale.z === 1
+  );
 }

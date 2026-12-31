@@ -5,18 +5,14 @@ import { withCameraAspect } from "../camera-inspection/withCameraAspect";
 import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import { nameFindingSubjects } from "../inspection-identity/nameFindingSubjects";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
-import type { IReuseDrawInspection } from "./IReuseDrawInspection";
-import type { IStoredDrawInspection } from "./IStoredDrawInspection";
-import { inspectionKey } from "./inspectionKey";
 import { mergeInspectionPackets } from "./mergeInspectionPackets";
 import { readPlacedSteps } from "./readPlacedSteps";
-import { stockDrawInspectors } from "./stockDrawInspectors";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
 
 /**
  * Run a subject's `observe` steps on the settled scene and join what they
- * found, with the drawn object each finding concerns, optionally reusing a
- * stock draw.
+ * found, with the drawn object each finding concerns. Even at an unchanged
+ * camera and time a placement or inspection callback can change the result.
  *
  * The delivery camera has the aspect of the subject's raster while the steps
  * run, and afterwards the one it had.
@@ -27,7 +23,7 @@ export function observePlacedInspection(
   mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
   auditRaster: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
   byShot: boolean,
-  reuse?: IReuseDrawInspection,
+  forget?: () => void,
   witnessWindow?: IAutoMovieInspectionDiagnostics.IInterval,
   collisions?: IAutoMovieRenderDrawScene.IPlacedSample["collisions"],
 ): IAutoMovieInspectionDiagnostics | undefined {
@@ -48,26 +44,6 @@ export function observePlacedInspection(
       filmTime: seconds,
       ...(outputFrame === undefined ? {} : { outputFrame }),
     };
-    let key: IStoredDrawInspection["key"] | undefined;
-    if (
-      reuse !== undefined &&
-      mode !== "viewer" &&
-      observers.length === 1 &&
-      subject.inspectPlaced !== undefined &&
-      stockDrawInspectors.get(subject) === subject.inspectPlaced
-    ) {
-      key =
-        inspectionKey(subject, seconds, mode, auditRaster, byShot, reuse.placed, witnessWindow, collisions);
-      const previous: IStoredDrawInspection | undefined = reuse.previous;
-      if (
-        previous !== undefined &&
-        key.every((value, index): boolean => Object.is(value, previous.key[index]))
-      ) {
-        reuse.remember(previous);
-        return structuredClone(previous.diagnostics);
-      }
-    }
-
     const place: IAutoMovieRenderDrawScene["place"] =
       subject.place?.bind(subject);
     const sample: IAutoMovieRenderDrawScene.IPlacedSample = {
@@ -83,8 +59,7 @@ export function observePlacedInspection(
         ? {}
         : {
             place: (at: number): void => {
-              // The final placement supplies the picture's real mouth reads.
-              if (key !== undefined && at === seconds) reuse?.beforeRestore();
+              forget?.();
               place(at);
               scene.updateMatrixWorld();
               updateWorldPlacement(camera);
@@ -114,15 +89,9 @@ export function observePlacedInspection(
       nameFindingSubjects(merged.findings, scene);
     const packet: IAutoMovieInspectionDiagnostics =
       findings === merged.findings ? merged : { ...merged, findings };
-    const diagnostics: IAutoMovieInspectionDiagnostics =
-      outputFrame === undefined
-        ? packet
-        : { ...packet, time: { ...packet.time, outputFrame } };
-    // Keep the packet private even if an authored source recycles its records or
-    // a page client mutates a result.
-    if (reuse !== undefined && key !== undefined)
-      reuse.remember({ key, diagnostics: structuredClone(diagnostics) });
-    return diagnostics;
+    return outputFrame === undefined
+      ? packet
+      : { ...packet, time: { ...packet.time, outputFrame } };
   }
   return withCameraAspect(camera, width / height, observe);
 }

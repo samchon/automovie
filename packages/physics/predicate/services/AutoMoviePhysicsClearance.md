@@ -1,31 +1,48 @@
 # src/services/AutoMoviePhysicsClearance.ts#AutoMoviePhysicsClearance.prepare
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`prepareClearanceQuery.ts` takes the selected link geometry and ordered pairs from the caller. Each call supplies the poses and optional distance beyond each gap.
+`prepare` returns a reader of the distances of an ordered pair list at any number of poses. Physics owns the pair rules, the signed gap of whole links and the findings. Geometry owns the separation of two convex cores, the triangle projections and the exact comparison of gaps.
 
-- satisfied: true
+[prepare](../../src/services/AutoMoviePhysicsClearance.ts) calls [prepareClearanceQuery](../../src/internal/clearance/prepareClearanceQuery.ts), which copies the pairs, decides each pair's fault from the solids of its two links and passes the links of the usable pairs to [prepareClearanceReader](../../src/internal/clearance/prepareClearanceReader.ts). Each reading goes through [readClearances](../../src/internal/clearance/readClearances.ts) to [readLinkDistance](../../src/internal/clearance/readLinkDistance.ts). A row that cannot be read is `null` and has a finding with its position in the request. The branches there follow the kind of a solid and the type of a pair. None names a body, a garment or an action.
 
-## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+Unrelated callers use the same reader. Kinematics places goal pairs in `statement-measuring/prepareSolidReader.ts`, gaps between contacts in `contact-resting/prepareGapReader.ts`, touching sites in `mass-movement/findTouchPlane.ts` and measured groups in `motion-measuring/sourceSolids.ts`. Film gives its reader to the ball sweep in `internal/staged/prepareCameraLinks.ts`.
 
-`prepareClearanceReader.ts` prepares the same bounding balls, mesh hierarchies and convex cores used by `readClearances.ts`. Ball and surface distances scale with the length unit. The pair and link indices are dimensionless.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
-
-`prepareClearanceQuery.ts` copies pair values and snapshots selected geometry. Each reader owns its workspace. `prepareClearanceReader.ts` resets the ball witness before each pair and returns copies of the result vectors.
+This judgement follows from source. Focused checks covered the mesh rejection path through the ball sweep. Independent review is outstanding.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-`readClearances.ts` retains the ordered findings and null entries of the single-pose operation. Pair geometry faults are prepared once and indexed by the original pair. Results and finding paths follow the requested order. The reader prunes at the stated gap plus the requested distance and reports exhausted refinement with its remaining uncertainty.
+- Requested work: Reviewed and applied. An empty pair list returns before any reader, table or workspace exists. Only links of usable pairs are gathered, so a list of unusable pairs allocates no workspace. `src/services/AutoMoviePhysicsClearance.test.ts#empty and all-invalid lists preserve errors without a narrowphase workspace` detects either allocation. The convex, surface and ground searches run only for a pair that passes the ball test, or for every usable pair when no cutoff is given.
+- Physical response: Reviewed and inapplicable. The caller gives the pose, and a distance is no motion. No simulation starts.
+- Coupling: Reviewed and inapplicable. Pairs do not act on each other, so there is no group to solve.
+- Collision pruning: Reviewed and applied. With a cutoff each pair costs one test of the enclosing balls, and its narrowphase is skipped only when the outward lower bound reaches the gap plus the cutoff. Within a pair the running deepest distance and its upper bound skip solids and tree nodes. Containment needs a side test only for a corner whose sign the nearest face leaves open. `#screens individual solids as the allowed penetration and deepest contact change` detects a vertex read for a rejected solid.
+- Continuous clearance: Reviewed and inapplicable. The contract covers single poses. `AutoMoviePhysicsClearanceProof` proves the time between them.
+- Contact and convergence: Reviewed and applied. The bracket of a surface search ends after at most 40 rounds and its refinement after at most 16. A search that ends without its tolerance sets `exhausted`, and the row then has an `undecided` warning with the width that is left. A gap whose projection is certified keeps its sign when both witnesses round to one point, which `#keeps contact sign %i when both witnesses round to the same point` checks.
+- Approximation: Reviewed and applied. `near` and `far` enclose the true distance. The prism of a cylinder encloses it after rounding, and the excess counts in `exact`. An affine capsule reports the lower end. A rejected pair reports its lower bound with `exact: false`. The verdicts of containment and of a ground of heights subtract their rounding allowance, the ball bounds of two surface trees give up 128 units of rounding, and a corner within its rounding of a ground's rim keeps both signs.
+- Total cost: Reviewed and applied. For P pairs, L selected links and K poses the preparation decides P faults and gathers each distinct solid list once. K single readings would decide K × P faults and gather K times. For S selected rows with U different questions a pose needs at most U searches, against S without the shared rows. The price is one key for each pair at preparation and one 4-byte index for each pair. `#searches each distinct pair once among %i selected rows` and `#prepared valid reader performs zero link/solid re-validation across repeated poses at N and 2N while preserving error controls` hold these bounds at two sizes.
+
+[readBallDistanceToSurface](../../src/internal/clearance/readBallDistanceToSurface.ts) keeps one number for the least centre distance proved by a skipped branch or face. It subtracts the radius downward and takes the lesser of this bound and any projected gap. For a single sphere and mesh in either order, [readLinkDistance](../../src/internal/clearance/readLinkDistance.ts) retains the stronger rejection without an upper bound. The cutoff alone still covers compound links. This costs one minimum per skipped box and no additional traversal or stored array. `src/internal/clearance/prepareBallSweep.test.ts#a skipped triangle can be closer than a projected triangle outside the cutoff` passed with a 0.125 m gap and the compound control. `src/internal/clearance/prepareBallSweep.test.ts#limits tree visits and face projections past the slack for %s` passed on three generated shapes. The 216 diagonal lines avoided 6,355 second searches and matched all control answers.
+
+[prepareClearanceReader](../../src/internal/clearance/prepareClearanceReader.ts) requests a rounded gap after the enclosing balls admit a pair, and for every unrestricted pair. [readLinkDistance](../../src/internal/clearance/readLinkDistance.ts) distinguishes that request from the need to order compound witnesses. An interval suffices for a proof of a lone convex pair. The direct and prepared results matched for both orders of a sphere and box displaced by 2^-54 m either side of the cutoff in `src/services/AutoMoviePhysicsClearanceReading.test.ts#single convex readings keep the rounded gap and both bounds across a strict cutoff`.
+
+[searchSurface](../../src/internal/clearance/searchSurface.ts) keeps the winning face projection through subsequent candidates. A supporting plane proves the depth of a containment cut when no other wall enters the enclosing box of the unexpanded core. A second possible wall leaves the depth search in place. [searchSurfaces](../../src/internal/clearance/searchSurfaces.ts) compares projections that share an upper endpoint before choosing the nearest mesh pair. The focused cases for the two-wall diagonal, open cuts and mesh faces sharing both endpoints passed, including comparisons with fresh readings.
+
+Remaining unverified cases include a cutoff inside the allowance of a turned solid in a closed mesh and over a ground of heights, two turned surfaces exactly at the limit in both orders, and a turned corner within its rounding of a rim. The allowance of the tree walk adds only node pairs whose balls lie within it of the limit, and equal accuracy requires them, because rounding alone could have dropped them. [searchSurfaces](../../src/internal/clearance/searchSurfaces.ts) scales each coordinate before it adds them, so the allowance itself cannot overflow. Wall time is not measured. The distinct-row controls passed at both sizes. The remaining cases and independent review are unverified.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`searchSurfaces.test.ts` compares repeated reads with fresh results at two scales after changing the source pairs and geometry, interleaving a short pose and an invalid link. It also compares empty, reordered and duplicate selections with independent one-pose reads, including unsupported solids and an absent pair. `AutoMoviePhysicsClearanceReading.test.ts` exercises the shared reader on primitive solids, meshes and terrains.
+`src/internal/clearance/searchSurfaces.test.ts#one mesh packing and one search per selected pair across %i reads` passed at 8 and 16 rows. The prepared reader packed the shared tree once and repeated rows visited exactly as many nodes as one row. Independent preparations packed 8 and 16 times. Distant one-shot readings packed no mesh and visited no nodes. The edited and restored poses matched fresh readings.
+
+The solids, trees and cores come from `AutoMoviePhysicsClearancePreparing` by reference. [prepareClearanceReader](../../src/internal/clearance/prepareClearanceReader.ts) gathers each immutable solid list once, shares the corner index of a mesh by its tree and allocates one narrowphase workspace before the first pose. A valid later pose validates no link, gathers no solid and builds no set. It checks the length of the places and the selected indices.
+
+[prepareClearanceQuery](../../src/internal/clearance/prepareClearanceQuery.ts) gives an equal valid row the number of the first one. The table that finds it is dropped after the preparation. [readClearances](../../src/internal/clearance/readClearances.ts) accepts an earlier row only when it stands before the present one in this selection and names the same question. It copies the three vectors and repeats the warning at the new position. Rows of different order, type or gap are searched apart.
+
+The row index holds positions and never a distance, so a changed pose starts a new search. The reference to the places of the caller is released in `finally`. A reading keeps only its immutable projection, from which the residual is worked out once when it is asked. Nothing is global.
+
+`src/services/AutoMoviePhysicsClearance.test.ts#restores witnesses and ordered findings after changing one pose buffer` compares a changed and a restored pose with new readers. It passed in a focused run. `src/internal/clearance/readClearances.test.ts#an exhausted pair is searched once but reports every selected position` detects a lost or repeated warning. This case and independent review remain unverified.
 
 - satisfied: true

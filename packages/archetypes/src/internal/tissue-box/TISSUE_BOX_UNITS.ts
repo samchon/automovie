@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTissueBox } from "../../models/props/household/AutoMovieArchetypeTissueBox";
+import type { AutoMovieArchetypeTissueBox } from "../models/props/household/AutoMovieArchetypeTissueBox";
 
 /** Units of the tissue box measurements. */
 export const TISSUE_BOX_UNITS: Readonly<

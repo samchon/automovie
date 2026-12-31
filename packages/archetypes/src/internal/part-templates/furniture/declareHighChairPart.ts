@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeHighChair as HighChair } from "../../../models/furniture/AutoMovieArchetypeHighChair";
+import { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
@@ -19,10 +19,10 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 
 /** Declare a child's seat on four splayed legs, with a tray over its sides where one is asked. */
-export function declareHighChairPart(params: HighChair.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareHighChairPart(params: AutoMovieArchetypeHighChair.IPartParams = {}): IAutoMoviePartAssembly {
   const { tray = false, mass, drawings, ...stated } = params;
-  const { mass: usual, ...reference } = { ...HighChair.TRAY_REFERENCE, ...HighChair.REFERENCE };
-  const size = sized<Exclude<HighChair.Dimension, "mass">>(reference, stated);
+  const { mass: usual, ...reference } = { ...AutoMovieArchetypeHighChair.TRAY_REFERENCE, ...AutoMovieArchetypeHighChair.REFERENCE };
+  const size = sized<Exclude<AutoMovieArchetypeHighChair.Dimension, "mass">>(reference, stated);
   const { seatHeight, seatWidth, seatDepth, shell, height } = size;
   const radius: PartMeasure = times(0.5, size.leg);
   const x: PartMeasure = times(0.5, seatWidth);

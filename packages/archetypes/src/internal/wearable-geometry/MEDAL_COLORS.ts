@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
+import type { AutoMovieArchetypeMedal } from "../models/props/equipment/AutoMovieArchetypeMedal";
 
 /** Authored colors of a medal, which its author may replace. */
 export const MEDAL_COLORS: Readonly<

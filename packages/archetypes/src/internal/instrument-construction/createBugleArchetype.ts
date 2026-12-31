@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
+import type { AutoMovieArchetypeBugle } from "../models/music/AutoMovieArchetypeBugle";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -43,9 +43,9 @@ export function createBugleArchetype(
   const bell = quantity<Dimension>("bell");
   const rim: Size = scaled(0.5, bell);
   const bellZ: Size = scaled(-0.5, bell);
-  const outer: number = params.tube / 2;
-  const inner: number = outer * build.bore;
-  const wall: number = outer - inner;
+  const outer = scaled<never>(0.5, params.tube);
+  const inner = scaled<never>(build.bore, outer);
+  const wall = difference<never>(outer, inner);
   const front: Size = scaled(0.5, quantity<Dimension>("length"));
   const back: Size = scaled(-0.5, quantity<Dimension>("length"));
   const throat: Size = difference(front, params.flare);
@@ -53,11 +53,12 @@ export function createBugleArchetype(
   const fold: Size = scaled(build.fold, bell);
   const foldZ: Size = sum(bellZ, fold);
   const backBend: Size = scaled(0.5, fold);
-  const frontBend: Size = scaled((1 - build.fold) / 2, bell);
+  const remaining = difference<never>(1, build.fold);
+  const frontBend: Size = scaled(remaining, rim);
   // Both bends stay between the mouthpiece's rim and the bell's throat.
   const backX: Size = sum(back, sum(backBend, outer));
   const frontX: Size = difference(throat, sum(frontBend, outer));
-  const cup: number = mouthpiece.length * params.tube;
+  const cup = scaled<never>(mouthpiece.length, params.tube);
   const lipX: Size = sum(back, cup);
   const run = (id: string, from: Size, to: Size): Part => ({
     id,
@@ -87,8 +88,8 @@ export function createBugleArchetype(
   const bendBack = bend("bend-back", backBend, backX, foldZ, -1);
   /** The bell's radius where it has opened by this share. */
   const opened = (share: number): Size => sum(
-    (1 - share) * outer,
-    scaled(share / 2, bell),
+    scaled<never>(difference<never>(1, share), outer),
+    scaled(share, rim),
   );
   const rows = [{ along: 0, open: 0 }, ...build.bell, { along: 1, open: 1 }];
   return {
@@ -109,18 +110,18 @@ export function createBugleArchetype(
           reason: "The folded run lies beside the bell's.",
         },
         {
-          terms: { bell: 1 - build.fold },
+          terms: { bell: remaining },
           minimum: params.tube,
           reason: "The folded run lies beside the mouthpiece's.",
         },
         {
-          terms: { length: 1, bell: -(1 - build.fold) / 2 },
-          minimum: params.flare + outer + cup,
+          terms: { length: 1, bell: scaled<never>(-0.5, remaining) },
+          minimum: sum<never>(params.flare, sum<never>(outer, cup)),
           reason: "The mouthpiece's run reaches the front bend.",
         },
         {
           terms: { length: 1, bell: -0.5 },
-          minimum: params.flare + params.tube,
+          minimum: sum<never>(params.flare, params.tube),
           reason: "The folded run reaches from bend to bend.",
         },
       ],
@@ -136,7 +137,7 @@ export function createBugleArchetype(
         shape: {
           type: "tube",
           stations: rows.map(({ along, open }) => ({
-            y: along * params.flare,
+            y: scaled<never>(along, params.flare),
             outer: opened(open),
             inner: difference(opened(open), wall),
           })),
@@ -148,21 +149,21 @@ export function createBugleArchetype(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: mouthpiece.shank * outer, inner },
+            { y: 0, outer: scaled<never>(mouthpiece.shank, outer), inner },
             {
-              y: mouthpiece.narrows * cup,
-              outer: mouthpiece.throat * outer,
-              inner: mouthpiece.bore * outer,
+              y: scaled<never>(mouthpiece.narrows, cup),
+              outer: scaled<never>(mouthpiece.throat, outer),
+              inner: scaled<never>(mouthpiece.bore, outer),
             },
             {
-              y: mouthpiece.opens * cup,
-              outer: mouthpiece.back * outer,
-              inner: mouthpiece.bore * outer,
+              y: scaled<never>(mouthpiece.opens, cup),
+              outer: scaled<never>(mouthpiece.back, outer),
+              inner: scaled<never>(mouthpiece.bore, outer),
             },
             {
               y: cup,
-              outer: mouthpiece.wide * outer,
-              inner: mouthpiece.cup * outer,
+              outer: scaled<never>(mouthpiece.wide, outer),
+              inner: scaled<never>(mouthpiece.cup, outer),
             },
           ],
         },

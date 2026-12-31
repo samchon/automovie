@@ -1,16 +1,16 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawingFinish } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "./IDetailForm";
 
 type Points = readonly (readonly [
   radius: number | readonly [share: number, units: number],
-  height: number | readonly [share: number, units: number],
+  height: number | readonly [share: number, units: IDetailForm.Length<never>],
   flare?: number,
 ])[];
-
-/** What an eighth of a turn leaves of its radius toward either side. */
-const CUT: number = 1 - Math.SQRT1_2;
 
 /**
  * The named tubes of a model as walls with a rounded lip, each between its own two ends.
@@ -38,21 +38,23 @@ function lipped(
   rows: readonly (readonly [at: number, share: number])[],
   bead: number,
 ): IDetailForm.Dress {
-  const lip: number = 1 + bead;
+  const lip = sum<never>(1, bead);
   const side = (across: 0 | 1): Points => rows.map(([at, share]) => [
     across,
     at,
     share,
   ]);
-  const points: Points = [
+  const points: IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawingFinish.ITurned["meridian"], never> = [
     ...side(1),
     // A bead leaves the wall on a slope below its widest place.
-    ...(bead === 0 ? [] : [[1, [1, -lip - 3 * bead], 1]] satisfies Points),
-    [[1, 2 * bead], [1, -lip], 1],
-    [[1, 2 * bead - CUT * lip], [1, -CUT * lip], 1],
-    [[1, 2 * bead - lip], 1, 1],
-    [[0, CUT * lip], [1, -CUT * lip], 1],
-    [0, [1, -lip], 1],
+    ...(bead === 0 ? [] : [[1, [1, difference<never>(scaled<never>(-1, lip), scaled<never>(3, bead))], 1]] satisfies Points),
+    {
+      center: [[1, difference<never>(scaled<never>(2, bead), lip)], [1, scaled<never>(-1, lip)]],
+      radius: lip,
+      from: 0,
+      to: 180,
+      flare: 1,
+    },
     ...[...side(0)].reverse(),
   ];
   return {

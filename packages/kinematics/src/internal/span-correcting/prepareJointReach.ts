@@ -1,4 +1,4 @@
-import { AutoMovieGeometryOutwardIntervalOperations as Interval } from "@automovie/geometry";
+import { AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval, IAutoMovieResolvedSpan } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
@@ -112,7 +112,7 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
   };
 
   /**
-   * The gaps over which no acceleration within its limit leads a joint from one knot to the next.
+   * The gaps a joint cannot cross at the given endpoint rates within its acceleration and speed limits.
    *
    * Both rates belong to the proof. Another solve of the two knots can find others, so no gap is
    * told to be impossible here.
@@ -131,7 +131,7 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       if (whole.length === 0) return [];
       const leftBodies = bodyValues(left.pose);
       const rightBodies = bodyValues(right.before ?? right.pose);
-      const isStrained = joints.some(({ body, coordinate, acceleration }) => {
+      const isStrained = joints.some(({ body, coordinate, acceleration, speed }) => {
         if (acceleration === undefined) return false;
         const read = (
           second: number,
@@ -146,6 +146,7 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
         const [from, to] = [read(left.second, leftBodies), read(right.second, rightBodies)];
         return from !== null && to !== null && accelerationConflict(
           from, to, acceleration + rateAllowance(whole, gap, acceleration, 2, tolerance.time),
+          undefined, speed === undefined ? undefined : speed + rateAllowance(whole, gap, speed, 1, tolerance.time),
         ) !== null;
       });
       return isStrained ? [gap] : [];
@@ -153,7 +154,7 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
   };
 
   /**
-   * The knots that miss a place because a joint reaches a neighbour only at its full speed.
+   * The knots that miss a place because a joint needs its full speed or acceleration.
    *
    * Of both neighbours the one counts to which such a joint uses the greater share of its way, and both where the joint
    * goes from one to the other at its full speed. Adjacent knots that are held by the same neighbour belong to one run.
@@ -166,22 +167,33 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
   ): readonly IPressed[] => {
     const toward: readonly (readonly number[])[] = knots.map((knot, index) => {
       if (!isFree(knot.second)) return [];
-      const held = joints.filter(({ body, part, speed }) => speed !== undefined &&
-        knot.parts.some(({ answers }) => answers.some(({ outcome }) =>
-          (outcome.type === "nearest" || outcome.type === "impossible") && outcome.against.some((one) =>
-            one.type === "limit" && one.field === "speed" && one.part === part &&
-            one.body === timed.staging.bodies[body]!.id))));
+      type Limit = Pick<(typeof joints)[number], "body" | "coordinate" | "speed" | "acceleration">;
+      const held = joints.flatMap<Limit>(({ body, part, coordinate, speed, acceleration }) => {
+        const binds = (field: "speed" | "acceleration") =>
+          knot.parts.some(({ answers }) => answers.some(({ outcome }) =>
+            (outcome.type === "nearest" || outcome.type === "impossible") && outcome.against.some((one) =>
+              one.type === "limit" && one.field === field && one.part === part &&
+              one.body === timed.staging.bodies[body]!.id)));
+        if (speed !== undefined && binds("speed")) return [{ body, coordinate, speed, acceleration: undefined }];
+        return acceleration !== undefined && binds("acceleration")
+          ? [{ body, coordinate, speed: undefined, acceleration }] : [];
+      });
       const shares: readonly number[] = SIDES.map((side) => {
         const other = knots[index + side];
         if (other === undefined) return 0;
         const [left, right] = side > 0 ? [knot, other] : [other, knot];
         if (right.second <= left.second || cut(left.second, right.second)) return 0;
-        return held.reduce((most, { body, coordinate, speed }) => {
+        const h = right.second - left.second;
+        return held.reduce((most, { body, coordinate, speed, acceleration }) => {
           const [a, b] = [left.pose, right.before ?? right.pose].map(({ bodies }) =>
-            bodies.find((one) => one.body === body)?.values[coordinate]);
-          return a === undefined || b === undefined
-            ? most
-            : Math.max(most, Math.round((SHARES * Math.abs(a - b)) / (speed! * (right.second - left.second))));
+            bodies.find((one) => one.body === body));
+          if (!a || !b) return most;
+          const way = b.values[coordinate]! - a.values[coordinate]!;
+          if (speed !== undefined) return Math.max(most, Math.round((SHARES * Math.abs(way)) / (speed * h)));
+          // Only the neighbour's connected tangent constrains this solve.
+          const rate = (side > 0 ? b : a).rates?.[coordinate];
+          if (rate === undefined || !acceleration) return most;
+          return Math.max(most, Math.round((SHARES * Math.abs(way - rate * h)) / (0.5 * acceleration * h * h)));
         }, 0);
       });
       const greatest: number = Math.max(...shares);
@@ -239,7 +251,7 @@ interface IPressed {
 
 /** A speed or an elapsed time rounded up cannot exclude a reachable endpoint. */
 function beyondReach(a: number, b: number, start: number, end: number, speed: number, allowed: number): boolean {
-  const { pointOutwardInterval: point, addOutwardIntervals: add, multiplyOutwardIntervals: times } = Interval;
+  const { pointOutwardInterval: point, addOutwardIntervals: add, multiplyOutwardIntervals: times } = AutoMovieGeometryOutwardIntervalOperations;
   try {
     const distance = add(point(Math.max(a, b)), point(-Math.min(a, b)));
     const seconds = add(point(end), point(-start));

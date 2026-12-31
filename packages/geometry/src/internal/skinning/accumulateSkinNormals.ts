@@ -9,8 +9,11 @@ export function accumulateSkinNormals(
   triangles: Int32Array,
   positions: Float64Array,
   normals: Float64Array,
+  points: readonly number[],
+  rim: readonly number[],
 ): void {
-  normals.fill(0);
+  for (const v of points) normals.fill(0, 3 * v, 3 * v + 3);
+  for (const v of rim) normals.fill(0, 3 * v, 3 * v + 3);
   for (const t of triangles) {
     const a: number = 3 * faces[t]!;
     const b: number = 3 * faces[t + 1]!;

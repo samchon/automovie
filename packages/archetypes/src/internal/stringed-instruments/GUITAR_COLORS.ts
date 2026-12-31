@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
+import type { AutoMovieArchetypeGuitar } from "../models/music/AutoMovieArchetypeGuitar";
 
 /** Authored colors of a guitar; none was matched to a product. */
 export const GUITAR_COLORS: Readonly<

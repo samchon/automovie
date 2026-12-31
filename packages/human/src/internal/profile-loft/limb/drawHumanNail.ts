@@ -1,15 +1,16 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
-  type AutoMovieGeometryLoftAssembly,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinPoint } from "../IHumanSkinPoint";
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { limitHumanOffset } from "../limitHumanOffset";
 import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
 import { HUMAN_NAIL_BLUNT } from "./HUMAN_NAIL_BLUNT";
+import { HUMAN_NAIL_SECTIONS } from "./HUMAN_NAIL_SECTIONS";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanNail } from "./IHumanNail";
 
@@ -64,32 +65,35 @@ export function drawHumanNail(
   nail: IHumanNail,
   tube: IHumanLimbTube,
   detail: number = DETAIL,
-): AutoMovieGeometryLoftAssembly.ISketch {
+  use?: "shaft",
+): IHumanSkinSketch {
+  const along = use === "shaft" ? ALONG : HUMAN_NAIL_SECTIONS.places;
   const { wide, span, placeAt, distance, out, far, free } = nail;
   const skin = (share: number, x: number): AutoMovieVector3Tuple => tube.at(
     placeAt(share),
     90 - x * span,
   );
-  const way: AutoMovieVector3Tuple = V.scale(
-    V.sub(skin(STIFF.to, 0), skin(STIFF.from, 0)),
+  const way: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+    AutoMovieGeometrySolidVector.sub(skin(STIFF.to, 0), skin(STIFF.from, 0)),
     1 / (STIFF.to - STIFF.from),
   );
   const middle: number = (STIFF.from + STIFF.to) / 2;
 
-  const centre = skin(middle, 0);
+  const axisPlace: number = placeAt(middle);
+  const centre = tube.at(axisPlace, 90);
 
   /** Point of the outer side. */
-  const put = (share: number, x: number): IHumanSkinPoint => {
+  const put = (
+    share: number, x: number, bare: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple, axis: AutoMovieVector3Tuple,
+  ): IHumanSkinPoint => {
     const start: number = FALL.bank + free(share) * (FALL.edge - FALL.bank);
-    const fall: number = U.smoothstepBetween(
+    const fall: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
       0,
       1,
       (distance(share, x) - start) / (FALL.end - start),
     );
-    const bare: AutoMovieVector3Tuple = skin(share, x);
-    const normal: AutoMovieVector3Tuple = out(placeAt(share), 90 - x * span);
-    const lift: AutoMovieVector3Tuple = V.sub(
-      V.add(x === 0 ? centre : skin(middle, x), V.scale(way, share - middle)),
+    const lift: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+      AutoMovieGeometrySolidVector.add(axis, AutoMovieGeometrySolidVector.scale(way, share - middle)),
       bare,
     );
     const stiff: number = (1 -
@@ -97,11 +101,11 @@ export function drawHumanNail(
       (1 -
       (1 -
       STIFF.tip) * free(share)) *
-      Math.max(0, V.dot(lift, normal));
+      Math.max(0, AutoMovieGeometrySolidVector.dot(lift, normal));
     return {
-      at: V.add(
+      at: AutoMovieGeometrySolidVector.add(
         bare,
-        V.scale(
+        AutoMovieGeometrySolidVector.scale(
           normal,
           wide * (PLATE + EDGE * free(share) * (1 - fall) - DROP * fall) + stiff,
         ),
@@ -124,12 +128,19 @@ export function drawHumanNail(
     ...ACROSS,
   ];
   // The two banks and the centre also set the depth of the adjacent sections.
-  const plate: IHumanSkinPoint[][] = ALONG.map(
-    (share: number): IHumanSkinPoint[] => {
+  const places: number[] = along.map((share) => placeAt(share));
+  const bearings: number[][] = [];
+  const plate: IHumanSkinPoint[][] = along.map(
+    (share: number, index: number): IHumanSkinPoint[] => {
       const half: number = halfAt(share);
-      return [-0.92, ...outer, 0.92].map((x: number): IHumanSkinPoint =>
-        put(share, x * half),
-      );
+      const xs = [-0.92, ...outer, 0.92].map((x) => x * half);
+      const turns = xs.map((x) => 90 - x * span);
+      bearings.push(turns);
+      const place: number = places[index]!;
+      const axis = turns.map((turn, i) => xs[i] === 0 ? centre : tube.at(axisPlace, turn));
+      const bare = turns.map((turn) => tube.at(place, turn));
+      const normals = out.row?.(place, turns) ?? turns.map((turn) => out(place, turn));
+      return xs.map((x, i) => put(share, x, bare[i]!, normals[i]!, axis[i]!));
     },
   );
 
@@ -141,11 +152,14 @@ export function drawHumanNail(
   ): AutoMovieVector3Tuple => {
     const own: IHumanSkinPoint = plate[i]![column]!;
     const beside: IHumanSkinPoint[] = [];
-    if (i > 0) beside.push(plate[i - 1]![column]!);
-    if (i + 1 < plate.length) beside.push(plate[i + 1]![column]!);
-    return V.sub(
+    // The two banks can close transversely as well as along the
+    // shaft. Include both diagonals before choosing a burial depth.
+    for (let j = Math.max(0, i - 1); j <= Math.min(plate.length - 1, i + 1); ++j)
+      for (let k = Math.max(0, column - 1); k <= Math.min(plate[j]!.length - 1, column + 1); ++k)
+        if (i !== j || column !== k) beside.push(plate[j]![k]!);
+    return AutoMovieGeometrySolidVector.sub(
       own.at,
-      V.scale(own.out, limitHumanOffset(own, beside, wide * depth)),
+      AutoMovieGeometrySolidVector.scale(own.out, limitHumanOffset(own, beside, wide * depth)),
     );
   };
   const rows: AutoMovieVector3Tuple[][] = plate.map((row, i) => [
@@ -155,16 +169,19 @@ export function drawHumanNail(
     under(i, 1 + ACROSS.length, BODY),
   ]);
   const edge: AutoMovieVector3Tuple[] = rows.at(-1)!;
-  const inside: AutoMovieVector3Tuple = V.combine(
-    [0, 90, 180, 270].map((turn) => [1 / 4, tube.at(placeAt(1), turn)]),
+  const inside: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
+    [0, 90, 180, 270].map((turn) => [1 / 4, tube.at(places.at(-1)!, turn)]),
   );
   rows.push(
-    ...FRONT.map((share) => edge.map((point) => V.add(V.scale(point, 1 - share), V.scale(inside, share)))),
+    ...FRONT.map((share) => edge.map((point) => AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.scale(point, 1 - share), AutoMovieGeometrySolidVector.scale(inside, share)))),
   );
   // The root closes in the middle of its sketch.
-  const start: AutoMovieVector3Tuple = V.scale(
-    V.add(rows[0]![1 + ACROSS.length]!, rows[0]!.at(-1)!),
+  const start: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+    AutoMovieGeometrySolidVector.add(rows[0]![1 + ACROSS.length]!, rows[0]!.at(-1)!),
     1 / 2,
   );
-  return { detail, rows, corners: [0, edge.length - 2], start, end: inside };
+  return {
+    detail, rows, corners: [0, edge.length - 2], start, end: inside,
+    nail: { places, turns: bearings },
+  };
 }

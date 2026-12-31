@@ -61,6 +61,16 @@ export namespace IAutoMovieStagingCoursePoints {
      */
     readonly velocity?: IAutoMovieStagingVector3;
 
+    /**
+     * Place and velocity just before this keyed moment, in metres and metres per
+     * second in the axes of `in`. The ordinary fields apply from the moment on.
+     * Absent, the way joins continuously here.
+     */
+    readonly incoming?: {
+      readonly place: IAutoMovieVector3;
+      readonly velocity: IAutoMovieVector3;
+    };
+
     /** Whether the way may have a corner here, at which the motion rests. */
     readonly corner?: boolean;
   }

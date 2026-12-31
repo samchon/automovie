@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
+import type { AutoMovieArchetypeExerciseBike } from "../models/gym/AutoMovieArchetypeExerciseBike";
 
 /**
  * The floor base, metres, and the mass, kilograms, of a bike whose author states

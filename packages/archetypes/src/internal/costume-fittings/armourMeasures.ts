@@ -1,6 +1,6 @@
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_SEGMENTS } from "./ARMOUR_SEGMENTS";
 
 /** The wearer's measures that a fitted piece of a form reads. */

@@ -26,6 +26,12 @@ export namespace AutoMovieViewerAudio {
     readonly digest: string;
   }
 
+  /** Deterministic timer hooks for bounded lookahead audio scheduling. */
+  export interface IAudioScheduler {
+    readonly set: (callback: () => void, delayMs: number) => unknown;
+    readonly clear: (handle: unknown) => void;
+  }
+
   /** The caller owns the context and decoded buffers. */
   export interface IPlayCuesRequest extends Omit<
     IPlanPlaybackRequest,
@@ -36,12 +42,24 @@ export namespace AutoMovieViewerAudio {
 
     /** Context second the clock's second sounds at, now by default. */
     readonly at?: number;
+
+    /**
+     * Optional wall-second lookahead window for bounded live node scheduling.
+     * Omit or pass `Infinity` for offline contexts or immediate scheduling.
+     */
+    readonly lookahead?: number | undefined;
+
+    /**
+     * Optional timer hooks used when `lookahead` is finite and positive.
+     * Defaults to the host timer functions.
+     */
+    readonly schedule?: IAudioScheduler | undefined;
   }
 
   /** Decoded cues that one transport plays, on one clock. */
   export interface ISourceRequest extends Pick<
     IPlayCuesRequest,
-    "cues" | "decoded"
+    "cues" | "decoded" | "lookahead" | "schedule"
   > {
     /** The playing device, resumed at each start. The caller closes it. */
     readonly context: AudioContext;

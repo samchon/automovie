@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
+import { AutoMovieArchetypeLungeWhip } from "../../templates/animals/AutoMovieArchetypeLungeWhip";
 
 describe("a lunge whip", (): void => {
   test("grips the handle's middle, reaches its shaft tip, unfolds its lash and accepts custom lengths", (): void => {

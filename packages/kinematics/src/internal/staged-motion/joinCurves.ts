@@ -69,9 +69,11 @@ export function joinCurves(
     if (curve.times[last]! < end)
       append(end, endValue(curve, last - 1, curve.times[last]! - curve.times[last - 1]!), 0);
   }
+  const final = single.at(-1)!.curve;
   return {
     kind,
     width,
+    ...(final.terminal && final.times.at(-1) === times[count] && { terminal: final.terminal }),
     times: times.slice(0, count + 1),
     coefficients: coefficients.slice(0, size * count),
   };
@@ -127,7 +129,7 @@ function keepsOn(
 
 /** A piece that keeps the value which a curve has at a second of one of its pieces. */
 function endValue(
-  { width, coefficients }: IAutoMovieStagedCurve,
+  { width, coefficients, terminal }: IAutoMovieStagedCurve,
   piece: number,
   seconds: number,
 ): Float64Array {
@@ -135,6 +137,7 @@ function endValue(
   for (let component: number = 0; component < width; ++component)
     kept[4 *
       component] =
-      AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * (width * piece + component), seconds);
+      seconds > 0 && terminal ? terminal[component]! :
+        AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * (width * piece + component), seconds);
   return kept;
 }

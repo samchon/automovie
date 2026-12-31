@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
+import { groupPieces } from "../piece-joining/groupPieces";
 import { borneBodies } from "./borneBodies";
 
 /**
@@ -21,34 +22,35 @@ import { borneBodies } from "./borneBodies";
  */
 export function bendsOf(
   staging: IAutoMovieResolvedStaging,
-  pieces: readonly IAutoMovieResolvedPieces[],
+  pieces: readonly IAutoMovieResolvedPieces[] | ReturnType<typeof groupPieces>,
   named: Iterable<number>,
   led: number | null = null,
   window?: IAutoMovieMotionInterval,
 ): readonly number[] {
-  const bodies: ReadonlySet<number> = borneBodies(staging, pieces, named);
+  const groups = pieces instanceof Map ? pieces : groupPieces(pieces);
+  const bodies: ReadonlySet<number> = borneBodies(staging, groups, named);
   const bends: number[] = [];
-  for (const { body, interval, place, attitude, coordinates, parted } of pieces) {
-    if (!bodies.has(body)) continue;
-    const from: number = Math.max(
-      interval.start,
-      window?.start ?? interval.start,
-    );
-    const to: number = Math.min(interval.end, window?.end ?? interval.end);
-    if (to < from) continue;
-    if (from === interval.start) bends.push(from);
-    if (to === interval.end) bends.push(to);
-    const add = (curve: IAutoMovieStagedCurve | null): void => {
-      if (curve === null) return;
-      for (const second of listCurveKnots(curve, from, to)) bends.push(second);
-    };
-    if (body !== led) add(place);
-    add(attitude);
-    for (const curve of coordinates) add(curve);
-    for (const one of parted ?? []) {
-      add(one.place);
-      add(one.attitude);
+  for (const body of bodies)
+    for (const { interval, place, attitude, coordinates, parted } of groups.get(body) ?? []) {
+      const from: number = Math.max(
+        interval.start,
+        window?.start ?? interval.start,
+      );
+      const to: number = Math.min(interval.end, window?.end ?? interval.end);
+      if (to < from) continue;
+      if (from === interval.start) bends.push(from);
+      if (to === interval.end) bends.push(to);
+      const add = (curve: IAutoMovieStagedCurve | null): void => {
+        if (curve === null) return;
+        for (const second of listCurveKnots(curve, from, to)) bends.push(second);
+      };
+      if (body !== led) add(place);
+      add(attitude);
+      for (const curve of coordinates) add(curve);
+      for (const one of parted ?? []) {
+        add(one.place);
+        add(one.attitude);
+      }
     }
-  }
   return bends;
 }

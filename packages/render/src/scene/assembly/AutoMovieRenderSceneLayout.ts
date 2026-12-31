@@ -8,12 +8,19 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { buildMaterialLibrary as buildMaterialLibraryInternal } from "../../internal/scene-assembly/buildMaterialLibrary";
+import type { IImageProxy } from "../../internal/image-proxy/IImageProxy";
+import * as planImageProxyModule from "../../internal/image-proxy/planImageProxy";
+import * as prepareImageProxyModule from "../../internal/image-proxy/prepareImageProxy";
+import type { ICertifiedModelLod } from "../../internal/model-lod/ICertifiedModelLod";
+import * as prepareCertifiedModelLodModule from "../../internal/model-lod/prepareCertifiedModelLod";
+import * as buildMaterialLibraryModule from "../../internal/scene-assembly/buildMaterialLibrary";
 import { buildRenderScene } from "../../internal/scene-assembly/buildRenderScene";
 import { buildSceneConstruction } from "../../internal/scene-assembly/buildSceneConstruction";
 import { buildSceneModel } from "../../internal/scene-assembly/buildSceneModel";
-import { captureMetricFrame as captureMetricFrameInternal } from "../../internal/scene-assembly/captureMetricFrame";
-import { createMetricOrthographicCamera as createMetricOrthographicCameraInternal } from "../../internal/scene-assembly/createMetricOrthographicCamera";
+import type { IEnvironmentDrawGroups } from "../../internal/scene-assembly/IEnvironmentDrawGroups";
+import * as prepareEnvironmentDrawGroupsModule from "../../internal/scene-assembly/prepareEnvironmentDrawGroups";
+import * as captureMetricFrameModule from "../../internal/scene-assembly/captureMetricFrame";
+import * as createMetricOrthographicCameraModule from "../../internal/scene-assembly/createMetricOrthographicCamera";
 import { createRenderSphereGeometry } from "../../internal/scene-assembly/createRenderSphereGeometry";
 import { buildSceneSoftProps } from "../../internal/soft-surface/buildSceneSoftProps";
 import type { AutoMovieRenderTextureResolver } from "../material/AutoMovieRenderTextureResolver";
@@ -140,7 +147,7 @@ export namespace AutoMovieRenderSceneLayout {
       | AutoMovieRenderSceneLayout.ICreateMetricOrthographicCameraProps
       | AutoMovieRenderSceneLayout.IMetricViewProps,
   ): THREE.OrthographicCamera {
-    return createMetricOrthographicCameraInternal(input);
+    return createMetricOrthographicCameraModule.createMetricOrthographicCamera(input);
   }
 
   /**
@@ -156,7 +163,7 @@ export namespace AutoMovieRenderSceneLayout {
   export function captureMetricFrame(
     input: AutoMovieRenderSceneLayout.ICaptureMetricFrameProps,
   ): string {
-    return captureMetricFrameInternal(input);
+    return captureMetricFrameModule.captureMetricFrame(input);
   }
 
   /**
@@ -182,7 +189,7 @@ export namespace AutoMovieRenderSceneLayout {
   export function buildMaterialLibrary(
     props: IAutoMovieRenderBuildMaterialLibraryProps,
   ): Promise<IAutoMovieRenderMaterialLibrary> {
-    return buildMaterialLibraryInternal(props);
+    return buildMaterialLibraryModule.buildMaterialLibrary(props);
   }
 
   /**
@@ -239,6 +246,51 @@ export namespace AutoMovieRenderSceneLayout {
     environmentTexture?: THREE.Texture;
     /** Optional initial soft-prop frame, including an empty opt-in frame. */
     softFrame?: readonly IAutoMovieRenderSoftPropFrame[];
+    /**
+     * Optional compiled environment draws and instanced prototype sets to mount
+     * with identity-safe shared model templates (#8760).
+     */
+    environmentDrawGroups?: Parameters<typeof prepareEnvironmentDrawGroupsModule.prepareEnvironmentDrawGroups>[0];
+  }
+
+  /**
+   * Prepare shared model templates and independent occurrence draw groups from
+   * environment draws and instanced prototype sets without string-id aliasing.
+   */
+  export function prepareEnvironmentDrawGroups(
+    props: Parameters<typeof prepareEnvironmentDrawGroupsModule.prepareEnvironmentDrawGroups>[0],
+  ): IEnvironmentDrawGroups {
+    return prepareEnvironmentDrawGroupsModule.prepareEnvironmentDrawGroups(props);
+  }
+
+  /**
+   * Derive camera-independent certified automatic model LOD tiers for a
+   * profitable welded mesh via Geometry `#8133` (`AutoMovieGeometryMeshReduction`).
+   */
+  export function prepareCertifiedModelLod(
+    props: ICertifiedModelLod.IPrepareProps,
+  ): ICertifiedModelLod {
+    return prepareCertifiedModelLodModule.prepareCertifiedModelLod(props);
+  }
+
+  /**
+   * Evaluate whether a baked image proxy preserves all required observations
+   * and reduces total work compared against both full and certified reduced meshes.
+   */
+  export function planImageProxy(
+    props: IImageProxy.IPlanProps,
+  ): IImageProxy.IPlan {
+    return planImageProxyModule.planImageProxy(props);
+  }
+
+  /**
+   * Prepare a cost-bounded baked image proxy owner with lazy baking,
+   * observation validation, edit invalidation and byte accounting.
+   */
+  export function prepareImageProxy(
+    props: IImageProxy.IPrepareProps,
+  ): IImageProxy {
+    return prepareImageProxyModule.prepareImageProxy(props);
   }
   /**
    * Build a `three.js` scene from a {@link IAutoMovieSceneDisplay}.

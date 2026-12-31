@@ -1,3 +1,5 @@
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import type { ISweptBoundedItem } from "./ISweptBoundedItem";
 import type { ISweptProjectedItem } from "./ISweptProjectedItem";
 
@@ -27,9 +29,9 @@ export function projectBoundedAxis<T extends ISweptBoundedItem>(
       const item: T = items[i]!;
       const min = item.bounds.min;
       const margin: number = item.margin;
-      const x: number = lowBound(min.x, margin);
-      const y: number = lowBound(min.y, margin);
-      const z: number = lowBound(min.z, margin);
+      const x: number = lowerSum(min.x, -margin);
+      const y: number = lowerSum(min.y, -margin);
+      const z: number = lowerSum(min.z, -margin);
       if (x < lowX) lowX = x;
       if (x > highX) highX = x;
       if (y < lowY) lowY = y;
@@ -43,7 +45,7 @@ export function projectBoundedAxis<T extends ISweptBoundedItem>(
   const spreadX: number = highX - lowX;
   const spreadY: number = highY - lowY;
   const spreadZ: number = highZ - lowZ;
-  const axis: SweepAxis = spreadY > spreadX && spreadY > spreadZ
+  const axis: SweepAxis = spreadY > spreadX && spreadY >= spreadZ
     ? "y"
     : spreadZ > spreadY && spreadZ > spreadX
       ? "z"
@@ -52,8 +54,8 @@ export function projectBoundedAxis<T extends ISweptBoundedItem>(
     const projected: ISweptProjectedItem<T>[] = items.map(
       (item: T): ISweptProjectedItem<T> => ({
         item,
-        low: lowBound(item.bounds.min[axis], item.margin),
-        high: highBound(item.bounds.max[axis], item.margin),
+        low: lowerSum(item.bounds.min[axis], -item.margin),
+        high: upperSum(item.bounds.max[axis], item.margin),
       }),
     );
     projected.sort(
@@ -72,18 +74,4 @@ type SweepAxis = "x" | "y" | "z";
 
 function orderSweepKey(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
-}
-
-/**
- * Conservative lower bound for `coord - margin` in binary64, guaranteeing
- * `lowBound(b.min, b.margin) > highBound(a.max, a.margin)` implies
- * `b.min > a.max + a.margin + b.margin` even under asymmetric margins.
- */
-function lowBound(coord: number, margin: number): number {
-  return coord - margin - 2 * Number.EPSILON * (Math.abs(coord) + margin);
-}
-
-/** Conservative upper bound for `coord + margin` in binary64. */
-function highBound(coord: number, margin: number): number {
-  return coord + margin + 2 * Number.EPSILON * (Math.abs(coord) + margin);
 }

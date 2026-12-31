@@ -4,6 +4,7 @@ import type { ISourceNode } from "./ISourceNode";
 import type { ISourcePlace } from "./ISourcePlace";
 import type { createSourceTypes } from "./createSourceTypes";
 import { findSourceName } from "./findSourceName";
+import { groupFor } from "./groupFor";
 import type { indexArchetypeReaders } from "./indexArchetypeReaders";
 import { readSourceComment } from "./readSourceComment";
 import { visitSource } from "./visitSource";
@@ -20,6 +21,7 @@ export function describeArchetypeCall(props: {
   readersOf: ReturnType<typeof indexArchetypeReaders>;
   module: string;
   exportName: string;
+  aliases?: readonly string[];
   owner: ISourcePlace;
   method: { readonly name: string; readonly place: ISourcePlace } | null;
   grouped: boolean;
@@ -36,7 +38,11 @@ export function describeArchetypeCall(props: {
       ? null
       : { ...place, node: type as ISourceNode };
   };
-  const firstParam: ISourceNode | undefined = parameterOf(inputs[0]);
+  // A model may take its source location and id before the options object.
+  // Preserve those positional arguments as well as the choices inside it.
+  const positional = inputs.map((node) => String(parameterOf(node)?.["name"] ?? "props"));
+  const options = positional.findIndex((name) => name !== "location" && name !== "id");
+  const firstParam = parameterOf(inputs[options > 0 ? options : 0]);
   const fields: Map<string, ISourcePlace[]> = new Map();
   let hasSeed: boolean = inputs.some(
     (node: ISourceNode): boolean => parameterOf(node)?.["name"] === "seed",
@@ -58,8 +64,10 @@ export function describeArchetypeCall(props: {
             wordOf(element["label"]) === "seed"
           )
             hasSeed = true;
-          for (const [key, list] of types.fields({ ...tuple, node: inner }))
-            fields.set(key, [...(fields.get(key) ?? []), ...list]);
+          for (const [key, list] of types.fields({ ...tuple, node: inner })) {
+            const group = groupFor(fields, key);
+            for (const type of list) group.push(type);
+          }
         }
       }
     }
@@ -82,12 +90,18 @@ export function describeArchetypeCall(props: {
   const ids: string[] = declared === null ? [] : modelIds(types, declared);
   const builder: string | null =
     method === null ? null : builderOf(load, place);
-  const paths: string[] = [
-    ...props.readersOf(
+  const ownPath: string = `packages/archetypes/src/${props.module}`;
+  const queriedPaths: Set<string> = new Set(
+    props.readersOf(
       props.exportName,
       props.grouped && method !== null ? method.name : null,
     ),
-  ].sort(order);
+  );
+  for (const alias of props.aliases ?? []) {
+    for (const hit of props.readersOf(alias, null)) queriedPaths.add(hit);
+  }
+  queriedPaths.delete(ownPath);
+  const paths: string[] = [...queriedPaths].sort(order);
   const uses: Record<string, string[]> = {};
   for (const path of paths) {
     if (path.startsWith("packages/archetypes/")) continue;
@@ -101,12 +115,9 @@ export function describeArchetypeCall(props: {
     exportName: props.exportName,
     method: method?.name ?? null,
     variants: variants.length === 0 ? ["default"] : variants,
-    parameters: (fields.size > 0
-      ? [...fields.keys()]
-      : inputs.map((node: ISourceNode): string =>
-          String(parameterOf(node)?.["name"] ?? "props"),
-        )
-    ).sort(order),
+    parameters: fields.size === 0
+      ? positional.sort(order)
+      : [...new Set([...(options > 0 ? positional : []), ...fields.keys()])].sort(order),
     units: units === undefined
       ? []
       : [...leaves(types, { ...place, node: units, bound: new Map() })].sort(order),
@@ -205,12 +216,31 @@ function collectModelIds(
 function builderOf(
   load: (path: string) => ISourceModule | null,
   place: ISourcePlace,
+  seen: Set<ISourceNode> = new Set(),
 ): string | null {
+  if (seen.has(place.node)) return null;
+  seen.add(place.node);
   if (
     !place.module.path.startsWith("src/models/") &&
-    !place.module.path.startsWith("src/environments/")
+    !place.module.path.startsWith("src/primitives/") &&
+    !place.module.path.startsWith("src/templates/")
   )
     return `${place.module.path}#${wordOf(place.node["id"])}`;
+  // A preset forwarding its complete result to another public operation shares
+  // that operation's builder. Calls constructing only a child do not count.
+  const body = place.node["body"] as ISourceNode | undefined;
+  const statements = body?.["body"] as ISourceNode[] | undefined;
+  const last = Array.isArray(statements) ? statements.at(-1) : undefined;
+  const result = last?.type === "ReturnStatement" ? last["argument"] as ISourceNode : body;
+  if (result?.type === "CallExpression") {
+    const target = findSourceName(load, result["callee"] as ISourceNode, place);
+    if (
+      (target?.module.path.startsWith("src/templates/") ||
+        target?.module.path.startsWith("src/primitives/")) &&
+      target.node.type === "FunctionDeclaration"
+    )
+      return builderOf(load, target, seen);
+  }
   const called: string[] = [];
   visitSource(place.node["body"], (node: ISourceNode): void => {
     if (node.type !== "CallExpression") return;

@@ -1,4 +1,5 @@
-import { squareOf } from "../scalar-arithmetic/squareOf";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { SolverRefusal } from "../refusal/SolverRefusal";
 import { SAME_DIRECTION } from "../shape-separation/SAME_DIRECTION";
 import type { ISurfaceGap } from "./ISurfaceGap";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
@@ -61,6 +62,10 @@ export function partSurfaces(
     least.set(free);
   }
 
+  if (!(shortest > 0 && shortest < Infinity)) {
+    placed.set(asked);
+    throw new SolverRefusal("nonfinite", "No representable separating shift was found for these surfaces.");
+  }
   // The depth is read where the way back is closed, and not from a plane that A may leave beside it.
   move(least);
   trial.fill(0);
@@ -72,6 +77,7 @@ export function partSurfaces(
   }
   move(least);
   gatherNearestSurfaces(a, b, findNearestSurfaces(a, b, Infinity, work), work);
+  work.several ||= several;
   const { normal: { x: nx, y: ny, z: nz }, pointA } = best;
   let [x, y, z]: [number, number, number] = [
     -least[0]! / shortest,
@@ -200,11 +206,11 @@ export function partSurfaces(
    */
   function leave(way: number, x: number, y: number, z: number): boolean {
     placed.set(asked);
-    relatePlaced(placed, work.relative);
+    relatePlaced(placed, work.relative, work.translationErrors);
     sinkSurfaceFloors(a, b, work);
     const sure: number = rest + reachSurface(b, 1, work, x, y, z) + reachSurface(a, 0, work, -x, -y, -z);
     // Extreme sizes overflow binary64.
-    if (way <= 0 || sure === Infinity) return false;
+    if (!(way > 0 && sure > 0 && sure < Infinity)) return false;
     let far: number = Math.min(way, sure);
     while (true) {
       free[0] = far * x;
@@ -303,13 +309,14 @@ export function partSurfaces(
       b.centre[1]!,
       b.centre[2]!,
     ];
-    return Math.sqrt(squareOf(m[0]! * bx + m[1]! * by + m[2]! * bz + m[9]! - a.centre[0]!) +
-      squareOf(m[3]! * bx + m[4]! * by + m[5]! * bz + m[10]! - a.centre[1]!) + squareOf(m[6]! * bx + m[7]! * by + m[8]! * bz + m[11]! - a.centre[2]!));
+    return hypotBinary64(
+      m[0]! * bx + m[1]! * by + m[2]! * bz + m[9]! - a.centre[0]!,
+      m[3]! * bx + m[4]! * by + m[5]! * bz + m[10]! - a.centre[1]!,
+      m[6]! * bx + m[7]! * by + m[8]! * bz + m[11]! - a.centre[2]!,
+    );
   }
   function lengthOf(shift: Float64Array): number {
-    return Math.sqrt(
-      squareOf(shift[0]!) + squareOf(shift[1]!) + squareOf(shift[2]!),
-    );
+    return hypotBinary64(shift[0]!, shift[1]!, shift[2]!);
   }
 }
 /**

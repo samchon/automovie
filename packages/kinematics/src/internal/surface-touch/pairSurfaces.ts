@@ -70,6 +70,9 @@ export function pairSurfaces(
     type: "round",
     first,
     over: over.points!,
+    ...(under.points?.points.length === 1 && !under.points.disc && {
+      underRadius: under.points.radius,
+    }),
     touch: {
       under: low,
       over: high,
@@ -91,6 +94,9 @@ interface ISurfacePair {
 
   /** The upper surface in the axes of its frame. */
   readonly over: ISurfacePoints;
+
+  /** Radius when one centre and a radius describe the lower side. */
+  readonly underRadius?: number;
 
   /** Both surfaces where the lower one is not flat, or `null` where its plane stands for it. */
   readonly touch: ITouchPair | null;

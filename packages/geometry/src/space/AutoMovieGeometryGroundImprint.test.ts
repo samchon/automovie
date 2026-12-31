@@ -128,4 +128,67 @@ describe("AutoMovieGeometryGroundImprint", () => {
     assert.equal(at(0).height(-0.04, 0), -0.02);
     assert.equal(sunk(0)(0.5), 0);
   });
+
+  test("invokes IContact.surface only during prepare, reuses prepared history with zero replay, and preserves edit/undo parity", () => {
+    const makeContact = (load: number) => {
+      let surfaceCalls: number = 0;
+      const contact: AutoMovieGeometryGroundImprint.IContact = {
+        start: 1,
+        end: 2,
+        load,
+        surface: (t: number): ISurface => {
+          ++surfaceCalls;
+          return plate(0.1, 0.2, 0, (t - 1) * 0.02, 0);
+        },
+      };
+      // Direct IContact.surface invocation produces a valid finite triangle surface.
+      const direct: ISurface = contact.surface(1.5);
+      assert.equal(direct.indices.length, 6);
+      assert.equal(direct.positions.length, 12);
+      surfaceCalls = 0;
+      return { contact, calls: (): number => surfaceCalls };
+    };
+
+    const run = (load: number) => {
+      let baseReads: number = 0;
+      const countedGround: IAutoMovieMotionGround = {
+        height: (): number => {
+          ++baseReads;
+          return 0;
+        },
+        normal: () => ({ x: 0, y: 1, z: 0 }),
+      };
+      const { contact, calls } = makeContact(load);
+      const prepared = prepare({
+        ground: countedGround,
+        material: { ...material, spacing: 0.01 },
+        contacts: [contact],
+      });
+      const buildCalls: number = calls();
+      assert.ok(buildCalls >= 1);
+
+      // Repeated at(t) and sunk(0)(t) probes never replay contact.surface.
+      const sink = prepared.sunk(0);
+      const samples = [0.5, 1, 1.5, 2, 3].map((t) => ({
+        t,
+        h: prepared.at(t).height(0, 0),
+        far: prepared.at(t).height(5, 5),
+        s: sink(t),
+      }));
+      assert.equal(calls(), buildCalls);
+      assert.equal(samples[0]!.h, 0);
+      assert.equal(samples[0]!.s, 0);
+      assert.ok(samples[1]!.s > 0 && samples[2]!.s > 0);
+      assert.equal(samples[3]!.s, 0);
+      assert.equal(samples[4]!.far, 0);
+      assert.ok(baseReads > 0);
+      return samples;
+    };
+
+    const base = run(400);
+    const edited = run(800);
+    assert.notDeepEqual(edited, base);
+    const restored = run(400);
+    assert.deepEqual(restored, base);
+  });
 });

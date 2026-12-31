@@ -1,6 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { AutoMovieArchetypeTabletopSocialProps } from "../../internal/models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -348,10 +349,10 @@ export const tabletopSocialPropsCases: Readonly<
   },
   "tabletop-social-props-card-of-a-loose-deck": {
     create: () =>
-      AutoMovieArchetypeTabletopSocialProps.createDeckOfCards({
+      AutoMovieArchetypeTabletopSocialProps.createDeckOfCards(AutoMovieCompiler.collection, {
         cards: 3,
         ...singleCard,
-      })[2]!,
+      }).value[2]!,
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "cardWidth"),

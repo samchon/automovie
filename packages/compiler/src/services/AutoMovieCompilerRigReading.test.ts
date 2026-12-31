@@ -20,13 +20,11 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../AutoMovieCompiler";
 import type { IRigReader } from "../internal/rig-reading/IRigReader";
-import { DRAWN_READERS } from "../internal/rig-reading/DRAWN_READERS";
-import { RIG_READERS } from "../internal/rig-reading/RIG_READERS";
-import { readFigureRig } from "../internal/rig-reading/readFigureRig";
 import { rigFinding } from "../internal/rig-reading/rigFinding";
-import { DECLARATION_KINDS } from "../internal/session/DECLARATION_KINDS";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
+import { box } from "../internal/test/box";
+import { rigBindings } from "../internal/test/rigBindings";
 import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
 import { atMoment } from "../internal/test/trial/atMoment";
 import { spanOf } from "../internal/test/trial/spanOf";
@@ -110,10 +108,7 @@ function open(...nodes: readonly IAutoMovieDeclaration[]): IReading {
         },
       }),
     },
-    readers: RIG_READERS,
-    resolveReader: (target) =>
-      DECLARATION_KINDS.has(target) ? undefined : (readFigureRig as IRigReader),
-    drawn: DRAWN_READERS,
+    ...rigBindings(session.database),
   });
   const submit = (...all: readonly IAutoMovieDeclaration[]): void => {
     assert.ok(session.database.submit("", all).success);
@@ -581,9 +576,13 @@ describe("The rig of a declaration", (): void => {
 
   describe.each(["orchard", "toString", "constructor"])("custom rig dispatch for %s", (name: string): void => {
     // A production can extend the declaration union without changing the compiler.
+    // Ordinary object literals for `rows: {}` and `durability: {}` must not leak inherited
+    // prototype members (`Object.prototype.toString` / `Object`) when registering `toString` or `constructor`.
     const node = { type: name, id: "lever" } as IAutoMovieDeclaration;
     const generator: IAutoMovieCompilerGenerator = {
-      products: { [name]: ["restExtent"] } as IAutoMovieCompilerGenerator["products"],
+      products: { [name]: ["rig", "acoustic", "restExtent"] } as IAutoMovieCompilerGenerator["products"],
+      rows: {},
+      durability: {},
       install: () => () => ({ product: () => assert.fail("The reader needs no model product.") }),
     };
     test.each(["resolved", "registered", "missing"])("uses only %s readers", (mode: string): void => {
@@ -728,5 +727,151 @@ describe("The rig of a declaration", (): void => {
       bareSession.database.close();
       customSession.database.close();
     }
+  });
+
+  test("admission sees offset-only edits and undo once with distinct findings and a retained rig", () => {
+    const session = createSession({}, productionServices);
+    const admitted: number[] = [];
+    let structures = 0;
+    let offsets = 0;
+    const warning = rigFinding({
+      kind: "missing", severity: "warning", segments: ["mass"], value: null,
+      expected: "A measured mass", reason: "No mass was measured.", fix: "Weigh the part.",
+    });
+    const error = rigFinding({
+      kind: "missing", segments: ["links", 0], value: null,
+      expected: "A support", reason: "No support.", fix: "Add a support.",
+    });
+    try {
+      const read = AutoMovieCompilerRigReading.install({
+        records: AutoMovieCompilerRecording.create({ registry: session.database }),
+        readers: {
+          model() {
+            ++structures;
+            return { success: true, value: lever, warnings: [warning] };
+          },
+        },
+        drawn: {
+          model(request) {
+            ++offsets;
+            const extent = request.run<number, never>({}, (context) => {
+              const width = context.member("model", "box")?.child("parts")?.child(0)?.child("shape")?.child("width")?.value;
+              assert.ok(typeof width === "number");
+              return { success: true, value: width };
+            });
+            assert.ok(extent.success);
+            return { success: true, value: { post: extent.value } };
+          },
+        },
+        admit(_context, rig) {
+          admitted.push(rig.links[0]!.drawn!);
+          return { success: false, value: null, errors: [error], warnings: [warning] };
+        },
+      });
+      const ask = () => session.open("").run({}, (context) => ({
+        success: true, value: read(context, { type: "reference", target: "model", id: crate.id }),
+      }));
+      for (const width of [0.25, 0.5, 0.25]) {
+        assert.ok(session.database.submit("", [crate, box(width)]).success);
+        const result = ask();
+        assert.ok(result.success && !result.value.success);
+        assert.equal(result.value.value?.links[0]?.drawn, width);
+        assert.deepEqual(result.value.errors, [error]);
+        assert.deepEqual(result.value.warnings, [warning]);
+        assert.deepEqual(ask(), result);
+      }
+      assert.equal(structures, 1);
+      assert.equal(offsets, 3);
+      assert.deepEqual(admitted, [0.25, 0.5, 0.25]);
+    } finally {
+      session.database.close();
+    }
+  });
+
+  test("shares one physical admission when a part-model reference requires drawn offsets", (): void => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    const padded = {
+      type: "part-model" as const,
+      id: "padded-box",
+      root: {
+        detail: "high" as const,
+        part: {
+          type: "leaf" as const,
+          element: {
+            shape: { type: "box" as const, width: 0.2, height: 0.2, depth: 0.2 },
+            color: "#808080",
+            roughness: 0.5,
+            weight: { type: "measured" as const, kg: 2 },
+          },
+          drawing: {
+            type: "bevel" as const,
+            width: 0.3,
+            height: 0.3,
+            depth: 0.3,
+            inset: 0.02,
+          },
+          ports: {
+            base: { frame: { xyz: [0, 0, 0] as const, xyzw: [0, 0, 0, 1] as const }, accepts: "both" as const },
+          },
+        },
+      },
+    };
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "drawn-once",
+      clearance: { margin: 0.01 },
+      end: atMoment("end"),
+      bodies: [{
+        id: "box",
+        fixed: true,
+        rig: { type: "reference", target: "part-model", id: "padded-box" },
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+      }],
+      statements: [{ type: "instant", id: "end", at: { type: "second", second: 1 } }],
+    };
+    assert.ok(compiler.parts.replace([padded]).success);
+    assert.ok(compiler.add(staging).success);
+    const motion = compiler.staging.motion({ staging: staging.id });
+    assert.ok(motion.success, JSON.stringify(motion.success ? [] : motion.errors));
+    // Measured admission reuses the physical links and binds the offset by link id.
+    assert.equal(runs.filter((n) => n === "rigReading.drawn").length, 1);
+    assert.equal(runs.filter((n) => n === "stagingCompilation.canonicalRig").length, 1);
+    // Warm repeat runs zero queries.
+    const beforeWarm = runs.length;
+    assert.deepEqual(compiler.staging.motion({ staging: staging.id }), motion);
+    assert.equal(runs.length, beforeWarm);
+    const original = motion.value.bodies[0]!.rig;
+    // At a bevel corner two coordinates are inset by 2 cm and one is full size.
+    const offset = Math.sqrt(0.05 * 0.05 + 2 * 0.03 * 0.03);
+    assert.ok(nclose(original.rig.links[0]!.drawn!, offset, staging.tolerance.distance));
+    assert.ok(original.structure);
+    const { part } = padded.root;
+    for (const size of [0.2, 0.3]) {
+      const drawing = { ...part.drawing, width: size, height: size, depth: size };
+      assert.ok(compiler.parts.update({
+        ...padded, root: { ...padded.root, part: { ...part, drawing } },
+      }).success);
+      const answer = compiler.staging.motion({ staging: staging.id });
+      assert.ok(answer.success);
+      const next = answer.value.bodies[0]!.rig;
+      assert.ok(nclose(next.rig.links[0]!.drawn!, size === 0.2 ? 0 : offset, staging.tolerance.distance));
+      assert.equal(next.structure, original.structure);
+      assert.equal(next.digest === original.digest, size === 0.3);
+      assert.equal(runs.filter((n) => n === "stagingCompilation.canonicalRig").length, 1);
+    }
+    const element = { ...part.element, weight: { ...part.element.weight, kg: 3 } };
+    assert.ok(compiler.parts.update({
+      ...padded, root: { ...padded.root, part: { ...part, element } },
+    }).success);
+    const heavier = compiler.staging.motion({ staging: staging.id });
+    assert.ok(heavier.success);
+    assert.equal(heavier.value.bodies[0]!.rig.mass, 3);
+    assert.notEqual(heavier.value.bodies[0]!.rig.structure, original.structure);
+    assert.equal(runs.filter((n) => n === "stagingCompilation.canonicalRig").length, 2);
   });
 });

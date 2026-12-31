@@ -1,175 +1,111 @@
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.pinkyPromise
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`pinkyPromise` returns one act in which the two little fingers meet, hook, stay, optionally shake and stamp, and part, each phase following the one before it.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The function assembles the author's grips, shake, stamp and returns into primitive statements; it holds no default, no store and no number of its own.
+The little fingers hook by `AutoMovieMotionExchange.handshake`, and the thumbs are pressed together by `AutoMovieMotionContact.rest`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The stamp starts when the shake is over, and the hook lasts until the stamp ends, because each names a moment of the other. The moments of the act are names of these two calls.
 
-- satisfied: true
+Which sites meet, the shake and the pressing time are authored. Bearings and balance are stated once by the act and handed to the handshake as empty.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionSocial.test.ts` plays `pinkyPromise` covering hooking, stamping, `shake`, non-empty `closes`, `bearings`/`balanced`, returns, and join continuity through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `pinkyPromise` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required hook, stamp and return met.
+In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "the stamp starts at the end of the shake and releases the hook on its own clock" fails if either call loses the moment it takes from the other or the stamp loses an authored option. In `AutoMovieMotionSocial.test.ts` beside it, "two ends stay hooked until the stamp upon them is over, offered place …" fails if the hook opens during the stamp.
 
 - satisfied: true
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.rockPaperScissors
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`rockPaperScissors` returns one act of beats followed by the two signs, shown at the same instant, and the returns.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The number of beats, the signs and the places are the author's; the function only orders the statements.
+The pumping fists are `AutoMovieMotionReach.repeat`, the thrown signs one `AutoMovieMotionPosture.show`, and the places of the hands and their returns `AutoMovieMotionReach.bring`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The signs start to open at `thrown`, the end of the last pump, and are there at `shown`. Both players share these moments, so the throw is simultaneous without comparing two clocks.
 
-- satisfied: true
+Who shows what is an input. The function knows no winner and draws no lot.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionSocial.test.ts` plays `rockPaperScissors` covering two and three beats, unequal signs, stated `stance`, and `returns` through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `rockPaperScissors` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required beats, sign opening and return met.
+In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "changing the sign opening keeps the same pump, reveal and release dependencies" fails if signs and places leave the common moments. In `AutoMovieMotionSocial.test.ts` beside it, "after … beats all signs open at one moment, balanced …" fails if a sign opens before the last pump, and "rockPaperScissors covers returns, stance bearings, and two unequal signs" fails if a player gets the sign of the other.
 
 - satisfied: true
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.secretHandshake
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`secretHandshake` returns one act that draws the authored contacts in their order and then returns the ends.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Every contact, its pose and its way back are inputs; the function adds no value of its own.
+Each beat is one `AutoMovieMotionGrappling.hold` for the ends that meet, and one `AutoMovieMotionReach.bring` for every end that is drawn while they hold.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The authored beats run in order: each begins when the one before was left, holds for its stay, and has its own `contact0` and `leaves0`. The last returns count from the last of them.
 
-- satisfied: true
+Claps, bumps and slides are other inputs of the same calls. No beat is chosen or timed by where the hands are.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionSocial.test.ts` plays `secretHandshake` covering draws, returns, a posed and gripping contact (`closes`), `loads`, and continuity between contacts through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `secretHandshake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required clasp and return met.
+In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "the next clasp waits for release while a draw starts at contact" fails if a beat loses its own clock or starts before the one before was left. In `AutoMovieMotionSocial.test.ts` beside it, "a beat closes on its partner while another end takes a pose, and nothing jumps where it parts" fails if a closing member or the pose of a beat is lost.
 
 - satisfied: true
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.chestBump
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`chestBump` returns one act of the jump of both bodies, the meeting in the air and the landing.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Heights, times and meeting places are stated by the author; the function adds no physical value.
+Both jumps are `AutoMovieMotionPassage.jump` with common moments `low`, `leave` and `land`. Each meeting in the air is an `AutoMovieMotionContact.rest`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+`contact` is the public moment at the authored share of the flight, between `leave` and `land`. Every jump gets the same share under one name, so a drawn share is one value for the contact and for the height of both bodies.
+
+The authored places at that share decide whether the chests meet. No flight path is computed here, and no rebound follows from the contact.
+
+In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "one drawn share of the flight sets the contact and the pose of both jumpers" fails if a jumper draws a share of its own. In `AutoMovieMotionSocial.test.ts` beside it, "only the selected jumper turns while both share the flight and meeting clock" fails if a jump or a meeting leaves the common moments, and "chestBump covers alternate share, turns, lasts: null, and multiple meetings" fails if a meeting of several is lost.
 
 - satisfied: true
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionSocial.test.ts` plays `chestBump` covering `share: 0.5` and `share: 0.4`, `turns`, finite `lasts` and `lasts: null`, and multiple meetings through the SDK. That case and six others of the jump of two bodies are red in CI on `34c2cd1e2b1`: kinematics loads and unloads the legs beside a flight faster than their joints go (`knee0`/`knee1` acceleration exceeded at landing), and the bodies part while they should press. No passing manner test yet until kinematics fixes the two-body jump.
-
-- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.crowdNavigate
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`crowdNavigate` returns one act of the walker's steps with the authored gaps and shown poses beside them.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The steps, gaps and poses are inputs and no route, clearance or avoidance is computed here.
+Going through a crowd is `AutoMovieMotionPassage.steps`, with `AutoMovieMotionReach.apart` for every gap, `AutoMovieMotionPosture.show` for a turned shoulder and `AutoMovieMotionContact.rest` for a touch.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The footfalls are authored. A gap declares two groups and a margin, and the compiler finds how they keep it. The function plans no route and reads no place of the crowd.
 
-- satisfied: true
+A shown posture or a touch begins at its authored time after the begin, by an instant of its own. `end` is the last step.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionSocial.test.ts` plays `crowdNavigate` asserting kept gap clearance and `yields`, both with `shows`/`parts` and with empty `shows`/`parts` through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `crowdNavigate` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required walking and narrowing pose met.
+In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "changing the arm departure leaves the crowd path and its narrowing pose intact" fails if one part times another. In `AutoMovieMotionSocial.test.ts` beside it, "crowdNavigate changes the surface gap and the arm that yields independently" fails if the margin or the yielding group is not passed on, and "an additional post changes no landing with a distant gap requested …" fails if a gap moves an authored footfall.
 
 - satisfied: true
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.turnToSpeaker
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`turnToSpeaker` returns one act that turns the gaze and the authored parts of the body to the speaker.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Facings, shares and times are the author's; the function computes no angle.
+Eyes, head and trunk turn by one `AutoMovieMotionReach.look` each, and the feet by an optional `AutoMovieMotionPassage.turn`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+Every part starts at its authored time. `faced` is bounded to come after all arrivals, or is the only arrival itself. The looks last until `end`, the authored stay behind it.
 
-- satisfied: true
+The author decides whether the feet turn, by giving `pivot` or `null`. The angle to the speaker is not measured to choose it.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionSocial.test.ts` plays `turnToSpeaker` both with `pivot: null` and with a bearing pivot turn, asserting trunk yaw and `faced` timing through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `turnToSpeaker` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required gaze met.
+In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "the speaker is faced at the last arrival even when the first look has the longer delay" fails if `faced` ignores an arrival or a look ends before the act. In `AutoMovieMotionSocial.test.ts` beside it, "turnToSpeaker covers pivot turn on bearing feet" fails if the feet turn at another time or slide, and "a delayed look turns only the hub toward speaker side …" fails if an unselected joint takes part.
 
 - satisfied: true
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.doubleTake
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`doubleTake` returns one act of the first look, the looks back and the shown reaction in order.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Looks, pauses and poses are stated by the author; the function only chains them.
+Each take is one `AutoMovieMotionReach.look` for every authored part, and an `AutoMovieMotionPosture.show` where a face goes with it.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The takes stand in the authored order, and each begins when the one before is left. The glance away between two looks is a take like the others, with its own target.
 
-- satisfied: true
+Arrival and stay are authored for each. The function repeats no look by itself, and `end` is the moment at which the last is left.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionSocial.test.ts` plays `doubleTake` covering single and multiple looks per take, `shows`, and the finding for an unreachable look through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `doubleTake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required looks met.
+In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "the second look starts at release and retargeting it leaves the first look and both clocks intact" fails if a take starts early or its target times another take. In `AutoMovieMotionSocial.test.ts` beside it, "doubleTake covers several looks per take" fails if only one part looks, and "doubleTake reports the fixed eye facing away from the target" fails if a missed look is hidden.
 
 - satisfied: true
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.peek
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`peek` returns one act of the lean, the looks, the rest at the edge and the way back.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The lean, the edge, the looks and the times are inputs with no default in the function.
+Leaning out is one `AutoMovieMotionReach.bring`, each look one `AutoMovieMotionReach.look`, a hand at the edge one `AutoMovieMotionContact.rest`, and each return a further `bring`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+All of them arrive at `out` and stay until `leaves`. Both count authored durations.
 
-- satisfied: true
+How far the head has to come out is the authored target. The function tests neither the line of sight nor the corner that hides the body.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionSocial.test.ts` plays `peek` with `rests`/`returns` as well as with stated `stance` and empty `rests`/`returns` through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `peek` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required lean, gaze and return met.
+In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "a peek shares the lean and release clock with the gaze and rest even without a return" fails if a part leaves `out` or `leaves`, and "peek waits for both returns from release and keeps their targets separate" fails if a return starts early or `end` ignores one.
 
 - satisfied: true

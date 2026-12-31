@@ -3,6 +3,7 @@ import type {
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderDraw,
   type AutoMovieRenderDrawFilm,
   AutoMovieRenderPass,
   type IAutoMovieRenderPass,
@@ -92,6 +93,7 @@ describe("placeInspectorPictures", (): void => {
       compositor?: null;
       placed?: () => void;
       placing?: () => Promise<void>;
+      preparePicture?: typeof AutoMovieRenderDraw.preparePicture;
     } = {},
   ): Promise<void> {
     await placeInspectorPictures<AutoMovieRenderDrawFilm.IRenderer>(pictures, {
@@ -154,6 +156,100 @@ describe("placeInspectorPictures", (): void => {
       production: clock as IAutoMovieProductionReader, start,
     });
   }
+
+  test("decides once which shots stand alone across every pass of a stack", async (): Promise<void> => {
+    let planCalls = 0;
+    const shareReads: number[] = [];
+    const entryLookups: number[] = [];
+    const scans: number[] = [];
+    const costs: number[] = [];
+    for (const count of [8, 16]) {
+      const cut = film(null);
+      const crop = { left: 0, top: 0, right: 1, bottom: 1 };
+      const ids = Array.from({ length: count }, (_, i) => String(i));
+      // Evaluate opaque, window, fade, and a repeated frame on the same instance/scene.
+      for (const mode of ["opaque", "window", "fade", "opaque"] as const) {
+        const steps: string[] = [];
+        const pictures = ids.map(() => pictured(steps, "at=1&shade=mask"));
+        const rawShares = ids.map((entryId, i) => {
+          const weight = i === 0 ? (mode === "fade" ? 0.75 : 1)
+            : mode === "window" && i === 1 ? 0.5 : 0;
+          return {
+            layer: { type: "play" as const, entryId, view: {
+              shotId: i === 0 ? "shot:a" : "shot:b", shotSecond: 1,
+            } },
+            weight,
+            ...(i === 0 ? {} : { window: { crop, place: { ...crop, right: 0.5 }, cover: weight, matte: null } }),
+          };
+        });
+        let reads = 0;
+        let lookups = 0;
+        let someCalls = 0;
+        let layerVisits = 0;
+        let directLayerIndexReads = 0;
+        const trackedShares = new Proxy(rawShares, {
+          get(target, prop, receiver) {
+            if (typeof prop === "string" && /^\d+$/u.test(prop)) ++reads;
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+        cut.subject.production = {
+          ...cut.subject.production!,
+          entryIndex: (id) => {
+            ++lookups;
+            return Number(id);
+          },
+          plan: (productionSecond) => {
+            ++planCalls;
+            return { success: true, value: {
+              productionSecond, live: "0", shown: "0", picture: { type: "stack", layers: trackedShares },
+            } };
+          },
+        };
+        const preparePicture: typeof AutoMovieRenderDraw.preparePicture = (name, scene, seconds) => {
+          const prepared = AutoMovieRenderDraw.preparePicture(name, scene, seconds);
+          const layers = prepared.plan.layers;
+          if (!layers) return prepared;
+          const observedLayers = new Proxy(layers, {
+            get(target, prop, receiver) {
+              if (typeof prop === "string" && /^\d+$/u.test(prop)) ++directLayerIndexReads;
+              if (prop === "some") {
+                return (
+                  predicate: (value: (typeof target)[number], index: number, array: readonly (typeof target)[number][]) => unknown,
+                  thisArg?: unknown,
+                ): boolean => {
+                  ++someCalls;
+                  return target.some((value, index, array): boolean => {
+                    ++layerVisits;
+                    return Boolean(predicate.call(thisArg, value, index, array));
+                  });
+                };
+              }
+              return Reflect.get(target, prop, receiver);
+            },
+          });
+          return { ...prepared, plan: { ...prepared.plan, layers: observedLayers } };
+        };
+        await place(cut, steps, 1, pictures, { compositor: null, preparePicture });
+        shareReads.push(reads);
+        entryLookups.push(lookups);
+        scans.push(someCalls);
+        costs.push(layerVisits + directLayerIndexReads);
+        assert.deepEqual(pictures.map(({ picture }) => picture.alone),
+          new Array(count).fill(mode === "opaque" ? null : "shot:a"));
+        assert.ok(pictures.every(({ picture }) => picture.shown === pictures[0]!.picture.shown));
+        assert.deepEqual(steps, []);
+      }
+      assert.deepEqual(cut.calls, Array.from({ length: 4 }, () => ({ name: "seek", shot: null, numbers: [1] })));
+    }
+    assert.equal(planCalls, 8);
+    // Prepared-plan layers.some runs at most once per frame (0 on fade where shown.weight < 1).
+    assert.deepEqual(scans, [1, 1, 0, 1, 1, 1, 0, 1]);
+    assert.deepEqual(costs, [8, 2, 0, 8, 16, 2, 0, 16]);
+    // Share reads and entry lookups grow strictly linearly in N (independent of picture count M = N).
+    assert.deepEqual(shareReads, [16, 16, 16, 16, 32, 32, 32, 32]);
+    assert.deepEqual(entryLookups, [8, 8, 8, 8, 16, 16, 16, 16]);
+  });
 
   test("places the zero-weight live layer at a fade's midpoint and clears without a paint", async (): Promise<void> => {
     // A one-second fade from output 1 s shows black at 1.5 s.

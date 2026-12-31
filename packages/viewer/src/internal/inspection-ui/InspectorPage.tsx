@@ -34,6 +34,7 @@ import { createInspectorState } from "../inspection/createInspectorState";
 import { messageOfInspectorError } from "../inspection/messageOfInspectorError";
 import { mountInspectorScene } from "../inspection/mountInspectorScene";
 import { reduceInspectorState } from "../inspection/reduceInspectorState";
+import { releaseInspectorSteps } from "../inspection/releaseInspectorSteps";
 import { readCommandOffers } from "../shell/readCommandOffers";
 import { InspectorAlerts } from "./InspectorAlerts";
 import { InspectorDiagnosticStatus } from "./InspectorDiagnosticStatus";
@@ -177,17 +178,21 @@ export function InspectorPage(
     scene.current = mounted;
     return (): void => {
       scene.current = null;
-      mounted.dispose();
-      // Nothing the ended mount reported describes the next subject.
-      reports.clear();
+      releaseInspectorSteps([
+        (): void => mounted.dispose(),
+        // Nothing the ended mount reported describes the next subject.
+        (): void => reports.clear(),
+      ]);
     };
   }, [subject, name, playhead, reports, readSound, supersample]);
 
   // Declared after the mount, so the last mount ends before its host.
   useEffect(
     (): (() => void) => (): void => {
-      host.current?.dispose?.();
+      const activeHost: IAutoMovieViewerInspectorSceneHost | null =
+        host.current;
       host.current = null;
+      activeHost?.dispose?.();
     },
     [],
   );

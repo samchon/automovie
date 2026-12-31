@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeParallelBars } from "../models/gym/AutoMovieArchetypeParallelBars";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
@@ -53,7 +53,7 @@ export function declareParallelBarsPart(
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeParallelBars.Kind = input.kind ?? "dipStation";
   const form = PARALLEL_BARS_FORMS[kind];
-  const size = (dimension: AutoMovieArchetypeParallelBars.Dimension): number | undefined => {
+  const size = (dimension: AutoMovieArchetypeParallelBars.Dimension): Measure | undefined => {
     const figure = PARALLEL_BARS_BANDS[kind][dimension];
     return figure !== undefined ? publishedSize(figure) : STOCK[kind][dimension];
   };
@@ -66,19 +66,19 @@ export function declareParallelBarsPart(
     upright = STOCK[kind].upright,
     massKg = STOCK[kind].mass,
     // Estimates: a girder of 2.4 radii of its uprights and a foot of six.
-    girder = M.times(2.4, upright),
-    foot = form.feet ? M.times(6, upright) : undefined,
+    girder = MEASURE.times(2.4, upright),
+    foot = form.feet ? MEASURE.times(6, upright) : undefined,
     sag = size("sag"),
     material = form.acoustic === "wood" ? "wood" : "steel",
   } = input;
   const colors = { ...SUSPENDED_COLORS.parallelBars, ...input.colors };
-  const half: Measure = M.times(0.5, rise ?? diameter);
+  const half: Measure = MEASURE.times(0.5, rise ?? diameter);
   // A norm measures the upper edge of the rails.
   const height: Measure =
     input.height ??
       (input.top !== undefined
-        ? M.less(input.top, half)
-        : (size("height") ?? M.less(size("top")!, half)));
+        ? MEASURE.less(input.top, half)
+        : (size("height") ?? MEASURE.less(size("top")!, half)));
   const frame = (
     piece: string,
     shape: IStandingBodies.ISolid["shape"],
@@ -91,16 +91,16 @@ export function declareParallelBarsPart(
     at,
     drawing: dressOf(SUSPENDED_DRESSES.parallelBars, piece),
   });
-  const low: Measure = M.times(0.5, girder);
+  const low: Measure = MEASURE.times(0.5, girder);
   const rails = SIDES.map(({ name, bar, side }) => {
-    const x: Measure = M.times(0.5 * side, spacing);
+    const x: Measure = MEASURE.times(MEASURE.times(0.5, side), spacing);
     return saggingSpan({
       name: bar,
       on: "frame",
       middle: [x, height, 0],
       along: "z",
       length: posts,
-      overhang: M.times(0.5, M.less(length, posts)),
+      overhang: MEASURE.times(0.5, MEASURE.less(length, posts)),
       sag,
       rod: (reach) => ({
         material,
@@ -111,7 +111,7 @@ export function declareParallelBarsPart(
             ? roundRod(reach, half)
             : {
                 type: "oval",
-                across: M.times(0.5, diameter),
+                across: MEASURE.times(0.5, diameter),
                 along: half,
                 from: { part: null },
                 to: { part: null, offset: { y: reach } },
@@ -125,7 +125,7 @@ export function declareParallelBarsPart(
         [`${name}Grip`]: {
           at: [x, height, 0],
           turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
-          surface: { type: "span", length, radius: M.times(0.5, diameter) },
+          surface: { type: "span", length, radius: MEASURE.times(0.5, diameter) },
           holds: { turnX: { type: "open" } },
         },
       },
@@ -133,24 +133,24 @@ export function declareParallelBarsPart(
   });
   const solids: Record<string, IStandingBodies.Solid> = {};
   for (const { name, side } of SIDES) {
-    const x: Measure = M.times(0.5 * side, spacing);
+    const x: Measure = MEASURE.times(MEASURE.times(0.5, side), spacing);
     solids[`${name}Girder`] = frame(
       `girder-${name}`,
-      { type: "box", width: girder, height: girder, depth: M.plus(posts, M.times(2, girder)) },
+      { type: "box", width: girder, height: girder, depth: MEASURE.plus(posts, MEASURE.times(2, girder)) },
       [x, low, 0],
     );
     for (const { name: end, old, ahead } of ENDS) {
-      const z: Measure = M.times(0.5 * ahead, posts);
+      const z: Measure = MEASURE.times(MEASURE.times(0.5, ahead), posts);
       solids[`${name}${end}Upright`] = frame(
         `upright-${name}-${old}`,
-        roundRod(M.less(M.less(height, half), girder), upright),
+        roundRod(MEASURE.less(MEASURE.less(height, half), girder), upright),
         [x, girder, z],
       );
       if (foot !== undefined)
         solids[`${name}${end}Foot`] = frame(
           `foot-${name}-${old}`,
           { type: "box", width: foot, height: girder, depth: girder },
-          [M.times(0.5 * side, M.plus(spacing, girder, foot)), low, z],
+          [MEASURE.times(MEASURE.times(0.5, side), MEASURE.plus(spacing, girder, foot)), low, z],
         );
     }
   }
@@ -158,10 +158,10 @@ export function declareParallelBarsPart(
     for (const { old, ahead } of ENDS)
       solids[`${old}Crossbar`] = frame(
         `crossbar-${old}`,
-        { type: "box", width: M.less(spacing, girder), height: girder, depth: girder },
-        [0, low, M.times(0.5 * ahead, M.plus(posts, girder))],
+        { type: "box", width: MEASURE.less(spacing, girder), height: girder, depth: girder },
+        [0, low, MEASURE.times(MEASURE.times(0.5, ahead), MEASURE.plus(posts, girder))],
       );
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: "frame",
     bodies: {
       frame: {
@@ -179,7 +179,8 @@ export function declareParallelBarsPart(
           ...(sag !== undefined ? [["barLeftSag", "barRightSag"] as const] : []),
         ]),
       ],
-      couplings: rails.flatMap(({ couplings }) => couplings),
     },
   });
+  const bends = rails.flatMap(({ bends }) => bends);
+  return bends.length ? { ...assembly, bends } : assembly;
 }

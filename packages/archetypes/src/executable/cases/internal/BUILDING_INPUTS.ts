@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 
 export const BUILDING_INPUTS = {
   stairs: { tread: 0.3, mass: 40, rail: "both" },

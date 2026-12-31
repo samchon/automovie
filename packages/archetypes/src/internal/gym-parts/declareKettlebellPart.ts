@@ -1,18 +1,21 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import type { AutoMovieArchetypeKettlebell } from "../models/gym/AutoMovieArchetypeKettlebell";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { roundRod } from "../part-templates/roundRod";
 import { dressOf } from "../sport-parts/dressOf";
 
 type Measure = IStandingBodies.Measure;
+type Dimension = "height" | "diameter" | "handleDiameter" | "window" | "base" | "massKg"
+  | "radius" | "beside" | "hornRise" | "footRadius" | "footDrop";
 
 /**
  * A ball with its lowest point over the origin and a level handle on two horns over its top.
@@ -32,20 +35,43 @@ export function declareKettlebellPart(
     massKg = 16,
     material = "steel",
   } = input;
-  const colors = { ...LOAD_COLORS.kettlebell, ...input.colors };
-  const radius: Measure = M.times(0.5, diameter);
-  const slim: Measure = M.times(0.5, handleDiameter);
+  return declareDrawnPart<Dimension>({
+    family: "kettlebell",
+    units: {
+      height: "m", diameter: "m", handleDiameter: "m", window: "m", massKg: "kg",
+      radius: "m", beside: "m", hornRise: "m", base: "m", footRadius: "m", footDrop: "m",
+    },
+    laws: {
+      radius: { operator: "*", left: 0.5, right: { dimension: "diameter" } },
+      beside: {
+        operator: "*", left: 0.5,
+        right: { operator: "+", left: { dimension: "window" }, right: { dimension: "handleDiameter" } },
+      },
+      hornRise: { type: "offset", distance: "radius", perpendicular: "beside", sense: "positive" },
+      ...(foot === false ? {} : {
+        footRadius: { operator: "*", left: 0.5, right: { dimension: "base" } },
+        footDrop: { type: "offset", distance: "radius", perpendicular: "footRadius", sense: "positive" },
+      }),
+    },
+  }, {
+    height, diameter, handleDiameter, window, massKg, ...(foot === false ? {} : { base: foot }),
+  }, (size) => castBell(size, material, foot !== false, input.colors));
+}
+
+function castBell(
+  { height, handleDiameter, window, massKg, radius, beside, hornRise, footRadius, footDrop }:
+    Readonly<Record<Dimension, Measure>>,
+  material: string,
+  flat: boolean,
+  paint: AutoMovieArchetypeKettlebell.IPartParams["colors"],
+): IAutoMoviePartAssembly {
+  const colors = { ...LOAD_COLORS.kettlebell, ...paint };
+  const slim: Measure = MEASURE.times(0.5, handleDiameter);
   /** Heights of the handle's middle and of its underside. */
-  const level: Measure = M.less(height, slim);
-  const under: Measure = M.less(height, handleDiameter);
-  /** From the middle to the axis of either horn. */
-  const beside: Measure = M.times(0.5, M.plus(window, handleDiameter));
-  /** How far the ball's surface lies over or under its middle at a distance from its axis. */
-  const fall = (away: Measure): Measure =>
-    M.root(M.less(M.times(radius, radius), M.times(away, away)));
-  /** Where a horn comes out of the ball. */
-  const root: Measure = M.plus(radius, fall(beside));
-  const bare: Measure = M.less(under, root);
+  const level: Measure = MEASURE.less(height, slim);
+  const under: Measure = MEASURE.less(height, handleDiameter);
+  const root: Measure = MEASURE.plus(radius, hornRise);
+  const bare: Measure = MEASURE.less(under, root);
   const piece = (
     name: string,
     place: Pick<IStandingBodies.ISolid, "shape" | "at" | "turn">,
@@ -62,11 +88,11 @@ export function declareKettlebellPart(
     holds: { turnX: { type: "open" } },
   });
   const half = (name: "left" | "right", side: 1 | -1) => {
-    const x: Measure = M.times(side, beside);
+    const x: Measure = MEASURE.times(side, beside);
     return {
       solids: {
         [`${name}Horn`]: piece(`horn-${name}`, {
-          shape: roundRod(M.less(level, radius), slim),
+          shape: roundRod(MEASURE.less(level, radius), slim),
           at: [x, level, 0],
           turn: PART_FRAMES.Y_TO_NEG_Y,
         }),
@@ -80,9 +106,9 @@ export function declareKettlebellPart(
         } satisfies IStandingBodies.IWeighed,
       },
       sites: {
-        [`${name}Grip`]: held(M.times(0.25 * side, window), M.times(0.5, window)),
+        [`${name}Grip`]: held(MEASURE.times(MEASURE.times(0.25, side), window), MEASURE.times(0.5, window)),
         [`${name}HornGrip`]: {
-          at: [x, M.plus(root, M.times(0.5, bare)), 0],
+          at: [x, MEASURE.plus(root, MEASURE.times(0.5, bare)), 0],
           // Out to its own side, `+X` down along the horn.
           turn: side > 0 ? PART_FRAMES.Y_TO_POS_X_ROLL : HORN_RIGHT,
           surface: { type: "span", length: bare, radius: slim },
@@ -105,19 +131,16 @@ export function declareKettlebellPart(
             weight: { type: "allocated" },
             drawing: dressOf(LOAD_DRESSES.kettlebell, "body"),
           },
-          ...(foot === false
+          ...(!flat
             ? {}
             : {
                 foot: piece("foot", {
-                  shape: roundRod(
-                    M.less(radius, fall(M.times(0.5, foot))),
-                    M.times(0.5, foot),
-                  ),
+                  shape: roundRod(MEASURE.less(radius, footDrop), footRadius),
                 }),
               }),
           handle: piece("handle", {
-            shape: roundRod(M.times(2, beside), slim),
-            at: [M.times(-1, beside), level, 0],
+            shape: roundRod(MEASURE.times(2, beside), slim),
+            at: [MEASURE.times(-1, beside), level, 0],
             turn: PART_FRAMES.Y_TO_POS_X_ROLL,
           }),
           ...left.solids,

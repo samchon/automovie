@@ -1,4 +1,10 @@
-import { AutoMovieArchetypeHandwear, AutoMovieArchetypeHeadwear, AutoMovieArchetypeSock, AutoMovieArchetypeWrap } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeGarmentDraft,
+  AutoMovieArchetypeGarmentPiece,
+  AutoMovieArchetypeHandwear,
+  AutoMovieArchetypeHeadwear,
+  AutoMovieArchetypeSock,
+} from "@automovie/archetypes";
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 /**
@@ -8,9 +14,14 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  */
 export const MATRIX_GARMENTS = {
   bandage: {
-    draft: (girth: number) => AutoMovieArchetypeWrap.draft(undefined, {
+    draft: (girth: number) => AutoMovieArchetypeGarmentDraft.draft(undefined, {
+      id: "bandage",
       density: 0.3,
-      cut: { id: "bandage", length: 1.1 * girth, overlap: 0.1 * girth, width: 0.3 * girth, courses: 1, ring: "limb", allowance: 0, origin: { x: 0, y: 0, z: 0 }, fastening: "button" },
+      parts: [
+        AutoMovieArchetypeGarmentPiece.wrap({
+          id: "bandage", length: 1.1 * girth, overlap: 0.1 * girth, width: 0.3 * girth, courses: 1, ring: "limb", allowance: 0, origin: { x: 0, y: 0, z: 0 }, fastening: "button",
+        }),
+      ],
     }),
     takes: "bandage.0.button",
     loop: { type: "closure", id: "bandage.0.button" },

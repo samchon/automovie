@@ -1,15 +1,16 @@
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieStagingResult,
-  IAutoMovieQuaternion as Quaternion,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { placesOfHold } from "../contact-resting/placesOfHold";
@@ -17,9 +18,11 @@ import type { IMoving } from "../frame-moving/IMoving";
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import { frameFromDirections } from "../frame-moving/frameFromDirections";
 import { frameMotion } from "../frame-moving/frameMotion";
+import { relativeTo } from "../frame-moving/relativeTo";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
+import { offsetFrame } from "../staging-reading/offsetFrame";
 
 /**
  * Read a support in world axes. The relation measures its second frame in its
@@ -56,9 +59,9 @@ export function supportAnchor(
   const { statement } = staging.statements[relation]!;
   let turns: boolean = statement.type === "relation" &&
     statement.meet === "frames";
-  const open: Vector[] = [];
+  const open: IAutoMovieVector3[] = [];
   const had: Map<number, Float64Array> = new Map();
-  for (const [index, name] of Reading.DIRECTION_NAMES.entries()) {
+  for (const [index, name] of AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.entries()) {
     const one = hold[name];
     if (one === undefined) continue;
     let value: number | null = one.type === "held" && typeof one.value === "number"
@@ -93,16 +96,21 @@ export function supportAnchor(
     else turn[index] = value;
   }
   const { rotation } = frameFromDirections(turn);
-  const attitude: Quaternion | null = turns
+  const facing: IAutoMovieQuaternion = first ? AutoMovieGeometryQuaternion.inverse(rotation) : rotation;
+  const attitude: IAutoMovieQuaternion | null = turns
     ? AutoMovieGeometryQuaternion.normalize(
         AutoMovieGeometryQuaternion.multiply(
-          first ? AutoMovieGeometryQuaternion.inverse(rotation) : rotation,
+          facing,
           AutoMovieGeometryQuaternion.inverse(own.transform.rotation),
         ),
       )
     : null;
-  const separation: number = V.length(shift);
-  const turnsWithOwn: boolean = first && (separation > 0 || open.length > 0);
+  const separation: number = AutoMovieGeometryVector3.length(shift);
+  // For a rigid reversed relation, express the negative offset in the
+  // bearer's axes. The unknown pose of the supported link is not an input.
+  const rigid: boolean = turns && open.length === 0;
+  const offset: IAutoMovieVector3 = rigid && first ? AutoMovieGeometryQuaternion.rotateVector(facing, shift) : shift;
+  const turnsWithOwn: boolean = first && !rigid && (separation > 0 || open.length > 0);
   return {
     success: true,
     value: {
@@ -110,21 +118,29 @@ export function supportAnchor(
       anchor,
       separation: open.length ? null : separation,
       turns,
+      ...(rigid && statement.type === "relation" && {
+        bind: (target: IAutoMovieResolvedFrameFixed): IAutoMovieResolvedFrame =>
+          offsetFrame(
+            anchor,
+            first ? statement.b : statement.a,
+            AutoMovieGeometryRigidTransform.prepareCompose({ position: offset, rotation: facing })(relativeTo(own.transform, target.transform)),
+          ),
+      }),
       frames: turnsWithOwn ? [anchor, own] : [anchor],
       read: ([bearer, site]) => {
         const frame: IMoving = turnsWithOwn ? site! : bearer!;
-        const rotate = (vector: Vector): Vector =>
+        const rotate = (vector: IAutoMovieVector3): IAutoMovieVector3 =>
           AutoMovieGeometryQuaternion.rotateVector(frame.at.rotation, vector);
-        const arm: Vector = rotate(shift);
-        const free: readonly Vector[] = open.map(rotate);
+        const arm: IAutoMovieVector3 = rotate(offset);
+        const free: readonly IAutoMovieVector3[] = open.map(rotate);
         return {
-          position: V.add(bearer!.at.position, arm),
+          position: AutoMovieGeometryVector3.add(bearer!.at.position, arm),
           velocity: speedOfPoint({ linear: bearer!.velocity.linear, angular: frame.velocity.angular }, arm),
           rotation: attitude && AutoMovieGeometryQuaternion.multiply(bearer!.at.rotation, attitude),
           angular: bearer!.velocity.angular,
           open: free,
           // A projection onto a free axis leaves the requested direction open.
-          holds: (direction) => free.every((axis) => Math.abs(V.dot(direction, axis)) <= ACROSS),
+          holds: (direction) => free.every((axis) => Math.abs(AutoMovieGeometryVector3.dot(direction, axis)) <= ACROSS),
         };
       },
     },
@@ -139,18 +155,20 @@ interface ISupport {
   readonly separation: number | null;
   /** Whether the relation holds the attitude of the own link. */
   readonly turns: boolean;
+  /** Re-express another frame of this link in the bearer when all six coordinates are held. */
+  readonly bind?: (target: IAutoMovieResolvedFrameFixed) => IAutoMovieResolvedFrame;
   /** What `read` takes: the anchor, and the own site only where the offset lies in its axes. */
   readonly frames: readonly IAutoMovieResolvedFrame[];
   readonly read: (placed: readonly IMoving[]) => {
-    readonly position: Vector;
-    readonly velocity: Vector;
+    readonly position: IAutoMovieVector3;
+    readonly velocity: IAutoMovieVector3;
     /** Attitude of the link that carries the own site, or null when a turn is free. */
-    readonly rotation: Quaternion | null;
+    readonly rotation: IAutoMovieQuaternion | null;
     /** Degrees per second with which that attitude turns. */
-    readonly angular: Vector;
+    readonly angular: IAutoMovieVector3;
     /** Unit directions in the world along which the relation leaves the place free. */
-    readonly open: readonly Vector[];
-    readonly holds: (direction: Vector) => boolean;
+    readonly open: readonly IAutoMovieVector3[];
+    readonly holds: (direction: IAutoMovieVector3) => boolean;
   };
 }
 

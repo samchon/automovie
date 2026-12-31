@@ -5,9 +5,11 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import { AutoMovieKinematicsTieCarrying } from "../../services/AutoMovieKinematicsTieCarrying";
+import { bindPasses } from "../test/bindPasses";
 import { playFirstLeg } from "../test/playFirstLeg";
 import { playInLegs } from "../test/playInLegs";
 import { atMoment } from "../test/trial/atMoment";
@@ -15,6 +17,8 @@ import { createHeldDrive } from "../test/trial/createHeldDrive";
 import { createReachRig } from "../test/trial/createReachRig";
 import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
+import { compileStagingMotion } from "./compileStagingMotion";
+import { continueStaging } from "./continueStaging";
 import { engageBodies } from "./engageBodies";
 import { firstTies } from "./firstTies";
 import { markLocks } from "./markLocks";
@@ -73,6 +77,60 @@ const ask = (ties: AutoMovieKinematicsStepPlaying.ILegTies, second: number = 0, 
 const [change] = ask(first).changes;
 
 describe("A tie between the joints of a rig that binds only while something is true", (): void => {
+  test("a continued hinge keeps its original range about the angle where the tie engaged", () => {
+    const tie: IAutoMovieRigCoupling = {
+      type: "sum", id: "play", at: "engaged", range: { least: -5, most: 5 },
+      terms: [{ coordinate: { of: "h0" }, factor: 1 }],
+    };
+    const rig = { ...createReachRig("arm", ["y"], 1, 0), couplings: [tie] };
+    const drive = createHeldDrive([{
+      type: "keys", id: "turns", body: "arm", pace: { type: "keyed" },
+      keys: [
+        { at: atMoment("begin"), values: [{ of: "h0", axis: "turn", value: 20 }] },
+        { at: atMoment("end"), values: [{ of: "h0", axis: "turn", value: 24 }] },
+      ],
+    }]);
+    const arm = placeBody("arm", rig, { values: [{ of: "h0", axis: "turn", value: 20 }] }, true);
+    const result = compileStagingMotion({
+      passes: bindPasses(), staging: { ...drive, bodies: [arm, ...drive.bodies] },
+      rig: () => assert.fail("All rigs are inline."), continues: null,
+    });
+    assert.ok(result.value?.timed);
+    const { motion, timed } = result.value;
+    const state = AutoMovieKinematicsMotionPlaying.state({ motion, second: motion.interval.end, side: "left" });
+    assert.ok(state.success);
+    const resumed = continueStaging({
+      ...timed.staging,
+      bodies: timed.staging.bodies.map((body) => ({ ...body, start: null })),
+    }, state.value);
+    near(resumed.bodies[0]!.start!.values[0]!, 24, 0.1, "the angle at the join");
+    const remembered = firstTies(resumed)!.states.get("arm")![0]!;
+    near(remembered.at, 20, 0.1, "the angle at engagement");
+    const bound = engageBodies(resumed, firstTies(resumed)).bodies[0]!.rig.couplings[0]!;
+    assert.ok(bound.type === "sum");
+    near(bound.least, 15, 0.1, "the lower limit");
+    near(bound.most, 25, 0.1, "the upper limit");
+  });
+
+  test("a motion remembers both sides of engagement independently of sample order", () => {
+    const result = compileStagingMotion({
+      passes: bindPasses(), staging: stage(),
+      rig: () => assert.fail("All rigs are inline."), continues: null,
+    });
+    assert.ok(result.value?.timed);
+    const { motion } = result.value;
+    const changes = motion.bodies[0]!.ties!;
+    assert.equal(changes.length, 2);
+    assert.equal(motion.bodies[1]!.ties, undefined);
+    for (const side of ["right", "left", "right"] as const) {
+      const state = AutoMovieKinematicsMotionPlaying.state({ motion, second: changes[1]!.second, side });
+      assert.ok(state.success);
+      const { sample } = state.value.bodies[0]!;
+      assert.ok(sample.type === "present");
+      assert.equal(sample.ties![0]!.engaged, side === "right");
+    }
+  });
+
   test("the states are those of the declared pose, for bodies with such a tie alone", (): void => {
     assert.deepEqual([...first.states.keys()], ["arm"]);
     assert.deepEqual(first.states.get("arm")!.map(({ engaged }) => engaged), [false]);

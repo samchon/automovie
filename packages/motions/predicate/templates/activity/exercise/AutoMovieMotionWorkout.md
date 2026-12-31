@@ -1,19 +1,13 @@
 # src/templates/activity/exercise/AutoMovieMotionWorkout.ts#AutoMovieMotionWorkout.workout
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`workout` returns one act: the start position, the repetitions with their holds and the way back.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Positions, period, count, holds and stance are the author's; the function only chains them. `AutoMovieMotionPassage.repeat` delegates duplicate moment checking to the compiler (`AutoMovieMotionPassage.repeat.test.ts`), and `act` places statements into one labelled group without rewriting (`src/internal/statement/labelled.test.ts`, `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Every hold is an `AutoMovieMotionContact.hold` from `starts` to `worked`, the authored set is one `AutoMovieMotionPassage.repeat`, and each return is an `AutoMovieMotionReach.bring` that `returned` calls.
 
-- satisfied: true
+An absent `arrives` means that the holds exist already, so `starts` is the begin and the joins get no approach. The set passes through unchanged with its parts, period and count.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+`worked` names the end of the set, and `end` comes with the last return. The movement of a machine follows from its rig and these joins. The function states no resistance and reads no joint.
 
-`AutoMovieMotionWorkout.test.ts:25-94` checks the moments, the positions of every pass, the bearings, the holds and the return against values derived from the inputs, with and without `arrives`. It is green in CI on `34c2cd1e2b1`. `AutoMovieMotionExercises.manner.test.ts` plays `workout` under a manner with two seeds, two skill table values, outside-id preservation, and return checks.
+In `src/templates/activity/exercise/AutoMovieMotionWorkout.test.ts`, "a body goes down and up along a rail on ends that keep their places" fails if an absent `arrives` adds an approach or if the set changes on its way through. "a weight is taken at the start, raised in every pass and let go at the end, second return %s" fails if a hold misses `starts` or `worked`, or if `end` does not wait for the later return.
 
 - satisfied: true

@@ -1,3 +1,7 @@
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { easedForm } from "../detail-forms/easedForm";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -25,9 +29,9 @@ export const SIEGE_ENGINE_FORMS = {
       })),
       {
         form: TIMBER,
-        size: { x: [1, -2], y: 0.2, z: 0.97 / FLOOR },
-        at: { y: 0.8, z: 1 / FLOOR - 1 },
-        repeat: { type: "row", count: FLOOR, step: { z: 2 / FLOOR } },
+        size: { x: [1, -2], y: 0.2, z: quotient<never>(0.97, FLOOR) },
+        at: { y: 0.8, z: difference<never>(quotient<never>(1, FLOOR), 1) },
+        repeat: { type: "row", count: FLOOR, step: { z: quotient<never>(2, FLOOR) } },
       },
     ],
   },
@@ -35,8 +39,8 @@ export const SIEGE_ENGINE_FORMS = {
   /** Two flanges and the barrel between them, on whose middle the rope lies in turns. */
   drum: turnedForm([
     [0, 0], [0.96, 0], [1, 0.01], [1, 0.05], [0.96, 0.06], [0.7, 0.06], [0.7, 0.3],
-    ...Array.from({ length: 10 }, (_, turn): IDetailForm.Meridian => [
-      [0.72, 0.3 + 0.04 * turn], [0.8, 0.312 + 0.04 * turn], [0.8, 0.328 + 0.04 * turn],
+    ...Array.from({ length: 10 }, (_, turn): IDetailForm.Meridian<IDetailForm.Length<never>> => [
+      [0.72, sum<never>(0.3, scaled<never>(0.04, turn))], [0.8, sum<never>(0.312, scaled<never>(0.04, turn))], [0.8, sum<never>(0.328, scaled<never>(0.04, turn))],
     ]).flat(),
     [0.7, 0.7], [0.7, 0.94], [0.96, 0.94], [1, 0.95], [1, 0.99], [0.96, 1], [0, 1],
   ]),

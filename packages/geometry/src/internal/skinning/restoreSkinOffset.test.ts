@@ -28,7 +28,10 @@ test("the blend turns the restored offset into the posed displacement", (): void
   assert.deepEqual([...offsets.subarray(0, 3)], [9, 9, 9]);
 });
 
-test("an offset grows by the inverse of the scale up to sixteen times", (): void => {
+/** The scale across the axis of a blend halfway to a turn of 179.5 degrees. */
+const FLATTEST: number = Math.sin(Math.PI / 720);
+
+test("an offset grows by the inverse of the scale until half a degree before the half turn", (): void => {
   const longest = (scale: number): number => {
     const offsets: Float64Array = new Float64Array(3);
     restoreSkinOffset(Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, scale), 0, 0, 0, 1, offsets, 0);
@@ -41,14 +44,60 @@ test("an offset grows by the inverse of the scale up to sixteen times", (): void
   assert.ok(Math.abs(small[0]! - 10) < 1e-12, `${small[0]}`);
   let last: number = 0;
   for (let k: number = 0; k <= 200; ++k) {
-    const reached: number = longest(k / 1600);
-    const scale: number = 16 * (k / 1600);
+    // The scale and the offset as shares of the flattest scale and of its inverse.
+    const scale: number = k / 100;
+    const reached: number = longest(scale * FLATTEST) * FLATTEST;
     const expected: number =
-      scale >= 1 ? 1600 / k : scale >= 0.5 ? 16 : (16 * scale) / (scale * scale + 0.25);
+      scale >= 1 ? 1 / scale : scale >= 0.5 ? 1 : scale / (scale * scale + 0.25);
     assert.ok(Math.abs(reached - expected) < 1e-9, `${k}: ${reached}`);
     // Without a jump between one scale and the next.
-    if (k > 0) assert.ok(Math.abs(reached - last) < 0.7, `${k}: ${last} to ${reached}`);
+    if (k > 0) assert.ok(Math.abs(reached - last) < 0.041, `${k}: ${last} to ${reached}`);
     last = reached;
+  }
+});
+
+test("a blend tells how far it stays short only within half a degree of the half turn", (): void => {
+  for (const [degrees, share] of [
+    [179.4, 0],
+    [179.5, 0],
+    // The offset is as long as at 179.5 degrees and is flattened by sin(0.2 deg) instead of sin(0.25 deg).
+    [179.6, 1 - Math.sin(Math.PI / 900) / FLATTEST],
+    [180, 1],
+  ] as const) {
+    const angle: number = (degrees * Math.PI) / 180;
+    // The mean of rest and the turn about z is a turn by half of it, times this scale.
+    const scale: number = degrees === 180 ? 0 : Math.sin((Math.PI - angle) / 2);
+    const [s, c]: number[] = [scale * Math.sin(angle / 2), scale * Math.cos(angle / 2)];
+    const matrix: Float64Array = Float64Array.of(c!, -s!, 0, s!, c!, 0, 0, 0, 1);
+    const offset: Float64Array = new Float64Array(3);
+    const short: number = restoreSkinOffset(matrix, 0, 0.006, -0.008, 0, offset, 0);
+    assert.ok(Math.abs(short - 0.01 * share) < 1e-12, `${degrees}: ${short}`);
+    const reached: number[] = apply(matrix, offset);
+    assert.ok(Math.abs(Math.hypot(reached[0]! - 0.006, reached[1]! + 0.008) - short) < 1e-12);
+  }
+});
+
+test("an offset of a stated greatest length comes as near as that length allows", (): void => {
+  const scale: number = 0.01;
+  const matrix: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, scale);
+  const at = (z: number): { offset: Float64Array; short: number } => {
+    const offset: Float64Array = new Float64Array(3);
+    return { offset, short: restoreSkinOffset(matrix, 0, 0.9, 0, z, offset, 0, 2) };
+  };
+  // An offset of (0.9, 0, 1) needs no limit.
+  const free = at(0.01);
+  assert.ok(Math.abs(free.offset[0]! - 0.9) < 1e-12 && Math.abs(free.offset[2]! - 1) < 1e-12);
+  assert.equal(free.short, 0);
+  // An offset of (0.9, 0, 10) would be too long.
+  const { offset, short } = at(0.1);
+  assert.ok(Math.abs(Math.hypot(...offset) - 2) < 1e-9, `${offset}`);
+  const missed: number[] = [0.9 - offset[0]!, 0.1 - scale * offset[2]!];
+  assert.ok(Math.abs(short - Math.hypot(...missed)) < 1e-12);
+  // No other offset of that length comes nearer.
+  for (let k: number = 0; k < 720; ++k) {
+    const angle: number = (k * Math.PI) / 360;
+    const other: number = Math.hypot(0.9 - 2 * Math.cos(angle), 0.1 - scale * 2 * Math.sin(angle));
+    assert.ok(other >= short - 1e-9, `${k}: ${other}`);
   }
 });
 
@@ -59,6 +108,7 @@ test("a blend collapsed by a half turn keeps the direction it still has", (): vo
   restoreSkinOffset(matrices, 0, 0.02, -0.01, 0.015, offsets, 0);
   assert.equal(offsets[0], 0);
   assert.equal(offsets[1], 0);
-  // A damping of 1e-3 takes at most that share from a direction of full scale.
-  assert.ok(offsets[2]! <= 0.015 && offsets[2]! >= 0.015 * (1 - 1e-3), `${offsets[2]}`);
+  // The damping is a quarter of the square of the flattest scale, below 1e-5. It takes at most
+  // that share from a direction of full scale.
+  assert.ok(offsets[2]! <= 0.015 && offsets[2]! >= 0.015 * (1 - 1e-5), `${offsets[2]}`);
 });

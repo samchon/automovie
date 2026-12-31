@@ -8,15 +8,24 @@ export function standLocked(
   locked: readonly ILocked[],
 ): IAutoMovieResolvedPose {
   if (locked.length === 0) return pose;
+  const byBody: Map<number, ILocked[]> = new Map();
+  for (let i: number = 0; i < locked.length; ++i) {
+    const lock: ILocked = locked[i]!;
+    let list: ILocked[] | undefined = byBody.get(lock.body);
+    if (list === undefined) {
+      list = [];
+      byBody.set(lock.body, list);
+    }
+    list.push(lock);
+  }
   return {
     bodies: pose.bodies.map((one): IAutoMovieResolvedPose.IBody => {
-      const own: readonly ILocked[] = locked.filter(
-        ({ body }) => body === one.body,
-      );
-      if (own.length === 0) return one;
+      const own: readonly ILocked[] | undefined = byBody.get(one.body);
+      if (own === undefined) return one;
       const values: Float64Array = one.values.slice();
       const rates: Float64Array | null = one.rates?.slice() ?? null;
-      for (const { coordinate, value } of own) {
+      for (let i: number = 0; i < own.length; ++i) {
+        const { coordinate, value } = own[i]!;
         values[coordinate] = value;
         if (rates !== null) rates[coordinate] = 0;
       }

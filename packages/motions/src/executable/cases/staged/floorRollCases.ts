@@ -15,7 +15,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { armWaves } from "./armWaves";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
@@ -38,7 +38,7 @@ export function floorRollCases(): readonly IStagedCase[] {
     lying("floor-log-roll-one-half-turn", { turns: [0, 180], x: [0, 0.45], seconds: 1.8, arms: { left: OVER, right: OVER } }, [rollWay.faces("down", "rolls/rested")]),
     lying("floor-log-roll-two-half-turns", { turns: [0, 360], x: [0, 0.9], seconds: 3.2, arms: { left: OVER, right: OVER } }, [rollWay.faces("down", "rolls/on180"), rollWay.faces("up", "rolls/rested")]),
     // One turn that slides a little farther than the skin is long.
-    lying("floor-log-roll-to-place", { turns: [0, 360], x: [0, 1], seconds: 3.2, arms: { left: OVER, right: OVER } }, [seen.moved("hips", "rolls/begin", "rolls/rested", { least: limbs.leg(1.022), most: limbs.leg(1.129) }, AXES.left)]),
+    lying("floor-log-roll-to-place", { turns: [0, 360], x: [0, 1], seconds: 3.2, arms: { left: OVER, right: OVER } }, [bodySeen.moved("hips", "rolls/begin", "rolls/rested", { least: limbs.leg(1.022), most: limbs.leg(1.129) }, AXES.left)]),
     turnsOver("supine-to-prone", "left", 180), turnsOver("supine-to-prone-right", "right", 180), turnsOver("supine-to-lateral", "left", 90),
     overHead("forward"), overHead("backward"),
   ];
@@ -120,8 +120,8 @@ function overHead(way: "forward" | "backward"): IStagedCase {
     seconds: total, persons: [{ id: "a", moves: true }],
     does: () => [
       rolls, playRows.once("tucks", READY, TUCK, [tucks - READY, opens - tucks, 0.6]),
-      seen.past("hips", "crown", AXES.up, "rolls/over", { least: limbs.leg(0.162) }), rollWay.faces("up", "rolls/low"),
-      seen.leans("hips", "neck", AXES.up, `rolls/${last}`, { most: 15 }),
+      bodySeen.past("hips", "crown", AXES.up, "rolls/over", { least: limbs.leg(0.162) }), rollWay.faces("up", "rolls/low"),
+      bodySeen.leans("hips", "neck", AXES.up, `rolls/${last}`, { most: 15 }),
     ],
   });
 }

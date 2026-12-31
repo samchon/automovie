@@ -8,9 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeMeasure } from "../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypeTaper } from "../../primitives/shapes/AutoMovieArchetypeTaper";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { PartMeasure } from "./PartMeasure";
 
 /**
@@ -26,26 +30,30 @@ export function declareSegmentChainPart(input: {
     readonly length: PartMeasure;
     readonly frontRadius: PartMeasure;
     readonly backRadius: PartMeasure;
-    readonly share: number;
+    /** With transverse radii the two end sections are oval. */
+    readonly widths?: readonly [PartMeasure, PartMeasure];
+    readonly mounts?: IAutoMoviePartLeaf["ports"];
+    readonly share: PartMeasure;
     readonly material?: string;
     readonly color?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }[];
   readonly bend: PartMeasure;
-  readonly totalKg: number;
+  readonly totalKg: PartMeasure;
   readonly material: string;
   readonly color?: string;
 }): IAutoMoviePartAssembly {
-  const rootFrame = A.frame({
+  const rootFrame = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     chainStart: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_NEG_Z),
   });
 
   const uses: Record<string, IAutoMoviePartUse> = {
-    root: A.use(rootFrame),
+    root: AutoMovieArchetypePart.use(rootFrame),
   };
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const ports: Record<string, IAutoMoviePartRef> = {};
   const sites: Record<string, IAutoMoviePartRef> = {};
 
   const negBend = scaled(-1, input.bend);
@@ -54,20 +62,33 @@ export function declareSegmentChainPart(input: {
 
   for (let i: number = 0; i < input.segments.length; i += 1) {
     const seg = input.segments[i]!;
-    const segLeaf: IAutoMoviePartLeaf = A.leaf({
-      element: {
-        shape: {
-          type: "tube",
+    const color = seg.color ?? input.color;
+    const matter = {
+      material: seg.material ?? input.material,
+      ...(color === undefined ? {} : { color }),
+      weight: { type: "allocated" as const, share: seg.share },
+    };
+    const made: IAutoMoviePartLeaf = seg.widths
+      ? AutoMovieArchetypeTaper.oval({
           stations: [
-            { y: 0, outer: seg.frontRadius, inner: 0 },
-            { y: seg.length, outer: seg.backRadius, inner: 0 },
+            { y: 0, width: AutoMovieArchetypeMeasure.product([2, seg.widths[0]]), depth: AutoMovieArchetypeMeasure.product([2, seg.frontRadius]) },
+            { y: seg.length, width: AutoMovieArchetypeMeasure.product([2, seg.widths[1]]), depth: AutoMovieArchetypeMeasure.product([2, seg.backRadius]) },
           ],
-        },
-        material: seg.material ?? input.material,
-        ...((seg.color ?? input.color) !== undefined ? { color: seg.color ?? input.color } : {}),
-        weight: { type: "allocated", share: seg.share },
-      },
+          matter,
+          ...(seg.drawing !== undefined ? { drawing: seg.drawing } : {}),
+        })
+      : AutoMovieArchetypeTurned.solid({
+          stations: [
+            { y: 0, radius: seg.frontRadius },
+            { y: seg.length, radius: seg.backRadius },
+          ],
+          matter,
+          ...(seg.drawing !== undefined ? { drawing: seg.drawing } : {}),
+        });
+    const segLeaf: IAutoMoviePartLeaf = {
+      ...made,
       ports: {
+        ...seg.mounts,
         front: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
         back: partPort([0, seg.length, 0], "support", PART_FRAMES.IDENTITY),
         pivot: partPort([0, seg.length, 0], "support", PART_FRAMES.Y_TO_POS_Z),
@@ -76,8 +97,9 @@ export function declareSegmentChainPart(input: {
         rest: {
           frame: {
             xyz: [0, scaled(0.5, seg.length), scaled(-1, seg.frontRadius)],
-            xyzw: PART_FRAMES.Y_TO_NEG_Z,
+            xyzw: SITE_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
           },
+          holds: {},
           surface: {
             type: "span",
             length: seg.length,
@@ -85,33 +107,33 @@ export function declareSegmentChainPart(input: {
           },
         },
       },
-      ...(seg.drawing !== undefined ? { drawing: seg.drawing } : {}),
-    });
+    };
 
-    uses[seg.key] = A.use(segLeaf);
-    sites[`${seg.key}Rest`] = A.ref(seg.key, "rest");
+    for (const name of Object.keys(seg.mounts ?? {})) ports[name] = AutoMovieArchetypePart.ref(seg.key, name);
+    uses[seg.key] = AutoMovieArchetypePart.use(segLeaf);
+    sites[`${seg.key}Rest`] = AutoMovieArchetypePart.ref(seg.key, "rest");
 
     if (i === 0) {
-      joins["headMount"] = A.fixed(
-        A.ref(lastUseKey, lastPortName),
-        A.ref(seg.key, "front"),
+      joins["headMount"] = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref(lastUseKey, lastPortName),
+        AutoMovieArchetypePart.ref(seg.key, "front"),
       );
     } else {
       const jointName: string = `segment${i}`;
-      const hingeFrame = A.frame({
+      const hingeFrame = AutoMovieArchetypePart.frame({
         in: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
         out: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_NEG_Z),
       });
       const hingeKey: string = `${seg.key}Hinge`;
-      uses[hingeKey] = A.use(hingeFrame);
-      joins[jointName] = A.hinge(
-        A.ref(lastUseKey, "pivot"),
-        A.ref(hingeKey, "in"),
+      uses[hingeKey] = AutoMovieArchetypePart.use(hingeFrame);
+      joins[jointName] = AutoMovieArchetypePart.hinge(
+        AutoMovieArchetypePart.ref(lastUseKey, "pivot"),
+        AutoMovieArchetypePart.ref(hingeKey, "in"),
         [negBend, input.bend],
       );
-      joins[`${seg.key}Align`] = A.fixed(
-        A.ref(hingeKey, "out"),
-        A.ref(seg.key, "front"),
+      joins[`${seg.key}Align`] = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref(hingeKey, "out"),
+        AutoMovieArchetypePart.ref(seg.key, "front"),
       );
       controls[jointName] = { joint: jointName };
     }
@@ -120,13 +142,14 @@ export function declareSegmentChainPart(input: {
     lastPortName = "back";
   }
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "root",
     uses,
     joins,
     ports: {
-      base: A.ref("root", "base"),
-      tail: A.ref(lastUseKey, lastPortName),
+      ...ports,
+      base: AutoMovieArchetypePart.ref("root", "base"),
+      tail: AutoMovieArchetypePart.ref(lastUseKey, lastPortName),
     },
     controls,
     sites,

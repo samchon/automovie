@@ -7,12 +7,17 @@ import type {
   IAutoMovieRigSurface,
   IAutoMovieStagingCourseSurface,
   IAutoMovieStagingResult,
+  IAutoMovieSurfacePlace,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
+import { HALF_EASED_STEP } from "../path-timing/HALF_EASED_STEP";
+import { trackPiece } from "../path-timing/trackPiece";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { metresOfShare } from "../staging-reading/metresOfShare";
+import type { IExactCurve } from "./IExactCurve";
 import type { ISurfaceChart } from "./ISurfaceChart";
 import type { IUpright } from "./IUpright";
 import type { IWayPart } from "./IWayPart";
@@ -21,8 +26,9 @@ import { blendLegs } from "./blendLegs";
 import { chartFlat } from "./chartFlat";
 import { chartSurface } from "./chartSurface";
 import { fadeOffset } from "./fadeOffset";
-import { fitPlaces } from "./fitPlaces";
+import { fitExact } from "./fitExact";
 import { readPart } from "./readPart";
+import { refuseWay } from "./refuseWay";
 import { standAt } from "./standAt";
 import { tellWay } from "./tellWay";
 
@@ -52,6 +58,7 @@ const [LINE_SHARE, JOIN_SHARE, KNOT_SHARE] = [1 / 4, 1 / 4, 1 / 2] as const;
  * @param surface The surface, or `null` for the plane of the site.
  * @param solid The solid that the surface names, in the frame of the course, or `null`.
  * @param findings Gets what the way does not meet, and what was assumed for it.
+ * @param work Charged the places, the joins and the crossings of a border before each, and each spline.
  * @returns The way, and the outward direction of the surface along it.
  *
  * @reference [M. P. do Carmo, Differential Geometry of Curves and Surfaces (Prentice-Hall, 1976), Ch. 4]: intrinsic chart geodesic routing mapped onto the surface and approximated by a tolerance-bounded cubic spline.
@@ -63,7 +70,9 @@ export function laySurface(
   solid: IAutoMovieRigSolid | null,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<IWayShape & { readonly up: IUpright }> {
+  work?.debit("operations", places.length);
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
   const apart = (a: readonly number[], b: readonly number[]): number => Math.sqrt(
     a.reduce((sum, value, c) => {
@@ -71,11 +80,6 @@ export function laySurface(
       return sum + difference * difference;
     }, 0),
   );
-  const step = AutoMovieKinematicsEasedStep.shape({
-    peak: 0.5,
-    meets: { type: "share", share: 1 },
-  });
-  if (!step.success) return step;
   const chart: ISurfaceChart = surface === null
     ? chartFlat(null)
     : chartSurface(surface, solid, LINE_SHARE * tolerance, findings);
@@ -92,7 +96,22 @@ export function laySurface(
   const vertices: (readonly number[])[] = [begin];
   /** The vertex of each declared place. */
   const stops: number[] = [];
-  for (const [index, { place, at }] of places.entries()) {
+  for (const [index, { place: stated, at }] of places.entries()) {
+    // A plane without a surface has no end, so it has no share either.
+    const metres: IAutoMovieSurfacePlace | null = surface !== null
+      ? metresOfShare(surface, solid, stated)
+      : stated.unit === "share" && (stated.along !== 0 || (stated.across ?? 0) !== 0)
+        ? null
+        : stated;
+    if (metres === null)
+      findings.push(tellWay({
+        kind: "conflict",
+        value: index,
+        expected: "A share along a direction in which the surface ends",
+        reason: `Place ${index} is a share along a direction in which the surface gives no end. The way passes the site there.`,
+        fix: "State the place in metres.",
+      }, ["course", "places", index]));
+    const place: IAutoMovieSurfacePlace = metres ?? { along: 0, across: 0 };
     const located = chart.locate(place);
     if (located.out > 0)
       findings.push(tellWay({
@@ -192,7 +211,7 @@ export function laySurface(
       success: true,
       value: {
         ...standAt(list(start.at.position), places.length, miss),
-        up: () => up,
+        up: { read: () => up, bounds: () => [1, 0, 0, 0, 0] },
       },
     };
   }
@@ -200,9 +219,10 @@ export function laySurface(
   const direction: readonly number[] | null = turnOff(
     start.along && chart.turn(start.at.position, start.along),
   );
+  work?.debit("operations", vertices.length * begin.length);
   const blended = blendLegs(vertices, direction && {
     direction, bend: start.bend ? chart.turn(start.at.position, start.bend) : direction.map(() => 0),
-  }, step.value.bends, JOIN_SHARE * tolerance);
+  }, HALF_EASED_STEP.bends, JOIN_SHARE * tolerance);
   const whole: number = blended.passes.at(-1)!;
   const width: number = begin.length;
   const rates: IWayPart = {
@@ -213,20 +233,35 @@ export function laySurface(
         : (index % 4 + 1) * all[index + 1]!),
     ),
   };
-  const lift = (
+  /** The coordinates at some metres, their rate and the side of the surface, on the piece of `toward`. */
+  const spotAt = (
     metres: number,
-    side: 1 | -1 = 1,
-  ): readonly [place: IAutoMovieVector3, rate: IAutoMovieVector3] => {
-    // Before a corner the direction is that in which the way came.
-    const near: number = side === -1 ? metres - ROUNDING * whole : metres;
-    const { place, rate } = chart.lift(
-      readPart(blended.part, width, metres),
-      readPart(rates, width, near),
+    toward: number,
+  ): readonly [at: readonly number[], rate: readonly number[], side: readonly number[]] => [
+    readPart(blended.part, width, metres, toward),
+    readPart(rates, width, metres, toward),
+    readPart(blended.part, width, toward),
+  ];
+  /** Sizes of the place and of the outward direction over the share of an interval in metres. */
+  const boundsOf = (from: number, to: number): ReturnType<ISurfaceChart["bounds"]> => {
+    const piece: number = trackPiece(blended.part.times, from + (to - from) / 2);
+    const begins: number = blended.part.times[piece]!;
+    return chart.bounds(
+      begin.map((_, c) => blended.part.coefficients.slice(4 * (width * piece + c), 4 * (width * piece + c) + 4)),
+      from - begins,
+      to - begins,
     );
-    return [place, rate];
+  };
+  const exact: IExactCurve = {
+    read: (at, toward) => {
+      const { place, rate } = chart.lift(...spotAt(at, toward));
+      return { value: list(place), rate: list(rate) };
+    },
+    bounds: (from, to) => boundsOf(from, to)?.place ?? null,
   };
   const times: number[] = [0];
   const coefficients: number[] = [];
+  let unresolved: boolean = false;
   const borders: readonly number[] = [0, ...blended.corners, whole];
   for (let run: number = 1; run < borders.length; ++run) {
     const [from, to]: readonly [number, number] = [
@@ -239,14 +274,17 @@ export function laySurface(
     knots.push(...crossBreaks(from, to));
     const spots: readonly number[] = [from, ...knots.sort((a, b) => a - b), to]
       .filter((at, index, all) => index === 0 || at - all[index - 1]! > ONE_KNOT * whole);
-    const { part, missed } = fitPlaces(
-      (at) => list(lift(at)[0]),
+    const allowed: number = KNOT_SHARE * tolerance;
+    const { part, missed, divisible } = fitExact(
+      exact,
       spots,
-      [list(lift(from)[1]), list(lift(spots.at(-1)!, -1)[1])],
-      run === 1 && start.bend ? list(start.bend) : null,
-      KNOT_SHARE * tolerance,
+      { rests: [false, false], bend: run === 1 && start.bend ? list(start.bend) : null },
+      undefined,
+      allowed,
+      work,
     );
-    if (missed === null)
+    if (part.unresolved) unresolved = true;
+    if (missed > allowed && !divisible)
       findings.push(tellWay({
         kind: "undecided",
         value: [from, to],
@@ -254,12 +292,12 @@ export function laySurface(
         reason: "The distance to the surface could not be bounded by another subdivision. The last spline is kept.",
         fix: "Space neighbouring points farther apart.",
       }, ["tolerance", "distance"]));
-    else if (missed > 0)
+    else if (missed > allowed)
       findings.push(tellWay({
         kind: "range",
         value: tolerance,
         expected: "A tolerance that at most 4096 places keep",
-        reason: `The way over this surface needs more than 4096 places for ${tolerance} m. With these it misses the surface by up to ${missed} m.`,
+        reason: `The way over this surface is not proven to keep ${tolerance} m with 4096 places. It can miss the surface by up to ${missed} m.`,
         fix: "State a greater tolerance of distance.",
       }, ["tolerance", "distance"]));
     times.push(...part.times.slice(1).map((at) => at / whole));
@@ -267,6 +305,12 @@ export function laySurface(
       ...part.coefficients.map((value, index) => value * AutoMovieGeometryMath.pow(whole, index % 4)),
     );
   }
+  if (unresolved)
+    return refuseWay("AutoMovieKinematicsPathLaying.lay", {
+      kind: "undecided", value: null, expected: "Places that have a spline through them",
+      reason: "Two knots of the way over this surface lie so near to each other that no curve can be written between them.",
+      fix: "Space neighbouring places farther apart.",
+    }, ["course", "places"]);
   times[times.length - 1] = 1;
   const passes: readonly number[] = stops.map(
     (vertex) => (vertex === vertices.length - 1
@@ -306,19 +350,12 @@ export function laySurface(
           ),
         0,
       ),
-      up: (at) => {
-        const { direction: outward, change } = chart.up(
-          readPart(blended.part, width, at * whole),
-          readPart(rates, width, at * whole),
-        );
-        return {
-          direction: outward,
-          change: {
-            x: change.x * whole,
-            y: change.y * whole,
-            z: change.z * whole,
-          },
-        };
+      up: {
+        read: (at, toward) => {
+          const { direction: outward, change } = chart.up(...spotAt(at * whole, toward * whole));
+          return { direction: outward, change: AutoMovieGeometryVector3.scale(change, whole) };
+        },
+        bounds: (from, to) => boundsOf(from * whole, to * whole)?.up ?? null,
       },
     },
   };
@@ -401,8 +438,10 @@ export function laySurface(
         let at: number = period === null ? one : one + period * Math.ceil((low - one) / period);
         at < high;
         at += period ?? Infinity
-      )
+      ) {
+        work?.debit("operations");
         if (at > low) metres.push(from + (rises * (at - first)));
+      }
     return metres;
   }
 }

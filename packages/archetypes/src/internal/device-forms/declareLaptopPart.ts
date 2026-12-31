@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
+import type { AutoMovieArchetypeLaptop } from "../models/props/instrument/AutoMovieArchetypeLaptop";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -78,12 +78,12 @@ export function declareLaptopPart(
         matter: "glass",
         drawn: true,
         on: "hinge",
-        at: [0, minus(height, 0.5 * RELIEF), 0],
+        at: [0, minus(height, half(RELIEF)), 0],
       }),
       powerKey: boxPiece([side, scaled<string>(power.depth, height), side], {
         matter: "plastic",
         on: "powerButton",
-        at: [keyAt[0], minus(height, scaled<string>(0.5 * power.depth, height)), keyAt[2]],
+        at: [keyAt[0], minus(height, scaled<string>(scaled<never>(0.5, power.depth), height)), keyAt[2]],
       }),
       ...(palmRest === undefined
         ? {}
@@ -91,7 +91,7 @@ export function declareLaptopPart(
             trackpad: boxPiece([palmRest.trackpadWidth, RELIEF, palmRest.trackpadDepth], {
               matter: "glass",
               drawn: true,
-              at: [0, plus(height, 0.5 * RELIEF), stripMiddle(palmRest.depth)],
+              at: [0, plus(height, half(RELIEF)), stripMiddle(palmRest.depth)],
             }),
           }),
     },
@@ -126,7 +126,7 @@ export function declareLaptopPart(
         matter: "aluminium",
         on: "hinge",
       }),
-      powerButton: {
+      powerButtonPush: {
         at: keyAt,
         surface: { type: "rectangle", width: side, depth: side },
         matter: "plastic",

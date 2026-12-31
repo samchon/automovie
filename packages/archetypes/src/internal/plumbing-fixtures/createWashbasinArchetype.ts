@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
+import type { AutoMovieArchetypeWashbasin } from "../models/architecture/interior/AutoMovieArchetypeWashbasin";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { BASIN_MIXER } from "./BASIN_MIXER";

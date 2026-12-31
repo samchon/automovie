@@ -1,4 +1,6 @@
 import type { AutoMoviePhysicsLooseGrouping } from "../../services/AutoMoviePhysicsLooseGrouping";
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import type { IRoom } from "./IRoom";
 import { meetBoxes } from "./meetBoxes";
 
@@ -31,48 +33,81 @@ export function listRooms(
       during.end >= members[member]!.during.end;
   }
 
-  /** The members that a member holds. A chain does so only while its own part of it is loose and bounded. */
-  function listHeld(member: number): readonly number[] {
-    return joins.flatMap((join): readonly number[] => {
-      if (join.to.type !== "member") return [];
-      const ends: readonly number[] = [join.member, join.to.member];
-      if (!ends.includes(member)) return [];
-      const other: number = ends[0] === member ? ends[1]! : ends[0]!;
-      return lasts(other, join) && lasts(other, members[member]!)
-        ? [other]
-        : [];
-    });
+  // Pre-index member-to-member holds once so Dijkstra pops never rescan all joins.
+  const heldByMember: number[][] = Array.from({ length: members.length }, () => []);
+  for (let i: number = 0; i < joins.length; ++i) {
+    const join: AutoMoviePhysicsLooseGrouping.IJoin = joins[i]!;
+    if (join.to.type !== "member") continue;
+    const a: number = join.member;
+    const b: number = join.to.member;
+    if (lasts(b, join) && lasts(b, members[a]!)) heldByMember[a]!.push(b);
+    if (lasts(a, join) && lasts(a, members[b]!)) heldByMember[b]!.push(a);
   }
 
-  function hold(member: number, length: number, boxes: IBoxes): void {
+  // Order ties by member number, as in the original scan. Stale heap entries are
+  // ignored after a shorter path or a zero-reach component has settled a member.
+  type Entry = { member: number; length: number };
+  const heap: Entry[] = [];
+  function earlier(a: Entry, b: Entry): boolean {
+    return a.length < b.length || (a.length === b.length && a.member < b.member);
+  }
+  function enqueue(entry: Entry): void {
+    let i = heap.length;
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (!earlier(entry, heap[parent]!)) break;
+      heap[i] = heap[parent]!;
+      i = parent;
+    }
+    heap[i] = entry;
+  }
+  function pop(): Entry {
+    const first = heap[0]!;
+    const last = heap.pop()!;
+    if (heap.length > 0) {
+      let i = 0;
+      while (2 * i + 1 < heap.length) {
+        let child = 2 * i + 1;
+        if (child + 1 < heap.length && earlier(heap[child + 1]!, heap[child]!)) ++child;
+        if (!earlier(heap[child]!, last)) break;
+        heap[i] = heap[child]!;
+        i = child;
+      }
+      heap[i] = last;
+    }
+    return first;
+  }
+  function hold(member: number, length: number, boxes: IBoxes, reach: number = 0): void {
     if (length > lengths[member]!) return;
-    if (length < lengths[member]!) holders[member]!.clear();
+    if (length < lengths[member]! || holders[member]!.size === 0) {
+      holders[member]!.clear();
+      enqueue({ member, length });
+    }
     lengths[member] = length;
-    holders[member]!.add(boxes);
+    holders[member]!.add(reach === 0 ? boxes : widen(boxes, reach));
   }
 
   for (const { member, to, during } of joins)
     if (to.type === "leader" && lasts(member, { during }))
-      hold(member, members[member]!.reach, widen(to.place, members[member]!.reach));
+      hold(member, members[member]!.reach, to.place, members[member]!.reach);
 
-  while (true) {
-    const waiting: readonly number[] = [...members.keys()].filter(
-      (member) => rooms[member] === null && lengths[member]! < Infinity,
-    );
-    if (waiting.length === 0) break;
-    const length: number = Math.min(
-      ...waiting.map((member) => lengths[member]!),
-    );
-
-    // A member without a reach of its own is as near as the one that holds it, and shares its boxes.
-    const level: Set<number> = new Set(
-      waiting.filter((member) => lengths[member] === length),
-    );
-    const open: number[] = [...level];
+  while (heap.length > 0) {
+    const length = heap[0]!.length;
+    // Settle all equally short paths together before propagating positive reaches.
+    const level: Set<number> = new Set();
+    const open: number[] = [];
+    while (heap.length > 0 && heap[0]!.length === length) {
+      const { member } = pop();
+      if (rooms[member] !== null || lengths[member] !== length) continue;
+      level.add(member);
+      open.push(member);
+    }
     while (open.length > 0) {
       const member: number = open.pop()!;
-      for (const other of listHeld(member)) {
-        if (rooms[other] !== null || length + members[other]!.reach !== length)
+      const neighbors: readonly number[] = heldByMember[member]!;
+      for (let i: number = 0; i < neighbors.length; ++i) {
+        const other: number = neighbors[i]!;
+        if (rooms[other] !== null || members[other]!.reach !== 0)
           continue;
         const before: number = lengths[other] === length
           ? holders[other]!.size
@@ -85,12 +120,15 @@ export function listRooms(
     }
 
     for (const member of level)
-      rooms[member] =
-      meetBoxes([...holders[member]!]);
-    for (const member of level)
-      for (const other of listHeld(member))
+      rooms[member] = meetBoxes([...holders[member]!]);
+    for (const member of level) {
+      const neighbors: readonly number[] = heldByMember[member]!;
+      for (let i: number = 0; i < neighbors.length; ++i) {
+        const other: number = neighbors[i]!;
         if (rooms[other] === null)
-          hold(other, length + members[other]!.reach, widen(rooms[member]!, members[other]!.reach));
+          hold(other, upperSum(length, members[other]!.reach), rooms[member]!, members[other]!.reach);
+      }
+    }
   }
 
   return members.map(
@@ -110,8 +148,10 @@ function widen(
 ): AutoMoviePhysicsLooseGrouping.IBoxes {
   return {
     times,
-    boxes: boxes.map((value, at) => (at % 6 < 3
-      ? value - reach
-      : value + reach)),
+    boxes: boxes.map((value, at) => {
+      // An empty stretch remains empty even for unlimited reach.
+      if (at % 6 < 3) return value === Infinity ? value : lowerSum(value, -reach);
+      return value === -Infinity ? value : upperSum(value, reach);
+    }),
   };
 }

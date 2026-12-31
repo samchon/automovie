@@ -16,16 +16,14 @@ import type { IModelSlot } from "./IModelSlot";
 export function indexProviders(
   registry: IAutoMovieCompilerRegistry,
   providers: readonly IAutoMovieCompilerModelProvider[],
+  host?: IAutoMovieCompilerModelProvider.IHost,
 ): IIndex {
   const kinds: Map<string, IModelSlot> = new Map();
   const archives: Map<string, IModelSlot["view"]> = new Map();
   for (const provider of providers) {
-    const view: IModelSlot["view"] = bindOnce(registry, provider);
+    const view: IModelSlot["view"] = installOnce(registry, provider, host);
     for (const [kind, products] of Object.entries(provider.products))
-      if (
-      products
-    )
-      put(kinds, kind, { products, view });
+      if (products) put(kinds, kind, { products, view });
     for (const kind of provider.archives ?? []) put(archives, kind, view);
   }
   return { kinds, archives };
@@ -37,32 +35,15 @@ interface IIndex {
   readonly archives: ReadonlyMap<string, IModelSlot["view"]>;
 }
 
-function bindOnce(
+function installOnce(
   registry: IAutoMovieCompilerRegistry,
   provider: IAutoMovieCompilerModelProvider,
+  host?: IAutoMovieCompilerModelProvider.IHost,
 ): IModelSlot["view"] {
-  const viewSlot: symbol = Symbol("model.provider.view");
   let bind: IModelSlot["view"] | undefined;
   return (request) => {
-    let view: IAutoMovieCompilerModelProvider.IView | undefined = Object.hasOwn(
-      request,
-      viewSlot,
-    )
-      ? (Reflect.get(request, viewSlot) as IAutoMovieCompilerModelProvider.IView)
-      : undefined;
-    if (!view) {
-      bind ??= provider.install(registry);
-      view = bind(request);
-      if (Object.isExtensible(request)) {
-        Object.defineProperty(request, viewSlot, {
-          value: view,
-          enumerable: false,
-          configurable: false,
-          writable: false,
-        });
-      }
-    }
-    return view;
+    bind ??= provider.install(registry, host);
+    return bind(request);
   };
 }
 

@@ -36,6 +36,17 @@ test.each([16, 32])("one straight piece has one boundary search for %d cells", (
   assert.equal(visits, 1);
 });
 
+test("a cut at which Newton steps only crawl is halved down to its width", (): void => {
+  // L(t) = 1e-23 t + t^3 is almost flat at 0. The first Newton step leaves the cell, and
+  // from its middle the steps shrink only by a third each, far past their cap.
+  const root = 1e-7;
+  const target = root * root * root + 1e-23 * root;
+  const cuts = knotSeconds({ lengths: [0, target, 1], places: [0, 1, 2], pieces: [0, 1] });
+  const seconds = cuts(Float64Array.of(0, 1e-23, 0, 1), 1);
+  assert.equal(seconds.length, 3);
+  assert.ok(Math.abs(seconds[1]! - root) <= 1e-13, `cut at ${seconds[1]}`);
+});
+
 test("solves linear and monotone cubic length cuts directly without 44-step 1e-13 bisections", (): void => {
   const cuts = knotSeconds({
     lengths: [0, 0.25, 0.75, 1],

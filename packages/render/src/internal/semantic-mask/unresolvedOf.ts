@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { readMaskIndex } from "./readMaskIndex";
+
 /**
  * Ids that claim a drawable and resolved to no object, in the mask's own
  * ascending order. An entry without nodes only owns others, or is one slot of
@@ -16,10 +18,8 @@ export function unresolvedOf(
 ): string[] {
   const resolved: Set<string> = new Set<string>();
   for (const entry of roots.values()) resolved.add(entry.id);
-  return mask.entries
-    .filter(
-      (entry: IAutoMovieSemanticMaskEntry): boolean =>
-        entry.nodes.length !== 0 && !resolved.has(entry.id),
-    )
-    .map((entry: IAutoMovieSemanticMaskEntry): string => entry.id);
+  const missing: string[] = [];
+  for (const { id } of readMaskIndex(mask).claiming)
+    if (!resolved.has(id)) missing.push(id);
+  return missing;
 }

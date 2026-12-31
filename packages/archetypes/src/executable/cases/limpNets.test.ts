@@ -1,15 +1,15 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
-import { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
-import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
-import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
-import { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
+import { AutoMovieArchetypeBasketballHoop } from "../../templates/sport/AutoMovieArchetypeBasketballHoop";
+import { AutoMovieArchetypeTennisNet } from "../../templates/sport/AutoMovieArchetypeTennisNet";
+import { AutoMovieArchetypeVolleyballNet } from "../../templates/sport/AutoMovieArchetypeVolleyballNet";
+import { AutoMovieArchetypeFieldGoal } from "../../templates/sport/field/AutoMovieArchetypeFieldGoal";
+import { AutoMovieArchetypeWaterPoloGoal } from "../../templates/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
+import { asPartCase } from "./internal/asPartCase";
 import { publishedParts } from "./internal/publishedParts";
 
 /** Authored values: no net was measured. */
@@ -28,49 +28,49 @@ const NETS: Readonly<
   Record<
     string,
     {
-      create: (mesh: Mesh) => IAutoMovieModelDeclaration;
+      create: (mesh: Mesh) => ReturnType<typeof asPartCase>;
       sides: Readonly<Record<string, readonly [held: readonly string[], carries: readonly string[]]>>;
     }
   >
 > = {
   "football goal": {
     create: (mesh) =>
-      AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, kind: "footballGoal", mesh }, 1),
+      asPartCase("case", AutoMovieArchetypeFieldGoal.part({ massKg: SPORT_INPUTS.footballGoal.mass, kind: "footballGoal", mesh }), { seed: 1 }),
     sides: {
-      "net-left-stop": [["hemPostLeft", "hemTopLeft", "hemRearLeft", "hemSideLeft"], ["net-left"]],
-      "net-right-stop": [["hemPostRight", "hemTopRight", "hemRearRight", "hemSideRight"], ["net-right"]],
-      "net-top-stop": [["hemCrossbar", "hemCrest", "hemTopLeft", "hemTopRight"], ["net-top"]],
-      "net-rear-stop": [["hemCrest", "hemFoot", "hemRearLeft", "hemRearRight"], ["net-rear"]],
+      netLeft: [["hemPostLeft", "hemTopLeft", "hemRearLeft", "hemSideLeft"], ["netLeftStrings"]],
+      netRight: [["hemPostRight", "hemTopRight", "hemRearRight", "hemSideRight"], ["netRightStrings"]],
+      netTop: [["hemCrossbar", "hemCrest", "hemTopLeft", "hemTopRight"], ["netTopStrings"]],
+      netRear: [["hemCrest", "hemFoot", "hemRearLeft", "hemRearRight"], ["netRearStrings"]],
     },
   },
   "tennis net": {
-    create: (mesh) => AutoMovieArchetypeTennisNet.create({ ...SPORT_INPUTS.tennisNet, mesh }, 1),
+    create: (mesh) => asPartCase("case", AutoMovieArchetypeTennisNet.part({ massKg: SPORT_INPUTS.tennisNet.mass, mesh }), { seed: 1 }),
     sides: {
-      "net-left": [["hemCordLeft", "hemPostLeft", "hemStrap"], ["net-twine-left"]],
-      "net-right": [["hemCordRight", "hemPostRight", "hemStrap"], ["net-twine-right"]],
+      "net-left": [["hemCordLeft", "hemPostLeft", "hemStrap"], ["net/twine-left"]],
+      "net-right": [["hemCordRight", "hemPostRight", "hemStrap"], ["net/twine-right"]],
     },
   },
   "volleyball net": {
-    create: (mesh) => AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet, mesh }, 1),
-    sides: { net: [["hemTop", "hemFootLeft", "hemFootRight"], ["net-twine"]] },
+    create: (mesh) => asPartCase("case", AutoMovieArchetypeVolleyballNet.part({ massKg: SPORT_INPUTS.volleyballNet.mass, mesh }), { seed: 1 }),
+    sides: { mesh: [["hemTop", "hemFootLeft", "hemFootRight"], ["net/twine"]] },
   },
   "basketball hoop": {
     create: (mesh) =>
-      AutoMovieArchetypeBasketballHoop.create(
-        { ...SPORT_INPUTS.basketballHoop, basket: { loops: 8 }, mesh: mesh && { ...mesh, mass: 0.1 } }, 1,
-      ),
-    sides: { "net-stop": [LOOPS.map((loop) => `loop${loop}`), LOOPS.map((loop) => `net-${loop}`)] },
+      asPartCase("case", AutoMovieArchetypeBasketballHoop.part(
+        { massKg: SPORT_INPUTS.basketballHoop.mass, basket: { loops: 8 }, mesh: mesh && { ...mesh, mass: 0.1 } },
+      ), { seed: 1 }),
+    sides: { net: [LOOPS.map((loop) => `loop${loop}`), ["hoop/strings"]] },
   },
   "water polo goal": {
     create: (mesh) =>
-      AutoMovieArchetypeWaterPoloGoal.create(
-        { ...SPORT_INPUTS.waterPoloGoal, mesh: mesh && { ...mesh, pitch: 0.1 } }, 1,
-      ),
+      asPartCase("case", AutoMovieArchetypeWaterPoloGoal.part(
+        { massKg: SPORT_INPUTS.waterPoloGoal.mass, mesh: mesh && { ...mesh, pitch: 0.1 } },
+      ), { seed: 1 }),
     sides: {
-      "net-left-stop": [["hemPostLeft", "hemTopLeft", "hemRearLeft"], ["net-left"]],
-      "net-right-stop": [["hemPostRight", "hemTopRight", "hemRearRight"], ["net-right"]],
-      "net-top-stop": [["hemRail", "hemCrossbar", "hemTopLeft", "hemTopRight"], ["net-top"]],
-      "net-back-stop": [["hemRail", "hemRearLeft", "hemRearRight"], ["net-back"]],
+      "net-left": [["hemPostLeft", "hemTopLeft", "hemRearLeft"], ["net-leftStrings"]],
+      "net-right": [["hemPostRight", "hemTopRight", "hemRearRight"], ["net-rightStrings"]],
+      netTop: [["hemRail", "hemCrossbar", "hemTopLeft", "hemTopRight"], ["netTopStrings"]],
+      netBack: [["hemRail", "hemRearLeft", "hemRearRight"], ["netBackStrings"]],
     },
   },
 };
@@ -78,16 +78,16 @@ const NETS: Readonly<
 for (const [name, { create, sides }] of Object.entries(NETS))
   test(`the ${name} hangs limp where it is tied only when its mesh is measured`, (): void => {
     const read = (mesh: Mesh) => {
-      const publication = requireArchetypeFixture(compiler.model.compile(create(mesh)));
+      const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(create(mesh)));
       return {
         publication,
-        yields: requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+        yields: requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" })),
       };
     };
     assert.deepEqual(read(undefined).yields, {});
     const { publication, yields } = read(MESH);
     const limp = Object.entries(sides).flatMap(([part, [held, carries]]) =>
-      publishedParts({ compiler, publication }, part).map((id) => ({ id, held, carries })),
+      publishedParts({ compiler: archetypeFamilyCompiler, publication }, part).map((id) => ({ id, held, carries })),
     );
     assert.deepEqual(Object.keys(yields).sort(), limp.map(({ id }) => id).sort());
     for (const { id, held, carries } of limp) {

@@ -7,10 +7,11 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
+import { HALF_EASED_STEP } from "../path-timing/HALF_EASED_STEP";
 import { stepShare } from "../path-timing/stepShare";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IWayPart } from "./IWayPart";
@@ -33,7 +34,8 @@ import { turnByStep } from "./turnByStep";
  * where it left turns on the spot.
  *
  * @param tolerance Greatest error of the attitude, degrees.
- * @param findings Gets a way on which nothing moves.
+ * @param findings Gets a way on which nothing moves, and a tolerance that needs too many knots.
+ * @param work Observer of the turn, the only part whose work depends on what is asked.
  *
  * @reference [IHMC open robotics software](https://github.com/ihmcrobotics/ihmc-open-robotics-software): a swing through two waypoints by cubics. The method alone.
  * @reference [F. N. Fritsch and J. Butland, A method for constructing local monotone piecewise cubic interpolants](https://doi.org/10.1137/0905021): the harmonic mean of two slopes.
@@ -42,14 +44,10 @@ export function layFreeEnd(
   { from, to, seconds, leaves, arrives }: AutoMovieKinematicsPathLaying.IFree,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<{ readonly place: IWayPart; readonly attitude: IAutoMovieStagedCurve }> {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
-  const step = AutoMovieKinematicsEasedStep.shape({
-    peak: 0.5,
-    meets: { type: "share", share: 1 },
-  });
-  if (!step.success) return step;
-  const cross = crossStates(step.value.bends);
+  const cross = crossStates(HALF_EASED_STEP.bends);
   const zero: readonly number[] = [0, 0, 0];
   const ends = [from, to].map((end) => ({
     value: list(end.at.position),
@@ -159,8 +157,10 @@ export function layFreeEnd(
     next,
     0,
     1,
-    step.value.bends,
+    HALF_EASED_STEP.bends,
     tolerance,
+    findings,
+    work,
   );
   const complete = (place: IWayPart): ReturnType<typeof layFreeEnd> => ({
     success: true,
@@ -191,7 +191,7 @@ export function layFreeEnd(
 
   /** The share of the time at which the eased step has gone some of the metres. */
   const shareAt = (metres: number): number => stepShare(
-    step.value,
+    HALF_EASED_STEP,
     metres / size,
   );
   const lifted: number = first

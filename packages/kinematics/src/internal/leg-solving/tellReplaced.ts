@@ -2,22 +2,18 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieResolvedPose,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import { AutoMoviePhysicsBodyParting } from "@automovie/physics";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IMassState } from "../mass-leading/IMassState";
-import { joinMasses } from "../mass-leading/joinMasses";
-import { sweepMasses } from "../mass-leading/sweepMasses";
+import { joinActions } from "../mass-leading/joinActions";
+import { joinInertias } from "../mass-leading/joinInertias";
+import { sweepMassValues } from "../mass-leading/sweepMassValues";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Tell what the bodies that a change begins do not have of those that it ends, all of each side
@@ -27,22 +23,21 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * otherwise the first difference explains the second one. Pieces of one stiff body then agree by
  * themselves. A joint that moved in the old body and is gone in the new one does not.
  *
- * A mass that no rig states is compared with nothing.
+ * @param unknown Bodies with incomplete masses on either side, in declaration order.
+ * @param after Products from the new bodies' sample sweeps, or null if incomplete.
  */
 export function tellReplaced(
   { passes, staging }: Pick<ITimed, "passes" | "staging">,
   change: number,
   before: readonly IAutoMovieResolvedPose.IBody[],
-  after: readonly IAutoMovieResolvedPose.IBody[],
+  unknown: readonly string[],
+  after: {
+    readonly actions: readonly AutoMovieKinematicsTreeSweep.IAction[];
+    readonly inertias: readonly AutoMovieKinematicsTreeSweep.IInertia[];
+  } | null,
 ): void {
   const tell = (finding: IPasses.IFinding): void => passes.tell(
     placeFinding(staging, change, finding),
-  );
-  const unknown: readonly string[] = [...before, ...after].flatMap(
-    ({ body }) => {
-      const { id, rig } = staging.bodies[body]!;
-      return rig.mass === null ? [id] : [];
-    },
   );
   if (unknown.length > 0) {
     tell(
@@ -58,37 +53,32 @@ export function tellReplaced(
     );
     return;
   }
-  const [ended, begun] = [before, after].map((bodies) =>
-    sweepMasses(passes, staging, bodies),
-  ) as [ReturnType<typeof sweepMasses>, ReturnType<typeof sweepMasses>];
-  for (const swept of [ended, begun])
-    if (!swept.success) swept.errors.forEach(tell);
-  if (!ended.success || !begun.success) return;
-  const old: IMassState = joinMasses(ended.value, before);
-  const now: IMassState = joinMasses(begun.value, after);
-  const whole: AutoMoviePhysicsBodyParting.IMass = joinInertias(
-    ended.value.map(inertiaOf),
-  );
+  const actions: AutoMovieKinematicsTreeSweep.IAction[] = [];
+  const ended = sweepMassValues(passes, staging, before, "actionInertia", (one) => {
+    actions.push(one.action!);
+    return one.inertia!;
+  });
+  if (!ended.success) {
+    ended.errors.forEach(tell);
+    return;
+  }
+  if (after === null) return;
+  const whole: AutoMoviePhysicsBodyParting.IMass = joinInertias(ended.value);
 
-  const parted: ReturnType<typeof AutoMoviePhysicsBodyParting.part> = AutoMoviePhysicsBodyParting.part(
-    {
-      whole: {
-        ...whole,
-        linear: old.velocity,
-        angular: before[0]?.velocity?.angular ?? ZERO,
-      },
-      pieces: begun.value.map((one, index) => ({
-        ...inertiaOf(one),
-        origin: after[index]!.root.position,
-      })),
-    },
-  );
-  if (!parted.success) {
-    parted.errors.forEach(tell);
+  // The new bodies state their own movement, so only what they are made of is asked.
+  const compared: ReturnType<typeof AutoMoviePhysicsBodyParting.compare> =
+    AutoMoviePhysicsBodyParting.compare({
+      whole,
+      pieces: after.inertias.map(inertiaOf),
+    });
+  if (!compared.success) {
+    compared.errors.forEach(tell);
     return;
   }
 
   // Two speeds agree when what differs in one second is no more than an error of a place.
+  const old: IMassState = joinActions(actions);
+  const now: IMassState = joinActions(after.actions);
   const { distance, angle } = staging.staging.tolerance;
   const speed: number = AutoMovieGeometryVector3.distance(
     now.velocity,
@@ -127,14 +117,10 @@ export function tellReplaced(
 
 /** The mass of one body about its own centre as it turns with its root. */
 function inertiaOf(
-  { mass, centre, turning }: AutoMovieKinematicsTreeSweep.IMass,
+  { mass, centre, turning }: AutoMovieKinematicsTreeSweep.IInertia,
 ): AutoMoviePhysicsBodyParting.IMass {
-  const width: number = turning.length / 3;
-  // Three turns of the root in degrees stand behind its three shifts.
-  const read = (row: number, column: number): number => turning[row * width +
-    3 +
-    column]! /
-    AutoMovieGeometryMath.radians(1);
+  const degree: number = AutoMovieGeometryMath.radians(1);
+  const read = (row: number, column: number): number => turning[row * 3 + column]! / degree;
   return {
     mass,
     centre,
@@ -147,32 +133,4 @@ function inertiaOf(
       read(0, 1),
     ),
   };
-}
-
-/** Several masses as one that stands still in itself. */
-function joinInertias(
-  masses: readonly AutoMoviePhysicsBodyParting.IMass[],
-): AutoMoviePhysicsBodyParting.IMass {
-  const mass: number = masses.reduce((sum, one) => sum + one.mass, 0);
-  const centre: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-    masses.reduce(
-      (sum, one) =>
-        AutoMovieGeometryVector3.addScaled(sum, one.centre, one.mass),
-      ZERO,
-    ),
-    mass > 0 ? 1 / mass : 0,
-  );
-  const inertia: Float64Array = new Float64Array(6);
-  for (const one of masses) {
-    const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-      one.centre,
-      centre,
-    );
-    [y * y + z * z, z * z + x * x, x * x + y * y, -y * z, -z * x, -x * y].forEach(
-      (far, index): void => {
-        inertia[index]! += one.inertia[index]! + one.mass * far;
-      },
-    );
-  }
-  return { mass, centre, inertia };
 }

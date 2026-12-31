@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -29,8 +29,8 @@ import { shiftCarAnchor } from "./shiftCarAnchor";
 export function declareCarShell(
   l: ICarLayout,
   engine: boolean,
-  detail?: Detail.TMode,
-): ICarGroup & Pick<Detail.ISelection<CarDimension>, "drawings"> {
+  detail?: AutoMovieArchetypeDetail.TMode,
+): ICarGroup & Pick<AutoMovieArchetypeDetail.ISelection<CarDimension>, "drawings"> {
   const { half, floor, belt, top, at, z, arch } = l;
   const { sheet, bonnet, pillar } = l.build;
   const body = l.looks.body;
@@ -115,7 +115,7 @@ export function declareCarShell(
       // Shuts the cabin off from the wings above the wheelhouses.
       id: "cowl",
       size: [
-        difference(l.d.width, 2 * sheet.skin),
+        difference(l.d.width, scaled<never>(2, sheet.skin)),
         difference(belt, arch.crown),
         sheet.liner,
       ],
@@ -137,7 +137,7 @@ export function declareCarShell(
     },
   ]);
   const motor = l.build.engine;
-  const free = sheet.bumper + motor.gap;
+  const free = sum<never>(sheet.bumper, motor.gap);
   const rise = scaled(motor.height, difference(lead, floor));
   const roofLine = (anchor: Bind<IAutoMovieModelAnchor>, back: Bind<number>) =>
     shiftCarAnchor(anchor, { y: roofHeight, z: back });
@@ -158,7 +158,7 @@ export function declareCarShell(
           width: l.d.width,
           thickness: sheet.roof,
           from: roofLine(at.back, 0),
-          to: roofLine(at.firewall, -pillar.lean),
+          to: roofLine(at.firewall, scaled<never>(-1, pillar.lean)),
           lies: "above",
         },
         ...body,
@@ -186,8 +186,8 @@ export function declareCarShell(
                 points: across(scaled(motor.width, arch.inside.front), [
                   nose(floor, free),
                   nose(sum(floor, rise), free),
-                  shiftCarAnchor(at.firewall, { z: sheet.liner + motor.gap }),
-                  shiftCarAnchor(at.firewall, { y: rise, z: sheet.liner + motor.gap }),
+                  shiftCarAnchor(at.firewall, { z: sum<never>(sheet.liner, motor.gap) }),
+                  shiftCarAnchor(at.firewall, { y: rise, z: sum<never>(sheet.liner, motor.gap) }),
                 ]),
               },
               ...l.looks.engine,
@@ -212,11 +212,11 @@ export function declareCarShell(
         id: "windscreen",
         shape: {
           type: "convex",
-          points: across(difference(half, pillar.inset + pillar.radius), [
+          points: across(difference(half, sum<never>(pillar.inset, pillar.radius)), [
             cowl,
-            shiftCarAnchor(cowl, { z: -sheet.pane }),
-            roofLine(at.firewall, -pillar.lean),
-            roofLine(at.firewall, -pillar.lean - sheet.pane),
+            shiftCarAnchor(cowl, { z: scaled<never>(-1, sheet.pane) }),
+            roofLine(at.firewall, scaled<never>(-1, pillar.lean)),
+            roofLine(at.firewall, difference<never>(scaled<never>(-1, pillar.lean), sheet.pane)),
           ]),
         },
         ...l.looks.glass,
@@ -252,7 +252,7 @@ export function declareCarShell(
         id: "perchEdge",
         at: face(sum(lead, bonnet.lid)),
         rides: "bonnet",
-        width: difference(l.d.width, 2 * bonnet.inset),
+        width: difference(l.d.width, scaled<never>(2, bonnet.inset)),
         depth: bonnet.perch,
       }),
       {
@@ -292,7 +292,7 @@ function across(
 function pillars(l: ICarLayout): Bind<IBarRow>[] {
   const { pillar, sheet } = l.build;
   const ends = [
-    ["front", l.at.firewall, -pillar.lean],
+    ["front", l.at.firewall, scaled<never>(-1, pillar.lean)],
     ["rear", l.at.back, 0],
   ] as const;
   const inside = difference(l.half, pillar.inset);
@@ -319,20 +319,20 @@ function pillars(l: ICarLayout): Bind<IBarRow>[] {
 /** Wrap the nose into the wings while keeping the rear face against the shell. */
 function bumper(half: Bind<number>, height: Bind<number>, depth: number) {
   const section = (level: number, reach: number) => {
-    const front: number = depth * reach;
-    const rear: number = -depth / 2;
-    return Sketch.section<CarDimension>(scaled(level, height), [
+    const front = scaled<never>(depth, reach);
+    const rear = scaled<never>(0.5, scaled<never>(-1, depth));
+    return AutoMovieArchetypeSketch.section<CarDimension>(scaled(level, height), [
       { point: [scaled(-1, half), rear], corner: true },
       { point: [half, rear], corner: true },
       { point: [half, 0], corner: true },
-      { point: [scaled(0.9, half), 0.66 * front] },
+      { point: [scaled(0.9, half), scaled<never>(0.66, front)] },
       { point: [scaled(0.72, half), front], corner: true },
       { point: [scaled(-0.72, half), front], corner: true },
-      { point: [scaled(-0.9, half), 0.66 * front] },
+      { point: [scaled(-0.9, half), scaled<never>(0.66, front)] },
       { point: [scaled(-1, half), 0], corner: true },
     ]);
   };
-  return Sketch.loft([
+  return AutoMovieArchetypeSketch.loft([
     section(-0.5, 0.24),
     section(0, 0.42),
     section(0.5, 0.5),

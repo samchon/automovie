@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
+import type { AutoMovieArchetypeStageSling } from "../models/props/equipment/AutoMovieArchetypeStageSling";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageSling } from "./declareStageSling";
 import { drawLongImplement } from "./drawLongImplement";
@@ -13,6 +13,6 @@ export function createStageSlingArchetype(
   AutoMovieArchetypeStageSling.Affordance,
   LongImplementDrawDimension
 > {
-  const { colors: _colors, ...sizes } = params;
+  const { colors: _colors, matter: _matter, ...sizes } = params;
   return declareStageSling(params, drawLongImplement("sling", sizes, seed));
 }

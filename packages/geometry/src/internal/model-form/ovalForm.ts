@@ -11,6 +11,7 @@ import {
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { facing } from "../rigid-transforms/transform/facing";
+import { rotateVector } from "../rotation/quaternion";
 import { add, length, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
@@ -58,25 +59,33 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
     if (depth) points.push({ x: 0, y: sign * (span / 2 + depth), z: 0 });
   }
   const frame = facing(scale(add(a, b), 0.5), direction, { x: 1, y: 0, z: 0 });
+  const shift = shape.middle && rotateVector(frame.rotation, {
+    x: shape.middle[0], y: 0, z: shape.middle[1],
+  });
+  const translation = shift ? add(frame.translation, shift) : frame.translation;
+  // Adding the local offset to an extreme placement can overflow.
+  if (shift && (Math.abs(translation.x) === Infinity || Math.abs(translation.y) === Infinity ||
+      Math.abs(translation.z) === Infinity))
+    throw new RangeError("The shifted oval centre is outside the coordinate range.");
   const form: IModelForm = {
     ...convexForm(points),
     // Facets that nobody stated only draw the round bar.
     ...((shape.sides ?? shape.latitudes) === undefined &&
       ovalMatter(across, along, span, [depths[0]!, depths[1]!])),
-    frame,
+    frame: shift ? { ...frame, translation } : frame,
   };
   if (depths.some(Boolean)) return form;
   const placed: IAutoMovieVector3[] = points.map(
     preparePoint({
-      position: frame.translation,
+      position: translation,
       rotation: frame.rotation,
     }),
   );
   return {
     ...form,
     ends: [
-      { centre: a, points: placed.slice(0, sides) },
-      { centre: b, points: placed.slice(sides) },
+      { centre: shift ? add(a, shift) : a, points: placed.slice(0, sides) },
+      { centre: shift ? add(b, shift) : b, points: placed.slice(sides) },
     ],
   };
 }

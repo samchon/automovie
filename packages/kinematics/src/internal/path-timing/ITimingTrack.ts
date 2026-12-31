@@ -21,6 +21,12 @@ export interface ITimingTrack {
   /** Squared slope at the begin of each piece. Empty for a number. */
   readonly squares: Float64Array;
 
+  /**
+   * For each piece of a curve whose slope keeps one line, the local parameters inside it at
+   * which the way turns back, rising. The speed has a kink there. Absent for other pieces.
+   */
+  readonly turns?: readonly (readonly number[] | undefined)[];
+
   /** Greatest speed, or infinity. */
   readonly speed: number;
 

@@ -7,6 +7,9 @@ import * as THREE from "three";
 
 import { AutoMovieRenderInspection } from "../../index";
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
+import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
+import { createFilmProductionCollisionCache } from "../production-admission/createFilmProductionCollisionCache";
+import { createCollisionPrismGeometry } from "../test/render/createCollisionPrismGeometry";
 import { createCollisionShellGeometry } from "../test/render/createCollisionShellGeometry";
 
 import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
@@ -398,6 +401,70 @@ test("confirms an edge crossing within its triangle budget and defers it when th
       .map((row) => [...row.paths ?? []].sort()),
     [["thick", "thin"]],
   );
+});
+
+test("tells drawn bodies that fill the same room, and clears bodies that touch", async (): Promise<void> => {
+  // Each bar has the bounds of the whole box. Equal bars share room without an edge going in.
+  // In the whole box the diagonal of the slanted face runs through its centre.
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await AutoMoviePhysicsPhysicalGeometry.prepare();
+  const lower: THREE.BufferGeometry = createCollisionPrismGeometry(0, 2);
+  const upper: THREE.BufferGeometry = createCollisionPrismGeometry(0, 2, "above");
+  const around: THREE.BufferGeometry = new THREE.BufferGeometry().copy(
+    new THREE.BoxGeometry(2, 1, 1).translate(1, 0.5, 0.5),
+  );
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  const observe = (
+    other: THREE.BufferGeometry,
+    shift: number,
+    cache?: IFilmProductionCollisionCache,
+  ): readonly (readonly [string, readonly string[]])[] => {
+    const root: THREE.Scene = new THREE.Scene();
+    for (const [name, mesh] of [
+      ["one", new THREE.Mesh(lower, material)],
+      ["other", new THREE.Mesh(other, material)],
+    ] as const) {
+      mesh.name = name;
+      mesh.position.x = name === "one" ? 0 : shift;
+      root.add(mesh);
+    }
+    root.updateMatrixWorld(true);
+    const { findings, coverage } = observePlacedSceneCollisions({
+      time: { filmTime: 0 },
+      layers: [{ id: "main", root, localSeconds: 0, required: true }],
+      geometry,
+      limits: { comparisons: null, posedVertices: null, surfaceTriangles: null, sweptCells: null },
+    }, undefined, undefined, cache);
+    // Only the frame was supplied. Both paths must disclose the missing motion cells.
+    assert.deepEqual(
+      coverage.map((row) => [
+        row.basis, row.required, row.success ? "checked" : row.type, row.success ? undefined : row.code,
+      ]),
+      [
+        [undefined, true, "checked", undefined],
+        ...(findings.length ? [["static", true, "checked", undefined]] : []),
+        ["swept", false, "unsupported", "no-certified-motion-cells"],
+      ],
+    );
+    return findings.map(({ code, paths }) => [code, [...paths].sort()]);
+  };
+  try {
+    for (const [name, other, shift, shared] of [
+      ["equal bodies in one place", lower, 0, true],
+      ["bodies that overlap along their axis", lower, 1, true],
+      ["a bar with a diagonal through the centre of the box", around, 0, true],
+      ["bodies that touch along a slanted side", upper, 0, false],
+      ["bodies end to end", lower, 2, false],
+      ["bodies apart", lower, 2.5, false],
+    ] as const) {
+      const expected = shared ? [["scene-penetration", ["one", "other"]]] : [];
+      assert.deepEqual(observe(other, shift), expected, name);
+      // The world that a film mount keeps judges alike.
+      assert.deepEqual(observe(other, shift, createFilmProductionCollisionCache()), expected, name);
+    }
+  } finally {
+    for (const disposable of [lower, upper, around, material]) disposable.dispose();
+  }
 });
 
 test("leaves pairs beyond the time not checked and never calls them clear", async (): Promise<void> => {

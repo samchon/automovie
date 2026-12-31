@@ -1,8 +1,11 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieTolerance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { ISlipRun } from "./ISlipRun";
+import type { SlipBend } from "./SlipBend";
+import { boundSlipBend } from "./boundSlipBend";
 import { findSlipRuns } from "./findSlipRuns";
 import { readContactForces } from "./readContactForces";
 import { traceContactSlides } from "./traceContactSlides";
@@ -37,12 +40,61 @@ describe("Times in which a contact slides", (): void => {
   test("what goes on by no more than both ends may err is no slip", (): void => {
     assert.deepEqual(find(() => 0.0009), []);
     assert.equal(find(() => 0.0011).length, 1);
-    assert.deepEqual(find((second) => 0.01 * Math.sin(10 * Math.PI * second), [0, 0.5, 1, 1.5, 2]), []);
+    assert.deepEqual(find((second) => 0.01 * AutoMovieGeometryMath.sin(10 * Math.PI * second), [0, 0.5, 1, 1.5, 2]), []);
   });
 
   test("an instant has none, and a slip that nobody can read has no answer", (): void => {
     assert.deepEqual(find(() => 1, [1, 1]), []);
     assert.equal(findSlipRuns(() => null, [0, 2], TOLERANCE), null);
+  });
+});
+
+describe("A slip with a bound of its third rate", (): void => {
+  const [WHOLE, HUMPS]: readonly [number, number] = [2, 8];
+  const TURN: number = (2 * Math.PI * HUMPS) / WHOLE;
+  /** It rests for an instant at the begin, at the end and at each quarter of a second, and slides 12.5 mm between two of them. */
+  const HIGH: number = 0.05;
+  const third: number = HIGH * TURN ** 3;
+
+  /** Search the humps with a bound, and count what was read and what stayed open. */
+  const search = (bend?: SlipBend, speed = (second: number): number => HIGH * (1 - Math.cos(TURN * second))) => {
+    let [reads, open]: [number, number] = [0, 0];
+    const runs = findSlipRuns((_, second) => {
+      ++reads;
+      return { x: speed(second), y: 0, z: 0 };
+    }, [0, WHOLE], TOLERANCE, bend, () => { ++open; });
+    assert.ok(runs !== null);
+    return { runs, reads, open };
+  };
+
+  test.each<readonly [string, SlipBend]>([
+    ["whole time", () => third],
+    ["parts of half a second alone", (_, { start, end }) => (end - start > 0.5 ? Infinity : third)],
+  ])("what slides between the places that are read is found by a bound over the %s", (_, bend) => {
+    const { runs, open } = search(bend);
+    assert.equal(open, 0);
+    assert.equal(runs.length, HUMPS);
+    // It counts as a rest while it is slower than the tolerance over the whole time.
+    const rest: number = Math.acos(1 - TOLERANCE.distance / WHOLE / HIGH) / TURN;
+    for (const [hump, { from, to }] of runs.entries()) {
+      assert.ok(Math.abs(from - ((hump * WHOLE) / HUMPS + rest)) <= TOLERANCE.time, `hump ${hump} from ${from} s`);
+      assert.ok(Math.abs(to - (((hump + 1) * WHOLE) / HUMPS - rest)) <= TOLERANCE.time, `hump ${hump} to ${to} s`);
+    }
+  });
+
+  test("without a bound its rest is told as open, and with one a rest is proved from three readings", (): void => {
+    assert.deepEqual(search(() => null), { runs: [], reads: 3, open: 1 });
+    assert.deepEqual(search(() => 0, () => 0.0002), { runs: [], reads: 3, open: 0 });
+  });
+
+  test("two frames that shift by cubics give a quadratic slip, and a frame that turns stays below its bound", (): void => {
+    const shifts = { place: Float64Array.of(3, 2, 5, 6, 0), turn: Float64Array.of(1, 0, 0, 0, 0) };
+    assert.equal(boundSlipBend(shifts, shifts, 0.4, 3), 0);
+    // A point on an arm that turns evenly has a velocity that turns along, so its third rate is `arm rate^4`.
+    const [arm, rate]: readonly [number, number] = [0.4, 1.7];
+    const turns = { place: new Float64Array(5), turn: Float64Array.from({ length: 5 }, (_, order) => rate ** order) };
+    const stands = { place: new Float64Array(5), turn: Float64Array.of(1, 0, 0, 0, 0) };
+    assert.ok(boundSlipBend(turns, stands, arm, arm) >= arm * rate ** 4);
   });
 });
 

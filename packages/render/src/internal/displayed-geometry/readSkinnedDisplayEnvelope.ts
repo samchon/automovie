@@ -9,18 +9,20 @@ import { finiteAffine } from "./finiteAffine";
 /**
  * Project the stock skin's owned conservative sphere by each world affine
  * row. A skin whose sphere is infinite answers with its exact box, because a pair
- * of bodies is sought by finite boxes.
+ * of bodies is sought by finite boxes. It is `"undecided"` where that box holds a
+ * vertex that the engine may blend to another place.
  */
 export function readSkinnedDisplayEnvelope(
   mesh: PosedSkinnedMesh,
   admitExact: () => boolean,
-): IAutoMovieSubjectBox | "budget" | null {
+): IAutoMovieSubjectBox | "budget" | "undecided" | null {
   if (!finiteAffine(mesh.matrixWorld)) return null;
   try {
     const sphere: THREE.Sphere | null = mesh.readBoundingSphere(admitExact);
     if (sphere === null) return "budget";
     if (sphere.radius === Infinity) {
       if (!admitExact()) return "budget";
+      if (!mesh.decides("body")) return "undecided";
       mesh.computeBoundingBox();
       const { min, max } = mesh.boundingBox.clone().applyMatrix4(
         mesh.matrixWorld,

@@ -1,4 +1,7 @@
-import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import type { AutoMovieArchetypeTransitBus } from "../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
 
 /** Derives the places that several parts of a bus share from its build and its colors. */
@@ -9,18 +12,18 @@ export function planTransitBus(
   const { axle, tyre, housing } = build;
   return {
     ...build,
-    half: 0.5 * build.width,
-    end: 0.5 * build.length,
-    top: build.floor + build.ceiling,
-    archTop: 2 * tyre.radius + housing.over,
-    rear: axle.front - axle.wheelbase,
+    half: scaled<never>(0.5, build.width),
+    end: scaled<never>(0.5, build.length),
+    top: sum<never>(build.floor, build.ceiling),
+    archTop: sum<never>(scaled<never>(2, tyre.radius), housing.over),
+    rear: difference<never>(axle.front, axle.wheelbase),
     arch: {
-      front: tyre.radius + housing.front.along,
-      rear: tyre.radius + housing.rear.along,
+      front: sum<never>(tyre.radius, housing.front.along),
+      rear: sum<never>(tyre.radius, housing.rear.along),
     },
     well: {
-      front: tyre.width + housing.front.across,
-      rear: tyre.width + housing.rear.across,
+      front: sum<never>(tyre.width, housing.front.across),
+      rear: sum<never>(tyre.width, housing.rear.across),
     },
     body: { color: colors.body },
     dark: { color: colors.dark },

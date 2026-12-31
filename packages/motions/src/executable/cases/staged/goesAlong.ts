@@ -4,6 +4,7 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { walkSteps } from "../../../internal/test/walkSteps";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
+import { inTurn } from "./inTurn";
 
 /**
  * A person who stands walks some steps of the scene and stands again, whatever the hands do
@@ -15,7 +16,7 @@ import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoM
  */
 export function goesAlong({ person = "a", id, from, seconds, carries = [], ...way }: goesAlong.IWalk): IAutoMovieStagingGroup {
   return AutoMovieMotionWalk.walk({
-    id, location: here(), from, stood: STAGE_START, body: person, by: "scene", steps: stepsOf({ ...way, seconds }), seconds,
+    id, location: here(), from, stood: STAGE_START, body: person, by: "scene", ...inTurn(stepsOf({ ...way, seconds })), seconds,
     loads: walkSteps.LOAD, shared: walkSteps.SHARED, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: null, carries,
   });
 }
@@ -77,7 +78,7 @@ export namespace goesAlong {
 }
 
 /** The footfalls of the way, the last one beside the one before. */
-function stepsOf({ way: { x = 0, z = 0 } = { z: 1 }, course = (metres) => ({ x: metres * x, z: metres * z }), step, steps, seconds, paces, first = "right" }: Omit<goesAlong.IWalk, "person" | "id" | "from" | "carries">): readonly AutoMovieMotionWalk.IStep[] {
+function stepsOf({ way: { x = 0, z = 0 } = { z: 1 }, course = (metres) => ({ x: metres * x, z: metres * z }), step, steps, seconds, paces, first = "right" }: Omit<goesAlong.IWalk, "person" | "id" | "from" | "carries">): readonly Omit<AutoMovieMotionWalk.IStep, "until">[] {
   return Array.from({ length: steps }, (_, index) => ({
     ...course(Math.min(index + 1, steps - 1) * step), side: (index % 2 === 0) === (first === "left") ? "left" : "right", seconds: paces?.[index] ?? seconds,
   }));

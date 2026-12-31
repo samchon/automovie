@@ -31,6 +31,7 @@ import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { stageCord } from "../internal/test/stageCord";
 import { stageSixLegged } from "../internal/test/stageSixLegged";
+import { AutoMovieKinematicsMomentTimes } from "./AutoMovieKinematicsMomentTimes";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 const at = (id: string, offset?: number): IAutoMovieInstantReference => ({ type: "instant", id, ...(offset === undefined ? {} : { offset }) });
@@ -57,6 +58,31 @@ function near(actual: readonly number[], expected: readonly number[], error: num
 }
 
 describe("Reading of a staging", (): void => {
+  test.each([4, 8])("only opted-in zero durations fix the time of %i moments", (count) => {
+    const terms = [{ value: 0.3 }, { value: -0.3 }];
+    const zero = { type: "sum", terms } as const;
+    const statements = Array.from({ length: count }, (_, i): IAutoMovieStagingStatement => ({
+      type: "instant", id: "wish" + i,
+      bounds: [{
+        after: at("start"), least: 0,
+        prefers: i % 4 === 0 ? 0 : i % 4 === 3 ? { type: "sum", terms: [{ value: 0.3 }] } : zero,
+        exactZero: i % 4 !== 2,
+      }],
+    }));
+    const read = acceptStaged(readStaged({
+      ...PERSON_LIFTS_STAGING, statements: [START, ...statements], end: at("wish" + (count - 1)),
+    }));
+    const found = read.durations.filter(({ statement }) => statement?.path[0]?.startsWith("wish"));
+    assert.equal(found.length, count);
+    for (const [i, duration] of found.entries()) {
+      const exact = i % 4 < 2;
+      assert.equal(duration.least, 0);
+      assert.equal(duration.most, exact ? 0 : Infinity);
+      assert.equal(duration.prefers, exact ? null : i % 4 === 3 ? 0.3 : 0);
+    }
+    assert.deepEqual(terms, [{ value: 0.3 }, { value: -0.3 }]);
+  });
+
   const stagings: readonly IAutoMovieStaging[] = [PERSON_LIFTS_STAGING, HORSE_TROTS_STAGING, EXCAVATOR_DIGS_STAGING];
 
   test("three stagings of unlike rigs are read without a name left", (): void => {
@@ -113,6 +139,7 @@ describe("Reading of a staging", (): void => {
     const reasons: readonly string[] = refuseStaged(readStaged({ ...EXCAVATOR_DIGS_STAGING, statements })).map((error) => error.reason);
     assert.equal(reasons.length, 3);
     assert.match(reasons[0] ?? "", /no-site/);
+    assert.match(reasons[1] ?? "", /no-site/);
     assert.match(reasons[2] ?? "", /nobody/);
   });
 
@@ -142,6 +169,8 @@ describe("Reading of a staging", (): void => {
     const swept = AutoMovieKinematicsTreeSweep.sweep({ rig, pose: { body: index, root: start.place, values: start.values, velocity: null, rates: null }, want: {} });
     assert.ok(swept.success);
     near([...swept.value.frames.subarray(7 * link, 7 * link + 3)], [1, 2, 3], 1e-12);
+    const rotation = swept.value.frames.subarray(7 * link + 3, 7 * link + 7);
+    near([rotation[0]!, Math.abs(rotation[1]!), rotation[2]!, rotation[3]!], [0, 1, 0, 0], 1e-12);
     assert.notDeepEqual(start.place, begin({ place: at, values }).bodies[index]!.start!.place);
     assert.ok(refuseStaged(readStaged({
       ...staging,
@@ -392,7 +421,10 @@ describe("Reading of a staging", (): void => {
       type: "goal", id: "follows", when: { type: "moment", at: at("start") },
       aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-2" }, in: { type: "delayed", frame: { type: "body", body: "walker", frame: "hub" }, seconds } },
     }]));
-    const errors = refuseStaged(read(-0.5));
+    const refused = read(-0.5);
+    const errors = refuseStaged(refused);
+    assert.ok(refused.value);
+    assert.deepEqual(refused.value.statements.at(-1)!.frames, acceptStaged(read(0)).statements.at(-1)!.frames);
     assert.deepEqual(errors.map(({ kind, segments }) => [kind, segments.at(-1)]), [["range", "seconds"]]);
     const [frame] = acceptStaged(read(0.5)).statements.at(-1)!.frames.filter((one) => one.type === "derived");
     assert.ok(frame?.rule.type === "delayed" && frame.rule.seconds === 0.5 && frame.of[0]?.type === "fixed");
@@ -607,6 +639,11 @@ describe("Reading of a staging", (): void => {
       return statement.aim.tolerance?.distance ?? NaN;
     };
     assert.ok(errorOf(0.01) > 0 && Math.abs(errorOf(0.02) - 2 * errorOf(0.01)) < 1e-12);
+    // The hip is 0.4 m from the hub. The two segments incline by -20 and 50 degrees.
+    const angle = Math.PI / 180;
+    const radial = 0.4 + 0.5 * Math.cos(20 * angle) + 0.6 * Math.cos(50 * angle);
+    const drop = 0.6 * Math.sin(50 * angle) - 0.5 * Math.sin(20 * angle);
+    near([errorOf(0.01)], [0.01 * Math.sqrt(radial * radial + drop * drop)], 1e-12);
     assert.ok(refuseStaged(read(0)).some(({ segments }) => segments.includes("tolerance")));
   });
 
@@ -670,6 +707,7 @@ describe("Reading of a staging", (): void => {
       statements: PERSON_LIFTS_STAGING.statements.filter(({ id }) => id === "start" || id.endsWith("stands")),
     }));
     assert.ok(read.durations.every(({ least }) => least <= 0));
+    assert.ok(read.durations.some(({ from, to, least }) => from === 0 && to === 1 && least === 0));
   });
 
   test("wishes without a rank follow the text", (): void => {
@@ -1275,5 +1313,45 @@ describe("Reading of a staging", (): void => {
       }],
     });
     assert.deepEqual(refuseStaged(missing).map(({ kind }) => kind), ["reference"]);
+  });
+
+  test("an environment state set resolves its instant, shifts with it, and rejects empty targets", (): void => {
+    const build = (cueSecond: number): IAutoMovieStaging => stageSixLegged([
+      START,
+      { type: "instant", id: "cue", at: { type: "second", second: cueSecond } },
+      { type: "set", id: "switch", occurrence: ["room", "table"], axis: "layout", to: "cleared", at: at("cue") },
+    ]);
+    const solveAt = (cueSecond: number): { readonly from: number; readonly to: number; readonly second: number } => {
+      const resolved = acceptStaged(readStaged(build(cueSecond)));
+      const found = resolved.statements.find(({ statement }) => statement.type === "set")!;
+      assert.ok(found !== undefined);
+      assert.equal(found.from, found.to);
+      assert.equal(found.bodies.length, 0);
+      const schedule = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+        moments: resolved.moments,
+        durations: resolved.durations,
+        tolerance: resolved.staging.tolerance.time,
+        events: [],
+        wanted: [],
+        cuts: [],
+      }));
+      return { from: found.from, to: found.to, second: schedule.seconds[found.from]! };
+    };
+    const first = solveAt(0.6);
+    const shifted = solveAt(1.0);
+    assert.equal(first.second, 0.6);
+    assert.equal(shifted.second, 1.0);
+    assert.ok(Math.abs((shifted.second - first.second) - 0.4) < 1e-12);
+
+    const invalid = readStaged(stageSixLegged([
+      START,
+      { type: "set", id: "emptyAxis", occurrence: ["room"], axis: "", to: "cleared", at: at("start") },
+      { type: "set", id: "emptyTo", occurrence: ["room"], axis: "layout", to: "", at: at("start") },
+      { type: "set", id: "emptyPath", occurrence: [""], axis: "layout", to: "cleared", at: at("start") },
+    ]));
+    assert.deepEqual(
+      refuseStaged(invalid).map(({ kind, segments }) => [kind, segments.slice(2).join(".")]),
+      [["missing", "axis"], ["missing", "to"], ["missing", "occurrence"]],
+    );
   });
 });

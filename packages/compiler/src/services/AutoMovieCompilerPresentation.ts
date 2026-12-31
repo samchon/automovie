@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsStagedNaming } from "@automovie/kinematics";
 
+import { prepareCompilerCrossingRoute } from "../internal/session/part-model/prepareCompilerCrossingRoute";
+
 /** Tell what a finished film or a staged sample shows, without a compiler session. */
 export namespace AutoMovieCompilerPresentation {
   export type IPlaceProps = AutoMovieFilmPresentation.IPlaceProps;
@@ -15,6 +17,10 @@ export namespace AutoMovieCompilerPresentation {
   export type IGap = AutoMovieFilmPresentation.IGap;
   export type IEntryProps = AutoMovieFilmPresentation.IEntryProps;
   export type IBody = AutoMovieKinematicsStagedNaming.IBody;
+  export type ICrossingRouteProps = prepareCompilerCrossingRoute.IProps;
+  export type ICrossingRouteHandle = prepareCompilerCrossingRoute.IHandle;
+  export type ICrossingRequest = prepareCompilerCrossingRoute.ICrossRequest;
+  export type ICrossingResult = prepareCompilerCrossingRoute.ICrossResult;
 
   /**
    * Find the decoded frames and the entry of the edit at a second or an interval of a
@@ -57,5 +63,16 @@ export namespace AutoMovieCompilerPresentation {
     staged: IAutoMovieFilmView.IStaged,
   ): Readonly<Record<string, IBody | null>> {
     return AutoMovieKinematicsStagedNaming.bodies(staged);
+  }
+
+  /**
+   * Prepare a crossing-route evaluator that binds only demanded openings, delegates
+   * continuous verdict evaluation to Kinematics, and forwards verdicts and ordered
+   * findings to Film (`#8813`).
+   */
+  export function prepareCrossingRoute(
+    props: ICrossingRouteProps,
+  ): ICrossingRouteHandle {
+    return prepareCompilerCrossingRoute(props);
   }
 }

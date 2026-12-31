@@ -1,4 +1,6 @@
-import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeMagazine } from "../models/weapons/AutoMovieArchetypeMagazine";
 import { MAGAZINE_ROUNDS } from "./MAGAZINE_ROUNDS";
 
 /**
@@ -22,6 +24,6 @@ export const MAGAZINE_ROUND = {
 } as const satisfies Readonly<
   Record<
     AutoMovieArchetypeMagazine.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeMagazine.Dimension, number>>>
+    Readonly<Partial<Record<AutoMovieArchetypeMagazine.Dimension, IAutoMovieModelDeclaration.IExpression<never>>>>
   >
 >;

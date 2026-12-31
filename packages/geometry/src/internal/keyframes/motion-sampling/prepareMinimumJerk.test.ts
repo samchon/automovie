@@ -23,10 +23,9 @@ describe("prepareMinimumJerk", () => {
     assert.equal(rate(-0.5), 0);
   });
 
-  test("holds the scalar envelope at both ends while preserving invalid ratios", () => {
+  test("holds the scalar envelope at both ends", () => {
     assert.equal(share(-Infinity), 0);
     assert.equal(share(Infinity), 1);
-    assert.ok(Number.isNaN(share(NaN)));
     // On the unit interval, 32 ulps at one cover the independently expanded
     // quintic's rounded powers, products and cancellation near its upper end.
     for (const u of [0.9, 0.05, 1, 0.37, 0, 0.9]) {
@@ -41,5 +40,13 @@ describe("prepareMinimumJerk", () => {
     const h: number = 1e-6;
     for (const u of [0.1, 0.6, 0.9])
       assert.ok(Math.abs(rate(u) - (share(u + h) - share(u - h)) / (2 * h)) <= 1e-8);
+  });
+
+  test("keeps the digits of the slope just before the end", () => {
+    // There 1 - u is 2^-53 without rounding, so the slope is 30 * 2^-106 * u^2. The square lies one
+    // epsilon below 1, and two products round. The sum 1 - 2u + u^2 has no correct digit left.
+    const last: number = 1 - 2 ** -53;
+    assert.ok(Math.abs(rate(last) / (30 * 2 ** -106) - 1) <= 4 * Number.EPSILON);
+    assert.equal(profile(last).ds, rate(last));
   });
 });

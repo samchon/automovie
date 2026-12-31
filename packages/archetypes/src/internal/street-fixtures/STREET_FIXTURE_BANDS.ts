@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 import { noted } from "../authored-measures/noted";
 import { FIRE_HYDRANT_BORES } from "./FIRE_HYDRANT_BORES";
 import { STREET_FIXTURE_BOLLARD } from "./STREET_FIXTURE_BOLLARD";

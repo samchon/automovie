@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigLink,
@@ -46,12 +47,15 @@ export function readRigRelations(
       pieces.set(solid.id, { name: solid.id, link, solids: [solid], drawn });
 
   return relations.map((relation, index): IRelationAsk => {
-    const { id, tolerance } = relation;
+    const { id } = relation;
+    const tolerance: number = relation.type === "inside"
+      ? relation.tolerance
+      : relation.tolerance ?? AutoMovieGeometryRigReadingOperations.PLACEMENT_ACCURACY;
     const at: readonly (string | number)[] = ["relations", index];
     /** What keeps this relation from being asked. */
     const lacks: string[] = [];
     const untested = (missing: string): IRelationAsk => ({ id, tolerance, pairs: [], missing });
-    if (!(tolerance > 0) || tolerance === Infinity) {
+    if (tolerance <= 0 || tolerance === Infinity) {
       lacks.push("A length above 0 by which it may be missed.");
       errors.push(refuseAsking([...at, "tolerance"], {
         kind: "range", value: tolerance, expected: "A length above 0",
@@ -70,7 +74,7 @@ export function readRigRelations(
       const b: IRelationPiece = { name: relation.on, link: measure.b, solids: [], drawn: 0 };
       return { id, tolerance, pairs: [{ type: "measured", a, b, gap: 0, drawn: 0, measure }], missing: null };
     }
-    if (relation.gap - relation.gap !== 0) {
+    if (Math.abs(relation.gap) === Infinity) {
       lacks.push("A gap that a distance can have.");
       errors.push(refuseAsking([...at, "gap"], {
         kind: "range", value: relation.gap, expected: "A finite length",
@@ -87,8 +91,21 @@ export function readRigRelations(
     ) => solids.length === 0);
     if (bare !== undefined)
       return untested(`The solids of link "${bare.name}".`);
-    if (relation.type === "apart")
-      return { id, tolerance, pairs: first!.flatMap((a) => second!.map((b) => pairOf("apart", a, b, relation.gap))), missing: null };
+    if (relation.type === "apart") {
+      const seenPairs: Set<string> = new Set();
+      const pairs: IRelationPair[] = [];
+      for (const a of first!) {
+        for (const b of second!) {
+          if (a.name === b.name) continue;
+          const pairKey: string =
+            a.name < b.name ? `${a.name}\0${b.name}` : `${b.name}\0${a.name}`;
+          if (seenPairs.has(pairKey)) continue;
+          seenPairs.add(pairKey);
+          pairs.push(pairOf("apart", a, b, relation.gap));
+        }
+      }
+      return { id, tolerance, pairs, missing: null };
+    }
     // Solids of one link hold the group together, so they are one room.
     if (new Set(second!.map(({ link }) => link)).size > 1)
       return untested(`A room whose walls stand on more than one link, as in "${id}".`);

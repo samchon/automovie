@@ -10,12 +10,50 @@ import { read } from "../read";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { atMoment } from "./atMoment";
 import { createReachRig } from "./createReachRig";
+import { createRowRig } from "./createRowRig";
 import { createTrialReader } from "./createTrialReader";
 import { goalOnPlace } from "./goalOnPlace";
 import { momentAt } from "./momentAt";
 import { onBody } from "./onBody";
 import { placeBody } from "./placeBody";
 import { within } from "./within";
+
+test.each([0, 1, 2, 8, 16])("trial declarations read %i hinge names once in link order", (count) => {
+  const names = Array.from({ length: count }, (_, i) => "joint/" + i);
+  const reads: number[] = [];
+  const hinges = names.map((id) => id);
+  for (const [i, id] of names.entries())
+    Object.defineProperty(hinges, i, { get() { reads.push(i); return id; } });
+  const rig = createRowRig("arm", hinges, { speed: 4 });
+  const links = ["root", ...names.map((id) => id + "Link")];
+  assert.deepEqual(rig.links.map(({ id }) => id), links);
+  assert.deepEqual(rig.joints!.map(({ id, parent, child }) => [id, parent, child]),
+    names.map((id, i) => [id, links[i], links[i + 1]]));
+  assert.deepEqual(reads, names.map((_, i) => i));
+});
+
+test.each([8, 16])("trial declarations own both joint rotations for %i independent arms", (count) => {
+  const arms = Array.from({ length: count }, (_, i) => createReachRig(String(i), ["x", "y"], 0.3, 30));
+  const rotations = arms.flatMap((arm) => arm.joints!.map(({ frame }) => frame.rotation));
+  for (const rotation of rotations) assert.deepEqual(rotation, { x: 0, y: 0, z: 0, w: 1 });
+  assert.equal(new Set(rotations).size, 2 * count);
+  for (const arm of arms) {
+    assert.deepEqual(arm.joints!.map(({ frame }) => frame.position), [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0.3 }]);
+    assert.deepEqual(arm.links.map(({ id }) => id), ["root", "h0Link", "h1Link"]);
+  }
+});
+
+test.each([8, 16])("trial declarations own the starting poses of %i independent arms", (count) => {
+  const starts = Array.from({ length: count }, () => stage(0.3).bodies[0]!.start!);
+  const places = starts.map((start) => start.place);
+  for (const place of places)
+    assert.deepEqual(place, { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+  assert.equal(new Set(places).size, count);
+  const original = stage(0.3);
+  const changed = stage(0.1);
+  assert.notDeepEqual(original.statements, changed.statements);
+  assert.deepEqual(original.bodies, changed.bodies);
+});
 
 /**
  * Two independent arms that reach for a place at the same moment, each by a pose that is solved. Only the

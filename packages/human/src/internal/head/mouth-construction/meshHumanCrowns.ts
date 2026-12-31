@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
@@ -9,18 +9,17 @@ import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GING
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
 import { humanCrownReach } from "./humanCrownReach";
 import { humanToothCrownSections } from "./humanToothCrownSections";
+import { meshClosedLoftSketch } from "./meshClosedLoftSketch";
 import { sketchHumanTooth } from "./sketchHumanTooth";
 
 /**
- * Mesh the crowns of a mouth, one for each kind of tooth and share of its height that wear has left.
+ * Mesh the crowns of a mouth directly from their closed crown sketches, one
+ * shared topology per kind of tooth and share of its height that wear has left.
  *
- * Incisors and canines share a grid on the loft. Its rows are curves through
- * the neck and the root, with knots set by the chords of each tooth. Scaling
- * by width at a given height would move those rows off the curved surface.
- * The compound biting surfaces keep the cuts of the reference tooth.
- *
- * Derived: a stretched mesh has cells longer by the greatest stretch, so the cells are those that each tooth of the kind
- * allows, divided by its stretch.
+ * Incisors and canines evaluate their own loft vertices directly on the shared
+ * closed-loft grid. Premolars and molars share the same closed-loft grid with
+ * an analytical occlusal fossa (and buccal-lingual groove on molars) indented
+ * on the biting cap so the fossa reads cleanly without octree CSG.
  *
  * @param teeth The complete arch including the dimensions at empty sockets.
  *   A kind is meshed only when one of its teeth is requested.
@@ -37,23 +36,60 @@ export function meshHumanCrowns(
     if (group) group.push(tooth);
     else kinds.set(kind, [tooth]);
   }
-  const meshes: Map<string, AutoMovieGeometryLoftAssembly.IMesh> = new Map();
+  const meshes: Map<string, Mesh> = new Map();
   return (tooth) => {
     const kind: string = kindOf(tooth.crown);
     const alike: readonly IAutoMovieHumanToothPlacement[] = kinds.get(kind) ??
       [tooth];
     const model: Crown = alike[0]!.crown;
-    let mesh: AutoMovieGeometryLoftAssembly.IMesh | undefined = meshes.get(
-      kind,
-    );
+    let mesh: Mesh | undefined = meshes.get(kind);
     if (!mesh) {
-      // A cell grows with the root of the accuracy and of the radius (`humanMouthCell`).
-      const finest: number = Math.min(...alike.map(({ crown }) => {
-        const stretch: number = Math.max(crown.width / model.width, crown.depth / model.depth, crown.height / model.height);
-        return Math.min(crown.width, crown.depth) / (Math.min(model.width, model.depth) * stretch * stretch);
-      }));
-      mesh = AutoMovieGeometryLoftAssembly.mesh(sketchHumanTooth(
-        { ...alike[0]!, neck: [0, 0, 0], axis: [0, 1, 0], along: [1, 0, 0], out: [0, 0, 1] }, accuracy * finest));
+      const refTooth: IAutoMovieHumanToothPlacement = {
+        ...alike[0]!,
+        neck: [0, 0, 0],
+        axis: [0, 1, 0],
+        along: [1, 0, 0],
+        out: [0, 0, 1],
+      };
+      const node: AutoMovieGeometryLoftAssembly.INode = sketchHumanTooth(
+        refTooth,
+        accuracy,
+      );
+      const bodySketch: AutoMovieGeometryLoftAssembly.ISketch =
+        node.type === "part"
+          ? node.sketch
+          : (node.children[0] as Extract<AutoMovieGeometryLoftAssembly.INode, { type: "part" }>).sketch;
+      const isBack: boolean = model.kind === "premolar" || model.kind === "molar";
+      const reach: number = humanCrownReach(model);
+      mesh = meshClosedLoftSketch(bodySketch, isBack
+        ? {
+            endCapRing: 0.55,
+            transform: (point, ring, totalRings): AutoMovieVector3Tuple => {
+              if (ring < totalRings - 1) return point;
+              const [side, above, front] = point;
+              const uFossa: number = side / (0.4 * model.width);
+              const vFossa: number = front / (0.22 * model.depth);
+              const r2Fossa: number = uFossa * uFossa + vFossa * vFossa;
+              let floor: number = above;
+              if (r2Fossa < 1) {
+                const dip: number = 1 - r2Fossa;
+                const fossaY: number = reach * (1 - 0.15 * dip);
+                if (fossaY < floor) floor = fossaY;
+              }
+              if (model.kind === "molar") {
+                const uGroove: number = front / (0.45 * model.depth);
+                const vGroove: number = side / (0.09 * model.width);
+                const r2Groove: number = uGroove * uGroove + vGroove * vGroove;
+                if (r2Groove < 1) {
+                  const dip: number = 1 - r2Groove;
+                  const grooveY: number = reach * (1 - 0.2 * dip);
+                  if (grooveY < floor) floor = grooveY;
+                }
+              }
+              return [side, floor, front];
+            },
+          }
+        : undefined);
       meshes.set(kind, mesh);
     }
 
@@ -65,11 +101,9 @@ export function meshHumanCrowns(
       );
       if (node.type !== "part")
         throw new Error("A cut crown has no single chart.");
+      const built = meshClosedLoftSketch(node.sketch);
       return {
-        positions: AutoMovieGeometryLoftAssembly.sample(
-          node.sketch,
-          mesh.charts,
-        ),
+        positions: built.positions,
         indices: mesh.indices,
       };
     }

@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as R,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModelProvider,
@@ -10,7 +10,6 @@ import type {
   IAutoMovieHumanProducts,
   IAutoMovieMaterial,
   IAutoMovieMesh,
-  IAutoMovieModel,
   IAutoMovieModelFit,
   IAutoMovieModelPart,
   IAutoMovieRigChannel,
@@ -30,7 +29,7 @@ import { humanFinding } from "./humanFinding";
 import { humanPolygonHair } from "./humanPolygonHair";
 
 /**
- * State the polygon man as a model that any drawing shows and moves without knowing a person.
+ * Declare the rigid parts, their carriers and their movements for model assembly.
  *
  * Its rig has a link for each carrier and rests with hanging arms. There the links of the rig
  * of the same person have the same ids and the same frames, so a staging of that person moves
@@ -48,15 +47,17 @@ export function humanPolygonModel(
     };
     frames.set(bone, parent === null
       ? local
-      : R.prepareCompose(frames.get(parent)!)(local));
+      : AutoMovieGeometryRigidTransform.prepareCompose(frames.get(parent)!)(local));
   }
   const open: ReadonlySet<string> = new Set(attachments.flatMap(({ surfaces }) =>
     surfaces.filter(({ closed }) => !closed).map(({ id }) => id)));
-  const free: Set<string> = new Set(attachments.flatMap((one) =>
-    one.decorative ? one.surfaces.map(({ id }) => id) : []));
+  const free: Set<string> = new Set(contacts ? attachments.flatMap((one) =>
+    one.decorative ? one.surfaces.map(({ id }) => id) : []) : []);
+  const selected = Object.entries(look?.colors ?? {});
+  const names = selected.length ? new Set(modules.map(({ bone }) => bone)) : undefined;
   const colors: ReadonlyMap<string, string> = new Map(
-    Object.entries(look?.colors ?? {}).filter(([id, color]) => {
-      if (modules.some(({ bone }) => bone === id))
+    selected.filter(([id, color]) => {
+      if (names?.has(id))
         return admit(["colors", id], color);
       notice(["colors", id], "the id of a part of the polygon man",
         `No part is named ${id}.`, id);
@@ -68,7 +69,7 @@ export function humanPolygonModel(
     { bone, carrier, positions, indices },
   ) => {
     const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      R.prepareLocalPoint(frames.get(carrier)!);
+      AutoMovieGeometryRigidTransform.prepareLocalPoint(frames.get(carrier)!);
     // The section at the pivot is centred on it, so its back lies half a depth behind.
     const back: number = bone === figure.pressed ? depth / 2 : 0;
     return partOf(
@@ -86,12 +87,12 @@ export function humanPolygonModel(
     ({ id }) => id === figure.head,
   );
   const eyes: ReadonlyMap<string, IAutoMovieVector3> = new Map(
-    EYES.flatMap((eye) => {
+    look?.face ? EYES.flatMap((eye) => {
       const frame = frames.get(eye);
       return frame === undefined || head === undefined ? [] : [[
-        eye, R.prepareLocalPoint(frames.get(head.attachedBone!)!)(frame.position),
+        eye, AutoMovieGeometryRigidTransform.prepareLocalPoint(frames.get(head.attachedBone!)!)(frame.position),
       ]];
-    }),
+    }) : [],
   );
   const [left, right] = EYES.map((eye) => eyes.get(eye));
   const face = look?.face && head?.geometry.type === "mesh"
@@ -117,7 +118,7 @@ export function humanPolygonModel(
     ({ bone }) => bone === figure.pressed,
   );
   const channel: IAutoMovieRigChannel | undefined = front && chestChannel(
-    Array.from(front.positions).filter((_, i) => i % 3 === 2),
+    front.positions, 3,
   );
   const channels: readonly IAutoMovieRigChannel[] = [
     ...(face ? figureChannels(left !== undefined && right !== undefined) : []),
@@ -128,7 +129,6 @@ export function humanPolygonModel(
     value: {
       id: "human",
       name: "human",
-      origin: "generated",
       parts,
       materials: [...materials.values(), ...face?.materials ?? []],
       rig: {
@@ -140,7 +140,7 @@ export function humanPolygonModel(
           joints: bones.flatMap(({ bone, parent, rest }) => parent === null ? [] : [{
             id: bone, parent, child: bone,
             // A part lies in the frame of its link, which the hanging arm turns with it.
-            frame: { position: rest.translation, rotation: Q.multiply(rest.rotation, restTurn(bone)) },
+            frame: { position: rest.translation, rotation: AutoMovieGeometryQuaternion.multiply(rest.rotation, restTurn(bone)) },
             // What a mark of the face follows has to be named in the rig that carries it.
             motion: { type: "axes" as const, axes: face && isEye(bone) ? eyeAxes(bone, eyeTurn) : [] },
           }]),
@@ -160,7 +160,6 @@ export function humanPolygonModel(
         ...face?.fits ?? [],
       ] }),
       body: null,
-      asset: null,
     },
   };
 
@@ -238,7 +237,7 @@ export namespace humanPolygonModel {
   }
 
   export interface IOutput {
-    readonly value: IAutoMovieModel;
+    readonly value: IAutoMovieCompilerModelProvider.IAssembly;
 
     /** What of the look could not be drawn as stated. */
     readonly warnings: ReturnType<typeof humanFinding>[];

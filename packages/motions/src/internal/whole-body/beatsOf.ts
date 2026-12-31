@@ -3,7 +3,7 @@ import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieM
 import { beat } from "./beat";
 import type { floorWays } from "./floorWays";
 import { stanceOf } from "./stanceOf";
-import type { standsOn } from "./standsOn";
+import { standsOn } from "./standsOn";
 
 /**
  * The beats of a course through positions of a body.
@@ -16,19 +16,20 @@ export function beatsOf(
   first: string = "still",
   carries?: readonly string[],
 ): readonly AutoMovieMotionPassage.ICourse.IBeat[] {
-  return positions.map(({ name, arrives, sets = null, ...pose }, index) =>
+  const standing = standsOn(who);
+  return positions.map(({ name, arrives, after, sets = null, ...pose }, index) =>
     beat(name, arrives, {
-      ...stanceOf(who, pose, carries),
+      ...stanceOf(who, pose, carries, standing),
+      ...(after === undefined ? {} : { after }),
       sets: index === 0 ? first : sets,
     }),
   );
 }
 export namespace beatsOf {
-  /** How the body is at a beat, and when, counted from the one before. What its arms and hands do is a further act. */
-  export interface IPosition extends Omit<
-    floorWays.IPosition,
-    "arrives" | "arms" | "hands"
-  > {
+  /** A stance timed from the preceding beat unless the course names another origin. */
+  export interface IPosition extends stanceOf.IPose,
+    Pick<floorWays.IPosition, "name" | "sets">,
+    Pick<AutoMovieMotionPassage.ICourse.IBeat, "after"> {
     readonly arrives: AutoMovieMotionWhen;
   }
 }

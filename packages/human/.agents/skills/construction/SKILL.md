@@ -1,14 +1,15 @@
 ---
 name: construction
-description: Writes the laws of the figure, joins its parts, places joints, binds and stores its skin, and gives it color and hair.
+description: Builds, rigs and prepares human figures from measurements.
 ---
 
 # Construction
 
-| Task | Read |
-| --- | --- |
-| Choose a body parameter, write a law or preset, or define or resolve a measurement | [Parameters and laws](parameters.md) |
-| Join or cut parts, repair a seam, or check the eyes, nose, mouth, jaw, hands or feet | [Regions and seams](regions.md) |
-| Place joints, bind skin, correct a bent joint or judge a posed body | [Rig and moving skin](rig.md) |
-| Color the skin, place marks or grow hair | [Appearance of skin and hair](appearance.md) |
-| Share rig work, or round, store or restore skin | [Preparation](preparation.md) |
+- [Build either figure or assign a query](figure.md)
+- [Define measurements, parameters, presets and laws](parameters.md)
+- [Build skin from sketches, lofts, solid operations and connectors](regions.md)
+- [Check anatomical contacts and movement](contacts.md)
+- [Place joints and bind moving skin](rig.md)
+- [Color skin and place marks](appearance.md)
+- [Grow and attach hair](hair.md)
+- [Prepare, transfer and store skin](preparation.md)

@@ -17,7 +17,8 @@ export function holdsChoice(
   const tests: readonly IAutoMovieChoiceCondition[] = "axis" in when
     ? [when]
     : when;
-  const admitted: Map<string, readonly string[]> = new Map();
+  const admitted: Map<string, readonly string[]> | undefined =
+    tests.length > 1 ? new Map() : undefined;
   let stands: boolean = true;
   for (const [i, { axis, option }] of tests.entries()) {
     const at: readonly (string | number)[] = single ? ["when"] : ["when", i];
@@ -40,16 +41,15 @@ export function holdsChoice(
     const options: readonly string[] = typeof option === "string"
       ? [option]
       : option;
-    const both: readonly string[] = options.filter(
-      (one) => admitted.get(axis)?.includes(one) ?? true,
-    );
+    const prior = admitted?.get(axis);
+    const both: readonly string[] = prior ? options.filter((one) => prior.includes(one)) : options;
     if (!both.length)
       tell({
         finding: (producer, path) =>
           familyFinding(producer, "unsupported", [...path, ...at, "option"], options.join(", "),
             `No choice of ${axis} meets every test of it.`, "Ask for options that one choice can meet."),
       });
-    admitted.set(axis, both);
+    admitted?.set(axis, both);
     stands &&= both.includes(chosen[axis]!);
   }
   return stands;

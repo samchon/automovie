@@ -10,11 +10,18 @@ import type {
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
 import { restrictBernsteinScalar } from "../bernstein-polynomials/restrictBernsteinScalar";
 import { hypotBinary64 } from "../binary64/binary64Operations";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
+import { MOTION_KEY_ONE, MOTION_KEY_ZERO } from "../exact-polynomials/motionKeyFraction";
+import { encloseUnitPolynomialRoots } from "../exact-polynomials/solveUnitPolynomialRoots";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
 import { createSupportSectionQuery } from "../support-section/createSupportSectionQuery";
+import { directionTurn } from "../support-section/directionTurn";
+import { supportCrossing } from "../support-section/supportCrossing";
+import { supportIncidenceSign } from "../support-section/supportIncidenceSign";
+import { weakDirectionPair } from "../support-section/weakDirectionPair";
 import type {
   IAutoMovieSupportLoftCurve64,
   IAutoMovieSupportLoftPlan64,
@@ -29,10 +36,9 @@ import { supportSlackRounding } from "./supportSlackRounding";
 /**
  * Plan plane-pair boundary curves and feasible incidence events.
  *
- * Three support planes meet where a scalar cubic slack vanishes. Isolated roots
- * come from the binary64 cubic solver and are not certified. The determinant's
- * exact-sign fallback separates continuous zero incidence from a small
- * coefficient. An event joins an earlier station when its three planes stay
+ * Three support planes meet where a scalar cubic slack vanishes. Isolate
+ * its roots from the original plane coefficients before rounding a station.
+ * An event joins an earlier station of another triple when its planes stay
  * together, within the rounding of their crossing, from one phase to the other.
  * Two events at one phase that do not both hold there are refused.
  *
@@ -50,6 +56,7 @@ export function planSupportLoft64(
   sections: readonly ISectionSpan[] = loft.spans.map((span): ISectionSpan =>
     straightSectionSpan(span.interval),
   ),
+  source: IAutoMovieConvexSupportLoft = loft,
 ): IAutoMovieResult<
   IAutoMovieSupportLoftPlan64,
   IAutoMovieGeometryError,
@@ -87,7 +94,18 @@ export function planSupportLoft64(
       continuities: [],
       intervals: [],
     };
-    const scale: number = Math.max(...field.offsets.flat().map(Math.abs));
+    let scale: number = 0;
+    for (const row of field.offsets)
+      for (const value of row) scale = Math.max(scale, Math.abs(value));
+    // Positive plane rescalings preserve incidence in real arithmetic.
+    // Rounding the normal and offset separately can change a tangency.
+    const authored = source.spans[spanIndex]!.offsets;
+    function incidence(i: number, j: number, k: number, q: number): number {
+      return supportIncidenceSign(
+        source.planes[i]!.normal, source.planes[j]!.normal, source.planes[k]!.normal,
+        authored[i]![q]!, authored[j]![q]!, authored[k]![q]!,
+      );
+    }
     function section(phase: number): ReturnType<typeof query> {
       const sampled = query(
         field.offsets.map((q: number[]): number =>
@@ -116,7 +134,8 @@ export function planSupportLoft64(
         }),
       );
     }
-    for (const phase of [0, 1]) {
+    // Shared endpoints were required to match before planning.
+    for (let phase = spanIndex === 0 ? 0 : 1; phase <= 1; ++phase) {
       const end = section(phase);
       if (!end.success) return prefix(end);
     }
@@ -124,42 +143,36 @@ export function planSupportLoft64(
       for (let j: number = i + 1; j < normals.length; j++) {
         const a: readonly [number, number] = normals[i];
         const b: readonly [number, number] = normals[j];
-        const determinant: number = determinantMatrix3([
-          a[0],
-          a[1],
-          0,
-          b[0],
-          b[1],
-          0,
-          0,
-          0,
-          1,
-        ]);
-        if (
-          determinant === 0 ||
-          Math.abs(determinant) < (minimumDirectionSine ?? 0)
-        )
-          continue;
+        const turn = directionTurn(a, b);
+        if (source !== loft &&
+            directionTurn(source.planes[i]!.normal, source.planes[j]!.normal) !== turn)
+          return fail("unresolved-support-directions: normal scaling changed the plane order", [i, j]);
+        if (turn === 0 || (minimumDirectionSine !== undefined &&
+            weakDirectionPair(a, b, minimumDirectionSine))) continue;
+        // Only the numerical slack allowance uses the magnitude. A pair
+        // with an unrepresentable turn cannot own an admitted chart.
+        const determinant = Math.max(Math.abs(a[0] * b[1]), Math.abs(a[1] * b[0])) < powerOfTwo(-900)
+          ? a[0] * b[1] - a[1] * b[0]
+          : determinantMatrix3([a[0], a[1], 0, b[0], b[1], 0, 0, 0, 1]);
+        if (Math.sign(determinant) !== turn) continue;
         const x: number[] = [],
           z: number[] = [];
         for (let q: number = 0; q < 4; q++) {
-          x.push(
-            (field.offsets[i][q] * b[1] - a[1] * field.offsets[j][q]) /
-              determinant,
-          );
-          z.push(
-            (a[0] * field.offsets[j][q] - field.offsets[i][q] * b[0]) /
-              determinant,
-          );
+          const crossing = supportCrossing(a, b, field.offsets[i][q], field.offsets[j][q]);
+          if (crossing === null) break;
+          const [px, pz] = crossing;
+          x.push(px);
+          z.push(pz);
         }
         // A pair that meets beyond the chart bounds no section inside it.
-        if ([...x, ...z].some(overflowsBinary64)) continue;
+        if (x.length !== 4 || x.some(overflowsBinary64) || z.some(overflowsBinary64)) continue;
         span.curves.set(`${i}:${j}`, { pair: [i, j], determinant, x, z });
       }
     const excluded: Set<string> = new Set();
     for (const [key, curve] of span.curves) {
       const i: number = curve.pair[0],
         j: number = curve.pair[1];
+      const allowance: number = supportSlackRounding(scale, curve.determinant);
       for (let k: number = 0; k < normals.length; k++) {
         if (k === i || k === j) continue;
         let separated: boolean = true;
@@ -168,10 +181,6 @@ export function planSupportLoft64(
             normals[k][0] * curve.x[q] +
             normals[k][1] * curve.z[q] -
             field.offsets[k][q];
-          const allowance: number = supportSlackRounding(
-            scale,
-            curve.determinant,
-          );
           if (slack <= allowance) {
             separated = false;
             break;
@@ -182,21 +191,7 @@ export function planSupportLoft64(
         // not merely its ends. Exact determinant signs confirm the original
         // field, independently of the rounded pair-curve coefficient screen.
         for (let q: number = 0; q < 4; q++)
-          if (
-            -Math.sign(curve.determinant) *
-              determinantMatrix3([
-                normals[i][0],
-                normals[i][1],
-                field.offsets[i][q],
-                normals[j][0],
-                normals[j][1],
-                field.offsets[j][q],
-                normals[k][0],
-                normals[k][1],
-                field.offsets[k][q],
-              ]) <=
-            0
-          ) {
+          if (-Math.sign(curve.determinant) * incidence(i, j, k, q) <= 0) {
             separated = false;
             break;
           }
@@ -247,35 +242,55 @@ export function planSupportLoft64(
               undefined as string | undefined,
             );
           if (pair === undefined) continue;
-          const slack: number[] = [0, 1, 2, 3].map((q: number): number =>
-            determinantMatrix3([
-              normals[i][0],
-              normals[i][1],
-              field.offsets[i][q],
-              normals[j][0],
-              normals[j][1],
-              field.offsets[j][q],
-              normals[k][0],
-              normals[k][1],
-              field.offsets[k][q],
-            ]),
-          );
-          const magnitude: number = Math.max(...slack.map(Math.abs));
-          if (magnitude === 0) {
+          const signs = [0, 1, 2, 3].map((q) => incidence(i, j, k, q));
+          if (signs.every((sign) => sign === 0)) {
             span.continuities.push([i, j, k]);
             continue;
           }
-          for (const phase of rootsCubicBernstein64(
-            slack.map((value: number): number => value / magnitude),
-          ))
-            if (feasible(pair, phase, [i, j, k]))
+          const triple: [number, number, number] = [i, j, k];
+          const phases: number[] = [];
+          if (signs[0] === 0) phases.push(0);
+          // Bernstein weights are positive inside the span. Opposing
+          // coefficient signs are necessary for an isolated interior root.
+          if (signs.includes(1) && signs.includes(-1)) {
+            const grid = finiteBinary64Grid([
+              ...source.planes[i]!.normal, ...source.planes[j]!.normal, ...source.planes[k]!.normal,
+              ...authored[i]!, ...authored[j]!, ...authored[k]!,
+            ]);
+            const a = grid[2]! * grid[5]! - grid[3]! * grid[4]!;
+            const b = grid[4]! * grid[1]! - grid[5]! * grid[0]!;
+            const c = grid[0]! * grid[3]! - grid[1]! * grid[2]!;
+            // Expand the four determinant controls in the power basis.
+            // Their common dyadic factor has no effect on the roots.
+            const control = (q: number): bigint =>
+              a * grid[6 + q]! + b * grid[10 + q]! + c * grid[14 + q]!;
+            const u = control(0), v = control(1), w = control(2), x = control(3);
+            const polynomial = [u, 3n * (v - u), 3n * (w - 2n * v + u), x - 3n * w + 3n * v - u];
+            const roots = encloseUnitPolynomialRoots(
+              polynomial.map((numerator) => ({ numerator, denominator: 1n })),
+              0, 1, MOTION_KEY_ZERO, MOTION_KEY_ONE,
+            );
+            for (const root of roots.interior) {
+              const phase = root.start + (root.end - root.start) / 2;
+              if (root.count !== 1 || phase <= (phases.at(-1) ?? 0) || phase >= 1)
+                return fail("unresolved-support-events: distinct stations cannot be represented", phase);
+              phases.push(phase);
+            }
+          }
+          if (signs[3] === 0) phases.push(1);
+          if (!phases.length) continue;
+          const curve = span.curves.get(pair)!;
+          const other = triple.find((n) => !curve.pair.includes(n))!;
+          // The merge tolerance is in chart metres. Only this comparison
+          // uses the rounded crossing of the normalized planes.
+          let slack: number[] | undefined;
+          for (const phase of phases)
+            if (feasible(pair, phase, triple))
               events.push({
                 phase,
-                triple: [i, j, k],
-                slack: slack.map(
-                  (value: number): number =>
-                    value / span.curves.get(pair)!.determinant,
-                ),
+                triple,
+                slack: slack ??= curve.x.map((x, q) =>
+                  normals[other]![0] * x + normals[other]![1] * curve.z[q]! - field.offsets[other]![q]!),
                 pair,
               });
         }
@@ -291,7 +306,10 @@ export function planSupportLoft64(
         span.stations.find(
           (candidate: IAutoMovieSupportLoftStation64): boolean =>
             candidate.phase === event.phase ||
-            (feasible(event.pair, candidate.phase, event.triple) &&
+            (candidate.phase > 0 && candidate.phase < 1 &&
+              event.phase > 0 && event.phase < 1 &&
+              !candidate.triples.includes(event.triple) &&
+              feasible(event.pair, candidate.phase, event.triple) &&
               restrictBernsteinScalar(
                 event.slack,
                 Math.min(candidate.phase, event.phase),
@@ -336,15 +354,15 @@ export function planSupportLoft64(
         if (!event.success) return prefix(event);
       }
       const middle: number = before + (after - before) / 2;
-      const physicalBefore: number =
-        field.interval.lowerY +
-        before * (field.interval.upperY - field.interval.lowerY);
-      const physicalMiddle: number =
-        field.interval.lowerY +
-        middle * (field.interval.upperY - field.interval.lowerY);
-      const physicalAfter: number =
-        field.interval.lowerY +
-        after * (field.interval.upperY - field.interval.lowerY);
+      const { lowerY, upperY } = field.interval;
+      const width = upperY - lowerY;
+      const height = (phase: number): number =>
+        phase === 0 ? lowerY : phase === 1 ? upperY :
+          width === Infinity ? lowerY * (1 - phase) + upperY * phase :
+            lowerY + phase * width;
+      const physicalBefore = height(before);
+      const physicalMiddle = height(middle);
+      const physicalAfter = height(after);
       if (
         before >= middle ||
         middle >= after ||
@@ -394,15 +412,17 @@ export function planSupportLoft64(
             own,
             6 *
               hypotBinary64(
-                curve.x[end + 2] - 2 * curve.x[end + 1] + curve.x[end],
-                curve.z[end + 2] - 2 * curve.z[end + 1] + curve.z[end],
+                (curve.x[end + 2] - curve.x[end + 1]) - (curve.x[end + 1] - curve.x[end]),
+                (curve.z[end + 2] - curve.z[end + 1]) - (curve.z[end + 1] - curve.z[end]),
               ),
           );
         let reach: number = 0;
         let speed: number = 0;
         let edge: number = 0;
-        for (let q: number = 0; q < 4; q++) {
-          reach = Math.max(reach, hypotBinary64(curve.x[q], curve.z[q]));
+        for (let q: number = 0; q < 4 && (bend.turning !== 0 || bend.turn !== 0); q++) {
+          if (bend.turning !== 0)
+            reach = Math.max(reach, hypotBinary64(curve.x[q], curve.z[q]));
+          if (bend.turn === 0) continue;
           edge = Math.max(
             edge,
             hypotBinary64(beside.x[q] - curve.x[q], beside.z[q] - curve.z[q]),
@@ -421,29 +441,39 @@ export function planSupportLoft64(
           acceleration,
           own * stretch +
             bend.origin +
-            2 * speed * bend.turn +
+            2 * (speed * bend.turn) +
             reach * bend.turning,
         );
         skew = Math.max(skew, edge * bend.turn);
       }
       const across: number = after - before;
-      const twisted: number = (across * skew) / (8 * tolerance);
+      // Scale the denominator unless it would overflow. Dividing a tiny
+      // acceleration by eight first can erase a required subdivision.
+      const eighths = (value: number): number =>
+        tolerance > Number.MAX_VALUE / 8
+          ? (value / 8) / tolerance
+          : value / (8 * tolerance);
+      const twisted: number = across * eighths(skew);
       const segments: number = Math.max(
         1,
         Math.ceil(
           twisted +
             hypotBinary64(
               twisted,
-              across * Math.sqrt(acceleration / (8 * tolerance)),
+              across * Math.sqrt(eighths(acceleration)),
             ),
         ),
       );
       cells += pairs.length * segments;
-      if (cells > maxCells)
+      if (!Number.isSafeInteger(cells) || cells > maxCells)
         return fail("support-cell-budget-exhausted: the next interval exceeds the cell budget",
           { maximum: maxCells, required: cells },
           "$input.maxCells",
         );
+      // A later cell or station refusal retains the finished prefix even
+      // when the rejected interval belongs to this same cubic field.
+      if (span.intervals.length === 0) plan.spans.push(span);
+      if (interval + 1 < span.stations.length) ++plan.events;
       span.intervals.push({
         before: interval - 1,
         after: interval,
@@ -452,8 +482,6 @@ export function planSupportLoft64(
         segments,
       });
     }
-    plan.spans.push(span);
-    plan.events += spanEvents;
   }
   return { success: true, value: plan };
 }

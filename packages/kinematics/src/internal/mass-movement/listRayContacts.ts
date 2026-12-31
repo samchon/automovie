@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 
@@ -25,11 +25,11 @@ export function listRayContacts(
     const { normal, friction, pull, most, force, share } = held;
     if (!normal || pull) return [contact];
     /** The contact that pushes along one direction, which leans from the normal by a coefficient of friction. */
-    const push = (aside: Vector, rough: number): Contact => {
+    const push = (aside: IAutoMovieVector3, rough: number): Contact => {
       const longer: number = AutoMovieGeometryMath.hypot(1, rough);
       return {
         ...held,
-        normal: V.scale(V.addScaled(normal, aside, rough), 1 / longer),
+        normal: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.addScaled(normal, aside, rough), 1 / longer),
         friction: 0,
         most: most === null ? null : most * longer,
         force: force === null ? null : force * longer,
@@ -41,7 +41,7 @@ export function listRayContacts(
       most !== null || force !== null || share !== null
     )
       return [contact];
-    const across: Vector = V.cross(normal, passes.along);
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(normal, passes.along);
     return friction === 0 ? [{ ...held }] : [push(across, friction), push(across, -friction)];
   });
 }

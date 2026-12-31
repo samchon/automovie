@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import type { AutoMovieArchetypePackingTools } from "../models/props/tool/AutoMovieArchetypePackingTools";
 import { createBoxCutter } from "./createBoxCutter";
 import { createPackingTapeDispenser } from "./createPackingTapeDispenser";
 

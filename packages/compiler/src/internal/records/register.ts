@@ -1,4 +1,3 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerContentKey,
   IAutoMovieCompilerQueryContext,
@@ -15,14 +14,20 @@ import type { IRecordEdge } from "./IRecordEdge";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
 import { besideOf } from "./besideOf";
+import { canBorrow } from "./canBorrow";
+import { chargeRecord } from "./chargeRecord";
+import { collectAdmissions } from "./collectAdmissions";
+import { copyAnswer } from "./copyAnswer";
 import { createRecord } from "./createRecord";
+import { dependencyOfRecord } from "./dependencyOfRecord";
 import { findRecord } from "./findRecord";
-import { lendAnswer } from "./lendAnswer";
+import { forgetOwners } from "./forgetOwners";
 import { moveBeside } from "./moveBeside";
 import { noteAsked } from "./noteAsked";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
 import { refreshInputCharge } from "./refreshInputCharge";
+import { releasePlanned } from "./releasePlanned";
 import { runRecord } from "./runRecord";
 import { testRecord } from "./testRecord";
 import { workOf } from "./workOf";
@@ -32,31 +37,74 @@ export function register<Key, Value, Kind extends string, Fallback>(
   store: IStore,
   active: () => IRequest | undefined,
   definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
+  installation?: string,
+  supplied = false,
 ): (
   context: IAutoMovieCompilerQueryContext,
   key: IAutoMovieCompilerContentKey<Key>,
 ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
-  const query: IQuery = enter(store, definition);
+  const query: IQuery = enter(store, definition, supplied, installation);
   return (context, key) => {
     const request: IRequest | undefined = active();
     if (
       !request?.frame ||
       request.context !== context ||
       store.queries.get(query.name) !== query
-    )
+    ) {
+      for (const trace of store.traces) trace.complete = false;
       throw new Error("Foreign or expired compiler context");
+    }
     const frame: IFrame = request.frame;
-    const asked: IAsked = readInput(store, query, key);
-    const { record, answer } = find(request, frame, query, asked);
-    noteAsked(request, record);
+    store.activeTrial?.debit("dependencies");
+    let result: ReturnType<typeof find>;
+    try {
+      const asked: IAsked = readInput(store, query, key, request.projected);
+      result = find(request, frame, query, asked);
+      noteAsked(request, result.record);
+    } catch (error) {
+      // A caller can recover from a key, observer or storage exception
+      // before an execution frame exists to carry its dependencies.
+      if (frame.edges) frame.reads.caught = true;
+      for (const trace of store.traces) trace.complete = false;
+      throw error;
+    }
+    const { record, answer, borrowed } = result;
+    if (record.retry && frame.edges) frame.reads.caught = true;
+    const activeTrace = store.traces[store.traces.length - 1];
+    const traced = activeTrace?.complete && activeTrace.depth === store.recordDepth;
+    if (record.edges.length && (!frame.edges || traced)) {
+      // A trace inside an operation can finish before that operation publishes
+      // its findings. Associate any refusal with this read, including warm hits.
+      if (record.inlineAdmissions || (traced && frame.forest.admissions.size))
+        frame.admissions ??= collectAdmissions(frame.forest, store.activeTrial, request.publication);
+      if (frame.admissions?.record(record) && activeTrace && traced) activeTrace.complete = false;
+    }
+    if (activeTrace && traced && activeTrace.complete) {
+      // The request can evict this record or replace its edges before the trace ends.
+      const observed = dependencyOfRecord(store, record);
+      if (observed.complete && observed.digest !== null) activeTrace.recordDigests.add(observed.digest);
+      else activeTrace.complete = false;
+    }
     if (frame.edges)
-      if (record.edges.length) note(frame, record);
-      else frame.lent.add(record);
+      if (record.edges.length) {
+        note(frame, record, borrowed);
+        if (request.plan !== undefined) {
+          frame.reads.pending ??= new Set();
+          if (!frame.reads.pending.has(record)) {
+            ++record.readers;
+            frame.reads.pending.add(record);
+          }
+        }
+      } else {
+        frame.reads.lent ??= new Set();
+        frame.reads.lent.add(record);
+      }
+    if (request.plan !== undefined)
+      return releasePlanned(request, frame, record, answer) as
+        IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
     return (frame.edges || query.opaque
       ? answer
-      : record.spine
-        ? lendAnswer(answer, record.spine)
-        : Plain.copyPlainContent(answer)) as
+      : copyAnswer(store, answer, record.spine)) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
 }
@@ -64,21 +112,30 @@ export function register<Key, Value, Kind extends string, Fallback>(
 function enter<Key, Value, Kind extends string, Fallback>(
   store: IStore,
   definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
+  supplied: boolean,
+  installation?: string,
 ): IQuery {
-  const previous: IQuery | undefined = store.queries.get(definition.name);
-  if (previous && previous.definition !== definition)
-    throw new Error("Duplicate compiler query: " + definition.name);
+  const { name } = definition;
+  const previous: IQuery | undefined = store.queries.get(name);
+  if (previous && (previous.definition !== definition || previous.installation !== installation))
+    throw new Error("Duplicate compiler query: " + name);
   if (previous) return previous;
+  const { key, identity, equals } = definition;
   const query: IQuery = {
-    name: definition.name,
+    name,
     definition,
     opaque: definition.opaque ?? false,
+    borrowable: definition.borrowable ?? false,
     frozen: definition.frozen ?? false,
-    settled: definition.settled ?? false,
+    // Only an owned construction path can certify the whole reachable
+    // value. A generator's version identifies its code, not its buffers,
+    // accessors or aliases. Snapshot its plain values at admission.
+    settled: !supplied && (definition.settled ?? false),
     shareable: definition.shareable ?? false,
-    ...(definition.key && { key: definition.key as IQuery["key"] }),
-    ...(definition.identity && { identity: definition.identity as IQuery["identity"] }),
-    ...(definition.equals && { equals: definition.equals as IQuery["equals"] }),
+    ...(installation !== undefined && { installation }),
+    ...(key && { key: key as IQuery["key"] }),
+    ...(identity && { identity: identity as IQuery["identity"] }),
+    ...(equals && { equals: equals as IQuery["equals"] }),
     execute: definition.execute as IQuery["execute"],
   };
   store.queries.set(query.name, query);
@@ -89,35 +146,81 @@ function enter<Key, Value, Kind extends string, Fallback>(
 function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   readonly record: IRecord;
   readonly answer: IAnswer;
+  readonly borrowed?: true;
 } {
   const { store }: IRequest = request;
-  if (query.identity) request.units.add(placeOf(query, frame.view, asked));
-  const present: IRecord | undefined = findRecord(store, query, frame, asked);
+  const unit = query.identity ? placeOf(query, frame.view, asked) : undefined;
+  if (unit !== undefined) request.units.add(unit);
+  const present: IRecord | undefined = findRecord(store, query, frame, asked, unit);
   const known: IRecord | undefined = present?.version === asked.version
     ? present
-    : (findBeside(request, frame, query, asked) ?? present);
-  if (!known || isLeft(request, frame, known, asked)) {
+    : (findBeside(request, unit, asked) ?? present);
+  // Inline declarations and pins can leave every dependency of the entry's answer intact.
+  // Check without changing its verification stamp or running any child under another view.
+  if (!known && (!query.opaque || query.borrowable)) {
+    const view = `${frame.entry.length}:${frame.entry}:`;
+    const base = frame.view === view ? undefined : store.records.get(placeOf(query, view, asked));
+    if (base?.answer && base.version === asked.version &&
+        canBorrow(request, base, frame)) {
+      base.used = request.number;
+      refreshInputCharge(store, base);
+      return { record: base, answer: reuse(store, base, base.answer, frame), borrowed: true };
+    }
+  }
+  if (!known || isLeft(request, unit, known, asked)) {
+    // Undo can reuse an older version without moving it to the unit's main
+    // address. Only choose the starting hint here, never the version to read.
+    const before = previousAnswer(store, unit, known);
     const { record, input } = begin(query, frame, asked);
-    record.address = placeOf(query, frame.view, asked);
+    record.address = unit ?? placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
     return {
       record,
-      answer: runRecord(request, record, frame, input, known?.answer),
+      answer: runRecord(request, record, frame, input, before),
     };
   }
-  if (known.busy) return findAside(request, frame, query, asked);
+  if (known.busy) return findAside(request, frame, query, asked, unit);
+  if (known.retry && known.used !== request.number)
+    return { record: known, answer: runRecord(request, known, frame, asked) };
   if (known.version !== asked.version) return known.used === request.number
-    ? findAside(request, frame, query, asked, known)
-    : { record: known, answer: runRecord(request, known, frame, asked) };
+    ? findAside(request, frame, query, asked, unit, known)
+    : {
+        record: known,
+        answer: runRecord(request, known, frame, asked, previousAnswer(store, unit, known)),
+      };
   const state: ReturnType<typeof testRecord> = testRecord(
     request,
     known,
     frame,
   );
-  if (state === "taken") return findAside(request, frame, query, asked);
+  if (state === "taken") return findAside(request, frame, query, asked, unit);
   if (state === "ran" || !known.answer)
-    return { record: known, answer: known.answer ?? runRecord(request, known, frame) };
+    return { record: known, answer: known.answer ?? runRecord(request, known, frame, asked) };
   return { record: known, answer: reuse(store, known, known.answer, frame) };
+}
+
+/** Select a hint independently of the address used for exact version lookup. */
+function previousAnswer(
+  store: IStore,
+  unit: string | undefined,
+  present?: IRecord,
+): Pick<IAnswer, "value"> | null {
+  let prior: IRecord | undefined = present?.answer && !present.busy && !present.released
+    ? present : undefined;
+  const versions = unit === undefined ? undefined : store.beside.get(unit);
+  if (versions)
+    for (const other of versions) {
+      if (other.busy || other.released || !other.answer) continue;
+      const difference = prior ? preference(other) - preference(prior) : 1;
+      if (!prior || difference > 0 || (difference === 0 && other.used > prior.used)) prior = other;
+    }
+  return prior?.hint ?? prior?.answer ?? null;
+}
+
+/** A failed read can be newer than the last usable answer. Partial values still count. */
+function preference(record: IRecord): number {
+  const value = record.answer?.value;
+  return value !== null && value !== undefined ? 2 : record.hint ? 1 : 0;
 }
 
 /**
@@ -127,26 +230,33 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
  */
 function isLeft(
   { store, number }: IRequest,
-  frame: IFrame,
+  unit: string | undefined,
   known: IRecord,
   asked: IAsked,
 ): boolean {
-  return known.version !== asked.version && !known.busy &&
-    known.used < number &&
-    moveBeside(store, placeOf(known.query, frame.view, asked), known);
+  if (known.version === asked.version || known.busy || known.used >= number || unit === undefined)
+    return false;
+  if (moveBeside(store, unit, known)) return true;
+  // A dropped answer can still have a live key and readers. Reusing its
+  // address must not change what those readers can verify or archive.
+  if (known.readers && known.address === unit) {
+    forgetOwners(store);
+    store.records.delete(unit);
+    known.address = null;
+    chargeRecord(store, known);
+    return true;
+  }
+  return false;
 }
 
 /** A further version of a unit that an earlier request has asked for. */
 function findBeside(
   { store }: IRequest,
-  frame: IFrame,
-  query: IQuery,
+  unit: string | undefined,
   asked: IAsked,
 ): IRecord | undefined {
-  if (!query.identity || store.beside.size === 0) return undefined;
-  return store.records.get(
-    besideOf(placeOf(query, frame.view, asked), asked.version),
-  );
+  if (unit === undefined || store.beside.size === 0) return undefined;
+  return store.records.get(besideOf(unit, asked.version));
 }
 
 /**
@@ -161,9 +271,9 @@ function findAside(
   frame: IFrame,
   query: IQuery,
   asked: IAsked,
+  unit: string = placeOf(query, frame.view, asked),
   present?: IRecord,
 ): ReturnType<typeof find> {
-  const unit: string = placeOf(query, frame.view, asked);
   const place: string = `${unit.length}:${unit}|${frame.forest.stamp}|${asked.version}`;
   const known: IRecord | undefined = request.aside.get(place)?.record;
   if (known?.answer) {
@@ -179,7 +289,7 @@ function findAside(
     record,
     frame,
     input,
-    present?.answer,
+    previousAnswer(request.store, query.identity ? unit : undefined, present),
   );
   request.aside.set(place, { unit, record });
   return { record, answer };
@@ -209,23 +319,35 @@ function reuse(
 }
 
 /** Write an answer down as read, unless the same reading stands there. */
-function note(frame: IFrame, record: IRecord): void {
-  let edges: IRecordEdge[] | undefined = frame.called.get(record);
-  if (!edges) {
-    edges = [];
-    frame.called.set(record, edges);
-  }
-  if (
-    edges.some((edge) => edge.version === record.version && edge.serial === record.serial && edge.inner === frame.inner)
-  )
-    return;
+function note(frame: IFrame, record: IRecord, borrowed?: true): void {
+  frame.reads.called ??= new Map();
+  const prior: IRecordEdge | Set<string> | undefined = frame.reads.called.get(record);
+  if (prior && !(prior instanceof Set) && prior.version === record.version &&
+      prior.serial === record.serial && prior.borrowed === borrowed &&
+      prior.inner === frame.inner) return;
   const edge: IRecordEdge = {
     type: "record",
     record,
     version: record.version,
     serial: record.serial,
+    ...(borrowed && { borrowed }),
     inner: frame.inner,
   };
-  edges.push(edge);
+  if (!prior) frame.reads.called.set(record, edge);
+  else {
+    // Keep first-read order in the edge list. Only a repeated call with
+    // another scope or version needs an index over its alternatives.
+    const keys: Set<string> = prior instanceof Set ? prior : new Set([edgeKey(prior)]);
+    const size: number = keys.size;
+    if (keys.add(edgeKey(edge)).size === size) return;
+    if (keys !== prior) frame.reads.called.set(record, keys);
+  }
   frame.edges!.push(edge);
+}
+
+function edgeKey(edge: IRecordEdge): string {
+  return JSON.stringify([
+    edge.version, edge.serial, !!edge.borrowed,
+    edge.inner.map((root) => [root.key, root.content]),
+  ]);
 }

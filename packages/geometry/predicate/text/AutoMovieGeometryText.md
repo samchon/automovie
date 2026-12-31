@@ -1,39 +1,32 @@
 # src/text/AutoMovieGeometryText.ts#AutoMovieGeometryText.compareCodeUnits
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The call closure (`compareCodeUnits`, `compareCodeUnits`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `compareCodeUnits` (src/text/AutoMovieGeometryText.ts:15) is decided by its arguments, the record it is called on and the stated constants.
+`src/internal/text-order/compareCodeUnits.ts` orders two strings by their UTF-16 code units. Canonical JSON sorts member names with it. Compiler, Exchange, Film, Host, Kinematics, Recovery and Render sort their own identities and findings with it, so no order depends on the locale of the host. The function reads its two operands and knows no caller. `src/text/AutoMovieGeometryText.test.ts#orders strings strictly by UTF-16 code units across ASCII, prefixes and supplementary pairs` requires the order that a comparison by code points would reverse. It passes on the present source.
 
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`compareCodeUnits`, `compareCodeUnits`) was read in full. Method: UTF-16 code unit comparison, or the stated spelling rule for an article. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+The source settles this answer. The cases of the consumers have not run on it, and independent review and CI are still due.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-Verified through the public namespace in src/text/AutoMovieGeometryText.test.ts across empty strings, digits, mixed-case ASCII, shared prefixes, BMP and astral UTF-16 code units verifying reflexivity, antisymmetry and transitivity; the comparator is total with no no-value result.
+- Requested properties: Applied. The result is minus one, zero or one, without a distance or a position. Nothing is allocated.
+- Shape construction: Not applicable to text.
+- Spatial queries: Not applicable to text.
+- Coupling: Reviewed. ECMAScript defines the relational comparison of two strings by the first code unit in which they differ, or by their length if one starts the other. That is the requested order, so no table or collator takes part.
+- Numerical decisions: Applied. Code units are integers and compared exactly. Swapping the operands swaps the two tests and so negates the result.
+- Approximation: Not applicable. The order is exact and total.
 
-- satisfied: true
+At most two comparisons run, and each stops at the first differing code unit, so two strings with a common start of C units cost at most 2(C + 1) reads. A comparison that splits both strings into code points first reads and stores both of them whole. The public case is the independent control: it states the expected order of all pairs of eleven strings, with U+10000 before U+FFFF, as only their code units give it.
 
-# src/text/AutoMovieGeometryText.ts#AutoMovieGeometryText.withArticle
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The call closure (`withArticle`, `withArticle`, `VOWEL_LETTERS`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `withArticle` (src/text/AutoMovieGeometryText.ts:26) is decided by its arguments, the record it is called on and the stated constants.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`withArticle`, `withArticle`, `VOWEL_LETTERS`) was read in full. Method: UTF-16 code unit comparison, or the stated spelling rule for an article. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+The source settles this answer. Independent review and CI are still due.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Verified through the public namespace in src/text/AutoMovieGeometryText.test.ts across lowercase and uppercase ASCII vowels, consonants, digits, symbols, non-ASCII letters, leading whitespace and empty labels; the function is total with no no-value result.
+The comparison depends on its two operands alone and retains nothing, so an edit and its undo compare afresh. A prepared key of a string would hold the same code units and cost as much to compare.
+
+The source settles this answer. Independent review and CI are still due.
 
 - satisfied: true

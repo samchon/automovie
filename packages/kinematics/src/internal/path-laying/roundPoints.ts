@@ -1,4 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
+import { withPoseScratch } from "../pose-solve/withPoseScratch";
 
 /**
  * Move points within their rounds so that the smooth curve through them bends less.
@@ -12,13 +15,16 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  * the one with which it stops at its round, and 0 where the line lies within it. The
  * neighbours move as well, so a point that still ends outside is pulled back onto its round.
  *
+ * @param work Charged the numbers of the system before it is solved.
  * @returns The values in order. Points without a round keep theirs.
  */
 export function roundPoints(
   points: readonly IRounded[],
+  work?: IAutoMovieWorkObserver,
 ): readonly (readonly number[])[] {
   if (points.length < 3 || points.every(({ round }) => round === 0))
     return points.map(({ value }) => value);
+  work?.debit("operations", points.length * (4 + 2 * points[0]!.value.length));
   const distance = (a: readonly number[], b: readonly number[]): number =>
     Math.sqrt(
       a.reduce((sum, one, c) => {
@@ -44,7 +50,7 @@ export function roundPoints(
       return stiffness * Math.max(0, pulled / round - 1);
     },
   );
-  return solveBending(points, weights).map((moved, index) => {
+  return withPoseScratch(work, (allocate) => solveBending(points, weights, allocate)).map((moved, index) => {
     const { value, round } = points[index]!;
     const off: number = distance(moved, value);
     return off <= round
@@ -76,12 +82,13 @@ interface IRounded {
 function solveBending(
   points: readonly IRounded[],
   weights: readonly number[],
+  allocate: (size: number) => Float64Array,
 ): readonly (readonly number[])[] {
   const count: number = points.length;
   const width: number = points[0]!.value.length;
   // For each point the two factors of each unknown of the next one, and the right side.
-  const next: Float64Array = new Float64Array(4 * count);
-  const states: Float64Array = new Float64Array(2 * width * count);
+  const next: Float64Array = allocate(4 * count);
+  const states: Float64Array = allocate(2 * width * count);
   for (let index: number = 0; index < count; ++index) {
     const { at, value, slope, round } = points[index]!;
     const before: number = index === 0 ? 0 : 1 / (at - points[index - 1]!.at);

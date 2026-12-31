@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import {
   AutoMovieRenderDelivery,
   AutoMovieRenderInspectionMarks,
 } from "../../index";
 
-const coverage: Diagnostics.ICoverage = {
+const coverage: IAutoMovieInspectionDiagnostics.ICoverage = {
   check: "contact",
   key: "hand/left+cup",
   required: true,
   success: true,
 };
 
-const finding: Diagnostics.IFinding = {
+const finding: IAutoMovieInspectionDiagnostics.IFinding = {
   check: "contact",
   key: "hand/left+cup",
   code: "scene.contact",
@@ -61,8 +61,8 @@ describe("inspection obligations", (): void => {
     "blocks delivery only for a confirmed error",
     (): void => {
       const cases: readonly (readonly [
-        Diagnostics.IFinding["category"],
-        Diagnostics.IFinding["confidence"],
+        IAutoMovieInspectionDiagnostics.IFinding["category"],
+        IAutoMovieInspectionDiagnostics.IFinding["confidence"],
         boolean,
       ])[] = [
         ["error", "confirmed", true],
@@ -71,12 +71,12 @@ describe("inspection obligations", (): void => {
         ["warning", "candidate", false],
       ];
       for (const [category, confidence, blocks] of cases) {
-        const observed: Diagnostics.IFinding = { ...finding, category, confidence };
+        const observed: IAutoMovieInspectionDiagnostics.IFinding = { ...finding, category, confidence };
         assert.equal(
           AutoMovieRenderDelivery.isBlockingInspectionFinding(observed),
           blocks,
         );
-        const audit: Diagnostics.IAudit =
+        const audit: IAutoMovieInspectionDiagnostics.IAudit =
           AutoMovieRenderInspectionMarks.reduceEpisodes([
             {
               scope: "room/shot",
@@ -92,7 +92,7 @@ describe("inspection obligations", (): void => {
   test(
     "leaves only required deferred or unsupported obligations unresolved",
     (): void => {
-      const cases: readonly (readonly [Diagnostics.ICoverage, boolean])[] = [
+      const cases: readonly (readonly [IAutoMovieInspectionDiagnostics.ICoverage, boolean])[] = [
         [coverage, false],
         [{ ...coverage, success: false, type: "deferred", reason: "Not run." }, true],
         [
@@ -119,7 +119,7 @@ describe("inspection obligations", (): void => {
           AutoMovieRenderDelivery.isUnresolvedRequiredCoverage(obligation),
           unresolved,
         );
-        const audit: Diagnostics.IAudit =
+        const audit: IAutoMovieInspectionDiagnostics.IAudit =
           AutoMovieRenderInspectionMarks.reduceEpisodes([
             {
               scope: "room/shot",

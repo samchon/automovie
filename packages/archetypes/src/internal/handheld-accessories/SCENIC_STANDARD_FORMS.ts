@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
+import type { AutoMovieArchetypeScenicStandard } from "../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import type { IScenicStandardForm } from "./IScenicStandardForm";
 
 /** What each silhouette of a carried standard is built of. */

@@ -5,8 +5,11 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
+import type { AutoMovieArchetypeLungeWhip } from "../models/animals/equid/AutoMovieArchetypeLungeWhip";
 import { touching } from "../contact-surfaces/touching";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { dressModel } from "../detail-forms/dressModel";
 import { cordOf } from "../yielding-parts/cordOf";
 import { LUNGE_WHIP_BUILD } from "./LUNGE_WHIP_BUILD";
@@ -31,13 +34,15 @@ export function declareLungeWhip(
     shaft, lash, popper, handle, handleRadius, stockRadius, lashRadius, popperRadius, mass,
   } = { ...LUNGE_WHIP_BUILD, ...params.build };
   const colors = { ...LUNGE_WHIP_COLORS, ...params.colors };
-  const half: number = lash / 2;
-  const fold: number = shaft - half;
+  type Dim = AutoMovieArchetypeLungeWhip.Dimension;
+  type Measure = IAutoMovieModelDeclaration.IExpression<Dim>;
+  const half = scaled<Dim>(0.5, { dimension: "lash" });
+  const fold = difference<Dim>({ dimension: "shaft" }, half);
   // Each run lies behind the one before it.
-  const first: number = -(stockRadius + lashRadius);
-  const second: number = first - 2 * lashRadius;
-  const third: number = second - lashRadius - popperRadius;
-  const at = (y: number, z: number) => ({
+  const first = scaled<Dim>(-1, sum(stockRadius, lashRadius));
+  const second = difference<Dim>(first, scaled(2, lashRadius));
+  const third = difference<Dim>(difference(second, lashRadius), popperRadius);
+  const at = (y: Measure, z: Measure) => ({
     part: null,
     offset: { y, z },
   }) as const;
@@ -45,10 +50,10 @@ export function declareLungeWhip(
     id: string,
     color: string,
     radius: number,
-    z: number,
-    from: number,
-    to: number,
-  ): IAutoMovieModelElement => ({
+    z: Measure,
+    from: Measure,
+    to: Measure,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelElement, Dim> => ({
     id,
     color,
     shape: { type: "strut", radius, from: at(from, z), to: at(to, z) },
@@ -56,12 +61,12 @@ export function declareLungeWhip(
   /** A fold that opens away from the stock, until the cord runs straight on. */
   const turn = (
     id: AutoMovieArchetypeLungeWhip.Affordance,
-    y: number,
-    z: number,
+    y: Measure,
+    z: Measure,
     about: number,
     carries: string[],
     rides: AutoMovieArchetypeLungeWhip.Affordance | null,
-  ): IAutoMovieModelJoint<AutoMovieArchetypeLungeWhip.Affordance> => ({
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelJoint<AutoMovieArchetypeLungeWhip.Affordance>, Dim> => ({
     id,
     kind: "hinge",
     at: {
@@ -145,14 +150,14 @@ export function declareLungeWhip(
               ...cordOf(params.matter, ["tip"], ["popper"]),
             } as const,
           ]),
-      cord("popper", colors.popper, popperRadius, third, shaft, shaft - popper),
+      cord("popper", colors.popper, popperRadius, third, shaft, difference({ dimension: "shaft" }, { dimension: "popper" })),
     ],
     joints:
       params.matter === undefined
         ? [
             turn("lash", shaft, first, 1, ["lash"], null),
-            turn("lashEnd", fold, first - lashRadius, -1, ["lashEnd"], "lash"),
-            turn("popper", shaft, second - lashRadius, 1, ["popper"], "lashEnd"),
+            turn("lashEnd", fold, difference(first, lashRadius), -1, ["lashEnd"], "lash"),
+            turn("popper", shaft, difference(second, lashRadius), 1, ["popper"], "lashEnd"),
           ]
         : [],
     sites: touching([
@@ -174,7 +179,7 @@ export function declareLungeWhip(
           offset: { z: handleRadius },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        aperture: 2 * handleRadius,
+        aperture: scaled(2, handleRadius),
       },
     ]),
     physics: { mass, material: "wood" },

@@ -1,8 +1,10 @@
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryPlainContentOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieFilmFindingKind,
   IAutoMovieCompilerFilm,
-  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
@@ -35,10 +37,15 @@ export function takeOperations(
     );
   }
   function same(a: unknown, b: unknown): boolean {
-    return request.run<boolean, AutoMovieFilmFindingKind>({}, (
-      context: IAutoMovieCompilerQueryContext,
-    ) =>
-      ({ success: true, value: context.digest(a) === context.digest(b) })).value === true;
+    return request.run<boolean, AutoMovieFilmFindingKind>({}, () => {
+      if (Object.is(a, b)) return { success: true, value: true };
+      const left = AutoMovieGeometryPlainContentOperations.encodePlainContent(a).bytes;
+      const right = AutoMovieGeometryPlainContentOperations.encodePlainContent(b).bytes;
+      return {
+        success: true,
+        value: left.length === right.length && left.every((byte, i) => byte === right[i]),
+      };
+    }).value === true;
   }
   type IFailedTake = Extract<
     ReturnType<IAutoMovieCompilerFilm["save"]>,

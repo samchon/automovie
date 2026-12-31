@@ -5,13 +5,16 @@ import type { AutoMovieEvidenceProductionStage } from "../../narrative/AutoMovie
 import type { IAutoMovieEvidenceNarrativeProps } from "../../narrative/IAutoMovieEvidenceNarrativeProps";
 import type { IAutoMovieEvidenceProductionConstruction } from "../../narrative/IAutoMovieEvidenceProductionConstruction";
 import type { IContractLocation } from "../IContractLocation";
-import { selectFiles } from "../selection/selectFiles";
+import { createDirectoryReader } from "../selection/createDirectoryReader";
+import { createFileSelection } from "../selection/createFileSelection";
+import { visitSelectedFiles } from "../selection/visitSelectedFiles";
 import { BODY_ROOT } from "./BODY_ROOT";
 import type { IStory } from "./IStory";
 import type { IStoryLayer } from "./IStoryLayer";
 import type { IStoryRouteLayer } from "./IStoryRouteLayer";
 import { STORY_ROUTES } from "./STORY_ROUTES";
 import { assertStage } from "./assertStage";
+import { indexStory } from "./indexStory";
 
 /**
  * Resolve a named route with its stages and scope.
@@ -44,8 +47,10 @@ export function createRouteStory(
   const stages: Partial<Record<string, AutoMovieEvidenceProductionStage>> = {
     ...construction,
   };
-  return {
+  const readDirectory = createDirectoryReader();
+  return indexStory({
     ...contracts,
+    readDirectory,
     detached: true,
     layers: route.map((entry: IStoryRouteLayer): IStoryLayer => {
       const { partitioned, ...layer }: IStoryRouteLayer =
@@ -56,10 +61,14 @@ export function createRouteStory(
           file.startsWith("!") ? file : `**/${part}/${file}`,
         );
         const layerRoot: string = path.join(contracts.location, root);
-        if (
-          selectFiles(layerRoot, layer.files).length > 0 &&
-          selectFiles(layerRoot, files).length === 0
-        )
+        const pilot = createFileSelection(files);
+        let populated = false;
+        let included = false;
+        visitSelectedFiles(layerRoot, layer.files, (file) => {
+          populated = true;
+          included ||= pilot.matches(file);
+        }, readDirectory);
+        if (populated && !included)
           throw new Error(
             `First-part pilot folder "${part}" matches no files in ${root}.`,
           );
@@ -85,7 +94,7 @@ export function createRouteStory(
           : { outlineStage: construction.index }),
       };
     }),
-  };
+  });
 }
 
 /** Refuse a stage the route has no use for. */

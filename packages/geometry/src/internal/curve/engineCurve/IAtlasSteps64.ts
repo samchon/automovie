@@ -7,11 +7,17 @@ export interface IAtlasSteps64 {
   readonly v: number;
 
   /**
-   * Largest distance from the middle of a chord to the chart along the ways
-   * that state a deviation, millimetres. Null where both state a count.
+   * Deviation read between the chart and its cells, millimetres: the largest
+   * distance from a chord along each way that states a deviation, and the twist
+   * of a cell. Null where both ways state a count. Where the budget ended the
+   * division, it holds what was read until then.
    */
   readonly deviationMm: number | null;
 
   /** False where the stated number of vertices ended the division. */
   readonly kept: boolean;
+  /** Whole-cell interpolation bound in mm before adding the largest vertex error. */
+  readonly interpolationMm?: number;
+  /** Tightest requested distance in mm, or null for two fixed counts. */
+  readonly targetMm?: number | null;
 }

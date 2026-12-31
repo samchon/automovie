@@ -34,5 +34,6 @@ export function unrollPieces(
       pieces,
       repeats.count - 1,
     );
-  return { kind, width, times: knots, coefficients: all };
+  const terminal = curve.terminal?.map((value, axis) => value + (repeats.count - 1) * repeats.rise[axis]!);
+  return { kind, width, times: knots, coefficients: all, ...(terminal && { terminal }) };
 }

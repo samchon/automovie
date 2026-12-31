@@ -19,4 +19,6 @@ export interface ILoftWindingEvidence {
   readonly z: number;
   readonly turns: number;
   readonly nearest: number;
+  /** Certified open-ball radius around `(x, y, z)` free of solid triangles (0 when unknown). */
+  readonly clear: number;
 }

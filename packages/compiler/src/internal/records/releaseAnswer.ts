@@ -1,16 +1,22 @@
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
+import { NO_OWNERS } from "./NO_OWNERS";
 import { charge } from "./charge";
 import { digestAnswer } from "./digestAnswer";
 
 /**
- * Drop an answer. While somebody has read it, its digest stays, so that an equal one is known
- * again. The digest counts by the rule of `measureValue`, since many small ones add up.
+ * Drop an answer. While somebody has read it (or an in-flight reader will retain an edge
+ * when `keepDigest` is true), its digest stays so an equal answer is recognized again.
+ * The digest counts by the rule of `measureValue`, since many small ones add up.
  */
-export function releaseAnswer(store: IStore, record: IRecord): void {
+export function releaseAnswer(
+  store: IStore,
+  record: IRecord,
+  keepDigest: boolean = false,
+): void {
   if (!record.answer) return;
   record.digest =
-    record.readers && !record.query.opaque
+    (record.readers > 0 || keepDigest) && !record.query.opaque
       ? digestAnswer(store, record.answer, record.query.frozen)
       : null;
   record.answer = null;
@@ -21,7 +27,7 @@ export function releaseAnswer(store: IStore, record: IRecord): void {
     record,
     "answer",
     record.digest === null
-      ? new Map()
+      ? NO_OWNERS
       : new Map([[{}, 8 + 2 * record.digest.length]]),
   );
 }

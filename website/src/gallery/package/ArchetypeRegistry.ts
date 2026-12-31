@@ -3,7 +3,6 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieError,
-  IAutoMovieModelDeclaration,
   IAutoMoviePartModel,
   IAutoMoviePartUse,
   IAutoMovieResult,
@@ -34,8 +33,6 @@ export namespace ArchetypeRegistry {
     reference?: Record<string, unknown> | (() => Record<string, unknown>);
     /** Concrete factories exposed by a dispatcher. */
     producers: Readonly<Record<string, IFactory>>;
-    /** Selector translation for legacy dispatcher variants. */
-    producerVariants?: Readonly<Record<string, string>>;
   }
 
   /** A producer's selector: the first parameter that it chooses by name. Its example states the others. */
@@ -51,7 +48,6 @@ export namespace ArchetypeRegistry {
     CHOICES?: Readonly<Record<string, readonly string[]>>;
     REFERENCE?: IFactory["reference"];
     PRODUCERS?: Readonly<Record<string, unknown>>;
-    PRODUCER_VARIANTS?: Readonly<Record<string, string>>;
   }
 
   /** One family of actual package factories. */
@@ -62,11 +58,11 @@ export namespace ArchetypeRegistry {
     factories: readonly IFactory[];
   }
 
-  /** A factory's original installed return contract. */
+  /** A factory's installed return contract. */
   type InstalledFactory = (
     params: Record<string, unknown>,
     seed?: number,
-  ) => IAutoMovieModelDeclaration | IAutoMoviePartModel;
+  ) => IAutoMoviePartModel;
 
   /** A part producer's declaration contract. */
   type PartFactory = (params?: Record<string, unknown>) => IAutoMoviePartUse["part"];
@@ -89,9 +85,7 @@ export namespace ArchetypeRegistry {
     ids: readonly string[];
     /** Each owner's public name by its installed factory, which dispatcher tables cite. */
     owners: ReadonlyMap<InstalledFactory, string>;
-    /** Installed factories that wrap a `.part` producer rather than a legacy `.create`. */
-    partWrapped: ReadonlySet<InstalledFactory>;
-    /** Lookup from raw `.part` function or owner namespace to its wrapped installed factory. */
+    /** Dispatcher references to the same callable as the owner's public ID. */
     byPartSource: ReadonlyMap<unknown, InstalledFactory>;
   }
 
@@ -102,54 +96,35 @@ export namespace ArchetypeRegistry {
     if (registration !== undefined) return registration;
     const byId: Map<string, IRoot> = new Map();
     const owners: Map<InstalledFactory, string> = new Map();
-    const partWrapped: Set<InstalledFactory> = new Set();
     const byPartSource: Map<unknown, InstalledFactory> = new Map();
     const ids: string[] = [];
-    const families: IFamilyRoots[] = Object.entries(
-      archetypes.AutoMovieArchetypeFamilies,
-    ).map(([family, exports]): IFamilyRoots => {
-      const roots: IRoot[] = [];
-      for (const [name, owner] of Object.entries<unknown>(exports)) {
-        if (!isRecord(owner)) continue;
-        // The public name states the ID, so publishing an owner registers it.
-        const id: string = `create${name.slice(OWNER_PREFIX.length)}`;
-        const create: unknown = owner["create"];
-        const part: unknown = owner["part"];
-        const defaultModelId: string = name.slice(OWNER_PREFIX.length).toLowerCase();
-        const wrappedPart: InstalledFactory | undefined = isPartFactory(part)
-          ? wrapPart(defaultModelId, part)
-          : undefined;
-        let factory: InstalledFactory | undefined;
-        if (isFactory(create)) {
-          factory = create;
-        } else if (wrappedPart !== undefined) {
-          factory = wrappedPart;
-          partWrapped.add(wrappedPart);
-        }
-        if (wrappedPart !== undefined) {
-          byPartSource.set(part, wrappedPart);
-          byPartSource.set(owner, wrappedPart);
-          if (!owners.has(wrappedPart)) owners.set(wrappedPart, name);
-          partWrapped.add(wrappedPart);
-        }
-        if (factory === undefined) continue;
-        const root: IRoot = {
-          id,
-          call: factory,
-        };
-        roots.push(root);
-        ids.push(id);
-        if (!byId.has(id)) byId.set(id, root);
-        owners.set(factory, name);
-      }
-      return { id: family, roots };
-    }).filter(({ roots }: IFamilyRoots): boolean => roots.length > 0);
+    const roots: IRoot[] = [];
+    for (const [name, owner] of Object.entries<unknown>(archetypes)) {
+      if (!name.startsWith(OWNER_PREFIX) || !isRecord(owner)) continue;
+      const part: unknown = owner["part"];
+      if (!isPartFactory(part)) continue;
+      const id: string = `create${name.slice(OWNER_PREFIX.length)}`;
+      const factory: InstalledFactory = wrapPart(
+        name.slice(OWNER_PREFIX.length).toLowerCase(),
+        part,
+      );
+      byPartSource.set(owner, factory);
+      byPartSource.set(part, factory);
+      const root: IRoot = {
+        id,
+        call: factory,
+      };
+      roots.push(root);
+      ids.push(id);
+      if (!byId.has(id)) byId.set(id, root);
+      owners.set(factory, name);
+    }
+    const families: IFamilyRoots[] = roots.length > 0 ? [{ id: "templates", roots }] : [];
     return (registration = {
       families,
       byId,
       ids,
       owners,
-      partWrapped,
       byPartSource,
     });
   }
@@ -222,7 +197,7 @@ export namespace ArchetypeRegistry {
     producer: IFactory,
     params: Record<string, unknown>,
     seed?: number,
-  ): IAutoMovieResult<IAutoMovieModelDeclaration | IAutoMoviePartModel, IAutoMovieError, null> {
+  ): IAutoMovieResult<IAutoMoviePartModel, IAutoMovieError, null> {
     const { key, values } = producer.variant;
     const variant: unknown = params[key];
     if (key !== "" && variant !== undefined) {
@@ -242,19 +217,8 @@ export namespace ArchetypeRegistry {
         }] };
     }
     try {
-      const declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel =
-        producer.call({
-          ...params,
-        }, seed);
-      return {
-        success: true,
-        value: declaration.type === "model"
-          ? {
-              ...declaration,
-              draw: { ...declaration.draw, unseeded: "midpoint" },
-            }
-          : declaration,
-      };
+      const declaration: IAutoMoviePartModel = producer.call({ ...params }, seed);
+      return { success: true, value: declaration };
     } catch (error) {
       if (!isArchetypeError(error)) throw error;
       return { success: false, value: null, errors: [error] };
@@ -270,16 +234,13 @@ export namespace ArchetypeRegistry {
     const owner: string | undefined = reg.owners.get(factory);
     const metadata: IFactoryMetadata = factoryMetadata(
       owner === undefined ? factory : Reflect.get(archetypes, owner),
-      reg.partWrapped.has(factory),
     );
     const [key, values]: readonly [string, readonly string[]] = Object.entries(metadata.CHOICES ?? {})[0] ?? ["", []];
     const producers: Record<string, IFactory> = {};
     for (const [name, child] of Object.entries(metadata.PRODUCERS ?? {})) {
-      const wrapped: InstalledFactory | undefined = reg.byPartSource.get(child);
-      if (wrapped !== undefined)
-        producers[name] = record(`${id}.${name}`, wrapped);
-      else if (isFactory(child))
-        producers[name] = record(`${id}.${name}`, child);
+      const installed: InstalledFactory | undefined = reg.byPartSource.get(child);
+      if (installed !== undefined)
+        producers[name] = record(`${id}.${name}`, installed);
     }
     return {
       id,
@@ -289,15 +250,7 @@ export namespace ArchetypeRegistry {
         ? {}
         : { reference: metadata.REFERENCE }),
       producers,
-      ...(metadata.PRODUCER_VARIANTS === undefined
-        ? {}
-        : { producerVariants: metadata.PRODUCER_VARIANTS }),
     };
-  }
-
-  /** A producer the registry can call. */
-  function isFactory(value: unknown): value is InstalledFactory {
-    return typeof value === "function";
   }
 
   /** A part producer the registry can wrap as a part-model declaration. */
@@ -334,10 +287,7 @@ export namespace ArchetypeRegistry {
   }
 
   /** Reads recognized metadata safely from a producer or producer namespace. */
-  function factoryMetadata(
-    value: unknown,
-    preferPartReference: boolean,
-  ): IFactoryMetadata {
+  function factoryMetadata(value: unknown): IFactoryMetadata {
     if (
       (typeof value !== "function" && typeof value !== "object") ||
       value === null
@@ -345,21 +295,15 @@ export namespace ArchetypeRegistry {
       return {};
     const owner: object = value;
     const choices: unknown = Reflect.get(owner, "CHOICES");
-    const partReference: unknown = preferPartReference
-      ? Reflect.get(owner, "PART_REFERENCE")
-      : undefined;
+    const partReference: unknown = Reflect.get(owner, "PART_REFERENCE");
     const reference: unknown = isReference(partReference)
       ? partReference
       : Reflect.get(owner, "REFERENCE");
     const producers: unknown = Reflect.get(owner, "PRODUCERS");
-    const producerVariants: unknown = Reflect.get(owner, "PRODUCER_VARIANTS");
     return {
       ...(isChoices(choices) ? { CHOICES: choices } : {}),
       ...(isReference(reference) ? { REFERENCE: reference } : {}),
       ...(isRecord(producers) ? { PRODUCERS: producers } : {}),
-      ...(isStringRecord(producerVariants)
-        ? { PRODUCER_VARIANTS: producerVariants }
-        : {}),
     };
   }
 
@@ -372,16 +316,6 @@ export namespace ArchetypeRegistry {
   function isChoices(value: unknown): value is Readonly<Record<string, readonly string[]>> {
     return isRecord(value) && Object.values(value).every((names: unknown): boolean =>
       Array.isArray(names) && names.every((item: unknown): boolean => typeof item === "string"));
-  }
-
-  /** Whether a value maps string keys to string values. */
-  function isStringRecord(
-    value: unknown,
-  ): value is Readonly<Record<string, string>> {
-    return (
-      isRecord(value) &&
-      Object.values(value).every((item: unknown) => typeof item === "string")
-    );
   }
 
   /** Whether a value can be used as the parameters of a producer's example. */

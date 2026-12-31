@@ -1,11 +1,15 @@
 import type {
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedRig,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { sameValue } from "../motion-measuring/sameValue";
 import { answerWith } from "../staged-answers/answerWith";
+import { createGroundReuse } from "../statement-measuring/createGroundReuse";
+import type { IGroundReuse } from "../statement-measuring/IGroundReuse";
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
@@ -17,6 +21,7 @@ import { compareMisses } from "./compareMisses";
 import { holdPose } from "./holdPose";
 import { isWished } from "./isWished";
 import { listLimits } from "./listLimits";
+import { preparePoseRig } from "./preparePoseRig";
 import { rateOfPose } from "./rateOfPose";
 import { readState } from "./readState";
 import { searchPose } from "./searchPose";
@@ -30,8 +35,9 @@ import { turnNearer } from "./turnNearer";
  */
 export function solvePose(
   props: AutoMovieKinematicsPoseSolve.IProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<AutoMovieKinematicsPoseSolve.ISolved, AutoMovieKinematicsPoseSolve.ISolved> {
-  return perform(props);
+  return perform(props, work);
 }
 
 type Props = AutoMovieKinematicsPoseSolve.IProps;
@@ -41,19 +47,29 @@ interface IReading {
 }
 
 export namespace solvePose {
-  /** Keep just the last complete reading in this play, outside recorded inputs and answers. */
-  export function prepare(): (props: Props) => ReturnType<typeof solvePose> {
+  /** Share immutable rig layouts and the last reading only within this play. */
+  export function prepare(): typeof AutoMovieKinematicsPoseSolve.solve {
+    const reuse = createGroundReuse();
+    const layouts = new Map<IAutoMovieResolvedRig, ReturnType<typeof preparePoseRig>>();
+    const layout: typeof preparePoseRig = (rig) => {
+      let plan = layouts.get(rig);
+      if (plan === undefined) {
+        plan = preparePoseRig(rig);
+        layouts.set(rig, plan);
+      }
+      return plan;
+    };
     let last: IReading | undefined;
     let busy = false;
-    return (props) => {
-      if (busy) return solvePose(props);
+    return (props, work) => {
+      if (busy) return solvePose(props, work);
       const previous = last;
       busy = true;
       last = undefined;
       try {
-        return perform(props, previous, (reading) => {
+        return perform(props, work, previous, (reading) => {
           last = reading;
-        });
+        }, layout, reuse);
       } finally {
         busy = false;
       }
@@ -70,26 +86,56 @@ function reuse(
   { problem, state }: IReading,
 ): IPoseProblem | null {
   const before = problem.props;
-  if (props.staging !== before.staging || props.side !== before.side ||
+  if (props.side !== before.side ||
       !Object.is(props.second, before.second) ||
       props.boundReach !== before.boundReach) return null;
-  const inputs = (
-    { guess: _guess, former: _former, rounds: _rounds, passing: _passing, rates: _rates, ...rest }: Props,
-  ) => rest;
-  if (!sameValue(inputs(props), inputs(before))) return null;
+  // A narrowed staging may wrap the same resolved statements again. Compare
+  // every field, but never walk an unfamiliar rig to justify sharing a pose.
+  const { staging } = props;
+  if (staging !== before.staging && (
+    staging.bodies.length !== before.staging.bodies.length ||
+    staging.bodies.some(({ rig }, index) => rig !== before.staging.bodies[index]!.rig) ||
+    !sameValue(staging, before.staging)
+  )) return null;
+  if (props !== before && !sameInputs(props, before)) return null;
   const next = { ...problem, props, findings: [] };
   return sameValue(beginPose(next), state.pose) ? next : null;
 }
 
+/** Structural comparison of every non-rate input field without rest-object allocations. */
+function sameInputs(a: Props, b: Props): boolean {
+  return (a.part === b.part || sameValue(a.part, b.part)) &&
+    (a.seconds === b.seconds || sameValue(a.seconds, b.seconds)) &&
+    (a.near === b.near || sameValue(a.near, b.near)) &&
+    (a.costs === b.costs || sameValue(a.costs, b.costs)) &&
+    (a.kept === b.kept || sameValue(a.kept, b.kept)) &&
+    (a.ways === b.ways || sameValue(a.ways, b.ways)) &&
+    (a.rolled === b.rolled || sameValue(a.rolled, b.rolled)) &&
+    (a.tied === b.tied || sameValue(a.tied, b.tied)) &&
+    (a.moved === b.moved || sameValue(a.moved, b.moved)) &&
+    (a.stays === b.stays || sameValue(a.stays, b.stays)) &&
+    (a.solids === b.solids || sameValue(a.solids, b.solids)) &&
+    (a.tracks === b.tracks || sameValue(a.tracks, b.tracks)) &&
+    (a.bases === b.bases || sameValue(a.bases, b.bases)) &&
+    (a.habits === b.habits || sameValue(a.habits, b.habits)) &&
+    (a.masses === b.masses || sameValue(a.masses, b.masses)) &&
+    (a.reach === b.reach || sameValue(a.reach, b.reach));
+}
+
 function perform(
   props: Props,
+  work?: IAutoMovieWorkObserver,
   previous?: IReading,
   save?: (reading: IReading) => void,
+  layout?: typeof preparePoseRig,
+  ground?: IGroundReuse,
 ): ReturnType<typeof solvePose> {
   const reused = props.rounds === 0 && previous !== undefined
     ? reuse(props, previous)
     : null;
-  const problem: IPoseProblem = reused ?? stateProblem(props);
+  // A rate query that failed the identity check starts from a fresh problem.
+  const base: IPoseProblem = reused ?? stateProblem(props, props.rounds === 0 ? undefined : layout, ground);
+  const problem = work ? { ...base, work } : base;
   const searched: ISolvedSteps = reused === null
     ? searchPose(problem)
     : { state: previous!.state, rounds: 0, stopped: "settled", eased: true };
@@ -105,7 +151,7 @@ function perform(
 
   const meets: boolean = state.misses.every(({ most }) => most <= 1);
   const rests: boolean = meets && eased;
-  // The loads have a size only where every row is met and the pose is at rest; otherwise compute only the box-bound flags.
+  // Only a settled pose supplies reaction loads for the position report.
   const hold: IPoseHold = rests
     ? holdPose(problem, state)
     : {
@@ -128,12 +174,13 @@ function perform(
     state.findings.length === 0 &&
     problem.findings.length === 0
   )
-    save({ problem, state });
+    save({ problem: base, state });
+  const selected = problem.bodies.length > 1 ? new Set(problem.bodies.map(({ body }) => body)) : null;
   return answerWith(
     {
       pose: {
         bodies: rated.pose.bodies.filter(({ body }) =>
-          problem.bodies.some((one) => one.body === body),
+          selected ? selected.has(body) : problem.bodies[0]?.body === body,
         ),
       },
       answers: [...answers, ...rated.answers],

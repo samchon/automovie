@@ -63,17 +63,17 @@ describe("readProductionLayout", () => {
       assert.deepEqual(places(root), [
         ...common, "node_modules/.cache/automovie/compiler", ...kept,
       ]);
-      const { subjects, checks } = readProductionLayout(root);
+      const { subjects, checks, assets } = readProductionLayout(root);
       assert.deepEqual(
-        [subjects, checks],
-        ["src/subjects.ts", "src/executable/check.ts"],
+        [subjects, checks, assets],
+        ["src/subjects.ts", "src/executable/check.ts", "src/assets.ts"],
       );
     });
   });
 
   test("places everything below the folders the production names", () => {
     withLayout(
-      { media: "dist/films", cache: "tmp/store", records: "review", subjects: "a.ts", checks: "b.ts" },
+      { media: "dist/films", cache: "tmp/store", records: "review", subjects: "a.ts", checks: "b.ts", assets: "c.ts" },
       (root: string): void => {
         assert.deepEqual(places(root), [
           "dist/films/automovie/rain/videos",
@@ -84,8 +84,8 @@ describe("readProductionLayout", () => {
           "tmp/store/render",
           "tmp/store/check",
         ]);
-        const { subjects, checks } = readProductionLayout(root);
-        assert.deepEqual([subjects, checks], ["a.ts", "b.ts"]);
+        const { subjects, checks, assets } = readProductionLayout(root);
+        assert.deepEqual([subjects, checks, assets], ["a.ts", "b.ts", "c.ts"]);
       },
     );
   });
@@ -94,7 +94,8 @@ describe("readProductionLayout", () => {
     for (const [layout, reason] of [
       [{ media: "../outside" }, /automovie\.layout\.media .*not "\.\.\/outside"/u],
       [{ media: "link/films" }, /automovie\.layout\.media .*not "link\/films"/u],
-      [{ cache: "." }, /automovie\.layout\.cache .*not "\."/u],
+      [{ assets: "link/assets.ts" }, /automovie\.layout\.assets .*not "link\/assets\.ts"/u],
+      [{ cache: "." },/automovie\.layout\.cache .*not "\."/u],
       [{ records: 7 }, /automovie\.layout\.records must be a path/u],
       [{ cache: "out", media: "out/films" }, /layout\.media must lie outside/u],
       [{ films: "out" }, /layout\.films is unknown/u],

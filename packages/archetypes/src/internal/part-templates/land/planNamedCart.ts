@@ -1,8 +1,8 @@
-import type { AutoMovieArchetypeCart as Cart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
-import { AutoMovieArchetypeCarriage as Carriage } from "../../../models/vehicles/land/AutoMovieArchetypeCarriage";
-import { AutoMovieArchetypeChariot as Chariot } from "../../../models/vehicles/land/AutoMovieArchetypeChariot";
-import { AutoMovieArchetypeHorseCart as HorseCart } from "../../../models/vehicles/land/AutoMovieArchetypeHorseCart";
-import { AutoMovieArchetypeRickshaw as Rickshaw } from "../../../models/vehicles/land/AutoMovieArchetypeRickshaw";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCarriage } from "../../models/vehicles/land/AutoMovieArchetypeCarriage";
+import { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
+import { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";
+import { AutoMovieArchetypeRickshaw } from "../../models/vehicles/land/AutoMovieArchetypeRickshaw";
 import { CART_BANDS } from "../../wheeled-carriages/CART_BANDS";
 import { CART_BETWEEN_HUBS } from "../../wheeled-carriages/CART_BETWEEN_HUBS";
 import { CART_LIMITS } from "../../wheeled-carriages/CART_LIMITS";
@@ -14,7 +14,7 @@ import type { ICartModels } from "../../wheeled-carriages/ICartModels";
 import { addCartTerms } from "../../wheeled-carriages/addCartTerms";
 import { measureCartTerms } from "../../wheeled-carriages/measureCartTerms";
 import { readCartAnimal } from "../../wheeled-carriages/readCartAnimal";
-import { catalogued } from "../mechanism/catalogued";
+import type { PartMeasure } from "../mechanism/PartMeasure";
 import { middled } from "../mechanism/middled";
 import { CART_STOCK } from "./CART_STOCK";
 import type { CartPaint } from "./CartPaint";
@@ -36,42 +36,76 @@ import { cartPole } from "./cartPole";
 
 type Rows = Readonly<Record<string, ICartFigures>>;
 
+/** The named reference for each carrier with a catalogue. */
+const REFERENCE_MODEL: Readonly<Partial<Record<AutoMovieArchetypeCart.Kind, AutoMovieArchetypeCart.Model>>> = {
+  cart: "multiUse",
+  rickshaw: "edo90360001",
+  chariot: "carter122",
+  carriage: "minerStevens",
+};
+
 /** The parts and the published sizes of a kind of carrier, with those of its model. */
-export function planNamedCart(params: Cart.INamedPartParams, paint: CartPaint): ICartPlan {
-  const { kind, model } = params;
+export function planNamedCart(params: AutoMovieArchetypeCart.INamedPartParams, paint: CartPaint): ICartPlan {
+  const { kind } = params;
+  const model: AutoMovieArchetypeCart.Model | "specimen" | undefined = "model" in params ? params.model : undefined;
   const catalogue: Readonly<ICartModels> = CART_MODELS;
   const rows: Rows = measured(kind, (catalogue.figures[kind] ?? {}) as Rows);
-  const listed: ICartFigures =
-    model === "specimen" || Object.keys(rows).length === 0
-      ? {}
-      : catalogued<ICartFigures>(rows, model);
-  const { clearance, ...bands } = middled<Cart.Dimension>(CART_BANDS[kind]);
-  const { outfits, sizes = {} } = build(params, clearance, listed, paint);
+  const selected = model ?? REFERENCE_MODEL[kind];
+  const listed: ICartFigures = selected === "specimen" || selected === undefined ? {} : rows[selected] ?? {};
+  const { clearance, ...bands } = middled<AutoMovieArchetypeCart.Dimension>(CART_BANDS[kind]);
+  const multiUse = kind === "cart" && selected === "multiUse";
+  const { outfits, sizes = {} } = build(params, clearance, multiUse, paint);
+  const shaft = params.kind === "cart" ? params.shaft : undefined;
+  const reference = { ...CART_REFERENCE[kind], ...bands, ...listed, ...sizes };
+  // A horse cart's floor ends at the single tree. Only a hood has clearance over the bench.
+  if (kind === "cart") delete reference.footRoom;
+  if (params.kind === "rickshaw" && params.hood === undefined) delete reference.hoodRoom;
   return {
     outfits,
-    sizes: { ...CART_REFERENCE[kind], ...bands, ...listed, ...sizes },
+    sizes: reference,
+    ...(model === undefined && shaft === undefined ? {} : {
+      choices: {
+        ...(model === undefined ? {} : {
+          model: {
+            value: model,
+            options: Object.fromEntries([...Object.keys(rows), "specimen"].map((key) => [key, {}])),
+          },
+        }),
+        ...(shaft === undefined ? {} : {
+          shaft: {
+            value: shaft,
+            options: multiUse
+              ? Object.fromEntries(Object.keys(CART_MODELS.shafts.multiUse).map((key) => [key, {}]))
+              : {},
+          },
+        }),
+      },
+    }),
     limits: {
       ...CART_LIMITS[kind],
+      ...(reference.withersHeight !== undefined && multiUse
+        ? CART_MODELS.ranges.multiUse
+        : {}),
       ...(model === undefined || model === "specimen" ? {} : CART_MODEL_LIMITS[model]),
     },
-    read: Object.values(rows).flatMap((row) => Object.keys(row) as Cart.Dimension[]),
+    read: Object.values(rows).flatMap((row) => Object.keys(row) as AutoMovieArchetypeCart.Dimension[]),
   };
 }
 
 function build(
-  params: Cart.INamedPartParams,
-  clearance: number | undefined,
-  listed: ICartFigures,
+  params: AutoMovieArchetypeCart.INamedPartParams,
+  clearance: PartMeasure | undefined,
+  multiUse: boolean,
   paint: CartPaint,
 ): Pick<ICartPlan, "outfits"> & Partial<Pick<ICartPlan, "sizes">> {
-  const { spokes, hood } = params;
+  const { spokes } = params;
   const stock = (own: ICartWheelStock = CART_STOCK): ICartWheelStock => ({
     ...own,
     ...params.materials,
   });
   switch (params.kind) {
     case "cart": {
-      const { animal: horse, measurements: _, ...reference } = HorseCart.REFERENCE;
+      const { animal: horse, measurements: _, ...reference } = AutoMovieArchetypeHorseCart.REFERENCE;
       const stand: ICartStand = cartBench(
         {
           half: CART_BETWEEN_HUBS,
@@ -84,11 +118,11 @@ function build(
       );
       // Read shafts come at their own length, unless the author keeps a room behind the animal.
       const shafts: Rows | undefined =
-        listed === CART_MODELS.figures.cart.multiUse ? CART_MODELS.shafts.multiUse : undefined;
+        multiUse ? CART_MODELS.shafts.multiUse : undefined;
       const read: ICartFigures =
         shafts === undefined || (params.shaft === undefined && params.clearance !== undefined)
           ? {}
-          : catalogued<ICartFigures>(shafts, params.shaft);
+          : shafts[params.shaft ?? "in89"] ?? {};
       const given: boolean = params.shaftLength !== undefined || read.shaftLength !== undefined;
       return {
         outfits: [
@@ -104,7 +138,7 @@ function build(
       };
     }
     case "rickshaw": {
-      const { measurements: _, ...reference } = Rickshaw.REFERENCE;
+      const { measurements: _, ...reference } = AutoMovieArchetypeRickshaw.REFERENCE;
       const stand: ICartStand = cartBench(
         {
           half: { seatWidth: 0.5 },
@@ -112,7 +146,7 @@ function build(
           front: { seatAhead: 1, footRoom: 1 },
           dash: false,
           back: true,
-          ...(hood === undefined ? {} : { hood }),
+          ...(params.hood === undefined ? {} : { hood: params.hood }),
         },
         paint,
       );
@@ -126,8 +160,8 @@ function build(
       };
     }
     case "chariot": {
-      const animal: Cart.IAnimal | undefined =
-        params.animal ?? (params.tongueHeight === undefined ? Chariot.REFERENCE.animal : undefined);
+      const animal: AutoMovieArchetypeCart.IAnimal | undefined =
+        params.animal ?? (params.tongueHeight === undefined ? AutoMovieArchetypeChariot.REFERENCE.animal : undefined);
       const { yokeHeight } = readCartAnimal(animal, "pole");
       return {
         outfits: [
@@ -163,7 +197,7 @@ function build(
         ],
       };
     case "carriage": {
-      const { measurements: _, ...reference } = Carriage.REFERENCE;
+      const { measurements: _, ...reference } = AutoMovieArchetypeCarriage.REFERENCE;
       const outfit: ICartOutfit = cartCabin([spokes ?? 12, spokes ?? 12], stock(), paint);
       return { outfits: [outfit], sizes: reference };
     }
@@ -171,11 +205,11 @@ function build(
 }
 
 /** The read models of a kind, each with what the reference measures where its source is silent. */
-function measured(kind: Cart.INamedPartParams["kind"], rows: Rows): Rows {
-  const measures: Readonly<Partial<Record<Cart.Kind, Rows>>> = {
-    cart: HorseCart.REFERENCE.measurements,
-    rickshaw: Rickshaw.REFERENCE.measurements,
-    carriage: Carriage.REFERENCE.measurements,
+function measured(kind: AutoMovieArchetypeCart.INamedPartParams["kind"], rows: Rows): Rows {
+  const measures: Readonly<Partial<Record<AutoMovieArchetypeCart.Kind, Rows>>> = {
+    cart: AutoMovieArchetypeHorseCart.REFERENCE.measurements,
+    rickshaw: AutoMovieArchetypeRickshaw.REFERENCE.measurements,
+    carriage: AutoMovieArchetypeCarriage.REFERENCE.measurements,
   };
   return Object.fromEntries(
     Object.entries(rows).map(([name, row]) => {

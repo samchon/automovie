@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
+  IAutoMovieResolvedFrameLoose,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
   IAutoMovieStaging,
@@ -200,9 +201,143 @@ describe("Where a frame is", (): void => {
       assert.equal(active.stands, false);
       assert.equal(active.side, "left");
       assert.ok(Math.abs(active.second - (startB + lag)) < 1e-12 * timeScale);
-      // A non-delayed frame stays at the asked second and side.
-      const plain = AutoMovieKinematicsFrameReading.delay(nonDelayed, 2 * timeScale, "right", 0, firstOf);
+      // A non-delayed frame stays at the asked second and side with zero firstOf calls (even before begin).
+      let nonDelayedCalls: number = 0;
+      const plain = AutoMovieKinematicsFrameReading.delay(nonDelayed, 2 * timeScale, "right", 0, () => {
+        ++nonDelayedCalls;
+        return 0;
+      });
       assert.deepEqual(plain, { second: 2 * timeScale, side: "right", stands: false });
+      assert.equal(nonDelayedCalls, 0);
+      const beforeBegin = AutoMovieKinematicsFrameReading.delay(nonDelayed, -1 * timeScale, "left", 0, () => {
+        ++nonDelayedCalls;
+        return 0;
+      });
+      assert.deepEqual(beforeBegin, { second: -1 * timeScale, side: "left", stands: false });
+      assert.equal(nonDelayedCalls, 0);
+
+      // A delayed frame ignores held subtrees when collecting body start times via firstOf.
+      const heldOnlyBody: IAutoMovieResolvedFrame = { type: "fixed", body: 2, link: 0, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+      const delayedWithHeld: IAutoMovieResolvedFrameDerived = {
+        type: "derived",
+        of: [{
+          type: "derived",
+          of: [
+            fixedBodyA,
+            { type: "derived", of: [heldOnlyBody], bodies: new Int32Array(), statements: new Int32Array(), moment: 0, rule: { type: "held", frame: { type: "world" }, at: { type: "instant", id: "start" } } },
+          ],
+          bodies: new Int32Array(),
+          statements: new Int32Array(),
+          moment: -1,
+          rule: { type: "aligned", place: { type: "world" }, attitude: { type: "world" } },
+        }],
+        bodies: new Int32Array(),
+        statements: new Int32Array(),
+        moment: -1,
+        rule: { type: "delayed", frame: { type: "world" }, seconds: lag },
+      };
+      const queriedBodies: number[] = [];
+      const withHeld = AutoMovieKinematicsFrameReading.delay(delayedWithHeld, 2 * lag, "right", 0, (body) => {
+        queriedBodies.push(body);
+        return body === 2 ? 10 * timeScale : 0;
+      });
+      assert.deepEqual(queriedBodies, [0]);
+      assert.equal(withHeld.stands, false);
+      assert.ok(Math.abs(withHeld.second - lag) < 1e-12 * timeScale);
     }
+  });
+
+  test("place covers loose, bases, degenerate aim and missed projection warnings, and deduplicates repeated frame references", (): void => {
+    const slabRig: IAutoMovieRig = {
+      type: "rig",
+      id: "slab",
+      materials: [{ id: "earth", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{
+        id: "floor",
+        mass: null,
+        solids: [{
+          id: "top",
+          kind: "box",
+          material: "earth",
+          halfExtents: { x: 1, y: 0.5, z: 1 },
+          transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }],
+      }],
+    };
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: slabRig }));
+    const idRot = { x: 0, y: 0, z: 0, w: 1 };
+    const zero = { x: 0, y: 0, z: 0 };
+    const sweptCurrent = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
+      rig, want: {}, pose: { body: 0, root: { position: { x: 2, y: 0, z: 0 }, rotation: idRot }, values: new Float64Array(0), velocity: null, rates: null },
+    }));
+    const sweptBase = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
+      rig, want: {}, pose: { body: 0, root: { position: { x: -3, y: 0, z: 0 }, rotation: idRot }, values: new Float64Array(0), velocity: null, rates: null },
+    }));
+
+    const looseFrame: IAutoMovieResolvedFrameLoose = { type: "loose", body: 0, site: 0, transform: { position: zero, rotation: idRot } };
+    const looseAt = { position: { x: 0.5, y: 1.5, z: -0.5 }, rotation: idRot };
+    const looseVel = { linear: { x: 1, y: 0, z: 0 }, angular: zero };
+    const bodyFixed: IAutoMovieResolvedFrame = { type: "fixed", body: 0, link: 0, site: -1, transform: { position: zero, rotation: idRot } };
+    const baseFrame: IAutoMovieResolvedFrameDerived = {
+      type: "derived", of: [bodyFixed], bodies: new Int32Array(), statements: new Int32Array(), moment: -1,
+      rule: { type: "base", frame: { type: "body", body: "slab", frame: "floor" } },
+    };
+    const worldOrigin: IAutoMovieResolvedFrame = { type: "fixed", body: -1, link: -1, site: -1, transform: { position: zero, rotation: idRot } };
+    const aimSelf: IAutoMovieResolvedFrameDerived = {
+      type: "derived", of: [worldOrigin, worldOrigin], bodies: new Int32Array(), statements: new Int32Array(), moment: -1,
+      rule: { type: "aimed", from: { type: "world" }, toward: { type: "world" }, axis: { x: 0, y: 0, z: 1 } },
+    };
+    const farFixed: IAutoMovieResolvedFrame = { type: "fixed", body: -1, link: -1, site: -1, transform: { position: { x: 50, y: 5, z: 50 }, rotation: idRot } };
+    const missProj: IAutoMovieResolvedFrameDerived = {
+      type: "derived", of: [farFixed], bodies: Int32Array.of(0), statements: new Int32Array(), moment: -1,
+      rule: { type: "projected", from: { type: "world" }, onto: ["floor"], direction: { x: 0, y: -1, z: 0 } },
+    };
+
+    // Loose + base + degenerate aim + missed projection succeed with expected warnings.
+    const ok = AutoMovieKinematicsFrameReading.place({
+      bodies: [{ rig }],
+      relations: [],
+      loose: [{ frame: looseFrame, at: looseAt, velocity: looseVel }],
+      frames: [looseFrame, baseFrame, aimSelf, missProj],
+      links: [sweptCurrent],
+      bases: [sweptBase],
+      kept: [],
+      tolerance: 1e-4,
+    });
+    assert.ok(ok.success);
+    assert.deepEqual(ok.value[0]!.at, looseAt);
+    assert.deepEqual(ok.value[0]!.velocity, looseVel);
+    assert.equal(ok.value[1]!.at.position.x, -3);
+    assert.deepEqual(ok.value[2]!.at.rotation, idRot);
+    assert.deepEqual(ok.value[3]!.at.position, farFixed.transform.position);
+    assert.ok((ok.warnings ?? []).some((w) => w.segments[0] === "frames" && w.segments[1] === 2));
+    assert.ok((ok.warnings ?? []).some((w) => w.segments[0] === "frames" && w.segments[1] === 3));
+
+    // Missing loose and missing bases both fail closed.
+    const missingLoose = AutoMovieKinematicsFrameReading.place({
+      bodies: [{ rig }], relations: [], loose: [], frames: [looseFrame], links: [sweptCurrent], bases: null, kept: [], tolerance: 1e-4,
+    });
+    assert.equal(missingLoose.success, false);
+    const missingBases = AutoMovieKinematicsFrameReading.place({
+      bodies: [{ rig }], relations: [], loose: [], frames: [baseFrame], links: [sweptCurrent], bases: null, kept: [], tolerance: 1e-4,
+    });
+    assert.equal(missingBases.success, false);
+
+    // Work-count deduplication: repeating the same frame reference computes it once while reporting per-index warnings.
+    let bodyReadsOnce: number = 0;
+    let bodyReadsRepeated: number = 0;
+    const makeBodies = (counter: () => void) => [{
+      get rig() { counter(); return rig; },
+    }];
+    const once = AutoMovieKinematicsFrameReading.place({
+      bodies: makeBodies(() => { ++bodyReadsOnce; }), relations: [], loose: [], frames: [missProj], links: [sweptCurrent], bases: null, kept: [], tolerance: 1e-4,
+    });
+    const repeated = AutoMovieKinematicsFrameReading.place({
+      bodies: makeBodies(() => { ++bodyReadsRepeated; }), relations: [], loose: [], frames: [missProj, missProj, missProj, missProj], links: [sweptCurrent], bases: null, kept: [], tolerance: 1e-4,
+    });
+    assert.ok(once.success && repeated.success);
+    assert.equal(bodyReadsRepeated, bodyReadsOnce);
+    assert.equal((repeated.warnings ?? []).length, 4 * (once.warnings ?? []).length);
+    assert.deepEqual((repeated.warnings ?? []).map((w) => w.segments[1]), [0, 1, 2, 3]);
   });
 });

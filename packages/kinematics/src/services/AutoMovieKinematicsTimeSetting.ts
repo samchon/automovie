@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
+  IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
 import type { ILeg } from "../internal/leg-solving/ILeg";
@@ -8,7 +9,7 @@ import type { ILegRead } from "../internal/leg-solving/ILegRead";
 import type { IPassState } from "../internal/leg-solving/IPassState";
 import type { IPasses } from "../internal/leg-solving/IPasses";
 import type { ITimed } from "../internal/leg-solving/ITimed";
-import type { IAskedDuration as AskedDuration } from "../internal/schedule-setting/IAskedDuration";
+import type * as iAskedDuration from "../internal/schedule-setting/IAskedDuration";
 import { openMoments } from "../internal/schedule-setting/openMoments";
 import { setTimes } from "../internal/schedule-setting/setTimes";
 import { settleMoments } from "../internal/schedule-setting/settleMoments";
@@ -18,7 +19,7 @@ import type { AutoMovieKinematicsMomentTimes } from "./AutoMovieKinematicsMoment
 /** Set the seconds of the moments of a leg. */
 export namespace AutoMovieKinematicsTimeSetting {
   /** A bound between two moments that was found while the movement was worked out. */
-  export type IAskedDuration = AskedDuration;
+  export type IAskedDuration = iAskedDuration.IAskedDuration;
 
   /**
    * Give every moment its second, and every way its time.
@@ -64,6 +65,7 @@ export namespace AutoMovieKinematicsTimeSetting {
     readonly ways: readonly IWay[];
     readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
     readonly leg?: ILeg;
+    readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
   }): IAutoMovieStagingResult<ITimed> {
     return setTimes(props);
   }

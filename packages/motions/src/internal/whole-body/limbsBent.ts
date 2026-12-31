@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingNumber } from "@automovie/interface";
 
 import type { IShown } from "../expression/IShown";
 import { SIDES } from "./SIDES";
@@ -8,14 +8,14 @@ import { SIDES } from "./SIDES";
  * straight joint of a body that stands. A hip bends as the thigh comes up ahead, and an ankle as the
  * toes do.
  */
-export function limbsBent(
-  degrees: limbsBent.IDegrees,
+export function limbsBent<Angle extends IAutoMovieStagingNumber = number>(
+  degrees: limbsBent.IDegrees<Angle>,
   sides: readonly AutoMovieBodySide[] = SIDES,
-): IShown {
+): IShown<Angle> {
   return Object.fromEntries(
     sides.flatMap((side) =>
       (Object.keys(JOINTS) as limbsBent.Joint[]).flatMap((joint) => {
-        const value: number | undefined = degrees[joint];
+        const value: Angle | undefined = degrees[joint];
         return value === undefined
           ? []
           : [[`${side}${JOINTS[joint]}.flexion`, value] as const];
@@ -25,7 +25,7 @@ export function limbsBent(
 }
 export namespace limbsBent {
   export type Joint = keyof typeof JOINTS;
-  export type IDegrees = Readonly<Partial<Record<Joint, number>>>;
+  export type IDegrees<Angle extends IAutoMovieStagingNumber = number> = Readonly<Partial<Record<Joint, Angle>>>;
 }
 
 const JOINTS = {

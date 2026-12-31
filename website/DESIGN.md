@@ -51,9 +51,13 @@ Keep ids, seeds, findings, contacts, loads and every other word of the engine of
 
 ## People
 
-`/human/` shows one realistic adult at a time, in plain underwear and a neutral stance, so that the build of the body can be seen. The view stands beside a chip for each person, the person's age, height and weight, and four inputs: sex, age from 18, height and weight. The inputs bring up the finished person who comes nearest, and the page says so. Dragging, the arrow keys and the zoom buttons turn the view, and everyone is seen from the same distance, so a taller person looks taller. Below 760 px the inputs stand under the view.
+`/human/` shows one realistic adult at a time, in plain underwear and a neutral stance. Dragging and the arrow keys turn the view. Everyone starts at the same camera distance so that a taller person looks taller. Below 760 px the controls stand under the view.
 
-`pnpm run people` builds the people before the export, because a skin and the fit of its underwear take minutes. It reports the findings and leaves out anyone whose skin, clothing or coverage check fails.
+By default, sex, age from 18, height and weight select the nearest finished person. `pnpm run people` builds this cast before export and reports the findings.
+
+With “Build from measurements on this device” selected, the same controls describe a new adult. The browser estimates body dimensions from height, weight and sex, sets the age, and fits the clothing. A new edit cancels unfinished work. Selecting a cast member returns to the finished people.
+
+Both modes withhold a person whose skin, clothing or coverage check fails. The browser displays the findings from local builds and reveals each new picture once it reaches the canvas.
 
 ## Archetypes
 

@@ -1,8 +1,16 @@
-import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeStageMatchlock } from "../models/weapons/AutoMovieArchetypeStageMatchlock";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
+import { cordOf } from "../yielding-parts/cordOf";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import type { IMatchlockSizes } from "./IMatchlockSizes";
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, StagePeriodGunConstructionDimension>;
 
 /**
  * A matchlock's lock on the right of the breech, toward `-X`: the pan, the
@@ -16,10 +24,10 @@ import type { IMatchlockSizes } from "./IMatchlockSizes";
  * @param freed The last travel of `trigger` at which the sear holds, metres.
  */
 export function declareMatchlock(
-  breech: number,
+  breech: Measure,
   sizes: Readonly<IMatchlockSizes>,
   colors: Readonly<Record<"lock" | "cord", string>>,
-  freed: number,
+  freed: Measure,
 ): IFirearmMechanism<
   AutoMovieArchetypeStageMatchlock.Lock,
   StagePeriodGunConstructionDimension
@@ -27,7 +35,7 @@ export function declareMatchlock(
   const steel: string = colors.lock;
   const pivot = {
     part: null,
-    offset: { x: -sizes.side, z: breech - sizes.behind },
+    offset: { x: scaled<never>(-1, sizes.side), z: difference<StagePeriodGunConstructionDimension>(breech, sizes.behind) },
   } as const;
   const jaw = { part: "serpentine", align: { y: "max" } } as const;
   return {
@@ -53,19 +61,18 @@ export function declareMatchlock(
           type: "strut",
           radius: sizes.cord,
           from: jaw,
-          to: { part: "pan", offset: { x: -sizes.burn.side, y: sizes.burn.up } },
+          to: { part: "pan", offset: { x: scaled<never>(-1, sizes.burn.side), y: sizes.burn.up } },
         },
       },
       {
-        // The match is a stiff cord that keeps this bend and turns with the
-        // serpentine.
         id: "cord",
+        ...cordOf(sizes.matter, ["jaw"]),
         color: colors.cord,
         shape: {
           type: "strut",
           radius: sizes.cord,
           from: jaw,
-          to: { ...jaw, offset: { y: -sizes.sag, z: -sizes.tail } },
+          to: { ...jaw, offset: { y: scaled<never>(-1, sizes.sag), z: scaled<never>(-1, sizes.tail) } },
         },
       },
     ],
@@ -75,9 +82,9 @@ export function declareMatchlock(
         parent: {
           part: null,
           offset: {
-            x: -sizes.panSide,
+            x: scaled<never>(-1, sizes.panSide),
             y: sizes.panRise,
-            z: breech + sizes.panAhead,
+            z: sum<StagePeriodGunConstructionDimension>(breech, sizes.panAhead),
           },
         },
         child: { part: "pan" },
@@ -98,13 +105,14 @@ export function declareMatchlock(
       },
     ],
     sites: [
+      ...(sizes.matter === undefined ? [] : [{ id: "jaw" as const, at: jaw }]),
       { id: "pan", at: { part: "pan", align: { y: "max" } } },
       {
         id: "serpentine",
         at: {
           part: "serpentine",
           align: { x: "min" },
-          offset: { y: sizes.thumb - 0.5 * sizes.serpentine },
+          offset: { y: difference(sizes.thumb, scaled(0.5, sizes.serpentine)) },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
       },

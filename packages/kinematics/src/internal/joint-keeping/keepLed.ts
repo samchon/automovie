@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
@@ -6,11 +7,15 @@ import type {
 import { standCurve } from "../curve-writing/standCurve";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { followLed } from "../least-work/followLed";
+import { prepareTablePieces } from "../least-work/prepareTablePieces";
 import { readKnot } from "../least-work/readKnot";
+import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
+import { jointRows } from "./jointRows";
 import { keepOpened } from "./keepOpened";
+import { keepSums } from "./keepSums";
 import { prescribedAt } from "./prescribedAt";
 import { stopSlack } from "./stopSlack";
 
@@ -29,48 +34,176 @@ import { stopSlack } from "./stopSlack";
  *
  * @param pieces One entry for each body over its whole time, as its joints are played.
  * @param tellStopped Receives the curves of a body before they were held at such a stop.
+ * @param previous What an earlier call with the same instants told to `tellLed`.
+ * @param instants Seconds at which a follower has the value and the rate of its law itself.
  */
 export function keepLed(
-  timed: Pick<ITimed, "staging" | "reads" | "schedule">,
+  timed: Pick<ITimed, "staging" | "reads" | "schedule" | "jointIndex">,
   pieces: readonly IAutoMovieResolvedPieces[],
   tellStopped: (
     body: number,
     curves: ReadonlyMap<number, IAutoMovieStagedCurve>,
   ) => void,
+  previous?: ReadonlyMap<number, readonly IMadeMovement.ILedJoints[]>,
+  tellLed?: (body: number, records: readonly IMadeMovement.ILedJoints[]) => void,
+  instants: readonly number[] = [],
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging } = timed;
   const { tolerance } = staging.staging;
-  return pieces.map((one): IAutoMovieResolvedPieces => {
+  let uses: ReturnType<ReturnType<typeof jointRows>["uses"]> | undefined;
+  interface IBodyPlan {
+    readonly laws: ReadonlyMap<number, ILedCoordinate>;
+    readonly opened: readonly number[];
+    readonly sums: boolean;
+    readonly driven: ReadonlySet<number> | undefined;
+    readonly active: boolean;
+  }
+  const bodyPlans: Map<number, IBodyPlan> = new Map();
+  const priorCursors: Map<number, number> = new Map();
+  const findPrior = (
+    body: number,
+    start: number,
+    end: number,
+  ): IMadeMovement.ILedJoints | undefined => {
+    const list = previous?.get(body);
+    if (list === undefined || list.length === 0) return undefined;
+    const binarySearch = (highBound: number): IMadeMovement.ILedJoints | undefined => {
+      let low = 0;
+      let high = highBound;
+      while (low < high) {
+        const mid = (low + high) >>> 1;
+        const probe = list[mid]!;
+        if (
+          probe.interval.start < start ||
+          (Object.is(probe.interval.start, start) && probe.interval.end < end)
+        )
+          low = mid + 1;
+        else high = mid;
+      }
+      const hit = low < highBound ? list[low] : undefined;
+      return hit !== undefined &&
+        Object.is(hit.interval.start, start) &&
+        Object.is(hit.interval.end, end)
+        ? hit
+        : undefined;
+    };
+    let cursor = priorCursors.get(body) ?? 0;
+    if (cursor >= list.length) {
+      const tail = list[list.length - 1]!;
+      return start > tail.interval.start ||
+        (Object.is(start, tail.interval.start) && end > tail.interval.end)
+        ? undefined
+        : binarySearch(list.length);
+    }
+    let entry = list[cursor]!;
+    if (
+      start < entry.interval.start ||
+      (Object.is(start, entry.interval.start) && end < entry.interval.end)
+    )
+      return binarySearch(cursor);
+    for (;;) {
+      if (
+        Object.is(entry.interval.start, start) &&
+        Object.is(entry.interval.end, end)
+      ) {
+        priorCursors.set(body, cursor + 1);
+        return entry;
+      }
+      if (
+        entry.interval.start > start ||
+        (Object.is(entry.interval.start, start) && entry.interval.end > end)
+      ) {
+        priorCursors.set(body, cursor);
+        return undefined;
+      }
+      ++cursor;
+      if (cursor >= list.length) {
+        priorCursors.set(body, cursor);
+        return undefined;
+      }
+      entry = list[cursor]!;
+    }
+  };
+  const recorded: Map<number, IMadeMovement.ILedJoints[]> | undefined =
+    tellLed === undefined ? undefined : new Map();
+  const result = pieces.map((one): IAutoMovieResolvedPieces => {
     const { body, interval } = one;
     const { rig } = staging.bodies[body]!;
-    const laws: Map<number, ILedCoordinate> = new Map();
-    for (const law of listLedCoordinates(rig))
-      if (!laws.has(law.follower)) laws.set(law.follower, law);
-    const opened: readonly number[] = [...rig.coordinates.keys()].filter((
-      coordinate,
-    ) => rig.coordinates[coordinate]!.by !== null);
-    if (laws.size === 0 && opened.length === 0) return one;
-    for (const { statement, coordinates } of staging.statements)
-      if (statement.type !== "relation")
-        for (const use of coordinates)
-          if (use.body === body)
-            for (const named of use.coordinates) laws.delete(named);
+    let plan = bodyPlans.get(body);
+    if (plan === undefined) {
+      const laws: Map<number, ILedCoordinate> = new Map();
+      for (const law of listLedCoordinates(rig))
+        if (!laws.has(law.follower)) laws.set(law.follower, law);
+      const opened: readonly number[] = [...rig.coordinates.keys()].filter((
+        coordinate,
+      ) => rig.coordinates[coordinate]!.by !== null);
+      const sums = rig.couplings.some((law) => law.type === "sum" && law.least === law.most);
+      if (laws.size === 0 && opened.length === 0 && !sums) {
+        plan = { laws, opened, sums, driven: undefined, active: false };
+      } else {
+        uses ??= jointRows(timed).uses();
+        for (const coordinate of uses.named[body] ?? []) laws.delete(coordinate);
+        const driven = uses.drivers[body];
+        plan = {
+          laws,
+          opened,
+          sums,
+          driven,
+          active: !(laws.size === 0 && opened.length === 0 && (!sums || !driven)),
+        };
+      }
+      bodyPlans.set(body, plan);
+    }
+    if (!plan.active) return one;
+    const { laws, opened, sums, driven } = plan;
 
     const joints = { coordinates: [...one.coordinates], still: one.still.slice() };
+    if (sums && driven) keepSums(staging, one, joints, driven, uses!.named[body]!, laws);
+    const preSettle: IAutoMovieResolvedPieces = {
+      ...one,
+      coordinates: [...joints.coordinates],
+      still: joints.still.slice(),
+    };
+    const prior: IMadeMovement.ILedJoints | undefined = findPrior(
+      body,
+      interval.start,
+      interval.end,
+    );
+    const sameAfter = (coord: number): boolean =>
+      prior !== undefined &&
+      joints.coordinates[coord] === prior.after.coordinates[coord] &&
+      Object.is(joints.still[coord], prior.after.still[coord]);
+    const sameBefore = (coord: number): boolean =>
+      prior !== undefined &&
+      preSettle.coordinates[coord] === prior.before.coordinates[coord] &&
+      Object.is(preSettle.still[coord], prior.before.still[coord]);
     const stopped: Map<number, IAutoMovieStagedCurve> = new Map();
+    const unproved: Map<number, IAutoMovieMotionInterval> = new Map();
     const settled: Set<number> = new Set();
     /** Lay one joint behind those on which it depends. */
     const settle = (coordinate: number): void => {
       if (settled.has(coordinate)) return;
       settled.add(coordinate);
       const law: ILedCoordinate | undefined = laws.get(coordinate);
-      if (law !== undefined) {
-        law.leaders.forEach(settle);
-        follow(law);
-      }
+      if (law !== undefined) law.leaders.forEach(settle);
       const { by } = rig.coordinates[coordinate]!;
+      if (by !== null) settle(by.coordinate);
+      if (
+        prior !== undefined &&
+        sameBefore(coordinate) &&
+        (law === undefined || law.leaders.every(sameAfter)) &&
+        (by === null || sameAfter(by.coordinate))
+      ) {
+        joints.coordinates[coordinate] = prior.after.coordinates[coordinate]!;
+        joints.still[coordinate] = prior.after.still[coordinate]!;
+        const priorStop = prior.stopped.get(coordinate);
+        if (priorStop !== undefined) stopped.set(coordinate, priorStop);
+        const priorOpen = prior.unproved?.get(coordinate);
+        if (priorOpen !== undefined) unproved.set(coordinate, priorOpen);
+        return;
+      }
+      if (law !== undefined) follow(law);
       if (by === null) return;
-      settle(by.coordinate);
       const before: IAutoMovieStagedCurve | null = joints.coordinates[coordinate]!;
       const kept: IAutoMovieStagedCurve | Float64Array | null = keepOpened(
         by, coordinate, { ...joints, interval }, prescribedAt(timed, body, coordinate),
@@ -81,6 +214,7 @@ export function keepLed(
       if (kept instanceof Float64Array) joints.still[coordinate] = kept[0]!;
       joints.coordinates[coordinate] = kept instanceof Float64Array ? null : kept;
     };
+    let tablePiece: ReturnType<typeof prepareTablePieces> | null = null;
     const follow = (law: ILedCoordinate): void => {
       const { follower } = law;
       if (
@@ -88,7 +222,16 @@ export function keepLed(
       )
         return;
       const near: number = coordinateTolerance(rig, follower, tolerance);
-      const led: IAutoMovieStagedCurve | Float64Array | null = followLed(rig, law, joints, interval, near, tolerance.time);
+      if (tablePiece === null && laws.size > 1 && law.coupling.type === "table" && !law.coupling.repeats)
+        tablePiece = prepareTablePieces(laws.values());
+      const spans: IAutoMovieMotionInterval[] = [];
+      const led: IAutoMovieStagedCurve | Float64Array | null = followLed(
+        rig, law, joints, interval, near, tolerance.time, tablePiece ?? undefined,
+        (start, end): void => {
+          spans.push({ start, end });
+        },
+        instants,
+      );
       if (led === null) return;
       const begin = (
         curve: IAutoMovieStagedCurve | null,
@@ -102,9 +245,23 @@ export function keepLed(
         return;
       joints.still[follower] = value;
       joints.coordinates[follower] = stands ? null : (led as IAutoMovieStagedCurve);
+      // A fit tells one span for all that it could not prove.
+      for (const span of spans) unproved.set(follower, span);
     };
     for (const coordinate of [...laws.keys(), ...opened]) settle(coordinate);
     if (stopped.size > 0) tellStopped(body, stopped);
-    return { ...one, ...joints };
+    const out: IAutoMovieResolvedPieces = { ...one, ...joints };
+    if (recorded !== undefined) {
+      let list = recorded.get(body);
+      if (list === undefined) {
+        list = [];
+        recorded.set(body, list);
+      }
+      list.push({ interval, before: preSettle, after: out, stopped, ...(unproved.size > 0 && { unproved }) });
+    }
+    return out;
   });
+  if (recorded !== undefined && tellLed !== undefined)
+    for (const [body, list] of recorded) tellLed(body, list);
+  return result;
 }

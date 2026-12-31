@@ -6,18 +6,22 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
  *
  * Both may be one curve that breaks at the second. An attitude and its opposite are one, so the
  * nearer one counts.
+ *
+ * @param side Side of the second on which the other curve is read. On the left of it, a jump that this
+ *   curve states there itself is no difference between both.
  */
 export function awayAt(
   before: IAutoMovieStagedCurve,
   behind: IAutoMovieStagedCurve,
   second: number,
+  side: "left" | "right" = "right",
 ): IAway {
   const [value, rate, other, goes] = [0, 1, 2, 3].map(
     () => new Float64Array(before.width),
   ) as [Float64Array, Float64Array, Float64Array, Float64Array];
   const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
   readStagedCurve(before, second, "left", value, rate);
-  readStagedCurve(behind, second, "right", other, goes);
+  readStagedCurve(behind, second, side, other, goes);
   const sign: number =
     before.kind === "attitude" &&
     value.reduce((sum, one, at) => sum + one * other[at]!, 0) < 0
@@ -36,7 +40,7 @@ interface IAway {
   /** Where the first one has come to. */
   readonly left: Float64Array;
 
-  /** Where the second one begins. */
+  /** Where the second one is on the side on which it was read. */
   readonly right: Float64Array;
 
   /** What the first one has more than the second one. */

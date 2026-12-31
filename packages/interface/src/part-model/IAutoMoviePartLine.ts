@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelLine } from "../model/declaration/IAutoMovieModelLine";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
 
@@ -33,9 +34,24 @@ export interface IAutoMoviePartLine
 
   /** Named material supplying colour and roughness when omitted on the line. */
   readonly material?: string;
+
+  /** Joints that keep this line taut. Absent, the line follows the pose. */
+  readonly tension?: IAutoMoviePartLine.ITension;
+
+  /** Draw choice conditions gating whether this line applies. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }
 
 export namespace IAutoMoviePartLine {
+  /** A slide pulls the line and a hinge turns to preserve its length. */
+  export interface ITension {
+    /** Local slide join moving the pull point. */
+    readonly leader: string;
+
+    /** Local hinge join driven by line tension. */
+    readonly follower: string;
+  }
+
   /** Point attached to a direct child occurrence port. */
   export interface IPlace {
     /** Port of a direct child occurrence. */
@@ -50,7 +66,10 @@ export namespace IAutoMoviePartLine {
     /** Guide point or support centre attached to a direct child occurrence port. */
     readonly at: IAutoMoviePartLine.IPlace;
 
-    /** Optional round support geometry around which the line wraps tangentially. Absent, point guide. */
+    /**
+     * Round support moving with the port. Its axis and passing side use the
+     * port's frame. Omit for a point guide.
+     */
     readonly round?: IAutoMovieModelLine.IRound;
   }
 }

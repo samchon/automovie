@@ -1,12 +1,167 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { DECLARATION_KINDS } from "../test/DECLARATION_KINDS";
+import { box } from "../test/box";
+import { read } from "../test/read";
+import { sequence } from "../test/sequence";
 import { createDatabase } from "./createDatabase";
 import type { IQuery } from "./IQuery";
+import { snapshotRoot } from "./inputs/snapshotRoot";
+import { measureValue } from "./measureValue";
 import { ownInput } from "./ownInput";
 import { readInput } from "./readInput";
 
 describe("ownInput single-pass plain ownership and defensive exotic guards", (): void => {
+  test.each([8, 16])("charges a kept answer by its root and never lists its buffers across %i aliases", (size) => {
+    const db = createDatabase();
+    try {
+      const query = db.register<boolean, (number | Float64Array)[], never>({
+        name: "test.keptCurves",
+        execute: (_context, { input }) => ({
+          success: true,
+          value: Array.from({ length: size }, (_, i) => input ? Float64Array.of(i) : i),
+        }),
+      });
+      for (const binary of [false, true]) read(db, (context) => {
+        const published = query(context, { input: binary }).value;
+        const curves = [...db.store.records.values()].find((record) =>
+          record.query.name === "test.keptCurves" && record.key.input === binary)?.answer?.value;
+        assert.ok(Array.isArray(curves) && published);
+        assert.notEqual(curves, published);
+        assert.deepEqual(curves, published);
+        const table = db.store.kept.get(curves)?.owners;
+        assert.ok(table);
+        assert.equal(table.size, binary ? size + 1 : 1);
+        const iterate = table[Symbol.iterator];
+        let visits = 0;
+        Object.defineProperty(table, Symbol.iterator, {
+          configurable: true,
+          value() {
+            ++visits;
+            return iterate.call(table);
+          },
+        });
+        try {
+          const aliases = Array.from({ length: size }, () => curves);
+          const input = ownInput(db.store, aliases);
+          const spine = new Set<object>();
+          const answer = measureValue(db.store, aliases, { spine, findings: aliases.slice() });
+          assert.equal(visits, 0);
+          assert.ok(answer.findings);
+          for (const charge of [input, answer, answer.findings]) {
+            assert.equal(charge.bytes, 8 * (size + 1));
+            assert.deepEqual([...charge.owners], [[curves, table.get(curves)]]);
+          }
+          // The root leads to what it holds. The iterator above counts each listing of it.
+          const children = [...table.keys()].filter((owner) => owner !== curves);
+          assert.equal(children.length, binary ? size : 0);
+          assert.ok(children.every((owner) => db.store.charges.get(owner)?.references === 1));
+          assert.equal([...table].length, table.size);
+          assert.equal(visits, 1);
+          assert.equal(spine.has(curves), binary);
+          for (const list of [input.key.input, answer.value, answer.findings.value]) {
+            assert.ok(Array.isArray(list) && list.every((entry) => entry === curves));
+            if (list !== input.key.input) assert.equal(spine.has(list), binary);
+          }
+        } finally {
+          Reflect.deleteProperty(table, Symbol.iterator);
+        }
+      });
+    } finally {
+      db.close();
+    }
+  });
+
+  test.each([8, 16])("owns %i projected parts without describing frozen slots again", (size) => {
+    const db = createDatabase();
+    const describeSlot = Object.getOwnPropertyDescriptor;
+    try {
+      const parts: ReturnType<typeof box>["parts"] = Array.from({ length: size }, (_, i) => ({
+        ...box(i + 1).parts[0]!, id: String(i),
+      }));
+      const query = db.register<{ parts: readonly { readonly id: string }[]; offset: number }, number, never>({
+        name: "test.projectedParts",
+        execute(_context, { input }) {
+          assert.deepEqual(input.parts, parts);
+          return { success: true, value: input.parts.length + input.offset };
+        },
+      });
+      assert.ok(db.submit("", [{ ...box(), parts }]).success);
+      let descriptors = 0;
+      let offsets = 0;
+      read(db, (context) => {
+        const rows = context.member("model", "box")?.field("parts")?.value;
+        assert.ok(rows);
+        const projected = new Set<object>([rows]);
+        for (const row of rows) {
+          projected.add(row);
+          assert.ok(row.shape);
+          projected.add(row.shape);
+        }
+        Object.getOwnPropertyDescriptor = (item: object, key: PropertyKey) => {
+          if (projected.has(item)) ++descriptors;
+          return describeSlot(item, key);
+        };
+        const answer = query(context, {
+          input: { parts: rows, get offset() { ++offsets; return 1; } },
+        });
+        const selected = query(context, { input: { parts: rows.slice(), offset: 2 } });
+        Object.getOwnPropertyDescriptor = describeSlot;
+        assert.deepEqual(answer, { success: true, value: size + 1 });
+        assert.deepEqual(selected, { success: true, value: size + 2 });
+        const record = [...db.store.records.values()].find((item) => item.query.name === "test.projectedParts")!;
+        for (const item of projected) assert.ok(record.inputObjects?.has(item));
+        assert.equal((record.key.input as { parts: unknown }).parts, rows);
+        const measured = measureValue(db.store, { parts: rows, offset: 1 });
+        assert.equal(record.owners.input.get(record.key), measured.bytes);
+      });
+      assert.ok(offsets >= 2);
+      assert.equal(descriptors, 0);
+    } finally {
+      Object.getOwnPropertyDescriptor = describeSlot;
+      db.close();
+    }
+  });
+
+  test.each([8, 16])("owns inherited names and literal __proto__ across %i copied prefixes", (n) => {
+    const db = createDatabase();
+    const name = "testCompilerField";
+    let writes = 0;
+    let reads = 0;
+    const rows = Array.from({ length: n }, (_, i) => Object.freeze({
+      [name]: i,
+      ["__proto__"]: Object.freeze({ index: i }),
+      get tail() { ++reads; return i + 1; },
+    }));
+    assert.equal(Object.hasOwn(Object.prototype, name), false);
+    Object.defineProperty(Object.prototype, name, { configurable: true, set() { ++writes; } });
+    try {
+      const owned = ownInput(db.store, rows).key.input;
+      const measured = measureValue(db.store, rows, { snapshot: true }).value;
+      const declared = snapshotRoot(DECLARATION_KINDS, new Map(), { ...sequence("s"), rows } as ReturnType<typeof sequence>, [], []);
+      const copies = [owned, measured, declared.node.data.rows];
+      assert.deepEqual([writes, reads], [0, 3 * n]);
+      for (const copy of copies) {
+        assert.ok(Array.isArray(copy));
+        assert.equal(copy.length, n);
+        for (const [i, row] of copy.entries()) {
+          assert.equal(Object.getPrototypeOf(row), Object.prototype);
+          // A declaration orders its fields canonically. Other copies keep insertion order.
+          assert.deepEqual(Object.keys(row), copy === declared.node.data.rows
+            ? ["__proto__", "tail", name] : [name, "__proto__", "tail"]);
+          assert.equal(row[name], i);
+          assert.deepEqual(row["__proto__"], { index: i });
+          assert.equal(row.tail, i + 1);
+        }
+      }
+      assert.equal(reads, 3 * n);
+    } finally {
+      Reflect.deleteProperty(Object.prototype, name);
+      db.close();
+    }
+  });
+
   test("traverses each mutable plain node once without allocating bulk descriptor maps or entries", (): void => {
     const db = createDatabase();
     const origGetOwnPropertyDescriptors = Object.getOwnPropertyDescriptors;

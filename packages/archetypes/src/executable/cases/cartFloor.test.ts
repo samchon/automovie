@@ -4,36 +4,40 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../templates/vehicles/AutoMovieArchetypeCart";
+import { asPartCase } from "./internal/asPartCase";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-/** Every kind that rolls on wheels or castors. */
-const KINDS: readonly AutoMovieArchetypeCart.Kind[] = [
-  "trolley",
-  "wheelbarrow",
-  "cart",
-  "rickshaw",
-  "chariot",
-  "limber",
-  "wagon",
-  "carriage",
+/** Every kind on wheels or castors and every named model, with its own measured sizes. */
+const FORMS: readonly AutoMovieArchetypeCart.IPartParams[] = [
+  { kind: "trolley", ...CART_INPUTS.trolley },
+  { kind: "wheelbarrow", ...CART_INPUTS.wheelbarrow },
+  { kind: "cart", ...CART_INPUTS.cart },
+  { kind: "cart", model: "multiUse", ...CART_INPUTS.cart },
+  { kind: "cart", model: "dennettGig", ...CART_INPUTS.cart, ...CART_SPECIMENS.dennettGig },
+  { kind: "rickshaw", ...CART_INPUTS.rickshaw },
+  { kind: "rickshaw", model: "edo89210382", ...CART_INPUTS.rickshaw },
+  { kind: "rickshaw", model: "edo90360001", ...CART_INPUTS.rickshaw, ...CART_SPECIMENS.edo90360001 },
+  { kind: "rickshaw", model: "powerhouse245268", ...CART_INPUTS.rickshaw, ...CART_SPECIMENS.powerhouse245268 },
+  { kind: "chariot", ...CART_INPUTS.chariot },
+  { kind: "chariot", model: "carter120", ...CART_INPUTS.chariot },
+  { kind: "chariot", model: "carter121", ...CART_INPUTS.chariot },
+  { kind: "chariot", model: "carter122", ...CART_INPUTS.chariot },
+  { kind: "chariot", model: "carter161", ...CART_INPUTS.chariot },
+  { kind: "chariot", model: "carter332", ...CART_INPUTS.chariot },
+  { kind: "chariot", model: "carter333", ...CART_INPUTS.chariot },
+  { kind: "limber", ...CART_INPUTS.limber },
+  { kind: "wagon", ...CART_INPUTS.wagon },
+  { kind: "carriage", ...CART_INPUTS.carriage },
+  { kind: "carriage", model: "brewster", ...CART_INPUTS.carriage },
+  { kind: "carriage", model: "minerStevens", ...CART_INPUTS.carriage },
+  { kind: "carriage", model: "peters", ...CART_INPUTS.carriage, ...CART_SPECIMENS.peters },
 ];
 
-const MODELS: readonly AutoMovieArchetypeCart.Model[] = [
-  "multiUse", "dennettGig", "edo89210382", "edo90360001", "powerhouse245268",
-  "carter120", "carter121", "carter122", "carter161", "carter332", "carter333",
-  "brewster", "minerStevens", "peters",
-];
-
-const FORMS = KINDS.flatMap((kind) => [
-  { kind, model: undefined },
-  ...MODELS.filter((model) => AutoMovieArchetypeCart.MODELS.figures[kind]?.[model])
-    .map((model) => ({ kind, model })),
-]);
 /** The parts by the ids the cart declares; one of several forms counts once. */
 function namesOf(cart: IAutoMovieModelPublication.IRest): string[] {
   return [...new Set(cart.parts.map(({ id, name }) => name ?? id))];
@@ -52,13 +56,9 @@ function placeOf(
 /** A wheel carries its cart: every one touches the floor and none sinks. */
 describe("a cart's wheels rest on the floor", (): void => {
   for (const params of FORMS)
-    test(`${params.kind} ${params.model ?? ""}`, (): void => {
+    test(`${params.kind} ${"model" in params ? params.model : ""}`, (): void => {
       const publication = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeCart.create({
-          ...params,
-          ...CART_INPUTS[params.kind],
-          measurements: CART_SPECIMENS,
-        }, 1)),
+        compiler.model.compile(asPartCase("cart", AutoMovieArchetypeCart.part(params), { seed: 1 })),
       );
       const cart = publication.model;
       const reader = requireArchetypeFixture(compiler.model.prepare(publication, {

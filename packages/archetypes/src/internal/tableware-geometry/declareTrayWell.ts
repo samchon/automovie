@@ -14,7 +14,7 @@ const WALLS = [
 
 /** The floor, four walls and inside a tray and a basket share. */
 export function declareTrayWell<
-  Dimension extends "width" | "depth" | "height" | "wall" | string,
+  Dimension extends string,
 >(
   color: string,
 ): {

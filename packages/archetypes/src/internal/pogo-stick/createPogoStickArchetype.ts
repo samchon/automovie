@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/AutoMovieArchetypePogoStick";
+import type { AutoMovieArchetypePogoStick } from "../models/sport/equipment/AutoMovieArchetypePogoStick";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -200,7 +200,7 @@ export function createPogoStickArchetype(
             at: {
               part: "handle",
               axes: "model",
-              offset: { x: scaled<Dimension>(side * 0.5, difference<Dimension>(handleWidth, gripLength)) },
+              offset: { x: scaled<Dimension>(scaled<never>(side, 0.5), difference<Dimension>(handleWidth, gripLength)) },
               facing: {
                 out: { x: 0, y: 0, z: -1 },
                 along: { x: 1, y: 0, z: 0 },

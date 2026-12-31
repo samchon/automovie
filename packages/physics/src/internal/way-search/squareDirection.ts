@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVectorsOperations as Vec,
+  AutoMovieGeometryVectorsOperations,
 } from "@automovie/geometry";
 
 /**
@@ -24,12 +24,12 @@ export function squareDirection(
     ? motion
     : motion.map((value) => value / speed);
   const axis: Float64Array = [...axes].sort(
-    (a, b) => Math.abs(Vec.dot(a, along)) - Math.abs(Vec.dot(b, along)),
+    (a, b) => Math.abs(AutoMovieGeometryVectorsOperations.dot(a, along)) - Math.abs(AutoMovieGeometryVectorsOperations.dot(b, along)),
   )[0]!;
   const first: Float64Array = square(wanted, along) ??
     square(axis, along) ??
     axis;
-  if (speed > 0) return [first, Float64Array.from(Vec.cross(along, first))];
+  if (speed > 0) return [first, Float64Array.from(AutoMovieGeometryVectorsOperations.cross(along, first))];
   const other: Float64Array = axes.map((one) => square(one, first)).find(
     (one) => one !== null,
   )!;
@@ -39,7 +39,7 @@ export function squareDirection(
     direction: Float64Array,
     to: Float64Array,
   ): Float64Array | null {
-    const part: number = Vec.dot(direction, to);
+    const part: number = AutoMovieGeometryVectorsOperations.dot(direction, to);
     const left: Float64Array = direction.map(
       (value, k) => value - part * to[k]!,
     );

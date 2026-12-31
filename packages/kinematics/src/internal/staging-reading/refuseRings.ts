@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryDependency as Dependency,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryDependency,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedStatement,
@@ -68,7 +68,7 @@ export function refuseRings(
   );
   const choiceTrie: IChoicePathTrie | null = buildChoiceTrie(chosen);
   const statementBodies: Map<IAutoMovieResolvedStatement, IStatementBodies> = new Map();
-  const joined: readonly number[] = Dependency.group(
+  const joined: readonly number[] = AutoMovieGeometryDependency.group(
     reading.staging.bodies.length,
     parts.flatMap((part) => part.statements).flatMap(
       ({ statement, frames }) => {
@@ -94,7 +94,7 @@ export function refuseRings(
     for (const condition of when)
       if (condition !== null) needAnswers(parts[0]!, condition, needs);
   }
-  const plan = Dependency.prepare(
+  const plan = AutoMovieGeometryDependency.prepare(
     nodes.map(({ needs }): readonly number[] => needs),
   );
   if (plan.success) return;
@@ -109,7 +109,7 @@ export function refuseRings(
           : [name])),
       ),
     );
-    Reading.addFinding(reading.report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(reading.report, {
       kind: "cycle",
       segments: members.find(({ place }): boolean => place !== null)?.place ?? ["statements"],
       value: names.length,
@@ -391,7 +391,7 @@ interface INode {
   readonly name: string | null;
 
   /** Where the author wrote what makes it depend on others, or `null`. */
-  readonly place: Reading.ReadingPath | null;
+  readonly place: AutoMovieGeometryRigReadingOperations.ReadingPath | null;
 }
 
 interface IStatementBodies {

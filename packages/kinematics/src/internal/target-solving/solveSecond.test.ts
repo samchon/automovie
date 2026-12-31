@@ -10,7 +10,9 @@ import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { layBase } from "../root-carrying/layBase";
+import { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawRig } from "../test/drawRig";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -471,6 +473,56 @@ test("solving independent hinges cannot move an offset grip a second time", (): 
 });
 
 
+test.each([4, 8])("a sparse lift reads its clearance opponent but none of %i unrelated bodies", (count) => {
+  const root = (x: number) => ({ ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } });
+  const block = (id: string, x: number, fixed: boolean) => placeBody(id, createBlockRig({
+    id, half: { x: 0.05, y: 0.05, z: 0.05 }, mass: fixed ? null : 1, sites: [],
+  }), { place: root(x) }, fixed);
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "partial", end: atMoment("end"), clearance: null,
+    bodies: [
+      block("moving", 0, false),
+      ...Array.from({ length: count }, (_, i) => block("far" + i, i + 2, true)),
+      block("stop", 0.1, true),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      {
+        type: "meeting", id: "apart", during: spanOf(atMoment("begin"), atMoment("end")),
+        a: { bodies: ["moving"] }, b: { bodies: ["stop"] },
+        law: { type: "clear", margin: 0.02, yields: "a" },
+      },
+      goalOnPlace("place", atMoment("end"), onBody("moving"), root(-0.04).position),
+    ],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const bodyAt = (body: number, x: number) => ({
+    body, root: root(x), values: new Float64Array(), velocity: null, rates: null,
+  });
+  const mover = bodyAt(0, -0.01);
+  const run = (sparse: boolean) => {
+    let pairs = 0;
+    const knot = acceptStaged(solveSecond({
+      ...timed, passes: {
+        ...timed.passes, solvePose: (unit, props) => {
+          pairs += props.solids?.pairs.length ?? 0;
+          assert.equal(props.near.bodies.find(({ body }) => body === 0)?.root.position.x, -0.01);
+          return timed.passes.solvePose(unit, props);
+        },
+      },
+    }, {
+      unit: "partial", second: 1, pieces, solved: [], stated: () => false,
+      open: [{ body: 0, root: true, coordinates: new Int32Array() }],
+      near: { bodies: sparse ? [mover] : [mover, bodyAt(count + 1, 0.1)] },
+    }));
+    assert.ok(pairs > 0);
+    assert.deepEqual(knot.pose.bodies.map(({ body }) => body), [0, count + 1]);
+    assert.equal(knot.pose.bodies[1]!.root.position.x, 0.1);
+    return knot.pose.bodies[0];
+  };
+  assert.deepEqual(run(true), run(false));
+});
+
 test("clearance approaches read a solved prefix once and keep the first pose at a shared second", () => {
   for (const count of [8, 16]) {
     const half = { x: 0.05, y: 0.05, z: 0.05 };
@@ -573,6 +625,9 @@ test.each([4, 8])("a carried payload probes only the paired links of %i obstacle
   for (const [start, guess] of [[0, 0], [0, 1.9], [1.9, 0]] as const) {
     const sweeps: number[] = [];
     const ordered: number[][] = [];
+    const selections: number[][] = [];
+    const plan = prepareSolvePlan(timed.passes.orderSolve);
+    let preparations = 0;
     const result = acceptStaged(solveSecond({
       ...timed, passes: {
         ...timed.passes,
@@ -583,23 +638,118 @@ test.each([4, 8])("a carried payload probes only the paired links of %i obstacle
           }
           return timed.passes.sweepTree(props);
         },
-        orderSolve: (props) => {
-          ordered.push(Array.from(props.rows ?? []));
-          return timed.passes.orderSolve(props);
-        },
       },
     }, {
       unit: "probe", second: 1, pieces, solved: [], stated: () => false,
+      plan: {
+        ...plan,
+        order: (props) => {
+          ordered.push(Array.from(props.rows ?? []));
+          return plan.order(props);
+        },
+        carriedReader: (solids) => {
+          ++preparations;
+          assert.equal(solids.pairs.length, count);
+          const reader = plan.carriedReader(solids);
+          return {
+            width: reader.width,
+            read: (places, cutoff, selection) => {
+              assert.equal(cutoff, solids.slack + 2 * timed.staging.staging.tolerance.distance);
+              assert.ok(selection);
+              selections.push([...selection]);
+              return reader.read(places, cutoff, selection);
+            },
+          };
+        },
+      },
       open: [{ body: 0, root: true, coordinates: new Int32Array() }],
       near: pose(start), guess: pose(guess),
     }));
     assert.deepEqual(ordered, [start === 0 && guess === 0 ? [] : [held]]);
     const probes = start === 0 ? 2 : 1;
+    assert.equal(preparations, 1);
+    assert.deepEqual(selections, Array.from({ length: probes }, () => Array.from({ length: count }, (_, i) => i)));
     assert.equal(sweeps.length, probes * (count + 1));
     for (let body = 1; body <= count + 1; ++body) assert.equal(sweeps.filter((item) => item === body).length, probes);
     const load = result.pose.bodies.find(({ body }) => body === 1)!;
     near(load.root.position.x, 0, TRIAL_SETTING.tolerance.distance, "the carrier brought its load");
   }
+});
+
+test.each([false, true])("only the second payload still needs a mesh distance at the guess, close %s", (close) => {
+  const block = createBlockRig({ id: "body", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, sites: [] });
+  const link = block.links[0]!;
+  const carrier = { ...block, links: [{ ...link, solids: [] }] };
+  const payload: IAutoMovieRig = { ...block, id: "payload", links: [{ ...link, solids: [{
+    kind: "sphere", id: "ball", material: "surface", transform: TRIAL_ORIGIN, radius: 0.05,
+  }] }] };
+  const plate: IAutoMovieRig = { ...block, id: "plate", links: [{ ...link, mass: null, solids: [{
+    kind: "mesh", id: "face", material: "surface", transform: TRIAL_ORIGIN, closed: false,
+    positions: Float64Array.of(0, -1, -1, 0, 1, -1, 0, 0, 1), indices: Uint32Array.of(0, 1, 2),
+  }] }] };
+  const root = (x: number) => ({ ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } });
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "twoLoads", end: atMoment("end"), clearance: { margin: 0.01 },
+    bodies: [
+      placeBody("one", carrier), placeBody("first", payload),
+      placeBody("two", carrier, { place: root(4) }), placeBody("second", payload, { place: root(4) }),
+      placeBody("wall", plate, { place: root(2) }, true),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      { type: "relation", id: "left", during: spanOf(atMoment("begin")), meet: "frames", a: onBody("one"), b: onBody("first"), lead: 1 },
+      { type: "relation", id: "right", during: spanOf(atMoment("begin")), meet: "frames", a: onBody("two"), b: onBody("second"), lead: 1 },
+      goalOnPlace("targetA", atMoment("end"), onBody("one"), root(0).position),
+      goalOnPlace("targetB", atMoment("end"), onBody("two"), root(4).position),
+    ],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const { first, bodies: original } = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({
+    rigs: timed.staging.bodies.map(({ rig }) => rig),
+  }));
+  const pairs = [1, 3].map((body) => ({
+    pair: { type: "apart" as const, a: first[body]!, b: first[4]!, gap: 0.01 },
+    statement: null, rank: 0 as const,
+  }));
+  let gathers = 0;
+  const bodies = { ...original, get trees() { ++gathers; return original.trees; } };
+  const pose = (left: number, right: number) => ({ bodies: [left, left, right, right, 2].map((x, body) => ({
+    body, root: root(x), values: new Float64Array(), velocity: null, rates: null,
+  })) });
+  const ordered: number[][] = [];
+  const selections: number[][] = [];
+  const plan = prepareSolvePlan((props) => {
+    ordered.push(Array.from(props.rows ?? []));
+    return timed.passes.orderSolve(props);
+  });
+  acceptStaged(solveSecond(timed, {
+    unit: "both", second: 1, pieces, solved: [], stated: () => false,
+    open: [0, 2].map((body) => ({ body, root: true, coordinates: new Int32Array() })),
+    near: pose(1.945, 4), guess: pose(0, close ? 2.055 : 4),
+    solids: () => ({ first, solids: { bodies, first, pairs, slack: 0 } }),
+    plan: {
+      ...plan,
+      carriedReader: (solids) => {
+        const reader = plan.carriedReader(solids);
+        assert.ok(gathers > 0);
+        gathers = 0;
+        return {
+          width: reader.width,
+          read: (places, cutoff, selection) => {
+            assert.ok(selection);
+            selections.push([...selection]);
+            const result = reader.read(places, cutoff, selection);
+            assert.ok(result.success);
+            assert.equal(gathers, 0);
+            return result;
+          },
+        };
+      },
+    },
+  }));
+  assert.deepEqual(selections, [[0, 1], [1]]);
+  const number = (id: string) => timed.staging.statements.findIndex(({ statement }) => statement.id === id);
+  assert.deepEqual(ordered, [close ? [number("left"), number("right")] : [number("left")]]);
 });
 
 /** Solve the second at which a slide closes on a block. The place of its joint is the room between both faces. */
@@ -790,4 +940,403 @@ test.each([5, 32, 39])("the first pose clears its own hanging link turned in by 
     assert.ok(pairs.length > 0 && pairs.every((count) => count === 1), JSON.stringify(pairs));
     assert.ok(room(value) >= -0.001 && room(value) <= 0.005, JSON.stringify({ angle, value, room: room(value) }));
   }
+});
+
+test("solveSecond indexes active locks linearly across repeated coordinates and isolates lock flips and couplings", (): void => {
+  const runLocked = (count: number, flipBody0: boolean, target0: number) => {
+    const rig = drawRig([-1, 0]);
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: `locked-${count}`,
+      end: atMoment("end"),
+      bodies: Array.from({ length: count }, (_, i) =>
+        placeBody(`b${i}`, { ...rig, id: `b${i}` }, { place: TRIAL_ORIGIN }, true)),
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 1),
+        goalOnValue({ id: "g0", at: atMoment("end"), body: "b0", of: "j1", axis: "turn", value: target0, spread: 0 }),
+        goalOnValue({ id: "g1", at: atMoment("end"), body: "b1", of: "j1", axis: "turn", value: 15, spread: 0 }),
+      ],
+    });
+    const { pieces } = acceptStaged(layBase(timed));
+    let lockReads = 0;
+    const locks = Array.from({ length: count }, (_, i) => {
+      const interval = i === 0 && !flipBody0 ? { start: 2, end: 3 } : { start: 0, end: 2 };
+      return {
+        statement: 0,
+        get body() { ++lockReads; return i; },
+        get coordinate() { ++lockReads; return 0; },
+        interval,
+        value: 0,
+        rate: 0,
+      };
+    });
+    const open = Array.from({ length: count }, (_, body) => ({
+      body,
+      root: false,
+      coordinates: Int32Array.of(0),
+    }));
+    const knot = acceptStaged(solveSecond(timed, {
+      unit: `locked-${count}`,
+      second: 1,
+      pieces,
+      solved: [],
+      stated: () => true,
+      open,
+      locks,
+    }));
+    return {
+      lockReads,
+      b0: knot.pose.bodies.find(({ body }) => body === 0)!.values[0]!,
+      b1: knot.pose.bodies.find(({ body }) => body === 1)!.values[0]!,
+    };
+  };
+
+  // Scaling bodies and locks 8 -> 16 keeps lock reads linear O(L), not quadratic O(O * L).
+  const r8 = runLocked(8, true, 20);
+  const r16 = runLocked(16, true, 20);
+  assert.ok(r16.lockReads <= 2.2 * r8.lockReads, `lock reads must scale linearly: 8->${r8.lockReads}, 16->${r16.lockReads}`);
+  // Both body 0 and body 1 are locked at 0.
+  assert.equal(r8.b0, 0);
+  assert.equal(r8.b1, 0);
+
+  // Flipping body 0's lock at the same second frees body 0 to reach target0 while body 1 stays locked.
+  const flipped = runLocked(8, false, 20);
+  assert.ok(Math.abs(flipped.b0 - 20) < 0.5, `unlocked body 0 should reach 20, got ${flipped.b0}`);
+  assert.equal(flipped.b1, 0);
+
+  // Positive control: changing body 0's RHS target updates only body 0.
+  const shifted = runLocked(8, false, 30);
+  assert.ok(Math.abs(shifted.b0 - 30) < 0.5, `shifted body 0 should reach 30, got ${shifted.b0}`);
+  assert.equal(shifted.b1, 0);
+
+  // Coupling control: a sum coupling joins only its two coordinates, leaving a third independent hinge out.
+  const threeHinge = drawRig([-1, 0, 0, 0]);
+  const solveCoupled = (coupled: boolean) => {
+    const rig = coupled
+      ? {
+          ...threeHinge,
+          couplings: [{
+            type: "sum" as const,
+            id: "pair",
+            terms: [
+              { coordinate: { of: "j1", axis: "turn" }, factor: 1 },
+              { coordinate: { of: "j2", axis: "turn" }, factor: -1 },
+            ],
+            range: { least: 0, most: 0 },
+          }],
+        }
+      : threeHinge;
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: `coupled-${coupled}`,
+      end: atMoment("end"),
+      bodies: [placeBody("arm", rig, { place: TRIAL_ORIGIN }, true)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 1),
+        goalOnValue({ id: "g1", at: atMoment("end"), body: "arm", of: "j1", axis: "turn", value: 15, spread: 0 }),
+      ],
+    });
+    const { pieces } = acceptStaged(layBase(timed));
+    const knot = acceptStaged(solveSecond(timed, {
+      unit: `coupled-${coupled}`,
+      second: 1,
+      pieces,
+      solved: [],
+      stated: () => true,
+      open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2) }],
+    }));
+    const sizes = knot.asked.map(({ unknowns }) => unknowns.reduce((sum, u) => sum + u.coordinates.length, 0));
+    return { sizes, values: [...knot.pose.bodies[0]!.values] };
+  };
+  const plain = solveCoupled(false);
+  const coupled = solveCoupled(true);
+  assert.deepEqual(plain.sizes, [1]);
+  assert.deepEqual(coupled.sizes, [2]);
+  assert.ok(Math.abs(plain.values[0]! - 15) < 0.5 && plain.values[1] === 0 && plain.values[2] === 0);
+  assert.ok(Math.abs(coupled.values[0]! - 15) < 0.5 && Math.abs(coupled.values[1]! - 15) < 0.5 && coupled.values[2] === 0);
+});
+
+test("solveSecond closes intrinsic rig loops when no statement is active while skipping unrelated limbs and targeted solves", (): void => {
+  const rig: IAutoMovieRig = {
+    type: "rig",
+    id: "intrinsic-loop",
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "arm", mass: null, solids: [] },
+      { id: "tail", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "armJoint",
+        parent: "base",
+        child: "arm",
+        frame: TRIAL_ORIGIN,
+        motion: {
+          type: "axes",
+          axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }],
+        },
+      },
+      {
+        id: "tailJoint",
+        parent: "base",
+        child: "tail",
+        frame: { ...TRIAL_ORIGIN, position: { x: 2, y: 0, z: 0 } },
+        motion: {
+          type: "axes",
+          axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }],
+        },
+      },
+    ],
+    sites: [
+      { id: "anchor", surface: { type: "point" }, on: { type: "link", id: "base", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } } },
+      { id: "tip", surface: { type: "point" }, on: { type: "link", id: "arm", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } } },
+    ],
+    couplings: [
+      {
+        type: "loop",
+        id: "pin",
+        a: "tip",
+        b: "anchor",
+        hold: {
+          x: { type: "held", value: 0 },
+          y: { type: "held", value: 0 },
+          z: { type: "held", value: 0 },
+          turnX: { type: "open" },
+          turnY: { type: "open" },
+          turnZ: { type: "open" },
+        },
+      },
+    ],
+  };
+  const timed = timeStaging({
+    ...TRIAL_SETTING,
+    id: "intrinsic-no-goal",
+    end: atMoment("end"),
+    bodies: [placeBody("looped", rig, { place: TRIAL_ORIGIN }, true)],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const displacedNear = {
+    bodies: [{
+      body: 0,
+      root: TRIAL_ORIGIN,
+      values: Float64Array.of(30, 12),
+      velocity: null,
+      rates: null,
+    }],
+  };
+  const open = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
+
+  // With no active goals/relations/keys and no `needed` filter, solveSecond closes the loop on coord 0 only.
+  const closed = acceptStaged(solveSecond(timed, {
+    unit: "intrinsic-open",
+    second: 0.5,
+    pieces,
+    open,
+    near: displacedNear,
+    stated: () => true,
+    solved: [],
+  }));
+  assert.equal(closed.asked.length, 1);
+  assert.equal(closed.asked[0]!.statements.length, 0);
+  assert.deepEqual([...closed.asked[0]!.unknowns[0]!.coordinates], [0]);
+  near(closed.pose.bodies[0]!.values[0]!, 0, 0.1, "intrinsic loop must close back to 0 deg");
+  near(closed.pose.bodies[0]!.values[1]!, 12, 1e-12, "unrelated limb must remain untouched");
+
+  // Negative control: targeted solve (`needed: []`) must not pull in intrinsic loop parts.
+  const targeted = acceptStaged(solveSecond(timed, {
+    unit: "intrinsic-targeted",
+    second: 0.5,
+    pieces,
+    open,
+    near: displacedNear,
+    stated: () => true,
+    solved: [],
+    needed: [],
+  }));
+  assert.equal(targeted.asked.length, 0);
+  near(targeted.pose.bodies[0]!.values[0]!, 30, 1e-12, "targeted solve leaves loop coord untouched");
+  near(targeted.pose.bodies[0]!.values[1]!, 12, 1e-12, "targeted solve leaves tail coord untouched");
+
+  // Two independent loops on one body must produce two separate minimal parts, and an active goal on one
+  // loop must not duplicate its coordinates into an extra zero-statement part.
+  const twoLoopRig: IAutoMovieRig = {
+    type: "rig",
+    id: "two-independent-loops",
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "armA", mass: null, solids: [] },
+      { id: "armB", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "jA", parent: "base", child: "armA", frame: TRIAL_ORIGIN,
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      },
+      {
+        id: "jB", parent: "base", child: "armB", frame: { ...TRIAL_ORIGIN, position: { x: 2, y: 0, z: 0 } },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      },
+    ],
+    sites: [
+      { id: "anchorA", surface: { type: "point" }, on: { type: "link", id: "base", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } } },
+      { id: "tipA", surface: { type: "point" }, on: { type: "link", id: "armA", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } } },
+      { id: "anchorB", surface: { type: "point" }, on: { type: "link", id: "base", frame: { ...TRIAL_ORIGIN, position: { x: 2, y: 1, z: 0 } } } },
+      { id: "tipB", surface: { type: "point" }, on: { type: "link", id: "armB", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } } },
+    ],
+    couplings: [
+      {
+        type: "loop", id: "pinA", a: "tipA", b: "anchorA",
+        hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+      {
+        type: "loop", id: "pinB", a: "tipB", b: "anchorB",
+        hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+    ],
+  };
+  const twoTimed = timeStaging({
+    ...TRIAL_SETTING,
+    id: "two-independent-loops-play",
+    end: atMoment("end"),
+    bodies: [placeBody("both", twoLoopRig, { place: TRIAL_ORIGIN }, true)],
+    statements: [
+      momentAt("begin", 0),
+      momentAt("end", 1),
+      goalOnValue({ id: "holdA", at: atMoment("end"), body: "both", of: "jA", axis: "turn", value: 0, spread: 0 }),
+    ],
+  });
+  const twoBase = acceptStaged(layBase(twoTimed));
+  const twoNear = {
+    bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(25, -20), velocity: null, rates: null }],
+  };
+  // At t = 0.5 (no active goal): two separate minimal parts ([0] and [1]).
+  const bothIntrinsic = acceptStaged(solveSecond(twoTimed, {
+    unit: "two-loops-interior",
+    second: 0.5,
+    pieces: twoBase.pieces,
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+    near: twoNear,
+    stated: () => true,
+    solved: [],
+  }));
+  assert.deepEqual(
+    bothIntrinsic.asked.map((p) => [...p.unknowns[0]!.coordinates]),
+    [[0], [1]],
+  );
+  near(bothIntrinsic.pose.bodies[0]!.values[0]!, 0, 0.1, "independent loop A closes");
+  near(bothIntrinsic.pose.bodies[0]!.values[1]!, 0, 0.1, "independent loop B closes");
+
+  // At t = 1 (active goal owns loop A): only loop B is appended as an intrinsic part, no duplicate for loop A.
+  const mixedLoops = acceptStaged(solveSecond(twoTimed, {
+    unit: "two-loops-mixed",
+    second: 1,
+    pieces: twoBase.pieces,
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+    near: twoNear,
+    stated: () => true,
+    solved: [],
+  }));
+  assert.equal(mixedLoops.asked.length, 2);
+  assert.equal(mixedLoops.asked[0]!.statements.length, 1);
+  assert.deepEqual([...mixedLoops.asked[0]!.unknowns[0]!.coordinates], [0]);
+  assert.equal(mixedLoops.asked[1]!.statements.length, 0);
+  assert.deepEqual([...mixedLoops.asked[1]!.unknowns[0]!.coordinates], [1]);
+  near(mixedLoops.pose.bodies[0]!.values[0]!, 0, 0.1, "goal-owned loop A closes");
+  near(mixedLoops.pose.bodies[0]!.values[1]!, 0, 0.1, "independent intrinsic loop B closes");
+
+  // Already-closed loop must NOT be emitted or solved when correcting an unrelated limb on the same body.
+  const closedLoopNear = {
+    bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 12), velocity: null, rates: Float64Array.of(0, 0) }],
+  };
+  const untouchedClosed = acceptStaged(solveSecond(timed, {
+    unit: "already-closed-loop-untouched",
+    second: 0.5,
+    pieces,
+    open,
+    near: closedLoopNear,
+    stated: () => true,
+    solved: [],
+  }));
+  assert.equal(untouchedClosed.asked.length, 0, "already-closed intrinsic loop must not trigger pose solves");
+  near(untouchedClosed.pose.bodies[0]!.values[0]!, 0, 1e-12, "already-closed loop stays at 0");
+  near(untouchedClosed.pose.bodies[0]!.values[1]!, 12, 1e-12, "unrelated limb stays untouched");
+
+  // Two loops sharing a follower coordinate must be grouped into ONE single part with zero duplicate owners,
+  // and a singleton open follower in a multi-coordinate loop must be permitted cleanly.
+  const sharedRig: IAutoMovieRig = {
+    type: "rig",
+    id: "shared-follower-loops",
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "hub", mass: null, solids: [] },
+      { id: "armA", mass: null, solids: [] },
+      { id: "armB", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "hubJoint", parent: "base", child: "hub", frame: TRIAL_ORIGIN,
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      },
+      {
+        id: "armAJoint", parent: "hub", child: "armA", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      },
+      {
+        id: "armBJoint", parent: "hub", child: "armB", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: -1, z: 0 } },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      },
+    ],
+    sites: [
+      { id: "anchorA", surface: { type: "point" }, on: { type: "link", id: "base", frame: { ...TRIAL_ORIGIN, position: { x: 1, y: 1, z: 0 } } } },
+      { id: "tipA", surface: { type: "point" }, on: { type: "link", id: "armA", frame: { ...TRIAL_ORIGIN, position: { x: 1, y: 0, z: 0 } } } },
+      { id: "anchorB", surface: { type: "point" }, on: { type: "link", id: "base", frame: { ...TRIAL_ORIGIN, position: { x: 1, y: -1, z: 0 } } } },
+      { id: "tipB", surface: { type: "point" }, on: { type: "link", id: "armB", frame: { ...TRIAL_ORIGIN, position: { x: 1, y: 0, z: 0 } } } },
+    ],
+    couplings: [
+      {
+        type: "loop", id: "loopA", a: "tipA", b: "anchorA",
+        hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+      {
+        type: "loop", id: "loopB", a: "tipB", b: "anchorB",
+        hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+    ],
+  };
+  const sharedTimed = timeStaging({
+    ...TRIAL_SETTING,
+    id: "shared-follower-play",
+    end: atMoment("end"),
+    bodies: [placeBody("shared", sharedRig, { place: TRIAL_ORIGIN }, true)],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const sharedBase = acceptStaged(layBase(sharedTimed));
+  const sharedGrouped = acceptStaged(solveSecond(sharedTimed, {
+    unit: "shared-follower-grouped",
+    second: 0.5,
+    pieces: sharedBase.pieces,
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2) }],
+    near: { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(15, -10, 10), velocity: null, rates: null }] },
+    stated: () => true,
+    solved: [],
+  }));
+  assert.equal(sharedGrouped.asked.length, 1, "two loops sharing hubJoint must group into one part");
+  assert.deepEqual([...sharedGrouped.asked[0]!.unknowns[0]!.coordinates], [0, 1, 2]);
+
+  // Singleton open follower: hubJoint fixed at 0, armBJoint closed at 0, only armAJoint (1) open and displaced.
+  const singleton = acceptStaged(solveSecond(sharedTimed, {
+    unit: "singleton-open-follower",
+    second: 0.5,
+    pieces: sharedBase.pieces,
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(1) }],
+    near: { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 25, 0), velocity: null, rates: null }] },
+    stated: () => true,
+    solved: [],
+  }));
+  assert.equal(singleton.asked.length, 1);
+  assert.deepEqual([...singleton.asked[0]!.unknowns[0]!.coordinates], [1]);
+  near(singleton.pose.bodies[0]!.values[1]!, 0, 0.1, "singleton open follower closes loop A");
 });

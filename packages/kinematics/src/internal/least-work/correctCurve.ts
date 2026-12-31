@@ -1,14 +1,14 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
 import { coverTime } from "../curve-writing/coverTime";
-import { isOneSecond } from "../curve-writing/isOneSecond";
 import { curveEnd } from "../staged-motion/curveEnd";
 import { addCurves } from "./addCurves";
 import { chainCurves } from "./chainCurves";
+import { locateCut } from "./locateCut";
 
 /**
  * Add a correction to a curve inside one interval.
@@ -34,12 +34,12 @@ export function correctCurve(
     const curveLast: number = times[nPieces]!;
     if (start >= curveFirst && end <= curveLast) {
       // Locate the piece covering `start` and the piece covering `end` in O(log n) reads.
-      const leftPiece: number = locateFloor(times, start);
-      const rightPiece: number = locateCeil(times, end);
+      const leftPiece: number = locateCut(times, start, "floor");
+      const rightPiece: number = locateCut(times, end, "ceil");
       const leftStart: number = times[leftPiece]!;
       const rightEnd: number = times[rightPiece]!;
-      const splitLeft: boolean = start > leftStart && !isOneSecond(start, leftStart);
-      const splitRight: boolean = end < rightEnd && !isOneSecond(end, rightEnd);
+      const splitLeft: boolean = start > leftStart;
+      const splitRight: boolean = end < rightEnd;
       const stride: number = 4 * width;
 
       // Slice only the overlapping portion of `curve` for `addCurves`.
@@ -47,6 +47,7 @@ export function correctCurve(
         kind: curve.kind,
         width,
         times: times.subarray(leftPiece, rightPiece + 1),
+        ...(rightPiece === nPieces && curve.terminal && { terminal: curve.terminal }),
         coefficients: coefficients.subarray(stride * leftPiece, stride * rightPiece),
       };
       const added: IAutoMovieStagedCurve = addCurves(
@@ -92,7 +93,7 @@ export function correctCurve(
         outTimes[cursorPiece] = end;
         outTimes[cursorPiece + 1] = rightEnd;
         for (let c: number = 0; c < width; ++c) {
-          Cubic.restartCubicPiece(
+          AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
             outCoeffs,
             stride * cursorPiece + 4 * c,
             coefficients,
@@ -108,7 +109,8 @@ export function correctCurve(
         outTimes.set(times.subarray(rightPiece, nPieces + 1), cursorPiece);
         outCoeffs.set(coefficients.subarray(stride * rightPiece), stride * cursorPiece);
       }
-      return { kind: curve.kind, width, times: outTimes, coefficients: outCoeffs };
+      const terminal = end === curveLast ? added.terminal : curve.terminal;
+      return { kind: curve.kind, width, times: outTimes, coefficients: outCoeffs, ...(terminal && { terminal }) };
     }
   }
 
@@ -124,30 +126,4 @@ export function correctCurve(
     ),
     ...(end < last ? [coverTime(curve, { start: end, end: last })] : []),
   ]);
-}
-
-/** Greatest knot index `i` in `0..times.length-2` with `times[i] <= t` (snapping within `isOneSecond`). */
-function locateFloor(times: Float64Array, t: number): number {
-  let lo: number = 0;
-  let hi: number = times.length - 1;
-  while (hi - lo > 1) {
-    const mid: number = (lo + hi) >>> 1;
-    if (times[mid]! <= t) lo = mid;
-    else hi = mid;
-  }
-  if (hi < times.length - 1 && isOneSecond(times[hi]!, t)) return hi;
-  return lo;
-}
-
-/** Smallest knot index `i` in `1..times.length-1` with `times[i] >= t` (snapping within `isOneSecond`). */
-function locateCeil(times: Float64Array, t: number): number {
-  let lo: number = 0;
-  let hi: number = times.length - 1;
-  while (hi - lo > 1) {
-    const mid: number = (lo + hi) >>> 1;
-    if (times[mid]! < t) lo = mid;
-    else hi = mid;
-  }
-  if (lo > 0 && isOneSecond(times[lo]!, t)) return lo;
-  return hi;
 }

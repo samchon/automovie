@@ -115,6 +115,30 @@ test("mirrors symmetric left and right bone-end targets with one solve", (): voi
   assert.deepEqual(solvedWith, ["leftHock"]);
   assert.equal(mirrored.length, 2);
   assert.equal(full.length, 2);
+  // A girth edit leaves the normals of a cylinder and the topology
+  // unchanged. Only the edited side should need another correction.
+  const wider = {
+    ...skin,
+    positions: positions.map((x, i) =>
+      i < 3 * offset || i % 3 === 1 ? x
+        : i % 3 === 0 ? x * 1.1 : 0.15 + (x - 0.15) * 1.1,
+    ),
+  };
+  const independent = prepareBoneEndTargets(wider, rest, joints, ends);
+  assert.deepEqual(independent[0], full[0]);
+  assert.notDeepEqual(independent[1]!.positions, full[1]!.positions);
+  const edited = prepareBoneEndTargets(wider, rest, joints, ends, undefined, partners);
+  assert.deepEqual(edited.map((target) => target.indices!.length),
+    independent.map((target) => target.indices!.length));
+  assert.deepEqual(edited, independent);
+  const oneWay = partners.slice();
+  oneWay[mirrored[0]!.indices![0]!] = -1;
+  const second: string[] = [];
+  assert.deepEqual(prepareBoneEndTargets(skin, rest, joints, ends, undefined, oneWay,
+    (bone) => second.push(bone)), full);
+  assert.deepEqual(second, solvedWithout);
+  assert.deepEqual(prepareBoneEndTargets(skin, rest, joints, ends, undefined, partners), mirrored);
+
   for (let k: number = 0; k < 2; ++k) {
     assert.equal(mirrored[k]!.name, full[k]!.name);
     assert.deepEqual(mirrored[k]!.indices, full[k]!.indices);

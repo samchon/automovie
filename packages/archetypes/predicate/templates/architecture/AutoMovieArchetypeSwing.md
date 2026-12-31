@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeSwing.ts#AutoMovieArchetypeSwing.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeSwing.part` delegates once to `src/internal/templates/swing/declareSwingPart.ts#declareSwingPart`. The public file imports only `@automovie/interface` and its own helper. The helper composes only `@automovie/interface` types and public primitives `AutoMovieArchetypePart`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeContact` and `AutoMovieArchetypeMatter`. It names left/right post and crossbeam leaves on `frame` and seat, left-chain and right-chain leaves on `seat`; joins `seat` to `frame` with a `[-90, 90]` hinge at `[0, pivot, 0]` about `+X`; exposes port `base`, ports and sites `seat`, `leftChain` and `rightChain`, control `swing`, and `sidesAlike` mirror symmetry via `AutoMovieArchetypeLocalFrame.mirrorSides`. Positive limits and clearance/grip/mass constraints are declared in `AutoMovieArchetypeDraw.draw` and wrapped with `unseeded: "midpoint"`. Authored sizes, symbolic bindings, colours and faulty values pass unchanged without local geometry, mass, placement or clearance calculations; `packages/geometry/src/internal/part-model/assemblePartModel.ts` and the compiler evaluate shapes, placement, mass, motion and findings.
+
+- satisfied: true

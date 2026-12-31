@@ -5,6 +5,7 @@ import type {
 } from "../../../motion/interpolation/AutoMovieGeometryMotionSampling";
 import { smootherstepAcceleration } from "../../unit-step/smootherstepAcceleration";
 import { smootherstepClamped } from "../../unit-step/smootherstepClamped";
+import { smootherstepRate } from "../../unit-step/smootherstepRate";
 
 /**
  * Prepare the minimum-jerk normalized profile and its first two derivatives:
@@ -33,13 +34,8 @@ export function prepareMinimumJerk(): AutoMovieGeometryMotionSampling.IMinimumJe
   return { profile, share: smootherstepClamped, rate };
 }
 
-// Expanded, not `smootherstepRate`: beside the endpoint one rounding of the
-// share moves its inverse by more than `prepareMinimumJerkTime` is held to, so
-// the Newton path there depends on the bits of this slope.
 function rate(u: number): number {
-  if (u <= 0 || u >= 1) return 0;
-  const u2: number = u * u;
-  return 30 * u2 * (1 - 2 * u + u2);
+  return u <= 0 || u >= 1 ? 0 : smootherstepRate(u);
 }
 
 function profile(u: number): IAutoMovieMinimumJerk.IProfile {

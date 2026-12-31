@@ -3,10 +3,12 @@ import { AutoMovieKinematicsRigAdmission, AutoMovieKinematicsTreeSweep } from "@
 import assert from "node:assert/strict";
 
 import { partFrames } from "./partFrames";
+import { stageWork } from "./stageWork";
 
 /** Sweep one explicitly placed rig in its starting pose, without compiling an empty act. */
 export function initialFrames({ rig: source, start }: IAutoMovieStagingBody): ReturnType<typeof partFrames> {
   assert.ok(source.type === "rig" && start?.in.type === "world" && start.frame === undefined && start.shift === undefined);
+  stageWork.current()?.mark("admission", source.id);
   const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: source });
   if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
   const rig = admitted.value;
@@ -16,6 +18,7 @@ export function initialFrames({ rig: source, start }: IAutoMovieStagingBody): Re
     assert.ok(index >= 0 && typeof value === "number", `Unknown start of ${of}`);
     values[index] = value;
   }
+  stageWork.current()?.mark("sweep", source.id);
   const swept = AutoMovieKinematicsTreeSweep.sweep({
     rig, want: {}, pose: { body: 0, root: start.place, values, velocity: null, rates: null },
   });

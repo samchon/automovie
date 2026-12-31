@@ -31,28 +31,11 @@ export function buildRayHierarchy(
   linear: boolean = false,
 ): IRayHierarchy {
   const count: number = indices.length / 3;
-  // Triangle corners, flat: a, b, c for each triangle.
-  const corner: Float64Array = new Float64Array(9 * count);
   const order: Int32Array = new Int32Array(count);
-  for (let t: number = 0; t < count; ++t) {
-    order[t] = t;
-    const ti: number = 3 * t;
-    const p0: number = 3 * indices[ti]!;
-    const p1: number = 3 * indices[ti + 1]!;
-    const p2: number = 3 * indices[ti + 2]!;
-    const dst: number = 9 * t;
-    corner[dst] = positions[p0]!;
-    corner[dst + 1] = positions[p0 + 1]!;
-    corner[dst + 2] = positions[p0 + 2]!;
-    corner[dst + 3] = positions[p1]!;
-    corner[dst + 4] = positions[p1 + 1]!;
-    corner[dst + 5] = positions[p1 + 2]!;
-    corner[dst + 6] = positions[p2]!;
-    corner[dst + 7] = positions[p2 + 1]!;
-    corner[dst + 8] = positions[p2 + 2]!;
-  }
+  for (let t: number = 0; t < count; ++t) order[t] = t;
   if (linear && count > 0) {
-    // No centroids, partitioning or second corner array for one-shot picks.
+    // No centroids or partitioning for one-shot picks.
+    const corner: Float64Array = gatherCorners(positions, indices, order);
     const box: Float64Array = Float64Array.of(
       Infinity,
       Infinity,
@@ -87,13 +70,15 @@ export function buildRayHierarchy(
   const triBounds: Float64Array = new Float64Array(6 * count);
   const centroids: Float64Array = new Float64Array(3 * count);
   for (let t: number = 0; t < count; ++t) {
-    const base: number = 9 * t;
     const bBase: number = 6 * t;
     const cBase: number = 3 * t;
+    const p0: number = 3 * indices[cBase]!;
+    const p1: number = 3 * indices[cBase + 1]!;
+    const p2: number = 3 * indices[cBase + 2]!;
 
-    const x0: number = corner[base]!;
-    const x1: number = corner[base + 3]!;
-    const x2: number = corner[base + 6]!;
+    const x0: number = positions[p0]!;
+    const x1: number = positions[p1]!;
+    const x2: number = positions[p2]!;
     const minX: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : x1 < x2 ? x1 : x2;
     const maxX: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : x1 > x2 ? x1 : x2;
     triBounds[bBase] = minX;
@@ -105,9 +90,9 @@ export function buildRayHierarchy(
       centroids[cBase] = ((x0 / sx + x1 / sx + x2 / sx) / 3) * sx;
     }
 
-    const y0: number = corner[base + 1]!;
-    const y1: number = corner[base + 4]!;
-    const y2: number = corner[base + 7]!;
+    const y0: number = positions[p0 + 1]!;
+    const y1: number = positions[p1 + 1]!;
+    const y2: number = positions[p2 + 1]!;
     const minY: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : y1 < y2 ? y1 : y2;
     const maxY: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : y1 > y2 ? y1 : y2;
     triBounds[bBase + 1] = minY;
@@ -119,9 +104,9 @@ export function buildRayHierarchy(
       centroids[cBase + 1] = ((y0 / sy + y1 / sy + y2 / sy) / 3) * sy;
     }
 
-    const z0: number = corner[base + 2]!;
-    const z1: number = corner[base + 5]!;
-    const z2: number = corner[base + 8]!;
+    const z0: number = positions[p0 + 2]!;
+    const z1: number = positions[p1 + 2]!;
+    const z2: number = positions[p2 + 2]!;
     const minZ: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : z1 < z2 ? z1 : z2;
     const maxZ: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : z1 > z2 ? z1 : z2;
     triBounds[bBase + 2] = minZ;
@@ -425,22 +410,6 @@ export function buildRayHierarchy(
   }
 
   if (count > 0) build(0, count, -1);
-  // Keep the original binary64 corner coordinates. Reconstructing a shared
-  // endpoint as a + (b - a) would let neighbouring triangles disagree.
-  const sorted: Float64Array = new Float64Array(9 * count);
-  for (let i: number = 0; i < count; ++i) {
-    const dst: number = 9 * i;
-    const src: number = 9 * order[i]!;
-    sorted[dst] = corner[src]!;
-    sorted[dst + 1] = corner[src + 1]!;
-    sorted[dst + 2] = corner[src + 2]!;
-    sorted[dst + 3] = corner[src + 3]!;
-    sorted[dst + 4] = corner[src + 4]!;
-    sorted[dst + 5] = corner[src + 5]!;
-    sorted[dst + 6] = corner[src + 6]!;
-    sorted[dst + 7] = corner[src + 7]!;
-    sorted[dst + 8] = corner[src + 8]!;
-  }
   return {
     box: boxBuf.slice(0, 6 * nodeCount),
     leftChild: leftBuf.slice(0, nodeCount),
@@ -448,8 +417,39 @@ export function buildRayHierarchy(
     first: firstBuf.slice(0, nodeCount),
     span: spanBuf.slice(0, nodeCount),
     order,
-    corner: sorted,
+    corner: gatherCorners(positions, indices, order),
   };
+}
+
+/**
+ * Copy the corners a, b, c of each triangle once, in traversal order.
+ *
+ * Keep the original binary64 coordinates. Reconstructing a shared endpoint as
+ * a + (b - a) would let neighbouring triangles disagree.
+ */
+function gatherCorners(
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
+  order: Int32Array,
+): Float64Array {
+  const corner: Float64Array = new Float64Array(9 * order.length);
+  for (let i: number = 0; i < order.length; ++i) {
+    const ti: number = 3 * order[i]!;
+    const p0: number = 3 * indices[ti]!;
+    const p1: number = 3 * indices[ti + 1]!;
+    const p2: number = 3 * indices[ti + 2]!;
+    const dst: number = 9 * i;
+    corner[dst] = positions[p0]!;
+    corner[dst + 1] = positions[p0 + 1]!;
+    corner[dst + 2] = positions[p0 + 2]!;
+    corner[dst + 3] = positions[p1]!;
+    corner[dst + 4] = positions[p1 + 1]!;
+    corner[dst + 5] = positions[p1 + 2]!;
+    corner[dst + 6] = positions[p2]!;
+    corner[dst + 7] = positions[p2 + 1]!;
+    corner[dst + 8] = positions[p2 + 2]!;
+  }
+  return corner;
 }
 
 function scaledHalfSurfaceArea(

@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 import { BAG_HANDBAG_SOURCE } from "./BAG_HANDBAG_SOURCE";
 import { BAG_TOOLBOX_SOURCE } from "./BAG_TOOLBOX_SOURCE";
 

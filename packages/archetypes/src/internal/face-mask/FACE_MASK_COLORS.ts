@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import type { AutoMovieArchetypeFaceMask } from "../models/props/equipment/AutoMovieArchetypeFaceMask";
 
 const FITTINGS = {
   loops: "#f4f4f2",

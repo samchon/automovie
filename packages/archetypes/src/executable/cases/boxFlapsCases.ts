@@ -1,27 +1,34 @@
-import { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import { AutoMovieArchetypeBox } from "../../templates/props/AutoMovieArchetypeBox";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 
-const CARTON = { width: 0.43, height: 0.33, depth: 0.36, mass: 0.6 };
+const CARTON = { width: 0.43, height: 0.33, depth: 0.36, kg: 0.6 };
 const FLAPS = { board: 0.004, minorReach: 0.17 };
+const WALLS = ["floor", "front", "back", "left", "right"] as const;
 
 /** What a packer needs of a carton whose top flaps open. */
 export const boxFlapsCases: Readonly<Record<string, IArchetypeCase>> = {
   "box-flaps-shut": {
-    create: () => AutoMovieArchetypeBox.create({ ...CARTON, flaps: FLAPS }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ ...CARTON, flaps: FLAPS }), { seed: 1 }),
     promises: [
-      RESTING_PROMISE, spanPromise("y", "height"), facingPromise("frontFlapEdge", "z", 180), facingPromise("backFlapEdge", "z", 0), facingPromise("leftFlapEdge", "x", 180), facingPromise("rightFlapEdge", "x", 0),
+      RESTING_PROMISE,
+      spanPromise("y", "height"),
+      facingPromise("frontFlapEdge", "z", 180),
+      facingPromise("backFlapEdge", "z", 0),
+      facingPromise("leftFlapEdge", "x", 180),
+      facingPromise("rightFlapEdge", "x", 0),
       { name: "the outer flaps meet at the seam", read: { type: "distance", from: { site: "frontFlapEdge" }, to: { site: "backFlapEdge" }, along: "z" }, equals: 0 },
-      { name: "the inner flaps lie apart", read: { type: "gap", from: ["leftFlap"], to: ["rightFlap"] }, least: 0.08 },
+      { name: "the inner flaps lie apart", read: { type: "gap", from: ["leftFlapBoard"], to: ["rightFlapBoard"] }, least: 0.08 },
       { name: "the hands take the sides at half height", read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "y" }, equals: { read: { type: "dimension", id: "height" }, times: 0.5 } },
-      { name: "fingers pinch the board's thickness", read: { type: "size", site: "frontFlapEdge", of: "aperture" }, equals: { read: { type: "extent", parts: ["frontFlap"], along: "y" } } },
+      { name: "fingers pinch the board's thickness", read: { type: "size", site: "frontFlapEdge", of: "depth" }, equals: { read: { type: "extent", parts: ["frontFlapBoard"], along: "y" } } },
     ],
   },
   "box-flaps-open": {
-    create: () => AutoMovieArchetypeBox.create({ ...CARTON, flaps: FLAPS }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ ...CARTON, flaps: FLAPS }), { seed: 1 }),
     state: travelEndState({ frontFlap: "travel", backFlap: "travel", leftFlap: "travel", rightFlap: "travel" }),
     promises: [
       RESTING_PROMISE,
@@ -33,26 +40,26 @@ export const boxFlapsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "box-flaps-with-side-handles": {
-    create: () => AutoMovieArchetypeBox.create({ ...CARTON, sideHandles: true, flaps: FLAPS }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ ...CARTON, sideHandles: true, flaps: FLAPS }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
-      { name: "the side bars stand at half the walls' height", read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "y" }, equals: { read: { type: "extent", parts: ["box"], along: "y" }, times: 0.5 } },
+      { name: "the side bars stand at half the carton's height", read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "y" }, equals: { read: { type: "dimension", id: "height" }, times: 0.5 } },
     ],
   },
   "box-flaps-reach-past-half-width": {
-    create: () => AutoMovieArchetypeBox.create({ ...CARTON, flaps: { board: 0.004, minorReach: 0.3 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ ...CARTON, flaps: { board: 0.004, minorReach: 0.3 } }), { seed: 1 }),
     faults: "The inner flaps do not meet across the width.",
   },
   "box-flaps-taller-than-the-walls": {
-    create: () => AutoMovieArchetypeBox.create({ ...CARTON, height: 0.011, flaps: FLAPS }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ ...CARTON, height: 0.011, flaps: FLAPS }), { seed: 1 }),
     faults: "The walls stand taller than the boards over and under them.",
   },
   "box-flaps-over-no-hollow": {
-    create: () => AutoMovieArchetypeBox.create({ ...CARTON, depth: 0.007, flaps: FLAPS }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ ...CARTON, depth: 0.007, flaps: FLAPS }), { seed: 1 }),
     faults: "The walls stand apart around the hollow.",
   },
   "box-taped-is-hollow": {
-    create: () => AutoMovieArchetypeBox.create({ ...CARTON }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ ...CARTON, flaps: false }), { seed: 1 }),
     promises: [
       RESTING_PROMISE, spanPromise("x", "width"), spanPromise("y", "height"), spanPromise("z", "depth"),
       { name: "the carton is empty from its floor to its top", read: { type: "crossings", from: { at: { y: 0.005 } }, to: { at: { y: 0.325 } } }, equals: 0 },
@@ -61,12 +68,12 @@ export const boxFlapsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "box-taped-own-build": {
-    create: () => AutoMovieArchetypeBox.create({ width: 0.6, height: 0.4, depth: 0.5, mass: 1.4, sideHandles: true, build: { board: 0.007, bar: { radius: 0.012, length: 0.14, stand: 0.05, mount: 0.008 } } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ width: 0.6, height: 0.4, depth: 0.5, kg: 1.4, flaps: false, sideHandles: true, build: { board: 0.007, bar: { radius: 0.012, length: 0.14, stand: 0.05, mount: 0.008 } } }), { seed: 1 }),
     promises: [
-      RESTING_PROMISE, spanPromise("x", "width", ["box"]), spanPromise("y", "height"), spanPromise("z", "depth"),
-      { name: "the floor is the author's board", read: { type: "extent", parts: ["boxFloor"], along: "y" }, equals: 0.007 },
+      RESTING_PROMISE, spanPromise("x", "width", WALLS), spanPromise("y", "height"), spanPromise("z", "depth"),
+      { name: "the floor is the author's board", read: { type: "extent", parts: ["floor"], along: "y" }, equals: 0.007 },
       { name: "a hand closes round the author's bar", read: { type: "size", site: "leftGrip", of: "aperture" }, equals: 0.024 },
-      { name: "the bar stands off the wall as its author set it", read: { type: "distance", from: { parts: ["box"], align: { x: "max" } }, to: { site: "leftGrip" }, along: "x" }, equals: 0.05 },
+      { name: "the bar stands off the wall as its author set it", read: { type: "distance", from: { parts: WALLS, align: { x: "max" } }, to: { site: "leftGrip" }, along: "x" }, equals: 0.05 },
     ],
   },
 };

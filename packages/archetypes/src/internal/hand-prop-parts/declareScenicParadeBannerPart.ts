@@ -1,10 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
+import type { AutoMovieArchetypeScenicParadeBanner } from "../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { SCENIC_PARADE_BANNER_COLORS } from "../handheld-accessories/SCENIC_PARADE_BANNER_COLORS";
 import { SCENIC_POLE_DRESS } from "../handheld-accessories/SCENIC_POLE_DRESS";
-import { limpSheet } from "../household-parts/limpSheet";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -16,7 +15,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { less, times } = MEASURE;
 
 /** A two-pole parade banner standing on the origin along `+Y`, its panel facing `+Z`. */
 export function declareScenicParadeBannerPart(
@@ -30,7 +29,9 @@ export function declareScenicParadeBannerPart(
   const bare: Measure = less(poleHeight, panelHeight);
   const halfW: Measure = times(0.5, width);
   const panelMidY: Measure = less(poleHeight, times(0.5, panelHeight));
-  const panelMidZ: Measure = plus(radius, times(0.5, depth));
+  const back: Measure = times(-0.5, depth);
+  const leftSeam: IObjectPart.Point = [times(-1, halfW), panelMidY, radius];
+  const rightSeam: IObjectPart.Point = [halfW, panelMidY, radius];
   const limp: boolean = params.sheet !== undefined;
 
   const pieces: Record<string, IObjectPart.IPiece> = {
@@ -49,9 +50,21 @@ export function declareScenicParadeBannerPart(
       ...boxPiece([width, panelHeight, depth], {
         matter: "fabric",
         color: colors.panel,
-        at: [0, panelMidY, panelMidZ],
+        at: leftSeam,
+        mount: [times(-1, halfW), 0, back],
       }),
-      ...limpSheet(params.sheet),
+      sites: {
+        face: {
+          at: [0, 0, times(0.5, depth)],
+          turn: OBJECT_TURNS.Y_TO_POS_Z,
+          surface: { type: "rectangle", width, depth: panelHeight },
+          matter: "fabric",
+        },
+      },
+      ...(params.sheet === undefined ? {} : {
+        yields: { type: "sheet", along: "x", ...params.sheet },
+        pins: { rightSeam: { own: [halfW, 0, back], at: rightSeam, on: "poleGap" } },
+      }),
     },
   };
 
@@ -79,23 +92,17 @@ export function declareScenicParadeBannerPart(
         ...(limp ? { on: "poleGap" } : {}),
       }),
       leftSeam: {
-        at: [times(-1, halfW), panelMidY, radius],
+        at: leftSeam,
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "rectangle", width: poleDiameter, depth: panelHeight },
         matter: "fabric",
       },
       rightSeam: {
-        at: [halfW, panelMidY, radius],
+        at: rightSeam,
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "rectangle", width: poleDiameter, depth: panelHeight },
         matter: "fabric",
         ...(limp ? { on: "poleGap" } : {}),
-      },
-      face: {
-        at: [0, panelMidY, plus(radius, depth)],
-        turn: OBJECT_TURNS.Y_TO_POS_Z,
-        surface: { type: "rectangle", width, depth: panelHeight },
-        matter: "fabric",
       },
     },
   });

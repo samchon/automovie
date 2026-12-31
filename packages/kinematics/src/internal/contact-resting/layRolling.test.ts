@@ -3,14 +3,17 @@ import type {
   IAutoMovieDirections,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
+  IAutoMovieStaging,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsStagingPlaying } from "../../services/AutoMovieKinematicsStagingPlaying";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { activeAt } from "../frame-moving/activeAt";
 import type { ITimed } from "../leg-solving/ITimed";
+import { bindPasses } from "../test/bindPasses";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -33,13 +36,13 @@ const OPEN = { type: "open" } as const;
 const FREE: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 
 /** A cart that goes 2 m in 4 seconds. Its wheel is on the ground until the half, or never. */
-const time = (rolls: boolean, extra: number = 0): ITimed => timeStaging({
+const cart = (rolls: boolean, extra: number, drift: number): IAutoMovieStaging => ({
   ...TRIAL_SETTING, id: "rolls", end: atMoment("end"),
   bodies: [placeGround(), placeBody("cart", createCartRig("cart", [{ id: "rear" }]), { place: { position: { x: 0, y: RADIUS, z: 0 }, rotation: TRIAL_ORIGIN.rotation } })],
   statements: [
     momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4),
     baseOf("travels", "cart", spanOf(atMoment("begin"), atMoment("end")), [], {
-      root: { in: TRIAL_WORLD, keys: [0, 2].map((z, index) => ({ at: atMoment(index === 0 ? "begin" : "end"), place: { position: { x: 0, y: RADIUS, z }, rotation: TRIAL_ORIGIN.rotation } })) },
+      root: { in: TRIAL_WORLD, keys: [0, 2].map((z, index) => ({ at: atMoment(index === 0 ? "begin" : "end"), place: { position: { x: index * drift, y: RADIUS, z }, rotation: TRIAL_ORIGIN.rotation } })) },
     }),
     ...Array.from({ length: extra }, (_, i) => momentAt(`unused${i}`, i / extra)),
     ...(rolls ? [{
@@ -48,6 +51,7 @@ const time = (rolls: boolean, extra: number = 0): ITimed => timeStaging({
     }] : []),
   ],
 });
+const time = (rolls: boolean, extra: number = 0): ITimed => timeStaging(cart(rolls, extra, 0));
 const UPRIGHT = standCurve("attitude", [0, 0, 0, 1], LIFE);
 const PIECES: readonly IAutoMovieResolvedPieces[] = [
   { body: 0, interval: LIFE, holder: -1, place: standCurve("place", [0, -0.5, 0], LIFE), attitude: UPRIGHT, coordinates: [], still: new Float64Array(0) },
@@ -77,6 +81,35 @@ describe("Rolling that is laid over a movement", (): void => {
     assert.ok(again.success);
     assert.deepEqual(again.value.pieces, laid.value.pieces);
     assert.equal(PIECES[1]!.coordinates[0], null);
+  });
+
+  test("lateral drift reaches the layer findings beside the retained turn", () => {
+    const timed = time(true);
+    const pieces = PIECES.map((one) => one.body === 0 ? one : {
+      ...one, place: lineCurve("place", 0, 4, [0, RADIUS, 0], [0.2, RADIUS, 2]),
+    });
+    const laid = layRolling(timed, pieces);
+    assert.ok(laid.success);
+    near(turnAt(laid.value.pieces, 2), turnOf(1), 2 * error, "turn at release");
+    const { findings } = laid.value;
+    assert.equal(findings.length, 1);
+    const warning = findings[0]!;
+    assert.equal(warning.kind, "undecided");
+    assert.equal(warning.severity, "warning");
+    assert.ok(typeof warning.value === "number" && warning.value >= 0.1);
+  });
+
+  test("lateral drift survives compilation at its declared relation", () => {
+    const result = AutoMovieKinematicsStagingPlaying.play({
+      staging: cart(true, 0, 0.2), before: null, passes: bindPasses(),
+      continues: null, rig: () => assert.fail("Inline rigs only"),
+    });
+    assert.ok(result.value);
+    const warnings = result.value.findings.filter((one) => one.producer === "AutoMovieKinematicsSurfaceRolling.roll");
+    assert.equal(warnings.length, 1, JSON.stringify(result.value.findings.map((one) => one.reason)));
+    assert.equal(warnings[0]!.kind, "undecided");
+    assert.equal(warnings[0]!.severity, "warning");
+    assert.deepEqual(warnings[0]!.segments, ["statements", 4]);
   });
 
   test("where nothing rolls the movement stays the same", (): void => {

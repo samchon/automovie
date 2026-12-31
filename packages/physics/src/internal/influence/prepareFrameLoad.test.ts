@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -26,7 +26,7 @@ describe("A frame of a law that a rule places from others", (): void => {
   };
   const vector = (): IAutoMovieVector3 => ({ x: draw(), y: draw(), z: draw() });
   /** A turn of less than 60 degrees, so that three of them have one mean. */
-  const turn = (): IAutoMovieQuaternion => Q.normalize({ x: draw(0.25), y: draw(0.25), z: draw(0.25), w: 1 });
+  const turn = (): IAutoMovieQuaternion => AutoMovieGeometryQuaternion.normalize({ x: draw(0.25), y: draw(0.25), z: draw(0.25), w: 1 });
   const place = (): IAutoMovieRigidTransform => ({ position: vector(), rotation: turn() });
   const list = ({ x, y, z }: IAutoMovieVector3): [number, number, number] => [x, y, z];
   const at = (numbers: ArrayLike<number>, from: number = 0): IAutoMovieVector3 => ({ x: numbers[from], y: numbers[from + 1], z: numbers[from + 2] });
@@ -134,8 +134,8 @@ describe("A frame of a law that a rule places from others", (): void => {
     return moved.map((own) => {
       const out: Float64Array = new Float64Array(FRAME * own.length);
       for (const [number, { from, speed, spin }] of own.entries()) {
-        const { x, y, z } = V.scale(spin, second / 2);
-        writeStillFrame({ position: V.add(from.position, V.scale(speed, second)), rotation: Q.normalize(Q.multiply(Q.normalize({ x, y, z, w: 1 }), from.rotation)) }, out, FRAME * number);
+        const { x, y, z } = AutoMovieGeometryVector3.scale(spin, second / 2);
+        writeStillFrame({ position: AutoMovieGeometryVector3.add(from.position, AutoMovieGeometryVector3.scale(speed, second)), rotation: AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.normalize({ x, y, z, w: 1 }), from.rotation)) }, out, FRAME * number);
         out.set([...list(speed), ...list(spin)], FRAME * number + 12);
       }
       return out;
@@ -163,12 +163,12 @@ describe("A frame of a law that a rule places from others", (): void => {
         near(own[12 + axis], (after[axis] - before[axis]) / (2 * step), 1e-6, `speed of ${name} ${number}/${axis}`);
         // Each axis of the frame turns by its cross product with the spin.
         const column: IAutoMovieVector3 = { x: own[3 + axis], y: own[6 + axis], z: own[9 + axis] };
-        for (const [row, wanted] of list(V.cross(spin, column)).entries())
+        for (const [row, wanted] of list(AutoMovieGeometryVector3.cross(spin, column)).entries())
           near((after[3 + 3 * row + axis] - before[3 + 3 * row + axis]) / (2 * step), wanted, 1e-6, `turn of ${name} ${number}/${row}/${axis}`);
       }
 
       const [force, moment, lever]: readonly IAutoMovieVector3[] = [vector(), vector(), vector()];
-      const spot: IAutoMovieVector3 = V.add(at(own), lever);
+      const spot: IAutoMovieVector3 = AutoMovieGeometryVector3.add(at(own), lever);
       let push: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       let about: IAutoMovieVector3 = push;
       for (const body of bodies.keys()) {
@@ -177,12 +177,12 @@ describe("A frame of a law that a rule places from others", (): void => {
         load.add(shares, now, list(spot), list(force), list(moment), out);
         for (const [index, { from }] of moved[body].entries()) {
           const [own, turning]: readonly IAutoMovieVector3[] = [at(out, 6 * index), at(out, 6 * index + 3)];
-          push = V.add(push, own);
-          about = V.add(about, V.add(turning, V.cross(from.position, own)));
+          push = AutoMovieGeometryVector3.add(push, own);
+          about = AutoMovieGeometryVector3.add(about, AutoMovieGeometryVector3.add(turning, AutoMovieGeometryVector3.cross(from.position, own)));
         }
       }
       for (const [axis, value] of list(push).entries()) near(value, list(force)[axis], 1e-12, `force of ${name} ${number}/${axis}`);
-      for (const [axis, value] of list(about).entries()) near(value, list(V.add(moment, V.cross(spot, force)))[axis], 1e-9, `moment of ${name} ${number}/${axis}`);
+      for (const [axis, value] of list(about).entries()) near(value, list(AutoMovieGeometryVector3.add(moment, AutoMovieGeometryVector3.cross(spot, force)))[axis], 1e-9, `moment of ${name} ${number}/${axis}`);
     }
   });
 
@@ -269,5 +269,67 @@ describe("A frame of a law that a rule places from others", (): void => {
     writeStillFrame(still, links, 0);
     read(frame, [new Float64Array(2 * FRAME), links]);
     assert.deepEqual(told, [[0, "attitudes-apart"]]);
+  });
+
+  test("prepares nested made frames in linear member visits without throwaway frame readers (IF1)", (): void => {
+    const still: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    for (const depth of [8, 16]) {
+      let memberReads: number = 0;
+      const countedMember = (
+        target: IFrame,
+        weight: number,
+      ): AutoMoviePhysicsInfluencePreparing.IFrameMade.IMember => ({
+        weight,
+        get frame(): IFrame {
+          ++memberReads;
+          return target;
+        },
+      });
+      let chain: IFrame = on(4, 0);
+      for (let level: number = 0; level < depth; ++level) {
+        chain = {
+          type: "made",
+          at: still,
+          members: [countedMember(chain, 1), countedMember(on(7, 0), 1)],
+        };
+      }
+      const OriginalFloat64 = globalThis.Float64Array;
+      let floatAllocations: number = 0;
+      globalThis.Float64Array = new Proxy(OriginalFloat64, {
+        construct(target, args, newTarget) {
+          ++floatAllocations;
+          return Reflect.construct(target, args, newTarget) as Float64Array;
+        },
+      });
+      let load: IFrameLoad;
+      try {
+        load = prepareFrameLoad(chain, bodies, 0);
+      } finally {
+        globalThis.Float64Array = OriginalFloat64;
+      }
+      assert.deepEqual(load.links, [0]);
+      // Linear O(depth): each of the 2 * depth members is read strictly once (old O(depth^2)
+      // read depth * (depth + 1) times and allocated throwaway Float64Array(18) readers).
+      assert.equal(memberReads, 2 * depth, `depth=${depth}: got ${memberReads} member reads`);
+      assert.equal(floatAllocations, 0, `depth=${depth}: expected 0 Float64Array allocations`);
+
+      // Verify actual distributed wrench on body 0 equals exact 1 / 2^depth share of unit force.
+      const reader = prepareFrameReader(chain, bodies);
+      assert.equal(typeof reader, "function");
+      const posed: readonly Float64Array[] = [
+        new Float64Array(2 * FRAME),
+        new Float64Array(FRAME),
+      ];
+      writeStillFrame(still, posed[0]!, 0);
+      writeStillFrame(still, posed[1]!, 0);
+      const outFrame: Float64Array = new Float64Array(FRAME);
+      const shares = (reader as Exclude<typeof reader, number>)(0, posed, outFrame);
+      const wrench: Float64Array = new Float64Array(6 * 2);
+      load.add(shares, posed, outFrame, [1, 0, 0], [0, 0, 0], wrench);
+      near(wrench[0], 1 / 2 ** depth, 1e-12, `depth=${depth} force share`);
+    }
   });
 });

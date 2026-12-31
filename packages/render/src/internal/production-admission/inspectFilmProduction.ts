@@ -89,14 +89,28 @@ export function inspectFilmProduction(
   /** Add to layers that are tested what their bodies may touch and how they are swept. */
   function prepareLayers(
     layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"],
+    seconds: number,
   ): AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] {
     const { bodyAllowances } = props;
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
       bodyAllowances === undefined
         ? layers
         : layers.map((layer) => {
+            // A retained end can start the next motion interval. Its upper
+            // bound is unknown, as is the future clock of a custom layer.
+            // Interior samples of the automatic layer use the film clock.
+            const through = asked !== "motion"
+              ? layer.localSeconds
+              : seconds < sample.time.filmTime && production.inspectionLayers === undefined
+                ? sample.time.filmTime
+                : Infinity;
             const touches: readonly IAutoMovieSceneCollision.IAllowance[] = bodyAllowances(
               layer.root,
+              layer.localSeconds,
+              layer.localSeconds - seconds,
+              layer.sweeps,
+              through,
+              !layer.allowances?.length && !layer.filmContactAllowances?.length,
             );
             return touches.length === 0
               ? layer
@@ -118,30 +132,27 @@ export function inspectFilmProduction(
     sample.collisions ?? (sample.mode === "capture" ? "frame" : "required");
   const stated: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
     layersAt(sample.time.filmTime);
-  const chosen: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-    asked === "none"
-      ? []
-      : stated.filter(
-          ({ required }): boolean => asked !== "required" || required === true,
-        );
+  const chosen: (typeof stated)[number][] = [];
+  const untested: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
+  for (const layer of stated) {
+    const tested: boolean = asked !== "none" &&
+      (asked !== "required" || layer.required === true);
+    if (tested) chosen.push(layer);
+    if (tested && asked === "motion") continue;
+    untested.push({
+      check: "collision",
+      key: JSON.stringify([layer.id, tested ? "motion" : "layer"]),
+      required: !tested && layer.required === true,
+      success: false,
+      type: "excluded",
+      code: tested ? "sampled" : "not-asked",
+      reason: tested
+        ? "The parts were tested at the drawn frame, not between two frames."
+        : "The request did not ask to test the parts of this layer against each other.",
+    });
+  }
   const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-    prepareLayers(chosen);
-  const untested: IAutoMovieInspectionDiagnostics.ICoverage[] = stated.flatMap(
-    (layer): IAutoMovieInspectionDiagnostics.ICoverage[] => {
-      const tested: boolean = chosen.includes(layer);
-      return tested && asked === "motion" ? [] : [{
-        check: "collision",
-        key: JSON.stringify([layer.id, tested ? "motion" : "layer"]),
-        required: !tested && layer.required === true,
-        success: false,
-        type: "excluded",
-        code: tested ? "sampled" : "not-asked",
-        reason: tested
-          ? "The parts were tested at the drawn frame, not between two frames."
-          : "The request did not ask to test the parts of this layer against each other.",
-      }];
-    },
-  );
+    prepareLayers(chosen, sample.time.filmTime);
   const native: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
     observePlacedScene({
       scene: sample.scene,
@@ -157,7 +168,7 @@ export function inspectFilmProduction(
       : prepareFilmCollisionMotion(props, (seconds: number) =>
           seconds === sample.time.filmTime
             ? layers
-            : prepareLayers(layersAt(seconds)),
+            : prepareLayers(layersAt(seconds), seconds),
         );
   const still: boolean = cache.seconds === sample.time.filmTime;
   const clock: IInspectionClock | undefined =
@@ -341,10 +352,17 @@ export function inspectFilmProduction(
   // The motion checks placed the drawn second again, so these are of the picture.
   const bodies: ReturnType<NonNullable<IInspectFilmProductionProps["bodyDiagnostics"]>> | undefined =
     props.bodyDiagnostics?.();
+  const environmentDrawFindings: ReturnType<NonNullable<IInspectFilmProductionProps["environmentDiagnostics"]>> | undefined =
+    props.environmentDiagnostics?.();
+  const surfaceGraphicsFindings: ReturnType<NonNullable<IInspectFilmProductionProps["surfaceGraphicsDiagnostics"]>> | undefined =
+    props.surfaceGraphicsDiagnostics?.();
   const shot: IAutoMovieInspectionDiagnostics.IShotTime | undefined =
     stated.length === 1 && stated[0]!.shotPath !== undefined
       ? { path: stated[0]!.shotPath, time: stated[0]!.localSeconds }
       : undefined;
+  // The inspection packet can outlive a seek. Its consumer must not change
+  // the retained cue findings used for subsequent placements.
+  const playback = props.playbackDiagnostics && structuredClone(props.playbackDiagnostics);
   return {
     scope:
       authored?.scope ??
@@ -361,7 +379,9 @@ export function inspectFilmProduction(
       ...collision.findings,
       ...motion.findings,
       ...camera.findings,
-      ...(props.playbackDiagnostics?.findings ?? []),
+      ...(playback?.findings ?? []),
+      ...(environmentDrawFindings?.findings ?? []),
+      ...(surfaceGraphicsFindings?.findings ?? []),
       ...(bodies?.findings ?? []),
       ...(missed?.findings ?? []),
       ...(attention?.findings ?? []),
@@ -373,7 +393,9 @@ export function inspectFilmProduction(
       ...untested,
       ...motion.coverage,
       ...camera.coverage,
-      ...(props.playbackDiagnostics?.coverage ?? []),
+      ...(playback?.coverage ?? []),
+      ...(environmentDrawFindings?.coverage ?? []),
+      ...(surfaceGraphicsFindings?.coverage ?? []),
       ...(bodies?.coverage ?? []),
       ...(missed?.coverage ?? []),
       ...(attention?.coverage ?? []),

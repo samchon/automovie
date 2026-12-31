@@ -53,8 +53,8 @@ export function prepareWholeRig(given: IAutoMovieResolvedRig): IWholeRig {
       out !== undefined && out.length === coordinates.length
         ? out
         : new Float64Array(coordinates.length);
-    own.set(restValues);
     own.set(known.subarray(0, first.coordinate));
+    own.set(restValues.subarray(first.coordinate), first.coordinate);
     for (const [coupling, follower] of laws)
       own[follower] = followerOf(rig, coupling, follower, own)!.value;
     return own;
@@ -70,10 +70,13 @@ export function prepareWholeRig(given: IAutoMovieResolvedRig): IWholeRig {
         out !== undefined && out.length === coordinates.length
           ? out
           : new Float64Array(coordinates.length);
-      own.fill(0);
+      // The caller can extend rates in place. Preserve the full pose for
+      // the derivatives if its storage overlaps the destination.
+      const source = own.buffer === posed.buffer ? posed.slice() : posed;
       own.set(known.subarray(0, first.coordinate));
+      own.fill(0, first.coordinate);
       for (const [coupling, follower] of laws)
-        own[follower] = followerOf(rig, coupling, follower, posed)!.slopes.reduce(
+        own[follower] = followerOf(rig, coupling, follower, source)!.slopes.reduce(
           (sum, { leader, falling, growing }) => {
             const rate: number = own[leader]!;
             return rate === 0 ? sum : sum + rate * (rate < 0 ? falling : growing);

@@ -83,6 +83,55 @@ test("changing stiffness keeps the elimination order until the ordered ends of a
   }
 });
 
+test("a local stiffness edit and its undo leave earlier elimination rows untouched", (): void => {
+  for (const count of [8, 16]) {
+    const rows = new Int32Array(count + 1);
+    const columns: number[] = [];
+    const entries: number[] = [];
+    for (let i: number = 0; i < count; ++i) {
+      for (let j: number = Math.max(i - 1, 0); j <= Math.min(i + 1, count - 1); ++j) {
+        columns.push(3 * j);
+        const value: number = i === j ? 4 : -1;
+        entries.push(value, 0, 0, 0, value, 0, 0, 0, value);
+      }
+      rows[i + 1] = columns.length;
+    }
+    const cells = Int32Array.from(columns);
+    const order = Int32Array.from({ length: count }, (_, i) => i);
+    const factor = prepareSheetFactor(rows, cells, order);
+    const ties: ISheetFactor.ITies = { count: 0, nodes: Int32Array.of(0, count - 1), blocks: new Float64Array(9) };
+    const blocks = Float64Array.from(entries);
+    const dirty = new Uint8Array(count);
+    const wants = Float64Array.from({ length: 3 * count }, (_, i) => i % 7 - 3);
+    const full: number = factor.lay(blocks, ties);
+    assert.ok(full > 2);
+    for (const value of [5, 4]) {
+      blocks[9 * (rows[count - 2]! + 1)] = value;
+      dirty[count - 2] = 1;
+      // A chain in natural order depends only on its predecessor.
+      const products: number = factor.lay(blocks, ties, dirty);
+      assert.ok(products <= 2, String(products));
+      const actual = wants.slice();
+      factor.solve(actual);
+      const fresh = prepareSheetFactor(rows, cells, order);
+      assert.equal(fresh.lay(blocks, ties), full);
+      const expected = wants.slice();
+      fresh.solve(expected);
+      assert.deepEqual(actual, expected);
+      checkForces(rows, cells, blocks, ties, actual, wants, 1);
+      dirty.fill(0);
+      assert.equal(factor.lay(blocks, ties, dirty), 0);
+    }
+    // A new tie changes the elimination paths even with an empty node mask.
+    ties.count = 1;
+    ties.blocks[0] = -1;
+    factor.lay(blocks, ties, dirty);
+    const actual = wants.slice();
+    factor.solve(actual);
+    checkForces(rows, cells, blocks, ties, actual, wants, 1);
+  }
+});
+
 test("a sheet that hardly anything holds still goes as far as a whole as its hold tells", (): void => {
   const { count, rows, columns, blocks } = tieGrid(6, 1e-6);
   const factor: ISheetFactor = prepareSheetFactor(rows, columns);
@@ -90,6 +139,44 @@ test("a sheet that hardly anything holds still goes as far as a whole as its hol
   const ways: Float64Array = Float64Array.from({ length: 3 * count }, (_, k) => k % 3 === 1 ? 1e-6 : 0);
   factor.solve(ways);
   for (let k: number = 0; k < ways.length; ++k) assert.ok(Math.abs(ways[k]! - (k % 3 === 1 ? 1 : 0)) < 1e-6);
+});
+
+test("#8358: upper-triangular symmetric factor matches full CSR lay/solve costs and solution on N=4 and 2N=8 grids", (): void => {
+  for (const wide of [4, 8]) {
+    const { count, rows, columns, blocks, ties } = tieGrid(wide, 10);
+    // Extract strict upper-triangular CSR (node <= other) from full symmetric CSR.
+    const upperRows: Int32Array = new Int32Array(count + 1);
+    const upperColsList: number[] = [];
+    const upperBlocksList: number[] = [];
+    for (let node: number = 0; node < count; ++node) {
+      for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) {
+        const col: number = columns[slot]!;
+        if (col < 3 * node) continue;
+        upperColsList.push(col);
+        for (let k: number = 0; k < 9; ++k) upperBlocksList.push(blocks[9 * slot + k]!);
+      }
+      upperRows[node + 1] = upperColsList.length;
+    }
+    const upperCols: Int32Array = Int32Array.from(upperColsList);
+    const upperBlocks: Float64Array = Float64Array.from(upperBlocksList);
+    // Upper triangle has strictly fewer entries: count + E vs count + 2E.
+    assert.equal(2 * upperCols.length - count, columns.length);
+
+    const fullFactor: ISheetFactor = prepareSheetFactor(rows, columns);
+    const upperFactor: ISheetFactor = prepareSheetFactor(upperRows, upperCols, undefined, true);
+    const wants: Float64Array = Float64Array.from({ length: 3 * count }, (_, k) => ((7 * k) % 11) - 5);
+    for (const activeTies of [ties, { ...ties, count: 0 }]) {
+      const fullLay: number = fullFactor.lay(blocks, activeTies);
+      const upperLay: number = upperFactor.lay(upperBlocks, activeTies);
+      assert.equal(upperLay, fullLay);
+      const fullWays: Float64Array = wants.slice();
+      const upperWays: Float64Array = wants.slice();
+      assert.equal(upperFactor.solve(upperWays), fullFactor.solve(fullWays));
+      for (let k: number = 0; k < fullWays.length; ++k)
+        assert.ok(Math.abs(upperWays[k]! - fullWays[k]!) < 1e-12, `wide=${wide} k=${k}: ${upperWays[k]} vs ${fullWays[k]}`);
+      checkForces(rows, columns, blocks, activeTies, upperWays, wants, 1);
+    }
+  }
 });
 
 /** Multiply the unfactored rows and both directions of each tie by the solved motion. */

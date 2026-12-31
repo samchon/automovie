@@ -10,6 +10,27 @@ describe("The instants of two movements", (): void => {
   const at = (name: string, ...seconds: readonly number[]): IInstant[] => seconds.map((second) => ({ name, second }));
   const later = (instants: readonly IInstant[], seconds: number): IInstant[] => instants.map((one) => ({ ...one, second: one.second + seconds }));
 
+  test("restores instant comparisons after editing and undoing timestamps", (): void => {
+    const before = [
+      { name: "cord-a", second: 0.25 },
+      { name: "sheet-b", second: 0.75 },
+    ];
+    const after = [
+      { name: "sheet-b", second: 0.75 },
+      { name: "cord-a", second: 0.25 },
+    ];
+    const initial = compare({ before, after });
+    assert.deepEqual(initial, []);
+    for (const next of [0.25 + 2e-9, 0.25]) {
+      after[1] = { name: "cord-a", second: next };
+      const measured = compare({ before, after });
+      const fresh = compare({ before: structuredClone(before), after: structuredClone(after) });
+      assert.deepEqual(measured, fresh);
+      if (next === 0.25) assert.deepEqual(measured, initial);
+      else assert.equal(measured.length, 1);
+    }
+  });
+
   test("one that moved by 2 ns is told, and one by 0.5 ns is not, whichever way", (): void => {
     for (const second of [0, 0.4, 30])
       for (const way of [1, -1]) {

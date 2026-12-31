@@ -222,6 +222,7 @@ describe("weighSkinRows on other bodies", (): void => {
 /** The vertices of a tube whose links turn about one axis, each by its own angle in degrees, and blend by the weights of its skin. */
 function turn(
   body: ReturnType<typeof tube>, axis: IAutoMovieVector3, angles: Readonly<Record<string, number>>, helpers: readonly IHumanHelper[] = [],
+  bend = 0,
 ): number[] {
   const count: number = body.positions.length / 3;
   const joints: string[] = ["post", "boom", ...helpers.map(({ bone }) => bone)];
@@ -233,6 +234,7 @@ function turn(
     })),
   ];
   const by = AutoMovieGeometryQuaternion.prepareAxisAngle(axis);
+  const flexion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(bend);
   return AutoMovieGeometrySkinning.prepareSkinMesh({
     ...body, normals: null, uvs: null,
     skin: {
@@ -240,7 +242,15 @@ function turn(
       boneIndices: Array.from({ length: count }, () => joints.map((_, slot) => slot)).flat(),
       weights: Array.from({ length: count }, (_, v) => joints.map((joint) => row(v).get(joint) ?? 0)).flat(),
     },
-  }, rest)(rest.map((bone) => ({ ...bone, worldRotation: by(angles[bone.bone] ?? 0) })));
+  }, rest)(rest.map((bone) => {
+    const rotation = by(angles[bone.bone] ?? 0);
+    if (!bend || bone.bone === "post") return { ...bone, worldRotation: rotation };
+    const offset = AutoMovieGeometryQuaternion.rotateVector(flexion, { x: bone.worldPosition.x - 1, y: 0, z: 0 });
+    return {
+      ...bone, worldPosition: { ...offset, x: 1 + offset.x },
+      worldRotation: AutoMovieGeometryQuaternion.multiply(flexion, rotation),
+    };
+  }));
 }
 
 describe("a limb that its weights move", (): void => {
@@ -312,6 +322,51 @@ describe("a limb that its weights move", (): void => {
 });
 
 describe("prepareTwistShares", (): void => {
+  test.each([16, 32])("Write twist shares directly to palette slots and detect hidden section collapse at %i rings", (count): void => {
+    const palette = new Map([["far", 0], ["near", 1]]);
+    const read = prepareTwistShares(REST, [twist("far", 0.75), twist("near", 0.25)], palette).get("boom")!;
+    palette.clear();
+    for (let i = 0; i <= count; ++i) {
+      const shares = [0, 0];
+      read.distribute({ x: 1 + i / count, y: 0.1, z: -0.03 }, 1, (slot, weight) => {
+        shares[slot]! += weight;
+      });
+      const far = Math.min(1, Math.max(0, 2 * i / count - 0.5));
+      assert.deepEqual(shares, [far, 1 - far]);
+    }
+  });
+
+  test("Write twist shares directly to palette slots and detect hidden section collapse on a bent and twisted concave section", (): void => {
+    const body = tube(0.05);
+    // Pull one material corner inside the chord of its neighbours.
+    for (let ring = 0; ring < RINGS; ++ring) {
+      const i = 3 * (ring * AROUND + 1);
+      body.positions[i + 1]! *= 0.5;
+      body.positions[i + 2]! *= 0.5;
+    }
+    const posed = turn(body, { x: 1, y: 0, z: 0 }, { near: 15, far: 60 },
+      [twist("near", 0.25), twist("far", 0.75)], 90);
+    // After the right-angle bend, the transverse axes are -X and Z.
+    // The further twist preserves signed area in that plane.
+    const ring = (points: number[], at: number, bent: boolean) =>
+      Array.from({ length: AROUND }, (_, k) => {
+        const v = 3 * (at * AROUND + k);
+        return [bent ? 1 - points[v]! : points[v + 1]!, points[v + 2]!] as const;
+      });
+    const area = (loop: ReturnType<typeof ring>) => loop.reduce((sum, [x, y], i) => {
+      const [u, v] = loop[(i + 1) % loop.length]!;
+      return sum + x * v - u * y;
+    }, 0) / 2;
+    const original = area(ring(body.positions, 19, false));
+    const distal = ring(posed, 19, true);
+    const allowance = 2 * HUMAN_SKIN_ACCURACY / 0.05;
+    assert.ok(Math.abs(area(distal) / original - 1) <= allowance);
+    assert.ok(Math.abs(area(ring(posed, 1, false)) / original - 1) <= allowance);
+    // A collapsed inner point still leaves the convex hull unchanged.
+    distal[1] = [0, 0];
+    assert.ok(Math.abs(area(distal) / original - 1) > allowance);
+  });
+
   test("shares add up to one and reach whole at each helper and beyond the last ones", (): void => {
     const shares = prepareTwistShares(REST, [twist("near", 0.25), twist("far", 0.75)]);
     assert.deepEqual([...shares.keys()], ["boom"]);

@@ -285,4 +285,66 @@ describe("Work that is the same", (): void => {
     const corrections: readonly IAutoMovieResolvedPieces[] = [{ ...pieces[0]!, body: copy.bodies[0]!.body }];
     assert.equal(AutoMovieKinematicsWorkSharing.carry({ staging, spans, pieces, span: number, copy, corrections }).success, false);
   });
+
+  test("carry scales coordinate coefficients in a single pass without intermediate map clones and preserves edit/restore parity", (): void => {
+    const { rig, name, value } = JOINTS[0]!;
+    const props: IProps = find(
+      [rig, rig],
+      [0, 1].map((body) => ({ body, from: 0, to: 60, keys: [[0, [{ ...name, value: 0 }]]], correction: { fade: { before: 1, after: 1 } } })),
+      [0, 1].map((body) => ({ ...name, body, from: 10, least: value })),
+    );
+    const number: number = share(props).findIndex(({ type }) => type === "copy");
+    const copy = share(props)[number];
+    assert.ok(copy?.type === "copy");
+    const { staging, spans, pieces } = props;
+    const sourceSpan = spans[copy.span]!;
+    const { body, coordinates } = sourceSpan.unknowns[0]!;
+    const coordCount = staging.bodies[body]!.rig.coordinates.length;
+    const rawCoeffs = Float64Array.of(0, 3, 1, -0.5);
+    let mapCalls: number = 0;
+    let coeffReads: number = 0;
+    const spiedCoeffs = new Proxy(rawCoeffs, {
+      get(target, prop) {
+        if (prop === "map") ++mapCalls;
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++coeffReads;
+        const v = Reflect.get(target, prop, target);
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+    const curve: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times: Float64Array.of(sourceSpan.interval.start, sourceSpan.interval.end), coefficients: spiedCoeffs,
+    };
+    const corrections: readonly IAutoMovieResolvedPieces[] = [{
+      body, interval: sourceSpan.interval, holder: -1, still: new Float64Array(coordCount), place: null, attitude: null,
+      coordinates: Array.from({ length: coordCount }, (_, idx) => (idx === coordinates[0] ? curve : null)),
+    }];
+    const carried = acceptStaged(AutoMovieKinematicsWorkSharing.carry({ staging, spans, pieces, span: number, copy, corrections }));
+    // Single fused loop: zero Float64Array.map calls and each of the 4 coefficients read exactly once.
+    assert.equal(mapCalls, 0);
+    assert.equal(coeffReads, 4);
+    // Edit pace and restore parity.
+    const slower = acceptStaged(AutoMovieKinematicsWorkSharing.carry({ staging, spans, pieces, span: number, copy: { ...copy, pace: 2 }, corrections }));
+    assert.notDeepEqual(slower, carried);
+    const restored = acceptStaged(AutoMovieKinematicsWorkSharing.carry({ staging, spans, pieces, span: number, copy, corrections }));
+    assert.deepEqual(restored, carried);
+    const mid = (sourceSpan.interval.start + sourceSpan.interval.end) / 2;
+    const repeated = {
+      ...curve, times: Float64Array.of(sourceSpan.interval.start, mid),
+      terminal: Float64Array.of(7), repeats: { count: 2, rise: Float64Array.of(3) },
+    };
+    const passes = corrections.map((one) => ({
+      ...one, coordinates: one.coordinates.map((part) => part === null ? null : repeated),
+    }));
+    const result = acceptStaged(AutoMovieKinematicsWorkSharing.carry({
+      staging, spans, pieces, span: number, copy, corrections: passes,
+    }));
+    const moved = result[0]!.coordinates.find((one) => one !== null);
+    assert.ok(moved);
+    assert.deepEqual(moved.terminal, repeated.terminal);
+    assert.deepEqual(moved.repeats, repeated.repeats);
+    assert.notEqual(moved.terminal, repeated.terminal);
+    assert.notEqual(moved.repeats?.rise, repeated.repeats.rise);
+    assert.equal(moved.times[1], spans[number]!.interval.start + copy.pace * (mid - sourceSpan.interval.start));
+    assert.deepEqual(moved.coefficients, carried[0]!.coordinates.find((one) => one !== null)!.coefficients);
+  });
 });

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageCarriage } from "../../models/weapons/AutoMovieArchetypeStageCarriage";
+import type { AutoMovieArchetypeStageCarriage } from "../models/weapons/AutoMovieArchetypeStageCarriage";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -62,7 +62,7 @@ export function declareStageCarriagePart(
             `${name}Arm`,
             rodPiece(params.axleRadius, arm, {
               matter: "steel",
-              at: [times(2 * side, times(0.5, plus(chassisWidth, arm))), wheelRadius, 0],
+              at: [times(side, plus(chassisWidth, arm)), wheelRadius, 0],
               turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
             }),
           ];

@@ -38,6 +38,17 @@ export interface IAutoMovieCompilerQueryContext {
   /** Time a named stage through the session's observer without changing the query key. */
   observe?<T>(name: string, operation: () => T): T;
 
+  /**
+   * Run a named stage, or give back what the host kept for the same input, without
+   * changing the query key. The input is plain data that holds everything beside the
+   * stage's own code that decides the answer. Absent where the host keeps none, and
+   * in a session with providers of its own, whose code a kept answer cannot see.
+   */
+  keep?<Input, Output>(stage: string, run: (input: Input) => Output, input: Input): Output;
+
+  /** Observe work in this frame without reading the entry or adding a query dependency. */
+  readonly work?: IAutoMovieCompilerRequest["work"];
+
   /** Re-entrant read-only access to sibling compiler families on the same request snapshot. */
   readonly request?: IAutoMovieCompilerRequest;
 }

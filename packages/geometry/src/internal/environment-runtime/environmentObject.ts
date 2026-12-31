@@ -4,12 +4,14 @@ import type {
   IAutoMovieSpace,
 } from "@automovie/interface";
 
+import { partFrameToTransform } from "../part-model/partFrameToTransform";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { prepareCompose } from "../rigid-transforms/rigidTransform";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentKind } from "./IEnvironmentKind";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { environmentCopies } from "./environmentCopies";
 import { environmentWay } from "./environmentWay";
 import { layGround } from "./layGround";
 import { supportArea } from "./supportArea";
@@ -21,15 +23,52 @@ export function environmentObject(
   const { attempt, publish, qualify, report } = builder;
   const world = prepareCompose(frame);
   for (const [name, own] of anchors) publish([id, name], world(own));
+  const copies = environmentCopies(body.model);
+  if (copies) {
+    const at = ["entries", id, "content", "model"];
+    if ("part" in body.model && body.model.course)
+      throw new EnvironmentFault([...at, "course"], "An object cannot use both copies and a course.");
+    const seen = new Set<string>();
+    const models = new Map<typeof copies[number]["model"], ReturnType<typeof builder.lookup>>();
+    const emit: (() => void)[] = [];
+    for (const { key, frame: own, index, model: use } of copies) {
+      const field = [...at, "copies", index];
+      attempt(field, () => {
+        if (!key || seen.has(key)) throw new EnvironmentFault([...field, "key"], "Missing or duplicate copy key");
+        seen.add(key);
+        if (!own) throw new EnvironmentFault([...field, "frame"], "A placed copy needs a frame");
+        const transform = partFrameToTransform(own);
+        const placed = world({ position: transform.translation, rotation: transform.rotation });
+        const path = [id, key] as const;
+        const model = models.get(use) ?? builder.lookup(id, use);
+        models.set(use, model);
+        publish(path, placed);
+        builder.sites(path, placed, model);
+        emit.push(() => builder.place(path, placed, model, body.prop, [index]));
+      });
+    }
+    if (copies.length && (body.space || body.grounds?.length || body.ways?.length))
+      report(new EnvironmentFault(at, "An object with copies needs separate spaces for its ground and ways."));
+    return () => { for (const place of emit) place(); };
+  }
+  if (body.model && typeof body.model === "object" && "part" in body.model && body.model.course !== undefined) {
+    report(
+      new EnvironmentFault(
+        ["entries", id, "content", "model", "course"],
+        "An environment object placement cannot declare a course; declare copies or place the course inside an assembly.",
+      ),
+    );
+    return () => {};
+  }
   const model = builder.lookup(id, body.model);
   const owner: string = qualify([id]);
   const spaceId: string = body.space ? qualify([id, body.space.id]) : owner;
   const siteOf = (name: string): IAutoMovieModelPlace | undefined =>
     model.scene.affordances?.find((one) => one.id === name);
-  // A way leads over the sites that it names, so those with an area are ground like the stated ones.
-  const crossed: readonly string[] = (body.ways ?? []).flatMap(({ points }) =>
-    points.flatMap((point) => {
-      if (typeof point !== "string" || body.anchors?.[point]) return [];
+  // Only a floor way makes a named site into walkable ground.
+  const crossed: readonly string[] = (body.ways ?? []).flatMap(({ points, support = "floor" }) =>
+    support !== "floor" ? [] : points.flatMap((point) => {
+      if (typeof point !== "string" || (body.anchors && Object.hasOwn(body.anchors, point))) return [];
       const site = siteOf(point);
       return site && supportArea(site) ? [point] : [];
     }),
@@ -63,7 +102,7 @@ export function environmentObject(
         entryId: owner,
         spaceId,
       };
-      const patch = layGround(whole, frame, model.scene.affordances ?? []);
+      const patch = layGround(whole, frame, model.scene.affordances ?? [], builder.layerFrame);
       // A joint can still bring a site down that stands upright now.
       if (patch) patches.push(patch);
       else if (!model.joints.length)

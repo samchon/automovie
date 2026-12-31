@@ -164,7 +164,7 @@ function straightFastest(
   const aRig: number = own.acceleration?.limit.value ?? Infinity;
   const aMax: number = Math.min(aPace, aRig);
   const bMax: number = Math.min(bPace, aRig);
-  if (!(aMax > 0 && aMax < Infinity && bMax > 0 && bMax < Infinity && vMax > 0))
+  if (aMax <= 0 || aMax === Infinity || bMax <= 0 || bMax === Infinity || vMax <= 0)
     return null;
   const v0: number = start * distance;
   const v1: number = end * distance;

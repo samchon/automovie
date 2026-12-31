@@ -1,4 +1,8 @@
-import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
+import type { AutoMovieArchetypeDrumKit } from "../models/music/AutoMovieArchetypeDrumKit";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { easedForm } from "../detail-forms/easedForm";
@@ -19,7 +23,7 @@ export function drumDress(
   lugs: boolean,
 ): readonly IDetailForm.Row[] {
   /** From the shell to the outside of the hoop, a share of the drum's diameter. */
-  const room: number = (hoop.wide - 1) / 2;
+  const room = scaled<never>(0.5, difference<never>(hoop.wide, 1));
   const wall = ringForm(
     [
       [0.4, 0],
@@ -29,7 +33,7 @@ export function drumDress(
       [0, 0.97],
       [0, 0.03],
     ],
-    1 - 2 * shell,
+    difference<never>(1, scaled<never>(2, shell)),
   );
   // The hoop is wider than the skin by the same room on either side.
   const flange = ringForm([
@@ -47,7 +51,8 @@ export function drumDress(
     [0, 0.96],
     [0, 0],
   ]);
-  const share: number = room / hoop.wide;
+  const share = quotient<never>(room, hoop.wide);
+  const rod = scaled<never>(0.45, room);
   return [
     [
       new RegExp(`^(${drums})$`),
@@ -57,13 +62,13 @@ export function drumDress(
             {
               dress: easedForm(0.25),
               size: [room, 0.24, [0, 0.055]],
-              at: [0.5 + room / 2, 0, 0],
+              at: [sum<never>(0.5, scaled<never>(0.5, room)), 0, 0],
               round: [LUGS, 0.5],
             },
             {
               dress: ROUND_DRESSES.bar,
-              size: [0.45 * room, 1, [0, 0.45 * room]],
-              at: [0.5 + 0.55 * room, 0, 0],
+              size: [rod, 1, [0, rod]],
+              at: [sum<never>(0.5, scaled<never>(0.55, room)), 0, 0],
               round: [LUGS, 0.5],
             },
           )
@@ -87,8 +92,8 @@ export function drumDress(
             { dress: flange, size: [1, 1, 1] },
             {
               dress: easedForm(0.2),
-              size: [0.9 * share, 0.6, [0, 0.04]],
-              at: [0.5 - 0.5 * share, 0, 0],
+              size: [scaled<never>(0.9, share), 0.6, [0, 0.04]],
+              at: [difference<never>(0.5, scaled<never>(0.5, share)), 0, 0],
               round: [LUGS, 0.5],
             },
           )

@@ -35,7 +35,7 @@ export function orderDependencySlots(
     const slot: number = Array.isArray(ready) ? ready[emitted]! : ready.pop();
     counts[slot] = emitted++;
     for (const consumer of consumers[slot]!)
-      if (--counts[consumer]! === 0) ready.push(consumer);
+      if ((--counts[consumer]!) === 0) ready.push(consumer);
   }
   if (emitted !== inputs.length)
     return {

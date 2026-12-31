@@ -9,7 +9,7 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { prepareRigNumbers } from "../rig-pose/prepareRigNumbers";
 import type { IReadingReport } from "../rig-reading/IReadingReport";
 import type { IRigLayout } from "../rig-reading/IRigLayout";
@@ -115,7 +115,7 @@ function validateReadings(
       seenAxes.add(axis.id);
       if (axis.motion !== "turn")
         collector.push("type", `${ap}.motion`, "a reading reads turns", axis.motion);
-      if (V.dot(axis.direction, axis.direction) === 0)
+      if (AutoMovieGeometryVector3.dot(axis.direction, axis.direction) === 0)
         collector.push("range", `${ap}.direction`, "an axis needs a direction", axis.direction);
     });
   });
@@ -224,12 +224,12 @@ function validatePlane(
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  if (V.dot(normal, normal) === 0)
+  if (AutoMovieGeometryVector3.dot(normal, normal) === 0)
     collector.push("range", `${path}.normal`, "a plane needs a normal with a length", normal);
   if (!relief) return;
   const { along, step, columns, heights }: IAutoMovieSkinFloor.IRelief = relief;
-  const across = V.cross(normal, along);
-  if (V.dot(across, across) === 0)
+  const across = AutoMovieGeometryVector3.cross(normal, along);
+  if (AutoMovieGeometryVector3.dot(across, across) === 0)
     collector.push("range", `${path}.relief.along`, "a relief's direction must have a part along its plane", along);
   if (step <= 0)
     collector.push("range", `${path}.relief.step`, "a relief's step must be metres above zero", step);

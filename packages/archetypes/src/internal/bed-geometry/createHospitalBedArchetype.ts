@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
+import type { AutoMovieArchetypeHospitalBed } from "../models/furniture/AutoMovieArchetypeHospitalBed";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -35,13 +35,13 @@ export function createHospitalBedArchetype(
   const litter = quantity<Dimension>("litter");
   const thickness = quantity<Dimension>("thickness");
   const back: Value = scaled(build.backrest, length);
-  const seat: Value = scaled(1 - build.backrest, length);
+  const seat: Value = difference(length, back);
   const top: Value = sum(litter, thickness);
   const under = declareCareUndercarriage({
     build,
     colors,
     track: scaled(build.casterSpread, width),
-    under: build.panel + build.deck,
+    under: sum<never>(build.panel, build.deck),
     carries: ["frame", "base", "mattress"],
   });
   const rails = declareCareRails({
@@ -100,7 +100,7 @@ export function createHospitalBedArchetype(
     connections: [
       ...under.connections,
       {
-        parent: { part: null, offset: { y: sum(litter, -build.panel) } },
+        parent: { part: null, offset: { y: difference(litter, build.panel) } },
         child: { part: "frame", align: { y: "max" } },
       },
       {
@@ -159,10 +159,10 @@ export function createHospitalBedArchetype(
         id,
         at: {
           part: null,
-          offset: { x: scaled(0.5 * sign, width), y: top },
+          offset: { x: scaled(scaled<never>(0.5, sign), width), y: top },
           facing: {
             out: { x: 0, y: 1, z: 0 },
-            along: { x: 0, y: 0, z: -sign },
+            along: { x: 0, y: 0, z: scaled<never>(-1, sign) },
           },
         },
         width: length,

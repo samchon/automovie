@@ -14,7 +14,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
@@ -50,7 +50,7 @@ function struck(name: string, site: string, drum: () => IPlacedModel): IStagedCa
     seconds: 1.4, things: () => [drum(), stick("right")],
     does: () => [
       ...held("right"), ...strokes("right", [[surface, 0.3 + 0.25 + FALL]], raised),
-      seen.past(onPart("right", "face"), surface, AXES.up, "right stroke0/end", { least: 0.05 }),
+      bodySeen.past(onPart("right", "face"), surface, AXES.up, "right stroke0/end", { least: 0.05 }),
     ],
   });
 }

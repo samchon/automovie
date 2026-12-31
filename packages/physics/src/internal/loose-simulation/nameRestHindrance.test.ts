@@ -27,7 +27,7 @@ test("each thing that a potential does not tell keeps a rest from being sought b
     change?: (own: IOwn) => Partial<IOwn>,
   ): string | null {
     const props: AutoMoviePhysicsLooseSimulation.IProps =
-      requestGarment(declared, declared.thickness, [], [], [], { x: 0, y: -9.81, z: 0 });
+      requestGarment(declared, declared.thickness, [], [], [], { x: 0, y: -9.81, z: 0 }, 0.5);
     const one: ILooseCase = prepareLoose(createFindingReport("hindrance"), props);
     const state = createState(one, layStart(one, 0), 0, one.rest);
     const own: IOwn = { one, span: prepareSpan(one, 0, longest, state).meshes!, swept: state.swept! };

@@ -2,7 +2,7 @@
 const BODY_SCALE_REF: number = 1650;
 /** Finest cell of the body's skin at reference stature, in millimetres. */
 const DETAIL: number = 2.8;
-/** Two sketches lie this far apart at most at reference stature, in millimetres. The narrowest muscle spans two steps. */
+/** Two sketches lie this far apart at most at reference stature, in millimetres. */
 const STEP: number = 13;
 /** The knuckles and the pads of the palm are narrower than any muscle. Its sketches lie this far apart at most, in millimetres. */
 const PALM_STEP: number = 4.5;

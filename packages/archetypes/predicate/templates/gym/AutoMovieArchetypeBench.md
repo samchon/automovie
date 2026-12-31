@@ -1,0 +1,7 @@
+# src/templates/gym/AutoMovieArchetypeBench.ts#AutoMovieArchetypeBench.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/gym/gym-parts/declareBenchPart.ts#declareBenchPart`, which branches only on `"back" in input`: flat benches go to `declareFlatBenchPart` and adjustable benches to `declareAdjustableBenchPart`. `declareFlatBenchPart` fills omitted `width`/`height` via `publishedSize(BENCH_BANDS.flat.*)` and emits one `bench` body via `declareStandingBodies` with the box pad, four `roundRod` corner legs weighted by `share`, `top`/`seat`/`edge` sites, `dressOf(LOAD_DRESSES.bench, ...)` drawings and `totalKg`. `declareAdjustableBenchPart` routes sizes and optional `roller` fields through `AutoMovieArchetypeDraw.draw` with symbolic `drop`, `backSweep` and `seatSweep` laws and a `zeroOrMore` `seatTravel` choice on `tilt`, mounting the built bench via `AutoMovieArchetypePart.use` inside `AutoMovieArchetypePart.assemble` with `forwarded`. `buildBench` builds the nested `pads` assembly (with `backAngle` and conditional `seatAngle` hinges and `padKg`), mounts it on the frame alongside beams, risers, arms, axles, optional leg roller and `legRest` site, and adds `declareMirrorSymmetry` for `leftHeadGrip`/`rightHeadGrip`. All inputs (including optional `squeeze` yield passed to `pad`, `back-pad` and `seat-pad`) pass unchanged; `@automovie/compiler` and `@automovie/geometry` evaluate draw laws, variants, hinge frames, sweep clearance, yields and allocated mass.
+
+- satisfied: true

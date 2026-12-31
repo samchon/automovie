@@ -80,20 +80,19 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
   const faceMetric = new Float64Array(faces);
   const faceSign = new Int8Array(faces);
   const ready = new Uint8Array(blocks.length);
-  // Reusable solver scratch buffers allocated lazily on the first non-trivial solve.
-  let scratch:
-    | {
-        readonly given: Float64Array;
-        readonly parted: Float64Array;
-        readonly own: Float64Array;
-        readonly inverse: Float64Array;
-        readonly asked: Float64Array;
-        readonly residual: Float64Array;
-        readonly eased: Float64Array;
-        readonly way: Float64Array;
-        readonly met: Float64Array;
-      }
-    | undefined;
+  // Firm controls need only the face checks, never the linear solver.
+  const allocate = () => ({
+    given: new Float64Array(2 * count),
+    parted: new Float64Array(count),
+    own: new Float64Array(3 * count),
+    inverse: new Float64Array(3 * count),
+    asked: new Float64Array(2 * count),
+    residual: new Float64Array(2 * count),
+    eased: new Float64Array(2 * count),
+    way: new Float64Array(2 * count),
+    met: new Float64Array(2 * count),
+  });
+  let scratch: ReturnType<typeof allocate> | undefined;
   const directions = typeof ways === "function"
     ? new Float64Array(6 * count)
     : ways;
@@ -200,7 +199,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     for (let id: number = 0; id < count; ++id) {
       // A weak wish comes true in a small part only, so it asks for no longer way.
       const weight: number = weights[id]!;
-      if (!(weight > 0)) continue;
+      if (weight <= 0) continue;
       const pull: number = PULL * weight;
       const size: number = (weight === Infinity ? 1 : pull / (pull + 1)) *
         hypotBinary64(wishes[2 * id]!, wishes[2 * id + 1]!);
@@ -208,26 +207,24 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       const prev: number = greatest.get(owner) ?? 0;
       if (size > prev) greatest.set(owner, size);
     }
-    const moves = (id: number): boolean => weights[id]! > 0 && (wishes[2 *
-      id] !== 0 ||
-      wishes[2 * id +
-      1] !== 0)
-      && (greatest.get(owners[id]!) ?? 0) > least;
+    const moves = (id: number): boolean => {
+      if (weights[id]! <= 0 || (wishes[2 * id] === 0 && wishes[2 * id + 1] === 0)) return false;
+      const reach: number = greatest.get(owners[id]!) ?? 0;
+      // A firm shift exactly at the cutoff survives erasure. It must not
+      // depend on a larger wish elsewhere on the owner to start its block.
+      return reach > least || (reach === least && least > 0 && isFirm(id) &&
+        hypotBinary64(wishes[2 * id]!, wishes[2 * id + 1]!) === least);
+    };
     const shifts = new Float64Array(2 * count);
     const pressed: number[] = [];
-    if (!blocks.some(({ ids }) => ids.some(moves))) return { shifts, pressed };
-    scratch ??= {
-      given: new Float64Array(2 * count),
-      parted: new Float64Array(count),
-      own: new Float64Array(3 * count),
-      inverse: new Float64Array(3 * count),
-      asked: new Float64Array(2 * count),
-      residual: new Float64Array(2 * count),
-      eased: new Float64Array(2 * count),
-      way: new Float64Array(2 * count),
-      met: new Float64Array(2 * count),
+    const erase = (id: number): boolean => {
+      const s0: number = shifts[2 * id]!;
+      const s1: number = shifts[2 * id + 1]!;
+      if ((s0 === 0 && s1 === 0) || hypotBinary64(s0, s1) >= least) return false;
+      shifts[2 * id] = 0;
+      shifts[2 * id + 1] = 0;
+      return true;
     };
-    const { given, parted, own, inverse, asked, residual, eased, way, met } = scratch;
 
     // A different block does not enter this block's scalar products. The
     // decay length still uses the greatest wish over the entire owner.
@@ -235,6 +232,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       const { ids: moved, parts } = blocks[block]!;
       if (!moved.some(moves)) continue;
       const ids = moved.filter((id) => !isFirm(id));
+      const buffers = ids.length ? (scratch ??= allocate()) : undefined;
       for (let i: number = 0; i < moved.length; ++i) {
         const id: number = moved[i]!;
         const o2: number = 2 * id;
@@ -242,18 +240,22 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         if (w === Infinity) {
           const wx: number = wishes[o2]!;
           const wy: number = wishes[o2 + 1]!;
-          given[o2] = wx;
-          given[o2 + 1] = wy;
           shifts[o2] = wx;
           shifts[o2 + 1] = wy;
-          asked[o2] = 0;
-          asked[o2 + 1] = 0;
-        } else {
-          given[o2] = 0;
-          given[o2 + 1] = 0;
+          if (!buffers) continue;
+          buffers.given[o2] = wx;
+          buffers.given[o2 + 1] = wy;
+          buffers.asked[o2] = 0;
+          buffers.asked[o2 + 1] = 0;
+          // A vertex that was free may still have a search direction.
+          buffers.way[o2] = 0;
+          buffers.way[o2 + 1] = 0;
+        } else if (buffers) {
+          buffers.given[o2] = 0;
+          buffers.given[o2 + 1] = 0;
           const scale: number = PULL * w;
-          asked[o2] = scale === 0 ? 0 : scale * wishes[o2]!;
-          asked[o2 + 1] = scale === 0 ? 0 : scale * wishes[o2 + 1]!;
+          buffers.asked[o2] = scale === 0 ? 0 : scale * wishes[o2]!;
+          buffers.asked[o2 + 1] = scale === 0 ? 0 : scale * wishes[o2 + 1]!;
         }
       }
       if (start) {
@@ -265,7 +267,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       }
       prepare(block);
       let reach: number = 0;
-      for (let i: number = 0; i < moved.length; ++i) {
+      if (buffers) for (let i: number = 0; i < moved.length; ++i) {
         const v: number = greatest.get(owners[moved[i]!]!) ?? 0;
         if (v > reach) reach = v;
       }
@@ -289,7 +291,10 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         const ahead: number = (shifts[2 * twin1]! - baseS0) + lean * round1;
         const aside: number = rise * round1;
         if (second < 0) {
-          const grown: number = hypotBinary64(along + ahead, across + aside) / faceMetric[f]! - 1;
+          const length: number = hypotBinary64(along + ahead, across + aside);
+          // An edge without a length changes nothing where its ends go alike.
+          if (length === 0 && faceMetric[f] === 0) return 0;
+          const grown: number = length / faceMetric[f]! - 1;
           return Math.max(-grown / PRESSED, grown / STEEP);
         }
         const far: number = forms[f6 + 4]!;
@@ -317,7 +322,9 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         // The share of the stretch at which the mean ratio comes down to the least is a root of a square, and one over it is told.
         const bend: number = even * even +
           (FORM * (xx * xx + 2 * xy * xy + yy * yy) / 2 - (xx * yy - xy * xy)) / (1 - FORM);
-        return Math.max(-lowest / PRESSED, bend > 0 ? Math.sqrt(bend) - even : 0) / size;
+        const change: number = Math.max(-lowest / PRESSED, bend > 0 ? Math.sqrt(bend) - even : 0);
+        // A face without a size changes nothing where its vertices go alike.
+        return change === 0 ? 0 : change / size;
       };
       // What was stiffened for wishes that are gone eases again.
       for (const f of parts) if (stiffs[f]! > EDGE) {
@@ -325,6 +332,12 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         if (over < 1) stiffen(f, Math.max(EDGE, stiffs[f]! * over * over), null);
       }
 
+      if (!buffers) {
+        for (const id of moved) erase(id);
+        for (const f of parts) if (changeOf(f) > 1) pressed.push(corners[3 * f]!);
+        continue;
+      }
+      const { given, parted, own, inverse, asked, residual, eased, way, met } = buffers;
       const settle = (ids: Uint32Array): void => {
         observe?.("sum", ids.length);
         for (const id of ids) {
@@ -365,136 +378,162 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       };
       const apply = (value: Float64Array, out: Float64Array, ids: Uint32Array): void => {
         observe?.("apply", ids.length);
-        for (const id of ids) {
-          const u: number = value[2 * id]!;
-          const v: number = value[2 * id + 1]!;
-          let along: number = own[3 * id]! * u + own[3 * id + 1]! * v;
-          let round: number = own[3 * id + 1]! * u + own[3 * id + 2]! * v;
-          for (let entry: number = rows[id]!; entry < rows[id + 1]!; ++entry) {
-            if (columns[entry] === id) continue;
-            const other: number = 2 * columns[entry]!;
-            along -= pulls[entry]! * value[other]!;
-            round -= pulls[entry]! * flips[entry]! * value[other + 1]!;
+        for (let idx: number = 0, len: number = ids.length; idx < len; ++idx) {
+          const id: number = ids[idx]!;
+          const o2: number = 2 * id;
+          const o3: number = 3 * id;
+          const u: number = value[o2]!;
+          const v: number = value[o2 + 1]!;
+          const own1: number = own[o3 + 1]!;
+          let along: number = own[o3]! * u + own1 * v;
+          let round: number = own1 * u + own[o3 + 2]! * v;
+          const end: number = rows[id + 1]!;
+          for (let entry: number = rows[id]!; entry < end; ++entry) {
+            const col: number = columns[entry]!;
+            if (col === id) continue;
+            const other: number = 2 * col;
+            const pVal: number = pulls[entry]!;
+            along -= pVal * value[other]!;
+            round -= pVal * flips[entry]! * value[other + 1]!;
           }
-          out[2 * id] = along;
-          out[2 * id + 1] = round;
+          out[o2] = along;
+          out[o2 + 1] = round;
         }
-      };
-      /** Block Jacobi. A vertex that no wish reaches stays at zero. */
-      const ease = (value: Float64Array, out: Float64Array, ids: Uint32Array): number => {
-        let sum: number = 0;
-        for (const id of ids) {
-          const u: number = value[2 * id]!;
-          const v: number = value[2 * id + 1]!;
-          const along: number = inverse[3 * id]! * u + inverse[3 * id + 1]! * v;
-          const round: number = inverse[3 * id +
-            1]! * u +
-            inverse[3 * id +
-            2]! * v;
-          out[2 * id] = along;
-          out[2 * id + 1] = round;
-          sum += u * along + v * round;
-        }
-        return sum;
       };
       /** Solve again after the rows of some vertices have changed. The first time that is all of them. */
       const solve = (changed: Uint32Array, first: boolean): void => {
-        settle(changed);
-        const tell = (from: Float64Array, ids: Uint32Array): number => {
-          apply(from, met, ids);
-          for (const id of ids)
-            for (
-            let i: number = 2 *
-            id;
-            i < 2 * id + 2;
-            ++i
-          )
-            residual[i] = asked[i]! - met[i]!;
-          return ease(residual, eased, ids);
+        if (changed.length > 0) settle(changed);
+        const tell = (from: Float64Array, target: Uint32Array): number => {
+          apply(from, met, target);
+          let sum: number = 0;
+          for (let idx: number = 0, len: number = target.length; idx < len; ++idx) {
+            const id: number = target[idx]!;
+            const o2: number = 2 * id;
+            const o3: number = 3 * id;
+            const u: number = asked[o2]! - met[o2]!;
+            const v: number = asked[o2 + 1]! - met[o2 + 1]!;
+            residual[o2] = u;
+            residual[o2 + 1] = v;
+            const inv1: number = inverse[o3 + 1]!;
+            const along: number = inverse[o3]! * u + inv1 * v;
+            const round: number = inv1 * u + inverse[o3 + 2]! * v;
+            eased[o2] = along;
+            eased[o2 + 1] = round;
+            sum += u * along + v * round;
+          }
+          return sum;
         };
-        const part = (ids: Uint32Array): void => {
-          for (const id of ids)
-            parted[id] = residual[2 * id]! * eased[2 * id]! + residual[2 * id + 1]! * eased[2 * id + 1]!;
+        const part = (target: Uint32Array): void => {
+          for (let idx: number = 0, len: number = target.length; idx < len; ++idx) {
+            const id: number = target[idx]!;
+            const o2: number = 2 * id;
+            parted[id] = residual[o2]! * eased[o2]! + residual[o2 + 1]! * eased[o2 + 1]!;
+          }
         };
         // Without a start the shifts are the firm ones alone, and one reading tells both.
         const bare: boolean = first && !start;
-        if (!bare) {
+        if (!bare && changed.length > 0) {
           tell(given, changed);
           part(changed);
         }
         let size: number = tell(shifts, ids);
         if (bare) part(ids);
         let enough: number = 0;
-        for (const id of ids) enough += parted[id]!;
-        enough *= LEFT * LEFT;
-        for (const id of ids) {
-          way[2 * id] = eased[2 * id]!;
-          way[2 * id + 1] = eased[2 * id + 1]!;
+        const idLen: number = ids.length;
+        for (let idx: number = 0; idx < idLen; ++idx) {
+          const id: number = ids[idx]!;
+          enough += parted[id]!;
+          const o2: number = 2 * id;
+          way[o2] = eased[o2]!;
+          way[o2 + 1] = eased[o2 + 1]!;
         }
+        enough *= LEFT * LEFT;
         for (let step: number = 0; step < STEPS && size > enough; ++step) {
           apply(way, met, ids);
           let inner: number = 0;
-          for (const id of ids)
-            inner +=
-            way[2 *
-            id]! * met[2 *
-            id]! + way[2 * id +
-            1]! * met[2 * id +
-            1]!;
-          if (!(inner > 0)) break;
-          const share: number = size / inner;
-          for (const id of ids) for (
-            let i: number = 2 *
-            id;
-            i < 2 * id + 2;
-            ++i
-          ) {
-            shifts[i]! += share * way[i]!;
-            residual[i]! -= share * met[i]!;
+          for (let idx: number = 0; idx < idLen; ++idx) {
+            const o2: number = 2 * ids[idx]!;
+            inner += way[o2]! * met[o2]! + way[o2 + 1]! * met[o2 + 1]!;
           }
-          const next: number = ease(residual, eased, ids);
+          if (inner <= 0) break;
+          const share: number = size / inner;
+          let next: number = 0;
+          for (let idx: number = 0; idx < idLen; ++idx) {
+            const id: number = ids[idx]!;
+            const o2: number = 2 * id;
+            const o3: number = 3 * id;
+            shifts[o2]! += share * way[o2]!;
+            shifts[o2 + 1]! += share * way[o2 + 1]!;
+            const u: number = residual[o2]! - share * met[o2]!;
+            const v: number = residual[o2 + 1]! - share * met[o2 + 1]!;
+            residual[o2] = u;
+            residual[o2 + 1] = v;
+            const inv1: number = inverse[o3 + 1]!;
+            const along: number = inverse[o3]! * u + inv1 * v;
+            const round: number = inv1 * u + inverse[o3 + 2]! * v;
+            eased[o2] = along;
+            eased[o2 + 1] = round;
+            next += u * along + v * round;
+          }
           const turn: number = next / size;
           size = next;
-          for (const id of ids)
-            for (
-            let i: number = 2 *
-            id;
-            i < 2 * id + 2;
-            ++i
-          )
-            way[i] = eased[i]! + turn * way[i]!;
+          for (let idx: number = 0; idx < idLen; ++idx) {
+            const o2: number = 2 * ids[idx]!;
+            way[o2] = eased[o2]! + turn * way[o2]!;
+            way[o2 + 1] = eased[o2 + 1]! + turn * way[o2 + 1]!;
+          }
         }
       };
       const fixed = (f: number): boolean => isFirm(corners[3 * f]!) && isFirm(corners[3 * f + 1]! % count)
         && (corners[3 * f + 2]! < 0 || isFirm(corners[3 * f + 2]! % count));
       let changed: Uint32Array = ids;
+      const left: number[] = [];
+      const leftFaces: number[] = [];
+      const next: Set<number> = new Set();
       for (let round: number = 0;; ++round) {
         solve(changed, round === 0);
-        const next: Set<number> = new Set();
+        next.clear();
+        left.length = 0;
+        leftFaces.length = 0;
         let steep: boolean = false;
-        const left: number[] = [];
         for (const f of parts) {
           const change: number = changeOf(f);
-          // A face without a size changes nothing where its vertices go alike.
-          if (!(change > 1)) continue;
+          if (change <= 1) continue;
           left.push(corners[3 * f]!);
+          leftFaces.push(f);
           const most: number = fixed(f) ? 0 : STIFFEST;
           if (stiffs[f]! >= most) continue;
           steep = true;
           const over: number = change / EASED;
           stiffen(f, Math.min(most, stiffs[f]! * over * over), next);
         }
-        changed = Uint32Array.from(next).filter((id) => !isFirm(id));
-        if (steep && round < ROUNDS) continue;
-        pressed.push(...left);
+        if (steep && round < ROUNDS) {
+          const nextChanged: number[] = [];
+          for (const id of next) if (!isFirm(id)) nextChanged.push(id);
+          changed = Uint32Array.from(nextChanged);
+          continue;
+        }
         break;
       }
-      for (const id of moved)
-        if (
-        hypotBinary64(shifts[2 * id]!, shifts[2 * id + 1]!) <
-        least
-      )
-        shifts.fill(0, 2 * id, 2 * id + 2);
+      let erased: Set<number> | null = null;
+      for (const id of moved) if (erase(id)) (erased ??= new Set()).add(id);
+      if (erased === null) {
+        pressed.push(...left);
+      } else {
+        // Recheck ONLY faces incident to erased shifts; untouched faces reuse leftFaces.
+        const leftFaceSet: Set<number> = new Set(leftFaces);
+        for (const f of parts) {
+          const c0: number = corners[3 * f]!;
+          const c1: number = corners[3 * f + 1]!;
+          const c2: number = corners[3 * f + 2]!;
+          const touched: boolean =
+            erased.has(c0) ||
+            (c1 >= 0 && erased.has(c1 % count)) ||
+            (c2 >= 0 && erased.has(c2 % count));
+          if (touched ? changeOf(f) > 1 : leftFaceSet.has(f))
+            pressed.push(c0);
+        }
+      }
     }
     return { shifts, pressed };
   };

@@ -24,18 +24,27 @@ export function delayedSecond(
   clock?: (second: number, ago: number) => number,
 ): AutoMovieKinematicsFrameReading.IDelayed {
   const { rule } = frame;
-  const ago = second - (rule.type === "delayed" ? rule.seconds : 0);
+  if (rule.type !== "delayed")
+    return { second, side, stands: false };
+  const ago = second - rule.seconds;
   const then = clock?.(second, ago) ?? ago;
-  const first: number = Math.max(begin, ...placersOf(frame).map(firstOf));
+  const first: number = firstPlacement(frame, begin, firstOf);
   const stands: boolean = then < first || (then === first && side === "left");
   return stands
     ? { second: first, side: "right", stands }
     : { second: then, side, stands };
 }
 
-/** Bodies that place a frame, without those of a frame that stays from another moment. */
-function placersOf(frame: IAutoMovieResolvedFrame): readonly number[] {
-  if (frame.type !== "derived") return frame.body < 0 ? [] : [frame.body];
-  if (frame.rule.type === "held") return [];
-  return [...frame.bodies, ...frame.of.flatMap(placersOf)];
+/** The first instant all placers exist. Held frames keep a different moment. */
+function firstPlacement(
+  frame: IAutoMovieResolvedFrame,
+  begin: number,
+  firstOf: (body: number) => number,
+): number {
+  if (frame.type !== "derived") return frame.body < 0 ? begin : Math.max(begin, firstOf(frame.body));
+  if (frame.rule.type === "held") return begin;
+  let first = begin;
+  for (const body of frame.bodies) first = Math.max(first, firstOf(body));
+  for (const child of frame.of) first = firstPlacement(child, first, firstOf);
+  return first;
 }

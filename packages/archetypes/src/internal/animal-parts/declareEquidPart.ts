@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { EQUID_JOINTS } from "../equid-body/EQUID_JOINTS";
 import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
 import { HORSE_COLORS } from "../quadruped-anatomy/HORSE_COLORS";
@@ -13,7 +13,7 @@ import { declareSpeciesPart } from "./declareSpeciesPart";
  */
 export function declareEquidPart(
   params: AutoMovieArchetypeEquid.IPartParams = {},
-  own: { readonly withersHeight: number; readonly girth: number; readonly mass: number } = {
+  own: AutoMovieArchetypeEquid.IReference = {
     withersHeight: 1.72,
     girth: 2.04,
     mass: 640,

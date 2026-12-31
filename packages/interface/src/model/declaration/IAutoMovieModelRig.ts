@@ -20,6 +20,7 @@ export interface IAutoMovieModelRig
     | "shares"
     | "channels"
     | "carriers"
+    | "restPairs"
     | "symmetries"
     | "habits"
     | "materials"

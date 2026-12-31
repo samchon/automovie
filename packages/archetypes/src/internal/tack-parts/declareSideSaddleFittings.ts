@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { barTowards } from "../animal-parts/barTowards";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
-import { aheadFrame } from "../part-templates/aheadFrame";
 import { frontEdgeSeat } from "../part-templates/frontEdgeSeat";
 import { jointedRods } from "../part-templates/jointedRods";
 import type { ITackBearer } from "./ITackBearer";
@@ -26,19 +26,27 @@ export function declareSideSaddleFittings(
   const own = fit.side;
   const { thickness } = own;
   /** A place from the middle of the front edge of the seat's top. */
-  const place = (x: number, y: number, z: number): IStandingBodies.Point =>
-    placeOnBack(figure, x, thickness + y, seatSize / 2 + z);
+  const place = (x: IStandingBodies.Measure, y: IStandingBodies.Measure, z: IStandingBodies.Measure): IStandingBodies.Point =>
+    placeOnBack(figure, x, MEASURE.plus(thickness, y), MEASURE.plus(MEASURE.times(0.5, seatSize), z));
   const [from, to] = [own.leapingFrom, own.leapingTo];
-  const run = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
+  const run = { x: MEASURE.less(to.x, from.x), y: MEASURE.less(to.y, from.y), z: MEASURE.less(to.z, from.z) };
   const [low, high] = [place(from.x, from.y, from.z), place(to.x, to.y, to.z)];
+  // Orient the span toward the front whichever way the head was measured.
+  const sense = MEASURE.less(MEASURE.times(2, { operator: ">", left: run.z, right: 0 }), 1);
+  const plan = MEASURE.root(MEASURE.plus(MEASURE.times(run.x, run.x), MEASURE.times(run.z, run.z)));
+  const bearing = barTowards(
+    figure.directions, "leapingHeadPlan", MEASURE.times(sense, run.z), MEASURE.times(sense, run.x), "m",
+  );
+  const lift = barTowards(figure.directions, "leapingHeadSlope", plan, MEASURE.times(sense, run.y), "m");
   return [
     {
+      asymmetric: true,
       on: {
         trunk: {
           solids: {
             saddle: {
               shape: { type: "box", width: seatWidth, height: thickness, depth: seatSize },
-              at: placeOnBack(figure, 0, thickness / 2, 0),
+              at: placeOnBack(figure, 0, MEASURE.times(0.5, thickness), 0),
               material: "leather",
               weight: { type: "measured", kg: saddleMass },
             },
@@ -52,25 +60,33 @@ export function declareSideSaddleFittings(
           },
           sites: {
             seat: frontEdgeSeat(
-              place(seatWidth / 2, 0, own.fixedFrom - seatSize / 2),
-              seatSize / 2,
-              seatWidth / 2 + own.spine,
+              place(MEASURE.times(0.5, seatWidth), 0, MEASURE.less(own.fixedFrom, MEASURE.times(0.5, seatSize))),
+              MEASURE.times(0.5, seatSize),
+              MEASURE.plus(MEASURE.times(0.5, seatWidth), own.spine),
               // Facing the animal's left.
               [0, Math.SQRT1_2, 0, Math.SQRT1_2],
             ),
             fixedHead: {
               at: place(near, rise, own.fixedTo),
               turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
+              holds: { turnX: { type: "open" } },
               surface: { type: "span", length: own.hold, radius: own.fixed },
             },
             leapingHead: {
-              at: place(from.x + run.x / 2, from.y + run.y / 2, from.z + run.z / 2),
-              turn: aheadFrame(low, high, "down"),
+              at: place(MEASURE.plus(from.x, MEASURE.times(0.5, run.x)),
+                MEASURE.plus(from.y, MEASURE.times(0.5, run.y)), MEASURE.plus(from.z, MEASURE.times(0.5, run.z))),
+              turn: {
+                turns: [
+                  { axis: "y", degrees: bearing.lean },
+                  { axis: "x", degrees: MEASURE.times(-1, lift.lean) },
+                  { axis: "y", degrees: -90 },
+                  { axis: "x", degrees: 180 },
+                ],
+              },
+              holds: { turnX: { type: "open" } },
               surface: {
                 type: "span",
-                length: M.root(
-                  M.plus(...[run.x, run.y, run.z].map((side) => M.times(side, side))),
-                ),
+                length: lift.length,
                 radius: own.leaping,
               },
             },
@@ -78,6 +94,6 @@ export function declareSideSaddleFittings(
         },
       },
     },
-    declareStirrupFitting(bearer, "left", saddle, thickness - stirrupDrop, own.bar),
+    declareStirrupFitting(bearer, "left", saddle, MEASURE.less(thickness, stirrupDrop), own.bar),
   ];
 }

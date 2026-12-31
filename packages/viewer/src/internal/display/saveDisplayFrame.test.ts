@@ -44,6 +44,33 @@ describe("saveDisplayFrame", (): void => {
     });
   }
 
+  test("drops a copy disposed during observation or paint and never sends after retention disposes it", async (): Promise<void> => {
+    const counts: number[][] = [];
+    for (const stage of ["observe", "paint", "retain"]) {
+      const before = surfaces.length;
+      let sends = 0;
+      const save = saveDisplayFrame({
+        canvas,
+        observe: () => {
+          if (stage === "observe") save.dispose();
+          return observe();
+        },
+        paint: (target) => {
+          target.width = 8;
+          target.height = 6;
+          if (stage === "paint") save.dispose();
+        },
+        retain: () => save.dispose(),
+        send: async () => { sends++; },
+      });
+      const accepted = save.commit("s", 1);
+      if (stage === "retain") encodings.at(-1)!.finish(new Blob(["frame"]));
+      await settle();
+      counts.push([Number(accepted), surfaces.length - before, sends, surfaces.at(-1)?.width ?? 0]);
+    }
+    assert.deepEqual(counts, [[0, 0, 0, 0], [0, 1, 0, 0], [1, 1, 0, 0]]);
+  });
+
   test("hands the encoded picture and its facts to the caller, one at a time and the newest next", async (): Promise<void> => {
     const sent: AutoMovieViewerDisplay.ISavedDisplay[] = [];
     let accept: () => void = (): void => {};

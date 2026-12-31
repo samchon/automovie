@@ -10,21 +10,26 @@
  *   around a vertex then form one ring.
  * @param labels Zero for outer skin or the opening's number, per vertex, changed
  *   in place.
+ * @param incident Triangles containing at least one opening vertex, when already collected.
+ * @returns Whether a vertex left an opening.
  */
 export function trimHumanOpeningRims(
   indices: ArrayLike<number>,
   labels: Int32Array,
-): void {
-  const near: number[] = [];
-  for (let t = 0; t < indices.length; t += 3)
-    if (
-      labels[indices[t]!] ||
-      labels[indices[t +
-      1]!] ||
-      labels[indices[t +
-      2]!]
-    )
-      near.push(indices[t]!, indices[t + 1]!, indices[t + 2]!);
+  incident?: readonly number[],
+): boolean {
+  const near: readonly number[] = incident ?? collect();
+  let changed = false;
+  function collect(): number[] {
+    const result: number[] = [];
+    for (let t = 0; t < indices.length; t += 3) {
+      const a = indices[t]!;
+      const b = indices[t + 1]!;
+      const c = indices[t + 2]!;
+      if (labels[a] || labels[b] || labels[c]) result.push(a, b, c);
+    }
+    return result;
+  }
   const corners = (visit: (v: number, a: number, b: number) => void): void => {
     for (let t = 0; t < near.length; t += 3)
       for (let k = 0; k < 3; ++k)
@@ -51,7 +56,7 @@ export function trimHumanOpeningRims(
       const rings: Map<number, Map<number, number>> = new Map();
       for (const [v, count] of runs)
         if (labels[v] === 0 && count > 1) rings.set(v, new Map());
-      if (!rings.size) return;
+      if (!rings.size) return changed;
       corners((v, a, b) => {
         rings.get(v)?.set(a, b);
       });
@@ -79,6 +84,7 @@ export function trimHumanOpeningRims(
         }
       }
     }
+    if (dropped.size) changed = true;
     for (const v of dropped) labels[v] = 0;
   }
 }

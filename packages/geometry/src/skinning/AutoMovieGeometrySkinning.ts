@@ -1,39 +1,56 @@
 import type {
   IAutoMovieMesh,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IBoneHeat as internalIBoneHeat } from "../internal/model-skin/IBoneHeat";
-import type { IBoneHeatInput as internalIBoneHeatInput } from "../internal/model-skin/IBoneHeatInput";
-import { meshBoneHeat as meshBoneHeatOwner } from "../internal/model-skin/meshBoneHeat";
-import type { ILinkContactRequest as internalILinkContactRequest } from "../internal/skinning/ILinkContactRequest";
-import type { IPreparedFoldOffsets as internalIPreparedFoldOffsets } from "../internal/skinning/IPreparedFoldOffsets";
-import type { ISkinBone as internalISkinBone } from "../internal/skinning/ISkinBone";
-import type { ISkinContactBinding as internalISkinContactBinding } from "../internal/skinning/ISkinContactBinding";
-import type { ISkinEnvelopeInput as internalISkinEnvelopeInput } from "../internal/skinning/ISkinEnvelopeInput";
-import type { ISkinEnvelopeResult as internalISkinEnvelopeResult } from "../internal/skinning/ISkinEnvelopeResult";
-import type { ISkinEnvelopeWorkspace as internalISkinEnvelopeWorkspace } from "../internal/skinning/ISkinEnvelopeWorkspace";
-import type { ISkinRestSphere as internalISkinRestSphere } from "../internal/skinning/ISkinRestSphere";
-import type { ISkinSlopeLayout as internalISkinSlopeLayout } from "../internal/skinning/ISkinSlopeLayout";
-import type { ISkinStance as internalISkinStance } from "../internal/skinning/ISkinStance";
-import { computePoseEnvelope as computePoseEnvelopeOwner } from "../internal/skinning/computePoseEnvelope";
-import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from "../internal/skinning/createSkinEnvelopeWorkspace";
-import { prepareFoldOffsets as prepareFoldOffsetsOwner } from "../internal/skinning/prepareFoldOffsets";
-import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
-import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinning/prepareSkinContact";
-import { prepareSkinHanging as prepareSkinHangingOwner } from "../internal/skinning/prepareSkinHanging";
-import { prepareSkinHold as prepareSkinHoldOwner } from "../internal/skinning/prepareSkinHold";
-import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
-import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/prepareSkinMesh";
-import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
-import { prepareSkinNormals as prepareSkinNormalsOwner } from "../internal/skinning/prepareSkinNormals";
-import { prepareSkinOffsets as prepareSkinOffsetsOwner } from "../internal/skinning/prepareSkinOffsets";
-import { prepareSkinSlopes as prepareSkinSlopesOwner } from "../internal/skinning/prepareSkinSlopes";
-import { resolveSmoothVertices as resolveSmoothVerticesOwner } from "../internal/skinning/resolveSmoothVertices";
+import type { IBoneHeat } from "../internal/model-skin/IBoneHeat";
+import type { IBoneHeatInput } from "../internal/model-skin/IBoneHeatInput";
+import { meshBoneHeat } from "../internal/model-skin/meshBoneHeat";
+import * as prepareBoneRotationModule from "../internal/skinning/prepareBoneRotation";
+import type * as iHungMesh from "../internal/skinning/IHungMesh";
+import type * as iLinkContactRequest from "../internal/skinning/ILinkContactRequest";
+import type * as iPreparedFoldOffsets from "../internal/skinning/IPreparedFoldOffsets";
+import type * as iSkinBone from "../internal/skinning/ISkinBone";
+import type * as iSkinContactBinding from "../internal/skinning/ISkinContactBinding";
+import type * as iSkinEnvelopeInput from "../internal/skinning/ISkinEnvelopeInput";
+import type * as iSkinEnvelopeResult from "../internal/skinning/ISkinEnvelopeResult";
+import type * as iSkinEnvelopeWorkspace from "../internal/skinning/ISkinEnvelopeWorkspace";
+import type * as iSkinFoldTopology from "../internal/skinning/ISkinFoldTopology";
+import type * as iSkinHoldRule from "../internal/skinning/ISkinHoldRule";
+import type * as iSkinRestSphere from "../internal/skinning/ISkinRestSphere";
+import type * as iSkinSlopeLayout from "../internal/skinning/ISkinSlopeLayout";
+import type * as iSkinStance from "../internal/skinning/ISkinStance";
+import * as computePoseEnvelopeModule from "../internal/skinning/computePoseEnvelope";
+import * as createSkinEnvelopeWorkspaceModule from "../internal/skinning/createSkinEnvelopeWorkspace";
+import * as prepareFoldOffsetsModule from "../internal/skinning/prepareFoldOffsets";
+import * as prepareRestSphereModule from "../internal/skinning/prepareRestSphere";
+import * as prepareSkinContactModule from "../internal/skinning/prepareSkinContact";
+import * as prepareSkinFoldTopologyModule from "../internal/skinning/prepareSkinFoldTopology";
+import { prepareSkinHanging } from "../internal/skinning/prepareSkinHanging";
+import * as prepareSkinHoldModule from "../internal/skinning/prepareSkinHold";
+import * as prepareSkinJacobiansModule from "../internal/skinning/prepareSkinJacobians";
+import * as prepareSkinMeshModule from "../internal/skinning/prepareSkinMesh";
+import * as prepareSkinMeshIntoModule from "../internal/skinning/prepareSkinMeshInto";
+import * as prepareSkinNormalsModule from "../internal/skinning/prepareSkinNormals";
+import * as prepareSkinOffsetsModule from "../internal/skinning/prepareSkinOffsets";
+import * as prepareSkinSlopesModule from "../internal/skinning/prepareSkinSlopes";
+import * as resolveSmoothVerticesModule from "../internal/skinning/resolveSmoothVertices";
 
 /** Public pose-driven mesh deformation operations. */
 export namespace AutoMovieGeometrySkinning {
+  /**
+   * Read world rotations from one unchanged pose. A matching index wins.
+   * On the first miss the reader indexes the first occurrence of each name,
+   * then uses that index on later misses. An absent name throws.
+   */
+  export function prepareBoneRotation(
+    posed: readonly IAutoMovieResolvedBone[],
+  ): (name: string, hintIndex: number) => IAutoMovieQuaternion {
+    return prepareBoneRotationModule.prepareBoneRotation(posed);
+  }
+
   /** Prepare admitted mesh vertices and links at rest for skinning by posed links. */
   export function prepareSkinMesh(
     mesh: IAutoMovieMesh,
@@ -42,7 +59,7 @@ export namespace AutoMovieGeometrySkinning {
     posed: readonly IAutoMovieResolvedBone[],
     morphWeights?: readonly (number | undefined)[],
   ) => number[] {
-    return prepareSkinMeshOwner(mesh, rest);
+    return prepareSkinMeshModule.prepareSkinMesh(mesh, rest);
   }
 
   /**
@@ -53,7 +70,10 @@ export namespace AutoMovieGeometrySkinning {
    * in the same pass, supply a second output buffer of length `9 * k`. It
    * receives the row-major 3 by 3 Jacobians of the first k selected vertices,
    * in subset order or source order when no subset is given. Partial and
-   * excess rows raise `RangeError` before either output is written.
+   * excess rows raise `RangeError` before either output is written. The rest
+   * points are copied at the first pose, so the output may be the mesh's own
+   * position array. Correctives read that array again at the first pose that
+   * works a fold, so a mesh with folds needs another output.
    */
   export function prepareSkinMeshInto(
     mesh: IAutoMovieMesh,
@@ -66,11 +86,21 @@ export namespace AutoMovieGeometrySkinning {
     offsets?: Float64Array,
     matrices?: Float64Array,
   ) => Float64Array {
-    return prepareSkinMeshIntoOwner(mesh, rest);
+    return prepareSkinMeshIntoModule.prepareSkinMeshInto(mesh, rest);
+  }
+
+  /** Read-only connectivity for fold passes over the same immutable rest surface. */
+  export type ISkinFoldTopology = iSkinFoldTopology.ISkinFoldTopology;
+
+  /** Prepare physical seam groups and ordered neighbors for several fold passes. */
+  export function prepareSkinFoldTopology(
+    mesh: Pick<IAutoMovieMesh, "positions" | "indices" | "physicalVertices">,
+  ): ISkinFoldTopology {
+    return prepareSkinFoldTopologyModule.prepareSkinFoldTopology(mesh);
   }
 
   /** The physical group of each rest vertex and the prepared fold evaluator. */
-  export type IPreparedFoldOffsets = internalIPreparedFoldOffsets;
+  export type IPreparedFoldOffsets = iPreparedFoldOffsets.IPreparedFoldOffsets;
 
   /**
    * Prepare the skin's fold offsets and share the same points with another pass.
@@ -84,15 +114,16 @@ export namespace AutoMovieGeometrySkinning {
   export function prepareFoldOffsets(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
+    topology?: ISkinFoldTopology,
   ): IPreparedFoldOffsets {
-    return prepareFoldOffsetsOwner(mesh, rest);
+    return prepareFoldOffsetsModule.prepareFoldOffsets(mesh, rest, topology);
   }
 
   /**
    * Prepare what one pose adds to each rest vertex of a skin with folds,
    * `[x, y, z, ...]` in metres: their fairing. `prepareSkinMesh` and
    * `prepareSkinMeshInto` already add it, so only a draw that blends the joints
-   * itself reads it here.
+   * itself reads it here. `prepareFoldOffsets` also tells how far a pose stays short of it.
    *
    * @param mesh A mesh whose skin has correctives.
    * @param rest The links at rest, where every displacement is zero.
@@ -102,8 +133,9 @@ export namespace AutoMovieGeometrySkinning {
   export function prepareSkinOffsets(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
+    topology?: ISkinFoldTopology,
   ): (posed: readonly IAutoMovieResolvedBone[]) => Float64Array {
-    return prepareSkinOffsetsOwner(mesh, rest);
+    return prepareSkinOffsetsModule.prepareSkinOffsets(mesh, rest, topology);
   }
 
   /**
@@ -123,7 +155,8 @@ export namespace AutoMovieGeometrySkinning {
    * @returns The evaluator. `offsets` are what `prepareSkinOffsets` gives for the
    *   same pose. It writes the additions into `out`, `[x, y, z, ...]` by source
    *   vertex, and leaves every other vertex alone. They are zero away from the
-   *   folds.
+   *   folds. It returns the greatest length by which a unit normal stays short of its
+   *   change, because its joints press the skin nearly flat there.
    */
   export function prepareSkinNormals(
     mesh: IAutoMovieMesh,
@@ -133,8 +166,8 @@ export namespace AutoMovieGeometrySkinning {
     posed: readonly IAutoMovieResolvedBone[],
     offsets: Float64Array,
     out: Float64Array,
-  ) => void {
-    return prepareSkinNormalsOwner(mesh, vertices, rest);
+  ) => number {
+    return prepareSkinNormalsModule.prepareSkinNormals(mesh, vertices, rest);
   }
 
   /**
@@ -147,7 +180,7 @@ export namespace AutoMovieGeometrySkinning {
   export function resolveSmoothVertices(
     mesh: Pick<IAutoMovieMesh, "positions" | "normals" | "physicalVertices">,
   ): Int32Array {
-    return resolveSmoothVerticesOwner(mesh);
+    return resolveSmoothVerticesModule.resolveSmoothVertices(mesh);
   }
 
   /**
@@ -168,13 +201,15 @@ export namespace AutoMovieGeometrySkinning {
     vertices: ArrayLike<number>,
     out: Float64Array,
   ) => Float64Array {
-    return prepareSkinJacobiansOwner(mesh, rest);
+    return prepareSkinJacobiansModule.prepareSkinJacobians(mesh, rest);
   }
 
   /**
    * Prepare to hang rigid meshes on a skin, such as clothes on a person, so that they follow its
    * joints. Each vertex takes the weights of the nearest place of the skin and keeps its way from
    * there. Targets, correctives, strain and contact of the skin do not reach what hangs on it.
+   * Where the joints press the skin nearly flat in the stance, a mesh that was laid on it there
+   * stands nearer to it than it lay, and the answer says by how much in `short`.
    *
    * @param skin The skin at rest, with faces.
    * @param stance How the skin stands while the meshes lie on it. Absent: at rest.
@@ -184,8 +219,8 @@ export namespace AutoMovieGeometrySkinning {
   export function prepareHanging(
     skin: IAutoMovieMesh,
     stance?: ISkinStance,
-  ): (mesh: IAutoMovieMesh, anchor?: IAutoMovieVector3) => IAutoMovieMesh {
-    return prepareSkinHangingOwner(skin, stance);
+  ): (mesh: IAutoMovieMesh, anchor?: IAutoMovieVector3) => IHungMesh {
+    return prepareSkinHanging(skin, stance);
   }
 
   /**
@@ -200,7 +235,7 @@ export namespace AutoMovieGeometrySkinning {
       "positions" | "indices" | "normals" | "physicalVertices" | "skin"
     >,
   ): ISkinSlopeLayout | undefined {
-    return prepareSkinSlopesOwner(mesh);
+    return prepareSkinSlopesModule.prepareSkinSlopes(mesh);
   }
 
   /**
@@ -210,52 +245,59 @@ export namespace AutoMovieGeometrySkinning {
    * @param mesh A skinned mesh.
    * @param bones The bones of its joints at rest.
    * @param rest The links at rest.
+   * @param rule How far a point comes back where its bones disagree. Without it, every point that
+   *   several bones move takes the mean of its excess over them.
    * @returns The evaluator. It adds the ways back at one pose, before the blend and in metres, to
-   *   displacements `[x, y, z, ...]` that are zero.
+   *   displacements `[x, y, z, ...]` that are zero. It returns the greatest distance by which a
+   *   posed point stays short of its way, because its joints press the skin nearly flat there.
    */
   export function prepareSkinHold(
     mesh: IAutoMovieMesh,
     bones: readonly ISkinBone[],
     rest: readonly IAutoMovieResolvedBone[],
-  ): (posed: readonly IAutoMovieResolvedBone[], offsets: Float64Array) => void {
-    return prepareSkinHoldOwner(mesh, bones, rest);
+    rule?: ISkinHoldRule,
+  ): (posed: readonly IAutoMovieResolvedBone[], offsets: Float64Array) => number {
+    return prepareSkinHoldModule.prepareSkinHold(mesh, bones, rest, rule);
   }
 
-  export type ISkinStance = internalISkinStance;
-  export type ISkinBone = internalISkinBone;
-  export type ISkinSlopeLayout = internalISkinSlopeLayout;
-  export type ISkinRestSphere = internalISkinRestSphere;
-  export type ISkinEnvelopeWorkspace = internalISkinEnvelopeWorkspace;
-  export type ISkinEnvelopeInput = internalISkinEnvelopeInput;
-  export type ISkinEnvelopeResult = internalISkinEnvelopeResult;
-  export type ILinkContactRequest = internalILinkContactRequest;
-  export type ISkinContactBinding = internalISkinContactBinding;
+  export type IHungMesh = iHungMesh.IHungMesh;
+  export type ISkinStance = iSkinStance.ISkinStance;
+  export type ISkinBone = iSkinBone.ISkinBone;
+  export type ISkinHoldRule = iSkinHoldRule.ISkinHoldRule;
+  export type ISkinSlopeLayout = iSkinSlopeLayout.ISkinSlopeLayout;
+  export type ISkinRestSphere = iSkinRestSphere.ISkinRestSphere;
+  export type ISkinEnvelopeWorkspace = iSkinEnvelopeWorkspace.ISkinEnvelopeWorkspace;
+  export type ISkinEnvelopeInput = iSkinEnvelopeInput.ISkinEnvelopeInput;
+  export type ISkinEnvelopeResult = iSkinEnvelopeResult.ISkinEnvelopeResult;
+  export type ILinkContactRequest = iLinkContactRequest.ILinkContactRequest;
+  export type ISkinContactBinding = iSkinContactBinding.ISkinContactBinding;
 
   /** Compute the AABB-centred bounding sphere of packed rest positions `[x, y, z, ...]`. */
   export function prepareRestSphere(
     positions: ArrayLike<number>,
     count: number,
   ): ISkinRestSphere {
-    return prepareRestSphereOwner(positions, count);
+    return prepareRestSphereModule.prepareRestSphere(positions, count);
   }
 
   /** Allocate a caller-owned reusable scratch workspace for {@link computePoseEnvelope}. */
   export function createSkinEnvelopeWorkspace(
     initialJoints?: number,
   ): ISkinEnvelopeWorkspace {
-    return createSkinEnvelopeWorkspaceOwner(initialJoints);
+    return createSkinEnvelopeWorkspaceModule.createSkinEnvelopeWorkspace(initialJoints);
   }
 
   /**
    * Compute the posed joint-only culling sphere using a caller-owned workspace,
    * returning `null` if no joints are used. The radius is infinite where the
-   * dual quaternions that one vertex blends can cancel.
+   * dual quaternions that one vertex blends can cancel or fall within the rounding
+   * of the reader.
    */
   export function computePoseEnvelope(
     input: ISkinEnvelopeInput,
     workspace: ISkinEnvelopeWorkspace,
   ): ISkinEnvelopeResult | null {
-    return computePoseEnvelopeOwner(input, workspace);
+    return computePoseEnvelopeModule.computePoseEnvelope(input, workspace);
   }
 
   /**
@@ -266,20 +308,21 @@ export namespace AutoMovieGeometrySkinning {
    * @param mesh A surface that faces outward, in one or more pieces.
    * @param bones The straight pieces of each bone, by their two ends, in the axes of the mesh.
    * @param held Shares of the bones at the vertices where they are known already.
-   * @param joints The joints with the thickness of what turns at each. The skin around a
-   *   joint blends no wider than that.
+   * @param joints The joints with the thickness of what turns at each. The skin at a joint
+   *   blends no wider than that, and farther away by the stated `growth` for each metre.
+   *   Without a growth the joint limits the whole surface to that thickness.
    * @param rayCaster Optional prebuilt mesh ray caster for `mesh`, avoiding a redundant BVH build.
    * @param holdMore Derive additional holds from the first solution. Original holds prevail.
    */
   export function weighBones(
-    mesh: Parameters<typeof meshBoneHeatOwner>[0],
-    bones: internalIBoneHeatInput["bones"],
-    held?: internalIBoneHeatInput["held"],
-    joints?: internalIBoneHeatInput["joints"],
-    rayCaster?: Parameters<typeof meshBoneHeatOwner>[4],
-    holdMore?: internalIBoneHeatInput["holdMore"],
-  ): internalIBoneHeat {
-    return meshBoneHeatOwner(mesh, bones, held, joints, rayCaster, holdMore);
+    mesh: Parameters<typeof meshBoneHeat>[0],
+    bones: IBoneHeatInput["bones"],
+    held?: IBoneHeatInput["held"],
+    joints?: IBoneHeatInput["joints"],
+    rayCaster?: Parameters<typeof meshBoneHeat>[4],
+    holdMore?: IBoneHeatInput["holdMore"],
+  ): IBoneHeat {
+    return meshBoneHeat(mesh, bones, held, joints, rayCaster, holdMore);
   }
 
   /**
@@ -289,6 +332,6 @@ export namespace AutoMovieGeometrySkinning {
   export function prepareSkinContact(
     request: ILinkContactRequest,
   ): ISkinContactBinding {
-    return prepareSkinContactOwner(request);
+    return prepareSkinContactModule.prepareSkinContact(request);
   }
 }

@@ -235,7 +235,11 @@ export async function captureProduction(
         observe,
         "source-digest",
       );
+      const propsBytes: Buffer | undefined = options.props === null
+        ? undefined
+        : await fs.readFile(path.resolve(root, options.props));
       const source: string | null = await digestCaptureSource({
+        ...(propsBytes === undefined ? {} : { propsBytes }),
         root,
         module,
         props: options.props,
@@ -256,7 +260,7 @@ export async function captureProduction(
           options.props === null
             ? null
             : parseJsonFile(
-                await fs.readFile(path.resolve(root, options.props), "utf8"),
+                propsBytes!.toString("utf8"),
                 options.props,
               ),
         ...(options.out === null ? { admitFolder } : { out: options.out }),

@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedRig,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
@@ -15,6 +16,9 @@ import type { IAskedPlace } from "./IAskedPlace";
 
 /** Everything of one solve that stays while the pose is searched. */
 export interface IPoseProblem {
+  /** Present only while serving the current request. */
+  readonly work?: IAutoMovieWorkObserver;
+
   /** What was asked. */
   readonly props: AutoMovieKinematicsPoseSolve.IProps;
 
@@ -23,6 +27,9 @@ export interface IPoseProblem {
 
   /** Numbers of the statements that wish something, ascending. */
   readonly statements: readonly number[];
+
+  /** Relations whose pinned patches prefer a common plane within their declared tilt bounds. */
+  readonly patches?: ReadonlySet<number>;
 
   /** Numbers of the stated couplings, ascending. */
   readonly ties: readonly number[];
@@ -183,7 +190,7 @@ export namespace IPoseProblem {
 
     /**
      * The stated rank, or 0. What a rig keeps has 0, and the couplings that are stated beside it 1. What an
-     * addition asks for has 0, and what stays of its frames although nobody asks for it 1.
+     * addition asks for has 0, what stays of its frames has 1, and the level faces of paired patches have 2.
      */
     readonly rank: number;
   }
@@ -234,6 +241,9 @@ export namespace IPoseProblem {
   export interface ILimb extends IHungLimb {
     /** Where its last joint lies in the frame that is placed, metres. The zero vector where the attitude of that frame is not asked. */
     readonly arm: IAutoMovieVector3;
+
+    /** Least distance between both joints, metres: how far the folded limb still keeps them apart. */
+    readonly least: number;
 
     /** Greatest distance between both joints, metres. */
     readonly most: number;

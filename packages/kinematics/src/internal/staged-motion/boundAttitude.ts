@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryCubicPieceOperations,
 } from "@automovie/geometry";
 
 /**
@@ -17,7 +17,7 @@ export function boundAttitude(
   seconds: number,
   threshold: number,
 ): "safe" | "undecided" | number {
-  if (!(seconds > 0 && seconds <= Number.MAX_VALUE)) return "undecided";
+  if (seconds <= 0 || seconds === Infinity) return "undecided";
   for (let at = base + 12; at >= base; at -= 4) {
     if (Math.abs(coefficients[at]!) < threshold) continue;
     if (
@@ -29,13 +29,13 @@ export function boundAttitude(
       3] === 0
     )
       return "safe";
-    const { min, max } = Cubic.cubicHullBounds(coefficients, at, seconds);
+    const { min, max } = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(coefficients, at, seconds);
     if (min >= threshold || max <= -threshold) return "safe";
   }
 
   // Each source number is an integer divided by g. On [0,1], scale
   // the four powers by g^4 and the four cubic Bernstein controls by 3.
-  const grid = Binary.finiteBinary64Grid([
+  const grid = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
     1,
     seconds,
     threshold,

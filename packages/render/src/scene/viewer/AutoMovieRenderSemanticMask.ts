@@ -14,18 +14,18 @@ import type * as THREE from "three";
 import { SCENE_NODE_IDS } from "../../internal/semantic-mask/SCENE_NODE_IDS";
 import { SEMANTIC_MASK_COLORS } from "../../internal/semantic-mask/SEMANTIC_MASK_COLORS";
 import { SEMANTIC_MASK_SPACE_NODE } from "../../internal/semantic-mask/SEMANTIC_MASK_SPACE_NODE";
-import { admitSemanticMaskCapacity as admitSemanticMaskCapacityInternal } from "../../internal/semantic-mask/admitSemanticMaskCapacity";
+import { admitSemanticMaskCapacity } from "../../internal/semantic-mask/admitSemanticMaskCapacity";
 import { applySceneSemanticMask } from "../../internal/semantic-mask/applySceneSemanticMask";
 import { attachSceneSemanticMask } from "../../internal/semantic-mask/attachSceneSemanticMask";
 import { auditSceneSemanticMask } from "../../internal/semantic-mask/auditSceneSemanticMask";
-import { canonicalSemanticMaskPayload as canonicalSemanticMaskPayloadInternal } from "../../internal/semantic-mask/canonicalSemanticMaskPayload";
+import { canonicalSemanticMaskPayload } from "../../internal/semantic-mask/canonicalSemanticMaskPayload";
 import { colorForSemanticMaskIndex } from "../../internal/semantic-mask/colorForSemanticMaskIndex";
-import { deriveSemanticMask as deriveSemanticMaskInternal } from "../../internal/semantic-mask/deriveSemanticMask";
-import { digestSemanticMask as digestSemanticMaskInternal } from "../../internal/semantic-mask/digestSemanticMask";
+import { deriveSemanticMask } from "../../internal/semantic-mask/deriveSemanticMask";
+import { digestSemanticMask } from "../../internal/semantic-mask/digestSemanticMask";
 import { readSceneSemanticMask } from "../../internal/semantic-mask/readSceneSemanticMask";
-import { renderSemanticMaskSidecar as renderSemanticMaskSidecarInternal } from "../../internal/semantic-mask/renderSemanticMaskSidecar";
-import { resolveSemanticMask as resolveSemanticMaskInternal } from "../../internal/semantic-mask/resolveSemanticMask";
-import { verifySemanticMask as verifySemanticMaskInternal } from "../../internal/semantic-mask/verifySemanticMask";
+import { renderSemanticMaskSidecar } from "../../internal/semantic-mask/renderSemanticMaskSidecar";
+import { resolveSemanticMask } from "../../internal/semantic-mask/resolveSemanticMask";
+import { verifySemanticMask } from "../../internal/semantic-mask/verifySemanticMask";
 import type { IAutoMovieRenderSemanticMaskHandle } from "./IAutoMovieRenderSemanticMaskHandle";
 
 /** Public operations for Auto Movie Render Semantic Mask. */
@@ -137,35 +137,35 @@ export namespace AutoMovieRenderSemanticMask {
   export function admitAutoMovieSemanticMaskCapacity(
     entities: number,
   ): IAutoMovieResult<null, IAutoMovieSemanticMaskCapacityError> {
-    return admitSemanticMaskCapacityInternal(entities);
+    return admitSemanticMaskCapacity(entities);
   }
 
   /** Project the semantic payload into canonical field and collection order. */
   export function canonicalAutoMovieSemanticMaskPayload(
     mask: Omit<IAutoMovieSemanticMask, "digest">,
   ): Omit<IAutoMovieSemanticMask, "digest"> {
-    return canonicalSemanticMaskPayloadInternal(mask);
+    return canonicalSemanticMaskPayload(mask);
   }
 
   /** Derive the stable semantic palette for one render subject. */
   export function deriveAutoMovieSemanticMask(
     subject: IAutoMovieRenderContent,
   ): IAutoMovieResult<IAutoMovieSemanticMask, IAutoMovieSemanticMaskError, null> {
-    return deriveSemanticMaskInternal(subject);
+    return deriveSemanticMask(subject);
   }
 
   /** Return the canonical payload digest for one semantic mask. */
   export function digestAutoMovieSemanticMask(
     mask: Omit<IAutoMovieSemanticMask, "digest">,
   ): string {
-    return digestSemanticMaskInternal(mask);
+    return digestSemanticMask(mask);
   }
 
   /** Serialize a verified semantic mask as a canonical JSON sidecar string. */
   export function renderAutoMovieSemanticMaskSidecar(
     mask: unknown,
   ): IAutoMovieResult<string, IAutoMovieSemanticMaskError, null> {
-    return renderSemanticMaskSidecarInternal(mask);
+    return renderSemanticMaskSidecar(mask);
   }
 
   /** Resolve one rendered hex colour back to its claimed entity and ownership chain. */
@@ -173,13 +173,13 @@ export namespace AutoMovieRenderSemanticMask {
     mask: IAutoMovieSemanticMask,
     color: string,
   ): IAutoMovieSemanticMaskResolution | null {
-    return resolveSemanticMaskInternal(mask, color);
+    return resolveSemanticMask(mask, color);
   }
 
   /** Verify a semantic mask's format, structure and canonical digest. */
   export function verifyAutoMovieSemanticMask(
     mask: unknown,
   ): IAutoMovieResult<IAutoMovieSemanticMask, IAutoMovieSemanticMaskError, null> {
-    return verifySemanticMaskInternal(mask);
+    return verifySemanticMask(mask);
   }
 }

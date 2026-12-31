@@ -7,17 +7,17 @@ import { describe, test } from "vitest";
 import { skinArchiveMetadata } from "../../internal/skin-rig/archive/skinArchiveMetadata";
 import { createHumanTubeConstruction } from "../../internal/test/skin-rig/createHumanTubeConstruction";
 import { createHumanParameterExample } from "../../internal/test/people/createHumanParameterExample";
-import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanCaptureSkinHost } from "./IHumanCaptureSkinHost";
 import { loadHumanCaptureSkin } from "./loadHumanCaptureSkin";
 
 describe("loadHumanCaptureSkin", (): void => {
-  const spec: Skin.IPrepareSpec = {
+  const spec: AutoMovieHumanPreparedSkin.IPrepareSpec = {
     revision: "synthetic-tube",
     parameters: createHumanParameterExample(),
     accuracy: 1,
   };
-  const identity: string = Skin.specIdentity(spec);
+  const identity: string = AutoMovieHumanPreparedSkin.specIdentity(spec);
   test("a transport or stage failure never requests an archive replacement", async () => {
     for (const mode of ["offline", "type", "short", "long", "lookup"] as const) {
       let requests = 0;
@@ -69,7 +69,7 @@ describe("loadHumanCaptureSkin", (): void => {
   let saved: { prepared: IAutoMovieHumanPreparedSkin; archive: Uint8Array<ArrayBuffer> } | undefined;
   function sample(): NonNullable<typeof saved> {
     if (saved) return saved;
-    const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
+    const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
       revision: spec.revision,
       diagnostics: [
         {
@@ -82,7 +82,7 @@ describe("loadHumanCaptureSkin", (): void => {
         "mouth.tongue": ["piece diagnostic retained across cache loads"],
       },
     }));
-    const archive: Uint8Array<ArrayBuffer> = Skin.encode(
+    const archive: Uint8Array<ArrayBuffer> = AutoMovieHumanPreparedSkin.encode(
       prepared,
       identity,
       64 * 1024 * 1024,
@@ -308,7 +308,7 @@ describe("loadHumanCaptureSkin", (): void => {
     );
   });
 
-  const other: string = Skin.specIdentity({ ...spec, accuracy: 2 });
+  const other: string = AutoMovieHumanPreparedSkin.specIdentity({ ...spec, accuracy: 2 });
   test.each([
     "damaged payload",
     "valid archive keyed to a coarser chord",
@@ -322,7 +322,7 @@ describe("loadHumanCaptureSkin", (): void => {
       current = archive.slice();
       current[current.length - 1] = current[current.length - 1]! ^ 1;
     } else if (problem === "valid archive keyed to a coarser chord")
-      current = Skin.encode(prepared, other, maximumBytes);
+      current = AutoMovieHumanPreparedSkin.encode(prepared, other, maximumBytes);
     else {
       const metadata = skinArchiveMetadata(identity);
       const { stationSpans, ...document } = AutoMovieGeometryArrayArchiveOperations.readArrayArchive({
@@ -331,7 +331,7 @@ describe("loadHumanCaptureSkin", (): void => {
       }).document as Record<string, unknown>;
       assert.ok(stationSpans instanceof Float64Array);
       current = AutoMovieGeometryArrayArchiveOperations.writeArrayArchive({ document, metadata, maximumBytes });
-      assert.throws(() => Skin.decode(current, identity, maximumBytes), /station spans/u);
+      assert.throws(() => AutoMovieHumanPreparedSkin.decode(current, identity, maximumBytes), /station spans/u);
     }
     let replacements: number = 0;
     await withHost(

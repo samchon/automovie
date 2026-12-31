@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
@@ -23,6 +23,7 @@ export function chainCurves(
   const coefficients: Float64Array = new Float64Array(4 * width * pieces);
   let piece: number = 0;
   let duration = 0;
+  let { terminal } = curves.at(-1)!;
   for (const curve of curves) {
     const at = 4 * width * piece;
     const seam = times[piece];
@@ -35,20 +36,22 @@ export function chainCurves(
       // Evaluate the preceding piece as written, after its own choice of sign.
       let dot = 0;
       for (let axis = 0; axis < width; ++axis) {
-        const end = Cubic.cubicValue(
+        const end = AutoMovieGeometryCubicPieceOperations.cubicValue(
           coefficients,
           at - 4 * (width - axis),
           duration,
         );
         dot += coefficients[at + 4 * axis]! * end;
       }
-      if (dot < 0)
+      if (dot < 0) {
+        if (next === pieces && terminal) terminal = terminal.map((v) => -v);
         for (let index = at; index < 4 * width * next; ++index)
           coefficients[index] = -coefficients[index]!;
+      }
     }
     piece = next;
     if (kind === "attitude")
       duration = curve.times.at(-1)! - curve.times.at(-2)!;
   }
-  return { kind, width, times, coefficients };
+  return { kind, width, times, coefficients, ...(terminal && { terminal }) };
 }

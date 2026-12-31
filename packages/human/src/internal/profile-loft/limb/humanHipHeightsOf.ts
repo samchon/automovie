@@ -9,9 +9,14 @@ import type { IHumanHipHeights } from "./IHumanHipHeights";
  * @returns `null` where a height is not stated.
  */
 export function humanHipHeightsOf(
-  ankle: number, { inseam, buttockHeight, waistHeight }: Partial<Pick<IAutoMovieHumanBodyMeasures, "inseam" | "buttockHeight" | "waistHeight">>,
+  ankle: number, body: Partial<Pick<IAutoMovieHumanBodyMeasures, "inseam" | "buttockHeight" | "waistHeight">>,
 ): IHumanHipHeights | null {
-  return inseam === undefined || buttockHeight === undefined || waistHeight === undefined
+  const { inseam } = body;
+  if (inseam === undefined) return null;
+  const { buttockHeight } = body;
+  if (buttockHeight === undefined) return null;
+  const { waistHeight } = body;
+  return waistHeight === undefined
     ? null
     : {
         crotch: ankle + inseam,

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetypeEscalator } from "../models/architecture/building/AutoMovieArchetypeEscalator";
 
 /** The colours of an escalator, which are chosen and which an author can state over. */
 export const ESCALATOR_COLORS: Readonly<

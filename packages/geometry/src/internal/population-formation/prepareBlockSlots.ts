@@ -19,7 +19,6 @@ export function prepareBlockSlots<Args extends unknown[], Value>(
   let total: number = 0;
   for (let i: number = 0; i < blocks.length; ++i) {
     const block: IAutoMoviePopulationBlock = blocks[i]!;
-    readers[i] = prepare(block);
     total += block.count;
     ends[i] = total;
   }
@@ -28,11 +27,13 @@ export function prepareBlockSlots<Args extends unknown[], Value>(
     let lo: number = 0;
     let hi: number = last;
     while (lo < hi) {
-      const mid: number = (lo + hi) >> 1;
+      const mid: number = lo + Math.floor((hi - lo) / 2);
       if (slot >= ends[mid]!) lo = mid + 1;
       else hi = mid;
     }
     const base: number = lo === 0 ? 0 : ends[lo - 1]!;
-    return readers[lo]!(slot - base, ...args);
+    readers[lo] ??= prepare(blocks[lo]!);
+    const read = readers[lo]!;
+    return read(slot - base, ...args);
   };
 }

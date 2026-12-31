@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
+import type { AutoMovieArchetypeAccessHardware } from "../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -43,7 +43,7 @@ export function declareKey(
         colors.bow,
         [
           circleOutline(scaled(build.bowHole, bowSize), {
-            x: scaled(-build.bowHolePlace, bowSize),
+            x: scaled(-1, scaled(build.bowHolePlace, bowSize)),
             y: 0,
           }),
         ],

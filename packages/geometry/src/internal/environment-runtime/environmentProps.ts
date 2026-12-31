@@ -31,6 +31,7 @@ import { supportLoads } from "./supportLoads";
 export function environmentProps(
   state: IEnvironmentState,
   report: (fault: EnvironmentFault) => void,
+  origins: ReadonlyMap<string, readonly string[]> = new Map(),
 ): void {
   type Box = IAutoMovieWorldBounds;
   type V = IAutoMovieVector3;
@@ -225,7 +226,7 @@ export function environmentProps(
           if (!ground) {
             const { height } = groundOf(patch.rule);
             ground =
-              { probes: prepareSupportProbes(boundary, holes), height: (
+              { probes: prepareSupportProbes(boundary, holes, patch.rule), height: (
               p,
             ) => height(p.x, p.z) };
             grounds.set(patch, ground);
@@ -308,11 +309,14 @@ export function environmentProps(
 
   function stage(prop: IAutoMoviePropSpec) {
     const { frame, path: occurrence } = placements.get(prop.node)!;
+    const origin = origins.get(prop.node);
+    const local = origin ? occurrence.slice(origin.length - 2) : occurrence;
     const path = [
+      ...origin ?? [],
       "entries",
-      occurrence[0],
+      local[0]!,
       "content",
-      ...occurrence.slice(1),
+      ...local.slice(1),
       "prop",
       "placement",
     ];

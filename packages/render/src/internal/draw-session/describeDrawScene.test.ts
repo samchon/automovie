@@ -1,17 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieFilmOperations } from "@automovie/film";
 import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureSubject,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieFilmSound,
   IAutoMovieInspectionDrawable,
   IAutoMovieMixFilmSound,
   IAutoMovieModel,
+  IAutoMovieProductionReader,
+  IAutoMovieStagedMotion,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import {
   AutoMovieRenderCapture,
+  AutoMovieRenderFilm,
   AutoMovieRenderInspection,
   AutoMovieRenderInspectionPalette,
   AutoMovieRenderSceneLayout,
@@ -25,6 +32,7 @@ import { createModel } from "../test/engine/createModel";
 import { primitivePart } from "../test/engine/primitivePart";
 import { singleMaterial } from "../test/render/singleMaterial";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { describeDrawScene } from "./describeDrawScene";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { captureRefusalReason } from "../test/captureRefusalReason";
@@ -391,5 +399,422 @@ describe("stable identities", (): void => {
     });
     assert.equal(described.soundEventPreparation, prepared);
     assert.equal(lowered, 2);
+  });
+
+  test("keeps Film dependencies private when a mount supplies the scene and placement", async (): Promise<void> => {
+    const emptyMotion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "st",
+      digest: "",
+      interval: { start: 0, end: 2 },
+      relations: [],
+      events: [],
+      instants: [],
+      curves: [],
+      orders: [{ interval: { start: 0, end: 2 }, bodies: Int32Array.of() }],
+      bodies: [],
+    };
+    const makeShot = (id: string, fontAsset?: string) => ({
+      type: "shot",
+      id,
+      name: null,
+      scene: { type: "reference", target: "scene", id: "sc" },
+      subjects: [],
+      source: {
+        start: { type: "second", seconds: 0 },
+        end: { type: "second", seconds: 1 },
+      },
+      ...(fontAsset
+        ? { fonts: [{ kind: "asset", id: "f1", asset: fontAsset }] }
+        : {}),
+      placement: {
+        type: "fixed",
+        frame: {
+          position: { x: 0, y: 1, z: 4 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      solve: { type: "track" },
+      lens: {
+        focalLength: 50,
+        sensorWidth: 36,
+        sensorHeight: 24,
+        shiftX: 0,
+        shiftY: 0,
+        near: 0.1,
+        far: 100,
+      },
+      focus: { type: "distance", metres: 4 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse", radius: 0.1 },
+      lightSet: null,
+    });
+    const members: Record<string, unknown>[] = [
+      { type: "staging", id: "st", bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } },
+      {
+        type: "scene",
+        id: "sc",
+        name: null,
+        staging: { type: "reference", target: "staging", id: "st" },
+        environment: null,
+      },
+      makeShot("a", "fonts/title.ttf"),
+      makeShot("b"),
+      {
+        type: "sequence",
+        id: "seq",
+        name: "seq",
+        rate: { numerator: 24, denominator: 1 },
+        entries: [
+          { type: "play", id: "p0", shot: { type: "reference", target: "shot", id: "a" }, trim: null, playbackRate: 1, transition: null },
+          { type: "play", id: "p1", shot: { type: "reference", target: "shot", id: "b" }, trim: null, playbackRate: 1, transition: null },
+        ],
+      },
+    ];
+    let traceSeq: number = 0;
+    const request: IAutoMovieCompilerRequest = {
+      trace: <V>(op: (req: IAutoMovieCompilerRequest) => V) => ({
+        value: op(request),
+        dependency: {
+          complete: true,
+          digest: `sha256:${String(++traceSeq).padStart(64, "0")}`,
+        },
+      }),
+      run: (_site: unknown, evaluate: (ctx: unknown) => unknown) =>
+        evaluate({
+          index: () => [],
+          service: (_name: string, fn: (input: unknown) => unknown, input: unknown) =>
+            fn(input),
+          member: (target: string, id: string) => {
+            const hit = members.find((m) => m.type === target && m.id === id);
+            return hit ? { id: hit.id, field: (name: string) => ({ value: hit[name] }) } : undefined;
+          },
+        }),
+      with: (): IAutoMovieCompilerRequest => request,
+      environment: {
+        compile: () => ({ success: true, value: null }),
+        display: () => ({ success: true, value: [] }),
+        lights: () => ({ success: true, value: null }),
+        lightSets: () => ({ success: true, value: [] }),
+      },
+      staging: {
+        compile: () => ({ success: true, value: { motion: emptyMotion, report: { statements: [] } } }),
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const registry: IAutoMovieCompilerRegistry = {
+      register: ({
+        execute,
+      }: {
+        execute: (ctx: unknown, key: unknown) => unknown;
+      }) => (ctx: unknown, key: unknown) => execute(ctx, key),
+    } as unknown as IAutoMovieCompilerRegistry;
+    const prepared = AutoMovieFilmOperations.install(registry)(request).prepare("seq");
+    assert.ok(prepared.success && prepared.value !== null);
+    const prod = prepared.value;
+
+    const source = productionSchedule(prod).value.frameDependencies;
+    assert.deepEqual(source?.map(({ complete, files }) => [complete, files]), [
+      [true, ["fonts/title.ttf"]], [true, []],
+    ]);
+    const expected = [
+      { startFrame: 0, endFrame: 24, complete: false, identity: null, files: [] },
+      { startFrame: 24, endFrame: 48, complete: false, identity: null, files: [] },
+    ];
+    const subject = AutoMovieRenderFilm.subject("film", {
+      durationSeconds: 2,
+      fps: 24,
+      create: async () => ({
+        scene: new THREE.Scene(),
+        camera: new THREE.PerspectiveCamera(),
+        playback: { production: prod },
+        seek: (): void => undefined,
+        dispose: (): void => undefined,
+      }),
+    });
+    const mounted = await subject.create();
+    try {
+      assert.deepEqual(describeDrawScene("film", mounted).schedule?.frameDependencies, expected);
+      mounted.seek = async (seconds) => { mounted.camera.position.x = seconds; };
+      await mounted.seek(1);
+      assert.equal(mounted.camera.position.x, 1);
+      assert.deepEqual(describeDrawScene("film", mounted).schedule?.frameDependencies, expected);
+    } finally {
+      mounted.dispose();
+    }
+    assert.deepEqual(productionSchedule(prod).value.frameDependencies, source);
+
+    const customBeforeDrawScene = await AutoMovieRenderFilm.subject("custom-before-draw", {
+      durationSeconds: 2,
+      fps: 24,
+      create: async () => ({
+        scene: new THREE.Scene(),
+        camera: new THREE.PerspectiveCamera(),
+        playback: { production: prod },
+        beforeDraw: (): void => undefined,
+        seek: (): void => undefined,
+        dispose: (): void => undefined,
+      }),
+    }).create();
+    try {
+      const customSubject = describeDrawScene("custom-before-draw", customBeforeDrawScene);
+      assert.deepEqual(customSubject.schedule?.frameDependencies, expected);
+    } finally {
+      customBeforeDrawScene.dispose();
+    }
+
+    const rawDrawScene: IAutoMovieRenderDrawScene = {
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      durationSeconds: 2,
+      fps: 24,
+      width: 64,
+      height: 64,
+      production: prod,
+      seek: async (): Promise<void> => {},
+      dispose: (): void => {},
+    };
+    const rawDescribed = describeDrawScene("raw-scene", rawDrawScene);
+    assert.deepEqual(rawDescribed.schedule?.frameDependencies, expected);
+  });
+
+  test("prepares JSON-serializable soundSourcePreparation only when sound declares unresolved sources (#8847, #9001)", (): void => {
+    const emptyMotion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "st-9001",
+      digest: "",
+      interval: { start: 0, end: 1 },
+      relations: [],
+      events: [],
+      instants: [],
+      curves: [],
+      orders: [{ interval: { start: 0, end: 1 }, bodies: Int32Array.of() }],
+      bodies: [],
+    };
+    const makeShot = (id: string, duration: number, yaw180: boolean) => ({
+      type: "shot",
+      id,
+      name: null,
+      scene: { type: "reference", target: "scene", id: "sc" },
+      subjects: [],
+      source: {
+        start: { type: "second", seconds: 0 },
+        end: { type: "second", seconds: duration },
+      },
+      placement: {
+        type: "fixed",
+        frame: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: yaw180
+            ? { x: 0, y: 1, z: 0, w: 0 }
+            : { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      solve: { type: "track" },
+      lens: {
+        focalLength: 50,
+        sensorWidth: 36,
+        sensorHeight: 24,
+        shiftX: 0,
+        shiftY: 0,
+        near: 0.1,
+        far: 100,
+      },
+      focus: { type: "distance", metres: 4 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse", radius: 0.1 },
+      lightSet: null,
+    });
+    const members: Record<string, unknown>[] = [
+      { type: "staging", id: "st-9001", bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } },
+      {
+        type: "scene",
+        id: "sc",
+        name: null,
+        staging: { type: "reference", target: "staging", id: "st-9001" },
+        environment: null,
+      },
+      makeShot("shot-a", 0.5, false),
+      makeShot("shot-b", 0.5, true),
+      {
+        type: "sequence",
+        id: "seq-describe-9001",
+        name: "seq-describe-9001",
+        rate: { numerator: 24, denominator: 1 },
+        entries: [
+          { type: "play", id: "play-0", shot: { type: "reference", target: "shot", id: "shot-a" }, trim: null, playbackRate: 1, transition: null },
+          { type: "play", id: "play-1", shot: { type: "reference", target: "shot", id: "shot-b" }, trim: null, playbackRate: 1, transition: null },
+        ],
+      },
+    ];
+    let traceSeq: number = 0;
+    const request: IAutoMovieCompilerRequest = {
+      trace: <V>(op: (req: IAutoMovieCompilerRequest) => V) => ({
+        value: op(request),
+        dependency: {
+          complete: true,
+          digest: `sha256:${String(++traceSeq).padStart(64, "0")}`,
+        },
+      }),
+      run: (_site: unknown, evaluate: (ctx: unknown) => unknown) =>
+        evaluate({
+          index: () => [],
+          service: (_name: string, fn: (input: unknown) => unknown, input: unknown) =>
+            fn(input),
+          member: (target: string, id: string) => {
+            const hit = members.find((m) => m.type === target && m.id === id);
+            return hit ? { id: hit.id, field: (name: string) => ({ value: hit[name] }) } : undefined;
+          },
+        }),
+      with: (): IAutoMovieCompilerRequest => request,
+      environment: {
+        compile: () => ({ success: true, value: null }),
+        display: () => ({ success: true, value: [] }),
+        lights: () => ({ success: true, value: null }),
+        lightSets: () => ({ success: true, value: [] }),
+      },
+      staging: {
+        compile: () => ({ success: true, value: { motion: emptyMotion, report: { statements: [] } } }),
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const registry: IAutoMovieCompilerRegistry = {
+      register: ({
+        execute,
+      }: {
+        execute: (ctx: unknown, key: unknown) => unknown;
+      }) => (ctx: unknown, key: unknown) => execute(ctx, key),
+    } as unknown as IAutoMovieCompilerRegistry;
+    const prepared = AutoMovieFilmOperations.install(registry)(request).prepare("seq-describe-9001");
+    assert.ok(prepared.success && prepared.value !== null);
+    const trackedProd: IAutoMovieProductionReader = prepared.value;
+
+    let cameraReads: number = 0;
+    let stagedReads: number = 0;
+    let layerReads: number = 0;
+    const origLayerCamera = trackedProd.layerCamera.bind(trackedProd);
+    const origLayer = trackedProd.layer.bind(trackedProd);
+    Object.defineProperties(trackedProd, {
+      layerCamera: {
+        configurable: true,
+        value: (entryId: string, second: number) => {
+          ++cameraReads;
+          return origLayerCamera(entryId, second);
+        },
+      },
+      layerStaged: {
+        configurable: true,
+        value: (_entryId: string, second: number) => {
+          ++stagedReads;
+          return {
+            success: true as const,
+            value: {
+              motion: { bodies: [{ id: "ball" }] },
+              sample: {
+                second,
+                side: "right" as const,
+                bodies: [
+                  {
+                    type: "present" as const,
+                    frames: Float64Array.of(3, 0, -2, 0, 0, 0, 1),
+                    values: Float64Array.of(),
+                    loose: [],
+                  },
+                ],
+              },
+            },
+          };
+        },
+      },
+      layer: {
+        configurable: true,
+        value: (entryId: string, second: number) => {
+          ++layerReads;
+          return origLayer(entryId, second);
+        },
+      },
+    });
+
+    const baseScene: IAutoMovieRenderDrawScene = {
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      durationSeconds: 1,
+      fps: 24,
+      width: 64,
+      height: 64,
+      production: trackedProd,
+      seek: async (): Promise<void> => {},
+      dispose: (): void => {},
+    };
+
+    // 1. No sound, narration without source, and explicit place overriding source:
+    //    omit soundSourcePreparation with zero production sampling reads.
+    const noSoundSubject = describeDrawScene("no-sound", baseScene);
+    assert.equal(noSoundSubject.soundSourcePreparation, undefined);
+
+    const narrationSound: IAutoMovieFilmSound = {
+      lines: [{ id: "l1", text: "hi", language: "en", startFrame: 0, pcm: "l1.pcm", receipt: "l1.json" }],
+      cues: [],
+      speakers: [],
+    };
+    assert.equal(
+      describeDrawScene("narration", { ...baseScene, sound: narrationSound }).soundSourcePreparation,
+      undefined,
+    );
+
+    const explicitPlaceSound: IAutoMovieFilmSound = {
+      lines: [
+        {
+          id: "l1",
+          text: "hi",
+          language: "en",
+          startFrame: 0,
+          pcm: "l1.pcm",
+          receipt: "l1.json",
+          place: { keys: [{ frame: 0, position: { x: 1, y: 0, z: -2 } }] },
+          source: { type: "body", path: ["ball"] },
+        },
+      ],
+      cues: [],
+      speakers: [],
+    };
+    assert.equal(
+      describeDrawScene("explicit-place", { ...baseScene, sound: explicitPlaceSound })
+        .soundSourcePreparation,
+      undefined,
+    );
+    assert.equal(cameraReads, 0);
+    assert.equal(stagedReads, 0);
+    assert.equal(layerReads, 0);
+
+    // 2. Unresolved body source: prepares pure JSON soundSourcePreparation surviving CDP JSON round-trip,
+    //    without mutating scene.sound.
+    const sourcedSound: IAutoMovieFilmSound = {
+      lines: [
+        {
+          id: "l1",
+          text: "hi",
+          language: "en",
+          startFrame: 0,
+          pcm: "l1.pcm",
+          receipt: "l1.json",
+          source: { type: "body", path: ["ball"] },
+        },
+      ],
+      cues: [],
+      speakers: [],
+    };
+    const described = describeDrawScene("sourced", { ...baseScene, sound: sourcedSound });
+    assert.ok(described.soundSourcePreparation !== undefined);
+    assert.ok((described.soundSourcePreparation.lines?.l1?.place?.keys.length ?? 0) > 0);
+    assert.equal(sourcedSound.lines[0]?.place, undefined);
+    assert.ok(cameraReads > 0 && stagedReads > 0);
+    const roundTripped = JSON.parse(JSON.stringify(described)) as IAutoMovieCaptureSubject;
+    assert.equal(
+      JSON.stringify(roundTripped.soundSourcePreparation),
+      JSON.stringify(described.soundSourcePreparation),
+    );
+    assert.deepEqual(
+      roundTripped.soundSourcePreparation?.lines?.l1,
+      described.soundSourcePreparation?.lines?.l1,
+    );
   });
 });

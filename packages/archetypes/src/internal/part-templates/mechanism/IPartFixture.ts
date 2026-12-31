@@ -1,4 +1,4 @@
-import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
+import type { IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import type { IPartJoint } from "./IPartJoint";
 import type { IPartPlace } from "./IPartPlace";
@@ -18,16 +18,24 @@ export interface IPartFixture {
   readonly port?: string;
 
   /** Its controls that the mechanism publishes, from the public name to the part's own. */
-  readonly controls?: Readonly<Record<string, string>>;
+  readonly controls?: Readonly<Record<
+    string, string | Pick<IAutoMoviePartAssembly.ICourseRef, "name" | "each">
+  >>;
 
-  /** Its sites that the mechanism publishes, from the public name to the part's own. */
-  readonly sites?: Readonly<Record<string, string>>;
+  /** Its sites, by public name. A course forwards each site's copy suffix. */
+  readonly sites?: Readonly<Record<
+    string, string | Pick<IAutoMoviePartAssembly.ICourseRef, "name" | "each">
+  >>;
 
   /** Its ports that the mechanism publishes, from the public name to the part's own. */
-  readonly ports?: Readonly<Record<string, string>>;
+  readonly ports?: Readonly<Record<
+    string, string | Pick<IAutoMoviePartAssembly.ICourseRef, "name" | "each">
+  >>;
 
   /** Its bands that the mechanism publishes, from the public name to the part's own. */
-  readonly bands?: Readonly<Record<string, string>>;
+  readonly bands?: Readonly<Record<
+    string, string | Pick<IAutoMoviePartAssembly.ICourseRef, "name" | "each">
+  >>;
 
   /** The tread by which it rolls on its joint, published as the band `<name>Road`. */
   readonly tread?: IPartTread;

@@ -1,181 +1,181 @@
-# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameAddress
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The result is decided by the moments, durations, members and addresses of the resolved staging. The call path has 2 declarations in 2 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: writes the steps and passes of an address as one string. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingNaming.test.ts` (1 case). Verifies deterministic address naming across unrelated stagings (`person`, `excavator`) including `null` and statement addresses; verified passing via `--maxWorkers=1` Vitest.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameMoments
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The result is decided by the moments, durations, members and addresses of the resolved staging. The call path has 4 declarations in 3 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: names each moment by its owner and side, and derived ones by the smaller-numbered moments that they hang on. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingNaming.test.ts` (1 case). Verifies unique stable moment naming across unrelated stagings (`person`, `excavator`); verified passing via `--maxWorkers=1` Vitest.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameDurations
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The result is decided by the moments, durations, members and addresses of the resolved staging. The call path has 3 declarations in 3 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: names each duration by what asks for it and its two moments, counting equal ones in text order. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingNaming.test.ts` (1 case). Verifies unique stable duration naming across unrelated stagings (`person`, `excavator`); verified passing via `--maxWorkers=1` Vitest.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameLoose
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The result is decided by the moments, durations, members and addresses of the resolved staging. The call path has 36 declarations in 20 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: writes the body ids and parts of a request as one string. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingNaming.test.ts` (1 case). Verifies order-invariant loose request naming across unrelated stagings (`person`, `excavator`); verified passing via `--maxWorkers=1` Vitest.
-
-- satisfied: true
-
 # src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.bodiesOfRequest
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the moments, durations, members and addresses of the resolved staging. The call path has 6 declarations in 5 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: returns the member and leader bodies, each once and rising. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Returns the unique sorted body numbers (`Int32Array`) that either move as members of or lead a loose-simulation request (`src/internal/loose-running/bodiesOfRequest.ts`). Contains no motion-, action-, character-, or rig-specific branches.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. Visits only `request.members` and `request.leaders`.
+- Direct calculation: reviewed and applied. Deduplicates and sorts body numbers directly in one pass with zero solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run.
+- Decomposition: reviewed and applied. Standalone helper shared across loose-running passes.
+- Bounds: reviewed and not applicable. Exact set union and integer sort.
+- Simplification: reviewed and applied. `src/internal/loose-running/bodiesOfRequest.ts` populates a `Set<number>(leaders)` in one plain loop over `members` and returns `Int32Array.from(bodies).sort()` without intermediate spread arrays.
+- Approximation: reviewed and not applicable. Exact integer set union.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingNaming.test.ts` (1 case). Verifies sorted unique body sets, statement body dependencies, and nested cycle lookup across unrelated stagings (`person`, `excavator`, six-legged walker); verified passing via `--maxWorkers=1` Vitest.
+Stateless utility with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
 
 - satisfied: true
 
 # src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.bodiesOfStatement
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the moments, durations, members and addresses of the resolved staging. The call path has 3 declarations in 3 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: returns the bodies whose movement the statement and what it names read, each once and rising. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Returns unique rising body numbers whose movement decides what a resolved statement measures, including bodies referenced transitively via `asked.statements` (`src/internal/staging-opening/bodiesOfStatement.ts`). Contains no motion-, action-, character-, or rig-specific branches.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. Inspects only `asked` and statements directly named in `asked.statements`.
+- Direct calculation: reviewed and applied. Collects body indices into a `Set` and sorts numerically with zero solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run.
+- Decomposition: reviewed and applied. Reuses `bodiesOfFrame` without duplicating frame traversal.
+- Bounds: reviewed and not applicable. Exact body-index collection.
+- Simplification: reviewed and applied. `src/internal/staging-opening/bodiesOfStatement.ts` iterates directly from `i = -1` over `asked` and `asked.statements` with nested plain loops over `frames`, avoiding `[asked, ...Array.from(...)]` and `frames.flatMap` spreads.
+- Approximation: reviewed and not applicable. Exact set union.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingNaming.test.ts` (1 case). Verifies sorted unique body sets, statement body dependencies, and nested cycle lookup across unrelated stagings (`person`, `excavator`, six-legged walker); verified passing via `--maxWorkers=1` Vitest.
+Reuses `bodiesOfFrame` directly with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
 
 - satisfied: true
 
 # src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.cycleAt
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the moments, durations, members and addresses of the resolved staging. The call path has 2 declarations in 2 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: walks the declaration along an address and returns the cycle there, or null. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Looks up the authored `IAutoMovieStagingCycle` at a statement address inside a declared statement tree, returning `null` if another statement type or nothing stands there (`src/internal/staging-opening/declaredCycle.ts` -> `findDeclaration`). Contains no motion-, action-, character-, or rig-specific branches.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. Walks only along the path segments of `address` via `findDeclaration`.
+- Direct calculation: reviewed and applied. Direct tree lookup with zero solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run.
+- Decomposition: reviewed and applied. Delegates declaration path traversal to `findDeclaration`.
+- Bounds: reviewed and not applicable. Exact path lookup.
+- Simplification: reviewed and applied. Thin two-line wrapper over `findDeclaration`.
+- Approximation: reviewed and not applicable. Exact lookup.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsStagingNaming.test.ts` (1 case). Verifies sorted unique body sets, statement body dependencies, and nested cycle lookup across unrelated stagings (`person`, `excavator`, six-legged walker); verified passing via `--maxWorkers=1` Vitest.
+Reuses `findDeclaration` directly with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameAddress
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Serializes an `IAutoMovieStagingAddress | null` into a canonical string key (`JSON.stringify(address === null ? null : [address.path, address.passes])`) so occurrences match across readings (`src/internal/staging-reading/addressKey.ts`). Contains no motion-, action-, character-, or rig-specific branches.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. Constant-time serialization proportional to `address.path.length + address.passes.length`.
+- Direct calculation: reviewed and applied. Direct canonical string encoding with zero solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run.
+- Decomposition: reviewed and applied. Single canonical address-key owner shared across staging passes.
+- Bounds: reviewed and not applicable. Exact bijection on `(path, passes)`.
+- Simplification: reviewed and applied. `src/internal/staging-reading/addressKey.ts` returns `"null"` directly without invoking `JSON.stringify(null)` when `address === null`.
+- Approximation: reviewed and not applicable. Exact key serialization.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Shared canonical address-key helper with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameDurations
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Assigns stable reading-independent string keys to every declared duration in `staging.durations` from its statement address, limit, moment keys, and per-key occurrence count (`src/internal/staging-opening/durationKeys.ts`). Contains no motion-, action-, character-, or rig-specific branches.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. Visits each duration once in a single linear pass using caller-supplied `moments` keys.
+- Direct calculation: reviewed and applied. Direct string key formatting and `Map` counting with zero solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run.
+- Decomposition: reviewed and applied. Accepts precomputed `moments` keys from `nameMoments` instead of recomputing moment keys.
+- Bounds: reviewed and not applicable. Exact deterministic key generation.
+- Simplification: reviewed and applied. Linear pass reusing `addressKey` and `moments` array.
+- Approximation: reviewed and not applicable. Exact canonical naming.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Reuses `moments` from `nameMoments` and `addressKey` with no global caches or `WeakMap`, requiring zero playback solves.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameLoose
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Builds a deterministic reading-independent string key identifying the moving loose parts in a request from `(body.id, part.loose)` pairs (`src/internal/loose-running/looseKey.ts`). Contains no motion-, action-, character-, or rig-specific branches.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. Reads only `request.members` and the referenced `bodies[body].id`.
+- Direct calculation: reviewed and applied. Direct injective length-prefixed encoding, deduplication, and code-unit sort with zero solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run.
+- Decomposition: reviewed and applied. Standalone key helper independent of numeric body renumbering across readings.
+- Bounds: reviewed and not applicable. Exact canonical key.
+- Simplification: reviewed and applied. `src/internal/loose-running/looseKey.ts` encodes unique `(body.id, loose)` entries using injective length-prefixed strings (`${id.length}:${id}:${loose}` joined as `${parts.length}|${part.length}:${part}`) with zero `JSON.stringify` calls and zero spread arrays.
+- Approximation: reviewed and not applicable. Exact canonical key.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless naming helper with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameMoments
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Assigns stable reading-independent string keys to every moment of a resolved staging (including offset and share moments anchored to earlier moments) via `src/internal/staging-opening/momentKeys.ts` -> `prepareMomentKey`. Contains no motion-, action-, character-, or rig-specific branches.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. Prepares `prepareMomentKey(staging)` once and memoizes moment keys across DAG dependencies while mapping `staging.moments`.
+- Direct calculation: reviewed and applied. Direct memoized key formatting over the staging's moment dependency DAG with zero solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run.
+- Decomposition: reviewed and applied. Separates per-staging moment-key preparation (`prepareMomentKey`) from array materialization (`momentKeys`).
+- Bounds: reviewed and not applicable. Exact deterministic key generation.
+- Simplification: reviewed and applied. Reuses `prepareMomentKey` memoization across all moments in one pass.
+- Approximation: reviewed and not applicable. Exact canonical naming.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Reuses `prepareMomentKey` locally per call with no global caches or `WeakMap`, requiring zero playback solves.
 
 - satisfied: true

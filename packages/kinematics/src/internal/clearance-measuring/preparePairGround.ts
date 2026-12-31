@@ -8,6 +8,7 @@ import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoM
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
 import { leadCuts } from "../motion-measuring/leadCuts";
+import type { IMadeRig } from "../rig-making/IMadeRig";
 import { isStill } from "../staged-motion/isStill";
 import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import type { IPairMeeting } from "../staging-reporting/IPairMeeting";
@@ -35,13 +36,18 @@ import { pairLinks } from "./pairLinks";
  *
  * @param context Any motion of the staging at its seconds.
  * @param rigs What the rig of each body states between its own solids.
+ * @param numbersOf Original statement numbers when the writer needed only the meetings.
  */
 export function preparePairGround(
   context: IMeasureContext,
   rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[],
+  numbersOf?: readonly number[],
 ): IPairGround {
   const { motion, staging } = context;
-  const meetings: readonly IPairMeeting[] = findMeetings(context);
+  const resolved = findMeetings(context);
+  const meetings: readonly IPairMeeting[] = numbersOf === undefined
+    ? resolved
+    : resolved.map((one) => ({ ...one, statement: numbersOf[one.statement]! }));
   const drawn: ReturnType<typeof drawnLinks> = drawnLinks(staging.bodies);
   const onlyMeetings: boolean = staging.staging.clearance === null && rigs.every(
     (rules: readonly AutoMovieKinematicsClearanceMeasuring.IRule[]): boolean => rules.length === 0,
@@ -67,15 +73,25 @@ export function preparePairGround(
       list.push([...part.solids]);
     }
   }
+  const pickups = pickupTimes(context);
   const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
     const sets: readonly (readonly number[])[] = setsByBody.get(body) ?? [];
     const rules: (readonly number[])[] = [];
     for (const { a, b } of rigs[body]!) {
       if (a.solids.length > 0) rules.push(a.solids);
       if (b.solids.length > 0) rules.push(b.solids);
+      if (a.solids.length > 0 && b.solids.length > 0) {
+        const bSet: ReadonlySet<number> = new Set(b.solids);
+        for (const solid of a.solids) {
+          if (bSet.has(solid)) rules.push([solid]);
+        }
+      }
     }
-    return splitSolids(body, rig, [...sets, ...rules]);
+    return splitSolids(body, rig, [...sets, ...rules], pickups && obstacleEnds(rig.rig, pickups.ends));
   });
+  // Film can supply the rest set separately, with no environment link in this motion.
+  // The moving collider still starts on the right side of the pickup cut.
+  const changes = pickups ? [...new Set(pickups.starts.values())].sort((a, b) => a - b) : [];
   const rigRules: readonly (readonly IIndexedRule[])[] = rigs.map((list) =>
     list.map(({ a, b }) => ({
       aLinks: new Set(a.links),
@@ -89,6 +105,7 @@ export function preparePairGround(
   );
   const carries: boolean = meetings.some(({ a, b }) => a.carried || b.carried);
   const cuts: readonly number[] = [...new Set([
+    ...changes,
     ...motion.bodies.flatMap(existenceEdges),
     ...meetings.flatMap(({ interval }) => endsOf(interval)),
     // What a body carries belongs to its group, and changes with the relations.
@@ -186,7 +203,8 @@ export function preparePairGround(
 
   function stand(second: number, until: number = second): IStage {
     const present: readonly number[] = [...motion.bodies.keys()].filter(
-      (body) => motion.bodies[body]!.exists.some((one) => holds(one, second, until)),
+      (body) => (!pickups || (pickups.starts.get(body) ?? -Infinity) <= second) &&
+        motion.bodies[body]!.exists.some((one) => holds(one, second, until)),
     );
     const active: IPairRules["meetings"] = meetings.filter(({ interval }) => holds(interval, second, until)).map(
       (one) => ({
@@ -196,7 +214,10 @@ export function preparePairGround(
       }),
     );
     // A meeting can gain or lose a carried body without a change to the meeting itself.
-    const key: string = present.join() + active.map((
+    const epoch = changes.length
+      ? AutoMovieGeometrySortedSearchOperations.searchSorted(changes, second, "right") + "|"
+      : "";
+    const key: string = epoch + present.join() + active.map((
       { statement, bodiesA, bodiesB },
     ) =>
       `/${statement}:${[...bodiesA].join()}:${[...bodiesB].join()}`).join("");
@@ -205,7 +226,7 @@ export function preparePairGround(
     const presentSet: ReadonlySet<number> = new Set(present);
     const stage: IStage = {
       present,
-      units: all.filter(({ body }) => presentSet.has(body)),
+      units: all.filter(({ body, until }) => presentSet.has(body) && (until === undefined || second < until)),
       meetings: active,
       known: new Map(),
     };
@@ -288,6 +309,41 @@ interface IStage
 function placeOf({ core }: ITouch, second: number, until: number): string {
   if (second < core.start) return "b";
   return until > core.end ? "a" : "c";
+}
+
+function pickupTimes({ staging, schedule }: IMeasureContext) {
+  let times: { starts: Map<number, number>; ends: Map<string, number> } | undefined;
+  let declarations: Map<string, typeof staging.staging.bodies[number]> | undefined;
+  for (const [index, body] of staging.bodies.entries()) {
+    if (!("pickup" in body) || typeof body.pickup !== "number") continue;
+    const second = schedule.seconds[body.pickup];
+    if (second === undefined || second === Infinity) continue;
+    declarations ??= new Map(staging.staging.bodies.map((one) => [one.id, one]));
+    const placement = declarations.get(body.id)?.replaces;
+    if (!placement) continue;
+    const key = JSON.stringify([placement.path, placement.iterations]);
+    times ??= { starts: new Map(), ends: new Map() };
+    times.starts.set(index, second);
+    times.ends.set(key, Math.min(second, times.ends.get(key) ?? Infinity));
+  }
+  return times;
+}
+
+/** Match by occurrence in declaration order, the order used by listSolids. */
+function obstacleEnds(rig: IMadeRig, pickups: ReadonlyMap<string, number>): ReadonlyMap<number, number> | undefined {
+  if (!rig.obstacles && !rig.linkObstacles) return undefined;
+  let ends: Map<number, number> | undefined;
+  let base = 0;
+  for (const [link, { solids }] of rig.links.entries()) {
+    const owners = rig.linkObstacles?.[link] ?? (link === 0 ? rig.obstacles : undefined);
+    if (owners) for (const [slot, owner] of owners.entries()) {
+      if (!owner) continue;
+      const second = pickups.get(JSON.stringify([owner.path, owner.iterations]));
+      if (second !== undefined) (ends ??= new Map()).set(base + slot, second);
+    }
+    base += solids.length;
+  }
+  return ends;
 }
 
 function holds(

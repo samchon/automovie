@@ -13,7 +13,7 @@ import { assumedFriction } from "./assumedFriction";
 import { modelFills } from "./modelFills";
 import { modelFreedoms } from "./modelFreedoms";
 import { modelFriction } from "./modelFriction";
-import { statedPoseCouplings } from "./statedPoseCouplings";
+import { resolveModelProperties } from "./resolveModelProperties";
 
 /** Read each product that a record holds without a computation of its own. */
 export const MODEL_PRODUCTS: {
@@ -31,13 +31,14 @@ export const MODEL_PRODUCTS: {
   sites: ({ sites }) => sites,
   entity: ({ model }) => model.entity,
   statedRig: ({ statedRig }) => statedRig ?? null,
-  properties: ({ model }) => model.properties,
+  properties: resolveModelProperties,
   masses: ({ model }) => model.masses,
   moments: ({ moments }) => moments,
   unweighed: ({ unweighed }) => unweighed,
   fills: ({ scene }, _demand, issues) => modelFills(scene, issues),
   convexCells: ({ model }) => model.cells,
   solids: ({ solids }) => solids,
+  forms: ({ forms }) => forms ?? [],
   fixedParts: ({ model, links }) => {
     const lines: ReadonlySet<string> = new Set(model.spans.map(({ id }) => id));
     return model.parts
@@ -45,16 +46,9 @@ export const MODEL_PRODUCTS: {
       .map(({ id }) => id);
   },
   joints: ({ joints }) => joints,
-  freedoms: ({ joints, laws, statedRig }) => {
-    const base = laws ?? [];
-    const extra = statedPoseCouplings(
-      joints,
-      statedRig,
-      new Set(base.map(({ id }) => id)),
-    );
-    return modelFreedoms(joints, extra.length ? [...base, ...extra] : base);
-  },
+  freedoms: ({ joints, laws, statedRig }) => modelFreedoms(joints, laws ?? [], statedRig),
   lines: ({ model }) => model.spans,
+  fractures: ({ model }) => model.fractures,
   beams: ({ model }) => model.stems,
   friction,
   surface: ({ model }, { part }) => {
@@ -63,9 +57,8 @@ export const MODEL_PRODUCTS: {
       return surfaceOf(model, resolved);
     throw new RangeError(`No measured surface for ${part}`);
   },
-  // A supplied model names materials on its solids alone.
-  substances: ({ model, solids }) =>
-    namedSubstances(
+  substances: ({ model, solids, substances }) =>
+    substances ?? namedSubstances(
       [
         ...Object.values(model.surfaces),
         ...Object.values(solids).flatMap((shapes) =>

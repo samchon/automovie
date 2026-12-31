@@ -1,7 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
+import type { AutoMovieArchetypeFork } from "../models/props/household/AutoMovieArchetypeFork";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
@@ -42,17 +43,8 @@ export function declareForkPart(
   const count: number = params.tines ?? 4;
   const gap: number = params.tineGap ?? PLATE.gap;
   // The width in tines: every tine and the gaps between them.
-  const run: number = count + (count - 1) * gap;
-  const tines: Record<string, IObjectPart.IPiece> = {};
-  for (let index: number = 0; index < count; ++index)
-    tines[`tine${index + 1}`] = boxPiece([scaled<string>(1 / run, bladeWidth), tine, sheet], {
-      matter: "steel",
-      at: [
-        scaled<string>(0.5 - (0.5 + index * (1 + gap)) / run, bladeWidth),
-        difference<string>(length, scaled<string>(0.5, tine)),
-        0,
-      ],
-    });
+  const run = sum<never>(count, scaled<never>(difference<never>(count, 1), gap));
+  const offset = scaled<string>({ dimension: "{tine.previous}" }, sum<never>(1, gap));
   const handle = buttHandle(params.handle, {
     end: foot,
     radius: scaled<string>(0.5, size.gripDiameter),
@@ -61,6 +53,35 @@ export function declareForkPart(
   });
   return declareObjectPart({
     kg,
+    groups: [{
+      index: "tine",
+      first: 1,
+      count: { name: "tines", value: count, least: 2, reason: "A fork has two tines at least." },
+      atFirst: {
+        sites: {
+          face: {
+            at: [0, length, 0],
+            surface: { type: "rectangle", width: bladeWidth, depth: sheet },
+            matter: "steel",
+          },
+        },
+      },
+      each: {
+        pieces: dressPieces(
+          painted({
+            "tine{tine}": boxPiece([scaled<string>(quotient<never>(1, run), bladeWidth), tine, sheet], {
+              matter: "steel",
+              at: [
+                scaled<string>(difference<string>(0.5, quotient<string>(sum<string>(0.5, offset), run)), bladeWidth),
+                difference<string>(length, scaled<string>(0.5, tine)),
+                0,
+              ],
+            }),
+          }, params.colors?.tines),
+          [[/./, JOINERY_DRESSES.board]],
+        ),
+      },
+    }],
     pieces: dressPieces(
       {
         ...painted(
@@ -69,7 +90,6 @@ export function declareForkPart(
               matter: "steel",
               at: [0, sum<string>(foot, scaled<string>(0.5, bridge)), 0],
             }),
-            ...tines,
           },
           params.colors?.tines,
         ),
@@ -81,13 +101,6 @@ export function declareForkPart(
       ],
     ),
     components: handle.components,
-    sites: {
-      face: {
-        at: [0, length, 0],
-        surface: { type: "rectangle", width: bladeWidth, depth: sheet },
-        matter: "steel",
-      },
-      ...handle.sites,
-    },
+    sites: handle.sites,
   });
 }

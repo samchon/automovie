@@ -6,6 +6,8 @@ export function countReach() {
     second: number; body: number; coordinate: number; from: number; solved: number; laid: boolean;
   }[] = [];
   let targets = 0;
+  let atTargets = 0;
+  let ratesAtTargets = 0;
   function record(event: Event): void {
     const { second } = event;
     if (event.kind === "fade") {
@@ -14,6 +16,10 @@ export function countReach() {
       return;
     }
     if (event.kind !== "target") {
+      if (event.target) {
+        if (event.kind === "rated") ++ratesAtTargets;
+        else ++atTargets;
+      }
       spans.push({
         second,
         target: event.target,
@@ -22,18 +28,33 @@ export function countReach() {
       return;
     }
     ++targets;
+    if (!event.open.length) return;
+    const before = readBodies(event.near.bodies);
+    const after = readBodies(event.pose.bodies);
+    let held: Map<number, Set<number>> | undefined;
     for (const { body, coordinates } of event.open) {
-      const near = event.near.bodies.find((one) => one.body === body);
-      const moved = event.pose.bodies.find((one) => one.body === body);
-      if (!near || !moved) continue;
+      const near = before(body);
+      if (!near) continue;
+      const moved = after(body);
+      if (!moved) continue;
       for (const coordinate of coordinates) {
         if (!event.stated(body, coordinate)) continue;
         const from = near.values[coordinate]!;
         const solved = moved.values[coordinate]!;
         if (from === solved) continue;
-        const laid = event.laid.some(
-          (one) => one.body === body && one.coordinates.includes(coordinate),
-        );
+        if (!held) {
+          held = new Map();
+          for (const part of event.laid) {
+            const id = part.body;
+            let axes = held.get(id);
+            if (!axes) {
+              axes = new Set();
+              held.set(id, axes);
+            }
+            for (const axis of part.coordinates) axes.add(axis);
+          }
+        }
+        const laid = held.get(body)?.has(coordinate) ?? false;
         differences.push({ second, body, coordinate, from, solved, laid });
       }
     }
@@ -44,11 +65,32 @@ export function countReach() {
       spans,
       differences,
       fades,
-      atTargets: spans.filter((one) => one.target && !one.ratesOnly).length,
-      ratesAtTargets: spans.filter((one) => one.target && one.ratesOnly).length,
+      atTargets,
+      ratesAtTargets,
     };
   }
   return { record, read };
+}
+
+/** Stop at the first match and remember the prefix for later requests. */
+function readBodies(bodies: readonly IBody[]): (id: number) => IBody | undefined {
+  let at = 0;
+  const first = new Map<number, IBody>();
+  return (id) => {
+    if (Number.isNaN(id)) return undefined;
+    const known = first.get(id);
+    if (known) return known;
+    while (at < bodies.length) {
+      const body = bodies[at++]!;
+      const key = body.body;
+      if (key === id) {
+        first.set(key, body);
+        return body;
+      }
+      if (!first.has(key)) first.set(key, body);
+    }
+    return undefined;
+  };
 }
 
 interface IBody {

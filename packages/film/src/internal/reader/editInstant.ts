@@ -39,5 +39,5 @@ export function editInstant(
         edit.display.rate.denominator) === second)
       return edit.boundaries.get(index) ?? frame;
   }
-  return t;
+  return edit.layerBoundaries?.get(second) ?? t;
 }

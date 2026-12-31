@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
@@ -21,11 +21,11 @@ export function clinicalTurn(
       const angle: number | undefined = angles[name];
       if (angle === undefined) return turn;
       const { sign = 1, neutral = 0 } = HUMANOID_REST_FRAMES[bone]?.[name] ?? {};
-      return Q.multiply(
+      return AutoMovieGeometryQuaternion.multiply(
         turn,
-        Q.prepareAxisAngle(V.normalize(axes[name]))((angle - neutral) / sign),
+        AutoMovieGeometryQuaternion.prepareAxisAngle(AutoMovieGeometryVector3.normalize(axes[name]))((angle - neutral) / sign),
       );
     },
-    Q.identity(),
+    AutoMovieGeometryQuaternion.identity(),
   );
 }

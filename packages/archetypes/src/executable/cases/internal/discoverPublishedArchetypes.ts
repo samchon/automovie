@@ -19,11 +19,13 @@ import { resolveSourcePath } from "./resolveSourcePath";
  * barrels, bridges, renamed exports and tables of producers. A call counts once
  * however many names reach it. The other names are its aliases.
  *
+ * @param recorded Names whose readers must still be checked after an export moves.
  * @throws When a published subpath or a re-exported file does not exist.
  */
 export function discoverPublishedArchetypes(
   sources: IArchetypeSources,
-): IArchetypePublishedGraph {
+  recorded: readonly string[] = [],
+): IArchetypePublishedGraph & { readonly readersOf: ReturnType<typeof indexArchetypeReaders> } {
   const load = createSourceLoader(sources);
   const types = createSourceTypes(load);
   const found: Map<string, IFound> = new Map();
@@ -46,15 +48,17 @@ export function discoverPublishedArchetypes(
   for (const { place, names } of found.values())
     for (const name of names) collectAliases(name, place);
 
-  const readersOf = indexArchetypeReaders(
-    sources.readers,
-    new Set([...found.values()].flatMap(({ names }) => [...names])),
-  );
+  const allReaderTargets: Set<string> = new Set([
+    ...recorded,
+    ...[...found.values()].flatMap(({ names }) => [...names]),
+    ...[...aliases.values()].flatMap((set) => [...set]),
+  ]);
+  const readersOf = indexArchetypeReaders(sources.readers, allReaderTargets);
   const entries: IArchetypePublishedExport[] = [];
   const garments: Set<string> = new Set();
   for (const [key, each] of found) {
     const module: string = each.place.module.path.slice("src/".length);
-    if (module.startsWith("models/garment/")) {
+    if (module.startsWith("primitives/garment/") || module.startsWith("templates/garments/")) {
       garments.add(module);
       continue;
     }
@@ -64,25 +68,26 @@ export function discoverPublishedArchetypes(
     const methods: (ICallable | null)[] = callables(each.place);
     for (const callable of methods.length === 0 ? [null] : methods) {
       const suffix: string = callable === null ? "" : `.${callable.name}`;
+      const names = new Set<string>();
+      for (const name of others) names.add(name + suffix);
+      for (const name of aliases.get(key) ?? []) names.add(name + suffix);
+      if (suffix !== "")
+        for (const name of aliases.get(key + suffix) ?? []) names.add(name);
+      const entryAliases = [...names].sort(order);
       entries.push({
         exportKind: kindOf(each.place.node),
         subpaths: [...each.subpaths].sort(order),
         bridges: [...each.bridges]
           .map((path) => path.slice("src/".length))
           .sort(order),
-        aliases: [
-          ...others.map((name) => name + suffix),
-          ...[...(aliases.get(key) ?? [])].map((name) => name + suffix),
-          ...(aliases.get(key + suffix) ?? []),
-        ]
-          .filter((name, index, all) => all.indexOf(name) === index)
-          .sort(order),
+        aliases: entryAliases,
         ...describeArchetypeCall({
           load,
           types,
           readersOf,
           module,
           exportName,
+          aliases: entryAliases,
           owner: each.place,
           method: callable,
           grouped: methods.length > 1,
@@ -91,6 +96,7 @@ export function discoverPublishedArchetypes(
     }
   }
   return {
+    readersOf,
     entries: entries.sort(
       (a, b) =>
         order(a.module, b.module) ||

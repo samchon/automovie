@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import type { AutoMovieArchetypeBird } from "../models/animals/wildlife/AutoMovieArchetypeBird";
 
 /** Authored colors of the pigeon, which its author may replace. */
 export const BIRD_COLORS: Readonly<

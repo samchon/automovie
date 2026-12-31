@@ -112,6 +112,31 @@ describe("AutoMovieGeometryLayoutCheck", () => {
     assert.deepEqual(result.errors.map(({ path }) => path), ["$input.items[1].end"]);
     assert.deepEqual(result.value.blocks.map(({ a, b }) => [a, b]), [["a", "b"]]);
   });
+
+  test("prunes non-coexisting pairs across N and 2N items, is permutation-invariant, and preserves edit/undo parity", () => {
+    for (const n of [16, 32] as const) {
+      const staggered: IAutoMovieLayoutCheck.IItem[] = Array.from({ length: n }, (_, i) =>
+        item(`slot-${i}`, "actor", false, 2 * i, 2 * i + 1, [0, 0, 0], [1, 2, 1]),
+      );
+      const res = checked({ items: staggered, allowances: [] });
+      assert.equal(res.pass, true);
+      assert.equal(res.counts.tested, 0);
+      assert.equal(res.counts.skipped, (n * (n - 1)) / 2);
+      assert.deepEqual(checked({ items: [...staggered].reverse(), allowances: [] }), res);
+    }
+    const baseReq = (shiftX: number): IAutoMovieLayoutCheck.IRequest => ({
+      items: [
+        item("a", "actor", false, 0, 5, [shiftX, 0, 0], [shiftX + 1, 2, 1]),
+        item("b", "furniture", false, 2, 6, [0, 0, 0], [1, 1, 1]),
+      ],
+      allowances: [{ a: "a", b: "b", start: 2, end: 3, reason: "brief pass" }],
+    });
+    const base = checked(baseReq(0));
+    const edited = checked(baseReq(5));
+    assert.equal(base.pass, false);
+    assert.equal(edited.pass, true);
+    assert.deepEqual(checked(baseReq(0)), base);
+  });
 });
 
 /** The verdict on a layout without a fault. */

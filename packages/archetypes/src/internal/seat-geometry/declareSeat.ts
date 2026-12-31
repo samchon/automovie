@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -257,7 +257,7 @@ export function declareSeat(
                     part: "seat",
                     align: { x: edge, z: "min" },
                     offset: {
-                      x: scaled(-0.5 * sign, quantity<Dimension>("post")),
+                      x: scaled(scaled<never>(-0.5, sign), quantity<Dimension>("post")),
                       z: scaled(0.5, quantity<Dimension>("armLength")),
                     },
                   },

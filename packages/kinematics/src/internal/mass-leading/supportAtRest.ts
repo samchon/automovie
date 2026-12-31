@@ -9,9 +9,12 @@ import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKin
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { ITimed } from "../leg-solving/ITimed";
+import type { IMovingContact } from "../mass-movement/IMovingContact";
+import { findPieces } from "../pose-joining/findPieces";
 import type { IMassGroup } from "./IMassGroup";
-import type { IMassState } from "./IMassState";
-import { massOver } from "./massOver";
+import { massCentre } from "./massCentre";
+import { readMassPose } from "./readMassPose";
+import { sweepMassValues } from "./sweepMassValues";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -28,10 +31,11 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * @param pieces The movement from which the contacts are read.
  */
 export function supportAtRest(
-  timed: ITimed,
+  timed: Pick<ITimed, "passes" | "staging" | "schedule">,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { phase, bodies: own, contacts, burdens }: IMassGroup.IPhase,
+  { phase, interval, bodies: own, contacts, burdens }: IMassGroup.IPhase,
   second: number,
+  framePieces = findPieces.reader(pieces),
 ): IAutoMovieStagingResult<IRest | null> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -42,12 +46,12 @@ export function supportAtRest(
   ) => burden.bodies)])].sort(
     (a, b) => a - b,
   );
-  const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies)(
-    second,
-    second === schedule.seconds[0] ? "right" : "left",
-  );
-  if (!state.success) return state;
-  const { mass, centre } = state.value;
+  const side = second === interval.end && interval.start < second ? "left" : "right";
+  const pose = readMassPose(timed, pieces, framePieces, bodies, second, side);
+  if (!pose.success) return pose;
+  const centres = sweepMassValues(passes, staging, pose.value.bodies, "centre", (one) => one.centre!);
+  if (!centres.success) return centres;
+  const { mass, centre } = massCentre(centres.value);
   if (mass <= 0) return { success: true, value: null };
   const bearing: ReturnType<typeof passes.readContacts> = passes.readContacts({
     staging,
@@ -56,13 +60,15 @@ export function supportAtRest(
     bodies: Int32Array.from(own),
     phase,
     second,
+    side,
     slips: false,
   });
   // Between the group and what it carries nothing bears it.
-  const borders = bearing.value.map(({ at }) => at).filter(({ relation }) =>
-    contacts.some(({ at }) => at.relation === relation),
-  );
-  if (borders.length < contacts.length) return { success: true, value: null };
+  const missing = new Set(contacts.map(({ at }) => at.relation));
+  const borders = bearing.value.filter(({ patches, at }: IMovingContact) =>
+    !patches?.separatedAtAnchor && missing.delete(at.relation),
+  ).map(({ at }) => at);
+  if (missing.size) return { success: true, value: null };
   const support: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = passes.measureSupport(
     {
       mass,

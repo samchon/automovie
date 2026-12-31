@@ -1,9 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { withCountLimits } from "../authored-measures/withCountLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { shipDress } from "../vehicle-detail/shipDress";
@@ -29,7 +31,7 @@ export function createScenicShipArchetype(
       ? { name: params.name ?? "ship", form: params.form }
       : SCENIC_SHIP_FORMS[params.kind];
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
-  const benches: number = params.benches ?? 4;
+  const benches = params.benches ?? 4;
   const build = { ...SCENIC_SHIP_BUILD, ...params.build };
   const colors = {
     ...SCENIC_SHIP_COLORS,
@@ -39,7 +41,7 @@ export function createScenicShipArchetype(
   const oars = form.oars ? declareShipOars(benches, colors, build) : undefined;
   const fittings: readonly ShipFittings[] = [
     ...(oars === undefined ? [] : [oars]),
-    ...(form.sails ? [declareShipSails(params, colors, build)] : []),
+    ...(form.sails ? [declareShipSails({ ...params, detail }, colors, build)] : []),
     ...(form.helm === "house" ? [declareShipHouse(colors)] : []),
     declareShipHelm(form.helm === "oar", colors, build),
   ];
@@ -55,13 +57,23 @@ export function createScenicShipArchetype(
     location: params.location,
     id: params.id ?? "scenicShip",
     name,
-    draw: drawScenicShip(params, form, benches, build, seed),
+    draw: withCountLimits(drawScenicShip(params, form, benches, build, seed), [
+      ...(form.helm === "oar" ? [] : [
+        ["spokes", build.helm.spokes, 3, "Three spokes hold a rim round its hub."] as const,
+      ]),
+    ]),
+    groups: fittings.flatMap(({ groups }) => groups ?? []),
     parts: [...hull.parts, ...fittings.flatMap(({ parts }) => parts)],
     fits: [...hull.fits, ...fittings.flatMap(({ fits }) => fits ?? [])],
     connections: fittings.flatMap(({ connections }) => connections ?? []),
     repeats: [...hull.repeats, ...fittings.flatMap(({ repeats }) => repeats ?? [])],
     joints: fittings.flatMap(({ joints }) => joints ?? []),
-    rig: { couplings: fittings.flatMap(({ couplings }) => couplings ?? []) },
+    rig: {
+      couplings: fittings.flatMap(({ couplings }) => couplings ?? []),
+      symmetries: sidesAlike([], "x", [
+        { of: "rudder" }, ...(form.helm === "oar" ? [] : [{ of: "helmWheel" }]),
+      ]),
+    },
     relations: [
       {
         type: "apart",
@@ -95,7 +107,7 @@ export function createScenicShipArchetype(
       },
       {
         id: "aftTop",
-        at: { part: null, offset: { y: deck, z: scaled<Dimension>(-build.aftDeck.behind, own("length")) } },
+        at: { part: null, offset: { y: deck, z: scaled<Dimension>(-1, scaled<Dimension>(build.aftDeck.behind, own("length"))) } },
         width: scaled<Dimension>(build.aftDeck.width, own("beam")),
         depth: scaled<Dimension>(build.aftDeck.depth, own("length")),
       },

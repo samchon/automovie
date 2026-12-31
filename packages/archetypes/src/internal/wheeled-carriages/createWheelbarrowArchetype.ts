@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeWheelbarrow } from "../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeWheelbarrow } from "../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -175,7 +175,7 @@ function declareWheelbarrow(): ICartForm {
         },
         ...CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
           const knee = placeCart(scaled(sign, spread), deck, bend);
-          const hand = scaled(sign / 2, handleSpacing);
+          const hand = scaled(scaled<never>(0.5, sign), handleSpacing);
           return [
             {
               id: `rail-${side}`,
@@ -262,6 +262,7 @@ function declareWheelbarrow(): ICartForm {
         rides: null,
       },
     ],
+    pairs: [["leftGrip", "rightGrip"]],
     sites: [
       ...CART_SIDES.map(({ side }) => ({
         id: `${side}Grip` as const,

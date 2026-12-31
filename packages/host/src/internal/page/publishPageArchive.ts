@@ -17,15 +17,21 @@ export async function publishPageArchive(
   reported: number,
   signal: AbortSignal,
 ): Promise<void> {
-  const info = await lstat(staged);
+  signal.throwIfAborted();
+  const info = await lstat(staged, { bigint: true });
   if (!info.isFile()) throw new Error("Expected a staged archive file");
   await commitPageArchive(
     producer,
     () => createReadStream(staged, { signal }),
-    info.size,
+    Number(info.size),
     reported,
     identity,
     async (): Promise<void> => {
+      signal.throwIfAborted();
+      const final = await lstat(staged, { bigint: true });
+      if (!final.isFile() || final.dev !== info.dev || final.ino !== info.ino ||
+          final.size !== info.size || final.mtimeNs !== info.mtimeNs || final.ctimeNs !== info.ctimeNs)
+        throw new Error("The staged archive changed during verification.");
       signal.throwIfAborted();
       await rename(staged, file);
     },

@@ -16,7 +16,8 @@ export function bladeForm(shape: IAutoMovieModelShapeBlade): IModelForm {
   const twistDeg: number = shape.twist ?? 0;
   const { area, stations, profile } = bladeProfile(shape);
   const copies: number = crossed ? 2 : 1;
-  const columns: number = cup ? 3 : 2;
+  const groove = shape.fuller;
+  const columns: number = groove ? 5 : cup ? 3 : 2;
   const pointed: number = Number(!widths[0]!.width) +
     Number(!widths.at(-1)!.width);
   const failure = formCapacityFailure(
@@ -61,9 +62,11 @@ export function bladeForm(shape: IAutoMovieModelShapeBlade): IModelForm {
     }
     const count: number = width ? columns : 1;
     for (let k: number = 0; k < count; ++k) {
-      const u: number = width ? k / (columns - 1) : 0.5;
+      const u: number = !width ? 0.5 : groove && (k === 1 || k === 3)
+        ? 0.5 + (k - 2) * groove.width / 2
+        : k / (columns - 1);
       const x: number = width * (u - 0.5);
-      const rise: number = cup * x * x;
+      const rise: number = cup * x * x - (groove && width && k === 2 ? groove.depth : 0);
       const px: number = x * twistCos + rise * twistSin;
       const pz: number = rise * twistCos - x * twistSin;
       positions.push(px, yBase + bendSin * pz, zBase + bendCos * pz);

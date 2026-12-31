@@ -41,6 +41,22 @@ function depthAt(
 }
 
 describe("dents in a surface", (): void => {
+  test("a sparse press lands at its offset on the full clock", () => {
+    const solid: IAutoMovieRigSolid = { kind: "box", id: "press", material: "steel",
+      transform: at(0, 0.05), halfExtents: { x: 0.15, y: 0.05, z: 0.05 } };
+    const input = { ...FLOOR, seconds: [0, 1, 3, 4], greatest: 0.1, keeps: 0.5 };
+    const place = at(0.5, -0.02);
+    const sparse = AutoMovieGeometrySurfaceMarks.prepare({ ...input,
+      presses: [{ solid, offset: 2, places: [place] }] });
+    const dense = AutoMovieGeometrySurfaceMarks.prepare({ ...input,
+      presses: [{ solid, places: [null, null, place, null] }] });
+    assert.ok(sparse.success && dense.success);
+    for (const second of [0, 1, 2, 3, 3.5, 4]) {
+      const expected = dense.value.read(second);
+      assert.deepEqual(sparse.value.read(second), expected);
+    }
+  });
+
   test("a foot leaves the kept share of its depth, and a floor without one comes back", (): void => {
     const foot: IAutoMovieRigSolid = { kind: "box", id: "foot", material: "skin",
       transform: { position: { x: 0, y: 0.05, z: 0 }, rotation: UPRIGHT }, halfExtents: { x: 0.15, y: 0.05, z: 0.05 } };
@@ -67,5 +83,48 @@ describe("dents in a surface", (): void => {
     assert.ok(depth > 0.025 && depth <= 0.03 + 1e-6, `${depth}`);
     assert.equal(depthAt(made.value, FLOOR.positions, 0.25, 0.5, 0), 0);
     assert.equal(depthAt(made.value, FLOOR.positions, 1, 0, 0.5), 0);
+  });
+
+  test("reuses prepared marks with zero source rereads, clamps to [0, greatest], and preserves edit/undo parity", (): void => {
+    const press: IAutoMovieRigSolid = {
+      kind: "box",
+      id: "stamp",
+      material: "steel",
+      transform: at(0, 0.05),
+      halfExtents: { x: 0.15, y: 0.05, z: 0.05 },
+    };
+    const run = (y: number) => {
+      let posReads: number = 0;
+      const countedPos = new Proxy(FLOOR.positions, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++posReads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const made = AutoMovieGeometrySurfaceMarks.prepare({
+        ...FLOOR,
+        positions: countedPos,
+        seconds: [0, 1, 2],
+        greatest: 0.015,
+        keeps: 0.5,
+        presses: [{ solid: press, places: [at(0.5, 0.2), at(0.5, y), at(0.5, 0.2)] }],
+      });
+      assert.ok(made.success);
+      const readsAfterPrepare: number = posReads;
+      assert.ok(readsAfterPrepare > 0);
+      const d0 = made.value.read(-1);
+      const d1 = made.value.read(1);
+      const d2 = made.value.read(5);
+      // Repeated read probes never reread input mesh coordinates and clamp to [0, greatest].
+      assert.equal(posReads, readsAfterPrepare);
+      assert.ok(d1.every((v) => v >= 0 && v <= 0.015 + 1e-6));
+      assert.deepEqual(d0, made.value.read(0));
+      assert.deepEqual(d2, made.value.read(2));
+      return { moved: made.value.moved, d1, d2 };
+    };
+    const base = run(-0.02);
+    const edited = run(-0.005);
+    assert.notDeepEqual(edited.d1, base.d1);
+    assert.deepEqual(run(-0.02), base);
   });
 });

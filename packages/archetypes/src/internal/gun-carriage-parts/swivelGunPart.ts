@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { CANNON_PIECES_DRESS } from "../firearm-geometry/CANNON_PIECES_DRESS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -18,7 +18,7 @@ import { castTube } from "./castTube";
 
 type Measure = IObjectPart.Measure;
 
-const { less, times } = MEASURE;
+const { less, times, plus } = MEASURE;
 
 /** Density of gun bronze, kilograms per cubic metre. */
 const BRONZE: number = 8800;
@@ -37,18 +37,18 @@ export function swivelGunPart(
   const iron = { matter: "iron", color: colors.iron, on: "traverse" } as const;
   const bronze = { matter: "iron", kgPerM3: BRONZE, color: colors.tube } as const;
 
-  const axis: number = swivel.pin + swivel.arm;
+  const axis: Measure = plus(swivel.pin, swivel.arm);
   const tube = castTube(
     build,
-    { length: size.length, bore: size.bore, middle: [0, axis, 0], laid: 0, on: "elevation" },
+    { length: size.length, bore: size.bore, middle: [0, axis, 0], on: "elevation" },
     bronze,
   );
   const arm: Measure = times(radii.arm, tube.outer);
   const tiller: Measure = times(radii.tiller, tube.outer);
   const held: IObjectPart.Point = [0, axis, times(-0.5, MEASURE.plus(size.length, swivel.tiller))];
   // From inside the tube's wall, at its thinnest, to the arm's end.
-  const seat: Measure = times(0.25 * (1 + build.tube * build.muzzle), size.bore);
-  const reach: Measure = less(0.5 * swivel.spread, seat);
+  const seat: Measure = times(times(0.25, plus(1, times(build.tube, build.muzzle))), size.bore);
+  const reach: Measure = less(times(0.5, swivel.spread), seat);
   const sides = [
     ["left", 1],
     ["right", -1],
@@ -59,13 +59,13 @@ export function swivelGunPart(
       {
         pin: rodPiece(times(radii.pin, tube.outer), swivel.pin, {
           ...iron,
-          at: [0, 0.5 * swivel.pin, 0],
+          at: [0, times(0.5, swivel.pin), 0],
         }),
         ...Object.fromEntries(
           sides.flatMap(([name, side]): readonly (readonly [string, IObjectPart.IPiece])[] => [
             [
               `yoke-${name}`,
-              rodBetween(arm, [0, swivel.pin, 0], [0.5 * side * swivel.spread, axis, 0], iron),
+              rodBetween(arm, [0, swivel.pin, 0], [times(times(0.5, side), swivel.spread), axis, 0], iron),
             ],
             [
               `trunnion-${name}`,
@@ -96,7 +96,7 @@ export function swivelGunPart(
         on: "traverse",
         at: [0, axis, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_X,
-        range: [-swivel.tilt, swivel.tilt],
+        range: [times(-1, swivel.tilt), swivel.tilt],
       },
     },
     sites: {

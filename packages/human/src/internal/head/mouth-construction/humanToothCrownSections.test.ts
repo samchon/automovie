@@ -13,6 +13,51 @@ import { humanMouthCrownLingualBounds } from "./humanMouthCrownLingualBounds";
 import { humanToothCrownSections } from "./humanToothCrownSections";
 import { readHumanCrownSketch } from "./readHumanCrownSketch";
 
+test.each([2, 4])("uses one placement per crown for %i separate teeth", (count) => {
+  let reads = 0;
+  for (let i = 0; i < count; ++i) {
+    const tooth: IAutoMovieHumanToothPlacement = {
+      name: "lower.right.firstMolar", jaw: "lower", side: "right",
+      crown: { name: "firstMolar", kind: "molar", width: 10, depth: 8, height: 8, neck: 10 },
+      neck: [i, 0, 20], axis: [0, 1, 0], along: [-1, 0, 0], out: [0, 0, 1],
+    };
+    const { rows, tip, at } = humanToothCrownSections({
+      ...tooth,
+      get neck(): AutoMovieVector3Tuple {
+        ++reads;
+        return tooth.neck;
+      },
+    });
+    assert.deepEqual(tip, [i, 8, 20]);
+    for (const { above, outline } of rows)
+      for (const [x, y] of outline)
+        assert.deepEqual(at(above, [x, y]), [i + x, above, 20 + y]);
+  }
+  assert.equal(reads, count);
+});
+
+test.each([2, 4])("reads eight points once per sketch over %i changes and undo", (count) => {
+  const points: AutoMovieVector2Tuple[] = Array.from({ length: 8 }, (_, i) => [i * i, 8 - i]);
+  let reads = 0;
+  const measured = new Proxy(points, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const original = readHumanCrownSketch(points);
+  for (let i = 0; i < count; ++i) {
+    points[3]![0] = i % 2 === 0 ? -5 : 9;
+    const curve = readHumanCrownSketch(measured);
+    assert.deepEqual(curve, i % 2 === 0 ? readHumanCrownSketch(points) : original);
+    points.forEach(([x, y], k) => {
+      const [a, b] = curve[8 * k]!;
+      assert.ok(AutoMovieGeometryMath.hypot(a - x, b - y) < 1e-12);
+    });
+  }
+  assert.equal(reads, 8 * count);
+});
+
 test("a sketch passes through its points and reads a circle's points as a circle", (): void => {
   const points: AutoMovieVector2Tuple[] = Array.from({ length: 8 }, (_, k): AutoMovieVector2Tuple =>
     [3 * AutoMovieGeometryMath.cos((k * Math.PI) / 4), 3 * AutoMovieGeometryMath.sin((k * Math.PI) / 4)]);

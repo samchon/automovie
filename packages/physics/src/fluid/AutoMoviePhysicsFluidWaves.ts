@@ -1,5 +1,6 @@
 import type { IAutoMovieGeometryKernelError } from "@automovie/geometry";
 import type {
+  IAutoMovieEnvironmentWater,
   IAutoMovieFluidWavesGerstner,
   IAutoMovieFluidWavesSea,
   IAutoMovieMotionGround,
@@ -49,6 +50,51 @@ export namespace AutoMoviePhysicsFluidWaves {
     ) => void;
   }
 
+  /** One prepared wave, whose height is `amplitude * cos(kx * x + kz * z + phase - omega * t)`. */
+  export interface IMode {
+    /** Wavenumber along X, radians per metre. */
+    kx: number;
+
+    /** Wavenumber along Z, radians per metre. */
+    kz: number;
+
+    /** Angular frequency, radians per second. */
+    omega: number;
+
+    /** Phase, radians. */
+    phase: number;
+
+    /** Height of the crest above rest, metres. */
+    amplitude: number;
+  }
+
+  /** The waves of a surface and what bounds its height between two places. */
+  export interface ISpectrum {
+    /** Whether a wave also moves the water sideways, so that the height is no plain sum of cosines. */
+    displaced: boolean;
+
+    /**
+     * Upper bound of the rise per horizontal metre at every place and second,
+     * or `Infinity` where none can be certified.
+     */
+    slope: number;
+
+    /** Greatest error of a height that a reader gives, metres. */
+    error: number;
+
+    /**
+     * Greatest horizontal distance between the place that is asked and the one at which a reader of the surface
+     * finds the water, metres. It is 0 where no wave moves the water sideways.
+     *
+     * The rest place that belongs to it is off by up to this distance over the least share to which the waves shrink
+     * one, by which `slope` counts too.
+     */
+    residual: number;
+
+    /** The waves in the order of their statement. */
+    waves: readonly IMode[];
+  }
+
   /** A surface prepared once. */
   export interface IPrepared {
     /**
@@ -66,6 +112,21 @@ export namespace AutoMoviePhysicsFluidWaves {
      * @throws RangeError If the time phase is unrepresentable.
      */
     frame: (t: number) => (x: number, z: number) => ISample;
+
+    /**
+     * The reads of `at` for a declared path, X, Z and film second of each place
+     * in turn, in the declared order.
+     *
+     * The path is visited in the order of its seconds and places, and each
+     * inverse starts from a prediction off the previous one. A start that does
+     * not converge, or a change of more than a radian of any wave, restarts from
+     * zero offset. Each sample meets the same residual target as `at` and may
+     * differ from it within that target; the order of the path changes no sample.
+     *
+     * @throws RangeError If the path is not three numbers for each place, or a
+     *   read would throw for `at`.
+     */
+    series: (path: ArrayLike<number>) => ISample[];
 
     /**
      * World position of the particle whose rest coordinates are `x`, `z`.
@@ -94,6 +155,13 @@ export namespace AutoMoviePhysicsFluidWaves {
      *   normal, or an inverse that cannot meet its target.
      */
     ground: (t: number) => IAutoMovieMotionGround;
+
+    /**
+     * List the prepared waves with what bounds the surface between two read places.
+     *
+     * Each call makes a new list, so a caller asks once and keeps it.
+     */
+    spectrum: () => ISpectrum;
 
     /** Sum of the wave amplitudes, an upper bound in metres above rest. */
     crest: number;
@@ -143,7 +211,38 @@ export namespace AutoMoviePhysicsFluidWaves {
       ? result
       : {
           success: false,
-          value: prepareWaveSum(sea.level, 0, 0, 0, []),
+          value: prepareWaveSum(sea.level, 0, 0, 0, null),
+          errors: [describeKernelRefusal(result)],
+        };
+  }
+
+  /**
+   * Prepare the surface of a declared environment water body (`#8829`).
+   *
+   * When `water.waves` is absent, returns a still horizontal surface at `water.height`.
+   * When `water.waves` is present, its wave law runs about `water.height + water.waves.level`
+   * in the water's local frame, falling back to the still surface at `water.height` if refused.
+   */
+  export function prepareWater(
+    water: IAutoMovieEnvironmentWater,
+    gravity: number,
+  ): IAutoMovieResult<IPrepared, IAutoMovieGeometryKernelError<RefusalKind>> {
+    if (water.waves === undefined) {
+      return {
+        success: true,
+        value: prepareWaveSum(water.height, 0, 0, 0, null),
+      };
+    }
+    const sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea = {
+      ...water.waves,
+      level: water.height + water.waves.level,
+    };
+    const result = prepareFluidWaves(sea, gravity);
+    return result.success
+      ? result
+      : {
+          success: false,
+          value: prepareWaveSum(water.height, 0, 0, 0, null),
           errors: [describeKernelRefusal(result)],
         };
   }

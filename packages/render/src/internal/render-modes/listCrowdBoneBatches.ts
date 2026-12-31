@@ -94,7 +94,7 @@ export function listCrowdBoneBatches(
         mesh.getMatrixAt(member, instMatrix);
         const e: number[] = instMatrix.elements;
         // Removed members are hidden with zero scale.
-        if (e[0]! * e[0]! + e[1]! * e[1]! + e[2]! * e[2]! === 0) continue;
+        if (e[0]! * e[0]! + e[1]! * e[1]! + e[2]! * (e[2]!) === 0) continue;
         const radius: number = AutoMovieGeometryMath.hypot(e[12]!, e[14]!);
         const phase: number =
           phaseAttr === undefined ? 0 : phaseAttr.getX(member);

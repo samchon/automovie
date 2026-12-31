@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat as Boat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import type { IBoatForm } from "../../watercraft-geometry/IBoatForm";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -9,6 +9,7 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { barSolid } from "../mechanism/barSolid";
 import { boxSolid } from "../mechanism/boxSolid";
+import { memberGroup } from "../mechanism/memberGroup";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
@@ -33,8 +34,9 @@ import { slabAlong } from "./slabAlong";
 export function declareBoatHullPart(
   { stern: end, rowing }: IBoatForm,
   seats: readonly IBoatSeat[],
-  size: Readonly<Record<Boat.PartDimension, PartMeasure>>,
-  drawings: Boat.IPartParams["drawings"],
+  size: Readonly<Record<AutoMovieArchetypeBoat.PartDimension, PartMeasure>>,
+  drawings: AutoMovieArchetypeBoat.IPartParams["drawings"],
+  count: number,
 ): IAutoMoviePartAssembly {
   const { beam, length, depth, post, plank, rail, ledge, bottomBoard, floorBoard } = size;
   const sharp: boolean = end === "sharp";
@@ -133,11 +135,13 @@ export function declareBoatHullPart(
       ? edgeContact(ledge, [0, tip, plus(aft, times(0.5, ledge))], facing("+y", "+z"))
       : edgeContact(breadth, [0, tip, aft], facing("+y")),
   };
+  const boards: Record<string, IPartSolid> = {};
+  const contacts: Record<string, IPartContact> = {};
   for (const { name, edge, faces } of seats) {
     const back: PartMeasure = plus(edge, times(faces === "bow" ? -1 : 1, size.thwartDepth));
     // The narrower of its two edges is what the sides leave of it.
     const width: PartMeasure = times(2, least(room(edge), room(back)));
-    solids[name] = slabAlong(
+    boards[name] = slabAlong(
       "pine",
       [edge, back].map((z) => ({
         z,
@@ -145,14 +149,25 @@ export function declareBoatHullPart(
         y: [minus(seat, size.seatBoard), seat],
       })),
     );
-    sites[name] = seatContact(
+    contacts[name] = seatContact(
       [width, size.thwartDepth],
       [0, seat, edge],
       faces === "bow" ? undefined : facing("+y", "-x"),
     );
   }
+  if (rowing !== "sweeps") {
+    Object.assign(solids, boards);
+    Object.assign(sites, contacts);
+  }
   return declareMechanismPart({
     members: { body: { solids, sites } },
+    ...(rowing === "sweeps" && {
+      groups: [{
+        index: "bench",
+        count: { name: "thwarts", value: count, least: 1, reason: "A crew with sweeps sits on a thwart." },
+        each: memberGroup({ members: { body: { solids: boards, sites: contacts } } }),
+      }],
+    }),
     totalKg: size.mass,
     drawings,
   });

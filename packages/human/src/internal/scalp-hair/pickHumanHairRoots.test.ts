@@ -60,6 +60,40 @@ test("a budget for every follicle draws them all as they are", (): void => {
   assert.equal(new Set(picked.keys).size, COUNT);
 });
 
+test("read the bounds and cells once and keep Morton ties in planting order", (): void => {
+  for (const count of [256, 512]) {
+    const positions: Float64Array = new Float64Array(3 * count);
+    // The eight corners of the cube have Morton order x, y, z, low bit first.
+    // Reverse their planting order and repeat each corner many times.
+    for (let i: number = 0; i < count; ++i)
+      for (let axis: number = 0; axis < 3; ++axis)
+        positions[3 * i + axis] = (7 - i % 8) >> axis & 1;
+    const planted: IHumanHairRoots = { ...roots, count, positions };
+    let reads: number = 0;
+    const observed: Float64Array = new Proxy(positions, {
+      get(target, key): unknown {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    for (const budget of [1, count / 4, count]) {
+      reads = 0;
+      const picked: IHumanPickedHairRoots = pickHumanHairRoots(
+        { ...planted, positions: observed }, budget,
+      );
+      assert.ok(reads <= 2 * positions.length + 3 * budget);
+      const score = (root: number): number => {
+        const rank: number = (7 - root % 8) * (count / 8) + Math.floor(root / 8);
+        return (rank + 0.5) * ((3 - Math.sqrt(5)) / 2) % 1;
+      };
+      const expected: Uint32Array = roots.keys.slice(0, count)
+        .sort((a, b): number => score(a) - score(b)).slice(0, budget);
+      assert.deepEqual(picked.keys, expected);
+      assert.deepEqual(picked, pickHumanHairRoots(planted, budget, () => 0));
+    }
+  }
+});
+
 test("a budget under what shows still stands for all of the hair", (): void => {
   // Every follicle asks for half a chance, 20,000 hairs in all, and 5,000 are drawn.
   const picked: IHumanPickedHairRoots = pickHumanHairRoots(roots, 5_000, (): number => 0.5);

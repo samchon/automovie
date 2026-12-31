@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
+import type { AutoMovieArchetypeClipboard } from "../models/props/equipment/AutoMovieArchetypeClipboard";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -70,7 +70,7 @@ export function declareClipboardClip(color: string): Required<
         parent: {
           part: "board",
           align: far,
-          offset: { x: scaled<Dimension>(0.5 * side, width), z: tail },
+          offset: { x: scaled<Dimension>(scaled<never>(0.5, side), width), z: tail },
         },
         child: {
           part: side === 1 ? "cheekLeft" : "cheekRight",

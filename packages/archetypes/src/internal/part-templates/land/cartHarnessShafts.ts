@@ -7,9 +7,9 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { barSolid } from "../mechanism/barSolid";
 import { facing } from "../mechanism/facing";
-import { gripContact } from "../mechanism/gripContact";
 import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
+import { slopingGrip } from "../mechanism/slopingGrip";
 import { pointContact } from "../mechanism/pointContact";
 import { sidePairs } from "../mechanism/sidePairs";
 import { times } from "../mechanism/times";
@@ -45,23 +45,13 @@ export function cartHarnessShafts(
   const wood = { ...BY_VOLUME, color: paint.wood };
   const animal = difference<CartName>(withersAhead, CART_SIZE.buttockAhead);
   const couplingZ: PartMeasure = plus(minus(tip, withersAhead), CART_SIZE.tugAhead);
-  const reinHalf: PartMeasure = times(0.5, {
-    function: "atan",
-    of: {
-      operator: "/",
-      left: minus(CART_SIZE.terretHeight, CART_SIZE.lineGripHeight),
-      right: minus(couplingZ, CART_SIZE.lineGripAhead),
-    },
-  });
-  const reinSin: PartMeasure = times(-Math.SQRT1_2, { function: "sin", of: reinHalf });
-  const reinCos: PartMeasure = times(Math.SQRT1_2, { function: "cos", of: reinHalf });
-  const reinTurn = [reinSin, times(-1, reinCos), times(-1, reinSin), reinCos] as const;
   const line = (sign: 1 | -1) =>
-    gripContact(
+    slopingGrip(
       HAND,
-      0.5 * CART_READINGS.line,
+      times(0.5, CART_READINGS.line),
       [times(sign, CART_SIZE.terretX), CART_SIZE.lineGripHeight, CART_SIZE.lineGripAhead],
-      reinTurn,
+      minus(CART_SIZE.terretHeight, CART_SIZE.lineGripHeight),
+      minus(couplingZ, CART_SIZE.lineGripAhead),
     );
   return {
     solids: {

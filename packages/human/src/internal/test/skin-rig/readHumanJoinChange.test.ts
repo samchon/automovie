@@ -1,7 +1,9 @@
+import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareHumanJoinProbe } from "./prepareHumanJoinProbe";
 import { readHumanJoinChange } from "./readHumanJoinChange";
 
 test("a vertex outside the saved neighbourhood bounds the old distance only on the same skin", (): void => {
@@ -52,4 +54,26 @@ test("a vertex outside the saved neighbourhood bounds the old distance only on t
   assert.deepEqual(known.pair, ["trunk", "leg"]);
   assert.equal(known.originalDistanceBounds, null);
   assert.equal(known.margins, null);
+});
+
+test("the cut and its reflection distinguish proximity from a point inside the other part", (): void => {
+  const sketch: AutoMovieGeometryLoftAssembly.ISketch = {
+    detail: 0.5,
+    start: [8, -4, 0], end: [8, 4, 0],
+    rows: [-2, 0, 2].map((y) => [[10, y, 0], [8, y, 2], [6, y, 0], [8, y, -2]]),
+  };
+  const right = AutoMovieGeometryLoftAssembly.reflection({ point: [0, 0, 0], normal: [1, 0, 0] });
+  const probe = prepareHumanJoinProbe({
+    type: "union", radius: 0,
+    children: [
+      { type: "part", name: "digit", sketch },
+      { type: "part", name: "digit.right", sketch, places: [right] },
+    ],
+  });
+  for (const side of [-1, 1]) {
+    const part = side < 0 ? "digit.right" : "digit";
+    assert.ok(probe(part, [8 * side, 0, 0]) < 0);
+    assert.ok(probe(part, [-8 * side, 0, 0]) > 0);
+    assert.ok(probe(part, [11 * side, 0, 0]) > 0);
+  }
 });

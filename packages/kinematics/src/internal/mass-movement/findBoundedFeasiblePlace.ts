@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySparseQuadratic as Quadratic,
+  AutoMovieGeometrySparseQuadratic,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedSystem } from "./IBoundedSystem";
@@ -27,7 +27,7 @@ import { prepareMassCsc } from "./prepareMassCsc";
  */
 export function findBoundedFeasiblePlace(
   question: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
 ):
   | { readonly type: "found"; readonly x: number; readonly z: number }
@@ -50,7 +50,7 @@ export function findBoundedFeasiblePlace(
     value[col] = col < 2 ? 1 : 0;
   }
   start[count] = count;
-  const hessian: Quadratic.IMatrix = {
+  const hessian: AutoMovieGeometrySparseQuadratic.IMatrix = {
     rows: count,
     columns: count,
     start,
@@ -66,7 +66,7 @@ export function findBoundedFeasiblePlace(
     system.entryCount,
   );
   const linear: number[] = new Array<number>(count).fill(0);
-  const result: Quadratic.IResult = Quadratic.prepare({
+  const result: AutoMovieGeometrySparseQuadratic.IResult = AutoMovieGeometrySparseQuadratic.prepare({
     hessian,
     constraints: csc.matrix,
   }).solve({
@@ -102,7 +102,7 @@ export function findBoundedFeasiblePlace(
  */
 function solvePhaseOneFeasibility(
   system: IBoundedSystem,
-  origMatrix: Quadratic.IMatrix,
+  origMatrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   length: number,
 ):
   | { readonly type: "found"; readonly x: number; readonly z: number }
@@ -203,7 +203,7 @@ function solvePhaseOneFeasibility(
     hIndex[col] = col;
   }
   hStart[totalCols] = totalCols;
-  const hessian: Quadratic.IMatrix = {
+  const hessian: AutoMovieGeometrySparseQuadratic.IMatrix = {
     rows: totalCols,
     columns: totalCols,
     start: hStart,
@@ -220,7 +220,7 @@ function solvePhaseOneFeasibility(
   );
   const linear: number[] = new Array<number>(totalCols).fill(0);
   linear[tCol] = 1;
-  const solved: Quadratic.IResult = Quadratic.prepare({
+  const solved: AutoMovieGeometrySparseQuadratic.IResult = AutoMovieGeometrySparseQuadratic.prepare({
     hessian,
     constraints: csc.matrix,
   }).solve({
@@ -340,7 +340,7 @@ function certifyFarkasEmpty(
     hIndex[col] = col;
   }
   hStart[dualCols] = dualCols;
-  const hessian: Quadratic.IMatrix = {
+  const hessian: AutoMovieGeometrySparseQuadratic.IMatrix = {
     rows: dualCols,
     columns: dualCols,
     start: hStart,
@@ -356,7 +356,7 @@ function certifyFarkasEmpty(
     pos,
   );
   const linear: number[] = new Array<number>(dualCols).fill(0);
-  const solved: Quadratic.IResult = Quadratic.prepare({
+  const solved: AutoMovieGeometrySparseQuadratic.IResult = AutoMovieGeometrySparseQuadratic.prepare({
     hessian,
     constraints: csc.matrix,
   }).solve({

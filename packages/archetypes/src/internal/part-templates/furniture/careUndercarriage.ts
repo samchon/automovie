@@ -1,8 +1,7 @@
-import type { IAutoMovieModelCoupling } from "@automovie/interface";
-
 import type { IBedInputs } from "../../bed-geometry/IBedInputs";
 import type { IPartFixture } from "../mechanism/IPartFixture";
 import type { IPartJoint } from "../mechanism/IPartJoint";
+import type { IPartMechanism } from "../mechanism/IPartMechanism";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -43,41 +42,43 @@ export function careUndercarriage(
   build: Omit<IBedInputs.ICareBuild, "mattressDensity">,
   size: Readonly<Record<"litter" | "overallLength", PartMeasure>>,
   track: PartMeasure,
-  under: number,
+  under: PartMeasure,
 ): Readonly<{
   fixed: Readonly<Record<string, IPartSolid>>;
   raised: Readonly<Record<string, IPartSolid>>;
   lift: IPartJoint;
   members: Readonly<Record<string, IPartMember>>;
   fixtures: Readonly<Record<string, IPartFixture>>;
-  couplings: readonly IAutoMovieModelCoupling[];
+  pairs: readonly (readonly [string, string])[];
+  opposed: readonly string[];
+  couplings: NonNullable<IPartMechanism["couplings"]>;
 }> {
   const { litter, overallLength } = size;
-  const radius: number = 0.5 * build.caster;
-  const underside: number = build.caster + build.casterRoom;
-  const mountHeight: number = build.casterMount * build.casterRoom;
-  const mount: number = underside - mountHeight;
-  const arm: number = 0.5 * build.casterWidth + build.casterArm;
-  const plate: number = arm + build.casterArm;
+  const radius: PartMeasure = times(0.5, build.caster);
+  const underside: PartMeasure = plus(build.caster, build.casterRoom);
+  const mountHeight: PartMeasure = times(build.casterMount, build.casterRoom);
+  const mount: PartMeasure = minus(underside, mountHeight);
+  const arm: PartMeasure = plus(times(0.5, build.casterWidth), build.casterArm);
+  const plate: PartMeasure = plus(arm, build.casterArm);
   // A wheel trails outward at rest and ends where the frame does.
   const axle: PartMeasure = minus(times(0.5, overallLength), radius);
   const pivot: PartMeasure = minus(axle, build.casterTrail);
   const place: PartMeasure = times(build.columnPlace, overallLength);
-  const side: PartMeasure = plus(track, 0.5 * build.casterWidth);
+  const side: PartMeasure = plus(track, times(0.5, build.casterWidth));
   const end: PartMeasure = plus(pivot, plate);
   const inner: PartMeasure = minus(side, build.chassis);
-  const middle: number = underside + 0.5 * build.chassis;
+  const middle: PartMeasure = plus(underside, times(0.5, build.chassis));
 
-  const stage: number = build.lowest - under - build.columnFloor;
+  const stage: PartMeasure = minus(build.lowest, under, build.columnFloor);
   const raised: PartMeasure = minus(litter, build.lowest);
   /** One stage of both columns, this share of the way of the litter up at rest. */
   const column = (index: 0 | 1 | 2): Readonly<Record<string, IPartSolid>> => {
-    const outer: number = build.column - index * (build.columnWall + build.columnPlay);
-    const foot: PartMeasure = plus(build.columnFloor, times(0.5 * index, raised));
+    const outer: PartMeasure = minus(build.column, times(index, plus(build.columnWall, build.columnPlay)));
+    const foot: PartMeasure = plus(build.columnFloor, times(0.5, times(index, raised)));
     return {
       column: tubeSolid(
         "steel",
-        [outer, index === 2 ? 0 : outer - build.columnWall],
+        [outer, index === 2 ? 0 : minus(outer, build.columnWall)],
         stage,
         [0, 0, 0],
         {
@@ -147,8 +148,8 @@ export function careUndercarriage(
       ...column(0),
       beam: boxSolid("steel", [build.chassis, build.chassis, times(2, end)], [0, 0, 0], {
         copies: {
-          left: [minus(side, 0.5 * build.chassis), middle, 0],
-          right: [minus(0.5 * build.chassis, side), middle, 0],
+          left: [minus(side, times(0.5, build.chassis)), middle, 0],
+          right: [minus(times(0.5, build.chassis), side), middle, 0],
         },
         ...heft(8),
       }),
@@ -160,13 +161,13 @@ export function careUndercarriage(
             const [low, high]: readonly [PartMeasure, PartMeasure] =
               hand === "Left"
                 ? [build.column, inner]
-                : [times(-1, inner), -build.column];
+                : [times(-1, inner), times(-1, build.column)];
             return [
               `arm${at}${hand}`,
               blockSolid(
                 "steel",
-                [low, underside, minus(z, 0.5 * build.chassis)],
-                [high, underside + build.chassis, plus(z, 0.5 * build.chassis)],
+                [low, underside, minus(z, times(0.5, build.chassis))],
+                [high, plus(underside, build.chassis), plus(z, times(0.5, build.chassis))],
                 heft(1.5),
               ),
             ];
@@ -178,6 +179,13 @@ export function careUndercarriage(
     lift: upward(down, up),
     members,
     fixtures,
+    pairs: [
+      ["caster1Swivel", "caster2Swivel"],
+      ["caster3Swivel", "caster4Swivel"],
+      ["caster1Roll", "caster2Roll"],
+      ["caster3Roll", "caster4Roll"],
+    ],
+    opposed: CASTERS.map(([key]) => `caster${key}Swivel`),
     couplings: [
       following("liftStage", "lift", 0.5),
       ...CASTERS.flatMap(([key]) => [

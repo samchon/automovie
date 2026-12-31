@@ -103,6 +103,16 @@ describe("inspectProductionCheckCapture", () => {
     return (await inspectProductionCheckCapture(check, record, root)).state;
   }
 
+  test.each([2, 4])("reads the capture rows once for each of %i independent checks", async (count) => {
+    await withStills(async (root, recorded) => {
+      let reads = 0;
+      const counted = { ...recorded, get rows() { ++reads; return recorded.rows; } };
+      for (let i = 0; i < count; ++i)
+        assert.equal(await state(i % 2 ? interval : still, counted, root), "passed");
+      assert.equal(reads, count);
+    });
+  });
+
   test("passes stills only with their retained bytes, under their own names beside the record", async () => {
     await withStills(async (root: string, record: IRecord): Promise<void> => {
       assert.deepEqual(await inspectProductionCheckCapture(interval, record, root), {
@@ -135,6 +145,9 @@ describe("inspectProductionCheckCapture", () => {
       await fs.writeFile(onePath, await AutoMovieRenderPicture.encodeRasterPng({ ...picture, pixels: replacement }));
       states.push(await state(interval, record, root));
       await fs.rm(onePath);
+      states.push(await state(interval, record, root));
+      // A folder under the name of a still is no still, and no failure to report.
+      await fs.mkdir(onePath);
       states.push(await state(interval, record, root));
       assert.deepEqual(states, states.map((): string => "unobserved"));
     });

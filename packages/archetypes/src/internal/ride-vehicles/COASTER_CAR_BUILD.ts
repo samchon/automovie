@@ -1,7 +1,7 @@
-import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import type { AutoMovieArchetypeCoasterCar } from "../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 
 /** The build of a coaster car. The sizes are estimates that an author can state over. */
-export const COASTER_CAR_BUILD: Readonly<AutoMovieArchetypeEnvironmentRide.ICarBuild> = {
+export const COASTER_CAR_BUILD: Readonly<AutoMovieArchetypeCoasterCar.ICarBuild> = {
   floor: 0.11,
   panel: 0.05,
   back: 0.13,

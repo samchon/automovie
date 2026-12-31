@@ -1,8 +1,11 @@
 import type {
   AutoMovieCompilerSide,
   AutoMovieFilmFindingKind,
+  IAutoMovieAssetLedger,
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRequest,
   IAutoMovieFilmCutMeasure,
   IAutoMovieFilmFiller,
   IAutoMovieFilmStack,
@@ -11,6 +14,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { IBoundEdit } from "../binding/IBoundEdit";
@@ -28,13 +32,19 @@ import { activeLayers } from "../edit-clock/activeLayers";
 import { activeSpans } from "../edit-clock/activeSpans";
 import { addTime } from "../edit-clock/addTime";
 import { displayTime } from "../edit-clock/displayTime";
+import { exactSeconds } from "../edit-clock/exactSeconds";
 import { frameTime } from "../edit-clock/frameTime";
 import { localTime } from "../edit-clock/localTime";
+import { orderTime } from "../edit-clock/orderTime";
+import { outputTime } from "../edit-clock/outputTime";
 import { pictureIdentity } from "../edit-clock/pictureIdentity";
+import { scheduleEdit } from "../edit-clock/scheduleEdit";
 import { spanAt } from "../edit-clock/spanAt";
 import { spanSegments } from "../edit-clock/spanSegments";
+import type { IStages } from "../staged/IStages";
 import type { IShotReader } from "./IShotReader";
 import { editInstant } from "./editInstant";
+import { prepareFrameDependencies } from "./prepareFrameDependencies";
 import { productionSound } from "./productionSound";
 import { projectInterval } from "./projectInterval";
 import { publishView } from "./publishView";
@@ -48,6 +58,31 @@ type IRead<View> = (
   found: IFindings,
   span: ISpan,
 ) => View | null;
+
+/** The number of each body of a motion by its id, listed once per motion. */
+const BODY_NUMBERS: WeakMap<object, ReadonlyMap<string, number>> =
+  new WeakMap();
+
+/** The numbers of the named bodies of a motion; an id of no body is left out. */
+function bodyNumbers(
+  motion: { readonly bodies: readonly { readonly id: string }[] },
+  ids: readonly string[],
+): ReadonlySet<number> {
+  let numbers: ReadonlyMap<string, number> | undefined =
+    BODY_NUMBERS.get(motion);
+  if (numbers === undefined) {
+    numbers = new Map(
+      motion.bodies.map(({ id }, number): [string, number] => [id, number]),
+    );
+    BODY_NUMBERS.set(motion, numbers);
+  }
+  const chosen: Set<number> = new Set();
+  for (const id of ids) {
+    const number: number | undefined = numbers.get(id);
+    if (number !== undefined) chosen.add(number);
+  }
+  return chosen;
+}
 
 const clock: IRead<IAutoMovieProductionReader.IClock> = (
   reader,
@@ -84,20 +119,90 @@ interface IShutter extends IAutoMovieProductionReader.ILayerClock {
   readonly side: AutoMovieCompilerSide | undefined;
 }
 
+/** The schedule contains only records and arrays built by the edit clock. */
+function freezeSchedule(value: unknown): void {
+  const pending: unknown[] = [value];
+  while (pending.length) {
+    const row = pending.pop();
+    if (!row || typeof row !== "object") continue;
+    Object.freeze(row);
+    for (const child of Array.isArray(row) ? row : Object.values(row))
+      if (child && typeof child === "object") pending.push(child);
+  }
+}
+
 export class ProductionReader implements IAutoMovieProductionReader {
+  readonly #work: IAutoMovieCompilerRequest["work"];
+  private readonly preparation: IFindings;
   private mix: IAutoMovieMixFilmSound.IEventPreparation | undefined;
+  private cachedSchedule: ReturnType<typeof scheduleEdit> | undefined;
   private readonly indices: Map<string, number> = new Map();
   public readonly type = "production";
   public readonly sequenceId: string;
   public readonly rate: IAutoMovieProductionFrameRate;
   public readonly duration: number;
+  public readonly ledger?: IAutoMovieAssetLedger;
+  public readonly textures?: NonNullable<IAutoMovieProductionReader["textures"]>;
 
   public get layout(): IAutoMovieProductionReader["layout"] {
     return structuredClone(this.bound.edit.display);
   }
 
+  public get preparationFindings(): IFindings {
+    return this.preparation.errors.length || this.preparation.warnings.length
+      ? structuredClone(this.preparation)
+      : { errors: [], warnings: [] };
+  }
+
+  public readSchedule(): ReturnType<IAutoMovieCompilerFilm["schedule"]> {
+    const found: IFindings = this.preparationFindings;
+    const value = gather(found, this.scheduleSnapshot());
+    return publish<IAutoMovieCompilerFilm.ISchedule>(conclude(value, found));
+  }
+
+  public readEvents(): ReturnType<IAutoMovieCompilerFilm["events"]> {
+    return publish<readonly IAutoMovieCompilerFilm.IEvent[]>(
+      conclude(structuredClone(this.events), this.preparationFindings),
+    );
+  }
+
+  public scheduleSnapshot(): ReturnType<typeof scheduleEdit> {
+    if (this.cachedSchedule === undefined) {
+      const base = scheduleEdit(this.bound.edit);
+      if (base.success && base.value !== null) {
+        const frameDependencies = prepareFrameDependencies({
+          bound: this.bound,
+          schedule: base.value,
+          plays: this.plays,
+          events: this.events,
+          ...(this.playDependencies === undefined
+            ? {}
+            : { playDependencies: this.playDependencies }),
+        });
+        this.cachedSchedule = {
+          ...base,
+          value: {
+            ...base.value,
+            frameDependencies,
+          },
+        };
+      } else {
+        this.cachedSchedule = base;
+      }
+      freezeSchedule(this.cachedSchedule);
+    }
+    return this.cachedSchedule;
+  }
+
+  /** Use the trial active when a mix starts, even if the reader predates it. */
+  public static soundWork(production?: IAutoMovieProductionReader): IAutoMovieWorkObserver | undefined {
+    return production && #work in production
+      ? production.#work?.()
+      : undefined;
+  }
+
   public sound(): IAutoMovieMixFilmSound.IEventPreparation {
-    this.mix ??= productionSound(this);
+    this.mix ??= productionSound(this, ProductionReader.soundWork(this));
     return structuredClone(this.mix);
   }
 
@@ -107,15 +212,28 @@ export class ProductionReader implements IAutoMovieProductionReader {
     public readonly events: readonly IAutoMovieCompilerFilm.IEvent[],
     public readonly continuity: readonly IAutoMovieProductionReader.IContinuity[] = [],
     public readonly cuts: readonly IAutoMovieFilmCutMeasure[] = [],
+    preparationFindings: IFindings = { errors: [], warnings: [] },
+    public readonly stages?: IStages,
+    public readonly playDependencies?: ReadonlyMap<
+      string,
+      readonly IAutoMovieCompilerDependency[]
+    >,
+    textures?: IAutoMovieProductionReader["textures"],
+    work?: IAutoMovieCompilerRequest["work"],
   ) {
+    this.#work = work;
+    if (textures) this.textures = textures;
+    this.preparation = structuredClone(preparationFindings);
     this.sequenceId = bound.edit.display.id;
     for (
       const [i, span] of
       [...bound.edit.spans, ...bound.edit.layers].entries()
     )
       this.indices.set(span.entry.entryId, i);
-    this.rate = { ...bound.edit.display.rate };
+    this.rate = Object.freeze({ ...bound.edit.display.rate });
     this.duration = bound.edit.display.duration;
+    if (bound.sequence.ledger)
+      this.ledger = structuredClone(bound.sequence.ledger) as IAutoMovieAssetLedger;
   }
 
   public entryIndex(entryId: string): number | undefined {
@@ -257,6 +375,28 @@ export class ProductionReader implements IAutoMovieProductionReader {
     return { success: true, value: { filmSecond, shotSecond } };
   }
 
+  /** Invert a screen's shot time before the shutter can clamp it to a cut. */
+  public screenClock(entryId: string, source: number): number | null {
+    const index = this.entryIndex(entryId);
+    const span = index === undefined ? undefined : spanAt(this.bound.edit, index);
+    if (!span?.entry.play || !this.plays.has(entryId)) return null;
+    const first = localTime(span, span.activeStart);
+    const last = localTime(span, span.activeEnd);
+    // A held screen can show the closing left limit. Recover the published
+    // ratios at both cuts instead of inverting their rounded display times.
+    const time = source === displayTime(first) ? span.activeStart
+      : source === displayTime(last) ? span.activeEnd
+      : outputTime(span, exactSeconds(source));
+    if (orderTime(time, span.activeStart) < 0n || orderTime(time, span.activeEnd) > 0n)
+      return null;
+    const second = displayTime(time);
+    if ((second === span.entry.activeEnd && orderTime(time, span.activeEnd) !== 0n) ||
+        (second === span.entry.activeStart && orderTime(time, span.activeStart) !== 0n))
+      return null;
+    const placed = this.layerClock(entryId, second);
+    return placed.success && placed.value.shotSecond === source ? second : null;
+  }
+
   public layerCamera(
     entryId: string,
     second: number,
@@ -283,6 +423,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
   public layerStaged(
     entryId: string,
     second: number,
+    bodies?: readonly string[],
   ): ReturnType<IAutoMovieProductionReader["layerStaged"]> {
     const at: IFilmResult<IShutter> = this.shutter(entryId, second);
     if (!at.success) return at;
@@ -293,7 +434,12 @@ export class ProductionReader implements IAutoMovieProductionReader {
         "The staging of this play has no pose there.", "Select a time inside the staging.");
     return {
       success: true,
-      value: { motion, sample: staged.read(filmSecond, side) },
+      value: {
+        motion,
+        sample: bodies === undefined
+          ? staged.read(filmSecond, side)
+          : staged.read(filmSecond, side, false, bodyNumbers(motion, bodies)),
+      },
     };
   }
 
@@ -369,6 +515,8 @@ export class ProductionReader implements IAutoMovieProductionReader {
     show: IRead<View>,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<IAutoMovieProductionReader.IFrame<View>> {
+    const work = this.#work?.();
+    work?.debit("operations");
     const active: ISpan[] = activeSpans(this.bound.edit, time, side === "left");
     const productionSecond: number = displayTime(time);
     const first: ISpan = active[0]!;
@@ -385,12 +533,14 @@ export class ProductionReader implements IAutoMovieProductionReader {
     );
     const found: IFindings = { errors: [], warnings: [] };
     const shares: IAutoMovieFilmStack.IShare<View>[] = [];
-    for (const [i, span] of [...active, ...over].entries()) {
+    for (let i = 0; i < active.length + over.length; ++i) {
+      const span = i < active.length ? active[i]! : over[i - active.length]!;
+      work?.debit("dependencies");
       const { entryId, play } = span.entry;
       if (!play) continue;
-      const local: IRatio = localTime(span, time);
       const reader: IShotReader | undefined = this.plays.get(entryId);
       if (!reader) continue;
+      const local: IRatio = localTime(span, time);
       const view: View | null = show(
         reader,
         displayTime(addTime(span.origin, local)),
@@ -399,11 +549,12 @@ export class ProductionReader implements IAutoMovieProductionReader {
         found,
         span,
       );
+      const viewport = windows[i];
       if (view)
         shares.push({
           layer: { type: "play", entryId, view },
           weight: weights[i]!,
-          ...(windows[i] && { window: windows[i] }),
+          ...(viewport && { window: viewport }),
         });
     }
     const { entry } = first;

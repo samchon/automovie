@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
+import type { AutoMovieArchetypeStilt } from "../models/gym/AutoMovieArchetypeStilt";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { BALANCE_COLORS } from "../balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../balance-apparatus/BALANCE_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -34,12 +34,12 @@ export function declareStiltPart({
   ...input
 }: AutoMovieArchetypeStilt.IPartParams = {}): IAutoMoviePartAssembly {
   const colors = { ...BALANCE_COLORS.stilt, ...input.colors };
-  const radius: Measure = M.times(0.5, poleDiameter);
-  const half: Measure = M.times(0.5, width);
+  const radius: Measure = MEASURE.times(0.5, poleDiameter);
+  const half: Measure = MEASURE.times(0.5, width);
   const dress = (piece: string) => dressOf(BALANCE_DRESSES.stilt, piece);
   const solids: Record<string, IStandingBodies.Solid> = {
     pole: {
-      shape: roundRod(M.less(height, platform), radius),
+      shape: roundRod(MEASURE.less(height, platform), radius),
       material,
       color: colors.pole,
       weight: { type: "allocated" },
@@ -47,7 +47,7 @@ export function declareStiltPart({
     },
     platform: {
       shape: { type: "box", width, height: platform, depth: length },
-      at: [0, M.less(height, M.times(0.5, platform)), 0],
+      at: [0, MEASURE.less(height, MEASURE.times(0.5, platform)), 0],
       material,
       color: colors.platform,
       weight: { type: "allocated" },
@@ -69,8 +69,8 @@ export function declareStiltPart({
         type: "extrusion",
         depth: broad,
         outer: [
-          { center: { x: 0, y: 0 }, radii: { x: half, y: M.plus(rise, thickness) }, from: 0, to: 180 },
-          { center: { x: 0, y: 0 }, radii: { x: M.less(half, thickness), y: rise }, from: 180, to: 0 },
+          { center: { x: 0, y: 0 }, radii: { x: half, y: MEASURE.plus(rise, thickness) }, from: 0, to: 180 },
+          { center: { x: 0, y: 0 }, radii: { x: MEASURE.less(half, thickness), y: rise }, from: 180, to: 0 },
         ],
       },
       at: [0, height, 0],
@@ -89,16 +89,16 @@ export function declareStiltPart({
       // An estimate.
       opening = 100,
     } = brace;
-    const inner: Measure = M.times(0.5, cuff);
-    const calf: Measure = M.plus(height, up);
+    const inner: Measure = MEASURE.times(0.5, cuff);
+    const calf: Measure = MEASURE.plus(height, up);
     // Half the gap, which lies in front, a quarter turn from `+X`.
-    const gap: Measure = M.times(0.5, opening);
+    const gap: Measure = MEASURE.times(0.5, opening);
     solids["brace"] = {
       // It ends in the wall of the cuff, on the outer side.
       ...strutBetween(
-        [half, M.less(height, M.times(0.5, platform)), 0],
-        [M.plus(inner, M.times(0.5, wall)), calf, 0],
-        M.times(0.5, diameter),
+        [half, MEASURE.less(height, MEASURE.times(0.5, platform)), 0],
+        [MEASURE.plus(inner, MEASURE.times(0.5, wall)), calf, 0],
+        MEASURE.times(0.5, diameter),
       ),
       material: "aluminium",
       color: colors.brace,
@@ -108,10 +108,10 @@ export function declareStiltPart({
     solids["cuff"] = {
       shape: {
         type: "tube",
-        arc: { from: M.plus(90, gap), to: M.less(450, gap) },
+        arc: { from: MEASURE.plus(90, gap), to: MEASURE.less(450, gap) },
         stations: [-0.5, 0.5].map((share) => ({
-          y: M.times(share, cuffHeight),
-          outer: M.plus(inner, wall),
+          y: MEASURE.times(share, cuffHeight),
+          outer: MEASURE.plus(inner, wall),
           inner,
         })),
       },

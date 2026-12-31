@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryIllinois,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -13,6 +14,7 @@ import { leanHumanNeckTape } from "../../measure-landmarks/leanHumanNeckTape";
 import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
 import type { IHumanChinFloor } from "../face/IHumanChinFloor";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
+import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -21,6 +23,7 @@ import type { IHumanLimbRest } from "./IHumanLimbRest";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanNeckTapes } from "./fitHumanNeckTapes";
 import { frameHumanLimb } from "./frameHumanLimb";
+import { guideHumanTrunk } from "./guideHumanTrunk";
 import { layHumanBack } from "./layHumanBack";
 import { levelHumanSections } from "./levelHumanSections";
 import { measureHumanLimb } from "./measureHumanLimb";
@@ -78,7 +81,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
  * ESTIMATE: the straight throat and the straight nape stand for their slight curves.
  *
  * The nape runs from cervicale to its hollow behind the atlas and on in that line. There
- * the neck's own section has its back, in the proportion of the form, and so its front. Its girth is the one with which a tape at
+ * the neck's own section has its back, in the proportion allowed by the collar and chin, and so its front. Its girth is the one with which a tape at
  * `placeHumanNeckTape`, square to the neck, has the person's length. The section stays where the head leaves the neck, however low the chin
  * hangs: lower down the sides would have to turn up from the shoulders within some 20 mm, in a corner. The throat runs straight up to it
  * from suprasternale. The sides rise from the shoulder points through the side neck points into that section as `runHumanNeckMeridian`
@@ -96,6 +99,8 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 export function layHumanNeckBase(
   form: IHumanLimbForm, way: readonly AutoMovieVector3Tuple[], body: IHumanGirths & IPoints, miss?: HumanGirthMiss, floor?: IFloor, earlier?: IHumanLimbForm,
   backArc?: layHumanBack.IArc, effort?: layHumanNeckBase.IEffort,
+  residuals?: (neck: number, base: number, block?: layHumanNeckBase.IBlock) => void,
+  proposal?: readonly [size: number, wide: number],
 ): IHumanLimbForm {
   const [low, side, back] = (["suprasternale", "sideNeck", "cervicale"] as const)
     .map((level) => form.stations.findIndex((station) => station.level === level)) as [number, number, number];
@@ -174,7 +179,7 @@ export function layHumanNeckBase(
 
   const before = (point: AutoMovieVector3Tuple, place: number): number => {
     const { origin, front } = frame(place);
-    return V.dot(front, V.sub(point, origin));
+    return AutoMovieGeometrySolidVector.dot(front, AutoMovieGeometrySolidVector.sub(point, origin));
   };
   /** Where a straight line meets the section of a place, before the bones. */
   const cross = (
@@ -183,11 +188,11 @@ export function layHumanNeckBase(
     place: number,
   ): number =>
     before(
-      V.add(
+      AutoMovieGeometrySolidVector.add(
         start,
-        V.scale(
+        AutoMovieGeometrySolidVector.scale(
           line,
-          -frame.ahead(start, place) / V.dot(frame(place).along, line),
+          -frame.ahead(start, place) / AutoMovieGeometrySolidVector.dot(frame(place).along, line),
         ),
       ),
       place,
@@ -204,7 +209,7 @@ export function layHumanNeckBase(
   /** The straight way of the nape in the section of a place. */
   const behind = (place: number): number => cross(
     nape,
-    V.sub(hollow, nape),
+    AutoMovieGeometrySolidVector.sub(hollow, nape),
     place,
   );
   const levels: Readonly<Record<IHumanLimbForm.Level, number>> = {
@@ -227,7 +232,7 @@ export function layHumanNeckBase(
     if (place <= to) return rise(place);
     return sideNeck + (place - to) * (stem.place - sideNeck) / (high - to);
   };
-  const swellings: IHumanLimbForm["swellings"] = Object.fromEntries(Object.entries(form.swellings).map((
+  const swellings: Record<string, IHumanLimbForm.ISwelling> = Object.fromEntries(Object.entries(form.swellings).map((
     [name, swelling],
   ) =>
     [name, { ...swelling, place: swelling.level ? levels[swelling.level] : carry(swelling.place) }]));
@@ -252,7 +257,7 @@ export function layHumanNeckBase(
     chest;
   const spine: (place: number) => number | undefined = waist === undefined
     ? () => undefined
-    : layHumanBack(frame, frame(waist).origin[1], nape, body, backArc);
+    : layHumanBack(frame, frame(waist).origin[1], nape, backArc?.measurements ?? body, backArc);
   // The line of the back is level at its farthest station and little steeper beside it. Where the stations lie far apart it would leave the
   // curve there and turn in an edge, so between each two the curve holds the back alone.
   const trunk: readonly IHumanLimbForm.IStation[] = [
@@ -290,8 +295,40 @@ export function layHumanNeckBase(
     // No person measures the trunk between the chest and the shoulders, so there the front and the sides run straight on.
     return { ...station, ...(station.place > measured && { alone: "behind" as const }), median: { ...station.median, behind: back } };
   });
+  // A fitted bust supplies its own pair of supports. Otherwise estimate the front
+  // caliper positions from the back points already found for the horizontal tapes.
+  const { girths, breast }: IHumanLimbMeasures = measureHumanLimb(form, body);
+  const furrow = swellings.sternalFurrow;
+  if (furrow?.tissue === "fold" && !breast && waist !== undefined && body.waistDepth && body.chestDepth && body.chestCircumference) {
+    const project = (place: number, depth: number): AutoMovieVector3Tuple | undefined => {
+      const behind = lower.find((s) => s.place === place)?.median?.behind;
+      if (typeof behind !== "number") return undefined;
+      const { origin, front } = frame(place);
+      return [0, origin[1], origin[2] + front[2] * behind + depth];
+    };
+    const belly = project(waist, body.waistDepth);
+    const ribs = project(measured, body.chestDepth);
+    if (belly && ribs) swellings.sternalFurrow = guideHumanTrunk.sternum(
+      furrow, belly, ribs, notch, body.chestCircumference / (2 * Math.PI), body.biacromialBreadth,
+    );
+  }
   const rear: number = behind(stem.place);
-  const { girths }: IHumanLimbMeasures = measureHumanLimb(form, body);
+  // A receding nape widens both rear diagonals from cervicale
+  // onwards. ESTIMATE: take the setback in neck radii off the
+  // posterior fullness, up to the convex limit of the section.
+  // Fit the stem with that same outline before reading either tape.
+  const baseBack: number = behind(cervicale);
+  const posterior = (square: number, back: number): number =>
+    Math.max(HUMAN_SQUARE_LIMITS[0], square - Math.max(0, baseBack - back) / radius);
+  // ESTIMATE: when the base tape leaves less than the usual flare,
+  // carry more of the throat girth in depth. At equal girths allow
+  // as much gain in proportion as the chin can take away. The chin
+  // still bounds the depth, and both tapes still set the two radii.
+  const flare = body.neckBaseCircumference / body.neckCircumference - 1;
+  const shortfall = floor ? 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, WIDER, flare) : 0;
+  const drop = body.cervicaleHeight - body.sideNeckPointHeight;
+  const lowChin = layHumanNeckBase.chinDrop(body, floor);
+  const proportion = stem.ratio * (1 + (1 - FLATTEST) * Math.max(shortfall, lowChin));
   // The neck's own section has its tape, so it stands before its base does.
   // Carry the settled radii across chin and neck-tape trials instead of fitting cold each time.
   let standRest: IHumanLimbRest | undefined;
@@ -300,6 +337,7 @@ export function layHumanNeckBase(
     const tube: IHumanLimbTube = prepareHumanLimbTube(
       {
         ...form,
+        breast: undefined,
         swellings,
         stations: [
           ...form.stations.slice(0, back).filter(({ place }) => place < stem.place),
@@ -313,7 +351,7 @@ export function layHumanNeckBase(
       undefined,
       undefined,
       true,
-      low - 1,
+      low,
       standRest,
     );
     standRest = tube.rest;
@@ -334,20 +372,22 @@ export function layHumanNeckBase(
     const share: number = size / radius;
     const sectionOf = (ratio: number): IHumanLimbForm.IStation => ({
       ...stem,
+      square: posterior(stem.square, rear),
+      squareAhead: stem.squareAhead ?? stem.square,
       girth: { neckCircumference: share },
       ratio,
       front: 2 * ratio / (1 + ratio) + rear / size,
       median: { behind: rear },
     });
     /**
-     * The neck's own section in the proportion of the form, and its skin. Where its front would leave the chin no floor, the
+     * The neck's own section in the proposed proportion, and its skin. Where its front would leave the chin no floor, the
      * girth goes to the sides until the throat passes the end of the shortest floor.
      */
     const clearChin = (): { readonly section: IHumanLimbForm.IStation; readonly own: IHumanLimbTube["at"] } => {
-      const usual: IHumanLimbForm.IStation = sectionOf(stem.ratio);
+      const usual: IHumanLimbForm.IStation = sectionOf(proportion);
       const at: IHumanLimbTube["at"] = stand(usual);
       if (!floor) return { section: usual, own: at };
-      const most: number = cross(notch, V.sub(floor.end, notch), stem.place);
+      const most: number = cross(notch, AutoMovieGeometrySolidVector.sub(floor.end, notch), stem.place);
       const past = (skin: IHumanLimbTube["at"]): number => before(skin(stem.place, 90), stem.place) -
         most;
       const overUsual: number = past(at);
@@ -356,14 +396,14 @@ export function layHumanNeckBase(
       // The neck depth at stem is proportional to 2 * ratio / (1 + ratio), so estimate the chin-clearing ratio in closed form first.
       const depthUsual: number = before(at(stem.place, 90), stem.place) - rear;
       const depthGoal: number = most - rear - CHIN / 2;
-      let [lowRatio, highRatio]: [number, number] = [least, stem.ratio];
-      let cachedRatio: number = stem.ratio;
+      let [lowRatio, highRatio]: [number, number] = [least, proportion];
+      let cachedRatio: number = proportion;
       let cachedSkin: IHumanLimbTube["at"] = at;
       if (depthUsual > 0 && depthGoal > 0) {
-        const shareDepth: number = (depthGoal / depthUsual) * (2 * stem.ratio / (1 + stem.ratio));
+        const shareDepth: number = (depthGoal / depthUsual) * (2 * proportion / (1 + proportion));
         if (shareDepth > 0 && shareDepth < 2) {
-          const guess: number = Math.max(least, Math.min(stem.ratio, shareDepth / (2 - shareDepth)));
-          if (guess > least && guess < stem.ratio) {
+          const guess: number = Math.max(least, Math.min(proportion, shareDepth / (2 - shareDepth)));
+          if (guess > least && guess < proportion) {
             const guessed: IHumanLimbTube["at"] = stand(sectionOf(guess));
             const missGuess: number = past(guessed) + CHIN / 2;
             if (Math.abs(missGuess) <= CHIN / 2) return { section: sectionOf(guess), own: guessed };
@@ -379,7 +419,7 @@ export function layHumanNeckBase(
       let last: number = lowRatio;
       let own: IHumanLimbTube["at"] = flat;
       const trial = (ratio: number): IHumanLimbTube["at"] => {
-        if (ratio === stem.ratio) return at;
+        if (ratio === proportion) return at;
         if (ratio === cachedRatio) return cachedSkin;
         if (ratio === lowRatio) return flat;
         if (ratio !== last) {
@@ -401,7 +441,7 @@ export function layHumanNeckBase(
     };
     const measured = prior && Object.is(prior.size, size) ? prior.measured : read();
     const { section, neck, fore } = measured;
-    const throat: AutoMovieVector3Tuple = V.sub(fore, notch);
+    const throat: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(fore, notch);
     /** The straight way of the throat in the section of a place. */
     const ahead = (place: number): number => cross(notch, throat, place);
 
@@ -414,11 +454,34 @@ export function layHumanNeckBase(
      * Where a section is broadest. At the shoulders that is between the person's shoulder points, and at the neck half way
      * between the throat and the nape. A depth of the form behind the notch would take the shoulders back with it.
      */
-    const middleOf = (place: number): number => {
+    const centre = (place: number): number => {
       const part: number = Math.min(1, Math.max(0, down(place)));
       return part * cross([0, body.suprasternaleHeight, humanAcromionForward(body)], [0, 1, 0], place)
         + (1 - part) * (ahead(place) + behind(place)) / 2;
     };
+
+    // A low jaw can extend through the anterior collar. Intersect
+    // the line from cervicale to the throat with the side neck level.
+    // The widest support of a sloping section lies ahead of its centre.
+    // ESTIMATE: carry the centre back twice the excess at that level,
+    // never farther back than cervicale. Start the turn one quarter of
+    // the way from the notch to the last station below the ridge.
+    const retreat = (): number => {
+      if (!floor || !lowChin) return 0;
+      const axis = frame(sideNeck);
+      const forward = axis.origin[2] + axis.front[2] * centre(sideNeck);
+      const depth = forward - nape[2];
+      if (depth <= 0) return 0;
+      const corner = placeHumanNeckTape(floor, [notch, fore], [nape, [0, body.sideNeckPointHeight, forward]]);
+      const height = nape[1] - corner[1];
+      if (height <= 0) return 0;
+      const excess = depth - drop * (corner[2] - nape[2]) / height;
+      return lowChin * Math.min(depth, 2 * Math.max(0, excess));
+    };
+    const offset = retreat();
+    const turnFrom = suprasternale + (beside - suprasternale) / 4;
+    const middleOf = (place: number): number => offset === 0 ? centre(place) :
+      centre(place) - offset * AutoMovieGeometryUnitStepOperations.smoothstepBetween(turnFrom, sideNeck, place) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(stem.place, sideNeck, place);
 
     /** Height of the side of a section. */
     const heightOf = (place: number): number => {
@@ -429,6 +492,7 @@ export function layHumanNeckBase(
     const outline = runHumanNeckMeridian(
       { shoulder: body.biacromialBreadth / 2, base: asked, neck },
       { shoulder: baseHeight, base: body.sideNeckPointHeight, neck: Math.max(heightOf(stem.place), body.sideNeckPointHeight + LEVEL) },
+      body.trapeziusSlope,
     );
     const { most, base: wide } = outline;
     if (prior && prior.measured === measured && Object.is(prior.wide, wide)) return prior;
@@ -477,14 +541,38 @@ export function layHumanNeckBase(
             ...sideOf(girths[low]!, body.biacromialBreadth / 2),
           },
         ];
+    // When the chin lies below the plane of the collar the two
+    // tapes cross. Widening the shoulders alone then widens the
+    // neck tape as well. The free part of the base is at the back.
+    // ESTIMATE: allow the posterior diagonal to fill out by the
+    // depth of the crossing, in units of the posterior half-depth.
+    // Keep the three measured points and the anterior arc fixed.
+    const fill = (): number => {
+      if (!floor) return 0;
+      const { origin, front } = frame(ridge);
+      const middle: AutoMovieVector3Tuple = [0, body.sideNeckPointHeight, origin[2] + front[2] * middleOf(ridge)];
+      const [, up, depth] = AutoMovieGeometrySolidVector.sub(middle, nape);
+      if (depth <= 0) return 0;
+      const corner = placeHumanNeckTape(floor, [notch, fore], [nape, middle]);
+      const [, height, forward] = AutoMovieGeometrySolidVector.sub(corner, nape);
+      return Math.max(0, (up * forward - depth * height) / (up * up + depth * depth));
+    };
+    const full = fill();
+    const bottom = Math.min(ridge, cervicale);
+    const top = Math.max(ridge, cervicale);
     /** How much a section stays inside an ellipse before and behind the ridge of the shoulder. The neck itself is round. */
     const hollowOut = (
+      place: number,
       breadth: number,
       square: number,
+      behindSquare: number = square,
     ): Pick<IHumanLimbForm.IStation, "square" | "squareAhead"> => {
       const part: number = Math.max(0, 1 - neck * neck / (breadth * breadth));
+      const back = behindSquare - part * SHOULDER.behind;
+      const collar = full === 0 ? 0 : full *
+        AutoMovieGeometryUnitStepOperations.smoothstepBetween(suprasternale, bottom, place) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(stem.place, top, place);
       return {
-        square: square - part * SHOULDER.behind,
+        square: collar === 0 ? back : Math.min(HUMAN_SQUARE_LIMITS[1], back + collar),
         squareAhead: square - part * SHOULDER.ahead,
       };
     };
@@ -495,6 +583,8 @@ export function layHumanNeckBase(
         const { place } = station;
         // The side neck points stand on the ridge to the last digit, however its place was found.
         const breadth: number = place === ridge ? wide : breadthOf(place);
+        const back = place < cervicale ? (spine(place) ?? null) : behind(place);
+        const square: number = place > cervicale && back !== null ? posterior(station.square, back) : station.square;
         const [front, middle]: [number, number] = [
           ahead(place),
           middleOf(place),
@@ -503,18 +593,17 @@ export function layHumanNeckBase(
           ...station,
           girth: { neckCircumference: share },
           ratio: 2 * size / breadth - 1,
-          ...hollowOut(breadth, station.square),
+          ...hollowOut(place, breadth, station.square, square),
           side: 0,
           median: {
             front,
             middle,
-            behind: place < cervicale ? (spine(place) ?? null) : behind(place),
+            behind: back,
           },
         };
       };
       const { square, front: start } = form.stations[side]!;
       // The nape is straight from cervicale on, which lies below the side neck points on some people.
-      const bottom: number = Math.min(ridge, cervicale);
       // No two stations stand for one place.
       const between: readonly number[] = BETWEEN.map((part) => bottom + part * (stem.place - bottom)).filter(
         (place) => [ridge, cervicale].every((other) => Math.abs(place - other) > APART),
@@ -528,13 +617,13 @@ export function layHumanNeckBase(
         stations: [
           ...lower,
           ...edge, ...spines,
-          { ...form.stations[low]!, place: suprasternale, ...sideOf(girths[low]!, lowBreadth), corner: "front" as const, ...hollowOut(lowBreadth, 0), median: { front: before(notch, suprasternale), middle: middleOf(suprasternale), behind: spine(suprasternale) } },
+          { ...form.stations[low]!, place: suprasternale, ...sideOf(girths[low]!, lowBreadth), corner: "front" as const, ...hollowOut(suprasternale, lowBreadth, 0), median: { front: before(notch, suprasternale), middle: middleOf(suprasternale), behind: spine(suprasternale) } },
           bend,
           ...form.stations.slice(low + 1, side).map((station, i) => {
             const place: number = rise(station.place);
             const [front, middle]: [number, number] = [ahead(place), middleOf(place)];
             const breadth: number = breadthOf(place);
-            return { ...station, place, ...sideOf(girths[low + 1 + i]!, breadth), ...hollowOut(breadth, 0), median: { front, middle, behind: spine(place) ?? null } };
+            return { ...station, place, ...sideOf(girths[low + 1 + i]!, breadth), ...hollowOut(place, breadth, 0), median: { front, middle, behind: spine(place) ?? null } };
           }),
           ...(shared ? [] : [narrow({ ...form.stations[side]!, place: ridge })]),
           ...between.map((place) => narrow({ place, square, front: start })),
@@ -547,14 +636,14 @@ export function layHumanNeckBase(
     const laid: IHumanLimbForm = shape();
     // Behind the jaw the skin of the head goes on where the trunk dives, so the tapes are read on a neck without its dive.
     const skin: IHumanLimbTube = prepareHumanLimbTube(
-      { ...laid, reach: { ...reach, tipDepth: 0 } },
+      { ...laid, breast: undefined, reach: { ...reach, tipDepth: 0 } },
       way,
       AHEAD,
       body,
       undefined,
       undefined,
       true,
-      laid.stations.findIndex(({ place }) => place >= chest),
+      laid.stations.findIndex(({ place }) => place >= suprasternale),
       neckRest,
     );
     neckRest = skin.rest;
@@ -575,22 +664,32 @@ export function layHumanNeckBase(
       ? placeHumanNeckTape(floor, [notch, fore], [base.back, base.middle])
       : fore;
     let missing: number | undefined;
+    // The throat lies above the notch. A steep cut can still
+    // reach the nape almost at the atlas on the opposite side.
+    const cut = tapeHumanPlane.over(skin, suprasternale, end, STEP);
     const girth = squareHumanNeckTape(
-      (normal) =>
-        tapeHumanPlane(
-          skin,
-          { point, normal },
-          find((place) => V.dot(normal, V.sub(bones(place).origin, point))) ?? stem.place,
-          STEP,
-          (turn) => {
-            missing ??= turn;
-          },
-        ),
+      (normal, motion) => cut({ point, normal }, (turn) => {
+        missing ??= turn;
+      }, motion),
       leanHumanNeckTape(point, atlas, body.neckCircumference),
+      true,
     );
+    // The side neck landmark has fixed height but its fore-aft
+    // position moves with the throat. Carry its measured secant on
+    // the same free steps as the two neck tapes.
+    let depthRate: readonly [number, number] = [0, 0];
+    if (prior && prior.end === 0 && prior.base !== null && base.girth !== null) {
+      const [dr, dw] = prior.depthRate;
+      const x = size - prior.size, y = wide - prior.wide;
+      const length = x * x + y * y;
+      const change = base.middle[2] - prior.middle[2] - dr * x - dw * y;
+      depthRate = length < 1e-6 ? prior.depthRate : [dr + change * x / length, dw + change * y / length];
+    }
     return {
       laid,
       measured,
+      limited: outline.limited,
+      depthRate,
       size,
       wide,
       ridge,
@@ -611,11 +710,23 @@ export function layHumanNeckBase(
     draw,
     body,
     radius,
-    [share! * radius, 2 * share! * radius / (1 + ratio)],
+    proposal ?? [share! * radius, 2 * share! * radius / (1 + ratio)],
     TAPE,
     ROUNDS,
   );
   const drawn: IDrawn = fit.drawn;
+  if (drawn.limited !== undefined)
+    miss?.("trapeziusSlope", drawn.ridge, body.trapeziusSlope!, drawn.limited,
+      "A convex shoulder shares the tangent of the neck.", "degrees");
+  residuals?.(
+    drawn.girth === null ? Infinity : Math.abs(drawn.girth - body.neckCircumference) / TAPE,
+    drawn.base === null ? Infinity : Math.abs(drawn.base - body.neckBaseCircumference) / TAPE,
+    drawn.girth === null || drawn.base === null || drawn.end !== 0 ? undefined : {
+      size: drawn.size, wide: drawn.wide, slopes: fit.slopes, depthRate: drawn.depthRate,
+      girth: drawn.girth - body.neckCircumference,
+      base: drawn.base - body.neckBaseCircumference,
+    },
+  );
   const detail = (): string => `Trial ${fit.selected}/${fit.trials} (${fit.stop}), radius ${drawn.size}, half breadth ${drawn.wide} mm`
     + ` (${drawn.end < 0 ? "neck" : drawn.end > 0 ? "shoulders" : "free"}). Throat ${drawn.point}, back ${drawn.back}, middle ${drawn.middle} mm.`;
   if (drawn.girth === null) miss?.missing?.("neckCircumference", stem.place, body.neckCircumference,
@@ -630,6 +741,26 @@ export function layHumanNeckBase(
 }
 
 export namespace layHumanNeckBase {
+  /** Signed tape residuals in mm at a free side-neck section. */
+  export interface IBlock {
+    readonly depthRate: readonly [number, number];
+    readonly size: number;
+    readonly wide: number;
+    readonly girth: number;
+    readonly base: number;
+    readonly slopes: readonly [readonly [number, number], readonly [number, number]];
+  }
+
+  /**
+   * How far the shortest chin floor descends below the side neck points.
+   * ESTIMATE: the neck uses its full depth and posterior reach after a
+   * drop equal to the fall of the collar from cervicale to the side.
+   */
+  export function chinDrop(body: Pick<IPoints, "cervicaleHeight" | "sideNeckPointHeight">, floor?: IFloor): number {
+    const fall = body.cervicaleHeight - body.sideNeckPointHeight;
+    return floor && fall > 0 ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, fall, body.sideNeckPointHeight - floor.end[1]) : 0;
+  }
+
   export interface IEffort {
     stands: number;
     skins: number;
@@ -653,6 +784,8 @@ interface IOwn {
 
 /** A neck drawn round one own section. */
 interface IDrawn {
+  readonly limited?: number;
+  readonly depthRate: readonly [number, number];
   readonly measured: IOwn;
   readonly point: AutoMovieVector3Tuple;
   readonly back: AutoMovieVector3Tuple;

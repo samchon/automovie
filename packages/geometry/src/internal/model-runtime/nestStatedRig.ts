@@ -49,6 +49,7 @@ export function nestStatedRig(
     shares,
     channels,
     carriers,
+    restPairs,
     symmetries,
     habits,
     loose,
@@ -64,7 +65,7 @@ export function nestStatedRig(
     ...kept,
     ...(couplings && {
       couplings: couplings.map((row) =>
-        renameCoupling(row, name, rename(row.id, "row")),
+        renameCoupling(row, name, rename(row.id, "row"), coordinateName),
       ),
     }),
     ...(shares && {
@@ -79,7 +80,7 @@ export function nestStatedRig(
     ...(channels && {
       channels: channels.map((channel) => ({
         ...channel,
-        id: name(channel.id),
+        id: coordinateName(channel.id),
       })),
     }),
     ...(carriers && {
@@ -88,6 +89,9 @@ export function nestStatedRig(
         link: name(row.link),
         ends: row.ends.map(endName),
       })),
+    }),
+    ...(restPairs && {
+      restPairs: restPairs.map(({ from, to }) => ({ from: name(from), to: name(to) })),
     }),
     ...(symmetries && { symmetries: symmetries.map(symmetry) }),
     ...(habits && {
@@ -136,6 +140,21 @@ export function nestStatedRig(
   function symmetry(row: IAutoMovieRigSymmetry): IAutoMovieRigSymmetry {
     const image = ({ of }: IAutoMovieRigSymmetry.IPart): (id: string) => string =>
       of === "end" ? endName : name;
+    // Index the pairs by each end once, and only when a preference asks for one.
+    let pairsByEnd: Map<string, IAutoMovieRigSymmetry.IPart[]> | undefined;
+    const pairsOf = (id: string): readonly IAutoMovieRigSymmetry.IPart[] => {
+      if (pairsByEnd === undefined) {
+        pairsByEnd = new Map();
+        for (const part of row.parts) {
+          for (const end of part.from === part.to ? [part.from] : [part.from, part.to]) {
+            const known: IAutoMovieRigSymmetry.IPart[] | undefined = pairsByEnd.get(end);
+            if (known === undefined) pairsByEnd.set(end, [part]);
+            else known.push(part);
+          }
+        }
+      }
+      return pairsByEnd.get(id) ?? [];
+    };
     return {
       ...row,
       id: rename(row.id, "row"),
@@ -152,8 +171,7 @@ export function nestStatedRig(
       // A preferred id stands for whatever the pairs with it name.
       ...(row.preferred && {
         preferred: row.preferred.flatMap((id) => {
-          const pairs: readonly IAutoMovieRigSymmetry.IPart[] =
-            row.parts.filter(({ from, to }) => from === id || to === id);
+          const pairs: readonly IAutoMovieRigSymmetry.IPart[] = pairsOf(id);
           return pairs.length === 0
             ? [name(id)]
             : [...new Set(pairs.map((part) => image(part)(id)))];
@@ -162,8 +180,13 @@ export function nestStatedRig(
     };
   }
 
+  function coordinateName(id: string): string {
+    // The unjointed root link is never itself a coordinate.
+    return rename(id, "member");
+  }
+
   function at(coordinate: IAutoMovieRigCoordinate): IAutoMovieRigCoordinate {
-    return { ...coordinate, of: name(coordinate.of) };
+    return { ...coordinate, of: coordinateName(coordinate.of) };
   }
 
   function coordinate(
@@ -268,6 +291,17 @@ export function nestStatedRig(
         return {
           ...row,
           ...own,
+          ...(row.guides && {
+            guides: row.guides.map((guide) => ({
+              ...guide,
+              link: name(guide.link),
+              ...(guide.link === nested.root && {
+                center: pointOnLink(guide.center),
+                axis: guide.axis ? rotateVector(link.rotation, guide.axis) : null,
+                side: guide.side ? rotateVector(link.rotation, guide.side) : null,
+              }),
+            })),
+          }),
           ...(row.flat && {
             flat: {
               ...row.flat,

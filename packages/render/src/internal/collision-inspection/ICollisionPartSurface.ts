@@ -35,6 +35,12 @@ export interface ICollisionPartSurface {
   /** Immutable rigid snapshot attached when `read` comes from one rigid placement. */
   readonly rigidSnapshot?: IRigidSurfaceSnapshot;
 
+  /** The drawn mesh or batch of a rigid surface, for whoever knows what moves it between two instants. */
+  readonly drawn?: THREE.Object3D;
+
+  /** Which instance of the batch `drawn` it is: the slot of its generator, else its index. */
+  readonly slot?: number;
+
   /**
    * Charges the vertices of a rigid surface once, whether `read` or a judged pair poses them.
    * False when they exceed the remaining allowance. Absent, `read` charges them.

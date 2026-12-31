@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import {
+  AutoMovieGeometryEnvironment,
+  AutoMovieGeometryRigReadingOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentCoupling,
   IAutoMovieStagingBindings,
@@ -11,8 +14,8 @@ import type {
 export function bindCouplings(
   { bindings: _, statements, ...group }: IAutoMovieStagingGroup,
   { members, couplings, during, prefix }: IAutoMovieStagingBindings,
-  report: Reading.IReadingReport,
-  path: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  path: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): IAutoMovieStagingGroup {
   const index: Map<string, IAutoMovieStagingCouplingMember> = new Map();
   for (const { joint, as } of members) {
@@ -43,23 +46,46 @@ export function bindCouplings(
     coupling: IAutoMovieEnvironmentCoupling,
     ordinal: number,
   ): IAutoMovieStagingCoupling["tie"] | null {
-    if (coupling.type === "table") {
+    const lowered = AutoMovieGeometryEnvironment.resolveCoupling(coupling);
+    if (!lowered.success) {
+      for (const error of lowered.errors) {
+        AutoMovieGeometryRigReadingOperations.addFinding(report, {
+          kind: "range",
+          segments: [
+            ...path,
+            "couplings",
+            ordinal,
+            ...parseGeometryPath(error.path),
+          ],
+          value:
+            typeof error.value === "string" || typeof error.value === "number"
+              ? error.value
+              : null,
+          expected: "A valid coupling table or window",
+          reason: error.reason,
+          fix: "State explicit numeric rows or a valid window with halfWidth > 0 and 0 < plateau < 1 without repeats.",
+        });
+      }
+      return null;
+    }
+    const resolved: IAutoMovieEnvironmentCoupling.IResolved = lowered.value;
+    if (resolved.type === "table") {
       const leader: IAutoMovieStagingCouplingMember | null = member(
-        coupling.leader,
+        resolved.leader,
         ordinal,
         "leader",
       );
       const follower: IAutoMovieStagingCouplingMember | null = member(
-        coupling.follower,
+        resolved.follower,
         ordinal,
         "follower",
       );
       return leader && follower
-        ? { type: "table", leader, follower, rows: coupling.rows }
+        ? { type: "table", leader, follower, rows: resolved.rows }
         : null;
     }
     const terms: ISum["terms"][number][] = [];
-    for (const [i, term] of coupling.terms.entries()) {
+    for (const [i, term] of resolved.terms.entries()) {
       const { coordinate: joint, times: other, ...rest }: typeof term = term;
       const coordinate: IAutoMovieStagingCouplingMember | null = member(
         joint,
@@ -75,8 +101,8 @@ export function bindCouplings(
       if (coordinate !== null && times !== null)
         terms.push({ ...rest, coordinate, ...(times === undefined ? {} : { times }) });
     }
-    return terms.length === coupling.terms.length
-      ? { type: "sum", terms, range: coupling.range }
+    return terms.length === resolved.terms.length
+      ? { type: "sum", terms, range: resolved.range }
       : null;
   }
 
@@ -89,7 +115,7 @@ export function bindCouplings(
     const found: IAutoMovieStagingCouplingMember | undefined = index.get(key);
     if (found !== undefined) return found;
     const name: string = `${joint.thing.join("/")}.${joint.joint}`;
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "reference",
       segments: [...path, "couplings", ordinal, ...fields],
       value: key,
@@ -108,4 +134,20 @@ function nameOf(
   { thing, joint }: IAutoMovieEnvironmentCoupling.IJoint,
 ): string {
   return JSON.stringify([thing, joint]);
+}
+
+/** Convert a geometry error path such as `$input.terms[0].table.halfWidth` into reading segments. */
+function parseGeometryPath(
+  raw: string | undefined,
+): readonly (string | number)[] {
+  if (!raw) return [];
+  const stripped: string = raw.startsWith("$input") ? raw.slice(6) : raw;
+  const segments: (string | number)[] = [];
+  const pattern: RegExp = /\.([^.[\]]+)|\[(\d+)\]/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(stripped)) !== null) {
+    if (match[1] !== undefined) segments.push(match[1]);
+    else if (match[2] !== undefined) segments.push(Number(match[2]));
+  }
+  return segments;
 }

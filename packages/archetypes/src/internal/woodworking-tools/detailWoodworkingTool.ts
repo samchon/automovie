@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeWoodworkingTool } from "../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";
@@ -78,7 +78,7 @@ function handBlock(): Drawings[number]["form"] {
       },
     };
   };
-  return Sketch.sweep<Dimension>({
+  return AutoMovieArchetypeSketch.sweep<Dimension>({
     correspondence: "parameter",
     spine: {
       points: [sheet, sum(sheet, height)].map((y) => ({ x: 0, y, z: 0 })),
@@ -109,15 +109,14 @@ function chiselHandle(
     scaled(0.5, quantityOf("waistDiameter")),
   ];
   const seat = difference(length, quantityOf("ferruleLength"));
-  const between = (from: number, to: number, share: number): number => from +
-    share * (to -
-    from);
-  return Sketch.revolve<Dimension>([
+  const between = (from: number, to: number, share: number): IDetailForm.Length<Dimension> =>
+    sum<Dimension>(from, scaled<Dimension>(share, difference<Dimension>(to, from)));
+  return AutoMovieArchetypeSketch.revolve<Dimension>([
     { x: 0, y: 0 },
     { x: scaled(0.7, end), y: 0 },
     { x: scaled(0.94, end), y: scaled(0.04, end) },
     { x: end, y: scaled(0.14, end) },
-    { x: scaled(0.5, sum(end, full)), y: scaled(0.42 * butt, length) },
+    { x: scaled(0.5, sum(end, full)), y: scaled(scaled<Dimension>(0.42, butt), length) },
     { x: full, y: scaled(butt, length) },
     { x: full, y: scaled(between(butt, waist, 0.3), length) },
     {
@@ -127,7 +126,7 @@ function chiselHandle(
     { x: slender, y: scaled(waist, length) },
     {
       x: scaled(0.5, sum(full, slender)),
-      y: sum(scaled(0.5 * waist, length), scaled(0.5, seat)),
+      y: sum(scaled(scaled<Dimension>(0.5, waist), length), scaled(0.5, seat)),
     },
     { x: full, y: seat },
     { x: full, y: length },
@@ -146,10 +145,10 @@ function bolster(): Drawings[number]["form"] {
     scaled(0.5, quantityOf("bladeThickness")),
   ];
   const row = (share: number, mix: number) => ({
-    x: sum(scaled(mix, wide), scaled(1 - mix, slim)),
+    x: sum(scaled(mix, wide), scaled(difference<Dimension>(1, mix), slim)),
     y: sum(base, scaled(share, run)),
   });
-  return Sketch.revolve<Dimension>([
+  return AutoMovieArchetypeSketch.revolve<Dimension>([
     { x: 0, y: base },
     row(0, 0.94),
     row(0.05, 1),
@@ -177,10 +176,10 @@ function bevelledBlade(): Drawings[number]["form"] {
     face: number,
   ) => {
     const x = (share: number) => scaled(share, half);
-    const z = (share: number) => scaled(high * share - 0.5, thickness);
+    const z = (share: number) => scaled(difference<Dimension>(scaled<Dimension>(high, share), 0.5), thickness);
     return {
       y,
-      corners: [[x(-1), z(0)], [x(1), z(0)], [x(1), z(0.45)], [x(face), z(1)], [x(-face), z(1)], [x(-1), z(0.45)]] as const,
+      corners: [[x(-1), z(0)], [x(1), z(0)], [x(1), z(0.45)], [x(face), z(1)], [scaled(-1, x(face)), z(1)], [x(-1), z(0.45)]] as const,
     };
   };
   return sectionedForm<Dimension>([

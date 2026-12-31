@@ -166,19 +166,22 @@ export function transportRecoveryChart(
   )
     return refuse("The current contour holds an edge without length");
   // Without a mark the point nearest to the previous start takes phase zero.
-  let nearest: number = 0;
-  current.pointsMm.forEach(
-    (point: Readonly<AutoMovieVector3Tuple>, i: number): void => {
-      if (
-        squared(point, previous.pointsMm[0]!) <
-          squared(current.pointsMm[nearest]!, previous.pointsMm[0]!)
-      )
+  function nearestStart(): number {
+    const start = previous.pointsMm[0]!;
+    let nearest: number = 0;
+    let best: number = squared(current.pointsMm[0]!, start);
+    for (let i: number = 1; i < n; ++i) {
+      const distance: number = squared(current.pointsMm[i]!, start);
+      if (distance < best) {
         nearest = i;
-    },
-  );
+        best = distance;
+      }
+    }
+    return nearest;
+  }
   const holds: readonly Hold[] = anchors.length
     ? anchors
-    : [{ phase: 0, currentIndex: nearest }];
+    : [{ phase: 0, currentIndex: nearestStart() }];
   /** The slot of every hold when the current contour runs in one direction. */
   function slotsOf(direction: 1 | -1): number[] {
     return holds.map(

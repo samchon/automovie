@@ -30,6 +30,8 @@ export function routeError(
   const measured: number | null = breach === null ? null : breach.measured;
   const bound: number = breach === null ? most : breach.bound;
   const solid: string | null = breach === null ? null : breach.solid;
+  const interval = breach?.clearance;
+  const uncertain = interval !== undefined && interval.upper >= interval.required;
   const [expected, reason, fix]: readonly [string, string, string] = limit === null
     ? [
         `A search of at most ${bound} placements`,
@@ -39,8 +41,14 @@ export function routeError(
     : limit === "room"
       ? [
           `${bound} m of room for the body and its clearance`,
-          `Solid ${solid} leaves ${measured} m.`,
-          "Widen the place, move the solid or send a smaller body.",
+          interval
+            ? `Clearance at solid ${solid} is ${uncertain ? "uncertain" : "insufficient"}. ` +
+              `The enclosing hulls bound the signed separation between ${interval.lower} and ${interval.upper} m. ` +
+              `The required clearance is ${interval.required} m.`
+            : `Solid ${solid} leaves ${measured} m.`,
+          uncertain
+            ? "Refine the enclosing hull or allow more room."
+            : "Widen the place, move the solid or send a smaller body.",
         ]
       : limit === "slope"
         ? [
@@ -75,7 +83,9 @@ export function routeError(
     value: measured,
     expected,
     reason: kind === "start" || kind === "goal"
-      ? `The body cannot stand at the ${kind} that is stated. ${reason} ${
+      ? (uncertain
+          ? `The stated ${kind} could not be verified. `
+          : `The body cannot stand at the ${kind} that is stated. `) + `${reason} ${
           taken !== null
             ? `The way ${kind === "start" ? "begins" : "ends"} at the nearest place where it can, ${taken.distance} m away.`
             : kind === "start"

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
+import type { AutoMovieArchetypeClipboard } from "../models/props/equipment/AutoMovieArchetypeClipboard";
 
 /**
  * One estimated clip of a clipboard, metres. No clip was measured; an author

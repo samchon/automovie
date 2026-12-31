@@ -1,4 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelPublication } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelPublication,
+  IAutoMoviePart,
+  IAutoMoviePartModel,
+} from "@automovie/interface";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
 /**
@@ -15,7 +20,7 @@ export namespace IArchetypeCase {
   /** What both cases state. */
   export interface IBase {
     /** Calls the family's own producer with the inputs the facts are stated for. */
-    create: () => IAutoMovieModelDeclaration;
+    create: () => IAutoMovieModelDeclaration | IAutoMoviePartModel | IAutoMoviePart;
 
     /**
      * Joint values the facts are read at, by joint id: degrees for a turn,

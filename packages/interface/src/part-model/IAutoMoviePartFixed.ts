@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
 
 /**
@@ -15,4 +16,7 @@ export interface IAutoMoviePartFixed {
 
   /** Base port reference on the target occurrence. */
   readonly to: IAutoMoviePartRef;
+
+  /** Draw choice conditions gating whether this join applies. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }

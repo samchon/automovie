@@ -14,17 +14,23 @@ export function prepareBlockPoint(
   population: IAutoMoviePopulationPlacement,
   blocks: NonNullable<IAutoMoviePopulationPlacement["blocks"]>,
   prepared?: IPopulationPreparedLayouts,
+  planOnly: boolean = false,
 ): PopulationPointReader {
   return prepareBlockSlots(blocks, (block) =>
     prepareLocalPopulationPoint(
       {
-        ...population,
+        id: population.id,
+        anchor: population.anchor,
+        facingDeg: population.facingDeg,
+        layout: block.layout,
+        ...(population.routes !== undefined && { routes: population.routes }),
         count: block.count,
         seed: block.seed ?? population.seed,
       },
       block.layout,
       block,
       prepared,
+      planOnly,
     ),
   );
 }

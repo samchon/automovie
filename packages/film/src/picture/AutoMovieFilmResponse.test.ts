@@ -1,7 +1,52 @@
 import assert from "node:assert/strict";
 import type { AutoMovieToneMapping, IAutoMovieFilmOptics, IAutoMoviePlanFilmSamples } from "@automovie/interface";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import { AutoMovieFilmResponse } from "./AutoMovieFilmResponse";
+
+test("Keep valid lens sample indices representable across the signed boundary", () => {
+  const counts: number[] = [];
+  const recorded: number[] = [];
+  const signed = Int32Array;
+  const unsigned = Uint32Array;
+  const allocations: (Int32Array | Uint32Array)[] = [];
+  for (const Type of [signed, unsigned] as const)
+    vi.stubGlobal(Type.name, new Proxy(Type, {
+      construct(target, args) {
+        const table = Reflect.construct(target, args);
+        allocations.push(table);
+        return table;
+      },
+    }));
+  try {
+    for (const samples of [8, 16]) {
+      const lens = { fNumber: 2, focusDistance: 4 };
+      const optics = { ev100: 1, toneMapping: "none" as const, samples, lens };
+      const request = { seconds: 0, fps: 24, fovY: 45, optics };
+      const plan = AutoMovieFilmResponse.planAutoMovieFilmSamples(request);
+      assert.deepEqual(plan.map(({ point }) => point), Array.from({ length: samples }, (_, i) => i));
+      counts.push(allocations.length);
+      allocations.length = 0;
+      const both = AutoMovieFilmResponse.planAutoMovieFilmSamples({
+        ...request, optics: { ...optics, shutter: { angle: 90 } },
+      });
+      assert.equal(new Set(both.map(({ point }) => point)).size, samples);
+      assert.equal(allocations.length, 1);
+      const table = allocations.pop()!;
+      assert.equal(table.length, samples);
+      for (const point of [0x7fff_ffff, 0x8000_0000, 0xffff_fffe]) {
+        table[0] = point;
+        recorded.push(table[0]!);
+      }
+    }
+    assert.deepEqual(recorded, [
+      0x7fff_ffff, 0x8000_0000, 0xffff_fffe,
+      0x7fff_ffff, 0x8000_0000, 0xffff_fffe,
+    ]);
+    assert.deepEqual(counts, [0, 0]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 test("slow shutters retain finite midpoint times when only a product overflows", (): void => {
   for (const fps of [24, 1e-308])

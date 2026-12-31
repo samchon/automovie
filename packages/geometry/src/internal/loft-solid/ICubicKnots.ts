@@ -1,6 +1,6 @@
 import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 
-/** Cubic through values at given knots, as weights of the values. */
+/** Cubic through values at given knots, as factored direct solves and lazy value weights. */
 export interface ICubicKnots {
   /**
    * Weights of the second derivative at each knot, for the curve that leaves it and for the
@@ -19,4 +19,26 @@ export interface ICubicKnots {
     places: readonly (readonly [interval: number, share: number])[],
     derivatives?: boolean,
   ): ICubicKnotWeights;
+
+  /**
+   * Solve second derivatives at all knots directly for `stride` packed channels in O(n * stride)
+   * using the pre-factored tridiagonal or cyclic-tridiagonal system.
+   */
+  solve?(
+    values: Float64Array,
+    stride: number,
+  ): { readonly starts: Float64Array; readonly ends: Float64Array };
+
+  /**
+   * Evaluate `places` in O(1) per sample from packed knot `values` and solved `starts`/`ends`.
+   */
+  evaluate?(
+    values: Float64Array,
+    starts: Float64Array,
+    ends: Float64Array,
+    stride: number,
+    places: readonly (readonly [interval: number, share: number])[],
+    outValues: Float64Array,
+    outSlopes?: Float64Array,
+  ): void;
 }

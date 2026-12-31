@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -22,9 +23,13 @@ import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { scalePieces } from "../motion-addition/scalePieces";
+import { listAtoms } from "../staging-reading/listAtoms";
 import { PLAIN_APPROACH } from "../target-solving/PLAIN_APPROACH";
 import { approachOf } from "../target-solving/approachOf";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import { easeClearRates } from "./easeClearRates";
+import { easeContactGap } from "./easeContactGap";
 import { easeSpanRates } from "./easeSpanRates";
 import { landFreeRate } from "./landFreeRate";
 
@@ -53,6 +58,7 @@ export function layFree(
   seconds: readonly number[],
   others?: Pick<IMovement, "corrections" | "raised" | "runs" | "locks"> & Partial<Pick<IMovement, "masses">>,
   knots: readonly ISolvedKnot[] = [],
+  clearOnly: boolean = false,
 ): IAutoMovieResolvedPieces {
   const { staging, schedule, reads } = timed;
   const { body } = part;
@@ -89,8 +95,15 @@ export function layFree(
         arrivals.add(mass.interval.end);
       }
   }
-  const bodyBelow: IAutoMovieResolvedPieces[] = [];
-  for (const one of below) if (one.body === body) bodyBelow.push(one);
+  const bodyBelow: { piece: IAutoMovieResolvedPieces; interval: IAutoMovieMotionInterval }[] = [];
+  for (const piece of below)
+    if (piece.body === body) bodyBelow.push({ piece, interval: piece.interval });
+  // A join preserves declaration order, even for overlapping pieces. Advance
+  // only through a partition. A new axis or a rate pass can start earlier.
+  const ordered = bodyBelow.every(({ interval }, i) =>
+    interval.start < interval.end && (i === 0 || bodyBelow[i - 1]!.interval.end <= interval.start));
+  let firstPiece = 0;
+  let previousStart = -Infinity;
   const bodyLocksByAxis: Map<number, IAutoMovieMotionInterval[]> = new Map();
   if (others?.locks?.length)
     for (const one of others.locks) {
@@ -142,6 +155,29 @@ export function layFree(
       bodyLocksByAxis.get(axis) ?? [];
     const axisUncoupled: boolean = !coupledAxes.has(axis);
     let curve: IAutoMovieStagedCurve = given;
+    let shapes: ReturnType<typeof readShapes> | undefined;
+    const shapeOf = () => (shapes ??= readShapes(axis, axisLocks));
+    const shaped = (gap: IAutoMovieMotionInterval, insideHold = false) =>
+      shapeOf().shaped(gap, insideHold);
+    const hasHold = (gap: IAutoMovieMotionInterval) =>
+      shapeOf().hasHold(gap);
+    const hasCorrection = (gap: IAutoMovieMotionInterval) =>
+      shapeOf().hasCorrection(gap);
+    // If a gap ends at an existing knot, the right polynomial is
+    // untouched. Defer writing the disjoint left polynomials until the
+    // final join. Other cuts must first restart the right polynomial.
+    let parts: IAutoMovieStagedCurve[] | undefined;
+    let reached = part.interval.start;
+    let nextKnot = 0;
+    const flush = () => {
+      if (parts === undefined) return;
+      if (reached < part.interval.end)
+        parts.push(coverTime(curve, { start: reached, end: part.interval.end }));
+      curve = chainCurves(parts);
+      parts = undefined;
+      reached = part.interval.start;
+      nextKnot = 0;
+    };
     let tooFast: boolean = false;
     for (const [index, end] of seconds.entries()) {
       const start: number | undefined = seconds[index - 1];
@@ -159,38 +195,99 @@ export function layFree(
         coverTime(curve, gap),
       );
       const passed: number = countPassed(sum, limits, tolerance);
-      const arrives = arrivals.has(end) && beforeKnots.has(end) &&
+      const arrives = !clearOnly && arrivals.has(end) && beforeKnots.has(end) &&
         axisUncoupled &&
         !axisLocks.some((interval) => interval.start < end && interval.end > start) &&
         !bodyRuns.some((interval) => interval.start < end && interval.end > start) &&
         !bodyRaised.some((one) => one.coordinates[axis] && one.interval.start < end && one.interval.end > start);
       const incoming = arrives ? landFreeRate(timed, body, axis, sum, limits) : null;
-      if (!incoming && (passed === 0 || isShaped(axis, gap))) continue;
-      const laid: IAutoMovieStagedCurve | null = incoming ?? layBetween(
+      if (!incoming && passed === 0) continue;
+      let contact: IAutoMovieStagedCurve | null = null;
+      if (clearOnly) {
+        if (
+          !axisUncoupled ||
+          passed !== 1 ||
+          axisLocks.some((interval) => interval.start < end && interval.end > start) ||
+          bodyRuns.some((interval) => interval.start < end && interval.end > start)
+        ) {
+          tooFast ||= (passed & 1) !== 0;
+          continue;
+        }
+        contact = easeContactGap(sum, limits, tolerance);
+        if (!contact) {
+          tooFast = true;
+          continue;
+        }
+      } else if (!incoming && shaped(gap)) {
+        if (!axisUncoupled || passed !== 1 || shaped(gap, true)) continue;
+        contact = hasHold(gap)
+          ? easeContactOrCollapse(sum, gap, limits, tolerance, hasCorrection)
+          : easeContactGap(sum, limits, tolerance);
+        if (!contact) continue;
+      }
+      let laid: IAutoMovieStagedCurve | null = incoming ?? contact ?? layBetween(
         axis,
         sum,
         gap,
         limits,
         tolerance,
       );
-      const remaining: number = laid === null
+      let remaining: number = laid === null
         ? passed
-        : countPassed(laid, limits, tolerance);
+        : laid === contact
+          ? 0
+          : countPassed(laid, limits, tolerance);
+      if (
+        !incoming &&
+        !contact &&
+        (laid === null || remaining >= passed) &&
+        axisUncoupled &&
+        passed === 1
+      ) {
+        contact = easeContactGap(sum, limits, tolerance);
+        if (contact !== null) {
+          laid = contact;
+          remaining = 0;
+        }
+      }
       if (laid === null || (!incoming && remaining >= passed)) {
         tooFast ||= (passed & 1) !== 0;
         continue;
       }
       tooFast ||= (remaining & 1) !== 0;
-      curve = overwriteCurve({
-        kind: "scalar", before: curve, values: new Float64Array(1), time: gap, life: part.interval,
-        curve: addCurves(laid, { ...under, coefficients: under.coefficients.map((
-          one,
-        ) => -one) }),
-      });
+      // The fit ends on the left. The outgoing key belongs to the next interval.
+      const repair = addCurves(
+        sum.terminal ? { ...laid, terminal: sum.terminal } : laid,
+        scalePieces(under, -1),
+      );
+      while (nextKnot < curve.times.length && curve.times[nextKnot]! < end) ++nextKnot;
+      if (curve.repeats === undefined && curve.times[nextKnot] === end &&
+          curve.times[0] === part.interval.start && curve.times.at(-1) === part.interval.end &&
+          repair.times[0] === start && repair.times.at(-1) === end) {
+        parts ??= [];
+        if (reached < start) parts.push(coverTime(curve, { start: reached, end: start }));
+        parts.push(repair);
+        reached = end;
+      } else {
+        flush();
+        curve = overwriteCurve({
+          kind: "scalar", before: curve, values: new Float64Array(1), time: gap, life: part.interval,
+          curve: repair,
+        });
+        nextKnot = 0;
+      }
     }
-    if (tooFast && knots.length >= 3 && axisUncoupled)
+    flush();
+    if (!clearOnly && tooFast && knots.length >= 3 && axisUncoupled)
       curve = easeSpanRates(timed, body, axis, knots, curve, limits, tolerance,
-        (time) => isShaped(axis, time) ? null : curveBelow(axis, time));
+        (time) => shaped(time) ? null : curveBelow(axis, time));
+    else if (clearOnly && tooFast && seconds.length >= 3 && axisUncoupled)
+      curve = easeClearRates(timed, body, axis, seconds, knots, curve, limits, tolerance,
+        (time) =>
+          axisLocks.some((interval) => interval.start < time.end && interval.end > time.start) ||
+          bodyRuns.some((interval) => interval.start < time.end && interval.end > time.start)
+            ? null
+            : curveBelow(axis, time));
     if (curve === given) continue;
     coordinates ??= [...part.coordinates];
     coordinates[axis] = curve;
@@ -204,7 +301,15 @@ export function layFree(
   ): IAutoMovieStagedCurve | null {
     const parts: IAutoMovieStagedCurve[] = [];
     let reached: number = start;
-    for (const one of bodyBelow) {
+    if (ordered) {
+      if (start < previousStart) firstPiece = 0;
+      previousStart = start;
+      while (firstPiece < bodyBelow.length && bodyBelow[firstPiece]!.interval.end <= start)
+        ++firstPiece;
+    }
+    for (let index = firstPiece; index < bodyBelow.length; ++index) {
+      const one = bodyBelow[index]!;
+      if (ordered && one.interval.start >= end) break;
       if (
         one.interval.start >= end ||
         one.interval.end <= start
@@ -217,46 +322,100 @@ export function layFree(
       if (time.start !== reached) return null;
       parts.push(
         coverTime(
-          one.coordinates[axis] ?? standCurve("scalar", [one.still[axis]!], one.interval),
+          one.piece.coordinates[axis] ?? standCurve("scalar", [one.piece.still[axis]!], one.interval),
           time,
         ),
       );
       reached = time.end;
+      if (ordered && reached === end) break;
     }
     return reached === end ? chainCurves(parts) : null;
   }
 
-  /** Whether anything but the values and speeds at both ends says how a coordinate goes in a time. */
-  function isShaped(
-    axis: number,
-    { start, end }: IAutoMovieMotionInterval,
-  ): boolean {
-    const meets = (
-      { start: from, end: to }: IAutoMovieMotionInterval,
-    ): boolean => from < end &&
-      start < to;
-    return reads.bodies[body]!.coordinates[axis]!.some((number) => {
+  /** Only a request to repair an actual miss needs the intervals that protect a way. */
+  function readShapes(axis: number, locks: readonly IAutoMovieMotionInterval[]) {
+    const fixed = [...locks, ...bodyRuns];
+    const holds: IAutoMovieMotionInterval[] = [];
+    const goals: IAutoMovieMotionInterval[] = [];
+    const bases: IAutoMovieMotionInterval[] = [];
+    const edges: IAutoMovieMotionInterval[] = [];
+    const approaches = new Map<number, number[]>();
+    for (const number of reads.bodies[body]!.coordinates[axis]!) {
       const resolved = staging.statements[number]!;
       const { statement } = resolved;
-      if (statement.type === "condition" || statement.type === "meeting") return false;
-      const during: IAutoMovieMotionInterval | null = statementInterval(resolved, schedule);
-      if (during === null) return false;
-      const [before, after]: readonly [number, number] = statement.type === "relation"
-        ? [statement.begin?.over ?? 0, statement.end?.over ?? 0]
-        : [0, 0];
-      if (meets({ start: during.start - before, end: during.end + after }))
-        return true;
-      const approach: ReturnType<typeof approachOf> = during.start === end ? approachOf(resolved) : null;
-      if (approach === null) return false;
-      const { own, pace: { peak, passes } } = approach;
-      const stated = statement.type === "goal" ? statement.approach : statement.type === "relation" ? statement.begin?.approach : undefined;
-      return own.length > 0 || (stated?.straight ?? 0) !== 0 || peak !== PLAIN_APPROACH.pace.peak || passes !== PLAIN_APPROACH.pace.passes;
-    }) ||
-      (bodyLocksByAxis.get(axis)?.some(meets) ?? false) ||
-      bodyRuns.some(meets) ||
-      bodyRaised.some((one) => one.coordinates[axis] !== null && meets(one.interval)) ||
-      bodyCorrections.some((one) =>
-        one.coordinates[axis]?.times.some((second) => start < second && second < end) ?? false);
+      if (statement.type === "condition" || statement.type === "meeting") continue;
+      if (
+        statement.type === "addition" &&
+        !listAtoms(resolved).some(
+          (atom) =>
+            atom.path[0] === "on" &&
+            atom.path[2] !== "in" &&
+            atom.type === "coordinate" &&
+            atom.use.body === body &&
+            atom.use.coordinates.includes(axis),
+        )
+      )
+        continue;
+      const during = statementInterval(resolved, schedule);
+      if (!during) continue;
+      if (statement.type === "relation") {
+        const start = during.start - (statement.begin?.over ?? 0);
+        const end = during.end + (statement.end?.over ?? 0);
+        holds.push({ start, end });
+        // Within a hold, only crossing either edge or meeting its blend
+        // prevents an otherwise free contact repair.
+        edges.push({ start, end: during.start }, { start: during.end, end });
+      } else if (statement.type === "goal" && during.start < during.end) {
+        // An interval goal is solved at knots and verified continuously after join;
+        // inside the window, allow tangent-preserving acceleration easing when no
+        // boundary or prescribed shape crosses the gap.
+        goals.push(during);
+        edges.push({ start: during.start, end: during.start }, { start: during.end, end: during.end });
+      } else if (statement.type === "base") {
+        // A bare base stays protected for correctSpans splitting, while a base
+        // underneath an active contact hold may use easeContactGap to preserve
+        // every knot and one-sided tangent without violating acceleration.
+        bases.push(during);
+      } else fixed.push(during);
+      const list = approaches.get(during.start);
+      if (list) list.push(number);
+      else approaches.set(during.start, [number]);
+    }
+    for (const one of bodyRaised)
+      if (one.coordinates[axis] !== null) fixed.push(one.interval);
+    // Earlier correction knots block layBetween (which would discard interior
+    // knots), but not easeContactGap (which preserves every knot and tangent).
+    const correctedKnots: IAutoMovieMotionInterval[] = [];
+    for (const one of bodyCorrections)
+      for (const second of one.coordinates[axis]?.times ?? [])
+        correctedKnots.push({ start: second, end: second });
+    const stated = overlaps(fixed);
+    const corrected = overlaps(correctedKnots);
+    const held = overlaps(holds);
+    const aimed = overlaps(goals);
+    const based = overlaps(bases);
+    const crossing = overlaps(edges);
+    return {
+      hasHold: (gap: IAutoMovieMotionInterval): boolean => held(gap),
+      hasCorrection: (gap: IAutoMovieMotionInterval): boolean => corrected(gap),
+      shaped: (gap: IAutoMovieMotionInterval, insideHold: boolean): boolean => {
+        if (stated(gap)) return true;
+        if (insideHold) {
+          if (crossing(gap) || (!held(gap) && based(gap))) return true;
+        } else if (held(gap) || aimed(gap) || based(gap) || corrected(gap)) return true;
+        return approaches.get(gap.end)?.some((number) => {
+          const resolved = staging.statements[number]!;
+          const approach = approachOf(resolved);
+          if (approach === null) return false;
+          const { own, pace: { peak, passes } } = approach;
+          const { statement } = resolved;
+          const plan = statement.type === "goal" ? statement.approach :
+            statement.type === "relation" ? statement.begin?.approach : undefined;
+          return own.length > 0 || (plan?.straight ?? 0) !== 0 ||
+            peak !== PLAIN_APPROACH.pace.peak || passes !== PLAIN_APPROACH.pace.passes;
+        }) ?? false;
+      },
+    };
   }
 
   /** A way through the values and speeds that a curve has at both ends, or `null` where none can be laid. */
@@ -320,4 +479,83 @@ export function layFree(
       : (laid.value.pieces[0]?.coordinates[axis] ?? null);
     return curve && coverTime(curve, { start, end });
   }
+}
+
+/**
+ * Ease acceleration inside a contact hold, falling back to a single Hermite
+ * cubic across the full gap when piece-by-piece easing cannot brake across a
+ * short unsolved C1 base sub-piece. Never discards earlier correction knots or
+ * C0 value/velocity jumps.
+ */
+function easeContactOrCollapse(
+  sum: IAutoMovieStagedCurve,
+  gap: IAutoMovieMotionInterval,
+  limits: ITrackLimits,
+  tolerance: number,
+  hasCorrection: (gap: IAutoMovieMotionInterval) => boolean,
+): IAutoMovieStagedCurve | null {
+  const direct: IAutoMovieStagedCurve | null = easeContactGap(sum, limits, tolerance);
+  if (direct !== null) return direct;
+  const { times, coefficients } = sum;
+  const pieces: number = times.length - 1;
+  if (pieces <= 1 || hasCorrection(gap)) return null;
+  for (let i = 1; i < pieces; ++i) {
+    const prevAt: number = 4 * (i - 1);
+    const prevH: number = times[i]! - times[i - 1]!;
+    const vL: number = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, prevAt, prevH);
+    const rL: number = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, prevAt, prevH);
+    const nextAt: number = 4 * i;
+    const vR: number = coefficients[nextAt]!;
+    const rR: number = coefficients[nextAt + 1]!;
+    if (
+      Math.abs(vL - vR) > 1e-12 * (1 + Math.abs(vL) + Math.abs(vR)) ||
+      Math.abs(rL - rR) > 1e-12 * (1 + Math.abs(rL) + Math.abs(rR))
+    )
+      return null;
+  }
+  const start: number = times[0]!;
+  const end: number = times[pieces]!;
+  const h: number = end - start;
+  if (h <= 0) return null;
+  const v0: number = coefficients[0]!;
+  const r0: number = coefficients[1]!;
+  const lastAt: number = 4 * (pieces - 1);
+  const lastH: number = end - times[pieces - 1]!;
+  const v1: number = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, lastAt, lastH);
+  const r1: number = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, lastAt, lastH);
+  const dv: number = (v1 - v0) / h;
+  const single: IAutoMovieStagedCurve = {
+    ...sum,
+    times: Float64Array.of(start, end),
+    coefficients: Float64Array.of(
+      v0,
+      r0,
+      (3 * dv - 2 * r0 - r1) / h,
+      (-2 * dv + r0 + r1) / (h * h),
+    ),
+  };
+  return countPassed(single, limits, tolerance) === 0
+    ? single
+    : easeContactGap(single, limits, tolerance);
+}
+
+/** Sweep starts in order, counting a point only strictly inside a gap.
+ * The independent rate pass can restart the sweep at the first knot.
+ */
+function overlaps(intervals: IAutoMovieMotionInterval[]) {
+  if (intervals.some((one, i) => i > 0 && intervals[i - 1]!.start > one.start))
+    intervals.sort((a, b) => a.start - b.start);
+  let next = 0;
+  let previous = -Infinity;
+  let until = -Infinity;
+  return ({ start, end }: IAutoMovieMotionInterval) => {
+    if (end < previous) {
+      next = 0;
+      until = -Infinity;
+    }
+    previous = end;
+    while (next < intervals.length && intervals[next]!.start < end)
+      until = Math.max(until, intervals[next++]!.end);
+    return until > start;
+  };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedLink,
@@ -23,6 +23,7 @@ import { placeLooseSites } from "./placeLooseSites";
 import { readMended } from "./readMended";
 import { readRigCarriers } from "./readRigCarriers";
 import { readRigEnds } from "./readRigEnds";
+import { readRigRestPairs } from "./readRigRestPairs";
 import { readRigSites } from "./readRigSites";
 import { readRigSymmetries } from "./readRigSymmetries";
 
@@ -34,6 +35,7 @@ const PARTS: readonly string[] = [
   "couplings",
   "shares",
   "sites",
+  "restPairs",
   "ends",
   "carriers",
   "symmetries",
@@ -278,6 +280,7 @@ function reindexShortRig(
     links,
     coordinates,
     sites,
+    ...(given.restPairs && { restPairs: given.restPairs }),
     shares,
     couplings,
     ends,
@@ -375,22 +378,23 @@ function remapCoupling(
 
 /** One reading. Its value counts only when the report has no error. */
 interface IRead {
-  readonly report: Reading.IReadingReport;
+  readonly report: AutoMovieGeometryRigReadingOperations.IReadingReport;
   readonly value: IAutoMovieResolvedRig;
 }
 
 /** Test a whole rig as it stands and write it with numbers in place of names. */
 function readRig(rig: IAutoMovieRig): IRead {
-  const report: Reading.IReadingReport = Reading.openReport(
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport(
     "AutoMovieKinematicsRigAdmission.admit",
   );
-  const { layout, coordinates, couplings, shares }: Reading.IRigLaws = Reading.readRigLaws(
+  const { layout, coordinates, couplings, shares }: AutoMovieGeometryRigReadingOperations.IRigLaws = AutoMovieGeometryRigReadingOperations.readRigLaws(
     rig,
     report,
   );
   checkRigLinks(layout, report);
   checkRigComfort(layout, report);
   const sites: IAutoMovieResolvedRig["sites"] = readRigSites(layout, report);
+  const restPairs = rig.restPairs && readRigRestPairs(layout, report);
   const ends: readonly IAutoMovieResolvedRig.IEnd[] = readRigEnds(
     layout,
     report,
@@ -414,10 +418,11 @@ function readRig(rig: IAutoMovieRig): IRead {
   );
   const value: IAutoMovieResolvedRig = {
     rig,
-    digest: refused ? "" : digestRig(rig),
+    ...(refused ? { digest: "" } : digestRig(rig)),
     links: layout.links,
     coordinates,
     sites,
+    ...(restPairs && { restPairs }),
     shares,
     couplings,
     ends,

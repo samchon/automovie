@@ -28,6 +28,40 @@ function chain(): IAutoMovieHumanInput.IBone[] {
   return rows;
 }
 
+test("each skin preparation infers measurements and reads both measured postures again", () => {
+  const stages: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "service" || type === "reuse" || type === "execute")
+        if (["human.anthropometry", "human.admittedParameters", "human.boneObservations",
+          "human.skeleton", "human.rigPlacement", "human.parameterRig"].includes(name))
+          stages.push(type + " " + name);
+    },
+  });
+  const T = chain();
+  const input = {
+    type: "skin", id: "measured", detail: "draw",
+    human: {
+      type: "human", id: "chains", bones: { T, bind: T },
+      parameters: { body: { anatomy: { sex: "female", stature: 1690 } } },
+    },
+  } as const;
+  try {
+    for (const skin of [input, structuredClone(input)]) {
+      stages.length = 0;
+      const prepared = compiler.model.product(skin, { type: "skinPreparation" });
+      if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+      assert.ok(prepared.value.bind?.length);
+      assert.deepEqual(stages, [
+        "service human.anthropometry", "service human.admittedParameters",
+        "service human.boneObservations", "service human.boneObservations", "service human.skeleton",
+      ]);
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
 test("a bare skeleton serves anatomical requests without surface work", () => {
   const executed: string[] = [];
   const compiler = new AutoMovieCompiler({

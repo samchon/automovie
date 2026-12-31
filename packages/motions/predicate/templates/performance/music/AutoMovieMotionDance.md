@@ -1,40 +1,29 @@
 # src/templates/performance/music/AutoMovieMotionDance.ts#AutoMovieMotionDance.steps
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-One course declares each leaving, passing and footfall by name with the passing of the support, the contacts of every part and the closing stand (`AutoMovieMotionDance.ts:110-151`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`lift` and `air` are required authored inputs of `ISteps`; step timings, swing clearance, and closing stands follow from the authored inputs. Broken: the builder carries what bears each foot from step to step and looks for the next step of the same foot (`AutoMovieMotionDance.ts:130-144,196-213`). Repair: a general relation that holds a foot until it leaves again.
+A figure is one `AutoMovieMotionPassage.course`. Every authored step becomes three beats: the foot leaves, passes the middle and stands.
 
-- satisfied: false
+The foot leaves the authored `air` before its footfall, and the middle is the public moment at half of that time. The place there is a public frame between the held place at the departure and the next foothold, raised by the authored lift. No position is averaged here.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+Each foothold lasts from its step to the authored `until`, and the opening supports to the authored `opening`. The loop looks for no later step of the same foot. The weight goes over the part of the other foot that `bears` names, and an authored place of the hips replaces the wish over the landing foot.
 
-`AutoMovieMotionDance.test.ts` reads from the declaration the times of the steps and that a foot bears from its footfall to its next step, a ball step on its toes until the dance closes. No small case plays steps.
+In `src/templates/performance/music/AutoMovieMotionDance.test.ts`, "a step hands its authored times on and leaves their sum to the reader of the staging" fails if a time is added up here, "a toe releases at the authored beat even before that foot takes another step" fails if a support ends at a looked-up step, and "the hips go where a step says, or face as it says over the foot that lands, and face at last as the close says" fails if an authored place and the wish over the foot are both stated. In `AutoMovieMotionDance.bodies.test.ts` beside it, the "steps to beats of the … lift the foot, set its ball at its place and lower the hips" cases fail if the middle beat loses its lift or its time.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/performance/music/AutoMovieMotionDance.ts#AutoMovieMotionDance.sway
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-One group declares the feet that bear, the entry, the repeated hip cycle and the closing on the authored beats (`AutoMovieMotionDance.ts:180-267`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The cycle positions are data of the action scaled by the authored `aside` and `sinks`, and the period and the halves of a beat are declared sums that the compiler reads (`AutoMovieMotionDance.ts:256-358`). `AutoMovieMotionPassage.repeat` delegates duplicate moment checking to the compiler (`AutoMovieMotionPassage.repeat.test.ts`), and `act` places statements into one labelled group without rewriting (`src/internal/statement/labelled.test.ts`, `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+The feet stand by `AutoMovieMotionContact.bear`. The hips enter by an `AutoMovieMotionPassage.course`, sway by `AutoMovieMotionPassage.repeat` and come to rest by a second course.
+
+One set of poses serves all three calls: upright, on the beat and on the rise, the last two also for the other side by the declared factor -1. They are authored shares of the leg. With only a dip the hips go between two of them, and with neither a dip nor a side the body just stands.
+
+The loop over the passes gives public names to beats: `beat1`, `up1` and so on name positions of the cycle in that pass. In a still body there is no cycle, so the instants of the group `clock` and authored shares between them carry the same names.
+
+The tempo of a moving sway is one named number for the cycle and the closing beats. A side needs two beats for a pass and declares the double period. Which foot is free is an input, and no weight shift is derived from the music.
+
+In `src/templates/performance/music/AutoMovieMotionDance.test.ts`, "sway hands its passes to a cycle and names every beat and rise" fails if the passes are written out as beats or a name is lost, the "sway uses one clock with and without public names over … passes" cases fail if names change the timing, "a drawn quantity of a dance has one name wherever its way, its supports and its beats use it" fails if the cycle and the close draw different tempos, and "who sways stands on both feet but for the parts that are free" fails if a free part bears.
 
 - satisfied: true
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionDance.test.ts` reads from the declaration the cycle, the names of every beat and rise and which parts of the feet bear. No small case plays a sway.
-
-- satisfied: false
-

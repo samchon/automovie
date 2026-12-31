@@ -52,7 +52,10 @@ export function applyGuideCoverage(
       alphaMap: { value: alphaMap },
       alphaMapTransform: { value: alphaMap?.matrix },
     });
-    target.onBeforeRender = (): void => {
+    // A depth pass still fits its range to the camera of each draw.
+    const prepare: THREE.Material["onBeforeRender"] = target.onBeforeRender;
+    target.onBeforeRender = (renderer, scene, camera, geometry, object, group): void => {
+      prepare.call(target, renderer, scene, camera, geometry, object, group);
       // A reused slot may borrow a different picture with the same program.
       const { map, alphaMap }: IBaseColorSource = slot;
       if (map !== target.uniforms.map!.value) {

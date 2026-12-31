@@ -15,7 +15,7 @@ import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
@@ -104,7 +104,7 @@ function glasses(): readonly IStagedCase[] {
       ...shared, from: wornOn.nose(), to: wornOn.nose({ up: -0.018, ahead: 0.01 }), grip: bridge, pace: [0.5, 0.35, 0.45], more: 1.2,
       also: [
         playRows.once("peers", 0.95, peers, [0.35, 1.45, 0.4]),
-        seen.apart(onPart("glasses", "wear"), "noseBridge", ["puts/leaves", "peers/key2"], { least: 0.015, most: 0.026 }),
+        bodySeen.apart(onPart("glasses", "wear"), "noseBridge", ["puts/leaves", "peers/key2"], { least: 0.015, most: 0.026 }),
       ],
     }),
     adjusted("habit-straighten-glasses", {
@@ -119,7 +119,7 @@ function glasses(): readonly IStagedCase[] {
     // The bridge looks ahead and stands upright.
     const before = (y: number, z: number): IAutoMovieFrameOffset => shifted(worldAt({ x: 0, y, z }), undefined, turnedBy("x", 90));
     const front = onPart("glasses", "grip");
-    const tips = (side: "left" | "right", when: string, within: Parameters<typeof seen.apart>[3]) => seen.apart(onPart("glasses", `${side}TempleTip`), front, when, within);
+    const tips = (side: "left" | "right", when: string, within: Parameters<typeof bodySeen.apart>[3]) => bodySeen.apart(onPart("glasses", `${side}TempleTip`), front, when, within);
     return companyCase("habit-fold-glasses", {
       seconds: 5.4, things: () => [thing()],
       does: () => [
@@ -155,9 +155,9 @@ function hats(): readonly IStagedCase[] {
   const thing = wornOn.brimHat;
   const front: IGrip = ["frontBrim", AXES.left, AXES.back];
   const side: IGrip = ["grip", AXES.down, AXES.back];
-  const hat = (name: string, from: number, to: number, grip: IGrip, within: Parameters<typeof seen.moved>[3], second?: IGrip): IStagedCase => adjusted(`habit-${name}`, {
+  const hat = (name: string, from: number, to: number, grip: IGrip, within: Parameters<typeof bodySeen.moved>[3], second?: IGrip): IStagedCase => adjusted(`habit-${name}`, {
     thing, id: "hat", from: wornOn.crown({ tips: from }), to: wornOn.crown({ tips: to }), grip, ...(second === undefined ? {} : { second }), pace: [0.6, 0.35, 0.6],
-    also: [seen.moved(onPart("hat", "frontBrim"), "takes/contact", "puts/leaves", within, AXES.up)],
+    also: [bodySeen.moved(onPart("hat", "frontBrim"), "takes/contact", "puts/leaves", within, AXES.up)],
   });
   return [
     hat("pull-brim", 0, 12, front, { most: -0.02 }), hat("pull-brim-at-side", 0, 12, side, { most: -0.02 }), hat("tilt-hat-back", 0, -15, front, { least: 0.025 }),
@@ -169,7 +169,7 @@ function hats(): readonly IStagedCase[] {
 function ties(): readonly IStagedCase[] {
   // The place in the band faces up, and the front of the tie looks ahead.
   const neck: IAutoMovieFrameOffset = shifted(shifted(onPart("a", "nape"), undefined, turnedBy("x", -90)), undefined, turnedBy("y", 180));
-  const tie = (way: string, starts: number, values: readonly [propAct.IWorked, ...propAct.IWorked[]], settle: number, wears: playRows.IShown, within: Parameters<typeof seen.moved>[3], steady: boolean = false): IStagedCase => {
+  const tie = (way: string, starts: number, values: readonly [propAct.IWorked, ...propAct.IWorked[]], settle: number, wears: playRows.IShown, within: Parameters<typeof bodySeen.moved>[3], steady: boolean = false): IStagedCase => {
     const slides: number = values.reduce((sum, [, when]) => sum + when, 0);
     return companyCase(`habit-tie-${way}`, {
       seconds: 1.9 + slides + settle, things: () => [placed(partModel("tie", AutoMovieArchetypeNecktie.part({ kind: "necktie" })), [{ of: "knotDrop", value: starts }])],
@@ -181,7 +181,7 @@ function ties(): readonly IStagedCase[] {
           propAct.shapes("left pinches", BEGIN, "left", FINGERS.pinched, 0.6, at("slides/end")),
           ...propAct.steadies("steadies", "left", BEGIN, worked("tie", ["narrowBlade", { x: 0.6, y: 0, z: 0.8 }, AXES.down], "left"), 0.6, "slides/end", 0.6),
         ] : []),
-        seen.moved(onPart("tie", "knot"), "slides/contact", way === "straighten" ? "slides/value0" : "slides/end", within, AXES.up),
+        bodySeen.moved(onPart("tie", "knot"), "slides/contact", way === "straighten" ? "slides/value0" : "slides/end", within, AXES.up),
       ],
     });
   };
@@ -211,7 +211,7 @@ function ring(): IStagedCase {
     does: () => [
       wornOn.wears("ring", finger), ...shows("twists/end"), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.6, at("twists/end")),
       propAct.drives({ id: "twists", from: BEGIN, join: worked("ring", ["rightGrip", AXES.down, AXES.ahead]), joint: ["ring", "spin"], arrives: 0.7, values: [first!, ...others], lasts: 0.2 }),
-      propAct.home(at("twists/end")), seen.apart(onPart("ring", "wear"), "leftRingPad", ["twists/contact", "twists/end"], { most: 0.08 }),
+      propAct.home(at("twists/end")), bodySeen.apart(onPart("ring", "wear"), "leftRingPad", ["twists/contact", "twists/end"], { most: 0.08 }),
     ],
   });
 }
@@ -223,7 +223,7 @@ function watches(): readonly IStagedCase[] {
   return [
     adjusted("habit-nudge-watch", {
       thing, id: "watch", from: wornOn.wrist(), to: wornOn.wrist(0.012), grip: ["grip", AXES.ahead], pace: [0.7, 0.3, 0.5],
-      also: [...shows("puts/leaves"), seen.apart(onPart("watch", "wear"), "leftWrist", ["puts/leaves", "puts/end"], { least: 0.009, most: 0.015 })],
+      also: [...shows("puts/leaves"), bodySeen.apart(onPart("watch", "wear"), "leftWrist", ["puts/leaves", "puts/end"], { least: 0.009, most: 0.015 })],
     }),
     companyCase("habit-wind-watch", {
       seconds: 3.4, things: () => [thing()],

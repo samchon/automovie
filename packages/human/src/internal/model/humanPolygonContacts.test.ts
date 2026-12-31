@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieRigJoint, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -42,11 +42,11 @@ test("the rig of a person gives its neighbours across a link without solids, and
   const link = (id: string, radius: number): IAutoMovieRigLink => ({
     id, mass: null,
     solids: radius > 0
-      ? [{ id: `${id}/${id}.0`, kind: "sphere", material: "skin", radius, transform: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() } }]
+      ? [{ id: `${id}/${id}.0`, kind: "sphere", material: "skin", radius, transform: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() } }]
       : [],
   });
   const joint = (parent: string, child: string, x: number, y: number): IAutoMovieRigJoint => ({
-    id: child, parent, child, frame: { position: { x, y, z: 0 }, rotation: Q.identity() }, motion: { type: "axes", axes: [] },
+    id: child, parent, child, frame: { position: { x, y, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() }, motion: { type: "axes", axes: [] },
   });
   // The arm hangs on the girdle, which has no solid, and reaches back into the hips.
   const profile = {

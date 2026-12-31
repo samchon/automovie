@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
+import type { AutoMovieArchetypeBollard } from "../models/architecture/structure/AutoMovieArchetypeBollard";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
@@ -19,7 +20,7 @@ export function createBollardArchetype(
       family: "streetFixture",
       units: STREET_FIXTURE_UNITS,
       seed,
-      fixed: params,
+      fixed: pickSizes<Dimension, number>(params, Object.keys(STREET_FIXTURE_UNITS) as Dimension[]),
       bands: STREET_FIXTURE_BANDS.bollard,
       choices: {
         parts: foreignSizes(STREET_FIXTURE_UNITS, ["height", ...READ]),

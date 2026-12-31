@@ -7,13 +7,14 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import type { AutoMovieArchetypeRacket } from "../models/sport/equipment/AutoMovieArchetypeRacket";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { RACQUET_COLORS } from "./RACQUET_COLORS";
+import { racketStrings } from "./racketStrings";
 
 /**
  * Number of samples around each oval, with stations on both axes.
@@ -38,13 +39,6 @@ interface IRacketTraits {
 
   /** How the head joins the handle; none where a blade runs into it. */
   readonly throat: AutoMovieArchetypeRacket.Throat | undefined;
-
-  /** Strings along and across a strung head. */
-  readonly mains: number;
-  readonly crosses: number;
-
-  /** Holes from the middle of a core to its outermost one. */
-  readonly holeRings: number;
 
   /** Facets around the handle. */
   readonly flats: number;
@@ -196,20 +190,9 @@ export function declareRacket(
         {
           id: "strings",
           color: colors.strings,
-          shape: {
-            type: "pattern",
-            rule: {
-              type: "strings",
-              width: gauge,
-              depth: gauge,
-              panel: { outline: [opening] },
-              // Each family has one gap more than it has strings, for its last string to the rim.
-              families: [
-                { along: { x: 0, y: 1 }, gaps: traits.mains + 1, offset: scaled(-0.5, gauge) },
-                { along: { x: 1, y: 0 }, gaps: traits.crosses + 1, offset: scaled(0.5, gauge) },
-              ],
-            },
-          },
+          shape: racketStrings<Dimension>(
+            opening, gauge, quantity<Dimension>("mains"), quantity<Dimension>("crosses"),
+          ),
         },
       );
       connections.push({
@@ -252,27 +235,14 @@ export function declareRacket(
       break;
     }
     case "core": {
-      const { holeRings } = traits;
-      const holes: Outline[] = [];
-      for (let across: number = -holeRings; across <= holeRings; ++across)
-        for (let along: number = -holeRings; along <= holeRings; ++along)
-          if (across * across + along * along <= holeRings * holeRings)
-            holes.push([
-              {
-                center: { x: scaled(across, pitch), y: scaled(along, pitch) },
-                radii: { x: hole, y: hole },
-                from: 0,
-                to: 360,
-                segments: 8,
-              },
-            ]);
       parts.push({
         id: "head",
         color: colors.core,
         shape: {
           type: "extrusion",
           outer: body,
-          holes: [...gaps, ...holes],
+          holes: gaps,
+          holeGrid: { rings: quantity<Dimension>("holeRings"), pitch, radius: hole, segments: 8 },
           depth: thickness,
         },
       });

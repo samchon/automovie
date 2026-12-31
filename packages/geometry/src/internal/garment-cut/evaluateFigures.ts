@@ -4,9 +4,13 @@ import type {
   IAutoMovieGarmentSection,
   IAutoMovieModelReader,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { tanBinary64 } from "../binary64/binary64Operations";
+import {
+  acosBinary64, asinBinary64, atan2Binary64, atanBinary64, cbrtBinary64, cosBinary64,
+  expBinary64, hypotBinary64, logBinary64, powBinary64, sinBinary64, tanBinary64,
+} from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { familyFinding } from "../family/familyFinding";
 import type { ICutInput } from "./ICutInput";
@@ -17,7 +21,7 @@ import type { ICutInput } from "./ICutInput";
  *
  * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): figures that depend on others
  */
-export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieResult<
+export function evaluateFigures({ garment, sections, joints }: ICutInput): IAutoMovieResult<
   Map<string, number>, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>
 > {
   const values: Map<string, number> = new Map();
@@ -88,6 +92,21 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
     return value;
   }
 
+  function landmark(
+    name: string, path: (string | number)[], field: string,
+  ): IAutoMovieVector3 | undefined {
+    const point = joints && Object.hasOwn(joints, name) ? joints[name] : undefined;
+    if (!point) errors.push(familyFinding("garment.figures", "reference", [...path, field], name,
+      "The wearer has no such joint.", "Use a named joint of the selected wearer."));
+    return point;
+  }
+
+  function invalid(path: (string | number)[], field: string, value: number): null {
+    errors.push(familyFinding("garment.figures", "range", [...path, field], value,
+      "The operand is outside the real domain of the function.", "Choose a real-valued operand in its domain."));
+    return null;
+  }
+
   function termValue(
     expression: IAutoMovieGarmentDeclaration.Formula,
     path: (string | number)[],
@@ -113,6 +132,79 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
       return null;
     }
     switch (expression.type) {
+      case "wearerJoint":
+        return landmark(expression.joint, path, "joint")?.[expression.axis] ?? null;
+      case "wearerDistance":
+      case "wearerAngle": {
+        const from = landmark(expression.from, path, "from");
+        const to = landmark(expression.to, path, "to");
+        if (!from || !to) return null;
+        if (expression.type === "wearerDistance")
+          return hypotBinary64(to.x - from.x, to.y - from.y, to.z - from.z);
+        const { rise, run } = expression;
+        let y = to[rise] - from[rise];
+        let x = to[run] - from[run];
+        if (rise === run || (x === 0 && y === 0)) {
+          errors.push(familyFinding("garment.figures", "range", [...path], null,
+            "The joint displacement has no directed projection.",
+            "Use two distinct axes and endpoints separated in that plane."));
+          return null;
+        }
+        if (overflowsBinary64(x) || overflowsBinary64(y)) {
+          x = to[run] / 2 - from[run] / 2;
+          y = to[rise] / 2 - from[rise] / 2;
+        }
+        return atan2Binary64(y, x) * (180 / Math.PI);
+      }
+      case "difference":
+      case "power": {
+        const left = child(expression.left, path, "left");
+        const right = child(expression.right, path, "right");
+        if (left === null || right === null) return null;
+        if (expression.type === "difference") return left - right;
+        if ((left === 0 && right < 0) || (left < 0 && !Number.isInteger(right)))
+          return invalid(path, "right", right);
+        return powBinary64(left, right);
+      }
+      case "sqrt":
+      case "cbrt":
+      case "ln":
+      case "exp":
+      case "floor":
+      case "asin":
+      case "acos":
+      case "atan": {
+        const value = child(expression.of, path, "of");
+        if (value === null) return null;
+        if (expression.type === "sqrt") return value < 0 ? invalid(path, "of", value) : Math.sqrt(value);
+        if (expression.type === "cbrt") return cbrtBinary64(value);
+        if (expression.type === "ln") return value <= 0 ? invalid(path, "of", value) : logBinary64(value);
+        if (expression.type === "exp") return expBinary64(value);
+        if (expression.type === "floor") return Math.floor(value);
+        if (expression.type === "atan") return atanBinary64(value) * (180 / Math.PI);
+        if (Math.abs(value) > 1) return invalid(path, "of", value);
+        return (expression.type === "asin" ? asinBinary64(value) : acosBinary64(value)) * (180 / Math.PI);
+
+
+
+
+
+
+
+
+
+
+
+      }
+      case "sin":
+      case "cos": {
+        const degrees = child(expression.degrees, path, "degrees");
+        if (degrees === null) return null;
+        const angle = degrees % 360;
+        if (expression.type === "sin")
+          return angle % 180 === 0 ? 0 : sinBinary64(angle * (Math.PI / 180));
+        return Math.abs(angle % 180) === 90 ? 0 : cosBinary64(angle * (Math.PI / 180));
+      }
       case "section":
       case "section-height": {
         const section: IAutoMovieGarmentSection | undefined =
@@ -132,6 +224,17 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
           ),
         );
         return null;
+      }
+      case "quotient": {
+        const numerator: number | null = child(expression.numerator, path, "numerator");
+        const denominator: number | null = child(expression.denominator, path, "denominator");
+        if (denominator === 0) {
+          errors.push(familyFinding("garment.figures", "range", [...path, "denominator"], denominator,
+            "A ratio needs a nonzero divisor.", "Choose a nonzero denominator."));
+          return null;
+        }
+        // evaluate checks the quotient for binary64 overflow.
+        return numerator === null || denominator === null ? null : numerator / denominator;
       }
       case "tan": {
         const evaluated: number | null = child(

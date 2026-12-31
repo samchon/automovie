@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
+import { AutoMovieArchetypeCableCar } from "../../templates/vehicles/AutoMovieArchetypeCableCar";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -10,7 +10,7 @@ const REFERENCE = AutoMovieArchetypeCableCar.REFERENCE;
 const cableCar = (
   changes: Partial<Record<AutoMovieArchetypeCableCar.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypeCableCar.create({
+  AutoMovieArchetypeCableCar.part({
     ...REFERENCE,
     ...changes,
   });
@@ -111,7 +111,7 @@ export const cableCarCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cable-car-small": {
     create: () =>
-      AutoMovieArchetypeCableCar.create({
+      AutoMovieArchetypeCableCar.part({
         hangerLength: 1.4,
         hangerDiameter: 0.08,
         cabinLength: 1.6,

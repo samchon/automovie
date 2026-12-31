@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
 
 const PLANT: AutoMovieArchetypeGardenTool.ISeedlingPlugForm = {
   whorls: [

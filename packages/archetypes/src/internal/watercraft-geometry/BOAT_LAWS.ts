@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -43,12 +43,12 @@ export const BOAT_LAWS: Readonly<
     lockAft: scaled(0.22, quantity<Dimension>("beam")),
     lockOverSeat: scaled(0.17, quantity<Dimension>("beam")),
     oarInboard: sum(HALF, 2 * AutoMovieArchetypeUnits.INCH),
-    oarLength: scaled(25 / 7, quantity<Dimension>("oarInboard")),
+    oarLength: scaled({ operator: "/", left: 25, right: 7 }, quantity<Dimension>("oarInboard")),
   },
   paddles: { parallel: scaled(0.25, quantity<Dimension>("length")) },
   sweeps: {
     parallel: scaled(0.5, quantity<Dimension>("length")),
     oarInboard: difference(HALF, 0.06),
-    oarLength: scaled(25 / 7, quantity<Dimension>("oarInboard")),
+    oarLength: scaled({ operator: "/", left: 25, right: 7 }, quantity<Dimension>("oarInboard")),
   },
 };

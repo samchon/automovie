@@ -150,9 +150,9 @@ export function cartCabin(
     );
     sites[`${side}LineGrip`] = gripContact(
       HAND,
-      0.5 * CART_READINGS.line,
+      times(0.5, CART_READINGS.line),
       [
-        times(0.5 * sign, S.lineGripSpacing),
+        times(times(0.5, sign), S.lineGripSpacing),
         S.lineGripHeight,
         plus(S.wheelbase, S.lineGripAhead),
       ],

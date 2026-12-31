@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
+import type { AutoMovieArchetypeBasketballHoop } from "../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BASKETBALL_HOOP_BANDS } from "./BASKETBALL_HOOP_BANDS";

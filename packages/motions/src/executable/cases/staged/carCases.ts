@@ -19,7 +19,7 @@ import { AutoMovieMotionVehicleCabin } from "../../../templates/carrier/AutoMovi
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { ALWAYS } from "./ALWAYS";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { jointKept } from "./jointKept";
 import { AXES } from "./AXES";
@@ -70,7 +70,7 @@ function getIn(): IStagedCase {
           ],
         },
       }),
-      seen.past("head", onPart("car", "driverAperture"), AXES.right, "gets in/end", { least: limbs.metre(0.1) }),
+      bodySeen.past("head", onPart("car", "driverAperture"), AXES.right, "gets in/end", { least: limbs.metre(0.1) }),
     ],
   });
 }
@@ -127,8 +127,8 @@ function getOut(door: "driver" | "passenger"): IStagedCase {
       ...(shuts ? [] : [jointKept("car", hinge, 60, { from: at("gets out/way/goes/upright") })]),
       // No contact says how far both legs are stretched.
       straight(at("gets out/way/goes/lifted"), at("gets out/way/goes/upright")),
-      seen.moved("sternum", STAGE_START.id, "gets out/way/goes/upright", { least: limbs.metre(0.3) }, AXES.up),
-      seen.past("sternum", onPart("car", seat), AXES[lead], "gets out/way/goes/upright", { least: 0.4 }),
+      bodySeen.moved("sternum", STAGE_START.id, "gets out/way/goes/upright", { least: limbs.metre(0.3) }, AXES.up),
+      bodySeen.past("sternum", onPart("car", seat), AXES[lead], "gets out/way/goes/upright", { least: 0.4 }),
     ],
   });
 }

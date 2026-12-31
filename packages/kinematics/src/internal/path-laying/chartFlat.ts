@@ -2,6 +2,7 @@ import { AutoMovieGeometryPlanarGeometry } from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { ISurfaceChart } from "./ISurfaceChart";
+import { boundVector } from "./boundVector";
 
 /**
  * The plane of a site with its normal along `+Y`, whose coordinates are x and z.
@@ -44,6 +45,7 @@ export function chartFlat(
     turn: (_, { x, z }) => [x, z],
     lift: ([x, z], [a, b]) => ({ place: { x: x!, y: 0, z: z! }, rate: { x: a!, y: 0, z: b! } }),
     up: () => ({ direction: { x: 0, y: 1, z: 0 }, change: { x: 0, y: 0, z: 0 } }),
+    bounds: (terms, from, to) => ({ place: boundVector(terms, from, to), up: [1, 0, 0, 0, 0] }),
     period: null, widest: null, breaks: [],
     outside: ([x0, y0], [x1, y1]) => {
       if (!ring) return 0;

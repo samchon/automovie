@@ -14,7 +14,7 @@ import {
 import * as THREE from "three";
 
 import type { IHumanMatrixStage } from "./IHumanMatrixStage";
-import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
+import { HUMAN_CAPTURE_RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { createHumanMatrixStage } from "./createHumanMatrixStage";
 
@@ -36,36 +36,50 @@ export function buildExplicitModelScene(
 ): IAutoMovieRenderDrawScene {
   const template: IAutoMovieRenderPreparedModel =
     AutoMovieRenderPreparedModel.prepare(model);
-  let instance: IAutoMovieRenderModelInstance;
+  let instance: IAutoMovieRenderModelInstance | undefined;
+  let disposed: boolean = false;
+  function release(errors: unknown[]): void {
+    if (disposed) return;
+    disposed = true;
+    try {
+      instance?.dispose();
+    } catch (error) {
+      errors.push(error);
+    }
+    try {
+      template.dispose();
+    } catch (error) {
+      errors.push(error);
+    }
+    if (errors.length > 1) throw new AggregateError(errors, "Explicit scene cleanup failed.");
+    if (errors.length) throw errors[0];
+  }
   try {
     instance = template.instantiate();
+    const { scene, camera, centre, size, response }: IHumanMatrixStage =
+      createHumanMatrixStage(model.id, instance.model.object, { form: true });
+    attachPartMask(scene, model, instance);
+    camera.position
+      .copy(centre)
+      .add(new THREE.Vector3(0, 0, humanCaptureSphereDistance(size / 2)));
+    camera.lookAt(centre);
+    camera.updateMatrixWorld(true);
+    return {
+      ...response,
+      scene,
+      camera,
+      durationSeconds: 1 / 30,
+      fps: 30,
+      width: HUMAN_CAPTURE_RASTER,
+      height: HUMAN_CAPTURE_RASTER,
+      marks: (): readonly IAutoMovieMark[] => [],
+      seek: async (): Promise<void> => {},
+      dispose: (): void => release([]),
+    };
   } catch (error) {
-    template.dispose();
+    release([error]);
     throw error;
   }
-  const { scene, camera, centre, size, response }: IHumanMatrixStage =
-    createHumanMatrixStage(model.id, instance.model.object, { form: true });
-  attachPartMask(scene, model, instance);
-  camera.position
-    .copy(centre)
-    .add(new THREE.Vector3(0, 0, humanCaptureSphereDistance(size / 2)));
-  camera.lookAt(centre);
-  camera.updateMatrixWorld(true);
-  return {
-    ...response,
-    scene,
-    camera,
-    durationSeconds: 1 / 30,
-    fps: 30,
-    width: RASTER,
-    height: RASTER,
-    marks: (): readonly IAutoMovieMark[] => [],
-    seek: async (): Promise<void> => {},
-    dispose: (): void => {
-      instance.dispose();
-      template.dispose();
-    },
-  };
 }
 
 /** Bind each part object to a distinct semantic mask entry for per-part coloring. */

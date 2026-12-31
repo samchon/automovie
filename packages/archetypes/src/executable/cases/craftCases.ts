@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
-import { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
-import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import { AutoMovieArchetypeLaceUpShoe } from "../../templates/props/AutoMovieArchetypeLaceUpShoe";
+import { AutoMovieArchetypeStageFootwear } from "../../templates/props/AutoMovieArchetypeStageFootwear";
+import { AutoMovieArchetypeCraftTool } from "../../templates/props/tool/AutoMovieArchetypeCraftTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -35,7 +35,7 @@ function craft(
 ): IArchetypeCase {
   return {
     create: () =>
-      AutoMovieArchetypeCraftTool.create({
+      AutoMovieArchetypeCraftTool.part({
         kind,
       }),
     promises: [
@@ -60,9 +60,10 @@ function footwear(
 ): IArchetypeCase {
   return {
     create: () =>
-      AutoMovieArchetypeStageFootwear.create({
+      AutoMovieArchetypeStageFootwear.part({
         kind,
         ...WEARABLE_INPUTS.stageFootwear,
+        kg: WEARABLE_INPUTS.stageFootwear.mass,
       }),
     promises: [
       {
@@ -105,12 +106,12 @@ function footwear(
 const thickShoe = (
   changes: Partial<AutoMovieArchetypeStageFootwear.IParams> = {},
 ) =>
-  AutoMovieArchetypeStageFootwear.create({
+  AutoMovieArchetypeStageFootwear.part({
     kind: "shoe",
     length: 0.3,
     width: 0.12,
     height: 0.09,
-    mass: 0.6,
+    kg: changes.mass ?? 0.6,
     wall: 0.015,
     soleThickness: 0.03,
     toeDepth: 0.07,
@@ -127,10 +128,10 @@ const thickShoe = (
 const tallShoe = (
   changes: Partial<AutoMovieArchetypeLaceUpShoe.IParams> = {},
 ) =>
-  AutoMovieArchetypeLaceUpShoe.create({
+  AutoMovieArchetypeLaceUpShoe.part({
     length: 0.31,
     width: 0.105,
-    mass: 0.55,
+    kg: changes.mass ?? 0.55,
     soleThickness: 0.025,
     wall: 0.003,
     collarHeight: 0.095,
@@ -187,8 +188,9 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "craft-lace-up-shoe": {
     create: () =>
-      AutoMovieArchetypeLaceUpShoe.create({
+      AutoMovieArchetypeLaceUpShoe.part({
         ...WEARABLE_INPUTS.laceUpShoe,
+        kg: WEARABLE_INPUTS.laceUpShoe.mass,
       }),
     promises: [
       {

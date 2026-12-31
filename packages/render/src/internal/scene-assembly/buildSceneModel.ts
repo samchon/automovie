@@ -40,7 +40,7 @@ export function buildSceneModel(
     (own): IAutoMovieRenderModelObject =>
       mountModelTemplate(
         model,
-        buildModelTemplate(model, resolveTexture, own),
+        buildModelTemplate(model, resolveTexture, own, model.drawingGroups),
         own,
       ).built,
   );

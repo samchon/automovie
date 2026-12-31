@@ -9,12 +9,13 @@ export function fillQuadrics(
   positions: ArrayLike<number>,
   faces: ArrayLike<number>,
   count: number,
+  origin?: readonly [number, number, number],
 ): Float64Array {
   const quadrics: Float64Array = new Float64Array(QUADRIC * count);
   if (count === 0) return quadrics;
-  const p0x: number = positions[0]!;
-  const p0y: number = positions[1]!;
-  const p0z: number = positions[2]!;
+  const p0x: number = origin?.[0] ?? positions[0]!;
+  const p0y: number = origin?.[1] ?? positions[1]!;
+  const p0z: number = origin?.[2] ?? positions[2]!;
   for (let i: number = 0; i < faces.length; i += 3) {
     const ia: number = faces[i]!;
     const ib: number = faces[i + 1]!;

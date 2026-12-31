@@ -26,9 +26,9 @@ import { rootSections } from "./rootSections";
  * mechanics. A body that weighs nothing stays with what leads it.
  */
 export function freeSpans(timed: ITimed): readonly ILooseRequest.IMember[] {
-  const { staging, schedule: { phases, seconds }, holders, rolling } = timed;
+  const { passes, staging, schedule: { phases, seconds }, holders, rolling } = timed;
   const able: readonly boolean[] = staging.bodies.map(
-    ({ fixed, rig }) => !fixed && isWeighed(rig),
+    ({ fixed, rig }) => !fixed && isWeighed(rig, passes.weighRig?.(rig).masses),
   );
   const ruled: readonly { readonly body: number; readonly interval: IAutoMovieMotionInterval }[] = [
     ...rootSections(timed, true).filter(({ by }) => by === "base" || typeof by === "object"),

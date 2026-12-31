@@ -21,7 +21,10 @@ import { findSpanProblem } from "./findSpanProblem";
 import type { imageBody } from "./imageBody";
 import { imageProblem } from "./imageProblem";
 import { mapDirection } from "./mapDirection";
+import { movementIndex } from "./movementIndex";
+import { numberProblemRigs } from "./numberProblemRigs";
 import { prepareImages } from "./prepareImages";
+import { prepareSpanIndex } from "./prepareSpanIndex";
 import { prepareProblemContent } from "./prepareProblemContent";
 
 /**
@@ -45,13 +48,11 @@ export function shareSpans(
     ({ unknowns }): readonly number[] =>
       unknowns.flatMap((unknown) => unknownNumbers(roots, unknown)),
   );
-  const openings: readonly string[] = opened.map((numbers) => numbers.join());
-  const problems: readonly (ISpanProblem | null)[] = spans.map(
-    (span, number) => {
-      const problem: ISpanProblem | null = findSpanProblem(props, roots, span);
-      return problem === null || waits(problem, number) ? null : problem;
-    },
+  const index = prepareSpanIndex(props);
+  const problems = spans.map(
+    (span, number) => findSpanProblem(props, index, span, opened[number]!),
   );
+  excludeWaiting(spans, opened, problems);
   // Only problems of one form can have one text, so what has no partner is not written at all.
   const forms: readonly (string | null)[] = problems.map((problem) =>
     (problem === null ? null : formOf(staging, problem)),
@@ -64,17 +65,23 @@ export function shareSpans(
     last.set(form, index);
   });
   const imageOf: typeof imageBody = prepareImages();
+  let movement: ReturnType<typeof movementIndex> | undefined;
   const known: Map<string, IKnown> = new Map();
+  const rigNumber: ReturnType<typeof numberProblemRigs> = numberProblemRigs();
   return problems.map((problem, number): ISource => {
     const form: string | null = forms[number]!;
     if (problem === null || form === null || !repeated.has(form))
       return { type: "own" };
+    movement ??= movementIndex(props);
     const frame: IAutoMovieRigidTransform | null = chooseProblemFrame(
       props,
       problem,
+      movement,
     );
     if (frame === null) return { type: "own" };
-    const write = prepareProblemContent(props, problem, frame);
+    const { byBody } = movement;
+    const pieces = problem.bodies.flatMap(({ body }) => byBody.get(body) ?? []);
+    const write = prepareProblemContent({ ...props, pieces }, problem, frame, index.bases, rigNumber);
     const written: IWrittenProblem | null = write(imageProblem(staging, problem, -1, imageOf)!);
     if (written === null) return { type: "own" };
     const found: IKnown | undefined = known.get(written.text);
@@ -93,17 +100,6 @@ export function shareSpans(
     return { type: "own" };
   });
 
-  /** What another span is about to change is not known yet, so nothing can be equal to it. */
-  function waits(
-    { read, span: { interval } }: ISpanProblem,
-    number: number,
-  ): boolean {
-    return spans.some((other: IAutoMovieResolvedSpan, index: number): boolean =>
-      index !== number && other.interval.start < interval.end && other.interval.end > interval.start && opened[index]!.some((
-        one: number,
-      ): boolean => read.has(one)) && openings[index] !== openings[number]);
-  }
-
   /** The motion of space goes from the frame of the first problem to that of this one. */
   function copyOf(
     { span, written: { view: first } }: IKnown,
@@ -119,11 +115,29 @@ export function shareSpans(
       first.problem.span.interval,
       view.problem.span.interval,
     ];
+    const later = after.start - before.start;
+    const pace = (after.end - after.start) / (before.end - before.start);
+    // Equality of normalized phase fractions is only a candidate. Carrying
+    // the solution uses the actual affine clock in both directions.
+    const matches = (a: number, b: number): boolean =>
+      Object.is(after.start + pace * (a - before.start), b) &&
+      Object.is(before.start + (b - after.start) / pace, a);
+    const source = first.problem.span;
+    const target = view.problem.span;
+    // The ratio of two spans can overflow.
+    const reversible: boolean = pace > 0 && pace < Infinity &&
+      Object.is(before.start + later, after.start) && Object.is(after.start - later, before.start) &&
+      matches(before.end, after.end) &&
+      matches(source.violated.start, target.violated.start) &&
+      matches(source.violated.end, target.violated.end) &&
+      source.seconds.length === target.seconds.length &&
+      source.seconds.every((second, i) => matches(second, target.seconds[i]!));
+    if (!reversible) return { type: "own" };
     return {
       type: "copy",
       span,
-      later: after.start - before.start,
-      pace: (after.end - after.start) / (before.end - before.start),
+      later,
+      pace,
       reflected: hand < 0,
       by: {
         position: AutoMovieGeometryVector3.subtract(
@@ -158,6 +172,51 @@ export function shareSpans(
         },
       ),
     };
+  }
+}
+
+/**
+ * A span must wait for any different opening that overlaps it and changes a number it reads.
+ * At each end, consider only starts strictly before it. For each number, the two latest
+ * ends with different openings suffice since the reader excludes just its own opening.
+ */
+function excludeWaiting(
+  spans: readonly IAutoMovieResolvedSpan[],
+  opened: readonly (readonly number[])[],
+  problems: (ISpanProblem | null)[],
+): void {
+  const order = spans.map(({ interval }, number) => ({
+    ...interval, number, opening: opened[number]!.join(),
+  }));
+  type Entry = (typeof order)[number];
+  const starts = order.slice().sort((a, b) => a.start - b.start);
+  const latest = new Map<number, { first: Entry; second?: Entry }>();
+  let next = 0;
+  for (const query of order.sort((a, b) => a.end - b.end)) {
+    const problem = problems[query.number];
+    if (!problem) continue;
+    while (next < starts.length && starts[next]!.start < query.end) {
+      const entry = starts[next++]!;
+      for (const key of opened[entry.number]!) {
+        const pair = latest.get(key);
+        if (pair === undefined) latest.set(key, { first: entry });
+        else if (entry.end > pair.first.end) {
+          if (entry.opening !== pair.first.opening) pair.second = pair.first;
+          pair.first = entry;
+        } else if (entry.opening !== pair.first.opening &&
+          (pair.second === undefined || entry.end > pair.second.end))
+          pair.second = entry;
+      }
+    }
+    for (const key of problem.read) {
+      const pair = latest.get(key);
+      if (pair === undefined) continue;
+      const other = pair.first.opening === query.opening ? pair.second : pair.first;
+      if (other !== undefined && other.end > query.start) {
+        problems[query.number] = null;
+        break;
+      }
+    }
   }
 }
 

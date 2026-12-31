@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 
 /** The sizes of the parts that one piece of storage has. */
 export function storageSizes(

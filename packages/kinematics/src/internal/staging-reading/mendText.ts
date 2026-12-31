@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 /**
  * Write a declaration anew with some places changed or left out. What lies on no way to such
@@ -10,14 +10,14 @@ import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovi
  */
 export function mendText<Text extends object>(
   text: Text,
-  remedies: readonly Reading.IReadingRemedy[],
+  remedies: readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[],
 ): Text {
   return rebuild(text, remedies, 0) as Text;
 }
 
 function rebuild(
   value: unknown,
-  remedies: readonly Reading.IReadingRemedy[],
+  remedies: readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[],
   depth: number,
 ): unknown {
   let isArray: boolean = Array.isArray(value);
@@ -30,13 +30,13 @@ function rebuild(
   }
   if (isArray) {
     const entries: readonly unknown[] = (value as readonly unknown[] | undefined) ?? [];
-    const byIndex: Map<number, Reading.IReadingRemedy[]> = new Map<number, Reading.IReadingRemedy[]>();
+    const byIndex: Map<number, AutoMovieGeometryRigReadingOperations.IReadingRemedy[]> = new Map<number, AutoMovieGeometryRigReadingOperations.IReadingRemedy[]>();
     let last: number = entries.length - 1;
     for (let i: number = 0; i < remedies.length; ++i) {
-      const remedy: Reading.IReadingRemedy = remedies[i]!;
+      const remedy: AutoMovieGeometryRigReadingOperations.IReadingRemedy = remedies[i]!;
       const index: number = remedy.at[depth] as number;
       if (index > last) last = index;
-      let group: Reading.IReadingRemedy[] | undefined = byIndex.get(index);
+      let group: AutoMovieGeometryRigReadingOperations.IReadingRemedy[] | undefined = byIndex.get(index);
       if (group === undefined) {
         group = [remedy];
         byIndex.set(index, group);
@@ -46,7 +46,7 @@ function rebuild(
     }
     const next: unknown[] = [];
     for (let index: number = 0; index <= last; ++index) {
-      const own: readonly Reading.IReadingRemedy[] | undefined = byIndex.get(index);
+      const own: readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[] | undefined = byIndex.get(index);
       if (own === undefined) {
         if (index < entries.length) next.push(entries[index]);
       } else if (isLeftOut(own, depth + 1) === false) {
@@ -58,11 +58,11 @@ function rebuild(
   const fields: Record<string, unknown> = {
     ...(value as Record<string, unknown>),
   };
-  const byName: Map<string, Reading.IReadingRemedy[]> = new Map<string, Reading.IReadingRemedy[]>();
+  const byName: Map<string, AutoMovieGeometryRigReadingOperations.IReadingRemedy[]> = new Map<string, AutoMovieGeometryRigReadingOperations.IReadingRemedy[]>();
   for (let i: number = 0; i < remedies.length; ++i) {
-    const remedy: Reading.IReadingRemedy = remedies[i]!;
+    const remedy: AutoMovieGeometryRigReadingOperations.IReadingRemedy = remedies[i]!;
     const name: string = `${remedy.at[depth]}`;
-    let group: Reading.IReadingRemedy[] | undefined = byName.get(name);
+    let group: AutoMovieGeometryRigReadingOperations.IReadingRemedy[] | undefined = byName.get(name);
     if (group === undefined) {
       group = [remedy];
       byName.set(name, group);
@@ -79,20 +79,20 @@ function rebuild(
 
 function change(
   value: unknown,
-  remedies: readonly Reading.IReadingRemedy[],
+  remedies: readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[],
   depth: number,
 ): unknown {
-  const here: Reading.IReadingRemedy | undefined = remedies.find(
+  const here: AutoMovieGeometryRigReadingOperations.IReadingRemedy | undefined = remedies.find(
     ({ at }): boolean => at.length === depth,
   );
   return here === undefined ? rebuild(value, remedies, depth) : here.to;
 }
 
 function isLeftOut(
-  remedies: readonly Reading.IReadingRemedy[],
+  remedies: readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[],
   depth: number,
 ): boolean {
   return remedies.some(
-    (one: Reading.IReadingRemedy): boolean => one.at.length === depth && "to" in one === false,
+    (one: AutoMovieGeometryRigReadingOperations.IReadingRemedy): boolean => one.at.length === depth && "to" in one === false,
   );
 }

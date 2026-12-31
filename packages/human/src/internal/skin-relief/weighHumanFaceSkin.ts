@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 
@@ -21,8 +21,8 @@ export function weighHumanFaceSkin(
   facing: number,
 ): number {
   return (
-    U.smoothstepBetween(-0.25, 0.1, facing) *
-    U.smoothstepBetween(face.foreheadTop + 2, face.foreheadTop - 7, up) *
-    U.smoothstepBetween(face.menton - 2, face.menton + 7, up)
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.25, 0.1, facing) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(face.foreheadTop + 2, face.foreheadTop - 7, up) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(face.menton - 2, face.menton + 7, up)
   );
 }

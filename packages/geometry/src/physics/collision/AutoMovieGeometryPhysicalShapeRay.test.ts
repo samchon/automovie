@@ -8,7 +8,8 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryPhysicalShapeRay as ShapeRay } from "./AutoMovieGeometryPhysicalShapeRay";
+import { AutoMovieGeometryPhysicalHullFaces } from "./AutoMovieGeometryPhysicalHullFaces";
+import { AutoMovieGeometryPhysicalShapeRay } from "./AutoMovieGeometryPhysicalShapeRay";
 
 const IDENTITY_POSE: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -34,7 +35,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
     };
     const failures: string[] = [];
     for (const shapes of [[near], [near, far], [far, near]]) {
-      const surface = ShapeRay.prepareSurface(shapes);
+      const surface = AutoMovieGeometryPhysicalShapeRay.prepareSurface(shapes);
       for (const x of [-1, 1]) {
         const hit = surface.read(IDENTITY_POSE.position, { x, y: 0, z: 0 });
         if (hit?.shape !== near.id || hit.distance !== 1 ||
@@ -55,7 +56,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
       for (const step of [-Number.EPSILON, 0, Number.EPSILON])
         radii.push(edge * (1 + step));
     for (const radius of radii) {
-      const cast = ShapeRay.prepare({
+      const cast = AutoMovieGeometryPhysicalShapeRay.prepare({
         id: "sphere",
         material: "solid",
         transform: IDENTITY_POSE,
@@ -82,7 +83,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
   });
 
   test("distinguishes the cylinder cap with a subnormal lateral direction", () => {
-    const cast = ShapeRay.prepareCylinder({
+    const cast = AutoMovieGeometryPhysicalShapeRay.prepareCylinder({
       from: { x: 0, y: -1, z: 0 },
       to: { x: 0, y: 1, z: 0 },
       radius: 1,
@@ -145,7 +146,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
       ];
 
       for (const shape of shapes) {
-        const cast: ShapeRay.Cast = ShapeRay.prepare(shape)(pose);
+        const cast: AutoMovieGeometryPhysicalShapeRay.Cast = AutoMovieGeometryPhysicalShapeRay.prepare(shape)(pose);
         const hit = cast({ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }, 5 * scale);
         assert.ok(hit !== undefined, `${shape.kind} should hit`);
         assert.ok(Math.abs(hit.distance - 2 * scale) <= 1e-9 * scale);
@@ -163,7 +164,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
   });
 
   test("prepareCylinder hits barrel and flat caps across arbitrary cylinder axes and misses outside", (): void => {
-    const vertical: ShapeRay.Cast = ShapeRay.prepareCylinder({
+    const vertical: AutoMovieGeometryPhysicalShapeRay.Cast = AutoMovieGeometryPhysicalShapeRay.prepareCylinder({
       from: { x: 0, y: -2, z: 0 },
       to: { x: 0, y: 2, z: 0 },
       radius: 1,
@@ -180,7 +181,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
 
     assert.equal(vertical({ x: 2, y: 5, z: 0 }, { x: 0, y: -1, z: 0 }, 10), undefined);
 
-    const oblique: ShapeRay.Cast = ShapeRay.prepareCylinder({
+    const oblique: AutoMovieGeometryPhysicalShapeRay.Cast = AutoMovieGeometryPhysicalShapeRay.prepareCylinder({
       from: { x: -3, y: -4, z: 0 },
       to: { x: 3, y: 4, z: 0 },
       radius: 2,
@@ -200,7 +201,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
         const dz: number = p.z - centre.z;
         return { distance: Math.sqrt(dx * dx + dy * dy + dz * dz) - radius };
       };
-      const hit = ShapeRay.cast(
+      const hit = AutoMovieGeometryPhysicalShapeRay.cast(
         sdf,
         { x: 0, y: 0, z: 0 },
         { x: 1, y: 0, z: 0 },
@@ -211,7 +212,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
       assert.ok(Math.abs(hit.point.x - 3 * radius) <= 1e-6 * radius);
       assert.ok(Math.abs(hit.normal.x + 1) <= 1e-6);
 
-      const inside = ShapeRay.cast(
+      const inside = AutoMovieGeometryPhysicalShapeRay.cast(
         sdf,
         centre,
         { x: 0, y: 1, z: 0 },
@@ -221,7 +222,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
       assert.ok(inside !== undefined);
       assert.equal(inside.sample.distance, -radius);
 
-      const miss = ShapeRay.cast(
+      const miss = AutoMovieGeometryPhysicalShapeRay.cast(
         sdf,
         { x: 0, y: 3 * radius, z: 0 },
         { x: 1, y: 0, z: 0 },
@@ -233,7 +234,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
   });
 
   test("prepareSurface reads outermost shapes, reports volumeless shapes, accepts empty and refuses all-degenerate bodies", (): void => {
-    const empty: ShapeRay.ISurface = ShapeRay.prepareSurface([]);
+    const empty: AutoMovieGeometryPhysicalShapeRay.ISurface = AutoMovieGeometryPhysicalShapeRay.prepareSurface([]);
     assert.deepEqual(empty.without, []);
     assert.equal(empty.read({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }), undefined);
 
@@ -263,7 +264,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
       halfExtents: { x: 0.5, y: 0.5, z: 0.5 },
     };
 
-    const mixed: ShapeRay.ISurface = ShapeRay.prepareSurface([flatHull, inner, outer]);
+    const mixed: AutoMovieGeometryPhysicalShapeRay.ISurface = AutoMovieGeometryPhysicalShapeRay.prepareSurface([flatHull, inner, outer]);
     assert.equal(mixed.without.length, 1);
     assert.equal(mixed.without[0]!.shape, "flat");
     const hitX = mixed.read({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
@@ -276,7 +277,7 @@ describe("AutoMovieGeometryPhysicalShapeRay", (): void => {
     assert.ok(Math.abs(hitNegX.point.x + 1) <= 1e-12);
 
     assert.throws(
-      (): ShapeRay.ISurface => ShapeRay.prepareSurface([flatHull]),
+      (): AutoMovieGeometryPhysicalShapeRay.ISurface => AutoMovieGeometryPhysicalShapeRay.prepareSurface([flatHull]),
       RangeError,
     );
   });
@@ -293,8 +294,8 @@ test("finds the outer surface when finite length squares disappear or overflow",
         radius: size, halfLength: size },
     ];
     for (const shape of shapes) {
-      const surface = ShapeRay.prepareSurface([shape, { ...shape, id: "equal" }]);
-      const cast = ShapeRay.prepare(shape)(IDENTITY_POSE);
+      const surface = AutoMovieGeometryPhysicalShapeRay.prepareSurface([shape, { ...shape, id: "equal" }]);
+      const cast = AutoMovieGeometryPhysicalShapeRay.prepare(shape)(IDENTITY_POSE);
       for (const axis of ["x", "y", "z"] as const) {
         const vector = (value: number): IAutoMovieVector3 => ({
           x: axis === "x" ? value : 0,
@@ -329,12 +330,12 @@ test("keeps the same chord, tangent and miss on axial cylinders and balls", () =
   const failures: string[] = [];
   for (const unit of [1e-310, 1e-200, 0.125, 1e200]) {
     const radius = 5 * unit;
-    const cylinder = ShapeRay.prepareCylinder({
+    const cylinder = AutoMovieGeometryPhysicalShapeRay.prepareCylinder({
       from: { x: 0, y: -radius, z: 0 },
       to: { x: 0, y: radius, z: 0 },
       radius,
     });
-    const ball = ShapeRay.prepare({
+    const ball = AutoMovieGeometryPhysicalShapeRay.prepare({
       kind: "sphere", radius, id: "orb", material: "solid", transform: IDENTITY_POSE,
     })(IDENTITY_POSE);
     for (const [name, cast] of [["ball", ball], ["cylinder", cylinder]] as const)
@@ -356,4 +357,78 @@ test("keeps the same chord, tangent and miss on axial cylinders and balls", () =
         }
   }
   assert.deepEqual(failures, []);
+});
+
+test("prepares each hull once for a surface and retains casts through edits and undo", () => {
+  const direction = { x: 1, y: 0, z: 0 };
+  const start = { x: -3, y: 0, z: 0 };
+  for (const n of [8, 16]) {
+    let builds = 0;
+    const points = Array.from({ length: n }, (_, i) => ({
+      x: i & 1 ? 1 : -1, y: i & 2 ? 1 : -1, z: (i & 4 ? 1 : -1) * (i < 8 ? 1 : 0.5),
+    }));
+    const shape: IAutoMoviePhysicalShape = {
+      id: "hull", material: "wood", transform: IDENTITY_POSE, kind: "hull", points,
+      get hull() { ++builds; return AutoMovieGeometryPhysicalHullFaces.build(points); },
+    };
+    const retained = AutoMovieGeometryPhysicalShapeRay.prepare(shape)(IDENTITY_POSE);
+    for (const size of [1, 2, 1]) {
+      for (const p of points) p.x = Math.sign(p.x) * size;
+      builds = 0;
+      const surface = AutoMovieGeometryPhysicalShapeRay.prepareSurface([shape]);
+      const cast = AutoMovieGeometryPhysicalShapeRay.prepare(shape)(IDENTITY_POSE);
+      for (let j = 0; j < n; ++j) {
+        assert.equal(surface.read(IDENTITY_POSE.position, direction)?.distance, size);
+        assert.equal(retained(start, direction, 2)?.distance, 2);
+        assert.equal(cast(start, direction, 3 - size)?.distance, 3 - size);
+        assert.equal(cast(start, direction, 3 - size - Number.EPSILON), undefined);
+        assert.equal(cast({ ...start, y: 1 + Number.EPSILON }, direction, 6), undefined);
+      }
+      assert.equal(builds, 2);
+      for (let i = 0; i < n; ++i) AutoMovieGeometryPhysicalShapeRay.prepareSurface([shape]).read(IDENTITY_POSE.position, direction);
+      assert.ok(builds >= n + 2);
+    }
+  }
+});
+
+test("retains the affine capsule of a prepared ray through a radius edit", () => {
+  const a = { x: 0, y: -1, z: 0 }, b = { x: 0, y: 1, z: 0 };
+  const radii = { x: 1, y: 1, z: 1 };
+  const shape: IAutoMoviePhysicalShape = {
+    kind: "hull", id: "cap", material: "wood", transform: IDENTITY_POSE,
+    points: Array.from({ length: 8 }, (_, i) => ({ x: i & 1 ? 2 : -2, y: i & 2 ? 2 : -2, z: i & 4 ? 1 : -1 })),
+    affineCapsule: { a, b, radii, excess: 3 },
+  };
+  const direction = { x: 1, y: 0, z: 0 };
+  const start = { x: -3, y: 0, z: 0 };
+  const retained = AutoMovieGeometryPhysicalShapeRay.prepare(shape)(IDENTITY_POSE);
+  for (radii.x of [1, 2, 1]) {
+    const current = AutoMovieGeometryPhysicalShapeRay.prepare(shape)(IDENTITY_POSE);
+    assert.equal(current(start, direction, 6)?.distance, 3 - radii.x);
+    assert.equal(retained(start, direction, 6)?.distance, 2);
+  }
+});
+
+test("bounds reads for a cylinder and a zero-tolerance field crossing at the origin", () => {
+  const direction = { x: 1, y: 0, z: 0 };
+  const start = { x: -1, y: 0, z: 0 };
+  for (const n of [8, 16]) {
+    let reads = 0;
+    const cylinder = AutoMovieGeometryPhysicalShapeRay.prepareCylinder({
+      from: { x: 1, y: -1, z: 0 }, to: { x: 1, y: 1, z: 0 }, get radius() { ++reads; return 1; },
+    });
+    for (let i = 0; i < n; ++i) {
+      assert.equal(cylinder(start, direction, 1)?.distance, 1);
+      assert.equal(cylinder(start, direction, 1 - Number.EPSILON), undefined);
+    }
+    assert.equal(reads, 1);
+    reads = 0;
+    const field = ({ x }: IAutoMovieVector3) => { ++reads; return { distance: -x }; };
+    for (let i = 0; i < n; ++i) {
+      const hit = AutoMovieGeometryPhysicalShapeRay.cast(field, start, direction, 1, 0);
+      assert.ok(hit && hit.point.x === 0 && hit.normal.x === -1);
+      assert.equal(AutoMovieGeometryPhysicalShapeRay.cast(field, start, direction, 1 - Number.EPSILON, 0), undefined);
+    }
+    assert.equal(reads, 9 * n);
+  }
 });

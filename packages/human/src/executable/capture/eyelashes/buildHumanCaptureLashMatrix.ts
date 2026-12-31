@@ -97,8 +97,11 @@ export function buildHumanCaptureLashMatrix(
         }));
       }
       if (placed !== action) {
-        instance.applyPose(action.pose);
+        placed = undefined;
+        const faults: ReturnType<typeof instance.applyPose> = instance.applyPose(action.pose);
         root.updateMatrixWorld(true);
+        input.checkPlacement?.(action, faults);
+        input.follow?.();
         placed = action;
       }
       mount.update();

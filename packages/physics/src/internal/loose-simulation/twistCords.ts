@@ -5,8 +5,8 @@ import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseSystem } from "./ILooseSystem";
-import { SAME } from "./SAME";
 import { loadEnd } from "./loadEnd";
+import { ownsImpulse } from "./ownsImpulse";
 import { readEnd } from "./readEnd";
 import { readWay } from "./readWay";
 
@@ -18,7 +18,7 @@ import { readWay } from "./readWay";
  * root of the body bears it, whose turn the axes of the place follow. A cord has no inertia about its line, so a push of
  * one second goes to the root at once.
  *
- * @param second End of the step.
+ * @param second End of the step. What jumps there counts as it was before.
  * @param shoved The second of the pushes that the step gives, and the seconds over which it gives them, or `null`.
  * @returns What links receive.
  */
@@ -28,7 +28,12 @@ export function twistCords(
   places: Float64Array,
   states: Float64Array,
   second: number,
-  shoved: { readonly second: number; readonly length: number } | null,
+  shoved: {
+    readonly second: number;
+    readonly length: number;
+    readonly places: Float64Array;
+    readonly rigids: Float64Array;
+  } | null,
 ): readonly ILooseLoad[] {
   const { pushes, pieces, clamps, gripped } = one;
   const loads: ILooseLoad[] = [];
@@ -45,20 +50,17 @@ export function twistCords(
     if (law.moment === null) continue;
     const { statement, during: { start, end } } = law;
     if (law.type === "impulse"
-      ? shoved === null || Math.abs(start - shoved.second) > SAME
+      ? shoved === null || !ownsImpulse(one.props.interval.start, shoved.second, start)
       : second <= start || second > end)
       continue;
-    const size: number = law.type === "impulse"
-      ? readSize(law.size, shoved!.second) / shoved!.length
-      : readSize(law.size, second);
-    const known: ILooseEndReading = readEnd(one, at, places, states, second);
-    const frame: Float64Array = readEnd(
-      one,
-      axes,
-      places,
-      states,
-      second,
-    ).frame!;
+    const jump = law.type === "impulse" ? shoved : null;
+    const time = jump?.second ?? second;
+    const side = jump ? "right" : "left";
+    const points = jump?.places ?? places;
+    const bodies = jump?.rigids ?? states;
+    const size: number = readSize(law.size, time, side) / (jump?.length ?? 1);
+    const known: ILooseEndReading = readEnd(one, at, points, bodies, time, side);
+    const frame: Float64Array = readEnd(one, axes, points, bodies, time, side).frame!;
     const push = {
       statement,
       force: turnVector(
@@ -71,7 +73,7 @@ export function twistCords(
     };
     for (
       const { cord, ...load } of
-      loadEnd(one, at, push, places, states, second, known)
+      loadEnd(one, at, push, points, bodies, time, known, side)
     ) {
       // What carries the place by itself gets its share as a rigid body or as what leads.
       if (!cord) continue;

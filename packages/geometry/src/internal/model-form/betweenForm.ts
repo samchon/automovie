@@ -4,6 +4,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations";
 import { facing } from "../rigid-transforms/transform/facing";
 import { of } from "../rigid-transforms/transform/of";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
 import type { IModelForm } from "./IModelForm";
 import { primitiveForm } from "./primitiveForm";
 
@@ -27,19 +28,21 @@ export function betweenForm(
         ? Math.sqrt(dx * dx + dy * dy + dz * dz)
         : hypotBinary64(dx, dy, dz);
   if (height <= 0) throw new RangeError("A bar needs distinct endpoints");
+  // The difference or the length of two far endpoints can overflow.
+  if (height === Infinity) throw new RangeError("Unrepresentable bar length");
   const direction: IAutoMovieVector3 = { x: dx, y: dy, z: dz };
-  const midpoint: IAutoMovieVector3 = {
-    x: (a.x + b.x) / 2,
-    y: (a.y + b.y) / 2,
-    z: (a.z + b.z) / 2,
+  const center: IAutoMovieVector3 = {
+    x: midpoint(a.x, b.x),
+    y: midpoint(a.y, b.y),
+    z: midpoint(a.z, b.z),
   };
   // Keep a rim vertex at the crown of a horizontal cylinder. Its faceted
   // collider must carry a contact at the declared radius above the shaft.
   const width: IAutoMovieVector3 | undefined = across ??
     (typeof profile === "number" && !round && dy === 0 ? { x: 0, y: 1, z: 0 } : undefined);
   const frame = width
-    ? facing(midpoint, direction, width)
-    : of(midpoint, shortestArcBetween({ x: 0, y: 1, z: 0 }, direction));
+    ? facing(center, direction, width)
+    : of(center, shortestArcBetween({ x: 0, y: 1, z: 0 }, direction));
   return primitiveForm(
     typeof profile === "number"
       ? { type: round ? "capsule" : "cylinder", radius: profile, height }

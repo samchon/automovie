@@ -37,10 +37,12 @@ function isSame(
   other: IAutoMovieResolvedStaging,
 ): boolean {
   return one === other || (
+    (one.staging.clearance === null) === (other.staging.clearance === null) &&
     one.bodies.length === other.bodies.length &&
     one.statements.length === other.statements.length &&
-    one.bodies.every(({ rig, fixed }, body: number): boolean =>
-      rig === other.bodies[body]!.rig && fixed === other.bodies[body]!.fixed) &&
+    one.bodies.every(({ rig, fixed, start }, body: number): boolean =>
+      rig === other.bodies[body]!.rig && fixed === other.bodies[body]!.fixed &&
+      start?.in === other.bodies[body]!.start?.in) &&
     one.statements.every((statement, number: number): boolean => isSaid(statement, other.statements[number]!))
   );
 }

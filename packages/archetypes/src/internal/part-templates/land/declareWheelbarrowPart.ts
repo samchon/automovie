@@ -1,10 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelbarrow as Wheelbarrow } from "../../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
+import type { AutoMovieArchetypeWheelbarrow } from "../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
 import { CART_BANDS } from "../../wheeled-carriages/CART_BANDS";
 import { CART_BARROW_CONSTRAINTS } from "../../wheeled-carriages/CART_BARROW_CONSTRAINTS";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
 import { CART_REFERENCE } from "../../wheeled-carriages/CART_REFERENCE";
+import { product } from "../mechanism/product";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -37,7 +38,7 @@ const TYRE = heft(0.2);
  * the two handles at its back.
  */
 export function declareWheelbarrowPart(
-  params: Wheelbarrow.IPartParams = {},
+  params: AutoMovieArchetypeWheelbarrow.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { colors, drawings, ...stated } = params;
   const paint: CartPaint = { ...CART_COLORS, ...colors };
@@ -53,7 +54,7 @@ export function declareWheelbarrowPart(
 
 function barrow(
   paint: CartPaint,
-  drawings: Wheelbarrow.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeWheelbarrow.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const S = CART_SIZE;
   const { trayHeight, sheet, frameTube, handleHeight, gripLength, trayFloorWidth } = S;
@@ -66,6 +67,7 @@ function barrow(
   // The tray's floor, by its front and rear edges along the barrow.
   const floorFront: PartMeasure = minus(axle, S.trayBehind);
   const floorBack: PartMeasure = minus(floorFront, S.trayFloorLength);
+  const floorTop: PartMeasure = plus(trayHeight, sheet);
   const brim: PartMeasure = plus(trayHeight, S.trayDepth);
   const mouth: PartMeasure = plus(floorFront, S.trayNose);
   const tail: PartMeasure = minus(mouth, S.trayLength);
@@ -99,8 +101,8 @@ function barrow(
   const solids: Record<string, IPartSolid> = {
     tray: blockSolid(
       "steel",
-      [times(-0.5, trayFloorWidth), minus(trayHeight, sheet), floorBack],
-      [times(0.5, trayFloorWidth), trayHeight, floorFront],
+      [times(-0.5, trayFloorWidth), trayHeight, floorBack],
+      [times(0.5, trayFloorWidth), floorTop, floorFront],
       painted,
     ),
     trayWalls: {
@@ -117,7 +119,7 @@ function barrow(
   for (const [name, sign] of [["Left", 1], ["Right", -1]] as const) {
     const knee: PartPoint = [times(sign, spread), deck, bend];
     const nose: PartPoint = [times(sign, beside), wheel, axle];
-    const hand: PartMeasure = times(0.5 * sign, S.handleSpacing);
+    const hand: PartMeasure = product(times(0.5, sign), S.handleSpacing);
     solids[`rail${name}`] = rod(nose, knee);
     solids[`handle${name}`] = rod(knee, [hand, handleHeight, plus(back, gripLength)]);
     solids[`grip${name}`] = tubeSolid(
@@ -132,7 +134,7 @@ function barrow(
     solids[`stay${name}`] = rod(
       [times(sign, spread), frameTube, bend],
       [
-        times(0.5 * sign, plus(beside, spread)),
+        product(times(0.5, sign), plus(beside, spread)),
         times(0.5, plus(wheel, deck)),
         times(0.5, plus(axle, bend)),
       ],
@@ -144,7 +146,7 @@ function barrow(
     gripContact(
       gripLength,
       grip,
-      [times(0.5 * sign, S.handleSpacing), handleHeight, plus(back, times(0.5, gripLength))],
+      [product(times(0.5, sign), S.handleSpacing), handleHeight, plus(back, times(0.5, gripLength))],
       facing("+y", "+z"),
     );
   const turn = facing("+x", "+z");
@@ -159,7 +161,7 @@ function barrow(
           rightGrip: hold(-1),
           load: padContact(
             [minus(trayFloorWidth, times(2, sheet)), minus(S.trayFloorLength, times(2, sheet))],
-            [0, trayHeight, times(0.5, plus(floorBack, floorFront))],
+            [0, floorTop, times(0.5, plus(floorBack, floorFront))],
             facing("+y"),
           ),
         },

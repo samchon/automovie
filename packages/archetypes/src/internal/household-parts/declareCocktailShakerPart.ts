@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import type { AutoMovieArchetypeBarHospitality } from "../models/props/household/AutoMovieArchetypeBarHospitality";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -13,7 +13,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { pouredStreams } from "../object-parts/pouredStreams";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { vesselPiece } from "../object-parts/vesselPiece";
@@ -37,7 +36,7 @@ export function declareCocktailShakerPart(
   const rim: Measure = sum<string>(top, neckHeight);
   // The strainer half way up its shoulder.
   const waist: Measure = sum<string>(
-    scaled<string>(1 - build.shoulderTurn, tin),
+    scaled<string>(difference<never>(1, build.shoulderTurn), tin),
     scaled<string>(build.shoulderTurn, neck),
   );
   const steel = { matter: "steel", color: params.color ?? SHAKER_COLOR } as const;
@@ -49,7 +48,6 @@ export function declareCocktailShakerPart(
   const circle = (x: Measure, y: Measure, radius: Measure) => [
     { center: { x, y }, radii: { x: radius, y: radius }, from: 0, to: 360 },
   ];
-  const holes: number = build.holeRows.length ** 2 * build.hole ** 2;
   const drink =
     params.stream !== undefined
       ? pouredStreams(params.stream, {
@@ -89,7 +87,6 @@ export function declareCocktailShakerPart(
           ),
           depth: wall,
         },
-        volume: product<string>(Math.PI * (1 - holes), mouth, mouth, wall),
       },
       neck: rodPiece(neck, neckHeight, {
         ...steel,

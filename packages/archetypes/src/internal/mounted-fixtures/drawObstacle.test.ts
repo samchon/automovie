@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { AutoMovieArchetypeCrosstie } from "../models/architecture/structure/AutoMovieArchetypeCrosstie";
+import { AutoMovieArchetypeJerseyBarrier } from "../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import { AutoMovieArchetypeSandbag } from "../models/architecture/structure/AutoMovieArchetypeSandbag";
 import { assertArchetypeFault } from "../test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 

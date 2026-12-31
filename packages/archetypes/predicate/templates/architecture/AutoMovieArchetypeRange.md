@@ -1,0 +1,9 @@
+# src/templates/architecture/AutoMovieArchetypeRange.ts#AutoMovieArchetypeRange.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/range/declareRangePart.ts#declareRangePart` and reads static tables from `src/internal/templates/range/RANGE_CONSTANTS.ts` (single export `RANGE_CONSTANTS`). The public template and its two-file helper folder import only `@automovie/interface` types, public primitives (`AutoMovieArchetypeContact`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeFinish`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`), and the sibling constants file, using `import type` for `AutoMovieArchetypeRange` with zero runtime cycles, zero cross-template imports, zero legacy `part-templates/` wrappers, and no `Math.*`.
+
+`declareRangePart` merges `RANGE_BUILD` with `params.build` and `RANGE_COLORS` with `params.colors`, wiring `body`, `dark`, `metal`, and `knob` onto every declared leaf (`base`, `sideRight`, `sideLeft`, `back`, `hob`, `rack`, `fascia`, `plinth`, `zoneRing*`, `ovenDoor-leaf`, `ovenDoor-pull`, `ovenDoor-pullFoot1`/`2`, `knob*` and marks). When `sizes` is `"specimen"`, `bands` are omitted and open-minimum limits mark `height`, `width`, `depth`, and `mass` `required: true` while leaving omitted measures symbolic (`{ dimension }`); otherwise published `RANGE_BANDS` midpoints apply. It declares the hinged `ovenDoor`, per-zone `knob*` hinges, `top`/`oven`/`rack`/`zone*`/`ovenGrip` sites, and `AutoMovieArchetypeFinish` drawings over symbolic `AutoMovieArchetypeMeasure` expressions (`sum`, `difference`, `product`), leaving geometry, draw solving, mass allocation, motion, detail meshing, and findings to the compiler and geometry/kinematics/physics owners.
+
+- satisfied: true

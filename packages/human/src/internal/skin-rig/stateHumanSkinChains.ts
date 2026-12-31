@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySkinning,
-  AutoMovieGeometrySolidQuaternion as Q,
+  AutoMovieGeometrySolidQuaternion,
 } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
@@ -112,11 +112,11 @@ export function stateHumanSkinChains({ mouth, gains, chains = [], jaw, jawRig, a
               const rx: number = positions[3 * v]! - pivotX!;
               const ry: number = positions[3 * v + 1]! - pivotY!;
               const rz: number = positions[3 * v + 2]! - pivotZ!;
-              const q: AutoMovieQuaternionTuple = Q.fromAxisAngle(
+              const q: AutoMovieQuaternionTuple = AutoMovieGeometrySolidQuaternion.fromAxisAngle(
                 [0, 0, -1],
                 -(1 - share) * theta,
               );
-              const rot: AutoMovieVector3Tuple = Q.rotate(q, [rx, ry, rz]);
+              const rot: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(q, [rx, ry, rz]);
               const dx: number = rot[0] - rx;
               const dy: number = rot[1] - ry;
               const dz: number = rot[2] - rz;

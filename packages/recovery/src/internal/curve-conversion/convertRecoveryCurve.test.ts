@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRecoveryHermiteCurve } from "../contracts";
 
+import { AutoMovieRecoveryCurveConversion } from "../../index";
 import { convertRecoveryCurve } from "./convertRecoveryCurve";
 
 describe("convertRecoveryCurve", (): void => {
@@ -25,6 +26,73 @@ describe("convertRecoveryCurve", (): void => {
       ],
     ],
   };
+
+  test("keeps independent turn widths and rotated endpoint jets across a bundle", (): void => {
+    const ramp: IAutoMovieCubicBezierCurve64 = {
+      ...bezier,
+      phaseUnit: "turn",
+      phaseIntervals: [0.25],
+      spans: [[[8, -2, 3], [8, -2, 2], [8, -2, 1], [8, -2, 0]]],
+    };
+    for (const [curve, expected] of [
+      [bezier, [4, 12, 2]],
+      [ramp, [0, 0, -12]],
+    ] as const) {
+      const result = AutoMovieRecoveryCurveConversion.convertCurve(curve, "hermite");
+      close(result.spans[0]!.endDerivative, expected);
+      const bundle = AutoMovieRecoveryCurveConversion.convertBundle(
+        { reports: [{ open: [], partial: [{ curve }] }] },
+        "hermite",
+      );
+      assert.deepEqual(bundle.reports[0]!.partial[0]!.curve, result);
+      const kept = AutoMovieRecoveryCurveConversion.convertCurve(curve, "bezier");
+      assert.deepEqual(kept, curve);
+      assert.notEqual(kept.phaseIntervals, curve.phaseIntervals);
+      assert.notEqual(kept.spans[0]![1], curve.spans[0]![1]);
+    }
+  });
+
+  test("refuses stalled or overflowing cumulative phase in both bases", (): void => {
+    for (const phaseIntervals of [
+      [1, Number.MIN_VALUE],
+      [Number.MAX_VALUE, Number.MAX_VALUE],
+      [1, Infinity],
+    ]) {
+      const curve = { ...bezier, spans: [bezier.spans[0]!, bezier.spans[0]!], phaseIntervals };
+      for (const format of ["bezier", "hermite"] as const) {
+        assert.throws(
+          () => AutoMovieRecoveryCurveConversion.convertCurve(curve, format),
+          /phase/u,
+        );
+        assert.throws(
+          () => AutoMovieRecoveryCurveConversion.convertBundle(
+            { sections: [{ loops: [{ curve }] }] }, format,
+          ),
+          /phase/u,
+        );
+      }
+    }
+  });
+
+  test("refuses overflowing handles in a saved Hermite arc", (): void => {
+    const curve: IAutoMovieRecoveryHermiteCurve = {
+      ...bezier, type: "cubicHermite", phaseIntervals: [6],
+      spans: [{
+        start: [0, 0, 0], end: [0, 2, 0],
+        startDerivative: [0, 1, 0], endDerivative: [0, 0, Number.MAX_VALUE],
+      }],
+    };
+    assert.throws(
+      () => AutoMovieRecoveryCurveConversion.convertCurve(curve, "bezier"),
+      /handle/u,
+    );
+    assert.throws(
+      () => AutoMovieRecoveryCurveConversion.convertBundle(
+        { reports: [{ open: [{ curve }] }] }, "bezier",
+      ),
+      /handle/u,
+    );
+  });
 
   function close(actual: readonly number[], expected: readonly number[]): void {
     assert.equal(actual.length, expected.length);

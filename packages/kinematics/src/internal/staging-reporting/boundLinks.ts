@@ -1,9 +1,12 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieStagedBound,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
+import { boxGap } from "../staged-motion/boxGap";
+import { createTerrainLookup } from "../staged-motion/createTerrainLookup";
 
 /**
  * Bound how near two links or two whole bodies can come over a time, from the boxes that they
@@ -18,30 +21,37 @@ export function boundLinks(
   motion: IAutoMovieStagedMotion,
   bodies: readonly number[],
   interval: IAutoMovieMotionInterval,
-): (a: number, linkA: number, b: number, linkB: number) => number {
-  const bounds = AutoMovieKinematicsMotionBounding.bound({
-    motion,
+  measure: ReturnType<typeof AutoMovieKinematicsMotionBounding.prepare> = AutoMovieKinematicsMotionBounding.prepare(motion),
+): ILinkGaps {
+  const bounds = measure({
     interval,
     bodies: Int32Array.from(bodies),
     links: true,
   });
-  const boxes = new Map(
-    bounds.value.map((bound) => [`${bound.body}.${bound.link}`, bound]),
-  );
-  return (a, linkA, b, linkB) => {
-    const [one, other] = [
-      boxes.get(`${a}.${linkA}`),
-      boxes.get(`${b}.${linkB}`),
-    ];
-    if (!one || !other) return 0;
-    const gap = (axis: "x" | "y" | "z"): number => Math.max(
-      0,
-      one.least[axis] - other.most[axis],
-      other.least[axis] - one.most[axis],
+  const boxes = new Map<number, Map<number, IAutoMovieStagedBound>>();
+  for (const bound of bounds.value) {
+    let row = boxes.get(bound.body);
+    if (!row) {
+      row = new Map();
+      boxes.set(bound.body, row);
+    }
+    row.set(bound.link, bound);
+  }
+  const hasTerrain = createTerrainLookup(motion.bodies);
+  const box = (body: number, link: number) => boxes.get(body)?.get(link);
+  function gap(a: number, linkA: number, b: number, linkB: number): number {
+    return boxGap(
+      box(a, linkA),
+      box(b, linkB),
+      hasTerrain(a, linkA),
+      hasTerrain(b, linkB),
     );
-    const x: number = gap("x");
-    const y: number = gap("y");
-    const z: number = gap("z");
-    return Math.sqrt(x * x + y * y + z * z);
-  };
+  }
+  return Object.assign(gap, { box, hasTerrain });
+}
+
+interface ILinkGaps {
+  (a: number, linkA: number, b: number, linkB: number): number;
+  readonly box: (body: number, link: number) => IAutoMovieStagedBound | undefined;
+  readonly hasTerrain: ReturnType<typeof createTerrainLookup>;
 }

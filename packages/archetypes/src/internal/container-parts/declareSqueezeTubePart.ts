@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
+import type { AutoMovieArchetypeSqueezeTube } from "../models/props/container/AutoMovieArchetypeSqueezeTube";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -12,8 +13,8 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { capPiece } from "../object-parts/capPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 
 type Measure = IObjectPart.Measure;
 
@@ -25,20 +26,24 @@ export function declareSqueezeTubePart(
     "REFERENCE" | "MODELS" | "LENGTHS"
   >,
 ): IAutoMoviePartAssembly {
-  const { capTravel, ...reference } = published.REFERENCE;
-  const model =
-    params.model === undefined || params.model === "specimen"
-      ? "alltub25"
-      : params.model;
-  const { size, kg } = ownSizes(
-    {
-      ...reference,
-      width: published.MODELS[model].width!,
-      length: bandMiddle(published.LENGTHS[model]!),
-    },
-    params,
-    [params.model, params.matter],
-  );
+  const reference = published.REFERENCE;
+  const size = {
+    length: { dimension: "length" },
+    width: { dimension: "width" },
+    capDiameter: { dimension: "capDiameter" },
+    capLength: { dimension: "capLength" },
+  } as const;
+  const original = params.model === undefined && params.matter === undefined &&
+    params.width === undefined && params.length === undefined &&
+    params.capLength === undefined && params.capDiameter === undefined;
+  const kg = params.kg ?? (original ? reference.mass : undefined);
+  const models = Object.fromEntries(Object.entries(published.MODELS).map(([name, row]) => {
+    const band = published.LENGTHS[name as keyof typeof published.LENGTHS];
+    return [name, {
+      ...(params.width === undefined && { figures: { width: row.width } }),
+      ...(params.length === undefined && band && { laws: { length: bandMiddle(band) } }),
+    }] as const;
+  }));
   const matter: IObjectPart.Matter = params.matter ?? "plastic";
   const radius: Measure = scaled<string>(0.5, size.width);
   const shoulder: Measure = difference<string>(size.length, size.capLength);
@@ -47,11 +52,12 @@ export function declareSqueezeTubePart(
   const roof: Measure = scaled<string>(ROOF, size.capLength);
   const reach: Measure = difference<string>(size.capLength, roof);
   const turn: IObjectPart.Turn = OBJECT_TURNS.Y_TO_POS_Z;
-  return declareObjectPart({
+  const tube = declareObjectPart({
     kg,
     pieces: {
       barrel: rodPiece(radius, shoulder, {
         matter,
+        yields: params.squeeze,
         turn,
         at: [0, 0, scaled<string>(0.5, shoulder)],
         drawing: turnedForm([
@@ -90,7 +96,7 @@ export function declareSqueezeTubePart(
         type: "hinge",
         at: [0, 0, shoulder],
         turn,
-        range: [0, params.capTravel ?? capTravel],
+        range: [0, { dimension: "capTravel" }],
       },
     },
     sites: {
@@ -115,6 +121,33 @@ export function declareSqueezeTubePart(
           { matter: "plastic" },
         ),
         on: "cap",
+      },
+    },
+  });
+  return passedOn(tube, {
+    bindings: {
+      ...(params.width !== undefined && { width: params.width }),
+      ...(params.length !== undefined && { length: params.length }),
+      capLength: params.capLength ?? reference.capLength,
+      capDiameter: params.capDiameter ?? reference.capDiameter,
+      capTravel: params.capTravel ?? reference.capTravel,
+    },
+    draw: {
+      family: "squeezeTube",
+      units: { width: "m", length: "m", capLength: "m", capDiameter: "m", capTravel: "degrees" },
+      choices: {
+        model: {
+          value: params.model ?? "alltub25",
+          options: {
+            ...models,
+            specimen: {
+              limits: {
+                width: authoredLimit<string>("m", "A specimen states its barrel diameter."),
+                length: authoredLimit<string>("m", "A specimen states its capped length."),
+              },
+            },
+          },
+        },
       },
     },
   });

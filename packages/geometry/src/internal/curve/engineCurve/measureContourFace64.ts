@@ -1,36 +1,29 @@
 import { type AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IAutoMovieMeasureContourFace64 } from "../../../geometry/curve/IAutoMovieMeasureContourFace64";
-import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
-import { scale as scale64 } from "../engineCurveMath64/scale";
-import { sub as sub64 } from "../engineCurveMath64/sub";
+import { triangleCrossLength64 } from "./triangleCrossLength64";
 
-/** Measure a contour face's area by the millimetre and metre predicates. */
+/**
+ * Measure twice a contour face's area in square millimetres and, at the
+ * coordinates that a mesh publishes, in square metres.
+ *
+ * Each value is zero exactly when its three corners are collinear.
+ */
 export function measureContourFace64(
   p: AutoMovieVector3Tuple,
   q: AutoMovieVector3Tuple,
   r: AutoMovieVector3Tuple,
 ): IAutoMovieMeasureContourFace64.IResult {
-  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
-    sub64(q, p),
-    sub64(r, p),
-  );
-  const length: number = hypotBinary64(normal[0], normal[1], normal[2]);
-  const output: AutoMovieVector3Tuple[] = [p, q, r].map(
-    (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-      scale64(point, 0.001),
-  );
-  const metresNormal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
-    sub64(output[1], output[0]),
-    sub64(output[2], output[0]),
-  );
+  const [px, py, pz] = p;
+  const [qx, qy, qz] = q;
+  const [rx, ry, rz] = r;
   return {
-    millimetresSquared: length,
-    metresSquared: hypotBinary64(
-      metresNormal[0],
-      metresNormal[1],
-      metresNormal[2],
+    millimetresSquared: triangleCrossLength64(px, py, pz, qx, qy, qz, rx, ry, rz),
+    // Conversion can collapse distinct source points in the published mesh.
+    metresSquared: triangleCrossLength64(
+      px * 0.001, py * 0.001, pz * 0.001,
+      qx * 0.001, qy * 0.001, qz * 0.001,
+      rx * 0.001, ry * 0.001, rz * 0.001,
     ),
   };
 }

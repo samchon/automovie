@@ -1,8 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
+import type { AutoMovieArchetypeLantern } from "../models/props/equipment/AutoMovieArchetypeLantern";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
+import { LIGHT_COLORS } from "../practical-lighting/LIGHT_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -11,14 +13,14 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { HAND_LIGHT_DRESSES } from "../practical-lighting/HAND_LIGHT_DRESSES";
+import { LANTERN_BANDS } from "../production-gear/LANTERN_BANDS";
 import { LANTERN_CAP } from "../practical-lighting/LANTERN_CAP";
-import { LIGHT_BANDS } from "../practical-lighting/LIGHT_BANDS";
 import { blownGlobe } from "../practical-lighting/blownGlobe";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over, most, arcsine } = MEASURE;
+const { plus, less, times, most } = MEASURE;
 
 /** Estimated diameter of the air tubes and lift of the globe, metres. */
 const ESTIMATED = { tube: 0.012, lift: 0.015 } as const;
@@ -34,7 +36,8 @@ export function declareLanternPart(
   params: AutoMovieArchetypeLantern.IPartParams,
   reference: typeof AutoMovieArchetypeLantern.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const { lantern } = LIGHT_BANDS;
+  const colors = { ...LIGHT_COLORS.lantern, ...params.colors };
+  const lantern = LANTERN_BANDS;
   const { size, kg } = ownSizes(
     {
       fount: reference.fount,
@@ -64,8 +67,8 @@ export function declareLanternPart(
   const inner: Measure = plus(crown, times(0.25, size.tube));
   const bailY: Measure = less(size.bail, wire);
   const rise: Measure = less(bailY, fount);
-  const tin = { matter: "steel", kgPerM3: TIN } as const;
-  const steel = { matter: "steel" } as const;
+  const tin = { matter: "steel", color: colors.tin, kgPerM3: TIN } as const;
+  const steel = { matter: "steel", color: colors.wire } as const;
   const pieces: Record<string, IObjectPart.IPiece> = {
     fount: rodPiece(rim, fount, { ...tin, at: [0, times(0.5, fount), 0] }),
     globe: {
@@ -74,7 +77,7 @@ export function declareLanternPart(
           { y: 0, radius: times(0.5, shade), bore: less(times(0.5, shade), wall) },
           { y: height, radius: crown, bore: less(crown, wall) },
         ],
-        { matter: "glass", at: [0, fount, 0], on: "lift" },
+        { matter: "glass", color: colors.glass, at: [0, fount, 0], on: "lift" },
       ),
       drawing: blownGlobe({ shade, crown: size.crown, height, wall }),
     },
@@ -108,7 +111,7 @@ export function declareLanternPart(
     });
     pieces[`elbow${side}`] = rodPiece(tube, less(tubeX, inner), {
       ...tin,
-      at: [times(sign / 2, plus(tubeX, inner)), ringY, 0],
+      at: [times(scaled<never>(0.5, sign), plus(tubeX, inner)), ringY, 0],
       turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
     });
     pieces[`bail${side}`] = rodPiece(wire, rise, {
@@ -126,7 +129,8 @@ export function declareLanternPart(
       bail: {
         type: "hinge",
         // Past the level by the angle at which the wire comes down to the floor.
-        range: [0, plus(90, arcsine(over(less(fount, wire), rise)))],
+        range: [0, 180],
+        stop: { point: hold, plane: { at: [0, wire, 0] } },
         at: [0, fount, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_X,
       },

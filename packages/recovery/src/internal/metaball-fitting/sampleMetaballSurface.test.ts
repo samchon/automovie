@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,11 +10,11 @@ import { sampleMetaballSurface } from "./sampleMetaballSurface";
 
 describe("sampleMetaballSurface", (): void => {
   // A unit cube, two triangles for each side, the top last.
-  const corners: Point[] = [
+  const corners: AutoMovieVector3Tuple[] = [
     [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
     [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1],
   ];
-  const sides: Point[] = [
+  const sides: AutoMovieVector3Tuple[] = [
     [0, 2, 1], [0, 3, 2], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5],
     [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7], [4, 5, 6], [4, 6, 7],
   ];

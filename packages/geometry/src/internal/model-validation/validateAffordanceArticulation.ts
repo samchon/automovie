@@ -25,6 +25,7 @@ export function validateAffordanceArticulation(
   for (const affordance of affordances)
     if (!byId.has(affordance.id)) byId.set(affordance.id, affordance);
   const claimed: Map<string, string> = new Map();
+  const sound: Set<string> = new Set();
 
   affordances.forEach((affordance: IAutoMovieModelPlace, i: number): void => {
     const ap: string = `${path}[${i}]`;
@@ -98,6 +99,7 @@ export function validateAffordanceArticulation(
     const seen: Set<string> = new Set([affordance.id]);
     let at: IAutoMovieModelPlace | undefined = carrier;
     while (at !== undefined) {
+      if (sound.has(at.id)) break;
       if (seen.has(at.id)) {
         collector.push(
           "type",
@@ -112,5 +114,6 @@ export function validateAffordanceArticulation(
       seen.add(at.id);
       at = at.rides === undefined ? undefined : byId.get(at.rides);
     }
+    for (const id of seen) sound.add(id);
   });
 }

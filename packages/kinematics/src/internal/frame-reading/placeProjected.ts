@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -19,12 +19,12 @@ import { tellRuled } from "./tellRuled";
  */
 export function placeProjected(
   scene: IFrameScene,
-  of: Rule.IFramePlace,
+  of: AutoMovieGeometryFrameRuleOperations.IFramePlace,
   bodies: Int32Array,
   along: IAutoMovieVector3,
   velocityOnly: boolean = false,
-): IAutoMovieStagingResult<Rule.IFramePlace> {
-  const surfaces: Rule.IFrameSurface[] = [];
+): IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> {
+  const surfaces: AutoMovieGeometryFrameRuleOperations.IFrameSurface[] = [];
   const passed: StagedFinding[] = [];
   for (const body of bodies) {
     const { rig, lines } = scene.bodies[body]!;
@@ -45,7 +45,7 @@ export function placeProjected(
       surfaces.push({ link: placeLink(scene, body, link, velocityOnly)!, solid, inWorld });
   }
   return addWarnings(
-    tellRuled(Rule.placeProjected(of, surfaces, along, scene.tolerance)),
+    tellRuled(AutoMovieGeometryFrameRuleOperations.placeProjected(of, surfaces, along, scene.tolerance)),
     [{ warnings: passed }],
   );
 }

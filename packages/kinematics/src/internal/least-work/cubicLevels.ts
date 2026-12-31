@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations,
 } from "@automovie/geometry";
 
 /**
@@ -16,9 +16,9 @@ export function cubicLevels(
   offset: number = 0,
   order: 0 | 1 = 0,
 ): number[] {
-  const { interior } = Polynomial.encloseCubicLevel(coefficients, seconds, level, offset, order);
+  const { interior } = AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(coefficients, seconds, level, offset, order);
   const found: number[] = [];
-  const atValue = order === 0 ? Cubic.cubicValue : Cubic.cubicRate;
+  const atValue = order === 0 ? AutoMovieGeometryCubicPieceOperations.cubicValue : AutoMovieGeometryCubicPieceOperations.cubicRate;
   const residual = (time: number): number =>
     Math.abs(atValue(coefficients, offset, time) - level);
   for (const { start, end } of interior) {

@@ -1,0 +1,7 @@
+# src/templates/gym/AutoMovieArchetypeSpringboard.ts#AutoMovieArchetypeSpringboard.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/gym/gym-parts/declareSpringboardPart.ts#declareSpringboardPart`. That helper fills omitted dimensions from `SPRINGBOARD_BANDS` (via `bandMiddle`) and `SPRINGBOARD_SHARES`, emits `base` and bowed extruded `deck` (oriented by constant quaternion `ALONG_RUN`) bodies via `declareStandingBodies` joined by the `press` hinge (`[0, press]`), with `dressOf(TRAINING_DRESSES.springboard, "base")`, `top` rectangle site and `totalKg: massKg`. It attaches a `spring` group whose count carries the authored `springs` value unchanged (`least: 1`); each row declares projected `enter` child ports/sites on `deck/deck` (`{ type: "enter", toward: [0, 1, 0] }`) and symbolic `lines` spanning from `base` to the deck port using `{ dimension: "{spring}" }` and `{ dimension: "{spring.count}" }`. No curve intersection, spring length solving or count rounding runs locally; `@automovie/compiler` and `@automovie/geometry` evaluate the bowed extrusion, projected ports, repeated spring lines, hinge and allocated mass.
+
+- satisfied: true

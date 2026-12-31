@@ -16,12 +16,9 @@ export const MEASURE_CHECK: AutoMovieHostProduction.ICheckKind<IAutoMovieProduct
           "The criterion or input bytes changed. Run the measurement again.",
         changed: "Inputs changed while the measurement ran. Run it again.",
       },
-      inputs: (check, context) =>
-        context.hashInputs(check.inputs, { source: check.source }),
+      criterion: (check) => AutoMovieCompilerCheckJudging.criterion(check),
+      inputs: (check, context) => context.hashInputs(check.inputs, { source: check.source }),
       execute: async (check, context) => {
-        const refusal: AutoMovieCompilerCheckJudging.IVerdict | null =
-          AutoMovieCompilerCheckJudging.criterion(check);
-        if (refusal !== null) return { outcome: refusal };
         const value: number = await awaitProductionLoad(
           context.signal,
           async (): Promise<number> => check.measure(context.root),

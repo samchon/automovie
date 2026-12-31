@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
+import type { AutoMovieArchetypeStageAtlatl } from "../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { touching } from "../contact-surfaces/touching";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { STAGE_ATLATL_BUILD } from "./STAGE_ATLATL_BUILD";

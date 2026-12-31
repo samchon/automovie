@@ -31,10 +31,12 @@ export function modelDrawn(
     source,
     tree,
   );
-  const placedPartIds: ReadonlySet<string> = new Set([
-    ...source.lines.map((line) => line.id),
-    ...[...partsByLink.values()].flat(),
-  ]);
+  const placedPartIds: Set<string> = new Set();
+  for (let i: number = 0; i < source.lines.length; ++i)
+    placedPartIds.add(source.lines[i]!.id);
+  for (const partIds of partsByLink.values())
+    for (let i: number = 0; i < partIds.length; ++i)
+      placedPartIds.add(partIds[i]!);
   return AutoMovieGeometrySurfaceClearanceOperations.measureDrawnClearance({
     links,
     frames: tree.frames,

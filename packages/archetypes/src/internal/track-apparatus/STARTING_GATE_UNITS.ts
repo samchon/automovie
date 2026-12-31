@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
+import type { AutoMovieArchetypeStartingGate } from "../models/sport/field/AutoMovieArchetypeStartingGate";
 
 /** Each starting gate dimension's unit. */
 export const STARTING_GATE_UNITS: Readonly<

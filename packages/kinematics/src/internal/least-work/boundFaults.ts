@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
@@ -25,7 +25,7 @@ export function boundFaults(
     read: (second: number): ISampled => {
       const elapsed: number = second - start;
       for (let i: number = 0; i < curves.length; ++i)
-        values[i] = Cubic.cubicValue(curves[i]!, 0, elapsed);
+        values[i] = AutoMovieGeometryCubicPieceOperations.cubicValue(curves[i]!, 0, elapsed);
       return weighRows(second, [
         sizeRow("", unit, valueOf(values), [least, most], tolerance),
       ]);

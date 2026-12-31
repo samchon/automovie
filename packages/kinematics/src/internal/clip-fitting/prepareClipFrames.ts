@@ -2,11 +2,13 @@ import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
   IAutoMovieQuaternion,
+  IAutoMovieSampledChannel,
   IAutoMovieTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ClipFrameReader } from "./ClipFrameReader";
+import type { ClipReflections } from "./ClipReflections";
 import type { IClipLink } from "./IClipLink";
 import type { IClipNumber } from "./IClipNumber";
 import { sweepClipLinks } from "./sweepClipLinks";
@@ -24,6 +26,8 @@ export function prepareClipFrames(
   clip: IAutoMovieClip,
   links: readonly IClipLink[],
   numbers: readonly IClipNumber[],
+  readers?: Map<IAutoMovieTrack, (time: number) => IAutoMovieSampledChannel>,
+  reflections?: ClipReflections,
 ): ClipFrameReader {
   const tracks: readonly IAutoMovieTrack[] = [
     ...new Set([
@@ -42,7 +46,21 @@ export function prepareClipFrames(
     (most, { times }) => Math.max(most, times.at(-1)!),
     clip.duration,
   );
-  const { sample } = AutoMovieGeometryKeyframesOperations.prepareSampleClip({
+  const shared = readers && begin === 0 ? tracks.map((track) => {
+    const known = readers.get(track);
+    if (known) return known;
+    const prepared = AutoMovieGeometryKeyframesOperations.prepareSampleClip({
+      ...clip, loop: "none", duration: Math.max(clip.duration, track.times.at(-1)!), tracks: [track],
+    });
+    const read = (time: number) => prepared.sample(time)[0]!;
+    readers.set(track, read);
+    return read;
+  }) : undefined;
+  const steps: number[] = [];
+  if (!shared) tracks.forEach((track, i) => {
+    if (track.interpolation === "step") steps.push(i);
+  });
+  const sample = shared ? undefined : AutoMovieGeometryKeyframesOperations.prepareSampleClip({
     ...clip,
     loop: "none",
     duration: end - begin,
@@ -52,7 +70,7 @@ export function prepareClipFrames(
           ...track,
           times: track.times.map((time) => time - begin),
         })),
-  });
+  }).sample;
   const linkTrackIndices: readonly {
     readonly translation: number;
     readonly rotation: number;
@@ -70,14 +88,30 @@ export function prepareClipFrames(
       track: places.get(track)!,
       component,
     }));
-  return (time, jumps) => {
-    const found = sample(time - begin);
+  return (time, jumps, stepTime) => {
+    // A STEP's incoming value belongs to the preceding interval. Read
+    // every continuing channel at the cut itself, without backing up time.
+    const found = shared
+      ? shared.map((read, i) => read(stepTime !== undefined && tracks[i]!.interpolation === "step" ? stepTime : time))
+      : sample!(time - begin);
+    if (!shared && stepTime !== undefined && steps.length) {
+      const before = sample!(stepTime - begin);
+      for (const i of steps) found[i] = before[i]!;
+    }
+    const signs = reflections?.get(time);
     const vector = (
       trackIdx: number,
       rest: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
       if (trackIdx < 0) return rest;
       const row = found[trackIdx]!.value;
+      if (signs) {
+        const values = [row[0]!, row[1]!, row[2]!];
+        for (const event of signs)
+          if (event.track === tracks[trackIdx])
+            values[event.axis] = (jumps ? event.before : event.after) ? -Number.MIN_VALUE : 0;
+        return { x: values[0]!, y: values[1]!, z: values[2]! };
+      }
       return { x: row[0]!, y: row[1]!, z: row[2]! };
     };
     const turn = (
@@ -91,7 +125,8 @@ export function prepareClipFrames(
     const outNumbers: Float64Array = new Float64Array(numberIndices.length);
     for (let i: number = 0; i < numberIndices.length; ++i) {
       const { track, component } = numberIndices[i]!;
-      outNumbers[i] = found[track]!.value[component]!;
+      const value = found[track]!.value[component]!;
+      outNumbers[i] = jumps && numbers[i]!.inverted?.has(time) ? -value : value;
     }
     return {
       time,

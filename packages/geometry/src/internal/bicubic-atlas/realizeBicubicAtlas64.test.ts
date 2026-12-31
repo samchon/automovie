@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieBicubicAtlasGeometry as Atlas } from "@automovie/interface";
+import type { IAutoMovieBicubicAtlasGeometry } from "@automovie/interface";
 
 import { realizeBicubicAtlas64 } from "./realizeBicubicAtlas64";
 
 /** The unit bicubic plane patch: an affine 4 x 4 control grid over [0, 1]^2. */
-const plane = (): Atlas => ({
+const plane = (): IAutoMovieBicubicAtlasGeometry => ({
   type: "bicubic-atlas",
   topologyDomain: "generic-plane",
   controls: Array.from({ length: 16 }, (_: unknown, i: number): { x: number; y: number; z: number } => ({ x: (i % 4) / 3, y: Math.floor(i / 4) / 3, z: 0 })),
@@ -16,8 +16,8 @@ const plane = (): Atlas => ({
 });
 
 /** The plane plus a second affine square beside it sharing its x = 1 control column. */
-function pair(): Atlas {
-  const recipe: Atlas = plane();
+function pair(): IAutoMovieBicubicAtlasGeometry {
+  const recipe: IAutoMovieBicubicAtlasGeometry = plane();
   const second: number[] = [];
   for (let row: number = 0; row < 4; ++row)
     for (let column: number = 0; column < 4; ++column) {
@@ -84,7 +84,7 @@ describe("realizeBicubicAtlas64", () => {
     assert.ok(!empty.success);
     assert.equal(empty.value, null);
     assert.equal(empty.errors[0]?.path, "$input.patches");
-    const flat: Atlas = plane();
+    const flat: IAutoMovieBicubicAtlasGeometry = plane();
     const collapsed = realizeBicubicAtlas64(
       { ...flat, controls: flat.controls.map((): { x: number; y: number; z: number } => ({ x: 0, y: 0, z: 0 })) },
       { retainTriangleParameters: true },

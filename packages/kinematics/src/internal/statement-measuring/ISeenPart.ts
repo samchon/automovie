@@ -7,9 +7,12 @@ export interface ISeenPart {
   /** Its own frame. */
   readonly frame: IAutoMovieResolvedFrame;
 
-  /** Its size, metres, which a step of its place is counted from. */
-  readonly size: number;
-
-  /** The number. */
-  readonly read: (seen: Pick<ITrackEnd, "place" | "axes">) => number;
+  /**
+   * Bounds of the number at the original placement. When requested, write the
+   * midpoint's change per metre and radian about the part origin in base axes.
+   */
+  readonly read: (
+    seen: Pick<ITrackEnd, "place" | "axes">,
+    change?: Float64Array,
+  ) => readonly [number, number];
 }

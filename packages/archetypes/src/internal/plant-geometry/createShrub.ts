@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import type { AutoMovieArchetypeShrub } from "../models/nature/AutoMovieArchetypeShrub";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { SHRUB_BANDS } from "./SHRUB_BANDS";
 import { SHRUB_COLORS } from "./SHRUB_COLORS";
@@ -34,7 +36,7 @@ export function createShrub(
           reason: "The crown begins above the ground.",
         },
         {
-          terms: { width: 1 - form.stemHeart - 2 * form.stemRadius },
+          terms: { width: difference<never>(difference(1, form.stemHeart), scaled(2, form.stemRadius)) },
           minimum: 0,
           reason: "The stems end inside the crown.",
         },

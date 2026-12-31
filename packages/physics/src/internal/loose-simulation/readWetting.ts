@@ -1,3 +1,4 @@
+import { inFluidOutline } from "../influence/inFluidOutline";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseWetting } from "./ILooseWetting";
 import { readFluid } from "./readFluid";
@@ -50,6 +51,13 @@ export function readWetting(
           const middle: readonly number[] = [0, 1, 2].map(
             (axis) => (places[3 * pieces[2 * piece] + axis] + places[3 * pieces[2 * piece + 1] + axis]) / 2,
           );
+          const volume = bounded ? own.volume : undefined;
+          const bed = volume?.bedY;
+          const startY = places[3 * pieces[2 * piece] + 1];
+          const endY = places[3 * pieces[2 * piece + 1] + 1];
+          if (bed !== undefined && Math.max(startY, endY) < bed) continue;
+          if (volume && !inFluidOutline(volume, frame, middle[0], middle[1], middle[2]))
+            continue;
           const surface: Float64Array = readSurface(
             wave,
             frame,
@@ -74,14 +82,24 @@ export function readWetting(
               : low >= 0
                 ? 0
                 : low / (low - high);
-          const share: number = Math.min(whole, 1 - taken[piece]);
+          // Intersect the submerged interval with the part above the fixed bed.
+          let wet = whole;
+          if (bed !== undefined && Math.min(startY, endY) < bed && whole > 0) {
+            const crossing = (bed - startY) / (endY - startY);
+            const enter = a > 0 ? 1 - whole : 0;
+            const leave = b > 0 ? whole : 1;
+            wet = startY < bed
+              ? leave - Math.max(enter, crossing)
+              : Math.min(leave, crossing) - enter;
+          }
+          const share: number = Math.min(wet, 1 - taken[piece]);
           if (share <= 0) continue;
           taken[piece] += share;
           wetted.push({
             law: number,
             piece,
             share,
-            stream: readFluid(law, own, frame, second, middle),
+            stream: readFluid(law, own, frame, second, middle, surface),
           });
         }
     }

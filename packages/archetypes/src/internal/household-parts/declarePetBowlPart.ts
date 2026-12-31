@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import type { AutoMovieArchetypePetBowl } from "../models/props/household/AutoMovieArchetypePetBowl";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -9,7 +9,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { PET_BOWL_COLORS } from "../pet-bowl/PET_BOWL_COLORS";
@@ -43,7 +42,6 @@ export function declarePetBowlPart(
         color: colors.foot,
         at: [0, tube, 0],
         shape: { type: "torus", radius: difference<string>(base, tube), tube },
-        volume: product<string>(2 * Math.PI ** 2, difference<string>(base, tube), tube, tube),
       },
       floor: rodPiece(base, floor, {
         ...shell,
@@ -66,7 +64,6 @@ export function declarePetBowlPart(
         ...shell,
         at: [0, difference<string>(height, round), 0],
         shape: { type: "torus", radius: crest, tube: round },
-        volume: product<string>(2 * Math.PI ** 2, crest, round, round),
       },
     },
     sites: {

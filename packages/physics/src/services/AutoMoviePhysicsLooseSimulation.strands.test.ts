@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -49,6 +50,35 @@ describe("Ways that are never longer than a length, and ends made of several pla
   function near(found: number, wanted: number, most: number, what: string): void {
     assert.ok(Math.abs(found - wanted) <= most, `${what}: ${found} instead of ${wanted}`);
   }
+
+  test("a taut strand stays at rest between stored samples until a fractional release", (): void => {
+    const release: number = 1.846;
+    const length: number = 0.864804;
+    const result = simulate({
+      bodies: [free(0, 2)], start: [at(0, [0, 5, 0])],
+      gravity: { ...zero, y: -9.81 }, interval: { start: 0, end: 2.4 },
+      strands: [strand(on(9, 0, 5.5), on(0), length, { during: { start: 0, end: release } })],
+    });
+    const place = result.pieces[0]!.place!;
+    // Bound each cubic on the resting interval by its four Bernstein control values.
+    for (let i: number = 0; i + 1 < place.times.length; ++i) {
+      const from: number = place.times[i]!;
+      const start: number = Math.max(from, 0.85);
+      const end: number = Math.min(place.times[i + 1]!, release);
+      if (end <= start) continue;
+      const offset: number = 12 * i + 4;
+      for (const t of [start, end]) {
+        const y: number = AutoMovieGeometryCubicPieceOperations.cubicValue(place.coefficients, offset, t - from);
+        const rate: number = AutoMovieGeometryCubicPieceOperations.cubicRate(place.coefficients, offset, t - from);
+        const control: number = y + (t === start ? end - start : start - end) * rate / 3;
+        near(y, 5.5 - length, 0.001, "resting height");
+        near(control, 5.5 - length, 0.001, "interior height");
+      }
+    }
+    assert.ok(place.times.includes(release));
+    const dt: number = 2.4 - release;
+    near(result.end[0]!.places[1]!, 5.5 - length - 9.81 * dt * dt / 2, 0.001, "fall after release");
+  });
 
   test("a slack way does nothing, and a taut one holds what falls", (): void => {
     const bodies = [free(0, 2)], strands = [strand(on(0), on(9), 2)];

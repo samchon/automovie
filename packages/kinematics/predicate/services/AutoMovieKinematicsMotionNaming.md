@@ -1,25 +1,25 @@
 # src/services/AutoMovieKinematicsMotionNaming.ts#AutoMovieKinematicsMotionNaming.index
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the ids of the rigs and bodies of a motion. The call path has 3 declarations in 1 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: lists each name once in the order of the motion. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Builds name-to-index lookup maps (`bodies`, per-body `links`, per-body `sites`, and per-body `coordinates` grouped by joint/channel `of` ID in axis order) for an `IAutoMovieStagedMotion` (`src/services/AutoMovieKinematicsMotionNaming.ts`). General across unrelated rigs and stagings, with no rig-specific branches and zero solves.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. Indexes only the bodies, links, sites, and coordinates present in `props.motion`, and subsequent lookups perform zero reads on `props.motion`.
+- Direct calculation: reviewed and applied. Single linear pass over bodies, links, sites, and coordinates into `Map` instances (`O(B + L + S + C)`).
+- Solving: reviewed and not applicable. Pure indexing with zero solving or simulation.
+- Decomposition: reviewed and applied. Keeps separate maps per namespace (`bodies`, `links`, `sites`, `coordinates`) so consumers look up by entity type in O(1).
+- Bounds: reviewed and not applicable. Bounded linearly by rig table lengths.
+- Simplification: reviewed and applied. `src/services/AutoMovieKinematicsMotionNaming.ts` populates `bodies`, `links`, and `sites` `Map`s directly in a plain `for` loop (`numbers()`) without allocating intermediate `[id, number]` tuple arrays.
+- Approximation: reviewed and not applicable. Exact string-key indexing.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsMotionNaming.test.ts` (2 cases). They vary seven unlike rigs; an unknown name leads to nothing. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+Prepares all name lookup tables once before playback in plain loops without intermediate tuple arrays, keeps no global cache or `WeakMap`, performs zero `motion` reads after preparation, and preserves exact edit/restore parity.
 
 - satisfied: true

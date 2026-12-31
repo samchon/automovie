@@ -11,12 +11,13 @@ import { resolveSmoothVertices } from "../skinning/resolveSmoothVertices";
  */
 export function listSkinReach(
   mesh: Pick<IAutoMovieMesh, "positions" | "normals" | "indices" | "physicalVertices" | "skin">,
+  prepared?: Int32Array,
 ): Int32Array {
   const moved: ArrayLike<number> | undefined = mesh.skin?.correctives?.moved;
-  if (moved === undefined) return new Int32Array(0);
+  if (!moved?.length) return new Int32Array(0);
   const { indices } = mesh;
   const count: number = mesh.positions.length / 3;
-  const smooth: Int32Array = resolveSmoothVertices(mesh);
+  const smooth: Int32Array = prepared ?? resolveSmoothVertices(mesh);
   const cornerOf = (at: number): number => smooth[indices === null
     ? at
     : indices[at]!]!;

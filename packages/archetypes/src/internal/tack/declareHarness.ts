@@ -5,7 +5,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -52,18 +53,18 @@ export function declareHarness(
     measureQuadruped(body.head.radius, d.withersHeight),
     radius,
   );
-  const last: number = segments - 1;
+  const last = MEASURE.less(segments, 1);
   const { blinker: blinkerThickness, neckStrap, girth, bit, tug } = d.fit.harness;
   /** The collar's facets below the neck strap on each side, at least one. */
-  const below: number = Math.max(1, Math.round(segments * neckStrap));
+  const below = MEASURE.most(1, { function: "floor", of: MEASURE.plus(MEASURE.times(segments, neckStrap), 0.5) });
   const poll = { part: "head", align: { y: "min" }, axes: "model" } as const;
-  const collar: IAutoMovieModelAnchor = {
+  const collar: ITackForm.Bound<IAutoMovieModelAnchor> = {
     part: "leftForeHumerus",
     align: { y: "min" },
     ...UPRIGHT,
   };
-  const breeching: IAutoMovieModelAnchor = {
-    ...placeTackRump({ y: -breechingDrop }),
+  const breeching: ITackForm.Bound<IAutoMovieModelAnchor> = {
+    ...placeTackRump({ y: MEASURE.times(-1, breechingDrop) }),
     ...UPRIGHT,
   };
   /**
@@ -72,20 +73,20 @@ export function declareHarness(
    * toward its local `+Z`, which points down; the girth's plane gives the place
    * along the trunk.
    */
-  const billet = (sign: number): IAutoMovieModelAnchor => ({
+  const billet = (sign: number): ITackForm.Bound<IAutoMovieModelAnchor> => ({
     part: "trunk",
-    station: { at: 0.5, angle: sign > 0 ? -girth : girth - 180 },
+    station: { at: 0.5, angle: sign > 0 ? MEASURE.times(-1, girth) : MEASURE.less(girth, 180) },
   });
   const sides = HARNESS_SIDES.map(([side, sign]) => {
     const left: boolean = sign > 0;
     /** A width out to this side. */
-    const out = (x: number): number =>
-      sign * x;
+    const out = (x: number): ITackForm.Bound<number> =>
+      MEASURE.times(sign, x);
     /** Beside the head on this side. */
     const aside = scaled(sign, beside);
     const toward = { x: sign, y: 0, z: 0 };
     /** A curved strap's end on this side, for one that begins on the left. */
-    const endOf = (id: string): IAutoMovieModelAnchor => ({
+    const endOf = (id: string): ITackForm.Bound<IAutoMovieModelAnchor> => ({
       part: { path: [id], feature: left ? 0 : last },
       align: { y: left ? "min" : "max" },
     });
@@ -96,13 +97,13 @@ export function declareHarness(
         ...strap,
         radius,
         from: {
-          part: { path: ["collar"], feature: left ? below - 1 : segments - below },
+          part: { path: ["collar"], feature: left ? MEASURE.less(below, 1) : MEASURE.less(segments, below) },
           align: { y: left ? "max" : "min" },
         },
         to: {
           part: "neck",
           align: { y: "min", z: "min" },
-          offset: { z: -radius },
+          offset: { z: MEASURE.times(-1, radius) },
         },
       },
       {
@@ -120,7 +121,7 @@ export function declareHarness(
         to: { part: `bit-${side}` },
       },
     ];
-    const straps: IAutoMovieModelElement[] = [
+    const straps: ITackForm.Bound<IAutoMovieModelElement>[] = [
       {
         // From just behind the elbow to the shoulder joint's plane.
         id: `collar-${side}`,
@@ -171,11 +172,11 @@ export function declareHarness(
     ];
     const ball = (
       id: string,
-      size: number,
+      size: ITackForm.Bound<number>,
       look: typeof strap | typeof metal,
       parent: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>,
     ): {
-      part: IAutoMovieModelElement;
+      part: ITackForm.Bound<IAutoMovieModelElement>;
       connection: IAutoMovieModelDeclaration.IBind<IAutoMovieModelConnection, string>;
     } => ({
       part: { id, ...look, shape: { type: "sphere", radius: size } },
@@ -196,7 +197,7 @@ export function declareHarness(
       }),
       ball(
         `tug-${side}`,
-        tug * ring,
+        MEASURE.times(tug, ring),
         strap,
         placeTackFlank(d.saddleBehind, sign, { x: out(radius) }),
       ),
@@ -335,7 +336,7 @@ export function declareHarness(
         {
           id: "bit",
           ...metal,
-          radius: bit * ring,
+          radius: MEASURE.times(bit, ring),
           from: { part: "bit-left" },
           to: { part: "bit-right" },
         },
@@ -382,7 +383,7 @@ export function declareHarness(
       },
       ...HARNESS_SIDES.map(([side]) => ({
         parts: [`cheek-${side}`, `blinker-${side}`],
-        depth: larger(radius, 0.5 * blinkerThickness),
+        depth: larger(radius, MEASURE.times(0.5, blinkerThickness)),
       })),
       {
         parts: [

@@ -22,27 +22,26 @@ function prepare(
 ) {
   const out = {
     frames: new Map<string, IAutoMovieCurveHierarchyFrame64>(),
-    matrices: new Map<string, number[]>(),
     edges: new Map<string, IAutoMovieCurveBoundaryEdge64>(),
   };
-  const revision = prepareCurveParentContext(frames, edges, out.frames, out.matrices, out.edges);
-  return { ...out, revision };
+  prepareCurveParentContext(frames, edges, out.frames, out.edges);
+  return out;
 }
 
 describe("prepareCurveParentContext", () => {
   test("composes each child onto its parent's world frame", () => {
     // Root: quarter turn at (1, 0, 0). Child: identity at local (2, 0, 0),
     // which the root turns to (0, 2, 0); so its world origin is (1, 2, 0).
-    const { frames, matrices } = prepare([
+    const { frames } = prepare([
       { bone: "root", parent: null, rotation: quarter, translationMm: [1, 0, 0] },
       { bone: "child", parent: "root", rotation: identity, translationMm: [2, 0, 0] },
     ]);
     assert.deepEqual(frames.get("child")!.translationMm, [1, 2, 0]);
     assert.deepEqual(frames.get("child")!.rotation, quarter);
-    assert.deepEqual(matrices.get("root"), [0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1]);
+    assert.deepEqual(frames.get("root"), { bone: "root", parent: null, rotation: quarter, translationMm: [1, 0, 0] });
   });
 
-  test("indexes frozen copies of the edges and returns a revision of the whole context", () => {
+  test("indexes frozen copies of the edges", () => {
     const edge: IAutoMovieCurveBoundaryEdge64 = {
       id: "neck",
       ownerRegion: "trunk",
@@ -50,12 +49,10 @@ describe("prepareCurveParentContext", () => {
       consumerRegion: "head",
       consumerBone: "root",
     };
-    const a = prepare([{ bone: "root", parent: null, rotation: identity, translationMm: [0, 0, 0] }], [edge]);
-    assert.deepEqual(a.edges.get("neck"), edge);
-    assert.notEqual(a.edges.get("neck"), edge);
-    assert.equal(Object.isFrozen(a.edges.get("neck")), true);
-    const b = prepare([{ bone: "root", parent: null, rotation: identity, translationMm: [0, 0, 1] }], [edge]);
-    assert.notEqual(a.revision, b.revision);
+    const { edges } = prepare([{ bone: "root", parent: null, rotation: identity, translationMm: [0, 0, 0] }], [edge]);
+    assert.deepEqual(edges.get("neck"), edge);
+    assert.notEqual(edges.get("neck"), edge);
+    assert.equal(Object.isFrozen(edges.get("neck")), true);
   });
 
   test("refuses a missing parent, a repeated bone or a blank bone", () => {
@@ -87,15 +84,30 @@ describe("prepareCurveParentContext", () => {
     );
   });
 
-  test("refuses a composed frame that overflows", () => {
+  test("composes a frame whose partial sums overflow and refuses one that overflows itself", () => {
     const big = Number.MAX_VALUE;
-    assert.throws(
-      () =>
-        prepare([
-          { bone: "root", parent: null, rotation: identity, translationMm: [big, 0, 0] },
-          { bone: "child", parent: "root", rotation: identity, translationMm: [big, 0, 0] },
-        ]),
-      /Resolved curve frame must remain finite/,
-    );
+    const parent = {
+      bone: "root",
+      parent: null,
+      rotation: [[0.6, 0.8, 0], [-0.8, 0.6, 0], [0, 0, 1]],
+      translationMm: [-big / 2, 0, 0],
+    } as const;
+    // 0.6 + 0.8 - 0.5 = 0.9 of the limit, but the first two terms alone exceed it.
+    const [x, y, z] = prepare([
+      parent,
+      { bone: "child", parent: "root", rotation: identity, translationMm: [big, big, 0] },
+    ]).frames.get("child")!.translationMm;
+    assert.ok(Math.abs(x / big - 0.9) <= 1e-15);
+    assert.ok(Math.abs(y / big + 0.2) <= 1e-15);
+    assert.equal(z, 0);
+    // The rotated translation alone leaves binary64 first, then the sum of two representable ones does.
+    for (const [root, translationMm] of [
+      [{ ...parent, translationMm: [0, 0, 0] }, [big, big, 0]],
+      [{ ...parent, rotation: identity, translationMm: [big, 0, 0] }, [big, 0, 0]],
+    ] as const)
+      assert.throws(
+        () => prepare([root, { bone: "child", parent: "root", rotation: identity, translationMm }]),
+        /Resolved curve frame must remain finite/,
+      );
   });
 });

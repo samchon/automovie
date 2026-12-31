@@ -16,5 +16,11 @@ import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
  * spherical coordinates
  */
 export function elevation(a: IAutoMovieVector3): number {
-  return (atan2Binary64(a.y, hypotBinary64(a.x, a.z)) * 180) / Math.PI;
+  const scale: number = Math.max(Math.abs(a.x), Math.abs(a.y), Math.abs(a.z));
+  if (scale === 0) return 0;
+  return (
+    (atan2Binary64(a.y / scale, hypotBinary64(a.x / scale, a.z / scale)) *
+      180) /
+    Math.PI
+  );
 }

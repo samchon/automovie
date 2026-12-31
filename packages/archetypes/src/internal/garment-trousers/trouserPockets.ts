@@ -1,8 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
 import { pocketMouths } from "../garment-pattern/pocketMouths";
-import { slantedBag } from "../garment-pattern/slantedBag";
 
 /**
  * The mouth of a quarter's pocket, by the shares of `mouths`, and the corners of its bag.
@@ -24,13 +24,13 @@ import { slantedBag } from "../garment-pattern/slantedBag";
  * @param depth Length of the bag.
  */
 export function trouserPockets(
-  params: Trousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams,
   side: "left" | "right",
   face: "front" | "back",
-  depth: number,
+  depth: Coordinate,
 ): readonly Construction[] {
-  const mouths: Trousers.IMouths = pocketMouths(params.mouths);
-  const clear: number = Math.max(params.allowance.seam, mouths.clear);
+  const mouths: AutoMovieArchetypeTrousers.IMouths = pocketMouths(params.mouths);
+  const clear: Coordinate = { at: 0, plus: { "pocket.clear": 1 } };
   const fit: string = face === "front" ? ".fit" : "";
   const inner: string = `waistIn${fit}`;
   const outer: string = `waistOut${fit}`;
@@ -43,7 +43,7 @@ export function trouserPockets(
     at: degrees,
     of: [{ measure: "angle", from: inner, to: outer, times: 1 }],
   });
-  const share = (times: number): Coordinate => ({
+  const share = (times: IAutoMovieGarmentDeclaration.Amount): Coordinate => ({
     at: 0,
     of: [{ measure: "distance", from: inner, to: outer, times }],
   });
@@ -55,7 +55,7 @@ export function trouserPockets(
       figure: `${side}.front.wide`,
       positive,
     });
-    const { side: from, bag } = mouths.front;
+    const { side: from } = mouths.front;
     // Where both points lie without a dart, and each kept so many clearances outside one.
     const [start, reach] = darted
       ? (["pocketStart", "pocketReach"] as const)
@@ -66,7 +66,8 @@ export function trouserPockets(
       point,
       axis: "x",
       minimum: {
-        at: times * clear,
+        at: 0,
+        plus: { "pocket.clear": times },
         of: [
           {
             measure: "x",
@@ -85,7 +86,7 @@ export function trouserPockets(
         to: inner,
         fraction: from,
       },
-      shift(start, "pocketWaist", turned(-90), Math.max(params.band, mouths.clear)),
+      shift(start, "pocketWaist", turned(-90), { at: 0, plus: { "pocket.top": 1 } }),
       {
         type: "cross",
         id: "pocketSide",
@@ -98,7 +99,7 @@ export function trouserPockets(
       },
       { ...shift("pocketEndRaw", "pocketSide", 180, clear), when: wide(true) },
       { ...shift("pocketEndRaw", "side.out", 180, clear), when: wide(false) },
-      shift(reach, start, turned(180), share((1 - from) * bag)),
+      shift(reach, start, turned(180), share("pocket.reach")),
       ...(darted ? [beside("pocketTop", start, 2), beside("pocketBag", reach, 1)] : []),
       // Keep the lower outer corner outside the upper mouth corner so an out-of-bounds
       // mouth dropped by `leaveOpenings` never turns its bag into a self-crossing bowtie.
@@ -112,10 +113,15 @@ export function trouserPockets(
           of: [{ measure: "x", from: { x: 0, y: 0 }, to: "pocketTop", times: 1 }],
         },
       },
-      ...slantedBag("", depth, clear),
+      ...AutoMovieArchetypeGarment.slantedBag({
+        prefix: "",
+        depth,
+        sign: 1,
+        clear: { at: 0, plus: { "pocket.clear": 1 } },
+      }),
     ];
   }
-  const { centre, below, width } = mouths.back;
+  const { centre, below } = mouths.back;
   return [
     ...(darted
       ? // The dart ends at the middle of the mouth.
@@ -130,8 +136,8 @@ export function trouserPockets(
           },
           shift("pocketCentre", "pocketWaist", turned(-90), share(below)),
         ]),
-    shift("pocketOuter", "pocketCentre", turned(0), share(width / 2)),
-    shift("pocketInner", "pocketCentre", turned(180), share(width / 2)),
+    shift("pocketOuter", "pocketCentre", turned(0), share("pocket.half")),
+    shift("pocketInner", "pocketCentre", turned(180), share("pocket.half")),
     ...["pocketOuter", "pocketInner"].map((corner) =>
       shift(`${corner}Low`, corner, turned(-90), depth),
     ),

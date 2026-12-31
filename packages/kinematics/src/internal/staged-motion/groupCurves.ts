@@ -69,7 +69,7 @@ export function groupCurves(
     }
     return groups;
   }
-  const buckets: Map<string, Map<string, number[][]>> = new Map();
+  const buckets = new Map<string, number | Map<string, number[][]>>();
   for (let number: number = 0; number < curves.length; ++number) {
     const place: number = places[number]!;
     if (place < 0) continue;
@@ -84,7 +84,17 @@ export function groupCurves(
     }
     const key: string = `${passesOf(curves[number]!)} ${times.length} ${times[0]!} ${times[times.length >> 1]!} ${times[times.length - 1]!}`;
     let series = buckets.get(key);
-    if (!series) buckets.set(key, (series = new Map()));
+    if (series === undefined) {
+      buckets.set(key, number);
+      continue;
+    }
+    // Only a collision on the short key calls for distinguishing interior knots.
+    if (typeof series === "number") {
+      const initial = curves[series]!.times;
+      const label = initial.length <= 3 ? "" : initial.join(",");
+      series = new Map([[label, [[series]]]]);
+      buckets.set(key, series);
+    }
     const row: string = times.length <= 3 ? "" : times.join(",");
     let bucket = series.get(row);
     if (!bucket) series.set(row, (bucket = []));
@@ -94,7 +104,8 @@ export function groupCurves(
     if (group) group.push(number);
     else bucket.push([number]);
   }
-  return [...buckets.values()].flatMap((series) => [...series.values()].flat()).map(
+  return [...buckets.values()].flatMap((series) =>
+    typeof series === "number" ? [[series]] : [...series.values()].flat()).map(
     (numbers) => layGroup(curves, places, numbers),
   );
 }
@@ -110,9 +121,10 @@ function layGroup(
     (sum, number) => sum + curves[number]!.width,
     0,
   );
-  const coefficients: Float64Array = new Float64Array(
-    4 * width * (times.length - 1),
-  );
+  // A solitary curve is already interleaved. Keep the player's own snapshot.
+  const coefficients = numbers.length === 1
+    ? first.coefficients.slice()
+    : new Float64Array(4 * width * (times.length - 1));
   const rises: Float64Array = new Float64Array(width);
   const slots: Int32Array = new Int32Array(width);
   let column: number = 0;
@@ -122,8 +134,9 @@ function layGroup(
     for (let component: number = 0; component < own.width; ++component)
       slots[column +
       component] = places[number]! + component;
-    for (let piece: number = 0; piece < times.length - 1; ++piece)
-      coefficients.set(own.coefficients.subarray(4 * own.width * piece, 4 * own.width * (piece + 1)), 4 * (width * piece + column));
+    if (numbers.length > 1)
+      for (let piece: number = 0; piece < times.length - 1; ++piece)
+        coefficients.set(own.coefficients.subarray(4 * own.width * piece, 4 * own.width * (piece + 1)), 4 * (width * piece + column));
     column += own.width;
   }
   const pieceCount: number = times.length - 1;

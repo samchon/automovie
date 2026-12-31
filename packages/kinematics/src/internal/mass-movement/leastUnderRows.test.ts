@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -31,7 +31,7 @@ describe("leastUnderRows", () => {
           ...bear(x, z),
           { indices: [0, 1, 2, 3], weights: [1, 1, 1, 1], lower: 0.02, upper: 0.9 },
         ];
-        const { status, primal } = Math3.solveQuadraticProgram({ diagonal, linear: diagonal.map(() => 0), rows });
+        const { status, primal } = AutoMovieGeometryMath.solveQuadraticProgram({ diagonal, linear: diagonal.map(() => 0), rows });
         const found = leastUnderRows(diagonal, rows);
         assert.equal(typeof found === "string" ? found : 1, status === 2 ? "none" : status, `at ${x}, ${z}`);
         if (typeof found === "string") continue;
@@ -71,7 +71,7 @@ describe("leastUnderRows", () => {
         const angle: number = (k * Math.PI) / 8;
         return {
           indices: axes.map((axis) => 3 * corner + axis),
-          weights: axes.map((axis) => Math.cos(angle) * a[axis]! + Math.sin(angle) * b[axis]! - 0.6 * up[axis]!),
+          weights: axes.map((axis) => AutoMovieGeometryMath.cos(angle) * a[axis]! + AutoMovieGeometryMath.sin(angle) * b[axis]! - 0.6 * up[axis]!),
           lower: null, upper: 0,
         };
       }),
@@ -90,7 +90,7 @@ describe("leastUnderRows", () => {
           ...slopes,
         ];
         const found = leastUnderRows(diagonal, rows);
-        const { status, primal } = Math3.solveQuadraticProgram({ diagonal, linear: diagonal.map(() => 0), rows });
+        const { status, primal } = AutoMovieGeometryMath.solveQuadraticProgram({ diagonal, linear: diagonal.map(() => 0), rows });
         assert.equal(typeof found === "string" ? found : 1, status === 2 ? "none" : status, `push ${push} at ${place}`);
         if (typeof found === "string") continue;
         ++borne;

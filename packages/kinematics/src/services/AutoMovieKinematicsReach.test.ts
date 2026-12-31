@@ -204,4 +204,77 @@ describe("What a chain can never reach", (): void => {
       near(scaled.turn, whole.turn);
     }
   });
+
+  test("bound ignores off-chain coordinates and preserves edit/restore parity", (): void => {
+    // Root l0 has a 2-link arm (l1 -> l2) and a separate 24-link branch (b1 -> ... -> b24).
+    const branchLen: number = 24;
+    const links = [
+      { id: "l0", mass: null, solids: [] },
+      { id: "l1", mass: null, solids: [] },
+      { id: "l2", mass: null, solids: [] },
+      ...Array.from({ length: branchLen }, (_, i) => ({ id: `b${i + 1}`, mass: null, solids: [] })),
+    ];
+    const axis = (id: string): IAutoMovieRigAxis => ({
+      id, motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -60, most: 60 }, rest: 0,
+    });
+    const joints = [
+      { id: "j1", parent: "l0", child: "l1", frame: { position: { x: 0, y: 1, z: 0 }, rotation: origin.rotation }, motion: { type: "axes" as const, axes: [axis("bend")] } },
+      { id: "j2", parent: "l1", child: "l2", frame: { position: { x: 0, y: 1, z: 0 }, rotation: origin.rotation }, motion: { type: "axes" as const, axes: [axis("bend")] } },
+      ...Array.from({ length: branchLen }, (_, i) => ({
+        id: `jb${i + 1}`,
+        parent: i === 0 ? "l0" : `b${i}`,
+        child: `b${i + 1}`,
+        frame: { position: { x: 1, y: 0, z: 0 }, rotation: origin.rotation },
+        motion: { type: "axes" as const, axes: [axis("bend")] },
+      })),
+    ];
+    const rig: IAutoMovieResolvedRig = admit({ type: "rig", id: "branched", links, joints });
+    const l1 = rig.links.find((l) => l.id === "l1")!;
+    const l2 = rig.links.find((l) => l.id === "l2")!;
+    const onChain = new Set<number>([l1.first, l2.first]);
+
+    let offChainCoordReads: number = 0;
+    let offChainValueReads: number = 0;
+    const rawValues = rest(rig);
+    const spiedRig: IAutoMovieResolvedRig = {
+      ...rig,
+      coordinates: new Proxy(rig.coordinates, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string") {
+            const idx = Number(prop);
+            if (Number.isInteger(idx) && idx >= 0 && !onChain.has(idx)) ++offChainCoordReads;
+          }
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    };
+    const spiedValues = new Proxy(rawValues, {
+      get(target, prop) {
+        if (typeof prop === "string") {
+          const idx = Number(prop);
+          if (Number.isInteger(idx) && idx >= 0 && !onChain.has(idx)) ++offChainValueReads;
+        }
+        const v = Reflect.get(target, prop, target);
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+    const baseProps = {
+      rig: spiedRig,
+      from: frame(rig, "l0"),
+      to: frame(rig, "l2", { x: 0, y: 1, z: 0 }),
+      free: Int32Array.of(l1.first),
+      values: spiedValues,
+    };
+    const initial = acceptStaged(AutoMovieKinematicsReach.bound(baseProps));
+    assert.equal(offChainCoordReads, 0);
+    assert.equal(offChainValueReads, 0);
+
+    // Edit locked joint value, verify change, then restore and verify exact parity with fresh call.
+    const editedValues = rawValues.slice();
+    editedValues[l2.first] = 45;
+    const edited = acceptStaged(AutoMovieKinematicsReach.bound({ ...baseProps, values: editedValues }));
+    assert.notEqual(edited.most, initial.most);
+    const restored = acceptStaged(AutoMovieKinematicsReach.bound({ ...baseProps, values: rawValues }));
+    assert.deepEqual(restored, initial);
+  });
 });

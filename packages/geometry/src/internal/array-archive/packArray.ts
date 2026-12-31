@@ -2,7 +2,6 @@ import { ARCHIVE_ARRAYS } from "./ARCHIVE_ARRAYS";
 import type { ArchiveArray } from "./ArchiveArray";
 import type { IArrayForm } from "./IArrayForm";
 import type { IArrayReference } from "./IArrayReference";
-import { countSteps } from "./countSteps";
 import { encodeDirections } from "./encodeDirections";
 import { foldDifferences } from "./foldDifferences";
 import { littleEndian } from "./littleEndian";
@@ -29,27 +28,23 @@ export function packArray(
   const { size, whole } = ARCHIVE_ARRAYS.get(type)!;
   const formed: IFormed | null = formOf(type, array, form);
   const stride: number = formed?.stride ?? form.stride ?? 1;
-  const words: ArchiveArray = formed?.words ?? array;
-  const folded: ArchiveArray =
-    formed !== null || whole
+  const planes: Uint8Array = formed?.planes ??
+    (whole
       ? foldDifferences(
-          words as unknown as ArrayLike<number>,
-          words.BYTES_PER_ELEMENT as 1 | 2 | 4,
+          array as ArrayLike<number>,
+          size as 1 | 2 | 4,
           stride,
-        )
-      : words;
-  const width: number = formed === null ? size : words.BYTES_PER_ELEMENT;
-  const bytes: Uint8Array = deflate(
-    movePlanes(
-      littleEndian(
-        new Uint8Array(folded.buffer, folded.byteOffset, folded.byteLength),
-        width,
-      ),
-      width,
-      stride,
-      "apart",
-    ),
-  );
+        )!
+      : movePlanes(
+          littleEndian(
+            new Uint8Array(array.buffer, array.byteOffset, array.byteLength),
+            size,
+          ),
+          size,
+          stride,
+          "apart",
+        ));
+  const bytes: Uint8Array = deflate(planes);
   if (bytes.length >= array.byteLength) return null;
   return {
     bytes,
@@ -62,7 +57,7 @@ export function packArray(
   };
 }
 
-/** The whole numbers that the form gives, where every value returns from them. */
+/** Use a form only where every value returns from it. */
 function formOf(
   type: string,
   array: ArchiveArray,
@@ -70,29 +65,24 @@ function formOf(
 ): IFormed | null {
   if (type !== "Float32Array" && type !== "Float64Array") return null;
   const values = array as Float32Array | Float64Array;
-  const formed: IFormed | null =
-    directions === true && values.length % 3 === 0
-      ? {
-          words: encodeDirections(values),
-          stride: 2,
-          stated: { directions: true },
-        }
-      : steps !== undefined && steps > 0 && steps < Infinity
-        ? { words: countSteps(values, steps), stride, stated: { steps } }
-        : null;
-  if (formed === null) return null;
-  const restored = restoreForm(
-    type,
-    formed.words,
-    formed.stated,
-  ) as ArrayLike<number>;
-  for (let i: number = 0; i < values.length; ++i)
-    if (!Object.is(restored[i], values[i])) return null;
-  return formed;
+  if (directions === true && values.length % 3 === 0) {
+    const words: Int16Array = encodeDirections(values);
+    const stated = { directions: true } as const;
+    const restored: ArchiveArray = restoreForm(type, words, stated);
+    for (let i: number = 0; i < values.length; ++i)
+      if (!Object.is(restored[i], values[i])) return null;
+    return { planes: foldDifferences(words, 2, 2)!, stride: 2, stated };
+  }
+  if (steps !== undefined && steps > 0 && steps < Infinity) {
+    const planes: Uint8Array | null =
+      foldDifferences(values, 4, stride, steps, type === "Float32Array");
+    if (planes !== null) return { planes, stride, stated: { steps } };
+  }
+  return null;
 }
 
 interface IFormed {
-  readonly words: Int16Array | Int32Array;
+  readonly planes: Uint8Array;
   readonly stride: number;
   readonly stated: Pick<IArrayReference, "steps" | "directions">;
 }

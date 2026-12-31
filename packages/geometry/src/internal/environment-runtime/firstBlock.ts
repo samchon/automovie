@@ -147,7 +147,7 @@ export function firstBlock(
         );
         return [];
       }
-      if (!(off <= UNIT_TOLERANCE))
+      if (off > UNIT_TOLERANCE)
         wrong(
           "across",
           `Opening ${id} is read along the level direction of length one.`,

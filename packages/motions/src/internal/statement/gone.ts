@@ -6,8 +6,7 @@ import type {
   IAutoMovieInstantReference,
 } from "@automovie/interface";
 
-import { held } from "./held";
-import { shifted } from "./shifted";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 
 /**
  * A frame that has gone so far along the axes of another one and keeps its own attitude.
@@ -26,14 +25,14 @@ export function gone(
   along: IAutoMovieFrameReference,
   stood?: IAutoMovieInstantReference,
 ): IAutoMovieFrameCarried {
-  const way: IAutoMovieFrameReference = shifted(gone.axes(along), by);
+  const way: IAutoMovieFrameReference = AutoMovieMotionFrame.beside(gone.axes(along), by);
   return {
     type: "carried",
     frame,
     from: { type: "world" },
     to: {
       type: "aligned",
-      place: stood === undefined ? way : held(way, stood),
+      place: stood === undefined ? way : AutoMovieMotionFrame.held(way, stood),
       attitude: { type: "world" },
     },
   };

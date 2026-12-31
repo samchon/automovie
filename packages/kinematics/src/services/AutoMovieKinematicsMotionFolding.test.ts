@@ -61,6 +61,11 @@ describe("A movement with the fewest numbers", (): void => {
       coordinates: body.coordinates.map((_, number) => (number === 1 ? bump : null)),
     };
     const folded = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections: [correction], demand: null, tolerance }));
+    const unchanged = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections: [], demand: null, tolerance }));
+    const replay = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections: [correction], demand: null, tolerance }));
+    assert.deepEqual(replay, folded);
+    assert.notDeepEqual(unchanged, folded);
+    assert.equal(folded.find((one) => one.body === 1)!.still, body.still);
     const after = folded.find((one) => one.body === 1)?.coordinates[1];
     for (const second of [0.5, 2, 2.3, 3, 3.9, 5]) {
       const added: number = second < 2 || second > 4 ? 0 : (evaluateStagedCurve(bump, second)[0] ?? 0);
@@ -277,7 +282,11 @@ describe("A correction on a laid base", (): void => {
     const fold = (pieces: readonly IAutoMovieResolvedPieces[], corrections: readonly IAutoMovieResolvedPieces[]): readonly IAutoMovieResolvedPieces[] =>
       acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections, demand: null, tolerance }));
     const count = ([one]: readonly IAutoMovieResolvedPieces[]): readonly number[] => [one?.place, ...(one?.coordinates ?? [])].map((own) => own?.times.length ?? 0);
-    assert.deepEqual(count(fold(fold([base], [there]), [back])), count(fold([base], [])));
+    const restored = fold(fold([base], [there]), [back]);
+    const place = restored[0]!.place!;
+    assert.deepEqual(count(restored), count(fold([base], [])), JSON.stringify({
+      times: [...place.times], coefficients: [...place.coefficients], original: [...base.place!.coefficients],
+    }));
   });
 
   test("what nobody reads takes no correction, and what is read keeps every bit", (): void => {
@@ -355,5 +364,12 @@ describe("A correction on a laid base", (): void => {
     const single = bends.reduce<readonly IAutoMovieResolvedPieces[]>((pieces, one) => acceptStaged(fold(pieces, [one])), [base]);
     assert.deepEqual(acceptStaged(fold([base], bends)), single);
     assert.equal(refuseStaged(fold([base], [...bends, joint(1, 2)])).length, 1);
+
+    // Edit and restore parity with untouched curves keeping identity across single-joint edits.
+    const initial = acceptStaged(fold([base], [joint(0, 1)]));
+    const edited = acceptStaged(fold(initial, [joint(1, 1)]));
+    assert.equal(edited[0]!.coordinates[0], initial[0]!.coordinates[0]);
+    const restored = acceptStaged(fold([base], [joint(0, 1)]));
+    assert.deepEqual(restored, initial);
   });
 });

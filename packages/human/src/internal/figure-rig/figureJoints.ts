@@ -20,12 +20,14 @@ import { readHumanLegStrength } from "../joint/read-human-joint-strength/readHum
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
+import type { PreparedFigureTurns } from "./PreparedFigureTurns";
 import { clinicalAxes } from "./clinicalAxes";
 import { clinicalDirection } from "./clinicalDirection";
 import { clinicalOrder } from "./clinicalOrder";
 import { restTurn } from "./restTurn";
 import { shoulderBall } from "./shoulderBall";
-import { mirrorShoulderBorder, shoulderBorder } from "./shoulderBorder";
+import { mirrorShoulderBorder } from "./mirrorShoulderBorder";
+import { shoulderBorder } from "./shoulderBorder";
 
 /**
  * Join each rigid part to its parent, with clinical angles as coordinates.
@@ -43,6 +45,8 @@ import { mirrorShoulderBorder, shoulderBorder } from "./shoulderBorder";
 export function figureJoints(
   { solids, person, axes: own, limits: ranges }: Pick<IHumanFigure, "solids" | "person" | "axes" | "limits">,
   girdles: readonly IFigureGirdle[],
+  prepared?: PreparedFigureTurns,
+  readBorder: typeof shoulderBorder = shoulderBorder,
 ): readonly IAutoMovieRigJoint[] {
   const origins: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     solids.map(({ carrier }) => [carrier.bone, carrier.origin]),
@@ -104,7 +108,7 @@ export function figureJoints(
       DEFAULT_JOINT_AXES;
     const order: readonly ClinicalAxis[] = clinicalOrder(basis);
     return clinicalAxes({
-      bone, limits, order,
+      bone, limits, order, prepared,
       directionOf: (name) => clinicalDirection(bone, name, basis),
       restOf: () => 0,
     }).map((axis): IAutoMovieRigAxis => {
@@ -123,11 +127,11 @@ export function figureJoints(
     const way: 1 | -1 = side === "left" ? -1 : 1;
     let border: IAutoMovieRigJointBall.IBorder;
     if (side === "left") {
-      border = shoulderBorder("left", girdle);
+      border = readBorder("left", girdle);
       computedLeft = { girdle, border };
     } else if (computedLeft !== undefined && mirroredGirdles(computedLeft.girdle, girdle))
       border = mirrorShoulderBorder(computedLeft.border);
-    else border = shoulderBorder("right", girdle);
+    else border = readBorder("right", girdle);
     const ball: IAutoMovieRigJointBall = shoulderBall(side, limits, girdle, border);
     return {
       ...ball,
@@ -149,18 +153,22 @@ export function figureJoints(
     way: number,
   ): Pick<IAutoMovieRigFreedom, "strength"> {
     if (person === null) return {};
-    const single = readHumanJointStrength(person, bone, name);
-    if (single === undefined) return {};
-    const [toMaximum, toMinimum]: readonly IAutoMovieRigStrength.IDirection[] = (
-      [single.toMaximum, single.toMinimum] as const
-    ).map((most, index): IAutoMovieRigStrength.IDirection => {
-      const motion: string = HUMAN_JOINT_MOTIONS[bone]![name]![index]!;
-      return isHumanLegMotion(motion) ? readHumanLegStrength(person, motion) : { most };
-    });
+    const motions = HUMAN_JOINT_MOTIONS[bone]?.[name];
+    if (!motions) return {};
+    const [up, down] = motions;
+    let raising: IAutoMovieRigStrength.IDirection;
+    let lowering: IAutoMovieRigStrength.IDirection;
+    if (isHumanLegMotion(up) && isHumanLegMotion(down)) {
+      // The measured tables already give the peak in each direction.
+      raising = readHumanLegStrength(person, up);
+      lowering = readHumanLegStrength(person, down);
+    } else {
+      const single = readHumanJointStrength(person, bone, name)!;
+      raising = isHumanLegMotion(up) ? readHumanLegStrength(person, up) : { most: single.toMaximum };
+      lowering = isHumanLegMotion(down) ? readHumanLegStrength(person, down) : { most: single.toMinimum };
+    }
     return {
-      strength: way > 0
-        ? { raising: toMaximum!, lowering: toMinimum! }
-        : { raising: toMinimum!, lowering: toMaximum! },
+      strength: way > 0 ? { raising, lowering } : { raising: lowering, lowering: raising },
     };
   }
 }

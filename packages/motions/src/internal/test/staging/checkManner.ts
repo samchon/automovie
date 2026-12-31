@@ -5,13 +5,16 @@ import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovi
 import { during } from "../../statement/during";
 import type { IPlayedActs } from "./IPlayedActs";
 import { STAGE_START } from "./STAGE_START";
+import { assertJoined } from "./assertJoined";
 import { assertNear } from "./assertNear";
 import { playActs } from "./playActs";
+import { stageWork } from "./stageWork";
+import { withStageCompiler } from "./withStageCompiler";
 
 /**
  * Two bodies do the same act with drawn numbers, and a manner names the act of the first one alone.
  *
- * One seed repeats every number and another seed draws other ones, each within its spread. The act
+ * Both seeds repeat their distinct draws in fresh sessions, each within its spread. The act
  * that the manner does not name has the means, and what both must do holds under every seed.
  */
 export function checkManner<Name extends string>({ seconds, gravity, props = [], body, act, drawn, read, holds }: checkManner.IProps<Name>): void {
@@ -22,21 +25,40 @@ export function checkManner<Name extends string>({ seconds, gravity, props = [],
     return { type: "drawn", law: "even", mean, deviation: spread, per, key: name };
   };
   const numbers = Object.fromEntries(names.map((name) => [name, drawnNumber(name)])) as Readonly<Record<Name, IAutoMovieNumberDrawn>>;
+  const bodies = [...props, ...PAIR.map(body)];
+  const named = act("named", numbers);
+  const beside = act("beside", numbers);
   const measure = (seed: number) => {
     const played = playActs({
-      seconds, ...(gravity === undefined ? {} : { gravity }), bodies: [...props, ...PAIR.map(body)],
+      seconds, ...(gravity === undefined ? {} : { gravity }), bodies,
       statements: [
-        ...PAIR.flatMap((id) => act(id, numbers)),
-        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [act("named", numbers)[0].id], seed }),
+        ...named, ...beside,
+        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [named[0].id], seed }),
       ],
-    });
-    return PAIR.map((id) => {
+    }, ({ motion, report }) => JSON.stringify({
+      seed,
+      rounds: report.rounds,
+      beats: motion.instants.flatMap(({ statement: { path }, second }) =>
+        path.length === 2 && (path[0] === named[0].id || path[0] === beside[0].id) ? [[path.join("/"), second]] : []),
+    }));
+    const readings = PAIR.map((id) => {
       holds(played, id);
       return read(played, id);
     }) as [Readonly<Record<Name, number>>, Readonly<Record<Name, number>>];
+    return { played, readings };
   };
-  const [first, again, other] = [measure(7), measure(7), measure(19)] as const;
-  assert.deepEqual(again, first, "one seed repeats every number");
+  const replay = (seed: number) => {
+    const original = measure(seed);
+    withStageCompiler.fresh(() => {
+      const next = measure(seed);
+      stageWork.current()?.mark("compare replay", { seed });
+      assert.deepEqual(next.readings, original.readings, `seed ${seed} must repeat in a fresh session`);
+      assertJoined.replay(original.played, next.played);
+    });
+    return original.readings;
+  };
+  const first = replay(7);
+  const other = replay(19);
   for (const name of names) {
     const { mean, spread, error } = drawn[name];
     for (const [named, beside] of [first, other]) {

@@ -1,5 +1,5 @@
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { framed } from "../detail-forms/framed";
 
 /**
@@ -7,7 +7,7 @@ import { framed } from "../detail-forms/framed";
  * edge between two boards, before a bay whose blank panels lie back in their frame.
  */
 export const CONSOLE_DRESS: readonly IDetailForm.Row[] = [
-  [/^surface$/, JOINERY.top],
-  [/^panel-(left|right)$/, JOINERY.board],
+  [/^surface$/, JOINERY_DRESSES.top],
+  [/^panel-(left|right)$/, JOINERY_DRESSES.board],
   [/^equipment$/, framed("z", { wide: 0.06 }, false, [3, 4])],
 ];

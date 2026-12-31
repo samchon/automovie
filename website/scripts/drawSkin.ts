@@ -3,6 +3,9 @@ import { AutoMovieRenderPreparedModel } from "@automovie/render";
 import { AutoMovieViewer } from "@automovie/viewer";
 import * as THREE from "three";
 
+import { checkCutout } from "./checkCutout";
+import { checkSkinPrecision } from "./checkSkinPrecision";
+
 type Method = "linear" | "dual-quaternion";
 
 /** A square centred 0.75 m from the common pivot of two equally weighted joints. */
@@ -118,8 +121,12 @@ async function draw(canvas: HTMLCanvasElement, method: Method): Promise<void> {
   }
 }
 
-/** Remount on the same canvas to exercise both shader variants in one context. */
-export async function check(): Promise<void> {
+/**
+ * Remount on the same canvas to exercise both shader variants in one context.
+ *
+ * @returns What the precision check measured, one line for each pose.
+ */
+export async function check(): Promise<string[]> {
   const canvas = document.createElement("canvas");
   canvas.style.width = "128px";
   canvas.style.height = "128px";
@@ -128,6 +135,8 @@ export async function check(): Promise<void> {
     await draw(canvas, "dual-quaternion");
     await draw(canvas, "linear");
     await draw(canvas, "dual-quaternion");
+    checkCutout();
+    return checkSkinPrecision();
   } finally {
     canvas.remove();
   }

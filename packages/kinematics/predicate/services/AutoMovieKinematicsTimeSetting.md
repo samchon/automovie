@@ -1,89 +1,81 @@
-# src/services/AutoMovieKinematicsTimeSetting.ts#AutoMovieKinematicsTimeSetting.set
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The result is decided by the moments, durations and ways of the staging and the limits of the rigs. The call path has 3568 declarations in 2116 files of kinematics, physics and geometry.
-
-A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk); `isOneLimb` in `packages/kinematics/src/internal/contact-placing/listTaken.ts` was renamed to `isOnOwnChain`.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-For joints composed with a fastest pace, `path-playing/composeWay.ts` checks the speed and acceleration of the output cubic. `fitJointPiece` fits two monotone velocity ramps when the given end states and duration permit them. When a velocity extremum is required it uses the fixed-time parabolic interpolant of Hauser and Ng-Thow-Hing, with a cruise at the speed limit if needed. The difference from the cubic and its composition error share the coordinate allowance. An already conflicting clock cannot be made feasible by interpolation.
-
-It samples by an output frame rate: the call path reads FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) where the clause wants spacing derived from the motion and its tolerance.
-
-The call path writes 70 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:198`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:412`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:422`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`. Repair: derive each from the declared tolerance or state its origin where it is written.
-
-Repair for the rate: derive the spacing from the curves and the declared tolerance.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
-
-Work is derived from an output frame rate: FRAME_STEP (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) is read by `coverWay` (packages/kinematics/src/internal/way-playing/coverWay.ts). Repair: derive keys and checks from the motion and its tolerance.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-For timed point courses, `way-playing/playWay.ts` subtracts the interval start from both the point and attitude clocks. It plays the available fraction if the interval ends before the last point. `AutoMovieKinematicsTimeSetting.test.ts` checks the position, heading and angular velocity at unequal key times on a six-legged rig with two start times and two arrival times.
-
-`src/services/AutoMovieKinematicsTimeSetting.test.ts` calls `set` on a person, horse and excavator and checks the end of a six-legged walk with an undecided event at two time scales. `src/internal/schedule-setting/setTimes.test.ts` checks the phases returned by `set` for two carts. Before a cut at 5 s, the plan keeps both contacts at 0–10 s and 20–60 s. After the decision only 0–5 s remains. Separate cases check a cut during the approach, successive decisions, cuts at the start and end, the uncut plan and the absence of spurious findings.
-
-- satisfied: true
-
 # src/services/AutoMovieKinematicsTimeSetting.ts#AutoMovieKinematicsTimeSetting.open
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the moments, durations and ways of the staging and the limits of the rigs. The call path has 7 declarations in 3 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: lists the moments with those that are not yet decided and those that call something off. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Inspects a resolved staging to list open (unresolved) events, statement cuts, and time readers before moment scheduling (`src/internal/schedule-setting/openMoments.ts`). Contains no motion-, action-, character-, or rig-specific branches.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. Skips `listReaders` completely when `staging.staging.end === undefined` and returns empty collections when no events or cuts exist.
+- Direct calculation: reviewed and applied. Extracts events, cuts, and readers in a direct structural pass over the staging with zero solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run inside `open`.
+- Decomposition: reviewed and applied. Separates structural moment inventory (`open`) from schedule solving (`set`) and settled staging rewriting (`settle`).
+- Bounds: reviewed and not applicable. Exact structural extraction.
+- Simplification: reviewed and applied. `src/internal/schedule-setting/openMoments.ts` populates `events` and `cuts` directly in plain `for` loops without nested `flatMap` or `Array.from(cuts)` wrapper arrays.
+- Approximation: reviewed and not applicable. Exact structural inventory.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTimeSetting.test.ts` (1 case). Verifies `set`, `open`, and `settle` across unrelated stagings (`person`, `horse`, `excavator`, six-legged walker with unreachable events) and multiple time scales (`0.1`, `25`); verified passing via `--maxWorkers=1` Vitest.
+`setTimes` reads the open entries from the current clock. The extractor keeps no state across calls and is outside playback.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsTimeSetting.ts#AutoMovieKinematicsTimeSetting.set
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Schedules declared and open moments across a staging, coupling moment-time constraints with step duration requests (`IAskedDuration`) and settling the timed staging (`src/internal/schedule-setting/setTimes.ts` -> `runSetTimes`, calling `cutSchedule.ts`). Contains no motion-, action-, character-, or rig-specific branches. Delegates moment-time solving to `AutoMovieKinematicsMomentTimes`, open-moment scanning to `openMoments`, phase grouping to `cutSchedule` -> `groupMoments` (with mandatory `statements` and `bodies` so `set.from`, numeric `body.pickup`, and keyed relation scalars stay unmerged at tolerance boundaries, `#9043`), and staging settlement to `settleMoments`.
+
+[statementInterval](../../src/internal/schedule-setting/statementInterval.ts) now gives a statement whose begin never comes an interval that never holds.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. Reuses one `IPreparedTimes` structure internally across retiming rounds inside `runSetTimes`, skips `findReads` when `reads` are supplied, and stops as soon as all moments settle or an unsatisfiable/cyclic time conflict is diagnosed.
+- Direct calculation: reviewed and applied. Solves purely declared moments directly without invoking leg/way replay when no open events or duration changes require it.
+- Solving: reviewed and applied. Iteratively resolves unknown event moments and duration requests via `AutoMovieKinematicsMomentTimes` and caller-supplied pass callbacks only when moments remain open or legs request new durations.
+- Decomposition: reviewed and applied. Separates structural extraction (`openMoments`), moment constraint solving (`AutoMovieKinematicsMomentTimes`), and settled staging projection (`settleMoments`).
+- Bounds: reviewed and applied. Enforces staging duration, moment ordering, and retiming convergence bounds, forwards `staging.bodies` in `cutSchedule.ts` -> `groupMoments` (#9043) so solved `set.from`, `body.pickup`, and keyed relation-scalar instants are not merged into nearby contacts within `nearestCut(tolerance.time)`, and reports findings when constraints conflict.
+- Simplification: reviewed and applied. Internal `IPreparedTimes` avoids rebuilding `openMoments`, `momentKeys`, and `rigWeights` across retiming iterations within one `set` call; workspace scan confirmed internal `playLeg.ts` is the sole production caller of `TimeSetting.set` (one call per leg with no external repeated caller, so keeping the public export unchanged avoids unnecessary public API churn).
+- Approximation: reviewed and applied. Event-time root finding inherits staging time tolerances from `AutoMovieKinematicsMomentTimes` and meeting-time finders. How long a pass lasts under a curve is fitted by `AutoMovieKinematicsMomentTimes`, which tells what it cannot prove.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+[setTimes](../../src/internal/schedule-setting/setTimes.ts) reuses `IPreparedTimes` across retiming passes and passes callbacks explicitly. Playback solves nothing.
+
+[leadsOfRolling](../../src/internal/contact-resting/leadsOfRolling.ts) builds a [coordinate index](../../src/internal/contact-resting/buildRollingIndex.ts) when both layers and written intervals exist. [uniteRollingWindows](../../src/internal/contact-resting/uniteRollingWindows.ts) sorts only unordered starts. Touching leads share one end. Adjacent written intervals keep their common instant free. [rollingEnds](../../src/internal/contact-resting/rollingEnds.ts) reads indexed leads for a coordinate and uses the same union for unindexed windows.
 
 - satisfied: true
 
 # src/services/AutoMovieKinematicsTimeSetting.ts#AutoMovieKinematicsTimeSetting.settle
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the moments, durations and ways of the staging and the limits of the rigs. The call path has 3 declarations in 3 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: drops what begins at a moment without a second and lets what waits for such an end last to the end. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Projects solved moment seconds onto a resolved staging, muting statements whose start moment resolved to `Infinity` (never reached) and filtering unreachable cuts (`src/internal/schedule-setting/settleMoments.ts`). Contains no motion-, action-, character-, or rig-specific branches.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. Fast-paths `if (!bodiesChanged && !statementsChanged) return staging;` returning the identical input staging reference with zero object copying when no moment is `Infinity` and no cuts are removed.
+- Direct calculation: reviewed and applied. Single linear pass over bodies and statements with zero solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run inside `settle`.
+- Decomposition: reviewed and applied. Cleanly separates settled-staging rewriting from moment solving (`set`).
+- Bounds: reviewed and not applicable. Exact reachability check (`isNever` against `Infinity`).
+- Simplification: reviewed and applied. Identity fast path avoids cloning unchanged stagings, and `src/internal/schedule-setting/settleMoments.ts` reuses one shared `empty = new Int32Array(0)` across all muted statements.
+- Approximation: reviewed and not applicable. Exact boolean reachability projection.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTimeSetting.test.ts` (1 case). Verifies `set`, `open`, and `settle` across unrelated stagings (`person`, `horse`, `excavator`, six-legged walker with unreachable events) and multiple time scales (`0.1`, `25`); verified passing via `--maxWorkers=1` Vitest.
+Returns the original `staging` reference unchanged whenever no body or statement is altered (`settle(onceSettled, finiteSeconds) === onceSettled`), reuses one `empty = new Int32Array(0)` for muted statements, uses no global caches or `WeakMap`, requires zero playback solves, and preserves exact restore parity.
 
 - satisfied: true

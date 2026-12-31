@@ -26,42 +26,51 @@ export function divideValue(
   value: number,
   rate: number | null,
 ): IDividedValue | string {
-  const numbers: readonly number[] = Array.from(coordinates);
-  const freedoms: readonly (IAutoMovieRigFreedom | null)[] = numbers.map(
-    (one: number) => coordinateFreedom(rig, one),
-  );
-  const costs: number = freedoms.filter(
-    (one: IAutoMovieRigFreedom | null): boolean => one?.comfort !== undefined,
-  ).length;
-  const eased: boolean = numbers.length > 1 && shares === null && costs > 0;
-  if (eased && costs < numbers.length)
-    return `The parts follow from their comfort, and ${numbers.length - costs} of ${numbers.length} state none.`;
-
-  if (numbers.length === 1) {
+  const count: number = coordinates.length;
+  if (count === 1) {
     return {
       values: [value],
       rates: rate === null ? null : [rate === 0 ? 0 : rate],
     };
   }
-  const parts = numbers.map((number: number, part: number) =>
-    coordinatePart(rig, number, shares?.[part] ?? 1 / numbers.length),
-  );
+  let freedoms: (IAutoMovieRigFreedom | null)[] | undefined;
+  let costs: number = 0;
+  if (shares === null) {
+    freedoms = new Array<IAutoMovieRigFreedom | null>(count);
+    for (let i: number = 0; i < count; ++i) {
+      const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, coordinates[i]!);
+      freedoms[i] = freedom;
+      if (freedom?.comfort !== undefined) ++costs;
+    }
+    if (costs > 0 && costs < count)
+      return `The parts follow from their comfort, and ${count - costs} of ${count} state none.`;
+  }
+  const eased: boolean = shares === null && costs > 0;
+  const fallbackShare: number = 1 / count;
+  const parts = new Array<ReturnType<typeof coordinatePart>>(count);
+  for (let i: number = 0; i < count; ++i)
+    parts[i] = coordinatePart(rig, coordinates[i]!, shares?.[i] ?? fallbackShare);
   const needRates: boolean = rate !== null && rate !== 0;
   const outRates: number[] | undefined = needRates
-    ? new Array<number>(numbers.length)
+    ? new Array<number>(count)
     : undefined;
   let values: number[];
   if (!eased) {
     values = divideByShares(parts, value, needRates ? rate! : undefined, outRates);
   } else {
-    const unit: number = rig.coordinates[numbers[0]!]!.unit === "deg"
+    const unit: number = rig.coordinates[coordinates[0]!]!.unit === "deg"
       ? AutoMovieGeometryMath.radians(1)
       : 1;
-    values = divideByComfort(
-      parts.map((part, index: number) => ({
+    const weighted = new Array(count);
+    for (let i: number = 0; i < count; ++i) {
+      const part = parts[i]!;
+      weighted[i] = {
         ...part,
-        parts: partComfort(freedoms[index]!.comfort!, part.rest, unit),
-      })),
+        parts: partComfort(freedoms![i]!.comfort!, part.rest, unit),
+      };
+    }
+    values = divideByComfort(
+      weighted,
       value,
       needRates ? rate! : undefined,
       outRates,

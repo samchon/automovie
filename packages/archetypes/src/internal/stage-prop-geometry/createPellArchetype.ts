@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
+import type { AutoMovieArchetypePell } from "../models/weapons/AutoMovieArchetypePell";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { PELL_REFERENCE } from "./PELL_REFERENCE";

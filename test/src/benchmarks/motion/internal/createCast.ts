@@ -3,11 +3,13 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieHumanInput,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
   IAutoMovieStaging,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
 import type { IMotionStage } from "../stages/IMotionStage.ts";
+import { declareArchetype } from "./declareArchetype.ts";
 import { SDK_MISS } from "./SDK_MISS.ts";
 import type { sdkCruise } from "./sdkCruise.ts";
 import type { sdkDrive } from "./sdkDrive.ts";
@@ -22,7 +24,7 @@ interface IKind {
   readonly spacing: { readonly x: number; readonly z: number };
 
   /** The model that every subject of the kind shares, absent for a person. */
-  model?(modules: createCast.IModules): IAutoMovieModelDeclaration;
+  model?(modules: createCast.IModules): IAutoMovieModelDeclaration | IAutoMoviePartModel;
 
   /** Metres per second along `+Z` at which its root goes from the first moment to the last one. Absent, its acts move it. */
   speed?(modules: createCast.IModules): number;
@@ -38,7 +40,7 @@ interface IActs {
   readonly id: string;
 
   /** Its model. */
-  readonly model: IAutoMovieModelDeclaration | null;
+  readonly model: IAutoMovieModelDeclaration | IAutoMoviePartModel | null;
   readonly at: sdkStage.ISpot;
 
   /** Whether an author has changed a number of what it does. */
@@ -63,7 +65,11 @@ const KINDS = {
   dog: {
     spacing: { x: 1.5, z: 9 }, speed: ({ sdkTrot }: createCast.IModules) => sdkTrot.SPEED,
     model: ({ archetypes }: createCast.IModules) =>
-      archetypes.AutoMovieArchetypeDog.create({ id: "dog", mass: 22 }, 1),
+      declareArchetype(archetypes, "Dog", "dog", {
+        create: { id: "dog", mass: 22 },
+        seed: 1,
+        part: { massKg: 22 },
+      }),
     acts: ({ modules: { sdkTrot }, id }: IActs) => [sdkTrot.steps({ id: `${id}Trots`, dog: id, strides: STRIDES })],
   },
   /** A car that rolls straight on at walking pace. */
@@ -86,6 +92,7 @@ export function createCast(
   modules: createCast.IModules,
   kinds: string,
   count: number,
+  progress?: (phase: string) => void,
 ): IMotionStage {
   const names: string[] = kinds.split("+");
   const cast = names.map((name: string): IMember => {
@@ -114,6 +121,16 @@ export function createCast(
   );
   const { sdkCruise, sdkFrames, sdkStage, sdkTrot, person } = modules;
   const seconds: number = STRIDES * sdkTrot.STRIDE;
+  function acts(edited: string | null): readonly IAutoMovieStagingStatement[] {
+    const variant = edited === null ? "original" : "edited";
+    progress?.(variant + ".motions");
+    const statements = subjects.flatMap(
+      ({ id, kind, model, at }: ISubject): readonly IAutoMovieStagingStatement[] =>
+        kind.acts({ compiler, modules, id, model, at, edited: id === edited }),
+    );
+    progress?.(variant + ".stage");
+    return statements;
+  }
   /** Declare the staging, with an edit of what one subject does or with none. */
   const declare = (edited: string | null): IAutoMovieStaging => sdkCruise(
     sdkStage(compiler, {
@@ -126,12 +143,7 @@ export function createCast(
       things: subjects.flatMap(({ id, model, at }: ISubject) =>
         model === null ? [] : [{ id, model, at: { ...at, y: 0 } }],
       ),
-      statements: subjects.flatMap(
-        (
-          { id, kind, model, at }: ISubject,
-        ): readonly IAutoMovieStagingStatement[] =>
-          kind.acts({ compiler, modules, id, model, at, edited: id === edited }),
-      ),
+      statements: acts(edited),
     }),
     subjects.flatMap(({ id, kind }: ISubject) => {
       const speed: number | undefined = kind.speed?.(modules);
@@ -155,7 +167,7 @@ export function createCast(
 interface IMember {
   readonly name: string;
   readonly kind: IKind;
-  readonly model: IAutoMovieModelDeclaration | null;
+  readonly model: IAutoMovieModelDeclaration | IAutoMoviePartModel | null;
 }
 interface ISubject extends IMember {
   readonly id: string;
@@ -181,6 +193,6 @@ export declare namespace createCast {
     readonly person: IAutoMovieHumanInput;
 
     /** Declare the car under an id. */
-    readonly car: (id: string) => IAutoMovieModelDeclaration;
+    readonly car: (id: string) => IAutoMovieModelDeclaration | IAutoMoviePartModel;
   }
 }

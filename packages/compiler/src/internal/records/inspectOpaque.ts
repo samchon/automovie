@@ -1,6 +1,6 @@
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
-import { collectionKind } from "./inputs/collectionKind";
+import { slotKind } from "./inputs/slotKind";
 
 const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
 const TYPED_ARRAY_TAG: (() => string | undefined) | undefined =
@@ -17,29 +17,35 @@ const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
  * its reachable byte size (buffers, strings, collections and object slots) so
  * session and shared-store capacities bound opaque records honestly.
  *
- * Report each owner with its known size, or without a size if it can be a
- * backing buffer. A reference costs eight bytes and a string two per code unit.
+ * Report each owner with its size. A reference costs eight bytes and a string two per code unit.
  * @reference [ECMA-262](https://tc39.es/ecma262/multipage/structured-data.html#sec-arraybuffer.isview): views reference a backing buffer.
  */
 export function inspectOpaque(
   store: Pick<IStore, "handles" | "kept"> &
-    Partial<Pick<IStore, "immutable" | "charges" | "verifiedPlain">>,
+    Partial<Pick<IStore, "opaqueKept" | "immutable" | "charges" | "verifiedPlain" | "brands" | "ownedViews" |
+      "ordinarySlots" | "activeTrial" | "requests">>,
   root: unknown,
-  retain: (item: object, bytes?: number) => void,
+  retain: (item: object, bytes: number) => void,
+  seen: Set<object> = new Set(),
+  projected?: Pick<ReadonlySet<object>, "has">,
 ): number {
-  const seen: Set<object> = new Set();
   const stack: object[] = [];
+  const work = store.activeTrial;
+  // A prototype change cannot add internal slots. A new property can
+  // contain a handle, so always inspect descriptors and children anew.
+  if (!store.brands && store.requests) store.ordinarySlots ??= new WeakSet();
+  const ordinary = store.ordinarySlots;
+  let declaredFrom = Infinity;
   let bytes: number = 0;
   const visit = (item: unknown): void => {
+    work?.debit("traversed", 8);
     bytes += 8;
     if (typeof item === "string") bytes += 2 * item.length;
     else if (typeof item === "bigint") bytes += 2 * String(item).length;
-    else if (
-      typeof item === "function" ||
-      (typeof item === "object" &&
-      item !== null)
-    )
-      stack.push(item);
+    else if (typeof item === "function" || (typeof item === "object" && item !== null)) {
+      const count: number = seen.size;
+      if (seen.add(item).size !== count) stack.push(item);
+    }
   };
   const visitProperty = (owner: object, key: string | symbol): void => {
     const desc: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
@@ -57,13 +63,17 @@ export function inspectOpaque(
     obj !== undefined;
     obj = stack.pop()
   ) {
-    const met: number = seen.size;
-    if (seen.add(obj).size === met) continue;
     if (store.handles.has(obj))
       throw new Error("A query handle escaped its request");
     const kept: IKept | undefined = store.kept.get(obj);
     if (kept !== undefined) {
-      for (const [owner, size] of kept.owners) retain(owner, size);
+      retain(obj, kept.owners.get(obj)!);
+      continue;
+    }
+    const opaqueOwners: ReadonlyMap<object, number> | undefined =
+      store.opaqueKept?.get(obj);
+    if (opaqueOwners !== undefined) {
+      retain(obj, opaqueOwners.get(obj)!);
       continue;
     }
     // Deeply frozen plain lists/subtrees already verified by the store hold no handles,
@@ -80,22 +90,39 @@ export function inspectOpaque(
         continue;
       }
     }
-    const view: ArrayBufferView | null = ArrayBuffer.isView(obj) ? obj : null;
-    const array: boolean = Array.isArray(obj);
-    const kind = array || view || typeof obj === "function"
-      ? null
-      : collectionKind(obj);
-    const keys: readonly (string | symbol)[] = Reflect.ownKeys(obj);
-    let first: number = 0;
-    if (array) {
-      // Its parts are its properties.
-    } else if (kind === "map") {
-      for (const [k, v] of Map.prototype.entries.call(obj)) {
-        visit(k);
-        visit(v);
+    // A declaration projection holds only frozen data. Its descendants stay
+    // above the siblings already on the stack when the projection was popped.
+    if (projected && stack.length < declaredFrom)
+      declaredFrom = projected.has(obj) ? stack.length : Infinity;
+    if (declaredFrom !== Infinity) {
+      if (Array.isArray(obj)) {
+        for (let i = 0; i < obj.length; ++i) {
+          work?.debit("operations");
+          if (Object.hasOwn(obj, i)) visit(obj[i]);
+        }
+      } else {
+        const record = obj as Readonly<Record<string, unknown>>;
+        for (const name in record)
+          if (Object.hasOwn(record, name)) {
+            work?.debit("operations");
+            visit(record[name]);
+          }
       }
-    } else if (kind === "set") {
-      for (const v of Set.prototype.values.call(obj)) visit(v);
+      continue;
+    }
+    const view: ArrayBufferView | null = ArrayBuffer.isView(obj) ? obj : null;
+    if (view && store.ownedViews?.has(view)) {
+      // The view is closed to extra properties. Its buffer is a separate
+      // owner and can still expose a handle through a symbol or accessor.
+      visit(readDataViewBuffer(view) ?? TYPED_ARRAY_BUFFER?.call(view) ?? view.buffer);
+      continue;
+    }
+    const array: boolean = Array.isArray(obj);
+    const keys: readonly (string | symbol)[] = Reflect.ownKeys(obj);
+    work?.debit("operations", keys.length);
+    let first: number = 0;
+    if (array || typeof obj === "function") {
+      // Its parts are its properties.
     } else if (view !== null) {
       const dataViewBuffer: ArrayBufferLike | null = readDataViewBuffer(view);
       if (dataViewBuffer !== null) {
@@ -112,22 +139,29 @@ export function inspectOpaque(
             ? TYPED_ARRAY_LENGTH.call(view)
             : ((view as { readonly length?: number }).length ?? 0);
       }
-    } else if (
-      kind === "buffer" ||
-      (typeof obj !== "function" &&
-      !isRecord(obj))
-    ) {
-      retain(obj);
+    } else if (!ordinary?.has(obj)) {
+      const verified: boolean = store.verifiedPlain?.has(obj) === true;
+      work?.debit("operations");
+      const result = slotKind(obj, store.brands, verified);
+      if (result.kind === "map") {
+        for (const [k, v] of Map.prototype.entries.call(obj)) {
+          work?.debit("operations", 2);
+          visit(k);
+          visit(v);
+        }
+      } else if (result.kind === "set") {
+        for (const v of Set.prototype.values.call(obj)) {
+          work?.debit("operations");
+          visit(v);
+        }
+      } else if (result.kind === "buffer" || result.kind === "shared") {
+        retain(obj, result.length);
+      } else if (!verified) ordinary?.add(obj);
     }
     for (let i: number = first; i < keys.length; ++i)
       if (!array || keys[i] !== "length") visitProperty(obj, keys[i]!);
   }
   return bytes;
-}
-
-function isRecord(value: object): boolean {
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
 }
 
 /** Read intrinsic backing buffer of a DataView across realms, or null if `item` is a TypedArray. */

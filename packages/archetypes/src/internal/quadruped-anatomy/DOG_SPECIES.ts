@@ -1,11 +1,15 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { quantity } from "../authored-measures/quantity";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_COLORS } from "./DOG_COLORS";
 import { DOG_JOINTS } from "./DOG_JOINTS";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
-import { DOG_SKELETON_SITES as s } from "./DOG_SKELETON_SITES";
+import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
 import { DOG_TORSO } from "./DOG_TORSO";
 import type { DogCohort } from "./DogCohort";
 import type { IQuadrupedSpecies } from "./IQuadrupedSpecies";
@@ -16,7 +20,9 @@ import { tableQuadrupedCohorts } from "./tableQuadrupedCohorts";
  * first caudal joint is forward of the hip, so the backwards displacement is negative.
  * Scale by rig withers.
  */
-const TAIL_DOCK = (-0.018108 - (0.0082462 + 0.011214)) / 0.5726;
+const TAIL_DOCK = {
+  operator: "/", left: difference<never>(-0.018108, sum(0.0082462, 0.011214)), right: 0.5726,
+} as const;
 
 /**
  * A coarse Husky, each cohort's body from its own mean measures.
@@ -35,60 +41,61 @@ export const DOG_SPECIES: IQuadrupedSpecies<DogCohort> = {
   joints: DOG_JOINTS,
   units: { loinDrop: "m", buttockRun: "m", rumpSpan: "m" },
   cohorts: tableQuadrupedCohorts(DOG_BODY_MEASURES, (m, cohort) => {
-    const over = (value: number): number => value / m.withers;
+    type Ratio = IAutoMovieModelDeclaration.IExpression<never>;
+    const over = (value: Ratio): Ratio => ({ operator: "/", left: value, right: m.withers });
     // One radius, of the forefoot's circumference, for every bar of a limb.
     const radius = quantity("foreRadius");
-    const back: number = over(m.tailBase);
-    const trunk: number = over(m.body) + s.shoulderAhead + s.hipBehind;
+    const back = over(m.tailBase);
+    const trunk = sum<never>(over(m.body), sum(DOG_SKELETON_SITES.shoulderAhead, DOG_SKELETON_SITES.hipBehind));
     const { withersHeight, girth } = DOG_RECIPE_MODELS[cohort];
     return {
       withers: withersHeight,
       girth,
       girths: {
-        neck: AutoMovieArchetypeUnits.CENTIMETRE * m.neck,
-        fore: AutoMovieArchetypeUnits.CENTIMETRE * m.foreCircumference,
+        neck: m.neck,
+        fore: m.foreCircumference,
       },
       // The rounded rump runs from the loin to the point of buttock.
       laws: {
         loinDrop: {
           operator: "-",
-          left: { operator: "*", left: s.hipDrop, right: { dimension: "withersHeight" } },
+          left: { operator: "*", left: DOG_SKELETON_SITES.hipDrop, right: { dimension: "withersHeight" } },
           right: { dimension: "barrelDepthRadius" },
         },
-        buttockRun: { operator: "*", left: s.buttockBehind, right: { dimension: "withersHeight" } },
+        buttockRun: { operator: "*", left: DOG_SKELETON_SITES.buttockBehind, right: { dimension: "withersHeight" } },
         rumpSpan: { type: "distance", offsets: ["loinDrop", "buttockRun"] },
       },
       body: {
         lengths: { trunk },
         stance: {},
         chains: {
-          fore: { offsets: DOG_LIMB_SEGMENTS.fore.offsets, joint: 1 - s.shoulderDrop },
-          hind: { offsets: DOG_LIMB_SEGMENTS.hind.offsets, joint: back - s.hipDrop },
+          fore: { offsets: DOG_LIMB_SEGMENTS.fore.offsets, joint: difference<never>(1, DOG_SKELETON_SITES.shoulderDrop) },
+          hind: { offsets: DOG_LIMB_SEGMENTS.hind.offsets, joint: difference<never>(back, DOG_SKELETON_SITES.hipDrop) },
         },
         back,
-        buttock: trunk + s.buttockBehind,
+        buttock: sum<never>(trunk, DOG_SKELETON_SITES.buttockBehind),
         croup: {
           rise: { operator: "/", left: { dimension: "loinDrop" }, right: 2 },
-          behind: s.buttockBehind / 2,
+          behind: scaled<never>(0.5, DOG_SKELETON_SITES.buttockBehind),
           depth: { operator: "/", left: { dimension: "rumpSpan" }, right: 2 },
         },
-        withers: 1 - back,
-        neck: { root: s.neckRoot, radius: quantity("neckRadius") },
+        withers: difference<never>(1, back),
+        neck: { root: DOG_SKELETON_SITES.neckRoot, radius: quantity("neckRadius") },
         head: {
-          poll: { rise: s.pollRise, ahead: s.pollAhead },
-          nose: { drop: s.noseDrop, ahead: s.stopAhead + over(m.snout) },
-          radius: s.headRadius,
+          poll: { rise: DOG_SKELETON_SITES.pollRise, ahead: DOG_SKELETON_SITES.pollAhead },
+          nose: { drop: DOG_SKELETON_SITES.noseDrop, ahead: sum<never>(DOG_SKELETON_SITES.stopAhead, over(m.snout)) },
+          radius: DOG_SKELETON_SITES.headRadius,
           mouth: 0,
         },
         tail: {
           radius,
-          length: over(m.tail),
+          length: scaled(over(m.tail), { dimension: "withersHeight" }),
           pitch: -180,
-          dock: { rise: s.hipDrop, behind: TAIL_DOCK },
+          dock: { rise: DOG_SKELETON_SITES.hipDrop, behind: TAIL_DOCK },
         },
         bones: { upperLimb: radius, lowerLimb: radius, cannon: radius, pastern: radius },
         section: DOG_TORSO,
-        track: { shoulders: over(0.5 * m.chestWidth) },
+        track: { shoulders: over(scaled(0.5, m.chestWidth)) },
         colors: DOG_COLORS,
       },
     };

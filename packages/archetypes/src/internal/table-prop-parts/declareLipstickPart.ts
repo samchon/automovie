@@ -1,10 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
+import type { AutoMovieArchetypeLipstick } from "../models/props/equipment/AutoMovieArchetypeLipstick";
+import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { GROOMING_PROP_DRAW_BANDS } from "../handheld-accessories/GROOMING_PROP_DRAW_BANDS";
 import { LIPSTICK_COLORS } from "../handheld-accessories/LIPSTICK_COLORS";
+import { LIPSTICK_CUTS } from "../handheld-accessories/LIPSTICK_CUTS";
 import { LIPSTICK_DRESS } from "../handheld-accessories/LIPSTICK_DRESS";
 import { bulletForm } from "../handheld-accessories/bulletForm";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -52,7 +54,7 @@ export function declareLipstickPart(
   const bullet: Measure = times(0.5, size.tipDiameter);
   // The wall takes its share of what the bullet leaves of the case.
   const wall: number = params.wall ?? 0.5;
-  const inner: Measure = plus(times(wall, bullet), times(1 - wall, outer));
+  const inner: Measure = plus(times(wall, bullet), times(difference<never>(1, wall), outer));
   const cup: Measure = less(bore, exposure);
   const colors = { ...LIPSTICK_COLORS, ...params.colors };
   /** A place on the axis so far from the near end. */
@@ -88,7 +90,15 @@ export function declareLipstickPart(
         ],
         { ...along, matter: "wax", color: colors.bullet, at: at(caseLength), on: "bullet" },
       ),
-      drawing: bulletForm<string>(bullet, exposure),
+      sizing: {
+        bindings: { tipDiameter: size.tipDiameter },
+        draw: {
+          family: "lipstick",
+          units: { tipDiameter: "m", ...LIPSTICK_CUTS.units },
+          laws: LIPSTICK_CUTS.laws,
+        },
+      },
+      drawing: bulletForm(exposure),
     },
   };
   const moves: Record<string, IObjectPart.IMove> = {
@@ -152,6 +162,6 @@ export function declareLipstickPart(
     pieces: dressPieces(pieces, LIPSTICK_DRESS),
     moves,
     sites,
-    rig: { couplings: [followingJoint("bullet", "twist", exposure / turn)] },
+    rig: { couplings: [followingJoint("bullet", "twist", MEASURE.over(exposure, turn))] },
   });
 }

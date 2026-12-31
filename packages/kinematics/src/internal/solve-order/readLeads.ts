@@ -59,38 +59,69 @@ export function readLeads(
     0,
     ...side.map((body: number): number => distances[body]!),
   );
-  // Propagate shortest distances from fixed bodies. When a body has a 6-DOF whole-root hold,
-  // defer partial (surface or open-direction) edges into it so a partial contact on a fixed
-  // support never ties a 6-DOF bearer's distance and masks its lead; fall back to all edges
-  // only for bodies still unreachable via whole-frame holds.
+  const byBody: number[][] = Array.from({ length: staging.bodies.length }, () => []);
+  const emptyNear: number[] = [];
+  for (let i: number = 0; i < sides.length; ++i) {
+    const { a, b } = sides[i]!;
+    if (a.length === 0 || b.length === 0) emptyNear.push(i);
+    for (let j: number = 0; j < a.length; ++j) {
+      const list = byBody[a[j]!]!;
+      if (list[list.length - 1] !== i) list.push(i);
+    }
+    for (let j: number = 0; j < b.length; ++j) {
+      const list = byBody[b[j]!]!;
+      if (list[list.length - 1] !== i) list.push(i);
+    }
+  }
+  // Propagate shortest distances from fixed bodies using a worklist queue. When a body has a
+  // 6-DOF whole-root hold, defer partial (surface or open-direction) edges into it so a partial
+  // contact on a fixed support never ties a 6-DOF bearer's distance and masks its lead; fall back
+  // to all edges only for bodies still unreachable via whole-frame holds.
   const propagate = (
     strict: boolean,
     settled: readonly boolean[] | null,
   ): void => {
-    for (let changed: boolean = true; changed; ) {
-      changed = false;
-      for (const { relation, a, b } of sides) {
-        const resolved = staging.statements[relation]!;
-        for (const [near, far] of [
-          [a, b],
-          [b, a],
-        ] as const) {
-          const next: number = reach(near) + 1;
-          if (next === NOWHERE) continue;
-          for (const body of far) {
-            if (settled !== null && settled[body]) continue;
-            if (distances[body]! <= next) continue;
-            if (
-              strict &&
-              hasWholeFrame.has(body) &&
-              holdOf(resolved, body) === null
-            )
-              continue;
-            distances[body] = next;
-            changed = true;
-          }
+    const inQueue: Uint8Array = new Uint8Array(staging.bodies.length);
+    const queue: number[] = [];
+    const enqueue = (body: number): void => {
+      if (inQueue[body] === 0) {
+        inQueue[body] = 1;
+        queue.push(body);
+      }
+    };
+    const relaxSide = (edgeIndex: number): void => {
+      const { relation, a, b } = sides[edgeIndex]!;
+      const resolved = staging.statements[relation]!;
+      for (const [near, far] of [
+        [a, b],
+        [b, a],
+      ] as const) {
+        const next: number = reach(near) + 1;
+        if (next === NOWHERE) continue;
+        for (let k: number = 0; k < far.length; ++k) {
+          const body: number = far[k]!;
+          if (settled !== null && settled[body]) continue;
+          if (distances[body]! <= next) continue;
+          if (
+            strict &&
+            hasWholeFrame.has(body) &&
+            holdOf(resolved, body) === null
+          )
+            continue;
+          distances[body] = next;
+          enqueue(body);
         }
       }
+    };
+    for (let i: number = 0; i < emptyNear.length; ++i) relaxSide(emptyNear[i]!);
+    for (let body: number = 0; body < distances.length; ++body)
+      if (distances[body]! < NOWHERE) enqueue(body);
+    for (let head: number = 0; head < queue.length; ++head) {
+      const current: number = queue[head]!;
+      inQueue[current] = 0;
+      const incident = byBody[current]!;
+      for (let i: number = 0; i < incident.length; ++i)
+        relaxSide(incident[i]!);
     }
   };
   propagate(true, null);

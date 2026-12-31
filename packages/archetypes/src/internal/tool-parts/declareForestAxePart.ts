@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
+import type { AutoMovieArchetypeForestAxe } from "../models/props/tool/AutoMovieArchetypeForestAxe";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -43,6 +44,8 @@ export function declareForestAxePart(
   const { size, kg } = ownSizes({ ...PRINTED, ...reference }, params, [
     params.handle,
     params.headMass,
+    params.bow,
+    params.handleDensity,
   ]);
   const { length, edge, headLength, headThickness, bitThickness, pollInset } = size;
   const { kg: headKg } = ownSizes(
@@ -65,10 +68,34 @@ export function declareForestAxePart(
   const back: Measure = scaled<string>(-1, half);
   const cheeks: Measure = params.cheekLength ?? scaled<string>(CHEEKS, headLength);
   const shaft = shaftPiece(edge, length, radius, "wood");
+  const span = difference<string>(length, edge);
+  const bow = params.bow ?? 0;
+  const middle = scaled<string>(0.5, sum<string>(length, edge));
   const handle = fitHandle(
     params.handle,
     { at: [0, edge, 0] },
-    { pieces: { shaft: shaft.piece }, sites: { grip: shaft.grip } },
+    {
+      pieces: {
+        shaft: {
+          ...(params.bow === undefined ? shaft.piece : {
+            matter: "wood" as const,
+            shape: {
+              type: "path" as const,
+              points: [
+                { x: 0, y: edge, z: 0 },
+                { x: 0, y: sum<string>(edge, scaled<string>(0.05, span)), z: 0 },
+                { x: 0, y: middle, z: bow },
+                { x: 0, y: sum<string>(edge, scaled<string>(0.95, span)), z: 0 },
+                { x: 0, y: length, z: 0 },
+              ],
+              radius,
+            },
+          }),
+          kgPerM3: params.handleDensity,
+        },
+      },
+      sites: { grip: { ...shaft.grip, at: [0, middle, bow] } },
+    },
   );
   return declareObjectPart({
     kg,

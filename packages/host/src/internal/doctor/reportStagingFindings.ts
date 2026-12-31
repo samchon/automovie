@@ -31,9 +31,14 @@ export function reportStagingFindings(
     return `statement ${path.join("/")}${passes.length ? "#" + passes.join(".") : ""}`;
   }
   function opponent(item: IAutoMovieStagingOpponent): string {
-    return item.type === "statement"
-      ? address(item.statement)
-      : `limit ${item.body} ${item.part} ${item.field} ${quantity(item.limit)}`;
+    if (item.type === "statement") return address(item.statement);
+    const contacts: string = (item.contacts ?? [])
+      .map((contact: IAutoMovieStagingAddress): string => ` at ${address(contact)}`)
+      .join("");
+    const unstated: string = item.unstated?.length
+      ? ` (capacity unstated: ${item.unstated.map(address).join(", ")})`
+      : "";
+    return `limit ${item.body} ${item.part} ${item.field} ${quantity(item.limit)}${contacts}${unstated}`;
   }
   function explain(
     outcome: Exclude<IAutoMovieStagingOutcome, { readonly type: "met" }>,
@@ -69,18 +74,25 @@ export function reportStagingFindings(
     const { statement, location, wish, answers, unread, assumed, removed } of
     report.statements
   ) {
+    let first: number = 0;
+    while (first < answers.length && answers[first]!.outcome.type === "met") ++first;
+    if (first === answers.length && !unread.length && !removed && !assumed.length)
+      continue;
     const own: string = `${wish ? "wish, " : ""}${address(statement)}`;
     const at: string = location === undefined
       ? ""
       : ` (${location.file}:${location.line}:${location.column})`;
-    for (const answer of answers) judge(own, answer, at);
+    for (let index: number = first; index < answers.length; ++index)
+      judge(own, answers[index]!, at);
     if (unread.length) add(own, `unread ${unread.join(", ")}${at}`);
     if (removed) add(own, `removed the share ${removed} of the addition${at}`);
     for (const item of assumed)
       add(own, `assumed ${JSON.stringify(item)}${at}`);
   }
-  for (const { limit, answer } of report.limits) judge(opponent(limit), answer);
-  for (const { a, b, answer } of report.pairs) judge(`pair ${a} ${b}`, answer);
+  for (const { limit, answer } of report.limits)
+    if (answer.outcome.type !== "met") judge(opponent(limit), answer);
+  for (const { a, b, answer } of report.pairs)
+    if (answer.outcome.type !== "met") judge(`pair ${a} ${b}`, answer);
   for (const { work, bodies, interval, rounds, remains } of report.rounds)
     add(`work ${work}`,
       `unsettled ${bodies.join(", ")} from ${interval.start} to ${interval.end} s: ${quantity(remains)} still changed after ${rounds} rounds`);

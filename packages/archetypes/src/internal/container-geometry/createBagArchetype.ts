@@ -10,7 +10,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
@@ -102,7 +102,7 @@ export function createBagArchetype(
       : [
           shell === undefined
             ? declareTotePocket(build)
-            : declareBagZip(build, shell.fast * build.zip.radius),
+            : declareBagZip(build, scaled<never>(shell.fast, build.zip.radius)),
         ]),
     ...(form.backStraps && extras.wear !== undefined
       ? [declareBagWear(build)]
@@ -366,17 +366,17 @@ function constrainBag(
     constraints.push(
       {
         terms: { height: 1 },
-        minimum: 2 * build.wall,
+        minimum: scaled<never>(2, build.wall),
         reason: "The bag's walls rise above its bottom.",
       },
       {
         terms: { width: 1 },
-        minimum: 4 * build.wall,
+        minimum: scaled<never>(4, build.wall),
         reason: "The bag's side walls stand apart.",
       },
       {
         terms: { depth: 1 },
-        minimum: 4 * build.wall,
+        minimum: scaled<never>(4, build.wall),
         reason: "The bag's front and back walls stand apart.",
       },
     );
@@ -384,20 +384,20 @@ function constrainBag(
     constraints.push(
       ...(["width", "height"] as const).map((side) => ({
         terms: { [side]: 1 },
-        minimum: 4 * build.wall,
+        minimum: scaled<never>(4, build.wall),
         reason: "The bag's walls stand apart around its hollow.",
       })),
       {
         terms: { depth: build.seam },
         minimum:
           form.telescope
-            ? build.pull.inset + 2 * build.pull.post
-            : 2 * build.wall,
+            ? sum<never>(build.pull.inset, scaled<never>(2, build.pull.post))
+            : scaled<never>(2, build.wall),
         reason: "The bag has a hollow behind its seam.",
       },
       {
-        terms: { depth: 1 - build.seam },
-        minimum: 2 * build.wall,
+        terms: { depth: difference<never>(1, build.seam) },
+        minimum: scaled<never>(2, build.wall),
         reason: "The bag's walls fit before its seam.",
       },
     );
@@ -405,7 +405,7 @@ function constrainBag(
     constraints.push({
       // Each wheel's middle stands one width in from the case's side, and its
       // fork reaches further in.
-      terms: { width: 1, wheelWidth: -2 * (1 + build.fork.gap + build.fork.arm) },
+      terms: { width: 1, wheelWidth: scaled<never>(-2, sum<never>(1, sum<never>(build.fork.gap, build.fork.arm))) },
       minimum: 0,
       reason: "The two wheels stand apart under the case's back.",
     });
@@ -418,7 +418,7 @@ function constrainBag(
             reason: "The pull tab hangs on the pocket.",
           }
         : {
-            terms: { depth: 1 - build.seam, zipPullLength: -1 },
+            terms: { depth: difference<never>(1, build.seam), zipPullLength: -1 },
             minimum: 0,
             reason: "The pull tab lies on the bag's top.",
           },
@@ -580,7 +580,7 @@ function declareBagWear({ loops }: IBagMade): IBagFittings {
     ({
       part: `${strap}-join-${end}`,
       axes: "model",
-      offset: { y: scaled(loops.post * inward, radius) },
+      offset: { y: scaled(scaled<never>(loops.post, inward), radius) },
     }) as const;
   return {
     parts: [],
@@ -780,8 +780,8 @@ function declareOpenWalls(
     { id: "wall-right", edge: { x: "min" } },
   ] as const;
   const tall: Quantity = difference(dim("height"), wall);
-  const span: Quantity = difference(dim("width"), 2 * wall);
-  const reach: Quantity = difference(dim("depth"), 2 * wall);
+  const span: Quantity = difference(dim("width"), scaled<never>(2, wall));
+  const reach: Quantity = difference(dim("depth"), scaled<never>(2, wall));
   return {
     parts: walls.map(
       (
@@ -855,12 +855,12 @@ function declareShoulderStraps(
     {
       id: "strap-left",
       site: "leftStrap",
-      x: scaled(-shares.apart / 2, dim("width")),
+      x: scaled(scaled<never>(0.5, scaled<never>(-1, shares.apart)), dim("width")),
     },
     {
       id: "strap-right",
       site: "rightStrap",
-      x: scaled(shares.apart / 2, dim("width")),
+      x: scaled(scaled<never>(0.5, shares.apart), dim("width")),
     },
   ] as const;
   const low: Quantity = scaled(shares.low, dim("height"));
@@ -949,7 +949,7 @@ function declareShoulderStraps(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: dim("handleDiameter"),
-        length: scaled(shares.high - shares.low, dim("height")),
+        length: scaled(difference<never>(shares.high, shares.low), dim("height")),
       }],
     ),
     pairs: [
@@ -970,7 +970,7 @@ function declarePull(
   const travel: Quantity = difference(dim("pullHeight"), top);
   const z: Quantity = sum(scaled(-0.5, dim("depth")), pull.inset);
   const offset = { y: top, z };
-  const half: Quantity = scaled(pull.reach / 2, dim("width"));
+  const half: Quantity = scaled(scaled<never>(0.5, pull.reach), dim("width"));
   const foot: Quantity = difference(top, travel);
   return {
     parts: [

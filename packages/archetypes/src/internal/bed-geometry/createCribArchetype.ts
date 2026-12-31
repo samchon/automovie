@@ -6,7 +6,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import type { AutoMovieArchetypeCrib } from "../models/furniture/AutoMovieArchetypeCrib";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
@@ -54,11 +56,12 @@ export function createCribArchetype(
   const west = { operator: "*", left: width, right: -0.5 } as const;
   const near = { operator: "*", left: length, right: -0.5 } as const;
   const far = { operator: "/", left: length, right: 2 } as const;
-  const x = { operator: "+", left: east, right: BAR / 2 } as const;
-  const z = { operator: "+", left: far, right: BAR / 2 } as const;
-  const top = { operator: "-", left: height, right: BAR / 2 } as const;
+  const barRadius = scaled<never>(0.5, BAR);
+  const x = { operator: "+", left: east, right: barRadius } as const;
+  const z = { operator: "+", left: far, right: barRadius } as const;
+  const top = { operator: "-", left: height, right: barRadius } as const;
   const slat = { operator: "-", left: rail, right: BAR } as const;
-  const pitch: number = build.slatGap + build.slat;
+  const pitch: Value = sum<never>(build.slatGap, build.slat);
   return dressModel<AutoMovieArchetypeCrib.Affordance, IBedInputs.Dimension>({
     type: "model",
     location: params.location,
@@ -158,8 +161,8 @@ export function createCribArchetype(
           parent: {
             part: null,
             offset: {
-              x: { operator: "*", left: 0.5 * sx, right: width },
-              z: { operator: "*", left: 0.5 * sz, right: length },
+              x: { operator: "*", left: scaled<never>(0.5, sx), right: width },
+              z: { operator: "*", left: scaled<never>(0.5, sz), right: length },
             },
           },
           child: {
@@ -223,7 +226,7 @@ export function createCribArchetype(
           rearRightGrip: "base-side-b",
         },
         along: "z",
-        x: BAR / 2,
+        x: barRadius,
         z: build.gripInset,
         aperture: DECK,
       }),
@@ -251,7 +254,7 @@ function declareBar(
     id,
     shape: {
       type: "strut",
-      radius: diameter / 2,
+      radius: scaled<never>(0.5, diameter),
       from: { part: null, offset: from },
       to: { part: null, offset: to },
     },
@@ -270,7 +273,7 @@ function declareSlat(
     id,
     shape: {
       type: "strut",
-      radius: diameter / 2,
+      radius: scaled<never>(0.5, diameter),
       from: { part: null },
       to: { part: null, offset: { y: rise } },
     },
@@ -283,7 +286,7 @@ function declareSlat(
  * at each end. Their count is the fewest whose clear gaps stay within the limit.
  */
 function declareSlatRow(
-  pitch: number,
+  pitch: Value,
   id: string,
   base: string,
   along: "x" | "z",

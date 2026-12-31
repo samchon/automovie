@@ -1,6 +1,5 @@
 import type {
   IAutoMovieEnvironmentCoupling,
-  IAutoMovieNumberSum,
   IAutoMovieStagingAddition,
   IAutoMovieStagingApproach,
   IAutoMovieStagingBindings,
@@ -16,10 +15,12 @@ import type {
 import type { IActParts } from "../../internal/statement/IActParts";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { after } from "../../internal/statement/after";
+import { clockNumber } from "../../internal/statement/clockNumber";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { labelled } from "../../internal/statement/labelled";
 import { located } from "../../internal/statement/located";
+import { sharedApproach } from "../../internal/statement/sharedApproach";
 import { stated } from "../../internal/statement/stated";
 import { valued } from "../../internal/statement/valued";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
@@ -64,12 +65,14 @@ export namespace AutoMovieMotionPosture {
   export function show(props: IShow): IAutoMovieStagingGroup {
     return act(props, ({ bends, arrives, lasts: stays, approach }) => {
       const { moments, end } = meets("arrival", arrives, stays);
+      const motion: IAutoMovieStagingApproach | undefined = approach === undefined || bends.length === 1
+        ? approach : sharedApproach("@Posture/approach", approach);
       return {
         moments,
         way: bends.map(
           (bend: IAutoMovieMotionBend, index: number): StatementDraft => ({
             ...valued(`shows${index}`, keeping("arrival", stays, end), bend),
-            approach: { from: at("begin"), ...approach },
+            approach: { from: at("begin"), ...motion },
           }),
         ),
       };
@@ -169,9 +172,9 @@ export namespace AutoMovieMotionPosture {
       readonly body: string;
 
       /**
-       * Values at shares of a pass, from 0 to 1. State the last value like the first. Where they
-       * differ and no `ramp` is stated, the difference fades until the next bend of the values,
-       * and a finding names its size.
+       * Values at shares of a pass, from 0 to 1. Match the last value to the first.
+       * Without a `ramp`, a difference within tolerance fades by the next key.
+       * A larger difference produces a conflict at the pass boundary.
        *
        * @minItems 2
        */
@@ -196,7 +199,7 @@ export namespace AutoMovieMotionPosture {
        * @minimum 0
        * @maximum 1
        */
-      readonly share: number | IAutoMovieNumberSum;
+      readonly share: IAutoMovieStagingNumber;
 
       /**
        * Total of which the share is a part, such as the seconds of the pass where it is stated
@@ -204,7 +207,7 @@ export namespace AutoMovieMotionPosture {
        *
        * @exclusiveMinimum 0
        */
-      readonly of?: number | IAutoMovieNumberSum;
+      readonly of?: IAutoMovieStagingNumber;
 
       /**
        * The joints.
@@ -252,7 +255,15 @@ export namespace AutoMovieMotionPosture {
                     pace,
                     ramp,
                     during: during(edge("pass", "begin"), edge("pass", "end")),
-                    keys: keys.map(({ share, of, values }: IGroove.IKey) => ({ at: shareOf("pass", share, undefined, of), values })),
+                    keys: keys.map(({ share, of, values }: IGroove.IKey, order: number) => ({
+                      at: shareOf(
+                        "pass",
+                        clockNumber(`@Posture/key${order}.share`, share, true),
+                        undefined,
+                        of === undefined ? undefined : clockNumber(`@Posture/key${order}.of`, of, true),
+                      ),
+                      values,
+                    })),
                   }),
                 ]),
               }),

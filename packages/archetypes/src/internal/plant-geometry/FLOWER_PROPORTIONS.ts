@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import type { AutoMovieArchetypeFlower } from "../models/nature/AutoMovieArchetypeFlower";
 
 /**
  * The daisy's estimated form where no drawn dimension states it.

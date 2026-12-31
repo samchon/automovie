@@ -8,12 +8,13 @@ import type { AutoMovieGeometryCurveParentContext } from "../../geometry/curve/A
 /**
  * Bind a published parent boundary to a child region's link.
  *
- * Throws for an unknown edge or a publication it does not match.
+ * Throws for a consumer other than the declared one or an operator this context
+ * did not publish. The published operator already carries its admitted owner,
+ * edge and field, so its identity covers all of them.
  */
 export function bindCurveParentBoundary(
   edges: Map<string, IAutoMovieCurveBoundaryEdge64>,
   published: Map<string, AutoMovieGeometryCurveParentContext.IPublication>,
-  revision: string,
   region: string,
   bone: string,
   operator: AutoMovieGeometryCurveParentContext.IPublication,
@@ -25,11 +26,6 @@ export function bindCurveParentBoundary(
     edge === undefined ||
     edge.consumerRegion !== region ||
     edge.consumerBone !== bone ||
-    edge.ownerBone !== operator.edge.ownerBone ||
-    edge.ownerRegion !== operator.edge.ownerRegion ||
-    edge.id !== operator.edge.id ||
-    operator.value.section.name !== edge.id ||
-    operator.contextRevision !== revision ||
     published.get(edge.id) !== operator
   )
     throw new Error("Stale, forged or wrong parent boundary connection");

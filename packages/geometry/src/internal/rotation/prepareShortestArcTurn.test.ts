@@ -41,4 +41,21 @@ describe("prepareShortestArcTurn", () => {
         assert.ok(Math.abs(q.x * x + q.y * y + q.z * z) <= 1e-15, label);
       }
   });
+
+  test("defers antipodal half-turn preparation when calls are not antipodal", () => {
+    let fromReads: number = 0;
+    const from = {
+      get x(): number { ++fromReads; return 1; },
+      get y(): number { ++fromReads; return 0; },
+      get z(): number { ++fromReads; return 0; },
+    };
+    const turn = prepareShortestArcTurn(from);
+    assert.equal(fromReads, 3);
+    const q: IAutoMovieQuaternion = turn({ x: 0, y: 1, z: 0 });
+    assert.equal(fromReads, 3);
+    near(q, { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 });
+    const opp: IAutoMovieQuaternion = turn({ x: -1, y: 0, z: 0 });
+    assert.equal(fromReads, 3);
+    assert.ok(Math.abs(opp.w) <= 1e-15);
+  });
 });

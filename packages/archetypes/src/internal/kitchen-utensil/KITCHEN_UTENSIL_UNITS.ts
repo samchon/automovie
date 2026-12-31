@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import type { AutoMovieArchetypeKitchenUtensil } from "../models/props/household/AutoMovieArchetypeKitchenUtensil";
 
 /** Units of the kitchen utensil measurements. */
 export const KITCHEN_UTENSIL_UNITS: Readonly<

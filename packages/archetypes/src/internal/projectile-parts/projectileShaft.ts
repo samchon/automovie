@@ -1,16 +1,13 @@
-import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { MATTER_DENSITIES } from "../object-parts/MATTER_DENSITIES";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
-import { turnedPiece } from "../object-parts/turnedPiece";
 import { drawProjectileHead } from "../projectile-geometry/drawProjectileHead";
+import { FEATHER } from "../projectile-geometry/FEATHER";
 
 type Measure = IObjectPart.Measure;
 
@@ -36,7 +33,7 @@ export function projectileShaft(
     | undefined,
   feathers: (AutoMovieArchetypeProjectile.IFletching & { readonly count: number }) | undefined,
   matter: IObjectPart.Matter | undefined,
-): Required<Pick<IObjectPart, "pieces" | "sites">> {
+): Required<Pick<IObjectPart, "pieces" | "sites">> & Pick<IObjectPart, "groups"> {
   const { length, pinch } = size;
   const radius: Measure = times(0.5, size.diameter);
   const wood: Measure = head === undefined ? length : less(length, head.length);
@@ -53,8 +50,8 @@ export function projectileShaft(
         at: [0, times(0.5, wood), 0],
       }),
       ...(head !== undefined ? { head: headPiece(head, wood) } : {}),
-      ...(feathers !== undefined ? vanes(feathers, radius) : {}),
     },
+    ...(feathers && { groups: [vanes(feathers, radius)] }),
     sites: {
       shaftGrip: hold(times(0.5, wood), wood),
       nockGrip: hold(pinch, pinch),
@@ -68,20 +65,26 @@ export function projectileShaft(
   };
 }
 
-/** A cone round the four-sided point, which has two parts in pi of its volume. */
+/** A four-sided point with the base on the end of the shaft. */
 function headPiece(
   { length, width, kg }: { readonly length: Measure; readonly width: Measure; readonly kg: Measure | undefined },
   from: Measure,
 ): IObjectPart.IPiece {
   const radius: Measure = times(0.5, width);
   return {
-    ...turnedPiece([{ y: 0, radius }, { y: length, radius: 0 }], {
-      matter: "steel",
-      at: [0, from, 0],
-      kgPerM3: (2 / Math.PI) * MATTER_DENSITIES.steel,
-      ...(kg !== undefined ? { kg } : {}),
-    }),
-    volume: product<string>(Math.PI / 3, radius, radius, length),
+    matter: "steel",
+    at: [0, from, 0],
+    ...(kg !== undefined ? { kg } : {}),
+    shape: {
+      type: "convex",
+      points: [
+        { x: radius, y: 0, z: 0 },
+        { x: 0, y: 0, z: radius },
+        { x: times(-1, radius), y: 0, z: 0 },
+        { x: 0, y: 0, z: times(-1, radius) },
+        { x: 0, y: length, z: 0 },
+      ],
+    },
     // The form fills the box of the head, whose middle is halfway up.
     drawing: drawProjectileHead().form,
   };
@@ -92,24 +95,25 @@ function vanes(
   { count, length, height, place, thickness = VANE, mass }:
     AutoMovieArchetypeProjectile.IFletching & { readonly count: number },
   radius: Measure,
-): Record<string, IObjectPart.IPiece> {
-  const out: Measure = plus(radius, 0.5 * height);
-  return Object.fromEntries(
-    Array.from({ length: count }, (_, k): [string, IObjectPart.IPiece] => {
-      const angle: number = (360 * k) / count;
-      return [
-        `vane${k + 1}`,
-        boxPiece([thickness, length, height], {
-          matter: "paper",
-          kg: mass / count,
-          at: [
-            times(out, { function: "sin", of: angle }),
-            place + 0.5 * length,
-            times(out, { function: "cos", of: angle }),
-          ],
-          turn: tilted("y", angle),
-        }),
-      ];
-    }),
-  );
+): IObjectPart.IGroup {
+  const out: Measure = plus(radius, times(0.5, height));
+  const angle: Measure = MEASURE.over(times(360, { dimension: "{vane}" }), count);
+  return {
+    index: "vane",
+    count: { name: "count", value: count, least: 1, reason: "Stated fletching needs at least one vane." },
+    each: {
+      pieces: {
+        "vane{vane.next}": {
+          ...boxPiece([thickness, length, height], {
+            matter: "paper",
+            kg: times(MEASURE.over(1, count), mass),
+            at: [0, place, 0],
+            mount: [0, times(-0.5, length), times(-1, out)],
+            turns: [{ axis: "y", degrees: angle }],
+          }),
+          drawing: FEATHER[1],
+        },
+      },
+    },
+  };
 }

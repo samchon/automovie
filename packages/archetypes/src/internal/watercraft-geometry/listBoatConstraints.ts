@@ -1,6 +1,8 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 import type { IBoatForm } from "./IBoatForm";
 
 type Row = IAutoMovieModelConstraint<AutoMovieArchetypeBoat.Dimension>;
@@ -40,15 +42,17 @@ const OARED: readonly Row[] = [
  * floor and under its gunwale, and its oars reach the water past its side.
  *
  * @param thwarts How many thwarts a crew with sweeps has.
+ * @param fitted Whether the hull carries locks and oars.
  */
 export function listBoatConstraints(
   { stern, rowing }: IBoatForm,
   thwarts: number,
+  fitted: boolean,
 ): Row[] {
   return [
     ...HULL,
-    ...(rowing === "paddles" ? [] : OARED),
-    ...seats(rowing, stern === "sharp" ? { post: -0.5 } : { transomBoard: -1 }, thwarts),
+    ...(fitted ? OARED : []),
+    ...seats(rowing, stern === "sharp" ? { post: -0.5 } : { transomBoard: -1 }, thwarts, fitted),
   ];
 }
 
@@ -57,6 +61,7 @@ function seats(
   rowing: IBoatForm["rowing"],
   end: Row["terms"],
   thwarts: number,
+  fitted: boolean,
 ): Row[] {
   switch (rowing) {
     case "paddles":
@@ -154,21 +159,23 @@ function seats(
           minimum: 0.1,
           reason: "A rower's legs pass between two thwarts.",
         },
-        {
-          terms: {
-            parallel: 0.5,
-            thwartRoom: (1 - thwarts) / 2,
-            thwartDepth: -0.5,
-            lockAft: -1,
+        ...(fitted ? [
+          {
+            terms: {
+              parallel: 0.5,
+              thwartRoom: scaled<never>(0.5, difference<never>(1, thwarts)),
+              thwartDepth: -0.5,
+              lockAft: -1,
+            },
+            minimum: 0,
+            reason: "Every oarlock stands where the sides run parallel.",
           },
-          minimum: 0,
-          reason: "Every oarlock stands where the sides run parallel.",
-        },
-        {
-          terms: { beam: 0.5, oarInboard: -1 },
-          minimum: 0,
-          reason: "Two rowers share a thwart, so neither handle passes its middle.",
-        },
+          {
+            terms: { beam: 0.5, oarInboard: -1 },
+            minimum: 0,
+            reason: "Two rowers share a thwart, so neither handle passes its middle.",
+          },
+        ] : []),
       ];
   }
 }

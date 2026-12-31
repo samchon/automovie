@@ -89,25 +89,24 @@ export function comparePhotoSurface(
           ),
         );
       }
+  // One capture serves every region.
+  const whole: AutoMovieGeometryMeshExtract.IUprightCapture =
+    AutoMovieGeometryMeshExtract.prepareUpright(mesh);
   const readers: Map<string, AutoMovieGeometryMeshExtract.IUpright> = new Map();
   function read(
     region: readonly string[] | undefined,
   ): AutoMovieGeometryMeshExtract.IUpright | null {
-    if (region !== undefined && missing.has(region)) return null;
-    if (region === undefined && readers.size > 0)
-      return readers.values().next().value!;
-    const key: string = JSON.stringify(region ?? null);
-    const found: AutoMovieGeometryMeshExtract.IUpright = readers.get(key) ??
-      AutoMovieGeometryMeshExtract.prepareUpright(mesh as Exclude<typeof mesh, AutoMovieGeometryMeshExtract.IUpright>,
-        (owner: string): boolean => region?.includes(owner) ?? true);
-    readers.set(key, found);
+    if (region === undefined) return whole;
+    if (missing.has(region)) return null;
+    const key: string = JSON.stringify(region);
+    let found: AutoMovieGeometryMeshExtract.IUpright | undefined = readers.get(key);
+    if (found === undefined) {
+      found = whole.select((owner: string): boolean => region.includes(owner));
+      readers.set(key, found);
+    }
     return found;
   }
-  const first: readonly string[] | undefined =
-    subject.sections.find(
-      ({ region }) => region !== undefined && !missing.has(region),
-    )?.region;
-  return compare(read(first)!, read);
+  return compare(whole, read);
 
   function compare(
     whole: AutoMovieGeometryMeshExtract.IUpright,

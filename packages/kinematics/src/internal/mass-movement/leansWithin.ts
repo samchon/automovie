@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 
@@ -14,22 +14,22 @@ const ROUNDING: number = 64 * Number.EPSILON;
  */
 export function leansWithin(
   { normal, friction, slides, passes }: Pick<AutoMovieKinematicsMassSupport.IContact, "normal" | "friction" | "slides" | "passes">,
-  force: Vector,
+  force: IAutoMovieVector3,
 ): boolean {
-  const near: number = ROUNDING * V.length(force);
+  const near: number = ROUNDING * AutoMovieGeometryVector3.length(force);
   if (
     passes &&
-    (Math.abs(V.dot(force, passes.along)) > near ||
+    (Math.abs(AutoMovieGeometryVector3.dot(force, passes.along)) > near ||
     passes.least > 0 ||
     passes.most < 0)
   )
     return false;
   if (!normal) return true;
-  const along: number = V.dot(force, normal);
-  const aside: Vector = V.addScaled(force, normal, -along);
+  const along: number = AutoMovieGeometryVector3.dot(force, normal);
+  const aside: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(force, normal, -along);
   if (slides)
     return along > 0 &&
-    V.length(V.addScaled(aside, slides.against, -slides.friction * along)) <= near;
+    AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.addScaled(aside, slides.against, -slides.friction * along)) <= near;
   if (friction === Infinity) return along > 0;
   const rough: number = friction ?? 0;
   // Frictionless contacts have no friction cone to absorb a tiny tilt (e.g. e = 1e-7 or 2^-48),
@@ -40,5 +40,5 @@ export function leansWithin(
     aside.y === 0 &&
     aside.z === 0;
   return along > 0 &&
-    V.length(aside) <= rough * along + Math.min(near, rough * along);
+    AutoMovieGeometryVector3.length(aside) <= rough * along + Math.min(near, rough * along);
 }

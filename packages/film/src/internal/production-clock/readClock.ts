@@ -13,19 +13,64 @@ import { frameTime } from "../edit-clock/frameTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import type { IPreparedFrameClock } from "./IPreparedFrameClock";
 import { clockInputs } from "./clockInputs";
-import { exactFrameCount, locateFrameCount } from "./exactFrameCount";
+import { exactFrameCount } from "./exactFrameCount";
 import { frameBoundaryTick } from "./frameBoundaryTick";
+import { locateFrameCount } from "./locateFrameCount";
 import { numericRate } from "./numericRate";
 import { prepareFrameClock } from "./prepareFrameClock";
 import { scaleClockRatio } from "./scaleClockRatio";
 
+const MAX_PREPARED_RATES: number = 64;
+
 export function readClock(): IAutoMovieFilmFrameClock {
+  const preparedRates: Map<string, IPreparedFrameClock> = new Map();
+  let lastNumerator: number = 0;
+  let lastDenominator: number = 0;
+  let lastPrepared: IPreparedFrameClock | null = null;
+
+  function cachedPrepare(
+    rate: IAutoMovieProductionFrameRate,
+  ): IPreparedFrameClock | null {
+    const { numerator, denominator } = rate;
+    if (
+      lastPrepared !== null &&
+      numerator === lastNumerator &&
+      denominator === lastDenominator
+    ) {
+      return lastPrepared;
+    }
+    if (
+      !Number.isSafeInteger(numerator) ||
+      numerator <= 0 ||
+      !Number.isSafeInteger(denominator) ||
+      denominator <= 0
+    ) {
+      return null;
+    }
+    const key: string = `${numerator}/${denominator}`;
+    let clock: IPreparedFrameClock | undefined = preparedRates.get(key);
+    if (clock === undefined) {
+      const created: IPreparedFrameClock | null = prepareFrameClock(rate);
+      if (created === null) return null;
+      if (preparedRates.size >= MAX_PREPARED_RATES) {
+        const oldest: string | undefined = preparedRates.keys().next().value;
+        if (oldest !== undefined) preparedRates.delete(oldest);
+      }
+      preparedRates.set(key, created);
+      clock = created;
+    }
+    lastNumerator = numerator;
+    lastDenominator = denominator;
+    lastPrepared = clock;
+    return clock;
+  }
+
   function prepare(
     rate: IAutoMovieProductionFrameRate,
     errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[],
     field: string = "rate",
   ): IPreparedFrameClock | null {
-    const clock: IPreparedFrameClock | null = prepareFrameClock(rate);
+    const clock: IPreparedFrameClock | null = cachedPrepare(rate);
     if (clock === null)
       for (const key of ["denominator", "numerator"] as const)
         if (!Number.isSafeInteger(rate[key]) || rate[key] <= 0)

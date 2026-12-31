@@ -111,12 +111,65 @@ export function sumPieces(
         },
       };
     }
+    const joint = commonPeriod(curves, refStart, refFullEnd, stated);
+    if (joint) return joint;
   }
 
   const expanded: IAutoMovieStagedCurve[] = new Array(curves.length);
   for (let i: number = 0; i < curves.length; ++i)
     expanded[i] = unrollPieces(curves[i]!);
   return sumPlain(expanded, stated);
+}
+
+/**
+ * The greatest common divisor of the pass counts is how often the whole
+ * pattern comes back. A common binary grid wider than the join tolerance
+ * makes every shifted knot and interval exact, so no stated second can
+ * change a merge in just one pass. Other grids keep the expanded calculation.
+ */
+function commonPeriod(
+  curves: readonly IAutoMovieStagedCurve[],
+  start: number,
+  end: number,
+  stated: Iterable<number>,
+): IAutoMovieStagedCurve | null {
+  const scale: number = 1 << 29;
+  const duration: number = end - start;
+  if (duration <= 0 || !Number.isSafeInteger(duration * scale) ||
+    !Number.isSafeInteger(end * scale)) return null;
+  let count: number = 0;
+  for (const { times, repeats, terminal } of curves) {
+    if (times[0] !== start || terminal !== undefined) return null;
+    const last: number = times[times.length - 1]!;
+    if (!repeats) {
+      if (last !== end) return null;
+      continue;
+    }
+    if (!Number.isSafeInteger(repeats.count) || repeats.count < 1 ||
+      repeats.rise[0] !== 0 || (last - start) * repeats.count !== duration)
+      return null;
+    for (const time of times)
+      if (!Number.isSafeInteger(time * scale)) return null;
+    let passes: number = repeats.count;
+    while (passes > 0) {
+      const left: number = count % passes;
+      count = passes;
+      passes = left;
+    }
+    if (count === 1) return null;
+  }
+  const period: IAutoMovieStagedCurve[] = curves.map((curve) =>
+    curve.repeats
+      ? unrollPieces({
+          ...curve,
+          repeats: { count: curve.repeats.count / count, rise: curve.repeats.rise },
+        })
+      : constantPieces(curve.coefficients[0]!, start, start + duration / count),
+  );
+  return {
+    ...sumPlain(period, stated),
+    repeats: { count, rise: Float64Array.of(0) },
+  };
 }
 
 function isConstantCurve(curve: IAutoMovieStagedCurve): boolean {

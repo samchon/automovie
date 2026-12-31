@@ -44,6 +44,9 @@ export function pressSolids(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const slow: number = 2 * weight * RISES * tolerance;
+  sweep.workspace?.doubles(places.length);
+  one.work?.debit("traversed", 2 * places.byteLength);
+  one.work?.debit("operations", 2 * pairs.length + glues.length);
   const read: Float64Array = places.slice();
   const stuck: ReadonlySet<number> = new Set(
     glues.flatMap(({ point, solid }) => (solid < 0
@@ -121,8 +124,9 @@ export function pressSolids(
     const light: number = weighLever(sweep, lever, up);
     /** Where a place of the solid is that stood at some numbers in its axes. */
     function placeOf(own: readonly number[]): readonly number[] {
+      const shift: readonly number[] = carryPlace(sweep, rigid, at);
       return readPoint(after, 0, { x: own[0], y: own[1], z: own[2] }).map(
-        (value, axis) => value + carryPlace(sweep, rigid, at)[axis],
+        (value, axis) => value + shift[axis]!,
       );
     }
     const radius: number = middle ? 0 : Math.max(radii[item], clearance);
@@ -164,6 +168,8 @@ export function pressSolids(
       depth + (up[0] * slip[0] + up[1] * slip[1] + up[2] * slip[2]) * length,
       light,
       length,
+      tolerance,
+      one.report,
     );
     pushLever(
       sweep,

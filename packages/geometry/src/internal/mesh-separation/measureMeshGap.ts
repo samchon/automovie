@@ -28,7 +28,6 @@ export function measureMeshGap(
   second: IMeshGapSurface,
 ): number {
   const best: IMeshGapBest = { distance2: Infinity };
-  const scratch: Float64Array = new Float64Array(3);
-  visitMeshGap(first.root, second.root, best, scratch);
+  visitMeshGap(first.root, second.root, best);
   return best.distance ?? Math.sqrt(best.distance2);
 }

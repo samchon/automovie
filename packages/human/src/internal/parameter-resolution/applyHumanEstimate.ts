@@ -50,8 +50,19 @@ export function applyHumanEstimate(
   // base or targets. Otherwise only the author's measurements are known.
   if (!parameters.design?.base?.length && !parameters.design?.targets?.length)
     estimateHumanHeadProfile(parameters.head ?? {}, parameters.body.ageYears, measures.sex === "female" ? 0 : 1, observations);
+  const source = (value: number | undefined): "estimated" | "observed" =>
+    value === undefined ? "estimated" : "observed";
+  const head = author.parameters.head;
   return Object.freeze({
     author,
+    headProfile: Object.freeze({
+      cheekHeight: source(head?.cheekHeight),
+      cheekProminence: source(head?.cheekProminence),
+      chinWidth: source(head?.chinWidth),
+      browProjection: source(head?.browProjection),
+      bridgeBreadth: source(head?.bridgeBreadth),
+      cheekFullness: source(head?.cheekFullness),
+    }),
     ...result,
     estimate,
     measures,

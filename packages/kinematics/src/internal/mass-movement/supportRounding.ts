@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 
@@ -11,16 +11,16 @@ import type { IBearingQuestion } from "./IBearingQuestion";
  * The factor covers the products and sums in turning and projecting the wrench.
  */
 export function supportRounding(
-  centre: Vector,
+  centre: IAutoMovieVector3,
   contacts: IBearingQuestion["contacts"],
   reaches?: readonly number[],
 ): number {
-  let furthest: number = V.length(centre);
+  let furthest: number = AutoMovieGeometryVector3.length(centre);
   let index: number = 0;
   for (const { corners } of contacts)
     for (const corner of corners) {
-      const reach: number = reaches?.[index++] ?? V.length(corner);
-      furthest = Math.max(furthest, reach + V.distance(corner, centre));
+      const reach: number = reaches?.[index++] ?? AutoMovieGeometryVector3.length(corner);
+      furthest = Math.max(furthest, reach + AutoMovieGeometryVector3.distance(corner, centre));
     }
   return 64 * Number.EPSILON * furthest;
 }

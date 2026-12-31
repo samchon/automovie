@@ -1,9 +1,7 @@
 import type {
+  IAutoMovieCompilerParts,
   IAutoMovieCompilerRequest,
-  IAutoMovieError,
   IAutoMoviePartPerformance,
-  IAutoMoviePartPlay,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IDatabase } from "../../records/IDatabase";
@@ -16,7 +14,7 @@ export function stagePartPerformance(
   database: IDatabase,
   queries: IPartModelQueries,
   { bodies, ...played }: IAutoMoviePartPerformance,
-): IAutoMovieResult<IAutoMoviePartPlay, IAutoMovieError, null> {
+): IAutoMovieCompilerParts.PlayResult {
   return stagePartScene(request, database, queries, {
     ...played,
     space: { type: "space", id: "stage", places: [] },

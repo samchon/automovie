@@ -1,10 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInhaler } from "../../models/props/equipment/AutoMovieArchetypeInhaler";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeInhaler } from "../models/props/equipment/AutoMovieArchetypeInhaler";
+import { roundGrip } from "../aid-parts/roundGrip";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
@@ -12,7 +14,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { INHALER_BUILD } from "./INHALER_BUILD";
 import { INHALER_COLORS } from "./INHALER_COLORS";
 import { INHALER_DRESS } from "./INHALER_DRESS";
-import { INHALER_REFERENCE } from "./INHALER_REFERENCE";
+import { inhalerFits } from "./inhalerFits";
 
 type Measure = IObjectPart.Measure;
 
@@ -21,9 +23,10 @@ const { plus, less, times } = MEASURE;
 /** A pressurized metered-dose inhaler standing on its foot with its mouthpiece toward `+Z`. */
 export function declareInhalerPart(
   params: AutoMovieArchetypeInhaler.IPartParams,
+  reference: typeof AutoMovieArchetypeInhaler.REFERENCE,
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(
-    { ...INHALER_REFERENCE, mass: 0.03 },
+    reference,
     params,
     [params.build],
   );
@@ -35,14 +38,14 @@ export function declareInhalerPart(
   const wall: Measure = times(build.wall, width);
   const sleeveH: Measure = times(build.sleeve, height);
   const sleeveBody: Measure = less(sleeveH, wall);
-  const canisterR: Measure = times(0.5 * build.canister, width);
-  const lip: Measure = times(0.5 * build.mouthpiece.wide, width);
+  const canisterR: Measure = times(build.canister, half);
+  const lip: Measure = times(build.mouthpiece.wide, half);
   const mouthY: Measure = plus(lip, times(build.mouthpiece.above, width));
   const mouthLen: Measure = less(reach, plus(half, canisterR));
   const low: Measure = plus(wall, travel);
   const canH: Measure = less(height, low);
 
-  return declareObjectPart({
+  const assembly = declareObjectPart({
     kg,
     pieces: dressPieces(
       {
@@ -100,13 +103,36 @@ export function declareInhalerPart(
         surface: { type: "round", radius: half },
         matter: "plastic",
       },
-      grip: bodyGrip(
+      grip: roundGrip(
         [0, plus(wall, times(0.5, sleeveBody)), 0],
         "y-z",
         sleeveBody,
         half,
         { matter: "plastic" },
       ),
+    },
+  });
+  const units = { height: "m", reach: "m", width: "m", travel: "m" } as const;
+  const root = assembly.uses[assembly.base]!;
+  return AutoMovieArchetypePart.assemble({
+    ...assembly,
+    uses: {
+      ...assembly.uses,
+      [assembly.base]: AutoMovieArchetypePart.use(root.part, {
+        ...root,
+        draw: {
+          family: "inhaler",
+          units,
+          limits: authoredLimits(units, {
+            height: "The canister stands above the foot.",
+            reach: "The mouthpiece projects beyond the sleeve.",
+            width: "The sleeve has a diameter.",
+            travel: "The canister has a stroke.",
+          }),
+          constraints: inhalerFits(build),
+        },
+        bindings: { height, reach, width, travel },
+      }),
     },
   });
 }

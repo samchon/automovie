@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
@@ -18,16 +18,6 @@ export function declareStorageShelves(
 ): IStorageParts {
   const panel = quantity<Dimension>("panel");
   const hat: boolean = shelves === "hat";
-  if (!hat && count === 0)
-    return {
-      parts: [],
-      fits: [],
-      connections: [],
-      joints: [],
-      sites: [],
-      repeats: [],
-      relations: [],
-    };
   const raised: boolean = floor.part === "plinth";
   return {
     parts: [

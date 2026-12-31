@@ -101,7 +101,7 @@ export function turnMarks(
     holders.set(point, (holders.get(point) ?? new Set<number>()).add(key));
   }
   for (const { point, mover } of ties) add(point, mover);
-  const held: [number, number][] = [];
+  const held = new Map<number, Set<number>>();
   const bonds: Float64Array = state.bonds.slice();
   for (const [hold, { a, b, over, directions, turns, rows }] of holds.entries()) {
     if (system.holds[hold] < 0 && !swung.has(hold)) {
@@ -121,7 +121,13 @@ export function turnMarks(
       )
         add(point, key);
       for (const first of keysOf(a))
-        for (const other of keysOf(b)) held.push([first, other]);
+        for (const other of keysOf(b)) {
+          const lesser = Math.min(first, other);
+          const greater = Math.max(first, other);
+          const row = held.get(lesser);
+          if (row) row.add(greater);
+          else held.set(lesser, new Set([greater]));
+        }
     }
     if (
       !turns ||
@@ -228,6 +234,18 @@ export function turnMarks(
 
   const loosed: Set<number> = new Set();
   const laid: ILooseSpot[] = [];
+  const byPair = new Map<number, string[]>();
+  const sides = new Map<number, ILooseSpot>();
+  for (const spot of state.spots) {
+    const pair = spot.a * solids.length + spot.b;
+    if (spot.kind === "side") {
+      if (!sides.has(pair)) sides.set(pair, spot);
+    } else if (isPoint(spot)) {
+      const list = byPair.get(pair);
+      if (list) list.push(spot.kind);
+      else byPair.set(pair, [spot.kind]);
+    }
+  }
   for (
     const { meet: { a, b, rule }, gap, contacts, side } of
     poses
@@ -236,22 +254,15 @@ export function turnMarks(
           readMeetGaps(one, meets, poses, distance),
           poses,
           state.spots,
+          sides,
         )
       : []
   ) {
-    if (
-      side &&
-      !state.spots.some((spot) => spot.a === a && spot.b === b && spot.kind === "side")
-    )
-      laid.push(side);
-    const pair: number = a * solids.length + b;
-    const own: readonly string[] = state.spots.filter((spot) => spot.a === a && spot.b === b && isPoint(spot)).map(
-      ({ kind }) => kind,
-    );
-    const keeps: boolean = held.some(
-      ([first, other]) => (first === keys[a] && other === keys[b]) || (first === keys[b] && other === keys[a]),
-    );
+    const pair = a * solids.length + b;
+    if (side && !sides.has(pair)) laid.push(side);
     if (gap > 0 || rule.kind === "passes") continue;
+    const own = byPair.get(pair) ?? [];
+    const keeps = held.get(Math.min(keys[a], keys[b]))?.has(Math.max(keys[a], keys[b]));
     const fresh: boolean = own.every((kind) => kind === "passes");
     const firm: boolean = rule.kind === "meets" && rule.layers.length === 0;
     const meetBegins: boolean = begins ||
@@ -282,8 +293,14 @@ export function turnMarks(
     sticks: "sticks",
     passes: "passes",
   };
-  const spots = [...state.spots, ...laid].filter(({ a, b, kind }) => kind === "side" ||
-    !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === (kind === "lies" || kind === "rolls" ? "touches" : kind)));
+  const expected = new Map<number, string>();
+  if (state.spots.length || laid.length)
+    for (const { a, b, rule } of meets) expected.set(a * solids.length + b, kinds[rule.kind]);
+  const spots = [...state.spots, ...laid].filter(({ a, b, kind }) => {
+    if (kind === "side") return true;
+    const pair = a * solids.length + b;
+    return !loosed.has(pair) && expected.get(pair) === (kind === "lies" || kind === "rolls" ? "touches" : kind);
+  });
   const { swept } = state;
   const thinned: ILooseState["swept"] = swept && meshes && (begins || (fresh !== undefined && fresh.matters.size > 0))
     ? thinMeshes(

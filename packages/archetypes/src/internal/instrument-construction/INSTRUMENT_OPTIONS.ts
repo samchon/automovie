@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { countLimit } from "../authored-measures/countLimit";
 import { GUITAR_LAWS } from "./GUITAR_LAWS";
 import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
 import type { InstrumentDimension } from "./InstrumentDimension";
@@ -44,6 +46,7 @@ export const INSTRUMENT_OPTIONS: Readonly<Record<InstrumentKind, IInstrumentOpti
       depth: lengthLimit,
       mass: massLimit,
       keyHeight: lengthLimit,
+      keys: countLimit<never>(1, "Each key plays one note.", MOST_COPIES),
       octave: lengthLimit,
       keyLength: lengthLimit,
       blackLength: lengthLimit,

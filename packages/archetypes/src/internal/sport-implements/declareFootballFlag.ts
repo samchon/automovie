@@ -1,13 +1,11 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelElement,
-  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
+import type { AutoMovieArchetypeFootballFlag } from "../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { SPORT_COLORS } from "./SPORT_COLORS";
@@ -21,78 +19,68 @@ export function declareFootballFlag(
   params: AutoMovieArchetypeFootballFlag.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const colors = { ...SPORT_COLORS.footballFlag, ...params.colors };
-  const lengths = params.lengths ?? 5;
+  const count = {
+    name: "lengths", value: params.lengths ?? 5, least: 1,
+    reason: "A flag hangs in one length at least.",
+  };
   const thickness = quantity<Dimension>("thickness");
-  const height = scaled(1 / lengths, quantity<Dimension>("length"));
+  const height = scaled(quotient<Dimension>(1, quantity<Dimension>("lengths")), quantity<Dimension>("length"));
   const fold = quantity<Dimension>("fold");
-  const strips = Array.from(
-    { length: lengths },
-    (_, index) => `strip${index + 1}`,
-  );
-  // A hand closes on the length that holds the middle, or the one just below it.
-  const middle = strips[Math.floor(lengths / 2)]!;
+  const part = "strip{strip}";
+  const previous = "strip{strip.previous}";
+  const grip = (y: "max" | "center") => touching([{
+    id: "grip", symmetry: "half",
+    at: { part, align: { y } },
+    aperture: thickness,
+    length: height,
+  }]);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "footballFlag",
     name: "football flag",
     draw,
-    parts: strips.map(
-      (id): Node<IAutoMovieModelElement> => ({
-        id,
-        color: colors.flag,
-        shape: {
-          type: "box",
-          width: quantity<Dimension>("width"),
-          height,
-          depth: thickness,
-        },
-      }),
-    ),
-    connections: strips.map(
-      (part, index): Node<IAutoMovieModelConnection> => ({
-        parent:
-          index === 0
-            ? { part: null }
-            : { part: strips[index - 1]!, align: { y: "min" } },
-        child: { part, align: { y: "max" } },
-      }),
-    ),
-    joints: strips.slice(1).map(
-      (part, index): Node<IAutoMovieModelJoint<Affordance>> => ({
-        id: `fold${index + 1}` as const,
-        kind: "hinge",
-        at: {
-          part: strips[index]!,
-          align: { y: "min" },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
-        },
-        travel: fold,
-        reverse: fold,
-        carries: [part],
-      }),
-    ),
-    sites: touching([
-      { id: "mount", at: { part: null } },
+    parts: [],
+    sites: touching([{ id: "mount", at: { part: null } }]),
+    groups: [
       {
-        id: "grip",
-        symmetry: "half",
-        at: {
-          part: middle,
-          align: { y: lengths % 2 === 0 ? "max" : "center" },
+        index: "strip", first: 1, count,
+        each: {
+          parts: [{
+            id: part,
+            color: colors.flag,
+            shape: { type: "box", width: quantity<Dimension>("width"), height, depth: thickness },
+          }],
         },
-        aperture: thickness,
-        length: height,
+        atFirst: {
+          connections: [{ parent: { part: null }, child: { part, align: { y: "max" } } }],
+        },
+        afterFirst: {
+          connections: [{
+            parent: { part: previous, align: { y: "min" } },
+            child: { part, align: { y: "max" } },
+          }],
+          joints: [{
+            id: "fold{strip.previous}",
+            kind: "hinge",
+            at: {
+              part: previous,
+              align: { y: "min" },
+              facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+            },
+            travel: fold,
+            reverse: fold,
+            carries: [part],
+          }],
+        },
+        atMiddle: { sites: grip("center") },
+        atLast: { sites: touching([{ id: "tip", at: { part, align: { y: "min" } } }]) },
       },
-      {
-        id: "tip",
-        at: { part: strips[lengths - 1]!, align: { y: "min" } },
-      },
-    ]),
+      // In an even row, the next strip starts on the centre fold.
+      { index: "strip", first: 1, count, extra: 1, atMiddle: { sites: grip("max") } },
+    ],
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
 type Dimension = AutoMovieArchetypeFootballFlag.Dimension;
 type Affordance = AutoMovieArchetypeFootballFlag.Affordance;
-
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

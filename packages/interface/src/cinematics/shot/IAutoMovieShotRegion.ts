@@ -15,4 +15,19 @@ export interface IAutoMovieShotRegion extends IAutoMovieCompilerNode {
 
   /** Null skips the inner verdict. Neither zone changes placement. */
   readonly dead: IAutoMovieShotZone | null;
+
+  /**
+   * Optional environment anchor or region paths framed alongside {@link frames}
+   * under the same {@link hard} and {@link dead} zones. Absent frames staged
+   * body references alone.
+   */
+  readonly environment?: readonly IAutoMovieShotRegion.IEnvironmentTarget[];
+}
+
+export namespace IAutoMovieShotRegion {
+  /** One environment anchor or region path included in a shot region. */
+  export interface IEnvironmentTarget {
+    /** Path segments addressing the anchor or region in the shot's environment. */
+    readonly path: readonly [string, ...string[]];
+  }
 }

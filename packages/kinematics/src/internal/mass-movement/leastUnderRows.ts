@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations as Dense } from "@automovie/geometry";
+import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
 /**
@@ -34,7 +34,7 @@ export function leastUnderRows(
       ),
     ),
   );
-  const factor: Dense.IIncrementalLdlFactor = Dense.prepareIncrementalLdl({
+  const factor: AutoMovieGeometryDenseLinearAlgebraOperations.IIncrementalLdlFactor = AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl({
     maxDimension: size,
   });
   const held: IHeldRow[] = [];

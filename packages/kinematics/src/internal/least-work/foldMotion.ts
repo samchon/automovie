@@ -10,9 +10,11 @@ import type { AutoMovieKinematicsMotionFolding } from "../../services/AutoMovieK
 import { standCurve } from "../curve-writing/standCurve";
 import { groupPieces } from "../piece-joining/groupPieces";
 import { indexOverlays } from "../piece-joining/indexOverlays";
-import { correctCurve } from "./correctCurve";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { correctCurves } from "./correctCurves";
 import { foldCurve } from "./foldCurve";
 import { meetsCorrection } from "./meetsCorrection";
+import { projectionWarning } from "./projectionWarning";
 import { refuseLeastWork } from "./refuseLeastWork";
 import { repeatCurve } from "./repeatCurve";
 import { shareKnots } from "./shareKnots";
@@ -22,8 +24,8 @@ import { unitAttitude } from "./unitAttitude";
  * Fold the corrections into the movement of every body and write each curve with the
  * knots that it needs.
  *
- * Only equal numbers are joined, so the movement does not change and no tolerance is
- * spent. What the demand names at no time takes no correction: a root keeps its curves,
+ * Joining equal numbers is exact. Re-projecting a damaged root rotation uses
+ * the angular tolerance. What the demand names at no time takes no correction: a root keeps its curves,
  * because a body is somewhere at every second, and a coordinate has none and keeps the
  * value with which its body begins.
  *
@@ -33,6 +35,7 @@ export function foldMotion({
   pieces,
   corrections,
   demand,
+  tolerance,
   last = false,
   replay,
 }: AutoMovieKinematicsMotionFolding.IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
@@ -47,9 +50,10 @@ export function foldMotion({
       fix: "Join the corrections that change one number at one time, and state each in the frame of its movement.",
     });
   const read = readOf(demand);
+  const warnings: StagedFinding[] = [];
   return {
     success: true,
-    value: pieces.map((one: IAutoMovieResolvedPieces) =>
+    value: pieces.map((one: IAutoMovieResolvedPieces, index) =>
       foldBody(
         one,
         byBody.get(one.body)?.(one.interval).sort(indexOverlays.byPriority).map((
@@ -58,8 +62,12 @@ export function foldMotion({
         read(one.body),
         last,
         replay,
+        tolerance.angle,
+        index,
+        warnings,
       ),
     ),
+    ...(warnings.length ? { warnings } : {}),
   };
 }
 
@@ -97,6 +105,9 @@ function foldBody(
   read: IRead,
   last: boolean,
   replay: AutoMovieKinematicsMotionFolding.IProps["replay"],
+  angle: number,
+  index: number,
+  warnings: StagedFinding[],
 ): IAutoMovieResolvedPieces {
   const { interval } = piece;
   const once = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => (last
@@ -112,15 +123,14 @@ function foldBody(
       correction: IAutoMovieResolvedPieces,
     ) => IAutoMovieStagedCurve | null,
   ): IAutoMovieStagedCurve | Float64Array => {
-    let sum: IAutoMovieStagedCurve = curve;
-    for (const { correction, common } of own) {
+    const sum = correctCurves(curve, own.flatMap(({ correction, common }) => {
       const added: IAutoMovieStagedCurve | null = partOf(correction);
-      if (added !== null) sum = correctCurve(sum, added, common);
-    }
+      return added === null ? [] : [{ curve: added, interval: common }];
+    }));
     return sum.repeats === undefined ? foldCurve(sum, replay) : sum;
   };
 
-  const still: Float64Array = piece.still.slice();
+  let still: Float64Array = piece.still;
   const coordinates: (IAutoMovieStagedCurve | null)[] = piece.coordinates.map(
     (
       curve: IAutoMovieStagedCurve | null,
@@ -138,13 +148,19 @@ function foldBody(
           (correction.still[index] === 0 ? null : standCurve("scalar", [correction.still[index]!], correction.interval)),
       );
       if (!(folded instanceof Float64Array)) return once(folded);
-      still[index] = folded[0]!;
+      if (!Object.is(still[index], folded[0])) {
+        if (still === piece.still) still = piece.still.slice();
+        still[index] = folded[0]!;
+      }
       return null;
     },
   );
   const root = (name: "place" | "attitude"): IAutoMovieStagedCurve | null => {
     const curve: IAutoMovieStagedCurve | null = piece[name];
     if (curve === null || !read.root) return curve;
+    const warn = (start: number, end: number): void => {
+      warnings.push(projectionWarning("AutoMovieKinematicsMotionFolding.fold", index, angle, start, end));
+    };
     const hasCorrection: boolean = own.some(
       ({ correction }) => correction[name] !== null,
     );
@@ -162,6 +178,7 @@ function foldBody(
         );
         // Dimensionless unit-quaternion drift threshold (1e-6) above which summed constant attitudes are re-normalized; 1e-12 (~4,000 binary64 ULPs) guards division by a degenerate near-zero quaternion.
         if (Math.abs(norm - 1) > 1e-6) {
+          if (norm <= 1e-12) warn(interval.start, interval.end);
           const unit: Float64Array = norm > 1e-12
             ? Float64Array.of(
                 folded[0]! / norm,
@@ -176,7 +193,7 @@ function foldBody(
       return standCurve(name, folded, interval);
     }
     return once(
-      name === "attitude" && hasCorrection ? unitAttitude(folded) : folded,
+      name === "attitude" && hasCorrection ? unitAttitude(folded, angle, warn) : folded,
     );
   };
   const [place, attitude, ...shared]: (IAutoMovieStagedCurve | null)[] = shareKnots(
@@ -185,7 +202,7 @@ function foldBody(
   if (
     place === piece.place && attitude === piece.attitude &&
     shared.every((curve, index) => curve === piece.coordinates[index]) &&
-    still.every((value, index) => Object.is(value, piece.still[index]))
+    still === piece.still
   )
     return piece;
   return {
@@ -211,7 +228,7 @@ function findFault(
   byBody: ReturnType<typeof indexBodies>,
 ): string | null {
   const cursor: Map<number, number> = new Map();
-  const moved = corrections.length === 0 ? null : indexBodies(pieces);
+  let moved: ReturnType<typeof indexBodies> | undefined;
   for (const correction of corrections) {
     const index = cursor.get(correction.body) ?? 0;
     cursor.set(correction.body, index + 1);
@@ -225,9 +242,10 @@ function findFault(
         return `Two corrections of body ${correction.body} change one number at one time, from ${start} to ${end} s and from ${other.interval.start} to ${other.interval.end} s.`;
     }
     if (correction.place === null && correction.attitude === null) continue;
+    moved ??= indexBodies(pieces);
     for (
       const { piece } of
-      moved!.get(correction.body)?.(correction.interval).sort(indexOverlays.byPriority) ??
+      moved.get(correction.body)?.(correction.interval).sort(indexOverlays.byPriority) ??
       []
     ) {
       if (overlap(piece, correction) === null) continue;

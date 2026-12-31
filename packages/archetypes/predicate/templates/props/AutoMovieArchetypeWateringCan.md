@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeWateringCan.ts#AutoMovieArchetypeWateringCan.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates to `src/internal/templates/watering-can/container-parts/declareWateringCanPart.ts#declareWateringCanPart`, passing `params` unchanged. The public template and its reachable helper closure under `src/internal/templates/watering-can/` import only `@automovie/interface`, public primitives (`AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`), public templates (`AutoMovieArchetypePourVessel`, `AutoMovieArchetypeShell`), and own helpers. `declareWateringCanPart` applies `ownSizes` with `WATERING_CAN_REFERENCE` and `WATERING_CAN_BUILD`, builds the body with `roundVessel` and `turnedWall`, adds the annular `cover`, rising hollow `spout` (`spanning`), `rose` (`turnedPiece`), extruded `roseFace` with nested `row`/`column` groups punching hexagonal `childHoles` at symbolic `roseGrid` coordinates (using `AutoMovieArchetypeMeasure.gt` to handle single-hole spans cleanly), optional `pouredStreams` channels and outputs when `params.stream` is supplied, rear and top `barHandle` grips, `dressPieces` styles, and `rest`/`inside`/`rearGrip`/`topGrip`/`fillMouth`/`mouth`/`roseHead` sites through `declareObjectPart`. All geometry, stream emission, hole placement, mass allocation, detail meshing, and findings belong to the compiler, geometry, kinematics, and physics owners without local solving or stores.
+
+- satisfied: true

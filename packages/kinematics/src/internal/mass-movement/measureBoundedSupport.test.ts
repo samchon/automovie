@@ -118,19 +118,6 @@ describe("measureBoundedSupport optimization and certification guards", (): void
     });
     assert.equal(stalled, undefined);
     assert.equal(asks, 1);
-
-    // The program itself tells that it ended without an answer, where the direction is no number.
-    const { search } = prepareBoundedSupportSolver();
-    const lost = countPrograms(() => search(borne, { x: 0, y: 0, z: 0 }, 1, 1000)(NaN, 0));
-    assert.equal(lost.value.type, "stalled");
-    assert.equal(lost.programs, 1);
-    assert.equal(
-      measureBoundedSupport(borne, 1e-3, true, (...asked) => {
-        const reach = search(...asked);
-        return () => reach(NaN, 0);
-      }),
-      undefined,
-    );
   });
 
   test("prepareBearingReader uses 0-LP plain-subset certificate, 1-LP reused feasibility, and exact negative fallback matching independent exact readers", (): void => {

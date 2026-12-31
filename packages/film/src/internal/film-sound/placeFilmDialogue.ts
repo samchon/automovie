@@ -7,6 +7,7 @@ import type {
 
 import type { ISoundFrameClock } from "../sound-mixing/ISoundFrameClock";
 import { speechEndFrame } from "../sound-mixing/speechEndFrame";
+import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
 import type { IFilmRecordings } from "./IFilmRecordings";
 import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
 import { filmSoundFinding } from "./filmSoundFinding";
@@ -30,6 +31,7 @@ export function placeFilmDialogue(
   const errors: IAutoMovieVideoEncodingError[] = [];
   const warnings: IAutoMovieVideoEncodingError[] = [];
   const known: Set<string> = new Set();
+  let sampleClock: ReturnType<typeof prepareSoundSampleClock> | undefined;
   for (const [index, line] of sound.lines.entries()) {
     const path: string = `$input.sound.lines[${index}]`;
     if (known.has(line.id)) {
@@ -82,6 +84,7 @@ export function placeFilmDialogue(
       clock,
       line.startFrame,
       samples.length,
+      sampleClock ??= prepareSoundSampleClock(clock),
     );
     if (endFrame > totalFrames) {
       errors.push(

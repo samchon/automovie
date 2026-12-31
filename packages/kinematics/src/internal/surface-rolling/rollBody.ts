@@ -17,7 +17,10 @@ import type { AutoMovieKinematicsSurfaceRolling } from "../../services/AutoMovie
 import type { IPlaceState } from "../least-work/IPlaceState";
 import { coordinateName } from "../least-work/coordinateName";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { foldMotion } from "../least-work/foldMotion";
+import { movementIndex } from "../least-work/movementIndex";
 import { placeSeenFrom } from "../least-work/placeSeenFrom";
+import { poseBody } from "../least-work/poseBody";
 import { readCoordinate } from "../least-work/readCoordinate";
 import { readKnot } from "../least-work/readKnot";
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
@@ -29,13 +32,17 @@ import type { IRollSection } from "./IRollSection";
 import type { IRollView } from "./IRollView";
 import type { IRoller } from "./IRoller";
 import type { IRollingLead } from "./IRollingLead";
+import type { ISlipBound } from "./ISlipBound";
 import type { IWalked } from "./IWalked";
 import { REST_VELOCITY } from "./REST_VELOCITY";
 import { ROLL_COORDINATES } from "./ROLL_COORDINATES";
+import { boundSlip } from "./boundSlip";
+import { isLeftByLaw } from "./isLeftByLaw";
 import { listRollSections } from "./listRollSections";
 import { placeFixed } from "./placeFixed";
 import { prepareRollSection } from "./prepareRollSection";
 import { readRoller } from "./readRoller";
+import { rollAxle } from "./rollAxle";
 import { rollingCuts } from "./rollingCuts";
 import { slopeRows } from "./slopeRows";
 import { walkRolling } from "./walkRolling";
@@ -44,26 +51,128 @@ import { writeRolled } from "./writeRolled";
 /**
  * Lay what rolling adds to one body from its first touch to the end of the movement.
  *
+ * The steps of the walk read the movement at single seconds, so the movement that comes out of them
+ * is checked after folding. Where {@link boundSlip} exceeds a relation's limit, try a finer walk
+ * while it more than halves the worst ratio to a limit. Retain the previous correction if the
+ * finer walk loses a bound. Report both unresolved slip and contacts without a bound.
+ */
+export function rollBody(
+  props: AutoMovieKinematicsSurfaceRolling.ILed,
+): IAutoMovieStagingResult<Answer, Answer> {
+  const { staging, pieces, body } = props;
+  if (props.leads.length === 0) return NOTHING.answer;
+  let made: IMade = walkBody(props, 1);
+  if (made.touches.length === 0) return made.answer;
+  let checked: ICheck = check(made);
+  for (let share: number = 1 / 4; checked.finer; share /= 4) {
+    const next: IMade = walkBody(props, share);
+    if (next.touches.length === 0) break;
+    const again: ICheck = check(next);
+    if (again.most >= checked.most / 2 && again.most > 0) break;
+    if (again.slips.some(({ bound }, i) => bound === null && checked.slips[i]!.bound !== null))
+      break;
+    made = next;
+    checked = again;
+  }
+
+  const { answer } = made;
+  return answerWith(answer.value, [
+    ...(answer.success ? [] : answer.errors),
+    ...(answer.warnings ?? []),
+    ...checked.slips.flatMap(({ roller, bound }): readonly StagedFinding[] =>
+      bound !== null && bound.most <= roller.tolerance.distance ? [] : [tellSlip(roller.statement, bound)]),
+  ]);
+
+  /** Bound the slip of each touch in the movement that was made. */
+  function check({ answer: { value: { corrections } }, touches, worked }: IMade): ICheck {
+    const folded = foldMotion({
+      pieces: pieces.filter((one) => one.body === body),
+      corrections,
+      demand: null,
+      tolerance: staging.staging.tolerance,
+    });
+    if (!folded.success)
+      return {
+        most: Infinity,
+        finer: false,
+        slips: touches.map(({ roller }) => ({ roller, bound: null })),
+      };
+    let next: number = 0;
+    const rolled: readonly IAutoMovieResolvedPieces[] = pieces.map((one) =>
+      (one.body === body ? folded.value[next++]! : one));
+    const pieceIndex = movementIndex({ pieces: rolled });
+    let most: number = 0;
+    let finer: boolean = false;
+    const slips = touches.map(({ roller, interval }): ISlip => {
+      const { distance } = roller.tolerance;
+      const bound: ISlipBound | null = boundSlip({
+        staging,
+        pieces: rolled,
+        pieceIndex,
+        roller,
+        interval,
+        allowed: distance,
+      });
+      if (bound !== null && bound.most > distance) {
+        most = Math.max(most, bound.most / distance);
+        const own: IWorked | undefined = worked.find(({ interval: { start, end } }) =>
+          start <= bound.fastest && bound.fastest < end);
+        finer ||= own !== undefined &&
+          !isLeftByLaw(staging, rolled, own.section, roller.pair, bound.fastest);
+      }
+      return { roller, bound };
+    });
+    return { most, finer, slips };
+  }
+}
+
+/** Tell that the slip of a touch is more than the tolerance or has no bound. */
+function tellSlip(statement: number, bound: ISlipBound | null): StagedFinding {
+  return {
+    ...refuseWay(
+      "AutoMovieKinematicsSurfaceRolling.roll",
+      {
+        kind: "undecided",
+        value: bound && bound.most,
+        expected: "A slip that is bounded within the tolerance at every second",
+        reason: bound === null
+          ? "The slip was laid from readings at single seconds. No bound of it is known between them, because the lower surface is curved, a frame has no known rates, only one direction is held along a turning axis, or the touch jumps too often."
+          : `The sides may slip by up to ${bound.most} m on each other. Shorter steps did not take this away, as where several round sides exclude each other's way.`,
+        fix: bound === null
+          ? "Check this touch in the finished movement, or let a round side touch a plane or a ball touch a ball."
+          : "Let the round sides turn or steer so that all of them can roll, or allow the slip in the relation.",
+      },
+      ["statements", statement],
+    ).errors[0]!,
+    severity: "warning",
+  };
+}
+
+/**
+ * Walk one body from its first touch to the end of the movement.
+ *
  * Each stretch goes on from where the one before it ends, so a wheel keeps its turns from one
  * touch to the next. What nothing leads any more runs on with the rate that it had. Where a
  * statement takes a coordinate over, only the whole turns stay by which it is ahead of it, or
  * all that rolling has brought when the statement goes on from there.
+ *
+ * @param share Share of the tolerance that the steps may spend. A quarter halves them.
  */
-export function rollBody({
-  staging,
-  pieces,
-  body,
-  leads: asked,
-  taken,
-}: AutoMovieKinematicsSurfaceRolling.ILed): IAutoMovieStagingResult<
-  Answer,
-  Answer
-> {
+function walkBody(
+  {
+    staging,
+    pieces,
+    body,
+    leads: asked,
+    taken,
+  }: AutoMovieKinematicsSurfaceRolling.ILed,
+  share: number,
+): IMade {
   const { rig } = staging.bodies[body]!;
-  const { distance, angle, time } = staging.staging.tolerance;
+  let { distance, angle, time } = staging.staging.tolerance;
   const findings: StagedFinding[] = [];
   const tell = (
-    kind: "conflict" | "missing",
+    kind: "conflict" | "missing" | "undecided",
     value: number | null,
     expected: string,
     reason: string,
@@ -80,6 +189,7 @@ export function rollBody({
   const entries: readonly IAutoMovieResolvedPieces[] = pieces.filter(
     (one): boolean => one.body === body,
   );
+  if (entries.length === 0) return NOTHING;
   let begin = Infinity;
   let end = -Infinity;
   const edges = new Set<number>();
@@ -89,14 +199,25 @@ export function rollBody({
     edges.add(interval.start);
     edges.add(interval.end);
   }
+  // A cut changes the interval of a lead, but keeps its surfaces and carrier.
+  const rollers = asked.length > 1 ? new Map<number, ReturnType<typeof readRoller>>() : null;
   const leads = asked.flatMap(
     ({ statement, interval: own, coordinates, shifts, turns, pivot }) => {
-      const roller: IRoller | string | null = readRoller(staging, statement);
+      let roller: IRoller | string | null | undefined = rollers?.get(statement);
+      if (roller === undefined) {
+        roller = readRoller(staging, statement);
+        rollers?.set(statement, roller);
+      }
       if (roller === null || typeof roller === "string") return [];
       const interval: IAutoMovieMotionInterval = {
         start: own.start,
         end: Math.min(own.end, end),
       };
+      if (interval.start >= interval.end) return [];
+      // One set of correction curves serves all the contacts on the body.
+      distance = Math.min(distance, roller.tolerance.distance);
+      angle = Math.min(angle, roller.tolerance.angle);
+      time = Math.min(time, roller.tolerance.time);
       const lead: IRollingLead = {
         roller,
         round: roller.pair.round.body === body,
@@ -105,17 +226,29 @@ export function rollBody({
         turns,
         pivot: pivot ?? { x: 0, y: 0, z: 0 },
       };
-      return interval.start < interval.end ? [{ lead, interval }] : [];
+      return [{ lead, interval }];
     },
   );
-  if (entries.length === 0 || leads.length === 0)
-    return { success: true, value: { corrections: [] } };
+  if (leads.length === 0) return NOTHING;
+
+  if (
+    entries.length === 1 && leads.length === 1 && taken.length === 0 &&
+    leads[0]!.interval.start === begin && leads[0]!.interval.end === end
+  ) {
+    const corrections = rollAxle(staging, pieces, entries[0]!, leads[0]!.lead);
+    // Its cubics follow the way of the axle exactly, so nothing is left to check.
+    if (corrections !== null)
+      return { ...NOTHING, answer: { success: true, value: { corrections } } };
+  }
 
   const movesRoot: boolean = leads.some(
     ({ lead }): boolean => lead.shifts || lead.turns,
   );
+  const lastTouch = leads.reduce((last, { interval }) => Math.max(last, interval.end), begin);
 
   const worked: IWorked[] = [];
+  const pieceIndex = movementIndex({ pieces });
+  const cutsByRoller = new Map<IRoller, ReturnType<typeof rollingCuts.prepare>>();
   let state: Float64Array = new Float64Array(
     ROLL_COORDINATES + rig.coordinates.length,
   );
@@ -139,9 +272,12 @@ export function rollBody({
   /** Seconds at which the body jumps, so that its curves are written apart there. */
   const jumps: Set<number> = new Set();
 
-  for (const { interval, leads: active } of listRollSections(leads, end, [
-    ...changes.keys(),
-  ])) {
+  const sections = listRollSections(leads, end, [...changes.keys()]);
+  const wholeDuration: number = sections.reduce(
+    (sum: number, { interval }): number => sum + Math.max(0, interval.end - interval.start),
+    0,
+  );
+  for (const { interval, leads: active } of sections) {
     const changed = changes.get(interval.start);
     const last: IWorked | undefined = worked.at(-1);
     const open: ReadonlySet<number> = new Set(
@@ -170,14 +306,21 @@ export function rollBody({
       carried.delete(coordinate);
     }
 
+    const takenRoot = movesRoot && last !== undefined && changed?.has(-1);
+    if (takenRoot) {
+      const fault = giveBackRoot(last, interval.start);
+      if (fault !== null) return stop(fault);
+      // After the final release there is no rolling correction left to fit.
+      if (interval.start >= lastTouch && led.size === 0) break;
+    }
     const cuts: Set<number> = new Set([interval.start, interval.end]);
     for (const { roller } of active) {
-      const own: readonly number[] | string = rollingCuts(
-        staging,
-        pieces,
-        roller.pair,
-        interval,
-      );
+      let over = cutsByRoller.get(roller);
+      if (!over) {
+        over = rollingCuts.prepare(staging, pieces, roller.pair, pieceIndex.byBody);
+        cutsByRoller.set(roller, over);
+      }
+      const own = over(interval);
       if (typeof own === "string") return stop(own);
       own.forEach((second: number): unknown => cuts.add(second));
     }
@@ -197,6 +340,9 @@ export function rollBody({
     const first: IRollingLead | undefined =
       active.find(({ shifts, turns }): boolean => shifts || turns) ??
       active[0];
+    // Only a continuing root correction needs the former support. A coasting
+    // joint or an incoming root can cross a gap after that support disappears.
+    const previousAnchor = movesRoot && !takenRoot ? last?.section.anchor : null;
     const section: IRollSection = {
       body,
       leads: active,
@@ -204,50 +350,88 @@ export function rollBody({
       pivot: first?.pivot ?? last!.section.pivot,
       anchor:
         first === undefined
-          ? last!.section.anchor
+          ? previousAnchor ?? null
           : first.round
             ? first.roller.pair.flat
             : null,
     };
-    const look: Look = prepareRollSection(staging, pieces, section);
-    if (movesRoot && last !== undefined) {
+    const look: Look = prepareRollSection(staging, pieces, section, pieceIndex);
+    if (movesRoot && last !== undefined && !takenRoot) {
       const isOther: boolean =
         last.section.anchor !== section.anchor ||
         last.section.pivot !== section.pivot;
-      const fault: string | null = changed?.has(-1)
-        ? giveBackRoot(last, look, interval.start)
-        : isOther
-          ? restate(last, section, look, interval.start)
-          : null;
-      if (fault !== null) return stop(fault);
+      if (isOther) {
+        const fault = restate(last, section, look, interval.start);
+        if (fault !== null) return stop(fault);
+      }
     }
+    // C1-continuity rounding guard across interior spline knots (not a visual tolerance:
+    // merging stretches discards the right-hand sample and runs slopeRows across the seam,
+    // so only floating-point Horner/transform rounding may merge while real jumps and corners split).
+    const duration: number = Math.max(interval.end - interval.start, 1);
+    const placeTol: number = Math.min(1e-9, distance * 1e-6);
+    const angleRadTol: number = Math.min(
+      1e-9,
+      AutoMovieGeometryMath.radians(angle) * 1e-6,
+    );
+    const speedTol: number = Math.min(1e-9, (distance / duration) * 1e-6);
+    const spinTol: number = Math.min(
+      1e-9,
+      (AutoMovieGeometryMath.radians(angle) / duration) * 1e-6,
+    );
+    const coordDegRateTol: number = Math.min(1e-9, (angle / duration) * 1e-6);
     const isEntrySmooth = (second: number): boolean => {
       const entry = entries.find(
         ({ interval: own }) => own.start < second && second < own.end,
       );
       if (entry === undefined) return false;
-      const curves = [
-        entry.place,
-        entry.attitude,
-        ...entry.coordinates.filter((_, coordinate: number): boolean =>
-          led.has(coordinate),
-        ),
-      ];
-      for (const curve of curves) {
-        if (curve === null) continue;
+      const checkCurve = (
+        curve: IAutoMovieResolvedPieces["place"],
+        valueTol: number,
+        rateTol: number,
+      ): boolean => {
+        if (curve === null) return true;
         const left = readKnot(curve, second, "left");
         const right = readKnot(curve, second, "right");
         for (let c: number = 0; c < left.value.length; ++c) {
+          const lv: number = left.value[c]!;
+          const rv: number = right.value[c]!;
+          const lr: number = left.rate[c]!;
+          const rr: number = right.rate[c]!;
           if (
-            Math.abs(left.value[c]! - right.value[c]!) > 1e-9 ||
-            Math.abs(left.rate[c]! - right.rate[c]!) > 1e-9
+            Math.abs(lv - rv) > valueTol + 1e-12 * Math.max(Math.abs(lv), Math.abs(rv)) ||
+            Math.abs(lr - rr) > rateTol + 1e-11 * Math.max(Math.abs(lr), Math.abs(rr))
           )
             return false;
         }
+        return true;
+      };
+      if (!checkCurve(entry.place, placeTol, speedTol)) return false;
+      if (!checkCurve(entry.attitude, angleRadTol, spinTol)) return false;
+      for (const coordinate of led) {
+        const curve = entry.coordinates[coordinate] ?? null;
+        if (curve === null) continue;
+        const allowance: number = coordinateTolerance(
+          rig,
+          coordinate,
+          { distance, angle, time },
+        );
+        if (
+          !checkCurve(
+            curve,
+            Math.min(1e-9, allowance * 1e-6),
+            Math.min(1e-9, (allowance / duration) * 1e-6),
+          )
+        )
+          return false;
       }
       return true;
     };
-    const walked: IWalked | string = walkRolling({
+    const sectionShare: number =
+      wholeDuration > 0
+        ? Math.max(1e-6, (interval.end - interval.start) / wholeDuration)
+        : 1;
+    const walked = walkRolling({
       rig,
       look,
       begin: state,
@@ -256,8 +440,29 @@ export function rollBody({
       ready: interval.start <= begin,
       mustSplit: edges,
       isEntrySmooth,
+      turnBudget: {
+        angle: AutoMovieGeometryMath.radians(angle) * sectionShare * share,
+        distance: distance * sectionShare * share,
+      },
+      smooth: {
+        distance: placeTol,
+        angle: angleRadTol,
+        speed: speedTol,
+        spin: spinTol,
+        coordinateDeg: coordDegRateTol,
+      },
     });
     if (typeof walked === "string") return stop(walked);
+    if ("undecided" in walked) {
+      tell(
+        "undecided",
+        walked.residual,
+        "A rolling step within the requested tolerance at binary64 clock precision",
+        walked.undecided,
+        "Increase the tolerance or slow the rolling motion across that interval.",
+      );
+      return { ...NOTHING, answer: answerWith({ corrections: [] }, findings) };
+    }
     if (interval.start > begin)
       for (const [coordinate, lacks] of walked.set) {
         if (Math.abs(lacks) <= angle) continue;
@@ -270,10 +475,10 @@ export function rollBody({
           "State the coordinate before the touch, or let the way begin in the direction that is there.",
         );
       }
-    worked.push({ section, look, walked });
+    worked.push({ interval, section, look, walked });
     state = walked.state;
   }
-  if (worked.length === 0) return { success: true, value: { corrections: [] } };
+  if (worked.length === 0) return NOTHING;
   const corrections: readonly IAutoMovieResolvedPieces[] | string =
     writeRolled({
       staging,
@@ -283,6 +488,7 @@ export function rollBody({
       led,
       movesRoot,
       jumps,
+      tolerance: { distance, angle, time },
       reach: worked.reduce(
         (far, { walked }) => Math.max(far, walked.reach),
         distance,
@@ -290,7 +496,7 @@ export function rollBody({
     });
   return typeof corrections === "string"
     ? stop(corrections)
-    : answerWith({ corrections }, findings);
+    : { answer: answerWith({ corrections }, findings), worked, touches: listTouches(leads) };
 
   /** How fast a coordinate is played at the end of what was walked, in its own unit. */
   function playedRate(coordinate: number, second: number): number {
@@ -401,15 +607,15 @@ export function rollBody({
   /** Leave the root to the statement that takes it over, and give what is missing. */
   function giveBackRoot(
     last: IWorked,
-    look: Look,
     second: number,
   ): string | null {
     const { length, subtract } = AutoMovieGeometryVector3;
-    const plain: Float64Array = withoutRoot();
-    const wanted: IRollLook | string = look(second, "right", plain);
+    // The former support can disappear at release. Only the incoming owner
+    // supplies the world pose on the right.
+    const wanted = poseBody(staging, pieces, body, second, "right", new Map());
     if (typeof wanted === "string") return wanted;
     if (state.subarray(0, 6).some((one: number): boolean => one !== 0)) {
-      state = plain;
+      state = withoutRoot();
       jumps.add(second);
     }
     const one: IAutoMovieRigidTransform = last.walked.stretches
@@ -442,7 +648,7 @@ export function rollBody({
     return plain;
   }
 
-  function stop(missing: string): IAutoMovieStagingResult<Answer, Answer> {
+  function stop(missing: string): IMade {
     tell(
       "missing",
       null,
@@ -450,15 +656,78 @@ export function rollBody({
       missing,
       "Lay the movement of both sides first.",
     );
-    return answerWith({ corrections: [] }, findings);
+    return { ...NOTHING, answer: answerWith({ corrections: [] }, findings) };
   }
+}
+
+/** Join what leads one after another in one relation, since its slip adds up over the whole touch. */
+function listTouches(
+  leads: readonly { readonly lead: IRollingLead; readonly interval: IAutoMovieMotionInterval }[],
+): readonly ITouch[] {
+  const touches: ITouch[] = [];
+  const last = new Map<number, number>();
+  for (const { lead: { roller }, interval } of [...leads].sort((a, b) =>
+    a.interval.start - b.interval.start)) {
+    const { statement } = roller;
+    const at: number | undefined = last.get(statement);
+    if (at !== undefined && touches[at]!.interval.end >= interval.start) {
+      const { start, end } = touches[at]!.interval;
+      touches[at] = {
+        roller,
+        interval: { start, end: Math.max(end, interval.end) },
+      };
+      continue;
+    }
+    last.set(statement, touches.length);
+    touches.push({ roller, interval });
+  }
+  return touches;
 }
 
 type Answer = AutoMovieKinematicsSurfaceRolling.IRolled;
 type Look = ReturnType<typeof prepareRollSection>;
 
+/** What a walk has made of a body. */
+interface IMade {
+  readonly answer: IAutoMovieStagingResult<Answer, Answer>;
+  readonly worked: readonly IWorked[];
+
+  /** The touches whose slip is to be checked, none where the answer is exact or empty. */
+  readonly touches: readonly ITouch[];
+}
+
+/** A body to which rolling adds nothing. */
+const NOTHING: IMade = {
+  answer: { success: true, value: { corrections: [] } },
+  worked: [],
+  touches: [],
+};
+
+/** A relation for as long as both sides touch without a break. */
+interface ITouch {
+  readonly roller: IRoller;
+  readonly interval: IAutoMovieMotionInterval;
+}
+
+/** The slip of a touch, with no bound where none is known. */
+interface ISlip {
+  readonly roller: IRoller;
+  readonly bound: ISlipBound | null;
+}
+
+/** The slips of all touches of a body. */
+interface ICheck {
+  /** Greatest ratio of slip to its limit among exceeded limits, or zero. */
+  readonly most: number;
+
+  /** Whether shorter steps can take some of it away. */
+  readonly finer: boolean;
+  readonly slips: readonly ISlip[];
+}
+
 /** A stretch that is worked out. */
 interface IWorked {
+  readonly interval: IAutoMovieMotionInterval;
   readonly section: IRollSection;
   readonly look: Look;
   readonly walked: IWalked;

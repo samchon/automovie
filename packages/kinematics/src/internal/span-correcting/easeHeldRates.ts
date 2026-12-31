@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
@@ -16,7 +16,10 @@ import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { scalePieces } from "../motion-addition/scalePieces";
+import { listAtoms } from "../staging-reading/listAtoms";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import { easeContactGap } from "./easeContactGap";
 import { fitHeldRates } from "./fitHeldRates";
 
 /**
@@ -29,7 +32,7 @@ export function easeHeldRates(
   below: readonly IAutoMovieResolvedPieces[],
   part: IAutoMovieResolvedPieces,
   knots: readonly ISolvedKnot[],
-  movement?: IMovement,
+  movement?: Pick<IMovement, "corrections" | "raised" | "runs" | "locks">,
 ): IAutoMovieResolvedPieces {
   if (
     knots.length < 3 ||
@@ -46,7 +49,7 @@ export function easeHeldRates(
   );
   const edgeWindows = new Map<number, { readonly start: number; readonly end: number }[]>();
   const addEdgeWindow = (axis: number, start: number, end: number): void => {
-    if (!(start < end)) return;
+    if (start >= end) return;
     let list = edgeWindows.get(axis);
     if (list === undefined) {
       list = [];
@@ -74,15 +77,39 @@ export function easeHeldRates(
       shaped.add(axis);
       continue;
     }
-    if (movement?.locks?.some((lock) => lock.body === body && lock.coordinate === axis && overlaps(lock.interval)) ||
-      movement?.raised.some((one) => one.body === body && one.coordinates[axis] && overlaps(one.interval)) ||
-      movement?.corrections.some((one) => one.body === body && one.coordinates[axis] && overlaps(one.interval)))
-      shaped.add(axis);
+    if (movement?.locks)
+      for (const lock of movement.locks)
+        if (lock.body === body && lock.coordinate === axis && overlaps(lock.interval))
+          addEdgeWindow(axis, lock.interval.start, lock.interval.end);
+    if (movement?.raised)
+      for (const one of movement.raised)
+        if (one.body === body && one.coordinates[axis] && overlaps(one.interval))
+          addEdgeWindow(axis, one.interval.start, one.interval.end);
+    if (movement?.corrections)
+      for (const one of movement.corrections)
+        if (one.body === body && one.coordinates[axis] && overlaps(one.interval))
+          addEdgeWindow(axis, one.interval.start, one.interval.end);
     for (const n of reads.bodies[body]!.coordinates[axis]!) {
       const one = staging.statements[n]!;
       const time = statementInterval(one, schedule);
       if (!time || one.statement.type === "condition") continue;
-      if (one.statement.type === "meeting" || one.statement.type === "relation") {
+      if (
+        one.statement.type === "addition" &&
+        !listAtoms(one).some(
+          (atom) =>
+            atom.path[0] === "on" &&
+            atom.path[2] !== "in" &&
+            atom.type === "coordinate" &&
+            atom.use.body === body &&
+            atom.use.coordinates.includes(axis),
+        )
+      )
+        continue;
+      if (
+        one.statement.type === "meeting" ||
+        one.statement.type === "relation" ||
+        one.statement.type === "base"
+      ) {
         cuts.add(time.start);
         cuts.add(time.end);
         if (one.statement.type === "relation") {
@@ -106,6 +133,15 @@ export function easeHeldRates(
               addEdgeWindow(axis, time.end, Infinity);
           }
         }
+      } else if (
+        one.statement.type === "goal" &&
+        one.statement.aim.type === "frame" &&
+        time.start < time.end
+      ) {
+        cuts.add(time.start);
+        cuts.add(time.end);
+        if (one.statement.approach)
+          addEdgeWindow(axis, -Infinity, time.start);
       } else if (
         overlaps(time) &&
         (time.start !== time.end ||
@@ -195,20 +231,28 @@ export function easeHeldRates(
     if (!answer) return;
     const changes: IAutoMovieStagedCurve[] = [];
     for (
-      const [j, { sum, limits, tolerance, under, curve }] of
+      const [j, { limits, tolerance, under, curve }] of
       tracks.entries()
     ) {
       const coefficients = new Float64Array(4 * (times.length - 1));
       for (let i = 1; i < times.length; ++i)
-        Cubic.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!,
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!,
           0, answer[i - 1]![j]! - rates[i - 1]![j]!, 0, answer[i]![j]! - rates[i]![j]!);
-      const change = addCurves(coverTime(curve, time), {
-        ...sum,
+      // A change of tangent contributes no displacement on either side of the last key.
+      let change = addCurves(coverTime(curve, time), {
+        kind: "scalar",
+        width: 1,
         times,
         coefficients,
       });
       const result = addCurves(under, change);
-      if (countPassed(result, limits, tolerance) !== 0) return;
+      const passed = countPassed(result, limits, tolerance);
+      if (passed !== 0) {
+        if (passed !== 1) return;
+        const finished = easeContactGap(result, limits, tolerance);
+        if (finished === null) return;
+        change = addCurves(finished, scalePieces(under, -1));
+      }
       changes.push(change);
     }
     coordinates ??= [...part.coordinates];

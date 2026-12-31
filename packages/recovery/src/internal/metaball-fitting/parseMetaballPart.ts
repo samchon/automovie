@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMetaball,
 } from "@automovie/interface";
-import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
+import type { IAutoMovieRecoveryMetaball } from "../contracts";
 
 /**
  * Decode one saved part. Its field is read independently of its fit record, so
@@ -11,7 +11,7 @@ import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
 export function parseMetaballPart(
   part: unknown,
   maxIterations: number,
-): Artifact.IPart {
+): IAutoMovieRecoveryMetaball.IPart {
   function record(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
@@ -22,7 +22,7 @@ export function parseMetaballPart(
       typeof value.radius === "number" && value.radius > 0 &&
       typeof value.strength === "number" && value.strength > 0;
   }
-  function reason(value: unknown): value is Artifact.Termination {
+  function reason(value: unknown): value is IAutoMovieRecoveryMetaball.Termination {
     return value === "tolerance" || value === "stagnation" || value === "element-limit" ||
       value === "iteration-limit" || value === "cancelled" || value === "invalid";
   }

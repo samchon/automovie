@@ -4,8 +4,7 @@ import type {
   IAutoMovieWorldRoute,
 } from "@automovie/interface";
 
-import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
-import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { hypotBinary64, writeSineCosine } from "../binary64/binary64Operations";
 import { rotateVector } from "../rotation/quaternion";
 import { prepareSpatialPath } from "../spatial-path/prepareSpatialPath";
 import type { IPopulationCourse } from "./IPopulationCourse";
@@ -25,15 +24,19 @@ export function populationCourse(
   if ("radius" in along) {
     const { radius, from, to } = along;
     const side: number = Math.sign(to - from);
-    const length: number = (radius * Math.abs(to - from) * Math.PI) / 180;
+    const span: number = Math.abs(to - from);
+    const product: number = radius * span * Math.PI;
+    const length: number = product === Infinity ? radius * (span * Math.PI / 180) : product / 180;
+    const trig: Float64Array = new Float64Array(2);
     return {
       length,
       closed: Math.abs(to - from) === 360,
       at: (distance) => {
         const share: number = length === 0 ? 0 : distance / length;
         const angle: number = ((from + (to - from) * share) * Math.PI) / 180;
-        const x: number = sinBinary64(angle);
-        const z: number = cosBinary64(angle);
+        writeSineCosine(angle, trig, 0);
+        const x: number = trig[0]!;
+        const z: number = trig[1]!;
         return {
           position: { x: x * radius, y: 0, z: z * radius },
           direction: { x: z * side, z: -x * side },
@@ -67,7 +70,7 @@ export function populationCourse(
     at: (distance) => {
       const { position, rotation } = path.at(distance);
       const { x, z } = rotateVector(rotation, { x: 0, y: 0, z: 1 });
-      const plan: number = Math.sqrt(x * x + z * z);
+      const plan: number = hypotBinary64(x, z);
       return {
         position,
         direction: plan === 0 ? { x: 0, z: 0 } : { x: x / plan, z: z / plan },

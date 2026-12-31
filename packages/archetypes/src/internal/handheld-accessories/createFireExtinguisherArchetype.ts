@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
+import type { AutoMovieArchetypeFireExtinguisher } from "../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -251,7 +251,7 @@ export function createFireExtinguisherArchetype(
         parent: {
           part: "valve",
           align: { y: "max" as const, z: "max" as const },
-          offset: { x: scaled(0.5 * side, q("barWidth")) },
+          offset: { x: scaled(scaled<never>(0.5, side), q("barWidth")) },
         },
         child: {
           part,

@@ -23,10 +23,8 @@ export function prepareAttentionInspection(
   { entryId, paths, ...asked }: NonNullable<IAutoMovieRenderFilmProduction["inspectionAttention"]>,
   production: IAutoMovieProductionReader,
   frameAt: (second: number) => number,
+  staged: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(entryId),
 ): IReadDiagnostics {
-  const staged: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(
-    entryId,
-  );
   if (!staged.success) {
     const refused: Told = projectInspectionResult(CHECK, staged);
     return () => refused;

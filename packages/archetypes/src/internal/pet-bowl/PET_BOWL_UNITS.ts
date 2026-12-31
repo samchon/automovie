@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import type { AutoMovieArchetypePetBowl } from "../models/props/household/AutoMovieArchetypePetBowl";
 
 /** Units of the pet-bowl, food-scoop and food-bag measurements. */
 export const PET_BOWL_UNITS: Readonly<

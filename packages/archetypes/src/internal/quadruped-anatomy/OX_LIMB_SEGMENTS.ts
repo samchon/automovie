@@ -12,5 +12,5 @@ export const OX_LIMB_SEGMENTS: Readonly<Required<IOxLimbSegments>> = {
   fore: [0.3876, 0.3922, 0.2425],
   hind: [0.4745, 0.4497, 0.2855],
   neck: 0.3692,
-  digit: 0.1 * OX_BODY_MEASURES.withers,
+  digit: { operator: "*", left: 0.1, right: OX_BODY_MEASURES.withers },
 };

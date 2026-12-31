@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 import { dressModel } from "../detail-forms/dressModel";
 import { STORAGE_DRESS } from "./STORAGE_DRESS";
 import { STORAGE_FORMS } from "./STORAGE_FORMS";

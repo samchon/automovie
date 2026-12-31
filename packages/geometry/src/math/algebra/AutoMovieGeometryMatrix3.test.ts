@@ -67,6 +67,19 @@ describe("AutoMovieGeometryMatrix3", (): void => {
     }
   });
 
+  test("retains representable mixed-scale determinants and cancellation signs", () => {
+    for (const s of [1e-200, 1e200, 1e308]) {
+      const det = AutoMovieGeometryMatrix3.determinantOfRows([
+        [1 / s, 0, 0], [0, s, 0], [0, 0, -s],
+      ]);
+      assert.ok(Math.abs(det / s + 1) <= 2 * Number.EPSILON);
+    }
+    const d = 2 ** -27;
+    assert.equal(AutoMovieGeometryMatrix3.determinantOfRows([
+      [1, 0, 0], [0, 1 + d, 1], [0, 1, 1 - d],
+    ]), -d * d);
+  });
+
   test("refuses malformed lengths and overflowing binary64 products, while determinantOfRows propagates IEEE nonfinite", (): void => {
     assert.throws(() => AutoMovieGeometryMatrix3.skew([1, 2]));
     assert.throws(() => AutoMovieGeometryMatrix3.transpose([1, 2, 3]));

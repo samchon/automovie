@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
+import type { AutoMovieArchetypeMagazine } from "../models/weapons/AutoMovieArchetypeMagazine";
 
 /**
  * What a magazine prop measures where its author says nothing, by kind, metres.

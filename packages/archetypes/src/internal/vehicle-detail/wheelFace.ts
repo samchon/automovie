@@ -1,3 +1,4 @@
+import { quotient } from "../authored-measures/quotient";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 
 /**
@@ -6,7 +7,7 @@ import type { IDetailForm } from "../detail-forms/IDetailForm";
  */
 export function wheelFace(spokes: number): IDetailForm.Dress {
   const spoke = (width: number) =>
-    ({ type: "rectangle", half: [0.96, [0, width / spokes]] }) as const;
+    ({ type: "rectangle", half: [0.96, [0, quotient<never>(width, spokes)]] }) as const;
   return {
     type: "finish",
     unit: "y",

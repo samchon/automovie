@@ -1,6 +1,7 @@
 import {
-  AutoMovieGeometryPlanarGeometry as Planar,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryPlanarGeometry,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigSite,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieSurfacePlace,
 } from "@automovie/interface";
 
+import { metresOfShare } from "./metresOfShare";
 import { placeOnBall } from "./placeOnBall";
 import { placeOnBoxFace } from "./placeOnBoxFace";
 import { placeOnLine } from "./placeOnLine";
@@ -20,24 +22,51 @@ import { placeOnRound } from "./placeOnRound";
  * @returns `null` with the fault in the report.
  */
 export function placeOnSurface(
-  layout: Reading.IRigLayout,
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  layout: AutoMovieGeometryRigReadingOperations.IRigLayout,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   site: IAutoMovieRigSite,
-  { along, across = 0 }: IAutoMovieSurfacePlace,
+  stated: IAutoMovieSurfacePlace,
 ): IAutoMovieRigidTransform | null {
   const { surface } = site;
-  if (along === 0 && across === 0) return Reading.IDENTITY;
+  if (stated.along === 0 && (stated.across ?? 0) === 0) return AutoMovieGeometryRigReadingOperations.IDENTITY;
+  let place: IAutoMovieSurfacePlace = stated;
+  const solidSite = surface.type === "solid" && site.on.type === "link"
+    ? { frame: site.on.frame, named: layout.names.solids.get(surface.solid)! }
+    : null;
+  if (stated.unit === "share" && (surface.type === "line" || surface.type === "patch" || solidSite !== null)) {
+    const owned = solidSite && layout.rig.links[solidSite.named.link]!.solids[solidSite.named.index]!;
+    const metres: IAutoMovieSurfacePlace | null = metresOfShare(
+      surface,
+      owned && owned.kind !== "terrain"
+        ? { ...owned, transform: AutoMovieGeometryRigidTransform.prepareRelative(solidSite!.frame)(owned.transform) }
+        : owned,
+      stated,
+    );
+    if (metres === null) {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
+        kind: "unsupported",
+        segments,
+        value: [stated.along, stated.across ?? 0],
+        expected: "A share along a direction in which the surface ends",
+        reason: `The surface of "${site.id}" gives no end that way, so it has no share.`,
+        fix: "State the place in metres.",
+      });
+      return null;
+    }
+    place = metres;
+  }
+  const { along, across = 0 } = place;
   if (surface.type === "line")
     return placeOnLine(report, [...segments, "along"], surface, along);
   if (surface.type === "patch") {
     if (
-      Planar.placeInRing({ x: along, y: across }, surface.outline.map((
+      AutoMovieGeometryPlanarGeometry.placeInRing({ x: along, y: across }, surface.outline.map((
       { x, z },
     ) => ({ x, y: z }))) >= 0
     )
-      return { position: { x: along, y: 0, z: across }, rotation: Reading.IDENTITY.rotation };
-    Reading.addFinding(report, {
+      return { position: { x: along, y: 0, z: across }, rotation: AutoMovieGeometryRigReadingOperations.IDENTITY.rotation };
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments,
       value: [along, across],
@@ -63,7 +92,7 @@ export function placeOnSurface(
     if (solid.kind === "cylinder" || solid.kind === "capsule")
       return placeOnRound(report, segments, site.on.frame, solid, along, across);
   }
-  Reading.addFinding(report, {
+  AutoMovieGeometryRigReadingOperations.addFinding(report, {
     kind: "unsupported",
     segments,
     value: [along, across],

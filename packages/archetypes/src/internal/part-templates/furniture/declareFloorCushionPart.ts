@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFloorCushion as FloorCushion } from "../../../models/furniture/AutoMovieArchetypeFloorCushion";
+import { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -23,16 +23,16 @@ import { seatContact } from "../mechanism/seatContact";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 
-type Dimension = Exclude<FloorCushion.Dimension, "mass" | "seam">;
+type Dimension = Exclude<AutoMovieArchetypeFloorCushion.Dimension, "mass" | "seam">;
 type Size = Readonly<Record<Dimension, PartMeasure>>;
 
 /** Declare a zabuton, a pouf or a slumped bean bag with its back bolster. */
 export function declareFloorCushionPart(
-  params: FloorCushion.IPartParams = {},
+  params: AutoMovieArchetypeFloorCushion.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const {
     kind = "zabuton",
-    slump = FloorCushion.SLUMP,
+    slump = AutoMovieArchetypeFloorCushion.PROFILE,
     sink,
     build: own,
     mass,
@@ -40,8 +40,8 @@ export function declareFloorCushionPart(
     drawings,
     ...stated
   } = params;
-  const build = { ...FloorCushion.BUILD, ...own };
-  const { mass: usual, ...reference } = FloorCushion.REFERENCE[kind];
+  const build = { ...AutoMovieArchetypeFloorCushion.BUILD, ...own };
+  const { mass: usual, ...reference } = AutoMovieArchetypeFloorCushion.REFERENCE[kind];
   const size: Size = sized<Dimension>(reference, stated);
   const members =
     kind === "zabuton"
@@ -128,22 +128,20 @@ function pouf(
 function beanBag(
   size: Size,
   free: number,
-  slump: readonly FloorCushion.ISlump[],
+  { below, seam, above }: AutoMovieArchetypeFloorCushion.IProfile,
   sink: PartMeasure | undefined,
   squeeze: IAutoMovieModelYieldSqueeze | undefined,
 ): Members {
   const { height } = size;
   const radius: PartMeasure = times(0.5, size.diameter);
-  const widest: number = Math.max(...slump.map(({ out }) => out));
-  const belly: number = slump.findIndex(({ out }) => out === widest);
-  const brim: PartMeasure = times(slump.at(-1)!.out, radius);
+  const brim: PartMeasure = times(above.at(-1)!.out, radius);
   const roll: PartMeasure = times(0.5, size.bolsterDepth);
   const axis: PartPoint = [
     0,
     minus(plus(height, times(0.5, size.bolsterHeight)), roll),
     minus(roll, radius),
   ];
-  const bag = (outline: readonly FloorCushion.ISlump[], kg: number): IPartSolid => ({
+  const bag = (outline: readonly AutoMovieArchetypeFloorCushion.ISlump[], kg: number): IPartSolid => ({
     material: "polyester",
     at: [0, 0, 0],
     shape: {
@@ -153,10 +151,10 @@ function beanBag(
     ...heft(kg),
   });
   const soft = { radius: times(0.5, roll) };
-  const handle = carryHandle(size, times(slump[belly]!.up, height), free);
+  const handle = carryHandle(size, times(seam.up, height), free);
   const solids: Readonly<Record<string, IPartSolid>> = {
     crown: {
-      ...bag(slump.slice(belly), 3),
+      ...bag([seam, ...above], 3),
       ...(squeeze === undefined ? {} : { yields: squeeze }),
     },
     bolster: {
@@ -185,7 +183,7 @@ function beanBag(
     ),
   };
   const body: IPartMember = {
-    solids: { belly: bag(slump.slice(0, belly + 1), 3), ...handle.solids },
+    solids: { belly: bag([...below, seam], 3), ...handle.solids },
     sites: { edgeGrip: handle.site },
   };
   return sink === undefined
@@ -210,7 +208,7 @@ function carryHandle(
   const thick: PartMeasure = times(0.5, size.handleThickness);
   const out: PartMeasure = minus(plus(radius, size.handleReach), thick);
   const sewn: PartMeasure = times(0.9, radius);
-  const end: PartMeasure = times(0.5 * free, size.handleSpan);
+  const end: PartMeasure = times(0.5, times(free, size.handleSpan));
   const root: PartMeasure = times(0.5, size.handleSpan);
   const bar = (from: PartPoint, to: PartPoint): IPartSolid =>
     barSolid("polyester", [thick, 0], from, to, heft(0.05));

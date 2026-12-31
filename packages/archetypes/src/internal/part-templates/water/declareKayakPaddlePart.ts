@@ -1,6 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeKayakPaddle as KayakPaddle } from "../../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
+import { KAYAK_PADDLE_PAIRS } from "../../watercraft-geometry/KAYAK_PADDLE_PAIRS";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -22,12 +24,12 @@ import { paddleBlade } from "./paddleBlade";
  * left one.
  */
 export function declareKayakPaddlePart(
-  params: KayakPaddle.IPartParams = {},
+  params: AutoMovieArchetypeKayakPaddle.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { build, drawings, ...stated } = params;
-  const { blade, ferrule } = { ...KayakPaddle.BUILD, ...build };
-  const size = sized<KayakPaddle.Dimension>(
-    { ...KayakPaddle.REFERENCE, ...middled(KayakPaddle.BANDS) },
+  const { blade, ferrule } = { ...AutoMovieArchetypeKayakPaddle.BUILD, ...build };
+  const size = sized<AutoMovieArchetypeKayakPaddle.Dimension>(
+    { ...AutoMovieArchetypeKayakPaddle.REFERENCE, ...middled(AutoMovieArchetypeKayakPaddle.BANDS) },
     stated,
   );
   const { length, shaftDiameter, ferruleLength, featherTurn } = size;
@@ -47,25 +49,25 @@ export function declareKayakPaddlePart(
         [`${name}ShaftGrip`]: gripContact(
           minus(shoulder, sleeve),
           radius,
-          [times(0.5 * way, plus(shoulder, sleeve)), 0, 0],
+          [product(times(0.5, way), plus(shoulder, sleeve)), 0, 0],
           along,
         ),
         [`${name}Grip`]: gripContact(
           size.gripLength,
           radius,
-          [times(0.5 * way, size.gripSpacing), 0, 0],
+          [product(times(0.5, way), size.gripSpacing), 0, 0],
           along,
         ),
         [`${name}Tip`]: padContact(
-          [times(2 * blade.tip.half, size.bladeWidth), size.bladeThickness],
-          [times(0.5 * way, length), 0, 0],
+          [product(times(2, blade.tip.half), size.bladeWidth), size.bladeThickness],
+          [product(times(0.5, way), length), 0, 0],
           facing(way > 0 ? "+x" : "-x"),
         ),
       },
     } satisfies IPartMember;
   };
   const left = side("left", 1);
-  return declareMechanismPart({
+  const paddle = declareMechanismPart({
     members: {
       body: {
         ...left,
@@ -73,7 +75,7 @@ export function declareKayakPaddlePart(
           ...left.solids,
           ferrule: tubeSolid(
             "epoxyGlassFibre",
-            [times(0.5 * ferrule, shaftDiameter), radius],
+            [product(times(0.5, ferrule), shaftDiameter), radius],
             ferruleLength,
             [times(-1, sleeve), 0, 0],
             { ...BY_VOLUME, turn: facing("+x") },
@@ -91,12 +93,9 @@ export function declareKayakPaddlePart(
         },
       },
     },
-    pairs: [
-      ["leftShaftGrip", "rightShaftGrip"],
-      ["leftGrip", "rightGrip"],
-      ["leftTip", "rightTip"],
-    ],
     totalKg: size.mass,
     drawings,
   });
+  // The right grip and blade ride the feather hinge. The left half stays fixed.
+  return { ...paddle, rig: { ...paddle.rig, restPairs: [...KAYAK_PADDLE_PAIRS] } };
 }

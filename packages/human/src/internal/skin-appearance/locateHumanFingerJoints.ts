@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -40,23 +40,23 @@ export function locateHumanFingerJoints(
         return;
       const pad: IAutoMovieVector3 = finger > 0
         ? palm
-        : V.add(palm, V.normalize(V.subtract(places.get(`${side}LittleProximal`)!, second)));
+        : AutoMovieGeometryVector3.add(palm, AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(places.get(`${side}LittleProximal`)!, second)));
       const [near, far]: readonly [IAutoMovieVector3, IAutoMovieVector3] =
-        [V.normalize(V.subtract(second, first)), V.normalize(V.subtract(last, second))];
+        [AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(second, first)), AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(last, second))];
       const lay = (
         place: IHumanFingerJoint["place"],
         at: IAutoMovieVector3,
         way: IAutoMovieVector3,
       ): void => {
-        const along: IAutoMovieVector3 = V.normalize(way);
-        const back: IAutoMovieVector3 = V.normalize(V.subtract(V.scale(along, V.dot(pad, along)), pad));
-        out.push({ side, place, finger, at, along, back, across: V.cross(along, back) });
+        const along: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(way);
+        const back: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.scale(along, AutoMovieGeometryVector3.dot(pad, along)), pad));
+        out.push({ side, place, finger, at, along, back, across: AutoMovieGeometryVector3.cross(along, back) });
       };
       if (finger > 0) {
         lay("knuckle", first, near);
-        lay("root", V.add(first, V.scale(V.subtract(second, first), WEB)), near);
-        lay("middle", second, V.add(near, far));
-      } else lay("root", second, V.add(near, far));
+        lay("root", AutoMovieGeometryVector3.add(first, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(second, first), WEB)), near);
+        lay("middle", second, AutoMovieGeometryVector3.add(near, far));
+      } else lay("root", second, AutoMovieGeometryVector3.add(near, far));
       lay("end", last, far);
     });
   }

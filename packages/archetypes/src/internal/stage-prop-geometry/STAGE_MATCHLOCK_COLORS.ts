@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
+import type { AutoMovieArchetypeStageMatchlock } from "../models/weapons/AutoMovieArchetypeStageMatchlock";
 
 /** Authored colors of a matchlock, which its author may replace. */
 export const STAGE_MATCHLOCK_COLORS: Readonly<

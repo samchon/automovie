@@ -60,7 +60,7 @@ function withProject<T>(
 }
 
 describe("sweepPackage", (): void => {
-  test("deletes nothing when any import is broken even with apply enabled", (): void => {
+  test("deletes nothing when any import is broken in dry and apply mode", (): void => {
     withProject(
       (root: string): void => {
         write(
@@ -88,8 +88,14 @@ describe("sweepPackage", (): void => {
         );
       },
       (project: Project, root: string): void => {
-        const code: number = sweepPackage(project, root, "demo", true);
-        assert.equal(code, 1);
+        const log = vi.mocked(console.log);
+        log.mockClear();
+        assert.equal(sweepPackage(project, root, "demo", false), 1);
+        const dry = log.mock.calls.slice();
+        assert.ok(dry.some(([line]) => line === "broken import: packages/demo/src/index.ts imports ./missing"));
+        log.mockClear();
+        assert.equal(sweepPackage(project, root, "demo", true), 1);
+        assert.deepEqual(log.mock.calls, dry);
         assert.equal(
           fs.existsSync(path.join(root, "packages/demo/src/unreached/orphan.ts")),
           true,
@@ -98,7 +104,7 @@ describe("sweepPackage", (): void => {
     );
   });
 
-  test("deletes unreached files and emptied directories when all imports resolve", (): void => {
+  test("Check complete source discovery before any reachability cleanup", (): void => {
     withProject(
       (root: string): void => {
         write(
@@ -117,8 +123,11 @@ describe("sweepPackage", (): void => {
         write(
           root,
           "packages/demo/src/index.ts",
-          'export { used } from "./used";\n',
+          'import "./register"; export { used } from "./used";\n',
         );
+        write(root, "packages/demo/src/register.ts", "console.log('register');");
+        write(root, "packages/demo/src/executable/load.ts", 'import "../used";');
+        write(root, "packages/demo/scripts/run.ts", "void 0;");
         write(
           root,
           "packages/demo/src/used.ts",
@@ -131,8 +140,17 @@ describe("sweepPackage", (): void => {
         );
       },
       (project: Project, root: string): void => {
+        const log = vi.mocked(console.log);
+        log.mockClear();
+        assert.equal(sweepPackage(project, root, "demo", false), 0);
+        const dry = log.mock.calls.slice();
+        assert.ok(fs.existsSync(path.join(root, "packages/demo/src/unreached/orphan.ts")));
+        log.mockClear();
         const code: number = sweepPackage(project, root, "demo", true);
         assert.equal(code, 0);
+        assert.deepEqual(log.mock.calls, [...dry, ["deleted 1 files"]]);
+        for (const file of ["src/register.ts", "src/executable/load.ts", "scripts/run.ts"])
+          assert.ok(fs.existsSync(path.join(root, "packages/demo", file)), file);
         assert.equal(
           fs.existsSync(path.join(root, "packages/demo/src/used.ts")),
           true,

@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeDesktopKeyboard.ts#AutoMovieArchetypeDesktopKeyboard.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates to `src/internal/templates/desktop-keyboard/device-forms/declareDesktopKeyboardPart.ts#declareDesktopKeyboardPart`, passing `params` (with default `margin` and `blocks`), `MODELS`, and `BUILD`. The public template and its reachable helper closure under `src/internal/templates/desktop-keyboard/` import only `@automovie/interface`, public primitives (`AutoMovieArchetypeMatter`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`), public templates (`AutoMovieArchetypeKeyField`, `AutoMovieArchetypeShell`), and own helpers. `declareDesktopKeyboardPart` resolves the selected model row from `MODELS` via `ownSizes`, lays out key definitions from `params.blocks` via `layKeys`, builds the deck and key banks via `keyboardDeck` and `pressedKeys`/`pressedKeyBank` (using `JSON.stringify` solely as a request-local `Map` key to group equal cap shapes into shared banks, not as a cache or store), and emits the assembly via `declareObjectPart`. All key positions, cap dimensions, strokes, and symbols use `AutoMovieArchetypeMeasure` expressions (`product`, `sum`, `difference`). Geometry, key-bank repetition, mass allocation, per-key slide motion, detail bevels, and findings belong to the compiler, geometry, kinematics, and physics owners without local solving or persistent stores.
+
+- satisfied: true

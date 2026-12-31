@@ -36,9 +36,13 @@ export interface IAutoMovieNumberDrawn {
 
   /**
    * Whether every occurrence of the statement draws anew, or each body once for
-   * the whole staging, as something that belongs to it.
+   * the whole staging, as something that belongs to it, or each pass once.
+   *
+   * With `pass` all that stands in one pass of the innermost cycle around it and
+   * has the same `key` draws the same, such as two moments with one delay. Another
+   * pass and another cycle draw anew. Outside every cycle the staging is one pass.
    */
-  readonly per: "occurrence" | "body";
+  readonly per: "occurrence" | "body" | "pass";
 
   /** Tells several draws apart. Equal keys draw the same. Absent, the field. */
   readonly key?: string;

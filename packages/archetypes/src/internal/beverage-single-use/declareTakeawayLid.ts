@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
+import type { AutoMovieArchetypeBeverageSingleUse } from "../models/props/container/AutoMovieArchetypeBeverageSingleUse";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -97,7 +97,7 @@ export function declareTakeawayLid(props: {
                   circle(
                     0,
                     scaled(
-                      build.strawHole / 2,
+                      scaled<never>(0.5, build.strawHole),
                       quantity<Dimension>("strawDiameter"),
                     ),
                     12,
@@ -148,8 +148,8 @@ export function declareTakeawayLid(props: {
       {
         id: "lip",
         at: { part: "spout", align: { y: "max" } },
-        width: scaled(2 * build.spoutTop, sip),
-        depth: scaled(2 * build.spoutTop, sip),
+        width: scaled(scaled<never>(2, build.spoutTop), sip),
+        depth: scaled(scaled<never>(2, build.spoutTop), sip),
       },
       {
         id: "lidEdge",
@@ -171,8 +171,8 @@ export function declareTakeawayLid(props: {
               terms: {
                 rimDiameter: 0.5,
                 wallThickness: -2,
-                sipDiameter: -build.spoutInset - build.spoutRoot,
-                strawDiameter: -build.strawHole / 2,
+                sipDiameter: scaled<never>(-1, sum<never>(build.spoutInset, build.spoutRoot)),
+                strawDiameter: scaled<never>(-0.5, build.strawHole),
               },
               minimum: 0,
               reason: "The straw's hole lies clear of the spout.",

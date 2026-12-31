@@ -1,6 +1,7 @@
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IPartBounds } from "./IPartBounds";
+import { upperSum } from "./upperSum";
 
 /**
  * Add a bound of both sides of each pair, with the bound of one part worked out once for a span.
@@ -38,25 +39,36 @@ export function preparePartBounds(
   const second: Int32Array = Int32Array.from(pairs, ({ b, common }) =>
     slotOf(b, common),
   );
-  const values: Float64Array = new Float64Array(parts.length);
-  /** The span for which a value was worked out. */
-  const spans: Int32Array = new Int32Array(parts.length);
-  let span: number = 1;
-  const read = (slot: number): number => {
-    if (spans[slot] !== span) {
-      values[slot] = bound(parts[slot]!, commons[slot]!);
-      spans[slot] = span;
-    }
-    return values[slot]!;
-  };
-  return {
-    of: (index) => {
-      const a: number = read(first[index]!);
-      const b: number = read(second[index]!);
-      return a < 0 || b < 0 ? -1 : a + b;
-    },
-    renew: () => {
-      ++span;
-    },
-  };
+  return bind(bound);
+
+  function bind(
+    evalBound: (part: IClearancePart, common: number) => number,
+  ): IPartBounds {
+    const values: Float64Array = new Float64Array(parts.length);
+    /** The span for which a value was worked out. */
+    const spans: Uint32Array = new Uint32Array(parts.length);
+    let span: number = 1;
+    const read = (slot: number): number => {
+      if (spans[slot] !== span) {
+        values[slot] = evalBound(parts[slot]!, commons[slot]!);
+        spans[slot] = span;
+      }
+      return values[slot]!;
+    };
+    return {
+      of: (index) => {
+        const a: number = read(first[index]!);
+        const b: number = read(second[index]!);
+        return a < 0 || b < 0 ? -1 : upperSum(a, b);
+      },
+      renew: () => {
+        // Zero is the unread marker. Retire all tags before reusing one.
+        if (span === 0xffff_ffff) {
+          spans.fill(0);
+          span = 1;
+        } else ++span;
+      },
+      fork: (nextBound) => bind(nextBound),
+    };
+  }
 }

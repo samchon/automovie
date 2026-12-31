@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
+import type { AutoMovieArchetypeBowl } from "../models/props/container/AutoMovieArchetypeBowl";
 import { scaled } from "../authored-measures/scaled";
 import { VESSEL_BUILDS } from "../container-geometry/VESSEL_BUILDS";
 import { VESSEL_MODELS } from "../container-geometry/VESSEL_MODELS";

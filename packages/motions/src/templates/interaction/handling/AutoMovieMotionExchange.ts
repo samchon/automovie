@@ -15,6 +15,9 @@ import { comes } from "../../../internal/statement/comes";
 import { follows } from "../../../internal/statement/follows";
 import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
+import { sharedApproach } from "../../../internal/statement/sharedApproach";
+import { sharedDirections } from "../../../internal/statement/sharedDirections";
+import { sharedFrame } from "../../../internal/statement/sharedFrame";
 import { standing } from "../../../internal/statement/standing";
 import { stated } from "../../../internal/statement/stated";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -195,7 +198,7 @@ export namespace AutoMovieMotionExchange {
        *
        * @minimum 0
        */
-      readonly ramp: number;
+      readonly ramp: IAutoMovieStagingAddition["ramp"];
     }
   }
 
@@ -239,8 +242,17 @@ export namespace AutoMovieMotionExchange {
   export function handshake(props: IHandshake): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { offers, arrives, answer, receives, bearings, balanced, returns },
+      { offers: given, arrives, answer, receives, bearings, balanced, returns },
     ) => {
+      const offers: IHandshake["offers"] = given === null || answer.type === "refuses" || answer.shake === null
+        ? given
+        : {
+            ...given,
+            end: sharedFrame("@Exchange/end", given.end),
+            target: sharedFrame("@Exchange/target", given.target),
+            ...(given.hold === undefined ? {} : { hold: sharedDirections("@Exchange/hold", given.hold) }),
+            ...(given.approach === undefined ? {} : { approach: sharedApproach("@Exchange/approach", given.approach) }),
+          };
       const back = returned(location, at("leaves"), returns, own);
       const shaken = answer.type === "refuses" ? 0 : (answer.shake?.lasts ?? 0);
       const parted = answer.type === "refuses" ? [follows("leaves", at("contact"), answer.dwell)] : [
@@ -255,7 +267,7 @@ export namespace AutoMovieMotionExchange {
             : answer.type === "shakes" && answer.shake !== null
               ? [
                   brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, answer.loads === 0 ? 0 : at("closed")),
-                  brought("offersAfter", location, at("closed"), { ...offers, arrives: at("shaken") }, answer.dwell === 0 ? 0 : at("leaves")),
+                  brought("offersAfter", location, at("closed"), { ...offers, stance: UNSTATED, arrives: at("shaken") }, answer.dwell === 0 ? 0 : at("leaves")),
                 ]
               : [brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, at("leaves"))]),
           ...(answer.type === "refuses" ? [] : [

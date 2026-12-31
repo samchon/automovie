@@ -18,6 +18,7 @@ import { GROOMING_PROP_DRAW_UNITS } from "./GROOMING_PROP_DRAW_UNITS";
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
 import type { GroomingPropDrawModel } from "./GroomingPropDrawModel";
+import { LIPSTICK_CUTS } from "./LIPSTICK_CUTS";
 
 /**
  * The dimensions of a personal-care item.
@@ -164,6 +165,7 @@ export function drawCareItem(
                   }),
             },
             laws: {
+              ...LIPSTICK_CUTS.laws,
               baseLength: scaled(0.35, quantity("caseLength")),
               bore: difference(quantity("caseLength"), quantity("baseLength")),
               length: sum(

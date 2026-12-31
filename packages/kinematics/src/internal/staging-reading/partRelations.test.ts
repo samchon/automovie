@@ -202,6 +202,63 @@ describe("A relation with exclusions", (): void => {
   });
 });
 
+describe("Exclusions that come every pass of a cycle", (): void => {
+  /** Three passes of one second, in which `lift` is 0.25 s and `land` 0.75 s behind the begin. */
+  const STEPS: IAutoMovieStagingCycle = {
+    type: "cycle", id: "steps", from: atMoment("first"), until: { type: "passes", count: 3 }, period: { least: 1, most: 1 },
+    members: [{
+      phase: 0,
+      statements: [
+        { type: "instant", id: "lift", bounds: [{ after: atEdge("steps", "begin"), least: 0.25, most: 0.25 }] },
+        { type: "instant", id: "land", bounds: [{ after: atMoment("lift"), least: 0.5, most: 0.5 }] },
+      ],
+    }],
+  };
+  const every = (from: IAutoMovieInstantReference, to: IAutoMovieInstantReference, more: Partial<Exclusion> = {}): Exclusion =>
+    without(from, to, { every: "steps", ...more });
+  const later = (id: string, passes: number): IAutoMovieInstantReference => ({ type: "instant", id, later: passes });
+  const stands = (except: readonly Exclusion[]): ITimed =>
+    timeStaging(stageBlocks([contact("stands", atMoment("first"), atMoment("last"), { except }), STEPS]));
+
+  test("one stated lift is read as the three that are listed for the passes, also before the cycle is stated", (): void => {
+    const leaves = { over: 0, speed: 0.5 } as const;
+    const lands = { over: 0, speed: 0.25 } as const;
+    const once: ITimed = stands([every(atMoment("lift"), atMoment("land"), { end: leaves, begin: lands })]);
+    const listed: ITimed = stands([0, 1, 2].map((pass) =>
+      without({ type: "instant", id: "lift", pass }, { type: "instant", id: "land", pass }, { end: leaves, begin: lands })));
+    assert.deepEqual(times(once), [[0, 0.25], [0.75, 1.25], [1.75, 2.25], [2.75, 4]]);
+    assert.deepEqual(touchesOf(once), touchesOf(listed));
+    assert.deepEqual(once.staging.statements.map(({ address }) => address), listed.staging.statements.map(({ address }) => address));
+  });
+
+  test("two of one pass take turns with each other from pass to pass", (): void => {
+    // An exclusion that ends before an earlier one is refused, so another order cannot pass.
+    assert.deepEqual(times(stands([
+      every(atMoment("lift"), atMoment("lift", 0.125)),
+      every(atMoment("land"), atMoment("land", 0.125)),
+    ])), [[0, 0.25], [0.375, 0.75], [0.875, 1.25], [1.375, 1.75], [1.875, 2.25], [2.375, 2.75], [2.875, 4]]);
+  });
+
+  test.each<readonly [string, Exclusion, readonly (readonly [number, number])[]]>([
+    ["behind the last pass is the end of the cycle", every(atMoment("land"), later("lift", 1)), [[0, 0.75], [1.25, 1.75], [2.25, 2.75], [3, 4]]],
+    ["before the first pass is its begin", every(later("land", -1), atMoment("lift")), [[0.25, 0.75], [1.25, 1.75], [2.25, 4]]],
+    ["with a number is the same every time", every({ type: "instant", id: "lift", pass: 1 }, { type: "instant", id: "land", pass: 1 }), [[0, 1.25], [1.75, 4]]],
+    ["outside the cycle is the same every time", every(atMoment("first"), atMoment("first", 0.5)), [[0.5, 4]]],
+  ])("a moment %s", (_, exclusion, expected): void => {
+    assert.deepEqual(times(stands([exclusion])), expected);
+  });
+
+  test("a name that leads to no cycle is told at the stated exclusion", (): void => {
+    const [error] = refuseStaged(readStaged(stageBlocks([
+      contact("stands", atMoment("first"), atMoment("last"), {
+        except: [without(atMoment("first"), atMoment("first", 1)), without(atMoment("first"), atMoment("first", 2), { every: "last" })],
+      }),
+    ])));
+    assert.equal(error!.kind, "reference");
+    assert.deepEqual(error!.segments.slice(-3), ["except", 1, "every"]);
+  });
+});
+
 describe("What stands beside the passes of a cycle", (): void => {
   const PHASES: readonly number[] = [0, 0.25, 0.5, 0.75];
   const foot = (id: string, side: "begin" | "end"): IAutoMovieInstantReference => side === "begin" ? atMoment(id) : atEdge("walk", "end");

@@ -24,8 +24,19 @@ import { of } from "./of";
 export function facing(
   at: IAutoMovieVector3,
   out: IAutoMovieVector3,
-  along: IAutoMovieVector3 = perpendicularFrame(normalize(out)).u,
+  along?: IAutoMovieVector3,
 ): IAutoMovieTransform {
+  if (along === undefined) {
+    const normal: IAutoMovieVector3 = normalize({ x: out.x, y: out.y, z: out.z });
+    if (normal.x === 0 && normal.y === 0 && normal.z === 0)
+      throw new Error("Surface frame requires nonzero independent directions.");
+    // Duff's pair already spans the plane perpendicular to the unit normal.
+    const { u, v } = perpendicularFrame(normal);
+    return of(
+      { ...at },
+      quaternionFromBasis(u, normal, { x: -v.x, y: -v.y, z: -v.z }),
+    );
+  }
   const frame: IAutoMovieOrientedPlane = normalizeSurfaceFrame({
     origin: at,
     normal: out,

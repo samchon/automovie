@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
@@ -37,7 +37,7 @@ export function compareSides(
       left.seconds,
     );
     const b: Pick<ISpin, "rotation" | "turning"> = attitudeAt(right, 0);
-    const sign: number = Q.dot(a.rotation, b.rotation) < 0 ? -1 : 1;
+    const sign: number = AutoMovieGeometryQuaternion.dot(a.rotation, b.rotation) < 0 ? -1 : 1;
     const x: number = a.rotation.x - sign * b.rotation.x;
     const y: number = a.rotation.y - sign * b.rotation.y;
     const z: number = a.rotation.z - sign * b.rotation.z;
@@ -45,8 +45,8 @@ export function compareSides(
     return {
       value: 2 * Math.sqrt(x * x + y * y + z * z + w * w),
       valueSpan: SEAM_ROUNDING,
-      rate: V.distance(a.turning, b.turning),
-      rateSpan: SEAM_ROUNDING * Math.max(1, V.length(b.turning)) + (2 * DIVIDED) / span,
+      rate: AutoMovieGeometryVector3.distance(a.turning, b.turning),
+      rateSpan: SEAM_ROUNDING * Math.max(1, AutoMovieGeometryVector3.length(b.turning)) + (2 * DIVIDED) / span,
     };
   }
   let [size, speed, apart, bent]: [number, number, number, number] = [
@@ -58,9 +58,9 @@ export function compareSides(
     const value: number = right.coefficients[next]!;
     const rate: number = right.coefficients[next + 1]!;
     const jump: number = value -
-      Cubic.cubicValue(left.coefficients, last, left.seconds);
+      AutoMovieGeometryCubicPieceOperations.cubicValue(left.coefficients, last, left.seconds);
     const bend: number = rate -
-      Cubic.cubicRate(left.coefficients, last, left.seconds);
+      AutoMovieGeometryCubicPieceOperations.cubicRate(left.coefficients, last, left.seconds);
     size += value * value;
     speed += rate * rate;
     apart += jump * jump;
@@ -89,26 +89,26 @@ function attitudeAt(
 ): Pick<ISpin, "rotation" | "turning"> {
   const read = (offset: number): number => seconds === 0
     ? coefficients[first + offset]!
-    : Cubic.cubicValue(coefficients, first + offset, seconds);
+    : AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, first + offset, seconds);
   const rate = (offset: number): number => seconds === 0
     ? coefficients[first + offset + 1]!
-    : Cubic.cubicRate(coefficients, first + offset, seconds);
-  const p: IAutoMovieQuaternion = Q.create(read(0), read(4), read(8), read(12));
-  const derivative: IAutoMovieQuaternion = Q.create(
+    : AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, first + offset, seconds);
+  const p: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.create(read(0), read(4), read(8), read(12));
+  const derivative: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.create(
     rate(0),
     rate(4),
     rate(8),
     rate(12),
   );
-  const product: IAutoMovieQuaternion = Q.multiply(derivative, {
+  const product: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(derivative, {
     x: -p.x,
     y: -p.y,
     z: -p.z,
     w: p.w,
   });
   return {
-    rotation: Q.normalize(p),
-    turning: V.scale(product, 2 / Q.dot(p, p)),
+    rotation: AutoMovieGeometryQuaternion.normalize(p),
+    turning: AutoMovieGeometryVector3.scale(product, 2 / AutoMovieGeometryQuaternion.dot(p, p)),
   };
 }
 

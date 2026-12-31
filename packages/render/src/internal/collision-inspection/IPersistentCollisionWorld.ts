@@ -3,7 +3,9 @@ import type { AutoMoviePhysicsBoxTree } from "@automovie/physics";
 import type * as THREE from "three";
 
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
 import type { ICollisionPartOwner } from "./ICollisionPartOwner";
+import type { IContactScope } from "./IContactScope";
 import type { IPersistentAssemblyEntry } from "./IPersistentAssemblyEntry";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
@@ -36,4 +38,10 @@ export interface IPersistentCollisionWorld {
   readonly pairCache: Map<string, IPersistentBroadphasePair>;
   readonly dirtyProxies: number[];
   readonly dirtyPairs: Set<IPersistentBroadphasePair>;
+  /** Snapshot lent to every observation until a part changes. */
+  collected?: ICollectedCollisionParts;
+  /** Pairs whose last judgment requires a finding or a coverage row. */
+  readonly reported: Set<IPersistentBroadphasePair>;
+  /** Active joint scopes and tightest whole-part depth at the previous sample. */
+  windows: ReadonlyMap<string, readonly IContactScope[]>;
 }

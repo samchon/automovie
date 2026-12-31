@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { describe, test, vi } from "vitest";
 
 import type { ISurfaceGraphicAnchor } from "./ISurfaceGraphicAnchor";
-import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
+import type { ISurfaceClip } from "./ISurfaceClip";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
@@ -23,13 +23,13 @@ function print(cloth: THREE.Mesh, key?: THREE.Object3D): IPrint {
   const root: THREE.Group = new THREE.Group();
   source.add(cloth, root);
   source.updateMatrixWorld(true);
-  const cells: readonly ISurfaceOutlineCell[] | undefined = readSurfaceRelief(source, root, 1, 0.5);
+  const cells: ISurfaceClip | undefined = readSurfaceRelief(source, root, 1, 0.5);
   assert.ok(cells !== undefined);
   const anchors: ISurfaceGraphicAnchor[] = [];
   const sheet: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
     createSurfaceGraphicQuad(1, 0.5, SURFACE_GRAPHIC_FULL_BOX), cells, anchors,
   );
-  followSurfaceGraphic(root, cells, [{ geometry: sheet, anchors, ...(key === undefined ? {} : { key }) }]);
+  followSurfaceGraphic(root, cells.cells, [{ geometry: sheet, anchors, ...(key === undefined ? {} : { key }) }]);
   source.updateMatrixWorld(true);
   return { source, sheet };
 }
@@ -58,6 +58,26 @@ function assertBent({ sheet }: IPrint, uv: readonly number[]): void {
 }
 
 describe("followSurfaceGraphic", (): void => {
+  test("follows a rigid carrier and a replacement attribute at the same version", (): void => {
+    const { geometry, bent } = cloth();
+    const mesh: THREE.Mesh = new THREE.Mesh(geometry);
+    const made: IPrint = print(mesh);
+    const position: THREE.BufferAttribute = made.sheet.getAttribute("position") as THREE.BufferAttribute;
+    assert.equal(position.version, 0);
+    mesh.position.y = 0.25;
+    made.source.updateMatrixWorld();
+    for (let i: number = 0; i < position.count; ++i)
+      assert.ok(Math.abs(position.getY(i) - 0.25) < 1e-6);
+    assert.equal(position.version, 1);
+    made.source.updateMatrixWorld();
+    assert.equal(position.version, 1);
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(bent, 3));
+    made.source.updateMatrixWorld();
+    for (let i: number = 0; i < position.count; ++i)
+      assert.ok(Math.abs(position.getY(i) - position.getX(i) - 1.25) < 1e-5);
+    assert.equal(position.version, 2);
+  });
+
   test("keeps a print on a cloth that a shape bends, and brings it back", (): void => {
     const { geometry, bent } = cloth();
     geometry.morphAttributes.position = [new THREE.Float32BufferAttribute(bent, 3)];
@@ -114,6 +134,32 @@ describe("followSurfaceGraphic", (): void => {
     const { version } = position;
     made.source.updateMatrixWorld();
     assert.equal(position.version, version);
+  });
+
+  test("writes only the part of a print that a moved corner of the cloth reaches", (): void => {
+    const { geometry } = cloth();
+    const made: IPrint = print(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+    const position: THREE.BufferAttribute = made.sheet.getAttribute("position") as THREE.BufferAttribute;
+    const at = (attribute: THREE.BufferAttribute, x: number, z: number): number[] =>
+      Array.from({ length: attribute.count }, (_, i) => i).filter(
+        (i) => Math.abs(attribute.getX(i) - x) < 1e-6 && Math.abs(attribute.getZ(i) - z) < 1e-6,
+      );
+    const far: number[] = Array.from({ length: position.count }, (_, i) => i)
+      .filter((i) => position.getX(i) > 0.25);
+    const near: number[] = at(position, -0.5, -0.25);
+    assert.ok(far.length > 0 && near.length > 0);
+    // A mark that only a rewrite would take away.
+    for (const i of far) position.setY(i, 7);
+    const drawn: THREE.BufferAttribute = geometry.getAttribute("position") as THREE.BufferAttribute;
+    const [corner] = at(drawn, -0.5, -0.25);
+    drawn.setY(corner!, 0.1);
+    drawn.needsUpdate = true;
+    made.source.updateMatrixWorld();
+    assert.equal(position.version, 1);
+    for (const i of near) assert.ok(Math.abs(position.getY(i) - 0.1) < 1e-6);
+    for (const i of far) assert.equal(position.getY(i), 7);
+    made.source.updateMatrixWorld();
+    assert.equal(position.version, 1);
   });
 
   test("skips CPU vertex reads when pose is unchanged or all sheets are hidden", (): void => {

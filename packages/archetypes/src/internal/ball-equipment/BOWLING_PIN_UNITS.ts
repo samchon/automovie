@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
+import type { AutoMovieArchetypeBowlingPin } from "../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 
 /** Each of a bowling pin's dimensions by its unit. */
 export const BOWLING_PIN_UNITS: Readonly<

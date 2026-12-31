@@ -2,10 +2,11 @@ import {
   AutoMovieGeometryMath,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { HUMAN_EYE_POCKET_FILM as FILM } from "./HUMAN_EYE_POCKET_FILM";
+import { HUMAN_EYE_POCKET_FILM } from "./HUMAN_EYE_POCKET_FILM";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
+import { prepareHumanEyeSection } from "./prepareHumanEyeSection";
 /** Finest cell as a share of globe radius (1.0 mm on a 12 mm globe), bounded so the lid-margin cut follows the globe closely across all eye sizes. */
 const DETAIL_SHARE: number = 1 / 12;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.8, 1.2];
@@ -13,13 +14,9 @@ const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.8, 1.2];
 const LEVELS: readonly number[] = [-60, -30, 0, 20, 32, 42, 51, 60, 69, 79];
 const POINTS: number = 32;
 /** The meridians of each ring. Only their lengths depend on the person. */
-const MERIDIANS = Array.from({ length: POINTS }, (_, i) => {
+const MERIDIANS = Array.from({ length: POINTS }, (_, i): AutoMovieVector2Tuple => {
   const turn: number = 2 * Math.PI * i / POINTS;
-  return {
-    outside: turn < Math.PI,
-    sin: AutoMovieGeometryMath.sin(turn),
-    cos: AutoMovieGeometryMath.cos(turn),
-  };
+  return [AutoMovieGeometryMath.sin(turn), AutoMovieGeometryMath.cos(turn)];
 });
 
 /**
@@ -32,9 +29,11 @@ const MERIDIANS = Array.from({ length: POINTS }, (_, i) => {
 export function drawHumanEyePocket(
   { eye: [left, up, ahead], radius: globe, axial, inner, shell, cornea }: IHumanLidOpening,
 ): AutoMovieGeometryLoftAssembly.ISketch {
-  const radius: number = globe + FILM;
-  const axialRadius: number = axial + FILM;
+  const radius: number = globe + HUMAN_EYE_POCKET_FILM;
+  const axialRadius: number = axial + HUMAN_EYE_POCKET_FILM;
   const outside: number = Math.max(radius, inner(1, "upper")[0]);
+  const section = prepareHumanEyeSection({ shell, cornea }, radius, axialRadius, outside);
+  const equator = MERIDIANS.map(section.outline);
   const detail: number = Math.max(
     DETAIL_BOUNDS[0],
     Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * globe),
@@ -47,13 +46,10 @@ export function drawHumanEyePocket(
       const rise: number = level * Math.PI / 180;
       const cosRise: number = AutoMovieGeometryMath.cos(rise);
       const deep: number = axialRadius * AutoMovieGeometryMath.sin(rise);
-      return MERIDIANS.map((meridian): AutoMovieVector3Tuple => {
-        const x: number = (meridian.outside ? outside : radius) * cosRise * meridian.sin;
-        const y: number = radius * cosRise * meridian.cos;
-        const front: number = shell(radius, x, y);
-        // Clear the sclera and corneal dome without passing the shell of the lids.
-        const cap: number = rise > 0 ? cornea(radius, x, y) : deep;
-        return [left + x, up + y, ahead + Math.min(Math.max(deep, cap), front)];
+      return equator.map(([lateral, vertical]): AutoMovieVector3Tuple => {
+        const x: number = lateral * cosRise;
+        const y: number = vertical * cosRise;
+        return [left + x, up + y, ahead + section.surface(x, y, deep)];
       });
     }),
   };

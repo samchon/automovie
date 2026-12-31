@@ -3,9 +3,9 @@ import { AutoMoviePhysicsImpact } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsLoadReading as Loads } from "../../services/AutoMovieKinematicsLoadReading";
+import { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import type { AutoMovieKinematicsSolveOrder } from "../../services/AutoMovieKinematicsSolveOrder";
-import { AutoMovieKinematicsStagingReporting as Reporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
@@ -13,6 +13,7 @@ import { stagingFinding } from "../finding-placing/stagingFinding";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { playMovement } from "../leg-solving/playMovement";
 import { replayLoads } from "../leg-solving/replayLoads";
 import { massAt } from "../mass-leading/massAt";
 import { beginPose } from "../pose-solve/beginPose";
@@ -21,14 +22,17 @@ import { stateProblem } from "../pose-solve/stateProblem";
 import { tryDirect } from "../pose-solve/tryDirect";
 import { layBase } from "../root-carrying/layBase";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { solveSpan } from "../span-correcting/solveSpan";
 import type { IReplay } from "../span-recalling/IReplay";
 import { repeatSolve } from "../span-recalling/repeatSolve";
 import { DEFAULT_RANKS } from "../staging-reading/DEFAULT_RANKS";
 import { impactBody } from "../strike-resolving/impactBody";
 import { impactsAt } from "../strike-resolving/impactsAt";
 import { strikesAt } from "../strike-resolving/strikesAt";
+import { prepareMovement } from "../target-solving/prepareMovement";
 import { recallPoses } from "../target-solving/recallPoses";
 import { solveSecond } from "../target-solving/solveSecond";
+import { weighRig } from "../target-solving/weighRig";
 import { PERSON_LIFTS_STAGING } from "../test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
@@ -171,7 +175,7 @@ function drive(motor: number, offset: number, react: boolean, end = 1): ITimed {
 type Saved = (IReplay.ISolve<ISolvedKnot> | null)[];
 
 type Scope = Partial<Pick<Parameters<typeof solveSecond>[1],
-  "needed" | "masses" | "rated" | "guess" | "isAnswer" | "open" | "reach" | "repeats"
+  "needed" | "masses" | "rated" | "guess" | "isAnswer" | "open" | "reach" | "repeats" | "stated"
 >>;
 
 function pose(timed: ITimed, previous?: Saved, scope: Scope = {}, together = false) {
@@ -438,10 +442,10 @@ function measureRide(height: number) {
           within: { least: force, most: force }, tolerance: 0.001 } },
     ],
   });
-  const [load] = Loads.prepare(carried).read(1, "left");
+  const [load] = AutoMovieKinematicsLoadReading.prepare(carried).read(1, "left");
   assert.ok(load?.type === "loaded");
   near(load.force.y, force, 1e-9, "accelerating payload");
-  const report = acceptStaged(Reporting.report({
+  const report = acceptStaged(AutoMovieKinematicsStagingReporting.report({
     ...carried, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [],
   }));
   assert.deepEqual(report.statements[carried.numberOf("bears")]!.answers.map(({ outcome }) => outcome.type), ["met"]);
@@ -1088,4 +1092,313 @@ test("equal height solutions keep the incoming fold on each independent hinge", 
       before = answer.saved;
     }
   }
+});
+
+test("real mass edit/undo keeps equal weighRig costs while shifting mass-coupled equilibrium, and real comfort and carried-reach edits shift weighRig through prepareMovement and solveSpan (#8362)", (): void => {
+  // 1. Equal-cost real mass edit + undo through real timeStaging (setTimes -> rigWeights -> weighRig):
+  //    weighRig reads comfort, coordinate shares, and carried reach — NOT mass.
+  const massSlide = (id: string, kg: number): IAutoMovieRig => {
+    const base = slide(id);
+    return {
+      ...base,
+      links: base.links.map((link, index) =>
+        index === 1 ? { ...link, mass: { mass: kg, centre: zero, moments: { x: kg, y: kg, z: kg }, products: zero } } : link,
+      ),
+    };
+  };
+  const makeMassTimed = (rightKg: number): ITimed => timeStaging({
+    ...TRIAL_SETTING,
+    id: "real-mass-edit-undo",
+    end: atMoment("end"),
+    bodies: [
+      placeBody("left", massSlide("left", 1), {}, true),
+      placeBody("right", massSlide("right", rightKg), {}, true),
+      placeBody("away", massSlide("away", 1), {}, true),
+    ],
+    statements: [
+      momentAt("start", 0),
+      momentAt("end", 1),
+      wishFrame({ id: "lift-left", of: onBody("left", "tip"), hold: { y: 0.2 }, rank: 10 }),
+      wishFrame({ id: "lift-right", of: onBody("right", "tip"), hold: { y: 0.2 }, rank: 10 }),
+      wishFrame({ id: "lift-away", of: onBody("away", "tip"), hold: { y: -0.4 }, rank: 10 }),
+    ],
+  });
+  const mass1 = makeMassTimed(1);
+  const mass3 = makeMassTimed(3);
+  assert.ok(mass1.weights !== undefined && mass3.weights !== undefined);
+  // Real mass change leaves weighRig strictly equal (equal-cost control).
+  assert.deepEqual(
+    mass3.weights.get(mass3.staging.bodies[1]!.rig),
+    mass1.weights.get(mass1.staging.bodies[1]!.rig),
+  );
+  assert.deepEqual(
+    weighRig(mass3.staging.bodies[1]!.rig),
+    weighRig(mass1.staging.bodies[1]!.rig),
+  );
+  const massScope: Scope = {
+    masses: [{ bodies: Int32Array.of(0, 1), centre: [null, 0.5, null], edges: [], velocity: null, rank: 1 }],
+  };
+  const massCold1 = pose(mass1, undefined, massScope);
+  const massCold3 = pose(mass3, undefined, massScope);
+  const massWarm3 = pose(mass3, massCold1.saved, massScope);
+  assert.deepEqual(massWarm3.calls, [[0, 1]], "mass edit must re-solve only the coupled pair and skip unrelated away");
+  assert.deepEqual(massWarm3.knot, massCold3.knot);
+  assert.deepEqual(massWarm3.findings, massCold3.findings);
+  assert.notDeepEqual(
+    massWarm3.knot.pose.bodies.slice(0, 2).map((b) => b.values[0]),
+    massCold1.knot.pose.bodies.slice(0, 2).map((b) => b.values[0]),
+  );
+  // Undo back to 1 kg restores exact original cold knot & findings, re-solving only [[0, 1]].
+  const massUndo = pose(mass1, massWarm3.saved, massScope);
+  assert.deepEqual(massUndo.calls, [[0, 1]]);
+  assert.deepEqual(massUndo.knot, massCold1.knot);
+  assert.deepEqual(massUndo.findings, massCold1.findings);
+  assert.deepEqual(pose(mass1, massUndo.saved, massScope).calls, []);
+
+  // 2. Reachable real carried-reach edit + undo (1.0 m -> 2.0 m -> 1.0 m) through setTimes -> rigWeights ->
+  //    weighRig, repeatSolve/recallPoses, prepareMovement, and solveSpan (no synthetic Map replacement).
+  const reachArm = (id: string, reachLen: number): IAutoMovieRig =>
+    drawChain(
+      id,
+      [
+        {
+          length: 0,
+          motion: {
+            type: "axes",
+            axes: [{ id: "slide", motion: "slide", direction: up, range: { least: -2, most: 2 }, rest: 0 }],
+          },
+        },
+        { length: 1 },
+      ],
+      {
+        sites: [
+          {
+            id: "far",
+            surface: { type: "point" },
+            on: {
+              type: "link",
+              id: "link-2",
+              frame: { position: { x: 0, y: reachLen, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
+            },
+          },
+        ],
+      },
+    );
+  const makeReachTimed = (reachLen: number): ITimed => timeStaging({
+    ...TRIAL_SETTING,
+    id: "real-reach-edit-undo",
+    end: atMoment("end"),
+    bodies: [
+      placeBody("arm-1", reachArm("arm-1", reachLen), { values: [{ of: "joint-2", value: 30 }] }, true),
+      placeBody("arm-2", reachArm("arm-2", 1), { values: [{ of: "joint-2", value: 30 }] }, true),
+    ],
+    statements: [
+      momentAt("start", 0),
+      momentAt("end", 1),
+      baseOf("base-1", "arm-1", spanOf(atMoment("start"), atMoment("end")), [
+        { at: atMoment("start"), values: [{ of: "joint-1", value: 0 }, { of: "joint-2", value: 30 }] },
+        { at: atMoment("end"), values: [{ of: "joint-1", value: 0 }, { of: "joint-2", value: 30 }] },
+      ]),
+      baseOf("base-2", "arm-2", spanOf(atMoment("start"), atMoment("end")), [
+        { at: atMoment("start"), values: [{ of: "joint-1", value: 0 }, { of: "joint-2", value: 30 }] },
+        { at: atMoment("end"), values: [{ of: "joint-1", value: 0 }, { of: "joint-2", value: 30 }] },
+      ]),
+      wishFrame({ id: "lift-1", of: onBody("arm-1", "tip"), hold: { y: 1 } }),
+      wishFrame({ id: "lift-2", of: onBody("arm-2", "tip"), hold: { y: 1 } }),
+    ],
+  });
+  const reach1 = makeReachTimed(1);
+  const reach2 = makeReachTimed(2);
+  const wReach1 = reach1.weights!.get(reach1.staging.bodies[0]!.rig)!;
+  const wReach2 = reach2.weights!.get(reach2.staging.bodies[0]!.rig)!;
+  near(wReach1.shift, 1, 1e-12, "unit carried reach gives shift = 1");
+  near(wReach2.shift, 0.25, 1e-12, "doubled carried reach gives shift = 0.25");
+  assert.deepEqual(wReach1.coordinates, Float64Array.of(1, 1));
+  assert.deepEqual(wReach2.coordinates, Float64Array.of(0.25, 1));
+
+  // Component reuse & undo via repeatSolve/recallPoses.
+  const reachCold1 = pose(reach1);
+  const reachCold2 = pose(reach2);
+  const reachWarm2 = pose(reach2, reachCold1.saved);
+  assert.deepEqual(reachWarm2.calls, [[0]], "reach edit must re-solve only edited arm-1");
+  assert.deepEqual(reachWarm2.knot, reachCold2.knot);
+  assert.deepEqual(reachWarm2.findings, reachCold2.findings);
+  assert.ok(
+    reachWarm2.knot.pose.bodies[0]!.values[0]! > reachCold1.knot.pose.bodies[0]!.values[0]! + 1e-3,
+    "cheaper shift weight under larger reach must increase slide share",
+  );
+  assert.deepEqual(reachWarm2.knot.pose.bodies[1]!.values, reachCold1.knot.pose.bodies[1]!.values);
+  const reachUndo = pose(reach1, reachWarm2.saved);
+  assert.deepEqual(reachUndo.calls, [[0]]);
+  assert.deepEqual(reachUndo.knot, reachCold1.knot);
+  assert.deepEqual(reachUndo.findings, reachCold1.findings);
+  assert.deepEqual(pose(reach1, reachUndo.saved).calls, []);
+
+  // Verify the same real reach edit + undo through prepareMovement + solveSecond and through solveSpan.
+  const runViaPrepareAndSpan = (timed: ITimed, stated: () => boolean) => {
+    const below = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+    }));
+    const open = timed.staging.bodies.map((one, body) => ({
+      body, root: !one.fixed, coordinates: Int32Array.from(one.rig.coordinates.keys()),
+    }));
+    const prepared = prepareMovement(timed, below, 1);
+    const viaPrepared = acceptStaged(solveSecond(timed, {
+      ...prepared,
+      unit: "prepared-start",
+      second: 0,
+      pieces: below.pieces,
+      open,
+      stated,
+      solved: [],
+    }));
+    const statementIndices = timed.staging.statements.flatMap(({ statement }, idx) =>
+      statement.type === "goal" || statement.type === "relation" ? [idx] : [],
+    );
+    const spanWork = acceptStaged(solveSpan(timed, below, {
+      span: {
+        interval: { start: 0, end: 1 },
+        violated: { start: 0, end: 0 },
+        violations: new Int32Array(),
+        worst: 0,
+        seconds: Float64Array.of(0),
+        statements: Int32Array.from(statementIndices),
+        unknowns: open,
+      },
+      between: [], knots: [], corrections: [], findings: [], swings: [], halved: [], under: null,
+    }, []));
+    return { preparedPose: viaPrepared.pose, spanPose: spanWork.knots[0]!.pose };
+  };
+  const reachFlow1 = runViaPrepareAndSpan(reach1, () => true);
+  const reachFlow2 = runViaPrepareAndSpan(reach2, () => true);
+  const reachFlowUndo = runViaPrepareAndSpan(makeReachTimed(1), () => true);
+  assert.ok(
+    reachFlow2.preparedPose.bodies[0]!.values[0]! > reachFlow1.preparedPose.bodies[0]!.values[0]! + 1e-3,
+    "prepareMovement must propagate real carried-reach weight shift",
+  );
+  assert.ok(
+    reachFlow2.spanPose.bodies[0]!.values[0]! > reachFlow1.spanPose.bodies[0]!.values[0]! + 1e-3,
+    "solveSpan must propagate real carried-reach weight shift",
+  );
+  assert.deepEqual(reachFlow2.spanPose.bodies[1]!.values, reachFlow1.spanPose.bodies[1]!.values);
+  assert.deepEqual(reachFlowUndo.preparedPose.bodies.map((b) => b.values), reachFlow1.preparedPose.bodies.map((b) => b.values));
+  assert.deepEqual(reachFlowUndo.spanPose.bodies.map((b) => b.values), reachFlow1.spanPose.bodies.map((b) => b.values));
+
+  // 3. Reachable real comfort edit + undo (joint-1 square comfort 1 -> 9 -> 1) on a redundant 2-hinge arm
+  //    through setTimes -> rigWeights -> weighRig, repeatSolve/recallPoses, prepareMovement, and solveSpan.
+  const comfortArm = (id: string, baseComfort: number): IAutoMovieRig =>
+    drawChain(id, [
+      { length: 1, freedom: { comfort: { type: "square", below: baseComfort, above: baseComfort } } },
+      { length: 1, freedom: { comfort: { type: "square", below: 1, above: 1 } } },
+    ]);
+  const makeComfortTimed = (baseComfort: number): ITimed => timeStaging({
+    ...TRIAL_SETTING,
+    id: "real-comfort-edit-undo",
+    end: atMoment("end"),
+    bodies: [
+      placeBody("arm-1", comfortArm("arm-1", baseComfort), {}, true),
+      placeBody("arm-2", comfortArm("arm-2", 1), {}, true),
+    ],
+    statements: [
+      momentAt("start", 0),
+      momentAt("end", 1),
+      wishFrame({ id: "reach-1", of: onBody("arm-1", "tip"), hold: { z: 0.5 } }),
+      wishFrame({ id: "reach-2", of: onBody("arm-2", "tip"), hold: { z: 0.5 } }),
+    ],
+  });
+  const comfort1 = makeComfortTimed(1);
+  const comfort9 = makeComfortTimed(9);
+  near(comfort1.weights!.get(comfort1.staging.bodies[0]!.rig)!.turn, 1, 1e-12, "equal comfort mean = 1");
+  near(comfort9.weights!.get(comfort9.staging.bodies[0]!.rig)!.turn, 5, 1e-12, "raised comfort mean = 5");
+  const unstated: Scope = { stated: () => false };
+  const comfortCold1 = pose(comfort1, undefined, unstated);
+  const comfortCold9 = pose(comfort9, undefined, unstated);
+  const comfortWarm9 = pose(comfort9, comfortCold1.saved, unstated);
+  assert.deepEqual(comfortWarm9.calls, [[0]], "comfort edit must re-solve only edited arm-1");
+  assert.deepEqual(comfortWarm9.knot, comfortCold9.knot);
+  assert.deepEqual(comfortWarm9.findings, comfortCold9.findings);
+  assert.ok(
+    Math.abs(comfortWarm9.knot.pose.bodies[0]!.values[0]!) < Math.abs(comfortCold1.knot.pose.bodies[0]!.values[0]!) - 1,
+    "higher joint-1 comfort cost must reduce joint-1 bend",
+  );
+  assert.ok(
+    Math.abs(comfortWarm9.knot.pose.bodies[0]!.values[1]!) > Math.abs(comfortCold1.knot.pose.bodies[0]!.values[1]!) + 1,
+    "higher joint-1 comfort cost must increase joint-2 bend",
+  );
+  assert.deepEqual(comfortWarm9.knot.pose.bodies[1]!.values, comfortCold1.knot.pose.bodies[1]!.values);
+  const comfortUndo = pose(comfort1, comfortWarm9.saved, unstated);
+  assert.deepEqual(comfortUndo.calls, [[0]]);
+  assert.deepEqual(comfortUndo.knot, comfortCold1.knot);
+  assert.deepEqual(comfortUndo.findings, comfortCold1.findings);
+  assert.deepEqual(pose(comfort1, comfortUndo.saved, unstated).calls, []);
+
+  const comfortFlow1 = runViaPrepareAndSpan(comfort1, () => false);
+  const comfortFlow9 = runViaPrepareAndSpan(comfort9, () => false);
+  const comfortFlowUndo = runViaPrepareAndSpan(makeComfortTimed(1), () => false);
+  assert.ok(
+    Math.abs(comfortFlow9.preparedPose.bodies[0]!.values[0]!) < Math.abs(comfortFlow1.preparedPose.bodies[0]!.values[0]!) - 1,
+    "prepareMovement must propagate real comfort cost shift",
+  );
+  assert.deepEqual(comfortFlowUndo.preparedPose.bodies.map((b) => b.values), comfortFlow1.preparedPose.bodies.map((b) => b.values));
+
+  // Through solveSpan (which solves stated departures against weighRig.turn when no target hands off habits),
+  // couple two 1-hinge arms via a relative goal beside an independent third arm so raising arm-1's comfort
+  // (1 -> 9 -> 1) shifts weighRig(arm-1).turn relative to arm-2 (1:1 -> 9:1 -> 1:1) and shifts the solved split.
+  const singleComfortArm = (id: string, comfortCost: number): IAutoMovieRig =>
+    drawChain(id, [
+      { length: 1, freedom: { comfort: { type: "square", below: comfortCost, above: comfortCost } } },
+    ]);
+  const makeCoupledComfortTimed = (arm1Comfort: number): ITimed => timeStaging({
+    ...TRIAL_SETTING,
+    id: "real-comfort-span-edit-undo",
+    end: atMoment("end"),
+    bodies: [
+      placeBody("arm-1", singleComfortArm("arm-1", arm1Comfort), {}, true),
+      placeBody("arm-2", singleComfortArm("arm-2", 1), {}, true),
+      placeBody("arm-3", singleComfortArm("arm-3", 1), {}, true),
+    ],
+    statements: [
+      momentAt("start", 0),
+      momentAt("end", 1),
+      {
+        type: "relation",
+        id: "apart",
+        during: spanOf(atMoment("start"), atMoment("end")),
+        meet: "frames",
+        a: onBody("arm-1", "tip"),
+        b: onBody("arm-2", "tip"),
+        hold: {
+          x: { type: "open" },
+          y: { type: "open" },
+          z: { type: "held", value: 0.5 },
+          turnX: { type: "open" },
+          turnY: { type: "open" },
+          turnZ: { type: "open" },
+        },
+      },
+      wishFrame({ id: "aside", of: onBody("arm-3", "tip"), hold: { z: 0.25 } }),
+    ],
+  });
+  const coupled1 = makeCoupledComfortTimed(1);
+  const coupled9 = makeCoupledComfortTimed(9);
+  near(coupled1.weights!.get(coupled1.staging.bodies[0]!.rig)!.turn, 1, 1e-12, "coupled arm-1 turn weight = 1");
+  near(coupled9.weights!.get(coupled9.staging.bodies[0]!.rig)!.turn, 9, 1e-12, "coupled arm-1 turn weight = 9");
+  const coupledFlow1 = runViaPrepareAndSpan(coupled1, () => true);
+  const coupledFlow9 = runViaPrepareAndSpan(coupled9, () => true);
+  const coupledFlowUndo = runViaPrepareAndSpan(makeCoupledComfortTimed(1), () => true);
+  assert.ok(
+    Math.abs(coupledFlow9.preparedPose.bodies[0]!.values[0]!) < Math.abs(coupledFlow1.preparedPose.bodies[0]!.values[0]!) - 5,
+    "prepareMovement must shift coupled arm-1 turn share under real comfort edit",
+  );
+  assert.ok(
+    Math.abs(coupledFlow9.spanPose.bodies[0]!.values[0]!) < Math.abs(coupledFlow1.spanPose.bodies[0]!.values[0]!) - 5,
+    "solveSpan must propagate real comfort cost shift through weighRig.turn",
+  );
+  assert.ok(
+    Math.abs(coupledFlow9.spanPose.bodies[1]!.values[0]!) > Math.abs(coupledFlow1.spanPose.bodies[1]!.values[0]!) + 5,
+    "solveSpan must shift opposing coupled arm-2 share when arm-1 comfort rises",
+  );
+  assert.deepEqual(coupledFlow9.spanPose.bodies[2]!.values, coupledFlow1.spanPose.bodies[2]!.values);
+  assert.deepEqual(coupledFlowUndo.preparedPose.bodies.map((b) => b.values), coupledFlow1.preparedPose.bodies.map((b) => b.values));
+  assert.deepEqual(coupledFlowUndo.spanPose.bodies.map((b) => b.values), coupledFlow1.spanPose.bodies.map((b) => b.values));
 });

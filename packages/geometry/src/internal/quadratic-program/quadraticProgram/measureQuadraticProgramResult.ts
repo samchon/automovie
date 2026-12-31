@@ -34,9 +34,10 @@ export function measureQuadraticProgramResult(
     const weights: readonly number[] = row.weights;
     const dualValue: number = dual[i]!;
     const dualSmall: boolean = Math.abs(dualValue) <= SAFE_OPERAND_BOUND;
-    const splitDual: number = SPLIT_FACTOR * dualValue;
-    const dualHigh: number = splitDual - (splitDual - dualValue);
-    const dualLow: number = dualValue - dualHigh;
+    // Large duals use the scaled product below. Splitting them here can overflow.
+    const splitDual: number = dualSmall ? SPLIT_FACTOR * dualValue : 0;
+    const dualHigh: number = dualSmall ? splitDual - (splitDual - dualValue) : 0;
+    const dualLow: number = dualSmall ? dualValue - dualHigh : 0;
     let valHigh: number = 0;
     let valLow: number = 0;
     for (let j: number = 0; j < indices.length; j++) {

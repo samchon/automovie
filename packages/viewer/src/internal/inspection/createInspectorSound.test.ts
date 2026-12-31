@@ -1,4 +1,15 @@
 import assert from "node:assert/strict";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieFilmSound,
+  IAutoMovieProductionReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieSequence,
+  IAutoMovieSequenceShot,
+  IAutoMovieShot,
+  IAutoMovieStaging,
+} from "@automovie/interface";
+import { AutoMovieRenderAudio } from "@automovie/render";
 import { afterEach, describe, test, vi } from "vitest";
 
 import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
@@ -285,7 +296,9 @@ describe("createInspectorSound", (): void => {
     assert.equal(result.sampleRate, 48_000);
     assert.equal(result.channels, 2);
     assert.equal(result.pcm.length, 48_000 * 0.25 * 2);
-    assert.equal(result.notice, null);
+    // An empty soundtrack emits the loudness-gate warning, now preserved on notice.
+    assert.equal(typeof result.notice, "string");
+    assert.ok(result.notice!.includes("loudness gate"));
 
     let decodes: number = 0;
     const { device, sound, states } = mount(() => Promise.resolve(result));
@@ -327,5 +340,367 @@ describe("createInspectorSound", (): void => {
     assert.equal(typeof missing.notice, "string");
     assert.ok(missing.notice!.includes("missing.wav"));
     assert.ok(missing.pcm instanceof Float32Array);
+
+    // Authentic typed base PCM + finding from real mixFilmPcm (no casts or partial mocks).
+    const baseMixed = await AutoMovieRenderAudio.mixFilmPcm({
+      sound: { lines: [], cues: [], speakers: [] },
+      frameRate: { numerator: 24, denominator: 1 },
+      totalFrames: 6,
+      read: () => Promise.reject(new Error("unused")),
+    });
+    assert.ok(baseMixed.success && baseMixed.warnings && baseMixed.warnings.length > 0);
+    const sampleFinding = baseMixed.warnings[0]!;
+
+    // Clean mix (no errors, no warnings) yields null notice.
+    const clean = await mixInspectorSound({
+      instance: { fps: 24, durationSeconds: 0.25 },
+      mix: async () => ({
+        success: true,
+        value: baseMixed.value,
+      }),
+    });
+    assert.strictEqual(clean.pcm, baseMixed.value.pcm);
+    assert.equal(clean.notice, null);
+
+    // Warning-only mix preserves PCM and reports each warning reason once.
+    const warnOnly = await mixInspectorSound({
+      instance: { fps: 24, durationSeconds: 0.25 },
+      mix: async () => ({
+        success: true,
+        value: baseMixed.value,
+        warnings: [
+          { ...sampleFinding, reason: "clipped loud cue" },
+          { ...sampleFinding, reason: "clipped loud cue" },
+        ],
+      }),
+    });
+    assert.strictEqual(warnOnly.pcm, baseMixed.value.pcm);
+    assert.equal(warnOnly.notice, "clipped loud cue");
+
+    // Usable-error mix preserves PCM, deduplicates exact (severity, path, reason)
+    // duplicates, and keeps distinct path or severity observations sharing the same reason text.
+    const errAndWarn = await mixInspectorSound({
+      instance: { fps: 24, durationSeconds: 0.25 },
+      mix: async () => ({
+        success: false,
+        value: baseMixed.value,
+        errors: [
+          { ...sampleFinding, severity: "error", path: "sound.lines[0]", reason: "missing dialogue file" },
+          { ...sampleFinding, severity: "error", path: "sound.lines[0]", reason: "missing dialogue file" },
+          { ...sampleFinding, severity: "error", path: "sound.lines[1]", reason: "missing dialogue file" },
+        ],
+        warnings: [
+          { ...sampleFinding, severity: "warning", path: "sound.cues[0]", reason: "gain clamped" },
+          { ...sampleFinding, severity: "warning", path: "sound.lines[0]", reason: "missing dialogue file" },
+        ],
+      }),
+    });
+    assert.strictEqual(errAndWarn.pcm, baseMixed.value.pcm);
+    assert.equal(
+      errAndWarn.notice,
+      "missing dialogue file\nmissing dialogue file\ngain clamped\nmissing dialogue file",
+    );
+  });
+
+  test("mixInspectorSound forwards live production reader for #8847 spatial cues across cuts, missing sources, edit/restore and preserves the no-source fast path", async (): Promise<void> => {
+    const REST_ROTATION: IAutoMovieRigidTransform["rotation"] = {
+      x: 0,
+      y: 0,
+      z: 0,
+      w: 1,
+    };
+    function compileTwoShot(
+      shotAX: number,
+      shotBX: number,
+    ): IAutoMovieProductionReader {
+      function makeStaging(id: string, x: number): IAutoMovieStaging {
+        return {
+          type: "staging",
+          id,
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          gravity: { x: 0, y: -9.80665, z: 0 },
+          clearance: null,
+          end: { type: "instant", id: "stop" },
+          bodies: [
+            {
+              id: "ball",
+              fixed: true,
+              start: {
+                in: { type: "world" },
+                place: { position: { x, y: 0, z: 0 }, rotation: REST_ROTATION },
+              },
+              rig: {
+                type: "rig",
+                id: "sphere",
+                links: [{ id: "ball", mass: null, solids: [] }],
+              },
+            },
+          ],
+          statements: [
+            { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+          ],
+        };
+      }
+      function makePlay(id: string, x: number): IAutoMovieSequenceShot {
+        const shot: IAutoMovieShot = {
+          type: "shot",
+          id,
+          name: null,
+          scene: {
+            type: "scene",
+            id: `scene-${id}`,
+            name: null,
+            staging: makeStaging(`stage-${id}`, x),
+            environment: null,
+          },
+          source: {
+            start: { type: "second", seconds: 0 },
+            end: { type: "second", seconds: 2 },
+          },
+          subjects: [],
+          placement: {
+            type: "fixed",
+            frame: { position: { x: 0, y: 0, z: 4 }, rotation: REST_ROTATION },
+          },
+          solve: { type: "track" },
+          lens: {
+            focalLength: 50,
+            sensorWidth: 36,
+            sensorHeight: 24,
+            shiftX: 0,
+            shiftY: 0,
+            near: 0.1,
+            far: 100,
+          },
+          focus: { type: "distance", metres: 4 },
+          exposure: {
+            aperture: 4,
+            shutter: 1 / 48,
+            iso: 100,
+            circleOfConfusion: 0.03,
+          },
+          clearance: { type: "refuse", radius: 0.1 },
+          lightSet: null,
+        };
+        return {
+          type: "play",
+          id: `play-${id}`,
+          shot,
+          playbackRate: 1,
+          trim: { type: "seconds", start: 0, duration: 0.5 },
+          transition: null,
+        };
+      }
+      const sequence: IAutoMovieSequence = {
+        type: "sequence",
+        id: "spatial-cut",
+        name: null,
+        rate: { numerator: 24, denominator: 1 },
+        entries: [makePlay("shot:a", shotAX), makePlay("shot:b", shotBX)],
+      };
+      const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+      try {
+        const compiled = compiler.film.prepare(sequence);
+        if (!compiled.success)
+          throw new Error(JSON.stringify(compiled.errors));
+        return compiled.value;
+      } finally {
+        compiler.close();
+      }
+    }
+
+    function channelEnergy(
+      pcm: Float32Array,
+      startFrame: number,
+      endFrame: number,
+    ): [number, number] {
+      let left: number = 0;
+      let right: number = 0;
+      for (let frame: number = startFrame; frame < endFrame; ++frame) {
+        const l: number = pcm[frame * 2]!;
+        const r: number = pcm[frame * 2 + 1]!;
+        left += l * l;
+        right += r * r;
+      }
+      return [left, right];
+    }
+
+    const pulse: Float32Array = Float32Array.from(
+      { length: 48_000 },
+      (_: unknown, i: number): number => (i % 48 < 24 ? 0.1 : -0.1),
+    );
+    const wavBytes: Uint8Array = AutoMovieRenderAudio.encodeWavPcm16(
+      pulse,
+      pulse,
+      48_000,
+    );
+    const read = async (): Promise<Uint8Array> => wavBytes;
+
+    const spatialSound: IAutoMovieFilmSound = {
+      lines: [],
+      speakers: [],
+      cues: [
+        {
+          id: "bell",
+          asset: "bell.wav",
+          sourceDurationFrames: 24,
+          sourceOffsetFrame: 0,
+          startFrame: 0,
+          durationFrames: 24,
+          gain: 1,
+          fadeInFrames: 0,
+          fadeOutFrames: 0,
+          bus: "effects",
+          source: { type: "body", path: ["ball"], referenceMeters: 1 },
+        },
+      ],
+    };
+
+    const liveProduction: IAutoMovieProductionReader = compileTwoShot(-3, 3);
+    const editedProduction: IAutoMovieProductionReader = compileTwoShot(3, 3);
+
+    // 1. Live production forwarding pans left in shot A (x=-3) and jumps right across the cut in shot B (x=+3).
+    const withProduction = await mixInspectorSound({
+      instance: {
+        fps: 24,
+        durationSeconds: 1,
+        production: liveProduction,
+        sound: spatialSound,
+      },
+      read,
+    });
+    assert.equal(withProduction.channels, 2);
+    const [leftA, rightA] = channelEnergy(withProduction.pcm, 4_000, 20_000);
+    const [leftB, rightB] = channelEnergy(withProduction.pcm, 28_000, 44_000);
+    assert.ok(leftA > rightA * 1.5, `shot A expected left > right (${leftA} vs ${rightA})`);
+    assert.ok(rightB > leftB * 1.5, `shot B expected right > left (${rightB} vs ${leftB})`);
+
+    // Direct parity with AutoMovieRenderAudio.mixFilmPcm({ ..., production }).
+    const direct = await AutoMovieRenderAudio.mixFilmPcm({
+      sound: spatialSound,
+      frameRate: { numerator: 24, denominator: 1 },
+      totalFrames: 24,
+      read,
+      production: liveProduction,
+    });
+    assert.equal(direct.success, true);
+    assert.deepEqual(withProduction.pcm, direct.value.pcm);
+
+    // Control without production: unplaced cue stays centered (would fail if forwarding were omitted).
+    const withoutProduction = await mixInspectorSound({
+      instance: {
+        fps: 24,
+        durationSeconds: 1,
+        sound: spatialSound,
+      },
+      read,
+    });
+    const [unplacedLA, unplacedRA] = channelEnergy(withoutProduction.pcm, 4_000, 20_000);
+    assert.ok(Math.abs(unplacedLA - unplacedRA) < 1e-4);
+
+    // 2. Edit and restore: moving shot A's ball to +3 pans shot A right; restoring returns bit-identical PCM.
+    const edited = await mixInspectorSound({
+      instance: {
+        fps: 24,
+        durationSeconds: 1,
+        production: editedProduction,
+        sound: spatialSound,
+      },
+      read,
+    });
+    const [editedLA, editedRA] = channelEnergy(edited.pcm, 4_000, 20_000);
+    assert.ok(editedRA > editedLA * 1.5);
+    const restored = await mixInspectorSound({
+      instance: {
+        fps: 24,
+        durationSeconds: 1,
+        production: liveProduction,
+        sound: spatialSound,
+      },
+      read,
+    });
+    assert.deepEqual(restored.pcm, withProduction.pcm);
+
+    // 3. Missing source preserves usable PCM alongside a notice naming the absent source.
+    const missingSource = await mixInspectorSound({
+      instance: {
+        fps: 24,
+        durationSeconds: 1,
+        production: liveProduction,
+        sound: {
+          lines: [],
+          speakers: [],
+          cues: [
+            {
+              ...spatialSound.cues[0]!,
+              source: { type: "body", path: ["absent-body"], referenceMeters: 1 },
+            },
+          ],
+        },
+      },
+      read,
+    });
+    assert.ok(missingSource.pcm instanceof Float32Array);
+    assert.equal(typeof missingSource.notice, "string");
+    assert.ok(missingSource.notice!.includes("absent-body"));
+
+    // 4. No-source fast path: explicit place or absent source performs zero production reads.
+    let productionReads: number = 0;
+    const watchedProduction: IAutoMovieProductionReader = new Proxy(
+      liveProduction,
+      {
+        get(target, key, receiver) {
+          ++productionReads;
+          return Reflect.get(target, key, receiver);
+        },
+      },
+    );
+    const explicitPlaceSound: IAutoMovieFilmSound = {
+      lines: [],
+      speakers: [],
+      cues: [
+        {
+          ...spatialSound.cues[0]!,
+          place: {
+            keys: [{ frame: 0, position: { x: 0, y: 0, z: -2 } }],
+            referenceMeters: 1,
+          },
+        },
+      ],
+    };
+    const fastPath = await mixInspectorSound({
+      instance: {
+        fps: 24,
+        durationSeconds: 1,
+        production: watchedProduction,
+        sound: explicitPlaceSound,
+      },
+      read,
+    });
+    assert.equal(productionReads, 0);
+    assert.equal(fastPath.channels, 2);
+
+    // 5. Live createInspectorSound playback consumes the forwarded spatial mix with zero decodeAudioData calls.
+    let decodes: number = 0;
+    const { device, sound: player, states } = mount(() =>
+      mixInspectorSound({
+        instance: {
+          fps: 24,
+          durationSeconds: 1,
+          production: liveProduction,
+          sound: spatialSound,
+        },
+        read,
+      }),
+    );
+    device.decodeAudioData = async (): Promise<AudioBuffer> => {
+      ++decodes;
+      return AudioRecording.buffer(1);
+    };
+    player.turn(true);
+    await settle();
+    assert.equal(decodes, 0);
+    assert.equal(states.at(-1)?.status, "on");
+    player.dispose();
   });
 });

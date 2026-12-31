@@ -1,4 +1,4 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -57,7 +57,7 @@ test.each(["averageWoman", "averageMan"] as const)("gives the %s a neck base as 
   const breadth: number = 2 * Math.max(...Array.from({ length: 61 }, (_, i) => at(side, 3 * i - 90)[0]));
   const [back, notch]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [at(place("cervicale"), -90), at(place("suprasternale"), 90)];
   const own: number | null = AutoMovieGeometryIllinois.root(
-    (across) => roundOf(across, V.norm(V.sub(notch, back))) - body.neckBaseCircumference, 0, body.neckBaseCircumference / 2, 0.01, 40);
+    (across) => roundOf(across, AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(notch, back))) - body.neckBaseCircumference, 0, body.neckBaseCircumference / 2, 0.01, 40);
   assert.ok(own !== null);
   // The average person is the mean of a population, which a survey knows to two standard errors.
   const end = (side: ISurvey["bound"], errors: -2 | 2): number[] => SURVEYS[name].flatMap(({ people, breadth: [mean, deviation], girth, bound }) =>

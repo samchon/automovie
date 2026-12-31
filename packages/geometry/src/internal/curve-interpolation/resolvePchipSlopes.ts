@@ -1,43 +1,48 @@
 import { resolvePchipEndSlope } from "./resolvePchipEndSlope";
+import { resolvePchipInteriorSlope } from "./resolvePchipInteriorSlope";
 
 /**
  * Resolve Fritsch–Butland slopes from corresponding positive finite interval
  * widths and finite secants. The result has one more entry than the interval
  * arrays.
  *
- * @reference Fritsch & Butland (1984), "A Method for Constructing Local
- *   Monotone Piecewise Cubic Interpolants", SIAM J. Sci. Stat. Comput.
- *   5(2):300-304
+ * @param h The interval widths.
+ * @param m The interval secants.
+ * @param output Array that receives the slopes. A fresh one by default.
+ * @param start Slope that replaces the end rule at the first station.
+ * @param end Slope that replaces the end rule at the last station.
+ * @returns The slope at each station.
  */
 export function resolvePchipSlopes(
   h: readonly number[],
   m: readonly number[],
+  output?: number[],
+  start?: number,
+  end?: number,
 ): number[] {
-  if (
-    h.length === 0 ||
-    h.length !== m.length ||
-    h.some((width: number): boolean => width <= 0)
-  )
+  const count: number = h.length;
+  if (!count || count !== m.length)
     throw new Error("Positive widths and matching secants required");
-  if (h.length === 1) return [m[0]!, m[0]!];
-  const d: number[] = new Array<number>(h.length + 1).fill(0);
-  for (let i: number = 1; i < h.length; i++) {
-    if (
-      m[i - 1] === 0 ||
-      m[i] === 0 ||
-      Math.sign(m[i - 1]!) !== Math.sign(m[i]!)
-    )
-      continue;
-    const w1: number = 2 * h[i]! + h[i - 1]!;
-    const w2: number = h[i]! + 2 * h[i - 1]!;
-    d[i] = (w1 + w2) / (w1 / m[i - 1]! + w2 / m[i]!);
+  let previous: number = h[0]!;
+  if (previous <= 0) throw new Error("Positive widths and matching secants required");
+  let left: number = m[0]!;
+  const d: number[] = output ?? new Array<number>(count + 1);
+  if (count === 1) {
+    d[0] = start ?? left;
+    d[1] = end ?? left;
+    return d;
   }
-  d[0] = resolvePchipEndSlope(h[0]!, h[1]!, m[0]!, m[1]!);
-  d[d.length - 1] = resolvePchipEndSlope(
-    h.at(-1)!,
-    h.at(-2)!,
-    m.at(-1)!,
-    m.at(-2)!,
-  );
+  // Read each width and secant once and carry it to the next station.
+  for (let i: number = 1; i < count; ++i) {
+    const width: number = h[i]!;
+    if (width <= 0) throw new Error("Positive widths and matching secants required");
+    const right: number = m[i]!;
+    if (i === 1) d[0] = start ?? resolvePchipEndSlope(previous, width, left, right);
+    d[i] = resolvePchipInteriorSlope(previous, width, left, right);
+    if (i === count - 1)
+      d[count] = end ?? resolvePchipEndSlope(width, previous, right, left);
+    previous = width;
+    left = right;
+  }
   return d;
 }

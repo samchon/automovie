@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { FRICTION_EDGES } from "./FRICTION_EDGES";
@@ -36,15 +36,15 @@ export function stateContactRows(
 ): void {
   if (!normal) return;
   const width: number = scalar ? 1 : 3;
-  function along(column: number, way: Vector): void {
-    if (scalar) term(column, V.dot(way, normal!));
+  function along(column: number, way: IAutoMovieVector3): void {
+    if (scalar) term(column, AutoMovieGeometryVector3.dot(way, normal!));
     else {
       term(column, way.x);
       term(column + 1, way.y);
       term(column + 2, way.z);
     }
   }
-  function total(way: Vector, lower: number, upper: number): void {
+  function total(way: IAutoMovieVector3, lower: number, upper: number): void {
     for (let i: number = 0; i < count; ++i) along(first + width * i, way);
     finish(lower, upper, unit);
   }
@@ -63,18 +63,18 @@ export function stateContactRows(
     for (let i: number = 0; i < count; ++i) term(parts + i, 1);
     finish(-Infinity, 1, 1);
   }
-  const down: Vector = V.scale(normal, -1);
+  const down: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(normal, -1);
   const inside: number = (friction ?? 0) * INSET;
   const frame: ILevelFrame | null =
     scalar || slides || friction === Infinity
       ? null
       : prepareLevelFrame(normal);
-  const facets: readonly Vector[] = frame && friction
+  const facets: readonly IAutoMovieVector3[] = frame && friction
     ? EDGES.map(({ x, z }) => frame.leave({ x, y: -inside, z }))
     : [];
   for (let corner: number = 0; corner < count; ++corner) {
     const column: number = first + width * corner;
-    function bind(way: Vector, factor: number): void {
+    function bind(way: IAutoMovieVector3, factor: number): void {
       along(column, way);
       if (parts !== null) term(parts + corner, -factor * held);
       finish(-Infinity, parts !== null ? 0 : factor * held, unit);
@@ -83,8 +83,8 @@ export function stateContactRows(
     if (scalar) continue;
     if (slides) {
       const { against, friction: moved } = slides;
-      const way: Vector = V.addScaled(against, normal, -moved);
-      along(column, V.cross(normal, against));
+      const way: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(against, normal, -moved);
+      along(column, AutoMovieGeometryVector3.cross(normal, against));
       finish(0, 0, unit);
       along(column, way);
       finish(0, held ? Infinity : 0, unit);
@@ -103,11 +103,11 @@ export function stateContactRows(
 }
 
 /** Directions of the inscribed regular friction polygon in its tangent plane. */
-const INSET: number = Math3.cos(Math.PI / FRICTION_EDGES);
-const EDGES: readonly Vector[] = Array.from(
+const INSET: number = AutoMovieGeometryMath.cos(Math.PI / FRICTION_EDGES);
+const EDGES: readonly IAutoMovieVector3[] = Array.from(
   { length: FRICTION_EDGES },
-  (_, edge): Vector => {
+  (_, edge): IAutoMovieVector3 => {
     const angle: number = (Math.PI * (2 * edge + 1)) / FRICTION_EDGES;
-    return { x: Math3.cos(angle), y: 0, z: Math3.sin(angle) };
+    return { x: AutoMovieGeometryMath.cos(angle), y: 0, z: AutoMovieGeometryMath.sin(angle) };
   },
 );

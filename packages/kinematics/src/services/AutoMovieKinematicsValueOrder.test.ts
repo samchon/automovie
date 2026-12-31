@@ -210,5 +210,11 @@ describe("Order of kept values", (): void => {
     const [first, second] = ["one", "two"].map((name) => steps.findIndex(({ keeps }) => keeps.includes(name)));
     assert.ok(first !== undefined && second !== undefined && first >= 0 && first < second);
     assert.ok(steps[first]?.counts.includes("two") === false && steps[second]?.counts.includes("one"));
+
+    // Edit and restore parity on cyclic conflicts.
+    const restored = order(declared);
+    assert.deepEqual(restored, answer);
+    const acyclic = acceptStaged(order(PERSON_LIFTS_STAGING));
+    assert.deepEqual(acceptStaged(order(PERSON_LIFTS_STAGING)), acyclic);
   });
 });

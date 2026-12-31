@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   AutoMovieVector3Tuple,
@@ -56,24 +56,24 @@ export function registerHumanSkinFrames(
       point(`${side}Hand`),
     ];
     // From the little finger's knuckle to the index finger's, turned to the right on both sides.
-    const radial: AutoMovieVector3Tuple = V.scale(
-      V.sub(point(`${side}IndexProximal`), point(`${side}LittleProximal`)),
+    const radial: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.sub(point(`${side}IndexProximal`), point(`${side}LittleProximal`)),
       sign,
     );
     result.set("eye", parallel(point(`${side}Eye`)));
     result.set("clavicle", parallel(point(`${side}Shoulder`)));
     result.set(
       "humerus",
-      ahead(shoulder, V.sub(shoulder, elbow), V.sub(wrist, elbow)),
+      ahead(shoulder, AutoMovieGeometrySolidVector.sub(shoulder, elbow), AutoMovieGeometrySolidVector.sub(wrist, elbow)),
     );
     result.set(
       "forearm",
-      humanSegmentFrameFromYZ(elbow, V.sub(elbow, wrist), radial),
+      humanSegmentFrameFromYZ(elbow, AutoMovieGeometrySolidVector.sub(elbow, wrist), radial),
     );
     const palm: IAutoMovieHumanSegmentFrame =
       humanSegmentFrameFromYZ(
         wrist,
-        V.sub(wrist, point(`${side}MiddleProximal`)),
+        AutoMovieGeometrySolidVector.sub(wrist, point(`${side}MiddleProximal`)),
         radial,
       );
     result.set("hand", palm);
@@ -98,7 +98,7 @@ export function registerHumanSkinFrames(
         const joint = `${side}${digit}${segment}` as const;
         const frame: IAutoMovieHumanSegmentFrame = humanSegmentFrameFromYZ(
           point(joint),
-          V.sub(point(joint), end(joint)),
+          AutoMovieGeometrySolidVector.sub(point(joint), end(joint)),
           hint,
         );
         result.set(`${role}.${key}`, frame);
@@ -106,12 +106,12 @@ export function registerHumanSkinFrames(
       }
     }
     // The thumb's first palmar axis points toward the ulnar side.
-    let hint: AutoMovieVector3Tuple = V.scale(palm.axes[2], -sign);
+    let hint: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(palm.axes[2], -sign);
     for (const segment of ["Metacarpal", "Proximal", "Distal"] as const) {
       const joint = `${side}Thumb${segment}` as const;
       const frame: IAutoMovieHumanSegmentFrame = ahead(
         point(joint),
-        V.sub(point(joint), end(joint)),
+        AutoMovieGeometrySolidVector.sub(point(joint), end(joint)),
         hint,
       );
       result.set(`thumb.${segment.toLowerCase()}`, frame);
@@ -126,18 +126,18 @@ export function registerHumanSkinFrames(
     const floor: IAutoMovieHumanSegmentFrame = ahead(
       ankle,
       [0, 1, 0],
-      V.sub(point(`${side}Toe2Proximal`), ankle),
+      AutoMovieGeometrySolidVector.sub(point(`${side}Toe2Proximal`), ankle),
     );
     // The standing femur faces forward.
-    result.set("femur", ahead(hip, V.sub(hip, knee), [1, 0, 0]));
+    result.set("femur", ahead(hip, AutoMovieGeometrySolidVector.sub(hip, knee), [1, 0, 0]));
     const [forward, outward] = malleoli[side];
-    const shin: AutoMovieVector3Tuple = V.sub(knee, ankle);
+    const shin: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(knee, ankle);
     result.set(
       "tibia",
       humanSegmentFrameFromYZ(
         knee,
         shin,
-        V.combine([
+        AutoMovieGeometrySolidVector.combine([
           [sign * forward, floor.axes[0]],
           [outward, floor.axes[2]],
         ]),
@@ -182,5 +182,5 @@ function parallel(origin: AutoMovieVector3Tuple): IAutoMovieHumanSegmentFrame {
 function ahead(
   origin: AutoMovieVector3Tuple, y: AutoMovieVector3Tuple, x: AutoMovieVector3Tuple,
 ): IAutoMovieHumanSegmentFrame {
-  return humanSegmentFrameFromYZ(origin, y, V.cross(x, y));
+  return humanSegmentFrameFromYZ(origin, y, AutoMovieGeometrySolidVector.cross(x, y));
 }

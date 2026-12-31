@@ -8,7 +8,7 @@ import { acceptedProperty } from "../internal/test/acceptedProperty";
 
 const vertical = { x: 0, y: -1, z: 0 };
 
-function refused(result: IAutoMovieStagingResult<number>, ...values: (number | null)[]): void {
+function refused(result: IAutoMovieStagingResult<unknown>,...values: (number | null)[]): void {
   assert.equal(result.success, false);
   assert.equal(result.value, null);
   assert.deepEqual(
@@ -18,6 +18,45 @@ function refused(result: IAutoMovieStagingResult<number>, ...values: (number | n
 }
 
 describe("Cord catenary curvature bounds, bending length, and chord deviation", (): void => {
+  test("restores span, division, density and each material result after edits", () => {
+    const cord = AutoMoviePhysicsCordMechanics;
+    function check<T extends object, R>(calculate: (props: T) => R, input: T, change: Partial<T>): void {
+      const saved = structuredClone(input);
+      const first = calculate(input);
+      Object.assign(input, change);
+      const edited = calculate(input);
+      assert.notDeepEqual(edited, first);
+      assert.deepEqual(edited, calculate(structuredClone(input)));
+      Object.assign(input, saved);
+      assert.deepEqual(calculate(input), calculate(structuredClone(saved)));
+      assert.deepEqual(calculate(input), first);
+    }
+    check(cord.fitLength, { length: 5, before: 1, after: 1, apart: 2, stretchable: false }, { apart: 4 });
+    check(cord.density, { mass: 2, spread: 1, length: 3 }, { spread: 4 });
+    check(cord.divide, { type: "open", lengths: [1, 2], limit: 1, bending: 1 }, { lengths: [3, 2] });
+    check(cord.catenaryCurvature, {
+      from: { x: 0, y: 0, z: 0 }, to: { x: 1, y: 0, z: 0 }, length: 2,
+    }, { length: 0.5 });
+    const bending = { bend: 8, density: 1, gravity: 1 };
+    check(cord.bendingLength, bending, { density: 8 });
+    check(cord.pieceLengthForBending, { ...bending, whole: 4 }, { density: -1, whole: -2 });
+    check(cord.chordError, { curvature: 1, piece: 1 }, { curvature: 0 });
+    check(cord.pieceLengthForDeviation, { curvature: 1, deviation: 0.1 }, { deviation: 0.2 });
+    const section = { width: 2, thickness: 1 };
+    check(cord.equivalentCircularRadius, section, { thickness: 4 });
+    check(cord.bendingFromMoments, { bend: 2, ratio: 4 }, { ratio: 0 });
+    check(cord.inPlaneBendingRigidity, { ...section, bend: 2 }, { width: -1, thickness: -2 });
+  });
+
+  test("rejects an empty path or a nonpositive division length", () => {
+    const divide = AutoMoviePhysicsCordMechanics.divide;
+    for (const limit of [0, -1])
+      refused(divide({ type: "open", lengths: [1], bending: 1, limit }), limit);
+    refused(divide({ type: "closed", lengths: [], bending: 1, limit: 1 }), 0);
+    assert.deepEqual(divide({ type: "closed", lengths: [1, 2], bending: 1, limit: 1 }),
+      { success: true, value: { counts: [2, 2], points: 4 } });
+  });
+
   test("keeps directions, slack and material scales when intermediate values lose range", (): void => {
     const span = { from: { x: 0, y: 0, z: 0 }, to: { x: 1, y: 0, z: 0 }, length: 2 };
     const bound = (g: number): number => acceptedProperty(
@@ -27,9 +66,13 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
     const wide = acceptedProperty(AutoMoviePhysicsCordMechanics.catenaryCurvature({
       ...span, to: { ...span.to, x: 1e-50 }, length: 1e300, gravity: vertical,
     }));
-    // At this scale the fourth-order term alone determines the series bound.
+    // A level catenary satisfies sinh(u) = r u with r = length / span = 1e350 and has the curvature
+    // 2 u / span at its vertex. The excess is ln(sinh(u) / (r u)), where sinh(u) = exp(u) / 2 here.
+    // It is negative for any curvature below the true one. The root lies between ln r and 2 ln r,
+    // so u = ln(2 r (2 ln r)) is an upper bound whose excess ln(2 ln r / u) stays below ln 2.
     const u = wide * 1e-50 / 2;
-    assert.ok(nclose((u * u * 1e-175) * (u * u * 1e-175), 120, 1e-10));
+    const excess = u - Math.log(2 * u) - 350 * Math.LN10;
+    assert.ok(excess >= 0 && excess <= Math.LN2, `excess ${excess} at u = ${u}`);
     refused(AutoMoviePhysicsCordMechanics.catenaryCurvature({
       ...span, to: { ...span.to, x: Number.MIN_VALUE }, gravity: vertical,
     }), null);
@@ -45,6 +88,13 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
       bend: 1e-320, width: 1e300, thickness: 1e-10,
     }));
     assert.ok(nclose(hard / 1e300, (1e-320 * 1e300) * 1e20, 1e-12));
+    const tinyRatio = acceptedProperty(AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
+      bend: 1e300, width: 1e-100, thickness: 1e100,
+    }));
+    assert.ok(nclose(tinyRatio, 1e-100, 1e-12));
+    refused(AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
+      bend: 1e300, width: 1e-200, thickness: 1e200,
+    }), null);
     refused(AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
       bend: 1e-200, width: 1e-100, thickness: 1,
     }), null);
@@ -242,10 +292,12 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
       })),
       Infinity,
     );
-    assert.equal(
-      acceptedProperty(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature: 0, deviation: Infinity })),
-      Infinity,
-    );
+    for (const curvature of [0, 2, Infinity])
+      assert.equal(
+        acceptedProperty(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature, deviation: Infinity })),
+        Infinity,
+      );
+    refused(AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature: -1, deviation: Infinity }), -1);
   });
 
   test("computes Euler-Bernoulli elastogravitational length and rescales consistently by units", (): void => {

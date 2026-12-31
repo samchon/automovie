@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
+import type { AutoMovieArchetypeBalanceBeam } from "../models/gym/AutoMovieArchetypeBalanceBeam";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { withReference } from "../authored-measures/withReference";
 import { BALANCE_BEAM_BANDS } from "./BALANCE_BEAM_BANDS";

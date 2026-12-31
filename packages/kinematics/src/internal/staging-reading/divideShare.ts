@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedCoordinateUse,
@@ -18,8 +18,8 @@ import type { IDivided } from "./IDivided";
  * @returns `null` with the fault in the report.
  */
 export function divideShare(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   rig: IAutoMovieResolvedRig,
   { coordinates: numbers, shares }: IAutoMovieResolvedCoordinateUse,
   value: number,
@@ -41,7 +41,7 @@ export function divideShare(
     shares === null &&
     numbers.some((one): boolean => coordinateFreedomOf(rig, one)?.comfort !== undefined)
   ) {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "unsupported",
       segments,
       value,
@@ -75,7 +75,7 @@ export function divideShare(
   }
 
   function refuseRange(minimum: number, maximum: number): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "range",
       segments,
       value,

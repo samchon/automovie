@@ -35,6 +35,8 @@ export function readPose(props: {
   readonly passes: Pick<IPasses, "sweepTree">;
   readonly staging: IAutoMovieResolvedStaging;
   readonly pieces: readonly IAutoMovieResolvedPieces[];
+  /** Prepared lookup for repeated sided reads of these same pieces. */
+  readonly framePieces?: ReturnType<typeof findPieces.prepare>["at"];
   readonly bodies: Iterable<number>;
   /**
    * The links of each body whose places are asked. The joints that move none of them stay at `still`.
@@ -50,20 +52,26 @@ export function readPose(props: {
     asked.set(body, links && new Set(links));
   }
   const named: readonly number[] = [...asked.keys()];
+  const framePieces = props.framePieces ?? (named.length > 1 ? findPieces.prepare(props.pieces).at : undefined);
   /** The curves of a body with the link that holds it, or `null` where no place of it is known. */
   const entries: Map<number, IEntry | null> = new Map();
+  const carrying = new Map<number, Set<number>>();
   // What bears a body is asked behind it, so the walk also comes to the bearers.
   for (const body of asked.keys()) {
     const entry: IEntry | null = findEntry(body);
     entries.set(body, entry);
     if (entry === null || entry.holder.body === -1) continue;
     const { holder } = entry;
+    const loads = carrying.get(holder.body);
+    if (loads) loads.add(holder.link);
+    else carrying.set(holder.body, new Set([holder.link]));
     const links: Set<number> | null | undefined = asked.get(holder.body);
     if (links === undefined) asked.set(holder.body, new Set([holder.link]));
     else links?.add(holder.link);
   }
 
   const found: Map<number, IAutoMovieResolvedPose.IBody | null> = new Map();
+  const bearers = new Map<number, ReturnType<IPasses["sweepTree"]>>();
   const read = (
     body: number,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> => {
@@ -82,11 +90,15 @@ export function readPose(props: {
         link.body,
       );
       if (!carrier.success || carrier.value === null) return carrier;
-      const swept: ReturnType<IPasses["sweepTree"]> = props.passes.sweepTree({
-        rig: props.staging.bodies[link.body]!.rig,
-        pose: carrier.value,
-        want: { links: Int32Array.of(link.link), velocities: true },
-      });
+      let swept = bearers.get(link.body);
+      if (!swept) {
+        swept = props.passes.sweepTree({
+          rig: props.staging.bodies[link.body]!.rig,
+          pose: carrier.value,
+          want: { links: Int32Array.from(carrying.get(link.body)!), velocities: true },
+        });
+        bearers.set(link.body, swept);
+      }
       if (!swept.success) return swept;
       holder = {
         at: frameOfLink(swept.value.frames, link.link),
@@ -130,19 +142,16 @@ export function readPose(props: {
   return { success: true, value: { bodies } };
 
   function findEntry(body: number): IEntry | null {
-    const pieces: IAutoMovieResolvedPieces | null = findPieces(
-      props.pieces,
-      body,
-      props.second,
-      props.side,
-    );
-    if (pieces === null || pieces.place === null || pieces.attitude === null)
-      return null;
-    const holder: IEntry["holder"] | null = pieces.holder === -1
+    const pieces = framePieces
+      ? framePieces(body, props.second, props.side)
+      : findPieces(props.pieces, body, props.second, props.side);
+    if (pieces === null) return null;
+    const { place, attitude, holder: relation } = pieces;
+    if (place === null || attitude === null) return null;
+    const holder: IEntry["holder"] | null = relation === -1
       ? { body: -1, link: -1 }
-      : holderLink(props.staging, body, pieces.holder);
-    return holder &&
-      { pieces, place: pieces.place, attitude: pieces.attitude, holder };
+      : holderLink(props.staging, body, relation);
+    return holder && { pieces, place, attitude, holder };
   }
 }
 

@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIceSkate } from "../../models/sport/equipment/AutoMovieArchetypeIceSkate";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeIceSkate } from "../models/sport/equipment/AutoMovieArchetypeIceSkate";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -51,36 +51,36 @@ export function declareIceSkatePart(
   const colors = { ...SPORT_COLORS.iceSkate, ...input.colors };
 
   // Shallow circular sagitta: half-chord squared over twice radius.
-  const grind: Measure = M.over(M.times(thickness, thickness), M.times(8, hollow));
-  const rise: Measure = M.over(M.times(blade, blade), M.times(8, rocker));
-  const edgeY = (st: number): Measure => M.times(st * st, rise);
-  const alongZ = (st: number): Measure => M.times(0.5 * st, blade);
-  const halfT = (sign: 1 | -1): Measure => M.times(0.5 * sign, thickness);
+  const grind: Measure = MEASURE.times(thickness, MEASURE.over(thickness, MEASURE.times(8, hollow)));
+  const rise: Measure = MEASURE.times(blade, MEASURE.over(blade, MEASURE.times(8, rocker)));
+  const edgeY = (st: number): Measure => MEASURE.times(MEASURE.times(st, st), rise);
+  const alongZ = (st: number): Measure => MEASURE.times(MEASURE.times(0.5, st), blade);
+  const halfT = (sign: 1 | -1): Measure => MEASURE.times(MEASURE.times(0.5, sign), thickness);
 
-  const ankle: Measure = M.times(0.5, cuffWidth);
-  const back: Measure = M.times(-0.5, foot);
+  const ankle: Measure = MEASURE.times(0.5, cuffWidth);
+  const back: Measure = MEASURE.times(-0.5, foot);
   const heelArc = {
-    center: { x: 0, y: M.plus(back, ankle) },
+    center: { x: 0, y: MEASURE.plus(back, ankle) },
     radii: { x: ankle, y: ankle },
     from: 180,
     to: 360,
   };
   const toeArc = {
-    center: { x: 0, y: M.less(M.times(0.5, foot), toe) },
-    radii: { x: M.times(0.5, width), y: toe },
+    center: { x: 0, y: MEASURE.less(MEASURE.times(0.5, foot), toe) },
+    radii: { x: MEASURE.times(0.5, width), y: toe },
     from: 0,
     to: 180,
   };
   const shinArc = {
-    center: { x: 0, y: M.plus(back, M.less(cuffLength, ankle)) },
+    center: { x: 0, y: MEASURE.plus(back, MEASURE.less(cuffLength, ankle)) },
     radii: { x: ankle, y: ankle },
     from: 0,
     to: 180,
   };
 
-  const bootBottom: Measure = M.plus(steel, holder);
-  const bootTop: Measure = M.plus(bootBottom, sole);
-  const quarterTop: Measure = M.plus(bootTop, quarter);
+  const bootBottom: Measure = MEASURE.plus(steel, holder);
+  const bootTop: Measure = MEASURE.plus(bootBottom, sole);
+  const quarterTop: Measure = MEASURE.plus(bootTop, quarter);
 
   return declareStandingBodies({
     base: "skate",
@@ -95,7 +95,7 @@ export function declareIceSkatePart(
               type: "loft",
               outer: STATIONS.map((st): Section => {
                 const z: Measure = alongZ(st);
-                const y: Measure = M.plus(edgeY(st), grind);
+                const y: Measure = MEASURE.plus(edgeY(st), grind);
                 return [
                   { x: halfT(-1), y, z },
                   { x: halfT(1), y, z },
@@ -113,7 +113,7 @@ export function declareIceSkatePart(
               type: "loft",
               outer: STATIONS.map((st): Section => {
                 const z: Measure = alongZ(st);
-                const y: Measure = M.plus(edgeY(st), grind);
+                const y: Measure = MEASURE.plus(edgeY(st), grind);
                 return [
                   { x: halfT(1), y: edgeY(st), z },
                   { x: halfT(1), y, z },
@@ -130,7 +130,7 @@ export function declareIceSkatePart(
               type: "loft",
               outer: STATIONS.map((st): Section => {
                 const z: Measure = alongZ(st);
-                const y: Measure = M.plus(edgeY(st), grind);
+                const y: Measure = MEASURE.plus(edgeY(st), grind);
                 return [
                   { x: halfT(-1), y: edgeY(st), z },
                   { x: halfT(-1), y, z },
@@ -144,7 +144,7 @@ export function declareIceSkatePart(
             color: colors.holders,
             weight: { type: "allocated" },
             shape: { type: "box", width: holderWidth, height: holder, depth: holderLength },
-            at: [0, M.plus(steel, M.times(0.5, holder)), M.times(0.5, holderSpacing)],
+            at: [0, MEASURE.plus(steel, MEASURE.times(0.5, holder)), MEASURE.times(0.5, holderSpacing)],
             drawing: dressOf(SPORT_DRESSES.iceSkate, "holder-front"),
           },
           holderRear: {
@@ -152,7 +152,7 @@ export function declareIceSkatePart(
             color: colors.holders,
             weight: { type: "allocated" },
             shape: { type: "box", width: holderWidth, height: holder, depth: holderLength },
-            at: [0, M.plus(steel, M.times(0.5, holder)), M.times(-0.5, holderSpacing)],
+            at: [0, MEASURE.plus(steel, MEASURE.times(0.5, holder)), MEASURE.times(-0.5, holderSpacing)],
             drawing: dressOf(SPORT_DRESSES.iceSkate, "holder-rear"),
           },
           boot: {
@@ -160,7 +160,7 @@ export function declareIceSkatePart(
             color: colors.boot,
             weight: { type: "allocated" },
             shape: { type: "extrusion", outer: [heelArc, toeArc], depth: sole },
-            at: [0, M.plus(bootBottom, M.times(0.5, sole)), 0],
+            at: [0, MEASURE.plus(bootBottom, MEASURE.times(0.5, sole)), 0],
             turn: PART_FRAMES.Y_TO_POS_Z,
             drawing: dressOf(SPORT_DRESSES.iceSkate, "boot"),
           },
@@ -174,7 +174,7 @@ export function declareIceSkatePart(
               wall: { thickness: wall },
               depth: quarter,
             },
-            at: [0, M.plus(bootTop, M.times(0.5, quarter)), 0],
+            at: [0, MEASURE.plus(bootTop, MEASURE.times(0.5, quarter)), 0],
             turn: PART_FRAMES.Y_TO_POS_Z,
           },
           toeCap: {
@@ -182,13 +182,13 @@ export function declareIceSkatePart(
             color: colors.toeCap,
             weight: { type: "allocated" },
             shape: { type: "extrusion", outer: [toeArc], depth: wall },
-            at: [0, M.plus(quarterTop, M.times(0.5, wall)), 0],
+            at: [0, MEASURE.plus(quarterTop, MEASURE.times(0.5, wall)), 0],
             turn: PART_FRAMES.Y_TO_POS_Z,
           },
         },
         sites: {
           boot: {
-            at: [0, bootTop, M.times(-0.25, foot)],
+            at: [0, bootTop, MEASURE.times(-0.25, foot)],
             surface: { type: "point" },
           },
           blade: {
@@ -217,7 +217,7 @@ export function declareIceSkatePart(
               wall: { thickness: wall },
               depth: collar,
             },
-            at: [0, M.plus(quarterTop, M.times(0.5, collar)), 0],
+            at: [0, MEASURE.plus(quarterTop, MEASURE.times(0.5, collar)), 0],
             turn: PART_FRAMES.Y_TO_POS_Z,
           },
         },
@@ -228,7 +228,7 @@ export function declareIceSkatePart(
         type: "hinge",
         parent: "skate",
         child: "ankleShell",
-        at: [0, quarterTop, M.plus(back, cuffLength)],
+        at: [0, quarterTop, MEASURE.plus(back, cuffLength)],
         turn: PART_FRAMES.Y_TO_POS_X,
         range: [0, flex],
       },

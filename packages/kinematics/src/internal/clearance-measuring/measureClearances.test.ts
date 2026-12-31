@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { createContext } from "../motion-measuring/createContext";
 import { viewPieces } from "../motion-measuring/viewPieces";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import { impactsAt } from "../strike-resolving/impactsAt";
 import { strikesAt } from "../strike-resolving/strikesAt";
 import { acceptStaged } from "../test/acceptStaged";
@@ -200,4 +201,81 @@ test("the meeting index and every pair agree on ordered laws, carried links and 
       assert.deepEqual(expected.map(({ law }) => law.type), [interval.start === 0 ? "solid" : "clear"]);
     }
   }
+});
+
+test("measureClearances forwards proof errors and undecided warnings while keeping valid pair witnesses", (): void => {
+  const { staging, schedule, motion } = playStated({
+    end: 1,
+    bodies: [
+      { id: "a", rig: rigOf("a", 0, 0.1), place: [0, 0, 0] },
+      { id: "b", rig: rigOf("b", 0, -0.1), place: [0.15, 0, 0] },
+      { id: "c", rig: rigOf("c", 0, -0.1), place: [0.25, 0, 0] },
+    ],
+    statements: [
+      { type: "meeting", id: "ab", during: spanOf(atMoment("start")), a: { bodies: ["a"] }, b: { bodies: ["b"] }, law: { type: "clear", margin: 0.05 } },
+      { type: "meeting", id: "ac", during: spanOf(atMoment("start")), a: { bodies: ["a"] }, b: { bodies: ["c"] }, law: { type: "clear", margin: 0.05 } },
+    ],
+  });
+  const pieces = viewPieces(staging, motion);
+  const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+  const ground = prepareMovementGround({ staging, schedule, prepared });
+  const runWith = (mode: "warning" | "error") => {
+    const shapes: typeof ground.pairs.shapes = {
+      ...ground.pairs.shapes,
+      proveOver: (bodies) => {
+        const real = ground.pairs.shapes.proveOver(bodies);
+        return (asked) => {
+          const base = real(asked);
+          if (mode === "warning") {
+            return {
+              success: true,
+              value: base.value,
+              warnings: [stagedFinding("AutoMoviePhysicsClearanceProof.prove", {
+                kind: "undecided",
+                severity: "warning",
+                segments: ["pairs", 0],
+                value: 0,
+                expected: "Exact proof",
+                reason: "Pair 0 inexact refinement warning.",
+                fix: "Check budget.",
+              })],
+            };
+          }
+          return {
+            success: false,
+            value: base.value.map((one, i) =>
+              i === 1 ? { ...one, type: "untested" as const, least: -Infinity, reason: "Pair 1 unreadable.", spans: [] } : one),
+            errors: [stagedFinding("AutoMoviePhysicsClearanceProof.prove", {
+              kind: "range",
+              segments: ["pairs", 1],
+              value: 1,
+              expected: "Valid pair",
+              reason: "Pair 1 unreadable pose.",
+              fix: "Provide finite pose.",
+            })],
+          };
+        };
+      },
+    };
+    return measureClearances({
+      staging,
+      schedule,
+      pieces,
+      prepared,
+      moving: [{ body: 0, interval: motion.interval }],
+      later: [],
+      last: null,
+      ground: { staging, schedule, open: ground.open, pairs: { ...ground.pairs, shapes } },
+    });
+  };
+  const warned = runWith("warning");
+  assert.equal(warned.success, true);
+  assert.ok(warned.value.some(({ clearance }) => clearance.answer === "below"));
+  assert.deepEqual(warned.warnings?.map((w) => [w.kind, w.severity]), [["undecided", "warning"]]);
+
+  const failed = runWith("error");
+  assert.equal(failed.success, false);
+  assert.ok(failed.value.some(({ clearance }) => clearance.answer === "below"), "valid overlapping witness preserved");
+  assert.ok(failed.value.some(({ clearance }) => clearance.answer === "untested"), "unreadable pair marked untested");
+  assert.deepEqual(failed.errors.map((e) => [e.kind, e.segments]), [["range", ["pairs", 1]]]);
 });

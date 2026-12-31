@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
+import type { AutoMovieArchetypeWoodStock } from "../models/props/tool/AutoMovieArchetypeWoodStock";
 
 /** Units of the board's and the sawhorse's measurements. */
 export const WOOD_STOCK_UNITS: Readonly<

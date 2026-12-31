@@ -1,5 +1,8 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFoot } from "./ILooseFoot";
+import { contactOffset } from "./contactOffset";
 import { shareNearest } from "./shareNearest";
 
 /**
@@ -41,14 +44,13 @@ export function readFoot(
     feet = shareNearest(placeOf(own[0]), placeOf(own[1]), from, to);
   else {
     const [x, y, z] = placeOf(a);
-    const along: number = (x -
-      from[0]) * lines[0] +
-      (y -
-      from[1]) * lines[1] +
-      (z -
-      from[2]) * lines[2];
-    feet =
-      [0, Math.min(1, Math.max(0, along / (lines[0] * lines[0] + lines[1] * lines[1] + lines[2] * lines[2])))];
+    const scale = Math.max(Math.abs(lines[0]), Math.abs(lines[1]), Math.abs(lines[2]));
+    if (scale === 0) feet = [0, 0];
+    else {
+      const u = lines[0] / scale, v = lines[1] / scale, w = lines[2] / scale;
+      const along = (x - from[0]) * u + (y - from[1]) * v + (z - from[2]) * w;
+      feet = [0, Math.min(1, Math.max(0, along / scale / (u * u + v * v + w * w)))];
+    }
   }
   const points: readonly number[] = [...own, c, d];
   const shares: readonly number[] = [
@@ -57,12 +59,9 @@ export function readFoot(
     -feet[1],
   ];
   const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) =>
-    points.reduce(
-      (sum, point, k) => sum + shares[k] * places[3 * point + axis],
-      0,
-    ),
+    contactOffset(places, points, shares, own.length, axis),
   );
-  const length: number = Math.sqrt(x * x + y * y + z * z);
+  const length: number = AutoMovieGeometryMath.hypot(x, y, z);
   let up: readonly [number, number, number] = [
     x / length,
     y / length,
@@ -87,11 +86,24 @@ export function readFoot(
       w * lines[0] - u * lines[2],
       u * lines[1] - v * lines[0],
     ];
-    const size: number = Math.sqrt(
-      across[0] * across[0] + across[1] * across[1] + across[2] * across[2],
-    );
-    up =
-      size > 0 ? [across[0] / size, across[1] / size, across[2] / size] : [0, 1, 0];
+    const size = AutoMovieGeometryMath.hypot(across[0], across[1], across[2]);
+    if (size > 0 && size < Infinity)
+      up = [across[0] / size, across[1] / size, across[2] / size];
+    else {
+      // Parallel coincident segments still have to part across their length.
+      const [a, b, c] = lines.some((value) => value !== 0)
+        ? lines
+        : own.length > 1 ? [u, v, w] : [0, 0, 0];
+      const scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
+      if (scale === 0) up = [0, 1, 0];
+      else {
+        const i = Math.abs(a) > Math.abs(c) ? -b / scale : 0;
+        const j = Math.abs(a) > Math.abs(c) ? a / scale : -c / scale;
+        const k = Math.abs(a) > Math.abs(c) ? 0 : b / scale;
+        const norm = AutoMovieGeometryMath.hypot(i, j, k);
+        up = [i / norm, j / norm, k / norm];
+      }
+    }
   }
   return { feet, points, shares, way: [x, y, z], length, up };
 }

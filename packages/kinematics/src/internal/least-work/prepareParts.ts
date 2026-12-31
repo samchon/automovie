@@ -1,11 +1,12 @@
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { sameContent } from "../frame-reading/sameContent";
 import { partStaging } from "../movement-plan/partStaging";
 import { groupPieces } from "../piece-joining/groupPieces";
 import { isSameList } from "../piece-joining/isSameList";
+import { sameInput } from "../span-recalling/sameInput";
 import type { IFindings } from "./IFindings";
 import { looseCuts } from "./looseCuts";
 import type { prepareWantedPlaces } from "./prepareWantedPlaces";
+import { readsMass } from "./readsMass";
 
 /**
  * Reuse a whole group's answers only for the immediately preceding look on the same clock.
@@ -45,7 +46,7 @@ export function prepareParts(
       Object.is(interval.start, last.inputs.interval.start) && Object.is(interval.end, last.inputs.interval.end) &&
       isSameList(tracks ?? [], last.inputs.tracks ?? []) &&
       isSameList(masses, last.inputs.masses) && isSameList(loose ?? [], last.inputs.loose ?? []) &&
-      isSameList(blows ?? [], last.inputs.blows ?? []) && sameContent(opened, last.inputs.opened)
+      isSameList(blows ?? [], last.inputs.blows ?? []) && sameInput(opened, last.inputs.opened)
       ? last : undefined;
     const count: number = staging.bodies.length;
     const rows: (readonly IFindings[])[] = new Array(
@@ -54,12 +55,13 @@ export function prepareParts(
     let groups = last?.groups;
     let nextGrouped: ReturnType<typeof groupPieces> | undefined;
     const identical: boolean = old !== undefined && (next.pieces === old.ordered || isSameList(next.pieces, old.ordered));
+    const hasLooseCut: boolean = old !== undefined && !identical &&
+      looseCuts(old.ordered, next.pieces).length > 0;
     if (old !== undefined && (identical ||
-      ((wanted === old.inputs.wanted || isSameList(wanted, old.inputs.wanted)) &&
-        looseCuts(old.ordered, next.pieces).length === 0))) {
+      wanted === old.inputs.wanted || isSameList(wanted, old.inputs.wanted))) {
       // Only a compatible earlier answer can supply a group. A fresh
       // preparation may instead reuse individual curve checks alone.
-      groups ??= partStaging(next);
+      groups ??= partStaging(next, undefined, next.schedule.seconds);
       const pieces = identical ? undefined : (nextGrouped = groupPieces(next.pieces));
       const previous = identical ? undefined : (old.grouped ??= groupPieces(old.ordered));
       // Only active statements asked for a slot. Recheck every one they
@@ -77,7 +79,9 @@ export function prepareParts(
         return true;
       };
       for (const group of groups) {
+        // Non-mass statements cut only on pieces of bodies in their own group (collectRelevantPieces).
         if (
+          (hasLooseCut && group.statements.some((n) => staging.statements[n]!.frames.some(readsMass))) ||
           (pieces && previous && !group.bodies.every((body) =>
             isSameList(pieces.get(body) ?? [], previous.get(body) ?? []))) ||
           !group.statements.every(unchanged)

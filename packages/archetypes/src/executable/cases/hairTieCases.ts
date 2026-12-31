@@ -1,7 +1,8 @@
-import { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
+import { AutoMovieArchetypeHairTie } from "../../templates/props/AutoMovieArchetypeHairTie";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { facingPromise } from "./internal/facingPromise";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
@@ -13,12 +14,10 @@ const REFERENCE = AutoMovieArchetypeHairTie.REFERENCE;
 const tie = (
   kind: AutoMovieArchetypeHairTie.Kind,
   changes: Partial<Record<AutoMovieArchetypeHairTie.Dimension, number>> = {},
-) =>
-  AutoMovieArchetypeHairTie.create({
-    kind,
-    ...REFERENCE[kind],
-    ...changes,
-  });
+) => {
+  const { mass: kg, ...rest } = { ...REFERENCE[kind], ...changes };
+  return asPartCase("case", AutoMovieArchetypeHairTie.part({ kind, ...rest, kg }));
+};
 
 /** What the elastic band and scrunchie promise. */
 export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -45,9 +44,9 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
   // Its kind alone gives every size.
   "hairTie-scrunchie-by-kind": {
     create: () =>
-      AutoMovieArchetypeHairTie.create({
+      asPartCase("case", AutoMovieArchetypeHairTie.part({
         kind: "scrunchie",
-      }),
+      })),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,

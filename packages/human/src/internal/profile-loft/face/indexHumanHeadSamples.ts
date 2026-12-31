@@ -14,46 +14,82 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 export function indexHumanHeadSamples(
   samples: readonly AutoMovieVector3Tuple[], a: 0 | 1 | 2, b: 0 | 1 | 2,
 ): (first: number, second: number) => number {
-  function split(indices: number[], first: boolean): IBranch | undefined {
-    if (!indices.length) return undefined;
-    const axis: number = first ? a : b;
-    indices.sort((i, j) => samples[i]![axis]! - samples[j]![axis]!);
-    const middle: number = Math.floor(indices.length / 2);
-    return {
-      index: indices[middle]!,
-      low: split(indices.slice(0, middle), !first),
-      high: split(indices.slice(middle + 1), !first),
-    };
-  }
-  const root: IBranch = split(
-    samples.map((_, i) => i),
-    true,
-  )!;
+  const order = split(samples, a, b);
   return (first, second) => {
-    let nearest: number = 0;
-    let best: number = Infinity;
-    function visit({ index, low, high }: IBranch, across: boolean): void {
-      const at: AutoMovieVector3Tuple = samples[index]!;
-      const x: number = at[a] - first;
-      const y: number = at[b] - second;
-      const distance: number = x * x + y * y;
+    let nearest = 0;
+    let best = Infinity;
+    function visit(from: number, to: number, across: boolean): void {
+      if (from >= to || (best === 0 && nearest === 0)) return;
+      const middle = (from + to) >>> 1;
+      const index = order[middle]!;
+      const at = samples[index]!;
+      const x = at[a] - first;
+      const y = at[b] - second;
+      const distance = x * x + y * y;
       if (distance < best || (distance === best && index < nearest)) {
         best = distance;
         nearest = index;
       }
-      const delta: number = across ? x : y;
-      const near: IBranch | undefined = delta > 0 ? low : high;
-      const far: IBranch | undefined = delta > 0 ? high : low;
-      if (near) visit(near, !across);
-      if (far && delta * delta <= best) visit(far, !across);
+      const delta = across ? x : y;
+      if (delta >= 0) {
+        visit(from, middle, !across);
+        if (delta * delta <= best) visit(middle + 1, to, !across);
+      } else {
+        visit(middle + 1, to, !across);
+        if (delta * delta <= best) visit(from, middle, !across);
+      }
     }
-    visit(root, true);
+    visit(0, order.length, true);
     return nearest;
   };
 }
 
-interface IBranch {
-  readonly index: number;
-  readonly low: IBranch | undefined;
-  readonly high: IBranch | undefined;
+/**
+ * Sort each axis once. The middle sample on the splitting axis
+ * separates two still ordered ranges of the other axis. Use the
+ * original ordinal to split ties consistently. Only the final
+ * permutation survives preparation, four bytes per sample.
+ */
+function split(
+  samples: readonly AutoMovieVector3Tuple[], a: 0 | 1 | 2, b: 0 | 1 | 2,
+): Uint32Array {
+  const n = samples.length;
+  const x = new Float64Array(n);
+  const y = new Float64Array(n);
+  const first = new Uint32Array(n);
+  const second = new Uint32Array(n);
+  const scratch = new Uint32Array(n);
+  for (let i = 0; i < n; ++i) {
+    const point = samples[i]!;
+    x[i] = point[a];
+    y[i] = point[b];
+    first[i] = i;
+    second[i] = i;
+  }
+  first.sort((i, j) => x[i]! - x[j]! || i - j);
+  second.sort((i, j) => y[i]! - y[j]! || i - j);
+  function divide(from: number, to: number, across: boolean): void {
+    if (to - from < 2) return;
+    const axis = across ? x : y;
+    const order = across ? first : second;
+    const other = across ? second : first;
+    const middle = (from + to) >>> 1;
+    const pivot = order[middle]!;
+    const value = axis[pivot]!;
+    let low = from;
+    let high = middle + 1;
+    for (let i = from; i < to; ++i) {
+      const index = other[i]!;
+      if (index === pivot) continue;
+      const key = axis[index]!;
+      if (key < value || (key === value && index < pivot)) scratch[low++] = index;
+      else scratch[high++] = index;
+    }
+    scratch[middle] = pivot;
+    for (let i = from; i < to; ++i) other[i] = scratch[i]!;
+    divide(from, middle, !across);
+    divide(middle + 1, to, !across);
+  }
+  divide(0, n, true);
+  return first;
 }

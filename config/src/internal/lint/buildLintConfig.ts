@@ -2,9 +2,11 @@ import { evidence } from "@ttsc/evidence";
 import type { ITtscLintBoundariesElement, ITtscLintConfig } from "@ttsc/lint";
 
 import type { ICreateLintConfigOptions } from "../../lint/ICreateLintConfigOptions";
+import { NAMED_IMPORT_LINT } from "../../lint/NAMED_IMPORT_LINT.ts";
 import { escapePattern } from "../bundle/escapePattern.ts";
 import type { IWorkspaceMember } from "../workspace/IWorkspaceMember";
 import { SOURCE_ENDINGS } from "../workspace/SOURCE_ENDINGS.ts";
+import { declarationPeer } from "../workspace/declarationPeer.ts";
 
 /**
  * Build the lint rules and the format block that every workspace shares.
@@ -18,6 +20,7 @@ export function buildLintConfig(
   members: readonly IWorkspaceMember[],
   current: string,
 ): ITtscLintConfig {
+  const peer: string | undefined = declarationPeer(current.replace(/^packages\//u, ""));
   const hidden: readonly IWorkspaceMember[] = members.filter(
     (member: IWorkspaceMember): boolean => member.private,
   );
@@ -48,8 +51,13 @@ export function buildLintConfig(
         pattern: `${group}/src/**/*.test.${ending}`,
       })),
       { type: "test", pattern: `${group}/src/internal/test/**` },
-      // Build tools and source share one package. Other packages enter through its root.
-      { type: "package", pattern: `${group}/**`, entry: "*/src/index.ts" },
+      // Each matched package is an element. Its root resolves to source in
+      // the test program and to declarations in package builds.
+      {
+        type: "package",
+        pattern: `${group}/**`,
+        entry: ["src/index.ts", "lib/index.d.ts"],
+      },
     ]),
   ];
   return {
@@ -108,6 +116,10 @@ export function buildLintConfig(
         "error",
         {
           patterns: [
+            ...(peer === undefined ? [] : [{
+              regex: `^@automovie/${peer}(/|$)`,
+              message: "Bind things to places through Interface in the caller.",
+            }]),
             ...(published && hidden.length > 0
               ? [
                   {
@@ -138,10 +150,10 @@ export function buildLintConfig(
         },
       ],
 
-      ...(options?.deterministicPow
-        ? {
-            "no-restricted-syntax": [
-              "error" as const,
+      "no-restricted-syntax": [
+        ...NAMED_IMPORT_LINT.rules["no-restricted-syntax"],
+        ...(options?.deterministicPow
+          ? [
               {
                 selector:
                   'CallExpression[callee.object.name="Math"][callee.property.name="pow"]',
@@ -165,9 +177,9 @@ export function buildLintConfig(
                 message:
                   "Use AutoMovieGeometryMath.pow (or powBinary64 inside @automovie/geometry) instead of **=.",
               },
-            ],
-          }
-        : {}),
+            ]
+          : []),
+      ],
 
       "evidence/singular": "error",
       "evidence/todo": "warning",

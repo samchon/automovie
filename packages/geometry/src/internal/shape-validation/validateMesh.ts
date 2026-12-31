@@ -106,19 +106,22 @@ export function validateMesh(
     }
   }
 
+  let eligible: boolean = Number.isInteger(vertexCount);
   if (mesh.indices !== null) {
     validateTupleBuffer(mesh.indices, 3, `${path}.indices`, collector);
     for (let i: number = 0; i < mesh.indices.length; ++i) {
       const index: number = mesh.indices[i]!;
       const valid: boolean =
         Number.isInteger(index) && index >= 0 && index < vertexCount;
-      if (!valid)
+      if (!valid) {
+        eligible = false;
         collector.push(
           "range",
           `${path}.indices[${i}]`,
           `index must be an integer vertex reference in [0, ${vertexCount - 1}], but was ${index}`,
           index,
         );
+      }
     }
   }
 
@@ -160,5 +163,5 @@ export function validateMesh(
   // surface. Self-guards on the buffers this function already reports, so it
   // never reads a malformed index. Watertightness is not demanded here: an
   // open mesh (plane, decal) is a valid model geometry.
-  appendMeshTopology(mesh, path, collector, false);
+  appendMeshTopology(mesh, path, collector, false, eligible);
 }

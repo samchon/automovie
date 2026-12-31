@@ -21,6 +21,33 @@ const pattern = (
   }) as IQuadraticData;
 
 describe("orderKktPattern", () => {
+  test("degree-one slack columns avoid rescanning their shared row at both sizes", () => {
+    const visits: number[] = [];
+    for (const n of [16, 32]) {
+      const graph = pattern(n, 1, Array.from({ length: n + 1 }, (_, i) => i), Array(n).fill(0));
+      let scanned = 0;
+      const order = orderKktPattern(graph, (count) => { scanned += count; });
+      assert.deepEqual(Array.from(order), naiveMinimumDegree(graph));
+      visits.push(scanned);
+    }
+    assert.deepEqual(visits, [0, 0]);
+  });
+
+  test("pendant columns preserve ordinal ties across a mixed sparse core", () => {
+    for (const size of [4, 8, 16]) {
+      const rows: number[] = [];
+      const starts = [0];
+      for (let i = 0; i < size; ++i) {
+        rows.push(i, (i + 1) % size);
+        starts.push(rows.length);
+        rows.push(i);
+        starts.push(rows.length);
+      }
+      const graph = pattern(2 * size, size, starts, rows, [{ row: 0, column: 2, value: 0.5 }]);
+      assert.deepEqual(Array.from(orderKktPattern(graph)), naiveMinimumDegree(graph));
+    }
+  });
+
   test("eliminates by minimum live degree, then ordinal", () => {
     // Vertices 0, 1 are columns and 2, 3 rows: edges 0-2, 0-3, 1-3.
     // Degrees 2, 1, 1, 2 pick 1; then 3 drops to 1 beside 2, and 2 wins by ordinal;

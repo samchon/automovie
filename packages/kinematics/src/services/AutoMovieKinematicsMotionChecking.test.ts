@@ -337,4 +337,44 @@ describe("The form of a motion", (): void => {
     ];
     for (const fault of faulty) assert.equal(refuseStaged(check(fault))[0]?.kind, "damaged");
   });
+
+  test("broken motions skip checkOrders, repeats.count validates in O(1), and check preserves edit/restore identity", (): void => {
+    const motion: IAutoMovieStagedMotion = acceptStaged(writeRest(EXCAVATOR_DIGS_STAGING, 2));
+    let orderReads = 0;
+    const brokenOrders: IAutoMovieStagedMotion = {
+      ...motion,
+      bodies: motion.bodies.map((b, i) => (i === 0 ? { ...b, placements: [] } : b)),
+      get orders() {
+        ++orderReads;
+        return motion.orders;
+      },
+    };
+    assert.equal(check(brokenOrders).success, false);
+    assert.equal(orderReads, 0);
+
+    // Repeating curve validation is O(1) independent of repeats.count (2 vs 1e9).
+    const measureCurveReads = (count: number): number => {
+      let reads = 0;
+      const baseCurve = motion.curves[0]!;
+      const repeated: IAutoMovieStagedMotion = {
+        ...motion,
+        curves: motion.curves.map((c, i) => (i !== 0 ? c : {
+          ...baseCurve,
+          repeats: { count, rise: new Float64Array(baseCurve.width) },
+          get coefficients() {
+            ++reads;
+            return baseCurve.coefficients;
+          },
+        })),
+      };
+      assert.equal(acceptStaged(check(repeated)), repeated);
+      return reads;
+    };
+    assert.equal(measureCurveReads(2), measureCurveReads(1_000_000_000));
+
+    // Edit and restore parity returns exact input identity on clean motion.
+    const damaged: IAutoMovieStagedMotion = { ...motion, curves: motion.curves.slice(0, -1) };
+    assert.equal(check(damaged).success, false);
+    assert.equal(acceptStaged(check(motion)), motion);
+  });
 });

@@ -33,6 +33,7 @@ export function drawHumanFace(
   accuracy: number = HUMAN_SKIN_ACCURACY,
   features?: ReturnType<typeof prepareHumanFeatures>,
 ): IHumanFace {
+  const accuracyMm = 1000 * accuracy;
   const laid = layHumanFace(
     joints,
     measures,
@@ -41,9 +42,10 @@ export function drawHumanFace(
     notes,
     forms?.head,
     features,
+    accuracyMm,
   );
   const { head, lids, ...face } = laid;
-  const drawn = drawHumanHead(head, lids, face.mouth);
+  const drawn = drawHumanHead(head, lids, face.mouth, accuracyMm);
   return {
     ...face,
     sketches: drawHumanOpenings(

@@ -8,11 +8,11 @@ import { holdsPlace } from "../contact-resting/holdsPlace";
 import { placeOfHold } from "../contact-resting/placeOfHold";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
-import { rootSections } from "../root-carrying/rootSections";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import { massAlong } from "./massAlong";
 import { massOver } from "./massOver";
+import { prepareMassInputs } from "./prepareMassInputs";
 import { prepareMassReaders } from "./prepareMassReaders";
 
 /** How the movement of a mass ends. */
@@ -43,6 +43,7 @@ export function endMass(
     timed,
     pieces,
   ),
+  inputs: ReturnType<typeof prepareMassInputs> = prepareMassInputs(timed, pieces),
 ): IAutoMovieStagingResult<IEnd> {
   const { staging, schedule } = timed;
   const { bodies, interval, contacts, burdens } = phases.at(-1)!;
@@ -67,9 +68,7 @@ export function endMass(
   }
   if (end === schedule.seconds[staging.bodies[body]!.to]!)
     return { success: true, value: OPEN };
-  const next: IRootSection | undefined = rootSections(timed, true).find(
-    (one) => one.body === body && one.interval.start === end,
-  );
+  const next: IRootSection | undefined = inputs.rootAt(body, end);
   // A thing that comes to rest on something stays where its flight has left it, unless the
   // catching relation fixes its three translations (even with open turns).
   if (next === undefined) return { success: true, value: OPEN };

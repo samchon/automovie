@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
+import type { AutoMovieArchetypeCueTable } from "../models/sport/court/AutoMovieArchetypeCueTable";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -27,7 +27,8 @@ export function declareCueTablePart(
   const length: Measure = input.length ?? bandMiddle(CUE_TABLE_BANDS.length!);
   const height: Measure = input.height ?? bandMiddle(CUE_TABLE_BANDS.height!);
   const nose: Measure = input.nose ?? bandMiddle(CUE_TABLE_BANDS.nose!);
-  const ballDiameter: Measure = input.ballDiameter ?? bandMiddle(CUE_TABLE_BANDS.ballDiameter!);
+  const ball = CUE_TABLE_BANDS.ballDiameter;
+  const ballDiameter: Measure = input.ballDiameter ?? MEASURE.times(0.5, MEASURE.plus(ball.minimum, ball.maximum));
   const rail: Measure = input.rail ?? bandMiddle(CUE_TABLE_BANDS.rail!);
   const mouth: Measure = input.mouth ?? bandMiddle(CUE_TABLE_BANDS.mouth!);
   const sideMouth: Measure = input.sideMouth ?? bandMiddle(CUE_TABLE_BANDS.sideMouth!);
@@ -39,29 +40,29 @@ export function declareCueTablePart(
   const colors = { ...SPORT_COLORS.cueTable, ...input.colors };
   const dress = (piece: string) => dressOf(SPORT_DRESSES.cueTable, piece);
 
-  const corner: Measure = M.times(Math.SQRT1_2, mouth);
-  const tray: Measure = M.less(height, bedDepth);
-  const upstand: Measure = M.plus(M.times(nose, ballDiameter), bedDepth);
-  const noseY: Measure = M.plus(tray, upstand);
-  const run: Measure = M.less(M.times(0.5, length), M.plus(corner, M.times(0.5, sideMouth)));
-  const across: Measure = M.less(width, M.times(2, corner));
-  const outerW: Measure = M.plus(width, M.times(2, rail));
-  const outerL: Measure = M.plus(length, M.times(2, rail));
-  const halfOuterW: Measure = M.times(0.5, outerW);
-  const halfOuterL: Measure = M.times(0.5, outerL);
-  const halfW: Measure = M.times(0.5, width);
-  const halfL: Measure = M.times(0.5, length);
-  const halfRail: Measure = M.times(0.5, rail);
-  const halfRun: Measure = M.times(0.5, run);
+  const corner: Measure = MEASURE.times(Math.SQRT1_2, mouth);
+  const tray: Measure = MEASURE.less(height, bedDepth);
+  const upstand: Measure = MEASURE.plus(MEASURE.times(nose, ballDiameter), bedDepth);
+  const noseY: Measure = MEASURE.plus(tray, upstand);
+  const run: Measure = MEASURE.less(MEASURE.times(0.5, length), MEASURE.plus(corner, MEASURE.times(0.5, sideMouth)));
+  const across: Measure = MEASURE.less(width, MEASURE.times(2, corner));
+  const outerW: Measure = MEASURE.plus(width, MEASURE.times(2, rail));
+  const outerL: Measure = MEASURE.plus(length, MEASURE.times(2, rail));
+  const halfOuterW: Measure = MEASURE.times(0.5, outerW);
+  const halfOuterL: Measure = MEASURE.times(0.5, outerL);
+  const halfW: Measure = MEASURE.times(0.5, width);
+  const halfL: Measure = MEASURE.times(0.5, length);
+  const halfRail: Measure = MEASURE.times(0.5, rail);
+  const halfRun: Measure = MEASURE.times(0.5, run);
 
-  const cornerX = (side: 1 | -1): Measure => M.times(side * 0.5, M.less(width, corner));
-  const cornerZ = (end: 1 | -1): Measure => M.times(end * 0.5, M.less(length, corner));
+  const cornerX = (side: 1 | -1): Measure => MEASURE.times(MEASURE.times(side, 0.5), MEASURE.less(width, corner));
+  const cornerZ = (end: 1 | -1): Measure => MEASURE.times(MEASURE.times(end, 0.5), MEASURE.less(length, corner));
 
   const pockets = [
     ["headLeftPocket", cornerX(1), cornerZ(-1)],
     ["headRightPocket", cornerX(-1), cornerZ(-1)],
     ["leftPocket", halfW, 0],
-    ["rightPocket", M.times(-1, halfW), 0],
+    ["rightPocket", MEASURE.times(-1, halfW), 0],
     ["footLeftPocket", cornerX(1), cornerZ(1)],
     ["footRightPocket", cornerX(-1), cornerZ(1)],
   ] as const;
@@ -74,10 +75,10 @@ export function declareCueTablePart(
       shape: {
         type: "extrusion",
         outer: [
-          { x: M.times(-1, halfOuterW), y: M.times(-1, halfOuterL) },
-          { x: halfOuterW, y: M.times(-1, halfOuterL) },
+          { x: MEASURE.times(-1, halfOuterW), y: MEASURE.times(-1, halfOuterL) },
+          { x: halfOuterW, y: MEASURE.times(-1, halfOuterL) },
           { x: halfOuterW, y: halfOuterL },
-          { x: M.times(-1, halfOuterW), y: halfOuterL },
+          { x: MEASURE.times(-1, halfOuterW), y: halfOuterL },
         ],
         holes: pockets.map(([, x, z]) => [
           {
@@ -89,7 +90,7 @@ export function declareCueTablePart(
         ]),
         depth: tray,
       },
-      at: [0, M.times(0.5, tray), 0],
+      at: [0, MEASURE.times(0.5, tray), 0],
       turn: PART_FRAMES.Y_TO_POS_Z,
     },
     bedCenter: {
@@ -97,14 +98,14 @@ export function declareCueTablePart(
       color: colors.cloth,
       weight: { type: "allocated" },
       shape: { type: "box", width: across, height: bedDepth, depth: length },
-      at: [0, M.plus(tray, M.times(0.5, bedDepth)), 0],
+      at: [0, MEASURE.plus(tray, MEASURE.times(0.5, bedDepth)), 0],
     },
     railHead: {
       material: "wood",
       color: colors.rails,
       weight: { type: "allocated" },
       shape: { type: "box", width: across, height: upstand, depth: rail },
-      at: [0, M.plus(tray, M.times(0.5, upstand)), M.times(-1, M.plus(halfL, halfRail))],
+      at: [0, MEASURE.plus(tray, MEASURE.times(0.5, upstand)), MEASURE.times(-1, MEASURE.plus(halfL, halfRail))],
       drawing: dress("rail-head"),
     },
     railFoot: {
@@ -112,26 +113,26 @@ export function declareCueTablePart(
       color: colors.rails,
       weight: { type: "allocated" },
       shape: { type: "box", width: across, height: upstand, depth: rail },
-      at: [0, M.plus(tray, M.times(0.5, upstand)), M.plus(halfL, halfRail)],
+      at: [0, MEASURE.plus(tray, MEASURE.times(0.5, upstand)), MEASURE.plus(halfL, halfRail)],
       drawing: dress("rail-foot"),
     },
   };
 
-  const bagInner: Measure = M.less(pocket, bagWall);
-  const bagBottomY: Measure = M.less(tray, bagDepth);
+  const bagInner: Measure = MEASURE.less(pocket, bagWall);
+  const bagBottomY: Measure = MEASURE.less(tray, bagDepth);
   const sites: Record<string, IStandingBodies.ISite> = {
     top: {
       at: [0, height, 0],
       surface: { type: "rectangle", width, depth: length },
     },
     headRail: {
-      at: [0, noseY, M.times(-1, halfL)],
+      at: [0, noseY, MEASURE.times(-1, halfL)],
       turn: PART_FRAMES.TURN_180_Y,
-      surface: { type: "span", length: across, radius: M.times(0.5, ballDiameter) },
+      surface: { type: "span", length: across, radius: MEASURE.times(0.5, ballDiameter) },
     },
     footRail: {
       at: [0, noseY, halfL],
-      surface: { type: "span", length: across, radius: M.times(0.5, ballDiameter) },
+      surface: { type: "span", length: across, radius: MEASURE.times(0.5, ballDiameter) },
     },
   };
 
@@ -170,7 +171,7 @@ export function declareCueTablePart(
   }
 
   const sideCenterZ = (end: 1 | -1): Measure =>
-    M.times(end, M.plus(M.times(0.5, sideMouth), halfRun));
+    MEASURE.times(end, MEASURE.plus(MEASURE.times(0.5, sideMouth), halfRun));
 
   for (const [side, railName, bedName, xSign, zSign] of [
     ["left", "rail-left", "bedSideLeftHead", 1, -1],
@@ -184,7 +185,7 @@ export function declareCueTablePart(
       color: colors.rails,
       weight: { type: "allocated" },
       shape: { type: "box", width: rail, height: upstand, depth: run },
-      at: [M.times(xSign, M.plus(halfW, halfRail)), M.plus(tray, M.times(0.5, upstand)), cz],
+      at: [MEASURE.times(xSign, MEASURE.plus(halfW, halfRail)), MEASURE.plus(tray, MEASURE.times(0.5, upstand)), cz],
       drawing: dress(railName),
     };
     solids[bedName] = {
@@ -193,8 +194,8 @@ export function declareCueTablePart(
       weight: { type: "allocated" },
       shape: { type: "box", width: corner, height: bedDepth, depth: run },
       at: [
-        M.times(xSign, M.less(halfW, M.times(0.5, corner))),
-        M.plus(tray, M.times(0.5, bedDepth)),
+        MEASURE.times(xSign, MEASURE.less(halfW, MEASURE.times(0.5, corner))),
+        MEASURE.plus(tray, MEASURE.times(0.5, bedDepth)),
         cz,
       ],
     };
@@ -202,13 +203,13 @@ export function declareCueTablePart(
       sites["leftRail"] = {
         at: [halfW, noseY, cz],
         turn: [0, Math.SQRT1_2, 0, Math.SQRT1_2],
-        surface: { type: "span", length: run, radius: M.times(0.5, ballDiameter) },
+        surface: { type: "span", length: run, radius: MEASURE.times(0.5, ballDiameter) },
       };
     } else if (side === "right") {
       sites["rightRail"] = {
-        at: [M.times(-1, halfW), noseY, cz],
+        at: [MEASURE.times(-1, halfW), noseY, cz],
         turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
-        surface: { type: "span", length: run, radius: M.times(0.5, ballDiameter) },
+        surface: { type: "span", length: run, radius: MEASURE.times(0.5, ballDiameter) },
       };
     }
   }

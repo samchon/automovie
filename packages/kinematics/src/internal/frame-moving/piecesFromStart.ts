@@ -38,6 +38,7 @@ export function piecesFromStart(
   );
   if (!starts.success) return starts;
   if (starts.value.length === 0) return { success: true, value: pieces };
+  const prepared = starts.value.length > 1 ? findPieces.prepare(pieces) : undefined;
   const stands: ReadonlySet<number> = new Set(
     starts.value.map(({ body }) => body),
   );
@@ -49,7 +50,7 @@ export function piecesFromStart(
       ...starts.value.map((
         { body, root: { position, rotation }, values },
       ): IAutoMovieResolvedPieces => ({
-        ...findPieces(pieces, body, second, "right"),
+        ...(prepared ? prepared.at(body, second, "right") : findPieces(pieces, body, second, "right")),
         body,
         interval,
         holder: -1,

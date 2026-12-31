@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import type { AutoMovieArchetypeProductionGear } from "../models/props/instrument/AutoMovieArchetypeProductionGear";
+import { scaled } from "../authored-measures/scaled";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { PRODUCTION_BUILD } from "./PRODUCTION_BUILD";
 import { PRODUCTION_UNITS } from "./PRODUCTION_UNITS";
@@ -83,7 +84,7 @@ export function createProductionGearArchetype(
         reason: "The inner tube slides wholly into the outer one.",
       },
       {
-        terms: { spread: 0.5, columnDiameter: -build.leg.pivot },
+        terms: { spread: 0.5, columnDiameter: scaled<never>(-1, build.leg.pivot) },
         minimum: 0,
         reason: "The feet stand further out than the legs' pivots.",
       },

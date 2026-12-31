@@ -9,7 +9,7 @@ import { raiseObstacles } from "./raiseObstacles";
 import { requestGarment } from "./requestGarment";
 
 const fabric = {
-  id: "sheet", density: 0.2, thickness: 0.001, warp: 200, weft: 200, shear: 20, bending: 1e-5, damping: 0.05,
+  id: "sheet", density: 0.2, thickness: 0.001, warp: 200, weft: 200, shear: 20, bending: 1e-5, damping: 0.05, friction: 0.5,
 };
 /** A level square of two triangles that looks up. */
 function square(half: number, y: number): { readonly positions: Float64Array; readonly indices: readonly number[] } {
@@ -19,6 +19,45 @@ function square(half: number, y: number): { readonly positions: Float64Array; re
   };
 }
 const floor = square(1, 0);
+
+test("Prepare unchanged wearer clearance solids once across poses", () => {
+  const builds: number[] = [];
+  for (const count of [8, 16]) for (const origin of [0, 2 ** 24]) {
+    const wearer = { ...square(1, origin), joints: {} };
+    const props = { under: [], indices: floor.indices, count: 4 };
+    function read(height: number, cloth = fabric) {
+      const support = { wearer: { ...wearer, ...square(1, height) }, fabric: cloth, clearance: 0.002 };
+      const prepared = prepareGarmentClearance({ ...props, support });
+      assert.ok(prepared.success);
+      return prepared.value;
+    }
+    let requests = 0;
+    const inspect = read(origin, { ...fabric, get friction() { ++requests; return fabric.friction; } });
+    assert.equal(requests, 0);
+    const pose = square(0.125, origin).positions;
+    const prior = [];
+    const reference = [];
+    for (let i = 0; i < count; ++i) {
+      const high = i % 2 === 0;
+      pose.set(square(0.125, origin + (high ? 0.0021 : 0.0015)).positions);
+      const actual = inspect(pose);
+      assert.equal(actual === null, high);
+      prior.push(actual);
+      reference.push(read(origin)(pose));
+    }
+    builds.push(requests);
+    // Only the drawn copy loses the positive physical gap under translation.
+    pose.set(square(0.125, origin + 0.0021).positions);
+    assert.equal(inspect(Float64Array.from(Float32Array.from(pose))) === null, origin === 0);
+    assert.ok(read(origin + 0.001)(pose));
+    assert.equal(inspect(pose), null);
+    pose.fill(0);
+    assert.deepEqual(inspect(pose), read(origin)(pose));
+    assert.deepEqual(prior, reference);
+    assert.equal(inspect(square(0.125, origin + 0.0021).positions), null);
+  }
+  assert.deepEqual(builds, [1, 1, 1, 1]);
+});
 
 test("keeps both clearance bands when independent wearer faces touch and separate", () => {
   const failures: number[][] = [];
@@ -115,7 +154,7 @@ test("the skin clearance is a minimum for the middle surface of every fabric", (
           type: "sheet", id: "piece", rest: pose, fixed: [], material: fabric.id,
           triangles, thickness: base, density: fabric.density, stretch: null, shear: null, bend: 0,
           panels: [{ from: 0, count: 2, thickness: local * step }],
-        }, base, solids, [], [], { x: 0, y: 0, z: 0 });
+        }, base, solids, [], [], { x: 0, y: 0, z: 0 }, 0.5);
         const direct: boolean = findOverlaps(given).length === 0;
         const checked: boolean = prepared.value(pose) === null;
         if (direct !== (height >= required) || checked !== direct)

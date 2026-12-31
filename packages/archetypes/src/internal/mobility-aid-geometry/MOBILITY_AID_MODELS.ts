@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IMobilityAidInputs } from "./IMobilityAidInputs";
 
 /**
@@ -10,8 +9,8 @@ import type { IMobilityAidInputs } from "./IMobilityAidInputs";
  */
 export const MOBILITY_AID_MODELS = {
   walker: {
-    adult: { mass: 7.5 * AutoMovieArchetypeUnits.POUND },
-    junior: { mass: 7 * AutoMovieArchetypeUnits.POUND },
+    adult: { mass: 3.401942775 }, // 7.5 lb
+    junior: { mass: 3.17514659 }, // 7 lb
   },
 } satisfies Readonly<
   { walker: Readonly<Record<string, IMobilityAidInputs.Figures>>; }

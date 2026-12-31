@@ -287,6 +287,7 @@ export function transformMesh(
       ? {}
       : { reliefWeights: mesh.reliefWeights.slice() }),
     indices,
+    ...(mesh.faceRanges && { faceRanges: mesh.faceRanges.map((range) => ({ ...range })) }),
     skin: null,
     ...(mesh.physicalVertices === undefined
       ? {}

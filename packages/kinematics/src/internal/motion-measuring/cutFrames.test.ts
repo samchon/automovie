@@ -71,6 +71,23 @@ describe("Frame cuts across mutually held placements", (): void => {
         assert.ok(cuts.includes(0.5) || !parted.length);
       }
     }
+
+    // Before separation [0, 0.5], parent carrier knot at 0.25 cancels; at separation point [0.5, 0.5]
+    // and after separation [0.5, 1], parent closure includes carrier knots (#8098).
+    const beforeAndAfterPlace = motion.curves.length;
+    const splitCurves = [...motion.curves, curve("place", [0, 0.25, 0.5, 0.75, 1], [0, 0, 0])];
+    const splitPlacements = body.placements.map((one) => ({ ...one, place: beforeAndAfterPlace }));
+    const detachedMotion = {
+      ...motion,
+      curves: splitCurves,
+      bodies: [motion.bodies[0]!, { ...body, placements: splitPlacements, parted: body.parted! }],
+    };
+    const beforeCuts = cutFrames(detachedMotion, root, tip, { start: 0, end: 0.5 });
+    assert.equal(beforeCuts.includes(0.25), false, "before separation [0, 0.5], common carrier knot must cancel");
+    const atCuts = cutFrames(detachedMotion, root, tip, { start: 0.5, end: 0.5 });
+    assert.ok(atCuts.includes(0.5), "at exact separation instant [0.5, 0.5], parent closure must include separation cut");
+    const afterCuts = cutFrames(detachedMotion, root, tip, { start: 0.5, end: 1 });
+    assert.ok(afterCuts.includes(0.75), "after separation [0.5, 1], carrier knot must be included");
   });
 
   test("two bodies that hold each other across adjacent placements terminate without stack overflow", (): void => {

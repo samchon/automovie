@@ -24,7 +24,7 @@ export function bowPlaces(
 ): (IAutoMovieVector2 & { readonly share: number })[] {
   const across: IAutoMovieVector2 = { x: to.x - from.x, y: to.y - from.y };
   const size: number = hypotBinary64(bow.x, bow.y);
-  if (!(hypotBinary64(across.x, across.y) > 0))
+  if (hypotBinary64(across.x, across.y) === 0)
     throw new RangeError("A bowed way needs two points that lie apart");
   const count: number = segments ?? Math.max(1,
     Math.ceil(Math.sqrt(size / within)),

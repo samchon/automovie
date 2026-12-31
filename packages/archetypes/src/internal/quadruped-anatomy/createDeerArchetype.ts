@@ -1,6 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
+import type { AutoMovieArchetypeDeer } from "../models/animals/wildlife/AutoMovieArchetypeDeer";
+import { MEASURE } from "../authored-measures/MEASURE";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { countLimit } from "../authored-measures/countLimit";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { DEER_ANTLER_FORM } from "./DEER_ANTLER_FORM";
 import { DEER_COLORS } from "./DEER_COLORS";
@@ -25,19 +28,24 @@ export function createDeerArchetype(
     ...params,
     ...DEER_SPECIES,
     seed,
+    units: { tines: "" },
     rows: cohorts.map((key) => {
       const { antlers = key === "boso-adult-male" } = params;
       return {
         ...DEER_SPECIES.cohorts[key],
         key,
         // The stock antlers grow with the animal.
+        measurements: antlers ? {
+          fixed: { tines: params.antlerForm?.tines ?? DEER_ANTLER_FORM.tines },
+          limits: { tines: countLimit(0, "Whole branches on each antler.", MOST_COPIES) },
+        } : undefined,
         fragments: ({ scale }) => antlers
           ? [declareDeerAntlers({
               ...DEER_ANTLER_FORM,
-              curve: DEER_ANTLER_FORM.curve * scale,
-              tipWidth: DEER_ANTLER_FORM.tipWidth * scale,
-              baseLong: DEER_ANTLER_FORM.baseLong * scale,
-              baseShort: DEER_ANTLER_FORM.baseShort * scale,
+              curve: MEASURE.times(DEER_ANTLER_FORM.curve, scale),
+              tipWidth: MEASURE.times(DEER_ANTLER_FORM.tipWidth, scale),
+              baseLong: MEASURE.times(DEER_ANTLER_FORM.baseLong, scale),
+              baseShort: MEASURE.times(DEER_ANTLER_FORM.baseShort, scale),
               ...params.antlerForm,
             }, params.colors?.antlers ?? DEER_COLORS.antlers)]
           : [],

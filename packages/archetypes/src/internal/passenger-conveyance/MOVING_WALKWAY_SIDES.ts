@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import type { AutoMovieArchetypeMovingWalkway } from "../models/architecture/building/AutoMovieArchetypeMovingWalkway";
 import { ESCALATOR_BUILD } from "./ESCALATOR_BUILD";
 
 /** What stands beside a walkway's band where its author states nothing: as on an escalator. */

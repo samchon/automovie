@@ -5,16 +5,27 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import {
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
+import { groundHeightRange } from "../graded-ground/groundHeightRange";
+import { prepareGroundAxes } from "../graded-ground/prepareGroundAxes";
 import { materialRecord } from "../physical-material/materialRecord";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
+import { worldDeckPatch } from "./worldDeckPatch";
 
 /** A ground patch as a fixed collider with the record of its material. */
 export function groundShape(
-  { support, rule, onward, depth }: IEnvironmentState.IPatch, digest: (
+  patch: IEnvironmentState.IPatch, digest: (
     value: unknown,
   ) => string,
+  ranges?: Map<IAutoMovieHeightRule.IGraded, readonly [number, number]>,
 ): IAutoMovieEnvironmentCollisionShape {
+  const { support, rule, onward, depth, layerFrame } = worldDeckPatch(patch);
+  if (layerFrame) throw new RangeError("A vertical deck has no world height graph");
   const { surfaceId, spaceId, entryId, material } = support;
   const bounds: IAutoMovieWorldBounds = {
     min: { x: Infinity, y: Infinity, z: Infinity },
@@ -27,19 +38,43 @@ export function groundShape(
     }
   if (rule.kind === "heightfield") for (const y of rule.samples) include(y);
   if (rule.kind === "graded") {
-    const base: IAutoMovieHeightRule.IGraded["relief"] = rule.relief;
-    // Each gradient dot product stays within the unit cell diagonal.
-    // Convex interpolation and normalized octave weights preserve that bound.
-    if (base.kind === "noise") {
-      include(base.mean - Math.SQRT2 * base.amplitude);
-      include(base.mean + Math.SQRT2 * base.amplitude);
-    } else for (const p of support.boundary)
-      include(base.originHeight + p.x * base.slopeX + p.z * base.slopeZ);
-    for (const bed of rule.beds)
-      for (const p of bed.polygon)
-        include(bed.height.originHeight + p.x * bed.height.slopeX + p.z * bed.height.slopeZ);
+    const known = ranges?.get(rule);
+    if (known) {
+      include(known[0]);
+      include(known[1]);
+    } else {
+      const { extent, relief: base } = rule;
+      const { world } = prepareGroundAxes(extent, extent.along);
+      let low = Infinity;
+      let high = -Infinity;
+      // Each gradient dot product stays within the unit cell diagonal.
+      // Convex interpolation and normalized octave weights preserve that bound.
+      if (base.kind === "noise") {
+        low = base.mean - Math.SQRT2 * base.amplitude;
+        high = base.mean + Math.SQRT2 * base.amplitude;
+      } else {
+        const corners = ranges ? [world(0, 0), world(extent.width, 0),
+          world(extent.width, extent.depth), world(0, extent.depth)] : support.boundary;
+        const range = groundHeightRange(base, corners);
+        low = range.min;
+        high = range.max;
+      }
+      for (const line of rule.borderBlends ?? []) for (const height of line.heights) {
+        low = Math.min(low, height);
+        high = Math.max(high, height);
+      }
+      for (const bed of rule.beds) {
+        const range = groundHeightRange(bed.height, bed.polygon);
+        low = Math.min(low, range.min);
+        high = Math.max(high, range.max);
+      }
+      ranges?.set(rule, [low, high]);
+      include(low);
+      include(high);
+    }
   }
-  bounds.min.y -= depth ?? 0;
+  if (depth && bounds.min.y > -Infinity)
+    bounds.min.y = roundMotionKeyFraction(subtractMotionKeyFractions(toMotionKeyFraction(bounds.min.y), toMotionKeyFraction(depth)), -1);
   const plan = ({ x, z }: IAutoMovieVector3) => ({ x, z });
   const form = {
     rule,

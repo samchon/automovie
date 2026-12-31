@@ -2,13 +2,15 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
-import { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypeStageMatchlock } from "../models/weapons/AutoMovieArchetypeStageMatchlock";
+import { AutoMovieArchetypeStagePercussionRifle } from "../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
+import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 
 type Options = AutoMovieArchetypeDetail.IOptions;
 
@@ -87,4 +89,39 @@ describe("stage guns in high detail", (): void => {
       ["fore-stock", "trigger", "nipple", "hammer", "hammer-nose", "hammer-spur", "ramrod", "pipe"], 0.006, [{ cock: [50] }],
     );
   });
+});
+
+test("the ramrod pipe count sets the musket's supporting hand and preserves the muzzle seat", () => {
+  for (const pipes of [3, 4]) {
+    const gun = prepareArchetype(AutoMovieArchetypeLongGun.create({
+      ...longGun.musket, lock: { rod: { pipe: 0.04, pipes } },
+    }, 1));
+    const { length, barrel } = gun.model.dimensions as Record<string, number>;
+    const step = (barrel! - 0.04) / pipes;
+    assert.ok(Math.abs(gun.site("foreEnd").z - (length! - barrel! + step)) < 1e-9);
+    assert.ok(Math.abs(gun.site("bayonet").z - length!) < 1e-9);
+    assert.ok(gun.site("pipe").z < gun.site("bayonet").z);
+    assert.ok(gun.site("pipe").z > gun.site("foreEnd").z);
+    const names = new Set(gun.model.parts.flatMap(({ name, id }) => [name ?? "", id]).filter((key) => /^pipe-\d+$/.test(key)));
+    assert.deepEqual([...names].sort(), Array.from({ length: pipes }, (_, index) => `pipe-${index + 1}`));
+  }
+});
+
+test("an explicit handgun load changes the published mass only when loaded", () => {
+  const mass = (loaded: boolean, load: number) => prepareArchetype(
+    AutoMovieArchetypeHandgun.create({ ...handgun.fullSize, loaded, load }, 1),
+  ).model.properties!.mass;
+  assert.equal(mass(false, 0.15), mass(false, 0.2));
+  assert.ok(Math.abs(mass(true, 0.2) - mass(true, 0.15) - 0.05) < 1e-9);
+});
+
+test("LongGun reports the original pipes count before expanding its members", () => {
+  for (const pipes of [0, 2.5, 0x1_0000_0000]) {
+    const result = archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypeLongGun.create({ ...longGun.musket, lock: { rod: { pipes } } }, 1),
+    );
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ kind, segments, value }) =>
+      kind === "range" && segments.at(-1) === "pipes" && value === pipes), JSON.stringify(result.errors));
+  }
 });

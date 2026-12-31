@@ -7,5 +7,8 @@
  * of the host.
  */
 export function isPageArchiveProducer(name: string): boolean {
-  return name.length <= 64 && /^[a-z][a-z\d]*(?:-[a-z\d]+)*$/u.test(name);
+  return name.length <= 64 &&
+    /^[a-z][a-z\d-]*$/u.test(name) &&
+    !name.endsWith("-") &&
+    !name.includes("--");
 }

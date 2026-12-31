@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
+import type { AutoMovieArchetypeDjDeck } from "../models/music/AutoMovieArchetypeDjDeck";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
@@ -58,10 +58,10 @@ export function declareDjDeckPart(
   const { layout, cap: grip } = build;
   const { width, depth, height, platterDiameter, platterHeight, faderTravel } = size;
   const { knobDiameter, knobTravel, buttonSize, buttonTravel } = size;
-  const knob = (share: number): Measure => times(share, knobDiameter);
-  const button = (share: number): Measure => times(share, buttonSize);
-  const wide = (share: number): Measure => times(share, width);
-  const long = (share: number): Measure => times(share, depth);
+  const knob = (share: Measure): Measure => times(share, knobDiameter);
+  const button = (share: Measure): Measure => times(share, buttonSize);
+  const wide = (share: Measure): Measure => times(share, width);
+  const long = (share: Measure): Measure => times(share, depth);
   const over = (rise: Measure): Measure => plus(height, rise);
 
   const pieces: Record<string, IObjectPart.IPiece> = {};
@@ -97,7 +97,7 @@ export function declareDjDeckPart(
   ] as const)
     pieces[name] = round(
       wide(build.footRadius),
-      [wide(build.footPlace[0] * x), long(build.footPlace[1] * z)],
+      [wide(times(build.footPlace[0], x)), long(times(build.footPlace[1], z))],
       0,
       foot,
       { matter: "rubber" },
@@ -106,10 +106,10 @@ export function declareDjDeckPart(
 
   // The platters turn on spindles, each with a rim round it and a mark that shows its turn.
   for (const { side, sign, spin } of SIDES) {
-    const at: Place = [wide(layout.platter.x * sign), long(layout.platter.z)];
+    const at: Place = [wide(times(layout.platter.x, sign)), long(layout.platter.z)];
     const from: Measure = over(times(build.spindleHeight, platterHeight));
     const top: Measure = plus(from, platterHeight);
-    const across = (share: number): Measure => times(share, platterDiameter);
+    const across = (share: Measure): Measure => times(share, platterDiameter);
     const [marked, high, stretched] = build.platterMark;
     pieces[`spindle${side}`] = round(
       across(build.spindleRadius),
@@ -120,7 +120,7 @@ export function declareDjDeckPart(
     );
     pieces[`platter${side}`] = round(across(0.5), at, from, platterHeight, { ...MOULDED, on: spin });
     pieces[`platterRim${side}`] = round(
-      across(build.rim / 2),
+      across(times(0.5, build.rim)),
       at,
       from,
       times(build.rimHeight, platterHeight),
@@ -146,11 +146,11 @@ export function declareDjDeckPart(
   const knobFoot: Measure = over(knob(build.knobGap));
   const knobTop: Measure = plus(knobFoot, knob(build.knobHeight));
   const stop: Place = [knob(build.knobMark[0]), knob(0.12)];
-  const stopHeight: Measure = knob(0.8 * build.knobGap);
+  const stopHeight: Measure = knob(times(0.8, build.knobGap));
   for (const { side, sign } of SIDES)
     for (const [row, band] of BANDS.entries()) {
       const id = `eq${band}${side}`;
-      const [x, z]: Place = [wide(layout.mixer * sign), long(layout.knobs[row]!)];
+      const [x, z]: Place = [wide(times(layout.mixer, sign)), long(layout.knobs[row]!)];
       pieces[`${id}Shaft`] = round(knob(build.knobShaft), [x, z], height, knob(build.knobGap), STEEL);
       pieces[`${id}Knob`] = turnedPiece(
         [
@@ -196,7 +196,7 @@ export function declareDjDeckPart(
   for (const { id, at, sideways } of [
     ...SIDES.map(({ side, sign }) => ({
       id: `channelFader${side}`,
-      at: [wide(layout.mixer * sign), long(layout.channel)] as Place,
+      at: [wide(times(layout.mixer, sign)), long(layout.channel)] as Place,
       sideways: false,
     })),
     { id: "crossfader", at: [0, long(layout.crossfader)] as Place, sideways: true },
@@ -250,7 +250,7 @@ export function declareDjDeckPart(
   const cueFoot: Measure = plus(bottom, buttonTravel);
   for (const { side, sign } of SIDES) {
     const id = `cue${side}`;
-    const x: Measure = wide(layout.platter.x * sign);
+    const x: Measure = wide(times(layout.platter.x, sign));
     openings.push(
       roundedOutline<string>(
         button(build.cueOpening),
@@ -290,8 +290,6 @@ export function declareDjDeckPart(
       depth: thick,
       holes: openings,
     },
-    // The few openings weigh next to nothing.
-    volume: times(thick, times(wide(build.plate[0]), long(build.plate[1]))),
   };
 
   const [highest, , lowest] = layout.knobs;
@@ -319,11 +317,11 @@ export function declareDjDeckPart(
     sites: {
       ...sites,
       eqKnobs: {
-        at: [0, knobTop, long((highest + lowest) / 2)],
+        at: [0, knobTop, long(times(0.5, plus(highest, lowest)))],
         surface: {
           type: "rectangle",
-          width: plus(wide(2 * layout.mixer), knobDiameter),
-          depth: plus(long(lowest - highest), knobDiameter),
+          width: plus(wide(times(2, layout.mixer)), knobDiameter),
+          depth: plus(long(less(lowest, highest)), knobDiameter),
         },
         matter: "plastic",
       },
@@ -331,7 +329,7 @@ export function declareDjDeckPart(
         at: [0, cueTop, cueZ],
         surface: {
           type: "rectangle",
-          width: plus(wide(2 * layout.platter.x), buttonSize),
+          width: plus(wide(times(2, layout.platter.x)), buttonSize),
           depth: buttonSize,
         },
         matter: "plastic",

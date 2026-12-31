@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import type { AutoMovieArchetypeRitualProps } from "../models/props/household/AutoMovieArchetypeRitualProps";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -10,7 +11,7 @@ import { turnedPiece } from "../object-parts/turnedPiece";
 import { RITUAL_PROPS_COLORS } from "../ritual-props/RITUAL_PROPS_COLORS";
 
 type Measure = IObjectPart.Measure;
-type Ring = AutoMovieArchetypeRitualProps.IRing;
+type Ring = { readonly at: Measure; readonly radius: number };
 
 /** Density of a cover filled with loose hulls, kilograms per cubic metre. Estimated. */
 const FILLING: number = 128;
@@ -25,13 +26,13 @@ export function declareMeditationCushionPart(
   const form = { ...stock, ...params.build };
   const colors = { ...RITUAL_PROPS_COLORS, ...params.colors };
   const { diameter, height } = size;
-  const edge: Measure = scaled<string>(0.5 * form.panel.at(-1)!.radius, diameter);
+  const edge: Measure = scaled<string>(scaled<never>(0.5, form.panel.at(-1)!.radius), diameter);
   const mirrored = (rings: readonly Ring[]): readonly Ring[] =>
-    rings.map(({ at, radius }) => ({ at: 1 - at, radius })).reverse();
+    rings.map(({ at, radius }) => ({ at: difference<string>(1, at), radius })).reverse();
   const outline = (rings: readonly Ring[], bore: Measure): Parameters<typeof turnedPiece>[0] => {
     const [first, second, ...others] = rings.map(({ at, radius }) => ({
       y: scaled<string>(at, height),
-      radius: scaled<string>(0.5 * radius, diameter),
+      radius: scaled<string>(scaled<never>(0.5, radius), diameter),
       bore,
     }));
     return [first!, second!, ...others];
@@ -45,13 +46,14 @@ export function declareMeditationCushionPart(
       drawing: ROUND_DRESSES.easedRing,
     });
   // The largest square whose corners lie on the round face.
-  const seat: Measure = scaled<string>(Math.SQRT1_2 * form.panel[0]!.radius, diameter);
+  const seat: Measure = scaled<string>(scaled<never>(Math.SQRT1_2, form.panel[0]!.radius), diameter);
   return declareObjectPart({
     kg,
     pieces: {
       body: turnedPiece(outline([...form.panel, ...form.side, ...mirrored(form.panel)], 0), {
         matter: "fabric",
         kgPerM3: FILLING,
+        yields: params.squeeze,
         color: colors.cloth,
       }),
       lowerPiping: piping(form.piping),

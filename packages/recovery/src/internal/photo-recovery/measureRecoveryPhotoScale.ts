@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRecoveryError } from "../contracts";
 
-import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
+import type { AutoMovieRecoveryPhotoCalibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
 /**
@@ -20,9 +20,9 @@ import { recoveryFinding } from "../operation-results/recoveryFinding";
  * @returns The scale, or null when nothing states one.
  */
 export function measureRecoveryPhotoScale(
-  distances: readonly Calibration.IDistance[],
+  distances: readonly AutoMovieRecoveryPhotoCalibration.IDistance[],
   siteUnitM: number | null,
-): IAutoMovieResult<Calibration.IScale | null, IAutoMovieRecoveryError> {
+): IAutoMovieResult<AutoMovieRecoveryPhotoCalibration.IScale | null, IAutoMovieRecoveryError> {
   const errors: IAutoMovieRecoveryError[] = [];
   function tell(path: string, reason: string): void {
     errors.push(recoveryFinding(path, "refused", reason));
@@ -108,14 +108,14 @@ export function measureRecoveryPhotoScale(
               0,
             ),
           ));
-  const value: Calibration.IScale | null = metresPerUnit === null
+  const value: AutoMovieRecoveryPhotoCalibration.IScale | null = metresPerUnit === null
     ? null
     : {
         metresPerUnit,
         minimum: lower?.value ?? null,
         maximum: upper?.value ?? null,
         differencesM: distances.map(
-          ({ distanceM }: Calibration.IDistance, i: number): number => spans[i]! * metresPerUnit - distanceM,
+          ({ distanceM }: AutoMovieRecoveryPhotoCalibration.IDistance, i: number): number => spans[i]! * metresPerUnit - distanceM,
         ),
       };
   return errors.length === 0

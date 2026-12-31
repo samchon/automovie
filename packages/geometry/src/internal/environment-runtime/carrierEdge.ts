@@ -47,6 +47,8 @@ export function carrierEdge(
   // It stands where it is nearer to upright than to level.
   const stands: boolean = Math.abs(normal.y) < Math.SQRT1_2;
   let best: ICarrierEdge | null = null;
+  let lateral: boolean = false;
+  let limit: number = 0;
   let least: number = Infinity;
   for (
     const [turn, x, z] of
@@ -76,6 +78,8 @@ export function carrierEdge(
     if (stands) {
       if (out.y >= least) continue;
       least = out.y;
+      lateral = x !== 0;
+      limit = lateral ? (x > 0 ? right : left) : (z > 0 ? front : back);
       // Up runs from the edge into the opening, and the way out along its normal.
       best = {
         frame: prepareCompose(edge)({ position: { x: 0, y: 0, z: 0 }, rotation: UPRIGHT }),
@@ -92,9 +96,43 @@ export function carrierEdge(
     const inside: number = dot(outside, out) - dot(edge.position, out);
     if (inside >= least) continue;
     least = inside;
-    best = { frame: edge, width, height: null };
+    lateral = x !== 0;
+    limit = lateral ? (x > 0 ? right : left) : (z > 0 ? front : back);
+    const clearHeight: number | null =
+      site.height !== undefined && site.height > 0 && site.height < Infinity
+        ? site.height
+        : null;
+    best = { frame: edge, width, height: clearHeight };
   }
-  return best;
+  if (!best) return null;
+  // Only consecutive vertices on the supporting line form a usable threshold.
+  // Start away from it so a split at the ring closure cannot divide one edge.
+  const axis = lateral ? "x" : "z";
+  const across = lateral ? "z" : "x";
+  const ring = area.outline;
+  const first = ring.findIndex((point) => point[axis] !== limit);
+  if (first < 0) return null;
+  let low: number = Infinity;
+  let high: number = -Infinity;
+  let width: number = 0;
+  let centre: number = 0;
+  for (let i: number = 1; i <= ring.length; ++i) {
+    const point = ring[(first + i) % ring.length]!;
+    if (point[axis] === limit) {
+      low = Math.min(low, point[across]);
+      high = Math.max(high, point[across]);
+    } else {
+      if (high - low > width) {
+        width = high - low;
+        centre = (low + high) / 2;
+      }
+      low = Infinity;
+      high = -Infinity;
+    }
+  }
+  if (width <= 0) return null;
+  const position = within(environmentFrame({ ...middle, [axis]: limit, [across]: centre })).position;
+  return { ...best, width, frame: { position, rotation: best.frame.rotation } };
 }
 
 /** Takes the outward side of an edge downward and the normal of its area along the way. */

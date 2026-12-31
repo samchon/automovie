@@ -2,20 +2,6 @@ import type { IPartSolid } from "./IPartSolid";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
 import type { PartTurn } from "./PartTurn";
-import { plus } from "./plus";
-import { times } from "./times";
-
-/** The corners of an eight-sided wire on a circle of radius 1, out from the axis and along it. */
-const SECTION = [
-  [1, 0],
-  [Math.SQRT1_2, Math.SQRT1_2],
-  [0, 1],
-  [-Math.SQRT1_2, Math.SQRT1_2],
-  [-1, 0],
-  [-Math.SQRT1_2, -Math.SQRT1_2],
-  [0, -1],
-  [Math.SQRT1_2, -Math.SQRT1_2],
-] as const;
 
 /**
  * A bent wire or bar, as in a hook, a ring or a bow.
@@ -43,10 +29,9 @@ export function wireArc(
     turn,
     shape: {
       type: "ring",
-      profile: SECTION.map(([out, along]) => ({
-        x: plus(radius, times(out, wire)),
-        y: times(along, wire),
-      })),
+      profile: [
+        { center: { x: radius, y: 0 }, radii: { x: wire, y: wire }, from: 0, to: 360, segments: 8 },
+      ],
       ...(arc === undefined ? {} : { arc }),
     },
   };

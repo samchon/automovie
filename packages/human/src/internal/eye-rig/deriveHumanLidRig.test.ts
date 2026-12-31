@@ -2,10 +2,10 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryHarmonicFieldOperations,
   AutoMovieGeometryMeshInspectionOperations,
-  AutoMovieGeometryModelValidationOperations as Validation,
+  AutoMovieGeometryModelValidationOperations,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform as RigidTransform,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
@@ -909,7 +909,7 @@ describe("deriveHumanLidRig", (): void => {
       ...gazeOf(side.eye, HUMAN_EYE_TURN.down, 0),
       { coordinate: { of: blinkName }, value: 1 },
     ]);
-    const active: number[] = RigPose.prepareShapeWeights(targets, skin.poser)(placed.posed);
+    const active: number[] = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, skin.poser)(placed.posed);
     const blinkIdx: number = targets.findIndex(
       (t: IAutoMovieMeshMorphTarget): boolean => t.name === blinkName,
     );
@@ -964,7 +964,7 @@ describe("deriveHumanLidRig", (): void => {
       shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices }),
     });
     const placed: IHumanPlacedRig = skin.place([{ coordinate: { of: name }, value: 1 }]);
-    const active: number[] = RigPose.prepareShapeWeights(targets, skin.poser)(placed.posed);
+    const active: number[] = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, skin.poser)(placed.posed);
     const channel: number = targets.findIndex((t: IAutoMovieMeshMorphTarget): boolean => t.name === name);
     assert.equal(active[channel], 1);
     const p: Float64Array = AutoMovieGeometrySkinning.prepareSkinMeshInto(
@@ -1062,11 +1062,11 @@ describe("deriveHumanLidRig", (): void => {
     const turned: IAutoMovieRigidTransform = { ...still, rotation: { x: 0, y: 0.5, z: 0, w: Math.sqrt(0.75) } };
     let nearest: number = Infinity;
     for (const { centre, vertices } of lids.sides) {
-      const globe: IAutoMovieVector3 = RigidTransform.preparePoint(turned)({ x: centre[0], y: centre[1], z: centre[2] });
+      const globe: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(turned)({ x: centre[0], y: centre[1], z: centre[2] });
       for (const v of vertices) {
         let trunk: number = 0;
         for (let k: number = 4 * v; k < 4 * v + 4; ++k) if (bones[k] === 1) trunk += weights[k]!;
-        const place: IAutoMovieVector3 = RigidTransform.preparePoint(RigidTransform.blend([turned, still], [1 - trunk, trunk]))(
+        const place: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(AutoMovieGeometryRigidTransform.blend([turned, still], [1 - trunk, trunk]))(
           { x: positions[3 * v]!, y: positions[3 * v + 1]!, z: positions[3 * v + 2]! });
         nearest = Math.min(nearest, AutoMovieGeometryMath.hypot(place.x - globe.x, place.y - globe.y, place.z - globe.z));
       }
@@ -1285,6 +1285,20 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
+  // Position-only controls read the same global or packed rows that
+  // the normal fan would read. Every moved point must have a slot.
+  const storeShifts: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> =
+    (shift, moved, _pose, slot) => ({
+      indices: [...moved],
+      positions: moved.flatMap((v: number): number[] => {
+        const row = slot ? slot(v) : v;
+        assert.ok(row !== undefined);
+        const start = 3 * row;
+        return [shift[start]!, shift[start + 1]!, shift[start + 2]!];
+      }),
+      normals: new Array<number>(3 * moved.length).fill(0),
+    });
+
   /**
    * Exercise the band with and without a posterior edge beyond its reach.
    */
@@ -1343,19 +1357,9 @@ describe("deriveHumanLidRig", (): void => {
       weights,
       carried: [],
       gaze: humanGazeJoints(),
-      // Store sparse shifts directly. These checks read positions only.
-      shape: (
-        shift: Float64Array,
-        moved: readonly number[],
-      ): ReturnType<ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>> => {
+      shape: (...args) => {
         ++stored;
-        return {
-          indices: [...moved],
-          positions: moved.flatMap((v: number): number[] => [
-            shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,
-          ]),
-          normals: new Array<number>(3 * moved.length).fill(0),
-        };
+        return storeShifts(...args);
       },
     });
     assert.ok(stored > 0);
@@ -1367,8 +1371,8 @@ describe("deriveHumanLidRig", (): void => {
         },
         rigOfSkin.rest,
       );
-    const read: ReturnType<typeof RigPose.prepareShapeWeights> =
-      RigPose.prepareShapeWeights(targets, rigOfSkin.poser);
+    const read: ReturnType<typeof AutoMovieGeometryRigPoseOperations.prepareShapeWeights> =
+      AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, rigOfSkin.poser);
     const posed: Float64Array = new Float64Array(positions.length);
     for (const blink of [0, 0.25, 0.5, 0.75, 1]) {
       const placed: IHumanPlacedRig = rigOfSkin.place(
@@ -1440,17 +1444,7 @@ describe("deriveHumanLidRig", (): void => {
       accuracy: HUMAN_SKIN_ACCURACY,
       rig: lids, skin: rigOfSkin, positions, palette, boneIndices, weights,
       carried, gaze: humanGazeJoints(),
-      // Store sparse shifts directly. These checks read positions only.
-      shape: (
-        shift: Float64Array,
-        moved: readonly number[],
-      ): ReturnType<ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>> => ({
-        indices: [...moved],
-        positions: moved.flatMap((v: number): number[] => [
-          shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,
-        ]),
-        normals: new Array<number>(3 * moved.length).fill(0),
-      }),
+      shape: storeShifts,
     });
     const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
       AutoMovieGeometrySkinning.prepareSkinMeshInto(
@@ -1460,8 +1454,8 @@ describe("deriveHumanLidRig", (): void => {
         },
         rigOfSkin.rest,
       );
-    const read: ReturnType<typeof RigPose.prepareShapeWeights> =
-      RigPose.prepareShapeWeights(targets, rigOfSkin.poser);
+    const read: ReturnType<typeof AutoMovieGeometryRigPoseOperations.prepareShapeWeights> =
+      AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, rigOfSkin.poser);
     return ({ flexion = 0, twist = 0 }, open: readonly string[]) => {
       const { posed, bones }: IHumanPlacedRig = rigOfSkin.place([
         ...lids.sides.flatMap(({ eye }) => gazeOf(eye, flexion, twist)),
@@ -1634,7 +1628,7 @@ describe("deriveHumanLidRig", (): void => {
 
   test("the lids and the gaze make a rig that a model may state", (): void => {
     const { rig, lids } = syntheticLids();
-    const report: ReturnType<typeof Validation.validateModel> = Validation.validateModel({ model: {
+    const report: ReturnType<typeof AutoMovieGeometryModelValidationOperations.validateModel> = AutoMovieGeometryModelValidationOperations.validateModel({ model: {
       id: "lids", name: null, origin: "generated", parts: [], rig: rigOf(rig, lids), body: null, materials: [], asset: null,
     } });
     const errors: readonly IAutoMovieConstraintError[] = report.success ? [] : report.errors;

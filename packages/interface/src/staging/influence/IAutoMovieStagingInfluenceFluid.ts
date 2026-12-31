@@ -58,6 +58,12 @@ export interface IAutoMovieStagingInfluenceFluid {
 
   /** Size of the flow over time. Absent, 1. */
   readonly size?: IAutoMovieStagingScalar;
+
+  /**
+   * Optional reference to a declared environment water body so ground, physics
+   * buoyancy, and rendering share one level, wave law, and current (#8829).
+   */
+  readonly water?: IAutoMovieStagingInfluenceFluid.IWaterReference;
 }
 export namespace IAutoMovieStagingInfluenceFluid {
   /** `flow` times `(height / reference) ^ exponent`, 0 at the surface. */
@@ -95,5 +101,15 @@ export namespace IAutoMovieStagingInfluenceFluid {
 
     /** The seed. */
     readonly seed: string;
+  }
+
+  /** Reference to a place's shared water declaration with optional time-varying level (#8829). */
+  export interface IWaterReference {
+    /** Optional environment declaration id; defaults to the staging's environment. */
+    readonly environment?: string;
+    /** Path to the water declaration inside the environment or region. */
+    readonly path: readonly [string, ...string[]];
+    /** Optional time-varying surface level override in metres over the staging clock. */
+    readonly level?: IAutoMovieStagingScalar;
   }
 }

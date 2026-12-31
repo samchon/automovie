@@ -1,6 +1,6 @@
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
+import type { AutoMovieArchetypeJewelrySmall } from "../models/props/equipment/AutoMovieArchetypeJewelrySmall";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 

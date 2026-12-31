@@ -1,5 +1,9 @@
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { halvedBall } from "../ball-equipment/halvedBall";
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { carvedForm } from "../detail-forms/carvedForm";
@@ -27,8 +31,13 @@ const RUN = [
 /** A rubber sleeve with a narrow ring for every finger's width, as on a cricket bat. */
 const RINGED: IDetailForm.Dress = turnedForm([
   [0.92, 0], [1, 0, 0.12],
-  ...Array.from({ length: 24 }, (_, ring): IDetailForm.Meridian =>
-    [[1, 0.02 + 0.04 * ring], [0.96, 0.027 + 0.04 * ring], [0.96, 0.036 + 0.04 * ring], [1, 0.043 + 0.04 * ring]]).flat(),
+  ...Array.from({ length: 24 }, (_, ring): IDetailForm.Meridian<IDetailForm.Length<never>> =>
+    [
+      [1, sum<never>(0.02, scaled<never>(0.04, ring))],
+      [0.96, sum<never>(0.027, scaled<never>(0.04, ring))],
+      [0.96, sum<never>(0.036, scaled<never>(0.04, ring))],
+      [1, sum<never>(0.043, scaled<never>(0.04, ring))],
+    ]).flat(),
   [1, 1, -0.12], [0.92, 1],
 ]);
 
@@ -69,8 +78,8 @@ const across = (outline: IDetailForm.Outline): IDetailForm.Outline =>
 /** Padding quilted between lines of stitches that run across its length. */
 const quilted = (unit: IDetailForm.Axis, lines: number): IDetailForm.Dress => edgedForm("y", unit, 0.4, [
   [0, 0.35], [0, 0.1, 0.1], [0, 0, 0.3],
-  ...Array.from({ length: lines }, (_, line) => (line + 1) / (lines + 1))
-    .flatMap((at) => [[at - 0.02, 0], [at, 0.14], [at + 0.02, 0]] as const),
+  ...Array.from({ length: lines }, (_, line) => quotient<never>(sum<never>(line, 1), sum<never>(lines, 1)))
+    .flatMap((at) => [[difference<never>(at, 0.02), 0], [at, 0.14], [sum<never>(at, 0.02), 0]] as const),
   [1, 0, -0.3], [1, 0.1, -0.1], [1, 0.35],
 ]);
 
@@ -112,15 +121,15 @@ const FOAM_BLOCK: IDetailForm.Dress = edgedForm("y", "y", 0.05, [
 
 /** The pad that a boot stands on: ribs across the board on a sheet. */
 const FOOTBED: IDetailForm.Dress = piecedForm(
-  { dress: A.sheetY, size: [1, 0.7, 1], at: [0, -0.15, 0] },
+  { dress: APPARATUS_DRESSES.sheetY, size: [1, 0.7, 1], at: [0, -0.15, 0] },
   ...Array.from({ length: 5 }, (_, rib): IDetailForm.IPiece => ({
-    dress: A.sheetY, size: [0.9, 0.4, 0.07], at: [0, 0.3, 0.17 * (rib - 2)],
+    dress: APPARATUS_DRESSES.sheetY, size: [0.9, 0.4, 0.07], at: [0, 0.3, scaled<never>(0.17, difference<never>(rib, 2))],
   })),
 );
 
 /** Toe and heel pieces of a ski binding: a housing over a plate, with the jaw toward the boot. */
 const binding = (boot: 1 | -1): IDetailForm.Dress => piecedForm(
-  { dress: A.sheetY, size: [1, 0.2, 1], at: [0, -0.4, 0] },
+  { dress: APPARATUS_DRESSES.sheetY, size: [1, 0.2, 1], at: [0, -0.4, 0] },
   {
     dress: carvedForm("z", [
       [0, 0.5, 0.5, 3],
@@ -130,9 +139,9 @@ const binding = (boot: 1 | -1): IDetailForm.Dress => piecedForm(
       [1, 0.6, 0.6, 3],
     ]),
     size: [0.84, 0.8, 0.66],
-    at: [0, 0.1, -0.16 * boot],
+    at: [0, 0.1, scaled<never>(-0.16, boot)],
   },
-  { dress: A.sheetZ, size: [1, 0.22, 0.2], at: [0, 0.12, 0.3 * boot] },
+  { dress: APPARATUS_DRESSES.sheetZ, size: [1, 0.22, 0.2], at: [0, 0.12, scaled<never>(0.3, boot)] },
 );
 
 /** A wheel of urethane: rounded lips, and a bearing sunk into either face. */
@@ -169,7 +178,7 @@ const BUSHINGS: IDetailForm.Dress = turnedForm([
 
 /** A truck under its plate: the hanger with its axle, on two bushings round a kingpin. */
 const TRUCK: IDetailForm.Dress = piecedForm(
-  { dress: A.sheetY, size: [0.42, 0.14, 1], at: [0, 0.43, 0] },
+  { dress: APPARATUS_DRESSES.sheetY, size: [0.42, 0.14, 1], at: [0, 0.43, 0] },
   { dress: BUSHINGS, size: [0.17, 0.56, 0.17], at: [0, 0.1, 0] },
   {
     dress: carvedForm("x", [
@@ -188,7 +197,7 @@ const SLATS: IDetailForm.Dress = piecedForm(...Array.from({ length: 5 }, (
   _,
   slat,
 ): IDetailForm.IPiece => ({
-  dress: A.sheetY, size: [0.17, 1, 1], at: [0.2075 * (slat - 2), 0, 0],
+  dress: APPARATUS_DRESSES.sheetY, size: [0.17, 1, 1], at: [scaled<never>(0.2075, difference<never>(slat, 2)), 0, 0],
 })));
 
 /** Which form draws each part of the implements of the sports. */
@@ -217,8 +226,8 @@ export const SPORT_DRESSES = {
       [1, 0], [1, 0.3], [0.9, 0.34], [0.9, 0.42], [1, 0.46], [1, 0.95], [0.9, 1], [0, 1], [0, 0],
     ])],
     [/^pin$/, turnedForm([
-      [1, 0], ...Array.from({ length: 8 }, (_, turn): IDetailForm.Meridian =>
-        [[1, (turn + 0.3) / 10], [0.8, (turn + 0.75) / 10]]).flat(), [1, 0.83], [1, 0.92], [0.7, 1],
+      [1, 0], ...Array.from({ length: 8 }, (_, turn): IDetailForm.Meridian<IDetailForm.Length<never>> =>
+        [[1, quotient<never>(sum<never>(turn, 0.3), 10)], [0.8, quotient<never>(sum<never>(turn, 0.75), 10)]]).flat(), [1, 0.83], [1, 0.92], [0.7, 1],
     ])],
     [/^tip$/, turnedForm([[1, 0], [1, 0.52], [0.93, 0.7], [0.76, 0.85], [0.5, 0.95], [0.2, 1], [0, 1]])],
   ],
@@ -237,9 +246,14 @@ export const SPORT_DRESSES = {
       [0.72, 0], [0.74, 0, 0.04], ...Array.from({ length: 20 }, (
         _,
         ring,
-      ): IDetailForm.Meridian => {
-        const [at, swell] = [0.04 + 0.042 * ring, 0.74 + 0.011 * ring];
-        return [[swell, at], [swell - 0.04, at + 0.012], [swell - 0.04, at + 0.024], [swell, at + 0.036]];
+      ) => {
+        const at = sum<never>(0.04, scaled<never>(0.042, ring));
+        const swell = sum<never>(0.74, scaled<never>(0.011, ring));
+        const groove = difference<never>(swell, 0.04);
+        return [
+          [swell, at], [groove, sum<never>(at, 0.012)],
+          [groove, sum<never>(at, 0.024)], [swell, sum<never>(at, 0.036)],
+        ] as const;
       }).flat(), [0.97, 0.9], [1, 1, -0.4], [1, 1, -0.1], [0.9, 1], [0.16, 1],
     ])],
     [/^hosel$/, turnedForm([[1, 0], [1, 0.8], [0.94, 0.82], [0.94, 0.84], [1, 0.86], [0.9, 1]])],
@@ -258,8 +272,8 @@ export const SPORT_DRESSES = {
     ])],
   ],
   iceHockeyStick: [[/^shaft$/, edgedForm("y", "z", 0.22, [
-    // Tape over the upper end, thicker where it is wound to a knob.
-    [0, 0], [0.86, 0], [0.8602, -0.05], [0.985, -0.05], [0.9852, -0.18], [1, -0.18, -0.1], [1, -0.05],
+    // The finished depth includes the tape. Recess the seams beneath the knob.
+    [0, 0], [0.86, 0], [0.8602, 0.05], [0.865, 0.02], [0.985, 0.02], [0.9852, 0], [1, 0, -0.1], [1, 0.05],
   ])]],
   iceSkate: [
     [/^holder-/, TOWER],
@@ -272,7 +286,7 @@ export const SPORT_DRESSES = {
   javelin: [[/^cord$/, windings(26, 0.93)]],
   kendoKote: [[/^cuff$/, ringForm([
     [0.6, 0], [1, 0, 0.4],
-    ...[0.2, 0.4, 0.6, 0.8].flatMap((at) => [[1, at - 0.03], [0.8, at], [1, at + 0.03]] as const),
+    ...[0.2, 0.4, 0.6, 0.8].flatMap((at) => [[1, difference<never>(at, 0.03)], [0.8, at], [1, sum<never>(at, 0.03)]] as const),
     [1, 1, -0.4], [0.6, 1], [0, 1], [0, 0],
   ])], [/^thumbTip$/, bar]],
   kendoMen: [
@@ -283,7 +297,7 @@ export const SPORT_DRESSES = {
     [0, 1, 1], [0.975, 1, 1], [0.9755, 1.14, 1.14], [0.996, 1.14, 1.14], [1, 1, 1],
   ])]],
   landingMat: [[/^(bed|leftPad|rightPad)$/, FOAM_BLOCK]],
-  padelCourt: [[/^\w+Post$/, A.tubeY]],
+  padelCourt: [[/^\w+Post$/, APPARATUS_DRESSES.tubeY]],
   poloMallet: [[/^head$/, turnedForm([
     [0, 0], [0.38, 0, 0.075], [0.71, 0, 0.29], [0.92, 0, 0.62], [1, 0, 1], [1, 0.3], [0.96, 0.305], [0.96, 0.33], [1, 0.335],
     [1, 0.665], [0.96, 0.67], [0.96, 0.695], [1, 0.7], [1, 1, -1], [0.92, 1, -0.62], [0.71, 1, -0.29], [0.38, 1, -0.075], [0, 1],
@@ -292,7 +306,7 @@ export const SPORT_DRESSES = {
     // The wall is rolled in at both ends.
     [0.55, 0], [0.9, 0, 0.12], [1, 0, 0.5], [1, 1, -0.5], [0.9, 1, -0.12], [0.55, 1], [0, 1, -0.4], [0, 0, 0.4],
   ])]],
-  runnerSled: [[/^deck$/, SLATS], [/^steeringBar$/, A.sheetY], [/Knee/, A.sheetZ]],
+  runnerSled: [[/^deck$/, SLATS], [/^steeringBar$/, APPARATUS_DRESSES.sheetY], [/Knee/, APPARATUS_DRESSES.sheetZ]],
   shot: [[/^shot$/, halvedBall([
     // A plug closes the hole that the shot is filled through.
     [0, 0], [0.24, 0], [0.26, 0.05], [0.28, 0.05], [0.3, 0.0461], [0.3827, 0.0761], [0.5, 0.134], [0.6088, 0.2066],
@@ -312,7 +326,7 @@ export const SPORT_DRESSES = {
   surfboard: [[/^fin/, workedEdge("z", [
     [0, 0.6], [0.15, 0.35], [0.35, 0.12], [0.5, 0], [0.65, 0.12], [0.85, 0.35], [1, 0.6],
   ])]],
-  throwingCircle: [[/^rim$/, easedRing], [/^stopFoot$/, A.sheetY]],
-  transitionRack: [[/^bar$/, A.beadedBar]],
-  vaultingTable: [[/^base$/, A.sheetY]],
+  throwingCircle: [[/^rim$/, easedRing], [/^stopFoot$/, APPARATUS_DRESSES.sheetY]],
+  transitionRack: [[/^bar$/, APPARATUS_DRESSES.beadedBar]],
+  vaultingTable: [[/^base$/, APPARATUS_DRESSES.sheetY]],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

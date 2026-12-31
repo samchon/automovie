@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
+import type { AutoMovieArchetypeEarbuds } from "../models/props/instrument/AutoMovieArchetypeEarbuds";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -66,21 +66,21 @@ export function createEarbudCase(
       choices: { kind: { value: "chargingCase", options: EARBUDS_LIMITS } },
       constraints: [
         {
-          terms: { caseHeight: 1, lidHeight: -(1 + 2 * build.wall) },
+          terms: { caseHeight: 1, lidHeight: scaled<never>(-1, sum<never>(1, scaled<never>(2, build.wall))) },
           minimum: 0,
           reason: "The deck lies above the case's floor.",
         },
         {
           terms: {
             caseWidth: 0.25,
-            slotDiameter: -build.pocket,
-            lidHeight: -build.wall,
+            slotDiameter: scaled<never>(-1, build.pocket),
+            lidHeight: scaled<never>(-1, build.wall),
           },
           minimum: 0,
           reason: "Both pockets lie apart and inside the case's walls.",
         },
         {
-          terms: { caseDepth: 0.5, slotDiameter: -0.5, lidHeight: -build.wall },
+          terms: { caseDepth: 0.5, slotDiameter: -0.5, lidHeight: scaled<never>(-1, build.wall) },
           minimum: 0,
           reason: "A pocket lies between the front and back walls.",
         },
@@ -115,7 +115,7 @@ export function createEarbudCase(
           ).map(({ x, y }) => ({ x, y })),
           holes: POCKETS.map(({ x }) => [
             {
-              center: { x: scaled(0.25 * x, caseWidth), y: 0 },
+              center: { x: scaled(scaled<never>(0.25, x), caseWidth), y: 0 },
               radii: {
                 x: scaled(build.pocket, slotDiameter),
                 y: scaled(0.5, slotDiameter),
@@ -200,7 +200,7 @@ export function createEarbudCase(
           id,
           at: {
             part: null,
-            offset: { x: scaled(0.25 * x, caseWidth), y: seam },
+            offset: { x: scaled(scaled<never>(0.25, x), caseWidth), y: seam },
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
           },
           depth: difference(seam, wall),

@@ -24,13 +24,18 @@ import { weldMeshVertices } from "./weldMeshVertices";
  * Returned arrays are owned. Geometry, indices, areas and intersections
  * remain their independent owners' obligations, not a promise of this
  * equivalence.
+ *
+ * @param welded The current mesh's position weld when the caller also needs
+ *   coordinate identities for collapsed faces. A label-free weld asks for
+ *   explicit source labels only. The matcher compares position IDs directly.
  */
 export function resolveMeshPhysicalVertices(
   mesh: Pick<IAutoMovieMesh, "positions" | "physicalVertices">,
+  welded?: IAutoMovieWeldMeshVertices.IResult,
 ): IAutoMovieResolvedPhysicalVertices {
   const metadata: IAutoMovieMeshPhysicalVertices | undefined =
     mesh.physicalVertices;
-  if (metadata === undefined) return weldMeshVertices(mesh.positions);
+  if (metadata === undefined) return welded ?? weldMeshVertices(mesh.positions);
   function refuse(reason: string): never {
     throw new Error(`Mesh physicalVertices ${reason}.`);
   }
@@ -40,7 +45,7 @@ export function resolveMeshPhysicalVertices(
     refuse("needs one source reference or null per render vertex");
   const sources: IPhysicalSources = preparePhysicalSources(metadata.sources);
   const coordinates: IAutoMovieWeldMeshVertices.IResult =
-    weldMeshVertices(mesh.positions);
+    welded ?? weldMeshVertices(mesh.positions);
   const labels: string[] = [];
   const vertices: number[] = [];
   const domains: Map<string, IDomain> = new Map();
@@ -56,7 +61,9 @@ export function resolveMeshPhysicalVertices(
       vertices.push(known ?? labels.length);
       if (known !== undefined) continue;
       cellIdentities[cell] = labels.length;
-      labels.push(`position:${coordinates.labels[cell]}`);
+      labels.push(
+        coordinates.labels.length === 0 ? "" : `position:${coordinates.labels[cell]}`,
+      );
       continue;
     }
     if (

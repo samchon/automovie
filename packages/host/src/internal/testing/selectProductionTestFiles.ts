@@ -56,26 +56,36 @@ export function selectProductionTestFiles(
     }
   }
   finishGroup();
-
+  const include: Set<string> = new Set(selection.include);
+  const exclude: Set<string> = new Set(selection.exclude);
+  const matched: Set<string> = new Set();
+  const selected: Set<string> = new Set();
+  for (const name of new Set(names)) {
+    let take: boolean = include.size === 0;
+    let skip: boolean = false;
+    for (const term of include) {
+      if (take && matched.has(term) && !exclude.has(term)) continue;
+      if (name.includes(term)) {
+        matched.add(term);
+        take = true;
+        if (exclude.has(term)) skip = true;
+      }
+    }
+    for (const term of exclude) {
+      if (include.has(term) || ((!take || skip) && matched.has(term))) continue;
+      if (name.includes(term)) {
+        matched.add(term);
+        skip = true;
+      }
+    }
+    if (take && !skip) selected.add(name);
+  }
   for (const key of ["include", "exclude"] as const)
     for (const term of selection[key])
-      if (!names.some((name: string): boolean => name.includes(term)))
+      if (!matched.has(term))
         throw new Error(
           `--${key} term ${JSON.stringify(term)} matched no test.`,
         );
-
-  const selected: Set<string> = new Set(
-    names.filter(
-      (name: string): boolean =>
-        (selection.include.length === 0 ||
-          selection.include.some((term: string): boolean =>
-            name.includes(term),
-          )) &&
-        selection.exclude.every(
-          (term: string): boolean => !name.includes(term),
-        ),
-    ),
-  );
   if (selected.size === 0)
     throw new Error("The test selection matched nothing.");
   return selected;

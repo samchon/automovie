@@ -9,8 +9,12 @@ import { planarRounding } from "../planar-area/planarRounding";
 import { offsetOutline } from "../planar-outline/offsetOutline";
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import { FormFailure } from "./FormFailure";
+import type { ICoursedSections } from "./ICoursedSections";
 import { convexRing } from "./convexRing";
+import { gridHoles } from "./gridHoles";
 import { outlinePoints } from "./outlinePoints";
+import { prepareCourseFaces } from "./prepareCourseFaces";
+import { rectangularHoles } from "./rectangularHoles";
 import { scaleOutline } from "./scaleOutline";
 
 /**
@@ -23,15 +27,17 @@ import { scaleOutline } from "./scaleOutline";
  * section or snaps inner corners to the remaining offset and tells the fault.
  */
 export function sectionLayout(
-  { outer, holes, wall }: Pick<IAutoMovieModelShapeExtrusion, "outer" | "holes" | "wall">,
+  shape: Pick<IAutoMovieModelShapeExtrusion, "outer" | "holes" | "rectangularHoles" | "holeGrid" | "wall" | "keyedOuter" | "keyedHoles" | "paintZones">,
   most: IAutoMovieVector2,
   tell?: (field: string, reason: string) => void,
 ): {
   readonly faces: readonly (readonly number[])[];
+  readonly bind?: ICoursedSections.Bind;
   readonly corners: (scale: IAutoMovieVector2) => readonly IAutoMovieVector2[];
 } {
-  if (!(most.x > 0 && most.y > 0))
+  if (most.x <= 0 || most.y <= 0)
     throw new RangeError("An outline needs a size somewhere along its course");
+  const { outer, holes, wall } = shape;
   const ring = (items: typeof outer): IAutoMovieVector2[] =>
     outlinePoints(scaleOutline(items, most)).map(({ x, y }) => ({
       x: x / most.x,
@@ -42,10 +48,16 @@ export function sectionLayout(
     { x, y }: IAutoMovieVector2,
   ) =>
     points.map((p): IAutoMovieVector2 => ({ x: p.x * x, y: p.y * y }));
+  const keyed = prepareCourseFaces(shape, ring, tell);
+  const run: IAutoMovieVector2[] = keyed?.outer ?? ring(outer);
   if (wall === undefined) {
     const region = triangulatePlanarParts(
-      ring(outer),
-      (holes ?? []).map(ring),
+      run,
+      [
+        ...(keyed?.holes ?? (holes ?? []).map(ring)),
+        ...rectangularHoles(shape.rectangularHoles ?? []),
+        ...(shape.holeGrid ? gridHoles(shape.holeGrid) : []),
+      ],
       "extrusion",
     );
     if (!region.success) {
@@ -55,8 +67,9 @@ export function sectionLayout(
       tell?.(path.includes("holes") ? "holes" : "outer", reason);
     }
     if (region.value.length === 1) {
-      const { points, rings, triangles } = region.value[0]!;
+      const { points, rings, triangles, sourceIndices } = region.value[0]!;
       return {
+        ...(keyed && region.success && { bind: keyed.bind(sourceIndices) }),
         faces: rings.length === 1 && convexRing(points, planarRounding(points, "x", "y"))
           ? [points.map((_, i) => i)]
           : Array.from({ length: triangles.length / 3 }, (_, i) =>
@@ -78,16 +91,17 @@ export function sectionLayout(
       corners: (scale) => sized(merged, scale),
     };
   }
-  if (holes?.length)
+  if ((keyed?.holes ?? holes)?.length || shape.rectangularHoles?.length || shape.holeGrid)
     tell?.("holes", "An extrusion has either a wall or holes; the holes are ignored");
   if (wall.thickness <= 0)
     throw new RangeError("A wall needs a positive thickness");
   const open: boolean = wall.open ?? false;
-  const run: IAutoMovieVector2[] = ring(outer);
-  if (!open && measurePlanarArea(run) < 0) run.reverse();
+  const reverse: boolean = !open && measurePlanarArea(run) < 0;
+  if (reverse) run.reverse();
   const count: number = run.length;
   let toldWall: boolean = false;
   return {
+    ...(keyed && { bind: keyed.bind(run.map((_, i) => reverse ? count - i - 1 : i)) }),
     faces: Array.from({ length: open ? count - 1 : count }, (_, i) => {
       const next: number = (i + 1) % count;
       return [i, next, count + next, count + i];

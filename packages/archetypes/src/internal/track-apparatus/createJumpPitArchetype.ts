@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
+import type { AutoMovieArchetypeJumpPit } from "../models/sport/field/AutoMovieArchetypeJumpPit";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { noted } from "../authored-measures/noted";

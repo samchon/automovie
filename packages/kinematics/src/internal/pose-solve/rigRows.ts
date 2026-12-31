@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieResolvedPose,
@@ -64,13 +64,14 @@ export function rigRows(
       termsOf: (step: ArrayLike<number> | null) => readonly IFollower.ISlope[],
       corner: boolean,
     ): void => {
+      const tol: number = own(unit);
+      const invTol: number = 1 / tol;
       const changeOf = (terms: readonly IFollower.ISlope[]): Float64Array => {
         const row: Float64Array = new Float64Array(freedoms.length);
         for (const { leader, slope } of terms) {
           const unknown: number = columns[leader]!;
           if (unknown >= 0)
-            row[unknown] = row[unknown]! + (slope *
-            freedoms[unknown]!.scale) / own(unit);
+            row[unknown] = row[unknown]! + slope * freedoms[unknown]!.scale * invTol;
         }
         return row;
       };
@@ -82,14 +83,14 @@ export function rigRows(
           sum: number,
           { leader, slope },
         ): number =>
-          columns[leader]! < 0 ? sum + (slope * rates[leader]!) / own(unit) : sum, 0);
+          columns[leader]! < 0 ? sum + slope * rates[leader]! * invTol : sum, 0);
       rows.push({
         ...plain,
-        tolerance: own(unit),
+        tolerance: tol,
         unit,
         value,
-        lower: lower / own(unit),
-        upper: upper / own(unit),
+        lower: lower * invTol,
+        upper: upper * invTol,
         change,
         ...(corner && { corner: {
           body: body.body,
@@ -107,24 +108,26 @@ export function rigRows(
             return {
               change: changeOf(slopes),
               drift: slopes.reduce((sum, { leader, slope }) =>
-                columns[leader]! < 0 ? sum + (slope * rates![leader]!) / own(unit) : sum, 0),
+                columns[leader]! < 0 ? sum + slope * rates![leader]! * invTol : sum, 0),
             };
           },
         } }),
-        along: (step: Float64Array): Float64Array | null => {
-          const wanted: Float64Array = Float64Array.from(
-            columns,
-            (unknown: number): number => (unknown < 0
-              ? 0
-              : step[unknown]! * freedoms[unknown]!.scale),
-          );
-          const other: Float64Array = changeOf(termsOf(wanted));
-          return other.every(
-            (one: number, unknown: number): boolean => one === change[unknown],
-          )
-            ? null
-            : other;
-        },
+        along: corner
+          ? (step: Float64Array): Float64Array | null => {
+              const wanted: Float64Array = Float64Array.from(
+                columns,
+                (unknown: number): number => (unknown < 0
+                  ? 0
+                  : step[unknown]! * freedoms[unknown]!.scale),
+              );
+              const other: Float64Array = changeOf(termsOf(wanted));
+              return other.every(
+                (one: number, unknown: number): boolean => one === change[unknown],
+              )
+                ? null
+                : other;
+            }
+          : null,
         drift,
         limit: {
           type: "limit",
@@ -152,11 +155,11 @@ export function rigRows(
     for (const [index, coupling] of rig.couplings.entries()) {
       if (
         coupling.type !== "sum" ||
-        !Room.coordinatesOf(coupling).some((one) => columns[one]! >= 0)
+        !AutoMovieGeometryRigRoomOperations.coordinatesOf(coupling).some((one) => columns[one]! >= 0)
       )
         continue;
       const { coordinates, least, most } = coupling;
-      const { value, slopes }: Room.IRigFollow = Room.sumOf(coupling, values);
+      const { value, slopes }: AutoMovieGeometryRigRoomOperations.IRigFollow = AutoMovieGeometryRigRoomOperations.sumOf(coupling, values);
       add(
         rig.rig.couplings![index]!.id,
         "range",

@@ -37,6 +37,17 @@ export function prepareConvexLine(
         found.push({ distance: -leaves.enter, normal: rotateVector(rotation, leaves.normal) });
       return found.filter(({ distance }) => distance >= start);
     },
+    first: (from, along) => {
+      const own: IAutoMovieVector3 = rotateVector(back, subtract(from, position));
+      const way: IAutoMovieVector3 = rotateVector(back, along);
+      const enters: IPhysicalShapeRaySpan | undefined = span(own, way);
+      if (enters !== undefined && enters.enter >= 0)
+        return { distance: enters.enter, normal: rotateVector(rotation, enters.normal) };
+      const leaves: IPhysicalShapeRaySpan | undefined = span(own, scale(way, -1));
+      return leaves !== undefined && leaves.enter <= 0
+        ? { distance: -leaves.enter, normal: rotateVector(rotation, leaves.normal) }
+        : null;
+    },
     bend: (point, normal) => {
       const [round, along]: readonly [number, number] = bends(rotateVector(back, subtract(point, position)), rotateVector(back, normal));
       const bend: Float64Array = new Float64Array(9);

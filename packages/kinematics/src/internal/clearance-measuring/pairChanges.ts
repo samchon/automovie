@@ -30,8 +30,111 @@ export function pairChanges(
   let changes: readonly IBodyChanges[] | undefined;
   let piecesByBody: Map<number, IAutoMovieResolvedPieces[]> | undefined;
   const roots: Map<number, IRoot> = new Map();
+  const formCoordinates: Map<number, ReadonlyMap<number, readonly number[]>> = new Map();
+  /** The time for which the unchanged bodies below are known. */
+  let last: IAutoMovieMotionInterval | null = null;
+  const ownUnchanged: Map<number, boolean> = new Map();
+  const worldUnchanged: Map<number, boolean> = new Map();
+  const overlaps = (
+    window: IAutoMovieMotionInterval,
+    seconds: readonly IAutoMovieMotionInterval[] | undefined,
+  ): boolean => {
+    if (seconds === undefined || seconds.length === 0) return false;
+    for (let i: number = 0; i < seconds.length; ++i) {
+      const one: IAutoMovieMotionInterval = seconds[i]!;
+      if (
+        window.start < window.end
+          ? one.start < window.end && one.end > window.start
+          : one.start <= window.end && one.end >= window.start
+      )
+        return true;
+    }
+    return false;
+  };
+  const isOwnUnchanged = (
+    body: number,
+    window: IAutoMovieMotionInterval,
+  ): boolean => {
+    const known: boolean | undefined = ownUnchanged.get(body);
+    if (known !== undefined) return known;
+    const own: IBodyChanges = changes![body]!;
+    let clean: boolean = !overlaps(window, own.root);
+    if (clean) {
+      for (let c: number = 0; c < own.coordinates.length; ++c) {
+        if (overlaps(window, own.coordinates[c])) {
+          clean = false;
+          break;
+        }
+      }
+    }
+    ownUnchanged.set(body, clean);
+    return clean;
+  };
+  const isWorldUnchanged = (
+    body: number,
+    window: IAutoMovieMotionInterval,
+    visiting: Set<number>,
+  ): boolean => {
+    const known: boolean | undefined = worldUnchanged.get(body);
+    if (known !== undefined) return known;
+    if (!isOwnUnchanged(body, window)) {
+      worldUnchanged.set(body, false);
+      return false;
+    }
+    const { holders, isPlain }: IRoot = rootOf(body);
+    if (!isPlain || visiting.has(body)) {
+      worldUnchanged.set(body, false);
+      return false;
+    }
+    visiting.add(body);
+    let clean: boolean = true;
+    for (let i: number = 0; i < holders.length; ++i) {
+      if (!isWorldUnchanged(holders[i]!.body, window, visiting)) {
+        clean = false;
+        break;
+      }
+    }
+    visiting.delete(body);
+    worldUnchanged.set(body, clean);
+    return clean;
+  };
+  const linkFormCoordinates = (body: number, link: number): readonly number[] => {
+    let byLink = formCoordinates.get(body);
+    if (byLink === undefined) {
+      const built = new Map<number, number[]>();
+      const { rig } = bodies[body]!;
+      const declaredLinks = rig.rig?.links;
+      if (declaredLinks !== undefined) {
+        for (let i: number = 0; i < declaredLinks.length; ++i) {
+          const forms = declaredLinks[i]!.forms;
+          if (!forms?.length) continue;
+          const channels = new Set(forms.map(({ channel }) => channel));
+          const coords: number[] = [];
+          for (let c: number = 0; c < rig.coordinates.length; ++c)
+            if (channels.has(rig.coordinates[c]!.of)) coords.push(c);
+          if (coords.length > 0) built.set(i, coords);
+        }
+      }
+      byLink = built;
+      formCoordinates.set(body, byLink);
+    }
+    return byLink.get(link) ?? EMPTY_COORDS;
+  };
   return (a, b, time) => {
     changes ??= findChanges(before, after, bodies.length);
+    if (last === null || time.start !== last.start || time.end !== last.end) {
+      last = { start: time.start, end: time.end };
+      ownUnchanged.clear();
+      worldUnchanged.clear();
+    }
+    if (a.body === b.body) {
+      if (rootOf(a.body).partedByLink.size === 0 && isOwnUnchanged(a.body, time))
+        return null;
+    } else if (
+      isWorldUnchanged(a.body, time, new Set()) &&
+      isWorldUnchanged(b.body, time, new Set())
+    )
+      return null;
     let start: number = Infinity;
     let end: number = -Infinity;
     const note = (
@@ -46,6 +149,13 @@ export function pairChanges(
         start = Math.min(start, Math.max(one.start, window.start));
         end = Math.max(end, Math.min(one.end, window.end));
       }
+    };
+    const noteForms = ({ body, link }: ILinkName, window: IAutoMovieMotionInterval): void => {
+      const coords = linkFormCoordinates(body, link);
+      if (coords.length === 0) return;
+      const own: IBodyChanges = changes![body]!;
+      for (let i: number = 0; i < coords.length; ++i)
+        note(window, own.coordinates[coords[i]!]);
     };
     /** Follow a link to a carrier of the same body, or with -1 through all holders. */
     const follow = (
@@ -84,6 +194,8 @@ export function pairChanges(
       else for (const holder of holders)
         follow(holder, -1, [...followed, body], window);
     };
+    noteForms(a, time);
+    noteForms(b, time);
     const carrier: number = a.body === b.body
       ? carrierOf(a.body, a.link, b.link)
       : -1;
@@ -179,3 +291,5 @@ interface IRoot {
   /** Whether every holder is a place on a link. */
   readonly isPlain: boolean;
 }
+
+const EMPTY_COORDS: readonly number[] = [];

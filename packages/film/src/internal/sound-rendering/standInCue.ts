@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieProductionSoundCue,
   IAutoMovieRandom,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
@@ -45,43 +46,51 @@ export function standInCue(
   cue: IAutoMovieProductionSoundCue,
   range: IRenderProductionSoundCueSampleRanges,
   sampleRate: number,
+  work?: IAutoMovieWorkObserver,
 ): Float32Array {
   const { noise, tones } = STAND_INS[cue.bus];
   const stream: IAutoMovieRandom = noiseStream(cue.seed);
   const length: number = range.presentation.end - range.presentation.start;
   const output: Float32Array = new Float32Array(length);
   const toneCount: number = tones.length;
-  const stepCos: Float64Array = new Float64Array(toneCount);
-  const stepSin: Float64Array = new Float64Array(toneCount);
-  const stateCos: Float64Array = new Float64Array(toneCount);
-  const stateSin: Float64Array = new Float64Array(toneCount);
-  const omegaScale: number = (2 * Math.PI) / sampleRate;
-  for (let t: number = 0; t < toneCount; ++t) {
-    const omega: number = omegaScale * tones[t]![0];
-    stepCos[t] = AutoMovieGeometryMath.cos(omega);
-    stepSin[t] = AutoMovieGeometryMath.sin(omega);
-  }
-  const sourceStart: number = range.source.start;
-  for (let index: number = 0; index < length; ++index) {
-    const at: number = sourceStart + index;
-    if ((index & 1023) === 0) {
-      for (let t: number = 0; t < toneCount; ++t) {
-        const phase: number = omegaScale * tones[t]![0] * at;
-        stateCos[t] = AutoMovieGeometryMath.cos(phase);
-        stateSin[t] = AutoMovieGeometryMath.sin(phase);
-      }
-    }
-    let value: number = noise === 0 ? 0 : noise * seededNoise(stream, at);
+  const release = work?.reserve(4 * toneCount * Float64Array.BYTES_PER_ELEMENT);
+  try {
+    work?.debit("operations", length * (toneCount + (noise === 0 ? 0 : 1)));
+    work?.debit("traversed", output.byteLength);
+    const stepCos: Float64Array = new Float64Array(toneCount);
+    const stepSin: Float64Array = new Float64Array(toneCount);
+    const stateCos: Float64Array = new Float64Array(toneCount);
+    const stateSin: Float64Array = new Float64Array(toneCount);
+    const omegaScale: number = (2 * Math.PI) / sampleRate;
     for (let t: number = 0; t < toneCount; ++t) {
-      const c: number = stateCos[t]!;
-      const s: number = stateSin[t]!;
-      value += tones[t]![1] * s;
-      const sc: number = stepCos[t]!;
-      const ss: number = stepSin[t]!;
-      stateCos[t] = c * sc - s * ss;
-      stateSin[t] = s * sc + c * ss;
+      const omega: number = omegaScale * tones[t]![0];
+      stepCos[t] = AutoMovieGeometryMath.cos(omega);
+      stepSin[t] = AutoMovieGeometryMath.sin(omega);
     }
-    output[index] = value;
+    const sourceStart: number = range.source.start;
+    for (let index: number = 0; index < length; ++index) {
+      const at: number = sourceStart + index;
+      if ((index & 1023) === 0) {
+        for (let t: number = 0; t < toneCount; ++t) {
+          const phase: number = omegaScale * tones[t]![0] * at;
+          stateCos[t] = AutoMovieGeometryMath.cos(phase);
+          stateSin[t] = AutoMovieGeometryMath.sin(phase);
+        }
+      }
+      let value: number = noise === 0 ? 0 : noise * seededNoise(stream, at);
+      for (let t: number = 0; t < toneCount; ++t) {
+        const c: number = stateCos[t]!;
+        const s: number = stateSin[t]!;
+        value += tones[t]![1] * s;
+        const sc: number = stepCos[t]!;
+        const ss: number = stepSin[t]!;
+        stateCos[t] = c * sc - s * ss;
+        stateSin[t] = s * sc + c * ss;
+      }
+      output[index] = value;
+    }
+    return output;
+  } finally {
+    release?.();
   }
-  return output;
 }

@@ -11,12 +11,18 @@ import { describe, test } from "vitest";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { layAdded } from "../frame-adding/layAdded";
+import { readPose } from "../frame-moving/readPose";
 import { knotCurve } from "../least-work/knotCurve";
+import type { IMovement } from "../leg-solving/IMovement";
+import { firstWay } from "../leg-solving/firstWay";
+import { layBase } from "../root-carrying/layBase";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
@@ -28,6 +34,7 @@ import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IPosedTarget } from "./IPosedTarget";
 import { fitRates } from "./fitRates";
+import { leadTargets } from "./leadTargets";
 import { listSliding } from "./listSliding";
 
 const LIFE = { start: 0, end: 1 };
@@ -52,6 +59,72 @@ const rail = (id: string, acceleration: number): IAutoMovieRig => ({
 });
 
 describe("Fitting joint rates at a target without bending its pose", (): void => {
+  test.each([-1, 1])("a held load needs its flight speed at release in direction %d", (sign) => {
+    const load = createBlockRig({ id: "load", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: 1, sites: [] });
+    const release = atMoment("release");
+    withTimed({
+      ...TRIAL_SETTING, id: "delivery", gravity: { x: 0, y: 0, z: 0 }, end: atMoment("end"),
+      bodies: [placeBody("slide", rail("track", 100), {}, true), placeBody("weight", load)],
+      statements: [
+        momentAt("begin", 0), momentAt("release", 0.5), momentAt("arrival", 1), momentAt("end", 1.5),
+        {
+          type: "relation", id: "carry", meet: "frames", during: spanOf(atMoment("begin"), release),
+          a: onBody("slide", "tip"), b: onBody("weight"), hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN }, lead: 1,
+        },
+        goalOnPlace("go", release, onBody("weight"), { x: 0.1 * sign, y: 0, z: 0 }),
+        goalOnPlace("there", atMoment("arrival"), onBody("weight"), { x: 0.6 * sign, y: 0, z: 0 }),
+      ],
+    }, (timed) => {
+      let movement: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
+      for (const step of timed.steps.keys())
+        ({ movement } = leadTargets(timed, valueOf(firstWay(timed, movement, step)), step));
+      const left = valueOf(readPose({
+        passes: timed.passes, staging: timed.staging, pieces: movement.pieces,
+        bodies: [0, 1], second: 0.5, side: "left",
+      }));
+      near(left.bodies[0]!.values[0]!, 0.1 * sign, 0.001, "release position");
+      near(left.bodies[0]!.rates![0]!, sign, 0.002, "carrier rate");
+      near(left.bodies[1]!.velocity!.linear.x, sign, 0.002, "load rate before release");
+    });
+  });
+
+  test.each([true, false])("the base releases at the flight rate only when the carrier can yield, free %s", (free) => {
+    const load = createBlockRig({ id: "load", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: 1, sites: [] });
+    const release = atMoment("release");
+    withTimed({
+      ...TRIAL_SETTING, id: "cast", gravity: { x: 0, y: 0, z: 0 }, end: atMoment("end"),
+      bodies: [placeBody("slide", rail("track", 100), {}, true), placeBody("weight", load)],
+      statements: [
+        momentAt("begin", 0), momentAt("release", 0.5), momentAt("arrival", 1), momentAt("end", 1.5),
+        {
+          type: "base", id: "draw", body: "slide", during: spanOf(atMoment("begin"), atMoment("end")),
+          pace: { type: "keyed" },
+          keys: [
+            { at: atMoment("begin"), values: [{ of: "slide", axis: "along", value: 0, rate: 0 }] },
+            { at: release, values: [{ of: "slide", axis: "along", value: 0.1, rate: 0 }] },
+          ],
+        },
+        {
+          type: "relation", id: "carry", meet: "frames", during: spanOf(atMoment("begin"), release),
+          a: onBody("slide", "tip"), b: onBody("weight"), hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+          ...(free ? {} : { lead: 1 }),
+        },
+        goalOnPlace("there", atMoment("arrival"), onBody("weight"), { x: 0.6, y: 0, z: 0 }),
+      ],
+    }, (timed) => {
+      let movement: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
+      for (const step of timed.steps.keys())
+        ({ movement } = leadTargets(timed, valueOf(firstWay(timed, movement, step)), step));
+      const left = valueOf(readPose({
+        passes: timed.passes, staging: timed.staging, pieces: movement.pieces,
+        bodies: [0, 1], second: 0.5, side: "left",
+      }));
+      near(left.bodies[0]!.values[0]!, 0.1, 0.001, "release position");
+      near(left.bodies[0]!.rates![0]!, free ? 1 : 0, 0.002, "carrier rate");
+      near(left.bodies[1]!.velocity!.linear.x, free ? 1 : 0, 0.002, "load rate before release");
+    });
+  });
+
   test("a moving pair shares its travel but must also share a short vertical stroke", (): void => {
     withTimed({
       ...TRIAL_SETTING, id: "stroke", end: atMoment("end"),

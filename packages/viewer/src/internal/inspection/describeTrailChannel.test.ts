@@ -1,10 +1,11 @@
 import type { IAutoMovieInspectionTrailChannel } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi, type MockInstance } from "vitest";
 
 import { describeInspectorTime } from "./describeInspectorTime";
 import { describeTrailChannel } from "./describeTrailChannel";
 import { prepareInspectorSecond } from "./prepareInspectorSecond";
+import { prepareQuantitySeries } from "./prepareQuantitySeries";
 
 describe("describeTrailChannel", (): void => {
   const angle: IAutoMovieInspectionTrailChannel = {
@@ -15,6 +16,30 @@ describe("describeTrailChannel", (): void => {
     values: [0, 45, null, Infinity],
   };
   const at = describeTrailChannel;
+
+  test("shares a number format over channels and frames while preserving their units", (): void => {
+    const opened: MockInstance = vi.spyOn(Intl, "NumberFormat");
+    try {
+      const counts: number[] = [];
+      for (const size of [8, 16]) {
+        opened.mockClear();
+        const series = prepareQuantitySeries();
+        assert.equal(at(angle, 2, series), "no value here");
+        assert.equal(opened.mock.calls.length, 0);
+        for (let i = 0; i < size; ++i) {
+          assert.equal(at(angle, 1, series), "45 deg");
+          assert.equal(at({ ...angle, unit: "1" }, 0, series), "0");
+        }
+        counts.push(opened.mock.calls.length);
+        assert.equal(series({ resolution: 0.1, locale: "de" })(1.5), "1,5");
+        assert.equal(series({ resolution: 0.1, locale: "en", steady: true })(1), "1.0");
+        assert.equal(series({ resolution: 0.1, locale: "en" })(1), "1");
+      }
+      assert.deepEqual(counts, [1, 1]);
+    } finally {
+      opened.mockRestore();
+    }
+  });
 
   test("prints a number with its unit and says where there is none", (): void => {
     assert.equal(at(angle, 0), "0 deg");

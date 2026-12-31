@@ -8,4 +8,10 @@ export interface IPreparedRoots extends Pick<
 > {
   /** The sections with the bases, in order of time. */
   readonly sections: readonly IRootSection[];
+
+  /** With one phase and no ways, a numeric hold can change the giver in place. */
+  readonly slots?: ReadonlyMap<number, {
+    readonly index: number;
+    readonly held: ITimed["holders"][number];
+  }>;
 }

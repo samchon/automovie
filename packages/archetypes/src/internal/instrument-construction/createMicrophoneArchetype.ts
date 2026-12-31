@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { DESK_STAND_LIMITS } from "../microphone/DESK_STAND_LIMITS";
 import { HANDHELD_LIMITS } from "../microphone/HANDHELD_LIMITS";

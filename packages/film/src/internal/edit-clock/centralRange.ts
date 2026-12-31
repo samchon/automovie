@@ -32,15 +32,25 @@ export function centralRange(
     offset = exactSeconds(trim.start);
     limit = addTime(offset, exactSeconds(trim.duration));
   } else {
-    const [first, ...sameStart]: ISourceEvent[] = events.filter(
-      ({ id }): boolean => id === trim.start,
-    );
-    const [last, ...sameEnd]: ISourceEvent[] = events.filter(
-      ({ id }): boolean => id === trim.end,
-    );
+    let first: ISourceEvent | undefined;
+    let last: ISourceEvent | undefined;
+    let duplicateStart: boolean = false;
+    let duplicateEnd: boolean = false;
+    for (let i: number = 0; i < events.length; ++i) {
+      const event: ISourceEvent = events[i]!;
+      const id: string = event.id;
+      if (id === trim.start) {
+        if (first === undefined) first = event;
+        else duplicateStart = true;
+      }
+      if (id === trim.end) {
+        if (last === undefined) last = event;
+        else duplicateEnd = true;
+      }
+    }
     if (first) offset = first.second;
     if (last) limit = last.second;
-    if (!first || !last || sameStart.length || sameEnd.length)
+    if (!first || !last || duplicateStart || duplicateEnd)
       reason =
         "Each boundary must name one event of the shot. The shot is taken from its begin, or to its end, where it does not.";
   }

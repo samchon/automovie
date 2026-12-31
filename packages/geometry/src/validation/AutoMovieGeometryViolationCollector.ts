@@ -13,6 +13,7 @@ import { UNIT_TOLERANCE } from "../internal/rig-reading/UNIT_TOLERANCE";
 import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
 import { violation } from "../internal/validation-diagnostics/violation";
 import { toValidation } from "../internal/validation-shared/toValidation";
+import { appendNested } from "../internal/validation-shared/appendNested";
 
 /**
  * Mutable insertion-ordered finding storage shared by validation predicates.
@@ -30,6 +31,19 @@ export class AutoMovieGeometryViolationCollector
 {
   /** Violations accumulated in insertion order. */
   public readonly items: IAutoMovieConstraintViolation[] = [];
+
+  /**
+   * Append nested errors before warnings, preserving order within each list.
+   * The caller supplies the new path. Its dollar signs are literal in the
+   * reason and correction. An unchanged path retains the original finding.
+   */
+  public static appendNested(
+    collector: Parameters<typeof appendNested>[0],
+    validation: Parameters<typeof appendNested>[1],
+    reroot: (path: string) => string,
+  ): void {
+    appendNested(collector, validation, reroot);
+  }
 
   /** Append one canonical violation in the caller's traversal order. */
   public push(

@@ -2,35 +2,44 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { parse } from "yaml";
 import { describe, test } from "vitest";
 
-import { type IAutoMovieCliScaffoldProps, AutoMovieCliScaffold } from "../../scaffold";
+import type { IAutoMovieCliScaffoldProps } from "../../scaffold";
+import { PACKAGE_ROOT } from "../PACKAGE_ROOT";
 import { INSTRUCTION_RECORD } from "./INSTRUCTION_RECORD";
 import { digestInstruction } from "./digestInstruction";
-import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
 import { writeScaffold } from "./writeScaffold";
 
 const PRODUCTION: IAutoMovieCliScaffoldProps = { kind: "production", name: "demo-film", title: "demo film" };
 
 describe("writeScaffold", () => {
+  const compare = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
+  const manifest: Record<string, { target: string }[]> = JSON.parse(
+    fs.readFileSync(path.join(PACKAGE_ROOT, "generated", "scaffold.json"), "utf8"),
+  );
+  const paths = [
+    ...manifest.instructions!, ...manifest.production!, { target: "pnpm-workspace.yaml" },
+  ].map(({ target }) => target).sort(compare);
+
   test("writes every scaffold file into a missing directory and reports them in code-unit order before the next steps", () => {
     withRoot((root: string): void => {
       const directory: string = path.join(root, "film");
-      const files: Record<string, string> = AutoMovieCliScaffold.create(PRODUCTION);
-      const report: string = writeScaffold(directory, PRODUCTION, false);
-      for (const [relative, content] of Object.entries(files))
-        assert.equal(fs.readFileSync(path.join(directory, relative), "utf8"), content, relative);
-      // The scaffold lists a folder's shared skill pages before its own pages;
-      // the report lists every path in one order.
-      const listed: string = Object.keys(files)
-        .sort()
-        .map((relative: string): string => `  ${relative}`)
-        .join("\n");
-      assert.equal(
-        report,
-        `Scaffolded ${Object.keys(files).length} files into ${directory}\n\n${listed}` +
-          renderScaffoldNextSteps(directory, "production", false),
-      );
+      const report = writeScaffold(directory, PRODUCTION, false);
+      const written = fs.readdirSync(directory, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => path.relative(directory, path.join(entry.parentPath, entry.name))
+          .split(path.sep).join("/"))
+        .filter((file) => file !== INSTRUCTION_RECORD).sort(compare);
+      assert.deepEqual(written, paths);
+      assert.deepEqual(report.split("\n\n").slice(0, 2), [
+        `Scaffolded ${paths.length} files into ${directory}`,
+        paths.map((file) => `  ${file}`).join("\n"),
+      ]);
+      assert.ok(report.includes(`Next (from ${directory}):\n  1. Run pnpm install, then git init.\n`));
+      assert.equal(JSON.parse(fs.readFileSync(path.join(directory, "package.json"), "utf8")).name, "demo-film");
+      assert.equal(fs.readFileSync(path.join(directory, ".gitignore"), "utf8"),
+        fs.readFileSync(path.join(PACKAGE_ROOT, "scaffold/production/_gitignore"), "utf8").replaceAll("\r\n", "\n"));
       assert.ok(
         report.includes(
           "  2. Run pnpm run dev and open the address it prints to play the films; a new production has only the empty starter film.\n",
@@ -41,27 +50,21 @@ describe("writeScaffold", () => {
 
   test("refuses a nonempty directory without force and writes nothing", () => {
     withRoot((root: string): void => {
-      fs.writeFileSync(path.join(root, "notes.txt"), "mine");
+      const retained = Buffer.from([0, 255, 13, 10]);
+      fs.writeFileSync(path.join(root, "notes.txt"), retained);
       assert.throws(() => writeScaffold(root, PRODUCTION, false), /is not empty; pass --force/u);
       assert.deepEqual(fs.readdirSync(root), ["notes.txt"]);
+      assert.deepEqual(fs.readFileSync(path.join(root, "notes.txt")), retained);
     });
   });
 
   test("with force updates the instructions it wrote, removes those this version no longer ships and keeps every other existing file", () => {
     withRoot((root: string): void => {
-      const files: Record<string, string> = AutoMovieCliScaffold.create(PRODUCTION);
-      const relatives: string[] = Object.keys(files);
-      const instruction: string | undefined = relatives.find((relative: string): boolean =>
-        AutoMovieCliScaffold.isInstruction(relative),
-      );
-      const owned: string | undefined = relatives.find(
-        (relative: string): boolean =>
-          AutoMovieCliScaffold.isInstruction(relative) === false && relative !== "pnpm-workspace.yaml",
-      );
-      assert.ok(instruction !== undefined && owned !== undefined);
+      const instruction = "AGENTS.md";
+      const owned = "PROJECT.md";
       // A page an earlier version shipped, alone in its folder.
       const retired: string = ".agents/skills/retired/page.md";
-      assert.equal(retired in files, false);
+      assert.ok(!paths.includes(retired));
       for (const relative of [instruction, owned, retired, "notes.txt"]) {
         fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
         fs.writeFileSync(path.join(root, relative), "edited");
@@ -69,18 +72,38 @@ describe("writeScaffold", () => {
       record(root, { [instruction]: "edited", [retired]: "edited" });
 
       const report: string = writeScaffold(root, PRODUCTION, true);
-      assert.equal(fs.readFileSync(path.join(root, instruction), "utf8"), files[instruction]);
+      assert.match(fs.readFileSync(path.join(root, instruction), "utf8"), /^# AGENTS\.md\n/u);
       assert.equal(fs.readFileSync(path.join(root, owned), "utf8"), "edited");
       assert.equal(fs.readFileSync(path.join(root, "notes.txt"), "utf8"), "edited");
       assert.equal(fs.existsSync(path.join(root, ".agents/skills/retired")), false);
-      assert.ok(report.includes(`Scaffolded ${relatives.length - 1} files into ${root}\n\n`));
+      assert.ok(report.includes(`Scaffolded ${paths.length - 1} files into ${root}\n\n`));
       assert.ok(report.includes(`\n\nKept 1 existing project file\n\n  ${owned}`));
       assert.ok(report.includes(`\n\nRemoved 1 instruction file this version no longer ships\n\n  ${retired}\n`));
       // An update keeps the production's repository and films.
-      assert.ok(report.endsWith(renderScaffoldNextSteps(root, "production", true)));
+      assert.ok(report.includes(`Next (from ${root}):\n  1. Run pnpm install.\n`));
       assert.equal(report.includes("git init"), false);
       assert.equal(report.includes("a new production has only the empty starter film"), false);
     });
+  });
+
+  test("with force refuses a path that cannot take its file before writing any", () => {
+    // The last folder target and a file target; instructions would be written ahead of both.
+    for (const { block, message } of [
+      {
+        block: (root: string): void => fs.writeFileSync(path.join(root, "src"), "edited"),
+        message: /src exists and is not a directory\./u,
+      },
+      {
+        block: (root: string): void => { fs.mkdirSync(path.join(root, "package.json")); },
+        message: /package\.json exists and is not a file\./u,
+      },
+    ])
+      withRoot((root: string): void => {
+        block(root);
+        const before = fs.readdirSync(root, { recursive: true });
+        assert.throws(() => writeScaffold(root, PRODUCTION, true), message);
+        assert.deepEqual(fs.readdirSync(root, { recursive: true }), before);
+      });
   });
 
   test("with force keeps instructions the user changed and says so", () => {
@@ -102,15 +125,11 @@ describe("writeScaffold", () => {
 
   test("replaces a case-only instruction rename before writing the new page", (): void => {
     withRoot((root: string): void => {
-      const files: Record<string, string> = AutoMovieCliScaffold.create(PRODUCTION);
-      const page: string | undefined = Object.keys(files).find(
-        (relative: string): boolean => relative.startsWith(".agents/skills/") && relative.endsWith("/SKILL.md"),
-      );
-      assert.ok(page);
+      const page = ".agents/skills/production/SKILL.md";
       const skill: string = path.posix.dirname(page);
       const folder: string = path.join(root, skill);
       const retired: string = path.posix.join(skill, "skill.md");
-      assert.equal(Object.hasOwn(files, retired), false);
+      assert.ok(!paths.includes(retired));
       fs.mkdirSync(folder, { recursive: true });
       fs.writeFileSync(path.join(root, retired), "old instructions");
       record(root, { [retired]: "old instructions" });
@@ -120,7 +139,7 @@ describe("writeScaffold", () => {
       const entries: string[] = fs.readdirSync(folder);
       assert.ok(entries.includes("SKILL.md"));
       assert.equal(entries.includes("skill.md"), false);
-      assert.equal(fs.readFileSync(path.join(root, page), "utf8"), files[page]);
+      assert.match(fs.readFileSync(path.join(root, page), "utf8"), /^---\nname: production\n/u);
       assert.ok(report.includes(`\n\nRemoved 1 instruction file this version no longer ships\n\n  ${retired}\n`));
     });
   });
@@ -175,10 +194,9 @@ describe("writeScaffold", () => {
       fs.writeFileSync(file, source);
 
       const report: string = writeScaffold(root, props, true);
-      assert.equal(
-        fs.readFileSync(file, "utf8"),
-        AutoMovieCliScaffold.renderWorkspace({ type: "complete", directory: root, source }),
-      );
+      const settings = parse(fs.readFileSync(file, "utf8"));
+      assert.deepEqual(settings.packages, ["movies/*/*"]);
+      assert.equal(typeof settings.catalogs.automovie["@automovie/host"], "string");
       assert.ok(report.includes("\n  pnpm-workspace.yaml"));
       assert.equal(report.includes("Kept"), false);
     });

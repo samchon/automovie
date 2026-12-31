@@ -45,7 +45,10 @@ export namespace IAutoMovieCompilerRegistry {
 
   /** One path relative to a parent occurrence. */
   export interface IHop {
+    /** Public steps from the parent occurrence. */
     readonly segments: readonly (string | number)[];
+    /** Authored steps to follow for sources and values. Omit to follow the public steps. */
+    readonly sourcePath?: readonly (string | number)[];
     /**
      * Local repeat ordinal, absent outside a repeat.
      *
@@ -102,6 +105,13 @@ export namespace IAutoMovieCompilerRegistry {
      * `IAutoMovieCompilerSharedStore`. Ignored for non-invariant queries.
      */
     readonly shareable?: boolean;
+    /**
+     * Whether an opaque answer can be reused in the same session when all
+     * recorded dependencies remain equal. The answer must retain no request
+     * or view handle. This promise does not extend to another session.
+     * Absent, an opaque answer with declaration reads belongs to its view.
+     */
+    readonly borrowable?: boolean;
     /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.

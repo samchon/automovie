@@ -9,7 +9,7 @@ import { surfaceFault } from "./surfaceFault";
  * Triangles that name a corner which is not there are left out. A surface that states a
  * volume and has an open side is taken as an open one, since nobody can tell its inside.
  *
- * @returns The surface with its corners in the frame of the link, or `null` where no triangle has an area.
+ * @returns The surface and its turned corners relative to the mesh origin, or `null` where no triangle has an area.
  */
 export function mendSurface(
   solid: IAutoMovieRigSolidMesh,

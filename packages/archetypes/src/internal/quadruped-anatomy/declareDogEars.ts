@@ -1,4 +1,6 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
@@ -14,18 +16,17 @@ import type { IQuadrupedFragment } from "./IQuadrupedFragment";
  */
 export function declareDogEars(
   cohort: DogCohort,
-  scale: number,
+  scale: IAutoMovieModelDeclaration.IExpression<string>,
   color: string,
 ): IQuadrupedFragment<never> {
   const { eyes, ear } = DOG_BODY_MEASURES[cohort];
-  const { CENTIMETRE } = AutoMovieArchetypeUnits;
   const radius = quantity("foreRadius");
   const headRadius = quantity("headRadius");
-  const height: number = CENTIMETRE * ear * scale;
-  const beside: number = 0.5 * CENTIMETRE * eyes * scale;
+  const height = MEASURE.times(ear, scale);
+  const beside = MEASURE.times(0.5, MEASURE.times(eyes, scale));
   const ears = [
     ["leftEar", beside],
-    ["rightEar", -beside],
+    ["rightEar", MEASURE.times(-1, beside)],
   ] as const;
   return {
     parts: ears.map(([id]) => ({

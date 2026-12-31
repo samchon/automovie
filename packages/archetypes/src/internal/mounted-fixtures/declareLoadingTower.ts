@@ -9,7 +9,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import type { AutoMovieArchetypeLoadingTower } from "../models/architecture/structure/AutoMovieArchetypeLoadingTower";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -236,7 +237,7 @@ export function declareLoadingTower(
       ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
         part: null,
         offset: {
-          x: sum(scaled(out * 0.5, width), scaled(out, reach)),
+          x: sum(scaled(scaled<never>(out, 0.5), width), scaled(out, reach)),
           y: wheel,
           z,
         },
@@ -281,6 +282,7 @@ export function declareLoadingTower(
 
   return {
     type: "model",
+    rig: { symmetries: sidesAlike([["left-front-wheel", "right-front-wheel"], ["left-rear-wheel", "right-rear-wheel"]]) },
     location,
     id: id ?? "loadingTower",
     name: "loading tower",

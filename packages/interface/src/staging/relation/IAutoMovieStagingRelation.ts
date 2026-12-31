@@ -53,7 +53,10 @@ export interface IAutoMovieStagingRelation
 
   /**
    * What holds in each direction. Absent, what site `a` states, then what site
-   * `b` states, then all six at 0.
+   * `b` states, then all six at 0. A site under an offset still supplies its
+   * default. As for an explicit hold, the directions describe `b` seen from
+   * the final frame `a`, even when the default came from `b`. State a hold
+   * explicitly when reversing an asymmetric constraint.
    */
   readonly hold?: IAutoMovieDirections;
 
@@ -139,6 +142,20 @@ export namespace IAutoMovieStagingRelation {
      * equal speeds, and a difference beyond the tolerance is reported.
      */
     readonly begin?: IAutoMovieStagingRelationEdge;
+
+    /**
+     * Id of a cycle in every pass of which it comes, named as the `statement` of an edge is.
+     * Absent, it comes once.
+     *
+     * It stands for one exclusion for each pass. Those listed next to each other with the same
+     * cycle take turns, all of them in the first pass and then all of them in the next, and
+     * each counts as an exclusion of its own, also for the names of the parts. A moment in it
+     * that names a statement of the cycle without `pass` means that of the present pass, and
+     * with `later` that of a pass so many after it; a pass that does not run gives the end of
+     * the cycle, or its begin. A moment that is found outside the cycle means the same in every
+     * pass, and so does a number.
+     */
+    readonly every?: string;
   }
 
   /** A place along a cord that is held. */

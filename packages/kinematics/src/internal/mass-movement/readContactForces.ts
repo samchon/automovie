@@ -1,8 +1,11 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedContact,
   IAutoMovieStagedCurve,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -36,18 +39,30 @@ export function readContactForces(
   at: number,
   turn: ILevelFrame = WORLD,
 ): Pick<AutoMovieKinematicsMassSupport.IContact, "share" | "force" | "slides" | "passes"> {
-  const direct = (curve: IAutoMovieStagedCurve): Vector => {
+  // At a cut evaluate the requested limit directly. Restarting every
+  // polynomial also risks losing the side of a repeated terminal value.
+  const instant: boolean = span.begin === span.end && at === 0;
+  let values: Float64Array | undefined;
+  const sample = (curve: IAutoMovieStagedCurve): Float64Array => {
+    values ??= new Float64Array(3);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, span.begin, span.side ?? "right", values);
+    return values;
+  };
+  const direct = (curve: IAutoMovieStagedCurve): IAutoMovieVector3 => {
+    if (instant) {
+      const one = sample(curve);
+      return AutoMovieGeometryVector3.normalize(turn.enter({ x: one[0]!, y: one[1]!, z: one[2]! }));
+    }
     const { x, y, z }: ILevelPolynomials = cutLevelCurve(curve, span, turn);
-    return V.normalize({
+    return AutoMovieGeometryVector3.normalize({
       x: readPolynomial(x, at),
       y: readPolynomial(y, at),
       z: readPolynomial(z, at),
     });
   };
-  const read = (curve: IAutoMovieStagedCurve): number => readPolynomial(
-    cutCurveNumbers(curve, span)[0]!,
-    at,
-  );
+  const read = (curve: IAutoMovieStagedCurve): number => instant
+    ? sample(curve)[0]!
+    : readPolynomial(cutCurveNumbers(curve, span)[0]!, at);
   const stated: number | null = load && read(load);
   const slide: AutoMovieKinematicsMassMovement.ISlide | undefined = findSlide(
     slid,

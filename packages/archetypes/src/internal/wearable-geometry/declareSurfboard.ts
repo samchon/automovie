@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
+import type { AutoMovieArchetypeSurfboard } from "../models/sport/equipment/AutoMovieArchetypeSurfboard";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

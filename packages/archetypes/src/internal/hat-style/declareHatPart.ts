@@ -1,18 +1,23 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeHat } from "../models/props/equipment/AutoMovieArchetypeHat";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
+import { ellipsePoints } from "../object-parts/ellipsePoints";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
+import { placedPort } from "../object-parts/placedPort";
 import { HAT_BUILD } from "./HAT_BUILD";
 import { HAT_COLORS } from "./HAT_COLORS";
+import { visorPinch } from "./visorPinch";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /** Declare a brimmed hat, baseball cap or knitted beanie standing on `y = 0`, front along `+Z`. */
 export function declareHatPart(
@@ -76,12 +81,12 @@ function declareBrimHatPart(
   const color: string = params.colors?.hat ?? HAT_COLORS.brimHat.hat;
   const { headRound, brim, height, thickness } = size;
 
-  const depth: Measure = params.depth ?? times(1 / Math.PI, headRound);
+  const depth: Measure = params.depth ?? times(quotient<never>(1, Math.PI), headRound);
   const width: Measure = params.width ?? plus(depth, times(2, brim));
   const rim: Measure = times(0.5, width);
   const crown: Measure = times(0.5, depth);
   const inside: Measure = less(crown, thickness);
-  const top: Measure = times(0.5 * build.taper, depth);
+  const top: Measure = times(scaled<never>(0.5, build.taper), depth);
   const seat: Measure = less(height, thickness);
   const inset: Measure = less(rim, build.pinch);
   const lip: Measure = times(0.5, thickness);
@@ -98,7 +103,6 @@ function declareBrimHatPart(
           inner: [round(0, inside), round(thickness, inside)],
         },
         matter: "fabric",
-        volume: product<string>(Math.PI, less(times(rim, rim), times(inside, inside)), thickness),
         color,
       },
       crown: {
@@ -109,7 +113,6 @@ function declareBrimHatPart(
           inner: [round(thickness, inside), round(seat, less(top, thickness))],
         },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI, crown, thickness, less(seat, thickness)),
         color,
       },
       top: {
@@ -118,7 +121,6 @@ function declareBrimHatPart(
           outer: [round(seat, top), round(height, top)],
         },
         matter: "fabric",
-        volume: product<string>(Math.PI, top, top, thickness),
         color,
       },
     },
@@ -170,26 +172,49 @@ function declareBaseballCapPart(
   const wall: Measure = times(build.side, height);
   const seam: Measure = less(rim, times(0.5, thickness));
   const middle: AutoMovieArchetypeHat.IVisorStation = { turn: 0, reach: 1, rise: 1 };
-  const pinched: AutoMovieArchetypeHat.IVisorStation = build.outline[build.pinch] ?? middle;
-  const climb = (rise: number): Measure => times(build.arch * rise, visorLength);
+  const climb = (rise: number): Measure => times(scaled<never>(build.arch, rise), visorLength);
   const edge = (reach: number): Measure => plus(rim, times(reach, visorLength));
   const stations = [
-    ...build.outline.map((s) => ({ ...s, turn: -s.turn })).reverse(),
+    ...build.outline.map((s) => ({ ...s, turn: times(-1, s.turn) })).reverse(),
     middle,
     ...build.outline,
   ];
-  const pointOn = (turnDeg: number, r: Measure, y: Measure) => ({
-    x: times(sine(turnDeg), r),
-    y,
-    z: times(cosine(turnDeg), r),
+  const cap = ellipsePoints("capVisor");
+  const profiles = stations.map(({ turn, reach, rise }, index) => {
+    const low = climb(rise);
+    const high = plus(low, thickness);
+    const tip = edge(reach);
+    const root = cap.at(`root${index}`, seam, seam, turn);
+    const outer = cap.at(`tip${index}`, tip, tip, turn);
+    return {
+      outline: [
+        { x: root.y, y: low, z: root.x },
+        { x: outer.y, y: low, z: outer.x },
+        { x: outer.y, y: high, z: outer.x },
+        { x: root.y, y: high, z: root.x },
+      ],
+      grip: [outer.y, plus(low, times(0.5, thickness)), outer.x] as const,
+    };
   });
+  const center = build.outline.length;
+  const pinches = build.outline.map((_, index): IObjectPart.IGroupBody => ({
+    sites: {
+      grip: {
+        at: profiles[center - 1 - index]!.grip,
+        turn: OBJECT_TURNS.Y_TO_NEG_X,
+        surface: { type: "span", length: thickness, radius: times(0.5, thickness) },
+        matter: "fabric",
+      },
+      leftBrim: {
+        at: profiles[center + 1 + index]!.grip,
+        turn: OBJECT_TURNS.Y_TO_POS_X,
+        surface: { type: "span", length: thickness, radius: times(0.5, thickness) },
+        matter: "fabric",
+      },
+    },
+  }));
 
-  const pinchAt = (turnDeg: number, reach: number, rise: number): IObjectPart.Point => {
-    const r: Measure = edge(reach);
-    return [times(sine(turnDeg), r), plus(climb(rise), times(0.5, thickness)), times(cosine(turnDeg), r)];
-  };
-
-  return declareObjectPart({
+  const hat = declareObjectPart({
     kg,
     pieces: {
       side: {
@@ -206,7 +231,6 @@ function declareBaseballCapPart(
           ],
         },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI, rim, thickness, wall),
         color,
       },
       crown: {
@@ -217,45 +241,22 @@ function declareBaseballCapPart(
           latitude: { from: 0, to: 90 },
         },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI, rim, less(height, wall), thickness),
         color,
         at: [0, wall, 0],
       },
       visor: {
         shape: {
           type: "loft",
-          outer: stations.map(({ turn, reach, rise }) => {
-            const low: Measure = climb(rise);
-            const high: Measure = plus(low, thickness);
-            const tip: Measure = edge(reach);
-            return [
-              pointOn(turn, seam, low),
-              pointOn(turn, tip, low),
-              pointOn(turn, tip, high),
-              pointOn(turn, seam, high),
-            ];
-          }),
+          outer: profiles.map(({ outline }) => outline),
         },
         matter: "fabric",
-        volume: product<string>(Math.PI, 0.5, depth, visorLength, thickness),
         color,
       },
     },
+    groups: [visorPinch(build.pinch, pinches)],
     sites: {
-      grip: {
-        at: pinchAt(-pinched.turn, pinched.reach, pinched.rise),
-        turn: OBJECT_TURNS.Y_TO_NEG_X,
-        surface: { type: "span", length: thickness, radius: times(0.5, thickness) },
-        matter: "fabric",
-      },
-      leftBrim: {
-        at: pinchAt(pinched.turn, pinched.reach, pinched.rise),
-        turn: OBJECT_TURNS.Y_TO_POS_X,
-        surface: { type: "span", length: thickness, radius: times(0.5, thickness) },
-        matter: "fabric",
-      },
       frontBrim: {
-        at: pinchAt(0, middle.reach, middle.rise),
+        at: profiles[center]!.grip,
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         surface: { type: "span", length: thickness, radius: times(0.5, thickness) },
         matter: "fabric",
@@ -263,6 +264,7 @@ function declareBaseballCapPart(
       ...seatSites(height, thickness, depth, inside, build.palm),
     },
   });
+  return cap.bind(hat);
 }
 
 function declareBeaniePart(
@@ -292,11 +294,13 @@ function declareBeaniePart(
   const limp: boolean = params.knit !== undefined;
   const lining: Measure = limp ? dome : inside;
   const root: Measure = limp ? 0 : cuffHeight;
+  const seat: Measure = less(height, thickness);
 
   return declareObjectPart({
     kg,
     pieces: {
       cuff: {
+        ...(limp ? { from: AutoMovieArchetypePart.ref("crown", "cuff") } : {}),
         shape: {
           type: "loft",
           closed: true,
@@ -310,7 +314,6 @@ function declareBeaniePart(
           ],
         },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI, rim, less(rim, lining), cuffHeight),
         color,
       },
       crown: {
@@ -321,12 +324,15 @@ function declareBeaniePart(
           latitude: { from: 0, to: 90 },
         },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI, dome, less(height, root), thickness),
         color,
-        at: [0, root, 0],
         ...(params.knit !== undefined
-          ? { yields: { type: "sheet", along: "y", ...params.knit } }
-          : {}),
+          ? {
+              at: [0, seat, 0],
+              mount: [0, seat, 0],
+              ports: { cuff: placedPort({ at: [0, 0, 0] }) },
+              yields: { type: "sheet", along: "y", ...params.knit },
+            }
+          : { at: [0, root, 0] }),
       },
     },
     sites: {

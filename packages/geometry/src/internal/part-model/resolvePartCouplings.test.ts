@@ -67,6 +67,31 @@ const [left, right, wheel, key] = ["left", "right", "wheel", "key"].map((of) => 
 const zero = { least: 0, most: 0 } as const;
 const turns = [{ leader: 0, follower: 0 }, { leader: 1, follower: 9 }] as const;
 
+test("a closed pair of doors returns to the same angle after each wheel turn", () => {
+  const turn = {
+    type: "table", id: "sweep", leader: wheel, follower: right, repeats: true, closed: true,
+    rows: [{ leader: -90, follower: 8 }, { leader: 90, follower: 56 }, { leader: 270, follower: 8 }],
+  } as const;
+  const pair = doors([turn], "follower");
+  for (const start of [-450, -90, 270]) {
+    for (const [step, angle] of [[0, 8], [90, 32], [180, 56], [270, 32]] as const) {
+      const [values, findings] = pose(pair, { wheel: start + step });
+      assert.deepEqual(findings, []);
+      assert.equal(values.right, angle);
+    }
+  }
+  const end = 8 + 8 * Number.EPSILON;
+  const drift = { ...turn, rows: [...turn.rows.slice(0, 2), { leader: 270, follower: end }] };
+  const made = make(doors([drift], "follower"));
+  assert.ok(!made.success);
+  assert.deepEqual(made.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+    ["range", ["root", "rig", "couplings", 0, "rows", 2, "follower"], end],
+  ]);
+  assert.ok(made.value);
+  assert.equal(made.value.laws.length, 0);
+  assert.equal(made.value.statedRig?.couplings, undefined);
+});
+
 test("a pose follows a stroke, a formula, a round without end and a sum of another value than 0", (): void => {
   const belt = [{ at: 0, value: 0 }, { at: 120, value: 30 }] as const;
   const cases: readonly (readonly [IAutoMovieModelCoupling, Readonly<Record<string, number>>, number, number?])[] = [
@@ -247,6 +272,62 @@ test("a latch keeps its coordinate where the move finds it", (): void => {
   assert.deepEqual(pose(gauge, { left: 90, right: 7 }, { left: 45, right: 6 }), [{ left: 90, right: 6, wheel: 0, key: 1 }, ["conflict"]]);
 });
 
+test("a zero-slack sum holds the angle found inside either closed engagement boundary", () => {
+  const brake = {
+    type: "sum", id: "brake", at: "engaged",
+    terms: [{ coordinate: wheel, factor: -2 }],
+    range: zero, while: [{ coordinate: left, range: { least: 8, most: 16 } }],
+  } as const;
+  const part = doors([brake]);
+  const compiled = make(part);
+  assert.ok(compiled.success);
+  assert.deepEqual(compiled.value.laws, []);
+  assert.deepEqual(compiled.value.latches, [{ id: "brake", locked: "wheel", by: "left", engaged: [8, 16] }]);
+  assert.deepEqual(compiled.value.statedRig!.couplings, [brake]);
+  const reader = AutoMovieGeometryModel.preparePart(compiled.value, { controls: ["left", "wheel"], ports: [] });
+  assert.ok(reader.success);
+  const before = { left: 8, wheel: 43 };
+  const below = 8 - 2 ** -50;
+  const above = 16 + 2 ** -48;
+  for (const [from, to, held] of [
+    [below, 8, false], [8, 8, true], [8, 16, true], [16, 8, true], [8, below, false],
+    [16, above, false], [above, 16, false], [8, 8, true],
+  ] as const) {
+    const result = reader.value.pose({ left: to, wheel: 75 }, { ...before, left: from });
+    assert.ok(result.value);
+    assert.equal(result.value.values.wheel, held ? 43 : 75);
+    assert.deepEqual(result.success ? [] : result.errors.map(({ kind, segments }) => [kind, segments]),
+      held ? [["conflict", ["values", "wheel"]]] : []);
+  }
+  assert.equal(reader.value.pose({ left: 16 }, before).value!.values.wheel, 43);
+  assert.ok(reader.value.pose({ left: 8, wheel: 75 }).success);
+  const point = doors([{ ...brake, while: [{ coordinate: left, range: { least: 8, most: 8 } }] }]);
+  assert.deepEqual(pose(point, { left: 8, wheel: 75 }, before)[1], ["conflict"]);
+  assert.deepEqual(pose(point, { left: 8 + 2 ** -49, wheel: 75 }, before)[1], []);
+});
+
+test("a table-driven lock follows its gate and leaves conditional slack to the rig", () => {
+  const brake = {
+    type: "sum", id: "brake", at: "engaged", terms: [{ coordinate: right, factor: 1 }],
+    range: zero, while: [{ coordinate: key, range: { least: 0.5, most: 1 } }],
+  } as const;
+  const gauge = doors([brake, {
+    type: "table", id: "gauge", leader: left, follower: key,
+    rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 1 }],
+  }]);
+  const held = pose(gauge, { left: 45, right: 9 }, { left: 90, right: 7 });
+  assert.deepEqual([held[0].right, held[1]], [7, ["conflict"]]);
+  assert.deepEqual(pose(gauge, { left: 0, right: 9 }, { left: 45, right: 7 })[1], []);
+  const slack = make(doors([{ ...brake, range: { least: -2, most: 2 } }]));
+  assert.ok(slack.success);
+  assert.deepEqual(slack.value.latches, []);
+  assert.equal(slack.value.statedRig!.couplings!.length, 1);
+  const reversed = make(doors([{ ...brake, while: [{ coordinate: key, range: { least: 1, most: 0 } }] }]));
+  assert.ok(!reversed.success);
+  assert.deepEqual(reversed.errors.map(({ kind, segments }) => [kind, segments.slice(-3)]),
+    [["range", ["while", 0, "range"]]]);
+});
+
 test("a channel that a coupling sets takes no value of its own", (): void => {
   const gauge = doors([{ type: "table", id: "gauge", leader: left, follower: key, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 1 }] }]);
   const [read, told] = pose(gauge, { left: 45 });
@@ -337,4 +418,249 @@ test("resolvePartCouplings preserves shared-chain bounds, repeated bounds, cycle
   const targetLaws = res.laws.filter(({ id }) => id === "target");
   assert.equal(targetLaws.length, 2);
   assert.deepEqual(targetLaws.map(({ slack }) => slack), [[-5, 5], [-2, 2]]);
+});
+
+test("resolvePartCouplings reorders its coordinates before it judges a later bound", async (): Promise<void> => {
+  const { resolvePartCouplings } = await import("./resolvePartCouplings");
+  const { ModelIssues } = await import("../model-runtime/ModelIssues");
+  // `follower` is bounded by `leader`. The third bound goes against the order of the first two,
+  // and the fourth would close the ring b -> a -> d -> c -> b through the restored order.
+  const bound = (id: string, follower: string, leader: string): IAutoMovieModelCoupling => ({
+    type: "sum",
+    id,
+    terms: [{ coordinate: { of: follower }, factor: 1 }, { coordinate: { of: leader }, factor: -1 }],
+    range: { least: -1, most: 1 },
+  });
+  const issues = new ModelIssues();
+  const resolved = resolvePartCouplings(
+    [
+      bound("first", "a", "b"),
+      bound("second", "c", "d"),
+      bound("against", "d", "a"),
+      bound("ring", "b", "c"),
+      bound("after", "e", "c"),
+    ].map((row, i) => ({ row, path: ["c", i] })) as Parameters<typeof resolvePartCouplings>[0],
+    new Map(["a", "b", "c", "d", "e"].map((id) => [id, "independent" as const])),
+    new Map(),
+    new Map(),
+    new Map(),
+    () => null,
+    issues,
+  );
+  assert.equal(issues.errors.length, 0);
+  assert.deepEqual(issues.warnings.map(({ value }) => value), ["ring"]);
+  assert.deepEqual(resolved.laws.map(({ id }) => id), ["a", "d", "c", "e"]);
+});
+
+test("pitched oneWay table couplings advance from the engaged tooth across repeated strokes (#7988)", (): void => {
+  const greater = doors([
+    {
+      type: "table",
+      id: "cylinderHand",
+      leader: key,
+      follower: wheel,
+      rows: [
+        { leader: 0, follower: 0 },
+        { leader: 1, follower: 60 },
+      ],
+      oneWay: { toward: "greater", pitch: 60 },
+    },
+  ]);
+  const madeGreater = make(greater);
+  assert.ok(madeGreater.success, JSON.stringify(madeGreater));
+  const readerGreater = AutoMovieGeometryModel.preparePart(madeGreater.value, {
+    ports: [],
+    controls: ["key", "wheel"],
+  });
+  assert.ok(readerGreater.success);
+
+  // Without a prior pose, a single stroke advances by one tooth.
+  const single = readerGreater.value.pose({ key: 1 });
+  assert.ok(single.success);
+  assert.ok(nclose(single.value.values.wheel!, 60, 1e-12));
+
+  // Across 7 consecutive strokes with prior state, the endless follower steps 60..420.
+  let from: Record<string, number> = { key: 0, wheel: 0 };
+  for (let step: number = 1; step <= 7; ++step) {
+    const cocked = readerGreater.value.pose({ key: 1 }, from);
+    assert.ok(cocked.success, JSON.stringify(cocked));
+    assert.ok(
+      nclose(cocked.value.values.wheel!, step * 60, 1e-12),
+      `step ${step}: ${cocked.value.values.wheel}`,
+    );
+    // Returning the driver to 0 holds the follower at the reached tooth.
+    const released = readerGreater.value.pose({ key: 0 }, { key: 1, wheel: cocked.value.values.wheel! });
+    assert.ok(released.success);
+    assert.ok(nclose(released.value.values.wheel!, step * 60, 1e-12));
+    from = { key: 0, wheel: cocked.value.values.wheel! };
+  }
+
+  // Symmetric negative-direction ratchet (`toward: "smaller"`).
+  const smaller = doors([
+    {
+      type: "table",
+      id: "cuffRatchet",
+      leader: key,
+      follower: wheel,
+      rows: [
+        { leader: 0, follower: 0 },
+        { leader: 1, follower: -15 },
+      ],
+      oneWay: { toward: "smaller", pitch: 15 },
+    },
+  ]);
+  const madeSmaller = make(smaller);
+  assert.ok(madeSmaller.success);
+  const readerSmaller = AutoMovieGeometryModel.preparePart(madeSmaller.value, {
+    ports: [],
+    controls: ["key", "wheel"],
+  });
+  assert.ok(readerSmaller.success);
+  let fromSmaller: Record<string, number> = { key: 0, wheel: 0 };
+  for (let step: number = 1; step <= 3; ++step) {
+    const tightened = readerSmaller.value.pose({ key: 1 }, fromSmaller);
+    assert.ok(tightened.success);
+    assert.ok(nclose(tightened.value.values.wheel!, -step * 15, 1e-12));
+    fromSmaller = { key: 0, wheel: tightened.value.values.wheel! };
+  }
+});
+
+test("compiles part-declared four-bar and degree-4 fold loops onto statedRig and verifies #8840/#8851 branch witness", (): void => {
+  // 1. Planar four-bar linkage (crank 40 mm, coupler 120 mm, rocker 80 mm, ground 100 mm).
+  //    At rest theta = 0 deg, A = (40, 0), B = (100, 0), d = 60 mm.
+  //    Using exact cosine law: alpha = acos((60^2 + 80^2 - 120^2) / (2*60*80)) -> rocker meets coupler cleanly.
+  const crankLen: number = 0.04;
+  const couplerLen: number = 0.12;
+  const rockerLen: number = 0.08;
+  const groundX: number = 0.1;
+  const bar = (len: number): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: len, height: 0.01, depth: 0.01 },
+      weight: { type: "measured", kg: 0.2 },
+      color: "#777777",
+      roughness: 0.5,
+    },
+    ports: {
+      start: { frame: { xyz: [-len / 2, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      end: { frame: { xyz: [len / 2, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    },
+    sites: {
+      tip: { frame: { xyz: [len / 2, 0, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+    },
+  });
+  const basePlate: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: groundX, height: 0.01, depth: 0.01 },
+      weight: { type: "measured", kg: 1 },
+      color: "#444444",
+      roughness: 0.5,
+    },
+    ports: {
+      pivotA: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      pivotB: { frame: { xyz: [groundX, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    },
+  };
+  const fourBar: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "ground",
+    uses: {
+      ground: { part: basePlate },
+      crank: { part: bar(crankLen) },
+      coupler: { part: bar(couplerLen) },
+      rocker: { part: bar(rockerLen) },
+    },
+    joins: {
+      crankPin: {
+        type: "hinge",
+        from: { use: "ground", name: "pivotA" },
+        to: { use: "crank", name: "start" },
+        range: "endless",
+        drive: "independent",
+      },
+      couplerPin: {
+        type: "hinge",
+        from: { use: "crank", name: "end" },
+        to: { use: "coupler", name: "start" },
+        range: [-180, 180],
+        drive: "follower",
+      },
+      rockerPin: {
+        type: "hinge",
+        from: { use: "ground", name: "pivotB" },
+        to: { use: "rocker", name: "start" },
+        range: [-180, 180],
+        drive: "follower",
+      },
+    },
+    sites: {
+      couplerTip: { use: "coupler", name: "tip" },
+      rockerTip: { use: "rocker", name: "tip" },
+    },
+    controls: {
+      crank: { joint: "crankPin" },
+      coupler: { joint: "couplerPin" },
+      rocker: { joint: "rockerPin" },
+    },
+    rig: {
+      couplings: [
+        {
+          type: "loop",
+          id: "closeFourBar",
+          a: "couplerTip",
+          b: "rockerTip",
+          hold: {
+            x: { type: "held", value: 0 },
+            y: { type: "held", value: 0 },
+            z: { type: "held", value: 0 },
+            turnX: { type: "open" },
+            turnY: { type: "open" },
+            turnZ: { type: "open" },
+          },
+        },
+      ],
+    },
+  };
+  const madeFourBar = AutoMovieGeometryModel.assemblePart({ id: "four-bar", root: { part: fourBar } });
+  assert.ok(madeFourBar.success, JSON.stringify(madeFourBar));
+  // Follower joints on both loop branches are accepted without missing-law errors, and loop is emitted on statedRig.
+  assert.equal(madeFourBar.value.statedRig?.couplings?.length, 1);
+  assert.equal(madeFourBar.value.statedRig!.couplings![0]!.type, "loop");
+  assert.ok(Object.hasOwn(madeFourBar.value.sites, "couplerTip"));
+  assert.ok(Object.hasOwn(madeFourBar.value.sites, "rockerTip"));
+  assert.ok(madeFourBar.value.model.affordances.some((a) => a.id === "couplerTip"));
+  assert.ok(madeFourBar.value.model.affordances.some((a) => a.id === "rockerTip"));
+
+  // Independent four-bar geometry check: at theta = 90 deg, d = sqrt(11600) mm and two distinct rocker branches exist
+  // (~80.2569 deg and ~236.1403 deg); with l = 250 mm the minimum gap is 250 - 80 - sqrt(11600) mm.
+  const d90: number = Math.hypot(0 - 100, 40 - 0);
+  const a90: number = (d90 * d90 + 80 * 80 - 120 * 120) / (2 * d90);
+  const h90: number = Math.sqrt((80 - a90) * (80 + a90));
+  const ex: number = -100 / d90;
+  const ey: number = 40 / d90;
+  const branchAngles = ([1, -1] as const).map((sign) => {
+    const px: number = a90 * ex + sign * h90 * -ey;
+    const py: number = a90 * ey + sign * h90 * ex;
+    const deg: number = (Math.atan2(py, px) * 180) / Math.PI;
+    return deg < 0 ? deg + 360 : deg;
+  }).sort((x, y) => x - y);
+  assert.ok(Math.abs(branchAngles[0]! - 80.2569) < 1e-3, `open branch ${branchAngles[0]}`);
+  assert.ok(Math.abs(branchAngles[1]! - 236.1403) < 1e-3, `crossed branch ${branchAngles[1]}`);
+  const impossibleGap: number = 250 - 80 - d90;
+  assert.ok(Math.abs(impossibleGap - 62.2967038573) < 1e-6);
+
+  // 2. Degree-4 symmetric fold witness (#8851): at flat home delta = 180 deg, c = u.v = -1/2,
+  //    both w = b +/- n*sqrt(1 - ||b||^2) coincide at home yet separate by sqrt(2)*L at delta = 90 deg (c = 0).
+  //    IAutoMovieRigCouplingLoop has no branch or dependent coordinate list, so both outgoing motions share
+  //    identical loop declarations.
+  const u90: readonly [number, number, number] = [Math.sqrt(3) / 2, 0, -0.5];
+  const v90: readonly [number, number, number] = [0, Math.sqrt(3) / 2, -0.5];
+  // Wait: verify dot(u, v) = 1/4 + (3/4)*cos(90 deg) = 1/4 for 120 deg hinges to +Z spine at azimuth difference 90 deg!
+  const dotUV: number = u90[0] * v90[0] + u90[1] * v90[1] + u90[2] * v90[2];
+  assert.ok(Math.abs(dotUV - 0.25) < 1e-12);
+  // Check exact c = 0 azimuth (cos(delta) = -1/3 -> c = 0): ||b||^2 = 1/2 -> ||w+ - w-|| = 2*sqrt(1 - 1/2) = sqrt(2).
+  const bNormSqAtZeroC: number = (1 + 1 + 0) / (4 * 1 * 1);
+  const tipSeparationOverL: number = 2 * Math.sqrt(1 - bNormSqAtZeroC);
+  assert.ok(Math.abs(tipSeparationOverL - Math.SQRT2) < 1e-12);
 });

@@ -1,7 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import type { AutoMovieArchetypeFloorHazardPatch } from "../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { FLOOR_HAZARD_UNITS } from "./FLOOR_HAZARD_UNITS";
 import { FLOOR_WATER_LOOKS } from "./FLOOR_WATER_LOOKS";
@@ -49,7 +50,7 @@ export function declareFloorWater(
         shape: {
           type: "extrusion",
           // Turned flat below, so an outline point's `y` is the floor's `-z`.
-          outer: footprint.map(({ x, z }) => ({ x, y: -z })),
+          outer: footprint.map(({ x, z }) => ({ x, y: scaled<never>(-1, z) })),
           depth: thickness,
         },
       },

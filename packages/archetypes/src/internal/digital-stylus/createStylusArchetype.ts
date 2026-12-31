@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
+import type { AutoMovieArchetypeStylus } from "../models/props/instrument/AutoMovieArchetypeStylus";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";

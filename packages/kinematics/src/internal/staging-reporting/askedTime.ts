@@ -43,10 +43,15 @@ export function askedTime(
     start,
     end: Math.max(start, Math.min(whole.end, last)),
   };
+  const explicitSide: AutoMovieCompilerSide | undefined =
+    "when" in resolved.statement &&
+    resolved.statement.when.type === "moment"
+      ? resolved.statement.when.side
+      : undefined;
   return {
     whole,
     interval,
-    side: momentSide(motion, statementBodies(resolved), start),
+    side: explicitSide ?? momentSide(motion, statementBodies(resolved), start),
   };
 }
 

@@ -9,7 +9,6 @@ import { activeLayers } from "./activeLayers";
 import { addTime } from "./addTime";
 import { displayTime } from "./displayTime";
 import { editMetadata } from "./editMetadata";
-import { frameTime } from "./frameTime";
 import { orderTime } from "./orderTime";
 import { pictureIdentity } from "./pictureIdentity";
 import { scaleTime } from "./scaleTime";
@@ -66,11 +65,16 @@ export function scheduleEdit(
       "film.schedule", "clock", ["frames"], edit.count, "An addressable array of frames",
       "The encoded schedule exceeds the maximum array length.", "Request a shorter edit.",
     )] };
+  const { numerator, denominator } = edit.display.rate;
+  const rateN: bigint = BigInt(numerator);
+  const rateD: bigint = BigInt(denominator);
+  const hasLayers: boolean = edit.layers.length > 0;
   const spanAffines: Map<ISpan, ISpanAffine> = new Map();
   for (const span of edit.spans)
     if (span.entry.play) spanAffines.set(span, prepareSpanAffine(span));
-  for (const span of edit.layers)
-    if (span.entry.play) spanAffines.set(span, prepareSpanAffine(span));
+  if (hasLayers)
+    for (const span of edit.layers)
+      if (span.entry.play) spanAffines.set(span, prepareSpanAffine(span));
 
   const frames: IAutoMovieCompilerFilm.IFrame[] = [];
   const deliveredCut: IAutoMovieCompilerFilm.ICutEntry[] = [];
@@ -86,8 +90,10 @@ export function scheduleEdit(
   }
   const spanCount: number = edit.spans.length;
   for (let index: number = 0; index < edit.count; ++index) {
-    const t: IRatio = edit.boundaries.get(index) ??
-      frameTime(index, edit.display.rate);
+    const t: IRatio = edit.boundaries.get(index) ?? {
+      n: BigInt(index) * rateD,
+      d: rateN,
+    };
     while (
       deliveredCut.length < spanCount &&
       orderTime(t, edit.spans[deliveredCut.length]!.end) >= 0n
@@ -99,6 +105,61 @@ export function scheduleEdit(
       orderTime(t, edit.spans[spanCursor]!.activeEnd) >= 0n
     )
       ++spanCursor;
+    // Plain frame direct path: one active span and no layers skips blend lists
+    // and pictureIdentity completely while preserving exact output fields.
+    if (
+      !hasLayers &&
+      spanCursor < spanCount &&
+      orderTime(t, edit.spans[spanCursor]!.activeStart) >= 0n &&
+      (spanCursor + 1 >= spanCount ||
+        orderTime(t, edit.spans[spanCursor + 1]!.activeStart) < 0n)
+    ) {
+      const span: ISpan = edit.spans[spanCursor]!;
+      const entryId: string = span.entry.entryId;
+      const play = span.entry.play;
+      if (play) {
+        const affine: ISpanAffine = spanAffines.get(span)!;
+        frames.push({
+          index,
+          productionSecond: displayTime(t),
+          sources: [
+            {
+              entryId,
+              shotId: play.shotId,
+              shotSecond: evalAffineDisplay(
+                affine.baseLocalN,
+                affine.baseLocalD,
+                affine.speedN,
+                affine.speedD,
+                t,
+              ),
+              filmSecond: evalAffineDisplay(
+                affine.baseFilmN,
+                affine.baseFilmD,
+                affine.speedN,
+                affine.speedD,
+                t,
+              ),
+            },
+          ],
+          live: entryId,
+          shown: entryId,
+          transition: null,
+          entries: [entryId],
+        });
+      } else {
+        frames.push({
+          index,
+          productionSecond: displayTime(t),
+          sources: [],
+          live: null,
+          shown: null,
+          transition: null,
+          entries: [entryId],
+        });
+      }
+      continue;
+    }
     const plays: ISpan[] = [];
     for (
       let s: number = spanCursor;
@@ -106,8 +167,9 @@ export function scheduleEdit(
       ++s
     )
       plays.push(edit.spans[s]!);
-    const layers: ILayerSpan[] =
-      edit.layers.length === 0 ? [] : activeLayers(edit, t, false);
+    const layers: ILayerSpan[] = !hasLayers
+      ? []
+      : activeLayers(edit, t, false);
     const entries: [string, ...string[]] = [
       (plays[0] ?? layers[0])!.entry.entryId,
     ];
@@ -181,7 +243,7 @@ export function scheduleEdit(
   return {
     success: true,
     value: {
-      rate: { ...edit.display.rate },
+      rate: { numerator, denominator },
       frames,
       deliveredCut,
       terminal: edit.display.duration,

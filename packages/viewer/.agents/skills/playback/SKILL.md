@@ -1,18 +1,15 @@
 ---
 name: playback
-description: Connects viewer clocks and audio output to compiler playback plans and releases a mount completely.
+description: Guides viewer clocks, frame placement, Web Audio scheduling and mount cleanup.
 ---
 
 # Playback
 
-A clock selects the second to show. Never change the motion of that second, for example to smooth a seek or cover a late placement.
-
-- Start transport sound first. Set the clock origin when sound begins. Ignore a superseded start, including any failure.
-- Without a loop, show the exact interval end and pause. Clamp seeks to the nearest endpoint when out of range. Keep playing through speed, interval and mode changes.
-- Allow one pending asynchronous placement on the inspector playhead. Then place the newest second. Draw and report the placed second, never the playhead's current one. Count every seek, restart and loop in `jump` to avoid reporting unplayed frames.
-- Advance the canvas mount's completed second only when the producer finishes a frame. Exclude time spent holding a transferred or frozen frame from playback. If restoring a transferred frame fails, restore the camera and second it replaced.
-- Pass each planned audio delay, offset, duration and rate to Web Audio unchanged. Derive native loop eligibility and offsets from the compiler's playback plan, never by recomputing cue coverage locally. Report a cue whose asset has no decoded length, and still play the others.
-- When placement or drawing fails, keep the previous second, pause and report the error.
-- Attempt every cleanup step on [release](../contracts/clauses.md#release-and-isolation) even when an earlier one throws, and dispose of a subject that arrives after its mount was released.
-
-Use each clock's injected time to test seeks past both ends, a failed placement, a superseded start, and both a change and a release during pending placement. Compare changed drawings with captures of the same subject. Judge changed sound by ear.
+| Task | Read |
+| --- | --- |
+| Start sound and change playback time or speed | [Transport](transport.md) |
+| Queue inspector seeks or transfer a canvas frame | [Frame placement](placement.md) |
+| Schedule cues and loops | [Web Audio](audio.md) |
+| Handle failures, invalidate prepared work or release a mount | [Mount lifecycle](lifecycle.md) |
+| Test clocks, pending work and cleanup | [Playback checks](checks.md) |
+| Verify visible or audible changes | [Inspector checks](../mission/inspection.md) |

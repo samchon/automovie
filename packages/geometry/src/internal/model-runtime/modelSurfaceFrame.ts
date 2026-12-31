@@ -4,11 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { preparePhysicalShapeNearest } from "../physical-shape-reads/preparePhysicalShapeNearest";
 import { preparePhysicalShapeFrame } from "../physical-shape/frame/preparePhysicalShapeFrame";
 import { compose, facing } from "../rigid-transforms/transform";
 import { inverse, rotateVector } from "../rotation/quaternion";
-import { add, cross, length, scale, subtract } from "../vectors/vector3";
+import { add, cross, length, subtract } from "../vectors/vector3";
 import { solidInterval } from "./solidInterval";
 
 /** A nearest-point frame or the limiting entry/exit of the selected material cells. */
@@ -17,6 +18,7 @@ export function modelSurfaceFrame(
   direction?: IAutoMovieVector3, exit: boolean = false,
 ): IAutoMovieTransform {
   let best = exit ? -Infinity : Infinity;
+  let tail = 0;
   let point: IAutoMovieVector3 | undefined;
   let normal: IAutoMovieVector3 | undefined;
   for (const form of forms) {
@@ -47,10 +49,13 @@ export function modelSurfaceFrame(
       throw new RangeError("A ray starting inside the selected material requires an exit");
     const t = exit ? hit.exit : hit.enter;
     // Ray exit on an unbounded half-space or division can be Infinity.
-    if (t < 0 || Math.abs(t) === Infinity || (exit ? t <= best : t >= best))
+    const low = exit ? hit.exitTail : hit.enterTail;
+    const order = t === best ? low - tail : t - best;
+    if (t < 0 || Math.abs(t) === Infinity || (exit ? order <= 0 : order >= 0))
       continue;
     best = t;
-    point = add(start, scale(direction, t));
+    tail = low;
+    point = add(placed.centre, rotateVector(placed.rotation, exit ? hit.exitPoint : hit.entryPoint));
     normal =
       rotateVector(placed.rotation, exit ? hit.exitNormal : hit.entryNormal);
   }
@@ -60,7 +65,7 @@ export function modelSurfaceFrame(
   return facing(
     point,
     normal,
-    length(cross(along, normal)) > 0
+    length(cross(along, normal)) > weldDistance(length(normal))
       ? along
       : rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }),
   );

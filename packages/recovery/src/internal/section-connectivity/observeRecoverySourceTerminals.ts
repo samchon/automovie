@@ -18,6 +18,7 @@ import {
 } from "../mesh-measurement/findRecoveryCriticalVertices";
 import { readRecoveryMeshEdge } from "../mesh-topology/readRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { indexRecoveryCriticalHeights } from "./indexRecoveryCriticalHeights";
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 
@@ -35,11 +36,10 @@ export function observeRecoverySourceTerminals(
   ): boolean {
     return seed.direction !== "decreasing";
   }
-  const uniqueHeights: number[] = [...new Set(heights)].sort(
-    (a: number, b: number): number => a - b,
-  );
-  const low: number = uniqueHeights[0]!,
-    high: number = uniqueHeights[uniqueHeights.length - 1]!;
+  const index: ReturnType<typeof indexRecoveryCriticalHeights> =
+    indexRecoveryCriticalHeights(heights);
+  const low: number = index.ends[0]!,
+    high: number = index.ends.at(-1)!;
   if (high <= low)
     return refuseRecoveryAdmission("$input.heights", { low, high },
       "Positive source extent along the terminal observation axis.",
@@ -62,6 +62,18 @@ export function observeRecoverySourceTerminals(
       heights,
     });
   if (!graph.success) return graph;
+  const order: Map<number, number> = new Map();
+  for (const vertex of prepared.vertexFaces.keys()) order.set(vertex, order.size);
+  const byVertex: Map<number, IAutoMovieMeshCriticalVertex> = new Map();
+  for (const event of events) byVertex.set(event.vertex, event);
+  const boundary: Map<number, number[]> = new Map();
+  for (const [key, faces] of prepared.faceEdges)
+    if (faces.size !== 2)
+      for (const vertex of readRecoveryMeshEdge(key)) {
+        const edges: number[] | undefined = boundary.get(vertex);
+        if (edges) edges.push(key);
+        else boundary.set(vertex, [key]);
+      }
   const results: IAutoMovieRecoverySourceTerminal[] = [];
   for (const seed of input.seeds) {
     const rising: boolean = rises(seed);
@@ -91,18 +103,33 @@ export function observeRecoverySourceTerminals(
       );
       continue;
     }
-    const vertices: number[] = [];
-    const probes: ReadonlySet<number>[] = [];
-    for (const [vertex, faces] of prepared.vertexFaces)
-      if (beyond(heights[vertex]!)) {
-        vertices.push(vertex);
-        probes.push(faces);
+    // In an open half-space each clipped edge has a distal endpoint.
+    // Walk its incident faces, keeping the graph's original probe order.
+    const candidates: Set<number> = new Set();
+    const distal: Set<number> = new Set();
+    for (const face of seed.faces)
+      if (Number.isInteger(face) && face >= 0 && face < prepared.mesh.triangles.length)
+        candidates.add(face);
+    for (const face of candidates)
+      for (const address of prepared.mesh.triangles[face]!) {
+        const vertex: number = prepared.canon[address]!;
+        if (distal.has(vertex) || !beyond(heights[vertex]!)) continue;
+        distal.add(vertex);
+        for (const incident of prepared.vertexFaces.get(vertex)!)
+          candidates.add(incident);
       }
+    const vertices: number[] = [...distal].sort(
+      (a: number, b: number): number => order.get(a)! - order.get(b)!,
+    );
+    const probes: ReadonlySet<number>[] = vertices.map(
+      (vertex: number): ReadonlySet<number> => prepared.vertexFaces.get(vertex)!,
+    );
     const observed: ReturnType<(typeof graph)["value"]> = graph.value({
       ...(rising
         ? { beforeMm: seed.coordinateMm, afterMm: AutoMovieGeometryMath.adjacentFloat64(high, true), before: [seed.faces], after: [] }
         : { beforeMm: AutoMovieGeometryMath.adjacentFloat64(low, false), afterMm: seed.coordinateMm, before: [], after: [seed.faces] }),
       defects: [],
+      candidates: [...candidates].sort((a: number, b: number): number => a - b),
       probes,
     });
     if (!observed.success)
@@ -143,42 +170,37 @@ export function observeRecoverySourceTerminals(
         ...prepared.mesh.vertices[vertex]!,
       ]),
     };
-    let boundaryEdges: number = 0;
-    for (const [key, faces] of prepared.faceEdges) {
-      if (
-        readRecoveryMeshEdge(key).some(
-          (vertex: number): boolean =>
-            component.has(vertex) && beyond(heights[vertex]!),
-        ) &&
-        faces.size !== 2
-      )
-        boundaryEdges++;
+    const edges: Set<number> = new Set();
+    const selected: IAutoMovieMeshCriticalVertex[] = [];
+    for (const vertex of component) {
+      for (const key of boundary.get(vertex) ?? []) edges.add(key);
+      const event: IAutoMovieMeshCriticalVertex | undefined = byVertex.get(vertex);
+      if (event) selected.push(event);
     }
+    const boundaryEdges: number = edges.size;
     if (boundaryEdges)
       record.diagnostics.push(
         `Distal source component has ${boundaryEdges} boundary or nonmanifold original edges`,
       );
-    const selected: IAutoMovieMeshCriticalVertex[] = events.filter(
-      (event: IAutoMovieMeshCriticalVertex[][number]): boolean =>
-        component.has(event.vertex),
-    );
+    selected.sort((a, b): number => a.level - b.level || a.vertex - b.vertex);
     const levels: Set<number> = new Set();
     const gaps: IAutoMovieRecoveryMeshSections["topologyGaps"] = [];
     const bracketed: IAutoMovieRecoveryCriticalBracketsPreparation.IResult =
       prepareRecoveryCriticalBrackets(
         selected,
-        [...uniqueHeights, seed.coordinateMm],
+        index,
         levels,
         record.diagnostics,
         gaps,
+        [seed.coordinateMm],
       );
+    let cursor: number = 0;
     for (let i: number = 0; i < selected.length; i++) {
       const event: (typeof selected)[number] = selected[i]!;
       const bracket: (typeof bracketed.bracketed)[number] | undefined =
-        bracketed.bracketed.find(
-          (candidate: (typeof bracketed.bracketed)[number]): boolean =>
-            candidate.event === event,
-        );
+        bracketed.bracketed[cursor]?.event === event
+          ? bracketed.bracketed[cursor++]
+          : undefined;
       const regular: boolean =
         !bracketed.unsupportedVertices.has(event.vertex) &&
         event.manifold &&

@@ -9,15 +9,12 @@ import type { ITimingTrack } from "./ITimingTrack";
  * For a curved track the squared slope `S(u)` is a non-negative quartic whose minimum on
  * `[from, to]` lies at an endpoint or at a real root of the cubic `S'(u) / 2 = 0` inside
  * `(from, to)`, found directly without recursive subdivision.
- *
- * @param _depth Retained for caller compatibility; no recursion is performed.
  */
 export function standsWithin(
   track: ITimingTrack,
   piece: number,
   from: number,
   to: number,
-  _depth: number = 0,
 ): boolean {
   const at: number = 4 * piece;
   if (!track.along)
@@ -109,20 +106,22 @@ export function standsWithin(
     const ha: number = evalH(a);
     const hb: number = evalH(b);
     // Only a root where h crosses from negative to positive is a local minimum of S(u).
-    if (!(ha < 0 && hb > 0)) continue;
+    if (ha >= 0 || hb <= 0) continue;
     let lo: number = a;
     let hi: number = b;
     let u: number = a - (ha * (b - a)) / (hb - ha);
-    if (!(u > lo && u < hi)) u = (lo + hi) / 2;
+    if (u <= lo || u >= hi) u = (lo + hi) / 2;
     const stopWidth: number =
       4 * Number.EPSILON * Math.max(1, Math.abs(lo), Math.abs(hi));
-    for (let iter: number = 0; iter < NEWTON_STEPS; ++iter) {
+    // Past the cap of Newton steps only halving is left, so no minimum is missed
+    // in a bracket that stayed open.
+    for (let iter: number = 0; ; ++iter) {
       const hu: number = evalH(u);
       if (hu === 0) break;
       if (hu < 0) lo = u;
       else hi = u;
       if (hi - lo <= stopWidth) break;
-      const hp: number = evalHp(u);
+      const hp: number = iter < NEWTON_STEPS ? evalHp(u) : 0;
       if (hp > 0) {
         const step: number = hu / hp;
         const next: number = u - step;
@@ -147,5 +146,5 @@ export function standsWithin(
 /** Float64 Horner cancellation guard on a non-negative quartic squared slope. */
 const ZERO_ROUNDING = 64 * Number.EPSILON;
 
-/** Iteration cap for safeguarded Newton on a monotone cubic derivative segment. */
+/** Newton steps on a monotone cubic derivative segment before only halving is left. */
 const NEWTON_STEPS = 24;

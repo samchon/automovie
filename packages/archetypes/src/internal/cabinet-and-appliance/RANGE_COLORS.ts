@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
+import type { AutoMovieArchetypeRange } from "../models/architecture/interior/AutoMovieArchetypeRange";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 
 /** Authored colors of a range; none was matched to a product. */

@@ -113,7 +113,7 @@ export function prepareHumanSkinMarks(
     input,
     rest,
     corners,
-    weights,
+    weights.filter((_, i: number): boolean => fields[i]!.population.type !== "placed"),
   );
 
   const draws: readonly IHumanSkinMarkDraws[] = fields.map((
@@ -309,6 +309,10 @@ function blur(texel: number, softness: number, radius: number): number {
     : AutoMovieGeometryMath.hypot(texel, softness * radius);
 }
 
+const EMPTY_ORDER: Int32Array = new Int32Array(0);
+const EMPTY_SLOTS: Uint8Array = new Uint8Array(0);
+const EMPTY_KEY: Uint32Array = new Uint32Array(0);
+
 /** Address every triangle that some field may populate and sort them by it. */
 function orderTriangles(
   input: IHumanSkinMarksInput,
@@ -316,6 +320,11 @@ function orderTriangles(
   corners: Int32Array,
   weights: readonly Float64Array[],
 ): IHumanSkinMarkSurface {
+  if (weights.length === 0)
+    return {
+      rest, corners, order: EMPTY_ORDER, triangles: EMPTY_ORDER,
+      slots: EMPTY_SLOTS, key: EMPTY_KEY,
+    };
   const listed: number[] = [];
   for (let t: number = 0; t < corners.length / 3; ++t) {
     const a: number = corners[3 * t]!;

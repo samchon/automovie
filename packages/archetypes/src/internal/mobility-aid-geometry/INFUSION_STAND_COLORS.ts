@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
+import type { AutoMovieArchetypeInfusionStand } from "../models/props/equipment/AutoMovieArchetypeInfusionStand";
 
 /** Authored colors of an infusion stand, which its author may replace. */
 export const INFUSION_STAND_COLORS: Readonly<Record<AutoMovieArchetypeInfusionStand.Colored, string>> = {

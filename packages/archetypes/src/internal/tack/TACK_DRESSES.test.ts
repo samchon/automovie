@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equid/AutoMovieArchetypeGroomingBrush";
-import { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
-import { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
-import { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
+import { AutoMovieArchetypeGroomingBrush } from "../models/animals/equid/AutoMovieArchetypeGroomingBrush";
+import { AutoMovieArchetypeHalter } from "../models/animals/equid/AutoMovieArchetypeHalter";
+import { AutoMovieArchetypeHobble } from "../models/animals/equid/AutoMovieArchetypeHobble";
+import { AutoMovieArchetypeLungeWhip } from "../models/animals/equid/AutoMovieArchetypeLungeWhip";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 const loops = ["crown", "noseband"].flatMap((loop) =>

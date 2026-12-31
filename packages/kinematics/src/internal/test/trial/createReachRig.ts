@@ -1,6 +1,5 @@
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRig } from "@automovie/interface";
-
-import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 
 /**
  * An arm of hinges at equal distances along Z, each with one coordinate `turn`, and the point `tip`
@@ -11,24 +10,5 @@ import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
  * @param rest Degrees at which each hinge rests.
  */
 export function createReachRig(id: string, axes: readonly ("x" | "y")[], length: number, rest: number): IAutoMovieRig {
-  return {
-    type: "rig", id,
-    materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
-    links: [{ id: "root", mass: null, solids: [] }, ...axes.map((_, index) => ({ id: `h${index}Link`, mass: null, solids: [] }))],
-    joints: axes.map((axis, index) => ({
-      id: `h${index}`, parent: index === 0 ? "root" : `h${index - 1}Link`, child: `h${index}Link`,
-      frame: index === 0 ? TRIAL_ORIGIN : { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: length } },
-      motion: {
-        type: "axes",
-        axes: [{
-          id: "turn", motion: "turn", direction: { x: axis === "x" ? 1 : 0, y: axis === "y" ? 1 : 0, z: 0 },
-          range: { least: -170, most: 170 }, rest,
-        }],
-      },
-    })),
-    sites: [{
-      id: "tip", material: "steel", surface: { type: "point" },
-      on: { type: "link", id: `h${axes.length - 1}Link`, frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: length } } },
-    }],
-  };
+  return testInputs.createReachRig(id, axes, length, rest);
 }

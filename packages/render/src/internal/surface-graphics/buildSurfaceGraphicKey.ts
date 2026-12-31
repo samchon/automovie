@@ -9,7 +9,7 @@ import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
 import type { ISurfaceGraphicAnchor } from "./ISurfaceGraphicAnchor";
 import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
-import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
+import type { ISurfaceClip } from "./ISurfaceClip";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
 import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
 import { SURFACE_GRAPHIC_ORDER } from "./SURFACE_GRAPHIC_ORDER";
@@ -18,7 +18,7 @@ import { buildCarriedSurfaceMeshes } from "./buildCarriedSurfaceMeshes";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
-import { cutSurfaceOutline } from "./cutSurfaceOutline";
+import type { prepareSharedGraphicLayers } from "./prepareSharedGraphicLayers";
 import { surfaceGraphicImageMesh } from "./surfaceGraphicImageMesh";
 import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
@@ -69,7 +69,7 @@ import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
  * is made, so the caller releases them even when a later layer throws.
  */
 export function buildSurfaceGraphicKey(
-  props: IBuildSurfaceGraphicKeyProps,
+  props: IBuildSurfaceGraphicKeyProps & { readonly shared?: ReturnType<typeof prepareSharedGraphicLayers> },
 ): IAutoMovieResult<THREE.Group, IAutoMovieConstraintError | IAutoMovieGeometryError> {
   const { graphic, width, depth, owned }: typeof props = props;
   const group: THREE.Group = new THREE.Group();
@@ -97,7 +97,16 @@ export function buildSurfaceGraphicKey(
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
   const warnings: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
 
+  const { shared } = props;
+  const kept = shared && new Map<
+    ISurfaceGraphicMesh,
+    ReturnType<ReturnType<typeof prepareSharedGraphicLayers>["keep"]>
+  >();
   for (const [index, layer] of graphic.layers.entries()) {
+    const reusable = shared && (layer.kind === "rect" || layer.kind === "text" || layer.kind === "image");
+    if (shared && reusable && shared.reuse(graphic, index, group)) continue;
+    const errorsBefore = errors.length;
+    const warningsBefore = warnings.length;
     let drawn: ISurfaceGraphicMesh;
     if (layer.kind === "text") {
       const text: ReturnType<typeof surfaceGraphicTextMesh> =
@@ -113,51 +122,94 @@ export function buildSurfaceGraphicKey(
       );
       if (image === null) continue;
       drawn = image;
-    } else
-      drawn =
-        layer.kind === "rect"
-          ? surfaceGraphicMesh(
-              createSurfaceGraphicQuad(width, depth, layer),
-              createSurfaceGraphicMaterial(graphic.emission, layer.color),
-              owned,
-            )
-          : surfaceGraphicMesh(
-              // A render target's first row is the picture's bottom, so
-              // the window runs v from 1 at the top to 0 at the bottom.
-              createSurfaceGraphicQuad(width, depth, layer, {
-                u0: 0,
-                v0: 1,
-                u1: 1,
-                v1: 0,
-              }),
-              createSurfaceGraphicMaterial(
-                graphic.emission,
-                { r: 1, g: 1, b: 1, a: null },
-                props.feed(layer),
-              ),
-              owned,
-            );
-    if (layer.kind === "feed") {
+    } else if (layer.kind === "rect") {
+      drawn = surfaceGraphicMesh(
+        createSurfaceGraphicQuad(width, depth, layer),
+        createSurfaceGraphicMaterial(graphic.emission, layer.color),
+        owned,
+      );
+    } else if (layer.kind === "feed") {
+      drawn = surfaceGraphicMesh(
+        // A render target's first row is the picture's bottom, so
+        // the window runs v from 1 at the top to 0 at the bottom.
+        createSurfaceGraphicQuad(width, depth, layer, {
+          u0: 0,
+          v0: 1,
+          u1: 1,
+          v1: 0,
+        }),
+        createSurfaceGraphicMaterial(
+          graphic.emission,
+          { r: 1, g: 1, b: 1, a: null },
+          props.feed(layer),
+        ),
+        owned,
+      );
       const list: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [drawn];
       props.feeds?.push(list);
+      feedLists.set(drawn, list);
+      fed.add(drawn);
+    } else if (layer.kind === "shot") {
+      const targetTexture: THREE.Texture | null =
+        props.shot?.(layer, index) ?? null;
+      drawn = surfaceGraphicMesh(
+        // Like a live feed, a shot screen draws into a render target (v0 = 1, v1 = 0).
+        createSurfaceGraphicQuad(width, depth, layer, {
+          u0: 0,
+          v0: 1,
+          u1: 1,
+          v1: 0,
+        }),
+        createSurfaceGraphicMaterial(
+          graphic.emission,
+          { r: 1, g: 1, b: 1, a: null },
+          targetTexture,
+        ),
+        owned,
+      );
+      const list: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [drawn];
+      props.shots?.push(list);
+      feedLists.set(drawn, list);
+      fed.add(drawn);
+    } else {
+      // layer.kind === "footage": decoded frames and image sequences have top row at v = 0.
+      const frameTexture: THREE.Texture | null =
+        props.footage?.(layer, index) ?? null;
+      drawn = surfaceGraphicMesh(
+        createSurfaceGraphicQuad(width, depth, layer, {
+          u0: 0,
+          v0: 0,
+          u1: 1,
+          v1: 1,
+        }),
+        createSurfaceGraphicMaterial(
+          graphic.emission,
+          { r: 1, g: 1, b: 1, a: null },
+          frameTexture,
+        ),
+        owned,
+      );
+      const list: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [drawn];
+      props.footages?.push(list);
       feedLists.set(drawn, list);
       fed.add(drawn);
     }
     drawn.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + index;
     group.add(drawn);
     layered.push(drawn);
+    // A warning or refusal belongs to this key's source path. Build it
+    // independently at the next key so its own findings are preserved.
+    if (shared && reusable && errors.length === errorsBefore && warnings.length === warningsBefore)
+      kept!.set(drawn, shared.keep(graphic, index, group, drawn));
   }
 
   const sealOrder: number = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
   // Clip to the declared outline first, before laying on relief triangles.
   if (props.outline !== undefined) {
-    const outlineCells: readonly ISurfaceOutlineCell[] = cutSurfaceOutline(
-      props.outline,
-    );
     for (const child of layered) {
       const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
         child.geometry,
-        outlineCells,
+        props.outline,
       );
       owned.push(clipped);
       child.geometry = clipped;
@@ -170,13 +222,15 @@ export function buildSurfaceGraphicKey(
   >[] = [];
   const plainLayered: ISurfaceGraphicMesh[] = [];
   if (props.relief !== undefined) {
-    const reliefs: readonly (readonly ISurfaceOutlineCell[])[] = [
+    const reliefs: readonly ISurfaceClip[] = [
       props.relief,
       ...(props.extraReliefs ?? []),
     ];
     const rootWorld: THREE.Matrix4 = props.rootWorld ?? new THREE.Matrix4();
     for (const child of layered) {
       const baseGeometry: THREE.BufferGeometry = child.geometry;
+      const record = kept?.get(child);
+      const sheetStart = props.sheets?.length ?? 0;
       const isFeed: boolean = fed.has(child);
       let replaced: boolean = false;
       for (const [reliefIndex, cells] of reliefs.entries()) {
@@ -206,6 +260,7 @@ export function buildSurfaceGraphicKey(
         if (carried !== null) {
           if (!replaced) {
             group.remove(child);
+            if (record) record.nodes.length = 0;
             if (isFeed) {
               const list:
                 | THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]
@@ -224,6 +279,7 @@ export function buildSurfaceGraphicKey(
             if (isFeed) feedLists.get(child)?.push(layerMesh);
           }
           carriedSeals.push(...carried.seals);
+          record?.nodes.push(...carried.layers, ...carried.seals);
         } else if (reliefIndex === 0) {
           props.sheets?.push({ geometry: clipped, anchors });
           owned.push(clipped);
@@ -233,6 +289,7 @@ export function buildSurfaceGraphicKey(
           clipped.dispose();
         }
       }
+      if (record && props.sheets) record.sheets = props.sheets.slice(sheetStart);
     }
   } else {
     plainLayered.push(...layered);
@@ -266,6 +323,7 @@ export function buildSurfaceGraphicKey(
     fixShadowRole(seal, { cast: false, receive: false });
     seal.renderOrder = sealOrder;
     group.add(seal);
+    kept?.get(child)?.nodes.push(seal);
   }
   for (const seal of carriedSeals) group.add(seal);
 

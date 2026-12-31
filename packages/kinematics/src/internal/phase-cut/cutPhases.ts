@@ -28,9 +28,10 @@ export function cutPhases({
   staging,
   seconds,
   missed,
+  onBoundary,
 }: AutoMovieKinematicsPhaseCut.IProps): IAutoMovieStagingResult<IAutoMovieResolvedSchedule, IAutoMovieResolvedSchedule> {
   const nearest: number = nearestCut(staging.staging.tolerance.time);
-  const groups: IMomentGroups = groupMoments(seconds, nearest);
+  const groups: IMomentGroups = groupMoments(seconds, nearest, staging.statements, staging.bodies, onBoundary);
   const joined: Float64Array = seconds.map(
     (second: number, moment: number): number =>
       groups.of[moment] < 0 ? second : groups.seconds[groups.of[moment]],
@@ -58,20 +59,20 @@ export function cutPhases({
     holdingStatementSpans,
   );
   const value: IAutoMovieResolvedSchedule = { seconds: joined, phases, missed };
-  const errors = [
-    ...checkSeconds(staging, seconds, nearest),
-    ...checkIntervals(staging, groups, seconds, bodySpans, statementSpans),
-    ...checkLifetimes(
+  const groupsOfErrors = [
+    checkSeconds(staging, seconds, nearest),
+    checkIntervals(staging, groups, seconds, bodySpans, statementSpans),
+    checkLifetimes(
       staging,
       groups,
       bodySpans,
       holdingStatementSpans,
       frameNeedsByStatement,
     ),
-    ...checkLoads(staging, phases, joined),
-    ...checkHolders(staging, groups, holdingStatementSpans, frameNeedsByStatement),
+    checkLoads(staging, phases, joined),
+    checkHolders(staging, groups, holdingStatementSpans, frameNeedsByStatement),
   ];
-  return errors.length === 0
+  return groupsOfErrors.every((group) => group.length === 0)
     ? { success: true, value }
-    : { success: false, value, errors };
+    : { success: false, value, errors: groupsOfErrors.flat() };
 }

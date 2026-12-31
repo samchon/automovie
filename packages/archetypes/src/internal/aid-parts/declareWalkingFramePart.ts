@@ -1,6 +1,6 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import type { AutoMovieArchetypeWalker } from "../models/props/equipment/AutoMovieArchetypeWalker";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -8,32 +8,26 @@ import { MOBILITY_AID_MODELS } from "../mobility-aid-geometry/MOBILITY_AID_MODEL
 import { WALKER_BANDS } from "../mobility-aid-geometry/WALKER_BANDS";
 import { WALKER_FRAME_BUILD } from "../mobility-aid-geometry/WALKER_FRAME_BUILD";
 import { WALKER_HANDLE_HEIGHTS } from "../mobility-aid-geometry/WALKER_HANDLE_HEIGHTS";
+import { walkingFrameFits } from "../mobility-aid-geometry/walkingFrameFits";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { bodyGrip } from "../object-parts/bodyGrip";
-import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { AID_DRESSES } from "./AID_DRESSES";
+import { TUBE_BORE } from "./TUBE_BORE";
+import { declareTubularAid } from "./declareTubularAid";
+import { roundGrip } from "./roundGrip";
 import { rubberFoot } from "./rubberFoot";
 
 type Measure = IObjectPart.Measure;
 
 const { plus, less, times } = MEASURE;
 
-/**
- * Wall of the tubes, metres. With it the reference frame has its published mass. It stands for
- * the tubes that slide in each other and for the braces that are not shown.
- */
+/** Nominal aluminium tube wall in metres. */
 const WALL: number = 0.0031;
-
-/** Density of a small wheel whose web is sunk on both sides, kg/m³. */
-const WHEEL: number = 460;
-
-/** Density of a side tube with the moulded grip on it, drawn as a full rod, kg/m³. */
-const GRIP: number = 1130;
 
 /** Diameter of a wheel's axle, of the tubes'. */
 const AXLE: number = 0.35;
@@ -63,9 +57,10 @@ export function declareWalkingFramePart(
   const { fold, grip: thick } = { ...WALKER_FRAME_BUILD, ...params.build };
   const { diameter, depth, wheelWidth } = size;
   const tube: Measure = times(0.5, diameter);
-  const palm: Measure = times(thick / 2, diameter);
+  const palm: Measure = times(thick, tube);
   const wheel: Measure = times(0.5, size.wheelDiameter);
-  const tubes = { matter: "aluminium", bore: less(tube, params.tubeWall ?? WALL) } as const;
+  const tubeWall: Measure = params.tubeWall ?? WALL;
+  const tubes = { matter: "aluminium", bore: less(tube, tubeWall) } as const;
   const x: Measure = times(0.5, less(size.width, diameter));
   const frontZ: Measure = less(times(0.5, depth), wheel);
   const backZ: Measure = times(-0.5, less(depth, diameter));
@@ -85,7 +80,6 @@ export function declareWalkingFramePart(
     tip: { turn: OBJECT_TURNS.Y_TO_NEG_Y, surface: { type: "point" } },
   };
   const bands: Record<string, NonNullable<IObjectPart["bands"]>[string]> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
   for (const [name, own, sign] of [["left", "Left", 1], ["right", "Right", -1]] as const) {
     const [out, on, spin] = [times(sign, x), `${name}Fold`, `${name}WheelSpin`];
     const foot = rubberFoot(tube, [out, 0, backZ], { on });
@@ -102,7 +96,6 @@ export function declareWalkingFramePart(
     const grip: IObjectPart.Point = [out, top, times(0.5, plus(frontZ, backZ))];
     pieces[`${name}Grip`] = rodPiece(palm, side, {
       matter: "plastic",
-      kgPerM3: GRIP,
       at: grip,
       turn: OBJECT_TURNS.Y_TO_POS_Z,
       on,
@@ -115,12 +108,12 @@ export function declareWalkingFramePart(
     ];
     pieces[`${name}Wheel`] = rodPiece(wheel, wheelWidth, {
       matter: "plastic",
-      kgPerM3: WHEEL,
+      bore: times(AXLE, tube),
       at: hub,
       turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
       on: spin,
     });
-    pieces[`${name}Axle`] = rodPiece(times(AXLE / 2, diameter), plus(tube, times(0.5, wheelWidth)), {
+    pieces[`${name}Axle`] = rodPiece(times(AXLE, tube), plus(tube, times(0.5, wheelWidth)), {
       matter: "steel",
       at: [times(sign, less(x, times(0.5, plus(tube, times(0.5, wheelWidth))))), wheel, frontZ],
       turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
@@ -143,17 +136,22 @@ export function declareWalkingFramePart(
       interval: [times(-0.5, wheelWidth), times(0.5, wheelWidth)],
       matter: "plastic",
     };
-    sites[`${name}Grip`] = bodyGrip(grip, "z+y", side, palm, { matter: "plastic", on });
+    sites[`${name}Grip`] = roundGrip(grip, "z+y", side, palm, { matter: "plastic", on });
     sites[`${name}Foot`] = foot.contact;
-    couplings.push({
-      type: "latch",
-      id: `${on}Lock`,
-      locked: { of: on },
-      by: { of: `${name}Release` },
-      free: { least: 1, most: 1 },
-    });
   }
-  return declareObjectPart({
+  return declareTubularAid("walkingFrame", {
+    height: size.height, width: size.width, wheelDiameter: size.wheelDiameter,
+    diameter, depth, wheelWidth, tubeWall,
+  }, [
+    TUBE_BORE,
+    ...walkingFrameFits(thick),
+    {
+      terms: { wheelDiameter: 1, diameter: -1 },
+      minimum: 0,
+      open: "minimum",
+      reason: "Leg tubing fits above the axle.",
+    },
+  ], {
     kg,
     pieces: dressPieces(pieces, AID_DRESSES),
     moves,
@@ -161,9 +159,11 @@ export function declareWalkingFramePart(
     bands,
     rig: {
       channels: ["leftRelease", "rightRelease"].map(releaseChannel),
-      couplings,
+      couplings: ["left", "right"].map((side) =>
+        shutUntilAny<string>(`${side}Fold`, [{ by: `${side}Release` }]),
+      ),
       symmetries: sidesAlike(
-        ["Grip", "Foot", "Fold", "WheelSpin"].map((name) => [`left${name}`, `right${name}`]),
+        ["Grip", "Foot", "Fold", "Release", "WheelSpin"].map((name) => [`left${name}`, `right${name}`]),
       ),
     },
   });

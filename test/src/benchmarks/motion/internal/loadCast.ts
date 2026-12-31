@@ -3,6 +3,7 @@ import type * as Compiler from "@automovie/compiler";
 import type {
   IAutoMovieHumanInput,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
 } from "@automovie/interface";
 import type * as Kinematics from "@automovie/kinematics";
 import type * as Motions from "@automovie/motions";
@@ -22,7 +23,7 @@ export function loadCast(read: IMotionWorkload.IRead): loadCast.ISource {
   const { sdkBody } = read<{ sdkBody(id: string): IAutoMovieHumanInput }>(
     "./internal/sdkBody.ts",
   );
-  const { exportSedan } = read<{ exportSedan(): IAutoMovieModelDeclaration }>(
+  const { exportSedan } = read<{ exportSedan(): IAutoMovieModelDeclaration | IAutoMoviePartModel }>(
     "./internal/exportSedan.ts",
   );
   return {
@@ -37,7 +38,7 @@ export function loadCast(read: IMotionWorkload.IRead): loadCast.ISource {
     ...read<{ sdkTrot: typeof sdkTrot }>("./internal/sdkTrot.ts"),
     ...read<{ sdkWalk: typeof sdkWalk }>("./internal/sdkWalk.ts"),
     person: sdkBody("person"),
-    car: (id: string): IAutoMovieModelDeclaration => ({ ...exportSedan(), id }),
+    car: (id: string): IAutoMovieModelDeclaration | IAutoMoviePartModel => ({ ...exportSedan(), id }),
   };
 }
 

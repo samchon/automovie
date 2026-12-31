@@ -1,9 +1,8 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigRangeBy } from "@automovie/interface";
 
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import { ROW_MISS } from "./ROW_MISS";
-import { sampleLaw } from "./sampleLaw";
 
 /**
  * The abduction of a joint at each flexion, where flexion opens it further or a cone holds both
@@ -20,60 +19,83 @@ export function coneRows(
 ): readonly IAutoMovieRigRangeBy.IRow[] | null {
   if (!flexion || !abduction) return null;
   const { min, max } = abduction;
-  const greatest: number = Math.max(max, abductionFlexed?.max ?? max);
-  const lowest: number = Math.min(min, abductionFlexed?.min ?? min);
-  const bends: readonly number[] = [
-    flexion.min,
-    flexion.max,
-    ...(abductionFlexed ? [0, abductionFlexed.flexion] : []),
-  ];
-  const bound: boolean = swingDeg !== undefined && swingDeg !== null
-    && bends.some((bend) => Math.max(greatest, -lowest) > beside(bend));
+  const greatest = Math.max(max, abductionFlexed?.max ?? max);
+  const lowest = Math.min(min, abductionFlexed?.min ?? min);
+  const openedAt = abductionFlexed?.flexion;
+  const first = flexion.min;
+  const last = flexion.max;
+  const pole = swingDeg ?? 180;
+  const whole = swingDeg === undefined || swingDeg === null ? 0 : AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(pole / 2));
+  // The cone is even. The same angle can be an opening switch, a
+  // flexion endpoint and the input of both signed bounds.
+  const widths = new Map<number, number>();
+  const bound = swingDeg !== undefined && swingDeg !== null &&
+    Math.max(greatest, -lowest) > beside(Math.max(Math.abs(first), Math.abs(last)));
   if (!abductionFlexed && !bound) return null;
-  if (flexion.min === flexion.max)
-    return [{ at: flexion.min, least: least(flexion.min), most: most(flexion.min) }];
+  const rows: IAutoMovieRigRangeBy.IRow[] = [row(first)];
+  if (first === last) return rows;
 
-  // The laws bend sharply where one of them takes over from another, so each piece is sampled alone.
-  const corners: readonly number[] = !bound
-    ? []
-    : [greatest, max, -min, -lowest].flatMap((angle) => [
-        beside(angle),
-        -beside(angle),
-      ]);
-  const ends: readonly number[] = [...new Set([...bends, ...corners])]
-    .filter((bend) => bend >= flexion.min && bend <= flexion.max).sort((a, b) => a - b);
-  const places: ReadonlySet<number> = new Set(
-    ends.slice(1).flatMap((end, index) =>
-      [least, most].flatMap((law) =>
-        sampleLaw(ends[index]!, end, law, ROW_MISS).map(({ at }) => at),
-      ),
-    ),
-  );
-  return [...places].sort((a, b) => a - b).map((at) => ({
-    at,
-    least: least(at),
-    most: most(at),
-  }));
+  const ends = new Set<number>([last]);
+  if (openedAt !== undefined) {
+    split(0);
+    split(openedAt);
+  }
+  if (bound) {
+    // The cone meets a constant ceiling at its inverse, the same law
+    // with the two axes exchanged. Beyond either pole it stays closed.
+    for (const limit of [pole, beside(max), beside(-min), beside(greatest), beside(-lowest)]) {
+      split(-limit);
+      split(limit);
+    }
+  }
+  for (const end of [...ends].sort((a, b) => a - b))
+    append(rows[rows.length - 1]!, row(end));
+  return rows;
 
-  /** The greatest angle about one axis beside an angle about the other. */
+  function split(at: number): void {
+    if (at > first && at < last) ends.add(at);
+  }
+
   function beside(angle: number): number {
-    if (swingDeg === undefined || swingDeg === null) return 180;
-    const [whole, half] = [
-      M.cos(M.radians(swingDeg / 2)),
-      M.cos(M.radians(angle / 2)),
-    ];
-    return whole >= half ? 0 : 2 * M.degrees(M.acos(whole / half));
+    const at = Math.abs(angle);
+    if (at >= pole) return 0;
+    const known = widths.get(at);
+    if (known !== undefined) return known;
+    const half = AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(at / 2));
+    const width = whole >= half ? 0 : 2 * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.acos(whole / half));
+    widths.set(at, width);
+    return width;
   }
-  function least(bend: number): number {
-    return 0 - Math.min(-min + opened(bend) * (min - lowest), beside(bend));
+
+  function row(at: number): IAutoMovieRigRangeBy.IRow {
+    const share = openedAt === undefined ? 0 : Math.min(1, Math.max(0, at / openedAt));
+    const width = bound ? beside(at) : 180;
+    return {
+      at,
+      least: 0 - Math.min(-min + share * (min - lowest), width),
+      most: Math.min(max + share * (greatest - max), width),
+    };
   }
-  function most(bend: number): number {
-    return Math.min(max + opened(bend) * (greatest - max), beside(bend));
-  }
-  /** The share of the way to its open range that a bend gives. */
-  function opened(bend: number): number {
-    return abductionFlexed
-      ? Math.min(1, Math.max(0, bend / abductionFlexed.flexion))
-      : 0;
+
+  function append(a: IAutoMovieRigRangeBy.IRow, b: IAutoMovieRigRangeBy.IRow): void {
+    // Within the cone, acos(c / cos(x)) is concave for c >= 0.
+    // Its minimum with an affine opening is concave too, including
+    // where the two cross. The gap above the chord is zero at both
+    // ends, so its midpoint is at least half its maximum anywhere.
+    // This bound still holds at the vertical tangent at the pole.
+    if (bound && a.at < pole && b.at > -pole) {
+      const at = a.at + (b.at - a.at) / 2;
+      if (a.at < at && at < b.at) {
+        const middle = row(at);
+        const lower = a.least + b.least - 2 * middle.least;
+        const upper = 2 * middle.most - a.most - b.most;
+        if (Math.max(lower, upper) > ROW_MISS) {
+          append(a, middle);
+          append(middle, b);
+          return;
+        }
+      }
+    }
+    rows.push(b);
   }
 }

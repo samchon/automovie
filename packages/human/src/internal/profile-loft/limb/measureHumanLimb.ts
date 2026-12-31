@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryNaturalSpline as Spline } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
 import type { IHumanGirths } from "./IHumanGirths";
@@ -17,10 +17,10 @@ export function measureHumanLimb(
     if (value === undefined) throw new RangeError(`Missing measure: ${name}`);
     return value as NonNullable<IHumanGirths[Key]>;
   };
-  const femaleBreast: boolean = Boolean(breast && read("sex") === "female");
+  const projected: boolean = Boolean(breast && (read("sex") === "female" || body.breastProjection !== undefined));
   const girths: number[] = stations.map(({ girth, own, section }) => {
     if (
-      section === "chest" && !femaleBreast && body.chestCircumference !== undefined
+      section === "chest" && !projected && body.chestCircumference !== undefined
     )
       return body.chestCircumference;
     return (own && body[own]) ??
@@ -36,7 +36,7 @@ export function measureHumanLimb(
   // slope down past the rib cage and can even give a negative radius between
   // two positive tapes. ESTIMATE: interpolate tissue size locally, like fat share.
   // The skin itself still follows the smooth lines through the fitted stations.
-  const spline: IAutoMovieNaturalCubicSpline | undefined = hip ? undefined : Spline.create(
+  const spline: IAutoMovieNaturalCubicSpline | undefined = hip ? undefined : AutoMovieGeometryNaturalSpline.create(
     sized.map(([place]) => place),
     sized.map(([, girth]) => girth),
   );
@@ -55,7 +55,7 @@ export function measureHumanLimb(
       i,
     ): readonly (readonly [number, string])[] => {
       if (
-        section === "chest" && !femaleBreast && body.chestCircumference !== undefined
+        section === "chest" && !projected && body.chestCircumference !== undefined
       )
         return [[i, "chestCircumference"]];
       return own && body[own] !== undefined ? [[i, own]] : [];
@@ -63,7 +63,7 @@ export function measureHumanLimb(
     swellings: Object.fromEntries(Object.entries(swellings).map((
       [name, { place, height, width, tissue, bone, sex, abdomen, direction }],
     ) => {
-      const girth: number = spline ? Spline.evaluate(spline, place) : shareAt(sized, place);
+      const girth: number = spline ? AutoMovieGeometryNaturalSpline.evaluate(spline, place) : shareAt(sized, place);
       const radius: number = girth / (2 * Math.PI);
       const half = width * Math.PI / 180 * radius;
       const lift = (): number => {
@@ -98,20 +98,26 @@ export function measureHumanLimb(
       if (calipers)
         size = [body[calipers[0]], calipers[1] && body[calipers[1]]];
       else if (
-        section === undefined || section === "hip" || (section === "chest" && femaleBreast)
+        section === undefined || section === "hip" || (section === "chest" && projected)
       )
         return [];
       else size = [body[`${section}Breadth` as const], body[`${section}Depth` as const]];
       return size.some((span) => span !== undefined) ? [[i, size] as const] : [];
     })),
-    ...(femaleBreast && body.chestBreadth !== undefined && body.chestDepth !== undefined && { chest: [body.chestBreadth, body.chestDepth] as const }),
-    ...(femaleBreast && { breast: { width: read("bustPointWidth"), girth: read("chestCircumference") } }),
+    ...(projected && body.chestBreadth !== undefined && body.chestDepth !== undefined && { chest: [body.chestBreadth, body.chestDepth] as const }),
+    ...(projected && { breast: {
+      width: read("bustPointWidth"), girth: read("chestCircumference"),
+      ...(body.breastBaseWidth !== undefined && { baseWidth: body.breastBaseWidth }),
+      ...(body.breastProjection !== undefined && { projection: body.breastProjection }),
+      ...(body.breastUpperFullness !== undefined && { fullness: body.breastUpperFullness }),
+      ...(body.breastSag !== undefined && { sag: body.breastSag }),
+    } }),
   };
 }
 
 /** Avoid overflowing an intermediate area when the resulting length is finite. */
 function covered(thickness: number, half: number, layer: number): number {
-  const span = M.hypot(half, layer) || 1;
+  const span = AutoMovieGeometryMath.hypot(half, layer) || 1;
   // A submillimetre span can lose a small area before division.
   if (span < 1) return thickness * (half / span);
   const area = thickness * half;

@@ -1,17 +1,14 @@
-import type {
-  IAutoMovieStagedBody,
-  IAutoMovieStagedMotion,
-  IAutoMovieStagedSample,
-} from "@automovie/interface";
+import type { IAutoMovieStagedMotion } from "@automovie/interface";
 
-import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { firstExistence } from "../frame-reading/firstExistence";
 import type { IPlayback } from "../staged-motion/IPlayback";
 import type { IPlayedMoment } from "../staged-motion/IPlayedMoment";
 import { massBodies } from "../staged-motion/massBodies";
 import { playMoment } from "../staged-motion/playMoment";
+import { pointsAt } from "../staged-motion/pointsAt";
 import { prepareStagedMotion } from "../staged-motion/prepareStagedMotion";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IFrameReader } from "./IFrameReader";
 import type { IFrameReading } from "./IFrameReading";
 
@@ -20,10 +17,14 @@ import type { IFrameReading } from "./IFrameReading";
  *
  * Only a complete preparation replaces the previous reader. A player that has borrowed
  * either reader can keep using it even during a nested preparation.
+ *
+ * @param weigh Weighs the links of each rig for whoever measures beside these readers. The same rigs
+ *   play both motions, so both share it.
  */
 export function prepareFrameReaders(
   played: IAutoMovieStagedMotion,
   laid: IAutoMovieStagedMotion | null,
+  weigh: ReturnType<typeof prepareWeights> = prepareWeights(),
 ): (
   motion: IAutoMovieStagedMotion,
   named: ReadonlySet<number>,
@@ -43,7 +44,7 @@ export function prepareFrameReaders(
           last.roots !== null && last.roots.length === roots.length &&
           roots.every((body, index) => body === last.roots![index])))
       return last.read;
-    const next: ISelection = build(motion, named, roots);
+    const next: ISelection = build(motion, named, roots, weigh);
     if (next.complete) {
       if (motion === played) current = next;
       else if (motion === laid) original = next;
@@ -63,77 +64,39 @@ function build(
   motion: IAutoMovieStagedMotion,
   named: ReadonlySet<number>,
   roots: Int32Array | null,
+  weigh: ReturnType<typeof prepareWeights>,
 ): ISelection {
   const selection: number[] = [...named].sort((a, b) => a - b);
-  if (roots !== null) {
-    // Include every possible carrier, even for a held or delayed mass.
-    // A single sweep then sees each joint on the correct side of a split.
-    const firstOf = firstExistence(motion);
-    const weighed: ReadonlySet<number> = massBodies(motion, roots);
-    const wants: Map<number, AutoMovieKinematicsTreeSweep.IWant> = new Map<number, AutoMovieKinematicsTreeSweep.IWant>();
-    for (const body of weighed) wants.set(body, { mass: true });
-    const playback: IPlayback = prepareStagedMotion(
-      motion,
-      motion.bodies.map(
-        (_: IAutoMovieStagedBody, i: number): boolean => named.has(i) || weighed.has(i),
-      ),
-      wants,
-    );
-    const read: IFrameReader = (second, side, stated = false) => {
+  // Sweep every possible carrier of a held or delayed mass, but only emit
+  // the links a frame can read. A full sample would also place loose parts.
+  const wants = new Map<number, AutoMovieKinematicsTreeSweep.IWant>();
+  if (roots !== null)
+    for (const body of massBodies(motion, roots)) wants.set(body, { mass: true });
+  const asked = motion.bodies.map((_, body) => named.has(body) || wants.has(body));
+  const selected = asked.flatMap((keep, body) => keep ? [body] : []);
+  const playback: IPlayback = prepareStagedMotion(motion, asked, wants, null, weigh);
+  const firstOf = firstExistence(motion);
+  const read: IFrameReader = Object.assign(
+    (
+      second: number,
+      side: Parameters<IFrameReader>[1],
+      stated: boolean = false,
+    ): IFrameReading => {
       const played: IPlayedMoment = playMoment(
-        playback,
-        second,
-        side,
-        true,
-        undefined,
-        stated ? firstOf : undefined,
+        playback, second, side, true, undefined, stated ? firstOf : undefined,
       );
-      return {
-        sweeps: motion.bodies.map(
-          (
-            _: IAutoMovieStagedBody,
-            i: number,
-          ): IFrameReading["sweeps"][number] => played.bodies.get(i)?.links ?? null,
-        ),
-        relations: played.section.relations,
-      };
-    };
-    return {
-      named: selection,
-      roots: roots.slice(),
-      read,
-      complete: playback.findings.length === 0,
-    };
-  }
-  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare(
-    {
-      motion,
-      bodies: Int32Array.from(selection),
+      const sweeps: IFrameReading["sweeps"][number][] = [];
+      for (const body of selected)
+        sweeps[body] = played.bodies.get(body)?.links ?? null;
+      return { sweeps, relations: played.section.relations, played };
     },
+    { playback },
   );
-  const read: IFrameReader = (second, side, stated = false) => {
-    const sample: IAutoMovieStagedSample = prepared.value.read({
-      second,
-      side,
-      rates: true,
-      stated,
-    });
-    return {
-      sweeps: sample.bodies.map(
-        (
-          body: IAutoMovieStagedSample["bodies"][number],
-        ): IFrameReading["sweeps"][number] =>
-          body.type === "absent"
-            ? null
-            : {
-                frames: body.frames,
-                velocities: body.velocities,
-                derivatives: null,
-                mass: null,
-              },
-      ),
-      relations: sample.relations,
-    };
+  return {
+    named: selection,
+    roots: roots?.slice() ?? null,
+    read,
+    complete: playback.findings.length === 0 &&
+      selection.every((body) => pointsAt(body, motion.bodies.length)),
   };
-  return { named: selection, roots, read, complete: prepared.success };
 }

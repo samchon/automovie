@@ -71,7 +71,7 @@ export function timeStretch(
         ),
       );
     case "damped":
-      return follow(dampedLaw(pace, stretch, tolerance));
+      return follow(dampedLaw(pace, stretch, tolerance, tracks.length !== 0));
     case "keyed":
       return follow(keyedLaw(props));
   }

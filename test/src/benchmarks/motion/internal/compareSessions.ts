@@ -343,6 +343,47 @@ function summary(record: string | undefined) {
   };
 }
 
+/** Witnesses use canonical base64. One four-character group holds at most three bytes. */
+function byteChange(a: string, b: string, path: string): string | undefined {
+  if (a === b) return undefined;
+  const common = Math.min(a.length, b.length);
+  let at = 0;
+  while (at < common && a.charCodeAt(at) === b.charCodeAt(at)) ++at;
+  const group = Math.floor(at / 4);
+  const read = (text: string) => Buffer.from(text.slice(group * 4, group * 4 + 4), "base64");
+  const before = read(a);
+  const after = read(b);
+  for (let i = 0; i < Math.max(before.length, after.length); ++i) {
+    if (before[i] === after[i]) continue;
+    const first = change(before[i], after[i], path + ".bytes[" + (group * 3 + i) + "]");
+    const lengths = [Buffer.byteLength(a, "base64"), Buffer.byteLength(b, "base64")];
+    return first + " lengths " + JSON.stringify(lengths) +
+      " base64 digests " + JSON.stringify([digest(a), digest(b)]);
+  }
+  // A noncanonical spelling still differs as a stored observation.
+  return undefined;
+}
+
+/** Keep a missing buffer identifiable without copying all its bytes into the error. */
+function describeChange(values: unknown[]): string {
+  return JSON.stringify(values, (_key, value: unknown) => {
+    if (!value || typeof value !== "object") return value;
+    if (Object.hasOwn(value, "$view")) {
+      // The backing bytes, type and extent identify the view without printing every element.
+      const { data: _data, ...view } = value as { data: unknown };
+      return view;
+    }
+    if (!Object.hasOwn(value, "$buffer")) return value;
+    const bytes = Reflect.get(value, "bytes");
+    if (typeof bytes !== "string") return value;
+    return {
+      $buffer: Reflect.get(value, "$buffer"),
+      byteLength: Buffer.byteLength(bytes, "base64"),
+      base64Digest: digest(bytes),
+    };
+  });
+}
+
 function change(
   left: unknown,
   right: unknown,
@@ -354,10 +395,8 @@ function change(
       && Array.isArray(left) === Array.isArray(right)) {
     if (Object.hasOwn(left, "$buffer") && Object.hasOwn(right, "$buffer") &&
         Reflect.get(left, "$buffer") === Reflect.get(right, "$buffer")) {
-      const a = Buffer.from(Reflect.get(left, "bytes"), "base64");
-      const b = Buffer.from(Reflect.get(right, "bytes"), "base64");
-      for (let i = 0; i < Math.max(a.length, b.length); ++i)
-        if (a[i] !== b[i]) return change(a[i], b[i], path + ".bytes[" + i + "]");
+      const difference = byteChange(Reflect.get(left, "bytes"), Reflect.get(right, "bytes"), path);
+      if (difference) return difference;
     }
     const a = Object.keys(left).filter((key) => !contents || key !== "digest");
     const b = Object.keys(right).filter((key) => !contents || key !== "digest");
@@ -365,7 +404,7 @@ function change(
       const key = a[i];
       if (key === undefined || key !== b[i]) {
         const next = b[i];
-        return path + " fields " + JSON.stringify([
+        return path + " fields " + describeChange([
           key === undefined ? null : [key, Reflect.get(left, key)],
           next === undefined ? null : [next, Reflect.get(right, next)],
         ]);
@@ -382,7 +421,7 @@ function change(
   }
   // Encoded undefined is a tagged object. A missing observation has no
   // encoded value at all, and must never be printed as a public null.
-  return path + " " + JSON.stringify([
+  return path + " " + describeChange([
     left === undefined ? { $missing: true } : left,
     right === undefined ? { $missing: true } : right,
   ]);

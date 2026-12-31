@@ -11,6 +11,7 @@ on:
       - "packages/*/src/**"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
+      - "packages/*/rolldown.config.ts"
       - "packages/*/package.json"
       - "test/**"
       - "package.json"
@@ -49,14 +50,7 @@ jobs:
           path: node_modules/.cache/ttsc
           key: ttsc-test-build-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Type-check the test program
-        run: pnpm --filter @automovie/test build
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-      - name: Type-check and lint config sources
-        run: pnpm --filter @automovie/config check
-      - name: Check SDK roots and workspace source imports
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sdk.ts
+      # Run the full report first so it cannot push file diagnostics out of the log tail.
       - name: Report changed numeric literals in assertions
         if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.dependencies.outcome == 'success' }}
         shell: pwsh
@@ -64,6 +58,20 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/src/executable/reportAssertionNumbers.ts $env:PR_BASE $env:PR_HEAD
+      # A failed report fails the job independently of the checks below.
+      - id: type
+        name: Type-check the test program
+        if: ${{ !cancelled() && steps.ttsc-cache.outcome == 'success' }}
+        run: pnpm --filter @automovie/test build
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+      - id: config
+        name: Type-check and lint config sources
+        if: ${{ !cancelled() && steps.type.outcome == 'success' }}
+        run: pnpm --filter @automovie/config check
+      - name: Check SDK roots and workspace source imports
+        if: ${{ !cancelled() && steps.config.outcome == 'success' }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sdk.ts
       # ttsc builds its plugins before it checks a type, so a run that fails
       # still saves them; the next push then skips the minutes a plugin build
       # costs.

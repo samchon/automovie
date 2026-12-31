@@ -1,35 +1,34 @@
 # Worker
 
-Own the assignment through integration, documentation and repairs.
-
-- Check the brief against the user's goal and original evidence.
-- Trace causes beyond the listed files.
-- Correct each audit warning at its cause.
-- Compact and continue when context runs low.
+Deliver the whole assigned outcome under the [brief](coordinator.md#briefs). Trace causes beyond listed files while respecting ownership, stay within assigned scope and [stage](../development/workflow.md), stop any prohibited activity flagged by an audit warning immediately and correct its cause, and compact and continue when context runs low.
 
 ## Coordination
 
-- Keep one writer per file. Agree on edits directly with its owner.
-- Send findings directly to the running owner concerned.
-- Never message the supervisor.
-- Contact the coordinator only for the final report, work for a stopped peer, a decision reserved for the user, a conflict with a user order or a blocker no owner can remove.
+Keep one writer per file. Send required changes and findings to the responsible owner under [messages](every-role.md#messages). For a missing API, give its owner the required behavior and affected callers immediately and continue independent work permitted at the current stage.
+
+Return to each caller once the API exists and the [workflow](../development/workflow.md) permits the change.
+
+Report unowned blockers, conflicts, decisions reserved for the user and unresolved dependencies to the coordinator. Contact the supervisor only under [messages](every-role.md#messages), on direct request or for authorized [queue delivery](t3-code.md#handle-automatic-notifications).
 
 ## Commits
 
 All agents share one checkout with unfinished changes.
 
-- When authorized, [commit](../pull-request/commits.md) each change as soon as it is complete.
-- Never revert, stage or commit another agent's changes.
-- Never push. The coordinator pushes all commits together.
+- When authorized, [commit](../pull-request/commits.md) completed changes at the permitted stage.
+- Never revert, stage or commit another agent's work.
+- Leave pushes to the coordinator.
 
 ## Prohibitions
 
-- Type checks with `tsc` or `ttsc`, including builds. Read the shared watch's log.
-- Commands that ask the user for approval, such as multi-line commands.
-- Whole-package or workspace test runs.
+- Running `tsc`, `ttsc`, builds or whole-package or workspace test suites; during verification, read the [shared watch](../development/testing/running.md#type-checking).
+- Commands that request user approval.
 
 ## Final report
 
-Once the assignment meets its acceptance criteria, send the coordinator the scope, decisions, commits, check results and remaining or unverified work. Stop with at most three lines. The runtime sends them to the supervisor.
+Send the coordinator the outcome, decisions, changed paths, applicable commits or check results, and unmet or unverified criteria. Report completion only with proof for the full assignment.
 
-If the user ends work early, commit your changes and report as above.
+If no authorized independent work remains and a dependency prevents completion, report the assignment as incomplete, naming the blocker, owner, resume event and remaining work.
+
+Keep the runtime result sent to the supervisor to at most three lines, including any [outstanding handoffs](every-role.md#messages).
+
+If the user ends work early, commit only when authorized and permitted by the stop order, and report the actual state.

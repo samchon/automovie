@@ -1,8 +1,8 @@
 import { nclose } from "@automovie/config";
 import type {
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
 } from "@automovie/interface";
-import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
+import type { IAutoMovieRecoveryMetaball } from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -20,7 +20,7 @@ describe("measureMetaballDeviation", (): void => {
       [1 / 3, 2 / 3], [1, 0],
     ];
     for (const count of [2, 5, 16]) {
-      const identities: Set<Point> = new Set();
+      const identities: Set<AutoMovieVector3Tuple> = new Set();
       let samples: number = 0;
       const faces: IMetaballFace[] = Array.from({ length: count },
         (_: unknown, index: number): IMetaballFace => {
@@ -35,7 +35,7 @@ describe("measureMetaballDeviation", (): void => {
         faces, area: 25 * (count - 1),
       };
       const target: Pick<IMetaballSurface, "distance"> = {
-        distance(point: Point): number {
+        distance(point: AutoMovieVector3Tuple): number {
           identities.add(point);
           const i: number = Math.floor(samples / 6);
           const h: number = i === count - 1 ? 24 * (count - 1) : 1;
@@ -46,7 +46,7 @@ describe("measureMetaballDeviation", (): void => {
           return point[0];
         },
       };
-      const result: Artifact.IDeviation | null = measureMetaballDeviation(source, target, 1500);
+      const result: IAutoMovieRecoveryMetaball.IDeviation | null = measureMetaballDeviation(source, target, 1500);
       assert.ok(result);
       assert.equal(identities.size, 1);
       assert.equal(samples, 6 * count);

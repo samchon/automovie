@@ -1,3 +1,5 @@
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+
 /**
  * Measure how far a place with these coordinates may be off after single-precision
  * rounding through a chain of transforms.
@@ -10,7 +12,8 @@ export function singleRoundingReach(...coordinates: readonly number[]): number {
   let farthest: number = 0;
   for (const value of coordinates)
     farthest = Math.max(farthest, Math.abs(value));
-  return SHARE * farthest;
+  // Divide once by the exact reciprocal of gamma, then enclose that rounding.
+  return farthest === 0 ? 0 : adjacentFloat64(farthest / DIVISOR, true);
 }
 
 /**
@@ -22,5 +25,5 @@ const ROUNDINGS: number = 64;
 /** Share by which one rounding to the nearest number of single precision may be off. */
 const ROUNDING: number = 1 / 16_777_216;
 
-/** `ROUNDINGS` roundings one after the other, to first order. */
-const SHARE: number = ROUNDINGS * ROUNDING;
+/** Reciprocal of Higham's gamma for the chosen chain of relative roundings. */
+const DIVISOR: number = 1 / (ROUNDINGS * ROUNDING) - 1;

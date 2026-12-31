@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -264,7 +264,7 @@ export function createWheelServiceJack(
       },
     ],
     // One turn of the pinion raises the rack by its pitch circumference.
-    rig: { couplings: [geared<Dimension>("lift", "turn", scaled(1 / 360, jackRise))] },
+    rig: { couplings: [geared<Dimension>("lift", "turn", { operator: "/", left: jackRise, right: 360 })] },
     sites: touching([
       {
         id: "grip",

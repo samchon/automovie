@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeRickshaw } from "../../models/vehicles/land/AutoMovieArchetypeRickshaw";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeRickshaw } from "../models/vehicles/land/AutoMovieArchetypeRickshaw";
 import type { ICartBody } from "./ICartBody";
 import { declareCart } from "./declareCart";
 import { declareCartBench } from "./declareCartBench";

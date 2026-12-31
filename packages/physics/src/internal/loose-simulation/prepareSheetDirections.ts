@@ -4,7 +4,7 @@ import type { ILooseSheet } from "./ILooseSheet";
 /**
  * The paths to the held points stay the same when the projection order
  * reverses. Their flat directions change only with the rest chart or the
- * paths themselves. Both orders share this reader for the life of one span.
+ * paths themselves. Both orders share this reader for as long as the paths stay.
  *
  * Inverting the two gradients recovers the edges of the reference triangle.
  * Keep the two components and the divisor separately. Combining them would

@@ -24,6 +24,7 @@ import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceRayTrace } from "./IHumanoidSurfaceRayTrace";
 import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import type { IHumanoidSurfaceShapeReading } from "./IHumanoidSurfaceShapeReading";
+import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
 import { humanSurfaceStation } from "./humanSurfaceStation";
 import { prepareHumanoidSurfaceRayExit } from "./prepareHumanoidSurfaceRayExit";
 
@@ -40,13 +41,15 @@ const subtract = AutoMovieGeometryVector3.subtract;
 export function prepareHumanoidSurfaceRayTools(
   rest: ReadonlyMap<string, IAutoMovieRigidTransform>,
   profile: IHumanoidSurfaceProfile,
+  onNeighborTie?: () => void,
 ): IHumanoidSurfaceRayTools {
   // Each segment's bounds, by its place in the profile.
   const measured: readonly IAutoMoviePhysicalShapeBounds.IResult[] =
     prepareHumanoidNeutralBounds(profile);
   // Each bone's first segment, by the bone's name. Shape ray readers are
-  // initialized lazily on first ray trace of that bone, sharing one face hull
-  // between exit and lazy normal readers so un-traced bones never build hulls.
+  // initialized lazily on first ray trace of that bone. Prepare each
+  // collider separately. A tolerated graze can beat a different solid's
+  // forward exit. Equal distances retain the first collider's normal reader.
   const segments: Map<string, ILazySegmentReading> = new Map();
   for (const [place, part] of profile.segments.entries()) {
     if (segments.has(part.bone)) continue;
@@ -55,6 +58,20 @@ export function prepareHumanoidSurfaceRayTools(
       bounds: measured[place]!,
       shapes: undefined,
     });
+  }
+  // Only misses and proofs of bilateral reuse need the adjacency table.
+  let adjacent: Map<string, string[]> | undefined;
+  function neighbors(bone: string): readonly string[] {
+    if (!adjacent) {
+      adjacent = new Map();
+      for (const name of segments.keys()) {
+        const parent = HUMAN_JOINT_TABLE.get(name)?.parent;
+        adjacent.set(name, parent && segments.has(parent) ? [parent] : []);
+      }
+      for (const [name, { parent }] of HUMAN_JOINT_TABLE)
+        if (parent && segments.has(name)) adjacent.get(parent)?.push(name);
+    }
+    return adjacent.get(bone) ?? [];
   }
   function at(bone: string): IAutoMovieRigidTransform {
     const r: IAutoMovieRigidTransform | undefined = rest.get(bone);
@@ -131,7 +148,9 @@ export function prepareHumanoidSurfaceRayTools(
       return middle;
     }
     const section = s.type === "station" && s.frontTangent
-      ? segment(s.bone).bounds
+      ? s.frontTangent === "end"
+        ? segments.get(s.toward)?.bounds
+        : segment(s.bone).bounds
       : undefined;
     return humanSurfaceStation(
       s,
@@ -160,24 +179,15 @@ export function prepareHumanoidSurfaceRayTools(
     let left: IHumanoidSurfaceShapeReading | undefined;
     for (const reading of segmentShapes(primary)) {
       const along: number = reading.exit(origin, d);
-      if (along > far) {
+      if (along >= -SURFACE_BOUNDARY && along > far) {
         far = along;
         left = reading;
       }
     }
-    if (
-      (far <= -Infinity ||
-      left === undefined) &&
-      primary.segment.shapes.length > 0
-    ) {
-      const record = HUMAN_JOINT_TABLE.get(bone);
-      const adjacent: string[] = [];
-      if (record?.parent && segments.has(record.parent))
-        adjacent.push(record.parent);
-      for (const [other, info] of HUMAN_JOINT_TABLE.entries()) {
-        if (info.parent === bone && segments.has(other)) adjacent.push(other);
-      }
-      for (const neighbor of adjacent) {
+    if (left === undefined && primary.segment.shapes.length > 0) {
+      let winner: string | undefined;
+      let tied: boolean = false;
+      for (const neighbor of neighbors(bone)) {
         const entry: ILazySegmentReading = segments.get(neighbor)!;
         if (entry.segment.shapes.length === 0) continue;
         const b: IAutoMoviePhysicalShapeBounds.IResult = entry.bounds;
@@ -188,12 +198,17 @@ export function prepareHumanoidSurfaceRayTools(
         ) continue;
         for (const reading of segmentShapes(entry)) {
           const along: number = reading.exit(origin, d);
-          if (along > 0 && along > far) {
+          if (along >= -SURFACE_BOUNDARY && along > far) {
             far = along;
             left = reading;
+            winner = neighbor;
+            tied = false;
+          } else if (winner !== undefined && winner !== neighbor && along === far) {
+            tied = true;
           }
         }
       }
+      if (tied) onNeighborTie?.();
     }
     if (far <= -Infinity || left === undefined)
       throw new Error(`A surface ray from ${bone} misses its colliders`);
@@ -221,7 +236,7 @@ export function prepareHumanoidSurfaceRayTools(
   ): IAutoMovieVector3 {
     return trace(bone, origin, direction).point;
   }
-  return { at, bounds, local, station, exit, surface };
+  return { at, bounds, local, station, neighbors, exit, surface };
 }
 
 interface ILazySegmentReading {

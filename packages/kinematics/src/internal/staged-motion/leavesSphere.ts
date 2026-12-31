@@ -2,25 +2,23 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
- * How far the length of an attitude at a knot may lie from 1, beside the rounding.
+ * Chord allowance between unit knots, or null for exact cuts of one cubic.
  *
- * A curve of an attitude is a cubic in four numbers between knots of length 1, so it leaves the unit sphere
- * between them, at most as far as the chord does whose ends these knots are. The middle of the chord has the length
- * `cos(a / 2)` for the angle `a` between both quaternions. A knot that was laid inside such a cubic lies as far
- * from the sphere as the cubic does there. At the ends of a curve nothing says how far that is, and the answer is 0.
- *
- * @param isUnit Tells whether the curve has the length 1 at a knot.
+ * A cubic can leave its chord even when both ends coincide. An impact inside it
+ * changes only the time origin. Verify all four coefficients of each component
+ * against that same original piece. The interior length bound still applies
+ * to each piece, including both sides of every cut.
  */
 export function leavesSphere(
   { times, coefficients }: IAutoMovieStagedCurve,
-  knot: number,
-  isUnit: (knot: number) => boolean,
-): number {
-  const last: number = times.length - 1;
-  let [before, after]: [number, number] = [knot - 1, knot + 1];
-  while (before >= 0 && !isUnit(before)) --before;
-  while (after <= last && !isUnit(after)) ++after;
-  if (before < 0 || after > last) return 0;
+  before: number,
+  after: number,
+  origin: number,
+  part: Float64Array,
+): number | null {
+  let knot = before + 1;
+  while (knot < after && leavesSphere.continues(times, coefficients, origin, knot, part)) ++knot;
+  if (knot === after) return null;
   let squared: number = 0;
   for (let c: number = 0; c < 16; c += 4) {
     const end: number = AutoMovieGeometryCubicPieceOperations.cubicValue(
@@ -32,4 +30,25 @@ export function leavesSphere(
     squared += middle * middle;
   }
   return 1 - Math.sqrt(squared);
+}
+
+export namespace leavesSphere {
+  /** Whether all four component cubics are exact cuts of the same source piece. */
+  export function continues(
+    times: Float64Array,
+    coefficients: Float64Array,
+    before: number,
+    knot: number,
+    part: Float64Array,
+  ): boolean {
+    const elapsed = times[knot]! - times[before]!;
+    for (let c = 0; c < 16; c += 4) {
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
+        part, 0, coefficients, 16 * before + c, elapsed,
+      );
+      for (let power = 0; power < 4; ++power)
+        if (part[power] !== coefficients[16 * knot + c + power]) return false;
+    }
+    return true;
+  }
 }

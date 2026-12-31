@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 /**
  * Find the last link that all links have in common which hold points of a loose part: what
@@ -8,7 +8,7 @@ import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovi
  *   cannot be told because of a fault that is named elsewhere.
  */
 export function findHoldingLink(
-  { rig, names, links, places, whole }: Reading.IRigLayout,
+  { rig, names, links, places, whole }: AutoMovieGeometryRigReadingOperations.IRigLayout,
   id: string,
 ): number | null {
   const found = names.frames.get(id);

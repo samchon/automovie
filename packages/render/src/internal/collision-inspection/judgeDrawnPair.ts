@@ -5,11 +5,15 @@ import type { CollisionHitResolution } from "./CollisionHitResolution";
 import type { IContactScope } from "./IContactScope";
 import type { ICrossingRead } from "./ICrossingRead";
 import type { IJudgeDrawnPairProps } from "./IJudgeDrawnPairProps";
+import { judgeDrawnRoom } from "./judgeDrawnRoom";
 import { readCrossingSurface } from "./readCrossingSurface";
 import { spendCollisionWork } from "./spendCollisionWork";
 
 /**
  * Ask physics how deep the drawn surfaces of a pair lie in each other.
+ *
+ * The edges are measured first. Where they lie no deeper than they may, two closed surfaces are
+ * asked for the room that both fill, so equal bodies in one place are no contact.
  *
  * A depth within the give of the pair is a rest in contact and is clear. One within a named
  * allowance beyond the give is permitted. Two parts that own pieces of one surface are not
@@ -30,7 +34,7 @@ export function judgeDrawnPair({
   // Every place of a surface lies on it, so a surface tells no depth in itself.
   if (a.surface === b.surface) return { success: false, type: "incomplete" };
   if (!spendCollisionWork(budget, "comparisons", 1)) return { success: false, type: "budget" };
-  const verdict: AutoMoviePhysicsSurfaceCrossing.IVerdict = AutoMoviePhysicsSurfaceCrossing.judge({
+  const pair: Omit<AutoMoviePhysicsSurfaceCrossing.IJudgeProps, "budget"> = {
     a: stateSide(a, scopes.some((scope: IContactScope): boolean => scope.first !== undefined)),
     b: stateSide(b, scopes.some((scope: IContactScope): boolean => scope.second !== undefined)),
     give,
@@ -40,15 +44,16 @@ export function judgeDrawnPair({
       depth: scope.maxPenetration,
     })),
     tolerance: COLLISION_TOLERANCE,
+  };
+  const verdict: AutoMoviePhysicsSurfaceCrossing.IVerdict = AutoMoviePhysicsSurfaceCrossing.judge({
+    ...pair,
     budget: budget.surfaceTriangles ?? Infinity,
   });
   spendCollisionWork(budget, "surfaceTriangles", verdict.tests);
-  if (verdict.type !== "beyond" && verdict.type !== "admitted")
-    return verdict.type === "clear"
-      ? { success: true, type: "clear" }
-      : { success: false, type: verdict.type === "budget" ? "budget" : "incomplete" };
-  const [x, y, z] = verdict.point;
-  if (verdict.type === "beyond")
+  if (verdict.type === "budget") return { success: false, type: "budget" };
+  if (verdict.type === "open") return { success: false, type: "incomplete" };
+  if (verdict.type === "beyond") {
+    const [x, y, z] = verdict.point;
     return {
       success: true,
       type: "witness",
@@ -56,15 +61,19 @@ export function judgeDrawnPair({
       separation: -verdict.depth,
       cut: verdict.cut!,
     };
-  return verdict.allowed > give
-    ? {
-        success: true,
-        type: "permitted",
-        point: { x, y, z },
-        separation: -verdict.depth,
-        allowance: verdict.allowed,
-      }
-    : { success: true, type: "clear" };
+  }
+  const permitted: boolean = verdict.type === "admitted" && verdict.allowed > give;
+  const room: CollisionHitResolution | null = judgeDrawnRoom(pair, permitted, budget);
+  if (room !== null) return room;
+  if (verdict.type !== "admitted" || !permitted) return { success: true, type: "clear" };
+  const [x, y, z] = verdict.point;
+  return {
+    success: true,
+    type: "permitted",
+    point: { x, y, z },
+    separation: -verdict.depth,
+    allowance: verdict.allowed,
+  };
 }
 
 /** A part that owns a piece of its surface asks for that piece alone. */

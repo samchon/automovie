@@ -1,6 +1,6 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IGroundWeld } from "./IGroundWeld";
 
 /**
@@ -23,11 +23,7 @@ export function createGroundWeld(clip: number): IGroundWeld {
       for (let di: number = -1; di <= 1; ++di)
         for (let dj: number = -1; dj <= 1; ++dj)
           for (const known of cells.get(`${i + di}/${j + dj}`) ?? [])
-            if (
-              hypotBinary64(points[known]!.x - point.x, points[known]!.z - point.z) <=
-              clip
-            )
-              return known;
+            if (horizontalDistance(points[known]!, point) <= clip) return known;
       const index: number = points.push(point) - 1;
       const key: string = `${i}/${j}`;
       const cell: number[] | undefined = cells.get(key);

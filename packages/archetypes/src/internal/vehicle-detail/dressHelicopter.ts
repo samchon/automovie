@@ -1,11 +1,12 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeHelicopter as Helicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeHelicopter } from "../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -28,23 +29,25 @@ import { WHEEL_DRESS } from "./WHEEL_DRESS";
 /** Dress a helicopter: its hull, doors, rotor head, blades, skids and controls. */
 export function dressHelicopter(
   model: Model,
-  detail: Detail.TMode | undefined,
+  detail: AutoMovieArchetypeDetail.TMode | undefined,
   hull: IHull,
 ): Model {
-  return dressModel(model, detail, ROWS, () => [
+  if (detail !== "high") return model;
+  const { form, group } = head(hull.blades);
+  return dressModel({ ...model, groups: [...(model.groups ?? []), group] }, detail, ROWS, () => [
     ...hull.cabin(),
     { part: "engine-bay", form: engineBay(hull) },
     { part: "tailboom", form: tailboom(hull) },
     { part: "fin", form: fin(hull.fin) },
     { part: "mast", form: mast(hull.roof) },
-    { part: "rotor-hub", form: head(hull.blades) },
+    { part: "rotor-hub", form },
     { part: "rotor-blade", form: airfoil },
     { part: "tail-blade", form: airfoil },
   ]);
 }
-type Dimension = Helicopter.Dimension;
+type Dimension = AutoMovieArchetypeHelicopter.Dimension;
 type Value = IDetailForm.Length<Dimension>;
-type Model = IAutoMovieModelDeclaration<Helicopter.Affordance, Dimension>;
+type Model = IAutoMovieModelDeclaration<AutoMovieArchetypeHelicopter.Affordance, Dimension>;
 
 type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>;
 
@@ -79,7 +82,7 @@ const pedal: IDetailForm.Dress = bodies(
     [-0.36, 0, 0.6],
     [0.36, 0, 0.6],
   ]),
-  ...[-0.28, 0, 0.28].map((y) => block([[-0.36, 0.36], [y - 0.06, y + 0.06], [-0.5, 0.5]], "x")),
+  ...[-0.28, 0, 0.28].map((y) => block([[-0.36, 0.36], [difference<never>(y, 0.06), sum<never>(y, 0.06)], [-0.5, 0.5]], "x")),
 );
 
 /** An instrument stand whose dials lie sunk in the face toward the seats, under a hood. */
@@ -166,7 +169,7 @@ const along = (from: Value, to: Value, height: Value) => ({
 const engineBay = (
   { back, stern, floor, roof, half, boomHalf, boom }: IHull,
 ): Drawing["form"] =>
-  Sketch.sweep<Dimension>({
+  AutoMovieArchetypeSketch.sweep<Dimension>({
     spine: along(stern, back, 0),
     walls: "smooth",
     stations: [
@@ -187,7 +190,7 @@ const engineBay = (
 const tailboom = (
   { stern, tail, boom, boomHalf, boomTip }: IHull,
 ): Drawing["form"] =>
-  Sketch.sweep<Dimension>({
+  AutoMovieArchetypeSketch.sweep<Dimension>({
     spine: along(tail, stern, boom),
     stations: [
       { at: 0, section: oval(boomTip, boomTip, 0, 3) },
@@ -196,8 +199,8 @@ const tailboom = (
     scale: [
       { at: 0, value: 1 },
       ...[0.2, 0.4, 0.6, 0.8].flatMap((at) => [
-        { at: at - 0.008, value: 1 }, { at: at - 0.006, value: 1.04 },
-        { at: at + 0.006, value: 1.04 }, { at: at + 0.008, value: 1 },
+        { at: difference<never>(at, 0.008), value: 1 }, { at: difference<never>(at, 0.006), value: 1.04 },
+        { at: sum<never>(at, 0.006), value: 1.04 }, { at: sum<never>(at, 0.008), value: 1 },
       ]),
       { at: 1, value: 1 },
     ],
@@ -216,14 +219,14 @@ function fin(reach: Value): Drawing["form"] {
     [-0.93, 0.07],
     [-0.95, 0.03],
   ] as const;
-  const section = (station: number, share: number) => Sketch.section<Dimension>(
+  const section = (station: number, share: number) => AutoMovieArchetypeSketch.section<Dimension>(
     scaled(station, quantity("finThickness")),
     outline.map(([y, z]) => ({
-      point: [scaled(share * z, reach), scaled(share * y, reach)] as const,
+      point: [scaled(scaled<never>(share, z), reach), scaled(scaled<never>(share, y), reach)] as const,
       corner: true,
     })),
   );
-  return Sketch.loft<Dimension>(
+  return AutoMovieArchetypeSketch.loft<Dimension>(
     [section(-0.5, 0.97), section(-0.2, 1), section(0.2, 1), section(0.5, 0.97)],
     {
       type: "straight",
@@ -257,8 +260,8 @@ function mast(roof: Value): Drawing["form"] {
     difference<Dimension>(quantity("height"), quantity("hubRadius")),
     roof,
   );
-  return Sketch.revolve<Dimension>(MAST.map(([radius, at]) =>
-    ({ x: scaled(radius, quantity("mastRadius")), y: scaled(at - 0.5, length) })));
+  return AutoMovieArchetypeSketch.revolve<Dimension>(MAST.map(([radius, at]) =>
+    ({ x: scaled(radius, quantity("mastRadius")), y: scaled(difference<never>(at, 0.5), length) })));
 }
 
 /** Radii and heights of the rotor head's turned block and its cap, in radii of the hub. */
@@ -277,9 +280,12 @@ const HEAD = [
 ] as const;
 
 /** The rotor head, with a grip and a pitch horn for each blade. */
-function head(blades: number): Drawing["form"] {
+function head(blades: number): {
+  form: Drawing["form"];
+  group: IAutoMovieModelDeclaration.IGroup<Dimension>;
+} {
   const radius = quantity<Dimension>("hubRadius");
-  const box = (width: number, height: number, depth: number) => Sketch.bevel<Dimension>(
+  const box = (width: number, height: number, depth: number) => AutoMovieArchetypeSketch.bevel<Dimension>(
     {
       width: scaled(width, radius),
       height: scaled(height, radius),
@@ -288,15 +294,25 @@ function head(blades: number): Drawing["form"] {
     },
   );
   const [grip, horn] = [box(0.6, 0.5, 1), box(0.7, 0.16, 0.2)];
-  return Sketch.group<Dimension>([
-    { form: Sketch.revolve<Dimension>(HEAD.map(([x, y]) => ({ x: scaled(x, radius), y: scaled(y, radius) }))) },
-    ...Array.from({ length: blades }, (_, order) => 90 + (360 * order) / blades).flatMap((
-      y,
-    ) => [
-      { form: grip, turn: { y }, reach: { z: scaled(0.72, radius) } },
-      { form: horn, turn: { y }, reach: { x: scaled(0.5, radius), y: scaled(-0.12, radius), z: scaled(0.8, radius) } },
+  type Scoped = Dimension | IAutoMovieCountedGroup.Index;
+  const y = sum<Scoped>(90, { operator: "/", left: scaled<Scoped>(360, { dimension: "{blade}" }), right: blades });
+  return {
+    form: AutoMovieArchetypeSketch.group<Dimension>([
+      { form: AutoMovieArchetypeSketch.revolve<Dimension>(HEAD.map(([x, y]) => ({ x: scaled(x, radius), y: scaled(y, radius) }))) },
     ]),
-  ]);
+    group: {
+      index: "blade",
+      count: { name: "mainBlades", value: blades, least: 2, reason: "A rotor's blades balance each other." },
+      each: {
+        drawingBodies: {
+          "rotor-hub": [
+            { form: grip, turn: { y }, reach: { z: scaled(0.72, radius) } },
+            { form: horn, turn: { y }, reach: { x: scaled(0.5, radius), y: scaled(-0.12, radius), z: scaled(0.8, radius) } },
+          ],
+        },
+      },
+    },
+  };
 }
 
 /** A blade from its narrow root past the cuff to its cut tip. */

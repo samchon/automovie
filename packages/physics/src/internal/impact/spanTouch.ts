@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Complete a direction to three unit directions at right angles.
@@ -8,15 +8,15 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
  * length in it is near 0.
  */
 export function spanTouch(
-  direction: Vector,
-): readonly [Vector, Vector, Vector] {
-  const normal: Vector = V.normalize(direction);
-  const [x, y, z]: readonly number[] = V.toTuple(normal).map(Math.abs);
-  const least: Vector = x <= y && x <= z
-    ? V.create(1)
+  direction: IAutoMovieVector3,
+): readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] {
+  const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(direction);
+  const [x, y, z]: readonly number[] = AutoMovieGeometryVector3.toTuple(normal).map(Math.abs);
+  const least: IAutoMovieVector3 = x <= y && x <= z
+    ? AutoMovieGeometryVector3.create(1)
     : y <= z
-      ? V.create(0, 1)
-      : V.create(0, 0, 1);
-  const across: Vector = V.normalize(V.cross(normal, least));
-  return [normal, across, V.cross(normal, across)];
+      ? AutoMovieGeometryVector3.create(0, 1)
+      : AutoMovieGeometryVector3.create(0, 0, 1);
+  const across: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(normal, least));
+  return [normal, across, AutoMovieGeometryVector3.cross(normal, across)];
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieRouteManner } from "../IAutoMovieRouteManner";
 import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish";
 import type { IAutoMovieEnvironmentPassageForm } from "./IAutoMovieEnvironmentPassageForm";
 import type { IAutoMovieEnvironmentPassageStop } from "./IAutoMovieEnvironmentPassageStop";
@@ -16,6 +17,10 @@ import type { IAutoMovieEnvironmentPassageStop } from "./IAutoMovieEnvironmentPa
 export interface IAutoMovieEnvironmentPassage {
   /** Discriminator. */
   type: "passage";
+
+  /** Support from one end through the intermediate anchors to the other. Omission means floor. */
+  support?: IAutoMovieRouteManner.Support;
+
   /** Allowed traversal. Omission permits either direction. */
   direction?: "from-to" | "to-from" | "both";
 

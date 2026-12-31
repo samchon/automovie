@@ -1,11 +1,12 @@
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { turnedForm } from "../detail-forms/turnedForm";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
+import { shearGripHeight } from "./shearGripHeight";
 
 type Dimension = AutoMovieArchetypeGardenTool.Dimension;
 type Drawings = AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"];
@@ -32,22 +33,23 @@ function trowelHandle(
   const [first, last] = [handle[0]!.size, handle.at(-1)!.size];
   return {
     part: "handle",
-    form: turnedForm(
-      [
+    form: {
+      type: "finish",
+      unit: "y",
+      bodies: [{ form: { type: "turned", axis: "z", meridian: [
         [0, 0],
-        [0.5 * first, 0, 0.1],
-        [0.87 * first, 0, 0.36],
+        [scaled<Dimension>(0.5, first), [0, 0.1]],
+        [scaled<Dimension>(0.87, first), [0, 0.36]],
         [first, 0.06],
         ...handle.slice(1, -1).map(({ along, size }) => [size, along] as const),
         [last, 0.88],
-        [0.86 * last, 0.89],
-        [0.86 * last, 0.91],
+        [scaled<Dimension>(0.86, last), 0.89],
+        [scaled<Dimension>(0.86, last), 0.91],
         [last, 0.92],
         [last, 0.98],
-        [0.7 * last, 1],
-      ],
-      "z",
-    ),
+        [scaled<Dimension>(0.7, last), 1],
+      ] } }],
+    },
   };
 }
 
@@ -62,31 +64,28 @@ function softGrip(
     quantityOf("handleThickness"),
   ];
   const tang = sum(quantityOf("handleLength"), scaled(-1, length));
-  const middle = scaled(
-    0.5 * Math.max(...grip.map(({ size }) => size)),
-    thickness,
-  );
+  const middle = shearGripHeight(grip);
   const [butt, front] = [grip[0]!, grip.at(-1)!];
-  return Sketch.sweep<Dimension>({
+  return AutoMovieArchetypeSketch.sweep<Dimension>({
     correspondence: "parameter",
     spine: {
       points: [sum(tang, length), tang].map((back) => ({ x: 0, y: 0, z: scaled(-1, back) })),
       normal: { x: 1, y: 0, z: 0 },
     },
     stations: [
-      { ...butt, size: 0.6 * butt.size }, { ...butt, back: 0.985, size: 0.9 * butt.size }, { ...butt, back: 0.96 },
+      { ...butt, size: scaled<Dimension>(0.6, butt.size) }, { ...butt, back: 0.985, size: scaled<Dimension>(0.9, butt.size) }, { ...butt, back: 0.96 },
       ...grip.slice(1, -1),
-      { ...front, back: 0.04 }, { ...front, back: 0.015, size: 0.9 * front.size }, { ...front, size: 0.6 * front.size },
+      { ...front, back: 0.04 }, { ...front, back: 0.015, size: scaled<Dimension>(0.9, front.size) }, { ...front, size: scaled<Dimension>(0.6, front.size) },
     ].map(({ back, size, out }) => ({
-      at: 1 - back,
+      at: difference<Dimension>(1, back),
       section: {
         type: "superellipse" as const,
-        right: scaled(0.5 * size, width),
-        left: scaled(0.5 * size, width),
-        up: scaled(0.5 * size, thickness),
-        down: scaled(0.5 * size, thickness),
+        right: scaled(scaled<Dimension>(0.5, size), width),
+        left: scaled(scaled<Dimension>(0.5, size), width),
+        up: scaled(scaled<Dimension>(0.5, size), thickness),
+        down: scaled(scaled<Dimension>(0.5, size), thickness),
         exponents: { upperRight: 2.4, upperLeft: 2.4, lowerLeft: 2.4, lowerRight: 2.4 },
-        centre: { x: scaled(side * out, quantityOf("handleSpread")), y: middle },
+        centre: { x: scaled(scaled<Dimension>(side, out), quantityOf("handleSpread")), y: middle },
       },
     })),
   });

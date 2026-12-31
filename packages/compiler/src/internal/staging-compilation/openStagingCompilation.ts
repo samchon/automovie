@@ -27,10 +27,12 @@ export function openStagingCompilation(
     frozen: true,
     settled: true,
     identity,
-    compute: operations.compile,
+    compute: operations.normalized.compile,
   });
   return {
-    ...operations,
-    ...recordStagingReport(props.records, run, identity),
+    motion: operations.motion,
+    prepareLoads: operations.prepareLoads,
+    loads: operations.loads,
+    ...recordStagingReport(props.records, run, operations.normalized.report, identity),
   };
 }

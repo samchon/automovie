@@ -1,40 +1,50 @@
 ---
 name: issue-campaign
-description: Runs discovery rounds and resolves their issues in one pull request per cycle.
+description: Guides read-only audits and authorized issue resolution campaigns.
 ---
 
 # Issue campaign
 
-Stay within the authorized phases and topic. For audits alone, publish and push nothing. Report necessary work beyond the topic immediately.
+Stay within the user's topic and phases. Report necessary work beyond the topic immediately. Apply the [publication rules](../pull-request/SKILL.md) to each outward action.
 
-Finish when the latest baseline has no findings, every accepted issue is closed, the campaign's branches are deleted and its pull requests are closed.
+For an audit alone, stop after discovery and report privately. For a request to file issues alone, publish only those issues.
+
+For a full campaign, report completion only when the latest baseline has no findings, every accepted issue and pull request is closed and the campaign's branches are deleted. Identify any pending actions outside the authorization.
 
 ## Discovery
 
-Run inspection-only [review rounds](../review/SKILL.md#review-rules) over the full scope. Check behavior against the documented API and its callers even when tests pass. Check for duplicates before accepting findings.
+Run read-only [review rounds](../review/SKILL.md#review-rules) over the full scope, tracing behavior through the documented API, source, callers and existing results. Check for duplicates and distinguish missing evidence from verified defects.
 
-Repeat on one baseline until a round accepts no findings. Accept no more that cycle. Restart discovery if the target branch changes.
+Repeat discovery on one baseline until a round accepts no new findings, then stop accepting findings for that cycle. Restart discovery if the target branch changes.
 
-When authorized, [publish](../pull-request/published-text.md) each accepted issue so a new agent can start from it alone. Include reproduction, root cause, affected and required behavior, acceptance cases with commands, and dependencies.
+After discovery, [publish](../pull-request/published-text.md) only authorized issues. Make each self-contained with reproduction, root cause, affected and required behavior, acceptance cases with commands, and dependencies. Label unverified causes and unrun commands.
 
-Drop an issue only as a duplicate, invalid, out of scope or externally blocked, and say so on the issue.
+Drop an issue only as a duplicate, invalid, out of scope or externally blocked. Report why and comment on the issue only when authorized.
 
 ## Pull request
 
-1. Implement every issue of the cycle in dependency order, with its tests.
-2. With the first pushed commit, open a draft pull request whose body lists every cycle issue without closing keywords.
-3. After each pushed commit, run an [individual self-review](../review/SKILL.md#individual-self-review). On the integrated head, run an [overall self-review](../review/SKILL.md#overall-self-review) while CI runs.
-4. Fix the failed checks and review findings under the [workflow](../development/workflow.md#rounds), pre-existing failures included. Repeat on the new head.
-5. [Close](../pull-request/published-text.md#closing-issues) each resolved issue.
-6. Once one head passes every check and review, [merge](../pull-request/pull-requests.md#merging), delete the topic branch and start the next cycle.
+For authorized repairs, implement all accepted fixes in dependency order under the [workflow](../development/workflow.md).
+
+When authorized to close issues, [close each resolved issue](../pull-request/published-text.md#closing-issues) as its fix is committed.
+
+For an authorized pull request, follow the [push rules](../pull-request/pull-requests.md#updating). Open a draft with the first push and list every cycle issue without closing keywords.
+
+Review each [pushed commit](../review/SKILL.md#individual-self-review) and the [integrated head](../review/SKILL.md#overall-self-review). For authorized repairs, fix all in-scope failures and findings, including pre-existing ones, under the [round rules](../development/workflow.md#rounds).
+
+Once one head passes every required check and review, [merge](../pull-request/pull-requests.md#merging) if authorized, delete the topic branch only if authorized and start another cycle only within the commissioned campaign.
 
 ## Handoff
 
-When the user ends a campaign, hand off unfinished work and current checks.
+When the user ends a campaign, hand off unfinished work and current checks to the user.
 
-1. Relay the end order to every subagent, which then [ends its work](../multi-agent/worker.md#final-report).
-2. Publish one handoff issue locating code, tools and tests. Include baseline results and each open item in order with its verified cause, measurements excluding other causes and next action.
-3. Comment on each open issue with its progress and the handoff.
-4. State met and unmet criteria in the pull request body. Merge as the user directs.
+On a team, have the supervisor relay the order to active campaign agents and record it for inactive assignments without waking anyone. Collect handoffs by role from active agents, use existing results for stopped agents and follow the [retirement rules](../multi-agent/supervisor.md#agents) within the stop order.
 
-Keep everything else a fresh session needs in the user's gitignored working record, such as the user's verbatim orders, the roster with thread IDs and every finding in full.
+Give available baseline results and list open items in order, distinguishing verified causes from hypotheses and citing measurements that excluded alternatives. Identify untested explanations, missing proof, unrun checks and the next action. Respect the stop order even when verification is incomplete.
+
+For an audit alone, keep the handoff private. Otherwise perform only the authorized steps below.
+
+1. Publish one handoff issue with the findings and locations of relevant code, tools and tests under the [publication limits](../pull-request/published-text.md).
+2. Comment on each open issue with its progress and the handoff.
+3. State met and unmet criteria in the pull request body and merge as the user directs.
+
+Keep verbatim orders, thread IDs and full private findings out of publications. Record what a fresh session needs in the user's gitignored working record only when authorized to write it.

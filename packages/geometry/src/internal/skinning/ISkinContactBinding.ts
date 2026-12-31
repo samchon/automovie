@@ -14,9 +14,14 @@ export interface ISkinContactBinding {
     readonly outPositions: Float32Array;
     readonly outNormals?: Float32Array;
   }): {
+    /** Regions whose fields overlap in the pose. */
     readonly regions: number;
+    /**
+     * Vertices that contact or strain displaces in the pose. A skin with correctives alone
+     * answers how many vertices they can move in any pose, also at rest.
+     */
     readonly displacedCount: number;
-    /** What the surface does not meet of its strain. Absent where it meets all. */
+    /** What the surface does not meet of its strain, contact and correctives. Absent where it meets all. */
     readonly missed?: ISkinMiss;
   };
 }

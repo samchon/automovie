@@ -8,6 +8,7 @@ const AUDIT_FILES: ReadonlySet<string> = new Set([
   "packages/archetypes/src/executable/cases/IArchetypeMigrationFixture.ts",
   "packages/archetypes/src/executable/cases/archetypeMigrationFixtures.ts",
   "packages/archetypes/src/executable/cases/internal/catalogCoverage.test.ts",
+  "packages/archetypes/src/executable/cases/internal/compareArchetypeCatalogCoverage.test.ts",
 ]);
 
 /**
@@ -22,40 +23,33 @@ export function readArchetypeSources(
   const own: string = resolve(__dirname, "../../../..");
   const repository: string = resolve(own, "../..");
   const texts: Map<string, string | undefined> = new Map();
+  const readers = new Map(
+    folders.flatMap((folder: string): [string, string][] => {
+      const root: string = join(repository, folder);
+      if (!existsSync(root)) return [];
+      return readdirSync(root, {
+        recursive: true,
+        encoding: "utf8",
+      })
+        .map((file: string): string => `${folder}/${file.replaceAll("\\", "/")}`)
+        .filter((path: string): boolean => /\.(ts|tsx|mts|md|mdx)$/.test(path))
+        .filter((path: string): boolean => !AUDIT_FILES.has(path))
+        .map((path: string): [string, string] => [
+          path,
+          readFileSync(join(repository, path), "utf8"),
+        ]);
+    }),
+  );
   return {
+    readers,
     read: (path: string): string | undefined => {
+      const source = readers.get(`packages/archetypes/${path}`);
+      if (source !== undefined) return source;
       if (!texts.has(path)) {
         const file: string = join(own, path);
-        texts.set(
-          path,
-          existsSync(file) ? readFileSync(file, "utf8") : undefined,
-        );
+        texts.set(path, existsSync(file) ? readFileSync(file, "utf8") : undefined);
       }
       return texts.get(path);
     },
-    readers: new Map(
-      folders.flatMap((folder: string): [string, string][] => {
-        const root: string = join(repository, folder);
-        if (!existsSync(root)) return [];
-        return readdirSync(root, {
-          recursive: true,
-          encoding: "utf8",
-        })
-          .map((file: string): string => `${folder}/${file.replaceAll("\\", "/")}`)
-          .filter((path: string): boolean => /\.(ts|tsx|mts|md|mdx)$/.test(path))
-          .filter((path: string): boolean => !AUDIT_FILES.has(path))
-          // A declaration that names another one is no call of it.
-          .filter(
-            (path: string): boolean =>
-              !path.startsWith("packages/archetypes/src/") ||
-              path.startsWith("packages/archetypes/src/executable/") ||
-              path.endsWith(".test.ts"),
-          )
-          .map((path: string): [string, string] => [
-            path,
-            readFileSync(join(repository, path), "utf8"),
-          ]);
-      }),
-    ),
   };
 }

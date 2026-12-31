@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
@@ -25,14 +25,21 @@ export function bakeHumanEyeGloss(
     HUMAN_GLOSS_ROUGHNESS.sclera;
   const half: number = size / 2;
   const pixels: Uint8Array = new Uint8Array(3 * size * size).fill(255);
-  for (let y: number = 0, p: number = 1; y < size; ++y) {
+  // The film is radial. Reflections of a pixel centre have exactly the
+  // same squared distance, including the middle row of an odd image.
+  const stride: number = 3 * size;
+  for (let y: number = 0; y < half; ++y) {
+    const row: number = y * stride;
     const up: number = y + 0.5 - half;
-    for (let x: number = 0; x < size; ++x, p += 3) {
+    for (let x: number = 0; x < half; ++x) {
       const aside: number = x + 0.5 - half;
       const r: number = scale * Math.sqrt(aside * aside + up * up);
-      pixels[p] =
-        Math.round(255 * (film + (1 - film) * U.smoothstepBetween(1, 1.12, r)));
+      const green: number =
+        Math.round(255 * (film + (1 - film) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(1, 1.12, r)));
+      pixels[row + 3 * x + 1] = green;
+      pixels[row + 3 * (size - 1 - x) + 1] = green;
     }
+    pixels.copyWithin((size - 1 - y) * stride, row, row + stride);
   }
   return pixels;
 }

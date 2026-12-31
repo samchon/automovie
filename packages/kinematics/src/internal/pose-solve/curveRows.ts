@@ -11,6 +11,7 @@ import type { IAskedPlace } from "./IAskedPlace";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
+import { addAngleCurve } from "./addAngleCurve";
 import { placeOfAsk } from "./placeOfAsk";
 
 /**
@@ -44,8 +45,17 @@ export function curveRows(
   const size: number = freedoms.length;
   const { dot, scale, subtract } = AutoMovieGeometryVector3;
   const pulled: Map<StatementAsk, IPulledPlace> = new Map();
+  const matrix: Float64Array[] = [];
+  const open = (): void => {
+    while (matrix.length < size) matrix.push(new Float64Array(size));
+  };
   for (const [{ ask, statement, part, tolerance }, pull] of pulls) {
     if (ask === undefined || pull === 0) continue;
+    if (ask.type === "measure" && ask.reader.type === "angle") {
+      open();
+      addAngleCurve(matrix, freedoms, scene, ask.reader, pull * DEGREE / tolerance);
+      continue;
+    }
     const placed: IAskedPlace | null = pulled.get(ask)?.placed ??
       placeOfAsk(ask);
     const way = placed?.parts.find((one) => one === part);
@@ -57,7 +67,6 @@ export function curveRows(
       pull: { ...at.pull, [way]: at.pull[way] + pull / tolerance },
     });
   }
-  const matrix: Float64Array[] = [];
   for (const { placed, statement, pull } of pulled.values()) {
     // What cannot be placed was told with the rows of the pose.
     const [from, to] = [
@@ -70,7 +79,7 @@ export function curveRows(
       pull,
     );
     const toward: IAutoMovieVector3 | null = beyond?.get(statement) ?? null;
-    while (matrix.length < size) matrix.push(new Float64Array(size));
+    open();
     const own: IAutoMovieVector3 = toward === null
       ? whole
       : scale(toward, dot(whole, toward) / dot(toward, toward));
@@ -199,6 +208,8 @@ function factorCurve(matrix: readonly Float64Array[]): readonly Float64Array[] {
     return [row];
   });
 }
+
+const DEGREE: number = 180 / Math.PI;
 
 /** Part of the greatest curve below which one holds nothing. Its row would be a thousandth as long. */
 const SHORT: number = 1e-6;

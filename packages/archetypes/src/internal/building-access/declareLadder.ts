@@ -6,10 +6,10 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import type { AutoMovieArchetypeLadder } from "../models/architecture/structure/AutoMovieArchetypeLadder";
 import { touching } from "../contact-surfaces/touching";
 import { LADDER_COLOR } from "./LADDER_COLOR";
-import { LADDER_LEANS } from "./LADDER_LEANS";
 
 /**
  * Two round rails with rungs between them, one spacing apart from one spacing
@@ -38,8 +38,6 @@ export function declareLadder(
     AutoMovieArchetypeLadder.Dimension
   >;
   const { kind, id = "ladder", location } = params;
-  const lean: number = params.lean ?? LADDER_LEANS[kind];
-  const leaning: boolean = lean !== 0;
   const rungs = { dimension: "rungs" } as const;
   const spacing = { dimension: "spacing" } as const;
   const width = { dimension: "width" } as const;
@@ -56,30 +54,26 @@ export function declareLadder(
   const radius: Length = { operator: "*", left: 0.5, right: rungDiameter };
   const color: string = params.color ?? LADDER_COLOR;
 
-  const wallPlane: IAutoMovieModelAnchor = {
+  const wallPlane: Anchor = {
     part: null,
-    offset: { z: -lean },
+    offset: { z: { operator: "*", left: -1, right: { dimension: "lean" } } },
     facing: { out: { x: 0, y: 0, z: 1 } },
   };
-  const railTurn = leaning
-    ? ({
-        until: {
-          about: { x: 1, y: 0, z: 0 },
-          point: { x: 0, y: 0, z: -1 },
-          plane: wallPlane,
-        },
-      } as const)
-    : ({ turn: { x: 90 } } as const);
-  const repeatTurn = leaning
-    ? ({
-        until: {
-          about: { x: 1, y: 0, z: 0 },
-          point: { x: 0, y: 0, z: 1 },
-          plane: wallPlane,
-          within: { min: 180, max: 270 },
-        },
-      } as const)
-    : ({ turn: { x: 270 } } as const);
+  const railTurn = {
+    until: {
+      about: { x: 1, y: 0, z: 0 },
+      point: { x: 0, y: 0, z: -1 },
+      plane: wallPlane,
+      within: { min: 0, max: 90 },
+    },
+  } as const;
+  const repeatTurn = {
+    until: {
+      ...railTurn.until,
+      point: { x: 0, y: 0, z: 1 },
+      within: { min: 180, max: 270 },
+    },
+  } as const;
 
   /** A point of the ladder's plane, whose `+Y` faces the climber and `-Z` runs up. */
   const on = (across: Length, z: Length): Anchor => ({
@@ -90,7 +84,7 @@ export function declareLadder(
   // A rail's axis lies one radius outside the clear width.
   const beside = (side: 1 | -1): Length => ({
     operator: "*",
-    left: 0.5 * side,
+    left: { operator: "*" as const, left: 0.5, right: side },
     right: { operator: "+", left: width, right: rungDiameter },
   });
   const sides = [
@@ -99,12 +93,13 @@ export function declareLadder(
   ] as const;
   const end = (side: 1 | -1): Length => ({
     operator: "*",
-    left: 0.5 * side,
+    left: { operator: "*" as const, left: 0.5, right: side },
     right: width,
   });
 
   return {
     type: "model",
+    rig: { symmetries: sidesAlike([["leftRail", "rightRail"]]) },
     id,
     location,
     name: `${kind} ladder`,

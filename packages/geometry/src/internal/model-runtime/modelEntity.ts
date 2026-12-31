@@ -39,6 +39,7 @@ import type { modelJoints } from "./modelJoints";
 import { modelPartName } from "./modelPartName";
 import { nestStatedRig } from "./nestStatedRig";
 import type { placeModel } from "./placeModel";
+import { stateRestPairs } from "./stateRestPairs";
 
 /**
  * Use the same rest frames and component moments for motion, contact and drawing. A link
@@ -228,7 +229,7 @@ export function modelEntity(
 
   /** What the model states itself, each site and each bend in the frame of its link. */
   function stateRig(
-    { root: _root, sites: declared, ends, couplings, ...others }: IAutoMovieModelRig,
+    { root: _root, sites: declared, restPairs, ends, couplings, ...others }: IAutoMovieModelRig,
   ): IAutoMovieModelProducts.IStatedRig {
     const path: readonly string[] = ["rig", "sites"];
     const placed: IAutoMovieModelProducts.IStatedSite[] = [];
@@ -272,6 +273,10 @@ export function modelEntity(
       ...others,
       ...(couplings && { couplings: reflectCouplings() }),
       ...(declared && { sites: placed }),
+      ...(restPairs && {
+        restPairs: stateRestPairs(restPairs, (id) => places.has(id) ? id : null,
+          (id) => absent.has(id), issues, "model.entity", ["rig", "restPairs"]),
+      }),
       ...(ends && {
         ends: ends.flatMap((end, i) =>
           absent.has(end.site) ? [] : [stateEnd(end, i, places.get(end.site))],

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 
+import { markSites } from "./markSites.ts";
+
 /** Mark the writes and short-circuit comparisons only in counted bundles. */
 export function markFormations() {
   const root = "packages/render/src/internal/formation-instancing/";
@@ -15,24 +17,40 @@ export function markFormations() {
     const name = file.slice(root.length);
     const site = sites.get(name);
     if (!site) return source;
-    assert(!files.has(file) && !source.includes("frameProbe"), "Duplicate formation source " + file);
-    files.add(file);
+    const code = markSites(source);
+    assert(!files.has(file) && !code.has("frameProbe"), "Duplicate formation source " + file);
     const [kind, write] = site;
     const tick = (key: string) =>
       'frameProbe.publish({ name: "formation.' + key + '" })';
     function mark(text: string, replacement: string): void {
-      assert.equal(source.split(text).length, 2, "Missing or repeated formation site " + text);
-      source = source.replace(text, () => replacement);
+      code.replace(text, replacement, "Missing or repeated formation site " + text);
     }
     if (kind === "show") {
       mark(write, tick("batchVisits") + ";\n" + write);
       // The reference leaves the spheres to three, so it has no such call.
       const bound = "boundPopulationMesh(mesh, chunk, spread, batch.mirrored);";
-      if (source.includes(bound))
+      if (code.has(bound))
         mark(bound, "{\n" + tick("boundChecks") + ";\nif (mesh.boundingSphere === null) " +
           tick("boundSpheres") + ";\n" + bound + "\n}");
-    } else mark(write, (kind === "arrangement" ? "if (mesh !== undefined) " : "") +
-      tick(kind + "MatrixWrites") + ";\n" + write);
+    } else if (kind === "arrangement") {
+      const fast = "if (translateOnly && array !== undefined) {";
+      const variants = ["standing.turn", "designed"].map((turn) =>
+        "else mesh.setMatrixAt(index, matrix(slot, " + turn + ", point, mirrored));").filter(code.has);
+      assert(!code.has(write) || (!code.has(fast) && !variants.length), "Mixed arrangement writes");
+      if (code.has(write))
+        mark(write, "if (mesh !== undefined) " + tick("arrangementMatrixWrites") + ";\n" + write);
+      else {
+        assert.equal(variants.length, 1, "Missing or repeated formation site for a full transform");
+        const full = variants[0]!;
+        mark(fast, fast + "\n" + tick("arrangementMatrixWrites") + ";");
+        mark(
+          full,
+          "else {\n" +
+            tick("arrangementMatrixWrites") +
+            ";\n" + full.slice("else ".length) + "\n}",
+        );
+      }
+    } else mark(write, tick(kind + "MatrixWrites") + ";\n" + write);
     if (kind === "arrangement")
       mark("instanceMatrix.needsUpdate = true;",
         tick("arrangementVersions") + ";\ninstanceMatrix.needsUpdate = true;");
@@ -40,7 +58,7 @@ export function markFormations() {
       mark("exception.sample(t)", "(" + tick("slotSamples") + ", exception.sample(t))");
       const fields = ["x", "y", "z", "facingOffsetDeg"];
       const values = ["offset.x", "offset.y", "offset.z", "facingOffsetDeg"];
-      const snapshot = source.includes("placement.tiltX");
+      const snapshot = code.has("placement.tiltX");
       const comparisons = [
         "placement.present !== state.present",
         ...fields.map((key, index) => snapshot
@@ -60,8 +78,9 @@ export function markFormations() {
       if (snapshot) mark("tier.boundingSphere = null;",
         tick("tierBoundsInvalidations") + ";\ntier.boundingSphere = null;");
     }
-    return source + '\nimport { channel as frameChannel } from "node:diagnostics_channel";\n' +
-      'const frameProbe = frameChannel("automovie.benchmark.owner");\n';
+    files.add(file);
+    return code.finish() + '\nimport * as frameChannel from "node:diagnostics_channel";\n' +
+      'const frameProbe = frameChannel.channel("automovie.benchmark.owner");\n';
   }
   return {
     instrument,

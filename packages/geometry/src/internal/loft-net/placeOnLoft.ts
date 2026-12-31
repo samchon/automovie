@@ -3,24 +3,6 @@ import type { ILoftPlace } from "./ILoftPlace";
 import { findLoftInterval } from "./findLoftInterval";
 import { standOnLoft } from "./standOnLoft";
 
-/** Cell index of a loft at a sketch number along it and a share around it, without interpolating the surface. */
-export function cellOnLoft(
-  chart: ILoftChart,
-  station: number,
-  turn: number,
-): number {
-  const { solid: { period }, stations, turns, columns } = chart;
-  const across: number = columns.length;
-  const rows: number = stations.length - 1;
-  const round: number = turn - Math.floor(turn);
-  const along: number = period
-    ? station - period * Math.floor(station / period)
-    : Math.min(stations[rows]!, Math.max(stations[0]!, station));
-  const row: number = findLoftInterval(stations, along);
-  const column: number = findLoftInterval(turns, round);
-  return row * across + column;
-}
-
 /**
  * The place of a loft at a sketch number along it and a share around it.
  *
@@ -32,9 +14,9 @@ export function placeOnLoft(
   station: number,
   turn: number,
 ): ILoftPlace {
-  const { solid: { period }, stations, turns, columns, wide } = chart;
+  const { solid: { period, positions }, stations, rows: strips, turns, columns, wide } = chart;
   const across: number = columns.length;
-  const rows: number = stations.length - 1;
+  const rows: number = strips.length;
   const round: number = turn - Math.floor(turn);
   const along: number = period
     ? station - period * Math.floor(station / period)
@@ -53,7 +35,8 @@ export function placeOnLoft(
     turns[column]!);
 
   const tip: number = period ? 0 : 1;
-  const rings: number = rows - tip;
+  const rings: number = (positions.length / 3 - 2 * tip) / wide;
+  const rawRow: number = strips[row]!;
   const left: number = columns[column]!;
   const right: number = (left + 1) % wide;
   const at = (ring: number, c: number): number => tip +
@@ -61,11 +44,11 @@ export function placeOnLoft(
     rings) * wide +
     c;
   const cell: number = row * across + column;
-  if (tip && row === 0)
+  if (tip && rawRow === 0)
     return standOnLoft(chart, cell, [0, at(0, left), at(0, right)], [1 - p, p * (1 - q), p * q]);
-  if (tip && row === rows - 1)
+  if (tip && rawRow === rings)
     return standOnLoft(chart, cell, [1 + rings * wide, at(rings - 1, left), at(rings - 1, right)], [p, (1 - p) * (1 - q), (1 - p) * q]);
-  const ring: number = row - tip;
+  const ring: number = rawRow - tip;
   return q >= p
     ? standOnLoft(
         chart,

@@ -1,14 +1,14 @@
 import type { IAutoMovieModelReader } from "@automovie/interface";
 
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
+import type { IRelationDependencies } from "./IRelationDependencies";
 import type { IRelationThing } from "./IRelationThing";
+import { relationDependencies } from "./relationDependencies";
 
 /** Parts of the travel of one coordinate at whose borders it is read. */
 const PARTS: number = 8;
-
-/** Degrees of a turn that has no end. */
-const CIRCLE: readonly [number, number] = [0, 360];
 
 /**
  * List the poses at which two things are compared: every combination of rest
@@ -16,14 +16,16 @@ const CIRCLE: readonly [number, number] = [0, 360];
  * inner places of each coordinate alone.
  *
  * A joint that carries both moves them as one, so it is left at rest. A joint
- * that follows others is reached through its leaders. A turn without a range is
- * read around the whole circle.
+ * that follows others is reached through its leaders, by a law or by a coupling
+ * of the stated rig, and a leader may be a channel. A turn without a range is
+ * read around the whole circle. A pushed follower stands where its leader touches it.
  *
  * @param second Null for the model's own frame.
  */
 export function relationStates(
   record: IModelRecord, first: IRelationThing, second: IRelationThing | null,
 ): readonly IAutoMovieModelReader.IState[] {
+  const { laws, travels }: IRelationDependencies = relationDependencies(record);
   const chains: readonly (readonly string[])[] = [
     ...first.bodies.map((body) => body.joints),
     ...(second ? second.bodies.map((body) => body.joints) : [[]]),
@@ -37,17 +39,15 @@ export function relationStates(
   const inner: Record<string, readonly number[]>[] = [];
   let states: Record<string, readonly number[]>[] = [{}];
   for (const id of drivers) {
-    const { axes } = record.joints.find((joint) => joint.id === id)!;
+    const axes: readonly IRelationDependencies.ITravel[] = travels(id);
     let rows: readonly number[][] = [[]];
-    for (const [index, { range }] of axes.entries()) {
-      const [least, most]: readonly [number, number] = range ?? CIRCLE;
+    for (const [index, { ends, span: [least, most] }] of axes.entries()) {
       for (let part: number = 1; part < PARTS && most > least; ++part)
         inner.push({
-          [id]: axes.map((_, axis) =>
-            axis === index ? least + ((most - least) * part) / PARTS : 0,
+          [id]: axes.map(({ rest }, axis) =>
+            axis === index ? least + ((most - least) * part) / PARTS : rest,
           ),
         });
-      const ends: readonly number[] = [...new Set([0, ...(range ?? [])])];
       rows = rows.flatMap((row) => ends.map((end) => [...row, end]));
     }
     states =
@@ -55,9 +55,9 @@ export function relationStates(
   }
   return [...states, ...inner];
 
-  /** The joints that move a joint and follow none. */
+  /** The joints and channels that move a joint and follow none. */
   function leaders(id: string): readonly string[] {
-    const law = record.laws?.find((law) => law.id === id);
+    const law: IJointLaw | undefined = laws.find((law) => law.id === id);
     return law ? lawLeaders(law).flatMap(leaders) : [id];
   }
 }

@@ -15,11 +15,15 @@ import { locateStatement } from "../finding-placing/locateStatement";
 import { tellAt } from "../finding-placing/tellAt";
 import { readPose } from "../frame-moving/readPose";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { borneBodies } from "../frame-owners/borneBodies";
 import { ledInStep } from "../mass-leading/ledInStep";
+import { groupPieces } from "../piece-joining/groupPieces";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { approachOf } from "../target-solving/approachOf";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { playMovement } from "./playMovement";
+import { prepareStepInputs } from "./prepareStepInputs";
 
 /**
  * Lead each root that only its mass will carry straight from one wished place to the next.
@@ -35,10 +39,12 @@ export function firstWay(
   timed: ITimed,
   movement: IMovement,
   step: number,
+  inputs = prepareStepInputs(timed)[step]!,
 ): IAutoMovieStagingResult<IMovement> {
   const { passes, staging, schedule } = timed;
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
   const led: IMovement.ILed[] = [...movement.led];
+  const piecesByBody = groupPieces(movement.pieces);
   // A wish behind the time of this step tells where the way goes, so it is laid to the end.
   for (const { body, interval } of ledInStep(timed, step)) {
     const section: IMovement.ILed = { body, interval };
@@ -49,29 +55,37 @@ export function firstWay(
     const read = (
       second: number,
       side: "left" | "right",
+      bodies: Iterable<number>,
     ): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
       readPose({
         passes,
         staging,
         pieces: movement.pieces,
-        bodies: staging.bodies.keys(),
+        bodies,
         second,
         side,
       });
     const begin: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
       interval.start,
       interval.start === life.start ? "right" : "left",
+      [body],
     );
     if (!begin.success) return begin;
     const places: IPlace[] = [
       { second: interval.start, root: rootOf(begin.value, body) },
     ];
 
-    for (const { second, wish } of listWishes(timed, section)) {
+    for (const { second, wish } of listWishes(timed, section, inputs.wishes.get(body) ?? [])) {
       if (places.at(-1)!.second === second) continue;
+      const needed: ReadonlySet<number> = borneBodies(staging, piecesByBody, [
+        body,
+        ...bodiesOfFrame(wish.frames[0]!),
+        ...bodiesOfFrame(wish.frames[1]!),
+      ]);
       const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
         second,
         "left",
+        needed,
       );
       if (!there.success) return there;
       const { root } = places.at(-1)!;
@@ -95,12 +109,23 @@ export function firstWay(
             locateStatement(staging.staging.statements, wish.address),
           ),
         );
-      else places.push({ second, root: rootOf(met.value, body) });
+      else {
+        // Contacts at the departure read this preview before the final
+        // approach is laid. Keep the last pose until the root sets off.
+        const from = approachOf(wish)?.from;
+        if (from !== undefined && from !== null) {
+          const start = schedule.seconds[from]!;
+          if (places.at(-1)!.second < start && start < second)
+            places.push({ second: start, root });
+        }
+        places.push({ second, root: rootOf(met.value, body) });
+      }
     }
     if (interval.end < life.end && places.at(-1)!.second < interval.end) {
       const next: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
         interval.end,
         "right",
+        [body],
       );
       if (!next.success) return next;
       places.push({ second: interval.end, root: rootOf(next.value, body) });
@@ -165,19 +190,12 @@ function rootOf(
 /** Wishes for a place of the root or of the mass, in order of time and the strongest first. */
 function listWishes(
   { staging, schedule }: ITimed,
-  { body, interval }: IMovement.ILed,
+  { interval }: IMovement.ILed,
+  indices: readonly number[],
 ): readonly { readonly second: number; readonly wish: IAutoMovieResolvedStatement }[] {
-  return staging.statements
-    .flatMap((wish, number) => {
-      const { statement, frames } = wish;
-      if (statement.type !== "goal" || statement.aim.type !== "frame")
-        return [];
-      const own = frames[1]!;
-      const isOfRoot: boolean =
-        own.type === "fixed"
-          ? own.body === body && own.link === 0
-          : own.type === "derived" && own.rule.type === "mass" && own.bodies.includes(body);
-      if (!isOfRoot || bodiesOfFrame(frames[0]!).includes(body)) return [];
+  return indices
+    .flatMap((number) => {
+      const wish = staging.statements[number]!;
       const second: number = statementInterval(staging, schedule.seconds, number).start;
       return interval.start < second && second <= interval.end ? [{ second, wish }] : [];
     })

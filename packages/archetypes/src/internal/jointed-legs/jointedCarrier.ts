@@ -1,3 +1,5 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { IJointedBuild } from "./IJointedBuild";
 import { jointedCopies } from "./jointedCopies";
 
@@ -6,13 +8,16 @@ import { jointedCopies } from "./jointedCopies";
  * middle that has the name.
  *
  * @param build What the animal is made of.
+ * @param attachments Joints supplied by another component, such as a wing.
  * @returns For a copy, its joint, `null` for the root, or `undefined` when the
  *   part names a joint that the build does not have.
  */
 export function jointedCarrier(
-  build: IJointedBuild,
+  build: IAutoMovieModelDeclaration.IBind<IJointedBuild, never>,
+  attachments: readonly string[] = [],
 ): (part: IJointedBuild.IPart, prefix: string) => string | null | undefined {
   const named: ReadonlySet<string> = new Set([
+    ...attachments,
     ...build.bodies.flatMap(({ joint, paired }) =>
       joint === undefined
         ? []

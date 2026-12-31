@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import type { AutoMovieArchetypeHairCare } from "../models/props/household/AutoMovieArchetypeHairCare";
 import { quantity } from "../authored-measures/quantity";
 
 /** One ball-tipped bristle between its root and the centre of its tip. */

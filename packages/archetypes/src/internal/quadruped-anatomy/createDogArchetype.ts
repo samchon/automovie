@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
+import type { AutoMovieArchetypeDog } from "../models/animals/domestic/AutoMovieArchetypeDog";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { DOG_SPECIES } from "./DOG_SPECIES";
 import { declareDogEars } from "./declareDogEars";

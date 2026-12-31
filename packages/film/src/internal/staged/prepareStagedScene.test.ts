@@ -10,6 +10,7 @@ import type { IBinding } from "../binding/IBinding";
 import { frameInputs } from "../camera/frameInputs";
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
 import { filmFinding } from "../diagnostics/filmFinding";
+import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
 import { prepareTestScene } from "../test/staged/prepareTestScene";
 import type { IStagedScene } from "./IStagedScene";
@@ -71,6 +72,17 @@ test("every name that does not exist is reported at once, where it was written",
   assert.deepEqual(scene.errors.map(({ segments }) => segments.slice(0, 4)),
     [["subjects", 1, "frames", 1], ["events", 0, "predicates", 1], ["scene", "staging"]]);
   assert.deepEqual(scene.errors.map(({ value }) => value), ["lamp", "cart", "gate/1"]);
+});
+
+test("a missing pickup keeps its rest placement beside the finding and never falls back to existence", () => {
+  const scene = prepareTestScene(moving(), {
+    replaces: new Map([["post", { path: ["gate"], iterations: [], from: { type: "instant", id: "missing" } }]]),
+    placements: [{ id: "gate", path: ["gate"], iterations: [], frame: FRAME }],
+  });
+  assert.ok(!scene.success && scene.value);
+  assert.deepEqual(scene.errors.map(({ value, segments }) => [value, segments]), [["post", ["scene", "staging"]]]);
+  assert.equal(scene.value.placed.size, 0);
+  assert.equal(scene.value.read(1).bodies[0]!.type, "absent");
 });
 
 test("the loads of a scene are prepared once, when first asked, and answer for its motion after the session is closed", (): void => {
@@ -158,6 +170,19 @@ test("what is in the way is prepared once, when first asked, and tells what is w
   assert.equal(scene.links(), said);
   assert.equal(asked, 1);
   assert.equal(prepare(null).links().value, null);
+});
+
+test("a read of chosen bodies poses them as a whole read does and leaves the others out", (): void => {
+  const scene: ReturnType<typeof prepareTestScene> = prepareTestScene(
+    pairMotion(moving(), postMotion({ x: 0, y: 0, z: 3 }, { x: 0, y: 0, z: 9 }), "cart"),
+  );
+  assert.ok(scene.success);
+  const whole = scene.value.read(1);
+  const chosen = scene.value.read(1, "right", false, new Set([1]));
+  assert.equal(chosen.bodies[0]!.type, "absent");
+  assert.deepEqual(chosen.bodies[1], whole.bodies[1]);
+  // Choosing changes nothing for the reads after it.
+  assert.deepEqual(scene.value.read(1), whole);
 });
 
 test("a body is found by its own id and by that of the placement it stands for", (): void => {

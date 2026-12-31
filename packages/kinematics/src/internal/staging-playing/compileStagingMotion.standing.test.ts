@@ -13,8 +13,11 @@ import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKin
 import { bindPasses } from "../test/bindPasses";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createDrive } from "../test/trial/createDrive";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -43,6 +46,49 @@ const refuse = (reason: string) => () => ({
 });
 
 describe("A staging of which no movement comes out", (): void => {
+  test("the standing fallback charges one attempt before solving its clock", () => {
+    const events: string[] = [];
+    const base = bindPasses();
+    const failure = { orderStretches: refuse("no order") };
+    const result = compile({
+      ...failure,
+      debit(kind) { events.push(kind); },
+      onFallback() { events.push("fallback"); },
+      solveTimes(unit, props) {
+        if (unit.endsWith("/standing")) events.push("standing");
+        return base.solveTimes(unit, props);
+      },
+    });
+    assert.deepEqual(result, compile(failure));
+    const at = events.indexOf("fallback");
+    assert.equal(at, events.lastIndexOf("fallback"));
+    assert.deepEqual(events.slice(at - 1, at + 2), ["attempts", "fallback", "standing"]);
+  });
+
+  test("only carried bodies point back to the actual earlier index, outside the motion digest", (): void => {
+    const first = compile({ orderStretches: refuse("no order") }).compilation.motion;
+    const earlier = AutoMovieKinematicsMotionPlaying.state({ motion: first, second: 2, side: "left" }).value;
+    assert.equal(first.carried, undefined);
+    const { start: _start, ...above } = STAGING.bodies[1]!;
+    const staging = { ...STAGING, bodies: [above, STAGING.bodies[0]!, { id: "new", rig: BLOCK }] };
+    for (const standing of [false, true]) {
+      const results = [earlier.bodies, [...earlier.bodies].reverse().slice(1)].map((bodies) => {
+        const played = compileStagingMotion({
+          passes: { ...bindPasses(), ...(standing && { orderStretches: refuse("no order") }) },
+          staging, continues: { ...earlier, bodies },
+          rig: () => { throw new Error("inline rigs only"); },
+        });
+        assert.ok(played.value);
+        assert.equal(played.value.reportBasis.type, standing ? "standing" : "played");
+        const { motion } = played.value;
+        assert.deepEqual(motion.carried, [bodies.findIndex(({ id }) => id === "above"), -1, -1]);
+        assert.equal(motion.history, undefined);
+        return motion.digest;
+      });
+      assert.equal(results[0], results[1]);
+    }
+  });
+
   test("every body stands where it begins for the whole time, and the fault is told beside it", (): void => {
     const { compilation, reasons } = compile({ orderStretches: refuse("no order") });
     assert.deepEqual(compilation.motion.interval, { start: 0, end: 2 });
@@ -142,6 +188,150 @@ describe("A staging of which no movement comes out", (): void => {
         answers.every(({ outcome }) => outcome.type === "untested"),
       ),
     );
+  });
+
+  test("preserves valid earlier leg prefix on later-leg failure, inspects fallback, forwards solveTimes findings, and reports missed requirements on standing", (): void => {
+    const passes: AutoMovieKinematicsStepPlaying.IPasses = bindPasses();
+
+    // 1. Failing later leg (leg 1) after valid earlier leg (leg 0): preserve completed prefix motion and findings + run inspect.
+    const drive = createDrive([
+      {
+        type: "instant",
+        id: "half way",
+        at: {
+          type: "event",
+          that: {
+            type: "within",
+            within: { least: 2 },
+            measure: { type: "distance", from: TRIAL_WORLD, to: onBody("cart"), along: { x: 0, y: 0, z: 1 } },
+          },
+        },
+      },
+      goalOnPlace("reaches", atMoment("half way", 1), onBody("box"), { x: 3, y: 0, z: 0 }),
+    ]);
+    const twoLegStaging: IAutoMovieStaging = {
+      ...drive,
+      bodies: drive.bodies.filter(({ id }) => id !== "crate"),
+    };
+    let orderCall = 0;
+    let inspectedPrefix = 0;
+    const prefixResult = compileStagingMotion({
+      passes: {
+        ...passes,
+        orderStretches: (props) => {
+          ++orderCall;
+          if (orderCall === 1) return passes.orderStretches(props);
+          return {
+            success: false,
+            value: null,
+            errors: [AutoMovieKinematicsFindingPlacing.write({
+              kind: "unsupported",
+              segments: [],
+              value: null,
+              expected: "Order of later leg",
+              reason: "later leg order failed",
+              fix: "Fix leg 1.",
+            })],
+          };
+        },
+      },
+      staging: twoLegStaging,
+      continues: null,
+      rig: () => { throw new Error("inline rigs only"); },
+      inspect: ({ motion }) => {
+        ++inspectedPrefix;
+        assert.ok(motion.interval.end > 1.5 && motion.interval.end < 2.5, `expected leg-0 prefix end near 2 s, got ${motion.interval.end}`);
+        return [AutoMovieKinematicsFindingPlacing.write({
+          kind: "range",
+          severity: "warning",
+          segments: [],
+          value: motion.interval.end,
+          expected: "Inspected prefix",
+          reason: "prefix inspected",
+          fix: "None.",
+        })];
+      },
+    });
+    assert.equal(prefixResult.success, false);
+    assert.ok(prefixResult.value !== null);
+    assert.equal(prefixResult.value.reportBasis.type, "played");
+    assert.ok(prefixResult.value.motion.interval.end > 1.5 && prefixResult.value.motion.interval.end < 2.5);
+    assert.equal(inspectedPrefix, 1);
+    assert.ok(prefixResult.errors.some((e) => e.reason === "later leg order failed"));
+    assert.ok((prefixResult.warnings ?? []).some((w) => w.reason === "prefix inspected"));
+
+    // 2. Standing fallback (leg 0 fails): invoke inspect, preserve solveTimes findings, and run tellMissed on standing report.
+    const missedGoalStaging: IAutoMovieStaging = {
+      ...STAGING,
+      statements: [
+        ...STAGING.statements,
+        goalOnPlace("unreachable", atMoment("end"), onBody("above"), { x: 10, y: 1.1, z: 0 }),
+      ],
+    };
+    let inspectedStanding = 0;
+    const standingResult = compileStagingMotion({
+      passes: {
+        ...passes,
+        orderStretches: refuse("leg 0 order failed"),
+        solveTimes: (unit, props) => {
+          const real = passes.solveTimes(unit, props);
+          return {
+            ...real,
+            warnings: [AutoMovieKinematicsFindingPlacing.write({
+              kind: "undecided",
+              severity: "warning",
+              segments: [],
+              value: null,
+              expected: "Exact standing times",
+              reason: "standing solveTimes warning",
+              fix: "Check moments.",
+            })],
+          };
+        },
+      },
+      staging: missedGoalStaging,
+      continues: null,
+      rig: () => { throw new Error("inline rigs only"); },
+      inspect: ({ timed }) => {
+        ++inspectedStanding;
+        assert.equal(timed, undefined);
+        return [AutoMovieKinematicsFindingPlacing.write({
+          kind: "range",
+          severity: "warning",
+          segments: [],
+          value: null,
+          expected: "Inspected standing",
+          reason: "standing inspected",
+          fix: "None.",
+        })];
+      },
+    });
+    assert.equal(standingResult.success, false);
+    assert.ok(standingResult.value !== null);
+    assert.equal(standingResult.value.reportBasis.type, "standing");
+    assert.equal(inspectedStanding, 1);
+    assert.ok((standingResult.warnings ?? []).some((w) => w.reason === "standing solveTimes warning"));
+    assert.ok((standingResult.warnings ?? []).some((w) => w.reason === "standing inspected"));
+    const standingReport = reportPlayed(passes, standingResult.value);
+    assert.ok(
+      standingReport.findings.some((f) => f.kind === "missed" && f.reason.includes("unreachable")),
+      `standing reportPlayed must run tellMissed: ${JSON.stringify(standingReport.findings)}`,
+    );
+
+    // 3. Genuinely unwritable standing motion returns value: null cleanly with findings.
+    const unwritable = compileStagingMotion({
+      passes: {
+        ...passes,
+        orderStretches: refuse("leg 0 failed"),
+        writeMotion: refuse("cannot write motion") as unknown as AutoMovieKinematicsStepPlaying.IPasses["writeMotion"],
+      },
+      staging: STAGING,
+      continues: null,
+      rig: () => { throw new Error("inline rigs only"); },
+    });
+    assert.equal(unwritable.success, false);
+    assert.equal(unwritable.value, null);
+    assert.ok(unwritable.errors.some((e) => e.reason === "cannot write motion"));
   });
 });
 

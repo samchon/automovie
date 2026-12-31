@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieRouteManner } from "../IAutoMovieRouteManner";
 
 /**
  * A way that a placed model offers between two places, such as over its deck, through
@@ -18,13 +19,16 @@ export interface IAutoMovieEnvironmentWay {
   /**
    * Its middle line on the ground of the way, from `from` to `to`: places in metres in
    * the model's space, or names of the object's own anchors, such as a site of the
-   * model at rest. A site with an area is ground that a body walks on.
+   * model at rest. Named points on a floor do not imply holds.
    */
   points: readonly [
     IAutoMovieVector3 | string,
     IAutoMovieVector3 | string,
     ...(IAutoMovieVector3 | string)[],
   ];
+
+  /** Support along the way. Omission means floor. For holds, named points bind the model's contact sites in order. */
+  support?: IAutoMovieRouteManner.Support;
 
   /**
    * Clear width along the line, metres. Absent, it is the least size across the line

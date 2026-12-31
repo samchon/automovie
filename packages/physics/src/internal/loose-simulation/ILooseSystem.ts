@@ -8,10 +8,13 @@ export interface ILooseSystem {
   /** Node of each point, or -1 for a point that is led. */
   readonly points: readonly number[];
 
-  /** Node of each rigid body: three numbers of a way and three of a turn. */
+  /** Three translations and three turns per rigid body, or -1 for an independent joint. */
   readonly rigids: readonly number[];
 
-  /** Node of each joint, six numbers wide, or -1 for one that came off. Those that its freedoms leave over are 0. */
+  /** Number of rigid bodies still stepped. Absent when all participate. */
+  readonly activeRigids?: number;
+
+  /** Six numbers per joint, or -1 for a detached or independently solved joint. */
   readonly joints: readonly number[];
 
   /** Node of each relation between coordinates. */
@@ -26,6 +29,9 @@ export interface ILooseSystem {
   /** Node of each hold, or -1 when it does not act. */
   readonly holds: readonly number[];
 
+  /** Retire mutable numeric buffers once their last solve is over. */
+  readonly release?: () => void;
+
   /** The blocks. */
   readonly values: Float64Array;
 
@@ -35,6 +41,6 @@ export interface ILooseSystem {
   /** Newtons on each point, led ones too, three numbers each. */
   readonly forces: Float64Array;
 
-  /** Caller-owned scratch buffer reused by `eliminateBlocks`. */
+  /** Assembly and elimination use this buffer in sequence on every round. */
   readonly scratch?: Float64Array;
 }

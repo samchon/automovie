@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingNumber } from "@automovie/interface";
 
 import type { IDrawOrigin } from "./IDrawOrigin";
@@ -15,7 +15,7 @@ export function filledReader(
   const read: ReadOperand = operandReader(reading, entry);
   return (
     value: IAutoMovieStagingNumber,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
     origin?: IDrawOrigin,
   ): number => read(value, segments, origin) ?? 0;
 }

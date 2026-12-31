@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
+  IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
@@ -14,6 +15,8 @@ import { leadsOfRolling } from "../contact-resting/leadsOfRolling";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { tellDelayRings } from "../finding-placing/tellDelayRings";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
+import { isRated } from "../joint-keeping/isRated";
+import { jointRows } from "../joint-keeping/jointRows";
 import { listRates } from "../joint-keeping/listRates";
 import type { ILeg } from "../leg-solving/ILeg";
 import type { ILegRead } from "../leg-solving/ILegRead";
@@ -24,7 +27,8 @@ import { hasPassed } from "../moment-times/hasPassed";
 import { prepareRoots } from "../root-carrying/prepareRoots";
 import { momentKeys } from "../staging-opening/momentKeys";
 import { silenceReading } from "../staging-opening/silenceReading";
-import { weighRig } from "../target-solving/weighRig";
+import { strikesAt } from "../strike-resolving/strikesAt";
+import { rigWeights } from "../target-solving/rigWeights";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IWay } from "../way-playing/IWay";
 import { freeWay } from "../way-playing/freeWay";
@@ -38,6 +42,7 @@ import { boundBanks } from "./boundBanks";
 import { boundKeys } from "./boundKeys";
 import { boundRateKeys } from "./boundRateKeys";
 import { boundWays } from "./boundWays";
+import { applyRidingSupports } from "./applyRidingSupports";
 import { cutSchedule } from "./cutSchedule";
 import { fastestNeed } from "./fastestNeed";
 import { findFree } from "./findFree";
@@ -92,6 +97,7 @@ export function setTimes(props: ILegRead & {
   readonly ways: readonly IWay[];
   readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
   readonly leg?: ILeg;
+  readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
 }): IAutoMovieStagingResult<ITimed> {
   return runSetTimes(props);
 }
@@ -102,10 +108,7 @@ interface IPreparedTimes {
   readonly begin: number;
   readonly unit: string;
   readonly limits: readonly IAskedDuration[];
-  readonly weights: ReadonlyMap<
-    IAutoMovieResolvedStaging["bodies"][number]["rig"],
-    ReturnType<typeof weighRig>
-  >;
+  readonly weights: ReturnType<typeof rigWeights>;
 }
 
 function runSetTimes(
@@ -114,6 +117,7 @@ function runSetTimes(
     readonly ways: readonly IWay[];
     readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
     readonly leg?: ILeg;
+    readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
   },
   carried?: IPreparedTimes,
 ): IAutoMovieStagingResult<ITimed> {
@@ -207,14 +211,24 @@ function runSetTimes(
   );
   if (!times.success) tellContradictions(times);
 
+  const withRides: IAutoMovieResolvedStaging = props.ridingSupports?.length
+    ? applyRidingSupports(
+        playedAt,
+        plan.seconds,
+        props.ridingSupports,
+        passes,
+      )
+    : playedAt;
   const { staging: settled, schedule }: ICut = cutSchedule(
     passes,
-    playedAt,
+    withRides,
     plan,
   );
-  const isWhole: boolean = settled.statements.every(
-    ({ statement }, number) => statement === staging.statements[number]!.statement,
-  );
+  const isWhole: boolean =
+    settled.statements.length === staging.statements.length &&
+    settled.statements.every(
+      ({ statement }, number) => statement === staging.statements[number]!.statement,
+    );
   const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = isWhole
     ? { success: true, value: props.reads }
     : passes.findReads(`${unit}/settled`, { staging: settled });
@@ -284,7 +298,7 @@ function runSetTimes(
   const weights: IPreparedTimes["weights"] =
     carried !== undefined && settled.bodies === staging.bodies
       ? carried.weights
-      : new Map(settled.bodies.map(({ rig }) => [rig, weighRig(rig)]));
+      : rigWeights();
   let rates: ReturnType<typeof listRates>;
   if (sameAsInitial) {
     for (const finding of rateFindings) passes.tell(finding);
@@ -295,6 +309,10 @@ function runSetTimes(
   const still: ITimed = prepareRoots({
     passes,
     staging: settled,
+    impacts: strikesAt.prepare(),
+    rated: isRated.prepare(),
+    jointIndex: jointRows.prepare(),
+    names: {},
     weights,
     reads: reads.value,
     ...(props.demand === undefined ? {} : { demand: props.demand }),
@@ -342,19 +360,28 @@ function runSetTimes(
   tellDelayRings(ordered);
   // Who leads what rolls follows from everything else that is known by now.
   const value: ITimed = { ...ordered, rolling: leadsOfRolling(ordered) };
-  const lasting: IPassState["wanted"] = isRead ? [] : passesOnWays(value);
-  return lasting.length === 0
-    ? {
-        success: true,
-        value: cut === null ? value : endAdditions(value, staging),
-      }
-    : runSetTimes(
-        {
-          ...props,
-          state: { ...state, wanted: [...state.wanted, ...lasting] },
-        },
-        { open, keys, begin, unit, limits, weights },
-      );
+  /** What the reading of the ways could not prove. It holds for the round that is timed by it. */
+  const unproven: IPasses.IFinding[] = [];
+  const lasting: IPassState["wanted"] = isRead
+    ? []
+    : passesOnWays(value, (finding) => unproven.push(finding));
+  if (lasting.length === 0) {
+    unproven.forEach((finding) => passes.tell(finding));
+    return {
+      success: true,
+      value: cut === null ? value : endAdditions(value, staging),
+    };
+  }
+  const timed: IAutoMovieStagingResult<ITimed> = runSetTimes(
+    {
+      ...props,
+      state: { ...state, wanted: [...state.wanted, ...lasting] },
+    },
+    { open, keys, begin, unit, limits, weights },
+  );
+  if (timed.success)
+    unproven.forEach((finding) => timed.value.passes.tell(finding));
+  return timed;
 
   /**
    * A joint played by a path needs no target solve. Its endpoint travel still
@@ -369,7 +396,7 @@ function runSetTimes(
       : undefined;
     if (end && (end.x !== 0 || end.y !== 0 || end.z !== 0)) return;
     const { from, to } = settled.statements[way.statement]!;
-    if (!(schedule.seconds[to]! > schedule.seconds[from]!)) return;
+    if (schedule.seconds[to]! <= schedule.seconds[from]!) return;
     const name: string = `${from}/${to}`;
     for (const { body, coordinate, curve } of joints!) {
       const { times, coefficients } = curve;

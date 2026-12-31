@@ -45,15 +45,26 @@ float autoMovieProceduralFractal( uint seed, uint layer, int octaves, float lacu
 	float total = 0.0;
 	float frequency = 1.0;
 	float amplitude = 1.0;
-	float pixel = max( max( length( dFdx( q ) ), length( dFdy( q ) ) ), 1e-30 );
+	float pixel = max( length( dFdx( q ) ), length( dFdy( q ) ) );
 	for ( int octave = 0; octave < octaves; ++ octave ) {
-		float seen = clamp( 1.0 / ( 2.0 * pixel * frequency ) - 1.0, 0.0, 1.0 );
+		if ( octave != 0 ) {
+			// Express both sums in units of the largest amplitude so far.
+			if ( gain > 1.0 ) {
+				sum /= gain;
+				total /= gain;
+			} else {
+				amplitude *= gain;
+				if ( amplitude == 0.0 ) break;
+			}
+			frequency *= lacunarity;
+		}
+		float footprint = pixel == 0.0 ? 0.0 : pixel * frequency;
+		float seen = footprint <= 0.25 ? 1.0 : max( 0.0, 0.5 / footprint - 1.0 );
 		if ( seen > 0.0 ) sum += seen * amplitude * autoMovieProceduralNoise( seed, layer + uint( octave ), q * frequency );
+		// Unresolved octaves fade to their mean but retain their weight.
 		total += amplitude;
-		frequency *= lacunarity;
-		amplitude *= gain;
 	}
-	return sum / total;
+	return total == 0.0 ? 0.0 : sum / total;
 }
 vec2 autoMovieProceduralCells( uint seed, uint layer, vec3 q ) {
 	uvec3 key = autoMovieProceduralKey( seed, layer );

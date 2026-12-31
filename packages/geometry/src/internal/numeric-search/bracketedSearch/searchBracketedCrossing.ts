@@ -1,6 +1,7 @@
 import type { IAutoMovieErrorBase, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { midpoint } from "../../scalar-arithmetic/scalarArithmetic/midpoint";
 import { foldRootSearch } from "./foldRootSearch";
 
 /**
@@ -93,7 +94,7 @@ export function searchBracketedCrossing<ErrorT extends IAutoMovieErrorBase>(
     const beside: number = below === 0 ? low + step : high - step;
     const probes: boolean = !flat && (below === 0 || above === 0) &&
       beside > low && beside < high;
-    const x: number = probes ? beside : (low + high) / 2;
+    const x: number = probes ? beside : midpoint(low, high);
     if (x <= low || x >= high) break;
     const sampled: Reading = read(x);
     if (!sampled.success) return sampled;

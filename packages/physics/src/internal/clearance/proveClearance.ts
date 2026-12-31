@@ -13,9 +13,11 @@ import type { IClearanceWalk } from "./IClearanceWalk";
 import { clearanceFault } from "./clearanceFault";
 import { clearanceFinding } from "./clearanceFinding";
 import { joinUnproven } from "./joinUnproven";
+import { prepareChangingShapes } from "./prepareChangingShapes";
 import { proofFault } from "./proofFault";
 import { proveOverBox } from "./proveOverBox";
 import { proveOverTime } from "./proveOverTime";
+import { lowerSum } from "./lowerSum";
 import { walkToCommonLink } from "./walkToCommonLink";
 
 /**
@@ -42,7 +44,7 @@ const RESOLUTION: number = 1 / 1_048_576;
  * spent pose budget.
  */
 export function proveClearance(
-  { bodies, partOf, workspace }: IClearanceGrounds,
+  { bodies, parents, partOf, workspace }: IClearanceGrounds,
   asked: AutoMoviePhysicsClearanceProof.IAsked,
 ): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[], readonly AutoMoviePhysicsClearanceProof.IAnswer[]> {
   const { pairs } = asked;
@@ -109,32 +111,118 @@ export function proveClearance(
     ...(domain.length === 1 && bend && { bend }),
   };
 
-  const parents: readonly number[] = links.map(({ parent }) => parent);
-  const faults: (string | null)[] = pairs.map((pair) => {
-    if (!isBounded) return "A parameter has a range without a width that a number holds.";
-    const lost: number | undefined = [pair.a, pair.b].find(
-      (link) => links[link] === undefined,
-    );
-    if (lost !== undefined) return `There is no link ${lost}.`;
-    return pair.type === "measured"
-      ? null
-      : (broken[pair.a] ?? broken[pair.b] ?? faultOf(pair));
-  });
+  const faults: (string | null)[] = new Array<string | null>(pairs.length);
+  const spent: boolean = props.most < 1;
   const tested: IClearancePair[] = [];
-  const testedIndex: Int32Array = new Int32Array(pairs.length).fill(-1);
-  for (const [number, pair] of pairs.entries())
-    if (faults[number] === null) {
-      testedIndex[number] = tested.length;
-      tested.push(prepare(pair, number));
+  const testedIndex: Int32Array = new Int32Array(spent ? 0 : pairs.length).fill(-1);
+  // Contiguous packed ball buffer for all tested pairs and closed loops (zero per-pair Float64Array(8)).
+  const totalBallSlots: number = spent ? 0 : pairs.length + (props.closed?.length ?? 0);
+  const pairBalls: Float64Array = new Float64Array(8 * totalBallSlots);
+  let nextBallOffset: number = 0;
+  let shapes: ReturnType<typeof prepareChangingShapes> | undefined;
+  /** Where the first row of each question stands among the tested pairs. */
+  const firstByPair: Map<string, number> | undefined =
+    !spent && pairs.length > 1 ? new Map() : undefined;
+  for (let number: number = 0; number < pairs.length; ++number) {
+    const pair = pairs[number]!;
+    if (!isBounded) {
+      faults[number] = "A parameter has a range without a width that a number holds.";
+      continue;
     }
+    if (links[pair.a] === undefined) {
+      faults[number] = `There is no link ${pair.a}.`;
+      continue;
+    }
+    if (links[pair.b] === undefined) {
+      faults[number] = `There is no link ${pair.b}.`;
+      continue;
+    }
+    if (pair.type === "measured") {
+      faults[number] = null;
+      if (spent) continue;
+      testedIndex[number] = tested.length;
+      tested.push(prepareMeasured(pair, number));
+      continue;
+    }
+    const faultA: string | null = broken[pair.a]!;
+    const faultB: string | null = broken[pair.b]!;
+    if (faultA !== null || faultB !== null) {
+      faults[number] = faultA !== null && faultB !== null
+        ? `${faultA} ${faultB}`
+        : (faultA ?? faultB);
+      continue;
+    }
+    const [first, second] = [links[pair.a]!.solids, links[pair.b]!.solids];
+    if (props.shapes === undefined && (first.length === 0 || second.length === 0)) {
+      faults[number] = `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
+      continue;
+    }
+    // A replacement may make an unsupported rest pair testable, or
+    // introduce an open surface. Check the pair actually used at each pose.
+    if (props.shapes === undefined && first.length > 0 && second.length > 0) {
+      const staticFault: string | null = clearanceFault(pair.type, first, second) ??
+        (pair.type === "apart" ? proofFault(pair.gap, first, second, slack) : null);
+      if (staticFault !== null) {
+        faults[number] = staticFault;
+        continue;
+      }
+    }
+    faults[number] = null;
+    if (spent) continue;
+    // Equal rows ask the same question. One walk answers each of them.
+    if (firstByPair !== undefined) {
+      const key: string = `${pair.type}/${pair.a}/${pair.b}/${pair.gap}`;
+      const known: number | undefined = firstByPair.get(key);
+      if (known !== undefined) {
+        testedIndex[number] = known;
+        continue;
+      }
+      firstByPair.set(key, tested.length);
+    }
+    if (props.shapes && !shapes)
+      shapes = prepareChangingShapes(links, props.shapes, slack, (error) => {
+        errors.push(error);
+      }, domain);
+    testedIndex[number] = tested.length;
+    tested.push(
+      buildPair(
+        pair,
+        number,
+        partOf(pair.a, slack),
+        // Inside reads the analytic cylinder. Its prism only encloses
+        // motion, so the prepared one works across every requested slack.
+        partOf(pair.b, pair.type === "inside" && second.some((s) => s.kind === "cylinder")
+          ? Infinity : slack),
+      ),
+    );
+  }
+  const time: boolean = domain.length === 1 && (!props.closed?.length || until !== "whole");
+  // Passage and reference faults are known from the declarations. No pose,
+  // motion enclosure or refined cylinder can contribute to a spent proof.
+  if (spent || tested.length === 0) {
+    const from = Float64Array.from(domain, (range) => range.from);
+    const to = Float64Array.from(domain, (range) => range.to);
+    const empty = faults.includes(null) && props.empty?.(from, to);
+    const value = faults.map((fault, pair): AutoMoviePhysicsClearanceProof.IAnswer => ({
+      pair,
+      type: fault === null ? "undecided" : "untested",
+      least: -Infinity,
+      spans: fault !== null || empty ? [] : [{
+        from, to, least: -Infinity, worst: null, missed: { from: null, to: null },
+      }],
+      reason: fault ?? (empty ? "No pose of the domain is admitted." : reasonOf("undecided", false)),
+    }));
+    return errors.length > 0 ? { success: false, value, errors } : { success: true, value };
+  }
   const closed: readonly IClearancePair[] = props.closed === undefined
     ? []
-    : props.closed.map(prepare);
+    : props.closed.map(prepareMeasured);
   const findings: IClearanceFinding[] = tested.map(() => ({
     least: Infinity,
     admitted: false,
     done: false,
     unbound: false,
+    fault: null,
     deepest: 0,
     spans: [],
   }));
@@ -146,10 +234,10 @@ export function proveClearance(
     open: closed.length === 0 ? 0 : LOOP_SHARE * slack,
     findings,
     work: workspace(),
+    ...(shapes && { shapes }),
     met: false,
   };
-  const enough: boolean = tested.length === 0 ||
-    (domain.length === 1 && (walk.closed.length === 0 || until !== "whole") ? proveOverTime(walk) : proveOverBox(walk));
+  const enough: boolean = time ? proveOverTime(walk) : proveOverBox(walk);
   const value: readonly AutoMoviePhysicsClearanceProof.IAnswer[] = pairs.map((
     _,
     number,
@@ -183,54 +271,85 @@ export function proveClearance(
     );
   }
 
-  function faultOf(pair: AutoMoviePhysicsClearanceProof.IPair): string | null {
-    const [first, second] = [links[pair.a]!.solids, links[pair.b]!.solids];
-    if (first.length === 0 || second.length === 0)
-      return `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
-    const fault: string | null = clearanceFault(pair.type, first, second);
-    if (fault !== null || pair.type === "inside") return fault;
-    return proofFault(
-      pair,
-      partOf(pair.a, slack),
-      partOf(pair.b, slack),
-      slack,
+  function prepareMeasured(
+    pair: AutoMoviePhysicsClearanceProof.IMeasured,
+    number: number,
+  ): IClearancePair {
+    return buildPair(
+      pair, number,
+      around(pair.a, pair.ballA, nextBallOffset),
+      around(pair.b, pair.ballB, nextBallOffset + 4),
     );
   }
 
-  function prepare(
+  function buildPair(
     pair: AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured,
     number: number,
+    a: IClearancePart,
+    b: IClearancePart,
   ): IClearancePair {
-    const a: IClearancePart = pair.type === "measured"
-      ? around(pair.a, pair.ballA)
-      : partOf(pair.a, slack);
-    const b: IClearancePart = pair.type === "measured"
-      ? around(pair.b, pair.ballB)
-      : partOf(pair.b, slack);
+    const ab: Float64Array = a.ball;
+    const bb: Float64Array = b.ball;
+    const offset: number = nextBallOffset;
+    nextBallOffset += 8;
+    const balls: Float64Array = pairBalls.subarray(offset, offset + 8);
+    if (pair.type !== "measured") {
+      balls.set(ab, 0);
+      balls.set(bb, 4);
+    }
+    // Common-ancestor motion cancels only when rigid invariance is established:
+    // - measured pairs/loops require explicit `relative: true`;
+    // - solid pairs retain cancellation whenever neither link has static or dynamic terrain.
+    let common: number = pair.type === "measured" && !pair.relative
+      ? -1 : walkToCommonLink(parents, pair.a, pair.b);
+    // Independent roots share no motion. Their solids and change bounds
+    // are first needed by the walk, never by this topology lookup.
+    if (common >= 0 && pair.type !== "measured" &&
+      (shapes ? !shapes.isFixedLocal(pair.a) || !shapes.isFixedLocal(pair.b)
+        : hasWorldTerrain(a) || hasWorldTerrain(b))) common = -1;
     return {
       number,
       type: pair.type,
       a,
       b,
       gap: pair.gap,
-      balls: Float64Array.of(...a.ball, ...b.ball),
-      common: walkToCommonLink(parents, pair.a, pair.b),
+      balls,
+      common,
       read: pair.type === "measured" ? pair.read : null,
     };
+  }
+
+  function hasWorldTerrain(part: IClearancePart): boolean {
+    for (let i: number = 0; i < part.solids.length; ++i) {
+      const solid = part.solids[i]!;
+      if (
+        solid.type === "ground" ||
+        (solid.type === "surface" && solid.solid.kind === "terrain")
+      )
+        return true;
+    }
+    return false;
   }
 
   function around(
     link: number,
     { centre: { x, y, z }, radius }: AutoMoviePhysicsClearanceProof.IBall,
+    offset: number,
   ): IClearancePart {
+    const ball = pairBalls.subarray(offset, offset + 4);
+    ball[0] = x;
+    ball[1] = y;
+    ball[2] = z;
+    ball[3] = radius;
     return {
       link,
       solids: [],
-      ball: Float64Array.of(x, y, z, radius),
+      ball,
       hull: null,
       span: 0,
       axes: null,
       spins: false,
+      measured: true,
     };
   }
 
@@ -239,8 +358,10 @@ export function proveClearance(
     index: number,
     whole: boolean,
   ): AutoMoviePhysicsClearanceProof.IAnswer {
-    const { least, admitted, unbound, spans } = findings[index]!;
+    const { least, admitted, unbound, fault, spans } = findings[index]!;
     const { gap }: IClearancePair = tested[index]!;
+    if (fault !== null)
+      return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
     if (unbound)
       return { pair: number, type: "untested", least: -Infinity, spans: [], reason: "No bound of the motion of these two links exists." };
     if (!admitted)
@@ -253,8 +374,10 @@ export function proveClearance(
     return {
       pair: number,
       type,
-      least: least + gap,
-      spans: domain.length === 1 ? joinUnproven(spans) : spans,
+      least: lowerSum(least, gap),
+      spans: domain.length === 1
+        ? joinUnproven(spans, until === "each" && !whole)
+        : spans,
       reason: reasonOf(type, whole),
     };
   }

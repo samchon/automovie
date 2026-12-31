@@ -4,13 +4,17 @@ import { test } from "vitest";
 
 import { refuse } from "../diagnostics/refuse";
 import { ProductionReader } from "../reader/ProductionReader";
+import { editInstant } from "../reader/editInstant";
 import type { ISourceRange } from "./ISourceRange";
 import { activeLayers } from "./activeLayers";
 import { activeSpans } from "./activeSpans";
 import { exactSeconds } from "./exactSeconds";
 import { layerCover } from "./layerCover";
 import { layoutEdit } from "./layoutEdit";
+import { localTime } from "./localTime";
+import { orderTime } from "./orderTime";
 import { scheduleEdit } from "./scheduleEdit";
+import { subtractTime } from "./subtractTime";
 
 const play: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequenceShot> = {
   id: "a", type: "play", shot: { type: "reference", target: "shot", id: "s" },
@@ -23,6 +27,58 @@ const edit: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
 };
 const range: ISourceRange = { start: exactSeconds(3), end: exactSeconds(7), events: [] };
 const sources: Map<string, ISourceRange> = new Map([["a", range], ["b", range]]);
+
+test("joined layer clips charge their shared cut once and exclude a rejected clip", () => {
+  const clips = [0, 1, 9].map((start) => ({
+    id: "clip" + start,
+    shot: { type: "reference", target: "shot", id: play.shot.id } as const,
+    trim: { type: "seconds" as const, start: 0, duration: 1 },
+    start, playbackRate: 1,
+  }));
+  const input = { ...edit, layers: [{ id: "above", clips }] };
+  const ranges = new Map([...sources, ...clips.map(({ id }) => [id, range] as const)]);
+  const work = { operations: 0, occurrences: 0, boundaries: 0, dependencies: 0 };
+  const result = layoutEdit(input, ranges, undefined, (key, count = 1) => { work[key] += count; });
+  assert.deepEqual(result, layoutEdit(input, ranges));
+  assert.ok(!result.success && result.value !== null);
+  assert.equal(result.value.layers.length, 2);
+  assert.deepEqual(work, { operations: 5, occurrences: 4, boundaries: 6, dependencies: 0 });
+});
+
+test("keeps the exact off-grid layer cut and repairs only a real overlap", (): void => {
+  const cut = { n: 1n, d: 3n };
+  const edge = 1 / 3;
+  const clip = {
+    shot: { type: "reference", target: "shot", id: play.shot.id },
+    trim: { type: "seconds", start: 0, duration: 1 },
+  } as const;
+  function lay(start: number): ReturnType<typeof layoutEdit> {
+    return layoutEdit({ ...edit, rate: { numerator: 24000, denominator: 1001 },
+      layers: [{ id: "titles", clips: [
+        { ...clip, id: "first", start: 0, playbackRate: 3 },
+        { ...clip, id: "next", start, playbackRate: 1 },
+      ] }],
+    }, new Map([...sources, ["first", range], ["next", range]]));
+  }
+  const joined = lay(edge);
+  assert.ok(joined.success);
+  const value = joined.value;
+  const time = editInstant(value, edge);
+  assert.deepEqual(time, cut);
+  assert.deepEqual(activeLayers(value, time, true).map((span) => span.entry.entryId), ["first"]);
+  assert.deepEqual(activeLayers(value, time, false).map((span) => span.entry.entryId), ["next"]);
+  assert.deepEqual(localTime(value.layers[1]!, time), exactSeconds(0));
+  for (const side of [-1, 1]) {
+    const neighbour = editInstant(value, edge + side * Number.EPSILON / 4);
+    assert.ok(orderTime(neighbour, cut) * BigInt(side) > 0n);
+  }
+  const moved = lay(0.2);
+  assert.ok(!moved.success && moved.value);
+  assert.deepEqual(moved.errors.map((error) => error.segments), [["layers", 0, "clips", 1, "start"]]);
+  assert.deepEqual(localTime(moved.value.layers[1]!, editInstant(moved.value, edge)),
+    subtractTime(cut, exactSeconds(0.2)));
+  assert.deepEqual(lay(edge), joined);
+});
 
 test("locates each missing shot once without concatenating diagnostic roots", (): void => {
   const missing: ReturnType<typeof refuse> = refuse("film.bind", "edit", ["id"], "s",
@@ -345,5 +401,132 @@ test("activeLayers with precomputed layerRuns matches linear scan across multi-l
         `mismatch at t=${seconds} left=${left}`,
       );
     }
+  }
+});
+
+test("skips inactive layer runs past the global layer bounds in constant edge checks", (): void => {
+  for (const count of [8, 16]) {
+    const basePlay: typeof play = {
+      ...play,
+      playbackRate: 1,
+      trim: { type: "seconds", start: 0, duration: 4 },
+    };
+    const layerInputs = Array.from({ length: count }, (_, i) => ({
+      id: `layer-${i}`,
+      clips: [{
+        id: `clip-${i}`,
+        shot: { type: "reference" as const, target: "shot" as const, id: "s" },
+        trim: { type: "seconds" as const, start: 0, duration: 1 },
+        playbackRate: 1,
+        start: 1,
+      }],
+    }));
+    const clipSources = new Map([
+      ...sources,
+      ...Array.from({ length: count }, (_, i): [string, typeof range] => [`clip-${i}`, range]),
+    ]);
+    const laid = layoutEdit({ ...edit, entries: [basePlay], layers: layerInputs }, clipSources);
+    assert.ok(laid.success);
+    assert.equal(laid.value.layerRuns?.length, count);
+
+    let runAccesses: number = 0;
+    const trackedRuns = new Proxy(laid.value.layerRuns!, {
+      get(target, prop, receiver): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++runAccesses;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const trackedEdit = { ...laid.value, layerRuns: trackedRuns };
+
+    // Before earliest start and at/after latest end: zero run probes.
+    for (const [sec, left] of [[0.5, false], [1, true], [2, false], [3, false], [3.5, true]] as const) {
+      assert.deepEqual(activeLayers(trackedEdit, exactSeconds(sec), left), []);
+    }
+    assert.equal(runAccesses, 0);
+
+    // Positive control: inside [1, 2) and at exact left limit of 2, all N layers activate in declared order.
+    const expectedIds: string[] = Array.from({ length: count }, (_, i) => `clip-${i}`);
+    assert.deepEqual(
+      activeLayers(trackedEdit, exactSeconds(1.5), false).map((s) => s.entry.entryId),
+      expectedIds,
+    );
+    assert.deepEqual(
+      activeLayers(trackedEdit, exactSeconds(2), true).map((s) => s.entry.entryId),
+      expectedIds,
+    );
+    assert.equal(runAccesses, 2 * count);
+  }
+});
+
+test("rejects internal layer gaps in O(log U) with zero run probes and matches linear scan on shuffled fractional cuts", (): void => {
+  for (const count of [8, 16]) {
+    const basePlay: typeof play = {
+      ...play,
+      playbackRate: 1,
+      trim: { type: "seconds", start: 0, duration: 4 },
+    };
+    const layerInputs = Array.from({ length: count }, (_, i) => ({
+      id: `layer-${i}`,
+      clips: [
+        {
+          id: `clip-${i}-a`,
+          shot: { type: "reference" as const, target: "shot" as const, id: "s" },
+          trim: { type: "seconds" as const, start: 0, duration: 1 },
+          playbackRate: 1,
+          start: 0,
+        },
+        {
+          id: `clip-${i}-b`,
+          shot: { type: "reference" as const, target: "shot" as const, id: "s" },
+          trim: { type: "seconds" as const, start: 0, duration: 1 },
+          playbackRate: 1,
+          start: 2,
+        },
+      ],
+    }));
+    const clipSources = new Map([
+      ...sources,
+      ...layerInputs.flatMap((layer) =>
+        layer.clips.map((clip): [string, typeof range] => [clip.id, range]),
+      ),
+    ]);
+    const laid = layoutEdit({ ...edit, entries: [basePlay], layers: layerInputs }, clipSources);
+    assert.ok(laid.success);
+    assert.equal(laid.value.layerRuns?.length, count);
+
+    let runAccesses: number = 0;
+    const trackedRuns = new Proxy(laid.value.layerRuns!, {
+      get(target, prop, receiver): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++runAccesses;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const trackedEdit = { ...laid.value, layerRuns: trackedRuns };
+
+    // Internal gap [1, 2): exact right limit at 1, interior 1.5 (both sides), and left limit at 2 need zero run probes.
+    for (const [sec, left] of [[1, false], [1.5, false], [1.5, true], [2, true]] as const) {
+      assert.deepEqual(activeLayers(trackedEdit, exactSeconds(sec), left), []);
+    }
+    assert.equal(runAccesses, 0);
+
+    // Positive control: active instants on either side of the internal gap match bare linear scan.
+    const bare = { layers: laid.value.layers };
+    for (const t of [
+      { n: 1n, d: 3n },
+      { n: 1n, d: 1n },
+      { n: 7n, d: 3n },
+      { n: 5n, d: 2n },
+      { n: 3n, d: 1n },
+      { n: 11n, d: 6n },
+      { n: 5n, d: 6n },
+    ]) {
+      for (const left of [false, true]) {
+        assert.deepEqual(
+          activeLayers(trackedEdit, t, left).map((s) => s.entry.entryId),
+          activeLayers(bare, t, left).map((s) => s.entry.entryId),
+        );
+      }
+    }
+    assert.ok(runAccesses > 0);
   }
 });

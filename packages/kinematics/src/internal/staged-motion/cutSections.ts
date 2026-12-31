@@ -3,7 +3,6 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedOrder,
   IAutoMovieStagedParted,
-  IAutoMovieStagedPlacement,
 } from "@automovie/interface";
 
 import type { IPlayback } from "./IPlayback";
@@ -101,37 +100,84 @@ export function cutSections(
       at(entry.second, openings[number]!, index, true);
   }
   const cuts: Float64Array = Float64Array.from(seconds).sort((a, b) => a - b);
+  const placedBy = new Map(positions.map((row, i) => [row, i] as const));
+  const openedBy = new Map(openings.map((row, i) => [row, i] as const));
+  let previous: IPlayback["sections"][number] | undefined;
   return {
     begins: cuts,
     sections: Array.from(cuts, (second) => {
-      for (const [active, change] of changes.get(second) ?? [])
-        advance(active, change);
-      return section(computed);
+      const batch = changes.get(second);
+      if (batch) for (const [active, change] of batch) advance(active, change);
+      if (!previous) previous = section(computed);
+      else if (batch) previous = update(previous, batch);
+      return previous;
     }),
   };
+
+  /** A cut changes only the lists it names. Copy a changed list once per cut. */
+  function update(
+    old: IPlayback["sections"][number],
+    batch: ReadonlyMap<number[], IChanges>,
+  ): IPlayback["sections"][number] {
+    let placements: Int32Array | undefined;
+    let parted: (readonly IAutoMovieStagedParted[])[] | undefined;
+    let partedLinks: (readonly number[])[] | undefined;
+    let opened: (readonly number[])[] | undefined;
+    for (const row of batch.keys()) {
+      const placed = placedBy.get(row);
+      if (placed !== undefined) {
+        const index = row[0] ?? -1;
+        if (old.placements[placed] === index) continue;
+        (placements ??= old.placements.slice())[placed] = index;
+        const body = motion.bodies[placed]!;
+        const list = index < 0 ? EMPTY_PARTED : partedDuring(body, body.placements[index]!);
+        const prior = old.parted[placed]!;
+        if (prior.length === list.length && prior.every((item, i) => item === list[i])) continue;
+        (parted ??= old.parted.slice())[placed] = list.length ? list : EMPTY_PARTED;
+        (partedLinks ??= old.partedLinks.slice())[placed] = list.length
+          ? list.map(({ link }) => link) : EMPTY_NUMBERS;
+      }
+      const number = openedBy.get(row);
+      if (number !== undefined)
+        (opened ??= old.opened.slice())[number] = row.length
+          ? row.map((index) => motion.bodies[number]!.opened![index]!.coupling) : EMPTY_NUMBERS;
+    }
+    return {
+      placements: placements ?? old.placements,
+      parted: parted ?? old.parted,
+      partedLinks: partedLinks ?? old.partedLinks,
+      opened: opened ?? old.opened,
+      order: batch.has(orders) || (asked && placements)
+        ? selectedOrder(computed, placements ?? old.placements) : old.order,
+      relations: batch.has(relations) ? Int32Array.from(relations) : old.relations,
+    };
+  }
+
+  function selectedOrder(
+    included: readonly boolean[],
+    placements: Int32Array,
+  ): Int32Array {
+    const order: IAutoMovieStagedOrder | undefined = motion.orders[orders[0] ?? -1];
+    if (!order) return new Int32Array(0);
+    const active = !only && asked ? [...asked] : null;
+    if (active)
+      for (let index = order.bodies.length - 1; index >= 0; --index) {
+        const body = order.bodies[index]!;
+        if (!active[body]) continue;
+        const placement = motion.bodies[body]!.placements[placements[body]!];
+        if (placement?.type === "held") active[placement.body] = true;
+      }
+    const selected = active ?? included;
+    return order.bodies.filter((body) => selected[body]!);
+  }
 
   function section(
     included: readonly boolean[],
   ): IPlayback["sections"][number] {
-    const order: IAutoMovieStagedOrder | undefined = motion.orders[orders[0] ??
-      -1];
     const placements: Int32Array = Int32Array.from(
       positions,
       (active) => active[0] ?? -1,
     );
-    // A holder precedes everything it holds. Following that order backwards
-    // visits each requested body's current chain before filtering the order.
-    const active: boolean[] | null = !only && asked && order
-      ? [...asked]
-      : null;
-    if (active && order)
-      for (let index: number = order.bodies.length - 1; index >= 0; --index) {
-        const body: number = order.bodies[index]!;
-        if (!active[body]) continue;
-        const placement: IAutoMovieStagedPlacement | undefined = motion.bodies[body]!.placements[placements[body]!];
-        if (placement?.type === "held") active[placement.body] = true;
-      }
-    const selected: readonly boolean[] = active ?? included;
     const parted: (readonly IAutoMovieStagedParted[])[] = motion.bodies.map(
       (body, number) => {
         const placementIndex: number = placements[number]!;
@@ -150,9 +196,7 @@ export function cutSections(
         : openings[number]!.map((index) => body.opened![index]!.coupling);
     });
     return {
-      order: order
-        ? order.bodies.filter((body: number): boolean => selected[body]!)
-        : new Int32Array(0),
+      order: selectedOrder(included, placements),
       placements,
       relations: Int32Array.from(relations),
       parted,

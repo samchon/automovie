@@ -56,8 +56,8 @@ export namespace ISceneReader {
     sweep(way: {
       readonly from: IAutoMovieVector3;
       readonly to: IAutoMovieVector3;
-      /** Ids of the bodies that do not count. */
-      readonly excluded: ReadonlySet<string>;
+      /** Indices of excluded bodies in this motion. */
+      readonly excluded: ReadonlySet<number>;
     }): IAutoMovieCompilerFilm.ISweep | null;
   }
 }

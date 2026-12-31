@@ -6,10 +6,12 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
+import { addEventCuts } from "./addEventCuts";
 import { coordinateKnots } from "./coordinateKnots";
 import { curveKnots } from "./curveKnots";
 import { existenceEdges } from "./existenceEdges";
 import { frameParts } from "./frameParts";
+import { linkBranches } from "./linkBranches";
 import { linkChain } from "./linkChain";
 import { partedKnots } from "./partedKnots";
 
@@ -28,6 +30,7 @@ export function cutFrames(
   from: IAutoMovieResolvedFrame,
   to: IAutoMovieResolvedFrame,
   interval: IAutoMovieMotionInterval,
+  events: ReturnType<typeof addEventCuts.prepare> = addEventCuts,
 ): readonly number[] {
   const cuts: number[] = [];
   const read: Set<number> = new Set();
@@ -78,24 +81,17 @@ export function cutFrames(
   ): frame is IAutoMovieResolvedFrameFixed => frame.type ===
     "fixed";
 
+  let mass = false;
   if (isFixed(from) && isFixed(to) && from.body === to.body && from.body >= 0) {
     const body: IAutoMovieStagedBody = motion.bodies[from.body]!;
-    const [a, b] = [
-      linkChain(body.rig, from.link),
-      linkChain(body.rig, to.link),
-    ];
+    const { links, all, parted } = linkBranches(body, from.link, to.link, interval);
     read.add(from.body);
-    const branches: readonly number[] = [
-      ...a.filter((link) => !b.includes(link)),
-      ...b.filter((link) => !a.includes(link)),
-    ];
     // Once a branch has its own world curve, their old carrier still moves the other one.
-    if (body.parted?.some((part) => branches.includes(part.link) &&
-      part.interval.start < interval.end && part.interval.end > interval.start)) {
-      follow(from.body, from.link, [...new Set([...a, ...b])]);
-    } else knots(body, branches);
+    if (parted) follow(from.body, from.link, all);
+    else knots(body, links);
   } else
     for (const part of [...frameParts(from), ...frameParts(to)]) {
+      if (part.type === "derived" && part.rule.type === "mass") mass = true;
       if (isFixed(part)) {
         if (part.body >= 0) follow(part.body, part.link);
       } else if (
@@ -125,20 +121,11 @@ export function cutFrames(
           }
         }
     }
-  for (const { kind, second, bodies } of motion.events)
-    if (
-      (kind === "impact" ||
-      kind === "change") &&
-      bodies.some((body) => read.has(body))
-    )
-      cuts.push(second);
-  for (const relation of motion.relations)
-    if (
-      [...frameParts(relation.a), ...frameParts(relation.b)].some((part) => part.type === "fixed" && read.has(part.body))
-    )
-      if (
-        [...frameParts(from), ...frameParts(to)].some((part) => part.type === "derived" && part.rule.type === "mass")
-      )
+  events(motion, read, cuts);
+  if (mass)
+    for (const relation of motion.relations)
+      if ([...frameParts(relation.a), ...frameParts(relation.b)].some((part) =>
+        part.type === "fixed" && read.has(part.body)))
         cuts.push(relation.interval.start, relation.interval.end);
   return cuts;
 }

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -10,7 +10,6 @@ import type {
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import { quaternionAt } from "../frame-reading/quaternionAt";
-import { vectorAt } from "../frame-reading/vectorAt";
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipFrame } from "./IClipFrame";
@@ -21,10 +20,13 @@ import type { IClipPose } from "./IClipPose";
 import type { IClipTransfer } from "./IClipTransfer";
 import { chooseAngleBranches } from "./chooseAngleBranches";
 import { clampJointAngles } from "./clampJointAngles";
+import { clipLinkClosure } from "./clipLinkClosure";
 import { findClipLink } from "./findClipLink";
 import { fitSlides } from "./fitSlides";
 import { followClipLeaders } from "./followClipLeaders";
 import { orderClipLeaders } from "./orderClipLeaders";
+import { placeClipRoot } from "./placeClipRoot";
+import { prepareClipShift } from "./prepareClipShift";
 import { readClipMotion } from "./readClipMotion";
 import { readClipRange } from "./readClipRange";
 import { solveJointAngles } from "./solveJointAngles";
@@ -49,6 +51,8 @@ export function transferAttitudes(
   frames: readonly IClipFrame[],
   values: Float64Array,
   scale: number,
+  all = orderClipLeaders(rig),
+  channels: readonly number[] = [],
 ): IClipTransfer {
   const axes: IAutoMovieQuaternion = map.place.turn;
   const wanted: ReadonlyMap<number, readonly IAutoMovieQuaternion[]> = new Map(
@@ -57,48 +61,61 @@ export function transferAttitudes(
       wantClipAttitudes(joint, frames, compared, axes),
     ]),
   );
-  const carrier: number = map.carrier === undefined
-    ? 0
-    : findClipLink(links, map.carrier);
+  const linkOf = map.slides.length ? findClipLink(links) : undefined;
+  const carrier = map.carrier === undefined ? 0 : linkOf
+    ? linkOf(map.carrier) : links.findIndex(({ id }) => id === map.carrier);
+  const cut: Map<number, IClipTransfer.ICut> = new Map();
+  const note = (coordinate: number, most: number, at: number): void => {
+    if (most > (cut.get(coordinate)?.most ?? 0)) cut.set(coordinate, { most, at });
+  };
   const poses: readonly IClipPose[] = frames.map((frame, second) => {
-    const moved: IAutoMovieVector3 = V.subtract(
-      vectorAt(frame.places, 3 * carrier),
-      vectorAt(compared.places, 3 * carrier),
-    );
-    const { x, y, z } = V.addScaled(
-      map.place.root.position,
-      Q.rotateVector(axes, moved),
-      scale,
-    );
+    const { x, y, z } = placeClipRoot(map, compared, carrier, scale, frame);
     const turn: IAutoMovieQuaternion = wanted.get(0)![second]!;
+    // A mapped channel can drive a joint or narrow its range. Install its
+    // sampled value before solving any descendant attitude or slide.
+    const at = Float64Array.from(values);
+    for (let i = 0; i < channels.length; ++i) {
+      const coordinate = channels[i]!;
+      const { factor, offset } = map.channels[i]!;
+      const { least, most } = rig.coordinates[coordinate]!;
+      const value = frame.numbers[i]! * factor + offset;
+      at[coordinate] = Math.min(most, Math.max(least, value));
+      note(coordinate, Math.abs(value - at[coordinate]!), frame.time);
+    }
     return {
       root: Float64Array.of(x, y, z, turn.x, turn.y, turn.z, turn.w),
-      values: Float64Array.from(values),
+      values: at,
     };
   });
+  if (wanted.size === 1 && !map.slides.length) {
+    if (channels.length && all.length)
+      for (const pose of poses) followClipLeaders(rig, all, pose.values);
+    return { poses, wanted, lost: new Map(), cut, moved: [] };
+  }
+  const slides = new Map(map.slides.map((slide) => [slide.to, slide]));
+  const targets: Set<number> = new Set(wanted.keys());
+  if (slides.size)
+    for (const [link, { joint }] of rig.links.entries())
+      if (joint >= 0 && slides.has(rig.rig.joints![joint]!.id)) targets.add(link);
+  const selected: Int32Array | undefined = clipLinkClosure(rig, targets, all);
+  const slots: Map<number, number> | undefined = selected &&
+    new Map(Array.from(selected, (link, slot) => [link, slot] as const));
   const real: readonly Float64Array[] = poses.map(({ root }) => {
-    const turns: Float64Array = new Float64Array(4 * rig.links.length);
+    const turns: Float64Array = new Float64Array(4 * (slots?.size ?? rig.links.length));
     turns.set(root.subarray(3));
     return turns;
   });
-  const cut: Map<number, IClipTransfer.ICut> = new Map();
-  const note = (coordinate: number, most: number, at: number): void => {
-    if (most > (cut.get(coordinate)?.most ??
-      0))
-      cut.set(coordinate, { most, at });
-  };
-  const all: readonly ILedCoordinate[] = orderClipLeaders(rig);
   const followers: ReadonlySet<number> = new Set(
     all.map(({ follower }) => follower),
   );
   const moved: number[] = [];
   const lost = new Map<string, number>();
   const deferred: (() => void)[] = [];
-  const slides = new Map(map.slides.map((slide) => [slide.to, slide]));
   const ready = new Map<number, number>();
   const byLink = new Map<number, ILedCoordinate[]>();
   for (const entry of all) {
-    let link = rig.coordinates[entry.follower]!.link;
+    // Channel-only chains are ready before the first joint.
+    let link = Math.max(1, rig.coordinates[entry.follower]!.link);
     for (const leader of entry.leaders)
       link =
         Math.max(link, rig.coordinates[leader]!.link + 1, ready.get(leader) ?? 0);
@@ -109,6 +126,13 @@ export function transferAttitudes(
   }
 
   for (let link: number = 1; link < rig.links.length; ++link) {
+    // Leader readiness is indexed by the original rig even when the
+    // link at that ordinal needs no attitude of its own.
+    const known = byLink.get(link);
+    if (known)
+      for (const { values: at } of poses) followClipLeaders(rig, known, at);
+    const slot: number | undefined = slots ? slots.get(link) : link;
+    if (slot === undefined) continue;
     const motion: IClipMotion = readClipMotion(rig, link);
     const slide = slides.get(rig.rig.joints![rig.links[link]!.joint]!.id);
     const led = (coordinate: number): boolean => (ready.get(coordinate) ??
@@ -117,12 +141,10 @@ export function transferAttitudes(
     const held: readonly boolean[] = motion.turns.map(({ coordinate }) =>
       led(coordinate),
     );
-    const known = byLink.get(link);
-    if (known)
-      for (const { values: at } of poses) followClipLeaders(rig, known, at);
-    const parentOffset: number = 4 * rig.links[link]!.parent;
+    const parent: number = rig.links[link]!.parent;
+    const parentOffset: number = 4 * (slots ? slots.get(parent)! : parent);
     const bases: readonly IAutoMovieQuaternion[] = real.map((turns) =>
-      Q.multiply(quaternionAt(turns, parentOffset), motion.frame.rotation),
+      AutoMovieGeometryQuaternion.multiply(quaternionAt(turns, parentOffset), motion.frame.rotation),
     );
     const read = (second: number): readonly number[] => motion.turns.map(
       ({ coordinate }) => poses[second]!.values[coordinate]!,
@@ -136,9 +158,9 @@ export function transferAttitudes(
         motion.turns.map(({ coordinate }, index) => [coordinate, index]),
       );
       const asked: readonly IAutoMovieQuaternion[] = attitudes.map(
-        (attitude, second) => Q.multiply(Q.inverse(bases[second]!), attitude),
+        (attitude, second) => AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(bases[second]!), attitude),
       );
-      const chosen: readonly (readonly number[])[] = chooseAngleBranches({
+      const chosen = chooseAngleBranches({
         count: frames.length,
         start: motion.turns.map(({ coordinate }) => values[coordinate]!),
         ranges: motion.turns.map(({ coordinate }) =>
@@ -155,7 +177,9 @@ export function transferAttitudes(
           );
         },
       });
-      chosen.forEach((angles, second) => {
+      let next = 0;
+      for (const angles of chosen) {
+        const second = next++;
         const at: Float64Array = poses[second]!.values;
         const range = (
           index: number,
@@ -164,7 +188,7 @@ export function transferAttitudes(
           readClipRange(rig, motion.turns[index]!.coordinate, (other) => {
             const own: number | undefined = turnIndex.get(other);
             if (own !== undefined) return now[own]!;
-            return rig.coordinates[other]!.link >= 0 && rig.coordinates[other]!.link < link
+            return rig.coordinates[other]!.link < link && (ready.get(other) ?? 0) <= link
               ? at[other]!
               : null;
           });
@@ -180,35 +204,22 @@ export function transferAttitudes(
           at[coordinate] = inside.angles[index]!;
           note(coordinate, inside.cut[index]!, frames[second]!.time);
         });
-      });
+      }
       moved.push(
         ...motion.turns.filter(({ spare }) => !spare).map(({ coordinate }) => coordinate),
       );
     }
 
     if (slide && motion.slides.length) {
-      const from: number = findClipLink(links, slide.from);
-      const parent: number = links[from]!.parent;
-      const own: IAutoMovieVector3 = vectorAt(compared.places, 3 * from);
-      const start: IAutoMovieVector3 = parent < 0
-        ? own
-        : V.subtract(own, vectorAt(compared.places, 3 * parent));
-      const invComparedParent: IAutoMovieQuaternion | null = parent < 0
-        ? null
-        : Q.inverse(quaternionAt(compared.turns, 4 * parent));
+      const shiftOf = prepareClipShift(links, compared, linkOf!(slide.from));
       // A slide can follow a leader farther down the tree. Fit its remaining
       // axes only once that displacement is known, never treating it as free.
       const fit = (): void => frames.forEach((frame, second) => {
-        const place: IAutoMovieVector3 = vectorAt(frame.places, 3 * from);
-        // How far the link stands from where its parent would carry it.
-        const shift: IAutoMovieVector3 = parent < 0 ? V.subtract(place, start) : V.subtract(
-          V.subtract(place, vectorAt(frame.places, 3 * parent)),
-          Q.rotateVector(Q.multiply(quaternionAt(frame.turns, 4 * parent), invComparedParent!), start),
-        );
+        const shift: IAutoMovieVector3 = shiftOf(frame);
         const angles: readonly number[] = read(second);
         const at: Float64Array = poses[second]!.values;
-        const directions = motion.slides.map(({ axis, after }) => Q.rotateVector(turnClipJoint(motion, angles, after), axis));
-        const requested = V.scale(Q.rotateVector(Q.multiply(Q.inverse(bases[second]!), axes), shift), slide.scale);
+        const directions = motion.slides.map(({ axis, after }) => AutoMovieGeometryQuaternion.rotateVector(turnClipJoint(motion, angles, after), axis));
+        const requested = AutoMovieGeometryVector3.scale(AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(bases[second]!), axes), shift), slide.scale);
         const bounds = motion.slides.map(({ coordinate }) => {
           const start = values[coordinate]!;
           if (followers.has(coordinate)) {
@@ -216,7 +227,7 @@ export function transferAttitudes(
             return { least: held, most: held };
           }
           const { least, most } = readClipRange(rig, coordinate, (other) =>
-            rig.coordinates[other]!.link >= 0 && rig.coordinates[other]!.link <= link ? at[other]! : null);
+            rig.coordinates[other]!.link <= link && (ready.get(other) ?? 0) <= link ? at[other]! : null);
           return { least: least - start, most: most - start };
         });
         const found = fitSlides(directions, requested, bounds);
@@ -228,7 +239,7 @@ export function transferAttitudes(
         });
         const miss = found.omitted;
         if (
-          miss > 16 * Number.EPSILON * V.length(requested) && slide.scale !== 0
+          miss > 16 * Number.EPSILON * AutoMovieGeometryVector3.length(requested) && slide.scale !== 0
         )
           lost.set(slide.from, Math.max(lost.get(slide.from) ?? 0, miss / Math.abs(slide.scale)));
       });
@@ -241,10 +252,10 @@ export function transferAttitudes(
     }
 
     for (const [second, turns] of real.entries()) {
-      const { x, y, z, w } = Q.normalize(
-        Q.multiply(bases[second]!, turnClipJoint(motion, read(second))),
+      const { x, y, z, w } = AutoMovieGeometryQuaternion.normalize(
+        AutoMovieGeometryQuaternion.multiply(bases[second]!, turnClipJoint(motion, read(second))),
       );
-      turns.set([x, y, z, w], 4 * link);
+      turns.set([x, y, z, w], 4 * slot);
     }
   }
   // A follower whose leader stands behind it takes its value last.

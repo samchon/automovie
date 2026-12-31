@@ -1,10 +1,10 @@
 import type {
   IAutoMovieStagingGroup,
   IAutoMovieStagingInstant,
-  IAutoMovieStagingKeys,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionControl } from "../../primitives/pose/AutoMovieMotionControl";
+import { isMoment } from "../statement/isMoment";
 import { labelled } from "../statement/labelled";
 import { stated } from "../statement/stated";
 
@@ -20,36 +20,38 @@ export function turnControl(
   input: AutoMovieMotionControl.ITurn,
 ): IAutoMovieStagingGroup {
   const { id, location, body, control, from, to, start, duration } = input;
+  // An absolute clock accepts literal seconds only. Anchor deferred seconds to zero.
+  const origin: IAutoMovieStagingInstant[] = typeof start === "number" || isMoment(start) ? [] : [
+    stated({ type: "instant" as const, id: "origin", location, at: { type: "second" as const, second: 0 } }),
+  ];
   const begin: IAutoMovieStagingInstant = stated({
     type: "instant" as const,
     id: "begin",
     location,
     ...(typeof start === "number"
       ? { at: { type: "second" as const, second: start } }
-      : { bounds: [{ after: start, least: 0, most: 0 }] }),
-  });
-  const end: IAutoMovieStagingInstant = stated({
-    type: "instant" as const,
-    id: "end",
-    location,
-    bounds: [{ after: at("begin"), least: duration, most: duration }],
-  });
-  const keys: IAutoMovieStagingKeys = stated({
-    type: "keys" as const,
-    id: "turn",
-    location,
-    body,
-    pace: { type: "keyed" as const },
-    keys: [
-      { at: at("begin"), values: [{ of: control, value: from }] },
-      { at: at("end"), values: [{ of: control, value: to }] },
-    ],
+      : isMoment(start)
+        ? { bounds: [{ after: start, least: 0, most: 0 }] }
+        : { bounds: [{ after: at("origin"), least: start, most: start }] }),
   });
   return stated({
     type: "group" as const,
     id,
     location,
     label,
-    statements: [begin, end, keys],
+    statements: [...origin, begin],
+    run: {
+      id: "turn",
+      body,
+      of: control,
+      begin: "begin",
+      end: "end",
+      from,
+      to,
+      duration,
+      ...(input.ramp === undefined ? {} : {
+        ramp: { seconds: input.ramp, share: input.rampShare },
+      }),
+    },
   });
 }

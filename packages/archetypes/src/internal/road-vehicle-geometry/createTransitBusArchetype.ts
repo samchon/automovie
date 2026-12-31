@@ -4,7 +4,11 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import type { AutoMovieArchetypeTransitBus } from "../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { geared } from "../rig-ties/geared";
@@ -18,8 +22,6 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
 import { declareStopButton } from "../vehicle-structures/declareStopButton";
 import { declareVehicleLamps } from "../vehicle-structures/declareVehicleLamps";
-import { mirrored } from "../vehicle-structures/mirrored";
-import { stretchesBetween } from "../vehicle-structures/stretchesBetween";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
 import { TRANSIT_BUS } from "./TRANSIT_BUS";
 import { TRANSIT_BUS_AISLE_BAND } from "./TRANSIT_BUS_AISLE_BAND";
@@ -64,7 +66,8 @@ export function createTransitBusArchetype(
     bus.lamp,
   );
   const runs = bays(bus).map(declareBays);
-  const doorway: number = 2 * leaf.leaf;
+  const { rearAft, rearFore, frontAft, frontFore } = arches(bus);
+  const doorway = scaled<never>(2, leaf.leaf);
   const standing =
     params.standingFittings === undefined
       ? undefined
@@ -72,22 +75,34 @@ export function createTransitBusArchetype(
           x: overhead.across,
           start: overhead.start,
           end: overhead.end,
-          height: bus.floor + overhead.height,
+          height: sum<never>(bus.floor, overhead.height),
           ceiling: bus.top,
-          radius: 0.5 * pole.diameter,
+          radius: scaled<never>(0.5, pole.diameter),
           fittings: params.standingFittings,
         });
   // The stop button faces the aisle from the rearmost doorway's stanchion.
-  const [rearmost] = [...bus.doorways].sort((a, b) => a.station - b.station);
-  const button =
-    params.standingFittings === undefined || rearmost === undefined
-      ? undefined
-      : declareStopButton({
-          fittings: params.standingFittings,
-          part: `${rearmost.id}GrabRail-pole`,
-          radius: 0.5 * pole.diameter,
-          out: 1,
-        });
+  const fittings = params.standingFittings;
+  const stations = bus.doorways.map(({ station }) => station);
+  const buttons = fittings === undefined ? [] : bus.doorways.map(({ id }, index) => {
+    const enabled: IAutoMovieModelDeclaration.IOrdered<never> = {
+      function: "ordered",
+      by: stations,
+      values: bus.doorways.map((_, candidate) => candidate === index ? 1 : 0),
+      index: 0,
+    };
+    const button = declareStopButton({
+      fittings,
+      part: `${id}GrabRail-pole`,
+      radius: scaled<never>(0.5, pole.diameter),
+      out: 1,
+    });
+    return {
+      parts: button.parts.map((part) => ({ ...part, enabled })),
+      fits: button.fits.map((fit) => ({ ...fit, enabled })),
+      connections: button.connections.map((connection) => ({ ...connection, enabled })),
+      joints: button.joints.map((joint) => ({ ...joint, enabled })),
+    };
+  });
   // The fare reader tops a post just ahead of the front doorway.
   const reader =
     params.fareReader === true
@@ -95,17 +110,17 @@ export function createTransitBusArchetype(
           posts: declareBars<BusDimension>([
             {
               id: "fare-post",
-              radius: 0.5 * taps.post.diameter,
+              radius: scaled<never>(0.5, taps.post.diameter),
               from: {
                 part: "deck",
                 align: { y: "max" },
-                offset: { x: -taps.across, z: taps.station },
+                offset: { x: scaled<never>(-1, taps.across), z: taps.station },
               },
               to: {
                 part: "deck",
                 align: { y: "max" },
                 offset: {
-                  x: -taps.across,
+                  x: scaled<never>(-1, taps.across),
                   y: taps.post.height,
                   z: taps.station,
                 },
@@ -132,6 +147,17 @@ export function createTransitBusArchetype(
     materials: lamps.materials,
     rig: {
       channels: lamps.channels,
+      restPairs: [{ from: "leftSteeringGrip", to: "rightSteeringGrip" }],
+      ...(fittings === undefined && {
+        symmetries: sidesAlike([
+          ["frontLeftSpin", "frontRightSpin"],
+          ["rearLeftSpin", "rearRightSpin"],
+          ["frontLeftWheel", "frontRightWheel"],
+          ["indicatorLeft", "indicatorRight"],
+        ], "x", [
+          { of: "wheel" }, { of: "frontLeftWheel" }, { of: "frontRightWheel" },
+        ]),
+      }),
       couplings: [
         ...wheels.couplings,
         // The two leaves of a doorway open together.
@@ -150,24 +176,37 @@ export function createTransitBusArchetype(
     parts: [
       ...parts,
       ...runs.flatMap((run) => run.parts),
-      ...declareBars(bars(bus)),
+      ...declareBars<never>(bars(bus)),
       ...wheels.parts,
       ...cab.parts,
       ...(standing?.parts ?? []),
-      ...(button?.parts ?? []),
+      ...buttons.flatMap((button) => button.parts),
       ...(reader?.posts ?? []),
       ...(reader?.head.parts ?? []),
     ],
-    fits: [...wheels.fits, ...cab.fits, ...(standing?.fits ?? []), ...(button?.fits ?? [])],
+    fits: [...wheels.fits, ...cab.fits, ...(standing?.fits ?? []), ...buttons.flatMap((button) => button.fits)],
     connections: [
       ...connections,
       ...runs.flatMap((run) => run.connections),
       ...cab.connections,
       ...(standing?.connections ?? []),
-      ...(button?.connections ?? []),
+      ...buttons.flatMap((button) => button.connections),
       ...(reader?.head.connections ?? []),
     ],
     repeats: [
+      {
+        parts: ["curb-sill"],
+        at: {
+          part: "deck",
+          align: { y: "max" },
+          offset: { x: scaled<never>(-1, bus.half), y: bus.window.sill },
+        },
+        course: { type: "line", along: "z", align: "center", length: bus.length },
+        fill: {
+          length: "depth",
+          exclude: [[rearAft, rearFore], [frontAft, frontFore], ...openings(bus)],
+        },
+      },
       ...runs.map((run) => run.repeat),
       ...(standing?.repeats ?? []),
     ],
@@ -210,7 +249,7 @@ export function createTransitBusArchetype(
     joints: [
       ...cab.joints,
       ...wheels.joints,
-      ...(button?.joints ?? []),
+      ...buttons.flatMap((button) => button.joints),
       ...bus.doorways.flatMap(
       ({
         id: door,
@@ -260,7 +299,7 @@ export function createTransitBusArchetype(
             at: {
               part: "deck",
               align: { y: "max" },
-              offset: { x: -bus.half, z },
+              offset: { x: scaled<never>(-1, bus.half), z },
               facing: { out: UP, along: { x: 0, y: 0, z: 1 } },
             },
             width: doorway,
@@ -271,7 +310,7 @@ export function createTransitBusArchetype(
             at: {
               part: "deck",
               align: { y: "max" },
-              offset: { x: 0.5 * bus.threshold - bus.half, z },
+              offset: { x: difference<never>(scaled<never>(0.5, bus.threshold), bus.half), z },
             },
             width: bus.threshold,
             depth: doorway,
@@ -306,7 +345,7 @@ export function createTransitBusArchetype(
         id: "aisle",
         at: { part: "deck", align: { y: "max" } },
         width: { dimension: "aisleWidth" },
-        depth: 2 * (bus.end - bus.endWall),
+        depth: scaled<never>(2, difference<never>(bus.end, bus.endWall)),
       },
     ]),
     physics: { mass: bus.mass, material: "steel" },
@@ -315,32 +354,32 @@ export function createTransitBusArchetype(
 
 /** The stations either side of each axle where its wheel arch opens. */
 function arches(bus: ITransitBusPlan): Readonly<{
-  rearAft: number;
-  rearFore: number;
-  frontAft: number;
-  frontFore: number;
+  rearAft: IAutoMovieModelDeclaration.IExpression<never>;
+  rearFore: IAutoMovieModelDeclaration.IExpression<never>;
+  frontAft: IAutoMovieModelDeclaration.IExpression<never>;
+  frontFore: IAutoMovieModelDeclaration.IExpression<never>;
 }> {
   const { front } = bus.axle;
   return {
-    rearAft: bus.rear - bus.arch.rear,
-    rearFore: bus.rear + bus.arch.rear,
-    frontAft: front - bus.arch.front,
-    frontFore: front + bus.arch.front,
+    rearAft: difference<never>(bus.rear, bus.arch.rear),
+    rearFore: sum<never>(bus.rear, bus.arch.rear),
+    frontAft: difference<never>(front, bus.arch.front),
+    frontFore: sum<never>(front, bus.arch.front),
   };
 }
 
 /** The wall above the doorways' height, the length of the bus. */
-function header(bus: ITransitBusPlan): readonly [number, number, number] {
-  return [bus.wall, bus.ceiling - bus.door.height, bus.length];
+function header(bus: ITransitBusPlan): BusBoxRow["size"] {
+  return [bus.wall, difference<never>(bus.ceiling, bus.door.height), bus.length];
 }
 
 /** The floor, the roof, the two ends, the bumpers and the lamps. */
-function shell(bus: ITransitBusPlan): IBoxRow[] {
+function shell(bus: ITransitBusPlan): BusBoxRow[] {
   const { rearAft, rearFore, frontAft, frontFore } = arches(bus);
   const { lamp, cooler, bumper, window, body, dark, glass } = bus;
   const { width: fullWidth, length: fullLength, floorThickness: deck } = bus;
   // The deck runs between the front wells, which are the wider ones.
-  const deckWidth: number = fullWidth - 2 * bus.well.front;
+  const deckWidth = difference<never>(fullWidth, scaled<never>(2, bus.well.front));
   return [
     {
       id: "deck",
@@ -352,15 +391,15 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
     // The outer strips leave a gap for each tyre.
     ...(
       [
-        ["aft", -bus.end, rearAft],
+        ["aft", scaled<never>(-1, bus.end), rearAft],
         ["mid", rearFore, frontAft],
         ["fore", frontFore, bus.end],
       ] as const
     ).flatMap(([run, start, stop]) =>
       SIDES.map(
-        (side): IBoxRow => ({
+        (side): BusBoxRow => ({
           id: `deck-edge-${run}-${side}`,
-          size: [bus.well.front, deck, stop - start],
+          size: [bus.well.front, deck, difference<never>(stop, start)],
           on: {
             part: "deck",
             align: { x: side > 0 ? "max" : "min", y: "max" },
@@ -373,9 +412,9 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
     ),
     // Between the rear wells the floor reaches farther out.
     ...SIDES.map(
-      (side): IBoxRow => ({
+      (side): BusBoxRow => ({
         id: `deck-rear-${side}`,
-        size: [bus.well.front - bus.well.rear, deck, rearFore - rearAft],
+        size: [difference<never>(bus.well.front, bus.well.rear), deck, difference<never>(rearFore, rearAft)],
         on: {
           part: "deck",
           align: { x: side > 0 ? "max" : "min", y: "max" },
@@ -396,7 +435,7 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
       id: "air-conditioning",
       size: [
         cooler.width,
-        bus.height - bus.top - bus.roofThickness,
+        difference<never>(difference<never>(bus.height, bus.top), bus.roofThickness),
         cooler.length,
       ],
       on: {
@@ -407,7 +446,7 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
       by: { y: "min", z: "min" },
       ...body,
     },
-    ...SIDES.flatMap((end): IBoxRow[] => {
+    ...SIDES.flatMap((end): BusBoxRow[] => {
       const endAlign = end > 0 ? "max" : "min";
       return [
         {
@@ -419,7 +458,7 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
         },
         {
           id: `end-window-${end}`,
-          size: [fullWidth, bus.ceiling - window.endSill, bus.endWall],
+          size: [fullWidth, difference<never>(bus.ceiling, window.endSill), bus.endWall],
           on: { part: `end-lower-${end}`, align: { y: "max" } },
           by: { y: "min" },
           ...glass,
@@ -430,19 +469,19 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
           on: {
             part: "deck",
             align: { y: "max", z: endAlign },
-            offset: { y: -bumper.below },
+            offset: { y: scaled<never>(-1, bumper.below) },
           },
           by: { y: "min", z: end > 0 ? "min" : "max" },
           ...dark,
         },
-        ...SIDES.flatMap((side): IBoxRow[] => [
+        ...SIDES.flatMap((side): BusBoxRow[] => [
           {
             id: `lamp-${end}-${side}`,
             size: [lamp.width, lamp.height, lamp.depth],
             on: {
               part: `end-lower-${end}`,
               align: { x: side > 0 ? "max" : "min", y: "min", z: endAlign },
-              offset: { x: -lamp.inset * side, y: lamp.above },
+              offset: { x: scaled<never>(scaled<never>(-1, lamp.inset), side), y: lamp.above },
             },
             by: { x: side > 0 ? "max" : "min", y: "min" },
             material: end === 1 ? VEHICLE_LENSES.head : VEHICLE_LENSES.tail,
@@ -460,7 +499,7 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
   ];
 }
 
-function streetWall(bus: ITransitBusPlan): IBoxRow[] {
+function streetWall(bus: ITransitBusPlan): BusBoxRow[] {
   const { rearAft, rearFore, frontAft, frontFore } = arches(bus);
   return [
     {
@@ -470,7 +509,7 @@ function streetWall(bus: ITransitBusPlan): IBoxRow[] {
       by: { x: "max", y: "max" },
       ...bus.body,
     },
-    sill(bus, 1, "street-sill-before-rear", -bus.end, rearAft),
+    sill(bus, 1, "street-sill-before-rear", scaled<never>(-1, bus.end), rearAft),
     arch(bus, 1, "street-arch-rear", "rear"),
     sill(bus, 1, "street-sill-before-front", rearFore, frontAft),
     arch(bus, 1, "street-arch-front", "front"),
@@ -479,16 +518,15 @@ function streetWall(bus: ITransitBusPlan): IBoxRow[] {
 }
 
 /** The curb side, open at its doorways. */
-function curbWall(bus: ITransitBusPlan): IBoxRow[] {
-  const { rearAft, rearFore, frontAft, frontFore } = arches(bus);
+function curbWall(bus: ITransitBusPlan): BusBoxRow[] {
   return [
-    ...stretchesBetween(-bus.end, bus.end, [
-      [rearAft, rearFore],
-      [frontAft, frontFore],
-      ...openings(bus),
-    ]).map(([start, stop], index) =>
-      sill(bus, -1, `curb-sill-${index}`, start, stop),
-    ),
+    {
+      id: "curb-sill",
+      size: [bus.wall, difference(sum<never>(bus.floor, bus.window.sill), bus.skirt), bus.length],
+      on: { part: null },
+      by: { x: "min", y: "max" },
+      ...bus.body,
+    },
     arch(bus, -1, "curb-arch-rear", "rear"),
     arch(bus, -1, "curb-arch-front", "front"),
     {
@@ -502,9 +540,12 @@ function curbWall(bus: ITransitBusPlan): IBoxRow[] {
 }
 
 /** From where to where each doorway opens the curb side. */
-function openings(bus: ITransitBusPlan): (readonly [number, number])[] {
+function openings(bus: ITransitBusPlan): NonNullable<IBaysRow["exclude"]> {
   const { leaf } = bus.door;
-  return bus.doorways.map(({ station }) => [station - leaf, station + leaf]);
+  return bus.doorways.map(({ station }) => [
+    difference<never>(station, leaf),
+    sum<never>(station, leaf),
+  ]);
 }
 
 /** The parts of a doorway's two leaves. */
@@ -517,29 +558,19 @@ function leavesOf(doorway: AutoMovieArchetypeTransitBus.DoorwayId): string[] {
 /** The runs of window bays, each in equal steps no longer than the pitch. */
 function bays(bus: ITransitBusPlan): IBaysRow[] {
   const { window } = bus;
-  const inner: number = bus.half - bus.wall;
-  const bottom: number = bus.floor + window.sill;
-  const top: number = bus.floor + bus.door.height;
-  const run = (
-    side: -1 | 1,
-    id: string,
-    start: number,
-    stop: number,
-  ): IBaysRow => ({
-    id,
-    x: mirrored(side, inner, bus.half),
-    y: [bottom, top],
-    z: [start, stop],
+  const glazing = {
+    width: bus.wall,
+    y: sum<never>(bus.floor, window.sill),
+    height: difference<never>(bus.door.height, window.sill),
+    length: bus.length,
     most: window.pitch,
     post: window.post,
     frame: bus.body,
     glass: bus.glass,
-  });
+  };
   return [
-    run(1, "street", -bus.end, bus.end),
-    ...stretchesBetween(-bus.end, bus.end, openings(bus)).map(
-      ([start, stop], index) => run(-1, `curb-${index}`, start, stop),
-    ),
+    { ...glazing, id: "street", x: difference<never>(bus.half, bus.wall) },
+    { ...glazing, id: "curb", x: scaled<never>(-1, bus.half), exclude: openings(bus) },
   ];
 }
 
@@ -547,18 +578,18 @@ function sill(
   bus: ITransitBusPlan,
   side: -1 | 1,
   id: string,
-  start: number,
-  stop: number,
-): IBoxRow {
+  start: IAutoMovieModelDeclaration.IExpression<never>,
+  stop: IAutoMovieModelDeclaration.IExpression<never>,
+): BusBoxRow {
   const { sill: height } = bus.window;
   const outer = side > 0 ? "max" : "min";
   return {
     id,
-    size: [bus.wall, bus.floor + height - bus.skirt, stop - start],
+    size: [bus.wall, difference<never>(sum<never>(bus.floor, height), bus.skirt), difference<never>(stop, start)],
     on: {
       part: "deck",
       align: { y: "max" },
-      offset: { x: side * bus.half, y: height, z: start },
+      offset: { x: scaled<never>(side, bus.half), y: height, z: start },
     },
     by: { x: outer, y: "max", z: "min" },
     ...bus.body,
@@ -570,16 +601,16 @@ function arch(
   side: -1 | 1,
   id: string,
   axle: "front" | "rear",
-): IBoxRow {
+): BusBoxRow {
   const { sill: height } = bus.window;
   const outer = side > 0 ? "max" : "min";
   return {
     id,
-    size: [bus.wall, bus.floor + height - bus.archTop, 2 * bus.arch[axle]],
+    size: [bus.wall, difference<never>(sum<never>(bus.floor, height), bus.archTop), scaled<never>(2, bus.arch[axle])],
     on: {
       part: "deck",
       align: { y: "max" },
-      offset: { x: side * bus.half, y: height, z: station(bus, axle) },
+      offset: { x: scaled<never>(side, bus.half), y: height, z: station(bus, axle) },
     },
     by: { x: outer, y: "max" },
     ...bus.body,
@@ -587,20 +618,20 @@ function arch(
 }
 
 /** Where an axle lies along the bus. */
-function station(bus: ITransitBusPlan, axle: "front" | "rear"): number {
+function station(bus: ITransitBusPlan, axle: "front" | "rear"): IAutoMovieModelDeclaration.IExpression<never> {
   return axle === "front" ? bus.axle.front : bus.rear;
 }
 
 /** The sheet that closes each wheel arch above the deck. */
-function housings(bus: ITransitBusPlan): IBoxRow[] {
+function housings(bus: ITransitBusPlan): BusBoxRow[] {
   const { sheet } = bus.housing;
   const { dark } = bus;
-  const wallHeight: number = bus.archTop - sheet - bus.floor;
+  const wallHeight = difference<never>(difference<never>(bus.archTop, sheet), bus.floor);
   return (["front", "rear"] as const).flatMap((axle) =>
-    SIDES.flatMap((side): IBoxRow[] => {
-      const housingWidth: number = bus.well[axle] - bus.wall;
-      const endWidth: number = housingWidth - sheet;
-      const span: number = 2 * bus.arch[axle];
+    SIDES.flatMap((side): BusBoxRow[] => {
+      const housingWidth = difference<never>(bus.well[axle], bus.wall);
+      const endWidth = difference<never>(housingWidth, sheet);
+      const span = scaled<never>(2, bus.arch[axle]);
       const id: string = `wheel-housing-${axle}-${side}`;
       const outer = side > 0 ? "max" : "min";
       const inner = side > 0 ? "min" : "max";
@@ -612,7 +643,7 @@ function housings(bus: ITransitBusPlan): IBoxRow[] {
             part: "deck",
             align: { x: outer, y: "max" },
             offset: {
-              x: side * (bus.well.front - bus.well[axle]),
+              x: scaled<never>(side, difference<never>(bus.well.front, bus.well[axle])),
               z: station(bus, axle),
             },
           },
@@ -646,15 +677,15 @@ function housings(bus: ITransitBusPlan): IBoxRow[] {
 }
 
 /** Two leaves per doorway, each a panel, a window and a cap. */
-function doors(bus: ITransitBusPlan): IBoxRow[] {
+function doors(bus: ITransitBusPlan): BusBoxRow[] {
   const { leaf: width, height, panel, cap, thickness, gap } = bus.door;
   return bus.doorways.flatMap(({ id: door, station: z }) =>
     (
       [
         [`${door}Door`, z],
-        [`${door}DoorFollower`, z - width],
+        [`${door}DoorFollower`, difference<never>(z, width)],
       ] as const
-    ).flatMap(([leaf, aft]): IBoxRow[] => [
+    ).flatMap(([leaf, aft]): BusBoxRow[] => [
       {
         id: `${leaf}-cap`,
         size: [thickness, cap, width],
@@ -668,7 +699,7 @@ function doors(bus: ITransitBusPlan): IBoxRow[] {
       },
       {
         id: `${leaf}-window`,
-        size: [thickness, height - panel - cap, width],
+        size: [thickness, difference<never>(difference<never>(height, panel), cap), width],
         on: { part: `${leaf}-cap`, align: { y: "min" } },
         by: { y: "max" },
         ...bus.glass,
@@ -687,12 +718,12 @@ function doors(bus: ITransitBusPlan): IBoxRow[] {
 /** Rows of two seats either side of the aisle, facing forward. */
 function seats(bus: ITransitBusPlan): BusBoxRow[] {
   const { seat, rows } = bus;
-  const support: readonly [number, number, number] = [
+  const support: BusBoxRow["size"] = [
     seat.support.width,
-    seat.height - seat.cushion,
+    difference<never>(seat.height, seat.cushion),
     seat.support.depth,
   ];
-  const windowWidth: number = seat.width - seat.gap;
+  const windowWidth = difference<never>(seat.width, seat.gap);
   return (
     [
       ["street", 1],
@@ -713,12 +744,12 @@ function seats(bus: ITransitBusPlan): BusBoxRow[] {
                 operator: "+",
                 left: {
                   operator: "*",
-                  left: 0.5 * side,
+                  left: scaled<never>(0.5, side),
                   right: { dimension: "aisleWidth" },
                 },
-                right: side * seat.width,
+                right: scaled<never>(side, seat.width),
               },
-              z: front - 0.5 * seat.depth,
+              z: difference<never>(front, scaled<never>(0.5, seat.depth)),
             },
           },
           by: { y: "min" },
@@ -728,7 +759,7 @@ function seats(bus: ITransitBusPlan): BusBoxRow[] {
         ...(
           [
             [-side, seat.width, side > 0 ? "max" : "min", 0],
-            [side, windowWidth, side > 0 ? "min" : "max", 0.5 * seat.gap * side],
+            [side, windowWidth, side > 0 ? "min" : "max", scaled<never>(scaled<never>(0.5, seat.gap), side)],
           ] as const
         ).flatMap(([place, width, edgeAlign, gap]): BusBoxRow[] => [
           {
@@ -759,14 +790,14 @@ function seats(bus: ITransitBusPlan): BusBoxRow[] {
 }
 
 /** The stanchion beside each doorway. */
-function bars(bus: ITransitBusPlan): IBarRow[] {
+function bars(bus: ITransitBusPlan): IAutoMovieModelDeclaration.IBind<IBarRow, never>[] {
   const { diameter, across, beyondDoor } = bus.pole;
   // Each pole stands in the vestibule, clear of the way through the door.
-  return bus.doorways.map(({ id: door, station: z, pole }): IBarRow => {
-    const at = { x: -across, z: z + pole * (bus.door.leaf + beyondDoor) };
+  return bus.doorways.map(({ id: door, station: z, pole }): IAutoMovieModelDeclaration.IBind<IBarRow, never> => {
+    const at = { x: scaled<never>(-1, across), z: sum<never>(z, scaled<never>(pole, sum<never>(bus.door.leaf, beyondDoor))) };
     return {
       id: `${door}GrabRail-pole`,
-      radius: 0.5 * diameter,
+      radius: scaled<never>(0.5, diameter),
       from: { part: "deck", align: { y: "max" }, offset: at },
       to: { part: "roof", align: { y: "min" }, offset: at },
       ...bus.poles,

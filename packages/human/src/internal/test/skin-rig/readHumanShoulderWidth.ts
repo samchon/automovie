@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
@@ -37,7 +37,7 @@ export function readHumanShoulderWidth(input: {
     return prepareHumanSkinContours({ positions, indices });
   })();
   const mix = (a: IAutoMovieVector3, b: IAutoMovieVector3, share: number): IAutoMovieVector3 =>
-    V.add(a, V.scale(V.subtract(b, a), share));
+    AutoMovieGeometryVector3.add(a, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(b, a), share));
   const neckBack: IAutoMovieVector3 = input.neckBack ?? (() => {
     const hips: AutoMovieVector3Tuple = input.joints.hips!;
     const median: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] =
@@ -52,13 +52,13 @@ export function readHumanShoulderWidth(input: {
   const over: number = Math.max(...cut({ x: side, y: neckBack.y, z: forward }, LEFT).flatMap(({ points, chords }) => chords
     .map(([a, b]) => [points[a]!, points[b]!] as const).filter(([a, b]) => (a.z < forward) !== (b.z < forward))
     .map(([a, b]) => mix(a, b, (forward - a.z) / (b.z - a.z)).y)));
-  const down: IAutoMovieVector3 = V.subtract({ x: 0, y: over, z: forward }, neckBack);
-  const front: IAutoMovieVector3 = V.normalize(down);
-  const reach: number = V.length(down);
-  const up: IAutoMovieVector3 = V.cross(front, LEFT);
+  const down: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract({ x: 0, y: over, z: forward }, neckBack);
+  const front: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(down);
+  const reach: number = AutoMovieGeometryVector3.length(down);
+  const up: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(front, LEFT);
   const skin: IAutoMovieVector3[] = cut(neckBack, up).flatMap(({ points }) => points)
     .filter((point) => {
-      const along: number = V.dot(V.subtract(point, neckBack), front);
+      const along: number = AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(point, neckBack), front);
       return Math.abs(point.x) < side && along >= 0 && along < reach;
     });
   const points: IAutoMovieVector3[] = [neckBack, { x: side, y: over, z: forward }, { x: -side, y: over, z: forward }, ...skin];

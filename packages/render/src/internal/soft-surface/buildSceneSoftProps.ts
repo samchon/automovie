@@ -19,7 +19,6 @@ import type { IMountedSoftProp } from "./IMountedSoftProp";
 import type { IPreparedSoftProp } from "./IPreparedSoftProp";
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
 import { buildSoftBodyObject } from "./buildSoftBodyObject";
-import { findSoftPropCordFault } from "./findSoftPropCordFault";
 import { softPropCordSurface } from "./softPropCordSurface";
 
 /**
@@ -59,6 +58,7 @@ export function buildSceneSoftProps(
           });
           continue;
         }
+        let fault: string | null = null;
         const cord: ISoftPropCordSurface | null =
           frame.shape?.type === "line"
             ? softPropCordSurface(
@@ -66,14 +66,22 @@ export function buildSceneSoftProps(
                 frame.shape,
                 mounted.get(frame.subject)?.topology,
                 view,
+                (reason) => { fault = reason; },
               )
             : null;
-        incoming.set(frame.subject, { frame, cord });
+        incoming.set(frame.subject, { frame, cord, fault });
       }
 
-      for (const [subject, { frame, cord }] of incoming) {
+      for (const [subject, { frame, cord, fault }] of incoming) {
         const drawable: Pick<IAutoMovieRenderSoftPropFrame, "surface" | "status"> = {
-          surface: cord?.surface ?? frame.surface,
+          // Refused particles must not become a fallback triangle mesh.
+          // Preserve the subject's identity and status while it is hidden.
+          surface: fault === null ? cord?.surface ?? frame.surface : {
+            domain: frame.surface.domain,
+            step: frame.surface.step,
+            bounds: null,
+            mesh: { positions: [], normals: null, uvs: null, indices: null, skin: null },
+          },
           status: frame.status,
         };
         let entry: IMountedSoftProp | undefined = mounted.get(subject);
@@ -93,9 +101,6 @@ export function buildSceneSoftProps(
         } else entry.projection.update(drawable);
 
         clearDrawFaults(entry.projection.object, "cord-undrawn");
-        const fault: string | null = frame.shape?.type === "line"
-          ? findSoftPropCordFault(frame.surface, frame.shape.radius, frame.shape.twist)
-          : null;
         if (fault !== null)
           setDrawFault(entry.projection.object, { code: "cord-undrawn", message: fault });
 

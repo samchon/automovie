@@ -37,11 +37,11 @@ export async function readProductionSdkIdentity(
     hash,
   );
   const checkouts: Map<string, string[]> = new Map();
-  const unversioned: string[] = [];
-  for (const { folder } of packages) {
+  const unversioned = new Map<string, IResolvedSdkPackage["signature"][2]>();
+  for (const { folder, signature } of packages) {
     if (folder.split(path.sep).includes("node_modules")) continue;
     const checkout: string | null = findCheckout(folder);
-    if (checkout === null) unversioned.push(folder);
+    if (checkout === null) unversioned.set(folder, signature[2]);
     else {
       const folders: string[] = checkouts.get(checkout) ?? [];
       folders.push(
@@ -58,7 +58,7 @@ export async function readProductionSdkIdentity(
       ]),
       await Promise.all(
         packages.map(({ folder, runtimeEntries, signature }) =>
-          unversioned.includes(folder)
+          unversioned.has(folder)
             ? Promise.resolve([])
             : readRuntimeArtifacts(folder, runtimeEntries(), signature[2], hash),
         ),
@@ -69,7 +69,13 @@ export async function readProductionSdkIdentity(
         ),
       ),
       await Promise.all(
-        unversioned.map((folder: string) => hashPackageFiles(folder, "", hash)),
+        [...unversioned].map(([folder, entries]) => {
+          // Include the same entry bytes in both parts of this identity.
+          const known = new Map(entries);
+          return hashPackageFiles(folder, "", async (file) =>
+            known.get(path.relative(folder, file).split(path.sep).join("/")) ?? hash(file),
+          );
+        }),
       ),
     ]),
   );
@@ -211,7 +217,7 @@ function git(checkout: string, args: readonly string[]): Promise<string> {
         maxBuffer: Number.POSITIVE_INFINITY,
         windowsHide: true,
       },
-      (error, stdout): void => {
+      (error: Error | null, stdout: string): void => {
         if (error !== null) reject(error);
         else resolve(stdout);
       },

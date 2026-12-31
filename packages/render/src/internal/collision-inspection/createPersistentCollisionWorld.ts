@@ -23,6 +23,7 @@ import { listProxyCoverage } from "./listProxyCoverage";
 import { pairCollisionProxies } from "./pairCollisionProxies";
 import { placeCollectedProxy } from "./placeCollectedProxy";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
+import { queueCollisionPairs } from "./queueCollisionPairs";
 import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
 import { syncCollisionBatch } from "./syncCollisionBatch";
 import { walkCollisionScene } from "./walkCollisionScene";
@@ -174,6 +175,7 @@ export function createPersistentCollisionWorld(
 
   const pairCache: Map<string, IPersistentBroadphasePair> = new Map();
   const dirtyPairs: Set<IPersistentBroadphasePair> = new Set();
+  const fresh: IPersistentBroadphasePair[] = [];
   const dirtyProxies: number[] = [];
 
   for (let i: number = 0; i < proxies.length; ++i) {
@@ -182,10 +184,11 @@ export function createPersistentCollisionWorld(
     if (!p.bounded) continue;
     // The tree holds only the proxies before this one, so each pair is visited once.
     tree.visit(p.bounds, (other: number): void =>
-      pairCollisionProxies({ pairCache, dirtyPairs }, p, proxies[other]!),
+      pairCollisionProxies(pairCache, fresh, p, proxies[other]!),
     );
     tree.put(i, p.bounds);
   }
+  queueCollisionPairs(dirtyPairs, fresh);
 
   const internalGroups: IAutoMovieSceneCollision.IGroup[] = [
     ...internalGroupMap.values(),
@@ -217,5 +220,7 @@ export function createPersistentCollisionWorld(
     pairCache,
     dirtyProxies,
     dirtyPairs,
+    reported: new Set(),
+    windows: new Map(),
   };
 }

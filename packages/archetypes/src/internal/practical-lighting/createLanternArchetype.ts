@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelShapeStrut,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
+import type { AutoMovieArchetypeLantern } from "../models/props/equipment/AutoMovieArchetypeLantern";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
@@ -15,7 +15,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
-import { LIGHT_BANDS } from "./LIGHT_BANDS";
+import { LANTERN_BANDS } from "../production-gear/LANTERN_BANDS";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { LIGHT_UNITS } from "./LIGHT_UNITS";
 import { shadeWall } from "./shadeWall";
@@ -177,7 +177,7 @@ export function createLanternArchetype(
       choices: {
         size: specimenChoice<Dimension>(
           params.size,
-          LIGHT_BANDS.lantern,
+          LANTERN_BANDS,
           LIGHT_UNITS,
         ),
         parts: foreignSizes(LIGHT_UNITS, [

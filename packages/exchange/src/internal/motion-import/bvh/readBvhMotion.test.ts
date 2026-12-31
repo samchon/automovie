@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 
 import type {
@@ -11,6 +11,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieIngestJoints } from "../../../motion/AutoMovieIngestJoints";
 import { AutoMovieIngestMotion } from "../../../motion/AutoMovieIngestMotion";
+import type { IAutoMovieJointRig } from "../../../motion/IAutoMovieJointRig";
 import { createMotionFixture } from "../../test/ingest/createMotionFixture";
 import { encodeMotionFixture } from "../../test/ingest/encodeMotionFixture";
 
@@ -106,11 +107,11 @@ describe("readBvhMotion", (): void => {
         .replace("HIERARCHY", "Hierarchy").replace("End Site", "end site").replace("Frame Time:", "FRAME TIME:"),
     );
     function about(x: number, z: number, degrees: number): IAutoMovieQuaternion {
-      return Quaternion.prepareAxisAngle({ x, y: 0, z })(degrees);
+      return AutoMovieGeometryQuaternion.prepareAxisAngle({ x, y: 0, z })(degrees);
     }
     // Zrotation and xrotation are intrinsic, so later factors multiply on the right.
-    const wanted: IAutoMovieQuaternion = Quaternion.multiply(
-      Quaternion.multiply(about(0, 1, 30), about(1, 0, 40)), about(0, 1, -30),
+    const wanted: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.multiply(about(0, 1, 30), about(1, 0, 40)), about(0, 1, -30),
     );
     const [x, y, z, w]: number[] = track(source, "rotation").values;
     for (const [actual, value] of [[x, wanted.x], [y, wanted.y], [z, wanted.z], [w, wanted.w]])
@@ -127,7 +128,7 @@ describe("readBvhMotion", (): void => {
 
   test("turns offsets, positions and rotation axes by the declared basis", (): void => {
     // Z up to Y up: file (x, y, z) is world (x, z, -y).
-    const basis: IAutoMovieQuaternion = Quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
+    const basis: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
     const source: IAutoMovieMotionImport = read(single("Zposition Zrotation", ["5 90", "5 90"]), { basis });
     const at: number[] = track(source, "translation").values;
     for (const [i, value] of [1, 5, -2].entries()) assert.ok(nclose(at[i]!, value, 1e-12));
@@ -230,14 +231,25 @@ Frames: 1
 Frame Time: 0.1
 0 0 0`);
     assert.deepEqual(declared, { pairs: [], channels: [], gaze: null });
-    assert.deepEqual(AutoMovieIngestJoints.propose(nodes, AutoMovieIngestJoints.humanoid), [{ node: "node_0", joint: "hips" }]);
+    const callerRig: IAutoMovieJointRig<"hips" | "spine"> = {
+      parents: { hips: null, spine: "hips" },
+      main: new Set<"hips" | "spine">(["hips", "spine"]),
+      namings: [
+        {
+          name: "caller",
+          jointOf: (name: string): "hips" | "spine" | undefined =>
+            name === "Hips" ? "hips" : name === "Spine" ? "spine" : undefined,
+        },
+      ],
+    };
+    assert.deepEqual(AutoMovieIngestJoints.propose(nodes, callerRig), [{ node: "node_0", joint: "hips" }]);
   });
 
   test("tells what it cannot use and reads the rest", (): void => {
     const good: string = single("Xrotation", ["1", "2"]);
     const cases: readonly [name: string, text: string, findings: RegExp[], times: number[] | null][] = [
       ["no clock", single("Xrotation", ["1", "2"], "0 0 0", "0"), [/^Frame Time: 0 gives no clock\. The file gives its joints without a clip\.$/u], null],
-      ["overflowing clock", single("Xrotation", ["1", "2", "3"], "0 0 0", "1e308"), [/^Frame Time: 1e\+308 seconds for each row exceed any clock\. The file gives its joints without a clip\.$/u], null],
+      ["overflowing clock", single("Xrotation", ["1", "2", "3"], "0 0 0", "1e308"), [/^Frame Time: 1e\+308 seconds for row 2 exceed any clock\. Only the whole rows before it were read\.$/u], [0, 1e308]],
       ["only an unknown channel", single("Xshear", ["1"]), [/^Hips\.CHANNELS\[0\]: .*"Xshear"/u, /^MOTION: No whole row/u], null],
       ["a value too many", single("Xrotation", ["1 2"]), [/^MOTION: More data/u], [0]],
       ["a missing row", good.replace("\n2\n", "\n"), [/^character \d+: The file ends here/u], [0]],
@@ -267,7 +279,7 @@ Frame Time: 0.1
   });
 
   test("tells once that a scale is skewed by the basis", (): void => {
-    const basis: IAutoMovieQuaternion = Quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
+    const basis: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
     const source: IAutoMovieMotionImport = read(single("Yscale", ["1", "2", "2"]), { basis });
     // 2 cos^2 + sin^2 along Y and 2 sin^2 + cos^2 along Z.
     for (const [place, value] of [1, 1, 1, 1, 1.75, 1.25, 1, 1.75, 1.25].entries())
@@ -284,11 +296,29 @@ Frame Time: 0.1
     assert.deepEqual(reading.findings.map(({ path }): string => path), ["text"]);
   });
 
-  test("refuses a missing unit, a passed limit and a hierarchy it cannot read", (): void => {
+  test("retains complete rows and nodes on exceeded maxValues and refuses missing units or unreadable hierarchies", (): void => {
     const good: string = single("Xrotation", ["1", "2"]);
-    for (const metersPerUnit of [0, -1])
+    // maxValues=5 fits 1 complete Xrotation row (1 time + 4 quaternion values) and stops before row 2.
+    const oneRow: IAutoMovieMotionImport = read(good, { maxValues: 5 });
+    assert.equal(oneRow.nodes.length, 1);
+    assert.equal(oneRow.takes.length, 1);
+    assert.deepEqual(oneRow.takes[0]!.tracks[0]!.times, [0]);
+    assert.equal(oneRow.reading.findings.length, 1);
+    assert.match(oneRow.reading.findings[0]!.reason, /exceed maxValues \(5\)/u);
+    // maxValues=4 fits 0 rows, retains decoded nodes alone, and reports the limit.
+    const zeroRows: IAutoMovieMotionImport = read(good, { maxValues: 4 });
+    assert.equal(zeroRows.nodes.length, 1);
+    assert.deepEqual(zeroRows.takes, []);
+    assert.ok(zeroRows.reading.findings.some(({ reason }) => /exceed maxValues \(4\)/u.test(reason)));
+    for (const metersPerUnit of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
       assert.throws((): unknown => read(good, { metersPerUnit }), /metersPerUnit must be positive/u);
-    assert.throws((): unknown => read(good, { maxValues: 4 }), /exceed maxValues/u);
+    // Reject scaled point overflow before basis rotation so opposite infinities cannot cancel into NaN.
+    const rotateZ90: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+    assert.throws(
+      (): unknown => read(single("Xposition", ["0"], "1e308 1e308 0"), { metersPerUnit: 10, basis: rotateZ90 }),
+      /exceeds the metre range/u,
+    );
+    assert.throws((): unknown => read(good, { maxValues: 0 }), /BVH maxValues/u);
     assert.throws((): unknown => read(good.replace("OFFSET", "ORIGIN")), /BVH needs OFFSET here/u);
     for (const count of ["1000000000", "-1", "1.5"])
       assert.throws((): unknown => read(good.replace("CHANNELS 1", `CHANNELS ${count}`)), /Hips\.CHANNELS: The file does not hold/u);

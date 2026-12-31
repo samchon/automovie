@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -22,11 +21,13 @@ import { lagBehind } from "./lagBehind";
 type State = Float64Array;
 
 /**
- * Radians that a whole body turns at most in one step. The rate at which a box tips over its edge
- * changes with its angle, and the mean of both ends then misses a quarter turn by `TURN² / 6`,
- * which is a sixth of a millimetre on a box of half a metre.
+ * Default maximum radians a whole body turns in one step when no caller budget is supplied.
+ * Over a quarter turn, RK2 error is bounded by `turn^2 / 6` radians (and `reach * turn^2 / 6` m).
  */
 const TURN: number = 1 / 16;
+
+/** Upper bound on step turn (radians) keeping RK2 quaternion integration stable for coarse budgets. */
+const MAX_TURN: number = 0.5;
 
 /**
  * Walk a stretch in which the same relations roll a body. A heading needs the direction
@@ -49,6 +50,8 @@ export function walkRolling({
   ready,
   mustSplit,
   isEntrySmooth,
+  turnBudget,
+  smooth,
 }: {
   readonly rig: IAutoMovieResolvedRig;
   readonly look: (
@@ -62,24 +65,20 @@ export function walkRolling({
   readonly ready: boolean;
   readonly mustSplit?: ReadonlySet<number>;
   readonly isEntrySmooth?: (second: number) => boolean;
-}): IWalked | string {
+  readonly turnBudget?: ITurnBudget;
+  readonly smooth?: ISmoothTolerance;
+}): IWalked | IWalkUndecided | string {
   const { degrees, radians, shortestDegrees } = AutoMovieGeometryMath;
   const steps: readonly IStep[] = cuts
     .slice(1)
     .flatMap((end: number, cut: number): readonly IStep[] => {
       const start: number = cuts[cut]!;
-      const count: number = Math.max(
-        2,
-        // Root spin alone does not bound the acceleration of a driven joint.
-        Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP),
-      );
-      const at = (index: number): number =>
-        index === count ? end : start + ((end - start) * index) / count;
-      return Array.from({ length: count }, (_, index: number): IStep => ({
-        from: at(index),
-        to: at(index + 1),
-        ends: index === count - 1,
-      }));
+      // Three knots determine the end slopes. Never manufacture a duplicate
+      // when the clock has no interior value.
+      const mid = start + (end - start) / 2;
+      return start < mid && mid < end
+        ? [{ from: start, to: mid, ends: false }, { from: mid, to: end, ends: true }]
+        : [{ from: start, to: end, ends: true }];
     });
   const wrap = (angle: number): number =>
     radians(shortestDegrees(degrees(angle)));
@@ -128,7 +127,11 @@ export function walkRolling({
     const wanted: number | undefined =
       speed > slow ? way : ready ? nextWay(heading, 0)?.way : undefined;
     if (wanted === undefined) continue;
-    for (let round: number = 0; round < SETTLES; ++round) {
+    // Past the settling rounds, a turn above the tolerance is read again only while each
+    // round halves it. A range that holds the wheel is a miss, not an open search.
+    let left: number = Infinity;
+    let held: boolean = false;
+    for (let round: number = 0; ; ++round) {
       const { angle, change }: IRollHeading = here.headings[heading]!;
       const turn: number = align(wanted - angle);
       const own = here.values;
@@ -138,11 +141,24 @@ export function walkRolling({
         const { least, most } = rig.coordinates[axis]!;
         return value >= least && value <= most;
       })) break;
+      if (round >= SETTLES) {
+        const limit: number = turnBudget?.angle ?? 0;
+        if (limit <= 0 || held || Math.abs(turn) <= limit) break;
+        if (Math.abs(turn) > left / 2)
+          return {
+            undecided: `The heading at ${cuts[0]} s does not settle. The turn still to make exceeds its budget (${Math.abs(turn)} > ${limit} rad).`,
+            second: cuts[0]!,
+            end: cuts[0]!,
+            residual: Math.abs(turn),
+            limit,
+          };
+      }
+      left = Math.abs(turn);
       state = state.slice();
       change!.forEach((rate: number, index: number): void => {
         state[ROLL_COORDINATES + index]! += rate * turn;
       });
-      bound(here);
+      held = bound(here);
       const again: IRollLook | string = look(cuts[0]!, "right", state);
       if (typeof again === "string") return again;
       here = again;
@@ -154,9 +170,54 @@ export function walkRolling({
     );
   }
 
+  const duration: number = cuts.at(-1)! - cuts[0]!;
+  let maxReach: number = here.reach;
+  const radBudgetFor = (reach: number): number => {
+    if (turnBudget === undefined) return 0;
+    const extent: number =
+      reach > 0
+        ? reach
+        : turnBudget.characteristicExtent !== undefined && turnBudget.characteristicExtent > 0
+          ? turnBudget.characteristicExtent
+          : 0;
+    return extent > 0
+      ? Math.min(turnBudget.angle, turnBudget.distance / extent)
+      : turnBudget.angle;
+  };
+  const turnLimitFor = (currentSpin: number, reach: number): number => {
+    if (turnBudget === undefined) return TURN;
+    const budget: number = radBudgetFor(reach);
+    if (budget <= 0) return 0;
+    // A step that turns by `a` errs by `a^3 / 6`. At this limit that is the share of the budget
+    // which its time has of the whole walk, times pi / 4. So all steps together stay within the
+    // budget, however the turn is spread over the time.
+    const wholeTurn: number = Math.max(Math.PI / 2, currentSpin * duration);
+    return Math.min(
+      MAX_TURN,
+      Math.sqrt((3 * budget * (Math.PI / 2)) / wholeTurn),
+    );
+  };
   const stretches: IRollView[][] = [[view(cuts[0]!, here)]];
   /** How fast the way of each lead turned in the last step. */
   let bends: readonly number[] = here.headings.map((): number => 0);
+  // The midpoint departure of a quadratic from its chord is h * |dv| / 8.
+  // Reserve half the budget for the later fit. Use the observed rate change
+  // to refine the walk even when the root itself never spins.
+  const changing = (a: State, b: State, span: number, reach: number): IExcess | null => {
+    if (!turnBudget) return null;
+    const distance = 4 * turnBudget.distance;
+    const angle = 4 * degrees(radBudgetFor(reach));
+    for (let i = 0; i < a.length; ++i) {
+      if (i >= 3 && i < ROLL_COORDINATES) continue;
+      const linear = i < 3 || rig.coordinates[i - ROLL_COORDINATES]!.unit === "m";
+      const limit = linear ? distance : angle;
+      const residual = Math.abs(a[i]! - b[i]!) * span;
+      if (limit > 0 && residual > limit)
+        return { residual, limit, unit: linear ? "m" : "deg", quantity: "rate change times the step" };
+    }
+    return null;
+  };
+  let stepSize = Infinity;
   for (const [index, { from, to, ends }] of steps.entries())
     for (let second: number = from; second < to; ) {
       const before: IRollLook = here;
@@ -200,156 +261,390 @@ export function walkRolling({
 
       const still: Float64Array = before.move(headings.map((): number => 0));
       const spin: number = 2 * lengthOf(still.subarray(3, 7));
-      const parts: number = Math.max(
-        1,
-        Math.ceil(((to - second) * spin) / TURN),
-      );
-      const rawEnd: number = parts === 1 ? to : second + (to - second) / parts;
-      const end: number = rawEnd > second && rawEnd <= to ? rawEnd : to;
-      const length: number = end - second;
+      const initialLimit: number = turnLimitFor(spin, before.reach);
+      const rawEnd = Math.min(to, second + stepSize,
+        initialLimit > 0 && spin > 0 ? second + initialLimit / spin : to);
+      let end: number = rawEnd > second && rawEnd <= to ? rawEnd : to;
+      let length: number = end - second;
+      let stepSpin: number = spin;
+      let precomputedReached: IRollLook | null = null;
       if (headings.length === 0) {
         // The weighted times have first and second moments 1/2 and 1/3.
         // Thus a wheel on a straight cubic rolls the exact distance in each step.
-        const at = second + (2 * length) / 3;
-        const inside = second < at && at < end;
         const first = spinOf(state, still);
-        const near = advance(
-          state,
-          first,
-          still,
-          inside ? (2 * length) / 3 : length,
-        );
-        const there = look(inside ? at : end, "left", near);
-        if (typeof there === "string") return there;
-        const last = there.move([]);
-        const later = spinOf(near, last);
-        // Adjacent representable seconds admit only the two ends.
-        const weight = inside ? 3 / 4 : 1 / 2;
-        state = advance(
-          state,
-          AutoMovieGeometryVector3.add(
-            AutoMovieGeometryVector3.scale(first, 1 - weight),
-            AutoMovieGeometryVector3.scale(later, weight),
-          ),
-          still.map((rate, slot) => (1 - weight) * rate + weight * last[slot]!),
-          length,
-        );
-      } else {
-        const guess: Float64Array = before.move(
-          headings.map(
-            (_, heading: number): number =>
-              turnOver(heading, null, length)[0] / length,
-          ),
-        );
-        const near: State = advance(state, spinOf(state, guess), guess, length);
-        const there: IRollLook | string = look(end, "left", near);
-        if (typeof there === "string") return there;
-        const turned = headings.map((_, heading: number) =>
-          turnOver(heading, there.headings[heading]!, length),
-        );
-        if (missing !== null) return missing;
-        const turns: readonly number[] = turned.map(
-          ([turn]): number => turn / length,
-        );
-        bends = turned.map(([, bend]): number => bend / length);
-        const [first, last]: readonly [Float64Array, Float64Array] = [
-          before.move(turns),
-          there.move(turns),
-        ];
-        state = advance(
-          state,
-          AutoMovieGeometryVector3.scale(
+        for (;;) {
+          const at = second + (2 * length) / 3;
+          const inside = second < at && at < end;
+          const near = advance(
+            state,
+            first,
+            still,
+            inside ? (2 * length) / 3 : length,
+          );
+          const there = look(inside ? at : end, "left", near);
+          if (typeof there === "string") return there;
+          if (there.reach > maxReach) maxReach = there.reach;
+          const last = there.move([]);
+          const later = spinOf(near, last);
+          const laterSpin: number = AutoMovieGeometryVector3.length(later);
+          stepSpin = Math.max(spin, laterSpin);
+          if (turnBudget !== undefined || stepSpin > 0) {
+            const limit: number = turnLimitFor(
+              stepSpin,
+              Math.max(before.reach, there.reach),
+            );
+            const deltaSpin: number = AutoMovieGeometryVector3.length(
+              AutoMovieGeometryVector3.subtract(later, first),
+            );
+            const half: number = second + length / 2;
+            const exceeds = limit > 0 && (turnExcess(stepSpin, deltaSpin, length, limit) ??
+              changing(still, last, length / (inside ? 2 / 3 : 1), maxReach));
+            if (exceeds) {
+              if (half > second && half < end) {
+                // With rising speed, take the measured angular step instead
+                // of repeating a half-sized trial at every subsequent knot.
+                end = stepSpin * length > limit * 1.05
+                  ? Math.max(half, second + limit / stepSpin)
+                  : half;
+                if (end - second >= length) end = half;
+                length = end - second;
+                continue;
+              }
+              return unresolved(second, end, exceeds);
+            }
+          }
+          // Adjacent representable seconds admit only the two ends.
+          const weight = inside ? 3 / 4 : 1 / 2;
+          const nextState: State = advance(
+            state,
             AutoMovieGeometryVector3.add(
-              spinOf(state, first),
-              spinOf(near, last),
+              AutoMovieGeometryVector3.scale(first, 1 - weight),
+              AutoMovieGeometryVector3.scale(later, weight),
             ),
-            1 / 2,
-          ),
-          first.map(
-            (rate: number, slot: number): number => (rate + last[slot]!) / 2,
-          ),
-          length,
-        );
-        bound(there);
+            still.map((rate, slot) => (1 - weight) * rate + weight * last[slot]!),
+            length,
+          );
+          const isCutHere: boolean = ends && end === to;
+          const reachedHere: IRollLook | string = look(
+            end,
+            isCutHere ? "left" : "right",
+            nextState,
+          );
+          if (typeof reachedHere === "string") return reachedHere;
+          if (reachedHere.reach > maxReach) maxReach = reachedHere.reach;
+          // Check endpoint rates as well so a symmetric velocity peak where v(0) == v(2/3)
+          // still refines before slopeRows fits the cubic across the step.
+          if (inside && (turnBudget !== undefined || stepSpin > 0)) {
+            const endMove: Float64Array = reachedHere.move([]);
+            const endSpinVec = spinOf(nextState, endMove);
+            const endSpin: number = AutoMovieGeometryVector3.length(endSpinVec);
+            if (endSpin > stepSpin) stepSpin = endSpin;
+            const limit: number = turnLimitFor(
+              stepSpin,
+              Math.max(before.reach, there.reach, reachedHere.reach),
+            );
+            const endDeltaSpin: number = Math.max(
+              AutoMovieGeometryVector3.length(
+                AutoMovieGeometryVector3.subtract(endSpinVec, first),
+              ),
+              AutoMovieGeometryVector3.length(
+                AutoMovieGeometryVector3.subtract(endSpinVec, later),
+              ),
+            );
+            const half: number = second + length / 2;
+            const endExceeds = limit > 0 && (turnExcess(stepSpin, endDeltaSpin, length, limit) ??
+              changing(last, endMove, 3 * length, maxReach) ??
+              changing(still, endMove, length, maxReach));
+            if (endExceeds) {
+              if (half > second && half < end) {
+                end = stepSpin * length > limit * 1.05
+                  ? Math.max(half, second + limit / stepSpin)
+                  : half;
+                if (end - second >= length) end = half;
+                length = end - second;
+                continue;
+              }
+              return unresolved(second, end, endExceeds);
+            }
+          }
+          state = nextState;
+          precomputedReached = reachedHere;
+          break;
+        }
+      } else {
+        for (;;) {
+          const guess: Float64Array = before.move(
+            headings.map(
+              (_, heading: number): number =>
+                turnOver(heading, null, length)[0] / length,
+            ),
+          );
+          const near: State = advance(state, spinOf(state, guess), guess, length);
+          const there: IRollLook | string = look(end, "left", near);
+          if (typeof there === "string") return there;
+          if (there.reach > maxReach) maxReach = there.reach;
+          const turned = headings.map((_, heading: number) =>
+            turnOver(heading, there.headings[heading]!, length),
+          );
+          if (missing !== null) return missing;
+          const turns: readonly number[] = turned.map(
+            ([turn]): number => turn / length,
+          );
+          const [first, last]: readonly [Float64Array, Float64Array] = [
+            before.move(turns),
+            there.move(turns),
+          ];
+          const firstSpin = spinOf(state, first);
+          const lastSpin = spinOf(near, last);
+          stepSpin = Math.max(
+            AutoMovieGeometryVector3.length(firstSpin),
+            AutoMovieGeometryVector3.length(lastSpin),
+          );
+          if (turnBudget !== undefined || stepSpin > 0) {
+            const limit: number = turnLimitFor(
+              stepSpin,
+              Math.max(before.reach, there.reach),
+            );
+            const deltaSpin: number = AutoMovieGeometryVector3.length(
+              AutoMovieGeometryVector3.subtract(lastSpin, firstSpin),
+            );
+            const half: number = second + length / 2;
+            let exceeds = limit > 0 ? turnExcess(stepSpin, deltaSpin, length, limit) ??
+              changing(first, last, length, maxReach) : null;
+            for (let i = 0; !exceeds && limit > 0 && i < headings.length; ++i) {
+              const { trail, speed } = headings[i]!;
+              const later = there.headings[i]!.speed;
+              if (trail > 0) {
+                const travel = Math.max(speed, later) * length;
+                if (travel > trail * limit)
+                  exceeds = { residual: travel, limit: trail * limit, unit: "m", quantity: "travel behind the lead" };
+              } else if (speed > slow && later > slow) {
+                const bend = Math.abs(align(turned[i]![1]));
+                if (bend > limit)
+                  exceeds = { residual: bend, limit, unit: "rad", quantity: "change of heading" };
+              }
+            }
+            if (exceeds) {
+              if (half > second && half < end) {
+                end = half;
+                length = end - second;
+                continue;
+              }
+              return unresolved(second, end, exceeds);
+            }
+          }
+          bends = turned.map(([, bend]): number => bend / length);
+          state = advance(
+            state,
+            AutoMovieGeometryVector3.scale(
+              AutoMovieGeometryVector3.add(firstSpin, lastSpin),
+              1 / 2,
+            ),
+            first.map(
+              (rate: number, slot: number): number => (rate + last[slot]!) / 2,
+            ),
+            length,
+          );
+          bound(there);
+          break;
+        }
       }
-
+      stepSize = end === to ? Infinity : 2 * length;
       second = end;
       const isCut: boolean = ends && end === to;
-      const reached: IRollLook | string = look(
-        end,
-        isCut ? "left" : "right",
-        state,
-      );
+      const reached: IRollLook | string =
+        precomputedReached ??
+        look(
+          end,
+          isCut ? "left" : "right",
+          state,
+        );
       if (typeof reached === "string") return reached;
+      if (reached.reach > maxReach) maxReach = reached.reach;
       stretches.at(-1)!.push(view(end, reached));
       here = reached;
       if (isCut && index + 1 < steps.length) {
         const behind: IRollLook | string = look(end, "right", state);
         if (typeof behind === "string") return behind;
-        const smooth: boolean =
+        if (behind.reach > maxReach) maxReach = behind.reach;
+        const isSmooth: boolean =
           mustSplit !== undefined &&
           !mustSplit.has(end) &&
           (isEntrySmooth?.(end) ?? false) &&
-          isSmoothAcross(reached, behind);
-        if (!smooth) stretches.push([view(end, behind)]);
+          isSmoothAcross(rig, reached, behind, wrap, smooth);
+        if (!isSmooth) stretches.push([view(end, behind)]);
         here = behind;
       }
     }
-  return { stretches, state, set, reach: here.reach };
+  return { stretches, state, set, reach: maxReach };
 
-  /** Keep a coordinate that steers within its range. */
-  function bound({ headings, values }: IRollLook): void {
+  /** Keep a coordinate that steers within its range, and tell whether a range held one. */
+  function bound({ headings, values }: IRollLook): boolean {
+    let held: boolean = false;
     for (const { coordinate } of headings) {
       if (coordinate < 0) continue;
       const { least, most } = rig.coordinates[coordinate]!;
       const own: number = values[coordinate]!;
-      state[ROLL_COORDINATES + coordinate] = Math.min(
-        Math.max(state[ROLL_COORDINATES + coordinate]!, least - own),
-        most - own,
-      );
+      const asked: number = state[ROLL_COORDINATES + coordinate]!;
+      const kept: number = Math.min(Math.max(asked, least - own), most - own);
+      if (kept !== asked) held = true;
+      state[ROLL_COORDINATES + coordinate] = kept;
     }
+    return held;
   }
 }
 
-/** Readings after which a direction that is set at once has settled. A leaning axis turns it by a little more or less than it asks. */
+/** Preserve the actual quantity and threshold that required subdivision. */
+interface IExcess {
+  readonly residual: number;
+  readonly limit: number;
+  readonly unit: "rad" | "deg" | "m";
+  readonly quantity: string;
+}
+
+function turnExcess(spin: number, change: number, span: number, limit: number): IExcess | null {
+  if (spin * span > limit * 1.05)
+    return { residual: spin * span, limit: limit * 1.05, unit: "rad", quantity: "turn" };
+  if (change * span > limit * 0.5)
+    return { residual: change * span, limit: limit * 0.5, unit: "rad", quantity: "spin change times the step" };
+  return null;
+}
+
+function unresolved(second: number, end: number, { residual, limit, unit, quantity }: IExcess): IWalkUndecided {
+  return {
+    undecided: `Rolling step [${second}, ${end}] cannot be split at binary64 clock precision. The ${quantity} exceeds its budget (${residual} > ${limit} ${unit}).`,
+    second, end, residual, limit,
+  };
+}
+
+/** Returned when binary64 clock precision prevents meeting the requested rolling step budget. */
+interface IWalkUndecided {
+  readonly undecided: string;
+  readonly second: number;
+  readonly end: number;
+  readonly residual: number;
+  readonly limit: number;
+}
+
+/** Readings in which a direction that is set at once settles. A leaning axis turns it by a little more or less than it asks. */
 const SETTLES: number = 4;
 
-/** Whether rolling root, headings, and rates stay C1-continuous across an interior knot. */
-function isSmoothAcross(left: IRollLook, right: IRollLook): boolean {
+/** Caller-derived rotation (rad) and rim displacement (m) budget for rolling step sizing. */
+interface ITurnBudget {
+  /** Maximum composed rotation error, radians. */
+  readonly angle: number;
+
+  /** Maximum composed rim/local-extent displacement error, metres. */
+  readonly distance: number;
+
+  /**
+   * Positive owner characteristic extent (metres) used only when a contact reports zero reach.
+   * When omitted and reach is zero, step sizing uses `angle` alone rather than an arbitrary scale.
+   */
+  readonly characteristicExtent?: number;
+}
+
+/** Unit-separated C1 rounding guards across an interior rolling knot. */
+interface ISmoothTolerance {
+  /** Position and trail rounding guard, metres. */
+  readonly distance: number;
+
+  /** Quaternion and heading angle rounding guard, radians. */
+  readonly angle: number;
+
+  /** Linear velocity and prismatic coordinate rate rounding guard, metres per second. */
+  readonly speed: number;
+
+  /** Quaternion rate rounding guard, radians per second. */
+  readonly spin: number;
+
+  /** Revolute coordinate rate rounding guard, degrees per second. */
+  readonly coordinateDeg: number;
+}
+
+const DEFAULT_SMOOTH: ISmoothTolerance = {
+  distance: 1e-9,
+  angle: 1e-9,
+  speed: 1e-9,
+  spin: 1e-9,
+  coordinateDeg: 1e-9,
+};
+
+const near = (a: number, b: number, absTol: number, relTol: number): boolean =>
+  Math.abs(a - b) <= absTol + relTol * Math.max(Math.abs(a), Math.abs(b));
+
+/**
+ * Whether rolling root, joint values, headings, and rates stay C1-continuous across an
+ * interior knot within floating-point rounding. Any real value, heading, Jacobian, or rate
+ * discontinuity returns false so stretches stay split and writeRolled preserves both sides.
+ */
+function isSmoothAcross(
+  rig: IAutoMovieResolvedRig,
+  left: IRollLook,
+  right: IRollLook,
+  wrap: (angle: number) => number,
+  tolerance: ISmoothTolerance = DEFAULT_SMOOTH,
+): boolean {
   const { position: lp, rotation: lr } = left.root;
   const { position: rp, rotation: rr } = right.root;
   if (
-    Math.abs(lp.x - rp.x) > 1e-9 ||
-    Math.abs(lp.y - rp.y) > 1e-9 ||
-    Math.abs(lp.z - rp.z) > 1e-9
+    !near(lp.x, rp.x, tolerance.distance, 1e-12) ||
+    !near(lp.y, rp.y, tolerance.distance, 1e-12) ||
+    !near(lp.z, rp.z, tolerance.distance, 1e-12)
   )
     return false;
+  const reach: number = Math.max(left.reach, right.reach, 1);
+  const angleTol: number = Math.min(tolerance.angle, tolerance.distance / reach);
+  const spinTol: number = Math.min(tolerance.spin, tolerance.speed / reach);
   const sign: number =
     lr.x * rr.x + lr.y * rr.y + lr.z * rr.z + lr.w * rr.w < 0 ? -1 : 1;
   if (
-    Math.abs(lr.x - sign * rr.x) > 1e-9 ||
-    Math.abs(lr.y - sign * rr.y) > 1e-9 ||
-    Math.abs(lr.z - sign * rr.z) > 1e-9 ||
-    Math.abs(lr.w - sign * rr.w) > 1e-9
+    !near(lr.x, sign * rr.x, angleTol, 1e-12) ||
+    !near(lr.y, sign * rr.y, angleTol, 1e-12) ||
+    !near(lr.z, sign * rr.z, angleTol, 1e-12) ||
+    !near(lr.w, sign * rr.w, angleTol, 1e-12)
   )
     return false;
+  if (left.values.length !== right.values.length) return false;
+  for (let i: number = 0; i < left.values.length; ++i) {
+    const valTol: number =
+      rig.coordinates[i]?.unit === "m"
+        ? tolerance.distance
+        : Math.min(1e-9, AutoMovieGeometryMath.degrees(angleTol));
+    if (!near(left.values[i]!, right.values[i]!, valTol, 1e-12)) return false;
+  }
   if (left.headings.length !== right.headings.length) return false;
   for (let i: number = 0; i < left.headings.length; ++i) {
     const a: IRollHeading = left.headings[i]!;
     const b: IRollHeading = right.headings[i]!;
     if (
-      Math.abs(a.speed - b.speed) > 1e-9 ||
-      Math.abs(a.way - b.way) > 1e-9 ||
-      Math.abs(a.angle - b.angle) > 1e-9 ||
-      Math.abs(a.trail - b.trail) > 1e-9
+      a.coordinate !== b.coordinate ||
+      !near(a.speed, b.speed, tolerance.speed, 1e-11) ||
+      Math.abs(wrap(a.way - b.way)) > angleTol ||
+      Math.abs(wrap(a.angle - b.angle)) > angleTol ||
+      !near(a.trail, b.trail, tolerance.distance, 1e-12)
     )
       return false;
+    if ((a.change === null) !== (b.change === null)) return false;
+    if (a.change !== null && b.change !== null) {
+      if (a.change.length !== b.change.length) return false;
+      for (let j: number = 0; j < a.change.length; ++j)
+        if (!near(a.change[j]!, b.change[j]!, 1e-9, 1e-11)) return false;
+    }
   }
   const zeros: readonly number[] = left.headings.map((): number => 0);
   const leftRates: Float64Array = left.move(zeros);
   const rightRates: Float64Array = right.move(zeros);
-  for (let i: number = 0; i < leftRates.length; ++i)
-    if (Math.abs(leftRates[i]! - rightRates[i]!) > 1e-9) return false;
+  for (let i: number = 0; i < leftRates.length; ++i) {
+    const rateTol: number = i < 3
+      ? tolerance.speed
+      : i < ROLL_COORDINATES
+        ? spinTol
+        : rig.coordinates[i - ROLL_COORDINATES]?.unit === "m"
+          ? tolerance.speed
+          : tolerance.coordinateDeg;
+    if (!near(leftRates[i]!, rightRates[i]!, rateTol, 1e-11)) return false;
+  }
   return true;
 }
 

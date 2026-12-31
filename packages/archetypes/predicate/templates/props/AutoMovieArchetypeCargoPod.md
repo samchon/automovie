@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeCargoPod.ts#AutoMovieArchetypeCargoPod.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates to `src/internal/templates/cargo-pod/container-parts/declareCargoPodPart.ts#declareCargoPodPart`, passing `params` and `REFERENCE`. The public template and its reachable helper closure under `src/internal/templates/cargo-pod/` import only `@automovie/interface`, public primitives (`AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`), public template `AutoMovieArchetypeShell`, and own helpers. `declareCargoPodPart` reads `CARGO_POD_BUILD` and `ownSizes`, derives wall thickness symbolically with `AutoMovieArchetypeMeasure.least`, and declares the stepped base (`openBoxPieces`), fixed shell walls, hinged front `hatchPanel` with a `barHandle` grip, upper cap enclosure (`boxPiece`), `dressPieces` high-detail styles, and contact sites (`boxSites`, `mouth`, `mount`, `top`, `grip`) through `declareObjectPart`. All spans and offsets stay symbolic (`scaled`, `sum`, `difference`), and authored `width`, `height`, `depth`, `opening`, `matter`, and `kg` pass directly into the assembly. Geometry, hinge travel, mass allocation, bounds, detail meshing, and findings belong to the compiler, geometry, kinematics, and physics owners without local solving, tolerances, repairs, or stores.
+
+- satisfied: true

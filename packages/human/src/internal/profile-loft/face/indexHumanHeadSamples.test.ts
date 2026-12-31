@@ -36,7 +36,12 @@ test.each([[40, 23], [29, 27]] as const)("a %i by %i net avoids a full scan even
     const expected = samples.reduce((best, now) => distance(now) < distance(best) ? now : best);
     assert.equal(find(y + 0.5, z - 0.45), expected[0]);
   }
-  assert.ok(reads < 2 * samples.length * samples.length, `${reads} projected coordinates`);
+  // Read both components once in preparation. The query falls
+  // inside a cell of this regular lattice. Budget one descent
+  // per corner, each with at most the depth of a median split.
+  const levels = 32 - Math.clz32(samples.length);
+  const bound = 2 * samples.length * (1 + 4 * levels);
+  assert.ok(reads <= bound, `${reads} projected coordinates, limit ${bound}`);
 });
 
 test.each([32, 64])("the first of %i coincident projections wins even when both subtrees touch", (length): void => {
@@ -50,5 +55,30 @@ test.each([32, 64])("the first of %i coincident projections wins even when both 
   const find = indexHumanHeadSamples(samples, 1, 2);
   reads = 0;
   assert.equal(find(7, 5), 0);
-  assert.equal(reads, 2 * length);
+  // On an exact tie the first input gives the absolute lower
+  // bound on both distance and index. One path reaches it.
+  assert.ok(reads <= 2 * (32 - Math.clz32(length)), String(reads));
+});
+
+test.each([64, 128])("Index head samples once and reuse the last inverse at a fixed target — a net of %i folded samples reads both coordinates once when preparing the splits", (count) => {
+  const points = Array.from({ length: count }, (_, i): AutoMovieVector3Tuple =>
+    [i, (i * 23) % 17, (i * 13) % 11]);
+  let reads = 0;
+  const index = indexHumanHeadSamples(points.map((point) => new Proxy(point, {
+    get: (own, key) => {
+      if (key === "1" || key === "2") ++reads;
+      return Reflect.get(own, key);
+    },
+  })), 1, 2);
+  const cost = reads;
+  for (const [, x, y] of points) {
+    const distance = ([, a, b]: AutoMovieVector3Tuple) => {
+      const dx = a - x - 0.5;
+      const dy = b - y + 0.5;
+      return dx * dx + dy * dy;
+    };
+    const expected = points.reduce((best, p) => distance(p) < distance(best) ? p : best);
+    assert.equal(index(x + 0.5, y - 0.5), expected[0]);
+  }
+  assert.ok(cost <= 2 * count, String(cost));
 });

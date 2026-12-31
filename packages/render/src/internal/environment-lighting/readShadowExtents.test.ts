@@ -45,33 +45,23 @@ describe("readShadowExtents", (): void => {
     assert.deepEqual(places(receivers), [1, 3]);
   });
 
-  test("copies no list for a further object", (): void => {
-    const iterate: PropertyDescriptor = Object.getOwnPropertyDescriptor(
-      Array.prototype,
-      Symbol.iterator,
-    )!;
-    /** The elements of every array that is spread or walked while the scene is read. */
-    function copied(count: number): number {
-      const root: THREE.Scene = new THREE.Scene().add(
-        ...Array.from({ length: count }, (_, x): THREE.Mesh => box(x, true, true)),
-      );
+  test("reads each scene child once for both shadow roles", (): void => {
+    for (const count of [45, 90]) {
+      const root = new THREE.Scene();
+      const expected: number[] = Array.from({ length: count }, (_, i) => i);
+      root.add(...expected.map((x) => box(x, true, true)));
       root.updateMatrixWorld(true);
-      let elements: number = 0;
-      Object.defineProperty(Array.prototype, Symbol.iterator, {
-        ...iterate,
-        value: function (this: unknown[]): unknown {
-          elements += this.length;
-          return Reflect.apply(iterate.value, this, []);
+      const reads = new Array<number>(count).fill(0);
+      root.children = new Proxy(root.children, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads[Number(key)]!;
+          return Reflect.get(target, key, receiver);
         },
       });
-      try {
-        const { casters, receivers } = readShadowExtents(root);
-        assert.deepEqual([casters?.length, receivers?.length], [count, count]);
-      } finally {
-        Object.defineProperty(Array.prototype, Symbol.iterator, iterate);
-      }
-      return elements;
+      const { casters, receivers } = readShadowExtents(root);
+      assert.deepEqual(places(casters), expected);
+      assert.deepEqual(places(receivers), expected);
+      assert.ok(reads.every((n) => n <= 1), reads.join());
     }
-    assert.deepEqual([copied(45), copied(90)], [0, 0]);
   });
 });

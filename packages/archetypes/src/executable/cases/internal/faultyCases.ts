@@ -1,5 +1,3 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-
 import type { IArchetypeCase } from "../IArchetypeCase";
 
 /**
@@ -9,7 +7,7 @@ import type { IArchetypeCase } from "../IArchetypeCase";
  * @param create Builds the family's own reference with the change laid over it.
  */
 export function faultyCases<Change>(
-  create: (change: Change) => IAutoMovieModelDeclaration,
+  create: (change: Change) => ReturnType<IArchetypeCase["create"]>,
   rows: Readonly<
     Record<string, readonly [change: Change, reason: string | IArchetypeCase.IFault]>
   >,

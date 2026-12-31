@@ -26,4 +26,7 @@ export interface IProductionLayout {
 
   /** The module that lists the check targets, from the production's root. */
   readonly checks: string;
+
+  /** The module that exports the asset records, from the production's root. */
+  readonly assets: string;
 }

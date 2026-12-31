@@ -20,6 +20,7 @@ import type { IProblemView } from "./IProblemView";
 import type { ISpanProblem } from "./ISpanProblem";
 import type { IWrittenProblem } from "./IWrittenProblem";
 import { createContent } from "./createContent";
+import { numberProblemRigs } from "./numberProblemRigs";
 import { readKnot } from "./readKnot";
 import { statementInterval } from "./statementInterval";
 import { writeMotionContent } from "./writeMotionContent";
@@ -37,6 +38,8 @@ export function prepareProblemContent(
   props: AutoMovieKinematicsWorkSharing.IProps,
   problem: ISpanProblem,
   frame: IAutoMovieRigidTransform,
+  bases: ReadonlyMap<number, readonly IAutoMovieResolvedStatement[]>,
+  rigNumber: IProblemView["rigNumber"] = numberProblemRigs(),
 ): (image: IProblemImage) => IWrittenProblem | null {
   const { staging, schedule } = props;
   const { span, bodies, statements } = problem;
@@ -74,6 +77,7 @@ export function prepareProblemContent(
       ),
     );
     const view: IProblemView = {
+      rigNumber,
       props,
       problem,
       frame: { position: frame.position, rotation: signOf(image) },
@@ -162,15 +166,13 @@ export function prepareProblemContent(
         new Set(),
       ]),
     );
-    if (known.size === 0) return known;
-    for (const one of staging.statements) {
-      if (one.statement.type !== "base") continue;
-      const own: Set<number> | undefined = known.get(one.bodies[0]!);
-      if (own === undefined || !happens(one)) continue;
-      for (const atom of listAtoms(one))
-        if (atom.type === "coordinate" && atom.path[0] === "keys")
-          atom.use.coordinates.forEach((coordinate) => own.add(coordinate));
-    }
+    for (const [body, own] of known)
+      for (const one of bases.get(body) ?? []) {
+        if (!happens(one)) continue;
+        for (const atom of listAtoms(one))
+          if (atom.type === "coordinate" && atom.path[0] === "keys")
+            atom.use.coordinates.forEach((coordinate) => own.add(coordinate));
+      }
     return known;
   }
 

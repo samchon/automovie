@@ -18,8 +18,10 @@ import { clearHumanThigh } from "./clearHumanThigh";
 export function partHumanLegs(
   girth: number, tape: number, hip: AutoMovieVector3Tuple, ankle: AutoMovieVector3Tuple,
 ): (height: number) => number {
-  const most: number = Math.max(0, (ankle[0] - hip[0]) / (hip[1] - ankle[1]));
-  const clear: number = clearHumanThigh(girth, most * (hip[1] - tape));
-  const lean: number = Math.min(clear / (hip[1] - tape), most);
+  const hipHeight = hip[1];
+  const drop = hipHeight - tape;
+  const most: number = Math.max(0, (ankle[0] - hip[0]) / (hipHeight - ankle[1]));
+  const clear: number = clearHumanThigh(girth, most * drop);
+  const lean: number = Math.min(clear / drop, most);
   return (height) => clear + lean * (tape - height);
 }

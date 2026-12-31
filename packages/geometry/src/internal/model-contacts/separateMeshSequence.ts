@@ -8,6 +8,7 @@ import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoM
 import { depthAxes } from "../mesh-clearance/depthAxes";
 import { measureMeshClearance } from "../mesh-clearance/measureMeshClearance";
 import type { ISeparateMeshSequenceInterval } from "./ISeparateMeshSequenceInterval";
+import { sweepSpread } from "./sweepSpread";
 
 const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
@@ -50,40 +51,95 @@ export function separateMeshSequence(
       return { uMin, uMax, vMin, vMax, minimum, maximum };
     },
   );
+  const overlapsByLater: (number[] | undefined)[] = new Array<
+    number[] | undefined
+  >(meshes.length);
+  if (meshes.length > 1) {
+    const sweepable: number[] = [];
+    let minU: number = Infinity;
+    let maxU: number = -Infinity;
+    let extU: number = 0;
+    let minV: number = Infinity;
+    let maxV: number = -Infinity;
+    let extV: number = 0;
+    for (let i: number = 0; i < intervals.length; ++i) {
+      const box: ISeparateMeshSequenceInterval = intervals[i]!;
+      if (box.uMin > box.uMax || box.vMin > box.vMax) continue;
+      sweepable.push(i);
+      if (box.uMin < minU) minU = box.uMin;
+      if (box.uMin > maxU) maxU = box.uMin;
+      extU += box.uMax - box.uMin;
+      if (box.vMin < minV) minV = box.vMin;
+      if (box.vMin > maxV) maxV = box.vMin;
+      extV += box.vMax - box.vMin;
+    }
+    const pushOverlap = (i: number, j: number): void => {
+      const earlier: number = i < j ? i : j;
+      const later: number = i < j ? j : i;
+      const list: number[] | undefined = overlapsByLater[later];
+      if (list === undefined) overlapsByLater[later] = [earlier];
+      else list.push(earlier);
+    };
+    if (sweepable.length > 1) {
+      const spreadU: number = sweepSpread(minU, maxU, extU);
+      const spreadV: number = sweepSpread(minV, maxV, extV);
+      const sweepU: boolean = spreadU >= spreadV;
+      sweepable.sort((a: number, b: number): number =>
+        sweepU
+          ? intervals[a]!.uMin - intervals[b]!.uMin || a - b
+          : intervals[a]!.vMin - intervals[b]!.vMin || a - b,
+      );
+      for (let a: number = 0; a < sweepable.length; ++a) {
+        const i: number = sweepable[a]!;
+        const bi: ISeparateMeshSequenceInterval = intervals[i]!;
+        const maxPrimary: number = sweepU ? bi.uMax : bi.vMax;
+        const minOther: number = sweepU ? bi.vMin : bi.uMin;
+        const maxOther: number = sweepU ? bi.vMax : bi.uMax;
+        for (let b: number = a + 1; b < sweepable.length; ++b) {
+          const j: number = sweepable[b]!;
+          const bj: ISeparateMeshSequenceInterval = intervals[j]!;
+          if ((sweepU ? bj.uMin : bj.vMin) > maxPrimary) break;
+          if (
+            maxOther < (sweepU ? bj.vMin : bj.uMin) ||
+            minOther > (sweepU ? bj.vMax : bj.uMax)
+          )
+            continue;
+          pushOverlap(i, j);
+        }
+      }
+    }
+  }
   const travel: number[] = new Array<number>(meshes.length).fill(0);
   for (let later: number = 1; later < meshes.length; later++) {
     let laterTravel: number = travel[later - 1]!;
     const laterBox: ISeparateMeshSequenceInterval = intervals[later]!;
-    for (let earlier: number = 0; earlier < later; earlier++) {
-      const earlierBox: ISeparateMeshSequenceInterval = intervals[earlier]!;
-      // Meshes with disjoint 2D transverse projections along the depth axis
-      // never overlap in the clearance plane.
-      if (
-        laterBox.uMax < earlierBox.uMin ||
-        earlierBox.uMax < laterBox.uMin ||
-        laterBox.vMax < earlierBox.vMin ||
-        earlierBox.vMax < laterBox.vMin
-      )
-        continue;
-      // Nondecreasing translations only enlarge an already-clear depth gap.
-      // Check both unshifted and already-accumulated shift gaps before calling
-      // exact clearance measurement.
-      const earlierTravel: number = travel[earlier]!;
-      if (
-        laterBox.minimum - earlierBox.maximum >= clearance ||
-        laterBox.minimum + laterTravel - (earlierBox.maximum + earlierTravel) >=
-          clearance
-      )
-        continue;
-      for (const { minimum } of measureMeshClearance(
-        meshes[later]!,
-        meshes[earlier]!,
-        axis,
-      ))
-        laterTravel = Math.max(
-          laterTravel,
-          earlierTravel + (clearance - minimum),
-        );
+    const earliers: number[] | undefined = overlapsByLater[later];
+    if (earliers !== undefined) {
+      if (earliers.length > 1)
+        earliers.sort((a: number, b: number): number => a - b);
+      for (let k: number = 0; k < earliers.length; ++k) {
+        const earlier: number = earliers[k]!;
+        const earlierBox: ISeparateMeshSequenceInterval = intervals[earlier]!;
+        // Nondecreasing translations only enlarge an already-clear depth gap.
+        // Check both unshifted and already-accumulated shift gaps before
+        // calling exact clearance measurement.
+        const earlierTravel: number = travel[earlier]!;
+        if (
+          laterBox.minimum - earlierBox.maximum >= clearance ||
+          laterBox.minimum + laterTravel - (earlierBox.maximum + earlierTravel) >=
+            clearance
+        )
+          continue;
+        for (const { minimum } of measureMeshClearance(
+          meshes[later]!,
+          meshes[earlier]!,
+          axis,
+        ))
+          laterTravel = Math.max(
+            laterTravel,
+            earlierTravel + (clearance - minimum),
+          );
+      }
     }
     travel[later] = laterTravel;
     // Accumulated finite translations can overflow binary64.

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import type { AutoMovieArchetypeRacket } from "../models/sport/equipment/AutoMovieArchetypeRacket";
 
 /** Each racket dimension's unit. */
 export const RACKET_UNITS: Readonly<
@@ -12,9 +12,6 @@ export const RACKET_UNITS: Readonly<
   length: "m",
   headWidth: "m",
   headLength: "m",
-  headArea: "m2",
-  ruleWidth: "m",
-  ruleLength: "m",
   handleLength: "m",
   gripDiameter: "m",
   gripCircumference: "m",
@@ -24,4 +21,7 @@ export const RACKET_UNITS: Readonly<
   rubberThickness: "m",
   holeDiameter: "m",
   holePitch: "m",
+  mains: "",
+  crosses: "",
+  holeRings: "",
 };

@@ -79,4 +79,12 @@ export const MATERIAL_CHANNELS: ChannelFields<IAutoMovieMaterial> = {
   overlays: heldChannel("a stack of pictures"),
   procedural: heldChannel("a pattern that is made before it plays"),
   wear: heldChannel("a pattern that is made before it plays"),
+  reflection: {
+    type: "record",
+    fields: {
+      reflectance: numberChannel("", CHANNEL_BOUNDS.share),
+      maxRoughness: numberChannel("", CHANNEL_BOUNDS.share),
+      fresnel: CHANNEL_VALUES.flag,
+    },
+  },
 };

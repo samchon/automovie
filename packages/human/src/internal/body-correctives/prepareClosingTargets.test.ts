@@ -1,10 +1,12 @@
 import { AutoMovieGeometryMath, AutoMovieGeometrySkinning } from "@automovie/geometry";
-import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieRigJoint, IAutoMovieSkinRig, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieRigCoupling, IAutoMovieRigJoint, IAutoMovieSkinRig, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { pairHumanSides } from "../skin-rig/pairHumanSides";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { assertMirroredTargets } from "../test/skin-rig/assertMirroredTargets";
+import { prepareMirroredCouplings } from "./prepareMirroredCouplings";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { prepareClosingTargets } from "./prepareClosingTargets";
 
@@ -138,6 +140,26 @@ test("chooses the closing sign from the rest axis without a throwaway rig pose",
 });
 
 test("mirrors symmetric left and right closing targets in half the poses", (): void => {
+  checkMirror("symmetric");
+});
+
+test("poses the right abduction independently when its axis tilts", (): void => {
+  checkMirror("tilt");
+});
+
+test("poses the side with an extra shared vertex independently", (): void => {
+  checkMirror("support");
+});
+
+test("poses a changed inner normal independently", (): void => {
+  checkMirror("normal");
+});
+
+test("poses a turn before a cancelling twist independently", (): void => {
+  checkMirror("twist");
+});
+
+function checkMirror(change: "symmetric" | "tilt" | "support" | "normal" | "twist"): void {
   const left: IAutoMovieMesh = thigh();
   const offset: number = left.positions.length / 3;
   const positions: number[] = [...left.positions];
@@ -153,6 +175,16 @@ test("mirrors symmetric left and right closing targets in half the poses", (): v
   }
   for (let i: number = 0; i < left.indices!.length; i += 3)
     indices.push(offset + left.indices![i]!, offset + left.indices![i + 2]!, offset + left.indices![i + 1]!);
+  if (change === "support") {
+    // The opposite row follows one bone alone, outside the shared support.
+    const v: number = offset + ALONG * AROUND + 3 * AROUND / 4;
+    assert.equal(weights[2 * v], 0);
+    weights[2 * v] = weights[2 * v + 1] = 0.5;
+  }
+  if (change === "normal") {
+    const v: number = offset + 10 * AROUND + 3 * AROUND / 4;
+    normals.splice(3 * v, 3, 0.96, 0, 0.28);
+  }
   const bothMesh: IAutoMovieMesh = {
     positions, normals, uvs: null, indices,
     skin: {
@@ -163,11 +195,48 @@ test("mirrors symmetric left and right closing targets in half the poses", (): v
       weights,
     },
   };
+  // Keep the direction of the turn and change only its world axis.
+  const tested: IAutoMovieSkinRig = change === "tilt" ? {
+    ...RIG,
+    rig: {
+      ...RIG.rig,
+      joints: RIG.rig.joints!.map((joint) =>
+        joint.id !== "rightUpper" || joint.motion.type !== "axes" ? joint : {
+          ...joint,
+          motion: {
+            ...joint.motion,
+            axes: joint.motion.axes.map((axis) =>
+              axis.id === "abduction" ? { ...axis, direction: { x: 0.6, y: 0, z: 0.8 } } : axis,
+            ),
+          },
+        },
+      ),
+    },
+  } : change === "twist" ? {
+    ...RIG,
+    rig: {
+      ...RIG.rig,
+      joints: RIG.rig.joints!.map((joint) =>
+        joint.id !== "rightUpper" || joint.motion.type !== "axes" ? joint : {
+          ...joint,
+          // The final child rotation stays still, but abduction acts before the twist.
+          frame: { ...joint.frame, rotation: { x: 0, y: Math.sqrt(0.2), z: 0, w: Math.sqrt(0.8) } },
+          motion: {
+            ...joint.motion,
+            axes: [...joint.motion.axes, {
+              id: "twist", motion: "turn" as const, direction: TWIST[1],
+              rest: -AutoMovieGeometryMath.acos(0.6) * 180 / Math.PI, range: { least: -90, most: 90 },
+            }],
+          },
+        },
+      ),
+    },
+  } : RIG;
   const partners: Int32Array = pairHumanSides(positions, indices);
   const runCounted = (p?: Int32Array) => {
-    const prepared = prepareBodyTargetPoser(bothMesh, RIG);
+    const prepared = prepareBodyTargetPoser(bothMesh, tested);
     let poses: number = 0;
-    const targets = prepareClosingTargets(bothMesh, RIG, 1e-4, undefined, {
+    const targets = prepareClosingTargets(bothMesh, tested, 1e-4, undefined, {
       ...prepared,
       place(values) {
         ++poses;
@@ -178,17 +247,56 @@ test("mirrors symmetric left and right closing targets in half the poses", (): v
   };
   const unmirrored = runCounted(undefined);
   const mirrored = runCounted(partners);
-  // Positive control: 6 poses without partners, 3 poses with partners.
   assert.equal(unmirrored.poses, 6);
-  assert.equal(mirrored.poses, 3);
-  assert.equal(mirrored.targets.length, unmirrored.targets.length);
-  for (let k: number = 0; k < unmirrored.targets.length; ++k) {
-    assert.equal(mirrored.targets[k]!.name, unmirrored.targets[k]!.name);
-    assert.deepEqual(mirrored.targets[k]!.indices, unmirrored.targets[k]!.indices);
-    assert.deepEqual(mirrored.targets[k]!.weight, unmirrored.targets[k]!.weight);
-    for (let i: number = 0; i < unmirrored.targets[k]!.positions.length; ++i)
-      assert.ok(Math.abs(mirrored.targets[k]!.positions[i]! - unmirrored.targets[k]!.positions[i]!) < 1e-7);
-    for (let i: number = 0; i < unmirrored.targets[k]!.normals!.length; ++i)
-      assert.ok(Math.abs(mirrored.targets[k]!.normals![i]! - unmirrored.targets[k]!.normals![i]!) < 1e-5);
-  }
+  assert.equal(mirrored.poses, change === "symmetric" ? 3 : 6);
+  assertMirroredTargets(mirrored.targets, unmirrored.targets);
+}
+
+/** A held flexion coordinate. Its factor distinguishes uneven partners. */
+function tie(of: string, factor: number): IAutoMovieRigCoupling {
+  return {
+    type: "sum", id: of + "Limit",
+    terms: [{ coordinate: { of, axis: "flexion" }, factor }],
+    range: { least: -90, most: 90 },
+  };
+}
+
+test("a quoted joint with a one-sided limit needs its own solve", (): void => {
+  const left = 'left"upper';
+  const right = 'right"upper';
+  assert.equal(prepareMirroredCouplings([tie(left, 1)])(left, right), false);
+  assert.ok(prepareMirroredCouplings([tie(right, 1), tie(left, 1)])(right, left));
+  assert.equal(prepareMirroredCouplings([tie(left, 1), tie(right, 2)])(left, right), false);
 });
+
+for (const count of [32, 64]) {
+  test(`the limits for ${count} paired joints are read independently of the number of mirror queries`, (): void => {
+    const source = Array.from({ length: count }, (_, i) =>
+      [tie("left" + i, 1), tie("right" + i, i ? 1 : 2)]).flat();
+    let reads = 0;
+    const paired = prepareMirroredCouplings(new Proxy(source, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    }));
+    for (let i = 0; i < count; ++i) {
+      assert.equal(paired("left" + i, "right" + i), i !== 0);
+      assert.equal(paired("right" + i, "left" + i), i !== 0);
+    }
+    assert.ok(reads <= source.length, `${reads} coupling reads`);
+  });
+
+  test(`the search for bending children visits ${count} twist helpers once`, (): void => {
+    let reads = 0;
+    const helpers = Array.from({ length: count }, (_, i) => ({
+      ...joint(i ? "link" + i : "leftUpper", "trunk", { x: 0, y: 0, z: 0 }, turns(TWIST)),
+      get parent(): string {
+        ++reads;
+        return "trunk";
+      },
+    }));
+    assert.deepEqual(prepareClosingTargets(thigh(), rigOf(helpers), 1e-4), []);
+    assert.ok(reads <= count, `${reads} parent reads`);
+  });
+}

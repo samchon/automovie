@@ -4,6 +4,25 @@ import { describe, test } from "vitest";
 
 import { GalleryArchetype } from "./package/GalleryArchetype";
 
+test("two gallery builds in one live session reuse the book's compiled products", () => {
+  const events: IAutoMovieCompilerExecution[] = [];
+  const compiler = new AutoMovieCompiler({ observe: (event) => events.push(event) });
+  try {
+    const request = { subject: "createBook", variant: "", seed: 1, state: {}, affordances: false };
+    const first = GalleryArchetype.build(request, compiler);
+    assert.equal(first.success, true);
+    assert.ok(events.some(({ type }) => type === "execute"));
+    events.length = 0;
+    const next = GalleryArchetype.build({ ...request }, compiler);
+    assert.equal(next.success, true);
+    assert.deepEqual(next.value.view, first.value.view);
+    assert.ok(events.some(({ type }) => type === "reuse"));
+    assert.deepEqual(events.filter(({ type }) => type === "execute"), []);
+  } finally {
+    compiler.close();
+  }
+});
+
 describe("GalleryArchetype compiler-backed adapter", () => {
   test("builds and poses an articulated archetype and publishes joint travel ranges from the model reader", () => {
     const rest = GalleryArchetype.build({
@@ -73,10 +92,11 @@ describe("GalleryArchetype compiler-backed adapter", () => {
       const submitted = compiler.replace([built.value.archetype.declaration]);
       assert.equal(submitted.success, true);
       const id = built.value.archetype.declaration.id;
-      const first = compiler.model.product(id, { type: "joints" });
+      const source = { target: "part-model", id } as const;
+      const first = compiler.model.product(source, { type: "joints" });
       assert.equal(first.success, true);
       const executesAfterFirst = events.filter((event) => event.type === "execute").length;
-      const second = compiler.model.product(id, { type: "joints" });
+      const second = compiler.model.product(source, { type: "joints" });
       assert.equal(second.success, true);
       const executesAfterSecond = events.filter((event) => event.type === "execute").length;
       const reusesAfterSecond = events.filter((event) => event.type === "reuse").length;

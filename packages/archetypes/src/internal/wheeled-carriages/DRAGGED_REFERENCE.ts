@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
+import type { AutoMovieArchetypeDragged } from "../models/vehicles/land/AutoMovieArchetypeDragged";
 
 /**
  * What each dragged load is built of where its author states nothing, metres.

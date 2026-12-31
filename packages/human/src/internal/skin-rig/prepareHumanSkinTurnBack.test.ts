@@ -36,3 +36,44 @@ test("inverse skinning reads a pose's vertex rows only on its first shift", (): 
   assert.deepEqual(out, [-3, -2, -1]);
   assert.equal(reads, first);
 });
+
+test("a half turn loses only the blended directions and does not contaminate the next shift", () => {
+  const mesh: IAutoMovieMesh = {
+    positions: [0, 0, 0, 1, 0, 0], indices: null, normals: null, uvs: null,
+    skin: {
+      joints: ["still", "turned"], method: "linear",
+      boneIndices: [0, 1, 0, 0, 1, 0, 0, 0],
+      weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0],
+    },
+  };
+  const rest: IAutoMovieResolvedBone[] = mesh.skin!.joints.map((bone) => ({
+    bone, parent: null, worldPosition: { x: 0, y: 0, z: 0 },
+    localRotation: { x: 0, y: 0, z: 0, w: 1 },
+    worldRotation: { x: 0, y: 0, z: 0, w: 1 },
+  }));
+  const half = { x: 0, y: 0, z: 1, w: 0 };
+  const posed = [rest[0]!, { ...rest[1]!, localRotation: half, worldRotation: half }];
+  const misses: number[][] = [];
+  const read = prepareHumanSkinTurnBack(mesh, rest, (v, share) => misses.push([v, share]));
+  const back = read(posed, [1, 0]);
+  const out: number[] = [];
+  // The rigid row turns x and y over, leaving z alone.
+  back(1, [3, 4, 5], out);
+  assert.deepEqual(out, [-3, -4, 5]);
+  assert.deepEqual(misses, []);
+  // Half of each opposing direction cancels. No rest change recovers it.
+  back(0, [3, 4, 0], out);
+  assert.deepEqual(out, [0, 0, 0]);
+  assert.equal(misses[0]![0], 0);
+  assert.ok(Math.abs(misses[0]![1]! - 1) < 1e-12);
+  back(0, [0, 0, 1], out);
+  assert.ok(out[2]! > 0 && out[2]! <= 1);
+  assert.ok(Math.abs(1 - out[2]! - misses[1]![1]!) < 1e-12);
+  back(0, [0, 0, 0], out);
+  assert.deepEqual(out, [0, 0, 0]);
+  assert.equal(misses.length, 2);
+  read(rest, [0])(0, [1, -2, 3], out);
+  assert.deepEqual(out, [1, -2, 3]);
+  assert.equal(misses.length, 2);
+  assert.throws(() => back(2, [1, 0, 0], out), /vertex 2/u);
+});

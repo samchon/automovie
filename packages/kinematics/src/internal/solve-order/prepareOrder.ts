@@ -20,6 +20,7 @@ import { frameBodies } from "./frameBodies";
 import { groupMasses } from "./groupMasses";
 import { indexTies } from "./indexTies";
 import { leaveUnread } from "./leaveUnread";
+import { orderRowIdentity } from "./orderRowIdentity";
 import { partialHoldOf } from "./partialHoldOf";
 import { prepareLeaders } from "./prepareLeaders";
 import { unknownNumbers } from "./unknownNumbers";
@@ -35,6 +36,7 @@ import { unknownNumbers } from "./unknownNumbers";
 export function prepareOrder(
   staging: IAutoMovieResolvedStaging,
   reads: IAutoMovieResolvedReads,
+  cacheLeaders = true,
 ): (asked: IAsked) => IAutoMovieResolvedOrder {
   const { roots, ties: bonds } = reads;
   const incident = indexTies(bonds);
@@ -42,41 +44,43 @@ export function prepareOrder(
   for (const { reads: inputs } of bonds)
     for (const member of inputs) tied.add(member);
   const wished = prepareWishes(staging);
-  const still: ReadonlySet<number> = new Set(
-    staging.bodies.flatMap(
-      ({ fixed }, body: number): readonly number[] => (fixed
-        ? [roots[body]!]
-        : []),
-    ),
-  );
-  const leaders: Map<string, ReturnType<typeof prepareLeaders>> = new Map();
-  const answers: Map<IAsked["demand"], Map<string, IAutoMovieResolvedOrder>> = new Map();
+  const still: Set<number> = new Set();
+  for (let body: number = 0; body < staging.bodies.length; ++body)
+    if (staging.bodies[body]!.fixed) still.add(roots[body]!);
+  const cache = cacheLeaders ? {
+    identity: orderRowIdentity(),
+    leaders: new Map<number, ReturnType<typeof prepareLeaders>>(),
+    answers: new Map<number, IAutoMovieResolvedOrder>(),
+  } : null;
 
-  return (asked) => {
-    const { active, demand, open, rows: kept } = asked;
-    let known: Map<string, IAutoMovieResolvedOrder> | undefined = answers.get(
-      demand,
-    );
-    if (known === undefined) answers.set(demand, known = new Map());
-    const text: string = `${active.join()}|${kept.join()}|${open === null
-      ? "*"
-      : open.map(({ body, root, coordinates }): string => `${body}${root ? "r" : "-"}${coordinates.join()}`).join(" ")}`;
-    let answer: IAutoMovieResolvedOrder | undefined = known.get(text);
-    if (answer === undefined) known.set(text, answer = order(asked));
-    return answer;
-  };
-
-  function order(
-    { active, demand, open: stated, rows: kept }: IAsked,
-  ): IAutoMovieResolvedOrder {
+  return ({ active, demand, open, rows }) => {
+    // Demand affects the order only through the filtered statements. Read
+    // it before lookup so a changed row on the same demand object is seen.
     const counted: Int32Array = leaveUnread(
       { staging, reads, active, demand },
       tied,
     );
-    const names: string = counted.join();
-    let led: ReturnType<typeof prepareLeaders> | undefined = leaders.get(names);
-    if (led === undefined)
-      leaders.set(names, led = prepareLeaders(staging, counted));
+    if (!cache) return order(prepareLeaders(staging, counted), open, rows);
+    const { identity, leaders, answers } = cache;
+    const statements: number = identity(counted);
+    const key: number[] = [statements, identity(rows), open === null ? -1 : open.length];
+    if (open) for (const { body, root, coordinates } of open)
+      key.push(body, root ? 1 : 0, identity(coordinates));
+    const question: number = identity(key);
+    const previous = answers.get(question);
+    if (previous) return previous;
+    let led = leaders.get(statements);
+    if (!led) leaders.set(statements, (led = prepareLeaders(staging, counted)));
+    const answer = order(led, open, rows);
+    answers.set(question, answer);
+    return answer;
+  };
+
+  function order(
+    led: ReturnType<typeof prepareLeaders>,
+    stated: IAsked["open"],
+    kept: Int32Array,
+  ): IAutoMovieResolvedOrder {
     const { statements, based, ways, leads, shares } = led;
     const openSet: Set<number> = stated === null
       ? movable(statements)
@@ -163,11 +167,28 @@ export function prepareOrder(
       }
     }
     const open: ReadonlySet<number> = openSet;
+    let holderByBody: Int32Array | undefined;
+    const holderOf = (body: number): number => {
+      if (holderByBody === undefined) {
+        holderByBody = new Int32Array(staging.bodies.length).fill(-1);
+        for (let b: number = 0; b < staging.bodies.length; ++b) {
+          const leader: number = led.leaders[b]!;
+          if (leader < 0) continue;
+          const frames = staging.statements[leader]!.frames;
+          const a = frameBodies(frames[0]!);
+          const other = a.length === 1 && a[0] === b
+            ? frameBodies(frames[1]!)
+            : a;
+          if (other[0] !== undefined) holderByBody[b] = other[0];
+        }
+      }
+      return holderByBody[body]!;
+    };
     const read: readonly IStatementRow[] = statements.filter((
       one: number,
     ): boolean => carriers.has(one) === false).map(
       (one: number): IStatementRow =>
-        readRow(one, open, holders, carryHolders, walks, carryWalks, led.leaders),
+        readRow(one, open, holders, carryHolders, walks, carryWalks, led.leaders, holderOf),
     );
     const moving: readonly IStatementRow[] = read.filter(
       ({ own }): boolean => own.length > 0,
@@ -236,6 +257,7 @@ export function prepareOrder(
     walks: ReturnType<typeof prepareWays>,
     carryWalks: ReturnType<typeof prepareWays> | null,
     leading: Int32Array,
+    holderOf: (body: number) => number,
   ): IStatementRow {
     const { unknowns, masses } = reads.statements[statement]!;
     let read: Iterable<number> = reads.statements[statement]!.reads;
@@ -280,16 +302,16 @@ export function prepareOrder(
       for (const extra of limited) moving.push(extra);
     }
     // What a body carries weighs with it, so a common mass reads the joints of both.
-    const loads: readonly number[] = masses.length === 0
-      ? []
-      : staging.bodies.flatMap((_, body: number): readonly number[] => {
-          if (isBorne(body, masses, leading) === false) return [];
-          const own: readonly number[] = Array.from(
-            { length: roots[body + 1]! - roots[body]! },
-            (_one, index: number): number => roots[body]! + index,
-          );
-          return holders[body] === null ? own : own.slice(1);
-        });
+    const loads: number[] = [];
+    if (masses.length > 0) {
+      for (let body: number = 0; body < staging.bodies.length; ++body) {
+        if (!isBorne(body, masses, holderOf)) continue;
+        const first: number = roots[body]! + (holders[body] === null ? 0 : 1);
+        const end: number = roots[body + 1]!;
+        for (let unknown: number = first; unknown < end; ++unknown)
+          loads.push(unknown);
+      }
+    }
     const own: readonly number[] = (moving.length > 0 ? moving.concat(loads) : moving).filter(
       (one: number): boolean => open.has(one),
     );
@@ -304,19 +326,17 @@ export function prepareOrder(
   }
 
   /** Whether a body is led, step by step, by one of some others. */
-  function isBorne(body: number, by: Int32Array, leading: Int32Array): boolean {
-    for (let at: number = body; leading[at]! >= 0;) {
-      const [a, b] = staging.statements[leading[at]!]!.frames.slice(0, 2).map(
-        frameBodies,
-      ) as [readonly number[], readonly number[]];
-      const holder: number | undefined = (a.length === 1 && a[0] === at
-        ? b
-        : a)[0];
-      if (holder === undefined) return false;
+  function isBorne(
+    body: number,
+    by: Int32Array,
+    holderOf: (body: number) => number,
+  ): boolean {
+    for (let at: number = body; ;) {
+      const holder: number = holderOf(at);
+      if (holder < 0) return false;
       if (by.includes(holder)) return true;
       at = holder;
     }
-    return false;
   }
 }
 

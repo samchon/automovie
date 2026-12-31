@@ -1,10 +1,46 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { AutoMovieRenderFrameGrid, AutoMovieRenderScrub } from "../index";
 import { statelessFilmClock } from "../internal/compiler-services/statelessFilmClock";
+
+test("the first grid query and subsequent edits open no compiler family bindings", (): void => {
+  // Even a discarded session installs a lazy film getter on its root request.
+  const definitions = vi.spyOn(Object, "defineProperty");
+  try {
+    const bindings = (): number => definitions.mock.calls.filter(
+      ([, key, descriptor]) => key === "film" && typeof descriptor.get === "function",
+    ).length;
+    for (const count of [8, 16]) {
+      for (const rate of [24, 48, 24]) {
+        const last = AutoMovieRenderFrameGrid.last(1, rate);
+        assert.equal(last, rate);
+        for (let i = 0; i < count; ++i) {
+          const second = AutoMovieRenderFrameGrid.time(i, 1, rate);
+          assert.equal(second, i / rate);
+          assert.equal(AutoMovieRenderFrameGrid.nearest(second, 1, rate, last), i);
+        }
+        const encoded = Array.from({ length: rate }, (_, index) => index / rate);
+        assert.deepEqual(AutoMovieRenderScrub.frameTimes(rate, 1), encoded);
+        assert.deepEqual(AutoMovieRenderScrub.planViewerFrameTimes({
+          fps: rate, durationSeconds: 1, from: 0, to: 1, every: 1,
+        }), encoded);
+        assert.equal(bindings(), 0);
+      }
+    }
+    const discarded = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      assert.equal(bindings(), 1);
+      assert.deepEqual(discarded.film.clock.rate(24), statelessFilmClock().rate(24));
+    } finally {
+      discarded.close();
+    }
+  } finally {
+    definitions.mockRestore();
+  }
+});
 
 test("keeps encoded stills and the closing preview on their respective clocks", () => {
   // At 4 Hz the last fifth of a second is a partial frame. At 24000/1001 Hz

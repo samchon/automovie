@@ -7,6 +7,30 @@ import { shiftPhysicalHullFaces } from "./shiftPhysicalHullFaces";
 import { shiftPhysicalHullPoints } from "./shiftPhysicalHullPoints";
 
 describe("shiftPhysicalHullFaces", () => {
+  test("moving a sloping face back from a distant origin recovers its local plane", () => {
+    const vertices = [
+      { x: 0, y: 0, z: 0 }, { x: 3, y: 0, z: 0 },
+      { x: 0, y: 4, z: 0 }, { x: 0, y: 0, z: 5 },
+    ];
+    const far = 2 ** 47;
+    for (const tables of [false, true]) {
+      const source = buildPhysicalHullFaces(vertices, tables);
+      const away = shiftPhysicalHullFaces(source, { x: -far, y: far, z: -far });
+      const back = shiftPhysicalHullFaces(away, { x: far, y: -far, z: far });
+      assert.deepEqual(back.vertices, source.vertices);
+      for (const hull of [away, back])
+        for (const [i, { normal, loop, offset }] of hull.faces.entries()) {
+          assert.equal(hull.flat!.planes[4 * i + 3], offset);
+          for (const p of loop) {
+            const dot = p.x * normal.x + p.y * normal.y + p.z * normal.z;
+            // Two evaluations of a three-term dot product at this frame's scale.
+            const size = Math.max(5, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
+            assert.ok(Math.abs(dot - offset) <= 12 * Number.EPSILON * size);
+          }
+        }
+    }
+  });
+
   test("matches a freshly built hull on shifted points without rerunning quickhull", () => {
     const points: IAutoMovieVector3[] = [
       { x: 1, y: 2, z: 3 },

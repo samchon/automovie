@@ -1,3 +1,7 @@
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { ICellDress } from "./ICellDress";
 import type { IDetailForm } from "./IDetailForm";
 import { bodies } from "./bodies";
@@ -20,21 +24,18 @@ export function framed(
   field: boolean = false,
   [columns, rows]: readonly [number, number] = [1, 1],
 ): IDetailForm.Dress {
-  const place = (at: number, side: 1 | -1, inset: number): ICellDress.Place => {
-    // The whole width lies within an outer edge, and half of it on each side of an inner bar.
-    const width: number = side * (Math.abs(at) === 0.5 ? 1 : 0.5);
-    return typeof margin === "number"
-      ? at + width * margin + side * inset
-      : [at + side * inset, width * margin.wide];
+  const spans = (count: number, inset: number): ICellDress.Span[] => {
+    const place = (edge: number, side: 1 | -1): ICellDress.Place => {
+      const share = quotient<never>(sum<never>(edge, scaled<never>(side, inset)), count);
+      const at = difference<never>(share, 0.5);
+      // An inner bar shares its width between the panels on either side.
+      const width = scaled<never>(side, edge === 0 || edge === count ? 1 : 0.5);
+      return typeof margin === "number"
+        ? sum<never>(at, scaled<never>(width, margin))
+        : [at, scaled<never>(width, margin.wide)];
+    };
+    return Array.from({ length: count }, (_, i) => [place(i, 1), place(i + 1, -1)]);
   };
-  const spans = (count: number, inset: number): ICellDress.Span[] =>
-    Array.from(
-      { length: count },
-      (_, i): ICellDress.Span => [
-        place(i / count - 0.5, 1, inset / count),
-        place((i + 1) / count - 0.5, -1, inset / count),
-      ],
-    );
   const cells = (
     inset: number,
   ): (readonly [ICellDress.Span, ICellDress.Span])[] =>

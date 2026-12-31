@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
-import { scaled as mul } from "../authored-measures/scaled";
+import type { AutoMovieArchetypeFloorCushion } from "../models/furniture/AutoMovieArchetypeFloorCushion";
+import { scaled } from "../authored-measures/scaled";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
@@ -21,7 +21,7 @@ export function createZabutonArchetype(
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const { pinch } = { ...FLOOR_CUSHION_BUILD, ...params.build };
-  const edgeX = mul<Dimension>(pinch, width);
+  const edgeX = scaled<Dimension>(pinch, width);
   return {
     type: "model",
     location: params.location,
@@ -54,11 +54,11 @@ export function createZabutonArchetype(
           part: "body",
           align: { x: "center", y: "max", z: "center" },
           axes: "model",
-          offset: { z: mul(0.25, length) },
+          offset: { z: scaled(0.25, length) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: mul(0.5, width),
-        depth: mul(0.5, length),
+        width: scaled(0.5, width),
+        depth: scaled(0.5, length),
       }),
       {
         id: "edgeGrip",
@@ -70,7 +70,7 @@ export function createZabutonArchetype(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: thicknessAt<Dimension>("body", edgeX, 0),
-        length: mul(0.5, length),
+        length: scaled(0.5, length),
       },
     ]),
     physics: { mass: { dimension: "mass" }, material: "fabric" },

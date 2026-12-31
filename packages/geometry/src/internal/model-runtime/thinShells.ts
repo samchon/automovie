@@ -120,8 +120,7 @@ export function thinShells(
   }
   const shells = byForm.map((loops) => surfaceMoments(loops));
   const area: number = shells.reduce((sum, shell) => sum + shell.area, 0);
-  if (!(area >
-    0))
+  if (area <= 0)
     throw new RangeError(`The hollow part ${part} has no surface`);
   const enclosed: number = forms.reduce((sum, { volume }) => sum + volume, 0);
   return shells.map(({ area: own, ...shell }) => ({

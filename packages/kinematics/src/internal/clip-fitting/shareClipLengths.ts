@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -15,7 +15,7 @@ export function shareClipLengths(
   count: number,
 ): readonly number[] {
   const lengths: number[] = places.slice(1).map((place, index) =>
-    V.distance(place, places[index]!),
+    AutoMovieGeometryVector3.distance(place, places[index]!),
   );
   if (lengths.length < count)
     lengths.push(lengths.length ? lengths.reduce((

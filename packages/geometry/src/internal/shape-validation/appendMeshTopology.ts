@@ -20,6 +20,7 @@ export function appendMeshTopology(
   path: string,
   collector: IAutoMovieViolationAppendSink,
   expectClosed: boolean,
+  eligible?: boolean,
 ): void {
   let physical: IAutoMovieResolvedPhysicalVertices | undefined;
   if (mesh.physicalVertices !== undefined) {
@@ -36,15 +37,15 @@ export function appendMeshTopology(
     }
   }
   const vertexCount: number = mesh.positions.length / 3;
-  if (vertexCount === 0) return;
+  if (eligible === false || vertexCount === 0 || !Number.isInteger(vertexCount)) return;
   const rawIndices: ArrayLike<number> | null = mesh.indices;
   const indexCount: number =
     rawIndices === null ? vertexCount : rawIndices.length;
   if (indexCount % 3 !== 0) return;
-  if (rawIndices !== null) {
+  if (rawIndices !== null && eligible === undefined) {
     for (let i: number = 0; i < indexCount; ++i) {
       const idx: number = rawIndices[i]!;
-      if (idx < 0 || idx >= vertexCount) return;
+      if (!Number.isInteger(idx) || idx < 0 || idx >= vertexCount) return;
     }
   }
 
@@ -68,14 +69,30 @@ export function appendMeshTopology(
     physical !== undefined ? physical.vertices : coordVerts;
   const labelCount: number =
     physical !== undefined ? physical.labels.length : coordUnique;
-  const firstEdge: Int32Array = new Int32Array(labelCount).fill(-1);
   let edgeCap: number = Math.max(16, Math.min(indexCount, labelCount * 3));
-  let nextEdge: Int32Array = new Int32Array(edgeCap);
   let edgeLow: Int32Array = new Int32Array(edgeCap);
   let edgeHigh: Int32Array = new Int32Array(edgeCap);
   let fwdCount: Int32Array = new Int32Array(edgeCap);
   let revCount: Int32Array = new Int32Array(edgeCap);
+  let tableCap: number = 32;
+  while (tableCap < edgeCap * 2) tableCap *= 2;
+  let tableMask: number = tableCap - 1;
+  let slots: Int32Array = new Int32Array(tableCap).fill(-1);
   let edgeCount: number = 0;
+
+  function rehash(): void {
+    tableCap *= 2;
+    tableMask = tableCap - 1;
+    slots = new Int32Array(tableCap).fill(-1);
+    for (let e: number = 0; e < edgeCount; ++e) {
+      let slot: number =
+        (Math.imul(edgeLow[e]!, 2654435761) ^
+          Math.imul(edgeHigh[e]!, 2246822519)) &
+        tableMask;
+      while (slots[slot] !== -1) slot = (slot + 1) & tableMask;
+      slots[slot] = e;
+    }
+  }
 
   let dirCap: number = Math.max(32, Math.min(indexCount, edgeCap * 2));
   let dirEdge: Int32Array = new Int32Array(dirCap);
@@ -87,38 +104,40 @@ export function appendMeshTopology(
     const low: number = isForward ? from : to;
     const high: number = isForward ? to : from;
     let found: number = -1;
-    for (let e: number = firstEdge[low]!; e !== -1; e = nextEdge[e]!) {
-      if (edgeHigh[e] === high) {
+    let slot: number =
+      (Math.imul(low, 2654435761) ^ Math.imul(high, 2246822519)) & tableMask;
+    for (;;) {
+      const e: number = slots[slot]!;
+      if (e === -1) break;
+      if (edgeLow[e] === low && edgeHigh[e] === high) {
         found = e;
         break;
       }
+      slot = (slot + 1) & tableMask;
     }
     if (found === -1) {
       if (edgeCount === edgeCap) {
         edgeCap *= 2;
-        const nextN: Int32Array = new Int32Array(edgeCap);
         const nextL: Int32Array = new Int32Array(edgeCap);
         const nextH: Int32Array = new Int32Array(edgeCap);
         const nextF: Int32Array = new Int32Array(edgeCap);
         const nextR: Int32Array = new Int32Array(edgeCap);
-        nextN.set(nextEdge);
         nextL.set(edgeLow);
         nextH.set(edgeHigh);
         nextF.set(fwdCount);
         nextR.set(revCount);
-        nextEdge = nextN;
         edgeLow = nextL;
         edgeHigh = nextH;
         fwdCount = nextF;
         revCount = nextR;
       }
       found = edgeCount++;
-      nextEdge[found] = firstEdge[low]!;
-      firstEdge[low] = found;
       edgeLow[found] = low;
       edgeHigh[found] = high;
       fwdCount[found] = 0;
       revCount[found] = 0;
+      slots[slot] = found;
+      if (edgeCount * 2 >= tableCap) rehash();
     }
     if (isForward) {
       const prev: number = fwdCount[found]!;
@@ -164,6 +183,8 @@ export function appendMeshTopology(
     const ga: number = coordVerts[i0]!;
     const gb: number = coordVerts[i1]!;
     const gc: number = coordVerts[i2]!;
+    // A mutable index buffer may have changed since validation.
+    if (ga === undefined || gb === undefined || gc === undefined) return;
     if (ga === gb || gb === gc || gc === ga) continue;
     const a: number = vertices[i0]!;
     const b: number = vertices[i1]!;
@@ -220,7 +241,7 @@ export function appendMeshTopology(
 
   if (expectClosed)
     for (let e: number = 0; e < edgeCount; ++e)
-      if (fwdCount[e]! + revCount[e]! === 1) {
+      if (fwdCount[e]! + (revCount[e]!) === 1) {
         const name: string = labelEdge(edgeLow[e]!, edgeHigh[e]!);
         collector.push(
           "topology",

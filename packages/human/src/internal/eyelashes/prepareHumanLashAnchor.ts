@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLashAnchor } from "./IHumanLashAnchor";
 import type { IHumanLashSurface } from "./IHumanLashSurface";
+import { readHumanLashSeat } from "./readHumanLashSeat";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
@@ -30,8 +31,9 @@ export function prepareHumanLashAnchor(
   const high: AutoMovieVector3Tuple = [-Infinity, -Infinity, -Infinity];
   for (const vertex of rim)
     for (let k: number = 0; k < 3; ++k) {
-      low[k] = Math.min(low[k]!, positions[3 * vertex + k]! - reach);
-      high[k] = Math.max(high[k]!, positions[3 * vertex + k]! + reach);
+      const x: number = positions[3 * vertex + k]!;
+      low[k] = Math.min(low[k]!, x - reach);
+      high[k] = Math.max(high[k]!, x + reach);
     }
   const near: number[] = [];
   const bounds: number[] = [];
@@ -85,7 +87,6 @@ export function prepareHumanLashAnchor(
     const id: number = ++queryId;
     const startBin: number = Math.max(0, Math.min(Z_BINS - 1, Math.floor((z - zMinAll) * invBin)));
     let nearest: number = Infinity;
-    let nearestSq: number = Infinity;
     let bestTri: number = -1;
     let bestWa: number = 0;
     let bestWb: number = 0;
@@ -100,7 +101,7 @@ export function prepareHumanLashAnchor(
         const dx: number = x < bounds[bo]! ? bounds[bo]! - x : x > bounds[bo + 1]! ? x - bounds[bo + 1]! : 0;
         const dy: number = y < bounds[bo + 2]! ? bounds[bo + 2]! - y : y > bounds[bo + 3]! ? y - bounds[bo + 3]! : 0;
         const dz: number = z < bounds[bo + 4]! ? bounds[bo + 4]! - z : z > bounds[bo + 5]! ? z - bounds[bo + 5]! : 0;
-        if (dx * dx + dy * dy + dz * dz > nearestSq) continue;
+        if (dx * dx + dy * dy + dz * dz > nearest) continue;
         const a: number = 3 * near[3 * tri]!;
         const bIdx: number = 3 * near[3 * tri + 1]!;
         const c: number = 3 * near[3 * tri + 2]!;
@@ -121,7 +122,6 @@ export function prepareHumanLashAnchor(
         );
         if (distance > nearest || (distance === nearest && tri >= bestTri)) continue;
         nearest = distance;
-        nearestSq = distance * distance;
         bestTri = tri;
         bestWa = weights[0]!;
         bestWb = weights[1]!;
@@ -132,8 +132,10 @@ export function prepareHumanLashAnchor(
     for (let ring: number = 1; ring < Z_BINS; ++ring) {
       const leftBin: number = startBin - ring;
       const rightBin: number = startBin + ring;
-      const checkLeft: boolean = leftBin >= 0 && z - (zMinAll + (leftBin + 1) * binSize) <= nearest;
-      const checkRight: boolean = rightBin < Z_BINS && (zMinAll + rightBin * binSize) - z <= nearest;
+      const leftGap: number = z - (zMinAll + (leftBin + 1) * binSize);
+      const rightGap: number = (zMinAll + rightBin * binSize) - z;
+      const checkLeft: boolean = leftBin >= 0 && (leftGap <= 0 || leftGap * leftGap <= nearest);
+      const checkRight: boolean = rightBin < Z_BINS && (rightGap <= 0 || rightGap * rightGap <= nearest);
       if (!checkLeft && !checkRight) break;
       if (checkLeft) checkBin(leftBin);
       if (checkRight) checkBin(rightBin);
@@ -141,18 +143,11 @@ export function prepareHumanLashAnchor(
     const ca: number = near[3 * bestTri]!;
     const cb: number = near[3 * bestTri + 1]!;
     const cc: number = near[3 * bestTri + 2]!;
-    const a: number = 3 * ca;
-    const bIdx: number = 3 * cb;
-    const c: number = 3 * cc;
-    return {
+    const anchor = {
       corners: [ca, cb, cc],
       weights: [bestWa, bestWb, bestWc],
-      point: [
-        bestWa * positions[a]! + bestWb * positions[bIdx]! + bestWc * positions[c]!,
-        bestWa * positions[a + 1]! + bestWb * positions[bIdx + 1]! + bestWc * positions[c + 1]!,
-        bestWa * positions[a + 2]! + bestWb * positions[bIdx + 2]! + bestWc * positions[c + 2]!,
-      ],
-    };
+    } as const;
+    return { ...anchor, point: readHumanLashSeat(positions, anchor) };
   };
 }
 

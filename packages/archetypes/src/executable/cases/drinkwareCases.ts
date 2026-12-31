@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeDrinkware } from "../../templates/props/AutoMovieArchetypeDrinkware";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -13,7 +13,7 @@ type Sizes = Partial<Record<AutoMovieArchetypeDrinkware.Dimension, number>>;
 
 /** A tall tapered mug of an author's own sizes, empty. */
 const mug = (change: Sizes = {}) =>
-  AutoMovieArchetypeDrinkware.create({
+  AutoMovieArchetypeDrinkware.part({
     kind: "mug",
     height: 0.11,
     diameter: 0.08,
@@ -28,7 +28,7 @@ const mug = (change: Sizes = {}) =>
 
 /** A large wine glass of an author's own sizes, empty. */
 const wineGlass = (change: Sizes = {}) =>
-  AutoMovieArchetypeDrinkware.create({
+  AutoMovieArchetypeDrinkware.part({
     kind: "wineGlass",
     height: 0.22,
     diameter: 0.09,
@@ -45,7 +45,7 @@ const wineGlass = (change: Sizes = {}) =>
 
 /** A sloping beer bottle of an author's own sizes, empty. */
 const beerBottle = (change: Sizes = {}) =>
-  AutoMovieArchetypeDrinkware.create({
+  AutoMovieArchetypeDrinkware.part({
     kind: "beerBottle",
     model: "specimen",
     height: 0.27,
@@ -62,7 +62,7 @@ const beerBottle = (change: Sizes = {}) =>
 const stein = (
   change: Partial<Omit<AutoMovieArchetypeDrinkware.IFormedParams, "location">>,
 ) =>
-  AutoMovieArchetypeDrinkware.create({
+  AutoMovieArchetypeDrinkware.part({
     form: {
       ...AutoMovieArchetypeDrinkware.FORMS.glass,
       name: "beer mug",
@@ -118,7 +118,7 @@ const reference = (
   params: Omit<AutoMovieArchetypeDrinkware.IParams, "location">,
 ): IArchetypeCase => ({
   create: () =>
-    AutoMovieArchetypeDrinkware.create({
+    AutoMovieArchetypeDrinkware.part({
       ...params,
     } as AutoMovieArchetypeDrinkware.IParams),
   promises: [RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "height")],
@@ -171,7 +171,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "drinkware-cup-wide": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({
+      AutoMovieArchetypeDrinkware.part({
         kind: "cup",
         height: 0.07,
         diameter: 0.1,
@@ -180,7 +180,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
         handleLoop: 0.036,
         handleOpening: 0.028,
         handleDiameter: 0.01,
-        mass: 0.2,
+        kg: 0.2,
       }),
     promises: [
       RESTING_PROMISE,
@@ -197,13 +197,13 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "drinkware-glass-tapered": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({
+      AutoMovieArchetypeDrinkware.part({
         kind: "glass",
         height: 0.15,
         diameter: 0.08,
         floorDiameter: 0.055,
         wall: 0.002,
-        mass: 0.25,
+        kg: 0.25,
       }),
     promises: [
       RESTING_PROMISE,
@@ -244,14 +244,14 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "drinkware-water-bottle-half-full": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({
+      AutoMovieArchetypeDrinkware.part({
         kind: "waterBottle",
         height: 0.3,
         diameter: 0.08,
         neckDiameter: 0.04,
         neckHeight: 0.035,
         wall: 0.0005,
-        mass: 0.03,
+        kg: 0.03,
         fullContents: 1,
         fill: 0.5,
         level: 0.45,
@@ -264,7 +264,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "drinkware-wine-bottle-sloping": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({
+      AutoMovieArchetypeDrinkware.part({
         kind: "wineBottle",
         height: 0.29,
         diameter: 0.085,
@@ -272,7 +272,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
         neckHeight: 0.07,
         belly: 0.5,
         wall: 0.0045,
-        mass: 0.75,
+        kg: 0.75,
       }),
     promises: [
       RESTING_PROMISE,

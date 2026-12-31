@@ -17,7 +17,5 @@ export function readMassContacts(
   readonly AutoMovieKinematicsMassMovement.IContact[],
   readonly AutoMovieKinematicsMassMovement.IContact[]
 > {
-  const { schedule, phase } = props;
-  const second: number = props.second ?? schedule.phases[phase]!.interval.start;
-  return preparePhaseContacts(props).readAt(second);
+  return preparePhaseContacts(props, undefined, true).readAt(props.second, props.side);
 }

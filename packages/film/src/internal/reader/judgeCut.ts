@@ -31,18 +31,34 @@ export function judgeCut(
   place: readonly (string | number)[],
 ): IFindings {
   const found: IFindings = { errors: [], warnings: [] };
+  let pairs: Map<string, IAutoMovieFilmCutMeasure.IPair> | undefined;
+  let subjects: Map<string, IAutoMovieFilmCutMeasure.ISubject> | undefined;
   const stated: Set<string> = new Set();
-  function key(type: "side" | "order", a: string, b: string): string {
-    return JSON.stringify([
-      type,
-      ...[a, b].sort(AutoMovieGeometryText.compareCodeUnits),
-    ]);
+  function key(a: string, b: string): string {
+    return JSON.stringify(AutoMovieGeometryText.compareCodeUnits(a, b) <= 0 ? [a, b] : [b, a]);
   }
   for (const [i, rule] of rules.entries()) {
-    if ("between" in rule) stated.add(key(rule.type, ...rule.between));
-    const reason: string | null = typeof measure === "string"
-      ? measure
-      : missRule(measure, rule);
+    let reason: string | null;
+    if (typeof measure === "string") reason = measure;
+    else if ("between" in rule) {
+      if (!pairs) {
+        pairs = new Map();
+        for (const pair of measure.pairs) {
+          const id = key(pair.a, pair.b);
+          if (!pairs.has(id)) pairs.set(id, pair);
+        }
+      }
+      const id = key(...rule.between);
+      stated.add(rule.type + id);
+      reason = missRule(rule, pairs.get(id));
+    } else {
+      if (!subjects) {
+        subjects = new Map();
+        for (const subject of measure.subjects)
+          if (!subjects.has(subject.id)) subjects.set(subject.id, subject);
+      }
+      reason = missRule(rule, undefined, subjects.get(rule.of));
+    }
     if (reason !== null)
       found.errors.push(filmFinding("film.cut", "edit", [...place, "cut", i], rule,
         "What the edit states of this cut", reason,
@@ -53,7 +69,7 @@ export function judgeCut(
     const changed: readonly string[] = ([["side", "side"], ["order", "first"]] as const).flatMap(
       ([type, field]): readonly string[] =>
         outgoing[field] !== null && incoming[field] !== null &&
-          outgoing[field] !== incoming[field] && !stated.has(key(type, a, b))
+          outgoing[field] !== incoming[field] && (!stated.size || !stated.has(type + key(a, b)))
           ? [`the ${PAIRED[field]} from "${outgoing[field]}" to "${incoming[field]}"`]
           : [],
     );
@@ -74,14 +90,12 @@ export function judgeCut(
 
 /** Say why a statement does not hold, or nothing where it does. */
 function missRule(
-  { subjects, pairs }: Pick<IAutoMovieFilmCutMeasure, "subjects" | "pairs">,
   rule: IAutoMovieSequenceShot.ICutRule,
+  pair?: IAutoMovieFilmCutMeasure.IPair,
+  subject?: IAutoMovieFilmCutMeasure.ISubject,
 ): string | null {
   if ("between" in rule) {
     const [a, b]: readonly [string, string] = rule.between;
-    const pair: IAutoMovieFilmCutMeasure.IPair | undefined = pairs.find((
-      one,
-    ): boolean => one.a === a && one.b === b || one.a === b && one.b === a);
     if (!pair)
       return `"${a}" and "${b}" are not two subjects that both shots declare.`;
     const field: keyof typeof PAIRED = rule.type === "side" ? "side" : "first";
@@ -92,9 +106,6 @@ function missRule(
     return (before !== after) === rule.changes ? null :
       `The ${PAIRED[field]} of "${pair.a}" and "${pair.b}" is "${before}" before and "${after}" after the cut.`;
   }
-  const subject: IAutoMovieFilmCutMeasure.ISubject | undefined = subjects.find((
-    { id },
-  ): boolean => id === rule.of);
   if (!subject) return `"${rule.of}" is no subject that both shots declare.`;
   const value: number | null = subject[rule.type];
   if (value === null)

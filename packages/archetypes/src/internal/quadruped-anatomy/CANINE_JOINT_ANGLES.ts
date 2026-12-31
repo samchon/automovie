@@ -1,3 +1,6 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
 
 /**
@@ -16,8 +19,8 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  * the horse tables'. The flexion closes the same side as in a horse.
  */
 export const CANINE_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
-  elbow: { side: "cranial", flexion: 51 - 2 * 13, extension: 174 + 2 * 11 },
-  carpus: { side: "caudal", flexion: 32 - 2 * 7, extension: 204 + 2 * 8 },
-  stifle: { side: "caudal", flexion: 59 - 2 * 10, extension: 174 + 2 * 8 },
-  tarsus: { side: "cranial", flexion: 39 - 2 * 7, extension: 188 + 2 * 7 },
+  elbow: { side: "cranial", flexion: difference<never>(51, scaled(2, 13)), extension: sum<never>(174, scaled(2, 11)) },
+  carpus: { side: "caudal", flexion: difference<never>(32, scaled(2, 7)), extension: sum<never>(204, scaled(2, 8)) },
+  stifle: { side: "caudal", flexion: difference<never>(59, scaled(2, 10)), extension: sum<never>(174, scaled(2, 8)) },
+  tarsus: { side: "cranial", flexion: difference<never>(39, scaled(2, 7)), extension: sum<never>(188, scaled(2, 7)) },
 };

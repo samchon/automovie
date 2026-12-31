@@ -20,10 +20,11 @@ export function findNearestSurfaces(
   work: ISurfaceGapWorkspace,
   enough: number = 0,
 ): number {
-  relatePlaced(work.placed, work.relative);
+  relatePlaced(work.placed, work.relative, work.translationErrors);
   sinkSurfaceFloors(a, b, work);
   work.mode = "nearest";
   work.limit = within;
+  work.exact = undefined;
   work.enough = enough;
   work.best.distance = Infinity;
   walkSurfaces(a, b, work, 0, 0);

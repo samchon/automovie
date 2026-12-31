@@ -1,3 +1,5 @@
+import { AutoMovieViewer } from "@automovie/viewer";
+
 import type { IGalleryAdapter } from "../IGalleryAdapter";
 import { GalleryCatalogue } from "./GalleryCatalogue";
 import { GalleryStage } from "./GalleryStage";
@@ -9,5 +11,5 @@ import { GalleryStage } from "./GalleryStage";
  */
 export const GalleryPackageAdapter: IGalleryAdapter = {
   catalogue: GalleryCatalogue.catalogue(),
-  mount: GalleryStage.mount,
+  mount: (canvas, labels) => GalleryStage.mount(canvas, labels, AutoMovieViewer.mount),
 };

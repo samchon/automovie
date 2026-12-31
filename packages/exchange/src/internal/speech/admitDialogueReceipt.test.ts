@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type {
   IAutoMovieAdmitProductionTtsReceipt,
   IAutoMovieProductionTtsReceipt,
@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { admitDialogueReceipt } from "./admitDialogueReceipt";
+import { prepareDialogueAudio } from "./prepareDialogueAudio";
 
 const SAMPLES: Float32Array = Float32Array.from(
   { length: 2400 },
@@ -49,6 +50,143 @@ function paths({ findings }: AutoMovieIngestAudio.IAdmission): string[] {
 }
 
 describe("admitDialogueReceipt", (): void => {
+  test("builds one WAVE without joining separate header and payload buffers", (): void => {
+    for (const size of [8, 16]) {
+      const input = new Float32Array(size + 2).fill(0.5);
+      input[1] = -0;
+      const samples = input.subarray(1, size + 1);
+      const join = vi.spyOn(Buffer, "concat");
+      let fixture: ReturnType<typeof createDialogueReceiptFixture>;
+      try {
+        fixture = createDialogueReceiptFixture({
+          line: "speech", text: "Hello", samples, sampleRate: 24_000,
+        });
+        assert.equal(join.mock.calls.length, 0);
+      } finally {
+        join.mockRestore();
+      }
+      const bytes = new DataView(fixture.pcm.buffer, fixture.pcm.byteOffset);
+      assert.equal(bytes.getUint32(40, true), 4 * size);
+      assert.equal(bytes.getFloat32(44, true), -0);
+      assert.equal(bytes.getFloat32(44 + 4 * (size - 1), true), 0.5);
+      assert.equal(fixture.receipt.sourceSamples, size);
+    }
+  });
+
+  test("accepts native signed zero with one header read and no redundant sample writes", (): void => {
+    const counts: number[][] = [];
+    const findings: string[][] = [];
+    const digits: boolean[][] = [];
+    const little: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+    for (const size of [8, 16]) {
+      const samples: Float32Array = new Float32Array(size);
+      samples[1] = -0;
+      samples[size - 1] = 0.25;
+      const fixture = createDialogueReceiptFixture({
+        line: "hello", text: "Hello world.", samples, sampleRate: 24_000,
+      });
+      let headers = 0;
+      const pcm = new Proxy(fixture.pcm, {
+        get(target, key) {
+          if (key === "0") headers++;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const write = vi.spyOn(DataView.prototype, "setFloat32");
+      let result: AutoMovieIngestAudio.IAdmission;
+      try {
+        result = admitDialogueReceipt({
+          line: { id: "hello", text: "Hello world." },
+          pcmPath: "hello.wav", pcm,
+          receiptPath: "hello.json", receipt: fixture.receiptBytes,
+          sampleRate: 24_000,
+        });
+        counts.push([headers, write.mock.calls.length]);
+      } finally {
+        write.mockRestore();
+      }
+      findings.push(paths(result));
+      fixture.pcm.fill(0);
+      digits.push([
+        result.receipt.pcmDigest === fixture.receipt.pcmDigest,
+        result.audio.samples.length === size && samples.every((v, i) => Object.is(v, result.audio.samples[i])),
+      ]);
+    }
+    assert.deepEqual({ counts, findings, digits }, {
+      counts: [[1, little ? 0 : 8], [1, little ? 0 : 16]],
+      findings: [[], []],
+      digits: [[true, true], [true, true]],
+    });
+
+    // Reject a malformed WAVE header before reading any payload bytes, and verify mismatched rate resamples.
+    const bad = new Uint8Array(64);
+    let payloadReads: number = 0;
+    const trackedBad = new Proxy(bad, {
+      get(target, key) {
+        if (typeof key === "string" && Number(key) >= 44) ++payloadReads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    assert.throws(() =>
+      admitDialogueReceipt({
+        line: { id: "hello", text: "Hello world." },
+        pcmPath: "bad.wav",
+        pcm: trackedBad,
+        receiptPath: "bad.json",
+        receipt: new Uint8Array(),
+        sampleRate: 24_000,
+      }),
+    );
+    assert.equal(payloadReads, 0);
+
+    // Rate-specific control at N=256 and 2N=512: equal rate reuses native buffer directly (exact 1.0 peak)
+    // while 24 kHz -> 48 kHz allocates a 2*N resampled buffer with symmetric 0.9 impulse peak.
+    for (const size of [256, 512]) {
+      const samples: Float32Array = new Float32Array(size);
+      samples[1] = -0;
+      samples[64] = 1;
+      const fixture = createDialogueReceiptFixture({
+        line: "hello",
+        text: "Hello world.",
+        samples,
+        sampleRate: 24_000,
+      });
+      const equalPrepared = prepareDialogueAudio({
+        path: "hello.wav",
+        bytes: fixture.pcm,
+        sampleRate: 24_000,
+      });
+      assert.equal(equalPrepared.audio, equalPrepared.native);
+      assert.equal(equalPrepared.audio.samples, equalPrepared.native.samples);
+      const equal = admitDialogueReceipt({
+        line: { id: "hello", text: "Hello world." },
+        pcmPath: "hello.wav",
+        pcm: fixture.pcm,
+        receiptPath: "hello.json",
+        receipt: fixture.receiptBytes,
+        sampleRate: 24_000,
+      });
+      const mismatch = admitDialogueReceipt({
+        line: { id: "hello", text: "Hello world." },
+        pcmPath: "hello.wav",
+        pcm: fixture.pcm,
+        receiptPath: "hello.json",
+        receipt: fixture.receiptBytes,
+        sampleRate: 48_000,
+      });
+      assert.deepEqual(
+        [equal.audio.processing.kind, equal.audio.samples.length, equal.audio.samples[64]],
+        ["copy", size, 1],
+      );
+      assert.ok(Object.is(equal.audio.samples[1], -0));
+      assert.deepEqual(
+        [mismatch.audio.processing.kind, mismatch.audio.samples.length, mismatch.audio.samples[128]],
+        ["resample", size * 2, Math.fround(0.9)],
+      );
+      assert.equal(mismatch.audio.samples[127], mismatch.audio.samples[129]);
+    }
+  });
+
   test("returns the sound beside a receipt that it cannot parse", (): void => {
     for (const [receipt, reason] of [
       [Uint8Array.of(0xc3), /not UTF-8 JSON/u],

@@ -1,13 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
+import type { AutoMovieArchetypeRack } from "../models/gym/AutoMovieArchetypeRack";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { RACK_BANDS } from "./RACK_BANDS";
+import { RACK_PIN_COUNT } from "./RACK_PIN_COUNT";
 import { RACK_REFERENCE } from "./RACK_REFERENCE";
 import { RACK_UNITS } from "./RACK_UNITS";
 import { declareRack } from "./declareRack";
@@ -21,7 +23,8 @@ export function createRack(
     height, width, mass, post, hook, lip, barDiameter, pin, pitch, hole, safety, lowest, front, rear,
   } = params;
   const band = RACK_BANDS.pin;
-  const pins = params.pins ?? band.maximum + 1;
+  const pins = params.pins ?? RACK_PIN_COUNT;
+  const last = difference<never>(pins, 1);
   const step = quantity<Dimension>("pitch");
   // The rows below order the author's own hole spacing and safety height.
   // Floor clearance of the hooks across all pins is checked by the compiler
@@ -32,7 +35,7 @@ export function createRack(
       height, width, mass, post, hook, lip, barDiameter, pin, pitch, lowest, front, rear, hole,
       safetyHeight: safety?.height, safetyReach: safety?.reach, safetyThickness: safety?.thickness,
     },
-    bands: { pin: { ...band, maximum: pins - 1 } },
+    bands: { pin: { ...band, maximum: last } },
     limits: {
       ...authoredLimits<Dimension>(RACK_UNITS, {
         post: "An upright has a thickness.",
@@ -58,7 +61,7 @@ export function createRack(
     },
     laws: {
       rest: sum(quantity<Dimension>("lowest"), { operator: "*", left: step, right: quantity<Dimension>("pin") }),
-      highest: sum(quantity<Dimension>("lowest"), scaled(pins - 1, step)),
+      highest: sum(quantity<Dimension>("lowest"), scaled(last, step)),
       hole: scaled(HOLE_SHARE, step),
     },
     constraints: [

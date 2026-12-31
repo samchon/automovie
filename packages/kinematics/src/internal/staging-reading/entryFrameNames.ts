@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 
 import type { IFrameNames } from "./IFrameNames";
@@ -18,9 +18,9 @@ export function entryFrameNames(
     fixed: (reading.frames ??= fixedNames()),
     bodies: reading.bodies,
     layoutOf: (body: number) => bodyLayout(reading, body),
-    momentOf: (moment, segments: Reading.ReadingPath) =>
+    momentOf: (moment, segments: AutoMovieGeometryRigReadingOperations.ReadingPath) =>
       findMoment(reading, reader, moment, segments),
-    statementsOf: (ids: readonly string[], segments: Reading.ReadingPath) =>
+    statementsOf: (ids: readonly string[], segments: AutoMovieGeometryRigReadingOperations.ReadingPath) =>
       ids.flatMap((id: string, index: number): readonly number[] =>
         findStatements(reading, reader, [...segments, index], id),
       ),

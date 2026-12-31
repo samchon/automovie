@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieCamera } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createDepthPrecisionRendererDouble as depthRenderer } from "../test/render/createDepthPrecisionRendererDouble";
+import { createDepthPrecisionRendererDouble } from "../test/render/createDepthPrecisionRendererDouble";
 import { evaluateViewerCameraDepthPrecision } from "./evaluateViewerCameraDepthPrecision";
 
 type Source = Pick<IAutoMovieCamera, "id" | "near" | "far" | "depthPrecision">;
@@ -22,7 +22,7 @@ describe("evaluateViewerCameraDepthPrecision", (): void => {
   ): Status {
     const declared: Source = props.source ?? source;
     return evaluateViewerCameraDepthPrecision({
-      renderer: depthRenderer(props.bits === undefined ? 24 : props.bits, props.logarithmic, props.reversed),
+      renderer: createDepthPrecisionRendererDouble(props.bits === undefined ? 24 : props.bits, props.logarithmic, props.reversed),
       source: declared,
       realized: new THREE.PerspectiveCamera(45, 1, declared.near, props.far ?? declared.far),
     }).status;
@@ -31,7 +31,7 @@ describe("evaluateViewerCameraDepthPrecision", (): void => {
   test("reports a matching standard projection with enough bits as satisfied", (): void => {
     assert.deepEqual(
       evaluateViewerCameraDepthPrecision({
-        renderer: depthRenderer(32),
+        renderer: createDepthPrecisionRendererDouble(32),
         source,
         realized: new THREE.PerspectiveCamera(45, 1, 0.25, 250),
       }),
@@ -85,7 +85,7 @@ describe("evaluateViewerCameraDepthPrecision", (): void => {
   test("names the projection each capability pair selects", (): void => {
     const projection = (logarithmic: boolean, reversed: boolean): string =>
       evaluateViewerCameraDepthPrecision({
-        renderer: depthRenderer(24, logarithmic, reversed),
+        renderer: createDepthPrecisionRendererDouble(24, logarithmic, reversed),
         source,
         realized: new THREE.PerspectiveCamera(45, 1, 0.25, 250),
       }).projection;

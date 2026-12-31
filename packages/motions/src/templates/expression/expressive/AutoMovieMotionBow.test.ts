@@ -32,6 +32,28 @@ test("a bow keeps both feet, leans the trunk by its degrees and keeps the weight
   assert.deepEqual(weights, [at("@Passage/low"), at("@Passage/left")]);
 });
 
+test("a bow measures all four supports and the trunk from the declared stand", (): void => {
+  const stood = at("earlier/end");
+  const { way } = readSupports(AutoMovieMotionBow.bow({
+    id: "bows", from: at("later/end"), stood, body: "a", still: 0.3, lowers: 0.7,
+    stays: 0.4, rises: 0.6, degrees: 35, tolerance: 3,
+  }), "a");
+  const feet = way.statements.flatMap((one) => {
+    if (one.type !== "relation") return [];
+    assert.ok(one.a.type === "offset" && one.a.from.type === "held");
+    assert.deepEqual(one.a.from.at, stood);
+    assert.ok(one.a.from.frame.type === "body");
+    assert.ok(one.a.from.frame.frame);
+    return [one.a.from.frame.frame];
+  });
+  assert.deepEqual(feet.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), FEET);
+  const lean = way.statements.find(({ id }) => id === "leans");
+  assert.ok(lean?.type === "goal" && lean.aim.type === "measure" && lean.aim.measure.type === "angle");
+  const axis = lean.aim.measure.a;
+  assert.ok(axis.type === "offset" && axis.from.type === "held");
+  assert.deepEqual(axis.from.at, stood);
+});
+
 test("a curtsy stands on the toes of the foot behind while the hips are low, and brings that foot home", (): void => {
   const { beats, sites, delay, way } = readSupports(AutoMovieMotionBow.curtsy({
     id: "curtsies", from: STAGE_START, body: "a", still: 0.2, steps: 0.4, lowers: 0.5, stays: 0.3, rises: 0.5, settles: 0.3,

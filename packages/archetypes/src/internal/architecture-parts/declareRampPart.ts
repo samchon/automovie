@@ -1,7 +1,17 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMoviePartAssembly,
+  IAutoMoviePartFixed,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import type { AutoMovieArchetypeRamp } from "../models/architecture/structure/AutoMovieArchetypeRamp";
+import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import { MEASURE } from "../authored-measures/MEASURE";
+import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { RAMP_BANDS } from "../building-access/RAMP_BANDS";
 import { RAMP_BUILD } from "../building-access/RAMP_BUILD";
@@ -10,37 +20,25 @@ import { RAMP_UNITS } from "../building-access/RAMP_UNITS";
 import { STAIRS_BANDS } from "../building-access/STAIRS_BANDS";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
-import { composedTurn } from "../part-templates/composedTurn";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
-import { turnedFrame } from "../part-templates/turnedFrame";
+import { roundRod } from "../part-templates/roundRod";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareRampPartParams } from "./IDeclareRampPartParams";
 import { edgeSite } from "./edgeSite";
-import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeRamp.Dimension;
 
-/** Parameters for declaring an inclined ramp with top landing and handrails as a part. */
-export interface IDeclareRampPartParams
-  extends Partial<Record<Exclude<Dimension, "run" | "length">, PartMeasure>> {
-  /** Handrail sides while facing uphill along `+Z`. Default `"both"`. */
-  readonly rail?: AutoMovieArchetypeRamp.Rail;
-
-  /** Landing depth, handrail extension and post spacing over {@link RAMP_BUILD}. */
-  readonly build?: Partial<AutoMovieArchetypeRamp.IBuild>;
-
-  /** Color overrides over {@link RAMP_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeRamp.Colored, string>>
-  >;
-}
+const IDENTITY_FRAME = {
+  xyz: [0, 0, 0] as const,
+  xyzw: [0, 0, 0, 1] as const,
+};
 
 /**
  * Declare a straight inclined ramp rising along `+Z` with a level top landing,
- * optional side handrails (`leftRail`, `rightRail`, `leftHandrail`, `rightHandrail`),
+ * optional side handrails (`leftHandrail`, `rightHandrail`),
  * `slope`, `top` and `landing` sites.
  */
 export function declareRampPart(
@@ -54,25 +52,10 @@ export function declareRampPart(
   };
   const colors = { ...RAMP_COLORS, ...params.colors };
 
-  const units: Partial<Record<Dimension, typeof RAMP_UNITS[Dimension]>> = {
-    run: RAMP_UNITS.run,
-    length: RAMP_UNITS.length,
-    slope: RAMP_UNITS.slope,
-    rise: RAMP_UNITS.rise,
-    width: RAMP_UNITS.width,
-    mass: RAMP_UNITS.mass,
-    ...(hasRails
-      ? {
-          railHeight: RAMP_UNITS.railHeight,
-          railDiameter: RAMP_UNITS.railDiameter,
-        }
-      : {}),
-  };
-
   return declareDrawnPart<Dimension>(
     {
       family: "ramp",
-      units: units as Readonly<Record<Dimension, typeof RAMP_UNITS[Dimension]>>,
+      units: RAMP_UNITS,
       bands: {
         ...RAMP_BANDS,
         ...(hasRails
@@ -106,19 +89,16 @@ export function declareRampPart(
       rise: params.rise,
       width: params.width ?? 1,
       mass: params.mass ?? 300,
-      ...(hasRails
-        ? {
-            railHeight: params.railHeight,
-            railDiameter: params.railDiameter,
-          }
-        : {}),
+      // A bare ramp has no rail defaults. Keep explicit sizes for the compiler's unused-input finding.
+      railHeight: params.railHeight,
+      railDiameter: params.railDiameter,
     },
     (q) => {
       const { run, length, rise, width, mass } = q;
-      const halfW = M.times(0.5, width);
-      const slopeDeg = M.arctangent(M.over(rise, run));
+      const halfW = MEASURE.times(0.5, width);
+      const normal: IStandingBodies.Point = [0, run, MEASURE.times(-1, rise)];
       const section = (side: 1 | -1) => {
-        const x = M.times(side, halfW);
+        const x = MEASURE.times(side, halfW);
         return [
           { x, y: 0, z: 0 },
           { x, y: 0, z: run },
@@ -140,7 +120,7 @@ export function declareRampPart(
             height: rise,
             depth: build.landing,
           },
-          at: [0, M.times(0.5, rise), M.plus(run, build.landing / 2)],
+          at: [0, MEASURE.times(0.5, rise), MEASURE.plus(run, MEASURE.times(0.5, build.landing))],
           material: "concrete",
           color: colors.ramp,
           share: 4,
@@ -149,80 +129,192 @@ export function declareRampPart(
       };
 
       const sites: Record<string, IStandingBodies.ISite> = {
-        slope: padSite(
-          [width, length],
-          [0, M.times(0.5, rise), M.times(0.5, run)],
-          turnedFrame("x", M.times(-1, slopeDeg)),
-        ),
+        slope: {
+          ...padSite([width, length], [0, MEASURE.times(0.5, rise), MEASURE.times(0.5, run)]),
+          turn: { out: normal },
+        },
         top: edgeSite(width, [0, rise, run], facing("+y", "-x")),
         landing: padSite(
           [width, build.landing],
-          [0, rise, M.plus(run, build.landing / 2)],
+          [0, rise, MEASURE.plus(run, MEASURE.times(0.5, build.landing))],
         ),
       };
 
-      if (hasRails) {
-        const radius = M.times(0.5, q.railDiameter);
-        const railDrop = M.times(radius, M.over(length, run));
-        const lowY = M.less(q.railHeight, railDrop);
-        const highY = M.plus(rise, lowY);
-        const startZ = -build.extension;
-        const endZ = M.plus(run, build.extension);
-        const railTurn = composedTurn(
-          turnedFrame("x", M.times(-1, slopeDeg)),
-          facing("+y", "+z"),
-        );
-        const railDrawing = dressOf(FIXTURE_DETAILS.ramp, "rail-left");
-        const postDrawing = dressOf(FIXTURE_DETAILS.ramp, "post-low");
-
-        for (const { side, sign } of [
-          { side: "left", sign: 1 as const },
-          { side: "right", sign: -1 as const },
-        ] as const) {
-          if (rail !== "both" && rail !== side) continue;
-          const x = M.times(sign, M.plus(halfW, radius));
-          const bars = [
-            ["rail-foot", [x, lowY, startZ], [x, lowY, 0], railDrawing],
-            ["rail", [x, lowY, 0], [x, highY, run], railDrawing],
-            ["rail-top", [x, highY, run], [x, highY, endZ], railDrawing],
-            ["post-low", [x, 0, startZ], [x, lowY, startZ], postDrawing],
-            ["post-mid", [x, M.times(0.5, rise), M.times(0.5, run)], [x, M.times(0.5, M.plus(lowY, highY)), M.times(0.5, run)], postDrawing],
-            ["post-high", [x, 0, endZ], [x, highY, endZ], postDrawing],
-          ] as const;
-          for (const [name, from, to, drawing] of bars) {
-            solids[`${name}-${side}`] = {
-              shape: {
-                type: "strut",
-                radius,
-                from: { part: null, offset: { x: from[0], y: from[1], z: from[2] } },
-                to: { part: null, offset: { x: to[0], y: to[1], z: to[2] } },
-              },
-              material: "steel",
-              color: colors.rail,
-              share: 0.25,
-              drawing,
-            };
-          }
-          const railSite = gripSite(
-            length,
-            radius,
-            [x, M.times(0.5, M.plus(lowY, highY)), M.times(0.5, run)],
-            railTurn,
-          );
-          sites[`${side}Rail`] = railSite;
-          sites[`${side}Handrail`] = railSite;
-        }
+      if (!hasRails) {
+        return declareStandingBodies({
+          base: "ramp",
+          totalKg: mass,
+          bodies: { ramp: { solids, sites } },
+        });
       }
 
-      return declareStandingBodies({
-        base: "ramp",
-        totalKg: mass,
-        bodies: {
-          ramp: {
-            solids,
-            sites,
-          },
+      const radius = MEASURE.times(0.5, q.railDiameter);
+      const levelY = MEASURE.less(q.railHeight, radius);
+      const topLevelY = MEASURE.plus(rise, levelY);
+      const startZ = MEASURE.times(-1, build.extension);
+      const endZ = MEASURE.plus(run, build.extension);
+      const railDrawing = dressOf(FIXTURE_DETAILS.ramp, "rail-left");
+      const postDrawing = dressOf(FIXTURE_DETAILS.ramp, "post-low");
+
+      const railUses: Record<string, IAutoMoviePartUse> = {};
+      const railJoins: Record<string, IAutoMoviePartFixed> = {};
+      const railMounts: Record<string, IAutoMoviePartPort> = {
+        base: { frame: IDENTITY_FRAME, accepts: "both" },
+        ramp: { frame: IDENTITY_FRAME, accepts: "support" },
+      };
+      const exportedPorts: Record<string, IAutoMoviePartRef> = {
+        base: AutoMovieArchetypePart.ref("frame", "base"),
+        slope: AutoMovieArchetypePart.ref("ramp", "slope"),
+        top: AutoMovieArchetypePart.ref("ramp", "top"),
+        landing: AutoMovieArchetypePart.ref("ramp", "landing"),
+      };
+      const exportedSites: Record<string, IAutoMoviePartRef> = {
+        slope: AutoMovieArchetypePart.ref("ramp", "slope"),
+        top: AutoMovieArchetypePart.ref("ramp", "top"),
+        landing: AutoMovieArchetypePart.ref("ramp", "landing"),
+      };
+
+      // The sloped handrail's top line sits at `railHeight` above the slope; its axis sits one
+      // `radius` below that line in the slope's turned frame.
+      const slopeRailPart: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
+        base: "mount",
+        uses: {
+          mount: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.frame(
+              {
+                base: { frame: IDENTITY_FRAME, accepts: "base" },
+                bar: {
+                  frame: { xyz: [0, MEASURE.times(-1, radius), 0], type: "facing", ...facing("+z") },
+                  accepts: "support",
+                },
+                rail: {
+                  frame: {
+                    xyz: [0, MEASURE.times(-1, radius), MEASURE.times(0.5, length)],
+                    type: "facing", ...facing("+y", "+z"),
+                  },
+                  accepts: "support",
+                },
+              },
+              {
+                rail: AutoMovieArchetypeContact.of({
+                  frame: {
+                    xyz: [0, MEASURE.times(-1, radius), MEASURE.times(0.5, length)],
+                    type: "facing", ...facing("+y", "+z"),
+                  },
+                  shape: { type: "grip", length, radius },
+                }),
+              },
+            ),
+          ),
+          bar: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.leaf({
+              element: {
+                shape: roundRod(length, radius),
+                material: "steel",
+                color: colors.rail,
+                roughness: STOCK_ROUGHNESS,
+                weight: { type: "allocated", share: 0.25 },
+              },
+              ports: { origin: { frame: IDENTITY_FRAME, accepts: "base" } },
+              ...(railDrawing !== undefined ? { drawing: railDrawing } : {}),
+            }),
+          ),
         },
+        joins: {
+          bar: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("mount", "bar"), AutoMovieArchetypePart.ref("bar", "origin")),
+        },
+        ports: {
+          base: AutoMovieArchetypePart.ref("mount", "base"),
+          rail: AutoMovieArchetypePart.ref("mount", "rail"),
+        },
+        sites: {
+          rail: AutoMovieArchetypePart.ref("mount", "rail"),
+        },
+      });
+
+      for (const { side, sign } of [
+        { side: "left", sign: 1 as const },
+        { side: "right", sign: -1 as const },
+      ] as const) {
+        if (rail !== "both" && rail !== side) continue;
+        const x = MEASURE.times(sign, MEASURE.plus(halfW, radius));
+        solids[`rail-foot-${side}`] = {
+          shape: roundRod(build.extension, radius),
+          at: [x, levelY, startZ],
+          turn: facing("+z"),
+          material: "steel",
+          color: colors.rail,
+          share: 0.25,
+          drawing: railDrawing,
+        };
+        solids[`rail-top-${side}`] = {
+          shape: roundRod(build.extension, radius),
+          at: [x, topLevelY, run],
+          turn: facing("+z"),
+          material: "steel",
+          color: colors.rail,
+          share: 0.25,
+          drawing: railDrawing,
+        };
+        solids[`post-low-${side}`] = {
+          shape: roundRod(levelY, radius),
+          at: [x, 0, startZ],
+          material: "steel",
+          color: colors.rail,
+          share: 0.25,
+          drawing: postDrawing,
+        };
+        solids[`post-mid-${side}`] = {
+          shape: roundRod(levelY, radius),
+          at: [x, MEASURE.times(0.5, rise), MEASURE.times(0.5, run)],
+          material: "steel",
+          color: colors.rail,
+          share: 0.25,
+          drawing: postDrawing,
+        };
+        solids[`post-high-${side}`] = {
+          shape: roundRod(topLevelY, radius),
+          at: [x, 0, endZ],
+          material: "steel",
+          color: colors.rail,
+          share: 0.25,
+          drawing: postDrawing,
+        };
+        const useKey = `rail-${side}`;
+        railMounts[useKey] = {
+          frame: {
+            type: "facing",
+            xyz: [x, q.railHeight, 0],
+            out: normal,
+          },
+          accepts: "support",
+        };
+        railUses[useKey] = AutoMovieArchetypePart.use(slopeRailPart);
+        railJoins[useKey] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", useKey), AutoMovieArchetypePart.ref(useKey, "base"));
+        exportedPorts[`${side}Handrail`] = AutoMovieArchetypePart.ref(useKey, "rail");
+        exportedSites[`${side}Handrail`] = AutoMovieArchetypePart.ref(useKey, "rail");
+      }
+
+      const rampBody = declareStandingBodies({
+        base: "ramp",
+        bodies: { ramp: { solids, sites } },
+      });
+
+      return AutoMovieArchetypePart.assemble({
+        base: "frame",
+        ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftHandrail", "rightHandrail"]]) } } : {}),
+        uses: {
+          frame: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(railMounts)),
+          ramp: AutoMovieArchetypePart.use(rampBody),
+          ...railUses,
+        },
+        joins: {
+          ramp: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "ramp"), AutoMovieArchetypePart.ref("ramp", "base")),
+          ...railJoins,
+        },
+        ports: exportedPorts,
+        sites: exportedSites,
+        totalKg: mass,
       });
     },
   );

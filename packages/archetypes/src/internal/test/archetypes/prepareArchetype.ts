@@ -1,10 +1,13 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelReader,
+  IAutoMoviePart,
+  IAutoMoviePartModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { asPartCase } from "../../../executable/cases/internal/asPartCase";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 /**
@@ -16,15 +19,22 @@ import { requireArchetypeFixture } from "./requireArchetypeFixture";
  * `options`, so callers that only read `model`, `affordance`, `site` or `extent`
  * do not eagerly prepare unused `gap`/`span` tables.
  */
-export function prepareArchetype<Id extends string, Dimension extends string>(
-  declaration: IAutoMovieModelDeclaration<Id, Dimension>,
+export function prepareArchetype<Id extends string = string, Dimension extends string = string>(
+  declaration: IAutoMovieModelDeclaration<Id, Dimension> | IAutoMoviePartModel | IAutoMoviePart,
   options?: {
     readonly tables?: IAutoMovieModelReader.IPreparation["tables"];
     readonly sites?: readonly string[];
   },
 ) {
   const publication = requireArchetypeFixture(
-    archetypeFamilyCompiler.model.compile(declaration),
+    archetypeFamilyCompiler.model.compile(
+      declaration.type === "leaf" ||
+        declaration.type === "frame" ||
+        declaration.type === "import" ||
+        declaration.type === "assembly"
+        ? asPartCase("case", declaration)
+        : declaration,
+    ),
   );
   const { model } = publication;
   const allSites = (): readonly string[] =>

@@ -1,13 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
-import { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
-import { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
-import { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
-import { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
-import { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
-import { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
-import { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
+import { AutoMovieArchetypeCargoPod } from "../../templates/props/AutoMovieArchetypeCargoPod";
+import { AutoMovieArchetypeCarryBasket } from "../../templates/props/AutoMovieArchetypeCarryBasket";
+import { AutoMovieArchetypePlankCoffer } from "../../templates/props/AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetypeScenicBasket } from "../../templates/props/AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeSqueezeTube } from "../../templates/props/AutoMovieArchetypeSqueezeTube";
+import { AutoMovieArchetypeZipperPouch } from "../../templates/props/AutoMovieArchetypeZipperPouch";
+import { AutoMovieArchetypeServingTray } from "../../templates/props/AutoMovieArchetypeServingTray";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { HANDLE_CLEARANCE } from "./HANDLE_CLEARANCE";
@@ -16,10 +16,11 @@ import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A large wash bag of an author's own sizes. */
 function ownPouch(change: Partial<AutoMovieArchetypeZipperPouch.ISize>) {
-  return AutoMovieArchetypeZipperPouch.create({
+  return AutoMovieArchetypeZipperPouch.part({
     fixed: {
       width: 0.3,
       depth: 0.12,
@@ -42,14 +43,14 @@ const ownTray = (
     Record<AutoMovieArchetypeServingTray.Dimension, number>
   > = {},
 ) =>
-  AutoMovieArchetypeServingTray.create({
+  AutoMovieArchetypeServingTray.part({
     model: "specimen",
-    material: "steel",
+    matter: "steel",
     width: 0.5,
     depth: 0.4,
     height: 0.05,
     wall: 0.006,
-    mass: 1,
+    kg: change.mass ?? 1,
     ...change,
   });
 
@@ -59,7 +60,7 @@ const ownBasket = (
     Record<AutoMovieArchetypeCarryBasket.Dimension, number>
   > = {},
 ) =>
-  AutoMovieArchetypeCarryBasket.create({
+  AutoMovieArchetypeCarryBasket.part({
     model: "specimen",
     width: 0.3,
     depth: 0.35,
@@ -68,7 +69,7 @@ const ownBasket = (
     grip: 0.03,
     clearance: 0.15,
     fold: 75,
-    mass: 0.9,
+    kg: change.mass ?? 0.9,
     ...change,
   });
 
@@ -134,13 +135,12 @@ function tabAt(side: -1 | 1): IArchetypePromise {
 export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   "carrier-serving-tray": {
     create: () =>
-      AutoMovieArchetypeServingTray.create(
+      asPartCase("case", AutoMovieArchetypeServingTray.part(
         {
           model: "smorling",
           ...TABLETOP_INPUTS.tray,
-        },
-        1,
-      ),
+          kg: TABLETOP_INPUTS.tray.mass,
+        }), { seed: 1 }),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -150,13 +150,12 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carrier-basket-under-bar": {
     create: () =>
-      AutoMovieArchetypeCarryBasket.create(
+      asPartCase("case", AutoMovieArchetypeCarryBasket.part(
         {
           model: "risatorp25",
           ...TABLETOP_INPUTS.basket,
-        },
-        1,
-      ),
+          kg: TABLETOP_INPUTS.basket.mass,
+        }), { seed: 1 }),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -247,11 +246,11 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carrier-cargo-pod": {
     create: () =>
-      AutoMovieArchetypeCargoPod.create({
+      AutoMovieArchetypeCargoPod.part({
         width: 0.5,
         height: 0.4,
         depth: 0.3,
-        mass: 1,
+        kg: 1,
       }),
     promises: [
       RESTING,
@@ -263,11 +262,11 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carrier-plank-coffer": {
     create: () =>
-      AutoMovieArchetypePlankCoffer.create({
+      AutoMovieArchetypePlankCoffer.part({
         width: 0.5,
         height: 0.4,
         depth: 0.3,
-        mass: 1,
+        kg: 1,
       }),
     promises: [
       RESTING,
@@ -279,12 +278,12 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carrier-coil-basket": {
     create: () =>
-      AutoMovieArchetypeScenicBasket.create({
+      AutoMovieArchetypeScenicBasket.part({
         kind: "coilBasket",
         width: 0.5,
         height: 0.4,
         depth: 0.3,
-        mass: 1,
+        kg: 1,
       }),
     promises: [
       RESTING,
@@ -296,12 +295,12 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carrier-fish-basket": {
     create: () =>
-      AutoMovieArchetypeScenicBasket.create({
+      AutoMovieArchetypeScenicBasket.part({
         kind: "woodenFishBasket",
         width: 0.5,
         height: 0.4,
         depth: 0.3,
-        mass: 1,
+        kg: 1,
       }),
     promises: [
       RESTING,
@@ -312,13 +311,13 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carrier-zipper-pouch-shut": {
     create: () =>
-      AutoMovieArchetypeZipperPouch.create({
+      AutoMovieArchetypeZipperPouch.part({
       }),
     promises: [RESTING, tabAt(-1)],
   },
   "carrier-zipper-pouch-open": {
     create: () =>
-      AutoMovieArchetypeZipperPouch.create({
+      AutoMovieArchetypeZipperPouch.part({
       }),
     state: { zipper: 0.18 },
     promises: [tabAt(1)],
@@ -357,7 +356,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "carrier-squeeze-tube": {
-    create: () => AutoMovieArchetypeSqueezeTube.create({ ...CARE_INPUTS.tube }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSqueezeTube.part({ ...CARE_INPUTS.tube, kg: CARE_INPUTS.tube.mass }), { seed: 1 }),
     promises: [
       RESTING,
       spans("x", "width"),

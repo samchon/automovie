@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieArchetypeLeverMachine";
+import type { AutoMovieArchetypeLeverMachine } from "../models/gym/AutoMovieArchetypeLeverMachine";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
@@ -263,8 +263,8 @@ export function createLeverMachine(
         beam(`upright-${name}`, at(scaled(side, upright), half, rear), at(scaled(side, upright), beamed, rear)),
         round(
           `rod-${name}`, colors.metal, scaled(0.5, q("rod")),
-          at(scaled(side * 0.5, q("rodSpacing")), tube, rear),
-          at(scaled(side * 0.5, q("rodSpacing")), difference(q("top"), tube), rear),
+          at(scaled(scaled<never>(side, 0.5), q("rodSpacing")), tube, rear),
+          at(scaled(scaled<never>(side, 0.5), q("rodSpacing")), difference(q("top"), tube), rear),
         ),
       ]),
       beam("cross-seat", at(scaled(-1, outer), half, middle), at(outer, half, middle)),

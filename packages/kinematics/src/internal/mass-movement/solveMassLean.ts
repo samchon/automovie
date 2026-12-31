@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { IMassPoint } from "./IMassPoint";
 
@@ -18,13 +18,16 @@ import type { IMassPoint } from "./IMassPoint";
  *   Walking Control Based on Divergent Component of Motion. IEEE Transactions on Robotics 31(2).
  * @param begin Where the mass is at the begin.
  * @param end What `c + c' / w` has to be at the end.
+ * @param work Charged the pieces before both passes.
  * @returns For each piece where the mass is at some seconds since its begin.
  */
 export function solveMassLean(
   pieces: readonly IPiece[],
-  begin: Vector,
-  end: Vector,
+  begin: IAutoMovieVector3,
+  end: IAutoMovieVector3,
+  work?: IAutoMovieWorkObserver,
 ): readonly ((seconds: number) => IMassPoint)[] {
+  work?.debit("operations", pieces.length);
   const last: IPiece = pieces[pieces.length - 1]!;
   // One transfer serves both boundary passes and the endpoints of the written curve.
   // Beyond wT = 1 use the bounded exponential form even when reading near the start.
@@ -56,37 +59,37 @@ export function solveMassLean(
       const { seconds, speed, kept, shift } = piece;
       const [flow, far] = [short[index], long[index]];
       if (flow) {
-        d = V.addScaled(V.addScaled(d, flow.place, -a), flow.rate, -b);
+        d = AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(d, flow.place, -a), flow.rate, -b);
         [a, b] = carryBack(a, b, flow);
       } else if (far) {
         const { fades, first, ended } = far;
         const square: number = fades * fades;
-        const left: Vector = V.addScaled(
-          V.addScaled(d, ended.place, -a),
+        const left: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+          AutoMovieGeometryVector3.addScaled(d, ended.place, -a),
           ended.rate,
           -b,
         );
         [a, b] = [a * (1 + square) + b * speed * (1 - square), (a * (1 - square)) / speed + b * (1 + square)];
-        d = V.addScaled(
-          V.addScaled(V.scale(left, 2 * fades), first.place, a),
+        d = AutoMovieGeometryVector3.addScaled(
+          AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(left, 2 * fades), first.place, a),
           first.rate,
           b,
         );
       } else b += a * seconds;
       // Only the ratio counts, so no number grows with the length of the way.
-      [a, b, d] = [1, b / a, V.scale(d, 1 / a)];
+      [a, b, d] = [1, b / a, AutoMovieGeometryVector3.scale(d, 1 / a)];
       found.push({ a, b, d });
-      d = V.addScaled(d, shift, -a);
+      d = AutoMovieGeometryVector3.addScaled(d, shift, -a);
       a *= kept;
     }
     return found.reverse();
   }
 
   function goOn(): readonly ((seconds: number) => IMassPoint)[] {
-    let at: Vector = begin;
+    let at: IAutoMovieVector3 = begin;
     return pieces.map((piece, index) => {
       const { seconds, speed, kept, shift } = piece;
-      if (index) at = V.addScaled(shift, at, kept);
+      if (index) at = AutoMovieGeometryVector3.addScaled(shift, at, kept);
       const [flow, far] = [short[index], long[index]];
       if (flow) {
         const read = readShort(piece, flow, at, conditions[index]!);
@@ -95,36 +98,36 @@ export function solveMassLean(
       }
       if (!far) {
         const { a, b, d }: ICondition = conditions[index]!;
-        const rate: Vector = V.scale(V.addScaled(d, at, -a), 1 / b);
-        const start: Vector = at;
-        at = V.addScaled(at, rate, seconds);
-        return (u) => ({ place: V.addScaled(start, rate, u), rate });
+        const rate: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.addScaled(d, at, -a), 1 / b);
+        const start: IAutoMovieVector3 = at;
+        at = AutoMovieGeometryVector3.addScaled(at, rate, seconds);
+        return (u) => ({ place: AutoMovieGeometryVector3.addScaled(start, rate, u), rate });
       }
       const next: IPiece | undefined = pieces[index + 1];
       const behind: ICondition = conditions[index + 1] ?? after;
       const a: number = behind.a * (next?.kept ?? 1);
-      const d: Vector = next
-        ? V.addScaled(behind.d, next.shift, -behind.a)
+      const d: IAutoMovieVector3 = next
+        ? AutoMovieGeometryVector3.addScaled(behind.d, next.shift, -behind.a)
         : behind.d;
       const { fades, first, ended } = far;
       const [sum, difference]: readonly [number, number] = [a + behind.b * speed, a - behind.b * speed];
-      const out: Vector = V.subtract(at, first.place);
+      const out: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(at, first.place);
       // What fades has its size at the begin and what grows has it at the end, so both stay small.
-      const grown: Vector = V.scale(
-        V.addScaled(
-          V.addScaled(V.addScaled(d, ended.place, -a), ended.rate, -behind.b),
+      const grown: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.addScaled(
+          AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(d, ended.place, -a), ended.rate, -behind.b),
           out,
           -fades * difference,
         ),
         1 / (sum - fades * fades * difference),
       );
-      const faded: Vector = V.addScaled(out, grown, -fades);
+      const faded: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(out, grown, -fades);
       const read = (u: number): IMassPoint => {
         const [down, up]: readonly [number, number] = [AutoMovieGeometryMath.exp(-speed * u), AutoMovieGeometryMath.exp(speed * (u - seconds))];
         const { place, rate }: IMassPoint = readLoad(piece, u);
         return {
-          place: V.addScaled(V.addScaled(place, faded, down), grown, up),
-          rate: V.addScaled(V.addScaled(rate, faded, -speed * down), grown, speed * up),
+          place: AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(place, faded, down), grown, up),
+          rate: AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(rate, faded, -speed * down), grown, speed * up),
         };
       };
       at = read(seconds).place;
@@ -142,17 +145,17 @@ interface IPiece {
   readonly speed: number;
 
   /** Place, rate and half the acceleration of the load at its begin, or `null` in a flight. */
-  readonly load: readonly [place: Vector, rate: Vector, bend: Vector] | null;
+  readonly load: readonly [place: IAutoMovieVector3, rate: IAutoMovieVector3, bend: IAutoMovieVector3] | null;
 
   /** What joins at its begin turns a place `c` of the mass to `kept c + shift`. */
   readonly kept: number;
-  readonly shift: Vector;
+  readonly shift: IAutoMovieVector3;
 }
 
 interface ICondition {
   readonly a: number;
   readonly b: number;
-  readonly d: Vector;
+  readonly d: IAutoMovieVector3;
 }
 
 /** The coefficients of the end condition after substituting the short flow. */
@@ -191,7 +194,7 @@ function shortFlow({ speed, load }: IPiece, u: number) {
   const rise: number = (square * (1 + even)) / 2;
   const span: number = u * (1 + odd);
   const gain: number = speed * z * (1 + odd);
-  const force = (a: number, b: number, c: number): Vector => ({
+  const force = (a: number, b: number, c: number): IAutoMovieVector3 => ({
     x: a * origin.x + b * slope.x + c * bend.x,
     y: a * origin.y + b * slope.y + c * bend.y,
     z: a * origin.z + b * slope.z + c * bend.z,
@@ -209,21 +212,21 @@ function shortFlow({ speed, load }: IPiece, u: number) {
 function readShort(
   piece: IPiece,
   end: ReturnType<typeof shortFlow>,
-  start: Vector,
+  start: IAutoMovieVector3,
   { a, b, d }: ICondition,
 ): (u: number) => IMassPoint {
-  const rate: Vector = V.scale(V.addScaled(d, start, -a), 1 / b);
+  const rate: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.addScaled(d, start, -a), 1 / b);
   return (u) => {
     if (u === 0) return { place: start, rate };
     const flow = u === piece.seconds ? end : shortFlow(piece, u);
     return {
-      place: V.add(
+      place: AutoMovieGeometryVector3.add(
         start,
-        V.addScaled(V.addScaled(flow.place, start, flow.rise), rate, flow.span),
+        AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(flow.place, start, flow.rise), rate, flow.span),
       ),
-      rate: V.add(
+      rate: AutoMovieGeometryVector3.add(
         rate,
-        V.addScaled(V.addScaled(flow.rate, start, flow.gain), rate, flow.rise),
+        AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(flow.rate, start, flow.gain), rate, flow.rise),
       ),
     };
   };
@@ -231,13 +234,13 @@ function readShort(
 
 /** The movement over a load that is neither left nor come to: the load and its bend by `2 / w^2`. */
 function readLoad({ speed, load }: IPiece, u: number): IMassPoint {
-  const [place, rate, bend]: readonly [Vector, Vector, Vector] = load!;
+  const [place, rate, bend]: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = load!;
   return {
-    place: V.addScaled(
-      V.addScaled(place, rate, u),
+    place: AutoMovieGeometryVector3.addScaled(
+      AutoMovieGeometryVector3.addScaled(place, rate, u),
       bend,
       u * u + 2 / (speed * speed),
     ),
-    rate: V.addScaled(rate, bend, 2 * u),
+    rate: AutoMovieGeometryVector3.addScaled(rate, bend, 2 * u),
   };
 }

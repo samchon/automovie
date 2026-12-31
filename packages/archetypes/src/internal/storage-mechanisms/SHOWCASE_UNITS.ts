@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
+import type { AutoMovieArchetypeShowcase } from "../models/furniture/AutoMovieArchetypeShowcase";
 
 /** Metres for every extent and kilograms for the empty case. */
 export const SHOWCASE_UNITS: Readonly<

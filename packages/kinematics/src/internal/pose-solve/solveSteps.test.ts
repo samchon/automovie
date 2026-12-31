@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -34,9 +34,9 @@ const CASES: readonly ICase[] = [
  */
 function anglesAt({ lengths: [a, b, c], height }: ICase, tilt: number): Float64Array {
   const turn: number = (tilt * Math.PI) / 180;
-  const [up, aside]: [number, number] = [height - c * M.cos(turn), -c * M.sin(turn)];
-  const elbow: number = -M.acos((up * up + aside * aside - a * a - b * b) / (2 * a * b));
-  const shoulder: number = M.atan2(aside, up) - M.atan2(b * M.sin(elbow), a + b * M.cos(elbow));
+  const [up, aside]: [number, number] = [height - c * AutoMovieGeometryMath.cos(turn), -c * AutoMovieGeometryMath.sin(turn)];
+  const elbow: number = -AutoMovieGeometryMath.acos((up * up + aside * aside - a * a - b * b) / (2 * a * b));
+  const shoulder: number = AutoMovieGeometryMath.atan2(aside, up) - AutoMovieGeometryMath.atan2(b * AutoMovieGeometryMath.sin(elbow), a + b * AutoMovieGeometryMath.cos(elbow));
   return Float64Array.of(shoulder, elbow, turn - shoulder - elbow).map((one: number): number => (one * 180) / Math.PI);
 }
 

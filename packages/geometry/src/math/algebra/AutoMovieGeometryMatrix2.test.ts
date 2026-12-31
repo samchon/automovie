@@ -7,6 +7,9 @@ describe("AutoMovieGeometryMatrix2", (): void => {
   test("inverse satisfies A * A^-1 = I across varied scales, signs, and off-diagonal orientations without mutating input", (): void => {
     const cases: readonly AutoMovieGeometryMatrix2.Matrix[] = [
       [[1, 0], [0, 1]],
+      [[1e308, 0], [0, 1e308]],
+      [[1e-200, 0], [0, 1e-200]],
+      [[0, 1e200], [1e200, -1e200]],
       [[4, 7], [2, 6]],
       [[-3.5, 1.25], [0.75, -2.5]],
       [[1e-4, -3e-4], [2e-4, 5e-4]],
@@ -25,6 +28,13 @@ describe("AutoMovieGeometryMatrix2", (): void => {
       assert.ok(Math.abs(p10) < 1e-12, `p10=${p10}`);
       assert.ok(Math.abs(p11 - 1) < 1e-12, `p11=${p11}`);
     }
+  });
+
+  test("inverse keeps a determinant lost when both products round to one", () => {
+    const d = 2 ** -27;
+    const inv = AutoMovieGeometryMatrix2.inverse([[1 + d, 1], [1, 1 - d]]);
+    const factor = -(2 ** 54);
+    assert.deepEqual(inv, [[factor * (1 - d), -factor], [-factor, factor * (1 + d)]]);
   });
 
   test("inverse yields nonfinite entries for singular matrices as contracted", (): void => {

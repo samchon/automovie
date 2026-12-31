@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
@@ -62,7 +62,7 @@ export function strikeRigids(
   second: number,
 ): { readonly state: ILooseState; readonly pushes: readonly ILooseLoad[]; readonly strikes: readonly ILooseStrike[]; readonly parted: readonly number[]; readonly dropped: readonly number[] } {
   const { report, rigids, shifts, movers, solids, carriers, joints, holds, distance, time, props: { gravity } } = one;
-  const degrees: number = Math3.degrees(1);
+  const degrees: number = AutoMovieGeometryMath.degrees(1);
   const weight: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
@@ -100,8 +100,10 @@ export function strikeRigids(
     };
   }
 
-  // Collect only the connected components of rigid bodies reachable from colliding hits
-  // through active joints and active rigid-to-rigid holds, so unrelated chains are never read.
+  // Collect only the connected components of rigid bodies reachable from actual striking
+  // hits (`strikes === true`) through active joints, active rigid-to-rigid holds, and
+  // active rigid-to-rigid contacts, so unrelated non-striking bodies are never dragged
+  // into another component's discrete impulse solve.
   const activeRigidsFlag: Uint8Array = new Uint8Array(rigids.length);
   const queue: number[] = [];
   const enqueueRigid = (r: number): void => {
@@ -110,16 +112,32 @@ export function strikeRigids(
       queue.push(r);
     }
   };
-  for (const { meet: { a, b } } of met) {
-    enqueueRigid(solids[a]!.rigid);
-    enqueueRigid(solids[b]!.rigid);
+  const adj: number[][] = Array.from({ length: rigids.length }, () => []);
+  for (const { meet: { a, b }, strikes } of met) {
+    const ra: number = solids[a]!.rigid;
+    const rb: number = solids[b]!.rigid;
+    if (ra >= 0 && rb >= 0) {
+      adj[ra]!.push(rb);
+      adj[rb]!.push(ra);
+    }
+    if (strikes) {
+      enqueueRigid(ra);
+      enqueueRigid(rb);
+    }
   }
-  for (const { meet: { a, b } } of glued) {
-    enqueueRigid(solids[a]!.rigid);
-    enqueueRigid(solids[b]!.rigid);
+  for (const { meet: { a, b }, strikes } of glued) {
+    const ra: number = solids[a]!.rigid;
+    const rb: number = solids[b]!.rigid;
+    if (ra >= 0 && rb >= 0) {
+      adj[ra]!.push(rb);
+      adj[rb]!.push(ra);
+    }
+    if (strikes) {
+      enqueueRigid(ra);
+      enqueueRigid(rb);
+    }
   }
 
-  const adj: number[][] = Array.from({ length: rigids.length }, () => []);
   for (let j: number = 0; j < joints.length; ++j) {
     const joint = joints[j]!;
     if (joint.off) continue;
@@ -153,6 +171,34 @@ export function strikeRigids(
       enqueueRigid(neighbors[i]!);
   }
 
+  const inStruckComponent = ({ meet: { a, b }, strikes }: ILooseHit): boolean => {
+    if (strikes) return true;
+    const ra: number = solids[a]!.rigid;
+    const rb: number = solids[b]!.rigid;
+    return (
+      (ra >= 0 && activeRigidsFlag[ra] === 1) ||
+      (rb >= 0 && activeRigidsFlag[rb] === 1)
+    );
+  };
+  const activeMet: readonly ILooseHit[] = met.filter(inStruckComponent);
+  const activeGlued: readonly ILooseHit[] = glued.filter(inStruckComponent);
+  if (activeMet.length === 0 && activeGlued.length === 0) {
+    return {
+      pushes: [],
+      parted: [],
+      dropped: [],
+      strikes: [],
+      state: {
+        ...state,
+        rigidsBefore: state.rigids,
+        momentaBefore: state.momenta,
+        turnsBefore: state.turns,
+        step: 0,
+        jumped: false,
+      },
+    };
+  }
+
   const activeRigids: number[] = [];
   const rigidToLocal: Int32Array = new Int32Array(rigids.length).fill(-1);
   for (let r: number = 0; r < rigids.length; ++r) {
@@ -176,23 +222,20 @@ export function strikeRigids(
   }
 
   // Read only the movers referenced by colliding hits or active component joints/holds.
-  const moverToLocal: Int32Array = new Int32Array(movers.length).fill(-1);
-  const activeMovers: number[] = [];
+  let moverToLocal: Map<number, number> | undefined;
   const moverFrames: Float64Array[] = [];
-  const frameOfMover = (mover: number): Float64Array => {
-    let local: number = moverToLocal[mover]!;
-    if (local < 0) {
-      local = activeMovers.length;
-      moverToLocal[mover] = local;
-      activeMovers.push(mover);
-      moverFrames.push(readMover(movers[mover]!, null, second, "left"));
-    }
-    return moverFrames[local]!;
+  const moverBodies: number[] = [];
+  const indexOfMover = (mover: number): number => {
+    const known = moverToLocal?.get(mover);
+    if (known !== undefined) return known;
+    const local = moverFrames.length;
+    moverFrames.push(readMover(movers[mover]!, null, second, "left"));
+    moverBodies.push(movers[mover]!.body);
+    moverToLocal ??= new Map();
+    moverToLocal.set(mover, local);
+    return local;
   };
-  const localBodyOfMover = (mover: number): number => {
-    frameOfMover(mover);
-    return activeRigids.length + moverToLocal[mover]!;
-  };
+  const localBodyOfMover = (mover: number): number => activeRigids.length + indexOfMover(mover);
 
   /** The side of an active rigid body, or that of a mover. What leads goes on as it was. */
   function sideOf(
@@ -216,7 +259,7 @@ export function strikeRigids(
   /** Speed at a place of the solid that touches there. */
   function speedAt(solid: number, place: readonly number[]): readonly number[] {
     const { rigid, shift } = solids[solid]!;
-    if (rigid < 0) return readSpeed(frameOfMover(carriers[solid]!), place);
+    if (rigid < 0) return readSpeed(moverFrames[indexOfMover(carriers[solid]!)]!, place);
     if (!rigids[rigid]!.shape.firm)
       return readSpeed(readRigidFrame(one, state.rigids, rigid, second, shift, "left"), place);
     return speedOf(
@@ -248,7 +291,7 @@ export function strikeRigids(
     );
     return still === side ? { ...own, answers: false } : own;
   }
-  for (const { meet, place, normal, strikes, spot: { slides } } of met) {
+  for (const { meet, place, normal, strikes, spot: { slides } } of activeMet) {
     const { friction, sliding, restitution, stated, statement } = meet.rule;
     const approach: readonly number[] = approachAt(meet, place);
     const closes: number = normal.reduce(
@@ -321,8 +364,8 @@ export function strikeRigids(
       continue;
     const [first, firm]: readonly ILooseEnd[] = a.rigid >= 0 ? [a, b] : [b, a];
     const [near, far] = [
-      readEnd(one, a, state.places, state.rigids, second),
-      readEnd(one, b, state.places, state.rigids, second),
+      readEnd(one, a, state.places, state.rigids, second, "left"),
+      readEnd(one, b, state.places, state.rigids, second, "left"),
     ];
     const { frame } = far;
     const ways: readonly (readonly number[])[] = Array.from({ length: directions.length / 3 }, (
@@ -356,19 +399,20 @@ export function strikeRigids(
   }
   /** Number of the condition of the first thing that sticks. */
   const behind: number = joins.length;
-  for (const { meet: { a, b, rule }, place } of glued)
+  for (const { meet: { a, b, rule }, place } of activeGlued)
     tie(rule.statement, [solids[b]!.rigid, carriers[b]!, solids[b]!.shift], solids[a]!.rigid, sideOf(solids[a]!.rigid, -1, solids[a]!.shift), place, AXES.map((
       axis,
     ) => [0, 0, 0, ...axis]));
 
   const told: IFindingReport = report.open();
   const resolved: AutoMoviePhysicsImpact.IImpact = told.take(AutoMoviePhysicsImpact.resolve({
+    second,
     bodies: [
-      ...activeRigids.map((number, local): AutoMoviePhysicsImpact.IBody => {
+      ...activeRigids.map((number): AutoMoviePhysicsImpact.IBody => {
         const own: Float64Array = state.rigids.subarray(STATE * number, STATE * (number + 1));
         const ownShifts: readonly number[] = inner.get(number) ?? [];
         return {
-          body: local, root: "answers", freedoms: [],
+          body: rigids[number]!.body, root: "answers", freedoms: [],
           links: [
             { origin: vector(own, 0), centre: vector(own, 0), mass: rigids[number]!.mass, inertia: readMomentum(rigids[number]!, own, second).inertia, linear: vector(own, 7), angular: vector(own, 10, degrees) },
             ...(rigids[number]!.shape.firm ? [] : [-1, ...ownShifts].map((
@@ -381,18 +425,37 @@ export function strikeRigids(
         };
       }),
       ...moverFrames.map((frame, local): AutoMoviePhysicsImpact.IBody => ({
-        body: activeRigids.length + local, root: "keeps", freedoms: [],
+        body: moverBodies[local]!, root: "keeps", freedoms: [],
         links: [{ origin: vector(frame, 0), centre: vector(frame, 0), mass: null, inertia: new Float64Array(6), linear: vector(frame, 12), angular: vector(frame, 15, degrees) }],
       })),
     ],
     touches, joins: joins.map(({ join }) => join), pushes: [],
   }));
-  // The same is wrong in every impact of the same things, so the first one tells it.
-  if (
-    told.findings.length > 0 &&
-    report.once(`impact/${told.findings.map(({ kind }) => kind).join()}`)
-  )
-    report.join(told);
+  // Deduplicate repeated diagnostics for the same impact participants, constraints, and locations
+  // without dropping a later distinct impact that shares only the same finding kind.
+  const impactScope: string = [
+    activeRigids.join(","),
+    touches.map(({ statement, a, b }) => `${statement}:${a.body}.${a.link}-${b.body}.${b.link}`).join(";"),
+    joins.map(({ join: { statement, a, b } }) => `${statement}:${a.body}.${a.link}-${b.body}.${b.link}`).join(";"),
+    told.findings.map(({ kind, path, segments }) => `${kind}:${path}:${segments.join("/")}`).join(","),
+  ].join("|");
+  if (told.findings.length > 0 && report.once(`impact/${impactScope}`)) {
+    const remapped = told.findings.map((finding) => {
+      if (finding.segments[0] === "bodies" && typeof finding.segments[1] === "number") {
+        const local: number = finding.segments[1];
+        if (local >= 0 && local < activeRigids.length) {
+          const globalBody: number = rigids[activeRigids[local]!]!.body;
+          if (globalBody !== local)
+            return {
+              ...finding,
+              segments: ["bodies", globalBody, ...finding.segments.slice(2)],
+            };
+        }
+      }
+      return finding;
+    });
+    report.join({ ...told, findings: remapped });
+  }
 
   const after: Float64Array = state.rigids.slice();
   const momenta: Float64Array = state.momenta.slice();
@@ -425,7 +488,7 @@ export function strikeRigids(
     );
   }
   const pushes: readonly ILooseLoad[] = [
-    ...met.flatMap(({ meet, place: point }, index): readonly ILooseLoad[] => {
+    ...activeMet.flatMap(({ meet, place: point }, index): readonly ILooseLoad[] => {
       const [x, y, z] = impulses[index]!;
       return shareLoad(one, meet, { force: [-x, -y, -z], point });
     }),
@@ -459,13 +522,17 @@ export function strikeRigids(
     parted,
     dropped,
     strikes: [
-      ...met.map((hit, index) => ({ hit, impulse: impulses[index] })),
+      ...activeMet.map((hit, index) => ({ hit, impulse: impulses[index]! })),
       // The rows of what sticks are the axes of the world, and its pull acts against them on the carrier.
-      ...glued.map((hit, index) => {
-        const [x, y, z] = resolved.joins[behind + index];
+      ...activeGlued.map((hit, index) => {
+        const [x, y, z] = resolved.joins[behind + index]!;
         return { hit, impulse: [-x, -y, -z] as const };
       }),
-    ].flatMap(({ hit: { meet, place, normal, strikes }, impulse }) => (strikes ? [{ meet, place, normal, approach: approachAt(meet, place), impulse }] : [])),
+    ].flatMap(({ hit: { meet, place, normal, strikes }, impulse }) =>
+      strikes || impulse[0] !== 0 || impulse[1] !== 0 || impulse[2] !== 0
+        ? [{ meet, place, normal, approach: approachAt(meet, place), impulse }]
+        : [],
+    ),
     state: { ...state, parted: gone, rigids: after, rigidsBefore: after, momenta, momentaBefore: momenta, turnsBefore: state.turns, step: 0, jumped: false },
   };
 }

@@ -6,7 +6,7 @@ import type {
 import { identity } from "../rigid-transforms/transform/identity";
 import type { ISweepPlanMotion } from "./ISweepPlanMotion";
 import type { ISweepRoot } from "./ISweepRoot";
-import { prepareBoxSweep } from "./prepareBoxSweep";
+import { prepareBoxOverlaps } from "./prepareBoxOverlaps";
 import { sweepFraction } from "./sweepFraction";
 
 // Plan only. The opening reader owns the vertical overlap and supplies
@@ -15,14 +15,14 @@ export function sweepPlanLeaf(
   ends: readonly [IAutoMovieVector3, IAutoMovieVector3],
   box: IAutoMoviePhysicalShapeBox, motion: ISweepPlanMotion,
 ): number | null {
-  const sweep: ReturnType<typeof prepareBoxSweep> = motion.type === "hinge" && motion.degrees !== 0
-    ? prepareBoxSweep(
+  const overlaps: ReturnType<typeof prepareBoxOverlaps> = motion.type === "hinge" && motion.degrees !== 0
+    ? prepareBoxOverlaps(
         { ...identity(), translation: motion.pivot },
         { unit: "deg", direction: { x: 0, y: 1, z: 0 } },
         0,
         motion.degrees,
       )
-    : prepareBoxSweep(
+    : prepareBoxOverlaps(
         identity(),
         {
           unit: "m",
@@ -33,6 +33,6 @@ export function sweepPlanLeaf(
         0,
         motion.type === "slide" ? motion.metres : 0,
       );
-  const root: ISweepRoot | null = sweep(ends, box);
+  const root: ISweepRoot | null = overlaps(ends, box).next().value;
   return root && sweepFraction(root);
 }

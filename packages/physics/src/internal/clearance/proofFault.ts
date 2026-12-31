@@ -1,6 +1,6 @@
-import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
-import type { IClearancePart } from "./IClearancePart";
-import type { IClearanceSolid } from "./IClearanceSolid";
+import type { IAutoMovieRigSolid } from "@automovie/interface";
+
+import { upperSum } from "./upperSum";
 
 /**
  * Say why a proof cannot tell whether a pair passed through each other, as a sentence,
@@ -11,9 +11,9 @@ import type { IClearanceSolid } from "./IClearanceSolid";
  * face of a ground of depth 0 is a solid of its own, which tells what goes through.
  */
 export function proofFault(
-  { gap }: AutoMoviePhysicsClearanceProof.IPair,
-  a: IClearancePart,
-  b: IClearancePart,
+  gap: number,
+  a: readonly IAutoMovieRigSolid[],
+  b: readonly IAutoMovieRigSolid[],
   slack: number,
 ): string | null {
   for (const [one, other] of [
@@ -21,18 +21,17 @@ export function proofFault(
     [b, a],
   ] as const) {
     // The test on the other side is independent of which open surface it crosses.
-    const surface = one.solids.find((part) =>
-      part.type === "surface" && !part.closed && part.solid.kind !== "terrain",
-    );
+    const surface = one.find((part) => part.kind === "mesh" && !part.closed);
     if (!surface) continue;
-    for (const solid of other.solids)
-      if (gap + radiusOf(solid) <= slack)
-        return `Solid ${surface.solid.id} is an open surface, and ${solid.solid.id} could pass through it and come no nearer than a touch.`;
+    for (const solid of other)
+      if (upperSum(gap, radiusOf(solid)) <= slack)
+        return `Solid ${surface.id} is an open surface, and ${solid.id} could pass through it and come no nearer than a touch.`;
   }
   return null;
 }
 
 /** Metres by which a solid stands out of the hull of its corners. */
-function radiusOf(solid: IClearanceSolid): number {
-  return solid.type === "ground" ? 0 : solid.corners.radius;
+function radiusOf(solid: IAutoMovieRigSolid): number {
+  // A cylinder's flat-ended prism has no growth, at any resolution.
+  return solid.kind === "sphere" || solid.kind === "capsule" ? solid.radius : 0;
 }

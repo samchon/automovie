@@ -4,6 +4,7 @@ import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovie
 import type { IAutoMovieViewerInspectorReports } from "../../inspector/IAutoMovieViewerInspectorReports";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
+import { releaseInspectorSteps } from "../inspection/releaseInspectorSteps";
 
 /**
  * Give the inspector's playback to a program that uses the page.
@@ -73,6 +74,9 @@ export function createInspectorPlayback(
 async function waitFirstFrame(
   reports: IAutoMovieViewerInspectorReports,
 ): Promise<void> {
+  if (reports.read(INSPECTOR_REPORTS.frame) !== null) return;
+  const initial: string | null = reports.read(INSPECTOR_REPORTS.error);
+  if (initial !== null) throw new Error(initial);
   const held: (() => void)[] = [];
   try {
     const shown: Promise<void> = new Promise(
@@ -82,16 +86,14 @@ async function waitFirstFrame(
           if (reports.read(INSPECTOR_REPORTS.frame) !== null) resolve();
           else if (error !== null) reject(new Error(error));
         }
-        held.push(
-          reports.subscribe(INSPECTOR_REPORTS.frame, look),
-          reports.subscribe(INSPECTOR_REPORTS.error, look),
-        );
+        held.push(reports.subscribe(INSPECTOR_REPORTS.frame, look));
+        held.push(reports.subscribe(INSPECTOR_REPORTS.error, look));
         look();
       },
     );
     await shown;
   } finally {
-    for (const release of held) release();
+    releaseInspectorSteps(held);
   }
 }
 

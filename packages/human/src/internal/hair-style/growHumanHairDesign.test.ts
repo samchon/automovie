@@ -9,17 +9,21 @@ import { test } from "vitest";
 
 import { AutoMovieHumanHairstyles } from "../../hair/AutoMovieHumanHairstyles";
 import type { IHumanHairLook } from "../hair-catalogue/IHumanHairLook";
+import { strokeHumanHair } from "../scalp-hair/strokeHumanHair";
 import { resolveHumanHairHelix } from "../scalp-hair/resolveHumanHairHelix";
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
 import type { IHumanPickedHairRoots } from "../scalp-hair/IHumanPickedHairRoots";
 import type { IHumanHairBody } from "./IHumanHairBody";
+import type { IHumanHairGrowth } from "./IHumanHairGrowth";
 import { countHumanHairDesignPoints } from "./countHumanHairDesignPoints";
+import { curlHumanHair } from "./curlHumanHair";
 import { frameHumanHair } from "./frameHumanHair";
 import { holdHumanHair } from "./holdHumanHair";
 import { prepareHumanHairBody } from "./prepareHumanHairBody";
 import { growHumanHairDesign } from "./growHumanHairDesign";
+import { trimHumanHair } from "./trimHumanHair";
 
 /** A round head of 9 cm with nothing under it. */
 const RADIUS: number = 0.09;
@@ -65,6 +69,100 @@ function grow({ style, length, curl }: IHumanHairLook, count: number, edge?: num
 
 const styles: readonly (readonly [string, IHumanHairLook])[] = Object.entries(AutoMovieHumanHairstyles);
 
+test("length edits keep the guide selection and rescale before blending", (): void => {
+  for (const count of [32, 64]) {
+    const design = AutoMovieHumanHairstyles.frenchCrop.style;
+    let reads: number = 0;
+    const watched: IAutoMovieHumanHairDesign = {
+      ...design,
+      get locks() {
+        ++reads;
+        return design.locks;
+      },
+    };
+    const roots = plant(count);
+    const head = { centre: CENTRE, height: RADIUS };
+    let draw!: IHumanHairGrowth;
+    const first = growHumanHairDesign(
+      watched, head, shell, body, roots, 3, 0.01, null, HUMAN_HAIR_RADIUS, undefined,
+      (reader) => { draw = reader; },
+    );
+    assert.ok(reads > 0);
+    for (const [points, length, radius] of [
+      [4, 0.0197, 0.000038], [3, 0.0001, HUMAN_HAIR_RADIUS], [3, 0.01, HUMAN_HAIR_RADIUS],
+    ] as const) {
+      reads = 0;
+      const edited = draw(points, length, null, radius);
+      assert.equal(reads, 0);
+      assert.deepEqual(edited, growHumanHairDesign(
+        watched, head, shell, body, roots, points, length, null, radius,
+      ));
+      assert.ok(reads > 0);
+      if (length === 0.01) assert.deepEqual(edited, first);
+    }
+  }
+});
+
+test("a real length edit keeps the straight strand roots and widths, but moves the tips", (): void => {
+  const style = AutoMovieHumanHairstyles.frenchCrop.style;
+  const design: IAutoMovieHumanHairDesign = {
+    ...style,
+    hem: null,
+    locks: style.locks.map((lock) => ({
+      ...lock, row: false, weight: 1, length: 1, tie: null, rope: null,
+    })),
+  };
+  const head = { centre: CENTRE, height: RADIUS };
+  for (const count of [32, 64]) {
+    const roots = plant(count);
+    let widths: number = 0;
+    const observed = {
+      ...roots,
+      get stands(): Float64Array {
+        ++widths;
+        return roots.stands;
+      },
+    };
+    let draw!: IHumanHairGrowth;
+    const first = growHumanHairDesign(
+      design, head, shell, body, observed, 3, 0.01, null, HUMAN_HAIR_RADIUS,
+      undefined, (reader) => { draw = reader; },
+    );
+    assert.equal(widths, count);
+    const old = first.positions.slice();
+    // Returned buffers must never back the retained strand data.
+    first.positions.fill(0);
+    first.radii.fill(0);
+    first.tones.fill(0);
+    for (const [points, length, fibre, reused] of [
+      [3, 0.012, HUMAN_HAIR_RADIUS, true],
+      [3, 0.01, HUMAN_HAIR_RADIUS, true],
+      [3, 0.012, 0.000031, false],
+      [4, 0.017, 0.000031, false],
+      [4, 0.012, 0.000031, true],
+      [7, 0.014, 0.000031, false],
+      [7, 0.012, 0.000031, true],
+      [8, 0.012, 0.000031, false],
+      [8, 0.013, 0.000031, false],
+      [7, 0.1, 0.000031, false],
+    ] as const) {
+      widths = 0;
+      const edited = draw(points, length, null, fibre);
+      if (reused) assert.equal(widths, 0);
+      else assert.ok(widths >= count);
+      widths = 0;
+      const fresh = growHumanHairDesign(design, head, shell, body, observed, points, length, null, fibre);
+      assert.deepEqual(edited, fresh);
+      assert.ok(widths >= count);
+      if (points === 3 && length === 0.012) {
+        assert.notDeepEqual(edited.positions, old);
+        for (let i: number = 0; i < count; ++i)
+          assert.deepEqual(edited.positions.subarray(9 * i, 9 * i + 3), old.subarray(9 * i, 9 * i + 3));
+      }
+    }
+  }
+});
+
 test.each(styles)("%s grows from its follicles and stays outside the head", (_name: string, look: IHumanHairLook): void => {
   const { count, points, positions, radii }: IHumanHairStrands = grow(look, 300);
   const roots: IHumanPickedHairRoots = plant(300);
@@ -97,6 +195,33 @@ test("open straight hair keeps its length", (): void => {
     // Blending neighbours that part ways takes a little more.
     const share: number = 1000 * length / look.length;
     assert.ok(share > 0.7 && share < 1.08, `hair ${hair}: ${share}`);
+  }
+});
+
+test("a crop without room to split never requests neighbouring follicles", (): void => {
+  const design: IAutoMovieHumanHairDesign = AutoMovieHumanHairstyles.frenchCrop.style;
+  for (const count of [32, 64]) {
+    const roots: IHumanPickedHairRoots = plant(count);
+    let queries: number = 0;
+    const watched: IHumanPickedHairRoots = {
+      ...roots,
+      get others(): number[][] {
+        ++queries;
+        return Array.from({ length: count }, (): number[] => []);
+      },
+    };
+    const growCrop = (picked: IHumanPickedHairRoots, points: number): IHumanHairStrands =>
+      growHumanHairDesign(
+        design, { centre: CENTRE, height: RADIUS }, shell, body, picked, points, 0.01, null,
+      );
+    const short: IHumanHairStrands = growCrop(watched, 3);
+    assert.deepEqual(short, growCrop(roots, 3));
+    assert.equal(queries, 0);
+    const long: IHumanHairStrands = growCrop(watched, 16);
+    assert.ok(queries > 0);
+    assert.deepEqual(long, growCrop({
+      ...roots, others: Array.from({ length: count }, (): number[] => []),
+    }, 16));
   }
 });
 
@@ -295,10 +420,74 @@ test("hair gathered on two sides never crosses its part", (): void => {
   }
 });
 
+test("Skip unused tie frames", (): void => {
+  const look: IHumanHairLook = AutoMovieHumanHairstyles.longStraight;
+  const tie = AutoMovieHumanHairstyles.highPonytail.style.ties[0]!;
+  for (const count of [16, 32]) {
+    let reads: number = 0;
+    const ties = Array.from({ length: count }, (_, i) => ({
+      ...tie, name: String(i),
+      get place() { ++reads; return tie.place; },
+    }));
+    const cut = grow({ ...look, style: { ...look.style, ties } }, count);
+    assert.equal(reads, 0);
+    assert.deepEqual(cut, grow(look, count));
+  }
+});
+
+test("Reject unused hair candidates before bucket walks and stroke scoring", (): void => {
+  const look: IHumanHairLook = AutoMovieHumanHairstyles.longStraight;
+  for (const count of [16, 32]) {
+    const hair: IHumanHairStrands = grow(look, count);
+    const { points }: IHumanHairStrands = hair;
+    let reads: number = 0;
+    const cards = Array.from({ length: count }, (_, i) => ({
+      group: { members: [i], leader: i }, deep: false, crossed: false, columns: 2,
+      rails: new Float64Array(6 * points), along: new Float64Array(points), rows: [0, points - 1],
+      halves: new Float64Array(2 * points), length: 0.1,
+      get paths(): Float64Array { ++reads; return new Float64Array(3 * points); },
+    }));
+    const draw = (budget: number) => strokeHumanHair(hair, new Float32Array(count * points),
+      new Float32Array(3 * count * points), cards, CENTRE, budget);
+    for (let budget: number = 0; budget < 4; ++budget) assert.equal(draw(budget).positions.length, 0);
+    assert.equal(reads, 0);
+    draw(4);
+    assert.equal(reads, count);
+    const clipped = grow({ ...look, length: 0.1 }, count);
+    assert.ok(clipped.radii.every((radius: number): boolean => radius === 0));
+    for (let i: number = 0; i < clipped.positions.length; ++i)
+      assert.equal(clipped.positions[i], clipped.positions[3 * clipped.points * Math.floor(i / (3 * clipped.points)) + i % 3]);
+  }
+});
+
 test("no hair of a plait is as wide as its strand", (): void => {
   const { radii }: IHumanHairStrands = grow(AutoMovieHumanHairstyles.singleBraid, 300, 0.05);
   const { thickness, strands } = AutoMovieHumanHairstyles.singleBraid.style.ties[0]!.rope!;
   assert.ok(2 * Math.max(...radii) < thickness / 1000 / strands / 2);
+});
+
+test("a lock needs a path only when it leads a surviving strand", (): void => {
+  let radii: number = 0;
+  const measured: IHumanHairShell = {
+    ...shell,
+    radius: (): number => { ++radii; return RADIUS; },
+  };
+  const design = AutoMovieHumanHairstyles.frenchCrop.style;
+  const head = { centre: CENTRE, height: RADIUS };
+  for (const count of [32, 64]) {
+    const roots = plant(count);
+    const cut = (length: number, surface: IHumanHairShell) =>
+      growHumanHairDesign(design, head, surface, body, roots, 3, length, null);
+    radii = 0;
+    const clipped = cut(0.00001, measured);
+    assert.equal(radii, 0);
+    assert.ok(clipped.radii.every((radius) => radius === 0));
+    for (let i: number = 0; i < clipped.positions.length; ++i)
+      assert.equal(clipped.positions[i], roots.positions[3 * Math.floor(i / 9) + i % 3]);
+    const grown = cut(0.012, measured);
+    assert.ok(radii > 0);
+    assert.deepEqual(grown, cut(0.012, shell));
+  }
 });
 
 test("a place without weight stays bald", (): void => {
@@ -310,6 +499,85 @@ test("a place without weight stays bald", (): void => {
     assert.equal(radii[points * hair], 0);
   }
   assert.ok(bare > 10);
+});
+
+test("a level cut respaces the retained steps without copying the whole hair", (): void => {
+  for (const steps of [8, 16]) {
+    // The cut is halfway down a straight line with a different slope
+    // beyond the cut. All coordinates are exact in binary.
+    const path = new Float64Array(3 * (steps + 1));
+    for (let k: number = 0; k <= steps; ++k)
+      path.set([(128 + k) / 1024, Math.abs(steps - 2 * k) / 1024, 0], 3 * k);
+    let copies: number = 0;
+    Object.defineProperty(path, "slice", {
+      get() {
+        ++copies;
+        return Float64Array.prototype.slice;
+      },
+    });
+    trimHumanHair(path, 0);
+    for (let k: number = 0; k <= steps; ++k) {
+      assert.equal(path[3 * k], (128 + k / 2) / 1024);
+      assert.equal(path[3 * k + 1], (steps - k) / 1024);
+      assert.equal(path[3 * k + 2], 0);
+    }
+    assert.equal(copies, 0);
+  }
+});
+
+test("the turn follows the visible end of a level cut on both sides of the head", (): void => {
+  const look = AutoMovieHumanHairstyles.middlePartBob;
+  // A long guide falls well past the cut. Compare the last chord on
+  // matching roots, with only the signed turn changed.
+  function measure(turn: number): number[] {
+    const style = { ...look.style, locks: look.style.locks.map((lock) => ({ ...lock, turn })) };
+    const { positions, count, points } = grow({ ...look, style }, 320);
+    const radial = (i: number): number =>
+      AutoMovieGeometryMath.hypot(positions[i]! - CENTRE[0], positions[i + 2]! - CENTRE[2]);
+    const sides: number[][] = [[], []];
+    for (let i: number = 0; i < count; ++i) {
+      const end: number = 3 * ((i + 1) * points - 1);
+      const fall: number = positions[end - 2]! - positions[end + 1]!;
+      if (fall <= 0) continue;
+      sides[positions[end + 2]! < CENTRE[2] ? 0 : 1]!.push(
+        AutoMovieGeometryMath.atan2(radial(end - 3) - radial(end), fall) * 180 / Math.PI,
+      );
+    }
+    return sides.map((angles: number[]): number => {
+      assert.ok(angles.length > 80);
+      return angles.sort((a, b) => a - b)[Math.floor(angles.length / 2)]!;
+    });
+  }
+  const straight = measure(0);
+  for (const turn of [-25, 25])
+    measure(turn).forEach((angle, i) =>
+      assert.ok(Math.abs(angle - straight[i]! - turn) < 5, `${turn} degrees requested, saw ${angle - straight[i]!}`));
+});
+
+test("a short length of a broad wave does not fold at its root", (): void => {
+  const wave = resolveHumanHairHelix("II")!;
+  // The same free hair seen at two sample counts. A 24 mm portion of
+  // a 100 mm wave must not attain full amplitude in its first 6 mm.
+  for (const steps of [9, 18]) {
+    const path: Float64Array = new Float64Array(3 * (steps + 1));
+    for (let i: number = 0; i <= steps; ++i)
+      path.set([0.12, -0.024 * i / steps, 0], 3 * i);
+    for (const phase of [0, Math.PI]) {
+      const curled: Float64Array = path.slice();
+      curlHumanHair(curled, 0, wave, phase, shell);
+      assert.deepEqual(curled.subarray(0, 3), path.subarray(0, 3));
+      let turn: number = 0;
+      for (let i: number = 3; i < 3 * steps; i += 3) {
+        const before = [0, 1, 2].map((k) => curled[i + k]! - curled[i + k - 3]!);
+        const after = [0, 1, 2].map((k) => curled[i + k + 3]! - curled[i + k]!);
+        const size = (v: number[]): number => Math.sqrt(v.reduce((sum, x) => sum + x * x, 0));
+        const dot = before.reduce((sum, x, k) => sum + x * after[k]!, 0) / (size(before) * size(after));
+        turn = Math.max(turn, AutoMovieGeometryMath.acos(Math.min(1, dot)) * 180 / Math.PI);
+      }
+      assert.ok(turn < 30, `${turn} degrees in one step`);
+      assert.ok(Math.abs(curled[3 * steps]! - path[3 * steps]!) > 0.0005);
+    }
+  }
 });
 
 test("a level cut ends no hair under it", (): void => {

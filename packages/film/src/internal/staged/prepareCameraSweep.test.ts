@@ -94,6 +94,20 @@ test("the bodies are placed once for all lines of an instant", (): void => {
   assert.equal(placed, 1);
 });
 
+test("a thing that stands still is in the way until the body that replaces it takes over", (): void => {
+  const links: ReturnType<typeof prepareCameraLinks> = prepareCameraLinks(postMotion(at(0, 0), at(0, 0)),
+    { radius: 0.1, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 }, obstacles: [], left: new Set() });
+  assert.ok(links.success);
+  const bounds = { min: { x: 4.8, y: -0.2, z: -0.2 }, max: { x: 5.2, y: 0.2, z: 0.2 } };
+  const solids: ICameraLinks["solids"] = links.value.solids.map((solid) => ({ ...solid, of: bounds, replacedBy: { body: 0, from: 1 } }));
+  // At the second of the change the left side still has the thing, and the right side has the body.
+  for (const [second, side, type] of [[0.5, "right", "hit"], [1, "left", "hit"], [1, "right", "clear"], [2, "right", "clear"]] as const) {
+    const past: ReturnType<typeof prepareCameraSweep> = prepareCameraSweep({ ...links.value, solids }, { bodies: [standing(5)], second, side });
+    for (const ball of ["camera", "sight"] as const)
+      assert.equal(past({ from: at(0, 0), to: at(10, 0), ball }).type, type, `${second} ${side} ${ball}`);
+  }
+});
+
 test("a body that is absent or left out is not in the way", (): void => {
   assert.deepEqual(sweep({ excluded: new Set([0]) }), { type: "clear" });
   assert.deepEqual(sweep({ body: { type: "absent" } }), { type: "clear" });

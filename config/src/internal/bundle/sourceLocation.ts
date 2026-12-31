@@ -39,7 +39,7 @@ export async function sourceLocation(
     },
   );
   if (!code.includes(REQUIRE_MARKER)) return code;
-  return `import { createRequire as __automovieCreateRequire } from "node:module";const ${REQUIRE_MARKER} = /* @__PURE__ */ __automovieCreateRequire(${url});${code}`;
+  return `import * as __automovieCreateRequire from "node:module";const ${REQUIRE_MARKER} = /* @__PURE__ */ __automovieCreateRequire.createRequire(${url});${code}`;
 }
 
 const REQUIRE_MARKER: string = "__automovieRequire";

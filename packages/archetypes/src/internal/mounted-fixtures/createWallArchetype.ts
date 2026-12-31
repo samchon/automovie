@@ -1,7 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeWall } from "../models/architecture/building/AutoMovieArchetypeWall";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { slabForm } from "../detail-forms/slabForm";
@@ -9,6 +13,9 @@ import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { WALL_FORMS } from "./WALL_FORMS";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "./WALL_UNITS";
+
+type Dimension = AutoMovieArchetypeWall.Dimension;
+type Measure = IAutoMovieModelDeclaration.IExpression<Dimension>;
 
 /**
  * A slab of wall on the floor. One with a breach is laid in half-bond masonry,
@@ -21,13 +28,20 @@ export function createWallArchetype(
   AutoMovieArchetypeWall.Affordance,
   AutoMovieArchetypeWall.Dimension
 > {
-  const { height, length, thickness, breach, fractureEnergy } = params;
+  const { breach, fractureEnergy } = params;
+  const height = quantity<Dimension>("height");
+  const length = quantity<Dimension>("length");
+  const thickness = quantity<Dimension>("thickness");
   const block = breach?.block ?? WALL_MASONRY_MODULE;
   const form: AutoMovieArchetypeWall.IForm =
     params.form ?? WALL_FORMS[params.kind];
   const size = { width: length, height, depth: thickness };
-  const front = thickness / 2;
-  const rectangle = (left: number, low: number, right: number, high: number) => [
+  const front = scaled(0.5, thickness);
+  const halfWidth = scaled(0.5, length);
+  const halfHeight = scaled(0.5, height);
+  const leftEdge = scaled(-0.5, length);
+  const bottom = scaled(-0.5, height);
+  const rectangle = (left: Measure, low: Measure, right: Measure, high: Measure) => [
     { x: left, y: low },
     { x: right, y: low },
     { x: right, y: high },
@@ -48,7 +62,10 @@ export function createWallArchetype(
     name: form.name,
     draw: {
       family: "wall", units: WALL_UNITS, seed,
-      fixed: { height, length, thickness, mass: params.mass, fractureEnergy },
+      fixed: {
+        height: params.height, length: params.length, thickness: params.thickness,
+        mass: params.mass, fractureEnergy,
+      },
       limits: {
         height: measure, length: measure, thickness: measure,
         mass: { ...measure, unit: "kg", source: "Weigh the intact wall." },
@@ -73,10 +90,10 @@ export function createWallArchetype(
                   type: "extrusion",
                   depth: thickness,
                   outer: rectangle(
-                    -length / 2,
-                    -height / 2,
-                    block.length - length / 2,
-                    block.height - height / 2,
+                    leftEdge,
+                    bottom,
+                    sum(leftEdge, block.length),
+                    sum(bottom, block.height),
                   ),
                 },
                 rule: {
@@ -84,15 +101,15 @@ export function createWallArchetype(
                   step: { x: block.length, y: 0, z: 0 },
                   row: { x: 0, y: block.height, z: 0 },
                   shifts: [0, -0.5],
-                  fill: { outline: rectangle(-length / 2, -height / 2, length / 2, height / 2) },
+                  fill: { outline: rectangle(leftEdge, bottom, halfWidth, halfHeight) },
                   // The wall is one part that states where it may break and into
                   // which blocks. `breach` and `fractureEnergy` decide when.
                   loose: [
                     rectangle(
-                      breach.centre - breach.width / 2,
-                      breach.bottom - height / 2,
-                      breach.centre + breach.width / 2,
-                      breach.bottom + breach.height - height / 2,
+                      difference<Dimension>(breach.centre, scaled<Dimension>(0.5, breach.width)),
+                      sum(bottom, breach.bottom),
+                      sum<Dimension>(breach.centre, scaled<Dimension>(0.5, breach.width)),
+                      sum(sum(bottom, breach.bottom), breach.height),
                     ),
                   ],
                 },
@@ -107,7 +124,7 @@ export function createWallArchetype(
         id: "face",
         at: {
           part: null,
-          offset: { y: height / 2, z: front },
+          offset: { y: halfHeight, z: front },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         width: length,
@@ -143,7 +160,7 @@ export function createWallArchetype(
   if (params.detail !== "high") return model;
   // A formed concrete slab has a shallow reveal under the coping. Keep the
   // full thickness of the top where a hand or a seated figure bears on it.
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
     drawings: [{
       part: "wall",

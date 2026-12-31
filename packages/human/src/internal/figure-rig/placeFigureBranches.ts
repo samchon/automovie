@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieRigJoint,
   IAutoMovieRigSolidMesh,
@@ -25,7 +25,7 @@ export function placeFigureBranches(
     if (!shapes) continue;
     let frame: IAutoMovieRigidTransform | undefined = frames.get(child);
     if (frame === undefined) {
-      frame = R.prepareCompose(frames.get(parent)!)(joint.frame);
+      frame = AutoMovieGeometryRigidTransform.prepareCompose(frames.get(parent)!)(joint.frame);
       frames.set(child, frame);
     }
     placed.push({ bone: child, frame, joint, surfaces: shapes });

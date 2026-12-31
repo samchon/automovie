@@ -1,8 +1,8 @@
-import type { IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
-export interface IUnderwearPanels extends G.IPart {
-  readonly pieces: readonly D.IPiece[];
-  readonly seams: D["seams"];
+export interface IUnderwearPanels extends AutoMovieArchetypeGarment.IPart {
+  readonly pieces: readonly IAutoMovieGarmentDeclaration.IPiece[];
+  readonly seams: IAutoMovieGarmentDeclaration["seams"];
 }

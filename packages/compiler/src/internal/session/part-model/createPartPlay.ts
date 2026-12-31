@@ -1,5 +1,7 @@
 import {
+  AutoMovieGeometryEnvironment,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryTransform,
   type IAutoMovieGeometryPartCompiled,
 } from "@automovie/geometry";
@@ -14,6 +16,7 @@ import type {
   IAutoMoviePartUndecided,
   IAutoMoviePartWorld,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieTransform,
@@ -21,6 +24,7 @@ import type {
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
 import { finding } from "../../diagnostics/finding";
+import { setOwnProperty } from "../../records/setOwnProperty";
 import type { ICreatePartPlayProps } from "./ICreatePartPlayProps";
 
 const DEG_TO_RAD: number = Math.PI / 180;
@@ -45,55 +49,49 @@ export function createPartPlay(
     bodyIndexById.set(props.motion.bodies[i]!.id, i);
   }
   const targetBodyIndex: number = bodyIndexById.get(props.targetBody) ?? -1;
-  const targetRig =
-    targetBodyIndex >= 0 ? props.motion.bodies[targetBodyIndex]!.rig : null;
+  const { attachmentMetadata } = props;
+  const controls = [...new Set(props.request.controls)];
+  const ports = [...new Set(props.request.ports)];
 
-  const linkIndexByName: Map<string, number> = new Map();
-  if (targetRig !== null) {
-    for (let i: number = 0; i < targetRig.links.length; ++i) {
-      linkIndexByName.set(targetRig.links[i]!.id, i);
-    }
+  interface IRide {
+    readonly place: ICreatePartPlayProps.IRidingPlace;
+    chain?: readonly ICreatePartPlayProps.IRidingPlace[];
   }
 
-  const coordByControl: Map<string, number> = new Map();
-  if (targetRig !== null) {
-    for (const ctrlName of props.request.controls) {
-      const ctrl = props.targetCompiled.controls[ctrlName];
-      if (ctrl === undefined) continue;
-      const idx: number = targetRig.coordinates.findIndex(
-        (coord) =>
-          coord.of === ctrl.target &&
-          (ctrl.axisId === undefined || coord.axis === ctrl.axisId),
-      );
-      if (idx >= 0) {
-        coordByControl.set(ctrlName, idx);
-      }
-    }
+  // Index each place once. Copying every ancestor path here costs quadratic
+  // space for nested decks, even when only the outer deck is ever sampled.
+  function indexRides(places: ICreatePartPlayProps["ridingPlaces"]): ReadonlyMap<string, IRide> | undefined {
+    if (!places?.length) return undefined;
+    const index = new Map<string, IRide>();
+    for (const place of places) index.set(place.id, { place });
+    return index;
   }
 
-  const attachmentByRelationIndex: Map<
-    number,
-    { readonly support: string; readonly base: string }
-  > = new Map();
-  if (props.attachmentMetadata !== undefined) {
-    for (let i: number = 0; i < props.motion.relations.length; ++i) {
-      const rel = props.motion.relations[i]!;
-      const relId: string | undefined = rel.statement.path.at(-1);
-      if (relId !== undefined) {
-        const meta = props.attachmentMetadata.get(relId);
-        if (meta !== undefined) attachmentByRelationIndex.set(i, meta);
-      }
+  function ridingChain(rides: ReadonlyMap<string, IRide>, ride: IRide): readonly ICreatePartPlayProps.IRidingPlace[] {
+    if (ride.chain !== undefined) return ride.chain;
+    const chain = [ride.place];
+    let parent = ride.place.parent;
+    while (parent !== null) {
+      const ancestor = rides.get(parent);
+      if (ancestor === undefined) break;
+      chain.push(ancestor.place);
+      parent = ancestor.place.parent;
     }
+    ride.chain = chain.reverse();
+    return ride.chain;
   }
 
   interface IActiveState {
+    readonly rides: ReadonlyMap<string, IRide> | undefined;
     readonly readers: Map<number, MotionReader>;
     readonly motion: IAutoMovieStagedMotion;
     readonly targetCompiled: IAutoMovieGeometryPartCompiled;
+    pose?: ReturnType<typeof bindPose>;
     readonly checkClearance: ICreatePartPlayProps["checkClearance"];
   }
 
   let active: IActiveState | null = {
+    rides: indexRides(props.ridingPlaces),
     readers: new Map(),
     motion: props.motion,
     targetCompiled: props.targetCompiled,
@@ -112,7 +110,73 @@ export function createPartPlay(
     return reader;
   }
 
-  const { revision, duration, request, targetBody } = props;
+  const { revision, duration, targetBody } = props;
+
+  // A world or clearance reader never asks for this projection. Bind once
+  // on the first present sample and release it together with the motion.
+  function bindPose(state: IActiveState) {
+    const { rig } = state.motion.bodies[targetBodyIndex]!;
+    const pending = new Map<string, Map<string | undefined, number>>();
+    for (const name of controls) {
+      const control = state.targetCompiled.controls[name];
+      if (!control) continue;
+      const { target, axisId } = control;
+      let byAxis = pending.get(target);
+      if (!byAxis) pending.set(target, byAxis = new Map());
+      byAxis.set(axisId, -1);
+    }
+    let remaining = 0;
+    for (const axes of pending.values()) remaining += axes.size;
+    for (let i = 0; remaining && i < rig.coordinates.length; ++i) {
+      const coord = rig.coordinates[i]!;
+      const byAxis = pending.get(coord.of);
+      if (!byAxis) continue;
+      if (byAxis.get(undefined) === -1) {
+        byAxis.set(undefined, i);
+        --remaining;
+      }
+      if (coord.axis !== null && byAxis.get(coord.axis) === -1) {
+        byAxis.set(coord.axis, i);
+        --remaining;
+      }
+    }
+    const values = controls.map((name) => {
+      const ctrl = state.targetCompiled.controls[name];
+      const index = ctrl ? pending.get(ctrl.target)?.get(ctrl.axisId) : undefined;
+      return { name, index: index ?? -1, home: ctrl?.home ?? 0 };
+    });
+    // A root port is already in the requested frame. For every other link
+    // bind one slot, keeping the ports in request order even across links.
+    const slots = new Map<string, number>();
+    const frames = ports.flatMap((name) => {
+      const port = state.targetCompiled.ports[name];
+      if (!port) return [];
+      const frame = toRigid(port.frame);
+      let slot: number | undefined;
+      if (port.link !== state.targetCompiled.rootLink) {
+        slot = slots.get(port.link);
+        if (slot === undefined) {
+          slot = slots.size;
+          slots.set(port.link, slot);
+        }
+      }
+      return [{
+        name, slot,
+        frame: slot === undefined
+          ? { position: frame.position, rotation: AutoMovieGeometryQuaternion.normalize(frame.rotation) }
+          : frame,
+      }];
+    });
+    const links = new Array<number>(slots.size).fill(0);
+    let unbound = slots.size;
+    for (let i = 0; unbound && i < rig.links.length; ++i) {
+      const slot = slots.get(rig.links[i]!.id);
+      if (slot === undefined) continue;
+      links[slot] = i;
+      --unbound;
+    }
+    return { frames, links, values };
+  }
 
   function effectiveSide(
     seconds: number,
@@ -197,32 +261,28 @@ export function createPartPlay(
         };
       }
 
-      const invRoot: IAutoMovieTransform = invertRigid(
-        frameAt(state.frames, 0),
-      );
+      active.pose ??= bindPose(active);
+      const pose = active.pose;
       const outPorts: Record<string, IAutoMoviePartFrame> = {};
-      for (const portName of request.ports) {
-        const port = active.targetCompiled.ports[portName];
-        if (port === undefined) continue;
-        const linkIdx: number = linkIndexByName.get(port.link) ?? 0;
-        const linkWorld: IAutoMovieTransform = frameAt(state.frames, linkIdx);
-        const linkInModel: IAutoMovieTransform =
-          AutoMovieGeometryTransform.compose(invRoot, linkWorld);
-        const portInModel: IAutoMovieTransform =
-          AutoMovieGeometryTransform.compose(linkInModel, port.frame);
-        outPorts[portName] = toPartFrame(portInModel);
+      let project: ReturnType<typeof AutoMovieGeometryRigidTransform.prepareCompose>[] | undefined;
+      if (pose.links.length) {
+        const relativeToRoot = AutoMovieGeometryRigidTransform.prepareRelative(
+          toRigid(frameAt(state.frames, 0)),
+        );
+        project = pose.links.map((link) =>
+          AutoMovieGeometryRigidTransform.prepareCompose(relativeToRoot(toRigid(frameAt(state.frames, link)))),
+        );
       }
-
+      for (const { name, slot, frame } of pose.frames) {
+        const { position, rotation } = slot === undefined ? frame : project![slot]!(frame);
+        setOwnProperty(outPorts, name, {
+          xyz: [position.x, position.y, position.z],
+          xyzw: [rotation.x, rotation.y, rotation.z, rotation.w],
+        } satisfies IAutoMoviePartFrame);
+      }
       const outValues: Record<string, number> = {};
-      for (const ctrlName of request.controls) {
-        const index: number | undefined = coordByControl.get(ctrlName);
-        if (index !== undefined) {
-          outValues[ctrlName] = state.values[index]!;
-        } else {
-          const ctrl = active.targetCompiled.controls[ctrlName];
-          outValues[ctrlName] = ctrl?.home ?? 0;
-        }
-      }
+      for (const { name, index, home } of pose.values)
+        setOwnProperty(outValues, name, index < 0 ? home : state.values[index]!);
 
       return {
         success: true,
@@ -253,7 +313,9 @@ export function createPartPlay(
         };
       }
       const bodyIdx: number | undefined = bodyIndexById.get(body);
-      if (bodyIdx === undefined) {
+      const { rides } = active;
+      const ride = bodyIdx === undefined ? rides?.get(body) : undefined;
+      if (bodyIdx === undefined && ride === undefined) {
         return {
           success: false,
           value: null,
@@ -263,9 +325,9 @@ export function createPartPlay(
               ["body"],
               [],
               body,
-              "A body present in this playback",
+              "A body or riding place present in this playback",
               `Unknown body "${body}" in playback handle.`,
-              "Query a body declared in the staged performance or scene.",
+              "Query a body or riding place declared in the staged performance or scene.",
             ),
           ],
         };
@@ -291,12 +353,117 @@ export function createPartPlay(
       }
 
       const resolvedSide: AutoMovieCompilerSide = effectiveSide(seconds, side);
-      const raw: IAutoMovieStagedSample = readerFor(active, bodyIdx).read({
+      if (rides !== undefined && ride !== undefined) {
+        let missingCarrier: string | undefined;
+        let support: string | undefined;
+        let carrierOrigin: { readonly x: number; readonly y: number; readonly z: number } | undefined;
+        let carrierLinear: readonly [number, number, number] = [0, 0, 0];
+        let carrierAngular: readonly [number, number, number] = [0, 0, 0];
+
+        // Compose each riding link exactly once via Geometry's single-pass `poseRidingPlaces`
+        // callback: static carriers return parent-relative rest frames, while dynamic carriers
+        // return `{ frame, absolute: true }` so Geometry multiplies `carrierWorld * restOffset` once.
+        const worldMap = AutoMovieGeometryEnvironment.poseRidingPlaces(
+          ridingChain(rides, ride),
+          (node): AutoMovieGeometryEnvironment.RidingPlaceCarrierFrame => {
+            const meta = rides.get(node.id)!.place;
+            if (meta.carrierBody === null) {
+              return meta.staticCarrierFrame;
+            }
+            const cIdx = bodyIndexById.get(meta.carrierBody);
+            if (cIdx === undefined) {
+              missingCarrier = meta.carrierBody;
+              return meta.staticCarrierFrame;
+            }
+            const cSample = readerFor(active!, cIdx).read({
+              second: seconds,
+              side: resolvedSide,
+              rates: true,
+            }).bodies[cIdx];
+            if (cSample === undefined || cSample.type !== "present") {
+              missingCarrier = meta.carrierBody;
+              return meta.staticCarrierFrame;
+            }
+            const linkIdx = meta.carrierLinkIndex >= 0 ? meta.carrierLinkIndex : 0;
+            const linkWorld = frameAt(cSample.frames, linkIdx);
+            const carrierWorldTransform =
+              meta.carrierPortLocal !== null
+                ? AutoMovieGeometryTransform.compose(linkWorld, meta.carrierPortLocal)
+                : linkWorld;
+            const carrierWorld: IAutoMovieRigidTransform = toRigid(carrierWorldTransform);
+            support = meta.carrierBody;
+            carrierOrigin = linkWorld.translation;
+            const cv = cSample.velocities;
+            if (cv !== null && linkIdx * 6 + 5 < cv.length) {
+              const vo = linkIdx * 6;
+              carrierLinear = [cv[vo]!, cv[vo + 1]!, cv[vo + 2]!];
+              carrierAngular = [
+                cv[vo + 3]! * DEG_TO_RAD,
+                cv[vo + 4]! * DEG_TO_RAD,
+                cv[vo + 5]! * DEG_TO_RAD,
+              ];
+            } else {
+              carrierLinear = [0, 0, 0];
+              carrierAngular = [0, 0, 0];
+            }
+            return { frame: carrierWorld, absolute: true };
+          },
+        );
+        if (missingCarrier !== undefined) {
+          return {
+            success: false,
+            value: null,
+            errors: [
+              finding(
+                "missing",
+                ["body"],
+                [],
+                missingCarrier,
+                "A present carrying body at the requested instant",
+                `Carrying body "${missingCarrier}" for riding place "${body}" is absent at ${seconds} s.`,
+                "Query while the carrying body exists in the staging.",
+              ),
+            ],
+          };
+        }
+        const resolved = worldMap.get(body)!;
+        let metresPerSecond: readonly [number, number, number] = carrierLinear;
+        if (carrierOrigin !== undefined) {
+          const rx = resolved.position.x - carrierOrigin.x;
+          const ry = resolved.position.y - carrierOrigin.y;
+          const rz = resolved.position.z - carrierOrigin.z;
+          const [wx, wy, wz] = carrierAngular;
+          metresPerSecond = [
+            carrierLinear[0] + (wy * rz - wz * ry),
+            carrierLinear[1] + (wz * rx - wx * rz),
+            carrierLinear[2] + (wx * ry - wy * rx),
+          ];
+        }
+        return {
+          success: true,
+          value: {
+            frame: {
+              xyz: [resolved.position.x, resolved.position.y, resolved.position.z],
+              xyzw: [
+                resolved.rotation.x,
+                resolved.rotation.y,
+                resolved.rotation.z,
+                resolved.rotation.w,
+              ],
+            },
+            metresPerSecond,
+            radiansPerSecond: carrierAngular,
+            ...(support === undefined ? {} : { support }),
+          },
+        };
+      }
+
+      const raw: IAutoMovieStagedSample = readerFor(active, bodyIdx!).read({
         second: seconds,
         side: resolvedSide,
         rates: true,
       });
-      const state = raw.bodies[bodyIdx];
+      const state = raw.bodies[bodyIdx!];
       if (state === undefined || state.type !== "present") {
         return {
           success: false,
@@ -333,26 +500,30 @@ export function createPartPlay(
           : [0, 0, 0];
 
       let support: string | undefined;
-      for (let i: number = 0; i < raw.relations.length; ++i) {
-        const relIndex: number = raw.relations[i]!;
-        const meta = attachmentByRelationIndex.get(relIndex);
-        if (meta !== undefined && meta.base === body) {
-          support = meta.support;
-          break;
+      if (attachmentMetadata?.size)
+        for (const index of raw.relations) {
+          const { path } = active.motion.relations[index]!.statement;
+          if (path.length !== 1) continue;
+          const meta = attachmentMetadata.get(path[0]!);
+          if (meta?.base === body) {
+            support = meta.support;
+            break;
+          }
         }
-      }
       if (support === undefined) {
-        const bodyMotion = active.motion.bodies[bodyIdx]!;
-        for (const placement of bodyMotion.placements) {
-          const inInterval: boolean =
-            resolvedSide === "left"
-              ? seconds > placement.interval.start &&
-                seconds <= placement.interval.end
-              : seconds >= placement.interval.start &&
-                seconds < placement.interval.end;
-          if (inInterval && placement.type === "held") {
-            const holder = active.motion.bodies[placement.body];
-            if (holder !== undefined) support = holder.id;
+        // Placements are disjoint and ordered. At a handoff the left limit
+        // belongs to the ending placement and the right to the starting one.
+        const { placements } = active.motion.bodies[bodyIdx!]!;
+        let low = 0;
+        let high = placements.length;
+        while (low < high) {
+          const mid = low + Math.floor((high - low) / 2);
+          const placement = placements[mid]!;
+          const { start, end } = placement.interval;
+          if (seconds < start || (seconds === start && resolvedSide === "left")) high = mid;
+          else if (seconds > end || (seconds === end && resolvedSide === "right")) low = mid + 1;
+          else {
+            if (placement.type === "held") support = active.motion.bodies[placement.body]?.id;
             break;
           }
         }
@@ -393,7 +564,7 @@ export function createPartPlay(
           ],
         };
       }
-      return active.checkClearance(input);
+      return active.checkClearance(input, bodyIndexById);
     },
 
     close(): void {
@@ -420,25 +591,9 @@ function frameAt(frames: Float64Array, index: number): IAutoMovieTransform {
   };
 }
 
-function invertRigid(frame: IAutoMovieTransform): IAutoMovieTransform {
-  const r = frame.rotation;
-  const invRot = { x: -r.x, y: -r.y, z: -r.z, w: r.w };
-  const t = AutoMovieGeometryQuaternion.rotateVector(invRot, frame.translation);
+function toRigid(frame: IAutoMovieTransform): IAutoMovieRigidTransform {
   return {
-    translation: { x: -t.x, y: -t.y, z: -t.z },
-    rotation: invRot,
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-function toPartFrame(frame: IAutoMovieTransform): IAutoMoviePartFrame {
-  return {
-    xyz: [frame.translation.x, frame.translation.y, frame.translation.z],
-    xyzw: [
-      frame.rotation.x,
-      frame.rotation.y,
-      frame.rotation.z,
-      frame.rotation.w,
-    ],
+    position: frame.translation,
+    rotation: frame.rotation,
   };
 }

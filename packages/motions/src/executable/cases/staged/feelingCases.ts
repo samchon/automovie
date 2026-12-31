@@ -11,7 +11,7 @@ import { SIGNS } from "../../../internal/sign/SIGNS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
 import type { playRows } from "./playRows";
@@ -33,7 +33,7 @@ function palms(): readonly IStagedCase[] {
 
 /** A slump and its opposite. */
 function bearings(): readonly IStagedCase[] {
-  const lower = (moment: string) => seen.moved("head", STAGE_START.id, moment, { most: limbs.leg(-0.006) }, AXES.up);
+  const lower = (moment: string) => bodySeen.moved("head", STAGE_START.id, moment, { most: limbs.leg(-0.006) }, AXES.up);
   const { face: _, ...bare } = SIGNS.slump;
   const { near: { bends } } = SIGNS.squareShoulders;
   return [
@@ -42,7 +42,7 @@ function bearings(): readonly IStagedCase[] {
     signCase("gesture-defeated-slump", "slumpDeep", { times: { back: null }, also: [...SIDES.map((side) => hangs(side, 1.7, 2)), lower("gesture/shown")] }),
     // The hands close at the sides.
     signCase("gesture-square-shoulders", "squareShoulders", {
-      also: SIDES.map((side) => seen.apart(`${side}Palm`, `${side}MiddleTip`, "gesture/shown", { most: limbs.arm(0.086) })),
+      also: SIDES.map((side) => bodySeen.apart(`${side}Palm`, `${side}MiddleTip`, "gesture/shown", { most: limbs.arm(0.086) })),
     }),
     signCase("gesture-square-shoulders-open", { near: { bends }, times: { arrives: 0.45, lasts: 0.8, back: null } }),
   ];

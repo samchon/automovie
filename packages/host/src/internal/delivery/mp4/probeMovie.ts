@@ -83,7 +83,12 @@ function readVideo(
             vSpacing: aspect.readUInt32BE(4),
           },
     presentation: readClocks(movie, track),
-    samples: { ...readTiming(track), duration, timescale: track.timescale },
+    samples: {
+      count: track.samples.count,
+      ...track.samples.timing,
+      duration,
+      timescale: track.timescale,
+    },
     color: {
       container,
       resolved:
@@ -95,27 +100,6 @@ function readVideo(
           ? { kind: "srgb", source: "container" }
           : { kind: "absent" },
     },
-  };
-}
-
-/** The sample count and the extremes of the decode and composition times. */
-function readTiming(
-  track: IMp4Track,
-): Omit<IAutoMovieProductionVideoProbe["samples"], "duration" | "timescale"> {
-  let lastDts: number = 0;
-  let firstCts: number | undefined;
-  let lastCts: number | undefined;
-  for (const { decodeTime, compositionTime } of track.samples) {
-    lastDts = decodeTime;
-    firstCts = Math.min(firstCts ?? compositionTime, compositionTime);
-    lastCts = Math.max(lastCts ?? compositionTime, compositionTime);
-  }
-  return {
-    count: track.samples.count,
-    firstDts: 0,
-    lastDts,
-    firstCts: firstCts ?? 0,
-    lastCts: lastCts ?? 0,
   };
 }
 

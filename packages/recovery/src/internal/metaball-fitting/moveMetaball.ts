@@ -1,10 +1,10 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMetaball,
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
 import type { IMetaballSurface } from "./IMetaballSurface";
@@ -27,8 +27,8 @@ export function moveMetaball(
   step: readonly number[],
   surface: Pick<IMetaballSurface, "distance" | "inside">,
 ): IAutoMovieMetaball.IBall | null {
-  const shift: Point = [step[0]!, step[1]!, step[2]!];
-  const center: Point = V.add(ball.center, shift);
+  const shift: AutoMovieVector3Tuple = [step[0]!, step[1]!, step[2]!];
+  const center: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(ball.center, shift);
   const growth: number | undefined = step[4];
   const hardness: number =
     growth === undefined
@@ -43,7 +43,7 @@ export function moveMetaball(
     hardness > 1 && hardness < Infinity && size > 0 && size < Infinity;
   if (!representable) return null;
   if (
-    V.norm(shift) > surface.distance(ball.center) &&
+    AutoMovieGeometrySolidVector.norm(shift) > surface.distance(ball.center) &&
     surface.inside(ball.center) &&
     !surface.inside(center)
   )

@@ -31,42 +31,26 @@ import { softPropCordTopology } from "./softPropCordTopology";
  *
  * @param line The radius for all particles or for each, metres, the twist and the ends.
  * @param previous The triangles of an earlier frame, used again if they fit.
+ * @param report Receive an admission fault, absent for a fully collapsed cord.
  */
 export function softPropCordSurface(
   surface: IAutoMovieSoftBodySurface,
   { radius, twist, ends }: Omit<IAutoMovieRenderSoftPropFrame.ILine, "type">,
   previous: ISoftPropCordTopology | undefined,
   view?: IAutoMovieRenderSoftPropView,
+  report?: (fault: string) => void,
 ): ISoftPropCordSurface | null {
-  const positions: ArrayLike<number> = surface.mesh.positions;
-  const given: readonly number[] =
-    typeof radius === "number"
-      ? new Array<number>(positions.length / 3 | 0).fill(radius)
-      : radius;
-  const widest: number = Math.max(...given);
-  if (findSoftPropCordFault(surface, given, twist) !== null) return null;
-
   const points: number[] = [];
   const radii: number[] = [];
   const twists: number[] = [];
-  for (let offset: number = 0; offset < positions.length; offset += 3) {
-    const x: number = positions[offset]!;
-    const y: number = positions[offset + 1]!;
-    const z: number = positions[offset + 2]!;
-
-    const end: number = points.length;
-    if (
-      end === 0 ||
-      points[end - 3] !== x ||
-      points[end - 2] !== y ||
-      points[end - 1] !== z
-    ) {
-      points.push(x, y, z);
-      radii.push(given[offset / 3]!);
-      twists.push(twist?.[offset / 3] ?? 0);
-    }
+  const path = { points, radii, twists, widest: 0 };
+  const fault = findSoftPropCordFault(surface, radius, twist, path);
+  if (fault !== null) {
+    report?.(fault);
+    return null;
   }
   if (points.length < 6) return null;
+  const { widest } = path;
 
   const error: number = measureCordError(points, widest, view);
   const curve: ICordCurve = smoothCord(

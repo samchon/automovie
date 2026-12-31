@@ -18,6 +18,7 @@ import type {
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
   IAutoMovieEnvironmentWalkable,
+  IAutoMovieErrorBase,
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieGeometryError,
   IAutoMovieJointClearance,
@@ -30,6 +31,7 @@ import type {
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
   IAutoMovieRouteError,
+  IAutoMovieRouteManner,
   IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
   IAutoMovieSpaceLayer,
@@ -82,6 +84,60 @@ export interface IAutoMovieCompilerEnvironment {
     request: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
   ): IAutoMovieResult<IAutoMovieCompiledEnvironment, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieCompiledEnvironment | null>;
 
+  /**
+   * Retain a snapshot at one instant without changing the source environment.
+   *
+   * Pass the value to readers such as {@link sights} or {@link routeGraph}.
+   * Keep usable parts of the layout beside findings for unresolved placements.
+   * A missing environment or unusable snapshot gives null.
+   */
+  pose(
+    request: IAutoMovieCompilerEnvironment.IPose,
+  ): IAutoMovieResult<
+    IAutoMovieCompiledEnvironment,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    IAutoMovieCompiledEnvironment | null
+  >;
+
+  /**
+   * Prepare poses of the selected placement paths and their mechanical followers.
+   *
+   * A reader always starts at the supplied publication's original layout, even after
+   * edits or session close. It takes the same finite scene seconds, states and released
+   * pieces as `pose`. An unselected path gives a finding beside any usable placements.
+   * Preparation findings travel with each affected read. Custom environments without
+   * prepared poses provide only the live `pose` operation.
+   */
+  preparePose?(
+    environment: IAutoMovieCompiledEnvironment,
+    paths: readonly IAutoMovieEnvironmentAnchor["path"][],
+  ): (input: Omit<IAutoMovieCompilerEnvironment.IPose, "environment">) =>
+    ReturnType<IAutoMovieCompilerEnvironment["pose"]>;
+
+  /** Bind resolved child spaces and their carrier ports to this layout revision. */
+  prepareRiding?(
+    environment: IAutoMovieCompiledEnvironment,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerEnvironment.IRidingReader,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    null
+  >;
+
+  /**
+   * Read active sight demands in declaration and occurrence order.
+   *
+   * No active demands gives an empty list. A lookup by name repeats layout
+   * and sight findings beside the answers. A retained snapshot reports only
+   * findings from this read. A missing or unusable environment gives null.
+   */
+  sights(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<
+    readonly IAutoMovieCompilerEnvironment.ISight[],
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    readonly IAutoMovieCompilerEnvironment.ISight[] | null
+  >;
+
   /** Named rest frame resolved in world coordinates. */
   anchor(
     request: IAutoMovieCompilerEnvironment.INamed,
@@ -118,6 +174,18 @@ export interface IAutoMovieCompilerEnvironment {
   routeGraph(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<IAutoMovieEnvironmentRouteGraph, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentRouteGraph | null>;
+
+  /**
+   * Route a body through the compiled environment's route graph by physical support and
+   * travel manners without opening non-floor links for walking-only bodies.
+   */
+  linkRoute(
+    request: IAutoMovieCompilerEnvironment.ILinkRouteRequest,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerEnvironment.ILinkRoute,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale"> | IAutoMovieCompilerEnvironment.ILinkRouteError,
+    IAutoMovieCompilerEnvironment.ILinkRoute | null
+  >;
 
   /**
    * Plan a way for one body through everything that stands in the environment at
@@ -365,6 +433,113 @@ export declare namespace IAutoMovieCompilerEnvironment {
   /** A retained compilation is never looked up again by its authored id. */
   export type IKey = string | IAutoMovieCompiledEnvironment | IAutoMovieCompilerSelection<"environment">;
 
+  /** One resolved link in parent-before-child order, before the environment frame. */
+  export interface IRidingBinding {
+    readonly path: IAutoMovieEnvironmentAnchor["path"];
+    readonly parentPath: IAutoMovieEnvironmentAnchor["path"] | null;
+    readonly part: IAutoMovieEnvironmentAnchor["path"];
+    readonly port: string | null;
+    readonly restOffset: IAutoMovieRigidTransform;
+    readonly carrier: IAutoMovieRigidTransform;
+    readonly portFrame: IAutoMovieRigidTransform | null;
+  }
+
+  /** Read a moved layout on the same retained revision, including any joint pose and pickups. */
+  export interface IRidingReader {
+    readonly bindings: readonly IRidingBinding[];
+
+    /**
+     * Apply each occurrence's world-space change once. An absent change leaves
+     * the occurrence fixed. The callback is used only during this read.
+     */
+    read(
+      environment: IAutoMovieCompiledEnvironment,
+      delta: (path: readonly string[]) => IAutoMovieRigidTransform | undefined,
+    ): ReturnType<IAutoMovieCompilerEnvironment["pose"]>;
+  }
+
+  /** Select the placement states that hold at one scene instant. */
+  export interface IPose {
+    /**
+     * A retained snapshot selects its original layout revision across edits.
+     * Each pose starts from that layout, even when the snapshot already carries a pose.
+     */
+    readonly environment: IKey;
+
+    /** Finite scene seconds, inclusive of changes at this instant. Defaults to zero. */
+    readonly at?: number;
+
+    /** Placement changes under the timing rules of {@link IState}. Omit or pass [] for the rest layout. */
+    readonly states?: readonly IState[];
+
+    /**
+     * Qualified ids of wall, floor, ceiling or roof pieces already taken by staged bodies at this instant.
+     * The snapshot omits their rest solids and draws and opens their faces. Omit to restore all pieces.
+     * An unknown or non-releasable id gives a finding beside the valid releases.
+     */
+    readonly released?: readonly string[];
+  }
+
+  /** Visibility of one target from its declared observer in the selected environment. */
+  export interface ISight {
+    /** Local demand identifier, unique among siblings. */
+    readonly id: string;
+
+    /** Literal occurrence segments followed by the demand id. A slash within a key stays literal. */
+    readonly path: readonly [string, ...string[]];
+
+    /** Whether the bounds establish the demand, rule it out or leave both possibilities open. */
+    readonly verdict: "met" | "broken" | "undecided";
+
+    /**
+     * Estimated visible fraction. With no rays, use the bounds to distinguish
+     * proven occlusion from an unmeasured target.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly share: number;
+
+    /** Inclusive limits on visibility through openings and past the checked obstacles. */
+    readonly bounds: ISightBounds;
+
+    /** True when the bounds determine the exact share. A wider interval can still decide the verdict. */
+    readonly proven: boolean;
+
+    /** Reported blocker identifier, or null when no blocker was identified. */
+    readonly primaryBlocker: string | null;
+
+    /**
+     * Number of visibility rays cast for this demand.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly raysCast: number;
+
+    /** True when evaluation was skipped. Absent or false for an evaluated demand. */
+    readonly skipped?: boolean;
+  }
+
+  /** Bounds on the visible fraction, with min no greater than max. */
+  export interface ISightBounds {
+    /**
+     * Fraction known to be visible.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly min: number;
+
+    /**
+     * Fraction that may be visible.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly max: number;
+  }
+
   /** A requested anchor, mechanism or ride in the environment. */
   export interface INamed {
     readonly environment: IAutoMovieCompilerEnvironment.IKey;
@@ -448,4 +623,61 @@ export declare namespace IAutoMovieCompilerEnvironment {
   /** A room and what counts as reading its faces. */
   export interface IRoomViews
     extends ISpace, IAutoMovieEnvironmentRoomViews.ILimits {}
+
+  /** Request to route a body over a compiled environment's route graph by physical manners. */
+  export interface ILinkRouteRequest {
+    readonly environment: IAutoMovieCompilerEnvironment.IKey;
+    readonly from: string;
+    readonly to: string;
+    readonly body: IAutoMovieRoutePlan.IBody;
+    readonly resolveSite?: (ref: IAutoMovieRouteManner.ISiteRef) => IAutoMovieVector3 | null;
+    readonly fluidDepth?: (
+      section: IAutoMovieEnvironmentRouteGraph.ISection,
+      link: IAutoMovieEnvironmentRouteGraph.ILink,
+    ) => number | null;
+    readonly onLinkOpened?: (link: IAutoMovieEnvironmentRouteGraph.ILink) => void;
+  }
+
+  /** One traversed link piece of a graph route, holding no pose and no time. */
+  export interface ILinkRoutePiece {
+    readonly connectorId: string;
+    readonly from: string;
+    readonly to: string;
+    readonly length: number;
+    readonly support: IAutoMovieRouteManner.Support;
+    readonly manner?: string;
+    readonly holds?: readonly IAutoMovieVector3[];
+  }
+
+  /** Solved route over graph links. */
+  export interface ILinkRoute {
+    readonly pieces: readonly ILinkRoutePiece[];
+    readonly length: number;
+  }
+
+  /** Category of physical limit or missing capability that blocked a graph route. */
+  export type LinkRouteErrorKind =
+    | "missing-manner"
+    | "headroom"
+    | "width"
+    | "slope"
+    | "step"
+    | "gap"
+    | "turning"
+    | "hold-reach"
+    | "unsupported-span"
+    | "depth"
+    | "missing-site"
+    /** No admissible path has a total length representable in binary64 metres. */
+    | "length"
+    | "disconnected";
+
+  /** Physical limit or missing capability that blocked a graph route. */
+  export interface ILinkRouteError extends IAutoMovieErrorBase<"route", LinkRouteErrorKind> {
+    readonly connectorId: string | null;
+    readonly support: IAutoMovieRouteManner.Support | null;
+    readonly manner: string | null;
+    readonly measured: number | null;
+    readonly bound: number | null;
+  }
 }

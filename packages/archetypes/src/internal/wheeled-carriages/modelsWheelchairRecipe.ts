@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeWheelchair } from "../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import type { IWheelchairSheetRow } from "../mobility-aid-geometry/IWheelchairSheetRow";
 import { WHEELCHAIR_SHEET_ROWS } from "../mobility-aid-geometry/WHEELCHAIR_SHEET_ROWS";
 

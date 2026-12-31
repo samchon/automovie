@@ -14,6 +14,8 @@ import { askBoom } from "../internal/test/askBoom";
 import { drawWheel } from "../internal/test/drawWheel";
 import { playStated } from "../internal/test/playStated";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { atMoment } from "../internal/test/trial/atMoment";
+import { createBlockRig } from "../internal/test/trial/createBlockRig";
 import { writeBoom } from "../internal/test/writeBoom";
 import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
 
@@ -305,5 +307,186 @@ describe("A measure of a motion", (): void => {
   test("what the rig does not state is unknown and not 0", (): void => {
     const { spans } = measure({ type: "effort", coordinate: { body: "excavator", of: "slew" } }, { start: 0, end: 6 });
     assert.ok(spans.length > 0 && spans.every((span) => span.type === "unknown" && span.missing.length > 0));
+  });
+
+  test("public trace propagates ordered solid source findings on usable curves and before null refusal (#8734)", (): void => {
+    const body = (id: string, x: number): playStated.IBody => ({
+      id,
+      place: [x, 0, 0],
+      rig: createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] }),
+    });
+    const breakBox = (staging: ReturnType<typeof playStated>["staging"], badIndices: ReadonlySet<number>) => ({
+      ...staging,
+      bodies: staging.bodies.map((b, idx) =>
+        badIndices.has(idx)
+          ? {
+              ...b,
+              rig: {
+                ...b.rig,
+                rig: {
+                  ...b.rig.rig,
+                  links: b.rig.rig.links.map((link) => ({
+                    ...link,
+                    solids: link.solids.map((s) =>
+                      s.kind === "box" ? { ...s, halfExtents: { ...s.halfExtents, x: -0.1 } } : s,
+                    ),
+                  })),
+                },
+              },
+            }
+          : b,
+      ),
+    });
+
+    // 1. Refusal (curve === null): two malformed solids fail clearance preparation across the whole interval.
+    // Public trace must preserve BOTH preparation errors in order BEFORE the trace "missing" refusal.
+    const refusedPlayed = playStated({
+      end: 1,
+      bodies: [body("a", 0), body("b0", 0.5), body("b1", 1), body("b2", 2)],
+      statements: [{
+        type: "goal",
+        id: "apart",
+        when: { type: "moment", at: atMoment("start") },
+        aim: {
+          type: "measure",
+          measure: { type: "clearance", a: { bodies: ["a"] }, b: { bodies: ["b0", "b1", "b2"] } },
+          within: { least: 0 },
+        },
+      }],
+    });
+    const refused = AutoMovieKinematicsMotionMeasuring.trace({
+      staging: breakBox(refusedPlayed.staging, new Set([2, 3])),
+      schedule: refusedPlayed.schedule,
+      motion: refusedPlayed.motion,
+      statement: refusedPlayed.numberOf("apart"),
+      measure: 0,
+      interval: { start: 0, end: 1 },
+      tolerance: 0.01,
+    });
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+    assert.deepEqual(
+      refused.errors.map(({ producer, kind, severity, segments }) => [producer, kind, severity, segments]),
+      [
+        ["AutoMoviePhysicsClearancePreparing.prepare", "range", "error", ["links", 2, "solids", 0]],
+        ["AutoMoviePhysicsClearancePreparing.prepare", "range", "error", ["links", 3, "solids", 0]],
+        ["AutoMovieKinematicsMotionMeasuring.trace", "missing", "error", ["measure"]],
+      ],
+    );
+
+    // 2. Mixed usable curve: a vs b0 is valid (0.3 m) on [0, 0.5], then b0 carries malformed b1 during [0.5, 1].
+    // Public trace must return the usable curve, propagate the solid preparation error in `errors`,
+    // and preserve the missing-span warning in `warnings` (never collapsing error into warning or dropping it).
+    const mixedPlayed = playStated({
+      end: 1,
+      instants: { half: 0.5 },
+      bodies: [body("a", 0), body("b0", 0.5), body("b1", 2)],
+      statements: [
+        {
+          type: "relation",
+          id: "carry",
+          meet: "frames",
+          during: { type: "interval", from: { type: "instant", id: "half" }, to: null },
+          a: { type: "body", body: "b0" },
+          b: { type: "body", body: "b1" },
+        },
+        {
+          type: "goal",
+          id: "apart",
+          when: { type: "moment", at: atMoment("start") },
+          aim: {
+            type: "measure",
+            measure: { type: "clearance", a: { bodies: ["a"] }, b: { bodies: ["b0"], carried: true } },
+            within: { least: 0 },
+          },
+        },
+      ],
+    });
+    const mixed = AutoMovieKinematicsMotionMeasuring.trace({
+      staging: breakBox(mixedPlayed.staging, new Set([2])),
+      schedule: mixedPlayed.schedule,
+      motion: mixedPlayed.motion,
+      statement: mixedPlayed.numberOf("apart"),
+      measure: 0,
+      interval: { start: 0, end: 1 },
+      tolerance: 0.01,
+    });
+    assert.equal(mixed.success, false);
+    assert.ok(mixed.value !== null, "mixed clearance must retain usable curve from [0, 0.5]");
+    assert.equal(mixed.value.unit, "m");
+    const sample = new Float64Array(1);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(mixed.value.values, 0.25, "right", sample);
+    assert.ok(Math.abs(sample[0]! - 0.3) < 1e-9, `expected 0.3 m clearance on [0, 0.5], got ${sample[0]}`);
+    assert.deepEqual(
+      mixed.errors.map(({ producer, kind, severity, segments }) => [producer, kind, severity, segments]),
+      [["AutoMoviePhysicsClearancePreparing.prepare", "range", "error", ["links", 2, "solids", 0]]],
+    );
+    assert.deepEqual(
+      mixed.warnings?.map(({ producer, kind, severity }) => [producer, kind, severity]),
+      [["AutoMovieKinematicsMotionMeasuring.trace", "missing", "warning"]],
+    );
+
+    // 3. Warning-only control on public trace: valid clearance on [0, 0.5] while b0 is absent on [0.5, 1]
+    // succeeds with the usable curve and warning severity intact, and zero errors.
+    const partialMotion = {
+      ...mixedPlayed.motion,
+      relations: [],
+      bodies: mixedPlayed.motion.bodies.map((b, idx) =>
+        idx === 1 ? { ...b, exists: [{ start: 0, end: 0.5 }] } : b,
+      ),
+    };
+    const warnOnly = AutoMovieKinematicsMotionMeasuring.trace({
+      staging: mixedPlayed.staging,
+      schedule: mixedPlayed.schedule,
+      motion: partialMotion,
+      statement: mixedPlayed.numberOf("apart"),
+      measure: 0,
+      interval: { start: 0, end: 1 },
+      tolerance: 0.01,
+    });
+    assert.equal(warnOnly.success, true);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(warnOnly.value.values, 0.25, "right", sample);
+    assert.ok(Math.abs(sample[0]! - 0.3) < 1e-9);
+    assert.deepEqual(
+      warnOnly.warnings?.map(({ producer, kind, severity }) => [producer, kind, severity]),
+      [["AutoMovieKinematicsMotionMeasuring.trace", "missing", "warning"]],
+    );
+  });
+
+  test("public trace skips context/curve reads on invalid requests and preserves edit/restore/fresh parity", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    let curveReads: number = 0;
+    const countedMotion = {
+      ...motion,
+      get curves() {
+        ++curveReads;
+        return motion.curves;
+      },
+    };
+    const stmt = askBoom(staging, { type: "within", measure: angle, within: { most: 0 }, tolerance: 0.1 });
+    // Invalid interval (zero length), invalid statement index, and invalid measure index must refuse before touching motion.curves.
+    assert.equal(refuseStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion: countedMotion, interval: { start: 2, end: 2 }, measure: 0, tolerance: 0.01, statement: stmt,
+    })).length, 1);
+    assert.equal(refuseStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion: countedMotion, interval: { start: 0, end: 6 }, measure: 0, tolerance: 0.01, statement: 999,
+    })).length, 1);
+    assert.equal(refuseStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion: countedMotion, interval: { start: 0, end: 6 }, measure: 99, tolerance: 0.01, statement: stmt,
+    })).length, 1);
+    assert.equal(curveReads, 0);
+
+    // Edit tolerance -> fresh parity -> restore tolerance -> initial parity.
+    const t1 = acceptStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion, interval: { start: 0, end: 6 }, measure: 0, tolerance: 0.1, statement: stmt,
+    }));
+    const t2 = acceptStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion, interval: { start: 0, end: 6 }, measure: 0, tolerance: 0.001, statement: stmt,
+    }));
+    assert.ok(t2.error <= 0.001 + 1e-12);
+    const t1Restored = acceptStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion, interval: { start: 0, end: 6 }, measure: 0, tolerance: 0.1, statement: stmt,
+    }));
+    assert.deepEqual(t1Restored, t1);
   });
 });

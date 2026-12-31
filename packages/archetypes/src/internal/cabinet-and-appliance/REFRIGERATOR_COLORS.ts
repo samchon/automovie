@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import type { AutoMovieArchetypeRefrigerator } from "../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 
 /** Authored colors of a fridge-freezer; none was matched to a product. */

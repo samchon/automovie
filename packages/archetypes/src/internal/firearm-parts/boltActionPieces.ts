@@ -6,7 +6,7 @@ import { rodPiece } from "../object-parts/rodPiece";
 import type { ILongGunLockSizesBolt } from "../stage-mechanisms/ILongGunLockSizesBolt";
 import type { IPropPieces } from "../stage-prop-parts/IPropPieces";
 
-const { less, plus } = MEASURE;
+const { less, plus, times } = MEASURE;
 
 /** How far the bolt has to be drawn before its handle cannot come down, metres. */
 const PLAY: number = 0.001;
@@ -24,21 +24,21 @@ export function boltActionPieces(
   breech: IObjectPart.Measure,
 ): IPropPieces {
   const { reach, stroke, lift, radius, handle } = bolt;
-  const long: number = stroke + bolt.body;
+  const long = plus(stroke, bolt.body);
   const tail: IObjectPart.Measure = less(breech, long);
   const root: IObjectPart.Measure = plus(tail, bolt.knob);
-  const arm: number = reach - radius;
+  const arm = less(reach, radius);
   const steel = { matter: "steel", on: "boltSlide" } as const;
   return {
     pieces: {
       bolt: rodPiece(radius, long, {
         ...steel,
-        at: [0, 0, less(breech, 0.5 * long)],
+        at: [0, 0, less(breech, times(0.5, long))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
       "bolt-handle": rodPiece(handle, arm, {
         ...steel,
-        at: [-0.5 * (reach + radius), 0, root],
+        at: [times(-0.5, plus(reach, radius)), 0, root],
         turn: OBJECT_TURNS.Y_TO_NEG_X_ROLL,
       }),
     },
@@ -52,7 +52,7 @@ export function boltActionPieces(
       boltSlide: {
         type: "slide",
         on: "bolt",
-        at: [-reach, 0, root],
+        at: [times(-1, reach), 0, root],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         range: [0, stroke],
       },
@@ -64,12 +64,12 @@ export function boltActionPieces(
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "round", radius },
       },
-      boltSlide: bodyGrip([-reach + 0.25 * arm, 0, root], "x-y", 0.5 * arm, handle, steel),
+      boltSlide: bodyGrip([less(times(0.25, arm), reach), 0, root], "x-y", times(0.5, arm), handle, steel),
       magazine: {
-        at: [0, bolt.well, less(breech, 0.5 * stroke)],
+        at: [0, bolt.well, less(breech, times(0.5, stroke))],
         turn: OBJECT_TURNS.X_TO_POS_Z,
         surface: { type: "rectangle", width: stroke, depth: bolt.stack },
-        depth: bolt.well + bolt.floor,
+        depth: plus(bolt.well, bolt.floor),
       },
     },
     couplings: [

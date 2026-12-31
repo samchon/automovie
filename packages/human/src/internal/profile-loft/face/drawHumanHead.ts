@@ -1,9 +1,11 @@
 import {
-  AutoMovieGeometryUnitStepOperations as U,
-  type AutoMovieGeometryLoftAssembly,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbTube } from "../limb/IHumanLimbTube";
 import { lapHumanSkin } from "../limb/lapHumanSkin";
@@ -11,7 +13,6 @@ import { placeHumanSketches } from "../limb/placeHumanSketches";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import type { IHumanMouth } from "./IHumanMouth";
-import { borderHumanJaw } from "./borderHumanJaw";
 
 /**
  * Reference head height (menton to vertex, mm) at which cell and sketch spacings are calibrated,
@@ -35,6 +36,8 @@ const TURNS: readonly number[] = [
 const BROW: number = 2.25;
 const STEP: number = 6;
 const FINE: number = 2.4;
+/** Sagitta of a one millimetre chord at the minimum neck radius, reserved for error between successive search samples. */
+const SAGITTA: number = 4 - Math.sqrt(16 - 0.25);
 /**
  * Places of the face from the border of the jaw to the brow, and the distance in millimetres of the sketches that cross the lips and the
  * lids. The skin goes under both within 3.5 mm of their rims, so sketches farther apart than a third of that cut the corner and stand
@@ -73,8 +76,10 @@ const BEHIND_SHARE: number = 2 / 25;
  * @param lids Openings of the left eye, and in the mirror of the right one where it differs.
  */
 export function drawHumanHead(
-  { tube, at, steep, landmarks }: IHumanHead, lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening], mouth: IHumanMouth,
-): AutoMovieGeometryLoftAssembly.ISketch {
+  { tube, jaw, at, steep, steepAt, landmarks }: IHumanHead, lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening], mouth: IHumanMouth,
+  accuracyMm: number = 1000 * HUMAN_SKIN_ACCURACY,
+): IHumanSkinSketch {
+  const neckMiss = Math.min(accuracyMm, 1000 * HUMAN_SKIN_ACCURACY) - SAGITTA;
   const height: number = Math.max(
     MIN_HEIGHT,
     landmarks.vertex[1] - landmarks.menton[1],
@@ -92,42 +97,92 @@ export function drawHumanHead(
   // The throat fold and mandibular border have different paths. Make
   // each a row in its own right, with unit station speed on either
   // side. Extending the throat shift alone cuts across the jaw.
+  // Both spacing and drawing follow the same two folds. Their
+  // offsets depend on the bearing alone. Only the fraction between
+  // them changes along a column, and it is shared by the whole row.
+  const offsets = new Map(TURNS.map((turn) => {
+    const folds = jaw(turn);
+    return [turn, { low: folds.place - throat, high: folds.border - border }] as const;
+  }));
+  let station: number | undefined;
+  let share = 0;
   const along = (place: number, turn: number): number => {
     if (place >= LEVEL) return place;
-    const jaw = borderHumanJaw(turn);
-    const low = jaw.place - throat;
-    const high = jaw.border - border;
-    if (place <= throat) return place + low * U.smoothstepBetween(from, throat, place);
-    if (place >= border) return place + high * U.smoothstepBetween(LEVEL, border, place);
-    return place + low + (high - low) * U.smoothstepBetween(throat, border, place);
+    const { low, high } = offsets.get(turn)!;
+    if (place !== station) {
+      station = place;
+      share = place <= throat ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(from, throat, place)
+        : place >= border ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(LEVEL, border, place)
+        : AutoMovieGeometryUnitStepOperations.smoothstepBetween(throat, border, place);
+    }
+    if (place <= throat) return place + low * share;
+    if (place >= border) return place + high * share;
+    return place + low + (high - low) * share;
   };
+  // The neck can bend sharply within one coarse step. Keep the
+  // posterior samples at every search step, including those whose
+  // front was not needed. Read the fitted skin only for emitted rows.
+  const places: number[] = [];
+  const pending: { place: number; back: AutoMovieVector3Tuple[] }[] = [];
   const drawn: Pick<IHumanLimbTube, "reach" | "at"> = {
     reach: tube.reach,
     at: (place, turn) => tube.at(along(place, turn), turn),
   };
-  const places: number[] = [
-    ...placeHumanSketches(drawn, TURNS, step, [from, throat]),
-    ...placeHumanSketches(drawn, TURNS, fine, [throat, border]).slice(1),
-    ...FACE.flatMap(([start, end, finest]) =>
-      placeHumanSketches(drawn, TURNS, finest === undefined ? fine : Math.min(finest, finest * scale), [start, end]).slice(1)),
-    ...placeHumanSketches(drawn, TURNS, step, [BROW, to - CLOSE]).slice(1),
-  ];
-  const rows: AutoMovieVector3Tuple[][] = places.map((place) => {
-    const bare: AutoMovieVector3Tuple[] = TURNS.map((turn, i) => {
-      const [x, y, z] = at(along(place, turn), turn);
-      return i === 0 || i === TURNS.length - 1 ? [0, y, z] : [x, y, z];
-    });
-    const sink = (own: IHumanLidOpening): AutoMovieVector3Tuple[] => bare.map((
-      point,
-      i,
-    ) =>
-      (TURNS[i]! > 0 ? sinkUnderLips(sinkUnderLids(point, own, steep), mouth, steep) : point));
-    const left: AutoMovieVector3Tuple[] = sink(lids[0]);
-    const right: AutoMovieVector3Tuple[] = lids[1] ? sink(lids[1]) : left;
-    return [...left, ...right.slice(1, -1).reverse().map((
-      [x, y, z],
-    ): AutoMovieVector3Tuple => [-x, y, z])];
-  });
+  let last: AutoMovieVector3Tuple[] | undefined;
+  const rows: AutoMovieVector3Tuple[][] = [];
+  const emit = (place: number, section?: AutoMovieVector3Tuple[]) => {
+    const last = TURNS.length - 1;
+    const row = new Array<AutoMovieVector3Tuple>(2 * last);
+    for (let i = 0; i <= last; ++i) {
+      const turn = TURNS[i]!;
+      const level = along(place, turn);
+      const point = at(level, turn, section?.[i]);
+      const bare: AutoMovieVector3Tuple = i === 0 || i === last ? [0, point[1], point[2]] : point;
+      // The point already has its place on the head. Both lids and the
+      // lips use the same local tangent, only where the skin overlaps.
+      let slope: number | undefined;
+      const read = (): number => {
+        slope ??= steepAt?.(level, turn, bare) ?? steep(bare[0], bare[1]);
+        return slope;
+      };
+      const sink = (own: IHumanLidOpening): AutoMovieVector3Tuple =>
+        sinkUnderLips(sinkUnderLids(bare, own, read), mouth, read);
+      const left = turn > 0 ? sink(lids[0]) : bare;
+      row[i] = left;
+      if (i !== 0 && i !== last) {
+        const right = lids[1] && turn > 0 ? sink(lids[1]) : left;
+        row[2 * last - i] = [-right[0], right[1], right[2]];
+      }
+    }
+    rows.push(row);
+  };
+  const keep = (place: number, ring: AutoMovieVector3Tuple[]) => {
+    if (ring === last) return;
+    last = ring;
+    const begin = places.length;
+    if (place <= border) {
+      pending.push({ place, back: ring.slice(0, backCount) });
+      refineNeck(pending, 0, pending.length - 1, places, neckMiss);
+      pending.splice(0, pending.length - 1);
+    }
+    for (let i = begin; i < places.length; ++i) emit(places[i]!);
+    emit(place, ring);
+    places.push(place);
+  };
+  const backCount = TURNS.findIndex((turn) => turn > 0);
+  const inspect = (place: number, point: (column: number) => AutoMovieVector3Tuple) => {
+    const back: AutoMovieVector3Tuple[] = [];
+    for (let i = 0; i < backCount; ++i) back.push(point(i));
+    pending.push({ place, back });
+  };
+  const span = (a: number, b: number, spacing: number) => {
+    placeHumanSketches(drawn, TURNS, spacing, [a, b], keep, last, true, b <= border ? inspect : undefined);
+  };
+  span(from, throat, step);
+  span(throat, border, fine);
+  for (const [start, end, finest] of FACE)
+    span(start, end, finest === undefined ? fine : Math.min(finest, finest * scale));
+  span(BROW, to - CLOSE, step);
   // The nonuniform columns cluster around the lips. The neck axis
   // bisects the sagittal diameter regardless of that sampling density,
   // and its height stays at or below the lowest shoulder-side sample so
@@ -136,20 +191,77 @@ export function drawHumanHead(
   const front = rows[0]![TURNS.length - 1]!;
   const low: number = Math.min(...rows[0]!.map(([, y]) => y));
   const start: AutoMovieVector3Tuple = [0, low, (back[2] + front[2]) / 2];
-  return { detail, rows, places, start, end: at(to, 0) };
+  return { detail, rows, places, bearings: TURNS, start, end: at(to, 0) };
+}
+
+/**
+ * Insert the largest observed departure from a posterior chord, then
+ * test the remaining spans against the sketch allowance. Reuse
+ * stations already sampled by the spacing search. This bounds the
+ * observed departure only. The final skin and join are checked
+ * separately. A straight meridian needs no extra rows.
+ */
+function refineNeck(
+  samples: readonly { place: number; back: AutoMovieVector3Tuple[] }[],
+  first: number,
+  last: number,
+  places: number[],
+  allowance: number,
+): void {
+  if (last - first < 2) return;
+  const lower = samples[first]!.back;
+  const upper = samples[last]!.back;
+  let worst = allowance * allowance;
+  let split = first;
+  for (const [j, a] of lower.entries()) {
+    const chord = AutoMovieGeometrySolidVector.sub(upper[j]!, a);
+    const square = AutoMovieGeometrySolidVector.dot(chord, chord);
+    for (let i = first + 1; i < last; ++i) {
+      const delta = AutoMovieGeometrySolidVector.sub(samples[i]!.back[j]!, a);
+      const along = AutoMovieGeometrySolidVector.dot(delta, chord);
+      const t = square > 0 ? Math.max(0, Math.min(1, along / square)) : 0;
+      const error = AutoMovieGeometrySolidVector.dot(delta, delta) - t * (2 * along - t * square);
+      if (error > worst) {
+        worst = error;
+        split = i;
+      }
+    }
+  }
+  if (split === first) return;
+  refineNeck(samples, first, split, places, allowance);
+  places.push(samples[split]!.place);
+  refineNeck(samples, split, last, places, allowance);
 }
 
 function sinkUnderLids(
-  [x, y, z]: AutoMovieVector3Tuple, { eye, radius, beside, lap, under, shell }: IHumanLidOpening, steep: IHumanHead["steep"],
+  point: AutoMovieVector3Tuple, { eye, radius, beside, lap, under, shell }: IHumanLidOpening, steep: () => number,
 ): AutoMovieVector3Tuple {
   // The skin before the ear lies far behind the outer corner, and the distance to the lids is looked up only before it.
-  if (z < eye[2] - 2 * radius) return [x, y, z];
-  const [left, up]: [number, number] = [x - eye[0], y - eye[1]];
+  const z = point[2];
+  if (z < eye[2] - 2 * radius) return point;
+  const x = point[0];
+  const y = point[1];
+  const left = x - eye[0];
+  const up = y - eye[1];
+  if (beside.outside?.(left, up, lap)) return point;
   const near: number = beside(left, up);
-  if (near >= lap) return [x, y, z];
+  if (near >= lap) return point;
+  const overlap: number = lapHumanSkin((lap - near) / under) * steep();
+  if (near >= under) return [x, y, z - overlap];
   const floor: number = eye[2] + shell(radius * (1 - FLOOR_SHARE), left, up);
-  // The two skins part where the lids go under the head, and the steep way down to the floor begins nearer to them.
-  return [x, y, z - goUnder(Math.max(0, 1 - near / under), z - floor) - lapHumanSkin((lap - near) / under) * steep(x, y)];
+  const way: number = 1 - near / under;
+  const descent: number = goUnder(way, z - floor);
+  if (floor >= eye[2]) return [x, y, z - descent - overlap];
+  // Past the equator the tangent extension can put the floor far
+  // behind the eye. Delay that descent to keep the adjacent loft
+  // span from swinging out through the common strip. Over one radius
+  // blend the quartic onset into w^5 (21 - 35w + 15w²). Their
+  // difference is 15 w^4 (1 - w)^3. Both land flat at the same rim.
+  const past: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, radius, eye[2] - floor);
+  const t: number = 1 - way;
+  const square: number = way * way;
+  const delay: number = 15 * square * square * t * t * t * past * Math.max(0, z - floor);
+  return [x, y, z - (descent - delay) - overlap];
 }
 
 /**
@@ -163,19 +275,22 @@ function goUnder(way: number, deep: number): number {
 }
 
 function sinkUnderLips(
-  [x, y, z]: AutoMovieVector3Tuple, { half, beside, lap, under, middle, contact }: IHumanMouth, steep: IHumanHead["steep"],
+  point: AutoMovieVector3Tuple, { half, beside, lap, under, middle, contact }: IHumanMouth, steep: () => number,
 ): AutoMovieVector3Tuple {
   // Gate on lateral span, vertical band, and 2D rim proximity before querying the depth of the face.
-  if (x > half + lap) return [x, y, z];
+  const x = point[0];
+  const y = point[1];
+  const z = point[2];
+  if (x > half + lap) return point;
   const side: number = Math.min(1, x / half);
-  if (Math.abs(y - middle(side)) > half) return [x, y, z];
+  if (Math.abs(y - middle(side)) > half) return point;
   const near: number = beside(x, y);
-  if (near >= lap) return [x, y, z];
-  const [, ahead] = contact(side);
-  if (z < ahead - half) return [x, y, z];
+  if (near >= lap) return point;
+  const ahead = contact(side)[1];
+  if (z < ahead - half) return point;
   return [
     x,
     y,
-    z - goUnder(Math.max(0, 1 - near / under), z - ahead + BEHIND_SHARE * half) - lapHumanSkin((lap - near) / under) * steep(x, y),
+    z - goUnder(Math.max(0, 1 - near / under), z - ahead + BEHIND_SHARE * half) - lapHumanSkin((lap - near) / under) * steep(),
   ];
 }

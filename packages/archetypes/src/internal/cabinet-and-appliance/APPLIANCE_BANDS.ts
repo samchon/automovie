@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { noted } from "../authored-measures/noted";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { APPLIANCE_COOKERS } from "./APPLIANCE_COOKERS";

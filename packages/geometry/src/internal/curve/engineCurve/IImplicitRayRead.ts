@@ -3,12 +3,12 @@ export interface IImplicitRayRead {
   /** Field minus target level. */
   value: number;
 
-  /** First derivative along the ray, per millimetre. */
+  /** First derivative along the ray, per millimetre. No proof rests on it. */
   slope: number;
 
   /** Second derivative along the ray, per squared millimetre. */
   bend: number;
 
-  /** Rounding error the value may carry. */
+  /** Error the value may carry, with the rounding of a search that compares it. */
   noise: number;
 }

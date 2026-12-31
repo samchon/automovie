@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { IRigRow } from "./IRigRow";
 import { readRigRow } from "./readRigRow";
+import { rigRowTurn } from "./rigRowTurn";
 
 /**
  * Read a table of two columns, linear between its rows.
@@ -16,17 +17,10 @@ export function readRows(
   if (!repeats) return readRigRow(rows, 2, at, 1);
   const last: number = rows.length - 2;
   const first: number = rows[0]!;
-  const round: number = rows[last]! - first;
-  let rounds: number = Math.floor((at - first) / round);
-  let own: number = Math.max(first, at - rounds * round);
-  // The end of a round is the begin of the next one, also where rounding misses it.
-  if (own >= rows[last]!) {
-    rounds += 1;
-    own = first;
-  }
+  const { own, shift } = rigRowTurn(rows, at);
   const { value, falling, growing }: IRigRow = readRigRow(rows, 2, own, 1);
   return {
-    value: value + rounds * (rows[last + 1]! - rows[1]!),
+    value: value + shift,
     falling: own === first
       ? readRigRow(rows, 2, rows[last]!, 1).falling
       : falling,

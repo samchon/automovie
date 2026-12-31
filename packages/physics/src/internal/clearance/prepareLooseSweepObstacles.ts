@@ -1,7 +1,15 @@
-import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometrySeparationOperations,
+  AutoMovieGeometryTriangleGeometryOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsBallSweep } from "../../services/AutoMoviePhysicsBallSweep";
+import { buildBoxTree } from "../loose-simulation/buildBoxTree";
+import { lowerSum } from "./lowerSum";
+import { prepareTetrahedra } from "./prepareTetrahedra";
+import { upperSum } from "./upperSum";
 
 /**
  * Faces of each simplicial cell kind: a segment as a degenerate triangle,
@@ -20,34 +28,24 @@ const SIDES: Readonly<
   ],
 };
 
-/** All vertex slots of a simplicial cell for broadphase AABB testing. */
-const WHOLE: Readonly<Record<2 | 3 | 4, readonly number[]>> = {
-  2: [0, 1],
-  3: [0, 1, 2],
-  4: [0, 1, 2, 3],
-};
+type Obstacle = AutoMoviePhysicsBallSweep.ILooseObstacle;
+type Distance = (at: IAutoMovieVector3, endTouchLimit?: number) => number;
+type Select = (
+  low: readonly number[], high: readonly number[], ball: number,
+  from: IAutoMovieVector3, to: IAutoMovieVector3,
+) => Distance | null;
 
-/**
- * Filter deformable loose-part meshes to cells whose expanded AABB intersects
- * a straight sweep segment, and return per-part signed distance readers from a
- * sphere of radius `ball` metres.
- *
- * Each surviving cell face is measured via exact closest point on triangle
- * (Ericson, *Real-Time Collision Detection*, 2005, ch. 5), returning
- * `Math.sqrt(leastSq) - (ball + part.radius)`.
- */
+/** Index the posed cells only when a line first includes their part. */
 export function prepareLooseSweepObstacles(
-  loose: readonly AutoMoviePhysicsBallSweep.ILooseObstacle[],
+  loose: readonly Obstacle[],
   segment: {
     readonly from: IAutoMovieVector3;
     readonly to: IAutoMovieVector3;
     readonly ball: number;
   },
-): readonly {
-  readonly id: string;
-  readonly body?: number;
-  readonly distance: (at: IAutoMovieVector3) => number;
-}[] {
+  prepared: Map<Obstacle, Select> = new Map(),
+  line?: AutoMoviePhysicsBallSweep.ILine,
+): readonly { readonly id: string; readonly body?: number; readonly distance: Distance }[] {
   const { from, to, ball } = segment;
   const minX: number = Math.min(from.x, to.x);
   const maxX: number = Math.max(from.x, to.x);
@@ -57,261 +55,189 @@ export function prepareLooseSweepObstacles(
   const maxZ: number = Math.max(from.z, to.z);
   const segMin: readonly [number, number, number] = [minX, minY, minZ];
   const segMax: readonly [number, number, number] = [maxX, maxY, maxZ];
-  const weights: Float64Array = new Float64Array(3);
-  const out: {
-    readonly id: string;
-    readonly body?: number;
-    readonly distance: (at: IAutoMovieVector3) => number;
-  }[] = [];
+  const out: { id: string; body?: number; distance: Distance }[] = [];
   for (const part of loose) {
-    const { id, body, corners, radius, points, cells } = part;
-    const reach: number = ball + radius;
-    const near: number[] = [];
-    const beside = (cell: number, asked: readonly number[]): boolean => {
-      for (let axis: number = 0; axis < 3; ++axis) {
-        let least: number = Infinity;
-        let most: number = -Infinity;
-        for (let i: number = 0; i < asked.length; ++i) {
-          const coord: number = points[3 * cells[cell + asked[i]!]! + axis]!;
-          if (coord < least) least = coord;
-          if (coord > most) most = coord;
-        }
-        if (least - reach > segMax[axis]! || most + reach < segMin[axis]!)
-          return false;
-      }
-      return true;
-    };
-    for (let cell: number = 0; cell < cells.length; cell += corners)
-      if (beside(cell, WHOLE[corners]))
-        for (const side of SIDES[corners])
-          if (corners < 4 || beside(cell, side))
-            for (const corner of side) near.push(3 * cells[cell + corner]!);
-    if (near.length === 0) continue;
-    const triCount: number = near.length / 3;
-    if (triCount <= 8) {
-      out.push({
-        id,
-        ...(body !== undefined && { body }),
-        distance: ({ x, y, z }: IAutoMovieVector3): number => {
-          let least: number = Infinity;
-          for (let i: number = 0; i < near.length; i += 3) {
-            const a: number = near[i]!;
-            const b: number = near[i + 1]!;
-            const c: number = near[i + 2]!;
-            const sq: number =
-              AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-                x,
-                y,
-                z,
-                points[a]!,
-                points[a + 1]!,
-                points[a + 2]!,
-                points[b]!,
-                points[b + 1]!,
-                points[b + 2]!,
-                points[c]!,
-                points[c + 1]!,
-                points[c + 2]!,
-                weights,
-              );
-            if (sq < least) least = sq;
-          }
-          return Math.sqrt(least) - reach;
-        },
-      });
+    if (line?.allowed?.has(part.id) || (part.body !== undefined && line?.excluded?.has(part.body)))
       continue;
+    let select = prepared.get(part);
+    if (select === undefined) {
+      select = indexPart(part);
+      prepared.set(part, select);
     }
-
-    // Build a flat binary AABB tree over the surviving triangles so point-distance
-    // queries prune far triangles in O(log T) instead of scanning linearly.
-    const triBounds: Float64Array = new Float64Array(6 * triCount);
-    const triCentroids: Float64Array = new Float64Array(3 * triCount);
-    const order: Int32Array = new Int32Array(triCount);
-    for (let t: number = 0; t < triCount; ++t) {
-      order[t] = t;
-      const a: number = near[3 * t]!;
-      const b: number = near[3 * t + 1]!;
-      const c: number = near[3 * t + 2]!;
-      const ax: number = points[a]!;
-      const ay: number = points[a + 1]!;
-      const az: number = points[a + 2]!;
-      const bx: number = points[b]!;
-      const by: number = points[b + 1]!;
-      const bz: number = points[b + 2]!;
-      const cx: number = points[c]!;
-      const cy: number = points[c + 1]!;
-      const cz: number = points[c + 2]!;
-      const base: number = 6 * t;
-      triBounds[base] = Math.min(ax, bx, cx);
-      triBounds[base + 1] = Math.min(ay, by, cy);
-      triBounds[base + 2] = Math.min(az, bz, cz);
-      triBounds[base + 3] = Math.max(ax, bx, cx);
-      triBounds[base + 4] = Math.max(ay, by, cy);
-      triBounds[base + 5] = Math.max(az, bz, cz);
-      triCentroids[3 * t] = (ax + bx + cx) / 3;
-      triCentroids[3 * t + 1] = (ay + by + cy) / 3;
-      triCentroids[3 * t + 2] = (az + bz + cz) / 3;
-    }
-    const maxNodes: number = 2 * triCount;
-    const nodeBounds: Float64Array = new Float64Array(6 * maxNodes);
-    const nodeLeft: Int32Array = new Int32Array(maxNodes);
-    const nodeRight: Int32Array = new Int32Array(maxNodes);
-    let nodeCount: number = 0;
-    const buildNode = (start: number, count: number): number => {
-      const node: number = nodeCount++;
-      let bMinX: number = Infinity;
-      let bMinY: number = Infinity;
-      let bMinZ: number = Infinity;
-      let bMaxX: number = -Infinity;
-      let bMaxY: number = -Infinity;
-      let bMaxZ: number = -Infinity;
-      let cMinX: number = Infinity;
-      let cMinY: number = Infinity;
-      let cMinZ: number = Infinity;
-      let cMaxX: number = -Infinity;
-      let cMaxY: number = -Infinity;
-      let cMaxZ: number = -Infinity;
-      for (let i: number = start; i < start + count; ++i) {
-        const t: number = order[i]!;
-        const tb: number = 6 * t;
-        if (triBounds[tb]! < bMinX) bMinX = triBounds[tb]!;
-        if (triBounds[tb + 1]! < bMinY) bMinY = triBounds[tb + 1]!;
-        if (triBounds[tb + 2]! < bMinZ) bMinZ = triBounds[tb + 2]!;
-        if (triBounds[tb + 3]! > bMaxX) bMaxX = triBounds[tb + 3]!;
-        if (triBounds[tb + 4]! > bMaxY) bMaxY = triBounds[tb + 4]!;
-        if (triBounds[tb + 5]! > bMaxZ) bMaxZ = triBounds[tb + 5]!;
-        const cx: number = triCentroids[3 * t]!;
-        const cy: number = triCentroids[3 * t + 1]!;
-        const cz: number = triCentroids[3 * t + 2]!;
-        if (cx < cMinX) cMinX = cx;
-        if (cy < cMinY) cMinY = cy;
-        if (cz < cMinZ) cMinZ = cz;
-        if (cx > cMaxX) cMaxX = cx;
-        if (cy > cMaxY) cMaxY = cy;
-        if (cz > cMaxZ) cMaxZ = cz;
-      }
-      const nb: number = 6 * node;
-      nodeBounds[nb] = bMinX;
-      nodeBounds[nb + 1] = bMinY;
-      nodeBounds[nb + 2] = bMinZ;
-      nodeBounds[nb + 3] = bMaxX;
-      nodeBounds[nb + 4] = bMaxY;
-      nodeBounds[nb + 5] = bMaxZ;
-      if (count <= 4) {
-        nodeLeft[node] = ~start;
-        nodeRight[node] = count;
-        return node;
-      }
-      const extX: number = cMaxX - cMinX;
-      const extY: number = cMaxY - cMinY;
-      const extZ: number = cMaxZ - cMinZ;
-      const axis: number =
-        extX >= extY && extX >= extZ ? 0 : extY >= extZ ? 1 : 2;
-      const pivot: number =
-        axis === 0
-          ? (cMinX + cMaxX) / 2
-          : axis === 1
-            ? (cMinY + cMaxY) / 2
-            : (cMinZ + cMaxZ) / 2;
-      let leftEnd: number = start;
-      for (let i: number = start; i < start + count; ++i) {
-        const t: number = order[i]!;
-        if (triCentroids[3 * t + axis]! < pivot) {
-          order[i] = order[leftEnd]!;
-          order[leftEnd] = t;
-          ++leftEnd;
-        }
-      }
-      let leftCount: number = leftEnd - start;
-      if (leftCount === 0 || leftCount === count) leftCount = count >> 1;
-      nodeLeft[node] = buildNode(start, leftCount);
-      nodeRight[node] = buildNode(start + leftCount, count - leftCount);
-      return node;
-    };
-    buildNode(0, triCount);
-    const orderedNear: Int32Array = new Int32Array(near.length);
-    for (let i: number = 0; i < triCount; ++i) {
-      const t: number = order[i]!;
-      orderedNear[3 * i] = near[3 * t]!;
-      orderedNear[3 * i + 1] = near[3 * t + 1]!;
-      orderedNear[3 * i + 2] = near[3 * t + 2]!;
-    }
-    const stack: Int32Array = new Int32Array(64);
-    const boxDistSq = (node: number, x: number, y: number, z: number): number => {
-      const nb: number = 6 * node;
-      const dx: number =
-        x < nodeBounds[nb]!
-          ? nodeBounds[nb]! - x
-          : x > nodeBounds[nb + 3]!
-            ? x - nodeBounds[nb + 3]!
-            : 0;
-      const dy: number =
-        y < nodeBounds[nb + 1]!
-          ? nodeBounds[nb + 1]! - y
-          : y > nodeBounds[nb + 4]!
-            ? y - nodeBounds[nb + 4]!
-            : 0;
-      const dz: number =
-        z < nodeBounds[nb + 2]!
-          ? nodeBounds[nb + 2]! - z
-          : z > nodeBounds[nb + 5]!
-            ? z - nodeBounds[nb + 5]!
-            : 0;
-      return dx * dx + dy * dy + dz * dz;
-    };
-
-    out.push({
-      id,
-      ...(body !== undefined && { body }),
-      distance: ({ x, y, z }: IAutoMovieVector3): number => {
-        let least: number = Infinity;
-        let top: number = 1;
-        stack[0] = 0;
-        while (top > 0) {
-          const node: number = stack[--top]!;
-          if (boxDistSq(node, x, y, z) >= least) continue;
-          const left: number = nodeLeft[node]!;
-          if (left < 0) {
-            const start: number = ~left;
-            const end: number = start + nodeRight[node]!;
-            for (let i: number = start; i < end; ++i) {
-              const a: number = orderedNear[3 * i]!;
-              const b: number = orderedNear[3 * i + 1]!;
-              const c: number = orderedNear[3 * i + 2]!;
-              const sq: number =
-                AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-                  x,
-                  y,
-                  z,
-                  points[a]!,
-                  points[a + 1]!,
-                  points[a + 2]!,
-                  points[b]!,
-                  points[b + 1]!,
-                  points[b + 2]!,
-                  points[c]!,
-                  points[c + 1]!,
-                  points[c + 2]!,
-                  weights,
-                );
-              if (sq < least) least = sq;
-            }
-            continue;
-          }
-          const right: number = nodeRight[node]!;
-          const dLeft: number = boxDistSq(left, x, y, z);
-          const dRight: number = boxDistSq(right, x, y, z);
-          if (dLeft <= dRight) {
-            if (dRight < least) stack[top++] = right;
-            if (dLeft < least) stack[top++] = left;
-          } else {
-            if (dLeft < least) stack[top++] = left;
-            if (dRight < least) stack[top++] = right;
-          }
-        }
-        return Math.sqrt(least) - reach;
-      },
-    });
+    const distance = select(segMin, segMax, ball, from, to);
+    if (distance) out.push({ id: part.id, ...(part.body !== undefined && { body: part.body }), distance });
   }
   return out;
+}
+
+/** Bounds stay fixed while the segment, probe radius and exclusions change. */
+function indexPart({ corners, points, cells, radius }: Obstacle): Select {
+  if (!cells.length) return () => null;
+  const volume = corners === 4 ? prepareTetrahedra(points, cells) : undefined;
+  const near: number[] = volume?.faces ?? [];
+  if (!volume)
+    for (let cell = 0; cell < cells.length; cell += corners)
+      for (const side of SIDES[corners])
+        for (const corner of side) near.push(3 * cells[cell + corner]!);
+  if (near.length === 0) return () => null;
+  const triCount = near.length / 3;
+  const values: number[] = [];
+  const grid: bigint[] = [];
+  const rounded = { near: 0, far: 0, distance: 0 };
+  const triBounds: Float64Array = new Float64Array(6 * triCount);
+  for (let t: number = 0; t < triCount; ++t) {
+    const a: number = near[3 * t]!;
+    const b: number = near[3 * t + 1]!;
+    const c: number = near[3 * t + 2]!;
+    const ax: number = points[a]!;
+    const ay: number = points[a + 1]!;
+    const az: number = points[a + 2]!;
+    const bx: number = points[b]!;
+    const by: number = points[b + 1]!;
+    const bz: number = points[b + 2]!;
+    const cx: number = points[c]!;
+    const cy: number = points[c + 1]!;
+    const cz: number = points[c + 2]!;
+    const base: number = 6 * t;
+    triBounds[base] = Math.min(ax, bx, cx);
+    triBounds[base + 1] = Math.min(ay, by, cy);
+    triBounds[base + 2] = Math.min(az, bz, cz);
+    triBounds[base + 3] = Math.max(ax, bx, cx);
+    triBounds[base + 4] = Math.max(ay, by, cy);
+    triBounds[base + 5] = Math.max(az, bz, cz);
+  }
+  const { order, nodes: nodeBounds, nexts, firsts, counts } = buildBoxTree(triBounds);
+  const stack: number[] = [];
+  // One immutable pair of radii is common to all lines with this probe.
+  let lastBall: number | undefined;
+  let lastUnit: number = 0;
+  let lastSum: bigint = 0n;
+  // The greatest axial gap bounds Euclidean distance without squaring
+  // coordinates that can overflow or lose the last bit at a cutoff.
+  const boxDistance = (node: number, x: number, y: number, z: number): number => {
+    const nb: number = 6 * node;
+    return Math.max(0,
+      lowerSum(nodeBounds[nb]!, -x), lowerSum(x, -nodeBounds[nb + 3]!),
+      lowerSum(nodeBounds[nb + 1]!, -y), lowerSum(y, -nodeBounds[nb + 4]!),
+      lowerSum(nodeBounds[nb + 2]!, -z), lowerSum(z, -nodeBounds[nb + 5]!),
+    );
+  };
+
+  return (low, high, ball, from, to) => {
+    const reach: number = upperSum(ball, radius);
+    const beside = (bounds: Float64Array, index: number): boolean => {
+      const at = 6 * index;
+      for (let k = 0; k < 3; ++k)
+        if (lowerSum(bounds[at + k]!, -reach) > high[k]! || upperSum(bounds[at + 3 + k]!, reach) < low[k]!) return false;
+      return true;
+    };
+    if (!beside(nodeBounds, 0)) return null;
+    if (triCount === 1 && corners === 3 && apartByPlane(points, near, from, to, reach))
+      return null;
+    if (lastBall !== ball) {
+      const radii: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([1, ball, radius]);
+      lastUnit = 1 - radii[0]!.toString(2).length;
+      lastSum = radii[1]! + radii[2]!;
+      lastBall = ball;
+    }
+    // A later line may use a different probe before this query is read.
+    const unit: number = lastUnit;
+    const sum: bigint = lastSum;
+    return ({ x, y, z }, endTouchLimit) => {
+      const inside: boolean = volume !== undefined &&
+        boxDistance(0, x, y, z) === 0 && volume.contains(x, y, z);
+      let least: number = Infinity;
+      let best: AutoMovieGeometryTriangleGeometryOperations.IExactTriangleWitness | undefined;
+      let top: number = 1;
+      stack[0] = 0;
+      while (top > 0) {
+        const node: number = stack[--top]!;
+        if (node !== 0 && !inside && !beside(nodeBounds, node)) continue;
+        if (boxDistance(node, x, y, z) >= least) continue;
+        const start: number = firsts[node]!;
+        if (start >= 0) {
+          const end: number = start + counts[node]!;
+          for (let i: number = start; i < end; ++i) {
+            const t = order[i]!;
+            if (!inside && !beside(triBounds, t)) continue;
+            const a = near[3 * t]!;
+            const b = near[3 * t + 1]!;
+            const c = near[3 * t + 2]!;
+            const face = AutoMovieGeometryTriangleGeometryOperations.exactTriangleWitness(points, a, b, c, x, y, z, values, grid);
+            if (best && face.residual * best.denominator >= best.residual * face.denominator)
+              continue;
+            best = face;
+            // The squared distance is residual / (divisor * grid[9]^2).
+            // Keep the two radii and the winning projection on one grid.
+            const exponent: number = 1 - grid[9]!.toString(2).length;
+            const scale: number = Math.min(exponent, unit);
+            AutoMovieGeometrySeparationOperations.roundSeparationGrid({
+              grid, scale, denominator: face.divisor, interior: inside,
+              squared: (face.residual * face.divisor) << BigInt(2 * (exponent - scale)),
+              radius: (sum * face.divisor) << BigInt(unit - scale),
+            }, rounded, Infinity);
+            least = inside
+              ? upperSum(-rounded.near, -lowerSum(ball, radius))
+              : upperSum(rounded.far, reach);
+          }
+          continue;
+        }
+        const left: number = node + 1;
+        const right: number = nexts[left]!;
+        const dLeft: number = boxDistance(left, x, y, z);
+        const dRight: number = boxDistance(right, x, y, z);
+        if (dLeft <= dRight) {
+          if (dRight < least) stack[top++] = right;
+          if (dLeft < least) stack[top++] = left;
+        } else {
+          if (dLeft < least) stack[top++] = left;
+          if (dRight < least) stack[top++] = right;
+        }
+      }
+      if (!best) return Infinity;
+      // For adjacent bounds the exact gap is strictly inside both limits.
+      if (endTouchLimit !== undefined && rounded.near < 0 && rounded.far > endTouchLimit)
+        return 0;
+      return rounded.near;
+    };
+  };
+}
+
+/**
+ * A linear projection attains its extrema at the segment ends and the three
+ * triangle corners. Any finite direction gives a valid separating axis, even
+ * when the computed normal is rounded. Defer uncertain cases to the walk.
+ */
+function apartByPlane(
+  points: Float32Array,
+  corners: readonly number[],
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  reach: number,
+): boolean {
+  const a = corners[0]!;
+  const b = corners[1]!;
+  const c = corners[2]!;
+  const ax = points[a]!, ay = points[a + 1]!, az = points[a + 2]!;
+  const bx = points[b]!, by = points[b + 1]!, bz = points[b + 2]!;
+  const cx = points[c]!, cy = points[c + 1]!, cz = points[c + 2]!;
+  const x = (by - ay) * (cz - az) - (bz - az) * (cy - ay);
+  const y = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+  const z = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  const size = Math.sqrt(x * x + y * y + z * z);
+  // Cross products can overflow to Infinity on huge coordinates; defer uncertain planes to the walk.
+  if (size > 0 && size < Infinity) {
+    const p = ax * x + ay * y + az * z;
+    const q = bx * x + by * y + bz * z;
+    const r = cx * x + cy * y + cz * z;
+    const start = from.x * x + from.y * y + from.z * z;
+    const end = to.x * x + to.y * y + to.z * z;
+    const scale = Math.max(1, reach, Math.abs(ax), Math.abs(ay), Math.abs(az),
+      Math.abs(bx), Math.abs(by), Math.abs(bz), Math.abs(cx), Math.abs(cy), Math.abs(cz),
+      Math.abs(from.x), Math.abs(from.y), Math.abs(from.z), Math.abs(to.x), Math.abs(to.y), Math.abs(to.z));
+    const margin = size * (reach + 64 * Number.EPSILON * scale);
+    return Math.min(start, end) - Math.max(p, q, r) > margin ||
+      Math.min(p, q, r) - Math.max(start, end) > margin;
+  }
+  return false;
 }

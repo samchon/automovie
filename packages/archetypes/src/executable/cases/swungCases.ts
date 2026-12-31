@@ -5,17 +5,18 @@ import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { MICROPHONE_INPUTS } from "./internal/MICROPHONE_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
-import { AutoMovieArchetypeBroom } from "../../models/props/tool/AutoMovieArchetypeBroom";
-import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
-import { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
-import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
-import { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import { AutoMovieArchetypeMicrophone } from "../../templates/music/AutoMovieArchetypeMicrophone";
+import { AutoMovieArchetypeBroom } from "../../templates/props/tool/AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeHammer } from "../../templates/props/tool/AutoMovieArchetypeHammer";
+import { AutoMovieArchetypeShuttlecock } from "../../templates/sport/AutoMovieArchetypeShuttlecock";
+import { AutoMovieArchetypeBaseballBat } from "../../templates/sport/equipment/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypeRacket } from "../../templates/sport/equipment/AutoMovieArchetypeRacket";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { faultyCases } from "./internal/faultyCases";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The model reaches from height zero up to the stated dimension. */
 function upright(dimension: string): readonly IArchetypePromise[] {
@@ -66,23 +67,23 @@ const CHILD_RACKET = {
 /** That racket with changes laid over its measures. */
 function racketOf(
   change: Partial<AutoMovieArchetypeRacket.IParams>,
-): AutoMovieArchetypeRacket.IResult {
-  return AutoMovieArchetypeRacket.create({
+): ReturnType<typeof asPartCase> {
+  return asPartCase("case", AutoMovieArchetypeRacket.part({
     kind: "tennis",
     ...CHILD_RACKET,
     ...change,
-  }, 7);
+  }), { seed: 7 });
 }
 
 /** A broom of an author's own sizes throughout. */
-function ownBroom(change: Partial<AutoMovieArchetypeBroom.IParams>) {
-  return AutoMovieArchetypeBroom.create({ ...OWN_LONG_TOOL_INPUTS.broom, ...change });
+function ownBroom(change: Partial<AutoMovieArchetypeBroom.IPartParams>) {
+  return AutoMovieArchetypeBroom.part({ ...OWN_LONG_TOOL_INPUTS.broom, kg: OWN_LONG_TOOL_INPUTS.broom.mass, ...change });
 }
 
 /** The facts that make each swung or hand-held implement right. */
 export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
   "swung-broom": {
-    create: () => AutoMovieArchetypeBroom.create(LONG_TOOL_INPUTS.broom, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBroom.part({ ...LONG_TOOL_INPUTS.broom, kg: LONG_TOOL_INPUTS.broom.mass }), { seed: 1 }),
     promises: [
       ...upright("length"),
       {
@@ -159,7 +160,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "swung-hammer": {
-    create: () => AutoMovieArchetypeHammer.create({ ...TOOL_INPUTS.hammer }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHammer.part({ ...TOOL_INPUTS.hammer, kg: TOOL_INPUTS.hammer.mass }), { seed: 1 }),
     promises: [
       ...upright("length"),
       {
@@ -200,7 +201,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-tennis-racket": {
-    create: () => AutoMovieArchetypeRacket.create({ kind: "tennis", ...SPORT_INPUTS.tennis }, 7),
+    create: () => asPartCase("case", AutoMovieArchetypeRacket.part({ kind: "tennis", ...SPORT_INPUTS.tennis }), { seed: 7 }),
     promises: [
       ...upright("length"),
       {
@@ -262,7 +263,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       racketOf({ model: "published", length: 0.7, mass: 0.3, gripDiameter: 0.034 }),
     promises: [
       {
-        name: "the head is as wide as stated, not as the maker's head area makes it",
+        name: "the head is as wide as stated, not as the published racket's",
         read: { type: "extent", along: "x", parts: ["head"] },
         equals: CHILD_RACKET.headWidth,
         within: 1e-3,
@@ -281,7 +282,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-badminton-racket": {
-    create: () => AutoMovieArchetypeRacket.create({ kind: "badminton", ...SPORT_INPUTS.badminton }, 7),
+    create: () => asPartCase("case", AutoMovieArchetypeRacket.part({ kind: "badminton", ...SPORT_INPUTS.badminton }), { seed: 7 }),
     promises: [
       ...upright("length"),
       {
@@ -300,7 +301,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-squash-racket-with-a-split-throat": {
-    create: () => AutoMovieArchetypeRacket.create({ kind: "squash", ...SPORT_INPUTS.squash, throat: "split", neckRadius: 0.01 }, 7),
+    create: () => asPartCase("case", AutoMovieArchetypeRacket.part({ kind: "squash", ...SPORT_INPUTS.squash, massKg: SPORT_INPUTS.squash.mass, throat: "split", neckRadius: 0.01 }), { seed: 7 }),
     promises: [
       ...upright("length"),
       {
@@ -325,7 +326,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-table-tennis-bat": {
-    create: () => AutoMovieArchetypeRacket.create({ kind: "tableTennis", ...SPORT_INPUTS.tableTennis }, 7),
+    create: () => asPartCase("case", AutoMovieArchetypeRacket.part({ kind: "tableTennis", ...SPORT_INPUTS.tableTennis, massKg: SPORT_INPUTS.tableTennis.mass }), { seed: 7 }),
     promises: [
       ...upright("length"),
       {
@@ -349,7 +350,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-padel-racket": {
-    create: () => AutoMovieArchetypeRacket.create({ kind: "padel", ...SPORT_INPUTS.padel }, 7),
+    create: () => asPartCase("case", AutoMovieArchetypeRacket.part({ kind: "padel", ...SPORT_INPUTS.padel }), { seed: 7 }),
     promises: [
       ...upright("length"),
       {
@@ -375,10 +376,8 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "swung-padel-racket-two-hole-rings": {
     create: () =>
-      AutoMovieArchetypeRacket.create(
-        { kind: "padel", ...SPORT_INPUTS.padel, holeRings: 2 },
-        7,
-      ),
+      asPartCase("case", AutoMovieArchetypeRacket.part(
+        { kind: "padel", ...SPORT_INPUTS.padel, holeRings: 2 }), { seed: 7 }),
     promises: [
       ...upright("length"),
       {
@@ -419,7 +418,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "swung-shuttlecock": {
-    create: () => AutoMovieArchetypeShuttlecock.create({ ...SPORT_INPUTS.shuttlecock }, 7),
+    create: () => asPartCase("case", AutoMovieArchetypeShuttlecock.part({ ...SPORT_INPUTS.shuttlecock }), { seed: 7 }),
     promises: [
       {
         name: "the racket meets the nose at the origin",
@@ -449,7 +448,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-baseball-bat": {
-    create: () => AutoMovieArchetypeBaseballBat.create({ ...SPORT_INPUTS.baseballBat, model: "s154" }),
+    create: () => AutoMovieArchetypeBaseballBat.part({ ...SPORT_INPUTS.baseballBat, model: "s154" }),
     promises: [
       {
         name: "the selected s154 bat is 35.2 in long",
@@ -472,12 +471,10 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "swung-handheld-microphone": {
     create: () =>
-      AutoMovieArchetypeMicrophone.create(
+      asPartCase("case", AutoMovieArchetypeMicrophone.part(
         {
           ...MICROPHONE_INPUTS.handheld,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the singing tip is one microphone length from the tail",

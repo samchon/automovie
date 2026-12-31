@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
+import type { AutoMovieArchetypeComputerMouse } from "../models/props/instrument/AutoMovieArchetypeComputerMouse";
 
 /**
  * The build of a mouse and its pad. The sizes are estimates that an author can

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigLooseCord, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -328,5 +329,164 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     const timed = settleLoose(timedOne, timedBudget);
     assert.ok(timedBudget.left < 100_000, "explicit settling duration must still step comeToRest");
     assert.equal(timed.state.places.length, settled.state.places.length);
+  });
+
+  test("solves taut 2-link V-cord via exact closed-form triangle (0 exp/log, exact status) and keeps N>=3 catenaries as unsettled warm starts", (): void => {
+    // Exact auditor counterexample: two equal 0.5 m links pinned across 0.9996 m at equal heights, distance = 0.001.
+    // True discrete center drop is sqrt(0.25 - 0.4998^2) ≈ 0.0141414 m (continuum drop ≈ 0.01225 m would err by 0.00189 m > 0.001).
+    const trueDrop: number = Math.sqrt(0.25 - 0.4998 * 0.4998);
+    const { one, laid } = makeCordCase([0, 2], [0, 0, 0, 0.4998, trueDrop, 0, 0.9996, 0, 0]);
+    let expCalls: number = 0;
+    let logCalls: number = 0;
+    const status: { exact: boolean } = { exact: false };
+    const solved = solveCatenaryRest(one, laid, status, {
+      exp: (x) => {
+        ++expCalls;
+        return AutoMovieGeometryMath.exp(x);
+      },
+      log: (x) => {
+        ++logCalls;
+        return AutoMovieGeometryMath.log(x);
+      },
+    });
+    assert.equal(expCalls, 0, "2-link exact triangle must use 0 exp calls");
+    assert.equal(logCalls, 0, "2-link exact triangle must use 0 log calls");
+    assert.equal(status.exact, true, "2-link discrete triangle is exact equilibrium");
+    assert.ok(Math.abs(solved.places[3]! - 0.4998) < 1e-12, `mid x=${solved.places[3]}`);
+    assert.ok(Math.abs((2 - solved.places[4]!) - trueDrop) < 1e-12, `mid drop=${2 - solved.places[4]!} vs ${trueDrop}`);
+
+    // settleLoose skips stepping for the genuinely exact 2-link triangle while delivering exact drop.
+    const triBudget: { left: number } = { left: 100_000 };
+    const triSettled = settleLoose(one, triBudget);
+    assert.equal(triSettled.rests, true);
+    assert.equal(triBudget.left, 100_000);
+    assert.ok(Math.abs((2 - triSettled.state.places[4]!) - trueDrop) < 1e-12);
+
+    // N >= 3 discrete 2-pin catenary must report status.exact = false so settleLoose settles discrete polygon equilibrium.
+    const rest4: number[] = [0, 0, 0, 0.25, 0.3, 0, 0.5, 0.6, 0, 0.75, 0.3, 0, 1.0, 0, 0];
+    const { one: multiOne, laid: multiLaid } = makeCordCase([0, 4], rest4);
+    const multiStatus: { exact: boolean } = { exact: true };
+    solveCatenaryRest(multiOne, multiLaid, multiStatus);
+    assert.equal(multiStatus.exact, false, "N >= 3 continuum catenary must remain warm start, never exactDiscrete");
+    const multiBudget: { left: number } = { left: 100_000 };
+    settleLoose(multiOne, multiBudget);
+    assert.ok(multiBudget.left < 100_000, "settleLoose must step to settle N >= 3 discrete equilibrium");
+  });
+
+  test("counts exp/log work across ratios both sides of 3, unequal-height pins, and overflow fallback vs matched old seed/bracketing control", (): void => {
+    /** Matched pre-optimization seed (`sqrt(6*(r-1))`) + unconditional doubling bracket + Newton to `1e-12`. */
+    function oldRootExpCount(targetRatio: number): number {
+      let expCount: number = 0;
+      const sinh = (x: number): number => {
+        ++expCount;
+        const e: number = AutoMovieGeometryMath.exp(x);
+        return 0.5 * (e - 1 / e);
+      };
+      let low: number = 0;
+      let high: number = Math.max(Math.sqrt(6 * (targetRatio - 1)), 1e-4);
+      while (sinh(high) < targetRatio * high && high < 700) {
+        low = high;
+        high *= 2;
+      }
+      let z: number = 0.5 * (low + high);
+      for (let iter: number = 0; iter < 50; ++iter) {
+        ++expCount;
+        const e: number = AutoMovieGeometryMath.exp(z);
+        const inv: number = 1 / e;
+        const f: number = 0.5 * (e - inv) - targetRatio * z;
+        const df: number = 0.5 * (e + inv) - targetRatio;
+        if (Math.abs(f) <= 1e-12 * targetRatio * Math.max(1, z)) break;
+        if (f < 0) low = z;
+        else high = z;
+        const cand: number = df > 0 ? z - f / df : 0;
+        z = cand > low && cand < high ? cand : 0.5 * (low + high);
+      }
+      return expCount;
+    }
+
+    // Ratios strictly below 3 (1.1, 1.5, 2.5) and strictly above 3 (3.5, 10, 50) on a 4-link level cord (3 interior pts).
+    for (const targetRatio of [1.1, 1.5, 2.5, 3.5, 10, 50]) {
+      const span: number = 1;
+      const halfDrop: number = 0.5 * Math.sqrt(targetRatio * targetRatio - 1);
+      const rest: number[] = [
+        0, 0, 0,
+        0.25 * span, 0.5 * halfDrop, 0,
+        0.5 * span, halfDrop, 0,
+        0.75 * span, 0.5 * halfDrop, 0,
+        span, 0, 0,
+      ];
+      const { one, laid } = makeCordCase([0, 4], rest);
+      let expCalls: number = 0;
+      let logCalls: number = 0;
+      const solved = solveCatenaryRest(one, laid, undefined, {
+        exp: (x) => {
+          ++expCalls;
+          return AutoMovieGeometryMath.exp(x);
+        },
+        log: (x) => {
+          ++logCalls;
+          return AutoMovieGeometryMath.log(x);
+        },
+      });
+      // Level pins reuse expZ/invZ with 0 extra exp calls and 0 extra tParam log calls:
+      // expCalls === root Newton exp calls; logCalls === 3 interior asinh + (targetRatio >= 3 ? 2 : 0).
+      const oldExp: number = oldRootExpCount(targetRatio);
+      assert.ok(
+        expCalls < oldExp,
+        `ratio=${targetRatio}: new exp=${expCalls} must be strictly < old=${oldExp}`,
+      );
+      assert.equal(logCalls, 3 + (targetRatio >= 3 ? 2 : 0), `ratio=${targetRatio}: unexpected log count ${logCalls}`);
+      // Independent bisection verifies mid-sag within caller distance tolerance (0.001 m).
+      let lo: number = 1e-6;
+      let hi: number = 100;
+      for (let it: number = 0; it < 80; ++it) {
+        const mid: number = 0.5 * (lo + hi);
+        if (Math.sinh(mid) / mid < targetRatio) lo = mid;
+        else hi = mid;
+      }
+      const zRef: number = 0.5 * (lo + hi);
+      const aRef: number = span / (2 * zRef);
+      const expectedSag: number = aRef * (Math.cosh(zRef) - 1);
+      const actualSag: number = 2 - solved.places[7]!;
+      assert.ok(
+        Math.abs(actualSag - expectedSag) <= 0.001,
+        `ratio=${targetRatio}: sag=${actualSag} vs ref=${expectedSag}`,
+      );
+    }
+
+    // Unequal-height pins (dh = 0.8, deltaY = 0.4, 4 links of total length 1.5 m).
+    const unequalRest: number[] = [
+      0, 0, 0,
+      0.2, 0.35, 0,
+      0.4, 0.7, 0,
+      0.6, 0.55, 0,
+      0.8, 0.4, 0,
+    ];
+    const { one: uOne, laid: uLaid } = makeCordCase([0, 4], unequalRest);
+    let uExp: number = 0;
+    let uLog: number = 0;
+    const uSolved = solveCatenaryRest(uOne, uLaid, undefined, {
+      exp: (x) => {
+        ++uExp;
+        return AutoMovieGeometryMath.exp(x);
+      },
+      log: (x) => {
+        ++uLog;
+        return AutoMovieGeometryMath.log(x);
+      },
+    });
+    assert.ok(uExp <= 6, `unequal-height pins took ${uExp} exp calls`);
+    assert.equal(uLog, 4, "unequal-height pins: 1 tParam log + 3 interior asinh logs");
+    assert.ok(Math.abs(uSolved.places[0]!) < 1e-12 && Math.abs(uSolved.places[1]! - 2) < 1e-12);
+    assert.ok(Math.abs(uSolved.places[12]! - 0.8) < 1e-12 && Math.abs(uSolved.places[13]! - 2.4) < 1e-12);
+    assert.ok(uSolved.places[7]! < 2, "unequal-height midpoint hangs below lower pin");
+
+    // Overflow fallback: huge cord length (1e200) whose square overflows Infinity leaves state unchanged and status.exact = false.
+    const { one: ovOne, laid: ovLaid } = makeCordCase([0, 4], [0, 0, 0, 0.25, 1e200, 0, 0.5, 2e200, 0, 0.75, 1e200, 0, 1, 0, 0]);
+    const ovSnap = ovLaid.places.slice();
+    const ovStatus: { exact: boolean } = { exact: true };
+    const ovSolved = solveCatenaryRest(ovOne, ovLaid, ovStatus);
+    assert.equal(ovStatus.exact, false);
+    assert.deepEqual(ovSolved.places, ovSnap);
   });
 });

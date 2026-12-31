@@ -30,7 +30,7 @@ function near(actual: readonly number[], expected: readonly number[]): boolean {
   return expected.every((value: number, k: number): boolean => nclose(actual[k]!, value, 2.4e-7));
 }
 
-test("skin and iris paint reach every drawn copy, refuse edits beneath another layer and restore the template", (): void => {
+function paintFixture() {
   const prepared: number[] = [1, 1, 1, 1, 1, 1, 0.75, 1, 1, 1, 1, 1];
   const bodyMesh: IAutoMovieMesh = {
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0],
@@ -72,6 +72,11 @@ test("skin and iris paint reach every drawn copy, refuse edits beneath another l
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate();
+  return { template, instance, prepared, bodyMesh, globe };
+}
+
+test("skin and iris paint reach every drawn copy, refuse edits beneath another layer and restore the template", (): void => {
+  const { template, instance, prepared, bodyMesh, globe } = paintFixture();
   const skin: IHumanSkinPainter = prepareHumanSkinPaint(instance, {
     bodyMesh, eyeMeshes: [{ bone: "rightEye", name: "eye.globe", mesh: globe }],
   });
@@ -152,3 +157,64 @@ test("skin and iris paint reach every drawn copy, refuse edits beneath another l
     template.dispose();
   }
 });
+
+for (const count of [16, 32])
+  for (const iris of [false, true])
+    test(`Preserve newer skin paint when a lower layer is released first on ${count} pieces (${iris ? "eye" : "body"})`, (): void => {
+      const { template, instance, bodyMesh, globe } = paintFixture();
+      const root = instance.model.parts.get("body");
+      assert.ok(root instanceof THREE.Mesh && root.material instanceof THREE.MeshPhysicalMaterial);
+      const material: THREE.MeshPhysicalMaterial = root.material;
+      const copies: THREE.Mesh[] = [];
+      const source = root.children[0];
+      assert.ok(source instanceof THREE.Mesh);
+      const layers = (): IHumanSkinPainter => prepareHumanSkinPaint(instance, {
+        bodyMesh, eyeMeshes: [{ bone: "rightEye", name: "eye.globe", mesh: globe }],
+      });
+      const lower = layers();
+      const upper = layers();
+      try {
+        for (let i: number = 2; i < count; ++i) {
+          const copy = new THREE.Mesh(source.geometry.clone(), material);
+          copy.geometry.userData.automovieSourceVertices = source.geometry.userData.automovieSourceVertices;
+          copy.userData.automovieMorphRegion = true;
+          root.add(copy);
+          copies.push(copy);
+        }
+        const pieces = [root, source, ...copies, instance.model.parts.get("eye.globe")].map(attribute);
+        const original = pieces.map((piece) => piece.array);
+        const paint: IHumanSkinPaint = {
+          bodyMesh, base: null, roughness: 0.2, specularIntensity: null, ior: null,
+          vertices: Uint32Array.of(1), factors: Float32Array.of(0.2, 0.4, 0.6),
+          eyes: [], clipped: 0, missing: [],
+        };
+        lower.apply(paint);
+        const held = pieces.map((piece) => piece.array);
+        upper.apply(iris ? {
+          ...paint, roughness: 0.8,
+          vertices: new Uint32Array(), factors: new Float32Array(),
+          eyes: [{ name: "eye.globe", factors: new Float32Array(9).fill(0.5) }],
+        } : { ...paint, roughness: 0.8, factors: Float32Array.of(0.9, 0.5, 0.1) });
+        const shown = pieces.map((piece) => piece.array);
+        const versions = pieces.map((piece) => piece.version);
+        assert.throws(() => lower.dispose(), /reverse order/u);
+        assert.equal(pieces.reduce((sum, piece, i) => sum + piece.version - versions[i]!, 0), 0);
+        pieces.forEach((piece, i) => assert.equal(piece.array, shown[i]));
+        assert.equal(material.roughness, 0.8);
+        upper.dispose();
+        pieces.forEach((piece, i) => assert.equal(piece.array, held[i]));
+        assert.equal(material.roughness, 0.2);
+        lower.dispose();
+        pieces.forEach((piece, i) => assert.equal(piece.array, original[i]));
+        assert.equal(material.roughness, 0.75);
+      } finally {
+        upper.dispose();
+        lower.dispose();
+        for (const copy of copies) {
+          root.remove(copy);
+          copy.geometry.dispose();
+        }
+        instance.dispose();
+        template.dispose();
+      }
+    });

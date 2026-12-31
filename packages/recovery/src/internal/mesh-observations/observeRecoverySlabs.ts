@@ -137,6 +137,8 @@ export function observeRecoverySlabs(
       prepared,
       heights,
       frame,
+      false,
+      index,
     );
     const sections: IAutoMovieRecoverySlabs["sections"] = [];
     function observation(

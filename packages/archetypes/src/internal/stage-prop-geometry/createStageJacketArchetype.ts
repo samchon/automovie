@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
+import type { AutoMovieArchetypeStageJacket } from "../models/props/equipment/AutoMovieArchetypeStageJacket";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -35,7 +35,7 @@ export function createStageJacketArchetype(
   AutoMovieArchetypeStageJacket.Affordance,
   AutoMovieArchetypeStageJacket.Dimension
 > {
-  const { colors, ...fixed } = params;
+  const { colors, location, id, sheet, ...fixed } = params;
   const { cloth, seam, zipper, pull, collar } = {
     ...STAGE_JACKET_COLORS,
     ...colors,
@@ -174,13 +174,13 @@ export function createStageJacketArchetype(
       ...([-1, 1] as const).map((end) => ({
         id: `${side}-pocket-${end === 1 ? "left" : "right"}`,
         size: { width: lining, height: pocketDepth, depth: pocketRoom },
-        at: { x: sum(x, scaled(0.5 * end, edge)), y: bagTop, z: 0 },
+        at: { x: sum(x, scaled(scaled<never>(0.5, end), edge)), y: bagTop, z: 0 },
       })),
-    ].map((sheet) => ({ ...sheet, on: `${side}-front` }));
+    ].map((panel) => ({ ...panel, side, on: `${side}-front` }));
   });
 
   return {
-    type: "model", location: params.location, id: params.id ?? "stageJacket",
+    type: "model", location, id: id ?? "stageJacket",
     name: "short-sleeve stage jacket",
     draw: withReference<Dimension>({
       family: "stageJacket", seed, fixed,
@@ -217,13 +217,15 @@ export function createStageJacketArchetype(
     parts: [
       {
         id: "back",
+        ...sheetOf(sheet, "y", ["leftShoulderSeam", "rightShoulderSeam"]),
         color: cloth,
         shape: { type: "box", width, height: panel, depth: wall },
       },
       ...bags.map(
-        ({ id, size }): Node<IAutoMovieModelElement> => ({
+        ({ id, size, side }): Node<IAutoMovieModelElement> => ({
           id,
           color: seam,
+          ...sheetOf(sheet, /-(top|bottom)$/.test(id) ? "x" : "y", [`${side}Pocket`]),
           shape: { type: "box", ...size },
         }),
       ),
@@ -244,14 +246,11 @@ export function createStageJacketArchetype(
               ),
             ],
           },
-          ...sheetOf(params.sheet, "y", [frontSeam(side)], {
-            carries: bags.filter(({ on }) => on === `${side}-front`).map((
-              { id },
-            ) => id),
-          }),
+          ...sheetOf(sheet, "y", [frontSeam(side)]),
         },
         {
           id: `${side}-side`,
+          ...sheetOf(sheet, "y", [`${side}ShoulderSeam`]),
           color: seam,
           shape: {
             type: "box",
@@ -270,7 +269,7 @@ export function createStageJacketArchetype(
               height: sleeveLength,
               depth: sleeveDepth,
             },
-            ...sheetOf(params.sheet, "y", [`${side}SleeveMouth`]),
+            ...sheetOf(sheet, "y", [`${side}SleeveMouth`]),
           }),
         ),
         ...["back", "front"].map(
@@ -283,12 +282,13 @@ export function createStageJacketArchetype(
               height: sleeveLength,
               depth: wall,
             },
-            ...sheetOf(params.sheet, "y", [`${side}SleeveMouth`]),
+            ...sheetOf(sheet, "y", [`${side}SleeveMouth`]),
           }),
         ),
       ]),
       {
         id: "collar-band",
+        ...sheetOf(sheet, "y", ["grip"]),
         color: seam,
         shape: { type: "box", width: opening, height: collarHeight, depth: wall },
       },

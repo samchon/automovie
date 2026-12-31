@@ -48,8 +48,16 @@ export function projectLoftTriangle(
     return measureLoftTriangle(solid, k, x, y, z, shared, limit2);
   const pu: number = px * ux + py * uy + pz * uz;
   const pv: number = px * vx + py * vy + pz * vz;
-  const lower: number = pp -
-    Math.max(0, pu, pv, 2 * pu - uu, 2 * pv - vv, pu + pv - uv);
+  let maxTerm: number = 0;
+  if (pu > maxTerm) maxTerm = pu;
+  if (pv > maxTerm) maxTerm = pv;
+  const t2u: number = 2 * pu - uu;
+  if (t2u > maxTerm) maxTerm = t2u;
+  const t2v: number = 2 * pv - vv;
+  if (t2v > maxTerm) maxTerm = t2v;
+  const tuv: number = pu + pv - uv;
+  if (tuv > maxTerm) maxTerm = tuv;
+  const lower: number = pp - maxTerm;
   // Three-term dots and coefficient differences cost under 16 eps of
   // scale by Cauchy-Schwarz. The face sum test and divisions can put the
   // weights at most 4 eps outside the simplex. Allow 64 eps for that
@@ -142,7 +150,15 @@ export function projectLoftTriangle(
   const qz: number = pz - s * uz - t * vz;
   const d: number = qx * qx + qy * qy + qz * qz;
   if (d < Infinity) {
-    shared[0] = loftProjectionError(scale, uu, uv, vv, pu, pv, s, t);
+    const err: number = loftProjectionError(scale, uu, uv, vv, pu, pv, s, t);
+    if (
+      best < Infinity &&
+      d > best &&
+      d - (err + (8 * Number.EPSILON * d + 8 * Number.MIN_VALUE)) > best
+    ) {
+      return Infinity;
+    }
+    shared[0] = err;
     shared[1] = s;
     shared[2] = t;
   }

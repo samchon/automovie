@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import { AutoMovieArchetypeFloorCushion } from "../../templates/furniture/AutoMovieArchetypeFloorCushion";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -13,21 +13,21 @@ type Changes = Partial<
 const REFERENCE = AutoMovieArchetypeFloorCushion.REFERENCE;
 
 const zabuton = (changes: Changes = {}) =>
-  AutoMovieArchetypeFloorCushion.create({
+  AutoMovieArchetypeFloorCushion.part({
     kind: "zabuton",
     ...REFERENCE.zabuton,
     ...changes,
   });
 
 const pouf = (changes: Changes = {}) =>
-  AutoMovieArchetypeFloorCushion.create({
+  AutoMovieArchetypeFloorCushion.part({
     kind: "pouf",
     ...REFERENCE.pouf,
     ...changes,
   });
 
 const beanBag = (changes: Changes = {}) =>
-  AutoMovieArchetypeFloorCushion.create({
+  AutoMovieArchetypeFloorCushion.part({
     kind: "beanBag",
     ...REFERENCE.beanBag,
     ...changes,
@@ -221,13 +221,17 @@ export const floorCushionCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "floor-cushion-half-empty-bean-bag": {
     create: () =>
-      AutoMovieArchetypeFloorCushion.create({
+      AutoMovieArchetypeFloorCushion.part({
         kind: "beanBag",
         ...REFERENCE.beanBag,
         height: 0.22,
         bolsterHeight: 0.3,
         mass: 3,
-        slump: [{ up: 0, out: 0.95 }, { up: 0.3, out: 1 }, { up: 0.75, out: 0.8 }, { up: 1, out: 0.5 }],
+        slump: {
+          below: [{ up: 0, out: 0.95 }],
+          seam: { up: 0.3, out: 1 },
+          above: [{ up: 0.75, out: 0.8 }, { up: 1, out: 0.5 }],
+        },
       }),
     promises: [
       RESTING_PROMISE,

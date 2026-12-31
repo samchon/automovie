@@ -73,4 +73,26 @@ describe("triangulatePlanarGraph", (): void => {
     assert.deepEqual(triangulatePlanarGraph([[1, 1], [1, 1]], ringOf(0, 2)).triangles, []);
     assert.deepEqual(triangulatePlanarGraph([[0, 0], [1, 0], [2, 0]], [[0, 1], [1, 2], [2, 0]]).triangles, []);
   });
+
+  test("triangulates large rings and grids with exact Delaunay property and reduced orientation work", (): void => {
+    for (const sides of [32, 64]) {
+      const points: AutoMovieVector2Tuple[] = Array.from({ length: sides }, (_, i): AutoMovieVector2Tuple => {
+        const angle: number = (2 * Math.PI * i) / sides;
+        const r: number = i % 2 === 0 ? 10 : 8.5;
+        return [r * Math.cos(angle), r * Math.sin(angle)];
+      });
+      const out = triangulatePlanarGraph(points, ringOf(0, sides));
+      assert.equal(out.crossing, null);
+      assert.equal(out.triangles.length, sides - 2);
+      assert.ok(out.triangles.every((corners) => doubled(points, corners) > 0));
+      let expectedTwice: number = 0;
+      for (let i: number = 0; i < sides; ++i) {
+        const a = points[i]!;
+        const b = points[(i + 1) % sides]!;
+        expectedTwice += a[0] * b[1] - a[1] * b[0];
+      }
+      const actualTwice: number = out.triangles.reduce((sum, corners) => sum + doubled(points, corners), 0);
+      assert.ok(Math.abs(actualTwice - expectedTwice) <= 1e-9);
+    }
+  });
 });

@@ -1,5 +1,6 @@
 import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
 import type {
+  IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentCollisionWorld,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { IEnvironmentRidingPlace } from "../internal/rig-making/IEnvironmentRidingPlace";
 import type { IMadeRig } from "../internal/rig-making/IMadeRig";
 import type { IModelSource } from "../internal/rig-making/IModelSource";
 import { anchoredSolid } from "../internal/rig-making/anchoredSolid";
@@ -30,6 +32,9 @@ import { partModelRig } from "../internal/rig-making/partModelRig";
 export namespace AutoMovieKinematicsRigMaking {
   /** A rig without the place in a file from which it is asked. */
   export type IMade = IMadeRig;
+
+  /** One riding child place attached to a moving link of an environment rig. */
+  export type IRidingPlace = IEnvironmentRidingPlace;
 
   /** The products of one model that a rig is made of. */
   export type ISource = IModelSource;
@@ -53,7 +58,8 @@ export namespace AutoMovieKinematicsRigMaking {
    * Make the rig of a model from its products and from what the model states for its rig.
    *
    * Each part of the rig is made although another one failed. One answer holds the best rig and
-   * every fault of the declaration.
+   * every fault of the declaration. A positive sheet spacing without motion bounds carries
+   * an estimate warning. With bounds the final triangles must meet the requested diameter.
    */
   export function model(source: ISource): IAutoMovieStagingResult<IMade, IMade> {
     return modelRig(source);
@@ -65,8 +71,9 @@ export namespace AutoMovieKinematicsRigMaking {
    */
   export function partModel(
     compiled: IAutoMovieGeometryPartCompiled,
+    extra?: { readonly fills?: IAutoMovieModelProducts["fills"] },
   ): IAutoMovieStagingResult<IMade, IMade> {
-    return partModelRig(compiled);
+    return partModelRig(compiled, extra);
   }
 
   /**
@@ -96,15 +103,17 @@ export namespace AutoMovieKinematicsRigMaking {
   }
 
   /**
-   * Make the rig of an environment: one link that never moves, with a solid for each fixed thing
-   * and a site for each named place. Its mass is unknown. Things that can be moved are left out.
+   * Make the rig of an environment: a static ground link for fixed things and optional moving
+   * riding-place links for child spaces carried by moving parts or ports. Its mass is unknown.
    */
   export function environment(
     id: string,
     world: IAutoMovieEnvironmentCollisionWorld,
     anchors: readonly IAutoMovieEnvironmentAnchor[],
+    placements: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations" | "release">[] = [],
+    ridingPlaces: readonly IRidingPlace[] = [],
   ): IMade {
-    return environmentRig(id, world, anchors);
+    return environmentRig(id, world, anchors, placements, ridingPlaces);
   }
 
   /**

@@ -34,18 +34,36 @@ export function placeStarts(props: {
   if (passes.startsOf !== undefined) return passes.startsOf(staging);
   const warnings: IPasses.IFinding[] = [];
   const placed: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
-  for (let more: boolean = true; more; ) {
-    more = false;
-    for (const [body, { start }] of staging.bodies.entries()) {
-      if (
-        start === null ||
-        placed.has(body) ||
-        bodiesOfFrame(start.in).some((
-        other,
-      ) => !placed.has(other))
-      )
-        continue;
-      const pose: IAutoMovieResolvedPose = { bodies: [...placed.values()] };
+  // Determine which declaration pass would first find every parent ready.
+  // A later parent delays the start by one pass. A ring never becomes ready.
+  const starts = staging.bodies.map(({ start }) => start);
+  const parents = starts.map((start) => start ? [...new Set(bodiesOfFrame(start.in))] : []);
+  const remaining = parents.map((list) => list.length);
+  const children: number[][] = starts.map(() => []);
+  const ready: number[] = [];
+  for (const [body, list] of parents.entries()) {
+    if (!starts[body]) continue;
+    if (list.length === 0) ready.push(body);
+    for (const parent of list) children[parent]?.push(body);
+  }
+  const round = new Int32Array(starts.length);
+  for (const parent of ready)
+    for (const body of children[parent]!) {
+      round[body] = Math.max(round[body]!, round[parent]! + (parent > body ? 1 : 0));
+      remaining[body] = remaining[body]! - 1;
+      if (remaining[body] === 0) ready.push(body);
+    }
+  const rounds: number[][] = [];
+  for (const [body, start] of starts.entries())
+    if (start && remaining[body] === 0)
+      (rounds[round[body]!] ??= []).push(body);
+  const compare = (a: number, b: number): number => round[a]! - round[b]! || a - b;
+  for (const group of rounds) {
+    for (const body of group) {
+      const start = starts[body]!;
+      const pose: IAutoMovieResolvedPose = {
+        bodies: parents[body]!.sort(compare).map((parent) => placed.get(parent)!),
+      };
       const found: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn({
         passes,
         staging,
@@ -67,7 +85,6 @@ export function placeStarts(props: {
           errors: found.errors.map(atStart),
         };
       placed.set(body, startIn(body, start, found.value[0]!));
-      more = true;
     }
   }
   return {

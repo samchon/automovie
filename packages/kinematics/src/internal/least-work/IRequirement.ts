@@ -21,6 +21,9 @@ export interface IRequirement {
   /** All roots and coordinates whose movement can change the answer. */
   readonly reads: readonly IAutoMovieResolvedPart.IUnknown[];
 
+  /** Subset of `reads` permitted to move to correct a violation. Absent, all of `reads`. */
+  readonly writes?: readonly IAutoMovieResolvedPart.IUnknown[];
+
   /** Seconds in which it is asked. */
   readonly interval: IAutoMovieMotionInterval;
 
@@ -35,6 +38,9 @@ export interface IRequirement {
 
   /** Whether it reads when nothing bears the bodies. */
   readonly flights?: boolean;
+
+  /** Speed and acceleration read phase lengths and the boundaries between faults. */
+  readonly readsRates?: true;
 
   /**
    * All bodies from which a blow can reach those that it asks about, when it reads what may change a

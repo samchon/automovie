@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieInstantReference } from "@automovie/interface";
 
 import type { IOwnEdge } from "./IOwnEdge";
@@ -21,19 +21,26 @@ import { prepareUnsurePass } from "./prepareUnsurePass";
 export function readOrder(reading: IReading): IReadingOrder {
   if (reading.order !== null) return reading.order;
   const order: IReadingOrder = {
-    reading: reading.closed
-      ? { ...reading, report: silent(), textual: true }
-      : {
-          ...reading,
-          report: silent(),
-          textual: true,
-          moments: [...reading.moments],
-          durations: [],
-          derived: new Map(),
-          bases: new Map(),
-          named: new Map(),
-          open: [],
-        },
+    reading: {
+      ...reading,
+      report: silent(),
+      textual: true,
+      closed: false,
+      operands: undefined,
+      openSet: undefined,
+      cycleMembers: undefined,
+      resolvedEdges: undefined,
+      tableRows: undefined,
+      mannerTargets: undefined,
+      pendingManners: undefined,
+      offsetTies: undefined,
+      moments: [...reading.moments],
+      durations: reading.closed ? [...reading.durations] : [],
+      derived: reading.closed ? new Map(reading.derived) : new Map(),
+      bases: reading.closed ? new Map(reading.bases) : new Map(),
+      named: reading.closed ? new Map(reading.named) : new Map(),
+      open: [],
+    },
     distances: new Map(),
   };
   reading.order = order;
@@ -42,7 +49,7 @@ export function readOrder(reading: IReading): IReadingOrder {
 }
 
 function silent(): IReading["report"] {
-  return Reading.openReport();
+  return AutoMovieGeometryRigReadingOperations.openReport();
 }
 
 /** Write the bounds that need no computed number. */
@@ -52,7 +59,7 @@ function boundPlainly(reading: IReading): void {
     const { node, segments, address } = entry;
     const momentOf = (
       reference: IAutoMovieInstantReference | IOwnEdge,
-      field: Reading.ReadingPath,
+      field: AutoMovieGeometryRigReadingOperations.ReadingPath,
     ): number => findMoment(reading, entry, reference, [...segments, ...field]);
     if (node.type === "group" || node.type === "manner") continue;
     // The first part of a cut relation speaks for all of them.
@@ -85,12 +92,11 @@ function boundPlainly(reading: IReading): void {
         momentOf({ type: "whole", entry, side }, []),
       );
       addDuration(reading, address, from!, to!, 0);
-      if (node.type !== "relation") continue;
-      node.except?.forEach((one, index: number): void => {
+      entry.exclusions?.forEach(({ origin, value: one }): void => {
         const over: number = one.to === null
           ? 1
-          : momentOf(one.to, ["except", index, "to"]);
-        addDuration(reading, address, momentOf(one.from, ["except", index, "from"]), over, 0);
+          : momentOf(one.to, ["except", origin, "to"]);
+        addDuration(reading, address, momentOf(one.from, ["except", origin, "from"]), over, 0);
       });
     }
   }

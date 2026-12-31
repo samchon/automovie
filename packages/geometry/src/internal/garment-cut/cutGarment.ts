@@ -14,6 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { beside } from "../family/beside";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { CutFault } from "./CutFault";
 import type { ICutChart } from "./ICutChart";
 import type { ICutInput } from "./ICutInput";
@@ -30,8 +32,11 @@ import { cutSite } from "./cutSite";
 import { cutSolid } from "./cutSolid";
 import { cutWidth } from "./cutWidth";
 import { evaluateFigures } from "./evaluateFigures";
+import { expandGarmentGroups } from "./expandGarmentGroups";
+import { fieldPath } from "./fieldPath";
 import { fitPanels } from "./fitPanels";
 import { leaveOpenings } from "./leaveOpenings";
+import { nameGarmentPart } from "./nameGarmentPart";
 import { openEdges } from "./openEdges";
 import { sewPanels } from "./sewPanels";
 
@@ -47,6 +52,10 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
   IAutoMovieGarmentCut, Finding, IAutoMovieGarmentCut | null
 > {
   const { garment: stated } = input;
+  if (stated.groups) {
+    const expanded = expandGarmentGroups(stated);
+    return beside(expanded, cutGarment({ ...input, garment: expanded.value }));
+  }
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
   const figures: ReturnType<typeof evaluateFigures> = evaluateFigures(input);
@@ -62,7 +71,8 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     for (const limit of stated.limits ?? []) {
       const value = limit.value;
       if ((typeof value === "object" && ("across" in value ||
-          Object.keys(value.plus ?? {}).some((id) => unknowns.has(id)))) ||
+          Object.entries(value.plus ?? {}).some(([id, factor]) =>
+            unknowns.has(id) || (typeof factor === "string" && unknowns.has(factor))))) ||
           [limit.when?.figure, limit.above, limit.below, limit.minimum, limit.maximum]
             .some((key) => typeof key === "string" && unknowns.has(key))) pending.push(limit);
       else check(limit);
@@ -100,9 +110,14 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       })),
     };
     strained ||= errors.length > 0;
-    const { charts: fitted, faults } = fitPanels(garment, values);
+    const { charts: fitted, faults, undrawn } = fitPanels(garment, values);
     for (const fault of faults)
-      leave(path, `${fault}. The pieces are drawn at the last values.`);
+      leave(path, `${fault}. ${undrawn.length ? "The unknowns keep their last values." : "The pieces are drawn at the last values."}`);
+    if (undrawn.length) {
+      strained ||= errors.length > 0;
+      for (const reason of undrawn) leave(path, reason);
+      return uncut();
+    }
     for (const limit of pending) check(limit, fitted);
     strained ||= errors.length > 0;
     const near: number = cutNear(
@@ -157,22 +172,6 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         }),
       );
     }
-    for (
-      const [i, { opening, girth, stretch }] of
-      (garment.passages ?? []).entries()
-    )
-      if (clear.openings.has(opening)) continue;
-      else if (stretch && stretch.share <= 0)
-        tell("range", ["passages", i, "stretch", "share"], stretch.share,
-          "An edge that stretches has a positive extension.", "State the measured extension, or leave out the stretch.");
-      else if (
-        girth <= 0 ||
-        (openings.get(opening) ?? 0) * (1 + (stretch?.share ?? 0)) < girth
-      )
-        tell("range", ["passages", i], openings.get(opening) ?? null,
-          "The finished rim does not admit the specified girth.",
-          "Provide a positive girth and an opening that reaches it, at its measured stretch if it has one.");
-
     const mirrored: Set<string> = new Set(
       garment.pieces.filter((piece) => piece.mirror).map((piece) => piece.id),
     );
@@ -306,7 +305,8 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     }
 
     const unsewn: Set<string> = new Set();
-    let sewn: ReturnType<typeof sewPanels> | undefined;
+    const sew: ReturnType<typeof sewPanels> = sewPanels();
+    let sewn: ReturnType<typeof sew> | undefined;
     while (!sewn) {
       const { panels: open, opened } = openEdges(
         panels,
@@ -321,7 +321,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         leave(["seams"], `Unsewn edge ${name}. It is left open.`);
       }
       try {
-        sewn = sewPanels(
+        sewn = sew(
           open,
           seams,
           [...overlays.values()],
@@ -366,6 +366,32 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     const closureIds: ReadonlySet<string> = new Set(
       closures.map(({ id }) => id),
     );
+    for (const [i, passage] of (garment.passages ?? []).entries()) {
+      const { opening, girth, stretch, fit } = passage;
+      const at: Path = ["passages", i];
+      const length: number | undefined = openings.get(opening);
+      if (length === undefined) {
+        if (fit || !clear.openings.has(opening))
+          tell("undecided", [...at, "opening"], opening,
+            "There is no finished rim to measure.", "Select an opening retained in the cut.");
+        continue;
+      }
+      if (stretch && stretch.share <= 0) {
+        tell("range", [...at, "stretch", "share"], stretch.share,
+          "An edge that stretches has a positive extension.", "State the measured extension, or leave out the stretch.");
+        continue;
+      }
+      const reach: number = length * (1 + (stretch?.share ?? 0));
+      // Extension of a representable edge can overflow.
+      if (overflowsBinary64(reach))
+        tell("undecided", at, length, "The extended rim length exceeds the numerical range.",
+          "Use a representable edge length and extension.");
+      else if (girth <= 0 || reach < girth)
+        tell("range", at, reach,
+          "The finished rim does not admit the specified girth.",
+          "Provide a positive girth and an opening that reaches it, at its measured stretch if it has one.");
+      if (fit) checkFit(fit, [...at, "fit"]);
+    }
     const places: IAutoMovieGarmentTopology.ISite[] = [];
     for (const [id, site] of sites) {
       const origin: Path = origins.get(site)!;
@@ -407,6 +433,8 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       }
     }
     const solids: Map<string, IAutoMovieGarmentCut.ISolid> = new Map();
+    /** The names that the forms of the solids get as parts of a model. */
+    const parts: Set<string> = new Set();
     for (const [i, solid] of (garment.solids ?? []).entries()) {
       const at: Path = ["solids", i];
       attempt(at, () => {
@@ -419,20 +447,32 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           return;
         }
         if (!named("solid", at, solid.id, solids)) return;
-        const hasMass: boolean = solid.mass !== undefined;
-        const hasDensity: boolean = solid.density !== undefined;
-        if (!hasMass && !hasDensity)
+        const { mass, density } = solid;
+        if (mass === undefined && density === undefined)
           tell("range", [...at, "mass"], null, "A solid weighs something; state either its mass or its density. It is drawn and weighs nothing.", "State either mass in kilograms or density in kilograms per cubic metre.");
-        else if (hasMass && hasDensity)
-          tell("range", [...at, "density"], solid.density! > -Infinity && solid.density! < Infinity ? solid.density! : null, "A solid states either its mass or its density, not both. Its mass is used.", "Remove either mass or density.");
-        if (hasMass && !(solid.mass! > 0 && solid.mass! < Infinity))
-          tell("range", [...at, "mass"], solid.mass! > -Infinity && solid.mass! < Infinity ? solid.mass! : null, "A solid weighs something. It is drawn and weighs nothing.", "State its mass in kilograms.");
-        if (
-          !hasMass && hasDensity && !(solid.density! > 0 && solid.density! < Infinity)
-        )
-          tell("range", [...at, "density"], solid.density! > -Infinity && solid.density! < Infinity ? solid.density! : null, "A solid's density is positive. It is drawn and weighs nothing.", "State its bulk density in kilograms per cubic metre.");
-        solids.set(solid.id, cutSolid(solid, ({ segments, reason, fix }) =>
-          tell("range", [...at, "shape", ...segments], null, reason, fix)));
+        else if (mass !== undefined && density !== undefined)
+          tell("range", [...at, "density"], density, "A solid states either its mass or its density, not both. Its mass is used.", "Remove either mass or density.");
+        if (mass !== undefined && mass <= 0)
+          tell("range", [...at, "mass"], mass, "A solid weighs something. It is drawn and weighs nothing.", "State its mass in kilograms.");
+        if (mass === undefined && density !== undefined && density <= 0)
+          tell("range", [...at, "density"], density, "A solid's density is positive. It is drawn and weighs nothing.", "State its bulk density in kilograms per cubic metre.");
+        const cut: IAutoMovieGarmentCut.ISolid = cutSolid(
+          solid,
+          ({ segments, reason, fix }) =>
+            tell("range", [...at, "shape", ...segments], null, reason, fix),
+          (amount) => cutAmount(values, amount),
+        );
+        const names: readonly string[] = cut.forms.map((_, form) =>
+          nameGarmentPart(garment.name, solid.id, form),
+        );
+        if (names.some((name) => parts.has(name))) {
+          tell("reference", [...at, "id"], solid.id,
+            "A form of this solid gets the same part name as a form of another. The solid is left out, and the rest is cut.",
+            "Give the solid an id that is not the id of another with a number after a point.");
+          return;
+        }
+        for (const name of names) parts.add(name);
+        solids.set(solid.id, cut);
       });
     }
     const value: IAutoMovieGarmentCut = {
@@ -457,6 +497,95 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       ? { success: false, value, errors, ...told }
       : { success: true, value, ...told };
 
+    function checkFit(fit: IAutoMovieGarmentDeclaration.IPassageFit, at: Path): void {
+      const { section, shape, aperture, layers, fastened } = fit;
+      const { wearing } = input;
+      const measured = wearing?.sections ?? input.sections;
+      const spans = section !== undefined && Object.hasOwn(measured, section)
+        ? measured[section]!.shape : undefined;
+      if (section !== undefined && !spans)
+        tell("undecided", [...at, "section"], section,
+          "The named wearer section has no measured spans.",
+          "Select a section measured across and front to back on this wearer.");
+      if (section === undefined && !shape)
+        tell("undecided", [...at, "shape"], null,
+          "Circumference does not determine the shape that must pass.",
+          "Name a wearer section or state its width and depth in metres.");
+      if (!aperture)
+        tell("undecided", [...at, "aperture"], null,
+          "Rim length does not determine the clear opening.",
+          "Measure the clear rectangle in metres at this extension and closure state.");
+
+      const shut: Set<string> = new Set();
+      let applicable: boolean = true;
+      for (const [j, id] of fastened.entries()) {
+        if (!closureIds.has(id) || shut.has(id)) {
+          tell("reference", [...at, "fastened", j], id,
+            "The measured state names a missing or repeated closure.",
+            "Name each shut closure of the cut once.");
+          applicable = false;
+        }
+        shut.add(id);
+      }
+      if (wearing && applicable) {
+        const actual: readonly string[] | undefined = wearing.fastened ??
+          (closureIds.size === 0 ? [] : undefined);
+        if (!actual || actual.length !== shut.size ||
+          actual.some((id) => !shut.delete(id))) {
+          tell("undecided", [...at, "fastened"], null,
+            "The measured opening does not describe the dressing's closure state.",
+            "State the shut closures and measure the opening with those closures shut.");
+          applicable = false;
+        }
+      }
+
+      let previous: number = -1;
+      let extra: number = 0;
+      for (const [j, id] of layers.entries()) {
+        const index: number = wearing?.layers.findIndex((layer) => layer.id === id) ?? -1;
+        if (index <= previous) {
+          tell("undecided", [...at, "layers", j], id,
+            "The intervening layer is absent, repeated or out of dressing order.",
+            "List each intervening layer once in order from the skin outward.");
+          applicable = false;
+          continue;
+        }
+        previous = index;
+        const { thickness, clearance } = wearing!.layers[index]!;
+        // Count both sides. Clearance runs from skin to the material midplane.
+        extra = Math.max(extra + 2 * thickness, 2 * clearance + thickness);
+      }
+      // An unrepresentable stack cannot provide a measured span.
+      if (overflowsBinary64(extra)) {
+        tell("undecided", [...at, "layers"], null,
+          "The intervening material exceeds the numerical range.",
+          "Use representable thicknesses and clearances in metres.");
+        applicable = false;
+      }
+      for (const axis of ["width", "depth"] as const) {
+        if (shape && shape[axis] <= 0)
+          tell("range", [...at, "shape", axis], shape[axis],
+            "The stated section span is not positive.", "State a positive span in metres.");
+        if (aperture && aperture[axis] <= 0) {
+          tell("range", [...at, "aperture", axis], aperture[axis],
+            "The clear span is not positive.", "State a positive span in metres.");
+          continue;
+        }
+        const bare: number = Math.max(shape?.[axis] ?? 0, spans?.[axis] ?? 0);
+        if (!applicable || !aperture || bare <= 0) continue;
+        const required: number = bare + extra;
+        // Adding the material allowance can overflow a measured span.
+        if (overflowsBinary64(required))
+          tell("undecided", [...at, "aperture", axis], null,
+            "The dressed span exceeds the numerical range.",
+            "Use representable spans and material thicknesses in metres.");
+        else if (required > aperture[axis])
+          tell("contact", [...at, "aperture", axis], aperture[axis],
+            `The section needs ${required} m of ${axis}, exceeding the opening by ${required - aperture[axis]} m.`,
+            `Provide at least ${required} m of clear ${axis} in this state.`);
+      }
+    }
+
     function check(
       limit: IAutoMovieGarmentLimit,
       drawn?: Map<string, ICutChart>,
@@ -470,12 +599,17 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         if (outside(limit, amount, values))
           // Computed figure or span expression can overflow to Infinity.
           tell("range", at, Math.abs(amount) === Infinity ? null : amount,
-            limit.reason, `Adjust ${limit.path} to the specified range.`, limit.severity === "warning" || undefined);
+            limit.reason, `Adjust ${limit.path} to the specified range.`, limit.severity === "warning" || (drawn !== undefined && strained));
       });
     }
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     leave(path, error.message);
+    return uncut();
+  }
+
+  /** What is told where a piece cannot be drawn. */
+  function uncut(): IAutoMovieResult.IFailure<null, Finding> {
     return {
       success: false,
       value: null,
@@ -582,15 +716,10 @@ function outside(
     : undefined;
   // Computed figure or span expression can overflow to Infinity.
   return Math.abs(value) === Infinity
+    || (limit.whole === true && !Number.isInteger(value))
     || (above !== undefined && value <= above)
     || (below !== undefined && value >= below)
     || (minimum !== undefined && value < minimum)
     || (maximum !== undefined && value > maximum);
 }
 
-/** Resolve authored fields such as darts[0].depth in the compiler's path syntax. */
-function fieldPath(path: string): (string | number)[] {
-  return Array.from(path.matchAll(/[^.[\]]+|\[(\d+)\]/g), ([part, index]) =>
-    index === undefined ? part : Number(index),
-  );
-}

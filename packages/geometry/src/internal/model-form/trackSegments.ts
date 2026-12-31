@@ -12,7 +12,7 @@ import { spatialFrame } from "../spatial-path/spatialFrame";
 import { addScaled, distance, dot, scale } from "../vectors/vector3";
 
 /**
- * The fewest equal lengths for every span of a path at which no corner of the
+ * Choose equal lengths for the requested span or the entire path so no corner of the
  * section leaves the straight line between two frames by more than the film's
  * position refinement.
  *
@@ -24,12 +24,16 @@ import { addScaled, distance, dot, scale } from "../vectors/vector3";
 export function trackSegments(
   track: ISpatialPathTable,
   section: readonly IAutoMovieVector2[],
+  span?: number,
 ): number {
+  const first: number = span ?? 0;
+  const limit: number = span === undefined ? track.ends.length : span + 1;
   let count: number = 1;
   for (;;) {
     let factor: number = 0;
-    let start: number = 0;
-    for (const end of track.ends) {
+    let start: number = first === 0 ? 0 : track.ends[first - 1]!;
+    for (let piece: number = first; piece < limit; ++piece) {
+      const end: number = track.ends[piece]!;
       let before = read(start, false);
       for (let i: number = 1; i <= count; ++i) {
         const from: number = start + (end - start) * ((i - 1) / count);

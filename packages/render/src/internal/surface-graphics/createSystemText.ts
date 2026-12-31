@@ -33,6 +33,8 @@ export function createSystemText(
   layer: IAutoMovieSurfaceGraphicLayerText,
   path: string,
   families: readonly string[] = [],
+  prepareBreaks: (text: string) => AutoMovieGeometryTypography.ITextBreaks =
+    AutoMovieGeometryTypography.breakTextLines,
 ): IAutoMovieResult<ISystemText, IAutoMovieConstraintError, ISystemText | null> {
   function refuse(
     field: string,
@@ -90,10 +92,11 @@ export function createSystemText(
       "Draw in a browser. A font of the shot needs no canvas for letters that stand side by side in reading order.",
     );
 
+  const breaks: AutoMovieGeometryTypography.ITextBreaks = prepareBreaks(layer.text);
   // A wider box in the measuring em is a smaller letter on the face.
   const { shrink, lines: laid }: ReturnType<typeof fitTextLines<ISystemTextLines>> = fitTextLines(
     (width: number): ISystemTextLines =>
-      layLines(layer.text, width, lineHeight, measuring),
+      layLines(breaks, width, lineHeight, measuring),
     boxWidth,
     boxHeight,
   );
@@ -186,7 +189,7 @@ function createContext(
 
 /** Break a text to a width, and measure its lines. */
 function layLines(
-  text: string,
+  breaks: AutoMovieGeometryTypography.ITextBreaks,
   width: number,
   lineHeight: number,
   context: OffscreenCanvasRenderingContext2D,
@@ -198,8 +201,7 @@ function layLines(
     return context.measureText(line);
   }
   const lines: readonly IAutoMovieLayoutText.ITextLine[] =
-    AutoMovieGeometryTypography.breakTextLines(
-      text,
+    breaks(
       (line: IAutoMovieLayoutText.ITextLine): boolean =>
         measure(line).width <= width,
     );

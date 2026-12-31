@@ -46,9 +46,8 @@ export function prepareRigFollowing(
     )(frameOf(rest.frames, link));
     return [{ id, link, number, offset }];
   });
-  const valuesOf: ReturnType<typeof prepareJointValues> = prepareJointValues(
-    rig,
-  );
+  const order = listRigFollowers(rig, new Set());
+  const valuesOf = prepareJointValues(rig, order);
   const own: ReadonlySet<number> = listOwnPlaced();
   const rigChannelIndex: Map<string, number> = new Map();
   for (let i: number = 0; i < rig.coordinates.length; ++i) {
@@ -64,13 +63,9 @@ export function prepareRigFollowing(
   const frames: Float64Array = new Float64Array(rest.frames.length);
 
   return ({ values, frames: moved }) => {
-    const led = shared.map(({ id, link, number, offset }) => ({
-      id,
-      link,
-      place: AutoMovieGeometryRigidTransform.prepareCompose(frameOf(moved, number))(
-        offset,
-      ),
-    }));
+    const led = new Map<string, IAutoMovieRigidTransform>();
+    for (const { id, number, offset } of shared)
+      led.set(id, AutoMovieGeometryRigidTransform.prepareCompose(frameOf(moved, number))(offset));
     frames.set(rest.frames);
     placeLinks(
       rig,
@@ -79,8 +74,9 @@ export function prepareRigFollowing(
       0,
       rig.links.length - 1,
       null,
-      new Map(led.map(({ id, place }) => [id, place])),
+      led,
     );
+    for (const link of own) led.delete(rig.links[link]!.id);
     return poser.pose(
       {
         root: null,
@@ -91,16 +87,14 @@ export function prepareRigFollowing(
           ),
         ],
       },
-      new Map(led.flatMap(({ id, link, place }) => own.has(link) ? [] : [[id, place]])),
+      led,
     );
   };
 
   /** The links that this rig places by its own values, with all that hang on them. */
   function listOwnPlaced(): ReadonlySet<number> {
     const found: Set<number> = new Set();
-    const followers: ReadonlySet<number> = new Set(
-      listRigFollowers(rig, new Set()),
-    );
+    const followers = new Set(order);
     const leadCoords: Map<string, Set<string | null>> = new Map();
     for (const { of, axis } of lead.rig.coordinates) {
       let axes: Set<string | null> | undefined = leadCoords.get(of);

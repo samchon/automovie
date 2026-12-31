@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
@@ -56,7 +56,7 @@ export function declareWornArmour(
   const headed: boolean = form.shell === "dome" || form.shell === "brimmed";
   /** What a record leaves to the author. */
   const missing = (
-    record: Readonly<Partial<Record<Dimension, number>>>,
+    record: AutoMovieArchetypeArmour.RecordSizes,
   ): Limits =>
     limited(recorded.filter((key) => record[key] === undefined));
   const piece: IAutoMovieModelDeclaration<Affordance, Dimension> = {
@@ -86,8 +86,14 @@ export function declareWornArmour(
                 option,
                 {
                   figures: Object.fromEntries(
-                    recorded.map((key) => [key, record[key]]),
+                    recorded.flatMap((key) => {
+                      const value = record[key];
+                      return typeof value === "number" ? [[key, value] as const] : [];
+                    }),
                   ),
+                  ...(typeof record.mass === "object" && {
+                    laws: { mass: record.mass },
+                  }),
                   limits: missing(record),
                 },
               ],
@@ -145,7 +151,7 @@ interface IRecords {
   name?: string;
   model?: string;
   models?: Readonly<
-    Record<string, Readonly<Partial<Record<Dimension, number>>>>
+    Record<string, AutoMovieArchetypeArmour.RecordSizes>
   >;
   bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
 }

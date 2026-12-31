@@ -2,8 +2,8 @@
  * One region's welded interior 1-ring topology and normalized inverse-rest-length
  * edge weights for post-contact tangential smoothing.
  *
- * A slot merges mesh vertices within the 1 µm rest weld so coincident seam
- * copies move identically. Ranges are compressed rows: the entries of slot `s`
+ * A slot merges the seam copies of one place at rest, as `prepareSeamWeld`
+ * finds them, so that they move identically. Ranges are compressed rows: the entries of slot `s`
  * run from `offsets[s]` to `offsets[s + 1]`.
  */
 export interface IImplicitContactRings {

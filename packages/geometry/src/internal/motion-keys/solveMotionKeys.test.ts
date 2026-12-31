@@ -143,6 +143,73 @@ describe("solveMotionKeys", (): void => {
     assert.deepEqual(keys, expected);
   });
 
+  test("certifies the lines of the serial choice", async (): Promise<void> => {
+    // Up to pose 12 the value is 3 sin(x / 3), whose second derivative is at most a third.
+    const bound = (from: number, to: number): number =>
+      to <= 12 ? ((to - from) * (to - from)) / 24 + 1e-12 : Infinity;
+    const keys: IMotionKey<number>[] = [];
+    await solveMotionKeys(
+      POSES,
+      async (pose: number): Promise<number> => valueOf(pose),
+      miss,
+      0.05,
+      8,
+      (key: IMotionKey<number>): void => void keys.push(key),
+      undefined,
+      bound,
+    );
+    assert.deepEqual(keys, selectMotionKeys(POSES, valueOf, miss, 0.05, undefined, bound));
+    assert.equal(keys[1]!.certified, true);
+    assert.equal(keys.at(-1)!.certified, false);
+  });
+
+  test("solves for a shrinking bound between pictures even when every picture is zero", async (): Promise<void> => {
+    const poses = Array.from({ length: 5 }, (_, i) => Float64Array.of(i));
+    const solved: number[] = [];
+    const keys: IMotionKey<number>[] = [];
+    // Each unit interval has a quadratic arch of height 1. At larger
+    // widths the whole range fits inside the squared width.
+    const bound = (a: number, b: number): number =>
+      (Math.floor(a) === Math.ceil(b) - 1 ? (b - a) ** 2 : Math.max(1, (b - a) ** 2)) + 8 * Number.EPSILON;
+    const value = (pose: number): number => {
+      const phase = pose - Math.floor(pose);
+      return 4 * phase * (1 - phase);
+    };
+    await solveMotionKeys(poses, async (pose) => {
+      solved.push(pose);
+      return value(pose);
+    }, miss, 0.26, 8, (key) => { keys.push(key); }, undefined, bound);
+    assert.deepEqual(keys, selectMotionKeys(poses, value, miss, 0.26, undefined, bound));
+    assert.deepEqual(keys.map(({ pose, value }) => [pose, value]),
+      Array.from({ length: 9 }, (_, i) => [i / 2, i % 2]));
+    assert.ok(keys.every(({ certified }) => certified));
+    assert.equal(solved.length, 9);
+  });
+
+  test("starts no interior solve when the endpoints prove the whole line", async (): Promise<void> => {
+    const poses = Array.from({ length: 65 }, (_, i) => Float64Array.of(i));
+    const started: number[] = [];
+    const keys: IMotionKey<number>[] = [];
+    const line = (pose: number): number => {
+      started.push(pose);
+      return 2 * pose;
+    };
+    const direct = poses.map((_, pose) => line(pose));
+    assert.equal(started.length, poses.length);
+    started.length = 0;
+    await solveMotionKeys(poses, async (pose) => line(pose), miss, 0, 8, (key) => {
+      keys.push(key);
+    }, undefined, () => 0);
+    assert.deepEqual(started, [0, 64]);
+    assert.deepEqual(keys, [
+      { pose: 0, value: direct[0], certified: true },
+      { pose: 64, value: direct[64], certified: true },
+    ]);
+    started.length = 0;
+    assert.deepEqual(selectMotionKeys(poses, line, miss, 0, undefined, () => 0), keys);
+    assert.deepEqual(started, [0, 64]);
+  });
+
   test("fails with the asked value and ignores a failure that nothing asks for", async (): Promise<void> => {
     const fail = async (bad: (pose: number) => boolean): Promise<IMotionKey<number>[]> => {
       const keys: IMotionKey<number>[] = [];

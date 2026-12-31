@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import type { AutoMovieArchetypeShield } from "../models/weapons/AutoMovieArchetypeShield";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { modelChoice } from "../authored-measures/modelChoice";

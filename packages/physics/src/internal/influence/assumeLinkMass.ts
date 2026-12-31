@@ -3,7 +3,8 @@ import type {
   IAutoMovieRigSolid,
 } from "@automovie/interface";
 
-import { assumeMass } from "./assumeMass";
+import { WATER } from "./WATER";
+import { measureSolid } from "./measureSolid";
 import { readSolidSphere } from "./readSolidSphere";
 
 /**
@@ -17,22 +18,33 @@ const BALL: number = 2 / 5;
 export function assumeLinkMass(
   solids: readonly IAutoMovieRigSolid[],
 ): IAutoMovieRigMass {
-  const spheres = solids.map(readSolidSphere).filter(
-    (sphere) => sphere !== null,
-  );
-  const mass: number = spheres.length > 0 ? assumeMass(solids) : 0;
-  const [x, y, z]: readonly number[] = [0, 1, 2].map(
-    (axis) => spheres.reduce((sum, sphere) => sum + sphere[axis], 0) / Math.max(1, spheres.length),
-  );
-  const radius: number = Math.max(
-    0,
-    ...spheres.map(([a, b, c, wide]) => {
-      const dx: number = a - x;
-      const dy: number = b - y;
-      const dz: number = c - z;
-      return wide + Math.sqrt(dx * dx + dy * dy + dz * dz);
-    }),
-  );
+  const spheres: [number, number, number, number][] = [];
+  let volume: number = 0;
+  let x: number = 0;
+  let y: number = 0;
+  let z: number = 0;
+  for (const solid of solids) {
+    const sphere = readSolidSphere(solid);
+    if (sphere === null) continue;
+    spheres.push(sphere);
+    x += sphere[0];
+    y += sphere[1];
+    z += sphere[2];
+    volume += measureSolid(solid, false).volume;
+  }
+  const mass: number = spheres.length === 0 ? 0 : volume > 0 ? WATER * volume : 1;
+  if (spheres.length > 0) {
+    x /= spheres.length;
+    y /= spheres.length;
+    z /= spheres.length;
+  }
+  let radius: number = 0;
+  for (const [a, b, c, wide] of spheres) {
+    const dx: number = a - x;
+    const dy: number = b - y;
+    const dz: number = c - z;
+    radius = Math.max(radius, wide + Math.sqrt(dx * dx + dy * dy + dz * dz));
+  }
   const even: number = BALL * mass * radius * radius;
   return {
     mass,

@@ -9,6 +9,7 @@ import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { identity } from "../rigid-transforms/transform/identity";
 import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
 import { widgetModel } from "../test/model/widgetModel";
+import { fewerRows } from "./fewerRows";
 import { modelCrossings } from "./modelCrossings";
 
 function boxPart(
@@ -99,5 +100,38 @@ describe("modelCrossings coplanar seam handling", (): void => {
       () => modelCrossings([cube], readMesh, point, point),
       /Crossings require a nonzero segment/,
     );
+  });
+
+  test("preserves seam crossings under large longitudinal translation and bounds omitted follow rows (#8246)", (): void => {
+    // 1. Translate two-prism seam and vertical segment together by 2^31 along Y.
+    const yShift: number = 2147483648;
+    const left: IAutoMovieModelPart = boxPart("left", -0.5, yShift, 0, 1, 0.0625, 1);
+    const right: IAutoMovieModelPart = boxPart("right", 0.5, yShift, 0, 1, 0.0625, 1);
+    const top = { x: 0, y: yShift + 0.125, z: 0 };
+    const bottom = { x: 0, y: yShift - 0.125, z: 0 };
+    assert.equal(modelCrossings([left, right], readMesh, top, bottom), 2);
+    assert.equal(modelCrossings([left, right], readMesh, bottom, top), 2);
+
+    // 2. fewerRows enforces permitted-slope corridors so no omitted row exceeds weldDistance from the final chord.
+    const rows = [
+      { leader: 0, follower: 0 },
+      { leader: 1, follower: 0.25 + 1.2e-12 },
+      { leader: 2, follower: 0.5 + 0.9e-12 },
+      { leader: 3, follower: 0.75 },
+      { leader: 4, follower: 1 },
+    ];
+    const reduced = fewerRows(rows);
+    assert.ok(reduced.length >= 3, `expected drift row to be kept, got ${reduced.length} rows`);
+    for (const row of rows) {
+      let segIdx: number = 0;
+      while (segIdx + 1 < reduced.length - 1 && reduced[segIdx + 1]!.leader < row.leader) {
+        ++segIdx;
+      }
+      const a = reduced[segIdx]!;
+      const b = reduced[segIdx + 1]!;
+      const interp: number =
+        a.follower + ((b.follower - a.follower) * (row.leader - a.leader)) / (b.leader - a.leader);
+      assert.ok(Math.abs(interp - row.follower) <= 1e-12, `row leader=${row.leader} err=${Math.abs(interp - row.follower)}`);
+    }
   });
 });

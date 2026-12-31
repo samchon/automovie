@@ -2,7 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMetaball,
 } from "@automovie/interface";
-import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
+import type { IAutoMovieRecoveryMetaball } from "../contracts";
 
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
@@ -49,10 +49,10 @@ import { sampleMetaballSurface } from "./sampleMetaballSurface";
 export function fitMetaballComponent(
   id: string,
   surface: IMetaballSurface,
-  policy: Artifact.IPolicy,
+  policy: IAutoMovieRecoveryMetaball.IPolicy,
   cancelled: () => boolean,
 
-): Artifact.IPart {
+): IAutoMovieRecoveryMetaball.IPart {
   type Balls = readonly IAutoMovieMetaball.IBall[];
   type Fit = IRecoveryLeastSquaresFit<Balls, IMetaballEvaluation, true>;
   const tolerance: number = policy.toleranceMm * METRES_PER_MILLIMETRE;
@@ -74,6 +74,13 @@ export function fitMetaballComponent(
     AutoMovieGeometryMath.log(probes.length);
   const worthless: number = 0.5;
   let iterations: number = 0;
+  let worstIntrusion: number = 0;
+  function inscribe(probe: IMetaballSampling["probes"][number]): IMetaballSphere {
+    const sphere: IMetaballSphere = inscribeMetaball(surface, probe, tolerance);
+    if (sphere.unresolved !== undefined)
+      worstIntrusion = Math.max(worstIntrusion, sphere.unresolved);
+    return sphere;
+  }
   function create(
     index: number,
     { center, size }: IMetaballSphere,
@@ -120,10 +127,7 @@ export function fitMetaballComponent(
     }
     if (place < 0) return null;
     const added: IAutoMovieMetaball.IBall =
-      create(
-        balls.length,
-        inscribeMetaball(surface, probes[place]!, tolerance),
-      );
+      create(balls.length, inscribe(probes[place]!));
     const next: Balls = [...balls, added];
     const evaluation: IMetaballEvaluation | null = measureMetaballField(
       next,
@@ -144,7 +148,7 @@ export function fitMetaballComponent(
   for (const probe of probes) {
     // Half the depth bounds the size, so a thin place needs no search.
     if (largest !== null && probe.thickness / 2 <= largest.size) continue;
-    const sphere: IMetaballSphere = inscribeMetaball(surface, probe, tolerance);
+    const sphere: IMetaballSphere = inscribe(probe);
     if (largest === null || sphere.size > largest.size) largest = sphere;
   }
   if (largest === null) throw new RangeError("No face has a wall behind it.");
@@ -157,7 +161,7 @@ export function fitMetaballComponent(
     throw new RangeError("The surface exceeds the range of the field.");
   let fit: Fit = refine(start, measured, [0], worthless, geometryObjective);
   let quality: IMetaballCoverage = measureMetaballCoverage(fit.state, probes);
-  function finish(termination: Artifact.Termination): Artifact.IPart {
+  function finish(termination: IAutoMovieRecoveryMetaball.Termination): IAutoMovieRecoveryMetaball.IPart {
     return {
       id,
       field: { version: 1, balls: [...fit.state] },
@@ -169,11 +173,14 @@ export function fitMetaballComponent(
         ...(skipped > 0
           ? [`${(100 * skipped).toFixed(1)} % of the area has no wall behind it and was not fitted.`]
           : []),
+        ...(worstIntrusion > 0
+          ? [`Seed inscription stopped with a surface intrusion of up to ${worstIntrusion / METRES_PER_MILLIMETRE} mm.`]
+          : []),
         ...(termination === "tolerance" ? [] : [termination]),
       ],
     };
   }
-  let termination: Artifact.Termination = "stagnation";
+  let termination: IAutoMovieRecoveryMetaball.Termination = "stagnation";
   let interrupted: boolean = fit.interruption !== null;
   let kept: Balls | null = null;
   while (!interrupted && !quality.complete) {

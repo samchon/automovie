@@ -4,6 +4,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedCamera,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 /**
@@ -16,6 +17,7 @@ export function fitGroup(
   rotation: IAutoMovieQuaternion,
   p: IAutoMovieFilmView.IProjection,
   points: readonly IAutoMovieVector3[],
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieResolvedCamera | null {
   if (points.length < 2) return null;
   const inverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
@@ -31,6 +33,7 @@ export function fitGroup(
   let top: number = -Infinity;
   let closest: number = -Infinity;
   let farthest: number = Infinity;
+  work?.debit("operations", points.length);
   for (const point of points) {
     const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       inverse,

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
+import type { AutoMovieArchetypeSideDrum } from "../models/music/AutoMovieArchetypeSideDrum";
 
 /** The build of a side drum. The sizes are estimates that an author can state over. */
 export const SIDE_DRUM_BUILD: AutoMovieArchetypeSideDrum.IBuild = {

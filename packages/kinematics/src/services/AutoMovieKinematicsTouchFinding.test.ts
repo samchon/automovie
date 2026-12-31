@@ -32,6 +32,7 @@ describe("AutoMovieKinematicsTouchFinding", (): void => {
     for (const to of [2, 2.0005, 1.9995]) assert.equal(keep(2, to), touches);
     assert.equal(visits, 0);
     assert.equal(keep(5, 6), touches);
+    assert.equal(visits, 1);
     for (const [from, to] of [[2, 2.5], [2.5, 2], [2, 6]] as const) {
       const kept = keep(from, to);
       assert.deepEqual(kept, [early, { ...crossing, until: null }, boundary, goal]);
@@ -81,6 +82,8 @@ describe("AutoMovieKinematicsTouchFinding", (): void => {
 
       // count increments and decrements rounds without dropping below 0.
       const c1 = AutoMovieKinematicsTouchFinding.count(new Map(), [touchA], 1);
+      assert.equal(AutoMovieKinematicsTouchFinding.count(c1, [], 1), c1);
+      assert.equal(AutoMovieKinematicsTouchFinding.count(c1, [], -1), c1);
       const c2 = AutoMovieKinematicsTouchFinding.count(c1, [touchA], 1);
       assert.equal([...c2.values()][0], 2);
       const c0 = AutoMovieKinematicsTouchFinding.count(c1, [touchA, touchA], -1);

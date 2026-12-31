@@ -3,7 +3,6 @@ import type {
   IEvidenceMarkdownReference,
 } from "@wrtnlabs/evidence";
 
-import { createContractRoot } from "../../contracts/createContractRoot";
 import { createDutyReference } from "../../contracts/references/createDutyReference";
 import { createLocalContractReference } from "../../contracts/references/createLocalContractReference";
 import type { IStory } from "../../manuscript/IStory";
@@ -47,7 +46,7 @@ export function createDiscoveryClaim(
 ): IEvidenceClaim {
   const language: IEvidenceMarkdownReference | undefined =
     createLocalContractReference({
-      location: story.location,
+      story,
       scope: "language",
       file: "discovery/questions.md",
       checklist: false,
@@ -56,13 +55,11 @@ export function createDiscoveryClaim(
   return {
     name: `the ${layer.name} work-specific contract accounts for its open-world discovery duties`,
     type: "markdown",
-    root: createContractRoot(story, "work"),
+    root: story.contractTree("local").root,
     files: ["work/**/*.md"],
     evidenceExcludeCarriers: ["work/discovery/results.md"],
     symbol: "file",
-    disabled: story.layers
-      .slice(story.layers.indexOf(layer))
-      .every((later: IStoryLayer): boolean => later.stage !== "evidence"),
+    disabled: story.indices.get(layer.name)! > story.lastEvidence,
     reference: [
       ...layer.duties
         .filter((duty: IStoryDuty): boolean => duty.family === "discovery")

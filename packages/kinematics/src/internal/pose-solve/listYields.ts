@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import { prepareBalance } from "./prepareBalance";
 
 /**
@@ -12,6 +14,7 @@ export function listYields(
   rows: readonly IHolding[],
   weights: Float64Array,
   free: Uint8Array,
+  work?: IAutoMovieWorkObserver,
 ): readonly number[] {
   if (!rows.some(({ gives }) => gives)) return [];
   const firm: readonly IHolding[] = rows.filter(({ gives }) => !gives);
@@ -19,6 +22,8 @@ export function listYields(
     firm.map(({ change }) => change),
     weights,
     free,
+    undefined,
+    work,
   );
   const freedoms: number = free.reduce(
     (sum: number, one: number): number => sum + one,

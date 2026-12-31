@@ -1,73 +1,65 @@
-import { SAFE_REFERENCE } from "../../internal/storage-mechanisms/SAFE_REFERENCE";
-import { SHOWCASE_REFERENCE } from "../../internal/storage-mechanisms/SHOWCASE_REFERENCE";
-import { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
-import { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
-import { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeSafe } from "../../templates/furniture/AutoMovieArchetypeSafe";
+import { AutoMovieArchetypeShowcase } from "../../templates/furniture/AutoMovieArchetypeShowcase";
+import { AutoMovieArchetypeStorage } from "../../templates/furniture/AutoMovieArchetypeStorage";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
+import { faultyCases } from "./internal/faultyCases";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-type Change<T> = Partial<Omit<T, "location" | "kind" | "hinge">>;
+const SAFE_REFERENCE = AutoMovieArchetypeSafe.REFERENCE;
+const SHOWCASE_REFERENCE = AutoMovieArchetypeShowcase.REFERENCE;
 
-const safe = (change: Change<AutoMovieArchetypeSafe.IParams> = {}) =>
-  AutoMovieArchetypeSafe.create({ hinge: "right", ...change });
+const safe = (change: Partial<AutoMovieArchetypeSafe.IPartParams> = {}) =>
+  asPartCase("safe", AutoMovieArchetypeSafe.part({ hinge: "right", ...change }));
 
-const showcase = (change: Change<AutoMovieArchetypeShowcase.IParams> = {}) =>
-  AutoMovieArchetypeShowcase.create({ model: "PW/SC482", ...change });
+const showcase = (change: Partial<AutoMovieArchetypeShowcase.IPartParams> = {}) =>
+  asPartCase("showcase", AutoMovieArchetypeShowcase.part({ model: "PW/SC482", ...change }));
 
-const wardrobe = (
-  change: Change<AutoMovieArchetypeStorage.IKindParams<"wardrobe">> = {},
-) =>
-  AutoMovieArchetypeStorage.create({
+const wardrobe = (change: Partial<AutoMovieArchetypeStorage.IPartParams> = {}) =>
+  asPartCase("storage", AutoMovieArchetypeStorage.part({
     kind: "wardrobe",
     model: "CLIP top 110",
     ...FURNITURE_INPUTS.storage.wardrobe,
     ...change,
-  });
+  }));
 
-const chest = (
-  change: Change<AutoMovieArchetypeStorage.IKindParams<"chest">> = {},
-) =>
-  AutoMovieArchetypeStorage.create({
+const chest = (change: Partial<AutoMovieArchetypeStorage.IPartParams> = {}) =>
+  asPartCase("storage", AutoMovieArchetypeStorage.part({
     kind: "chest",
     model: "3832-E16",
     ...FURNITURE_INPUTS.storage.chest,
     ...change,
-  });
+  }));
 
-const locker = (
-  change: Change<AutoMovieArchetypeStorage.IKindParams<"locker">> = {},
-) =>
-  AutoMovieArchetypeStorage.create({
+const locker = (change: Partial<AutoMovieArchetypeStorage.IPartParams> = {}) =>
+  asPartCase("storage", AutoMovieArchetypeStorage.part({
     kind: "locker",
     model: "12x18",
     ...FURNITURE_INPUTS.storage.locker,
     ...change,
-  });
+  }));
 
-const bookcase = (
-  change: Change<AutoMovieArchetypeStorage.IKindParams<"bookcase">> = {},
-) =>
-  AutoMovieArchetypeStorage.create({
+const bookcase = (change: Partial<AutoMovieArchetypeStorage.IPartParams> = {}) =>
+  asPartCase("storage", AutoMovieArchetypeStorage.part({
     kind: "bookcase",
     ...FURNITURE_INPUTS.storage.bookcase,
     ...change,
-  });
+  }));
 
 /** The bay over the first shelf is as high as the one over the second. */
 const EQUAL_BAYS: IArchetypePromise = {
   name: "the bay over the first shelf is as high as the next",
-  read: { type: "gap", from: ["shelf-1"], to: ["shelf-2"] },
-  equals: { read: { type: "gap", from: ["shelf-2"], to: ["shelf-3"] } },
+  read: { type: "gap", from: ["body-shelf1"], to: ["body-shelf2"] },
+  equals: { read: { type: "gap", from: ["body-shelf2"], to: ["body-shelf3"] } },
   within: 1e-6,
 };
 
@@ -82,9 +74,9 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { door: 90, handle: 90 },
     promises: [
       RESTING_PROMISE,
-      squareTo("door", "door"),
+      squareTo("door-leaf", "door"),
       // A lever 0.16 m long points down from its axis at 0.9 m.
-      partReaches("lever", "y", "min", SAFE_REFERENCE.handleHeight - SAFE_REFERENCE.handleLength, 1e-6),
+      partReaches("handle-lever", "y", "min", SAFE_REFERENCE.handleHeight - SAFE_REFERENCE.handleLength, 1e-6),
       // The walls are 50 mm thick, so the safe is hollow from there up.
       ...placedAt("inside", { x: 0, y: SAFE_REFERENCE.wall }),
       EQUAL_BAYS,
@@ -94,13 +86,13 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
   "storage-safe-handle-shut": {
     create: () => safe(),
     promises: [
-      partReaches("lever", "y", "center", SAFE_REFERENCE.handleHeight, 1e-6),
-      partReaches("dial", "y", "center", SAFE_REFERENCE.dialHeight, 1e-6),
+      partReaches("handle-lever", "y", "center", SAFE_REFERENCE.handleHeight, 1e-6),
+      partReaches("dial-knob", "y", "center", SAFE_REFERENCE.dialHeight, 1e-6),
     ],
   },
   "storage-safe-own-sizes": {
     create: () =>
-      AutoMovieArchetypeSafe.create({
+      asPartCase("safe", AutoMovieArchetypeSafe.part({
         hinge: "left",
         height: 0.6,
         width: 0.45,
@@ -115,14 +107,14 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
         dialHeight: 0.4,
         swing: 175,
         mass: 60,
-      }),
+      })),
     state: travelEndState({ door: "travel", handle: "travel" }),
     promises: [
       RESTING_PROMISE,
       spanPromise("y", "height"),
-      spanPromise("x", "width", ["side-left", "side-right"]),
+      spanPromise("x", "width", ["body-left", "body-right"]),
       travelPromise("door"),
-      partReaches("lever", "y", "min", 0.15, 1e-6),
+      partReaches("handle-lever", "y", "min", 0.15, 1e-6),
       MASS_PROMISE,
     ],
   },
@@ -161,7 +153,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       travelPromise("leftDoor"),
       // It stops where it laps the middle by half of the 50 mm overlap.
-      partReaches("door-left", "x", "max", SHOWCASE_REFERENCE.overlap / 2),
+      partReaches("leftDoor-pane", "x", "max", SHOWCASE_REFERENCE.overlap / 2),
     ],
   },
   "storage-showcase-right-open": {
@@ -169,7 +161,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("rightDoor"),
     promises: [
       travelPromise("rightDoor"),
-      partReaches("door-right", "x", "min", -SHOWCASE_REFERENCE.overlap / 2),
+      partReaches("rightDoor-pane", "x", "min", -SHOWCASE_REFERENCE.overlap / 2),
     ],
   },
   "storage-showcase-own-sizes": {
@@ -189,7 +181,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "length"),
       spanPromise("y", "height"),
       spanPromise("z", "depth"),
-      spanPromise("z", "shelfDepth", ["shelf-1"]),
+      spanPromise("z", "shelfDepth", ["body-shelf1"]),
       MASS_PROMISE,
     ],
   },
@@ -212,10 +204,10 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => wardrobe(),
     state: { leftDoor: 90, rightDoor: 90 },
     promises: [
-      squareTo("door-left", "leaf"),
-      squareTo("door-right", "leaf"),
+      squareTo("leftDoor-leaf", "leaf"),
+      squareTo("rightDoor-leaf", "leaf"),
       // Half of the 1.2 m width stands out from the front at 0.3 m.
-      partReaches("door-left", "z", "max", 0.9, 1e-6),
+      partReaches("leftDoor-leaf", "z", "max", 0.9, 1e-6),
     ],
   },
   "storage-wardrobe-own-swing": {
@@ -234,7 +226,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState({ leftDoor: "travel", rightDoor: "travel" }),
     promises: [
       spanPromise("y", "height"),
-      spanPromise("y", "pullLength", ["pull-left"]),
+      spanPromise("y", "pullLength", ["leftDoor-pull"]),
       travelPromise("leftDoor"),
       travelPromise("rightDoor"),
       MASS_PROMISE,
@@ -255,7 +247,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
   "storage-locker-open": {
     create: () => locker(),
     state: { door: 90 },
-    promises: [squareTo("door", "leaf"), MASS_PROMISE],
+    promises: [squareTo("door-leaf", "leaf"), MASS_PROMISE],
   },
   "storage-locker-own-sizes": {
     create: () =>
@@ -273,7 +265,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("door"),
     promises: [
       RESTING_PROMISE,
-      spanPromise("x", "width", ["side-left", "side-right"]),
+      spanPromise("x", "width", ["body-left", "body-right"]),
       // The shelf's top is 1.2 m over a bottom 0.1 m high.
       ...placedAt("shelf1", { y: 1.3 }),
       travelPromise("door"),
@@ -307,17 +299,17 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("drawer1", { y: 0.12 }),
       ...placedAt("drawer4", { y: 0.84 }),
       // The front's face stands 0.25 m out, and the drawn one 0.42 m further.
-      partReaches("front-4", "z", "max", 0.25),
-      partReaches("front-5", "z", "max", 0.67),
+      partReaches("drawer4-front", "z", "max", 0.25),
+      partReaches("drawer5-front", "z", "max", 0.67),
       MASS_PROMISE,
     ],
   },
   "storage-filing-cabinet-pulls": {
     create: () =>
-      AutoMovieArchetypeStorage.create({
+      asPartCase("storage", AutoMovieArchetypeStorage.part({
         kind: "filingCabinet",
         ...FURNITURE_INPUTS.storage.filingCabinet,
-      }),
+      })),
     // A bay is 0.3302 m, and the bar's axis is 36 mm before a front at 0.3175 m.
     promises: [
       ...placedAt("pull1", { x: 0, y: 0.1651, z: 0.3535 }),
@@ -371,7 +363,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
   // A cupboard with one door on a base board, which has no name here.
   "storage-own-parts-door-and-plinth": {
     create: () =>
-      AutoMovieArchetypeStorage.create({
+      asPartCase("storage", AutoMovieArchetypeStorage.part({
         form: {
           ...AutoMovieArchetypeStorage.FORMS.bookcase,
           name: "cupboard",
@@ -386,14 +378,14 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
         pullHeight: 0.8,
         swing: 110,
         mass: 28,
-      }),
+      })),
     state: travelEndState("door"),
     promises: [
       RESTING_PROMISE,
       spanPromise("y", "height"),
       // The door ends over the base board, and the lowest shelf lies on it.
-      partReaches("door", "y", "min", 0.08, 1e-6),
-      partReaches("shelf-1", "y", "min", 0.08, 1e-6),
+      partReaches("door-leaf", "y", "min", 0.08, 1e-6),
+      partReaches("body-shelf1", "y", "min", 0.08, 1e-6),
       ...placedAt("doorPull", { y: 0.8 }),
       travelPromise("door"),
       MASS_PROMISE,
@@ -402,7 +394,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
   // Drawers on legs, which have no name here either.
   "storage-own-parts-drawers-on-legs": {
     create: () =>
-      AutoMovieArchetypeStorage.create({
+      asPartCase("storage", AutoMovieArchetypeStorage.part({
         form: {
           ...AutoMovieArchetypeStorage.FORMS.chest,
           name: "lowboy",
@@ -415,7 +407,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
         legWidth: 0.04,
         travel: 0.35,
         mass: 24,
-      }),
+      })),
     state: travelEndState("drawer1"),
     promises: [
       RESTING_PROMISE,

@@ -11,6 +11,8 @@ export function hurriedRows(
   seconds: Float64Array,
   tolerance: number,
 ): Int32Array {
+  if (!rows.some((row) => row.layer === 3 && row.least > 0))
+    return new Int32Array();
   const spoken: Set<string> = new Set();
   for (const { from, to, layer, least, most } of rows)
     if (layer === 1 || least === most)

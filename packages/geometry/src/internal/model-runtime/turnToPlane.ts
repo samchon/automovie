@@ -13,6 +13,7 @@ import {
 } from "../binary64/binary64Operations";
 import { axis } from "../rigid-transforms/transform";
 import { cross, dot, length, normalize, subtract } from "../vectors/vector3";
+import { MissedPlane } from "./MissedPlane";
 
 /** Project Rodrigues' rotation on the plane normal. Only roots, extrema and interval ends can win. */
 export function turnToPlane(
@@ -32,19 +33,31 @@ export function turnToPlane(
     shortest)
   )
     throw new RangeError("Invalid turn axis or limits");
+  const delta = subtract(plane.translation, origin);
+  const b = dot(normal, cross(direction, arm));
+  const start = Math.max(min, Math.min(0, max));
+  if (start === 0) {
+    // The common axial projection cancels before either subtraction.
+    // A remote coordinate tangent to the plane cannot enlarge this bound.
+    const restGap: number = dot(normal, subtract(arm, delta));
+    const scale: number = Math.max(
+      Math.abs(normal.x) * Math.max(Math.abs(arm.x), Math.abs(delta.x)),
+      Math.abs(normal.y) * Math.max(Math.abs(arm.y), Math.abs(delta.y)),
+      Math.abs(normal.z) * Math.max(Math.abs(arm.z), Math.abs(delta.z)),
+      Math.abs(b),
+    );
+    if (Math.abs(restGap) <= 8 * Number.EPSILON * scale) return 0;
+  }
   const axial = dot(normal, direction) * dot(direction, arm);
   const a = dot(normal, arm) - axial;
-  const b = dot(normal, cross(direction, arm));
-  const c = dot(normal, subtract(plane.translation, origin)) - axial;
+  const c = dot(normal, delta) - axial;
   const radius = hypotBinary64(a, b);
   // Projected plane-turn radius or offset can overflow to Infinity.
   if (radius === Infinity || Math.abs(c) === Infinity)
     throw new RangeError("Unrepresentable plane turn");
-  const start = Math.max(min, Math.min(0, max));
-  if (start === 0 && a === c) return 0;
   if (!radius) {
     if (within) return start;
-    throw new RangeError("The point's circle misses the plane");
+    throw new MissedPlane();
   }
   const phase = atan2Binary64(b, a) * (180 / Math.PI);
   let best = Infinity;
@@ -56,7 +69,7 @@ export function turnToPlane(
           best = angle;
     if (best !== Infinity) return best;
   }
-  if (!within) throw new RangeError("The point's circle misses the plane");
+  if (!within) throw new MissedPlane();
   let distance = Infinity;
   for (
     const angle of

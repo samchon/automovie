@@ -36,6 +36,7 @@ export function settleRigValues(
   orderOf: (stated: ReadonlySet<number>) => IFollowerOrder = prepareFollowerOrder(
     rig,
   ),
+  record?: (number: number, index: number) => void,
 ): Float64Array {
   const { coordinates, couplings } = rig;
   const values: Float64Array = Float64Array.from(
@@ -43,8 +44,10 @@ export function settleRigValues(
     ({ rest }) => rest,
   );
   const stated: Set<number> = new Set();
+  let index = 0;
   for (const { coordinate, value } of pose.values) {
     const number: number = numberOf(coordinate);
+    record?.(number, index++);
     if (number < 0) continue;
     values[number] = value;
     stated.add(number);

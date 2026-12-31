@@ -1,0 +1,199 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartDeclaredFrame,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
+import { CANOE_PADDLE_BUILD } from "./CANOE_PADDLE_BUILD";
+import { CANOE_PADDLE_COLORS } from "./CANOE_PADDLE_COLORS";
+import { CANOE_PADDLE_REFERENCE } from "./CANOE_PADDLE_REFERENCE";
+import type { CanoePaddleColored } from "./CanoePaddleColored";
+import type { CanoePaddleDimension } from "./CanoePaddleDimension";
+import type { ICanoePaddlePartInput } from "./ICanoePaddlePartInput";
+import type { IPaddleBladeOutline } from "./IPaddleBladeOutline";
+
+type E = IAutoMovieModelDeclaration.IExpression<string>;
+
+type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+
+type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
+
+const sum = (...terms: readonly E[]): E =>
+  terms.length === 0 ? 0 : terms.length === 1 ? terms[0]! : AutoMovieArchetypeMeasure.sum([terms[0]!, terms[1]!, ...terms.slice(2)]);
+
+const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
+const prod = (...factors: readonly E[]): E =>
+  factors.length === 0 ? 1 : factors.length === 1 ? factors[0]! : AutoMovieArchetypeMeasure.product([factors[0]!, factors[1]!, ...factors.slice(2)]);
+
+const half = (v: E): E => prod(0.5, v);
+
+const neg = (v: E): E => prod(-1, v);
+
+const idFrame = (xyz: readonly [E, E, E] = [0, 0, 0]): Frame => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
+const port = (frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort =>
+  AutoMovieArchetypeLocalFrame.port(frame, accepts);
+
+const anchor = (xyz: readonly [E, E, E]) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
+
+function paddleBladeHalf(
+  material: AutoMovieArchetypeMatter.Kind,
+  color: string,
+  outline: IPaddleBladeOutline,
+  size: Readonly<Record<"root" | "bladeLength" | "bladeWidth" | "bladeThickness" | "bladeRidge" | "shaftDiameter", E>>,
+  way: -1 | 1,
+  side: -1 | 1,
+  drawing?: IAutoMoviePartLeaf["drawing"],
+): IAutoMoviePartLeaf {
+  const stations: readonly (readonly [E, E, E])[] = [
+    [size.root, prod(outline.root, size.shaftDiameter), 0],
+    ...[outline.shoulder, outline.round, { along: 1, ...outline.tip }].map(({ along, half: h, rise }) => [
+      sum(size.root, prod(way, along, size.bladeLength)),
+      prod(h, size.bladeWidth),
+      prod(rise, size.bladeRidge),
+    ] as const),
+  ];
+  return AutoMovieArchetypePart.leaf({
+    element: {
+      ...AutoMovieArchetypeMatter.shared(material),
+      color,
+      weight: { type: "allocated" },
+      shape: {
+        type: "loft",
+        outer: stations.map(([x, reach, rise]) => {
+          const z = prod(side, reach);
+          return [
+            { x, y: rise, z: 0 },
+            { x, y: 0, z },
+            { x, y: neg(size.bladeThickness), z },
+            { x, y: diff(rise, size.bladeThickness), z: 0 },
+          ];
+        }),
+      },
+    },
+    ports: { base: port(idFrame()) },
+    ...(drawing === undefined ? {} : { drawing }),
+  });
+}
+
+/** Declare a single-blade wooden canoe paddle along X with its blade toward `-X` and T-grip at `+X`. */
+export function declareCanoePaddlePart(params: ICanoePaddlePartInput = {}): IAutoMoviePartAssembly {
+  const { build, colors: colorOverrides, drawings, ...stated } = params;
+  const blade = build?.blade ?? CANOE_PADDLE_BUILD.blade;
+  const colors: Readonly<Record<CanoePaddleColored, string>> = { ...CANOE_PADDLE_COLORS, ...colorOverrides };
+  const defaults: Readonly<Record<CanoePaddleDimension, number>> = {
+    length: CANOE_PADDLE_BANDS.length!.value,
+    bladeLength: CANOE_PADDLE_BANDS.bladeLength!.value,
+    bladeWidth: CANOE_PADDLE_BANDS.bladeWidth!.value,
+    mass: CANOE_PADDLE_BANDS.mass!.value,
+    gripSetback: CANOE_PADDLE_REFERENCE.gripSetback!,
+    shaftDiameter: CANOE_PADDLE_REFERENCE.shaftDiameter!,
+    gripLength: CANOE_PADDLE_REFERENCE.gripLength!,
+    topGripLength: CANOE_PADDLE_REFERENCE.topGripLength!,
+    topGripDiameter: CANOE_PADDLE_REFERENCE.topGripDiameter!,
+    bladeThickness: CANOE_PADDLE_REFERENCE.bladeThickness!,
+    bladeRidge: CANOE_PADDLE_REFERENCE.bladeRidge!,
+  };
+  const s = (name: CanoePaddleDimension): E => stated[name] ?? defaults[name];
+
+  const length = s("length");
+  const bladeLength = s("bladeLength");
+  const bladeWidth = s("bladeWidth");
+  const bladeThickness = s("bladeThickness");
+  const bladeRidge = s("bladeRidge");
+  const shaftDiameter = s("shaftDiameter");
+  const gripSetback = s("gripSetback");
+  const gripLength = s("gripLength");
+  const topGripLength = s("topGripLength");
+  const topGripDiameter = s("topGripDiameter");
+  const mass = s("mass");
+
+  const radius = half(shaftDiameter);
+  const knob = half(topGripDiameter);
+  const tip = prod(-0.5, length);
+  const root = sum(tip, bladeLength);
+  const crown = diff(half(length), knob);
+  const along = AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [1, 0, 0]);
+
+  const bladeSizes = { root, bladeLength, bladeWidth, bladeThickness, bladeRidge, shaftDiameter };
+  const shaftLeaf = AutoMovieArchetypePart.leaf({
+    element: {
+      ...AutoMovieArchetypeMatter.shared("birch"),
+      color: colors.shaft,
+      weight: { type: "allocated" },
+      shape: { type: "strut", from: anchor([root, 0, 0]), to: anchor([crown, 0, 0]), radius },
+    },
+    ports: { base: port(idFrame()) },
+    ...(drawings?.["body-shaft"] === undefined ? {} : { drawing: drawings["body-shaft"] }),
+  });
+  const topGripLeaf = AutoMovieArchetypePart.leaf({
+    element: {
+      ...AutoMovieArchetypeMatter.shared("birch"),
+      color: colors.grip,
+      weight: { type: "allocated" },
+      shape: { type: "strut", from: anchor([crown, 0, prod(-0.5, topGripLength)]), to: anchor([crown, 0, half(topGripLength)]), radius: knob },
+    },
+    ports: { base: port(idFrame()) },
+    ...(drawings?.["body-topGrip"] === undefined ? {} : { drawing: drawings["body-topGrip"] }),
+  });
+
+  const bladeFront = paddleBladeHalf("birch", colors.blade, blade, bladeSizes, -1, 1, drawings?.["body-bladeFront"]);
+  const bladeBack = paddleBladeHalf("birch", colors.blade, blade, bladeSizes, -1, -1, drawings?.["body-bladeBack"]);
+
+  const bodySites: Record<string, Site> = {
+    shaft: AutoMovieArchetypeContact.grip({
+      frame: { ...along, xyz: [half(sum(root, crown)), 0, 0] },
+      length: diff(crown, root),
+      radius,
+    }),
+    shaftGrip: AutoMovieArchetypeContact.grip({
+      frame: { ...along, xyz: [sum(root, gripSetback), 0, 0] },
+      length: gripLength,
+      radius,
+    }),
+    grip: AutoMovieArchetypeContact.grip({
+      frame: AutoMovieArchetypeLocalFrame.facing([crown, 0, 0], [1, 0, 0], [0, 0, 1]),
+      length: topGripLength,
+      radius: knob,
+    }),
+    tip: AutoMovieArchetypeContact.pad({
+      frame: AutoMovieArchetypeLocalFrame.facing([tip, 0, 0], [-1, 0, 0]),
+      width: prod(2 * blade.tip.half, bladeWidth),
+      depth: bladeThickness,
+    }),
+  };
+
+  return AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses: {
+      body: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: port(idFrame(), "both") }, bodySites)),
+      shaft: AutoMovieArchetypePart.use(shaftLeaf),
+      topGrip: AutoMovieArchetypePart.use(topGripLeaf),
+      bladeFront: AutoMovieArchetypePart.use(bladeFront),
+      bladeBack: AutoMovieArchetypePart.use(bladeBack),
+    },
+    joins: {
+      shaft: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "base"), AutoMovieArchetypePart.ref("shaft", "base")),
+      topGrip: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "base"), AutoMovieArchetypePart.ref("topGrip", "base")),
+      bladeFront: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "base"), AutoMovieArchetypePart.ref("bladeFront", "base")),
+      bladeBack: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "base"), AutoMovieArchetypePart.ref("bladeBack", "base")),
+    },
+    ports: { base: AutoMovieArchetypePart.ref("body", "base") },
+    sites: {
+      shaft: AutoMovieArchetypePart.ref("body", "shaft"),
+      shaftGrip: AutoMovieArchetypePart.ref("body", "shaftGrip"),
+      grip: AutoMovieArchetypePart.ref("body", "grip"),
+      tip: AutoMovieArchetypePart.ref("body", "tip"),
+    },
+    totalKg: mass,
+  });
+}

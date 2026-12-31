@@ -4,6 +4,9 @@ import type { IAutoMovieDeclaration, IAutoMovieStagingBody } from "@automovie/in
 export interface IMatrixPerformer {
   readonly body: IAutoMovieStagingBody;
 
+  /** Height of the trunk axis above the ground for a legged gait. */
+  readonly height?: number;
+
   /** The declaration that gives its rig. Absent, the body states the rig itself. */
   readonly declaration?: IAutoMovieDeclaration;
 

@@ -4,7 +4,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
+import type { AutoMovieArchetypeHammock } from "../models/props/household/AutoMovieArchetypeHammock";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HAMMOCK_BUILD } from "../hammock/HAMMOCK_BUILD";
 import { HAMMOCK_COLORS } from "../hammock/HAMMOCK_COLORS";
@@ -12,7 +13,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
@@ -78,8 +78,8 @@ export function declareHammockPart(
 
   const pieces: Record<string, IObjectPart.IPiece> = {};
   for (const [side, sign] of ENDS) {
-    const postX: Measure = times(0.5 * sign, span);
-    const barX: Measure = times(0.5 * sign, bedLength);
+    const postX: Measure = times(scaled<never>(0.5, sign), span);
+    const barX: Measure = times(scaled<never>(0.5, sign), bedLength);
     pieces[`${side}Post`] = rodPiece(post, anchorHeight, {
       matter: "wood",
       color: colors.post,
@@ -104,7 +104,6 @@ export function declareHammockPart(
   pieces["cloth"] = {
     shape: clothShape(sag),
     matter: "fabric",
-    volume: product<string>(bedLength, bedWidth, bedThickness),
     color: colors.cloth,
     on: "hanger",
     sites: {

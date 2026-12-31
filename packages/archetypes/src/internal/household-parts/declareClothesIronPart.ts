@@ -1,6 +1,6 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
+import type { AutoMovieArchetypeIroningSet } from "../models/props/household/AutoMovieArchetypeIroningSet";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -13,7 +13,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 
@@ -69,20 +68,19 @@ export function declareClothesIronPart(
   const palmFront: Measure = difference<string>(buttonAt, button);
 
   /** The edge of the sole from its left heel round the nose, in shares of half its width and its length. */
-  const edge: readonly AutoMovieArchetypeIroningSet.IIronPoint[] = [
+  const edge = [
     ...form.plan,
     { across: 0, along: 1 },
-    ...form.plan.map(({ across, along }) => ({ across: -across, along })).reverse(),
+    ...form.plan.map(({ across, along }) => ({ across: scaled<never>(-1, across), along })).reverse(),
   ];
-  const across = (share: number): Measure => scaled<string>(0.5 * share, width);
+  const across = (share: IAutoMovieModelDeclaration.IExpression<never>): Measure => scaled<string>(scaled<never>(0.5, share), width);
   // The sole lies on its back, so the front is at the lower end of its own plane.
   const back = (share: number): Measure => difference<string>(half, scaled<string>(share, length));
-  const plane: number = areaOf(edge);
   const level = (y: Measure, { wide, long }: AutoMovieArchetypeIroningSet.IIronLevel) =>
     edge.map((point) => ({
-      x: across(point.across * wide),
+      x: across(scaled<never>(point.across, wide)),
       y,
-      z: scaled<string>(point.along * long - form.back, length),
+      z: scaled<string>(difference<never>(scaled<never>(point.along, long), form.back), length),
     }));
   const plastic = { matter: "plastic", color: colors.shell } as const;
 
@@ -100,7 +98,6 @@ export function declareClothesIronPart(
           outer: edge.map((point) => ({ x: across(point.across), y: back(point.along) })),
           depth: sole,
         },
-        volume: product<string>(plane, width, length, sole),
       },
       body: {
         ...plastic,
@@ -113,8 +110,6 @@ export function declareClothesIronPart(
             level(shoulder, form.top),
           ],
         },
-        // The section in its middle height stands for it in the share of the mass.
-        volume: product<string>(plane * form.waist.wide * form.waist.long, width, length, body),
       },
       heelPlate: {
         ...plastic,
@@ -133,11 +128,6 @@ export function declareClothesIronPart(
           ],
           depth: heelDepth,
         },
-        volume: product<string>(
-          heelWidth,
-          heelDepth,
-          difference<string>(heelHeight, scaled<string>(1 - Math.PI / 4, heelCrown)),
-        ),
       },
       handle: {
         matter: "plastic",
@@ -154,7 +144,6 @@ export function declareClothesIronPart(
             { x: 0, y: shoulder, z: foot },
           ],
         },
-        volume: product<string>(Math.PI, radius, radius, sum<string>(sum<string>(half, foot), rise)),
       },
       button: rodPiece(button, buttonHeight, {
         matter: "plastic",
@@ -183,8 +172,8 @@ export function declareClothesIronPart(
             on: "dial",
             at: [
               0,
-              sum<string>(shoulder, scaled<string>(form.dial + 0.5 * form.mark.high, dial)),
-              sum<string>(dialAt, scaled<string>(0.5 * form.mark.long, dial)),
+              sum<string>(shoulder, scaled<string>(sum<never>(form.dial, scaled<never>(0.5, form.mark.high)), dial)),
+              sum<string>(dialAt, scaled<string>(scaled<never>(0.5, form.mark.long), dial)),
             ],
           },
         ),
@@ -234,15 +223,4 @@ export function declareClothesIronPart(
       },
     },
   });
-}
-
-/** Area inside the sole's edge, of its width times its length. */
-function areaOf(edge: readonly AutoMovieArchetypeIroningSet.IIronPoint[]): number {
-  let twice: number = 0;
-  edge.forEach(({ across, along }, index) => {
-    const next: AutoMovieArchetypeIroningSet.IIronPoint = edge[(index + 1) % edge.length]!;
-    twice += across * next.along - next.across * along;
-  });
-  // Half of it is the area, and `across` counts half widths.
-  return Math.abs(twice) / 4;
 }

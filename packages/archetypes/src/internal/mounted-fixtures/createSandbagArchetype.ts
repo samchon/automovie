@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import type { AutoMovieArchetypeSandbag } from "../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { optionalLimit } from "../authored-measures/optionalLimit";
@@ -21,7 +22,7 @@ export function createSandbagArchetype(
     family: "obstacle",
     units: fixtureDrawObstacle,
     seed,
-    fixed: params,
+    fixed: pickSizes<Dimension, number>(params, Object.keys(fixtureDrawObstacle) as Dimension[]),
     bands: OBSTACLE_BANDS.sandbag,
     limits: {
       height: authoredLimit("m", "The bag has a height."),

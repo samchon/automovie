@@ -1,4 +1,4 @@
-import type { IAutoMovieModelProducts } from "@automovie/interface";
+import type { IAutoMovieModelBend, IAutoMovieModelProducts } from "@automovie/interface";
 
 import { compose } from "../rigid-transforms/transform/compose";
 import type { IBentPart } from "./IBentPart";
@@ -9,12 +9,25 @@ import type { IModelPlacement } from "./IModelPlacement";
 import { bendIndex } from "./bendIndex";
 import { placementExtent } from "./placementExtent";
 
-/** Hang the links of each bent part on their hinges, with the parts that stand on them. */
+/** Hang the links and their attachments. Return the bends that need a stop measured. */
 export function makeBends(
   { input, layout, issues, owners, add }: IJointMaking,
   pieces: readonly IModelPiece[],
-): void {
-  for (const bend of input.bends ?? []) {
+): readonly IAutoMovieModelBend[] {
+  const bends = input.bends;
+  if (!bends?.length) return [];
+  const stopped: IAutoMovieModelBend[] = [];
+  const piecesByElement: Map<string, IModelPiece[]> = new Map();
+  for (const piece of pieces) {
+    const id: string = piece.element.id;
+    let list: IModelPiece[] | undefined = piecesByElement.get(id);
+    if (!list) {
+      list = [];
+      piecesByElement.set(id, list);
+    }
+    list.push(piece);
+  }
+  for (const bend of bends) {
     const { part } = bend;
     const path: IMadeJoint["path"] = layout.path(bend);
     const placed: IModelPlacement = layout.placed.get(part)!;
@@ -31,9 +44,8 @@ export function makeBends(
       ...(by && { follows: { by, rows: hinge.rows } }),
       path,
     })), path)) continue;
-    const own: readonly IModelPiece[] = pieces.filter(
-      ({ element }) => element.id === part,
-    );
+    if (bend.stop) stopped.push(bend);
+    const own: readonly IModelPiece[] = piecesByElement.get(part) ?? [];
     for (const [i, owner] of moved.entries())
       if (owner !== null) owners.set(own[i]!.part.id, owner);
     for (const [i, name] of (bend.carries ?? []).entries()) {
@@ -59,4 +71,5 @@ export function makeBends(
       if (owner !== null) owners.set(name, owner);
     }
   }
+  return stopped;
 }

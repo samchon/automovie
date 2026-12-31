@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import type { AutoMovieArchetypeCrab } from "../models/animals/aquatic/AutoMovieArchetypeCrab";
 
 /** Authored colors of the crab, which its author may replace. */
 export const CRAB_COLORS: Readonly<

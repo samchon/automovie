@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeChessBoard, AutoMovieArchetypeChessPiece, AutoMovieArchetypeDie, AutoMovieArchetypePlayingCard, AutoMovieArchetypeTabletopSocialProps as Tabletop } from "@automovie/archetypes";
+import { AutoMovieArchetypeChessBoard, AutoMovieArchetypeChessPiece, AutoMovieArchetypeDie, AutoMovieArchetypePlayingCard, AutoMovieArchetypeTabletopSocialProps } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingPath, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -27,7 +27,7 @@ import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
@@ -63,7 +63,7 @@ function looks(toward: IAutoMovieFrameReference, lasts: IAutoMovieInstantReferen
 
 /** The pawn on e2 takes the one on d3 close past the one on e3, and the same hand stops the clock. */
 function captured(): IStagedCase {
-  const [lift, reference] = [0.08, Tabletop.REFERENCE.chessClock] as const;
+  const [lift, reference] = [0.08, AutoMovieArchetypeTabletopSocialProps.REFERENCE.chessClock] as const;
   const square = (name: "d3" | "e2" | "e3") => onPart("board", name);
   const pawn = (id: string, side: "white" | "black") => inHand.loose(partModel(id, AutoMovieArchetypeChessPiece.part({ kind: "pawn", side, kg: 0.025 })));
   /** Straight up off its place, over the other one and straight down on it. */
@@ -78,7 +78,7 @@ function captured(): IStagedCase {
     things: () => [
       placeModel({ declaration: partModel("board", AutoMovieArchetypeChessBoard.part({ square: 0.055, border: 0.02, thickness: 0.015, kg: 1.2 })), at: { x: 0, y: TOP, z: 0.645 }, fixed: true }),
       // Its left button is next to the player.
-      placeModel({ declaration: partModel("clock", Tabletop.part({ kind: "chessClock" })), at: { x: -0.33, y: TOP, z: 0.66 }, facing: 90, fixed: true }), pawn("white", "white"), pawn("black", "black"), pawn("between", "white"),
+      placeModel({ declaration: partModel("clock", AutoMovieArchetypeTabletopSocialProps.part({ kind: "chessClock" })), at: { x: -0.33, y: TOP, z: 0.66 }, facing: 90, fixed: true }), pawn("white", "white"), pawn("black", "black"), pawn("between", "white"),
     ],
     does: () => [
       waits("between", square("e3"), null), waits("black", square("d3"), at("takes black/begin")), waits("white", square("e2"), at("takes white/begin")),
@@ -87,7 +87,7 @@ function captured(): IStagedCase {
       propAct.drives({ id: "stops", from: at("puts white/leaves"), join: propAct.worked({ a: onPart("a", "rightIndexPad"), b: facing(onPart("clock", "leftButton")), hold: propAct.nearly(50) }), joint: ["clock", "leftButton"], arrives: 0.5, values: [[reference.buttonTravel, 0.12]], lasts: 0.1 }),
       jointKept("clock", "leftButton", 0, { until: at("stops/contact") }), jointKept("clock", "leftButton", reference.buttonTravel, { from: at("stops/end") }), jointKept("clock", "rightButton", 0), propAct.home(at("stops/end"), "right", 0.6), looks(square("d3"), at("stops/begin")),
       // The foot of the carried piece passes over the head of the one beside its way.
-      seen.past(onPart("white"), onPart("between", "grip"), AXES.up, "takes white/end", { least: 0.03 }), seen.apart(onPart("white"), square("d3"), "stops/end", { most: 0.001 }),
+      bodySeen.past(onPart("white"), onPart("between", "grip"), AXES.up, "takes white/end", { least: 0.03 }), bodySeen.apart(onPart("white"), square("d3"), "stops/end", { most: 0.001 }),
     ],
   });
 }
@@ -153,15 +153,15 @@ function rolled(): IStagedCase {
       AutoMovieMotionStrike.send({ id: "other rolls", location: here(), from: at("rolls/release"), thing: onPart("other"), leaves: { type: "speed", in: { type: "world" }, velocity: { linear: speeds.other }, speedTolerance: 0.2 } }),
       // The other one lay two centimetres farther along the fingers.
       tumbles("die", release, speeds.die, seconds), tumbles("other", { ...release, z: release.z + 0.02 }, speeds.other, seconds), looks(worldAt({ x: -0.1, y: TOP, z: 0.6 })),
-      { ...after("rolled", at("rolls/release"), 0.7), location: here() }, { ...after("rattled", at("raises/end"), cycle / 2), location: here() }, seen.moved(onPart("die"), "raises/end", "rattled", { least: 0.02 }, AXES.down),
-      ...["die", "other"].flatMap((id) => [seen.moved(onPart(id), "rolls/release", "rolled", { least: 0.08 }, AXES.down), seen.moved(onPart(id), "rolls/release", "rolled", { least: 0.1 }, AXES.ahead), seen.apart(onPart(id), palm, "rolls/end", { least: limbs.metre(0.1) })]),
-      seen.apart(onPart("die"), onPart("other"), "rolled", { least: 0.03 }),
+      { ...after("rolled", at("rolls/release"), 0.7), location: here() }, { ...after("rattled", at("raises/end"), cycle / 2), location: here() }, bodySeen.moved(onPart("die"), "raises/end", "rattled", { least: 0.02 }, AXES.down),
+      ...["die", "other"].flatMap((id) => [bodySeen.moved(onPart(id), "rolls/release", "rolled", { least: 0.08 }, AXES.down), bodySeen.moved(onPart(id), "rolls/release", "rolled", { least: 0.1 }, AXES.ahead), bodySeen.apart(onPart(id), palm, "rolls/end", { least: limbs.metre(0.1) })]),
+      bodySeen.apart(onPart("die"), onPart("other"), "rolled", { least: 0.03 }),
     ],
   });
 }
 
-const DECK = Tabletop.REFERENCE.cardDeck;
-const deck = (): IPlacedModel => inHand.loose(partModel("deck", Tabletop.part({ kind: "cardDeck" })));
+const DECK = AutoMovieArchetypeTabletopSocialProps.REFERENCE.cardDeck;
+const deck = (): IPlacedModel => inHand.loose(partModel("deck", AutoMovieArchetypeTabletopSocialProps.part({ kind: "cardDeck" })));
 
 /** The upper half goes to the right, both thumbs let the near inner corners down, and the halves close, two times. */
 function riffled(): IStagedCase {
@@ -181,8 +181,8 @@ function riffled(): IStagedCase {
       ...propAct.steadies("steadies", "left", BEGIN, propAct.worked(over("left")), 0.8, "cuts/end"), propAct.home(at("cuts/end")),
       ...SIDES.map((side) => propAct.leads(`${side} thumb`, at("cuts/contact"), onPart("a", `${side}ThumbPad`), [[corner(side, 0.01), opens], [corner(side, 0), riffles], [corner(side, 0.01), closes + opens], [corner(side, 0), riffles]], propAct.ANYHOW)),
       looks(onPart("deck", "leftHalf")),
-      seen.moved(onPart("deck", "rightHalf"), "cuts/contact", "cuts/value2", { most: 0.001 }),
-      seen.moved(onPart("deck", "leftHalf"), "cuts/contact", "cuts/end", { most: 0.001 }),
+      bodySeen.moved(onPart("deck", "rightHalf"), "cuts/contact", "cuts/value2", { most: 0.001 }),
+      bodySeen.moved(onPart("deck", "leftHalf"), "cuts/contact", "cuts/end", { most: 0.001 }),
     ],
   });
 }
@@ -220,7 +220,7 @@ function squared(): IStagedCase {
       jointKept("deck", "fanPivot", 0), jointKept("deck", "cut", 0),
       propAct.takes({ id: "takes", from: BEGIN, thing: "deck", grip: beside("right"), lies: workBench.spot(0, 0.45), arrives: 0.7, clear: 0.02, holds: at("puts/leaves") }), ...propAct.steadies("steadies", "left", BEGIN, propAct.worked(beside("left")), 0.7, "puts/leaves"),
       propAct.leads("taps", at("takes/lifts"), onPart("deck"), [[above, 0.5], [edge, 0.15], [above, 0.15], [edge, 0.15], [above, 0.2]], propAct.within(2)), propAct.puts({ id: "puts", from: at("taps/end"), thing: "deck", on: workBench.spot(0, 0.45), arrives: 0.5, clear: 0.02 }), looks(onPart("deck")),
-      ...SIDES.map((side) => seen.apart(onPart("deck"), `${side}Palm`, "puts/end", { least: limbs.metre(0.1) })),
+      ...SIDES.map((side) => bodySeen.apart(onPart("deck"), `${side}Palm`, "puts/end", { least: limbs.metre(0.1) })),
     ],
   });
 }
@@ -234,7 +234,7 @@ function played(): IStagedCase {
   return companyCase("game-play-from-fan", {
     seconds: 7.6, tables: [workBench()],
     things: () => [
-      inHand.loose(partModel("cards", Tabletop.part({ kind: "cardHand" }))), inHand.loose(partModel("card", AutoMovieArchetypePlayingCard.part({ thickness: 0.0003, kg: 0.0018 }))),
+      inHand.loose(partModel("cards", AutoMovieArchetypeTabletopSocialProps.part({ kind: "cardHand" }))), inHand.loose(partModel("card", AutoMovieArchetypePlayingCard.part({ thickness: 0.0003, kg: 0.0018 }))),
     ],
     does: () => [
       inHand.pinched("cards", { side: "left", site: "pinch", out: AXES.ahead, fingers: AXES.down }),
@@ -249,9 +249,9 @@ function played(): IStagedCase {
         carry: propAct.comes(onPart("card"), outAt({ x: -0.1, y: 1.35, z: 0.35 }, { x: 0, y: 0.3, z: 1 }, AXES.up), 0.5, propAct.within(15)),
       }),
       propAct.puts({ id: "puts card", from: at("takes card/end"), thing: "card", on: laid, hold: propAct.nearly(1), arrives: 0.8 }), looks(slot, at("takes card/lifts")),
-      seen.moved(slot, "fans/contact", "fans/end", { least: 0.025 }), seen.moved(onPart("card"), "takes card/lifts", "takes card/end", { least: 0.05 }, AXES.up), seen.moved(onPart("cards", "pinch"), "takes card/lifts", "takes card/end", { most: 0.005 }),
+      bodySeen.moved(slot, "fans/contact", "fans/end", { least: 0.025 }), bodySeen.moved(onPart("card"), "takes card/lifts", "takes card/end", { least: 0.05 }, AXES.up), bodySeen.moved(onPart("cards", "pinch"), "takes card/lifts", "takes card/end", { most: 0.005 }),
       // The printed side looks to the player.
-      seen.past(onPart("card", "top"), onPart("card"), AXES.ahead, "fans/end", { least: 0.0002 }), seen.apart(onPart("card"), laid, "puts card/end", { most: 0.003 }), seen.apart(onPart("card"), "rightPalm", "puts card/end", { least: limbs.metre(0.1) }),
+      bodySeen.past(onPart("card", "top"), onPart("card"), AXES.ahead, "fans/end", { least: 0.0002 }), bodySeen.apart(onPart("card"), laid, "puts card/end", { most: 0.003 }), bodySeen.apart(onPart("card"), "rightPalm", "puts card/end", { least: limbs.metre(0.1) }),
     ],
   });
 }

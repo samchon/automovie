@@ -1,11 +1,11 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import {
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
   integerMotionKeyCoefficients,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
@@ -30,9 +30,9 @@ export function enclosesTraveller(
   const { seeds } = other;
   for (let i: number = 0; i < seeds.length; i += 3) {
     const offset = rotateFractions(rotation,
-      [fraction(seeds[i]!), fraction(seeds[i + 1]!), fraction(seeds[i + 2]!)], false);
+      [toMotionKeyFraction(seeds[i]!), toMotionKeyFraction(seeds[i + 1]!), toMotionKeyFraction(seeds[i + 2]!)], false);
     const point = rotateFractions(frame,
-      offset.map((x, k) => add(x, subtract(at[k]!, origin[k]!))), true);
+      offset.map((x, k) => addMotionKeyFractions(x, subtractMotionKeyFractions(at[k]!, origin[k]!))), true);
     if (inside(0, point)) return true;
   }
   return false;
@@ -40,9 +40,9 @@ export function enclosesTraveller(
   function inside(node: number, point: readonly IMotionKeyFraction[]): boolean {
     const start: number = 8 * node;
     for (const axis of [0, 2] as const)
-      if (compare(point[axis]!, fraction(nodes[start + axis]!)) < 0 ||
-          compare(point[axis]!, fraction(nodes[start + 3 + axis]!)) > 0) return false;
-    if (compare(point[1]!, fraction(nodes[start + 4]!)) >= 0) return false;
+      if (compareMotionKeyFractions(point[axis]!, toMotionKeyFraction(nodes[start + axis]!)) < 0 ||
+          compareMotionKeyFractions(point[axis]!, toMotionKeyFraction(nodes[start + 3 + axis]!)) > 0) return false;
+    if (compareMotionKeyFractions(point[1]!, toMotionKeyFraction(nodes[start + 4]!)) >= 0) return false;
     const begin: number = nodes[start + 6]!;
     const count: number = nodes[start + 7]!;
     if (count === 0) return inside(node + 1, point) !== inside(begin, point);
@@ -50,7 +50,7 @@ export function enclosesTraveller(
     for (let face: number = begin; face < begin + count; ++face) {
       const coordinates: IMotionKeyFraction[] = [];
       for (let k: number = 0; k < 9; ++k)
-        coordinates.push(subtract(fraction(corners[face * 9 + k]!), point[k % 3]!));
+        coordinates.push(subtractMotionKeyFractions(toMotionKeyFraction(corners[face * 9 + k]!), point[k % 3]!));
       if (crosses(integerMotionKeyCoefficients(coordinates))) odd = !odd;
     }
     return odd;

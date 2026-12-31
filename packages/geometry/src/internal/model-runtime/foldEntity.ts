@@ -7,6 +7,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -23,6 +24,8 @@ import { suppliedJoint } from "./suppliedJoint";
  * What names no link that the root reaches is told and left out.
  *
  * @param tell Hears of it, with its place in the entity.
+ * @param chained Whether the reader takes the axes of a joint one by one from its motion, so
+ *   that no list of axes is beyond it.
  */
 export function foldEntity(
   entity: IAutoMovieSuppliedEntity,
@@ -31,6 +34,7 @@ export function foldEntity(
     reason: string,
     value: string,
   ) => void,
+  chained: boolean = false,
 ): IFoldedEntity {
   const { id, root } = entity;
   const frames: Map<string, IAutoMovieTransform> = new Map([
@@ -40,27 +44,42 @@ export function foldEntity(
     [root.id, { link: root.id, within: null }],
   ]);
   const bodyPartsByLink: Map<string, string[]> = new Map();
-  for (const body of entity.bodies) {
-    const link: string = body.link;
-    let list: string[] | undefined = bodyPartsByLink.get(link);
-    if (!list) bodyPartsByLink.set(link, list = []);
-    for (const part of body.parts) list.push(part);
-  }
   const joints: IAutoMovieModelProducts.IJoint[] = [];
-  let waiting: readonly (readonly [number, IAutoMovieSuppliedEntity.IJoint])[] = [
-    ...entity.joints.entries(),
-  ];
-  while (waiting.length > 0) {
-    const left: (readonly [number, IAutoMovieSuppliedEntity.IJoint])[] = [];
-    for (const row of waiting)
-      if (frames.has(row[1].parent)) hang(...row);
-      else left.push(row);
-    if (left.length === waiting.length) {
-      for (const [index, { child, parent }] of left)
-        tell(["joints", index, "parent"], `Link ${child} hangs from ${parent}, which the root does not reach`, parent);
-      break;
+  const waiting = new Map<string, number[]>();
+  for (const [index, joint] of entity.joints.entries()) {
+    const parent = joint.parent;
+    if (frames.has(parent)) hang(index, joint);
+    else {
+      const group = waiting.get(parent);
+      if (group) group.push(index);
+      else waiting.set(parent, [index]);
     }
-    waiting = left;
+  }
+  if (waiting.size) {
+    // Reproduce the original declaration sweeps. A child after its
+    // parent can run in the same sweep, an earlier child in the next.
+    // Only newly reachable rows enter the queue, once per row.
+    const ready = createIndexMinHeap();
+    for (const parent of waiting.keys())
+      if (frames.has(parent)) release(parent, 1, -1);
+    while (ready.size()) {
+      const sweep = ready.key();
+      const index = ready.pop();
+      const joint = entity.joints[index]!;
+      hang(index, joint);
+      release(joint.child, sweep, index);
+    }
+    if (waiting.size)
+      for (const [index, { child, parent }] of entity.joints.entries())
+        if (waiting.has(parent))
+          tell(["joints", index, "parent"], `Link ${child} hangs from ${parent}, which the root does not reach`, parent);
+
+    function release(parent: string, sweep: number, at: number): void {
+      const group = waiting.get(parent);
+      if (!group) return;
+      waiting.delete(parent);
+      for (const index of group) ready.push(index > at ? sweep : sweep + 1, index);
+    }
   }
 
   const bodies: IAutoMovieLinkBody[] = [];
@@ -69,7 +88,11 @@ export function foldEntity(
       ["bodies", index],
       body.link,
     );
-    if (carrier) bodies.push(carried(body, carrier));
+    if (carrier) {
+      bodies.push(carried(body, carrier));
+      const parts = bodyPartsByLink.get(carrier.link);
+      if (parts) for (const part of body.parts) parts.push(part);
+    }
   }
   const sites: IAutoMovieEntity["sites"] = [];
   for (const [index, site] of entity.sites.entries()) {
@@ -113,6 +136,7 @@ export function foldEntity(
     ends,
     frames,
     carrier: (link) => carriers.get(link)?.link,
+    within: (link) => carriers.get(link)?.within ?? null,
   };
 
   function hang(
@@ -133,13 +157,17 @@ export function foldEntity(
       return;
     }
     carriers.set(child, { link: child, within: null });
+    const parts: string[] = [];
+    bodyPartsByLink.set(child, parts);
     // The rest of a joint that hangs from the root is stated in the model.
     joints.push({
       id: child,
       ...(link === root.id ? { parent: null, rest: placed } : { parent: link, rest }),
-      ...suppliedJoint(motion, (reason) => tell(["joints", index, "motion"], reason, child)),
+      ...suppliedJoint(motion, (reason) => {
+        if (chained === false) tell(["joints", index, "motion"], reason, child);
+      }),
       motion,
-      parts: bodyPartsByLink.get(child) ?? [],
+      parts,
     });
   }
 

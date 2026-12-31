@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import type { AutoMovieArchetypeBox } from "../models/props/container/AutoMovieArchetypeBox";
 
 /** The build of a carton. The sizes are estimates that an author can state over. */
 export const BOX_BUILD: AutoMovieArchetypeBox.IBuild = {

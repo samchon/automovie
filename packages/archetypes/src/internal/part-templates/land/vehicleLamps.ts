@@ -42,7 +42,7 @@ export function vehicleLamps(
   readonly finish: Readonly<
     Record<
       "head" | "tail" | "indicator",
-      Pick<IPartSolid, "color" | "roughness" | "emissive" | "weight">
+      Pick<IPartSolid, "baseColor" | "roughness" | "emissive" | "weight">
     >
   >;
   readonly channels: NonNullable<IAutoMovieModelRig["channels"]>;
@@ -55,9 +55,9 @@ export function vehicleLamps(
   const finishOf = (
     unlit: IVehicleLenses.Rgb,
     lit: IVehicleLenses.Rgb,
-  ): Pick<IPartSolid, "color" | "roughness" | "emissive" | "weight"> => ({
+  ): Pick<IPartSolid, "baseColor" | "roughness" | "emissive" | "weight"> => ({
     ...BY_VOLUME,
-    color: rgbHex(unlit),
+    baseColor: { ...unlit, a: null, hex: null },
     roughness: lenses.roughness,
     emissive: { ...lit, a: null, hex: null },
   });
@@ -158,12 +158,4 @@ export function vehicleLamps(
     lights,
     outputs,
   };
-}
-
-function rgbHex({ r, g, b }: IVehicleLenses.Rgb): string {
-  const byte = (v: number): string =>
-    Math.round(Math.min(1, Math.max(0, v)) * 255)
-      .toString(16)
-      .padStart(2, "0");
-  return `#${byte(r)}${byte(g)}${byte(b)}`;
 }

@@ -18,7 +18,7 @@ export function streamOf<D extends string>(from: {
   readonly id: string;
   readonly color: string;
   readonly at: Node<IAutoMovieModelConnection, D>["parent"];
-  readonly flow: number;
+  readonly flow: IAutoMovieModelDeclaration.IBind<number, D>;
   readonly speed: number;
   readonly falls: number;
 }): {

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 
 /** Each read push sled's length, width and height, metres, and its mass, kilograms. */
 export const SLED_MODELS = {

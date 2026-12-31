@@ -10,18 +10,24 @@ import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { ICurveKnot } from "./ICurveKnot";
+import type { ICurveStretch } from "./ICurveStretch";
 import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IPacedWay } from "./IPacedWay";
 import type { IPlaceState } from "./IPlaceState";
+import { SHORTER } from "./SHORTER";
 import { addCurves } from "./addCurves";
 import { carryKnot } from "./carryKnot";
+import { carryVariation } from "./carryVariation";
 import { chainCurves } from "./chainCurves";
+import { curveStretch } from "./curveStretch";
+import { curveVariation } from "./curveVariation";
 import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
 import { joinUses } from "./joinUses";
 import { knotCurve } from "./knotCurve";
 import { lengthOf } from "./lengthOf";
+import { openFit } from "./openFit";
 import { pacedWay } from "./pacedWay";
 import { partUses } from "./partUses";
 import { placeSeenFrom } from "./placeSeenFrom";
@@ -172,6 +178,7 @@ export function layTrack(
       played,
       start,
       until,
+      findings,
     );
     if (typeof carried === "string") {
       findings.push(lostFrame(track, use, start, carried));
@@ -181,7 +188,7 @@ export function layTrack(
     if (jumps && parts.length === 0 && state !== null && start > state.second)
       parts.push(knotCurve(kind, [{ ...state, rate: state.rate.map(zero) }, { second: start, value: state.value, rate: state.rate.map(zero) }]));
     parts.push(carried);
-    state = readKnot(carried, until, "left");
+    state = readKnot(carried, until, carried.terminal ? "right" : "left");
     // Behind its last key a base has come to rest or is about to. Before it, it is cut. A
     // frame lets go of what was stated in it.
     going =
@@ -202,11 +209,12 @@ function zero(): number {
 
 /** Write what a base does between two seconds in the axes of its track, or say why it cannot be. */
 function carryUse(
-  { kind, tolerance, time }: IBaseTrack,
+  { kind, name, tolerance, time, instants = [] }: IBaseTrack,
   use: IBaseUse,
   played: IAutoMovieStagedCurve,
   start: number,
   until: number,
+  findings: StagedFinding[],
 ): IAutoMovieStagedCurve | string {
   const { in: frame }: IBaseUse = use;
   if (frame === null) return coverTime(played, { start, end: until });
@@ -222,9 +230,21 @@ function carryUse(
   return fitCurve(
     kind,
     read,
-    cutSeconds([played], { start, end: until }, frame.knots),
+    cutSeconds([played], { start, end: until }, [...frame.knots, ...instants]),
     tolerance,
     time,
+    false,
+    {
+      rates: (from: number, to: number): Float64Array | null => {
+        const own: ICurveStretch | null = curveStretch(played, { start: from, end: to });
+        return own === null
+          ? SHORTER
+          : carryVariation(kind, frame.rates(from, to), curveVariation(own));
+      },
+      open: (from: number, to: number): void => {
+        findings.push(openFit(name, tolerance, from, to));
+      },
+    },
   );
 }
 

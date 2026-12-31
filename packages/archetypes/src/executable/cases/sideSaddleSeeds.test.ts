@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../templates/animals/AutoMovieArchetypeHorse";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 
 const side = EQUID_INPUTS.equipment.sidesaddle;

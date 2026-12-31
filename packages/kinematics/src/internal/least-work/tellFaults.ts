@@ -7,7 +7,7 @@ import type { IRequirement } from "./IRequirement";
 
 /** Tell over a time where a requirement is missed and what could not be tested. */
 export function tellFaults(
-  { of, statement, bodies, reads }: Pick<IRequirement, "of" | "statement" | "bodies" | "reads">,
+  { of, statement, bodies, reads, writes }: Pick<IRequirement, "of" | "statement" | "bodies" | "reads" | "writes">,
   window: IAutoMovieMotionInterval,
   { faults, missing, parts }: IFaults,
 ): IFindings {
@@ -20,6 +20,7 @@ export function tellFaults(
         ...fault,
         worst: fault.worst,
         reads,
+        ...(writes === undefined ? {} : { writes }),
       }],
     ),
     untested: [

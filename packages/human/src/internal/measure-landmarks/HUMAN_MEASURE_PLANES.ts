@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
@@ -6,6 +6,7 @@ import type {
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { readHumanJoint } from "../profile-loft/readHumanJoint";
+import { HUMAN_KNUCKLE_PLACE } from "./HUMAN_KNUCKLE_PLACE";
 import type { IHumanMeasurePlane } from "./IHumanMeasurePlane";
 import type { IHumanMeasureStance } from "./IHumanMeasureStance";
 
@@ -17,8 +18,6 @@ const FOREARM: Bone = ["LowerArm", "Hand"];
 const THIGH: Bone = ["UpperLeg", "LowerLeg"];
 const SHANK: Bone = ["LowerLeg", "Foot"];
 const UP: AutoMovieVector3Tuple = [0, 1, 0];
-/** Share of the third long bone of the palm at which its head begins. */
-const KNUCKLES: number = 0.874;
 
 const jointOf = (
   { joints, side = "left" }: IHumanMeasureStance,
@@ -32,9 +31,9 @@ function across(
   down: (long: number) => number,
 ): IHumanMeasurePlane {
   const start: AutoMovieVector3Tuple = jointOf(stance, from);
-  const bone: AutoMovieVector3Tuple = V.sub(jointOf(stance, to), start);
-  const normal: AutoMovieVector3Tuple = V.unit(bone)!;
-  return { point: V.add(start, V.scale(normal, down(V.norm(bone)))), normal };
+  const bone: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(jointOf(stance, to), start);
+  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(bone)!;
+  return { point: AutoMovieGeometrySolidVector.add(start, AutoMovieGeometrySolidVector.scale(normal, down(AutoMovieGeometrySolidVector.norm(bone)))), normal };
 }
 
 /** Level through a leg at a height over the floor. */
@@ -51,7 +50,7 @@ function level(
     : [knee!, ankle!];
   const share: number = (up - from[1]) / (to[1] - from[1]);
   return {
-    point: V.combine([
+    point: AutoMovieGeometrySolidVector.combine([
       [1 - share, from],
       [share, to],
     ]),
@@ -83,7 +82,7 @@ export const HUMAN_MEASURE_PLANES = {
     const [upper, lower]: readonly IHumanMeasurePlane[] = [HUMERUS, FOREARM].map((
       bone,
     ) => across(stance, bone, () => 0));
-    return { point: lower!.point, normal: V.unit(V.add(upper!.normal, lower!.normal))! };
+    return { point: lower!.point, normal: AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.add(upper!.normal, lower!.normal))! };
   },
   /** Over the tip of the radius. */
   wristCircumference: (stance: IHumanMeasureStance): IHumanMeasurePlane => across(stance, FOREARM, (
@@ -94,9 +93,9 @@ export const HUMAN_MEASURE_PLANES = {
     const [wrist, first, middle, last]: readonly AutoMovieVector3Tuple[] = ["Hand", "IndexProximal", "MiddleProximal", "LittleProximal"].map((
       name,
     ) => jointOf(stance, name));
-    const line: AutoMovieVector3Tuple = V.sub(first!, last!);
-    const bone: AutoMovieVector3Tuple = V.sub(middle!, wrist!);
-    return { point: V.add(wrist!, V.scale(bone, KNUCKLES)), normal: V.unit(V.cross(V.cross(line, bone), line))! };
+    const line: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(first!, last!);
+    const bone: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(middle!, wrist!);
+    return { point: AutoMovieGeometrySolidVector.add(wrist!, AutoMovieGeometrySolidVector.scale(bone, HUMAN_KNUCKLE_PLACE)), normal: AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.cross(line, bone), line))! };
   },
   /** Upright through the heads of the first and the fifth long bone of the foot (ANSUR II #7). */
   ballOfFootCircumference: (
@@ -105,8 +104,8 @@ export const HUMAN_MEASURE_PLANES = {
     const [first, last]: readonly AutoMovieVector3Tuple[] = ["HalluxProximal", "Toe5Proximal"].map((
       name,
     ) => jointOf(stance, name));
-    const [x, , z]: AutoMovieVector3Tuple = V.sub(first!, last!);
-    return { point: V.scale(V.add(first!, last!), 0.5), normal: V.unit(V.cross(UP, [x, 0, z]))! };
+    const [x, , z]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(first!, last!);
+    return { point: AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(first!, last!), 0.5), normal: AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(UP, [x, 0, z]))! };
   },
   /** At the fold of the buttock, and no higher than the crotch, over which there is no single thigh to go round. */
   thighCircumference: (

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
+import type { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieCompiledPopulation,
@@ -12,6 +12,8 @@ import type { IFormationTierRepresentation } from "./IFormationTierRepresentatio
  * Tell where the cues and the population do not fit: a cue asks for a motion that a
  * model does not repeat or for a layout with fewer places than members, or a model
  * repeats a motion that travels and no cue carries the population on.
+ *
+ * @param roomOf How many members a layout has places for, by the readers that place them.
  */
 export function tellPopulationCues(
   population: IAutoMovieCompiledPopulation,
@@ -23,6 +25,7 @@ export function tellPopulationCues(
       IFormationTierRepresentation
     >
   >,
+  roomOf: AutoMovieGeometryPopulationFormation.IFormationSlots["room"],
 ): IAutoMovieConstraintError[] {
   const errors: IAutoMovieConstraintError[] = [];
   // The steps of a motion that travels are counted by the way, so they need one.
@@ -82,10 +85,7 @@ export function tellPopulationCues(
         });
     }
     if (layout === undefined) continue;
-    const room: number = AutoMovieGeometryPopulationRuntime.populationRoom(
-      layout,
-      population.routes,
-    );
+    const room: number = roomOf(layout);
     // A grid without an outline continues past its places.
     if (
       room >= population.count ||

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWeightPlate } from "../../models/gym/AutoMovieArchetypeWeightPlate";
+import type { AutoMovieArchetypeWeightPlate } from "../models/gym/AutoMovieArchetypeWeightPlate";
 
 /** The unit of each dimension of a loose weight plate. */
 export const WEIGHT_PLATE_UNITS: Readonly<

@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { CARE_ITEM_LIPSTICK_SOURCE } from "./CARE_ITEM_LIPSTICK_SOURCE";
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";

@@ -57,6 +57,17 @@ test("every picture of a head begins at the neck and shows nothing of the body b
       });
     }
     assert.ok(inside > 0 && hidden > 0);
+    // The head turn and the raised brow must not close the eye on their own.
+    const controls = shots.filter(({ action }) => action.name === "turn-open" || action.name === "turn-wink");
+    assert.deepEqual(controls.map(({ label }) => label), ["turn-open | head | front", "turn-wink | head | front"]);
+    assert.deepEqual(controls[0]!.view, controls[1]!.view);
+    assert.deepEqual(controls[0]!.region, controls[1]!.region);
+    for (const [blink, { action }] of controls.entries())
+      assert.deepEqual(action.pose.values, [
+        { coordinate: { of: "head", axis: "twist" }, value: 10 },
+        { coordinate: { of: "browOuterUpLeft" }, value: 0.5 },
+        { coordinate: { of: "eyeBlinkLeft" }, value: blink },
+      ]);
     // The same rest stands at both ends, so what a face leaves behind shows.
     const last: IHumanCaptureShot = shots.at(-3)!;
     assert.equal(last.label, "return | head | front");

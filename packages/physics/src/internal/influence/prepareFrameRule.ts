@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometrySurfaceLineOperations as Line,
-  AutoMovieGeometryFrameRuleOperations as Rule,
+  AutoMovieGeometrySurfaceLineOperations,
+  AutoMovieGeometryFrameRuleOperations,
 } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
@@ -21,26 +21,26 @@ export function prepareFrameRule(
     return {
       members: all,
       axes: "always",
-      place: ([carried, from, to]) => Rule.placeCarried(carried, from, to),
+      place: ([carried, from, to]) => AutoMovieGeometryFrameRuleOperations.placeCarried(carried, from, to),
     };
   if (rule?.type === "aligned")
     return {
       members: all,
       axes: "second",
-      place: ([place, attitude]) => Rule.placeAligned(place, attitude),
+      place: ([place, attitude]) => AutoMovieGeometryFrameRuleOperations.placeAligned(place, attitude),
     };
   if (rule?.type === "aimed")
     return {
       members: all,
       axes: "first",
       place: ([from, toward]) =>
-        Rule.placeAimed(from, toward, rule.axis, rule.upright),
+        AutoMovieGeometryFrameRuleOperations.placeAimed(from, toward, rule.axis, rule.upright),
     };
   if (rule?.type === "projected") {
-    const surfaces: readonly (readonly [member: number, surface: Omit<Rule.IFrameSurface, "link">])[] = rule.onto.flatMap(
+    const surfaces: readonly (readonly [member: number, surface: Omit<AutoMovieGeometryFrameRuleOperations.IFrameSurface, "link">])[] = rule.onto.flatMap(
       (own, index) => {
-        const solid: Line.ISurfaceLineBody | null =
-          Line.prepareSurfaceLine(own).value;
+        const solid: AutoMovieGeometrySurfaceLineOperations.ISurfaceLineBody | null =
+          AutoMovieGeometrySurfaceLineOperations.prepareSurfaceLine(own).value;
         return solid
           ? [[1 + index, { solid, inWorld: own.kind === "terrain" }] as const]
           : [];
@@ -50,7 +50,7 @@ export function prepareFrameRule(
       members: [0, ...surfaces.map(([member]) => member)],
       axes: "first",
       place: ([from, ...links]) =>
-        Rule.placeProjected(
+        AutoMovieGeometryFrameRuleOperations.placeProjected(
           from,
           surfaces.map(([, own], index) => ({ ...own, link: links[index] })),
           rule.along,
@@ -64,11 +64,11 @@ export function prepareFrameRule(
     ? {
         members,
         axes: "none",
-        place: (places) => Rule.placeMass(places, counted),
+        place: (places) => AutoMovieGeometryFrameRuleOperations.placeMass(places, counted),
       }
     : {
         members,
         axes: "all",
-        place: (places) => Rule.placeBetween(places, counted),
+        place: (places) => AutoMovieGeometryFrameRuleOperations.placeBetween(places, counted),
       };
 }

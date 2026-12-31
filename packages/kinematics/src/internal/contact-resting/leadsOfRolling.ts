@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPriorityQueueOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -15,9 +16,10 @@ import { isRootAsked } from "../root-carrying/isRootAsked";
 import { rootSections } from "../root-carrying/rootSections";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { pinSurface } from "../surface-touch/pinSurface";
 import type { IRollingPlan } from "./IRollingPlan";
+import { buildRollingIndex } from "./buildRollingIndex";
 import { holdOf } from "./holdOf";
-import { buildRollingIndex } from "./isRolled";
 
 /**
  * Decide for each relation that rolls what leads and what follows, before anything moves.
@@ -43,46 +45,66 @@ export function leadsOfRolling(timed: ITimed): IRollingPlan {
   )
     return { layers: [], led: [], written: [] };
   const surfaced: ITimed["staging"] = timed.passes.prepareSurfaces(staging);
-  const sections: readonly IRootSection[] = rootSections(timed, true);
-  const bodyLeads: { readonly body: number; readonly reads: number; readonly behind: boolean; readonly lead: ILead }[] = [];
+  const bodyLeads = new Map<number, ILeadGroup>();
   const led: IRollingPlan["led"][number][] = [];
-  const stating = statedIntervals(timed);
-
+  const local = staging.bodies.map((): IBodyInputs => ({
+    borders: new Set(), stating: [], sections: [], roots: [], holds: [],
+  }));
+  for (const section of rootSections(timed, true)) {
+    const own = local[section.body]!;
+    own.sections.push(section);
+    own.borders.add(section.interval.start).add(section.interval.end);
+  }
+  for (const row of statedIntervals(timed)) {
+    for (const { body } of row.stated) {
+      const own = local[body]!;
+      if (own.stating.at(-1) === row) continue;
+      own.stating.push(row);
+      own.borders.add(row.interval.start).add(row.interval.end);
+    }
+  }
+  const surfaces: { number: number; whole: IAutoMovieMotionInterval; touched: number[] }[] = [];
   for (const [number, { statement, frames }] of staging.statements.entries()) {
-    const whole: IAutoMovieMotionInterval = statementInterval(
-      staging,
-      seconds,
-      number,
-    );
-    if (
-      statement.type !== "relation" ||
-      statement.meet !== "surfaces" ||
-      !(whole.start <
-      whole.end)
-    )
-      continue;
-    const touched: readonly number[] = frames.slice(0, 2).flatMap(
-      (frame) => (frame.type === "fixed" && frame.body >= 0 ? [frame.body] : []),
-    );
-    const borders: readonly number[] = [...new Set([
-      whole.start, whole.end,
-      ...stating.flatMap(({ stated, interval }) => (stated.some(({ body }) => touched.includes(body)) ? [interval.start, interval.end] : [])),
-      ...staging.statements.flatMap(({ frames: named }, other) =>
-        named.some((frame) => frame.type === "fixed" && touched.includes(frame.body)) ? Object.values(statementInterval(staging, seconds, other)) : []),
-      ...sections.flatMap(({ body, interval }) => (touched.includes(body) ? [interval.start, interval.end] : [])),
-    ])].filter((second) => whole.start <= second && second <= whole.end).sort((
-      a,
-      b,
-    ) => a - b);
+    for (const { body, root } of timed.reads.statements[number]!.may) {
+      if (!root) continue;
+      const list = local[body]!.roots;
+      if (list.at(-1) !== number) list.push(number);
+    }
+    if (frames.length === 0) continue;
+    const whole = statementInterval(staging, seconds, number);
+    const touched: number[] = [];
+    for (const [index, named] of frames.entries()) {
+      const frame = statement.type === "relation" && statement.meet === "surfaces"
+        ? pinSurface(staging, named)
+        : named;
+      if (frame.type !== "fixed" || frame.body < 0) continue;
+      const own = local[frame.body]!;
+      own.borders.add(whole.start).add(whole.end);
+      if (index >= 2 || touched.includes(frame.body)) continue;
+      touched.push(frame.body);
+      if (statement.type === "relation" && statement.meet === "frames")
+        own.holds.push(number);
+    }
+    if (statement.type === "relation" && statement.meet === "surfaces" && whole.start < whole.end)
+      surfaces.push({ number, whole, touched });
+  }
+
+  for (const { number, whole, touched } of surfaces) {
+    const cuts = new Set([whole.start, whole.end]);
+    for (const body of touched)
+      for (const second of local[body]!.borders)
+        if (whole.start < second && second < whole.end) cuts.add(second);
+    const borders = [...cuts].sort((a, b) => a - b);
 
     for (const [index, end] of borders.slice(1).entries()) {
       const interval: IAutoMovieMotionInterval = {
         start: borders[index]!,
         end,
       };
-      const stated = stating.flatMap(
+      // A rolling relation reads only the coordinates on its round side.
+      const stated = touched.flatMap((body) => local[body]!.stating.flatMap(
         (one) => (overlapInTime(one.interval, interval) ? one.stated : []),
-      );
+      ));
       const { value: rolling } = AutoMovieKinematicsSurfaceRolling.read({
         staging: surfaced,
         statement: number,
@@ -91,35 +113,35 @@ export function leadsOfRolling(timed: ITimed): IRollingPlan {
       // What rolls and cannot be calculated is told by whoever measures the relation.
       if (rolling === null || rolling.body < 0) continue;
       const { body, flat }: IRolling = rolling;
-      const own: IFreedom = freedomOf(timed, sections, body, interval, number);
+      const own: IFreedom = freedomOf(timed, local[body]!, body, interval, number);
       const other: IFreedom = flat < 0 || flat === body
         ? "none"
-        : freedomOf(timed, sections, flat, interval, number);
+        : freedomOf(timed, local[flat]!, flat, interval, number);
       const shifts: boolean = rolling.driven && own === "all";
       const turns: boolean = (rolling.heads &&
         (shifts ||
         typeof own === "object")) ||
         (rolling.tumbles &&
-        !isTurned(sections, body, interval));
+        !isTurned(local[body]!.sections, body, interval));
       const add = (
         one: number,
         reads: number,
         behind: boolean,
         more: Omit<ILead, "statement" | "interval">,
       ): void => {
-        const before: number = bodyLeads.findIndex((
-          { body: same, behind: there, lead },
-        ) =>
-          same === one && there === behind && lead.statement === number && lead.interval.end === interval.start && isSame(lead, more));
-        const lead: ILead = {
-          ...more,
-          statement: number,
-          interval: before < 0
-            ? interval
-            : { start: bodyLeads[before]!.lead.interval.start, end },
-        };
-        if (before < 0) bodyLeads.push({ body: one, reads, behind, lead });
-        else bodyLeads[before] = { body: one, reads, behind, lead };
+        const key = 2 * one + Number(behind);
+        let group = bodyLeads.get(key);
+        if (!group) {
+          group = { body: one, behind, reads: new Set(), leads: [] };
+          bodyLeads.set(key, group);
+        }
+        group.reads.add(reads);
+        const { leads } = group;
+        const previous = leads.at(-1);
+        // Intervals of one statement are visited together in increasing order.
+        if (previous?.statement === number && previous.interval.end === interval.start && isSame(previous, more))
+          leads[leads.length - 1] = { ...previous, interval: { start: previous.interval.start, end } };
+        else leads.push({ ...more, statement: number, interval });
       };
       if (rolling.coordinates.length > 0 || shifts || turns)
         add(body, flat, rolling.steers && !shifts, { coordinates: rolling.coordinates, shifts, turns: turns && !(rolling.steers && !shifts), pivot: typeof own === "object" ? own.pivot : null });
@@ -132,34 +154,16 @@ export function leadsOfRolling(timed: ITimed): IRollingPlan {
   }
 
   const layers: IRollingPlan.ILayer[] = [];
-  const names: { readonly body: number; readonly behind: boolean; readonly reads: ReadonlySet<number> }[] = [];
-  for (const body of staging.bodies.keys())
-    for (const behind of [false, true]) {
-      const leads = bodyLeads.filter(
-        (one) => one.body === body && one.behind === behind,
-      );
-      if (leads.length > 0)
-        names.push({ body, behind, reads: new Set(leads.map((
-        { reads },
-      ) => reads)) });
-    }
-  // A body is laid behind those that it touches. Where two wait for each other, the first one goes.
-  for (let rest = names; rest.length > 0; ) {
-    const free: number = rest.findIndex(
-      ({ body, behind, reads }) => !rest.some((one) => (one.body !== body && reads.has(one.body)) || (behind && one.body === body && !one.behind)),
-    );
-    const next = rest[Math.max(0, free)]!;
-    rest = rest.filter((one) => one !== next);
+  const takenByBody = new Map<number, Set<number>>();
+  for (const next of orderedGroups(bodyLeads)) {
     const { body, behind } = next;
-    const taken: ReadonlySet<number> = new Set(
-      layers.filter((one) => one.body === body).flatMap(({ leads }) =>
-        leads.flatMap(({ coordinates }) => Array.from(coordinates)),
-      ),
-    );
-    const leads: readonly ILead[] = bodyLeads.filter((one) => one.body === body && one.behind === behind)
-      .map(({ lead }) => ({ ...lead, coordinates: lead.coordinates.filter((
-        coordinate,
-      ) => !taken.has(coordinate)) }));
+    const taken = takenByBody.get(body);
+    const leads = taken === undefined ? next.leads : next.leads.map((lead) => ({
+      ...lead, coordinates: lead.coordinates.filter((coordinate) => !taken.has(coordinate)),
+    }));
+    if (!behind && bodyLeads.has(2 * body + 1))
+      takenByBody.set(body, new Set(leads.flatMap(({ coordinates }) => Array.from(coordinates))));
+    const { stating, sections } = local[body]!;
     layers.push({
       body,
       leads,
@@ -217,9 +221,65 @@ function isTurned(
   );
 }
 
+interface ILeadGroup {
+  readonly body: number;
+  readonly behind: boolean;
+  readonly reads: Set<number>;
+  readonly leads: ILead[];
+}
+
+/** Preserve the first ready body, breaking a cycle at the first remaining body. */
+function orderedGroups(groups: ReadonlyMap<number, ILeadGroup>): readonly ILeadGroup[] {
+  const keys = [...groups.keys()].sort((a, b) => a - b);
+  const waiting = new Map<number, number[]>();
+  const degrees = new Map<number, number>();
+  for (const key of keys) {
+    const { body, behind, reads } = groups.get(key)!;
+    const wait = (on: number): void => {
+      if (!groups.has(on)) return;
+      const next = waiting.get(on);
+      if (next) next.push(key);
+      else waiting.set(on, [key]);
+      degrees.set(key, (degrees.get(key) ?? 0) + 1);
+    };
+    if (behind) wait(2 * body);
+    for (const on of reads) {
+      if (on === body) continue;
+      wait(2 * on);
+      wait(2 * on + 1);
+    }
+  }
+  if (!waiting.size) return keys.map((key) => groups.get(key)!);
+  const ready = AutoMovieGeometryPriorityQueueOperations.createBinaryMinHeap<number>((a, b) => a < b);
+  for (const key of keys) if (!degrees.has(key)) ready.push(key);
+  const ordered: ILeadGroup[] = [];
+  let first = 0;
+  while (ordered.length < keys.length) {
+    while (degrees.get(keys[first]!) === -1) ++first;
+    const key = ready.size() ? ready.pop() : keys[first]!;
+    degrees.set(key, -1);
+    ordered.push(groups.get(key)!);
+    for (const after of waiting.get(key) ?? []) {
+      const degree = degrees.get(after)!;
+      if (degree < 0) continue;
+      degrees.set(after, degree - 1);
+      if (degree === 1) ready.push(after);
+    }
+  }
+  return ordered;
+}
+
+interface IBodyInputs {
+  readonly borders: Set<number>;
+  readonly stating: IStatedInterval[];
+  readonly sections: IRootSection[];
+  readonly roots: number[];
+  readonly holds: number[];
+}
+
 function freedomOf(
   timed: ITimed,
-  sections: readonly IRootSection[],
+  { sections, roots, holds }: IBodyInputs,
   body: number,
   interval: IAutoMovieMotionInterval,
   relation: number,
@@ -236,12 +296,11 @@ function freedomOf(
       return "none";
     return { pivot: by.way.frame.transform.position };
   }
-  if (isRootAsked(timed, body, interval, relation)) return "none";
-  for (const [number, { statement, frames }] of staging.statements.entries()) {
+  if (isRootAsked(timed, body, interval, relation, roots)) return "none";
+  for (const number of holds) {
+    const { frames } = staging.statements[number]!;
     if (
       number === relation ||
-      statement.type !== "relation" ||
-      statement.meet !== "frames" ||
       !overlapInTime(statementInterval(staging, schedule.seconds, number), interval)
     )
       continue;

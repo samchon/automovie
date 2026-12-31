@@ -3,8 +3,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import type { AutoMovieArchetypeKitchenUtensil } from "../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import { countLimit } from "../authored-measures/countLimit";
 import { difference } from "../authored-measures/difference";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -46,44 +48,54 @@ export function createWhisk(
     },
     reach: { x: handleLength },
   };
+  const sizing = declareKitchenDraw({
+    kind: "whisk",
+    seed,
+    fixed,
+    reasons: {
+      handleLength: "The handle has a positive length.",
+      handleDiameter: "The handle is a positive diameter.",
+      headLength: "The loops reach beyond the handle.",
+      headWidth: "The loops have a positive width.",
+      wireDiameter: "The wire is a positive diameter.",
+      mass: "The whisk has a positive mass.",
+    },
+    // Estimates, which stand until the author states the sizes.
+    open: {
+      rootWidth: [
+        scaled(0.6, handleDiameter),
+        "The wires leave the handle in a ring.",
+      ],
+    },
+    // The loops run forward to their crown and are fast in the handle.
+    constraints: [
+      {
+        terms: { headLength: 1, headWidth: -0.5 },
+        minimum: 0,
+        reason: "Each loop reaches at least the radius of its crown.",
+      },
+      {
+        terms: { handleDiameter: 1, rootWidth: -1, wireDiameter: -1 },
+        minimum: 0,
+        reason: "The wires end within the handle.",
+      },
+    ],
+  });
+  const draw = {
+    ...sizing,
+    units: { ...sizing.units, loops: "" as const },
+    fixed: { ...sizing.fixed, loops },
+    limits: {
+      ...sizing.limits,
+      loops: countLimit<Dimension>(1, "A whisk has a loop to beat with.", MOST_COPIES),
+    },
+  };
   return {
     type: "model",
     location,
     id: id ?? "kitchenUtensil",
     name: "whisk",
-    draw: declareKitchenDraw({
-      kind: "whisk",
-      seed,
-      fixed,
-      reasons: {
-        handleLength: "The handle has a positive length.",
-        handleDiameter: "The handle is a positive diameter.",
-        headLength: "The loops reach beyond the handle.",
-        headWidth: "The loops have a positive width.",
-        wireDiameter: "The wire is a positive diameter.",
-        mass: "The whisk has a positive mass.",
-      },
-      // Estimates, which stand until the author states the sizes.
-      open: {
-        rootWidth: [
-          scaled(0.6, handleDiameter),
-          "The wires leave the handle in a ring.",
-        ],
-      },
-      // The loops run forward to their crown and are fast in the handle.
-      constraints: [
-        {
-          terms: { headLength: 1, headWidth: -0.5 },
-          minimum: 0,
-          reason: "Each loop reaches at least the radius of its crown.",
-        },
-        {
-          terms: { handleDiameter: 1, rootWidth: -1, wireDiameter: -1 },
-          minimum: 0,
-          reason: "The wires end within the handle.",
-        },
-      ],
-    }),
+    draw,
     stands: true,
     parts: [
       {
@@ -125,7 +137,7 @@ export function createWhisk(
         // upright, so that a wire touches the table at any count.
         at: { part: "handle", align: { y: "max" }, turn: { y: 90 } },
         course: { type: "circle" },
-        count: 2 * loops,
+        count: scaled<never>(2, loops),
       },
     ],
     // A path keeps the model's frame unless a connection gives it its copy's.

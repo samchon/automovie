@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 
 /**
  * How far round the head each helmet's two courses below the bowl reach, the

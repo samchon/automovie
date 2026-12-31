@@ -3,13 +3,15 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import type { AutoMovieArchetypeSwing } from "../models/architecture/structure/AutoMovieArchetypeSwing";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
+import { SWING_FIT } from "./SWING_FIT";
 import { SWING_UNITS } from "./SWING_UNITS";
 import { declareSwingSeat } from "./declareSwingSeat";
 
@@ -33,39 +35,11 @@ export function createSwingArchetype(
   const beam = scaled(0.5, quantity<Dimension>("beamDiameter"));
   return {
     type: "model",
+    rig: { symmetries: sidesAlike([["leftChain", "rightChain"]]) },
     id: id ?? "swing",
     location,
     name: "swing",
-    draw: authoredDraw<Dimension>("swing", SWING_UNITS, fixed, undefined, [
-      {
-        terms: { clearance: 1, thickness: -1 },
-        minimum: 0,
-        open: "minimum",
-        reason: "The seat hangs clear of the ground.",
-      },
-      {
-        terms: { pivot: 1, clearance: -1 },
-        minimum: 0,
-        open: "minimum",
-        reason: "The seat hangs below its pivot.",
-      },
-      {
-        terms: { pivot: 1, beamDiameter: -0.5 },
-        minimum: 0,
-        open: "minimum",
-        reason: "The posts carry the beam.",
-      },
-      {
-        terms: { sideAllowance: 1, postDiameter: -0.5, chainDiameter: -0.5 },
-        minimum: 0,
-        reason: "The seat and its chains hang between the posts.",
-      },
-      {
-        terms: { mass: 1, seatMass: -1 },
-        minimum: 0,
-        reason: "The seat is a part of the swing's mass.",
-      },
-    ]),
+    draw: authoredDraw<Dimension>("swing", SWING_UNITS, fixed, undefined, SWING_FIT),
     relations: seat.relations,
     parts: [
       ...SIDES.map(

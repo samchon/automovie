@@ -14,7 +14,7 @@ export function momentFields(
       [["keys", last, "at"], node.keys[last]?.at ?? null],
     ];
   }
-  if (node.type === "replace" || node.type === "choice")
+  if (node.type === "replace" || node.type === "set" || node.type === "choice")
     return [[["at"], node.at], [["at"], node.at]];
   const [field, window] = "when" in node
     ? ["when", node.when] as const

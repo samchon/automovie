@@ -7,9 +7,12 @@ import type {
   IAutoMovieHumanNose,
 } from "@automovie/interface";
 
+import { HUMAN_ALARE } from "./HUMAN_ALARE";
 import { HUMAN_NOSTRIL_DROP } from "./HUMAN_NOSTRIL_DROP";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanNose } from "./IHumanNose";
+import type { prepareHumanHeadLookup } from "./prepareHumanHeadLookup";
+import { prepareHumanNostrilDrop } from "./prepareHumanNostrilDrop";
 
 /**
  * The underside of the nose rises by so many degrees less than the line from the subnasale to
@@ -21,8 +24,6 @@ import type { IHumanNose } from "./IHumanNose";
  *   subnasale and 13.6 and 16.9 mm under it, with heads held 3.5 degrees higher than level
  */
 const UNDER: readonly [women: number, men: number] = [13.4, 11.6];
-/** Where the wing is widest: ahead and out as shares of the way ahead to the tip. ESTIMATE: the lower half of a wing whose rim lies 2 mm over the columella and its groove 14. */
-const WING: AutoMovieVector2Tuple = [-0.06, -0.3];
 /**
  * Shares of the width of the nose that the columella between both nostrils and the wing beside each take, women then men:
  * 6.92 and 7.18 mm, and 4.74 and 4.99, of the mean widths 32.6 and 36.1. The nostril lies in the middle between them.
@@ -49,12 +50,17 @@ const NOSTRIL = {
 } as const;
 /** Lay the frame of one person's nose by its landmarks on the midline and its own measures. */
 export function layHumanNose(
-  { sellion, subnasale, pronasale }: Pick<IHumanHead["landmarks"], "sellion" | "subnasale" | "pronasale">,
+  { sellion, subnasale, pronasale, noseRoot, noseWall, noseSide }:
+    Pick<IHumanHead["landmarks"], "sellion" | "subnasale" | "pronasale"> &
+    Partial<Pick<IHumanHead["landmarks"], "noseRoot" | "noseWall" | "noseSide">>,
   sex: IAutoMovieHumanBodyMeasures["sex"],
   { width, nostrilLength, nostrilBreadth, nostrilAngle = NOSTRIL.angle }: IAutoMovieHumanNose,
   front: IHumanHead["front"],
   notes?: IAutoMovieConstructionDiagnostic[],
+  project?: ReturnType<typeof prepareHumanHeadLookup>["nasalSupport"],
+  precision: number = 1,
 ): IHumanNose {
+  const tolerance = SEEN * precision;
   const own: 0 | 1 = sex === "female" ? 0 : 1;
   const chord: number = AutoMovieGeometryMath.atan2(
     pronasale[1] - subnasale[1],
@@ -83,23 +89,18 @@ export function layHumanNose(
   const tip: AutoMovieVector2Tuple = read(pronasale);
   const [long] = tip;
   const turned: number = nostrilAngle * Math.PI / 180;
-  const along: number = AutoMovieGeometryMath.cos(turned);
-  const across: number = AutoMovieGeometryMath.sin(turned);
   // The drop is fuller at the back. After rotation neither pair of
   // supports is necessarily symmetric about the intersection of its axes.
   // Each edge is straight between samples, so its extrema are at the ends.
-  const reach = ([x, y]: AutoMovieVector2Tuple, length: number, breadth: number): AutoMovieVector2Tuple => {
-    const major: number = length / 2 * x;
-    const minor: number = breadth / 2 * y;
-    return [major * along + minor * across, minor * along - major * across];
-  };
-  const limits = (length: number, breadth: number) => {
+  const reach = prepareHumanNostrilDrop(turned);
+  const limits = (length: number, breadth: number, profile?: AutoMovieVector2Tuple[]) => {
     const least: [number, number] = [0, 0];
     const most: [number, number] = [0, 0];
     // The points of the drop at both ends of each way, forward and across.
     const ends: [low: AutoMovieVector2Tuple, high: AutoMovieVector2Tuple][] = [[[0, 0], [0, 0]], [[0, 0], [0, 0]]];
     for (const point of HUMAN_NOSTRIL_DROP) {
       const at: AutoMovieVector2Tuple = reach(point, length, breadth);
+      profile?.push(at);
       for (const way of [0, 1] as const) {
         if (at[way] < least[way]) [least[way], ends[way]![0]] = [at[way], point];
         if (at[way] > most[way]) [most[way], ends[way]![1]] = [at[way], point];
@@ -151,7 +152,8 @@ export function layHumanNose(
     nostrilLength ?? NOSTRIL.length[own] * size,
     nostrilBreadth ?? NOSTRIL.breadth[own] * size,
   ];
-  const { rear, front: foremost, inner, outer } = limits(length, breadth);
+  const profile: AutoMovieVector2Tuple[] = [];
+  const { rear, front: foremost, inner, outer } = limits(length, breadth, profile);
   // Preserve the axes even when the measured drop cannot fit. The two
   // supports are independent of translation within the nasal base.
   if (outer - inner > wing - septum + rounding || foremost - rear > room + rounding)
@@ -165,16 +167,44 @@ export function layHumanNose(
     sill - rear,
     Math.min(NOSTRIL.ahead * long, sill + room - foremost),
   );
-  const left: number = (septum + wing - inner - outer) / 2;
+  // A measured drop can consume part of the estimated wall on
+  // each side. Divide the remaining tissue in their original ratio.
+  // Equal losses would erase the thinner septal wall first and join
+  // the two passages despite there being room for both.
+  const tissue: number = width / 2 - (outer - inner);
+  const walls: number = septum + width / 2 - wing;
+  // At zero tissue the two constraints meet. Split any unavoidable
+  // overrun evenly instead of jumping back to the nominal wall offsets.
+  const left: number = tissue <= 0
+    ? tissue / 2 - inner
+    : tissue < walls
+      ? septum * tissue / walls - inner
+      : (septum + wing - inner - outer) / 2;
+  if (tissue <= 0)
+    notes?.push({
+      node: "nostril",
+      contract: "each passage leaves a positive medial and lateral wall",
+      detail: `The measured drop leaves ${tissue} mm of tissue in a ${width / 2} mm half base. Retained the measured axes.`,
+    });
   const fall: number = rise - OPENING * Math.PI / 180;
+  const support = project?.(subnasale, sin, cos);
+  const wall = noseRoot && noseWall && noseSide
+    ? [noseRoot, noseWall, noseSide].map((point): AutoMovieVector2Tuple => [read(point)[1], point[0]])
+    : undefined;
   return {
-    half: width / 2, long, rim: BLADE[own] * width / 2, tip, root: read(sellion), alare: place(width / 2, WING[0] * long, WING[1] * long), slope: sin / cos, out: [0, -cos, sin], place,
+    septum,
+    ...(wall && { wall }),
+    half: width / 2, long, rim: BLADE[own] * width / 2, tip, root: read(sellion),
+    alare: place(width / 2, HUMAN_ALARE.ahead * long, HUMAN_ALARE.out * long),
+    slope: sin / cos, out: [0, -cos, sin], place,
     nostril: {
-      left, ahead: middle, length, breadth, turned,
+      profile, left, outer: left + outer, ahead: middle, length, breadth, turned,
       // An underside that lies as flat as the opening already carries it as it is.
       rear: middle + rear, tilt: Math.max(0, AutoMovieGeometryMath.sin(fall) / AutoMovieGeometryMath.cos(fall)),
     },
     skin: (left, out) => {
+      const intersection = support?.(left, out);
+      if (intersection !== undefined) return intersection;
       let ahead: number = 0;
       let previous: number = 0;
       let prior: number = 0;
@@ -189,7 +219,7 @@ export function layHumanNose(
           least = Math.abs(gap);
           best = ahead;
         }
-        if (least < SEEN) return best;
+        if (least <= tolerance) return best;
         if (round === ROUNDS || (round && prior === gap)) break;
         const step: number = round ? gap * (previous - ahead) / (gap - prior) : gap / cos;
         previous = ahead;
@@ -198,7 +228,7 @@ export function layHumanNose(
       }
       notes?.push({
         node: "nose", contract: "the nasal wall meets the cheek",
-        detail: `The nearest support at (${left}, ${out}) mm misses the face by ${least} mm.`,
+        detail: `The nearest support at (${left}, ${out}) mm misses the face by ${least} mm (tolerance ${tolerance} mm).`,
       });
       return best;
     },

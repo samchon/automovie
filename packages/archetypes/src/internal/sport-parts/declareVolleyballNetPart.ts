@@ -1,9 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
+import type { AutoMovieArchetypeVolleyballNet } from "../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { COURT_COLORS } from "../field-and-court/COURT_COLORS";
 import { COURT_DRESSES } from "../field-and-court/COURT_DRESSES";
 import { VOLLEYBALL_NET_BANDS } from "../field-and-court/VOLLEYBALL_NET_BANDS";
@@ -28,7 +29,7 @@ const CLASS_HEIGHT: Readonly<Record<AutoMovieArchetypeVolleyballNet.Net, number>
 export function declareVolleyballNetPart(
   input: AutoMovieArchetypeVolleyballNet.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const bandOf = (key: keyof typeof VOLLEYBALL_NET_BANDS): number => {
+  const bandOf = (key: keyof typeof VOLLEYBALL_NET_BANDS): IStandingBodies.Measure => {
     const b = VOLLEYBALL_NET_BANDS[key]!;
     return "value" in b ? b.value : bandMiddle(b);
   };
@@ -46,10 +47,10 @@ export function declareVolleyballNetPart(
   const colors = { ...COURT_COLORS.volleyballNet, ...input.colors };
   const dress = (piece: string) => dressOf(COURT_DRESSES.volleyballNet, piece);
 
-  const postR: Measure = M.times(0.5, postDiameter);
-  const postX: Measure = M.plus(build.side, offset);
-  const footY: Measure = M.less(height, board);
-  const antennaLen: Measure = M.plus(board, build.antenna);
+  const postR: Measure = MEASURE.times(0.5, postDiameter);
+  const postX: Measure = MEASURE.plus(build.side, offset);
+  const footY: Measure = MEASURE.less(height, board);
+  const antennaLen: Measure = MEASURE.plus(board, build.antenna);
 
   const solids: Record<string, IStandingBodies.Solid> = {
     postLeft: {
@@ -65,15 +66,31 @@ export function declareVolleyballNetPart(
       color: colors.post,
       weight: { type: "allocated" },
       shape: roundRod(post, postR),
-      at: [M.times(-1, postX), 0, 0],
+      at: [MEASURE.times(-1, postX), 0, 0],
       drawing: dress("post-right"),
     },
     net: {
       material: "fabric",
       color: colors.net,
       weight: { type: "allocated" },
+      opacity: 0,
       shape: { type: "box", width, height: board, depth: meshDepth },
-      at: [0, M.less(height, M.times(0.5, board)), 0],
+      at: [0, MEASURE.less(height, MEASURE.times(0.5, board)), 0],
+    },
+    twine: {
+      material: "fabric",
+      color: colors.net,
+      weight: { type: "drawing" },
+      shape: squareNet<string>({
+        corners: [
+          { x: MEASURE.times(-0.5, width), y: footY },
+          { x: MEASURE.times(0.5, width), y: footY },
+          { x: MEASURE.times(0.5, width), y: MEASURE.less(height, build.band) },
+          { x: MEASURE.times(-0.5, width), y: MEASURE.less(height, build.band) },
+        ],
+        pitch: build.pitch,
+        twine: build.twine,
+      }),
     },
     netBand: {
       material: "fabric",
@@ -83,9 +100,9 @@ export function declareVolleyballNetPart(
         type: "box",
         width,
         height: build.band,
-        depth: M.plus(meshDepth, 2 * build.twine),
+        depth: MEASURE.plus(meshDepth, MEASURE.times(2, build.twine)),
       },
-      at: [0, M.less(height, build.band * 0.5), 0],
+      at: [0, MEASURE.less(height, MEASURE.times(0.5, build.band)), 0],
     },
     antennaLeft: {
       material: "composite",
@@ -99,23 +116,23 @@ export function declareVolleyballNetPart(
       color: colors.antenna,
       weight: { type: "allocated" },
       shape: roundRod(antennaLen, antennaRadius),
-      at: [-build.side, footY, 0],
+      at: [MEASURE.times(-1, build.side), footY, 0],
     },
   };
 
   const sites: Record<string, IStandingBodies.ISite> = {
     top: {
       at: [0, height, 0],
-      surface: { type: "span", length: width, radius: M.times(0.5, meshDepth) },
+      surface: { type: "span", length: width, radius: MEASURE.times(0.5, meshDepth) },
     },
     leftPost: {
-      at: [postX, M.times(0.5, post), 0],
+      at: [postX, MEASURE.times(0.5, post), 0],
       turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
       surface: { type: "span", length: post, radius: postR },
       holds: { turnX: { type: "open" } },
     },
     rightPost: {
-      at: [M.times(-1, postX), M.times(0.5, post), 0],
+      at: [MEASURE.times(-1, postX), MEASURE.times(0.5, post), 0],
       turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
       surface: { type: "span", length: post, radius: postR },
       holds: { turnX: { type: "open" } },
@@ -125,14 +142,14 @@ export function declareVolleyballNetPart(
   if (input.hemEdges === true) {
     sites["hemTop"] = {
       at: [0, height, 0],
-      surface: { type: "rectangle", width, depth: 2 * build.band },
+      surface: { type: "rectangle", width, depth: MEASURE.times(2, build.band) },
     };
     sites["hemFootLeft"] = {
-      at: [M.times(0.5, width), M.plus(footY, 0.5 * build.pitch), 0],
+      at: [MEASURE.times(0.5, width), MEASURE.plus(footY, MEASURE.times(0.5, build.pitch)), 0],
       surface: { type: "rectangle", width: build.pitch, depth: build.pitch },
     };
     sites["hemFootRight"] = {
-      at: [M.times(-0.5, width), M.plus(footY, 0.5 * build.pitch), 0],
+      at: [MEASURE.times(-0.5, width), MEASURE.plus(footY, MEASURE.times(0.5, build.pitch)), 0],
       surface: { type: "rectangle", width: build.pitch, depth: build.pitch },
     };
   }

@@ -23,6 +23,43 @@ function scene(density?: number, part: IAutoMovieModelPart = room): Pick<IAutoMo
 }
 
 describe("What lies in the rooms of a model", (): void => {
+  test("reports independent fill fields in output order and keeps the valid sibling", () => {
+    const sibling = { ...room, id: "sibling" };
+    for (const [share, density, fields] of [
+      [2, -1, ["share", "density"]],
+      [0.5, -1, ["density"]],
+      [2, 1000, ["share"]],
+      [0.5, 1000, []],
+    ] as const) {
+      const issues = new ModelIssues();
+      const fills = modelFills({
+        parts: [room, sibling],
+        outputs: [
+          { channel: "a", factor: 1, to: { type: "fill", part: sibling.id, share: 0.25, mass: 1 } },
+          { channel: "b", factor: 1, to: { type: "fill", part: room.id, share, density } },
+        ],
+      }, issues);
+      assert.deepEqual(issues.errors.map(({ segments }) => segments),
+        fields.map((key) => ["outputs", 1, "to", key]));
+      assert.deepEqual(fills.map(({ part }) => part), fields.length ? ["sibling"] : ["sibling", "drink"]);
+      assert.equal(fills[0]!.rows.find(({ share: full }) => full === 0.25)?.mass.mass, 1);
+    }
+  });
+
+  test("skips the parts index for purely visual contents", () => {
+    for (const count of [16, 32]) {
+      let reads: number = 0;
+      const parts = Array.from({ length: count }, () => ({
+        ...room,
+        get id() { ++reads; return room.id; },
+      }));
+      const issues = new ModelIssues();
+      assert.deepEqual(modelFills({ ...scene(), parts }, issues), []);
+      assert.deepEqual(issues.errors, []);
+      assert.equal(reads, 0);
+    }
+  });
+
   test("measures depth and weighs resting kilograms in closed cylindrical rooms", (): void => {
     const issues = new ModelIssues();
     for (const [radius, height, amount, mass] of [
@@ -46,9 +83,12 @@ describe("What lies in the rooms of a model", (): void => {
       }, issues);
       assert.deepEqual(issues.errors, []);
       assert.equal(fills.length, 1);
-      assert.equal(fills[0]!.rows.length, 9);
-      for (const [index, row] of fills[0]!.rows.entries()) {
-        assert.equal(row.share, index / 8);
+      const { rows } = fills[0]!;
+      assert.deepEqual([rows[0]!.share, rows.at(-1)!.share], [0, 1]);
+      // The contents at rest weigh what was stated, without a mixture of two rows.
+      assert.ok(nclose(rows.find(({ share }) => share === to.share)!.mass.mass, mass, 1e-9));
+      for (const [index, row] of rows.entries()) {
+        if (index > 0) assert.ok(row.share > rows[index - 1]!.share);
         assert.ok(nclose(row.mass.mass, (mass * row.share) / expected, 1e-9));
       }
     }
@@ -61,8 +101,7 @@ describe("What lies in the rooms of a model", (): void => {
     assert.equal(fill!.share, 0.5);
     assert.deepEqual(fill!.channels, [{ id: "filling", factor: 1 }]);
     assert.equal(fill!.rows[0]!.mass.mass, 0);
-    const [half, full] = [fill!.rows[4]!, fill!.rows[8]!];
-    assert.equal(half.share, 0.5);
+    const [half, full] = [fill!.rows.find(({ share }) => share === 0.5)!, fill!.rows.at(-1)!];
     assert.ok(nclose(half.mass.mass, 4, 1e-9), "half full");
     assert.ok(nclose(half.mass.centerOfMass.x, 1, 1e-9), "beside the origin of the model");
     assert.ok(nclose(half.mass.centerOfMass.y, 0.1, 1e-9), "the middle of the lower half");
@@ -118,7 +157,7 @@ describe("What lies in the rooms of a model", (): void => {
     const nonDyadicIssues = new ModelIssues();
     const [nonDyadic] = modelFills(byMass(2.4, 0.3), nonDyadicIssues);
     assert.equal(nonDyadicIssues.errors.length, 0);
-    assert.ok(nclose(nonDyadic!.rows[8]!.mass.mass, 8, 1e-9));
+    assert.ok(nclose(nonDyadic!.rows.at(-1)!.mass.mass, 8, 1e-9));
 
     // Zero resting mass at share 0 produces no error and no fill rows; positive mass at share 0 is refused.
     const emptyIssues = new ModelIssues();
@@ -255,7 +294,7 @@ describe("What lies in the rooms of a model", (): void => {
     const fillIssues = new ModelIssues();
     const [filled] = modelFills(record.scene, fillIssues);
     assert.equal(fillIssues.errors.length, 0);
-    assert.ok(nclose(filled!.rows[8]!.mass.mass, 0.49 / compiled.to.share, 1e-9));
+    assert.ok(nclose(filled!.rows.at(-1)!.mass.mass, 0.49 / compiled.to.share, 1e-9));
 
     // A tilted box (0.2 wide x 0.4 tall rotated 90 deg about Z -> 0.2 m high along model +Y)
     // filled to depth 0.05 m holds 25% of its volume.
@@ -393,7 +432,7 @@ describe("What lies in the rooms of a model", (): void => {
     const fills = modelFills({ parts, outputs }, issues);
     assert.deepEqual(issues.errors, []);
     assert.equal(fills.length, fillCount);
-    assert.ok(nclose(fills[0]!.rows[8]!.mass.mass, 8, 1e-9));
+    assert.ok(nclose(fills[0]!.rows.at(-1)!.mass.mass, 8, 1e-9));
     // Old parts.find scanned ~120 parts per fill (~9,600 reads); indexing reads each part.id once (160).
     assert.ok(idReads <= 320, `expected <= 320 part.id reads, got ${idReads}`);
   });

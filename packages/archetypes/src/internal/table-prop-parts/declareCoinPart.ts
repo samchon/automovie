@@ -1,6 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
+import type { AutoMovieArchetypeCoin } from "../models/props/equipment/AutoMovieArchetypeCoin";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { COIN_COLORS } from "../coin/COIN_COLORS";
@@ -27,8 +29,8 @@ export function declareCoinPart(
   const { diameter, thickness } = size;
   const colors = { ...COIN_COLORS, ...params.colors };
   const radius: Measure = times(0.5, diameter);
-  const field: Measure = times(face / 2, diameter);
-  const lip: Measure = times((1 - edge.inset) / 2, diameter);
+  const field: Measure = times(scaled<never>(0.5, face), diameter);
+  const lip: Measure = times(scaled<never>(0.5, difference<never>(1, edge.inset)), diameter);
   // Coins are struck from alloys of copper, about as heavy as brass.
   const struck = { matter: "steel", kgPerM3: MATERIAL_DENSITIES.brass } as const;
   const low: Measure = times(relief, thickness);
@@ -42,7 +44,7 @@ export function declareCoinPart(
           [
             { y: 0, radius: lip, bore: field },
             { y: times(edge.height, thickness), radius, bore: field },
-            { y: times(1 - edge.height, thickness), radius, bore: field },
+            { y: times(difference<never>(1, edge.height), thickness), radius, bore: field },
             { y: thickness, radius: lip, bore: field },
           ],
           { ...struck, color: colors.rim },

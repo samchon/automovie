@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
 import { TITAN_BLOCK } from "./TITAN_BLOCK";
 
 /** The trouser block with what the author states in place of its shares. */
 export function trouserBlock(
-  { block }: Pick<Trousers.IParams, "block">,
-): Trousers.IBlock {
+  { block }: Pick<AutoMovieArchetypeTrousers.IParams, "block">,
+): AutoMovieArchetypeTrousers.IBlock {
   return { ...TITAN_BLOCK, ...block };
 }

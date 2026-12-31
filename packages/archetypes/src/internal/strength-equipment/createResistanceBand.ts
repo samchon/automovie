@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
+import type { AutoMovieArchetypeResistanceBand } from "../models/gym/AutoMovieArchetypeResistanceBand";
 import { createLoopBand } from "./createLoopBand";
 import { createTubeBand } from "./createTubeBand";
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
+import type { AutoMovieArchetypeDiveMask } from "../models/props/equipment/AutoMovieArchetypeDiveMask";
 
 /** An estimated lens, skirt and strap where the author states none, metres. */
 export const DIVE_MASK_REFERENCE: Readonly<

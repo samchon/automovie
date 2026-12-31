@@ -3,10 +3,8 @@ import type {
   IAutoMoviePictureExposure,
 } from "@automovie/interface";
 
-import {
-  EXPOSURE_SAME_SECOND,
-  type prepareExposureLookup,
-} from "./prepareExposureLookup";
+import { EXPOSURE_SAME_SECOND } from "./EXPOSURE_SAME_SECOND";
+import type { prepareExposureLookup } from "./prepareExposureLookup";
 
 /**
  * Compare the figures of a subject at one second with the declared limits. A

@@ -1,12 +1,28 @@
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
-import { buildHumanMouthPieces } from "./buildHumanMouthPieces";
+import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import { sketchHumanMouthSac } from "./sketchHumanMouthSac";
+import { sketchHumanTongue } from "./sketchHumanTongue";
+
+test.each([0.8, 1, 1.15])("the anterior turn of the lining keeps its chord inside the gum allowance at size %s", (scale) => {
+  const mouth = createHumanSkinTubeFace(scale).mouth;
+  const radius = HUMAN_MOUTH_PRIOR_GINGIVA;
+  // The anterior roll is a quarter circle of one attached gum. For a
+  // chord to miss its arc by at most the allowance, half that chord fits
+  // inside the circle at one allowance in from the rim.
+  for (const step of [HUMAN_SKIN_ACCURACY, HUMAN_SKIN_ACCURACY / 2]) {
+    const accuracy = humanMouthAccuracy(step);
+    const { detail } = sketchHumanMouthSac(mouth, accuracy);
+    assert.ok(detail > 0 && AutoMovieGeometryMath.hypot(detail / 2, radius - accuracy) <= radius,
+      JSON.stringify({ accuracy, detail, radius }));
+  }
+});
 
 for (const scale of [0.8, 1, 1.15])
   test(`the lining holds the tongue and the front of the gums of a face of size ${scale}`, (): void => {
@@ -41,13 +57,14 @@ for (const scale of [0.8, 1, 1.15])
     };
     // Off the edges of the mesh, whose vertices can lie on the midline.
     const nudge: number = 1.234e-4;
-    const pieces: Map<string, number[]> =
-      new Map(buildHumanMouthPieces(mouth, 1e-4).map(({ name, positions: places }) => [name, places]));
-    const tongue: number[] = pieces.get("mouth.tongue")!;
+    const { positions: tongue } = AutoMovieGeometryLoftAssembly.mesh({
+      type: "part", name: "mouth.tongue",
+      sketch: sketchHumanTongue(mouth.tongue, humanMouthAccuracy(1e-4)),
+    });
     for (let i = 0; i < tongue.length; i += 3)
       assert.ok(
-        inside(1000 * tongue[i]!, 1000 * tongue[i + 1]! + nudge, 1000 * tongue[i + 2]! + nudge),
-        `the tongue leaves the lining at ${tongue.slice(i, i + 3).map((v) => 1000 * v)}`,
+        inside(tongue[i]!, tongue[i + 1]! + nudge, tongue[i + 2]! + nudge),
+        `the tongue leaves the lining at ${tongue.slice(i, i + 3)}`,
       );
     // The visible outer faces of the incisors and canines and of their gums.
     const depth = AutoMovieGeometryLoftAssembly.prepareDistance(sketch);
@@ -105,7 +122,7 @@ test.each([0, 6.5])("the canine cut owns both wall points and its neighbours fac
       const c = rows[i + 1]![j + 1]!;
       const d = rows[i]![j + 1]!;
       for (const [p, q, r] of [[a, b, c], [b, c, d], [c, d, a], [d, a, b]] as const)
-        assert.ok(V.dot(V.cross(V.sub(q, p), V.sub(r, p)), [1, 0, sign]) > 0,
+        assert.ok(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(q, p), AutoMovieGeometrySolidVector.sub(r, p)), [1, 0, sign]) > 0,
           JSON.stringify({ i, j, p, q, r }));
     }
   }

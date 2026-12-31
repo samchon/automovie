@@ -5,6 +5,7 @@ import type { IAutoMovieProductionSoundPlan } from "./IAutoMovieProductionSoundP
 import type { IAutoMovieSoundLayout } from "./IAutoMovieSoundLayout";
 import type { IAutoMovieSoundPlace } from "./IAutoMovieSoundPlace";
 import type { IAutoMovieSoundRoom } from "./IAutoMovieSoundRoom";
+import type { IAutoMovieSoundSource } from "./IAutoMovieSoundSource";
 
 /**
  * A film's adopted sound: its spoken lines with their receipts, its cues, the
@@ -117,10 +118,17 @@ export namespace IAutoMovieFilmSound {
     fadeOutSeconds?: number;
 
     /**
-     * Where the sound lies in the picture. Omitted: every full-range loudspeaker
-     * plays it alike, as for a voice or music without a place.
+     * Where the sound lies in the picture. Omitted: derived from `source` when
+     * supplied, or every full-range loudspeaker plays it alike, as for a voice
+     * or music without a place.
      */
     place?: IAutoMovieSoundPlace;
+
+    /**
+     * Optional body, site, or region source from which Film derives this
+     * item's place, distance, and room when `place` is omitted (#8847).
+     */
+    readonly source?: IAutoMovieSoundSource;
 
     /**
      * Id of the room in `rooms` whose reverberation the sound takes. Its level
@@ -172,10 +180,17 @@ export namespace IAutoMovieFilmSound {
     bus: IAutoMovieProductionSoundCue["bus"];
 
     /**
-     * Where the sound lies in the picture. Omitted: every full-range loudspeaker
-     * plays it alike, as for a voice or music without a place.
+     * Where the sound lies in the picture. Omitted: derived from `source` when
+     * supplied, or every full-range loudspeaker plays it alike, as for a voice
+     * or music without a place.
      */
     place?: IAutoMovieSoundPlace;
+
+    /**
+     * Optional body, site, or region source from which Film derives this
+     * item's place, distance, and room when `place` is omitted (#8847).
+     */
+    readonly source?: IAutoMovieSoundSource;
 
     /**
      * Id of the room in `rooms` whose reverberation the sound takes. Its level

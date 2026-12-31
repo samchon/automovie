@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSurface } from "../../profile-loft/IHumanSurface";
@@ -19,8 +19,8 @@ export function prepareHumanNeckSkin(surface: Pick<IHumanSurface, "positions" | 
     const ids = [indices[3 * index]!, indices[3 * index + 1]!, indices[3 * index + 2]!];
     const points = ids.map((id) => read(positions, id));
     const [a, b, c] = points;
-    const outward = V.combine(ids.map((id) => [1, read(normals, id)]));
-    const sign = V.dot(V.cross(V.sub(b!, a!), V.sub(c!, a!)), outward);
+    const outward = AutoMovieGeometrySolidVector.combine(ids.map((id) => [1, read(normals, id)]));
+    const sign = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b!, a!), AutoMovieGeometrySolidVector.sub(c!, a!)), outward);
     return { ids, points, sign };
   };
   return { positions, normals, indices, face };

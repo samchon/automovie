@@ -1,16 +1,23 @@
 import type { IAutoMoviePart } from "@automovie/interface";
 
 import type { ArchetypeMigrationOwner } from "./ArchetypeMigrationOwner";
+import type { IPartChoice } from "./IPartChoice";
 
 /**
  * Contract types for the low-vs-high detail surface and physical invariance
  * inventory check over committed part families.
  */
 export namespace IPartDetailCheck {
-  /** One part family case to assemble once and inspect at `"low"` and `"high"`. */
+  /** One choice of a part family to assemble once and inspect at `"low"` and `"high"`. */
   export interface ISubject {
     /** Stable inventory key `<module>#<export>.<method>`. */
     readonly key: string;
+
+    /** The choice of the family that it builds, as `<input>=<value>`. `default` when absent. */
+    readonly choice?: string;
+
+    /** The input that it varies, and the choice of the same family without it. */
+    readonly varies?: IPartChoice["varies"];
 
     /** Campaign issue owning this family. */
     readonly owner: ArchetypeMigrationOwner;
@@ -20,6 +27,9 @@ export namespace IPartDetailCheck {
 
     /** Inventory justification when `"high"` intentionally equals `"low"`. */
     readonly sameDetailReason?: string;
+
+    /** Pieces whose high drawing is a sheet that the family leaves open on purpose. */
+    readonly open?: (id: string) => boolean;
 
     /** Assembles the part declaration once for both detail modes. */
     readonly build: () => IAutoMoviePart;
@@ -42,7 +52,7 @@ export namespace IPartDetailCheck {
     /** Total triangles across all mesh parts. */
     readonly triangleCount: number;
 
-    /** Deterministic digest over part geometry, transforms and materials. */
+    /** Deterministic digest over part geometry and transforms (excluding material-only changes). */
     readonly digest: string;
   }
 
@@ -55,11 +65,20 @@ export namespace IPartDetailCheck {
       | "mass-mismatch"
       | "joints-mismatch"
       | "sites-mismatch"
+      | "solids-mismatch"
+      | "findings-mismatch"
+      | "extent-mismatch"
+      | "pieces-mismatch"
+      | "open-surface"
+      | "idle-choice"
       | "equal-detail"
       | "stale-same-detail-reason";
 
     /** Inventory key of the family. */
     readonly key: string;
+
+    /** The choice of the family that shows it. */
+    readonly choice: string;
 
     /** Campaign issue owning this family. */
     readonly owner: ArchetypeMigrationOwner;

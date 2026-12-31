@@ -1,9 +1,12 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { chooseGroupDrawings } from "../profile-loft/chooseGroupDrawings";
 import type { IDetailForm } from "./IDetailForm";
 import { dressHasForm } from "./dressHasForm";
 
@@ -30,7 +33,7 @@ const WALLED: ReadonlySet<string> = new Set(["tube", "dome", "loft"]);
  */
 export function dressModel<Id extends string, D extends string>(
   model: IAutoMovieModelDeclaration<Id, D>,
-  detail: Detail.TMode | undefined,
+  detail: AutoMovieArchetypeDetail.TMode | undefined,
   rows: readonly IDetailForm.Row[],
   /** Forms for parts of any other shape. */
   stated: () => readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] = () => [],
@@ -39,29 +42,37 @@ export function dressModel<Id extends string, D extends string>(
   const soft: ReadonlySet<string> = new Set(
     [...(model.bends ?? []), ...(model.formings ?? [])].map(({ part }) => part),
   );
-  return Detail.apply(model, {
-    detail,
-    drawings: [
-      ...model.parts.flatMap((
-        part,
-      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] => {
-        const { id, when, shape } = part;
-        if (part.envelope || part.opacity === 0 || part.yields || soft.has(id))
-          return [];
-        const row = rows.find(([name, dress, shapes]) =>
-          name.test(id) && (shapes === "any" || suits(dress, shape.type)));
-        return row ? [{ part: id, form: row[1], ...(when === undefined ? {} : { when }) }] : [];
-      }),
-      ...stated(),
-    ],
+  const finish = <T extends string>(
+    parts: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, T>[],
+  ) => parts.flatMap((part): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, T>[] => {
+    const { id, when, enabled, shape } = part;
+    if (part.envelope || part.opacity === 0 || part.yields || soft.has(id)) return [];
+    const row = rows.find(([name, dress, shapes]) =>
+      name.test(id) && (shapes === "any" || suits(dress, shape.type)));
+    return row ? [{
+      part: id,
+      form: row[1],
+      ...(when === undefined ? {} : { when }),
+      ...(enabled === undefined ? {} : { enabled }),
+    }] : [];
   });
+  const dressed = AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [...finish<D>(model.parts), ...stated()],
+  });
+  if (!dressed.groups) return dressed;
+  return {
+    ...dressed,
+    groups: chooseGroupDrawings(dressed.groups, ({ parts, drawings }) => [
+      ...finish<D | IAutoMovieCountedGroup.Index>(parts ?? []), ...(drawings ?? []),
+    ]),
+  };
 }
 
 /** Whether a dress is one for a shape: it works a cut outline, follows a wall or fills a cell. */
 function suits(dress: IDetailForm.Dress, shape: string): boolean {
   if (dressHasForm(dress, ({ type }) => type === "edge"))
-    return shape ===
-    "extrusion";
+    return shape === "extrusion";
   return FILLED.has(shape)
     || (WALLED.has(shape) &&
       dressHasForm(dress, (form) => form.type === "turned" && form.wall === true));

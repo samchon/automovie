@@ -17,6 +17,7 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
+import { canDeferAggregateInertia } from "./canDeferAggregateInertia";
 import { measuredMass } from "./measuredMass";
 import type { placeModel } from "./placeModel";
 import { shellMatter } from "./shellMatter";
@@ -232,6 +233,17 @@ export function modelMass(
   const centerOfMass: IAutoMovieVector3 = rows.length === 1
     ? { ...rows[0]!.centerOfMass }
     : scale(first, 1 / mass);
+  if (input.deferProperties && canDeferAggregateInertia(moments, centerOfMass)) {
+    return {
+      masses: Object.fromEntries(byPart),
+      moments: Object.fromEntries(moments),
+      properties: {
+        mass,
+        centerOfMass,
+        inertia: { xx: 0, yy: 0, zz: 0, xy: 0, xz: 0, yz: 0 },
+      },
+    };
+  }
   const tensor: number[][] = preparePhysicalInertiaTensor(rows)(
     rows,
     centerOfMass,
@@ -444,15 +456,17 @@ export function modelMass(
       balance(physics.balance, total, remaining, allocated)
     )
       return;
-    const rest: number = total - allocated;
+    const rawRest: number = total - allocated;
+    const rounding: number = (masses.size + 1) * Number.EPSILON * total;
+    const rest: number =
+      rawRest < 0 && rawRest >= -rounding ? 0 : rawRest;
     if (remaining.length)
       distribute(remaining, rest, ["physics", rate ? "massPer" : "mass"]);
     // Parts that are left out or without a mass explain the difference.
     else if (
       !issues.blocked.size &&
       !open.size &&
-      Math.abs(rest) > (masses.size +
-      1) * Number.EPSILON * total
+      Math.abs(rawRest) > rounding
     )
       tell("range", ["physics", rate ? "massPer" : "mass"], "Part masses do not equal the declared total", total);
   }

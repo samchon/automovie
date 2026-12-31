@@ -32,6 +32,12 @@ describe("What has passed when a leg ends", (): void => {
     assert.deepEqual([passed.get(keys[0]!), passed.has(keys[last]!), passed.has(keys[1]!)], [0, false, false]);
     assert.equal(passMoments({ staging, seconds, curved: [], decision: { second: 2.5, moments: [], locks: [] }, leg: nothing }).passed.get(keys[last]!), 2.5);
     assert.ok(!passMoments({ staging, seconds, curved: [], decision: { second: 9, moments: [], locks: [] }, leg: nothing }).passed.has(keys[1]!));
+    const decided = passMoments({
+      staging, seconds, curved: [], leg: nothing,
+      decision: { second: 1.5, moments: [{ type: "event", moment: 1 }, { type: "event", moment: last }], locks: [] },
+    });
+    assert.equal(decided.passed.has(keys[1]!), false);
+    assert.equal(decided.passed.get(keys[last]!), 1.5);
   });
 
   test("what is decided stands at the end, and what had passed stays to the last bit", (): void => {

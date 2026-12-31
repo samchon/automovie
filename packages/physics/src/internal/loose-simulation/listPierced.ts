@@ -4,28 +4,18 @@ import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILoosePierced } from "./ILoosePierced";
-import { buildBoxTree } from "./buildBoxTree";
+import type { IPiercedCache } from "./IPiercedCache";
+import { bindPierced } from "./bindPierced";
+import { createPiercedCache } from "./createPiercedCache";
 import { findBoxes } from "./findBoxes";
-import { refitBoxTree } from "./refitBoxTree";
-
-/** Span-scoped reusable topology, box arrays, and refittable facet tree for {@link listPierced}. */
-export interface IPiercedCache {
-  facets: Uint32Array | null;
-  edges: Uint32Array | null;
-  crosses: ReadonlyMap<number, ILooseCross> | null;
-  sideVerts: Uint32Array;
-  lineVerts: Uint32Array;
-  around: Float64Array;
-  along: Float64Array;
-  tree: IBoxTree | null;
-}
+import { fitPiercedTree } from "./fitPiercedTree";
 
 /**
  * List where edges go through triangles of another part, or of the same one where they have no common point. Points that
  * a hold joins are one.
  *
- * When a span-scoped `cache` is provided, the filtered facet/edge tables and facet `IBoxTree` are built once per span
- * and only refitted on subsequent steps.
+ * With a `cache` the lists of triangles and edges and the tree over the triangles are made once for the same matters, and
+ * later calls only fit the tree.
  *
  * @param crosses The two parts that are asked for, by the first times the count of all matters plus the second.
  */
@@ -36,71 +26,17 @@ export function listPierced(
   cache?: IPiercedCache,
 ): readonly ILoosePierced[] {
   if (crosses.size === 0) return [];
-  const { facets, edges, joins } = meshes!;
+  const { joins } = meshes!;
   const isOne = (a: number, b: number): boolean =>
     a === b || (joins !== null && joins[a] === joins[b]);
 
-  let sideVerts: Uint32Array;
-  let lineVerts: Uint32Array;
-  let around: Float64Array;
-  let along: Float64Array;
-  let tree: IBoxTree | null;
-
-  if (
-    cache !== undefined &&
-    cache.facets === facets &&
-    cache.edges === edges &&
-    cache.crosses === crosses
-  ) {
-    ({ sideVerts, lineVerts, around, along, tree } = cache);
-  } else {
-    const asked: Set<number> = new Set();
-    for (const { first, second } of crosses.values()) {
-      asked.add(first);
-      asked.add(second);
-    }
-    sideVerts = filterFlat(facets, 3, owners, asked);
-    lineVerts = filterFlat(edges, 2, owners, asked);
-    around = new Float64Array((sideVerts.length / 3) * 6);
-    along = new Float64Array(lineVerts.length * 3);
-    tree = null;
-    if (cache !== undefined) {
-      cache.facets = facets;
-      cache.edges = edges;
-      cache.crosses = crosses;
-      cache.sideVerts = sideVerts;
-      cache.lineVerts = lineVerts;
-      cache.around = around;
-      cache.along = along;
-      cache.tree = null;
-    }
-  }
-
-  const sideCount: number = sideVerts.length / 3;
+  const own: IPiercedCache = cache ?? createPiercedCache();
+  bindPierced({ meshes, owners }, crosses, own);
+  const { sideVerts, lineVerts, around, along } = own;
   const lineCount: number = lineVerts.length / 2;
-  if (sideCount === 0 || lineCount === 0) return [];
+  if (sideVerts.length === 0 || lineCount === 0) return [];
 
-  for (let i: number = 0; i < sideCount; ++i) {
-    const a3: number = 3 * sideVerts[3 * i]!;
-    const b3: number = 3 * sideVerts[3 * i + 1]!;
-    const c3: number = 3 * sideVerts[3 * i + 2]!;
-    const ax: number = places[a3]!;
-    const ay: number = places[a3 + 1]!;
-    const az: number = places[a3 + 2]!;
-    const bx: number = places[b3]!;
-    const by: number = places[b3 + 1]!;
-    const bz: number = places[b3 + 2]!;
-    const cx: number = places[c3]!;
-    const cy: number = places[c3 + 1]!;
-    const cz: number = places[c3 + 2]!;
-    const box: number = 6 * i;
-    around[box] = Math.min(ax, bx, cx);
-    around[box + 1] = Math.min(ay, by, cy);
-    around[box + 2] = Math.min(az, bz, cz);
-    around[box + 3] = Math.max(ax, bx, cx);
-    around[box + 4] = Math.max(ay, by, cy);
-    around[box + 5] = Math.max(az, bz, cz);
-  }
+  const tree: IBoxTree = fitPiercedTree(own, places);
   for (let i: number = 0; i < lineCount; ++i) {
     const p3: number = 3 * lineVerts[2 * i]!;
     const q3: number = 3 * lineVerts[2 * i + 1]!;
@@ -117,13 +53,6 @@ export function listPierced(
     along[box + 3] = px > qx ? px : qx;
     along[box + 4] = py > qy ? py : qy;
     along[box + 5] = pz > qz ? pz : qz;
-  }
-
-  if (tree === null) {
-    tree = buildBoxTree(around);
-    if (cache !== undefined) cache.tree = tree;
-  } else {
-    refitBoxTree(tree, around);
   }
 
   const pBuf: [number, number, number] = [0, 0, 0];
@@ -195,23 +124,4 @@ export function listPierced(
     }
   }
   return found;
-}
-
-/** Collect elements of `width` indices whose owner is in `asked` into a flat typed array. */
-function filterFlat(
-  all: Uint32Array,
-  width: number,
-  owners: readonly number[],
-  asked: ReadonlySet<number>,
-): Uint32Array {
-  let kept: number = 0;
-  for (let i: number = 0; i < all.length; i += width)
-    if (asked.has(owners[all[i]!]!)) ++kept;
-  const out: Uint32Array = new Uint32Array(kept * width);
-  let at: number = 0;
-  for (let i: number = 0; i < all.length; i += width) {
-    if (!asked.has(owners[all[i]!]!)) continue;
-    for (let k: number = 0; k < width; ++k) out[at++] = all[i + k]!;
-  }
-  return out;
 }

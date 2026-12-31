@@ -1,13 +1,11 @@
 import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieRigJoint,
   IAutoMovieRigRelationApart,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { FIGURE_SIDES } from "./FIGURE_SIDES";
 import type { IHumanFigure } from "./IHumanFigure";
-import { restFrames } from "./restFrames";
 
 /**
  * State that each forearm and each hand keeps out of the trunk, so that whoever solves a pose
@@ -20,11 +18,11 @@ import { restFrames } from "./restFrames";
  * hangs at rest lies in the hips of some people, and may lie no deeper in any other pose. A
  * staging that states a touch, such as a hand on the hip, outranks these relations.
  *
- * @param joints The joints of the figure, parents first.
+ * @param frames World frames of the links at clinical zero.
  */
 export function figureRelations(
   { solids }: Pick<IHumanFigure, "solids">,
-  joints: readonly IAutoMovieRigJoint[],
+  frames: ReadonlyMap<string, IAutoMovieRigidTransform>,
 ): readonly IAutoMovieRigRelationApart[] {
   const arms: ReadonlySet<string> = new Set(
     FIGURE_SIDES.flatMap((side) => [`${side}LowerArm`, `${side}Hand`]),
@@ -39,9 +37,6 @@ export function figureRelations(
         ? null
         : 0),
     },
-  );
-  const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames(
-    joints,
   );
   const rest: readonly Float64Array[] = [
     Float64Array.from(

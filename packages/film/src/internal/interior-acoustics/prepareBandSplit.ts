@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
+import type { IAutoMovieProductionAcousticResponse, IAutoMovieWorkObserver } from "@automovie/interface";
 
 /**
  * Separate a room's input at the log midpoints between adjacent bands.
@@ -20,6 +20,7 @@ import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface"
 export function prepareBandSplit(
   bands: readonly IAutoMovieProductionAcousticResponse.IBand[],
   sampleRate: number,
+  work?: IAutoMovieWorkObserver,
 ): {
   readonly times: readonly number[];
   /** Frames after which nothing of the split's own decay is left to hear. */
@@ -29,13 +30,19 @@ export function prepareBandSplit(
   ): (
     pcm: Float32Array,
     offset: number | null,
+    trial?: IAutoMovieWorkObserver,
   ) => readonly Float64Array[];
 } {
   const times: number[] = [];
+  const timeIndices: Map<number, number> = new Map();
   const cuts: { group: number; prior: number; filter: ReturnType<typeof crossover> }[] = [];
   function group(time: number): number {
-    const known = times.indexOf(time);
-    return known >= 0 ? known : times.push(time) - 1;
+    const known: number | undefined = timeIndices.get(time);
+    if (known !== undefined) return known;
+    const index: number = times.length;
+    times.push(time);
+    timeIndices.set(time, index);
+    return index;
   }
   let lowest = Infinity;
   let time = bands[0]!.reverberationTimeSeconds;
@@ -46,6 +53,7 @@ export function prepareBandSplit(
     if (hz >= sampleRate / 2) break;
     const prior = times.length;
     lowest = Math.min(lowest, hz);
+    work?.debit("operations");
     cuts.push({
       prior,
       group: group(time),
@@ -70,11 +78,13 @@ export function prepareBandSplit(
           sum: filter.phase(),
           high: filter.high(),
         })));
-      return (pcm, offset) => {
+      return (pcm, offset, trial) => {
         for (const output of outputs) output.fill(0);
         for (let c = 0; c < channels; ++c) {
           let input = offset === null ? 0 : pcm[offset + c]!;
           for (const { group, earlier, sum, high } of steps[c]!) {
+            // Two sections per phase branch, plus four in the high pass.
+            trial?.debit("operations", 2 * (earlier.length + 1) + 4);
             for (let j = 0; j < earlier.length; ++j)
               outputs[j]![c] = earlier[j]!(outputs[j]![c]!);
             const above = high(input);

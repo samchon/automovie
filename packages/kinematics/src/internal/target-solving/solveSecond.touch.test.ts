@@ -1,10 +1,10 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedPose, IAutoMovieRig, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsFramePlaying as Frames } from "../../services/AutoMovieKinematicsFramePlaying";
-import { AutoMovieKinematicsMovementWriting as Writing } from "../../services/AutoMovieKinematicsMovementWriting";
+import { AutoMovieKinematicsFramePlaying } from "../../services/AutoMovieKinematicsFramePlaying";
+import { AutoMovieKinematicsMovementWriting } from "../../services/AutoMovieKinematicsMovementWriting";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
 import { playMovement } from "../leg-solving/playMovement";
@@ -71,8 +71,8 @@ test("opposed sites on coupled branches agree at the solve, target knot and both
     const placed = (pose: IAutoMovieResolvedPose) => acceptStaged(placeFramesIn({
       passes: timed.passes, staging: timed.staging, pose, frames: timed.staging.statements[index]!.frames, relations: [],
     }));
-    const motion = acceptStaged(Writing.write(timed, movement, { name: "touch", loose: [], end: 2 }));
-    const reader = acceptStaged(Frames.prepare({ motion, frames: [touch.a, touch.b], tolerance: tolerance.distance }));
+    const motion = acceptStaged(AutoMovieKinematicsMovementWriting.write(timed, movement, { name: "touch", loose: [], end: 2 }));
+    const reader = acceptStaged(AutoMovieKinematicsFramePlaying.prepare({ motion, frames: [touch.a, touch.b], tolerance: tolerance.distance }));
     const observations = [
       { stage: "solve", frames: placed(raw.pose) },
       { stage: "target", frames: placed(target.knot.pose) },
@@ -88,7 +88,7 @@ test("opposed sites on coupled branches agree at the solve, target knot and both
     ].map(({ stage, frames }) => {
       const a = frames[0]!.at;
       const b = frames[1]!.at;
-      return { stage, a, b, distance: V.distance(a.position, b.position), angle: Q.angle(a.rotation, b.rotation) };
+      return { stage, a, b, distance: AutoMovieGeometryVector3.distance(a.position, b.position), angle: AutoMovieGeometryQuaternion.angle(a.rotation, b.rotation) };
     });
     const aligned = observations.every(({ distance, angle }) =>
       distance <= tolerance.distance && angle <= tolerance.angle * Math.PI / 180);

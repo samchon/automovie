@@ -14,6 +14,6 @@ export function wayToLink(
   for (let at: number = link; at >= 0; at = links[at]!.parent)
     for (let slot: number = links[at]!.count -
       1; slot >= 0; --slot)
-      coordinates.unshift(links[at]!.first + slot);
-  return { body, root: true, coordinates: Int32Array.from(coordinates) };
+      coordinates.push(links[at]!.first + slot);
+  return { body, root: true, coordinates: Int32Array.from(coordinates.reverse()) };
 }

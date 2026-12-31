@@ -73,10 +73,19 @@ export interface IAutoMovieCompilerFilm {
    * A body is still while its mass and its loose parts move slower than a share of its
    * own size per second. The speeds are sampled at the frames of a film. Whether a still
    * span looks wrong is left to the editor.
+   *
+   * When at least one subject is judged alongside other failing subjects, returns a failed
+   * result carrying the surviving subjects' observed spans (including `[]` when every
+   * judged subject moved throughout) beside those errors. Returns `null` when the request
+   * is unanswerable or no subject could be judged.
    */
   attention(
     input: IAutoMovieCompilerFilm.IAttention,
-  ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IAttentionSpan[], IAutoMovieCompilerFinding, null>;
+  ): IAutoMovieResult<
+    readonly IAutoMovieCompilerFilm.IAttentionSpan[],
+    IAutoMovieCompilerFinding,
+    readonly IAutoMovieCompilerFilm.IAttentionSpan[] | null
+  >;
 
   readonly clock: IAutoMovieFilmFrameClock;
 
@@ -129,7 +138,14 @@ export interface IAutoMovieCompilerFilm {
     grid?: IAutoMovieCompilerFilm.IGrid,
   ): IAutoMovieResult<IAutoMovieShotReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Resolve the edit clock without preparing display surfaces. */
+  /**
+   * Resolve the edit clock without projecting shot picture data (body models,
+   * replacements, grounds, fonts, surfaces, graphics, flames, lens, focus,
+   * exposure or light sets) or preparing display surfaces.
+   *
+   * Preserves all lexical misses, source clamps, framed-body existence checks,
+   * invalid clearance and solve findings, earlier scenes, events and marker order.
+   */
   layout(
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieSequenceDisplay, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -154,12 +170,21 @@ export interface IAutoMovieCompilerFilm {
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieProductionReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Resolve played occurrences before any picture computation. */
+  /**
+   * Resolve played occurrences on the edit clock without projecting shot picture
+   * data or performing picture computation.
+   *
+   * Preserves all edit diagnostics, clamps, existence checks, earlier scenes,
+   * events and marker order.
+   */
   schedule(
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.ISchedule, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Resolve the declared events and those of the motion per play, including both blend sides. */
+  /**
+   * Resolve the declared events and those of the motion per play, including both
+   * blend sides, on the edit clock without projecting shot picture data.
+   */
   events(
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IEvent[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -220,7 +245,13 @@ export interface IAutoMovieCompilerFilm {
     null
   >;
 
-  /** Grade a shot or a particular play at sampled frames. */
+  /**
+   * Grade a shot or a particular play at sampled frames.
+   *
+   * For a current sequence entry (`subject.type === "current"`), resolves the
+   * edit clock and unrelated sequence entries without projecting picture data,
+   * and prepares only the selected entry itself for inspection.
+   */
   inspect(
     request: IAutoMovieCompilerFilm.ICheck,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.IReport, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -230,7 +261,8 @@ export interface IAutoMovieCompilerFilm {
    *
    * An interior instant has one sample, so before is read there as after and told in
    * the warnings. Refuse gaps, inactive entries and ambiguous cuts or blends without
-   * an explicit selection.
+   * an explicit selection. For a current sequence entry, resolves edit timing
+   * without projecting shot picture data.
    */
   anchor(
     occurrence: IAutoMovieCompilerFilm.IPlay | IAutoMovieFilmEntrySelection,
@@ -507,6 +539,53 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly frames: readonly IAutoMovieCompilerFilm.IFrame[];
     /** Exact production end for presenting the closing limit. */
     readonly terminal: number;
+    /**
+     * Contiguous half-open frame spans (`[startFrame, endFrame)`) tiling
+     * `[0, frames.length)` with each span's tracked content identity and
+     * production-relative external asset paths.
+     *
+     * Absent or any span with `complete: false` requires broad invalidation
+     * for those frames.
+     */
+    readonly frameDependencies?: readonly IAutoMovieCompilerFilm.IFrameDependency[];
+  }
+
+  /** Tracked content identity and disk asset dependencies for a contiguous frame span. */
+  export interface IFrameDependency {
+    /**
+     * Inclusive first encoded frame index.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly startFrame: number;
+    /**
+     * Exclusive end encoded frame index (`endFrame > startFrame`).
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly endFrame: number;
+    /**
+     * True only when every active play, transition, overlay layer, practical
+     * screen target, compiled scene dependency, clock mapping, and renderer
+     * hook for this span is accounted for by `identity` and `files`. False
+     * requires broad invalidation.
+     */
+    readonly complete: boolean;
+    /**
+     * Deterministic SHA-256 content digest across fresh processes covering the
+     * span's clock geometry, Compiler-tracked dependency digests for active
+     * entries and screen-referenced shots, and active sound-event metadata, or
+     * `null` when `complete` is false.
+     */
+    readonly identity: string | null;
+    /**
+     * Sorted, deduplicated production-relative forward-slash asset file paths
+     * read on disk for this span. Empty when `complete` is false or when the
+     * span reads no external files.
+     */
+    readonly files: readonly string[];
   }
 
   /** Assign frames by the central span even when another picture dominates. */
@@ -628,6 +707,34 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly occlusions?: readonly IAutoMovieCompilerFilm.IOcclusion[];
     /** Separately include the exact closing pose, without adding an encoded frame. */
     readonly terminal?: boolean;
+    /** Optional planar mirror reflection geometry checked for reflected visibility/framing. */
+    readonly mirror?: IAutoMovieCompilerFilm.IMirror;
+  }
+
+  /** Planar mirror surface frame and extent used by reflected camera inspection checks. */
+  export interface IMirror {
+    /** World-space mirror center, metres. */
+    readonly center: IAutoMovieVector3;
+    /** Unit outward mirror normal in world space. */
+    readonly normal: IAutoMovieVector3;
+    /** Unit horizontal right axis on the mirror plane in world space. */
+    readonly right: IAutoMovieVector3;
+    /** Unit vertical up axis on the mirror plane in world space. */
+    readonly up: IAutoMovieVector3;
+    /**
+     * Mirror width along {@link right}, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+    /**
+     * Mirror height along {@link up}, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly height: number;
+    /** Optional surface identifier naming the mirror surface in diagnostics. */
+    readonly surfaceId?: string;
   }
 
   /** The subjects of one drawn frame, as `AutoMovieFilmExposure.measure` gives them. */

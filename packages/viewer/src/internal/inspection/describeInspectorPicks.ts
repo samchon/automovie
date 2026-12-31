@@ -5,8 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IInspectorPickEntry } from "./IInspectorPickEntry";
-import { formatQuantity } from "./formatQuantity";
-import { prepareQuantityFormat } from "./prepareQuantityFormat";
+import { prepareQuantitySeries } from "./prepareQuantitySeries";
 
 /**
  * Describe the points a request picks for the inspector, with the hits listed
@@ -28,6 +27,7 @@ export function describeInspectorPicks(
   picks: readonly IAutoMovieInspectionPick[],
   pixels: readonly (readonly number[])[],
 ): IInspectorPickEntry[] {
+  let prepare: ReturnType<typeof prepareQuantitySeries> | undefined;
   return points.map(
     (
       point: IAutoMovieInspectionPickPoint,
@@ -40,10 +40,13 @@ export function describeInspectorPicks(
         label: String(index + 1),
         point: `u ${point.u}, v ${point.v}`,
         hits:
-          pick?.hits.map((hit: IAutoMovieInspectionPickHit, order: number) => ({
-            path: hit.path || "(root)",
-            rows: describeHit(hit, pixels[index]?.[order]),
-          })) ?? null,
+          pick?.hits.map((hit: IAutoMovieInspectionPickHit, order: number) => {
+            prepare ??= prepareQuantitySeries();
+            return {
+              path: hit.path || "(root)",
+              rows: describeHit(hit, pixels[index]?.[order], prepare),
+            };
+          }) ?? null,
         skipped: [...(pick?.skipped ?? [])],
         failures: (pick?.failures ?? []).map(
           ({
@@ -61,9 +64,10 @@ export function describeInspectorPicks(
 function describeHit(
   hit: IAutoMovieInspectionPickHit,
   pixel: number | undefined,
+  prepare: ReturnType<typeof prepareQuantitySeries>,
 ): string[] {
   const { x, y, z }: IAutoMovieInspectionPickHit["point"] = hit.point;
-  const place: (value: number) => string = prepareQuantityFormat({
+  const place: (value: number) => string = prepare({
     unit: "m",
     resolution: pixel,
   });
@@ -77,7 +81,7 @@ function describeHit(
       }: IAutoMovieInspectionPickHit.IAttribute): string =>
         `${label} ${
           typeof value === "number"
-            ? formatQuantity(value, { unit, resolution })
+            ? prepare({ unit, resolution })(value)
             : unit === undefined
               ? value
               : `${value} ${unit}`

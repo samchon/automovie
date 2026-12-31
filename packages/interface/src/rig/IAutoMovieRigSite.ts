@@ -37,8 +37,9 @@ export interface IAutoMovieRigSite {
   readonly turns?: IAutoMovieRigSite.ITurns;
 
   /**
-   * What a relation with this site holds when the relation does not state it.
-   * Absent, a relation holds all six directions.
+   * Default directions for a relation without its own hold. The first site
+   * that states them, in the order `a`, `b`, supplies the whole default in
+   * the relation's axes. If neither does, all six directions are held at zero.
    */
   readonly holds?: IAutoMovieDirections;
 

@@ -7,9 +7,9 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
-import { asPartUse } from "../../part-templates/asPartUse";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import type { IPartFixture } from "./IPartFixture";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
@@ -17,7 +17,7 @@ import { requireArchetypeFixture } from "./requireArchetypeFixture";
 export function openPartFixture(
   parts: Readonly<Record<string, IAutoMoviePart | IAutoMoviePartUse>>,
 ): IPartFixture {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ brands: types });
   const reference = (id: string): IAutoMovieCompilerReference<"part-model"> => ({
     type: "reference",
     target: "part-model",
@@ -45,7 +45,8 @@ export function openPartFixture(
   try {
     requireArchetypeFixture(
       compiler.parts.replace(
-        Object.entries(parts).map(([id, part]) => A.model(id, asPartUse(part))),
+        Object.entries(parts).map(([id, part]) =>
+          AutoMovieArchetypePart.model(id, "part" in part ? part : AutoMovieArchetypePart.use(part))),
       ),
     );
   } catch (error) {

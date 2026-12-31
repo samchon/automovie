@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryRotationOperations,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigSite,
@@ -17,6 +17,7 @@ import { disc } from "./disc";
 import { figurePart } from "./figurePart";
 import { hullPoints } from "./hullPoints";
 import { jointTip } from "./jointTip";
+import { prepareFigureLookup } from "./prepareFigureLookup";
 import { rectangle } from "./rectangle";
 import { restingFace } from "./restingFace";
 
@@ -29,15 +30,17 @@ import { restingFace } from "./restingFace";
  * board. Palms look down in the T-pose.
  */
 export function handSites(
-  { solids, joints, palms }: Pick<IHumanFigure, "solids" | "joints" | "palms">,
+  { solids: parts, joints: links, palms }: Pick<IHumanFigure, "solids" | "joints" | "palms">,
   side: "left" | "right",
 ): readonly IAutoMovieRigSite[] {
+  const solids = prepareFigureLookup(parts, ({ carrier }) => carrier.bone);
+  const joints = prepareFigureLookup(links, ({ bone }) => bone);
   const { SITES, SKIN } = AutoMovieHumanRigIds;
   const hand: IHumanFigure["solids"][number] = figurePart(
     solids,
     `${side}Hand`,
   );
-  const fingers: IAutoMovieVector3 = V.subtract(
+  const fingers: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
     figurePart(solids, `${side}MiddleProximal`).carrier.origin,
     hand.carrier.origin,
   );
@@ -50,7 +53,7 @@ export function handSites(
     },
     ...FIGURE_DIGITS.map((digit): IAutoMovieRigSite => {
       const { carrier } = figurePart(solids, `${side}${digit}Distal`);
-      const position: IAutoMovieVector3 = V.subtract(jointTip(joints, `${side}${digit}Distal`), carrier.origin);
+      const position: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(jointTip(joints, `${side}${digit}Distal`), carrier.origin);
       return {
         id: SITES[`${side}${digit}Tip`], material: SKIN, surface: { type: "point" },
         on: {
@@ -58,7 +61,7 @@ export function handSites(
           frame: {
             position,
             rotation: AutoMovieGeometryRotationOperations.aimPlane(
-              { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, V.normalize(position), { x: 0, y: 1, z: 0 }, 0),
+              { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, AutoMovieGeometryVector3.normalize(position), { x: 0, y: 1, z: 0 }, 0),
           },
         },
       };
@@ -87,7 +90,7 @@ export function handSites(
     const { frame, width, length } = restingFace(
       hullPoints(hand),
       { x: 0, y: -1, z: 0 },
-      V.normalize({ ...fingers, y: 0 }),
+      AutoMovieGeometryVector3.normalize({ ...fingers, y: 0 }),
     );
     return { frame, outline: rectangle(width, -length / 2, length / 2) };
   }

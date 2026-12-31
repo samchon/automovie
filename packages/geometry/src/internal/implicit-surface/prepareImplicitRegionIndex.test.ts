@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { buildTestSeamStrip } from "../test/implicit-surface/buildTestSeamStrip";
 import { bakeImplicitInBetweens } from "./bakeImplicitInBetweens";
 import { bakeImplicitInBetweensBatch } from "./bakeImplicitInBetweensBatch";
 import { fitImplicitRegion } from "./fitImplicitRegion";
@@ -201,6 +202,13 @@ function fixture(lift: number): {
   };
 }
 
+/** The fields of the two regions of a strip, which reach a tenth of a metre and as far as stated. */
+function stripFields(radius: number): IAutoMovieImplicitRegion[] {
+  return [0.1, radius].map((own) => ({
+    centres: [], alphas: [], betas: [], radius: own, bounds: [0, 0, 0, 1, 1, 1],
+  }));
+}
+
 /** Bitwise equality of one projection pair. */
 function assertSameProjection(
   expected: { vertices: Int32Array; shifts: Float64Array },
@@ -215,6 +223,84 @@ function assertSameProjection(
 }
 
 describe("prepareImplicitRegionIndex", (): void => {
+  test("sparse fields clear no rectangle of partner and cluster flags on a new pose", () => {
+    const rest = bone([0, 0, 0], turn([1, 0, 0], 0));
+    const cleared = [4, 8].map((n) => {
+      const size = n * 32;
+      const positions = new Float64Array(3 * size);
+      for (let v = 0; v < size; ++v) positions[3 * v] = v;
+      const field: IAutoMovieImplicitRegion = {
+        alphas: [], betas: [], centres: [], radius: 1, bounds: [-1, -1, -1, size, 1, 1],
+      };
+      const projector = prepareImplicitRegions({
+        regions: [field, ...Array.from({ length: n }, (_, i) => ({
+          ...field, bounds: [32 * i, -1, -1, 32 * i + 31, 1, 1],
+        }))],
+        carriers: new Int32Array(n + 1),
+        pairs: Array.from({ length: n }, (_, i) => [0, i + 1] as const),
+        restBones: [rest], restPositions: positions, vertexRegions: new Int32Array(size), clearance: 0,
+      }, {
+        gridOf: () => () => 0,
+        geodesicToPartner: () => null, regionTrisOf: () => null,
+        surfaceFactoryOf: () => null, restSurfaceOf: () => null,
+      }).instantiate();
+      assert.ok(projector.place([rest]));
+      let bytes = 0;
+      const fill = Uint8Array.prototype.fill;
+      try {
+        Uint8Array.prototype.fill = function (value, start, end) {
+          if (value === 0) bytes += this.length;
+          fill.call(this, value, start, end);
+          return this;
+        };
+        projector.forEachShift(positions, () => assert.fail("a zero field cannot move a vertex"));
+      } finally {
+        Uint8Array.prototype.fill = fill;
+      }
+      return bytes;
+    });
+    assert.deepEqual(cleared, [0, 0]);
+  });
+
+  test("field-only contacts survive 256 and 512 simultaneous partners in one or more leaves", () => {
+    const rotation = turn([1, 0, 0], 0);
+    const fixed = bone([0, 0, 0], rotation);
+    const field: IAutoMovieImplicitRegion = {
+      alphas: [], betas: [], centres: [], radius: 1, bounds: [-1, -1, -1, 1, 1, 1],
+    };
+    for (const size of [1, 64]) {
+      const positions = new Float64Array(3 * size);
+      for (let v = 0; v < size; ++v) positions[3 * v + 1] = v / size;
+      const counts = [1, 255, 256, 257, 512].map((n) => {
+        const projector = prepareImplicitRegions({
+          regions: Array.from({ length: n + 1 }, () => field),
+          carriers: Array.from({ length: n + 1 }, (_, i) => i === 1 ? 1 : 0),
+          pairs: Array.from({ length: n }, (_, i) => [0, i + 1] as const),
+          restBones: [fixed, fixed], restPositions: positions,
+          vertexRegions: new Int32Array(size), clearance: 0,
+        }, {
+          gridOf: (r) => (x, _y, _z, gradient) => {
+            if (gradient) gradient.set([r === 1 ? 1 : 0, 0, 0]);
+            return r === 1 ? 0.5 + x : r === 0 ? 0.5 : 0;
+          },
+          geodesicToPartner: () => null, regionTrisOf: () => null,
+          surfaceFactoryOf: () => null, restSurfaceOf: () => null,
+        }).instantiate();
+        let count = 0;
+        for (const offset of [1 / 16, 0, 1 / 32]) {
+          assert.ok(projector.place([fixed, bone([-offset, 0, 0], rotation)]));
+          projector.forEachShift(positions, (v, dx, dy, dz) => {
+            assert.equal(v, count % size);
+            assert.deepEqual([dx, dy, dz], [-offset, 0, 0]);
+            ++count;
+          });
+        }
+        return count;
+      });
+      assert.deepEqual(counts, Array(5).fill(2 * size));
+    }
+  });
+
   test("sharing the mesh index across preparations is bit-identical", (): void => {
     const world = fixture(0.07);
     const independentA = prepareImplicitRegions(world.input).instantiate();
@@ -419,6 +505,50 @@ describe("prepareImplicitRegionIndex", (): void => {
     }
   });
 
+  test("a seam distance runs along the edges of a strip, over seam copies, and ends below the wider support", (): void => {
+    const read = (radius: number, self: number): Map<number, number> | null =>
+      prepareImplicitRegionIndex({ ...buildTestSeamStrip(), regions: stripFields(radius) })
+        .geodesicToPartner(self, 1 - self);
+    // The third column has edges of one metre over the seam, and each column before it lies a metre farther.
+    const near: [number, number][] = [[4, 1], [5, 1], [2, 2], [3, 2], [10, 2], [11, 2]];
+    assert.deepEqual(read(1.6, 0), new Map([...near, [0, 3], [1, 3]]));
+    // Three metres are not less than twice the wider radius.
+    assert.deepEqual(read(1.5, 0), new Map(near));
+    assert.deepEqual(read(1.6, 1), new Map([[6, 1], [7, 1], [8, 2], [9, 2]]));
+    assert.equal(read(0.5, 0), null);
+  });
+
+  test("the surface, the seam distances and the rings of a region share one join of its seam copies", (): void => {
+    const strip = buildTestSeamStrip();
+    let reads: number = 0;
+    const restPositions: number[] = new Proxy(strip.restPositions, {
+      get(target: number[], key: string | symbol): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    type Index = ReturnType<typeof prepareImplicitRegionIndex>;
+    const parts: readonly ((index: Index) => unknown)[] = [
+      (index) => index.restSurfaceOf(0),
+      (index) => index.geodesicToPartner(0, 1),
+      (index) => index.regionRingsOf!(0),
+    ];
+    const count = (asked: typeof parts): number => {
+      reads = 0;
+      const index: Index = prepareImplicitRegionIndex({ ...strip, restPositions, regions: stripFields(1.6) });
+      for (const ask of asked) assert.notEqual(ask(index), null);
+      return reads;
+    };
+    // Each part alone joins the eight vertices of the region by their three coordinates. Together they do so once.
+    const join: number = 3 * 8;
+    const alone: number[] = parts.map((part) => count([part]));
+    const sum: number = alone.reduce((total, one) => total + one, 0);
+    for (const one of alone) assert.ok(one > join);
+    assert.equal(count(parts), sum - 2 * join);
+    assert.equal(count([...parts].reverse()), sum - 2 * join);
+    assert.equal(count([...parts, ...parts]), sum - 2 * join);
+  });
+
   test("scans the triangle index buffer once across multiple geodesicToPartner queries", (): void => {
     const world: ReturnType<typeof fixture> = fixture(0.01);
     const rawIndices: number[] = Array.from(world.input.indices!);
@@ -466,8 +596,27 @@ describe("prepareImplicitRegionIndex", (): void => {
     const t0: Int32Array | null = shared.regionTrisOf(0);
     const t1: Int32Array | null = shared.regionTrisOf(1);
     assert.ok(g01 !== null && g10 !== null && t0 !== null && t1 !== null);
+    const seams: Int32Array = shared.seamTriangles!();
+    assert.deepEqual(seams.slice(-3), Int32Array.of(bestA, partnerA, bestB));
+    assert.equal(shared.seamTriangles!(), seams);
     // Exact two-pass count-and-fill scan inside scanTriangles(), zero rescans per partner pair.
     assert.equal(indexReads, 2 * rawIndices.length);
+  });
+
+  test("a face between two copies of a corner leaves a closed region closed, and a missing face opens it", (): void => {
+    const field: IAutoMovieImplicitRegion = {
+      centres: [0, 0, 0], alphas: [1], betas: [0, 0, 0], radius: 1, bounds: [-1, -1, -1, 1, 1, 1],
+    };
+    // The last corner is a copy of the first one, a rounding away. The last face has no area and joins the two.
+    const faces: readonly number[][] = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 4, 3], [0, 4, 1]];
+    const isOpen = (kept: readonly number[][]): boolean =>
+      prepareImplicitRegionIndex({
+        regions: [field], vertexRegions: [0, 0, 0, 0, 0], indices: kept.flat(), deviation: 0.1,
+        restPositions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2 ** -24, 0, 0],
+      }).restSurfaceOf(0)!.open;
+    assert.equal(isOpen(faces), false);
+    assert.equal(isOpen(faces.slice(0, 4)), false);
+    assert.equal(isOpen(faces.slice(1)), true);
   });
 });
 

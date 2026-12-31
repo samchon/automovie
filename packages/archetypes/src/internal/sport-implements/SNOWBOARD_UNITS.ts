@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
+import type { AutoMovieArchetypeSnowboard } from "../models/sport/equipment/AutoMovieArchetypeSnowboard";
 
 /** Each snowboard dimension's unit. */
 export const SNOWBOARD_UNITS: Readonly<

@@ -1,5 +1,5 @@
 /**
- * The flat median-split hierarchy and corner table that mesh ray queries read.
+ * The flat hierarchy of `buildRayHierarchy` and the corner table that mesh queries read.
  *
  * Node 0 is the root when the mesh has a triangle. A leaf owns the traversal
  * positions `first` to `first + span`, and an interior node has span zero.

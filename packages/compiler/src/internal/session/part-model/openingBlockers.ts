@@ -1,53 +1,47 @@
 import {
-  AutoMovieGeometryPhysics,
-  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryModel,
   type IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
-import type { IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
 
-import { rigidFrame } from "../../rig-reading/rigidFrame";
+import { openPartQuery } from "./openPartQuery";
 
-/**
- * Conservative XY pad ratio enclosing the 24-gon circumscription (`1 / cos(pi / 24) - 1 < 0.0087`)
- * used by `projectPhysicalShapeToXY` for spherical and capsule silhouettes.
- */
-const ROUND_PAD_RATIO: number = 0.01;
+type Opening = IAutoMovieGeometryPartSpaceCompiled.IOpening;
+type Solids = readonly IAutoMoviePhysicalShape[];
 
-/**
- * Keep only placed space solids whose XY projection in the opening's wall frame can
- * overlap its passage, regardless of how far the opening's own leaves swing in Z.
- */
-export function openingBlockers(
-  {
-    worldFrame,
-    basePassage,
-  }: Pick<IAutoMovieGeometryPartSpaceCompiled.IOpening, "worldFrame" | "basePassage">,
-  solids: readonly IAutoMoviePhysicalShape[],
-): readonly IAutoMoviePhysicalShape[] {
-  if (solids.length === 0 || basePassage.length === 0) return [];
-  const toWall = AutoMovieGeometryRigidTransform.inverse(rigidFrame(worldFrame));
-  let left: number = Infinity;
-  let right: number = -Infinity;
-  let bottom: number = Infinity;
-  let top: number = -Infinity;
-  for (const [x, y] of basePassage) {
-    if (x < left) left = x;
-    if (x > right) right = x;
-    if (y < bottom) bottom = y;
-    if (y > top) top = y;
-  }
-  return solids.filter((solid) => {
-    const { min, max } =
-      AutoMovieGeometryPhysics.preparePhysicalShapeBounds(solid)(toWall);
-    const pad: number =
-      solid.kind === "sphere" || solid.kind === "capsule"
-        ? solid.radius * ROUND_PAD_RATIO
-        : 0;
-    return (
-      min.x - pad < right &&
-      max.x + pad > left &&
-      min.y - pad < top &&
-      max.y + pad > bottom
-    );
-  });
+/** Keep the bounds of the placed solids for every opening, and its passage reader for every state. */
+export function openingBlockers(registry: IAutoMovieCompilerRegistry) {
+  const bounds = openPartQuery<
+    Solids, ReturnType<typeof AutoMovieGeometryModel.prepareOpeningBlockers>, never, never
+  >(registry, () => ({
+    name: "partModel.openingBounds",
+    opaque: true,
+    execute: (_context, { input }) => ({
+      success: true,
+      value: AutoMovieGeometryModel.prepareOpeningBlockers(input),
+    }),
+  }));
+  const passage = openPartQuery<
+    { readonly opening: Opening; readonly blockers: Solids },
+    ReturnType<typeof AutoMovieGeometryModel.preparePartOpeningPassage>,
+    never,
+    never
+  >(registry, () => ({
+    name: "partModel.openingPassage",
+    opaque: true,
+    execute: (_context, { input }) => ({
+      success: true,
+      value: AutoMovieGeometryModel.preparePartOpeningPassage(input.opening, input.blockers),
+    }),
+  }));
+  return {
+    select: (context: IAutoMovieCompilerQueryContext, opening: Opening, solids: Solids) =>
+      bounds(context, { input: solids }).value(opening),
+    prepare: (context: IAutoMovieCompilerQueryContext, opening: Opening, blockers: Solids) =>
+      passage(context, { input: { opening, blockers } }).value,
+  };
 }

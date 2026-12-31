@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { carryingShares } from "./carryingShares";
 
 /**
  * Find the vertices and barycentric weights (summing to 1) of the triangle in a mesh whose
@@ -20,7 +21,8 @@ export function carryingPoints(
 ): readonly IAutoMovieRigSiteOnLoose.IPoint[] {
   const shares: Float64Array = new Float64Array(3);
   let least: number = Infinity;
-  let best: readonly IAutoMovieRigSiteOnLoose.IPoint[] = [];
+  const best: Float64Array = new Float64Array(3);
+  let start: number = -1;
   for (let first: number = 0; first < triangles.length; first += 3) {
     const a: IAutoMovieVector3 = points[triangles[first]!]!;
     const b: IAutoMovieVector3 = points[triangles[first + 1]!]!;
@@ -42,15 +44,9 @@ export function carryingPoints(
     );
     if (far >= least) continue;
     least = far;
-    best = Array.from(
-      shares,
-      (weight: number, corner: number): IAutoMovieRigSiteOnLoose.IPoint => ({
-        index: triangles[first + corner]!,
-        weight,
-      }),
-    ).filter(
-      ({ weight }: IAutoMovieRigSiteOnLoose.IPoint): boolean => weight > 0,
-    );
+    start = first;
+    best.set(shares);
+    if (least === 0) break;
   }
-  return best;
+  return carryingShares(triangles, start, best);
 }

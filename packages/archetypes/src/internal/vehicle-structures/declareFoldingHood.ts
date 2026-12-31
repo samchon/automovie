@@ -1,3 +1,4 @@
+import { sum } from "../authored-measures/sum";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
@@ -49,7 +50,7 @@ export function declareFoldingHood<D extends string>(
 } {
   if (hood === undefined)
     return { parts: [], connections: [], joints: [], couplings: [] };
-  const gore: number = hood.cover / GORES.length;
+  const gore = { operator: "/" as const, left: hood.cover, right: GORES.length };
   const cloth: number = hood.cloth ?? CLOTH;
   return {
     parts: GORES.map(({ id }, k) => ({
@@ -59,19 +60,19 @@ export function declareFoldingHood<D extends string>(
       shape: {
         type: "dome" as const,
         radii: {
-          x: hood.radius - 2 * k * cloth,
-          y: difference<D>(scaled<D>(0.5, across), 2 * k * cloth),
-          z: hood.radius - 2 * k * cloth,
+          x: difference<never>(hood.radius, scaled<never>(scaled<never>(2, k), cloth)),
+          y: difference<D>(scaled<D>(0.5, across), scaled<never>(scaled<never>(2, k), cloth)),
+          z: difference<never>(hood.radius, scaled<never>(scaled<never>(2, k), cloth)),
         },
         wall: cloth,
         latitude: { from: -90, to: 90 },
         // From level at its foot, up and over.
-        arc: { from: k * gore - 90, to: (k + 1) * gore - 90 },
+        arc: { from: difference<never>(scaled<never>(k, gore), 90), to: difference<never>(scaled<never>(sum<never>(k, 1), gore), 90) },
       },
     })),
     connections: GORES.map(({ id }) => ({ parent: line, child: { part: id } })),
     joints: [
-      { id: "hood", kind: "hinge", at: line, carries: ["hoodLip"], rides: null, travel: 2 * gore },
+      { id: "hood", kind: "hinge", at: line, carries: ["hoodLip"], rides: null, travel: scaled<never>(2, gore) },
       {
         id: "hoodFold",
         kind: "hinge",

@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeHandhold } from "../models/architecture/structure/AutoMovieArchetypeHandhold";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 import { noted } from "../authored-measures/noted";
 import { HANDHOLD_CFR } from "./HANDHOLD_CFR";
 import { HANDHOLD_DULUTH } from "./HANDHOLD_DULUTH";

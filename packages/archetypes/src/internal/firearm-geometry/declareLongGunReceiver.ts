@@ -5,8 +5,9 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
 import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
@@ -39,8 +40,10 @@ export function declareLongGunReceiver(
     Dimension
   >[];
 } {
-  const w: number = 0.5 * build.receiverWidth;
-  const h: number = 0.5 * build.receiverHeight;
+  const w = scaled<Dimension>(0.5, build.receiverWidth);
+  const h = scaled<Dimension>(0.5, build.receiverHeight);
+  const left = scaled<Dimension>(-1, w);
+  const bottom = scaled<Dimension>(-1, h);
   if (type === "solid")
     return {
       parts: [
@@ -56,29 +59,29 @@ export function declareLongGunReceiver(
     };
   const { bolt, breech } = lock;
   const c: number = breech.radius;
-  const outer: readonly IAutoMovieModelOutlinePoint[] =
+  const outer: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, Dimension>[] =
     type === "block"
       ? [
-          { x: -w, y: -h },
-          { x: w, y: -h },
+          { x: left, y: bottom },
+          { x: w, y: bottom },
           { x: w, y: h },
-          { x: -w, y: h },
-          { x: -w, y: c },
+          { x: left, y: h },
+          { x: left, y: c },
           { x: c, y: c },
-          { x: c, y: -c },
-          { x: -w, y: -c },
+          { x: c, y: scaled<Dimension>(-1, c) },
+          { x: left, y: scaled<Dimension>(-1, c) },
         ]
       : [
-          { x: -w, y: -h },
-          { x: w, y: -h },
+          { x: left, y: bottom },
+          { x: w, y: bottom },
           { x: w, y: h },
           { x: bolt.radius, y: h },
-          { x: bolt.radius, y: -bolt.radius },
-          { x: 0.5 * bolt.stack, y: -bolt.radius },
-          { x: 0.5 * bolt.stack, y: -bolt.floor },
-          { x: -0.5 * bolt.stack, y: -bolt.floor },
-          { x: -0.5 * bolt.stack, y: -bolt.radius },
-          { x: -w, y: -bolt.radius },
+          { x: bolt.radius, y: scaled<never>(-1, bolt.radius) },
+          { x: scaled<Dimension>(0.5, bolt.stack), y: scaled<never>(-1, bolt.radius) },
+          { x: scaled<Dimension>(0.5, bolt.stack), y: scaled<never>(-1, bolt.floor) },
+          { x: scaled<Dimension>(-0.5, bolt.stack), y: scaled<never>(-1, bolt.floor) },
+          { x: scaled<Dimension>(-0.5, bolt.stack), y: scaled<never>(-1, bolt.radius) },
+          { x: left, y: scaled<never>(-1, bolt.radius) },
         ];
   const receiver: IAutoMovieModelDeclaration.INode<
     IAutoMovieModelElement,
@@ -94,8 +97,8 @@ export function declareLongGunReceiver(
       receiver,
       boxPart<Dimension>(
         "receiver-side",
-        w - c,
-        2 * c,
+        difference(w, c),
+        scaled<Dimension>(2, c),
         difference(length, breech.port),
         color,
       ),
@@ -103,7 +106,7 @@ export function declareLongGunReceiver(
     connections: [
       placeAt<Dimension>(
         "receiver-side",
-        { x: -w, z: rear },
+        { x: left, z: rear },
         { x: "min", z: "min" },
       ),
     ],

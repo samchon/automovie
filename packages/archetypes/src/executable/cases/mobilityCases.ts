@@ -1,16 +1,22 @@
 import { MOBILITY_INPUTS } from "./internal/MOBILITY_INPUTS";
-import { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
-import { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieArchetypeCane";
-import { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
-import { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
-import { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
-import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import { AutoMovieArchetypeAxillaryCrutch } from "../../templates/props/AutoMovieArchetypeAxillaryCrutch";
+import * as LegacyCane from "../../internal/models/props/equipment/AutoMovieArchetypeCane";
+import { AutoMovieArchetypeCane } from "../../templates/props/AutoMovieArchetypeCane";
+import { AutoMovieArchetypeCrutch } from "../../templates/props/AutoMovieArchetypeCrutch";
+import * as LegacyInfusionStand from "../../internal/models/props/equipment/AutoMovieArchetypeInfusionStand";
+import { AutoMovieArchetypeInfusionStand } from "../../templates/props/AutoMovieArchetypeInfusionStand";
+import { AutoMovieArchetypeLongCane } from "../../templates/props/AutoMovieArchetypeLongCane";
+import * as LegacyWalker from "../../internal/models/props/equipment/AutoMovieArchetypeWalker";
+import { AutoMovieArchetypeWalker } from "../../templates/props/AutoMovieArchetypeWalker";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { pairedPartCases } from "./internal/pairedPartCases";
 import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The model's lowest point is on the floor it stands on. */
 const STANDING: IArchetypePromise = {
@@ -54,31 +60,32 @@ function stands(
 }
 
 /** A child's forearm crutch of an author's sizes. */
-function ownCrutch(change: Partial<AutoMovieArchetypeCrutch.IParams>) {
-  return AutoMovieArchetypeCrutch.create({
+function ownCrutch(change: Partial<AutoMovieArchetypeCrutch.IPartParams>) {
+  return AutoMovieArchetypeCrutch.part({
     ...MOBILITY_INPUTS.Crutch,
     height: 0.78,
     rise: 0.17,
     handleLength: 0.09,
     handleDiameter: 0.03,
     cuffDiameter: 0.07,
-    mass: 0.4,
+    kg: 0.4,
     ...change,
   });
 }
 
 /** A cane whose red foot is longer than usual. */
-function ownLongCane(change: Partial<AutoMovieArchetypeLongCane.IParams>) {
-  return AutoMovieArchetypeLongCane.create({
+function ownLongCane(change: Partial<AutoMovieArchetypeLongCane.IPartParams>) {
+  return AutoMovieArchetypeLongCane.part({
     ...MOBILITY_INPUTS.LongCane,
+    kg: MOBILITY_INPUTS.LongCane.mass,
     foot: 0.4,
     ...change,
   });
 }
 
 /** A child's underarm crutch. */
-function childCrutch(change: Partial<AutoMovieArchetypeAxillaryCrutch.IParams>) {
-  return AutoMovieArchetypeAxillaryCrutch.create({
+function childCrutch(change: Partial<AutoMovieArchetypeAxillaryCrutch.IPartParams>) {
+  return AutoMovieArchetypeAxillaryCrutch.part({
     ...MOBILITY_INPUTS.AxillaryCrutch,
     length: 0.9,
     diameter: 0.018,
@@ -87,14 +94,14 @@ function childCrutch(change: Partial<AutoMovieArchetypeAxillaryCrutch.IParams>) 
     splitHeight: 0.28,
     railHeight: 0.385,
     padWidth: 0.15,
-    mass: 0.6,
+    kg: 0.6,
     ...change,
   });
 }
 
 /** A cane for a short walker, of an author's own shaft. */
-function ownCane(change: Partial<AutoMovieArchetypeCane.ISpecimenParams>) {
-  return AutoMovieArchetypeCane.create({
+function ownCane(change: Partial<LegacyCane.AutoMovieArchetypeCane.ISpecimenParams>) {
+  return LegacyCane.AutoMovieArchetypeCane.create({
     sizes: "specimen",
     height: 0.7,
     diameter: 0.025,
@@ -106,8 +113,8 @@ function ownCane(change: Partial<AutoMovieArchetypeCane.ISpecimenParams>) {
 }
 
 /** A narrow frame of an author's own sizes, its right side turned in less. */
-function ownWalker(change: Partial<AutoMovieArchetypeWalker.ISpecimenParams>) {
-  return AutoMovieArchetypeWalker.create({
+function ownWalker(change: Partial<LegacyWalker.AutoMovieArchetypeWalker.ISpecimenParams>) {
+  return LegacyWalker.AutoMovieArchetypeWalker.create({
     variant: "standard",
     sizes: "specimen",
     height: 0.7,
@@ -124,9 +131,9 @@ function ownWalker(change: Partial<AutoMovieArchetypeWalker.ISpecimenParams>) {
 
 /** A low stand on four legs with two hooks, an author's own. */
 function ownStand(
-  change: Partial<AutoMovieArchetypeInfusionStand.ISpecimenParams>,
+  change: Partial<LegacyInfusionStand.AutoMovieArchetypeInfusionStand.ISpecimenParams>,
 ) {
-  return AutoMovieArchetypeInfusionStand.create({
+  return LegacyInfusionStand.AutoMovieArchetypeInfusionStand.create({
     sizes: "specimen",
     height: 1.2,
     diameter: 0.03,
@@ -137,7 +144,7 @@ function ownStand(
   });
 }
 
-const OWN_STAND: Partial<AutoMovieArchetypeInfusionStand.IStand> = {
+const OWN_STAND: Partial<LegacyInfusionStand.AutoMovieArchetypeInfusionStand.IStand> = {
   legs: 4,
   castor: 0.05,
   leg: 0.025,
@@ -149,9 +156,57 @@ const OWN_STAND: Partial<AutoMovieArchetypeInfusionStand.IStand> = {
   hooks: 2,
 };
 
+/** When the author omits the grip diameter the shaft determines it, even on a smaller frame. */
+const UNDERARM_FIT: readonly IArchetypePromise[] = [
+  {
+    name: "the grip opening follows the shaft diameter",
+    read: { type: "size", site: "grip", of: "aperture" },
+    equals: { read: { type: "dimension", id: "diameter" } },
+  },
+  {
+    name: "the handgrip spans the opening between the rails",
+    read: { type: "extent", along: "z", parts: ["handgrip"] },
+    equals: { read: { type: "dimension", id: "gripLength" } },
+  },
+  {
+    name: "the pad reaches across the rails",
+    read: { type: "extent", along: "z", parts: ["pad"] },
+    equals: { read: { type: "dimension", id: "padWidth" } },
+  },
+  {
+    name: "the pad has its stated thickness across the shaft",
+    read: { type: "extent", along: "x", parts: ["pad"] },
+    equals: { read: { type: "dimension", id: "padDepth" } },
+  },
+];
+
+/** The white tube must meet both the lower tube and the grip. */
+const CANE_JOINS: readonly IArchetypePromise[] = [
+  {
+    name: "the coloured tube ends at the foot boundary",
+    read: { type: "extent", along: "y", parts: ["shaft"], end: "max" },
+    equals: { read: { type: "dimension", id: "foot" } },
+  },
+  {
+    name: "the white tube starts at the foot boundary",
+    read: { type: "extent", along: "y", parts: ["white"], end: "min" },
+    equals: { read: { type: "dimension", id: "foot" } },
+  },
+  {
+    name: "the white tube ends at the base of the grip",
+    read: { type: "extent", along: "y", parts: ["white"], end: "max" },
+    equals: { read: { type: "extent", along: "y", parts: ["handle"], end: "min" } },
+  },
+  {
+    name: "the grip spans the stated length",
+    read: { type: "size", site: "grip", of: "length" },
+    equals: { read: { type: "dimension", id: "gripLength" } },
+  },
+];
+
 /** The published stand, set to 1.8 m. */
 const stand = () =>
-  AutoMovieArchetypeInfusionStand.create({
+  AutoMovieArchetypeInfusionStand.part({
     height: 1.8,
   });
 
@@ -196,7 +251,7 @@ const topAt = (height: number): IArchetypePromise => ({
 /** The facts that make each walking support right. */
 export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
   "mobility-forearm-crutch": {
-    create: () => AutoMovieArchetypeCrutch.create({ ...MOBILITY_INPUTS.Crutch }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeCrutch.part({ ...MOBILITY_INPUTS.Crutch }), { seed: 1 }),
     promises: [
       STANDING,
       stands("grip", "height"),
@@ -249,6 +304,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       STANDING,
       measures("y", "length"),
+      ...CANE_JOINS,
       {
         name: "the red foot ends where it is stated",
         read: { type: "distance", from: { at: {} }, to: { parts: ["shaft"], align: { y: "max" } }, along: "y" },
@@ -268,6 +324,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       STANDING,
       measures("y", "length"),
+      ...UNDERARM_FIT,
       stands("pad", "length"),
       stands("grip", "gripHeight"),
       {
@@ -292,28 +349,30 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "mobility-axillary-crutch": {
-    create: () => AutoMovieArchetypeAxillaryCrutch.create({ ...MOBILITY_INPUTS.AxillaryCrutch }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeAxillaryCrutch.part({ ...MOBILITY_INPUTS.AxillaryCrutch, kg: MOBILITY_INPUTS.AxillaryCrutch.mass }), { seed: 1 }),
     promises: [
       STANDING,
       measures("y", "length"),
+      ...UNDERARM_FIT,
       stands("pad", "length"),
       stands("grip", "gripHeight"),
     ],
   },
   "mobility-long-cane": {
-    create: () => AutoMovieArchetypeLongCane.create({ ...MOBILITY_INPUTS.LongCane }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeLongCane.part({ ...MOBILITY_INPUTS.LongCane, kg: MOBILITY_INPUTS.LongCane.mass }), { seed: 1 }),
     promises: [
       STANDING,
       measures("y", "length"),
+      ...CANE_JOINS,
       stands("grip", "length", 1, -MOBILITY_INPUTS.LongCane.gripLength / 2),
     ],
   },
   "mobility-cane": {
-    create: () => AutoMovieArchetypeCane.create({ ...MOBILITY_INPUTS.cane }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeCane.part({ ...MOBILITY_INPUTS.cane, kg: MOBILITY_INPUTS.cane.mass }), { seed: 1 }),
     promises: [STANDING, measures("y", "height")],
   },
   "mobility-walker": {
-    create: () => AutoMovieArchetypeWalker.create({ ...MOBILITY_INPUTS.walker }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWalker.part({ ...MOBILITY_INPUTS.walker }), { seed: 1 }),
     promises: [
       STANDING,
       measures("x", "width"),
@@ -333,11 +392,22 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "mobility-junior-walker": {
-    create: () => AutoMovieArchetypeWalker.create({ ...MOBILITY_INPUTS.walker, model: "junior" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWalker.part({ ...MOBILITY_INPUTS.walker, model: "junior" }), { seed: 1 }),
     promises: [STANDING, measures("x", "width"), measures("y", "height")],
   },
+  ...pairedPartCases("mobility-infusion-stand-part", () => AutoMovieArchetypeInfusionStand.part({
+    height: 1.8, width: 0.68, diameter: 0.04, build: { legs: 4, hooks: 2 }, kg: 13,
+  }), {
+    promises: [
+      STANDING,
+      { name: "the four-legged stand weighs 13 kg", read: { type: "mass" }, equals: 13 },
+      ...placedAt("hook", { x: 0, y: 1.8, z: 0 }),
+      ...placedAt("bagHook0", { x: 0, y: 1.773, z: 0.067 }),
+      ...placedAt("bagHook1", { x: 0, y: 1.773, z: -0.067 }),
+    ],
+  }),
   "mobility-infusion-stand": {
-    create: () => AutoMovieArchetypeInfusionStand.create({}, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeInfusionStand.part({}), { seed: 1 }),
     promises: [
       STANDING,
       MASS_PROMISE,
@@ -441,7 +511,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "mobility-walker-folded": {
-    create: () => AutoMovieArchetypeWalker.create({ ...MOBILITY_INPUTS.walker }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWalker.part({ ...MOBILITY_INPUTS.walker }), { seed: 1 }),
     state: BOTH_FOLDED,
     promises: FOLDED,
   },

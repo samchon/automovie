@@ -1,15 +1,24 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
+import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/roundMotionKeyFraction";
 import { planarRounding } from "../planar-area/planarRounding";
 import { isEar } from "../planar-region/isEar";
 import type { IIndexMinHeap } from "../priority-queue/IIndexMinHeap";
 import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
+import { surfaceProjectionError } from "../surface-tree/surfaceProjectionError";
+import { withinSurfaceRadius } from "../surface-tree/withinSurfaceRadius";
+import { exactTriangleWitness } from "../triangle-geometry/exactTriangleWitness";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import { QUADRIC } from "./QUADRIC";
+import { SMALL_STAR_LIMIT } from "./SMALL_STAR_LIMIT";
 import { chainStar } from "./chainStar";
-import { fillQuadrics } from "./fillQuadrics";
+import { prepareReductionRanking } from "./prepareReductionRanking";
 import { findOpenVertices } from "./findOpenVertices";
 import { readQuadric } from "./readQuadric";
+import { shareQuadric } from "./shareQuadric";
 
 /**
  * Take vertices away from a triangle mesh while each of them stays within an error
@@ -43,21 +52,20 @@ export function reduceMesh(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
   error: number,
+  preparedLocks?: Uint8Array,
+  preparedFaces?: Int32Array,
+  preparedRanking?: ReturnType<typeof prepareReductionRanking>,
 ): number[] {
   const count: number = positions.length / 3;
   const limit: number = error * error;
   // A face that was taken away starts with -1.
-  const faces: Int32Array = Int32Array.from(indices);
-  const stars: number[][] = Array.from({ length: count }, () => []);
-  for (const [i, v] of faces.entries()) stars[v]!.push(Math.floor(i / 3));
-  const locked: Uint8Array = findOpenVertices(faces, count);
-  const quadrics: Float64Array = fillQuadrics(positions, faces, count);
-
-  // The source's own faces, around each vertex.
-  const source: Int32Array = faces.slice();
-  const roots: readonly (readonly number[])[] = stars.map((star) =>
-    star.slice(),
-  );
+  const source: Int32Array = preparedFaces ?? Int32Array.from(indices);
+  const faces: Int32Array = source.slice();
+  const ranking = preparedRanking ?? prepareReductionRanking(positions, source, count);
+  const { roots } = ranking;
+  const stars: number[][] = roots.map((star) => star.slice());
+  const locked: Uint8Array = preparedLocks ?? findOpenVertices(faces, count);
+  const quadrics: Float64Array = preparedRanking ? ranking.quadrics.slice() : ranking.quadrics;
 
   // The vertices taken from under each face, as lists.
   const heads: Int32Array = new Int32Array(faces.length / 3).fill(-1);
@@ -70,8 +78,14 @@ export function reduceMesh(
   let reading: number = 0;
   let ringId: number = 0;
   const weights: Float64Array = new Float64Array(3);
+  let shareBuf: Float64Array | null = null;
   const pointsBuf: number[] = [];
+  const firstCover: number[] = [];
+  const firstSquare: number[] = [];
+  const exactValues: number[] = [];
+  const exactGrid: bigint[] = [];
   const ringBuf: number[] = [];
+  let chainBuffer: Int32Array | undefined;
 
   // Waiting steps: the vertex to take, the one it goes to or -1, and the count of its changes.
   const heap: IIndexMinHeap = createIndexMinHeap();
@@ -87,7 +101,12 @@ export function reduceMesh(
     if (fresh !== null && holds(from, fresh)) replace(from, to, fresh);
     else if (to >= 0) wait(from, key, to);
   }
-  return Array.from(faces).filter((_, i) => faces[i - i % 3]! >= 0);
+  const kept: number[] = [];
+  for (let i: number = 0; i < faces.length; i += 3) {
+    const a: number = faces[i]!;
+    if (a >= 0) kept.push(a, faces[i + 1]!, faces[i + 2]!);
+  }
+  return kept;
 
   /** Queue a vertex with its cheapest neighbour past a refused one, or with its hole once all are refused. */
   function wait(v: number, past: number, refused: number): void {
@@ -100,7 +119,7 @@ export function reduceMesh(
         const other: number = faces[k]!;
         if (other === v || around[other] === reading) continue;
         around[other] = reading;
-        const cost: number = readQuadric(quadrics, v, positions, other);
+        const cost: number = readQuadric(quadrics, v, ranking.positions, other);
         if (cost < past || cost === past && other <= refused) continue;
         if (cost < best || cost === best && other < to) {
           best = cost;
@@ -153,21 +172,26 @@ export function reduceMesh(
   /** Faces that fill the hole a vertex leaves, or null where no filling follows the surface. */
   function fillHole(from: number): number[] | null {
     const star: readonly number[] = stars[from]!;
-    const ring: number[] | null = chainStar(faces, star, from);
+    const ring: number[] | null = chainStar(faces, star, from, chainBuffer ??= new Int32Array(2 * SMALL_STAR_LIMIT));
     if (ring === null) return null;
-    const sum: [number, number, number] = [0, 0, 0];
-    const sides: (readonly [number, number, number])[] = star.map((f) =>
-      normal(faces[3 * f]!, faces[3 * f + 1]!, faces[3 * f + 2]!),
-    );
-    for (const side of sides)
+    // This less common fallback needs the same area-weighted normal for
+    // the entire fan and every proposed ear. Keep all of them on one grid.
+    const data: number[] = [positions[3 * from]!, positions[3 * from + 1]!, positions[3 * from + 2]!];
+    for (const v of ring)
+      data.push(positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
+    const grid: bigint[] = finiteBinary64Grid(data);
+    const sum: ExactNormal = [0n, 0n, 0n];
+    const sides: ExactNormal[] = [];
+    for (let i: number = 0; i < ring.length; ++i) {
+      const side: ExactNormal = exactNormal(grid, 0, 3 + 3 * i, 3 + 3 * ((i + 1) % ring.length));
+      sides.push(side);
       for (let k: number = 0; k < 3; ++k) sum[k]! += side[k]!;
-    // Seen along the mean normal, no face turns its back, so the ring runs once around the vertex.
+    }
     if (sides.some((side) => turns(sum, side))) return null;
-    // Two of the coordinates, which keeps points on one line there.
-    const drop: number = [0, 1, 2].reduce((most, k) =>
-      Math.abs(sum[k]!) > Math.abs(sum[most]!) ? k : most,
-    );
-    const [across, along]: [number, number] = sum[drop]! > 0
+    let drop: number = 0;
+    for (let i: number = 1; i < 3; ++i)
+      if (sum[i]! * sum[i]! > sum[drop]! * sum[drop]!) drop = i;
+    const [across, along]: [number, number] = sum[drop]! > 0n
       ? [(drop + 1) % 3, (drop + 2) % 3]
       : [(drop + 2) % 3, (drop + 1) % 3];
     const flat: IAutoMovieVector2[] = ring.map((v) => ({
@@ -180,7 +204,12 @@ export function reduceMesh(
     while (left.length > 2) {
       const at: number = left.findIndex((_, i) => {
         const [one, two]: [number, number] = [ring[left[(i + left.length - 1) % left.length]!]!, ring[left[(i + 1) % left.length]!]!];
-        return isEar(flat, left, i, rounding) && !turns(sum, normal(one, ring[left[i]!]!, two)) &&
+        return isEar(flat, left, i, rounding) && !turns(sum, exactNormal(
+          grid,
+          3 + 3 * left[(i + left.length - 1) % left.length]!,
+          3 + 3 * left[i]!,
+          3 + 3 * left[(i + 1) % left.length]!,
+        )) &&
           // The last face closes on edges that stand, and any other opens a new one.
           (left.length === 3 ? !stars[one]!.some((f) => !star.includes(f) && [ring[left[i]!]!, two].every((
             v,
@@ -221,7 +250,10 @@ export function reduceMesh(
       const v: number = pointsBuf[p]!;
       let covered: boolean = false;
       for (let i: number = 0; i < fLen; i += 3) {
-        if (measure(v, fresh[i]!, fresh[i + 1]!, fresh[i + 2]!) <= limit) {
+        const square: number = measure(v, fresh[i]!, fresh[i + 1]!, fresh[i + 2]!);
+        if (square < Infinity) {
+          firstCover[p] = i;
+          firstSquare[p] = square;
           covered = true;
           break;
         }
@@ -259,21 +291,9 @@ export function reduceMesh(
   /** Whether the middle of a triangle lies within the error of the source's faces around the nearest vertex. */
   function meetsTri(a: number, b: number, c: number, pCount: number): boolean {
     const a3: number = 3 * a, b3: number = 3 * b, c3: number = 3 * c;
-    const x: number = (positions[a3]! + positions[b3]! + positions[c3]!) / 3;
-    const y: number = (positions[a3 +
-      1]! +
-      positions[b3 +
-      1]! +
-      positions[c3 +
-      1]!) /
-      3;
-    const z: number = (positions[a3 +
-      2]! +
-      positions[b3 +
-      2]! +
-      positions[c3 +
-      2]!) /
-      3;
+    const x: number = centroid(positions[a3]!, positions[b3]!, positions[c3]!);
+    const y: number = centroid(positions[a3 + 1]!, positions[b3 + 1]!, positions[c3 + 1]!);
+    const z: number = centroid(positions[a3 + 2]!, positions[b3 + 2]!, positions[c3 + 2]!);
     let dx: number = positions[a3]! -
       x, dy: number = positions[a3 +
       1]! -
@@ -329,8 +349,7 @@ export function reduceMesh(
     for (let r: number = 0; r < nearRoots.length; ++r) {
       const f3: number = 3 * nearRoots[r]!;
       if (
-        distance(x, y, z, source[f3]!, source[f3 + 1]!, source[f3 + 2]!) <=
-        limit
+        distance(x, y, z, source[f3]!, source[f3 + 1]!, source[f3 + 2]!) < Infinity
       )
         return true;
     }
@@ -340,9 +359,9 @@ export function reduceMesh(
   /** Whether the middle of an edge lies within the error of the source's faces around the nearest vertex. */
   function meetsEdge(a: number, b: number, pCount: number): boolean {
     const a3: number = 3 * a, b3: number = 3 * b;
-    const x: number = (positions[a3]! + positions[b3]!) / 2;
-    const y: number = (positions[a3 + 1]! + positions[b3 + 1]!) / 2;
-    const z: number = (positions[a3 + 2]! + positions[b3 + 2]!) / 2;
+    const x: number = midpoint(positions[a3]!, positions[b3]!);
+    const y: number = midpoint(positions[a3 + 1]!, positions[b3 + 1]!);
+    const z: number = midpoint(positions[a3 + 2]!, positions[b3 + 2]!);
     let dx: number = positions[a3]! -
       x, dy: number = positions[a3 +
       1]! -
@@ -385,8 +404,7 @@ export function reduceMesh(
     for (let r: number = 0; r < nearRoots.length; ++r) {
       const f3: number = 3 * nearRoots[r]!;
       if (
-        distance(x, y, z, source[f3]!, source[f3 + 1]!, source[f3 + 2]!) <=
-        limit
+        distance(x, y, z, source[f3]!, source[f3 + 1]!, source[f3 + 2]!) < Infinity
       )
         return true;
     }
@@ -396,13 +414,11 @@ export function reduceMesh(
   /** Put new faces in the place of a vertex. */
   function replace(from: number, to: number, fresh: readonly number[]): void {
     const star: readonly number[] = stars[from]!;
-    pointsBuf.length = 0;
-    pointsBuf.push(from);
+    // holds collected the same removed vertices in star order.
     ringBuf.length = 0;
     ++ringId;
     for (let s: number = 0; s < star.length; ++s) {
       const f: number = star[s]!;
-      for (let v: number = heads[f]!; v >= 0; v = nexts[v]!) pointsBuf.push(v);
       heads[f] = -1;
       for (let k: number = 3 * f; k < 3 * f + 3; ++k) {
         const fv: number = faces[k]!;
@@ -428,9 +444,11 @@ export function reduceMesh(
     const fLen: number = fresh.length;
     for (let p: number = 0; p < pointsBuf.length; ++p) {
       const v: number = pointsBuf[p]!;
-      let least: number = Infinity;
-      let face: number = -1;
-      for (let i: number = 0; i < fLen; i += 3) {
+      // Every earlier face missed. Continue only through untested faces.
+      const first: number = firstCover[p]!;
+      let least: number = firstSquare[p]!;
+      let face: number = star[first / 3]!;
+      for (let i: number = first + 3; i < fLen && least > 0; i += 3) {
         const square: number = measure(
           v,
           fresh[i]!,
@@ -445,19 +463,15 @@ export function reduceMesh(
       heads[face] = v;
     }
     // The vertex's planes go to the one it stands on, or in equal parts to those around its hole.
+    // `from` is absent from `ringBuf` (fv !== from) and `ringBuf` has unique IDs (ringMark),
+    // so `quadrics[fromOff + k]` stays constant across all recipients and each quotient is exact once.
     if (to < 0) {
-      const divisor: number = ringBuf.length;
-      const fromOff: number = QUADRIC * from;
-      for (let r: number = 0; r < divisor; ++r) {
-        const toOff: number = QUADRIC * ringBuf[r]!;
-        for (let k: number = 0; k < QUADRIC; ++k)
-          quadrics[toOff + k]! += quadrics[fromOff + k]! / divisor;
+      if (ringBuf.length > 0) {
+        shareBuf ??= new Float64Array(QUADRIC);
+        shareQuadric(quadrics, from, -1, ringBuf, ringBuf.length, shareBuf);
       }
     } else {
-      const fromOff: number = QUADRIC * from;
-      const toOff: number = QUADRIC * to;
-      for (let k: number = 0; k < QUADRIC; ++k)
-        quadrics[toOff + k]! += quadrics[fromOff + k]!;
+      shareQuadric(quadrics, from, to, ringBuf, 0, null);
     }
     for (let r: number = 0; r < ringBuf.length; ++r) {
       const v: number = ringBuf[r]!;
@@ -476,50 +490,37 @@ export function reduceMesh(
     r: number,
   ): boolean {
     const a3: number = 3 * a, b3: number = 3 * b, c3: number = 3 * c;
-    const ax: number = positions[a3]!, ay: number = positions[a3 +
-      1]!, az: number = positions[a3 +
-      2]!;
-    const u1x: number = positions[b3]! -
-      ax, u1y: number = positions[b3 +
-      1]! -
-      ay, u1z: number = positions[b3 +
-      2]! -
-      az;
-    const v1x: number = positions[c3]! -
-      ax, v1y: number = positions[c3 +
-      1]! -
-      ay, v1z: number = positions[c3 +
-      2]! -
-      az;
-    const n1x: number = u1y * v1z - u1z * v1y;
-    const n1y: number = u1z * v1x - u1x * v1z;
-    const n1z: number = u1x * v1y - u1y * v1x;
-
     const p3: number = 3 * p, q3: number = 3 * q, r3: number = 3 * r;
-    const px: number = positions[p3]!, py: number = positions[p3 +
-      1]!, pz: number = positions[p3 +
-      2]!;
-    const u2x: number = positions[q3]! -
-      px, u2y: number = positions[q3 +
-      1]! -
-      py, u2z: number = positions[q3 +
-      2]! -
-      pz;
-    const v2x: number = positions[r3]! -
-      px, v2y: number = positions[r3 +
-      1]! -
-      py, v2z: number = positions[r3 +
-      2]! -
-      pz;
-    const n2x: number = u2y * v2z - u2z * v2y;
-    const n2y: number = u2z * v2x - u2x * v2z;
-    const n2z: number = u2x * v2y - u2y * v2x;
-
-    return n1x * n2x + n1y * n2y + n1z * n2z <=
-      TURN * Math.sqrt(
-        (n1x * n1x + n1y * n1y + n1z * n1z) *
-        (n2x * n2x + n2y * n2y + n2z * n2z),
-      );
+    const ax: number = positions[a3]!, ay: number = positions[a3 + 1]!, az: number = positions[a3 + 2]!;
+    const px: number = positions[p3]!, py: number = positions[p3 + 1]!, pz: number = positions[p3 + 2]!;
+    const ux: number = positions[b3]! - ax, uy: number = positions[b3 + 1]! - ay, uz: number = positions[b3 + 2]! - az;
+    const vx: number = positions[c3]! - ax, vy: number = positions[c3 + 1]! - ay, vz: number = positions[c3 + 2]! - az;
+    const sx: number = positions[q3]! - px, sy: number = positions[q3 + 1]! - py, sz: number = positions[q3 + 2]! - pz;
+    const tx: number = positions[r3]! - px, ty: number = positions[r3 + 1]! - py, tz: number = positions[r3 + 2]! - pz;
+    const reach: number = Math.max(
+      Math.abs(ux), Math.abs(uy), Math.abs(uz), Math.abs(vx), Math.abs(vy), Math.abs(vz),
+      Math.abs(sx), Math.abs(sy), Math.abs(sz), Math.abs(tx), Math.abs(ty), Math.abs(tz),
+    );
+    if (reach >= MIN_EDGE && reach <= MAX_EDGE) {
+      const x: number = uy * vz - uz * vy, y: number = uz * vx - ux * vz, z: number = ux * vy - uy * vx;
+      const i: number = sy * tz - sz * ty, j: number = sz * tx - sx * tz, k: number = sx * ty - sy * tx;
+      const dot: number = x * i + y * j + z * k;
+      const length: number = Math.sqrt((x * x + y * y + z * z) * (i * i + j * j + k * k));
+      // Each cross component has absolute error below 8 eps * reach².
+      // Both sets of three components feed a dot and a length product.
+      // Allow 512 eps * reach⁴ for their errors and the final subtraction.
+      const square: number = reach * reach;
+      const margin: number = 512 * Number.EPSILON * square * square;
+      const delta: number = dot - length / 4;
+      if (Math.abs(delta) > margin) return delta < 0;
+    }
+    const grid: bigint[] = finiteBinary64Grid([
+      ax, ay, az, positions[b3]!, positions[b3 + 1]!, positions[b3 + 2]!,
+      positions[c3]!, positions[c3 + 1]!, positions[c3 + 2]!,
+      px, py, pz, positions[q3]!, positions[q3 + 1]!, positions[q3 + 2]!,
+      positions[r3]!, positions[r3 + 1]!, positions[r3 + 2]!,
+    ]);
+    return turns(exactNormal(grid, 0, 3, 6), exactNormal(grid, 9, 12, 15));
   }
 
   /** Squared distance of a vertex from a face. */
@@ -534,7 +535,7 @@ export function reduceMesh(
     );
   }
 
-  /** Squared distance of a place from a face. */
+  /** Ranking square for an admitted witness, or infinity on a miss. */
   function distance(
     x: number,
     y: number,
@@ -543,56 +544,74 @@ export function reduceMesh(
     b: number,
     c: number,
   ): number {
-    return closestPointOnTriangle(
-      x,
-      y,
-      z,
-      positions[3 * a]!,
-      positions[3 * a + 1]!,
-      positions[3 * a + 2]!,
-      positions[3 * b]!,
-      positions[3 * b + 1]!,
-      positions[3 * b + 2]!,
-      positions[3 * c]!,
-      positions[3 * c + 1]!,
-      positions[3 * c + 2]!,
-      weights,
+    const ax: number = positions[3 * a]!, ay: number = positions[3 * a + 1]!, az: number = positions[3 * a + 2]!;
+    const bx: number = positions[3 * b]!, by: number = positions[3 * b + 1]!, bz: number = positions[3 * b + 2]!;
+    const cx: number = positions[3 * c]!, cy: number = positions[3 * c + 1]!, cz: number = positions[3 * c + 2]!;
+    const px: number = x - ax, py: number = y - ay, pz: number = z - az;
+    const ux: number = bx - ax, uy: number = by - ay, uz: number = bz - az;
+    const vx: number = cx - ax, vy: number = cy - ay, vz: number = cz - az;
+    const reach: number = Math.max(
+      Math.abs(px), Math.abs(py), Math.abs(pz),
+      Math.abs(ux), Math.abs(uy), Math.abs(uz),
+      Math.abs(vx), Math.abs(vy), Math.abs(vz),
     );
-  }
-
-  /** Normal of a face, as long as twice its area. */
-  function normal(
-    a: number,
-    b: number,
-    c: number,
-  ): readonly [number, number, number] {
-    const [x, y, z]: [number, number, number] = [
-      positions[3 * a]!,
-      positions[3 * a + 1]!,
-      positions[3 * a + 2]!,
-    ];
-    const [ux, uy, uz]: [number, number, number] = [
-      positions[3 * b]! - x,
-      positions[3 * b + 1]! - y,
-      positions[3 * b + 2]! - z,
-    ];
-    const [vx, vy, vz]: [number, number, number] = [
-      positions[3 * c]! - x,
-      positions[3 * c + 1]! - y,
-      positions[3 * c + 2]! - z,
-    ];
-    return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    // Keep the fourth-degree region tests in range. For a thin or
+    // collapsed face use only shares that lie in the rounded simplex.
+    if (reach >= MIN_EDGE && reach <= MAX_EDGE) {
+      const square: number = closestPointOnTriangle(
+        x, y, z, ax, ay, az, bx, by, bz, cx, cy, cz, weights,
+      );
+      const s: number = weights[1]!, t: number = weights[2]!;
+      if (s >= 0 && t >= 0 && s + t <= 1 + Number.EPSILON) {
+        const margin: number = surfaceProjectionError(
+          px, py, pz, ux, uy, uz, vx, vy, vz, weights,
+        );
+        if (square + margin < limit) return square;
+        if (square - margin > limit) return Infinity;
+      }
+    } else if (reach === 0) return 0;
+    const witness = exactTriangleWitness(positions, 3 * a, 3 * b, 3 * c, x, y, z, exactValues, exactGrid);
+    if (error < Infinity && !withinSurfaceRadius(witness, error)) return Infinity;
+    // Admission is exact here. Only attachment order uses the rounded square.
+    return Math.min(Number.MAX_VALUE, roundMotionKeyFraction({
+      numerator: witness.residual,
+      denominator: witness.denominator,
+    }));
   }
 }
 
-/** Cosine of the greatest turn of a face, about 75 degrees. */
-const TURN: number = 0.25;
+/** Keep the sample finite even when a partial sum of its corners overflows. */
+function centroid(a: number, b: number, c: number): number {
+  const sum: number = a + b + c;
+  if (Math.abs(sum) < Infinity) return sum / 3;
+  const grid: bigint[] = finiteBinary64Grid([a, b, c, 1]);
+  return roundMotionKeyFraction({
+    numerator: grid[0]! + grid[1]! + grid[2]!,
+    denominator: 3n * grid[3]!,
+  });
+}
 
-/** Whether two normals stand farther apart than a face may turn, or one has no length. */
-function turns(
-  a: readonly [number, number, number],
-  b: readonly [number, number, number],
-): boolean {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] <=
-    TURN * Math.sqrt((a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) * (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]));
+// A product of squared cross lengths has degree eight in the edge components.
+const MIN_EDGE: number = powerOfTwo(-110);
+const MAX_EDGE: number = powerOfTwo(110);
+
+type ExactNormal = [bigint, bigint, bigint];
+
+function exactNormal(grid: bigint[], a: number, b: number, c: number): ExactNormal {
+  const x: bigint = grid[b]! - grid[a]!;
+  const y: bigint = grid[b + 1]! - grid[a + 1]!;
+  const z: bigint = grid[b + 2]! - grid[a + 2]!;
+  const u: bigint = grid[c]! - grid[a]!;
+  const v: bigint = grid[c + 1]! - grid[a + 1]!;
+  const w: bigint = grid[c + 2]! - grid[a + 2]!;
+  return [y * w - z * v, z * u - x * w, x * v - y * u];
+}
+
+/** Reject zero area, reversal or a cosine at or below one quarter. */
+function turns(a: ExactNormal, b: ExactNormal): boolean {
+  const dot: bigint = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  if (dot <= 0n) return true;
+  const aa: bigint = a[0] * a[0] + a[1] * a[1] + a[2] * a[2];
+  const bb: bigint = b[0] * b[0] + b[1] * b[1] + b[2] * b[2];
+  return 16n * dot * dot <= aa * bb;
 }

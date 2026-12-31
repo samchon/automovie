@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDressGlove } from "../../models/props/equipment/AutoMovieArchetypeDressGlove";
+import type { AutoMovieArchetypeDressGlove } from "../models/props/equipment/AutoMovieArchetypeDressGlove";
 
 /** The build of a glove. The sizes are estimates that an author can state over. */
 export const DRESS_GLOVE_BUILD: AutoMovieArchetypeDressGlove.IBuild = {

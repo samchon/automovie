@@ -1,12 +1,24 @@
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
+import type { IAutoMovieImage } from "../material/IAutoMovieImage";
+import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
+import type { IAutoMovieBody } from "../model/IAutoMovieBody";
+import type { IAutoMovieModel } from "../model/IAutoMovieModel";
 import type { IAutoMovieModelArchives } from "../model/IAutoMovieModelArchives";
+import type { IAutoMovieModelFit } from "../model/IAutoMovieModelFit";
+import type { IAutoMovieModelOutput } from "../model/IAutoMovieModelOutput";
+import type { IAutoMovieModelPart } from "../model/IAutoMovieModelPart";
+import type { IAutoMovieModelPlace } from "../model/IAutoMovieModelPlace";
 import type { IAutoMovieModelProducts } from "../model/IAutoMovieModelProducts";
 import type { IAutoMovieModelReader } from "../model/IAutoMovieModelReader";
+import type { IAutoMovieSkinRig } from "../model/IAutoMovieSkinRig";
 import type { AutoMovieModelUnit } from "../model/declaration/AutoMovieModelUnit";
-import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
+import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
+import type { IAutoMoviePartMount } from "../part-model";
 import type { IAutoMovieCompilerModel } from "./IAutoMovieCompilerModel";
+import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
 import type { IAutoMovieCompilerRegistry } from "./IAutoMovieCompilerRegistry";
 import type { IAutoMovieCompilerRequest } from "./IAutoMovieCompilerRequest";
 import type { IAutoMovieCompilerSelection } from "./IAutoMovieCompilerSelection";
@@ -26,16 +38,97 @@ export interface IAutoMovieCompilerModelProvider {
   /** The archives that it writes. Absent, none. Every archive has one provider. */
   readonly archives?: readonly (keyof IAutoMovieModelArchives)[];
 
-  /** Register its queries once in a session, when it is first asked, and bind them to each request. */
+  /**
+   * Register its queries once in a session, when it is first asked, and bind them to each request.
+   *
+   * `host` supplies shared model-service entries bound to the current registry, including
+   * {@link IAutoMovieCompilerModelProvider.IHost.assemble} for lowering generated parts,
+   * materials, rig, outputs and fits through the session's shared `model.assembly` query.
+   */
   readonly install: (
     registry: IAutoMovieCompilerRegistry,
+    host?: IAutoMovieCompilerModelProvider.IHost,
   ) => (
     request: IAutoMovieCompilerRequest,
   ) => IAutoMovieCompilerModelProvider.IView;
 }
 export namespace IAutoMovieCompilerModelProvider {
+  /** Shared model-service entries supplied to providers when installed into a session registry. */
+  export interface IHost {
+    /**
+     * Assemble generated parts, materials, rig, outputs and fits through the current
+     * registry's shared `model.assembly` query, preserving `attachedBone`, `rig`, usable
+     * partial models and located findings without calling back into providers.
+     */
+    readonly assemble: IAutoMovieCompilerModelProvider.Assemble;
+  }
+
+  /**
+   * Assemble generated model parts through the session's shared `model.assembly` query.
+   *
+   * Returns a failed result carrying the usable partial `IAutoMovieModel` when recoverable
+   * findings occur (such as invalid material, bone, output or fit references), or `null`
+   * when no usable model can be assembled.
+   */
+  export type Assemble = (
+    context: IAutoMovieCompilerQueryContext,
+    input: IAutoMovieCompilerModelProvider.IAssembly,
+  ) => IAutoMovieResult<
+    IAutoMovieModel,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMovieModel | null
+  >;
+
+  /** Generic generated model payload lowered through the shared `model.assembly` entry. */
+  export interface IAssembly {
+    /** Stable model id. */
+    readonly id: string;
+
+    /** Optional human-readable name. Omitted defaults to `id`. */
+    readonly name?: string | null;
+
+    /** Generated geometry pieces with their material, transform and optional `attachedBone` bindings. */
+    readonly parts: readonly IAutoMovieModelPart[];
+
+    /** Materials referenced by `parts`. */
+    readonly materials: readonly IAutoMovieMaterial[];
+
+    /** Optional rig whose links carry `parts` and skins and whose channels drive `outputs`. */
+    readonly rig?: IAutoMovieSkinRig | null;
+
+    /** Optional channel-to-part outputs (such as scale or morph responses). */
+    readonly outputs?: readonly IAutoMovieModelOutput[];
+
+    /** Optional inter-part fit allowances. */
+    readonly fits?: readonly IAutoMovieModelFit[];
+
+    /** Optional model-local images referenced by `materials`. */
+    readonly images?: readonly IAutoMovieImage[];
+
+    /** Optional whole-body mass and contact properties. */
+    readonly body?: IAutoMovieBody | null;
+
+    /** Optional declared contact affordances. */
+    readonly affordances?: readonly IAutoMovieModelPlace[] | null;
+
+    /** Optional model-attached lights. */
+    readonly lights?: readonly IAutoMovieModel.ILight[];
+
+    /** Optional per-part wind-bend stems. */
+    readonly stems?: Readonly<Record<string, IAutoMovieMotionBranch>>;
+
+    /** Optional fallback acoustic material. */
+    readonly acoustic?: AutoMovieAcousticMaterial;
+  }
+
   /** One provider within a request. */
   export interface IView {
+    /** Publish the provider's compiled snapshot when it owns the source. */
+    readonly compile?: IAutoMovieCompilerModel["compile"];
+
+    /** Pin both read projections to that snapshot without compiling its drawing again. */
+    readonly prepare?: IAutoMovieCompilerModel["prepare"];
+
     /** Give one of the listed products. */
     readonly product: IAutoMovieCompilerModel["product"];
 
@@ -44,7 +137,7 @@ export namespace IAutoMovieCompilerModelProvider {
      * drawing, as that of any other model.
      */
     readonly carry?: (
-      carrier: IAutoMovieCompilerSelection<IAutoMovieModelDeclaration.IAttachment["wearer"]["target"]>,
+      carrier: IAutoMovieCompilerSelection<IAutoMoviePartMount["wearer"]["target"]>,
       request: IAutoMovieCompilerModelProvider.ICarrying,
     ) => IAutoMovieResult<
       IAutoMovieCompilerModelProvider.ICarrier,

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import type { AutoMovieArchetypeSiegeEngine } from "../models/weapons/AutoMovieArchetypeSiegeEngine";
 
 type Constraint = IAutoMovieModelConstraint<AutoMovieArchetypeSiegeEngine.Dimension>;
 

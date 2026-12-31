@@ -1,13 +1,15 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
 import { trackKnots } from "../frame-reading/trackKnots";
+import { cordDistance } from "../staged-motion/cordDistance";
 import { liveParts } from "../staged-motion/liveParts";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
@@ -19,13 +21,14 @@ import { frameParts } from "./frameParts";
 import { isLaidFrame } from "./isLaidFrame";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { relateFrames } from "./relateFrames";
+import { translationBend } from "./translationBend";
 
 const WORLD: IAutoMovieResolvedFrame = {
   type: "fixed",
   body: -1,
   link: -1,
   site: -1,
-  transform: Reading.IDENTITY,
+  transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
 };
 
 /** See the second frame from the first one over an interval. */
@@ -34,9 +37,11 @@ export function prepareTrack(
   from: IAutoMovieResolvedFrame,
   to: IAutoMovieResolvedFrame,
   interval: IAutoMovieMotionInterval,
+  along?: IAutoMovieResolvedStatement,
 ): ITrack {
   const pair: readonly IAutoMovieResolvedFrame[] = [from, to];
-  const player: IFramePlayer = prepareFramePlayer(context, pair);
+  const distance = along && cordDistance(along, context.schedule.seconds);
+  const player: IFramePlayer = prepareFramePlayer(context, pair, distance ?? undefined);
   const read = (
     second: number,
     side: AutoMovieCompilerSide,
@@ -52,8 +57,8 @@ export function prepareTrack(
     b: IAutoMovieResolvedFrame,
     { start, end }: IAutoMovieMotionInterval,
   ): readonly number[] => [
-    ...cutFrames(context.motion, a, b, { start, end }),
-    ...(readsLaid && context.laid ? cutFrames(context.laid, a, b, { start, end }) : []),
+    ...cutFrames(context.motion, a, b, { start, end }, context.eventCuts),
+    ...(readsLaid && context.laid ? cutFrames(context.laid, a, b, { start, end }, context.eventCuts) : []),
     ...trackKnots(context.tracks, [a, b]),
     // One with a delay is cut where the frame that it names was, and where it begins to move.
     ...[a, b].flatMap(liveParts).flatMap((part): readonly number[] => {
@@ -73,8 +78,14 @@ export function prepareTrack(
       return [first, ...before].map((cut) => cut + seconds);
     }),
   ];
+  let direct: ReturnType<typeof translationBend> | undefined;
   return {
-    cuts: cutsOf(from, to, interval),
+    cuts: distance ? [...cutsOf(from, to, interval), ...distance.times] : cutsOf(from, to, interval),
+    directBend: () => {
+      if (direct === undefined)
+        direct = along ? null : translationBend(context.motion, from, to, interval);
+      return direct;
+    },
     read,
   };
 }

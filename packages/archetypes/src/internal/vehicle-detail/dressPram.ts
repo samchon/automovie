@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypePram as Pram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypePram } from "../models/vehicles/land/AutoMovieArchetypePram";
 import type { ICellDress } from "../detail-forms/ICellDress";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { block } from "../detail-forms/block";
@@ -12,9 +12,9 @@ import { WHEEL_DRESS } from "./WHEEL_DRESS";
 
 /** Dress a pram. Its frame is of plain tubes and its hood of cloth, which show nothing more. */
 export function dressPram(
-  model: IAutoMovieModelDeclaration<Pram.Affordance, Pram.Dimension>,
-  detail: Detail.TMode | undefined,
-): IAutoMovieModelDeclaration<Pram.Affordance, Pram.Dimension> {
+  model: IAutoMovieModelDeclaration<AutoMovieArchetypePram.Affordance, AutoMovieArchetypePram.Dimension>,
+  detail: AutoMovieArchetypeDetail.TMode | undefined,
+): IAutoMovieModelDeclaration<AutoMovieArchetypePram.Affordance, AutoMovieArchetypePram.Dimension> {
   return dressModel(model, detail, ROWS);
 }
 

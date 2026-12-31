@@ -81,6 +81,7 @@ export namespace AutoMovieMotionCollaboration {
   ): IAutoMovieStagingGroup {
     const { location } = props;
     const name = (item: number, step: number): string => `item${item}Step${step}`;
+    const withdrawals: IAutoMovieInstantReference[] = [];
     return act(props, ({ items, bearings, balanced }) => ({
       moments: [
         ...items.map((
@@ -98,12 +99,14 @@ export namespace AutoMovieMotionCollaboration {
         { lifts, passes, stacks }: IBucketBrigade.IItem,
         item: number,
       ): readonly StatementDraft[] => {
-        // Who takes part in a step gave the thing before away one step further on.
+        // A shorter route leaves the later holders' withdrawal references intact.
         const ready = (step: number): StatementDraft => {
-          const earlier: IBucketBrigade.IItem | undefined = items[item - 1];
-          const gave: boolean = earlier !== undefined && step <= earlier.passes.length;
+          const receives: boolean = step <= passes.length;
+          const prior: IAutoMovieInstantReference | undefined = receives ? withdrawals[step] : undefined;
+          if (receives) withdrawals[step] = at(`${name(item, step + 1)}/end`);
           return comesLast(`${name(item, step)}From`, [
-            step === 0 ? at("begin") : at(`${name(item, step - 1)}/${step === 1 ? "end" : "leaves"}`), ...(gave ? [at(`${name(item - 1, step + 1)}/end`)] : []),
+            step === 0 ? at("begin") : at(`${name(item, step - 1)}/${step === 1 ? "end" : "leaves"}`),
+            ...(prior === undefined ? [] : [prior]),
           ]);
         };
         const start = (step: number): IAutoMovieMotionStart => ({ id: name(item, step), location, from: at(`${name(item, step)}From`) });

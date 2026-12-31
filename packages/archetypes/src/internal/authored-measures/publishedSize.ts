@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand, IAutoMovieModelValue } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue } from "@automovie/interface";
 
 import { bandMiddle } from "./bandMiddle";
 
@@ -10,6 +10,6 @@ import { bandMiddle } from "./bandMiddle";
  */
 export function publishedSize(
   figure: IAutoMovieModelBand | IAutoMovieModelValue,
-): number {
+): IAutoMovieModelDeclaration.IExpression<never> {
   return "value" in figure ? figure.value : bandMiddle(figure);
 }

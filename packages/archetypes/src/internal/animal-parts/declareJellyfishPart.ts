@@ -1,192 +1,200 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartAxis,
-  IAutoMoviePartFixed,
   IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeJellyfish } from "../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { difference } from "../authored-measures/difference";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { turnedForm } from "../detail-forms/turnedForm";
+import { JELLYFISH_BUILD } from "../jellyfish-geometry/JELLYFISH_BUILD";
 import { JELLYFISH_COLORS } from "../jellyfish-geometry/JELLYFISH_COLORS";
+import { bearingPoint } from "../part-templates/bearingPoint";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 
 /**
  * Pure declarative jellyfish assembly with a pulsing domed bell, contraction channel,
  * radially distributed tentacles, and trailing oral arms.
  */
-export function declareJellyfishPart(input: {
-  readonly bellDiameter?: PartMeasure;
-  readonly bellHeight?: PartMeasure;
-  readonly bellWall?: PartMeasure;
-  readonly tentacleLength?: PartMeasure;
-  readonly tentacles?: number;
-  readonly tentacleLinks?: number;
-  readonly arms?: number;
-  readonly armLinks?: number;
-  readonly massKg?: number;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+export function declareJellyfishPart(
+  input: AutoMovieArchetypeJellyfish.IPartParams = {},
+): IAutoMoviePartAssembly {
   const bellDiameter = input.bellDiameter ?? 0.2;
   const bellHeight = input.bellHeight ?? 0.12;
   const bellWall = input.bellWall ?? 0.012;
   const tentacleLength = input.tentacleLength ?? 0.45;
-  const tentacles: number = Math.max(0, input.tentacles ?? 8);
-  const tentacleLinks: number = Math.max(1, input.tentacleLinks ?? 3);
-  const arms: number = Math.max(0, input.arms ?? 4);
-  const armLinks: number = Math.max(1, input.armLinks ?? 2);
-  const massKg: number = input.massKg ?? 0.35;
+  const tentacles = { name: "tentacles", value: input.tentacles ?? 8, least: 0, most: MOST_COPIES, reason: "A bell can lack tentacles." };
+  const tentacleLinks = { name: "tentacleLinks", value: input.tentacleLinks ?? 3, least: 1, most: MOST_COPIES, reason: "A tentacle needs a link." };
+  const arms = { name: "arms", value: input.arms ?? 4, least: 0, most: MOST_COPIES, reason: "A bell can lack oral arms." };
+  const armLinks = { name: "armLinks", value: input.armLinks ?? 2, least: 1, most: MOST_COPIES, reason: "An arm needs a link." };
+  const massKg = input.massKg ?? 0.35;
   const material: string = input.material ?? "tissue";
+  const colors = { ...JELLYFISH_COLORS, ...input.colors };
 
   const bellRadius = scaled(0.5, bellDiameter);
-  const tentacleLinkLen = scaled(1 / tentacleLinks, tentacleLength);
   const tentacleRadius = scaled(0.25, bellWall);
-  const armLinkLen = scaled(0.55 / armLinks, tentacleLength);
   const armRadius = scaled(0.55, bellWall);
 
+  const rim = difference(bellRadius, scaled(0.5, bellWall));
+  const inward = scaled(JELLYFISH_BUILD.pulse, rim);
+  const closedRadius = difference(bellRadius, inward);
+  const closedRim = difference(rim, inward);
+  const closedHeight = scaled(JELLYFISH_BUILD.rise, bellHeight);
   const bellPorts: Record<string, ReturnType<typeof partPort>> = {
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+    margin: partPort([bellRadius, 0, 0], "support"),
+    crown: partPort([0, bellHeight, 0], "support"),
+  };
+  const closedPorts: Record<string, readonly [PartMeasure, PartMeasure, PartMeasure]> = {
+    margin: [closedRadius, 0, 0],
+    crown: [0, closedHeight, 0],
   };
 
-  // Place cardinal and diagonal tentacles using exact axis-aligned port offsets (no host trig).
-  const marginOffsets: readonly (readonly [number, number])[] = [
-    [1, 0], [-1, 0], [0, 1], [0, -1],
-    [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7],
-  ];
-  for (let i: number = 0; i < tentacles; i += 1) {
-    const [ox, oy] = marginOffsets[i % marginOffsets.length]!;
-    bellPorts[`tentacle${i + 1}Root`] = partPort(
-      [scaled(ox, bellRadius), scaled(oy, bellRadius), 0],
-      "support",
-      PART_FRAMES.Y_TO_NEG_Z,
-    );
-  }
-  for (let i: number = 0; i < arms; i += 1) {
-    const [ox, oy] = marginOffsets[i % marginOffsets.length]!;
-    bellPorts[`arm${i + 1}Root`] = partPort(
-      [scaled(ox * 0.35, bellRadius), scaled(oy * 0.35, bellRadius), scaled(0.15, bellHeight)],
-      "support",
-      PART_FRAMES.Y_TO_NEG_Z,
-    );
-  }
-
-  const bell: IAutoMoviePartLeaf = A.leaf({
+  const bellShape = (radius: PartMeasure, height: PartMeasure) => ({
+    type: "dome" as const,
+    radii: { x: radius, y: height, z: radius },
+    wall: bellWall,
+    latitude: { from: 0, to: 90 },
+  });
+  const bell: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
-      shape: {
-        type: "tube",
-        stations: [
-          { y: 0, outer: bellRadius, inner: scaled(0.85, bellRadius) },
-          { y: bellHeight, outer: scaled(0.2, bellRadius), inner: 0 },
-        ],
-      },
+      shape: bellShape(bellRadius, bellHeight),
       material,
-      color: JELLYFISH_COLORS.bell,
+      color: colors.bell,
       weight: { type: "allocated", share: 0.65 },
     },
     ports: bellPorts,
-    drawing:
-      input.drawing ??
-      turnedForm([
-        [0.92, 0],
-        [1, 0.1],
-        [0.96, 0.45],
-        [0.78, 0.78],
-        [0.45, 0.95],
-        [0, 1],
-      ]),
-  });
-
-  const makeStrand = (
-    prefix: string,
-    links: number,
-    linkLen: PartMeasure,
-    radius: PartMeasure,
-    share: number,
-    color: string,
-  ): IAutoMoviePartAssembly => {
-    const sUses: Record<string, IAutoMoviePartUse> = {
-      root: A.use(
-        A.frame({
-          base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-          pivot: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
-        }),
-      ),
-    };
-    const sJoins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
-    const sControls: Record<string, IAutoMoviePartAssembly.Control> = {};
-    let prevUse: string = "root";
-    let prevPort: string = "pivot";
-    for (let k: number = 1; k <= links; k += 1) {
-      const lKey: string = `link${k}`;
-      const jName: string = k === 1 ? prefix : `${prefix}Link${k}`;
-      sUses[lKey] = A.use(
-        A.leaf({
-          element: {
-            shape: {
-              type: "tube",
-              stations: [
-                { y: 0, outer: radius, inner: 0 },
-                { y: linkLen, outer: scaled(0.85, radius), inner: 0 },
-              ],
-            },
-            material,
-            color,
-            weight: { type: "allocated", share },
-          },
-          ports: {
-            top: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-            end: partPort([0, linkLen, 0], "support", PART_FRAMES.Y_TO_POS_X),
-          },
-        }),
-      );
-      sJoins[jName] = A.hinge(A.ref(prevUse, prevPort), A.ref(lKey, "top"), "endless");
-      sControls[jName] = { joint: jName };
-      prevUse = lKey;
-      prevPort = "end";
-    }
-    return A.assemble({
-      base: "root",
-      uses: sUses,
-      joins: sJoins,
-      ports: { base: A.ref("root", "base") },
-      controls: sControls,
-    });
-  };
-
-  const uses: Record<string, IAutoMoviePartUse> = { bell: A.use(bell) };
-  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
-  const controls: Record<string, IAutoMoviePartAssembly.Control> = {
-    contraction: { channel: "contraction" },
-  };
-
-  for (let i: number = 1; i <= tentacles; i += 1) {
-    const key: string = `tentacle${i}`;
-    uses[key] = A.use(makeStrand(key, tentacleLinks, tentacleLinkLen, tentacleRadius, 0.2 / Math.max(1, tentacles * tentacleLinks), JELLYFISH_COLORS.tentacles));
-    joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
-    controls[key] = A.ref(key, key);
-  }
-  for (let i: number = 1; i <= arms; i += 1) {
-    const key: string = `arm${i}`;
-    uses[key] = A.use(makeStrand(key, armLinks, armLinkLen, armRadius, 0.15 / Math.max(1, arms * armLinks), JELLYFISH_COLORS.arms));
-    joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
-    controls[key] = A.ref(key, key);
-  }
-
-  return A.assemble({
-    base: "bell",
-    uses,
-    joins,
-    ports: { base: A.ref("bell", "base") },
-    controls,
-    totalKg: massKg,
-    rig: {
-      channels: [
-        { id: "contraction", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
+    form: {
+      control: "contraction",
+      follows: { solid: true, ports: true, mass: "kept" },
+      rows: [
+        { at: 0 },
+        { at: 1, shape: bellShape(closedRadius, closedHeight), ports: closedPorts },
       ],
     },
+    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+  });
+
+  const strandDrawing = turnedForm([[1, 0], [0.88, 0.45], [0.85, 1]]);
+  const strands = (
+    kind: "tentacle" | "arm",
+    count: IAutoMoviePartAssembly.IGroup["count"],
+    links: IAutoMoviePartAssembly.IGroup["count"],
+    length: PartMeasure,
+    radius: PartMeasure,
+    totalShare: number,
+    color: string,
+  ): IAutoMoviePartAssembly.IGroup => {
+    const prefix = kind + "{strand}";
+    const link = "link{link}";
+    const next = prefix + "Link{link}";
+    const n = { dimension: "{strand.count}" };
+    const bearing = MEASURE.plus(90, scaled(360, MEASURE.over({ dimension: "{strand.previous}" }, n)));
+    const root = kind === "tentacle"
+      ? bearingPoint(bearing, rim, 0)
+      : bearingPoint(bearing, scaled(0.35, bellRadius), scaled(0.15, bellHeight));
+    const linkLen = scaled(MEASURE.over(1, { dimension: "{link.count}" }), length);
+    const share = MEASURE.over(totalShare, MEASURE.times(n, { dimension: "{link.count}" }));
+    const turned = AutoMovieArchetypeTurned.solid({
+      stations: [
+        { y: 0, radius },
+        { y: linkLen, radius: scaled(0.85, radius) },
+      ],
+      matter: {
+        material,
+        color,
+        weight: { type: "allocated", share },
+      },
+      drawing: strandDrawing,
+    });
+    const section: IAutoMoviePartLeaf = {
+      ...turned,
+      ports: {
+        top: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_X),
+        end: partPort([0, linkLen, 0], "support", PART_FRAMES.Y_TO_POS_X),
+      },
+    };
+    const strand = AutoMovieArchetypePart.assemble({
+      base: "root",
+      uses: {
+        root: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+          base: partPort([0, 0, 0], "base"),
+          pivot: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
+        })),
+      },
+      joins: {},
+      ports: { base: AutoMovieArchetypePart.ref("root", "base") },
+      groups: [{
+        count: links, index: "link", first: 1,
+        each: { uses: { [link]: AutoMovieArchetypePart.use(section, { slot: { demand: { mount: "top" } } }) } },
+        atFirst: {
+          joins: { [prefix]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("root", "pivot"), AutoMovieArchetypePart.ref(link, "top"), "endless") },
+          controls: { [prefix]: { joint: prefix } },
+        },
+        afterFirst: {
+          joins: { [next]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("link{link.previous}", "end"), AutoMovieArchetypePart.ref(link, "top"), "endless") },
+          controls: { [next]: { joint: next } },
+        },
+        atLast: { ports: { tip: AutoMovieArchetypePart.ref(link, "end") } },
+      }],
+    });
+    // A strand with no valid link has no root, control or tip on the bell.
+    return {
+      count: links, index: "extent",
+      atFirst: {
+        groups: [{
+          count, index: "strand", first: 1,
+          each: {
+            childPorts: { bell: { [prefix + "Root"]: partPort(root, "support", PART_FRAMES.Y_TO_NEG_Y) } },
+            ...(kind === "tentacle" ? {
+              childFormPorts: { bell: { 1: { [prefix + "Root"]: bearingPoint(bearing, closedRim, 0) } } },
+            } : {}),
+            uses: { [prefix]: AutoMovieArchetypePart.use(strand, { slot: { demand: { mount: "base" } } }) },
+            joins: { [prefix + "Mount"]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("bell", prefix + "Root"), AutoMovieArchetypePart.ref(prefix, "base")) },
+            ports: {
+              ...(kind === "tentacle" ? { [prefix + "Root"]: AutoMovieArchetypePart.ref(prefix, "base") } : {}),
+              [prefix + "Tip"]: AutoMovieArchetypePart.ref(prefix, "tip"),
+            },
+            controls: { [prefix]: AutoMovieArchetypePart.ref(prefix, prefix) },
+            groups: [{
+              count: links, index: "link", first: 1,
+              afterFirst: { controls: { [next]: AutoMovieArchetypePart.ref(prefix, next) } },
+            }],
+          },
+        }],
+      },
+    };
+  };
+
+  // The dome is authored about local +Y. The animal swims toward +Z.
+  const centre = AutoMovieArchetypePart.frame({
+    base: partPort([0, 0, 0], "base"),
+    axis: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
+  });
+  const branches: Record<string, IAutoMovieArchetypeMounted> = {
+    bell: { part: bell, at: AutoMovieArchetypePart.ref("centre", "axis"), demand: { mount: "base" }, joinName: "bellMount" },
+  };
+  const ports: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {
+    base: AutoMovieArchetypePart.ref("centre", "base"),
+    margin: AutoMovieArchetypePart.ref("bell", "margin"),
+    crown: AutoMovieArchetypePart.ref("bell", "crown"),
+  };
+  return AutoMovieArchetypePart.assemble({
+    ...AutoMovieArchetypeChain.growth({ base: "centre", body: centre }, branches),
+    ports,
+    controls: { contraction: AutoMovieArchetypePart.ref("bell", "contraction") },
+    totalKg: massKg,
+    groups: [
+      strands("tentacle", tentacles, tentacleLinks, tentacleLength, tentacleRadius, 0.2, colors.tentacles),
+      strands("arm", arms, armLinks, scaled(0.55, tentacleLength), armRadius, 0.15, colors.arms),
+    ],
   });
 }

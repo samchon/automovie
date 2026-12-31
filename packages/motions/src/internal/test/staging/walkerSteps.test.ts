@@ -35,7 +35,7 @@ describe("walkerSteps", (): void => {
     assert.ok(typeof period === "number");
     const stands = [
       ...ends.flatMap(({ phase, contacts }) => contacts.flatMap(({ a, from, to }) => {
-        assert.ok(typeof from === "number" && typeof to === "number");
+        assert.ok(typeof phase === "number" && typeof from === "number" && typeof to === "number");
         const { x, z } = placeOf(a);
         return Array.from({ length: passes }, (_, pass) => ({ x, z: z + speed * period * pass, from: period * (pass + phase + from), to: period * (pass + phase + to) }));
       })),

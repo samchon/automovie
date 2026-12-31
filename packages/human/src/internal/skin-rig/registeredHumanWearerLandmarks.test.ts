@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryRigidTransform as R, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieModelProducts, IAutoMovieRigidTransform } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -26,7 +26,7 @@ test.each(["child", "unequalWoman", "largeMan"] as const)(
           names.add(joint);
           assert.deepEqual(joints[joint], { x: z, y, z: -x }, joint);
           // Inverting two rigid transforms in metres leaves binary64 roundoff.
-          assert.ok(V.distance(frames[joint]!.position, joints[joint]!) < 1e-9, joint);
+          assert.ok(AutoMovieGeometryVector3.distance(frames[joint]!.position, joints[joint]!) < 1e-9, joint);
         }
     assert.deepEqual(Object.keys(joints).slice(0, carriers.length), carriers);
     assert.deepEqual(new Set(Object.keys(joints)), names);
@@ -34,7 +34,7 @@ test.each(["child", "unequalWoman", "largeMan"] as const)(
     assert.ok(names.size > carriers.length);
     for (const [key, binding] of rig.bindings) {
       const frame: IAutoMovieRigidTransform = frames[key]!;
-      assert.deepEqual(frame, R.inverse(binding.inverseBind), key);
+      assert.deepEqual(frame, AutoMovieGeometryRigidTransform.inverse(binding.inverseBind), key);
       if (binding.pivot !== key) {
         assert.deepEqual(joints[key], joints[binding.pivot], key);
         assert.equal(frame, frames[binding.pivot], key);

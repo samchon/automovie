@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import type { ITackForm } from "./ITackForm";
 import { measureTack } from "./measureTack";
 

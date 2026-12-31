@@ -43,6 +43,14 @@ export function writePlainBytes(input: unknown): Uint8Array<ArrayBuffer> {
     else if (typeof value === "boolean") open(2, Number(value), 0);
     else if (typeof value === "number") open(3, value, 0);
     else if (typeof value === "string") {
+      // TextEncoder replaces an unpaired surrogate with U+FFFD. Keep its code
+      // units distinct, leaving well-formed strings in their original UTF-8.
+      if (/[\ud800-\udfff]/u.test(value)) {
+        open(11, value.length, 2 * value.length);
+        for (let i = 0; i < value.length; ++i, at += 2)
+          view.setUint16(at, value.charCodeAt(i), true);
+        return;
+      }
       let text: Uint8Array | undefined = texts.get(value);
       if (text === undefined) texts.set(value, (text = encoder.encode(value)));
       open(4, text.length, text.length);

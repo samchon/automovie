@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import { AutoMovieArchetypePackingTools } from "../models/props/tool/AutoMovieArchetypePackingTools";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 type Points = readonly IAutoMovieVector3[];

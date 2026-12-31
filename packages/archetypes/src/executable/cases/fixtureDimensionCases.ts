@@ -1,11 +1,11 @@
 import { PLAYGROUND_INPUTS } from "./internal/PLAYGROUND_INPUTS";
 import { STREET_INPUTS } from "./internal/STREET_INPUTS";
-import { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
-import { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
-import { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
-import { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
-import { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBollard } from "../../templates/architecture/AutoMovieArchetypeBollard";
+import { AutoMovieArchetypeFireHydrant } from "../../templates/architecture/AutoMovieArchetypeFireHydrant";
+import { AutoMovieArchetypeLampPost } from "../../templates/architecture/AutoMovieArchetypeLampPost";
+import { AutoMovieArchetypeRoundabout } from "../../templates/architecture/AutoMovieArchetypeRoundabout";
+import { AutoMovieArchetypeTrafficCone } from "../../templates/architecture/AutoMovieArchetypeTrafficCone";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -40,20 +40,20 @@ function stands(
 export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
   {
     "roundabout-deck-on-the-ground-faulty": {
-      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, height: 0.03 }),
+      create: () => AutoMovieArchetypeRoundabout.part({ ...PLAYGROUND_INPUTS.roundabout, height: 0.03 }),
       faults: "The platform turns above the ground.",
     },
     "roundabout-spindle-wider-than-its-disc-faulty": {
-      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, spindleRadius: 1.6 }),
+      create: () => AutoMovieArchetypeRoundabout.part({ ...PLAYGROUND_INPUTS.roundabout, spindleRadius: 1.6 }),
       faults: "The spindle stands inside the platform.",
     },
     "roundabout-bars-that-meet-faulty": {
       // Bars 30 mm thick, 20 mm from the axis: neighbours are 28 mm apart.
-      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, inboard: 1.48 }),
+      create: () => AutoMovieArchetypeRoundabout.part({ ...PLAYGROUND_INPUTS.roundabout, inboard: 1.48 }),
       faults: "enters",
     },
     "roundabout-of-six-bars": {
-      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, bars: 6 }),
+      create: () => AutoMovieArchetypeRoundabout.part({ ...PLAYGROUND_INPUTS.roundabout, bars: 6 }),
       promises: [
         {
           name: "the sixth bar stands a sixth of a turn from the first",
@@ -65,20 +65,20 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
     },
     "roundabout-of-more-bars-than-fit-faulty": {
       // Twelve bars 30 mm thick, 50 mm from the axis: neighbours are 26 mm apart.
-      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, inboard: 1.45, bars: 12 }),
+      create: () => AutoMovieArchetypeRoundabout.part({ ...PLAYGROUND_INPUTS.roundabout, inboard: 1.45, bars: 12 }),
       faults: "enters",
     },
     "roundabout-bars-off-the-rim-faulty": {
-      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, inboard: 0.01 }),
+      create: () => AutoMovieArchetypeRoundabout.part({ ...PLAYGROUND_INPUTS.roundabout, inboard: 0.01 }),
       faults: "over the edge of a face of",
     },
     "roundabout-hold-below-its-bar-faulty": {
-      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, gripLength: 0.9 }),
+      create: () => AutoMovieArchetypeRoundabout.part({ ...PLAYGROUND_INPUTS.roundabout, gripLength: 0.9 }),
       faults: "A hand's hold lies on its bar.",
     },
     "roundabout-bars-close-but-apart": {
       // Bars 30 mm thick, 25 mm from the axis: neighbours are 35 mm apart.
-      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, inboard: 1.475 }),
+      create: () => AutoMovieArchetypeRoundabout.part({ ...PLAYGROUND_INPUTS.roundabout, inboard: 1.475 }),
       promises: [
         {
           name: "neighbouring bars stand apart",
@@ -89,7 +89,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
       ],
     },
     "bollard-reliance-stands-36-in": {
-      create: () => AutoMovieArchetypeBollard.create({ model: "R-1007-04" }),
+      create: () => AutoMovieArchetypeBollard.part({ model: "R-1007-04" }),
       promises: [
         {
           name: "it stands 36 in",
@@ -101,7 +101,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
       ],
     },
     "fire-hydrant-american-darling": {
-      create: () => AutoMovieArchetypeFireHydrant.create({ ...STREET_INPUTS.hydrant }),
+      create: () => AutoMovieArchetypeFireHydrant.part({ ...STREET_INPUTS.hydrant }),
       promises: [
         {
           name: "it stands AMERICAN-Darling's 30.5 in",
@@ -130,7 +130,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
         `traffic-cone-${inches}-in`,
         {
           create: () =>
-            AutoMovieArchetypeTrafficCone.create({
+            AutoMovieArchetypeTrafficCone.part({
               baseHeight: 0.025,
               ...(inches === 18
                 ? {
@@ -160,7 +160,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
       ]),
     ),
     "lamp-post-wave": {
-      create: () => AutoMovieArchetypeLampPost.create({ ...STREET_INPUTS.lampPost }),
+      create: () => AutoMovieArchetypeLampPost.part({ ...STREET_INPUTS.lampPost }),
       promises: [
         {
           name: "the shaft's top stands 12 ft above the ground",

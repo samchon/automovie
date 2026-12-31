@@ -11,10 +11,12 @@ import type {
 
 import { HUMAN_FACE_BASE_CHANNELS } from "../face-channels/HUMAN_FACE_BASE_CHANNELS";
 import type { IGirdleLaw } from "../figure-rig/IGirdleLaw";
+import type { PreparedFigureTurns } from "../figure-rig/PreparedFigureTurns";
 import { clinicalAxes } from "../figure-rig/clinicalAxes";
 import { encloseRange } from "../figure-rig/encloseRange";
 import { figureCouplings } from "../figure-rig/figureCouplings";
 import { girdleLaw } from "../figure-rig/girdleLaw";
+import { shoulderBorder } from "../figure-rig/shoulderBorder";
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
@@ -49,7 +51,8 @@ import { stateSkinHelper } from "./stateSkinHelper";
  *
  * @param channels Channels that move a shape of this skin and no joint.
  */
-export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJoints, channels = [] }: {
+export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJoints, channels = [], readBorder = shoulderBorder }: {
+  readonly readBorder?: typeof shoulderBorder;
   readonly skeleton: IHumanSkeleton;
   readonly jointAxes: Readonly<Partial<Record<string, IHumanJointAxes>>>;
   readonly restFrames: Readonly<Partial<Record<string, IHumanRestAngles>>>;
@@ -96,12 +99,13 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
       return [
         [
           bone.bone,
-          { frame, ...stateSkinArm(side, bone.constraint, law, frame) },
+          { frame, ...stateSkinArm(side, bone.constraint, law, frame, readBorder(side, law)) },
         ],
       ];
     }),
   );
   const readings: IAutoMovieSkinReading[] = [];
+  const prepared: PreparedFigureTurns = new Map();
   const joints: readonly IAutoMovieRigJoint[] = [
     ...bones.flatMap((bone) => bone.parent === null ? [] : [jointOf(bone, bone.parent)]),
     ...helpers.map(stateSkinHelper),
@@ -132,7 +136,7 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
         : [],
   );
   const couplings: readonly IAutoMovieRigCoupling[] = [
-    ...figureCouplings(links, limits),
+    ...figureCouplings(links, limits, prepared),
     ...girdles.flatMap(({ arm, law }): readonly IAutoMovieRigCoupling[] => {
       const from = arms.get(arm)?.from;
       return from ? [{ ...law.coupling, from }, law.whole] : [];
@@ -196,7 +200,7 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
         axes: girdle
           ? girdleAxes(girdle.law, frame, arms.get(girdle.arm)?.taken ?? 0)
           : constraint
-            ? clinicalAxes({ bone: name, limits: constraint, ...frame })
+            ? clinicalAxes({ bone: name, limits: constraint, prepared, ...frame })
             : frame.order.map((axis): IAutoMovieRigAxis => ({
                 id: axis,
                 motion: "turn",

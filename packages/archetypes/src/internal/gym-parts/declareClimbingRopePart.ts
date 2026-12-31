@@ -1,11 +1,15 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeClimbingRope } from "../models/gym/AutoMovieArchetypeClimbingRope";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
+import { chosenBySize } from "../part-templates/chosenBySize";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { forwarded } from "../part-templates/mechanism/forwarded";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { strutBetween } from "../part-templates/strutBetween";
 import { dressOf } from "../sport-parts/dressOf";
@@ -29,55 +33,50 @@ export function declareClimbingRopePart(
     massKg = 3.6,
   } = input;
   const colors = { ...SUSPENDED_COLORS.climbingRope, ...input.colors };
-  const radius: Measure = M.times(0.5, diameter);
+  const radius: Measure = MEASURE.times(0.5, diameter);
   const dress = dressOf(SUSPENDED_DRESSES.climbingRope, "rope");
 
-  const lies: boolean =
-    typeof length === "number" && typeof anchor === "number" && length > anchor;
-
-  if (lies) {
-    const hangLength: Measure = M.less(anchor, radius);
-    const rest: Measure = M.plus(M.less(length, anchor), radius);
-    return declareStandingBodies({
-      base: "rope",
-      bodies: {
-        rope: {
-          solids: {
-            rope: {
-              material: "fabric",
-              color: colors.rope,
-              weight: { type: "allocated" },
-              shape: roundRod(hangLength, radius),
-              at: [0, radius, 0],
-              drawing: dress,
-            },
-            tail: {
-              material: "fabric",
-              color: colors.rope,
-              weight: { type: "allocated" },
-              ...strutBetween([0, radius, 0], [0, radius, rest], radius),
-            },
+  const hangLength: Measure = MEASURE.less(anchor, radius);
+  const slack: Measure = MEASURE.less(length, anchor);
+  const lying = declareStandingBodies({
+    base: "rope",
+    bodies: {
+      rope: {
+        solids: {
+          rope: {
+            material: "fabric",
+            color: colors.rope,
+            weight: { type: "allocated" },
+            shape: roundRod(hangLength, radius),
+            at: [0, radius, 0],
+            drawing: dress,
           },
-          sites: {
-            anchor: {
-              at: [0, anchor, 0],
-              surface: { type: "point" },
-            },
-            line: {
-              at: [0, M.times(0.5, M.plus(anchor, radius)), 0],
-              turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
-              surface: { type: "span", length: hangLength, radius },
-              holds: { turnX: { type: "open" } },
-            },
+          tail: {
+            material: "fabric",
+            color: colors.rope,
+            weight: { type: "allocated" },
+            ...strutBetween([0, radius, 0], [0, radius, MEASURE.plus(slack, radius)], radius),
+          },
+        },
+        sites: {
+          anchor: {
+            at: [0, anchor, 0],
+            surface: { type: "point" },
+          },
+          line: {
+            at: [0, MEASURE.times(0.5, MEASURE.plus(anchor, radius)), 0],
+            turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
+            surface: { type: "span", length: hangLength, radius },
+            holds: { turnX: { type: "open" } },
           },
         },
       },
-      totalKg: massKg,
-    });
-  }
+    },
+    totalKg: massKg,
+  });
 
-  const foot: Measure = M.less(anchor, length);
-  return declareStandingBodies({
+  const foot: Measure = MEASURE.less(anchor, length);
+  const clear = declareStandingBodies({
     base: "anchor",
     bodies: {
       anchor: {
@@ -102,7 +101,7 @@ export function declareClimbingRopePart(
         },
         sites: {
           line: {
-            at: [0, M.plus(foot, M.times(0.5, length)), 0],
+            at: [0, MEASURE.plus(foot, MEASURE.times(0.5, length)), 0],
             turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
             surface: { type: "span", length, radius },
             holds: { turnX: { type: "open" } },
@@ -130,4 +129,26 @@ export function declareClimbingRopePart(
     },
     totalKg: massKg,
   });
+
+  const isClear = { axis: "rope", option: "clear" };
+  const isLying = { axis: "rope", option: "lying" };
+  const rope = AutoMovieArchetypePart.assemble({
+    base: "clear",
+    uses: { clear: AutoMovieArchetypePart.use(clear, { when: isClear }), lying: AutoMovieArchetypePart.use(lying, { when: isLying }) },
+    joins: {},
+    variants: [
+      { when: isClear, ...forwarded("clear", clear) },
+      { when: isLying, base: "lying", ...forwarded("lying", lying) },
+    ],
+  });
+  return passedOn(rope, chosenBySize({
+    family: "climbingRope",
+    axis: "rope",
+    zero: "clear",
+    more: "lying",
+    dimension: "ropeOnFloor",
+    unit: "m",
+    size: MEASURE.most(slack, 0),
+    source: "A rope longer than its anchor is high lies on the floor with the rest of it.",
+  }));
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanMouthPrior,
@@ -33,9 +33,9 @@ export function foldHumanArch(
     const middle = (
       key: "neck" | "axis" | "along" | "out",
     ): AutoMovieVector3Tuple =>
-      V.scale(V.add(a[key], b[key]), 0.5);
+      AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(a[key], b[key]), 0.5);
     const direction = (key: "axis" | "along" | "out"): AutoMovieVector3Tuple =>
-      V.unit(middle(key)) ?? a[key];
+      AutoMovieGeometrySolidVector.unit(middle(key)) ?? a[key];
     const { missing, ...crown }: IAutoMovieHumanMouthPrior.ITooth = a.crown;
     return {
       ...a,

@@ -1,4 +1,7 @@
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { piecedForm } from "../detail-forms/piecedForm";
@@ -24,7 +27,7 @@ const HALF_SHAFT: IDetailForm.Meridian = [
 ];
 const SHAFT: IDetailForm.Dress = turnedForm([
   ...HALF_SHAFT,
-  ...[...HALF_SHAFT].reverse().map(([radius, height]) => [radius, 1 - height] as const),
+  ...[...HALF_SHAFT].reverse().map(([radius, height]) => [radius, difference<never>(1, height)] as const),
 ]);
 
 /** A ball with a flat, raised face in front and behind for its weight. */
@@ -53,17 +56,24 @@ const BELL: IDetailForm.Dress = piecedForm(
 /** The grip of a dumbbell: a knurl with a swell under the palm and a collar at each head. */
 const DUMBBELL_GRIP: IDetailForm.Dress = turnedForm([
   [1, 0], [1, 0.05], [0.86, 0.08],
-  ...Array.from({ length: 16 }, (_, ring): IDetailForm.Meridian => {
-    const at: number = 0.1 + 0.05 * ring;
-    const swell: number = 0.9 + 0.32 * (at + 0.025) * (1 - at - 0.025);
-    return [[swell - 0.05, at], [swell, at + 0.012], [swell, at + 0.038]];
+  ...Array.from({ length: 16 }, (_, ring) => {
+    const at = sum<never>(0.1, scaled<never>(0.05, ring));
+    const middle = sum<never>(at, 0.025);
+    const swell = sum<never>(0.9, scaled<never>(
+      scaled<never>(0.32, middle), difference<never>(1, middle),
+    ));
+    return [
+      [difference<never>(swell, 0.05), at],
+      [swell, sum<never>(at, 0.012)],
+      [swell, sum<never>(at, 0.038)],
+    ] as const;
   }).flat(),
   [0.86, 0.92], [1, 0.95], [1, 1],
 ]);
 
 /** Which form draws each part of a bar, a bell, a bench and a rack. */
 export const LOAD_DRESSES = {
-  barbell: [[/^shaft$/, SHAFT],[/^sleeve-/, A.barSleeve], [/^discs-/, A.loadPlate]],
+  barbell: [[/^shaft$/, SHAFT],[/^sleeve-/, APPARATUS_DRESSES.barSleeve], [/^discs-/, APPARATUS_DRESSES.loadPlate]],
   // The heads have cut edges.
   dumbbell: [[/^handle$/, DUMBBELL_GRIP], [/^head-/, turnedForm([[0.88, 0], [1, 0, 0.12], [1, 1, -0.12], [0.88, 1]])]],
   kettlebell: [
@@ -79,14 +89,14 @@ export const LOAD_DRESSES = {
       [0.96, 0], [1, 0.008], [1, 0.047], [0.98, 0.052], [0.79, 0.052],
       [0.75, 0.065], [0.85, 0.9], [0.92, 0.95], [1, 0.96], [1, 1],
     ])],
-    [/pad$/, A.cushionY], [/^(foot-front|foot-rear|yoke)$/, A.tubeX], [/^(spine|arm-)/, A.tubeZ],
-    [/^(post|riser-)/, A.tubeY], [/^axle-/, A.beadedBar], [/^roller$/, A.foam], [/^roller-post$/, ROUND_DRESSES.bar],
+    [/pad$/, APPARATUS_DRESSES.cushionY], [/^(foot-front|foot-rear|yoke)$/, APPARATUS_DRESSES.tubeX], [/^(spine|arm-)/, APPARATUS_DRESSES.tubeZ],
+    [/^(post|riser-)/, APPARATUS_DRESSES.tubeY], [/^axle-/, APPARATUS_DRESSES.beadedBar], [/^roller$/, APPARATUS_DRESSES.foam], [/^roller-post$/, ROUND_DRESSES.bar],
   ],
   rack: [
     // Bored uprights of square tube with rolled edges.
     [/^upright-/, workedEdge("z", [
       [0, 0.14], [0.03, 0.06], [0.07, 0.02], [0.14, 0], [0.86, 0], [0.93, 0.02], [0.97, 0.06], [1, 0.14],
     ])],
-    [/^foot-/, A.tubeZ], [/^hook-/, A.sheetY], [/^safety-/, roundedBox(0.15)], [/^tie$/, A.tubeX],
+    [/^foot-/, APPARATUS_DRESSES.tubeZ], [/^hook-/, APPARATUS_DRESSES.sheetY], [/^safety-/, roundedBox(0.15)], [/^tie$/, APPARATUS_DRESSES.tubeX],
   ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

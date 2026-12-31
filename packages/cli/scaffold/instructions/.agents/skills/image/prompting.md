@@ -1,12 +1,13 @@
 # Image prompting
 
-Follow [endpoint](models.md) syntax for input roles and exclusions. Set size and aspect in fields. Describe framing and look in words. Use [render control](render-control.md) for required geometry or occlusion. Express exclusions positively or use the negative field.
+Follow the [endpoint](models.md) syntax for input roles and exclusions. Set size and aspect ratio in fields. Describe framing and look in words.
+
+- Use [render control](render-control.md) for required geometry or occlusion.
+- Describe the desired result positively or put exclusions in the endpoint's negative prompt field.
 
 ## Input images
 
-<!-- @reference [FLUX image editing](https://docs.bfl.ml/flux_3/flux3_image_layout.md) distinguishes the base, ordered references and box constraints. [scenario-labs/skills](https://github.com/scenario-labs/skills): image editing separates prompt-driven edits from tools that read settings. -->
-
-Label each input in documented order with its subject and role (identity, wardrobe, palette, geometry). The first image may set the edit base, mask target or aspect. Replace or narrow any reference competing with the shot.
+Label each input in documented order with its subject and role (identity, wardrobe, palette, geometry). Check whether the first image sets the edit base, mask target or aspect. Replace or narrow any reference competing with the shot.
 
 ## Consistency
 
@@ -16,7 +17,7 @@ For repeated reference drift, consider a character LoRA. Train on frozen canon a
 
 ## Lettering
 
-Quote exact text with position and typeface, verify legibility at delivery size and composite fixed lettering if generation alters it.
+Quote the exact text and specify position and typeface. Check legibility at delivery size. Composite fixed lettering if generation alters it.
 
 ## Rewriting and grounding
 

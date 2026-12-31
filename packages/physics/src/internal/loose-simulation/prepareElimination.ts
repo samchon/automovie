@@ -1,4 +1,5 @@
 import type { IElimination } from "./IElimination";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { preparePivots } from "./preparePivots";
 
 /**
@@ -23,6 +24,7 @@ export function prepareElimination(
   sizes: readonly number[],
   conditions: readonly boolean[],
   joints: readonly (readonly [number, number])[],
+  storage?: ILooseWorkspace,
 ): IElimination {
   const nodes: number = sizes.length;
   const near: readonly Set<number>[] = sizes.map(() => new Set<number>());
@@ -38,27 +40,32 @@ export function prepareElimination(
   /** Places that each node leaves for a condition, and its neighbours. Only a neighbour that goes changes them. */
   const leaves: number[] = conditions.map((condition) => (condition ? -1 : 1));
   const counts: number[] = near.map((others) => others.size);
-  const pivot = preparePivots(leaves, counts);
   let changed: readonly number[] = [];
   const order: number[] = [];
   const later: (readonly number[])[] = sizes.map(() => []);
-  while (order.length < nodes) {
-    const next: number = pivot(changed);
-    const rest: readonly number[] = [...near[next]].sort((a, b) => a - b);
-    const group: number = spare.push(leaves[next]) - 1;
-    const joined: readonly number[] = [...beside[next]];
-    for (const a of rest) {
-      near[a].delete(next);
-      for (const one of joined)
-        if (beside[a].delete(one)) leaves[a] -= spare[one];
-      beside[a].add(group);
-      leaves[a] += spare[group];
-      for (const b of rest) if (a !== b) near[a].add(b);
-      counts[a] = near[a].size;
+  const release = nodes ? storage?.work.reserve(2 * nodes * Int32Array.BYTES_PER_ELEMENT) : undefined;
+  try {
+    const pivot = preparePivots(leaves, counts);
+    while (order.length < nodes) {
+      const next: number = pivot(changed);
+      const rest: readonly number[] = [...near[next]].sort((a, b) => a - b);
+      const group: number = spare.push(leaves[next]) - 1;
+      const joined: readonly number[] = [...beside[next]];
+      for (const a of rest) {
+        near[a].delete(next);
+        for (const one of joined)
+          if (beside[a].delete(one)) leaves[a] -= spare[one];
+        beside[a].add(group);
+        leaves[a] += spare[group];
+        for (const b of rest) if (a !== b) near[a].add(b);
+        counts[a] = near[a].size;
+      }
+      changed = rest;
+      order.push(next);
+      later[next] = rest;
     }
-    changed = rest;
-    order.push(next);
-    later[next] = rest;
+  } finally {
+    release?.();
   }
 
   const starts: number[] = [];
@@ -89,6 +96,7 @@ export function prepareElimination(
       for (const third of later[node]) place(other, third);
     }
   }
+  storage?.bytes((2 * nodes + 1) * Int32Array.BYTES_PER_ELEMENT);
   const diagOffsets: Int32Array = new Int32Array(nodes);
   const laterStarts: Int32Array = new Int32Array(nodes + 1);
   let totalLater: number = 0;
@@ -104,6 +112,7 @@ export function prepareElimination(
     totalSchur += count * count;
   }
   laterStarts[nodes] = totalLater;
+  storage?.bytes((3 * totalLater + totalSchur) * Int32Array.BYTES_PER_ELEMENT);
   const laterNodes: Int32Array = new Int32Array(totalLater);
   const laterSide: Int32Array = new Int32Array(totalLater);
   const laterTop: Int32Array = new Int32Array(totalLater);

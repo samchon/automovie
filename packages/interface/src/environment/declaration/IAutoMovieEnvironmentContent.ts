@@ -1,22 +1,11 @@
-import type { IAutoMovieEnvironmentBuilding } from "./IAutoMovieEnvironmentBuilding";
-import type { IAutoMovieEnvironmentCarrier } from "./IAutoMovieEnvironmentCarrier";
-import type { IAutoMovieEnvironmentEmitter } from "./IAutoMovieEnvironmentEmitter";
-import type { IAutoMovieEnvironmentFurnishing } from "./IAutoMovieEnvironmentFurnishing";
-import type { IAutoMovieEnvironmentMass } from "./IAutoMovieEnvironmentMass";
-import type { IAutoMovieEnvironmentObject } from "./IAutoMovieEnvironmentObject";
-import type { IAutoMovieEnvironmentTerrain } from "./IAutoMovieEnvironmentTerrain";
+import type { IAutoMovieEnvironmentContents } from "../../index";
 
 /**
  * What stands in one frame.
  *
  * A content states its own data only. It holds no id and no place, so one value
- * can stand in several entries.
+ * can stand in several entries. External packages may augment
+ * {@link IAutoMovieEnvironmentContents} to add custom content kinds (#8827).
  */
 export type IAutoMovieEnvironmentContent =
-  | IAutoMovieEnvironmentEmitter
-  | IAutoMovieEnvironmentObject
-  | IAutoMovieEnvironmentMass
-  | IAutoMovieEnvironmentBuilding
-  | IAutoMovieEnvironmentFurnishing
-  | IAutoMovieEnvironmentTerrain
-  | IAutoMovieEnvironmentCarrier;
+  IAutoMovieEnvironmentContents[keyof IAutoMovieEnvironmentContents];

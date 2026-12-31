@@ -6,10 +6,12 @@ import { createFindingReport } from "../findings/createFindingReport";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
 import { LOOSE } from "./LOOSE";
+import type { ILooseMark } from "./ILooseMark";
 import { createState } from "./createState";
 import { packMesh } from "./packMesh";
 import { prepareLoose } from "./prepareLoose";
 import { severMatters } from "./severMatters";
+import { traceMarks } from "./traceMarks";
 import { unpackMesh } from "./unpackMesh";
 
 describe("The change of a mesh", (): void => {
@@ -29,10 +31,58 @@ describe("The change of a mesh", (): void => {
     const speeds: Float64Array = Float64Array.of(1, 2, 3, -1, 0, 2, 0.5, 1, -2, 3, -1, 1).map((value) => scale * value);
     return { one, state: createState(one, { places: rest, speeds, rigids: new Float64Array(0), turns: new Float64Array(0) }, 0, one.rest) };
   }
+  test("an unloaded part keeps no extra point masses and a cut retains real loads", (): void => {
+    const { one } = begin(1);
+    const [given] = one.props.bodies;
+    const cord = given.rig.rig.loose![0];
+    assert.ok(cord.type === "cord");
+    for (const count of [4, 8]) {
+      const rest = Float64Array.from({ length: 3 * count }, (_, k) => k % 3 === 0 ? k / 3 : 0);
+      const prepare = (carries: NonNullable<IAutoMovieRigLooseCord["carries"]>): ILooseCase => {
+        const rig: IAutoMovieResolvedRig = { ...given.rig, rig: { ...given.rig.rig, loose: [{ ...cord, rest, carries }] } };
+        return prepareLoose(createFindingReport(LOOSE), { ...one.props, bodies: [{ ...given, rig }] });
+      };
+      const bare = prepare([]);
+      const loaded = prepare([{ part: "mass", mass: 2, reach: 0.3, points: [{ index: 0, weight: 1 }] }]);
+      assert.equal(loaded.masses[0], bare.masses[0] + 2);
+      assert.equal(loaded.radii[0], 0.3);
+      const state = createState(loaded, { places: rest, speeds: new Float64Array(rest.length), rigids: new Float64Array(), turns: new Float64Array() }, 0, rest);
+      const cut = { cell: 1, place: [1.5, 0, 0] };
+      const result = severMatters(loaded, state, [[{ from: cut, to: cut, second: 0.5, statement: 3 }]], 0.5);
+      assert.ok(result);
+      assert.equal(result.one.loads[0], 2);
+      assert.equal(result.one.radii[0], 0.3);
+      assert.equal(bare.loads.length, 0);
+    }
+  });
+
   /** Mass, momentum and the place of the mass times it. */
   function sum({ masses }: ILooseCase, { places, speeds }: ILooseState): number[] {
     return [masses.reduce((all, mass) => all + mass, 0), ...[speeds, places].flatMap((values) => [0, 1, 2].map((axis) => masses.reduce((all, mass, point) => all + mass * values[3 * point + axis], 0)))];
   }
+
+  test("cut points inherit shared marks and partial depths without visiting unrelated solids", (): void => {
+    for (const count of [32, 64]) {
+      let reads: number = 0;
+      class Counted extends Map<number, ILooseMark> {
+        public override get(key: number): ILooseMark | undefined {
+          ++reads;
+          return super.get(key);
+        }
+      }
+      const stuck: ILooseMark = { mark: 3, sunk: 0, anchor: [1, 0, 0] };
+      const partly: ILooseMark = { mark: 1, sunk: 0.5, anchor: [3, 0, 0] };
+      const marks = new Counted([[count + 5, partly], [5, stuck], [count + 2, partly], [2 * count + 3, stuck]]);
+      const result = traceMarks({ masses: Float64Array.of(1, 1), solids: new Array<ILooseCase["solids"][number]>(count) },
+        { marks }, { points: Uint32Array.of(0, 1, 0), weights: Float64Array.of(0.25, 0.75, 0), pieces: Uint32Array.of(0) });
+      assert.deepEqual([...result.marks], [
+        [2, { mark: 0, sunk: 0.375, anchor: [0, 0, 0] }],
+        [5, { mark: 1, sunk: 0.375, anchor: [2.5, 0, 0] }],
+        [count + 3, stuck],
+      ]);
+      assert.ok(reads <= 5, String(reads));
+    }
+  });
 
   test("a cord that parts inside a piece keeps its mass, its momentum and its centre", (): void => {
     for (const scale of [1, 100]) {

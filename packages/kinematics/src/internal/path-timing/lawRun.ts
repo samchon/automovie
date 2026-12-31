@@ -44,7 +44,11 @@ export function lawRun(
     ? Math.max(law.least, guess)
     : leastLaw(law, reach, guess, tolerance);
   if (least === null) {
-    const { track, by, ratio }: ITimingReach = reach(law.most ?? guess) ??
+    const fallbackDuration: number = law.most ?? guess;
+    const fallback: ITimingReach | null = Object.is(fallbackDuration, unit)
+      ? first
+      : reach(fallbackDuration);
+    const { track, by, ratio }: ITimingReach = fallback ??
       { track: 0, by: "speed", ratio: 0 };
     const { errors } = refusePath({
       kind: "missed",
@@ -97,7 +101,7 @@ export function lawRun(
           }), value: pieces };
         // What is outside of the least and the greatest duration is told by the caller.
         const known: boolean = law.scales || duration <= least || (law.most !== null && duration > law.most);
-        const worst: ITimingReach | null = known ? null : reach(duration);
+        const worst: ITimingReach | null = known ? null : worstReach(pieces, tracks);
         if (worst !== null && scaleSeconds(worst) > 1 + DURATION_CLOSENESS)
           return { ...refusePath({
             kind: "missed",

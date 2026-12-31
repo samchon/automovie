@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -17,8 +17,8 @@ const TURNS: readonly number[] = Array.from({ length: 168 }, (_, i) => 360 * i /
 
 /** Radius in millimetres of a hip whose cleft is 50 mm deep at the middle of the back, as that of the average woman. */
 function radiusOf(x: number, z: number): number {
-  const aside: number = M.shortestDegrees(M.atan2(z, x) * 180 / Math.PI - 270);
-  return 135 - 50 * M.exp(-(aside * aside) / 144);
+  const aside: number = AutoMovieGeometryMath.shortestDegrees(AutoMovieGeometryMath.atan2(z, x) * 180 / Math.PI - 270);
+  return 135 - 50 * AutoMovieGeometryMath.exp(-(aside * aside) / 144);
 }
 
 /** The hip as an upright tube, which counts its readings. */
@@ -34,7 +34,7 @@ function hip(): { readonly trunk: Pick<IHumanLimbTube, "placeOf" | "over" | "gir
       },
       over: ([x, , z]) => {
         ++count.heights;
-        return M.hypot(x, z) - radiusOf(x, z);
+        return AutoMovieGeometryMath.hypot(x, z) - radiusOf(x, z);
       },
     },
   };
@@ -44,8 +44,8 @@ function hip(): { readonly trunk: Pick<IHumanLimbTube, "placeOf" | "over" | "gir
 function depthBesideCleft(skinOf: (turn: number) => number): number {
   const depths: number[] = TURNS.flatMap((turn) => {
     const { out, wall } = reachHumanHalf(hip().trunk, BONE, CLEAR, turn);
-    const [x, , z]: AutoMovieVector3Tuple = V.add(BONE, V.scale(out, roundHumanLess(skinOf(turn), wall, WIDE)));
-    return x < 12 && z < BONE[2] ? [radiusOf(x, z) - M.hypot(x, z)] : [];
+    const [x, , z]: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(BONE, AutoMovieGeometrySolidVector.scale(out, roundHumanLess(skinOf(turn), wall, WIDE)));
+    return x < 12 && z < BONE[2] ? [radiusOf(x, z) - AutoMovieGeometryMath.hypot(x, z)] : [];
   });
   return Math.min(Infinity, ...depths);
 }
@@ -63,7 +63,7 @@ test("away from the plane the half has the skin of the hip", (): void => {
   for (const turn of TURNS.filter((one) => one > 95 && one < 265)) {
     const { out, skin, wall } = reachHumanHalf(trunk, BONE, CLEAR, turn);
     assert.equal(wall, Infinity);
-    assert.ok(Math.abs(trunk.over(V.add(BONE, V.scale(out, skin)), 0)) <= 1e-3, `${turn}`);
+    assert.ok(Math.abs(trunk.over(AutoMovieGeometrySolidVector.add(BONE, AutoMovieGeometrySolidVector.scale(out, skin)), 0)) <= 1e-3, `${turn}`);
   }
 });
 

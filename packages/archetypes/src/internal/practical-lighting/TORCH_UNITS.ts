@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
+import type { AutoMovieArchetypeTorch } from "../models/props/equipment/AutoMovieArchetypeTorch";
 
 /** Units used by the flashlight declaration. */
 export const TORCH_UNITS: Readonly<

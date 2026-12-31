@@ -14,5 +14,11 @@ export function createProductionCheckMediaHash(): (
       new Error(
         `The media file changed while verifying its bytes: ${file}. Run check again.`,
       ),
+    (file, info) => {
+      if (!info.isFile())
+        throw Object.assign(new Error(`Expected a regular media file at ${file}.`), {
+          code: info.isDirectory() ? "EISDIR" : "ERR_NOT_REGULAR_FILE",
+        });
+    },
   );
 }

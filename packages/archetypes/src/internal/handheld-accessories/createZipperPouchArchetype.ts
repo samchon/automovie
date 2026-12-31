@@ -6,7 +6,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
+import type { AutoMovieArchetypeZipperPouch } from "../models/props/container/AutoMovieArchetypeZipperPouch";
+import { quotient } from "../authored-measures/quotient";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -15,13 +16,11 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { ZIPPER_POUCH_COLORS } from "./ZIPPER_POUCH_COLORS";
+import { ZIPPER_POUCH_LIPS } from "./ZIPPER_POUCH_LIPS";
 import { ZIPPER_POUCH_SIZE } from "./ZIPPER_POUCH_SIZE";
 
 type Dimension = AutoMovieArchetypeZipperPouch.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Lips along each side of the mouth. */
-const LIPS: number = 4;
 
 const SIDES = [
   { sign: -1, lip: "lip", gap: "-", outer: "min", inner: "max" },
@@ -129,7 +128,7 @@ export function createZipperPouchArchetype(
         // Within the front lips, whatever the pouch's depth.
         brace: scaled(0.32, DEPTH),
         lip: scaled(
-          1 / LIPS,
+          quotient<never>(1, ZIPPER_POUCH_LIPS),
           difference<Dimension>(WIDTH, scaled(2, quantity("seam"))),
         ),
       },
@@ -243,7 +242,7 @@ export function createZipperPouchArchetype(
         parts: [lip],
         at: { part: null, offset: { x: scaled(-1, LIP), y: HEIGHT } },
         course: { type: "line", along: "x", align: "min" },
-        count: LIPS,
+        count: ZIPPER_POUCH_LIPS,
         spacing: LIP,
         // The copies keep the names `lip-<index>-<sign>` and `hinge-lip-<index>-<sign>`.
         separator: gap,
@@ -257,7 +256,7 @@ export function createZipperPouchArchetype(
             at: {
               part: lip,
               align: { y: "min", z: outer },
-              turn: { z: -90 * sign },
+              turn: { z: scaled<never>(-90, sign) },
             },
             travel: quantity<Dimension>("opening"),
             carries: [lip],

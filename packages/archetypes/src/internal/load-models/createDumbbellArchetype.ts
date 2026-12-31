@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
+import type { AutoMovieArchetypeDumbbell } from "../models/gym/AutoMovieArchetypeDumbbell";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { DUMBBELL_UNITS } from "./DUMBBELL_UNITS";
 import { declareDumbbell } from "./declareDumbbell";

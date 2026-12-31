@@ -3,22 +3,15 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCleaning } from "../models/props/household/AutoMovieArchetypeCleaning";
 import { noted } from "../authored-measures/noted";
 import { CLEANING_CLOTH_SOURCE } from "./CLEANING_CLOTH_SOURCE";
 import { CLEANING_SPONGE_SOURCE } from "./CLEANING_SPONGE_SOURCE";
 
 /** The band of each free dimension, by kind. */
-export const CLEANING_BANDS: Readonly<
-  Record<
-    AutoMovieArchetypeCleaning.Kind,
-    Readonly<
-      Partial<Record<AutoMovieArchetypeCleaning.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
-    >
-  >
-> = {
+export const CLEANING_BANDS = {
   cloth: {
     width: AutoMovieArchetypeBand.metres(
       0.15875,
@@ -54,4 +47,11 @@ export const CLEANING_BANDS: Readonly<
       CLEANING_SPONGE_SOURCE,
     ),
   },
-};
+} satisfies Readonly<
+  Record<
+    AutoMovieArchetypeCleaning.Kind,
+    Readonly<
+      Partial<Record<AutoMovieArchetypeCleaning.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+    >
+  >
+>;

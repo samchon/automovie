@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeRacket } from "../models/sport/equipment/AutoMovieArchetypeRacket";
 import { noted } from "../authored-measures/noted";
 import { together } from "../authored-measures/together";
 import { RACKET_ITF_SOURCE } from "./RACKET_ITF_SOURCE";
@@ -55,16 +55,6 @@ export const RACKET_BANDS: Readonly<
         RACKET_BABOLAT_SOURCE,
         noted(RACKET_ITF_SOURCE, "at most 73.7 cm long"),
       ),
-    ),
-    ruleWidth: AutoMovieArchetypeBand.value(
-      "m",
-      0.292,
-      noted(RACKET_ITF_SOURCE, "the hitting surface at most 29.2 cm wide"),
-    ),
-    ruleLength: AutoMovieArchetypeBand.value(
-      "m",
-      0.394,
-      noted(RACKET_ITF_SOURCE, "the hitting surface at most 39.4 cm long"),
     ),
     gripCircumference: AutoMovieArchetypeBand.metres(
       4 * AutoMovieArchetypeUnits.INCH,

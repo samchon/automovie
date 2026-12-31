@@ -141,6 +141,29 @@ describe("Holds in the axes of a place on a cord", (): void => {
     }
   });
 
+  test("a point impulse belongs to just one group of close timestamps", (): void => {
+    const gap: number = 3 / 4_294_967_296;
+    const run = (middle: number) => ask({
+      bodies: [cord([])], gravity: zero, start: [], interval: { start: 0, end: 0.1 },
+      laws: [0, middle, 2].map((index, statement) => {
+        const second: number = 0.05 + index * gap;
+        return {
+          type: "impulse" as const, statement, during: { start: second, end: second },
+          size: null, at: { type: "points" as const, body: 0, part: 0, points: Uint32Array.of(4), weights: Float64Array.of(1) },
+          in: { type: "moves" as const, move: stand(0).move },
+          impulse: { ...zero, x: 0.005 }, moment: null,
+        };
+      }),
+    });
+    const grouped = run(0);
+    const adjacent = run(1);
+    assert.ok(grouped.success && adjacent.success);
+    // Three 0.005 N s impulses on 0.05 kg of cord.
+    near(adjacent.value.end[0]!.speeds[0]!, 0.3, 1e-7, "speed along the cord");
+    assert.deepEqual(adjacent.value.end, grouped.value.end);
+    assert.deepEqual(adjacent.warnings, grouped.warnings);
+  });
+
   test("a push of one second twists no cord, which is told where the shape would show it", (): void => {
     for (const [bent, told] of [[true, ["missing"]], [false, []]] as const) {
       const found = ask({

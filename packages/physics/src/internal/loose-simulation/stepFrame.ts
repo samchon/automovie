@@ -1,6 +1,8 @@
 import { STATE } from "../free-flight/STATE";
+import type { IJointSwing } from "./IJointSwing";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFault } from "./ILooseFault";
+import type { ILooseFlight } from "./ILooseFlight";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseKnown } from "./ILooseKnown";
@@ -11,24 +13,29 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseWatch } from "./ILooseWatch";
-import { SAME as INSTANT } from "./SAME";
+import * as same from "./SAME";
 import { SETTLED } from "./SETTLED";
 import { aimAtParting } from "./aimAtParting";
 import { blendPoints } from "./blendPoints";
+import { carryJointSwing } from "./carryJointSwing";
 import { cutStep } from "./cutStep";
 import { dropJoints } from "./dropJoints";
+import { findCellFault } from "./findCellFault";
 import { findLapCrossing } from "./findLapCrossing";
 import { findStrike } from "./findStrike";
 import { flyIndependentRigids } from "./flyIndependentRigids";
 import { joinGrowth } from "./joinGrowth";
+import { listJointSwings } from "./listJointSwings";
 import { listLocked } from "./listLocked";
 import { listNearLaps } from "./listNearLaps";
+import { ownsImpulse } from "./ownsImpulse";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
 import { readMomenta } from "./readMomenta";
 import { readTies } from "./readTies";
 import { reboundCords } from "./reboundCords";
 import { sampleState } from "./sampleState";
+import { separateJointSpan } from "./separateJointSpan";
 import { slimState } from "./slimState";
 import { standStep } from "./standStep";
 import { stepLoose } from "./stepLoose";
@@ -37,6 +44,7 @@ import { strikeRigids } from "./strikeRigids";
 import { sweepMeshes } from "./sweepMeshes";
 import { tellGuesses } from "./tellGuesses";
 import { tellInside } from "./tellInside";
+import { tellOpenLimit } from "./tellOpenLimit";
 import { turnsEvenly } from "./turnsEvenly";
 
 /**
@@ -71,6 +79,7 @@ const SAME: number = 1 / 1_024;
  *   whenever the energy of motion has passed its greatest value, and nothing rebounds or comes apart.
  * @param budget Operations that are left. They are counted down.
  * @param known What the stretch before found near. It gets what this one found.
+ * @param independent Whether this request can advance independent joints. A rest load still needs a solve.
  * @returns `null` when no operations are left for it.
  * @reference Macklin, Storey, Lu, Terdiman, Chentanez, Jeschke and Müller, Small steps in physics simulation,
  *   SCA 2019: many small steps with few rounds in place of few steps with many.
@@ -86,9 +95,11 @@ export function stepFrame(
   settles: boolean,
   budget: { left: number },
   known: ILooseKnown = { span: null, watch: null },
+  independent: boolean = false,
+  drift?: ILooseFlight["drift"],
 ): ILooseFrame | null {
   const { distance, meshes } = whole;
-  const count: number = chooseStepCount(
+  const full: number = chooseStepCount(
     whole,
     given,
     from,
@@ -96,11 +107,28 @@ export function stepFrame(
     end,
     settles,
   );
+  const swings: ReadonlyMap<number, IJointSwing> | null = !settles && independent && whole.joints.length
+    ? listJointSwings(whole, given, from, start, end, full, budget, known)
+    : null;
+  const alone: boolean = swings !== null && swings.size === whole.rigids.length;
+  let span: ILooseSpan = given;
+  if (swings && !alone) {
+    const prepared = known.independent!;
+    if (!prepared.reduced || !prepared.reduced.system.rigids.every((node, i) => (node < 0) === swings.has(i))) {
+      prepared.reduced?.release?.();
+      prepared.reduced = separateJointSpan(whole, given, swings);
+    }
+    span = prepared.reduced;
+  }
+  const count: number = alone && !meshes ? 1 : span === given
+    ? full
+    : chooseStepCount(whole, span, from, start, end, settles);
   /** Least length of a step that a crossing makes shorter, and length of the step in which a joint or a hold parts. */
   const shortest: number = (end - start) / (count * (1 << MAX_EVENT_SPLITS));
   const finest: number = Math.max(whole.time, shortest);
-  /** Steps from one stored state to the next. */
-  const stride: number = meshes ? Math.max(1, Math.floor(count / KEPT)) : 1;
+  // Each accepted step delimits a Hermite interval in the motion that
+  // storeStates and storeRigids must fit. A fixed sampling stride would
+  // erase projections and extrema before either fit can bound its error.
   const steps: ILooseStep[] = [];
   const cases: ILooseCase[] = [];
   const cuts: ILooseSevering[] = [];
@@ -110,7 +138,6 @@ export function stepFrame(
   let states: ILooseSample[] = settles
     ? []
     : [sampleState(one, from, start, "right")];
-  let span: ILooseSpan = given;
   let state: ILooseState = from;
   let watch: ILooseWatch | null = known.span === given ? known.watch : null;
   let depth: number = 0;
@@ -118,29 +145,30 @@ export function stepFrame(
   let sinks: number = 0;
   let energy: number = settles ? readEnergy(one, from, start) : 0;
   let fault: ILooseFault | null = null;
+  let cellFault: ILooseFault | null = null;
   let passed: boolean = false;
   let begin: number = start;
   let splitInTurn: number = 0;
   let strikeSplits: number = 0;
-  /** What the step before put on a hold or a joint, over what that bears. */
-  let loaded: number = NaN;
+  /** What the step before put on a hold or a joint, over what that bears, or `null` where it is not known. */
+  let loaded: number | null = null;
   /** The earliest known second of this turn at which one parts. */
   let partsBy: ILooseParting | null = null;
   /** Index and duration of a TR-BDF2 first half-step awaiting its paired BDF-2 second half-step for momentum-exact load weighting. */
   let startupHalfIndex: number = -1;
   let startupHalfLength: number = 0;
   const flownRigids =
-    !settles && one.cords.length === 0 && one.rigids.length > 0 && span.meshes !== null
-      ? flyIndependentRigids(one, span, state, start, end)
+    !settles && !swings && one.cords.length === 0 && one.rigids.length > 0 && span.meshes !== null
+      ? flyIndependentRigids(one, span, state, start, end, drift)
       : null;
   for (let turn: number = 0; turn < count;) {
     const stop: number = turn + 1 === count
       ? end
       : start + ((end - start) * (turn + 1)) / count;
     const skipStepLoose: boolean =
-      one.cords.length === 0 &&
+      alone || (one.cords.length === 0 &&
       (one.rigids.length === 0 || flownRigids !== null) &&
-      span.meshes !== null;
+      span.meshes !== null);
     let strikes: boolean = false;
     let tookStartupHalf: boolean = false;
     let solvedStepLoose: boolean = false;
@@ -171,7 +199,8 @@ export function stepFrame(
           rigidsBefore: state.rigids,
           momenta,
           momentaBefore: state.momenta,
-          step: stop - begin,
+          step: alone && !meshes ? 0 : stop - begin,
+          ...(alone ? { jumped: false } : {}),
         },
         touches: [],
         laps: [],
@@ -193,13 +222,18 @@ export function stepFrame(
     } else {
       // Smooth 2nd-order L-stable TR-BDF2 startup on dynamic rigid bodies avoids the BDF-1 -> BDF-2 2x
       // acceleration spike while recording both half-steps (and their reaction loads) with actual durations.
+      // Also restart via TR-BDF2 whenever the nominal substep exceeds stepLoose's maximum BDF-2 ratio (2x),
+      // which would otherwise fall back to 1st-order BDF-1 after a finer frame or event split.
+      const needsStartup: boolean =
+        state.step === 0 ||
+        stop - begin > MAX_BDF2_RATIO * state.step * (1 + SETTLED);
       const hasImpulseAtBegin: boolean =
         begin === span.start &&
         (span.pushes.length > 0 ||
           one.pushes.some(
             ({ law }) =>
               law.type === "impulse" &&
-              Math.abs(law.during.start - begin) <= INSTANT,
+              ownsImpulse(one.props.interval.start, begin, law.during.start),
           ));
       const hasBreakableHold: boolean =
         span.system.holds.some(
@@ -215,7 +249,7 @@ export function stepFrame(
         !settles &&
         !state.jumped &&
         !hasImpulseAtBegin &&
-        state.step === 0 &&
+        needsStartup &&
         one.rigids.length > 0 &&
         !hasBreakableHold
       ) {
@@ -291,7 +325,7 @@ export function stepFrame(
         ) {
           partsBy = {
             second: read.second,
-            loaded: read.loaded ?? NaN,
+            loaded: read.loaded ?? null,
             isSlow: partsBy !== null && read.length > (partsBy.second - begin) / 2,
           };
           const part: ILooseStep | null = solve(aimAtParting(begin, loaded, partsBy, finest));
@@ -322,7 +356,7 @@ export function stepFrame(
         span.weave.crosses.size > 0 &&
         budget.left >= 0
       ) {
-        const dtStep: number = stop - begin;
+        const dtStep: number = read.length; // The effective step can end before the nominal stop.
         const crossing =
           read.lapCrossing !== undefined
             ? read.lapCrossing
@@ -332,6 +366,7 @@ export function stepFrame(
                 listNearLaps(one, span.weave, state, dtStep),
                 state.places,
                 read.state.places,
+                { initial: state.speeds, final: read.state.speeds, start: begin, end: read.second },
               );
         if (crossing !== null) {
           // Aim slightly past first contact (by 1/4 of crossing clearance) so both cords touch at the split instant.
@@ -351,8 +386,10 @@ export function stepFrame(
             1 - 1 / 1024,
             Math.max(1 / 1024, rawShare),
           );
-          const splitEnd: number = begin + hitShare * dtStep;
-          if (splitEnd > begin && splitEnd < stop) {
+          // A prior split may already have shortened this turn. The
+          // crossing share belongs to the actual accepted interval.
+          const splitEnd: number = begin + hitShare * read.length;
+          if (splitEnd > begin && splitEnd < read.second) {
             const splitStep: ILooseStep | null = stepLoose(
               one,
               span,
@@ -387,25 +424,75 @@ export function stepFrame(
             { value: strikeSinks, reason: `an impact still lay ${strikeSinks} metres deep before it was caught`, passes: false };
       }
     }
+    if (swings) {
+      // A mesh-only step shares the old buffers. Keep every earlier state
+      // intact, including the multistep history read on rejoining.
+      const next: ILooseState = {
+        ...step.state,
+        rigids: step.state.rigids.slice(),
+        momenta: step.state.momenta.slice(),
+        turns: step.state.turns.slice(),
+        turnsBefore: state.turns,
+        grips: step.state.grips.slice(),
+        sides: step.state.sides.slice(),
+        pulls: step.state.pulls.slice(),
+      };
+      for (const [number, { child }] of one.joints.entries()) {
+        const swing: IJointSwing | undefined = swings.get(child);
+        if (swing) carryJointSwing(one, next, number, swing, step.second);
+      }
+      step = { ...step, state: next };
+    }
     depth = Math.max(depth, step.depth);
     if (span.meshes) {
+      one.work?.debit("operations");
       const { depth: own } = step;
+      const projected = span.weave.crosses.size ? step.state : null;
       ({
         step,
         watch,
       } = sweepMeshes(one, span, state, step, begin, watch, budget, settles, fault === null));
       if (budget.left < 0) return null;
+      // Check accepted positions before the stored step drops them. A previous
+      // residual can suppress further strain measurements but cannot prove orientation.
+      if (one.meshes?.volumes.length)
+        cellFault ??= findCellFault(one.meshes.volumes, step.state.places, steps.length + 1, step.second);
       if (step.depth > own) sinks = Math.max(sinks, step.depth);
+      // A mesh projection can change a cord after stepLoose checked it.
+      // Recheck only changed cord rows, using the same rules at the start.
+      if (span.weave.crosses.size && step.way <= 1 && projected) {
+        for (let k: number = 0; k < 3 * one.strung; ++k) {
+          if (projected.places[k] === step.state.places[k] && projected.speeds[k] === step.state.speeds[k]) continue;
+          const lapCrossing = findLapCrossing(
+            one, span.weave, listNearLaps(one, span.weave, state, step.length),
+            state.places, step.state.places,
+            { initial: state.speeds, final: step.state.speeds, start: begin, end: step.second },
+          );
+          if (lapCrossing) step = { ...step, lapCrossing, way: 2 };
+          break;
+        }
+      }
     }
     // What may have gone through another stays so, and what is left unmet the next steps meet.
     if (step.way > 1 && !passed) {
       passed = true;
-      fault =
-        { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in`, passes: true };
+      fault = step.meshCrossing ?? (
+        step.rigidCrossing
+          ? { value: step.second, reason: `solids ${step.rigidCrossing.a} and ${step.rigidCrossing.b} may have crossed between seconds ${begin} and ${step.second}`, passes: true }
+          : step.facetPassing
+          ? { value: step.second, reason: `triangle ${step.facetPassing.facet} may have passed through solid ${step.facetPassing.solid} between seconds ${begin} and ${step.second}`, passes: true }
+          : step.lapCrossing
+          ? { value: step.lapCrossing.share, reason: `two cords may have crossed in the step from ${begin} to ${step.second} seconds starting at share ${step.lapCrossing.share}`, passes: true }
+          : step.way === Infinity
+          ? { value: step.second, reason: `the relative travel had no finite bound between seconds ${begin} and ${step.second}`, passes: true }
+          : { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in`, passes: true });
     }
     if (step.missed > distance)
       fault ??=
         { value: step.missed, reason: `what holds a sheet or a volume together was left ${step.missed} metres unmet`, passes: false };
+    // An impact at the end belongs to what comes behind the way of the step.
+    tellInside(one, step, state.rigids, settles);
+    if (!settles) for (const open of step.opens ?? []) tellOpenLimit(one.report, open);
     if (strikes) {
       states.push(sampleState(one, step.state, step.second, "left"));
       const struck = strikeRigids(
@@ -444,7 +531,7 @@ export function stepFrame(
     const cutOff: readonly number[] = settles
       ? []
       : one.unlinks.flatMap(({ joint, second }) =>
-          second <= step.second + INSTANT && one.joints[joint].off === null
+          second <= step.second + same.SAME && one.joints[joint].off === null
             ? [joint]
             : [],
         );
@@ -458,7 +545,6 @@ export function stepFrame(
       energy = next < energy ? 0 : next;
     }
     tellGuesses(one, step);
-    tellInside(one, step);
     // For 2-stage TR-BDF2 startup (stage 1: p1 - p0 = h1 * F1; stage 2 BDF-2: p2 - near*p1 - far*p0 = reach * F2),
     // p2 - p0 = (near * h1) * F1 + reach * F2 (for equal halves: (4/3)h * F1 + (2/3)h * F2).
     if (startupHalfIndex >= 0) {
@@ -525,33 +611,50 @@ export function stepFrame(
       step.parted.length > 0 ||
       step.snapped.length > 0
     ) {
+      span.release?.();
       span = prepareSpan(one, span.start, span.end, state);
       state = { ...state, step: 0 };
     }
     begin = step.second;
-    loaded = step.loaded ?? NaN;
+    loaded = step.loaded ?? null;
     if (begin === stop) {
       ++turn;
       splitInTurn = 0;
       strikeSplits = 0;
       partsBy = null;
     }
-    if (
-      !settles &&
-      (begin !== stop ||
-      strikes ||
-      rebound ||
-      drops ||
-      turn === count ||
-      turn % stride === 0)
-    )
-      states.push(sampleState(one, state, begin, "left"));
+    // Keep the outgoing state even at the same second as the incoming
+    // state of a strike, rebound or release. A mesh projection can also
+    // move a point out and back between two frame boundaries.
+    if (!settles) states.push(sampleState(one, state, begin, "left", meshes ? states.at(-1) : undefined));
   }
   if (sinks > distance)
     fault ??=
       { value: sinks, reason: `something still lay ${sinks} metres in what is firm`, passes: false };
+  if (swings) span = given;
+  if (from.swingErrors || swings) {
+    const errors: Map<number, IJointSwing.IError | null> = new Map();
+    if (from.swingErrors)
+      for (const child of from.swingErrors.keys()) errors.set(child, null);
+    if (swings)
+      for (const [child, { error }] of swings) if (error) errors.set(child, error);
+    if (errors.size) state = { ...state, swingErrors: errors };
+  }
   known.span = span;
   known.watch = watch;
+  // A mesh step can span several turns of an unrelated free rigid. Keep the
+  // extra root samples without resampling the mesh or changing its solver.
+  let rigidCuts: ILooseFrame["rigidCuts"];
+  if (flownRigids && flownRigids.seconds.size > 0) {
+    const sampled = new Set(states.map(({ second }) => second));
+    rigidCuts = [...flownRigids.seconds].filter((second) => !sampled.has(second))
+      .sort((a, b) => a - b)
+      .map((second) => {
+        const rigids = new Float64Array(from.rigids.length);
+        flownRigids(second, rigids);
+        return { second, side: "left" as const, rigids };
+      });
+  }
   const lies: number = [...state.marks.values(), ...state.spots].reduce(
     (deepest, { sunk }) => Math.max(deepest, sunk),
     0,
@@ -560,6 +663,9 @@ export function stepFrame(
     start,
     end,
     count,
+    ...(swings ? { swings } : {}),
+    ...(flownRigids ? { flight: flownRigids.flight } : {}),
+    ...(rigidCuts?.length ? { rigidCuts } : {}),
     states,
     steps,
     cases,
@@ -570,11 +676,12 @@ export function stepFrame(
     depth: Math.max(depth, sinks) + lies,
     state,
     fault,
+    ...(cellFault ? { cellFault } : {}),
   };
 }
 
-/** Places of sheets and volumes that are kept of a stretch. Their small steps lie closer than anything that is seen. */
-const KEPT: number = 4;
+/** Maximum step-size increase ratio supported by variable-step BDF-2 in `stepLoose`. */
+const MAX_BDF2_RATIO: number = 2;
 
 /** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
 const MAX_STRIKE_SPLITS: number = 8;
@@ -600,20 +707,22 @@ function chooseStepCount(
   // Rolling resistance couples the normal force to a moment. A joint or
   // a common load can likewise transfer a correction between free links.
   // Choose their clock before solving so residuals cannot change time.
-  const coupled: boolean = rigids.length > 1 && (
-    one.joints.some(({ off }) => off === null) ||
+  const active: number = span.system.activeRigids ?? rigids.length;
+  const jointed: boolean = span.system.joints.some((node) => node >= 0);
+  const coupled: boolean = active > 1 && (
+    jointed ||
     span.system.holds.some((node) => node >= 0) ||
     span.outside.some((reader) => reader !== null)
   );
   const cheapCritical: boolean = coupled ||
     cords.some(({ cord }) => cord.breaks !== undefined) ||
     span.outside.some((reader) => reader?.limits.length) ||
-    (rigids.length > 0 &&
+    (active > 0 &&
       span.meets.some(({ rule }) => rule.layers.length > 0 || rule.rolling > 0));
   // Resolve a possible tear or a changing axis within the requested clock tolerance.
   const changing: boolean = !cheapCritical &&
-    rigids.length > 0 &&
-    !turnsEvenly(one, from, start, end);
+    active > 0 &&
+    !turnsEvenly(one, from, start, end, span.system.rigids);
   const critical: boolean = cheapCritical || changing;
   const maxRate: number = critical
     ? Math.max(
@@ -632,7 +741,7 @@ function chooseStepCount(
     span.pushes.length > 0 ||
     span.outside.some((outside) => outside !== null) ||
     hasClosing ||
-    one.joints.some(({ off }) => off === null) ||
+    jointed ||
     cords.length > 0;
   if (hasContactsOrConstraints)
     return Math.max(1, Math.ceil(maxRate * dt - SAME));
@@ -640,6 +749,7 @@ function chooseStepCount(
   let maxSpeed: number = 0;
   let minReach: number = Infinity;
   for (let r: number = 0; r < rigids.length; ++r) {
+    if (span.system.rigids[r] < 0) continue;
     const at: number = STATE * r;
     const reach: number = rigids[r]!.reach;
     if (reach > 0 && reach < minReach) minReach = reach;

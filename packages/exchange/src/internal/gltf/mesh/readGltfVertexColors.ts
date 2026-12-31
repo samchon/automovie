@@ -2,6 +2,7 @@ import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInsp
 import { takePart } from "../../fault/takePart";
 import type { IGltfStructure } from "../IGltfStructure";
 import { readAccessor } from "../accessor/readAccessor";
+import { matchesGltfVertexCount } from "./matchesGltfVertexCount";
 
 /**
  * Decode glTF `COLOR_0` vertex colors into clamped RGB floats and report any
@@ -16,6 +17,17 @@ export function readGltfVertexColors(
   findings: IAutoMovieGltfInspection.IFinding[],
 ): Float32Array | undefined {
   if (typeof accessor !== "number") return undefined;
+  if (
+    !matchesGltfVertexCount(
+      structure,
+      accessor,
+      vertexCount,
+      `meshes[${meshIndex}].primitives[${primitiveIndex}].attributes.COLOR_0`,
+      "Vertex colours were left out.",
+      findings,
+    )
+  )
+    return undefined;
   const raw: Float64Array | null = takePart(
     findings,
     (): Float64Array => readAccessor(structure.source, accessor),

@@ -4,9 +4,10 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
+import type { AutoMovieArchetypeGlove } from "../models/sport/equipment/AutoMovieArchetypeGlove";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { quotient } from "../authored-measures/quotient";
 import { withReference } from "../authored-measures/withReference";
 import { GLOVE_FORMS } from "./GLOVE_FORMS";
 import { GLOVE_LAWS } from "./GLOVE_LAWS";
@@ -129,7 +130,7 @@ export function createGloveArchetype(
           },
           {
             terms: {
-              width: 0.5 / worn.length,
+              width: quotient<never>(0.5, worn.length),
               leather: -1,
               corner: -1,
             },

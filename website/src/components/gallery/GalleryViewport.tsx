@@ -15,11 +15,13 @@ import type { IGalleryAdapter } from "../../gallery/IGalleryAdapter";
 import type { IGalleryRequest } from "../../gallery/structures/IGalleryRequest";
 import type { IGalleryView } from "../../gallery/structures/IGalleryView";
 import { NamedView } from "../../stage/NamedView";
+import { describeFindings, previewFindings } from "../../stage/previewFindings";
 
 /** What the packages say of a request. */
 interface IFindings {
   /** Whether a model is shown all the same. */
   readonly isShown: boolean;
+  readonly summary?: string;
 
   /** One line for each finding. */
   readonly text: string;
@@ -71,12 +73,7 @@ export function GalleryViewport(props: {
     IFindings | null,
     Dispatch<SetStateAction<IFindings | null>>,
   ] = useState<IFindings | null>(null);
-  const [name, setName]: [string, Dispatch<SetStateAction<string>>] =
-    useState<string>("");
-  const [grid, setGrid]: [
-    number | null,
-    Dispatch<SetStateAction<number | null>>,
-  ] = useState<number | null>(null);
+  const [view, setView] = useState<IGalleryView | null>(null);
   const { adapter, request, onView } = props;
 
   // One stage for the life of the view.
@@ -85,6 +82,8 @@ export function GalleryViewport(props: {
     try {
       stage.current = adapter.mount(canvas.current, labels.current);
     } catch (thrown) {
+      setView(null);
+      onView(null);
       setError({
         isShown: false,
         text: thrown instanceof Error ? thrown.message : String(thrown),
@@ -97,7 +96,7 @@ export function GalleryViewport(props: {
       stage.current = null;
       shown.current = "";
     };
-  }, [adapter]);
+  }, [adapter, onView]);
 
   // Build and draw whenever the request changes. The camera goes back to
   // the whole subject only when the subject or its variant changes.
@@ -107,27 +106,24 @@ export function GalleryViewport(props: {
     let alive: boolean = true;
     const form: string = `${request.subject}/${request.variant}`;
     setBusy(true);
+    setError(null);
     current
       .show(request, form !== shown.current)
       .then((result): void => {
         if (!alive) return;
         const view = result.value;
-        if (view !== null) {
-          shown.current = form;
-          setName(view.name);
-          setGrid(view.grid);
-        }
-        setError(result.success
-          ? null
-          : {
-              isShown: view !== null,
-              text: result.errors.map(({ path, reason, fix }) => `${path}: ${reason}. ${fix}`).join("\n"),
-            });
+        shown.current = view === null ? "" : form;
+        setView(view);
+        const findings = previewFindings(result);
+        setError(findings.length === 0 && view !== null ? null :
+          { isShown: view !== null, ...describeFindings(findings) });
         setBusy(false);
         onView(view);
       })
       .catch((thrown: unknown): void => {
         if (!alive) return;
+        shown.current = "";
+        setView(null);
         setError({
           isShown: false,
           text: thrown instanceof Error ? thrown.message : String(thrown),
@@ -138,7 +134,7 @@ export function GalleryViewport(props: {
     return (): void => {
       alive = false;
     };
-  }, [request, onView]);
+  }, [adapter, request, onView]);
 
   function key(event: KeyboardEvent<HTMLCanvasElement>): void {
     const step: number = event.shiftKey ? 45 : 15;
@@ -166,9 +162,9 @@ export function GalleryViewport(props: {
           tabIndex={0}
           role="img"
           aria-label={
-            name === ""
+            view === null
               ? "3D view"
-              : `3D view of the ${name}. Arrow keys turn it, plus and minus zoom.`
+              : `3D view of the ${view.name}. Arrow keys turn it, plus and minus zoom.`
           }
           onKeyDown={key}
         />
@@ -180,7 +176,7 @@ export function GalleryViewport(props: {
         ) : null}
         {error === null ? null : (
           <div className={`am-viewport-error${error.isShown ? " am-viewport-findings" : ""}`} role="alert">
-            <strong>{error.isShown ? "Built with findings" : "Not built"}</strong>
+            <strong>{error.isShown ? "Built with findings" : "Not built"}{error.summary && ` (${error.summary})`}</strong>
             <pre className="am-message">{error.text}</pre>
           </div>
         )}
@@ -216,9 +212,9 @@ export function GalleryViewport(props: {
       <p className="am-muted am-hint">
         Drag to turn. With the view focused, the arrow keys turn it and the
         wheel zooms.
-        {grid === null
+        {view === null
           ? ""
-          : ` The floor grid has ${side(grid)} cells.`}
+          : ` The floor grid has ${side(view.grid)} cells.`}
       </p>
     </section>
   );

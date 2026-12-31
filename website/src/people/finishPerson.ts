@@ -20,8 +20,19 @@ export function finishPerson(
   if (!scene.success) errors.push(...scene.errors);
   if (!scene.success || scene.value === null) return { value: null, stage: "scene", errors };
   const dressed = scene.value;
+  const wanted = new Map<string, string>();
+  for (const { id: layer } of layers)
+    if (!wanted.has(layer)) wanted.set(layer, AutoMovieGeometryGarment.namePart(layer));
+  const missing = new Set(wanted.values());
+  const found = new Map<string, (typeof dressed.parts)[number]>();
+  if (missing.size)
+    for (const part of dressed.parts) {
+      const name = part.id;
+      if (missing.delete(name)) found.set(name, part);
+      if (!missing.size) break;
+    }
   const cloth = layers.map(({ id: layer }) => {
-    const part = dressed.parts.find(({ id }) => id === AutoMovieGeometryGarment.namePart(layer));
+    const part = found.get(wanted.get(layer)!);
     if (!part) throw new Error(`${id} is missing the fitted ${layer}.`);
     return part;
   });

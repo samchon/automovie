@@ -18,7 +18,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -114,7 +114,7 @@ function folding(): readonly IStagedCase[] {
         { arrives: uncross, hands: hands({ at: UNCROSSED }), meets: [tucked] },
       ],
       also: [
-        seen.past(`${top}Forearm`, `${under}Forearm`, AXES.ahead, ["gesture/stroke1", "gesture/left1"], { least: 0 }),
+        bodySeen.past(`${top}Forearm`, `${under}Forearm`, AXES.ahead, ["gesture/stroke1", "gesture/left1"], { least: 0 }),
         ...also,
       ],
     });
@@ -162,7 +162,7 @@ function boast(): IStagedCase {
 function behind(): readonly IStagedCase[] {
   const eased: handCase.IStroke["hands"] = onSides.EASED;
   const round = (moments: readonly string[]): readonly IAutoMovieStagingStatement[] => moments.flatMap((moment) => SIDES.map((side) =>
-    seen.past(`${side}Palm`, `${side}Hip`, AXES.ahead, moment, { most: 0 })));
+    bodySeen.past(`${side}Palm`, `${side}Hip`, AXES.ahead, moment, { most: 0 })));
   return [
     handCase("rest-hands-behind-back-promenade", {
       back: 0.5, wears: { "chest.flexion": -4, ...shoulders({ ahead: -8 }), ...FACES.content },
@@ -243,12 +243,12 @@ function worn(wears: playRows.IShown, arrives: number, lasts: number, back: numb
 function hipsSeen(thumbs: "back" | "ahead"): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [
     elbowOut(side, at("set/stroke")),
-    seen.past(`${side}MiddleTip`, `${side}ThumbTip`, AXES.ahead, "set/stroke", thumbs === "back" ? { least: 0 } : { most: 0 }),
+    bodySeen.past(`${side}MiddleTip`, `${side}ThumbTip`, AXES.ahead, "set/stroke", thumbs === "back" ? { least: 0 } : { most: 0 }),
   ]);
 }
 
 function elbowOut(side: AutoMovieBodySide, when: IAutoMovieInstantReference | IAutoMovieStagingInterval, least: number = 0.05): IAutoMovieStagingStatement {
-  return seen.past(`${side}Elbow`, `${side}Palm`, AXES[side], when, { least });
+  return bodySeen.past(`${side}Elbow`, `${side}Palm`, AXES[side], when, { least });
 }
 
 /** An end of a hand on a site of the own skin. */

@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
-import { difference } from "../authored-measures/difference";
+import type { AutoMovieArchetypeKitchenUtensil } from "../models/props/household/AutoMovieArchetypeKitchenUtensil";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { KITCHEN_UTENSIL_COLORS } from "../kitchen-utensil/KITCHEN_UTENSIL_COLORS";
@@ -12,7 +11,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 
 type Measure = IObjectPart.Measure;
 
@@ -59,8 +57,6 @@ export function declarePeelerPart(
         { x: scaled<string>(share, half), y: 0, z: headLength },
       ],
     },
-    // The slope is taken by its way across and its way ahead in the share of the mass.
-    volume: product<string>(Math.PI, arm, arm, sum<string>(headLength, scaled<string>(0.5, half))),
   });
   return declareObjectPart({
     kg,
@@ -78,7 +74,6 @@ export function declarePeelerPart(
           start: radius,
           end: params.endLength ?? scaled<string>(0.25, handleDiameter),
         },
-        volume: product<string>(Math.PI, radius, radius, handleLength),
         drawing: carvedForm("z", [
           [0, 0.72, 0.72],
           [0.08, 0.96, 0.96],
@@ -100,13 +95,6 @@ export function declarePeelerPart(
           holes: [rectangle(slotLength, slotWidth)],
           depth: thin,
         },
-        volume: product<string>(
-          thin,
-          difference<string>(
-            product<string>(headWidth, bladeDepth),
-            product<string>(slotLength, slotWidth),
-          ),
-        ),
       },
     },
     ...(params.swivel !== undefined
@@ -114,7 +102,7 @@ export function declarePeelerPart(
           moves: {
             swivel: {
               type: "hinge" as const,
-              range: [-params.swivel, params.swivel] as const,
+              range: [scaled<never>(-1, params.swivel), params.swivel] as const,
               at: [0, radius, end] as const,
               turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
             },

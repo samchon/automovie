@@ -72,4 +72,36 @@ test("readModelDrawn preserves warnings and errors from every queried model prod
     "lines note",
     "scene note",
   ]);
+
+  // Distinct producers with identical reason/segments must both survive deduplication,
+  // while exact duplicates from the same producer still collapse once.
+  const sameReasonRequest = {
+    model: {
+      product(_key: unknown, demand: { readonly type: string }) {
+        switch (demand.type) {
+          case "joints":
+            return { success: true, value: joints, warnings: [warn("model.joints", "shared note"), warn("model.joints", "shared note")] };
+          case "entity":
+            return { success: true, value: null, warnings: [warn("model.entity", "shared note")] };
+          case "fixedParts":
+            return { success: true, value: [] };
+          case "lines":
+            return { success: true, value: [] };
+          case "scene":
+            return { success: true, value: scene };
+          default:
+            throw new Error(`unexpected demand ${demand.type}`);
+        }
+      },
+    },
+  } as unknown as IAutoMovieCompilerRequest;
+  const distinctProducers = readModelDrawn(sameReasonRequest, { target: "model", id: "box" }, rig);
+  assert.equal(distinctProducers.success, true);
+  assert.deepEqual(
+    (distinctProducers.warnings ?? []).map((w) => [w.producer, w.reason]),
+    [
+      ["model.joints", "shared note"],
+      ["model.entity", "shared note"],
+    ],
+  );
 });

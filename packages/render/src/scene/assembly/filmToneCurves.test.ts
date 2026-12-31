@@ -1,3 +1,4 @@
+import { AutoMovieFilmResponse } from "@automovie/film";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -113,6 +114,54 @@ describe("film tone curves", (): void => {
       assert.match(shader, /if \(uCurve == 1\) c = ACESFilmicToneMapping\(c\);/u);
       assert.match(shader, /if \(uCurve == 2\) c = AgXToneMapping\(c\);/u);
       assert.match(shader, /if \(uCurve == 3\) c = NeutralToneMapping\(c\);/u);
+      const chunk: string = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+        /\s+/gu,
+        "",
+      );
+      for (const token of [
+        "0.59719",
+        "0.0245786",
+        "0.983729",
+        "-12.47393",
+        "4.026069",
+        "15.5",
+        "0.15",
+      ])
+        assert.ok(chunk.includes(token), `missing Three tone curve constant ${token}`);
+    },
+  );
+  test(
+    "matches the unit-exposure shader curves after sRGB encoding",
+    (): void => {
+      // Three's column-major shader matrices evaluated at (0.18, 0.5, 1.2),
+      // then clamped and encoded. Six decimals cover binary32 colour rounding.
+      const encoded: Record<AutoMovieToneMapping, readonly number[]> = {
+        none: [0.46135613, 0.73535698, 1],
+        acesFilmic: [0.6083574, 0.77332901, 0.90562961],
+        agx: [0.56311405, 0.70639182, 0.8354027],
+        neutral: [0.40828566, 0.6505053, 0.95934659],
+      };
+      for (const [curve] of cases) {
+        // At EV 0 the camera divides scene light by 1.2 before tone mapping.
+        const respond = (color: [number, number, number]): number[] =>
+          AutoMovieFilmResponse.respondAutoMovieFilmColor({
+            optics: { ev100: 0, toneMapping: curve },
+            color,
+          });
+        const black: number[] = respond([0, 0, 0]);
+        const mid: number[] = respond([0.216, 0.6, 1.44]);
+        const bright: number[] = respond([4.8, 4.8, 4.8]);
+        for (let i: number = 0; i < 3; ++i) {
+          assert.ok(
+            Math.abs(mid[i]! - encoded[curve][i]!) < 1e-6,
+            `${curve} channel ${i} produced ${mid[i]}`,
+          );
+          assert.ok(black[i]! >= 0 && black[i]! <= 1e-4, `${curve} black[${i}]`);
+          assert.ok(mid[i]! > black[i]!, `${curve} mid[${i}]`);
+          assert.ok(bright[i]! >= mid[i]!, `${curve} bright[${i}]`);
+          assert.ok(bright[i]! <= 1 + 1e-6, `${curve} bright[${i}] bounded`);
+        }
+      }
     },
   );
 });

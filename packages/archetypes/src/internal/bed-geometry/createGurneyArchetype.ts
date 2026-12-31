@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
+import type { AutoMovieArchetypeGurney } from "../models/furniture/AutoMovieArchetypeGurney";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -33,7 +33,7 @@ export function createGurneyArchetype(
     colors,
     track: sum(
       scaled(0.5, quantity<Dimension>("overallWidth")),
-      -build.casterWidth / 2,
+      scaled<never>(-0.5, build.casterWidth),
     ),
     under: build.deck,
     carries: ["base", "mattress"],

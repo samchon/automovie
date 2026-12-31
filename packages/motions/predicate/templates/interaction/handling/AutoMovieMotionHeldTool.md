@@ -1,43 +1,27 @@
 # src/templates/interaction/handling/AutoMovieMotionHeldTool.ts#AutoMovieMotionHeldTool.write
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`write` returns one act that draws the mark from point to point on the surface and lifts the tip.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Points, times, turns and the lift are the author's; the tip is kept on the surface as the act documents.
+A mark is one `AutoMovieMotionContact.slide` of the tip over the surface, and `AutoMovieMotionReach.bring` lifts the tip behind it.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The points of the way are the authored ones, each with its own instant `vertex0` and so on. A point in plain numbers is written as a place, and one that is drawn or read from a table as a declared shift. Corners pass through.
 
-- satisfied: true
+The tip is held on the surface in height and free along it. A turn that the author leaves out is held at 0. No curve is fitted through the points.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionHeldTool.test.ts` plays `write` with stated `lifts` and `lifts: null`, and with open and held turns through the SDK. `AutoMovieMotionHeldTool.manner.test.ts` plays `write` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required surface vertices and lift met.
+In `src/templates/interaction/handling/AutoMovieMotionHeldTool.test.ts`, "the tip passes each point of the mark at its second and stays on the surface until it is lifted, bearing %s" fails if a point or its moment is changed. "the tip rests at a corner and passes any other point with speed, corner %s" fails if a corner is lost or added. "the mark follows the same feasible clock with elapsed times and named beats, with or without a lift" fails if the two ways of stating a moment differ.
 
 - satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionHeldTool.ts#AutoMovieMotionHeldTool.workHeld
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`workHeld` returns one act: the tool is placed, the member meets the joint, works it, keeps it and lets it come back.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Values, pace and every duration are inputs.
+The tool comes to its place by `AutoMovieMotionReach.bring`, and one `AutoMovieMotionContact.drive` works its joint: to the worked value, through the dwell at the same value, and back to the released one.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The drive begins with the act and arrives at `squeeze`. Its own waiting state therefore keeps the joint still while the tool is placed. The member sets out only at `placed`, because the approach of its contact names that moment.
 
-- satisfied: true
+The stance is stated on the way from `placed` to `squeeze`, or from the squeeze on where the member is there at once. Values, durations and the pace are authored. The force at the trigger is not asked for.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionHeldTool.test.ts` plays `workHeld` with stated `position`, `position: null`, and stated `stance` through the SDK. `AutoMovieMotionHeldTool.manner.test.ts` plays `workHeld` under a manner with drawn seeds and skill table values (including `worked` travel) while keeping the outside body unchanged and required pad contact and joint values met.
+In `src/templates/interaction/handling/AutoMovieMotionHeldTool.test.ts`, "a tool is brought to its place, worked, held so and let go, bearing %s" fails if the joint moves before `squeeze` or during the dwell. "the joint waits until the member is there and goes back at the pace $pace" fails if the template replaces the pace. "a tool is worked where it is when nothing brings it to a place" fails if an absent place moves the tool.
 
 - satisfied: true

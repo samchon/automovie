@@ -7,7 +7,7 @@ export function sameDeclaration(
   a: IAutoMovieResolvedStatement,
   b: IAutoMovieResolvedStatement,
 ): boolean {
-  return a.rank === b.rank &&
-    a.materialFriction === b.materialFriction &&
-    sameInput(a.statement, b.statement);
+  return Object.is(a.rank, b.rank) &&
+    Object.is(a.materialFriction, b.materialFriction) &&
+    sameInput(a.statement, b.statement, "declaration");
 }

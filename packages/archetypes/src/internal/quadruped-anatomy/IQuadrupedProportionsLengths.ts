@@ -1,3 +1,5 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 
 /**
@@ -6,13 +8,13 @@ import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbV
  */
 export interface IQuadrupedProportionsLengths {
   /** A fore limb's bones. */
-  fore?: QuadrupedProportionsLimbValues;
+  fore?: IAutoMovieModelDeclaration.IBind<QuadrupedProportionsLimbValues, never>;
 
   /** A hind limb's bones. */
-  hind?: QuadrupedProportionsLimbValues;
+  hind?: IAutoMovieModelDeclaration.IBind<QuadrupedProportionsLimbValues, never>;
 
   /** The trunk's span from the hip joints ahead, to the shoulders. */
-  trunk: number;
+  trunk: IAutoMovieModelDeclaration.IExpression<never>;
 
   /**
    * Whether `trunk` runs on to the point of the breast. The shoulders then lie

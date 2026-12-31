@@ -1,4 +1,4 @@
-import type { IElimination } from "./IElimination";
+﻿import type { IElimination } from "./IElimination";
 import { invertBlock } from "./invertBlock";
 
 /**
@@ -8,7 +8,7 @@ import { invertBlock } from "./invertBlock";
  *
  * @param values The blocks. They are used up.
  * @param right The right side, which becomes the solution.
- * @param scratch Optional caller-owned scratch buffer of length >= maxBlock.
+ * @param scratch Caller storage for one pivot and its block products, reused in every round.
  * @returns Whether every pivot has an inverse. Else the system has no single answer.
  */
 export function eliminateBlocks(
@@ -29,13 +29,11 @@ export function eliminateBlocks(
     schurDest,
     maxBlock,
   } = elimination;
-  let maxSide: number = 1;
-  for (let i: number = 0; i < sizes.length; ++i)
-    if (sizes[i]! > maxSide) maxSide = sizes[i]!;
-  const needed: number = maxBlock;
+  // Inversion finishes before the first block product. The next pivot
+  // discards that product, so the two uses can occupy the same memory.
+  const needed: number = 3 * maxBlock + 2 * Math.sqrt(maxBlock);
   const share: Float64Array =
     scratch && scratch.length >= needed ? scratch : new Float64Array(needed);
-  const invScratch: Float64Array = new Float64Array(3 * needed + 2 * maxSide);
 
   let schurCursor: number = 0;
   for (let turn: number = 0; turn < order.length; ++turn) {
@@ -43,9 +41,64 @@ export function eliminateBlocks(
     const size: number = sizes[node]!;
     const nodeStart: number = starts[node]!;
     const own: number = diagOffsets[node]!;
-    if (!invertBlock(values, own, size, invScratch)) return false;
     const lBegin: number = laterStarts[node]!;
     const lEnd: number = laterStarts[node + 1]!;
+    if (size === 1) {
+      const v: number = values[own]!;
+      if (v === 0) return false;
+      const d0: number = 1 / v;
+      if (Math.abs(d0) === Infinity || d0 === 0) return false;
+      if (Math.abs(v * d0 - 1) > 3 * Number.EPSILON) return false;
+      values[own] = d0;
+      const r0: number = right[nodeStart]!;
+      for (let ri: number = lBegin; ri < lEnd; ++ri) {
+        const row: number = laterNodes[ri]!;
+        const tall: number = sizes[row]!;
+        const rowStart: number = starts[row]!;
+        const side: number = laterSide[ri]!;
+        for (let a: number = 0; a < tall; ++a) {
+          const sh: number = values[side + a]! * d0;
+          share[a] = sh;
+          right[rowStart + a]! -= sh * r0;
+        }
+        for (let ci: number = lBegin; ci < lEnd; ++ci) {
+          const column: number = laterNodes[ci]!;
+          const wide: number = sizes[column]!;
+          const top: number = laterTop[ci]!;
+          const to: number = schurDest[schurCursor++]!;
+          if (wide === 3) {
+            const t0: number = values[top]!;
+            const t1: number = values[top + 1]!;
+            const t2: number = values[top + 2]!;
+            for (let a: number = 0; a < tall; ++a) {
+              const sh: number = share[a]!;
+              if (sh === 0) continue;
+              const toOff: number = to + 3 * a;
+              values[toOff]! -= sh * t0;
+              values[toOff + 1]! -= sh * t1;
+              values[toOff + 2]! -= sh * t2;
+            }
+          } else if (wide === 1) {
+            const t0: number = values[top]!;
+            for (let a: number = 0; a < tall; ++a) {
+              const sh: number = share[a]!;
+              if (sh === 0) continue;
+              values[to + a]! -= sh * t0;
+            }
+          } else {
+            for (let a: number = 0; a < tall; ++a) {
+              const sh: number = share[a]!;
+              if (sh === 0) continue;
+              const toOff: number = to + wide * a;
+              for (let b: number = 0; b < wide; ++b)
+                values[toOff + b]! -= sh * values[top + b]!;
+            }
+          }
+        }
+      }
+      continue;
+    }
+    if (!invertBlock(values, own, size, share)) return false;
     if (size === 3) {
       const d00: number = values[own]!;
       const d01: number = values[own + 1]!;
@@ -102,6 +155,21 @@ export function eliminateBlocks(
               values[toOff]! -= sh0 * t00 + sh1 * t10 + sh2 * t20;
               values[toOff + 1]! -= sh0 * t01 + sh1 * t11 + sh2 * t21;
               values[toOff + 2]! -= sh0 * t02 + sh1 * t12 + sh2 * t22;
+            }
+          } else if (wide === 1) {
+            const t0: number = values[top]!;
+            const t1: number = values[top + 1]!;
+            const t2: number = values[top + 2]!;
+            if (tall === 1) {
+              values[to]! -= share[0]! * t0 + share[1]! * t1 + share[2]! * t2;
+            } else {
+              for (let a: number = 0; a < tall; ++a) {
+                const so: number = 3 * a;
+                values[to + a]! -=
+                  share[so]! * t0 +
+                  share[so + 1]! * t1 +
+                  share[so + 2]! * t2;
+              }
             }
           } else {
             for (let a: number = 0; a < tall; ++a) {
@@ -312,12 +380,26 @@ export function eliminateBlocks(
         const c0: number = right[colStart]!;
         const c1: number = right[colStart + 1]!;
         const c2: number = right[colStart + 2]!;
-        for (let a: number = 0; a < size; ++a) {
-          const toOff: number = top + 3 * a;
-          right[from + a]! -=
-            values[toOff]! * c0 +
-            values[toOff + 1]! * c1 +
-            values[toOff + 2]! * c2;
+        if (size === 1) {
+          right[from]! -= values[top]! * c0 + values[top + 1]! * c1 + values[top + 2]! * c2;
+        } else {
+          for (let a: number = 0; a < size; ++a) {
+            const toOff: number = top + 3 * a;
+            right[from + a]! -=
+              values[toOff]! * c0 +
+              values[toOff + 1]! * c1 +
+              values[toOff + 2]! * c2;
+          }
+        }
+      } else if (wide === 1) {
+        const c0: number = right[colStart]!;
+        if (size === 3) {
+          right[from]! -= values[top]! * c0;
+          right[from + 1]! -= values[top + 1]! * c0;
+          right[from + 2]! -= values[top + 2]! * c0;
+        } else {
+          for (let a: number = 0; a < size; ++a)
+            right[from + a]! -= values[top + a]! * c0;
         }
       } else {
         for (let a: number = 0; a < size; ++a) {

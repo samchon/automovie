@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeSquid } from "../../templates/animals/AutoMovieArchetypeSquid";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { spanPromise } from "./internal/spanPromise";
@@ -7,12 +7,16 @@ import { travelPromise } from "./internal/travelPromise";
 
 const REFERENCE = AutoMovieArchetypeSquid.REFERENCE;
 const squid = (
-  changes: Partial<
-    Omit<AutoMovieArchetypeSquid.IParams, "location" | "id">
-  > = {},
+  changes: AutoMovieArchetypeSquid.IPartParams = {},
 ) =>
-  AutoMovieArchetypeSquid.create({
-    ...REFERENCE,
+  AutoMovieArchetypeSquid.part({
+    mantleLength: REFERENCE.mantleLength,
+    mantleDiameter: REFERENCE.mantleDiameter,
+    finSpan: REFERENCE.finSpan,
+    armLength: REFERENCE.armLength,
+    tentacleLength: REFERENCE.tentacleLength,
+    massKg: REFERENCE.mass,
+    build: AutoMovieArchetypeSquid.BUILD,
     ...changes,
   });
 
@@ -107,7 +111,7 @@ export const squidCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [MASS_PROMISE],
   },
   "squid-zero-mass-faulty": {
-    create: () => squid({ mass: 0 }),
+    create: () => squid({ massKg: 0 }),
     faults: true,
   },
 };

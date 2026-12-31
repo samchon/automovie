@@ -4,12 +4,14 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedState,
   IAutoMovieStagingDemand,
+  IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsLooseStopping } from "../../services/AutoMovieKinematicsLooseStopping";
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import type { IKeptFlights } from "../flight-timing/IKeptFlights";
 import type { IEditionLeg } from "./IEditionLeg";
 
 /**
@@ -29,8 +31,17 @@ export interface IPlayedStaging {
   /** Deferred payload used only when the full staging report is requested. */
   readonly reportBasis: IPlayedStaging.ReportBasis;
 
-  /** Its legs for another edition of the staging. Absent, that takes nothing over. */
+  /**
+   * Its legs for another edition of the staging. Absent, that takes nothing over. Where the staging failed, those of the
+   * edition before follow behind its own ones.
+   */
   readonly legs?: readonly IEditionLeg[];
+
+  /**
+   * Its flights for another edition of the staging. They name no number of the staging, so any edition can compare
+   * them with its own, in whatever leg they lie. Absent, that flies each flight itself.
+   */
+  readonly flights?: IKeptFlights;
 
   /** What was asked beside the staging. Only an equal question takes the legs over. */
   readonly asked?: IPlayedStaging.IAsked;
@@ -45,6 +56,8 @@ export namespace IPlayedStaging {
   export interface IAsked {
     readonly continues: IAutoMovieStagedState | null;
     readonly demand: IAutoMovieStagingDemand | null;
+    readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
+    readonly placementStarts?: readonly string[];
   }
 
   /** Report inputs for a staging whose movement was played. */

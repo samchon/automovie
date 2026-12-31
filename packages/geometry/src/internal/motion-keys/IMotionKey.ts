@@ -4,4 +4,13 @@ export interface IMotionKey<T> {
   readonly pose: number;
 
   readonly value: T;
+
+  /**
+   * Whether the caller's bound proves that the straight line from the key before
+   * stays within the tolerance at every instant up to this key.
+   *
+   * False where the solved values only suggest it, which is everywhere without
+   * a bound. The first key ends no line and is certified.
+   */
+  readonly certified: boolean;
 }

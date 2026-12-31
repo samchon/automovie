@@ -17,12 +17,16 @@ import { phonemesToVisemes } from "../dialogue-visemes/phonemesToVisemes";
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
 import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { deriveSoundPropagation } from "../sound-propagation/deriveSoundPropagation";
+import { MINIMUM_PHASE_RING } from "../sound-spectrum/MINIMUM_PHASE_RING";
+import { prepareFourier } from "../sound-spectrum/prepareFourier";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
 import { createProductionSoundAssetTestInputs } from "../test/engine/audio/createProductionSoundAssetTestInputs";
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
+import { recordFilmWork } from "../test/recordFilmWork";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
-import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
-import { renderProductionSound as soundOutcome } from "./renderProductionSound";
+import { requireProductionSoundMix } from "../test/engine/audio/requireProductionSoundMix";
+import { mixProductionSound } from "./mixProductionSound";
+import { renderProductionSound } from "./renderProductionSound";
 
 describe("renderProductionSound", (): void => {
   test("plays a line in its place with its own fades, levelled before its distance counts", (): void => {
@@ -30,7 +34,7 @@ describe("renderProductionSound", (): void => {
     const speech: Float32Array = Float32Array.from({ length: plan.sampleRate / 2 },
       (_: unknown, index: number): number => 0.1 * Math.sin((2 * Math.PI * 440 * index) / plan.sampleRate));
     function spoken(metres: number): IAutoMovieRenderedProductionSound {
-      return renderProductionSound({
+      return requireProductionSoundMix({
         plan: { ...plan, dialogue: [{
           id: "l1", text: "hello", language: "en", startFrame: 0, endFrame: plan.totalFrames,
           fadeInSeconds: 0.1, fadeOutSeconds: 0,
@@ -54,19 +58,19 @@ describe("renderProductionSound", (): void => {
   test("leaves an event silent that states no sound, and tells it once for each kind with the seconds", (): void => {
     const plan: IAutoMovieProductionSoundPlan = createSoundPropagationTestInputs().eventPlan();
     const [hit] = plan.events as [IAutoMovieProductionSoundPlan["events"][number]];
-    const quiet: ReturnType<typeof soundOutcome> = soundOutcome({ plan: { ...plan, events: [
+    const quiet: ReturnType<typeof renderProductionSound> = renderProductionSound({ plan: { ...plan, events: [
       hit, { ...hit, id: "a", kind: "arrival", timeSeconds: 0.1 }, { ...hit, id: "r", kind: "reveal", timeSeconds: 0.3 }, { ...hit, id: "b", kind: "arrival", timeSeconds: 0.5 },
     ] } });
     assert.equal(quiet.success, true);
     assert.deepEqual(quiet.warnings?.map(({ path, value }) => [path, value]), [
       ["$input.plan.events[1].sound.source", [0.1, 0.5]], ["$input.plan.events[2].sound.source", [0.3]],
     ]);
-    assert.deepEqual(quiet.value.pcm, renderProductionSound({ plan }).pcm);
+    assert.deepEqual(quiet.value.pcm, requireProductionSoundMix({ plan }).pcm);
   });
 
   test("leaves out what lies outside its range and mixes the rest", (): void => {
     const plan: IAutoMovieProductionSoundPlan = createSoundPropagationTestInputs().eventPlan();
-    const whole: Float32Array = renderProductionSound({ plan }).pcm;
+    const whole: Float32Array = requireProductionSoundMix({ plan }).pcm;
     const speakers = [{ label: "L", azimuthDegrees: 30 }, { label: "L", azimuthDegrees: -30 }];
     for (const [wrong, path] of [
       [{ channels: 6 }, "$input.plan.channels"],
@@ -74,16 +78,46 @@ describe("renderProductionSound", (): void => {
       [{ scoreDucking: { gain: 1.25, attackFrames: 1, releaseFrames: 2 } }, "$input.plan.scoreDucking"],
       [{ scoreDucking: { gain: 0.5, attackFrames: 1, releaseFrames: -1 } }, "$input.plan.scoreDucking"],
     ] as const) {
-      const mixed: ReturnType<typeof soundOutcome> = soundOutcome({ plan: { ...plan, ...wrong } as unknown as IAutoMovieProductionSoundPlan });
+      const mixed: ReturnType<typeof renderProductionSound> = renderProductionSound({ plan: { ...plan, ...wrong } as unknown as IAutoMovieProductionSoundPlan });
       assert.equal(mixed.success, false);
       assert.deepEqual(mixed.errors.map((error) => error.path), [path]);
       assert.deepEqual(mixed.value.pcm, whole);
     }
   });
 
+  test("makes no stand-in for a cue of no gain and still tells that its recording is absent", (): void => {
+    const inputs = createProductionSoundAssetTestInputs();
+    const fft = prepareFourier(2 * MINIMUM_PHASE_RING);
+    function measure(gain: number) {
+      const trial = recordFilmWork();
+      const mixed = mixProductionSound(
+        { plan: inputs.plan({ gain }), assets: new Map() },
+        fft,
+        undefined,
+        undefined,
+        trial.observer,
+      );
+      assert.ok(mixed.success);
+      assert.equal(trial.counts.live, 0);
+      return { mixed, counts: trial.counts };
+    }
+    const silent = measure(0);
+    // The smallest gain still hears the cue, so its stand-in is made.
+    const audible = measure(1e-6);
+    assert.ok(silent.mixed.value.pcm.every((sample: number): boolean => sample === 0));
+    assert.deepEqual(
+      silent.mixed.warnings?.map(({ path }) => path),
+      audible.mixed.warnings?.map(({ path }) => path),
+    );
+    assert.ok((silent.mixed.warnings?.length ?? 0) > 0);
+    // One cue of two frames at 24 fps is heard for 4000 samples.
+    assert.ok(audible.counts.operations - silent.counts.operations >= 4000);
+    assert.ok(audible.counts.traversed - silent.counts.traversed >= 4000 * Float32Array.BYTES_PER_ELEMENT);
+  });
+
   test("reports a contact whose recording is absent and plays the materials of its bodies", (): void => {
     const plan: IAutoMovieProductionSoundPlan = createSoundPropagationTestInputs().eventPlan();
-    const named: ReturnType<typeof soundOutcome> = soundOutcome({ plan: {
+    const named: ReturnType<typeof renderProductionSound> = renderProductionSound({ plan: {
       ...plan,
       events: plan.events.map((event) => ({ ...event, sound: { source: { type: "recording", asset: "bell.wav" } } })),
     } });
@@ -92,7 +126,7 @@ describe("renderProductionSound", (): void => {
       named.warnings?.filter(({ severity }): boolean => severity === "warning").map(({ path }) => path),
       plan.events.map((_, index): string => `$input.plan.events[${index}].sound.source.asset`),
     );
-    assert.deepEqual(named.value?.pcm, renderProductionSound({ plan }).pcm);
+    assert.deepEqual(named.value?.pcm, requireProductionSoundMix({ plan }).pcm);
   });
 
   test("direct-path receipts and the actual native mix preserve emission, cross-cut arrival, exact unpropagated bytes and trim silence", (): void => {
@@ -138,11 +172,11 @@ describe("renderProductionSound", (): void => {
           high: zero.highFrequencyGain,
           boundary: zero.boundary,
           unpropagatedBytes: Buffer.from(
-            renderProductionSound({ plan: eventPlan(zero) })
+            requireProductionSoundMix({ plan: eventPlan(zero) })
               .pcm.buffer,
           ).equals(
             Buffer.from(
-              renderProductionSound({ plan: eventPlan() })
+              requireProductionSoundMix({ plan: eventPlan() })
                 .pcm.buffer,
             ),
           ),
@@ -171,8 +205,8 @@ describe("renderProductionSound", (): void => {
         {
           trim: ((): { audibleFrame: number; aligned: boolean } => {
             const rendered: ReturnType<
-              typeof renderProductionSound
-            > = renderProductionSound({
+              typeof requireProductionSoundMix
+            > = requireProductionSoundMix({
               plan: eventPlan(trimmed),
             });
             return {
@@ -187,8 +221,8 @@ describe("renderProductionSound", (): void => {
             aligned: boolean;
           } => {
             const rendered: ReturnType<
-              typeof renderProductionSound
-            > = renderProductionSound({
+              typeof requireProductionSoundMix
+            > = requireProductionSoundMix({
               plan: eventPlan(carried),
             });
             return {
@@ -253,14 +287,14 @@ describe("renderProductionSound", (): void => {
     const gain: number = 0.5;
 
     const played: Float32Array<ArrayBufferLike> =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan: plan({ gain }),
         assets: new Map([["public/bed.wav", source]]),
       }).pcm;
 
     // Every cue whose recording is absent is named, and a stand-in is heard.
     const missingPlan: IAutoMovieProductionSoundPlan = plan({ gain });
-    const missing = soundOutcome({
+    const missing = renderProductionSound({
       plan: {
         ...missingPlan,
         cues: (["ambience", "music", "effects", "dialogue"] as const).map((bus) => ({
@@ -277,7 +311,7 @@ describe("renderProductionSound", (): void => {
     ], "each missing recording is a warning at its cue");
     const standIns: Float32Array<ArrayBufferLike>[] = (["ambience", "music", "effects", "dialogue"] as const).map(
       (bus): Float32Array<ArrayBufferLike> =>
-        soundOutcome({ plan: { ...missingPlan, cues: [{ ...missingPlan.cues[0]!, bus }] } }).value.pcm,
+        renderProductionSound({ plan: { ...missingPlan, cues: [{ ...missingPlan.cues[0]!, bus }] } }).value.pcm,
     );
     standIns.forEach((pcm, index): void => {
       assert.ok(pcm.some((value: number): boolean => Math.abs(value) > 1e-3), "a stand-in is audible");
@@ -287,19 +321,19 @@ describe("renderProductionSound", (): void => {
 
     // The bus decides ducking alone: the same samples play the same on each.
     for (const bus of ["music", "effects"] as const)
-      assert.deepEqual(renderProductionSound({
+      assert.deepEqual(requireProductionSoundMix({
         plan: { ...missingPlan, cues: [{ ...missingPlan.cues[0]!, bus }] },
         assets: new Map([["public/bed.wav", source]]),
       }).pcm, played, "one loop plays every bus");
 
     const shorterCue: Float32Array<ArrayBufferLike> =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan: plan({ gain, sourceDurationFrames: DURATION_FRAMES * 2 }),
         assets: new Map([["public/bed.wav", longSource]]),
       }).pcm;
 
     const offsetCue: Float32Array<ArrayBufferLike> =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan: plan({
           gain,
           sourceDurationFrames: DURATION_FRAMES * 2,
@@ -321,7 +355,7 @@ describe("renderProductionSound", (): void => {
           longSource[length + OFFSET]! * gain,
           1e-6,
         ) &&
-        renderProductionSound({
+        requireProductionSoundMix({
           plan: plan({ startFrame: TOTAL_FRAMES - DURATION_FRAMES }),
           assets: new Map([["public/bed.wav", source]]),
         }).analysis.samplePeak > 0, "an authored cue mixes the asset it names at unit rate");
@@ -378,7 +412,7 @@ describe("renderProductionSound", (): void => {
       >[0],
       assets: Float32Array = source,
     ): boolean {
-      const result = soundOutcome({
+      const result = renderProductionSound({
         plan: plan(cue),
         assets: new Map([["public/bed.wav", assets]]),
       });
@@ -449,7 +483,7 @@ describe("renderProductionSound", (): void => {
     const gain: number = 0.5;
 
     const shortGeneration: Float32Array<ArrayBufferLike> =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan: plan({ gain }),
         assets: new Map([["public/bed.wav", source.subarray(0, length - 1)]]),
       }).pcm;
@@ -501,7 +535,7 @@ describe("renderProductionSound", (): void => {
     const threeFrames: Float32Array<ArrayBufferLike> = ramp(TICK_3);
 
     const shortPresentation: Float32Array<ArrayBufferLike> =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan: ntscPlan({
           sourceDurationFrames: 2,
           sourceOffsetFrame: 0,
@@ -511,7 +545,7 @@ describe("renderProductionSound", (): void => {
       }).pcm;
 
     const shortSource: Float32Array<ArrayBufferLike> =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan: ntscPlan({
           sourceDurationFrames: 3,
           sourceOffsetFrame: 1,
@@ -581,7 +615,7 @@ describe("renderProductionSound", (): void => {
     // 2. A referenced empty buffer is told and replaced by a stand-in.
     // 3. A mix that overflows Float32 refuses.
     const withUnusedAsset: IAutoMovieRenderedProductionSound =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan: plan({}),
         assets: new Map([
           ["public/bed.wav", Float32Array.of(0.125)],
@@ -591,7 +625,7 @@ describe("renderProductionSound", (): void => {
     assert.ok(nclose(withUnusedAsset.pcm[0]!, 0.125, 1e-12) &&
         nclose(withUnusedAsset.pcm[1]!, 0.125, 1e-12), "a referenced asset plays even when an unused asset is empty");
 
-    const empty = soundOutcome({ plan: plan({}), assets: new Map([["public/bed.wav", new Float32Array(0)]]) });
+    const empty = renderProductionSound({ plan: plan({}), assets: new Map([["public/bed.wav", new Float32Array(0)]]) });
     assert.equal(empty.success, true);
     assert.match(empty.warnings![0]!.reason, /"public\/bed\.wav", which has no sample/u);
 
@@ -605,7 +639,7 @@ describe("renderProductionSound", (): void => {
           (): boolean =>
             throwsError(
               (): IAutoMovieRenderedProductionSound =>
-                renderProductionSound({
+                requireProductionSoundMix({
                   plan: plan({ gain: 4 }),
                   assets: new Map([["public/bed.wav", Float32Array.of(3.4e38)]]),
                 }),
@@ -623,12 +657,12 @@ describe("renderProductionSound", (): void => {
   test("the actual 48000 Hz renderer consumes the different-room gain at the event impulse, with no unrelated silent film span", (): void => {
     const { response, soundPlan } = createInteriorAcousticTestInputs();
     const across = response("different-room", null, null, 0.1);
-    const dry: ReturnType<typeof renderProductionSound> =
-      renderProductionSound({
+    const dry: ReturnType<typeof requireProductionSoundMix> =
+      requireProductionSoundMix({
         plan: soundPlan(),
       });
-    const wet: ReturnType<typeof renderProductionSound> =
-      renderProductionSound({
+    const wet: ReturnType<typeof requireProductionSoundMix> =
+      requireProductionSoundMix({
         plan: soundPlan(across),
       });
     assert.ok(dry.pcm[0]! > 0 && dry.pcm[1]! > 0 && dry.analysis.samplePeak < 0.95, "the arranged dry impulse is audible and below the master limiter");
@@ -679,7 +713,7 @@ describe("renderProductionSound", (): void => {
       ],
     };
 
-    const refused = soundOutcome({ plan: zeroCuePlan });
+    const refused = renderProductionSound({ plan: zeroCuePlan });
     assert.equal(refused.success, false);
     assert.match(refused.errors[0]!.reason, /cue "zero".*positive whole-frame span/u);
     assert.deepEqual({
@@ -703,8 +737,8 @@ describe("renderProductionSound", (): void => {
     };
 
     const decodedCue: ReturnType<
-      typeof renderProductionSound
-    > = renderProductionSound({
+      typeof requireProductionSoundMix
+    > = requireProductionSoundMix({
       plan: decodedCuePlan,
       assets: new Map([
         [decodedCuePlan.cues[0]!.asset, Float32Array.from([1e-6])],
@@ -728,8 +762,8 @@ describe("renderProductionSound", (): void => {
     };
 
     const resampledDialogue: ReturnType<
-      typeof renderProductionSound
-    > = renderProductionSound({
+      typeof requireProductionSoundMix
+    > = requireProductionSoundMix({
       plan: resampledDialoguePlan,
       // Half the four-frame span: 2000 samples of a 1 kHz tone at 0.07 peak,
       // near the −23 LUFS dialogue target, so levelling accepts it.
@@ -749,7 +783,7 @@ describe("renderProductionSound", (): void => {
         decodedFirstSample: nclose(decodedCue.pcm[0]!, 1e-6, 1e-12),
         decodedPastEndIsSilent: nclose(decodedCue.pcm[2]!, 0, 0),
         subGateLoudness: decodedCue.analysis.integratedLoudness,
-        emptyDialogue: soundOutcome({
+        emptyDialogue: renderProductionSound({
           plan: oneSampleDialoguePlan,
           dialogue: new Map([["one-sample", new Float32Array()]]),
         }).warnings?.map(({ path }) => path),
@@ -770,12 +804,12 @@ describe("renderProductionSound", (): void => {
       totalFrames: 0,
       events: [],
     };
-    const nothing = soundOutcome({ plan: emptyFilm });
+    const nothing = renderProductionSound({ plan: emptyFilm });
     assert.ok(!nothing.success && nothing.value.pcm.length === 0);
     assert.deepEqual(nothing.errors.map(({ path }) => path), ["$input.plan.totalFrames"], "a film yielding no native samples cannot claim a valid mix");
     const oneFrame: ReturnType<
-      typeof renderProductionSound
-    > = renderProductionSound({
+      typeof requireProductionSoundMix
+    > = requireProductionSoundMix({
       plan: { ...emptyFilm, totalFrames: 1 },
     });
     assert.ok(test12ValuesClose(
@@ -822,10 +856,10 @@ describe("renderProductionSound", (): void => {
     function mix(
       line: Float32Array,
       loudness?: Parameters<
-        typeof renderProductionSound
+        typeof requireProductionSoundMix
       >[0]["loudness"],
     ): IAutoMovieRenderedProductionSound {
-      return renderProductionSound({
+      return requireProductionSoundMix({
         plan: plan(line.length),
         dialogue: new Map([["line", line]]),
         ...(loudness === undefined ? {} : { loudness }),
@@ -852,7 +886,7 @@ describe("renderProductionSound", (): void => {
     // One line under the gate is reported, and its neighbour is still mixed.
     const audible: Float32Array = tone(3, -31);
     const pair: IAutoMovieProductionSoundPlan = plan(audible.length);
-    const partial = soundOutcome({
+    const partial = renderProductionSound({
       plan: { ...pair, dialogue: [{ ...pair.dialogue[0]!, id: "mute" }, pair.dialogue[0]!] },
       dialogue: new Map([["mute", new Float32Array(48_000)], ["line", audible]]),
     });
@@ -893,7 +927,7 @@ describe("renderProductionSound", (): void => {
     // Scenarios:
     // 1. Default and declared targets still produce their requested gains.
     // 2. A negative tolerance is named, and the standard one counts.
-    const negative = soundOutcome({ plan: { ...plan(1), dialogue: [] }, loudness: { ...intent, toleranceLu: -1 } });
+    const negative = renderProductionSound({ plan: { ...plan(1), dialogue: [] }, loudness: { ...intent, toleranceLu: -1 } });
     assert.ok(!negative.success && negative.value.loudness.intent.toleranceLu > 0);
     assert.deepEqual(negative.errors.map(({ path }) => path), ["$input.loudness.toleranceLu"]);
   });
@@ -937,7 +971,7 @@ describe("renderProductionSound", (): void => {
     const end: number = Math.ceil(worked.length / 2000);
     assert.ok(worked.length === 96_000 && end === 48, "the worked line spans 96 000 samples and ends on frame 48");
 
-    const master: Float32Array = renderProductionSound({
+    const master: Float32Array = requireProductionSoundMix({
       plan: plan(end),
       dialogue: new Map([["line", worked]]),
     }).pcm;
@@ -955,7 +989,7 @@ describe("renderProductionSound", (): void => {
 
     // Ducking releases after the speech span, not after the caption.
     const music: Float32Array = new Float32Array(144_000).fill(0.05);
-    const ducked: Float32Array = renderProductionSound({
+    const ducked: Float32Array = requireProductionSoundMix({
       plan: plan(48, {
         scoreDucking: { gain: 0.25, attackFrames: 2, releaseFrames: 6 },
         cues: [
@@ -1028,14 +1062,14 @@ describe("renderProductionSound", (): void => {
       });
 
     const unfiltered: ReturnType<
-      typeof renderProductionSound
-    > = renderProductionSound({
+      typeof requireProductionSoundMix
+    > = requireProductionSoundMix({
       plan: eventPlan({ ...zero, highFrequencyGain: 1 }),
     });
 
     const absorbed: ReturnType<
-      typeof renderProductionSound
-    > = renderProductionSound({
+      typeof requireProductionSoundMix
+    > = requireProductionSoundMix({
       plan: eventPlan({ ...zero, highFrequencyGain: 0.05 }),
     });
 
@@ -1081,20 +1115,20 @@ describe("renderProductionSound", (): void => {
       sourceSampleRate: 48_000,
       fps: 48_000,
     });
-    const longerLine = soundOutcome({
+    const longerLine = renderProductionSound({
       plan: oneSampleDialoguePlan,
       dialogue: new Map([["one-sample", Float32Array.from([0.25, 0.5])]]),
     });
     assert.equal(longerLine.success, false);
     assert.match(longerLine.errors[0]!.reason, /has 2 samples/u);
 
-    const absent = soundOutcome({ plan: oneSampleDialoguePlan });
+    const absent = renderProductionSound({ plan: oneSampleDialoguePlan });
     assert.deepEqual(absent.warnings?.map(({ path, severity }) => [path, severity]),
       [["$input.plan.dialogue[0]", "warning"]], "a line without its recording is reported");
 
     assert.deepEqual({
         missingDialogueSilent: nclose(
-          renderProductionSound({
+          requireProductionSoundMix({
             plan: oneSampleDialoguePlan,
           }).analysis.samplePeak,
           0,
@@ -1104,7 +1138,7 @@ describe("renderProductionSound", (): void => {
         // so levelling finds nothing over the absolute gate and refuses it.
         oneSampleLineRefused: throwsError(
           () =>
-            renderProductionSound({
+            requireProductionSoundMix({
               plan: oneSampleDialoguePlan,
               dialogue: new Map([["one-sample", Float32Array.from([0.25])]]),
             }),
@@ -1153,12 +1187,12 @@ describe("renderProductionSound", (): void => {
       Float32Array.from({ length: 4_800 }, (_: unknown, index: number): number => (index + 1) / 4_801),
     ]]);
     const first: Float32Array<ArrayBufferLike> =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan,
         assets,
       }).pcm;
     const second: Float32Array<ArrayBufferLike> =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan,
         assets,
       }).pcm;
@@ -1232,7 +1266,7 @@ describe("renderProductionSound", (): void => {
       "input numeric operands are immutable",
     );
     const shifted: Float32Array<ArrayBufferLike> =
-      renderProductionSound({
+      requireProductionSoundMix({
         plan: { ...plan, cues: [{ ...plan.cues[0], sourceOffsetFrame: 20 }] },
         assets,
       }).pcm;
@@ -1333,12 +1367,12 @@ describe("renderProductionSound", (): void => {
       plan: IAutoMovieProductionSoundPlan,
       lines: ReadonlyMap<string, Float32Array> = dialogue,
     ): Float32Array {
-      const full: Float32Array = renderProductionSound({
+      const full: Float32Array = requireProductionSoundMix({
         plan,
         assets,
         dialogue: lines,
       }).pcm;
-      const speech: Float32Array = renderProductionSound({
+      const speech: Float32Array = requireProductionSoundMix({
         plan,
         assets: silentBeds,
         dialogue: lines,
@@ -1422,6 +1456,76 @@ describe("renderProductionSound", (): void => {
 
   });
 
+  test("charges actual band preparations through the last deferred send and releases scratch on failure", (): void => {
+    const inputs = createInteriorAcousticTestInputs();
+    const base = inputs.soundPlan();
+    const click: IAutoMovieProductionSoundEvent = {
+      ...base.events[0]!, sound: { source: { type: "recording", asset: "click" } },
+    };
+    const assets = new Map([["click", Float32Array.of(0.5, -0.25)]]);
+    const air: IAutoMovieProductionSoundEvent.IPropagation = {
+      profile: "air", arrivalFrame: 0, arrivalTimeSeconds: 0, distanceGain: 1,
+      boundary: "inside-segment", highFrequencyGain: null,
+      bandGains: [{ hz: 500, gain: 0.5 }, { hz: 4000, gain: 0.25 }],
+    };
+    const direct = { ...click, propagation: air };
+    const room = {
+      ...direct, id: "room", acousticResponse: inputs.response("same-room", 0.25, 4, null),
+    };
+    const skipped: IAutoMovieProductionSoundEvent = {
+      ...room, id: "skipped", propagation: { ...air, boundary: "trimmed-at-segment" },
+    };
+    const fft = prepareFourier(2 * MINIMUM_PHASE_RING);
+    function measure(events: IAutoMovieProductionSoundEvent[]) {
+      const plan: IAutoMovieProductionSoundPlan = { ...base, totalFrames: 2048, events };
+      const props = { plan, assets };
+      const control = mixProductionSound(props, fft);
+      const trial = recordFilmWork();
+      const result = mixProductionSound(props, fft, undefined, undefined, trial.observer);
+      assert.ok(control.success && result.success);
+      assert.deepEqual(result.warnings, control.warnings);
+      assert.deepEqual(result.value.pcm, control.value.pcm);
+      assert.deepEqual(result.value.loudness, control.value.loudness);
+      assert.equal(trial.counts.live, 0);
+      return trial.counts;
+    }
+    const trimmed = measure([skipped]);
+    assert.equal(trimmed.dependencies, 0);
+    assert.equal(trimmed.attempts, 0);
+    const deferred = measure([room, skipped]);
+    assert.equal(deferred.attempts, 1);
+    assert.equal(deferred.dependencies, 2);
+    assert.ok(deferred.peak >= 4 * fft.size * Float64Array.BYTES_PER_ELEMENT);
+    const shared = measure([direct, room, skipped]);
+    assert.equal(shared.attempts, 1);
+    assert.equal(shared.dependencies, 4);
+    const scaled = measure([direct, {
+      ...room, propagation: { ...air, bandGains: [{ hz: 500, gain: 0.25 }, { hz: 4000, gain: 0.0625 }] },
+    }]);
+    const rebuilt = measure([direct, {
+      ...room, propagation: { ...air, bandGains: [{ hz: 500, gain: 0.25 }, { hz: 4000, gain: 0.125 }] },
+    }]);
+    assert.equal(scaled.attempts, 2);
+    assert.equal(rebuilt.attempts, 2);
+    assert.ok(shared.operations < scaled.operations && scaled.operations < rebuilt.operations);
+    assert.ok(shared.traversed < scaled.traversed && scaled.traversed < rebuilt.traversed);
+
+    // The send runs inside rooms.mix. Fail after preparation, during application.
+    const failed = recordFilmWork();
+    let calls: number = 0;
+    const props = { assets, plan: { ...base, events: [room] } };
+    assert.throws(() => mixProductionSound(props, {
+      ...fft,
+      forward(re, im, work): void {
+        if (++calls === 3) throw new Error("overlap");
+        fft.forward(re, im, work);
+      },
+    }, undefined, undefined, failed.observer), /overlap/u);
+    assert.equal(failed.counts.attempts, 1);
+    assert.equal(failed.counts.live, 0);
+    assert.deepEqual(measure([room, skipped]), deferred);
+  });
+
   test("same-room filters once, shares band kernels within a request, and rebuilds on 1-ULP change", (): void => {
     const click: Float32Array = Float32Array.of(0.5, -0.25, 0.125, 0.0625);
     const assets: ReadonlyMap<string, Float32Array> = new Map([["click.wav", click]]);
@@ -1435,17 +1539,21 @@ describe("renderProductionSound", (): void => {
       values: readonly (readonly [number, number])[],
     ): {
       readonly bands: { hz: number; gain: number }[];
-      readonly reads: () => number;
+      readonly reads: () => readonly [number, number];
     } {
-      let count: number = 0;
+      let frequencies: number = 0;
+      let gains: number = 0;
       const bands: { hz: number; gain: number }[] = values.map(([hz, gain]) => ({
-        hz,
+        get hz(): number {
+          ++frequencies;
+          return hz;
+        },
         get gain(): number {
-          ++count;
+          ++gains;
           return gain;
         },
       }));
-      return { bands, reads: (): number => count };
+      return { bands, reads: (): [number, number] => [frequencies, gains] };
     }
     const baseEvent: IAutoMovieProductionSoundEvent = {
       id: "e1",
@@ -1526,21 +1634,47 @@ describe("renderProductionSound", (): void => {
       ],
     };
 
-    const first = renderProductionSound({ plan, assets });
+    const first = requireProductionSoundMix({ plan, assets });
     // same-room absorbs once (not twice for pcm + bus).
     assert.equal(sameRoomPropReads, 1);
-    // b1 (first direct event, miss): 1 key read + 1 bandDecibels read per band = 4.
-    assert.equal(b1.reads(), 4);
-    // b2 (same-room event reuses b1's kernel during rooms.mix, hit): 1 key read per band only = 2.
-    assert.equal(b2.reads(), 2);
-    // b3 (1-ULP positive control): rebuilds kernel = 4.
-    assert.equal(b3.reads(), 4);
+    // One frequency and gain per band on a miss, a hit and a 1-ULP change.
+    assert.deepEqual(b1.reads(), [2, 2]);
+    assert.deepEqual(b2.reads(), [2, 2]);
+    assert.deepEqual(b3.reads(), [2, 2]);
     // trimmed-at-segment same-room event skips absorption completely = 0.
-    assert.equal(bTrimmed.reads(), 0);
+    assert.deepEqual(bTrimmed.reads(), [0, 0]);
+
+    // Each click takes one forward and one inverse transform to apply a
+    // kernel. Only a new key should also pay the four transforms to build it.
+    const fourier = prepareFourier(2 * MINIMUM_PHASE_RING);
+    function transforms(events: IAutoMovieProductionSoundEvent[]): number {
+      let calls: number = 0;
+      const result = mixProductionSound({ plan: { ...plan, events }, assets }, {
+        size: fourier.size,
+        forward(re, im): void { ++calls; fourier.forward(re, im); },
+        inverse(re, im): void { ++calls; fourier.inverse(re, im); },
+      });
+      assert.ok(result.success);
+      assert.ok(result.value.pcm.some((value) => value !== 0));
+      return calls;
+    }
+    const event = (i: number, changed: boolean): IAutoMovieProductionSoundEvent => ({
+      ...baseEvent, id: `hit-${i}`, frame: i,
+      propagation: { ...baseProp, arrivalFrame: i, bandGains: [
+        { hz: 500, gain: changed ? nextFloat64(0.5) : 0.5 }, { hz: 4000, gain: 0.25 },
+      ] },
+    });
+    for (const count of [2, 4]) {
+      const equal = Array.from({ length: count }, (_, i) => event(i, false));
+      const shared = transforms(equal);
+      const changed = transforms([...equal.slice(1), event(0, true)]);
+      assert.ok(shared > 0 && shared <= 4 + 2 * count, `${count} clicks used ${shared} transforms`);
+      assert.ok(changed > shared && changed <= 8 + 2 * count);
+    }
 
     // Stateless across requests: a second render rebuilds fresh with bit-identical output.
     const bRepeat = trackedBands([[500, 0.5], [4000, 0.25]]);
-    const second = renderProductionSound({
+    const second = requireProductionSoundMix({
       plan: {
         ...plan,
         events: [
@@ -1552,7 +1686,7 @@ describe("renderProductionSound", (): void => {
       },
       assets,
     });
-    assert.equal(bRepeat.reads(), 4);
+    assert.deepEqual(bRepeat.reads(), [2, 2]);
     assert.equal(first.pcm.length, second.pcm.length);
     for (let i: number = 0; i < first.pcm.length; ++i)
       assert.ok(Object.is(first.pcm[i], second.pcm[i]), `pcm[${i}]`);

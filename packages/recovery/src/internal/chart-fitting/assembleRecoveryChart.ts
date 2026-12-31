@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
@@ -154,14 +155,14 @@ export function assembleRecoveryChart(
             ? parameter === 1
               ? original[3]
               : original[0]
-            : AutoMovieGeometryBernsteinSubdivision64.split(
+            : AutoMovieGeometryBernsteinAlgebra64.value(
                 original.map(
                   (
                     p: Readonly<AutoMovieVector3Tuple>,
                   ): [number, number, number] => [p[0], p[1], p[2]],
                 ),
                 localParameter,
-              )[0][3]!;
+              );
         endpoints.set(key, point);
         return point;
       }

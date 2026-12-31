@@ -25,22 +25,26 @@ test("updates every visible bone segment across seeks and restores the independe
     assert.deepEqual(mode.omitted, ['Points "mist"']);
     assert(helper.children.every((object) => !object.visible));
     assert.equal(points.visible, false);
+    assert.equal(overlay.children.length, 1);
+    const lines = overlay.children[0]!;
+    assert(lines instanceof THREE.LineSegments);
     let retired = 0;
-    for (const line of overlay.children) {
-      assert(line instanceof THREE.Line);
-      line.geometry.addEventListener("dispose", () => { ++retired; });
-    }
+    lines.geometry.addEventListener("dispose", () => { ++retired; });
     for (const z of [5, -2, -2, 0, 5]) {
       root.position.z = z;
       mode.update!();
-      assert.deepEqual(overlay.children.map((line) => {
-        assert(line instanceof THREE.Line);
-        return Array.from(line.geometry.getAttribute("position").array);
-      }), branches.map((x) => [0, 1, z, x, 1, z]));
+      assert.equal(lines.geometry.drawRange.count, branches.length * 2);
+      assert.deepEqual(
+        Array.from(lines.geometry.getAttribute("position").array).slice(
+          0,
+          lines.geometry.drawRange.count * 3,
+        ),
+        branches.flatMap((x) => [0, 1, z, x, 1, z]),
+      );
     }
     mode.restore();
     mode.restore();
-    assert.equal(retired, branches.length);
+    assert.equal(retired, 1);
     assert.deepEqual(scene.children, before);
     assert(helper.children.every((object) => object.visible));
     assert.equal(points.visible, true);
@@ -130,5 +134,33 @@ test("retires nested owners once and preserves primary and independent failure i
     if (fails)
       assert.throws(() => AutoMovieRenderSceneRenderMode.apply(scene, "beauty"), (error: unknown) => error === seen);
     else AutoMovieRenderSceneRenderMode.apply(scene, "beauty").restore();
+  }
+});
+
+test("keeps polygonOffset states isolated when reusing guide pass materials", () => {
+  const plainMat = new THREE.MeshBasicMaterial();
+  const decalMat = new THREE.MeshBasicMaterial({
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -2,
+  });
+  const plainMesh = new THREE.Mesh(new THREE.BoxGeometry(), plainMat);
+  const decalMesh = new THREE.Mesh(new THREE.BoxGeometry(), decalMat);
+  const scene = InspectionScene.scene(plainMesh, decalMesh);
+  const handle = AutoMovieRenderSceneRenderMode.apply(scene, "normal");
+  try {
+    const plainOverride = plainMesh.material as THREE.Material;
+    const decalOverride = decalMesh.material as THREE.Material;
+    assert.notEqual(plainOverride, decalOverride);
+    assert.equal(plainOverride.polygonOffset, false);
+    assert.equal(decalOverride.polygonOffset, true);
+    assert.equal(decalOverride.polygonOffsetFactor, -4);
+    assert.equal(decalOverride.polygonOffsetUnits, -2);
+  } finally {
+    handle.restore();
+    plainMesh.geometry.dispose();
+    decalMesh.geometry.dispose();
+    plainMat.dispose();
+    decalMat.dispose();
   }
 });

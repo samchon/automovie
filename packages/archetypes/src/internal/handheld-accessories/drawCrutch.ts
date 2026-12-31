@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeCrutch } from "../models/props/equipment/AutoMovieArchetypeCrutch";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -25,7 +25,7 @@ export function drawCrutch(): AutoMovieArchetypeDetail.ISelection<Dimension>["dr
       type: "finish",
       bodies: [{
         // The square ends of the cuff's last bars, which lean by 22.5 degrees, stand over its middle.
-        at: { y: [1, { operator: "*", left: { function: "sin", of: -22.5 }, right: wire }] },
+        at: { y: [1, quantity<Dimension>("endOffset")] },
         form: {
           type: "swept",
           spine: { type: "arc", axis: "z", from: 180, to: 360, half: [[0, radius], [0, radius]] },

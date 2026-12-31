@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
 import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
@@ -48,7 +49,7 @@ export const DEER_SPECIES: IQuadrupedSpecies<DeerCohortsName> = {
     DEER_COHORTS_MEASURES,
     ({ withers, girth, body, mass }, cohort) => {
       const bone = DEER_COHORTS_SKELETONS[cohort];
-      const digit: number = AUTHORED.digit * withers;
+      const digit = scaled<never>(AUTHORED.digit, withers);
       return {
         withers,
         girth,
@@ -57,11 +58,11 @@ export const DEER_SPECIES: IQuadrupedSpecies<DeerCohortsName> = {
           measures: {
             withers,
             body,
-            neck: AUTHORED.neck * withers,
-            neckRadius: AUTHORED.neckRadius * withers,
+            neck: scaled<never>(AUTHORED.neck, withers),
+            neckRadius: scaled(AUTHORED.neckRadius, withers),
             head: bone.head,
-            headRadius: 0.5 * bone.headWidth,
-            tail: AUTHORED.tail * withers,
+            headRadius: scaled(0.5, bone.headWidth),
+            tail: scaled<never>(AUTHORED.tail, withers),
           },
           fore: [...bone.fore, digit],
           hind: [...bone.hind, digit],

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
+import type { AutoMovieArchetypeDjDeck } from "../models/music/AutoMovieArchetypeDjDeck";
 
 /** Units of the DJ deck measurements. */
 export const DJ_UNITS: Readonly<

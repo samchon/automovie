@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import type { AutoMovieArchetypeDesktopKeyboard } from "../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
 
 type Block = AutoMovieArchetypeDesktopKeyboard.IKeyBlock;
 

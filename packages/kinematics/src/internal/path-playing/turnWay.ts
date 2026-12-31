@@ -13,9 +13,11 @@ import type { IWayTurn } from "./IWayTurn";
 import { MOST_PIECES } from "./MOST_PIECES";
 import { chainBounds } from "./chainBounds";
 import { curveBounds } from "./curveBounds";
+import { fitLongCubic } from "./fitLongCubic";
 import { leastLength } from "./leastLength";
 import { listWaySpans } from "./listWaySpans";
 import { multiplyBounds } from "./multiplyBounds";
+import { terminalOfWay } from "./terminalOfWay";
 
 /** A unit quaternion, or one of a frame that is not brought to unit length, with its rate. */
 interface ITurning {
@@ -37,7 +39,6 @@ interface IHeld extends IFactor {
 
 const COMPONENTS: readonly number[] = [0, 1, 2, 3];
 const DERIVATIVES: readonly (0 | 1 | 2 | 3)[] = [1, 2, 3];
-const ORDER_2: readonly (0 | 1 | 2 | 3)[] = [2];
 
 /**
  * Write an attitude along a way over a progress, turned about its own axes over time, as cubics
@@ -98,22 +99,23 @@ export function turnWay(
         knots[index + 1]!,
       ];
       const held: IHeld | null = support && hold(support, from, to);
+      const frame = along(pace, piece, from, to);
       const factors: readonly IFactor[] = [
         ...(held ? [held] : []),
-        along(pace, piece),
+        frame,
         ...turns.map((turn: IWayTurn): IFactor => about(turn, from)),
       ];
       const bound: Bounds = factors.map((one) => one.bound(from, to)).reduce(
         multiplyBounds,
       );
-      const most: number = (AutoMovieGeometryMath.pow(to - from, 4) /
-        384) *
-        bound[4];
-      const least: number = leastFrame(pace, piece, from, to) *
+      // All factors differentiate with respect to this same unit span.
+      const most: number = bound[4] / 384;
+      const least: number = frame.least *
         (held ? held.least : 1);
-      const count: number = least <= 0
+      const required: number = least <= 0
         ? Infinity
         : Math.max(1, Math.ceil(Math.sqrt(Math.sqrt(most / least / tolerance))));
+      const count = required >= 1 ? required : Infinity;
       if (count + times.length > MOST_PIECES) return count + times.length;
       const interpolation = most / least / AutoMovieGeometryMath.pow(count, 4);
       let before: ITurning = product(factors, from);
@@ -122,27 +124,43 @@ export function turnWay(
           from + ((to - from) * part) / count,
           part === count - 1 ? to : from + ((to - from) * (part + 1)) / count,
         ];
+        if (low >= high) return Infinity;
         const after: ITurning = product(factors, high);
         const drift = Math.max(
           Math.abs(begin + low - begin - low),
           Math.abs(begin + high - begin - high),
         );
-        const loss = interpolation + (drift * bound[1]) / least;
+        const loss = interpolation + ((drift / (to - from)) * bound[1]) / least;
         if (loss <= tolerance) error = Math.max(error, loss);
         else return Infinity;
         if (begin + high <= begin + low) {
           before = after;
           continue;
         }
-        times.push(begin + low);
         end = begin + high;
         const out: Float64Array = new Float64Array(16);
         const [a, b]: readonly [ReturnType<typeof listed>, ReturnType<typeof listed>] = [
           listed(before),
           listed(after),
         ];
+        const h = high - low;
+        if (h > 1 && 1 / h / h / h < Number.MIN_VALUE / Number.EPSILON) {
+          for (const c of COMPONENTS)
+            writeCubicPiece(out, 4 * c, 1, a.value[c]!, a.rate[c]! * h, b.value[c]!, b.rate[c]! * h);
+          const actual = fitLongCubic(out, begin + low, h,
+            (tolerance - loss) * least, times, coefficients);
+          if (loss + actual / least <= tolerance) {
+            error = Math.max(error, loss + actual / least);
+            before = after;
+            continue;
+          }
+          return Infinity;
+        }
+        times.push(begin + low);
         for (const c of COMPONENTS)
-          writeCubicPiece(out, 4 * c, high - low, a.value[c]!, a.rate[c]!, b.value[c]!, b.rate[c]!);
+          writeCubicPiece(out, 4 * c, h, a.value[c]!, a.rate[c]!, b.value[c]!, b.rate[c]!);
+        // Converting the turn to seconds can overflow on a short clock.
+        if (out.some(AutoMovieGeometryMath.overflowsBinary64)) return Infinity;
         coefficients.push(...out);
         before = after;
       }
@@ -150,17 +168,19 @@ export function turnWay(
   }
   if (!times.length) return Infinity;
   times.push(end);
+  const terminal = finish();
   return {
     curve: {
       kind: "attitude",
       width: 4,
       times: Float64Array.from(times),
       coefficients: Float64Array.from(coefficients),
+      ...(terminal && { terminal }),
     },
     error,
   };
 
-  function along(pace: number, piece: number): IFactor {
+  function along(pace: number, piece: number, from: number, to: number): IHeld {
     const [start, base]: readonly [number, number] = [
       progress.times[pace]!,
       attitude.times[piece]!,
@@ -171,7 +191,15 @@ export function turnWay(
       z: read(2),
       w: read(3),
     });
+    const range = cubicRange(progress.coefficients, 4 * pace, from - start, to - start);
+    const low = range.least - base;
+    const high = range.greatest - base;
+    const bounds = curveBounds(attitude, piece, COMPONENTS, low, high);
+    const read = (at: number): readonly number[] => COMPONENTS.map((c) =>
+      cubicValue(attitude.coefficients, 4 * (4 * piece + c), at),
+    );
     return {
+      least: leastLength(read(low), read(high), bounds[2] * (high - low) * (high - low) / 8),
       read: (second) => {
         const s: number = cubicValue(progress.coefficients, 4 * pace, second - start) - base;
         const speed: number = cubicRate(
@@ -188,22 +216,10 @@ export function turnWay(
           ),
         };
       },
-      bound: (from, to) => {
-        const range = cubicRange(
-          progress.coefficients,
-          4 * pace,
-          from - start,
-          to - start,
-        );
+      bound: () => {
         return chainBounds(
-          curveBounds(
-            attitude,
-            piece,
-            COMPONENTS,
-            range.least - base,
-            range.greatest - base,
-          ),
-          curveBounds(progress, pace, [0], from - start, to - start, DERIVATIVES),
+          bounds,
+          onSpan(curveBounds(progress, pace, [0], from - start, to - start, DERIVATIVES), to - from),
         );
       },
     };
@@ -238,9 +254,9 @@ export function turnWay(
       to - start,
     );
     const bound = (first: number, last: number): Bounds =>
-      first === from && last === to
+      onSpan(first === from && last === to
         ? whole
-        : curveBounds(curve, piece, COMPONENTS, first - start, last - start);
+        : curveBounds(curve, piece, COMPONENTS, first - start, last - start), last - first);
     const [begin, end] = [listed(read(from)), listed(read(to))];
     return {
       read,
@@ -248,7 +264,7 @@ export function turnWay(
       least: leastLength(
         begin.value,
         end.value,
-        ((to - from) * (to - from) / 8) * whole[2],
+        whole[2] * (to - from) * (to - from) / 8,
       ),
     };
   }
@@ -292,38 +308,34 @@ export function turnWay(
         );
         return chainBounds(
           [1, 1, 1, 1, 1],
-          [0, half * r1, half * r2, half * r3, half * r4],
+          onSpan([0, half * r1, half * r2, half * r3, half * r4], to - from),
         );
       },
     };
   }
 
-  /** The attitude of the way is a spline and only near to unit length. */
-  function leastFrame(
-    pace: number,
-    piece: number,
-    from: number,
-    to: number,
-  ): number {
-    const base: number = attitude.times[piece]!;
-    const range = cubicRange(
-      progress.coefficients,
-      4 * pace,
-      from - progress.times[pace]!,
-      to - progress.times[pace]!,
-    );
-    const [low, high]: readonly [number, number] = [
-      range.least - base,
-      range.greatest - base,
-    ];
-    const read = (at: number): readonly number[] => COMPONENTS.map((c) =>
-      cubicValue(attitude.coefficients, 4 * (4 * piece + c), at),
-    );
-    return leastLength(
-      read(low),
-      read(high),
-      ((high - low) * (high - low) / 8) * curveBounds(attitude, piece, COMPONENTS, low, high, ORDER_2)[2],
-    );
+  function finish(): Float64Array | undefined {
+    const final = terminalOfWay(attitude, progress);
+    const last = progress.times.at(-1)!;
+    if (!final && !clocks.some((curve) => curve.terminal && last >= curve.times.at(-1)!))
+      return undefined;
+    const value = (curve: IAutoMovieStagedCurve, at: number): Float64Array => {
+      const out = new Float64Array(curve.width);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, at, "right", out);
+      return out;
+    };
+    const rotation = (v: Float64Array): IAutoMovieQuaternion =>
+      ({ x: v[0]!, y: v[1]!, z: v[2]!, w: v[3]! });
+    let result = rotation(final ?? value(attitude, value(progress, last)[0]!));
+    if (support) result = Q.multiply(rotation(value(support, last)), result);
+    for (const { axis, angle } of turns) {
+      const half = AutoMovieGeometryMath.radians(value(angle, last)[0]!) / 2;
+      const sine = AutoMovieGeometryMath.sin(half);
+      result = Q.multiply(result, {
+        x: axis.x * sine, y: axis.y * sine, z: axis.z * sine, w: AutoMovieGeometryMath.cos(half),
+      });
+    }
+    return Float64Array.of(result.x, result.y, result.z, result.w);
   }
 
   function product(factors: readonly IFactor[], second: number): ITurning {
@@ -348,4 +360,9 @@ export function turnWay(
       rate: [rate.x, rate.y, rate.z, rate.w],
     };
   }
+}
+
+/** Derivatives in fractions of this interval, before multiplying the factors. */
+function onSpan([value, speed, bend, jerk, fourth]: Bounds, h: number): Bounds {
+  return [value, speed * h, bend * h * h, jerk * h * h * h, fourth * h * h * h * h];
 }

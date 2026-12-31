@@ -30,9 +30,9 @@ export function boundSpanRates(
     const nextHigh = high[i + 1]!;
     low[i] = Math.max(-speed, m - d, (3 * m - d - nextHigh) / 2, 3 * m - d - 2 * nextHigh);
     high[i] = Math.min(speed, m + d, (3 * m + d - nextLow) / 2, 3 * m + d - 2 * nextLow);
-    if (!(low[i]! <= high[i]!)) return null;
+    if (low[i]! > high[i]!) return null;
   }
-  if (!(low[0]! <= guide[0]! && guide[0]! <= high[0]!)) return null;
+  if (guide[0]! < low[0]! || guide[0]! > high[0]!) return null;
   const rates = guide.slice();
   let changed = false;
   for (let i = 1; i < n; ++i) {
@@ -42,7 +42,7 @@ export function boundSpanRates(
     const u = rates[i - 1]!;
     const least = Math.max(low[i]!, 3 * m - 2 * u - d, (3 * m - u - d) / 2);
     const most = Math.min(high[i]!, 3 * m - 2 * u + d, (3 * m - u + d) / 2);
-    if (!(least <= most)) return null;
+    if (least > most) return null;
     if (i === n - 1) break;
     rates[i] = Math.min(most, Math.max(least, guide[i]!));
     changed ||= rates[i] !== guide[i];

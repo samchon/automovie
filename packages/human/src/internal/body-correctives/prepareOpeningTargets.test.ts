@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { pairHumanSides } from "../skin-rig/pairHumanSides";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { assertMirroredTargets } from "../test/skin-rig/assertMirroredTargets";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { prepareOpeningTargets } from "./prepareOpeningTargets";
 
@@ -152,6 +153,22 @@ test("skips posing a hinge whose limit only bends farther", (): void => {
 });
 
 test("mirrors symmetric left and right opening targets in half the poses", (): void => {
+  checkMirror("symmetric");
+});
+
+test("poses the right flexion independently when its axis tilts", (): void => {
+  checkMirror("tilt");
+});
+
+test("poses the side with an extra shared vertex independently", (): void => {
+  checkMirror("support");
+});
+
+test("editing one limb after pairing invalidates its reflected opening", (): void => {
+  checkMirror("shift");
+});
+
+function checkMirror(change: "symmetric" | "tilt" | "support" | "shift"): void {
   const base: IAutoMovieMesh = tube();
   const offset: number = base.positions.length / 3;
   const shiftZ: number = 0.2;
@@ -175,6 +192,12 @@ test("mirrors symmetric left and right opening targets in half the poses", (): v
   }
   for (let i: number = 0; i < base.indices!.length; i += 3)
     indices.push(offset + base.indices![i]!, offset + base.indices![i + 2]!, offset + base.indices![i + 1]!);
+  if (change === "support") {
+    // The opposite row follows one bone alone, outside the shared support.
+    const v: number = offset + (ALONG + 6) * AROUND;
+    assert.equal(weights[2 * v], 0);
+    weights[2 * v] = weights[2 * v + 1] = 0.5;
+  }
   const bothMesh: IAutoMovieMesh = {
     positions, normals, uvs: null, indices,
     skin: {
@@ -205,11 +228,32 @@ test("mirrors symmetric left and right opening targets in half the poses", (): v
     { joint: "rightUpper", pieces: [{ from: { x: 0, y: LENGTH, z: -shiftZ }, to: { x: 0, y: 0, z: -shiftZ } }] },
     { joint: "rightLower", pieces: [{ from: { x: 0, y: 0, z: -shiftZ }, to: { x: LENGTH * SIN, y: -LENGTH * COS, z: -shiftZ } }] },
   ];
+  // Keep the direction of the turn and change only its world axis.
+  const tested: IAutoMovieSkinRig = change === "tilt" ? {
+    ...bothRig,
+    rig: {
+      ...bothRig.rig,
+      joints: bothRig.rig.joints!.map((joint) =>
+        joint.id !== "rightLower" || joint.motion.type !== "axes" ? joint : {
+          ...joint,
+          motion: {
+            ...joint.motion,
+            axes: joint.motion.axes.map((axis) =>
+              axis.id === "flexion" ? { ...axis, direction: { x: 0.6, y: 0, z: 0.8 } } : axis,
+            ),
+          },
+        },
+      ),
+    },
+  } : bothRig;
   const partners: Int32Array = pairHumanSides(positions, indices);
+  if (change === "shift")
+    for (let i: number = 3 * offset; i < positions.length; i += 3)
+      positions[i] = positions[i]! + 0.01;
   const runCounted = (p?: Int32Array) => {
-    const prepared = prepareBodyTargetPoser(bothMesh, bothRig);
+    const prepared = prepareBodyTargetPoser(bothMesh, tested);
     let poses: number = 0;
-    const targets = prepareOpeningTargets(bothMesh, bothRig, bothLines, 1e-4, undefined, {
+    const targets = prepareOpeningTargets(bothMesh, tested, bothLines, 1e-4, undefined, {
       ...prepared,
       place(values) {
         ++poses;
@@ -220,17 +264,7 @@ test("mirrors symmetric left and right opening targets in half the poses", (): v
   };
   const unmirrored = runCounted(undefined);
   const mirrored = runCounted(partners);
-  // Positive control: 6 poses without partners, 3 poses with partners.
   assert.equal(unmirrored.poses, 6);
-  assert.equal(mirrored.poses, 3);
-  assert.equal(mirrored.targets.length, unmirrored.targets.length);
-  for (let k: number = 0; k < unmirrored.targets.length; ++k) {
-    assert.equal(mirrored.targets[k]!.name, unmirrored.targets[k]!.name);
-    assert.deepEqual(mirrored.targets[k]!.indices, unmirrored.targets[k]!.indices);
-    assert.deepEqual(mirrored.targets[k]!.weight, unmirrored.targets[k]!.weight);
-    for (let i: number = 0; i < unmirrored.targets[k]!.positions.length; ++i)
-      assert.ok(Math.abs(mirrored.targets[k]!.positions[i]! - unmirrored.targets[k]!.positions[i]!) < 1e-7);
-    for (let i: number = 0; i < unmirrored.targets[k]!.normals!.length; ++i)
-      assert.ok(Math.abs(mirrored.targets[k]!.normals![i]! - unmirrored.targets[k]!.normals![i]!) < 1e-5);
-  }
-});
+  assert.equal(mirrored.poses, change === "symmetric" ? 3 : 6);
+  assertMirroredTargets(mirrored.targets, unmirrored.targets);
+}

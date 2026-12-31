@@ -69,7 +69,7 @@ test("the widest opening of a three-way seam does not depend on its first copy",
 
 test("opening and joining panels of different densities preserve their mass and centre", (): void => {
   const cloth: IAutoMovieGarmentFabric = {
-    id: "light", density: 1, thickness: 0.001, warp: 200, weft: 200, shear: 20, bending: 1e-5, damping: 0.05,
+    id: "light", density: 1, thickness: 0.001, warp: 200, weft: 200, shear: 20, bending: 1e-5, damping: 0.05, friction: 0.5,
   };
   const pattern: IAutoMovieGarmentPattern = { panels: [
     { id: "first", grain: { x: 0, y: 1 }, edges: [] },
@@ -99,7 +99,7 @@ test("opening and joining panels of different densities preserve their mass and 
 
 test("a weighted join can move an edge from contact to a strict crossing before gravity acts", (): void => {
   const cloth: IAutoMovieGarmentFabric = {
-    id: "base", density: 1, thickness: 0.001, warp: 80, weft: 40, shear: 5, bending: 0.002, damping: 0,
+    id: "base", density: 1, thickness: 0.001, warp: 80, weft: 40, shear: 5, bending: 0.002, damping: 0, friction: 0.5,
   };
   const pattern: IAutoMovieGarmentPattern = { panels: [
     { id: "floor", grain: { x: 0, y: 1 }, edges: [] },
@@ -131,7 +131,7 @@ test("a weighted join can move an edge from contact to a strict crossing before 
       topology.particles.flatMap((p) => [...pose.subarray(3 * p, 3 * p + 3)]),
       "joined", topology.masses.map((_, i) => i), [],
     );
-    const one = prepareLoose(createFindingReport("join"), requestGarment(sheet, cloth.thickness, [], [], [], zero));
+    const one = prepareLoose(createFindingReport("join"), requestGarment(sheet, cloth.thickness, [], [], [], zero, 0.5));
     const initial = createState(one, layStart(one, 0), 0, one.rest);
     const span = prepareSpan(one, 0, 1 / 60, initial);
     const hits = listPierced(one, span.meshes!.crosses, pose);

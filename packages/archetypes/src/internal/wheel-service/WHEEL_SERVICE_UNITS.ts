@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../models/vehicles/land/AutoMovieArchetypeWheelService";
 
 /** Units of every wheel-service dimension. */
 export const WHEEL_SERVICE_UNITS: Readonly<

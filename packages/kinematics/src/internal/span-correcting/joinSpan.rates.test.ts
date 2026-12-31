@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieResolvedSpan } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -123,8 +123,8 @@ function turn(fixed: boolean, cut?: number, heldRate?: number, paired: boolean =
   const work = { span, ...joined, knots, between: [], halved: [], under: null };
   const divisions = halveSpan(work, violations, ["bar"]).work.between.length;
   const peak = Math.max(...Array.from(curve.times.slice(1), (end, i) => Math.max(
-    Math.abs(Cubic.cubicAcceleration(curve.coefficients, 4 * i, 0)),
-    Math.abs(Cubic.cubicAcceleration(curve.coefficients, 4 * i, end - curve.times[i]!)),
+    Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve.coefficients, 4 * i, 0)),
+    Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve.coefficients, 4 * i, end - curve.times[i]!)),
   )));
   for (const second of span.seconds)
     near(evaluateStagedCurve(curve, second)[0]!, 10 * second, 1e-10, "held angle");

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -6,19 +7,23 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
+import type { AutoMovieArchetypeWateringCan } from "../models/props/container/AutoMovieArchetypeWateringCan";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { streamsOf } from "../vessel-contents/streamsOf";
+import { streamOf } from "../vessel-contents/streamOf";
 import { WATERING_CAN_BUILD } from "./WATERING_CAN_BUILD";
 import { WATERING_CAN_COLORS } from "./WATERING_CAN_COLORS";
 import { WATERING_CAN_UNITS } from "./WATERING_CAN_UNITS";
+import { roseGrid } from "./roseGrid";
 
+type Scoped = Dimension | IAutoMovieCountedGroup.Index;
 type Dimension = AutoMovieArchetypeWateringCan.Dimension;
 type Affordance = AutoMovieArchetypeWateringCan.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -39,11 +44,11 @@ const OUTLET: number = 8;
  */
 const OUTLET_HEIGHT: number = 0.52;
 
-/** The half chord of the spout's root at that height, the same share. */
-const OUTLET_CHORD: number = Math.sqrt(1 - OUTLET_HEIGHT * OUTLET_HEIGHT);
-
 /** The angles of the points round the spout, degrees from the can's left and down. */
-const ROUND: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
+const ROUND = [
+  0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165,
+  180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345,
+] as const;
 
 /** Those of them within 30 degrees of the root's level, beside the outlet. */
 const BESIDE: ReadonlySet<number> = new Set([
@@ -65,9 +70,10 @@ export function createWateringCanArchetype(
     ...build,
   };
   /** The rows and columns of the rose's holes, evenly over their spread. */
-  const holes: readonly number[] = Array.from({ length: rows }, (_, row) =>
-    rows === 1 ? 0 : spread * ((2 * row) / (rows - 1) - 1),
-  );
+  const count = {
+    name: "rows", value: rows, least: 1, most: MOST_COPIES, reason: "A rose has a row of holes.",
+  };
+  const share = roseGrid(rows, spread);
   const bodyRadius = scaled(0.5, quantity<Dimension>("bodyDiameter"));
   const height = quantity<Dimension>("bodyHeight");
   const wall = quantity<Dimension>("wallThickness");
@@ -123,7 +129,7 @@ export function createWateringCanArchetype(
         from: {
           part: null,
           offset: { y: spoutRoot, z: quantity<Dimension>("bodyDiameter") },
-          turn: { z: -angle },
+          turn: { z: scaled<never>(-1, angle) },
           reach: { x: radius },
         },
         toward: { x: 0, y: 0, z: -1 },
@@ -134,10 +140,15 @@ export function createWateringCanArchetype(
     ROUND.map((angle) => ({
       part: "rose",
       align: { y: "min" },
-      turn: { y: -angle },
+      turn: { y: scaled<never>(-1, angle) },
       reach: { x: radius },
     }));
-  const circle = (x: Bind, y: Bind, radius: Bind, segments: number) => [
+  const circle = <D extends string>(
+    x: IAutoMovieModelDeclaration.IBind<number, D>,
+    y: IAutoMovieModelDeclaration.IBind<number, D>,
+    radius: IAutoMovieModelDeclaration.IBind<number, D>,
+    segments: number,
+  ) => [
     {
       center: { x, y },
       radii: { x: radius, y: radius },
@@ -156,7 +167,7 @@ export function createWateringCanArchetype(
     shape: {
       type: "tube",
       ...(opening !== undefined
-        ? { arc: { from: 90 + opening, to: 450 - opening } }
+        ? { arc: { from: sum<never>(90, opening), to: difference<never>(450, opening) } }
         : {}),
       stations: [
         { y: 0, outer: bodyRadius, inner: back },
@@ -167,21 +178,19 @@ export function createWateringCanArchetype(
     surface: "plastic",
   });
   // One thread of water from each hole of the rose.
-  const water =
-    stream === undefined
-      ? null
-      : streamsOf<Dimension>({
-          ...stream,
-          id: "stream",
-          at: holes.flatMap((x) =>
-            holes.map((y) => ({
-              part: "rosePlate",
-              align: { z: "max" as const },
-              offset: { x: scaled(x, plateRadius), y: scaled(y, plateRadius) },
-              turn: { x: 90 },
-            })),
-          ),
-        });
+  const x = scaled<Scoped>(share("{row}"), plateRadius);
+  const y = scaled<Scoped>(share("{column}"), plateRadius);
+  const water = stream === undefined ? undefined : streamOf<Scoped>({
+    ...stream,
+    flow: quotient<never>(stream.flow, scaled<never>(rows, rows)),
+    id: "stream-{column.flat}",
+    at: {
+      part: "rosePlate",
+      align: { z: "max" },
+      offset: { x, y },
+      turn: { x: 90 },
+    },
+  });
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "floor",
@@ -234,17 +243,7 @@ export function createWateringCanArchetype(
       id: "rosePlate",
       shape: {
         type: "extrusion",
-        outer: circle(0, 0, plateRadius, 24),
-        holes: holes.flatMap((x) =>
-          holes.map((y) =>
-            circle(
-              scaled(x, plateRadius),
-              scaled(y, plateRadius),
-              scaled(hole, plateRadius),
-              6,
-            ),
-          ),
-        ),
+        outer: circle<Dimension>(0, 0, plateRadius, 24),
         depth: scaled(face, wall),
       },
       color: painted.plate,
@@ -366,11 +365,18 @@ export function createWateringCanArchetype(
       family: "wateringCan",
       units: WATERING_CAN_UNITS,
       seed,
-      fixed: { ...fixed, outletSide: 90 - OUTLET },
+      fixed: { ...fixed, cornerAngle: 45 },
       bands: {},
       laws: {
+        outletSide: difference<Dimension>(90, OUTLET),
         bodyRadius,
         outletHalf: projected("bodyRadius", "outletSide"),
+        rootBore: difference<Dimension>(rootRadius, wall),
+        chordHeight: scaled(OUTLET_HEIGHT, quantity<Dimension>("rootBore")),
+        halfChord: {
+          type: "offset", distance: "rootBore", perpendicular: "chordHeight", sense: "positive",
+        },
+        cornerRise: projected("rootBore", "cornerAngle"),
       },
       limits: authoredLimits(WATERING_CAN_UNITS, {
         bodyDiameter: "The can's body is a positive diameter.",
@@ -426,20 +432,13 @@ export function createWateringCanArchetype(
         },
         {
           // The outlet's corner lies on the chord at half the outlet's height.
-          terms: {
-            spoutRootDiameter: OUTLET_CHORD / 2,
-            wallThickness: -OUTLET_CHORD,
-            outletHalf: -1,
-          },
+          terms: { halfChord: 1, outletHalf: -1 },
           minimum: 0,
           reason: "The spout's root covers the outlet in the wall.",
         },
         {
           // Its inner edge, too, passes above and below the outlet at 45 degrees.
-          terms: {
-            spoutRootDiameter: (1 - OUTLET_HEIGHT * Math.SQRT2) / 2,
-            wallThickness: -1,
-          },
+          terms: { cornerRise: 1, spoutRootDiameter: scaled<never>(-0.5, OUTLET_HEIGHT) },
           minimum: 0,
           reason: "The spout's wall is thin beside its root.",
         },
@@ -532,14 +531,32 @@ export function createWateringCanArchetype(
     },
     // A wide rose on a short spout leans back over the cover.
     relations: [{ type: "apart", things: ["rose"], from: ["topGrip"] }],
-    parts: [...parts, ...(water?.parts ?? [])],
+    parts,
     // The rear handle ends inside the wall, on which the spout's root lies.
     fits: [
       { parts: ["wallLower", "wallOutlet", "wallUpper", "rearGrip", "spout"], depth: wall },
       { parts: ["rose", "rosePlate"], depth: wall },
     ],
-    connections: [...connections, ...(water?.connections ?? [])],
-    ...(water && { outputs: water.outputs, rig: { channels: water.channels } }),
+    connections,
+    groups: [{
+      index: "row",
+      count,
+      atFirst: water && { rig: { channels: water.channels } },
+      each: {
+        groups: [{
+          index: "column",
+          count,
+          each: {
+            holes: { rosePlate: [circle<Scoped>(x, y, scaled(hole, plateRadius), 6)] },
+            ...(water && {
+              parts: water.parts,
+              connections: water.connections,
+              outputs: water.outputs,
+            }),
+          },
+        }],
+      },
+    }],
     sites: touching(sites),
     physics: {
       mass: quantity<Dimension>("mass"),

@@ -17,6 +17,22 @@ function obstacle(node: string, position: IAutoMovieVector3): IEnvironmentState.
 const swing: IOpeningLeaf = { id: "leaf", carrier: null, origin: { x: 0, y: 0, z: 0 }, width: 1, height: 2,
   pivot: { x: 0, y: 0, z: 0 }, axis: { x: 0, y: 1, z: 0 }, range: [0, 90] };
 
+test("counts remote shape visits once across many local swings", () => {
+  for (const count of [16, 32]) {
+    let reads = 0;
+    const remote = Array.from({ length: count }, (_, i) => {
+      const item = obstacle("far/" + i, { x: i + 5, y: 1, z: 0 });
+      return { ...item, get bounds() { ++reads; return item.bounds; } };
+    });
+    const leaves = Array.from({ length: count }, (_, i) =>
+      ({ placement: "door/" + i, leaf: swing, frame: environmentFrame() }));
+    const obstacles = [...remote, obstacle("corner", { x: 0.5, y: 1, z: -0.5 })];
+    const hits = jointClearances({ leaves, obstacles });
+    assert.deepEqual(hits.map((hit) => hit.placement), leaves.map((leaf) => leaf.placement));
+    assert.equal(reads, count);
+  }
+});
+
 test("a swing reports the first corner contact, ignores vertical separation and preserves placement order", () => {
   const leaves = [{ placement: "house/door", leaf: swing, frame: environmentFrame() }];
   const obstacles = [obstacle("corner", { x: 0.5, y: 1, z: -0.5 }), obstacle("high", { x: 0.5, y: 5, z: -0.5 }),

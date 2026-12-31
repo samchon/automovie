@@ -1,9 +1,11 @@
 import type {
   IAutoMovieResolvedRig,
+  IAutoMovieRigLink,
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
 import { fillLink } from "../internal/contents-weighing/fillLink";
+import { findChannel } from "../internal/contents-weighing/findChannel";
 
 /** Tell what links weigh while their rooms are as full as they are. */
 export namespace AutoMoviePhysicsContentsWeighing {
@@ -37,11 +39,49 @@ export namespace AutoMoviePhysicsContentsWeighing {
   export function weigh(
     { rig, masses, read }: IProps,
   ): readonly IAutoMovieRigMass[] {
-    if (!rig.rig.links.some(({ contents }) => contents?.length)) return masses;
-    const byId = new Map(rig.rig.links.map((link) => [link.id, link] as const));
-    return masses.map((whole, number) => {
-      const own = byId.get(rig.links[number].id);
-      return own ? fillLink(rig, own, whole, read) : whole;
-    });
+    let byId: Map<string, IAutoMovieRigLink> | undefined;
+    let channelRefs: number = 0;
+    for (let i: number = 0; i < rig.rig.links.length; ++i) {
+      const link: IAutoMovieRigLink = rig.rig.links[i]!;
+      if (!link.contents?.length) continue;
+      (byId ??= new Map()).set(link.id, link);
+      for (let j: number = 0; j < link.contents.length; ++j)
+        channelRefs += link.contents[j]!.channels.length;
+    }
+    if (byId === undefined) return masses;
+    let channel: ((id: string) => number | undefined) | undefined;
+    let load: Float64Array | undefined;
+    let readCache: Map<number, number> | undefined;
+    const readCoordinate = channelRefs > 1
+      ? (coordinate: number): number => {
+          const known = readCache?.get(coordinate);
+          if (known !== undefined) return known;
+          const value = read(coordinate);
+          (readCache ??= new Map()).set(coordinate, value);
+          return value;
+        }
+      : read;
+    let out: IAutoMovieRigMass[] | undefined;
+    const limit: number = Math.min(rig.links.length, masses.length);
+    for (let number: number = 0; number < limit; ++number) {
+      const link: IAutoMovieRigLink | undefined = byId.get(rig.links[number]!.id);
+      if (!link?.contents?.length) continue;
+      channel ??= findChannel(rig);
+      load ??= new Float64Array(10);
+      const whole: IAutoMovieRigMass = masses[number]!;
+      const updated: IAutoMovieRigMass = fillLink(
+        rig,
+        link,
+        whole,
+        readCoordinate,
+        channel,
+        load,
+      );
+      if (updated !== whole) {
+        out ??= masses.slice();
+        out[number] = updated;
+      }
+    }
+    return out ?? masses;
   }
 }

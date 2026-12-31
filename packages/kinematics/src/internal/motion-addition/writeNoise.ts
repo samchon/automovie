@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagedCurve,
   IAutoMovieStagingAdditionNoise,
 } from "@automovie/interface";
@@ -24,7 +25,7 @@ import { spanPieces } from "./spanPieces";
  * @returns The noise, or the number of pieces where it takes more than a curve may have.
  */
 export function writeNoise(
-  noise: IAutoMovieStagingAdditionNoise,
+  noise: AutoMovieResolvedNumbers<IAutoMovieStagingAdditionNoise>,
   begin: number,
   end: number,
 ): IAutoMovieStagedCurve | number {
@@ -49,7 +50,7 @@ export function writeNoise(
 }
 
 function writeGrid(
-  { seed, frequency, parts }: IAutoMovieStagingAdditionNoise,
+  { seed, frequency, parts }: AutoMovieResolvedNumbers<IAutoMovieStagingAdditionNoise>,
   begin: number,
   end: number,
   finest: number,
@@ -66,19 +67,31 @@ function writeGrid(
   for (let part: number = 0; part < parts; ++part) {
     const steps: number = AutoMovieGeometryMath.pow(2, parts - 1 - part);
     const speed: number = frequency * AutoMovieGeometryMath.pow(2, part);
+    const size: number = AutoMovieGeometryMath.pow(2, -part) / whole / 6;
     let known: number | undefined;
+    let a: number = 0;
+    let b: number = 0;
+    let c: number = 0;
+    let d: number = 0;
     for (let index: number = 0; index < count; ++index) {
       const at: number = Math.floor((first + index) / steps);
       if (at !== known) {
+        if (known !== undefined && at === known + 1) {
+          a = b;
+          b = c;
+          c = d;
+          d = 2 * AutoMovieGeometryMath.seededValue(NOISE, seed, part, at + 3) - 1;
+        } else {
+          a = 2 * AutoMovieGeometryMath.seededValue(NOISE, seed, part, at) - 1;
+          b = 2 * AutoMovieGeometryMath.seededValue(NOISE, seed, part, at + 1) - 1;
+          c = 2 * AutoMovieGeometryMath.seededValue(NOISE, seed, part, at + 2) - 1;
+          d = 2 * AutoMovieGeometryMath.seededValue(NOISE, seed, part, at + 3) - 1;
+        }
         known = at;
-        const [a, b, c, d]: readonly number[] = [0, 1, 2, 3].map(
-          (one) => 2 * AutoMovieGeometryMath.seededValue(NOISE, seed, part, at + one) - 1,
-        );
-        const size: number = AutoMovieGeometryMath.pow(2, -part) / whole / 6;
-        cell[0] = size * (a! + 4 * b! + c!);
-        cell[1] = size * (3 * c! - 3 * a!) * speed;
-        cell[2] = size * (3 * a! - 6 * b! + 3 * c!) * speed * speed;
-        cell[3] = size * (3 * b! - a! - 3 * c! + d!) * speed * speed * speed;
+        cell[0] = size * (a + 4 * b + c);
+        cell[1] = size * (3 * c - 3 * a) * speed;
+        cell[2] = size * (3 * a - 6 * b + 3 * c) * speed * speed;
+        cell[3] = size * (3 * b - a - 3 * c + d) * speed * speed * speed;
       }
       restartCubicPiece(
         moved,

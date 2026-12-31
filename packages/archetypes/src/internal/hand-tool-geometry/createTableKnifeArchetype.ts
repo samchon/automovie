@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
+import type { AutoMovieArchetypeTableKnife } from "../models/props/tool/AutoMovieArchetypeTableKnife";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -50,21 +50,6 @@ export function createTableKnifeArchetype(
     { x: 0, y, z },
   ];
   const shoulder = difference<HandToolDrawDimension>(blade, width);
-  const tip = Array.from({ length: ROUNDING }, (_, step) => {
-    const turn: number = (90 * (step + 1)) / ROUNDING;
-    return section(
-      sum(shoulder, {
-        operator: "*",
-        left: { function: "sin", of: turn },
-        right: width,
-      }),
-      sum(sum(back, thickness), {
-        operator: "*",
-        left: { function: "cos", of: turn },
-        right: difference(width, thickness),
-      }),
-    );
-  });
   return {
     type: "model",
     id: params.id ?? "tool",
@@ -80,8 +65,9 @@ export function createTableKnifeArchetype(
           outer: [
             section(0, scaled(0.5, width)),
             section(shoulder, scaled(0.5, width)),
-            ...tip,
+            section(blade, sum(back, thickness)),
           ],
+          curves: [{ after: 1, axis: "y", quarter: "start", segments: ROUNDING }],
         },
         color: colors.blade,
         // Polished steel.

@@ -1,0 +1,9 @@
+# src/templates/architecture/AutoMovieArchetypeRefrigerator.ts#AutoMovieArchetypeRefrigerator.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/refrigerator/declareRefrigeratorPart.ts#declareRefrigeratorPart` and reads static tables from `src/internal/templates/refrigerator/REFRIGERATOR_CONSTANTS.ts` (single export `REFRIGERATOR_CONSTANTS`). The public template and its two-file helper folder import only `@automovie/interface` types, public primitives (`AutoMovieArchetypeContact`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeFinish`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`), and the sibling constants file, using `import type` for `AutoMovieArchetypeRefrigerator` with zero runtime cycles, zero cross-template imports, zero legacy `part-templates/` wrappers, and no `Math.*`.
+
+`declareRefrigeratorPart` merges `REFRIGERATOR_BUILD` with `params.build` and `REFRIGERATOR_COLORS` with `params.colors`, wiring `body` onto carcass panels, divider, and door leaves, `metal` onto both door pulls and feet, and `shelf` onto the counted `shelf{shelf}` glass solids. When `sizes` is `"specimen"`, `bands` are omitted and open-minimum limits mark `height`, `width`, `depth`, `pullHeight`, and `mass` `required: true` while leaving omitted measures symbolic (`{ dimension }`); otherwise published `REFRIGERATOR_BANDS` midpoints apply. It composes hinged `fridgeDoor` and `freezerDoor` with riding grips, a counted `shelves` group with symbolic `ratio` spacing and `pad` sites, and `AutoMovieArchetypeFinish` drawings over symbolic `AutoMovieArchetypeMeasure` expressions, leaving geometry, group expansion, mass allocation, door travel, detail meshing, and findings to the compiler and geometry/kinematics/physics owners.
+
+- satisfied: true

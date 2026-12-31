@@ -8,7 +8,7 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
@@ -37,6 +37,8 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { withTimed } from "../test/trial/withTimed";
 import { endReleases } from "./endReleases";
+import { isRated } from "./isRated";
+import { releaseLocks } from "./releaseLocks";
 import { releaseJoints } from "./releaseJoints";
 import { releasedMembers } from "./releasedMembers";
 
@@ -119,6 +121,94 @@ const secondsOf = (
   { schedule: { seconds } }: ITimed,
   { from, to, joints }: ILooseRequest.IMember,
 ) => [seconds[from], seconds[to], joints];
+
+describe("Index release starts and active rates by body and coordinate", () => {
+  for (const count of [16, 32]) {
+    test(`${count} unrelated rates are indexed once, including edits and undo`, () => {
+      const timed = time([]);
+      const rate = standCurve("scalar", [5], LIFE);
+      let reads = 0;
+      const rates = Array.from({ length: count }, (_, coordinate) => ({
+        statement: coordinate, body: 0, rate, ramp: 0, interval: { start: 1, end: 2 },
+        get coordinate() { ++reads; return coordinate + count; },
+      }));
+      const before = { ...timed, rates };
+      assert.equal(reads, 0);
+      for (let i = 0; i < count; ++i) assert.equal(isRated(before, 0, i, 1.5), false);
+      const first = reads;
+      const edited = { ...timed, rates: [
+        { ...rates[0]!, coordinate: 0, interval: { start: 1.5, end: 2.5 } },
+        { ...rates[0]!, coordinate: 0, interval: { start: 1, end: 2 } },
+        { ...rates[0]!, coordinate: 0, interval: { start: 3, end: 4 } },
+      ] };
+      for (const runs of [edited.rates, [...edited.rates].reverse()])
+        for (const t of [1, 1 + Number.EPSILON, 1.5, 2, 2.5, 3, 3.5, 4])
+          assert.equal(isRated({ ...edited, rates: runs }, 0, 0, t), (t > 1 && t <= 2.5) || (t > 3 && t <= 4));
+      assert.equal(isRated(before, 0, 0, 1.5), false);
+      assert.equal(isRated(before, 0, count, 2), true);
+      assert.equal(isRated(before, 1, count, 2), false);
+      assert.ok(first <= count, `visited ${first} rate coordinates`);
+      assert.ok(reads <= 2 * count + 3);
+    });
+
+    test(`${count} distinct releases preserve endpoint values without scans of earlier locks or fades`, () => {
+      const rig = createReachRig("crane", Array.from({ length: count }, () => "x" as const), 1, 0);
+      const timed = time([], [placeBody("crane", rig, {}, true)]);
+      const pieces = [{
+        ...PIECES[0]!, still: new Float64Array(count),
+        coordinates: Array.from({ length: count }, () => lineCurve("scalar", 0, 4, [0], [4 * SPEED])),
+      }];
+      const locks = Array.from({ length: count }, (_, coordinate) => {
+        const start = 1 + coordinate / count;
+        return { body: 0, coordinate, statement: coordinate, value: start * SPEED, rate: SPEED,
+          interval: { start, end: start + 0.5 / count } };
+      });
+      const intervals = new Set(locks.map((lock) => lock.interval));
+      const merge = vi.spyOn(Array.prototype, "findIndex");
+      const starts = vi.spyOn(Array.prototype, "filter");
+      const fades = vi.spyOn(Array.prototype, "find");
+      const result = (() => {
+        try {
+          const laid = releaseLocks(timed, pieces, [...locks].reverse());
+          const stands = (list: unknown) => {
+            if (!Array.isArray(list)) return false;
+            const item: unknown = list[0];
+            return !!item && typeof item === "object" && "interval" in item &&
+              intervals.has(item.interval as typeof LIFE);
+          };
+          const counts = [
+            merge.mock.contexts.filter(stands).length,
+            starts.mock.contexts.filter(stands).length,
+            fades.mock.contexts.filter((list) => {
+              if (!Array.isArray(list)) return false;
+              const item: unknown = list[0];
+              return item && "coordinates" in Object(item) && "interval" in Object(item) && !("body" in Object(item));
+            }).length,
+          ];
+          return { laid, counts };
+        } finally {
+          fades.mockRestore();
+          starts.mockRestore();
+          merge.mockRestore();
+        }
+      })();
+      assert.ok(result.laid.success);
+      const next = result.laid.value[0]!;
+      const values = new Float64Array(1);
+      const rates = new Float64Array(1);
+      for (const lock of locks) {
+        const one = next.coordinates[lock.coordinate]!;
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(one, lock.interval.end, "right", values, rates);
+        near(values[0]!, lock.value, TRIAL_SETTING.tolerance.angle, "the locked angle");
+        near(rates[0]!, 0, TRIAL_SETTING.tolerance.angle, "a released hinge begins at rest");
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(one, LIFE.end, "left", values, rates);
+        near(values[0]!, LIFE.end * SPEED, TRIAL_SETTING.tolerance.angle, "the angle at the next read");
+        near(rates[0]!, SPEED, TRIAL_SETTING.tolerance.angle, "the rate at the next read");
+      }
+      assert.deepEqual(result.counts, [0, 0, 0]);
+    });
+  }
+});
 
 describe("A release", (): void => {
   test("frees its joints for its time, in a loose part behind those of the rig", (): void => {

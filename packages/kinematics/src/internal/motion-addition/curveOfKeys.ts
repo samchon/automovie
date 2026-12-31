@@ -1,12 +1,14 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagedCurve,
-  IAutoMovieVector3,
+  IAutoMovieStagingPaceEased,
+  IAutoMovieStagingPaceEven,
 } from "@automovie/interface";
 
+import { easedWay } from "../least-work/easedWay";
 import { keyedWay } from "../least-work/keyedWay";
-import { limitMonotoneTangents } from "../motion-path/timing/limitMonotoneTangents";
-import { scalarPieces } from "./scalarPieces";
+import { timedWay } from "../least-work/timedWay";
+import { curveOfScalarKeys } from "./curveOfScalarKeys";
 
 /**
  * Lay a number that is given at some seconds as cubics between its first and its last key.
@@ -23,50 +25,29 @@ import { scalarPieces } from "./scalarPieces";
  */
 export function curveOfKeys(
   keys: readonly ITimedKey[],
-  pace: "scalar" | "keyed" = "scalar",
+  pace: "scalar" | "keyed" | AutoMovieResolvedNumbers<IAutoMovieStagingPaceEased | IAutoMovieStagingPaceEven> = "scalar",
 ): IAutoMovieStagedCurve | number | null {
-  const known: readonly ITimedKey[] = [
-    ...new Map(
-      keys
-        .filter(({ second }) => second > -Infinity && second < Infinity)
-        .map((key) => [key.second, key]),
-    ).values(),
-  ].sort((a, b) => a.second - b.second);
-  if (known.length < 2) return known[0]?.value ?? null;
-  if (pace === "keyed")
-    return keyedWay("scalar", known.map(({ second, value, rate }) => ({
-      second, value: [value], rate: rate === null ? null : [rate],
-    })), [0]).way;
-  const last: number = known.length - 1;
-  const times: readonly number[] = known.map(({ second }) => second);
-  const slopes: readonly number[] = known.slice(1).map(
-    ({ second, value }, piece) => (value - known[piece]!.value) / (second - times[piece]!),
-  );
-  const point = (x: number): IAutoMovieVector3 => ({ x, y: 0, z: 0 });
-  const limited: readonly IAutoMovieVector3[] = limitMonotoneTangents(
-    times,
-    known.map(({ value }) => point(value)),
-    slopes.map((slope) => slope === 0),
-    known.map(({ rate }, index) =>
-      point(
-        rate ?? (index === 0 || index === last ? 0 : (slopes[index - 1]! + slopes[index]!) / 2),
-      ),
-    ),
-  );
-  const rates: readonly number[] = known.map(({ rate }, index) =>
-    rate ?? (slopes[index - 1] === 0 || slopes[index] === 0 ? 0 : limited[index]!.x));
-  const coefficients: Float64Array = new Float64Array(4 * last);
-  for (let piece: number = 0; piece < last; ++piece)
-    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-      coefficients,
-      4 * piece,
-      times[piece + 1]! - times[piece]!,
-      known[piece]!.value,
-      rates[piece]!,
-      known[piece + 1]!.value,
-      rates[piece + 1]!,
-    );
-  return scalarPieces(times, coefficients);
+  if (pace === "scalar") return curveOfScalarKeys(keys, keys.map(({ second }) => second));
+  const byTime = new Map<number, ITimedKey>();
+  for (let i: number = 0; i < keys.length; ++i) {
+    const key: ITimedKey = keys[i]!;
+    if (key.second < Infinity) byTime.set(key.second, key);
+  }
+  const count: number = byTime.size;
+  if (count === 0) return null;
+  if (count === 1) return byTime.values().next().value!.value;
+  const known = [...byTime.values()].sort((a, b) => a.second - b.second);
+  const knots = known.map(({ second, value, rate }) => ({
+    second, value: [value], rate: rate === null ? null : [rate],
+  }));
+  if (pace === "keyed") return keyedWay("scalar", knots, [0]).way;
+  // An intervening contact reads the original pace. Limits and findings
+  // belong to the base that lays the row, not to this requested value.
+  if (pace.type === "eased") return easedWay("scalar", knots, pace, [0], [])?.way ?? null;
+  return timedWay(
+    { kind: "scalar", limits: { speed: null, acceleration: null }, tolerance: 0, time: 0 },
+    { name: "keys", keys: knots }, pace, [0], [],
+  )?.way ?? null;
 }
 
 /** One given value at its second. */

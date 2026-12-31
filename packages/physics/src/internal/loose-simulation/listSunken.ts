@@ -1,27 +1,15 @@
-import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILoosePierced } from "./ILoosePierced";
-import { buildBoxTree } from "./buildBoxTree";
+import type { ISunkenCache } from "./ISunkenCache";
 import { findBoxes } from "./findBoxes";
-import { refitBoxTree } from "./refitBoxTree";
+import { fitSunkenTree } from "./fitSunkenTree";
 import { sizeCell } from "./sizeCell";
-
-/** Span-scoped reusable volume tetrahedron boxes and refittable trees for {@link listSunken}. */
-export interface ISunkenCache {
-  readonly trees: Map<number, {
-    cells: Uint32Array;
-    around: Float64Array;
-    tree: IBoxTree | null;
-  }>;
-  spots: Float64Array;
-}
 
 /**
  * List which points of one part lie inside the volume of another. A point on a side between two cells counts once.
  *
- * When a span-scoped `cache` is provided, each volume's tetrahedron `IBoxTree` is built once per span and refitted on
- * subsequent calls.
+ * With a `cache` the tree over the cells of each volume is built once and only fitted by later calls.
  *
  * @param crosses The two parts that are asked for.
  */
@@ -32,42 +20,17 @@ export function listSunken(
   cache?: ISunkenCache,
 ): readonly ISunken[] {
   const found: ISunken[] = [];
-  for (const { matter, volume: { first, mesh: { cells } } } of meshes!.volumes) {
+  for (const { matter, volume } of meshes!.volumes) {
+    const { first, mesh: { cells } } = volume;
     const own: ILooseCross[] = [];
     for (const cross of crosses.values()) {
       if (cross.first !== cross.second && (cross.first === matter || cross.second === matter))
         own.push(cross);
     }
     if (own.length === 0) continue;
-    const tetCount: number = cells.length / 4;
-    if (tetCount === 0) continue;
+    if (cells.length === 0) continue;
 
-    let entry = cache?.trees.get(matter);
-    if (entry === undefined || entry.cells !== cells) {
-      entry = {
-        cells,
-        around: new Float64Array(6 * tetCount),
-        tree: null,
-      };
-      cache?.trees.set(matter, entry);
-    }
-    const { around } = entry;
-    for (let cell: number = 0; cell < tetCount; ++cell) {
-      const a3: number = 3 * (first + cells[4 * cell]!);
-      const b3: number = 3 * (first + cells[4 * cell + 1]!);
-      const c3: number = 3 * (first + cells[4 * cell + 2]!);
-      const d3: number = 3 * (first + cells[4 * cell + 3]!);
-      const box: number = 6 * cell;
-      around[box] = Math.min(places[a3]!, places[b3]!, places[c3]!, places[d3]!);
-      around[box + 1] = Math.min(places[a3 + 1]!, places[b3 + 1]!, places[c3 + 1]!, places[d3 + 1]!);
-      around[box + 2] = Math.min(places[a3 + 2]!, places[b3 + 2]!, places[c3 + 2]!, places[d3 + 2]!);
-      around[box + 3] = Math.max(places[a3]!, places[b3]!, places[c3]!, places[d3]!);
-      around[box + 4] = Math.max(places[a3 + 1]!, places[b3 + 1]!, places[c3 + 1]!, places[d3 + 1]!);
-      around[box + 5] = Math.max(places[a3 + 2]!, places[b3 + 2]!, places[c3 + 2]!, places[d3 + 2]!);
-    }
-    if (entry.tree === null) entry.tree = buildBoxTree(around);
-    else refitBoxTree(entry.tree, around);
-    const tree: IBoxTree = entry.tree;
+    const { around, tree } = fitSunkenTree({ matter, volume }, places, cache);
 
     for (const cross of own) {
       const { first: from, count } = matters[

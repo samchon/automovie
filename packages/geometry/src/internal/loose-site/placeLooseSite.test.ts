@@ -2,8 +2,8 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { ILooseSite } from "./ILooseSite";
 import { placeLooseSite } from "./placeLooseSite";
 
@@ -23,11 +23,11 @@ describe("Placing a site on loose matter", (): void => {
   });
   /** A point of a cord between two others. */
   const cord = (rest: readonly IAutoMovieVector3[]): ILooseSite => ({ ...sheet(rest, [0, 1, 0]), tangent: Float64Array.of(-1, 0, 1) });
-  const near = (a: IAutoMovieVector3, b: IAutoMovieVector3, error: number): void => assert.ok(V.length(V.subtract(a, b)) <= error, `${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
+  const near = (a: IAutoMovieVector3, b: IAutoMovieVector3, error: number): void => assert.ok(AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(a, b)) <= error, `${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
   /** The turn from one attitude to another, degrees, about each world axis. */
   const turnOf = (from: IAutoMovieQuaternion, to: IAutoMovieQuaternion): IAutoMovieVector3 => {
-    const { x, y, z, w } = Q.multiply(to, { x: -from.x, y: -from.y, z: -from.z, w: from.w });
-    return V.scale({ x, y, z }, (2 * Math.sign(w)) / Q.DEG2RAD);
+    const { x, y, z, w } = AutoMovieGeometryQuaternion.multiply(to, { x: -from.x, y: -from.y, z: -from.z, w: from.w });
+    return AutoMovieGeometryVector3.scale({ x, y, z }, (2 * Math.sign(w)) / AutoMovieGeometryQuaternion.DEG2RAD);
   };
 
   test("reads a pose alone on a sheet and a cord without asking for root speed", () => {
@@ -55,32 +55,32 @@ describe("Placing a site on loose matter", (): void => {
     for (let number: number = 0; number < 300; ++number) {
       const size: number = [0.001, 1, 200][number % 3]!;
       const rest: readonly IAutoMovieVector3[] = Array.from({ length: 5 }, () => ({ ...vector(size), ...(number % 2 ? { z: 0 } : {}) }));
-      const [turn, spin, move, speed] = [Q.fromAxisAngleVector(vector(1.8)), vector(400), vector(3 * size), vector(5 * size)];
-      const arms: readonly IAutoMovieVector3[] = rest.map((one) => Q.rotateVector(turn, one));
+      const [turn, spin, move, speed] = [AutoMovieGeometryQuaternion.fromAxisAngleVector(vector(1.8)), vector(400), vector(3 * size), vector(5 * size)];
+      const arms: readonly IAutoMovieVector3[] = rest.map((one) => AutoMovieGeometryQuaternion.rotateVector(turn, one));
       const found = placeLooseSite(
-        sheet(rest, [0.4, 0.3, 0.2, 0.1, 0]), list(arms.map((arm) => V.add(arm, move))),
-        list(arms.map((arm) => V.add(speed, V.scale(V.cross(spin, arm), Q.DEG2RAD)))), STILL,
+        sheet(rest, [0.4, 0.3, 0.2, 0.1, 0]), list(arms.map((arm) => AutoMovieGeometryVector3.add(arm, move))),
+        list(arms.map((arm) => AutoMovieGeometryVector3.add(speed, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(spin, arm), AutoMovieGeometryQuaternion.DEG2RAD)))), STILL,
       );
       assert.ok(found);
-      const arm: IAutoMovieVector3 = arms.reduce((sum, one, index) => V.add(sum, V.scale(one, [0.4, 0.3, 0.2, 0.1, 0][index]!)), NONE);
-      near(found.at.position, V.add(move, arm), 1e-13 * size * 10);
+      const arm: IAutoMovieVector3 = arms.reduce((sum, one, index) => AutoMovieGeometryVector3.add(sum, AutoMovieGeometryVector3.scale(one, [0.4, 0.3, 0.2, 0.1, 0][index]!)), NONE);
+      near(found.at.position, AutoMovieGeometryVector3.add(move, arm), 1e-13 * size * 10);
       near(turnOf(turn, found.at.rotation), NONE, 1e-10);
-      near(found.velocity.linear, V.add(speed, V.scale(V.cross(spin, arm), Q.DEG2RAD)), 1e-12 * size * 10);
+      near(found.velocity.linear, AutoMovieGeometryVector3.add(speed, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(spin, arm), AutoMovieGeometryQuaternion.DEG2RAD)), 1e-12 * size * 10);
       near(found.velocity.angular, spin, 1e-7);
     }
   });
 
   test("the attitude of a site at rest turns with the matter and changes no speed", (): void => {
     for (let number: number = 0; number < 100; ++number) {
-      const own: IAutoMovieQuaternion = Q.fromAxisAngleVector(vector(1.8));
-      const turn: IAutoMovieQuaternion = Q.fromAxisAngleVector(vector(1.8));
+      const own: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.fromAxisAngleVector(vector(1.8));
+      const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.fromAxisAngleVector(vector(1.8));
       const rest: readonly IAutoMovieVector3[] = Array.from({ length: 3 }, () => vector());
-      const places: Float64Array = list(rest.map((one) => Q.rotateVector(turn, one)));
+      const places: Float64Array = list(rest.map((one) => AutoMovieGeometryQuaternion.rotateVector(turn, one)));
       const speeds: Float64Array = list(rest.map(() => vector()));
       for (const site of [sheet(rest), cord(rest)]) {
         const [plain, turned] = [site, { ...site, rotation: own }].map((one) => placeLooseSite(one, places, speeds, STILL));
         assert.ok(plain && turned);
-        near(turnOf(Q.multiply(plain.at.rotation, own), turned.at.rotation), NONE, 1e-9);
+        near(turnOf(AutoMovieGeometryQuaternion.multiply(plain.at.rotation, own), turned.at.rotation), NONE, 1e-9);
         assert.deepEqual([turned.at.position, turned.velocity], [plain.at.position, plain.velocity]);
       }
     }
@@ -92,14 +92,14 @@ describe("Placing a site on loose matter", (): void => {
       const rest: readonly IAutoMovieVector3[] = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(([x, z]) => ({ x: x!, y: 0, z: z! }));
       const [turn, waves] = [vector(2), rest.map(() => [vector(0.3), vector(2)] as const)];
       const at = (second: number) => {
-        const spun: IAutoMovieQuaternion = Q.fromAxisAngleVector(V.scale(turn, 1 + second));
-        return rest.map((one, index) => V.add(Q.rotateVector(spun, one), V.scale(waves[index]![0], Math.sin(waves[index]![1].x * second + waves[index]![1].y))));
+        const spun: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(turn, 1 + second));
+        return rest.map((one, index) => AutoMovieGeometryVector3.add(AutoMovieGeometryQuaternion.rotateVector(spun, one), AutoMovieGeometryVector3.scale(waves[index]![0], Math.sin(waves[index]![1].x * second + waves[index]![1].y))));
       };
-      const speeds = (second: number): Float64Array => list(at(second + h).map((one, index) => V.scale(V.subtract(one, at(second - h)[index]!), 1 / (2 * h))));
+      const speeds = (second: number): Float64Array => list(at(second + h).map((one, index) => AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(one, at(second - h)[index]!), 1 / (2 * h))));
       const [before, now, after] = [-h, 0, h].map((second) => placeLooseSite(sheet(rest), list(at(second)), speeds(second), STILL));
       assert.ok(before && now && after);
-      near(now.velocity.linear, V.scale(V.subtract(after.at.position, before.at.position), 1 / (2 * h)), 1e-8);
-      near(now.velocity.angular, V.scale(turnOf(before.at.rotation, after.at.rotation), 1 / (2 * h)), 1e-4);
+      near(now.velocity.linear, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(after.at.position, before.at.position), 1 / (2 * h)), 1e-8);
+      near(now.velocity.angular, AutoMovieGeometryVector3.scale(turnOf(before.at.rotation, after.at.rotation), 1 / (2 * h)), 1e-4);
     }
   });
 
@@ -116,7 +116,7 @@ describe("Placing a site on loose matter", (): void => {
   test("a tremor of a straight cord hardly turns what hangs on it", (): void => {
     const rest: readonly IAutoMovieVector3[] = [-0.02, 0, 0.02].map((x) => ({ x, y: 0, z: 0 }));
     for (let number: number = 0; number < 200; ++number) {
-      const places: readonly IAutoMovieVector3[] = rest.map((one) => V.add(one, { x: 0, y: draw(1e-5), z: draw(1e-5) }));
+      const places: readonly IAutoMovieVector3[] = rest.map((one) => AutoMovieGeometryVector3.add(one, { x: 0, y: draw(1e-5), z: draw(1e-5) }));
       const found = placeLooseSite(cord(rest), list(places), new Float64Array(9), STILL);
       assert.ok(found);
       near(turnOf(STILL.rotation, found.at.rotation), NONE, 0.1);
@@ -125,16 +125,16 @@ describe("Placing a site on loose matter", (): void => {
 
   test("a cord turns what hangs on it to its direction and not about it", (): void => {
     for (let number: number = 0; number < 200; ++number) {
-      const way: IAutoMovieVector3 = V.normalize(vector());
-      const rest: readonly IAutoMovieVector3[] = [-0.5, 0, 0.5].map((along) => V.scale(way, along));
-      const [root, goal] = [Q.fromAxisAngleVector(vector(1.8)), V.normalize(vector())];
-      const found = placeLooseSite(cord(rest), list([-0.3, 0, 0.3].map((along) => V.add({ x: 1, y: 2, z: 3 }, V.scale(goal, along)))), new Float64Array(9), { rotation: root, angular: NONE });
+      const way: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(vector());
+      const rest: readonly IAutoMovieVector3[] = [-0.5, 0, 0.5].map((along) => AutoMovieGeometryVector3.scale(way, along));
+      const [root, goal] = [AutoMovieGeometryQuaternion.fromAxisAngleVector(vector(1.8)), AutoMovieGeometryVector3.normalize(vector())];
+      const found = placeLooseSite(cord(rest), list([-0.3, 0, 0.3].map((along) => AutoMovieGeometryVector3.add({ x: 1, y: 2, z: 3 }, AutoMovieGeometryVector3.scale(goal, along)))), new Float64Array(9), { rotation: root, angular: NONE });
       assert.ok(found);
       near(found.at.position, { x: 1, y: 2, z: 3 }, 1e-14);
-      near(Q.rotateVector(found.at.rotation, way), goal, 1e-9);
+      near(AutoMovieGeometryQuaternion.rotateVector(found.at.rotation, way), goal, 1e-9);
       // The least turn has its axis square to both directions.
       const turn: IAutoMovieVector3 = turnOf(root, found.at.rotation);
-      assert.ok(Math.abs(V.dot(turn, goal)) < 1e-7 && Math.abs(V.dot(turn, Q.rotateVector(root, way))) < 1e-7);
+      assert.ok(Math.abs(AutoMovieGeometryVector3.dot(turn, goal)) < 1e-7 && Math.abs(AutoMovieGeometryVector3.dot(turn, AutoMovieGeometryQuaternion.rotateVector(root, way))) < 1e-7);
     }
   });
 
@@ -143,17 +143,17 @@ describe("Placing a site on loose matter", (): void => {
     const rest: readonly IAutoMovieVector3[] = [-0.5, 0, 0.5].map((x) => ({ x, y: 0, z: 0 }));
     for (let number: number = 0; number < 200; ++number) {
       const [axis, spin] = [vector(1), vector(90)];
-      const [begin, move] = [rest.map((one) => V.add(one, vector(0.3))), rest.map(() => vector(2))];
+      const [begin, move] = [rest.map((one) => AutoMovieGeometryVector3.add(one, vector(0.3))), rest.map(() => vector(2))];
       const at = (second: number) => placeLooseSite(
-        cord(rest), list(begin.map((one, index) => V.addScaled(one, move[index]!, second))), list(move),
-        { rotation: Q.multiply(Q.fromAxisAngleVector(V.scale(spin, second * Q.DEG2RAD)), Q.fromAxisAngleVector(axis)), angular: spin },
+        cord(rest), list(begin.map((one, index) => AutoMovieGeometryVector3.addScaled(one, move[index]!, second))), list(move),
+        { rotation: AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(spin, second * AutoMovieGeometryQuaternion.DEG2RAD)), AutoMovieGeometryQuaternion.fromAxisAngleVector(axis)), angular: spin },
       );
       const [before, now, after] = [-h, 0, h].map(at);
       assert.ok(before && now && after);
       near(now.velocity.linear, move[1]!, 1e-14);
-      const found: IAutoMovieVector3 = V.scale(turnOf(before.at.rotation, after.at.rotation), 1 / (2 * h));
+      const found: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(turnOf(before.at.rotation, after.at.rotation), 1 / (2 * h));
       // A cord that points nearly straight back turns fast, and the difference of two places errs with the third power of that speed.
-      near(now.velocity.angular, found, 1e-2 * (1 + V.length(found) * 1e-3));
+      near(now.velocity.angular, found, 1e-2 * (1 + AutoMovieGeometryVector3.length(found) * 1e-3));
     }
   });
 

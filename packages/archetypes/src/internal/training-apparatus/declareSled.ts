@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
+import type { AutoMovieArchetypeSled } from "../models/gym/AutoMovieArchetypeSled";
 import { touching } from "../contact-surfaces/touching";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
 

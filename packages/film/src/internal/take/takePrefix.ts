@@ -18,10 +18,16 @@ export function takePrefix(
   function included(second: number): boolean {
     return second < through || (second === through && anchor.side === "after");
   }
-  const events: IAutoMovieCompilerFilm.IEvent[] = reader.events.filter(
-    (event: IAutoMovieCompilerFilm.IEvent): boolean =>
-      included(event.productionSecond),
-  );
+  // reader.events is sorted ascending by productionSecond; binary-search the cutoff to skip future events.
+  const allEvents: readonly IAutoMovieCompilerFilm.IEvent[] = reader.events;
+  let lo: number = 0;
+  let hi: number = allEvents.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >> 1;
+    if (included(allEvents[mid]!.productionSecond)) lo = mid + 1;
+    else hi = mid;
+  }
+  const events: IAutoMovieCompilerFilm.IEvent[] = allEvents.slice(0, lo);
   // A later change of the staging may renumber the bodies and relations of its motion.
   function named({ staged, ...event }: IAutoMovieCompilerFilm.IEvent): object {
     if (!staged) return event;
@@ -35,6 +41,16 @@ export function takePrefix(
       },
     };
   }
+  const visibleByEntry: Map<string, Set<string>> = new Map();
+  for (const event of events) {
+    if (!isDeclaredEvent(event)) continue;
+    let ids: Set<string> | undefined = visibleByEntry.get(event.entryId);
+    if (!ids) {
+      ids = new Set();
+      visibleByEntry.set(event.entryId, ids);
+    }
+    ids.add(event.id);
+  }
   const entries: unknown[] = [];
   for (const span of reader.bound.edit.spans) {
     if (!included(span.entry.activeStart)) break;
@@ -46,10 +62,9 @@ export function takePrefix(
       continue;
     }
     const { events: authored, source, ...shot } = binding.shot;
-    const visible: Set<string> = new Set();
-    for (const event of events)
-      if (event.entryId === span.entry.entryId && isDeclaredEvent(event))
-        visible.add(event.id);
+    const visible: ReadonlySet<string> | undefined = visibleByEntry.get(
+      span.entry.entryId,
+    );
     entries.push({
       shot,
       scene: binding.scene,
@@ -57,7 +72,7 @@ export function takePrefix(
       staging: binding.staging.selection,
       ...(binding.before.length ? { before: binding.before } : {}),
       environment: binding.environment,
-      events: authored?.filter((event): boolean => visible.has(event.id)),
+      events: authored?.filter((event): boolean => visible?.has(event.id) ?? false),
       entry: span.entry.entryId,
       start: span.entry.start,
       activeStart: span.entry.activeStart,

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGamingChip } from "../../models/props/equipment/AutoMovieArchetypeGamingChip";
+import type { AutoMovieArchetypeGamingChip } from "../models/props/equipment/AutoMovieArchetypeGamingChip";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { touching } from "../contact-surfaces/touching";
 import { GAMING_CHIP_COLORS } from "./GAMING_CHIP_COLORS";

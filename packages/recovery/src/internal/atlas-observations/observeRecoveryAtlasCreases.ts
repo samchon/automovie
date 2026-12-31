@@ -1,44 +1,37 @@
 import type {
-  AutoMovieRecoveryRefusalCode,
   IAutoMovieRecoveryAtlasObservationCreases,
-  IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryEventRegion,
-  IAutoMovieRecoverySourceComponent,
+  IAutoMovieRecoverySourceHalfedge,
 } from "../contracts";
 
 import { measureRecoveryTurnDegrees } from "../mesh-measurement/measureRecoveryTurnDegrees";
 
-/**
- * Measure original source-edge dihedrals for one admitted observed
- * component.
- */
+/** Prepare one slab's source-edge dihedrals in original occurrence order. */
 export function observeRecoveryAtlasCreases(
-  context: IAutoMovieRecoveryAtlasObservationCreases.IContext,
-): IAutoMovieRecoveryAtlasObservationCreases.IResult {
-  const {
+  observed: IAutoMovieRecoveryEventRegion.IResult,
+): (context: IComponentContext) => IAutoMovieRecoveryAtlasObservationCreases.IResult {
+  let groups: IAutoMovieRecoverySourceHalfedge[][] | undefined;
+  function occurrences(id: number): readonly IAutoMovieRecoverySourceHalfedge[] {
+    if (observed.components.length === 1) return observed.occurrences;
+    if (groups === undefined) {
+      groups = observed.components.map((): IAutoMovieRecoverySourceHalfedge[] => []);
+      for (const item of observed.occurrences) groups[item.component]!.push(item);
+    }
+    return groups[id]!;
+  }
+  return ({
     input,
-    observed,
     component,
     sourceNormals,
     byRaw,
     mark,
     reason,
-  }: {
-    input: IAutoMovieRecoveryAtlasObservationInput;
-    observed: IAutoMovieRecoveryEventRegion.IResult;
-    component: IAutoMovieRecoverySourceComponent;
-    sourceNormals: number[][];
-    byRaw: Map<string, string>;
-    mark: (value: string, code: AutoMovieRecoveryRefusalCode) => void;
-    reason: string | null;
-  } = context;
-  const creaseFaces: number[] = [];
-  const featureEdges: IRecoveryAtlasObservationCreasesFeatureEdge[] = [];
-  if (!reason) {
-    const byEdge: Map<string, (typeof observed.occurrences)[number]> =
-      new Map();
-    for (const occurrence of observed.occurrences)
-      if (occurrence.component === component.id) {
+  }: IComponentContext): IAutoMovieRecoveryAtlasObservationCreases.IResult => {
+    const creaseFaces: number[] = [];
+    const featureEdges: IRecoveryAtlasObservationCreasesFeatureEdge[] = [];
+    if (!reason) {
+      const byEdge: Map<string, IAutoMovieRecoverySourceHalfedge> = new Map();
+      for (const occurrence of occurrences(component.id)) {
         const previous: typeof occurrence | undefined = byEdge.get(
           occurrence.edge,
         );
@@ -72,10 +65,12 @@ export function observeRecoveryAtlasCreases(
           });
         }
       }
-  }
-
-  return { creaseFaces, featureEdges };
+    }
+    return { creaseFaces, featureEdges };
+  };
 }
+
+type IComponentContext = Omit<IAutoMovieRecoveryAtlasObservationCreases.IContext, "observed">;
 
 interface IRecoveryAtlasObservationCreasesFeatureEdge {
   from: string;

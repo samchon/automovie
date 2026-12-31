@@ -17,7 +17,8 @@ export function admitModelAsset(
   for (const warning of report.warnings ?? []) add(warning);
   if (!report.success) {
     for (const error of report.errors) add(error);
-    throw issues;
+    // Keep building an inspection record when parts exist; only an empty model has nothing to inspect.
+    if (model.parts.length === 0) throw issues;
   }
 
   function add(item: IAutoMovieConstraintError): void {

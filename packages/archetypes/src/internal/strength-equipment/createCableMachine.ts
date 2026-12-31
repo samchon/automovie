@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelRelation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
+import type { AutoMovieArchetypeCableMachine } from "../models/gym/AutoMovieArchetypeCableMachine";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";

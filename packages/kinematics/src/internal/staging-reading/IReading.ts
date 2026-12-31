@@ -1,5 +1,6 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieNumberTable,
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedMoment,
   IAutoMovieResolvedRig,
@@ -8,19 +9,25 @@ import type {
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { IFrameNames } from "./IFrameNames";
 import type { IReadingDecisions } from "./IReadingDecisions";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingOrder } from "./IReadingOrder";
 import type { IReadingScope } from "./IReadingScope";
+import type { PlainFrame } from "./PlainFrame";
 
 /** A staging while it is read. */
 export interface IReading {
+  /** Private to this reading and all the groups it tries. */
+  readonly onOccurrence?: () => void;
+  readonly debit?: AutoMovieKinematicsStagingReading.Debit;
+
   /** The staging as it was declared. */
   readonly staging: IAutoMovieStaging;
 
   /** What was found. */
-  readonly report: Reading.IReadingReport;
+  readonly report: AutoMovieGeometryRigReadingOperations.IReadingReport;
 
   /** The number of each body by its id. */
   readonly bodies: ReadonlyMap<string, number>;
@@ -29,7 +36,7 @@ export interface IReading {
   readonly rigs: readonly (IAutoMovieResolvedRig | null)[];
 
   /** The numbered names of each rig that was needed so far. */
-  readonly layouts: Map<number, Reading.IRigLayout>;
+  readonly layouts: Map<number, AutoMovieGeometryRigReadingOperations.IRigLayout>;
 
   /** The frames at rest of each rig that was needed so far, seven numbers for each link. */
   readonly rests: Map<number, Float64Array>;
@@ -68,7 +75,12 @@ export interface IReading {
   readonly durations: IAutoMovieResolvedDuration[];
 
   /** The moments of the keys of one coordinate as they are listed, for each statement that has keys. */
-  readonly tracks: { readonly address: IAutoMovieStagingAddress; readonly moments: readonly number[] }[];
+  readonly tracks: {
+    readonly address: IAutoMovieStagingAddress;
+    readonly moments: readonly number[];
+    /** A path or interval already in its declared order, with its required ramp. */
+    readonly ordered?: number;
+  }[];
 
   /** From where to where each approach goes that names its begin, and how much later than there it sets out. */
   readonly approaches: { readonly address: IAutoMovieStagingAddress; readonly from: number; readonly to: number; readonly later: number }[];
@@ -94,8 +106,38 @@ export interface IReading {
   /** What the numbers inside moments, frames and rotations gave, by their occurrence and place. */
   operands?: Map<string, number>;
 
+  /** Named inputs of a group or member occurrence, before each reader applies its own symmetry. */
+  shared?: Map<string, {
+    readonly source: unknown;
+    readonly value: number | PlainFrame;
+  }>;
+
+  /** Other nearest values of interpolated offsets by occurrence and moment field. */
+  offsetTies?: Map<string, number>;
+
   /** The edges whose moments are being looked for, to see one that needs itself. */
   readonly open: string[];
+
+  /** O(1) membership mirror of `open` for cycle checks. */
+  openSet?: Set<string>;
+
+  /** Edges whose closing witness depends on which other edge was visited first. */
+  cycleMembers?: Set<string>;
+
+  /** Pure resolved edge moments per occurrence and slot for this reading. */
+  resolvedEdges?: Map<IReadingEntry, Map<string, number>>;
+
+  /** Cached rows per authored number table for this reading so getters run once. */
+  tableRows?: Map<IAutoMovieNumberTable, {
+    readonly rows: IAutoMovieNumberTable["rows"];
+    positions?: readonly number[];
+  }>;
+
+  /** Resolved target entries per manner with `of`, or `null` when `of` is absent. */
+  mannerTargets?: Map<IReadingEntry, readonly IReadingEntry[] | null>;
+
+  /** Single candidates to check against the bounds after their operands are known. */
+  pendingManners?: Map<IReadingEntry, Set<IReadingEntry>>;
 
   /** Whether the staging was read before, so that no new moment can be made. */
   readonly closed: boolean;

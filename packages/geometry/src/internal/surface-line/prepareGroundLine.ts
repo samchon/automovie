@@ -40,27 +40,45 @@ export function prepareGroundLine(
     0,
   );
   let drawn: { readonly line: ISurfaceLineBody; readonly spread: number } | null | undefined;
-  const crossSlanted: (
+  const lattice = rule.kind === "graded" ? null : prepareLatticeCrossing(rule, boundary, height);
+  return {
+    crossings: (from, along, start) => read(from, along, start, false),
+    approach: (from, along, sunk) => read(from, along, -sunk, true),
+    first: (from, along) => read(from, along, 0, true)[0] ?? null,
+    bend: prepareGroundBend(rule, sample),
+  };
+
+  function read(
     from: IAutoMovieVector3,
     along: IAutoMovieVector3,
     start: number,
-  ) => readonly number[] = rule.kind === "graded"
-    ? (from, along, start) => crossRelief(rule, from, along, start)
-    : prepareLatticeCrossing(rule, boundary, height);
-  return {
-    crossings: (from, along, start) => {
-      const distances: readonly number[] = along.x === 0 && along.z === 0
-        ? [(height(from.x, from.z) - from.y) / along.y]
-        : crossSlanted(from, along, start);
-      return distances.flatMap((distance): readonly ISurfaceCrossing[] => {
-        const [x, z]: readonly [number, number] = [from.x + distance * along.x, from.z + distance * along.z];
-        if (!(distance >= start) || !covers(x, z)) return [];
-        const { normal } = sample(x, z);
-        return normal === null ? [] : [{ distance, normal }];
-      }).sort((a, b) => a.distance - b.distance);
-    },
-    bend: prepareGroundBend(rule, sample),
-  };
+    short: boolean,
+  ): readonly ISurfaceCrossing[] {
+    const found: ISurfaceCrossing[] = [];
+    const accept = (distance: number): boolean => {
+      if (!(distance >= start)) return false;
+      const x = from.x + distance * along.x;
+      const z = from.z + distance * along.z;
+      if (!covers(x, z)) return false;
+      const { normal } = sample(x, z);
+      if (normal === null) return false;
+      found.push({ distance, normal });
+      return distance > -start;
+    };
+    if (along.x === 0 && along.z === 0)
+      accept((height(from.x, from.z) - from.y) / along.y);
+    else if (rule.kind === "graded") {
+      // Settling can reorder the crossings on relief.
+      for (const distance of crossRelief(rule, from, along, start)) accept(distance);
+    } else if (short) {
+      // A rounded end may land just beyond its cell. Keep that reading
+      // but only end the walk for a meeting within the cell.
+      lattice!(from, along, start, accept);
+    } else {
+      for (const distance of lattice!(from, along, start)) accept(distance);
+    }
+    return found.sort((a, b) => a.distance - b.distance);
+  }
 
   function covers(x: number, z: number): boolean {
     if (rule.kind === "graded") {

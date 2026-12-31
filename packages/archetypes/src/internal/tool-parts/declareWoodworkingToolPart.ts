@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import type { AutoMovieArchetypeWoodworkingTool } from "../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import { declareChiselPart } from "./declareChiselPart";
 import { declareMeasuringTapePart } from "./declareMeasuringTapePart";
 import { declareSandingBlockPart } from "./declareSandingBlockPart";

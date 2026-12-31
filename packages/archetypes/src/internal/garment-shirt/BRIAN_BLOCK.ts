@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * The proportions of a body block and its sleeve, on which the shirt is drawn.
@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
  *   options of its body block
  */
-export const BRIAN_BLOCK: Shirt.IBlock = {
+export const BRIAN_BLOCK: AutoMovieArchetypeShirt.IBlock = {
   /** The armhole's pitch, of half the shoulder width. */
   pitch: 0.98,
 

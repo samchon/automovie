@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMovieArchetypeKendoMen";
+import type { AutoMovieArchetypeKendoMen } from "../models/sport/equipment/AutoMovieArchetypeKendoMen";
 
 /**
  * What it measures where its author says nothing and no share of its outer

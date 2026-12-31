@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -25,11 +25,11 @@ export function layClipSites(
   const places: readonly IAutoMovieVector3[] = touches.map(
     ({ frame }) => frame.position,
   );
-  const middle: IAutoMovieVector3 = V.mean(places);
+  const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.mean(places);
   const arms: readonly IAutoMovieVector3[] = places.map((place) =>
-    V.subtract(place, middle),
+    AutoMovieGeometryVector3.subtract(place, middle),
   );
-  if (arms.every((arm) => V.length(arm) === 0))
+  if (arms.every((arm) => AutoMovieGeometryVector3.length(arm) === 0))
     return { places: arms, bent: 0 };
   const columns: readonly (readonly number[])[] = AutoMovieGeometryMath.decomposeSingularMatrix(
     arms.map(({ x, y, z }) => [x, y, z]),
@@ -40,25 +40,25 @@ export function layClipSites(
   ).rightColumns;
   const axis = (column: number): IAutoMovieVector3 => {
     const [x, y, z] = columns[column] as readonly [number, number, number];
-    return V.normalize({ x, y, z });
+    return AutoMovieGeometryVector3.normalize({ x, y, z });
   };
   const x: IAutoMovieVector3 = axis(0);
   // The link seen from the support: the site's attitude without that of the site in the link.
-  const link: IAutoMovieQuaternion = Q.multiply(
+  const link: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
     first,
-    Q.inverse(touches[0]!.frame.rotation),
+    AutoMovieGeometryQuaternion.inverse(touches[0]!.frame.rotation),
   );
   const normal: IAutoMovieVector3 = axis(2);
-  const y: IAutoMovieVector3 = Q.rotateVectorY(link, normal) < 0
-    ? V.scale(normal, -1)
+  const y: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVectorY(link, normal) < 0
+    ? AutoMovieGeometryVector3.scale(normal, -1)
     : normal;
-  const z: IAutoMovieVector3 = V.cross(x, y);
+  const z: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(x, y);
   return {
     places: arms.map((arm) => ({
-      x: V.dot(arm, x),
-      y: V.dot(arm, y),
-      z: V.dot(arm, z),
+      x: AutoMovieGeometryVector3.dot(arm, x),
+      y: AutoMovieGeometryVector3.dot(arm, y),
+      z: AutoMovieGeometryVector3.dot(arm, z),
     })),
-    bent: Math.max(...arms.map((arm) => Math.abs(V.dot(arm, y)))),
+    bent: Math.max(...arms.map((arm) => Math.abs(AutoMovieGeometryVector3.dot(arm, y)))),
   };
 }

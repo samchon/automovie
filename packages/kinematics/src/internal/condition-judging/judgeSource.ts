@@ -1,4 +1,4 @@
-import { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
+import { AutoMovieGeometryExactPolynomialsOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { IEnclosed } from "../motion-measuring/IEnclosed";
@@ -43,6 +43,11 @@ export function judgeSource(
     if (value.type === "open")
       return { interval, miss: { least: 0, most: Infinity, first: Infinity, last: Infinity }, reached: 0, by: "proof", missing: value.missing, value: null };
     const miss: IEnclosed = missSpan(span, holds, half, tolerance);
+    if (span.uncertain && answerMiss(miss) === null)
+      return {
+        interval, miss, reached: Math.max(miss.first, miss.last), value, by: value.by, missing: null,
+        stalled: "The bounds of the measured distance straddle the requested tolerance.",
+      };
     if (source.crossesPlane?.(interval.start, interval.end)) {
       const reached: number = Math.max(miss.first, miss.last);
       const stalled: boolean = answerMiss(miss) === null && (!every || reached <= 1);
@@ -96,7 +101,7 @@ export function judgeSource(
           if (!bound) continue;
           const piece = source.passes!(start, end, bound.from(start), level);
           for (const root of piece?.turns() ?? []) {
-            const absolute = Polynomial.projectCubicRoot(root, start);
+            const absolute = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot(root, start);
             if (start < absolute.start && absolute.start < end) instants.add(absolute.start);
             if (start < absolute.end && absolute.end < end) instants.add(absolute.end);
           }

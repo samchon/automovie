@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as R,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -18,9 +18,9 @@ export function readHumanAbdominalSection(
   hip: IAutoMovieResolvedBone,
   heights: readonly number[],
 ) {
-  const rotation = Q.multiply(hip.worldRotation, Q.inverse(rest.worldRotation));
-  const local = R.prepareLocalPoint({ position: hip.worldPosition, rotation });
-  const right = Q.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+  const rotation = AutoMovieGeometryQuaternion.multiply(hip.worldRotation, AutoMovieGeometryQuaternion.inverse(rest.worldRotation));
+  const local = AutoMovieGeometryRigidTransform.prepareLocalPoint({ position: hip.worldPosition, rotation });
+  const right = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
   const cut = prepareHumanSkinContours({ positions, indices })(hip.worldPosition, right);
   const rows = heights.map((height): IRow => ({ height, front: null, back: null }));
   for (const { points, chords, faces } of cut) {

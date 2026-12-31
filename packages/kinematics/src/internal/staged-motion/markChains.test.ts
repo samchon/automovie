@@ -32,6 +32,23 @@ describe("What some frames need of a motion", (): void => {
     assert.deepEqual(read(motion, fixed(-1, -1)), []);
   });
 
+  test.each([16, 32])("a whole mass skips enumerating its %i links and keeps the carrier sparse", (count) => {
+    const chain = drawRig(Array.from({ length: count }, (_, link) => link - 1));
+    const original = carryMotion(1, [chain, chain, GROUND_RIG, GROUND_RIG]);
+    let reads = 0;
+    const motion = {
+      ...original,
+      bodies: original.bodies.map((one) => ({
+        ...one, rig: { ...one.rig, get links() { ++reads; return one.rig.links; } },
+      })),
+    };
+    const wants = markChains(motion, [fixed(1, 2), mass(1), fixed(1, 4), mass(1)]);
+    assert.deepEqual([...wants.keys()], [1, 0]);
+    assert.deepEqual(wants.get(1), { mass: true });
+    assert.deepEqual(wants.get(0)?.links, Int32Array.of(0, count - 1));
+    assert.equal(reads, 0);
+  });
+
   test("only the curves between a link and its root are read", (): void => {
     const chain = drawRig(Array.from({ length: 40 }, (_, link) => link - 1));
     const motion: IAutoMovieStagedMotion = carryMotion(1, [chain, GROUND_RIG, GROUND_RIG, GROUND_RIG]);

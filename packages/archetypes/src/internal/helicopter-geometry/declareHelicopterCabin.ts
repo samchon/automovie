@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeHelicopter } from "../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -52,7 +52,7 @@ function shell(
   wall: number,
 ): Drawing["form"] {
   const outward: 1 | -1 = upper ? 1 : -1;
-  return Sketch.loft<Dimension>(
+  return AutoMovieArchetypeSketch.loft<Dimension>(
     ribs.map(({ z, half, low, high }) => {
       const radius = scaled<Dimension>(0.25, half);
       const end = upper ? high : low;
@@ -60,8 +60,8 @@ function shell(
       // From the waist up one side and over to the middle, and the same back on the other side.
       const face = (inset: number) => {
         const x = difference<Dimension>(half, inset);
-        const y = sum<Dimension>(end, -outward * inset);
-        const diagonal = sum<Dimension>(scaled(1 - Math.SQRT1_2, radius), Math.SQRT1_2 * inset);
+        const y = sum<Dimension>(end, scaled<never>(-outward, inset));
+        const diagonal = sum<Dimension>(scaled(difference<never>(1, Math.SQRT1_2), radius), scaled<never>(Math.SQRT1_2, inset));
         const right = [
           { x, y: waistOf(low, high), corner: true },
           { x, y: turned, corner: true },
@@ -74,7 +74,7 @@ function shell(
         { x, y, ...knot },
       ) =>
         ({ ...knot, point: [y, x] as const }));
-      return Sketch.section<Dimension>(z, upper ? ring : ring.reverse());
+      return AutoMovieArchetypeSketch.section<Dimension>(z, upper ? ring : ring.reverse());
     }),
     { type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 } },
   );
@@ -375,7 +375,7 @@ export function declareHelicopterCabin(props: {
       });
 
       // ---- the seat
-      const place = sign * seat.across;
+      const place = scaled<never>(sign, seat.across);
       const chair = `${side}-${at}-seat`;
       const top = sum<Dimension>(ground, seat.height);
       box(
@@ -387,18 +387,18 @@ export function declareHelicopterCabin(props: {
       );
       box(
         `${chair}-base`,
-        [seat.base, seat.height - seat.cushion, seat.base],
+        [seat.base, difference<never>(seat.height, seat.cushion), seat.base],
         {
           x: place,
           y: ground,
-          z: difference<Dimension>(brow, 0.5 * seat.depth),
+          z: difference<Dimension>(brow, scaled<never>(0.5, seat.depth)),
         },
         { y: "min" },
         { color: colors.trim },
       );
       box(
         `${chair}-back`,
-        [seat.width, seat.back + seat.cushion, seat.backThickness],
+        [seat.width, sum<never>(seat.back, seat.cushion), seat.backThickness],
         {
           x: place,
           y: difference<Dimension>(top, seat.cushion),
@@ -420,13 +420,13 @@ export function declareHelicopterCabin(props: {
     // ---- the front seat's collective lever, on its left
     const brow = rows[0].brow;
     const lever = `${side}-collective`;
-    const along = sign * seat.across + 0.5 * seat.width + collective.beside;
+    const along = sum<never>(sum<never>(scaled<never>(sign, seat.across), scaled<never>(0.5, seat.width)), collective.beside);
     const pivot = {
       x: along,
       y: sum<Dimension>(ground, collective.height),
       z: difference<Dimension>(brow, collective.behind),
     };
-    const neck = sum<Dimension>(pivot.z, collective.length - collective.grip);
+    const neck = sum<Dimension>(pivot.z, difference<never>(collective.length, collective.grip));
     const tip = sum<Dimension>(pivot.z, collective.length);
     bar(lever, collective.rod, pivot, { ...pivot, z: neck });
     bar(
@@ -455,21 +455,21 @@ export function declareHelicopterCabin(props: {
         axes: "model",
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
-      aperture: 2 * collective.radius,
+      aperture: scaled<never>(2, collective.radius),
       length: collective.grip,
     });
 
     // ---- the pedals
     for (const [foot, across] of [
-      ["left", 0.5 * pedals.apart],
-      ["right", -0.5 * pedals.apart],
+      ["left", scaled<never>(0.5, pedals.apart)],
+      ["right", scaled<never>(-0.5, pedals.apart)],
     ] as const) {
       const id = `${side}-seat-${foot}-pedal`;
       box(
         id,
         [pedals.width, pedals.tall, pedals.thickness],
         {
-          x: sign * seat.across + across,
+          x: sum<never>(scaled<never>(sign, seat.across), across),
           y: sum<Dimension>(ground, pedals.height),
           z: sum<Dimension>(brow, pedals.ahead),
         },
@@ -489,7 +489,7 @@ export function declareHelicopterCabin(props: {
     }
 
     // ---- the grip on this side of the cyclic's bar
-    const bend = sign * cyclic.reach;
+    const bend = scaled<never>(sign, cyclic.reach);
     const upright = sum<Dimension>(rows[0].brow, cyclic.ahead);
     const crown = sum<Dimension>(ground, cyclic.height);
     bar(
@@ -506,7 +506,7 @@ export function declareHelicopterCabin(props: {
         axes: "model",
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
       },
-      aperture: 2 * cyclic.radius,
+      aperture: scaled<never>(2, cyclic.radius),
       length: cyclic.grip,
     });
   }
@@ -525,7 +525,7 @@ export function declareHelicopterCabin(props: {
       },
       travel: pedals.travel,
       // Each foot goes as far as its share of the tail blades' whole turn.
-      reverse: (pedals.travel * build.tailRotor.right) / build.tailRotor.left,
+      reverse: { operator: "/" as const, left: scaled<never>(pedals.travel, build.tailRotor.right), right: build.tailRotor.left },
       carries: SIDES.map(({ side }) => `${side}-seat-${foot}-pedal`),
       rides: null,
     });
@@ -541,7 +541,7 @@ export function declareHelicopterCabin(props: {
   bar(
     "cyclic-bar",
     cyclic.radius,
-    { ...post, x: -cyclic.reach, y: crown },
+    { ...post, x: scaled<never>(-1, cyclic.reach), y: crown },
     { ...post, x: cyclic.reach, y: crown },
   );
   joints.push(

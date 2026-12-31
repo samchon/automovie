@@ -11,6 +11,7 @@ import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKine
 import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { clockWay } from "../schedule-setting/clockWay";
+import type { rigWeights } from "../target-solving/rigWeights";
 import type { IWay } from "./IWay";
 import { limitTrack } from "./limitTrack";
 import { rigidFrameLink } from "./rigidFrameLink";
@@ -29,6 +30,7 @@ export function limitWay(props: ILegRead & {
   readonly before: readonly IWay[];
   readonly laid: AutoMovieKinematicsPathLaying.ILaid;
   readonly momentOrder?: () => clockWay.IMomentOrder;
+  readonly costs?: typeof rigWeights;
 }): IAutoMovieStagingResult<Pick<IWay, "along" | "joints">> {
   const { staging, way, laid } = props;
   const tracks: AutoMovieKinematicsPathTiming.ITrack[] = [

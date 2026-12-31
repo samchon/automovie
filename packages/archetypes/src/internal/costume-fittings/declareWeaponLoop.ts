@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
+import type { AutoMovieArchetypeWeaponLoop } from "../models/weapons/AutoMovieArchetypeWeaponLoop";
 import { touching } from "../contact-surfaces/touching";
 import { WEAPON_LOOP_COLOR } from "./WEAPON_LOOP_COLOR";
 import { WEAPON_LOOP_FORMS } from "./WEAPON_LOOP_FORMS";

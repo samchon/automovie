@@ -1,28 +1,35 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
-import { FRAME } from "../influence/FRAME";
-import { readMoveFrame } from "../influence/readMoveFrame";
+import { lowerSum } from "../clearance/lowerSum";
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import { standsWithin } from "../loose-simulation/standsWithin";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
+import { SPARE } from "./SPARE";
 import { STATE } from "./STATE";
-import { holdRoot } from "./holdRoot";
+import { boundSolidStep } from "./boundSolidStep";
+import { prepareFlightSweep } from "./prepareFlightSweep";
+import { readCarrierPull } from "./readCarrierPull";
 import { readGap } from "./readGap";
 import { readPassing } from "./readPassing";
-import { writeRoot } from "./writeRoot";
 
 /**
  * Find the first touch of a body with a solid on its way, or where it comes out of it.
  *
- * Each step is as long as the gap lets both sides move without a touch, and at least as long as the body is
- * thick. So nothing is passed over, and a solid far away costs one step. The second of the touch is then
- * found by halving, up to the error of a distance.
+ * Propose a step by the gap and body thickness. A grazing overlap can be
+ * shorter than that step. Reject the interval only if its two endpoint gaps
+ * and the speed bound exclude a penetration deeper than the slack.
  *
  * @param way Movement of the centre of mass.
  * @param held Gap that both had when they began within each other, else `null`. They touch then only once
  *   they were apart, or where the body goes deeper.
  * @param leaves Whether the end of an overlap is looked for.
+ * @param clear Keep lower bounds of the gap on excluded intervals for a later comparison with the drift.
  */
 export function findMeeting(
   given: IFlightCase,
@@ -32,24 +39,24 @@ export function findMeeting(
   to: number,
   held: number | null,
   leaves: boolean,
+  sweep = prepareFlightSweep(given, way, from, to),
+  clear?: (gap: number) => void,
 ): IFlightTouch | null {
   const { body, links, solids, near, distance, thick } = given;
   const other: AutoMoviePhysicsFlight.ISolid = solids[solid];
   const state: Float64Array = new Float64Array(STATE);
-  const frame: Float64Array = new Float64Array(FRAME);
-  const sample = (second: number): IFlightTouch => {
-    way.read(second, state);
-    return readGap(
-      given,
-      holdRoot(writeRoot(body, second, state, 1), second),
-      solid,
-      second,
-    );
-  };
+  const { root, pace } = sweep.begin(state);
+  const sample = (second: number, side: "left" | "right" = "right"): IFlightTouch =>
+    readGap(given, sweep.read(second, side, state), solid, second, side);
   const side: 1 | -1 = leaves ? -1 : 1;
   let parted: boolean = held === null;
   let floor: number = held === null ? 0 : Math.min(held, 0) - near;
   const room = ({ gap }: IFlightTouch): number => side * gap - floor;
+  /** The least distance between a touch and the limit, on whichever side of it the certified gap lies. */
+  const least = ({ gap, lower = gap, upper = gap }: IFlightTouch): number =>
+    leaves
+      ? Math.max(0, lowerSum(-upper, -floor), lowerSum(lower, floor))
+      : Math.max(0, lowerSum(lower, -floor), lowerSum(floor, -upper));
   /** Whether both come nearer at a touch (`state` already holds `way.read(second, state)`). */
   const closes = (
     { second, point, normal: [x, y, z] }: IFlightTouch,
@@ -66,47 +73,182 @@ export function findMeeting(
     return side * (u * x + v * y + w * z) < 0;
   };
 
-  const shape: Float64Array = new Float64Array(15);
-  body.read(from, shape);
-  const [x, y, z, radius] = links!.balls;
-  const dxReach: number = x - shape[0];
-  const dyReach: number = y - shape[1];
-  const dzReach: number = z - shape[2];
-  const reach: number = radius +
-    Math.sqrt(dxReach * dxReach + dyReach * dyReach + dzReach * dzReach);
-  // Both speeds change evenly, so each is greatest at an end.
-  const pace: number = Math.max(
-    ...[from, to].map((second) => {
-      way.read(second, state);
-      return Math.sqrt(state[7] * state[7] + state[8] * state[8] + state[9] * state[9])
-        + reach * Math.sqrt(state[10] * state[10] + state[11] * state[11] + state[12] * state[12]);
-    }),
-  );
-  const stands: boolean = standsWithin(other, from, to);
-  const passes = ({ second, point }: IFlightTouch): number => {
-    if (stands) return pace;
-    readMoveFrame(other, second, frame, 0);
-    const lever: number = Math.sqrt(
-      point.reduce((sum, one, axis) => {
-        const diff: number = one - frame[axis];
-        return sum + diff * diff;
-      }, 0),
-    );
-    return pace + Math.sqrt(frame[12] * frame[12] + frame[13] * frame[13] + frame[14] * frame[14])
-      + lever * Math.sqrt(frame[15] * frame[15] + frame[16] * frame[16] + frame[17] * frame[17]);
-  };
-
-  let last: IFlightTouch = sample(from);
+  const stands: boolean = standsWithin(other, from, to, "right");
+  let last = readGap(given, root, solid, from);
+  const pending: IFlightTouch[] = [];
+  let minimum = to;
   if (leaves && last.gap >= 0) return last;
+  const isConvexSolid: boolean =
+    other.solid.kind === "box" ||
+    other.solid.kind === "sphere" ||
+    other.solid.kind === "capsule" ||
+    other.solid.kind === "cylinder" ||
+    other.solid.kind === "hull";
+  const carrier = !leaves && given.ball !== null && sweep.centred &&
+    isConvexSolid && !last.projected && way.pull && last.gap > 0
+    ? stands ? STILL : readCarrierPull(given, other, from, to)
+    : null;
+  if (carrier && way.pull) {
+    // The nearest plane supports the entire box. In the translating frame its gap
+    // is cubic. Include both stationary points even if the endpoints are clear.
+    const [x, y, z] = last.normal;
+    const [px, py, pz] = way.pull;
+    const [u, w, q] = stands ? state.subarray(7, 10) : readPassing(other, from, state);
+    const [gx, gy, gz] = carrier.gain;
+    const v = x * u! + y * w! + z * q!;
+    const a = x * (px - gx) + y * (py - gy) + z * (pz - gz);
+    const jerk = carrier.jerk;
+    const j = jerk ? -(x * jerk[0] + y * jerk[1] + z * jerk[2]) : 0;
+    const span = upperSum(to, -from);
+    const t = a > 0 ? Math.max(0, Math.min(span, -v / a)) : span;
+    const range = j === 0 ? null
+      : AutoMovieGeometryCubicPieceOperations.cubicRange(Float64Array.of(0, v, a / 2, j / 6), 0, 0, span, 0);
+    const change = range?.least ?? Math.min(0, t * (v + 0.5 * a * t));
+    const speedSum = Math.abs(state[7]!) + Math.abs(state[8]!) + Math.abs(state[9]!) +
+      Math.abs(u!) + Math.abs(w!) + Math.abs(q!);
+    const accelSum = Math.abs(px) + Math.abs(py) + Math.abs(pz) +
+      Math.abs(gx) + Math.abs(gy) + Math.abs(gz) + (jerk ? span * upperHypot3(...jerk) : 0);
+    const blur = 4 * SPARE * span * (speedSum + span * accelSum);
+    const d0: number = last.lower ?? last.gap;
+    const gap: number = lowerSum(lowerSum(d0, change), -blur);
+    if (gap > 0) {
+      clear?.(gap);
+      return null;
+    }
+    // For constant relative acceleration (j === 0), the supporting plane certifies
+    // strict separation up to its earliest positive crossing root `tHit`, avoiding
+    // dense subdivision across long parabolic arcs and high-restitution bounces.
+    let planeRoot: number = 0;
+    if (j === 0 && d0 > 0) {
+      if (a < 0) {
+        const disc: number = Math.sqrt(Math.max(0, v * v - 2 * a * d0));
+        planeRoot = v >= 0 ? (v + disc) / -a : (2 * d0) / (-v + disc);
+      } else if (a === 0 && v < 0) {
+        planeRoot = -d0 / v;
+      } else if (a > 0 && v < 0) {
+        const rad: number = v * v - 2 * a * d0;
+        if (rad >= 0) planeRoot = (2 * d0) / (-v + Math.sqrt(rad));
+      }
+    }
+    if (planeRoot > 0 && planeRoot < span) {
+      let tSafe: number = planeRoot * (1 - 1 / 1024);
+      const blurRate: number = 4 * SPARE * (speedSum + tSafe * accelSum);
+      const vEff: number = lowerSum(v, -blurRate);
+      if (a > 0 && vEff < 0) tSafe = Math.min(tSafe, -vEff / a);
+      const endBound: number = lowerSum(
+        lowerSum(d0, tSafe * (v + 0.5 * a * tSafe)),
+        -tSafe * blurRate,
+      );
+      const safeShape: boolean = a <= 0 || (vEff < 0 && tSafe <= -vEff / a);
+      const advanceTo: number = from + tSafe;
+      if (safeShape && endBound > 0 && advanceTo > from && advanceTo < to) {
+        let apexParted: boolean = parted;
+        if (!apexParted && v > 0 && a < 0) {
+          const tApex: number = -v / a;
+          if (tApex < tSafe) {
+            const apexBound: number = lowerSum(
+              d0 + (v * v) / (-2 * a),
+              -tApex * blurRate,
+            );
+            if (apexBound > near) apexParted = true;
+          }
+        }
+        const jumped: IFlightTouch = sample(advanceTo, "right");
+        if (room(jumped) > 0 && (apexParted || jumped.gap > near)) {
+          clear?.(Math.min(d0, endBound));
+          last = jumped;
+          if (!parted && (apexParted || last.gap > near)) [parted, floor] = [true, 0];
+        }
+      }
+      minimum = Math.min(to, from + planeRoot);
+    } else {
+      // A shallow crossing can lie entirely between the ordinary speed cuts.
+      // Keep the plane minimum as a sample and check the finite box there.
+      minimum = Math.min(to, from + (range?.leastAt ?? t));
+    }
+  }
+  const balls = links!.balls;
+  const at = 4 * (solid + 1);
+  const radius = stands
+    ? 0
+    : upperSum(balls[at + 3]!, upperHypot3(balls[at]!, balls[at + 1]!, balls[at + 2]!));
+  const spinReach: number = given.ball !== null && sweep.centred ? 0 : sweep.reach;
+  /** Local certified point-speed bound on `[a, b]` without extra `way.read` calls. */
+  const arcSpeed = (a: number, b: number): number => {
+    if (!body.firm || !way.pace || way.carry || way.extraSpeed) return pace;
+    const local = way.pace(a, b);
+    const pointSpeed: number = spinReach === 0
+      ? local.speed
+      : upperSum(local.speed, upperProduct(spinReach, local.turning));
+    const bound: number = upperProduct(pointSpeed, 1 + SPARE);
+    return Math.min(pace, bound);
+  };
   for (;;) {
     if (!parted && last.gap > near) [parted, floor] = [true, 0];
     if (last.second >= to) return null;
-    const step: number = Math.max(room(last), thick) / passes(last);
-    const next: IFlightTouch = sample(
-      Math.min(to, last.second + (stands ? step : Math.min(step, PICTURE))),
+    const ride = way.carry?.(last.second, to, sweep.reach);
+    const until = ride?.end ?? to;
+    const horizon: number = Math.min(until, last.second + PICTURE);
+    const probeSpeed: number = upperSum(arcSpeed(last.second, horizon), ride?.speed ?? 0);
+    const motion = stands ? null : boundSolidStep(
+      other, last.second, horizon, radius,
+      { point: last.point, diameter: 2 * sweep.reach, speed: probeSpeed },
     );
-    if (room(next) > 0) {
+    const initialSpeed: number = upperSum(probeSpeed, motion?.speed ?? 0);
+    const step = initialSpeed === 0 ? Infinity : Math.max(room(last), thick) / initialSpeed;
+    const end = Math.min(motion?.end ?? until, last.second + step, minimum > last.second ? minimum : to);
+    const bodySpeed: number = upperSum(arcSpeed(last.second, end), ride?.speed ?? 0);
+    const speed: number = upperSum(bodySpeed, motion?.speed ?? 0);
+    // Speed bounds can overflow to Infinity on degenerate rotations; report undecided if the step cannot advance.
+    const advances: boolean = end > last.second && speed < Infinity;
+    if (!advances) {
+      clear?.(0);
+      given.report.tell(
+        "undecided", last.second, "a finite travel bound",
+        "The contact search could not bound the next movement of the solid.",
+        "Split the movement at a regular pose with a nonzero quaternion.",
+      );
+      return null;
+    }
+    const knot = (motion?.knot && end === motion.end) || (ride?.knot && end === ride.end);
+    let next = sample(end, knot || end === to ? "left" : "right");
+    // A missed overlap and return before an inside endpoint also costs two
+    // extra depths of travel. Visit the earlier half first and keep each
+    // sampled upper endpoint until the preceding interval is proved clear.
+    for (;;) {
+      let segSpeed: number = upperSum(
+        upperSum(arcSpeed(last.second, next.second), ride?.speed ?? 0),
+        motion?.speed ?? 0,
+      );
+      while (upperProduct(upperSum(next.second, -last.second), segSpeed) >
+        lowerSum(lowerSum(least(last), least(next)), 2 * distance)) {
+        const middle = last.second + (next.second - last.second) / 2;
+        if (middle <= last.second || middle >= next.second) break;
+        pending.push(next);
+        next = sample(middle);
+        segSpeed = upperSum(
+          upperSum(arcSpeed(last.second, next.second), ride?.speed ?? 0),
+          motion?.speed ?? 0,
+        );
+      }
+      if (room(next) <= 0) break;
+      if (clear) {
+        // From an interior minimum to both ends the gap can gain at most the total travel.
+        const travel: number = upperProduct(upperSum(next.second, -last.second), segSpeed);
+        clear(lowerSum(lowerSum(last.lower ?? last.gap, next.lower ?? next.gap), -travel) / 2);
+      }
       last = next;
+      if (!parted && last.gap > near) [parted, floor] = [true, 0];
+      const later = pending.pop();
+      if (!later) break;
+      next = later;
+    }
+    if (room(next) > 0) {
+      if (knot || end === to) {
+        last = sample(end);
+        clear?.(last.lower ?? last.gap);
+        if (room(last) <= 0) return last;
+      }
       continue;
     }
     let inside: number = next.second;
@@ -172,3 +314,6 @@ export function findMeeting(
 
 /** Greatest number of halvings of one step. */
 const HALVINGS: number = 50;
+
+/** A fixed box has no acceleration or jerk. */
+const STILL = { gain: [0, 0, 0] as const, jerk: null };

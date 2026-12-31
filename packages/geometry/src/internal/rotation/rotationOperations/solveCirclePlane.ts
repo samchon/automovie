@@ -31,13 +31,16 @@ export function solveCirclePlane(
   const sine: number = dot(h, side);
   const cosine: number = -dot(h, cross(k, side));
   const b: number = d - dot(h, k) * dot(k, p);
-  const square: number = sine * sine + cosine * cosine;
-  if (square === 0 || square < b * b) return [];
-  const xi: number = Math.sqrt(square - b * b);
-  const first: number = atan2Binary64(
-    sine * b + xi * cosine,
-    cosine * b - xi * sine,
-  );
+  const scale: number = Math.max(Math.abs(sine), Math.abs(cosine), Math.abs(b));
+  if (scale === 0) return [];
+  // Divide directly rather than multiplying by 1 / scale so subnormal scales do not overflow.
+  const s: number = sine / scale;
+  const c: number = cosine / scale;
+  const r: number = b / scale;
+  const square: number = s * s + c * c;
+  if (square === 0 || square < r * r) return [];
+  const xi: number = Math.sqrt(square - r * r);
+  const first: number = atan2Binary64(s * r + xi * c, c * r - xi * s);
   if (xi === 0) return [first];
-  return [first, atan2Binary64(sine * b - xi * cosine, cosine * b + xi * sine)];
+  return [first, atan2Binary64(s * r - xi * c, c * r + xi * s)];
 }

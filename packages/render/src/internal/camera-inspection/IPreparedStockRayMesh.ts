@@ -12,4 +12,11 @@ export interface IPreparedStockRayMesh {
   readonly start: number;
   readonly end: number;
   readonly side: Side;
+  /**
+   * Triangle-run boxes resolved lazily for this settled sample; `undefined`
+   * means unread and `null` means a single run covered by `boundingBox`.
+   */
+  runs?: Float64Array | null;
+  /** The hierarchy over `runs`, built with them; `null` where `runs` is. */
+  hierarchy?: Float64Array | null;
 }

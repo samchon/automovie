@@ -2,9 +2,9 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import { readInterval } from "../capture-clock/readInterval";
 import { readTime } from "../capture-clock/readTime";
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { isStrings } from "../capture-journal/isStrings";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 import { isMeasurement } from "./isMeasurement";
 import { isPoint } from "./isPoint";
 
@@ -14,9 +14,9 @@ import { isPoint } from "./isPoint";
 export function readObservation(
   value: unknown,
 ): IAutoMovieInspectionDiagnostics.IObservation | null {
-  const fields: IFields | null = fieldsOf(value);
-  const finding: IFields | null = fieldsOf(fields?.finding);
-  const witness: IFields | null = fieldsOf(finding?.witness);
+  const fields: ICaptureRecordFields | null = readCaptureRecordFields(value);
+  const finding: ICaptureRecordFields | null = readCaptureRecordFields(fields?.finding);
+  const witness: ICaptureRecordFields | null = readCaptureRecordFields(finding?.witness);
   if (
     fields === null ||
     finding === null ||
@@ -67,10 +67,10 @@ export function readObservation(
 
 /** Check the object a finding concerns. */
 function isSubject(value: unknown): boolean {
-  const subject: IFields | null = fieldsOf(value);
+  const subject: ICaptureRecordFields | null = readCaptureRecordFields(value);
   if (subject === null || typeof subject.path !== "string") return false;
   if (subject.part === undefined) return true;
-  const part: IFields | null = fieldsOf(subject.part);
+  const part: ICaptureRecordFields | null = readCaptureRecordFields(subject.part);
   if (
     part === null ||
     typeof part.name !== "string" ||
@@ -78,6 +78,6 @@ function isSubject(value: unknown): boolean {
   )
     return false;
   if (part.bounds === undefined) return true;
-  const bounds: IFields | null = fieldsOf(part.bounds);
+  const bounds: ICaptureRecordFields | null = readCaptureRecordFields(part.bounds);
   return bounds !== null && isPoint(bounds.min) && isPoint(bounds.max);
 }

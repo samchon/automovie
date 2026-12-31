@@ -1,5 +1,11 @@
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshBuildingOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRandom,
+  AutoMovieGeometryTolerance,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment, IAutoMovieEnvironment, IAutoMovieEnvironmentLightSet, IAutoMovieFilmView,
   IAutoMovieFlameCue, IAutoMovieMesh, IAutoMovieRigidTransform,
@@ -9,7 +15,9 @@ import { test } from "vitest";
 
 import type { ISceneReader } from "../reader/ISceneReader";
 import type { IFlameSurface } from "./IFlameSurface";
+import { evaluateFlameQuarterWave } from "./evaluateFlameQuarterWave";
 import { flameFindings } from "./flameFindings";
+import { flameHeight } from "./flameHeight";
 import { prepareCarriedLights } from "./prepareCarriedLights";
 import { prepareFlameSurface } from "./prepareFlameSurface";
 import { prepareFlames } from "./prepareFlames";
@@ -252,4 +260,358 @@ test("locates independent cue faults", (): void => {
     [0, "emitter"], [0, "emission"], [1, "id"], [1, "node"], [1, "seed"], [1, "size", "radius"], [1, "size", "height"], [1, "on"],
     [3, "light"], [3, "emission"], [4, "light"], [5, "light"], [6, "size", "heatRelease"],
   ]);
+});
+
+test("polynomial flame quarter-wave keeps actual turbulent XYZ vertex displacement within 0.5% of local flame height with zero eddy trig and bounded lazy work", (): void => {
+  // Exact endpoints f(0) = 0, f(1) = 1 and max error <= 6e-4 across [0, 1].
+  assert.equal(evaluateFlameQuarterWave(0), 0);
+  assert.equal(evaluateFlameQuarterWave(1), 1);
+  let maxWaveErr: number = 0;
+  for (let i: number = 1; i < 200; ++i) {
+    const u: number = i / 200;
+    const err: number = Math.abs(
+      evaluateFlameQuarterWave(u) - Math.sin((Math.PI / 2) * u),
+    );
+    if (err > maxWaveErr) maxWaveErr = err;
+  }
+  assert.ok(maxWaveErr > 0 && maxWaveErr < 6e-4, `maxWaveErr=${maxWaveErr}`);
+
+  // Independent unshared exact-trig reference builder for the 7-tongue turbulent fire.
+  const buildExactReferenceMesh = (
+    seedNum: number,
+    size: { readonly radius: number; readonly heatRelease: number },
+    wind: { readonly x: number; readonly y: number; readonly z: number },
+    second: number,
+  ): { readonly positions: number[]; readonly height: number; readonly eddyTrigCalls: number } => {
+    const RINGS: number = 24;
+    const CORNERS: number = 32;
+    const gravity: number = 1;
+    const bed: number = size.radius;
+    const heatRelease: number = size.heatRelease;
+    const height: number = flameHeight(heatRelease, 2 * bed, gravity);
+    const levels: Float64Array = new Float64Array(RINGS);
+    const widths: Float64Array = new Float64Array(RINGS);
+    for (let i: number = 1; i < RINGS; ++i) {
+      const s: number = (1 - Math.cos((Math.PI * i) / RINGS)) / 2;
+      levels[i - 1] = s;
+      widths[i - 1] = Math.sqrt(-Math.E * s * Math.log(s));
+    }
+    levels[RINGS - 1] = 1;
+    widths[RINGS - 1] = 0;
+    const seedOf = (...channel: string[]): string =>
+      AutoMovieGeometryRandom.deriveSeed(String(seedNum), "flame", ...channel);
+    const rate: number = 1.5 * Math.sqrt(gravity / (2 * bed));
+    const speed: number = 1.9 * Math.pow(heatRelease, 0.2) * Math.pow(gravity, 0.4);
+    const swing: number = (0.2 - 0.08) / (0.2 + 0.08);
+    const ahead: number = Math.ceil((rate * height * (1 + swing)) / speed);
+    const layout = AutoMovieGeometryRandom.createRandom(seedOf("layout")).float;
+    const phase: number = 2 * Math.PI * layout(0);
+    const outer: number = height * Math.pow(7, -0.4);
+    const swell: number = 1 + swing * Math.sin(2 * Math.PI * rate * second + phase);
+    const cosTable: Float64Array = Float64Array.from({ length: CORNERS }, (_, j) =>
+      AutoMovieGeometryMath.cos((2 * Math.PI * j) / CORNERS),
+    );
+    const sinTable: Float64Array = Float64Array.from({ length: CORNERS }, (_, j) =>
+      AutoMovieGeometryMath.sin((2 * Math.PI * j) / CORNERS),
+    );
+    const radius: number = bed / 3;
+    const ringRadii: Float64Array = Float64Array.from(widths, (w) => radius * w);
+    const tongueFloats: number = (2 + (RINGS - 1) * CORNERS) * 3;
+    const positions: number[] = new Array<number>(7 * tongueFloats);
+    const normals: number[] = new Array<number>(7 * tongueFloats);
+    const rx: Float64Array = new Float64Array(RINGS);
+    const ry: Float64Array = new Float64Array(RINGS);
+    const rz: Float64Array = new Float64Array(RINGS);
+    let eddyTrigCalls: number = 0;
+    for (let t: number = 0; t < 7; ++t) {
+      const angle: number = (2 * Math.PI * (t + layout(1))) / 6;
+      const away: number = t ? (2 * bed) / 3 : 0;
+      const tx: number = away * AutoMovieGeometryMath.cos(angle);
+      const tz: number = away * AutoMovieGeometryMath.sin(angle);
+      const tHeight: number = (t ? outer : height) * swell;
+      const eastDraw = AutoMovieGeometryRandom.createRandom(seedOf(String(t), "east")).float;
+      const southDraw = AutoMovieGeometryRandom.createRandom(seedOf(String(t), "south")).float;
+      for (let i: number = 0; i < RINGS; ++i) {
+        const y: number = levels[i]! * tHeight;
+        const at: number = ahead + rate * (second - y / speed);
+        const idx: number = Math.floor(at);
+        const part: number = at - idx;
+        const blend: number = part * part * (3 - 2 * part);
+        const turn: number = (Math.PI / 2) * blend;
+        eddyTrigCalls += 2;
+        const cosTurn: number = Math.cos(turn);
+        const sinTurn: number = Math.sin(turn);
+        const eastEddy: number = Math.sqrt(12) * ((eastDraw(idx) - 0.5) * cosTurn + (eastDraw(idx + 1) - 0.5) * sinTurn);
+        const southEddy: number = Math.sqrt(12) * ((southDraw(idx) - 0.5) * cosTurn + (southDraw(idx + 1) - 0.5) * sinTurn);
+        rx[i] = tx + 0.19 * y * eastEddy + (wind.x / speed) * y;
+        ry[i] = y;
+        rz[i] = tz + 0.19 * y * southEddy + (wind.z / speed) * y;
+      }
+      AutoMovieGeometryMeshBuildingOperations.writeRevolvedSpineSurface(
+        positions, normals, t * tongueFloats, tx, 0, tz, rx, ry, rz, ringRadii, RINGS, CORNERS, cosTable, sinTable,
+      );
+    }
+    return { positions, height: height * swell, eddyTrigCalls };
+  };
+
+  // Sample times strictly before, at, and after an integer pulse transition, plus shuffled order.
+  const wind = { x: 0.4, y: 0, z: -0.25 };
+  const rate: number = 1.5 * Math.sqrt(1 / (2 * SIZES.campfire.radius));
+  const pulseBoundary: number = 1 / rate;
+  const probeTimes: readonly number[] = [
+    pulseBoundary - 1e-4,
+    pulseBoundary,
+    pulseBoundary + 1e-4,
+    0.73,
+    1.19,
+  ];
+  const shuffledTimes: readonly number[] = [
+    probeTimes[3]!,
+    probeTimes[0]!,
+    probeTimes[4]!,
+    probeTimes[1]!,
+    probeTimes[2]!,
+    probeTimes[0]!,
+  ];
+
+  const fire: IFlameSurface = prepareFlameSurface({ seed: 5, size: SIZES.campfire, wind });
+  let maxLocalDispRatio: number = 0;
+  let sawInnerDiff: boolean = false;
+  let sawOuterDiff: boolean = false;
+  const tongueFloats: number = (2 + 23 * 32) * 3;
+  const firstReadAtBoundary: number[] = Array.from(fire.read(probeTimes[0]!).mesh.positions);
+
+  for (const second of shuffledTimes) {
+    const got: IAutoMovieMesh = fire.read(second).mesh;
+    const ref = buildExactReferenceMesh(5, SIZES.campfire, wind, second);
+    assert.equal(got.positions.length, ref.positions.length);
+    // Unshared exact-trig control executes 7 * 24 * 2 = 336 eddy trig calls per frame.
+    assert.equal(ref.eddyTrigCalls, 336);
+    for (let i: number = 0; i < got.positions.length; i += 3) {
+      const actualPt = {
+        x: got.positions[i]!,
+        y: got.positions[i + 1]!,
+        z: got.positions[i + 2]!,
+      };
+      const expectedPt = {
+        x: ref.positions[i]!,
+        y: ref.positions[i + 1]!,
+        z: ref.positions[i + 2]!,
+      };
+      assert.equal(actualPt.y - expectedPt.y, 0);
+      assert.ok(
+        AutoMovieGeometryTolerance.withinPosition(actualPt, expectedPt, ref.height),
+        `vertex ${i / 3} exceeded canonical 0.5% of local flame height ${ref.height}`,
+      );
+      const disp: number = AutoMovieGeometryTolerance.positionError(actualPt, expectedPt);
+      const ratio: number = disp / ref.height;
+      if (ratio > maxLocalDispRatio) maxLocalDispRatio = ratio;
+      if (disp > 0) {
+        if (i < tongueFloats) sawInnerDiff = true;
+        else sawOuterDiff = true;
+      }
+    }
+  }
+  // Shuffled revisit of probeTimes[0] reproduces bit-exact positions.
+  assert.deepEqual(Array.from(fire.read(probeTimes[0]!).mesh.positions), firstReadAtBoundary);
+  assert.ok(sawInnerDiff && sawOuterDiff, "both inner and outer rings must exercise polynomial eddies");
+  assert.ok(
+    maxLocalDispRatio > 0 && maxLocalDispRatio <= 0.005,
+    `actual XYZ displacement ratio=${maxLocalDispRatio} (limit 0.005)`,
+  );
+
+  // Translated flame via prepareFlames preserves exact local-frame displacement invariant to root translation.
+  const fireCue: IAutoMovieFlameCue = { ...candle, size: SIZES.campfire, wind };
+  const movedRoot: IAutoMovieRigidTransform = {
+    position: { x: 100, y: 50, z: -80 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  const translated = prepareFlames([fireCue], draws, [placement], null)(
+    probeTimes[3]!,
+    undefined,
+    [{ placement: { path: ["stand"], iterations: [] }, root: movedRoot, carried: () => null }],
+  ).flames[0]!;
+  const localRef = prepareFlameSurface({ seed: fireCue.seed, size: SIZES.campfire, wind }).read(probeTimes[3]!).mesh;
+  assert.deepEqual(translated.mesh.positions, localRef.positions);
+
+  // Count actual work on N=8 and 2N=16 inputs:
+  // - area-only: N swell sin, 0 quarter-wave, 0 mesh writes.
+  // - mesh read: N swell sin, 96*N quarter-wave (48 outer shared + 48 inner vs 336 unshared), 7*N mesh writes,
+  //   0 extra work on second .mesh access of the same sample.
+  for (const frameCount of [8, 16]) {
+    let swellSinCalls: number = 0;
+    let quarterWaveCalls: number = 0;
+    let meshWrites: number = 0;
+    const counted: IFlameSurface = prepareFlameSurface(
+      { seed: 5, size: SIZES.campfire, wind },
+      {
+        sin(x: number): number {
+          ++swellSinCalls;
+          return AutoMovieGeometryMath.sin(x);
+        },
+        onQuarterWave(): void {
+          ++quarterWaveCalls;
+        },
+        onMeshWrite(): void {
+          ++meshWrites;
+        },
+      },
+    );
+    for (let i: number = 0; i < frameCount; ++i) {
+      const sample: IFlameSurface.ISample = counted.read(i * 0.13);
+      assert.ok(sample.area > 0);
+    }
+    assert.equal(swellSinCalls, frameCount);
+    assert.equal(quarterWaveCalls, 0);
+    assert.equal(meshWrites, 0);
+
+    swellSinCalls = 0;
+    for (let i: number = 0; i < frameCount; ++i) {
+      const sample: IFlameSurface.ISample = counted.read(i * 0.13);
+      const firstMesh: IAutoMovieMesh = sample.mesh;
+      const secondMesh: IAutoMovieMesh = sample.mesh;
+      assert.strictEqual(secondMesh, firstMesh);
+    }
+    assert.equal(swellSinCalls, frameCount);
+    assert.equal(quarterWaveCalls, 96 * frameCount);
+    assert.equal(meshWrites, 7 * frameCount);
+    assert.ok(quarterWaveCalls < 336 * frameCount);
+  }
+});
+
+test("preserves direct division over reciprocal multiplication, subnormal safety, and binary64 flame normals across rest and motion seeks (#8725)", (): void => {
+  // 1) Binary32 midpoint counterexample (render-independent-study.md #8725):
+  //    m = 3/4 + 3 * 2^-25, x = 49 * m. Direct x / 49 rounds to the upper even binary32,
+  //    whereas reciprocal multiplication x * (1 / 49) narrows to the lower binary32.
+  const twoPowNeg25: number = 1 / 33_554_432;
+  const m: number = 0.75 + 3 * twoPowNeg25;
+  const x: number = 49 * m;
+  const directF32: number = Math.fround(x / 49);
+  const recipF32: number = Math.fround(x * (1 / 49));
+  assert.ok(directF32 > recipF32, `directF32=${directF32} must differ from recipF32=${recipF32}`);
+  assert.equal(directF32, 0.75 + 4 * twoPowNeg25);
+  assert.equal(recipF32, 0.75 + 2 * twoPowNeg25);
+
+  // 2) Subnormal denominator overflows 1 / d while direct d / d stays exact.
+  const subnormal: number = Number.MIN_VALUE;
+  assert.equal(1 / subnormal, Infinity);
+  assert.equal(subnormal / subnormal, 1);
+
+  // 3) Preserved binary64 normals, separate tip normals, outward winding, and bit-exact repeated seeks
+  //    across still laminar (736 interior vertices) and moving 7-tongue turbulent (5,152 interior vertices).
+  const checkMesh = (
+    mesh: IAutoMovieMesh,
+    tongues: number,
+  ): void => {
+    const { positions, normals, indices } = mesh;
+    assert.ok(normals && indices);
+    const verticesPerTongue: number = 2 + 23 * 32;
+    assert.equal(positions.length, tongues * verticesPerTongue * 3);
+    assert.equal(normals.length, positions.length);
+    // Every interior and tip vertex normal is unit binary64 with exact direct division.
+    for (let v: number = 0; v < normals.length; v += 3) {
+      const nx: number = normals[v]!;
+      const ny: number = normals[v + 1]!;
+      const nz: number = normals[v + 2]!;
+      const len: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      assert.ok(Math.abs(len - 1) <= 1e-12, `normal ${v / 3} length=${len}`);
+    }
+    // Separate tip vertex at end of each tongue points upward/along tip tangent with positive Y.
+    for (let t: number = 0; t < tongues; ++t) {
+      const tipNormalOffset: number = (t * verticesPerTongue + (verticesPerTongue - 1)) * 3;
+      assert.ok(normals[tipNormalOffset + 1]! > 0);
+    }
+  };
+
+  const stillSurface: IFlameSurface = prepareFlameSurface({ seed: 11, size: SIZES.candle });
+  const stillA: IAutoMovieMesh = stillSurface.read(0).mesh;
+  const stillB: IAutoMovieMesh = stillSurface.read(2.5).mesh;
+  checkMesh(stillA, 1);
+  assert.strictEqual(stillB, stillA);
+
+  const fireSurface: IFlameSurface = prepareFlameSurface({
+    seed: 11,
+    size: SIZES.campfire,
+    wind: { x: 0.3, y: 0, z: -0.2 },
+  });
+  const firstAt07: IAutoMovieMesh = fireSurface.read(0.7).mesh;
+  checkMesh(firstAt07, 7);
+  // Out-of-order seek then return to 0.7 reproduces bit-exact binary64 normals.
+  checkMesh(fireSurface.read(2.3).mesh, 7);
+  const repeatAt07: IAutoMovieMesh = fireSurface.read(0.7).mesh;
+  assert.equal(repeatAt07.normals!.length, firstAt07.normals!.length);
+  for (let i: number = 0; i < firstAt07.normals!.length; ++i) {
+    assert.ok(Object.is(repeatAt07.normals![i], firstAt07.normals![i]));
+  }
+
+  // 4) Extreme finite flame sizes (tiny micro-scale and huge macro-scale) retain unit binary64
+  //    normals, outward triangle winding, and upward tip normals with zero NaN/Infinity.
+  for (const extremeSize of [
+    { radius: 1e-12, height: 1e-11 },
+    { radius: 1e6, height: 1e7 },
+  ] as const) {
+    const extMesh = prepareFlameSurface({ seed: 13, size: extremeSize }).read(0).mesh;
+    checkMesh(extMesh, 1);
+    const { positions: p, normals: n, indices } = extMesh;
+    for (let i: number = 0; i < indices!.length; i += 3) {
+      const i0: number = indices![i]! * 3;
+      const i1: number = indices![i + 1]! * 3;
+      const i2: number = indices![i + 2]! * 3;
+      const ux: number = p[i1]! - p[i0]!;
+      const uy: number = p[i1 + 1]! - p[i0 + 1]!;
+      const uz: number = p[i1 + 2]! - p[i0 + 2]!;
+      const wx: number = p[i2]! - p[i0]!;
+      const wy: number = p[i2 + 1]! - p[i0 + 1]!;
+      const wz: number = p[i2 + 2]! - p[i0 + 2]!;
+      const cx: number = uy * wz - uz * wy;
+      const cy: number = uz * wx - ux * wz;
+      const cz: number = ux * wy - uy * wx;
+      const dot: number = cx * n![i0]! + cy * n![i0 + 1]! + cz * n![i0 + 2]!;
+      assert.ok(dot > 0, `outward winding violated on extreme scale ${extremeSize.radius}`);
+    }
+  }
+
+  // 5) Separate work accounting: area-only read triggers 0 mesh writes (0 normal divisions saved),
+  //    1 laminar tongue has 736 interior vertices (prepared once), 7 turbulent tongues have 5,152
+  //    interior vertices (15,456 direct divisions per mesh read, max 10,304 fewer before guards).
+  let areaOnlyWrites: number = 0;
+  const countedFire = prepareFlameSurface(
+    { seed: 11, size: SIZES.campfire },
+    { onMeshWrite: () => { ++areaOnlyWrites; } },
+  );
+  for (let i: number = 0; i < 4; ++i) assert.ok(countedFire.read(i * 0.25).area > 0);
+  assert.equal(areaOnlyWrites, 0);
+  assert.equal((stillA.positions.length / 3) - 2, 23 * 32);
+  assert.equal((firstAt07.positions.length / 3) - 7 * 2, 7 * 23 * 32);
+
+  // 6) Binary32 storage, rotated normal transform, midpoint interpolation + renormalization,
+  //    and grazing-incidence glow (1 - |n . v|) remain finite and bounded in closest views.
+  const rotQ = AutoMovieGeometryQuaternion.normalize({ x: 0.2, y: 0.4, z: -0.3, w: 0.9 });
+  const nArr = firstAt07.normals!;
+  const viewDir = { x: 0, y: 0, z: 1 };
+  let maxInterpErr: number = 0;
+  for (let v: number = 1; v < 2 + 23 * 32 - 2; ++v) {
+    const a = AutoMovieGeometryQuaternion.rotateVector(rotQ, {
+      x: Math.fround(nArr[v * 3]!),
+      y: Math.fround(nArr[v * 3 + 1]!),
+      z: Math.fround(nArr[v * 3 + 2]!),
+    });
+    const b = AutoMovieGeometryQuaternion.rotateVector(rotQ, {
+      x: Math.fround(nArr[(v + 1) * 3]!),
+      y: Math.fround(nArr[(v + 1) * 3 + 1]!),
+      z: Math.fround(nArr[(v + 1) * 3 + 2]!),
+    });
+    const mx: number = Math.fround(0.5 * (a.x + b.x));
+    const my: number = Math.fround(0.5 * (a.y + b.y));
+    const mz: number = Math.fround(0.5 * (a.z + b.z));
+    const mLen: number = Math.sqrt(mx * mx + my * my + mz * mz);
+    if (mLen <= 1e-6) continue;
+    const rn = { x: mx / mLen, y: my / mLen, z: mz / mLen };
+    const dotV: number = Math.abs(rn.x * viewDir.x + rn.y * viewDir.y + rn.z * viewDir.z);
+    const glow: number = 1 - Math.min(1, dotV);
+    assert.ok(glow >= 0 && glow <= 1);
+    const err: number = Math.abs(Math.sqrt(rn.x * rn.x + rn.y * rn.y + rn.z * rn.z) - 1);
+    if (err > maxInterpErr) maxInterpErr = err;
+  }
+  assert.ok(maxInterpErr <= 1e-12);
 });

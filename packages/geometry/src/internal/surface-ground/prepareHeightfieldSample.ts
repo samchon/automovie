@@ -11,9 +11,10 @@ import type { IAutoMovieHeightRule } from "@automovie/interface";
 export function prepareHeightfieldSample(
   rule: IAutoMovieHeightRule.IHeightfield,
 ): (column: number, row: number) => number {
+  const { columns, rows, samples } = rule;
   return (column: number, row: number): number =>
-    rule.samples[
-      Math.min(Math.max(row, 0), rule.rows - 1) * rule.columns +
-        Math.min(Math.max(column, 0), rule.columns - 1)
+    samples[
+      Math.min(Math.max(row, 0), rows - 1) * columns +
+        Math.min(Math.max(column, 0), columns - 1)
     ] ?? 0;
 }

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
@@ -41,11 +41,11 @@ export function readRows(
       new Float64Array(1),
       new Float64Array(1),
     ];
-    Cubic.readStagedCurve(curve, second, "left", value, rate);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "left", value, rate);
     return [value[0] * unit, rate[0] * unit];
   }
   const bounds = rows.map(({ axis, least, most }) => {
-    const unit: number = axis > 2 ? Math3.radians(1) : 1;
+    const unit: number = axis > 2 ? AutoMovieGeometryMath.radians(1) : 1;
     return {
       least: read(least, -Infinity, unit),
       most: read(most, Infinity, unit),
@@ -63,7 +63,7 @@ export function readRows(
   // (1 - x cot x) / 4 x², by its series where the difference would be nothing but rounding.
   const bent: number = size < 0.01
     ? 1 / 12 + square / 720
-    : (1 - (half * Math3.cos(half)) / Math3.sin(half)) / square;
+    : (1 - (half * AutoMovieGeometryMath.cos(half)) / AutoMovieGeometryMath.sin(half)) / square;
 
   return rows.map(({ axis }, index): ILooseRowReading => {
     const own: number[] = [0, 0, 0];

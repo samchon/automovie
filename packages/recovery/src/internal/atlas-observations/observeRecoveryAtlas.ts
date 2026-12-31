@@ -134,6 +134,7 @@ export function observeRecoveryAtlas(
             a.faces.some((face: number): boolean => priorityFaces.has(face)),
           ) || a.id - b.id,
     );
+    const creases = observeRecoveryAtlasCreases(observed);
     for (const component of componentOrder) {
       visitedComponents++;
       const name: string = `chart.${interval}.${component.id}`;
@@ -171,9 +172,8 @@ export function observeRecoveryAtlas(
         creaseFaces,
         featureEdges,
       }: IAutoMovieRecoveryAtlasObservationCreases.IResult =
-        observeRecoveryAtlasCreases({
+        creases({
           input,
-          observed,
           component,
           sourceNormals,
           byRaw,

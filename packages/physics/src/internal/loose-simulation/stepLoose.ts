@@ -1,6 +1,9 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { upperSum } from "../clearance/upperSum";
 import { STATE } from "../free-flight/STATE";
+import { writeRootInto } from "../free-flight/writeRootInto";
+import type { IPassing } from "../influence/IPassing";
 import { HELD } from "./HELD";
 import type { ILooseBreaks } from "./ILooseBreaks";
 import type { ILooseCase } from "./ILooseCase";
@@ -9,6 +12,7 @@ import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseMark } from "./ILooseMark";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseNear } from "./ILooseNear";
+import type { ILooseOpenLimit } from "./ILooseOpenLimit";
 import type { ILooseRoll } from "./ILooseRoll";
 import type { ILooseRule } from "./ILooseRule";
 import type { ILooseSearch } from "./ILooseSearch";
@@ -29,13 +33,16 @@ import { keepLaps } from "./keepLaps";
 import { listCouplings } from "./listCouplings";
 import { listLocked } from "./listLocked";
 import { findLapCrossing } from "./findLapCrossing";
+import { findRigidCrossing } from "./findRigidCrossing";
+import { findStepPassing } from "./findStepPassing";
 import { listNearLaps } from "./listNearLaps";
 import { listNearPairs } from "./listNearPairs";
-import { measurePieces } from "./measurePieces";
 import { measureWay } from "./measureWay";
 import { moveRigid } from "./moveRigid";
 import { placeLooseLinks } from "./placeLooseLinks";
+import { prepareNearing } from "./prepareNearing";
 import { pushPoints } from "./pushPoints";
+import { reachesOthers } from "./reachesOthers";
 import { readClamps } from "./readClamps";
 import { readJointStep } from "./readJointStep";
 import { readLate } from "./readLate";
@@ -43,6 +50,7 @@ import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
 import { readPairs } from "./readPairs";
 import { readRigidFrame } from "./readRigidFrame";
+import { readStepBegin } from "./readStepBegin";
 import { readTies } from "./readTies";
 import { readWetting } from "./readWetting";
 import { shareLoad } from "./shareLoad";
@@ -51,6 +59,7 @@ import { turnPieces } from "./turnPieces";
 import { twistCords } from "./twistCords";
 import { writeBends } from "./writeBends";
 import { writeCurls } from "./writeCurls";
+import { writeGuides } from "./writeGuides";
 import { writeHolds } from "./writeHolds";
 import { writeJoints } from "./writeJoints";
 import { writeLaps } from "./writeLaps";
@@ -61,6 +70,33 @@ import { writeRigids } from "./writeRigids";
 import { writeRoots } from "./writeRoots";
 import { writeTouches } from "./writeTouches";
 import { writeWeights } from "./writeWeights";
+
+/** Empty lock set shared when a case declares no locks. */
+const EMPTY_LOCKED: ReadonlySet<number> = new Set();
+
+/** Shared empty arrays/records to avoid per-round allocations when features are absent. */
+const EMPTY_LOADS: readonly ILooseLoad[] = [];
+const EMPTY_NUMBERS: readonly number[] = [];
+const EMPTY_TOUCHES: readonly ILooseTouch[] = [];
+const EMPTY_NEARS: readonly ILooseNear[] = [];
+const EMPTY_HITS: readonly ILooseHit[] = [];
+const EMPTY_SPOTS: readonly ILooseSpot[] = [];
+const EMPTY_ROLLS: readonly ILooseRoll[] = [];
+const EMPTY_F64: Float64Array = new Float64Array(0);
+const EMPTY_SUNK: ReadonlyMap<Parameters<typeof writeLaps>[3][number], number> = new Map();
+const EMPTY_LAPPED: ReturnType<typeof writeLaps> = { touches: [], sunk: EMPTY_SUNK };
+const EMPTY_HELD: ReturnType<typeof writeHolds> = { loads: EMPTY_LOADS, depth: 0, pushed: EMPTY_NUMBERS };
+const EMPTY_WOVEN: ReturnType<typeof keepLaps> = {
+  laps: [],
+  unlapped: [],
+  strikes: false,
+  turns: false,
+  caught: false,
+  depth: 0,
+};
+
+/** Tighter Newton displacement criterion so post-update contact forces match equilibrium. */
+const SETTLED_FORCE: number = SETTLED / 256;
 
 /**
  * Make one step of all cords and rigid bodies: places, attitudes, pulls and touches at its end
@@ -82,6 +118,10 @@ import { writeWeights } from "./writeWeights";
  * and the step tells what the last round still moved. In the second half of them each round whose change grows halves
  * the changes behind it, so that rounds that swing about an answer draw nearer to it.
  *
+ * What may meet is listed by the speeds at the begin. Where a force or a push carries something farther than that list
+ * looks and so into reach of what it left out, the step is made anew with one that looks twice as far as the way it found. What then still goes farther
+ * counts in the way of the step, so it is told and never left out.
+ *
  * Each round costs what the order of elimination and the pairs tell before it is made. One that
  * costs more than what is left is not begun.
  *
@@ -90,6 +130,8 @@ import { writeWeights } from "./writeWeights";
  * @param budget Operations that are left. They are counted down. Below 0 they are used up, and the number is what
  *   the next round lacks.
  * @param rounds Most rounds.
+ * @param trapezoidal Whether it goes at the mean of the rates at both ends.
+ * @param least Metres within which solids are looked for at least. Above 0 the list is not made wider again.
  * @returns The step, or `null` when the operations are used up or its conditions contradict each other.
  * @reference Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, 2nd
  *   edition, III.5: the backward formula of second order for unequal steps.
@@ -98,12 +140,6 @@ import { writeWeights } from "./writeWeights";
  * @reference Grigorieff, Stability of multistep-methods on variable grids, Numer. Math. 42, 1983: the
  *   greatest ratio.
  */
-/** Empty lock set shared when a case declares no locks. */
-const EMPTY_LOCKED: ReadonlySet<number> = new Set();
-
-/** Tighter Newton displacement criterion so post-update contact forces match equilibrium. */
-const SETTLED_FORCE: number = SETTLED / 256;
-
 export function stepLoose(
   one: ILooseCase,
   span: ILooseSpan,
@@ -114,6 +150,35 @@ export function stepLoose(
   budget: { left: number },
   rounds: number = ROUNDS,
   trapezoidal: boolean = false,
+  least: number = 0,
+): ILooseStep | null {
+  one.work?.debit("operations");
+  // History of position, speed and joint angles, a rigid update, impulses and twists.
+  // Each recursive retry has its own live workspace until it returns.
+  const size: number = from.places.length + from.speeds.length + from.turns.length +
+    6 + 6 * one.rigids.length + one.gives.length +
+    (one.rigids.length ? 24 + 2 * STATE * one.rigids.length : 0);
+  const release = one.work?.reserve(size * Float64Array.BYTES_PER_ELEMENT);
+  try {
+    return advance(one, span, from, second, end, opens, budget, rounds, trapezoidal, least, new Float64Array(size));
+  } finally {
+    release?.();
+  }
+}
+
+/** Integrate one attempt using disjoint views of the step workspace. */
+function advance(
+  one: ILooseCase,
+  span: ILooseSpan,
+  from: ILooseState,
+  second: number,
+  end: number,
+  opens: boolean,
+  budget: { left: number },
+  rounds: number,
+  trapezoidal: boolean,
+  least: number,
+  scratch: Float64Array,
 ): ILooseStep | null {
   const { cords, masses, strung, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
@@ -134,6 +199,7 @@ export function stepLoose(
   const ratio: number = !trapezoidal && from.step > 0 && !switched && length <= RATIO * from.step * (1 + SETTLED)
     ? length / from.step
     : 0;
+  const isEven: boolean = !trapezoidal && ratio === 0;
   const whole: number = 1 + 2 * ratio;
   const [near, far]: [number, number] = [
     ((1 + ratio) * (1 + ratio)) / whole,
@@ -143,8 +209,8 @@ export function stepLoose(
     ? 0.5 * length
     : (length * (1 + ratio)) / whole;
   const rateReach: number = trapezoidal ? length : reach;
-  const old: Float64Array = new Float64Array(from.places.length);
-  const drive: Float64Array = new Float64Array(from.speeds.length);
+  const old: Float64Array = scratch.subarray(0, from.places.length);
+  const drive: Float64Array = scratch.subarray(old.length, old.length + from.speeds.length);
   if (trapezoidal) {
     for (let k: number = 0; k < old.length; ++k) {
       old[k] = from.places[k]! + reach * from.speeds[k]!;
@@ -155,11 +221,13 @@ export function stepLoose(
     drive.set(from.speeds);
   } else {
     for (let k: number = 0; k < old.length; ++k) {
-      old[k] = near * from.places[k]! + far * from.before[k]!;
+      // The two BDF weights sum to one. Apply the second to the
+      // displacement so even a large stationary coordinate stays exact.
+      old[k] = from.places[k] + far * (from.before[k] - from.places[k]);
       drive[k] = near * from.speeds[k]! + far * from.past[k]!;
     }
   }
-  const swung: Float64Array = new Float64Array(from.turns.length);
+  const swung: Float64Array = scratch.subarray(old.length + drive.length, old.length + drive.length + from.turns.length);
   if (far === 0) swung.set(from.turns);
   else {
     for (let k: number = 0; k < swung.length; ++k)
@@ -171,13 +239,24 @@ export function stepLoose(
   const base: Float64Array = span.base(end);
   const late = readLate(one, from, near, far, reach);
   // A force that jumps at the end belongs to the next step.
-  const stop: number = Math3.adjacentFloat64(end, false);
+  const stop: number = AutoMovieGeometryMath.adjacentFloat64(end, false);
 
-  const begun: readonly Float64Array[] = writeRoots(
-    rigids,
-    from.rigids,
-    second,
-  );
+  // Beginning and current roots coexist during a round. Both conversions
+  // can share the body shape and rotation matrix across its rounds.
+  const offset: number = old.length + drive.length + swung.length;
+  const rootStart = offset + 6 + 6 * rigids.length + gives.length;
+  const shape = scratch.subarray(rootStart, rootStart + 15);
+  const rotation = scratch.subarray(rootStart + 15, rootStart + 24);
+  function rootRows(first: number): Float64Array[] {
+    return rigids.map((_, i) => scratch.subarray(first + STATE * i, first + STATE * (i + 1)));
+  }
+  function fillRoots(source: Float64Array, time: number, rows: readonly Float64Array[]): void {
+    for (let i = 0; i < rigids.length; ++i)
+      writeRootInto(rigids[i].shape, time, source.subarray(i * STATE, (i + 1) * STATE), 1, shape, rotation, rows[i]);
+  }
+  const begun = rootRows(rootStart + 24);
+  const roots = rootRows(rootStart + 24 + STATE * rigids.length);
+  fillRoots(from.rigids, second, begun);
   const frames: [Float64Array, Float64Array][] = solids.map((
     { rigid, shift },
     solid,
@@ -187,6 +266,26 @@ export function stepLoose(
     const begin: Float64Array = readRigidFrame(one, from.rigids, rigid, second, shift, "right", begun[rigid]);
     return [begin, begin];
   });
+  const guideFrames: [Float64Array, Float64Array][] =
+    one.guides.length > 0
+      ? one.guides.map(({ mover, rigid, shift }) => {
+          if (rigid < 0)
+            return [
+              readMover(movers[mover]!, null, second, "right"),
+              readMover(movers[mover]!, null, end, "left"),
+            ];
+          const begin: Float64Array = readRigidFrame(
+            one,
+            from.rigids,
+            rigid,
+            second,
+            shift,
+            "right",
+            begun[rigid],
+          );
+          return [begin, begin];
+        })
+      : [];
   /** What was found of the solids that lie on each other, kept over the steps of the span. */
   const searched: Map<ILooseMeet, ILooseSearch> = span.searched ?? new Map();
   const listed = listNearPairs(
@@ -196,7 +295,7 @@ export function stepLoose(
     frames.map(([begin]) => begin),
     second,
     length,
-    { pointStart: 0, pointEnd: strung, includeRigids: true, roots: begun },
+    { pointStart: 0, pointEnd: strung, includeRigids: true, roots: begun, least },
   );
   const pairs = listed.pairs.map(({ pair }) => pair);
   const meets: readonly ILooseMeet[] = listed.meets.map(({ meet }) => meet);
@@ -216,8 +315,9 @@ export function stepLoose(
   const speeds: Float64Array = new Float64Array(places.length);
   readTies(one, end, "left", places, speeds);
   const states: Float64Array = from.rigids.slice();
-  const moveScratch: Float64Array = new Float64Array(6);
+  const moveScratch: Float64Array = scratch.subarray(offset, offset + 6);
   for (let number: number = 0; number < rigids.length; ++number) {
+    if (system.rigids[number] < 0) continue;
     const baseAt: number = STATE * number + 7;
     for (let k: number = 0; k < 6; ++k) {
       const speed: number = states[baseAt + k]!;
@@ -229,7 +329,7 @@ export function stepLoose(
     moveRigid(states, number, moveScratch);
   }
   const pulls: Float64Array = from.pulls.slice();
-  const kicks: Float64Array = new Float64Array(6 * rigids.length);
+  const kicks: Float64Array = scratch.subarray(offset + 6, offset + 6 + 6 * rigids.length);
   const begins: boolean = second === span.start;
   /** Newton seconds that the points get by themselves. */
   const shoves: Float64Array | null = begins
@@ -238,13 +338,20 @@ export function stepLoose(
   const kicked: boolean = shoves !== null || (begins && span.pushes.length > 0);
   if (kicked)
     for (const { rigid, push } of span.pushes) {
-      const own: Float64Array = new Float64Array(6);
+      const own = moveScratch.fill(0);
       push.read(begun[rigid]!, own);
       for (const [k, value] of own.entries()) kicks[6 * rigid + k] += value;
     }
   const held: Map<number, readonly [number, number, number]> = new Map();
   const stuck: Map<string, readonly ILooseSpot[]> = new Map();
   let touches: readonly ILooseTouch[] = [];
+  let guided: ReturnType<typeof writeGuides> = {
+    depth: 0,
+    strikes: false,
+    turns: false,
+    loads: [],
+    marks: new Map(),
+  };
   const glued: Parameters<typeof writeLaps>[9] = new Map();
   let lapped: ReturnType<typeof writeLaps> = { touches: [], sunk: new Map() };
   let hits: readonly ILooseHit[] = [];
@@ -258,28 +365,50 @@ export function stepLoose(
   let grips: Float64Array = from.grips;
   let { sides } = from;
   /** Six numbers for each joint. */
-  let borne: Float64Array = new Float64Array(0);
+  let borne: Float64Array = EMPTY_F64;
   /** Radians by which each piece has turned about itself in this step. */
-  const twisted: Float64Array = new Float64Array(gives.length);
+  const twisted: Float64Array = scratch.subarray(offset + 6 + kicks.length, rootStart);
   let attitudes: Float64Array = from.attitudes;
   let clamped: ReturnType<typeof readClamps> | undefined;
   let depth: number = 0;
   let change: number = Infinity;
   let round: number = 0;
   let share: number = 1;
-  /** Roots of the rigid bodies at their present places, just before the end. */
-  let roots: readonly Float64Array[] = begun;
+  const hasRigids: boolean = rigids.length > 0;
+  const hasCurls: boolean = one.curls.length > 0;
+  const hasJointWork: boolean =
+    one.joints.length > 0 ||
+    one.drives.length > 0 ||
+    one.poses.length > 0 ||
+    one.relations.length > 0;
   function follow(): void {
-    writeRigidSpeeds(states, from, near, far, reach, length, trapezoidal);
-    roots = writeRoots(rigids, states, stop);
-    for (let solid: number = 0; solid < solids.length; ++solid) {
-      const { rigid, shift } = solids[solid]!;
-      if (rigid >= 0)
-        frames[solid]![1] =
-          readRigidFrame(one, states, rigid, stop, shift, "right", roots[rigid]);
+    if (hasRigids) {
+      writeRigidSpeeds(states, from, near, far, reach, length, trapezoidal);
+      fillRoots(states, stop, roots);
+      for (let solid: number = 0; solid < solids.length; ++solid) {
+        const { rigid, shift } = solids[solid]!;
+        if (rigid >= 0)
+          frames[solid]![1] =
+            readRigidFrame(one, states, rigid, end, shift, "left", roots[rigid]);
+      }
+      for (let g: number = 0; g < one.guides.length; ++g) {
+        const { rigid, shift } = one.guides[g]!;
+        if (rigid >= 0)
+          guideFrames[g]![1] = readRigidFrame(
+            one,
+            states,
+            rigid,
+            end,
+            shift,
+            "left",
+            roots[rigid],
+          );
+      }
     }
-    clamped = readClamps(one, states, end, "left", clamped);
-    attitudes = turnPieces(one, base, from.attitudes, places, twisted, clamped);
+    if (hasCurls) {
+      clamped = readClamps(one, states, end, "left", clamped);
+      attitudes = turnPieces(one, base, from.attitudes, places, twisted, clamped);
+    }
   }
   follow();
   /**
@@ -288,14 +417,27 @@ export function stepLoose(
    * change no answer that is given within it.
    */
   let cost: number = 100 * (span.pairs.length + span.meets.length);
+  const guideWork: number =
+    one.guides.length > 0
+      ? 200 * one.guides.reduce((sum, { cord }) => sum + cords[cord]!.count, 0)
+      : 0;
   const each: number = elimination.work +
     100 * strung +
-    2000 * rigids.length +
+    2000 * (system.activeRigids ?? rigids.length) +
     400 * (pairs.length +
     laps.length) +
+    guideWork +
     4000 * meets.length +
     2000 * one.relations.length;
-  const changeLimit: number = SETTLED_FORCE * distance;
+  // Tighten Newton displacement stopping for rigid bodies so post-update
+  // contact forces match equilibrium; pure cord systems use SETTLED.
+  const settledShare: number = hasRigids ? SETTLED_FORCE : SETTLED;
+  const changeLimit: number = settledShare * distance;
+  const balance: boolean = rigids.length > 0 && !one.matters.length && !one.joints.length && !holds.length &&
+    !one.props.strands?.length && !one.props.laws.length && solids.length > 0;
+  let unbalanced: boolean = false;
+  let predicted: boolean = false;
+  const trials = balance && meets.length ? new Map<ILooseMeet, Set<number>>() : undefined;
   const turnScale: number = distance / angle;
   /** The greatest pull behind a round, and the greatest change that the round gave one. */
   let [strongest, drawn]: [number, number] = [0, 0];
@@ -306,9 +448,9 @@ export function stepLoose(
   }
   // The loads are read from the pulls before a round, so the first one ends the step only where it leaves them too.
   while (
-    (change > changeLimit ||
+    (change > changeLimit || unbalanced || predicted ||
     (round === 1 &&
-    drawn > SETTLED_FORCE * strongest)) &&
+    drawn > settledShare * strongest)) &&
     round < rounds
   ) {
     [strongest, drawn] = [0, 0];
@@ -319,7 +461,9 @@ export function stepLoose(
     }
     budget.left -= cost;
     cost = 0;
+    one.work?.debit("operations");
     ++round;
+    one.work?.debit("traversed", system.values.byteLength + system.right.byteLength + system.forces.byteLength);
     system.values.fill(0);
     system.right.fill(0);
     system.forces.fill(0);
@@ -337,65 +481,79 @@ export function stepLoose(
       rateReach,
     );
     writePulls(one, system, places, lengths, pulls, late, from.give);
-    writeBends(one, system, places);
-    const turned: readonly ILooseLoad[] = writeCurls(
-      one,
-      system,
-      places,
-      attitudes,
-      late,
-    );
-    const shifted: readonly ILooseLoad[] = twistCords(
-      one,
-      system,
-      places,
-      states,
-      end,
-      shoves && { second, length: rateReach },
-    );
-    writeRigids(
-      one,
-      system,
-      span.outside,
-      states,
-      from,
-      near,
-      far,
-      reach,
-      kicks,
-      stop,
-      roots,
-      rateReach,
-    );
-    const kept = writeHolds(
-      one,
-      system,
-      places,
-      states,
-      from,
-      pulls,
-      second,
-      end,
-    );
+    if (one.bends.length > 0) writeBends(one, system, places);
+    const turned: readonly ILooseLoad[] = hasCurls
+      ? writeCurls(
+          one,
+          system,
+          places,
+          attitudes,
+          late,
+        )
+      : EMPTY_LOADS;
+    const shifted: readonly ILooseLoad[] = one.pushes.length > 0
+      ? twistCords(
+          one,
+          system,
+          places,
+          states,
+          end,
+          shoves && { second, length: rateReach, places: from.places, rigids: from.rigids },
+        )
+      : EMPTY_LOADS;
+    if (hasRigids)
+      writeRigids(
+        one,
+        system,
+        span.outside,
+        states,
+        from,
+        near,
+        far,
+        reach,
+        kicks,
+        stop,
+        roots,
+        rateReach,
+      );
+    const kept = holds.length > 0
+      ? writeHolds(
+          one,
+          system,
+          places,
+          states,
+          from,
+          pulls,
+          second,
+          end,
+        )
+      : EMPTY_HELD;
     pushedRows = kept.pushed;
-    const joined = writeJoints(
-      one,
-      system,
-      states,
-      from,
-      turns,
-      swung,
-      rateReach,
-      stop,
-      pulls,
-      locked,
-      sides,
-      round > 1,
-      known,
-    );
-    ({ turns, grips, sides, loads: borne } = joined);
-    holding = [...kept.loads, ...turned, ...shifted];
-    depth = Math.max(kept.depth, joined.depth);
+    let joinedDepth: number = 0;
+    if (hasJointWork) {
+      const joined = writeJoints(
+        one,
+        system,
+        states,
+        from,
+        turns,
+        swung,
+        rateReach,
+        stop,
+        pulls,
+        locked,
+        sides,
+        round > 1,
+        known,
+      );
+      ({ turns, grips, sides, loads: borne } = joined);
+      joinedDepth = joined.depth;
+    }
+    holding =
+      kept.loads.length === 0 && turned.length === 0 && shifted.length === 0
+        ? EMPTY_LOADS
+        : [...kept.loads, ...turned, ...shifted];
+    depth = Math.max(kept.depth, joinedDepth);
     const roundPoses: Float64Array | undefined =
       pairs.length + meets.length > 0 && one.links
         ? placeLooseLinks(
@@ -406,13 +564,37 @@ export function stepLoose(
             writeRoots(rigids, states, end, roots),
           )
         : undefined;
-    touches =
-      writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end, undefined, roundPoses), length, old, reach, held, left, stop);
-    lapped =
-      writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued);
-    nears =
-      roundPoses ? followMeets(one, searched, meets, roundPoses, from.spots) : [];
-    ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
+    touches = pairs.length > 0
+      ? writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end, undefined, roundPoses), length, old, reach, held, left, stop)
+      : EMPTY_TOUCHES;
+    if (one.guides.length > 0)
+      guided = writeGuides(
+        one,
+        system,
+        places,
+        states,
+        from,
+        guideFrames,
+        length,
+        old,
+        reach,
+      );
+    lapped = laps.length > 0
+      ? writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued)
+      : EMPTY_LAPPED;
+    if (meets.length > 0) {
+      nears = roundPoses ? followMeets(one, searched, meets, roundPoses, from.spots) : EMPTY_NEARS;
+      ({ hits, lying, rolls, predicted } = writeMeets(
+        one, system, nears, states, from, frames, length, stop, reach, opens, stuck,
+        round < rounds ? trials : undefined,
+      ));
+    } else {
+      nears = EMPTY_NEARS;
+      hits = EMPTY_HITS;
+      lying = EMPTY_SPOTS;
+      rolls = EMPTY_ROLLS;
+      predicted = false;
+    }
     const starts: readonly number[] = elimination.starts;
     const sizes: readonly number[] = elimination.sizes;
     for (let point: number = 0; point < points.length; ++point) {
@@ -424,6 +606,7 @@ export function stepLoose(
       system.right[dst + 1]! += system.forces[src + 1]!;
       system.right[dst + 2]! += system.forces[src + 2]!;
     }
+    one.work?.debit("operations", elimination.work);
     if (
       !eliminateBlocks(elimination, system.values, system.right, system.scratch)
     )
@@ -440,17 +623,18 @@ export function stepLoose(
       const dst: number = 3 * point;
       for (let axis: number = 0; axis < 3; ++axis) {
         const more: number = system.right[src + axis]!;
-        if (Math3.overflowsBinary64(more)) return null;
+        if (AutoMovieGeometryMath.overflowsBinary64(more)) return null;
         places[dst + axis]! += more;
         const absMore: number = Math.abs(more);
         if (absMore > next) next = absMore;
       }
     }
     for (let number: number = 0; number < system.rigids.length; ++number) {
+      if (system.rigids[number] < 0) continue;
       const src: number = starts[system.rigids[number]!]!;
       for (let k: number = 0; k < 6; ++k) {
         const more: number = system.right[src + k]!;
-        if (Math3.overflowsBinary64(more)) return null;
+        if (AutoMovieGeometryMath.overflowsBinary64(more)) return null;
         moveScratch[k] = more;
         const scaled: number = Math.abs(more) * (k < 3 ? 1 : turnScale);
         if (scaled > next) next = scaled;
@@ -461,7 +645,7 @@ export function stepLoose(
       const node: number = system.twists[piece]!;
       if (node < 0) continue;
       const more: number = system.right[starts[node]!]!;
-      if (Math3.overflowsBinary64(more)) return null;
+      if (AutoMovieGeometryMath.overflowsBinary64(more)) return null;
       twisted[piece]! += more;
       const scaled: number = Math.abs(more) * turnScale;
       if (scaled > next) next = scaled;
@@ -470,7 +654,7 @@ export function stepLoose(
       const node: number = system.pulls[piece]!;
       if (node < 0) continue;
       const more: number = system.right[starts[node]!]!;
-      if (Math3.overflowsBinary64(more)) return null;
+      if (AutoMovieGeometryMath.overflowsBinary64(more)) return null;
       pull(piece, more);
     }
     const holdCount: number = system.holds.length;
@@ -482,7 +666,7 @@ export function stepLoose(
       const sz: number = sizes[node]!;
       for (let row: number = 0; row < sz; ++row) {
         const more: number = system.right[src + row]!;
-        if (Math3.overflowsBinary64(more)) return null;
+        if (AutoMovieGeometryMath.overflowsBinary64(more)) return null;
         pull(dst + row, more);
       }
     }
@@ -494,7 +678,7 @@ export function stepLoose(
       const sz: number = sizes[node]!;
       for (let row: number = 0; row < sz; ++row) {
         const more: number = system.right[src + row]!;
-        if (Math3.overflowsBinary64(more)) return null;
+        if (AutoMovieGeometryMath.overflowsBinary64(more)) return null;
         pull(dst + row, more);
       }
     }
@@ -507,7 +691,7 @@ export function stepLoose(
       ++relation
     ) {
       const more: number = system.right[starts[system.relations[relation]!]!]!;
-      if (Math3.overflowsBinary64(more)) return null;
+      if (AutoMovieGeometryMath.overflowsBinary64(more)) return null;
       pull(relBase + relation, more);
     }
     // Converting a turn to a distance can overflow.
@@ -515,9 +699,52 @@ export function stepLoose(
     if (next > change && 2 * round > rounds) share /= 2;
     change = next;
     follow();
+    unbalanced = balance && !predicted && round < rounds && change <= changeLimit && hits.length > 0 && missesReaction();
   }
 
-  const woven = keepLaps(one, laps, lapped, from, places);
+  // Hits precede the last correction. Even a small correction on a stiff
+  // support can leave an appreciable impulse error. Compare the accepted
+  // speed with the one those hits give. Use the same relative stopping
+  // tolerance as for the other loads, independent of request duration.
+  // tellImpulseDrift still checks the actual history and all event impulses.
+  function missesReaction(): boolean {
+    const { right, elimination: { starts } } = system;
+    const { gravity } = one.props;
+    // Elimination has consumed the right hand side for this round.
+    one.work?.debit("operations", hits.length);
+    right.fill(0);
+    for (const { meet: { a, b, rule }, force } of hits) {
+      for (let side = 0; side < 2; ++side) {
+        if (rule.still === side) continue;
+        const body: number = solids[side === 0 ? a : b]!.rigid;
+        if (body < 0 || system.rigids[body] < 0) continue;
+        const at: number = starts[system.rigids[body]!]!;
+        for (let k = 0; k < 3; ++k) right[at + k] += side === 0 ? force[k] : -force[k];
+      }
+    }
+    for (const [body, { mass, shape }] of rigids.entries()) {
+      if (system.rigids[body] < 0 || !shape.firm || mass <= 0) continue;
+      one.work?.debit("operations");
+      const at: number = starts[system.rigids[body]!]!;
+      const residual = (axis: number, weight: number): number => {
+        const k: number = STATE * body + 7 + axis;
+        const first: number = from.rigids[k]!;
+        const drive: number = far === 0 ? first : first + far * (from.rigidsBefore[k]! - first);
+        return weight + right[at + axis]! / mass - (states[k]! - drive) / rateReach;
+      };
+      const error = AutoMovieGeometryMath.hypot(residual(0, gravity.x), residual(1, gravity.y), residual(2, gravity.z));
+      const scale: number = Math.max(
+        AutoMovieGeometryMath.hypot(gravity.x, gravity.y, gravity.z),
+        AutoMovieGeometryMath.hypot(right[at]!, right[at + 1]!, right[at + 2]!) / mass,
+      );
+      if (error > SETTLED_FORCE * scale) return true;
+    }
+    return false;
+  }
+
+  const woven = laps.length > 0 || lapped.touches.length > 0 || lapped.sunk.size > 0
+    ? keepLaps(one, laps, lapped, from, places)
+    : EMPTY_WOVEN;
   // A firm strand or unilateral hold bound catching its load is an inelastic impact too.
   const jumps: boolean =
     holds.some(
@@ -533,9 +760,10 @@ export function stepLoose(
       return pull !== 0 && prior === 0;
     }) ||
     woven.strikes ||
+    guided.strikes ||
     touches.some(({ strikes }) => strikes);
   if (jumps && ratio > 0)
-    return stepLoose(one, span, { ...from, step: 0 }, second, end, opens, budget, rounds);
+    return stepLoose(one, span, { ...from, step: 0 }, second, end, opens, budget, rounds, false, least);
 
   const led: readonly boolean[] = points.map((node) => node < 0);
   for (const [point, free] of led.entries())
@@ -548,6 +776,21 @@ export function stepLoose(
     for (const strand of strands)
       dampPoints(damping ?? 0, strand, masses, led, places, speeds, length);
 
+  // A pair that was left out was farther than `near` at the begin. The way of both sides has to stay below that.
+  const hasLeft: boolean = pairs.length < span.pairs.length || meets.length < span.meets.length;
+  const surfaces = listed.meets.some(({ meet }) => meet.rule.kind !== "passes")
+    ? new Float64Array(one.rigids.length + one.movers.length) : undefined;
+  const nearing: number = hasLeft || surfaces
+    ? prepareNearing(one, from, second, end, { first: 0, last: strung, rigids: true }, surfaces)({ places, speeds, rigids: states })
+    : 0;
+  /** How many times as far as it was looked something went that may have met what was left out. */
+  let unseen: number = 0;
+  if (hasLeft && reachesOthers(one, span, from, frames.map(([begin]) => begin), second, length, listed, nearing)) {
+    if (least === 0)
+      return stepLoose(one, span, from, second, end, opens, budget, rounds, trapezoidal, upperSum(2 * nearing, distance));
+    unseen = nearing / listed.near;
+  }
+
   /** Metres by which a pair overlaps beyond what its materials tell. Of a layer only the firm part behind it is given. */
   function sinks({ kind, give, layers }: ILooseRule, own: number): number {
     return kind !== "passes" && (layers.length > 0 || give === null) ? own : 0;
@@ -555,13 +798,17 @@ export function stepLoose(
   const marks: Map<number, ILooseMark> = new Map();
   for (const [slot, own] of left)
     if (own > 0) marks.set(slot, { mark: 0, anchor: [0, 0, 0], sunk: own });
-  const waiting = pairs.filter(({ slot }) => from.marks.get(slot)?.mark === 2);
-  for (
-    const [index, { distance: gap }] of
-    readPairs(one, waiting, places, states, end).entries()
-  )
-    if (gap <= 0)
-      marks.set(waiting[index]!.slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
+  const waiting = pairs.length > 0 && from.marks.size > 0
+    ? pairs.filter(({ slot }) => from.marks.get(slot)?.mark === 2)
+    : [];
+  if (waiting.length > 0) {
+    for (
+      const [index, { distance: gap }] of
+      readPairs(one, waiting, places, states, end).entries()
+    )
+      if (gap <= 0)
+        marks.set(waiting[index]!.slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
+  }
   for (const { pair, depth: own, anchor, slides } of touches) {
     marks.set(pair.slot, {
       mark: pair.rule.kind === "sticks" ? 3 : slides ? 5 : 1,
@@ -573,7 +820,7 @@ export function stepLoose(
   for (const { meet: { rule }, depth: own } of hits)
     depth =
     Math.max(depth, sinks(rule, own));
-  depth = Math.max(depth, woven.depth);
+  depth = Math.max(depth, woven.depth, guided.depth);
 
   /** Share of a load in this step that acts at least, since a push of one second lasts no longer than what counts as nothing. */
   const lasting: number = kicked ? length / one.time : 1;
@@ -616,8 +863,12 @@ export function stepLoose(
     return Math.sqrt(squared(values[at]!) + squared(values[at + 1]!) + squared(values[at + 2]!));
   }
   const snapped: { readonly statement: number; readonly rigid: number }[] = [];
-  for (const [rigid, outside] of span.outside.entries())
-    for (const { type, statement, over } of outside?.limits ?? []) {
+  /** Limits of which nothing tells whether they were passed before the end. */
+  const unread: ILooseOpenLimit[] = [];
+  for (const [rigid, outside] of span.outside.entries()) {
+    let before: Float64Array | null = null;
+    for (const limit of outside?.limits ?? []) {
+      const { type, statement, over, bound } = limit;
       if (
         type !== "parts" ||
         from.gone.includes(statement) ||
@@ -626,12 +877,29 @@ export function stepLoose(
       ) => one.statement === statement)
       )
         continue;
-      if (
-        over(stop, roots[rigid]!) >
-        0
-      )
+      const last: number = over(stop, roots[rigid]!);
+      if (last > 0) {
         snapped.push({ statement, rigid });
+        continue;
+      }
+      if (!bound) {
+        // Nothing tells what it does before the end, unless it does not act.
+        if (last > -Infinity) unread.push({ type, statement, second });
+        continue;
+      }
+      before ??= readStepBegin(from.rigids, states, rigid, isEven);
+      const { second: found, open }: IPassing = findStepPassing(
+        rigids[rigid]!.shape,
+        limit,
+        before,
+        states.subarray(STATE * rigid, STATE * (rigid + 1)),
+        second,
+        end,
+      );
+      if (found !== null) snapped.push({ statement, rigid });
+      if (open !== null) unread.push({ type, statement, second: open });
     }
+  }
   const sums: Map<number, [number, number, number]> = new Map();
   function gather(key: number, force: readonly [number, number, number]): void {
     const sum: [number, number, number] = sums.get(key) ?? [0, 0, 0];
@@ -690,6 +958,7 @@ export function stepLoose(
   ]);
   /** Whether the friction of a touch jumps behind this step. The force there is another one, and the parts that touch are the same. */
   const turned: boolean = woven.turns ||
+    guided.turns ||
     [touches, hits, rolls].some((
     all: readonly { readonly turns: boolean }[],
   ) => all.some((
@@ -713,6 +982,7 @@ export function stepLoose(
 
   const loads: readonly ILooseLoad[] = [
     ...holding, ...touches.map(({ load }) => load),
+    ...guided.loads,
     ...hits.flatMap(({ meet, force, place: point }) => shareLoad(one, meet, { force, point })),
     ...rolls.flatMap(({ meet, moment, place: point }) => shareLoad(one, meet, { force: [0, 0, 0], moment, point })),
     ...one.ties.filter(({ point }) => point < strung).map((
@@ -723,21 +993,39 @@ export function stepLoose(
       point: [places[3 * point], places[3 * point + 1], places[3 * point + 2]],
     })),
   ];
-  const yielded: Float64Array = lengths.slice();
-  const long: Float64Array = measurePieces(pieces, places);
-  for (const { start, pieces: own, cord } of cords) {
-    if (cord.yields === undefined) continue;
-    for (let piece: number = start; piece < start + own; ++piece)
-      yielded[piece] *=
-        Math.max(1, long[piece] / lengths[piece] / (1 + cord.yields));
+  const hasYielding: boolean = cords.some(({ cord }) => cord.yields !== undefined);
+  let yielded: Float64Array = lengths;
+  if (hasYielding) {
+    yielded = lengths.slice();
+    for (const { start, pieces: own, cord } of cords) {
+      if (cord.yields === undefined) continue;
+      const factor: number = 1 + cord.yields;
+      for (let piece: number = start; piece < start + own; ++piece) {
+        const a: number = 3 * pieces[2 * piece]!;
+        const b: number = 3 * pieces[2 * piece + 1]!;
+        const dx: number = places[b]! - places[a]!;
+        const dy: number = places[b + 1]! - places[a + 1]!;
+        const dz: number = places[b + 2]! - places[a + 2]!;
+        const pieceLen: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        yielded[piece] *= Math.max(1, pieceLen / lengths[piece]! / factor);
+      }
+    }
   }
   const gone: Uint8Array = from.parted.slice();
   for (const hold of parted) gone[hold] = 1;
+  const rigidCrossing = surfaces
+    ? findRigidCrossing(one, listed.meets, hits, from.rigids, states, second, end, surfaces, budget)
+    : null;
   const lapCrossing: { readonly share: number; readonly near: number } | null =
-    findLapCrossing(one, span.weave, laps, from.places, places);
+    findLapCrossing(one, span.weave, laps, from.places, places, {
+      initial: from.speeds, final: speeds, start: second, end,
+    });
   return {
     second: end,
     length,
+    ...(isEven ? { isEven } : {}),
+    ...(balance
+      ? { balance: { far, reach, rate: rateReach } } : {}),
     touches,
     laps: lapped.touches,
     unlapped: woven.unlapped,
@@ -752,13 +1040,19 @@ export function stepLoose(
     dropped,
     loaded,
     snapped,
+    ...(unread.length > 0 ? { opens: unread } : {}),
     loosened,
     freed,
     near: listed.near,
+    ...(span.meshes && listed.pairs.length ? { pairGaps: listed.pairs } : {}),
+    ...(span.meshes && surfaces ? { meetGaps: listed.meets } : {}),
+    ...(rigidCrossing ? { rigidCrossing } : {}),
     lapCrossing,
     way: Math.max(
-      measureWay(one, listed, from, { places, rigids: states }, frames),
+      rigidCrossing?.way ?? 0,
+      measureWay(one, listed, from, { places, speeds, rigids: states }, frames, second, end, hasLeft || surfaces ? nearing : undefined, touches),
       lapCrossing !== null ? 2 : 0,
+      unseen,
     ),
     state: {
       ...from,
@@ -769,6 +1063,7 @@ export function stepLoose(
       attitudesBefore: from.attitudes,
       pulls,
       marks,
+      guideMarks: guided.marks,
       laps: woven.laps,
       jumped,
       step: caught ? 0 : length,

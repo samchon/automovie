@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import type { AutoMovieArchetypeWeaponRack } from "../models/weapons/AutoMovieArchetypeWeaponRack";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { countLimit } from "../authored-measures/countLimit";
 import { figureOptions } from "../authored-measures/figureOptions";
+import { larger } from "../authored-measures/larger";
+import { scaled } from "../authored-measures/scaled";
 import { limitWithin } from "../authored-measures/limitWithin";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { WEAPON_RACK_BUILD } from "./WEAPON_RACK_BUILD";
@@ -55,12 +58,13 @@ export function createWeaponRackArchetype(
     limits: {
       post: POST_SECTION,
       mass: POSITIVE_MASS,
-      slots: countLimit(1, "Each weapon has its slot."),
+      slots: countLimit(1, "Each weapon has its slot.", MOST_COPIES),
     },
     constraints: [
       {
+        requires: [{ name: "slots", value: slots, least: 1, reason: "Each weapon has its slot." }],
         terms: { width: 1, post: -2 },
-        minimum: slots * Math.max(seat.width, notch.width),
+        minimum: scaled<never>(slots, larger<never>(seat.width, notch.width)),
         reason: "The slots stand side by side between the posts.",
       },
     ],

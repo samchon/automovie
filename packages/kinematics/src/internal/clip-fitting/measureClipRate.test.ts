@@ -37,6 +37,44 @@ describe("Three-point parabolic clip rate estimation (measureClipRate)", (): voi
     assert.ok(Math.abs(atEnd[1]! - 2) < 1e-12);
   });
 
+  test.each([[16, 1e-170], [32, 1e-170], [16, 1e170], [32, 1e170]] as const)(
+    "keeps finite rates on %i stencils whose duration %s has no representable square",
+    (count, h) => {
+      const rows = [-1, 0, 2].map((u) => Float64Array.of(1, u, u * u, 2 * u * u - u));
+      let reads = 0;
+      for (let i = 0; i < count; ++i) {
+        const from = i % 3;
+        const times = [-1, 0, 2];
+        const rate = measureClipRate((at) => { ++reads; return rows[at]!; }, 4,
+          times.flatMap((time, index) => index === from ? [] : [{
+            index, from, seconds: (time - times[from]!) * h,
+          }]));
+        const u = times[from]!;
+        const expected = [0, 1, 2 * u, 4 * u - 1];
+        assert.equal(rate[0], 0);
+        rate.forEach((value, axis) => assert.ok(Math.abs(value * h - expected[axis]!) < 1e-12,
+          JSON.stringify({ h, from, axis, value })));
+      }
+      assert.equal(reads, 3 * count);
+    },
+  );
+
+  test("rates stay on the resolved side when two samples have indistinguishable offsets", () => {
+    const samples = [0, 1, 1].map((x) => Float64Array.of(x));
+    for (const direction of [1, -1]) {
+      const rate = measureClipRate((i) => samples[i]!, 1, [
+        { index: 0, from: 1, seconds: -direction * 1e-110 },
+        { index: 2, from: 1, seconds: direction },
+      ]);
+      assert.equal(rate[0], 0);
+      const end = measureClipRate((i) => samples[i]!, 1, [
+        { index: 1, from: 2, seconds: -direction },
+        { index: 0, from: 2, seconds: -direction },
+      ]);
+      assert.equal(end[0], 0);
+    }
+  });
+
   test("preserves non-zero parabolic slope at stance extrema so foot cancellation stays exact", (): void => {
     // At t = 0 for f(t) = (t - 0.5)^2, f(0)=0.25, f(0.5)=0, f(1)=0.25 => exact f'(0) = -1, f'(0.5) = 0, f'(1) = 1.
     const samples: readonly Float64Array[] = [

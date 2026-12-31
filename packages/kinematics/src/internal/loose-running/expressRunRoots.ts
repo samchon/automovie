@@ -3,10 +3,12 @@ import type {
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
 
+import { boundFrameCurves } from "../curve-writing/boundFrameCurves";
 import { readFrameCurves } from "../curve-writing/readFrameCurves";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
 import { holderLink } from "../frame-owners/holderLink";
+import { openFit } from "../least-work/openFit";
 import type { ITimed } from "../leg-solving/ITimed";
 import { cutPieces } from "../piece-joining/cutPieces";
 import { layRuns } from "../piece-joining/layRuns";
@@ -61,9 +63,18 @@ export function expressRunRoots(
         timed, body, interval: part, holder: linkFrame(bearer.body, bearer.link),
         within: WORLD_FRAME, done: world,
         own: (second, side) => readFrameCurves(place, attitude, second, side),
+        stated: (one) => boundFrameCurves(place, attitude, one),
         bends: [...place.times, ...(attitude?.times ?? [])],
       });
       for (const finding of findingsOf(result)) timed.passes.tell(finding);
+      if (result.success && result.value.open) {
+        const { bodies, staging } = timed.staging;
+        const { start, end } = result.value.open;
+        timed.passes.tell({
+          ...openFit(`the root of ${bodies[body]!.id}`, staging.tolerance.distance, start, end, "AutoMovieKinematicsStepPlaying.play"),
+          segments: ["bodies", body],
+        });
+      }
       const cut = cutPieces(piece, part);
       out.push(result.success
         ? { ...cut, holder: span.holder, place: result.value.place, attitude: result.value.attitude }

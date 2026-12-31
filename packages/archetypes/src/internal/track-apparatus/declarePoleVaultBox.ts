@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import type { AutoMovieArchetypeHighJump } from "../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
@@ -48,7 +48,7 @@ export function declarePoleVaultBox(color: string): Required<
   ): Anchor => ({
     ...start,
     offset: {
-      x: { operator: "+", left: scaled(side / 2, width), right: x },
+      x: { operator: "+", left: scaled(scaled<Dimension>(side, 0.5), width), right: x },
       y,
       z: { operator: "+", left: along, right: z },
     },

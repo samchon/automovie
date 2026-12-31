@@ -1,7 +1,7 @@
 import type {
   IAutoMovieQuadraticRow,
   IAutoMovieResolvedContact,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ILevelPoint } from "./ILevelPoint";
@@ -24,8 +24,8 @@ import { readContactShare } from "./readContactShare";
  */
 export function shareMassLoad(
   contacts: readonly IAutoMovieResolvedContact[],
-  force: Vector,
-  line: Vector,
+  force: IAutoMovieVector3,
+  line: IAutoMovieVector3,
   scale: number,
 ): readonly number[][] | undefined {
   const parts: { readonly first: number; readonly count: number }[] = [];

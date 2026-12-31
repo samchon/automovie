@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
+import type { AutoMovieArchetypeWall } from "../models/architecture/building/AutoMovieArchetypeWall";
 
 /** The form of each named wall. */
 export const WALL_FORMS: Readonly<

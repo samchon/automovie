@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryExactPolynomialsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -32,5 +33,17 @@ export namespace IRigRequirement {
 
     /** Its pieces in order of time. */
     readonly pieces: () => readonly IAutoMovieResolvedPieces[];
+
+    /**
+     * Per-look immutable table-crossing index owned by `findRequirements`, keyed by exact
+     * `(leader, seconds, rows, width)` so least/most `rangeBy` checks never isolate the same
+     * leader cubic twice and never mutate `IJointStretch`.
+     */
+    readonly tableBorders?: (
+      leader: Float64Array,
+      seconds: number,
+      rows: Float64Array,
+      width: number,
+    ) => readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[];
   }
 }

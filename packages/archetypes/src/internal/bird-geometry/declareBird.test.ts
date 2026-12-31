@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypeBird as Bird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeBird } from "../models/animals/wildlife/AutoMovieArchetypeBird";
 import { assertJointContact } from "../test/archetypes/assertJointContact";
 import { measureArchetypeJoin } from "../test/archetypes/measureArchetypeJoin";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
@@ -12,7 +12,7 @@ import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixt
 for (const detail of ["low", "high"] as const)
   test(`moving joins keep the ${detail} primaries clear through the wrist sweep`, () => {
     for (const [length, span] of [[0.3, 0.67], [0.36, 0.5]] as const) {
-      const { reader } = prepareArchetype(Bird.create({ length, span, detail }, 13), {
+      const { reader } = prepareArchetype(AutoMovieArchetypeBird.create({ length, span, detail }, 13), {
         tables: ["solids", "sweep"],
       });
       const { solids } = requireArchetypeFixture(reader.read({
@@ -38,7 +38,7 @@ for (const detail of ["low", "high"] as const)
     [0.3, 0.67, 13, {}], [0.36, 0.5, 29, {}], [0.33, 0.647, 37, { stroke: 81, tuck: 83 }],
   ] as const)
     test(`moving joins keep the ${detail} wrist at ${span} m on the shared face throughout the fold`, () => {
-      const { reader, site } = prepareArchetype(Bird.create({ length, span, detail, build }, seed), {
+      const { reader, site } = prepareArchetype(AutoMovieArchetypeBird.create({ length, span, detail, build }, seed), {
         tables: ["pose", "mesh", "direction"],
       });
       for (const side of ["left", "right"] as const) {
@@ -64,7 +64,7 @@ for (const detail of ["low", "high"] as const)
 for (const [length, span, seed] of [[0.3, 0.67, 13], [0.36, 0.5, 29]] as const)
   for (const detail of ["low", "high"] as const)
     test(`the ${detail} wing at ${span} m folds against its arm and clears the body`, () => {
-      const { publication, reader } = prepareArchetype(Bird.create({ length, span, detail }, seed), {
+      const { publication, reader } = prepareArchetype(AutoMovieArchetypeBird.create({ length, span, detail }, seed), {
         tables: ["pose", "gap", "mesh", "direction"],
       });
       const measure = measureArchetypeJoin(publication);
@@ -111,13 +111,13 @@ for (const [length, span, seed] of [[0.3, 0.67, 13], [0.36, 0.5, 29]] as const)
 
 for (const detail of ["low", "high"] as const)
   test(`the ${detail} short arm still draws a hand and reports the designed full fold clearance`, () => {
-    const result = archetypeFamilyCompiler.model.compile(Bird.create({
+    const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeBird.create({
       length: 0.3, span: 0.67, detail, build: { humerus: 0.01, ulna: 0.01 },
     }, 13));
     const findings = requireDrawnFaults(result);
     assert.ok(findings.some(({ reason }) => /fold/i.test(reason)), JSON.stringify(findings));
     assert.ok(!findings.some(({ path }) => /^\$\.(parts|drawings)\[/.test(path)));
-    const spread = archetypeFamilyCompiler.model.compile(Bird.create({
+    const spread = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeBird.create({
       length: 0.3, span: 0.67, detail, build: { humerus: 0.01, ulna: 0.01, tuck: 0 },
     }, 13));
     assert.ok(spread.value);

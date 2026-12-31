@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { specimenLimits } from "../authored-measures/specimenLimits";
 import { CART_BANDS } from "./CART_BANDS";
 import { CART_HEIGHT_LIMIT } from "./CART_HEIGHT_LIMIT";

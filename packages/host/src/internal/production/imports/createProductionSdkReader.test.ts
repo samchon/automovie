@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
-import * as fs from "node:fs";
+import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
+import { hashPresentFile } from "../../file/hashPresentFile";
+import { createMotionTakeDigests } from "../../motionTake/createMotionTakeDigests";
+import { identifyMotionTakePackages } from "../../motionTake/identifyMotionTakePackages";
+import { readProductionSdkIdentity } from "./readProductionSdkIdentity";
 import { createProductionSdkReader } from "./createProductionSdkReader";
 
 /** What Git answers to each command, as its `-z` formats write it. No process starts. */
@@ -33,6 +37,84 @@ afterEach((): void => {
 });
 
 describe("createProductionSdkReader", (): void => {
+  test.each([8, 16])("Share SDK identity work across compatible loads while detecting edits (%i packages)", async (count) => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-sdk-mixed-")));
+    const links: string[] = [];
+    try {
+      const modules = path.join(root, "node_modules", "@automovie");
+      fs.mkdirSync(modules, { recursive: true });
+      const imports = Array.from({ length: count }, (_, i) => ({
+        name: `@automovie/part-${i}`, issuer: "src/shot.ts",
+      }));
+      fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({
+        dependencies: Object.fromEntries(imports.map(({ name }) => [name, "1.0.0"])),
+      }));
+      const files = imports.map(({ name }, i) => {
+        const link = path.join(root, "node_modules", name);
+        const folder = i === 0 ? link : path.join(root, `part-${i}`);
+        fs.mkdirSync(folder);
+        if (i === 1) fs.mkdirSync(path.join(folder, ".git"));
+        if (i !== 0) {
+          fs.symlinkSync(folder, link, "junction");
+          links.push(link);
+        }
+        fs.writeFileSync(path.join(folder, "package.json"), JSON.stringify({
+          name, version: "1.0.0", main: "main.js",
+        }));
+        const file = path.join(folder, "main.js");
+        fs.writeFileSync(file, "export default 1;");
+        return file;
+      });
+      Object.assign(git, { "rev-parse": "1".repeat(40), "ls-tree": "", diff: "", "ls-files": "" });
+      const reads: string[] = [];
+      const fresh = await readProductionSdkIdentity(root, "production", async (file) => {
+        reads.push(file);
+        return hashPresentFile(file);
+      });
+      const compare = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
+      assert.deepEqual(
+        reads.filter((file) => file.endsWith("main.js")).sort(compare),
+        [...files].sort(compare),
+      );
+      asked.length = 0;
+      const reader = createProductionSdkReader(root, "production");
+      const together = await Promise.all(imports.map(() => reader()));
+      assert.deepEqual(together, Array<string>(count).fill(fresh));
+      assert.equal(asked.filter((command) => command === "rev-parse").length, 1);
+      const opened = vi.spyOn(fs, "createReadStream");
+      syncBuiltinESMExports();
+      const shared = createMotionTakeDigests();
+      const direct = await identifyMotionTakePackages(root, imports, shared);
+      const second = imports.slice(count / 2);
+      const branch = await identifyMotionTakePackages(root, second, shared);
+      for (const [key, value] of branch) assert.equal(value, direct.get(key));
+      const entries = (): number => opened.mock.calls.filter(([file]) =>
+        String(file).endsWith("main.js"),
+      ).length;
+      assert.equal(entries(), count);
+      await identifyMotionTakePackages(root, second, createMotionTakeDigests());
+      assert.equal(entries(), count + second.length);
+      opened.mockRestore();
+      syncBuiltinESMExports();
+      const changed = files[count - 1]!;
+      const time = fs.statSync(changed).mtime;
+      fs.writeFileSync(changed, "export default 2;");
+      fs.utimesSync(changed, time, time);
+      const next = await reader();
+      assert.notEqual(next, fresh);
+      assert.equal(next, await readProductionSdkIdentity(root));
+      const edited = await identifyMotionTakePackages(root, imports, createMotionTakeDigests());
+      assert.deepEqual([...edited.keys()], [...direct.keys()]);
+      assert.deepEqual([...direct.keys()].filter((key) => direct.get(key) !== edited.get(key)),
+        [`npm:${imports[count - 1]!.name}`]);
+      fs.writeFileSync(changed, "export default 1;");
+      assert.equal(await reader(), fresh);
+    } finally {
+      for (const link of links) fs.unlinkSync(link);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("observes working-tree edits immediately, invalidates on HEAD change, and recovers from errors", async (): Promise<void> => {
     const temp: string = fs.mkdtempSync(
       path.join(os.tmpdir(), "automovie-sdk-reader-"),

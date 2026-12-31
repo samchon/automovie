@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { BLADE_CORNERS } from "./BLADE_CORNERS";
 
@@ -14,7 +15,7 @@ export function bladeForm(
 ): IDetailForm.Dress {
   const points = BLADE_CORNERS.map(([z, x]) => {
     const share: number = z !== 0 && x !== 0 ? hollow : 1;
-    return [z * share, x * share] as const;
+    return [scaled<never>(z, share), scaled<never>(x, share)] as const;
   });
   return {
     type: "finish",

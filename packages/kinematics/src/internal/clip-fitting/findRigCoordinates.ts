@@ -3,23 +3,26 @@ import type {
   IAutoMovieRigCoordinate,
 } from "@automovie/interface";
 
-/** The numbers that a name in a rig stands for with the part of each, or `null` when it stands for none. */
-export function findRigCoordinates(
-  rig: IAutoMovieResolvedRig,
-  { of, axis }: IAutoMovieRigCoordinate,
-): { readonly coordinates: readonly number[]; readonly shares: readonly number[] | null } | null {
-  const share: number = rig.rig.shares?.findIndex(({ id }) => id === of) ?? -1;
-  if (share >= 0) {
-    const { coordinates, shares } = rig.shares[share]!;
-    return axis === undefined
-      ? { coordinates: [...coordinates], shares: shares && [...shares] }
-      : null;
+/** Resolve coordinate names in a pass, preserving share precedence and axis ambiguity. */
+export function findRigCoordinates(rig: IAutoMovieResolvedRig) {
+  const groups = new Map<string, number[]>();
+  for (const [index, { of }] of rig.coordinates.entries()) {
+    const group = groups.get(of) ?? [];
+    group.push(index);
+    groups.set(of, group);
   }
-  const own: readonly number[] = rig.coordinates.flatMap(
-    (one, index) => (one.of === of ? [index] : []),
-  );
-  const named: readonly number[] = axis === undefined
-    ? own
-    : own.filter((index) => rig.coordinates[index]!.axis === axis);
-  return named.length === 1 ? { coordinates: named, shares: [1] } : null;
+  const shared = new Map(rig.rig.shares?.map(({ id }, index) => [id, index]));
+  return ({ of, axis }: IAutoMovieRigCoordinate): {
+    readonly coordinates: readonly number[]; readonly shares: readonly number[] | null;
+  } | null => {
+    const share = shared.get(of);
+    if (share !== undefined) {
+      const { coordinates, shares } = rig.shares[share]!;
+      return axis === undefined ? { coordinates: [...coordinates], shares: shares && [...shares] } : null;
+    }
+    const own = groups.get(of);
+    if (!own) return null;
+    const named = axis === undefined ? own : own.filter((index) => rig.coordinates[index]!.axis === axis);
+    return named.length === 1 ? { coordinates: named, shares: [1] } : null;
+  };
 }

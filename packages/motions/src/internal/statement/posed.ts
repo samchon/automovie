@@ -20,13 +20,15 @@ export function posed(
   { root, named, free }: Omit<IAutoMovieMotionPose, "joints">,
   tag: string = "",
   from?: IAutoMovieInstantReference,
+  omitAtArrival?: true,
+  rootFrom: IAutoMovieInstantReference | null | undefined = from,
 ): readonly StatementDraft[] {
   return [
-    ...(root === null ? [] : [settled(`root${tag}`, when, root, from)]),
+    ...(root === null ? [] : [settled(`root${tag}`, when, root, rootFrom ?? undefined, omitAtArrival)]),
     ...named.map((
       placing: IAutoMovieMotionPlacing,
       index: number,
-    ): StatementDraft => settled(`named${index}${tag}`, when, placing, from)),
+    ): StatementDraft => settled(`named${index}${tag}`, when, placing, from, omitAtArrival)),
     ...free,
   ];
 }

@@ -7,29 +7,30 @@ import type {
   IAutoMovieSelectInstancePrototype,
 } from "@automovie/interface";
 
-import { compiledLodModelDigest as internalCompiledLodModelDigest } from "../internal/population-runtime/compiledLodModelDigest";
-import { compiledPopulationRepresentation as internalCompiledPopulationRepresentation } from "../internal/population-runtime/compiledPopulationRepresentation";
-import { createCompiledSlotSummary as internalCreateCompiledSlotSummary } from "../internal/population-runtime/createCompiledSlotSummary";
+import * as compiledLodModelDigestModule from "../internal/population-runtime/compiledLodModelDigest";
+import * as compiledPopulationRepresentationModule from "../internal/population-runtime/compiledPopulationRepresentation";
+import * as createCompiledSlotSummaryModule from "../internal/population-runtime/createCompiledSlotSummary";
 import { gatherPopulations } from "../internal/population-runtime/gatherPopulations";
-import { instanceAddress as address } from "../internal/population-runtime/instanceAddress";
-import { instanceAddressSlot as slot } from "../internal/population-runtime/instanceAddressSlot";
-import { materializeCompiledPopulation as internalMaterializeCompiledPopulation } from "../internal/population-runtime/materializeCompiledPopulation";
-import { maximumInstanceScale as bound } from "../internal/population-runtime/maximumInstanceScale";
-import { populationInventory as inventory } from "../internal/population-runtime/populationInventory";
-import { populationRoom as room } from "../internal/population-runtime/populationRoom";
-import { preparePopulationQueries as queries } from "../internal/population-runtime/preparePopulationQueries";
-import { preparePopulationSlot as internalPreparePopulationSlot } from "../internal/population-runtime/preparePopulationSlot";
-import { prepareSelectInstancePrototype as internalPrepareSelectInstancePrototype } from "../internal/population-runtime/prepareSelectInstancePrototype";
-import { selectInstancePrototype as choose } from "../internal/population-runtime/selectInstancePrototype";
-import { summarizeCompiledSlotChunks as internalSummarizeCompiledSlotChunks } from "../internal/population-runtime/summarizeCompiledSlotChunks";
-import { summarizeCompiledSlotRange as internalSummarizeCompiledSlotRange } from "../internal/population-runtime/summarizeCompiledSlotRange";
+import * as instanceAddressModule from "../internal/population-runtime/instanceAddress";
+import * as instanceAddressSlotModule from "../internal/population-runtime/instanceAddressSlot";
+import * as materializeCompiledPopulationModule from "../internal/population-runtime/materializeCompiledPopulation";
+import * as maximumInstanceScaleModule from "../internal/population-runtime/maximumInstanceScale";
+import * as populationInventoryModule from "../internal/population-runtime/populationInventory";
+import * as populationRoomModule from "../internal/population-runtime/populationRoom";
+import { preparePopulationQueries } from "../internal/population-runtime/preparePopulationQueries";
+import * as preparePopulationSlotModule from "../internal/population-runtime/preparePopulationSlot";
+import * as prepareSelectInstancePrototypeModule from "../internal/population-runtime/prepareSelectInstancePrototype";
+import * as seatPlacePopulationModule from "../internal/population-runtime/seatPlacePopulation";
+import * as selectInstancePrototypeModule from "../internal/population-runtime/selectInstancePrototype";
+import * as summarizeCompiledSlotChunksModule from "../internal/population-runtime/summarizeCompiledSlotChunks";
+import * as summarizeCompiledSlotRangeModule from "../internal/population-runtime/summarizeCompiledSlotRange";
 import { evaluateConstraint } from "../internal/validation-diagnostics/evaluateConstraint";
 
 /** Seeded populations and the readers of their members. */
 export namespace AutoMovieGeometryPopulationRuntime {
-  export const instanceAddress = address;
-  export const instanceAddressSlot = slot;
-  export const prepareQueries = queries;
+  export const instanceAddress = instanceAddressModule.instanceAddress;
+  export const instanceAddressSlot = instanceAddressSlotModule.instanceAddressSlot;
+  export const prepareQueries = preparePopulationQueries;
 
   /**
    * Compile each population once in code-unit order of its id. Beside findings
@@ -43,7 +44,7 @@ export namespace AutoMovieGeometryPopulationRuntime {
     IAutoMovieConstraintError,
     Readonly<Record<string, IAutoMovieCompiledPopulation>>
   > {
-    return gatherPopulations((tell) => inventory(input, tell));
+    return gatherPopulations((tell) => populationInventoryModule.populationInventory(input, tell));
   }
 
   /**
@@ -55,18 +56,19 @@ export namespace AutoMovieGeometryPopulationRuntime {
   ): IAutoMovieResult<T, IAutoMovieConstraintError, T | null> {
     return source.prototypes.length === 0
       ? evaluateConstraint("$input.prototypes", () =>
-          choose(source, index, explicit),
+          selectInstancePrototypeModule.selectInstancePrototype(source, index, explicit),
         )
-      : gatherPopulations((tell) => choose(source, index, explicit, tell));
+      : gatherPopulations((tell) => selectInstancePrototypeModule.selectInstancePrototype(source, index, explicit, tell));
   }
-  export const maximumInstanceScale = bound;
-  export const materializeCompiledPopulation = internalMaterializeCompiledPopulation;
-  export const preparePopulationSlot = internalPreparePopulationSlot;
-  export const populationRoom = room;
-  export const compiledLodModelDigest = internalCompiledLodModelDigest;
-  export const createCompiledSlotSummary = internalCreateCompiledSlotSummary;
-  export const compiledPopulationRepresentation = internalCompiledPopulationRepresentation;
-  export const prepareSelectInstancePrototype = internalPrepareSelectInstancePrototype;
-  export const summarizeCompiledSlotChunks = internalSummarizeCompiledSlotChunks;
-  export const summarizeCompiledSlotRange = internalSummarizeCompiledSlotRange;
+  export const maximumInstanceScale = maximumInstanceScaleModule.maximumInstanceScale;
+  export const materializeCompiledPopulation = materializeCompiledPopulationModule.materializeCompiledPopulation;
+  export const preparePopulationSlot = preparePopulationSlotModule.preparePopulationSlot;
+  export const populationRoom = populationRoomModule.populationRoom;
+  export const compiledLodModelDigest = compiledLodModelDigestModule.compiledLodModelDigest;
+  export const createCompiledSlotSummary = createCompiledSlotSummaryModule.createCompiledSlotSummary;
+  export const compiledPopulationRepresentation = compiledPopulationRepresentationModule.compiledPopulationRepresentation;
+  export const prepareSelectInstancePrototype = prepareSelectInstancePrototypeModule.prepareSelectInstancePrototype;
+  export const seatPlacePopulation = seatPlacePopulationModule.seatPlacePopulation;
+  export const summarizeCompiledSlotChunks = summarizeCompiledSlotChunksModule.summarizeCompiledSlotChunks;
+  export const summarizeCompiledSlotRange = summarizeCompiledSlotRangeModule.summarizeCompiledSlotRange;
 }

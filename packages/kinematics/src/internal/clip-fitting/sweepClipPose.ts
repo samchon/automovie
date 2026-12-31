@@ -12,11 +12,12 @@ import type { IClipPose } from "./IClipPose";
 export function sweepClipPose(
   rig: IAutoMovieResolvedRig,
   { root, values }: IClipPose,
+  links?: Int32Array,
 ): Float64Array {
   const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep(
     {
       rig,
-      want: {},
+      want: links === undefined ? {} : { links },
       pose: {
         body: 0,
         root: { position: vectorAt(root, 0), rotation: quaternionAt(root, 3) },

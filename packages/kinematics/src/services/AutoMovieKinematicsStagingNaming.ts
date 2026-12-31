@@ -8,9 +8,9 @@ import type {
 
 import type { ITimed } from "../internal/leg-solving/ITimed";
 import type { ILooseRequest } from "../internal/loose-running/ILooseRequest";
-import { bodiesOfRequest as theBodiesOfRequest } from "../internal/loose-running/bodiesOfRequest";
+import * as bodiesOfRequestModule from "../internal/loose-running/bodiesOfRequest";
 import { looseKey } from "../internal/loose-running/looseKey";
-import { bodiesOfStatement as theBodiesOfStatement } from "../internal/staging-opening/bodiesOfStatement";
+import * as bodiesOfStatementModule from "../internal/staging-opening/bodiesOfStatement";
 import { declaredCycle } from "../internal/staging-opening/declaredCycle";
 import { durationKeys } from "../internal/staging-opening/durationKeys";
 import { momentKeys } from "../internal/staging-opening/momentKeys";
@@ -65,7 +65,7 @@ export namespace AutoMovieKinematicsStagingNaming {
   export function bodiesOfRequest(
     request: Pick<ILooseRequest, "members" | "leaders">,
   ): Int32Array {
-    return theBodiesOfRequest(request);
+    return bodiesOfRequestModule.bodiesOfRequest(request);
   }
 
   /**
@@ -78,7 +78,7 @@ export namespace AutoMovieKinematicsStagingNaming {
     statements: readonly IAutoMovieResolvedStatement[],
     asked: IAutoMovieResolvedStatement,
   ): readonly number[] {
-    return theBodiesOfStatement(statements, asked);
+    return bodiesOfStatementModule.bodiesOfStatement(statements, asked);
   }
 
   /** The cycle that the author wrote at an address, or `null` when something else stands there. */

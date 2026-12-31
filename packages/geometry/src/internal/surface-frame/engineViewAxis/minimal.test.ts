@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
+import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { minimal } from "./minimal";
 import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
@@ -10,7 +12,7 @@ const near = (actual: readonly number[], expected: readonly number[]): boolean =
   actual.every((value: number, index: number): boolean => Math.abs(value - expected[index]!) < 1e-12);
 
 void test("carries the chart axis unturned along a straight axis", (): void => {
-  const frame: IAutoMovieLoftSectionFrame = minimal(
+  const frame: IAutoMovieLoftSectionFrame = requireGeometryValue(minimal(
     [
       { station: 0, point: [0, 0, 0] },
       { station: 1, point: [0, 1, 0] },
@@ -18,17 +20,29 @@ void test("carries the chart axis unturned along a straight axis", (): void => {
     ],
     [1, 0.5, 0],
     0.25,
-  ).at(1.5);
+  )).at(1.5);
   assert.ok(near(frame.origin, [0, 1.5, 0]));
   assert.ok(near(frame.u, [1, 0, 0]));
   assert.ok(near(frame.v, [0, 0, 1]));
+});
+
+void test("refuses a first direction along the curve and a curve that turns back on itself", (): void => {
+  const along: IAutoMovieViewAxis.IAxisKnot[] = [
+    { station: 0, point: [0, 0, 0] },
+    { station: 1, point: [0, 1, 0] },
+    { station: 2, point: [0, 2, 0] },
+  ];
+  assert.match(readGeometryRefusal(minimal(along, [0, 3, 0], 1)), /^u relative normal projection 0 must exceed 1e-9/);
+  // The path climbs to its middle knot and returns, so no plane is square to it there.
+  const back: IAutoMovieViewAxis.IAxisKnot[] = [along[0]!, along[1]!, { station: 2, point: [0, 0, 0] }];
+  assert.match(readGeometryRefusal(minimal(back, [1, 0, 0], 1)), /^curved axis tangent vanishes or reverses at station /);
 });
 
 /**
  * A step longer than the spline must still finish at the last knot.
  */
 void test("a fractional last step fixes the frame on the straight extension", (): void => {
-  const axis: IAutoMovieViewAxis.IAxis = minimal(
+  const axis: IAutoMovieViewAxis.IAxis = requireGeometryValue(minimal(
     [
       { station: 1, point: [0, 0, 0] },
       { station: 2, point: [1, 1, 0] },
@@ -37,7 +51,7 @@ void test("a fractional last step fixes the frame on the straight extension", ()
     ],
     [1, 0, 0],
     5,
-  );
+  ));
   for (const [end, outside] of [[1, -100], [4, 100]] as const) {
     const edge: IAutoMovieLoftSectionFrame = axis.at(end);
     const beyond: IAutoMovieLoftSectionFrame = axis.at(outside);
@@ -48,7 +62,7 @@ void test("a fractional last step fixes the frame on the straight extension", ()
 });
 
 void test("keeps every plane square to the curve's tangent", (): void => {
-  const axis = minimal(
+  const axis = requireGeometryValue(minimal(
     [
       { station: 0, point: [0, 0, 0] },
       { station: 1, point: [1, 1, 0] },
@@ -56,7 +70,7 @@ void test("keeps every plane square to the curve's tangent", (): void => {
     ],
     [1, 0, 0],
     0.1,
-  );
+  ));
   const frame: IAutoMovieLoftSectionFrame = axis.at(1.3);
   // A central difference of the origin is the tangent to O(h^2).
   const h: number = 1e-5;
@@ -70,7 +84,7 @@ void test("keeps every plane square to the curve's tangent", (): void => {
 });
 
 void test("differentiates its own frame in station", (): void => {
-  const axis = minimal(
+  const axis = requireGeometryValue(minimal(
     [
       { station: 0, point: [0, 0, 0] },
       { station: 1, point: [1, 1, 0] },
@@ -79,7 +93,7 @@ void test("differentiates its own frame in station", (): void => {
     ],
     [1, 0, 0],
     0.001,
-  );
+  ));
   // Central differences of the frame read the first two derivatives to O(h^2); the double reflection adds O(step^4).
   const h: number = 1e-3;
   for (const station of [0.4, 1.3, 2.6]) {
@@ -103,9 +117,9 @@ void test("reads a station's frame alike whatever stations were read before, con
     { station: 2, point: [0, 2, 1] },
     { station: 3, point: [-1, 2, 2] },
   ];
-  const fresh = (station: number): IAutoMovieLoftSectionFrame => minimal(knots, [1, 0, 0], 0.1).at(station);
-  const axis: IAutoMovieViewAxis.IAxis = minimal(knots, [1, 0, 0], 0.1);
-  const fine: IAutoMovieViewAxis.IAxis = minimal(knots, [1, 0, 0], 0.001);
+  const fresh = (station: number): IAutoMovieLoftSectionFrame => requireGeometryValue(minimal(knots, [1, 0, 0], 0.1)).at(station);
+  const axis: IAutoMovieViewAxis.IAxis = requireGeometryValue(minimal(knots, [1, 0, 0], 0.1));
+  const fine: IAutoMovieViewAxis.IAxis = requireGeometryValue(minimal(knots, [1, 0, 0], 0.001));
   // Far stations first, both sides of the first knot, so the nearer ones read steps already carried.
   for (const station of [3.5, -0.45, 2.75, 0.05, 1.3]) {
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
@@ -133,7 +147,7 @@ void test("minimal jet matches at() value bitwise and handles exterior, knot, on
     { station: 2.7, point: [0.4, 2.1, 1.7] },
     { station: 4.5, point: [-1.1, 2.9, 2.6] },
   ];
-  const axis: IAutoMovieViewAxis.IAxis = minimal(knots, [1, 0, 0], 0.125);
+  const axis: IAutoMovieViewAxis.IAxis = requireGeometryValue(minimal(knots, [1, 0, 0], 0.125));
   for (const station of [-0.5, 0, 0.125 * 3, 0.83, 1.2, 2.7, 3.91, 4.5, 5.25]) {
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
     const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet!(station);
@@ -163,7 +177,7 @@ void test("hoists spline and transport preparation out of returned at() and jet(
       return Reflect.get(target, prop);
     },
   });
-  const axis: IAutoMovieViewAxis.IAxis = minimal(countedKnots, [1, 0, 0], 0.125);
+  const axis: IAutoMovieViewAxis.IAxis = requireGeometryValue(minimal(countedKnots, [1, 0, 0], 0.125));
   assert.ok(knotReads > 0);
   knotReads = 0;
   for (let i: number = 0; i < 25; ++i) {

@@ -114,19 +114,41 @@ export function observeRecoverySections<
     if (selection.triangles.length === 0)
       return interruptedRecovery(operator, { success: false, value: null, errors: [...findings, ...selection.findings] });
     findings.push(...selection.findings);
-    const requested: number[] = [...new Set(input.coordinatesMm)];
-    for (const [i, coordinateMm] of input.coordinatesMm.entries())
-      if (input.coordinatesMm.indexOf(coordinateMm) < i)
+    const requestedSet: Set<number> = new Set();
+    const requested: number[] = [];
+    for (let i: number = 0; i < input.coordinatesMm.length; ++i) {
+      const coordinateMm: number = input.coordinatesMm[i]!;
+      const canonical: number = coordinateMm === 0 ? 0 : coordinateMm;
+      if (requestedSet.has(canonical))
         findings.push(recoveryAdmissionFinding(
           `$input.coordinatesMm[${i}]`, coordinateMm, "Distinct plane coordinates.",
           "The plane is named twice and cut once", "Name each plane once.",
         ));
-    for (const [i, seed] of (input.terminalSeeds ?? []).entries())
-      if (!requested.includes(seed.coordinateMm))
+      else {
+        requestedSet.add(canonical);
+        requested.push(canonical);
+      }
+    }
+    const seedsByPlane: Map<
+      number,
+      {
+        readonly index: number;
+        readonly seed: NonNullable<IAutoMovieRecoverySectionsInput["terminalSeeds"]>[number];
+      }[]
+    > = new Map();
+    for (let i: number = 0; i < (input.terminalSeeds?.length ?? 0); ++i) {
+      const seed = input.terminalSeeds![i]!;
+      if (!requestedSet.has(seed.coordinateMm)) {
         findings.push(recoveryAdmissionFinding(
           `$input.terminalSeeds[${i}].coordinateMm`, seed.coordinateMm, "The coordinate of a requested plane.",
           "Terminal seed lies in no requested plane and is left out", "Request the plane of the seed too.",
         ));
+        continue;
+      }
+      const list = seedsByPlane.get(seed.coordinateMm);
+      if (list) list.push({ index: i, seed });
+      else seedsByPlane.set(seed.coordinateMm, [{ index: i, seed }]);
+    }
 
     const registered: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
       [0, 0, 0],
@@ -295,8 +317,9 @@ export function observeRecoverySections<
       reports.push(observed.report);
       observations += observed.observations;
       spans += observed.spans;
-      for (const [i, seed] of (input.terminalSeeds ?? []).entries())
-        if (seed.coordinateMm === coordinateMm) {
+      const planeSeeds = seedsByPlane.get(coordinateMm);
+      if (planeSeeds) {
+        for (const { index: i, seed } of planeSeeds) {
           const loop: (typeof observed.section.loops)[number] | undefined =
             observed.section.loops[seed.loopIndex];
           if (!loop) {
@@ -316,6 +339,7 @@ export function observeRecoverySections<
             faces: observed.faces[seed.loopIndex]!,
           });
         }
+      }
       options.onProgress?.(
         "fixed-sections",
         sections.length,
@@ -342,14 +366,15 @@ export function observeRecoverySections<
           return interrupted(observedTerminals);
         }
         terminals = observedTerminals.value;
-        const present: Set<number> = new Set(coordinates);
         const extra: number[] = [];
         for (const terminal of terminals)
-          for (const coordinate of terminal.coordinatesMm)
-            if (!present.has(coordinate)) {
-              present.add(coordinate);
-              extra.push(coordinate);
+          for (const coordinate of terminal.coordinatesMm) {
+            const canonical: number = coordinate === 0 ? 0 : coordinate;
+            if (!requestedSet.has(canonical)) {
+              requestedSet.add(canonical);
+              extra.push(canonical);
             }
+          }
         extra.sort((a: number, b: number): number => a - b);
         coordinates.push(...extra);
       }

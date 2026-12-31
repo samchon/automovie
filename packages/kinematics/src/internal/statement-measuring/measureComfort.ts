@@ -17,17 +17,17 @@ export function measureComfort(
   { body, uses, asked, tolerance }: Extract<StatementAsk, { readonly type: "comfort" }>,
   statement: number,
 ): IAutoMovieStagingResult<readonly IComparedRow[]> {
-  const state: IAutoMovieResolvedPose.IBody | undefined = scene.pose.bodies.find(
-    (one) => one.body === body,
-  );
+  const state: IAutoMovieResolvedPose.IBody | undefined = scene.poseByBody === undefined
+    ? scene.pose.bodies.find((one) => one.body === body)
+    : scene.poseByBody[body];
   if (state === undefined)
     return refuseMeasured(
       statement, "missing", `The coordinates of ${staging.bodies[body]!.id}`, `A goal wants a comfort of ${staging.bodies[body]!.id}, which has no pose at this moment.`,
       "Place that body first, or name one that is present.",
     );
-  const own: IMeasuringScene.IColumns | undefined = scene.columns.find(
-    (one) => one.body === body,
-  );
+  const own: IMeasuringScene.IColumns | undefined = scene.columnsByBody === undefined
+    ? scene.columns.find((one) => one.body === body)
+    : scene.columnsByBody[body];
   const change: Float64Array = new Float64Array(scene.width + 1);
   let value: number = 0;
   for (const { coordinate, parts } of uses) {

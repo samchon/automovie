@@ -6,18 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { OPEN } from "../statement/OPEN";
 import { ZERO } from "../statement/ZERO";
 import { bounded } from "../statement/bounded";
-import { facing } from "../statement/facing";
 import { gone } from "../statement/gone";
-import { held } from "../statement/held";
 import { leaning } from "../statement/leaning";
-import { onPart } from "../statement/onPart";
-import { shifted } from "../statement/shifted";
 import { sideOfPart } from "./sideOfPart";
 import type { sized } from "./sized";
+
+const { on: onPart, beside: shifted, held, facing } = AutoMovieMotionFrame;
 
 /**
  * A part of a foot on a level where it is when the foot has gone somewhere and turned there.
@@ -83,13 +82,13 @@ export namespace foothold {
 
   /** Lengths to the left, up and ahead, and degrees to the left. */
   export interface IGoes extends sized.IShift {
-    readonly turn?: number;
+    readonly turn?: sized.INumber;
 
     /** Degrees by which the toes are turned to the left besides, about the middle of the own sole. */
-    readonly toes?: sized.IShare;
+    readonly toes?: sized.INumber;
 
     /** Degrees by which the ground under the foot rises the way the toes look. Level when absent. */
-    readonly slope?: number;
+    readonly slope?: sized.INumber;
   }
 
   /** Where a foot stands. */

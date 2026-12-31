@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
 import { share } from "./share";
 
@@ -9,8 +9,8 @@ import { share } from "./share";
  * centre line and up to the waist at `Y = 0`.
  *
  * Each face lies upright, so every level of the other face and every direction on
- * the back turn over. Both draw the back leg's lower curve, because the front is
- * cut across the crotch and ends on it. Two `clamp` constructions hold the back leg
+ * the back turn over. On the block the front ends on the back leg's lower curve.
+ * On close briefs it ends at the straight gusset. Two clamps hold the back leg
  * below the waistband. The points read the figures of `briefsFigures`.
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the steps of Umbra, with
@@ -19,29 +19,22 @@ import { share } from "./share";
  */
 export function briefsPoints(
   face: "front" | "back",
-  { frontExposure, backExposure }: Underwear.IBriefsCut,
-  block: Underwear.IBriefsBlock,
+  { frontExposure }: AutoMovieArchetypeUnderwear.IBriefsCut,
+  block: AutoMovieArchetypeUnderwear.IBriefsBlock,
+  parallel: boolean,
+  levelWaist: boolean,
 ): readonly Construction[] {
-  const { reduction, dip, front, back } = block;
-  // The plain curve's weight against full coverage, of a back leg that shows
-  // no more than the plain curve does.
-  const plain: number = 2 * backExposure;
-  const { turn, handle } = back.middle;
+  const { dip, back } = block;
   const way: 1 | -1 = face === "front" ? 1 : -1;
   // A level of the source's sheet, at the depth a figure states.
   const level = (depth: string): Coordinate =>
     of(face === "front" ? { [depth]: -1 } : { [depth]: 1, middle: -2 });
   const narrow: Coordinate = level("narrow");
   // The waistband's corner and the leg's, before or behind the reduction.
-  const waistband = (times: 1 | -1) => ({
-    x: of({ width: 1 + times * reduction }),
-    y: of({ band: -1 }),
-  });
-  const opening = (times: 1 | -1) => ({
-    x: of({ seat: 1 + times * reduction }),
-    y: of({ leg: -1 }),
-  });
-  const lean = share("angle", opening(-1), waistband(-1), 1);
+  const waistband = { x: of({ "front.width": 1 }), y: of({ band: -1 }) };
+  const opening = { x: of({ "front.seat": 1 }), y: of({ leg: -1 }) };
+  const turned = (sign: 1 | -1): Coordinate =>
+    share("angle", opening, waistband, sign, sign === 1 ? 90 : -90);
   // The back's waistband at the centre line less the length of
   // the side edge, a level that the front's chart reads from the back's centre
   // turned over.
@@ -88,14 +81,14 @@ export function briefsPoints(
     { type: "point", id: "centreSplit", x: 0, y: level("splitDepth") },
     ...(face === "front"
       ? ([
-          { type: "point", id: "waist", ...waistband(-1) },
-          { type: "point", id: "leg", ...opening(-1) },
+          { type: "point", id: "waist", ...waistband },
+          { type: "point", id: "leg", ...opening },
           {
             type: "shift",
             id: "legHandle",
             from: "leg",
-            degrees: turned(lean, 1),
-            length: share("x", "gusset", "leg", front.side * (1 - reduction)),
+            degrees: turned(1),
+            length: share("x", "gusset", "leg", "front.handle"),
           },
           {
             type: "point",
@@ -111,42 +104,22 @@ export function briefsPoints(
     {
       type: "point",
       id: "backWaist",
-      x: of({ width: 1 + reduction }),
+      x: of({ "back.width": 1 }),
       y: level("backBand"),
     },
     {
       type: "toward",
       id: "backLeg",
       from: "backWaist",
-      to: { x: of({ seat: 1 + reduction }), y: level("backLeg") },
-      length: share("distance", waistband(-1), opening(-1), 1),
+      to: { x: of({ "back.seat": 1 }), y: level("backLeg") },
+      length: share("distance", waistband, opening, 1),
     },
-    // The back's too in the front's chart, which reads its level there.
-    ...dipCentre(
-      "",
-      face === "front" ? ["waist", "leg"] : ["backWaist", "backLeg"],
-      face === "front" ? 1 - reduction : 1 + reduction,
-      dip[face].fall,
-    ),
-    ...(face === "front"
-      ? dipCentre(
-          "back.",
-          ["backWaist", "backLeg"],
-          1 + reduction,
-          // The chart turns the source's `Y` over, and the fall with it.
-          -dip.back.fall,
-        )
-      : []),
-    ...dipHandles(
-      face === "front" ? "waist" : "backWaist",
-      face === "front" ? 1 - reduction : 1 + reduction,
-      dip[face].shape,
-    ),
+    ...waistPoints(),
     {
       type: "shift",
       id: "backLegHandle",
       from: "backLeg",
-      degrees: turned(lean, face === "front" ? -1 : 1),
+      degrees: turned(face === "front" ? -1 : 1),
       length: share("x", "gusset", "backLeg", back.handle),
     },
     {
@@ -170,7 +143,7 @@ export function briefsPoints(
       id: "fullness",
       from: { x: of({ seat: back.full.x }), y: level("full") },
       to: "plain",
-      fraction: plain,
+      fraction: of({ "plain.weight": 1 }),
     },
     clamped("middle", "fullness", bound),
     // The leg's handle is held below the waistband.
@@ -180,26 +153,69 @@ export function briefsPoints(
         id: ["middleIn", "reach"][i]!,
         from: "middle",
         degrees: {
-          at: way * (1 - plain) * turn + half,
-          of: [{ measure: "heading", at: "plain", times: plain }],
+          at: half,
+          plus: { "middle.turn": way },
+          of: [{ measure: "heading", at: "plain", times: "plain.weight" }],
         },
-        length: of({ seat: plain * handle.plain + (1 - plain) * handle.full }),
+        length: of({ "middle.handle": 1 }),
       }),
     ),
     clamped("middleOut", "reach", bound),
-    {
-      type: "point",
-      id: "gussetBack",
-      x: share("x", { x: 0, y: 0 }, "gusset", 1),
-      y: gussetward("middle"),
-    },
-    {
-      type: "cross",
-      id: "split",
-      curve: BRIEFS_BACK_LEG[face],
-      y: share("y", { x: 0, y: 0 }, "centreSplit", 1),
-    },
+    ...splitPoints(),
   ];
+
+  // The front chart also reads the back centre, turned over with the back.
+  function waistPoints(): readonly Construction[] {
+    const frontFace: boolean = face === "front";
+    if (levelWaist) {
+      const centre: Construction = { type: "point", id: "centre", x: 0, y: of({ band: -1 }) };
+      return frontFace
+        ? [centre, { type: "point", id: "back.centre", x: 0, y: level("backBand") }]
+        : [centre];
+    }
+    const waist: string = frontFace ? "waist" : "backWaist";
+    return [
+      ...dipCentre("", [waist, frontFace ? "leg" : "backLeg"], face, -1),
+      ...(frontFace
+        ? dipCentre("back.", ["backWaist", "backLeg"], "back", 1)
+        : []),
+      ...dipHandles(waist, dip[face].shape),
+    ];
+  }
+
+  function splitPoints(): readonly Construction[] {
+    // The close cut keeps a parallel gusset between the thighs. Turn
+    // towards the seat from the seam, leaving the whole front edge free.
+    if (parallel) {
+      const split: Construction = {
+        type: "point", id: "split", x: of({ gussetHalf: 1 }), y: level("splitDepth"),
+      };
+      if (face === "front") return [split];
+      return [split, {
+        type: "point",
+        id: "gussetBack",
+        x: of({ gussetHalf: 1 }),
+        y: {
+          ...share("y", "split", "middle", back.handle),
+          plus: { splitDepth: 1, middle: -2 },
+        },
+      }];
+    }
+    return [
+      {
+        type: "point",
+        id: "gussetBack",
+        x: of({ gussetHalf: 1 }),
+        y: gussetward("middle"),
+      },
+      {
+        type: "cross",
+        id: "split",
+        curve: BRIEFS_BACK_LEG[face],
+        y: share("y", { x: 0, y: 0 }, "centreSplit", 1),
+      },
+    ];
+  }
 
   /** From the narrowest level a handle's share of the way to a point. */
   function gussetward(point: string): Coordinate {
@@ -231,14 +247,6 @@ function clamped(
   return { type: "clamp", id, point, axis: "y", ...bound };
 }
 
-/** Square to the front's side edge, toward the centre, or its image. */
-function turned(lean: ReturnType<typeof share>, way: 1 | -1): Coordinate {
-  return {
-    at: way * 90,
-    of: lean.of!.map((one) => ({ ...one, times: one.times * way })),
-  };
-}
-
 /**
  * Where the waistband meets the centre line, square to the side edge and level
  * there, named `<prefix>centre` after `<prefix>waistMiddle`. It falls by a share
@@ -251,10 +259,10 @@ function turned(lean: ReturnType<typeof share>, way: 1 | -1): Coordinate {
 function dipCentre(
   prefix: string,
   [waist, leg]: readonly [string, string],
-  reduced: number,
-  fall: number,
+  face: "front" | "back",
+  sign: 1 | -1,
 ): readonly Construction[] {
-  const middle: Coordinate = of({ width: reduced / 2 });
+  const middle: Coordinate = of({ [`${face}.width`]: 0.5 });
   return [
     {
       type: "rotate",
@@ -278,7 +286,7 @@ function dipCentre(
       x: 0,
       y: {
         ...share("y", { x: 0, y: 0 }, `${prefix}waistMiddle`, 1),
-        plus: { crossSeam: -0.5 * fall },
+        plus: { [`${face}.dip`]: sign },
       },
     },
   ];
@@ -287,14 +295,13 @@ function dipCentre(
 /** The curve of the waistband from its side to the centre. */
 function dipHandles(
   waist: string,
-  reduced: number,
   shape: number,
 ): readonly Construction[] {
   return [
     {
       type: "point",
       id: "centreHandle",
-      x: of({ width: (reduced / 2) * shape }),
+      x: share("x", { x: 0, y: 0 }, "waistMiddle", shape),
       y: share("y", { x: 0, y: 0 }, "centre", 1),
     },
     {

@@ -1,17 +1,14 @@
-import type {
-  IAutoMovieCompilerLocation,
-  IAutoMovieGarmentDeclaration,
-} from "@automovie/interface";
-
-import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
-import { declareShirt } from "../garment-shirt/declareShirt";
+import type { AutoMovieArchetypeCoat } from "../models/garment/AutoMovieArchetypeCoat";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { coatStyle } from "./coatStyle";
 
 export function declareCoat(
-  location: IAutoMovieCompilerLocation | undefined,
-  params: Coat.IParams,
+  params: AutoMovieArchetypeCoat.IParams,
   attachedWaist: boolean = false,
-): IAutoMovieGarmentDeclaration {
-  const { kind: _kind, collar: _collar, pocket: _pocket, zip: _zip, belt: _belt, slider: _slider, ...shirt } = params;
-  return declareShirt(location, shirt, coatStyle(params, attachedWaist));
+): readonly [AutoMovieArchetypeShirt.IDraft, AutoMovieArchetypeShirt.IStyle] {
+  const cut: AutoMovieArchetypeCoat.IParams = attachedWaist
+    ? { ...params, hemBand: undefined, hemFabric: undefined }
+    : params;
+  const { kind: _kind, collar: _collar, pocket: _pocket, zip: _zip, belt: _belt, slider: _slider, ...shirt } = cut;
+  return [shirt, coatStyle(cut, attachedWaist)];
 }

@@ -8,6 +8,7 @@ import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinema
 import { prepareMovementGround } from "../clearance-measuring/prepareMovementGround";
 import { isSameStage } from "../staged-motion/isSameStage";
 import { prepareTieGround } from "../stated-ties/prepareTieGround";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRigRequirement } from "./IRigRequirement";
 import { askPlainMeasure } from "./askPlainMeasure";
@@ -28,10 +29,13 @@ import { statementMoments } from "./statementMoments";
  * List what the rigs ask of every movement of a staging, and when each statement asks.
  *
  * None of it hangs on a movement, so all looks at one staging at the same seconds share it.
+ *
+ * @param given Weighs the links of each rig for whoever asks beside this check.
  */
 export function prepareCheck(
   { staging, schedule, reads }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads">,
   prior?: IPreparedCheck | null,
+  given?: IPreparedCheck["weigh"],
 ): IPreparedCheck {
   const time: IAutoMovieMotionInterval = {
     start: schedule.seconds[0]!,
@@ -42,13 +46,16 @@ export function prepareCheck(
     prior !== null &&
     prior.reads === reads &&
     isSameStage(prior.staging, staging);
+  const weigh: IPreparedCheck["weigh"] = given ??
+    (sameStage ? prior!.weigh : prepareWeights());
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
   const joined: ReturnType<typeof joinBodies> = joinBodies(staging);
   const reasons: ReturnType<typeof prepareJumpReasons> = prepareJumpReasons({
     staging,
     schedule,
   });
-  const sharedLimits = {
+  // A pure range check needs neither phase allowances nor boundaries for rate faults.
+  const prepareRates = () => ({
     allowance: prepareRateAllowance(
       schedule.phases,
       staging.staging.tolerance.time,
@@ -57,10 +64,16 @@ export function prepareCheck(
       ...schedule.phases.flatMap(({ interval: { start, end } }) => [start, end]),
       ...schedule.seconds.filter((second) => second < Infinity),
     ]),
+  });
+  let rates: ReturnType<typeof prepareRates> | undefined;
+  const sharedLimits = (): ReturnType<typeof prepareRates> => {
+    rates ??= prepareRates();
+    return rates;
   };
   let graph: IPreparedCheck.IGraph | undefined;
   let distances: ReturnType<IPreparedCheck["distances"]> | undefined;
   let held: ReturnType<IPreparedCheck["holders"]> | undefined;
+  let parts: ReturnType<typeof prepareParts> | undefined;
   const holders: IPreparedCheck["holders"] = () => {
     held ??= AutoMovieKinematicsHolderReading.read({ staging, schedule });
     return held;
@@ -69,12 +82,16 @@ export function prepareCheck(
     staging,
     schedule,
     reads,
+    weigh,
     holders,
     distances: () => {
       distances ??= prepareMovementGround({ staging, schedule });
       return distances;
     },
-    parts: prepareParts({ staging, schedule, reads }),
+    get parts() {
+      parts ??= prepareParts({ staging, schedule, reads });
+      return parts;
+    },
     graph: () => {
       graph ??= prepareGraph({ staging, schedule, reads }, holders);
       return graph;
@@ -88,18 +105,7 @@ export function prepareCheck(
         : undefined;
       const staticReqs: readonly IRigRequirement[] = priorRig !== undefined
         ? priorRig
-            .filter(({ requirement }) => {
-              const { of } = requirement;
-              return (
-                of.type === "limit" &&
-                of.field !== "range" &&
-                of.field !== "speed" &&
-                of.field !== "acceleration" &&
-                of.field !== "rangeBy.least" &&
-                of.field !== "rangeBy.most" &&
-                of.field !== "jump"
-              );
-            })
+            .filter(({ independentOfSchedule }) => independentOfSchedule)
             .map(({ requirement }): IRigRequirement => ({
               ...requirement,
               interval: time,
@@ -108,11 +114,17 @@ export function prepareCheck(
             ...ballRequirements({ staging }, body, time),
             ...couplingRequirements({ staging, reads }, body, time),
           ];
+      // Coupled sums and individual coordinates both report a range.
+      // Keep the origin of the test instead of inferring it from that field.
+      const named = (requirement: IRigRequirement): IPreparedCheck.IRig =>
+        ({ name: nameOf(requirement), requirement });
       return [
-        ...limitRequirements({ staging, schedule }, body, time, sharedLimits),
-        ...staticReqs,
-        ...jumpRequirements({ staging, schedule }, body, time, joined[body]!, reasons),
-      ].map((requirement: IRigRequirement): IPreparedCheck.IRig => ({ name: nameOf(requirement), requirement }));
+        ...limitRequirements(staging, body, time, sharedLimits).map(named),
+        ...staticReqs.map((requirement): IPreparedCheck.IRig => ({
+          name: nameOf(requirement), requirement, independentOfSchedule: true,
+        })),
+        ...jumpRequirements({ staging, schedule }, body, time, joined[body]!, reasons).map(named),
+      ];
     }),
     statements: staging.statements.map((
       one: IAutoMovieResolvedStatement,
@@ -132,7 +144,7 @@ export function prepareCheck(
           moment: number,
         ): IAutoMovieMotionInterval =>
           ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! })),
-        ground: before !== null && before !== undefined ? before.ground : prepareTieGround(staging, number),
+        ground: before !== null && before !== undefined ? before.ground : prepareTieGround(staging, number, weigh),
         plain: before !== null && before !== undefined ? before.plain : askPlainMeasure(staging.statements, number),
       };
     }),

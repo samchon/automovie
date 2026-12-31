@@ -1,6 +1,9 @@
 import type { IAutoMovieScore } from "@automovie/interface";
 
 import { decodeMusicXmlScore } from "../internal/musicxml/decodeMusicXmlScore";
+import type * as iGraceTimingContext from "../internal/score/IGraceTimingContext";
+import type * as iGraceTimingDecision from "../internal/score/IGraceTimingDecision";
+import type * as iGraceTimingPolicy from "../internal/score/IGraceTimingPolicy";
 import type { IKeyedScoreReading } from "../internal/score/IKeyedScoreReading";
 import type { IScoreReading } from "../internal/score/IScoreReading";
 import { restateScore } from "../internal/score/restateScore";
@@ -12,6 +15,27 @@ export namespace AutoMovieIngestMusicXml {
 
   /** The keys of a score, with `findings` of what breaks the format. */
   export type IKeyedScore = IKeyedScoreReading;
+
+  /** Literal score facts passed to a caller-supplied grace-note timing policy. */
+  export type IGraceTimingContext = iGraceTimingContext.IGraceTimingContext;
+
+  /** Caller-supplied placement and tick duration for an unstated grace step. */
+  export type IGraceTimingDecision = iGraceTimingDecision.IGraceTimingDecision;
+
+  /** Caller-supplied timing policy for grace notes omitting format timing attributes. */
+  export type IGraceTimingPolicy = iGraceTimingPolicy.IGraceTimingPolicy;
+
+  /** Options for keyed projection, separating caller-owned performance timing from decoding. */
+  export interface IReadOptions extends IAutoMovieScore.IOptions {
+    /**
+     * Optional caller-supplied policy for grace notes whose MusicXML element states
+     * none of `steal-time-previous`, `steal-time-following`, or `make-time`.
+     *
+     * Omit to leave unstated grace notes out with an ordered `unsupported`
+     * (`kind: "graceNote"`) diagnostic instead of guessing performance timing.
+     */
+    readonly graceTiming?: IGraceTimingPolicy;
+  }
 
   /**
    * Read an uncompressed MusicXML document, partwise or timewise, for any
@@ -40,19 +64,26 @@ export namespace AutoMovieIngestMusicXml {
   }
 
   /**
-   * Read the sounded MIDI keys of a MusicXML document. Grace notes and ornaments are
-   * played out, by what the file states and else by convention, which `unsupported` tells.
-   * A quarter note then has at least 960 ticks. Repeats, cue and unpitched notes and
-   * quarter tones are left out and reported in `unsupported`; {@link decode} keeps them. A
-   * pitch outside the MIDI keys is left out and told in `findings`.
+   * Read the keyed MIDI notes of a MusicXML document. Explicit grace timings
+   * (`steal-time-previous`, `steal-time-following`, `make-time`) and format-declared
+   * ornaments are applied literally; unstated grace notes require a caller-supplied
+   * `options.graceTiming` policy and are otherwise left out with an ordered
+   * `unsupported` (`kind: "graceNote"`) entry. A quarter note then has at least 960
+   * ticks. Repeats, cue and unpitched notes and quarter tones are left out and
+   * reported in `unsupported`; {@link decode} keeps them. A pitch outside the MIDI
+   * keys is left out and told in `findings`.
    *
    * @param text The document's text; a compressed `.mxl` archive is not read.
    * @throws {Error} As {@link decode} does.
    */
   export function read(
     text: string,
-    options: IAutoMovieScore.IOptions = {},
+    options: IReadOptions = {},
   ): IKeyedScore {
-    return restateScore(decodeMusicXmlScore(text, options));
+    return restateScore(decodeMusicXmlScore(text, options), {
+      ...(options.graceTiming === undefined
+        ? {}
+        : { graceTiming: options.graceTiming }),
+    });
   }
 }

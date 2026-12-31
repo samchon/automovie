@@ -4,12 +4,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { aimRotation } from "./aimRotation";
-import { axialDepth, prepareAxialDepth } from "./axialDepth";
+import { axialDepth } from "./axialDepth";
 import { blurDiameter } from "./blurDiameter";
 import { exposure } from "./exposure";
 import { fitGroup } from "./fitGroup";
-import { fitSingle as fitPrepared } from "./fitSingle";
-import { picturePoint, preparePicturePoint } from "./picturePoint";
+import * as fitSingleModule from "./fitSingle";
+import { mirrorPicturePoint } from "./mirrorPicturePoint";
+import { picturePoint } from "./picturePoint";
+import { prepareAxialDepth } from "./prepareAxialDepth";
+import { preparePicturePoint } from "./preparePicturePoint";
 import { prepareSingle } from "./prepareSingle";
 import { projection } from "./projection";
 import { rail } from "./rail";
@@ -23,11 +26,11 @@ const camera: IAutoMovieResolvedCamera = {
 };
 
 function fitSingle(
-  input: Parameters<typeof fitPrepared>[0],
+  input: Parameters<typeof fitSingleModule.fitSingle>[0],
   goal: Parameters<typeof prepareSingle>[1],
 ): IAutoMovieResolvedCamera | null {
   const gate: ReturnType<typeof prepareSingle> = prepareSingle(input.projection, goal);
-  return gate && fitPrepared(input, gate);
+  return gate && fitSingleModule.fitSingle(input, gate);
 }
 
 test("fits actual limiting points to a shifted gate and rejects behind-camera projection", (): void => {
@@ -199,4 +202,54 @@ test("preparePicturePoint, prepareAxialDepth and regionCentre prepare camera rot
   const shifted = { x: 1, y: 0.5, z: 2 };
   assert.notDeepEqual(project(shifted), project(points[0]!));
   assert.notEqual(depthOf(shifted), depthOf(points[0]!));
+});
+
+test("sees a face in a mirror", (): void => {
+  const mirrorLens: IAutoMovieFilmView["lens"] = {
+    near: 0.1,
+    far: 50,
+    focalLength: 35,
+    sensorWidth: 36,
+    sensorHeight: 24,
+    shiftX: 0,
+    shiftY: 0,
+  };
+  const proj: IAutoMovieFilmView.IProjection = projection(mirrorLens)!;
+  const view: Pick<IAutoMovieFilmView, "camera" | "projection"> = {
+    camera: {
+      position: { x: 0, y: 2, z: 5 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    projection: proj,
+  };
+  const mirror = {
+    center: { x: 0.5, y: 2, z: 0 },
+    normal: { x: 0, y: 0, z: 1 },
+    right: { x: 1, y: 0, z: 0 },
+    up: { x: 0, y: 1, z: 0 },
+    width: 3,
+    height: 2,
+  };
+
+  // Face at (1, 2, 3) reflects across plane z = 0 to (1, 2, -3) inside mirror & picture.
+  const faceResult = mirrorPicturePoint(view, mirror, { x: 1, y: 2, z: 3 });
+  assert.equal(faceResult.visible, true);
+  assert.ok(vclose(faceResult.reflectedPoint, { x: 1, y: 2, z: -3 }, 1e-12));
+  assert.ok(faceResult.picture.x > 0 && faceResult.picture.x < 1);
+  assert.ok(faceResult.picture.y > 0 && faceResult.picture.y < 1);
+
+  // A face behind the camera (z = 8 > 5) yet in front of the mirror IS visible in the mirror!
+  const behindCamFace = mirrorPicturePoint(view, mirror, { x: 0.4, y: 2, z: 8 });
+  assert.equal(behindCamFace.visible, true);
+  assert.ok(vclose(behindCamFace.reflectedPoint, { x: 0.4, y: 2, z: -8 }, 1e-12));
+
+  // A point behind the mirror (z = -2) is NOT visible.
+  const behindMirror = mirrorPicturePoint(view, mirror, { x: 1, y: 2, z: -2 });
+  assert.equal(behindMirror.visible, false);
+  assert.equal(behindMirror.reason, "behind-mirror");
+
+  // A face whose reflection ray misses the mirror glass bounds is NOT visible.
+  const outsideGlass = mirrorPicturePoint(view, mirror, { x: 8, y: 2, z: 3 });
+  assert.equal(outsideGlass.visible, false);
+  assert.equal(outsideGlass.reason, "outside-mirror-bounds");
 });

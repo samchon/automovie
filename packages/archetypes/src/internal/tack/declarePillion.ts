@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { MEASURE } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { sitting } from "../contact-surfaces/sitting";
 import type { ITackForm } from "./ITackForm";
 import type { ITackWearer } from "./ITackWearer";
@@ -34,7 +35,7 @@ export function declarePillion(
     connections: [
       {
         parent: placeTackBack({
-          z: -seatSize / 2 - gap,
+          z: MEASURE.less(MEASURE.times(-0.5, seatSize), gap),
         }),
         child: { part: "pillionPad", align: { y: "min", z: "max" } },
       },

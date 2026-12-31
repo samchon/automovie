@@ -30,6 +30,6 @@ export function groundPopulation(
     }),
   );
   return surfaces.filter(({ polygon }): boolean =>
-    reachesFootprint(polygon, bounds),
+    reachesFootprint(polygon, bounds, population.anchor),
   );
 }

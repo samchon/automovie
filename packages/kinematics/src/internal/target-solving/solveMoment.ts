@@ -20,6 +20,7 @@ import { placeCarried } from "../root-carrying/placeCarried";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import type { prepareMassWriters } from "../solve-order/prepareMassWriters";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import type { askKeys } from "../statement-measuring/askKeys";
 import type { IHung } from "./IHung";
 import type { IPoseHistory } from "./IPoseHistory";
 import type { IPoseSolids } from "./IPoseSolids";
@@ -28,6 +29,7 @@ import type { RepeatsAnswer } from "./RepeatsAnswer";
 import { goAlong } from "./goAlong";
 import { indexPairs } from "./indexPairs";
 import { narrowPose } from "./narrowPose";
+import { prepareContactReserve } from "./prepareContactReserve";
 import { solidsOf } from "./solidsOf";
 import { standFolded } from "./standFolded";
 import { weighUnknowns } from "./weighUnknowns";
@@ -85,6 +87,9 @@ export function solveMoment(
   const index: ReturnType<typeof indexPairs> | null = props.solids === null || order.parts.length < 2
     ? null
     : indexPairs(props.solids.solids.pairs);
+  const reserve = index && props.solids
+    ? prepareContactReserve(props, props.solids.solids, index)
+    : undefined;
   const parts: AutoMovieKinematicsPoseSolve.ISolved[] = [];
   /** What has moved since the loads were placed, or `null` before that. Setting a single joint reads none of them. */
   let moved: IAutoMovieResolvedPart.IUnknown[] | null = null;
@@ -115,9 +120,12 @@ export function solveMoment(
     if (moved !== null)
       for (const unknown of part.unknowns) moved.push(unknown);
   };
-  // Only a fresh position question can take a declared base as its answer.
-  const independent: readonly number[] = props.guess === null && props.former === undefined &&
-    props.rates === undefined && order.carried.length === 0 && !props.hung?.length ? props.bases : [];
+  // Only a fresh position question can settle directly at `near` without a search.
+  const isFreshPosition: boolean = props.guess === null && props.former === undefined &&
+    props.rates === undefined && order.carried.length === 0 && !props.hung?.length &&
+    props.ways.length === 0 && props.rolled.length === 0 && props.tied.length === 0 &&
+    props.tracks.length === 0;
+  const independent: readonly number[] = isFreshPosition ? props.bases : [];
   // The ordering has already joined every writer. When no joint can
   // move the centre, one part must still report the fixed residual,
   // including the velocity of the closed root and closed ancestors.
@@ -151,9 +159,12 @@ export function solveMoment(
           new Set(bodies),
           new Set(),
           new Set(part.statements),
-          { staging, reads, unknowns: part.unknowns, ...(index && { index }) },
+          { staging, reads, unknowns: part.unknowns, ...(index && { index }), ...(reserve && { reserve }) },
         );
-    const known: AutoMovieKinematicsPoseSolve.ISolved | null = props.reach === undefined && masses.length === 0 && solids === null
+    const keyed = part.statements.length === 1 &&
+      staging.statements[part.statements[0]!]?.statement.type === "keys";
+    const known: AutoMovieKinematicsPoseSolve.ISolved | null = props.reach === undefined &&
+      masses.length === 0 && solids === null && (!keyed || isFreshPosition)
       ? settleJoint(
           {
             staging,
@@ -165,6 +176,9 @@ export function solveMoment(
             ...weights,
           },
           independent,
+          passes.isTied,
+          isFreshPosition,
+          props.keys,
         )
       : null;
     if (known !== null) {
@@ -278,9 +292,11 @@ const ROUNDS: number = 20;
 
 /** What one moment is solved from. */
 interface IMomentRequest {
+  /** Position rows prepared for this solve plan and its clock. */
+  readonly keys?: typeof askKeys;
   readonly history?: IPoseHistory;
   readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "solvePose" | "tell"> &
-    Partial<Pick<IPasses, "boundReach">>;
+    Partial<Pick<IPasses, "boundReach" | "isTied">>;
   readonly staging: IAutoMovieResolvedStaging;
   readonly reads: IAutoMovieResolvedReads;
   /** Name of the moment, which its records are kept under. */
@@ -290,7 +306,7 @@ interface IMomentRequest {
   readonly seconds: Float64Array;
   /** What is solved together there, and what follows without a solve. */
   readonly order: IAutoMovieResolvedOrder;
-  /** Every body, from which the answer departs as little as it can. */
+  /** Every participating body, from which the answer departs as little as it can. */
   readonly near: IAutoMovieResolvedPose;
   readonly guess: IAutoMovieResolvedPose | null;
   /** Where joints that start at their rest were solved last, for a chain that shows no side in its start. Absent, none was. */
@@ -322,7 +338,7 @@ interface IMomentRequest {
   readonly carried?: ReadonlySet<number>;
   readonly bases: readonly number[];
   /** What a departure costs on the rigs that were weighed before. */
-  readonly weights?: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>;
+  readonly weights?: Pick<ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>, "get">;
   /** Frames that belong to another movement than this one. */
   readonly tracks: NonNullable<AutoMovieKinematicsPoseSolve.IProps["tracks"]>;
 }

@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BENCH_BANDS } from "../load-models/BENCH_BANDS";
 import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
@@ -32,8 +32,8 @@ export function declareFlatBenchPart(
     frameMaterial = "steel",
   } = input;
   const colors = { ...LOAD_COLORS.bench, ...input.colors };
-  const under: Measure = M.less(height, pad);
-  const front: Measure = M.times(0.5, length);
+  const under: Measure = MEASURE.less(height, pad);
+  const front: Measure = MEASURE.times(0.5, length);
   const corner = (
     name: string,
     x: 1 | -1,
@@ -42,9 +42,9 @@ export function declareFlatBenchPart(
     [`${name}Leg`]: {
       shape: roundRod(under, leg),
       at: [
-        M.times(x, M.less(M.times(0.5, width), leg)),
+        MEASURE.times(x, MEASURE.less(MEASURE.times(0.5, width), leg)),
         0,
-        M.times(z, M.less(front, inset)),
+        MEASURE.times(z, MEASURE.less(front, inset)),
       ],
       material: frameMaterial,
       color: colors.metal,
@@ -60,7 +60,7 @@ export function declareFlatBenchPart(
         solids: {
           pad: {
             shape: { type: "box", width, height: pad, depth: length },
-            at: [0, M.less(height, M.times(0.5, pad)), 0],
+            at: [0, MEASURE.less(height, MEASURE.times(0.5, pad)), 0],
             material: padMaterial,
             color: colors.pads,
             share: 1,
@@ -77,7 +77,7 @@ export function declareFlatBenchPart(
             surface: { type: "rectangle", width, depth: length },
           },
           seat: frontEdgeSeat([0, height, front], width, seat),
-          edge: sideEdge([M.times(0.5, width), height, 0], length),
+          edge: sideEdge([MEASURE.times(0.5, width), height, 0], length),
         },
       },
     },

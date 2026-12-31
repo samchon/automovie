@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSnorkel } from "../../models/props/equipment/AutoMovieArchetypeSnorkel";
+import type { AutoMovieArchetypeSnorkel } from "../models/props/equipment/AutoMovieArchetypeSnorkel";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -36,9 +36,9 @@ export function createSnorkelArchetype(
     z: scaled<Dimension>(way.z, reach),
   };
   // The mouthpiece ends in the middle of the chamber's height.
-  const floor = scaled<Dimension>(2 * way.y, reach);
+  const floor = scaled<Dimension>(scaled<never>(2, way.y), reach);
   const wall = difference<Dimension>(outer, inner);
-  const chamber = scaled<Dimension>(-2 * way.y, reach);
+  const chamber = scaled<Dimension>(scaled<never>(-2, way.y), reach);
   return {
     type: "model",
     location: params.location,
@@ -99,7 +99,7 @@ export function createSnorkelArchetype(
           offset: { ...foot, y: floor },
           facing: {
             out: { x: 0, y: 1, z: 0 },
-            along: { x: -way.x, y: 0, z: -way.z },
+            along: { x: scaled<never>(-1, way.x), y: 0, z: scaled<never>(-1, way.z) },
           },
         },
         child: { part: "chamber" },

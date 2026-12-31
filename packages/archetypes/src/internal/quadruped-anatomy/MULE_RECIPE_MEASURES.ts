@@ -1,5 +1,3 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-
 /**
  * Each sex's read figures: Velásquez Mosquera, Corrales
  * Alvarez and Bespalhok Jacometo 2020, Acta Sci Anim Sci 42:e46379, p. 3,
@@ -10,13 +8,13 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  */
 export const MULE_RECIPE_MEASURES = {
   female: {
-    withersHeight: 130.4 * AutoMovieArchetypeUnits.CENTIMETRE,
-    girth: 147.85 * AutoMovieArchetypeUnits.CENTIMETRE,
+    withersHeight: 1.304,
+    girth: 1.4785,
     mass: 275.36,
   },
   male: {
-    withersHeight: 135.28 * AutoMovieArchetypeUnits.CENTIMETRE,
-    girth: 152.58 * AutoMovieArchetypeUnits.CENTIMETRE,
+    withersHeight: 1.3528,
+    girth: 1.5258,
     mass: 298.88,
   },
 } as const;

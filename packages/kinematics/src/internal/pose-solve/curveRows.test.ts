@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -95,15 +95,15 @@ test("the curve of what two hands miss of each other is the change of its slope"
   assert.ok(held.type === "hold");
   const handAt = (step: Float64Array): IAutoMovieRigidTransform => acceptStaged(moveFrameColumns(readState(problem, movePose(problem, bent, step)).scene, held.a)).at;
   const [hand, tip] = [held.a, held.b].map((frame) => acceptStaged(moveFrameColumns(here.scene, frame)).at) as [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
-  const point: IAutoMovieVector3 = Q.rotateVector(Q.inverse(hand.rotation), V.subtract(tip.position, hand.position));
+  const point: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(hand.rotation), AutoMovieGeometryVector3.subtract(tip.position, hand.position));
   const [x, y, z] = (["x", "y", "z"] as const).map((part) => pulls[here.rows[rank]!.findIndex((row) => row.part === part)]!) as [number, number, number];
-  const back: IAutoMovieVector3 = V.scale(Q.rotateVector(hand.rotation, { x, y, z }), -1 / stated.staging.staging.tolerance.distance);
+  const back: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryQuaternion.rotateVector(hand.rotation, { x, y, z }), -1 / stated.staging.staging.tolerance.distance);
   const carried = (one: number, way: number, other: number, on: number): number => {
     const step: Float64Array = new Float64Array(size);
     step[one] = way;
     step[other] = step[other]! + on;
     const { position, rotation } = handAt(step);
-    return V.dot(back, V.add(position, Q.rotateVector(rotation, point)));
+    return AutoMovieGeometryVector3.dot(back, AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, point)));
   };
   for (let unknown: number = 0; unknown < size; ++unknown) {
     const [behind, ahead] = [slopeAt(unknown, -far), slopeAt(unknown, far)];

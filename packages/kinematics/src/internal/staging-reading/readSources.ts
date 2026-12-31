@@ -13,7 +13,7 @@ import { addMeasures } from "./addMeasures";
 import { addSetEnds } from "./addSetEnds";
 import { coordinateUnknowns } from "./coordinateUnknowns";
 import { openSource } from "./openSource";
-import { solidLinks } from "./solidLinks";
+import { prepareSolidOwners } from "./prepareSolidOwners";
 import { trailsFrame } from "./trailsFrame";
 
 /**
@@ -32,6 +32,7 @@ export function readSources(
   resolved: IAutoMovieResolvedStatement,
   atoms: readonly ResolvedAtom[],
   wished: (body: number) => boolean,
+  ownersOf: ReturnType<typeof prepareSolidOwners> = prepareSolidOwners(),
 ): IStatementSources {
   const { statement, frames, sets, bodies } = resolved;
   const sources: IStatementSources = {
@@ -99,7 +100,7 @@ export function readSources(
     case "goal":
       sources.lets = "all";
       if (statement.aim.type === "measure") {
-        addMeasures(staging, roots, sources, atoms.filter((
+        addMeasures(staging, roots, sources, ownersOf, atoms.filter((
         { path },
       ): boolean => path[0] === "aim"));
         // When a measure references a target-only end (such as `toward` of an `aimed` frame or a
@@ -142,7 +143,7 @@ export function readSources(
       ) {
         source.world = true;
         for (const body of bodies)
-          addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), true);
+          addBodyEnds(source, body, ownersOf(staging.bodies[body]!.rig).links, true);
       }
       goes([frames[0]!]);
       break;
@@ -166,11 +167,12 @@ export function readSources(
         staging,
         roots,
         sources,
+        ownersOf,
         atoms.filter(({ path }): boolean => path[0] === "while"),
       );
       break;
     case "condition":
-      addMeasures(staging, roots, sources, atoms);
+      addMeasures(staging, roots, sources, ownersOf, atoms);
       break;
     case "addition":
       statement.on.forEach((_, target: number): void => {
@@ -186,6 +188,7 @@ export function readSources(
         staging,
         roots,
         sources,
+        ownersOf,
         atoms.filter(({ path }): boolean => path[0] === "follows"),
       );
       // A coordinate takes its addition as it is, so nothing has to give way for it.
@@ -208,9 +211,9 @@ export function readSources(
       // named by moves, even when the bodies occur in the opposite order.
       const moves = law.type === "solid" ? law.moves : undefined;
       const source = openSource(sources.compared);
-      addSetEnds(staging, sources.carried, source, sets[0]!);
+      addSetEnds(staging, sources.carried, source, sets[0]!, ownersOf);
       const split = source.ends.length;
-      addSetEnds(staging, sources.carried, source, sets[1]!);
+      addSetEnds(staging, sources.carried, source, sets[1]!, ownersOf);
       if (moves === undefined) sources.lets = "all";
       else if (moves !== "none") {
         sources.lets = "moved";
@@ -226,6 +229,7 @@ export function readSources(
     case "manner":
     case "release":
     case "replace":
+    case "set":
     case "shape":
       break;
   }

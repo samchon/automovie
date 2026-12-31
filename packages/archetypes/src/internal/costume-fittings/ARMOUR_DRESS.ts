@@ -1,3 +1,5 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { easedForm } from "../detail-forms/easedForm";
@@ -26,12 +28,12 @@ const hemmed = (through: "x" | "z"): IDetailForm.Dress => {
 /** A shell with a roll along its lower and its upper edge. */
 const rolled = (width: number): IDetailForm.Dress => ringForm([
   [0.8, 0],
-  [1, 0.25 * width],
+  [1, scaled<never>(0.25, width)],
   [1, width],
-  [0.75, 1.2 * width],
-  [0.75, 1 - 1.2 * width],
-  [1, 1 - width],
-  [1, 1 - 0.25 * width],
+  [0.75, scaled<never>(1.2, width)],
+  [0.75, difference<never>(1, scaled<never>(1.2, width))],
+  [1, difference<never>(1, width)],
+  [1, difference<never>(1, scaled<never>(0.25, width))],
   [0.8, 1],
   [0, 1],
   [0, 0],

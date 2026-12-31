@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairStrands } from "./IHumanHairStrands";
+import { prepareHumanScalpFootprint } from "./prepareHumanScalpFootprint";
 
 /**
  * Read how much of the scalp the lowest stretch of its hair covers.
@@ -44,18 +45,21 @@ export function coverHumanScalp(
     for (let k: number = 1; k < points; ++k) {
       const to: number = points * hair + k;
       const from: number = to - 1;
-      if (arc === 0) far = away(from);
       if (radii[from] === 0 && radii[to] === 0) {
         arc = 0;
         continue;
       }
       if (arc >= REACH) continue;
-      const length: number = AutoMovieGeometryMath.hypot(
-        positions[3 * to]! - positions[3 * from]!,
-        positions[3 * to + 1]! - positions[3 * from + 1]!,
-        positions[3 * to + 2]! - positions[3 * from + 2]!,
-      );
+      const x: number = positions[3 * from]!;
+      const y: number = positions[3 * from + 1]!;
+      const z: number = positions[3 * from + 2]!;
+      const dx: number = positions[3 * to]! - x;
+      const dy: number = positions[3 * to + 1]! - y;
+      const dz: number = positions[3 * to + 2]! - z;
+      const length: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
       if (length === 0) continue;
+      if (arc === 0)
+        far = AutoMovieGeometryMath.hypot(x - centre[0], y - centre[1], z - centre[2]);
       const taken: number = Math.min(length, REACH - arc);
       arc += taken;
       // Pieces shorter than the way over which each is spread, or the hair would begin
@@ -67,12 +71,9 @@ export function coverHumanScalp(
       const area: number = taken * (radii[from]! + end) / parts;
       for (let part: number = 0; part < parts; ++part) {
         const share: number = (part + 0.5) / parts * taken / length;
-        for (let axis: number = 0; axis < 3; ++axis)
-          place[axis] = positions[3 * from + axis]! +
-            share * (positions[3 * to +
-              axis]! -
-              positions[3 * from +
-              axis]!) - centre[axis]!;
+        place[0] = x + share * dx - centre[0];
+        place[1] = y + share * dy - centre[1];
+        place[2] = z + share * dz - centre[2];
         // Straight under the hair, as far out as its root.
         const down: number = far / (AutoMovieGeometryMath.hypot(...place) || 1);
         for (let axis: number = 0; axis < 3; ++axis)
@@ -95,6 +96,43 @@ export function coverHumanScalp(
     ? [0, 0, 0, -1, -1, -1]
     : [minX - NEAR, minY - NEAR, minZ - NEAR, maxX + NEAR, maxY + NEAR, maxZ + NEAR];
 
+  // A scalp fits in a small box of cells. Give each occupied cell its
+  // direct address and leave room for queries one bin outside either edge
+  // and their neighbours. Keep sparse storage for unusually large extents.
+  const x0: number = bin(bounds[0]) - 1;
+  const y0: number = bin(bounds[1]) - 1;
+  const z0: number = bin(bounds[2]) - 1;
+  const width: number = bin(bounds[3]) + 2 - x0;
+  const plane: number = width * (bin(bounds[4]) + 2 - y0);
+  const volume: number = plane * (bin(bounds[5]) + 2 - z0);
+  const grid: (number[] | undefined)[] | undefined =
+    cells.size > 0 && volume <= Math.min(1 << 20, 128 * cells.size)
+      ? new Array<number[] | undefined>(volume)
+      : undefined;
+  // One bit for each of the 27 cells visited by a query. Ascending bits
+  // preserve z, y, x order, including ties on a bin boundary.
+  const occupied = grid === undefined ? undefined : new Uint32Array(volume);
+  // The table tests 27 neighbours for 512 subcells. Only build it for
+  // dense scalp fields with at least that many occupied cells.
+  const footprint = grid !== undefined && cells.size >= 512
+    ? prepareHumanScalpFootprint()
+    : undefined;
+  const offsets = new Int32Array(27);
+  if (grid !== undefined && occupied !== undefined) {
+    for (let n: number = 0; n < 27; ++n)
+      offsets[n] = n % 3 - 1 + width * (Math.floor(n / 3) % 3 - 1) +
+        plane * (Math.floor(n / 9) - 1);
+    for (const cell of cells.values()) {
+      const i: number = bin(cell[0]!) - x0;
+      const j: number = bin(cell[1]!) - y0;
+      const k: number = bin(cell[2]!) - z0;
+      const at: number = i + width * j + plane * k;
+      grid[at] = cell;
+      for (let n: number = 0; n < 27; ++n)
+        occupied[at - offsets[n]!]! |= 1 << n;
+    }
+    cells.clear();
+  }
   return Object.assign(
     ([x, y, z]: AutoMovieVector3Tuple): number => {
       if (
@@ -103,34 +141,37 @@ export function coverHumanScalp(
         z < bounds[2] || z > bounds[5]
       )
         return 0;
-      const [ci, cj, ck]: readonly [number, number, number] = [bin(x), bin(y), bin(z)];
+      const a: number = x / NEAR;
+      const b: number = y / NEAR;
+      const c: number = z / NEAR;
+      const ci: number = Math.floor(a);
+      const cj: number = Math.floor(b);
+      const ck: number = Math.floor(c);
+      const middle: number = ci - x0 + width * (cj - y0) + plane * (ck - z0);
       let sum: number = 0;
-      for (let dk: number = -1; dk <= 1; ++dk)
-        for (let dj: number = -1; dj <= 1; ++dj)
-          for (let di: number = -1; di <= 1; ++di) {
-            const cell: number[] | undefined = cells.get(packCell(ci + di, cj + dj, ck + dk));
-            if (cell === undefined) continue;
-            for (let at: number = 0; at < cell.length; at += 4) {
-              const dx: number = cell[at]! - x;
-              const dy: number = cell[at + 1]! - y;
-              const dz: number = cell[at + 2]! - z;
-              const left: number = 1 - (dx * dx + dy * dy + dz * dz) / (NEAR * NEAR);
-              if (left > 0) sum += cell[at + 3]! * left * left;
-            }
-          }
-      // The falling weight holds a third of a flat disc.
+      let bits: number = occupied === undefined ? (1 << 27) - 1 : occupied[middle]!;
+      if (bits === 0) return 0;
+      if (footprint !== undefined) bits &= footprint(a - ci, b - cj, c - ck);
+      while (bits !== 0) {
+        const n: number = 31 - Math.clz32(bits & -bits);
+        bits &= bits - 1;
+        const cell: number[] | undefined = grid === undefined
+          ? cells.get(packCell(ci + n % 3 - 1, cj + Math.floor(n / 3) % 3 - 1, ck + Math.floor(n / 9) - 1))
+          : grid[middle + offsets[n]!];
+        if (cell === undefined) continue;
+        for (let at: number = 0; at < cell.length; at += 4) {
+          const dx: number = cell[at]! - x;
+          const dy: number = cell[at + 1]! - y;
+          const dz: number = cell[at + 2]! - z;
+          const left: number = 1 - (dx * dx + dy * dy + dz * dz) / (NEAR * NEAR);
+          if (left > 0) sum += cell[at + 3]! * left * left;
+        }
+      }
+      if (sum === 0) return 0;
       return 1 - AutoMovieGeometryMath.exp(-3 * sum / (Math.PI * NEAR * NEAR));
     },
     { bounds },
   );
-
-  function away(point: number): number {
-    return AutoMovieGeometryMath.hypot(
-      positions[3 * point]! - centre[0],
-      positions[3 * point + 1]! - centre[1],
-      positions[3 * point + 2]! - centre[2],
-    );
-  }
 }
 
 function bin(value: number): number {

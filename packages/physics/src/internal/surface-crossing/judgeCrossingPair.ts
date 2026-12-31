@@ -1,12 +1,11 @@
 import type { AutoMoviePhysicsSurfaceCrossing } from "../../services/AutoMoviePhysicsSurfaceCrossing";
 import type { ICrossingAnswer } from "./ICrossingAnswer";
 import type { ICrossingBudget } from "./ICrossingBudget";
-import type { ICrossingPart } from "./ICrossingPart";
 import type { ICrossingSlot } from "./ICrossingSlot";
 import type { ICrossingSurface } from "./ICrossingSurface";
 import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
+import { isCrossingBoxOpen } from "./isCrossingBoxOpen";
 import { isTouchByBoxes } from "./isTouchByBoxes";
-import { poseCrossingPart } from "./poseCrossingPart";
 import { prepareCrossingLaw } from "./prepareCrossingLaw";
 import { readCrossingPair } from "./readCrossingPair";
 
@@ -18,7 +17,7 @@ export function judgeCrossingPair({
   a,
   b,
   give = 0,
-  allowances = [],
+  allowances,
   tolerance,
   budget: stated,
 }: AutoMoviePhysicsSurfaceCrossing.IJudgeProps): AutoMoviePhysicsSurfaceCrossing.IVerdict {
@@ -31,20 +30,24 @@ export function judgeCrossingPair({
     isTouchByBoxes(first, second, tolerance)
   )
     return { type: "clear", tests: 0 };
+  if (isCrossingBoxOpen(first) || isCrossingBoxOpen(second)) return { type: "open", tests: 0 };
   // A budget without an end is counted from the greatest number that counts exactly.
-  const whole: number = Math.min(stated, Number.MAX_SAFE_INTEGER);
+  const whole: number = Math.min(Math.floor(stated), Number.MAX_SAFE_INTEGER);
+  if (whole < 1) return { type: "budget", tests: 0 };
   const budget: ICrossingBudget = { left: whole };
   const answer: ICrossingAnswer | null = readCrossingPair(
-    label(poseCrossingPart(first), a),
-    label(poseCrossingPart(second), b),
+    first,
+    second,
     prepareCrossingLaw(
       give,
-      allowances.map((one) => ({ one: one.a, other: one.b, depth: one.depth })),
+      allowances ?? EMPTY_JUDGED_ALLOWANCES,
       a.only,
       b.only,
     ),
     tolerance,
     budget,
+    a.labels,
+    b.labels,
   );
   const tests: number = whole - Math.max(0, budget.left);
   if (answer === null) return { type: "budget", tests };
@@ -62,10 +65,4 @@ export function judgeCrossingPair({
   };
 }
 
-/** Give a surface the labels that this pair asks by. */
-function label(
-  part: ICrossingPart,
-  { labels }: AutoMoviePhysicsSurfaceCrossing.IJudgedSide,
-): ICrossingPart {
-  return labels === undefined ? part : { ...part, labels };
-}
+const EMPTY_JUDGED_ALLOWANCES: readonly AutoMoviePhysicsSurfaceCrossing.IJudgedAllowance[] = [];

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 
 import { REACH_CHANNEL } from "./REACH_CHANNEL.ts";
+import { landingSolve } from "./landingSolve.ts";
+import { markSites } from "./markSites.ts";
 
 /**
  * Count the correction at a target separately from the replay that only fits its rates.
@@ -11,49 +13,37 @@ export function markReach() {
   const root = "packages/kinematics/src/internal/";
   const files = new Set<string>();
   function instrument(file: string, source: string): string {
-    const note = (fields: string) => `reachProbe.publish({ ${fields} });`;
-    const before = (site: string, fields: string) => {
-      assert.equal(
-        source.split(site).length,
-        2,
-        `Unexpected reach site in ${file}`,
-      );
-      return source.replace(site, () => note(fields) + "\n" + site);
-    };
-    let marked: string;
-    switch (file) {
-      case "packages/compiler/src/index.ts":
-        files.add(file);
-        return source +
-          '\nexport { createPersonGlass } from "./internal/test/trial/createPersonGlass";\n';
-      case root + "span-correcting/solveSpan.ts": {
-        assert.equal(
-          source.split("solveSecond(").length,
-          3,
-          "Unexpected correction sites",
-        );
-        const sites = /const (rated|knot): IAutoMovieStagingResult<ISolvedKnot> = solveSecond\(/gu;
-        const kinds = Array.from(source.matchAll(sites), (one) => one[1]);
-        assert.deepEqual(kinds, ["rated", "knot"]);
-        marked = source.replace(sites, (site, kind: string) =>
-          note(`kind: "${kind}", second, target: target !== undefined`) + "\n" + site);
-        break;
-      }
-      case root + "target-solving/poseTarget.ts":
-        marked = before("return {\n    success: true,\n    value: laid.length === 0".replaceAll("\n", source.includes("\r\n") ? "\r\n" : "\n"),
-          'kind: "target", second, stated, near: last.near, pose: last.knot.pose, laid, open');
-        break;
-      case root + "joint-keeping/takeOver.ts":
-        marked =
-          before("const { until, faded } = change;", 'kind: "fade", second, body, freedom, until: change.until');
-        break;
-      default:
-        return source;
+    assert(!files.has(file), "Duplicate reach source " + file);
+    if (file === "packages/compiler/src/index.ts") {
+      assert(!markSites(source).has("createPersonGlass"), "Duplicate glass fixture");
+      files.add(file);
+      return source +
+        '\nexport { createPersonGlass } from "./internal/test/trial/createPersonGlass";\n';
     }
-    assert(!source.includes("reachProbe"), `Already marked ${file}`);
+    if (file !== root + "span-correcting/solveSpan.ts" &&
+        file !== root + "target-solving/poseTarget.ts" &&
+        file !== root + "joint-keeping/takeOver.ts") return source;
+    const code = markSites(source);
+    assert(!code.has("reachProbe"), "Already marked " + file);
+    const before = (site: string, fields: string): number =>
+      code.replace(site, "reachProbe.publish({ " + fields + " });\n" + site,
+        "Unexpected reach site in " + file);
+    if (file === root + "span-correcting/solveSpan.ts") {
+      const landing = landingSolve(code);
+      assert.equal(code.find("solveSecond(").length, landing ? 3 : 2, "Unexpected correction sites");
+      if (landing) before(landing, 'kind: "rated", second, target: targetAt.has(second)');
+      const [rated, knot] = ["rated", "knot"].map((kind) =>
+        before("const " + kind + ": IAutoMovieStagingResult<ISolvedKnot> = solveSecond(",
+          'kind: "' + kind + '", second, target: target !== undefined'));
+      assert(rated! < knot!, "Reversed correction sites");
+    } else if (file === root + "target-solving/poseTarget.ts")
+      before("return {\n    success: true,\n    value: laid.length === 0",
+        'kind: "target", second, stated, near: last.near, pose: last.knot.pose, laid, open');
+    else
+      before("const { until, faded } = change;", 'kind: "fade", second, body, freedom, until: change.until');
     files.add(file);
-    return marked +
-      `\nimport { channel as reachChannel } from "node:diagnostics_channel";\nconst reachProbe = reachChannel("${REACH_CHANNEL}");\n`;
+    return code.finish() +
+      `\nimport * as reachChannel from "node:diagnostics_channel";\nconst reachProbe = reachChannel.channel("${REACH_CHANNEL}");\n`;
   }
   return {
     instrument,

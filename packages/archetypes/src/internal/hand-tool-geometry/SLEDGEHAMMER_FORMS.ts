@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
+import type { AutoMovieArchetypeSledgehammer } from "../models/props/equipment/AutoMovieArchetypeSledgehammer";
 
 /** The head of each named tool. */
 export const SLEDGEHAMMER_FORMS: Readonly<

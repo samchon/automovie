@@ -6,6 +6,7 @@ import { AutoMovieRenderInspectionMarks } from "@automovie/render";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
+import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
 import { observeInspectorDiagnostics } from "./observeInspectorDiagnostics";
 
 describe("observeInspectorDiagnostics", (): void => {
@@ -74,12 +75,97 @@ describe("observeInspectorDiagnostics", (): void => {
     assert.equal(log.active.size, 1);
   });
 
-  test("ignores a repeat of the previous sample's scope and second", (): void => {
+  test("replaces a sample of the same scope and second without counting it again", (): void => {
     const { log, incidents } = logged();
-    observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, []), still);
-    observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, [finding(1)]), still);
-    assert.deepEqual(incidents, []);
-    assert.equal(log.active.size, 0);
+    const time = { filmTime: 1, outputFrame: 30 };
+    observeInspectorDiagnostics(log, packet(time, []), still);
+    for (let replay = 0; replay < 8; ++replay)
+      observeInspectorDiagnostics(log, packet(time, [finding(1)]), still);
+    assert.deepEqual(incidents, [
+      { kind: "first", observation: { time, finding: finding(1) } },
+    ]);
+    assert.equal([...log.active.values()][0]!.episode.samples, 1);
+  });
+
+  test("admits newly finished checks at the same second without counting another frame", (): void => {
+    const { log, incidents } = logged();
+    const time = { filmTime: 1, outputFrame: 30 };
+    const late = finding(4, { key: "foot" });
+    const first = packet(time, [finding(1)]);
+    const partial: IAutoMovieInspectionDiagnostics = {
+      ...first,
+      coverage: [...first.coverage, {
+        check: "contact", key: "foot", required: true, success: false,
+        type: "deferred", code: "time-limit", reason: "No time left.",
+      }],
+    };
+    const finished: IAutoMovieInspectionDiagnostics = {
+      ...first, findings: [finding(1), late],
+      coverage: [...first.coverage, { check: "contact", key: "foot", required: true, success: true }],
+    };
+    observeInspectorDiagnostics(log, packet({ filmTime: 29 / 30, outputFrame: 29 }, [finding(2)]), still);
+    for (const attempt of [partial, partial, finished, finished])
+      observeInspectorDiagnostics(log, attempt, still);
+    assert.deepEqual(incidents.map((entry) => entry.kind === "first" ? entry.observation.finding.key : entry.kind),
+      ["hand", "foot"]);
+    observeInspectorDiagnostics(log, packet({ filmTime: 31 / 30, outputFrame: 31 }, [finding(3)]), still);
+    observeInspectorDiagnostics(log, packet({ filmTime: 32 / 30, outputFrame: 32 }, []), still);
+    assert.equal(incidents.length, 3);
+    const closed = incidents[2]!;
+    assert.ok(closed.kind === "episode");
+    assert.equal(closed.episode.samples, 3);
+    assert.equal(closed.episode.first.time.outputFrame, 29);
+    assert.equal(closed.episode.worst.finding.witness.rank, 3);
+  });
+
+  const frame = (outputFrame: number): IAutoMovieInspectionDiagnostics.ITime => ({
+    filmTime: outputFrame / 30,
+    outputFrame,
+  });
+  /** A sample whose check ran out of time before it told anything. */
+  const waiting = (outputFrame: number): IAutoMovieInspectionDiagnostics => ({
+    ...packet(frame(outputFrame), []),
+    coverage: [{
+      check: "contact", key: "hand", required: true, success: false,
+      type: "deferred", code: "time-limit", reason: "No time left.",
+    }],
+  });
+  /** The observed span's sample count, its last frame and its worst rank. */
+  const spans = (incidents: readonly IAutoMovieViewerInspectorScene.IIncident[]) =>
+    incidents.flatMap((incident) =>
+      incident.kind === "episode"
+        ? [[incident.episode.samples, incident.episode.last.outputFrame, incident.episode.worst.finding.witness.rank]]
+        : [],
+    );
+
+  test("holds a run while its instant is unfinished, and goes on with it when a later packet does", (): void => {
+    const { log, incidents } = logged();
+    observeInspectorDiagnostics(log, packet(frame(29), [finding(1)]), still);
+    observeInspectorDiagnostics(log, packet(frame(30), [finding(2)]), still);
+    observeInspectorDiagnostics(log, waiting(31), still);
+    assert.deepEqual(spans(incidents), []);
+    observeInspectorDiagnostics(log, packet(frame(31), [finding(3)]), still);
+    assert.deepEqual(spans(incidents), []);
+    observeInspectorDiagnostics(log, packet(frame(32), []), still);
+    assert.deepEqual(spans(incidents), [[3, 31, 3]]);
+    assert.equal(incidents.length, 2);
+  });
+
+  test("tells a held run once, when the playhead leaves the instant or the mount ends", (): void => {
+    for (const leave of [
+      (log: IInspectorDiagnosticLog): void => observeInspectorDiagnostics(log, packet(frame(32), []), still),
+      (): void => {},
+    ]) {
+      const { log, incidents } = logged();
+      observeInspectorDiagnostics(log, packet(frame(29), [finding(1)]), still);
+      observeInspectorDiagnostics(log, packet(frame(30), [finding(2)]), still);
+      observeInspectorDiagnostics(log, waiting(31), still);
+      observeInspectorDiagnostics(log, waiting(31), still);
+      assert.deepEqual(spans(incidents), []);
+      leave(log);
+      disposeInspectorDiagnosticLog(log);
+      assert.deepEqual(spans(incidents), [[2, 30, 2]]);
+    }
   });
 
   test("joins neighboring checked frames and reports the closed span with its worst witness", (): void => {

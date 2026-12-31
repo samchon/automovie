@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
@@ -16,6 +17,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
+import { findPieces } from "../pose-joining/findPieces";
 import { rootSections } from "../root-carrying/rootSections";
 import { sourcesOfSection } from "../root-carrying/sourcesOfSection";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -93,6 +95,8 @@ export function joinSpan(
       ? kept.given[index]!
       : part;
   };
+  let previousBase: readonly IAutoMovieResolvedPieces[] | undefined;
+  let lookup: ReturnType<typeof findPieces.reader> | undefined;
   const joinPart = (
     base: readonly IAutoMovieResolvedPieces[],
     body: number,
@@ -106,12 +110,37 @@ export function joinSpan(
   ): void => {
     // A border between two holders keeps its whole difference when it is a solved second. So does the begin or the
     // end of a life, because no movement goes on beyond it into which the difference would have to pass.
+    // A contact on the cut can change velocity without changing the
+    // pose or anything on the completed side of the cut.
+    const keepsRate = (second: number, landing: boolean): boolean => {
+      if (unknown.root || between === "clear") return false;
+      const knot = knots[at(second, false)];
+      if (knot?.second !== second || !knot.before) return false;
+      const left = knot.before.bodies.find((one) => one.body === body);
+      const right = knot.pose.bodies.find((one) => one.body === body);
+      if (!left?.rates || !right?.rates ||
+        !unknown.coordinates.some((axis) => left.rates![axis] !== right.rates![axis])) return false;
+      const side = landing ? "right" : "left";
+      if (!lookup || previousBase !== base) {
+        previousBase = base;
+        lookup = findPieces.reader(base);
+      }
+      const part = lookup(body, second, side);
+      if (!part) return false;
+      const value = new Float64Array(1);
+      return unknown.coordinates.every((axis) => {
+        const curve = part.coordinates[axis];
+        if (curve) AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value, null, 0);
+        else value[0] = part.still[axis]!;
+        return value[0] === left.values[axis] && value[0] === right.values[axis];
+      });
+    };
     const grows: boolean = time.start === within.start &&
       (time.start !== life.start ||
-      (violated.start > time.start && !isSolved(time.start)));
+      (violated.start > time.start && !isSolved(time.start))) && !keepsRate(time.start, true);
     const fades: boolean = time.end === within.end &&
       (time.end !== life.end ||
-      (violated.end < time.end && !isSolved(time.end)));
+      (violated.end < time.end && !isSolved(time.end))) && !keepsRate(time.end, false);
     const selected: readonly ISolvedKnot[] = knots.slice(
       at(time.start, grows),
       at(time.end, !fades),
@@ -151,19 +180,29 @@ export function joinSpan(
       ...own.map(({ second }) => second),
       ...(ends[1].type === "nothing" ? [time.end] : []),
     ];
-    const parts: readonly IAutoMovieResolvedPieces[] = unknown.root || between === "clear"
+    const parts: readonly IAutoMovieResolvedPieces[] = unknown.root
       ? one.value
-      : one.value.map((part) => {
-          const laid = layFree(
-            timed,
-            base,
-            keepFreeKeys(timed, part),
-            known,
-            movement,
-            own,
-          );
-          return easeHeldRates(timed, base, laid, own, movement);
-        });
+      : between === "clear"
+        ? one.value.map((part) =>
+            layFree(timed, base, part, known, movement, own, true),
+          )
+        : one.value.map((part) => {
+            const held = easeHeldRates(
+              timed,
+              base,
+              keepFreeKeys(timed, part),
+              own,
+              movement,
+            );
+            return layFree(
+              timed,
+              base,
+              held,
+              known,
+              movement,
+              own,
+            );
+          });
     if (ends[1].type === "nothing") {
       const fadeFrom: number = own.at(-1)!.second;
       for (const part of parts) out.push({ ...part, fadeFrom });
@@ -392,7 +431,21 @@ function dependentCoordCorrections(
     }
   }
 
-  for (const [heldBody, time, holder] of heldSections) {
+  // The carrier closure belongs to the held body and the statement.
+  // A change of interval can change which corrections reach it, never
+  // which other frames its holder reads.
+  const groups = new Map<number, Map<number, IAutoMovieMotionInterval[]>>();
+  for (const [body, time, holder] of heldSections) {
+    let byHolder = groups.get(body);
+    if (!byHolder) {
+      byHolder = new Map();
+      groups.set(body, byHolder);
+    }
+    const list = byHolder.get(holder);
+    if (list) list.push(time);
+    else byHolder.set(holder, [time]);
+  }
+  for (const [heldBody, group] of groups) for (const [holder, times] of group) {
     const carriers: Set<number> = new Set([heldBody]);
     const queue: number[] = [heldBody];
     const seenStatements: Set<number> = new Set();
@@ -447,7 +500,7 @@ function dependentCoordCorrections(
     }
 
     let maxDelay: number = 0;
-    let cutEnd: number = time.end;
+    let cutEnd = -Infinity;
     for (const st of seenStatements) {
       const resolved = staging.statements[st];
       if (resolved !== undefined) {
@@ -464,12 +517,27 @@ function dependentCoordCorrections(
         }
       }
     }
-    const windowStart: number = time.start - maxDelay;
+    // In start order the first window whose end reaches a correction
+    // is the earliest one a lock could carry it to. For loose runs the
+    // last end is enough. Retain holes between disjoint sections.
+    times.sort((a, b) => a.start - b.start);
+    const ends = times.map(({ end }) => {
+      cutEnd = Math.max(cutEnd, end);
+      return cutEnd;
+    });
 
     for (const corr of activeCoords) {
       if (needed.has(corr)) continue;
       if (!carriers.has(corr.body)) continue;
       if (corr.interval.start > cutEnd) continue;
+      let left = 0;
+      let right = ends.length;
+      while (left < right) {
+        const mid = (left + right) >>> 1;
+        if (ends[mid]! < corr.interval.start) left = mid + 1;
+        else right = mid;
+      }
+      const windowStart = times[left]!.start - maxDelay;
       if (corr.interval.end >= windowStart) {
         needed.add(corr);
         continue;

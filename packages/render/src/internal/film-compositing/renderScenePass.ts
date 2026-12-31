@@ -1,9 +1,11 @@
 import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
-import type * as THREE from "three";
+import * as THREE from "three";
 
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderScenePassRenderer } from "../../scene/viewer/IAutoMovieRenderScenePassRenderer";
 import { applyRendererEnvironment } from "../environment-lighting/applyRendererEnvironment";
+import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
+import { matchesStockDisplayShader } from "../displayed-geometry/matchesStockDisplayShader";
 import { invalidateShadowPrograms } from "../environment-lighting/invalidateShadowPrograms";
 import { nameUndrawnShadows } from "../environment-lighting/nameUndrawnShadows";
 import { resetSceneShadowTargets } from "../environment-lighting/resetSceneShadowTargets";
@@ -13,6 +15,10 @@ import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { findRenderPass } from "../render-passes/findRenderPass";
 import { readPassTraits } from "../render-passes/readPassTraits";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import { collectImageProxyOverrides } from "../image-proxy/collectImageProxyOverrides";
+import { withDetailTiers } from "../model-lod/withDetailTiers";
+import { collectSceneVisibilityOverrides } from "../visibility/collectSceneVisibilityOverrides";
+import { withScopedVisibility } from "../visibility/withScopedVisibility";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
 import { drawBeautyScene } from "./drawBeautyScene";
@@ -82,17 +88,90 @@ export function renderScenePass(
   try {
     if (shadowProgramsChanged) invalidateShadowPrograms(scene);
     if (shadowTargetsChanged) retireShadowTargets();
+    // Snapshot meshes whose original material has GPU displacement or a custom
+    // vertex shader BEFORE applyRenderMode swaps materials for structural passes.
+    const unboundedByMaterial: Set<THREE.Object3D> = new Set();
+    scene.traverseVisible((object: THREE.Object3D): void => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const materials: readonly THREE.Material[] = Array.isArray(object.material)
+        ? object.material
+        : [object.material];
+      if (
+        materials.some(
+          (material: THREE.Material): boolean =>
+            hasMaterialDisplacement(material) ||
+            !matchesStockDisplayShader(object, material, "ray"),
+        )
+      ) {
+        unboundedByMaterial.add(object);
+      }
+    });
     mode = applyRenderMode(
       scene,
       pass,
       passes === undefined ? {} : { passes },
     );
-    // Structural passes ignore a medium, as they ignore fog.
+    // Structural passes ignore a medium, as they ignore fog. Plan conservative
+    // visibility (#8762), certified model LOD (#8763) and cost-bounded image
+    // proxies (#8764) for this view and pass, restoring all original visibility
+    // and full-resolution geometry unconditionally on return or throw.
+    const passKind: "beauty" | "structural" | "reflection" =
+      pass === "reflection" ? "reflection" : lit ? "beauty" : "structural";
+    const isPanorama: boolean = camera instanceof PanoramaCamera;
+    const shadowsActive: boolean = renderer.shadowMap.enabled === true;
+    // Read viewport lazily and safely ONLY when at least one visible object in
+    // the scene carries certified LOD metadata or an image proxy, so context-free
+    // renderers never receive unnecessary viewport calls or mask draw errors.
+    let hasCertifiedLod: boolean = false;
+    let hasImageProxy: boolean = false;
+    if (passKind === "beauty" && !isPanorama) {
+      scene.traverseVisible((object: THREE.Object3D): void => {
+        if (object.userData.automovieImageProxy !== undefined) hasImageProxy = true;
+        if (
+          !hasCertifiedLod &&
+          object instanceof THREE.Mesh &&
+          object.userData.automovieCertifiedLod !== undefined
+        ) {
+          hasCertifiedLod = true;
+        }
+      });
+    }
+    const viewport: { readonly width: number; readonly height: number } | null =
+      hasCertifiedLod || hasImageProxy ? readPassViewport(renderer) : null;
     function draw(view: THREE.Camera): void {
-      if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
-      else if (readSceneMedia(scene).length !== 0)
-        drawSceneMedium(renderer, scene, view);
-      else drawBeautyScene(renderer, scene, view);
+      const visibilityOverrides = collectSceneVisibilityOverrides(
+        scene,
+        isPanorama ? camera : view,
+        passKind,
+        unboundedByMaterial,
+        // A renderer's own clip planes can cut the wall but not what it hides.
+        (renderer.clippingPlanes?.length ?? 0) === 0,
+      );
+      const passFlags = { shadowsActive, panorama: isPanorama };
+      const proxyOverrides = collectImageProxyOverrides(
+        scene,
+        view,
+        passKind,
+        {
+          ...passFlags,
+          viewport,
+          ...(environment === undefined ? {} : { environment }),
+        },
+      );
+      function paint(): void {
+        if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
+        else if (readSceneMedia(scene).length !== 0)
+          drawSceneMedium(renderer, scene, view);
+        else drawBeautyScene(renderer, scene, view);
+      }
+      withScopedVisibility([...visibilityOverrides, ...proxyOverrides], (): void => {
+        if (hasCertifiedLod)
+          withDetailTiers(
+            { scene, camera: view, viewport, pass: passKind, ...passFlags },
+            paint,
+          );
+        else paint();
+      });
     }
     if (camera instanceof PanoramaCamera)
       drawPanorama(
@@ -135,4 +214,29 @@ export function renderScenePass(
       failures,
       "Scene rendering or pass restoration failed.",
     );
+}
+
+function readPassViewport(
+  renderer: IAutoMovieRenderScenePassRenderer,
+): { readonly width: number; readonly height: number } | null {
+  const scratch: THREE.Vector4 = new THREE.Vector4();
+  if (typeof renderer.getCurrentViewport === "function") {
+    try {
+      renderer.getCurrentViewport(scratch);
+      if (scratch.z > 0 && scratch.w > 0)
+        return { width: scratch.z, height: scratch.w };
+    } catch {
+      // Context-free or mock renderer without a live WebGL viewport: fall back to full geometry.
+    }
+  }
+  if (typeof renderer.getViewport === "function") {
+    try {
+      renderer.getViewport(scratch);
+      if (scratch.z > 0 && scratch.w > 0)
+        return { width: scratch.z, height: scratch.w };
+    } catch {
+      // Context-free or mock renderer without a live WebGL viewport: fall back to full geometry.
+    }
+  }
+  return null;
 }

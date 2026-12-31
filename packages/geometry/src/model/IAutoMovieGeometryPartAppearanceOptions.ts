@@ -24,4 +24,11 @@ export interface IAutoMovieGeometryPartAppearanceOptions {
   readonly drawingOf?: (
     form: Parameters<typeof drawPartForm>[0],
   ) => ReturnType<typeof drawPartForm>;
+
+  /**
+   * Suppress the cascading `"No part of the model ... is drawn."` finding when an
+   * enclosing stage already reported why every drawn member was omitted (for example,
+   * a refused whole-number count draw on a frame-only assembly).
+   */
+  readonly allowEmpty?: boolean;
 }

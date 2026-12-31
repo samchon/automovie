@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IContactLoad } from "./IContactLoad";
@@ -9,7 +9,7 @@ import { gatherCornerLoad } from "./gatherCornerLoad";
 import { leansWithin } from "./leansWithin";
 import { shareMassLoad } from "./shareMassLoad";
 
-const ZERO: Vector = { x: 0, y: 0, z: 0 };
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Tell the force of each contact, in axes in which the whole force does not point
@@ -20,18 +20,20 @@ const ZERO: Vector = { x: 0, y: 0, z: 0 };
  *
  * @param near Distance below which two places are one, metres.
  * @param witness Whether to gather individual forces after checking equilibrium.
+ * @param tolerance Metres to which contacts that push against each other keep the line of the whole force.
  * @returns Nothing for infeasible loads, `undecided` for an inconclusive search,
  *   or the loads in contact order. A feasibility check alone returns an empty list.
  */
 export function measureMassLoads(
   contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
   { force, moment, shift, twist }: IContactWrench,
-  centre: Vector,
+  centre: IAutoMovieVector3,
   near: number,
   witness: boolean = true,
+  tolerance: number = Infinity,
 ): readonly IContactLoad[] | "undecided" | undefined {
-  const length: number = V.length(force);
-  const torque: number = V.length(moment);
+  const length: number = AutoMovieGeometryVector3.length(force);
+  const torque: number = AutoMovieGeometryVector3.length(moment);
   // Even if their sum vanishes, reactions can be prescribed. The largest
   // required force component supplies a scale when the wrench supplies none.
   let required: number = 0;
@@ -43,16 +45,17 @@ export function measureMassLoads(
     }
     if (required === 0)
       return witness
-        ? contacts.map(({ corners }) => ({ force: ZERO, point: V.mean(corners), moment: ZERO }))
+        ? contacts.map(({ corners }) => ({ force: ZERO, point: AutoMovieGeometryVector3.mean(corners), moment: ZERO }))
         : [];
   }
-  const scale: number = Math.max(...contacts.flatMap(({ corners }) => corners.map((
-    corner,
-  ) => V.distance(corner, centre)))) ||
-    1;
+  let radius: number = 0;
+  for (const { corners } of contacts)
+    for (const corner of corners)
+      radius = Math.max(radius, AutoMovieGeometryVector3.distance(corner, centre));
+  const scale: number = radius || 1;
   const parts: readonly number[][] | undefined =
     force.y > 0 && Math.abs(twist) <= near * length
-      ? shareMassLoad(contacts, force, V.add(centre, shift), scale)
+      ? shareMassLoad(contacts, force, AutoMovieGeometryVector3.add(centre, shift), scale)
       : undefined;
   // An axle that has to pass on a force does so on an unloaded contact too.
   const idle = (
@@ -67,10 +70,10 @@ export function measureMassLoads(
     return !witness ? [] : contacts.map(({ corners }, index) => {
       const own: readonly number[] = parts[index]!;
       const whole: number = sum(own);
-      return { force: V.scale(force, whole), point: whole > 0 ? average(corners, own, whole) : V.mean(corners), moment: ZERO };
+      return { force: AutoMovieGeometryVector3.scale(force, whole), point: whole > 0 ? average(corners, own, whole) : AutoMovieGeometryVector3.mean(corners), moment: ZERO };
     });
   const size: number = Math.max(length, torque / scale, required);
-  const loads = braceMassLoad(contacts, { force, moment }, centre, scale, size);
+  const loads = braceMassLoad(contacts, { force, moment }, centre, scale, size, witness, tolerance);
   if (loads === undefined || loads === "undecided") return loads;
   return witness
     ? loads.map((forces, index) => gatherCornerLoad(contacts[index]!, forces))
@@ -85,12 +88,12 @@ function sum(values: readonly number[]): number {
 }
 
 function average(
-  points: readonly Vector[],
+  points: readonly IAutoMovieVector3[],
   weights: readonly number[],
   whole: number,
-): Vector {
+): IAutoMovieVector3 {
   return points.reduce(
-    (total, point, index) => V.addScaled(total, point, weights[index]! / whole),
+    (total, point, index) => AutoMovieGeometryVector3.addScaled(total, point, weights[index]! / whole),
     ZERO,
   );
 }

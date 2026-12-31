@@ -1,6 +1,9 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareLoftSolid } from "../loft-solid/prepareLoftSolid";
+import { readLoftSolid } from "../loft-solid/readLoftSolid";
 import { prepareLoftSpread } from "./prepareLoftSpread";
 
 /** Vertices along each side of a flat square net with edges of 1. */
@@ -54,6 +57,121 @@ const smallest = (shifts: readonly number[]): number => {
   }
   return least;
 };
+
+test("Evaluate guarded local corrections only for a measured residual", () => {
+  for (const width of [4, 8]) {
+    const fit = (offset: number) => {
+      const requests: Record<number, [number, number]> = {};
+      for (let x = 0; x < SIDE; ++x)
+        for (let z = 0; z < SIDE; ++z)
+          requests[at(x, z)] = [x === MIDDLE && z < width ? offset : 0, Infinity];
+      let visits = 0;
+      const { shifts, pressed } = answer(requests, undefined, [], (_, n) => { visits += n; });
+      assert.equal(visits, 0);
+      assert.deepEqual(pressed, []);
+      assert.ok(smallest(shifts) >= 1 - Math.abs(offset));
+      for (let i = 0; i < COUNT; ++i) assert.equal(shifts[i], requests[i]![0]);
+      return shifts;
+    };
+    const rest = fit(0);
+    assert.deepEqual(fit(0.125), fit(0.125));
+    assert.notDeepEqual(fit(-0.125), rest);
+    assert.deepEqual(fit(0), rest);
+  }
+});
+
+for (const rows of [8, 16]) {
+  test(`Evaluate guarded local corrections only for a measured residual at ${rows} rows`, () => {
+    // A flat chart crosses a rectangular loft. Along the chart is normal to
+    // the other skin here. The opposite crossing belongs to a separate strip.
+    const width = 3 * rows;
+    const count = 2 * width;
+    const center = width / 2 + 1;
+    const least = 1 / 128;
+    const step = 1 / 8;
+    const positions = new Float64Array(3 * count);
+    const triangles: number[] = [];
+    for (let id = 0; id < count; ++id) {
+      positions[3 * id] = (id < width ? 2 : -2) + (id % 3 - 1) * step;
+      positions[3 * id + 1] = Math.floor((id % width) / 3) - rows / 2;
+      if (id % 3 !== 2 && id % width < width - 3)
+        triangles.push(id, id + 1, id + 4, id, id + 4, id + 3);
+    }
+    let directions = 0;
+    let summed = 0;
+    const fit = prepareLoftSpread({
+      count, positions, indices: Uint32Array.from(triangles),
+      owners: new Int32Array(count).fill(1, width),
+      girths: new Float64Array(count).fill(1),
+      ways: (id) => {
+        assert.ok(id < width);
+        ++directions;
+        return [[1, 0, 0], [0, 1, 0]];
+      },
+      observe: (_, n) => { summed += n; },
+    });
+    const weights = new Float64Array(count).fill(Infinity);
+    const holds = new Float64Array(3 * count);
+    const solve = (shift: number, remote = 0) => {
+      const wishes = new Float64Array(2 * count);
+      for (const id of [center - 1, center, center + 1]) wishes[2 * id] = shift;
+      wishes[0] = remote;
+      return fit({ wishes, holds, weights, least, start: null });
+    };
+    assert.equal(directions, 0);
+    const rest = solve(0);
+    assert.deepEqual(solve(least / 2), rest);
+    assert.equal(directions, 0);
+    const corners = [0, 1, 2, 3];
+    const measure = (offset: number) => {
+      const right = 2 + offset;
+      const solid = prepareLoftSolid({
+        detail: 0.5, corners, start: [0, -5, 0], end: [0, 5, 0],
+        rows: [-3, 3].map((y): AutoMovieVector3Tuple[] => [[right, y, -1], [right, y, 1], [-2, y, 1], [-2, y, -1]]),
+        turns: [0, 1].map((row) => ({ row, points: corners })),
+      });
+      const read = (x: number) => readLoftSolid({ solid, root: 0 }, x, 0, 0)!;
+      const atRest = read(2);
+      assert.ok(Math.abs(atRest.distance + offset) < 1e-12);
+      assert.ok(Math.abs(atRest.normal[0] - 1) < 1e-12);
+      // The two surrounding samples follow the same normal displacement.
+      // Zero guards keep both neighbouring tapes and the other side fixed.
+      const fitted = solve(-atRest.distance);
+      const { shifts, pressed } = fitted;
+      assert.deepEqual(pressed, []);
+      assert.equal(shifts.byteLength, 16 * count);
+      const distances = (moves: Float64Array) => [-1, 0, 1].map((k) =>
+        read(positions[3 * (center + k)]! + moves[2 * (center + k)]!).distance,
+      );
+      const before = distances(rest.shifts);
+      const after = distances(shifts);
+      for (const samples of [before, after]) {
+        assert.ok(samples[0]! < 0 && samples[2]! > 0);
+        assert.ok(Math.abs((samples[2]! - samples[0]!) / (2 * step) - 1) < 1e-12);
+      }
+      assert.ok(Math.abs(before[1]!) > 0);
+      assert.ok(Math.abs(after[1]!) < 1e-12, `unmet crossing at ${right}: ${after[1]}`);
+      for (let id = 0; id < count; ++id) {
+        assert.equal(shifts[2 * id], Math.abs(id - center) <= 1 ? offset : 0);
+        assert.equal(shifts[2 * id + 1], 0);
+      }
+      assert.equal(solve(offset, 2 * least).shifts[2 * center], shifts[2 * center]);
+      return fitted;
+    };
+    const first = measure(least);
+    assert.deepEqual(measure(least), first);
+    assert.notDeepEqual(measure(-least), first);
+    assert.deepEqual(measure(least), first);
+    // A single bad endpoint reverses the first edge. The affected
+    // triangles are reported in input order, even without a free vertex.
+    const folded = solve(0, 2 * step);
+    assert.ok(folded.pressed.length > 0);
+    assert.deepEqual(solve(0, 2 * step), folded);
+    assert.deepEqual(solve(0), rest);
+    assert.equal(directions, width);
+    assert.equal(summed, 0);
+  });
+}
 
 test("two neighbours that wish for shifts farther apart than they are turn no face over", (): void => {
   const [one, other]: [number, number] = [at(MIDDLE, MIDDLE), at(MIDDLE + 1, MIDDLE)];
@@ -151,6 +269,41 @@ test("a spreading without a start reads the first shifts once, and one with a st
   assert.deepEqual(zero.shifts, bare.shifts);
   assert.equal(zero.applied, bare.applied + 1);
   far.shifts.forEach((shift, id) => assert.ok(Math.abs(shift - bare.shifts[id]!) < 1e-3));
+});
+
+test("a face without a size that was stiffened eases again where a start moves its corners alike", () => {
+  // The last vertex stands where the second does, so the second face is a line.
+  const prepare = () => {
+    const work: string[] = [];
+    const solve = prepareLoftSpread({
+      count: 4, indices: new Uint32Array([0, 1, 2, 1, 3, 2]), owners: new Int32Array(4),
+      girths: new Float64Array(4).fill(1),
+      positions: new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0]),
+      ways: () => [[1, 0, 0], [0, 1, 0]],
+      observe: (kind, vertices) => { work.push(`${kind}:${vertices}`); },
+    });
+    return {
+      work,
+      ask: (id: number) => {
+        const [wishes, weights]: [Float64Array, Float64Array] = [new Float64Array(8), new Float64Array(4)];
+        wishes[2 * id] = 0.25;
+        weights[id] = 1;
+        return solve({
+          wishes, weights, least: 0, start: new Float64Array(8),
+          holds: Float64Array.from({ length: 12 }, (_, i) => i % 3 === 1 ? 0 : 1),
+        });
+      },
+    };
+  };
+  const [used, fresh] = [prepare(), prepare()];
+  used.ask(0);
+  // Its corners part, so it is summed again with more stiffness.
+  assert.ok(used.work.filter((step) => step.startsWith("sum")).length > 1);
+  used.work.length = 0;
+  // A face that stayed stiff would need fewer rounds than one of a new net.
+  assert.deepEqual(used.ask(2), fresh.ask(2));
+  assert.deepEqual(used.work, fresh.work);
+  assert.ok(fresh.work.filter((step) => step.startsWith("sum")).length > 1);
 });
 
 test("an unmatched diagonal across the mirror pulls both ends with equal energy", () => {
@@ -260,4 +413,82 @@ test("only reads wishes for moving components and reuses scratch across repeated
   // Idle block has 120 vertices (240 wish entries); only the greatest-wish scan reads them (at most 1x = 240, or 0 when weight === 0).
   // Pre-fix Float64Array.from(wishes, ...) read all 240 idle entries again on every solve (>= 240 extra reads).
   assert.ok(idleWishReads <= 240, `expected <= 240 idle wish reads, got ${idleWishReads}`);
+});
+
+test("clears stale CG direction on newly firm vertices, skips empty all-firm solves, and updates pressed after erasing small shifts", () => {
+  // 1. Reuse across changing firm sets on a multi-vertex grid so CG runs multiple steps
+  // and reads `way` across neighbors of the newly firm vertex.
+  const gridConfig = {
+    indices: INDICES,
+    owners: new Int32Array(COUNT),
+    count: COUNT,
+    girths: new Float64Array(COUNT).fill(1),
+    ways: Float64Array.from({ length: 6 * COUNT }, (_, i) => [1, 0, 0, 0, 0, 1][i % 6]!),
+    positions: Float64Array.from({ length: 3 * COUNT }, (_, i) => [Math.floor(i / 3 / SIDE), 0, Math.floor(i / 3) % SIDE][i % 3]!),
+  };
+  const gridHolds = Float64Array.from({ length: 3 * COUNT }, (_, i) => [1, 0, 1][i % 3]!);
+  const reused = prepareLoftSpread(gridConfig);
+  const fresh = prepareLoftSpread(gridConfig);
+  const w1 = new Float64Array(2 * COUNT);
+  const wt1 = new Float64Array(COUNT);
+  w1[2 * at(MIDDLE, MIDDLE)] = 0.5;
+  wt1[at(MIDDLE, MIDDLE)] = 1;
+  // Solve 1: center vertex is free (weight 1), populating scratch `way` on it.
+  reused({ wishes: w1, holds: gridHolds, weights: wt1, least: 0, start: null });
+  // Solve 2: center vertex is now firm (weight Infinity), neighbor wishes to move.
+  const w2 = new Float64Array(2 * COUNT);
+  const wt2 = new Float64Array(COUNT);
+  w2[2 * at(MIDDLE, MIDDLE)] = 0.2;
+  wt2[at(MIDDLE, MIDDLE)] = Infinity;
+  w2[2 * at(MIDDLE + 2, MIDDLE)] = 0.4;
+  wt2[at(MIDDLE + 2, MIDDLE)] = 1;
+  const secondReq = { wishes: w2, holds: gridHolds, weights: wt2, least: 0, start: null };
+  assert.deepEqual(reused(secondReq), fresh(secondReq));
+
+  const config = {
+    count: 3,
+    indices: new Uint32Array([0, 1, 2]),
+    owners: new Int32Array([0, 0, 0]),
+    girths: new Float64Array([1, 1, 1]),
+    positions: new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    ways: () => [[1, 0, 0], [0, 1, 0]] as const,
+  };
+  const holds = new Float64Array([1, 0, 1, 1, 0, 1, 1, 0, 1]);
+
+  // 2. All-firm moving block skips empty settle/apply calls.
+  const events: string[] = [];
+  const allFirm = prepareLoftSpread({
+    ...config,
+    observe: (work, vertices) => events.push(`${work}:${vertices}`),
+  });
+  const firmRes = allFirm({
+    wishes: new Float64Array([0.1, 0, 0.1, 0, 0.1, 0]),
+    holds,
+    weights: new Float64Array([Infinity, Infinity, Infinity]),
+    least: 0,
+    start: null,
+  });
+  assert.deepEqual(events, []);
+  assert.deepEqual(Array.from(firmRes.shifts), [0.1, 0, 0.1, 0, 0.1, 0]);
+
+  // 3. Erasing a small shift (< least) that folds a face must report that face in `pressed`.
+  const tinySolve = prepareLoftSpread({
+    count: 3,
+    indices: new Uint32Array([0, 1, 2]),
+    owners: new Int32Array([0, 0, 0]),
+    girths: new Float64Array([1, 1, 1]),
+    positions: new Float64Array([0, 0, 0, 0.001, 0, 0, 0, 0.001, 0]),
+    ways: () => [[1, 0, 0], [0, 1, 0]] as const,
+  });
+  // Before erasure: v0 shifts +0.0011, v1 shifts +0.0009, v2 shifts +0.0011 => edge (v0->v1) shrinks by only 20% (not pressed).
+  // After erasing |shift| < 0.001: v1 becomes 0 while v0 stays +0.0011 => face inverts!
+  const erasedRes = tinySolve({
+    wishes: new Float64Array([0.0011, 0, 0.0009, 0, 0.0011, 0]),
+    holds,
+    weights: new Float64Array([Infinity, Infinity, Infinity]),
+    least: 0.001,
+    start: null,
+  });
+  assert.equal(erasedRes.shifts[2], 0);
+  assert.ok(erasedRes.pressed.length > 0, "expected pressed face after erasing small shift caused fold");
 });

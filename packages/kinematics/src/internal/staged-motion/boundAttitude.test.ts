@@ -1,10 +1,44 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { unitAttitude } from "../least-work/unitAttitude";
 import { boundAttitude } from "./boundAttitude";
+import { checkAttitude } from "./checkAttitude";
 import { checkStagedMotion } from "./checkStagedMotion";
+
+test.each([0, 1, 2, 3])("a unit cut inside component %i keeps the original time origin for later cuts", (component) => {
+  // The cubic returns to unit length at 2. A restart at 3.1 from that
+  // intermediate polynomial rounds differently from the source at 0.
+  const times = Float64Array.of(0, 2, 3.1, 4);
+  const coefficients = new Float64Array(48);
+  const at = 4 * component;
+  coefficients.set([1, 1 / 4, -3 / 16, 1 / 32], at);
+  for (const i of [1, 2])
+    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(coefficients, 16 * i + at, coefficients, at, times[i]!);
+  const curve: IAutoMovieStagedCurve = { kind: "attitude", width: 4, times, coefficients };
+  assert.equal(checkAttitude(curve), null);
+  // Alter only the curvature of the final piece. Its end is still unit
+  // within rounding, but the interior cut has lost its justification.
+  coefficients[32 + at + 2] = coefficients[32 + at + 2]! + Number.EPSILON;
+  assert.deepEqual(checkAttitude(curve), {
+    piece: 1, found: AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 16 + at, times[2]! - times[1]!),
+  });
+  AutoMovieGeometryCubicPieceOperations.restartCubicPiece(coefficients, 32 + at, coefficients, 16 + at, times[2]! - times[1]!);
+  assert.equal(checkAttitude(curve), null);
+});
+
+test("the unit tolerance applies independently at either end of an uncut attitude", () => {
+  for (const sign of [-1, 1])
+    for (const side of [0, 1])
+      for (const delta of [1e-6 - Number.EPSILON, 1e-6 + Number.EPSILON]) {
+        const value = 1 + sign * delta;
+        const curve = dips(1, 1);
+        curve.coefficients.set([0, 0, 0, 0, side ? 1 : value, side ? value - 1 : 1 - value, 0, 0], 8);
+        assert.deepEqual(checkAttitude(curve), delta < 1e-6 ? null : { piece: 0, found: value });
+      }
+});
 
 /** z vanishes at the minimum of w, so the minimum length is exactly w(1/2). */
 function dips(minimum: number, span: number): IAutoMovieStagedCurve {

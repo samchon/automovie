@@ -5,8 +5,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -32,7 +33,7 @@ import { placeAlongGun } from "./placeAlongGun";
  */
 export function declareRevolver(
   location: IAutoMovieCompilerLocation | undefined,
-  rounds: number,
+  rounds: IAutoMovieModelDeclaration.IExpression<Dimension> | undefined,
   e: AutoMovieArchetypeHandgun.IBuild,
   colors: Readonly<Record<AutoMovieArchetypeHandgun.Colored, string>>,
   id: string | undefined,
@@ -48,19 +49,19 @@ export function declareRevolver(
   const breech: Quantity = { operator: "-", left: muzzle, right: barrel };
   const back: Quantity = { operator: "-", left: breech, right: e.cylinder };
   /** The cylinder's turn after `chambers` chambers, degrees. */
-  const turned = (chambers: number): number =>
-    (360 * chambers) / CHAMBERS.length;
+  const turned = (chambers: number) =>
+    quotient<Dimension>(scaled<Dimension>(360, chambers), CHAMBERS.length);
   /** A chamber's middle about the cylinder's axis, the next one on the right. */
   const chamberAt = (k: number) => ({
-    x: scaled<Dimension>(-e.chamber, { function: "sin", of: turned(k) }),
+    x: scaled<Dimension>(scaled<Dimension>(-1, e.chamber), { function: "sin", of: turned(k) }),
     y: scaled<Dimension>(e.chamber, { function: "cos", of: turned(k) }),
   });
   /** The hammer's angle in degrees from its spur's travel along the arc. */
-  const cocked = (travel: number): number =>
-    (travel / e.spur) * (180 / Math.PI);
+  const cocked = (travel: number) =>
+    scaled<Dimension>(quotient<Dimension>(180, Math.PI), quotient<Dimension>(travel, e.spur));
   const half = scaled<Dimension>(0.5, width);
   const loading = chamberAt(1);
-  const trough: number = 0.5 * e.door.height;
+  const trough = scaled<Dimension>(0.5, e.door.height);
   const middle = difference(loading.y, e.chamber);
   const flank = sum(loading.x, trough);
   const over = sum(middle, trough);
@@ -69,7 +70,7 @@ export function declareRevolver(
     { length: CHAMBERS.length },
     (_, k) => k,
   );
-  const loaded: boolean = rounds > 0;
+  const loaded = rounds !== undefined;
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
     colors.grip,
@@ -91,14 +92,14 @@ export function declareRevolver(
         shape: {
           type: "extrusion",
           outer: [
-            { x: half, y: 0.5 * e.frame },
-            { x: scaled(-1, half), y: 0.5 * e.frame },
+            { x: half, y: scaled<Dimension>(0.5, e.frame) },
+            { x: scaled(-1, half), y: scaled<Dimension>(0.5, e.frame) },
             { x: scaled(-1, half), y: over },
             { x: flank, y: over },
             { x: flank, y: under },
             { x: scaled(-1, half), y: under },
-            { x: scaled(-1, half), y: -0.5 * e.frame },
-            { x: half, y: -0.5 * e.frame },
+            { x: scaled(-1, half), y: scaled<Dimension>(-0.5, e.frame) },
+            { x: half, y: scaled<Dimension>(-0.5, e.frame) },
           ],
           depth: back,
         },
@@ -110,8 +111,8 @@ export function declareRevolver(
           type: "box",
           width: e.strap.width,
           // From the cylinder's top to the frame's.
-          height: difference(e.bore + e.chamber, half),
-          depth: e.cylinder + e.strap.lap,
+          height: difference(sum<Dimension>(e.bore, e.chamber), half),
+          depth: sum<Dimension>(e.cylinder, e.strap.lap),
         },
       },
       {
@@ -121,7 +122,7 @@ export function declareRevolver(
           type: "extrusion",
           outer: circleOutline<Dimension>(half),
           holes: chambers.map((k) =>
-            circleOutline<Dimension>(0.5 * e.chambers, chamberAt(k)),
+            circleOutline<Dimension>(scaled<Dimension>(0.5, e.chambers), chamberAt(k)),
           ),
           depth: e.cylinder,
         },
@@ -131,12 +132,12 @@ export function declareRevolver(
             {
               id: "round",
               color: colors.rounds,
-              mass: rounds / (CHAMBERS.length - 1),
+              mass: quotient<Dimension>(rounds, difference<Dimension>(CHAMBERS.length, 1)),
               shape: {
                 type: "strut" as const,
-                radius: e.cartridge.radius * e.chambers,
+                radius: scaled<Dimension>(e.cartridge.radius, e.chambers),
                 from: { part: null },
-                to: { part: null, offset: { z: e.cartridge.length * e.cylinder } },
+                to: { part: null, offset: { z: scaled<Dimension>(e.cartridge.length, e.cylinder) } },
               },
             },
           ]
@@ -145,7 +146,7 @@ export function declareRevolver(
         "barrel",
         color,
         e.barrel,
-        0.5 * e.revolverBore,
+        scaled<Dimension>(0.5, e.revolverBore),
         barrel,
       ),
       {
@@ -155,7 +156,7 @@ export function declareRevolver(
           type: "box",
           width: e.post.width,
           // Its foot is sunk into the barrel, whose top is round.
-          height: e.bore - e.post.foot * e.barrel,
+          height: difference<Dimension>(e.bore, scaled<Dimension>(e.post.foot, e.barrel)),
           depth: e.post.length,
         },
       },
@@ -166,7 +167,7 @@ export function declareRevolver(
           type: "strut",
           radius: e.hammer,
           from: { part: "frame", align: { z: "min" } },
-          to: { part: null, offset: { y: height, z: -e.tip } },
+          to: { part: null, offset: { y: height, z: scaled<Dimension>(-1, e.tip) } },
         },
       },
       {
@@ -202,7 +203,7 @@ export function declareRevolver(
     fits: [
       {
         parts: ["front-sight", "barrel"],
-        depth: (1 - e.post.foot) * e.barrel,
+        depth: scaled<Dimension>(difference<Dimension>(1, e.post.foot), e.barrel),
       },
       { parts: ["strap", "barrel"], depth: e.barrel },
       { parts: ["frame", "hammer"], depth: e.hammer },
@@ -229,7 +230,7 @@ export function declareRevolver(
         parent: {
           part: "frame",
           align: { z: "max" },
-          offset: { y: -e.chamber },
+          offset: { y: scaled<Dimension>(-1, e.chamber) },
         },
         child: { part: "cylinder", align: { z: "min" } },
       },
@@ -330,7 +331,7 @@ export function declareRevolver(
       ],
     },
     physics: {
-      mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
+      mass: { operator: "+", left: { dimension: "mass" }, right: rounds ?? 0 },
       material: "composite",
       acoustic: "metal",
     },

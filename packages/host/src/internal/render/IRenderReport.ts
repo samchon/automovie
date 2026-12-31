@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerFinding,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDeliveryDecodeError,
   IAutoMovieDrawnVideoResult,
@@ -80,6 +81,9 @@ export interface IRenderReport {
    * Available scene inspection, including incomplete coverage on draw failure.
    */
   diagnostics: IAutoMovieDrawnVideoResult["diagnostics"] | null;
+
+  /** Ordered findings that accompanied the retained production clock. */
+  scheduleFindings?: readonly IAutoMovieCompilerFinding[];
 
   /**
    * The soundtrack mixed from the subject's sound list: its digest, each line's

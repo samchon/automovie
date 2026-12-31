@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
+import type { AutoMovieArchetypeTableware } from "../models/props/household/AutoMovieArchetypeTableware";
 
 /**
  * What each piece measures where neither its author nor a chosen model gives a

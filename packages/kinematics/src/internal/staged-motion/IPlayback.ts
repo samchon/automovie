@@ -21,6 +21,26 @@ export interface IPlayback {
   /** The moving curves of the computed bodies. */
   readonly groups: readonly ITimeGroup[];
 
+  /** Per-section views of the same clocks and final cuts, when demand changes. */
+  readonly active?: readonly Pick<IPlayback, "groups" | "terminals" | "firstTerminal">[];
+
+  /** A held frame selects just the startup and held pieces during preparation. */
+  readonly selectedPieces?: boolean;
+
+  /** A continuation reads the evaluated local slots after playing its one moment. */
+  readonly singleMoment?: boolean;
+
+  /** No held component can override a cubic before this second. */
+  readonly firstTerminal: number;
+
+  /** Held components in cut order, including the rise of the last pass. */
+  readonly terminals: readonly {
+    readonly second: number;
+    readonly slot: number;
+    readonly width: number;
+    readonly values: Float64Array;
+  }[];
+
   /** Every value as it stands before a curve writes over it. */
   readonly still: Float64Array;
 
@@ -39,8 +59,11 @@ export interface IPlayback {
    */
   readonly wholes: readonly (AutoMovieGeometryRigPoseOperations.IWholeRig | null)[];
 
-  /** What is computed of each computed body beside its velocities, by the number of the body. */
-  readonly wants: readonly AutoMovieKinematicsTreeSweep.IWant[];
+  /** What is computed of each computed body without velocities, by the number of the body. */
+  readonly wantsPlain: readonly AutoMovieKinematicsTreeSweep.IWant[];
+
+  /** What is computed of each computed body with velocities, by the number of the body. */
+  readonly wantsRated: readonly AutoMovieKinematicsTreeSweep.IWant[];
 
   /** The mass of each link of each body that is weighed, and `null` for any other body. */
   readonly masses: readonly (readonly IAutoMovieRigMass[] | null)[];

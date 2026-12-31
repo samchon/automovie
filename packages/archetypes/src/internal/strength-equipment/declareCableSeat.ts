@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
+import type { AutoMovieArchetypeCableMachine } from "../models/gym/AutoMovieArchetypeCableMachine";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -101,7 +101,7 @@ export function declareCableSeat(
             // A plate leans its top toward the column.
             parent: {
               part: null,
-              offset: { x: scaled(side * 0.5, quantity<Dimension>("plateGap")), y: plateY, z: plateZ },
+              offset: { x: scaled(scaled<never>(side, 0.5), quantity<Dimension>("plateGap")), y: plateY, z: plateZ },
               turn: { x: tilt },
             },
             child: { part, align: { x: edge, z: "min" as const } },

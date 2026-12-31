@@ -70,17 +70,20 @@ export function solveRecoveryThreePointPose(
     part.forEach((value: number, i: number): void => {
       quartic[i] = quartic[i]! + factor * value;
     });
-  // Ratios above one are read as reciprocals, so every root lies in [0, 1].
+  // Ratios above one are read as reciprocals, so open (0, 1) misses the y = 1 seam.
   const { rootsViewPolynomial } = AutoMovieGeometryExactPolynomialsOperations;
   const ratios: number[] = [
     ...rootsViewPolynomial(quartic),
+    1,
     ...rootsViewPolynomial(quartic.slice().reverse())
       .filter((root: number): boolean => root > 0)
       .map((root: number): number => 1 / root),
   ];
   const found: AutoMovieVector3Tuple[] = [];
   for (const y of ratios) {
-    const near: number = b / (1 + y * y - 2 * beta * y);
+    const denominator: number = 1 + y * y - 2 * beta * y;
+    if (denominator <= 0) continue;
+    const near: number = b / denominator;
     const height: number = Math.sqrt(Math.max(0, gamma * gamma - 1 + c / near));
     for (const x of [gamma + height, gamma - height]) {
       const d: AutoMovieVector3Tuple | null = polish([
@@ -125,6 +128,7 @@ export function solveRecoveryThreePointPose(
         cross(rows[0]!, rows[1]!),
       ];
       const determinant: number = dot(rows[0]!, columns[0]!);
+      if (determinant === 0) break;
       const next: AutoMovieVector3Tuple = [0, 1, 2].map(
         (k: number): number =>
           d[k]! - (columns[0]![k]! * left[0] + columns[1]![k]! * left[1] + columns[2]![k]! * left[2]) / determinant,

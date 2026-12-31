@@ -1,4 +1,4 @@
-import type { IAutoMovieCaptureInstant, IAutoMovieMark } from "@automovie/interface";
+import type { IAutoMovieCaptureInstant, IAutoMovieMark, IAutoMovieRigPose } from "@automovie/interface";
 
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureFigure } from "./IHumanCaptureFigure";
@@ -31,9 +31,7 @@ export function buildHumanCaptureSurvey(
 ): IHumanCaptureSurveyScene {
   const { instance, root, scene, camera, raster, dispose }: IHumanCaptureFigure = figure;
   if (shots.length === 0) throw new Error("A survey needs a picture.");
-  const framing: ReturnType<typeof prepareHumanCaptureFraming> = figure.studio ?? prepareHumanCaptureFraming(figure, [...new Set(
-    shots.filter(({ region }) => region === "body" || region === "figure").map(({ action }) => action.pose),
-  )]);
+  const framing = figure.studio ?? frameSurvey(figure, shots);
   figure.light?.(framing.radius);
   const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera);
   let shown: IHumanCaptureShot = shots[0]!;
@@ -59,6 +57,7 @@ export function buildHumanCaptureSurvey(
         root.updateMatrixWorld(true);
         if (faults.length !== 0) onPoseFaults?.(faults);
         onPlaced?.(action, performance.now() - start);
+        figure.checkPlacement?.(action, faults);
         figure.follow?.();
         placed = action;
       }
@@ -67,4 +66,20 @@ export function buildHumanCaptureSurvey(
     },
     dispose,
   };
+}
+
+/** A whole-body shot needs the common radius. Only figure shots also need their own scale. */
+function frameSurvey(
+  figure: IHumanCaptureFigure,
+  shots: readonly IHumanCaptureShot[],
+): ReturnType<typeof prepareHumanCaptureFraming> {
+  const whole = new Set<IAutoMovieRigPose>();
+  const figures = new Set<IAutoMovieRigPose>();
+  for (const { action, region } of shots) {
+    if (region !== "body" && region !== "figure") continue;
+    const { pose } = action;
+    whole.add(pose);
+    if (region === "figure") figures.add(pose);
+  }
+  return prepareHumanCaptureFraming(figure, [...whole], figures);
 }

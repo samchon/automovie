@@ -3,8 +3,9 @@ import type {
   IAutoMoviePopulationPlacement,
 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../binary64/binary64Operations";
+import { heading } from "../vectors/vector3/heading";
 import type { IPopulationCourse } from "./IPopulationCourse";
+import type { IPopulationPreparedLayouts } from "./IPopulationPreparedLayouts";
 import { courseDistance } from "./courseDistance";
 import { populationCourse } from "./populationCourse";
 import { prepareBlockSlots } from "./prepareBlockSlots";
@@ -16,9 +17,9 @@ import { preparePopulationFrame } from "./preparePopulationFrame";
  */
 export function preparePopulationHeading(
   population: IAutoMoviePopulationPlacement,
+  prepared?: IPopulationPreparedLayouts,
 ): ((slot: number) => number) | null {
   const { layout, blocks = [], count, routes = [] } = population;
-  const { local } = preparePopulationFrame(population);
   function read(
     own: IAutoMoviePopulationLayout,
     members: number,
@@ -26,22 +27,21 @@ export function preparePopulationHeading(
   ): (slot: number) => number {
     if (own.kind !== "path" || own.facing === undefined) return (): number => 0;
     const { facing } = own;
-    const course: IPopulationCourse | null = populationCourse(
-      own.along,
-      routes,
-      local,
-    );
+    const course: IPopulationCourse | null = prepared?.course === undefined
+      ? populationCourse(own.along, routes, preparePopulationFrame(population).local)
+      : prepared.course(own.along);
     if (course === null) return (): number => 0;
     return (slot): number => {
-      const { x, z } = course.at(
+      const { direction } = course.at(
         courseDistance(own, course, slot, members),
-      ).direction;
-      return (atan2Binary64(x, z) * 180) / Math.PI + facing + turned;
+      );
+      return heading(direction) + facing + turned;
     };
   }
-  const layouts: IAutoMoviePopulationLayout[] =
-    blocks.length === 0 ? [layout] : blocks.map((block) => block.layout);
-  if (!layouts.some((own) => own.kind === "path" && own.facing !== undefined))
+  function turns(own: IAutoMoviePopulationLayout): boolean {
+    return own.kind === "path" && own.facing !== undefined;
+  }
+  if (blocks.length === 0 ? !turns(layout) : !blocks.some((block) => turns(block.layout)))
     return null;
   return blocks.length === 0
     ? read(layout, count, 0)

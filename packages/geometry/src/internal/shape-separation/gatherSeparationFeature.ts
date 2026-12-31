@@ -29,13 +29,16 @@ export function gatherSeparationFeature(
   vz: number,
   shiftV: number,
   out: Float64Array,
+  local?: Float64Array,
 ): number {
-  const { vertices, count, faces, starts, loops, disc } = core;
+  const { offsets, count, faces, starts, loops, disc } = core;
+  const vertices = local ?? core.vertices;
+  const support: Float64Array = local ?? offsets ?? vertices;
   let offU: number = shiftU, offV: number = shiftV;
   let most: number = -Infinity;
   for (let o: number = 0; o < 3 * count; o += 3)
     most =
-      Math.max(most, vertices[o]! * x + vertices[o + 1]! * y + vertices[o + 2]! * z);
+      Math.max(most, support[o]! * x + support[o + 1]! * y + support[o + 2]! * z);
   if (disc !== null) {
     const { axis, radius } = disc;
     const along: number = axis[0]! * x + axis[1]! * y + axis[2]! * z;
@@ -51,8 +54,8 @@ export function gatherSeparationFeature(
   let size: number = 0;
   for (let o: number = 0; o < 3 * count; o += 3) {
     if (
-      vertices[o]! * x + vertices[o +
-      1]! * y + vertices[o +
+      support[o]! * x + support[o +
+      1]! * y + support[o +
       2]! * z <
       most - slack
     )
@@ -101,16 +104,16 @@ export function gatherSeparationFeature(
       let furthest: number = -Infinity, at: number = 0;
       for (let o: number = 0; o < 3 * count; o += 3) {
         if (
-          vertices[o]! * x + vertices[o +
-          1]! * y + vertices[o +
+          support[o]! * x + support[o +
+          1]! * y + support[o +
           2]! * z <
           most - slack
         )
           continue;
-        const reach: number = vertices[o]! * wx +
-          vertices[o +
+        const reach: number = support[o]! * wx +
+          support[o +
           1]! * wy +
-          vertices[o +
+          support[o +
           2]! * wz;
         if (reach <= furthest) continue;
         furthest = reach;

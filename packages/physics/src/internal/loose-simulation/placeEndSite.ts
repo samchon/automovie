@@ -23,11 +23,12 @@ export function placeEndSite(
   places: Float64Array,
   states: Float64Array,
   second: number,
+  side: "left" | "right" = "right",
 ): { readonly rotation: IAutoMovieQuaternion; readonly own: Float64Array; readonly place: IPlace } {
   const own: Float64Array = new Float64Array(3 * points.length);
   for (const [at, point] of points.entries())
     own.set(places.subarray(3 * point, 3 * point + 3), 3 * at);
-  const [x, y, z, w] = readFrameTurn(readSeat(one, root, states, second));
+  const [x, y, z, w] = readFrameTurn(readSeat(one, root, states, second, side));
   const rotation: IAutoMovieQuaternion = { x, y, z, w };
   return {
     rotation,

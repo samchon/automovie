@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelSource,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeShrub } from "../models/nature/AutoMovieArchetypeShrub";
 import { noted } from "../authored-measures/noted";
 
 /** NC State Extension's Plant Toolbox entry for common boxwood. */
@@ -16,7 +16,7 @@ const NC_STATE: IAutoMovieModelSource = {
 
 /** A common boxwood's (Buxus sempervirens) height, width and mass. */
 export const SHRUB_BANDS: Readonly<
-  Record<AutoMovieArchetypeShrub.Dimension, IAutoMovieModelBand>
+  Record<AutoMovieArchetypeShrub.AuthoredDimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     1.524,

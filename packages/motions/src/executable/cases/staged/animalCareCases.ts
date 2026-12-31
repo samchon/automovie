@@ -19,7 +19,7 @@ import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bendCase } from "./bendCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import type { goesOn } from "./goesOn";
@@ -73,7 +73,7 @@ function serves(x: number, from: number): readonly IAutoMovieStagingStatement[] 
       id: "serves", from: at("takes bowl/end"), thing: "bowl", on: bowlAt(SERVED), hold: {}, arrives: 1.1, releases: 0.2, returns: { arrives: 1 },
       through: [comesTo(bowl, bowlAt({ ...SERVED, y: 0.7, z: 0.24 }), 0.7)],
     }),
-    seen.moved(bowl, "serves/contact", ["serves/contact", "serves/end"], { most: 0.005 }), seen.bent("leftLowerLeg", "serves/contact", 85, 140),
+    bodySeen.moved(bowl, "serves/contact", ["serves/contact", "serves/end"], { most: 0.005 }), bodySeen.bent("leftLowerLeg", "serves/contact", 85, 140),
   ];
 }
 
@@ -140,7 +140,7 @@ function scoopsAndServes(): IStagedCase {
       // The scoop comes up out of the food with its cup full.
       ...runsOut("sack", at("scoops/arrival1"), 0.3, 0.03),
       propAct.puts({ id: "puts scoop", from: at("scoops/end"), thing: "scoop", on: bowlAt(lies), arrives: 0.8, returns: null }),
-      seen.moved(inside, "scoops/arrival0", "scoops/arrival1", { most: -0.12 }, AXES.up), seen.moved(inside, "scoops/arrival1", "scoops/arrival2", { least: 0.16 }, AXES.up),
+      bodySeen.moved(inside, "scoops/arrival0", "scoops/arrival1", { most: -0.12 }, AXES.up), bodySeen.moved(inside, "scoops/arrival1", "scoops/arrival2", { least: 0.16 }, AXES.up),
       ...serves(0.16, emptied),
     ],
   });
@@ -182,7 +182,7 @@ function pets(z: number, begins?: IAutoMovieInstantReference): Omit<goesOn.IMore
           id: `strokes ${n}`, from: n === 1 ? (begins ?? from) : at(`strokes ${n - 1}/end`), on: worldAt({ x: 0, y: BACK, z }), end: onPart("a", "rightPalm"),
           arrives: n === 1 ? 0.9 : OVER, points: [[withers, 0], [loin, 0, ALONG]],
         }),
-        seen.moved("rightPalm", `strokes ${n}/contact`, `strokes ${n}/end`, { least: limbs.arm(0.69) }, AXES.left),
+        bodySeen.moved("rightPalm", `strokes ${n}/contact`, `strokes ${n}/end`, { least: limbs.arm(0.69) }, AXES.left),
       ]),
       propAct.home(at(`strokes ${STROKES}/end`), "right", 0.9),
     ],
@@ -199,7 +199,7 @@ function scratches(): IStagedCase {
       propAct.shapes("curls", from, "right", FINGERS.cupped, 0.6, at("scratches/end")),
       propAct.passes("scratches", from, [spot(0.02, 0.8), ...Array.from({ length: count }).flatMap(() => [spot(0.045, cycle / 2), spot(0.02, cycle / 2)])]),
       propAct.home(at("scratches/end"), "right", 0.8),
-      seen.moved("rightMiddlePad", "scratches/arrival0", "scratches/arrival1", { least: limbs.arm(0.035) }),
+      bodySeen.moved("rightMiddlePad", "scratches/arrival0", "scratches/arrival1", { least: limbs.arm(0.035) }),
     ],
   });
 }

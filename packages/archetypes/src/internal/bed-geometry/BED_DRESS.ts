@@ -1,6 +1,6 @@
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
-import { ROUND_DRESSES as ROUND } from "../detail-forms/ROUND_DRESSES";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { barred } from "../detail-forms/barred";
 import { carcass } from "../detail-forms/carcass";
 import { framed } from "../detail-forms/framed";
@@ -18,19 +18,19 @@ export const BED_DRESS = {
   /** Turned caps on chamfered posts, slatted bases and round rails. */
   bunk: [
     MATTRESS,
-    [/^post-\d$/, JOINERY.post],
-    [/^base-/, JOINERY.slatted],
-    [/^(guard-(left|right)|ladder|rung)$/, ROUND.bar],
+    [/^post-\d$/, JOINERY_DRESSES.post],
+    [/^base-/, JOINERY_DRESSES.slatted],
+    [/^(guard-(left|right)|ladder|rung)$/, ROUND_DRESSES.bar],
   ],
 
   /** Four frames of turned spindles between capped posts. */
   crib: [
     MATTRESS,
-    [/^post-\d$/, JOINERY.post],
-    [/^support$/, JOINERY.slatted],
-    [/^rail-/, ROUND.bar],
-    [/^base-/, JOINERY.board],
-    [/^slat-/, JOINERY.spindle],
+    [/^post-\d$/, JOINERY_DRESSES.post],
+    [/^support$/, JOINERY_DRESSES.slatted],
+    [/^rail-/, ROUND_DRESSES.bar],
+    [/^base-/, JOINERY_DRESSES.board],
+    [/^slat-/, JOINERY_DRESSES.spindle],
   ],
 
   /** A panelled base on a foot that stands back, before a headboard of three panels. */
@@ -43,7 +43,7 @@ export const BED_DRESS = {
   /** A platform bed on turned feet, whose base hangs between two boards. */
   raised: [
     MATTRESS,
-    [/^(base|side-board-(left|right))$/, JOINERY.board],
+    [/^(base|side-board-(left|right))$/, JOINERY_DRESSES.board],
     [/^headboard$/, framed("z", { wide: 1.3 }, true, [3, 1])],
     [/^foot-/, turnedForm([[0.6, 0], [0.7, 0, 0.12], [0.95, 0.8], [1, 0.86], [1, 1]])],
   ],
@@ -53,10 +53,10 @@ export const BED_DRESS = {
     MATTRESS,
     [/^(base|backrest|frame)$/, framed("y", { wide: 0.8 }, false, [1, 3])],
     [/^rail-(left|right)$/, barred("x", 4)],
-    [/^caster-\d$/, JOINERY.caster],
+    [/^caster-\d$/, JOINERY_DRESSES.caster],
     [/^mount-\d$/, turnedForm([[0.6, 0], [0.86, 0.35], [1, 0.5], [1, 0.85], [0.94, 1]])],
-    [/^fork-\d$/, ROUND.bar],
-    [/^column-(outer|middle)-/, ROUND.easedRing],
-    [/^column-inner-/, ROUND.bar],
+    [/^fork-\d$/, ROUND_DRESSES.bar],
+    [/^column-(outer|middle)-/, ROUND_DRESSES.easedRing],
+    [/^column-inner-/, ROUND_DRESSES.bar],
   ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

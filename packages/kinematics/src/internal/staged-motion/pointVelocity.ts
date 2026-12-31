@@ -7,8 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { linkFrame } from "./linkFrame";
-
 /**
  * World velocity of the point on a link currently at `point`, metres per second.
  *
@@ -23,7 +21,7 @@ export function pointVelocity(
   link: number,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 | null {
-  const { velocities } = sample;
+  const { frames, velocities } = sample;
   if (!velocities) return null;
   const at: number = 6 * link;
   const turning: IAutoMovieVector3 = {
@@ -35,7 +33,11 @@ export function pointVelocity(
     { x: velocities[at]!, y: velocities[at + 1]!, z: velocities[at + 2]! },
     AutoMovieGeometryVector3.cross(
       turning,
-      AutoMovieGeometryVector3.subtract(point, linkFrame(sample, link).position),
+      {
+        x: point.x - frames[7 * link]!,
+        y: point.y - frames[7 * link + 1]!,
+        z: point.z - frames[7 * link + 2]!,
+      },
     ),
   );
 }

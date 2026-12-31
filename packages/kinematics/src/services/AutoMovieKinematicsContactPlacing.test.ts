@@ -14,6 +14,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { contactNeighbours } from "../internal/contact-placing/contactNeighbours";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { SIX_LEGGED_RIG } from "../internal/test/SIX_LEGGED_RIG";
@@ -118,10 +119,11 @@ describe("Places of a body with six equal chains", (): void => {
     readonly declared?: IAutoMovieRig;
     readonly ground?: Root;
     readonly floor?: IAutoMovieRig;
+    readonly requested?: number;
   }
-  const ask = ({ relations, end, root, start, hold = REST, holds = {}, declared = SIX_LEGGED_RIG, ground, floor = GROUND_RIG }: IAsk): ReturnType<typeof AutoMovieKinematicsContactPlacing.place> => {
+  const ask = ({ relations, end, root, start, hold = REST, holds = {}, declared = SIX_LEGGED_RIG, ground, floor = GROUND_RIG, requested }: IAsk): ReturnType<typeof AutoMovieKinematicsContactPlacing.place> => {
     const { staging, schedule } = relateBodies({ bodies: [{ rig: declared }, { rig: floor, fixed: true }], relations, end });
-    return AutoMovieKinematicsContactPlacing.place({
+    const props: AutoMovieKinematicsContactPlacing.IProps = {
       schedule,
       staging: {
         ...staging,
@@ -137,6 +139,9 @@ describe("Places of a body with six equal chains", (): void => {
         statements: staging.statements.map((one, index) => ({ ...one, statement: { ...one.statement, hold: holds[index] ?? hold } as typeof one.statement })),
       },
       pieces: [...(root ? [move(0, root, end, staging.bodies[0]!.rig.coordinates.length)] : []), ...(ground ? [move(1, ground, end, 0)] : [])],
+    };
+    return AutoMovieKinematicsContactPlacing.place(requested === undefined ? props : {
+      ...props, relations: contactNeighbours(props)(new Set([requested])),
     });
   };
   const only = (answer: ReturnType<typeof AutoMovieKinematicsContactPlacing.place>): AutoMovieKinematicsContactPlacing.IPlace => acceptStaged(answer)[0] ?? assert.fail();
@@ -252,6 +257,67 @@ describe("Places of a body with six equal chains", (): void => {
     ends: (SIX_LEGGED_RIG.ends ?? []).map((end, index) => (index < 3 ? { ...end, rest: SIX_LEGGED_RIG.ends![0]!.rest } : end)),
   };
 
+  test.each([0, 90])("a sole at %i degrees clears the outer edge and a hole between its corners", (heading) => {
+    const standOn = (edge: number, hole: boolean) => {
+      const floor: IAutoMovieRig = {
+        ...GROUND_RIG,
+        links: [{ ...GROUND_RIG.links[0]!, solids: [{
+          kind: "terrain", id: "terrain", material: "earth",
+          ground: {
+            kind: "ground", spaceId: "outside", surfaceId: "earth", key: "earth",
+            rule: { kind: "constant", value: 0 },
+            boundary: [{ x: -2, z: -2 }, { x: 2, z: -2 }, { x: 2, z: edge }, { x: -2, z: edge }],
+            holes: hole ? [[
+              { x: 0.01, z: 0.855 }, { x: 0.01, z: 0.945 }, { x: 0.03, z: 0.945 }, { x: 0.03, z: 0.855 },
+            ]] : [],
+          },
+        }] }],
+        sites: [{ ...GROUND_RIG.sites![0]!, surface: { type: "solid", solid: "terrain" } }],
+      };
+      return only(ask({
+        relations: [{ id: "plant", a: ground, b: tip(0), from: 0.5, to: 1 }],
+        declared: soles, end: 1, root: ahead(0), floor,
+        hold: { ...REST, turnY: { type: "held", value: heading } },
+      }));
+    };
+    const beside = standOn(2, true);
+    const shift = heading === 0 ? 0.04 : 0.09;
+    near(beside.values[0], -shift, 1e-9);
+    near(beside.values[2], 0.9, 1e-9);
+    near(beside.moved, shift, 1e-9);
+    const rim = standOn(0.93, false);
+    near(rim.values[0], 0, 1e-9);
+    near(rim.values[2], heading === 0 ? 0.83 : 0.88, 1e-9);
+  });
+
+  test("a step retains a continuing chain and its occupied neighbour across the join, but not a later visit", () => {
+    const input = {
+      declared: soles, end: 4, root: ahead(0),
+      relations: [
+        { id: "second", a: ground, b: tip(0), from: 1, to: 2 },
+        { id: "first", a: ground, b: tip(0), from: 0.5, to: 1 },
+        { id: "beside", a: ground, b: tip(1), from: 1.5, to: 2 },
+        { id: "later", a: ground, b: tip(1), from: 3, to: 4 },
+      ],
+    };
+    const all = acceptStaged(ask(input));
+    assert.equal(all.length, 4);
+    assert.equal(all[0]!.at, all[1]!.at);
+    near(all[2]!.moved, 0.1, 1e-9);
+    for (const requested of [0, 1, 2])
+      assert.deepEqual(acceptStaged(ask({ ...input, requested })), all.slice(0, 3));
+    const laterOnly = acceptStaged(ask({ ...input, requested: 3 }));
+    assert.deepEqual(laterOnly, all.slice(3));
+    // Edit and restore parity against fresh placement.
+    const edited = acceptStaged(ask({
+      ...input,
+      relations: input.relations.map((r, i) => (i === 3 ? { ...r, from: 2.5, to: 3.5 } : r)),
+      requested: 3,
+    }));
+    const restored = acceptStaged(ask({ ...input, requested: 3 }));
+    assert.notDeepEqual(edited, laterOnly);
+    assert.deepEqual(restored, laterOnly);
+  });
   test("waits for the reach of chains: of two ends that want one place the first statement keeps it, whichever begins first", (): void => {
     for (const [begins, ends] of [[[0, 0.5], [1, 2]], [[0.5, 0], [2, 1]]] as const) {
       const places = acceptStaged(ask({

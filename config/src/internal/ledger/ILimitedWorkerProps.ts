@@ -23,5 +23,17 @@ export interface ILimitedWorkerProps {
    * Receives the absolute path of a file as soon as a limit is over, and the
    * step that was open. With `replayed` the file is played again without it.
    */
-  onStop(file: string, step: IUnitStep | undefined, replayed: boolean): void;
+  onStop(
+    file: string,
+    step: IUnitStep | undefined,
+    replayed: boolean,
+    limit: {
+      kind: "file" | "step";
+      attempt: number;
+      /** The effective expiry in epoch milliseconds, even if the timer fired late. */
+      deadline: number;
+      limitMs: number;
+      elapsedMs: number;
+    },
+  ): void;
 }

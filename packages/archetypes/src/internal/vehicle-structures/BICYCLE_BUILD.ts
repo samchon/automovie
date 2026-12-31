@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import type { AutoMovieArchetypeBicycle } from "../models/vehicles/land/AutoMovieArchetypeBicycle";
 
 /**
  * The build of a road bicycle, estimated but for two figures: the chain's

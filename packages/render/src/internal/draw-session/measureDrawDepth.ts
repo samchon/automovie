@@ -26,9 +26,8 @@ export function measureDrawDepth(
     loaded,
     async (): Promise<{ readonly parts: Promise<IAutoMovieDrawDepthResult> }> => {
       const { seconds, width, height }: IAutoMovieDrawDepthCall = call;
-      const holder: NonNullable<ILoaded["depth"]> = (loaded.depth ??= {
-        target: undefined,
-      });
+      loaded.depth ??= { target: undefined };
+      const holder: NonNullable<ILoaded["depth"]> = loaded.depth;
       const measured: IAutoMovieDrawDepthResult = await readFilmPlacement(
         loaded,
         seconds,
@@ -51,8 +50,6 @@ export function measureDrawDepth(
           ),
         }),
       );
-      // The placement moved under the stock inspection packet.
-      loaded.inspection.clear();
       return { parts: Promise.resolve(measured) };
     },
   );

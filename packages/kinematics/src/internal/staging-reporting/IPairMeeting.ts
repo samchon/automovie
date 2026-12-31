@@ -7,8 +7,11 @@ import type {
 
 /** What the author states of two groups of solids over a time. */
 export interface IPairMeeting {
-  /** Number of the statement. The later one counts where two name the same solids. */
+  /** Number of the statement. Where two name the same solids, `compareMeetings` says which one counts. */
   readonly statement: number;
+
+  /** Its stated rank. */
+  readonly rank?: number | undefined;
   readonly law: AutoMovieResolvedNumbers<IAutoMovieStagingMeetingLaw>;
 
   /** Its seconds inside the motion. */

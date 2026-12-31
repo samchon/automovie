@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeBaseballBat } from "../models/sport/equipment/AutoMovieArchetypeBaseballBat";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -33,15 +33,15 @@ export function declareBaseballBatPart(
     handleDiameter = 0.024,
     barrelLength, knobDiameter, knobLength, sweet, tipLength,
     // Estimated: the slender part of a bat ends near three tenths of it.
-    handleLength = M.times(0.3, length),
+    handleLength = MEASURE.times(0.3, length),
     tipDiameter = diameter,
-    hands = M.less(handleLength, knobLength),
+    hands = MEASURE.less(handleLength, knobLength),
     massKg = model.mass,
   } = { ...CLUB_REFERENCE.bat, ...input };
-  const slim: Measure = M.times(0.5, handleDiameter);
-  const thick: Measure = M.times(0.5, diameter);
-  const tip: Measure = M.times(0.5, tipDiameter);
-  const barrel: Measure = M.less(length, barrelLength);
+  const slim: Measure = MEASURE.times(0.5, handleDiameter);
+  const thick: Measure = MEASURE.times(0.5, diameter);
+  const tip: Measure = MEASURE.times(0.5, tipDiameter);
+  const barrel: Measure = MEASURE.less(length, barrelLength);
   const wood = {
     material: "wood",
     color: input.colors?.wood ?? BASEBALL_BAT_COLORS.wood,
@@ -49,7 +49,7 @@ export function declareBaseballBatPart(
   } as const;
   /** A run of both hands' part of the handle, by shares of it. */
   const held = (middle: number, share: number): IStandingBodies.ISite =>
-    roundGrip([0, M.plus(knobLength, M.times(middle, hands)), 0], M.times(share, hands), slim);
+    roundGrip([0, MEASURE.plus(knobLength, MEASURE.times(middle, hands)), 0], MEASURE.times(share, hands), slim);
   return declareStandingBodies({
     base: "bat",
     bodies: {
@@ -57,18 +57,18 @@ export function declareBaseballBatPart(
         solids: {
           knob: {
             ...wood,
-            shape: roundRod(knobLength, M.times(0.5, knobDiameter)),
+            shape: roundRod(knobLength, MEASURE.times(0.5, knobDiameter)),
             drawing: dressOf(SPORT_DRESSES.baseballBat, "knob"),
           },
           handle: {
             ...wood,
-            shape: roundRod(M.less(handleLength, knobLength), slim),
+            shape: roundRod(MEASURE.less(handleLength, knobLength), slim),
             at: [0, knobLength, 0],
             drawing: dressOf(SPORT_DRESSES.baseballBat, "handle"),
           },
           taper: {
             ...wood,
-            shape: roundRod(M.less(barrel, handleLength), slim, thick),
+            shape: roundRod(MEASURE.less(barrel, handleLength), slim, thick),
             at: [0, handleLength, 0],
           },
           barrel: {
@@ -77,11 +77,11 @@ export function declareBaseballBatPart(
               type: "tube",
               stations: [
                 { y: barrel, outer: thick },
-                { y: M.less(length, tipLength), outer: thick },
+                { y: MEASURE.less(length, tipLength), outer: thick },
                 { y: length, outer: tip },
               ],
             },
-            drawing: batBarrelForm({ length, barrelLength, tipLength, thick, tip }),
+            drawing: batBarrelForm<string>({ length, barrelLength, tipLength, thick, tip }),
           },
         },
         sites: {
@@ -89,7 +89,7 @@ export function declareBaseballBatPart(
           primaryGrip: held(0.75, 0.5),
           supportGrip: held(0.25, 0.5),
           face: {
-            at: [0, M.less(length, sweet), thick],
+            at: [0, MEASURE.less(length, sweet), thick],
             turn: PART_FRAMES.Y_TO_POS_Z,
             surface: { type: "point" },
           },

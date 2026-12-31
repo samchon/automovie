@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
@@ -7,13 +6,13 @@ import {
 import type {
   IAutoMovieDirections,
   IAutoMovieResolvedRig,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IRingView } from "./IRingView";
+import type { ISweptRing } from "./ISweptRing";
 import type { RingPoint } from "./RingPoint";
+import { sweepRing } from "./sweepRing";
 
 /**
  * See a ring along its hinges, or give `null` when it is not one that stays in a plane.
@@ -26,68 +25,22 @@ import type { RingPoint } from "./RingPoint";
  * @param ways Coordinates that carry the first and the second frame and not both, each from
  * the root on.
  * @param values Values of all coordinates of the rig.
+ * @param swept Optional precomputed initial derivative sweep shared with nonplanar checks.
  */
 export function viewRing(
   rig: IAutoMovieResolvedRig,
   { a, b, hold }: IAutoMovieResolvedRig.ILoop,
   ways: readonly [a: readonly number[], b: readonly number[]],
   values: Float64Array,
+  swept?: ISweptRing,
 ): IRingView | null {
   const { cross, dot, length, scale, subtract } = AutoMovieGeometryVector3;
-  const nothing: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const links: Int32Array = Int32Array.of(a.link, b.link);
-  const swept = AutoMovieKinematicsTreeSweep.sweep({
-    rig,
-    pose: {
-      body: 0,
-      root: {
-        position: nothing,
-        rotation: AutoMovieGeometryQuaternion.identity(),
-      },
-      values,
-      velocity: null,
-      rates: null,
-    },
-    want: { links, derivatives: links },
-  });
-  if (!swept.success) return null;
-  const { frames, derivatives } = swept.value;
-  const frameOf = (
-    { link, transform }: IAutoMovieResolvedRig.IFixed,
-  ): { readonly link: IAutoMovieVector3; readonly at: IAutoMovieRigidTransform } => {
-    const [x, y, z, i, j, k, w]: readonly number[] = Array.from(
-      frames.subarray(7 * link, 7 * link + 7),
-    );
-    const place: IAutoMovieRigidTransform = {
-      position: { x: x!, y: y!, z: z! },
-      rotation: { x: i!, y: j!, z: k!, w: w! },
-    };
-    return {
-      link: place.position,
-      at: AutoMovieGeometryRigidTransform.prepareCompose(place)(transform),
-    };
-  };
-  const [first, second] = [frameOf(a), frameOf(b)];
-  const columns: number = 6 + rig.coordinates.length;
-  // How one coordinate moves a link: per unit, metres and radians.
-  const moves = (
-    side: 0 | 1,
-    coordinate: number,
-  ): { readonly shift: IAutoMovieVector3; readonly turn: IAutoMovieVector3 } => {
-    const read = (row: number): number => derivatives![side]![row * columns +
-      6 +
-      coordinate]!;
-    return {
-      shift: { x: read(0), y: read(1), z: read(2) },
-      turn: scale(
-        { x: read(3), y: read(4), z: read(5) },
-        AutoMovieGeometryMath.radians(1),
-      ),
-    };
-  };
+  const resolved: ISweptRing | null = swept ?? sweepRing(rig, { a, b }, ways, values);
+  if (resolved === null) return null;
+  const { first, second, side0, side1 } = resolved;
   const all = [
-    ...[...ways[0]].reverse().map((coordinate: number) => ({ coordinate, sense: -1, from: first.link, ...moves(0, coordinate) })),
-    ...ways[1].map((coordinate: number) => ({ coordinate, sense: 1, from: second.link, ...moves(1, coordinate) })),
+    ...[...side0].reverse().map((joint) => ({ ...joint, sense: -1, from: first.link })),
+    ...side1.map((joint) => ({ ...joint, sense: 1, from: second.link })),
   ];
   const hinge = all.find(({ turn }): boolean => length(turn) > 0);
   if (hinge === undefined) return null;

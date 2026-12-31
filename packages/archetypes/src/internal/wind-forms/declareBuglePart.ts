@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
+import type { AutoMovieArchetypeBugle } from "../models/music/AutoMovieArchetypeBugle";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { BUGLE_BUILD } from "../instrument-construction/BUGLE_BUILD";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -9,7 +9,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { axisTurn } from "./axisTurn";
 import { bellPiece } from "./bellPiece";
 import { bowPiece } from "./bowPiece";
 import { cupPiece } from "./cupPiece";
@@ -46,9 +45,9 @@ export function declareBuglePart(
   const throat: Measure = less(front, flare);
   // The mouthpiece's run lies on `+Z`, the bell's on `-Z` and the one folded back between them.
   const bellZ: Measure = times(-1, rim);
-  const foldZ: Measure = times(fold - 0.5, bell);
-  const backBend: Measure = times(fold / 2, bell);
-  const frontBend: Measure = times((1 - fold) / 2, bell);
+  const foldZ: Measure = times(less(fold, 0.5), bell);
+  const backBend: Measure = times(times(0.5, fold), bell);
+  const frontBend: Measure = times(times(0.5, less(1, fold)), bell);
   // Both bends stay between the mouthpiece's rim and the bell's throat.
   const backX: Measure = plus(back, backBend, outer);
   const frontX: Measure = less(throat, plus(frontBend, outer));
@@ -65,7 +64,7 @@ export function declareBuglePart(
   const bend = (radius: Measure, x: Measure, z: Measure, ahead: 1 | -1): IObjectPart.IPiece =>
     bowPiece(
       { radius, tube: outer, bore, half: true },
-      { ...BRASS, at: [x, rim, z], turn: axisTurn([0, 0, -1], [0, ahead, 0]), ferrules: true },
+      { ...BRASS, at: [x, rim, z], facing: { out: [0, ahead, 0], along: [0, 0, -1] }, ferrules: true },
     );
   const cupAt = (up: number, wide: number, hole: Measure) => ({
     y: times(up, cup),

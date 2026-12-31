@@ -6,6 +6,7 @@ import type {
 import type { IBinding } from "../binding/IBinding";
 import { displayTime } from "../edit-clock/displayTime";
 import { declaredContact } from "../staged/declaredContact";
+import type { prepareTouchWindow } from "../staged/prepareTouchWindow";
 import { stagedBody } from "../staged/stagedBody";
 import type { IShotReader } from "./IShotReader";
 
@@ -20,6 +21,7 @@ export function claimedTouch(
   { binding, staged }: Pick<IShotReader, "binding" | "staged">,
   { filmSecond }: Pick<IAutoMovieCompilerFilm.IEvent, "filmSecond">,
   { subjects, window }: Pick<NonNullable<IBinding["shot"]["events"]>[number], "window"> & { readonly subjects: readonly string[] },
+  touches?: ReturnType<typeof prepareTouchWindow>,
 ): IAutoMovieStagedEvent | string {
   const { motion, report, tolerance } = staged;
   const start: number = displayTime(binding.range.start);
@@ -31,5 +33,6 @@ export function claimedTouch(
     window
       ? { start: start + window.from, end: start + window.to }
       : { start: filmSecond - tolerance.time, end: filmSecond + tolerance.time },
+    touches,
   );
 }

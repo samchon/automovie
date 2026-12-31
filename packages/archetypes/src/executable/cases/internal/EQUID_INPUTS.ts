@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeUnits } from "../../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeHorse } from "../../../models/animals/equid/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeMule } from "../../../models/animals/domestic/AutoMovieArchetypeMule";
-import type { AutoMovieArchetypeEquid } from "../../../models/animals/equid/AutoMovieArchetypeEquid";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeHorse } from "../../../templates/animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeMule } from "../../../templates/animals/AutoMovieArchetypeMule";
+import type { AutoMovieArchetypeEquid } from "../../../templates/animals/AutoMovieArchetypeEquid";
 
 // Synthetic specimens for exercising independent inputs. The common rig and
 // fitting dimensions come from the original coarse models.

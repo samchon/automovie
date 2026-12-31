@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerEnvironment } from "@automovie/interface";
 
+import { adjacentFloat64 } from "../binary64/binary64Operations";
 import { EnvironmentFault } from "../environment-runtime/EnvironmentFault";
 import type { ISurfaceGap } from "../surface-gap/ISurfaceGap";
 import type { ISurfaceGapWorkspace } from "../surface-gap/ISurfaceGapWorkspace";
@@ -45,10 +46,13 @@ export function firstTouch(
   let value: IAutoMovieCompilerEnvironment.ITouch | null = null;
   let end: number = mover.end;
   for (const other of met) end = Math.max(end, other.end);
+  const moverEnvelope: ITrackEnvelope = trackEnvelope(mover.stops);
   const open: Array<readonly [ITravelEntry, EnvironmentFault]> = [];
-  for (const other of met)
+  for (const other of met) {
+    const otherEnvelope: ITrackEnvelope = trackEnvelope(other.stops);
     for (const own of mover.solids)
       for (const solid of other.solids) {
+        if (missesTrack(moverEnvelope, own, otherEnvelope, solid, near)) continue;
         let start: number = mover.start;
         while (start <= end && (best === null || start <= (best.unresolved ? best.time! : best.high))) {
           const a: number = mover.passed(start);
@@ -97,6 +101,7 @@ export function firstTouch(
           start = until;
         }
       }
+  }
   for (const [entry, fault] of open)
     if (best === null || best.unresolved || (compareEntries(entry, best) ?? 0) <= 0) tell(fault);
   return value;
@@ -104,3 +109,75 @@ export function firstTouch(
 
 /** Default planned contact distance in metres, as for a body at rest. */
 const MARGIN: number = 0.001;
+
+const TRACK_AXES = ["x", "y", "z"] as const;
+
+interface ITrackEnvelope {
+  readonly min: readonly [number, number, number];
+  readonly max: readonly [number, number, number];
+  readonly fixed: readonly [boolean, boolean, boolean];
+}
+
+function trackEnvelope(stops: readonly ITraveller.IStop[]): ITrackEnvelope {
+  let minX: number = Infinity, maxX: number = -Infinity;
+  let minY: number = Infinity, maxY: number = -Infinity;
+  let minZ: number = Infinity, maxZ: number = -Infinity;
+  let fixedX: boolean = true, fixedY: boolean = true, fixedZ: boolean = true;
+  for (let i: number = 0; i < stops.length; ++i) {
+    const { position, rotation } = stops[i]!;
+    if (position.x < minX) minX = position.x;
+    if (position.x > maxX) maxX = position.x;
+    if (position.y < minY) minY = position.y;
+    if (position.y > maxY) maxY = position.y;
+    if (position.z < minZ) minZ = position.z;
+    if (position.z > maxZ) maxZ = position.z;
+    if (rotation.y !== 0 || rotation.z !== 0) fixedX = false;
+    if (rotation.z !== 0 || rotation.x !== 0) fixedY = false;
+    if (rotation.x !== 0 || rotation.y !== 0) fixedZ = false;
+  }
+  return {
+    min: [minX, minY, minZ],
+    max: [maxX, maxY, maxZ],
+    fixed: [fixedX, fixedY, fixedZ],
+  };
+}
+
+function solidHalfOnAxis(
+  solid: ITraveller.ISolid,
+  fixedAxis: boolean,
+  axis: number,
+): number {
+  if (solid.source.kind === "sphere") {
+    const { x, y, z } = solid.source.transform.position;
+    if (x === 0 && y === 0 && z === 0) return solid.source.radius;
+  }
+  return fixedAxis ? solid.widths[axis]! : solid.reach;
+}
+
+/** Reject a solid pair before walking stops when their whole-track envelopes stay beyond margin. */
+function missesTrack(
+  first: ITrackEnvelope,
+  own: ITraveller.ISolid,
+  second: ITrackEnvelope,
+  other: ITraveller.ISolid,
+  margin: number,
+): boolean {
+  for (let axis: number = 0; axis < TRACK_AXES.length; ++axis) {
+    const apart: number = Math.max(
+      first.min[axis]! - second.max[axis]!,
+      second.min[axis]! - first.max[axis]!,
+    );
+    if (apart <= margin || apart > Number.MAX_VALUE) continue;
+    const left: number = solidHalfOnAxis(own, first.fixed[axis]!, axis);
+    if (left >= apart) continue;
+    const width: number = left + solidHalfOnAxis(other, second.fixed[axis]!, axis);
+    if (width >= apart) continue;
+    const limit: number = adjacentFloat64(width, true) + margin;
+    if (
+      limit < Number.MAX_VALUE &&
+      adjacentFloat64(apart, false) > adjacentFloat64(limit, true)
+    )
+      return true;
+  }
+  return false;
+}

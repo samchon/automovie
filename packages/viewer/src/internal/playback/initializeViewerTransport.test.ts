@@ -7,6 +7,36 @@ import { initializeViewerTransport } from "./initializeViewerTransport";
 describe("initializeViewerTransport", (): void => {
   const place = (): void => {};
 
+  test("reads only the selected source rate once at startup", (): void => {
+    for (const size of [8, 16]) {
+      let reads: number = 0;
+      let terms: number = 0;
+      for (let i = 0; i < size; ++i) {
+        const source: AutoMovieViewerTransport.IOptions = {
+          place,
+          available: { start: 0, end: 2 },
+          get frameRate() {
+            ++reads;
+            return {
+              get numerator(): number {
+                ++terms;
+                return 24;
+              },
+              denominator: 1,
+            };
+          },
+          settings: { grid: null },
+        };
+        assert.equal(initializeViewerTransport(source).snapshot.grid, null);
+        assert.equal(reads, i);
+        source.settings = {};
+        const { snapshot } = initializeViewerTransport(source);
+        assert.equal(snapshot.grid?.rate.numerator, 24);
+      }
+      assert.deepEqual([reads, terms], [size, size]);
+    }
+  });
+
   test("opens stopped at the available start, in real time on the frame grid", (): void => {
     const available: AutoMovieViewerTransport.IRange = { start: 1, end: 4 };
     const { snapshot, available: kept }: IViewerTransportState =

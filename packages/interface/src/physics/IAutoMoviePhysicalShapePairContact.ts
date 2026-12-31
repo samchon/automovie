@@ -13,4 +13,10 @@ export interface IAutoMoviePhysicalShapePairContact {
 
   /** The second shape's witness in world metres. */
   pointB: IAutoMovieVector3;
+
+  /**
+   * Midpoint of the witnesses in world metres, computed before rounding
+   * their world positions. When absent, use the midpoint of the two points.
+   */
+  readonly midpoint?: IAutoMovieVector3;
 }

@@ -2,7 +2,7 @@ import type { IAutoMovieQuadraticConicProgram } from "../../../math/algebra/IAut
 import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 import { createQuadraticConicProgram } from "./createQuadraticConicProgram";
-import { createQuadraticMemory } from "./createQuadraticMemory";
+import { createQuadraticFloats } from "./createQuadraticFloats";
 import { solveQuadraticInterior } from "./solveQuadraticInterior";
 
 /**
@@ -39,8 +39,7 @@ export function solveQuadraticKernel(
     equilibrateQuadraticCoefficients(createQuadraticConicProgram(input));
   return solveQuadraticInterior(
     data,
-    createQuadraticMemory(8 * (data.n + 2 * data.m)).heap
-      .floats,
+    createQuadraticFloats(8 * (data.n + 2 * data.m)),
     input.lower.length,
   );
 }

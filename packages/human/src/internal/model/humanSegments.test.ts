@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
@@ -14,6 +15,7 @@ import type {
 import { test } from "vitest";
 
 import { resolveRingModules } from "../ring-modules/resolveRingModules";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { humanCarrierTotal } from "./humanCarrierTotal";
 import { humanSegmentGeometry } from "./humanSegmentGeometry";
 import { humanSegmentLayout } from "./humanSegmentLayout";
@@ -261,4 +263,65 @@ test("weighed parts keep their masses, and the others share the rest by volume",
   );
   assert.equal(zero.success, false);
   assert.equal(zero.errors[0]!.value, "spine");
+});
+
+test.each([32, 64])("unweighed parts never enumerate the %i carriers", (count) => {
+  let reads = 0;
+  const names = new Proxy(Array.from({ length: count }, (_, i) => "carrier" + i), {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key);
+    },
+  });
+  const missing = humanSegmentMasses(names, [], undefined, undefined, undefined);
+  assert.ok(!missing.success);
+  assert.deepEqual(missing.errors.map(({ segments }) => segments), [["massKg"]]);
+  const unknown = reads;
+  reads = 0;
+  const stated = humanSegmentMasses(names, [], 54, undefined, undefined);
+  assert.ok(stated.success);
+  assert.equal(stated.value.total, 54);
+  assert.equal(stated.value.parts.size, 0);
+  const total = reads;
+  reads = 0;
+  const last = "carrier" + (count - 1);
+  const part = { bone: last, massKg: 1, source: "weighing" };
+  const measured = humanSegmentMasses(names, [part, { ...part, bone: "other" }], 54, undefined, undefined);
+  assert.ok(measured.success);
+  assert.deepEqual([...measured.value.parts], [[last, part]]);
+  assert.deepEqual(measured.warnings?.map(({ segments }) => segments), [["segmentMasses", 1, "bone"]]);
+  assert.ok(reads <= count);
+  assert.deepEqual({ unknown, total }, { unknown: 0, total: 0 });
+});
+
+test("rig demand for mass follows actual weights and preserves missing weight findings", (): void => {
+  const calls: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe({ name, type }) {
+      if (type === "execute" && (name === "human.segments" || name === "human.segmentProperties")) calls.push(name);
+    },
+  });
+  try {
+    const human = { type: "human", id: "mass-demand", parameters: HUMAN_TEST_PEOPLE.averageMan.params } as const;
+    const weighted = { ...human, massKg: 72 };
+    assert.ok(compiler.model.product(weighted, { type: "skeleton" }).success);
+    assert.ok(compiler.model.product(weighted, { type: "solids" }).success);
+    assert.deepEqual(calls, []);
+    const empty = compiler.model.product(human, { type: "rig" });
+    assert.ok(empty.success);
+    assert.ok(empty.value.links.length && empty.value.links.every(({ mass }) => mass === null));
+    assert.ok(empty.warnings?.some(({ producer }) => producer === "human.segments"));
+    const absent = calls.splice(0);
+    const totals: number[] = [];
+    for (const massKg of [72, 80, 72]) {
+      const rig = compiler.model.product({ ...weighted, massKg }, { type: "rig" });
+      assert.ok(rig.success);
+      totals.push(rig.value.links.reduce((sum, { mass }) => sum + mass!.mass, 0));
+    }
+    assert.ok(totals.every((mass, i) => nclose(mass, i === 1 ? 80 : 72, 0.001)));
+    assert.deepEqual(calls.filter((name) => name === "human.segmentProperties"), ["human.segmentProperties"]);
+    assert.deepEqual(absent, []);
+  } finally {
+    compiler.close();
+  }
 });

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
+import type { AutoMovieArchetypeCamera } from "../models/props/instrument/AutoMovieArchetypeCamera";
 
 /**
  * Compact cameras. The thickness is the body without the lens and the depth has the

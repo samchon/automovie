@@ -2,7 +2,7 @@
 
 ## Input roles
 
-Use endpoint field names, reference IDs and numbering. If text defines roles, specify each input's purpose, distinguish video to edit from motion references, continuations and frame anchors, and identify what each coarse proxy represents.
+Use the endpoint's field names, reference IDs and numbering. If text defines roles, name each input's purpose and what each coarse proxy represents. Distinguish the video to edit from motion references, continuations and frame anchors.
 
 ## Shared description
 
@@ -10,7 +10,9 @@ Describe recurring appearance and film look once from adopted records. Save the 
 
 ## Request paragraph
 
-State action, reaction and outcome in order with decisive contacts, handoffs, gaze shifts, occlusions, ending camera and cue-critical light. Distinguish similar crossing or exchanging subjects by [scene identity](../../story/screenplay.md#scene-elements) and visible traits. Return missing story decisions to [their owner](../../story/repair.md#where-a-decision-belongs).
+Describe action, reaction and outcome in order. Include decisive contacts, handoffs, gaze shifts, occlusions, final camera view and lighting that affects cues.
+
+Distinguish similar subjects during crossings or exchanges by [scene identity](../../story/screenplay.md#scene-elements) and visible traits. Return missing story decisions to [their owner](../../story/repair.md#where-a-decision-belongs).
 
 - For edits, state what changes and what persists.
 - Between still anchors, describe motion, camera and end state.

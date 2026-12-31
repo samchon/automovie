@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { WEARABLE_INPUTS } from "../../executable/cases/internal/WEARABLE_INPUTS";
-import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
-import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import { AutoMovieArchetypeHat } from "../models/props/equipment/AutoMovieArchetypeHat";
+import { AutoMovieArchetypeWatch } from "../models/props/instrument/AutoMovieArchetypeWatch";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { archetypeRange } from "../test/archetypes/archetypeRange";
 import { prepareStationery } from "../test/archetypes/prepareStationery";

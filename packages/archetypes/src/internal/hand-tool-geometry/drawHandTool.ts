@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
+import { quotient } from "../authored-measures/quotient";
 import { figuresLeft } from "../authored-measures/figuresLeft";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -13,7 +14,7 @@ import { HAND_TOOL_DEFAULTS } from "./HAND_TOOL_DEFAULTS";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
-import { HAND_TOOL_SHARES as SHARES } from "./HAND_TOOL_SHARES";
+import { HAND_TOOL_SHARES } from "./HAND_TOOL_SHARES";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { HandToolDrawModel } from "./HandToolDrawModel";
@@ -61,13 +62,13 @@ export function drawHandTool(
     hammer: params.peen === "plain"
       ? {}
       : {
-          peenLength: scaled(SHARES.hammer.peenLength, quantity("headSpan")),
+          peenLength: scaled(HAND_TOOL_SHARES.hammer.peenLength, quantity("headSpan")),
           ...(params.peen === "ball"
-            ? { neckDiameter: scaled(SHARES.hammer.neckDiameter, quantity("headHeight")) }
+            ? { neckDiameter: scaled(HAND_TOOL_SHARES.hammer.neckDiameter, quantity("headHeight")) }
             : {
-                clawGap: scaled(SHARES.hammer.clawGap, quantity("headWidth")),
-                clawThickness: scaled(SHARES.hammer.clawThickness, quantity("headHeight")),
-                clawDrop: scaled(SHARES.hammer.clawDrop, quantity("headHeight")),
+                clawGap: scaled(HAND_TOOL_SHARES.hammer.clawGap, quantity("headWidth")),
+                clawThickness: scaled(HAND_TOOL_SHARES.hammer.clawThickness, quantity("headHeight")),
+                clawDrop: scaled(HAND_TOOL_SHARES.hammer.clawDrop, quantity("headHeight")),
               }),
         },
     saw: {
@@ -75,37 +76,37 @@ export function drawHandTool(
         ? {}
         : {
             toothDepth: scaled(
-              SHARES.saw.toothDepth / params.teeth,
+              quotient<never>(HAND_TOOL_SHARES.saw.toothDepth, params.teeth),
               quantity("blade"),
             ),
           }),
-      cheekDiameter: scaled(SHARES.saw.cheekDiameter, quantity("gripDiameter")),
-      cheekSpacing: scaled(SHARES.saw.cheekSpacing, quantity("bladeWidth")),
+      cheekDiameter: scaled(HAND_TOOL_SHARES.saw.cheekDiameter, quantity("gripDiameter")),
+      cheekSpacing: scaled(HAND_TOOL_SHARES.saw.cheekSpacing, quantity("bladeWidth")),
     },
     screwdriver: {
-      tipLength: scaled(SHARES.screwdriver.tipLength, quantity("shankDiameter")),
-      tipThickness: scaled(SHARES.screwdriver.tipThickness, quantity("shankDiameter")),
+      tipLength: scaled(HAND_TOOL_SHARES.screwdriver.tipLength, quantity("shankDiameter")),
+      tipThickness: scaled(HAND_TOOL_SHARES.screwdriver.tipThickness, quantity("shankDiameter")),
       // A crossed point narrows; a flat one keeps the shank's width.
-      tipWidth: scaled(params.tip === "slot" ? 1 : SHARES.screwdriver.tipWidth, quantity("shankDiameter")),
-      tipEdge: scaled(SHARES.screwdriver.tipEdge, quantity("tipThickness")),
+      tipWidth: scaled(params.tip === "slot" ? 1 : HAND_TOOL_SHARES.screwdriver.tipWidth, quantity("shankDiameter")),
+      tipEdge: scaled(HAND_TOOL_SHARES.screwdriver.tipEdge, quantity("tipThickness")),
     },
     spoon: {
-      bowlWidth: scaled(SHARES.spoon.bowlWidth, quantity("bowl")),
-      bowlDepth: scaled(SHARES.spoon.bowlDepth, quantity("bowl")),
+      bowlWidth: scaled(HAND_TOOL_SHARES.spoon.bowlWidth, quantity("bowl")),
+      bowlDepth: scaled(HAND_TOOL_SHARES.spoon.bowlDepth, quantity("bowl")),
     },
-    fork: { tineLength: scaled(SHARES.fork.tineLength, quantity("blade")) },
+    fork: { tineLength: scaled(HAND_TOOL_SHARES.fork.tineLength, quantity("blade")) },
     ladle: {
-      bowlWidth: scaled(SHARES.ladle.bowlWidth, quantity("bowl")),
-      bowlDepth: scaled(SHARES.ladle.bowlDepth, quantity("bowl")),
-      hook: scaled(SHARES.ladle.hook, quantity("gripDiameter")),
+      bowlWidth: scaled(HAND_TOOL_SHARES.ladle.bowlWidth, quantity("bowl")),
+      bowlDepth: scaled(HAND_TOOL_SHARES.ladle.bowlDepth, quantity("bowl")),
+      hook: scaled(HAND_TOOL_SHARES.ladle.hook, quantity("gripDiameter")),
     },
     knife: {
       bladeThickness: scaled(
-        SHARES.knife.bladeThickness,
+        HAND_TOOL_SHARES.knife.bladeThickness,
         quantity("bladeWidth"),
       ),
     },
-    primingWire: { pointLength: scaled(SHARES.primingWire.pointLength, quantity("wire")) },
+    primingWire: { pointLength: scaled(HAND_TOOL_SHARES.primingWire.pointLength, quantity("wire")) },
   };
   // Each row divides one length of the tool among what lies along it.
   const rows: Readonly<

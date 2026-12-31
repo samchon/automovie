@@ -38,11 +38,39 @@ export function encloseUnitPolynomialRoots(
   epoch: IMotionKeyFraction,
   duration: IMotionKeyFraction,
 ): IGridRoots {
+  // Fractions have positive denominators. When all nonzero terms agree
+  // in sign, so does their sum at every positive parameter. In particular
+  // the first nonzero term supplies the right-hand sign at a zero endpoint.
+  let sign: number = 0;
+  let first: number = 0;
+  for (let i: number = 0; i < coefficients.length; ++i) {
+    const numerator: bigint = coefficients[i]!.numerator;
+    if (numerator === 0n) continue;
+    const next: number = numerator > 0n ? 1 : -1;
+    if (sign === 0) {
+      sign = next;
+      first = i;
+    } else if (next !== sign) {
+      sign = 0;
+      break;
+    }
+  }
+  if (sign !== 0)
+    return { atStart: first === 0 ? sign : 0, afterStart: sign, atEnd: sign, interior: [] };
   const polynomial: bigint[] = trim(integerMotionKeyCoefficients(coefficients));
   const atStart: number = signAt(polynomial, MOTION_KEY_ZERO);
   const afterStart: number =
     atStart === 0 ? signAt(polynomial, MOTION_KEY_ZERO, 1) : atStart;
-  const atEnd: number = signAt(polynomial, MOTION_KEY_ONE);
+  // At one Horner's rule is an integer sum. Its ascending prefixes
+  // also bound the sign inside (0, 1) by summation by parts.
+  let sum = 0n;
+  let opposite = false;
+  for (const term of polynomial) {
+    sum += term;
+    if (afterStart > 0 ? sum < 0n : sum > 0n) opposite = true;
+  }
+  const atEnd = sum === 0n ? 0 : sum > 0n ? 1 : -1;
+  if (!opposite) return { atStart, afterStart, atEnd, interior: [] };
   const interior: IGridRoot[] = [];
   function affineRoot(line: readonly bigint[]): void {
     const root: IMotionKeyFraction = makeMotionKeyFraction(-line[0]!, line[1]!);

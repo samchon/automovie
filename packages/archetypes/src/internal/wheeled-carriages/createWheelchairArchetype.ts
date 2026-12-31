@@ -1,14 +1,16 @@
+import { wheelLockRelease } from "./wheelLockRelease";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelJoint,
   IAutoMovieModelRelation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import type { AutoMovieArchetypeWheelchair } from "../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
@@ -258,28 +260,31 @@ export function createWheelchairArchetype(
       })),
       ...fittings.flatMap((fitting) => fitting.sites),
     ]),
-    ...(params.wheelLocks === true
-      ? {
-          rig: {
-            couplings: WHEELCHAIR_SIDES.map(({ side }) => ({
-              type: "latch" as const,
-              id: `${side}WheelBrake`,
-              locked: { of: `${side}Spin` },
-              by: { of: `${side}WheelLock` },
-              free: {
-                least: 0,
-                // The chord of the shoe's way as an angle, which the shoe passes
-                // before it lies on the tyre.
-                most: scaled(180 / Math.PI, {
-                  operator: "/",
-                  left: quantity<Dimension>("lockThrow"),
-                  right: quantity<Dimension>("lockReach"),
-                }),
-              },
-            })),
+    rig: {
+      symmetries: sidesAlike([
+        ...["Spin", "Grip", "Footplate", "Arm", "CasterSwivel", "CasterSpin",
+          ...(rims ? ["RimGrip"] : []),
+          ...(params.wheelLocks ? ["WheelLock", "WheelLockGrip"] : []),
+          ...(mounted ? ["ArmRelease"] : []),
+        ].map((role) => [`left${role}`, `right${role}`] as const),
+        ...(params.swingAwayFootplates ? [["footplateHingeLeft", "footplateHingeRight"] as const] : []),
+      ], "x", [{ of: "leftCasterSwivel" }, { of: "rightCasterSwivel" }]),
+      ...(params.wheelLocks === true ? {
+        couplings: WHEELCHAIR_SIDES.map(({ side }) => ({
+          type: "latch" as const,
+          id: `${side}WheelBrake`,
+          locked: { of: `${side}Spin` },
+          by: { of: `${side}WheelLock` },
+          free: {
+            least: 0,
+            most: wheelLockRelease<Dimension>(
+              quantity<Dimension>("lockThrow"),
+              quantity<Dimension>("lockReach"),
+            ),
           },
-        }
-      : {}),
+        })),
+      } : {}),
+    },
     relations: WHEELCHAIR_SIDES.flatMap(
       ({ side }): Bind<IAutoMovieModelRelation<Affordance>>[] => [
         {

@@ -51,7 +51,7 @@ describe("prepareImplicitGrid", (): void => {
     const { positions, normals, count } = buildTestCapsules(1);
     const field: IAutoMovieImplicitRegion = fitImplicitRegion(
       positions, normals, Array.from({ length: count }, (_, v) => v),
-      [-buildTestCapsules.HALF, 0, 0, buildTestCapsules.HALF, 0, 0], [true, true], 60,
+      [-buildTestCapsules.HALF, 0, 0, buildTestCapsules.HALF, 0, 0], [true, true], 60, 0.05,
     )!;
     for (const deviation of [4 * DRAWN_DEVIATION, DRAWN_DEVIATION]) {
       const read = prepareImplicitGrid(field, deviation);

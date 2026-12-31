@@ -76,8 +76,44 @@ export function findCrossedEdges(
     },
   );
   if (!complete) return null;
-  for (const side of edges)
-    for (const { shares } of side.values())
+  for (const side of [0, 1] as const) {
+    const mover = side === 0 ? first : second;
+    const holder = side === 0 ? second : first;
+    let windings: Map<number, number | null> | undefined;
+    /** An end on the surface has no winding. Keep the triangle convention for that contact. */
+    function turnsAt(end: number): number | null {
+      const vertex = mover.edges[end]!;
+      const at = 3 * vertex;
+      const { positions } = mover;
+      const { box } = holder.tree;
+      for (let axis = 0; axis < 3; ++axis)
+        if (positions[at + axis]! < box[axis]! || positions[at + axis]! > box[axis + 3]!) return 0;
+      const known = windings?.get(vertex);
+      if (known !== undefined) return known;
+      if (--budget.left < 0) return null;
+      const turns = AutoMovieGeometrySurfaceTreeOperations.countSurfaceTurns(
+        holder.tree, positions[at]!, positions[at + 1]!, positions[at + 2]!,
+      );
+      (windings ??= new Map()).set(vertex, turns);
+      return turns;
+    }
+    for (const [edge, hit] of edges[side]) {
+      const { shares } = hit;
       shares.sort((a: number, b: number): number => a - b);
+      // At a corner each incident triangle reports a hit. Their multiplicities at entry and
+      // exit need not agree. On a closed surface the winding at the ends gives the net change.
+      if (!holder.closed || shares.length < 2) continue;
+      for (let i = 1; i < shares.length; ++i) {
+        if (shares[i] !== shares[i - 1]) continue;
+        const from = turnsAt(2 * edge);
+        if (budget.left < 0) return null;
+        if (from === null) break;
+        const to = turnsAt(2 * edge + 1);
+        if (budget.left < 0) return null;
+        if (to !== null) hit.turns = from - to;
+        break;
+      }
+    }
+  }
   return { edges, line };
 }

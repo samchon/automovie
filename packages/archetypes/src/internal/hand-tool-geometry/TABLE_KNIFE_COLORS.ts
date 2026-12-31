@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
+import type { AutoMovieArchetypeTableKnife } from "../models/props/tool/AutoMovieArchetypeTableKnife";
 
 /** Authored colors of a table knife, which its author may replace. */
 export const TABLE_KNIFE_COLORS: Readonly<

@@ -10,8 +10,14 @@ const MARKS = new Map([
  * escaped, so a declaration can never impersonate a marker or a reference.
  * Only internal diagnostic records can contain executable callbacks.
  */
-export function stringifyObservation(value: unknown, diagnostic = false): string {
+export function stringifyObservation(
+  value: unknown,
+  diagnostic = false,
+  identity: "object" | "value" = "object",
+): string {
   const seen = new Map<object, number>();
+  // Name equal subtrees by the same row, in first completed traversal order.
+  const rows = identity === "value" ? new Map<string, number>() : undefined;
   function visit(item: unknown): unknown {
     if (item === undefined) return { $undefined: true };
     if (typeof item === "number")
@@ -22,8 +28,23 @@ export function stringifyObservation(value: unknown, diagnostic = false): string
       throw new TypeError("Project readers to observable data before comparison");
     if (item === null || typeof item !== "object") return item;
     const existing = seen.get(item);
+    if (existing === -1) throw new TypeError("A value that contains itself has no digest");
     if (existing !== undefined) return { $ref: existing };
-    seen.set(item, seen.size);
+    if (!rows) {
+      seen.set(item, seen.size);
+      return encode(item);
+    }
+    seen.set(item, -1);
+    const row = JSON.stringify(encode(item));
+    let id = rows.get(row);
+    if (id === undefined) {
+      id = rows.size;
+      rows.set(row, id);
+    }
+    seen.set(item, id);
+    return { $ref: id };
+  }
+  function encode(item: object): unknown {
     if (Object.getOwnPropertySymbols(item).length && !diagnostic)
       throw new TypeError("Unsupported symbol keys");
     if (Array.isArray(item)) {
@@ -70,5 +91,6 @@ export function stringifyObservation(value: unknown, diagnostic = false): string
       [key.startsWith("$") ? "$" + key : key, visit(part)]));
     return prototype === null ? { $dictionary: fields } : fields;
   }
-  return JSON.stringify(visit(value));
+  const root = visit(value);
+  return JSON.stringify(rows ? [root, ...rows.keys()] : root);
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
+import type { AutoMovieArchetypeDragged } from "../models/vehicles/land/AutoMovieArchetypeDragged";
 
 type Limits = NonNullable<IAutoMovieModelDraw<AutoMovieArchetypeDragged.Dimension>["limits"]>;
 

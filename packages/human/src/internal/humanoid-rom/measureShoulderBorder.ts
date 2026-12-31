@@ -15,9 +15,9 @@ const { addScaled, dot, normalize, scale } = AutoMovieGeometryVector3;
 const RAYS: number = 360;
 
 /**
- * Cosine-margin tolerance at which Illinois root finding stops on each ray.
- * Because `d(cos)/d(deg) ~ 0.015`, `1e-8` in cosine space gives `< 1e-6` degree accuracy,
- * ten times tighter than the `1e-5` degree analytical reference check in `HUMAN_JOINT_LIMITS.test.ts`.
+ * Regeneration setting for the published HUMAN_SHOULDER_BORDER values.
+ * These are frozen joint limits. Even a small change to a stored angle
+ * can change which side of a constraint a pose occupies.
  */
 const RESOLUTION: number = 1e-8;
 const ROUNDS: number = 24;
@@ -89,6 +89,9 @@ export function measureShoulderBorder(
   const { along, from, across } = limbFrame(axes);
   const aside: IAutoMovieVector3 = normalize(axes.abduction);
   const table: number[] = [];
+  // All brackets start at the same hanging arm. The opposite endpoint
+  // still includes the computed sine of pi and depends on the azimuth.
+  let resting: number | undefined;
   for (let ray: number = 0; ray < RAYS; ++ray) {
     const turn: number = AutoMovieGeometryMath.radians((360 / RAYS) * ray);
     AutoMovieGeometryBinary64Operations.writeSineCosine(turn, trig, 0);
@@ -98,6 +101,7 @@ export function measureShoulderBorder(
       trig[0]!,
     );
     const margin = (degrees: number): number => {
+      if (degrees === 0 && resting !== undefined) return resting;
       observe?.();
       const swing: number = AutoMovieGeometryMath.radians(degrees);
       AutoMovieGeometryBinary64Operations.writeSineCosine(swing, trig, 0);
@@ -126,9 +130,14 @@ export function measureShoulderBorder(
         mean = means[n]! + sine * means[n + 1]! + cosine * mean;
         variance = variances[n]! + sine2 * variances[n + 1]! + cosine2 * variance;
       }
-      return dot(measured, pole) - AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
+      const result = dot(measured, pole) - AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
+      if (degrees === 0) resting = result;
+      return result;
     };
-    table[ray] = AutoMovieGeometryIllinois.root(margin, 0, 180, RESOLUTION, ROUNDS) ?? 180;
+    const root = AutoMovieGeometryIllinois.search(margin, 0, 180, RESOLUTION, ROUNDS);
+    if (!root.success)
+      throw new RangeError(`Shoulder measurement at ${ray} degrees: ${root.value.type} in [0, 180].`, { cause: root });
+    table[ray] = root.value;
   }
   return {
     left: table,

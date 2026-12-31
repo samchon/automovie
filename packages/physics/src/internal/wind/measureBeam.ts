@@ -1,6 +1,8 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
+import { cantileverHingeStiffness } from "../beam-mechanics/cantileverHingeStiffness";
+import { circularSecondMoment } from "../beam-mechanics/circularSecondMoment";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import type { IBeamResponse } from "./IBeamResponse";
 import type { IWindFinding } from "./IWindFinding";
@@ -18,6 +20,17 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  * What the beam states without a meaning is told, and so is a drag that it does not state. A
  * beam without a shape or a stiffness stands still. One without a mass or a damping has no
  * mode of its own and follows each gust at once.
+ *
+ * The load is spread evenly. Each part of a load turns the tip the same way, so the static slope
+ * of the tip under an uneven one lies between those of an even load as weak as its weakest and as
+ * strong as its strongest metre.
+ *
+ * The mode has the stiffness at the tip and the whole mass of the beam there. No deflection of the
+ * tip takes less work than one by a force at the tip, and no part of a beam that swings in its first
+ * mode moves further than the tip, so the rate `omega` is never above the first rate of the bare
+ * beam. It is 0.49 of it for a cylinder, and less for a beam that thins towards its tip. Plates make
+ * the true rate lower and nobody states their mass, so nothing bounds the rate of a beam whose
+ * plates are not light beside it.
  *
  * @param air Kilograms per cubic metre of what flows past it.
  */
@@ -78,7 +91,7 @@ export function measureBeam(
     );
 
   const taper: number = tip / radius;
-  const rigidity: number = stiffness * Math.PI * powBinary64(radius, 4) / 4;
+  const rigidity: number = stiffness * circularSecondMoment(radius);
   // The drag acts across the mean projected area of the beam, and the declared area
   // of its plates is spread over the same span.
   const drag: number = 0.5 * air * coefficient * (radius + tip + area / length);
@@ -93,8 +106,9 @@ export function measureBeam(
     loadToSlope: drag * powBinary64(length, 3) / (6 * rigidity),
     loadToTip: drag * powBinary64(length, 4) * taperedTipCompliance(taper) /
       (2 * rigidity),
+    // The hinge stiffness over the square of the length is the stiffness at the tip.
     omega: swings
-      ? Math.sqrt((3 * rigidity * taper) / (mass * powBinary64(length, 3)))
+      ? Math.sqrt(cantileverHingeStiffness({ length, radius, tip, stiffness }) / mass) / length
       : Infinity,
     damping: swings ? damping : 1,
   };

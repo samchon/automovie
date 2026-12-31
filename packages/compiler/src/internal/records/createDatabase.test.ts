@@ -18,6 +18,7 @@ import { test } from "vitest";
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerExecution } from "../../session";
 import { box } from "../test/box";
+import { createStorage } from "../test/createStorage";
 import { play } from "../test/play";
 import { query } from "../test/query";
 import { read } from "../test/read";
@@ -28,9 +29,211 @@ import type { IDatabase } from "./IDatabase";
 import type { IRecord } from "./IRecord";
 import type { ISourcePin } from "./ISourcePin";
 import { createDatabase } from "./createDatabase";
+import { forgetOwners } from "./forgetOwners";
+import { indexOwners } from "./indexOwners";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IDeclarationKind } from "./inputs/IDeclarationKind";
 import { collectionKey } from "./inputs/collectionKey";
+import { keepOwned } from "./keepOwned";
+import { keepReached } from "./keepReached";
+import { keepResult } from "./keepResult";
+import { scopeHolds } from "./scopeHolds";
+
+test.each([0, 1, Infinity])("a refused mutable edit targets the original name and leaves its pins intact at %s bytes", (capacity) => {
+  const db = createDatabase({ capacity });
+  try {
+    const target = sequence("target", "A");
+    const other = sequence("other", "B");
+    assert.ok(db.submit("", [target, other]).success);
+    const label = query(db, "mutable.label", nameOf);
+    const ask = (source: string | ISourcePin, id = "target") => {
+      const view = db.bind(source, []);
+      return view.trace(() => view<string, never, string>({}, (context) => ({
+        success: true, value: label(context, id)!,
+      })));
+    };
+    const accepted = ask("");
+    const sibling = ask("", "other");
+    assert.deepEqual(accepted.value, { success: true, value: "A" });
+    assert.ok(accepted.dependency.complete);
+    const before = db.pin("");
+    try {
+      const reads = { update: 0, item: 0, type: 0, id: 0 };
+      const bad = {
+        ...target,
+        get type() { ++reads.type; return "sequence" as const; },
+        get id() { return ++reads.id === 1 ? "target" : "other"; },
+        extra: Symbol("bad"),
+      };
+      const items = [target];
+      Object.defineProperty(items, 0, {
+        get: () => ++reads.item === 1 ? bad : other,
+      });
+      const failed = db.submit("", {
+        get update() { return ++reads.update === 1 ? items : [other]; },
+      });
+      assert.ok(!failed.success);
+      assert.deepEqual(reads, { update: 1, item: 1, type: 1, id: 1 });
+      assert.deepEqual(failed.errors.map(({ kind, segments }) => [kind, segments]),
+        [["unsupported", ["update", 0, "extra"]]]);
+      const refusal = {
+        value: { success: false, value: "A", errors: structuredClone(failed.errors) },
+        dependency: { complete: false, digest: null },
+      };
+      const after = db.pin("");
+      try {
+        Object.assign(failed.errors[0], { reason: "changed by caller" });
+        assert.deepEqual(ask(""), refusal);
+        assert.deepEqual(ask("", "other"), sibling);
+        assert.deepEqual(ask(before), accepted);
+        assert.deepEqual(ask(after), refusal);
+        const repair = { ...target, name: "C" };
+        assert.ok(db.submit("", { update: [repair] }).success);
+        repair.name = "D";
+        const repaired = ask("");
+        assert.deepEqual(repaired.value, { success: true, value: "C" });
+        assert.ok(repaired.dependency.complete);
+        assert.notEqual(repaired.dependency.digest, accepted.dependency.digest);
+        assert.deepEqual(ask(after), refusal);
+        assert.deepEqual(ask(before), accepted);
+        assert.ok(db.submit("", { update: [target] }).success);
+        assert.deepEqual(ask(""), accepted);
+        assert.deepEqual(ask("", "other"), sibling);
+      } finally {
+        after.release();
+      }
+    } finally {
+      before.release();
+    }
+    assert.equal(db.memory().snapshots, 0);
+    if (capacity < 2) assert.equal(db.memory().retained, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test("an inline finding keeps the admitted name through comparison, snapshot and publication", () => {
+  const db = createDatabase();
+  try {
+    const location = { file: "a.ts", line: 2, column: 3 };
+    const a = sequence("a", "A", location);
+    const b = sequence("b", "B", { ...location, file: "b.ts" });
+    assert.ok(db.submit("", [a, b]).success);
+    const view = db.bind("", []);
+    for (const name of ["A", "edited", "edited", "A"]) {
+      let sites = 0;
+      let ids = 0;
+      let types = 0;
+      const local = {
+        ...a, name,
+        get id() { return ++ids === 1 ? "a" : "b"; },
+        get type() { ++types; return "sequence" as const; },
+      };
+      const result = view({ get local() { return ++sites === 1 ? local : b; } }, (context) => ({
+        success: true,
+        value: [nameOf(context, "a"), nameOf(context, "b")],
+        warnings: [{
+          domain: "compiler", producer: "inline", kind: "range", severity: "warning",
+          path: "", segments: ["name"], sources: [], iterations: [], value: null,
+          expected: "A title", reason: "Check the title", fix: "Review it",
+        }],
+      }));
+      assert.ok(result.success);
+      assert.deepEqual(result.value, [name, "B"]);
+      assert.deepEqual(result.warnings?.map((row) => [row.value, row.sources]), [[name, [location]]]);
+      assert.deepEqual([sites, ids, types], [1, 1, 1]);
+      assert.equal(read(db, (context) => nameOf(context, "a")), "A");
+    }
+  } finally {
+    db.close();
+  }
+});
+
+const observation = "Stop at maximum durability and skip unused record lookups and observation data";
+
+test.each([0, 1, 2, 8, 16])(observation + " for %i units", (count) => {
+  const db = createDatabase();
+  try {
+    const ids = Array.from({ length: count }, (_, i) => String(i));
+    const label = db.register<string, string, never>({
+      name: "label", identity: (id) => id,
+      execute: (context, { input }) => ({ success: true, value: nameOf(context, input) ?? "missing" }),
+    });
+    const plain = query(db, "constant", (_, id) => id);
+    const gets: string[] = [];
+    const { records } = db.store;
+    const get = records.get.bind(records);
+    Object.defineProperty(records, "get", { value(key: string) { gets.push(key); return get(key); } });
+    const ask = (context: IAutoMovieCompilerQueryContext) => ids.map((input) => label(context, { input }).value);
+    const rows = (prefix: string) => ids.map((id) => sequence(id, prefix + id));
+    const expected = (prefix: string) => ids.map((id) => prefix + id);
+    assert.ok(db.submit("", rows("a")).success);
+    assert.deepEqual(read(db, ask), expected("a"));
+    const cold = gets.filter((key) => key.startsWith("5:label|0:")).length;
+    let enumerated = 0;
+    for (const record of records.values())
+      Object.defineProperty(record, "unused", { enumerable: true, get() { return ++enumerated; } });
+    assert.ok(db.submit("", rows("b")).success);
+    assert.deepEqual(read(db, ask), expected("b"));
+    const edited = enumerated;
+    const shadow = db.bind("", rows("c"));
+    assert.deepEqual(shadow({}, (context) => ({ success: true, value: ask(context) })).value, expected("c"));
+    assert.ok(db.submit("", rows("a")).success);
+    assert.deepEqual(read(db, ask), expected("a"));
+    assert.deepEqual(shadow({}, (context) => ({ success: true, value: ask(context) })).value, expected("c"));
+    assert.equal(read(db, (context) => plain(context, "once")), "once");
+    gets.length = 0;
+    assert.equal(shadow({}, (context) => ({ success: true, value: plain(context, "once") })).value, "once");
+    assert.deepEqual(gets.map((key) => key.startsWith("8:constant|0:")), [true]);
+    let revisions = 0;
+    const forest = db.snapshot("")!;
+    const revision = forest.revision;
+    Object.defineProperty(forest, "revision", { get() { ++revisions; return revision; } });
+    const run = db.bind("", []);
+    for (const id of ids) assert.equal(run.observe!("outside", () => id), id);
+    const outside = revisions;
+    const expired = read(db, (context) => {
+      const start = revisions;
+      for (const id of ids) assert.equal(context.observe!("inside", () => id), id);
+      return { observe: context.observe!, reads: revisions - start };
+    });
+    assert.throws(() => expired.observe("later", () => 1), /Expired compiler context/);
+    assert.deepEqual({ cold, edited, outside, inside: expired.reads }, { cold: 0, edited: 0, outside: 0, inside: 0 });
+  } finally {
+    db.close();
+  }
+});
+
+test(observation + " with an observer that closes or refuses work", () => {
+  const events: (IAutoMovieCompilerExecution | string)[] = [];
+  const db = createDatabase({
+    observe(event, complete) {
+      events.push(event);
+      if (event.name === "refused") throw new Error("not started");
+      complete!(() => events.push(event.name + " closed"));
+    },
+  });
+  try {
+    assert.ok(db.submit("book", [sequence("one")]).success);
+    const run = db.bind("book", []);
+    const label = db.register<string, string, never>({
+      name: "label", identity: (id) => id,
+      execute: (context, { input }) => ({ success: true, value: context.observe!("inner", () => input) }),
+    });
+    assert.equal(run({}, (context) => label(context, { input: "one" })).value, "one");
+    assert.throws(() => run.observe!("outer", () => { throw new Error("failed"); }), /failed/);
+    assert.throws(() => run.observe!("refused", () => assert.fail("ran")), /not started/);
+    const where = { entry: "book", revision: db.snapshot("book")!.revision };
+    assert.deepEqual(events, [
+      { ...where, type: "execute", name: "label" },
+      { ...where, type: "service", name: "inner" }, "inner closed", "label closed",
+      { ...where, type: "service", name: "outer" }, "outer closed",
+      { ...where, type: "service", name: "refused" },
+    ]);
+  } finally {
+    db.close();
+  }
+});
 
 /** A database that writes down the names of what runs, or of another kind of work. */
 function observed(type: IAutoMovieCompilerExecution["type"] = "execute"): { readonly db: IDatabase; readonly names: string[] } {
@@ -165,6 +368,204 @@ test("an inline declaration that the request before bound is taken as it was", (
   db.close();
 });
 
+test.each([16, 32])("an inline edit keeps unchanged fields and bounds comparisons for %i versions", (count) => {
+  const db = createDatabase();
+  const bind = db.bind("", []);
+  const rates = new Set<unknown>();
+  let reads = 0;
+  bind({}, () => {
+    for (let i = 0; i < count; ++i) {
+      const local = { ...sequence("local"), get name() { ++reads; return String(i); } };
+      const result = bind({ local }, (context) => {
+        const group = db.seen(context).forest.collections.get(collectionKey("sequence"))!;
+        rates.add(group.members.get("local")!.fields.get("rate")!);
+        return { success: true, value: nameOf(context, "local") };
+      });
+      assert.equal(result.value, String(i));
+    }
+    return { success: true, value: null };
+  });
+  assert.deepEqual({ fields: rates.size, reads }, { fields: 1, reads: 2 * count - 1 });
+  db.close();
+});
+
+test.each([4, 8])("owner proofs charge %i records through rejection, publication and replacement", (count) => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  const db = createDatabase({ trial: () => trial });
+  try {
+    const roots = Array.from({ length: count }, (_, i) => sequence(String(i), "first"));
+    assert.ok(db.submit("", roots).success);
+    const label = query(db, "owner-label", (context, id) => context.member("sequence", id)?.field("name")?.value);
+    const ask = () => read(db, (context) => roots.map(({ id }) => label(context, id)));
+    assert.deepEqual(ask(), roots.map(() => "first"));
+    const { store } = db;
+    const forest = db.snapshot("")!;
+    const rows = [...store.records.values()];
+    assert.equal(rows.length, count);
+    const members = rows.flatMap((row) => row.scope!.members);
+    assert.equal(members.length, count);
+    const scope = { members, collections: [], children: [] };
+    read(db, () => {
+      const original = store.bytes;
+      const before = trial.usage();
+      assert.ok(scopeHolds(store, scope, forest));
+      assert.equal(trial.usage().spent.dependencies - before.spent.dependencies, count);
+      assert.throws(() => keepReached(store, () => {
+        assert.equal(trial.usage().live, before.live + 8 * count);
+        throw new Error("interrupted selection");
+      }, () => assert.fail("a record was retired")), /interrupted selection/u);
+      assert.equal(trial.usage().live, before.live);
+      // Three references plus the record, order, incoming count and pending capacity.
+      const base = 24 + 40 * count;
+      const rejected = trial.usage();
+      let misses = 0;
+      indexOwners(store, () => {
+        ++misses;
+        return [];
+      });
+      assert.equal(store.ownerIndex, undefined);
+      assert.equal(misses, 1);
+      // Two pending rows cost four comparisons. Three cost six and four cost twelve.
+      assert.equal(trial.usage().spent.dependencies - rejected.spent.dependencies, count === 4 ? 2 : 4);
+      assert.equal(trial.usage().allocated - rejected.allocated, base);
+      assert.equal(trial.usage().live, rejected.live);
+      const published = trial.usage();
+      indexOwners(store, () => [forest]);
+      const edges = rows.reduce((sum, row) => sum + row.edges.length, 0);
+      // Visit each record, compare its member and subscribe to that member.
+      assert.equal(trial.usage().spent.dependencies - published.spent.dependencies, 3 * count + edges);
+      // Each distinct declaration adds one member entry and one reader.
+      const kept = base + 24 * count;
+      assert.equal(trial.usage().allocated - published.allocated, kept);
+      assert.equal(store.bytes - original, kept);
+      assert.equal(trial.usage().live, published.live);
+    });
+    const index = store.ownerIndex;
+    assert.ok(index && index.pending.size === 0);
+    assert.ok(db.submit("", { update: [sequence("0", "second")] }).success);
+    assert.deepEqual([...index.pending], [rows[0]]);
+    read(db, () => {
+      const before = trial.usage().spent.dependencies;
+      assert.equal(scopeHolds(store, scope, db.snapshot("")!), false);
+      assert.equal(trial.usage().spent.dependencies - before, 1);
+    });
+    forgetOwners(store);
+    assert.equal(store.charges.has(index), false);
+    assert.deepEqual(ask(), roots.map((_, i) => i === 0 ? "second" : "first"));
+    assert.equal(trial.usage().live, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test.each([[4, 2], [8, 4], [12, 4]])("stop proving %i owners at %i pending lookups", (count, cutoff) => {
+  for (const missing of [cutoff - 1, cutoff]) {
+    const trial = AutoMovieCompiler.createJobTrial();
+    const db = createDatabase({ trial: () => trial });
+    try {
+      const ids = Array.from({ length: count }, (_, i) => String(i));
+      const present = ids.slice(missing);
+      assert.ok(db.submit("", present.map((id) => sequence(id, "present"))).success);
+      const lookup = query(db, "owner-lookup", (context, id) =>
+        context.member("sequence", id)?.field("name")?.value ?? "absent");
+      const ask = () => read(db, (context) => ids.map((id) => lookup(context, id)));
+      const expected = ids.map((_, i) => i < missing ? "absent" : "present");
+      assert.deepEqual(ask(), expected);
+      const { store } = db;
+      const rows = [...store.records.values()];
+      const forest = db.snapshot("")!;
+      assert.equal(rows.length, count);
+      read(db, () => {
+        for (const row of rows) assert.ok(scopeHolds(store, row.scope!, forest));
+        const before = trial.usage();
+        indexOwners(store, () => [forest]);
+        const after = trial.usage();
+        assert.equal(after.live, before.live);
+        if (missing === cutoff) {
+          assert.equal(store.ownerIndex, undefined);
+          // Each miss takes one candidate and one scope entry. The suffix needs no links.
+          assert.equal(after.spent.dependencies - before.spent.dependencies, 2 * missing);
+          assert.equal(after.allocated - before.allocated, 24 + 40 * count);
+        } else {
+          assert.ok(store.ownerIndex);
+          assert.deepEqual([...store.ownerIndex.pending], rows.slice(0, missing));
+        }
+      });
+      const edits = [...present].reverse().map((id) => sequence(id, "changed"));
+      assert.ok(db.submit("", { update: edits }).success);
+      assert.deepEqual(ask(), expected.map((name) => name === "absent" ? name : "changed"));
+      assert.ok(db.submit("", {
+        add: ids.slice(0, missing).map((id) => sequence(id, "present")),
+        update: present.map((id) => sequence(id, "present")),
+      }).success);
+      assert.deepEqual(ask(), ids.map(() => "present"));
+    } finally {
+      db.close();
+    }
+  }
+});
+
+test.each([8, 16])("retiring a prefix of %i rows carries only the surviving owners into the index", (count) => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  const db = createDatabase({ trial: () => trial });
+  try {
+    const roots = Array.from({ length: count }, (_, i) => sequence(String(i), "first"));
+    assert.ok(db.submit("", roots).success);
+    const label = query(db, "owner-prefix", (context, id) => context.member("sequence", id)?.field("name")?.value);
+    const ask = () => read(db, (context) => roots.map(({ id }) => label(context, id)));
+    assert.deepEqual(ask(), roots.map(() => "first"));
+    const { store } = db;
+    const rows = [...store.records.values()];
+    const forest = db.snapshot("")!;
+    const last = rows.slice(-2);
+    assert.equal(rows.length, count);
+    read(db, () => {
+      const retired: IRecord[] = [];
+      const before = trial.usage();
+      keepReached(store, (row) => last.includes(row), (row) => retired.push(row), undefined, () => [forest]);
+      const after = trial.usage();
+      assert.deepEqual(retired, rows.slice(0, -2));
+      assert.deepEqual([...store.ownerIndex!.slots.keys()], last);
+      assert.equal(after.live, before.live);
+      // One selection, then at most one move and one index visit per survivor.
+      const bound = 8 * (count + 2 * last.length);
+      assert.ok(after.spent.traversed - before.spent.traversed <= bound);
+      forgetOwners(store);
+      const control = trial.usage();
+      indexOwners(store, () => [forest], rows);
+      assert.deepEqual([...store.ownerIndex!.slots.keys()], last);
+      assert.ok(8 * count + trial.usage().spent.traversed - control.spent.traversed > bound);
+    });
+    assert.deepEqual(ask(), roots.map(() => "first"));
+  } finally {
+    db.close();
+  }
+});
+
+test.each([16, 32])("owner checks share the selection of %i named rows", (count) => {
+  const db = createDatabase();
+  const parts = Array.from({ length: count }, (_, i) => ({ ...box().parts[0]!, id: String(i) }));
+  assert.ok(db.submit("", [{ ...box(), parts }]).success);
+  const row = query(db, "row", (context, id) =>
+    context.member("model", "box")?.child("parts")?.named(id)?.child("id")?.value,
+  );
+  read(db, (context) => parts.map(({ id }) => row(context, id)));
+  const forest = db.snapshot("")!;
+  const key = collectionKey("model");
+  const member = forest.collections.get(key)!.members.get("box")!;
+  let reads = 0;
+  const data = { ...member.data, parts: parts.map(({ id, ...rest }) =>
+    ({ ...rest, get id() { ++reads; return id; } })) };
+  const collections = new Map(forest.collections);
+  const fields = new Map(member.fields);
+  fields.set("parts", { digest: fields.get("parts")!.digest });
+  collections.set(key, { members: new Map([["box", { ...member, data, fields }]]) });
+  db.store.editions = { before: db.store.requests, present: db.store.requests };
+  keepOwned(db.store, () => [{ ...forest, collections }], () => assert.fail("A row was lost"));
+  assert.ok(reads > 0 && reads <= 3 * count, String(reads));
+  db.close();
+});
+
 test("a pin that outlived its session is refused and brings nothing back", (): void => {
   const db: IDatabase = createDatabase();
   const pin: ISourcePin = db.pin("");
@@ -177,6 +578,90 @@ test("a pin that outlived its session is refused and brings nothing back", (): v
   assert.equal(result.errors[0]!.kind, "stale");
   assert.equal(db.store.queries.size, 0);
   pin.release();
+});
+
+test.each([8, 16])("one preparation for %i repeated scoped definitions across a conflict and undo", (count) => {
+  const { db, names } = observed();
+  const scope = [{ type: "sequence", id: "outer" }];
+  const input = (different: boolean, move: number) => ({
+    ...sequence("outer"),
+    uses: Array.from({ length: count }, (_, index) =>
+      sequence("shared", different && index === count - 1 ? "changed" : "first", {
+        file: "repeat.ts", line: move + index + 1, column: 1,
+      })),
+  });
+  function lookup(session: IDatabase) {
+    const label = query(session, "scoped.label", (context, id) =>
+      context.member("sequence", id, scope)?.field("name")?.value);
+    const run = session.bind("", []);
+    return () => run({}, (context) => ({
+      success: true,
+      value: Array.from({ length: count }, () => label(context, "shared")),
+    }));
+  }
+  const readNames = lookup(db);
+  try {
+    for (const [different, move] of [[false, 0], [false, 20], [true, 20], [false, 0]] as const) {
+      const source = input(different, move);
+      const edit = db.submit("", [source]);
+      assert.equal(edit.success, !different);
+      if (!edit.success) assert.deepEqual(edit.errors.map(({ kind, segments, sources }) =>
+        [kind, segments, sources.map(({ line }) => line)]), [
+        ["duplicate", [0, "uses", count - 1, "id"], [move + 1, move + count]],
+      ]);
+      const answer = readNames();
+      assert.deepEqual(answer.value, Array(count).fill("first"));
+      assert.equal(answer.success, !different);
+      const fresh = createDatabase();
+      try {
+        assert.equal(fresh.submit("", [structuredClone(source)]).success, !different);
+        assert.deepEqual(answer, lookup(fresh)());
+      } finally {
+        fresh.close();
+      }
+      assert.deepEqual(names, ["scoped.label"]);
+    }
+  } finally {
+    db.close();
+  }
+});
+
+test("inline copies and comparisons share the trial of the enclosing request", () => {
+  // Two copies of two bytes, one compared pair of two 8-byte slots, and the two bytes of both sides.
+  const traversed = 2 * 2 + 16 + 2 * 2;
+  const owner = AutoMovieCompiler.createJobTrial({ traversed });
+  const peer = AutoMovieCompiler.createJobTrial();
+  let trial = owner;
+  const db = createDatabase({ trial: () => trial });
+  const local = {
+    ...sequence("outer"),
+    uses: [1, 2].map(() => ({ ...sequence("inner"), samples: Uint8Array.of(1, 2) })),
+  };
+  try {
+    const run = db.bind("", []);
+    const value = run({}, () => {
+      trial = peer;
+      const inner = run({ local }, (context) => ({
+        success: true, value: context.member("sequence", "outer")?.field("id")?.value,
+      }));
+      assert.deepEqual(inner, { success: true, value: "outer" });
+      return { success: true, value: inner.value };
+    });
+    assert.deepEqual(value, { success: true, value: "outer" });
+    const usage = owner.usage();
+    assert.equal(usage.spent.traversed, traversed);
+    assert.equal(usage.exceeded, null);
+    assert.equal(usage.allocated, 4);
+    assert.equal(usage.live, 0);
+    assert.equal(peer.usage().spent.traversed, 0);
+    const invalid = { ...local, z: Symbol("invalid") };
+    const failed = run({ local: invalid }, () => assert.fail("Invalid input must stop the read"));
+    assert.ok(!failed.success);
+    assert.equal(peer.usage().allocated, 4);
+    assert.equal(peer.usage().live, 0);
+  } finally {
+    db.close();
+  }
 });
 
 test("two rows of one name are told, submitted or inline, and their declaration is read", (): void => {
@@ -192,18 +677,35 @@ test("two rows of one name are told, submitted or inline, and their declaration 
   assert.equal(db.snapshot("")!.revision, 2);
   const parts = (context: IAutoMovieCompilerQueryContext): IAutoMovieResult<number | undefined, never> =>
     ({ success: true, value: context.member("model", model.id)?.field("parts")?.value.length });
-  assert.equal(db.bind("", [])({}, parts).value, 2);
+  const submittedRead = db.bind("", [])({}, parts);
+  assert.ok(!submittedRead.success);
+  assert.equal(submittedRead.value, 2);
 
   const inline = [
     db.bind("", [])({ local: model }, parts),
     db.bind("", [model])({}, parts),
   ];
-  for (const { value } of inline) assert.equal(value, 2);
+  for (const res of inline) {
+    assert.ok(!res.success);
+    assert.equal(res.value, 2);
+  }
+  // Reading an unrelated clean root on a binding carrying an inline root with soft findings must succeed cleanly.
+  const cleanOther = db.bind("", [model])({}, (context) => ({
+    success: true,
+    value: context.member("model", "other")?.field("parts")?.value.length,
+  }));
+  assert.deepEqual(cleanOther, { success: true, value: 1 });
   // The first row owns the name, whether its position or its content is read.
   const twice: IAutoMovieModelDeclaration = { ...model, parts: [{ ...front, color: "#112233" }, { ...back, color: "#445566" }] };
-  assert.equal(db.bind("", [twice])({}, (context) =>
-    ({ success: true, value: context.member("model", model.id)?.child("parts")?.named(part.id)?.child("color")?.value })).value, "#112233");
-  for (const told of [submitted.errors, ...inline.map(({ warnings }) => warnings ?? [])]) {
+  const twiceRead = db.bind("", [twice])({}, (context) =>
+    ({ success: true, value: context.member("model", model.id)?.child("parts")?.named(part.id)?.child("color")?.value }));
+  assert.ok(!twiceRead.success);
+  assert.equal(twiceRead.value, "#112233");
+  for (const told of [
+    submitted.errors,
+    submittedRead.errors,
+    ...inline.map((res) => (res.success ? [] : res.errors)),
+  ]) {
     assert.deepEqual(told.map(({ kind }) => kind), ["duplicate"]);
     assert.deepEqual(told[0]!.segments.slice(-3), ["parts", 1, "id"]);
     assert.deepEqual(told[0]!.sources.map((source) => source.file), ["front.ts", "back.ts"]);
@@ -245,6 +747,39 @@ test("only options that exclude each other may share an id", (): void => {
     assert.ok(!result.success);
     assert.equal(result.errors[0]!.kind, "duplicate");
   }
+});
+
+test.each([8, 16])("a session keeps the first source of %i exclusive choices through edits and undo", (count) => {
+  using compiler = new AutoMovieCompiler();
+  const model = box();
+  const rows = Array.from({ length: count }, (_, index) => ({
+    ...model.parts[0]!,
+    when: { axis: "size", option: String(index) },
+    location: { file: "choices.ts", line: index + 1, column: 1 },
+  }));
+  const clean = { ...model, parts: rows };
+  assert.ok(compiler.replace([clean]).success);
+  for (const line of [1, 101, 1]) {
+    const parts = [
+      { ...rows[0]!, location: { ...rows[0]!.location, line } },
+      ...rows.slice(1),
+      { ...rows.at(-1)!, location: { file: "end.ts", line: 13, column: 1 } },
+      { ...model.parts[0]!, location: { file: "all.ts", line: 7, column: 1 } },
+    ];
+    const edited = { ...model, parts };
+    const result = compiler.replace([edited]);
+    using fresh = new AutoMovieCompiler();
+    const cold = fresh.replace([structuredClone(edited)]);
+    assert.ok(!result.success && !cold.success);
+    assert.deepEqual(result.errors, cold.errors);
+    assert.deepEqual(result.errors.map(({ kind, segments, sources }) => [
+      kind, segments.slice(-3), sources.map((item) => [item.file, item.line]),
+    ]), [
+      ["duplicate", ["parts", count, "id"], [["choices.ts", count], ["end.ts", 13]]],
+      ["duplicate", ["parts", count + 1, "id"], [["choices.ts", line], ["all.ts", 7]]],
+    ]);
+  }
+  assert.ok(compiler.replace([clean]).success);
 });
 
 test("a kind that the session has never heard of states what it is made of", (): void => {
@@ -306,6 +841,25 @@ test("a kind that the session has never heard of states what it is made of", ():
   assert.deepEqual(pathsOf(root("orchard", { trees: [{ id: "a", season: { axis: "season", option: [] } }] })), ["range $[0].trees[0].season"]);
   // A list of the same name elsewhere is no list of this kind.
   assert.deepEqual(pathsOf(root("orchard", { plan: { wagons: [cart, cart] } })), []);
+});
+
+test("the kinds of a session are built by the first declaration that needs them, and once", (): void => {
+  let built: number = 0;
+  const db: IDatabase = createDatabase({}, () => {
+    ++built;
+    return new Map<string, IDeclarationKind>([["fruit", {}]]);
+  });
+  try {
+    assert.equal(built, 0);
+    const fruit = (id: string): IAutoMovieDeclaration => ({ type: "fruit", id }) as object as IAutoMovieDeclaration;
+    assert.ok(db.submit("", [fruit("one")]).success);
+    assert.equal(built, 1);
+    assert.ok(db.submit("", [fruit("two")]).success);
+    assert.ok(db.snapshot("") !== undefined);
+    assert.equal(built, 1);
+  } finally {
+    db.close();
+  }
 });
 
 test("a field of an entry has no owners, whatever its name is in a kind", (): void => {
@@ -426,6 +980,57 @@ test("an answer that read nothing is no reading, so it is never tested", (): voi
   assert.deepEqual(executed, ["sum"]);
   assert.deepEqual(verified, ["sum", "sum"]);
   for (const record of db.store.records.values()) assert.equal(record.readers, 0);
+});
+
+test.each([16, 32])("unrelated inline declarations reuse checked reads across %i views", (count) => {
+  const { db, names } = observed();
+  const leaf = query(db, "leaf", nameOf);
+  const parent = query(db, "parent", (context, id) => leaf(context, id));
+  const members = query(db, "members", (context) => context.index("sequence").map(({ id }) => id));
+  assert.ok(db.submit("", [sequence("x", "original")]).success);
+  const ask = (locals: readonly IAutoMovieSequence[]) =>
+    db.bind("", locals)({}, (context) => ({
+      success: true,
+      value: [parent(context, "x"), members(context, "")],
+    })).value;
+  assert.deepEqual(ask([]), ["original", ["x"]]);
+  for (let i = 0; i < count; ++i)
+    assert.deepEqual(ask([sequence(String(i))]), ["original", ["x", String(i)]]);
+  assert.equal(names.filter((name) => name === "members").length, count + 1);
+  assert.equal(names.filter((name) => name === "parent").length, 1);
+  assert.equal(names.filter((name) => name === "leaf").length, 1);
+  const pin = db.pin("");
+  assert.ok(db.submit("", { add: [sequence("more")] }).success);
+  assert.equal(db.bind(pin, [])({}, (context) => ({
+    success: true, value: parent(context, "x"),
+  })).value, "original");
+  assert.equal(names.filter((name) => name === "parent").length, 1);
+  assert.deepEqual(ask([sequence("x", "outer"), sequence("x", "nearer")]), ["nearer", ["x", "more"]]);
+  assert.deepEqual(ask([]), ["original", ["x", "more"]]);
+  assert.ok(db.submit("", { update: [sequence("x", "changed")] }).success);
+  assert.equal(read(db, (context) => leaf(context, "x")), "changed");
+  assert.deepEqual(ask([sequence("new")]), ["changed", ["x", "more", "new"]]);
+  pin.release();
+  db.close();
+});
+
+test.each([16, 32])("the same inline call repeated %i times keeps one edge per set of roots", (count) => {
+  const { db, names } = observed();
+  const leaf = query(db, "leaf", nameOf);
+  const local = db.bind("", []);
+  const repeat = query(db, "repeat", () => {
+    let total = 0;
+    for (let i = 0; i < count; ++i)
+      total += local({ local: sequence("a", "hi") }, (context) => ({
+        success: true, value: leaf(context, "a")!.length,
+      })).value!;
+    return total;
+  });
+  assert.equal(read(db, (context) => repeat(context, "")), 2 * count);
+  assert.deepEqual(names, ["repeat", "leaf"]);
+  assert.equal(recordOf(db, "repeat").edges.length, 1);
+  assert.equal(recordOf(db, "leaf").readers, 1);
+  db.close();
 });
 
 test("a call that is repeated is written down once", (): void => {
@@ -771,4 +1376,493 @@ test("inputs of every scalar type are told apart, and what is no data is refused
   assert.equal(calls, inputs.length);
   for (const input of [(): number => 1, Symbol("k")])
     assert.throws(() => read(db, (context) => probe(context, { input })), /function or symbol/);
+});
+
+test("close resets weak handle, verified-plain, immutable and identity tables", (): void => {
+  const db: IDatabase = createDatabase();
+  assert.ok(db.submit("", [{ ...box(2), id: "b" }]).success);
+  const root = [...db.snapshot("")!.roots.values()][0]!;
+  const pin: ISourcePin = db.pin("");
+  const make = db.register<string, readonly { readonly x: number }[], never>({
+    name: "weak.cleanup",
+    frozen: true,
+    execute: (context, { input }) => ({
+      success: true,
+      value: Array.from(
+        { length: 24 },
+        (_, i) => ({ x: i + (context.member("model", input) ? 1 : 0) }),
+      ),
+    }),
+  });
+  const answer = read(db, (context) => make(context, { input: "b" }));
+  assert.ok(answer.success);
+  const kept = [...db.store.kept.keys()][0]!;
+  assert.equal(db.store.handles.has(pin), true);
+  assert.equal(db.store.immutable.has(kept), true);
+  assert.equal(db.store.verifiedPlain.has(kept), true);
+  assert.ok(db.store.identities.has(root.node));
+
+  db.close();
+  assert.equal(db.store.handles.has(pin), false);
+  assert.equal(db.store.immutable.has(kept), false);
+  assert.equal(db.store.verifiedPlain.has(kept), false);
+  assert.equal(db.store.identities.has(root.node), false);
+  assert.equal(db.store.nextIdentity, 0);
+});
+
+test.each([16, 32])("keepOwned skips inputHolds checks on %i untouched records while evicting invalidated records", (count): void => {
+  const db: IDatabase = createDatabase();
+  try {
+    const ids: readonly string[] = Array.from({ length: count }, (_, i) => `m-${i}`);
+    assert.ok(db.submit("", ids.map((id, i) => ({ ...box(i + 1), id }))).success);
+    const widthOf = query(db, "widthOf", (context, id) =>
+      context.member("model", id)?.child("parts")?.child(0)?.child("shape")?.value,
+    );
+    for (const id of ids) assert.ok(read(db, (context) => widthOf(context, id)));
+
+    // Edit only m-0; untouched m-1..m-(N-1) keep exact IMember identity in the new forest.
+    assert.ok(db.submit("", { update: [{ ...box(99), id: "m-0" }] }).success);
+    const forest = db.snapshot("")!;
+    const key = collectionKey("model");
+    const group = forest.collections.get(key)!;
+    let untouchedFieldLookups: number = 0;
+    for (let i: number = 1; i < count; ++i) {
+      const member = group.members.get(ids[i]!)!;
+      const originalGet = member.fields.get.bind(member.fields);
+      member.fields.get = ((name: string) => {
+        ++untouchedFieldLookups;
+        return originalGet(name);
+      }) as typeof member.fields.get;
+    }
+    const evicted: string[] = [];
+    db.store.editions = { before: db.store.requests, present: db.store.requests };
+    keepOwned(db.store, () => [forest], (record) => evicted.push(String(record.key.input)));
+    assert.equal(untouchedFieldLookups, 0);
+    assert.deepEqual(evicted, ["m-0"]);
+  } finally {
+    db.close();
+  }
+});
+
+test.each([16, 32])("deduplicates %i repeated input reads within one query while preserving presence-before-value order", (count): void => {
+  const { db, names } = observed();
+  try {
+    assert.ok(db.submit("", [box(1), sequence("gate", "open")]).success);
+    const repeated = query(db, "repeated", (context) => {
+      let total: number = 0;
+      for (let i: number = 0; i < count; ++i) {
+        const m = context.member("model", "box");
+        const p = m?.child("parts");
+        const val = p?.value;
+        total += Array.isArray(val) ? val.length : 0;
+        m?.digest?.();
+        context.index("model");
+      }
+      return total;
+    });
+    assert.equal(read(db, (context) => repeated(context, "")), count);
+    // Only 4 unique input edges: member presence, parts value, member digest value, index("model").
+    assert.equal(recordOf(db, "repeated").edges.length, 4);
+
+    // Positive control: presence -> other read -> value keeps exact order so `other` stays ahead of `value`.
+    let partsReads: number = 0;
+    const ordered = query(db, "ordered", (context) => {
+      const p = context.member("model", "box")?.child("parts");
+      const gate = context.member("sequence", "gate")?.field("name")?.value;
+      if (gate === "closed") return -1;
+      ++partsReads;
+      return Array.isArray(p?.value) ? p.value.length : 0;
+    });
+    assert.equal(read(db, (context) => ordered(context, "")), 1);
+    assert.equal(partsReads, 1);
+    const edgeKinds = recordOf(db, "ordered").edges.map((e) =>
+      e.type === "input" ? `${e.collection}:${e.path.join(".")}:${e.mode}` : "record",
+    );
+    assert.deepEqual(edgeKinds, [
+      "5:model::presence",
+      "5:model:parts:presence",
+      "8:sequence::presence",
+      "8:sequence:name:value",
+      "5:model:parts:value",
+    ]);
+    names.length = 0;
+    assert.ok(db.submit("", { update: [sequence("gate", "closed")] }).success);
+    assert.equal(read(db, (context) => ordered(context, "")), -1);
+    assert.deepEqual(names, ["ordered"]);
+    assert.equal(partsReads, 1);
+  } finally {
+    db.close();
+  }
+});
+
+test("equal inline overlay keeps outer base dependencies across both read orders, removal, index, digest and cold restore (#8695)", async (): Promise<void> => {
+  const identity = () => ({
+    productionDigest: "p",
+    compilerDigest: "c",
+    runtime: "node",
+    platform: "any",
+    architecture: "any",
+  });
+  const open = () => {
+    const db: IDatabase = createDatabase({ identity });
+    const runs: string[] = [];
+    const binding = db.bind("", []);
+    const readBoth = (name: string, localFirst: boolean) =>
+      query(db, name, (context) => {
+        runs.push(name);
+        const readLocal = () => {
+          const res = binding({ local: sequence("x", "A") }, (inner) => ({
+            success: true,
+            value: {
+              name: inner.member("sequence", "x")?.field("name")?.value ?? null,
+              digest: inner.member("sequence", "x")?.digest?.() ?? null,
+            },
+          }));
+          assert.ok(res.success);
+          return res.value;
+        };
+        const readBase = () => ({
+          name: context.member("sequence", "x")?.field("name")?.value ?? null,
+          ids: context.index("sequence").map((m) => m.id),
+          digest: context.member("sequence", "x")?.digest?.() ?? null,
+        });
+        return localFirst
+          ? { local: readLocal(), base: readBase() }
+          : { base: readBase(), local: readLocal() };
+      });
+    const readIndexBoth = query(db, "indexBoth", (context) => {
+      const localIds = binding({ local: sequence("x", "A") }, (inner) => ({
+        success: true,
+        value: inner.index("sequence").map((m) => m.id),
+      }));
+      assert.ok(localIds.success);
+      return {
+        localIds: localIds.value,
+        baseIds: context.index("sequence").map((m) => m.id),
+      };
+    });
+    return {
+      db,
+      runs,
+      localFirst: readBoth("localFirst", true),
+      baseFirst: readBoth("baseFirst", false),
+      indexBoth: readIndexBoth,
+    };
+  };
+
+  const s1 = open();
+  const s2 = open();
+  const storage = createStorage();
+  try {
+    assert.ok(s1.db.submit("", [sequence("x", "A")]).success);
+    const firstL = read(s1.db, (c) => s1.localFirst(c, ""));
+    const firstB = read(s1.db, (c) => s1.baseFirst(c, ""));
+    const firstIdx = read(s1.db, (c) => s1.indexBoth(c, ""));
+    assert.deepEqual([firstL.local.name, firstL.base.name], ["A", "A"]);
+    assert.deepEqual([firstB.local.name, firstB.base.name], ["A", "A"]);
+    assert.deepEqual(firstIdx, { localIds: ["x"], baseIds: ["x"] });
+
+    // Edit base x from "A" to "B": both orders must recompute and see ["A", "B"].
+    assert.ok(s1.db.submit("", { update: [sequence("x", "B")] }).success);
+    const nextL = read(s1.db, (c) => s1.localFirst(c, ""));
+    const nextB = read(s1.db, (c) => s1.baseFirst(c, ""));
+    assert.deepEqual([nextL.local.name, nextL.base.name], ["A", "B"]);
+    assert.deepEqual([nextB.local.name, nextB.base.name], ["A", "B"]);
+    assert.notEqual(nextL.base.digest, nextL.local.digest);
+    assert.notEqual(nextB.base.digest, nextB.local.digest);
+
+    // Archive and restore in a cold session at base="B" with zero fresh executions.
+    const kept = await keepResult({
+      store: s1.db.store,
+      identity,
+      entry: "",
+      segments: [],
+      look: () => s1.db.snapshot("") ?? null,
+      request: {
+        key: "overlay-local-first",
+        run: () => ({ success: true, value: read(s1.db, (c) => s1.localFirst(c, "")) }),
+      },
+      storage,
+    });
+    assert.ok(kept.success);
+    assert.ok(s2.db.submit("", [sequence("x", "B")]).success);
+    const restored = await keepResult({
+      store: s2.db.store,
+      identity,
+      entry: "",
+      segments: [],
+      look: () => s2.db.snapshot("") ?? null,
+      request: {
+        key: "overlay-local-first",
+        run: () => ({ success: true, value: read(s2.db, (c) => s2.localFirst(c, "")) }),
+      },
+      storage,
+    });
+    assert.ok(restored.success);
+    assert.equal(restored.value.type, "restored");
+    assert.deepEqual([restored.value.value.local.name, restored.value.value.base.name], ["A", "B"]);
+    assert.deepEqual(s2.runs, []);
+
+    // Removing base x must invalidate all queries (base becomes null and base index becomes empty, while local overlay keeps "x").
+    assert.ok(s1.db.submit("", { remove: [{ type: "sequence", id: "x" }] }).success);
+    const afterRemoveL = read(s1.db, (c) => s1.localFirst(c, ""));
+    const afterRemoveB = read(s1.db, (c) => s1.baseFirst(c, ""));
+    const afterRemoveIdx = read(s1.db, (c) => s1.indexBoth(c, ""));
+    assert.deepEqual([afterRemoveL.local.name, afterRemoveL.base.name], ["A", null]);
+    assert.deepEqual(afterRemoveL.base.ids, []);
+    assert.deepEqual([afterRemoveB.local.name, afterRemoveB.base.name], ["A", null]);
+    assert.deepEqual(afterRemoveB.base.ids, []);
+    assert.deepEqual(afterRemoveIdx, { localIds: ["x"], baseIds: [] });
+  } finally {
+    s1.db.close();
+    s2.db.close();
+  }
+});
+
+test("distinct literal field names and nested paths never collide in input deduplication (#8696)", (): void => {
+  const db: IDatabase = createDatabase();
+  try {
+    const decl = (literal: number, nested: number | undefined): IAutoMovieDeclaration => ({
+      ...sequence("clash", "v"),
+      "1:a/s:1:b": literal,
+      a: nested === undefined ? {} : { b: nested },
+    } as IAutoMovieDeclaration);
+    const sum = query(db, "clash.sum", (context) => {
+      const m = context.member("sequence", "clash") as unknown as {
+        readonly child: (k: string) => {
+          readonly value: unknown;
+          readonly child: (k: string) => { readonly value: unknown } | undefined;
+        } | undefined;
+      } | undefined;
+      const lit = Number(m?.child("1:a/s:1:b")?.value ?? 0);
+      const nested = Number(m?.child("a")?.child("b")?.value ?? 0);
+      return lit + nested;
+    });
+
+    assert.ok(db.submit("", [decl(1, 2)]).success);
+    assert.equal(read(db, (c) => sum(c, "")), 3);
+
+    // Changing only nested a.b must invalidate and recompute 1 + 3 = 4.
+    assert.ok(db.submit("", { update: [decl(1, 3)] }).success);
+    assert.equal(read(db, (c) => sum(c, "")), 4);
+
+    // Formerly missing child a.b appearing later must also invalidate cleanly.
+    assert.ok(db.submit("", { update: [decl(1, undefined)] }).success);
+    assert.equal(read(db, (c) => sum(c, "")), 1);
+    assert.ok(db.submit("", { update: [decl(1, 5)] }).success);
+    assert.equal(read(db, (c) => sum(c, "")), 6);
+  } finally {
+    db.close();
+  }
+});
+
+test("retained declaration rejection surfaces on live dependent reads, keep/restore, and omitted-row admission while sparing pins, siblings, and clean repair (#8732)", async (): Promise<void> => {
+  const storage = createStorage();
+  const identity = () => ({
+    productionDigest: "p",
+    compilerDigest: "p0-retained-rejection",
+    runtime: "r",
+    platform: "p",
+    architecture: "a",
+  });
+  const baseTarget = sequence("target", "accepted");
+  const sibling = sequence("sibling", "steady");
+  const badLocation = { file: "bad.ts", line: 7, column: 2 } as const;
+  const rejectedTarget = {
+    ...baseTarget,
+    name: "broken",
+    location: badLocation,
+    extra: (): void => {},
+  } as unknown as IAutoMovieDeclaration;
+
+  const openSession = () => {
+    const db: IDatabase = createDatabase();
+    const runs: string[] = [];
+    const leaf = query(db, "p0.leaf", (context, id: string) => {
+      runs.push(`leaf:${id}`);
+      return context.member("sequence", id)?.field("name")?.value ?? null;
+    });
+    const dependent = query(db, "p0.dependent", (context) => {
+      runs.push("dependent");
+      // Read the same retained root twice through leaf + direct member to prove single deduplicated error.
+      const a = leaf(context, "target");
+      const b = context.member("sequence", "target")?.field("name")?.value ?? null;
+      return `${a}:${b}`;
+    });
+    const unrelated = query(db, "p0.unrelated", (context) => {
+      runs.push("unrelated");
+      return leaf(context, "sibling");
+    });
+    const askDependent = (pin?: ISourcePin) =>
+      db.bind(pin ?? "", [])<string, never, string | null>({}, (context) => ({
+        success: true,
+        value: dependent(context, ""),
+      }));
+    const askUnrelated = (pin?: ISourcePin) =>
+      db.bind(pin ?? "", [])<string | null, never, string | null>({}, (context) => ({
+        success: true,
+        value: unrelated(context, ""),
+      }));
+    return { db, runs, dependent, askDependent, askUnrelated };
+  };
+
+  const live = openSession();
+  const cold = openSession();
+  const cleanReload = openSession();
+  let pin: ISourcePin | undefined;
+  try {
+    assert.ok(live.db.submit("", [baseTarget, sibling]).success);
+    const revBefore: number = live.db.snapshot("")!.revision;
+    assert.equal(revBefore, 1);
+    const warmDep = live.askDependent();
+    const warmSib = live.askUnrelated();
+    assert.deepEqual(warmDep, { success: true, value: "accepted:accepted" });
+    assert.deepEqual(warmSib, { success: true, value: "steady" });
+    pin = live.db.pin("");
+
+    // Reject replacement of `target` with a function at bad.ts:7:2.
+    live.runs.length = 0;
+    const rejected = live.db.submit("", [rejectedTarget, sibling]);
+    assert.ok(!rejected.success);
+    assert.equal(live.db.snapshot("")!.revision, revBefore);
+    assert.equal(rejected.errors.length, 1);
+    assert.equal(rejected.errors[0]!.kind, "function");
+    assert.deepEqual(rejected.errors[0]!.sources, [badLocation]);
+
+    // Dependent answer returns usable old value WITH exactly one located error and ZERO recomputation.
+    const liveDepAfter = live.askDependent();
+    assert.ok(!liveDepAfter.success);
+    assert.equal(liveDepAfter.value, "accepted:accepted");
+    assert.equal(liveDepAfter.errors.length, 1);
+    assert.equal(liveDepAfter.errors[0]!.kind, "function");
+    assert.deepEqual(liveDepAfter.errors[0]!.sources, [badLocation]);
+    assert.deepEqual(live.runs, []);
+
+    // Cold replay of identical acceptance + rejection matches live dependent answer verbatim.
+    assert.ok(cold.db.submit("", [baseTarget, sibling]).success);
+    assert.ok(!cold.db.submit("", [rejectedTarget, sibling]).success);
+    const coldDepAfter = cold.askDependent();
+    assert.deepEqual(liveDepAfter, coldDepAfter);
+
+    // Unaffected sibling and pre-edit pin stay completely clean with zero recomputation.
+    assert.deepEqual(live.askUnrelated(), { success: true, value: "steady" });
+    assert.deepEqual(live.askDependent(pin), { success: true, value: "accepted:accepted" });
+    assert.deepEqual(live.runs, []);
+
+    // Clean inline overlay shadowing `target` does not inherit the base rejection.
+    const inlineClean = live.db.bind("", [baseTarget])<string, never, string | null>(
+      {},
+      (context) => ({ success: true, value: live.dependent(context, "") }),
+    );
+    assert.deepEqual(inlineClean, { success: true, value: "accepted:accepted" });
+
+    // Keep/restore across sessions preserves usable value + located rejection, with zero runs on cold restore.
+    const keptLive = await keepResult({
+      store: live.db.store,
+      entry: "",
+      segments: [],
+      look: () => live.db.snapshot("") ?? null,
+      storage,
+      identity,
+      request: { key: "p0-dep", run: () => live.askDependent() },
+    });
+    assert.ok(!keptLive.success && keptLive.value !== null);
+    assert.equal(keptLive.value.type, "rebuilt");
+    assert.equal(keptLive.value.value, "accepted:accepted");
+    assert.equal(keptLive.errors.length, 1);
+    assert.equal(keptLive.errors[0]!.kind, "function");
+    assert.deepEqual(keptLive.errors[0]!.sources, [badLocation]);
+
+    const restoredCold = openSession();
+    try {
+      assert.ok(restoredCold.db.submit("", [baseTarget, sibling]).success);
+      assert.ok(!restoredCold.db.submit("", [rejectedTarget, sibling]).success);
+      const keptCold = await keepResult({
+        store: restoredCold.db.store,
+        entry: "",
+        segments: [],
+        look: () => restoredCold.db.snapshot("") ?? null,
+        storage,
+        identity,
+        request: { key: "p0-dep", run: () => restoredCold.askDependent() },
+      });
+      assert.ok(!keptCold.success && keptCold.value !== null);
+      assert.equal(keptCold.value.type, "restored");
+      assert.equal(keptCold.value.value, "accepted:accepted");
+      assert.deepEqual(keptCold.errors, keptLive.errors);
+      assert.deepEqual(restoredCold.runs, []);
+    } finally {
+      restoredCold.db.close();
+    }
+
+    // Clean repair with identical accepted bytes clears rejection with zero recomputation and identical archive bytes.
+    live.runs.length = 0;
+    const repaired = live.db.submit("", [baseTarget, sibling]);
+    assert.ok(repaired.success);
+    assert.equal(repaired.value, true);
+    assert.equal(live.db.snapshot("")!.revision, revBefore);
+    assert.deepEqual(live.askDependent(), { success: true, value: "accepted:accepted" });
+    assert.deepEqual(live.runs, []);
+
+    assert.ok(cleanReload.db.submit("", [baseTarget, sibling]).success);
+    const keptRepaired = await keepResult({
+      store: cleanReload.db.store,
+      entry: "",
+      segments: [],
+      look: () => cleanReload.db.snapshot("") ?? null,
+      storage,
+      identity,
+      request: { key: "p0-dep", run: () => cleanReload.askDependent() },
+    });
+    assert.ok(keptRepaired.success);
+    assert.equal(keptRepaired.value.type, "restored");
+    assert.equal(keptRepaired.value.value, "accepted:accepted");
+    assert.deepEqual(cleanReload.runs, []);
+
+    // Omitted invalid row (soft admission `told`) also marks dependent reads until repaired.
+    const partialEnv = {
+      type: "environment",
+      id: "yard",
+      location: { file: "yard.ts", line: 3, column: 1 },
+      entries: [{ type: "place" }, { type: "place", id: "stop" }],
+    } as unknown as IAutoMovieDeclaration;
+    const cleanEnv = {
+      type: "environment",
+      id: "yard",
+      location: { file: "yard.ts", line: 3, column: 1 },
+      entries: [{ type: "place", id: "stop" }],
+    } as unknown as IAutoMovieDeclaration;
+    const envIds = query(live.db, "p0.envIds", (context) => {
+      const entries = context.member("environment", "yard")?.field("entries")?.value as
+        | readonly { readonly id: string }[]
+        | undefined;
+      return entries?.map(({ id }) => id) ?? [];
+    });
+    const submittedPartial = live.db.submit("", [partialEnv, sibling]);
+    assert.ok(!submittedPartial.success);
+    const partialRead = live.db.bind("", [])<readonly string[], never, readonly string[] | null>(
+      {},
+      (context) => ({ success: true, value: envIds(context, "") }),
+    );
+    assert.ok(!partialRead.success);
+    assert.deepEqual(partialRead.value, ["stop"]);
+    assert.deepEqual(partialRead.errors.map(({ kind, path }) => [kind, path]), [["range", "$[0].entries[0].id"]]);
+    assert.deepEqual(live.askUnrelated(), { success: true, value: "steady" });
+    assert.ok(live.db.submit("", [cleanEnv, sibling]).success);
+    assert.deepEqual(
+      live.db.bind("", [])<readonly string[], never, readonly string[] | null>(
+        {},
+        (context) => ({ success: true, value: envIds(context, "") }),
+      ),
+      {
+        success: true,
+        value: ["stop"],
+      },
+    );
+  } finally {
+    pin?.release();
+    live.db.close();
+    cold.db.close();
+    cleanReload.db.close();
+  }
 });

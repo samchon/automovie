@@ -30,15 +30,29 @@ export function prepareHumanHeadForm(
     const names: readonly string[] = PROFILES[region].filter(
       (name: string): boolean => Object.hasOwn(original.swellings, name),
     );
-    const profile: Readonly<Record<string, IHumanLimbForm.ISwelling>> = features.draw(region, undefined, undefined, (): Readonly<Record<string, IHumanLimbForm.ISwelling>> => Object.freeze(Object.fromEntries(
-      names.map((name: string): [string, IHumanLimbForm.ISwelling] => [name, Object.freeze({ ...original.swellings[name]! })]),
-    )), (result: Readonly<Record<string, IHumanLimbForm.ISwelling>>): boolean => Object.keys(result).length === names.length && names.every((
-      name: string,
-    ): boolean => {
-      const mark: IHumanLimbForm.ISwelling | undefined = result[name];
-      return mark !== undefined && mark.width > 0 && mark.above > 0 && mark.below > 0 &&
-        mark.paired === original.swellings[name]!.paired;
-    }));
+    let measured: Readonly<Record<string, IHumanLimbForm.ISwelling>> | undefined;
+    const profile = features.draw(region, undefined, undefined, () => {
+      measured = Object.freeze(Object.fromEntries(names.map((name) => {
+        const mark = original.swellings[name]!;
+        return [name, Object.freeze({
+          ...mark,
+          ...(mark.sex && { sex: Object.freeze({ ...mark.sex }) }),
+        })];
+      })));
+      return measured;
+    }, (result) => (measured !== undefined && result === measured) || (
+      Object.keys(result).length === names.length && names.every((name) => {
+        const mark = result[name];
+        if (!mark || mark.paired !== original.swellings[name]!.paired) return false;
+        const { width, above, below, place, direction, height, sex } = mark;
+        return width > 0 && above > 0 && below > 0 &&
+          Number.isFinite(width) && Number.isFinite(above) && Number.isFinite(below) &&
+          Number.isFinite(place) && Number.isFinite(direction) && Number.isFinite(height) &&
+          (sex === undefined || (Number.isFinite(sex.female) && Number.isFinite(sex.male)));
+      })
+    ));
+    // Rejected drawings return the frozen measured profile as well.
+    if (profile === measured) continue;
     changes ??= { ...original.swellings };
     for (const name of names) changes[name] = profile[name]!;
   }

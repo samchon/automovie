@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrameFixed,
@@ -42,6 +42,8 @@ export function easeInteriorNear(
   pieces: readonly IAutoMovieResolvedPieces[],
   open: readonly IAutoMovieResolvedPart.IUnknown[],
   second: number,
+  framePieces = findPieces.reader(pieces),
+  participants?: Int32Array,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose | null> {
   const { passes, staging, schedule } = timed;
   const { tolerance } = staging.staging;
@@ -52,7 +54,7 @@ export function easeInteriorNear(
 
   for (const { body, coordinates } of open) {
     if (coordinates.length === 0) continue;
-    const entry = findPieces(pieces, body, second, "right");
+    const entry = framePieces(body, second, "right");
     if (entry === null) continue;
     const { id, rig } = staging.bodies[body]!;
     for (const coord of coordinates) {
@@ -63,25 +65,25 @@ export function easeInteriorNear(
       if (acceleration === null) continue;
       const aMax: number = acceleration.limit.value;
       const vMax: number | null = speed === null ? null : speed.limit.value;
-      const spot = Cubic.locateCurvePiece(
+      const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
         curve.times,
         second,
         "right",
         curve.repeats?.count ?? 1,
       );
       if (spot.outside) continue;
-      const t0: number = Cubic.curveKnotSecond(
+      const t0: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
         curve.times,
         spot.piece,
         spot.pass,
       );
-      const t1: number = Cubic.curveKnotSecond(
+      const t1: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
         curve.times,
         spot.piece + 1,
         spot.pass,
       );
       const h: number = t1 - t0;
-      if (!(t0 < second && second < t1) || !(h > 0)) continue;
+      if (second <= t0 || second >= t1) continue;
 
       const offset: number = 4 * spot.piece;
       const coeffs: Float64Array = curve.coefficients;
@@ -134,15 +136,15 @@ export function easeInteriorNear(
       if (q < least || q > most) continue;
       const left: Float64Array = new Float64Array(4);
       const right: Float64Array = new Float64Array(4);
-      Cubic.writeCubicPiece(left, 0, h1, q0, v0, q, v);
-      Cubic.writeCubicPiece(right, 0, h2, q, v, q1, v1);
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(left, 0, h1, q0, v0, q, v);
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(right, 0, h2, q, v, q1, v1);
       const maxSplitA: number = Math.max(
         peakAcceleration(left, h1),
         peakAcceleration(right, h2),
       );
-      if (!(maxSplitA < maxCubicA)) continue;
-      const leftRange = Cubic.cubicRange(left, 0, 0, h1);
-      const rightRange = Cubic.cubicRange(right, 0, 0, h2);
+      if (maxSplitA >= maxCubicA) continue;
+      const leftRange = AutoMovieGeometryCubicPieceOperations.cubicRange(left, 0, 0, h1);
+      const rightRange = AutoMovieGeometryCubicPieceOperations.cubicRange(right, 0, 0, h2);
       if (
         leftRange.least < least ||
         leftRange.greatest > most ||
@@ -151,7 +153,7 @@ export function easeInteriorNear(
       )
         continue;
       if (vMax !== null) {
-        const origSpeedRange = Cubic.cubicRange(
+        const origSpeedRange = AutoMovieGeometryCubicPieceOperations.cubicRange(
           cubicDerivative(own, 1),
           0,
           0,
@@ -162,8 +164,8 @@ export function easeInteriorNear(
           Math.abs(origSpeedRange.least),
           Math.abs(origSpeedRange.greatest),
         );
-        const leftSpeed = Cubic.cubicRange(cubicDerivative(left, 1), 0, 0, h1);
-        const rightSpeed = Cubic.cubicRange(
+        const leftSpeed = AutoMovieGeometryCubicPieceOperations.cubicRange(cubicDerivative(left, 1), 0, 0, h1);
+        const rightSpeed = AutoMovieGeometryCubicPieceOperations.cubicRange(
           cubicDerivative(right, 1),
           0,
           0,
@@ -192,7 +194,8 @@ export function easeInteriorNear(
     passes,
     staging,
     pieces,
-    bodies: staging.bodies.keys(),
+    framePieces,
+    bodies: participants ?? staging.bodies.keys(),
     second,
     side: "right",
   });
@@ -273,13 +276,13 @@ export function easeInteriorNear(
         const [heldBody] = entries[i]!;
         const oldF = beforePlaced.value[i]!;
         const newF = afterPlaced.value[i]!;
-        const dp: IAutoMovieVector3 = V.subtract(
+        const dp: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
           newF.at.position,
           oldF.at.position,
         );
         const dv: IAutoMovieVector3 =
           oldF.velocity !== null && newF.velocity !== null
-            ? V.subtract(newF.velocity.linear, oldF.velocity.linear)
+            ? AutoMovieGeometryVector3.subtract(newF.velocity.linear, oldF.velocity.linear)
             : { x: 0, y: 0, z: 0 };
         shifts.set(heldBody, { dp, dv });
       }
@@ -290,14 +293,14 @@ export function easeInteriorNear(
           return {
             ...one,
             root: {
-              position: V.add(one.root.position, shift.dp),
+              position: AutoMovieGeometryVector3.add(one.root.position, shift.dp),
               rotation: one.root.rotation,
             },
             velocity:
               one.velocity === null
                 ? null
                 : {
-                    linear: V.add(one.velocity.linear, shift.dv),
+                    linear: AutoMovieGeometryVector3.add(one.velocity.linear, shift.dv),
                     angular: one.velocity.angular,
                   },
           };

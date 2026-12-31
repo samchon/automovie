@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
 
 /**
  * Dimensionless coefficients of a projectile's flight and landing.

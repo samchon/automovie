@@ -28,7 +28,7 @@ export function settleTime(
     findings.push(tellApproach({ kind, value, expected, reason, fix }, number));
   };
   let [begins, met, stops] = [begin, share, stop];
-  if (!(begin >= start && begin < second)) {
+  if (begin < start || begin >= second) {
     begins = begin < start ? start : before;
     tell(
       "conflict",
@@ -38,7 +38,7 @@ export function settleTime(
       "Begin it later, or meet the target later.",
     );
   }
-  if (share !== null && !(share > 0 && share <= 1)) {
+  if (share !== null && (share <= 0 || share > 1)) {
     met = share > 1 ? 1 : null;
     tell(
       "range",
@@ -57,7 +57,7 @@ export function settleTime(
       `The target at ${second} s has a stop, and another target follows it. The movement goes on to that one.`,
       "Begin a new list of targets behind the stop.",
     );
-  } else if (stop !== null && !(stop > 0)) {
+  } else if (stop !== null && stop <= 0) {
     stops = null;
     tell(
       "range",

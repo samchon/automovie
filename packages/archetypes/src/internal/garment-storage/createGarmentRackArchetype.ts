@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
-import { difference as sub } from "../authored-measures/difference";
-import { scaled as mul } from "../authored-measures/scaled";
+import type { AutoMovieArchetypeGarmentStorage } from "../models/furniture/AutoMovieArchetypeGarmentStorage";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { GARMENT_STORAGE_COLORS } from "./GARMENT_STORAGE_COLORS";
@@ -24,12 +24,12 @@ export function createGarmentRackArchetype(
   const postDiameter = { dimension: "postDiameter" } as const;
   const railDiameter = { dimension: "railDiameter" } as const;
   const lowerRailHeight = { dimension: "lowerRailHeight" } as const;
-  const postRadius = mul(0.5, postDiameter);
-  const railRadius = mul(0.5, railDiameter);
-  const postX = sub(mul(0.5, width), postRadius);
-  const footZ = sub(mul(0.5, depth), postRadius);
+  const postRadius = scaled(0.5, postDiameter);
+  const railRadius = scaled(0.5, railDiameter);
+  const postX = difference(scaled(0.5, width), postRadius);
+  const footZ = difference(scaled(0.5, depth), postRadius);
   // The rails end on the posts' axes, the upper one in their domed heads.
-  const railY = sub(height, postRadius);
+  const railY = difference(height, postRadius);
 
   const rail = (
     id: string,
@@ -39,7 +39,7 @@ export function createGarmentRackArchetype(
     shape: {
       type: "strut",
       radius: railRadius,
-      from: { part: null, offset: { x: mul(-1, postX), y } },
+      from: { part: null, offset: { x: scaled(-1, postX), y } },
       to: { part: null, offset: { x: postX, y } },
     },
     color: painted.rail,
@@ -65,7 +65,7 @@ export function createGarmentRackArchetype(
         type: "strut",
         radius: postRadius,
         round: true,
-        from: { part: null, offset: { x, y: postRadius, z: mul(-1, footZ) } },
+        from: { part: null, offset: { x, y: postRadius, z: scaled(-1, footZ) } },
         to: { part: null, offset: { x, y: postRadius, z: footZ } },
       },
       color: painted.frame,
@@ -83,7 +83,7 @@ export function createGarmentRackArchetype(
       facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
     },
     radius: postRadius,
-    length: sub(height, mul(2, postDiameter)),
+    length: difference(height, scaled(2, postDiameter)),
   });
   return {
     type: "model",
@@ -104,7 +104,7 @@ export function createGarmentRackArchetype(
     ],
     parts: [
       ...post("left", postX),
-      ...post("right", mul(-1, postX)),
+      ...post("right", scaled(-1, postX)),
       rail("rail", railY),
       rail("lower-rail", lowerRailHeight),
     ],
@@ -119,7 +119,7 @@ export function createGarmentRackArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         radius: railRadius,
-        length: sub(width, mul(2, postDiameter)),
+        length: difference(width, scaled(2, postDiameter)),
       },
       postGrip("leftPost", "post-left"),
       postGrip("rightPost", "post-right"),

@@ -1,4 +1,5 @@
 import { turnVector } from "../influence/turnVector";
+import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClose } from "./ILooseClose";
 import type { ILooseRun } from "./ILooseRun";
@@ -9,8 +10,9 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseSweep } from "./ILooseSweep";
 import type { ISheetRelaxing } from "./ISheetRelaxing";
 import { boundLooseLinks } from "./boundLooseLinks";
-import { buildBoxTree } from "./buildBoxTree";
+import { contactOffset } from "./contactOffset";
 import { createCloseCollector } from "./createCloseCollector";
+import { fitBoxTree } from "./fitBoxTree";
 import { keepLeans } from "./keepLeans";
 import { listPierced } from "./listPierced";
 import { measurePair } from "./measurePair";
@@ -18,12 +20,13 @@ import { meshSweepCost } from "./meshSweepCost";
 import { nameRestHindrance } from "./nameRestHindrance";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { prepareSheetFall } from "./prepareSheetFall";
+import { prepareSheetLayout } from "./prepareSheetLayout";
 import { prepareSheetRelaxing } from "./prepareSheetRelaxing";
 import { pressFacets } from "./pressFacets";
 import { readEnd } from "./readEnd";
 import { readMover } from "./readMover";
 import { readWalls } from "./readWalls";
-import { searchMeshes } from "./searchMeshes";
+import { visitMeshPairs } from "./visitMeshPairs";
 
 /**
  * Seek where a sheet rests, in a few long steps.
@@ -67,8 +70,11 @@ export function solveSheetRest(
 ): ISheetRest | string {
   const { props, meshes, masses, solids, distance, holds, movers, carriers } = one;
   const { gravity, interval: { start } } = props;
+  const settlesWithoutStates: boolean =
+    props.start === "settled" ||
+    ("type" in props.start && props.start.states.length === 0);
   if (!span || !meshes || !state.swept || one.matters.length !== 1 || meshes.sheets.length !== 1 ||
-    props.start !== "settled") return "anything but one cloth whose begin is not given";
+    !settlesWithoutStates) return "anything but one cloth whose begin is not given";
   const hindrance: string | null = nameRestHindrance(
     one,
     span,
@@ -90,12 +96,17 @@ export function solveSheetRest(
     return point;
   }
   const leveled: { readonly point: number; readonly plane: readonly [number, number, number, number] }[] = [];
-  const pairs: { readonly a: number; readonly b: number; readonly gap: number }[] = [];
+  const pairs: {
+    readonly a: number;
+    readonly b: number;
+    readonly gap: number;
+    readonly reaction?: { push: number; trial: number };
+  }[] = [];
   /** Points that are to be one and stand apart. */
   const ties: (readonly [number, number])[] = [];
   const pinned: ReadonlySet<number> = new Set(span.pins.map(({ hold }) => hold));
   for (
-    const [hold, { a, b, directions, during, turns, rows, over, breaks, yields, gap }] of
+    const [hold, { a, b, directions, during, turns, rows, over, breaks, yields, gap, contactGap }] of
     holds.entries()
   ) {
     if (breaks || during.start > start || during.end < start + longest) return HELD;
@@ -105,7 +116,10 @@ export function solveSheetRest(
     if (b.points.length === 1 && b.weights[0] === 1 && directions.length === 9 &&
       directions.every((v, i) => v === (i % 4 === 0 ? 1 : 0))) {
       if (gap !== undefined)
-        pairs.push({ a: a.points[0]!, b: b.points[0]!, gap });
+        pairs.push({
+          a: a.points[0]!, b: b.points[0]!, gap,
+          ...(contactGap && { reaction: { push: 0, trial: 0 } }),
+        });
       else if (measurePair(state.places, a.points[0]!, b.points[0]!) > distance)
         ties.push([a.points[0]!, b.points[0]!]);
       else roots[rootOf(a.points[0]!)] = rootOf(b.points[0]!);
@@ -183,18 +197,17 @@ export function solveSheetRest(
   const pull: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
-  const relaxing: ISheetRelaxing = prepareSheetRelaxing(
+  const layout = prepareSheetLayout(
     shape,
     fabrics,
     nodes,
     count,
-    weights,
-    [gravity.x, gravity.y, gravity.z],
     [...ties, ...pairs.map(({ a, b }) => [a, b] as const)].map(([a, b]) => [
       nodes[a]!,
       nodes[b]!,
     ]),
   );
+  const relaxing: ISheetRelaxing = prepareSheetRelaxing(layout, weights, [gravity.x, gravity.y, gravity.z]);
   const corners: number = meshes.facets.length;
   const walls: Float64Array = new Float64Array(4 * count);
   const nearest: Float64Array = new Float64Array(count);
@@ -251,8 +264,11 @@ export function solveSheetRest(
         ...pairs.map(({ a, b, gap }) => ({ a: nodes[a]!, b: nodes[b]!, long: gap })),
       ], [gravity.x, gravity.y, gravity.z])
     : null;
+  let poses: Float64Array | undefined;
   /** Six numbers for the box of each solid. */
   let boxes: Float64Array = NONE;
+  /** The tree of the request, fitted to these boxes. The solids stand, so it is fitted once. */
+  let tree: IBoxTree | undefined;
   for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {
     // What gets faster goes by the square of the time. A step that was held back tells nothing about the way of the next one.
     // What a tie draws together goes as far as the tie lets it, whatever way the last step went.
@@ -261,13 +277,17 @@ export function solveSheetRest(
         Math.min(most, Math.max(distance, roam / 4, Math.min(most / 2, openOf()), (2 * goneFrom(looked) * seconds * seconds) / (took * took)));
     if (look > 0) arrive();
     else meet();
-    const way: number = look > 0 ? goneFrom(looked) : Infinity;
-    if (look > 0) for (let node: number = 0; node < count; ++node) carry(node);
-    looked.set(places);
     spread();
-    // A shorter step goes a short way without any rest, and so does one in which the ties hardly gain on what holds them open.
-    if (solved && took >= watched && way <= limit && shut())
-      return { places: now, moves: null };
+    if (look > 0) {
+      const rest: ISheetRest | null = checkStep();
+      if (rest) return rest;
+      // A clipped or backed step never reached the trial that gave this reaction.
+      if (solved)
+        for (const { reaction } of pairs)
+          if (reaction) reaction.push = reaction.trial;
+      for (let node: number = 0; node < count; ++node) carry(node);
+    }
+    looked.set(places);
     if (fallsOn && leans.length === 0 && fallsOn(places, speeds, boxes, roam))
       return { places: now, moves: fastest };
     // What of the sheet is near itself and the solids. Each goes on with the push that it had.
@@ -276,10 +296,12 @@ export function solveSheetRest(
       gapOf(one, pushOf(one)),
     );
     // What a solid bears it also holds along itself, by its push from the step before.
-    const leaning: readonly ISheetRelaxing.IGap[] = beside.map((one) => ({
-      ...gapOf(one, one.push ?? 0),
-      ...(one.friction > 0 && { rub: { most: one.friction * (one.push ?? 0), pull: one.pull ??= new Float64Array(3) } }),
-    }));
+    const leaning: readonly ISheetRelaxing.IGap[] = beside.map((one) => {
+      const gap = gapOf(one, one.push ?? 0);
+      if (!(one.friction > 0)) return gap;
+      one.pull ??= new Float64Array(3);
+      return { ...gap, rub: { most: one.friction * (one.push ?? 0), pull: one.pull } };
+    });
     const bearing: readonly ISheetRelaxing.IGap[] = [...selves, ...leaning];
     let gain: number = 0;
     /** How much of its way a step may go. */
@@ -300,6 +322,10 @@ export function solveSheetRest(
         share = 1;
         break;
       }
+      // Measure every fastener before projecting any of their shared endpoints.
+      for (const { a, b, gap, reaction } of pairs)
+        if (reaction)
+          reaction.trial = reaction.push + relaxing.tight * (gap - measurePair(places, nodes[a]!, nodes[b]!));
       pair();
       share = Math.min(1, roam / goneFrom(looked));
       if (!weighs || share >= CUT || begun === BEGINS) break;
@@ -336,15 +362,39 @@ export function solveSheetRest(
       const own: Map<number, number> = pushes.get(first) ?? new Map();
       pushes.set(first, own.set(second, push));
     }
-    for (const [k, { push }] of leaning.entries()) beside[k]!.push = push;
+    for (const [k, { push }] of leaning.entries()) {
+      const lean: ILooseRun.ILean = beside[k]!;
+      // A sliding facet can alternate between supporting edges. Average the old
+      // and trial reactions to suppress that oscillation in unloaded relaxation.
+      // Release inactive contacts immediately and keep the full load for friction.
+      lean.push = !weighs && lean.friction === 0 && push > 0
+        ? (lean.push ?? 0) / 2 + push / 2
+        : push;
+    }
   }
   return leave();
 
-  /** Give up, and take out of its contacts what the last step brought into them. */
+  /** Test the projected displacement over a full watched step. */
+  function checkStep(): ISheetRest | null {
+    if (solved && took >= watched) {
+      const way: number = goneFrom(looked);
+      if (way <= limit && shut()) {
+        const missed: number = missedLevel(places);
+        if (missed <= distance) return { places: now, moves: null };
+        // A free ply can still follow a held one until the greatest error stops decreasing.
+        if (way <= distance && missed >= missedLevel(looked))
+          return { places: now, moves: fastest, missed };
+      }
+    }
+    return null;
+  }
+
+  /** Project the final trial even when the work budget ran out before a complete step. */
   function leave(): ISheetRest {
     arrive();
     spread();
-    return { places: now, moves: fastest };
+    const rest: ISheetRest | null = budget.left >= 0 ? checkStep() : null;
+    return rest ?? { places: now, moves: fastest };
   }
 
   /**
@@ -450,6 +500,17 @@ export function solveSheetRest(
       pairs.every(({ a, b, gap }) => Math.abs(measurePair(now, a, b) - gap) <= distance);
   }
 
+  /** Separating plies and setting lengths can displace a held point. Check every level even where the descent uses their mean. */
+  function missedLevel(all: Float64Array): number {
+    let missed: number = 0;
+    for (const { point, plane } of leveled) {
+      const at: number = 3 * nodes[point]!;
+      const off: number = plane[0] * all[at]! + plane[1] * all[at + 1]! + plane[2] * all[at + 2]! - plane[3];
+      missed = Math.max(missed, Math.abs(off));
+    }
+    return missed;
+  }
+
   /** Let each tie pull with what it misses. */
   function tighten(): void {
     for (const [k, [a, b]] of ties.entries()) {
@@ -466,11 +527,12 @@ export function solveSheetRest(
   }
 
   function gapOf(
-    { points: own, shares, up, need }: Pick<ILooseClose, "points" | "shares" | "up" | "need">,
+    { points: own, shares, up, need, own: first }: Pick<ILooseClose, "points" | "shares" | "up" | "need"> & Partial<Pick<ILooseClose, "own">>,
     push: number,
   ): ISheetRelaxing.IGap {
     return {
       nodes: own.map((point) => nodes[point]!),
+      ...(first !== undefined && { own: first }),
       shares,
       up,
       need,
@@ -488,10 +550,19 @@ export function solveSheetRest(
 
   /** The pairs as they stand. */
   function listPairs(): readonly ISheetRelaxing.IGap[] {
-    return pairs.flatMap(({ a, b, gap }): ISheetRelaxing.IGap[] => {
+    return pairs.flatMap(({ a, b, gap, reaction }): ISheetRelaxing.IGap[] => {
       const [p, q]: [number, number] = [nodes[a]!, nodes[b]!];
       const long: number = measurePair(places, p, q);
       const wayAt = (axis: number): number => (places[3 * p + axis]! - places[3 * q + axis]!) / long;
+      // A step along the tangent plane can span many cloth thicknesses.
+      // For the current unit direction n, |x - gap n| bounds the distance
+      // error ||x| - gap| from above. Renew n each step so the fastening
+      // can turn. Only the radial reaction carries over.
+      if (reaction && long > 0)
+        return AXES.map((up, axis) => ({
+          nodes: [p, q], shares: [1, -1], up,
+          need: gap * wayAt(axis), even: true, push: reaction.push * wayAt(axis),
+        }));
       return long > 0
         ? [
             {
@@ -546,17 +617,13 @@ export function solveSheetRest(
 
   /** Move apart what of the sheet comes too close. */
   function part(): void {
-    for (const { points: own, shares, up, need } of close) {
-      let [gap, light]: [number, number] = [0, 0];
+    for (const { points: own, shares, up, need, own: first } of close) {
+      const gap = up[0] * contactOffset(places, own, shares, first, 0, nodes) +
+        up[1] * contactOffset(places, own, shares, first, 1, nodes) +
+        up[2] * contactOffset(places, own, shares, first, 2, nodes);
+      let light = 0;
       for (let k: number = 0; k < own.length; ++k) {
         const node: number = nodes[own[k]!]!;
-        const at: number = 3 * node;
-        gap +=
-          shares[k]! * (up[0] * places[at]! +
-          up[1] * places[at +
-          1]! +
-          up[2] * places[at +
-          2]!);
         if (weights[node]! > 0) light += shares[k]! * shares[k]!;
       }
       if (gap >= need || light === 0) continue;
@@ -594,17 +661,18 @@ export function solveSheetRest(
   /** Look at everything that the sheet may touch before the next look, and take it out of what it touches now. */
   function meet(): void {
     for (let node: number = 0; node < count; ++node) lay(node, levels, false);
-    spread();
+    spread(places, poses);
     walls.fill(0);
     nearest.fill(Infinity);
     leans.length = 0;
-    const poses: Float64Array | undefined = one.links && solids.length > 0
-      ? placeLooseLinks(one, now, state.rigids, start)
-      : undefined;
-    if (poses) {
-      boxes =
-        boundLooseLinks(one, now, state.rigids, start).subarray(0, 6 * solids.length);
-      const tree = span!.solidTreeCache.tree ??= buildBoxTree(boxes);
+    if (one.links && solids.length > 0) {
+      // nameRestHindrance admitted one sheet and fixed supports. Only
+      // the positions of its point balls change between contact queries.
+      if (!poses || !tree) {
+        poses = placeLooseLinks(one, now, state.rigids, start);
+        boxes = boundLooseLinks(one, now, state.rigids, start, poses, solids.length);
+        tree = fitBoxTree(span!.solidTreeCache, boxes);
+      }
       const { pairs: near, readings } = readWalls(
         one,
         span!,
@@ -619,9 +687,9 @@ export function solveSheetRest(
       );
       for (let k: number = 0; k < near.length; ++k) {
         const { distance: gap, normal: { x, y, z } } = readings[k]!;
-        const { item, solid, rule: { friction } } = near[k]!;
+        const { item, solid, rule: { friction, kind } } = near[k]!;
         const node: number = nodes[item]!;
-        if (gap >= roam) continue;
+        if (kind === "passes" || readings[k]!.near >= roam || gap === Infinity) continue;
         const at: number = 3 * item;
         const need: number = x * now[at]! + y * now[at +
           1]! + z * now[at +
@@ -673,7 +741,7 @@ export function solveSheetRest(
         bounces: [],
         loosened: [],
         unlapped: [],
-        poses: placeLooseLinks(one, now, state.rigids, start),
+        poses,
         solidBoxes: boxes,
         solidTree: tree,
         leans: { within: roam, list: leans, kept },
@@ -692,21 +760,29 @@ export function solveSheetRest(
       },
       roam,
     );
-    const found = searchMeshes(one, span!, now, roam, collector);
+    const candidates: number = visitMeshPairs(one, span!, now, roam, collector);
     close = collector.close;
-    budget.left -=
-      meshSweepCost(corners, span!.pairCount, points, (found.corners.length + found.edges.length) / 2);
+    budget.left -= meshSweepCost(corners, span!.pairCount, points, candidates);
     part();
     pair();
   }
 
-  /** Give each point the place that it shares. */
-  function spread(all: Float64Array = places): void {
-    for (let point: number = 0; point < points; ++point)
-      for (let axis: number = 0; axis < 3; ++axis)
-        now[3 * point +
-        axis] = all[3 * nodes[point]! +
-        axis]!;
+  /** Give each point the place that it shares. Before reading contacts,
+   * also refresh the point translations in the fixed support frames.
+   */
+  function spread(all: Float64Array = places, contacts?: Float64Array): void {
+    for (let point = 0; point < points; ++point) {
+      const source = 3 * nodes[point]!;
+      const target = 3 * point;
+      now[target] = all[source];
+      now[target + 1] = all[source + 1];
+      now[target + 2] = all[source + 2];
+      if (!contacts) continue;
+      const at = 7 * (solids.length + point);
+      contacts[at] = now[target];
+      contacts[at + 1] = now[target + 1];
+      contacts[at + 2] = now[target + 2];
+    }
   }
 
   /** Give each place the middle of the points that tell it. */
@@ -729,6 +805,9 @@ interface ISheetRest {
 
   /** `null` at rest, else the greatest speed of the last step in metres per second. */
   readonly moves: number | null;
+
+  /** Metres by which the sheet still misses a held level when it stops moving. */
+  readonly missed?: number;
 }
 
 /** Seconds of a step at most without weight, one picture. A pull goes through a whole cloth in it, and what is slack hardly drifts. */

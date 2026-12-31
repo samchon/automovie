@@ -16,6 +16,7 @@ import { SPARSE_QUADRATIC_EQUALITY } from "./SPARSE_QUADRATIC_EQUALITY";
  * @param active The side code of each constraint row.
  * @param m The conic row count.
  * @param equalities The fixed row count.
+ * @param prepareFactor Retrieve the symbolic factor for the expanded slots.
  * @returns The conic pattern, its CSC source slots and its symbolic factor.
  */
 export function prepareSparseQuadraticConic(
@@ -25,6 +26,7 @@ export function prepareSparseQuadraticConic(
   active: Uint8Array,
   m: number,
   equalities: number,
+  prepareFactor: typeof prepareKktFactor = prepareKktFactor,
 ): ISparseQuadraticConic {
   const count: number = constraints.rows;
   const upperRows: Int32Array = new Int32Array(count).fill(-1);
@@ -116,6 +118,6 @@ export function prepareSparseQuadraticConic(
     data,
     sources,
     retained,
-    factor: prepareKktFactor(data),
+    factor: prepareFactor(data),
   };
 }

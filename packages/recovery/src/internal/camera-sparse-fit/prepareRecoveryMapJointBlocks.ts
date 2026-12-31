@@ -109,6 +109,20 @@ export function prepareRecoveryMapJointBlocks(
       gradient = Math.max(gradient, Math.abs(component));
     }
   }
+  // Damping appends point rows only, so the camera support of a landmark is the
+  // same for every damping of this linearization.
+  const activeColumns: number[][] = blocks.map(
+    (block: IAutoMovieRecoveryMapJointBlock): number[] => {
+      const active: number[] = [];
+      for (let c: number = 0; c < cameraWidth; c++)
+        for (let r: number = 0; r < block.right.length; r++)
+          if (block.cameraRows[r]![c] !== 0) {
+            active.push(c);
+            break;
+          }
+      return active;
+    },
+  );
   function eliminate(amount: number): IAutoMovieRecoveryMapElimination {
     if (amount < 0)
       throw new Error("camera-map: admitted elimination damping required");
@@ -144,16 +158,8 @@ export function prepareRecoveryMapJointBlocks(
           rows[rLen + column] = dampRow;
         }
       }
-      // Track non-zero camera columns for this landmark so Givens rotations touch only active columns.
-      const activeCols: number[] = [];
-      for (let c: number = 0; c < cameraWidth; c++) {
-        for (let r: number = 0; r < rLen; r++) {
-          if (block.cameraRows[r]![c] !== 0) {
-            activeCols.push(c);
-            break;
-          }
-        }
-      }
+      // Givens rotations touch only the camera columns this landmark observes.
+      const activeCols: number[] = activeColumns[at]!;
       const m: number = activeCols.length;
       const rhsCol: number = 3 + cameraWidth;
       for (let column: number = 0; column < 3; column++) {

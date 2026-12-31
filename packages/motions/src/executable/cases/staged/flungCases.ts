@@ -1,9 +1,10 @@
 import { AutoMovieArchetypeBall, AutoMovieArchetypeCoin, AutoMovieArchetypeDiscus, AutoMovieArchetypeProjectile, AutoMovieArchetypeVase } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingBody } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingAttitudeKeyed, IAutoMovieStagingBody } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
+import { leaning } from "../../../internal/statement/leaning";
 import { here } from "../../../internal/test/here";
 import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -31,15 +32,30 @@ function make(declaration: () => IAutoMovieModelDeclaration | IAutoMoviePartMode
   return () => placeModel({ declaration: declaration(), at: { x: 0, y, z: 0 } });
 }
 
-/** Marks of a throw ahead, with the speeds of its first moment and turns about the level axis across it. */
-function thrown({ ahead, up, seconds, spins = 0, from = {} }: { readonly ahead: number; readonly up: number; readonly seconds: number; readonly spins?: number; readonly from?: { readonly at?: number; readonly y?: number; readonly z?: number } }): readonly thingMoves.IMark[] {
-  // A mark for each quarter turn at least, so that no turn between two of them is ambiguous.
-  const count: number = Math.max(2, Math.ceil(Math.abs(spins) * 5));
-  return Array.from({ length: count + 1 }, (_, index) => {
-    const share: number = index / count, second: number = seconds * share;
-    return { at: (from.at ?? 0) + second, y: (from.y ?? 0) + up * second - (STAGE_GRAVITY * second * second) / 2, z: (from.z ?? 0) + ahead * second, pitch: 360 * spins * share, velocity: { x: 0, y: up - STAGE_GRAVITY * second, z: ahead } };
-  });
+/** The two ends and their velocities give the whole parabola. */
+function thrown({ ahead, up, seconds, from = {} }: { readonly ahead: number; readonly up: number; readonly seconds: number; readonly from?: { readonly at?: number; readonly y?: number; readonly z?: number } }): readonly thingMoves.IMark[] {
+  return [0, seconds].map((second) => ({
+    at: (from.at ?? 0) + second,
+    y: (from.y ?? 0) + up * second - STAGE_GRAVITY * second * second / 2,
+    z: (from.z ?? 0) + ahead * second,
+    velocity: { x: 0, y: up - STAGE_GRAVITY * second, z: ahead },
+  }));
 }
+
+/** The Hermite bounds in flungCases.test.ts give the span counts for each signed arc. */
+function spinning(seconds: number, divisions: number, turn: (share: number) => Omit<IAutoMovieStagingAttitudeKeyed.IKey, "at">): IAutoMovieStagingAttitudeKeyed {
+  return {
+    type: "keyed",
+    keys: Array.from({ length: divisions + 1 }, (_, index) => {
+      // The final key must coincide exactly with the last position mark.
+      const share = index / divisions;
+      return { at: at(STAGE_START.id, seconds * share), ...turn(share) };
+    }),
+  };
+}
+
+/** Radius of a basketball, metres. */
+const BALL: number = 0.12;
 
 const arrow = () => partModel("arrow", AutoMovieArchetypeProjectile.part({ kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }));
 const coin = () => partModel("coin", AutoMovieArchetypeCoin.part());
@@ -57,7 +73,10 @@ const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
       { at: 0.4, y: -0.1848, z: 18, pitch: -93, velocity: { x: 0, y: -2.424, z: 45 } }, { at: 0.42, y: -0.19, z: 18.3, pitch: -93, velocity: ORIGIN }, { at: 1.2, y: -0.19, z: 18.3, pitch: -93, velocity: ORIGIN },
     ],
   },
-  "coin-flipped": { make: make(coin, 1), marks: thrown({ ahead: 0.1, up: 2.4, seconds: 0.49, spins: 5 }) },
+  "coin-flipped": {
+    make: make(coin, 1), marks: thrown({ ahead: 0.1, up: 2.4, seconds: 0.49 }),
+    faces: spinning(0.49, 14, (share) => ({ rotation: leaning({ pitch: 1800 * share }), rate: { ...ORIGIN, x: -1800 / 0.49 } })),
+  },
   // It settles in ever flatter and faster rounds.
   "coin-spins-down": {
     make: make(coin, 0.012),
@@ -65,18 +84,34 @@ const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
   },
   "ball-bounces": {
     make: make(ball, 1.4),
-    marks: [...thrown({ ahead: 1.2, up: 0, seconds: 0.534, spins: 0.4 }), ...thrown({ ahead: 1.1, up: 4, seconds: 0.815, from: { at: 0.55, y: -1.4, z: 0.65 } }), ...thrown({ ahead: 1, up: 3, seconds: 0.612, from: { at: 1.38, y: -1.4, z: 1.56 } })],
+    marks: [...thrown({ ahead: 1.2, up: 0, seconds: 0.534 }), ...thrown({ ahead: 1.1, up: 4, seconds: 0.815, from: { at: 0.55, y: -1.4, z: 0.65 } }), ...thrown({ ahead: 1, up: 3, seconds: 0.612, from: { at: 1.38, y: -1.4, z: 1.56 } })],
+    faces: {
+      type: "keyed",
+      keys: [
+        ...spinning(0.534, 2, (share) => ({ rotation: leaning({ pitch: 144 * share }), rate: { ...ORIGIN, x: -144 / 0.534 } })).keys,
+        // Reverse through half the remaining arc at impact and settle for the next flight.
+        { at: at(STAGE_START.id, 0.542), rotation: leaning({ pitch: 72 }), rate: { ...ORIGIN, x: 144 * 1.5 / 0.016 } },
+        { at: at(STAGE_START.id, 0.55), rotation: leaning({}), rate: ORIGIN },
+        { at: at(STAGE_START.id, 1.992), rotation: leaning({}), rate: ORIGIN },
+      ],
+    },
   },
-  "ball-rolls-out": { make: make(ball, 0), marks: Array.from({ length: 13 }, (_, index) => { const share: number = (index / 12) * (2 - index / 12); return { at: index / 3, z: 2.4 * share, pitch: -((2.4 * share) / BALL) * (180 / Math.PI) }; }) },
+  "ball-rolls-out": {
+    make: make(ball, 0), marks: [{ at: 0, velocity: { ...ORIGIN, z: 1.2 } }, { at: 4, z: 2.4, velocity: ORIGIN }],
+    faces: spinning(4, 19, (share) => ({
+      rotation: leaning({ pitch: -AutoMovieGeometryMath.degrees(2.4 * share * (2 - share) / BALL) }),
+      rate: { ...ORIGIN, x: AutoMovieGeometryMath.degrees(1.2 * (1 - share) / BALL) },
+    })),
+  },
   "puck-slides": { make: make(puck, 0), marks: [{ at: 0 }, { at: 1, z: 9.4, yaw: 80 }, { at: 2, z: 17, yaw: 150 }, { at: 3, z: 22.4, yaw: 200 }] },
   "vase-topples": { make: make(vase, 0.8), marks: [{ at: 0, pitch: 0 }, { at: 0.4, z: 0.02, pitch: -20 }, { at: 0.65, y: -0.02, z: 0.1, pitch: -70 }, { at: 0.95, y: -0.55, z: 0.3, pitch: -140 }, { at: 1.02, y: -0.72, z: 0.35, pitch: -160 }] },
-  "discus-flies": { make: make(discus, 1.7), marks: Array.from({ length: 41 }, (_, index) => { const second: number = index / 20; return { at: second, y: 9 * second - (STAGE_GRAVITY * second * second) / 2, z: 18 * second, yaw: 80 * index, pitch: 12 }; }) },
+  "discus-flies": {
+    make: make(discus, 1.7), marks: thrown({ ahead: 18, up: 9, seconds: 2 }),
+    faces: spinning(2, 25, (share) => ({ rotation: leaning({ yaw: 3200 * share, pitch: 12 }), rate: { ...ORIGIN, y: 1600 } })),
+  },
   // Something light sinks to and fro and tips with each turn.
   "coin-sinks-in-water": { make: make(coin, 1), marks: Array.from({ length: 17 }, (_, index) => ({ at: index / 4, x: 0.05 * AutoMovieGeometryMath.sin((Math.PI * index) / 4), y: -0.06 * index, roll: 25 * AutoMovieGeometryMath.cos((Math.PI * index) / 4) })) },
 };
-
-/** Radius of a basketball, metres. */
-const BALL: number = 0.12;
 
 /** A block falls, and at the ground four ready pieces take its place and go on their own ways. */
 function breaks(): IStagedCase {

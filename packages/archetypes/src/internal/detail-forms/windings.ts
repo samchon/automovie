@@ -1,3 +1,5 @@
+import { quotient } from "../authored-measures/quotient";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "./IDetailForm";
 import { turnedForm } from "./turnedForm";
 
@@ -11,9 +13,10 @@ export function windings(
   floor: number = 0.8,
 ): IDetailForm.Dress {
   return turnedForm([
-    ...Array.from({ length: count }, (_, turn): IDetailForm.Meridian => [
-      [floor, turn / count], [1, (turn + 0.3) / count], [1, (turn + 0.7) / count],
-    ]).flat(),
+    ...Array.from({ length: count }, (_, turn): IDetailForm.Meridian<IDetailForm.Length<never>> => {
+      const at = (share: number) => quotient<never>(sum<never>(turn, share), count);
+      return [[floor, at(0)], [1, at(0.3)], [1, at(0.7)]];
+    }).flat(),
     [floor, 1],
   ]);
 }

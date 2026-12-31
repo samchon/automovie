@@ -39,26 +39,23 @@ export function prepareJacobi(
       };
     };
   }
-  if (m >= 0.9999999999) {
-    const quarter: number = 0.25 * (1 - m);
+  if (m === 1) {
     return (u: number): AutoMovieGeometryEllipticFunctions.IJacobi => {
-      const growth: number = expBinary64(u);
-      const b: number = (growth + 1 / growth) / 2;
-      const sinh: number = sineOfHyperbola(u, growth);
-      const t: number = sinh / b;
-      const phi: number = 1 / b;
-      const twon: number = b * sinh;
-      const sn: number = t + (quarter * (twon - u)) / (b * b);
-      const ph: number =
-        2 * atanBinary64(growth) -
-        Math.PI / 2 +
-        (quarter * (twon - u)) / b;
-      const ai: number = quarter * (t * phi);
+      // Divide both hyperbolic functions by exp(|u|) before taking ratios.
+      const magnitude: number = Math.abs(u);
+      const e: number = expBinary64(-magnitude);
+      const square: number = e * e;
+      const sech: number = (2 * e) / (1 + square);
+      if (magnitude <= 0.5) {
+        const sinh: number = sineOfHyperbola(u);
+        return { sn: sinh * sech, cn: sech, dn: sech, phi: atanBinary64(sinh) };
+      }
+      const sign: number = u < 0 ? -1 : 1;
       return {
-        sn,
-        cn: phi - ai * (twon - u),
-        dn: phi + ai * (twon + u),
-        phi: ph,
+        sn: (sign * (1 - square)) / (1 + square),
+        cn: sech,
+        dn: sech,
+        phi: sign * (Math.PI / 2 - 2 * atanBinary64(e)),
       };
     };
   }
@@ -70,7 +67,7 @@ export function prepareJacobi(
   let twon: number = 1;
   let i: number = 0;
   while (Math.abs(c[i]! / a[i]!) > MACHEP) {
-    if (i > 7) throw new Error(`ellpj: no convergence at m ${m}`);
+    if (i >= 9) throw new Error(`ellpj: no convergence at m ${m}`);
     const ai: number = a[i]!;
     ++i;
     c[i] = (ai - b) / 2;
@@ -109,13 +106,12 @@ export function prepareJacobi(
 }
 
 /**
- * The hyperbolic sine of `u`, whose exponential is `growth`.
+ * The hyperbolic sine of `u` near zero.
  *
  * Near zero the two exponentials cancel, so its series is summed there. Its first
  * eight terms leave less than a rounding for `|u|` up to a half.
  */
-function sineOfHyperbola(u: number, growth: number): number {
-  if (Math.abs(u) > 0.5) return (growth - 1 / growth) / 2;
+function sineOfHyperbola(u: number): number {
   let term: number = u;
   let sum: number = u;
   for (let n: number = 2; n < 16; n += 2) {

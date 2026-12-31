@@ -2,6 +2,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { findWay } from "../internal/way-search/findWay";
@@ -125,15 +126,22 @@ export namespace AutoMoviePhysicsWaySearch {
    * It gets one more key at the deepest second, eased in and out. The key is the cheapest of
    * up to eight sides around the motion, each compared by one pose, because the breach alone
    * seldom tells which side is the shorter one. Where the way still touches beside that
-   * second, the key is held over all seconds that are missed, once.
+   * second, the key is held over all seconds that are missed, once, as far as `hold` admits it
+   * at each of them.
    *
    * What moves meanwhile is where it is at each second, so something that passes is passed
    * behind. A second obstacle, a pocket out of which the way would first have to go back, and
    * a pair that is too near up to an end are not solved but told, with the way that misses
    * least. The way is read at the given seconds, so what passes between two of these is not
-   * seen. The cost is at most four readings of all seconds and about ten poses.
+   * seen. Each second is placed at most three times, once of them on the declared way, beside
+   * at most ten poses at the deepest second.
+   *
+   * @param work Count pose calls, pair queries and detour attempts during this search.
    */
-  export function find(props: IProps): IAutoMovieStagingResult<IWay, IWay> {
-    return findWay(props);
+  export function find(
+    props: IProps,
+    work?: IAutoMovieWorkObserver,
+  ): IAutoMovieStagingResult<IWay, IWay> {
+    return findWay(props, work);
   }
 }

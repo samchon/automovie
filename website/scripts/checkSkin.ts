@@ -36,16 +36,17 @@ async function main(): Promise<void> {
     });
     await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
     try {
-      await page.evaluate(() => {
+      const measured = await page.evaluate(() => {
         const { skin } = globalThis as unknown as { skin: typeof import("./drawSkin") };
         return skin.check();
       });
+      console.log(measured.join("\n"));
     } catch (cause) {
       if (errors.length) throw new AggregateError([cause, ...errors], errors.join("\n"), { cause });
       throw cause;
     }
     if (errors.length) throw new Error(errors.join("\n"));
-    console.log("Checked dual quaternion and linear skinning in Chromium using " + backend);
+    console.log("Checked dual quaternion and linear skinning, its precision up to 1000 m and moving cutouts in Chromium using " + backend);
   } finally {
     await browser.close();
   }

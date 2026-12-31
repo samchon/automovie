@@ -18,7 +18,10 @@ import { humanObservationFrame } from "./humanObservationFrame";
 export function humanPolygonBind(
   rig: IAutoMovieHumanSharedSkeleton,
   observations: readonly IAutoMovieHumanInput.IObservation[],
-): IAutoMovieResult<readonly IAutoMovieFigureBone[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+): IAutoMovieResult<
+  readonly IAutoMovieFigureBone[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+  readonly IAutoMovieFigureBone[] | null
+> {
   const measured: Map<AutoMovieHumanJointName, IAutoMovieHumanInput.IObservation> = new Map();
   for (const item of observations)
     if (item.posture === "T") measured.set(item.joint, item);
@@ -90,7 +93,7 @@ export function humanPolygonBind(
           } : {}),
         });
       }
-  if (errors.length) return { success: false, value: null, errors };
+  if (errors.length) return { success: false, value: bones.length ? bones : null, errors };
   return { success: true, value: bones };
 }
 

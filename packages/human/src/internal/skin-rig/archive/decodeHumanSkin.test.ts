@@ -7,7 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { assertSameData } from "../../test/skin-rig/assertSameData";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanTubeConstruction } from "../../test/skin-rig/createHumanTubeConstruction";
@@ -21,7 +21,7 @@ describe("decodeHumanSkin", (): void => {
   const { tip, tipTop, molars, dorsum }: typeof face.mouth.tongue =
     face.mouth.tongue;
   // No case here reads self-contact, whose way through the archive `encodeHumanSkin.test.ts` checks.
-  const construction: Skin.IConstruction = createHumanTubeConstruction(1, {
+  const construction: AutoMovieHumanPreparedSkin.IConstruction = createHumanTubeConstruction(1, {
     contact: false,
     eyePieces: [
       {
@@ -63,18 +63,18 @@ describe("decodeHumanSkin", (): void => {
     ],
   });
   const maximumBytes: number = 64 * 1024 * 1024;
-  const identity: string = Skin.identity(construction);
+  const identity: string = AutoMovieHumanPreparedSkin.identity(construction);
   let prepared: IAutoMovieHumanPreparedSkin;
   let bytes: Uint8Array<ArrayBuffer>;
   beforeAll((): void => {
-    prepared = Skin.prepare(construction);
-    bytes = Skin.encode(prepared, identity, maximumBytes);
+    prepared = AutoMovieHumanPreparedSkin.prepare(construction);
+    bytes = AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes);
   });
 
   test("decodes every stream into a typed array that the skin owns", (): void => {
     const unaligned: Uint8Array = new Uint8Array(bytes.length + 3);
     unaligned.set(bytes, 3);
-    const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
+    const decoded: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.decode(
       unaligned.subarray(3),
       identity,
       bytes.length,
@@ -113,13 +113,13 @@ describe("decodeHumanSkin", (): void => {
     const weights: Float32Array = Float32Array.from(skin!.weights);
     const stride: number = weights.length / (prepared.bodyMesh.positions.length / 3);
     weights.fill(0, 5 * stride, 6 * stride);
-    const torn: Uint8Array<ArrayBuffer> = Skin.encode(
+    const torn: Uint8Array<ArrayBuffer> = AutoMovieHumanPreparedSkin.encode(
       { ...prepared, bodyMesh: { ...prepared.bodyMesh, skin: { ...skin!, weights } } },
       identity,
       maximumBytes,
     );
     assert.throws(
-      (): unknown => Skin.decode(torn, identity, maximumBytes),
+      (): unknown => AutoMovieHumanPreparedSkin.decode(torn, identity, maximumBytes),
       (error: Error): boolean =>
         error.message.includes(`point 5 of ${prepared.coordinate(5).owner} at`),
     );
@@ -138,12 +138,12 @@ describe("decodeHumanSkin", (): void => {
         ...prepared,
         bodyMesh: { ...prepared.bodyMesh, colors },
       };
-      const encoded: Uint8Array<ArrayBuffer> = Skin.encode(
+      const encoded: Uint8Array<ArrayBuffer> = AutoMovieHumanPreparedSkin.encode(
         tinted,
         identity,
         maximumBytes,
       );
-      const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
+      const decoded: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.decode(
         encoded,
         identity,
         encoded.length,
@@ -153,16 +153,16 @@ describe("decodeHumanSkin", (): void => {
       assert.equal(drawn.length, colors.length);
       for (let i: number = 0; i < colors.length; ++i)
         assert.equal(Object.is(drawn[i], colors[i]), true);
-      assertSameData(Skin.encode(decoded, identity, encoded.length), encoded, "archive");
+      assertSameData(AutoMovieHumanPreparedSkin.encode(decoded, identity, encoded.length), encoded, "archive");
     }
   });
 
   test("prepares the typed arrays that an archive holds", (): void => {
-    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
+    const cold: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(construction);
     assert.ok(cold.bodyMesh.positions instanceof Float32Array);
     assert.ok(cold.bodyMesh.normals instanceof Float32Array);
     assert.ok(cold.bodyMesh.indices instanceof Uint16Array);
-    const coldEncoded: Uint8Array<ArrayBuffer> = Skin.encode(
+    const coldEncoded: Uint8Array<ArrayBuffer> = AutoMovieHumanPreparedSkin.encode(
       cold,
       identity,
       maximumBytes,
@@ -204,7 +204,7 @@ describe("decodeHumanSkin", (): void => {
 
   test("evaluates a decoded skin as the prepared one, and writes the arrays of neither", (): void => {
     const cold: IAutoMovieHumanPreparedSkin = prepared;
-    const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
+    const decoded: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.decode(
       bytes,
       identity,
       bytes.length,

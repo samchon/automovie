@@ -4,6 +4,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { bodiesRead } from "../frame-owners/bodiesRead";
 import type { ILooseRequest } from "../loose-running/ILooseRequest";
 import { bodiesOfRequest } from "../loose-running/bodiesOfRequest";
+import { solidGroups } from "./solidGroups";
 import { statementBodies } from "./statementBodies";
 
 /**
@@ -16,26 +17,22 @@ import { statementBodies } from "./statementBodies";
 export function partStaging(
   { staging, reads }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "reads">,
   runs?: readonly ILooseRequest[],
+  seconds?: Float64Array,
 ): readonly partStaging.IPart[] {
   const { bodies, statements } = staging;
   const count = bodies.length;
   const edges: [number, number][] = [];
-  let solid: number | undefined;
   const loose = runs === undefined &&
     bodies.some(({ rig }) => (rig.rig.loose?.length ?? 0) > 0);
-  for (const [body, { start, rig }] of bodies.entries()) {
+  for (const [body, { start }] of bodies.entries()) {
     if (loose && body !== 0) edges.push([0, body]);
     if (start !== null)
       for (const other of bodiesRead(staging, start.in))
         edges.push([body, other]);
-    if (
-      staging.staging.clearance !== null &&
-      rig.rig.links.some((link) => link.solids.length > 0)
-    ) {
-      if (solid === undefined) solid = body;
-      else edges.push([solid, body]);
-    }
   }
+  if (!loose)
+    for (const group of solidGroups(staging, seconds))
+      for (let i = 1; i < group.length; ++i) edges.push([group[0]!, group[i]!]);
   for (const [number, one] of statements.entries()) {
     const node = count + number;
     const read = reads.statements[number]!;
@@ -57,6 +54,7 @@ export function partStaging(
     for (const body of own)
       if (body !== own[0] && body < count) edges.push([own[0]!, body]);
     for (const reader of run.readers) edges.push([own[0]!, count + reader]);
+    for (const { statement } of run.held ?? []) edges.push([own[0]!, count + statement]);
   }
   const groups = AutoMovieGeometryDependency.group(
     count + statements.length,

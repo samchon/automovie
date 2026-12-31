@@ -19,6 +19,7 @@ import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
+import { sumLoftSolidAngles } from "./sumLoftSolidAngles";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
 import { windLoftSolid } from "./windLoftSolid";
 
@@ -62,6 +63,28 @@ const figure = (): ILoftComposition => {
 };
 
 describe("pruneLoftComposition", () => {
+  for (const n of [8, 16])
+    it(`keeps pending winding nodes during nested traversals at resolution ${n}`, () => {
+      const solid = ball([0, 0, 0], 1, 1 / n);
+      const reference = sumLoftSolidAngles(solid, 0, 0, 0);
+      const read = (nested: boolean) => {
+        let reads = 0;
+        const nodes = new Proxy(solid.nodes, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/.test(key) && ++reads === 3 && nested)
+              assert.equal(sumLoftSolidAngles(solid, 0, 0, 0), reference);
+            return Reflect.get(target, key, target);
+          },
+        });
+        const angle = sumLoftSolidAngles({ ...solid, nodes }, 0, 0, 0);
+        assert.ok(reads > 3);
+        return { angle, reads };
+      };
+      const cold = read(false);
+      assert.deepEqual(read(true), cold);
+      assert.deepEqual(read(false), cold);
+    });
+
   it("keeps the curved surface beyond the triangle box in a limited reading", () => {
     const outline: readonly (readonly [number, number])[] = [
       [1, 0.4], [0.4, 1], [-0.4, 1], [-1, 0.4],
@@ -542,7 +565,15 @@ describe("pruneLoftComposition", () => {
       enumerable: true,
       configurable: true,
     });
-    const retryRead = readLoftSolid({ solid: trackedSolid, root: 0 }, 4, 0, 0, 1);
+    const inside = { solid: trackedSolid, root: 0 };
+    const winding = new Float64Array(2);
+    expect(readLoftSolid(inside, 4, 0, 0, 1, winding, true)).toBeNull();
+    expect(winding[1]).toBe(-1);
+    expect(winding[0]).toBeGreaterThan(0);
+    dipoleReads = 0;
+    expect(readLoftSolid(inside, 4, 0, 0, 1, undefined, true)).toBeNull();
+    expect(dipoleReads).toBe(0);
+    const retryRead = readLoftSolid(inside, 4, 0, 0, 1);
     assert(retryRead !== null && retryRead.distance < -8);
     expect(dipoleReads).toBeLessThanOrEqual(1);
 
@@ -924,5 +955,80 @@ describe("pruneLoftComposition", () => {
     nodeChecks = 0;
     expect(pruneLoftComposition(input, -50, -50, -50, 0.5, 0.5)).toBeNull();
     expect(nodeChecks).toBeLessThanOrEqual(3);
+  });
+
+  it("skips winding ray casts when dual empty spheres around middle and query overlap", () => {
+    const raw: ILoftSolid = ball([0, 0, 0], 1, 0.25);
+    let nodeReads: number = 0;
+    const countedNodes: Int32Array = new Proxy(raw.nodes, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++nodeReads;
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const solid: ILoftSolid = { ...raw, nodes: countedNodes };
+    const root: ILoftComposition.IPart = part("ball", solid);
+
+    // Center inside the ball at (-0.47, 0.03, -0.02): strictly inside root AABB [-1, 1]^3,
+    // distance to sphere ~0.51 so middleClear ~0.50.
+    const evidence: Map<ILoftComposition.IPart, ILoftWindingEvidence> = new Map();
+    const center = readLoftComposition(root, -0.47, 0.03, -0.02, 2, evidence);
+    assert(center !== null && center.distance < 0);
+    const pruned = pruneLoftComposition(root, -0.47, 0.03, -0.02, 1.8, 2, evidence);
+    assert(pruned !== null && pruned.type === "part");
+    expect(pruned.middleClear).toBeGreaterThan(0.45);
+    expect(pruned.middleClear).toBeLessThan(0.55);
+
+    const withoutClear: ILoftComposition.IPart = { ...pruned, middleClear: undefined };
+
+    // Case 1: query (-0.79, 0.05, 0.01) inside ball & root AABB:
+    // |q - middle| ~0.322 < middleClear (~0.50), while dist(q) ~0.19 < 0.322.
+    // Single-ball |q - middle| < dist(q) fails, yet B(middle, middleClear) certifies turns with 0 ray casts.
+    const baseline1 = readLoftSolid(root, -0.79, 0.05, 0.01, 2);
+    assert(baseline1 !== null && baseline1.distance < 0);
+
+    nodeReads = 0;
+    const withDual1 = readLoftSolid(pruned, -0.79, 0.05, 0.01, 2);
+    const dualReads1: number = nodeReads;
+
+    nodeReads = 0;
+    const noDual1 = readLoftSolid(withoutClear, -0.79, 0.05, 0.01, 2);
+    const noDualReads1: number = nodeReads;
+
+    expect(withDual1).toEqual(baseline1);
+    expect(noDual1).toEqual(baseline1);
+    expect(dualReads1).toBeLessThan(noDualReads1);
+
+    // Case 2: query (0.29, -0.04, 0.03) inside ball & root AABB:
+    // |q - middle| ~0.765 > middleClear (~0.50) AND > dist(q) (~0.69),
+    // yet middleClear + dist(q) ~1.19 > 0.765 so the union of both open empty balls covers [middle, q].
+    const baseline2 = readLoftSolid(root, 0.29, -0.04, 0.03, 2);
+    assert(baseline2 !== null && baseline2.distance < 0);
+
+    nodeReads = 0;
+    const withDual2 = readLoftSolid(pruned, 0.29, -0.04, 0.03, 2);
+    const dualReads2: number = nodeReads;
+
+    nodeReads = 0;
+    const noDual2 = readLoftSolid(withoutClear, 0.29, -0.04, 0.03, 2);
+    const noDualReads2: number = nodeReads;
+
+    expect(withDual2).toEqual(baseline2);
+    expect(noDual2).toEqual(baseline2);
+    expect(dualReads2).toBeLessThan(noDualReads2);
+
+    // Negative control: query (0.85, 0.85, 0.02) is OUTSIDE the ball yet INSIDE root AABB [-1, 1]^3.
+    // The segment [middle, q] crosses the sphere so dual empty spheres cannot overlap; ray cast must flip sign.
+    const outsideBase = readLoftSolid(root, 0.85, 0.85, 0.02, 2);
+    assert(outsideBase !== null && outsideBase.distance > 0);
+    nodeReads = 0;
+    const outsidePruned = readLoftSolid(pruned, 0.85, 0.85, 0.02, 2);
+    const outsideReads: number = nodeReads;
+    nodeReads = 0;
+    const outsideNoClear = readLoftSolid(withoutClear, 0.85, 0.85, 0.02, 2);
+    expect(outsidePruned).toEqual(outsideBase);
+    expect(outsideNoClear).toEqual(outsideBase);
+    expect(outsideReads).toBe(nodeReads);
   });
 });

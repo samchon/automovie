@@ -1,3 +1,4 @@
+import { quotient } from "../authored-measures/quotient";
 import type { IObjectPart } from "./IObjectPart";
 
 /**
@@ -10,6 +11,7 @@ import type { IObjectPart } from "./IObjectPart";
  * @param stream The greatest flow of all together, cubic metres each second, the speed at which
  *   it leaves, metres per second, how far it falls, metres, and its look.
  * @param places Where it leaves, by the name of the drawn piece.
+ * @param total Number of outlets once any counted groups are expanded.
  */
 export function pouredStreams(
   stream: {
@@ -17,7 +19,8 @@ export function pouredStreams(
     readonly speed: number;
     readonly falls: number;
   } & Pick<IObjectPart.IPiece, "color" | "roughness">,
-  places: Readonly<Record<string, IObjectPart.IPlaced>>,
+  places: Readonly<Record<string, IObjectPart.IPlaced & Pick<IObjectPart.IPiece, "mount">>>,
+  total?: IObjectPart.Measure,
 ): {
   readonly pieces: Readonly<Record<string, IObjectPart.IPiece>>;
   readonly outputs: NonNullable<IObjectPart["outputs"]>;
@@ -36,13 +39,12 @@ export function pouredStreams(
           drawn: true,
           // A stand-in, of which only the place and the look are read.
           shape: { type: "box", width: STAND_IN, height: STAND_IN, depth: STAND_IN },
-          volume: STAND_IN ** 3,
         },
       ]),
     ),
     outputs: names.map((part) => ({
       channel: "pouring",
-      factor: flow / names.length,
+      factor: quotient<string>(flow, total ?? names.length),
       to: { type: "stream", part, speed, falls },
     })),
     channels: [{ id: "pouring", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],

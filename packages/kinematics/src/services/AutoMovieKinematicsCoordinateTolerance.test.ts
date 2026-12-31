@@ -16,6 +16,16 @@ describe("When two values of a coordinate are one", (): void => {
   const read = (rig: IAutoMovieResolvedRig, coordinate: number): number =>
     AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance: TOLERANCE });
 
+  test("a tighter staging angle also bounds the permitted overrun of a joint", (): void => {
+    const rig = admit(EXCAVATOR_RIG);
+    const coordinate = rig.coordinates.findIndex(({ link, unit }) => link >= 0 && unit === "deg");
+    assert.ok(coordinate >= 0);
+    for (const angle of [0.01, 0.005, 0.01])
+      assert.equal(AutoMovieKinematicsCoordinateTolerance.allowance({
+        rig, coordinate, tolerance: { ...TOLERANCE, angle },
+      }), angle);
+  });
+
   test("turns and lengths of unlike rigs have the tolerance of the staging", (): void => {
     for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG, SIX_LEGGED_RIG].map(admit))
       rig.coordinates.forEach(({ link, unit }, coordinate) => {
@@ -49,5 +59,38 @@ describe("When two values of a coordinate are one", (): void => {
     assert.equal(strict.success, false);
     assert.equal(channel({ unit: "1", range: null }), 0);
     assert.equal(channel({ unit: "m", range: null }), TOLERANCE.distance);
+  });
+
+  test("staging composes positive finite spatial tolerances with the 0.001 s clock policy and fails closed otherwise", (): void => {
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.DEFAULT_CLOCK_TOLERANCE, 0.001);
+    assert.deepEqual(
+      AutoMovieKinematicsCoordinateTolerance.staging({ distance: 0.0025, angle: 0.5 }),
+      { distance: 0.0025, angle: 0.5, time: 0.001 },
+    );
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging(null), null);
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging({ distance: 0, angle: 0.5 }), null);
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging({ distance: -0.001, angle: 0.5 }), null);
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging({ distance: Number.NaN, angle: 0.5 }), null);
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging({ distance: 0.001, angle: 0 }), null);
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging({ distance: 0.001, angle: Infinity }), null);
+  });
+
+  test.each([8, 16])("%i staging edits read each measurement once and preserve prior answers", (count) => {
+    let reads = 0;
+    let scale = 1;
+    const spatial = {
+      get distance() { ++reads; return scale * 0.002; },
+      get angle() { ++reads; return scale * 0.25; },
+    };
+    const first = AutoMovieKinematicsCoordinateTolerance.staging(spatial);
+    for (let i = 0; i < count; ++i) {
+      scale = [2, 0, Infinity, 1][i % 4]!;
+      const result = AutoMovieKinematicsCoordinateTolerance.staging(spatial);
+      assert.deepEqual(result, scale === 1 || scale === 2
+        ? { distance: scale * 0.002, angle: scale * 0.25, time: 0.001 }
+        : null);
+      assert.deepEqual(first, { distance: 0.002, angle: 0.25, time: 0.001 });
+    }
+    assert.equal(reads, 2 * (count + 1));
   });
 });

@@ -3,8 +3,6 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieQuaternion,
   IAutoMovieStagedCurve,
-  IAutoMovieStagingCourse,
-  IAutoMovieStagingCourseRate,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,7 +18,7 @@ const end = (x: number, y: number, z: number, along: IAutoMovieVector3 | null = 
   ({ at: { position: { x, y, z }, rotation: still }, along, bend: null, rate: null });
 const lay = (way: AutoMovieKinematicsPathLaying.IWay): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> =>
   AutoMovieKinematicsPathLaying.lay({ way, tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 } });
-const course = (value: Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>, start = end(0, 0, 0, { x: 0, y: 0, z: 1 })): AutoMovieKinematicsPathLaying.ICourse =>
+const course = (value: AutoMovieKinematicsPathLaying.ICourse["course"], start = end(0, 0, 0, { x: 0, y: 0, z: 1 })): AutoMovieKinematicsPathLaying.ICourse =>
   ({ type: "course", course: value, start, seconds: null, keys: null, surface: null, solid: null, heights: null });
 const place = (curve: IAutoMovieStagedCurve, at: number, order: 0 | 1 | 2 = 0): readonly number[] => {
   const piece: number = Math.max(0, curve.times.subarray(0, -1).filter((time) => time <= at).length - 1);
@@ -33,6 +31,97 @@ const place = (curve: IAutoMovieStagedCurve, at: number, order: 0 | 1 | 2 = 0): 
 const world: IAutoMovieFrameReference = { type: "world" };
 
 describe("The shape of a way", (): void => {
+  test("a still keyed frame needs no bend or approximation even on a subnormal squared span", () => {
+    const zero = { x: 0, y: 0, z: 0 };
+    for (const count of [4, 32]) {
+      let reads = 0;
+      const seconds = Float64Array.from({ length: count }, (_, i) => i === count - 1 ? 1 : i * 1e-170);
+      const result = lay({
+        ...course({
+          type: "points", frame: world, in: world,
+          points: Array.from(seconds, () => ({ place: zero, velocity: zero })),
+          attitude: {
+            type: "keyed",
+            keys: Array.from(seconds, (_, i) => ({
+              at: { type: "instant" as const, id: `k${i}` },
+              get rotation() { ++reads; return still; },
+              rate: zero,
+            })),
+          },
+        }, end(0, 0, 0)),
+        seconds, keys: seconds,
+      });
+      const laid: AutoMovieKinematicsPathLaying.ILaid = acceptStaged(result);
+      assert.ok(laid.attitude);
+      assert.ok(reads >= count && reads <= 8 * count);
+      for (const curve of [laid.place, laid.attitude]) {
+        assert.deepEqual(curve.times, seconds);
+        assert.ok(curve.coefficients.every((value, index) => value === (curve.width === 4 && index % 16 === 12 ? 1 : 0)));
+      }
+      assert.equal(result.warnings?.length ?? 0, 0);
+    }
+  });
+
+  test("a short excursion smaller than a position step cannot certify the distance budget", () => {
+    // At a quarter of the leg the exact displacement is 0.02 * 9 / 64 m.
+    // The spacing at this origin is 1 / 128 m, so neither adjacent position suffices.
+    const x = 35184372088832;
+    const duration = 1e-110;
+    const result = lay({
+      ...course({
+        type: "points", frame: world, in: world, attitude: { type: "free" },
+        points: [0.02 / duration, 0, 0].map((speed) => ({
+          place: { x, y: 0, z: 0 }, velocity: { x: speed, y: 0, z: 0 },
+        })),
+      }, end(x, 0, 0)),
+      seconds: Float64Array.of(0, duration, 1),
+    });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.ok(result.errors.some(({ kind }) => kind === "undecided"));
+  });
+  test("a short Hermite leg keeps both clock edges and the following hold", () => {
+    for (const seconds of [1e-110, 1e-112]) {
+      const velocity = { x: 0, y: 0, z: 0 };
+      const result: ReturnType<typeof lay> = lay({
+        ...course({
+          type: "points", frame: world, in: world, attitude: { type: "free" },
+          points: [0, 1, 1].map((x) => ({ place: { x, y: 0, z: 0 }, velocity })),
+        }, end(0, 0, 0)),
+        seconds: Float64Array.of(0, seconds, 2),
+      });
+      const laid: AutoMovieKinematicsPathLaying.ILaid = acceptStaged(result);
+      assert.deepEqual(result.warnings?.map(({ kind }) => kind), ["undecided"]);
+      const curve = laid.place;
+      assert.deepEqual([...laid.passes], [0, seconds / 2, 1]);
+      assert.ok(curve.coefficients.every(Number.isFinite));
+      assert.ok(Math.abs(laid.length - 1) < 1e-12);
+      for (let i = 0; i <= 128; ++i) {
+        const u = i / 128;
+        const actual = evaluateStagedCurve(curve, u * seconds / 2)[0]!;
+        assert.ok(Math.abs(actual - u * u * (3 - 2 * u)) <= 1e-3);
+      }
+      for (const t of [0, seconds / 2, 0.5, 1]) {
+        assert.equal(evaluateStagedCurve(curve, t)[0], t === 0 ? 0 : 1);
+        assert.equal(evaluateStagedCurve(curve, t, 1)[0], 0);
+      }
+    }
+  });
+
+  test("a clock too short even for finite acceleration gives a finding", () => {
+    const velocity = { x: 0, y: 0, z: 0 };
+    const result = lay({
+      ...course({
+        type: "points", frame: world, in: world, attitude: { type: "free" },
+        points: [0, 1, 1].map((x) => ({ place: { x, y: 0, z: 0 }, velocity })),
+      }, end(0, 0, 0)),
+      seconds: Float64Array.of(0, 1e-220, 2),
+    });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.ok(result.errors.some(({ kind }) => kind === "undecided"));
+  });
+
   test("straight and circular pieces have the length of their formulas", (): void => {
     const { length, place: curve } = acceptStaged(lay(course({
       type: "route", frame: world, in: world, attitude: { type: "free" }, pieces: [{ kind: "straight", length: 4 }],
@@ -94,7 +183,7 @@ describe("The shape of a way", (): void => {
 
 describe("Ways of every kind", (): void => {
   type End = AutoMovieKinematicsPathLaying.IEnd;
-  type Course = Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>;
+  type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
   type Legs = Extract<Course, { readonly type: "route" }>["pieces"];
   type Point = Extract<Course, { readonly type: "points" }>["points"][number];
   const FREE = { type: "free" } as const;
@@ -179,6 +268,23 @@ describe("Ways of every kind", (): void => {
     const back = acceptStaged(lay(through([onLine(9.8, { velocity: { ...zero, x: 19.8 } })], [1], { ...end(0, 0, 0), rate: { ...zero, x: -0.2 } })));
     near(place(back.place, 0.01)[0], -0.001, 1e-12);
     near(back.length, 9.802, 1e-10);
+  });
+
+  test("a near reversal has the same measured length whichever axis turns back", () => {
+    const drift = 0.01;
+    // Integral of sqrt(drift^2 + (2t - 1)^2), from zero to one.
+    const length = (Math.sqrt(1 + drift * drift) + drift * drift * Math.asinh(1 / drift)) / 2;
+    for (const scale of [1, 100]) {
+      for (const swap of [false, true]) {
+        const point = (x: number, z: number) => swap
+          ? { x: z * scale, y: 0, z: x * scale }
+          : { x: x * scale, y: 0, z: z * scale };
+        const laid = acceptStaged(lay(through([{
+          place: point(drift, 0), velocity: point(drift, 1),
+        }], [1], { ...end(0, 0, 0), rate: point(drift, -1) })));
+        near(laid.length, length * scale, 1e-3);
+      }
+    }
   });
 
   test("a symmetric change of heading keeps both flanks of the turn", () => {
@@ -584,6 +690,39 @@ describe("Ways of every kind", (): void => {
     near(place(acceptStaged(lay(both)).place, 1)[1], 2 + held, 1e-9);
   });
 
+  test("a route over a hanging deck goes down to where the deck hangs under its load", (): void => {
+    const over = (lengths: readonly number[], mass: number | null): ReturnType<typeof lay> => lay({
+      ...along([{ kind: "straight", length: 4 }], end(0, 1, -4, { x: 0, y: 0, z: 1 })),
+      heights: {
+        grounds: [], span: 1,
+        decks: [{
+          id: "bridge", width: 1, mass,
+          cord: {
+            from: { x: 0, y: 0, z: -4 }, to: { x: 0, y: 0, z: 4 }, lengths, density: 0.1, stretch: null, bend: 0,
+            gravity: { x: 0, y: -9.8, z: 0 }, loads: [],
+          },
+        }],
+      },
+    });
+    const read = (answer: ReturnType<typeof lay>): readonly [rise: number, kinds: readonly string[]] => {
+      const { place: curve } = answer.value ?? assert.fail("There is no way.");
+      return [place(curve, 1)[1]! - place(curve, 0)[1]!, answer.success ? [] : answer.errors.map(({ kind }) => kind)];
+    };
+
+    // Two pieces of 5 m between holds that are 8 m apart are two triangles of 3, 4 and 5 m under every load.
+    for (const mass of [1, 100]) {
+      const [rise, kinds] = read(over([5, 5], mass));
+      near(rise, -3, 1e-3);
+      assert.deepEqual(kinds, ["undecided"]);
+    }
+    // No pull holds a load on a straight cord that does not stretch, and an unknown one says nothing.
+    for (const [lengths, mass, cause] of [[[4, 4], 100, "conflict"], [[5, 5], null, "missing"]] as const) {
+      const [rise, kinds] = read(over(lengths, mass));
+      near(rise, 0, 1e-12);
+      assert.deepEqual(kinds, [cause, "uncalculated"]);
+    }
+  });
+
   test("the way over each surface is the shortest one and lies on it", (): void => {
     type Surface = NonNullable<AutoMovieKinematicsPathLaying.ICourse["surface"]>;
     type Solid = NonNullable<AutoMovieKinematicsPathLaying.ICourse["solid"]>;
@@ -793,5 +932,180 @@ describe("Ways of every kind", (): void => {
     const half = through([onLine(1), onLine(2)], null, end(0, 0, 0), keyed([180]));
     assert.deepEqual(assumed(half), ["missing", "missing"]);
     near(heading(half, 0.5), 90, 1e-6);
+  });
+
+  test("admitLink merges sorted certain/possible and blocked/undecided windows with exact inclusive boundaries (#8813)", (): void => {
+    // Exact closure bracket [1.9, 2.1] over [0, 3]: open at 1.8 s, undecided at 2.0 s, refused at 2.2 s.
+    const base = {
+      domain: { start: 0, end: 3 },
+      blocked: [{ start: 2.1, end: 3 }],
+      undecided: [{ start: 1.9, end: 2.1 }],
+    };
+    const openRes = AutoMovieKinematicsPathLaying.admitLink({ ...base, crossingSeconds: 1.8 });
+    assert.equal(openRes.verdict, "open");
+    assert.equal(openRes.admitted, true);
+    assert.equal(openRes.earliest, 0);
+    assert.ok(Math.abs(openRes.longestCertain - 1.9) < 1e-12);
+    assert.ok(Math.abs(openRes.longestPossible - 2.1) < 1e-12);
+
+    const undecidedRes = AutoMovieKinematicsPathLaying.admitLink({ ...base, crossingSeconds: 2.0 });
+    assert.equal(undecidedRes.verdict, "undecided");
+    assert.equal(undecidedRes.admitted, false);
+    assert.deepEqual(undecidedRes.bracket, [1.9, 2.1]);
+
+    const refusedRes = AutoMovieKinematicsPathLaying.admitLink({ ...base, crossingSeconds: 2.2 });
+    assert.equal(refusedRes.verdict, "refused");
+    assert.equal(refusedRes.admitted, false);
+
+    // Exact inclusive boundary: 1.9 s admitted, 1.9 + 2^-40 s undecided.
+    const exact = AutoMovieKinematicsPathLaying.admitLink({ ...base, crossingSeconds: 1.9 });
+    assert.equal(exact.verdict, "open");
+    const justOver = AutoMovieKinematicsPathLaying.admitLink({ ...base, crossingSeconds: 1.9 + 2 ** -40 });
+    assert.equal(justOver.verdict, "undecided");
+
+    // Merging disjoint open + possibleOpen + blocked + undecided scales linearly from N=16 to 2N=32.
+    const buildIntervals = (count: number) => ({
+      domain: { start: 0, end: 4 * count },
+      crossingSeconds: 1,
+      open: Array.from({ length: count }, (_, i) => ({ start: 4 * i, end: 4 * i + 2 })),
+      possibleOpen: Array.from({ length: count }, (_, i) => ({ start: 4 * i + 2, end: 4 * i + 2.5 })),
+      blocked: Array.from({ length: count }, (_, i) => ({ start: 4 * i + 3, end: 4 * i + 3.5 })),
+      undecided: Array.from({ length: count }, (_, i) => ({ start: 4 * i + 1.5, end: 4 * i + 1.8 })),
+    });
+    const r16 = AutoMovieKinematicsPathLaying.admitLink(buildIntervals(16));
+    const r32 = AutoMovieKinematicsPathLaying.admitLink(buildIntervals(32));
+    assert.equal(r16.verdict, "open");
+    assert.equal(r32.verdict, "open");
+    assert.equal(r16.windows.length, 16);
+    assert.equal(r32.windows.length, 32);
+    assert.equal(r32.possibleWindows.length, 32);
+  });
+
+  test("admitLink ends spans without a bound with the domain, selects possibleOpen brackets and scales linearly from N=16 to 2N=32", (): void => {
+    // Blocked from the first second to the end of time, only the first second is left.
+    const blocked = AutoMovieKinematicsPathLaying.admitLink({
+      domain: { start: 0, end: 5 },
+      crossingSeconds: 2,
+      blocked: [{ start: 1, end: Infinity }],
+    });
+    assert.equal(blocked.verdict, "refused");
+    assert.equal(blocked.admitted, false);
+    assert.equal(blocked.windows.length, 0);
+    assert.equal(blocked.longestPossible, 1);
+
+    // The same span is only in doubt here, so the crossing stays possible and is not admitted.
+    const undecided = AutoMovieKinematicsPathLaying.admitLink({
+      domain: { start: 0, end: 5 },
+      crossingSeconds: 2,
+      undecided: [{ start: 1, end: Infinity }],
+    });
+    assert.equal(undecided.verdict, "undecided");
+    assert.equal(undecided.admitted, false);
+    assert.deepEqual(undecided.certainSpans, [{ start: 0, end: 1 }]);
+    assert.deepEqual(undecided.bracket, [1, 5]);
+
+    // possibleOpen beyond open produces an undecided bracket on the uncertain extension.
+    const extended = AutoMovieKinematicsPathLaying.admitLink({
+      domain: { start: 0, end: 5 },
+      crossingSeconds: 2.5,
+      open: [{ start: 0, end: 2 }],
+      possibleOpen: [{ start: 2, end: 3 }],
+    });
+    assert.equal(extended.verdict, "undecided");
+    assert.equal(extended.admitted, false);
+    assert.deepEqual(extended.bracket, [2, 3]);
+
+    // Work-count guard: span reads grow linearly (<= 2.2x) from N=16 to 2N=32 intervals.
+    const measureReads = (count: number): number => {
+      let reads: number = 0;
+      const track = (spans: readonly { readonly start: number; readonly end: number }[]) =>
+        spans.map((span) => ({
+          get start() {
+            ++reads;
+            return span.start;
+          },
+          get end() {
+            ++reads;
+            return span.end;
+          },
+        }));
+      const res = AutoMovieKinematicsPathLaying.admitLink({
+        domain: { start: 0, end: 4 * count },
+        crossingSeconds: 1,
+        open: track(Array.from({ length: count }, (_, i) => ({ start: 4 * i, end: 4 * i + 2 }))),
+        blocked: track(Array.from({ length: count }, (_, i) => ({ start: 4 * i + 3, end: 4 * i + 3.5 }))),
+        undecided: track(Array.from({ length: count }, (_, i) => ({ start: 4 * i + 1.5, end: 4 * i + 1.8 }))),
+      });
+      assert.equal(res.verdict, "open");
+      assert.equal(res.windows.length, count);
+      return reads;
+    };
+    const reads16 = measureReads(16);
+    const reads32 = measureReads(32);
+    assert.ok(reads16 > 0 && reads32 <= 2.2 * reads16, `reads16=${reads16}, reads32=${reads32}`);
+  });
+
+  test("lay skips height and attitude passes on plain free courses, handles timed multi-corner turnInPassing, and preserves edit/restore parity", (): void => {
+    const basePoints = [
+      { place: { x: 1, y: 0, z: 0 } },
+      { place: { x: 2, y: 0.5, z: 0 } },
+      { place: { x: 3, y: 0.5, z: 1 } },
+      { place: { x: 4, y: 0, z: 1 } },
+    ];
+    const startEnd = {
+      at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      along: null,
+      bend: null,
+      rate: null,
+    };
+    const makePlain = (points: typeof basePoints): AutoMovieKinematicsPathLaying.IProps => ({
+      tolerance: { distance: 1e-3, angle: 0.5, time: 1e-3 },
+      way: {
+        type: "course",
+        course: { type: "points", frame: { type: "world" }, in: { type: "world" }, points, attitude: { type: "free" } },
+        seconds: null,
+        keys: null,
+        surface: null,
+        solid: null,
+        heights: null,
+        start: startEnd,
+      },
+    });
+    const plain = acceptStaged(AutoMovieKinematicsPathLaying.lay(makePlain(basePoints)));
+    assert.equal(plain.attitude, null);
+    assert.equal(plain.corners.length, 0);
+    // Edit one interior point, verify change, then restore and assert bit-for-bit parity.
+    const editedPoints = basePoints.map((p, i) => (i === 1 ? { place: { x: 2, y: 1.5, z: 0 } } : p));
+    const edited = acceptStaged(AutoMovieKinematicsPathLaying.lay(makePlain(editedPoints)));
+    assert.notDeepEqual(edited.place, plain.place);
+    const restored = acceptStaged(AutoMovieKinematicsPathLaying.lay(makePlain(basePoints)));
+    assert.deepEqual(restored, plain);
+
+    // Timed multi-corner course exercises turnInPassing with Set-based corner lookup.
+    const cornered = AutoMovieKinematicsPathLaying.lay({
+      tolerance: { distance: 1e-3, angle: 0.5, time: 1e-3 },
+      way: {
+        type: "course",
+        course: {
+          type: "points",
+          frame: { type: "world" },
+          in: { type: "world" },
+          points: [
+            { place: { x: 0, y: 0, z: 2 }, corner: true },
+            { place: { x: 2, y: 0, z: 2 }, corner: true },
+            { place: { x: 2, y: 0, z: 4 } },
+          ],
+          attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } },
+        },
+        seconds: Float64Array.of(1, 2, 3),
+        duration: 3,
+        keys: null,
+        surface: null,
+        solid: null,
+        heights: null,
+        start: startEnd,
+      },
+    });
+    assert.ok(cornered.value !== null && cornered.value.attitude !== null);
   });
 });

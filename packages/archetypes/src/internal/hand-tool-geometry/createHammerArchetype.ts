@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeHammer } from "../models/props/tool/AutoMovieArchetypeHammer";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -151,27 +151,33 @@ export function createHammerArchetype(
   if (detail !== "high") return model;
   const radius = scaled(0.5, quantity<HandToolDrawDimension>("gripDiameter"));
   const half = scaled(0.5, shaft);
-  // Both lengths come from the author or the tool's published defaults.
   // A grip that reaches the head leaves no stock to turn above it.
-  const { gripLength, headHeight } = draw.fixed!;
-  const tapered = gripLength! < params.length - headHeight!;
-  const start = difference(quantity<HandToolDrawDimension>("gripLength"), half);
+  const grip = quantity<HandToolDrawDimension>("gripLength");
+  const tapered = { operator: ">", left: shaft, right: grip } as const;
+  const start = difference(grip, half);
   const waist = sum(start, scaled(0.6, difference(half, start)));
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: [
       { part: "head", form: roundedPanel(width, height, depth, 0.12) },
       {
         part: "handle",
+        enabled: tapered,
         // Straight segments along the meridian keep the whole grip cylindrical.
         // A natural spline through the waist would bow out between the grip ends.
-        form: Sketch.revolve<HandToolDrawDimension>([
+        form: AutoMovieArchetypeSketch.revolve<HandToolDrawDimension>([
           { y: scaled(-1, half), x: radius },
-          ...(tapered ? [
-            { y: start, x: radius },
-            { y: waist, x: scaled(0.74, radius) },
-          ] : []),
-          { y: half, x: tapered ? scaled(0.82, radius) : radius },
+          { y: start, x: radius },
+          { y: waist, x: scaled(0.74, radius) },
+          { y: half, x: scaled(0.82, radius) },
+        ]),
+      },
+      {
+        part: "handle",
+        enabled: difference<HandToolDrawDimension>(1, tapered),
+        form: AutoMovieArchetypeSketch.revolve<HandToolDrawDimension>([
+          { y: scaled(-1, half), x: radius },
+          { y: half, x: radius },
         ]),
       },
     ],
@@ -199,11 +205,11 @@ function clawArm(
       y: scaled(along, quantity("peenLength")),
       width: scaled(0.5, difference(width, scaled(along, gap))),
       depth: sum(
-        scaled(1 - along, height),
+        scaled(difference<HandToolDrawDimension>(1, along), height),
         scaled(along, quantity("clawThickness")),
       ),
-      x: scaled(0.25 * sign, sum(width, scaled(along, gap))),
-      z: scaled(-along * along, quantity("clawDrop")),
+      x: scaled(scaled<HandToolDrawDimension>(0.25, sign), sum(width, scaled(along, gap))),
+      z: scaled(scaled<HandToolDrawDimension>(-along, along), quantity("clawDrop")),
     })),
     color,
   );

@@ -29,40 +29,21 @@ export function placeRests(
   read: ITimed,
   movement: IMovement,
   step: number,
+  inputs: { readonly relations: readonly number[]; readonly turns: readonly number[] } = contactsAt(read, step),
+  neighbours?: (requested: ReadonlySet<number>) => readonly number[],
 ): IAutoMovieStagingResult<ITimed> {
-  const { passes, schedule, steps } = read;
-  /** Whether a relation begins in a step, asked of its bodies and its begin once for all steps. */
-  const beginsIn = (
-    { frames, from }: IAutoMovieResolvedStatement,
-  ): (at: number) => boolean => {
-    const bodies: readonly number[] = frames.slice(0, 2).flatMap(bodiesOfFrame);
-    const begin: number = schedule.seconds[from]!;
-    return (at) => steps[at]!.stretches.some(
-      (one) => bodies.includes(one.body) && schedule.seconds[one.from]! <= begin && begin <= schedule.seconds[one.to]!,
-    );
-  };
-  const current: Set<number> = new Set();
+  const { passes, schedule } = read;
   const turned: IAutoMovieStagingResult<ITimed> = settleTurns(
     read,
     movement.pieces,
-    read.staging.statements.flatMap((resolved, number) => {
-      if (resolved.statement.type !== "relation") return [];
-      const isIn: (at: number) => boolean = beginsIn(resolved);
-      if (!isIn(step)) return [];
-      current.add(number);
-      // The first step that comes to a relation takes its turn, and the later ones find it taken.
-      for (let at: number = 0; at < step; ++at) if (isIn(at)) return [];
-      return [number];
-    }),
+    inputs.turns,
   );
   if (!turned.success) return turned;
   const timed: ITimed = turned.value;
   const { staging } = timed;
   const resting: ReadonlySet<number> = new Set(
-    staging.statements.flatMap((resolved, number) =>
-      current.has(number) && Object.values(holdOfStatement(resolved)).some((direction) => direction?.type === "rested")
-        ? [number]
-        : [],
+    inputs.relations.filter((number) =>
+      Object.values(holdOfStatement(staging.statements[number]!)).some((direction) => direction?.type === "rested"),
     ),
   );
   if (resting.size === 0) return { success: true, value: timed };
@@ -70,6 +51,7 @@ export function placeRests(
     staging,
     schedule,
     pieces: movement.pieces,
+    ...(neighbours ? { relations: neighbours(resting) } : {}),
   });
   findingsOf(locateFindings(staging, staging.statements, places)).forEach(
     (finding) => passes.tell(finding),
@@ -78,21 +60,30 @@ export function placeRests(
   for (const place of places.value)
     if (resting.has(place.statement) && !placed.has(place.statement))
       placed.set(place.statement, place);
-  return {
-    success: true,
-    value: {
-      ...timed,
-      staging: {
-        ...staging,
-        statements: staging.statements.map((resolved, number) => {
-          const place: AutoMovieKinematicsContactPlacing.IPlace | undefined = placed.get(number);
-          return place === undefined
-            ? resolved
-            : holdRest(resolved, place.values);
-        }),
-      },
-    },
-  };
+  if (!placed.size) return { success: true, value: timed };
+  const statements = staging.statements.slice();
+  for (const [number, place] of placed)
+    statements[number] = holdRest(statements[number]!, place.values);
+  return { success: true, value: { ...timed, staging: { ...staging, statements } } };
+}
+
+/** A single step needs no index of future steps. */
+function contactsAt({ staging, schedule: { seconds }, steps }: ITimed, step: number) {
+  const relations: number[] = [];
+  const turns: number[] = [];
+  for (const [number, one] of staging.statements.entries()) {
+    if (one.statement.type !== "relation") continue;
+    const bodies = one.frames.slice(0, 2).flatMap(bodiesOfFrame);
+    const start = seconds[one.from]!;
+    const active = (at: number) => steps[at]!.stretches.some(({ body, from, to }) =>
+      bodies.includes(body) && seconds[from]! <= start && start <= seconds[to]!);
+    if (!active(step)) continue;
+    relations.push(number);
+    let first = 0;
+    while (first < step && !active(first)) ++first;
+    if (first === step) turns.push(number);
+  }
+  return { relations, turns };
 }
 
 function holdOfStatement(

@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelSource,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeFlower } from "../models/nature/AutoMovieArchetypeFlower";
 import { noted } from "../authored-measures/noted";
 
 /** NC State Extension's Plant Toolbox entry for the oxeye daisy. */

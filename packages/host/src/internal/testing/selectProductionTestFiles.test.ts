@@ -4,6 +4,25 @@ import { describe, test } from "vitest";
 import { selectProductionTestFiles } from "./selectProductionTestFiles";
 
 describe("selectProductionTestFiles", () => {
+  test("Reuse term matches and defer production source locations until requested", () => {
+    for (const count of [8, 16]) {
+      const files = Array.from({ length: count }, (_, i) => "take-" + i);
+      let reads = 0;
+      const inputs = files.map((file) => ({
+        includes(term: string): boolean {
+          ++reads;
+          return file.includes(term);
+        },
+      })) as unknown as string[];
+      const args = ["--include", "take", "take", "1", "--exclude", "1", "1"];
+      const selected = selectProductionTestFiles(args, inputs);
+      assert.deepEqual([...selected], inputs.filter((_, i) => !String(i).includes("1")));
+      assert.ok(reads <= 2 * count, String(reads));
+      assert.throws(() => selectProductionTestFiles(["--exclude=z", "--include=x"], files),
+        /--include term "x" matched no test/u);
+    }
+  });
+
   const walk: string = "test_walk.ts";
   const turn: string = "test_turn.ts";
   const lift: string = "test_lift.ts";

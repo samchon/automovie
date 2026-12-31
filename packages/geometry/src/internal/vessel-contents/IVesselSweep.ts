@@ -3,10 +3,10 @@ export interface IVesselSweep {
   /** Height of each corner along the direction, metres. */
   readonly heights: Float64Array;
 
-  /** The distinct heights from the lowest up, as many as the sweep returns. */
+  /** The heights from the lowest up, as many as the sweep returns. Heights that lie very close are one. */
   readonly levels: Float64Array;
 
-  /** Which level each corner has. */
+  /** Which level each corner has, the last one that is not above it. */
   readonly ranks: Int32Array;
 
   /** Area that each triangle shows along the direction, square metres. */

@@ -107,7 +107,7 @@ describe("Things that fly under a manner", (): void => {
       act: (who, { preparation, delivery, finish, returns }) => [
         AutoMovieMotionSport.implementHit({
           id: actOf(who), from: STAGE_START, end: shifted(onPart(who, "tip"), { y: -radius }), target: worldAt(placed(who, { ...middle, z: middle.z - 0.03 - radius })),
-          windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+          speed: { along: { x: 0, y: 0, z: 1 }, value: 2, tolerance: 0.05 }, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
           between: { a: { bodies: [who], only: [{ body: who, part: "far" }] }, b: { bodies: [`ball of ${who}`] } }, law: { type: "solid", depth: 0 },
           preparation, delivery, finish, grips: [], holds: null, struck: ballOf(who), leaves: { type: "place", target: worldAt(placed(who, target)), arrives: 0.3 },
           goes: null, raises: [], returns: [{ ...goesBack(who), arrives: returns }], ...STANDS,

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
+import type { AutoMovieArchetypeCameraStand } from "../models/props/equipment/AutoMovieArchetypeCameraStand";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -15,6 +15,7 @@ import { sprungClamp } from "../device-parts/sprungClamp";
 import { CAMERA_STAND_BUILD } from "./CAMERA_STAND_BUILD";
 import { CAMERA_STAND_COLORS } from "./CAMERA_STAND_COLORS";
 import { CAMERA_STAND_UNITS } from "./CAMERA_STAND_UNITS";
+import { cameraStandConstraints } from "./cameraStandConstraints";
 
 type Dimension = AutoMovieArchetypeCameraStand.Dimension;
 
@@ -82,18 +83,18 @@ export function createCameraStandArchetype(
   const build = { ...CAMERA_STAND_BUILD, ...params.build };
   const colors = { ...CAMERA_STAND_COLORS, ...params.colors };
   const { leg } = build;
-  const sleeveRadius = scaled(build.sleeve / 2, columnDiameter);
-  const bore = scaled(build.bore / 2, columnDiameter);
+  const sleeveRadius = scaled(scaled<never>(0.5, build.sleeve), columnDiameter);
+  const bore = scaled(scaled<never>(0.5, build.bore), columnDiameter);
   const pivot = scaled(leg.pivot, columnDiameter);
-  const rodRadius = scaled(leg.rod / 2, legDiameter);
+  const rodRadius = scaled(scaled<never>(0.5, leg.rod), legDiameter);
   /** A share of the way down a leg, from its pivot to the middle of its foot. */
   const down = (share: number) => ({
     part: null,
     offset: {
-      y: sum(scaled(1 - share, hubHeight), scaled(share, rodRadius)),
+      y: sum(scaled(difference<never>(1, share), hubHeight), scaled(share, rodRadius)),
       z: sum(
-        scaled(1 - share, pivot),
-        scaled(share / 2, quantity<Dimension>("spread")),
+        scaled(difference<never>(1, share), pivot),
+        scaled(scaled<never>(0.5, share), quantity<Dimension>("spread")),
       ),
     },
   });
@@ -135,34 +136,7 @@ export function createCameraStandArchetype(
       params.kind,
       params,
       seed,
-      [
-        {
-          terms: {
-            columnHeight: 1,
-            overlap: -2,
-            switchDiameter: -(build.knobBelow + 0.5),
-            hubHeight: -1,
-            legDiameter: -0.5,
-          },
-          minimum: 0,
-          reason: "The sleeve has room above the hub for its grip and switch.",
-        },
-        {
-          terms: { overlap: 1, columnTravel: -1 },
-          minimum: 0,
-          reason: "The raised column stays in its sleeve.",
-        },
-        {
-          terms: { switchDiameter: build.knob, switchTravel: -1 },
-          minimum: 0,
-          reason: "The pressed switch stays proud of the sleeve.",
-        },
-        {
-          terms: { spread: 0.5, columnDiameter: -leg.pivot },
-          minimum: 0,
-          reason: "The feet stand further out than the legs' pivots.",
-        },
-      ],
+      cameraStandConstraints(build),
     ),
     // The clamp stands inside the ring, shut and drawn open.
     relations: ringed
@@ -184,7 +158,7 @@ export function createCameraStandArchetype(
               parts: ["ring", "clampPost"],
               depth: {
                 operator: "min" as const,
-                left: scaled(build.post / 2, columnDiameter),
+                left: scaled(scaled<never>(0.5, build.post), columnDiameter),
                 right: scaled(0.5, ringThickness),
               },
             },
@@ -263,7 +237,7 @@ export function createCameraStandArchetype(
               id: "clampPost",
               shape: {
                 type: "strut" as const,
-                radius: scaled(build.post / 2, columnDiameter),
+                radius: scaled(scaled<never>(0.5, build.post), columnDiameter),
                 from: headTop,
                 to: { part: "lowerJaw", align: { y: "min" as const } },
                 round: false,

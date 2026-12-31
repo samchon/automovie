@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryLooseSiteOperations as Site,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryLooseSiteOperations,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 
 import { createFindingReport } from "../findings/createFindingReport";
@@ -16,7 +16,7 @@ import { turnEndSite } from "../loose-simulation/turnEndSite";
 type Shape = "sheet" | "volume" | "cord";
 
 /** A 20 mm neighbourhood of one point in a sheet, a solid or an open cord. */
-function matterOf(shape: Shape): Site.ILooseMatter {
+function matterOf(shape: Shape): AutoMovieGeometryLooseSiteOperations.ILooseMatter {
   const common = { id: shape, fixed: [], material: "cloth", density: 1, damping: 0 };
   const r: number = 0.02;
   if (shape === "cord")
@@ -43,12 +43,12 @@ function matterOf(shape: Shape): Site.ILooseMatter {
  * The benchmark injects this fixture into both revisions of the same bundle.
  */
 export function looseTrials(shape: Shape, counting: boolean) {
-  const matter: Site.ILooseMatter = matterOf(shape);
+  const matter: AutoMovieGeometryLooseSiteOperations.ILooseMatter = matterOf(shape);
   const index: number = shape === "cord" ? 1 : 0;
   const count: number = matter.rest.length / 3;
   const carried = [{ index, weight: 1 }];
   const blocks = [{ points: count }];
-  const root = { rotation: Q.identity(), angular: { x: 1, y: 2, z: -1 } };
+  const root = { rotation: AutoMovieGeometryQuaternion.identity(), angular: { x: 1, y: 2, z: -1 } };
   const speeds: Float64Array = Float64Array.from(
     { length: matter.rest.length },
     (_, j: number): number => ((j % 5) - 2) / 8,
@@ -65,11 +65,11 @@ export function looseTrials(shape: Shape, counting: boolean) {
   };
   const stage = { matter, carried, blocks, places, speeds, root, distance, push };
   function prepare() {
-    const [raw] = Site.followLooseSite(matter, carried, blocks);
+    const [raw] = AutoMovieGeometryLooseSiteOperations.followLooseSite(matter, carried, blocks);
     if (!raw || raw.points.length !== count)
       throw new Error("The loose site must include the entire neighbourhood.");
     const reads = { rest: 0, weights: 0 };
-    const site: Site.ILooseSite = counting ? {
+    const site: AutoMovieGeometryLooseSiteOperations.ILooseSite = counting ? {
       ...raw,
       get rest(): Float64Array {
         ++reads.rest;
@@ -98,7 +98,7 @@ export function looseTrials(shape: Shape, counting: boolean) {
       site: raw,
       reads,
       findings: one.report.findings,
-      place: (i: number) => Site.placeLooseSite(site, places[i]!, speeds, root),
+      place: (i: number) => AutoMovieGeometryLooseSiteOperations.placeLooseSite(site, places[i]!, speeds, root),
       turn: (i: number) => turnEndSite(one, own, places[i]!, states, 0),
       grip: (i: number) => gripEnd(one, system, end, 1, push.point, places[i]!, states, 0),
       load: (i: number) => loadEnd(one, end, push, places[i]!, states, 0),

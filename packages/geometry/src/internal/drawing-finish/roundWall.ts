@@ -9,6 +9,9 @@ import type {
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
+import { expandTubeIntervals } from "../model-form/expandTubeIntervals";
+import { orderLoft } from "../model-form/orderLoft";
+import { refineLoftRows } from "../model-form/refineLoftRows";
 import { roundSegments } from "../model-form/roundSegments";
 import type { IRoundWall } from "./IRoundWall";
 import { measureRoundWallThickness } from "./measureRoundWallThickness";
@@ -16,11 +19,9 @@ import { measureRoundWallThickness } from "./measureRoundWallThickness";
 /** The wall of a shape that goes round its own Y, if it has one there. */
 export function roundWall(shape: IAutoMovieModelShape): IRoundWall | undefined {
   if (shape.type === "dome") return domeWall(shape);
-  if (shape.type === "loft") return loftWall(shape);
+  if (shape.type === "loft") return loftWall(orderLoft(shape));
   if (shape.type !== "tube") return undefined;
-  const stations: readonly IAutoMovieModelShapeTube.IStation[] = [...shape.stations].sort(
-    (a, b) => a.y - b.y,
-  );
+  const stations = expandTubeIntervals([...shape.stations].sort((a, b) => a.y - b.y));
   return walled(
     stations.map(({ y, outer }) => ({ y, x: outer, z: outer })),
     stations.map(({ y, inner = 0 }) => ({ y, x: inner, z: inner })),
@@ -94,7 +95,7 @@ function domeWall(
 
 /** Level round sections of one arc, one above the other. */
 function loftWall(
-  { outer, inner, closed }: IAutoMovieModelShapeLoft,
+  { outer, inner, closed, curves }: IAutoMovieModelShapeLoft,
 ): IRoundWall | undefined {
   if (!inner) return undefined;
   const [outside, bore] = [levels(outer), levels(inner)];
@@ -104,7 +105,15 @@ function loftWall(
     section.arc?.from === arc?.from && section.arc?.to === arc?.to;
   // A whole circle that is not closed lacks the side between its last corner and its first.
   if (!(arc ?? closed) || ![...outside, ...bore].every(same)) return undefined;
-  return walled(outside.map(row), bore.map(row), arc);
+  if (!curves?.length) return walled(outside.map(row), bore.map(row), arc);
+  // Curve indices follow the declaration, even when its stations descend.
+  const descending = outside[0] !== outer[0];
+  if (descending !== (bore[0] !== inner[0]) || outside.length !== bore.length) return undefined;
+  const sections = outside.map((section, i) => [row(section), row(bore[i]!)]);
+  if (descending) sections.reverse();
+  const refined = refineLoftRows(curves, [sections])[0]!;
+  if (descending) refined.reverse();
+  return walled(refined.map((pair) => pair[0]!), refined.map((pair) => pair[1]!), arc);
 }
 
 function levels(

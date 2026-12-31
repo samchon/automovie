@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeVacuumCleaner } from "../../models/props/household/AutoMovieArchetypeVacuumCleaner";
+import type { AutoMovieArchetypeVacuumCleaner } from "../models/props/household/AutoMovieArchetypeVacuumCleaner";
 
 /** The making of a cleaner. The sizes are estimates that an author can state over. */
 export const VACUUM_CLEANER_BUILD: AutoMovieArchetypeVacuumCleaner.IBuild = {

@@ -712,6 +712,12 @@ describe("AutoMovieFilmSound", (): void => {
     const monoReading = monoMeter.measure();
     assert.ok(monoReading.integratedLufs !== null && monoReading.integratedLufs > -20 && monoReading.integratedLufs < 0);
 
+    const fiveCh = new Float32Array(48_000 * 5);
+    for (let f: number = 0; f < 48_000; ++f) {
+      const sample = 0.25 * Math.sin((2 * Math.PI * 1000 * f) / 48_000);
+      fiveCh[f * 5] = sample;
+      fiveCh[f * 5 + 1] = sample;
+    }
     const surroundMeter = AutoMovieFilmSound.createLoudnessMeter(
       [
         { label: "L", azimuthDegrees: 30, elevationDegrees: 0 },
@@ -722,14 +728,87 @@ describe("AutoMovieFilmSound", (): void => {
       ],
       48_000,
     );
-    const fiveCh = new Float32Array(48_000 * 5);
-    for (let f: number = 0; f < 48_000; ++f) {
-      const sample = 0.25 * Math.sin((2 * Math.PI * 1000 * f) / 48_000);
-      fiveCh[f * 5] = sample;
-      fiveCh[f * 5 + 1] = sample;
-    }
     surroundMeter.push(fiveCh);
     const surroundReading = surroundMeter.measure();
     assert.ok(surroundReading.integratedLufs !== null && surroundReading.truePeakDbtp !== null);
+  });
+
+  test("resolveScoreGraceTiming exposes Film's M2 grace timing policy with synthetic arithmetic inputs", (): void => {
+    // Binary vs ternary unslashed single-step rational shares against ticks (no tempo needed).
+    assert.deepEqual(
+      AutoMovieFilmSound.resolveScoreGraceTiming({
+        ticks: 480,
+        onset: 0,
+        runLength: 1,
+        slashed: false,
+        previousDuration: 0,
+        followingDuration: 480,
+        freeBefore: 0,
+        hasPreviousAtOnset: false,
+        secondsPerQuarter: null,
+      }),
+      { placement: "on", duration: 240 },
+    );
+    assert.deepEqual(
+      AutoMovieFilmSound.resolveScoreGraceTiming({
+        ticks: 480,
+        onset: 0,
+        runLength: 1,
+        slashed: false,
+        previousDuration: 0,
+        followingDuration: 720,
+        freeBefore: 0,
+        hasPreviousAtOnset: false,
+        secondsPerQuarter: null,
+      }),
+      { placement: "on", duration: 480 },
+    );
+
+    // Slashed step refuses cleanly (returns null) when tempo is absent instead of guessing.
+    assert.equal(
+      AutoMovieFilmSound.resolveScoreGraceTiming({
+        ticks: 480,
+        onset: 480,
+        runLength: 1,
+        slashed: true,
+        previousDuration: 480,
+        followingDuration: 480,
+        freeBefore: 480,
+        hasPreviousAtOnset: true,
+        secondsPerQuarter: null,
+      }),
+      null,
+    );
+
+    // With explicit pace, places before onset bounded by prior space.
+    const slashedBefore = AutoMovieFilmSound.resolveScoreGraceTiming({
+      ticks: 480,
+      onset: 480,
+      runLength: 1,
+      slashed: true,
+      previousDuration: 480,
+      followingDuration: 480,
+      freeBefore: 480,
+      hasPreviousAtOnset: true,
+      secondsPerQuarter: 0.5,
+    });
+    assert.ok(slashedBefore !== null && slashedBefore.placement === "before");
+    assert.ok(nclose(slashedBefore.duration, (0.07 / 0.5) * 480, 1e-9));
+
+    // Overflowing scale returns null instead of Infinity.
+    assert.equal(
+      AutoMovieFilmSound.resolveScoreGraceTiming({
+        ticks: Number.MAX_VALUE,
+        onset: 0,
+        runLength: 1,
+        slashed: true,
+        previousDuration: 0,
+        followingDuration: Number.MAX_VALUE,
+        freeBefore: 0,
+        hasPreviousAtOnset: false,
+        secondsPerQuarter: 1e-10,
+      }),
+      null,
+    );
   });
 });

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import type { AutoMovieArchetypeRacket } from "../models/sport/equipment/AutoMovieArchetypeRacket";
 import { noted } from "../authored-measures/noted";
 import { RACKET_ITF_SOURCE } from "./RACKET_ITF_SOURCE";
 

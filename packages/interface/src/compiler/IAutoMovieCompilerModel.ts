@@ -11,7 +11,9 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
+  IAutoMoviePreparedModelReader,
   IAutoMovieResult,
+  IAutoMovieRigPose,
   IAutoMovieVector3,
 } from "..";
 import type { IAutoMovieGeneratorInputs } from "./IAutoMovieGeneratorInputs";
@@ -82,8 +84,12 @@ export interface IAutoMovieCompilerModel {
   /** Bind the named sites and tables to this immutable model occurrence. */
   prepare(
     model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
-    request: IAutoMovieModelReader.IPreparation,
-  ): IAutoMovieResult<IAutoMovieModelReader, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, IAutoMovieModelReader | null>;
+    request: IAutoMoviePreparedModelReader.IModelRequest,
+  ): IAutoMovieResult<
+    IAutoMoviePreparedModelReader,
+    IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+    IAutoMoviePreparedModelReader | null
+  >;
 }
 
 export declare namespace IAutoMovieCompilerModel {
@@ -117,6 +123,8 @@ export declare namespace IAutoMovieCompilerModel {
     readonly site: IAutoMovieCompilerModel.ISite;
     readonly appearance: IAutoMovieCompilerModel.IAppearance;
     readonly polygon: IAutoMovieHumanPolygonLook;
+    readonly wearer: IAutoMovieCompilerModel.IWearer;
+    readonly wearerSkin: IAutoMovieCompilerModel.IWearerSkin;
     readonly section: IAutoMovieCompilerModel.ISection;
     readonly cut: IAutoMovieCompilerModel.ICut;
     readonly surface: IAutoMovieCompilerModel.ISurface;
@@ -153,6 +161,25 @@ export declare namespace IAutoMovieCompilerModel {
      * @default 4096
      */
     readonly size?: number;
+  }
+
+  /** Select the surface and optional drawing from one carrier snapshot. */
+  export interface IWearer {
+    /** Pose for fitting, in rig coordinate units. Omit for the declared rest stance. */
+    readonly stance?: readonly IAutoMovieRigPose.IValue[];
+    /** Request the matching drawing. False or omission skips that work. */
+    readonly draw?: boolean;
+  }
+
+  /** Request the weighted skin and its binding at the selected accuracy. */
+  export interface IWearerSkin {
+    /**
+     * Maximum surface deviation in metres. Zero keeps every source vertex.
+     * Omit for the dressing's declared accuracy.
+     *
+     * @minimum 0
+     */
+    readonly deviation?: number;
   }
 
   export interface ISection {

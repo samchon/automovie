@@ -1,113 +1,112 @@
-import type { IAutoMovieVector2 } from "@automovie/interface";
+import type { IAutoMoviePolygonBounds, IAutoMovieVector2 } from "@automovie/interface";
 
-import { planarRounding } from "../planar-area/planarRounding";
+import { classifyRayEdge } from "./classifyRayEdge";
+import { contactMidpoint } from "./contactMidpoint";
 import { placeInRing } from "./placeInRing";
 import { pointOnSegment } from "./pointOnSegment";
+import { polygonBounds } from "./polygonBounds";
+import { ringPairRounding } from "./ringPairRounding";
 import { segmentsMeet } from "./segmentsMeet";
 
 export function polygonInside(
   inner: readonly IAutoMovieVector2[],
   outer: readonly IAutoMovieVector2[],
+  observe?: {
+    readonly onBuild?: () => void;
+    readonly onVisit?: () => void;
+    readonly onEdgeTest?: () => void;
+  },
 ): boolean {
-  const rounding: number = planarRounding([...inner, ...outer], "x", "y");
+  if (!inner.length) return true;
+  if (!outer.length) return false;
+  const subject: IAutoMoviePolygonBounds.IResult = polygonBounds(inner);
+  const host: IAutoMoviePolygonBounds.IResult = polygonBounds(outer);
+  const rounding: number = ringPairRounding(subject, host);
   const slack: number = 3 * rounding;
-  let oMinX: number = Infinity;
-  let oMaxX: number = -Infinity;
-  let oMinY: number = Infinity;
-  let oMaxY: number = -Infinity;
-  for (let i: number = 0; i < outer.length; ++i) {
-    const p: IAutoMovieVector2 = outer[i]!;
-    if (p.x < oMinX) oMinX = p.x;
-    if (p.x > oMaxX) oMaxX = p.x;
-    if (p.y < oMinY) oMinY = p.y;
-    if (p.y > oMaxY) oMaxY = p.y;
-  }
-  for (let i: number = 0; i < inner.length; ++i) {
-    const point: IAutoMovieVector2 = inner[i]!;
-    if (
-      point.x < oMinX - slack ||
-      point.x > oMaxX + slack ||
-      point.y < oMinY - slack ||
-      point.y > oMaxY + slack ||
-      placeInRing(point, outer, rounding) < 0
-    )
-      return false;
-  }
-  const outerEdges = outer
-    .map((from, idx) => {
-      const to: IAutoMovieVector2 = outer[(idx + 1) % outer.length]!;
-      return {
-        from,
-        to,
-        left: Math.min(from.x, to.x),
-        right: Math.max(from.x, to.x),
-        low: Math.min(from.y, to.y),
-        high: Math.max(from.y, to.y),
-      };
-    })
-    .sort((a, b) => a.left - b.left);
-  const outerMaxRight: Float64Array = new Float64Array(outerEdges.length);
-  let runRight: number = -Infinity;
-  for (let i: number = 0; i < outerEdges.length; ++i) {
-    const r: number = outerEdges[i]!.right;
-    if (r > runRight) runRight = r;
-    outerMaxRight[i] = runRight;
-  }
+  if (subject.min.x < host.min.x - slack || subject.max.x > host.max.x + slack ||
+      subject.min.y < host.min.y - slack || subject.max.y > host.max.y + slack) return false;
+  if (inner.length === 1) return placeInRing(inner[0]!, outer, rounding) >= 0;
 
-  for (let index: number = 0; index < inner.length; ++index) {
-    const from: IAutoMovieVector2 = inner[index]!;
-    const to: IAutoMovieVector2 = inner[(index + 1) % inner.length]!;
-    const eLeft: number = Math.min(from.x, to.x) - slack;
-    const eRight: number = Math.max(from.x, to.x) + slack;
-    const eLow: number = Math.min(from.y, to.y) - slack;
-    const eHigh: number = Math.max(from.y, to.y) + slack;
-    const axis: "x" | "y" =
-      Math.abs(to.x - from.x) >= Math.abs(to.y - from.y) ? "x" : "y";
-    const delta: number = to[axis] - from[axis];
-    const contacts: number[] = [0, 1];
-    // Binary-search upper bound on left <= eRight; walk downward while prefix max right >= eLeft.
-    let lo: number = 0;
-    let hi: number = outerEdges.length;
-    while (lo < hi) {
-      const mid: number = (lo + hi) >> 1;
-      if (outerEdges[mid]!.left <= eRight) lo = mid + 1;
-      else hi = mid;
-    }
-    for (let k: number = lo - 1; k >= 0; --k) {
-      if (outerMaxRight[k]! < eLeft) break;
-      const oe = outerEdges[k]!;
-      if (oe.right < eLeft || oe.low > eHigh || oe.high < eLow) continue;
-      if (segmentsMeet(from, to, oe.from, oe.to, rounding) === "cross")
-        return false;
-      const point: IAutoMovieVector2 = oe.from;
-      if (
-        delta !== 0 &&
-        point.x >= eLeft &&
-        point.x <= eRight &&
-        point.y >= eLow &&
-        point.y <= eHigh &&
-        pointOnSegment(point, from, to, rounding)
-      ) {
-        const parameter: number = (point[axis] - from[axis]) / delta;
-        if (parameter > 0 && parameter < 1) contacts.push(parameter);
+  // The same vertical intervals serve horizontal rays and segment boxes.
+  observe?.onBuild?.();
+  const edges = outer.map((from, i) => {
+    const to: IAutoMovieVector2 = outer[(i + 1) % outer.length]!;
+    const ax: number = from.x;
+    const ay: number = from.y;
+    const bx: number = to.x;
+    const by: number = to.y;
+    return {
+      from, to, left: Math.min(ax, bx), right: Math.max(ax, bx),
+      low: Math.min(ay, by), high: Math.max(ay, by),
+    };
+  }).sort((a, b) => a.low - b.low);
+  const highest: Float64Array = new Float64Array(edges.length);
+  indexEdges(0, edges.length);
+  function indexEdges(lo: number, hi: number): number {
+    if (lo >= hi) return -Infinity;
+    const mid: number = Math.floor((lo + hi) / 2);
+    const high: number = Math.max(edges[mid]!.high, indexEdges(lo, mid), indexEdges(mid + 1, hi));
+    highest[mid] = high;
+    return high;
+  }
+  function visit(
+    low: number, high: number, left: number, right: number,
+    stop: (from: IAutoMovieVector2, to: IAutoMovieVector2) => boolean,
+  ): boolean {
+    return range(0, edges.length);
+    function range(lo: number, hi: number): boolean {
+      if (lo >= hi || edges[lo]!.low > high) return false;
+      const mid: number = Math.floor((lo + hi) / 2);
+      observe?.onVisit?.();
+      if (highest[mid]! < low) return false;
+      const edge = edges[mid]!;
+      if (edge.low <= high && edge.high >= low && edge.left <= right && edge.right >= left) {
+        observe?.onEdgeTest?.();
+        if (stop(edge.from, edge.to)) return true;
       }
+      return range(lo, mid) || range(mid + 1, hi);
     }
-    contacts.sort((left: number, right: number): number => left - right);
-    for (let contact: number = 1; contact < contacts.length; ++contact) {
-      if (contacts[contact] === contacts[contact - 1]) continue;
-      const parameter: number =
-        (contacts[contact]! + contacts[contact - 1]!) / 2;
-      if (
-        placeInRing(
-          {
-            x: from.x + parameter * (to.x - from.x),
-            y: from.y + parameter * (to.y - from.y),
-          },
-          outer,
-          rounding,
-        ) < 0
-      )
+  }
+  function contains({ x, y }: IAutoMovieVector2): boolean {
+    let inside: boolean = false;
+    const on: boolean = visit(y - slack, y + slack, x - slack, Infinity, (from, to) => {
+      const hit: number = classifyRayEdge(from.x, from.y, to.x, to.y, x, y, rounding);
+      if (hit === 1) inside = !inside;
+      return hit === 0;
+    });
+    return on || inside;
+  }
+  for (const point of inner) if (!contains(point)) return false;
+
+  for (let i: number = 0; i < inner.length; ++i) {
+    const from: IAutoMovieVector2 = inner[i]!;
+    const to: IAutoMovieVector2 = inner[(i + 1) % inner.length]!;
+    const axis: "x" | "y" = Math.abs(to.x - from.x) >= Math.abs(to.y - from.y) ? "x" : "y";
+    const start: number = Math.min(from[axis], to[axis]);
+    const end: number = Math.max(from[axis], to[axis]);
+    if (start === end) continue;
+    const contacts: number[] = [];
+    if (visit(
+      Math.min(from.y, to.y) - slack, Math.max(from.y, to.y) + slack,
+      Math.min(from.x, to.x) - slack, Math.max(from.x, to.x) + slack,
+      (a, b) => {
+        const meeting = segmentsMeet(from, to, a, b, rounding);
+        if (meeting === "cross") return true;
+        if (meeting === "touch") {
+          if (!contacts.length) contacts.push(start, end);
+          const at: number = a[axis];
+          if (at > start && at < end && pointOnSegment(a, from, to, rounding)) contacts.push(at);
+        }
         return false;
+      },
+    )) return false;
+    // Without boundary contact both endpoints lie in the same open region.
+    // Otherwise order the contacts by coordinate, not rounded parameter.
+    contacts.sort((a, b) => a - b);
+    for (let j: number = 1; j < contacts.length; ++j) {
+      const a: number = contacts[j - 1]!;
+      const b: number = contacts[j]!;
+      if (a !== b && !contains(contactMidpoint(from, to, axis, a, b))) return false;
     }
   }
   return true;

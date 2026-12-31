@@ -24,6 +24,8 @@ export namespace AutoMovieGeometryLocalHermiteField64 {
    * interpolation instead uses only the two incident paths and their convex
    * blend. Its station jet chooses the right incident secant, or the last left
    * secant, as one normal authority; station continuity is C0 rather than C1.
+   * Station spacing outside binary64 throws here. Derivatives and cell controls
+   * outside it throw when they are read.
    */
   export function prepare(
     stations: readonly number[],

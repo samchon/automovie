@@ -21,6 +21,14 @@ export function cordPieceLengthForBending(
   const producer: string = "AutoMoviePhysicsCordMechanics.pieceLengthForBending";
   const piecesPerBend: number = props.piecesPerBend ?? DEFAULT_PIECES_PER_BEND;
   const maxPieces: number = props.maxPieces ?? DEFAULT_MAX_PIECES;
+  const span = elastogravitationalLength(props);
+  const floorLength = props.whole / maxPieces;
+  if (span.success && props.piecesPerBend !== undefined && props.maxPieces !== undefined &&
+      props.whole > 0 && piecesPerBend > 0 && maxPieces > 0) {
+    // Division by an extreme sampling density can overflow or round to zero.
+    const value = Math.max(span.value / piecesPerBend, floorLength);
+    if (value > 0 && value < Infinity) return { success: true, value };
+  }
   const warnings: IFinding[] = [];
   if (props.piecesPerBend === undefined)
     warnings.push(createFinding(
@@ -35,9 +43,6 @@ export function cordPieceLengthForBending(
       "Supply maxPieces to choose the cap.",
     ));
 
-  const span: IAutoMovieStagingResult<number> = elastogravitationalLength(
-    props,
-  );
   const floor: IAutoMovieStagingResult<number> = measureProperty(
     producer,
     [
@@ -45,7 +50,7 @@ export function cordPieceLengthForBending(
       ["piecesPerBend", piecesPerBend, "pieces", "positive"],
       ["maxPieces", maxPieces, "pieces", "positive"],
     ],
-    () => props.whole / maxPieces,
+    () => floorLength,
   );
   const findings = warnings.length === 0 ? {} : { warnings };
   if (!span.success || !floor.success)

@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
 import { MICROPHONE_PUBLISHED } from "../microphone/MICROPHONE_PUBLISHED";
 import { MICROPHONE_AURAY_SOURCE } from "./MICROPHONE_AURAY_SOURCE";
 import { MICROPHONE_HANDHELD_SOURCE } from "./MICROPHONE_HANDHELD_SOURCE";

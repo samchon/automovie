@@ -5,7 +5,9 @@ import type {
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { offsetOutline } from "../planar-outline/offsetOutline";
+import { gridHoles } from "./gridHoles";
 import { outlinePoints } from "./outlinePoints";
+import { rectangularHoles } from "./rectangularHoles";
 
 /**
  * The rings of an extrusion with its wall drawn out: a closed wall leaves an
@@ -15,7 +17,15 @@ import { outlinePoints } from "./outlinePoints";
 export function extrusionRings(
   shape: IAutoMovieModelShapeExtrusion,
 ): Omit<IAutoMovieModelShapeExtrusion, "wall"> {
-  const { wall, ...solid } = shape;
+  const { wall, rectangularHoles: openings, holeGrid, ...solid } = shape;
+  if (openings?.length || holeGrid) {
+    if (wall) throw new RangeError("An extrusion has either a wall or holes");
+    return { ...solid, holes: [
+      ...(solid.holes ?? []),
+      ...(openings?.length ? rectangularHoles(openings) : []),
+      ...(holeGrid ? gridHoles(holeGrid) : []),
+    ] };
+  }
   if (wall === undefined) return solid;
   if (shape.holes?.length)
     throw new RangeError("An extrusion has either a wall or holes");

@@ -9,12 +9,15 @@ import { facePlane } from "./facePlane";
 import { prepareReflectionLoss } from "./prepareReflectionLoss";
 
 /** Prepare the faces of a room for every sound in it, in their declared order. */
-export function prepareReflectors(room: IAutoMovieSoundRoom): readonly IReflector[] {
+export function prepareReflectors(
+  room: IAutoMovieSoundRoom,
+  planes?: readonly IFacePlane[],
+): readonly IReflector[] {
   const lossOf: ReturnType<typeof prepareReflectionLoss> = prepareReflectionLoss(
     room,
   );
-  return (room.faces ?? []).flatMap(({ outline, absorption, patches = [] }): IReflector[] => {
-    const plane: IFacePlane | null = facePlane(outline);
+  return (room.faces ?? []).flatMap(({ outline, absorption, patches = [] }, index: number): IReflector[] => {
+    const plane: IFacePlane | null = planes?.[index] ?? facePlane(outline);
     if (plane === null) return [];
     const loss: IReflector["loss"] = lossOf(absorption);
     const own: IReflector["patches"] = patches.map((patch) => ({

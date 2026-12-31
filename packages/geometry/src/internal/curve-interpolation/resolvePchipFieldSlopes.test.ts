@@ -22,4 +22,11 @@ describe("resolvePchipFieldSlopes", () => {
       /^Error: Three-component spline nodes required$/,
     );
   });
+
+  test("refuses a secant that binary64 cannot hold", () => {
+    assert.throws(
+      () => resolvePchipFieldSlopes([-1, 0, 1e-310], [[[0, 0, 0]], [[0, 0, 0]], [[0, 0, 1]]]),
+      /^Error: Spline secants must be finite$/,
+    );
+  });
 });

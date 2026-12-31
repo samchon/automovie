@@ -1,8 +1,8 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
 import { noted } from "../authored-measures/noted";
 import { LONG_GUN_CARBINE_SOURCE } from "./LONG_GUN_CARBINE_SOURCE";
 import { LONG_GUN_LEVER_SOURCE } from "./LONG_GUN_LEVER_SOURCE";

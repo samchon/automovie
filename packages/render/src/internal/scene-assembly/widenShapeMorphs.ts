@@ -36,6 +36,11 @@ export function widenShapeMorphs(
     (piece): THREE.Mesh => piece.mesh,
   );
   const order: readonly string[] = [...part.targetNames];
+  const orderIndex: Map<string, number> = new Map();
+  for (let i: number = 0; i < order.length; ++i) {
+    const name: string = order[i]!;
+    if (!orderIndex.has(name)) orderIndex.set(name, i);
+  }
   for (const piece of part.pieces) {
     const current: ISparseMorphLayout | undefined = readSparseMorphLayout(
       piece.mesh.geometry,
@@ -66,7 +71,7 @@ export function widenShapeMorphs(
     }
     geometry.userData.automovieMorphLayout = layout;
     workspace.pieceCaches.delete(piece);
-    joinPieceMorph(piece.mesh, layout, meshes, order);
+    joinPieceMorph(piece.mesh, layout, meshes, order, orderIndex);
   }
   for (const [name, { posBits, normBits }] of grown) {
     const known: IPartMorphSupport = support.get(name)!;

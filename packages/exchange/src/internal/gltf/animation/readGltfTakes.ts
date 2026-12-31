@@ -23,6 +23,7 @@ import { readGltfClipDuration } from "./readGltfClipDuration";
 export function readGltfTakes(
   structure: IGltfStructure,
   findings: IAutoMovieGltfInspection.IFinding[],
+  includeNodes?: ReadonlySet<number>,
 ): IAutoMovieClip[] {
   return structure.animations.map(
     (value: unknown, index: number): IAutoMovieClip => {
@@ -48,11 +49,23 @@ export function readGltfTakes(
         [],
         "No channel finds its keys.",
       );
-      const clocks: Map<unknown, number[]> = new Map();
+      const clocks: Map<unknown, number[] | string> = new Map();
       const moved: Set<string> = new Set<string>();
       const tracks: IAutoMovieTrack[] = channels.flatMap(
-        (channel: unknown, place: number): IAutoMovieTrack[] =>
-          takePart(
+        (channel: unknown, place: number): IAutoMovieTrack[] => {
+          if (includeNodes !== undefined && typeof channel === "object" && channel !== null) {
+            const target: unknown = (channel as Record<string, unknown>).target;
+            if (typeof target === "object" && target !== null) {
+              const targetRec = target as Record<string, unknown>;
+              if (
+                targetRec.path === "pointer" ||
+                (typeof targetRec.node === "number" &&
+                  !includeNodes.has(targetRec.node))
+              )
+                return [];
+            }
+          }
+          return takePart(
             findings,
             (): IAutoMovieTrack[] => [
               readAnimationChannel({
@@ -68,7 +81,8 @@ export function readGltfTakes(
             ],
             [],
             `Channel ${place} of the clip was left out.`,
-          ),
+          );
+        },
       );
       return {
         id: `clip_${index}`,

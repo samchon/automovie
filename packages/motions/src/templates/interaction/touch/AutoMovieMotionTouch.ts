@@ -125,31 +125,33 @@ export namespace AutoMovieMotionTouch {
    */
   export function touch(props: ITouch): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ ends, arrives, lasts, stance }) => ({
-      moments: [
-        comes("contact", at("begin"), arrives), comes("leaves", at("contact"), lasts),
-        comesLast("end", [at("leaves"), ...ends.flatMap((
-          { type, returns }: IEnd,
-          index: number,
-        ) =>
-          (returns !== null ? [at(`way/returns${index}/arrival`)] : type === "taps" ? [at(`way/taps${index}/end`)] : []))]),
-      ],
-      lasting: borne(stance, at("end")),
-      way: [
-        ...ends.flatMap((
-          end: IEnd,
-          index: number,
-        ): readonly StatementDraft[] => {
-          const left = at(end.type === "taps" ? `taps${index}/end` : "leaves");
-          return [
-            ...touching(props, end, index),
-            ...(end.shape === null ? [] : [AutoMovieMotionPosture.show({ ...end.shape, id: `shape${index}`, location, from: at("begin"), lasts: left })]),
-            ...(end.returns === null ? [] : [brought(`returns${index}`, location, left, end.returns)]),
-          ];
-        }),
-        ...stood(leading("contact", arrives, at("leaves")), at("contact"), stance),
-      ],
-    }));
+    return act(props, ({ ends, arrives, lasts, stance }) => {
+      const finishes = [at("leaves")];
+      const way: StatementDraft[] = [];
+      for (const [index, given] of ends.entries()) {
+        const end = { ...given };
+        const left = at(end.type === "taps" ? `taps${index}/end` : "leaves");
+        way.push(...touching({ location }, end, index));
+        if (end.shape !== null)
+          way.push(AutoMovieMotionPosture.show({
+            ...end.shape, id: `shape${index}`, location, from: at("begin"), lasts: left,
+          }));
+        if (end.returns !== null) {
+          way.push(brought(`returns${index}`, location, left, end.returns));
+          finishes.push(at(`way/returns${index}/arrival`));
+        } else if (end.type === "taps") finishes.push(at(`way/taps${index}/end`));
+      }
+      way.push(...stood(leading("contact", arrives, at("leaves")), at("contact"), stance));
+      return {
+        moments: [
+          comes("contact", at("begin"), arrives),
+          comes("leaves", at("contact"), lasts),
+          comesLast("end", finishes),
+        ],
+        lasting: borne(stance, at("end")),
+        way,
+      };
+    });
   }
 
   /** Ends of partners that meet for a moment. */
@@ -276,7 +278,7 @@ export namespace AutoMovieMotionTouch {
 
   /** What an end does at its place. */
   function touching(
-    { location }: IAutoMovieMotionStart,
+    { location }: Pick<IAutoMovieMotionStart, "location">,
     end: IEnd,
     index: number,
   ): readonly StatementDraft[] {
@@ -294,11 +296,12 @@ export namespace AutoMovieMotionTouch {
           }),
           ...(end.strokes === null ? [] : [AutoMovieMotionPosture.layOver({ ...end.strokes, id: `strokes${index}`, location, from: at("contact"), lasts: at("leaves") })]),
         ];
-      case "slides":
+      case "slides": {
+        const { b, ...slide } = end.slides;
         return [
           AutoMovieMotionContact.slide({
-            ...end.slides,
-            b: facing(end.slides.b),
+            ...slide,
+            b: facing(b),
             id: `slides${index}`,
             location,
             from: at("begin"),
@@ -307,6 +310,7 @@ export namespace AutoMovieMotionTouch {
             stance: UNSTATED,
           }),
         ];
+      }
       case "taps":
         return [
           AutoMovieMotionReach.repeat({

@@ -22,15 +22,20 @@ export function crossJoints(
   { bodies, changes, tolerance }: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies" | "changes" | "tolerance">,
   { groups, joints, rigids }: { readonly groups: readonly ILooseGroup[]; readonly joints: readonly ILooseJoint[]; readonly rigids: readonly Pick<ILooseRigid, "link">[] },
 ): readonly ILooseUnlink[] {
+  const restFrames: Map<number, readonly Float64Array[]> = new Map();
   return changes.flatMap((change): readonly ILooseUnlink[] => {
     if (change.type !== "cut") return [];
     return groups.flatMap(({ index, part, joint: first, joints: count }) => {
       if (count === 0 || !namesPart([change.part], part)) return [];
       const { rig } = bodies[index];
-      const frames: readonly Float64Array[] = readLinkFrames(
-        rig,
-        rig.coordinates.map(({ rest }) => rest),
-      );
+      let frames: readonly Float64Array[] | undefined = restFrames.get(index);
+      if (!frames) {
+        frames = readLinkFrames(
+          rig,
+          rig.coordinates.map(({ rest }) => rest),
+        );
+        restFrames.set(index, frames);
+      }
       let best: { readonly joint: number; readonly far: number; readonly second: number } | null = null;
       for (let joint: number = first; joint < first + count; ++joint) {
         const [x, y, z]: Float64Array = frames[rigids[joints[joint].child].link];

@@ -1,7 +1,3 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
-} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHairDesign,
@@ -18,7 +14,6 @@ import { levelHumanHairHem } from "../hair-style/levelHumanHairHem";
 import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
 import { HUMAN_HAIR_DENSITY } from "./HUMAN_HAIR_DENSITY";
 import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
-import { HUMAN_HAIR_SOURCE_HEIGHT } from "./HUMAN_HAIR_SOURCE_HEIGHT";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
 import type { IHumanHairPreparedSurface } from "./IHumanHairPreparedSurface";
@@ -28,10 +23,7 @@ import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
 import { coverHumanHair } from "./coverHumanHair";
-import { followHumanHairline } from "./followHumanHairline";
-import { plantHumanHairRoots } from "./plantHumanHairRoots";
 import { prepareHumanHairSurface } from "./prepareHumanHairSurface";
-import { prepareHumanHairline } from "./prepareHumanHairline";
 import { resolveHumanHairHelix } from "./resolveHumanHairHelix";
 import { settleHumanScalpHair } from "./settleHumanScalpHair";
 import { shadeHumanHair } from "./shadeHumanHair";
@@ -64,8 +56,9 @@ export function prepareHumanHeadHair(
   if (hair.length === 0) return null;
   const findings: IHumanAppearanceFinding[] = [];
   const helix: IHumanHairHelix | null = resolveHumanHairHelix(hair.curl);
-  const surface: IHumanHairPreparedSurface = prepared ??
-    prepareHumanHairSurface(skin);
+  const surface: IHumanHairPreparedSurface = prepared?.matches(skin)
+    ? prepared
+    : prepareHumanHairSurface(skin);
   const centre: AutoMovieVector3Tuple = surface.centre;
   const length: number = hair.length / 1000;
   const design: IAutoMovieHumanHairDesign = styleHumanHair(hair);
@@ -74,12 +67,9 @@ export function prepareHumanHeadHair(
     ? 1
     : 1e4 * hair.density / HUMAN_HAIR_DENSITY;
   const raised: number = (hair.recession ?? 0) / 1000;
-  const line: ReturnType<typeof prepareHumanHairline> = typeof hair.hairline === "string"
-    ? prepareHumanHairline(skin, hair.hairline, centre[1], raised)
-    : followHumanHairline(hair.hairline, centre, raised);
-  const roots: IHumanHairRoots = plantHumanHairRoots(
-    skin,
-    (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre, surface.height),
+  const roots: IHumanHairRoots = surface.plant(
+    hair.hairline,
+    raised,
     share * HUMAN_HAIR_DENSITY,
     seed,
   );
@@ -95,6 +85,11 @@ export function prepareHumanHeadHair(
     share,
     hair.fibreUm === undefined ? HUMAN_HAIR_RADIUS : hair.fibreUm / 2e6,
     surface.body,
+    // Only the catalogue owns immutable designs. Authored objects may
+    // be edited in place between calls, and a one-shot head needs no plan.
+    surface === prepared && typeof hair.style === "string"
+      ? surface.ribbons
+      : undefined,
   );
   const hem: IAutoMovieHumanHairHem | null = design.hem;
   if (hem !== null) {
@@ -114,6 +109,8 @@ export function prepareHumanHeadHair(
       });
   }
   const shade: IHumanHairShade = shadeHumanHair(strands, centre);
+  // A finished cut needs no reference to the source skin or the next planting.
+  const { height, shell }: IHumanHairPreparedSurface = surface;
   return {
     generation: skin.bodyMesh,
     guides: strands.count,
@@ -122,35 +119,8 @@ export function prepareHumanHeadHair(
     strands,
     shade,
     create: (blend: IHumanHairBlend | null = null): IHumanHairCover =>
-      coverHumanHair(strands, shade, surface, blend),
+      coverHumanHair(strands, shade, { centre, height, shell }, blend),
   };
-}
-
-/**
- * Organic multi-frequency waver of the hairline, metres, scaled proportionally to head height:
- * macro (~2.4 mm) and mid (~1.2 mm) undulations plus fine (~0.9 mm) follicle-cluster irregularity
- * so the frontal edge never reads as a ruler-straight line.
- *
- * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): the waver of its
- *   hairline, extended with head-scaled multi-frequency micro-irregularity
- */
-function waver(
-  point: AutoMovieVector3Tuple,
-  centre: AutoMovieVector3Tuple,
-  height: number,
-): number {
-  const scale: number = height / HUMAN_HAIR_SOURCE_HEIGHT;
-  const invScale: number = 1000 / scale;
-  const x: number = (point[2] - centre[2]) * invScale;
-  const y: number = (point[1] - centre[1]) * invScale;
-  const z: number = (point[0] - centre[0]) * invScale;
-  const anterior: number = 0.35 +
-    0.65 * U.smoothstepBetween(-0.02 * scale, 0.03 * scale, point[0] - centre[0]);
-  return scale * anterior * (
-    0.0024 * AutoMovieGeometryMath.sin(0.11 * x + 0.08 * z) +
-    0.0012 * AutoMovieGeometryMath.sin(0.31 * x - 0.27 * y + 0.19 * z) +
-    0.0009 * AutoMovieGeometryMath.sin(0.73 * x + 0.59 * y - 0.52 * z)
-  );
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
+import type { AutoMovieArchetypeSpider } from "../models/animals/wildlife/AutoMovieArchetypeSpider";
 
 /** Authored colors of the spider, which its author may replace. */
 export const SPIDER_COLORS: Readonly<

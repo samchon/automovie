@@ -1,25 +1,22 @@
 ---
 name: domains
-description: Gives values their units, frames, clocks, missing-value meanings and identity, and describes operations, edits and prepared readers.
+description: Defines shared field meanings and reader behavior.
 ---
 
 # Domains
 
-- State each field's unit, reference frame, sign convention and clock, such as film seconds, local seconds, a local phase or a sample index. Identify the clocks on both sides of a rate and the source and destination of each rotation.
-- Where a value or rate can differ on the two sides of an instant, let the reader name the side.
-- Document separately what an absent field, `null` and an empty list mean. Never let one of them stand for both "none" and "not measured".
-- Describe an authored operation by its intent, parameters and references, never by solver steps, optimization decisions, callbacks or stores.
-- Never expose untyped `object` fields or private diagnostic ledgers in a published contract.
-- Give any opaque solver resume state in a compiled contract a branded handle with an explicit format version.
+- [Specify units, frames, clocks and missing values](fields.md).
+- [Separate output selection from accuracy](demand.md).
+- [Define state across staging joins](continuation.md).
 
 ## Identity
 
-- Resolve references by declared identifiers unique among siblings. Never use display text or list position. Reordering independent siblings must preserve references and results.
-- Carry the authored source location on each authored node, so that a diagnostic can point at it.
-- Address each occurrence of a definition by its path and its iteration at every enclosing repeat.
+[Resolve references, order and repeated occurrences](identity.md).
 
 ## Prepared readers
 
-- Declare the interval a reader covers, what it returns outside it, its response to an infinite bound, and which snapshot it holds after an edit or a failed preparation.
-- Add a member to save work only if a consumer uses it. State its equivalence to the plain read.
-- When a reader cannot prove a property over an interval, such as a prop staying at rest, its certification member must supply the required reads. The consumer never guesses a sampling schedule.
+[Specify intervals, snapshots and required reads](readers.md).
+
+## Verification
+
+[Check changed fields across producers and readers](verification.md).

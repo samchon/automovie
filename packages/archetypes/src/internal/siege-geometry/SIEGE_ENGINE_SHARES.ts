@@ -1,17 +1,20 @@
-import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeSiegeEngine } from "../models/weapons/AutoMovieArchetypeSiegeEngine";
+import { quotient } from "../authored-measures/quotient";
 import { SIEGE_ENGINE_REFERENCE } from "./SIEGE_ENGINE_REFERENCE";
 
 type Shares<Section extends AutoMovieArchetypeSiegeEngine.Dimension> = Readonly<
-  Record<Section, number>
+  Record<Section, IAutoMovieModelDeclaration.IArithmetic<never>>
 >;
 
 /** Timbers of these sizes on an engine of this long arm, as shares of the arm. */
 const timbers = <Section extends AutoMovieArchetypeSiegeEngine.Dimension>(
   arm: number,
-  sizes: Shares<Section>,
+  sizes: Readonly<Record<Section, number>>,
 ): Shares<Section> =>
   Object.fromEntries(
-    Object.entries<number>(sizes).map(([key, size]) => [key, size / arm]),
+    Object.entries<number>(sizes).map(([key, size]) => [key, quotient<never>(size, arm)]),
   ) as Shares<Section>;
 
 /**
@@ -50,6 +53,6 @@ export const SIEGE_ENGINE_SHARES = {
 } as const satisfies Readonly<
   Record<
     AutoMovieArchetypeSiegeEngine.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>>>
+    Readonly<Partial<Shares<AutoMovieArchetypeSiegeEngine.Dimension>>>
   >
 >;

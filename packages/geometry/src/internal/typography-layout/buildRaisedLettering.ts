@@ -45,12 +45,16 @@ export function buildRaisedLettering(
   for (const { x, y, forms } of placed)
     for (const mesh of forms) {
       const base: number = positions.length / 3;
-      for (let at: number = 0; at < mesh.positions.length; at += 3)
+      for (let at: number = 0; at < mesh.positions.length; at += 3) {
+        // A symmetric prism has only two levels. Use their signs even
+        // when half the authored depth rounds to signed zero.
+        const level: number = mesh.positions[at + 2]!;
         positions.push(
           x + mesh.positions[at]!,
           y + mesh.positions[at + 1]!,
-          depth / 2 + mesh.positions[at + 2]!,
+          level < 0 || Object.is(level, -0) ? 0 : depth,
         );
+      }
       for (const component of mesh.normals!) normals.push(component);
       for (const coordinate of mesh.uvs!) uvs.push(coordinate);
       for (const index of mesh.indices!) indices.push(base + index);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieNodeChannel,
   IAutoMovieQuaternion,
@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ImportFault } from "../../fault/ImportFault";
 import { takePart } from "../../fault/takePart";
 import type { IBvhChannel } from "./IBvhChannel";
 import type { IBvhJoint } from "./IBvhJoint";
@@ -17,11 +18,11 @@ import { convertBvhScale } from "./convertBvhScale";
  * Reads the motion rows as one linear track for each moved part of a joint. All tracks
  * share the one list of row times.
  *
- * Every row enters whole or not at all. The first one that cannot be read ends the
- * motion, with a finding.
+ * Every row enters whole or not at all. The first one that cannot be read, whose
+ * timestamp overflows, or that would exceed `maxValues` ends the motion with a
+ * finding while preserving every earlier complete row.
  *
  * @returns The tracks, empty if no whole row or no known channel is present.
- * @throws Where the tracks would pass `maxValues`.
  */
 export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
   const { input, joints, frames, step, point, axes, findings }: IReadBvhRowsProps =
@@ -63,15 +64,20 @@ export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
   const turn: Record<IBvhChannel["axis"], (
     angle: number,
   ) => IAutoMovieQuaternion> = {
-    x: Quaternion.prepareAxisAngle(axes[0]),
-    y: Quaternion.prepareAxisAngle(axes[1]),
-    z: Quaternion.prepareAxisAngle(axes[2]),
+    x: AutoMovieGeometryQuaternion.prepareAxisAngle(axes[0]),
+    y: AutoMovieGeometryQuaternion.prepareAxisAngle(axes[1]),
+    z: AutoMovieGeometryQuaternion.prepareAxisAngle(axes[2]),
   };
   const times: number[] = [];
   let sheared: boolean = false;
   /** Adds the row at hand to every track. */
   function add(): void {
     const time: number = times.length * step;
+    if (time === Infinity)
+      throw new ImportFault(
+        "Frame Time",
+        `${step} seconds for row ${times.length} exceed any clock.`,
+      );
     const points: (IAutoMovieVector3 | null)[] = [];
     let column: number = 0;
     // An overflowing position throws, so all of them come before the first value.
@@ -96,7 +102,7 @@ export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
         if (channel.kind === "scale") factors[channel.axis] = value;
         else if (channel.kind === "rotation") {
           const spin: IAutoMovieQuaternion = turn[channel.axis](value % 360);
-          turned = turned === null ? spin : Quaternion.multiply(turned, spin);
+          turned = turned === null ? spin : AutoMovieGeometryQuaternion.multiply(turned, spin);
         }
       }
       if (translation !== null) {
@@ -127,7 +133,10 @@ export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
     (): void => {
       while (frames === null ? !input.done() : times.length < frames) {
         if ((times.length + 1) * perRow > props.maxValues)
-          throw new Error("BVH tracks exceed maxValues.");
+          throw new ImportFault(
+            "MOTION",
+            `BVH tracks exceed maxValues (${props.maxValues}).`,
+          );
         for (let column: number = 0; column < row.length; ++column)
           row[column] = input.number();
         add();

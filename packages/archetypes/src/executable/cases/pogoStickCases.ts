@@ -1,4 +1,4 @@
-import { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/AutoMovieArchetypePogoStick";
+import { AutoMovieArchetypePogoStick } from "../../templates/sport/equipment/AutoMovieArchetypePogoStick";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -9,7 +9,7 @@ const REFERENCE = AutoMovieArchetypePogoStick.REFERENCE;
 const pogoStick = (
   changes: Partial<Record<AutoMovieArchetypePogoStick.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypePogoStick.create({
+  AutoMovieArchetypePogoStick.part({
     ...REFERENCE,
     ...changes,
   });

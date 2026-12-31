@@ -1,12 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -41,9 +44,22 @@ describe("Prop acts under a manner", (): void => {
       },
       holds: (played, who) => {
         const open: number = checkVaried.secondOf(played, who, "open");
+        const id = checkVaried.actOf(who);
+        assertActJoins(played, who, ["middle"], [id + "/open", id + "/end"]);
+        const path = id + "/way/holds/way/holds";
+        const grip = played.motion.relations.findIndex(({ statement }) => statement.path.join("/") === path);
+        assert.ok(grip >= 0, path);
+        const { interval, a, b } = played.motion.relations[grip]!;
+        assert.equal(interval.start, 0);
+        assert.equal(interval.end, open);
+        assert.ok(a.type === "fixed" && b.type === "fixed");
+        assert.equal(played.motion.bodies[a.body]?.id, "shelf-" + who);
+        assert.equal(played.motion.bodies[b.body]?.id, who);
+        assert.ok(played.reader.read({ second: open, side: "left" }).relations.includes(grip));
+        assert.ok(!played.reader.read({ second: open, side: "right" }).relations.includes(grip));
         const { y } = played.frame(who, "middle", open).position;
         for (const time of [0.1, 0.2]) {
-          assertNear(played.frame(who, "middle", open + time).position.y, y - (9.81 * time ** 2) / 2, `${who} height ${time} s after release`, 0.004);
+          assertNear(played.frame(who, "middle", open + time).position.y, y - (9.81 * (time * time)) / 2, `${who} height ${time} s after release`, 0.004);
         }
       },
     });
@@ -55,10 +71,11 @@ describe("Prop acts under a manner", (): void => {
       seconds: 2.6,
       props: PAIR.map((who) => placeBox({ id: `table-${who}`, half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: checkVaried.placed(who, { x: 0, y: 0.3, z: 0.65 }) })),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { arrives, lasts, recovers }) => [AutoMovieMotionPropActs.pushPull({
-        id: checkVaried.actOf(who), from: STAGE_START, arrives, work: { type: "presses", lasts }, stance: UNSTATED, recovers,
+      cut: ["begin", "contact", "tip"],
+      act: (who, { arrives, lasts, recovers }, stop) => [AutoMovieMotionPropActs.pushPull({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START, arrives, work: { type: "presses", lasts }, stance: UNSTATED, recovers,
         handles: [{ a: onPart(`table-${who}`, "top"), b: onPart(who, "tip"), hold: OPEN, load: { type: "force", normal: 40 } }],
-        returns: [{ end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, back)), arrives: recovers, stance: UNSTATED }],
+        returns: [{ end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, back)), arrives: at(checkVaried.actOf(who) + "/end"), stance: UNSTATED }],
       })],
       numbers: {
         arrives: checkVaried.span(0.7, "begin", "contact"),
@@ -69,6 +86,10 @@ describe("Prop acts under a manner", (): void => {
         const contact: number = checkVaried.secondOf(played, who, "contact");
         const release: number = checkVaried.secondOf(played, who, "release");
         const end: number = checkVaried.secondOf(played, who, "end");
+        const id = checkVaried.actOf(who);
+        assertActJoins(played, who, ["tip"], [id + "/contact", id + "/release", id + "/end"]);
+        assert.equal(played.second(id + "/way/returns0/begin"), release);
+        assert.equal(played.second(id + "/way/returns0/arrival"), end);
         for (const second of [contact, (contact + release) / 2, release]) {
           assertNear(distanceOf(played.frame(who, "tip", second, "left").position, checkVaried.placed(who, { x: 0, y: 0.6, z: 0.65 })), 0, `${who} presses at ${second}`);
         }

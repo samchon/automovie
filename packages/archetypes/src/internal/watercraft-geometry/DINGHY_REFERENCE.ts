@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import type { AutoMovieArchetypeDinghy } from "../models/vehicles/water/AutoMovieArchetypeDinghy";
 
 /**
  * A two-person training dinghy's sizes that its maker does not publish, metres

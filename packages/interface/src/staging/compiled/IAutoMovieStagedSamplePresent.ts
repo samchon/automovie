@@ -1,3 +1,4 @@
+import type { IAutoMovieStagedBody } from "./IAutoMovieStagedBody";
 import type { IAutoMovieStagedLooseMemory } from "./IAutoMovieStagedLooseMemory";
 
 /** The state of a body that exists. */
@@ -66,4 +67,7 @@ export interface IAutoMovieStagedSamplePresent {
    * Absent, none has.
    */
   readonly opened?: readonly number[];
+
+  /** Last tie states in coupling order, to be advanced with `values`. Absent, no memory was kept. */
+  readonly ties?: readonly IAutoMovieStagedBody.ITieState[];
 }

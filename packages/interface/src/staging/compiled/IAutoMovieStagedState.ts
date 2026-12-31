@@ -16,10 +16,19 @@ export interface IAutoMovieStagedState {
 
   /** The relations that hold, in the order of the motion. */
   readonly relations: readonly IAutoMovieStagedState.IRelation[];
+
+  /**
+   * Active discrete environment axis states at this handoff moment, keyed by
+   * `JSON.stringify(occurrence)` to `{ [axis]: state }`. Absent when none were set.
+   */
+  readonly environmentStates?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 export namespace IAutoMovieStagedState {
   /** One body. */
   export interface IBody {
+    /** Some of this pose was outside the motion demand. It cannot supply a start. */
+    readonly partial?: true;
+
     /** Id in the staging. */
     readonly id: string;
 

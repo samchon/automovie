@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { powerOfTwo } from "../../binary64/binary64Operations/powerOfTwo";
 import { angleBetween } from "./angleBetween";
 import { dot } from "./dot";
 
@@ -38,6 +39,16 @@ describe("angleBetween", () => {
     const zero: IAutoMovieVector3 = vector(0, 0, 0);
     assert.equal(angleBetween(zero, vector(1, 2, 3)), 0);
     assert.equal(angleBetween(vector(1, 2, 3), zero), 0);
+    assert.equal(angleBetween(zero, vector(-1, -1, -1)), 0);
+    assert.equal(angleBetween(vector(-1, -1, -1), zero), 0);
     assert.equal(angleBetween(zero, zero), 0);
+  });
+
+  test("preserves right angle across extreme binary64 scales", () => {
+    const tiny: number = powerOfTwo(-600);
+    const huge: number = powerOfTwo(600);
+    assert.equal(angleBetween(vector(tiny, 0, 0), vector(0, tiny, 0)), Math.PI / 2);
+    assert.equal(angleBetween(vector(huge, 0, 0), vector(0, huge, 0)), Math.PI / 2);
+    assert.equal(angleBetween(vector(tiny, 0, 0), vector(-tiny, 0, 0)), Math.PI);
   });
 });

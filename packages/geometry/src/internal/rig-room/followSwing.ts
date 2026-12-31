@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IRigFollow } from "./IRigFollow";
 import type { IRigRow } from "./IRigRow";
@@ -37,27 +37,27 @@ export function followSwing(
   const { angle, sine } = swungAngle(from, direction);
   const { value, falling, growing }: IRigRow = readRigRow(rows, 2, angle, 1);
   if (sine < ROUNDING) {
-    const way: IAutoMovieVector3 = V.addScaled(
-      V.scale(byX, step[0]),
+    const way: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+      AutoMovieGeometryVector3.scale(byX, step[0]),
       byY,
       step[1],
     );
     const length: number = hypotBinary64(way.x, way.y, way.z);
-    const slope: number = V.dot(from, direction) > 0 ? growing : -falling;
+    const slope: number = AutoMovieGeometryVector3.dot(from, direction) > 0 ? growing : -falling;
     const along = (
       leader: number,
       by: IAutoMovieVector3,
     ): IRigFollow.ISlope => {
       const change: number = length === 0
         ? 0
-        : (slope * V.dot(by, way)) / length;
+        : (slope * AutoMovieGeometryVector3.dot(by, way)) / length;
       return { leader, falling: change, growing: change };
     };
     return { value, slopes: [along(ball, byX), along(ball + 1, byY)] };
   }
   const by = (leader: number, change: IAutoMovieVector3): IRigFollow.ISlope => {
     /** Degrees of the angle for one degree of the leader. */
-    const opens: number = -V.dot(from, change) / sine;
+    const opens: number = -AutoMovieGeometryVector3.dot(from, change) / sine;
     return {
       leader,
       falling: opens * (opens > 0 ? falling : growing),

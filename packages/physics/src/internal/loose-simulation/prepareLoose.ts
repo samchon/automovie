@@ -1,11 +1,11 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { prepareClearanceReader } from "../clearance/prepareClearanceReader";
 import type { IFindingReport } from "../findings/IFindingReport";
+import { createWaveFrameCache } from "../influence/createWaveFrameCache";
 import { prepareStream } from "../influence/prepareStream";
-import { prepareWaveFrame } from "../influence/prepareWaveFrame";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCord } from "./ILooseCord";
@@ -17,7 +17,9 @@ import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILoosePush } from "./ILoosePush";
 import type { IPartMesh } from "./IPartMesh";
+import { SAME } from "./SAME";
 import { bendCords } from "./bendCords";
+import { createLooseTrees } from "./createLooseTrees";
 import { crossJoints } from "./crossJoints";
 import { findLooseMover } from "./findLooseMover";
 import { isLooseSheet } from "./isLooseSheet";
@@ -29,15 +31,18 @@ import { listMatters } from "./listMatters";
 import { loadPoints } from "./loadPoints";
 import { measurePair } from "./measurePair";
 import { namesPart } from "./namesPart";
+import { prepareFacetQueries } from "./prepareFacetQueries";
+import { prepareGuides } from "./prepareGuides";
+import { weighMatter } from "./weighMatter";
 import { prepareHolds } from "./prepareHolds";
 import { prepareLoops } from "./prepareLoops";
 import { prepareMeshes } from "./prepareMeshes";
 import { preparePoses } from "./preparePoses";
 import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
+import { readStartStates } from "./readStartStates";
 import { tellTwists } from "./tellTwists";
 import { tieMatters } from "./tieMatters";
-import { weighMatter } from "./weighMatter";
 
 /** Seconds that are computed for a request without a length, one picture of a screen that shows 60 of them. The finding names it. */
 const FRAME_LENGTH: number = 1 / 60;
@@ -57,11 +62,14 @@ const [NEAR, CLOSE]: readonly [number, number] = [0.001, 0.1];
  * What cannot be read is left out, and what nobody stated is assumed. Both are told.
  *
  * @param meshes Points and cells of the parts that were cut before. All others are as their rigs declare them.
+ * @param tieLength Contact ties keep the two local radii between centres, including any clearance in the sheet.
  */
 export function prepareLoose(
   report: IFindingReport,
   given: AutoMoviePhysicsLooseSimulation.IProps,
   meshes: readonly IPartMesh[] = [],
+  tieLength: "rest" | "contact" = "rest",
+  storage?: ILooseCase["storage"],
 ): ILooseCase {
   // A tie that pulls points is met with them, since a light point would swing against its force.
   const stretched: readonly AutoMoviePhysicsInfluencePreparing.ILaw.ITie[] = given.laws.flatMap(
@@ -80,53 +88,91 @@ export function prepareLoose(
   const movers: ILooseMover[] = [];
   const listed = listMatters(report, read, meshes);
   const { matters } = listed;
+  const pointCount: number = matters.reduce((sum, matter) => sum + matter.count, 0);
+  storage?.doubles(5 * pointCount);
+  const masses = new Float64Array(pointCount);
+  const rest = new Float64Array(3 * masses.length);
+  for (const matter of matters) rest.set(matter.rest, 3 * matter.first);
+  const waveCache = createWaveFrameCache();
   const { rigids: loosened, shifts, joints, coordinates, groups, seatOf, readEnd, solids: carried } = prepareRigids(
     report,
     read,
     listed,
     movers,
+    rest,
+    waveCache,
   );
+  const supports: AutoMoviePhysicsLooseSimulation.ISupport[] = [];
+  for (const support of read.supports ?? []) {
+    const { statement, body, part, during, closes = 0 } = support;
+    if (during.end <= read.interval.start || during.start >= read.interval.end) continue;
+    if (during.end <= during.start || closes < 0 || during.start + closes > during.end ||
+      !matters.some((matter) => matter.part.body === body && matter.part.loose === part && isLooseSheet(matter))) {
+      report.tell("missing", [statement, body, part], "a sheet and time to reach its fit",
+        `The support of part ${part} on body ${body} has no sheet or no time to close. It is left out.`,
+        "Name a simulated sheet and let its support close within the interval.", statement < 0 ? [] : [statement], "error");
+      continue;
+    }
+    if (supports.some((other) => other.body === body && other.part === part &&
+      other.during.start < during.end && other.during.end > during.start)) {
+      report.tell("conflict", [statement, body, part], "one fit at a time",
+        `Sheet ${part} on body ${body} already has a support during statement ${statement}. The first is kept.`,
+        "End the earlier support before another begins.", statement < 0 ? [] : [statement]);
+      continue;
+    }
+    supports.push(support);
+  }
   const props: AutoMoviePhysicsLooseSimulation.IProps = {
     ...read,
+    supports: supports.length ? supports : undefined,
     changes: keepChanges(report, read, matters, listed.carried, groups),
   };
-  const masses: Float64Array = new Float64Array(
-    matters.reduce((sum, { count }) => sum + count, 0),
-  );
-  const rest: Float64Array = new Float64Array(3 * masses.length);
   const cords: ILooseCord[] = [];
   const pieces: number[] = [];
   const radii: Float64Array = new Float64Array(masses.length);
-  const loads: Float64Array = new Float64Array(masses.length);
-  for (const matter of matters) {
+  let loads: Float64Array | undefined;
+  for (const [number, matter] of matters.entries()) {
     const { declared, first, count, radius, mesh: { cells, parents } } = matter;
-    rest.set(matter.rest, 3 * first);
     const width: number = cells.length / parents.length;
-    const weights: Float64Array = weighMatter(matter);
-    const fabrics = isLooseSheet(matter) ? matter.fabrics : null;
-    for (let cell: number = 0; cell < parents.length; ++cell) {
-      const share: number = weights[cell] / width;
-      const reach: number = fabrics ? fabrics[cell]!.thickness / 2 : radius;
-      for (let corner: number = 0; corner < width; ++corner) {
-        const point: number = first + cells[width * cell + corner];
-        masses[point] += share;
-        // Where plies meet, the thickest one keeps things apart.
-        if (fabrics) radii[point] = Math.max(radii[point], reach);
+    const weights = listed.masses[number]!;
+    if (weights instanceof Float64Array) {
+      storage?.work.debit("operations", parents.length);
+      const fabrics = isLooseSheet(matter) ? matter.fabrics : null;
+      for (let cell: number = 0; cell < parents.length; ++cell) {
+        const share: number = weights[cell] / width;
+        const reach: number = fabrics ? fabrics[cell]!.thickness / 2 : radius;
+        for (let corner: number = 0; corner < width; ++corner) {
+          const point: number = first + cells[width * cell + corner];
+          masses[point] += share;
+          // Where plies meet, the thickest one keeps things apart.
+          if (fabrics) radii[point] = Math.max(radii[point], reach);
+        }
       }
-    }
-    if (!fabrics) radii.fill(radius, first, first + count);
-    const load = loadPoints(matter);
-    for (let point: number = 0; point < count; ++point) {
-      loads[first + point] = load.masses[point];
-      masses[first + point] += load.masses[point];
-      radii[first +
-        point] =
-        Math.max(radii[first + point], load.reaches[point]);
+      if (!fabrics) radii.fill(radius, first, first + count);
+      if (declared.carries?.length) {
+        if (!loads) storage?.doubles(masses.length);
+        loads ??= new Float64Array(masses.length);
+        loadPoints(matter, loads, masses, radii);
+      }
+    } else {
+      // Offsets can move when another part gains points. These entries
+      // already include all attached loads in the original cell order.
+      masses.set(weights.masses, first);
+      radii.set(weights.radii, first);
+      if (declared.carries?.length) {
+        if (!loads) storage?.doubles(masses.length);
+        loads ??= new Float64Array(masses.length);
+        loads.set(weights.loads, first);
+      }
+      storage?.work.debit("traversed", 2 * count * (declared.carries?.length ? 3 : 2) * Float64Array.BYTES_PER_ELEMENT);
     }
     if (declared.type !== "cord") continue;
     const strands: Map<number, number[]> = new Map();
-    for (const [point, label] of labelPieces(cells, 2, matter.count).entries())
-      strands.set(label, [...(strands.get(label) ?? []), first + point]);
+    for (const [point, label] of labelPieces(cells, 2, matter.count).entries()) {
+      const strand = strands.get(label);
+      if (strand) strand.push(first + point);
+      else strands.set(label, [first + point]);
+    }
     cords.push({
       ...matter,
       cord: declared,
@@ -136,18 +182,22 @@ export function prepareLoose(
     });
     for (const point of cells) pieces.push(first + point);
   }
+  // Two indices, one rest length and one compliance per cord segment.
+  storage?.doubles(3 * (pieces.length / 2));
   const lengths: Float64Array = Float64Array.from(
     { length: pieces.length / 2 },
     (_, piece) => measurePair(rest, pieces[2 * piece + 1], pieces[2 * piece]),
   );
 
-  const tied = tieMatters(report, props, matters, movers, seatOf);
+  const tied = tieMatters(report, props, matters, movers, seatOf, tieLength === "contact" ? radii : undefined);
+  const guides = prepareGuides(report, props, cords, movers, seatOf);
   const holds: readonly ILooseHold[] = [
     ...prepareHolds(report, props, stretched, readEnd, seatOf),
     ...tied.holds,
     ...prepareLoops(props, movers, seatOf),
   ];
 
+  const displaced: Float64Array[] = [];
   const laws: ILooseLaw[] = [];
   const pushes: ILoosePush[] = [];
   function lack(statement: number): void {
@@ -193,11 +243,54 @@ export function prepareLoose(
       lack(law.statement);
       continue;
     }
+    if (law.type === "fluid")
+      for (const number of reached)
+        if (matters[number].declared.type !== "cord") {
+          const weights = listed.masses[number]!;
+          displaced[number] = weights instanceof Float64Array
+            ? weights : weights.displaced ?? weighMatter(matters[number]!);
+        }
     const wave = law.type === "fluid" && law.waves
-      ? prepareWaveFrame(law.waves, props.gravity)
+      ? waveCache.read(law.statement, law.waves, props.gravity, (warnings) => {
+          for (const warning of warnings) {
+            const reason: string = `Statement ${law.statement}: ${warning.reason}`;
+            if (
+              report.findings.some(
+                (f) => f.severity === "warning" && f.kind === "range" && f.reason === reason,
+              )
+            )
+              continue;
+            report.tell(
+              "range",
+              [law.statement, warning.value],
+              "a choppiness whose waves do not fold over",
+              reason,
+              warning.fix,
+              undefined,
+              "warning",
+            );
+          }
+        })
       : null;
-    if (wave && typeof wave !== "function")
-      report.tell("range", [law.statement, wave.value], "waves that a surface can have", `The waves of statement ${law.statement} cannot be read: ${wave.axis} is ${wave.value}. Its surface stays plain.`, wave.fix, [law.statement]);
+    if (wave && typeof wave !== "function") {
+      const reason: string = `The waves of statement ${law.statement} cannot be read: ${wave.axis} is ${wave.value}. Its surface stays plain.`;
+      if (
+        report.findings.some(
+          (f) => f.severity === "error" && f.kind === "range" && f.reason === reason,
+        )
+      ) {
+        report.leave(law.statement);
+      } else {
+        report.tell(
+          "range",
+          [law.statement, wave.value],
+          "waves that a surface can have",
+          reason,
+          wave.fix,
+          [law.statement],
+        );
+      }
+    }
     laws.push({
       law,
       frame: seat,
@@ -225,11 +318,38 @@ export function prepareLoose(
       length,
     ]),
   );
-  const { start } = props;
-  const shaped: readonly boolean[] = cords.map(({ part }) => props.changes.some((
-    change,
-  ) => change.type === "shape" && namesPart([change.part], part))
-    || (start !== "settled" && start.some((state) => state.rest !== null && state.part.body === part.body && state.part.loose === part.loose)));
+  const startStates = readStartStates(props.start);
+  const shapedStarts: Set<string> | null =
+    startStates !== null && startStates.length > 0 ? new Set<string>() : null;
+  if (shapedStarts !== null && startStates !== null) {
+    for (let i: number = 0; i < startStates.length; ++i) {
+      const state = startStates[i]!;
+      if (state.rest !== null)
+        shapedStarts.add(
+          `${state.part.body}/${state.part.loose ?? ""}/${state.part.link ?? ""}`,
+        );
+    }
+  }
+  const shapedChanges: Set<string> | null =
+    props.changes.length > 0 ? new Set<string>() : null;
+  if (shapedChanges !== null) {
+    for (let i: number = 0; i < props.changes.length; ++i) {
+      const change = props.changes[i]!;
+      if (change.type === "shape")
+        shapedChanges.add(
+          `${change.part.body}/${change.part.loose ?? ""}/${change.part.link ?? ""}`,
+        );
+    }
+  }
+  const shaped: readonly boolean[] = cords.map(({ part }) => {
+    const key: string = `${part.body}/${part.loose ?? ""}/${part.link ?? ""}`;
+    if (shapedStarts !== null && shapedStarts.has(key)) return true;
+    if (shapedChanges === null) return false;
+    return (
+      shapedChanges.has(key) ||
+      shapedChanges.has(`${part.body}//`)
+    );
+  });
   const { bends, curls } = bendCords(cords, pieces, rest, shaped);
   const clamps: readonly ILooseClamp[] = listClamps(
     curls,
@@ -243,20 +363,26 @@ export function prepareLoose(
     pieces: Uint32Array.from(pieces),
   };
   tellTwists(report, twisted);
+  const clearance = measured.links ? prepareClearanceReader(measured.links) : null;
+  let facets: ReturnType<typeof prepareFacetQueries> | undefined;
+  const meshed: ILooseCase["meshes"] = prepareMeshes(
+    report,
+    matters,
+    rest,
+    pieces,
+    holds.filter((hold) => joinsPoints(hold, props.interval)).map(
+      ({ a, b }) => [a.points[0]!, b.points[0]!],
+    ),
+  );
   return {
     report,
     props,
+    ...(stretched.length && { sourceLaws: given.laws }),
     matters,
     cords,
-    meshes: prepareMeshes(
-      report,
-      matters,
-      rest,
-      pieces,
-      holds.filter((hold) => joinsPoints(hold, props.interval)).map(
-        ({ a, b }) => [a.points[0]!, b.points[0]!],
-      ),
-    ),
+    guides,
+    meshes: meshed,
+    trees: createLooseTrees({ meshes: meshed, masses, pieces: twisted.pieces, lengths }),
     strung: cords.reduce((sum, { count }) => sum + count, 0),
     radii,
     carried: listed.carried,
@@ -271,11 +397,16 @@ export function prepareLoose(
     coordinates,
     groups,
     masses,
-    loads,
+    loads: loads ?? new Float64Array(0),
+    displaced,
     rest,
     lengths,
     ...measured,
-    clearance: measured.links ? prepareClearanceReader(measured.links) : null,
+    clearance,
+    facets: () => {
+      facets ??= prepareFacetQueries(measured, clearance);
+      return facets;
+    },
     ...preparePoses(report, props, { rigids: loosened, joints }),
     bounds: true,
     bends,
@@ -287,7 +418,7 @@ export function prepareLoose(
       ),
     ),
     distance: props.tolerance.distance,
-    angle: Math3.radians(props.tolerance.angle),
+    angle: AutoMovieGeometryMath.radians(props.tolerance.angle),
     time: props.tolerance.time,
   };
 }
@@ -359,7 +490,24 @@ function keepChanges(
   carried: readonly ILooseMatter[],
   groups: readonly ILooseGroup[],
 ): readonly AutoMoviePhysicsLooseSimulation.IChange[] {
-  return changes.flatMap((
+  /** The new rest shapes of each part that are kept so far. */
+  const shaping: Map<AutoMoviePhysicsLooseSimulation.IPart, AutoMoviePhysicsLooseSimulation.IShaped[]> = new Map();
+  /** Two rest shapes cannot be reached by one part over one time. The one that is stated first is. */
+  function alone(change: AutoMoviePhysicsLooseSimulation.IChange): boolean {
+    if (change.type !== "shape") return true;
+    const { during: { start, end }, part, statement } = change;
+    const own = shaping.get(part);
+    const first = own?.find(({ during }) =>
+      Math.abs(during.end - end) <= SAME || (start < during.end && during.start < end));
+    if (first === undefined) {
+      if (own) own.push(change);
+      else shaping.set(part, [change]);
+      return true;
+    }
+    report.tell("range", [statement, first.statement], "one new rest shape of a part at a time", `Changes ${first.statement} and ${statement} give one loose part of body ${part.body} two rest shapes at the same time. Change ${statement} is left out.`, "State the second shape after the first one is reached.", [statement]);
+    return false;
+  }
+  const made = changes.flatMap((
     change,
   ): readonly AutoMoviePhysicsLooseSimulation.IChange[] => {
     const { statement, part } = change;
@@ -404,4 +552,5 @@ function keepChanges(
       matter,
     ) => ({ ...change, part: matter.part }));
   });
+  return made.filter(alone);
 }

@@ -37,19 +37,33 @@ export function locateReport(
       fix: "Give the report of this staging, or the staging of this report.",
     }));
 
-  const statements: IAutoMovieStagingReportStatement[] = [];
+  let statements: IAutoMovieStagingReportStatement[] | undefined;
   const declaredAt = findDeclared(staging.statements, generates);
   let counts: Map<IAutoMovieStagingIntervalTracks, number> | undefined;
-  for (const [index, entry] of report.statements.entries()) {
+  const locations = props.locationOf ? new Map<IAutoMovieStagingStatement, IAutoMovieStagingStatement["location"]>() : null;
+  let destinations: Map<IAutoMovieStagingStatement, boolean> | undefined;
+  for (let index: number = 0; index < report.statements.length; ++index) {
+    const entry: IAutoMovieStagingReportStatement = report.statements[index]!;
     const declared: IAutoMovieStagingStatement | null = declaredAt(entry.statement);
     if (declared !== null) {
-      const { location: _former, ...told } = entry;
-      const location: IAutoMovieStagingStatement["location"] = props.locationOf === undefined
-        ? declared.location
-        : props.locationOf(declared);
-      statements.push(location === undefined ? told : { ...told, location });
+      let location = declared.location;
+      if (locations && props.locationOf) {
+        if (!locations.has(declared)) locations.set(declared, props.locationOf(declared));
+        location = locations.get(declared);
+      }
+      let next: IAutoMovieStagingReportStatement;
+      if (location === entry.location) {
+        next = entry;
+      } else if (location === undefined) {
+        const { location: _former, ...told } = entry;
+        next = told;
+      } else {
+        next = { ...entry, location };
+      }
+      if (next !== entry) statements ??= report.statements.slice(0, index);
+      if (statements) statements.push(next);
     } else {
-      statements.push(entry);
+      if (statements) statements.push(entry);
       const name: string = entry.statement.path.join("/");
       errors.push(stagedFinding(PRODUCER, {
         kind: "reference",
@@ -61,7 +75,7 @@ export function locateReport(
       }));
     }
   }
-  return answerWith({ ...report, statements }, errors);
+  return answerWith(statements ? { ...report, statements } : report, errors);
 
   function generates(
     statement: IAutoMovieStagingStatement,
@@ -69,8 +83,11 @@ export function locateReport(
   ): boolean {
     const id: string = rest.at(-1)!;
     // The part of a relation behind an exclusion has the number of that exclusion, from 1.
+    // The declaration does not tell how many passes an exclusion that comes in every one has.
     if (statement.type === "relation" && rest.length === 1)
-      return /^[1-9][0-9]*$/u.test(id) && Number(id) <= (statement.except?.length ?? 0);
+      return /^[1-9][0-9]*$/u.test(id) && (
+        statement.except?.some(({ every }): boolean => every !== undefined) === true ||
+        Number(id) <= (statement.except?.length ?? 0));
     if (
       statement.type === "meeting" &&
       (statement.law.type === "stick" ||
@@ -93,16 +110,17 @@ export function locateReport(
     }
     if (statement.tracks === undefined) return false;
     const { end, into, prefix, source }: IAutoMovieStagingTracks = statement.tracks;
-    if (rest.length === 1)
-      return id === end &&
-        statement.statements.some((
-        one: IAutoMovieStagingStatement,
-      ): boolean => one.type === "group" && one.id === into);
+    let exists = destinations?.get(statement);
+    if (exists === undefined) {
+      exists = statement.statements.some((one) => one.type === "group" && one.id === into);
+      (destinations ??= new Map()).set(statement, exists);
+    }
+    if (!exists) return false;
+    if (rest.length === 1) return id === end;
     if (rest.length !== 2 || rest[0] !== into || !id.startsWith(prefix))
       return false;
     const ordinal: number = Number(id.slice(prefix.length));
     return Number.isSafeInteger(ordinal) && ordinal >= 0 && prefix + ordinal === id &&
-      statement.statements.some((one: IAutoMovieStagingStatement): boolean => one.type === "group" && one.id === into) &&
       ordinal < (source.type === "samples" ? source.reads.length : count(source));
   }
 

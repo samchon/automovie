@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -81,7 +84,7 @@ test("a turning that swings is read once at each second, and its rate shifts no 
     [0, 1],
     (time) => {
       seconds.push(time);
-      return { success: true, value: { mass: 10, centre: { x, y, z }, velocity: { x, y, z }, turning: { x: swing * Math.sin(turns * time), y, z } } };
+      return { success: true, value: { mass: 10, centre: { x, y, z }, velocity: { x, y, z }, turning: { x: swing * AutoMovieGeometryMath.sin(turns * time), y, z } } };
     },
     9.81, 0.001, ({ reason }) => assert.fail(reason),
   );
@@ -91,7 +94,7 @@ test("a turning that swings is read once at each second, and its rate shifts no 
   assert.equal(seconds.length, 6 * pieces + 1);
   assert.equal(new Set(seconds.map((second) => second.toFixed(12))).size, seconds.length);
   for (let step: number = 1; step < 400; ++step) {
-    const missed: number = readX(fitted.value, step / 400, "right").rate - swing * turns * Math.cos(turns * step / 400);
+    const missed: number = readX(fitted.value, step / 400, "right").rate - swing * turns * AutoMovieGeometryMath.cos(turns * step / 400);
     assert.ok(Math.abs(missed) <= load, `${missed} N m at ${step / 400} s`);
   }
 });
@@ -156,6 +159,62 @@ test("translation leaves the torque about the centre unchanged under gravity", (
   }
 });
 
+test.each([-1, 1])("a constant torque of sign %i survives rounded thirds far from the clock origin", (sign) => {
+  const start = 1048576;
+  const end = start + 1 / 1024;
+  const zero = { x: 0, y: 0, z: 0 };
+  const torque = sign * 16384;
+  const fitted = fitTurning([start, end], (second) => ({
+    success: true,
+    value: {
+      mass: 1, centre: zero, velocity: zero,
+      turning: { x: 8 + torque * (second - start), y: 17, z: 0 },
+    },
+  }), 9.81, 1e-5, ({ reason }) => assert.fail(reason), 0.001);
+  assert.ok(fitted.success);
+  assert.deepEqual(Array.from(fitted.value.times), [start, end]);
+  for (const t of [end, start, (start + end) / 2])
+    assert.equal(readX(fitted.value, t, t === end ? "left" : "right").rate, torque);
+});
+
+test("a smooth short turn refines until its torque fits even below the clock tolerance", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const start = 0.859;
+  const length = 1 / 1024;
+  const fitted = fitTurning([start, start + length], (second) => {
+    const u = (second - start) / length;
+    return {
+      success: true,
+      value: {
+        mass: 1, centre: zero, velocity: zero,
+        turning: { x: 0.3 * u * u * u * u, y: 3.1, z: 0 },
+      },
+    };
+  }, 9.81, 0.001, ({ reason }) => assert.fail(reason), 0.001);
+  assert.ok(fitted.success);
+  const values = new Float64Array(3);
+  const rates = new Float64Array(3);
+  for (let i = 0; i <= 256; ++i) {
+    const u = i / 256;
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      fitted.value, start + u * length, i === 256 ? "left" : "right", values, rates,
+    );
+    assert.ok(Math.abs(rates[0]! - 1.2 * u * u * u / length) <= 9.81 * 0.001);
+    assert.equal(rates[1], 0);
+  }
+});
+
+test("an unresolved angular momentum jump on a short span still reports its time", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const findings: string[] = [];
+  const result = fitTurning([0, 0.0008], (second) => ({
+    success: true,
+    value: { mass: 1, centre: zero, velocity: zero, turning: { ...zero, x: second < 0.0004 ? 0 : 1 } },
+  }), 9.81, 0.001, ({ kind }) => { findings.push(kind); }, 0.001);
+  assert.ok(result.success);
+  assert.deepEqual(findings, ["undecided"]);
+});
+
 test("six turns between bends exert the same torque as the subdivided motion", (): void => {
   for (const count of [1, 7, 13]) {
     const zero = { x: 0, y: 0, z: 0 };
@@ -166,7 +225,7 @@ test("six turns between bends exert the same torque as the subdivided motion", (
         success: true,
         value: {
           mass: 10, centre: zero, velocity: zero,
-          turning: { x: 0.2 * Math.cos(omega * second), y: 0.2 * Math.sin(omega * second), z: 1 },
+          turning: { x: 0.2 * AutoMovieGeometryMath.cos(omega * second), y: 0.2 * AutoMovieGeometryMath.sin(omega * second), z: 1 },
         },
       }),
       9.81, 0.001, ({ reason }) => assert.fail(reason),
@@ -177,9 +236,9 @@ test("six turns between bends exert the same torque as the subdivided motion", (
     for (let i = 0; i <= 400; ++i) {
       const second = i / 400;
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve.value, second, i === 400 ? "left" : "right", value, rate);
-      assert.ok(Math.hypot(
-        rate[0]! + 0.2 * omega * Math.sin(omega * second),
-        rate[1]! - 0.2 * omega * Math.cos(omega * second),
+      assert.ok(AutoMovieGeometryMath.hypot(
+        rate[0]! + 0.2 * omega * AutoMovieGeometryMath.sin(omega * second),
+        rate[1]! - 0.2 * omega * AutoMovieGeometryMath.cos(omega * second),
         rate[2]!,
       ) <= 10 * 9.81 * 0.001);
     }

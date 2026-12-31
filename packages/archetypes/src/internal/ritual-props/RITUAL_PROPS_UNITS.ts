@@ -1,11 +1,12 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import type { AutoMovieArchetypeRitualProps } from "../models/props/household/AutoMovieArchetypeRitualProps";
 
 /** Units of the ritual-prop measurements. */
 export const RITUAL_PROPS_UNITS: Readonly<
   Record<AutoMovieArchetypeRitualProps.Dimension, AutoMovieModelUnit>
 > = {
+  tassels: "",
   diameter: "m",
   faceDiameter: "m",
   seatSide: "m",

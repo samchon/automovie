@@ -5,7 +5,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
+import type { AutoMovieArchetypeVolleyballNet } from "../models/sport/court/AutoMovieArchetypeVolleyballNet";
+import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
@@ -42,15 +43,15 @@ export function declareVolleyballNet(
   // The posts stand the drawn offset outside the side lines.
   const stand = (toward: number) => ({
     operator: "+",
-    left: toward * side,
+    left: scaled<AutoMovieArchetypeVolleyballNet.Dimension>(toward, side),
     right: { operator: "*", left: { dimension: "offset" }, right: toward },
   } as const);
   const foot = ({ operator: "-", left: height, right: board } as const);
-  const hem = ({ operator: "+", left: height, right: -band } as const);
+  const hem = ({ operator: "-", left: height, right: band } as const);
   const end = (toward: number) => ({
     operator: "*",
     left: width,
-    right: toward * 0.5,
+    right: { operator: "*" as const, left: toward, right: 0.5 },
   } as const);
   const sides = [
     {
@@ -81,7 +82,7 @@ export function declareVolleyballNet(
           color: colors.post,
           shape: {
             type: "strut",
-            radius: params.postDiameter / 2,
+            radius: scaled<AutoMovieArchetypeVolleyballNet.Dimension>(0.5, params.postDiameter),
             from: { part: null, offset: { x } },
             to: { part: null, offset: { x, y: post } },
           },
@@ -126,7 +127,7 @@ export function declareVolleyballNet(
         id: "net-band",
         color: colors.band,
         density: params.netDensity,
-        shape: { type: "box", width, height: band, depth: params.meshDepth + 2 * twine },
+        shape: { type: "box", width, height: band, depth: sum<AutoMovieArchetypeVolleyballNet.Dimension>(params.meshDepth, scaled(2, twine)) },
       },
       ...sides.map(
         (
@@ -191,7 +192,7 @@ export function declareVolleyballNet(
               { x: end(-1), y: height, z: 0 },
               { x: end(1), y: height, z: 0 },
               { x: 0, y: 0, z: 1 },
-              2 * band,
+              scaled<AutoMovieArchetypeVolleyballNet.Dimension>(2, band),
             ),
             ...([["hemFootLeft", 1], ["hemFootRight", -1]] as const).map((
               [id, toward],

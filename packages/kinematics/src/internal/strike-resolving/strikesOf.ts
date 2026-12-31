@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieMotionInterval,
@@ -14,11 +14,14 @@ import type { ITouch } from "../contact-resting/ITouch";
 import { holdOf } from "../contact-resting/holdOf";
 import { isTouchPair } from "../contact-resting/isTouchPair";
 import { meetingsOf } from "../contact-resting/meetingsOf";
+import type { prepareMeetingReader } from "../contact-resting/prepareMeetingReader";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { isRunAt } from "../loose-running/isRunAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { beforeCut } from "../staged-motion/beforeCut";
+import { meetsAtCut } from "../staged-motion/meetsAtCut";
 import type { IStrike } from "./IStrike";
 
 /**
@@ -34,14 +37,25 @@ import type { IStrike } from "./IStrike";
 export function strikesOf(
   timed: Pick<ITimed, "staging" | "holders" | "schedule" | "requests" | "touches">,
   statement: number,
+  touches: readonly ITouch[] = timed.touches ?? [],
+  meetings?: ReturnType<typeof prepareMeetingReader>,
 ): readonly IStrike[] {
   const { staging, schedule: { seconds } } = timed;
-  const { statement: declared, frames } = staging.statements[statement]!;
+  const resolved = staging.statements[statement]!;
+  const { statement: declared, frames } = resolved;
+  if (declared.type === "goal") {
+    if (declared.aim.type !== "frame") return [];
+  } else if (declared.type === "relation") {
+    if (!touches.length && (declared.begin?.speed ?? 0) <= 0 && (declared.end?.speed ?? 0) <= 0)
+      return [];
+  } else if (declared.type !== "meeting" || !touches.length) return [];
   const { start, end }: IAutoMovieMotionInterval = statementInterval(
     staging,
     seconds,
     statement,
   );
+  // A planned arrival can still shape the approach without striking at the cut.
+  if (!beforeCut(resolved, seconds, start)) return [];
   const found: readonly IStrike[] =
     declared.type === "goal"
       ? start === end
@@ -58,17 +72,20 @@ export function strikesOf(
   );
 
   function touchesOf(): readonly IStrike[] {
-    return (timed.touches ?? []).flatMap(
+    return touches.flatMap(
       ({ meeting, relation, second, a, b }): readonly IStrike[] => {
-        const { statement: met } = staging.statements[meeting]!;
+        const source = staging.statements[meeting]!;
+        const { statement: met } = source;
+        const at: number = relation === -1 ? second : start;
         if (
-          statement !== (relation === -1 ? meeting : relation) || met.type !== "meeting"
+          statement !== (relation === -1 ? meeting : relation) || met.type !== "meeting" ||
+          !meetsAtCut(source, seconds, at)
         )
           return [];
         return [
           {
             statement,
-            second: relation === -1 ? second : start,
+            second: at,
             kind: "touch",
             a,
             b: { body: b.body, link: b.link, frame: b },
@@ -93,7 +110,7 @@ export function strikesOf(
       return [];
     const a: IAutoMovieResolvedFrameFixed | null = rigidFrame(frames[1]!);
     if (a === null || a.body === -1) return [];
-    const laws: ReturnType<typeof meetingsOf> = meetingsOf(timed, second, a);
+    const laws = meetings ? meetings(second)(a) : meetingsOf(timed, second, a);
     const b: IStrike.IStruck | null = struckBy(a, laws);
     if (b === null) return [];
     const met = laws.find(({ others }) =>
@@ -107,7 +124,8 @@ export function strikesOf(
     if (timed.touches?.some((touch: ITouch): boolean => {
       if (touch.relation === -1 || !isTouchPair(touch, a, b)) return false;
       const held: IAutoMovieMotionInterval = statementInterval(staging, seconds, touch.relation);
-      return held.start < second && second < held.end;
+      return held.start < second && second < held.end &&
+        beforeCut(staging.statements[touch.relation]!, seconds, second);
     })) return [];
     return [
       {
@@ -146,7 +164,7 @@ export function strikesOf(
         moves === undefined || moves === own,
         moves === undefined || (moves !== "none" && moves !== own),
       ],
-      holds: law.type === "stick" ? Reading.DIRECTION_NAMES : [],
+      holds: law.type === "stick" ? AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES : [],
     };
   }
 
@@ -168,6 +186,8 @@ export function strikesOf(
   function edgesOf(
     relation: AutoMovieResolvedNumbers<IAutoMovieStagingRelation>,
   ): readonly IStrike[] {
+    if ((relation.begin?.speed ?? 0) <= 0 && (relation.end?.speed ?? 0) <= 0)
+      return [];
     const [a, b] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
     if (a === null || b === null) return [];
     const { coordinates } = staging.statements[statement]!;
@@ -187,7 +207,7 @@ export function strikesOf(
       answers: [true, true] as const,
     };
     const hold: ReturnType<typeof holdOf> = holdOf(staging, statement);
-    const holds: IStrike["holds"] = Reading.DIRECTION_NAMES.filter((name) => {
+    const holds: IStrike["holds"] = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.filter((name) => {
       const direction = hold[name];
       return name !== "y" && (direction === undefined || direction.type === "held" || direction.type === "kept");
     });
@@ -196,7 +216,7 @@ export function strikesOf(
         ...base, ...answerOf(a, b, friction, 0), second: start, kind: "begin" as const, holds, parts: 0,
         stiff: coordinates.slice(own - (begin.stiff?.length ?? 0), own),
       }]),
-      ...(last?.speed === undefined || last.speed <= 0 ? [] : [{
+      ...(last?.speed === undefined || last.speed <= 0 || !beforeCut(resolved, seconds, end) ? [] : [{
         ...base, ...answerOf(a, b, friction, 0), second: end, kind: "end" as const, holds: [], parts: last.speed,
         stiff: coordinates.slice(before, behind),
       }]),

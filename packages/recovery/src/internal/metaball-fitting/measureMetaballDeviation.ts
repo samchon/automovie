@@ -1,7 +1,7 @@
 import type {
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
 } from "@automovie/interface";
-import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
+import type { IAutoMovieRecoveryMetaball } from "../contracts";
 
 import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 import type { IMetaballFace } from "./IMetaballFace";
@@ -16,7 +16,7 @@ export function measureMetaballDeviation(
   source: Pick<IMetaballSurface, "area" | "faces"> | undefined,
   target: Pick<IMetaballSurface, "distance"> | undefined,
   toleranceMm: number,
-): Artifact.IDeviation | null {
+): IAutoMovieRecoveryMetaball.IDeviation | null {
   if (!source) return null;
   const areaMm2: number = source.area * 1e6;
   if (!target)
@@ -28,7 +28,7 @@ export function measureMetaballDeviation(
   const distances: Float64Array = new Float64Array(6 * faceCount);
   const order: Uint32Array = new Uint32Array(distances.length);
   const weights: Float64Array = new Float64Array(faceCount);
-  const point: Point = [0, 0, 0];
+  const point: AutoMovieVector3Tuple = [0, 0, 0];
   let squared: number = 0;
   let uncoveredMm2: number = 0;
   let index: number = 0;
@@ -43,7 +43,7 @@ export function measureMetaballDeviation(
     const v: number = centroid[1] * 1.5;
     const w: number = centroid[2] * 1.5;
     for (let j: number = 0; j < 3; ++j) {
-      const vertex: Point = j === 0 ? a : j === 1 ? b : c;
+      const vertex: AutoMovieVector3Tuple = j === 0 ? a : j === 1 ? b : c;
       const dx: number = vertex[0] * 0.5;
       const dy: number = vertex[1] * 0.5;
       const dz: number = vertex[2] * 0.5;

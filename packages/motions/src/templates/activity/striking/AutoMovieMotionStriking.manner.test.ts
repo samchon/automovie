@@ -6,6 +6,8 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
+import { assertEventOrder } from "../../../internal/test/staging/assertEventOrder";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -58,11 +60,18 @@ describe("Bodies that fight under a manner", (): void => {
   test("a manner draws when a guard is taken and how long it is kept", (): void => {
     checkVaried({
       seconds: 1.8, body: arm, numbers: { arrives: span(0.5, "begin", "arrival"), lasts: span(0.8, "arrival", "end") },
-      act: (who, { arrives, lasts }) => [AutoMovieMotionStriking.guard({
-        id: actOf(who), from: STAGE_START, goes: null, arrives, lasts, sways: [], looks: [], stance: UNSTATED, raises: [{ ...goes(who, UP), arrives }],
+      cut: ["begin", "arrival", "tip"],
+      act: (who, { arrives, lasts }, stop) => [AutoMovieMotionStriking.guard({
+        ...stop, id: actOf(who), from: STAGE_START, goes: null, arrives, lasts, sways: [], looks: [], stance: UNSTATED, raises: [{ ...goes(who, UP), arrives: "guard" }],
       })],
       holds: (played, who) => {
-        for (const moment of ["arrival", "end"]) isAt(played, who, moment, UP);
+        assertActJoins(played, who, ["tip"], [actOf(who) + "/arrival", actOf(who) + "/end"]);
+        for (const moment of ["arrival", "end"]) {
+          const second = secondOf(played, who, moment);
+          assertNear(secondOf(played, who, "way/raises0/" + moment), second, "hand follows " + moment, 0);
+          isAt(played, who, moment, UP);
+          assertNear(distanceOf(played.frame(who, "tip", second, "right").position, placed(who, UP)), 0, who + " after " + moment);
+        }
       },
     });
   });
@@ -92,14 +101,35 @@ describe("Bodies that fight under a manner", (): void => {
     });
   });
 
-  test("a manner draws when the blows of an exchange set out, and each meets its target", (): void => {
+  test("a manner draws when the blows of an exchange set out and when the second is answered, and each meets its target", (): void => {
+    const foeAt = { x: 1.5, y: 0, z: 0 };
+    const beside = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: x + foeAt.x, y, z });
     checkVaried({
-      seconds: 3.6, props: [PAD], body: arm, numbers: { first: span(0.2, "begin", "set0"), next: span(0.5, "contact0", "set1") },
-      act: (who, { first, next }) => {
+      seconds: 3.8, props: [PAD, ...PAIR.map((who) => placeReacher({ id: `foe of ${who}`, length: 0.5, at: placed(who, foeAt) }))], body: arm,
+      numbers: {
+        first: span(0.2, "begin", "set0"), next: span(0.5, "contact0", "set1"),
+        reads: span(0.3, "set1", "answer1x0/read"), arrives: span(0.45, "answer1x0/read", "answer1x0/arrival"),
+        lasts: span(0.2, "contact1", "answer1x0/leaves"), returns: span(0.5, "answer1x0/leaves", "answer1x0/end"),
+      },
+      act: (who, { first, next, reads, arrives, lasts, returns }) => {
         const struck = { ...blow(who), preparation: 0.6, delivery: 0.45, finish: 0.3 };
-        return [AutoMovieMotionStriking.exchange({ id: actOf(who), from: STAGE_START, blows: [{ when: first, blow: struck, answers: [] }, { when: next, blow: struck, answers: [] }] })];
+        const answers = (place: IAutoMovieVector3) => ({ end: onPart(`foe of ${who}`, "tip"), target: worldAt(placed(who, beside(place))), stance: UNSTATED });
+        return [AutoMovieMotionStriking.exchange({
+          id: actOf(who), from: STAGE_START,
+          blows: [{ when: first, blow: struck, answers: [] }, {
+            when: next, blow: struck,
+            answers: [{ reads, goes: null, arrives, lasts, stance: UNSTATED, answers: [answers(UP)], returns: [{ ...answers(BACK), arrives: returns }] }],
+          }],
+        })];
       },
       holds: (played, who) => {
+        assertEventOrder(played, [
+          "set0", "contact0", "set1", "answer1x0/read", "answer1x0/arrival", "contact1", "answer1x0/leaves", "end", "answer1x0/end",
+        ].map((moment) => `${actOf(who)}/${moment}`));
+        for (const [moment, place] of [["arrival", UP], ["leaves", UP], ["end", BACK]] as const) {
+          const tip = played.frame(`foe of ${who}`, "tip", secondOf(played, who, `answer1x0/${moment}`), "left").position;
+          assertNear(distanceOf(tip, placed(who, beside(place))), 0, `the answer to ${who} at ${moment}`);
+        }
         for (const index of [0, 1]) {
           assertNear(secondOf(played, who, `contact${index}`) - secondOf(played, who, `set${index}`), 1.05, `blow ${index} of ${who} takes its time`);
           isAt(played, who, `contact${index}`, TARGET);

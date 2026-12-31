@@ -1,81 +1,89 @@
-# src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.write
+# src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.measureStruts
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the finished movement, its loose runs and the starts and rigs of the staging. The call path has 1389 declarations in 777 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+Tells where a tie that cannot be stretched would have to be longer than it is, because both of its ends are led and a tie leads nothing. It applies to every influence whose law is a tie with `stretch: null`, whatever it joins. [measureStruts](../../src/internal/piece-joining/measureStruts.ts) names no action, body or rig.
 
-- satisfied: true
+[playStagingMotion](../../src/internal/staging-playing/playStagingMotion.ts) is its one shipped caller. It hands over the movement and the motion that was written from it, for a whole staging and for the prefix that a failed staging leaves. Places come from `frameMotion` and `followLoose`, the length from `writeSize`, and the moving frames of the proof from [moveBodies](../../src/internal/motion-measuring/moveBodies.ts).
 
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-Writes finished or draft movement layers together with loose runs and starts. Every internal numerical tolerance and limit in the call path states its origin, unit, and scale (`packages/physics/src/internal/loose-simulation/readDampingRatio.ts` `CRITICAL_BAND = 1e-12` documented in `f1ffbf62bd`).
+No pose is solved and nothing is simulated.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
+- Demand: reviewed and applied. Only ties with `stretch: null` are read. One that no requested output depends on (`timed.demand.unread`) is left out, because its bodies were not solved for. The time in which something on the way moves by itself is left out, because the simulation holds the length there.
+- Direct calculation: reviewed and applied. The way is the sum of the distances from one point to the next, read from the curves.
+- Solving: reviewed and not applied. The question is whether a known function passes a known bound, so nothing is unknown.
+- Decomposition: reviewed and applied. Each tie is judged alone. Readings that show a miss come first, and only a tie without one asks for the proof.
+- Bounds: reviewed and applied. [findStrutOpen](../../src/internal/piece-joining/findStrutOpen.ts) bounds the way over a whole span from its middle. With `r` from one point to the next, the second rate of `|r|` is at least `-|r''|`, so the way is at most its straight continuation to one of both ends and `h² / 2` times the greatest `|r''|` more. The length of the tie is bounded from below in the same way. [curveSpread](../../src/internal/motion-measuring/curveSpread.ts) bounds how far the second rates can be from those in the middle, and `SPREAD_ROUNDING` adds what rounding can take. [findUnproved](../../src/internal/motion-measuring/findUnproved.ts) halves an open span down to the time tolerance and at most 512 times for one tie.
+- Simplification: reviewed and applied. The members that move by themselves and the grouped pieces are listed once for all ties, and one draft serves all ties when no motion was handed over.
+- Approximation: reviewed and applied. Readings at the moments, the bends, the middles between them and the pictures can show a miss and never prove its absence. What the curves do not prove is told as an `undecided` warning at the first open second. A tie with an end on a loose part, or on a place between several frames, has no such bound and is told the same way.
 
-A loose part that nobody has run is written rigid through stiffLoose (packages/kinematics/src/internal/loose-running/stiffLoose.ts) without a finding. Repair: report each stiffened part.
+- satisfied: true
 
-- satisfied: false
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+The proof takes the span bounds of `motion-measuring`, which [prepareBearingMeasure](../../src/internal/motion-measuring/prepareBearingMeasure.ts) uses for its own measure, and reads the motion that playback is given. So `playStagingMotion` writes no second motion for it. A direct caller without a motion gets one draft, and only once a tie needs a proof. The draft tells nothing, because whoever wrote the motion has told what its writing changed.
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementWriting.test.ts` (1 case). Verifies `write` (both named and draft) across unrelated rigs (`person`, `excavator`, scaled/rotated custom tie rigs at `0.1` and `10`); verified passing via `--maxWorkers=1` Vitest.
+Nothing is kept between calls. The check runs once behind the compilation of a staging or of its prefix, and playback asks for none of it.
 
 - satisfied: true
 
 # src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.stand
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the finished movement, its loose runs and the starts and rigs of the staging. The call path has 90 declarations in 40 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+Gives every body the pieces of a movement in which it stays where it starts, from [standPieces](../../src/internal/piece-joining/standPieces.ts). Places come from `placeStarts`, which reads the declared start of any rig, and nothing in it asks which rig that is.
 
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-Places start frames through `placeFrames`, whose frame rules all cite their published methods via `@reference` (`frame-reading/{placeCarried,placeAligned,listLines}.ts` in `2c5dbc15ba`, and `packages/geometry/src/internal/frame-rule/{placeBetween,placeAimed,placeProjected,placeMass}.ts`, `surface-line/prepareSurfaceLine.ts` in `a89d772a9c`).
+[compileStagingMotion](../../src/internal/staging-playing/compileStagingMotion.ts) calls it where a staging has no movement that could be played, so that the bodies are still shown at their starts. No unknown is left, so nothing is solved.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementWriting.test.ts` (1 case). Verifies `stand` and `measureStruts` across unrelated rigs (`person`, `excavator`, and rotated overstretched tie rigs at scales `0.1` and `10`); verified passing via `--maxWorkers=1` Vitest.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.measureStruts
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The result is decided by the finished movement, its loose runs and the starts and rigs of the staging. The call path has 1396 declarations in 783 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+- Demand: reviewed and applied. A body that exists for no time gets no piece. A coordinate that stays gets `null` for its curve and its value in `still`.
+- Direct calculation: reviewed and applied. The start gives the place and the attitude, and one constant curve holds each.
+- Solving: reviewed and not applicable. Nothing is unknown.
+- Decomposition: reviewed and applied. The starts are found once for all bodies, because one can lie on another. Each piece then follows from its own start.
+- Bounds: reviewed and not applicable. A constant needs none.
+- Simplification: reviewed and applied. The starts are indexed by body once, so each piece finds its own without a search.
+- Approximation: reviewed and not applicable. The curves hold the start itself.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#named-method
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Measures tie/strut lengths across non-simulated intervals at staging moments and curve bends. Every internal numerical tolerance and limit in the call path states its origin, unit, and scale (`packages/physics/src/internal/loose-simulation/readDampingRatio.ts` `CRITICAL_BAND = 1e-12` documented in `f1ffbf62bd`).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
-
-Code inspection (`packages/kinematics/src/internal/piece-joining/measureStruts.ts:39-119`): skips non-tie/stretchable influences and intervals already held by loose simulation (`isLed`), evaluates only at staging moments and curve bends (`secondsWithin`, no output-frame-rate sampling), and reports every missing body lifetime, missing length curve, failed frame placement, or over-length tie per statement via `placeFinding`. Covered by `packages/kinematics/src/services/AutoMovieKinematicsMovementWriting.test.ts`.
+It takes the start poses from the pass that the compiler injects (`startsOf`, `sweepTree` and `placeFrames` by way of `placeStarts`) and calculates none of them again. Playback reads the written motion and never calls it.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+# src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.write
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsMovementWriting.test.ts` (1 case). Verifies `stand` and `measureStruts` across unrelated rigs (`person`, `excavator`, and rotated overstretched tie rigs at scales `0.1` and `10`); verified passing via `--maxWorkers=1` Vitest.
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Puts the pieces of a movement, the runs of what moved by itself, the joint loops that opened and the impacts into one motion, by [writeMovement](../../src/internal/piece-joining/writeMovement.ts) and [assembleMovement](../../src/internal/piece-joining/assembleMovement.ts). It knows bodies, parts and seconds by number.
+
+Its callers want different motions of one movement. [playStagingMotion](../../src/internal/staging-playing/playStagingMotion.ts) wants the named one and the draft that a later decision reads, [playLeg](../../src/internal/staging-playing/playLeg.ts) the draft that a leg is checked by, and [reportPlayed](../../src/internal/staging-playing/reportPlayed.ts) the movement before its corrections. Serialization belongs to `AutoMovieKinematicsMotionWriting`, attitudes to `unitAttitude` and impacts to `eventsOfImpacts` and `impactsOfRuns`. Nothing is solved here.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. A single demanded second drops all that lies before it: [trimPrefixForPoint](../../src/internal/piece-joining/trimPrefixForPoint.ts) keeps the pieces from the seam on. It leaves the motion whole where a loose part, an opened loop, a parted link or a tie reads the past. Pieces are split only for bodies that an impact names.
+- Direct calculation: reviewed and applied. States are merged, attitudes brought to unit length and curves cut at the impacts. All of that is closed.
+- Solving: reviewed and not applicable. The movement is given.
+- Decomposition: reviewed and applied. Attitudes are brought to unit length before a piece is cut, because doing it behind the cut would change the turn away from it. What a run leaves is merged for each body and part alone.
+- Bounds: reviewed and applied. An attitude that is valid already stays untouched. One that is not is halved at most eight times until its direction is proved within the angle tolerance of the staging.
+- Simplification: reviewed and applied. Unchanged pieces and attitudes stay the same objects, and known loose parts are found by a set.
+- Approximation: reviewed and applied. An attitude whose direction stays without a proof is told with its first open time by `projectionWarning`. A cut keeps the cubic of a piece, so it adds no error of fitting. The seam keeps whole cubics and moves none of their coefficients.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+A named motion goes through the writer that the compiler injects (`passes.writeMotion`), a draft directly to `AutoMovieKinematicsMotionWriting.draft`. Cutting and trimming use the pieces that the movement has and build none anew.
+
+The motion is written before playback. A reader of it calls neither this function nor a solver.
 
 - satisfied: true

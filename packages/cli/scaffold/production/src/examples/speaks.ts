@@ -2,8 +2,10 @@ import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieHumanSounds } from "@automovie/human";
 import type {
   AutoMovieViseme,
+  IAutoMovieConstraintError,
   IAutoMovieInstantReference,
   IAutoMovieProductionPhonemeChunk,
+  IAutoMovieResult,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 import { AutoMovieMotionSignal } from "@automovie/motions";
@@ -17,9 +19,36 @@ import { AutoMovieMotionSignal } from "@automovie/motions";
  * The first sample is the moment `<line>Mouth/begin`, and the last sound ends at
  * `<line>Mouth/end`.
  */
-export function speaks(
+export function speaks(input: ILine): IAutoMovieStagingGroup {
+  const cue = prepareSpeech(input);
+  const errors = cue.success ? [] : [...cue.errors];
+  const refusal = cue.value === null ? errors.pop() : undefined;
+  for (const { severity, path, reason, fix } of [
+    ...errors,
+    ...(cue.warnings ?? []),
+  ])
+    console.warn(`${input.line}: ${severity} ${path} ${reason} ${fix}`);
+  // The gestures in dialogueShot need the mouth's actual moments.
+  if (cue.value === null) throw new Error(refusal!.reason);
+  return cue.value;
+}
+
+/** A shot timed independently of the mouth can keep its other acts when the cue is absent. */
+export function prepareSpeech(
   { speaker, line, language, from, words }: ILine,
-): IAutoMovieStagingGroup {
+): IAutoMovieResult<IAutoMovieStagingGroup, IAutoMovieConstraintError, IAutoMovieStagingGroup | null> {
+  const errors: IAutoMovieConstraintError[] = [];
+  const warnings: IAutoMovieConstraintError[] = [];
+  function absent(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+    errors.push({
+      domain: "constraint", kind: "coverage", severity: "error",
+      path: "$input.words", value: words.length, expected: "A recorded line with timed sounds",
+      reason, fix: "Supply the words and timed phonemes of the recording.",
+    });
+    return { success: false, value: null, errors, warnings };
+  }
+  const last = words.at(-1);
+  if (last === undefined) return absent(`The line "${line}" has no words.`);
   const sounds = AutoMovieFilmSound.phonemesToVisemes({ chunks: words });
   const { join, timeline } = AutoMovieFilmSound.joinDialogueVisemes({
     line: {
@@ -28,7 +57,7 @@ export function speaks(
       language,
       speaker,
       startFrame: 0,
-      endFrame: words[words.length - 1]!.endSample,
+      endFrame: last.endSample,
     },
     bindings: [{ speaker, actor: speaker }],
     visemes: sounds.value,
@@ -37,12 +66,10 @@ export function speaks(
     fps: SAMPLE_RATE,
   });
   // The mouth passes over a letter that is no sound, and over what overlaps.
-  for (const { reason, fix } of [
-    ...(sounds.success ? [] : sounds.errors),
-    ...(join.warnings ?? []),
-  ])
-    console.warn(`${line}: ${reason} ${fix}`);
-  if (timeline === null) throw new Error(`Nobody speaks the line "${line}".`);
+  if (!sounds.success) errors.push(...sounds.errors);
+  if (!join.success) errors.push(...join.errors);
+  warnings.push(...(sounds.warnings ?? []), ...(join.warnings ?? []));
+  if (timeline === null) return absent(`Nobody speaks the line "${line}".`);
   const [first, ...others] = timeline.ranges.map(
     ({
       startFrame,
@@ -55,8 +82,8 @@ export function speaks(
     }),
   );
   if (first === undefined)
-    throw new Error(`The line "${line}" has no sounds.`);
-  return AutoMovieMotionSignal.speak({
+    return absent(`The line "${line}" has no sounds.`);
+  const value = AutoMovieMotionSignal.speak({
     id: `${line}Mouth`,
     from,
     body: speaker,
@@ -64,7 +91,11 @@ export function speaks(
     owns: [{ of: "jawOpen", value: 0 }],
     cues: [first, ...others],
     change: CHANGE,
+    ramp: 0,
   });
+  return errors.length === 0
+    ? { success: true, value, warnings }
+    : { success: false, value, errors, warnings };
 }
 
 /** Samples a second of the recordings, which the words count in. */

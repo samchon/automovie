@@ -17,11 +17,11 @@ import { orderTime } from "../edit-clock/orderTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import { absentSpans } from "../staged/absentSpans";
 import { namedBodies } from "../staged/namedBodies";
-import { prepareStagedInstant } from "../staged/prepareStagedInstant";
 import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
 import type { ICompiledScene } from "./ICompiledScene";
 import type { IFilmResult } from "./IFilmResult";
+import type { IReportRead } from "./IReportRead";
 import { gatherEarlier } from "./gatherEarlier";
 import { resolveBound } from "./resolveBound";
 
@@ -38,6 +38,7 @@ import { resolveBound } from "./resolveBound";
 export function bindShot(
   read: IFilmResult<IBinding.IProjected, IBinding.IProjected | null>,
   scene: ICompiledScene | null,
+  recordReport?: (read: IReportRead) => void,
 ): IFilmResult<IBinding, IBinding | null> {
   type IPath = readonly (string | number)[];
   const found: IFindings = { errors: [], warnings: [] };
@@ -67,7 +68,19 @@ export function bindShot(
       ),
     );
   }
-  const instant = prepareStagedInstant(compiled.motion, compiled.report);
+  const current: ICompiledScene = scene;
+  let reported = false;
+  function onReport(): void {
+    if (reported || !current.reportRead) return;
+    reported = true;
+    recordReport?.(current.reportRead);
+    gatherCauses(
+      found,
+      "film.bind",
+      { segments: ["scene", "staging"], value: current.staging.id },
+      current.reportRead.value,
+    );
+  }
   function resolve(
     bound: Parameters<typeof resolveBound>[0],
     path: IPath,
@@ -76,7 +89,7 @@ export function bindShot(
     const before: number = found.errors.length;
     const time: IRatio | null = resolveBound(
       bound,
-      (moment): IFilmResult<number> => stagedBound(compiled, moment, instant),
+      (moment): IFilmResult<number> => stagedBound(compiled, moment, current, onReport),
       (findings): void => {
         for (const { expected, reason, fix } of findings)
           found.errors.push(filmFinding("film.bind", "edit", path, bound, expected, `${reason} ${instead}`, fix));
@@ -94,8 +107,16 @@ export function bindShot(
       fault(["subjects", i, "id"], region.id, "Duplicate region. The first region of this id is framed.");
     regions.add(region.id);
     namedBodies(region.frames, framed);
-    if (!region.frames.length)
+    if (!region.frames.length && !region.environment?.length)
       fault(["subjects", i], region.id, "The region has no observation points.");
+    for (const [j, envTarget] of (region.environment ?? []).entries()) {
+      if (!envTarget.path.length)
+        fault(
+          ["subjects", i, "environment", j, "path"],
+          envTarget.path,
+          "Environment target path must contain at least one segment.",
+        );
+    }
     function zone(field: "hard" | "dead"): typeof region["hard"] {
       const box: typeof region["hard"] = region[field];
       if (!box || (box.left >= 0 && box.left <= box.right && box.right <= 1 &&
@@ -234,7 +255,19 @@ export function bindShot(
   });
   return conclude<IBinding | null>(
     {
-      ...projected,
+      selection: projected.selection,
+      scene: projected.scene,
+      sceneName: projected.sceneName,
+      models: projected.models,
+      environment: projected.environment,
+      ...(projected.chain && { chain: projected.chain }),
+      // Spreading the projection would expand every linked prefix here.
+      get before() { return projected.before; },
+      ...(projected.backdropLimits && { backdropLimits: projected.backdropLimits }),
+      ...(projected.backdropPatterns && { backdropPatterns: projected.backdropPatterns }),
+      ...(projected.sceneSky && { sceneSky: projected.sceneSky }),
+      ...(projected.sceneMedia && { sceneMedia: projected.sceneMedia }),
+      ...(projected.scenePopulations && { scenePopulations: projected.scenePopulations }),
       staging: { ...staging, asked, compiled },
       shot: { ...shot, subjects, solve, clearance, editorialMarkers: markers },
       range: { start, end, events, markers },

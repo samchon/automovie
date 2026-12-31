@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
+import type { AutoMovieArchetypeRhythmicBall } from "../models/gym/AutoMovieArchetypeRhythmicBall";
 import { touching } from "../contact-surfaces/touching";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
 

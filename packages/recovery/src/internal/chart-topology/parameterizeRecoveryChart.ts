@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -230,11 +231,11 @@ function parameterize(
   const failedTriangles: number[] = [];
   input.triangles.forEach(
     (triangle: readonly [number, number, number], i: number): void => {
-      const a: [number, number] = parameters[triangle[0]]!,
-        b: [number, number] = parameters[triangle[1]]!,
-        c: [number, number] = parameters[triangle[2]]!;
-      const area: number =
-        (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      const area: number = AutoMovieGeometryMath.orient2d(
+        parameters[triangle[0]]!,
+        parameters[triangle[1]]!,
+        parameters[triangle[2]]!,
+      );
       // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       if (area <= 0 || area === Infinity) failedTriangles.push(i);
     },

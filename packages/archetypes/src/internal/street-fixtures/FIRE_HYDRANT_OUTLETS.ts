@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
+import type { AutoMovieArchetypeFireHydrant } from "../models/architecture/structure/AutoMovieArchetypeFireHydrant";
 import type { IFireHydrantOutlet } from "./IFireHydrantOutlet";
 
 const hose = {

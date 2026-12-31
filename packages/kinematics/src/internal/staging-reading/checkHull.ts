@@ -1,40 +1,40 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Test whether the points of a hull span a volume. */
 export function checkHull(
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   points: readonly IAutoMovieVector3[],
 ): void {
   const first: IAutoMovieVector3 | undefined = points[0];
   const ways: readonly IAutoMovieVector3[] = first
     ? points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
-        V.subtract(point, first),
+        AutoMovieGeometryVector3.subtract(point, first),
       )
     : [];
   const long: IAutoMovieVector3 = farthest((way: IAutoMovieVector3): number =>
-    V.dot(way, way),
+    AutoMovieGeometryVector3.dot(way, way),
   );
-  const side: IAutoMovieVector3 = V.cross(
+  const side: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
     long,
     farthest((way: IAutoMovieVector3): number => {
-      const cross: IAutoMovieVector3 = V.cross(long, way);
-      return V.dot(cross, cross);
+      const cross: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(long, way);
+      return AutoMovieGeometryVector3.dot(cross, cross);
     }),
   );
   const high: IAutoMovieVector3 = farthest((way: IAutoMovieVector3): number =>
-    Math.abs(V.dot(side, way)),
+    Math.abs(AutoMovieGeometryVector3.dot(side, way)),
   );
   if (
-    Math.abs(V.dot(side, high)) >
-    Reading.ROUNDING * V.length(side) * V.length(long)
+    Math.abs(AutoMovieGeometryVector3.dot(side, high)) >
+    AutoMovieGeometryRigReadingOperations.ROUNDING * AutoMovieGeometryVector3.length(side) * AutoMovieGeometryVector3.length(long)
   )
     return;
-  Reading.addFinding(report, {
+  AutoMovieGeometryRigReadingOperations.addFinding(report, {
     kind: "range",
     segments: [...segments, "points"],
     value: points.length,

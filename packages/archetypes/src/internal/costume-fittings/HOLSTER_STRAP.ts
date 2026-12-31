@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 
 /** A holster's retention strap. The sizes are estimates that an author can state over. */
 export const HOLSTER_STRAP: AutoMovieArchetypeHolster.IStrap = {

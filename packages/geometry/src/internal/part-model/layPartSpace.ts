@@ -11,6 +11,7 @@ import type { EnvironmentFault } from "../environment-runtime/EnvironmentFault";
 import type { IEnvironmentState } from "../environment-runtime/IEnvironmentState";
 import { environmentKind } from "../environment-runtime/environmentKind";
 import { environmentLayout } from "../environment-runtime/environmentLayout";
+import { faceRectangle } from "../environment-runtime/faceRectangle";
 import { holdsChoice } from "../family/holdsChoice";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
@@ -33,10 +34,10 @@ export function layPartSpace(
   cuts: ReadonlyMap<number, readonly IAutoMovieVector2[]>,
 ): ILaidPartSpace {
   const faults: ILaidPartSpace.IFault[] = [];
-  if (cuts.size === 0) return { layout, openings: new Map(), faults };
+  if (openings.length === 0) return { layout, openings: new Map(), faults };
   const asked: IPathTree<string, number> = { next: new Map() };
-  for (const index of cuts.keys())
-    pathNode(asked, openings[index]!.path).value = index;
+  for (const [index, opening] of openings.entries())
+    pathNode(asked, opening.path).value ??= index;
 
   // Entries that never stand together may share an id, so choose before cutting.
   const standing: Map<string, IAutoMovieEnvironmentEntry> = new Map();
@@ -58,6 +59,7 @@ export function layPartSpace(
 
   /** The wall of each installed opening, by the index of the opening. */
   const walls: Map<number, IAutoMovieEnvironmentWallReference> = new Map();
+  let removed = false;
   const needed: Set<string> = new Set();
   const entries: IAutoMovieEnvironmentEntry[] = layout.entries.map((entry) => {
     if (!chosen.has(entry)) return entry;
@@ -76,7 +78,7 @@ export function layPartSpace(
     });
   }
   if (walls.size === 0)
-    return { layout, openings: new Map(), faults };
+    return { layout: removed ? { ...layout, entries } : layout, openings: new Map(), faults };
 
   // A set visits what is added while it is read, so this follows every support to its end.
   for (const id of needed) {
@@ -136,8 +138,13 @@ export function layPartSpace(
     const levels = entry.content.levels.map((level) => {
       const named: IPathTree<string, number> | undefined = storeys.next.get(level.id);
       if (!named || !level.openings) return level;
-      const filled = level.openings.map((bare) => {
+      const filled = level.openings.flatMap((bare) => {
         const index: number | undefined = named.next.get(bare.id)?.value;
+        // A rejected installation must not leave a passable void in its wall.
+        if (index !== undefined && !cuts.has(index)) {
+          removed = true;
+          return [];
+        }
         return index === undefined || walls.has(index)
           ? bare
           : cut(bare, index, entry.id);
@@ -155,22 +162,32 @@ export function layPartSpace(
     walls.set(index, bare.wall);
     needed.add(entry);
     const outline: readonly IAutoMovieVector2[] = cuts.get(index)!;
-    if (bare.fill.type === "void") return { ...bare, outline };
+    const { left, right, bottom, top } = faceRectangle(outline);
+    const cutWidth: number = right - left;
+    const cutHeight: number = top - bottom;
+    if (bare.fill.type === "void")
+      return {
+        ...bare,
+        outline,
+        fill: {
+          ...bare.fill,
+          width: cutWidth,
+          height: cutHeight,
+        },
+      };
     faults.push({
       kind: "conflict",
       segments: ["openings", index, "path"],
       reason: `The opening ${bare.id} of the layout holds a model already. The space's own one takes its place. Leave the opening of the layout void.`,
       value: bare.id,
     });
-    const xs: readonly number[] = outline.map(({ x }) => x);
-    const ys: readonly number[] = outline.map(({ y }) => y);
     return {
       ...bare,
       outline,
       fill: {
         type: "void",
-        width: Math.max(...xs) - Math.min(...xs),
-        height: Math.max(...ys) - Math.min(...ys),
+        width: cutWidth,
+        height: cutHeight,
       },
     };
   }
@@ -178,10 +195,11 @@ export function layPartSpace(
   /** The entries whose anchors an entry reads. */
   function supports(entry: IAutoMovieEnvironmentEntry): string[] {
     if (entry.type === "connect") {
-      const { from, to, over = [] } = entry.content;
-      return [from[0], to[0], ...over.map(({ at }) => at[0])];
+      const { from, to, over } = entry.content;
+      // A missing end needs no entry. The layout tells of it at its own field.
+      return [from, to, ...(over ?? []).map((stop) => stop?.at)].flatMap((path) => path?.[0] ?? []);
     }
-    const rooms = environmentKind(entry.content.type).rooms?.(
+    const rooms = environmentKind(entry.content.type)?.rooms?.(
       entry.content,
       standing.values(),
     );

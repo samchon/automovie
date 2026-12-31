@@ -11,7 +11,7 @@ import { SETTLED_MOTION_LIMITS } from "./SETTLED_MOTION_LIMITS";
  * Cuts and declared breaks end continuity. The subject must place synchronously.
  */
 export function prepareFilmCollisionMotion(
-  props: Pick<IInspectFilmProductionProps, "geometry" | "fps"> & {
+  props: Pick<IInspectFilmProductionProps, "geometry" | "fps" | "straying"> & {
     readonly production: Pick<
       IInspectFilmProductionProps["production"],
       "playback"
@@ -61,5 +61,6 @@ export function prepareFilmCollisionMotion(
     layers: layersAt,
     geometry,
     limits: SETTLED_MOTION_LIMITS,
+    ...(props.straying === undefined ? {} : { straying: props.straying }),
   };
 }

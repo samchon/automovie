@@ -1,10 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
-import { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
-import { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeClimbingHold } from "../../templates/architecture/AutoMovieArchetypeClimbingHold";
+import { AutoMovieArchetypeHandhold } from "../../templates/architecture/AutoMovieArchetypeHandhold";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 
 const IN: number = AutoMovieArchetypeUnits.INCH;
 
@@ -12,12 +13,10 @@ const IN: number = AutoMovieArchetypeUnits.INCH;
 export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   "handhold-pole-70-in": {
     create: () =>
-      AutoMovieArchetypeHandhold.create(
+      asPartCase("case", AutoMovieArchetypeHandhold.part(
         {
           ...BUILDING_INPUTS.pole,
-        },
-        3,
-      ),
+        }), { seed: 3 }),
     promises: [
       {
         name: "the pole rises 70 in",
@@ -40,12 +39,10 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handhold-strap-rail-70-in": {
     create: () =>
-      AutoMovieArchetypeHandhold.create(
+      asPartCase("case", AutoMovieArchetypeHandhold.part(
         {
           ...BUILDING_INPUTS.strap,
-        },
-        3,
-      ),
+        }), { seed: 3 }),
     promises: [
       {
         name: "the overhead rail stands 70 in up",
@@ -72,13 +69,11 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handhold-strap-swung": {
     create: () =>
-      AutoMovieArchetypeHandhold.create(
+      asPartCase("case", AutoMovieArchetypeHandhold.part(
         {
           ...BUILDING_INPUTS.strap,
           strap: "625 mm, 100 g",
-        },
-        3,
-      ),
+        }), { seed: 3 }),
     state: { swing: 30 },
     promises: [
       {
@@ -105,7 +100,7 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handhold-strap-specimen": {
     create: () =>
-      AutoMovieArchetypeHandhold.create({
+      AutoMovieArchetypeHandhold.part({
         kind: "strap",
         sizes: "specimen",
         height: 1.9,
@@ -133,7 +128,7 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handhold-pole-specimen": {
     create: () =>
-      AutoMovieArchetypeHandhold.create({
+      AutoMovieArchetypeHandhold.part({
         kind: "pole",
         sizes: "specimen",
         height: 2.2,
@@ -151,12 +146,10 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handhold-climbing-hold-ledge": {
     create: () =>
-      AutoMovieArchetypeClimbingHold.create(
+      asPartCase("case", AutoMovieArchetypeClimbingHold.part(
         {
           ...MOUNTED_FIXTURE_INPUTS.climbingHold,
-        },
-        3,
-      ),
+        }), { seed: 3 }),
     promises: [
       {
         name: "the ledge stands out from the wall by its depth",
@@ -206,13 +199,11 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handhold-climbing-hold-narrow": {
     create: () =>
-      AutoMovieArchetypeClimbingHold.create(
+      asPartCase("case", AutoMovieArchetypeClimbingHold.part(
         {
           ...MOUNTED_FIXTURE_INPUTS.climbingHold,
           width: 0.05,
-        },
-        3,
-      ),
+        }), { seed: 3 }),
     promises: [
       {
         name: "the narrow hold keeps its authored width",
@@ -223,7 +214,7 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handhold-climbing-hold-long-rail": {
     create: () =>
-      AutoMovieArchetypeClimbingHold.create({
+      AutoMovieArchetypeClimbingHold.part({
         width: 0.6,
         rise: 0.03,
         depth: 0.02,
@@ -253,7 +244,7 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handhold-climbing-hold-volume": {
     create: () =>
-      AutoMovieArchetypeClimbingHold.create({
+      AutoMovieArchetypeClimbingHold.part({
         width: 0.4,
         rise: 0.35,
         depth: 0.25,
@@ -286,13 +277,11 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handhold-climbing-hold-too-deep": {
     create: () =>
-      AutoMovieArchetypeClimbingHold.create(
+      asPartCase("case", AutoMovieArchetypeClimbingHold.part(
         {
           ...MOUNTED_FIXTURE_INPUTS.climbingHold,
           depth: 0,
-        },
-        3,
-      ),
+        }), { seed: 3 }),
     faults: "Value outside Author-supplied climbing hold depth",
   },
 };

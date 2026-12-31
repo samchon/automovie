@@ -1,6 +1,6 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 
 /** How far the ends of a head draw in from the middle, along it from one end to the other. */
@@ -37,7 +37,8 @@ const EDGE = {
 /** How much of the half height and of the half depth each side of a head loses at its ends. */
 const DRAWN = {
   hollow: { foot: 0.22, top: 0.28, back: 0.57 },
-  solid: { foot: 0.2, top: 0.34, back: 0 },
+  // A forged blade keeps a square toe. Only the bevel cuts into its top edge.
+  solid: { foot: 0.2, top: 0.1, back: 0 },
 } as const;
 
 /**
@@ -73,12 +74,12 @@ export function golfHeadForm(
             section: {
               type: "polygon",
               points: side.map(([u, v]) => {
-                const deep: number = u < 0 ? u * (1 - back * drawn) : u;
-                const high: number = v * (1 - (v < 0 ? foot : top) * drawn);
+                const deep = u < 0 ? MEASURE.times(u, MEASURE.less(1, MEASURE.times(back, drawn))) : u;
+                const high = MEASURE.times(v, MEASURE.less(1, MEASURE.times(v < 0 ? foot : top, drawn)));
                 // The face leans back by the loft, and so does the back of a blade.
-                const lean: number = hollow ? (deep + 1) / 2 : 1;
+                const lean = hollow ? MEASURE.times(0.5, MEASURE.plus(deep, 1)) : 1;
                 return [
-                  [0, M.plus(M.times(deep, half), M.times(-high * lean, fall))],
+                  [0, MEASURE.plus(MEASURE.times(deep, half), MEASURE.times(MEASURE.times(-1, MEASURE.times(high, lean)), fall))],
                   high,
                 ] as const;
               }),

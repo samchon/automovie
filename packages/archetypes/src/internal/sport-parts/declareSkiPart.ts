@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeSki } from "../models/sport/equipment/AutoMovieArchetypeSki";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -52,22 +52,22 @@ export function declareSkiPart(
     bindingHeight,
     heelLift,
     linearMass,
-    massKg = M.times(length, linearMass),
+    massKg = MEASURE.times(length, linearMass),
   } = { ...SKI_REFERENCE, ...input };
   const colors = { ...SPORT_COLORS.ski, ...input.colors };
 
-  const half: Measure = M.times(0.5, length);
-  const front: Measure = M.plus(M.times(-1, half), tipLength);
-  const rear: Measure = M.less(half, tailLength);
+  const half: Measure = MEASURE.times(0.5, length);
+  const front: Measure = MEASURE.plus(MEASURE.times(-1, half), tipLength);
+  const rear: Measure = MEASURE.less(half, tailLength);
   const section = (
     z: Measure,
     w: Measure,
     y: Measure,
     deep: Measure,
   ): Section => {
-    const l: Measure = M.times(-0.5, w);
-    const r: Measure = M.times(0.5, w);
-    const top: Measure = M.plus(y, deep);
+    const l: Measure = MEASURE.times(-0.5, w);
+    const r: Measure = MEASURE.times(0.5, w);
+    const top: Measure = MEASURE.plus(y, deep);
     return [
       { x: l, y, z },
       { x: r, y, z },
@@ -77,17 +77,17 @@ export function declareSkiPart(
   };
   const halfway = (end: Measure, w: Measure): Section =>
     section(
-      M.times(0.5, M.plus(end, stance)),
-      M.plus(M.times(0.75, waist), M.times(0.25, w)),
-      M.times(0.75, camber),
-      M.times(0.5, M.plus(thickness, endThickness)),
+      MEASURE.times(0.5, MEASURE.plus(end, stance)),
+      MEASURE.plus(MEASURE.times(0.75, waist), MEASURE.times(0.25, w)),
+      MEASURE.times(0.75, camber),
+      MEASURE.times(0.5, MEASURE.plus(thickness, endThickness)),
     );
 
-  const deckTop: Measure = M.plus(camber, thickness);
-  const halfBindSpan: Measure = M.times(0.5, M.plus(soleLength, bindingLength));
-  const toeZ: Measure = M.less(stance, halfBindSpan);
-  const heelZ: Measure = M.plus(stance, halfBindSpan);
-  const halfBindH: Measure = M.times(0.5, bindingHeight);
+  const deckTop: Measure = MEASURE.plus(camber, thickness);
+  const halfBindSpan: Measure = MEASURE.times(0.5, MEASURE.plus(soleLength, bindingLength));
+  const toeZ: Measure = MEASURE.less(stance, halfBindSpan);
+  const heelZ: Measure = MEASURE.plus(stance, halfBindSpan);
+  const halfBindH: Measure = MEASURE.times(0.5, bindingHeight);
 
   return declareStandingBodies({
     base: "ski",
@@ -101,7 +101,7 @@ export function declareSkiPart(
             shape: {
               type: "loft",
               outer: [
-                section(M.times(-1, half), endWidth, tipRise, endThickness),
+                section(MEASURE.times(-1, half), endWidth, tipRise, endThickness),
                 section(front, tip, 0, endThickness),
                 halfway(front, tip),
                 section(stance, waist, camber, thickness),
@@ -121,7 +121,7 @@ export function declareSkiPart(
               height: bindingHeight,
               depth: bindingLength,
             },
-            at: [0, M.plus(deckTop, halfBindH), toeZ],
+            at: [0, MEASURE.plus(deckTop, halfBindH), toeZ],
             drawing: dressOf(SPORT_DRESSES.ski, "toe-piece"),
           },
         },
@@ -135,14 +135,14 @@ export function declareSkiPart(
             surface: { type: "rectangle", width: waist, depth: contact },
           },
           leftEdge: {
-            at: [M.times(-0.5, waist), camber, stance],
+            at: [MEASURE.times(-0.5, waist), camber, stance],
             turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
-            surface: { type: "span", length: contact, radius: M.times(0.5, endThickness) },
+            surface: { type: "span", length: contact, radius: MEASURE.times(0.5, endThickness) },
           },
           rightEdge: {
-            at: [M.times(0.5, waist), camber, stance],
+            at: [MEASURE.times(0.5, waist), camber, stance],
             turn: [0, Math.SQRT1_2, 0, Math.SQRT1_2],
-            surface: { type: "span", length: contact, radius: M.times(0.5, endThickness) },
+            surface: { type: "span", length: contact, radius: MEASURE.times(0.5, endThickness) },
           },
         },
       },
@@ -158,7 +158,7 @@ export function declareSkiPart(
               height: bindingHeight,
               depth: bindingLength,
             },
-            at: [0, M.plus(deckTop, halfBindH), heelZ],
+            at: [0, MEASURE.plus(deckTop, halfBindH), heelZ],
             drawing: dressOf(SPORT_DRESSES.ski, "heel-piece"),
           },
         },
@@ -169,7 +169,7 @@ export function declareSkiPart(
         type: "hinge",
         parent: "ski",
         child: "heelPiece",
-        at: [0, deckTop, M.plus(heelZ, M.times(0.5, bindingLength))],
+        at: [0, deckTop, MEASURE.plus(heelZ, MEASURE.times(0.5, bindingLength))],
         turn: PART_FRAMES.Y_TO_POS_X,
         range: [0, heelLift],
       },

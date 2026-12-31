@@ -10,7 +10,9 @@ export namespace AutoMoviePhysicsClearance {
    * Read at poses in link order, with an optional pruning distance in metres.
    *
    * Supply prepared pair indices to read just those pairs in that order. Repetitions count
-   * separately, and findings name positions in this request. Omit the indices for all pairs.
+   * separately, with one search per distinct index at this pose. Each occurrence
+   * receives its own witness vectors and findings at its position in this request.
+   * Omit the indices for all pairs.
    */
   export type Reader = (
     places: Float64Array,

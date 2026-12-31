@@ -2,13 +2,13 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { ILegRead } from "../internal/leg-solving/ILegRead";
 import type { IPasses } from "../internal/leg-solving/IPasses";
-import type { IWay as Way } from "../internal/way-playing/IWay";
+import type * as WayTypes from "../internal/way-playing/IWay";
 import { layWays } from "../internal/way-playing/layWays";
 
 /** Lay the ways that the paths of a staging state. */
 export namespace AutoMovieKinematicsWayLaying {
   /** A declared path between the moment at which it is laid and the one at which it is played. */
-  export type IWay = Way;
+  export type IWay = WayTypes.IWay;
 
   /**
    * Lay every declared path in space and find its least seconds.

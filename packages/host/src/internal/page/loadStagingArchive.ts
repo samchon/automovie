@@ -69,6 +69,7 @@ export async function loadStagingArchive(props: {
   if (served !== undefined) return { ...served, cache };
   const stored: ReturnType<typeof AutoMovieCompilerMotionStoring.store> =
     AutoMovieCompilerMotionStoring.store({ compilation, identity: program });
+  for (const warning of stored.warnings ?? []) write(JSON.stringify(warning));
   if (!stored.success)
     throw new Error(JSON.stringify(stored.errors), { cause: stored.errors });
   const { buffer, byteOffset, byteLength }: Uint8Array = stored.value;

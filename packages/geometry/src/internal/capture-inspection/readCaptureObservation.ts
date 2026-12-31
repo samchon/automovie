@@ -5,11 +5,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
-import type { IStoredCaptureRecord as IRecord } from "../capture-journal/IStoredCaptureRecord";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
+import type { IStoredCaptureRecord } from "../capture-journal/IStoredCaptureRecord";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 import { readCaptureValues } from "../capture-journal/readCaptureValues";
-import { readStoredCaptureRecord as readRecord } from "../capture-journal/readStoredCaptureRecord";
+import { readStoredCaptureRecord } from "../capture-journal/readStoredCaptureRecord";
 import { readCell } from "../capture-stills/readCell";
 import { readObservations } from "./readObservations";
 import { readUnmatchedErrors } from "./readUnmatchedErrors";
@@ -26,17 +26,17 @@ import { readUnmatchedErrors } from "./readUnmatchedErrors";
 export function readCaptureObservation(
   value: unknown,
 ): IAutoMovieResult<IAutoMovieCaptureRecord.IObserved, IAutoMovieCaptureObservationError, null> {
-  const raw: IFields | null = fieldsOf(value);
+  const raw: ICaptureRecordFields | null = readCaptureRecordFields(value);
   if (raw === null || raw.state === undefined)
     return refuse("missing", "$input", null, "No capture record was supplied.",
       "Supply the stored capture record for the selected round.");
-  const record: IRecord | null = readRecord(raw);
+  const record: IStoredCaptureRecord | null = readStoredCaptureRecord(raw);
   if (record?.state !== "complete")
     return refuse("unfinished", "$input.state", raw.state,
       "The capture record does not describe a completed round.",
       "Complete the capture before reading its observations.");
-  const { subject, rows, comparison }: IFields = record.fields;
-  const name: unknown = fieldsOf(subject)?.name;
+  const { subject, rows, comparison }: ICaptureRecordFields = record.fields;
+  const name: unknown = readCaptureRecordFields(subject)?.name;
   if (typeof name !== "string")
     return malformed("$input.subject.name", name, "The capture does not identify its subject.");
   if (!Array.isArray(rows))

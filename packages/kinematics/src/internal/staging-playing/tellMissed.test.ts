@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsStagingOpening } from "../../services/AutoMovieKinematicsStagingOpening";
+import { AutoMovieKinematicsStagingPlaying } from "../../services/AutoMovieKinematicsStagingPlaying";
 import { bindPasses } from "../test/bindPasses";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -31,6 +32,11 @@ const resolved: IAutoMovieResolvedStaging = readStaging();
 
 describe("What the played motion does not reach", (): void => {
   test("a wish that is missed is a warning and a demand an error, each at its place with its size", (): void => {
+    assert.equal(AutoMovieKinematicsStagingPlaying.judge(met(), false), "passed");
+    assert.equal(AutoMovieKinematicsStagingPlaying.judge({ ...met(), wish: true }, false), null);
+    assert.equal(AutoMovieKinematicsStagingPlaying.judge({
+      ...met(), outcome: { type: "untested", missing: "a report of this movement" },
+    }, false), "unverified");
     const found = tell({ statements: { [WISH]: [nearest(0.02, 1, 2, 1.5)], [DEMAND]: [nearest(0.6, 3, 4, 4)] } });
     assert.deepEqual(found.map(({ severity, kind, segments, value }) => ({ severity, kind, segments, value })), [
       { severity: "warning", kind: "missed", segments: ["statements", WISH], value: 0.02 },
@@ -49,6 +55,8 @@ describe("What the played motion does not reach", (): void => {
       [{ ...met(), outcome: { type: "impossible", remains: { value: 0.3, unit: "m" }, reason: "It is too far.", against: [] } }, "error", "missed", /^The relation holds cannot be met by any motion: .*0\.3 m are missing\./],
       [undecided, "warning", "undecided", /^The relation holds was not decided: The rounds ended\./],
     ] as const) {
+      assert.equal(AutoMovieKinematicsStagingPlaying.judge(answer, true), null);
+      assert.equal(AutoMovieKinematicsStagingPlaying.judge(answer, false), severity === "error" ? "failed" : "unverified");
       const [wish, relation, ...rest] = tell({ statements: { [WISH]: [answer], [HOLD]: [answer] } });
       assert.deepEqual(rest, []);
       assert.deepEqual([relation!.severity, relation!.kind, relation!.segments], [severity, kind, ["statements", HOLD]]);
@@ -110,6 +118,39 @@ describe("What the played motion does not reach", (): void => {
     assert.match(falls!.reason, /`support` of box, 0 m, is missed, and no amount would do\..* from 2 s to 3 s/);
   });
 
+  test("equally unbounded support misses report the greatest friction shortfall in either order", () => {
+    const limit = { type: "limit", body: "second", part: "box", field: "support", limit: { value: 0, unit: "m" } } as const;
+    const load = (at: number, asked: number) => ({
+      limit, answer: nearest(-Infinity, at, at + 0.02, at, "m", [{
+        type: "limit", body: "second", part: "foot", field: "friction",
+        limit: { value: 0.6, unit: "1" }, asked: { value: asked, unit: "1" },
+      }]),
+    });
+    const early = load(1.3, 0.8916232527);
+    const late = load(1.6424621125123535, 30.5532036387);
+    for (const limits of [[early, late], [late, early]]) {
+      const found = tell({ limits });
+      assert.equal(found.length, 1);
+      assert.equal(found[0]!.value, null);
+      assert.match(found[0]!.reason, /most at 1\.6424621125123535 s.*at least 30\.5532036387/);
+    }
+  });
+
+  test("a stalled repair reports the selected movement and keeps the signed residual", () => {
+    for (const work of ["clearance", "momentum"] as const) {
+      const round = {
+        work, bodies: ["first"], interval: { start: 1, end: 2 },
+        rounds: 1, termination: "stalled", remains: { value: -0.003, unit: "m" },
+      } as const;
+      const [entry] = tell({ rounds: [round] });
+      assert.equal(entry!.termination, "stalled");
+      assert.equal(entry!.kind, "undecided");
+      assert.equal(entry!.witness?.measured, -0.003);
+      assert.match(entry!.reason, /-0\.003 m remaining in the selected movement/);
+      assert.doesNotMatch(entry!.reason, /last attempt/);
+    }
+  });
+
   test("a rejected refinement reports the last attempt separately from the selected movement", (): void => {
     const limit = { type: "limit", body: "second", part: "box", field: "support", limit: { value: 0, unit: "m" } } as const;
     const [selected, last] = tell({
@@ -125,7 +166,12 @@ describe("What the played motion does not reach", (): void => {
   });
 
   test("rounds that stopped before a meeting settled are told as undecided at its first body", (): void => {
-    const found = tell({ rounds: [{ work: "meeting", bodies: ["second", "first"], interval: { start: 0.25, end: 0.5 }, rounds: 4, remains: { value: 0.03, unit: "m" } }] });
+    const round = {
+      work: "meeting", bodies: ["second", "first"], interval: { start: 0.25, end: 0.5 },
+      rounds: 4, remains: { value: 0.03, unit: "m" },
+    } as const;
+    const found = tell({ rounds: [round] });
+    assert.deepEqual(AutoMovieKinematicsStagingPlaying.tellRounds(round, ["bodies", 1]), found[0]);
     assert.deepEqual(found.map(({ severity, kind, segments, value }) => [severity, kind, segments, value]), [["warning", "undecided", ["bodies", 1], 4]]);
     assert.match(found[0]!.reason, /second, first stopped after 4 rounds from 0\.25 s to 0\.5 s with 0\.03 m remaining in the last attempt\.$/);
     assert.equal(found[0]!.termination, "exhausted");

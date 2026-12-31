@@ -17,8 +17,9 @@ import type {
 export function unrollCurve(
   curve: IAutoMovieStagedCurve,
   during?: IAutoMovieMotionInterval,
+  recent?: unrollCurve.IRecent,
 ): IAutoMovieStagedCurve {
-  const { kind, width, times: own, coefficients: pass, repeats } = curve;
+  const { kind, width, times: own, repeats } = curve;
   if (!repeats) return curve;
   const { count, rise } = repeats;
   const pieces: number = own.length - 1;
@@ -32,6 +33,10 @@ export function unrollCurve(
   const to: number = during
     ? Math.max(Math.min(passOf(during.end) + 2, count), from + 1)
     : count;
+  const short = to - from <= 4;
+  const known = short ? recent?.short.get(curve) : recent?.long?.curve === curve ? recent.long : undefined;
+  if (known && known.from === from && known.to === to) return known.value;
+  const pass = curve.coefficients;
   const times: Float64Array = new Float64Array((to - from) * pieces + 1);
   const coefficients: Float64Array = new Float64Array(
     (to - from) * pass.length,
@@ -52,5 +57,27 @@ export function unrollCurve(
     from) *
     pieces] =
     AutoMovieGeometryCubicPieceOperations.curveKnotSecond(own, pieces, to - 1);
-  return { kind, width, times, coefficients };
+  const terminal = to === count && curve.terminal
+    ? curve.terminal.map((value, axis) => value + (count - 1) * rise[axis]!)
+    : undefined;
+  const value = { kind, width, times, coefficients, ...(terminal && { terminal }) };
+  // Two passes straddling a cut and one guard pass on each side cover neighbouring short spans.
+  if (recent) {
+    if (short) recent.short.set(curve, { from, to, value });
+    else recent.long = { curve, from, to, value };
+  }
+  return value;
+}
+
+export declare namespace unrollCurve {
+  /** Share long windows across siblings but retain at most one large expansion per request. */
+  export interface IRecent {
+    readonly short: Map<IAutoMovieStagedCurve, IWindow>;
+    long?: IWindow & { readonly curve: IAutoMovieStagedCurve };
+  }
+  interface IWindow {
+    readonly from: number;
+    readonly to: number;
+    readonly value: IAutoMovieStagedCurve;
+  }
 }

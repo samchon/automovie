@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
@@ -18,6 +18,7 @@ import { bendQuadrupedJoints } from "../quadruped-anatomy/bendQuadrupedJoints";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
 import { drawQuadrupedHead } from "../quadruped-anatomy/drawQuadrupedHead";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
+import { noseMeasures } from "../quadruped-anatomy/noseMeasures";
 import { TACK_DRESSES } from "./TACK_DRESSES";
 import { declareTack } from "./declareTack";
 import { declareTackSites } from "./declareTackSites";
@@ -28,7 +29,7 @@ export function createEquidArchetype(
   family: string,
   params: AutoMovieArchetypeEquid.IParams,
   seed?: number,
-  foal?: { age: number; maximum: number },
+  foal?: AutoMovieArchetypeEquid.IGrowth,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquid.Affordance> {
   const { withersHeight, girth, mass, saddleBehind } = params;
   const body = {
@@ -98,8 +99,6 @@ export function createEquidArchetype(
       { unit: "", required: true, minimum: 0, maximum: foal.maximum, source: "Days from birth through weaning" };
   }
   if (ears) {
-    fixed.earWidth = ears.width * withersHeight;
-    fixed.earThickness = ears.plateThickness * withersHeight;
     limits.earWidth = length;
     limits.earThickness = length;
   }
@@ -120,6 +119,7 @@ export function createEquidArchetype(
       limits: { ...limits, ...worn.limits },
       units: {
         ...worn.units,
+        noseDrop: "m", noseAhead: "m", noseLength: "m",
         ...Object.fromEntries(Object.entries(limits).map(([key, limit]) => [key, limit.unit])),
         barrelWidthRadius: "m",
         barrelDepthRadius: "m",
@@ -127,7 +127,12 @@ export function createEquidArchetype(
       },
       laws: {
         ...barrelLaws(),
-        ...(ears ? { earDiagonal: { type: "distance" as const, offsets: ["earWidth", "earThickness"] as const } } : {}),
+        ...noseMeasures(body.head),
+        ...(ears ? {
+          earWidth: { operator: "*" as const, left: ears.width, right: { dimension: "withersHeight" } },
+          earThickness: { operator: "*" as const, left: ears.plateThickness, right: { dimension: "withersHeight" } },
+          earDiagonal: { type: "distance" as const, offsets: ["earWidth", "earThickness"] as const },
+        } : {}),
       },
     },
     parts: [...animal.parts, ...forms.flatMap(({ parts }) => parts ?? [])]

@@ -5,6 +5,54 @@ import { test } from "vitest";
 
 import { drawModel } from "./drawModel";
 
+test("projects an inclined shaft and recovers its slope, inclination and signed offsets", () => {
+  const input: IAutoMovieModelDraw = {
+    family: "link",
+    units: {
+      length: "m", slope: "degrees", run: "m", rise: "m", angle: "degrees",
+      across: "m", along: "m", other: "m", offset: "m",
+    },
+    fixed: { length: 5, slope: -30 },
+    laws: {
+      run: { type: "projection", length: "length", angle: "slope", axis: "along" },
+      rise: { type: "projection", length: "length", angle: "slope", axis: "across" },
+      angle: { type: "inclination", rise: "rise", run: "run" },
+      across: { type: "incline", projection: "rise", angle: "angle", axis: "across" },
+      along: { type: "incline", projection: "run", angle: "angle", axis: "along" },
+      other: { type: "run", rise: "rise", angle: "slope" },
+      offset: { type: "offset", distance: "length", perpendicular: "run", sense: "negative" },
+    },
+  };
+  const result = drawModel(input);
+  assert.ok(result.success);
+  const d = result.value.dimensions;
+  for (const [name, want] of Object.entries({
+    rise: -2.5, run: 2.5 * Math.sqrt(3), angle: -30, across: 5, along: 5,
+    other: 2.5 * Math.sqrt(3), offset: -2.5,
+  })) assert.ok(Math.abs(d[name]! - want) < 1e-13, name);
+  assert.equal(drawModel({ ...input, units: { ...input.units, slope: "m" } }).success, false);
+});
+
+test("reports unreachable offsets and singular slopes and preserves lengths whose squares overflow", () => {
+  const input: IAutoMovieModelDraw = {
+    family: "clearance",
+    units: { radius: "m", height: "m", reach: "m", angle: "degrees", run: "m" },
+    fixed: { radius: 5e200, height: -4e200, angle: 90 },
+    laws: {
+      reach: { type: "offset", distance: "radius", perpendicular: "height", sense: "positive" },
+      run: { type: "run", rise: "height", angle: "angle" },
+    },
+  };
+  const result = drawModel(input);
+  assert.ok(result.success);
+  assert.equal(Math.abs(result.value.dimensions.run!), 0);
+  assert.ok(Math.abs(result.value.dimensions.reach! / 1e200 - 3) < 1e-14);
+  for (const fixed of [{ radius: 3 }, { angle: 180 }]) {
+    const bad = drawModel({ ...input, fixed: { ...input.fixed, ...fixed } });
+    assert.equal(bad.success, false);
+  }
+});
+
 /** The semi-axis at which an ellipse is as long once round as `girth`. */
 function ellipse(
   radii: IAutoMovieModelSolve.IOutline["outline"][number] extends infer Entry

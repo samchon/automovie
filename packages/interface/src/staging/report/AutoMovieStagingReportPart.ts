@@ -1,3 +1,5 @@
+import type { IAutoMovieStagingSampling } from "./IAutoMovieStagingSampling";
+
 /**
  * A part of the report that costs more than the check of the motion and that no picture needs.
  * It is worked out only when the staging asks for it.
@@ -13,4 +15,6 @@ export type AutoMovieStagingReportPart =
   | "effort"
   | "comfort"
   | "corrections"
-  | "removed";
+  | "removed"
+  | IAutoMovieStagingSampling.ICoordinate
+  | IAutoMovieStagingSampling.IContact;

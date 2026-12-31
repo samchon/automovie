@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeFoldingKnife } from "../models/props/tool/AutoMovieArchetypeFoldingKnife";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -169,7 +169,7 @@ function handleOf(
     kgPerM3: MATERIAL_DENSITIES.epoxyGlassFibre,
   } as const;
   for (const [name, sign] of [["scaleLeft", 1], ["scaleRight", -1]] as const) {
-    const x: Measure = scaled<string>(0.5 * sign, sum<string>(slot, scale));
+    const x: Measure = scaled<string>(scaled<string>(0.5, sign), sum<string>(slot, scale));
     pieces[name] = boxPiece([scale, width, notch], {
       ...matter,
       at: [x, 0, scaled<string>(0.5, notch)],
@@ -204,34 +204,37 @@ function bladeOf(
 ): IObjectPart.IPiece["drawing"] {
   const half: Measure = scaled<string>(0.5, bladeWidth);
   const point = (share: number): Measure =>
-    difference<string>(blade, scaled<string>(1 - share, pointLength));
+    difference<string>(blade, scaled<string>(difference<string>(1, share), pointLength));
   const section = (
     along: Measure,
-    spine: number,
-    edge: number,
+    spine: Measure,
+    edge: Measure,
     front: Measure,
-  ): Sketch.ISection => {
+  ): AutoMovieArchetypeSketch.ISection => {
     const knot = (
       side: 1 | -1,
       thick: Measure,
-      z: number,
-    ): Sketch.ISection["outline"][number] => ({
-      point: [scaled<string>(0.5 * side, thick), scaled<string>(z, half)],
+      z: Measure,
+    ): AutoMovieArchetypeSketch.ISection["outline"][number] => ({
+      point: [scaled<string>(scaled<string>(0.5, side), thick), scaled<string>(z, half)],
       corner: true,
     });
-    return Sketch.section<string>(difference<string>(along, scaled<string>(0.5, blade)), [
+    return AutoMovieArchetypeSketch.section<string>(difference<string>(along, scaled<string>(0.5, blade)), [
       knot(1, front, edge),
       knot(1, bladeThickness, spine),
       knot(-1, bladeThickness, spine),
       knot(-1, front, edge),
     ]);
   };
-  return Sketch.loft<string>([
+  return AutoMovieArchetypeSketch.loft<string>([
     section(0, 1, -1, bladeThickness),
     section(ricasso, 1, -1, bladeThickness),
-    section(scaled<string>(1 + shape.grind, ricasso), 1, -1, edgeThickness),
+    section(scaled<string>(sum<string>(1, shape.grind), ricasso), 1, -1, edgeThickness),
     section(point(0), 1, -1, edgeThickness),
-    section(point(shape.shoulder), shape.spine, -shape.edge, edgeThickness),
-    section(blade, shape.tip + shape.blunt, shape.tip - shape.blunt, edgeThickness),
+    section(point(shape.shoulder), shape.spine, scaled<string>(-1, shape.edge), edgeThickness),
+    section(
+      blade, sum<string>(shape.tip, shape.blunt), difference<string>(shape.tip, shape.blunt),
+      edgeThickness,
+    ),
   ]);
 }

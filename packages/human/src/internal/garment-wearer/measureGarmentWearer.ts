@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryNaturalSpline,
   AutoMovieGeometryPlanarHull,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import type { AutoMovieHumanGarmentWearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { HUMAN_LUMBAR_SHARE } from "../kinematics/skeleton-law/HUMAN_LUMBAR_SHARE";
 import { HUMAN_SKIN_PLANE } from "./HUMAN_SKIN_PLANE";
 import type { IHumanSkinContour } from "./IHumanSkinContour";
@@ -64,17 +64,20 @@ class Missing extends Error {
  */
 export function measureGarmentWearer(
   wearer: IAutoMovieGarmentWearer,
-): Wearer.Result<Wearer.IMeasurement> {
+  cut: ReturnType<typeof prepareHumanSkinContours> = prepareHumanSkinContours(wearer),
+): AutoMovieHumanGarmentWearer.Result<AutoMovieHumanGarmentWearer.IMeasurement> {
   try {
-    return { success: true, value: measure(wearer) };
+    return { success: true, value: measure(wearer, cut) };
   } catch (error) {
     if (!(error instanceof Missing)) throw error;
     return refuseGarmentWearer(error.path, null, error.message);
   }
 }
 
-function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
-  const cut = prepareHumanSkinContours(wearer);
+function measure(
+  wearer: IAutoMovieGarmentWearer,
+  cut: ReturnType<typeof prepareHumanSkinContours>,
+): AutoMovieHumanGarmentWearer.IMeasurement {
   const joint = (name: string): IAutoMovieVector3 => {
     const found: IAutoMovieVector3 | undefined = wearer.joints[name];
     if (!found)
@@ -230,7 +233,6 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   ], thigh);
 
   const { neck, shoulder, slope, sides, tips } = measureShoulders(
-    wearer,
     joint,
     trunk,
     cut,
@@ -241,7 +243,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     level,
     sides,
     tips,
-    CLAD.shoulderCap * V.distance(joint("leftUpperArm"), joint("rightUpperArm")),
+    CLAD.shoulderCap * AutoMovieGeometryVector3.distance(joint("leftUpperArm"), joint("rightUpperArm")),
     armpit,
     chest,
     waist,
@@ -289,7 +291,6 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
 
 /** The neck, the side neck points and the tape from shoulder to shoulder. */
 function measureShoulders(
-  wearer: IAutoMovieGarmentWearer,
   joint: (name: string) => IAutoMovieVector3,
   trunk: (y: number) => IAutoMovieVector3,
   cut: ReturnType<typeof prepareHumanSkinContours>,
@@ -304,13 +305,13 @@ function measureShoulders(
   const base: IAutoMovieVector3 = joint("neck");
   const head: IAutoMovieVector3 = joint("head");
   // Square to the neck, at its middle.
-  const up: IAutoMovieVector3 = V.normalize(V.subtract(head, base));
+  const up: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(head, base));
   const left: IAutoMovieVector3 =
-    V.normalize(
-      V.addScaled(HUMAN_SKIN_PLANE.left, up, -V.dot(HUMAN_SKIN_PLANE.left, up)),
+    AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.addScaled(HUMAN_SKIN_PLANE.left, up, -AutoMovieGeometryVector3.dot(HUMAN_SKIN_PLANE.left, up)),
     );
-  const plane: IHumanSkinPlane = { up, left, front: V.cross(left, up) };
-  const middle: IAutoMovieVector3 = V.scale(V.add(base, head), 0.5);
+  const plane: IHumanSkinPlane = { up, left, front: AutoMovieGeometryVector3.cross(left, up) };
+  const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(base, head), 0.5);
   const neck: number = nearest(cut(middle, up), middle, plane).girth;
 
   // The skin over the seventh cervical vertebra and the side neck points.
@@ -321,22 +322,27 @@ function measureShoulders(
   );
 
   const around: number = CLAD.acromion *
-    V.distance(joint("leftUpperArm"), joint("rightUpperArm"));
-  const tips = (["left", "right"] as const).map((side) =>
+    AutoMovieGeometryVector3.distance(joint("leftUpperArm"), joint("rightUpperArm"));
+  const searches = (["left", "right"] as const).map((side) =>
     acromion(
-      wearer,
       joint(`${side}UpperArm`),
       joint(`${side}LowerArm`),
       side === "left" ? 1 : -1,
       around,
+      cut,
     ),
   );
+  cut.visit((point) => {
+    searches[0]!.take(point);
+    searches[1]!.take(point);
+  });
+  const tips = searches.map(({ tip }) => tip());
   // The shoulder arc, through the skin over the seventh cervical vertebra.
   const way: readonly IAutoMovieVector3[] =
     [tips[1]!, { x: trunk(base.y).x + back, y: base.y, z: base.z }, tips[0]!];
   const marks: number[] = [0];
   for (let i: number = 1; i < way.length; ++i)
-    marks.push(marks[i - 1]! + V.distance(way[i]!, way[i - 1]!));
+    marks.push(marks[i - 1]! + AutoMovieGeometryVector3.distance(way[i]!, way[i - 1]!));
   const splines: IAutoMovieNaturalCubicSpline[] = (["x", "y", "z"] as const).map(
     (axis) =>
       AutoMovieGeometryNaturalSpline.create(
@@ -469,7 +475,7 @@ function traceFromShoulder(
    * tape leans in flat cloth, because what of it lies on top of the shoulder is laid out square to the falling shoulder.
    */
   const slope = (face: 1 | -1): number => mean((side, i) => {
-    const seam: number = V.distance(side, tips[i]!);
+    const seam: number = AutoMovieGeometryVector3.distance(side, tips[i]!);
     const down: number = lay(face, side, armpit, side);
     const over: number = lay(face, tips[i]!, armpit, side);
     const fall: number = AutoMovieGeometryMath.asin((down * down + seam * seam - over * over) / (2 * down * seam));
@@ -495,28 +501,52 @@ function traceFromShoulder(
  * remove on the outer side.
  */
 function acromion(
-  { positions }: IAutoMovieGarmentWearer,
   ball: IAutoMovieVector3,
   elbow: IAutoMovieVector3,
   side: 1 | -1,
   radius: number,
-): IAutoMovieVector3 {
-  const arm: IAutoMovieVector3 = V.normalize(V.subtract(elbow, ball));
-  const out: IAutoMovieVector3 = V.scale(HUMAN_SKIN_PLANE.left, side);
-  const ray: IAutoMovieVector3 = V.normalize(
-    V.addScaled(out, arm, -V.dot(out, arm)),
+  cut: ReturnType<typeof prepareHumanSkinContours>,
+): { take(point: IAutoMovieVector3): void; tip(): IAutoMovieVector3 } {
+  const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(elbow, ball));
+  const out: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(HUMAN_SKIN_PLANE.left, side);
+  const ray: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+    AutoMovieGeometryVector3.addScaled(out, arm, -AutoMovieGeometryVector3.dot(out, arm)),
   );
   let best: IAutoMovieVector3 | null = null;
-  for (let i: number = 0; i < positions.length; i += 3) {
-    const point: IAutoMovieVector3 =
-      { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
-    const along: number = V.dot(V.subtract(point, ball), ray);
-    if (along > 0 && V.distance(point, V.addScaled(ball, ray, along)) < radius &&
-        (!best || point.y > best.y)) best = point;
-  }
-  if (!best)
-    throw new Missing("shoulder", "No skin lies beside the shoulder joint.");
-  return best;
+  let offset = radius;
+  let reach = 0;
+  return {
+    take(point): void {
+      if (best && point.y < best.y) return;
+      const along = AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(point, ball), ray);
+      if (along <= 0) return;
+      const distance = AutoMovieGeometryVector3.distance(point, AutoMovieGeometryVector3.addScaled(ball, ray, along));
+      if (!(distance < radius)) return;
+      // On a level crest prefer the ray, then the outer tip. Resolve a
+      // symmetric pair in body coordinates so triangle order has no say.
+      if (best && point.y === best.y) {
+        const order = distance - offset || reach - along ||
+          point.x - best.x || side * (best.z - point.z);
+        if (order >= 0) return;
+      }
+      best = point;
+      offset = distance;
+      reach = along;
+    },
+    tip(): IAutoMovieVector3 {
+      if (best) return best;
+      // A coarse shoulder can straddle the entire search cylinder. Cut
+      // perpendicular to the arm and take the outer skin on the ray itself.
+      const tape: IHumanSkinTape | null = findHumanSkinTape(cut(ball, arm), ball, {
+        up: arm, left: AutoMovieGeometryVector3.cross(arm, ray), front: ray,
+      });
+      if (tape) {
+        const distance: number = Math.max(...intersections(tape, 0));
+        if (distance > 0) return AutoMovieGeometryVector3.addScaled(ball, ray, distance);
+      }
+      throw new Missing("shoulder", "No skin lies beside the shoulder joint.");
+    },
+  };
 }
 
 /**
@@ -603,14 +633,18 @@ function arcBehind({ flat }: IHumanSkinTape, front: number): number {
 }
 
 /** Where a contour crosses the upright plane at a distance to the left, towards the front. */
-function crossings({ contour, flat }: IHumanSkinTape, left: number): number[] {
-  const found: number[] = contour.chords.flatMap(([i, j]) => {
+function intersections({ contour, flat }: IHumanSkinTape, left: number): number[] {
+  return contour.chords.flatMap(([i, j]) => {
     const a: IAutoMovieVector2 = flat[i]!;
     const b: IAutoMovieVector2 = flat[j]!;
     return a.x < left === b.x < left
       ? []
       : [a.y + (left - a.x) / (b.x - a.x) * (b.y - a.y)];
   });
+}
+
+function crossings(tape: IHumanSkinTape, left: number): number[] {
+  const found: number[] = intersections(tape, left);
   if (!found.length)
     throw new Missing("section", "The skin does not reach the measuring plane.");
   return found;

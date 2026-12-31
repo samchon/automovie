@@ -44,6 +44,19 @@ describe("What an author states about touches of loose things", (): void => {
     assert.deepEqual([contact?.moves, contact?.response, rest], ["b", { type: "meets" }, []]);
   });
 
+  test("a ranked meeting stands behind a later one without a rank, so that it counts", (): void => {
+    const during = spanOf(atMoment("begin"), atMoment("end"));
+    const statement = withTimed({
+      ...TRIAL_SETTING, id: "ranks", end: atMoment("end"), bodies: [placeBody("hand", PLAIN), placeBody("blade", RIDGED)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        { type: "meeting", id: "kept", during, ...whole, law: { type: "stick" }, rank: 1 },
+        { type: "meeting", id: "after", during, ...whole, law: { type: "pass" } },
+      ],
+    }, (timed) => contactsOfLoose(timed, ({ body }) => body === 1).map(({ statement, response }) => [timed.staging.statements[statement]!.statement.id, response]));
+    assert.deepEqual(statement, [["after", "passes"], ["kept", "sticks"]]);
+  });
+
   test("where neither answers both pass each other", (): void => {
     assert.deepEqual(read({ ...whole, law: { type: "solid", moves: "none" } }, [0, 1]).map(({ moves, response }) => [moves, response]), [[undefined, { type: "meets" }], [undefined, "passes"]]);
   });

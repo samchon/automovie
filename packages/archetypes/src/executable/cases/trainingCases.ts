@@ -1,12 +1,13 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { GLOVE_REFERENCE } from "../../internal/wearable-geometry/GLOVE_REFERENCE";
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
-import { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
-import { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
-import { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
+import { AutoMovieArchetypeBoxingGlove } from "../../templates/gym/AutoMovieArchetypeBoxingGlove";
+import { AutoMovieArchetypePlyoBox } from "../../templates/gym/AutoMovieArchetypePlyoBox";
+import { AutoMovieArchetypeGlove } from "../../templates/sport/equipment/AutoMovieArchetypeGlove";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
+import { asPartCase } from "./internal/asPartCase";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -22,7 +23,7 @@ function boxingGloveOf(
   ounces: number,
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeBoxingGlove.create({ ...GYM_INPUTS.boxing, weight }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBoxingGlove.part({ ...GYM_INPUTS.boxing, weight }), { seed: 1 }),
     promises: [
       {
         name: "the glove weighs its named ounces",
@@ -39,7 +40,7 @@ const CHILD = {
   rules: "free",
   hand: "right",
   webStraps: 3,
-  mass: 0.3,
+  massKg: 0.3,
   thickness: 0.056,
   length: 0.24,
   width: 0.15,
@@ -58,25 +59,30 @@ const CHILD = {
   pocketWidth: 0.08,
   pocketLength: 0.07,
   foldAngle: 130,
-} as const satisfies Partial<AutoMovieArchetypeGlove.IParams>;
+} as const satisfies Partial<AutoMovieArchetypeGlove.IPartParams>;
 
 /** A fielder's glove with changes laid over its author's two measures. */
 function gloveOf(
-  change: Partial<AutoMovieArchetypeGlove.IParams>,
-): ReturnType<typeof AutoMovieArchetypeGlove.create> {
-  return AutoMovieArchetypeGlove.create({
-    mass: 0.6,
+  change: Partial<AutoMovieArchetypeGlove.IPartParams>,
+) {
+  return asPartCase("case", AutoMovieArchetypeGlove.part({
+    massKg: 0.6,
     thickness: 0.07,
     kind: "fielder",
     ...change,
-  }, 1);
+  }), { seed: 1 });
 }
 
 /** The boxes, boxing gloves and ball gloves a session trains with. */
 export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
   "plyo-box": {
     create: () =>
-      AutoMovieArchetypePlyoBox.create({ ...GYM_INPUTS.plyo }, 1),
+      asPartCase("case", AutoMovieArchetypePlyoBox.part({
+        height: GYM_INPUTS.plyo.height,
+        width: GYM_INPUTS.plyo.width,
+        depth: GYM_INPUTS.plyo.depth,
+        massKg: GYM_INPUTS.plyo.mass,
+      }), { seed: 1 }),
     promises: [
       {
         name: "the box stands on the floor",
@@ -126,7 +132,12 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plyo-box-without-height": {
-    create: () => AutoMovieArchetypePlyoBox.create({ ...GYM_INPUTS.plyo, height: 0 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePlyoBox.part({
+      width: GYM_INPUTS.plyo.width,
+      depth: GYM_INPUTS.plyo.depth,
+      massKg: GYM_INPUTS.plyo.mass,
+      height: 0,
+    }), { seed: 1 }),
     faults: "The box has a height to jump to.",
   },
   "boxing-glove-8-oz": boxingGloveOf("8oz", 8),
@@ -134,7 +145,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
   "boxing-glove-12-oz": boxingGloveOf("12oz", 12),
   "boxing-glove-on-its-palm": {
     create: () =>
-      AutoMovieArchetypeBoxingGlove.create({ ...GYM_INPUTS.boxing, height: 0.15, cuff: 0.09 }, 2),
+      asPartCase("case", AutoMovieArchetypeBoxingGlove.part({ ...GYM_INPUTS.boxing, height: 0.15, cuff: 0.09 }), { seed: 2 }),
     promises: [
       {
         name: "the glove lies on the floor",
@@ -206,7 +217,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "fielder-glove": {
-    create: () => AutoMovieArchetypeGlove.create({ mass: 0.6, thickness: 0.07, kind: "fielder" }, 21),
+    create: () => asPartCase("case", AutoMovieArchetypeGlove.part({ massKg: 0.6, thickness: 0.07, kind: "fielder" }), { seed: 21 }),
     promises: [
       {
         name: "the fielder's glove is the 13 in the rules allow from tip to heel",
@@ -384,7 +395,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "catcher-mitt": {
-    create: () => AutoMovieArchetypeGlove.create({ mass: 0.8, thickness: 0.09, width: 0.18, kind: "catcher" }, 21),
+    create: () => asPartCase("case", AutoMovieArchetypeGlove.part({ massKg: 0.8, thickness: 0.09, width: 0.18, kind: "catcher" }), { seed: 21 }),
     promises: [
       {
         name: "the mitt is the 15 1/2 in the rules allow from top to bottom",

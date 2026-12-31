@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
+import type { AutoMovieArchetypeDie } from "../models/props/equipment/AutoMovieArchetypeDie";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";

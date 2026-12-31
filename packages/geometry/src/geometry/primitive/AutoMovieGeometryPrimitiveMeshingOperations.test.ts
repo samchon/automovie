@@ -718,7 +718,23 @@ describe("AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges", (): vo
 
     // 3.
     assert.deepEqual(measure(box), measured, "repeatable");
-    assert.ok(throwsError((): unknown => measure(box, 0)), "zero reach");
+    assert.ok(
+      throwsError(
+        (): unknown => measure(box, 0),
+        "feature edge reach must be above zero",
+      ),
+      "zero reach",
+    );
+    assert.equal(
+      throwsError(
+        (): unknown => {
+          throw new TypeError("unrelated");
+        },
+        "feature edge reach must be above zero",
+      ),
+      false,
+      "unrelated TypeError must not satisfy zero reach refusal",
+    );
 
     // 4.
     const grid: { positions: number[]; indices: number[] } = {

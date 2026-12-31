@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
+import type { AutoMovieArchetypeWateringCan } from "../models/props/container/AutoMovieArchetypeWateringCan";
 
 /** Units of the watering can's measurements. */
 export const WATERING_CAN_UNITS: Readonly<
@@ -29,4 +29,9 @@ export const WATERING_CAN_UNITS: Readonly<
   bodyRadius: "m",
   outletSide: "degrees",
   outletHalf: "m",
+  rootBore: "m",
+  chordHeight: "m",
+  halfChord: "m",
+  cornerAngle: "degrees",
+  cornerRise: "m",
 };

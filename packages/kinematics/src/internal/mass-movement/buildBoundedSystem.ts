@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedSystem } from "./IBoundedSystem";
@@ -17,7 +17,7 @@ import { writeBoundedSystem } from "./writeBoundedSystem";
  */
 export function buildBoundedSystem(
   question: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
   farthest: number | null,
 ): IBoundedSystem | null {

@@ -36,6 +36,20 @@ test("eccentric oval wraps preserve full-turn total, symmetry across held centre
     [1, 5, 0.2],
   ] as const) {
     const wrap = { along, across, thickness };
+    if (thickness === 0) {
+      // Independently integrate the speed of the ellipse over a full turn.
+      const steps = 1024;
+      let perimeter = 0;
+      for (let i = 0; i < steps; ++i) {
+        const t = 2 * Math.PI * i / steps;
+        perimeter += Math.PI * Math.hypot(along * Math.sin(t), across * Math.cos(t)) / steps;
+      }
+      const links = Array.from({ length: 15 }, (_, i) => ({ start: i * perimeter / 15, bends: perimeter / 15 }));
+      for (const held of [0, 14]) {
+        const angles = wrapAngles(wrap, links, perimeter, held);
+        assert.ok(Math.abs(angles.reduce((sum, angle) => sum + angle, 0) - 360) < 1e-7);
+      }
+    }
     const length: number = 14;
     const contiguous = Array.from({ length: 15 }, (_, i: number) => ({
       start: (i * length) / 15,

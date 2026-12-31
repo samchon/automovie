@@ -7,7 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { Bounds } from "../path-playing/Bounds";
 import type { ISurfaceChart } from "./ISurfaceChart";
+import { boundDirection } from "./boundDirection";
+import { scaleBounds } from "./scaleBounds";
 
 /**
  * A ball, whose coordinates are places in space from its centre.
@@ -59,6 +62,10 @@ export function chartBall(
     lift: (at, rate) => {
       const { direction, change } = up(at, rate);
       return { place: V.addScaled(centre, direction, distance), rate: V.scale(change, distance) };
+    },
+    bounds: (terms, from, to) => {
+      const direction: Bounds | null = boundDirection(terms, from, to);
+      return direction && { place: scaleBounds(direction, distance), up: direction };
     },
     period: null, widest: Math.PI / 3, breaks: [],
     outside: () => 0,

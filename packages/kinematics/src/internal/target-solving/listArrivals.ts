@@ -19,6 +19,8 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
 import { earliestShare } from "./earliestShare";
+import { indexArrivals } from "./indexArrivals";
+import type { preparePeakShapes } from "./preparePeakShapes";
 
 /**
  * Tell how far each freedom has come when a target is met, and in how many seconds.
@@ -39,36 +41,34 @@ export function listArrivals(
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
   index: number,
+  slots = indexArrivals(plans)(index),
+  shapeOf?: ReturnType<typeof preparePeakShapes>,
 ): IAutoMovieStagingResult<readonly IArrival[]> {
   const { second, knot }: IPosedTarget = targets[index]!;
   const led: IAutoMovieResolvedPose = lessAdded(added, knot.pose, second);
   const arrivals: IArrival[] = [];
-  for (const { body, freedom, start, stands, paced, meets } of plans) {
-    const place: number = meets.findIndex(({ target }) => target === index);
-    if (place === -1) continue;
+  const departures = new Map<number, Map<number, IAutoMovieResolvedPose.IBody>>();
+  const ends = new Map(led.bodies.map((one) => [one.body, one]));
+  const poses = new Map(knot.pose.bodies.map((one) => [one.body, one]));
+  for (const { plan, place } of slots) {
+    const { body, freedom, start, stands, paced, meets } = plans[plan]!;
     const { time, isBeginStated }: IApproachPlan.IMeet = meets[place]!;
     const before: number = place === 0
       ? start
       : targets[meets[place - 1]!.target]!.second;
-    const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes,
-      staging,
-      pieces,
-      bodies: [body],
-      second: before,
-      side: before === schedule.seconds[staging.bodies[body]!.from]
-        ? "right"
-        : "left",
-    });
-    if (!there.success) return there;
-    const from: IAutoMovieResolvedPose.IBody = lessAdded(
-      added,
-      there.value,
-      before,
-    ).bodies[0]!;
-    const to: IAutoMovieResolvedPose.IBody = led.bodies.find(
-      (one) => one.body === body,
-    )!;
+    let own = departures.get(body);
+    if (!own) departures.set(body, own = new Map());
+    let from = own.get(before);
+    if (!from) {
+      const there = readPose({
+        passes, staging, pieces, bodies: [body], second: before,
+        side: before === schedule.seconds[staging.bodies[body]!.from] ? "right" : "left",
+      });
+      if (!there.success) return there;
+      from = lessAdded(added, there.value, before).bodies[0]!;
+      own.set(before, from);
+    }
+    const to = ends.get(body)!;
     const seconds: number = second - (paced === null ? time.begin : before);
     if (freedom === "root") {
       const turn: Float64Array = directionsBetween(
@@ -98,9 +98,7 @@ export function listArrivals(
     const whole: number = to.values[freedom]! - from.values[freedom]!;
     let most: number | null = null;
     let least: number | null = null;
-    const value: number = knot.pose.bodies.find(
-      (one) => one.body === body,
-    )!.values[freedom]!;
+    const value = poses.get(body)!.values[freedom]!;
     const leaves: number | null = paced === null
       ? null
       : (from.rates?.[freedom] ?? 0);
@@ -113,11 +111,12 @@ export function listArrivals(
       (pace === null ? isBeginStated || stands : pace.type === "eased") &&
       way * whole > 0
     ) {
+      const peak: number = pace?.type === "eased" ? (pace.peak ?? 0.5) : time.peak;
       const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> =
         pace !== null || time.share === null
           ? earliestShare(
               passes,
-              pace?.type === "eased" ? (pace.peak ?? 0.5) : time.peak,
+              peak,
               Math.abs(way),
               roomOf(
                 staging.bodies[body]!.rig.coordinates[freedom]!,
@@ -130,11 +129,14 @@ export function listArrivals(
                 tolerance: staging.staging.tolerance,
               }),
               true,
+              shapeOf?.(peak),
             )
-          : passes.shapeStep({
-              peak: time.peak,
-              meets: { type: "share", share: time.share },
-            });
+          : shapeOf !== undefined
+            ? shapeOf(time.peak)({ type: "share", share: time.share })
+            : passes.shapeStep({
+                peak: time.peak,
+                meets: { type: "share", share: time.share },
+              });
       if (!step.success) return step;
       most = (step.value.product * Math.abs(way)) / seconds;
       if (pace === null && time.share === null) least = step.value.share;

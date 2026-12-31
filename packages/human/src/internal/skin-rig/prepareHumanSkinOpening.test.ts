@@ -84,26 +84,99 @@ describe("prepareHumanSkinOpening", (): void => {
   test("streams common face bits through the threshold before full inspection", (): void => {
     const opening: IHumanSkinOpening = prepare();
     const faces: Int32Array = opening.faces(EVERY);
-    const words: Uint32Array = new Uint32Array((opening.faceCount + 31) >>> 5);
-    for (const t of faces) words[t >>> 5]! |= 1 << (t & 31);
+    const words: Map<number, number> = new Map();
+    for (const t of faces) {
+      const word: number = t >>> 5;
+      words.set(word, (words.get(word) ?? 0) | (1 << (t & 31)));
+    }
     const inspection = opening.inspectTurned(null, parts, faces);
     const firstFace: number = inspection.triangles[0]!;
     const one: number = opening.turned(null, parts, [firstFace]);
-    const visited: Set<number> = new Set();
-    const counted: Uint32Array = new Proxy(words, {
-      get(target, key) {
-        if (typeof key === "string") visited.add(Number(key));
-        return Reflect.get(target, key, target);
-      },
-    });
-    assert.ok(opening.turnsTogether(parts, counted, words, 0, words.length, one));
-    assert.equal(visited.size, (firstFace >>> 5) + 1);
-    assert.ok(opening.turnsTogether(parts, words, words, 0, words.length, inspection.area));
-    assert.ok(!opening.turnsTogether(parts, words, words, 0, words.length, inspection.area + one));
-    const signBit: Uint32Array = new Uint32Array(words.length);
-    signBit[0] = 1 << 31;
-    assert.ok(opening.turnsTogether(parts, signBit, words, 0, words.length, opening.turned(null, parts, [31])));
-    assert.ok(!opening.turnsTogether(parts, signBit, new Uint32Array(words.length), 0, words.length, 0));
+    let visits: number = 0;
+    function count<T>(iterator: MapIterator<T>): MapIterator<T> {
+      const next = iterator.next.bind(iterator);
+      iterator.next = () => {
+        const entry = next();
+        if (!entry.done) ++visits;
+        return entry;
+      };
+      return iterator;
+    }
+    class Counted extends Map<number, number> {
+      override get(word: number): number | undefined {
+        ++visits;
+        return super.get(word);
+      }
+      override has(word: number): boolean {
+        ++visits;
+        return super.has(word);
+      }
+      override entries(): MapIterator<[number, number]> { return count(super.entries()); }
+      override keys(): MapIterator<number> { return count(super.keys()); }
+      override values(): MapIterator<number> { return count(super.values()); }
+      override [Symbol.iterator](): MapIterator<[number, number]> { return this.entries(); }
+      override forEach(visit: (bits: number, word: number, map: Map<number, number>) => void, that?: unknown): void {
+        for (const [word, bits] of this) visit.call(that, bits, word, this);
+      }
+    }
+    const half: number = Math.floor(words.size / 2);
+    // Only the last two peers share a word with the first. One shares
+    // its sign bit, the other has a different triangle in that word.
+    for (const size of [half, 2 * half]) {
+      const masks = Array.from({ length: size }, (_, i) =>
+        new Counted([[i < size - 2 ? i : 0, i === size - 2 ? 1 : 1 << 31]]));
+      visits = 0;
+      const hits = opening.indexMasks(masks);
+      for (let i: number = 0; i < size; ++i)
+        assert.deepEqual([...hits(i, 0)], i === 0 ? [size - 1] : []);
+      // One indexing pass and one query pass. Only three unordered
+      // pairs of peers in word zero require a mask comparison.
+      assert.ok(visits > 0 && visits <= 2 * size + 3, String(visits));
+      assert.deepEqual([...hits(size - 1, size - 2)], [0]);
+
+      // Every peer shares the first face. Later words cannot add a peer.
+      const dense = Array.from({ length: size }, () => new Counted(words));
+      visits = 0;
+      const shared = opening.indexMasks(dense);
+      assert.ok(visits <= size * words.size);
+      visits = 0;
+      assert.deepEqual([...shared(size - 1, 0)], []);
+      assert.equal(visits, 0);
+      const prefix = Math.floor(size / 2);
+      const expected = dense.map((_, i) => i).filter((i) => i !== prefix);
+      assert.deepEqual([...shared(prefix, prefix)], expected);
+      assert.ok(visits <= size, String(visits));
+      visits = 0;
+      const control = expected.filter((i) => {
+        let overlap = false;
+        for (const [word, bits] of dense[prefix]!)
+          if (bits & dense[i]!.get(word)!) overlap = true;
+        return overlap;
+      });
+      assert.deepEqual(control, expected);
+      assert.ok(visits > size);
+    }
+    visits = 0;
+    const counted = new Counted(words);
+    assert.ok(opening.turnsTogether(parts, counted, new Counted(words), one));
+    // One iteration and one lookup per common word at most, no matter
+    // which operand was chosen on a tie. Stop at the first turned face.
+    assert.ok(visits > 0 && visits <= 2 * ((firstFace >>> 5) + 1), String(visits));
+    assert.ok(opening.turnsTogether(parts, words, words, inspection.area));
+    assert.ok(!opening.turnsTogether(parts, words, words, inspection.area + one));
+    const signBit = new Map([[0, 1 << 31]]);
+    assert.ok(opening.turnsTogether(parts, signBit, words, opening.turned(null, parts, [31])));
+    assert.ok(!opening.turnsTogether(parts, signBit, new Map(), 0));
+    const sparse = new Counted([[0, 1 << 31], [words.size - 1, 1]]);
+    for (const size of [half, 2 * half]) {
+      const dense = new Counted([...words].slice(0, size - 1));
+      dense.set(words.size - 1, words.get(words.size - 1)!);
+      for (const [left, right] of [[sparse, dense], [dense, sparse]] as const) {
+        visits = 0;
+        assert.ok(!opening.turnsTogether(parts, left, right, inspection.area));
+        assert.ok(visits > 0 && visits <= 2 * sparse.size, String(visits));
+      }
+    }
     assert.deepEqual(opening.inspectTurned(null, parts, faces), inspection);
   });
 
@@ -131,6 +204,90 @@ describe("prepareHumanSkinOpening", (): void => {
     for (const v of shifts.keys()) assert.notEqual(v % 31, 15);
     assert.equal(prepare({ seen: NONE }).faces(EVERY).length, 0);
     assert.equal(opening.faces(NONE).length, 0);
+  });
+
+  test.each([32, 64])("reads each pose coordinate once per triangle for %i signed areas", (n) => {
+    const sheet = (width: number) => Array.from({ length: n }, (_, i) => {
+      const z = i * 0.01;
+      return [0, 0, z, 0, 0, z + 0.001, width, 0, z];
+    }).flat();
+    const rest = sheet(0.001);
+    const indices = Array.from({ length: 3 * n }, (_, v) => v);
+    const seen = new Uint8Array(3 * n).fill(1);
+    const held = new Uint8Array(3 * n);
+    const reads = new Array<number>(4).fill(0);
+    const count = (row: number[], slot: number) => new Proxy(row, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads[slot]!;
+        return Reflect.get(target, key);
+      },
+    });
+    const opening = prepareHumanSkinOpening({ positions: count(rest, 0), indices, seen, held });
+    const faces = opening.faces(seen);
+    assert.equal(faces.length, n);
+    const halves: IHumanSkinOpening.IPair = [count(sheet(0.0004), 1), count(sheet(0.0004), 2)];
+    reads.fill(0);
+    const actual = opening.inspectTurned(count(sheet(-0.0002), 3), halves, faces);
+    assert.deepEqual(actual.triangles, faces);
+    assert.ok(Math.abs(actual.area - 0.5e-6 * n) < 1e-15);
+    const direct = [...reads];
+    reads.fill(0);
+    assert.deepEqual(opening.inspectTurned(null, halves, faces), actual);
+    assert.ok(direct[0] === 0 && reads[3] === 0 && [...direct, ...reads].every((v) => v <= 9 * n),
+      JSON.stringify({ direct, combined: reads }));
+  });
+
+  test.each([4, 8])("copies the corners shared by %i folded squares once before relaxation", (n) => {
+    const sheet = (span: number): number[] => Array.from({ length: n }, (_, i) => {
+      const z = 0.1 * i;
+      return [0, 0, z, span, 0, z, span, 0, z + 0.001, 0, 0, z + 0.001];
+    }).flat();
+    const indices = Array.from({ length: n }, (_, i) => [0, 2, 1, 0, 3, 2].map((v) => 4 * i + v)).flat();
+    const seen = new Uint8Array(4 * n).fill(1);
+    const input = { positions: sheet(0.001), indices, seen, held: new Uint8Array(4 * n) };
+    const opening = prepareHumanSkinOpening(input);
+    const faces = opening.faces(seen);
+    const halves: IHumanSkinOpening.IPair = [sheet(0.0004), sheet(0.0004)];
+    const fold = sheet(-0.0002);
+    const { triangles } = opening.inspectTurned(fold, halves, faces);
+    assert.equal(triangles.length, 2 * n);
+    let reads = 0;
+    const measured = new Proxy(fold, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const cold = prepareHumanSkinOpening(input).open(fold, halves, faces, 1);
+    const shifts = opening.open(measured, halves, faces, 1, triangles);
+    assert.deepEqual(shifts, cold);
+    assert.equal(shifts.size, 4 * n);
+    assert.ok([...shifts.values()].some((p) => p.some((x) => x !== 0)));
+    // One initial copy and at most one update after the single relaxation.
+    assert.ok(reads <= 2 * fold.length, String(reads));
+  });
+
+  test.each([2, 4])("a zero budget returns the same local support without reading %i supplied poses", (n) => {
+    const opening = prepare();
+    const faces = opening.faces(EVERY);
+    const triangles = opening.inspectTurned(mixed, parts, faces).triangles;
+    assert.ok(triangles.length > 0);
+    let reads = 0;
+    const measured = new Proxy(mixed, {
+      get(target, property, receiver) {
+        if (typeof property === "string" && /^\d+$/u.test(property)) ++reads;
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    const solved = opening.open(measured, parts, faces, 1, triangles);
+    assert.ok(reads > 0 && [...solved.values()].some((p) => p.some((x) => x !== 0)));
+    reads = 0;
+    for (let i = 0; i < n; ++i) {
+      const zero = opening.open(measured, parts, faces, 0, triangles);
+      assert.deepEqual([...zero.keys()], [...solved.keys()]);
+      for (const shift of zero.values()) assert.deepEqual(shift, [0, 0, 0]);
+    }
+    assert.equal(reads, 0);
   });
 
   test("honors the explicit iteration budget and returns the best iterate cleanly", (): void => {

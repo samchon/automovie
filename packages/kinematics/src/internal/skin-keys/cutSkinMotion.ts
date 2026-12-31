@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
@@ -24,9 +25,16 @@ export function cutSkinMotion(
   const { id, rig, exists, coordinates, still }: IAutoMovieStagedBody = motion.bodies[body]!;
   const { start, end } = interval;
   const curves: IAutoMovieStagedCurve[] = [];
-  const own: Int32Array = coordinates.map((number) => {
-    const curve: IAutoMovieStagedCurve | undefined = motion.curves[number];
-    return curve ? curves.push(cutCurve(curve, start, end)) - 1 : -1;
+  const indices = new Map<number, number>();
+  const own = coordinates.map((number) => {
+    if (number < 0) return -1;
+    const previous = indices.get(number);
+    if (previous !== undefined) return previous;
+    const curve = motion.curves[number];
+    if (!curve) return -1;
+    const index = curves.push(cutCoordinate(curve, start, end)) - 1;
+    indices.set(number, index);
+    return index;
   });
   const place: number = curves.push(holdValue("place", [0, 0, 0], interval)) -
     1;
@@ -54,4 +62,21 @@ export function cutSkinMotion(
       loose: [],
     }],
   };
+}
+
+/** Keep a jump at the end for an explicit exposure. The preview reads the incoming cubic. */
+function cutCoordinate(curve: IAutoMovieStagedCurve, start: number, end: number): IAutoMovieStagedCurve {
+  const part = cutCurve(curve, start, end);
+  if (part === curve || part.terminal !== undefined || start >= end || part.times.at(-1) !== end)
+    return part;
+  const { locateCurvePiece, readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+  if (curve.repeats === undefined) {
+    const { piece } = locateCurvePiece(curve.times, end, "right");
+    if (curve.times[piece] !== end) return part;
+  }
+  const incoming = new Float64Array(1);
+  const terminal = new Float64Array(1);
+  readStagedCurve(curve, end, "left", incoming);
+  readStagedCurve(curve, end, "right", terminal);
+  return Object.is(incoming[0], terminal[0]) ? part : { ...part, terminal };
 }

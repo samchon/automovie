@@ -5,8 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBar as Bar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeBar } from "../models/architecture/structure/AutoMovieArchetypeBar";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import { BAR_BANDS } from "../mounted-fixtures/BAR_BANDS";
@@ -24,10 +24,10 @@ import { roundRod } from "../part-templates/roundRod";
 import { dressOf } from "../sport-parts/dressOf";
 import { gripSite } from "./gripSite";
 
-type Dimension = Bar.Dimension;
+type Dimension = AutoMovieArchetypeBar.Dimension;
 type Measure = IStandingBodies.Measure;
 
-const KIND_DEFAULTS: Readonly<Record<Bar.Kind, Readonly<Partial<Record<Dimension, number>>>>> = {
+const KIND_DEFAULTS: Readonly<Record<AutoMovieArchetypeBar.Kind, Readonly<Partial<Record<Dimension, number>>>>> = {
   high: { post: BAR_REFERENCE.post, mass: 60 },
   grab: { gap: BAR_REFERENCE.gap, mass: 2.5 },
   rail: { post: BAR_REFERENCE.post, length: 2, mass: 15 },
@@ -35,7 +35,7 @@ const KIND_DEFAULTS: Readonly<Record<Bar.Kind, Readonly<Partial<Record<Dimension
 
 /** Declare a horizontal bar on two posts or standing off a wall as a reusable part. */
 export function declareBarPart(
-  params: Bar.IPartParams = { kind: "high" },
+  params: AutoMovieArchetypeBar.IPartParams = { kind: "high" },
 ): IAutoMoviePartAssembly {
   const {
     kind = "high",
@@ -45,7 +45,7 @@ export function declareBarPart(
     colors: chosen,
     ...stated
   } = params;
-  const form: Bar.IForm = customForm ?? BAR_FORMS[kind];
+  const form: AutoMovieArchetypeBar.IForm = customForm ?? BAR_FORMS[kind];
   const hung: boolean = form.held === "wall";
   const colors = { ...FIXTURE_COLORS.bar, ...chosen };
   const bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
@@ -78,15 +78,15 @@ export function declareBarPart(
     },
     sized<Dimension>(defaults, stated),
     ({ height, diameter, length, post, gap, mass }) => {
-      const radius: Measure = M.times(0.5, diameter);
-      const barY: Measure = M.less(height, radius);
-      const halfLength: Measure = M.times(0.5, length);
-      const supportRadius: Measure = hung ? radius : M.times(0.5, post);
-      const stubLength: Measure = M.plus(gap, radius);
+      const radius: Measure = MEASURE.times(0.5, diameter);
+      const barY: Measure = MEASURE.less(height, radius);
+      const halfLength: Measure = MEASURE.times(0.5, length);
+      const supportRadius: Measure = hung ? radius : MEASURE.times(0.5, post);
+      const stubLength: Measure = MEASURE.plus(gap, radius);
       const solids: Record<string, IStandingBodies.Solid> = {
         bar: {
           shape: roundRod(length, radius),
-          at: [M.times(-1, halfLength), barY, 0],
+          at: [MEASURE.times(-1, halfLength), barY, 0],
           turn: facing("+x"),
           material: "steel",
           color: colors.bar,
@@ -98,7 +98,7 @@ export function declareBarPart(
         ["left", 1],
         ["right", -1],
       ] as const) {
-        const x: Measure = M.times(sign, halfLength);
+        const x: Measure = MEASURE.times(sign, halfLength);
         solids[`support-${side}`] = hung
           ? {
               shape: roundRod(stubLength, supportRadius),

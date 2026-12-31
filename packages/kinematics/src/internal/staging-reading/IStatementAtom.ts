@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 import type { StatementField } from "./StatementField";
 
@@ -11,7 +11,7 @@ export interface IStatementAtom {
   readonly value: unknown;
 
   /** Its place in the staging. */
-  readonly segments: Reading.ReadingPath;
+  readonly segments: AutoMovieGeometryRigReadingOperations.ReadingPath;
 
   /** The records around it, the statement first. */
   readonly owners: readonly Readonly<Record<string, unknown>>[];

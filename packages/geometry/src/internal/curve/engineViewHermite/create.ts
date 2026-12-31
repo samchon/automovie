@@ -8,10 +8,18 @@ import type {
 import { AutoMovieGeometryConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieGeometryConstructionRelativeTolerance";
 import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
 import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
+import { missGeometry } from "../../geometry-result/missGeometry";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { findRangeFault } from "./findRangeFault";
 import { lowerFactor } from "./lowerFactor";
 
-/** Admit normalized source jets and an optional scalar hull bound. */
+/**
+ * Admit normalized source jets and an optional scalar hull bound.
+ *
+ * Every knot outside the range is reported, then every knot whose jet leaves it,
+ * then every interval between admitted knots whose coefficients overflow.
+ */
 export function create(
   spline: IAutoMovieNaturalCubicSpline,
   knots: readonly IAutoMovieViewPart.IKnot[],
@@ -29,13 +37,8 @@ export function create(
   // Own subtraction can overflow binary64 on wide representable spans.
   if (span <= 0 || span === Infinity)
     return refuseGeometry("surface", "normalized source jets need a positive whole parameter span");
-  if (
-    range !== undefined &&
-    range.minimum !== null &&
-    range.maximum !== null &&
-    range.minimum > range.maximum
-  )
-    return refuseGeometry("surface", "source range needs ordered bounds or null unbounded sides");
+  const crossed: IAutoMovieGeometryError | null = findRangeFault(range);
+  if (crossed !== null) return { success: false, value: null, errors: [crossed] };
   const minimum: number = range?.minimum ?? -Infinity;
   const maximum: number = range?.maximum ?? Infinity;
   let maxAbs: number = 0;
@@ -50,12 +53,21 @@ export function create(
   const allowance: number =
     AutoMovieGeometryConstructionRelativeTolerance * maxAbs;
 
+  const errors: IAutoMovieGeometryError[] = [];
+  const refused: boolean[] = new Array<boolean>(n).fill(false);
+  const refuse = (i: number, field: "value" | "jet", reason: string): void => {
+    refused[i] = true;
+    errors.push(missGeometry("surface", `source knot ${knots[i]!.site}${reason}`, {
+      path: `$input.knots[${i}].${field}`,
+      value: knots[i]![field],
+    }));
+  };
   const first: number[] = new Array<number>(n);
   const second: number[] = new Array<number>(n);
   for (let i: number = 0; i < n; i++) {
     const yi: number = ys[i]!;
     if (yi < minimum - allowance || yi > maximum + allowance)
-      return refuseGeometry("surface", `source knot ${knots[i]!.site}=${yi} is outside its declared range [${minimum}, ${maximum}]`);
+      refuse(i, "value", `=${yi} is outside its declared range [${minimum}, ${maximum}]`);
     const k: number = i + 1 < n ? i : i - 1;
     const h: number = localXs[k + 1]! - localXs[k]!;
     const natural: number =
@@ -74,6 +86,8 @@ export function create(
   }
   if (range !== undefined) {
     for (let i: number = 0; i < n; i++) {
+      // A knot outside the range has no control hull to judge.
+      if (refused[i]!) continue;
       const yi: number = ys[i]!;
       const hasLeft: boolean = i > 0;
       const hasRight: boolean = i + 1 < n;
@@ -105,7 +119,7 @@ export function create(
       // the quotient bound below can round under one while they lie in range.
       if (authored) {
         if (!inside(f0, s0))
-          return refuseGeometry("surface", `source knot ${knots[i]!.site}: authored jet has no admitted range control hull; this sufficient hull refusal does not prove an actual curve violation`);
+          refuse(i, "jet", ": authored jet has no admitted range control hull; this sufficient hull refusal does not prove an actual curve violation");
         continue;
       }
       let factor: number = 1;
@@ -134,30 +148,42 @@ export function create(
       };
       for (let step: number = 0; !transferable(factor) && step < 64; step++)
         factor = lowerFactor(factor);
-      if (!transferable(factor))
-        return refuseGeometry("surface", `source knot ${knots[i]!.site}: parameter jets have no representable in-range control hull within 64 inward binary64 steps`);
+      if (!transferable(factor)) {
+        refuse(i, "value", ": parameter jets have no representable in-range control hull within 64 inward binary64 steps");
+        continue;
+      }
       first[i] = f0 * factor;
       second[i] = s0 * factor;
     }
   }
   const coefficients: number[][] = new Array(n - 1);
   for (let i: number = 0; i + 1 < n; i++) {
+    // A refused knot leaves the interval no derivatives to interpolate.
+    if (refused[i]! || refused[i + 1]!) continue;
     const h: number = localXs[i + 1]! - localXs[i]!;
     const c1: number = h * first[i]!;
     const c2: number = (h * (h * second[i]!)) / 2;
+    const endSlope: number = h * first[i + 1]!;
+    const endBend: number = h * (h * second[i + 1]!);
     const a: number = ys[i + 1]! - ys[i]! - c1 - c2;
-    const b: number = h * first[i + 1]! - c1 - 2 * c2;
-    const c: number = h * (h * second[i + 1]!) - 2 * c2;
-    coefficients[i] = [
+    const b: number = endSlope - c1 - 2 * c2;
+    const c: number = endBend - 2 * c2;
+    const row: number[] = [
       c1,
       c2,
       10 * a - 4 * b + c / 2,
       -15 * a + 7 * b - c,
       6 * a - 3 * b + c / 2,
     ];
+    // Opposite infinities would cancel to NaN, so check every term they come from.
+    if ([2 * c2, endSlope, endBend, 15 * a, 7 * b, c, ...row].some(overflowsBinary64))
+      errors.push(missGeometry("surface", `source interval ${i} has unrepresentable quintic coefficients`, {
+        path: `$input.knots[${i}]`,
+        value: [knots[i], knots[i + 1]],
+      }));
+    coefficients[i] = row;
   }
-  return {
-    success: true,
-    value: { xs, ys, first, second, coefficients },
-  };
+  return errors.length === 0
+    ? { success: true, value: { xs, ys, first, second, coefficients } }
+    : { success: false, value: null, errors };
 }

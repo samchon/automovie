@@ -52,4 +52,29 @@ describe("Names of a motion", (): void => {
       });
     }
   });
+
+  test("indexed maps require zero motion reads after preparation and preserve edit/restore parity", (): void => {
+    const base: IAutoMovieStagedMotion = acceptStaged(writeRest(PERSON_LIFTS_STAGING, 1));
+    let bodyReads = 0;
+    const watched: IAutoMovieStagedMotion = {
+      ...base,
+      get bodies() { ++bodyReads; return base.bodies; },
+    };
+    const names = acceptStaged(AutoMovieKinematicsMotionNaming.index({ motion: watched }));
+    assert.equal(bodyReads, 1);
+    for (let i = 0; i < 8; ++i) {
+      assert.equal(names.bodies.get("person"), 1);
+      assert.ok(names.links[1]!.get("pelvis") !== undefined);
+      assert.ok(names.sites[1]!.get("palm") !== undefined);
+    }
+    assert.equal(bodyReads, 1);
+
+    // Edit and restore parity.
+    const edited = acceptStaged(AutoMovieKinematicsMotionNaming.index({
+      motion: { ...base, bodies: [...base.bodies].reverse() },
+    }));
+    assert.notEqual(edited.bodies.get("ground"), names.bodies.get("ground"));
+    const restored = acceptStaged(AutoMovieKinematicsMotionNaming.index({ motion: base }));
+    assert.deepEqual(restored, names);
+  });
 });

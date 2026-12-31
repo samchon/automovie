@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 
 import { readTime } from "../capture-clock/readTime";
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { isCaptureFileName } from "../capture-journal/isCaptureFileName";
 import type { IStoredStill } from "./IStoredStill";
 import { isSha256Digest } from "./isSha256Digest";
@@ -10,7 +10,7 @@ import { readCaptureMotionTrails } from "./readCaptureMotionTrails";
 /**
  * Read the persisted still fields that both consumers trust.
  */
-export function readStill<T extends IFields>(
+export function readStill<T extends ICaptureRecordFields>(
   row: T,
 ): (T & IStoredStill) | null {
   if (

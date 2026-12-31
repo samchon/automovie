@@ -3,7 +3,10 @@ import type { IAutoMovieSkinSurface } from "@automovie/interface";
 import { INT16_STEPS } from "./INT16_STEPS";
 import type { ISolvedSkin } from "./ISolvedSkin";
 
-/** Round a lit surface to the 16-bit steps that a stored key has. The largest displacement gives the unit. */
+/**
+ * Round a lit surface to the 16-bit steps that a stored key has. The largest displacement gives the unit.
+ * The solver keeps every addition to a normal within the steps.
+ */
 export function roundSolvedSkin(solved: ISolvedSkin): IAutoMovieSkinSurface {
   const { corrected, shading, vertices, shifts, shaded, turns, missed }: ISolvedSkin = solved;
   let most: number = 0;
@@ -15,9 +18,7 @@ export function roundSolvedSkin(solved: ISolvedSkin): IAutoMovieSkinSurface {
       ? 0
       : Math.round(value / unit))),
     unit,
-    shading: Int16Array.from(shading, (value) =>
-      Math.max(-INT16_STEPS, Math.min(INT16_STEPS, Math.round(value))),
-    ),
+    shading: Int16Array.from(shading, (value) => Math.round(value)),
     vertices,
     shifts,
     shaded,

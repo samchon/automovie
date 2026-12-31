@@ -1,5 +1,6 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
@@ -23,6 +24,11 @@ export function keptDirections(props: {
   readonly reads: IAutoMovieResolvedReads;
   readonly relation: number;
   readonly kept: readonly AutoMovieKinematicsPoseSolve.IKept[];
+  /** Place derived frames that also read the movement at other moments. */
+  readonly place?: (
+    at: AutoMovieKinematicsPoseSolve.IKept,
+    frames: readonly IAutoMovieResolvedFrame[],
+  ) => ReturnType<typeof placeFramesIn>;
 }): IAutoMovieStagingResult<Float64Array | null> {
   const { staging, relation } = props;
   const six: Float64Array = new Float64Array(6);
@@ -36,20 +42,16 @@ export function keptDirections(props: {
         (one) => one.moment === moment,
       );
       if (at === undefined) return { success: true, value: null };
-      const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn(
-        {
-          passes: props.passes,
-          staging,
-          pose: at.pose,
-          frames: staging.statements[relation]!.frames.slice(0, 2),
-          relations: [],
-        },
-      );
+      const frames = staging.statements[relation]!.frames.slice(0, 2);
+      const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> =
+        props.place && frames.some((frame) => frame.type === "derived")
+          ? props.place(at, frames)
+          : placeFramesIn({ passes: props.passes, staging, pose: at.pose, frames, relations: [] });
       if (!placed.success) return placed;
       directions = directionsBetween(placed.value[0]!.at, placed.value[1]!.at);
       if (values.length > 1) (measured ??= new Map()).set(moment, directions);
     }
-    const index: number = Reading.DIRECTION_NAMES.indexOf(of.direction);
+    const index: number = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.indexOf(of.direction);
     six[index] = directions[index]!;
   }
   return { success: true, value: six };

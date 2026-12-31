@@ -1,4 +1,6 @@
 import type { AutoMoviePhysicsSurfaceGap } from "../../services/AutoMoviePhysicsSurfaceGap";
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import type { ICrossingSlot } from "../surface-crossing/ICrossingSlot";
 import type { ICrossingSurface } from "../surface-crossing/ICrossingSurface";
 import type { IGapProof } from "./IGapProof";
@@ -19,24 +21,32 @@ export function proveGap({
   const other: ICrossingSlot = (b as ICrossingSurface).slot;
   if (one.shape.stated.indices.length === 0 || other.shape.stated.indices.length === 0)
     return { gap: Infinity, nested: false, a: one, b: other };
-  const unsure: number =
-    one.error +
-    other.error +
-    boundGapRounding(one.extent, one.place) +
-    boundGapRounding(other.extent, other.place);
-  const boxes: number = boundBoxGap(one.extent, one.place, other.extent, other.place);
-  if (boxes > least + unsure) return { gap: boxes - unsure, nested: false, a: one, b: other };
+  const unsure: number = upperSum(
+    upperSum(one.error, other.error),
+    upperSum(boundGapRounding(one.extent, one.place), boundGapRounding(other.extent, other.place)),
+  );
+  const limit: number = upperSum(least, unsure);
+  if (limit === Infinity) return null;
+  const boxes: number = lowerSum(boundBoxGap(one, other), -unsure);
+  if (boxes > least) return { gap: boxes, nested: false, a: one, b: other };
   const sideA: IGapSide = readGapSide(one);
+  if (sideA.tree.order.length === 0)
+    return { gap: Infinity, nested: false, a: one, b: other };
   const sideB: IGapSide = readGapSide(other);
-  const gap: number | null = measureSurfaceGap(sideA, sideB, least + unsure, least + unsure);
-  return gap === null
-    ? null
-    : {
-        gap: gap - unsure,
-        nested:
-          doesPieceLieWithin(one, sideA, other, sideB) ||
-          doesPieceLieWithin(other, sideB, one, sideA),
-        a: one,
-        b: other,
-      };
+  if (sideB.tree.order.length === 0)
+    return { gap: Infinity, nested: false, a: one, b: other };
+  const measured = measureSurfaceGap(sideA, sideB, limit, limit);
+  if (measured === null) return null;
+  const gap: number = lowerSum(measured, -unsure);
+  if (gap <= least) return null;
+  const nested = doesPieceLieWithin(one, sideA, other, sideB, gap);
+  if (nested === null) return null;
+  const within = nested || doesPieceLieWithin(other, sideB, one, sideA, gap);
+  if (within === null) return null;
+  return {
+    gap,
+    nested: within,
+    a: one,
+    b: other,
+  };
 }

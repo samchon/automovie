@@ -4,10 +4,12 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieInstantReference,
   IAutoMovieQuaternion,
   IAutoMovieStagedCurve,
   IAutoMovieStagingAttitudeKeyed,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
@@ -33,13 +35,16 @@ import { turnBetween } from "./turnBetween";
  *
  * @param start The attitude at the begin, for a first key that lies later.
  * @param findings Gets what the attitude does not meet, and what was assumed for it.
+ * @param work Charged the points and keys before they are matched, and each spline through them.
  */
 export function keyTurns(
-  { keys }: IAutoMovieStagingAttitudeKeyed,
+  { keys }: AutoMovieResolvedNumbers<IAutoMovieStagingAttitudeKeyed>,
   start: IAutoMovieQuaternion,
-  { points, passes, keys: seconds, duration, keyPoints }: IMoments,
+  { points, passes, keys: seconds, duration, keyPoints, begin = 0, end = 1 }: IMoments,
   findings: StagedFinding[],
-): IAutoMovieStagedCurve {
+  work?: IAutoMovieWorkObserver,
+): IAutoMovieStagedCurve | null {
+  work?.debit("operations", points.length + keys.length);
   const list = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [
     x,
     y,
@@ -102,10 +107,10 @@ export function keyTurns(
   ) {
     const key = keys[index]!;
     const place: number = at[index]!;
-    if (way.length === 0 && place > 0)
-      way.push({ at: 0, value: list(start), slope: null, bend: null, corner: false, round: 0 });
+    if (way.length === 0 && place > begin)
+      way.push({ at: begin, value: list(start), slope: null, bend: null, corner: false, round: 0 });
     const before: IWayPoint | undefined = way.at(-1);
-    const outside: boolean = (place >= 0 && place <= 1) === false;
+    const outside: boolean = (place >= begin && place <= end) === false;
     if (outside || (before && place <= before.at)) {
       findings.push(tellWay({
         kind: "conflict", value: duration === null ? place : place * duration, expected: "Keys on the way, each at a moment of its own",
@@ -120,12 +125,15 @@ export function keyTurns(
         reason: `Key ${index} of the attitude has a turning speed, and this way is laid by its length before it has any seconds. The speed follows from the keys around it.`,
         fix: "Leave the turning speed out, or state a course through points with moments.",
       }, ["course", "attitude", "keys", index, "rate"]));
-    let side: number = before && before.value.reduce((sum, value, c) => sum + value * list(key.rotation)[c]!, 0) < 0
-      ? -1
-      : 1;
+    const sign = (rotation: IAutoMovieQuaternion): number => {
+      const next = list(rotation);
+      return before && before.value.reduce((sum, value, c) => sum + value * next[c]!, 0) < 0 ? -1 : 1;
+    };
+    let side = sign(key.rotation);
     const rated: boolean = key.rate !== undefined && duration !== null;
     if (
       before &&
+      !key.incoming &&
       !rated &&
       !before.slope &&
       turnBetween(before.value, list(key.rotation)) >= 180 - EITHER_WAY
@@ -143,39 +151,47 @@ export function keyTurns(
         fix: "State one more key between them, or the turning speeds.",
       }, ["course", "attitude", "keys", index], "warning"));
     }
-    const slope: readonly number[] | null = rated
-      ? list(AutoMovieGeometryQuaternion.multiply(
-        { ...AutoMovieGeometryVector3.scale(key.rate!, AutoMovieGeometryMath.radians(duration!) / 2), w: 0 },
-        key.rotation,
-      )).map((value) => side * value)
-      : null;
+    const tangent = (rotation: IAutoMovieQuaternion, rate: NonNullable<typeof key.rate>, scale: number) =>
+      list(AutoMovieGeometryQuaternion.multiply(
+        { ...AutoMovieGeometryVector3.scale(rate, AutoMovieGeometryMath.radians(duration!) / 2), w: 0 },
+        rotation,
+      )).map((value) => scale * value);
+    const incoming = duration !== null && before ? key.incoming : undefined;
+    const left = incoming ? sign(incoming.rotation) : 1;
     way.push({
       at: place,
       value: list(key.rotation).map((one) => side * one),
-      slope,
+      slope: rated ? tangent(key.rotation, key.rate!, side) : null,
+      ...(incoming && { incoming: {
+        value: list(incoming.rotation).map((one) => left * one),
+        slope: tangent(incoming.rotation, incoming.rate, left),
+      } }),
       bend: null,
       corner: false,
       round: 0,
     });
   }
   if (way.length === 0)
-    way.push({ at: 0, value: list(start), slope: null, bend: null, corner: false, round: 0 });
+    way.push({ at: begin, value: list(start), slope: null, bend: null, corner: false, round: 0 });
   const last: IWayPoint = way.at(-1)!;
-  if (last.at < 1) way.push({ ...last, at: 1, slope: null });
+  if (last.at < end)
+    way.push({ at: end, value: last.value, slope: null, bend: null, corner: false, round: 0 });
   const same = (a: readonly number[], b: readonly number[]): boolean => a.every(
     (value, c) => Math.abs(value - b[c]!) <= ONE_ATTITUDE,
   );
   const joined: IWayPart = way.length === 1
     ? {
-        times: [0, 1],
+        times: [begin, end],
         coefficients: last.value.flatMap((value) => [value, 0, 0, 0]),
       }
-    : joinPoints(way, true, same);
+    : joinPoints(way, true, same, undefined, work);
+  if (joined.unresolved) return null;
   return {
     kind: "attitude",
     width: 4,
     times: Float64Array.from(joined.times),
     coefficients: Float64Array.from(joined.coefficients),
+    ...(joined.terminal && { terminal: joined.terminal }),
   };
 }
 
@@ -214,6 +230,8 @@ const ONE_ATTITUDE = 1e-12;
 
 /** Where the moments of a way lie on its parameter. */
 interface IMoments {
+  readonly begin?: number;
+  readonly end?: number;
   /** The declared points. */
   readonly points: readonly { readonly at?: IAutoMovieInstantReference }[];
 

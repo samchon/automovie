@@ -17,7 +17,9 @@ import { isSameSeconds } from "../schedule-setting/isSameSeconds";
 import { markFound } from "../schedule-setting/markFound";
 import type { IPassState } from "./IPassState";
 import type { IRetiming } from "./IRetiming";
+import type { IStepInputs } from "./IStepInputs";
 import type { ITimed } from "./ITimed";
+import { prepareStepInputs } from "./prepareStepInputs";
 
 /**
  * Give the times that follow from the poses of a step the seconds that these poses ask for.
@@ -44,6 +46,7 @@ export function settleSeconds(
   pieces: readonly IAutoMovieResolvedPieces[],
   bounds: readonly IAskedDuration[],
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
+  inputs?: IStepInputs,
 ): IAutoMovieStagingResult<IRetiming> {
   if (solve === null)
     return { success: true, value: { next: null, rounds: [] } };
@@ -56,6 +59,7 @@ export function settleSeconds(
     state,
     step,
     pieces,
+    inputs ? inputs.durations : prepareStepInputs(timed)[step]!.durations,
   );
   if (!wishes.success) return wishes;
 
@@ -178,11 +182,13 @@ function findWishes(
   state: IPassState,
   step: number,
   pieces: readonly IAutoMovieResolvedPieces[],
+  durations: readonly number[],
 ): IAutoMovieStagingResult<readonly IWish[]> {
   const { staging, schedule, steps } = timed;
   const { seconds } = schedule;
   const wishes: IWish[] = [];
-  for (const [duration, { from, to, prefers }] of staging.durations.entries()) {
+  for (const duration of durations) {
+    const { from, to, prefers } = staging.durations[duration]!;
     if (
       prefers === null ||
       typeof prefers === "number" ||
@@ -195,7 +201,6 @@ function findWishes(
     ];
     // A moment that never comes has no distance.
     if (start === Infinity || end === Infinity) continue;
-    if (lastStep(timed, prefers, start, end) !== step) continue;
     const gone: IAutoMovieStagingResult<number> = distanceOf(
       timed,
       pieces,
@@ -228,27 +233,6 @@ function findWishes(
     });
   }
   return { success: true, value: wishes };
-}
-
-/** The last step that moves what the distance is read from, or the first one when none does. */
-function lastStep(
-  { schedule: { seconds }, steps }: ITimed,
-  { frame, to }: IAutoMovieResolvedDuration.IReach,
-  start: number,
-  end: number,
-): number {
-  const moves = (
-    index: number,
-    bodies: readonly number[],
-    second: number,
-  ): boolean =>
-    steps[index]!.stretches.some(
-      (one) => bodies.includes(one.body) && seconds[one.from]! <= second && second <= seconds[one.to]!,
-    );
-  return Math.max(
-    0,
-    ...[...steps.keys()].filter((index) => moves(index, bodiesOfFrame(frame), start) || moves(index, bodiesOfFrame(to), end)),
-  );
 }
 
 /** Metres from where the frame sets off to where its goal is when it arrives. */

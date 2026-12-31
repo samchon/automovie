@@ -45,6 +45,9 @@ export namespace AutoMovieKinematicsStagingPlaying {
    * It gives a motion whenever the declaration could be read. Where no movement comes out, every body stands
    * where it begins, and a finding says so. The report is worked out by {@link report} when it is asked for.
    *
+   * A demand of one point has a knot there in the fits behind the output, so each of them has the value and
+   * the rate of its original law at that second. Playback reads the written curves and solves nothing.
+   *
    * What it can take over from an earlier edition comes in as `before`. It keeps nothing by itself.
    */
   export function play(props: IProps): IAutoMovieStagingResult<IPlayed, IPlayed | null> {

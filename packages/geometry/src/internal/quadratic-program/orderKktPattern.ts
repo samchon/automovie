@@ -12,16 +12,33 @@ import type { IQuadraticEdge } from "./IQuadraticEdge";
  * degrees and breaking ties by original ordinal so the returned elimination
  * permutation is bit-for-bit identical to explicit-clique minimum degree.
  */
-export function orderKktPattern(data: IQuadraticData): Int32Array {
+export function orderKktPattern(
+  data: IQuadraticData,
+  onDegreeScan?: (directNeighbors: number) => void,
+): Int32Array {
   const n: number = data.n;
   const m: number = data.m;
   const size: number = n + m;
   if (size === 0) return new Int32Array(0);
+  if (size - 1 > 0x7fffffff)
+    throw new RangeError("Quadratic ordinals exceed int32 storage.");
 
   const columns: Int32Array = data.columns;
   const rows: Int32Array = data.rows;
   const edges: readonly IQuadraticEdge[] | undefined = data.edges;
   const edgeCount: number = edges !== undefined ? edges.length : 0;
+  // Every degree is zero, so the ordinal alone owns every tie.
+  if (rows.length === 0 && edgeCount === 0) {
+    const isolated: Int32Array = new Int32Array(size);
+    for (let i: number = 0; i < size; ++i) isolated[i] = i;
+    return isolated;
+  }
+
+  // The largest heap key is (size - 1) * size + size - 1.
+  if (size * size > Number.MAX_SAFE_INTEGER + 1)
+    throw new RangeError("Quadratic degree keys exceed exact binary64 integers.");
+  if (edgeCount > 0x7fffffff || rows.length > 0x7fffffff)
+    throw new RangeError("Quadratic source indices exceed int32 storage.");
 
   // Pass 1: count exact initial direct adjacency degrees (deduplicating A).
   const adjLen: Int32Array = new Int32Array(size);
@@ -53,6 +70,8 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
   for (let i: number = 0; i < size; i++) {
     adjStart[i] = totalAdj;
     totalAdj += adjLen[i]!;
+    if (adjLen[i]! < 0 || totalAdj > 0x7fffffff)
+      throw new RangeError("Quadratic adjacency exceeds int32 storage.");
   }
   adjStart[size] = totalAdj;
   const adjNodes: Int32Array = new Int32Array(totalAdj);
@@ -73,7 +92,6 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
       }
     }
   }
-  let mayHaveDuplicateEdges: boolean = false;
   if (edgeCount > 0) {
     for (let i: number = 0; i < edgeCount; i++) {
       const edge: IQuadraticEdge = edges![i]!;
@@ -84,19 +102,23 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
       adjNodes[cursor[v]!] = u;
       cursor[v] = cursor[v]! + 1;
     }
-    const dupMark: Int32Array = new Int32Array(size).fill(-1);
-    for (let u: number = 0; u < n && !mayHaveDuplicateEdges; u++) {
+    // A Hessian may contribute several values to the same pair. Preserve
+    // those slots in the factor but count the neighbor once before heapify.
+    const dupMark: Int32Array = cursor.fill(-1, 0, n);
+    for (let u: number = 0; u < n; u++) {
       const start: number = adjStart[u]!;
       const end: number = start + adjLen[u]!;
+      let write: number = start;
       for (let j: number = start; j < end; j++) {
         const v: number = adjNodes[j]!;
-        if (v >= n) continue;
-        if (dupMark[v] === u) {
-          mayHaveDuplicateEdges = true;
-          break;
+        if (v < n) {
+          if (dupMark[v] === u) continue;
+          dupMark[v] = u;
         }
-        dupMark[v] = u;
+        if (write !== j) adjNodes[write] = v;
+        ++write;
       }
+      adjLen[u] = write - start;
     }
   }
 
@@ -111,7 +133,10 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
 
   // Flat growable Int32Array arena storing all live element member lists
   // without per-step Int32Array allocations.
-  let elPoolCap: number = Math.max(1024, totalAdj * 2);
+  // Element offsets occupy signed 32-bit entries. Grow by multiplication
+  // because a signed shift wraps before the largest representable offset.
+  const maxPool: number = 0x7fffffff;
+  let elPoolCap: number = Math.min(maxPool, Math.max(1024, totalAdj * 2));
   let elPool: Int32Array = new Int32Array(elPoolCap);
   let elPoolUsed: number = 0;
   const elOff: Int32Array = new Int32Array(size);
@@ -120,7 +145,9 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
   function ensureElPool(extra: number): void {
     const need: number = elPoolUsed + extra;
     if (need <= elPoolCap) return;
-    while (elPoolCap < need) elPoolCap <<= 1;
+    if (need > maxPool)
+      throw new RangeError("Quadratic element offsets exceed int32 storage.");
+    elPoolCap = Math.min(maxPool, Math.max(need, 2 * elPoolCap));
     const next: Int32Array = new Int32Array(elPoolCap);
     next.set(elPool.subarray(0, elPoolUsed));
     elPool = next;
@@ -236,6 +263,14 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
   let walk: number = 0;
   let extWalk: number = 0;
 
+  function nextExternalMark(): number {
+    if (extWalk === 0x7fffffff) {
+      extSeen.fill(0);
+      extWalk = 0;
+    }
+    return ++extWalk;
+  }
+
   if (size > 1) {
     for (let at: number = (size - 2) >> 2; at >= 0; at--) {
       repairHeap(at, false);
@@ -286,6 +321,19 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
     elemLen[id] = 0;
 
     if (pAdjCount === 0 && pElemCount === 0) continue;
+
+    // A leaf creates no fill. Only its neighbor loses a degree. Leave the
+    // dead edge for the next traversal instead of scanning the row now and
+    // adding a singleton element that every later pivot would have to visit.
+    if (pAdjCount === 1 && pElemCount === 0) {
+      const neighbor: number = adjNodes[pStart]!;
+      const pos: number = positions[neighbor]!;
+      const degree: number = degrees[neighbor]! - 1;
+      degrees[neighbor] = degree;
+      heapKey[pos] = degree * size + neighbor;
+      repairHeap(pos, true);
+      continue;
+    }
 
     // Simplicial mass-elimination fast path: pivot belongs only to one live
     // element `e` and has no extra direct edges, so eliminating it adds zero
@@ -370,6 +418,7 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
       // Prune eliminated vertices and edges already covered by element `id`.
       const uStart: number = adjStart[u]!;
       const uEnd: number = uStart + adjLen[u]!;
+      onDegreeScan?.(uEnd - uStart);
       let uWrite: number = uStart;
       for (let j: number = uStart; j < uEnd; j++) {
         const x: number = adjNodes[j]!;
@@ -423,9 +472,9 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
       elemLen[u] = uElemCount;
 
       let deg: number;
-      if (!mayHaveDuplicateEdges && uElemCount === 1) {
+      if (uElemCount === 1) {
         deg = baseDegree + uAdjCount;
-      } else if (!mayHaveDuplicateEdges && uElemCount === 2) {
+      } else if (uElemCount === 2) {
         const e2: number = elemInline[uBase]!;
         if (elExtStamp[e2] !== lpMark) {
           const mOff: number = elOff[e2]!;
@@ -444,7 +493,7 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
           elExtStamp[e2] = lpMark;
         }
         deg = baseDegree + uAdjCount + elExtCount[e2]!;
-      } else if (!mayHaveDuplicateEdges && uElemCount === 3) {
+      } else if (uElemCount === 3) {
         const e0: number = elemInline[uBase]!;
         const e1: number = elemInline[uBase + 1]!;
         const slot: number = ((e0 * 31) ^ e1) & SET_CACHE_MASK;
@@ -456,8 +505,7 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
           deg = baseDegree + uAdjCount + pairExt[slot]!;
         } else {
           let extCount: number = 0;
-          extWalk++;
-          const mark: number = extWalk;
+          const mark: number = nextExternalMark();
           for (let j: number = 0; j < 2; j++) {
             const e: number = j === 0 ? e0 : e1;
             const mOff: number = elOff[e]!;
@@ -481,7 +529,7 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
           pairExt[slot] = extCount;
           deg = baseDegree + uAdjCount + extCount;
         }
-      } else if (!mayHaveDuplicateEdges) {
+      } else {
         // General exact element-set hash cache for `otherElems >= 3`.
         const otherElems: number = uElemCount - 1;
         let h: number = 2166136261 | 0;
@@ -527,8 +575,7 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
           deg = baseDegree + uAdjCount + setExt[slot]!;
         } else {
           let extCount: number = 0;
-          extWalk++;
-          const mark: number = extWalk;
+          const mark: number = nextExternalMark();
           for (let j: number = 0; j < otherElems; j++) {
             const e: number =
               uOver === undefined ? elemInline[uBase + j]! : uOver[j]!;
@@ -554,41 +601,9 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
           setExt[slot] = extCount;
           deg = baseDegree + uAdjCount + extCount;
         }
-      } else {
-        // Fallback when input edges contained duplicate entries.
-        deg = baseDegree;
-        extWalk++;
-        const mark: number = extWalk;
-        extSeen[u] = mark;
-        for (let j: number = uStart; j < uWrite; j++) {
-          const x: number = adjNodes[j]!;
-          if (extSeen[x] !== mark) {
-            extSeen[x] = mark;
-            deg++;
-          }
-        }
-        const otherElems: number = uElemCount - 1;
-        for (let j: number = 0; j < otherElems; j++) {
-          const e: number =
-            uOver === undefined ? elemInline[uBase + j]! : uOver[j]!;
-          const mOff: number = elOff[e]!;
-          const mEnd: number = mOff + elLen[e]!;
-          let mWrite: number = mOff;
-          for (let k: number = mOff; k < mEnd; k++) {
-            const x: number = elPool[k]!;
-            if (eliminated[x] === 0) {
-              elPool[mWrite++] = x;
-              if (seen[x] !== lpMark && extSeen[x] !== mark) {
-                extSeen[x] = mark;
-                deg++;
-              }
-            }
-          }
-          elLen[e] = mWrite - mOff;
-        }
       }
 
-      if (!mayHaveDuplicateEdges && deg === baseDegree) {
+      if (deg === baseDegree) {
         eliminated[u] = 1;
         adjLen[u] = 0;
         removeFromHeap(u);

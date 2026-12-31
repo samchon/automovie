@@ -8,4 +8,7 @@ export interface ILooseShape {
 
   /** How many points a cell has: 2 in a cord, 3 in a sheet, 4 in a volume. */
   readonly size: number;
+
+  /** Offsets of incident cells in source order, when this topology serves several reads. */
+  readonly incident?: (points: readonly number[]) => readonly number[];
 }

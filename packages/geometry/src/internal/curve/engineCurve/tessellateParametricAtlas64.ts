@@ -6,15 +6,19 @@ import {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../../binary64/binary64Operations";
-import { compare as compareCanonicalPhase64 } from "../engineCanonicalBoundary64/compare";
-import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
-import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
-import { clone as clone64 } from "../engineCurveMath64/clone";
+import { upperSum } from "../../shape-separation/upperSum";
+import { hasTriangleArea } from "../../triangle-geometry/hasTriangleArea";
+import { compare } from "../engineCanonicalBoundary64/compare";
+import { local } from "../engineCanonicalBoundary64/local";
+import { phase } from "../engineCanonicalBoundary64/phase";
+import { clone } from "../engineCurveMath64/clone";
+import { boundAtlasVertex64 } from "./boundAtlasVertex64";
 import type { IAtlasIdentifiedPoint } from "./IAtlasIdentifiedPoint";
 import type { IAtlasSteps64 } from "./IAtlasSteps64";
 import type { ITessellateParametricAtlas64Counts } from "./ITessellateParametricAtlas64Counts";
 import { prepareAtlasChart64 } from "./prepareAtlasChart64";
 import { settleAtlasSteps64 } from "./settleAtlasSteps64";
+import { subnormalPatchNormal64 } from "./subnormalPatchNormal64";
 
 /** Binary search the first index in sorted `phases` with `compare(phases[i], target) >= 0`. */
 function lowerBoundPhase(
@@ -24,8 +28,8 @@ function lowerBoundPhase(
   let lo: number = 0;
   let hi: number = phases.length;
   while (lo < hi) {
-    const mid: number = (lo + hi) >>> 1;
-    if (compareCanonicalPhase64(phases[mid]!, target) < 0) lo = mid + 1;
+    const mid: number = lo + ((hi - lo) >>> 1);
+    if (compare(phases[mid]!, target) < 0) lo = mid + 1;
     else hi = mid;
   }
   return lo;
@@ -54,12 +58,16 @@ export function tessellateParametricAtlas64(
   type BoundarySample = { key: string; point: AutoMovieVector3Tuple };
   const names: Set<string> = new Set();
   for (const patch of props.patches) {
+    const bounds: IAutoMovieTessellateParametricAtlas64.IBounds | undefined = patch.bounds;
+    if (bounds !== undefined &&
+      (bounds.uu < 0 || bounds.uv < 0 || bounds.vv < 0 || bounds.pointErrorMm < 0))
+      throw new Error(`${patch.id}: expected nonnegative chart bounds`);
     if (
       !patch.id.trim() ||
       names.has(patch.id) ||
       patch.edges.length !== 4 ||
       ![patch.stepsU, patch.stepsV].every((n): boolean =>
-        typeof n === "number" ? n >= 1 : n.deviationMm > 0,
+        typeof n === "number" ? Number.isSafeInteger(n) && n >= 1 : n.deviationMm > 0,
       )
     )
       throw new Error(
@@ -90,6 +98,14 @@ export function tessellateParametricAtlas64(
   /** Each chart with the points that settling its lattice has read, until it is emitted. */
   const charts: Map<string, Patch["evaluate"]> = new Map();
   for (const patch of props.patches) {
+    // Each chart owns its render vertices even on shared edges. Refinement
+    // can only add vertices, so an impossible chart contributes no seam phases.
+    const u: number = typeof patch.stepsU === "number" ? patch.stepsU : 1;
+    const v: number = typeof patch.stepsV === "number" ? patch.stepsV : 1;
+    if ((u + 1) * (v + 1) > props.maxVertices) {
+      rejected.set(patch.id, ["Render vertex budget would be exceeded"]);
+      continue;
+    }
     try {
       const chart: Patch["evaluate"] = prepareAtlasChart64(patch);
       charts.set(patch.id, chart);
@@ -104,25 +120,25 @@ export function tessellateParametricAtlas64(
         if (edge.parameterize === undefined)
           return Array.from({ length: steps + 1 }, (_, index) => {
             const local: number = index / steps;
-            return { local, phase: canonicalPhase64(edge.start, edge.end, local) };
+            return { local, phase: phase(edge.start, edge.end, local) };
           });
-        const first: Phase = canonicalPhase64(0, 1, edge.start);
-        const last: Phase = canonicalPhase64(0, 1, edge.end);
+        const first: Phase = phase(0, 1, edge.start);
+        const last: Phase = phase(0, 1, edge.end);
         const direction: number = edge.end > edge.start ? 1 : -1;
         const parameterize = edge.parameterize;
         let previous: Phase | undefined;
         return Array.from({ length: steps + 1 }, (_, index) => {
           const local: number = index / steps;
           const phase: Phase = parameterize.call(edge, local);
-          const afterFirst: number = direction * compareCanonicalPhase64(phase, first);
-          const beforeLast: number = direction * compareCanonicalPhase64(last, phase);
+          const afterFirst: number = direction * compare(phase, first);
+          const beforeLast: number = direction * compare(last, phase);
           if (
             afterFirst < 0 ||
             beforeLast < 0 ||
             (index === 0 && afterFirst !== 0) ||
             (index === steps && beforeLast !== 0) ||
             (previous !== undefined &&
-              direction * compareCanonicalPhase64(phase, previous) <= 0)
+              direction * compare(phase, previous) <= 0)
           )
             throw new Error(
               "Nonlinear boundary map violates its directed restriction",
@@ -181,15 +197,18 @@ export function tessellateParametricAtlas64(
     zeroAreaTriangles: 0,
   };
   const diagnostics: string[] = [
-    "Parametric lattice: field approximation, G1 continuity, immersion and intersection freedom remain unqualified",
+    props.patches.every((patch) => patch.bounds === undefined)
+      ? "Parametric lattice: field approximation, G1 continuity, immersion and intersection freedom remain unqualified"
+      : "Parametric lattice: G1 continuity, immersion and intersection freedom remain unqualified",
   ];
+  const accuracy: IAutoMovieTessellateParametricAtlas64.IAccuracy[] = [];
   const retainedPatches: string[] = [];
   const schedules: Map<string, Phase[]> = new Map();
   for (const [id, values] of requests) {
     schedules.set(
       id,
       Array.from(values.values(), ({ phase }) => phase).sort(
-        compareCanonicalPhase64,
+        compare,
       ),
     );
   }
@@ -208,12 +227,12 @@ export function tessellateParametricAtlas64(
     try {
       const sides: IPlansEntryItem[][] = patch.edges.map(
         (edge: Patch["edges"][number], sideIndex: number): IPlansEntryItem[] => {
-          const low: Phase = canonicalPhase64(
+          const low: Phase = phase(
               0,
               1,
               Math.min(edge.start, edge.end),
             ),
-            high: Phase = canonicalPhase64(
+            high: Phase = phase(
               0,
               1,
               Math.max(edge.start, edge.end),
@@ -223,7 +242,7 @@ export function tessellateParametricAtlas64(
           const phases: Phase[] = [];
           for (let k: number = startIdx; k < schedule.length; ++k) {
             const q: Phase = schedule[k]!;
-            if (compareCanonicalPhase64(q, high) > 0) break;
+            if (compare(q, high) > 0) break;
             phases.push(q);
           }
           if (edge.start > edge.end) phases.reverse();
@@ -235,12 +254,12 @@ export function tessellateParametricAtlas64(
             const { key, point }: BoundarySample = edge.sample(phase);
             if (!key.trim())
               throw new Error("A named canonical point is required");
-            const sample: BoundarySample = { key, point: clone64(point) };
+            const sample: BoundarySample = { key, point: clone(point) };
             const own: number | undefined = ownLocals.get(phase.key);
             const t: number =
               own ??
               (edge.localize === undefined
-                ? canonicalLocal64(edge.start, edge.end, phase)
+                ? local(edge.start, edge.end, phase)
                 : edge.localize(phase));
             if (t < 0 || t > 1)
               throw new Error(
@@ -322,10 +341,13 @@ export function tessellateParametricAtlas64(
         v: stepsV,
         deviationMm,
         kept,
+        interpolationMm,
+        targetMm,
       }: IAtlasSteps64 = lattices.get(patch.id)!;
+      let displacement: number = 0;
       if (deviationMm !== null)
         diagnostics.push(
-          `${patch.id}: ${stepsU} by ${stepsV} intervals leave the middles of their chords ${deviationMm} mm from the chart${kept ? "" : ", more than permitted, since the render vertex budget ends the division"}`,
+          `${patch.id}: ${stepsU} by ${stepsV} intervals read a deviation of ${deviationMm} mm from the chart at their chords and cell twists${kept ? "" : ", more than permitted, since the render vertex budget ends the division"}`,
         );
       const sides: IPlansEntryItem[][] = plans.get(patch.id)!;
       // O(1) boundary lookup by local parameter `t` per side instead of linear .find().
@@ -446,38 +468,27 @@ export function tessellateParametricAtlas64(
         const i0: number = triangles[index]!;
         const i1: number = triangles[index + 1]!;
         const i2: number = triangles[index + 2]!;
-        const o0: number = 3 * i0;
-        const o1: number = 3 * i1;
-        const o2: number = 3 * i2;
-        const p0x: number = positions[o0]!;
-        const p0y: number = positions[o0 + 1]!;
-        const p0z: number = positions[o0 + 2]!;
-        const ax: number = positions[o1]! - p0x;
-        const ay: number = positions[o1 + 1]! - p0y;
-        const az: number = positions[o1 + 2]! - p0z;
-        const bx: number = positions[o2]! - p0x;
-        const by: number = positions[o2 + 1]! - p0y;
-        const bz: number = positions[o2 + 2]! - p0z;
-        const scaleA: number = Math.max(Math.abs(ax), Math.abs(ay), Math.abs(az));
-        const scaleB: number = Math.max(Math.abs(bx), Math.abs(by), Math.abs(bz));
-        const aax: number = scaleA === 0 ? 0 : ax / scaleA;
-        const aay: number = scaleA === 0 ? 0 : ay / scaleA;
-        const aaz: number = scaleA === 0 ? 0 : az / scaleA;
-        const bbx: number = scaleB === 0 ? 0 : bx / scaleB;
-        const bby: number = scaleB === 0 ? 0 : by / scaleB;
-        const bbz: number = scaleB === 0 ? 0 : bz / scaleB;
-        const area: number = hypotBinary64(
-          aay * bbz - aaz * bby,
-          aaz * bbx - aax * bbz,
-          aax * bby - aay * bbx,
-        );
-        if (area === 0) ++counts.zeroAreaTriangles;
-        else {
+        if (hasTriangleArea(positions, 3 * i0, 3 * i1, 3 * i2)) {
           indices.push(i0, i1, i2);
           ++counts.triangles;
-        }
+        } else ++counts.zeroAreaTriangles;
       }
       if (counts.triangles > firstTriangle) {
+        const covered: boolean = counts.zeroAreaTriangles === checkpoint.zeroAreaTriangles;
+        const error: number = covered && interpolationMm !== undefined
+          ? upperSum(interpolationMm, upperSum(patch.bounds!.pointErrorMm, displacement))
+          : Infinity;
+        const errorBoundMm: number | null = error < Infinity ? error : null;
+        const type: IAutoMovieTessellateParametricAtlas64.IAccuracy["type"] =
+          interpolationMm === undefined ? "sampled"
+            : errorBoundMm === null ? "undecided"
+              : targetMm === null ? "bounded"
+                : errorBoundMm <= targetMm! ? "proven" : "undecided";
+        accuracy.push({ id: patch.id, type, errorBoundMm });
+        if (type === "undecided")
+          diagnostics.push(`${patch.id}: field approximation ${type}, ${errorBoundMm === null
+            ? covered ? "no finite field bound" : "incomplete face coverage"
+            : `bound ${errorBoundMm} mm exceeds target ${targetMm} mm`}`);
         ++counts.patches;
         retainedPatches.push(patch.id);
       } else {
@@ -517,7 +528,7 @@ export function tessellateParametricAtlas64(
           throw new Error(`Inconsistent canonical point ${key}`);
         const source: IAtlasIdentifiedPoint = held ?? {
           id: physical.size,
-          point: clone64(point),
+          point: clone(point),
         };
         if (held === undefined) {
           addedPhysical.push(key);
@@ -576,9 +587,16 @@ export function tessellateParametricAtlas64(
           source.point[1] * 0.001,
           source.point[2] * 0.001,
         );
+        if (interpolationMm !== undefined)
+          displacement = Math.max(displacement, boundAtlasVertex64(jet.point, positions, 3 * id));
         if (length > 0) {
-          const invLen: number = 1 / length;
-          normals.push(nx * invLen, ny * invLen, nz * invLen);
+          const scaled: AutoMovieVector3Tuple | null =
+            subnormalPatchNormal64(length, nx, ny, nz);
+          if (scaled !== null) normals.push(scaled[0], scaled[1], scaled[2]);
+          else {
+            const invLen: number = 1 / length;
+            normals.push(nx * invLen, ny * invLen, nz * invLen);
+          }
         } else {
           normals.push(0, 0, 0);
         }
@@ -610,5 +628,5 @@ export function tessellateParametricAtlas64(
     diagnostics.push(
       `Omitted exact zero-area triangles: ${counts.zeroAreaTriangles}`,
     );
-  return { mesh, diagnostics, counts, retainedPatches };
+  return { mesh, diagnostics, counts, retainedPatches, accuracy };
 }

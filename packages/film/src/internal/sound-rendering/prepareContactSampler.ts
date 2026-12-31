@@ -23,40 +23,83 @@ export function prepareContactSampler(
   sampleRate: number,
   stream: IAutoMovieRandom,
   pulse: Float64Array,
+  pulseMeta?: {
+    readonly count: number;
+    readonly absSumLower: number;
+    readonly absSumUpper: number;
+    readonly exactAbsSum?: () => number;
+  },
+  reserve?: (bytes: number) => void,
 ): (index: number) => number {
   const { burstSeconds, modes } = voice;
   const count: number = modes.length;
-  let pulseAbsSum: number = 0;
-  for (let i: number = 0; i < pulse.length; ++i)
-    pulseAbsSum += Math.abs(pulse[i]!);
-  const pulseFactor: number = Math.max(1, pulseAbsSum);
+  const fullPulseCount: number = Math.max(
+    pulse.length,
+    pulseMeta?.count ?? pulse.length,
+  );
+  const isSingleSamplePulse: boolean = fullPulseCount === 1;
   const modeThreshold: number = CONTACT_RETIRE_SHARE / Math.max(1, count);
+  const retireEnd = (
+    mode: IProductionContactVoice["modes"][number],
+    factor: number,
+  ): number => {
+    const peak: number = Math.abs(mode.gain) * factor;
+    return peak <= modeThreshold
+      ? fullPulseCount
+      : fullPulseCount +
+          Math.ceil(
+            sampleRate *
+              mode.decaySeconds *
+              AutoMovieGeometryMath.log(peak / modeThreshold),
+          );
+  };
+  let pulseFactor: number;
+  if (pulseMeta !== undefined) {
+    const lowFactor: number = Math.max(1, pulseMeta.absSumLower);
+    const highFactor: number = Math.max(1, pulseMeta.absSumUpper);
+    let ambiguous: boolean = false;
+    if (highFactor > lowFactor && count > 1 && pulseMeta.exactAbsSum !== undefined) {
+      const lowEnds: number[] = new Array<number>(count);
+      const highEnds: number[] = new Array<number>(count);
+      for (let m: number = 0; m < count; ++m) {
+        lowEnds[m] = retireEnd(modes[m]!, lowFactor);
+        highEnds[m] = retireEnd(modes[m]!, highFactor);
+      }
+      for (let i: number = 0; i < count && !ambiguous; ++i) {
+        for (let j: number = i + 1; j < count; ++j) {
+          if (lowEnds[i] === highEnds[i] && lowEnds[j] === highEnds[j]) continue;
+          if (lowEnds[i]! <= highEnds[j]! && lowEnds[j]! <= highEnds[i]!) {
+            ambiguous = true;
+            break;
+          }
+        }
+      }
+    }
+    pulseFactor =
+      ambiguous && pulseMeta.exactAbsSum !== undefined
+        ? Math.max(1, pulseMeta.exactAbsSum())
+        : highFactor;
+  } else {
+    let pulseAbsSum: number = 0;
+    for (let i: number = 0; i < pulse.length; ++i)
+      pulseAbsSum += Math.abs(pulse[i]!);
+    pulseFactor = Math.max(1, pulseAbsSum);
+  }
   const ordered: {
     readonly hz: number;
     readonly decaySeconds: number;
     readonly gain: number;
     readonly endSample: number;
   }[] = modes
-    .map((mode) => {
-      const peak: number = Math.abs(mode.gain) * pulseFactor;
-      const endSample: number =
-        peak <= modeThreshold
-          ? pulse.length
-          : pulse.length +
-            Math.ceil(
-              sampleRate *
-                mode.decaySeconds *
-                AutoMovieGeometryMath.log(peak / modeThreshold),
-            );
-      return {
-        hz: mode.hz,
-        decaySeconds: mode.decaySeconds,
-        gain: mode.gain,
-        endSample,
-      };
-    })
+    .map((mode) => ({
+      hz: mode.hz,
+      decaySeconds: mode.decaySeconds,
+      gain: mode.gain,
+      endSample: retireEnd(mode, pulseFactor),
+    }))
     .sort((a, b): number => b.endSample - a.endSample);
 
+  reserve?.(8 * count * Float64Array.BYTES_PER_ELEMENT);
   const stepRe: Float64Array = new Float64Array(count);
   const stepIm: Float64Array = new Float64Array(count);
   const stateRe: Float64Array = new Float64Array(count);
@@ -95,7 +138,7 @@ export function prepareContactSampler(
   let activeCount: number = count;
   return (index: number): number => {
     while (activeCount > 0 && index >= modeEnd[activeCount - 1]!) --activeCount;
-    if (pulse.length > 1 && index < pulse.length) {
+    if (!isSingleSamplePulse && index < pulse.length) {
       const impulse: number = pulse[index]!;
       for (let m: number = 0; m < activeCount; ++m)
         stateRe[m] = stateRe[m]! + modeGain[m]! * impulse;
@@ -104,7 +147,7 @@ export function prepareContactSampler(
       const t: number = index / sampleRate;
       if (index < burstEnd)
         burst = AutoMovieGeometryMath.exp(-t / burstSeconds);
-      if (pulse.length === 1) {
+      if (isSingleSamplePulse) {
         for (let m: number = 0; m < activeCount; ++m) {
           const level: number =
             modeGain[m]! * AutoMovieGeometryMath.exp(-t / modeDecay[m]!);

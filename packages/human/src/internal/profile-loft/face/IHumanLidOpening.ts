@@ -20,13 +20,19 @@ export interface IHumanLidOpening {
   /** Breadth of the lids' skin from the margin in a direction out of the opening. */
   breadth(left: number, up: number): number;
   /** Share of that breadth at which a place lies: 0 in the opening and 1 where the lids end. */
-  beside(left: number, up: number): number;
+  readonly beside: {
+    (left: number, up: number): number;
+    /** Conservative exclusion for a head point outside the overlap. */
+    outside?(left: number, up: number, lap: number): boolean;
+  };
   /** From this share of the breadth on the lids go under the skin of the head. */
   readonly lap: number;
   /** Inside this smaller share the skin of the head goes under the lids. Between both the two are one skin. */
   readonly under: number;
   /** Way over the eye from the margin of the upper lid to its crease, and how far the skin goes back there. */
   readonly crease: { readonly height: number; readonly depth: number };
+  /** Share of the crease's support in the measured breadth and sampling stations. Custom sections supply their own support by default. */
+  readonly creaseSupport?: number;
   /** Middle of the opening from the eye, and half its length and its height. */
   readonly middle: readonly [left: number, up: number];
   readonly half: readonly [length: number, height: number];

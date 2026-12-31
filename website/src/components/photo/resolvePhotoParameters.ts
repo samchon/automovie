@@ -1,15 +1,17 @@
 import type { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieHumanAppearance } from "@automovie/interface";
-import type { AutoMovieRecoveryHumanPhoto as Photo } from "@automovie/recovery/photo";
+import type { AutoMovieRecoveryHumanPhoto } from "@automovie/recovery/photo";
 
-export interface IHead extends Photo.IBaseline {
+import { describeFindings, previewFindings } from "../../stage/previewFindings";
+
+export interface IHead extends AutoMovieRecoveryHumanPhoto.IBaseline {
   id: string;
   appearance?: IAutoMovieHumanAppearance;
 }
 
-export type IProposal = Photo.IResolution;
-export interface IPreview extends Photo.IPreview<AutoMovieHumanParameters.IBodyEstimate> {
-  /** What the parameters were changed in to be usable. */
+export type IProposal = AutoMovieRecoveryHumanPhoto.IResolution;
+export interface IPreview extends AutoMovieRecoveryHumanPhoto.IPreview<AutoMovieHumanParameters.IBodyEstimate> {
+  /** Findings on the usable parameters. */
   problem?: string;
 }
 
@@ -20,7 +22,7 @@ export async function resolvePhotoParameters(data: IProposal | string, evidence?
   const result = evidence !== undefined && typeof data === "string"
     ? human.AutoMovieHumanParameters.replay(data, evidence)
     : AutoMovieRecoveryHumanPhoto.resolve<AutoMovieHumanParameters.IBodyEstimate>(data, human);
-  if (result.success) return result.value;
-  const problem: string = result.errors.map((e) => e.path + " · " + e.fix).join(" ");
-  return result.value === null ? problem : { ...result.value, problem };
+  const { text } = describeFindings(previewFindings(result));
+  if (result.value === null) return text || "The parameters could not be resolved.";
+  return text ? { ...result.value, problem: text } : result.value;
 }

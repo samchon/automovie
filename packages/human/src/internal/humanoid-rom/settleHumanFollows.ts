@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanJointFollow } from "./IHumanJointFollow";
@@ -19,7 +19,7 @@ export function settleHumanFollows(
   return follows.flatMap((follow): IHumanJointFollow[] => {
     const [start, end] = [placeOf(follow.of), placeOf(follow.toward)];
     if (start === undefined || end === undefined) return [];
-    const raise: number = (V.angleBetween(V.subtract(end, start), follow.from) * 180) / Math.PI;
+    const raise: number = (AutoMovieGeometryVector3.angleBetween(AutoMovieGeometryVector3.subtract(end, start), follow.from) * 180) / Math.PI;
     return [{ ...follow, after: Math.max(follow.after, raise) }];
   });
 }

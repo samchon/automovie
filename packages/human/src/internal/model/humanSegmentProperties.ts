@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryPhysics as Physics,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
@@ -28,7 +28,7 @@ export function humanSegmentProperties(
     try {
       const first: IAutoMoviePhysicalShape | undefined = shapes[0];
       if (shapes.length === 1 && first?.kind === "capsule") {
-        const solid: Physics.ICapsuleMass = Physics.capsuleMass(
+        const solid: AutoMovieGeometryPhysics.ICapsuleMass = AutoMovieGeometryPhysics.capsuleMass(
           first.radius,
           first.halfLength,
         );
@@ -38,7 +38,7 @@ export function humanSegmentProperties(
           properties: {
             mass: solid.volume,
             centerOfMass: first.transform.position,
-            inertia: V.scale(solid.inertia, solid.volume),
+            inertia: AutoMovieGeometryVector3.scale(solid.inertia, solid.volume),
             inertiaRotation: first.transform.rotation,
           },
         });
@@ -47,16 +47,16 @@ export function humanSegmentProperties(
       const parts: Part[] = shapes.map((shape): Part => {
         if (shape.kind !== "hull" || !shape.hull)
           throw new Error(`Missing ring hull for ${shape.id}.`);
-        const solid = Physics.hullFacesMass(shape.hull);
+        const solid = AutoMovieGeometryPhysics.hullFacesMass(shape.hull);
         // Detects degenerate or overflowing hull solid volume.
         if (solid.volume <= 0 || solid.volume === Infinity)
           throw new Error("Invalid volume.");
         return {
           mass: solid.volume, centerOfMass: solid.centerOfMass,
-          inertia: V.scale(solid.inertia, solid.volume), inertiaRotation: solid.inertiaRotation,
+          inertia: AutoMovieGeometryVector3.scale(solid.inertia, solid.volume), inertiaRotation: solid.inertiaRotation,
         };
       });
-      const properties = Physics.combineMassProperties(parts);
+      const properties = AutoMovieGeometryPhysics.combineMassProperties(parts);
       // Detects degenerate or overflowing combined segment volume.
       if (properties.mass <= 0 || properties.mass === Infinity)
         throw new Error("Invalid compound volume.");

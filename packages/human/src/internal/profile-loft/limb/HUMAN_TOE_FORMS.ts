@@ -9,16 +9,13 @@ const NAIL: IHumanDigitForm.INail = { from: 0.34, to: 0.93, breadth: 0.78 };
 const toe = (
   name: string,
   traits: Omit<IHumanDigitTraits, "joints" | "nail">,
-): IHumanDigitForm => formHumanDigit(HUMAN_SMALL_TOE_FORM, {
-  joints: [
-    "leftCalcaneus",
-    `left${name}Proximal`,
-    `left${name}Intermediate`,
-    `left${name}Distal`,
-  ],
-  nail: NAIL,
-  ...traits,
-});
+): IHumanDigitForm => {
+  const joints = ["leftCalcaneus", `left${name}Proximal`, `left${name}Intermediate`, `left${name}Distal`];
+  const { girth, ratio = 1, front = 0, ...digit } = traits;
+  if (girth === 1 && ratio === 1 && front === 0)
+    return { joints, nail: NAIL, ...digit, skin: HUMAN_SMALL_TOE_FORM };
+  return formHumanDigit(HUMAN_SMALL_TOE_FORM, { joints, nail: NAIL, ...traits });
+};
 
 /**
  * Toes of the left foot from their metatarsals outwards. `leftCalcaneus` is the

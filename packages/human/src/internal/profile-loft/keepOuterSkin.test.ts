@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { describe, expect, it } from "vitest";
 
 import type { IHumanSurface } from "./IHumanSurface";
@@ -22,6 +23,32 @@ function tetrahedra(...pieces: [size: number, at: number][]): IHumanSurface {
 }
 
 describe("keepOuterSkin", () => {
+  it.each([2, 4])("Resolve outer skin ownership once per source triangle across %i sheets", (count) => {
+    const mesh = tetrahedra(...Array.from({ length: count }, (_, i): [number, number] => [i + 1, 10 * i]));
+    const order = Uint32Array.from(mesh.indices, (_, i) =>
+      mesh.indices[12 * (Math.floor(i / 3) % count) + 3 * Math.floor(i / (3 * count)) + i % 3]!);
+    for (const reversed of [false, true]) {
+      const source = reversed ? order.map((_, i) => order[order.length - 3 - i + 2 * (i % 3)]!) : order;
+      let decisions = 0;
+      const indices = new Proxy(source, {
+        get(list, key) {
+          if (key === "filter") return (keep: (v: number, i: number) => boolean) =>
+            list.filter((v, i) => {
+              ++decisions;
+              return keep(v, i);
+            });
+          return Reflect.get(list, key, list);
+        },
+      });
+      const result = keepOuterSkin({ ...mesh, indices });
+      const start = 4 * (count - 1);
+      expect(result.indices).toEqual(source.filter((v) => v >= start).map((v) => v - start));
+      expect(result.owners).toEqual(mesh.owners.slice(start));
+      expect(result.notes).toHaveLength(count - 1);
+      expect(decisions).toBeLessThanOrEqual(source.length / 3);
+    }
+  });
+
   it("separates two closed fans that meet only at one corner", () => {
     const surface = tetrahedra([2, 0], [1, 0]);
     // Rotate the smaller tetrahedron half a turn and move it to the
@@ -69,6 +96,68 @@ describe("keepOuterSkin", () => {
     expect(kept.notes.map(({ detail }) => detail.split(" is left out")[0])).toEqual([
       "A loose piece of 4 triangles and 166666.667 cubic millimetres", "A cavity of 4 triangles and 166666666.667 cubic millimetres",
     ]);
+  });
+
+  it.each([32, 64])("reads each of %i edges around a closed belt without a second bucket traversal", (count) => {
+    // Two cones sharing a base, with the tip numbers on opposite sides of the belt numbers.
+    const positions: number[] = [0, 0, 1];
+    const corners: number[] = [];
+    for (let i = 0; i < count; ++i) {
+      const angle = 2 * Math.PI * i / count;
+      positions.push(AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle), 0);
+      const next = (i + 1) % count + 1;
+      corners.push(0, i + 1, next, count + 1, next, i + 1);
+    }
+    positions.push(0, 0, -1);
+    let reads = 0, coordinates = 0;
+    const points = new Proxy(Float64Array.from(positions), {
+      get(list, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++coordinates;
+        return Reflect.get(list, key, list);
+      },
+    });
+    const indices = new Proxy(Uint32Array.from(corners), {
+      get(list, key) {
+        if (key === Symbol.iterator) return function* () {
+          for (const v of list) {
+            ++reads;
+            yield v;
+          }
+        };
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(list, key, list);
+      },
+    });
+    const surface: IHumanSurface = {
+      positions: points, normals: Float64Array.from(positions),
+      indices, owners: new Int32Array(count + 2), parts: ["belt"],
+      charts: new Float64Array(2 * (count + 2)), notes: [],
+    };
+    expect(keepOuterSkin(surface)).toBe(surface);
+    // One index per corner for each of bucketing, matching and volume.
+    // Each volume reads three points and the sheet shares one origin.
+    expect(reads, `${reads} index and ${coordinates} coordinate reads`).toBeLessThanOrEqual(3 * corners.length + 1);
+    expect(coordinates).toBeLessThanOrEqual(3 * corners.length + 3);
+  });
+
+  it("uses the right origin when consecutive faces alternate between distant sheets", () => {
+    const mesh = tetrahedra([2, -1000000], [-1, 1000000]);
+    const indices = new Uint32Array(mesh.indices.length);
+    for (let i = 0; i < 12; i += 3) {
+      indices.set(mesh.indices.subarray(i, i + 3), 2 * i);
+      indices.set(mesh.indices.subarray(12 + i, 15 + i), 2 * i + 3);
+    }
+    const result = keepOuterSkin({ ...mesh, indices });
+    expect(result.indices).toEqual(mesh.indices.slice(0, 12));
+    expect(result.notes).toEqual(keepOuterSkin(mesh).notes);
+  });
+
+  it("compacts unused vertices even when every face belongs to the same sheet", () => {
+    const surface = tetrahedra([1, 0], [2, 2]);
+    const kept = keepOuterSkin({ ...surface, indices: surface.indices.slice(12) });
+    expect(kept.owners).toEqual(Int32Array.of(4, 5, 6, 7));
+    expect(kept.indices).toEqual(surface.indices.slice(0, 12));
+    expect(kept.notes).toHaveLength(0);
   });
 
   it("returns a surface of one piece as it is", () => {

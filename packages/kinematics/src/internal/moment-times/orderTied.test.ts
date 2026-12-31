@@ -32,4 +32,13 @@ describe("Listed moments in the order of time", (): void => {
   test("one that is named twice keeps the order of the list", (): void => {
     assert.deepEqual(orderTied({ moments, durations, listed: [5, 2, 5] }), [1, 0, 2]);
   });
+
+  test("looking up an intermediate moment cannot change a rounded tie", () => {
+    const tied = orderTied.prepare(moments, [
+      lasts(2, 3, 1), lasts(1, 2, 2 ** 53), lasts(0, 1, -(2 ** 53)),
+    ]);
+    const first = tied.order([3, 0]);
+    tied.order([2, 0]);
+    assert.deepEqual(tied.order([3, 0]), first);
+  });
 });

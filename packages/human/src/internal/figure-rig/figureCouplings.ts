@@ -6,6 +6,7 @@ import type {
 import { HUMAN_JOINT_SUM_LIMITS } from "../humanoid-rom/HUMAN_JOINT_SUM_LIMITS";
 import { HUMAN_JOINT_TURNS } from "../humanoid-rom/HUMAN_JOINT_TURNS";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
+import type { PreparedFigureTurns } from "./PreparedFigureTurns";
 import { figureTurn } from "./figureTurn";
 
 /**
@@ -16,13 +17,14 @@ import { figureTurn } from "./figureTurn";
 export function figureCouplings(
   links: readonly IAutoMovieRigLink[],
   ranges: Readonly<Partial<Record<string, IHumanJointLimits>>>,
+  prepared?: PreparedFigureTurns,
 ): readonly IAutoMovieRigCoupling[] {
   const ids: ReadonlySet<string> = new Set(links.map(({ id }) => id));
   const turns: readonly IAutoMovieRigCoupling[] = HUMAN_JOINT_TURNS.flatMap(
     ({ bone, axis }) => {
       const limits = ranges[bone];
       const turn = limits && ids.has(bone)
-        ? figureTurn(bone, axis, limits)
+        ? figureTurn(bone, axis, limits, prepared)
         : null;
       return turn?.coupling ? [turn.coupling] : [];
     },

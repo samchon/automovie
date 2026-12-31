@@ -43,21 +43,21 @@ const EYE: IDetailForm.Outline = [
   [0.87, -0.5],
 ];
 
-/** The frog of a bow: its throat in front, an eye on both sides and the band that spreads the hair. */
+/** The frog of a bow: its eyes stand proud of the throat, inside the width of the ferrule. */
 const frog = (throat: IDetailForm.Outline): IDetailForm.Dress => piecedForm(
   {
     dress: plateForm("z", [[-1, -1], [0.94, -1], [1, -0.94], ...throat], [], {
       inset: 0.05,
       run: 0.16,
     }),
-    size: [1, 1, 1],
+    size: [1, 1, 0.92],
   },
   {
     dress: plateForm("z", EYE),
-    size: [[0, 0.2], [0, 0.2], 1.04],
+    size: [[0, 0.2], [0, 0.2], 0.96],
     at: [-0.1, -0.15, 0],
   },
-  { dress: easedForm(0.1), size: [0.14, 0.28, 1.08], at: [0.41, -0.35, 0] },
+  { dress: easedForm(0.1), size: [0.14, 0.28, 1], at: [0.41, -0.35, 0] },
 );
 
 /** Parts of bowed and plucked instruments and of their bows. */

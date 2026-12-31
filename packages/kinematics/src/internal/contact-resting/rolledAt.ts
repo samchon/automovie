@@ -30,6 +30,7 @@ export function rolledAt(
   pieces: readonly IAutoMovieResolvedPieces[],
   second: number,
   side: AutoMovieCompilerSide,
+  place = AutoMovieKinematicsSurfaceRolling.place,
 ): readonly AutoMovieKinematicsStatementMeasuring.IRolled[] {
   const found: AutoMovieKinematicsStatementMeasuring.IRolled[] = [];
   for (const number of present ?? staging.statements.keys()) {
@@ -44,8 +45,8 @@ export function rolledAt(
       seconds,
       number,
     );
-    if (!(start < second && second <= end)) continue;
-    const there: IAutoMovieRigidTransform | null = AutoMovieKinematicsSurfaceRolling.place(
+    if (start >= second || second > end) continue;
+    const there: IAutoMovieRigidTransform | null = place(
       {
         staging: passes.prepareSurfaces(staging),
         pieces,

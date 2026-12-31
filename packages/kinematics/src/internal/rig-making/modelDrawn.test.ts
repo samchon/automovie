@@ -3,6 +3,7 @@ import type { IAutoMovieModelPart, IAutoMovieRigLink, IAutoMovieRigSolid } from 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
 import { modelSource } from "../test/modelSource";
 import { modelDrawn } from "./modelDrawn";
 
@@ -30,7 +31,14 @@ describe("How far a link is drawn outside its solids", (): void => {
   test("is the distance of the farthest corner of a triangle from the nearest solid", (): void => {
     const source = modelSource({ fixedParts: ["skin"] });
     const drawing = [triangle("skin", [1.5, 0, 0, 0, 1.25, 0, 0, 0, 0.5])];
-    assert.ok(nclose(modelDrawn(source, [link("root", ball("near", 0), ball("away", 9))], drawing).root!, 0.5, 0.001));
+    const measure = (x: number) => AutoMovieKinematicsRigMaking.drawn({
+      source, rig: { links: [link("root", ball("near", x), ball("away", 9))] },
+      scene: { parts: drawing },
+    });
+    const first = measure(0);
+    assert.ok(nclose(first.root!, 0.5, 0.001));
+    assert.ok(nclose(measure(-1).root!, 1.5, 0.001));
+    assert.deepEqual(measure(0), first);
     // 3 m beside the axis and 4 m above the end of a drum of the radius 1 m and the half length 2 m.
     const over = [triangle("skin", [4, 6, 0, 0, 0, 0, 0, 1, 0])];
     assert.ok(nclose(modelDrawn(source, [link("root", drum)], over).root!, 5, 0.001));
@@ -89,5 +97,62 @@ describe("How far a link is drawn outside its solids", (): void => {
     const farSkinned = modelDrawn(source, [link("root", ball("root", 0)), link("arm", ball("arm", 0))], [skinned]);
     assert.ok(nclose(farSkinned.root!, 0.3, 0.001));
     assert.ok(nclose(farSkinned.arm!, 0.6, 0.001));
+  });
+
+  test("reuses coincident chart corners only within the current link placement and drawing", () => {
+    const source = modelSource({ joints: [{
+      id: "axle", kind: "hinge", parent: null, parts: [],
+      rest: { translation: { x: 4, y: 0, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } },
+      axes: [{ channel: "roll", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [0, 90] }],
+    }] });
+    let probes = 0;
+    let radius = 1;
+    const links = [link("root"), link("axle", {
+      kind: "cylinder", id: "shell", transform: still, material: "tin",
+      halfLength: 2,
+      get radius() {
+        ++probes;
+        return radius;
+      },
+    })];
+    const positions = [4, 0, 0, 5.25, 0, 0, 5.25, 1, 0, 4, 0, 0, 5.25, 1, 0, 4, 1, 0];
+    function read(project: boolean) {
+      probes = 0;
+      const answer = AutoMovieKinematicsRigMaking.drawn({
+        source, rig: { links },
+        scene: { parts: [{
+          id: "sleeve", name: null, attachedBone: null, material: null, transform: null,
+          geometry: { type: "mesh", mesh: {
+            positions, normals: null, indices: [0, 1, 2, 3, 4, 5],
+            uvs: [0, 0, 0.5, 0, 0.5, 1, 0.5, 0, 1, 1, 0.5, 1],
+            ...(project ? { physicalVertices: {
+              sources: [{ domain: "sleeve", id: 0, count: 4 }],
+              vertices: [0, 1, 2, 0, 2, 3],
+            } } : {}),
+            skin: {
+              joints: ["axle"], influences: 1,
+              weights: [1, 1, 1, 1, 1, 1], boneIndices: [0, 0, 0, 0, 0, 0],
+            },
+          } },
+        }] },
+      });
+      return { answer, probes };
+    }
+    function check(excess: number, limit: number) {
+      const full = read(false);
+      const reduced = read(true);
+      assert.deepEqual(full.answer, { root: 0, axle: excess });
+      assert.deepEqual(reduced.answer, full.answer);
+      assert.equal(full.probes, 6);
+      assert.ok(reduced.probes <= limit);
+    }
+    check(0.25, 4);
+    radius = 0.75;
+    check(0.5, 4);
+    positions[12] = 5.25 + 2 ** -50;
+    check(0.5 + 2 ** -50, 5);
+    positions[12] = 5.25;
+    radius = 1;
+    check(0.25, 4);
   });
 });

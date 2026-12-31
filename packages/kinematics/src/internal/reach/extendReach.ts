@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ReachStep } from "./ReachStep";
@@ -16,13 +16,13 @@ export function extendReach(
   slides: readonly Extract<ReachStep, { type: "slide" }>[],
   turns: readonly Exclude<ReachStep, { type: "slide" }>[],
 ): extendReach.IEnd {
-  const single = boundLength(V.subtract(at, last.at), slides);
+  const single = boundLength(AutoMovieGeometryVector3.subtract(at, last.at), slides);
   let least = Math.max(0, single.least - last.most, last.least - single.most);
   let most = last.most + single.most;
   if (last.before && !last.slid && slides.length === 0) {
     const pair = boundPair(
-      V.subtract(last.before.at, last.at),
-      V.subtract(at, last.at),
+      AutoMovieGeometryVector3.subtract(last.before.at, last.at),
+      AutoMovieGeometryVector3.subtract(at, last.at),
       last.turns,
     );
     least =

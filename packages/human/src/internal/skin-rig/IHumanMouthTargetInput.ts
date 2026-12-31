@@ -1,7 +1,8 @@
 import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
-import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type { IAutoMovieHumanFace, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
 import type { IHumanLipSeal } from "./IHumanLipSeal";
+import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
 /** What the mouth's own correctives read (`prepareHumanMouthTargets`). */
 export interface IHumanMouthTargetInput {
@@ -9,6 +10,9 @@ export interface IHumanMouthTargetInput {
   accuracy: number;
 
   seal: IHumanLipSeal;
+
+  /** Declared motion strengths, including subthreshold differences between sides. */
+  gains?: IAutoMovieHumanFace["gains"];
 
   /** The skin at rest, metres. */
   positions: ArrayLike<number>;
@@ -42,15 +46,33 @@ export interface IHumanMouthTargetInput {
      * and `at` reads any posed vertex. `turnBack` carries a shift in the pose before
      * the skin's turn.
      */
-    pose(
-      flexion: number,
-      targets: readonly (readonly [target: IAutoMovieMeshMorphTarget, weight: number])[],
-      subset?: Int32Array,
-    ): {
-      skin: Float64Array;
-      turnBack: (v: number, shift: readonly number[], out: number[]) => void;
-      ensure?: (moved: Iterable<number>) => void;
-      at?: (v: number, out: number[]) => void;
+    pose: {
+      (
+        flexion: number,
+        targets: readonly (readonly [target: IAutoMovieMeshMorphTarget, weight: number])[],
+        subset?: Int32Array,
+      ): IPosed;
+      /**
+       * Bind a fixed set of vertices for repeated flexions. Each target keeps its
+       * sparse indices throughout this calculation. Its weight and deltas may vary.
+       */
+      prepare?(subset: Int32Array): (
+        flexion: number,
+        targets: readonly (readonly [target: IAutoMovieMeshMorphTarget, weight: number])[],
+      ) => IPosed;
     };
   };
+
+  /** Optional sub-stage profiler for lip parting, closure and jaw refinement. */
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
+
+  /** Consecutive jaw samples in degrees whose interior separation is unbounded by the pose reader. */
+  onUnresolvedClosure?: (angles: readonly number[], tolerance: number) => void;
+}
+
+interface IPosed {
+  skin: Float64Array;
+  turnBack: (v: number, shift: readonly number[], out: number[]) => void;
+  ensure?: (moved: Iterable<number>) => void;
+  at?: (v: number, out: number[]) => void;
 }

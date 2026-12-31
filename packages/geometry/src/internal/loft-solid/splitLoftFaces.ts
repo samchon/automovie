@@ -14,62 +14,65 @@ export function splitLoftFaces({ positions, normals, faces }: {
   readonly normals: readonly number[];
   readonly faces: readonly (readonly number[])[];
 }): { readonly indices: readonly number[]; readonly turned: readonly (readonly number[])[] } {
+  // The four candidates for a quad all use the same corner data.
+  const points = new Float64Array(12);
+  const directions = new Float64Array(12);
   /** How well a triangle faces its worst corner, and `TURNED` against the sum of its corners. */
-  const facing = (a: number, b: number, c: number): number => {
-    const [oa, ob, oc]: [number, number, number] = [3 * a, 3 * b, 3 * c];
-    const ux: number = positions[ob]! - positions[oa]!;
-    const uy: number = positions[ob + 1]! - positions[oa + 1]!;
-    const uz: number = positions[ob + 2]! - positions[oa + 2]!;
-    const vx: number = positions[oc]! - positions[oa]!;
-    const vy: number = positions[oc + 1]! - positions[oa + 1]!;
-    const vz: number = positions[oc + 2]! - positions[oa + 2]!;
+  const facing = (oa: number, ob: number, oc: number, score: boolean): number => {
+    const ux: number = points[ob]! - points[oa]!;
+    const uy: number = points[ob + 1]! - points[oa + 1]!;
+    const uz: number = points[ob + 2]! - points[oa + 2]!;
+    const vx: number = points[oc]! - points[oa]!;
+    const vy: number = points[oc + 1]! - points[oa + 1]!;
+    const vz: number = points[oc + 2]! - points[oa + 2]!;
     const wx: number = uy * vz - uz * vy;
     const wy: number = uz * vx - ux * vz;
     const wz: number = ux * vy - uy * vx;
-    const size: number = hypotBinary64(wx, wy, wz) || Infinity;
-    const da: number = (wx * normals[oa]! +
-      wy * normals[oa +
-      1]! +
-      wz * normals[oa +
-      2]!) /
-      size;
-    const db: number = (wx * normals[ob]! +
-      wy * normals[ob +
-      1]! +
-      wz * normals[ob +
-      2]!) /
-      size;
-    const dc: number = (wx * normals[oc]! +
-      wy * normals[oc +
-      1]! +
-      wz * normals[oc +
-      2]!) /
-      size;
     // Both diagonals of a flat quad are equal, whatever the rounding.
-    const area: number = wx * (normals[oa]! + normals[ob]! + normals[oc]!)
-      + wy * (normals[oa + 1]! + normals[ob + 1]! + normals[oc + 1]!)
-      + wz * (normals[oa + 2]! + normals[ob + 2]! + normals[oc + 2]!);
-    return area > 0 ? Math.min(1, da, db, dc) : TURNED;
+    const area: number = wx * (directions[oa]! + directions[ob]! + directions[oc]!)
+      + wy * (directions[oa + 1]! + directions[ob + 1]! + directions[oc + 1]!)
+      + wz * (directions[oa + 2]! + directions[ob + 2]! + directions[oc + 2]!);
+    if (area <= 0) return TURNED;
+    if (!score) return 1;
+    const size: number = hypotBinary64(wx, wy, wz) || Infinity;
+    return Math.min(
+      1,
+      (wx * directions[oa]! + wy * directions[oa + 1]! + wz * directions[oa + 2]!) / size,
+      (wx * directions[ob]! + wy * directions[ob + 1]! + wz * directions[ob + 2]!) / size,
+      (wx * directions[oc]! + wy * directions[oc + 1]! + wz * directions[oc + 2]!) / size,
+    );
   };
-  // Two quads along one line of the octree may lie between the same two cells.
-  // Only one of them splits from the one cell to the other.
+  // Two quads along one line of the octree may lie between the same two cells, and a quad
+  // diagonal must not duplicate an existing boundary edge of another face.
   const splits: Set<number> = new Set();
   const total: number = positions.length / 3;
   const keyOf = (a: number, b: number): number => Math.min(a, b) * total +
     Math.max(a, b);
+  for (const face of faces) {
+    const len: number = face.length;
+    for (let i: number = 0; i < len; ++i)
+      splits.add(keyOf(face[i]!, face[i + 1 === len ? 0 : i + 1]!));
+  }
   const indices: number[] = [];
   const turned: (readonly number[])[] = [];
   for (const face of faces) {
     const [a, b, c, d] = face as [number, number, number, number | undefined];
+    for (let i = 0; i < face.length; ++i) {
+      const start = 3 * face[i]!;
+      for (let axis = 0; axis < 3; ++axis) {
+        points[3 * i + axis] = positions[start + axis]!;
+        directions[3 * i + axis] = normals[start + axis]!;
+      }
+    }
     if (d === undefined) {
       indices.push(a, b, c);
-      if (facing(a, b, c) === TURNED) turned.push(face);
+      if (facing(0, 3, 6, false) === TURNED) turned.push(face);
       continue;
     }
     const [one, two]: [number, number] = [keyOf(a, c), keyOf(b, d)];
     const [straight, across]: [number, number] = [
-      Math.min(facing(a, b, c), facing(a, c, d)),
-      Math.min(facing(b, c, d), facing(b, d, a)),
+      Math.min(facing(0, 3, 6, true), facing(0, 6, 9, true)),
+      Math.min(facing(3, 6, 9, true), facing(3, 9, 0, true)),
     ];
     const first: boolean = straight >= across
       ? !splits.has(one)

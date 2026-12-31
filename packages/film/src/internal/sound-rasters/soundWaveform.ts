@@ -28,23 +28,30 @@ export function soundWaveform(
   const rgba: Uint8Array<ArrayBufferLike> = rasterBackground(width, height);
   const frames: number = pcm.length / channels;
   const middle: number = Math.floor(height / 2);
+  let previousFrom: number = -1;
+  let previousTo: number = -1;
+  let radius: number = 0;
   for (let x: number = 0; x < width; ++x) {
     const from: number = Math.floor((frames * x) / width);
     const to: number = Math.max(
       from + 1,
       Math.floor((frames * (x + 1)) / width),
     );
-    let amplitude: number = 0;
-    for (
-      let at: number = from *
-      channels;
-      at < Math.min(to, frames) * channels;
-      ++at
-    )
-      amplitude = Math.max(amplitude, Math.abs(pcm[at]!));
-    const radius: number = Math.round(
-      amplitude * Math.max(0, height / 2 - EDGE_MARGIN_PIXELS),
-    );
+    if (from !== previousFrom || to !== previousTo) {
+      previousFrom = from;
+      previousTo = to;
+      let amplitude: number = 0;
+      for (
+        let at: number = from *
+        channels;
+        at < Math.min(to, frames) * channels;
+        ++at
+      )
+        amplitude = Math.max(amplitude, Math.abs(pcm[at]!));
+      radius = Math.round(
+        amplitude * Math.max(0, height / 2 - EDGE_MARGIN_PIXELS),
+      );
+    }
     for (
       let y: number = Math.max(0, middle - radius);
       y <= Math.min(height - 1, middle + radius);

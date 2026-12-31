@@ -47,7 +47,7 @@ test("join concurrent work and serialize one forced replacement behind ordinary 
   assert.equal(builds, 2);
 });
 
-test("one array goes from the job to the store, and each verifier and caller gets a copy of its own part", async (): Promise<void> => {
+test("the store, each verifier and each caller own a copy of the job's visible part alone", async (): Promise<void> => {
   const enqueue: ReturnType<typeof createJobQueue> = createJobQueue(createDatabase());
   const made: Uint8Array = Uint8Array.of(9, 7, 9).subarray(1, 2);
   const storage: ReturnType<typeof memory> = memory();
@@ -60,11 +60,14 @@ test("one array goes from the job to the store, and each verifier and caller get
   const results: Awaited<ReturnType<typeof enqueue>>[] = await Promise.all([job, job].map((next) => enqueue("", next)));
   results.push(await enqueue("", job));
   const stored: Uint8Array = [...storage.kept.values()][0]!.bytes;
-  assert.equal(stored, made);
   assert.equal(seen.length, 2);
-  const given: readonly Uint8Array[] = [...seen, ...results.map(({ value }) => value!.bytes)];
+  const given: readonly Uint8Array[] = [stored, ...seen, ...results.map(({ value }) => value!.bytes)];
   assert.ok(given.every((bytes) => bytes[0] === 7 && bytes.buffer.byteLength === 1));
-  assert.equal(new Set([made, ...given]).size, 6);
+  assert.equal(new Set([made, ...given].map(({ buffer }) => buffer)).size, 7);
+  // A store that writes into its own buffer reaches nobody who was answered.
+  stored[0] = 1;
+  assert.ok(given.slice(1).every((bytes) => bytes[0] === 7));
+  assert.equal(made[0], 7);
 });
 
 test("a verification that throws releases one queued replacement without retrying the failed job", async (): Promise<void> => {
@@ -133,22 +136,24 @@ test.each<IRefused>([
   assert.equal(storage.kept.size, 0);
 });
 
-test("an edit of the declarations leaves a job alone, and closing the session stops it", async (): Promise<void> => {
-  for (const closes of [false, true]) {
+test("an edit of another entry leaves a job alone, and an edit of its own or closing the session stops it", async (): Promise<void> => {
+  for (const event of ["other", "own", "close"] as const) {
+    const stops: boolean = event !== "other";
     const db: IDatabase = createDatabase();
     const storage: ReturnType<typeof memory> = memory();
     const result: Awaited<ReturnType<ReturnType<typeof createJobQueue>>> = await createJobQueue(db)("", {
       name: "toy", identity: "one", sdkIdentity: "sdk", maximumBytes: 1, verify: oneByte, storage,
       async run(signal: AbortSignal): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
-        if (closes) db.close();
-        else db.submit("", [sequence("changed")]);
-        assert.equal(signal.aborted, closes);
+        if (event === "close") db.close();
+        else db.submit(event === "own" ? "" : "other", [sequence("changed")]);
+        assert.equal(signal.aborted, stops);
         return { identity: "one", bytes: new Uint8Array([1]) };
       },
     });
-    assert.equal(result.success, !closes);
-    if (!result.success) assert.equal(result.errors[0].kind, "stale");
-    assert.equal(storage.kept.size, closes ? 0 : 1);
+    assert.equal(result.success, !stops);
+    if (!result.success) assert.deepEqual([result.errors[0].kind, result.errors[0].reason], ["stale",
+      event === "own" ? "The entry changed while the job was running." : "The session closed."]);
+    assert.equal(storage.kept.size, stops ? 0 : 1);
   }
 });
 
@@ -248,4 +253,96 @@ test("emits typed storage warnings naming refused stored size or verification fa
   const replaced = await enqueue("", { ...base, replace: true });
   assert.ok(replaced.success);
   assert.equal(replaced.warnings, undefined);
+});
+
+test("isolates proof bytes from mutating verifiers and refuses mismatched proofs across reordered tracks (#8028)", async (): Promise<void> => {
+  const enqueue: ReturnType<typeof createJobQueue> = createJobQueue(createDatabase());
+  const storage: ReturnType<typeof memory> = memory();
+  const trackAOriginal = new Uint8Array([10, 20, 30, 40]);
+  const trackBOriginal = new Uint8Array([90, 80, 70, 60]);
+
+  let releaseA!: () => void;
+  const holdA = new Promise<void>((resolve) => {
+    releaseA = resolve;
+  });
+  let runsA: number = 0;
+  let runsB: number = 0;
+  const mutatingVerify = (bytes: Uint8Array): string | null => {
+    const valid: boolean = bytes.length === 4 && (bytes[0] === 10 || bytes[0] === 90);
+    // Mutate the received buffer aggressively to prove defensive isolation.
+    bytes.fill(0xff);
+    return valid ? null : "Mismatched track proof byte 0";
+  };
+  const strictRefusingVerify = (bytes: Uint8Array): string | null => {
+    const first: number | undefined = bytes[0];
+    bytes[0] = 0xaa;
+    return first === 99 ? null : "Mismatched proof signature for track A";
+  };
+
+  // Start track B and track A in reordered order with two distinct verifiers joining track A.
+  const runB = enqueue("", {
+    name: "track-b",
+    identity: "id-b",
+    sdkIdentity: "sdk",
+    maximumBytes: 16,
+    storage,
+    verify: mutatingVerify,
+    async run() {
+      ++runsB;
+      const emitted = new Uint8Array(trackBOriginal);
+      return { identity: "id-b", bytes: emitted };
+    },
+  });
+  const sharedRunA = async () => {
+    ++runsA;
+    await holdA;
+    const emitted = new Uint8Array(trackAOriginal);
+    return { identity: "id-a", bytes: emitted };
+  };
+  const callA1 = enqueue("", {
+    name: "track-a",
+    identity: "id-a",
+    sdkIdentity: "sdk",
+    maximumBytes: 16,
+    storage,
+    verify: mutatingVerify,
+    run: sharedRunA,
+  });
+  const callA2 = enqueue("", {
+    name: "track-a",
+    identity: "id-a",
+    sdkIdentity: "sdk",
+    maximumBytes: 16,
+    storage,
+    verify: strictRefusingVerify,
+    run: sharedRunA,
+  });
+  releaseA();
+
+  const [resB, resA1, resA2] = await Promise.all([runB, callA1, callA2]);
+  assert.equal(runsA, 1);
+  assert.equal(runsB, 1);
+  assert.ok(resB.success);
+  assert.ok(resA1.success);
+  assert.equal(resA2.success, false);
+  assert.equal(resA2.errors[0]?.kind, "result");
+  assert.match(resA2.errors[0]!.reason, /Mismatched proof signature/);
+  // Independent original bytes and exact track order preserved despite verifier mutations.
+  assert.deepEqual([...resB.value.bytes], [...trackBOriginal]);
+  assert.deepEqual([...resA1.value.bytes], [...trackAOriginal]);
+
+  // Caller mutating its own handed-out buffer does not corrupt subsequent stored reads.
+  resA1.value.bytes.fill(0);
+  const rereadA = await enqueue("", {
+    name: "track-a",
+    identity: "id-a",
+    sdkIdentity: "sdk",
+    maximumBytes: 16,
+    storage,
+    verify: mutatingVerify,
+    run: sharedRunA,
+  });
+  assert.ok(rereadA.success);
+  assert.equal(runsA, 1);
+  assert.deepEqual([...rereadA.value.bytes], [...trackAOriginal]);
 });

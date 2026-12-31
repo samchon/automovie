@@ -13,4 +13,12 @@ export interface IMp4SampleTable extends Iterable<IMp4Sample> {
 
   /** The duration every sample shares, or `null` when they differ. */
   delta: number | null;
+
+  /** Earliest and latest sample starts in decode and presentation order. */
+  readonly timing: {
+    firstDts: number;
+    lastDts: number;
+    firstCts: number;
+    lastCts: number;
+  };
 }

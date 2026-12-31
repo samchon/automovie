@@ -4,6 +4,7 @@ import type { ILoftGapSkin } from "./ILoftGapSkin";
 import { SAME_SKIN } from "./SAME_SKIN";
 import { measureLoftGap } from "./measureLoftGap";
 import { prepareLoftGapSkin } from "./prepareLoftGapSkin";
+import { resolveLoftBlendDetail } from "./resolveLoftBlendDetail";
 import { slopeLoftReading } from "./slopeLoftReading";
 
 /**
@@ -32,15 +33,19 @@ export function blendLoftReadings(
   one: ILoftGapSkin = prepareLoftGapSkin(a),
   another: ILoftGapSkin = prepareLoftGapSkin(b),
   /** Where one of the two is a join itself, the gaps between its own skins and the other solid. */
-  gap: ILoftGap = measureLoftGap([one], another, passing),
+  gap?: ILoftGap,
+  /** Optional local cell-size ceiling for the enclosing blend operation. */
+  detail?: number,
 ): ILoftComposition.IReading {
+  const effectiveGap: ILoftGap =
+    gap ?? measureLoftGap([one], another, passing, undefined, detail);
   const [lower, higher] = a.distance <= b.distance ? [one, another] : [another, one];
   const [low, high] = [lower.reading, higher.reading];
   const apart: number = high.distance - low.distance;
   const radius: number = passing
     ? Math.min(widest, 1 / Math.max(low.fold, high.fold))
     : widest;
-  if (apart >= radius && gap.filled === 0) return low;
+  if (apart >= radius && effectiveGap.filled === 0) return low;
   lower.slope ??= slopeLoftReading(low);
   higher.slope ??= slopeLoftReading(high);
   const [ax, ay, az] = lower.slope;
@@ -52,7 +57,7 @@ export function blendLoftReadings(
   const running: number = cosine > 0 ? 1 - crossing : 0;
   const h: number = apart < radius ? 1 - apart / radius : 0;
   const share: number = h * h / 2;
-  const cell: number = Math.min(one.cell, another.cell);
+  const cell: number = resolveLoftBlendDetail(detail, Math.min(one.cell, another.cell));
   // Skins that run level have one direction, so their mean needs no more room than the grid that carries it.
   const narrow: number = Math.min(
     radius,
@@ -63,19 +68,22 @@ export function blendLoftReadings(
   const own: number = passing ? low.hold : 1;
   const other: number = passing ? high.hold : 1;
   const both: number = own * other;
-  const over: number = other * (1 - own) * h * h * (3 - 2 * h);
-  // Of what neither skin holds, each has half where they run level, so the two shares are always one and
-  // the skins change places without a crease. Their mean cannot swell, as a round of two ends would.
-  const even: number = running * (both + (1 - own) * (1 - other));
+  const passage: number = h * h * (3 - 2 * h);
+  const over: number = other * (1 - own) * passage;
+  // Only the share held by both splits between a round and a mean by angle.
+  // What neither holds always takes the mean. Otherwise swapping the nearer
+  // skin at equal distance loses part of that share and changes the slope.
+  const even: number = running * both + (1 - own) * (1 - other);
   const beside: number = both * crossing * share +
     even * level * (1.5 * level -
     1) +
     over;
   // Across a filled gap each skin takes over from the other one.
-  const weight: number = beside + gap.behind * (1 - 2 * beside);
+  const weight: number = beside + effectiveGap.behind * (1 - 2 * beside);
   return {
-    distance: low.distance + even * level * level * apart / 2 - both * crossing * h * share * radius / 3 + over * apart - gap.filled,
-    hold: own + h * (1 - own) * other,
+    distance: low.distance + even * level * level * apart / 2 - both * crossing * h * share * radius / 3 + over * apart - effectiveGap.filled,
+    // Complementary shares cover one whole skin. Their overlap cannot cover it twice.
+    hold: own + passage * Math.min(1 - own, other),
     fold: low.fold + weight * (high.fold - low.fold),
     parts: [
       ...low.parts.map((entry) => ({ ...entry, weight: entry.weight * (1 - weight) })),

@@ -1,12 +1,12 @@
 import { adjacentFloat64 } from "../binary64/binary64Operations";
 import {
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  divideMotionKeyFractions as divide,
-  multiplyMotionKeyFractions as multiply,
-  sqrtMotionKeyFraction as sqrt,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  sqrtMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ITraveller } from "./ITraveller";
@@ -29,18 +29,18 @@ export function relativeSpeed(
   const right: ITraveller.IStop | undefined = second.stops[b];
   const endA: ITraveller.IStop | undefined = first.stops[a + 1];
   const endB: ITraveller.IStop | undefined = second.stops[b + 1];
-  const durationA: IMotionKeyFraction | null = left && endA ? subtract(fraction(endA.time), fraction(left.time)) : null;
-  const durationB: IMotionKeyFraction | null = right && endB ? subtract(fraction(endB.time), fraction(right.time)) : null;
+  const durationA: IMotionKeyFraction | null = left && endA ? subtractMotionKeyFractions(toMotionKeyFraction(endA.time), toMotionKeyFraction(left.time)) : null;
+  const durationB: IMotionKeyFraction | null = right && endB ? subtractMotionKeyFractions(toMotionKeyFraction(endB.time), toMotionKeyFraction(right.time)) : null;
   let speed: IMotionKeyFraction = MOTION_KEY_ZERO;
   for (const key of ["x", "y", "z"] as const) {
     const x: IMotionKeyFraction = durationA
-      ? divide(subtract(fraction(endA!.position[key]), fraction(left!.position[key])), durationA) : MOTION_KEY_ZERO;
+      ? divideMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(endA!.position[key]), toMotionKeyFraction(left!.position[key])), durationA) : MOTION_KEY_ZERO;
     const y: IMotionKeyFraction = durationB
-      ? divide(subtract(fraction(endB!.position[key]), fraction(right!.position[key])), durationB) : MOTION_KEY_ZERO;
-    const v: IMotionKeyFraction = subtract(x, y);
-    speed = add(speed, multiply(v, v));
+      ? divideMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(endB!.position[key]), toMotionKeyFraction(right!.position[key])), durationB) : MOTION_KEY_ZERO;
+    const v: IMotionKeyFraction = subtractMotionKeyFractions(x, y);
+    speed = addMotionKeyFractions(speed, multiplyMotionKeyFractions(v, v));
   }
-  let bound: number = sqrt(speed, 1);
+  let bound: number = sqrtMotionKeyFraction(speed, 1);
   for (const [traveller, solid] of [[first, own], [second, other]] as const) {
     const turn: number = traveller.angularSpeed(time);
     if (turn === 0 || solid.reach === 0) continue;

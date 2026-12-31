@@ -1,14 +1,17 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
+import type { AutoMovieArchetypeCricketWicket } from "../models/sport/field/AutoMovieArchetypeCricketWicket";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { roundRod } from "../part-templates/roundRod";
 import { strutBetween } from "../part-templates/strutBetween";
 import { CRICKET_WICKET_REFERENCE } from "../sport-implements/CRICKET_WICKET_REFERENCE";
 import { CRICKET_WICKET_SIZES } from "../sport-implements/CRICKET_WICKET_SIZES";
+import { CRICKET_WICKET_UNITS } from "../sport-implements/CRICKET_WICKET_UNITS";
+import { WICKET_GROOVE } from "../sport-implements/WICKET_GROOVE";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
 import { dressOf } from "./dressOf";
@@ -28,8 +31,8 @@ export function declareCricketWicketPart(
     diameter = CRICKET_WICKET_REFERENCE.diameter,
     buried = 0,
     groove = CRICKET_WICKET_REFERENCE.groove,
-    grooveWidth = M.times(0.34, diameter),
-    crown = M.times(0.8, diameter),
+    grooveWidth = MEASURE.times(0.34, diameter),
+    crown = MEASURE.times(0.8, diameter),
     barrelLength = CRICKET_WICKET_SIZES.barrelLength,
     barrelDiameter = CRICKET_WICKET_REFERENCE.barrelDiameter,
     longSpigot = CRICKET_WICKET_SIZES.longSpigot,
@@ -38,24 +41,40 @@ export function declareCricketWicketPart(
     massKg = 1.5,
     bails = true,
   } = input;
-  const colors = { ...SPORT_COLORS.cricketWicket, ...input.colors };
+  return declareDrawnPart<AutoMovieArchetypeCricketWicket.Dimension>({
+    family: "cricketWicket",
+    units: CRICKET_WICKET_UNITS,
+    laws: WICKET_GROOVE,
+  }, {
+    height, width, diameter, buried, groove, grooveWidth, crown, mass: massKg,
+    ...(bails ? { barrelLength, barrelDiameter, longSpigot, shortSpigot, spigotDiameter } : {}),
+  }, (size) => buildWicket(size, bails, input.colors));
+}
+
+function buildWicket(
+  {
+    height, width, diameter, buried, groove, grooveFoot, grooveTop, crown,
+    barrelLength, barrelDiameter, longSpigot, shortSpigot, spigotDiameter, mass,
+  }: Readonly<Record<AutoMovieArchetypeCricketWicket.Dimension, Measure>>,
+  bails: boolean,
+  paint: AutoMovieArchetypeCricketWicket.IPartParams["colors"],
+): IAutoMoviePartAssembly {
+  const colors = { ...SPORT_COLORS.cricketWicket, ...paint };
   const dress = (piece: string) => dressOf(SPORT_DRESSES.cricketWicket, piece);
 
-  const radius: Measure = M.times(0.5, diameter);
-  const grooveY: Measure = M.less(height, groove);
-  const stumpFootY: Measure = M.times(-1, buried);
-  const stumpHeight: Measure = M.less(grooveY, stumpFootY);
-  const stumpMidY: Measure = M.plus(stumpFootY, M.times(0.5, stumpHeight));
-  const outerX: Measure = M.times(0.5, M.less(width, diameter));
-  const grooveFoot: Measure = M.arcsine(M.over(grooveWidth, diameter));
-  const grooveTop: Measure = M.arcsine(M.over(grooveWidth, crown));
-  const crownRadius: Measure = M.times(0.5, crown);
+  const radius: Measure = MEASURE.times(0.5, diameter);
+  const grooveY: Measure = MEASURE.less(height, groove);
+  const stumpFootY: Measure = MEASURE.times(-1, buried);
+  const stumpHeight: Measure = MEASURE.less(grooveY, stumpFootY);
+  const stumpMidY: Measure = MEASURE.plus(stumpFootY, MEASURE.times(0.5, stumpHeight));
+  const outerX: Measure = MEASURE.times(0.5, MEASURE.less(width, diameter));
+  const crownRadius: Measure = MEASURE.times(0.5, crown);
 
   const solids: Record<string, IStandingBodies.Solid> = {};
   const sites: Record<string, IStandingBodies.ISite> = {};
 
   const stumps = [
-    { name: "leftStump", x: M.times(-1, outerX) },
+    { name: "leftStump", x: MEASURE.times(-1, outerX) },
     { name: "middleStump", x: 0 as Measure },
     { name: "rightStump", x: outerX },
   ] as const;
@@ -80,12 +99,12 @@ export function declareCricketWicketPart(
             {
               y: 0,
               radius,
-              arc: { from: M.plus(from, grooveFoot), to: M.less(from + 180, grooveFoot) },
+              arc: { from: MEASURE.plus(from, grooveFoot), to: MEASURE.less(MEASURE.plus(from, 180), grooveFoot) },
             },
             {
               y: groove,
               radius: crownRadius,
-              arc: { from: M.plus(from, grooveTop), to: M.less(from + 180, grooveTop) },
+              arc: { from: MEASURE.plus(from, grooveTop), to: MEASURE.less(MEASURE.plus(from, 180), grooveTop) },
             },
           ],
         },
@@ -99,21 +118,21 @@ export function declareCricketWicketPart(
   }
 
   if (bails) {
-    const spigotR: Measure = M.times(0.5, spigotDiameter);
-    const barrelR: Measure = M.times(0.5, barrelDiameter);
-    const halfBarrel: Measure = M.times(0.5, barrelLength);
-    const bailY: Measure = M.plus(grooveY, spigotR);
-    const halfSpan: Measure = M.times(0.5, outerX);
+    const spigotR: Measure = MEASURE.times(0.5, spigotDiameter);
+    const barrelR: Measure = MEASURE.times(0.5, barrelDiameter);
+    const halfBarrel: Measure = MEASURE.times(0.5, barrelLength);
+    const bailY: Measure = MEASURE.plus(grooveY, spigotR);
+    const halfSpan: Measure = MEASURE.times(0.5, outerX);
 
     for (const [name, sign] of [["leftBail", -1], ["rightBail", 1]] as const) {
-      const cx: Measure = M.times(sign, halfSpan);
+      const cx: Measure = MEASURE.times(sign, halfSpan);
       solids[name] = {
         material: "wood",
         color: colors.wood,
         weight: { type: "allocated" },
         ...strutBetween(
-          [M.less(cx, halfBarrel), bailY, 0],
-          [M.plus(cx, halfBarrel), bailY, 0],
+          [MEASURE.less(cx, halfBarrel), bailY, 0],
+          [MEASURE.plus(cx, halfBarrel), bailY, 0],
           barrelR,
         ),
         drawing: dress(name),
@@ -123,8 +142,8 @@ export function declareCricketWicketPart(
         color: colors.wood,
         weight: { type: "allocated" },
         ...strutBetween(
-          [M.plus(cx, M.times(-sign, M.plus(halfBarrel, shortSpigot))), bailY, 0],
-          [M.plus(cx, M.times(sign, M.plus(halfBarrel, longSpigot))), bailY, 0],
+          [MEASURE.plus(cx, MEASURE.times(-sign, MEASURE.plus(halfBarrel, shortSpigot))), bailY, 0],
+          [MEASURE.plus(cx, MEASURE.times(sign, MEASURE.plus(halfBarrel, longSpigot))), bailY, 0],
           spigotR,
         ),
       };
@@ -140,7 +159,7 @@ export function declareCricketWicketPart(
     bodies: {
       wicket: { solids, sites },
     },
-    totalKg: massKg,
+    totalKg: mass,
     rig: {
       symmetries: [
         declareMirrorSymmetry([

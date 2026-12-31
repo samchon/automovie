@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { workedEdge } from "../detail-forms/workedEdge";
@@ -23,7 +24,7 @@ const cheek = (
         ],
       },
       size: { x: [0, 0.72], y: 0.72, z: 0.5 },
-      at: { x: -0.08, y: 0.04, z: 0.8 * side },
+      at: { x: -0.08, y: 0.04, z: scaled<never>(0.8, side) },
     },
   ],
 });

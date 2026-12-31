@@ -1,31 +1,40 @@
-# Physics services
+# Physics contracts
 
-## No subject knowledge
+## Ownership and demand
 
-The entire call path, with every helper, type, table, branch, constant and name, knows no action, body, body part or kind of object. The same unchanged code serves a person, a horse and a machine. Name the inputs that decide the result and where each comes from: the caller's physical parameters (shapes, masses, joints, materials, contacts, loads, gravity and tolerances), the rig, the declaration or the scene.
+Name the requested result and its [owner](../mission/SKILL.md). Trace each calculation to the caller's inputs and the result or finding that needs it.
 
-Code that grows with the number of motions, bodies or kinds of object shows a wrong design. Delete any part that breaks this clause whole and write it new, whatever its size, users, tests or cost.
+Trace how the same implementation handles different valid inputs. Reject branches or parameters tailored to one subject, including in helpers and fallbacks. When solving how bodies respond, use one solver per kind of matter.
 
-## Named method and scaling
+Leave static spatial queries to Geometry and motion compilation and scheduling to Kinematics. Derive physical durations in Physics.
 
-Name the published physical law, numerical method or data structure and the [work](../../../../../.agents/skills/development/foreign-source.md#method) it comes from. For pure comparison, state transfer or packaging without a numerical law, state its invariant directly.
+## Calculation, accuracy and efficiency
 
-For each constant, tolerance and limit, state its origin, its unit and how it rescales under length, mass and time unit changes, distinguishing dimensionless ratios from fixed-metre defaults in [Dynamics](../dynamics/SKILL.md#contact-and-clearance). When a budget or limit can end the work, state what the function returns.
+In the external predicate file, write a Markdown list with one `Title: answer` item per [optimization](../../../../../.agents/skills/optimization/SKILL.md) checkbox below.
 
-## Request-scoped purity and determinism
+State whether you reviewed the optimization and whether you applied it. Justify both decisions, including skipped review, rejection or inapplicability.
 
-Keep all prepared collision, clearance, winding and solver structures strictly request-scoped, with no module-level cache, `WeakMap` or cross-call mutable state, under [Store a result](../../../../../.agents/skills/optimization/reuse.md#decide).
+Cite the production paths and symbols that establish each conclusion. Derive work counts and error bounds from the inputs, control flow and physical laws. Explain the cause and remedy for each missed saving. Identify unresolved paths and explain why they remain open.
 
-Equal inputs return identical results and findings, independent of wall-clock time or unordered traversal. Within a coupled solve, the order of independent parts or contacts changes the answer by no more than the tolerance under [Order](../../../../../.agents/skills/optimization/work.md#order).
+- [ ] Requested work: Show zero work for skipped calculations and positive counts for required ones.
+- [ ] Physical response: Exclude prescribed motion from simulation. Identify what closed forms resolve and which unknowns require a solve. Justify and count simulation starts.
+- [ ] Coupling: Use possible reaction paths to justify which bodies to solve together or separately. Give group counts and sizes.
+- [ ] Collision pruning: Count candidate pairs, broadphase visits, narrowphase queries and winding evaluations. Justify each omission by a bound.
+- [ ] Continuous clearance: Prove each exclusion over the full interval with outward-rounded bounds on both surfaces' motion. Check for impacts between samples.
+- [ ] Contact and convergence: Count solver rounds. Show how the stopping bound meets the requested tolerance. Preserve conservation laws and active contacts. Report unresolved contact as undecided.
+- [ ] Approximation: Bound interpolation and fitting errors conservatively between contact changes. Verify fallback to the original law outside the fit or when the bound cannot decide.
+- [ ] Total cost: Compare operations and allocations for the whole request on identical inputs at equal accuracy. Include preparation, reads, fallbacks and release. Count savings from simpler formulas or representations. Give an input-derived work bound the optimized method meets and the unoptimized method exceeds.
 
-## Conservation, tolerance integrity and staged cost
+## Reuse and preparation
 
-Never weaken a caller tolerance, drop an active contact, clamp a solution outside its solve or report an unresolved contact, inverted element or exhausted budget as clear or met, under [Dynamics](../dynamics/SKILL.md) and [Accept](../../../../../.agents/skills/optimization/solving.md#accept). Report every assumption, shortfall or conflict in findings alongside the result.
+Trace each result and its findings from the owning operation through helpers and fallbacks to callers. Reject duplicate calculations.
 
-Compute by the cheapest method that gives the answer under [Choose the work](../../../../../.agents/skills/optimization/work.md#method): evaluate closed forms directly, prune pairs by certified bounds before narrowphase or winding queries and guard pruning with deterministic work counts rather than wall-clock timers.
+Justify direct calculation or preparation. Prepare required data once per request before reads, including collision hierarchies and invariant wave coefficients. Verify zero preparation from the first read onward.
 
-## Promise across scales and unrelated inputs
+Trace pose queries to the prepared bodies and ordered pairs. Show how steps reuse the hierarchy and how each pair list's margin covers motion since preparation.
 
-Test the promise through `@automovie/physics` public exports across unrelated shapes, unit rescalings, coordinate axes and physical regimes, and across unrelated rigs whenever the function reads a rig. Name the tests and what they vary, including dimensional rescaling under [Verification](../verification/SKILL.md).
+Across steps and edits, preserve valid results and ordered findings. Verify zero rebuilds or repeated searches for valid candidate pairs and coupled groups.
 
-For each result without a value or each undecided outcome, show why no definite value exists and verify the accompanying finding.
+Recompute only invalidated results on demand. Trace invalidation through edits and undo to show why results and ordered findings agree with a fresh calculation.
+
+Reject global caches and cache hits that conceal repeated preparation.

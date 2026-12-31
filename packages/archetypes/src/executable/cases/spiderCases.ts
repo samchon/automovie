@@ -1,17 +1,17 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
+import { AutoMovieArchetypeSpider } from "../../templates/animals/AutoMovieArchetypeSpider";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 
 const REFERENCE = AutoMovieArchetypeSpider.REFERENCE;
 const spider = (
-  changes: Partial<
-    Omit<AutoMovieArchetypeSpider.IParams, "location" | "id">
-  > = {},
+  changes: AutoMovieArchetypeSpider.IPartParams = {},
 ) =>
-  AutoMovieArchetypeSpider.create({
-    ...REFERENCE,
+  AutoMovieArchetypeSpider.part({
+    length: REFERENCE.length,
+    massKg: REFERENCE.mass,
+    build: AutoMovieArchetypeSpider.BUILD,
     ...changes,
   });
 
@@ -133,7 +133,7 @@ export const spiderCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "spider-without-mass": {
-    create: () => spider({ mass: 0 }),
+    create: () => spider({ massKg: 0 }),
     faults: "The spider weighs something.",
   },
 };

@@ -1,11 +1,11 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryPlanarHull as PlanarHull,
+  AutoMovieGeometryPlanarHull,
 } from "@automovie/geometry";
 
 import type { IRegionReach } from "./IRegionReach";
 
-const hull = PlanarHull.prepareVertices("x", "z");
+const hull = AutoMovieGeometryPlanarHull.prepareVertices("x", "z");
 
 /**
  * Outline places, counter-clockwise in x and z, without those that a side

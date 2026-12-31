@@ -16,7 +16,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
@@ -74,7 +74,7 @@ function folds(fold: IFold, from: IAutoMovieInstantReference, value: number): re
       propAct.shapes(`${id} pinch`, from, side, FINGERS.pinched, 0.5, at(`${id}/end`)),
       // The pads follow the edge and turn less than the flap.
       propAct.drives({ id, from, join: worked(gripOf({ side, on: edge, hold: { ...propAct.within(40), turnX: OPEN } })), joint: ["box", flap], arrives: 0.6, values: [[value, 0.8]], lasts: 0.1 }),
-      seen.moved(edge, `${id}/contact`, `${id}/value0`, { least: 0.15 }),
+      bodySeen.moved(edge, `${id}/contact`, `${id}/value0`, { least: 0.15 }),
     ];
   });
 }
@@ -104,8 +104,8 @@ function unpacks(): IStagedCase {
       ...folds("majors", at("lays cutter/end"), 160), ...folds("minors", at("right majors/end"), 160), propAct.home(at("left minors/end"), "left", 0.5),
       propAct.takes({ id: "takes mug", from: at("right minors/end"), thing: "mug", grip: barGrip.join("right", { on: upright(shifted(onPart("mug"), { y: 0.06 })), radius: vesselOf.radius("mug"), hold: "firm" }), lies: shifted(onTable(inside), { y: 0.004 }), arrives: 0.7, clear: HEIGHT, closes: { digits: ["Thumb", "Index", "Middle", "Ring"], open: "rounded" }, holds: at("puts mug/leaves") }),
       propAct.puts({ id: "puts mug", from: at("takes mug/end"), thing: "mug", on: onTable(out), arrives: 0.9, clear: 0.05 }),
-      seen.apart(tip, onPart("cutter", "grip"), ["cuts/begin", "cuts/arrival0"], { least: 0.14 }), seen.apart(tip, onPart("cutter", "grip"), "takes cutter/contact", { most: 0.13 }),
-      seen.apart(tip, "leftPalm", ["cuts/begin", "cuts/arrival0"], { least: 0.1 }), seen.apart(onPart("mug"), onTable(out), "puts mug/end", { most: 0.02 }),
+      bodySeen.apart(tip, onPart("cutter", "grip"), ["cuts/begin", "cuts/arrival0"], { least: 0.14 }), bodySeen.apart(tip, onPart("cutter", "grip"), "takes cutter/contact", { most: 0.13 }),
+      bodySeen.apart(tip, "leftPalm", ["cuts/begin", "cuts/arrival0"], { least: 0.1 }), bodySeen.apart(onPart("mug"), onTable(out), "puts mug/end", { most: 0.02 }),
     ],
   });
 }
@@ -136,7 +136,7 @@ function packs(): IStagedCase {
       ...steadies("steadies", "left", at("left majors/end"), { a: worldAt({ x: 0.06, y: LID, z: Z - 0.08 }), b: facing(onPart("a", "leftPalm")), hold: nearly(20) }, 0.6, "lays/arrival1", null),
       propAct.shapes("flat", at("lays/arrival6"), "left", FINGERS.flat, 0.4, at("smooths/end")),
       propAct.slides({ id: "smooths", from: at("lays/arrival6"), on: worldAt({ x: 0, y: LID, z: Z }), end: onPart("a", "leftPalm"), arrives: 0.5, tilt: 20, points: [[0.12, 0], [-0.12, 0, 0.8]] }), propAct.home(at("smooths/end"), "left", 0.5),
-      seen.moved("leftPalm", "smooths/contact", "smooths/end", { most: limbs.arm(-0.38) }, AXES.left),
+      bodySeen.moved("leftPalm", "smooths/contact", "smooths/end", { most: limbs.arm(-0.38) }, AXES.left),
     ],
   });
 }

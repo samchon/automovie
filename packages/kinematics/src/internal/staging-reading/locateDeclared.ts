@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 /**
  * Find the place in the declared text that a place in the read one has. An entry of a list
@@ -7,9 +7,9 @@ import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovi
  * @param leftOut Places of the declared text that the read one does not have.
  */
 export function locateDeclared(
-  leftOut: readonly Reading.ReadingPath[],
-  segments: Reading.ReadingPath,
-): Reading.ReadingPath {
+  leftOut: readonly AutoMovieGeometryRigReadingOperations.ReadingPath[],
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
+): AutoMovieGeometryRigReadingOperations.ReadingPath {
   if (leftOut.length === 0) return segments;
   return locateDeclared.prepare(leftOut)(segments);
 }
@@ -17,12 +17,12 @@ export function locateDeclared(
 export namespace locateDeclared {
   /** Index `leftOut` by parent list path so repeated lookups take O(depth) instead of scanning all left-out entries. */
   export function prepare(
-    leftOut: readonly Reading.ReadingPath[],
-  ): (segments: Reading.ReadingPath) => Reading.ReadingPath {
+    leftOut: readonly AutoMovieGeometryRigReadingOperations.ReadingPath[],
+  ): (segments: AutoMovieGeometryRigReadingOperations.ReadingPath) => AutoMovieGeometryRigReadingOperations.ReadingPath {
     if (leftOut.length === 0) return (segments) => segments;
     const byParent: Map<string, number[]> = new Map<string, number[]>();
     for (let i: number = 0; i < leftOut.length; ++i) {
-      const one: Reading.ReadingPath = leftOut[i]!;
+      const one: AutoMovieGeometryRigReadingOperations.ReadingPath = leftOut[i]!;
       if (one.length === 0) continue;
       const last: string | number = one[one.length - 1]!;
       if (typeof last !== "number") continue;
@@ -39,7 +39,7 @@ export namespace locateDeclared {
     for (const list of byParent.values())
       if (list.length > 1) list.sort((a: number, b: number): number => a - b);
 
-    return (segments: Reading.ReadingPath): Reading.ReadingPath => {
+    return (segments: AutoMovieGeometryRigReadingOperations.ReadingPath): AutoMovieGeometryRigReadingOperations.ReadingPath => {
       const found: (string | number)[] = [];
       let key: string = "";
       for (let i: number = 0; i < segments.length; ++i) {
@@ -61,7 +61,7 @@ export namespace locateDeclared {
   }
 }
 
-function prefixKey(path: Reading.ReadingPath, length: number): string {
+function prefixKey(path: AutoMovieGeometryRigReadingOperations.ReadingPath, length: number): string {
   let key: string = "";
   for (let i: number = 0; i < length; ++i) {
     const segment: string | number = path[i]!;

@@ -88,21 +88,28 @@ export function prepareRigBox(
 
   /** The least number of full turns after which every follower is back, or has turned fully as well. */
   function turnsBack(leader: number): number | null {
-    /** How far each coordinate that moves goes on for one unit of the leader, 0 when it only goes to and fro. */
-    const ratios: Map<number, number> = new Map([[leader, 1]]);
+    /**
+     * How far each coordinate that moves goes on for one unit of the leader, 0 when it only goes to
+     * and fro and `null` when it stops on the way.
+     */
+    const ratios: Map<number, number | null> = new Map([[leader, 1]]);
     /** Those that have to turn fully. */
     const whole: number[] = [];
     for (const rule of coordinates.rules) {
       const { coordinate, leaders, coupling } = rule;
       if (!leaders.some((one) => ratios.has(one))) continue;
-      const ratio: number = goesOn(rule, ratios, whole);
+      const ratio: number | null = goesOn(rule, ratios, whole);
       ratios.set(coordinate, ratio);
       // A crank brings its slide back with every full turn of its own.
-      if (coupling.type === "rod") whole.push(ratios.get(coupling.leader)!);
+      if (coupling.type === "rod") {
+        const turned: number | null = ratios.get(coupling.leader)!;
+        if (turned === null) return null;
+        whole.push(turned);
+      }
       const { unit, link } = rig.coordinates[coordinate]!;
-      // A channel moves nothing, and a slide that goes on never comes back.
+      // A channel moves nothing. What stops on the way or slides on never comes back.
       if (link === -1) continue;
-      if (unit !== "deg" && ratio !== 0) return null;
+      if (ratio === null || (unit !== "deg" && ratio !== 0)) return null;
       whole.push(ratio);
     }
     for (let turns: number = 1; turns <= TURNS; ++turns)
@@ -114,49 +121,51 @@ export function prepareRigBox(
   }
 
   /**
-   * How far a follower goes on for one unit of the coordinate that turns without an end, `NaN`
+   * How far a follower goes on for one unit of the coordinate that turns without an end, `null`
    * when it stops on the way.
    *
    * @param whole Receives the rounds of each table that repeats.
    */
   function goesOn(
     { coordinate, leaders, coupling }: ICoordinateRule,
-    ratios: ReadonlyMap<number, number>,
+    ratios: ReadonlyMap<number, number | null>,
     whole: number[],
-  ): number {
+  ): number | null {
+    /** What does not follow the leader rests. */
+    const ratioOf = (one: number): number | null => {
+      const ratio: number | null | undefined = ratios.get(one);
+      return ratio === undefined ? 0 : ratio;
+    };
     if (coupling.type === "rod") return 0;
     if (coupling.type === "table")
       return through(
         { rows: coupling.rows, repeats: coupling.repeats === true },
-        ratios.get(coupling.leader) ?? 0,
+        ratioOf(coupling.leader),
       );
     if (coupling.type !== "sum")
-      return leaders.every((one) => (ratios.get(one) ?? 0) === 0)
-        ? 0
-        : Number.NaN;
+      return leaders.every((one) => ratioOf(one) === 0) ? 0 : null;
     const { coordinates: terms, factors, tables, times } = coupling;
     let sum: number = 0;
     for (const [slot, term] of terms.entries()) {
       if (term === coordinate || factors[slot] === 0) continue;
-      const own: number = ratios.get(term) ?? 0;
+      const own: number | null = ratioOf(term);
       const table: IAutoMovieResolvedRig.IRows | null = tables?.[slot] ?? null;
       const other: number = times?.[slot] ?? -1;
-      const gain: number = table === null ? own : through(table, own);
+      const gain: number | null = table === null ? own : through(table, own);
+      if (gain === null) return null;
       // What goes on is multiplied by a value that may be any.
-      sum += factors[slot]! *
-        (other < 0 || (gain === 0 && (ratios.get(other) ?? 0) === 0)
-          ? gain
-          : Number.NaN);
+      if (other >= 0 && (gain !== 0 || ratioOf(other) !== 0)) return null;
+      sum += factors[slot]! * gain;
     }
     return -sum / factors[terms.indexOf(coordinate)]!;
 
     /** The way that a table goes on. Rows that end are left for good by what goes on. */
     function through(
       { rows, repeats }: IAutoMovieResolvedRig.IRows,
-      ratio: number,
-    ): number {
+      ratio: number | null,
+    ): number | null {
       if (ratio === 0) return 0;
-      if (!repeats) return Number.NaN;
+      if (ratio === null || !repeats) return null;
       const last: number = rows.length - 2;
       const round: number = rows[last]! - rows[0]!;
       whole.push((360 * ratio) / round);

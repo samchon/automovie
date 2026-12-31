@@ -26,9 +26,10 @@ export function prepareChainTies(): (
     }
     const rig = staging.bodies[body]!.rig;
     let index: IIndex;
-    if (rigs === undefined || rigs[body] === rig)
-      index = declared ??= prepare(reads.ties);
-    else {
+    if (rigs === undefined || rigs[body] === rig) {
+      declared ??= prepare(reads.ties);
+      index = declared;
+    } else {
       let previous = bound.get(body);
       if (previous?.rig !== rig) {
         previous = { rig, index: prepare(rigTies(staging, reads.roots, body)) };

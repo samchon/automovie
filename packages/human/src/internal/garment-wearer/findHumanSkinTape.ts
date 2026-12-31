@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryPlanarHull,
-  AutoMovieGeometryPlanarGeometry as Planar,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryPlanarGeometry,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieVector2,
@@ -32,15 +32,15 @@ export function findHumanSkinTape(
   let least: number = Infinity;
   for (const contour of contours) {
     const flat: IAutoMovieVector2[] = contour.points.map((one) => {
-      const delta: IAutoMovieVector3 = V.subtract(one, point);
-      return { x: V.dot(delta, plane.left), y: V.dot(delta, plane.front) };
+      const delta: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(one, point);
+      return { x: AutoMovieGeometryVector3.dot(delta, plane.left), y: AutoMovieGeometryVector3.dot(delta, plane.front) };
     });
     const hull: IAutoMovieVector2[] = cornersOf(hullOf(flat));
     const mean = (axis: "x" | "y"): number =>
       hull.reduce((sum, one) => sum + one[axis], 0) / hull.length;
     // Contours that lie one in another are told apart by the outer one's girth.
     const girth: number = lengthOf(hull);
-    const distance: number = Planar.placeInRing({ x: 0, y: 0 }, hull) > 0
+    const distance: number = AutoMovieGeometryPlanarGeometry.placeInRing({ x: 0, y: 0 }, hull) > 0
       ? -girth
       : AutoMovieGeometryMath.hypot(mean("x"), mean("y"));
     if (distance >= least) continue;
@@ -57,7 +57,7 @@ export function findHumanSkinTape(
  * corner the last stays. An outline without area keeps its two ends, or its one place.
  */
 function cornersOf(hull: readonly IAutoMovieVector2[]): IAutoMovieVector2[] {
-  const rounding: number = Planar.planarRounding(hull);
+  const rounding: number = AutoMovieGeometryPlanarGeometry.planarRounding(hull);
   // The point farthest from another one lies on no side.
   const away: number[] = hull.map(({ x, y }) =>
     AutoMovieGeometryMath.hypot(x - hull[0]!.x, y - hull[0]!.y),
@@ -68,7 +68,7 @@ function cornersOf(hull: readonly IAutoMovieVector2[]): IAutoMovieVector2[] {
   let from: number = 0;
   for (let to: number = 2; to <= hull.length; ++to)
     for (let i: number = from + 1; i < to; ++i)
-      if (!Planar.pointOnSegment(at(i), at(from), at(to), rounding)) {
+      if (!AutoMovieGeometryPlanarGeometry.pointOnSegment(at(i), at(from), at(to), rounding)) {
         from = to - 1;
         corners.push(at(from));
         break;

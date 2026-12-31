@@ -1,8 +1,10 @@
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import type {
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsSurfaceGap } from "@automovie/physics";
 
 import type { CollisionHitResolution } from "./CollisionHitResolution";
-import type { IContactScope } from "./IContactScope";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 
 /** Two proxies whose bounds meet, with what was last found about them. */
@@ -11,8 +13,6 @@ export interface IPersistentBroadphasePair {
   readonly first: IPersistentBodyProxy;
   readonly second: IPersistentBodyProxy;
   dirty: boolean;
-  /** Active joint scopes and depths used to grade a cached surface witness. */
-  scopes?: readonly IContactScope[];
   hit: IAutoMovieSceneCollision.IFinding | null;
   unavailable: boolean;
   outcome: CollisionHitResolution | null;
@@ -21,4 +21,13 @@ export interface IPersistentBroadphasePair {
    * while it holds. Such a pair is clear.
    */
   proof: AutoMoviePhysicsSurfaceGap.IProof | null;
+  /**
+   * The reader of the two shapes, prepared by the first exact contact. It holds while both
+   * proxies keep the `shapeBounds` named here, and depends on no pose.
+   */
+  reader?: {
+    readonly a: IPersistentBodyProxy["shapeBounds"];
+    readonly b: IPersistentBodyProxy["shapeBounds"];
+    readonly read: IAutoMoviePreparePhysicalGeometry.IPairReader;
+  };
 }

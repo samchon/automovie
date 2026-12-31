@@ -10,7 +10,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { footRaised } from "./footRaised";
@@ -72,7 +72,7 @@ function boxJump(side: AutoMovieBodySide): IStagedCase {
     })],
     also: setCase.TWICE.flatMap((n) => [
       ...flown(n, [50, 95]),
-      ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("box", "top"), AXES.up, `set/air${n}`, { least: 0 })),
+      ...SIDES.map((foot) => bodySeen.past(`${foot}ToePads`, onPart("box", "top"), AXES.up, `set/air${n}`, { least: 0 })),
     ]),
   });
 }
@@ -93,7 +93,7 @@ function broadJump(): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: "low1" }, { bodies: ["a"], from: "stood1", to: "rest1" }, { bodies: ["a"], from: "stood2", to: null }],
     also: setCase.TWICE.flatMap((n) => [
       ...flown(n, [50, 100]),
-      ...SIDES.map((foot) => seen.past(`${foot}Sole`, onPart("a"), AXES.ahead, `set/land${n}`, { least: 0 })),
+      ...SIDES.map((foot) => bodySeen.past(`${foot}Sole`, onPart("a"), AXES.ahead, `set/land${n}`, { least: 0 })),
     ]),
   });
 }
@@ -151,8 +151,8 @@ interface ISince {
 function flown(n: number, [least, most]: readonly [number, number]): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [
     legSeen.bent(side, `set/low${n}`, least, most), legSeen.bent(side, `set/takeoff${n}`, -2, 30), legSeen.bent(side, `set/absorbed${n}`, 50, 105),
-    seen.past(`${side}Palm`, "head", AXES.up, `set/takeoff${n}`, { least: limbs.arm(0.173) }),
-    seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, `set/air${n}`, { least: limbs.leg(0.054) }),
+    bodySeen.past(`${side}Palm`, "head", AXES.up, `set/takeoff${n}`, { least: limbs.arm(0.173) }),
+    bodySeen.past(`${side}ToePads`, GROUND_TOP, AXES.up, `set/air${n}`, { least: limbs.leg(0.054) }),
   ]);
 }
 

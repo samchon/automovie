@@ -9,17 +9,13 @@ import type {
 import { expBinary64 } from "../../binary64/binary64Operations/expBinary64";
 import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { weldDistance } from "../../mesh-topology/weldDistance";
+import * as quaternion from "../../rotation/quaternion";
 import {
-  inverse as inverseQuaternion,
-  multiply as multiplyQuaternion,
-  rotateVector as rotateVectorQuaternion,
-} from "../../rotation/quaternion";
-import {
-  dot as dotVector3,
-  length as lengthVector3,
-  normalize as normalizeVector3,
-  scale as scaleVector3,
-  subtract as subtractVector3,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
 } from "../../vectors/vector3";
 
 /**
@@ -58,8 +54,8 @@ export function preparePhysicalShapeNormal(
     const { halfLength } = shape;
     return (frame) => {
       const centre: IAutoMovieVector3 = centreAt(frame);
-      const axis: IAutoMovieVector3 = rotateVectorQuaternion(
-        multiplyQuaternion(frame.rotation, own.rotation),
+      const axis: IAutoMovieVector3 = quaternion.rotateVector(
+        quaternion.multiply(frame.rotation, own.rotation),
         { x: 0, y: 1, z: 0 },
       );
       return (point, fallback) => {
@@ -67,13 +63,13 @@ export function preparePhysicalShapeNormal(
           -halfLength,
           Math.min(
             halfLength,
-            dotVector3(
-              subtractVector3(point, centre),
+            dot(
+              subtract(point, centre),
               axis,
             ),
           ),
         );
-        const middle: IAutoMovieVector3 = scaleVector3(axis, along);
+        const middle: IAutoMovieVector3 = scale(axis, along);
         middle.x = centre.x + middle.x;
         middle.y = centre.y + middle.y;
         middle.z = centre.z + middle.z;
@@ -96,30 +92,30 @@ export function preparePhysicalShapeNormal(
   if (planes.length === 0) return () => (_point, fallback) => fallback;
   return (frame) => {
     const centre: IAutoMovieVector3 = centreAt(frame);
-    const rotation: IAutoMovieQuaternion = multiplyQuaternion(
+    const rotation: IAutoMovieQuaternion = quaternion.multiply(
       frame.rotation,
       own.rotation,
     );
     const inverse: IAutoMovieQuaternion =
-      inverseQuaternion(rotation);
+      quaternion.inverse(rotation);
     return (point, fallback) => {
-      const o: IAutoMovieVector3 = rotateVectorQuaternion(
+      const o: IAutoMovieVector3 = quaternion.rotateVector(
         inverse,
-        subtractVector3(point, centre),
+        subtract(point, centre),
       );
       const heights: number[] = planes.map(
         (plane: IPlane): number =>
-          dotVector3(plane.normal, o) - plane.offset,
+          dot(plane.normal, o) - plane.offset,
       );
       const top: number = Math.max(...heights);
       if (blend === 0) {
         // The depth difference changes with the difference of the normals.
         // Tie only within one weld distance of the equal-depth plane.
-        const near: number = weldDistance(lengthVector3(o));
+        const near: number = weldDistance(length(o));
         const first: IPlane = planes[heights.indexOf(top)]!;
         const face: IPlane = planes.find(({ normal }, i) =>
-          top - heights[i]! <= near * lengthVector3(subtractVector3(normal, first.normal)))!;
-        return rotateVectorQuaternion(rotation, face.normal);
+          top - heights[i]! <= near * length(subtract(normal, first.normal)))!;
+        return quaternion.rotateVector(rotation, face.normal);
       }
       let x: number = 0;
       let y: number = 0;
@@ -132,10 +128,10 @@ export function preparePhysicalShapeNormal(
         z += plane.normal.z * weight;
       }
       const sum: IAutoMovieVector3 = { x, y, z };
-      return lengthVector3(sum) >
+      return length(sum) >
         weldDistance(1)
-        ? normalizeVector3(
-            rotateVectorQuaternion(rotation, sum),
+        ? normalize(
+            quaternion.rotateVector(rotation, sum),
           )
         : fallback;
     };
@@ -148,8 +144,8 @@ function radial(
   from: IAutoMovieVector3,
   fallback: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const r: IAutoMovieVector3 = subtractVector3(point, from);
-  return r.x === 0 && r.y === 0 && r.z === 0 ? fallback : normalizeVector3(r);
+  const r: IAutoMovieVector3 = subtract(point, from);
+  return r.x === 0 && r.y === 0 && r.z === 0 ? fallback : normalize(r);
 }
 
 /**
@@ -163,7 +159,7 @@ function prepareCentreOfShape(
   const local: IAutoMovieVector3 = shape.transform.position;
   return (frame) => {
     const origin: IAutoMovieVector3 = frame.position;
-    const centre: IAutoMovieVector3 = rotateVectorQuaternion(
+    const centre: IAutoMovieVector3 = quaternion.rotateVector(
       frame.rotation,
       local,
     );

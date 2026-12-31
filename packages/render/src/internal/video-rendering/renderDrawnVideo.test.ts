@@ -1,27 +1,38 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieFilmOperations } from "@automovie/film";
+import { AutoMovieGeometryMath, AutoMovieGeometryPicture } from "@automovie/geometry";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { createTestSchedule } from "../test/engine/createTestSchedule";
+import { createTestScheduleFinding } from "../test/engine/createTestScheduleFinding";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { setImmediate } from "node:timers/promises";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptureSubject,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawnFilmCameras,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
   IAutoMovieFilmSound,
+  IAutoMovieProductionReader,
   IAutoMovieProductionSoundEvent,
   IAutoMovieDrawnSurfacePoint,
+  IAutoMovieSoundRoom,
+  IAutoMovieStagedMotion,
   IAutoMovieTrackSeed,
   IAutoMovieTrackedPoint,
 } from "@automovie/interface";
+import * as THREE from "three";
 
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
+import { describeDrawScene } from "../draw-session/describeDrawScene";
 import { OUTLINE_PASS } from "../render-passes/OUTLINE_PASS";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { renderDrawnVideo } from "./renderDrawnVideo";
+import { writeVideoSoundtrack } from "./writeVideoSoundtrack";
 import { requireVideoValue } from "../test/requireVideoValue";
 
 describe("renderDrawnVideo", (): void => {
@@ -140,8 +151,10 @@ describe("renderDrawnVideo", (): void => {
         { shot: "a", duration: played }, { shot: "b", duration: 7 / fps },
       ], { numerator: 24000, denominator: 1001 }), [9, 7], [], new Map([[9, played]]));
       const runtime: number = schedule.terminal;
+      const finding = createTestScheduleFinding();
       const { props, events }: IHost = host({
         ...SUBJECT, fps, durationSeconds: runtime, schedule,
+        scheduleFindings: [finding],
         cut: {
           runtime,
           entries: [
@@ -152,6 +165,8 @@ describe("renderDrawnVideo", (): void => {
       }, {});
       const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
       assert.equal(result.frames.length, 16);
+      assert.deepEqual(result.scheduleFindings, [finding]);
+      assert.notEqual(result.scheduleFindings![0], finding);
       assert.deepEqual(result.cut?.[0]?.liveFrames, [0, 9]);
       assert.deepEqual(result.cut?.[1]?.liveFrames, [9, 16]);
       assert.equal(result.frames[8]!.seconds, 8008 / 24000);
@@ -195,6 +210,7 @@ describe("renderDrawnVideo", (): void => {
     assert.equal("diagnostics" in result, false);
     assert.equal("sound" in result, false);
     assert.equal("cut" in result, false);
+    assert.equal("scheduleFindings" in result, false);
     assert.equal("controls" in result, false);
     // The opaque film drops alpha: an 8-bit RGB PNG, colour type 2.
     const png: Uint8Array | undefined = files.get("frames/frame_0.png");
@@ -561,6 +577,44 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(interrupted.errors[0]?.kind, "draw");
     assert.equal(interrupted.errors[0]?.reason, "frame refused");
     assert.equal(aborted, true);
+
+    // Accrued warnings (e.g. silent loudness-gate warning) survive later encode failure on both
+    // file-frame (partial frames retained) and streamed (value null) exits.
+    const silentSound: IAutoMovieFilmSound = { lines: [], cues: [], speakers: [] };
+    const streamedFail: IHost = host(
+      { ...SUBJECT, sound: silentSound },
+      {
+        streamEncode: {
+          begin: async (): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
+            let written: number = 0;
+            return {
+              writeFrame: async (): Promise<void> => {
+                if (++written === 2) throw new Error("second encode failed");
+              },
+              end: async (): Promise<void> => undefined,
+              abort: async (): Promise<void> => undefined,
+            };
+          },
+        },
+      },
+    );
+    const streamedRes = await renderDrawnVideo(streamedFail.props);
+    assert.equal(streamedRes.success, false);
+    assert.equal(streamedRes.value, null);
+    assert.ok(streamedRes.warnings !== undefined && streamedRes.warnings.length >= 1);
+
+    const fileFail: IHost = host(
+      { ...SUBJECT, sound: silentSound },
+      {
+        encode: async (): Promise<void> => {
+          throw new Error("final encode failed");
+        },
+      },
+    );
+    const fileRes = await renderDrawnVideo(fileFail.props);
+    assert.equal(fileRes.success, false);
+    assert.ok(fileRes.value !== null && fileRes.value.frames.length > 0);
+    assert.ok(fileRes.warnings !== undefined && fileRes.warnings.length >= 1);
   });
 
   test("mixes the subject's sound events into the soundtrack it writes", async (): Promise<void> => {
@@ -987,5 +1041,578 @@ describe("renderDrawnVideo", (): void => {
         "written 1",
       ],
     );
+  });
+
+  test("releases written soundtrack WAVE bytes before drawing while keeping metadata and lip-sync lines (#8758)", async (): Promise<void> => {
+    const speech: Float32Array = Float32Array.from(
+      { length: 24_000 },
+      (_: unknown, index: number): number => 0.25 * AutoMovieGeometryMath.sin((2 * Math.PI * 1000 * index) / 48_000),
+    );
+    const fixture = createDialogueReceiptFixture({ line: "l1", text: "hello", samples: speech, sampleRate: 48_000 });
+    const sources: Map<string, Uint8Array> = new Map([
+      ["l1.pcm", fixture.pcm],
+      ["l1.json", fixture.receiptBytes],
+    ]);
+    let writtenWav: Uint8Array | undefined;
+    const result = await writeVideoSoundtrack({
+      mix: {
+        sound: {
+          lines: [{ id: "l1", text: "hello", language: "en", startFrame: 0, pcm: "l1.pcm", receipt: "l1.json" }],
+          cues: [],
+          speakers: [],
+        },
+        frameRate: { numerator: 24, denominator: 1 },
+        totalFrames: 24,
+        read: async (path: string): Promise<Uint8Array> => sources.get(path)!,
+      },
+      soundtrack: "frames/soundtrack.wav",
+      write: async (_path: string, bytes: Uint8Array): Promise<void> => {
+        writtenWav = bytes;
+      },
+      warnings: [],
+    });
+    assert.ok(result.success && writtenWav !== undefined);
+    // Plain stereo PCM16 at 48 kHz for 1 s has 44 + 4 * 48_000 = 192_044 WAVE bytes.
+    assert.equal(writtenWav.byteLength, 44 + 4 * 48_000);
+    // Deterministically walk renderer-owned retained metadata graph: 0 WAVE bytes reachable.
+    function reachableBufferBytes(root: unknown, target: ArrayBufferLike): number {
+      const seen = new Set<unknown>();
+      let bytes: number = 0;
+      const walk = (node: unknown): void => {
+        if (node === null || (typeof node !== "object" && typeof node !== "function") || seen.has(node)) return;
+        seen.add(node);
+        if (ArrayBuffer.isView(node)) {
+          if (node.buffer === target) bytes += node.byteLength;
+          return;
+        }
+        if (node === target) {
+          bytes += target.byteLength;
+          return;
+        }
+        if (Array.isArray(node)) {
+          for (const item of node) walk(item);
+          return;
+        }
+        for (const val of Object.values(node as Record<string, unknown>)) walk(val);
+      };
+      walk(root);
+      return bytes;
+    }
+    assert.equal(reachableBufferBytes(result.value, writtenWav.buffer), 0);
+    assert.equal("wav" in result.value.metadata, false);
+    assert.equal(result.value.metadata.lines.length, 1);
+    assert.equal(
+      result.value.metadata.sha256,
+      AutoMovieGeometryPicture.digestAutoMovieBytes(writtenWav),
+    );
+    // Positive control: retaining { wav, ...metadata } keeps all 44 + 4F bytes reachable.
+    assert.equal(
+      reachableBufferBytes({ ...result.value.metadata, wav: writtenWav }, writtenWav.buffer),
+      44 + 4 * 48_000,
+    );
+
+    // Failed write returns audio failure without drawing any frames.
+    const writeErr = await writeVideoSoundtrack({
+      mix: {
+        sound: { lines: [], cues: [], speakers: [] },
+        frameRate: { numerator: 24, denominator: 1 },
+        totalFrames: 12,
+        read: async (): Promise<Uint8Array> => { throw new Error("unused"); },
+      },
+      soundtrack: "frames/soundtrack.wav",
+      write: async (): Promise<void> => { throw new Error("disk full"); },
+      warnings: [],
+    });
+    assert.equal(writeErr.success, false);
+    assert.equal(writeErr.errors[0]?.path, "$input.write");
+  });
+
+  test("avoids copying schedule.frames into a redundant F-length seconds array on video-only render (#8759)", async (): Promise<void> => {
+    for (const count of [8, 16]) {
+      const durationSeconds: number = count / 4;
+      const baseSchedule = createTestSchedule(
+        createTestProduction([{ shot: "s", duration: durationSeconds }], { numerator: 4, denominator: 1 }),
+        [count],
+      );
+      let mapCalls: number = 0;
+      const guardedFrames = new Proxy(baseSchedule.frames, {
+        get(target, prop, receiver) {
+          if (prop === "map") {
+            return (...args: Parameters<typeof target.map>) => {
+              ++mapCalls;
+              return target.map(...args);
+            };
+          }
+          const value: unknown = Reflect.get(target, prop, receiver);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      const scheduledSubject: IAutoMovieCaptureSubject = {
+        ...SUBJECT,
+        durationSeconds,
+        schedule: { ...baseSchedule, frames: guardedFrames },
+      };
+      const checkpoints: number[] = [];
+      const { props }: IHost = host(scheduledSubject, {
+        observe: (activity): void => {
+          if (activity.stage === "draw-frame" && activity.type === "requested" && activity.frame !== undefined)
+            checkpoints.push(activity.frame);
+        },
+      });
+      const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
+      assert.equal(mapCalls, 0);
+      assert.equal(result.frames.length, count);
+      assert.deepEqual(checkpoints, Array.from({ length: count }, (_, i) => i));
+      assert.deepEqual(result.cut, baseSchedule.deliveredCut);
+    }
+  });
+
+  test("delivers staged sound sources across browser capture serialization and direct production reader (#8847, #9001)", async (): Promise<void> => {
+    const rate = { numerator: 24, denominator: 1 } as const;
+    const emptyMotion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "st-video-9001",
+      digest: "",
+      interval: { start: 0, end: 1 },
+      relations: [],
+      events: [],
+      instants: [],
+      curves: [],
+      orders: [{ interval: { start: 0, end: 1 }, bodies: Int32Array.of() }],
+      bodies: [],
+    };
+    const makeShot = (id: string, duration: number, yaw180: boolean) => ({
+      type: "shot",
+      id,
+      name: null,
+      scene: { type: "reference", target: "scene", id: "sc" },
+      subjects: [],
+      source: {
+        start: { type: "second", seconds: 0 },
+        end: { type: "second", seconds: duration },
+      },
+      placement: {
+        type: "fixed",
+        frame: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: yaw180
+            ? { x: 0, y: 1, z: 0, w: 0 }
+            : { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      solve: { type: "track" },
+      lens: {
+        focalLength: 50,
+        sensorWidth: 36,
+        sensorHeight: 24,
+        shiftX: 0,
+        shiftY: 0,
+        near: 0.1,
+        far: 100,
+      },
+      focus: { type: "distance", metres: 4 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse", radius: 0.1 },
+      lightSet: null,
+    });
+    const members: Record<string, unknown>[] = [
+      { type: "staging", id: "st-video-9001", bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } },
+      {
+        type: "scene",
+        id: "sc",
+        name: null,
+        staging: { type: "reference", target: "staging", id: "st-video-9001" },
+        environment: null,
+      },
+      makeShot("shot-a", 0.25, false),
+      makeShot("shot-b", 0.75, true),
+      {
+        type: "sequence",
+        id: "seq-video-9001",
+        name: "seq-video-9001",
+        rate,
+        entries: [
+          { type: "play", id: "play-0", shot: { type: "reference", target: "shot", id: "shot-a" }, trim: null, playbackRate: 1, transition: null },
+          { type: "play", id: "play-1", shot: { type: "reference", target: "shot", id: "shot-b" }, trim: null, playbackRate: 1, transition: null },
+        ],
+      },
+    ];
+    let traceSeq: number = 0;
+    const request: IAutoMovieCompilerRequest = {
+      trace: <V>(op: (req: IAutoMovieCompilerRequest) => V) => ({
+        value: op(request),
+        dependency: {
+          complete: true,
+          digest: `sha256:${String(++traceSeq).padStart(64, "0")}`,
+        },
+      }),
+      run: (_site: unknown, evaluate: (ctx: unknown) => unknown) =>
+        evaluate({
+          index: () => [],
+          service: (_name: string, fn: (input: unknown) => unknown, input: unknown) =>
+            fn(input),
+          member: (target: string, id: string) => {
+            const hit = members.find((m) => m.type === target && m.id === id);
+            return hit ? { id: hit.id, field: (name: string) => ({ value: hit[name] }) } : undefined;
+          },
+        }),
+      with: (): IAutoMovieCompilerRequest => request,
+      environment: {
+        compile: () => ({ success: true, value: null }),
+        display: () => ({ success: true, value: [] }),
+        lights: () => ({ success: true, value: null }),
+        lightSets: () => ({ success: true, value: [] }),
+      },
+      staging: {
+        compile: () => ({ success: true, value: { motion: emptyMotion, report: { statements: [] } } }),
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const registry: IAutoMovieCompilerRegistry = {
+      register: ({
+        execute,
+      }: {
+        execute: (ctx: unknown, key: unknown) => unknown;
+      }) => (ctx: unknown, key: unknown) => execute(ctx, key),
+    } as unknown as IAutoMovieCompilerRegistry;
+    const prepared = AutoMovieFilmOperations.install(registry)(request).prepare("seq-video-9001");
+    assert.ok(prepared.success && prepared.value !== null);
+    const trackedProd: IAutoMovieProductionReader = prepared.value;
+
+    let cartOffsetX: number = 4;
+    let siteOffsetX: number = 3;
+    let cameraReads: number = 0;
+    let stagedReads: number = 0;
+    let layerReads: number = 0;
+    const origLayerCamera = trackedProd.layerCamera.bind(trackedProd);
+    Object.defineProperties(trackedProd, {
+      layerCamera: {
+        configurable: true,
+        value: (entryId: string, second: number) => {
+          ++cameraReads;
+          return origLayerCamera(entryId, second);
+        },
+      },
+      layerStaged: {
+        configurable: true,
+        value: (_entryId: string, second: number) => {
+          ++stagedReads;
+          return {
+            success: true as const,
+            value: {
+              motion: { bodies: [{ id: "cart" }] },
+              sample: {
+                second,
+                side: "right" as const,
+                bodies: [
+                  {
+                    type: "present" as const,
+                    frames: Float64Array.of(cartOffsetX, 0, -2, 0, 0, 0, 1),
+                    values: Float64Array.of(),
+                    loose: [],
+                  },
+                ],
+              },
+            },
+          };
+        },
+      },
+      layer: {
+        configurable: true,
+        value: (entryId: string, second: number) => {
+          ++layerReads;
+          return {
+            success: true as const,
+            value: {
+              type: "play" as const,
+              entryId,
+              view: {
+                environment: {
+                  id: "env-video-9001",
+                  key: "k-video-9001",
+                  placements: [
+                    {
+                      id: "kiosk",
+                      entryId: "kiosk",
+                      path: ["kiosk"],
+                      iterations: [],
+                      frame: {
+                        position: { x: siteOffsetX + second * 2, y: 0, z: -2 },
+                        rotation: { x: 0, y: 0, z: 0, w: 1 },
+                      },
+                      model: null,
+                      bounds: null,
+                      anchored: false,
+                      anchoredParts: [],
+                    },
+                  ],
+                  spaces: [],
+                },
+                draws: [
+                  {
+                    placement: "kiosk",
+                    model: {
+                      affordances: [
+                        {
+                          id: "speaker",
+                          kind: "site",
+                          frame: {
+                            translation: { x: 1, y: 0, z: 0 },
+                            rotation: { x: 0, y: 0, z: 0, w: 1 },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+            },
+          };
+        },
+      },
+    });
+
+    const speech = createDialogueReceiptFixture({
+      line: "l1",
+      text: "hello",
+      samples: Float32Array.from(
+        { length: 24_000 },
+        (_: unknown, index: number): number =>
+          0.25 * AutoMovieGeometryMath.sin((2 * Math.PI * 1000 * index) / 48_000),
+      ),
+      sampleRate: 48_000,
+    });
+    const cueAudio = createDialogueReceiptFixture({
+      line: "cue",
+      text: "x",
+      samples: new Float32Array(24_000).fill(0.1),
+      sampleRate: 48_000,
+    });
+    const sources: Map<string, Uint8Array> = new Map([
+      ["l1.pcm", speech.pcm],
+      ["l1.json", speech.receiptBytes],
+      ["cue.wav", cueAudio.pcm],
+    ]);
+    const read = async (path: string): Promise<Uint8Array> => {
+      const found: Uint8Array | undefined = sources.get(path);
+      if (found === undefined) throw new Error(`missing ${path}`);
+      return found;
+    };
+
+    const hallRoom: IAutoMovieSoundRoom = {
+      id: "hall",
+      size: { volumeCubicMeters: 120, surfaceSquareMeters: 140 },
+      reverberationTimeSeconds: 0.4,
+      faces: [
+        {
+          id: "floor",
+          outline: [
+            { x: -10, y: -2, z: -10 },
+            { x: -10, y: -2, z: 10 },
+            { x: 10, y: -2, z: 10 },
+            { x: 10, y: -2, z: -10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "ceil",
+          outline: [
+            { x: -10, y: 4, z: -10 },
+            { x: 10, y: 4, z: -10 },
+            { x: 10, y: 4, z: 10 },
+            { x: -10, y: 4, z: 10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "west",
+          outline: [
+            { x: -10, y: -2, z: -10 },
+            { x: -10, y: 4, z: -10 },
+            { x: -10, y: 4, z: 10 },
+            { x: -10, y: -2, z: 10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "east",
+          outline: [
+            { x: 10, y: -2, z: 10 },
+            { x: 10, y: 4, z: 10 },
+            { x: 10, y: 4, z: -10 },
+            { x: 10, y: -2, z: -10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "north",
+          outline: [
+            { x: 10, y: -2, z: -10 },
+            { x: 10, y: 4, z: -10 },
+            { x: -10, y: 4, z: -10 },
+            { x: -10, y: -2, z: -10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "south",
+          outline: [
+            { x: -10, y: -2, z: 10 },
+            { x: -10, y: 4, z: 10 },
+            { x: 10, y: 4, z: 10 },
+            { x: 10, y: -2, z: 10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+      ],
+    };
+
+    const sound: IAutoMovieFilmSound = {
+      lines: [
+        {
+          id: "l1",
+          text: "hello",
+          language: "en",
+          startFrame: 0,
+          pcm: "l1.pcm",
+          receipt: "l1.json",
+          source: { type: "body", path: ["cart"] },
+        },
+      ],
+      cues: [
+        {
+          id: "kiosk-cue",
+          asset: "cue.wav",
+          sourceDurationFrames: 12,
+          sourceOffsetFrame: 0,
+          startFrame: 0,
+          durationFrames: 12,
+          gain: 1,
+          fadeInFrames: 0,
+          fadeOutFrames: 0,
+          bus: "effects",
+          source: { type: "site", path: ["kiosk", "speaker"] },
+        },
+        {
+          id: "missing-cue",
+          asset: "cue.wav",
+          sourceDurationFrames: 6,
+          sourceOffsetFrame: 0,
+          startFrame: 0,
+          durationFrames: 6,
+          gain: 1,
+          fadeInFrames: 0,
+          fadeOutFrames: 0,
+          bus: "effects",
+          source: { type: "body", path: ["nonexistent"] },
+        },
+      ],
+      speakers: [],
+      rooms: [hallRoom],
+    };
+
+    const drawScene: IAutoMovieRenderDrawScene = {
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      durationSeconds: 1,
+      fps: 24,
+      width: 2,
+      height: 2,
+      sound,
+      production: trackedProd,
+      seek: async (): Promise<void> => {},
+      dispose: (): void => {},
+    };
+
+    // 1. Browser capture describeDrawScene -> JSON CDP round-trip -> Node renderDrawnVideo (without production prop)
+    //    matches direct in-process renderDrawnVideo({ production }) bit-for-bit on soundtrack WAV, digest, and warnings!
+    const describedSubject: IAutoMovieCaptureSubject = describeDrawScene("staged-video", drawScene);
+    const serializedSubject: IAutoMovieCaptureSubject = JSON.parse(
+      JSON.stringify(describedSubject),
+    ) as IAutoMovieCaptureSubject;
+    assert.ok(serializedSubject.soundSourcePreparation !== undefined);
+
+    const subjectWithoutPrep: IAutoMovieCaptureSubject = { ...serializedSubject };
+    delete subjectWithoutPrep.soundSourcePreparation;
+
+    const viaSerialized: IHost = host(serializedSubject, { read });
+    const viaLiveReader: IHost = host(subjectWithoutPrep, { read, production: trackedProd });
+    const serializedOutcome = await renderDrawnVideo(viaSerialized.props);
+    const liveOutcome = await renderDrawnVideo(viaLiveReader.props);
+    const serializedVideo: IAutoMovieDrawnVideoResult = requireVideoValue(serializedOutcome);
+    const liveVideo: IAutoMovieDrawnVideoResult = requireVideoValue(liveOutcome);
+
+    assert.ok(serializedVideo.sound !== undefined && liveVideo.sound !== undefined);
+    assert.ok(viaSerialized.files.has("frames/soundtrack.wav"));
+    assert.equal(serializedVideo.sound.sha256, liveVideo.sound.sha256);
+    assert.deepEqual(
+      viaSerialized.files.get("frames/soundtrack.wav"),
+      viaLiveReader.files.get("frames/soundtrack.wav"),
+    );
+    assert.deepEqual(
+      (serializedOutcome.warnings ?? []).map((w) => w.reason),
+      (liveOutcome.warnings ?? []).map((w) => w.reason),
+    );
+    assert.ok(
+      (serializedOutcome.warnings ?? []).some((w) => w.reason.includes("nonexistent")),
+      "missing source warning must surface from serialized video delivery",
+    );
+
+    // 2. Trajectory edit & restore with identical sound list and recordings:
+    //    re-describing after moving cart/site changes soundtrack.wav; restoring restores exact bytes!
+    cartOffsetX = -4;
+    siteOffsetX = -3;
+    const editedSubject: IAutoMovieCaptureSubject = JSON.parse(
+      JSON.stringify(describeDrawScene("staged-video", drawScene)),
+    ) as IAutoMovieCaptureSubject;
+    const viaEdited: IHost = host(editedSubject, { read });
+    const editedVideo: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo(viaEdited.props),
+    );
+    assert.notEqual(editedVideo.sound?.sha256, liveVideo.sound?.sha256);
+    assert.notDeepEqual(
+      viaEdited.files.get("frames/soundtrack.wav"),
+      viaLiveReader.files.get("frames/soundtrack.wav"),
+    );
+
+    cartOffsetX = 4;
+    siteOffsetX = 3;
+    const restoredSubject: IAutoMovieCaptureSubject = JSON.parse(
+      JSON.stringify(describeDrawScene("staged-video", drawScene)),
+    ) as IAutoMovieCaptureSubject;
+    const viaRestored: IHost = host(restoredSubject, { read });
+    const restoredVideo: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo(viaRestored.props),
+    );
+    assert.equal(restoredVideo.sound?.sha256, liveVideo.sound?.sha256);
+    assert.deepEqual(
+      viaRestored.files.get("frames/soundtrack.wav"),
+      viaLiveReader.files.get("frames/soundtrack.wav"),
+    );
+
+    // 3. Silent and transparent deliveries skip audio mixing and source sampling completely.
+    const camBefore: number = cameraReads;
+    const stagedBefore: number = stagedReads;
+    const layerBefore: number = layerReads;
+    const silentHost: IHost = host(subjectWithoutPrep, {
+      silent: true,
+      production: trackedProd,
+    });
+    const transparentHost: IHost = host(subjectWithoutPrep, {
+      background: "transparent",
+      production: trackedProd,
+    });
+    const silentResult: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo(silentHost.props),
+    );
+    const transparentResult: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo(transparentHost.props),
+    );
+    assert.equal(silentResult.sound, undefined);
+    assert.equal(transparentResult.sound, undefined);
+    assert.equal(silentHost.files.has("frames/soundtrack.wav"), false);
+    assert.equal(transparentHost.files.has("frames/soundtrack.wav"), false);
+    assert.equal(cameraReads, camBefore);
+    assert.equal(stagedReads, stagedBefore);
+    assert.equal(layerReads, layerBefore);
   });
 });

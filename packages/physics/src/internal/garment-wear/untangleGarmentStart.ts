@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryTriangleGeometryOperations,
-  AutoMovieGeometryVectorsOperations as Vec,
+  AutoMovieGeometryVectorsOperations,
 } from "@automovie/geometry";
 
 import type { IBoxTree } from "../loose-simulation/IBoxTree";
@@ -13,6 +13,8 @@ import { findBoxes } from "../loose-simulation/findBoxes";
 import { measureOnChart } from "../loose-simulation/measureOnChart";
 import { refitBoxTree } from "../loose-simulation/refitBoxTree";
 import { shareNearest } from "../loose-simulation/shareNearest";
+import type { IGarmentStartIncident } from "./IGarmentStartIncident";
+import { buildGarmentStartIncident } from "./buildGarmentStartIncident";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
@@ -27,6 +29,7 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
  *
  * @param points `XYZ` triples per particle, moved in place.
  * @param faces Particle triples.
+ * @param incident Existing face rows for the same topology, if available.
  * @param charts Flat pieces before sewing, for the same material distances as in the subsequent contact solve.
  * @param thickness Metres that the cloth keeps from itself.
  * @param clear Move the particles that a round moved back out of the body.
@@ -38,6 +41,7 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 export function untangleGarmentStart(props: {
   points: Float64Array;
   faces: readonly number[];
+  incident?: IGarmentStartIncident;
   charts?: () => ILooseCharts;
   thickness: number;
   clear: (moved: ReadonlySet<number>) => void;
@@ -72,8 +76,10 @@ export function untangleGarmentStart(props: {
   /** Metres that a crossing edge and face move apart in one round, twice the distance they keep as in the source. */
   const travel: number = 2 * wide;
   const margins: readonly number[] = triangles.map(() => 0);
-  let boxes: Float64Array = boundPoints([points], triangles, margins);
+  const boxes = boundPoints([points], triangles, margins);
   const tree: IBoxTree = buildBoxTree(boxes);
+  let incident = props.incident;
+  let hierarchy: { leaves: Int32Array; parents: Int32Array } | undefined;
   /** Visit the faces whose boxes come as near to that of some particles, where the last `readFresh` found everything. */
   function near(
     particles: readonly number[],
@@ -91,6 +97,9 @@ export function untangleGarmentStart(props: {
   const freshFlags: boolean[] = new Array<boolean>(count).fill(true);
   /** Where the last round read the particles. A pair of which none has moved since lies as it did. */
   let seen: Float64Array | undefined;
+  // A local patch still has to check every point once. After that, only
+  // its own faces and points moved by that first check can move again.
+  let rows: number[] | undefined;
   let all: boolean = true;
   const move = (
     i: number,
@@ -110,12 +119,10 @@ export function untangleGarmentStart(props: {
    */
   const torn: boolean[] = Array.from({ length: count }, () => false);
   for (let round: number = 0; round < ROUNDS; ++round) {
-    moves.fill(0);
-    shares.fill(0);
     // The tree already encloses the first pose. Until a point moves
     // there is neither a previous pose to compare nor a tree to refit.
     if (seen) readFresh(seen);
-    torn.fill(false);
+
     const crossed: number = shorten(freshFlags).length;
     if (round === 0) props.begins?.(crossed);
     const close: boolean = separate(freshFlags);
@@ -123,48 +130,104 @@ export function untangleGarmentStart(props: {
       // The first round has read all of it.
       if (round === 0) return [];
       all = true;
-      return shorten(freshFlags.fill(true));
+      return shorten(freshFlags);
     }
-    if (!seen) seen = points.slice();
-    else seen.set(points);
+    if (!seen && faces.length < count) {
+      const patch = new Set(faces);
+      for (let i = 0; i < count; ++i) if (shares[i]) patch.add(i);
+      // Keep the same order of contact sums and clearance callbacks.
+      rows = [...patch].sort((a, b) => a - b);
+    }
+    const size = rows?.length ?? count;
+    seen ??= new Float64Array(3 * size);
     const moved: Set<number> = new Set();
-    for (let i: number = 0; i < count; ++i) {
+    for (let row = 0; row < size; ++row) {
+      const i = rows?.[row] ?? row;
+      torn[i] = false;
       const share: number = shares[i]!;
-      if (!share) continue;
-      moved.add(i);
-      const base: number = 3 * i;
-      points[base] = points[base]! + moves[base]! / share;
-      points[base + 1] = points[base + 1]! + moves[base + 1]! / share;
-      points[base + 2] = points[base + 2]! + moves[base + 2]! / share;
+      for (let axis = 0; axis < 3; ++axis) {
+        const k = 3 * i + axis;
+        const value = points[k]!;
+        seen[3 * row + axis] = value;
+        if (share) {
+          points[k] = value + moves[k]! / share;
+          moves[k] = 0;
+        }
+      }
+      if (share) {
+        moved.add(i);
+        shares[i] = 0;
+      }
     }
     if (moved.size > 0) clear(moved);
   }
   // A pair that was moved back to where it was crosses still, though no round reads it again.
   if (seen) readFresh(seen);
   all = true;
-  return shorten(freshFlags.fill(true));
+  return shorten(freshFlags);
 
   /** Mark particles that have moved since the last round and fit the boxes to them. */
   function readFresh(previous: Float64Array): void {
-    let changed: number = 0;
-    for (let i: number = 0; i < count; ++i) {
+    const changed: number[] = [];
+    const size = rows?.length ?? count;
+    for (let row = 0; row < size; ++row) {
+      const i = rows?.[row] ?? row;
       const base: number = 3 * i;
       freshFlags[i] =
-        points[base] !== previous[base] ||
-        points[base + 1] !== previous[base + 1] ||
-        points[base + 2] !== previous[base + 2];
-      if (freshFlags[i]) ++changed;
+        points[base] !== previous[3 * row] ||
+        points[base + 1] !== previous[3 * row + 1] ||
+        points[base + 2] !== previous[3 * row + 2];
+      if (freshFlags[i]) changed.push(i);
     }
-    all = changed === count;
-    if (!changed) return;
-    boxes = boundPoints([points], triangles, margins);
-    refitBoxTree(tree, boxes);
+    all = changed.length === size;
+    if (!changed.length) return;
+    if (all || tree.nexts.length === 1) {
+      boundPoints([points], triangles, margins, boxes);
+      refitBoxTree(tree, boxes);
+      return;
+    }
+    // Corrections can move neighbours via the clearance callback. Use
+    // the actual changed coordinates, including those outside its input.
+    incident ??= buildGarmentStartIncident(faces, count);
+    const dirty = new Set<number>();
+    for (const i of changed)
+      for (let at = incident.offsets[i]!; at < incident.offsets[i + 1]!; ++at)
+        dirty.add(incident.faces[at]!);
+    if (!dirty.size) return;
+    const selected = [...dirty];
+    boundPoints([points], triangles, margins, boxes, selected);
+    if (dirty.size === triangles.length) {
+      refitBoxTree(tree, boxes);
+      return;
+    }
+    if (!hierarchy) {
+      const { nexts, order, firsts, counts } = tree;
+      const leaves = new Int32Array(order.length);
+      const parents = new Int32Array(nexts.length);
+      parents[0] = -1;
+      for (let node = 0; node < nexts.length; ++node) {
+        const first = firsts[node]!;
+        if (first < 0) {
+          for (let child = node + 1; child < nexts[node]!; child = nexts[child]!)
+            parents[child] = node;
+        } else {
+          for (let at = first; at < first + counts[node]!; ++at)
+            leaves[order[at]!] = node;
+        }
+      }
+      hierarchy = { leaves, parents };
+    }
+    const nodes = new Set<number>();
+    for (const face of selected)
+      for (let node = hierarchy.leaves[face]!; node >= 0 && !nodes.has(node); node = hierarchy.parents[node]!)
+        nodes.add(node);
+    refitBoxTree(tree, boxes, [...nodes].sort((a, b) => a - b));
   }
   /** Move an edge and a face that cross toward the end of their crossing. */
   function shorten(fresh: readonly boolean[]): (readonly number[])[] {
     const found: (readonly number[])[] = [];
     for (const edge of edges.values())
-      if (fresh[edge.ends[0]] || fresh[edge.ends[1]])
+      if (all || fresh[edge.ends[0]] || fresh[edge.ends[1]])
         near(edge.ends, 0, (slot) => part(edge, triangles[slot]!));
     // What stood still meets only the faces that moved.
     if (all) return found;
@@ -199,29 +262,29 @@ export function untangleGarmentStart(props: {
       for (const i of [a, b, ...face]) torn[i] = true;
       const { point: hit, shares: weights } = piercing;
       const normal: number[] | null = unit(
-        Vec.cross(Vec.subtract(y, x), Vec.subtract(z, x)),
+        AutoMovieGeometryVectorsOperations.cross(AutoMovieGeometryVectorsOperations.subtract(y, x), AutoMovieGeometryVectorsOperations.subtract(z, x)),
       );
-      const along: number[] | null = unit(Vec.subtract(p, q));
+      const along: number[] | null = unit(AutoMovieGeometryVectorsOperations.subtract(p, q));
       if (!normal || !along) return;
-      const slope: number = Vec.dot(along, normal);
+      const slope: number = AutoMovieGeometryVectorsOperations.dot(along, normal);
       if (!slope) return;
       const way: number[] = [0, 0, 0];
       for (const wing of wings) {
-        const off: readonly [number, number, number] = Vec.subtract(
+        const off: readonly [number, number, number] = AutoMovieGeometryVectorsOperations.subtract(
           read(wing),
           hit,
         );
         const own: number[] | null = unit(
-          Vec.cross(Vec.subtract(q, p), Vec.subtract(read(wing), p)),
+          AutoMovieGeometryVectorsOperations.cross(AutoMovieGeometryVectorsOperations.subtract(q, p), AutoMovieGeometryVectorsOperations.subtract(read(wing), p)),
         );
-        let line: number[] | null = own && unit(Vec.cross(normal, own));
+        let line: number[] | null = own && unit(AutoMovieGeometryVectorsOperations.cross(normal, own));
         if (!line) continue;
         // The crossing runs from the edge into the face that hangs on it.
-        if (Vec.dot(Vec.cross(along, line), Vec.cross(along, off)) < 0)
+        if (AutoMovieGeometryVectorsOperations.dot(AutoMovieGeometryVectorsOperations.cross(along, line), AutoMovieGeometryVectorsOperations.cross(along, off)) < 0)
           line = line.map((
           v,
         ) => -v);
-        const turn: number = (2 * Vec.dot(along, line)) / slope;
+        const turn: number = (2 * AutoMovieGeometryVectorsOperations.dot(along, line)) / slope;
         for (let k: number = 0; k < 3; ++k)
           way[k]! += line[k]! - turn * normal[k]!;
       }
@@ -237,11 +300,11 @@ export function untangleGarmentStart(props: {
   function separate(fresh: readonly boolean[]): boolean {
     let found: boolean = false;
     const weights: Float64Array = new Float64Array(3);
-    for (let i: number = 0; i < count; ++i)
-      if (fresh[i])
-      near([i], wide, (
-      slot,
-    ) => raise(i, triangles[slot]!));
+    const size = rows?.length ?? count;
+    for (let row = 0; row < size; ++row) {
+      const i = rows?.[row] ?? row;
+      if (fresh[i]) near([i], wide, (slot) => raise(i, triangles[slot]!));
+    }
     // What stood still meets only the faces that moved.
     if (!all) for (const face of triangles)
       if (face.some((i) => fresh[i])) {

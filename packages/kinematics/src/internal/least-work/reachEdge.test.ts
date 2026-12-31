@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieMotionInterval, IAutoMovieStagingRelation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -40,7 +40,7 @@ const reached = (
   }, ({ staging, schedule, reads }) => {
     const statement: number = staging.statements.findIndex((one) => one.statement.id === "stays");
     const coefficients: Float64Array = new Float64Array(12);
-    Cubic.writeCubicPiece(coefficients, 4, 2, 0, first, 0, last);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4, 2, 0, first, 0, last);
     const interval = { start: 0, end: 4 };
     const props = {
       staging, schedule, reads, interval, clearances: [], wanted: [], last: null, masses: [],

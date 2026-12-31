@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeGamepad.ts#AutoMovieArchetypeGamepad.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates to `src/internal/templates/gamepad/device-forms/declareGamepadPart.ts#declareGamepadPart`, passing `params`, `REFERENCE`, and `BUILD`. The public template and its reachable helper closure under `src/internal/templates/gamepad/` import only `@automovie/interface`, public primitives (`AutoMovieArchetypeMatter`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`), public templates (`AutoMovieArchetypeKeyField`, `AutoMovieArchetypeShell`), and own helpers. `declareGamepadPart` applies `ownSizes`, declares the `body` (`boxPiece` with `sweptSkin` profile) and `dPadHub`, adds symmetric handles via `addHandle` (emitting a `gamepadHandle` draw with a symbolic `distance` law for handle length and a `facing` base port), two dual-axis gimballed sticks via `addStick` (`pitch`/`roll` hinges), two hinged levers via `addTrigger` (with `sweptSkin` profiles), D-pad and face button banks via `pressedKeys`/`pressedKeyBank` (using `JSON.stringify` solely as a request-local `Map` key to group equal cap shapes into shared banks, not as a cache or store), `dPad`/`faceButtons` sites, and `sidesAlike` symmetries in `rig.symmetries` via `declareObjectPart`. Geometry, law solving, key-bank repetition, mass allocation, joint travel, and findings belong to the compiler, geometry, kinematics, and physics owners without local solving or persistent stores.
+
+- satisfied: true

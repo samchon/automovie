@@ -38,6 +38,33 @@ const gapsOf = (found: ReturnType<typeof stretch>): readonly number[] => found.s
   return Math.sqrt((a - x) * (a - x) + (b - y) * (b - y) + (c - z) * (c - z));
 });
 
+test("a closed rim with missing bearings needs a continuous path on the intersection", () => {
+  const quarters = [0, 0.25, 0.5, 0.75];
+  const at = (turn: number) => {
+    const place = placeOf(turn, 0);
+    return { at: place.at, places: [place, place] as const };
+  };
+  const input = {
+    rim: { closed: true, ways: [...quarters, 1] },
+    lines: quarters.map((turn) => ({ along: 0, turn, cell: 0, met: at(turn) })),
+    leave: () => null,
+    far: FAR,
+  };
+  assert.equal(stretchLoftRim(input), null);
+  assert.equal(stretchLoftRim({ ...input, between: (from) => from }), null);
+  const found = stretchLoftRim({
+    ...input,
+    between: (from, to, _, share) => {
+      const turn = from.places[0].turn;
+      const span = to.places[0].turn - turn;
+      return at(turn + share * (span - Math.round(span)));
+    },
+  });
+  assert.ok(found);
+  assert.equal(found.places.length, 4);
+  assert.ok(Math.abs(found.stretch - 2 * Math.PI) < 0.02);
+});
+
 test("a rim that only moves along the part keeps every crossing on its line", (): void => {
   for (const [i, { places: [{ turn, station }] }] of stretch(() => 3).entries()) {
     assert.ok(Math.abs(turn - i / COUNT) < 1e-9);
@@ -132,4 +159,66 @@ test("an isolated crossing at an open end has no second interval", () => {
   assert.ok(rim);
   for (const way of [-1, 0, 1])
     assert.deepEqual(rim.at(way), { low: rim.places[0], high: rim.places[0], share: 0 });
+});
+
+test("a rim is unknown when an interval jumps to another sheet or breaks at a midpoint", () => {
+  const count = 8;
+  const step = 2 * sin(Math.PI / count);
+  const ways = Array.from({ length: count }, (_, i) => i * step);
+  const lines = Array.from({ length: count }, (_, i) => ({ along: 0, turn: i / count, cell: 0, met: null }));
+
+  // Step discontinuity at the last segment: halving 6 times never shrinks the 20-unit jump.
+  const jumped = stretchLoftRim({
+    rim: { closed: false, ways },
+    lines,
+    leave: (_, turn) => {
+      const place = placeOf(turn, turn >= (count - 1.5) / count ? -20 : 0);
+      return { at: place.at, places: [place, place] };
+    },
+    far: FAR,
+  });
+  assert.equal(jumped, null);
+
+  // Missing midpoint on a stretched segment breaks the rim instead of skipping across the hole.
+  const brokenMidpoint = stretchLoftRim({
+    rim: { closed: false, ways: [0, 1] },
+    lines: [0, 1].map((i) => ({ along: 0, turn: i / 4, cell: 0, met: null })),
+    leave: (_, turn) => {
+      if (turn > 0.05 && turn < 0.2) return null;
+      const place = placeOf(turn, turn * 8);
+      return { at: place.at, places: [place, place] };
+    },
+    far: FAR,
+  });
+  assert.equal(brokenMidpoint, null);
+
+  // An open rim that folds back in turn by more than `far` in both directions is multi-valued in turn.
+  const foldedOpen = stretchLoftRim({
+    rim: { closed: false, ways: [0, 1, 2, 3] },
+    lines: [
+      { along: 0, turn: 0.1, cell: 0, met: { at: placeOf(0.1, 0).at, places: [placeOf(0.1, 0), placeOf(0.1, 0)] } },
+      { along: 0, turn: 0.08, cell: 0, met: { at: placeOf(0.08, -2).at, places: [placeOf(0.08, -2), placeOf(0.08, -2)] } },
+      { along: 0, turn: 0.1, cell: 0, met: { at: placeOf(0.1, -4).at, places: [placeOf(0.1, -4), placeOf(0.1, -4)] } },
+      { along: 0, turn: 0.08, cell: 0, met: { at: placeOf(0.08, -6).at, places: [placeOf(0.08, -6), placeOf(0.08, -6)] } },
+    ],
+    leave: (_, turn) => {
+      const place = placeOf(turn, 0);
+      return { at: place.at, places: [place, place] };
+    },
+    far: FAR,
+  });
+  assert.equal(foldedOpen, null);
+
+  // Positive control: a genuinely steep continuous slope shrinks under halving and stays valid.
+  const steepContinuous = stretchLoftRim({
+    rim: { closed: false, ways },
+    lines,
+    leave: (_, turn) => {
+      const place = placeOf(turn, 40 * turn);
+      return { at: place.at, places: [place, place] };
+    },
+    far: FAR,
+  });
+  assert.ok(steepContinuous);
+  assert.equal(steepContinuous.places.length, count);
 });

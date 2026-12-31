@@ -6,13 +6,20 @@ export function sizeCell(
   c: number,
   d: number,
 ): number {
-  const [u, v, w]: readonly (readonly number[])[] = [b, c, d].map((point) =>
-    [0, 1, 2].map((axis) => places[3 * point + axis] - places[3 * a + axis]),
-  );
-  return u[0] * (v[1] * w[2] -
-    v[2] * w[1]) +
-    u[1] * (v[2] * w[0] -
-    v[0] * w[2]) +
-    u[2] * (v[0] * w[1] -
-    v[1] * w[0]);
+  const base = 3 * a;
+  const x = places[base]!;
+  const y = places[base + 1]!;
+  const z = places[base + 2]!;
+  const ux = places[3 * b]! - x;
+  const uy = places[3 * b + 1]! - y;
+  const uz = places[3 * b + 2]! - z;
+  const vx = places[3 * c]! - x;
+  const vy = places[3 * c + 1]! - y;
+  const vz = places[3 * c + 2]! - z;
+  const wx = places[3 * d]! - x;
+  const wy = places[3 * d + 1]! - y;
+  const wz = places[3 * d + 2]! - z;
+  return ux * (vy * wz - vz * wy) +
+    uy * (vz * wx - vx * wz) +
+    uz * (vx * wy - vy * wx);
 }

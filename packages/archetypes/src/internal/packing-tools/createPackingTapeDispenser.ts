@@ -1,12 +1,14 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import type { AutoMovieArchetypePackingTools } from "../models/props/tool/AutoMovieArchetypePackingTools";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -157,13 +159,17 @@ export function createPackingTapeDispenser(
   });
   const left = (radius: Value) =>
     ring("roll", radius, core, colors.roll, { density: density.roll });
-  const teeth: readonly Corner[] = Array.from(
-    { length: 2 * points + 1 },
-    (_, i): Corner => ({
-      x: scaled(0.5 - i / (2 * points), rollWidth),
-      y: i % 2 === 1 ? cutterDepth : scaled(1 - build.tooth, cutterDepth),
-    }),
-  );
+  const gullet = scaled<Dimension>(difference<Dimension>(1, build.tooth), cutterDepth);
+  const knot = (step: number, y: Value) => ({
+    x: scaled<Scope>(
+      difference<Scope>(0.5, quotient<Scope>(
+        sum<Scope>({ dimension: "{tooth}" }, step),
+        { dimension: "{tooth.count}" },
+      )),
+      rollWidth,
+    ),
+    y,
+  });
   /** Turns a profile drawn with X forward and Y up into the frame's side view. */
   const profile = (x: Value) =>
     ({
@@ -289,11 +295,11 @@ export function createPackingTapeDispenser(
             { x: plateFront, y: rollerY },
             { x: plateFront, y: sum(leadTop, frame) },
             {
-              x: scaled(0.5 * build.shoulder.width, axle),
+              x: scaled(scaled<Dimension>(0.5, build.shoulder.width), axle),
               y: sum(hubY, scaled(build.shoulder.height, axle)),
             },
             {
-              x: scaled(-0.5 * build.shoulder.width, axle),
+              x: scaled(scaled<Dimension>(-0.5, build.shoulder.width), axle),
               y: sum(hubY, scaled(build.shoulder.height, axle)),
             },
           ],
@@ -357,7 +363,7 @@ export function createPackingTapeDispenser(
           outer: [
             { x: scaled(-0.5, rollWidth), y: 0 },
             { x: scaled(0.5, rollWidth), y: 0 },
-            ...teeth,
+            { x: scaled(0.5, rollWidth), y: gullet },
           ],
           depth: cutterThickness,
         },
@@ -366,6 +372,15 @@ export function createPackingTapeDispenser(
         surface: "steel",
       },
     ],
+    groups: [{
+      index: "tooth",
+      count: {
+        name: "teeth", value: points, least: 1,
+        reason: "The cutter needs a point between two gullets.",
+      },
+      each: { outlines: { cutter: [knot(0.5, cutterDepth), knot(1, gullet)] } },
+      empty: { outlines: { cutter: [{ x: scaled(-0.5, rollWidth), y: gullet }] } },
+    }],
     connections: [
       {
         parent: profile(negative(plateInner)),
@@ -482,7 +497,7 @@ export function createPackingTapeDispenser(
 }
 type Dimension = AutoMovieArchetypePackingTools.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
+type Scope = Dimension | IAutoMovieCountedGroup.Index<"tooth">;
 
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 

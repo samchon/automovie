@@ -1,4 +1,5 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve, IAutoMovieWorkObserver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -9,7 +10,9 @@ import { flyIndependentRigids } from "./flyIndependentRigids";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
+import { runLoose } from "./runLoose";
 import { stepFrame } from "./stepFrame";
+import { storeRigids } from "./storeRigids";
 import { sweepMeshes } from "./sweepMeshes";
 
 describe("flyIndependentRigids mechanical-island gating", (): void => {
@@ -186,6 +189,61 @@ describe("flyIndependentRigids mechanical-island gating", (): void => {
       rigids: one.rigids.map((r) => ({ ...r, watch: () => {} })),
     };
     assert.equal(flyIndependentRigids(watchedOne, span, state, 0, 1 / 60), null);
+  });
+
+  test("a free rotor keeps its turns between mesh steps without advancing the sheet again", (): void => {
+    const h: number = 1 / 60;
+    const { one, span, state } = makeMixedCase(false);
+    const control = stepFrame(one, span, state, 0, h, false, { left: 1e9 });
+    assert.ok(control);
+    const rate: number = 2 * Math.PI * control.count / h;
+    const rigids = state.rigids.slice();
+    rigids[12] = rate;
+    const frame = stepFrame(one, span, { ...state, rigids }, 0, h, false, { left: 1e9 });
+    assert.ok(frame);
+    assert.equal(frame.count, control.count);
+    assert.deepEqual(frame.state.places, control.state.places);
+    const attitude = storeRigids(one, [frame])[1]!.attitude!;
+    const { times, coefficients } = attitude;
+    let piece: number = 0;
+    for (let i: number = 1; i < 257; ++i) {
+      const second: number = i * h / 257;
+      while (times[piece + 1]! < second) ++piece;
+      const z = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 16 * piece + 8, second - times[piece]!);
+      const w = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 16 * piece + 12, second - times[piece]!);
+      const half: number = rate * second / 2;
+      const error = 2 * Math.atan2(Math.abs(z * Math.cos(half) - w * Math.sin(half)),
+        Math.abs(w * Math.cos(half) + z * Math.sin(half)));
+      assert.ok(Math.hypot(z, w) > 0 && error <= one.angle, `missed by ${error} radians at ${second}`);
+    }
+  });
+
+  test("a field centre crosses a rigid during mixed flight only on an accepted path", (): void => {
+    const h: number = 1 / 60;
+    for (const reject of [true, false]) {
+      const { one, state, span } = makeMixedCase(false);
+      const outside: NonNullable<(typeof span.outside)[number]> = {
+        read: () => {}, jumps: [], pushes: [], even: true, release: () => outside,
+        limits: [
+          { type: "inside", statement: 71, over: (t) => 1 - 16 * (t / h - 0.5) ** 2 },
+          { type: "parts", statement: 72, over: () => reject ? 1 : -Infinity },
+        ],
+      };
+      const frame = flyIndependentRigids(one, { ...span, outside: [outside] }, state, 0, h);
+      assert.equal(frame === null, reject);
+      assert.equal(one.report.findings.some(({ reason }) => reason.includes("statement 71")), false);
+      if (!reject) {
+        runLoose({
+          ...one,
+          props: { ...one.props, interval: { start: 0, end: h } },
+          rigids: one.rigids.map((rigid) => ({ ...rigid, outside })),
+        }, state, true, { left: 1e9 });
+        const centre = one.report.findings.find(({ kind, reason }) => kind === "missing" && reason.includes("statement 71"));
+        assert.ok(centre && Array.isArray(centre.value));
+        assert.equal(centre.value[0], 71);
+        assert.ok(centre.value[1] > h / 4 && centre.value[1] < 3 * h / 4);
+      }
+    }
   });
 
   test("rejects flight on interior-peaking over(t) in both flyIndependentRigids and flyFrame and snaps at first violating nominal step", (): void => {
@@ -539,5 +597,36 @@ describe("flyIndependentRigids mechanical-island gating", (): void => {
     let orthoTells: number = 0;
     sweepMeshes(ortho.one, wrapShape(ortho.span, () => { ++orthoTells; }), ortho.state, orthoStep0, 0, null, { left: 1e7 }, false, true);
     assert.ok(orthoTells > orthoSilent, `positive control: orthotropic tells=true must run missMeshes (${orthoTells} vs ${orthoSilent})`);
+
+    const stopped = new Error("interrupted mesh residual");
+    let operations = 0, peak = 0, live = 0, stop = Infinity;
+    const work: IAutoMovieWorkObserver = {
+      debit(resource, count = 1) {
+        if (resource === "operations") operations += count;
+        if (operations > stop) throw stopped;
+      },
+      reserve(bytes) {
+        live += bytes;
+        peak = Math.max(peak, live);
+        return () => { live -= bytes; };
+      },
+    };
+    function observed(tells: boolean) {
+      const { one, span, state } = makeSheetCase(undefined, 500);
+      operations = 0;
+      return sweepMeshes({ ...one, work }, span, state, { ...step0, state }, 0, null, { left: 1e7 }, false, tells);
+    }
+    const silent = observed(false);
+    const base = operations;
+    assert.ok(base >= 3, "the three point predictions are charged");
+    assert.equal(live, 0);
+    const told = observed(true);
+    assert.deepEqual(told.step.state.places, silent.step.state.places);
+    assert.ok(operations >= base + 3, "one triangle in all three residual passes");
+    assert.ok(peak >= 3 * 3 * 8);
+    assert.equal(live, 0);
+    stop = base;
+    assert.throws(() => observed(true), (error) => error === stopped);
+    assert.equal(live, 0);
   });
 });

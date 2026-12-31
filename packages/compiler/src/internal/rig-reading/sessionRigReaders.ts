@@ -1,44 +1,48 @@
-import type { IAutoMovieDeclaration } from "@automovie/interface";
-
-import type { IAutoMovieCompilerGenerator } from "../../session";
+import type { IRegisteredKind } from "../session/IRegisteredKind";
 import type { IPartModelQueries } from "../session/part-model/IPartModelQueries";
-import { createPartModelRigReader } from "../session/part-model/createPartModelRigReader";
+import type { IDrawnReader } from "./IDrawnReader";
 import type { IRigReader } from "./IRigReader";
-import { RIG_READERS } from "./RIG_READERS";
-import { readProductRig } from "./readProductRig";
+import type { IWornRelations } from "./IWornRelations";
+import { rigFinding } from "./rigFinding";
 
-/**
- * Assemble the session's rig-reader map from built-in declaration owners, `"part-model"`,
- * and caller-supplied generators whose declared products include `"rig"`.
- *
- * Generators that do not declare a `"rig"` product are never assumed to be figures;
- * reading them as a rig returns an honest `unsupported` finding.
- */
+/** Install each owner's readers and relation fields together on first staging use. */
 export function sessionRigReaders(
-  generators: readonly IAutoMovieCompilerGenerator[],
-  openPartModelQueries: () => IPartModelQueries,
-): {
-  readonly [Target in IAutoMovieDeclaration["type"]]?: IRigReader<Target>;
-} & Readonly<Record<string, IRigReader | undefined>> {
-  const table: Record<string, IRigReader | undefined> = Object.create(
-    null,
-  ) as Record<string, IRigReader | undefined>;
-
-  for (const generator of generators) {
-    for (const [target, products] of Object.entries(generator.products)) {
-      if (
-        Array.isArray(products) &&
-        (products as readonly string[]).includes("rig")
-      ) {
-        table[target] = readProductRig;
-      }
+  kinds: ReadonlyMap<string, IRegisteredKind>,
+  openParts: () => IPartModelQueries,
+): IBindings {
+  const readers: Record<string, IRigReader> = Object.create(null);
+  const drawn: Record<string, IDrawnReader> = Object.create(null);
+  const coverField: Record<string, string> = Object.create(null);
+  const wearerField: Record<string, string> = Object.create(null);
+  const requiresDrawn = new Set<string>();
+  for (const [name, owner] of kinds) {
+    const binding = owner.bind?.(openParts);
+    if (!binding) continue;
+    if (binding.rig) readers[name] = binding.rig;
+    if (binding.drawn) drawn[name] = binding.drawn;
+    if (binding.requiresDrawn) {
+      if (!binding.drawn)
+        drawn[name] = () => ({
+          success: false,
+          value: {},
+          errors: [rigFinding({
+            kind: "unsupported", segments: [], value: name,
+            expected: "A reader for the required drawn offsets",
+            reason: `The generator of ${name} requires offsets but supplies no reader.`,
+            fix: "Register the drawn reader with the generator.",
+          })],
+        });
+      requiresDrawn.add(name);
     }
+    if (binding.coverField !== undefined) coverField[name] = binding.coverField;
+    if (binding.wearerField !== undefined) wearerField[name] = binding.wearerField;
   }
+  return { readers, drawn, requiresDrawn, relations: { coverField, wearerField } };
+}
 
-  for (const [target, reader] of Object.entries(RIG_READERS)) {
-    if (reader !== undefined) table[target] = reader as IRigReader;
-  }
-
-  table["part-model"] = createPartModelRigReader(openPartModelQueries) as IRigReader;
-  return table;
+interface IBindings {
+  readonly readers: Readonly<Record<string, IRigReader>>;
+  readonly drawn: Readonly<Record<string, IDrawnReader>>;
+  readonly requiresDrawn: ReadonlySet<string>;
+  readonly relations: IWornRelations;
 }

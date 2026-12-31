@@ -17,6 +17,19 @@ import { prepareHumanMasterPackedSurface } from "./prepareHumanMasterPackedSurfa
 import { prepareHumanMasterSkin } from "./prepareHumanMasterSkin";
 import { restoreHumanMasterSkin } from "./restoreHumanMasterSkin";
 
+/** Stop when the compiler selects the real builder, before constructing a whole person. */
+function checkDefaultMiss(shared: ReturnType<typeof AutoMovieCompiler.createSharedStore>): void {
+  const cold = new Error("Cold master surface");
+  for (const generator of [undefined, HUMAN_TEST_MASTER_GENERATOR]) {
+    assert.throws(() => prepareHumanMasterPackedSurface(HUMAN_TEST_PEOPLE.averageWoman, {
+      shared, generator,
+      observe({ name, type }) {
+        if (name === "human.test.masterSurface" && type === "execute") throw cold;
+      },
+    }), (error: unknown) => error === cold, "A tube must not answer a default surface request");
+  }
+}
+
 describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
   test("executes 5 surfaces and 5 skins across 14 reads of 5 people, +1 on new input, detaches mutations and keeps unleased reads cold", (): void => {
     const baseConstruction: IRegisteredHumanConstruction = createHumanTubeConstruction(1, {
@@ -216,19 +229,21 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
     const shared = AutoMovieCompiler.createSharedStore({
       version: "master-clone-guard-v1",
     });
-    const fastSeeder = createHumanTestMasterGenerator({
-      buildSurface: () => ({
-        success: true,
-        value: {
-          ...baseConstruction,
-          mesh: {
-            positions: Float64Array.from(baseConstruction.mesh.positions),
-            indices: Uint32Array.from(baseConstruction.mesh.indices),
-            coordinates: Float64Array.from(baseConstruction.mesh.coordinates),
-            owners: [...baseConstruction.mesh.owners],
-          },
+    const buildSurface = () => ({
+      success: true as const,
+      value: {
+        ...baseConstruction,
+        mesh: {
+          positions: Float64Array.from(baseConstruction.mesh.positions),
+          indices: Uint32Array.from(baseConstruction.mesh.indices),
+          coordinates: Float64Array.from(baseConstruction.mesh.coordinates),
+          owners: [...baseConstruction.mesh.owners],
         },
-      }),
+      },
+    });
+    const tube = () => createHumanTestMasterGenerator({
+      version: "target-tube",
+      buildSurface,
       bindSkin: () => structuredClone(templateWithTarget),
     });
 
@@ -259,11 +274,31 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
     };
 
     try {
-      // Seed the shared store with exact `human.test.masterSurface` / `human.test.masterSkin` entries.
+      assert.notEqual(tube().version, HUMAN_TEST_MASTER_GENERATOR.version);
       prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
         shared,
-        generator: fastSeeder,
+        generator: tube(),
       });
+      checkDefaultMiss(shared);
+
+      // The packed input is identical. A builder that omits the extra
+      // target still needs its own binding, even with no version supplied.
+      for (const version of ["plain-tube", undefined]) {
+        const work: string[] = [];
+        const generator = createHumanTestMasterGenerator({
+          version,
+          buildSurface,
+          bindSkin: () => ({ ...structuredClone(baseData), stages: [] }),
+        });
+        const skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+          generator, shared,
+          observe({ name, type }) {
+            if (type === "execute") work.push(name);
+          },
+        });
+        assert.deepEqual(work, ["human.test.masterSurface", "human.test.masterSkin"]);
+        assert.deepEqual(skin.bodyMesh, baseData.bodyMesh);
+      }
 
       const originalPos0: number = templateWithTarget.bodyMesh.positions[0]!;
       const originalCoord0: number = templateWithTarget.coordinates[0]!;
@@ -272,14 +307,34 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
       const originalTargetPos0: number =
         templateWithTarget.bodyMesh.targets[targetIndex]!.positions[0]!;
 
-      // Default generator (omitted and explicit): the compiler already hands
-      // out an answer of the caller's own, so nothing is copied a second time.
-      const firstDefault = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, { shared });
-
-      const explicitDefault = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
-        shared,
-        generator: HUMAN_TEST_MASTER_GENERATOR,
-      });
+      // Read the registered answer directly so a custom reader's defensive
+      // copy cannot mask shared storage escaping the compiler.
+      const read = (restoreWith?: IAutoMovieCompilerGenerator) => {
+        const work: string[] = [];
+        const compiler = new AutoMovieCompiler({
+          shared, generators: [tube()],
+          observe({ type, name }) {
+            if (name.startsWith("human.test.master") && (type === "execute" || type === "reuse"))
+              work.push(`${type} ${name}`);
+          },
+        });
+        try {
+          const result = compiler.model.product({
+            type: "humanTestMaster", id: "master", params: HUMAN_TEST_PEOPLE.averageWoman.params,
+          } as never, { type: "skin" });
+          assert.ok(result.success);
+          assert.deepEqual(work, ["reuse human.test.masterSurface", "reuse human.test.masterSkin"]);
+          const data = result.value as unknown as Parameters<typeof restoreHumanMasterSkin>[0];
+          const restored = restoreHumanMasterSkin(data, restoreWith);
+          assert.equal(restored.bodyMesh, data.bodyMesh);
+          assert.equal(restored.coordinates, data.coordinates);
+          return restored;
+        } finally {
+          compiler.close();
+        }
+      };
+      const firstDefault = read();
+      const explicitDefault = read(HUMAN_TEST_MASTER_GENERATOR);
 
       // Mutate typed buffers, typed charts, nested target deltas, and nested arrays.
       firstDefault.bodyMesh.positions[0] = 777;
@@ -291,9 +346,7 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
 
       // Next session reading from the same shared store after session close
       // stays completely uncorrupted with restored closures.
-      const afterDefaultMutation = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
-        shared,
-      });
+      const afterDefaultMutation = read();
       assert.equal(explicitDefault.bodyMesh.positions[0], originalPos0);
       assert.equal(afterDefaultMutation.bodyMesh.positions[0], originalPos0);
       assert.equal(afterDefaultMutation.coordinates[0], originalCoord0);
@@ -369,7 +422,8 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
     };
     let surfaceBuilds: number = 0;
     let skinBuilds: number = 0;
-    const seeder = createHumanTestMasterGenerator({
+    const shiftedTube = () => createHumanTestMasterGenerator({
+      version: "shifted-tube",
       buildSurface: (params: IAutoMovieHumanParameters) => {
         ++surfaceBuilds;
         const shift: number = (params.body.anatomy.stature ?? 1700) / 10_000;
@@ -403,6 +457,7 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
       },
     });
 
+    const seeder = shiftedTube();
     // Measure exact charged bytes for one person so the bounded store fits one person
     // and has no room for a second one.
     const probe = AutoMovieCompiler.createSharedStore({
@@ -434,6 +489,7 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
       assert.equal(surfaceBuilds, 1);
       assert.equal(skinBuilds, 1);
       assert.ok(bounded.bytes > 0 && bounded.bytes <= bounded.capacity);
+      checkDefaultMiss(bounded);
 
       const originalPos0: number = firstWoman.bodyMesh.positions[0]!;
       const originalCoord0: number = firstWoman.coordinates[0]!;
@@ -471,11 +527,13 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
       );
       assert.equal(reloadedWoman.owners[0], templateWithTarget.owners[0]);
 
-      // Default HUMAN_TEST_MASTER_GENERATOR reading the kept entry copies nothing
-      // a second time, with full isolation.
+      // An independently installed copy of this fixture reuses both entries.
       const kept = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
         shared: bounded,
+        generator: shiftedTube(),
       });
+      assert.equal(surfaceBuilds, 2);
+      assert.equal(skinBuilds, 2);
       assert.equal(kept.bodyMesh.positions[0], originalPos0);
       assert.equal(
         kept.bodyMesh.targets![targetIndex]!.positions[0],

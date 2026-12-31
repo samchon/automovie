@@ -42,10 +42,13 @@ export function locatePointMeshGap(
   const best: IMeshGapBest = active.best;
   best.distance2 = Infinity;
   best.distance = undefined;
+  best.exact = undefined;
   best.first = undefined;
   best.second = undefined;
   visitMeshGap(active.root, surface.root, best, active.scratch);
   const places: { first: number[]; second: number[] } =
-    materializeMeshGapWitness(best.witness!);
+    materializeMeshGapWitness(best.exact!);
+  // Retain only the public numeric witness between probes.
+  best.exact = undefined;
   return { distance: best.distance ?? Math.sqrt(best.distance2), ...places };
 }

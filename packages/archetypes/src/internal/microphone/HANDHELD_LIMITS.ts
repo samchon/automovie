@@ -1,6 +1,6 @@
 import type { IAutoMovieModelLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
 
 /** Limits of an authored handheld microphone that are more than above zero. */
 export const HANDHELD_LIMITS: Readonly<

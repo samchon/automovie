@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import type { AutoMovieArchetypeSaloonDoor } from "../models/architecture/building/AutoMovieArchetypeSaloonDoor";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { SALOON_DOOR_BANDS } from "./SALOON_DOOR_BANDS";
 import { SALOON_DOOR_BUILD } from "./SALOON_DOOR_BUILD";

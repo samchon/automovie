@@ -7,22 +7,24 @@ import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
 import { THIN_FACE } from "./THIN_FACE";
+import { cellOnStand } from "./cellOnStand";
 import { chainLoftRims } from "./chainLoftRims";
 import { compileLoftWalks } from "./compileLoftWalks";
+import { completeLoftRims } from "./completeLoftRims";
 import { faceLoftRim } from "./faceLoftRim";
+import { followLoftRim } from "./followLoftRim";
 import { leaveLoftStand } from "./leaveLoftStand";
-import { listLoftStandsFromParts } from "./listLoftStands";
-import { loftHoldAt } from "./loftHoldAt";
+import { listLoftStandsFromParts } from "./listLoftStandsFromParts";
 import { loftNeighbourReach } from "./loftNeighbourReach";
 import { measureLoftRim } from "./measureLoftRim";
 import { meetLoftStands } from "./meetLoftStands";
 import { orderLoftRim } from "./orderLoftRim";
-import { cellOnStand } from "./placeOnStand";
 import { prepareLoftGraph } from "./prepareLoftGraph";
 import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
 import { prepareStandSearch } from "./prepareStandSearch";
 import { rateLoftFace } from "./rateLoftFace";
+import { readLoftSkinValue } from "./readLoftSkinValue";
 import { rescaleLoftStation } from "./rescaleLoftStation";
 import { slopeLoftRim } from "./slopeLoftRim";
 import { tellLoftLift } from "./tellLoftLift";
@@ -60,9 +62,11 @@ export function prepareLoftSkinNet(
   const standBoxes: Float64Array = new Float64Array(6 * stands.length);
   const standRises: Float64Array = new Float64Array(stands.length);
   const sizes: number[] = new Array<number>(stands.length);
+  let largest = 0;
   for (let i: number = 0; i < stands.length; ++i) {
     const { part } = stands[i]!;
     const { bounds, rise } = part.solid;
+    largest = Math.max(largest, part.solid.detail);
     sizes[i] = hypotBinary64(
       bounds[3]! - bounds[0]!,
       bounds[4]! - bounds[1]!,
@@ -97,30 +101,72 @@ export function prepareLoftSkinNet(
     standBoxes[base + 4] = hy;
     standBoxes[base + 5] = hz;
   }
-  const reachOf = (one: number, other: number): number => loftNeighbourReach(
-    treeIndex.joinWidth(one, other),
-    Math.max(stands[one]!.part.solid.detail, stands[other]!.part.solid.detail),
-  );
+  // The width and the larger detail are symmetric and constant for this
+  // net. Only pairs reached by a vertex or a crossing need an entry.
+  const reaches: Map<number, number>[] = [];
+  function reachOf(one: number, other: number): number {
+    const first: number = Math.min(one, other);
+    const last: number = Math.max(one, other);
+    let row: Map<number, number> | undefined = reaches[first];
+    if (row === undefined) {
+      row = new Map<number, number>();
+      reaches[first] = row;
+    }
+    const saved: number | undefined = row.get(last);
+    if (saved !== undefined) return saved;
+    const reach: number = loftNeighbourReach(
+      treeIndex.joinWidth(first, last),
+      Math.max(stands[first]!.part.solid.detail, stands[last]!.part.solid.detail),
+    );
+    row.set(last, reach);
+    return reach;
+  }
+  // Bound a whole range before asking for the exact join. The reach is
+  // monotone in both arguments. Add each stand's rise in the same order
+  // as the exact check so even a rounded boundary point remains eligible.
+  const widest = treeIndex.radii.reduce((a, b) => Math.max(a, b), 0);
+  const maximum = loftNeighbourReach(widest, largest);
+  // With at most one other stand there is no group to exclude.
+  const nodes = stands.length > 2 && count > 0 ? 2 * stands.length - 1 : 0;
+  const ranges = new Float64Array(6 * nodes);
+  const spans = new Int32Array(nodes);
+  // Preorder makes every span of k stands occupy 2k-1 consecutive
+  // nodes. Skipping it keeps the original order without a candidate sort.
+  function enclose(node: number, first: number, size: number): void {
+    const at = 6 * node;
+    spans[node] = size;
+    if (size === 1) {
+      const pad = maximum + standRises[first]!;
+      for (let a = 0; a < 3; ++a) {
+        ranges[at + a] = standBoxes[6 * first + a]! - pad;
+        ranges[at + 3 + a] = standBoxes[6 * first + 3 + a]! + pad;
+      }
+      return;
+    }
+    const half = size >>> 1;
+    const left = node + 1;
+    const right = node + 2 * half;
+    enclose(left, first, half);
+    enclose(right, first + half, size - half);
+    for (let a = 0; a < 3; ++a) {
+      ranges[at + a] = Math.min(ranges[6 * left + a]!, ranges[6 * right + a]!);
+      ranges[at + 3 + a] = Math.max(ranges[6 * left + 3 + a]!, ranges[6 * right + 3 + a]!);
+    }
+  }
+  if (nodes) enclose(0, 0, stands.length);
 
   const heights: Float64Array = new Float64Array(count);
   const starts: Uint32Array = new Uint32Array(count + 1);
   const near: number[] = [];
   const places: number[] = [];
-  const add = (
-    part: number,
-    { station, turn, vertices, shares }: ILoftPlace,
-  ): void => {
+  const add = (part: number, place: ILoftPlace): void => {
     const { holds, folds } = stands[part]!.part;
-    const read = (values: Float64Array): number => shares.reduce(
-      (sum, share, i) => sum + share * values[vertices[i]!]!,
-      0,
-    );
     near.push(part);
     places.push(
-      along(part, station),
-      turn,
-      holds ? read(holds) : 1,
-      folds ? read(folds) : 0,
+      along(part, place.station),
+      place.turn,
+      readLoftSkinValue(holds, place, 1),
+      readLoftSkinValue(folds, place, 0),
     );
   };
   for (let id: number = 0; id < count; ++id) {
@@ -138,7 +184,24 @@ export function prepareLoftSkinNet(
     const own: ILoftPlace = walkOnStand(stands[owner]!, start, x, y, z);
     heights[id] = own.distance;
     add(owner, own);
-    for (let other: number = 0; other < searches.length; ++other) {
+    let next = 0;
+    for (let node = 0; next < searches.length;) {
+      if (nodes) {
+        const at = 6 * node;
+        const size = spans[node]!;
+        if (
+          x < ranges[at]! || x > ranges[at + 3]! ||
+          y < ranges[at + 1]! || y > ranges[at + 4]! ||
+          z < ranges[at + 2]! || z > ranges[at + 5]!
+        ) {
+          node += 2 * size - 1;
+          next += size;
+          continue;
+        }
+        ++node;
+        if (size > 1) continue;
+      }
+      const other = next++;
       if (other === owner) continue;
       const reach: number = reachOf(owner, other);
       const pad: number = reach + standRises[other]!;
@@ -220,7 +283,7 @@ export function prepareLoftSkinNet(
     crossings.push({
       vertices, meets, comes, lift: meets ? tellLoftLift(found, comes) : 0,
       ...(meets && on.some((part) => stands[part]!.part.holds)
-        ? { holds: found.map((place, i) => loftHoldAt(stands[on[i]!]!, place)) } : {}),
+        ? { holds: found.map((place, i) => readLoftSkinValue(stands[on[i]!]!.part.holds, place, 1)) } : {}),
       on: found.map(({ station, turn }, i) => ({ part: on[i]!, station: along(on[i]!, station), turn })),
     });
   };
@@ -239,7 +302,7 @@ export function prepareLoftSkinNet(
     if (b < c && b < count && ob !== oc) cross([b, c]);
     if (c < a && c < count && oc !== oa) cross([c, a]);
   }
-  const rims: readonly ILoftSkinNet.IRim[] = chainLoftRims(indices, owners, crossings).map(
+  const rims: readonly ILoftSkinNet.IRim[] = chainLoftRims(indices, owners, crossings).flatMap(
     ({ order: chain, closed }) => {
       // The crossing still belongs to its original mesh edge. Only
       // the path that carries offsets needs the measured arc order.
@@ -247,7 +310,7 @@ export function prepareLoftSkinNet(
         const crossing = crossings[i]!;
         return crossing.on[crossing.comes!.which]!;
       };
-      const order = closed && !stands[line(chain[0]!).part]!.part.solid.period
+      let order = closed && !stands[line(chain[0]!).part]!.part.solid.period
         ? orderLoftRim(chain, (i) => line(i).turn, stood, LANDED * unit, (i) => {
             const { part, station } = line(i);
             return -slides[part]!.range(station)[0];
@@ -256,8 +319,9 @@ export function prepareLoftSkinNet(
       const { on, comes } = crossings[order.find((i) => crossings[i]!.comes)!]!;
       const { which, ahead, side } = comes!;
       const [part, other]: [number, number] = [on[which]!.part, on[1 - which]!.part];
-      const { looked, reached, marks } = measureLoftRim({
+      const measure = (between?: Parameters<typeof measureLoftRim>[0]["between"]) => measureLoftRim({
         closed,
+        between,
         far: unit,
         lines: order.map((i) => {
           const crossing = crossings[i]!;
@@ -275,7 +339,18 @@ export function prepareLoftSkinNet(
           from: { along: station, turn, length: 0, share: 0 },
           cell, holds, coming: { ahead, side }, near: LANDED * unit,
         }),
-      })!;
+      });
+      let measured = measure();
+      if (!measured && closed) {
+        // A folded rim has several exits at a bearing. Keep mesh edge order and
+        // trace the intersection between the actual meetings of adjacent edges.
+        order = chain;
+        measured = measure((from, to, holds, share) =>
+          followLoftRim([stands[part]!, stands[other]!], side === 1 && treeIndex.side(other, part) === 1, unit, from, to, holds, share),
+        );
+      }
+      if (!measured) return [];
+      const { looked, reached, marks } = measured;
       const samples: readonly ILoftSkinNet.IRimSample[] = looked.map(({ met: { places } }, i) => {
         const footOn = (one: number, j: 0 | 1): ILoftSkinNet.IRimFoot => ({
           station: along(one, places[j].station), turn: places[j].turn,
@@ -283,11 +358,11 @@ export function prepareLoftSkinNet(
         });
         return { way: reached[i]!, on: [footOn(part, 0), footOn(other, 1)] };
       });
-      return {
+      return [{
         order, closed, samples,
         ways: marks.map((i) => reached[i]!),
         facing: faceLoftRim(looked.map(({ met }) => met), samples, [slides[part]!, slides[other]!]),
-      };
+      }];
     },
   );
   const forms: readonly number[] = Array.from(
@@ -314,7 +389,7 @@ export function prepareLoftSkinNet(
     heights,
     starts,
     crossings,
-    rims,
+    rims: completeLoftRims(rims, crossings),
     near: neighbors,
     places: Float64Array.from(places),
     thin: {

@@ -2,6 +2,7 @@ import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryMath } from "@aut
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { prepareBandSplit } from "./prepareBandSplit";
 import { prepareLateTail } from "./prepareLateTail";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -161,6 +162,33 @@ describe("prepareLateTail Walsh exit and periodic entry transform", (): void => 
       const changed = new Float32Array(outputFrames * channels);
       tail.add(perturbed, 0, inputFrames - 1, changed, 0.75);
       assert.ok(changed.some((v, i): boolean => v !== actual[i]), `${channels}ch control changed`);
+    }
+  });
+
+  test("prepareBandSplit reuses groups for non-adjacent repeated decay times and stops at Nyquist", (): void => {
+    for (const count of [8, 16]) {
+      // Alternating decay times [0.2, 0.5, ...] below Nyquist, then a band whose crossover with 22 kHz exceeds 24 kHz.
+      const bands = [
+        ...Array.from({ length: count }, (_, i) => ({
+          hz: 125 * 2 ** (i * 0.35),
+          reverberationTimeSeconds: i % 2 === 0 ? 0.2 : 0.5,
+        })),
+        { hz: 22_000, reverberationTimeSeconds: 0.2 },
+        { hz: 30_000, reverberationTimeSeconds: 0.9 },
+      ];
+      const split = prepareBandSplit(bands, 48_000);
+      // Only the two distinct below-Nyquist decay times are grouped; crossover sqrt(22000*30000) >= 24000 skips 0.9 s.
+      assert.deepEqual(split.times, [0.2, 0.5]);
+      // Full impulse energy over split.ring samples across summed allpass bands equals 1.
+      const step = split.open(1);
+      const impulse = Float32Array.of(1);
+      let energy: number = 0;
+      for (let n: number = 0; n < split.ring; ++n) {
+        const out = step(impulse, n === 0 ? 0 : null);
+        const sum: number = out[0]![0]! + out[1]![0]!;
+        energy += sum * sum;
+      }
+      assert.ok(Math.abs(energy - 1) < 1e-6, `allpass energy=${energy}`);
     }
   });
 });

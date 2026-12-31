@@ -124,6 +124,23 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
         },
       };
     };
+    /** Measure total Float64Array elements allocated during `run`, restoring the global constructor. */
+    const measureFloat64Allocations = <T>(run: () => T): { readonly value: T; readonly floats: number } => {
+      const OriginalFloat64 = globalThis.Float64Array;
+      let floats: number = 0;
+      globalThis.Float64Array = new Proxy(OriginalFloat64, {
+        construct(target, args, newTarget) {
+          const built = Reflect.construct(target, args, newTarget) as Float64Array;
+          floats += built.length;
+          return built;
+        },
+      });
+      try {
+        return { value: run(), floats };
+      } finally {
+        globalThis.Float64Array = OriginalFloat64;
+      }
+    };
     const probes: readonly (readonly [number, number, number])[] = [[0, 0, 0.9], [0.3, -0.8, 0.2], [0, 1.2, 0], [1.1, 0, 0.2], [0, 0.5, -0.5]];
     for (const isOpen of [false, true]) {
       const surface = drum(isOpen);
@@ -133,24 +150,66 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
         positions: counter.positions, indices: Uint32Array.from(surface.indices), normals: null, uvs: null, skin: null,
       } as unknown as IAutoMovieMesh;
       counter.reset();
-      createMeshWindingQuery(mesh, true);
+      const { floats: classifyFloats } = measureFloat64Allocations(() => {
+        const classify = createMeshWindingQuery(mesh, true);
+        classify([1, 0, 0]);
+      });
       const classifyReads: number = counter.count();
       counter.reset();
-      const sums = createMeshWindingQuery(mesh);
+      const { value: sums, floats: fullFloats } = measureFloat64Allocations(() => {
+        const query = createMeshWindingQuery(mesh);
+        query([1, 0, 0]);
+        return query;
+      });
       const fullReads: number = counter.count();
-      if (isOpen) assert.equal(classifyReads, fullReads);
-      else assert.ok(classifyReads < fullReads, `${classifyReads} reads instead of ${fullReads}`);
+      // Both classify and full solid-angle queries read mesh.positions once during setup (ensureFwn
+      // builds from snapshotted triangles). On a closed surface query [1, 0, 0], classify skips FWN
+      // while full sums lazily builds FWN; on an open shell both build FWN.
+      assert.equal(classifyReads, fullReads);
+      if (isOpen) {
+        assert.equal(classifyFloats, fullFloats);
+      } else {
+        assert.ok(classifyFloats < fullFloats, `${classifyFloats} Float64 elements instead of ${fullFloats}`);
+        // Closed interior full-winding queries also retain the ray-crossing fast path without FWN.
+        const { floats: interiorFullFloats } = measureFloat64Allocations(() => {
+          const interiorQuery = createMeshWindingQuery(mesh);
+          interiorQuery([0, 0, 0.9]);
+        });
+        assert.equal(interiorFullFloats, classifyFloats);
+      }
 
       const tracked = withReadCounter(surface.positions);
       const read = prepareGarmentDistance({ positions: tracked.positions, indices: surface.indices }, isOpen)[garmentProbe]!;
       const inward = probes.map((probe) => read(probe)).find(({ signedDistance }) => signedDistance < 0)!;
       tracked.reset();
-      inward.resolveGap();
+      const { floats: resolveFloats } = measureFloat64Allocations(() => inward.resolveGap());
       const resolveReads: number = tracked.count();
       assert.equal(resolveReads, classifyReads, `resolveGap reads ${resolveReads} must match classify-only winding ${classifyReads}`);
+      assert.equal(resolveFloats, classifyFloats, `resolveGap Float64 allocations ${resolveFloats} must match classify-only winding ${classifyFloats}`);
+
+      // Post-construction mutation isolation: overwriting caller positions after construction
+      // (before lazy ensureFwn on isolatedSums at [1, 0, 0] and subsequent probes on isolatedRead)
+      // must not alter surface solid-angle or interior/exterior answers.
+      const mutablePositions: number[] = surface.positions.slice();
+      const mutableMesh = {
+        positions: mutablePositions, indices: Uint32Array.from(surface.indices), normals: null, uvs: null, skin: null,
+      } as unknown as IAutoMovieMesh;
+      const isolatedSums = createMeshWindingQuery(mutableMesh);
+      const isolatedRead = prepareGarmentDistance({ positions: mutablePositions, indices: surface.indices }, isOpen)[garmentProbe]!;
+      const isolatedInward = probes.map((probe) => isolatedRead(probe)).find(({ signedDistance }) => signedDistance < 0)!;
+      isolatedInward.resolveGap();
+      mutablePositions.fill(1e6);
+      const refSurface = sums([1, 0, 0]);
+      const isolatedSurface = isolatedSums([1, 0, 0]);
+      assert.equal(isolatedSurface.surface, refSurface.surface);
+      assert.equal(isolatedSurface.inside, refSurface.inside);
+      assert.equal(isolatedSurface.winding, refSurface.winding);
       for (const probe of probes) {
         const at = read(probe);
+        const isolatedAt = isolatedRead(probe);
+        assert.equal(isolatedSums(probe).inside, sums(probe).inside);
         assert.equal(at.resolveGap() < 0, at.signedDistance < 0 && sums(probe).inside);
+        assert.equal(isolatedAt.resolveGap() < 0, at.resolveGap() < 0);
       }
     }
   });

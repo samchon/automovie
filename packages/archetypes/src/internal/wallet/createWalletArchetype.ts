@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
+import type { AutoMovieArchetypeWallet } from "../models/props/equipment/AutoMovieArchetypeWallet";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -145,7 +145,7 @@ export function createWalletArchetype(
     const x = scaled<Dimension>(0.5, leather);
     const z = scaled<Dimension>(0.5, height);
     const inner = difference<Dimension>(halfSpine, bevel);
-    const cut = (y: Value, short: boolean, bow: number) =>
+    const cut = (y: Value, short: boolean, bow: Value) =>
       chamferedSection<Dimension>(
         "xz",
         y,
@@ -154,14 +154,14 @@ export function createWalletArchetype(
         bevel,
         out === null || bow === 0
           ? undefined
-          : { x: scaled(-bow, out), other: 0 },
+          : { x: scaled(scaled<Dimension>(-1, bow), out), other: 0 },
       );
     return {
       type: "loft",
       outer: [
         cut(scaled(-1, halfSpine), true, 0),
         cut(scaled(-1, inner), false, 0),
-        ...SPINE.map((at) => cut(scaled(at, inner), false, 1 - at * at)),
+        ...SPINE.map((at) => cut(scaled(at, inner), false, difference<never>(1, scaled<never>(at, at)))),
         cut(inner, false, 0),
         cut(halfSpine, true, 0),
       ],

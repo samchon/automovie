@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
+import type { AutoMovieArchetypeDeck } from "../models/vehicles/water/AutoMovieArchetypeDeck";
 
 /** Each dimension's unit, which its band or limit shares. */
 export const DECK_UNITS: Readonly<

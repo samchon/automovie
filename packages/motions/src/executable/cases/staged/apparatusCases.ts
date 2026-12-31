@@ -29,7 +29,7 @@ import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { armWaves } from "./armWaves";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
@@ -52,8 +52,8 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  *
  * All lengths, degrees and seconds are chosen.
  */
-export function apparatusCases(): readonly IStagedCase[] {
-  return [trampoline(), ropeSwing(), handOverHand(), doubleScull()];
+export function apparatusCases(model = partModel.from): readonly IStagedCase[] {
+  return [trampoline(), ropeSwing(model), handOverHand(), doubleScull(model)];
 }
 
 /** Two jumps on a small trampoline, the second one higher. The bed goes down and back up by stated metres, and the soles with it. */
@@ -80,7 +80,7 @@ function trampoline(): IStagedCase {
   const bed: readonly (readonly [moment: string, down: number])[] = [
     ["still", 0], goesDown("sunk1"), ["leaves1", 0], ["lands1", 0], goesDown("sunk2"), ["leaves2", 0], ["lands2", 0], goesDown("sunk3"), ["risen", 0],
   ];
-  const rises = (jump: 1 | 2, apex: number) => seen.moved(MASS, `jumps/leaves${jump}`, middle(`jumps/leaves${jump}`, `jumps/lands${jump}`), { least: apex - 0.05, most: apex + 0.05 }, AXES.up);
+  const rises = (jump: 1 | 2, apex: number) => bodySeen.moved(MASS, `jumps/leaves${jump}`, middle(`jumps/leaves${jump}`, `jumps/lands${jump}`), { least: apex - 0.05, most: apex + 0.05 }, AXES.up);
   // Behind in a dip, and up with each push.
   const [back, up, down]: readonly [IArm, IArm, IArm] = [[-35, 10], [150, 10], [40, 15]];
   return companyCase("trampoline-two-jumps", {
@@ -101,14 +101,14 @@ function trampoline(): IStagedCase {
       jointKept("bed", "sunk", 0, { from: at("bed gives/end") }),
       armWaves("arms swing", at("jumps/still"), [[back, 0.5], [up, 0.25], [down, flies(low)], [back, 0.22], [up, 0.22], [down, flies(high)], [back, 0.22], [[0, 5], 0.6]]),
       rises(1, low), rises(2, high),
-      ...([1, 2, 3] as const).flatMap((n) => SIDES.map((side) => seen.past(onPart("bed", `${side}Foot`), GROUND_TOP, AXES.up, `jumps/sunk${n}`, { least: 0.1, most: height - 0.05 }))),
-      seen.moved("hips", "jumps/still", "jumps/stood", { most: limbs.leg(0.053) }), seen.leans("hips", "neck", AXES.up, "jumps/stood", { most: 15 }),
+      ...([1, 2, 3] as const).flatMap((n) => SIDES.map((side) => bodySeen.past(onPart("bed", `${side}Foot`), GROUND_TOP, AXES.up, `jumps/sunk${n}`, { least: 0.1, most: height - 0.05 }))),
+      bodySeen.moved("hips", "jumps/still", "jumps/stood", { most: limbs.leg(0.053) }), bodySeen.leans("hips", "neck", AXES.up, "jumps/stood", { most: 15 }),
     ],
   });
 }
 
 /** Off a platform on a rope, down through the middle and up on the other side, where both hands let go and the body lands ahead. */
-function ropeSwing(): IStagedCase {
+function ropeSwing(model: typeof partModel.from): IStagedCase {
   const rope = { anchor: 4.9, length: 2.9 } as const;
   const [high, stands] = [1.1, -1.9] as const;
   const [first, last] = [35, -25] as const;
@@ -128,14 +128,14 @@ function ropeSwing(): IStagedCase {
   const lands: number = 2.6;
   const there = (y: number, z: number, sets: string | null = null) => ({ root: setCase.hipsAt({ y: y - high, z: lands - stands + z }), named: [setCase.chestAt({ z: lands - stands + 0.04 })], sets });
   const placed = (): IPlacedModel => withJoints(placeModel({
-    declaration: partModel("rope", AutoMovieArchetypeClimbingRope.part({ ...rope, diameter: 0.038, massKg: 3.2 })), at: ORIGIN, fixed: true,
+    declaration: model("rope", AutoMovieArchetypeClimbingRope.part, { ...rope, diameter: 0.038, massKg: 3.2 }), at: ORIGIN, fixed: true,
   }), [{ of: "swing", value: first }]);
-  return companyCase("rope-swing-and-land", {
+  return companyCase.using("rope-swing-and-land", placed, (lineModel) => ({
     seconds: 4.4, persons: [{ id: "a", at: { x: 0, y: high, z: stands }, moves: true }],
-    things: () => [placed(), placeModel({ declaration: partModel("platform", AutoMovieArchetypePlyoBox.part({ height: high, width: 1.2, depth: 1, massKg: 90 })), at: { x: 0, y: 0, z: stands - 0.3 }, fixed: true })],
+    things: () => [lineModel, placeModel({ declaration: model("platform", AutoMovieArchetypePlyoBox.part, { height: high, width: 1.2, depth: 1, massKg: 90 }), at: { x: 0, y: 0, z: stands - 0.3 }, fixed: true })],
     does: () => [
       // A pendulum that long takes about a second from its turn to its middle.
-      ...thingMoves({ thing: placed(), marks: [{ at: 0 }], lasts: 4.4, keys: { swing: [[0, first], [1.1, first], [2.05, 0], [2.53, last], [3, first * -0.95], [3.95, 0], [4.4, 24]] } }),
+      ...thingMoves({ thing: lineModel, marks: [{ at: 0 }], lasts: 4.4, keyPace: { type: "keyed" }, keys: { swing: [[0, first], [1.1, first], [2.05, 0], [2.53, last], [3, first * -0.95], [3.95, 0], [4.4, 24]] } }),
       AutoMovieMotionPassage.course({
         id: "swings", location: here(), from: STAGE_START,
         beats: [
@@ -152,12 +152,12 @@ function ropeSwing(): IStagedCase {
       }),
       ...SIDES.flatMap((side) => [
         propAct.shapes(`${side} closes`, at("swings/still"), side, FINGERS.grippedWide, 0.6, at("swings/releases")), propAct.shapes(`${side} opens`, at("swings/releases"), side, FINGERS.eased, 0.15, 0.4),
-        seen.past(`${side}Sole`, GROUND_TOP, AXES.up, ["swings/leaves", "swings/releases"], { least: limbs.leg(0.108) }),
+        bodySeen.past(`${side}Sole`, GROUND_TOP, AXES.up, ["swings/leaves", "swings/releases"], { least: limbs.leg(0.108) }),
       ]),
-      seen.moved("hips", "swings/leaves", "swings/middle", { least: limbs.leg(0.538) }, AXES.down), seen.moved("hips", "swings/middle", "swings/releases", { least: limbs.leg(0.162) }, AXES.up),
-      seen.moved("hips", "swings/releases", "swings/lands", { least: limbs.leg(0.753) }, AXES.ahead), seen.leans("hips", "neck", AXES.up, "swings/stood", { most: 15 }),
+      bodySeen.moved("hips", "swings/leaves", "swings/middle", { least: limbs.leg(0.538) }, AXES.down), bodySeen.moved("hips", "swings/middle", "swings/releases", { least: limbs.leg(0.162) }, AXES.up),
+      bodySeen.moved("hips", "swings/releases", "swings/lands", { least: limbs.leg(0.753) }, AXES.ahead), bodySeen.leans("hips", "neck", AXES.up, "swings/stood", { most: 15 }),
     ],
-  });
+  }));
 }
 
 /** Along a bar overhead that runs ahead. Each hand passes the other one, and the body swings on under the hand that holds. */
@@ -189,14 +189,14 @@ function handOverHand(): IStagedCase {
       })),
     ],
     also: [
-      seen.moved("hips", "set/hang", "set/held", { least: limbs.leg(0.699), most: limbs.leg(0.913) }, AXES.ahead), seen.past("rightPalm", "leftPalm", AXES.ahead, "set/takes2", { least: limbs.arm(0.259) }), seen.past("leftPalm", "rightPalm", AXES.ahead, "set/takes3", { least: limbs.arm(0.259) }), seen.past("rightPalm", "leftPalm", AXES.ahead, "set/takes4", { least: limbs.arm(0.259) }),
-      ...SIDES.map((side) => seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, ["set/hang", "set/held"], { least: limbs.leg(0.011) })),
+      bodySeen.moved("hips", "set/hang", "set/held", { least: limbs.leg(0.699), most: limbs.leg(0.913) }, AXES.ahead), bodySeen.past("rightPalm", "leftPalm", AXES.ahead, "set/takes2", { least: limbs.arm(0.259) }), bodySeen.past("leftPalm", "rightPalm", AXES.ahead, "set/takes3", { least: limbs.arm(0.259) }), bodySeen.past("rightPalm", "leftPalm", AXES.ahead, "set/takes4", { least: limbs.arm(0.259) }),
+      ...SIDES.map((side) => bodySeen.past(`${side}ToePads`, GROUND_TOP, AXES.up, ["set/hang", "set/held"], { least: limbs.leg(0.011) })),
     ],
   });
 }
 
 /** Two strokes of both rowers together, who sit with their backs to the bow. Legs, trunk and arms pull one after the other. */
-function doubleScull(): IStagedCase {
+function doubleScull(model: typeof partModel.from): IStagedCase {
   const water: number = 0.3;
   const [catches, drives, returns] = [1, 0.8, 1.4] as const;
   const stroke: number = drives + returns;
@@ -217,21 +217,21 @@ function doubleScull(): IStagedCase {
     }),
   ];
   const keys = Object.fromEntries(STATIONS.flatMap(({ id }) => oar(id)));
-  const boat = (): IPlacedModel => withJoints(placeModel({ declaration: partModel("boat", AutoMovieArchetypeDoubleScull.part()), at: { x: 0, y: water, z: 0 } }), Object.entries(keys).map(([of, rows]) => ({ of, value: rows[0]![1] })));
+  const boat = (): IPlacedModel => withJoints(placeModel({ declaration: model("boat", AutoMovieArchetypeDoubleScull.part), at: { x: 0, y: water, z: 0 } }), Object.entries(keys).map(([of, rows]) => ({ of, value: rows[0]![1] })));
   const tip = (station: string) => onPart("boat", `${station}LeftTip`);
-  return companyCase("rowing-double-scull", {
+  return companyCase.using("rowing-double-scull", boat, (hull) => ({
     seconds: catches + 2 * stroke + 0.3, persons: [],
-    things: (person) => [boat(), ...STATIONS.map(({ id, z }) => placeSitter({ id, person, on: { x: 0, y: water + 0.16, z }, facing: 180, sole: water }))],
+    things: (person) => [hull, ...STATIONS.map(({ id, z }) => placeSitter({ id, person, on: { x: 0, y: water + 0.16, z }, facing: 180, sole: water }))],
     does: () => [
-      ...thingMoves({ thing: boat(), marks: [{ at: 0 }], lasts: catches + 2 * stroke + 0.3, keys }),
+      ...thingMoves({ thing: hull, marks: [{ at: 0 }], lasts: catches + 2 * stroke + 0.3, keys }),
       ...STATIONS.flatMap(({ id }) => [
         rows(id, { catches, drives, returns }),
         ...SIDES.map((side) => AutoMovieMotionPosture.show({ id: `${id} ${side} closes`, location: here(), from: at(`${id} rows/still`), bends: grip.shape({ body: id, side }, "grippedWide"), arrives: catches - 0.3, lasts: null })),
-        seen.moved(tip(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 1.5 }, AXES.back), seen.moved(tip(id), `${id} rows/finish1`, `${id} rows/catch2`, { least: 1.5 }, AXES.ahead),
-        seen.moved(onPart(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 0.4, most: 0.52 }, AXES.ahead),
+        bodySeen.moved(tip(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 1.5 }, AXES.back), bodySeen.moved(tip(id), `${id} rows/finish1`, `${id} rows/catch2`, { least: 1.5 }, AXES.ahead),
+        bodySeen.moved(onPart(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 0.4, most: 0.52 }, AXES.ahead),
       ]),
     ],
-  });
+  }));
 }
 
 /** The two stations, and metres from the middle of the boat to each seat at the catch. */

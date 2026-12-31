@@ -2,20 +2,16 @@
 
 ## Before editing
 
-Reproduce the failure at its owning entry point. Find the first contract violation and check an observation that could disprove its suspected cause before editing. Hold inputs and acceptance criteria fixed when comparing causes.
-
-When a fix fails its round, inspect the responsible stage's design and simplify or revert it before another fix.
-
-Trace each cause and its fix through consumers, failure and recovery paths, stores, determinism and supported platforms.
+During [research](workflow.md#research), identify the unrepaired revision and any relevant uncommitted changes. Trace each cause through consumers, failure and recovery paths, stores, determinism and supported platforms.
 
 ## The fix
 
 Change, replace or delete defective logic at its owner, however much code this removes. Never retain a defect behind a new branch, special case, fallback, guard, clamp, retry, flag or adapter. Remove all compensations the fix makes unnecessary, including earlier ones for the same cause.
 
-Read the diff before committing. Redo fixes that add code around unchanged defective lines. Report any required redesign beyond the assignment instead of patching.
+Review the diff for code added around unchanged defective lines and replace those workarounds at the cause. Report any required redesign beyond the assignment without substituting a patch.
 
 ## Verification
 
-Before committing, run each new or changed regression test on the unrepaired code. Revise any passing test until it fails. Record the failure with verification results, such as in the pull request or commit message.
+In the [verification round](workflow.md#rounds), run each new or changed regression test first against the unrepaired implementation at its owning entry point. Require and record failure on the original defect unless only the expectation changed and the implementation already conformed; revise any test that still passes during the correction batch.
 
-Check the corrected and preserved behavior of every affected case in the next round.
+Compare the repaired implementation under the same inputs and acceptance criteria, verifying corrected and preserved behavior across all affected cases. If a repair fails, inspect the responsible stage's design and fix or revert only the failing part in the correction batch.

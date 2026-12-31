@@ -9,5 +9,19 @@ export interface IAutoMovieEnvironmentRoom {
    * The centre lines of its walls on the building's plan. The free floor ends
    * half a wall inside them.
    */
-  outline: IAutoMovieEnvironmentOutline;
+  outline: IAutoMovieEnvironmentOutline | IAutoMovieEnvironmentRoom.IEdges;
+}
+
+export namespace IAutoMovieEnvironmentRoom {
+  /** A closed ring following edges declared once on the containing level. */
+  export interface IEdges {
+    readonly type: "edges";
+    /** Consecutive ends must meet, including the last and first. */
+    readonly edges: readonly {
+      /** Literal key in the level's edges. */
+      readonly edge: string;
+      /** Follow the edge from its end to its start. Defaults to false. */
+      readonly reverse?: boolean;
+    }[];
+  }
 }

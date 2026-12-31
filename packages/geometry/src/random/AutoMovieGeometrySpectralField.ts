@@ -55,6 +55,9 @@ export namespace AutoMovieGeometrySpectralField {
      * The variance density at a wavenumber, the field's unit squared times
      * metres, not negative.
      *
+     * It is read at eight points in each doubling of the wavenumber, so a
+     * narrower peak or a step is not resolved.
+     *
      * @param wavenumber Radians per metre.
      * @returns The density.
      */
@@ -125,6 +128,19 @@ export namespace AutoMovieGeometrySpectralField {
    */
   export function draw(spectrum: ISpectrum): IWave[] {
     return drawSpectralWaves(spectrum);
+  }
+
+  /**
+   * Draw the same spatial modes for a caller that determines frequency
+   * after placing the wave vectors. No dispersion law is evaluated.
+   *
+   * @param spectrum The density, band, spread and seed.
+   * @returns Amplitudes, vectors and phases in increasing wavenumber order.
+   */
+  export function drawSpatial(
+    spectrum: Omit<ISpectrum, "dispersion">,
+  ): Omit<IWave, "frequency">[] {
+    return drawSpectralWaves(spectrum, true);
   }
 
   /**

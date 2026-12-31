@@ -12,6 +12,7 @@ import { unrollCurve } from "./unrollCurve";
 export function chainBodies(
   motion: IAutoMovieStagedMotion,
   { chain, interval }: IHeldSpan,
+  recent: unrollCurve.IRecent,
 ): readonly IBoundChain[] {
   return chain.map((written, index) => {
     const { rig } = motion.bodies[written.body]!;
@@ -24,16 +25,16 @@ export function chainBodies(
         : rig.links.map((_, link) => link),
       curves: {
         ...written,
-        place: unrollCurve(written.place, interval),
-        attitude: unrollCurve(written.attitude, interval),
+        place: unrollCurve(written.place, interval, recent),
+        attitude: unrollCurve(written.attitude, interval, recent),
         coordinates: written.coordinates.map(
-          (curve) => curve && unrollCurve(curve, interval),
+          (curve) => curve && unrollCurve(curve, interval, recent),
         ),
         ...(parted && {
           parted: parted.map(({ link, place, attitude }) => ({
             link,
-            place: unrollCurve(place, interval),
-            attitude: unrollCurve(attitude, interval),
+            place: unrollCurve(place, interval, recent),
+            attitude: unrollCurve(attitude, interval, recent),
           })),
         }),
       },

@@ -1,6 +1,7 @@
 import type { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 
+import type { IAutoMovieRenderDrawingGroup } from "../../scene/mesh/IAutoMovieRenderDrawingGroup";
 import type { IDrawFault } from "../draw-faults/IDrawFault";
 import type { IModelAssembly } from "./IModelAssembly";
 import type { IModelBody } from "./IModelBody";
@@ -33,4 +34,7 @@ export interface IModelTemplate {
 
   /** What the skins of the model are solved by, prepared at the first call. */
   readonly skins: () => AutoMovieGeometrySkinKeys.IModel;
+
+  /** Optional drawing-group provenance supplied at template preparation (#8822). */
+  readonly drawingGroups?: readonly IAutoMovieRenderDrawingGroup[];
 }

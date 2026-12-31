@@ -15,24 +15,44 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 export function thickenHumanHairRibbons(mesh: IAutoMovieMesh): IAutoMovieMesh {
   const { positions, normals, uvs, colors }: IAutoMovieMesh = mesh;
   const corners: number = positions.length / 3;
-  const backs: number[] = new Array<number>(positions.length);
-  for (let corner: number = 0; corner < corners; ++corner) {
-    const at: number = 3 * corner;
-    // The two corners of a station follow each other.
-    const other: number = 3 * (corner ^ 1);
+  const both: number[] = new Array<number>(2 * positions.length);
+  const front: number = positions.length;
+  for (let i: number = 0; i < front; ++i) both[i] = positions[i]!;
+  // The pair of corners at a station has one width. Form both backs
+  // directly in the result, once the front is in place.
+  const faces: number[] = repeat(normals!);
+  for (let at: number = 0; at < front; at += 6) {
     const half: number = AutoMovieGeometryMath.hypot(
-      positions[at]! - positions[other]!, positions[at + 1]! - positions[other + 1]!, positions[at + 2]! - positions[other + 2]!,
+      both[at]! - both[at + 3]!,
+      both[at + 1]! - both[at + 4]!,
+      both[at + 2]! - both[at + 5]!,
     ) / 2;
-    for (let axis: number = 0; axis < 3; ++axis)
-      backs[at + axis] = positions[at + axis]! - half * normals![at + axis]!;
+    for (let i: number = at; i < at + 6; ++i)
+      both[front + i] = both[i]! - half * faces[i]!;
   }
+  // Of the twelve corners of a piece the last six are its back.
+  const source = mesh.indices!;
+  const indices: number[] = new Array<number>(source.length);
+  for (let i: number = 0; i < indices.length; ++i)
+    indices[i] = i % 12 < 6 ? source[i]! : source[i]! + corners;
   return {
     ...mesh,
-    positions: [...positions, ...backs],
-    normals: [...normals!, ...normals!],
-    uvs: [...uvs!, ...uvs!],
-    colors: [...colors!, ...colors!],
-    // Of the twelve corners of a piece the last six are its back.
-    indices: Array.from(mesh.indices!, (value: number, entry: number): number => entry % 12 < 6 ? value : value + corners),
+    positions: both,
+    normals: faces,
+    uvs: repeat(uvs!),
+    colors: repeat(colors!),
+    indices,
   };
+}
+
+/** Copy each attribute to the front and back in a single pass. */
+function repeat(source: ArrayLike<number>): number[] {
+  const n: number = source.length;
+  const out: number[] = new Array<number>(2 * n);
+  for (let i: number = 0; i < n; ++i) {
+    const value = source[i]!;
+    out[i] = value;
+    out[n + i] = value;
+  }
+  return out;
 }

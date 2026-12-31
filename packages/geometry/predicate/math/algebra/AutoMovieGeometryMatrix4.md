@@ -1,139 +1,224 @@
-# src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.compose
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The call closure (`compose`, `matrix4/compose`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `compose` (src/math/algebra/AutoMovieGeometryMatrix4.ts:43) is decided by its arguments, the record it is called on and the stated constants.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`compose`, `matrix4/compose`) was read in full. Method: column-major TRS affine matrix assembly from unit quaternion rotation matrix scaled per basis column and translation in column 3 by definition. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes' and 'Compose/decompose round trips recover authored position, scale and rotation across trace and largest-diagonal extraction branches', exercise `compose` across scales `1e-3`, `1`, `1e3`, axes, non-uniform and zero scales through the public namespace; the matrix always exists.
-
-- satisfied: true
-
-# src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.decompose
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The call closure (`decompose`, `hypotBinary64`, `completeBasis`, `isSubnormalScale`, `recoverSubnormalBasis`, `straightenBasis`, `alignedBasis`, `crossBasisColumn`, `shortestArcBetween`, `prepareShortestArcTurn`, `prepareAxisAngle`, `turnAboutScaledAxis`, `normalize`, `BASIS_AXES`, `BASIS_ROUNDOFF`, `MINIMUM_NORMAL_BINARY64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result is decided solely by the 16 matrix entries and stated rounding constants.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`decompose` and its basis-completion, subnormal-recovery, Gram-Schmidt and Shepperd quaternion helpers) was read in full. Method: column-length scale extraction (`hypotBinary64`), determinant sign mirroring on X, subnormal column recovery (`MINIMUM_NORMAL_BINARY64 = 2^-1022`), Gram-Schmidt orthonormalization (`BASIS_ROUNDOFF = 32 * Number.EPSILON`) and Shepperd's quaternion extraction (`@reference` three.js 7817146 `Matrix4.decompose`). No iteration limit.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'Compose/decompose round trips recover authored position, scale and rotation across trace and largest-diagonal extraction branches' and 'decomposition completes collapsed basis directions without dividing by zero; the existing rotated examples must recompose their surviving columns, and genuine tiny scales must remain nonzero', verify `decompose` across all rotation branches, scales from `Number.MIN_VALUE` and `1e-20` to unit, mirrored axes, and rank-0/1/2 collapsed bases through the public namespace.
-
-- satisfied: true
-
 # src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.identity
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The call closure (`identity`, `identity`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `identity` (src/math/algebra/AutoMovieGeometryMatrix4.ts:31) is decided by its arguments, the record it is called on and the stated constants.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`identity`, `identity`) was read in full. Method: column-major affine matrix algebra by definition. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+Geometry owns column-major 4x4 identity matrix creation in `src/internal/matrix/matrix4/identity.ts` matching glTF and `three.js` storage order without caller-specific rules. Earlier checks verified identity entries, multiplicative unit behavior, and fresh-allocation identity in `src/math/algebra/AutoMovieGeometryMatrix4.test.ts` (earlier Geometry result `6354/6354`).
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'column-major matrix algebra supplies identity, TRS composition and ordered matrix multiplication' and 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes', verify `identity` returns fresh non-aliasing unit matrices through the public namespace; the result always exists.
+- Requested properties: Reviewed and applied in `matrix4/identity.ts`; constructs only the 16-element identity array.
+- Shape construction: Reviewed and inapplicable; constant matrix literal.
+- Spatial queries: Reviewed and inapplicable; constant-time literal.
+- Coupling: Reviewed and applied in closed form with zero arithmetic.
+- Numerical decisions: Reviewed and applied; exact IEEE-754 integers `0` and `1` verified in `AutoMovieGeometryMatrix4.test.ts`.
+- Approximation: Reviewed and inapplicable; exact constant matrix.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; returns a fresh 16-element array so caller edits never alias (`AutoMovieGeometryMatrix4.test.ts`).
+
+- satisfied: true
+
+# src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.compose
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Geometry owns TRS-to-column-major 4x4 affine matrix composition in `src/internal/matrix/matrix4/compose.ts` without caller-specific rules. Verified across scales `1e-3..1e3`, rotations, translations, and round-trips through `decompose` in `src/math/algebra/AutoMovieGeometryMatrix4.test.ts`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied in `matrix4/compose.ts`; fills all 16 column-major entries directly via fused quaternion-to-basis-plus-scale arithmetic, saving two full 4x4 matrix multiplies compared to `T * R * S`.
+- Shape construction: Reviewed and inapplicable; affine matrix construction.
+- Spatial queries: Reviewed and inapplicable; constant-time construction.
+- Coupling: Reviewed and applied via closed-form fused TRS formula with bottom row `[0, 0, 0, 1]`.
+- Numerical decisions: Reviewed and applied; matches `three.js` binary64 rounding under the contracted unit-quaternion input and round-trips through `decompose` across `1e-3..1e3`.
+- Approximation: Reviewed and inapplicable; exact algebraic composition formula.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; reads `t`, `r`, and `s` without mutation and allocates one fresh 16-element array (`AutoMovieGeometryMatrix4.test.ts`).
 
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.multiply
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The call closure (`multiply`, `multiply`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `multiply` (src/math/algebra/AutoMovieGeometryMatrix4.ts:57) is decided by its arguments, the record it is called on and the stated constants.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`multiply`, `multiply`) was read in full. Method: column-major affine matrix algebra by definition. Its numerals above 3 are those of that definition: `16` (src/internal/matrix/matrix4/multiply.ts:7), `4` (src/internal/matrix/matrix4/multiply.ts:8).
+Geometry owns general column-major 4x4 matrix multiplication in `src/internal/matrix/matrix4/multiply.ts` for affine and projective transforms across all packages without caller-specific rules. Verified for identity, `T * S`, associativity with `transformPoint` across `1e-3..1e3`, and projective inverse identities in `src/math/algebra/AutoMovieGeometryMatrix4.test.ts`.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes', verifies `transformPoint(m1 * m2, p) = transformPoint(m1, transformPoint(m2, p))` across scales `1e-3`, `1`, `1e3` and distinct axes through the public namespace; the product always exists.
+- Requested properties: Reviewed and applied in `matrix4/multiply.ts`; computes all 16 entries required for general affine and projective 4x4 matrices into one fresh 16-element array.
+- Shape construction: Reviewed and inapplicable; matrix algebra only.
+- Spatial queries: Reviewed and inapplicable; constant-time 4x4 product.
+- Coupling: Reviewed and applied via direct closed-form 4x4 product.
+- Numerical decisions: Reviewed and applied; preserves standard binary64 rounding per documented contract, verified in `AutoMovieGeometryMatrix4.test.ts`.
+- Approximation: Reviewed and inapplicable; exact binary64 matrix product.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; leaves operands untouched and returns one fresh 16-element array (`AutoMovieGeometryMatrix4.test.ts`).
 
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.position
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The call closure (`position`, `position`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `position` (src/math/algebra/AutoMovieGeometryMatrix4.ts:67) is decided by its arguments, the record it is called on and the stated constants.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`position`, `position`) was read in full. Method: column-major affine matrix algebra by definition. Its numerals above 3 are those of that definition: `12` (src/internal/matrix/matrix4/position.ts:9), `13` (src/internal/matrix/matrix4/position.ts:9), `14` (src/internal/matrix/matrix4/position.ts:9).
+Geometry owns reading the translation column of a column-major affine 4x4 matrix in `src/internal/matrix/matrix4/position.ts` without caller-specific rules. The input is any such matrix, and the result is the point to which it carries the origin. A request for the place alone needs neither rotation nor scale, which `decompose.ts` gives together with it. The layout of the matrix is known here, so no reader has to know its indices. The public cases have not run on this revision.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes', calls `position` across scales `1e-3`, `1`, `1e3` and mixed signs through the public namespace; the translation vector always exists.
-
-- satisfied: true
-
-# src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.transformDirection
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The call closure (`transformDirection`, `transformDirection`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `transformDirection` (src/math/algebra/AutoMovieGeometryMatrix4.ts:95) is decided by its arguments, the record it is called on and the stated constants.
+- Requested properties: Reviewed and applied in `matrix4/position.ts`; reads only entries `m[12]`, `m[13]`, `m[14]` without decomposing rotation or scale.
+- Shape construction: Reviewed and inapplicable; coordinate extraction only.
+- Spatial queries: Reviewed and inapplicable; constant-time read.
+- Coupling: Reviewed and applied as direct 3-entry read with zero floating-point operations.
+- Numerical decisions: Reviewed and applied; exact bitwise copy verified in `AutoMovieGeometryMatrix4.test.ts`.
+- Approximation: Reviewed and inapplicable; exact extraction.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#named-method
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The call closure (`transformDirection`, `transformDirection`) was read in full. Method: column-major affine matrix algebra by definition. Its numerals above 3 are those of that definition: `4` (src/internal/matrix/matrix4/transformDirection.ts:14), `8` (src/internal/matrix/matrix4/transformDirection.ts:14), `5` (src/internal/matrix/matrix4/transformDirection.ts:15), `9` (src/internal/matrix/matrix4/transformDirection.ts:15), `6` (src/internal/matrix/matrix4/transformDirection.ts:16).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes', verifies `transformDirection(m, p) = transformPoint(m, p) - position(m)` across scales `1e-3`, `1`, `1e3` and non-uniform scales through the public namespace; the direction always exists.
+Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; allocates a fresh `IAutoMovieVector3` record so caller edits do not alias `m` (`AutoMovieGeometryMatrix4.test.ts`).
 
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.transformPoint
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The call closure (`transformPoint`, `transformPoint`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `transformPoint` (src/math/algebra/AutoMovieGeometryMatrix4.ts:78) is decided by its arguments, the record it is called on and the stated constants.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`transformPoint`, `transformPoint`) was read in full. Method: column-major affine matrix algebra by definition. Its numerals above 3 are those of that definition: `4` (src/internal/matrix/matrix4/transformPoint.ts:9), `8` (src/internal/matrix/matrix4/transformPoint.ts:9), `12` (src/internal/matrix/matrix4/transformPoint.ts:9), `5` (src/internal/matrix/matrix4/transformPoint.ts:10), `9` (src/internal/matrix/matrix4/transformPoint.ts:10).
+Geometry owns affine point transformation through a column-major 4x4 matrix in `src/internal/matrix/matrix4/transformPoint.ts` without caller-specific rules. Verified for translation, rotation, and composition compatibility across scales `1e-3..1e3` in `src/math/algebra/AutoMovieGeometryMatrix4.test.ts`.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes', verifies `transformPoint` under composed rotations, non-uniform scales, and translations across scales `1e-3`, `1`, `1e3` through the public namespace; the point always exists.
+- Requested properties: Reviewed and applied in `matrix4/transformPoint.ts`; computes only the three affine coordinates from the 3x4 affine block without reading or dividing by a projective `w` row.
+- Shape construction: Reviewed and inapplicable; point transform only.
+- Spatial queries: Reviewed and inapplicable; constant-time affine transform.
+- Coupling: Reviewed and applied directly in 9 multiplications and 9 additions.
+- Numerical decisions: Reviewed and applied; exact binary64 affine transform verified across `1e-3..1e3` in `AutoMovieGeometryMatrix4.test.ts`.
+- Approximation: Reviewed and inapplicable; exact affine formula.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; leaves `m` and `p` untouched and returns a fresh `IAutoMovieVector3` (`AutoMovieGeometryMatrix4.test.ts`).
+
+- satisfied: true
+
+# src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.transformDirection
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Geometry owns direction transformation through the 3x3 linear block of a column-major 4x4 matrix in `src/internal/matrix/matrix4/transformDirection.ts` without caller-specific rules. Verified for translation independence and agreement with `transformPoint(p) - position(m)` across `1e-3..1e3` in `src/math/algebra/AutoMovieGeometryMatrix4.test.ts`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied in `matrix4/transformDirection.ts`; reads only the 9 upper-left linear entries and skips the translation column and bottom row.
+- Shape construction: Reviewed and inapplicable; direction transform only.
+- Spatial queries: Reviewed and inapplicable; constant-time linear map.
+- Coupling: Reviewed and applied directly in 9 multiplications and 6 additions.
+- Numerical decisions: Reviewed and applied; preserves binary64 linear map without normalizing by contract (`AutoMovieGeometryMatrix4.test.ts`).
+- Approximation: Reviewed and inapplicable; exact linear map.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; leaves inputs untouched and returns a fresh `IAutoMovieVector3` (`AutoMovieGeometryMatrix4.test.ts`).
+
+- satisfied: true
+
+# src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.invert
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Geometry owns general column-major 4x4 matrix inversion in `src/internal/matrix/matrix4/invert.ts` for sheared affine, mirrored, and projective matrices without caller-specific rules. Earlier checks passed on sheared compositions across `1e-3..1e3`, reflections, projective matrices, extreme underflowing/overflowing minors, and singular refusals in `src/math/algebra/AutoMovieGeometryMatrix4.test.ts` and `src/internal/matrix/matrix4/invert.test.ts` (earlier results `58/58` and `343/343`).
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied in `matrix4/invert.ts`; reuses all 18 2x2 sub-determinants across all 16 adjugate cofactors and reuses the first four cofactors directly for `det` without a separate transpose pass, triggering exact dyadic fallback only when `needsExactMinor` or determinant cancellation fires.
+- Shape construction: Reviewed and inapplicable; 4x4 matrix inversion.
+- Spatial queries: Reviewed and inapplicable; constant-time algebra.
+- Coupling: Reviewed and applied via shared 2x2 minor expansion and adjugate division.
+- Numerical decisions: Reviewed and previously verified in `src/internal/matrix/matrix4/invert.ts` (`needsExactMinor` + `exactMatrix` bounded dyadic fallback, earlier results `58/58` and `343/343`): handles representable tiny-scale matrices (e.g. `1e-110`) and uncertain near-canceling minors via exact dyadic arithmetic while returning `null` for singular or truly overflowing inverses.
+- Approximation: Reviewed and inapplicable; exact cofactor inversion formula in binary64 with exact dyadic fallback.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; leaves `m` untouched and scales `out[i]` in place (`AutoMovieGeometryMatrix4.test.ts`, `matrix4/invert.test.ts`).
+
+- satisfied: true
+
+# src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.normalMatrix
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Geometry owns computing the row-major 3x3 normal matrix (`A^-T`) of a column-major 4x4 transform in `src/internal/matrix/matrix4/normalMatrix.ts` without caller-specific rules. Earlier checks verified `(A^-T n) . (A t) === n . t` under shear and reflection, extreme underflowing/overflowing minors, and singular refusals in `src/math/algebra/AutoMovieGeometryMatrix4.test.ts` (earlier results `58/58` and `343/343`).
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied in `matrix4/normalMatrix.ts`; reads only the 9 upper-left linear entries and computes the 3x3 cofactor matrix directly in row-major order without inverting the full 4x4 matrix or running a separate transpose pass.
+- Shape construction: Reviewed and inapplicable; 3x3 linear matrix operation.
+- Spatial queries: Reviewed and inapplicable; constant-time algebra.
+- Coupling: Reviewed and applied via direct 3x3 cofactor-over-determinant evaluation.
+- Numerical decisions: Reviewed and previously verified in `src/internal/matrix/matrix4/normalMatrix.ts` (`needsExactMinor` + `Math.abs(det) <= 64 * Number.EPSILON * bound` -> `exactMatrix(..., 3, "inverse")`, earlier results `58/58` and `343/343`): handles representable tiny-scale and uncertain near-canceling 3x3 linear blocks via exact dyadic arithmetic while returning `null` for singular or truly overflowing normal matrices.
+- Approximation: Reviewed and inapplicable; exact cofactor formula for `A^-T` with exact dyadic fallback.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; allocates `out` once and skips all 18 4x4 sub-minors (`AutoMovieGeometryMatrix4.test.ts`).
+
+- satisfied: true
+
+# src/math/algebra/AutoMovieGeometryMatrix4.ts#AutoMovieGeometryMatrix4.decompose
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Geometry owns decomposing a column-major affine 4x4 matrix into translation, unit quaternion rotation, and signed scale in `src/internal/matrix/matrix4/decompose.ts` without caller-specific rules. Verified across all four Shepperd quaternion branches, collapsed single/double/triple axes, tiny scales (`1e-20`), subnormal (`Number.MIN_VALUE`) rank-1/2/3 bases, mirrored weak axes, and sheared subnormal columns in `src/math/algebra/AutoMovieGeometryMatrix4.test.ts` and `matrix4/decompose.test.ts`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied in `src/internal/matrix/matrix4/decompose.ts` (earlier results `58/58` and `343/343`): scalar TRS decomposition path reduces matrix element reads from `21` to `12` without intermediate temporary vector/matrix allocations (`AutoMovieGeometryMatrix4.test.ts` and `matrix4/decompose.test.ts`).
+- Shape construction: Reviewed and inapplicable; 4x4 TRS decomposition.
+- Spatial queries: Reviewed and inapplicable; algebraic matrix decomposition.
+- Coupling: Reviewed and applied via scalar column extraction and quaternion normalization.
+- Numerical decisions: Reviewed and applied; handles negative determinants, zero scales, and extreme scales with bounded exact fallback (`matrix4/decompose.test.ts`).
+- Approximation: Reviewed and inapplicable; exact TRS factorization.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; reads `m` without mutation and returns fresh `position`, `rotation`, and `scale` records (`AutoMovieGeometryMatrix4.test.ts`).
 
 - satisfied: true

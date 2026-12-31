@@ -4,6 +4,80 @@ import { describe, test } from "vitest";
 import { AutoMovieGeometryMotionKeys } from "./AutoMovieGeometryMotionKeys";
 
 describe("AutoMovieGeometryMotionKeys", (): void => {
+  const { select, solve, read } = AutoMovieGeometryMotionKeys;
+  const line = (a: number, b: number, t: number) => a + (b - a) * t;
+  const miss = (a: number, b: number, t: number, value: number) => Math.abs(value - line(a, b, t));
+
+  test("unproved and outside poses use the law with serial and parallel keys", async () => {
+    const guides = [0, 1, 2].map(() => Float64Array.of(0));
+    const law = (pose: number) => 4 * pose * (2 - pose);
+    const serial = select(guides, law, miss, 0.001);
+    const parallel: typeof serial = [];
+    await solve(guides, async (pose) => law(pose), miss, 0.001, 4, (key) => parallel.push(key));
+    assert.deepEqual(parallel, serial);
+    assert.deepEqual(serial.map(({ pose }) => pose), [0, 2]);
+    const asked: number[] = [];
+    const exact = (pose: number) => (asked.push(pose), law(pose));
+    for (const pose of [2, 1, 0, -1, 3, 0.375]) {
+      assert.equal(read(serial, pose, () => assert.fail(), exact), law(pose));
+      assert.equal(await read(parallel, pose, () => assert.fail(), async (at) => exact(at)), law(pose));
+    }
+    assert.deepEqual(asked, [1, 1, -1, -1, 3, 3, 0.375, 0.375]);
+  });
+
+  test("only an intact incoming certificate admits a blend", () => {
+    const guides = [0, 1].map((x) => Float64Array.of(x));
+    const law = (x: number) => 4 * x * (1 - x);
+    const bound = (a: number, b: number) => (b - a) ** 2 + 8 * Number.EPSILON;
+    for (const tolerance of [0.26, 1 / 1024]) {
+      const keys = select(guides, law, miss, tolerance, undefined, bound);
+      let blends = 0, solves = 0;
+      for (let i = 0; i <= 64; ++i) {
+        const pose = i / 64;
+        const value = read(keys, pose, (a, b, t) => (++blends, line(a, b, t)), (x) => (++solves, law(x)));
+        assert.ok(Math.abs(value - law(pose)) <= tolerance);
+      }
+      assert.deepEqual([blends, solves], tolerance === 0.26 ? [62, 0] : [0, 48]);
+    }
+    for (const invalid of [-1, NaN, Infinity]) {
+      const keys = select(guides, () => 0, miss, 0.01, undefined, () => invalid);
+      assert.ok(keys.slice(1).every(({ certified }) => !certified));
+    }
+  });
+
+  test("editing and restoring one incoming chord leaves its neighbours independent", () => {
+    for (const height of [0, 4, 0]) {
+      const law = (x: number): number => x > 1 && x < 2 ? 4 * height * (x - 1) * (2 - x) : 0;
+      const keys = [0, 1, 2, 3].map((pose) => ({
+        pose, value: law(pose), certified: pose !== 2 || height === 0,
+      }));
+      const solved: number[] = [];
+      for (const x of [2.5, 1, 1.5, 2, 0.5])
+        assert.equal(read(keys, x, line, (pose) => {
+          solved.push(pose);
+          return law(pose);
+        }), law(x));
+      assert.deepEqual(solved, height === 0 ? [] : [1.5]);
+    }
+  });
+
+  test("an empty choice does no work until a pose is asked for", async () => {
+    const never = (): never => assert.fail();
+    const keys = select<number>([], never, miss, 0);
+    await solve<number>([], never, miss, 0, 2, never);
+    assert.deepEqual<typeof keys>(keys, []);
+    const asked: number[] = [];
+    const twice = (pose: number): number => {
+      asked.push(pose);
+      return 2 * pose;
+    };
+    const immediate: number = read(keys, 3, never, twice);
+    assert.equal(immediate, 6);
+    const deferred: number = await read(keys, -2, never, async (pose) => twice(pose));
+    assert.equal(deferred, -4);
+    assert.deepEqual(asked, [3, -2]);
+  });
+
   test("describe returns a stable non-empty source description of the key chooser", (): void => {
     const first: string = AutoMovieGeometryMotionKeys.describe();
     const second: string = AutoMovieGeometryMotionKeys.describe();

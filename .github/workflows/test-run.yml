@@ -6,11 +6,15 @@ on:
       - ".github/workflows/test-run.yml"
       - "config/**"
       - "packages/*/src/**"
+      - "packages/*/AGENTS.md"
+      - "packages/*/.agents/**"
+      - "packages/*/evidence.config.ts"
+      - "packages/*/predicate/**"
+      - "packages/*/scripts/**"
       - "packages/*/tsconfig*.json"
       - "packages/*/vitest*.config.ts"
       - "packages/*/package.json"
       - "packages/cli/scaffold/**"
-      - "packages/cli/scripts/**"
       - "test/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -40,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [human, archetypes, motions, engine, rest]
+        suite: [human, archetypes, motions, compiler, engine, rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
@@ -63,27 +67,25 @@ jobs:
           key: unit-times-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: unit-times-${{ matrix.suite }}-
       - name: Run the unit suites of each package
+        id: suites
         # A suite that hangs fails here, and the steps below still save its ledger.
         timeout-minutes: 60
         env:
           UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
         run: |
-          # One package at a time, since each already takes a worker for all cores but one.
-          if ('${{ matrix.suite }}' -eq 'engine') {
-            pnpm --filter=@automovie/geometry --filter=@automovie/kinematics `
-              --filter=@automovie/physics --filter=@automovie/compiler `
-              -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test
-          } elseif ('${{ matrix.suite }}' -eq 'rest') {
-            pnpm --filter=./config --filter=./packages/** --filter=./test `
-              '--filter=!@automovie/human' '--filter=!@automovie/motions' '--filter=!@automovie/archetypes' `
-              '--filter=!@automovie/geometry' '--filter=!@automovie/kinematics' '--filter=!@automovie/physics' '--filter=!@automovie/compiler' `
-              -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test
-          } else {
-            if ('${{ matrix.suite }}' -eq 'motions') {
-              $env:MOTION_TEST_PROFILE = "${{ runner.temp }}/motion-tests.json"
-            }
-            pnpm --filter=@automovie/${{ matrix.suite }} --fail-if-no-match test
+          $env:UNIT_SUITE = '${{ matrix.suite }}'
+          if ($env:UNIT_SUITE -eq 'motions') {
+            $env:MOTION_TEST_PROFILE = "${{ runner.temp }}/motion-tests.json"
           }
+          [string[]]$filters = @'
+          import { unitLanes } from "./config/src/internal/workspace/unitLanes.ts";
+          import { readWorkspaceMembers } from "./config/src/internal/workspace/readWorkspaceMembers.ts";
+          const selected = unitLanes(readWorkspaceMembers(process.cwd()))[process.env.UNIT_SUITE];
+          for (const member of selected) console.log("--filter=" + member.name);
+          '@ | node --input-type=module
+          if ($LASTEXITCODE -ne 0 -or !$filters) { throw "Empty unit selection for $env:UNIT_SUITE" }
+          pnpm @filters -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test
+          exit $LASTEXITCODE
       - if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -107,3 +109,52 @@ jobs:
           name: motion-test-profile
           path: ${{ runner.temp }}/motion-tests.json
           if-no-files-found: error
+      - name: Recap unit verdicts by package
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          UNIT_RECAPS: ${{ toJSON(steps.suites.outputs) }}
+          UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
+        run: |
+          $env:UNIT_SUITE = '${{ matrix.suite }}'
+          @'
+          import fs from "node:fs";
+          import path from "node:path";
+          import { execFileSync } from "node:child_process";
+          import { judgeUnitLane } from "./config/src/internal/ledger/judgeUnitLane.ts";
+          import { readUnitElapsed } from "./config/src/internal/ledger/readUnitElapsed.ts";
+          import { readJsonLines } from "./config/src/internal/ledger/readJsonLines.ts";
+          import { unitLanes } from "./config/src/internal/workspace/unitLanes.ts";
+          import { readWorkspaceMembers } from "./config/src/internal/workspace/readWorkspaceMembers.ts";
+          const { UNIT_LEDGER: directory, UNIT_SUITE: suite, UNIT_RECAPS } = process.env;
+          const recaps = JSON.parse(UNIT_RECAPS);
+          const selected = unitLanes(readWorkspaceMembers(process.cwd()))[suite] ?? [];
+          const expected = selected.map(member => {
+            const file = path.join(member.folder, "package.json");
+            const manifest = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+            return { ...member, actual: manifest.name, script: manifest.scripts?.test };
+          });
+          const tracked = execFileSync("git", ["ls-files", "-z", "--", ...selected.map(m => m.folder)],
+            { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 }).split("\0");
+          const reports = new Map();
+          const folders = new Set(fs.existsSync(directory) ? fs.readdirSync(directory) : []);
+          const members = new Set([...selected.map(({ folder }) => path.basename(folder)), ...folders]);
+          const summary = ["### Unit tests (" + suite + ")", ""];
+          for (const member of members) {
+            const recap = recaps["unit_" + member];
+            const elapsed = readUnitElapsed(path.join(directory, member));
+            const result = recap ?? "incomplete (no final ledger summary)";
+            console.log("Unit", member, "|", result, "|", elapsed);
+            summary.push("- **" + member + "** | " + elapsed + " | " + result);
+            if (!folders.has(member)) continue;
+            const issues = recaps["issues_" + member];
+            if (issues) console.log("Unit", member, "issues |", issues);
+            reports.set(member, {
+              recap, rows: readJsonLines(path.join(directory, member, "units.jsonl")),
+              collected: readJsonLines(path.join(directory, member, "cases.jsonl")),
+            });
+          }
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
+          const errors = judgeUnitLane(suite, expected, tracked, reports);
+          for (const error of errors) console.error(error);
+          if (errors.length) process.exitCode = 1;
+          '@ | node --input-type=module

@@ -3,6 +3,9 @@ import type { IAutoMovieRig, IAutoMovieStagedCurve } from "@automovie/interface"
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { layTrack } from "../approach-laying/layTrack";
+import { prepareUnitStep } from "../approach-laying/prepareUnitStep";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -17,6 +20,41 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { playRounds } from "../test/trial/playRounds";
 import { spanOf } from "../test/trial/spanOf";
+
+test.each([0.343, 1 - 0.343])("a single hinge reaches its only greatest speed at share %d", (peak) => {
+  for (const distance of [10, -10]) {
+    const findings: StagedFinding[] = [];
+    const step = prepareUnitStep(peak);
+    const { curve } = layTrack({
+      name: "turn", kind: "scalar", start: 0, value: Float64Array.of(0), rate: Float64Array.of(0),
+      over: [], tolerance: TRIAL_SETTING.tolerance.angle,
+      targets: [{
+        number: 0, second: 1, value: Float64Array.of(distance), rate: Float64Array.of(0),
+        time: { begin: 0, peak, share: 1, stop: null }, step, through: [], bows: false, beside: [],
+      }],
+    }, new Set(), findings);
+    assert.deepEqual(findings, []);
+    assert.ok(curve);
+    // Tip speed is proportional to hinge rate. Acceleration on each cubic
+    // is linear, so its signs at the ends and zero at the peak suffice.
+    const sign = Math.sign(distance);
+    const { times, coefficients } = curve;
+    for (let i = 0; i + 1 < times.length; ++i) {
+      const start = times[i]!;
+      const end = times[i + 1]!;
+      for (const at of [start, end]) {
+        const acceleration = sign * (2 * coefficients[4 * i + 2]! + 6 * coefficients[4 * i + 3]! * (at - start));
+        if (at < peak && at > 0) assert.ok(acceleration > 0);
+        if (at > peak && at < 1) assert.ok(acceleration < 0);
+      }
+    }
+    near(evaluateStagedCurve(curve, 0, 1)[0]!, 0, 1e-10, "starts at rest");
+    near(evaluateStagedCurve(curve, peak, 2)[0]!, 0, 1e-10, "speed extremum");
+    assert.ok(sign * evaluateStagedCurve(curve, peak, 1)[0]! > Math.abs(distance));
+    near(evaluateStagedCurve(curve, 1, 1)[0]!, 0, 1e-10, "ends at rest");
+    near(evaluateStagedCurve(curve, 1)[0]!, distance, 1e-10, "signed endpoint");
+  }
+});
 
 /** Metres of each of the two bars. */
 const BAR: number = 0.45;

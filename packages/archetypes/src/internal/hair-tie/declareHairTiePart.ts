@@ -1,19 +1,20 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
+import type { AutoMovieArchetypeHairTie } from "../models/props/equipment/AutoMovieArchetypeHairTie";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
+import { MATTER_DENSITIES } from "../object-parts/MATTER_DENSITIES";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
-import { rodPiece } from "../object-parts/rodPiece";
+import { placedPort } from "../object-parts/placedPort";
 import { geared } from "../rig-ties/geared";
 import { HAIR_TIE_LOOKS } from "./HAIR_TIE_LOOKS";
 
 type Measure = IObjectPart.Measure;
 
-const { less, times, sine, cosine } = MEASURE;
+const { less, times } = MEASURE;
 
 /** An elastic hair band or scrunchie lying flat on `y = 0`, stretching apart along `X`. */
 export function declareHairTiePart(
@@ -27,44 +28,53 @@ export function declareHairTiePart(
 
   const tube: Measure = times(0.5, thickness);
   const radius: Measure = less(times(0.5, diameter), tube);
-  const strandLen: Measure = times(times(2, sine(7.5)), radius);
-  const strandZ: Measure = times(cosine(7.5), radius);
-
-  const bend = (from: number, to: number, on: string): IObjectPart.IPiece => ({
+  // Each bend touches its radius at the middle of a side. The last vertex lies
+  // on the tangent at the front or back, one half-side from the centre line.
+  const bend = (from: number, to: number, on: string, sign: 1 | -1): IObjectPart.IPiece => ({
+    sizing: {
+      draw: {
+        family: "hairTieBend",
+        units: { radius: "m", tube: "m", end: "degrees", halfSide: "m" },
+        laws: { halfSide: { type: "run", rise: "radius", angle: "end" } },
+      },
+      bindings: { radius, tube, end: 82.5 },
+    },
+    ports: {
+      front: placedPort({ at: [times(sign, { dimension: "halfSide" }), 0, { dimension: "radius" }] }),
+      back: placedPort({
+        at: [times(sign, { dimension: "halfSide" }), 0, times(-1, { dimension: "radius" })],
+      }),
+    },
     shape: {
       type: "torus",
-      radius,
-      tube,
+      radius: { dimension: "radius" },
+      tube: { dimension: "tube" },
       arc: { from, to },
       segments: 11,
       radii: "face",
       round: true,
     },
     matter: "fabric",
-    volume: product<string>(Math.PI * Math.PI, radius, tube, tube),
     color,
     at: [0, tube, 0],
     on,
   });
 
+  const strand = (name: "front" | "back") => ({
+    from: { at: { use: "bendLeft", name } },
+    to: { at: { use: "bendRight", name } },
+    material: "fabric",
+    density: MATTER_DENSITIES.fabric,
+    radius: tube,
+    color,
+  });
   return declareObjectPart({
     kg,
     pieces: {
-      bendLeft: bend(-82.5, 82.5, "stretch"),
-      bendRight: bend(97.5, 262.5, "stretchRight"),
-      strandFront: rodPiece(tube, strandLen, {
-        matter: "fabric",
-        color,
-        at: [0, tube, strandZ],
-        turn: OBJECT_TURNS.Y_TO_POS_X,
-      }),
-      strandBack: rodPiece(tube, strandLen, {
-        matter: "fabric",
-        color,
-        at: [0, tube, times(-1, strandZ)],
-        turn: OBJECT_TURNS.Y_TO_POS_X,
-      }),
+      bendLeft: bend(-82.5, 82.5, "stretch", 1),
+      bendRight: bend(97.5, 262.5, "stretchRight", -1),
     },
+    lines: { strandFront: strand("front"), strandBack: strand("back") },
     moves: {
       stretch: {
         type: "slide",
@@ -81,6 +91,10 @@ export function declareHairTiePart(
       },
     },
     rig: {
+      symmetries: sidesAlike([
+        ["stretch", "stretchRight"],
+        ["leftStretchGrip", "rightStretchGrip"],
+      ]),
       couplings: [geared("stretchRight", "stretch", 1)],
     },
     sites: {

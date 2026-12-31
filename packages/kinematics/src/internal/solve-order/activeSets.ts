@@ -11,10 +11,12 @@ import type { IActiveSet } from "./IActiveSet";
  *
  * @param intervals When each statement counts, `null` for one that is left out.
  * @param late Statements that ask for nothing at the second at which they begin.
+ * @param numbers Original statement numbers when the intervals belong to one component.
  */
 export function activeSets(
   intervals: readonly (IAutoMovieMotionInterval | null)[],
   late: ReadonlySet<number>,
+  numbers?: Int32Array,
 ): readonly IActiveSet[] {
   const bounds: readonly number[] = Array.from(new Set<number>(intervals.flatMap((
     one,
@@ -28,8 +30,9 @@ export function activeSets(
     { length: Math.max(0, 2 * bounds.length - 1) },
     () => [],
   );
-  intervals.forEach((one, statement: number): void => {
+  intervals.forEach((one, index: number): void => {
     if (one === null) return;
+    const statement: number = numbers?.[index] ?? index;
     const last: number = 2 * places.get(one.end)!;
     for (
       let set: number = 2 * places.get(one.start)! + (late.has(statement) ? 1 : 0);

@@ -5,24 +5,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IPhysicalShapeFrame } from "./IPhysicalShapeFrame";
 
 /**
  * Prepare a shape's world frame from its parent pose.
  *
  * The pose is composed with the shape's own transform; the rotation product
- * is not renormalized.
+ * is not renormalized. The transform is bound here, as the geometry beside it is.
  */
 export function preparePhysicalShapeFrame(
   shape: Pick<IAutoMoviePhysicalShape, "transform">,
 ): (pose: IAutoMovieRigidTransform) => IPhysicalShapeFrame {
   const own: IAutoMovieRigidTransform = shape.transform;
+  const op: IAutoMovieVector3 = { ...own.position };
+  const oq: IAutoMovieQuaternion = { ...own.rotation };
   return (pose) => {
     const pp: IAutoMovieVector3 = pose.position;
     const pq: IAutoMovieQuaternion = pose.rotation;
-    const op: IAutoMovieVector3 = own.position;
-    const oq: IAutoMovieQuaternion = own.rotation;
     const px: number = op.x;
     const py: number = op.y;
     const pz: number = op.z;
@@ -34,7 +34,7 @@ export function preparePhysicalShapeFrame(
       Math.abs(py) >= 1e140 ||
       Math.abs(pz) >= 1e140
     ) {
-      const rotated: IAutoMovieVector3 = rotateVectorQuaternion(pq, op);
+      const rotated: IAutoMovieVector3 = rotateVector(pq, op);
       centre = {
         x: pp.x + rotated.x,
         y: pp.y + rotated.y,

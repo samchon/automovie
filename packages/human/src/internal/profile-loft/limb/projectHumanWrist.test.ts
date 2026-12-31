@@ -3,6 +3,19 @@ import { test } from "vitest";
 
 import { projectHumanWrist } from "./projectHumanWrist";
 
+test("a crossed wrist remains observable without reordering the palm", () => {
+  for (const bearings of [[315, 45, 135, 225], [315, 135, 45, 225], [0, 120, 240, 0, 120, 240]]) {
+    const notes: Parameters<typeof projectHumanWrist>[3] = [];
+    const { turns } = projectHumanWrist({
+      reach: { from: 0, to: 3, root: 0, depth: 0 },
+      placeOf: () => 2.75,
+      bearing: ([direction]) => ({ direction, out: [1, 0, 0] }),
+    }, bearings.map((d) => [d, 2, 3]), 0.125, notes);
+    assert.deepEqual(turns, bearings);
+    assert.equal(notes.length, bearings[1] === 45 ? 0 : 1);
+  }
+});
+
 test.each([4, 8])("each of %s palm points uses one projection, including misses", (n): void => {
   for (const found of [0, 1, n]) {
     const notes: Parameters<typeof projectHumanWrist>[3] = [];

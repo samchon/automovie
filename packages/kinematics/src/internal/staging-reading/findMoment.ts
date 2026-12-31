@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieResolvedStatement,
@@ -36,23 +36,26 @@ export function findMoment(
   reading: IReading,
   reader: IReadingEntry,
   stated: IAutoMovieInstantReference | IOwnEdge,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): number {
   const reference: Parameters<typeof findResolved>[2] | null = "entry" in stated
     ? stated
     : readMoment(stated, segments, operandReader(reading, reader));
   if (reference !== null)
     return findResolved(reading, reader, reference, segments);
-  return reading.textual === true ? openMoment(reading, reader, segments) : -1;
+  return reading.textual === true ? openMoment(reading, reader, stated, segments) : -1;
 }
 
 /** A moment of which the text alone tells only that it lies in the staging. */
 function openMoment(
   reading: IReading,
   { address }: IReadingEntry,
-  segments: Reading.ReadingPath,
+  stated: IAutoMovieInstantReference | IOwnEdge,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): number {
-  const key: string = ownMomentKey(address, `open ${segments.join(".")}`);
+  // One declared place names another moment in each pass of an exclusion that comes in every one.
+  const passed: string = "entry" in stated ? "" : JSON.stringify(stated);
+  const key: string = ownMomentKey(address, `open ${segments.join(".")} ${passed}`);
   const known: number | undefined = reading.derived.get(key);
   if (known !== undefined) return known;
   const moment: number = addMoment(reading, address, "at");
@@ -65,7 +68,7 @@ function findResolved(
   reading: IReading,
   reader: IReadingEntry,
   reference: NonNullable<ReturnType<typeof readMoment>> | IOwnEdge,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): number {
   const { report } = reading;
   if ("entry" in reference)
@@ -124,10 +127,10 @@ function findResolved(
     ]);
     if (
       reference.of !== undefined &&
-      !Reading.checkNumber(report, [...segments, "of"], reference.of, { above: 0 })
+      !AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "of"], reference.of, { above: 0 })
     )
       return -1;
-    const sound: boolean = Reading.checkNumber(
+    const sound: boolean = AutoMovieGeometryRigReadingOperations.checkNumber(
       report,
       [...segments, "share"],
       reference.share,
@@ -151,7 +154,21 @@ function findResolved(
     : edgeMoment(found.entry, reference.side);
   const { offset = 0 } = reference;
   if (base < 0 || offset === 0) return base;
-  return derive(`${base} ${offset}`, segments, (): number => {
+  const key: string = `${base} ${offset}`;
+  if (reading.closed && !reading.derived.has(key)) {
+    const alternate: number | undefined = reading.derived.get(`tie ${key}`);
+    if (alternate !== undefined) {
+      if (alternate < 0)
+        AutoMovieGeometryRigReadingOperations.addFinding(report, {
+          kind: "ambiguous", segments, value: offset,
+          expected: "One moment at this offset",
+          reason: "Two different interpolated moments are equally near this offset.",
+          fix: "Name one of the two moments by its exact offset.",
+        });
+      return alternate;
+    }
+  }
+  const foundOffset: number = derive(key, segments, (): number => {
     const owner: IAutoMovieStagingAddress | null = reading.moments[base]!.statement;
     const moment: number = addMoment(
       reading,
@@ -162,6 +179,23 @@ function findResolved(
     reading.bases.set(moment, base);
     return moment;
   });
+  if (!reading.closed && reading.offsetTies) {
+    const offsetTie: number | undefined = reading.offsetTies.get(
+      ownMomentKey(reader.address, segments.join(".")),
+    );
+    if (offsetTie !== undefined) {
+      const moment = reading.moments[foundOffset]!;
+      const known = moment.offsetTies;
+      if (!known?.includes(offsetTie))
+        reading.moments[foundOffset] = {
+          ...moment,
+          offsetTies: known === undefined
+            ? [offsetTie]
+            : [Math.min(known[0]!, offsetTie), Math.max(known[0]!, offsetTie)],
+        };
+    }
+  }
+  return foundOffset;
 
   function instantMoment({ node, moment }: IReadingEntry): number {
     if (node.type === "instant") return moment;
@@ -208,28 +242,70 @@ function findResolved(
       ? undefined
       : reading.resolved?.[entry.number];
     if (known !== undefined) return side === "begin" ? known.from : known.to;
+    // A forward reference must follow whichever interval the exact bounds select.
+    if (side === "end" && node.type === "base" && node.during.atCoincidence !== undefined &&
+        !reading.textual && !reading.closed)
+      return derive(ownMomentKey(entry.address, side), segments, () =>
+        addMoment(reading, entry.address, side),
+      );
+    const cached: number | undefined = reading.resolvedEdges?.get(entry)?.get(side);
+    if (cached !== undefined) return cached;
+    const errorsBefore: number = report.errors.length;
+    const warningsBefore: number = report.warnings.length;
+    const toldBefore: number = report.told.length;
     const stated = momentFields(node);
-    const own: IAutoMovieInstantReference | null = stated[side === "begin" ? 0 : 1][1];
-    const named: number = statedEdge(entry, side);
+    const [name, own] = stated[side === "begin" ? 0 : 1];
+    const named: number = own === null
+      ? 1
+      : guard(
+          entry,
+          name.join("."),
+          node.id,
+          (): number =>
+            findMoment(reading, entry, own, [...entry.segments, ...name]),
+        );
     const late: boolean = node.type === "choice" && isLateChoice(node);
-    if (named < 0 || (late === false &&
+    let result: number;
+    const reserved = side === "end" && node.type === "base"
+      ? reading.derived.get(ownMomentKey(entry.address, side))
+      : undefined;
+    if (named >= 0 && reserved !== undefined && !reading.named.has(reserved) && !reading.closed) {
+      addDuration(reading, entry.address, named, reserved, 0, 0);
+      reading.named.set(reserved, named);
+      result = reserved;
+    } else if (named < 0 || (late === false &&
       findCallers(entry).length === 0))
-      return named;
-    if (entry.part !== undefined) {
+      result = named;
+    else if (entry.part !== undefined) {
       // The first and the last part of a cut relation own its edges.
       const { entries } = entry.part.whole;
-      if (side === "end") return tiedMoment(entries.at(-1)!, side, named);
-      const { from, empty } = entries[0]!.part!;
-      return from === null && !empty
-        ? tiedMoment(entries[0]!, side, named)
-        : named;
+      if (side === "end") result = tiedMoment(entries.at(-1)!, side, named);
+      else {
+        const { from, empty } = entries[0]!.part!;
+        result = from === null && !empty
+          ? tiedMoment(entries[0]!, side, named)
+          : named;
+      }
+    } else {
+      // What is called off must not take the moment of another statement with it.
+      result = tiedMoment(
+        entry,
+        own !== null && stated[0][1] === stated[1][1] ? "begin" : side,
+        named,
+      );
     }
-    // What is called off must not take the moment of another statement with it.
-    return tiedMoment(
-      entry,
-      own !== null && stated[0][1] === stated[1][1] ? "begin" : side,
-      named,
-    );
+    // A failed guard can be shared only once the whole occurrence has
+    // returned and no other member of the cycle can change its witness.
+    if (result < 0) {
+      if (reading.resolvedEdges?.get(entry)?.get(`guard:${name.join(".")}`) === result)
+        rememberEdge(entry, side, result);
+    } else if (
+      report.errors.length === errorsBefore &&
+      report.warnings.length === warningsBefore &&
+      report.told.length === toldBefore
+    )
+      rememberEdge(entry, side, result);
+    return result;
   }
 
   /** The begin or the end of one part of a relation, and the edge itself for all that is not cut. */
@@ -245,16 +321,17 @@ function findResolved(
     const field: "from" | "to" = side === "begin" ? "to" : "from";
     const stated: IAutoMovieInstantReference | null = index === null
       ? null
-      : node.except![index]![field];
+      : entry.exclusions![index]!.value[field];
     const named: number = isNone
       ? statedEdge(entry, "end")
       : stated === null
         ? 1
         : guard(
-            ownMomentKey(entry.address, `except.${index}.${field}`),
+            entry,
+            `except.${index}.${field}`,
             node.id,
             (): number =>
-              findMoment(reading, entry, stated, [...own, "except", index!, field]),
+              findMoment(reading, entry, stated, [...own, "except", entry.exclusions![index!]!.origin, field]),
           );
     // A part without a time owns its begin, so that it never holds for an instant.
     return named < 0 || (isNone === false && findCallers(entry).length === 0)
@@ -270,7 +347,8 @@ function findResolved(
     return own === null
       ? 1
       : guard(
-          ownMomentKey(entry.address, name.join(".")),
+          entry,
+          name.join("."),
           entry.node.id,
           (): number =>
             findMoment(reading, entry, own, [...entry.segments, ...name]),
@@ -296,7 +374,7 @@ function findResolved(
     const { until } = entry.node as Extract<IAutoMovieStagingStatement, { readonly type: "cycle" }>;
     if (side === "begin" || passes.length === 0) return beginOf(cycle, 0);
     return until.type === "moment" && until.pass === "cut"
-      ? guard(ownMomentKey(entry.address, "until"), entry.node.id, (): number =>
+      ? guard(entry, "until", entry.node.id, (): number =>
           findMoment(reading, entry, until.at, [
             ...entry.segments,
             "until",
@@ -323,7 +401,7 @@ function findResolved(
     const node = entry.node as Extract<IAutoMovieStagingStatement, { readonly type: "cycle" }>;
     return pass > 0
       ? begins[pass - 1]!
-      : guard(ownMomentKey(entry.address, "from"), node.id, (): number =>
+      : guard(entry, "from", node.id, (): number =>
           findMoment(reading, entry, node.from, [...entry.segments, "from"]),
         );
   }
@@ -351,7 +429,7 @@ function findResolved(
     to: number,
     share: number,
     owner: IAutoMovieStagingAddress,
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number {
     if (share === 0 || from === to) return from;
     return share === 1
@@ -363,13 +441,13 @@ function findResolved(
 
   function derive(
     key: string,
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     make: () => number,
   ): number {
     const known: number | undefined = reading.derived.get(key);
     if (known !== undefined) return known;
     if (reading.closed) {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "reference",
         segments: place,
         expected: "A moment that the staging has",
@@ -383,11 +461,29 @@ function findResolved(
     return moment;
   }
 
-  function guard(key: string, name: string, find: () => number): number {
+  function guard(
+    target: IReadingEntry,
+    slot: string,
+    name: string,
+    find: () => number,
+  ): number {
+    const cacheSlot: string = `guard:${slot}`;
+    const cached: number | undefined = reading.resolvedEdges?.get(target)?.get(cacheSlot);
+    if (cached !== undefined) return cached;
     const { open } = reading;
-    const at: number = open.indexOf(key);
-    if (at >= 0) {
-      Reading.addFinding(report, {
+    reading.openSet ??= new Set(open);
+    const openSet: Set<string> = reading.openSet;
+    const key: string = ownMomentKey(target.address, slot);
+    if (openSet.has(key)) {
+      const at: number = open.indexOf(key);
+      // A self-reference always closes at its own field. Longer cycles
+      // have a different closing field for each entry into the ring.
+      if (at + 1 < open.length) {
+        reading.cycleMembers ??= new Set();
+        const members = reading.cycleMembers;
+        for (let i: number = at; i < open.length; ++i) members.add(open[i]!);
+      }
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "cycle",
         segments,
         value: name,
@@ -397,10 +493,38 @@ function findResolved(
       });
       return -1;
     }
+    const errorsBefore: number = report.errors.length;
+    const warningsBefore: number = report.warnings.length;
+    const toldBefore: number = report.told.length;
+    openSet.add(key);
     open.push(key);
     const moment: number = find();
     open.pop();
+    openSet.delete(key);
+    if (moment < 0) {
+      if (!reading.cycleMembers?.has(key)) rememberEdge(target, cacheSlot, moment);
+    } else if (
+      report.errors.length === errorsBefore &&
+      report.warnings.length === warningsBefore &&
+      report.told.length === toldBefore
+    )
+      rememberEdge(target, cacheSlot, moment);
     return moment;
+  }
+
+  function rememberEdge(
+    target: IReadingEntry,
+    slot: string,
+    moment: number,
+  ): void {
+    reading.resolvedEdges ??= new Map();
+    const edges: Map<IReadingEntry, Map<string, number>> = reading.resolvedEdges;
+    let slots: Map<string, number> | undefined = edges.get(target);
+    if (slots === undefined) {
+      slots = new Map();
+      edges.set(target, slots);
+    }
+    slots.set(slot, moment);
   }
 
   function refuse(
@@ -410,7 +534,7 @@ function findResolved(
     reason: string,
     fix: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "reference",
       segments: [...segments, field],
       value,

@@ -20,6 +20,37 @@ function drawnBeside(shape: IAutoMovieModelShape, field: string, reason: RegExp)
   return result.value;
 }
 
+test("a convex loft reports two stretches occupying the same side of their common section", () => {
+  const back = drawnBeside({ type: "loft", outer: [square(1, 0), square(1, 2), square(1, 1)] },
+    "outer", /turns back at section 1/);
+  assert.equal(back.length, 2);
+  assert.equal(volume(back), 3);
+  const rotated = (level: number) => square(1, level).map(({ x, y, z }) => ({ x: x + y, y: y - x, z }));
+  drawnBeside({ type: "loft", outer: [rotated(0), rotated(2), rotated(1)] }, "outer", /turns back at section 1/);
+  for (const outer of [
+    [square(1, 2), square(1, 1), square(1, 0)],
+    [square(1, 0), square(1, 1), square(1, 2).map(({ x, y, z }) => ({ x: x - 3, y, z }))],
+  ]) {
+    const result = modelForms({ shape: { type: "loft", outer }, physical: true });
+    assert.ok(result.success);
+    assert.equal(result.value.length, 2);
+  }
+});
+
+test("a simple extrusion accepts either winding while a self crossing outline is reported", () => {
+  const corners = square(1, 0).map(({ x, z }) => ({ x, y: z }));
+  for (const outer of [corners, [...corners].reverse()]) {
+    const result = modelForms({ shape: { type: "extrusion", depth: 2, outer }, physical: true });
+    assert.ok(result.success);
+    assert.equal(volume(result.value), 2);
+  }
+  const crossed = modelForms({ shape: {
+    type: "extrusion", depth: 2, outer: [corners[0]!, corners[2]!, corners[1]!, corners[3]!],
+  }, physical: true });
+  assert.ok(!crossed.success);
+  assert.deepEqual(crossed.errors.map(({ segments }) => segments), [["outer"]]);
+});
+
 describe("a form of which one piece is flat", () => {
   test("is drawn without that piece, which is named", () => {
     // The second and the third section lie in one plane.

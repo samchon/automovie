@@ -23,9 +23,7 @@ export function geared<Dimension extends string>(
       { coordinate: { of: follower }, factor: 1 },
       {
         coordinate: typeof leader === "string" ? { of: leader } : leader,
-        factor: typeof ratio === "number"
-          ? -ratio
-          : { operator: "*", left: -1, right: ratio },
+        factor: { operator: "*", left: -1, right: ratio },
       },
     ],
     range: { least: 0, most: 0 },

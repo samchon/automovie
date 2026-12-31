@@ -1,15 +1,16 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieStagedCurve,
   IAutoMovieTolerance,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { ContactSlip } from "./ContactSlip";
+import type { SlipBend } from "./SlipBend";
 import { drawStraight } from "./drawStraight";
 import { findSlipRuns } from "./findSlipRuns";
 
@@ -22,6 +23,8 @@ import { findSlipRuns } from "./findSlipRuns";
  * @param knots Seconds at which the movement of a side begins a new piece, with both ends, rising.
  * @param friction The coefficient in motion.
  * @param unknown Tell the reader when a run or direction could not be determined.
+ * @param bend Bound the third rate of the slip. Without it the readings alone decide.
+ * @param unproved Tell the reader when a run between two readings could not be ruled out.
  */
 export function traceContactSlides(
   slip: ContactSlip,
@@ -29,10 +32,12 @@ export function traceContactSlides(
   friction: number,
   tolerance: IAutoMovieTolerance,
   unknown?: () => void,
+  bend?: SlipBend,
+  unproved?: () => void,
 ): readonly AutoMovieKinematicsMassMovement.ISlide[] {
   // A direction curve often asks again at exactly the same grid points.
   // Keep only those fixed samples, distinguishing both sides of every knot.
-  const grid = new Map<number, { end: number; values: Map<number, Vector> }>();
+  const grid = new Map<number, { end: number; values: Map<number, IAutoMovieVector3> }>();
   const read: ContactSlip = (stretch, second, sample) => {
     let row = grid.get(stretch.start);
     if (row && Object.is(row.end, stretch.end)) {
@@ -49,7 +54,7 @@ export function traceContactSlides(
     }
     return value;
   };
-  const runs = findSlipRuns(read, knots, tolerance);
+  const runs = findSlipRuns(read, knots, tolerance, bend, unproved);
   if (!runs) {
     unknown?.();
     return [];
@@ -62,8 +67,8 @@ export function traceContactSlides(
       second,
     ) => {
       // Beside its ends the slip is a rest, and its direction is the nearest one that it has.
-      const one: Vector | null = read(stretch, Math.min(Math.max(second, Math.min(first, stretch.end)), Math.max(last, stretch.start)));
-      const speed: number = one ? V.length(one) : 0;
+      const one: IAutoMovieVector3 | null = read(stretch, Math.min(Math.max(second, Math.min(first, stretch.end)), Math.max(last, stretch.start)));
+      const speed: number = one ? AutoMovieGeometryVector3.length(one) : 0;
       return one && speed > 0 ? [-one.x / speed, -one.y / speed, -one.z / speed] : null;
     }, [from, ...knots.filter((knot) => knot > from && knot < to), to], "place", AutoMovieGeometryMath.radians(tolerance.angle), tolerance.time);
     if (!against) unknown?.();

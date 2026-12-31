@@ -1,11 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { inscribedSquare } from "../authored-measures/inscribedSquare";
-import { scaled as mul } from "../authored-measures/scaled";
-import { sum as add } from "../authored-measures/sum";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
@@ -39,9 +39,9 @@ export function createHandTrowel(
   const thickness = { dimension: "bladeThickness" } as const;
   const mass = { dimension: "mass" } as const;
 
-  const bladeStart = add(handleLength, neckLength);
-  const handleRadius = mul(0.5, handleDiameter);
-  const neckRadius = mul(0.5, neckDiameter);
+  const bladeStart = sum(handleLength, neckLength);
+  const handleRadius = scaled(0.5, handleDiameter);
+  const neckRadius = scaled(0.5, neckDiameter);
   /** The corner cut that leaves a square bar a regular octagon. */
   const handleCut = difference(handleDiameter, { dimension: "handleSide" });
   /** The trough across the scoop at each station, raised by `lift`. */
@@ -49,9 +49,9 @@ export function createHandTrowel(
     form.scoop.map(({ along, size }) =>
       form.trough.map(
         ({ across, up }): Point => ({
-          x: mul(across * size, bladeWidth),
-          y: add(mul(up * size, bladeDepth), lift),
-          z: add(bladeStart, mul(along, bladeLength)),
+          x: scaled(scaled<Dimension>(across, size), bladeWidth),
+          y: sum(scaled(scaled<Dimension>(up, size), bladeDepth), lift),
+          z: sum(bladeStart, scaled(along, bladeLength)),
         }),
       ),
     );
@@ -85,10 +85,10 @@ export function createHandTrowel(
           outer: form.handle.map(({ along, size }) =>
             chamferedSection<Dimension>(
               "xy",
-              mul(along, handleLength),
-              mul(size, handleRadius),
-              mul(size, handleRadius),
-              mul(size, handleCut),
+              scaled(along, handleLength),
+              scaled(size, handleRadius),
+              scaled(size, handleRadius),
+              scaled(size, handleCut),
               { x: 0, other: handleRadius },
             ),
           ),
@@ -110,8 +110,8 @@ export function createHandTrowel(
           to: {
             part: null,
             offset: {
-              y: add(thickness, neckRadius),
-              z: add(bladeStart, neckDiameter),
+              y: sum(thickness, neckRadius),
+              z: sum(bladeStart, neckDiameter),
             },
           },
         },

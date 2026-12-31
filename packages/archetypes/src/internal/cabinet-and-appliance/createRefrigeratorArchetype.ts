@@ -6,8 +6,10 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import type { AutoMovieArchetypeRefrigerator } from "../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { larger } from "../authored-measures/larger";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { ApplianceDimension } from "./ApplianceDimension";
 import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";
@@ -54,14 +56,14 @@ export function createRefrigeratorArchetype(
   };
   const colors = { ...REFRIGERATOR_COLORS, ...params.colors };
   const { radius: bar, length: grip, reach, mount } = handle;
-  const carcass = { operator: "-", left: depth, right: door + reach } as const;
+  const carcass = { operator: "-", left: depth, right: sum<ApplianceDimension>(door, reach) } as const;
   const shelf = { operator: "-", left: carcass, right: wall } as const;
-  const inside = { operator: "-", left: height, right: 3 * wall } as const;
+  const inside = { operator: "-", left: height, right: scaled<ApplianceDimension>(3, wall) } as const;
   const cold = { operator: "*", left: share, right: inside } as const;
   // The freezer's door covers its floor, its room and the divider above it.
-  const freezer = { operator: "+", left: cold, right: 2 * wall } as const;
+  const freezer = { operator: "+", left: cold, right: scaled<ApplianceDimension>(2, wall) } as const;
   const fridge = { operator: "-", left: height, right: freezer } as const;
-  const inner = { operator: "-", left: width, right: 2 * wall } as const;
+  const inner = { operator: "-", left: width, right: scaled<ApplianceDimension>(2, wall) } as const;
   const clear = { operator: "-", left: inside, right: cold } as const;
   const x = {
     operator: "-",
@@ -75,8 +77,8 @@ export function createRefrigeratorArchetype(
       handle: "fridgeGrip",
       height: fridge,
       behind: { part: "roof", align: { y: "max", z: "max" } },
-      low: { operator: "-", left: pullHeight, right: grip / 2 },
-      high: { operator: "+", left: pullHeight, right: grip / 2 },
+      low: { operator: "-", left: pullHeight, right: scaled<ApplianceDimension>(0.5, grip) },
+      high: { operator: "+", left: pullHeight, right: scaled<ApplianceDimension>(0.5, grip) },
     },
     {
       id: "freezerDoor",
@@ -124,21 +126,10 @@ export function createRefrigeratorArchetype(
         shape: {
           type: "box",
           width: inner,
-          height: { operator: "-", left: height, right: 2 * wall },
+          height: { operator: "-", left: height, right: scaled<ApplianceDimension>(2, wall) },
           depth: wall,
         },
         color: colors.body,
-      },
-      {
-        id: "shelf",
-        shape: {
-          type: "box",
-          width: inner,
-          height: glass,
-          depth: shelf,
-        },
-        color: colors.shelf,
-        density: glassDensity,
       },
       ...doors.map(
         (
@@ -174,7 +165,7 @@ export function createRefrigeratorArchetype(
               part: `${leaf.handle}-bar`,
               align: { y: end },
               axes: "model",
-              offset: { y: inward * bar },
+              offset: { y: scaled<ApplianceDimension>(inward, bar) },
             } as const;
             return {
               id: `${leaf.handle}-mount-${end}`,
@@ -223,10 +214,6 @@ export function createRefrigeratorArchetype(
         },
         child: { part: "divider", align: { y: "min", z: "min" } },
       },
-      {
-        parent: { part: null },
-        child: { part: "shelf", align: { y: "max", z: "min" } },
-      },
       ...doors.map(
         (
           leaf,
@@ -264,28 +251,34 @@ export function createRefrigeratorArchetype(
         travel: swing,
       }),
     ),
-    repeats: [
-      {
-        parts: ["shelf"],
-        at: { part: "divider", align: { y: "max", z: "min" } },
-        course: {
-          type: "line",
-          along: "y",
-          align: "min",
-          length: clear,
-          space: "evenly",
-        },
-        count: shelves,
-        first: 1,
-        sites: touching([
-          {
+    groups: [{
+      count: { name: "shelves", value: shelves, least: 0, reason: "A fridge can stand on its divider alone." },
+      index: "level",
+      atFirst: {
+        parts: [{
+          id: "shelf",
+          shape: { type: "box", width: inner, height: glass, depth: shelf },
+          color: colors.shelf,
+          density: glassDensity,
+        }],
+        connections: [{
+          parent: { part: null },
+          child: { part: "shelf", align: { y: "max", z: "min" } },
+        }],
+        repeats: [{
+          parts: ["shelf"],
+          at: { part: "divider", align: { y: "max", z: "min" } },
+          course: { type: "line", along: "y", align: "min", length: clear, space: "evenly" },
+          count: shelves,
+          first: 1,
+          sites: touching([{
             id: "shelf",
             outline: "face",
             at: { part: "shelf", align: { y: "max" } },
-          },
-        ]),
+          }]),
+        }],
       },
-    ],
+    }],
     sites: touching([
       ...doors.map(
         (

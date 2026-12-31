@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 
 import type { IFollower } from "./IFollower";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -23,7 +23,7 @@ export function sharedFollowers(
     if (members.length < 2) continue;
     const parts = members.map((member: number) => {
       const coordinate: number = coordinates[member]!;
-      const { least, most } = Room.roomOf(rig, coordinate, values);
+      const { least, most } = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values);
       return {
         value: values[coordinate]!,
         near: near[coordinate]!,

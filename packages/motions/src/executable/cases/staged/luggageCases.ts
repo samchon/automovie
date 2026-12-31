@@ -36,7 +36,7 @@ import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
 import { thingStays } from "./thingStays";
 import { withJoints } from "./withJoints";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { squareTo } from "../../../internal/whole-body/squareTo";
 
 /**
@@ -69,7 +69,7 @@ function trailed(): IStagedCase {
       ]),
       ...rollsOn("suitcase", ["leftWheel", "rightWheel"]),
       goesAlong({ id: "walks", from: at(STAGE_START.id, tipped), ...walk }),
-      seen.moved(onPart("suitcase"), "walks/begin", "walks/end", { least: 2 }, AXES.ahead),
+      bodySeen.moved(onPart("suitcase"), "walks/begin", "walks/end", { least: 2 }, AXES.ahead),
     ],
   });
 }
@@ -134,7 +134,7 @@ function hoisted(): IStagedCase {
         id: "sets in", location: here(), from: at("comes to the opening/arrival0"), grip: null, arrives: 0.8, releases: 0.3, opens: null, returns: goesHome({ arrives: 0.8 }), stays: null, stance: UNSTATED,
         place: { a: shifted(onPart("bin"), { x: -0.275, y: shelf, z: (BIN.depth - CASE.width) / 2 }, squareTo(AXES.up, AXES.left)), b: facing(onPart("suitcase")), clear: 0 },
       }),
-      seen.moved(onPart("suitcase", "grip"), STAGE_START.id, "sets in/end", { least: 1.2 }, AXES.up),
+      bodySeen.moved(onPart("suitcase", "grip"), STAGE_START.id, "sets in/end", { least: 1.2 }, AXES.up),
     ],
   });
 }

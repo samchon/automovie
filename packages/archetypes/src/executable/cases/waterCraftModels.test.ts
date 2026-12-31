@@ -1,17 +1,21 @@
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePart } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
-import { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
-import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
-import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
-import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
-import { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { readPartDetailPair } from "../../internal/test/archetypes/readPartDetailPair";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeWheelchair } from "../../templates/vehicles/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeDinghy } from "../../templates/vehicles/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDoubleScull } from "../../templates/vehicles/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeKayak } from "../../templates/vehicles/AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeKayakPaddle } from "../../templates/vehicles/AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetypeScenicShip } from "../../templates/vehicles/AutoMovieArchetypeScenicShip";
+import { asPartCase } from "./internal/asPartCase";
+import { requireStatedFaults } from "./internal/requireStatedFaults";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 
 const near = (
@@ -28,14 +32,52 @@ const near = (
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
+const compilePart = (part: IAutoMoviePart, id = "watercraft", seed?: number) =>
+  compiler.model.compile(asPartCase(id, part, seed === undefined ? undefined : { seed }));
+
 describe("hulls of one published size", (): void => {
+  test("only a fitted jib takes its clew dimensions and swing", () => {
+    const invalid = { jibClewAhead: -1, jibClewHeight: -2, jibSwing: -3 };
+    const bare = { mass: 82, jib: "none" } as const;
+    const clean = AutoMovieArchetypeDinghy.part(bare);
+    const omitted = AutoMovieArchetypeDinghy.part({ ...bare, ...invalid });
+    assert.deepEqual(omitted, clean);
+    const { model } = prepareArchetype(asPartCase("dinghy", omitted, { seed: 7 }));
+    assert.ok(model.affordances.every(({ id }) => id !== "jib"));
+    const fitted = AutoMovieArchetypeDinghy.part({ mass: 82, jib: "fitted", ...invalid });
+    const faults = requireStatedFaults(compiler.model.compile(asPartCase("dinghy", fitted, { seed: 7 })));
+    for (const [key, input] of Object.entries(invalid))
+      assert.ok(faults.some(({ segments, value }) => segments.includes(key) && value === input), key);
+  });
+
+  test("elliptic chines keep the hulls' physical sections and rigging", () => {
+    for (const [label, part] of [
+      ["kayak", AutoMovieArchetypeKayak.part({})],
+      ["doubleScull", AutoMovieArchetypeDoubleScull.part({})],
+      ["dinghy", AutoMovieArchetypeDinghy.part({ ...WATERCRAFT_INPUTS.dinghy })],
+    ] as const) {
+      const pair = readPartDetailPair(part, part, part);
+      try {
+        assert.deepEqual(pair.low.parts.map(({ id }) => id), pair.high.parts.map(({ id }) => id), label);
+        assert.ok(pair.low.affordances && pair.high.affordances, label);
+        assert.deepEqual(
+          pair.low.affordances.map(({ id }) => id),
+          pair.high.affordances.map(({ id }) => id),
+          `${label} affordances`,
+        );
+      } finally {
+        pair.fixture.close();
+      }
+    }
+  });
+
   test("draw the Pungo 120's and the double scull's length and hang the dinghy's rudder at its stern", (): void => {
-    const length = (declaration: Parameters<typeof prepareArchetype>[0]): number =>
-      archetypeExtent(prepareArchetype(declaration).reader, "z").size;
-    near(length(AutoMovieArchetypeKayak.create({ })), 3.66, "kayak length");
-    near(length(AutoMovieArchetypeDoubleScull.create({ })), 9.4, "scull length");
+    const length = (part: IAutoMoviePart): number =>
+      archetypeExtent(prepareArchetype(asPartCase("hull", part)).reader, "z").size;
+    near(length(AutoMovieArchetypeKayak.part({})), 3.66, "kayak length");
+    near(length(AutoMovieArchetypeDoubleScull.part({})), 9.4, "scull length");
     const dinghy = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeDinghy.create({ ...WATERCRAFT_INPUTS.dinghy })),
+      compilePart(AutoMovieArchetypeDinghy.part({ ...WATERCRAFT_INPUTS.dinghy }), "dinghy"),
     ).model;
     // Half of the RS Feva's 3.64 m behind its middle.
     near(
@@ -50,7 +92,7 @@ describe("hulls of one published size", (): void => {
 describe("a kayak paddle", (): void => {
   test("turns its tips away from the shaft and its thumbs toward the middle", (): void => {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ length: 2.4, gripSpacing: 0.54 }, 1)),
+      compilePart(AutoMovieArchetypeKayakPaddle.part({ length: 2.4, gripSpacing: 0.54 }), "kayakPaddle", 1),
     );
     const paddle = publication.model;
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
@@ -85,13 +127,10 @@ describe("a scenic ship", (): void => {
       ["wheelhouse", 0],
     ] as const) {
       const ship = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeScenicShip.create(
-            {
-              ...WATERCRAFT_INPUTS.scenicShip[kind],
-            },
-            1,
-          ),
+        compilePart(
+          AutoMovieArchetypeScenicShip.part({ ...WATERCRAFT_INPUTS.scenicShip[kind] }),
+          "scenicShip",
+          1,
         ),
       ).model;
       assert.equal(
@@ -104,14 +143,13 @@ describe("a scenic ship", (): void => {
 
   test("honors custom build stand area and limp sail sheet yields", (): void => {
     const built = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeScenicShip.create(
-          {
-            ...WATERCRAFT_INPUTS.scenicShip.wheelhouse,
-            build: { stand: { width: 1.4, depth: 1.1 } },
-          },
-          1,
-        ),
+      compilePart(
+        AutoMovieArchetypeScenicShip.part({
+          ...WATERCRAFT_INPUTS.scenicShip.wheelhouse,
+          build: { stand: { width: 1.4, depth: 1.1 } },
+        }),
+        "scenicShip",
+        1,
       ),
     ).model;
     const helm = built.affordances.find(({ id }) => id === "helm");
@@ -120,17 +158,16 @@ describe("a scenic ship", (): void => {
     near(helm.depth!, 1.1, "helm stand depth");
 
     const limpSail = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeScenicShip.create(
-          {
-            ...WATERCRAFT_INPUTS.scenicShip.squareSail,
-            sheet: {
-              fabric: { bending: 5e-5, warp: 9000, weft: 9000 },
-              source: "Authored for this test.",
-            },
+      compilePart(
+        AutoMovieArchetypeScenicShip.part({
+          ...WATERCRAFT_INPUTS.scenicShip.squareSail,
+          sheet: {
+            fabric: { bending: 5e-5, warp: 9000, weft: 9000 },
+            source: "Authored for this test.",
           },
-          1,
-        ),
+        }),
+        "scenicShip",
+        1,
       ),
     );
     const yields = requireArchetypeFixture(
@@ -142,7 +179,7 @@ describe("a scenic ship", (): void => {
 
 describe("a wheelchair", (): void => {
   const chair = requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", model: "ergo3-410-7" }, 1)),
+    compilePart(AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", model: "ergo3-410-7" }), "wheelchair", 1),
   ).model;
 
   test("builds its read row whole, feet on the footplates and arms at the seat's sides", (): void => {
@@ -166,7 +203,7 @@ describe("a wheelchair", (): void => {
   test("gives a handrim only to a self-propelled chair", (): void => {
     assert.ok(chair.affordances.some(({ id }) => id === "leftRimGrip"));
     const transport = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "transport" }, 1)),
+      compilePart(AutoMovieArchetypeWheelchair.part({ kind: "transport" }), "wheelchair", 1),
     ).model;
     assert.ok(transport.affordances.every(({ id }) => !id.endsWith("RimGrip")));
   });
@@ -174,15 +211,14 @@ describe("a wheelchair", (): void => {
   test("holds each handrim on the stated number of rimStays", (): void => {
     for (const rimStays of [4, 8]) {
       const built = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeWheelchair.create(
-            { kind: "selfPropelled", model: "ergo3-410-7", rimStays },
-            1,
-          ),
+        compilePart(
+          AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", model: "ergo3-410-7", rimStays }),
+          "wheelchair",
+          1,
         ),
       ).model;
       assert.equal(
-        built.parts.filter(({ id }) => id.startsWith("handrim-left-stay-")).length,
+        built.parts.filter(({ id }) => id.startsWith("leftSpin-stay")).length,
         rimStays,
       );
     }

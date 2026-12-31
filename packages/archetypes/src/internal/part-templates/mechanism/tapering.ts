@@ -18,7 +18,6 @@ export function tapering(
 ): PartMeasure {
   const change: PartMeasure = minus(to[1], from[1]);
   const run: PartMeasure = minus(to[0], from[0]);
-  const slope: PartMeasure =
-    typeof change === "number" && typeof run === "number" ? change / run : quotient(change, run);
+  const slope: PartMeasure = quotient(change, run);
   return plus(from[1], product(minus(at, from[0]), slope));
 }

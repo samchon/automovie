@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedMass } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -43,11 +43,11 @@ export function tellUnknownAxles(
           const terms = new Array<number>(7).fill(0);
           for (const [a, one] of push.entries())
             for (const [b, two] of axis.entries())
-              terms[a + b]! += V.dot(one, two);
+              terms[a + b]! += AutoMovieGeometryVector3.dot(one, two);
           greatest = Math.max(greatest, peakMagnitude(terms.map((x) => ({ x, y: 0, z: 0 }))) / contacts.length);
         }
       }
-      if (!(greatest > ASKED * mass * fall)) return [];
+      if (greatest <= ASKED * mass * fall) return [];
       const said: string = String(Number(greatest.toPrecision(3)));
       return [tellMass(
         "missing", greatest, "The strength of the axle, or a turn that is stated",

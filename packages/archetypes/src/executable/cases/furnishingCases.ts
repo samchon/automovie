@@ -1,13 +1,14 @@
-import { AutoMovieArchetypeDrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
-import { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
-import { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
-import { AutoMovieArchetypeFireTorch } from "../../models/props/equipment/AutoMovieArchetypeFireTorch";
+import { AutoMovieArchetypeDrawerUnit } from "../../templates/furniture/AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypeHingedCabinet } from "../../templates/furniture/AutoMovieArchetypeHingedCabinet";
+import { AutoMovieArchetypeMattress } from "../../templates/furniture/AutoMovieArchetypeMattress";
+import { AutoMovieArchetypeFireTorch } from "../../templates/props/AutoMovieArchetypeFireTorch";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
-import { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
-import { AutoMovieArchetypePendantLamp } from "../../models/props/household/AutoMovieArchetypePendantLamp";
+import { AutoMovieArchetypeLantern } from "../../templates/props/AutoMovieArchetypeLantern";
+import { AutoMovieArchetypePendantLamp } from "../../templates/props/AutoMovieArchetypePendantLamp";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The model's lowest point is on the floor it stands on. */
 const STANDING: IArchetypePromise = {
@@ -54,10 +55,8 @@ const HUNG: IArchetypePromise = {
 export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-loose-mattress": {
     create: () =>
-      AutoMovieArchetypeMattress.create(
-        { ...FURNITURE_INPUTS.bed.mattress },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeMattress.part(
+        { ...FURNITURE_INPUTS.bed.mattress }), { seed: 1 }),
     promises: [
       STANDING,
       spans("x", "width"),
@@ -67,10 +66,8 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furnishing-filing-cabinet-shut": {
     create: () =>
-      AutoMovieArchetypeDrawerUnit.create(
-        { kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeDrawerUnit.part(
+        { kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet }), { seed: 1 }),
     promises: [
       STANDING,
       spans("x", "width"),
@@ -81,36 +78,28 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furnishing-filing-cabinet-open": {
     create: () =>
-      AutoMovieArchetypeDrawerUnit.create(
-        { kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeDrawerUnit.part(
+        { kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet }), { seed: 1 }),
     state: { drawer1: 0.15 },
     // A drawer drawn out adds its travel to the cabinet's depth.
     promises: [spans("z", "depth", ["side-left", "front-1"], 0.15)],
   },
   "furnishing-chest-of-drawers": {
     create: () =>
-      AutoMovieArchetypeDrawerUnit.create(
-        { kind: "chest", ...FURNITURE_INPUTS.storage.chest },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeDrawerUnit.part(
+        { kind: "chest", ...FURNITURE_INPUTS.storage.chest }), { seed: 1 }),
     promises: [STANDING, spans("x", "width"), spans("y", "height")],
   },
   "furnishing-wardrobe": {
     create: () =>
-      AutoMovieArchetypeHingedCabinet.create(
-        { kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeHingedCabinet.part(
+        { kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe }), { seed: 1 }),
     promises: [STANDING, spans("x", "width"), spans("y", "height")],
   },
   "furnishing-locker": {
     create: () =>
-      AutoMovieArchetypeHingedCabinet.create(
-        { kind: "locker", ...FURNITURE_INPUTS.storage.locker },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeHingedCabinet.part(
+        { kind: "locker", ...FURNITURE_INPUTS.storage.locker }), { seed: 1 }),
     // A locker's height is its body's, which stands on its legs.
     promises: [
       STANDING,
@@ -121,8 +110,8 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furnishing-pendant-lamp": {
     create: () =>
-      AutoMovieArchetypePendantLamp.create({
-        ...LIGHT_INPUTS.pendant,
+      AutoMovieArchetypePendantLamp.part({
+        kg: LIGHT_INPUTS.pendant.mass,
       }),
     promises: [
       HUNG,
@@ -144,7 +133,7 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furnishing-hurricane-lantern": {
     create: () =>
-      AutoMovieArchetypeLantern.create({ ...LIGHT_INPUTS.lantern }),
+      AutoMovieArchetypeLantern.part({ ...LIGHT_INPUTS.lantern }),
     promises: [
       STANDING,
       spans("y", "overall", ["fount", "globe", "cap"]),
@@ -154,8 +143,9 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furnishing-fire-torch": {
     create: () =>
-      AutoMovieArchetypeFireTorch.create({
+      AutoMovieArchetypeFireTorch.part({
         ...LIGHT_INPUTS.fireTorch,
+        kg: LIGHT_INPUTS.fireTorch.mass,
       }),
     promises: [
       STANDING,

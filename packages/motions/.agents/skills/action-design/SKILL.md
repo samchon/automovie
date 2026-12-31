@@ -1,12 +1,16 @@
 ---
 name: action-design
-description: Writes motion primitives and templates as declarations on a shared clock.
+description: Designs reusable motion declarations for any body.
 ---
 
 # Action design
 
-| Task | Read |
+| Task | Guide |
 | --- | --- |
-| Recognize a hidden calculation, vary a performance, answer a finding or add a missing capability | [Motion declarations](principle.md) |
-| Declare one outcome that more than one action needs | [Write a primitive](primitives.md) |
-| Combine primitives or templates into an action, layer movements, hold a prop, coordinate partners, share or cut a clock, or handle a garment | [Write a template](templates.md) |
+| Define a declaration or trace a calculation | [Motion declarations](principle.md) |
+| Declare one outcome shared by actions | [Write a primitive](primitives.md) |
+| Compose an action on a shared clock | [Write a template](templates.md) |
+| Coordinate movements, partners, props or garments | [Combine movements](coordination.md) |
+| Vary a performance | [Variation](variation.md) |
+| Resolve a compiler finding | [Findings](findings.md) |
+| Request a general capability | [Capability requests](capability.md) |

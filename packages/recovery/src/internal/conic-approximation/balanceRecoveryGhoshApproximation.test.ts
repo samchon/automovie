@@ -5,6 +5,7 @@ import type {
   IAutoMovieGhoshConicApproximationDisplacement,
 } from "../contracts";
 
+import { AutoMovieRecoveryConicApproximation } from "../../index";
 import { balanceRecoveryGhoshApproximation } from "./balanceRecoveryGhoshApproximation";
 
 describe("balanceRecoveryGhoshApproximation", (): void => {
@@ -27,6 +28,28 @@ describe("balanceRecoveryGhoshApproximation", (): void => {
       normal: [-4 * rho * rho * l[2], 2 * (1 - rho) ** 2 * l[1], -4 * rho * rho * l[0]],
     };
   };
+
+  test("refuses a reversed interval before sampling and preserves an oriented conic", (): void => {
+    let calls = 0;
+    const reversed = AutoMovieRecoveryConicApproximation.balanceGhoshApproximation(
+      (t) => { calls++; return onConic(t); },
+      { start: 1, end: 0 }, { lower: 0.05, upper: 0.95 }, 8, 1e-6,
+    );
+    assert.equal(reversed, undefined);
+    assert.equal(calls, 0);
+    for (const sign of [-1, 1]) {
+      const value = AutoMovieRecoveryConicApproximation.balanceGhoshApproximation(
+        (t) => {
+          const point = onConic((t - 3) / 2)!;
+          return { value: point.value, normal: point.normal.map((n) => sign * n) };
+        },
+        { start: 3, end: 5 }, { lower: 0.05, upper: 0.95 }, 8, 1e-6,
+      );
+      assert.ok(value !== undefined);
+      assert.ok(Math.abs(value.rho - rho) <= 0.9 / 2147483648);
+      assert.ok(value.maximumSampleErrorMm <= 1e-6);
+    }
+  });
 
   test("balances an exact conic at its compactified weight", (): void => {
     const balanced: IAutoMovieGhoshConicApproximationBalance.IValue | undefined = balanceRecoveryGhoshApproximation(

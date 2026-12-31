@@ -50,21 +50,30 @@ export namespace AutoMovieGeometryVesselContents {
     /** Cubic metres. */
     readonly volume: number;
 
-    /** Find the surface of the contents. */
+    /**
+     * Find the surface of the contents.
+     */
     readonly surface: (filling: IFilling) => ISurface;
 
-    /** Cut out what lies below a surface. */
+    /**
+     * Cut out what lies below a surface.
+     */
     readonly cut: (surface: ISurface) => ICut;
 
-    /** Read the share that stays below its lip while the given direction is up. */
+    /**
+     * Read the share that stays below its lip while the given direction is up.
+     */
     readonly holds: (up: IAutoMovieVector3, lip: IAutoMovieVector3) => number;
 
     /**
      * Prepare the tilt at which a share of the room reaches the lip.
      *
      * @param about Unit axis about which the vessel turns from upright, in its own axes.
-     * @returns Degrees from a table of 5 degree steps, 0 when more than fits is asked and 180 when
-     *   the vessel never gives it away.
+     * @returns Degrees of the first tilt at which less than the share stays, within a third of a
+     *   degree. It is 0 when more than fits is asked and 180 when the vessel never gives it away. At
+     *   every tilt more than that third of a degree before it, the room holds the share less at most
+     *   1/1024 of that share, so a shallower loss that is made good again is not told. Where rounding
+     *   takes more of the volume, a loss of twice that rounding is not told either.
      */
     readonly tilts: (
       about: IAutoMovieVector3,
@@ -72,7 +81,9 @@ export namespace AutoMovieGeometryVesselContents {
     ) => (share: number) => number;
   }
 
-  /** Prepare a room for its contents. */
+  /**
+   * Prepare a room for its contents.
+   */
   export function prepare(props: IProps): IPrepared {
     return fillVessel(props);
   }
@@ -95,8 +106,9 @@ export namespace AutoMovieGeometryVesselContents {
     readonly falls: number;
 
     /**
-     * Maximum parabolic chord sagitta in metres used to choose uniform sample count.
-     * Absent, defaults to `falls / 1024`.
+     * Greatest distance between the thrown curve and its chords, metres. It sets how many even steps
+     * of time the stream has. Absent, it is `falls / 1024`, or what 1024 chords reach if that needs
+     * more of them.
      */
     readonly chordError?: number;
 
@@ -115,7 +127,12 @@ export namespace AutoMovieGeometryVesselContents {
     readonly radius: number;
   }
 
-  /** Read a stream as the curve of a thrown body, which gets thinner as it gets faster. */
+  /**
+   * Read a stream as the curve of a thrown body, which gets thinner as it gets faster.
+   *
+   * @throws RangeError when a stated chord error needs more than 4194304 chords, or when a displacement
+   *   leaves the binary64 range.
+   */
   export function stream(props: IStream): readonly IStreamPlace[] {
     return throwStream(props);
   }

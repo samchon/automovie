@@ -1,39 +1,22 @@
 ---
 name: verification
-description: Tests the laws and the skin of the figure, measures its cost and decides whether a change is accepted.
+description: Checks human figures, preparation cost and acceptance criteria.
 ---
 
 # Verification
 
 ## Automated tests
 
-- Use synthetic or analytic inputs for [unit tests](../../../../../.agents/skills/development/testing/unit.md#what-to-test). Require bilateral symmetry only under symmetric inputs.
-- Change each authored measure and check its effect on the intended part, also on one side alone. On a shared mesh, require regions independent of the edit to stay unchanged, both on the opposite side and away from the edit.
-- Verify bounded, single-pass preparation with [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards). Verify that polygon-only requests skip skin preparation.
-- For body, skeleton, placement or contact changes, include the affected motion compiler and declaration cases in [local runs](../../../../../.agents/skills/development/testing/running.md#local-runs) and their suites in CI.
-- The `capture` and `inspect` scripts and their variants skip type checks. Follow [type checking](../../../../../.agents/skills/development/testing/running.md#type-checking) before trusting a changed tool's output.
+[Test measurements, edits and preparation](tests.md)
 
 ## Assembled skin
 
-Check the complete person alongside the [pictures](../inspection/SKILL.md#views) at each delivered resolution.
-
-- Verify zero open boundary edges, consistent outward winding and no self-intersections on the assembled skin.
-- Check the [openings and contacts](../construction/regions.md#check-the-assembled-form) on the final skin. Trace each rim before sealing and measure the result after sealing.
-- Compare the drawn features and attachments with the request. Check for missing, duplicated or displaced parts even when the skin is closed.
-- Compare the drawn skin with the collision solids and contact sites at the same landmarks on different builds.
+[Check the final surface and contacts](skin.md)
 
 ## Cost
 
-Set the environment variable `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE` to `1` to profile construction, realization and skin preparation. Only the host's preparation child reports phases on standard error. Require `prepared: host` at the page's last `human.skin` stage. A reused archive measures no preparation.
+[Measure construction and preparation](cost.md)
 
 ## Accept a change
 
-Accept a pushed revision only when its affected suites, [CI workflows](../../../../../.agents/skills/development/testing/running.md#ci), [assembled skin checks](#assembled-skin) and [matched views](../inspection/SKILL.md) pass on that exact revision. Open the pictures yourself. Reconcile every construction and appearance finding with the person drawn. A reported omission still fails a required feature.
-
-Check the actual diff for all three conditions.
-
-- Each dimension, equation and coefficient follows from [body parameters](../construction/parameters.md) and has a recorded [basis](../research/SKILL.md#basis).
-- Unrelated regions are unchanged and failed trials are gone.
-- No stage takes longer at fixed detail and accuracy, judged by [matched measurements and run variation](../../../../../.agents/skills/optimization/measurement.md#judge-the-change).
-
-A law that replaces hardcoded values must preserve the accepted features of the reference person. Any other change to the form needs a measured, visible improvement without regression elsewhere. For an optimization alone, require [exact parity](../../../../../.agents/skills/development/testing/unit.md#expectations).
+[Judge the change and its verification evidence](acceptance.md)

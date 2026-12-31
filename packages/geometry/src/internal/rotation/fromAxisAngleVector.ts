@@ -5,6 +5,10 @@ import type {
 
 import { turnOfVector } from "../rotation-vector/turnOfVector";
 
+// All input getters finish before the first write. No callback or buffer
+// reference escapes between overwriting these four slots and copying them.
+const TURN: Float64Array = new Float64Array(4);
+
 /**
  * Exponential map from an axis-angle vector in radians, of any length, to a unit quaternion.
  *
@@ -13,7 +17,7 @@ import { turnOfVector } from "../rotation-vector/turnOfVector";
 export function fromAxisAngleVector(
   axisAngle: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
-  const turn: Float64Array = new Float64Array(4);
-  turnOfVector(axisAngle.x, axisAngle.y, axisAngle.z, turn, 0);
-  return { x: turn[0]!, y: turn[1]!, z: turn[2]!, w: turn[3]! };
+  const { x, y, z } = axisAngle;
+  turnOfVector(x, y, z, TURN, 0);
+  return { x: TURN[0]!, y: TURN[1]!, z: TURN[2]!, w: TURN[3]! };
 }

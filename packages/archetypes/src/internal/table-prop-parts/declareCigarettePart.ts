@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
+import type { AutoMovieArchetypeCigarette } from "../models/props/equipment/AutoMovieArchetypeCigarette";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { CIGARETTE_COLORS } from "../handheld-accessories/CIGARETTE_COLORS";

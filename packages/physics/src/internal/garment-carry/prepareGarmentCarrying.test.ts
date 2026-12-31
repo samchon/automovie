@@ -1,16 +1,13 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshFollow } from "@automovie/geometry";
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { SIDES, finger, tube } from "../test/bentTube";
-import { boxGarmentSheet } from "./boxGarmentSheet";
-import { findGarmentPlace } from "./findGarmentPlace";
 import { prepareGarmentCarrying } from "./prepareGarmentCarrying";
-import { prepareGarmentFollow } from "./prepareGarmentFollow";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
-import { prepareGarmentSheet } from "./prepareGarmentSheet";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
+import { readSheetLattice } from "./readSheetLattice";
 
 /** A grid of `side * side` steps in the plane `Z = height`, outward along `+Z`. */
 function grid(side: number, step: number, height: number): { positions: Float64Array; indices: number[] } {
@@ -29,6 +26,10 @@ function wear(
   cloth: ReturnType<typeof grid>, under: readonly IAutoMovieGarmentSolver.IObstacle[] = [],
 ): IAutoMovieGarmentSolver.ICarried {
   return {
+    fabric: {
+      id: "knit", thickness: 0.001, density: 0.2, warp: 80, weft: 40,
+      shear: 5, bending: 0.002, damping: 0, friction: 0.5,
+    },
     ...cloth, under, clearance: 0.001, stretch: 0.5, held: [], ties: [],
     flat: cloth.indices.map((row) => ({ x: cloth.positions[3 * row]!, y: cloth.positions[3 * row + 1]! })),
   };
@@ -41,6 +42,588 @@ const upper = grid(8, 0.02, 0.006);
 const wide = grid(10, 0.02, 0.003);
 
 describe("garment carrying", () => {
+  it("replays only normals next to an edited point in face order, including undo", () => {
+    for (const side of [8, 16]) {
+      const { positions, indices } = grid(side, 0.013, 0);
+      const sheet = AutoMovieGeometryMeshFollow.prepareSheet(indices, positions.length / 3);
+      const touch = prepareGarmentTouch(sheet, positions);
+      const next = positions.slice();
+      const centre = (side + 1) * side / 2 + side / 2;
+      let reads = 0;
+      const watched = new Proxy(next, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key);
+        },
+      });
+      for (const height of [0.009, -0.004, 0]) {
+        next[3 * centre + 2] = height;
+        reads = 0;
+        touch.pose(watched);
+        // One pose scan and at most six incident triangles for each of
+        // seven affected rows. A full pass needs 2 * side^2 triangles.
+        assert.ok(reads <= next.length + 9 * 7 * 6, String(reads));
+        const fresh = prepareGarmentTouch(sheet, next);
+        for (const x of [-0.012, 0, 0.012])
+          for (const y of [-0.012, 0, 0.012])
+            for (const z of [-0.003, 0.003]) {
+              const a = new Float64Array(8);
+              const b = new Float64Array(8);
+              assert.equal(touch.any(x, y, z, Infinity, a), fresh.any(x, y, z, Infinity, b));
+              assert.deepEqual(a, b);
+            }
+        const boxes = touch.surface().boxes;
+        reads = 0;
+        touch.pose(watched);
+        assert.equal(reads, next.length);
+        assert.equal(touch.surface().boxes, boxes);
+      }
+    }
+  });
+
+  it("reads the normals of a fresh surface after an edited edge, separate places, the whole sheet and each undo", () => {
+    for (const side of [8, 16]) {
+      const { positions, indices } = grid(side, 0.013, 0);
+      const sheet = AutoMovieGeometryMeshFollow.prepareSheet(indices, positions.length / 3);
+      const touch = prepareGarmentTouch(sheet, positions);
+      const centre = (side + 1) * side / 2 + side / 2;
+      const from = touch.own(0.004, 0.002, 0);
+      // One scan of the pose and nine coordinates of each face at an affected row. Two ends of an edge have ten such
+      // rows, and two places apart have seven each. No row has more than six faces.
+      const least = (rows: number): number => positions.length + 9 * 6 * rows;
+      const full = 9 * indices.length / 3;
+      for (const [rows, limit] of [
+        [[centre, centre + 1], least(10)],
+        [[centre - side - 2, centre + side + 2], least(14)],
+        [Array.from({ length: positions.length / 3 }, (_, row) => row), 2 * positions.length + full],
+      ] as const) {
+        const edited = positions.slice();
+        for (const [k, row] of rows.entries()) edited[3 * row + 2] = 0.004 + 0.001 * (k % 3);
+        for (const next of [edited, positions]) {
+          let reads = 0;
+          touch.pose(new Proxy(next, {
+            get(target, key) {
+              if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+              return Reflect.get(target, key);
+            },
+          }));
+          assert.ok(reads <= limit, JSON.stringify({ side, rows: rows.length, reads, limit }));
+          // The whole sheet is the control. Its full pass exceeds what an edge may cost.
+          if (rows.length > 2) assert.ok(reads > least(10));
+          const fresh = prepareGarmentTouch(sheet, next);
+          for (const x of [-0.012, 0.004, 0.012])
+            for (const y of [-0.012, 0.002, 0.012])
+              for (const z of [-0.003, 0.009]) {
+                const [a, b] = [new Float64Array(8), new Float64Array(8)];
+                assert.equal(touch.any(x, y, z, Infinity, a), fresh.any(x, y, z, Infinity, b));
+                assert.deepEqual(a, b);
+                assert.equal(touch.near(from, x, y, z, a), fresh.near(from, x, y, z, b));
+                assert.deepEqual(a, b);
+              }
+          const over = [-0.04, -0.04, 0.02, 0.04, -0.04, 0.02, 0, 0.04, 0.02];
+          const [a, b] = [new Float64Array(7), new Float64Array(7)];
+          const height = touch.rise(from, over, [0, 0, 1], 1, a);
+          assert.ok(height > -Infinity);
+          assert.equal(height, fresh.rise(from, over, [0, 0, 1], 1, b));
+          assert.deepEqual(a, b);
+        }
+      }
+    }
+  });
+
+  it("sums the faces at an edited place in declared order, where another order rounds to another normal", () => {
+    const [wide, high] = [2 ** 27, 2 ** 26];
+    // Faces at the origin whose doubled areas along Z are 2^53, one that is edited, and -2^53. The last one adds 1 along X.
+    const big = [[wide, 0, 0], [0, high, 0]];
+    const small = [[2, 0, 0], [0, 1, 0]];
+    const back = [[-wide, 0, 0], [0, high, 0]];
+    const side = [[0, 1, 0], [0, 0, 1]];
+    // The triangle stands over the origin across (1, 0, 1).
+    const over = [5 / 16, 0, -3 / 16, -1 / 16, 1 / 4, 3 / 16, -1 / 16, -1 / 4, 3 / 16];
+    const half = 1 / Math.sqrt(2);
+    for (const { fan, expected } of [
+      // 2^53 + 1 rounds to 2^53, and the third face takes all of it away.
+      { fan: [big, small, back, side], expected: [1, 0, 0] },
+      { fan: [big, back, small, side], expected: [half, 0, half] },
+    ]) {
+      // Separate faces far below keep an edit at the fan cheaper than a full pass.
+      const far = Array.from({ length: 24 }, (_, i) => [[4 * i, 0, -99], [4 * i + 1, 0, -99], [4 * i, 1, -99]]).flat();
+      const positions = Float64Array.from([[0, 0, 0], ...fan.flat(), ...far].flat());
+      const indices = [
+        ...fan.flatMap((_, i) => [0, 2 * i + 1, 2 * i + 2]),
+        ...far.map((_, i) => 2 * fan.length + 1 + i),
+      ];
+      const sheet = AutoMovieGeometryMeshFollow.prepareSheet(indices, positions.length / 3);
+      const edited = positions.slice();
+      edited[3 * (2 * fan.indexOf(small) + 1)] = 1;
+      const read = (touch: ReturnType<typeof prepareGarmentTouch>): number[] => {
+        const out = new Float64Array(7);
+        assert.ok(touch.rise(0, over, [1, 0, 1], 1, out) > -Infinity);
+        return [...out.subarray(3, 6)];
+      };
+      const touch = prepareGarmentTouch(sheet, positions);
+      const before = read(touch);
+      for (const [axis, value] of [1, 0, 2].entries())
+        assert.ok(Math.abs(before[axis]! - value / Math.sqrt(5)) < 1e-15);
+      touch.pose(edited);
+      assert.deepEqual(read(touch), expected);
+      assert.deepEqual(read(prepareGarmentTouch(sheet, edited)), expected);
+      touch.pose(positions);
+      assert.deepEqual(read(touch), before);
+    }
+  });
+
+  it("names a triangle that an edit turns over on its pattern when the cloth is bound, and forgets it after the undo", () => {
+    const step = 1 / 64;
+    const support = grid(8, 2 * step, 0);
+    const stretched = support.positions.map((v, i) => i % 3 === 0 ? 1.25 * v : v);
+    const cloth = grid(4, step, 1 / 256);
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    // Only face 6 has particle 4, across from the side between particles 3 and 9.
+    const [alone, face] = [4, 6];
+    const run = (x: number, y: number) => {
+      const sheet = wear(cloth);
+      const flat = sheet.flat.map((place, corner) => cloth.indices[corner] === alone ? { x, y } : place);
+      const bound = carrier.value.bind({ ...sheet, flat });
+      assert.ok(bound.value);
+      const settle = bound.value;
+      return {
+        told: bound.success ? [] : bound.errors.map(({ path, reason }) => [path, reason]),
+        pose: () => settle(stretched, []),
+      };
+    };
+    const plain = run(2 * step, -2 * step);
+    const expected = plain.pose();
+    assert.deepEqual(plain.told, []);
+    // The place goes straight over the opposite side: near it, on it, beyond it and out of range.
+    assert.deepEqual(run(1.5 * step + 2 ** -40, -1.5 * step).told, []);
+    const empty = [["cloth", `Triangles ${face} of sheet "knit" of body 0 have no area without strain. They have no mass and resist nothing.`]];
+    const singular = run(1.5 * step, -1.5 * step);
+    assert.deepEqual(singular.told, empty);
+    const without = singular.pose();
+    assert.ok(without.every(Number.isFinite));
+    const turned = run(step, -step);
+    assert.deepEqual(turned.told, [
+      ["cloth", `Triangles ${face} of the cloth lie reversed on its flat pattern, against the rest of their piece.`],
+    ]);
+    assert.ok(turned.pose().every(Number.isFinite));
+    // A triangle that counts for nothing leaves the same pose wherever its corner lies.
+    const lost = run(2 ** 600, -(2 ** 600));
+    assert.deepEqual(lost.told, empty);
+    assert.deepEqual(lost.pose(), without);
+    const restored = run(2 * step, -2 * step);
+    assert.deepEqual(restored.told, []);
+    assert.deepEqual(restored.pose(), expected);
+  });
+
+  it("tells every fault of a pattern together in one order", () => {
+    const step = 1 / 64;
+    const cloth = grid(4, step, 1 / 256);
+    const carrier = prepareGarmentCarrying(grid(8, 2 * step, 0));
+    assert.ok(carrier.success);
+    const sheet = wear(cloth);
+    // Particle 20 belongs to face 25 alone and goes onto its opposite side. Particle 4 goes over that of face 6.
+    const flat = sheet.flat.map((place, corner) =>
+      cloth.indices[corner] === 4 ? { x: step, y: -step }
+        : cloth.indices[corner] === 20 ? { x: -1.5 * step, y: 1.5 * step } : place);
+    const bound = carrier.value.bind({ ...sheet, flat, thread: new Float64Array(1) });
+    assert.ok(!bound.success);
+    assert.deepEqual(bound.errors.map(({ path, value }) => [path, value]), [
+      ["cloth", [0, 0, 25]], ["cloth", [0, 0, 1]], ["cloth", [6]],
+    ]);
+  });
+
+  it("takes pieces that are mirrored as a whole and names what turns against its own piece", () => {
+    const step = 1 / 64;
+    const cloth = grid(4, step, 1 / 256);
+    const carrier = prepareGarmentCarrying(grid(8, 2 * step, 0));
+    assert.ok(carrier.success);
+    const sheet = wear(cloth);
+    // Each cell has two faces, and the two cells at the end of each row of four lie at positive X.
+    const isRight = (corner: number): boolean => Math.floor(corner / 6) % 4 >= 2;
+    const right = Array.from({ length: 32 }, (_, face) => face).filter((face) => isRight(3 * face));
+    const cases: readonly { place: (x: number, corner: number) => number; named: readonly number[] }[] = [
+      { place: (x) => -x, named: [] },
+      // Sewn along X = 0, with the mirrored half laid apart.
+      { place: (x, corner) => isRight(corner) ? 1 - x : x, named: [] },
+      // Laid back over the other half along the same line, which one piece cannot be.
+      { place: (x, corner) => isRight(corner) ? -x : x, named: right },
+      // One face alone turns back in a mirrored sheet.
+      { place: (x, corner) => cloth.indices[corner] === 4 ? -step : -x, named: [6] },
+    ];
+    for (const { place, named } of cases) {
+      const bound: ReturnType<IAutoMovieGarmentSolver.ICarrier["bind"]> = carrier.value.bind({
+        ...sheet,
+        flat: sheet.flat.map(({ x, y }, corner) => ({
+          x: place(x, corner),
+          y: named.length === 1 && cloth.indices[corner] === 4 ? -step : y,
+        })),
+      });
+      assert.deepEqual(bound.success ? [] : bound.errors.map(({ value }) => value), named.length ? [named] : []);
+      assert.ok(bound.value);
+    }
+    // Two panels drawn over each other in axes of their own are no fold once they are named. A face still turns back in one.
+    const flat = sheet.flat.map(({ x, y }, corner) => ({ x: isRight(corner) ? -x : x, y }));
+    const charts = Array.from({ length: 32 }, (_, face) => isRight(3 * face) ? "back" : "front");
+    const read = (cloth: Partial<IAutoMovieGarmentSolver.ICarried>) => {
+      const bound = carrier.value.bind({ ...sheet, flat, ...cloth });
+      assert.ok(bound.value);
+      return bound.success ? [] : bound.errors.map(({ path, value }) => [path, value]);
+    };
+    assert.deepEqual(read({ charts }), []);
+    const back = flat.map((place, corner) => cloth.indices[corner] === 4 ? { x: -step, y: -step } : place);
+    assert.deepEqual(read({ charts, flat: back }), [["cloth", [6]]]);
+    // Names for another number of faces separate nothing.
+    assert.deepEqual(read({ charts: charts.slice(1) }), [["cloth.charts", 31], ["cloth", right]]);
+    assert.deepEqual(read({ charts: [], flat: [] }), [["cloth.charts", 0], ["cloth", [0, 0, 0]]]);
+    // Two faces that name their corners the other way around, on the cloth and on its pattern, lie where they did.
+    const indices = cloth.indices.slice();
+    for (const face of [6, 7]) [indices[3 * face + 1], indices[3 * face + 2]] = [indices[3 * face + 2]!, indices[3 * face + 1]!];
+    const unoriented = wear({ ...cloth, indices });
+    assert.ok(carrier.value.bind(unoriented).success);
+    const turned = carrier.value.bind({
+      ...unoriented, flat: unoriented.flat.map((place, corner) => indices[corner] === 4 ? { x: step, y: -step } : place),
+    });
+    assert.deepEqual(turned.success ? [] : turned.errors.map(({ value }) => value), [[6]]);
+    // Reversing just the folded face's corner order makes every signed area positive.
+    // Its third point still lies on the same side of the edge as its neighbour.
+    const reordered = cloth.indices.slice();
+    [reordered[19], reordered[20]] = [reordered[20]!, reordered[19]!];
+    const folded = wear({ ...cloth, indices: reordered });
+    const sameSigns = carrier.value.bind({
+      ...folded, flat: folded.flat.map((place, corner) => reordered[corner] === 4 ? { x: step, y: -step } : place),
+    });
+    assert.deepEqual(sameSigns.success ? [] : sameSigns.errors.map(({ value }) => value), [[6]]);
+  });
+
+  it("takes the rest shape for a pattern of a wrong length, in the sheet and in its stretch limit", () => {
+    const support = grid(8, 0.04, 0);
+    const stretched = support.positions.map((v, i) => i % 3 === 0 ? 1.8 * v : v);
+    const sheet = wear(grid(4, 0.02, 0.003));
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    // The cloth lies flat at rest, so its rest shape is its pattern.
+    const stated = carrier.value.bind(sheet);
+    assert.ok(stated.success);
+    const expected = stated.value(stretched, []);
+    for (const flat of [sheet.flat.slice(3), [], [...sheet.flat, { x: 0, y: 0 }]]) {
+      const bound = carrier.value.bind({ ...sheet, flat });
+      assert.ok(!bound.success && bound.value);
+      assert.deepEqual(bound.errors.map(({ path, value }) => [path, value]), [["cloth", [0, 0, 2 * flat.length]]]);
+      for (const [i, value] of bound.value(stretched, []).entries())
+        assert.ok(Math.abs(value - expected[i]!) <= 1e-6, `${i}: ${value} instead of ${expected[i]}`);
+    }
+  });
+
+  it("settles a piece beside one whose pattern has no area, and still tells what it did not reach", () => {
+    const support = grid(8, 0.04, 0);
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    const posed = support.positions.map((v, k) => k % 3 === 0 ? 1.5 * v : v);
+    const part = grid(4, 0.02, 0.003);
+    const alone = wear(part);
+    const both = wear({
+      positions: Float64Array.of(...part.positions, ...part.positions.map((v, k) => k % 3 ? v : v + 0.1)),
+      indices: [...part.indices, ...part.indices.map((point) => point + part.positions.length / 3)],
+    });
+    const flat = both.flat.map((place, corner) => corner < part.indices.length ? place : { x: 0, y: 0 });
+    const read = (cloth: IAutoMovieGarmentSolver.ICarried) => {
+      const bound = carrier.value.bind({ ...cloth, tolerance: 1e-24 });
+      assert.ok(bound.value);
+      const left: number[] = [];
+      const pose = bound.value(posed, [], undefined, undefined, (movement) => left.push(movement));
+      return { pose, left };
+    };
+    const expected = read(alone);
+    const actual = read({ ...both, flat });
+    assert.equal(expected.left.length, 1);
+    assert.equal(actual.left.length, 1);
+    for (const [i, value] of expected.pose.entries())
+      assert.ok(Math.abs(actual.pose[i]! - value) <= 1e-6, `${i}: ${actual.pose[i]} instead of ${value}`);
+  });
+
+  it("reports a residual only for a pose that exhausted its requested accuracy", () => {
+    const support = grid(8, 0.04, 0);
+    const stretched = support.positions.map((v, i) => i % 3 === 0 ? 1.5 * v : v);
+    const sheet = wear(grid(4, 0.02, 0.003));
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    for (const tolerance of [1e-24, 0.02]) {
+      const bound = carrier.value.bind({ ...sheet, tolerance });
+      assert.ok(bound.success);
+      const remaining: number[] = [];
+      const tell = (movement: number, limit: number): void => {
+        assert.equal(limit, tolerance);
+        assert.ok(movement > limit && Number.isFinite(movement));
+        remaining.push(movement);
+      };
+      const places = bound.value(stretched, [], undefined, undefined, tell);
+      assert.ok(places.every(Number.isFinite));
+      assert.equal(remaining.length, tolerance < 1e-20 ? 1 : 0);
+      remaining.length = 0;
+      const plain = bound.value(support.positions, [], undefined, undefined, tell);
+      assert.ok(plain.every(Number.isFinite));
+      assert.deepEqual(plain, sheet.positions);
+      assert.equal(remaining.length, 0);
+    }
+  });
+
+  it("retains usable fallback binding with diagnostics on wrong-length thread and merges errors with null when follow fails", () => {
+    const support = grid(8, 0.04, 0);
+    const stretched = support.positions.map((v, i) => i % 3 === 0 ? 1.5 * v : v);
+    const sheet = wear(grid(4, 0.02, 0.003));
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+
+    // 1. Wrong-length thread array on a valid carrier & cloth retains usable fallback binding matching omitted thread.
+    const omitted = carrier.value.bind(sheet);
+    assert.ok(omitted.success);
+    const badThread = carrier.value.bind({ ...sheet, thread: new Float64Array(1) });
+    assert.equal(badThread.success, false);
+    assert.ok(badThread.value !== null, "recoverable sheet thread fault must retain usable fallback binding");
+    assert.ok(badThread.errors.length >= 1, "must report wrong-length thread diagnostic");
+    assert.ok(badThread.errors.some(({ path }) => path === "cloth"));
+    assert.deepEqual(badThread.value(stretched, []), omitted.value(stretched, []));
+
+    // 2. Simultaneous bad skin-follow support (zero-area collapsed patch under cloth) and bad thread:
+    //    returns value: null AND merges both follow and sheet errors.
+    const zeroAreaSkin = {
+      positions: Float64Array.of(
+        0, 0, 0, 0.2, 0, 0, 0, 0.2, 0,
+        5, 5, 0, 5, 5, 0, 5, 5, 0,
+      ),
+      indices: [0, 1, 2, 3, 4, 5],
+    };
+    const brokenCarrier = prepareGarmentCarrying(zeroAreaSkin);
+    assert.ok(brokenCarrier.success);
+    const offCloth = grid(1, 0.05, 0.003);
+    offCloth.positions = offCloth.positions.map((v, i) => i % 3 < 2 ? v + 5 : v);
+    const bothFailed = brokenCarrier.value.bind({ ...wear(offCloth), thread: new Float64Array(1) });
+    assert.equal(bothFailed.success, false);
+    assert.equal(bothFailed.value, null, "no usable skin support must keep value null");
+    assert.ok(bothFailed.errors.length >= 2, `expected merged follow+sheet errors, got ${JSON.stringify(bothFailed.errors)}`);
+    assert.ok(bothFailed.errors.some(({ path }) => path === "skin.positions"));
+    assert.ok(bothFailed.errors.some(({ path }) => path === "cloth"));
+  });
+
+  it("keeps distinct poses of repeated lower surfaces", () => {
+    const support = grid(2, 0.04, 0);
+    const bottom = grid(2, 0.02, 0.002);
+    const raised = grid(2, 0.02, 0.01);
+    const sheet = grid(1, 0.02, 0.006);
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    const obstacle = { ...bottom, clearance: 0.001 };
+    const separate = carrier.value.bind(wear(sheet, [obstacle, {
+      ...obstacle, positions: bottom.positions.slice(), indices: bottom.indices.slice(),
+    }]));
+    assert.ok(separate.success);
+    for (const count of [2, 4]) {
+      const same = carrier.value.bind(wear(sheet, Array.from({ length: count }, () => obstacle)));
+      assert.ok(same.success);
+      for (const last of [false, true]) {
+        const layers = Array.from({ length: count }, (_, i) =>
+          i === (last ? count - 1 : 0) ? raised.positions : bottom.positions);
+        const expected: Float64Array = separate.value(support.positions, [layers[0]!, layers[count - 1]!]);
+        assert.ok(expected[2]! >= 0.011);
+        assert.deepEqual(same.value(support.positions, layers), expected);
+      }
+    }
+  });
+
+  it("isolates a pose read reentered from an unturned face report", () => {
+    const support = grid(1, 0.125, 0);
+    const flat = support.positions.map((v, i) => i % 3 === 1 ? 0 : v);
+    const base = grid(1, 0.125, 0.003);
+    const raised = grid(1, 0.125, 0.01);
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    const sheet = wear(grid(1, 0.0625, 0.006), [{ ...base, clearance: 0.001 }]);
+    const outer = carrier.value.bind(sheet);
+    const inner = carrier.value.bind(sheet);
+    assert.ok(outer.success && inner.success);
+    const order: number[] = [];
+    const expected = outer.value(flat, [base.positions], (face) => order.push(face));
+    assert.ok(order.length > 0);
+    const reports: number[] = [];
+    const actual = outer.value(flat, [base.positions], (face) => {
+      reports.push(face);
+      inner.value(support.positions, [raised.positions]);
+    });
+    assert.deepEqual(reports, order);
+    assert.deepEqual(actual, expected);
+  });
+
+  it("carries the same offset across a folded support when the length unit changes", () => {
+    const poses: Float64Array[] = [];
+    for (const unit of [1, 1 / 16, 16]) {
+      const support = grid(4, unit / 64, 0);
+      const sheet = wear(grid(1, unit / 64, unit / 128));
+      const carrier = prepareGarmentCarrying(support);
+      assert.ok(carrier.success);
+      const bound = carrier.value.bind({
+        ...sheet, clearance: unit / 1024, held: [0, 1, 2, 3],
+        fabric: { ...sheet.fabric, thickness: unit / 1024 },
+      });
+      assert.ok(bound.success);
+      const bent = support.positions.slice();
+      for (let i = 0; i < bent.length; i += 3) {
+        if (bent[i]! <= 0) continue;
+        bent[i + 2] = -0.6 * bent[i]!;
+        bent[i]! *= 0.8;
+      }
+      const pose = bound.value(bent, []).map((x) => x / unit);
+      assert.ok(pose[5]! < pose[2]!);
+      poses.push(pose);
+    }
+    for (const pose of poses.slice(1)) assert.deepEqual(pose, poses[0]);
+  });
+
+  it("keeps the same contact band when a sheet and its support change scale", () => {
+    const heights: number[] = [];
+    for (const scale of [1, 16, 1 / 16]) {
+      const support = grid(4, 0.04 * scale, 0);
+      const sheet = wear(grid(1, 0.02 * scale, 0.006 * scale));
+      const surface = grid(2, 0.02 * scale, 0.001 * scale);
+      const carrier = prepareGarmentCarrying(support);
+      assert.ok(carrier.success);
+      const bound = carrier.value.bind({
+        ...sheet,
+        clearance: scale * sheet.clearance,
+        fabric: { ...sheet.fabric, thickness: sheet.fabric.thickness * scale },
+        under: [{ ...surface, clearance: 0.001 * scale }],
+      });
+      assert.ok(bound.success);
+      const lifted = grid(2, 0.02 * scale, 0.005 * scale);
+      const moved = bound.value(support.positions, [lifted.positions]);
+      for (let i = 2; i < moved.length; i += 3) heights.push(moved[i]! / scale);
+    }
+    for (const height of heights)
+      assert.ok(Math.abs(height - 0.007) < 1e-12, JSON.stringify(heights));
+  });
+
+  it("keeps the contact band of each panel when two runs share a fabric id", () => {
+    const support = grid(6, 0.04, 0);
+    const layer = grid(4, 0.04, 0.001);
+    const raised = grid(4, 0.04, 0.015);
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+    const square = grid(1, 0.02, 0.016);
+    const sheet = wear({
+      positions: Float64Array.of(...[-0.03, 0.03].flatMap((shift) =>
+        Array.from(square.positions, (v, i) => i % 3 === 0 ? v + shift : v))),
+      indices: [...square.indices, ...square.indices.map((point) => point + 4)],
+    }, [{ ...layer, clearance: 0.001 }]);
+    for (const widths of [[0.002, 0.0005], [0.0005, 0.002]]) {
+      const bound = carrier.value.bind({
+        ...sheet,
+        thickness: { base: sheet.fabric.thickness, faces: widths.flatMap((width) => [width, width]) },
+        panels: widths.map((thickness, panel) => ({
+          from: 2 * panel, count: 2, fabric: { ...sheet.fabric, thickness },
+        })),
+      });
+      assert.ok(bound.success);
+      const pose = bound.value(support.positions, [raised.positions]);
+      for (const [panel, thickness] of widths.entries()) {
+        const expected = 0.015 + (sheet.fabric.thickness + thickness) / 2 + thickness;
+        for (let k = 0; k < 4; ++k)
+          assert.ok(Math.abs(pose[12 * panel + 3 * k + 2]! - expected) < 1e-12, JSON.stringify({ pose, expected }));
+      }
+    }
+  });
+
+  it("shares the pull between two held panels by their warp and weft stiffness", () => {
+    const carrier = prepareGarmentCarrying(skin);
+    assert.ok(carrier.success);
+    const posed = skin.positions.map((v, k) => k % 3 === 0 ? 1.05 * v : v);
+    const sheet = wear(grid(2, 0.02, 0.01));
+    const fabric = { ...sheet.fabric, warp: 400, weft: 100 };
+    const observations: number[] = [];
+    for (const across of [false, true]) {
+      const result = carrier.value.bind({
+        ...sheet, fabric, held: [0, 2, 3, 5, 6, 8],
+        thread: Float64Array.from(sheet.indices, (_, i) => i % 3 === Number(across) ? 1 : 0),
+        panels: [2, 6].map((from) => ({
+          from, count: 2, fabric: { ...fabric, warp: 100, weft: 400 },
+        })),
+      });
+      assert.ok(result.success);
+      const pose = result.value(posed, []);
+      // Two equal spans in series carry the same tension. The softer
+      // span takes four fifths of the extra two millimetres.
+      for (const p of [1, 4, 7]) observations.push(pose[3 * p]!);
+    }
+    for (const [i, x] of observations.entries())
+      assert.ok(Math.abs(x - (i < 3 ? -0.0006 : 0.0006)) <= 1e-6, JSON.stringify(observations));
+  });
+
+  it("counts sewn plies against their own panel thickness when sharing tension", () => {
+    const carrier = prepareGarmentCarrying(skin);
+    assert.ok(carrier.success);
+    const posed = skin.positions.map((v, k) => k % 3 === 0 ? 1.05 * v : v);
+    const sheet = wear(grid(2, 0.02, 0.01));
+    const fabric = { ...sheet.fabric, thickness: 0.0005 };
+    const panel = { ...fabric, thickness: 0.001 };
+    const results: number[] = [];
+    for (const plies of [1, 3]) {
+      const bound = carrier.value.bind({
+        ...sheet, fabric, held: [0, 2, 3, 5, 6, 8],
+        thread: Float64Array.from(sheet.indices, (_, i) => i % 3 === 0 ? 1 : 0),
+        panels: [6, 2].map((from) => ({ from, count: 2, fabric: panel })),
+        thickness: {
+          base: fabric.thickness,
+          stacks: Float64Array.from({ length: 8 }, (_, i) => i % 4 < 2 ? 1 : plies),
+          faces: Array.from({ length: 8 }, (_, i) => i % 4 < 2 ? fabric.thickness : plies * panel.thickness),
+        },
+      });
+      assert.ok(bound.success);
+      const pose = bound.value(posed, []);
+      for (const p of [1, 4, 7]) results.push(pose[3 * p]!);
+    }
+    // One ply on each side shares the load equally. Three on the right
+    // leave the left side taking 1.5 mm of the 2 mm extension.
+    for (const [i, x] of results.entries())
+      assert.ok(Math.abs(x - (i < 3 ? 0 : 0.0005)) <= 1e-6, JSON.stringify(results));
+  });
+
+  it("a compressed piece cannot slow the recovery of a separate stretched piece", () => {
+    const carrier = prepareGarmentCarrying(skin);
+    assert.ok(carrier.success);
+    const posed = skin.positions.map((v, k) => k % 3 ? v : v * (v < 0 ? 1.05 : 0.5));
+    const part = grid(2, 0.02, 0.01);
+    const left = part.positions.map((v, k) => k % 3 ? v : v - 0.08);
+    const right = part.positions.map((v, k) => k % 3 ? v : v + 0.08);
+    const results: number[] = [];
+    for (const together of [false, true]) {
+      const bound = carrier.value.bind(wear({
+        positions: together ? Float64Array.of(...left, ...right) : left,
+        indices: together ? [...part.indices, ...part.indices.map((i) => i + 9)] : part.indices,
+      }));
+      assert.ok(bound.success);
+      const pose = bound.value(posed, []);
+      results.push(pose[6]! - pose[0]!);
+    }
+    for (const width of results) assert.ok(Math.abs(width - 0.04) <= 1e-6, JSON.stringify(results));
+  });
+
+  it("each read selects its own skin pose across interleaved bindings", (): void => {
+    const rest = grid(2, 0.04, 0);
+    const lifted = grid(2, 0.04, 0.01);
+    const carrier = prepareGarmentCarrying(rest);
+    assert.ok(carrier.success);
+    const first = carrier.value.bind(wear(grid(1, 0.02, 0.003)));
+    const second = carrier.value.bind(wear(grid(1, 0.02, 0.005)));
+    assert.ok(first.success && second.success);
+    const raised = first.value(lifted.positions, []);
+    const neutral = second.value(rest.positions, []);
+    for (let i = 2; i < raised.length; i += 3) {
+      assert.ok(Math.abs(raised[i]! - 0.013) < 1e-6);
+      assert.ok(Math.abs(neutral[i]! - 0.005) < 1e-6);
+    }
+    assert.deepEqual(first.value(lifted.positions, []), raised);
+  });
+
   it("binds a shared edge to the same face across a hierarchy split and a nearer disconnected sheet", () => {
     for (const d of [1 / 512, 1 / 128]) for (const sign of [-1, 1]) {
       // Both faces project the lattice origin onto the middle of their
@@ -48,9 +631,9 @@ describe("garment carrying", () => {
       const z = sign * d;
       const positions = Float64Array.of(-d, 0, z, d, 0, z, 0, d, z, 0, -d, z);
       const indices = [0, 1, 2, 1, 0, 3];
-      const sheet = prepareGarmentSheet(indices, 4);
+      const sheet = AutoMovieGeometryMeshFollow.prepareSheet(indices, 4);
       const leaf = (face: number) => {
-        const entry = boxGarmentSheet.face(indices, positions, face);
+        const entry = AutoMovieGeometryMeshFollow.box.face(indices, positions, face);
         return { type: "leaf" as const, low: entry.low, high: entry.high, triangles: [entry] };
       };
       const root = {
@@ -59,8 +642,8 @@ describe("garment carrying", () => {
       };
       const point = [0, 0, 0] as const;
       const square = d * d;
-      assert.equal(findGarmentPlace(root, indices, positions, point, square), null);
-      const winner = findGarmentPlace(root, indices, positions, point);
+      assert.equal(AutoMovieGeometryMeshFollow.find(root, indices, positions, point, square), null);
+      const winner = AutoMovieGeometryMeshFollow.find(root, indices, positions, point);
       assert.equal(winner?.face, 0);
       assert.equal(winner?.distance, square);
       const touch = prepareGarmentTouch(sheet, positions);
@@ -73,8 +656,8 @@ describe("garment carrying", () => {
       const other = Float64Array.of(...positions, -d, -d, z / 2, d, -d, z / 2, 0, d, z / 2);
       const together = { positions: other, indices: [...indices, 4, 5, 6] };
       for (const [skin, follow] of [
-        [positions, prepareGarmentFollow({ positions, indices }, sheet, root)],
-        [other, prepareGarmentFollow(together)],
+        [positions, AutoMovieGeometryMeshFollow.prepare({ positions, indices }, sheet, root, readSheetLattice({ positions, indices }))],
+        [other, AutoMovieGeometryMeshFollow.prepare(together, undefined, undefined, readSheetLattice(together))],
       ] as const) {
         assert.ok(follow.success);
         const folded = skin.slice();
@@ -98,7 +681,7 @@ describe("garment carrying", () => {
         for (const orientation of [1, -1]) {
           const indices = orientation === 1 ? diagonal : diagonal.slice().reverse();
           const { positions } = grid(1, step, 0);
-          const touch = prepareGarmentTouch(prepareGarmentSheet([3, 3, 0, ...indices], 4), positions);
+          const touch = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet([3, 3, 0, ...indices], 4), positions);
           const place: Float64Array = new Float64Array(6);
           const reach: number = step / 2;
           for (const side of [1, -1]) {
@@ -127,11 +710,11 @@ describe("garment carrying", () => {
       const cloth = grid(2, 0.03125, 0.006);
       const bound = carrier.value.bind(wear(cloth, [beneath]));
       assert.ok(bound.success);
-      const first = bound.value([beneath.positions]);
+      const first = bound.value(skin.positions, [beneath.positions]);
       const raised = grid(1, 0.25, 0.01);
-      const moved = bound.value([raised.positions]);
-      assert.deepEqual(bound.value([beneath.positions]), first);
-      assert.deepEqual(bound.value([raised.positions]), moved);
+      const moved = bound.value(skin.positions, [raised.positions]);
+      assert.deepEqual(bound.value(skin.positions, [beneath.positions]), first);
+      assert.deepEqual(bound.value(skin.positions, [raised.positions]), moved);
       for (let i = 2; i < moved.length; i += 3) {
         assert.ok(Math.abs(first[i]! - 0.006) < 1e-6);
         if (moved[i]! < 0.011 - 1e-6) failures.push([indices[2]!, i, moved[i]!]);
@@ -162,10 +745,10 @@ describe("garment carrying", () => {
         };
         const bound = carrier.value.bind(top);
         assert.ok(bound.success);
-        const neutral = bound.value([support.positions]);
-        const moved = bound.value([posed.positions]);
-        assert.deepEqual(bound.value([support.positions]), neutral);
-        assert.deepEqual(bound.value([posed.positions]), moved);
+        const neutral = bound.value(skin.positions, [support.positions]);
+        const moved = bound.value(skin.positions, [posed.positions]);
+        assert.deepEqual(bound.value(skin.positions, [support.positions]), neutral);
+        assert.deepEqual(bound.value(skin.positions, [posed.positions]), moved);
         for (let i: number = 2; i < moved.length; i += 3) {
           assert.ok(Math.abs(neutral[i]! - 16 * step) < 1e-6);
           const rise: number = moved[i]! - 15 * step;
@@ -185,9 +768,8 @@ describe("garment carrying", () => {
     for (const turned of [false, true]) {
       const turn = (p: ArrayLike<number>): number[] => Array.from({ length: p.length }, (_, i) =>
         turned ? p[i - i % 3 + (i + 1) % 3]! + 1 : p[i]!);
-      carrier.value.pose(turn(skin.positions));
       const expected = turn(lower.positions);
-      for (const [i, value] of bound.value([]).entries()) assert.ok(Math.abs(value - expected[i]!) < 1e-6);
+      for (const [i, value] of bound.value(turn(skin.positions), []).entries()) assert.ok(Math.abs(value - expected[i]!) < 1e-6);
     }
   });
 
@@ -198,12 +780,13 @@ describe("garment carrying", () => {
     assert.ok(bound.success);
     // The cloth beneath rises above the place to which the skin carries this one.
     const raised = wide.positions.map((value, i) => i % 3 === 2 ? 0.01 : value);
-    const places = bound.value([raised]);
+    const places = bound.value(skin.positions, [raised]);
     for (let i: number = 2; i < places.length; i += 3) assert.ok(places[i]! > 0.0109, `${places[i]}`);
   });
 
   it("prepares a frozen lower layer once for two outer layers with different clearances", (): void => {
-    const carrier = prepareGarmentCarrying(grid(2, 0.125, 0));
+    const skin = grid(2, 0.125, 0);
+    const carrier = prepareGarmentCarrying(skin);
     assert.ok(carrier.success);
     const base = grid(1, 0.125, 0.003);
     let reads = 0;
@@ -225,15 +808,15 @@ describe("garment carrying", () => {
     assert.ok(outer.success);
     assert.equal(reads, 1);
     const up = grid(1, 0.125, 0.01).positions;
-    const raised = inner.value([up]);
-    const over = outer.value([up, raised]);
+    const raised = inner.value(skin.positions, [up]);
+    const over = outer.value(skin.positions, [up, raised]);
     for (let i = 2; i < over.length; i += 3) {
       assert.ok(raised[i]! >= 0.011 - 1e-6);
       assert.ok(over[i]! >= raised[i]! + 0.001 - 1e-6);
     }
-    const neutral = inner.value([base.positions]);
-    assert.deepEqual(outer.value([up, raised]), over);
-    assert.deepEqual(inner.value([base.positions]), neutral);
+    const neutral = inner.value(skin.positions, [base.positions]);
+    assert.deepEqual(outer.value(skin.positions, [up, raised]), over);
+    assert.deepEqual(inner.value(skin.positions, [base.positions]), neutral);
     assert.equal(reads, 1);
     const higher = grid(1, 0.125, 0.004).positions;
     const changed = carrier.value.bind(wear(top, [{ ...bottom, positions: higher }]));
@@ -242,7 +825,7 @@ describe("garment carrying", () => {
     const other = carrier.value.bind(wear(middle, [{ ...bottom, indices: counted([0, 1, 2, 1, 3, 2]) }]));
     assert.ok(other.success);
     assert.equal(reads, 3);
-    for (const result of [changed.value([up]), other.value([up])])
+    for (const result of [changed.value(skin.positions, [up]), other.value(skin.positions, [up])])
       for (let i = 2; i < result.length; i += 3) assert.ok(result[i]! >= 0.011 - 1e-6);
     const next = prepareGarmentCarrying(grid(2, 0.125, 0));
     assert.ok(next.success);
@@ -265,7 +848,7 @@ describe("garment carrying", () => {
       assert.ok(carrier.success && fresh.success);
       const inner = carrier.value.bind(wear(grid(1, 0.125, 0.002)));
       assert.ok(inner.success);
-      const before = inner.value([]);
+      const before = inner.value(body.positions, []);
       let reads = 0;
       const collect = () => Array.from({ length: layers }, (_, layer) => {
         const surface = grid(1, 0.125, 0.002 * (layer + 1));
@@ -282,11 +865,12 @@ describe("garment carrying", () => {
         const failed: ReturnType<IAutoMovieGarmentSolver.ICarrier["bind"]> =
           carrier.value.bind(wear(off, collect()));
         assert.ok(!failed.success);
+        assert.equal(failed.value, null);
         assert.deepEqual(failed.errors.map(({ path, value, reason }) => [path, value, reason]),
           [["skin.positions", 9, "The skin below the cloth has no area."]]);
       }
       assert.equal(reads, 0);
-      assert.deepEqual(inner.value([]), before);
+      assert.deepEqual(inner.value(body.positions, []), before);
       const under = collect();
       const bound = carrier.value.bind(wear(top, under));
       assert.ok(bound.success);
@@ -296,8 +880,8 @@ describe("garment carrying", () => {
       const neutral = under.map((layer) => layer.positions);
       const raised = neutral.map((points) => points.map((v, i) => i % 3 === 2 ? v + 0.01 : v));
       for (const pose of [neutral, raised, neutral]) {
-        const result = bound.value(pose);
-        assert.deepEqual(result, expected.value(pose));
+        const result = bound.value(body.positions, pose);
+        assert.deepEqual(result, expected.value(body.positions, pose));
         for (let i = 2; i < result.length; i += 3)
           assert.ok(result[i]! >= pose[layers - 1]![i]! + 0.001 - 1e-6);
       }
@@ -326,9 +910,8 @@ describe("garment carrying", () => {
         const bound = carrier.value.bind(wear(cloth, [{ ...base, clearance }]));
         assert.ok(bound.success);
         return (collapsed: boolean) => {
-          carrier.value.pose(collapsed ? flat : rest.positions);
           const reports: number[][] = [];
-          const points = bound.value([(collapsed ? base : raised).positions],
+          const points = bound.value(collapsed ? flat : rest.positions, [(collapsed ? base : raised).positions],
             (face) => reports.push([face]), (face, other) => reports.push([face, other]));
           assert.deepEqual(reports, collapsed ? [[0], [2]] : []);
           assert.ok(points.every(Number.isFinite));
@@ -361,14 +944,14 @@ describe("garment carrying", () => {
     assert.ok(carrier.success);
     const before = carrier.value.bind(wear(cloth));
     assert.ok(before.success);
-    carrier.value.pose(grid(2, 0.04, 0.01).positions);
+    const lifted = grid(2, 0.04, 0.01).positions;
+    const first = before.value(lifted, []);
     const after = carrier.value.bind(wear(cloth));
     assert.ok(after.success);
-    const raised = after.value([]);
-    assert.deepEqual(raised, before.value([]));
+    const raised = after.value(lifted, []);
+    assert.deepEqual(raised, first);
     for (let i = 2; i < raised.length; i += 3) assert.ok(Math.abs(raised[i]! - 0.013) < 1e-6);
-    carrier.value.pose(skin.positions);
-    assert.deepEqual(after.value([]), before.value([]));
+    assert.deepEqual(after.value(skin.positions, []), before.value(skin.positions, []));
   });
 
   it("keeps a moving lower layer underneath even when it started well away", (): void => {
@@ -384,11 +967,11 @@ describe("garment carrying", () => {
       const base: Float64Array = wide.positions;
       const raised: Float64Array = base.map((v, i) => i % 3 === 2 ? height + 0.004 : v);
       const far: Float64Array = base.map((v, i) => i % 3 === 2 ? v / 2 : v);
-      const pose: Float64Array = bound.value([raised]);
-      const restored: Float64Array = bound.value([base]);
-      assert.deepEqual(bound.value([far]), restored);
-      assert.deepEqual(bound.value([raised]), pose);
-      assert.deepEqual(bound.value([base]), restored);
+      const pose: Float64Array = bound.value(skin.positions, [raised]);
+      const restored: Float64Array = bound.value(skin.positions, [base]);
+      assert.deepEqual(bound.value(skin.positions, [far]), restored);
+      assert.deepEqual(bound.value(skin.positions, [raised]), pose);
+      assert.deepEqual(bound.value(skin.positions, [base]), restored);
       let least: number = Infinity;
       for (let i: number = 2; i < pose.length; i += 3) {
         assert.ok(Math.abs(restored[i]! - height) < 1e-6);
@@ -408,10 +991,10 @@ describe("garment carrying", () => {
     const bound = carrier.value.bind(wear(cloth, [{ ...from, clearance: 0.001 }]));
     assert.ok(bound.success);
     const raised = Float32Array.from(wide.positions, (v, i) => i % 3 === 2 ? 0.01 : v);
-    const original = bound.value([from.positions]);
-    const moved = bound.value([raised]);
-    assert.deepEqual(bound.value([from.positions]), original);
-    assert.deepEqual(bound.value([raised]), moved);
+    const original = bound.value(skin.positions, [from.positions]);
+    const moved = bound.value(skin.positions, [raised]);
+    assert.deepEqual(bound.value(skin.positions, [from.positions]), original);
+    assert.deepEqual(bound.value(skin.positions, [raised]), moved);
     for (let i: number = 2; i < moved.length; i += 3) {
       assert.ok(Math.abs(original[i]! - 0.006) < 1e-6);
       assert.ok(moved[i]! - raised[2]! >= 0.001 - 1e-6, String([i, moved[i], raised[2]]));
@@ -421,7 +1004,7 @@ describe("garment carrying", () => {
   it("locates both sides of the narrow space between two closed fingers", (): void => {
     const { positions, indices } = finger(false);
     const count = positions.length / 3;
-    const sheet = prepareGarmentSheet([...indices, ...indices.map((v) => v + count)], 2 * count);
+    const sheet = AutoMovieGeometryMeshFollow.prepareSheet([...indices, ...indices.map((v) => v + count)], 2 * count);
     assert.ok(sheet.rim.every((open) => open === 0));
     const at = new Float64Array(8);
     for (const [apart, gap] of [[0.019, 0.0005], [0.021, 0.0015]] as const) {
@@ -471,7 +1054,7 @@ describe("garment carrying", () => {
     const count = wall.positions.length / 3;
     const indices = [...wall.indices, ...wall.indices.map((v) => v + count).reverse()];
     const touch = prepareGarmentTouch(
-      prepareGarmentSheet(indices, 2 * count),
+      AutoMovieGeometryMeshFollow.prepareSheet(indices, 2 * count),
       Float64Array.of(...wall.positions, ...grid(2, 0.04, 0.001).positions),
     );
     for (const sign of [1, -1]) {
@@ -500,7 +1083,7 @@ describe("garment carrying", () => {
         flap.positions[i + 2]! -= sign * flap.positions[i]! / 2;
         flap.positions[i]! -= sign * 0.009;
       }
-      const sheet = prepareGarmentSheet([
+      const sheet = AutoMovieGeometryMeshFollow.prepareSheet([
         ...floor.indices, ...flap.indices.map((v) => v + count).reverse(),
       ], 2 * count);
       const touch = prepareGarmentTouch(sheet, Float64Array.of(...floor.positions, ...flap.positions));
@@ -531,7 +1114,7 @@ describe("garment carrying", () => {
       ...wall.indices.map((i) => i + count).reverse(),
       ...wall.indices.map((i) => i + 2 * count).reverse(),
     ];
-    const sheet = prepareGarmentSheet(indices, 3 * count);
+    const sheet = AutoMovieGeometryMeshFollow.prepareSheet(indices, 3 * count);
     const walls = (stop: number, third: number) => Float64Array.of(
       ...grid(2, 0.04, -0.001).positions,
       ...grid(2, 0.04, stop).positions,
@@ -558,7 +1141,7 @@ describe("garment carrying", () => {
     const wall = grid(2, 0.04, 0);
     const count = wall.positions.length / 3;
     const indices = [...wall.indices, ...wall.indices.map((v) => v + count).reverse()];
-    const sheet = prepareGarmentSheet(indices, 2 * count);
+    const sheet = AutoMovieGeometryMeshFollow.prepareSheet(indices, 2 * count);
     const walls = (z: number) => Float64Array.of(
       ...grid(2, 0.04, z - 0.001).positions, ...grid(2, 0.04, z + 0.001).positions,
     );
@@ -600,12 +1183,124 @@ describe("garment carrying", () => {
       const bound = carrier.value.bind(wear(cloth));
       assert.ok(bound.success);
       for (const distance of [0.011, 0.001, 0.006, 0.011]) {
-        carrier.value.pose(moved(distance));
-        const points = bound.value([]);
+        const points = bound.value(moved(distance), []);
         for (let i = 2; i < points.length; i += 3)
           assert.ok(Math.abs(points[i]! - sign * (0.0015 - distance)) < 1e-6);
       }
     }
+  });
+
+  it("carries a loose piece by the part that it names, and keeps it clear of nearer skin", () => {
+    // The cloth hangs 12 mm over its own part and 8 mm below another one, beyond the reach of any contact. It is wider
+    // than its own part.
+    const [part, other, cloth] = [grid(2, 0.02, 0), grid(2, 0.04, 0.02), wear(grid(4, 0.015, 0.012))];
+    const count = part.positions.length / 3;
+    const indices = [...part.indices, ...other.indices.map((v) => v + count).reverse()];
+    const faces = part.indices.map((_, i) => i).slice(0, part.indices.length / 3);
+    const particles = Array.from({ length: cloth.positions.length / 3 }, (_, i) => i);
+    const pose = (along: number, height: number, ceiling: number) => Float64Array.of(
+      ...part.positions.map((v, k) => k % 3 === 0 ? v + along : k % 3 === 2 ? v + height : v),
+      ...other.positions.map((v, k) => k % 3 === 2 ? ceiling : v),
+    );
+    // A skin with a thickness for each face, here all alike, carries as one without.
+    for (const thickness of [undefined, { base: 0.001, faces: new Array<number>(indices.length / 3).fill(0.001) }]) {
+      const carrier = prepareGarmentCarrying({ positions: pose(0, 0, 0.02), indices, thickness });
+      assert.ok(carrier.success);
+      const run = (carriers: IAutoMovieGarmentSolver.ICarried["carriers"], ...posed: Parameters<typeof pose>) => {
+        const bound = carrier.value.bind({ ...cloth, carriers });
+        assert.ok(bound.success);
+        return bound.value(pose(...posed), []);
+      };
+      const near = (points: Float64Array, along: number, height: number) => {
+        for (const [k, value] of points.entries())
+          assert.ok(Math.abs(value - cloth.positions[k]! - [along, 0, height][k % 3]!) < 1e-6, `${k}: ${value}`);
+      };
+      near(run([{ particles, faces }], 0.01, 0.003, 0.02), 0.01, 0.003);
+      for (const carriers of [undefined, []]) near(run(carriers, 0.01, 0.003, 0.02), 0, 0);
+      // Both parts are named, so the nearer one carries again.
+      near(run([{ particles, faces }, { particles, faces: faces.map((face) => face + faces.length) }], 0.01, 0.003, 0.02), 0, 0);
+      // The other part comes down to 10 mm and pushes the cloth to a millimetre below it, also beside its own part.
+      near(run([{ particles, faces }], 0, 0, 0.01), 0, -0.003);
+    }
+  });
+
+  it("carries on the wall that a slit names or shows, whatever the skin's thickness, and keeps the distance to the other", () => {
+    const wall = grid(2, 0.04, 0);
+    const count = wall.positions.length / 3;
+    const indices = [...wall.indices, ...wall.indices.map((v) => v + count).reverse()];
+    const half = wall.indices.length / 3;
+    const pose = (low: number, high: number) =>
+      Float64Array.of(...grid(2, 0.04, low).positions, ...grid(2, 0.04, high).positions);
+    const cloth = wear(grid(1, 0.02, 0.0005));
+    const particles = [0, 1, 2, 3];
+    const lower = Array.from({ length: half }, (_, face) => face);
+    for (const thickness of [undefined, { base: 0.0001, faces: new Array<number>(2 * half).fill(0.0001) }]) {
+      const carrier = prepareGarmentCarrying({ positions: pose(-0.001, 0.001), indices, thickness });
+      assert.ok(carrier.success);
+      for (const [carriers, low, high, height] of [
+        // The side of the cloth tells the lower wall, and so does its name.
+        [undefined, -0.006, 0.001, -0.0045],
+        [[{ particles, faces: lower }], -0.006, 0.001, -0.0045],
+        // The upper wall is nearer. Once it is named, the cloth stays below it.
+        [[{ particles, faces: lower.map((face) => face + half) }], -0.006, 0.001, 0.0005],
+        // Only half a millimetre was left to the upper wall. That still suffices where both walls have come down.
+        [[{ particles, faces: lower }], -0.006, -0.004, -0.0045],
+      ] as const) {
+        const bound = carrier.value.bind({ ...cloth, carriers });
+        assert.ok(bound.success);
+        const points = bound.value(pose(low, high), []);
+        for (let i = 2; i < points.length; i += 3)
+          assert.ok(Math.abs(points[i]! - height) < 1e-6, `${points[i]} instead of ${height}`);
+      }
+    }
+  });
+
+  it("carries by the skin and not by its thickness, which moves only what the cloth touches", () => {
+    const [low, high] = [grid(2, 0.04, 0), grid(2, 0.04, 0.02)];
+    const count = low.positions.length / 3;
+    const half = low.indices.length / 3;
+    const cloth = wear(grid(1, 0.02, 0.009));
+    const pose = (height: number) =>
+      Float64Array.of(...grid(2, 0.04, height).positions, ...high.positions);
+    const carrier = prepareGarmentCarrying({
+      positions: pose(0), indices: [...low.indices, ...high.indices.map((v) => v + count).reverse()],
+      // The upper skin lies 11 mm away and reaches 5 mm farther out, so its surface is nearer than the lower one.
+      thickness: { base: 0.001, faces: Array.from({ length: 2 * half }, (_, face) => face < half ? 0.001 : 0.011) },
+    });
+    assert.ok(carrier.success);
+    const bound = carrier.value.bind(cloth);
+    assert.ok(bound.success);
+    for (const height of [0.003, 0, 0.003]) {
+      const points = bound.value(pose(height), []);
+      for (let i = 2; i < points.length; i += 3)
+        assert.ok(Math.abs(points[i]! - 0.009 - height) < 1e-6, `${points[i]} over ${height}`);
+    }
+  });
+
+  it("tells every group that names nothing usable, and binds only if no particle is left without a face", () => {
+    const support = grid(2, 0.04, 0);
+    // The last triangle has no area, and the one before it names a corner twice.
+    const indices = [...support.indices, 0, 0, 1, 0, 1, 2];
+    const carrier = prepareGarmentCarrying({ positions: support.positions, indices });
+    assert.ok(carrier.success);
+    const cloth = wear(grid(1, 0.02, 0.003));
+    const read = (carriers: NonNullable<IAutoMovieGarmentSolver.ICarried["carriers"]>, more = {}) => {
+      const bound = carrier.value.bind({ ...cloth, carriers, ...more });
+      return { usable: bound.value !== null, told: bound.success ? [] : bound.errors.map(({ path, value }) => [path, value]) };
+    };
+    assert.deepEqual(read([{ particles: [0, 0, 1], faces: [0, 7, 7] }]), { usable: true, told: [] });
+    assert.deepEqual(read([{ particles: [0, 4, -1], faces: [0, 10, 0.5] }]), {
+      usable: true, told: [["cloth.carriers[0].particles", [4, -1]], ["cloth.carriers[0].faces", [10, 0.5]]],
+    });
+    // Every particle of the empty groups has a face in the first one.
+    const groups = [{ particles: [0, 1, 2], faces: [1] }, { particles: [1], faces: [] }, { particles: [2], faces: [8, 9] }];
+    const told = [["cloth.carriers[1].faces", []], ["cloth.carriers[2].faces", [8, 9]]];
+    assert.deepEqual(read(groups), { usable: true, told });
+    // The last particle has none, and every other fault of the cloth is told beside that.
+    assert.deepEqual(read([...groups, { particles: [3], faces: [99] }], { thread: new Float64Array(1) }), {
+      usable: false, told: [...told, ["cloth.carriers[3].faces", [99]], ["cloth", [0, 0, 1]]],
+    });
+    assert.deepEqual(read([]), { usable: true, told: [] });
   });
 
   for (const [closed, apart, title] of [
@@ -635,29 +1330,28 @@ describe("garment carrying", () => {
         assert.ok(bound.success);
         const posed = at(true);
         // Read the same binding before the stretch and contact rounds.
-        const sheet = prepareGarmentSheet(body.indices, body.positions.length / 3);
+        const sheet = AutoMovieGeometryMeshFollow.prepareSheet(body.indices, body.positions.length / 3);
         const anchors = new Uint32Array(sleeve.positions.length / 3);
         prepareGarmentSettle({
           ...wear(sleeve), chart: sleeve.positions, anchors, flat: sleeve.flat,
           under: [{ touch: prepareGarmentTouch(sheet, body.positions), gap: 0.001, solid: true }],
         });
         bindings.push(anchors);
-        const follow = prepareGarmentFollow(body, sheet);
+        const follow = AutoMovieGeometryMeshFollow.prepare(body, sheet, undefined, readSheetLattice(body));
         assert.ok(follow.success);
         const move = follow.value(sleeve.positions, anchors);
         assert.ok(move.success);
         const points = new Float64Array(sleeve.positions.length);
         move.value(posed, points);
         carried.push(points);
-        carrier.value.pose(posed);
-        return bound.value([]);
+        return bound.value(posed, []);
       });
       const [alone, near]: Float64Array[] = worn;
       const bent = skinOf(true);
-      const touch = prepareGarmentTouch(prepareGarmentSheet(bent.indices, bent.positions.length / 3), bent.positions);
+      const touch = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(bent.indices, bent.positions.length / 3), bent.positions);
       const straight = skinOf(false);
       const neighbour = prepareGarmentTouch(
-        prepareGarmentSheet(straight.indices, straight.positions.length / 3), straight.positions,
+        AutoMovieGeometryMeshFollow.prepareSheet(straight.indices, straight.positions.length / 3), straight.positions,
       );
       const place: Float64Array = new Float64Array(8);
       const measure = (points: Float64Array) => {
@@ -706,7 +1400,7 @@ describe("garment carrying", () => {
     const beside = skin.positions.map((v, i) => i % 3 === 2 ? v + 0.019 : v);
     const count = skin.positions.length / 3;
     const faces = skin.indices.length / 3;
-    const follow = prepareGarmentFollow(skin);
+    const follow = AutoMovieGeometryMeshFollow.prepare(skin, undefined, undefined, readSheetLattice(skin));
     assert.ok(follow.success);
     const carry = follow.value(sleeve.positions);
     assert.ok(carry.success);
@@ -721,7 +1415,7 @@ describe("garment carrying", () => {
     function settleWith(paired: boolean) {
       const positions = paired ? Float64Array.of(...skin.positions, ...beside) : skin.positions;
       const indices = paired ? [...skin.indices, ...skin.indices.map((i) => i + count)] : skin.indices;
-      const touch = prepareGarmentTouch(prepareGarmentSheet(indices, positions.length / 3), positions);
+      const touch = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(indices, positions.length / 3), positions);
       const points = incoming.slice();
       let moving = false;
       let reads = 0;
@@ -780,7 +1474,11 @@ describe("garment carrying", () => {
   });
 
   it("tells a skin without a face", () => {
-    assert.equal(prepareGarmentCarrying({ positions: skin.positions, indices: [] }).success, false);
+    const empty = prepareGarmentCarrying({ positions: skin.positions, indices: [] });
+    assert.equal(empty.success, false);
+    assert.deepEqual(empty.errors.map(({ path, reason }) => [path, reason]), [
+      ["skin.indices", "The skin has no face that may carry cloth."],
+    ]);
   });
 
   it("projects both histories only when the sleeve moves into the neighbouring finger's clearance", () => {
@@ -792,7 +1490,7 @@ describe("garment carrying", () => {
       const indices = apart === null ? skin.indices : [...skin.indices, ...skin.indices.map((v) => v + count)];
       const positions = apart === null ? skin.positions :
         Float64Array.of(...skin.positions, ...skin.positions.map((v, k) => k % 3 === 2 ? v + apart : v));
-      const touch = prepareGarmentTouch(prepareGarmentSheet(indices, positions.length / 3), positions);
+      const touch = prepareGarmentTouch(AutoMovieGeometryMeshFollow.prepareSheet(indices, positions.length / 3), positions);
       const { settle } = prepareGarmentSettle({
         ...wear(sleeve), chart: sleeve.positions, flat: sleeve.flat,
         under: [{ touch, gap: 0.001, solid: true }],
@@ -855,7 +1553,7 @@ describe("garment carrying", () => {
         return typeof value === "function" ? value.bind(target) : value;
       },
     });
-    const out1: Float64Array = bound1.value([watched0]);
+    const out1: Float64Array = bound1.value(skin.positions, [watched0]);
     const readsAfterLayer1: number = reads0;
     assert.ok(readsAfterLayer1 >= 3, `expected normal+BVH reads on first pose, got ${readsAfterLayer1}`);
     for (let i: number = 2; i < out1.length; i += 3)
@@ -864,7 +1562,7 @@ describe("garment carrying", () => {
     // Layer 2 passes the same posed lower layer: shared touch detects unchanged coordinates
     // and skips recomputing layer 0's normals and BVH (only 1 scan read of index 0 during pose()).
     reads0 = 0;
-    const out2: Float64Array = bound2.value([watched0, out1]);
+    const out2: Float64Array = bound2.value(skin.positions, [watched0, out1]);
     assert.ok(reads0 <= 2, `expected shared touch pose skip (<= 2 reads of index 0), got ${reads0}`);
     for (let i: number = 2; i < out2.length; i += 3)
       assert.ok(out2[i]! >= 0.01 - 1e-6, `layer2 z=${out2[i]}`);
@@ -872,7 +1570,7 @@ describe("garment carrying", () => {
     // Positive control: mutating moved0Raw in place forces layer 0 recomputation and lifts layer 2 higher.
     for (let i: number = 2; i < moved0Raw.length; i += 3) moved0Raw[i] = 0.014;
     reads0 = 0;
-    const out2Raised: Float64Array = bound2.value([watched0, out1]);
+    const out2Raised: Float64Array = bound2.value(skin.positions, [watched0, out1]);
     assert.ok(reads0 >= 3, `expected recompute after in-place mutation, got ${reads0}`);
     for (let i: number = 2; i < out2Raised.length; i += 3)
       assert.ok(out2Raised[i]! >= 0.015 - 1e-6, `raised layer2 z=${out2Raised[i]}`);

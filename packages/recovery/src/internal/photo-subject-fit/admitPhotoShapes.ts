@@ -32,27 +32,32 @@ export function admitPhotoShapes(
     return found;
   }
   const shown: IPhotoSubjectView[] = [];
-  const topologies: IPhotoFitProblem.ITopology[] = [];
-  for (const [i, { camera, landmarks = [], outline }] of views.entries()) {
-    const shape: IPhotoSubjectModel.IShape | null = model.evaluate(values, i);
-    if (shape === null) {
-      errors.push(
-        refusePhotoInput(
-          "$input.model.parameters",
-          values,
-          "start values that describe a shape",
-          "Start from another shape.",
-        ),
-      );
-      return null;
+  const topologies: Map<ArrayLike<number>, ReturnType<typeof listPhotoMeshEdges>> = new Map();
+  const byKnot: Map<number | string, IPhotoSubjectModel.IShape> = new Map();
+  for (const [i, { camera, landmarks = [], outline, knot }] of views.entries()) {
+    let shape: IPhotoSubjectModel.IShape | null | undefined =
+      knot !== undefined ? byKnot.get(knot) : undefined;
+    if (shape === undefined) {
+      shape = model.evaluate(values, i);
+      if (shape === null) {
+        errors.push(
+          refusePhotoInput(
+            "$input.model.parameters",
+            values,
+            "start values that describe a shape",
+            "Start from another shape.",
+          ),
+        );
+        return null;
+      }
+      if (knot !== undefined) byKnot.set(knot, shape);
     }
     shapes.push(shape);
     if (outline && !shape.surface)
       errors.push(refusePhotoInput(`$input.views[${i}].outline`, i, "a model with a surface", "Return the surface from evaluate."));
     if (outline && shape.surface) {
       const { indices } = shape.surface;
-      if (!topologies.some((one): boolean => one.indices === indices))
-        topologies.push({ indices, edges: listPhotoMeshEdges(indices) });
+      if (!topologies.has(indices)) topologies.set(indices, listPhotoMeshEdges(indices));
     }
     shown.push({
       camera,
@@ -60,6 +65,7 @@ export function admitPhotoShapes(
         has(shape, name, `$input.views[${i}].landmarks[${k}].name`),
       ),
       ...(outline && shape.surface ? { outline } : {}),
+      ...(knot !== undefined ? { knot } : {}),
     });
   }
   return {

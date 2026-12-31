@@ -28,6 +28,8 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { turnBy } from "../test/trial/turnBy";
+import { joinLaws } from "./joinLaws";
 import { measureInfluence } from "./measureInfluence";
 import { readLaws } from "./readLaws";
 
@@ -451,5 +453,107 @@ describe("Influences on bodies whose movement is known", (): void => {
     near(readAt(answer.value.applied[0]!.force, 2)[1]!, 5, 1e-3, "force magnitude");
     // Only seg3 (+ seg0 for the root reference) is swept, not all 10 links.
     assert.ok(maxLinksSwept <= 2, `expected <= 2 links swept, got ${maxLinksSwept}`);
+  });
+
+  const pool = {
+    bedY: -1,
+    outline: [{ x: -1, y: -0.5 }, { x: 1, y: -0.5 }, { x: 1, y: 0.5 }, { x: -1, y: 0.5 }],
+  };
+  const pond = (
+    volume: NonNullable<AutoMoviePhysicsInfluencePreparing.ILaw.IFluid["volume"]>,
+    yaw: number,
+  ): IAutoMovieStagingStatement => {
+    const water = { path: ["child", "pond"] as const, volume, level: 0.75 };
+    return act("pond", {
+      type: "fluid",
+      on: { bodies: ["box"] },
+      surface: {
+        type: "offset", from: TRIAL_WORLD,
+        by: { position: { x: 4, y: 1, z: 2 }, rotation: turnBy("y", yaw) },
+      },
+      bounded: true, density: 1000, viscosity: 0.001, flow: { x: 0, y: 0, z: 0 }, water,
+    });
+  };
+
+  test("a selected water volume stays shared when bodies join (#8930)", (): void => {
+    const { laws: parsed, findings } = laws([pond(pool, 90)]);
+    assert.deepEqual(findings, []);
+    const [law] = joinLaws(parsed, [{ body: 0, links: 1 }, { body: 1, links: 1 }]);
+    assert.ok(law?.type === "fluid" && law.level);
+    assert.deepEqual(law.on, [0]);
+    assert.equal(law.volume, pool);
+    near(readAt(law.level, 2)[0]!, 0.75, 1e-9, "surface offset");
+  });
+
+  test("a raised water surface keeps the bed fixed and turns the banks with the pool (#8930)", (): void => {
+    const lift = (statement: IAutoMovieStagingStatement, y: number, z: number): number => {
+      const { timed, pieces } = stage([statement]);
+      const measured = measureInfluence(timed, {
+        pieces: pieces.map((piece) => piece.body === 1
+          ? { ...piece, place: standCurve("place", [4, y, z], LIFE) }
+          : piece),
+      }, [1], LIFE);
+      assert.ok(measured.success);
+      assert.equal(measured.value.applied.length, 1);
+      return readAt(measured.value.applied[0]!.force, 2)[1]!;
+    };
+    const straight = pond(pool, 0);
+    const full = 1000 * 0.008 * 9.80665;
+    near(lift(straight, 0, 2), full, 1.5, "inside");
+    near(lift(straight, -2, 2), 0, 1e-3, "below the bed");
+    near(lift(straight, -0.5, 2), full, 1.5, "above the fixed bed");
+    near(lift(straight, 0, 2.8), 0, 1e-3, "beyond the bank");
+    near(lift(pond(pool, 90), 0, 2.8), full, 1.5, "inside after a quarter turn");
+    near(lift(pond({ bedY: -1 }, 0), 0, 2.8), full, 1.5, "no banks");
+    const island = [{ x: -0.25, y: -0.25 }, { x: -0.25, y: 0.25 }, { x: 0.25, y: 0.25 }, { x: 0.25, y: -0.25 }];
+    near(lift(pond({ ...pool, holes: [island] }, 0), 0, 2), 0, 1e-3, "inside a hole");
+  });
+
+  test("fluid influence forwards water.level scalar curve to Physics buoyancy (#8829)", (): void => {
+    const waterLaw = (level: number | { readonly keys: readonly { readonly at: ReturnType<typeof atMoment>; readonly value: number }[] }): IAutoMovieStagingInfluenceLaw => ({
+      type: "fluid",
+      on: { bodies: ["box"] },
+      surface: TRIAL_WORLD,
+      bounded: true,
+      density: 1000,
+      viscosity: 0.001,
+      flow: { x: 0, y: 0, z: 0 },
+      water: { path: ["pond"], level },
+    });
+    // Box sits at y = 1.0 m (half-extent 0.1 m, volume 0.008 m^3).
+    // With water.level rising from 0 m (at t=0, box dry) to 2 m (at t=4, box fully submerged),
+    // buoyancy is ~0 N at t=0.5 s (level = 0.25 m) and ~rho*V*g = 78.45 N at t=3.5 s (level = 1.75 m).
+    const rising = act(
+      "pond",
+      waterLaw({
+        keys: [
+          { at: atMoment("0"), value: 0 },
+          { at: atMoment("4"), value: 2 },
+        ],
+      }),
+    );
+    const { laws: parsed, findings } = laws([rising]);
+    assert.deepEqual(findings, []);
+    assert.equal(parsed.length, 1);
+    assert.ok(parsed[0]!.type === "fluid" && parsed[0]!.level !== undefined && parsed[0]!.level !== null);
+    near(readAt(parsed[0]!.level, 0)[0]!, 0, 1e-9, "initial water level");
+    near(readAt(parsed[0]!.level, 4)[0]!, 2, 1e-9, "final water level");
+
+    // Static water.level = 1.75 m fully submerges the box at y = 1.0 m with zero water-rise speed:
+    // exact hydrostatic buoyancy = rho * V * g = 1000 * 0.008 * 9.80665 = 78.4532 N.
+    const staticHigh = act("pond-static", waterLaw(1.75));
+    const staticMeasured = measureInfluence(stage([staticHigh]).timed, { pieces: stage([staticHigh]).pieces }, [1], LIFE);
+    assert.ok(staticMeasured.success);
+    near(readAt(staticMeasured.value.applied[0]!.force, 2)[1]!, 1000 * 0.008 * 9.80665, 1.5, "static buoyancy at level=1.75m");
+
+    // Rising water.level 0 -> 2 m over 4 s: dry at t = 0.5 s (level 0.25 m -> 0 N),
+    // submerged at t = 3.5 s (level 1.75 m -> hydrostatic buoyancy + upward drag from +0.5 m/s level rise).
+    const measured = measureInfluence(stage([rising]).timed, { pieces: stage([rising]).pieces }, [1], LIFE);
+    assert.ok(measured.success);
+    assert.equal(measured.value.applied.length, 1);
+    const dryForceY: number = readAt(measured.value.applied[0]!.force, 0.5)[1]!;
+    const submergedForceY: number = readAt(measured.value.applied[0]!.force, 3.5)[1]!;
+    assert.ok(Math.abs(dryForceY) < 1e-3, `expected dry box at t=0.5s, got ${dryForceY} N`);
+    assert.ok(submergedForceY > 1000 * 0.008 * 9.80665, `expected rising water drag above hydrostatic buoyancy, got ${submergedForceY} N`);
   });
 });

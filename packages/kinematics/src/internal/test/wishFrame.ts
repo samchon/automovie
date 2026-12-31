@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieDirection, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingAimFrame, IAutoMovieStagingGoal } from "@automovie/interface";
 
 
@@ -7,7 +7,7 @@ import type { IAutoMovieDirection, IAutoMovieDirections, IAutoMovieFrameReferenc
  * A number holds a direction there, and every direction that is not named is open.
  */
 export function wishFrame({ id, around = { type: "world" }, of, hold, speed, ...more }: wishFrame.IProps): IAutoMovieStagingGoal {
-  const directions: IAutoMovieDirections = Object.fromEntries(Reading.DIRECTION_NAMES.map((name): [string, IAutoMovieDirection] => {
+  const directions: IAutoMovieDirections = Object.fromEntries(AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.map((name): [string, IAutoMovieDirection] => {
     const wanted: number | IAutoMovieDirection = hold[name] ?? { type: "open" };
     return [name, typeof wanted === "number" ? { type: "held", value: wanted } : wanted];
   }));

@@ -55,6 +55,7 @@ export * as AutoMovieGeometrySeparationOperations from "./AutoMovieGeometrySepar
 export * as AutoMovieGeometryShadowAdmissionOperations from "./AutoMovieGeometryShadowAdmissionOperations";
 export * as AutoMovieGeometrySheetMeshOperations from "./AutoMovieGeometrySheetMeshOperations";
 export * as AutoMovieGeometryShortestPathOperations from "./AutoMovieGeometryShortestPathOperations";
+export * as AutoMovieGeometrySkinOffsetOperations from "./AutoMovieGeometrySkinOffsetOperations";
 export * as AutoMovieGeometrySortedSearchOperations from "./AutoMovieGeometrySortedSearchOperations";
 export * as AutoMovieGeometrySpatialSearchOperations from "./AutoMovieGeometrySpatialSearchOperations";
 export * as AutoMovieGeometrySpectralFieldOperations from "./AutoMovieGeometrySpectralFieldOperations";

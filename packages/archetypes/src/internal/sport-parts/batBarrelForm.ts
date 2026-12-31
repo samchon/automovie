@@ -1,38 +1,35 @@
-import type { IAutoMoviePartLeaf } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import { MEASURE as M } from "../authored-measures/MEASURE";
-import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-type Measure = IStandingBodies.Measure;
-
-/** A quarter of a round corner from its side to its top: shares outward and up. */
-const QUARTER = [
-  [1, 0],
-  [0.9239, 0.3827],
-  [0.7071, 0.7071],
-  [0.3827, 0.9239],
-  [0, 1],
-] as const;
+type Measure<D extends string> = IAutoMovieModelDeclaration.IExpression<D>;
 
 /** The barrel of a bat that turns round into its tip, whose middle is cupped out. */
-export function batBarrelForm(size: {
-  readonly length: Measure;
-  readonly barrelLength: Measure;
-  readonly tipLength: Measure;
+export function batBarrelForm<D extends string>(size: {
+  readonly length: Measure<D>;
+  readonly barrelLength: Measure<D>;
+  readonly tipLength: Measure<D>;
   /** Radius of the full barrel and that at the tip. */
-  readonly thick: Measure;
-  readonly tip: Measure;
-}): NonNullable<IAutoMoviePartLeaf["drawing"]> {
+  readonly thick: Measure<D>;
+  readonly tip: Measure<D>;
+}): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IRevolve, D> {
   const { length, barrelLength, tipLength, thick, tip } = size;
-  return Sketch.revolve<string>([
-    { x: thick, y: M.less(length, barrelLength) },
-    ...QUARTER.map(([out, up]) => ({
-      x: M.plus(tip, M.times(out, M.less(thick, tip))),
-      y: M.plus(M.less(length, tipLength), M.times(up, tipLength)),
+  // A signed change in radius covers a flare, a straight end and a taper.
+  const change = difference<D>(thick, tip);
+  const start = difference<D>(length, tipLength);
+  return AutoMovieArchetypeSketch.revolve<D>([
+    { x: thick, y: difference<D>(length, barrelLength) },
+    { x: thick, y: start },
+    ...[22.5, 45, 67.5].map((angle) => ({
+      x: sum<D>(tip, scaled<D>({ function: "cos", of: angle }, change)),
+      y: sum<D>(start, scaled<D>({ function: "sin", of: angle }, tipLength)),
     })),
-    { x: M.times(0.8, tip), y: length },
-    { x: M.times(0.6, tip), y: M.less(length, M.times(0.3, tip)) },
-    { x: 0, y: M.less(length, M.times(0.5, tip)) },
+    { x: tip, y: length },
+    { x: scaled<D>(0.8, tip), y: length },
+    { x: scaled<D>(0.6, tip), y: difference<D>(length, scaled<D>(0.3, tip)) },
+    { x: 0, y: difference<D>(length, scaled<D>(0.5, tip)) },
   ]);
 }

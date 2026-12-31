@@ -9,10 +9,10 @@ import type { IRelationShareRow } from "../solve-order/IRelationShareRow";
 import { relationShares } from "../solve-order/relationShares";
 import type { IWritingBase } from "./IWritingBase";
 import { coverBody } from "./coverBody";
+import { holdBodies } from "./holdBodies";
 import { joinCoordinates } from "./joinCoordinates";
 import { partLinks } from "./partLinks";
 import { prepareRelations } from "./prepareRelations";
-import { readHolders } from "./readHolders";
 import { spanOf } from "./spanOf";
 
 /**
@@ -31,7 +31,7 @@ export function prepareWriting(
   const shares: readonly (readonly IRelationShareRow[])[] = schedule.phases.map(
     (_, phase) => relationShares(staging, schedule, phase),
   );
-  const held: readonly AutoMovieKinematicsHolderReading.IHeld[] = readHolders(
+  const held: readonly (readonly AutoMovieKinematicsHolderReading.IHeld[])[] = holdBodies(
     staging,
     schedule,
     shares,
@@ -66,7 +66,7 @@ export function prepareWriting(
           body,
           spans[body]![0] ?? null,
           entries,
-          held,
+          held[body]!,
           report,
         ),
         report,

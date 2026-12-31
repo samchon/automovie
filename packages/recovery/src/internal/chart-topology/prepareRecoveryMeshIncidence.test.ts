@@ -85,11 +85,74 @@ describe("prepareRecoveryMeshIncidence", (): void => {
     assert.equal(vertexReads, rawVertices.length);
     assert.equal(triangleReads, rawTriangles.length);
 
+    // Disabled aliasing reads zero vertex coordinates through the same proxy.
+    vertexReads = 0;
+    triangleReads = 0;
     const separate = prepareRecoveryMeshIncidence(
-      { triangles: rawTriangles, exactCoordinateAliases: false },
-      rawVertices,
+      { triangles: countedTriangles, exactCoordinateAliases: false },
+      countedVertices,
     );
     assert.deepEqual([...separate.canon], [0, 1, 2, 3]);
     assert.equal(separate.aliases.size, 0);
+    assert.equal(vertexReads, 0);
+    assert.equal(triangleReads, rawTriangles.length);
+
+    // N=8 and 2N=16 scaling across aliased, distinct, and 1-ULP-distinct coordinates with exact face membership.
+    for (const count of [8, 16]) {
+      const verts: [number, number, number][] = [];
+      const tris: [number, number, number][] = [];
+      for (let i: number = 0; i < count; ++i) {
+        const base: number = verts.length;
+        const x: number = i + 1;
+        // Vertex base+0 and base+3 share exact coordinates (with -0/+0 sign flip);
+        // vertex base+4 differs by exactly 1 ULP in x and must NOT alias.
+        verts.push(
+          [x, -0, 0],
+          [x + 0.5, 1, 0],
+          [x, 1, 1],
+          [x, 0, -0],
+          [x + Number.EPSILON * x, 0, 0],
+        );
+        tris.push([base, base + 1, base + 2], [base + 3, base + 2, base + 1], [base + 4, base + 1, base + 2]);
+      }
+      let vReads: number = 0;
+      let tReads: number = 0;
+      const proxiedV = new Proxy(verts, {
+        get(target, prop, receiver): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++vReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const proxiedT = new Proxy(tris, {
+        get(target, prop, receiver): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++tReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const resAliased = prepareRecoveryMeshIncidence(
+        { triangles: proxiedT, exactCoordinateAliases: true },
+        proxiedV,
+      );
+      assert.equal(vReads, verts.length);
+      assert.equal(tReads, tris.length);
+      // 5 vertices per group with 1 exact alias collapse into 4 unique canonical coordinate keys.
+      assert.equal(resAliased.aliases.size, 4 * count);
+      for (let i: number = 0; i < count; ++i) {
+        const base: number = i * 5;
+        assert.equal(resAliased.canon[base + 3], base);
+        assert.equal(resAliased.canon[base + 4], base + 4);
+        assert.deepEqual(resAliased.vertexFaces.get(base), new Set([i * 3, i * 3 + 1]));
+        assert.deepEqual(resAliased.vertexFaces.get(base + 4), new Set([i * 3 + 2]));
+      }
+      vReads = 0;
+      tReads = 0;
+      const resDisabled = prepareRecoveryMeshIncidence(
+        { triangles: proxiedT, exactCoordinateAliases: false },
+        proxiedV,
+      );
+      assert.equal(vReads, 0);
+      assert.equal(tReads, tris.length);
+      assert.equal(resDisabled.aliases.size, 0);
+    }
   });
 });

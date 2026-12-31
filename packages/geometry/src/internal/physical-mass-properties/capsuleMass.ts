@@ -17,11 +17,15 @@ export function capsuleMass(
   const cylinder: number = Math.PI * rr * h;
   const ball: number = Math.PI * rr * radius * 4 / 3;
   const volume: number = ball + cylinder;
-  const radial: number = (cylinder * (rr / 4 + h * h / 12) +
-    ball * (0.4 * rr + 0.375 * radius * h + h * h / 4)) / volume;
-  const axial: number = (cylinder / 2 + 0.4 * ball) * rr / volume;
-  // Volume and inertia products (r^3, r^5, r^3 h^2) can overflow binary64.
+  // The shares of the mass keep the moments representable wherever the volume is.
+  const side: number = cylinder / volume;
+  const caps: number = ball / volume;
+  const radial: number = side * (rr / 4 + h * h / 12) +
+    caps * (0.4 * rr + 0.375 * radius * h + h * h / 4);
+  const axial: number = (side / 2 + 0.4 * caps) * rr;
+  // The volume and the squares of the dimensions can overflow or vanish in binary64.
   if (
+    rr === Infinity ||
     volume <= 0 ||
     volume === Infinity ||
     radial <= 0 ||

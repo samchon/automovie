@@ -59,6 +59,7 @@ export function pullSheet(
     own.wear,
     own.wear + 3 * areas.length,
   );
+  if (!prior) sweep.workspace?.doubles(3 * areas.length + shape.threads.reduce((sum, t) => sum + t.lengths.length, 0));
   const out: ILooseStrain = prior ?? {
     cells: new Float64Array(3 * areas.length),
     threads: shape.threads.map(
@@ -87,6 +88,7 @@ export function pullSheet(
     { rows, ways, misses }: IStrainRows,
     gives: Float64Array,
   ): void {
+    sweep.workspace?.work.debit("operations", rows.length);
     for (let corner: number = 0; corner < 3; ++corner)
       points[corner] = first + corners[3 * cell + corner];
     /** Share by which its stress runs ahead of its strain. Zero while finding static rest. */
@@ -162,16 +164,23 @@ export function pullSheet(
     let forces: Float64Array;
     let pulls: Float64Array;
     if (sheetScratch) {
-      if (!sheetScratch.backupPlaces || sheetScratch.backupPlaces.length < spanLen)
+      if (!sheetScratch.backupPlaces || sheetScratch.backupPlaces.length < spanLen) {
+        sweep.workspace?.doubles(spanLen);
         sheetScratch.backupPlaces = new Float64Array(spanLen);
-      if (!sheetScratch.backupForces || sheetScratch.backupForces.length < spanLen)
+      }
+      if (!sheetScratch.backupForces || sheetScratch.backupForces.length < spanLen) {
+        sweep.workspace?.doubles(spanLen);
         sheetScratch.backupForces = new Float64Array(spanLen);
-      if (!sheetScratch.backupPulls || sheetScratch.backupPulls.length < pullLen)
+      }
+      if (!sheetScratch.backupPulls || sheetScratch.backupPulls.length < pullLen) {
+        sweep.workspace?.doubles(pullLen);
         sheetScratch.backupPulls = new Float64Array(pullLen);
+      }
       places = sheetScratch.backupPlaces.subarray(0, spanLen);
       forces = sheetScratch.backupForces.subarray(0, spanLen);
       pulls = sheetScratch.backupPulls.subarray(0, pullLen);
     } else {
+      sweep.workspace?.doubles(2 * spanLen + pullLen);
       places = new Float64Array(spanLen);
       forces = new Float64Array(spanLen);
       pulls = new Float64Array(pullLen);
@@ -181,6 +190,8 @@ export function pullSheet(
       miss > distance && pass < cells.length && budget.left > 0;
       ++pass
     ) {
+      sweep.workspace?.work.debit("operations");
+      sweep.workspace?.work.debit("traversed", 2 * (places.byteLength + forces.byteLength + pulls.byteLength));
       places.set(sweep.places.subarray(at, end));
       forces.set(sweep.forces.subarray(at, end));
       pulls.set(out.cells);
@@ -189,6 +200,7 @@ export function pullSheet(
         if (areas[cell] > 0) solve(cell, all, evens[cell]!);
       const next: number = residual();
       if (next >= miss) {
+        sweep.workspace?.work.debit("traversed", 2 * (places.byteLength + forces.byteLength + pulls.byteLength));
         sweep.places.set(places, at);
         sweep.forces.set(forces, at);
         out.cells.set(pulls);

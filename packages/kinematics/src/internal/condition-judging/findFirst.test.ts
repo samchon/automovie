@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsConditionJudging } from "../../services/AutoMovieKinematicsConditionJudging";
 import type { IEnclosed } from "../motion-measuring/IEnclosed";
+import { playStated } from "../test/playStated";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import type { IJudgedLeaf } from "./IJudgedLeaf";
 import type { IJudgedWindow } from "./IJudgedWindow";
 import type { ILeafPart } from "./ILeafPart";
@@ -174,5 +177,109 @@ describe("First-true second search (findFirst)", (): void => {
     const callsAfter: number = [...seen.values()].reduce((a, b) => a + b, 0);
     assert.equal(secondRun, 1);
     assert.ok(callsAfter > callsBefore, "second invocation must read fresh enclosures");
+  });
+
+  test("distinguishes first satisfaction at 0.25 from the minimum at 0.5 for (2 - 4t)^2 <= 1 on [0, 1] (#8098)", (): void => {
+    // 1. Direct findFirst control: f(t) = (2 - 4t)^2 on [0, 1].
+    //    f(t) <= 1 first becomes true at t = 0.25 (and remains true on [0.25, 0.75]),
+    //    whereas the global minimum f(t) = 0 occurs at t = 0.5.
+    const tol: number = 0.01;
+    const shortest: number = 0.001;
+    const f = (t: number): number => (2 - 4 * t) * (2 - 4 * t);
+    const missAt = (t: number): number => Math.max(0, (f(t) - 1) / tol);
+    const leaf: IJudgedLeaf = makeLeaf((start, end) => {
+      const a: number = f(start);
+      const b: number = f(end);
+      const minF: number = start <= 0.5 && end >= 0.5 ? 0 : Math.min(a, b);
+      const maxF: number = Math.max(a, b);
+      return {
+        first: Math.max(0, (a - 1) / tol),
+        last: Math.max(0, (b - 1) / tol),
+        least: Math.max(0, (minF - 1) / tol),
+        most: Math.max(0, (maxF - 1) / tol),
+      };
+    });
+    const tEnterTol: number = (2 - Math.sqrt(1 + tol)) / 4;
+    const tExitTol: number = (2 + Math.sqrt(1 + tol)) / 4;
+    const windows: readonly IJudgedWindow[] = [
+      makeWindow(0, tEnterTol, { first: missAt(0), last: 1, least: 1, most: missAt(0) }),
+      makeWindow(tEnterTol, tExitTol, { first: 1, last: 1, least: 0, most: 1 }),
+      makeWindow(tExitTol, 1, { first: 1, last: missAt(1), least: 1, most: missAt(1) }),
+    ];
+    const firstTrue: number | null = findFirst(windows, [leaf], (parts) => parts[0]!.miss, shortest);
+    assert.ok(firstTrue !== null, "expected first satisfaction second");
+    assert.ok(
+      firstTrue >= 0.25 - shortest && firstTrue <= 0.25,
+      `expected first satisfaction near 0.25 (not minimum 0.5), got ${firstTrue}`,
+    );
+
+    // 2. Public AutoMovieKinematicsConditionJudging.judge control on exact quadratic curve
+    //    x(t) = (2 - 4t)^2 = 4 - 16t + 16t^2 over [0, 1].
+    const block = createBlockRig({ id: "probe", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, sites: [] });
+    const played = playStated({
+      end: 1,
+      bodies: [{ id: "probe", rig: block, place: [[4, -16, 16, 0], 0, 0] }],
+      statements: [
+        {
+          type: "condition",
+          id: "within-one",
+          when: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          that: {
+            type: "within",
+            measure: {
+              type: "distance",
+              from: { type: "world" },
+              to: { type: "body", body: "probe" },
+              along: { x: 1, y: 0, z: 0 },
+            },
+            within: { most: 1 },
+          },
+        },
+        {
+          type: "condition",
+          id: "at-min",
+          when: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          that: {
+            type: "within",
+            measure: {
+              type: "distance",
+              from: { type: "world" },
+              to: { type: "body", body: "probe" },
+              along: { x: 1, y: 0, z: 0 },
+            },
+            within: { most: 0 },
+          },
+        },
+      ],
+    });
+    const judgedFirst = AutoMovieKinematicsConditionJudging.judge({
+      staging: played.staging,
+      schedule: played.schedule,
+      motion: played.motion,
+      statement: played.numberOf("within-one"),
+      interval: { start: 0, end: 1 },
+      side: "right",
+      first: true,
+    });
+    assert.ok(judgedFirst.success && judgedFirst.value.first !== null);
+    assert.ok(
+      judgedFirst.value.first >= 0.25 - 0.002 && judgedFirst.value.first <= 0.25 + 1e-9,
+      `expected public first satisfaction near 0.25, got ${judgedFirst.value.first}`,
+    );
+
+    const judgedMin = AutoMovieKinematicsConditionJudging.judge({
+      staging: played.staging,
+      schedule: played.schedule,
+      motion: played.motion,
+      statement: played.numberOf("at-min"),
+      interval: { start: 0, end: 1 },
+      side: "right",
+      first: true,
+    });
+    assert.ok(judgedMin.success && judgedMin.value.first !== null);
+    assert.ok(
+      Math.abs(judgedMin.value.first - 0.5) <= 0.015,
+      `expected minimum near 0.5, got ${judgedMin.value.first}`,
+    );
   });
 });

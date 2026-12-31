@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import type { AutoMovieArchetypeSiegeEngine } from "../models/weapons/AutoMovieArchetypeSiegeEngine";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
@@ -9,7 +9,7 @@ import type { ISiegeEngineSizes } from "./ISiegeEngineSizes";
 
 type Measure = IObjectPart.Measure;
 
-const { times, over } = MEASURE;
+const { times } = MEASURE;
 
 /**
  * The sizes of a siege engine: its author's, those of the reference engine of its kind, and the
@@ -40,10 +40,10 @@ export function siegeEngineSizes(
     [
       pull === ownPull ? undefined : pull,
       params.armMass,
-      params.counterweight,
+      pull === "box" ? params.counterweight : undefined,
       params.post,
       params.beam,
-      params.boxSide,
+      pull === "box" ? params.boxSide : undefined,
       params.buttDiameter,
       params.tipDiameter,
       params.axleDiameter,
@@ -73,9 +73,9 @@ export function siegeEngineSizes(
     axle: times(0.5, section("axleDiameter")),
     drum: times(0.5, params.drumDiameter ?? beam),
     pouchDepth: params.pouchDepth ?? times(0.5, size.pouchWidth),
-    pouchWall: params.pouchWall ?? over(size.pouchWidth, 6),
+    pouchWall: params.pouchWall ?? { operator: "/", left: size.pouchWidth, right: 6 },
     cord: times(0.5, params.cordDiameter ?? reference.cordDiameter),
-    pin: 0.5 * (params.pinDiameter ?? reference.pinDiameter),
+    pin: times(0.5, params.pinDiameter ?? reference.pinDiameter),
     pinTravel: params.pinTravel ?? reference.pinTravel,
     cocked: params.cocked ?? reference.cocked,
     winchRatio: params.winchRatio ?? reference.winchRatio,
@@ -83,6 +83,6 @@ export function siegeEngineSizes(
     hookAngle: params.hookAngle ?? SIEGE_ENGINE_HOOK.hookAngle,
     armKg: params.armMass ?? (armChanged ? undefined : reference.armMass),
     boxKg: pull === "box" ? (params.counterweight ?? reference.counterweight) : undefined,
-    slingLength: params.slingLength,
+    slingLength: params.sling === "folded" ? undefined : params.slingLength,
   };
 }

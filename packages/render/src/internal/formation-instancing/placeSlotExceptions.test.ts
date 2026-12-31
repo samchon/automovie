@@ -7,6 +7,9 @@ import { test } from "vitest";
 import { AutoMovieRenderPopulation, type IAutoMovieRenderBuildPopulationProps } from "../../index";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
+import type { ISlotException } from "./ISlotException";
+import { placeSlotExceptions } from "./placeSlotExceptions";
+import { preparePopulationMatrix } from "./preparePopulationMatrix";
 
 test("bounds deferred slot uploads when two members reuse the same queue position", (): void => {
   for (const count of [8, 16]) {
@@ -123,6 +126,41 @@ test("bounds deferred slot uploads when two members reuse the same queue positio
     } finally {
       built.value.dispose();
     }
+  }
+});
+
+test("writes a carried member once until what carries it moves or lets go", (): void => {
+  const mesh: THREE.InstancedMesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 1);
+  const chunk = { center: new THREE.Vector3(), exceptionRadius: 0 };
+  const exception = {
+    chunk, batch: { removed: 0, mirrored: false, tiers: new Map([["near", mesh]]) }, index: 0,
+    member: {
+      slot: { slot: 4, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale3: { x: 1, y: 1, z: 1 } },
+      standing: { position: { x: 1, y: 0, z: 0 }, turn: null },
+    },
+    sample: () => ({ present: true, offset: { x: 0, y: 2, z: 0 }, facingOffsetDeg: 0 }),
+    placement: null,
+  } as unknown as ISlotException;
+  const matrix = preparePopulationMatrix();
+  /** The place of the member and whether it was written. */
+  const place = (carries?: ReadonlyMap<number, THREE.Matrix4>): readonly [number[], boolean] => {
+    const { version } = mesh.instanceMatrix;
+    placeSlotExceptions([exception], 0, false, ({ x, y, z }, out = new THREE.Vector3()) => out.set(x, y, z), (offset) => offset, matrix, carries);
+    return [new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(mesh.instanceMatrix.array)).toArray(),
+      mesh.instanceMatrix.version !== version];
+  };
+  const moved = (x: number, slot: number = 4) => new Map([[slot, new THREE.Matrix4().makeTranslation(x, 0, 0)]]);
+  try {
+    assert.deepEqual(place(moved(3)), [[4, 2, 0], true]);
+    // The reach of the chunk follows the carried place.
+    assert.equal(chunk.exceptionRadius, Math.sqrt(20));
+    // Each picture brings a matrix of its own, which is compared by value.
+    assert.deepEqual(place(moved(3)), [[4, 2, 0], false]);
+    assert.deepEqual(place(moved(5)), [[6, 2, 0], true]);
+    assert.deepEqual(place(moved(5, 9)), [[1, 2, 0], true]);
+    assert.deepEqual(place(), [[1, 2, 0], false]);
+  } finally {
+    mesh.dispose();
   }
 });
 

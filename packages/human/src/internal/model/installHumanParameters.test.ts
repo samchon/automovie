@@ -28,20 +28,30 @@ test("the admitted person keeps the stated posture, joint ranges and age", (): v
   }
 });
 
-test("human.admittedParameters reuses stored admissions across unread edits and recomputes on read edits", (): void => {
+test("skeleton queries reuse unchanged measurements while each skin preparation infers them anew", (): void => {
   const executions: string[] = [];
+  let admissions = 0;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({
     observe: (event): void => {
       if (event.type === "execute") executions.push(event.name);
+      if (event.type === "service" && event.name === "human.admittedParameters") ++admissions;
     },
   });
   const count = (): number =>
     executions.filter((name) => name === "human.admittedParameters").length;
-  const read = (human: IAutoMovieHumanInput) =>
-    compiler.model.product(
+  const read = (human: IAutoMovieHumanInput) => {
+    const skeleton = compiler.model.product(human, { type: "skeleton" });
+    const before = admissions;
+    const result = compiler.model.product(
       { type: "skin", id: "skin", human, detail: "draw" },
       { type: "skinPreparation" },
     );
+    if (result.success) {
+      assert.equal(admissions, before + 1);
+      assert.deepEqual(result.value.skeleton, skeleton.value);
+    }
+    return result;
+  };
   const base: Extract<IAutoMovieHumanInput, { parameters: IAutoMovieHumanInput.IParameters }> = {
     type: "human",
     id: "reuse",

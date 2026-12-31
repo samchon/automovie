@@ -2,13 +2,16 @@ import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieCollisionComparisonCounts,
   IAutoMovieCompilerInspection,
-  IAutoMovieContactReceipt,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapePairContact,
   IAutoMovieSubjectBox,
   IAutoMovieUnavailableCollisionPair,
-  IAutoMovieSceneCollision as Scene,
+  IAutoMovieSceneCollision,
 } from "@automovie/interface";
 
-import { readPhysicalGeometryContactReceipt } from "../physical-geometry/readPhysicalGeometryContactReceipt";
+import { contactMidpoint } from "../physical-geometry/contactMidpoint";
+import { readPhysicalContact } from "../physical-geometry/readPhysicalContact";
+import { withinPhysicalBounds } from "../physical-geometry/withinPhysicalBounds";
 import type { ISweptBoundedItem } from "../spatial-search/ISweptBoundedItem";
 import { sweepBipartiteBoundedPairs } from "../spatial-search/sweepBipartiteBoundedPairs";
 import { sweepBoundedPairs } from "../spatial-search/sweepBoundedPairs";
@@ -20,15 +23,48 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
   exclusions,
 ) => {
   const { seconds, allowances = [], refinement, tolerance } = request;
-  // Each part of a pair brings one half, so any two together have the tolerance once, wherever they stand.
-  const margin: number = tolerance / 2;
-  const depths = activeAllowances(allowances, seconds);
+  // Two sweep margins must cover the stated tolerance even when halving
+  // an odd number of subnormal steps rounds down. Compare the full gap below.
+  const half = tolerance / 2;
+  const margin = half + half < tolerance ? tolerance - half : half;
+  let depths: ReturnType<typeof activeAllowances> | undefined;
+  function allowanceFor(first: string, second: string): number | null {
+    if (allowances.length === 0) return null;
+    depths ??= activeAllowances(allowances, seconds);
+    return depths.get(first)?.get(second) ?? null;
+  }
   const compared = { groups: 0, regions: 0, parts: 0, shapes: 0 };
-  const findings: Scene.IFinding[] = [];
+  const findings: IAutoMovieSceneCollision.IFinding[] = [];
+  const gap = { near: 0, far: 0, distance: 0 };
+  const shapes = new Map<IAutoMoviePhysicalShape, IShapeUse>();
+  let retained = 0;
+  function placed(shape: IAutoMoviePhysicalShape): IShapeUse["bounds"] {
+    const known = shapes.get(shape);
+    if (known) {
+      known.repeated = true;
+      return known.bounds;
+    }
+    const bounds = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape, true);
+    shapes.set(shape, { bounds, repeated: false });
+    return bounds;
+  }
+  function contact(a: IAutoMoviePhysicalShape, b: IAutoMoviePhysicalShape): PairReader {
+    const first = shapes.get(a);
+    const known = first?.pairs?.get(b);
+    if (known) return known;
+    const read = AutoMovieGeometryPhysics.prepareShapePairContact(a, b);
+    // A unique pair cannot recur. Keep at most one workspace per part in
+    // total, even when the same group of shapes occurs twice in a crowd.
+    if (first && retained < request.parts.length && (first.repeated || shapes.get(b)?.repeated)) {
+      (first.pairs ??= new Map()).set(b, read);
+      ++retained;
+    }
+    return read;
+  }
   const unboundedParts: string[] = [];
   const proxyParts: string[] = [];
   const unavailablePairs: IAutoMovieUnavailableCollisionPair[] = [];
-  const internal: Map<string, Scene.IGroup> = new Map();
+  const internal: Map<string, IAutoMovieSceneCollision.IGroup> = new Map();
   const groups: Map<string, ICluster> = new Map();
   let budgetExhausted: boolean = false;
   let remaining: number = request.maxComparisons;
@@ -59,9 +95,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       proxyParts.push(id);
     const bounds: IAutoMovieSubjectBox = geometry.kind === "envelope"
       ? geometry.bounds
-      : AutoMovieGeometryPhysics.preparePhysicalShapeBounds(geometry.collider.shape)(
-          geometry.collider.pose,
-        );
+      : placed(geometry.collider.shape)(geometry.collider.pose);
     const bounded: boolean = hasExtent(bounds.min.x, bounds.max.x) &&
       hasExtent(bounds.min.y, bounds.max.y) &&
       hasExtent(bounds.min.z, bounds.max.z);
@@ -88,31 +122,30 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       )
         return true;
       if (!spend("parts")) return false;
-      if (!overlaps(x, y)) return true;
-      const allowance: number | null = depths.get(first)?.get(second) ?? null;
+      if (!withinPhysicalBounds(x.bounds, y.bounds, tolerance)) return true;
       if (x.geometry.kind === "envelope" || y.geometry.kind === "envelope") {
+        const allowance: number | null = allowanceFor(first, second);
         findings.push({ first, second, seconds, allowance, basis: "envelope", status: "candidate",
-          separation: null, point: null });
+          separation: null, separationLower: null, point: null });
         return true;
       }
-      if (!spend("shapes")) return false;
       const basis = x.geometry.basis === "displayed" && y.geometry.basis === "displayed" ? "displayed" : "proxy";
-      let hit: IAutoMovieContactReceipt | null;
+      if (!spend("shapes")) return false;
+      let hit: IAutoMoviePhysicalShapePairContact | null;
       try {
-        const firstCollider = x.geometry.collider;
-        const secondCollider = y.geometry.collider;
-        hit = readPhysicalGeometryContactReceipt(firstCollider, secondCollider, seconds, tolerance, x.bounds, y.bounds,
-          () => AutoMovieGeometryPhysics.prepareShapePairContact(firstCollider.shape, secondCollider.shape)(
-            firstCollider.pose, secondCollider.pose,
-          ));
+        const a = x.geometry.collider, b = y.geometry.collider;
+        hit = readPhysicalContact(a, b, tolerance, gap, contact(a.shape, b.shape));
       } catch {
         unavailablePairs.push({ first, second });
         return true;
       }
-      if (!hit) return true;
-      const { point, separation } = hit;
-      findings.push({ first, second, seconds, allowance, point, separation, basis,
-        status: classifyContact(basis, -separation, tolerance, allowance) });
+      if (hit === null) return true;
+      const allowance: number | null = allowanceFor(first, second);
+      // A binary64 limit is exceeded exactly when the upward-rounded
+      // depth exceeds it. Keep the nearest separation for display.
+      findings.push({ first, second, seconds, allowance, point: contactMidpoint(hit), basis,
+        separation: hit.distance, separationLower: gap.near,
+        status: classifyContact(basis, -gap.near, tolerance, allowance) });
       return true;
     });
   }
@@ -124,7 +157,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
   ): boolean => {
     if (!spend("groups")) return false;
     if (separated) return true;
-    if (!overlaps(a, b)) return true;
+    if (!withinPhysicalBounds(a.bounds, b.bounds, tolerance)) return true;
     if (refinement === "region") {
       sweepBipartiteBoundedPairs(regions(a), regions(b), (
         x: ICluster,
@@ -133,7 +166,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       ): boolean => {
         if (!spend("regions")) return false;
         if (regionSeparated) return true;
-        if (overlaps(x, y)) compare(x, y);
+        if (withinPhysicalBounds(x.bounds, y.bounds, tolerance)) compare(x, y);
         return !budgetExhausted;
       });
     } else compare(a, b);
@@ -152,10 +185,19 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
   };
 };
 
+type PairReader = ReturnType<typeof AutoMovieGeometryPhysics.prepareShapePairContact>;
+
+/** Local geometry only. A pose or contact verdict is never shared between instances. */
+interface IShapeUse {
+  readonly bounds: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeBounds>;
+  repeated: boolean;
+  pairs?: Map<IAutoMoviePhysicalShape, PairReader>;
+}
+
 interface ILeaf extends ISweptBoundedItem {
   id: string;
   region: string | undefined;
-  geometry: NonNullable<Scene.IPart["geometry"]>;
+  geometry: NonNullable<IAutoMovieSceneCollision.IPart["geometry"]>;
 }
 
 interface ICluster extends ISweptBoundedItem {
@@ -204,7 +246,7 @@ function regionKey(region: string | undefined): string {
   return region === undefined ? "0" : `1:${region}`;
 }
 
-function groupKey(group: Scene.IGroup | undefined, id: string): string {
+function groupKey(group: IAutoMovieSceneCollision.IGroup | undefined, id: string): string {
   return group ? `g:${group.kind.length}:${group.kind}:${group.id}` : `i:${id}`;
 }
 
@@ -214,19 +256,4 @@ function regions(cluster: ICluster): ICluster[] {
   for (const leaf of cluster.leaves) append(map, regionKey(leaf.region), leaf);
   cluster.children = [...map.values()];
   return cluster.children;
-}
-
-/** Whether two boxes may touch, each of them as far off as its own margin. */
-function overlaps(a: ISweptBoundedItem, b: ISweptBoundedItem): boolean {
-  const margin: number = a.margin + b.margin;
-  const ab: IAutoMovieSubjectBox = a.bounds;
-  const bb: IAutoMovieSubjectBox = b.bounds;
-  return (
-    ab.min.x <= bb.max.x + margin &&
-    bb.min.x <= ab.max.x + margin &&
-    ab.min.y <= bb.max.y + margin &&
-    bb.min.y <= ab.max.y + margin &&
-    ab.min.z <= bb.max.z + margin &&
-    bb.min.z <= ab.max.z + margin
-  );
 }

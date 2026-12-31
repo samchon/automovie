@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+import type { AutoMovieArchetypeLaceUpShoe } from "../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
 
 /** Each dimension's unit. */
 export const LACE_UP_SHOE_UNITS: Readonly<
@@ -8,6 +8,13 @@ export const LACE_UP_SHOE_UNITS: Readonly<
 > = {
   length: "m",
   width: "m",
+  halfBall: "m",
+  midOffset: "m",
+  endOffset: "m",
+  tipOffset: "m",
+  midChord: "m",
+  endChord: "m",
+  tipChord: "m",
   mass: "kg",
   soleThickness: "m",
   wall: "m",

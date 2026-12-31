@@ -1,26 +1,60 @@
-import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import { AutoMovieArchetypePen } from "../../templates/props/AutoMovieArchetypePen";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { CLICK_PEN_INPUTS } from "./internal/CLICK_PEN_INPUTS";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { faultyCases } from "./internal/faultyCases";
 import { padPromises } from "./internal/padPromises";
+import { pairedPartCases } from "./internal/pairedPartCases";
 import { spanPromise } from "./internal/spanPromise";
 
 /** The retractable pen with a long point and a hold of its own. */
-function ownPoint(change: Partial<AutoMovieArchetypePen.IParams>) {
-  return AutoMovieArchetypePen.create({
-    ...CLICK_PEN_INPUTS,
-    pointLength: 0.02,
-    tipDiameter: 0.0007,
-    pinch: 0.035,
-    ...change,
-  });
+function ownPoint(change: Partial<AutoMovieArchetypePen.IPartParams>) {
+  return asPartCase(
+    "case",
+    AutoMovieArchetypePen.part({
+      length: CLICK_PEN_INPUTS.length,
+      thickness: CLICK_PEN_INPUTS.thickness,
+      kg: CLICK_PEN_INPUTS.mass,
+      clickButton: CLICK_PEN_INPUTS.clickButton,
+      pointLength: 0.02,
+      tipDiameter: 0.0007,
+      pinch: 0.035,
+      ...change,
+    }),
+  );
 }
 
 /** What a thumb needs of a retractable pen's button. */
 export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
+  ...pairedPartCases("click-pen-part-pressed", () => AutoMovieArchetypePen.part({
+    length: CLICK_PEN_INPUTS.length,
+    thickness: CLICK_PEN_INPUTS.thickness,
+    kg: CLICK_PEN_INPUTS.mass,
+    clickButton: CLICK_PEN_INPUTS.clickButton,
+  }), {
+    state: { clickButton: 0.005 },
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "3 mm of the button remain behind the barrel when pressed",
+        read: { type: "distance", from: { site: "clickButtonPad" }, to: { at: {} }, along: "z" },
+        equals: 0.003,
+      },
+      {
+        name: "the point stays at the far end",
+        read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "z" },
+        equals: 0.135,
+      },
+    ],
+  }),
   "click-pen-released": {
-    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
+    create: () => asPartCase("case", AutoMovieArchetypePen.part({
+      length: CLICK_PEN_INPUTS.length,
+      thickness: CLICK_PEN_INPUTS.thickness,
+      kg: CLICK_PEN_INPUTS.mass,
+      clickButton: CLICK_PEN_INPUTS.clickButton,
+    })),
     promises: [
       RESTING_PROMISE,
       spanPromise("z", "length", ["barrel", "point"]),
@@ -49,7 +83,12 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "click-pen-pressed": {
-    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
+    create: () => asPartCase("case", AutoMovieArchetypePen.part({
+      length: CLICK_PEN_INPUTS.length,
+      thickness: CLICK_PEN_INPUTS.thickness,
+      kg: CLICK_PEN_INPUTS.mass,
+      clickButton: CLICK_PEN_INPUTS.clickButton,
+    })),
     state: { clickButton: CLICK_PEN_INPUTS.clickButton.travel },
     promises: [
       ...padPromises("clickButtonPad", "clickButton", "z", "min"),
@@ -84,24 +123,34 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(ownPoint, {
     "click-pen-held-on-its-point-faulty": [
       { pinch: 0.01 },
-      "Value outside The point ends before the grip.",
+      "The point ends before the grip.",
     ],
     "click-pen-held-behind-its-end-faulty": [
       { pinch: 0.2 },
-      "Value outside The grip sits on the barrel behind the tip.",
+      "The grip sits on the barrel behind the tip.",
     ],
     "click-pen-with-a-blunt-tip-faulty": [
       { tipDiameter: 0.02 },
-      "Value outside The point narrows from the barrel.",
+      "The point narrows from the barrel.",
     ],
   }),
   "click-pen-pressed-past-its-stop": {
-    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
+    create: () => asPartCase("case", AutoMovieArchetypePen.part({
+      length: CLICK_PEN_INPUTS.length,
+      thickness: CLICK_PEN_INPUTS.thickness,
+      kg: CLICK_PEN_INPUTS.mass,
+      clickButton: CLICK_PEN_INPUTS.clickButton,
+    })),
     state: { clickButton: CLICK_PEN_INPUTS.clickButton.length },
     faults: true,
   },
   "click-pen-button-wider-than-the-barrel": {
-    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS, clickButton: { ...CLICK_PEN_INPUTS.clickButton, diameter: 0.012 } }),
+    create: () => asPartCase("case", AutoMovieArchetypePen.part({
+      length: CLICK_PEN_INPUTS.length,
+      thickness: CLICK_PEN_INPUTS.thickness,
+      kg: CLICK_PEN_INPUTS.mass,
+      clickButton: { ...CLICK_PEN_INPUTS.clickButton, diameter: 0.012 },
+    })),
     faults: true,
   },
 };

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest,
   IAutoMovieResult,
   IAutoMovieSequence,
   IAutoMovieSequenceDisplay,
@@ -49,6 +50,7 @@ export function layoutEdit(
   sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence>,
   sources: ReadonlyMap<string, ISourceRange | null>,
   failures?: ReadonlyMap<number, IAutoMovieResult.IFailure<null, IFilmFinding>>,
+  debit?: IAutoMovieCompilerRequest["debit"],
 ): IFilmResult<IEdit, IEdit | null> {
   const found: IFindings = { errors: [], warnings: [] };
   const clock: IPreparedFrameClock | null = prepareFrameClock(sequence.rate);
@@ -80,6 +82,7 @@ export function layoutEdit(
   if (!sequence.entries.length)
     fault(-1, "entries", [], "The edit has no picture.", "Add a play or filled gap.");
   for (const [index, input] of sequence.entries.entries()) {
+    debit?.("operations");
     const { id } = input;
     const failure: IAutoMovieResult.IFailure<null, IFilmFinding> | undefined = failures?.get(
       index,
@@ -144,6 +147,7 @@ export function layoutEdit(
   const spans: ISpan[] = [];
   let cursor: IRatio = zero;
   for (const [i, entry] of laid.entries()) {
+    debit?.("occurrences");
     const { index } = entry;
     const start: IRatio = cursor;
     if (entry.type === "gap") {
@@ -245,15 +249,24 @@ export function layoutEdit(
     ),
   };
   const boundaries: Map<number, IRatio> = new Map();
+  const located = new Map<number, number | null>();
+  const fields = ["start", "activeStart", "activeEnd", "end"] as const;
   for (const span of spans)
-    for (const time of [span.start, span.activeStart, span.activeEnd, span.end]) {
-      const displayed: number = displayTime(time);
-      const index: number | null = displayed === 0
-        ? 0
-        : exactFrameCount(clock, displayed);
+    for (const field of fields) {
+      const time: IRatio = span[field];
+      const displayed: number = span.entry[field];
+      let index: number | null | undefined = located.get(displayed);
+      if (index === undefined) {
+        index = displayed === 0 ? 0 : exactFrameCount(clock, displayed);
+        located.set(displayed, index);
+      }
+      // Different exact cuts can round to the same displayed second.
       if (index === null) continue;
       const other: IRatio | undefined = boundaries.get(index);
-      if (!other) boundaries.set(index, time);
+      if (!other) {
+        debit?.("boundaries");
+        boundaries.set(index, time);
+      }
       else if (orderTime(other, time) !== 0n) fault(-1, "entries", displayed,
         "Distinct cuts identify one encoded boundary. Its frame shows the edit at the first of them.", "Use distinct boundary times.");
     }
@@ -266,15 +279,34 @@ export function layoutEdit(
     boundaries,
   };
   if (!sequence.layers?.length) return conclude<IEdit | null>(edit, found);
-  const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit)) ??
+  const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit, ids, debit)) ??
     [];
   const layerRuns: ILayerSpan[][] = [];
+  const layerBoundaries = new Map<number, IRatio>();
+  const validIntervals: [IRatio, IRatio][] = [];
   let currentRun: ILayerSpan[] | null = null;
   let prevEnd: IRatio | null = null;
+  let layerMinStart: IRatio | undefined;
+  let layerMaxEnd: IRatio | undefined;
   for (let i: number = 0; i < layers.length; ++i) {
     const span: ILayerSpan = layers[i]!;
     const valid: boolean =
       span.start.n * span.end.d < span.end.n * span.start.d;
+    if (valid) {
+      if (!layerBoundaries.has(span.entry.start)) {
+        debit?.("boundaries");
+        layerBoundaries.set(span.entry.start, span.start);
+      }
+      if (!layerBoundaries.has(span.entry.end)) {
+        debit?.("boundaries");
+        layerBoundaries.set(span.entry.end, span.end);
+      }
+      validIntervals.push([span.start, span.end]);
+      if (layerMinStart === undefined || orderTime(span.start, layerMinStart) < 0n)
+        layerMinStart = span.start;
+      if (layerMaxEnd === undefined || orderTime(span.end, layerMaxEnd) > 0n)
+        layerMaxEnd = span.end;
+    }
     if (
       valid &&
       currentRun !== null &&
@@ -292,6 +324,28 @@ export function layoutEdit(
       prevEnd = null;
     }
   }
+  const layerSpans: [IRatio, IRatio][] = [];
+  if (validIntervals.length > 0) {
+    validIntervals.sort((a, b): number => {
+      const diff: bigint = orderTime(a[0], b[0]);
+      if (diff !== 0n) return diff < 0n ? -1 : 1;
+      const endDiff: bigint = orderTime(a[1], b[1]);
+      return endDiff < 0n ? -1 : endDiff > 0n ? 1 : 0;
+    });
+    let curStart: IRatio = validIntervals[0]![0];
+    let curEnd: IRatio = validIntervals[0]![1];
+    for (let i: number = 1; i < validIntervals.length; ++i) {
+      const [nextStart, nextEnd] = validIntervals[i]!;
+      if (orderTime(nextStart, curEnd) <= 0n) {
+        if (orderTime(nextEnd, curEnd) > 0n) curEnd = nextEnd;
+      } else {
+        layerSpans.push([curStart, curEnd]);
+        curStart = nextStart;
+        curEnd = nextEnd;
+      }
+    }
+    layerSpans.push([curStart, curEnd]);
+  }
   const clipsByLayer: IAutoMovieSequenceDisplay.IClip[][] =
     sequence.layers.map((): IAutoMovieSequenceDisplay.IClip[] => []);
   for (const { segments, entry, weights } of layers) {
@@ -303,7 +357,11 @@ export function layoutEdit(
     {
       ...edit,
       layers,
+      layerBoundaries,
       layerRuns,
+      layerSpans,
+      ...(layerMinStart === undefined ? {} : { layerMinStart }),
+      ...(layerMaxEnd === undefined ? {} : { layerMaxEnd }),
       display: {
         ...display,
         layers: sequence.layers.map(

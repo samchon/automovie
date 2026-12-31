@@ -18,6 +18,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { watchHost } from "../test/watchHost";
+import { knotCurve } from "./knotCurve";
 import { movementParts } from "./movementParts";
 import { pacedWay } from "./pacedWay";
 import { prepareCheck } from "./prepareCheck";
@@ -98,11 +99,10 @@ describe("Least-work checking indexing, binary search and sharing guards", (): v
     assert.equal(parts.length, 1, `expected 1 part for single smooth body-0 piece, got ${parts.length}`);
   });
 
-  test("W18: prepareCheck builds rate allowance and rate cuts once across all bodies", (): void => {
-    const bodyCount: number = 16;
+  test.each([1, 16, 32])("W18: prepareCheck builds rate allowance and rate cuts once across %i bodies", (bodyCount): void => {
     const { staging, seconds } = stateBodies({
       bodies: Array.from({ length: bodyCount }, (_, i) => ({
-        rig: drawChain(`r-${i}`, [{ length: 0.2 }]),
+        rig: drawChain(`r-${i}`, [{ length: 0.2, freedom: { speed: 30, acceleration: 90 } }]),
       })),
       statements: [],
       instants: { start: 0, last: 10 },
@@ -121,17 +121,47 @@ describe("Least-work checking indexing, binary search and sharing guards", (): v
       },
     });
     const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
-    prepareCheck({
+    const prepared = prepareCheck({
       staging,
       schedule: { seconds, phases, missed: [] },
       reads,
     });
+    assert.equal(prepared.rigs.length, bodyCount);
+    for (const [index, rig] of prepared.rigs.entries())
+      assert.deepEqual(rig.flatMap(({ requirement: { of } }) =>
+        of.type === "limit" && (of.field === "speed" || of.field === "acceleration")
+          ? [[of.body, of.field, of.limit.value]] : []),
+      [[`r-${index}`, "speed", 30], [`r-${index}`, "acceleration", 90]]);
+    assert.ok(phaseReads >= rawPhases.length);
     // Shared once: <= 48 phase reads; rebuilt per body: 16 * 24 = 384+ reads.
     assert.ok(phaseReads <= 60, `expected <= 60 phase reads across ${bodyCount} bodies, got ${phaseReads}`);
+
+    // A phase lasts 0.8 seconds. One millisecond permits 0.0375 degrees/s
+    // above the limit even when each cubic covers only half the phase.
+    const interval = { start: 0, end: 1.6 };
+    for (const body of new Set([0, bodyCount - 1])) {
+      const speed = prepared.rigs[body]!.find(({ requirement: { of } }) =>
+        of.type === "limit" && of.field === "speed")!.requirement;
+      for (const rate of [30.03, 30.05]) {
+        const pieces: IAutoMovieResolvedPieces[] = [{
+          body, holder: -1, interval, place: null, attitude: null, still: Float64Array.of(0),
+          coordinates: [{
+            kind: "scalar", width: 1, times: Float64Array.of(0, 0.4, 0.8, 1.2, 1.6),
+            coefficients: Float64Array.from([0, 0.4, 0.8, 1.2].flatMap((at) => [rate * at, rate, 0, 0])),
+          }],
+        }];
+        const result = speed.test({
+          props: { staging, schedule: prepared.schedule, reads, interval, pieces, masses: [], clearances: [], wanted: [], last: null },
+          pieces: () => pieces, joints: prepareJoints(() => pieces, body),
+        }, interval, () => null);
+        assert.equal(result.missing, null);
+        assert.deepEqual(result.faults.map((fault) => fault.interval),
+          rate === 30.03 ? [] : [{ start: 0, end: 0.8 }, { start: 0.8, end: 1.6 }]);
+      }
+    }
   });
 
-  test("W7: prepareWayCurves indexes pieces by body once across intervals", (): void => {
-    const bodyCount: number = 16;
+  test.each([16, 32])("W7: prepareWayCurves indexes pieces by body once across intervals on %i bodies", (bodyCount): void => {
     const { staging } = stateBodies({
       bodies: Array.from({ length: bodyCount }, (_, i) => ({
         rig: drawChain(`w-${i}`, [{ length: 0.2 }, { length: 0.2 }]),
@@ -166,6 +196,11 @@ describe("Least-work checking indexing, binary search and sharing guards", (): v
       const start: number = k;
       const curves = curvesOver([], { start, end: start + 0.5 });
       assert.ok(Array.isArray(curves));
+      const own = rawPieces[(k < 5 ? 1 : 2) * bodyCount - 1]!;
+      assert.equal(curves.length, 3);
+      assert.equal(curves[0], own.place);
+      assert.equal(curves[1], own.attitude);
+      assert.equal(curves[2], null);
     }
     // Indexing once reads 32 pieces; rescanning per node per interval reads > 600.
     assert.ok(pieceReads <= 96, `expected <= 96 piece reads across 10 intervals, got ${pieceReads}`);
@@ -311,7 +346,7 @@ describe("Least-work checking indexing, binary search and sharing guards", (): v
       still: new Float64Array(1),
     }];
     const boxGoal = staging.statements.find(({ statement }) => statement.type === "goal")!;
-    const ok: boolean = rootWithin(boxGoal, pieces, part, weighRows(120.2, [{
+    const ok: boolean | null = rootWithin(boxGoal, pieces, part, weighRows(120.2, [{
       part: "x",
       unit: "m",
       value: 0,
@@ -328,18 +363,31 @@ describe("Least-work checking indexing, binary search and sharing guards", (): v
     assert.ok(timeReads <= 25, `expected <= 25 rootWithin time reads on 129 knots, got ${timeReads}`);
   });
 
-  test("W33: prepareJoints avoids string join keys and pacedWay avoids JSON.stringify", (): void => {
-    const joints = prepareJoints(() => [], 0);
-    const { calls: joinCalls } = watchHost(Array.prototype, "join", () => {
-      joints([0], { start: 0, end: 1 });
-      joints([0], { start: 0, end: 1 });
-      joints([0, 1], { start: 0, end: 1 });
-      joints([0, 1], { start: 0, end: 1 });
+  test.each([8, 16])("W33: prepareJoints reuses cuts across %i reads and pacedWay preserves keyed output", (count): void => {
+    let reads = 0;
+    const interval = { start: 0, end: 1 };
+    const joints = prepareJoints(() => {
+      ++reads;
+      return [{
+        body: 0, holder: -1, interval, place: null, attitude: null,
+        coordinates: [lineCurve("scalar", 0, 1, [2], [5]), null],
+        still: Float64Array.of(0, 7),
+      }];
+    }, 0);
+    const { calls: joinCalls, value: parts } = watchHost(Array.prototype, "join", () => {
+      return Array.from({ length: count }, (_, i) => joints(i % 2 ? [0, 1] : [0], interval));
     });
     assert.equal(joinCalls.length, 0, `expected 0 Array.prototype.join calls in prepareJoints, got ${joinCalls.length}`);
+    assert.equal(reads, 2);
+    for (const [index, part] of parts.entries()) {
+      assert.equal(part, parts[index % 2]);
+      assert.equal(part.length, 1);
+      assert.deepEqual(part[0]!.read().curves.map((curve) => Array.from(curve)),
+        index % 2 ? [[2, 3, 0, 0], [7, 0, 0, 0]] : [[2, 3, 0, 0]]);
+    }
 
     let seenName: string = "";
-    pacedWay(
+    const paced = pacedWay(
       {
         name: "arm.shoulder",
         kind: "scalar",
@@ -364,9 +412,11 @@ describe("Least-work checking indexing, binary search and sharing guards", (): v
       [],
       (name, kind, knots) => {
         seenName = name;
-        return drawCurve(() => 0.5, kind, knots.map(({ second }) => second));
+        return knotCurve(kind, knots);
       },
     );
     assert.equal(seenName, "arm.shoulder\0base-0\0scalar");
+    assert.deepEqual(paced.end, { second: 1, value: [1], rate: [0] });
+    assert.deepEqual(paced.way?.coefficients, Float64Array.of(0, 0, 3, -2));
   });
 });

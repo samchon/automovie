@@ -30,6 +30,7 @@ describe("create", () => {
     );
     assert.ok(result.success);
     assert.deepEqual(result.value.parameter, { type: "angle", bottom: 0, top: 1 });
+    assert.deepEqual(Object.keys(result.value.spline).sort(), ["curvatures", "xs", "ys"]);
     const [x0, x1, x2] = result.value.spline.xs;
     assert.equal(x0, 0);
     assert.ok(Math.abs(x1! - Math.PI / 2) < 1e-15);
@@ -67,6 +68,43 @@ describe("create", () => {
       { bottom: 1, top: 0 },
     );
     assert.ok(!crossed.success && crossed.errors[0]?.contract === "pole knot");
+  });
+
+  test("reports the independent faults of one outline together and in order", () => {
+    // A nonzero pole knot, a parameter about the other end and a crossed range.
+    const faulty = create(
+      {
+        knots: [
+          { site: "a", station: 0, value: 1 },
+          { site: "b", station: 1, value: 1 },
+        ],
+        parameter: { type: "root", pole: 1, end: "top" },
+        range: { minimum: 2, maximum: 1 },
+      },
+      { bottom: 0 },
+    );
+    assert.ok(!faulty.success);
+    assert.deepEqual(
+      faulty.errors.map(({ contract, reason }) => [contract, reason]),
+      [
+        ["pole knot", "its bottom knot a@0=1 is not 0 at the pole station 0"],
+        ["pole parameter", "the explicit source parameter does not match the closing part's pole parameter"],
+        ["outline", "source range needs ordered bounds or null unbounded sides"],
+      ],
+    );
+    // Unordered knots have no terminal knot to judge at the pole.
+    const unordered = create(
+      {
+        knots: [
+          { site: "a", station: 1, value: 1 },
+          { site: "b", station: 0, value: 1 },
+        ],
+        range: { minimum: 2, maximum: 1 },
+      },
+      { bottom: 0 },
+    );
+    assert.ok(!unordered.success);
+    assert.deepEqual(unordered.errors.map(({ contract }) => contract), ["outline", "outline"]);
   });
 
   test("refuses an explicit parameter that disagrees with the pole", () => {

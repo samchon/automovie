@@ -209,7 +209,8 @@ describe("The distance of solids at one pose", (): void => {
     for (const other of [ball(0.1), rod(0.05, 0.1), box(0.1, 0.05, 0.2)])
       for (const where of [at(0.6, 0.1, 0.05), at(0.45, 0.4, -0.3, QUARTER), at(-0.5, -0.5, -0.6)]) {
         const [solid, surface] = [read("apart", [other], [box(0.2, 0.2, 0.2)], where), read("apart", [other], [shell(0.2, 0.2, 0.2)], where)];
-        assert.ok(solid.distance > 0 && surface.exact);
+        assert.ok(solid.distance > 0, `${other.kind} against the box gave ${solid.distance} m`);
+        assert.ok(surface.exact, `${other.kind} against the mesh gave [${surface.near}, ${surface.far}] m`);
         close(surface.distance, solid.distance);
         const back = read("apart", [shell(0.2, 0.2, 0.2)], [other], at(0, 0, 0), where);
         close(back.distance, solid.distance);
@@ -391,6 +392,48 @@ describe("The distance of solids at one pose", (): void => {
     for (const other of others) close(other, one);
   });
 
+  test("single convex readings keep the rounded gap and both bounds across a strict cutoff", () => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [ball(0.5), box(0.5, 2, 1)].map((solid) => ({
+        parent: -1, line: null, solids: [solid],
+      })),
+    });
+    assert.ok(prepared.success);
+    const pairs = [
+      { type: "apart", a: 0, b: 1, gap: 0 },
+      { type: "apart", a: 1, b: 0, gap: 0 },
+    ] as const;
+    const props = { bodies: prepared.value, pairs };
+    const preparedRead = AutoMoviePhysicsClearance.prepare(props);
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1);
+    // The gap is 1 + shift. Both endpoints round to 1, including the
+    // halfway case just below it, but only the smaller gap passes 1.
+    const step: number = Number.EPSILON / 4;
+    for (const shift of [step, -step, 0, step]) {
+      places[0] = -shift;
+      for (const near of [undefined, 1.5, 1]) {
+        const answer = preparedRead(places, near);
+        assert.ok(answer.success);
+        assert.deepEqual(answer, AutoMoviePhysicsClearanceReading.read({
+          ...props, places, ...(near !== undefined && { near }),
+        }));
+        for (const [index, row] of answer.value.entries()) {
+          assert.equal(row.near, shift < 0 ? 1 - 2 * step : 1);
+          assert.equal(row.far, shift > 0 ? 1 + 4 * step : 1);
+          assert.equal(row.distance, 1);
+          const admitted = near !== 1 || shift < 0;
+          assert.equal(row.exact, admitted);
+          if (admitted) {
+            assert.equal(row.normal.x, index === 0 ? 1 : -1);
+            assert.equal(row.pointA.x, index === 0 ? 0.5 - shift : 1.5);
+            assert.equal(row.pointB.x, index === 0 ? 1.5 : 0.5 - shift);
+          }
+          assert.deepEqual(row.residual, admitted && shift !== 0 ? { near: shift, far: shift } : undefined);
+        }
+      }
+    }
+  });
+
   test("of two equal ones the first solid counts, and far ones may be given by their balls", (): void => {
     const [left, right] = [ball(0.1, at(0, 0.3, 0)), ball(0.1, at(0, -0.3, 0))];
     assert.ok(read("apart", [left, right], [ball(0.1)], at(-1, 0, 0)).pointA.y > 0);
@@ -489,5 +532,96 @@ describe("The distance of solids at one pose", (): void => {
     const prunedFar = read("apart", [box(0.1, 0.1, 0.1)], [ball(0.1)], at(-3, 0, 0), at(0, 0, 0), 0.5);
     assert.equal(prunedFar.exact, false);
     assert.ok(prunedFar.distance <= exactFar.distance + 1e-12 && prunedFar.distance >= 0.5);
+  });
+
+  test("prunes far pairs under near cutoff and skips unused validCache Maps at N=8 and 2N=16", (): void => {
+    const OrigMap = globalThis.Map;
+    for (const count of [8, 16]) {
+      const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+        links: [
+          { parent: -1, line: null, solids: [box(0.1, 0.1, 0.1)] },
+          ...Array.from({ length: count }, () => ({
+            parent: -1,
+            line: null,
+            solids: [box(0.1, 0.1, 0.1)],
+          })),
+        ],
+      });
+      assert.ok(prepared.success);
+      let vertexReads: number = 0;
+      const visited = new Set<number>();
+      const trackedCores = prepared.value.cores.map((linkCores, linkIdx) =>
+        linkIdx === 0
+          ? linkCores
+          : linkCores.map((core) =>
+              core === null
+                ? null
+                : new Proxy(core, {
+                    get(target, key, receiver) {
+                      // Projection reads the original coordinates. The
+                      // support search uses the transformed vertices.
+                      const value: unknown = Reflect.get(target, key, receiver);
+                      if (value !== undefined && (key === "vertices" || key === "source" ||
+                        key === "corners" || key === "offsets")) {
+                        ++vertexReads;
+                        visited.add(linkIdx);
+                      }
+                      return value;
+                    },
+                  }),
+            ),
+      );
+      const trackedBodies: AutoMoviePhysicsClearancePreparing.IPrepared = {
+        ...prepared.value,
+        cores: trackedCores,
+      };
+      const places = new Float64Array(7 * (count + 1));
+      places[6] = 1;
+      for (let i: number = 1; i <= count; ++i) {
+        const base: number = 7 * i;
+        places[base] = 5 + i;
+        places[base + 6] = 1;
+      }
+      const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = Array.from(
+        { length: count },
+        (_, i) => ({ type: "apart", a: 0, b: i + 1, gap: 0 }),
+      );
+
+      let mapAllocs: number = 0;
+      (globalThis as { Map: typeof Map }).Map = new Proxy(OrigMap, {
+        construct(target, argArray, newTarget) {
+          ++mapAllocs;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      let pruned: ReturnType<typeof AutoMoviePhysicsClearanceReading.read>;
+      try {
+        pruned = AutoMoviePhysicsClearanceReading.read({
+          bodies: trackedBodies,
+          pairs,
+          places,
+          near: 0.25,
+        });
+      } finally {
+        (globalThis as { Map: typeof Map }).Map = OrigMap;
+      }
+      assert.equal(pruned.success, true);
+      assert.equal(mapAllocs, 0, `N=${count}: one-shot read must not allocate unused validCache Map`);
+      const prunedReads: number = vertexReads;
+      assert.equal(prunedReads, 0, `N=${count}: near cutoff must prune all distant boxes with 0 vertex reads`);
+
+      // Control without near cutoff reads every pair in full.
+      const full = AutoMoviePhysicsClearanceReading.read({
+        bodies: trackedBodies,
+        pairs,
+        places,
+      });
+      assert.equal(full.success, true);
+      assert.equal(visited.size, count);
+      assert.ok(
+        vertexReads > prunedReads,
+        `N=${count}: unpruned control (${vertexReads}) must exceed pruned vertex reads (${prunedReads})`,
+      );
+    }
   });
 });

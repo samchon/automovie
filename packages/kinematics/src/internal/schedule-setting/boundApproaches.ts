@@ -18,7 +18,9 @@ import type { IApproachPlan } from "../target-solving/IApproachPlan";
 import type { IArrival } from "../target-solving/IArrival";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { approachOf } from "../target-solving/approachOf";
+import { indexArrivals } from "../target-solving/indexArrivals";
 import { listArrivals } from "../target-solving/listArrivals";
+import { preparePeakShapes } from "../target-solving/preparePeakShapes";
 import { lengthOfWay } from "../way-playing/lengthOfWay";
 import type { IAskedDuration } from "./IAskedDuration";
 import { fastestNeed } from "./fastestNeed";
@@ -46,33 +48,15 @@ export function boundApproaches(
   plans: readonly IApproachPlan[],
 ): IAutoMovieStagingResult<readonly IAskedDuration[]> {
   const { passes, staging, reads, schedule } = timed;
+  const shapeOf = preparePeakShapes(passes);
   const { seconds } = schedule;
   const hasGravity: boolean =
     AutoMovieGeometryVector3.length(staging.staging.gravity) > 0;
   let flightsByBody: Map<number, IAutoMovieMotionInterval[]> | null | undefined;
   const planBodies: Set<number> = new Set();
-  const planIndex: Map<
-    number,
-    Map<number | "root", Map<number, { readonly plan: IApproachPlan; readonly place: number }>>
-  > = new Map();
-  for (const plan of plans) {
+  const slotsOf = indexArrivals(plans);
+  for (const plan of plans)
     if (!staging.bodies[plan.body]!.fixed) planBodies.add(plan.body);
-    let byFreedom = planIndex.get(plan.body);
-    if (byFreedom === undefined) {
-      byFreedom = new Map();
-      planIndex.set(plan.body, byFreedom);
-    }
-    let byTarget = byFreedom.get(plan.freedom);
-    if (byTarget === undefined) {
-      byTarget = new Map();
-      byFreedom.set(plan.freedom, byTarget);
-    }
-    for (let place: number = 0; place < plan.meets.length; ++place) {
-      const targetIndex: number = plan.meets[place]!.target;
-      if (!byTarget.has(targetIndex))
-        byTarget.set(targetIndex, { plan, place });
-    }
-  }
   const fastestWays: Set<number> = new Set();
   for (const { way: { statement, path, shortest } } of timed.ways)
     if (path.pace.type === "fastest" && shortest !== null)
@@ -115,12 +99,14 @@ export function boundApproaches(
   };
   const slowest: Map<string, IAskedDuration> = new Map(timed.approaches);
   for (const [index, target] of targets.entries()) {
+    const slots = slotsOf(index);
     const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(
       timed,
       movement,
       targets,
       plans,
       index,
+      slots,
     );
     if (!arrivals.success) return arrivals;
     const led: IAutoMovieResolvedPose = lessAdded(
@@ -128,13 +114,13 @@ export function boundApproaches(
       target.knot.pose,
       target.second,
     );
-    for (const one of arrivals.value) {
+    for (const [position, one] of arrivals.value.entries()) {
       const { body, freedom } = one;
       const way: number = lengthOfWay(one);
       // The pace of its keys leads one that is paced, and has no step of its own here.
       if (freedom === "root" || way === 0 || one.paced !== null) continue;
-      const entry = planIndex.get(body)!.get(freedom)!.get(index)!;
-      const { plan, place } = entry;
+      const { plan: number, place } = slots[position]!;
+      const plan = plans[number]!;
       const meet: IApproachPlan.IMeet = plan.meets[place]!;
       if (meet.beside.length > 0) continue;
       const rawRate: number = rateAlong(led, one);
@@ -203,13 +189,10 @@ export function boundApproaches(
       return { success: true, value: speed === null ? null : { seconds: way / speed.limit.value, limit: speed } };
     if (fastest)
       return { success: true, value: fastestNeed(way, speed, acceleration) };
-    const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
-      {
-        peak,
-        meets: share === null
-          ? { type: "product", product: 0 }
-          : { type: "share", share },
-      },
+    const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = shapeOf(peak)(
+      share === null
+        ? { type: "product", product: 0 }
+        : { type: "share", share },
     );
     if (!step.success) return step;
     const { bends, thirds, greatest, share: met, done } = step.value;

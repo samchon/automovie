@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 
 /** Estimated shares of a suitcase wheel's width and radius that lay out its fork. */
 export const BAG_FORK: Readonly<AutoMovieArchetypeBag.IFork> = {

@@ -90,4 +90,38 @@ export interface IAutoMovieEnvironmentTerrain {
 
   /** Points of the ground on which other entries stand. */
   amenities?: readonly IAutoMovieEnvironmentGroundPoint[];
+
+  /**
+   * Declared border seams joining this parcel with neighbouring terrain parcels
+   * along shared edges (#8816).
+   */
+  borders?: readonly IAutoMovieEnvironmentTerrain.IBorder[];
+
+  /**
+   * Optional enclosed region paths whose volumes hollow this terrain (#8838).
+   */
+  hollows?: readonly (readonly [string, ...string[]])[];
+}
+
+export namespace IAutoMovieEnvironmentTerrain {
+  /** Edge of a rectangular terrain parcel in its local axes. */
+  export type Edge = "minX" | "maxX" | "minZ" | "maxZ";
+
+  /** One seam joining two neighbouring terrain parcels (#8816). */
+  export interface IBorder {
+    /** Edge of this parcel participating in the seam. */
+    readonly edge: IAutoMovieEnvironmentTerrain.Edge;
+    /** Path to the neighbouring terrain entry. */
+    readonly neighbor: readonly [string, ...string[]];
+    /** Matching edge on the neighbouring parcel. */
+    readonly neighborEdge: IAutoMovieEnvironmentTerrain.Edge;
+    /** Which parcel sets seam elevation or whether both blend across `blendWidth`. */
+    readonly heightRule: "self" | "neighbor" | "blend";
+    /**
+     * Blend strip width in metres when `heightRule` is `"blend"`.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly blendWidth?: number;
+  }
 }

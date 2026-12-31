@@ -1,22 +1,31 @@
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryPlainContentOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMoviePartSpace,
   IAutoMovieScene,
   IAutoMovieSequence,
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import vm from "node:vm";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
-import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
+import { DECLARATION_KINDS } from "../../test/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import { stillBall } from "../../test/stillBall";
+import { createDatabase } from "../createDatabase";
 import { digestIds } from "../digestIds";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { collectionKey } from "./collectionKey";
+import { createPositionsDigester } from "./createPositionsDigester";
+import { digestPositions } from "./digestPositions";
 import { emptyForest } from "./emptyForest";
 import { stage } from "./stage";
 
@@ -25,6 +34,200 @@ const sequence: IAutoMovieSequence = {
   type: "sequence", id: "one", name: null, location,
   rate: { numerator: 24, denominator: 1 }, entries: [],
 };
+
+test("digestPositions encodes empty positions lazily once on cold demand and zero times on repeated demands", (): void => {
+  const bareA: IAutoMovieSequence = {
+    type: "sequence",
+    id: "bareA",
+    name: null,
+    rate: { numerator: 24, denominator: 1 },
+    entries: [],
+  };
+  const bareB: IAutoMovieSequence = {
+    type: "sequence",
+    id: "bareB",
+    name: null,
+    rate: { numerator: 30, denominator: 1 },
+    entries: [],
+  };
+  const expectedEmpty: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
+    AutoMovieGeometryPlainContentOperations.encodePlainContent([]).bytes,
+  );
+  const expectedLocated: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
+    AutoMovieGeometryPlainContentOperations.encodePlainContent([[[], location]]).bytes,
+  );
+  // Bundled files can share a warmed module digester across a worker. Exercise a fresh
+  // instance of the same implementation alongside actual unlocated `root.positions` reads.
+  const freshDigestPositions = createPositionsDigester();
+  assert.notEqual(freshDigestPositions, digestPositions);
+  const subarraySpy = vi.spyOn(Uint8Array.prototype, "subarray");
+  try {
+    // 1. Staging two unlocated roots does not encode empty positions before `.positions` is demanded.
+    subarraySpy.mockClear();
+    const staged = stage(emptyForest(DECLARATION_KINDS, 1), [bareA, bareB], 2);
+    assert.ok(staged.success);
+    const [rootA, rootB] = [...staged.value.roots.values()];
+    assert.ok(rootA !== undefined && rootB !== undefined);
+    assert.equal(
+      subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length,
+      0,
+    );
+
+    // 2. Cold fresh digester encodes `[]` once on first empty demand and zero times across repeated/second-root demands,
+    // without touching any property of `data`.
+    let dataReads: number = 0;
+    const watchedData = new Proxy(rootA.node.data, {
+      get(target, prop, receiver) {
+        ++dataReads;
+        return Reflect.get(target, prop, receiver);
+      },
+      ownKeys(target) {
+        ++dataReads;
+        return Reflect.ownKeys(target);
+      },
+    });
+    subarraySpy.mockClear();
+    const first = freshDigestPositions(watchedData, rootA.locations);
+    assert.equal(first, expectedEmpty);
+    assert.equal(dataReads, 0);
+    assert.equal(
+      subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length,
+      1,
+    );
+
+    subarraySpy.mockClear();
+    for (let i: number = 0; i < 4; ++i) {
+      assert.equal(freshDigestPositions(watchedData, rootA.locations), expectedEmpty);
+      assert.equal(freshDigestPositions(rootB.node.data, rootB.locations), expectedEmpty);
+    }
+    assert.equal(dataReads, 0);
+    assert.equal(
+      subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length,
+      0,
+    );
+
+    // 3. Real unlocated `root.positions` on two roots both equal the independently encoded empty digest;
+    // once warmed, subsequent root reads and repeats perform zero empty encodings.
+    assert.equal(rootA.positions, expectedEmpty);
+    subarraySpy.mockClear();
+    assert.equal(rootB.positions, expectedEmpty);
+    for (let i: number = 0; i < 4; ++i) {
+      assert.equal(rootA.positions, expectedEmpty);
+      assert.equal(rootB.positions, expectedEmpty);
+    }
+    assert.equal(
+      subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length,
+      0,
+    );
+
+    // 4. Positive control & moved-line counterexample: located roots match independent `[[[], location]]` digest,
+    // cache per root, and change when their source line moves.
+    const locatedStaged = stage(emptyForest(DECLARATION_KINDS, 1), [sequence], 2);
+    assert.ok(locatedStaged.success);
+    const locatedRoot = [...locatedStaged.value.roots.values()][0]!;
+    subarraySpy.mockClear();
+    const locDigest = locatedRoot.positions;
+    assert.equal(locDigest, expectedLocated);
+    assert.notEqual(locDigest, expectedEmpty);
+    assert.ok(subarraySpy.mock.calls.length > 0);
+    subarraySpy.mockClear();
+    assert.equal(locatedRoot.positions, locDigest);
+    assert.equal(subarraySpy.mock.calls.length, 0);
+
+    const movedLocation: IAutoMovieCompilerLocation = { ...location, line: 8 };
+    const movedStaged = stage(
+      locatedStaged.value,
+      [{ ...sequence, location: movedLocation }],
+      3,
+    );
+    assert.ok(movedStaged.success);
+    const movedRoot = [...movedStaged.value.roots.values()][0]!;
+    assert.notEqual(movedRoot.positions, locDigest);
+    assert.equal(
+      movedRoot.positions,
+      AutoMovieGeometryPicture.digestAutoMovieBytes(
+        AutoMovieGeometryPlainContentOperations.encodePlainContent([[[], movedLocation]]).bytes,
+      ),
+    );
+  } finally {
+    subarraySpy.mockRestore();
+  }
+});
+
+test.each([8, 16])("collection roots are refused before naming %i edits or overlays", (count) => {
+  for (const brands of [undefined, types]) {
+    const db = createDatabase({ brands });
+    let names = 0;
+    let executions = 0;
+    const run = () => {
+      ++executions;
+      return { success: true, value: 1 } as const;
+    };
+    try {
+      assert.ok(db.submit("", [sequence]).success);
+      const initial = db.snapshot("");
+      const masked = Array.from({ length: count }, (_, i) => {
+        const target = [new Map(), new Set(), new ArrayBuffer(2), new SharedArrayBuffer(2)][i % 4]!;
+        const input = Object.assign(target, sequence);
+        Object.setPrototypeOf(input, i % 8 < 4 ? null : Object.prototype);
+        Object.defineProperty(input, "id", { get() { ++names; return sequence.id; } });
+        return input;
+      });
+      const edited = db.submit("", { update: masked });
+      assert.ok(!edited.success);
+      assert.deepEqual(edited.errors.map(({ kind, segments }) => [kind, segments]),
+        masked.map((_, i) => ["unsupported", ["update", i]]));
+      assert.equal(db.snapshot(""), initial);
+      const layered = db.bind("", masked)({}, run);
+      assert.ok(!layered.success);
+      assert.equal(layered.errors.length, count);
+      const request = db.bind("", []);
+      for (const local of masked) {
+        for (const result of [request.extend(local)({}, run), request({ local }, run)]) {
+          assert.ok(!result.success);
+          assert.deepEqual(result.errors.map(({ kind }) => kind), ["unsupported"]);
+        }
+      }
+      assert.deepEqual([names, executions], [0, 0]);
+      const replaced = db.submit("", [Object.assign(new Map(), sequence)]);
+      assert.ok(!replaced.success);
+      assert.deepEqual(replaced.errors.map(({ kind, segments }) => [kind, segments]), [["unsupported", [0]]]);
+      const seqKey = [...initial!.roots.keys()][0]!;
+      assert.equal(db.snapshot("")!.roots.get(seqKey), initial!.roots.get(seqKey));
+      assert.deepEqual(
+        db.snapshot("")!.admissions.get(seqKey)?.map(({ kind, segments }) => [kind, segments]),
+        [["unsupported", [0]]],
+      );
+    } finally {
+      db.close();
+    }
+  }
+});
+
+test("child names scope a layout through each space and duplicates point to the literal name", () => {
+  const base = emptyForest(DECLARATION_KINDS, 1);
+  const plan: IAutoMoviePartSpace = {
+    type: "space", id: "room", places: [],
+    layout: { type: "environment", id: "floor", entries: [] },
+  };
+  const child = (name: string, space: IAutoMoviePartSpace) =>
+    ({ name, space, frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } }) as const;
+  const wing: IAutoMoviePartSpace = { type: "space", id: "wing", places: [], children: [child("b", plan)] };
+  const yard: IAutoMovieEnvironmentDeclaration = {
+    type: "environment", id: "yard", entries: [],
+    space: { ...wing, children: [child("a/b", plan), child("a", wing)] },
+  };
+  const built = stage(base, [yard], 2);
+  assert.ok(built.success);
+  const root = [...built.value.roots.values()][0]!;
+  assert.deepEqual(root.children.map(({ scope, id }) => [...scope.map((owner) => owner.id), id]),
+    [["yard", "a/b", "floor"], ["yard", "a", "b", "floor"]]);
+  const empty: IAutoMoviePartSpace = { type: "space", id: "bare", places: [] };
+  const duplicate = stage(base, [{ ...yard, space: { ...wing, children: [child("a/b", empty), child("a/b", empty)] } }], 3);
+  assert.ok(!duplicate.success);
+  assert.deepEqual(duplicate.errors.map(({ kind, segments, value }) => [kind, segments, value]),
+    [["duplicate", [0, "space", "children", 1, "name"], "a/b"]]);
+});
 
 test("a declared and a supplied model cannot share an id, and a function is refused at its place", (): void => {
   const supplied: IAutoMovieSuppliedModel = {
@@ -66,6 +269,31 @@ test("buffers are copied and map keys are ordered without a change of what was h
   assert.equal(saved.get(2).buffer.byteLength, 2);
   assert.deepEqual(saved.get(3), new Uint8Array([4, 5]));
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
+});
+
+test("replacing transferred bytes with an empty view revises the field and its digest", () => {
+  const input = (payload: Float32Array) => ({ ...sequence, payload });
+  const start = emptyForest(DECLARATION_KINDS, 1);
+  const first = stage(start, [input(Float32Array.of(1, 2, 3))], 2);
+  assert.ok(first.success);
+  const before = [...first.value.roots.values()][0]!;
+  const original = before.node.fields.get("payload")!;
+  const digest = original.digest;
+  const saved = before.node.data.payload;
+  assert.ok(saved instanceof Float32Array);
+  const moved = structuredClone(saved, { transfer: [saved.buffer] });
+  assert.deepEqual(moved, Float32Array.of(1, 2, 3));
+  const empty = input(new Float32Array(0));
+  const edited = stage(first.value, { update: [empty] }, 3);
+  const fresh = stage(start, [empty], 3);
+  assert.ok(edited.success && fresh.success);
+  const revised = [...edited.value.roots.values()][0]!;
+  const field = revised.node.fields.get("payload")!;
+  assert.notEqual(revised, before);
+  assert.notEqual(field, original);
+  assert.notEqual(field.digest, digest);
+  assert.equal(field.digest, [...fresh.value.roots.values()][0]!.node.fields.get("payload")!.digest);
+  assert.equal(stage(edited.value, [empty], 4).value, edited.value);
 });
 
 test("an edit leaves the collections of every other kind, and the ids of its own", (): void => {
@@ -193,6 +421,68 @@ test("entries of an environment share an id only as options that exclude each ot
   assert.deepEqual(kindsOf(stop("tram"), stop("taxi"), stop("tram")), ["duplicate"]);
   assert.deepEqual(kindsOf(stop(), stop("taxi")), ["duplicate"]);
   assert.deepEqual(kindsOf({ id: "stop" }), ["range"]);
+});
+
+test.each([8, 16])("classifies %i collection rows before reading any row names", (count) => {
+  for (const brands of [undefined, types]) {
+    const base = emptyForest(DECLARATION_KINDS, 1, brands);
+    const input = (entries: readonly object[]) => ({ ...sequence, entries }) as IAutoMovieSequence;
+    const maps = Array.from({ length: count }, (_, i) => new Map([["key", i]]));
+    const local = stage(base, [input(maps)], 2);
+    assert.ok(local.success);
+    let ids = 0;
+    const rows = maps.map((map, i) => {
+      const row = i % 2 === 0 ? Object.setPrototypeOf(map, null) : Object.setPrototypeOf(map, Object.prototype);
+      Object.defineProperty(row, "id", { get() { ++ids; throw new Error("not a record"); } });
+      return row;
+    });
+    const foreign = vm.runInNewContext("new Map([['key', 0]])") as object;
+    rows[0] = foreign;
+    const result = stage(base, [input(rows)], 2);
+    assert.ok(result.success);
+    assert.deepEqual([...result.value.roots.values()][0]!.node.data, [...local.value.roots.values()][0]!.node.data);
+    assert.equal(ids, 0);
+  }
+});
+
+test("unsupported collection rows keep the previous declaration and all ordered errors", () => {
+  for (const brands of [undefined, types]) {
+    const initial = stage(emptyForest(DECLARATION_KINDS, 1, brands), [sequence], 2);
+    assert.ok(initial.success);
+    const rows = [new Set([1]), new SharedArrayBuffer(4)].flatMap((value) =>
+      [null, Object.prototype].map((proto) => Object.setPrototypeOf(structuredClone(value), proto)),
+    );
+    const next = stage(initial.value, [{ ...sequence, name: "invalid", entries: rows } as IAutoMovieSequence], 3);
+    assert.ok(!next.success);
+    assert.deepEqual(next.errors.map(({ kind, segments }) => [kind, segments]),
+      rows.map((_, i) => ["unsupported", [0, "entries", i]]));
+    const seqKey = [...initial.value.roots.keys()][0]!;
+    assert.equal(next.value.roots.get(seqKey), initial.value.roots.get(seqKey));
+    assert.deepEqual(
+      next.value.admissions.get(seqKey)?.map(({ kind, segments }) => [kind, segments]),
+      rows.map((_, i) => ["unsupported", [0, "entries", i]]),
+    );
+  }
+});
+
+test("a nested row has the same name and tag in its scope, fields and duplicate findings", () => {
+  let names = 0;
+  let tags = 0;
+  const first = {
+    get type() { return ++tags === 1 ? "place" : "reference"; },
+    get id() { return ++names === 1 ? "gate" : "other"; },
+  };
+  const yard = {
+    type: "environment", id: "yard", entries: [first, { type: "place", id: "gate" }],
+  } as unknown as IAutoMovieEnvironmentDeclaration;
+  const taken = stage(emptyForest(DECLARATION_KINDS, 1), [yard], 2);
+  assert.ok(!taken.success);
+  assert.deepEqual(taken.errors.map(({ kind, path }) => [kind, path]), [["duplicate", "$[0].entries[1].id"]]);
+  assert.deepEqual([names, tags], [1, 1]);
+  const root = [...taken.value.roots.values()][0]!;
+  const entries = root.node.data.entries as readonly object[];
+  assert.deepEqual(entries[0], { type: "place", id: "gate" });
+  assert.deepEqual(root.scopes.get(entries[0]!)?.at(-1), entries[0]);
 });
 
 test("a row without an id or a kind is told and left out by itself", (): void => {
@@ -457,7 +747,12 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   );
   assert.ok(!badDv.success);
   assert.equal(badDv.errors[0]!.kind, "unsupported");
-  assert.equal(badDv.value, sliceStaged.value);
+  const sliceKey = [...sliceStaged.value.roots.keys()][0]!;
+  assert.equal(badDv.value.roots.get(sliceKey), sliceStaged.value.roots.get(sliceKey));
+  assert.deepEqual(
+    badDv.value.admissions.get(sliceKey)?.map(({ kind }) => kind),
+    ["unsupported"],
+  );
 
   const foreignMap = vm.runInNewContext("new Map([['k', 7]])") as Map<string, number>;
   const foreignMapStaged = stage(
@@ -486,4 +781,288 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   const sp2 = stage(sp1.value, [{ ...sequence, arr: explicitUndef } as IAutoMovieSequence], 15);
   assert.ok(sp1.success && sp2.success);
   assert.notEqual(sp2.value, sp1.value);
+});
+
+test.each([8, 16, 65])("replacing one of %i models leaves the other names and earlier editions untouched", (count) => {
+  const boxes = Array.from({ length: count }, (_, i) => ({ ...box(i + 1), id: "id" + i }));
+  const start = emptyForest(DECLARATION_KINDS, 1, types);
+  const original = stage(start, boxes, 2).value;
+  const key = collectionKey("model");
+  const members = original.collections.get(key)!;
+  const digest = digestIds(members);
+  const ids = boxes.map(({ id }) => id);
+  let visits = 0;
+  let lookups = 0;
+  function countReads<T>(index: ReadonlyMap<string, T>): void {
+    const get = index.get.bind(index);
+    const has = index.has.bind(index);
+    Object.defineProperty(index, "get", { value(name: string) { ++lookups; return get(name); } });
+    Object.defineProperty(index, "has", { value(name: string) { ++lookups; return has(name); } });
+    for (const method of ["entries", "keys", "values", Symbol.iterator] as const) {
+      const iterate = index[method].bind(index);
+      Object.defineProperty(index, method, { *value() {
+        for (const item of iterate()) {
+          ++visits;
+          yield item;
+        }
+      } });
+    }
+  }
+  countReads(original.roots);
+  countReads(original.collections);
+  countReads(members.members);
+  const changed = { ...box(1000), id: "id0" };
+  const next = stage(original, { update: [changed] }, 3);
+  assert.ok(next.success);
+  const work = { visits, lookups };
+  const group = next.value.collections.get(key)!;
+  assert.equal(digestIds(group), digest);
+  assert.deepEqual([...group.members.keys()], ids);
+  assert.equal(group.members.get("id1"), members.members.get("id1"));
+  assert.deepEqual(group.members.get("id0")!.data, changed);
+  assert.deepEqual(members.members.get("id0")!.data, boxes[0]);
+  assert.equal(stage(next.value, { update: [changed] }, 4).value, next.value);
+  const last = { ...box(2000), id: ids.at(-1)! };
+  const batch = stage(next.value, { update: [boxes[0]!, last] }, 5).value;
+  const current = [...boxes.slice(0, -1), last];
+  const fresh = stage(start, current, 6).value;
+  assert.deepEqual([...batch.roots.values()].map(({ node }) => node.data), current);
+  assert.equal(batch.bytes, fresh.bytes);
+  assert.deepEqual([...batch.collections.get(key)!.members.values()].map(({ data }) => data), current);
+  const dropped = stage(batch, { remove: [{ type: "model", id: "id1" }] }, 7).value;
+  assert.equal(dropped.collections.get(key)!.members.has("id1"), false);
+  const reordered = stage(dropped, current.slice().reverse(), 8).value;
+  assert.deepEqual([...reordered.collections.get(key)!.members.keys()], ids.slice().reverse());
+  assert.deepEqual(group.members.get("id0")!.data, changed);
+  assert.deepEqual(members.members.get(last.id)!.data, boxes.at(-1));
+  assert.equal(work.visits, 0, JSON.stringify(work));
+  assert.ok(work.lookups <= 8, JSON.stringify(work));
+});
+
+test.each([32, 64])("incremental edit bounds visits across roots, collections and members for %i models, same-kind growth, children and rejected edits", (count): void => {
+  const envs: IAutoMovieEnvironmentDeclaration[] = Array.from({ length: count }, (_, i) => ({
+    type: "environment" as const,
+    id: `env-${i}`,
+    entries: [],
+  }));
+  const sameKind: IAutoMovieSequence[] = Array.from({ length: count }, (_, i) => ({
+    ...sequence,
+    id: `seq-${i}`,
+    name: `n-${i}`,
+  }));
+  const sceneA: IAutoMovieScene = {
+    type: "scene",
+    id: "scene-a",
+    name: null,
+    location,
+    environment: null,
+    staging: { ...stillBall("act-a"), location },
+  };
+  const base = stage(emptyForest(DECLARATION_KINDS, 1), [...envs, ...sameKind, sceneA], 2);
+  assert.ok(base.success);
+
+  let rootEntriesVisited: number = 0;
+  let collectionEntriesVisited: number = 0;
+  let memberEntriesVisited: number = 0;
+  const countMap = <K, V>(
+    inner: ReadonlyMap<K, V>,
+    onVisit: () => void,
+  ): ReadonlyMap<K, V> => {
+    function* wrap<T>(it: IterableIterator<T>): IterableIterator<T> {
+      for (const item of it) {
+        onVisit();
+        yield item;
+      }
+    }
+    return {
+      get size() { return inner.size; },
+      has: (k) => inner.has(k),
+      get: (k) => inner.get(k),
+      entries: () => wrap(inner.entries()),
+      keys: () => wrap(inner.keys()),
+      values: () => wrap(inner.values()),
+      [Symbol.iterator]: () => wrap(inner[Symbol.iterator]()),
+      forEach: (cb, thisArg) => {
+        for (const [k, v] of inner) {
+          onVisit();
+          cb.call(thisArg, v, k, inner);
+        }
+      },
+    };
+  };
+
+  const seqKey = collectionKey("sequence");
+  const envKey = collectionKey("environment");
+  const watchedCollections = new Map(base.value.collections);
+  const baseSeqGroup = base.value.collections.get(seqKey)!;
+  watchedCollections.set(seqKey, {
+    ...baseSeqGroup,
+    members: countMap(baseSeqGroup.members, () => { ++memberEntriesVisited; }),
+  });
+  const watchedForest: IForest = {
+    ...base.value,
+    roots: countMap(base.value.roots, () => { ++rootEntriesVisited; }),
+    collections: countMap(watchedCollections, () => { ++collectionEntriesVisited; }),
+  };
+
+  // 1. No-op update visits 0 entries across roots, collections, and members, returning exact prior forest.
+  const noop = stage(watchedForest, { update: [{ ...sameKind[0]! }] }, 3);
+  assert.ok(noop.success);
+  assert.equal(noop.value, watchedForest);
+  assert.deepEqual([rootEntriesVisited, collectionEntriesVisited, memberEntriesVisited], [0, 0, 0]);
+
+  // 2. Rejected edit visits 0 entries across all three maps and returns exact prior forest + finding.
+  const rejected = stage(watchedForest, { update: [{ ...sequence, id: "missing-seq" }] }, 3);
+  assert.ok(!rejected.success);
+  assert.equal(rejected.value, watchedForest);
+  assert.equal(rejected.errors[0]!.kind, "reference");
+  assert.deepEqual([rootEntriesVisited, collectionEntriesVisited, memberEntriesVisited], [0, 0, 0]);
+
+  // 3. Single same-kind update copies roots once, collections once, and affected sequence members once
+  // (zero extra rescans of roots or untouched environment collection).
+  const seq0Edited: IAutoMovieSequence = { ...sameKind[0]!, name: "n-0-edited" };
+  const updated = stage(watchedForest, { update: [seq0Edited] }, 3);
+  const fresh = stage(emptyForest(DECLARATION_KINDS, 1), [...envs, seq0Edited, ...sameKind.slice(1), sceneA], 3);
+  assert.ok(updated.success && fresh.success);
+  assert.deepEqual(
+    [rootEntriesVisited, collectionEntriesVisited, memberEntriesVisited],
+    [base.value.roots.size, watchedCollections.size, count],
+  );
+  assert.equal(updated.value.bytes, fresh.value.bytes);
+  assert.equal(updated.value.revision, base.value.revision + 1);
+  assert.deepEqual(updated.value.changedAt, [3, 2, 2]);
+  assert.equal(updated.value.collections.get(envKey), watchedCollections.get(envKey));
+  assert.deepEqual(
+    [...updated.value.collections.get(seqKey)!.members.keys()],
+    sameKind.map((s) => s.id),
+  );
+
+  // 4. Child change + mixed add/remove/rejected edit preserves exact nested members, order, positions, durability and findings.
+  const sceneAEdited: IAutoMovieScene = {
+    ...sceneA,
+    staging: { ...stillBall("act-b"), location: { ...location, line: 5 } },
+  };
+  const seqExtra: IAutoMovieSequence = { ...sequence, id: "seq-extra", name: "extra" };
+  const mixed = stage(
+    updated.value,
+    {
+      add: [seqExtra],
+      update: [sceneAEdited, { ...sequence, id: "unknown-id" }],
+      remove: [{ type: "sequence", id: "seq-1" }],
+    },
+    4,
+  );
+  const freshMixed = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [...envs, seq0Edited, ...sameKind.slice(2), sceneAEdited, seqExtra],
+    4,
+  );
+  assert.ok(!mixed.success && freshMixed.success);
+  assert.deepEqual(mixed.errors.map((e) => e.kind), ["reference"]);
+  assert.equal(mixed.value.bytes, freshMixed.value.bytes);
+  assert.deepEqual(
+    [...mixed.value.collections.get(collectionKey("staging", [sceneAEdited]))!.members.keys()],
+    ["act-b"],
+  );
+  assert.deepEqual(
+    mixed.value.collections.get(collectionKey("staging", [sceneAEdited]))!.members.get("act-b")?.sources.map((s) => s.line),
+    [1, 5],
+  );
+  assert.equal(
+    mixed.value.roots.get("5:scene:scene-a")!.positions,
+    freshMixed.value.roots.get("5:scene:scene-a")!.positions,
+  );
+});
+
+test.each([8, 16])("changing one refusal among %i keeps the other diagnostics and the accepted roots", (count) => {
+  const rows = Array.from({ length: count }, (_, i) => ({ ...sequence, id: "seq-" + i }));
+  const accepted = stage(emptyForest(DECLARATION_KINDS, 1), rows, 2);
+  assert.ok(accepted.success);
+  const refused = stage(accepted.value, {
+    update: rows.map((row) => ({ ...row, first: Symbol("bad") })),
+  }, 3);
+  assert.ok(!refused.success);
+  const before = refused.value;
+  assert.equal(before.admissions.size, count);
+  const names = [...before.roots.keys()];
+  const key = names[0]!;
+  const previous = before.admissions.get(key)!;
+  let visits = 0;
+  let reads = 0;
+  const get = before.admissions.get.bind(before.admissions);
+  Object.defineProperty(before.admissions, "get", {
+    value(name: string) { ++reads; return get(name); },
+  });
+  for (const method of ["entries", "keys", "values", Symbol.iterator] as const) {
+    const iterate = before.admissions[method].bind(before.admissions);
+    Object.defineProperty(before.admissions, method, { *value() {
+      for (const item of iterate()) {
+        ++visits;
+        yield item;
+      }
+    } });
+  }
+  const bad = { ...rows[0]!, second: Symbol("bad") };
+  const changed = stage(before, { update: [bad] }, 4);
+  assert.ok(!changed.success);
+  const next = changed.value;
+  assert.equal(next.roots, accepted.value.roots);
+  assert.equal(next.revision, accepted.value.revision);
+  assert.equal(next.changedAt, accepted.value.changedAt);
+  assert.deepEqual(next.admissions.get(key), changed.errors);
+  assert.notDeepEqual(next.admissions.get(key), previous);
+  assert.equal(visits, 0);
+  assert.ok(reads <= 1);
+  assert.deepEqual([...next.admissions.keys()], names);
+  for (const name of names.slice(1)) assert.equal(next.admissions.get(name), get(name));
+  assert.equal(get(key), previous);
+  assert.equal(stage(next, { update: [bad] }, 5).value, next);
+  const repaired = stage(next, { update: [rows[0]!] }, 6);
+  assert.ok(repaired.success);
+  assert.equal(repaired.value.roots, next.roots);
+  assert.deepEqual([...repaired.value.admissions.keys()], names.slice(1));
+  assert.equal(next.admissions.size, count);
+  const replaced = stage(next, rows, 7);
+  assert.ok(replaced.success);
+  assert.equal(replaced.value.admissions.size, 0);
+  assert.equal(replaced.value.revision, next.revision);
+});
+
+test("rejected edit with invalid symbol preserves prior revision while attaching admission findings until repaired", (): void => {
+  const accepted = stage(emptyForest(DECLARATION_KINDS, 1), [sequence], 2);
+  assert.ok(accepted.success);
+  const rev1: number = accepted.value.revision;
+  assert.equal(rev1, 1);
+  const seqKey: string = [...accepted.value.roots.keys()][0]!;
+
+  // Invalid symbol update retains prior root AND prior revision while attaching the admission finding.
+  const invalidSymbol = {
+    ...sequence,
+    name: "broken",
+    extra: Symbol("invalid"),
+  } as unknown as IAutoMovieSequence;
+  const badUpdate = stage(accepted.value, { update: [invalidSymbol] }, 3);
+  assert.equal(badUpdate.success, false);
+  assert.deepEqual(badUpdate.errors.map(({ kind }) => kind), ["unsupported"]);
+  assert.equal(badUpdate.value.revision, rev1);
+  assert.equal(badUpdate.value.changedAt, accepted.value.changedAt);
+  assert.equal(badUpdate.value.roots.get(seqKey), accepted.value.roots.get(seqKey));
+  assert.deepEqual(
+    badUpdate.value.admissions.get(seqKey)?.map(({ kind }) => kind),
+    ["unsupported"],
+  );
+
+  // Identical-byte clean repair clears the admission finding without advancing accepted revision or changedAt.
+  const repairedSame = stage(badUpdate.value, { update: [sequence] }, 4);
+  assert.ok(repairedSame.success);
+  assert.notEqual(repairedSame.value, badUpdate.value);
+  assert.equal(repairedSame.value.revision, rev1);
+  assert.equal(repairedSame.value.changedAt, accepted.value.changedAt);
+  assert.equal(repairedSame.value.admissions.size, 0);
+
+  // Subsequent accepted edit advances revision strictly above rev1.
+  const acceptedNext = stage(badUpdate.value, { update: [{ ...sequence, name: "next" }] }, 5);
+  assert.ok(acceptedNext.success);
+  assert.equal(acceptedNext.value.revision, rev1 + 1);
+  assert.equal(acceptedNext.value.admissions.size, 0);
 });

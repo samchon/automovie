@@ -1,45 +1,39 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { scaled } from "../authored-measures/scaled";
+import type { AutoMovieArchetypeSnake } from "../models/animals/wildlife/AutoMovieArchetypeSnake";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { SNAKE_COLORS } from "../snake-geometry/SNAKE_COLORS";
 import type { PartMeasure } from "./PartMeasure";
+import { profiledAnimalPart } from "./profiledAnimalPart";
 import { declareSegmentChainPart } from "./declareSegmentChainPart";
 
 /**
  * Pure declarative snake assembly as an articulated chain of tapered body links along `-Z`.
  */
-export function declareSnakePart(input: {
-  readonly length?: PartMeasure;
-  readonly headRadius?: PartMeasure;
-  readonly radii?: readonly PartMeasure[];
-  readonly bend?: PartMeasure;
-  readonly massKg?: number;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+export function declareSnakePart(
+  input: AutoMovieArchetypeSnake.IPartParams,
+  reference: typeof AutoMovieArchetypeSnake.REFERENCE,
+): IAutoMoviePartAssembly {
   const length = input.length ?? 1.2;
-  const radii: readonly PartMeasure[] = input.radii ?? [
-    0.009, 0.01, 0.011, 0.012, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013,
-    0.013, 0.008, 0.002,
-  ];
+  const radii: readonly PartMeasure[] = input.radii ?? reference.radii;
   const bend = input.bend ?? 35;
-  const massKg: number = input.massKg ?? 0.45;
+  const massKg = input.massKg ?? reference.mass;
   const material: string = input.material ?? "scale";
 
-  const count: number = Math.max(1, radii.length - 1);
-  const segLen = scaled(1 / count, length);
+  const ends = radii.slice(1);
+  const count = ends.length;
+  const segLen: PartMeasure = { operator: "/", left: length, right: count };
 
-  return declareSegmentChainPart({
-    segments: Array.from({ length: count }, (_, i) => ({
+  return profiledAnimalPart(declareSegmentChainPart({
+    segments: ends.map((backRadius, i) => ({
       key: i === 0 ? "head" : `body${i}`,
       length: segLen,
       frontRadius: i === 0 && input.headRadius !== undefined ? input.headRadius : radii[i]!,
-      backRadius: radii[i + 1]!,
-      share: 1 / count,
+      backRadius,
+      share: MEASURE.over(1, count),
       color: i === 0 ? SNAKE_COLORS.head : SNAKE_COLORS.body,
       ...(i === 0
         ? {
@@ -59,5 +53,5 @@ export function declareSnakePart(input: {
     totalKg: massKg,
     material,
     color: SNAKE_COLORS.body,
-  });
+  }), { name: "radii", value: radii.length, least: 2, reason: "A link needs a radius at both ends." });
 }

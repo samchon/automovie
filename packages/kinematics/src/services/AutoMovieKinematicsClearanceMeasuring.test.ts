@@ -92,6 +92,42 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     assert.equal(travels(), 1);
   });
 
+  test.each([16, 32])("the clearance reader visits %i piece windows without rescanning the movement", (count) => {
+    const { movement: original } = run(0.25);
+    const expected = AutoMovieKinematicsClearanceMeasuring.read(original);
+    const cuts = Array.from({ length: count }, (_, i) => ({ start: i / count, end: (i + 1) / count }));
+    let reads = 0;
+    const pieces = cuts.flatMap((interval) => original.pieces.map((one) => ({
+      ...one, get interval() { ++reads; return interval; },
+    })));
+    const { movement, travels } = countTravels({ ...original, pieces }, 1);
+    const reader = AutoMovieKinematicsClearanceMeasuring.read(movement);
+    const stages = reader.during(whole);
+    assert.deepEqual(stages, expected.during(whole));
+    assert.deepEqual(reader.during(whole), stages);
+    const initial = reader.seconds(whole);
+    reads = 0;
+    const repeat = reader.seconds({ ...whole });
+    assert.deepEqual(repeat, initial);
+    assert.notEqual(repeat, initial);
+    const repeated = reads;
+    assert.equal(travels(), 0);
+    reads = 0;
+    for (const { start, end } of [...cuts].reverse()) {
+      const query = { second: (start + end) / 2, side: "right" as const, named: [] };
+      assert.deepEqual(reader.at(query), expected.at(query));
+    }
+    const sampled = reads;
+    assert.equal(travels(), 1);
+    const middle = { start: 0.25, end: 0.75 };
+    const fresh = AutoMovieKinematicsClearanceMeasuring.read(movement, "stages");
+    assert.deepEqual(reader.seconds(middle), fresh.seconds(middle));
+    assert.deepEqual(reader.seconds(whole), initial);
+    assert.deepEqual(reader.during(middle), fresh.during(middle));
+    assert.equal(travels(), 1);
+    assert.ok(repeated === 0 && sampled <= 4 * pieces.length, JSON.stringify({ repeated, sampled, pieces: pieces.length }));
+  });
+
   test("empty pair selections keep travel findings without placing a single link", (): void => {
     for (const law of ["pass", "solid"] as const) {
       const { movement }: ReturnType<typeof run> = run(0.25, {
@@ -385,9 +421,14 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
         }))),
       });
       const parts = rigs.map((rig) => AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rig] }));
+      const bodies = AutoMoviePhysicsClearancePreparing.join({ parts: parts.map(({ value }) => value.bodies) });
+      let visits = 0;
       const joined = AutoMovieKinematicsClearanceMeasuring.join({
-        parts, bodies: AutoMoviePhysicsClearancePreparing.join({ parts: parts.map(({ value }) => value.bodies) }),
+        parts: parts.map((part) => ({ ...part, get value() { ++visits; return part.value; } })),
+        bodies,
       });
+      assert.equal(visits, parts.length);
+      assert.equal(joined.value.bodies, bodies);
       assert.deepEqual(joined.value.bodies, together.value);
       assert.deepEqual([...joined.value.first], begins);
       assert.deepEqual(joined.value.rules.map((rules) => rules.length), rigs.map((rig) => (rig === rail ? 1 : 0)));

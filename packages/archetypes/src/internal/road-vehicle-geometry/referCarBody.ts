@@ -1,3 +1,7 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import { CAR_BODY_REFERENCE } from "./CAR_BODY_REFERENCE";
 import { CAR_READINGS } from "./CAR_READINGS";
 import type { CarDimension } from "./CarDimension";
@@ -10,12 +14,12 @@ import type { ICarTraits } from "./ICarTraits";
  */
 export function referCarBody(
   { rows, rear, parted, sliding }: ICarTraits,
-): Readonly<Partial<Record<CarDimension, number>>> {
+): Readonly<Partial<Record<CarDimension, number | IAutoMovieModelDeclaration.IArithmetic<never>>>> {
   const { floorHeight, ...shared } = CAR_BODY_REFERENCE;
   return {
     ...shared,
     ...(sliding ? {} : { floorHeight }),
-    ...(rear === "bed" ? {} : { beltHeight: CAR_READINGS.rocker + CAR_READINGS.belt }),
+    ...(rear === "bed" ? {} : { beltHeight: sum<never>(CAR_READINGS.rocker, CAR_READINGS.belt) }),
     ...(rows === 2 || !parted ? { frontDoor: CAR_READINGS.doorSpan } : {}),
     ...(parted ? {} : { pillarSeat: CAR_READINGS.pillarSeat }),
     ...(rows === 1
@@ -23,7 +27,13 @@ export function referCarBody(
       : parted
         ? {
             // From one row's seating reference to the other's.
-            rowPitch: CAR_READINGS.rearDoor - CAR_READINGS.rearSeat - CAR_READINGS.doorSpan + CAR_READINGS.pillarSeat,
+            rowPitch: sum<never>(
+              difference<never>(
+                difference<never>(CAR_READINGS.rearDoor, CAR_READINGS.rearSeat),
+                CAR_READINGS.doorSpan,
+              ),
+              CAR_READINGS.pillarSeat,
+            ),
           }
         : { rearSeatPillar: CAR_READINGS.rearSeat }),
   };

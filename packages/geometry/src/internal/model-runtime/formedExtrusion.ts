@@ -9,20 +9,22 @@ import { orient2d } from "../binary64/orient2d";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { FormFailure } from "../model-form/FormFailure";
 import type { IModelForm } from "../model-form/IModelForm";
+import { extrusionRings } from "../model-form/extrusionRings";
 import { outlinePoints } from "../model-form/outlinePoints";
 import { prismCell } from "../model-form/prismCell";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { formedForms } from "./formedForms";
+import { planFormIntervals } from "./planFormIntervals";
+import { prepareFormBoundary } from "./prepareFormBoundary";
 
 /**
  * Morph a flat-depth extrusion across forming rows that share the same outline
  * ring lengths by picking one shared 2D triangulation across valid compatible rows.
  *
  * Invalid self-intersecting rows are reported via `attempt` (`FormFailure`) and
- * excluded; rows with inverted winding, inverted triangles, or collapsed
- * midpoint interpolation (`t = 0.5`) receive an unsupported finding with no
- * morph target on any cell while preserving valid sibling rows and rest geometry.
+ * excluded. The shared cap must remain positively oriented throughout each
+ * played interval, including intervals next to a rejected row.
  */
 export function formedExtrusion(
   own: IAutoMovieModelShapeExtrusion,
@@ -32,227 +34,141 @@ export function formedExtrusion(
     readonly name: string;
     readonly shape: IAutoMovieModelShape;
   }[],
+  rowCount: number,
   attempt: <T>(row: number, run: () => T) => T | undefined,
   tell: (name: string, reason: string) => void,
 ): readonly IModelForm[] | null {
   if (
     rows.length === 0 ||
     own.course ||
-    !(own.depth !== undefined &&
-    own.depth > 0)
+    own.depth === undefined ||
+    own.depth <= 0
   )
     return null;
-  const ownOuter: IAutoMovieVector2[] = outlinePoints(own.outer);
-  const ownHoles: IAutoMovieVector2[][] = (own.holes ?? []).map(outlinePoints);
-  const ownDepth: number = own.depth;
-  const ownFlat: IAutoMovieVector2[] = [...ownOuter, ...ownHoles.flat()];
+  const rings = extrusionRings(own);
+  const ownOuter = outlinePoints(rings.outer);
+  const ownHoles = (rings.holes ?? []).map(outlinePoints);
+  const ownDepth = own.depth;
+  const ownFlat = [...ownOuter, ...ownHoles.flat()];
   const ownRegion = triangulateRegion(ownOuter, ownHoles, "extrusion");
   if (!ownRegion.success) return null;
-  const ownOuterArea: number = measurePlanarArea(ownOuter);
-  const ownHoleAreas: readonly number[] = ownHoles.map(measurePlanarArea);
-
-  const entries: {
-    readonly name: string;
-    readonly candidate: ICandidate | null;
-    readonly rejected: boolean;
-  }[] = [];
+  const winding = (ring: readonly IAutoMovieVector2[]): number =>
+    Math.sign(measurePlanarArea(ring));
+  const outerSign = winding(ownOuter);
+  const holeSigns = ownHoles.map(winding);
+  const prepared = new Map<IAutoMovieModelShapeExtrusion, ICandidate | null>();
+  const entries: { row: number; name: string; candidate: ICandidate | null }[] = [];
+  const positions: (readonly IAutoMovieVector2[] | undefined)[] = new Array(rowCount);
+  // The score counts playable knots. A repeated drawing can occupy several
+  // knots, while an incompatible outline can never contribute one.
+  let eligible = 0;
   for (const { row, name, shape } of rows) {
-    if (
-      shape.type !== "extrusion" ||
-      shape.course ||
-      !(shape.depth !== undefined && shape.depth > 0)
-    ) {
-      entries.push({ name, candidate: null, rejected: true });
+    if (shape.type !== "extrusion" || shape.course || !shape.depth || shape.depth < 0) {
+      entries.push({ row, name, candidate: null });
       continue;
     }
-    const read = attempt(row, (): ICandidate => {
-      const outer: IAutoMovieVector2[] = outlinePoints(shape.outer);
-      const holes: IAutoMovieVector2[][] = (shape.holes ?? []).map(
-        outlinePoints,
-      );
-      const region = triangulateRegion(outer, holes, "extrusion");
-      if (!region.success)
-        throw new FormFailure("model.extrusion", region.errors);
-      return {
-        outer,
-        holes,
-        flat: [...outer, ...holes.flat()],
-        depth: shape.depth!,
-        triangles: region.value.triangles,
-        sourceIndices: region.value.sourceIndices,
-      };
-    });
-    if (read === undefined) continue;
-    const sameRings: boolean =
-      read.outer.length === ownOuter.length &&
-      read.holes.length === ownHoles.length &&
-      read.holes.every(
-        (hole: readonly IAutoMovieVector2[], h: number): boolean =>
-          hole.length === ownHoles[h]!.length,
-      );
-    const sameWinding: boolean =
-      sameRings &&
-      measurePlanarArea(read.outer) * ownOuterArea > 0 &&
-      read.holes.every(
-        (hole: readonly IAutoMovieVector2[], h: number): boolean =>
-          measurePlanarArea(hole) * ownHoleAreas[h]! > 0,
-      );
-    entries.push({
-      name,
-      candidate: sameWinding ? read : null,
-      rejected: !sameWinding,
-    });
-  }
-
-  const ownCandidate: ICandidate = {
-    outer: ownOuter,
-    holes: ownHoles,
-    flat: ownFlat,
-    depth: ownDepth,
-    triangles: ownRegion.value.triangles,
-    sourceIndices: ownRegion.value.sourceIndices,
-  };
-  const matching: ICandidate[] = entries
-    .map((entry) => entry.candidate)
-    .filter((candidate): candidate is ICandidate => candidate !== null);
-
-  if (matching.length === 0) {
-    if (entries.length === 0) return formedForms(ownForms, [], tell);
-    return formedForms(
-      ownForms,
-      entries.map(({ name }) => ({ name, forms: [] })),
-      tell,
-    );
-  }
-
-  // Strictly convex simple polygons with matching winding and non-collapsing
-  // midpoint (`t = 0.5`) keep their single `prismCell` with 1-to-1 `sections`.
-  if (ownHoles.length === 0 && ownForms.length === 1) {
-    const ownSign: number = strictConvexSign(ownOuter, ownDepth);
-    if (
-      ownSign !== 0 &&
-      matching.every((c: ICandidate): boolean => strictConvexSign(c.outer, c.depth) === ownSign)
-    ) {
-      const shapes = entries.map(({ name, candidate }) => {
-        if (candidate === null) return { name, forms: [] };
-        const mid: IAutoMovieVector2[] = midpointRing(ownOuter, candidate.outer);
-        const midDepth: number = 0.5 * (ownDepth + candidate.depth);
-        if (strictConvexSign(mid, midDepth) !== ownSign)
-          return { name, forms: [] };
-        const cell: IModelForm | null = prismCell(
-          ownSign > 0 ? candidate.outer : [...candidate.outer].reverse(),
-          candidate.depth,
-        );
-        return { name, forms: cell === null ? [] : [cell] };
+    let candidate = prepared.get(shape);
+    if (candidate === undefined) {
+      candidate = attempt(row, (): ICandidate | null => {
+        const outlines = extrusionRings(shape);
+        const outer = outlinePoints(outlines.outer);
+        const holes = (outlines.holes ?? []).map(outlinePoints);
+        const region = triangulateRegion(outer, holes, "extrusion");
+        if (!region.success) throw new FormFailure("model.extrusion", region.errors);
+        if (outer.length !== ownOuter.length || winding(outer) !== outerSign ||
+          holes.length !== ownHoles.length || holes.some((hole, h) =>
+            hole.length !== ownHoles[h]!.length || winding(hole) !== holeSigns[h]))
+          return null;
+        return {
+          outer, holes, flat: [...outer, ...holes.flat()], depth: shape.depth!,
+          triangles: region.value.triangles, sourceIndices: region.value.sourceIndices,
+        };
       });
-      return formedForms(ownForms, shapes, tell);
+      if (candidate === undefined) continue;
+      prepared.set(shape, candidate);
     }
+    entries.push({ row, name, candidate });
+    positions[row] = candidate?.flat;
+    if (candidate) ++eligible;
   }
 
-  const allCandidates: readonly ICandidate[] = [ownCandidate, ...matching];
-  let best: {
-    readonly tris: readonly Triangle[];
-    readonly admittedCount: number;
-    readonly ownFlatCount: number;
-    readonly totalFlat: number;
-  } | null = null;
+  const matching = [...prepared.values()].filter((row): row is ICandidate => row !== null);
+  const rejected = (): readonly IModelForm[] =>
+    formedForms(ownForms, entries.map(({ name }) => ({ name, forms: [] })), tell);
+  if (!matching.length) return rejected();
+  const depths = new Map<readonly IAutoMovieVector2[], number>([[ownFlat, ownDepth]]);
+  for (const item of matching) depths.set(item.flat, item.depth);
+  const boundary = prepareFormBoundary(ownFlat, depths, [ownOuter.length, ...ownHoles.map((h) => h.length)]);
 
-  for (const candidate of allCandidates) {
-    const { triangles, sourceIndices } = candidate;
-    const tris: Triangle[] = [];
-    let validOnOwn: boolean = true;
-    let ownFlatCount: number = 0;
-    for (let t: number = 0; t < triangles.length; t += 3) {
-      const a: number = sourceIndices[triangles[t]!]!;
-      const b: number = sourceIndices[triangles[t + 1]!]!;
-      const c: number = sourceIndices[triangles[t + 2]!]!;
-      const pa: IAutoMovieVector2 = ownFlat[a]!;
-      const pb: IAutoMovieVector2 = ownFlat[b]!;
-      const pc: IAutoMovieVector2 = ownFlat[c]!;
-      const sign: number = orient2d(pa.x, pa.y, pb.x, pb.y, pc.x, pc.y);
-      if (sign < 0) {
-        validOnOwn = false;
-        break;
+  // A convex extrusion keeps its existing single prism whenever every played
+  // interval preserves strict convexity. Otherwise try a common triangulation.
+  if (!ownHoles.length && ownForms.length === 1) {
+    const sign = strictConvexSign(ownOuter, ownDepth);
+    if (sign && matching.every((c) => strictConvexSign(c.outer, c.depth) === sign)) {
+      const n = ownOuter.length;
+      const turns = ownOuter.map((_, i): Triangle =>
+        sign > 0 ? [i, (i + 1) % n, (i + 2) % n] : [(i + 2) % n, (i + 1) % n, i]);
+      const admitted = planFormIntervals(ownFlat, positions, turns, boundary);
+      if (admitted.size === eligible) {
+        const cells = new Map(matching.map((c) => {
+          const cell = prismCell(sign > 0 ? c.outer : [...c.outer].reverse(), c.depth);
+          return [c, cell ? [cell] : []] as const;
+        }));
+        return formedForms(ownForms, entries.map(({ name, candidate }) => ({
+          name, forms: candidate ? cells.get(candidate)! : [],
+        })), tell);
       }
-      if (sign === 0) ++ownFlatCount;
-      tris.push([a, b, c]);
     }
-    if (!validOnOwn || tris.length === 0) continue;
-    const activeTris: readonly Triangle[] =
-      ownFlatCount === 0
-        ? tris
-        : tris.filter(([a, b, c]) => {
-            const pa: IAutoMovieVector2 = ownFlat[a]!;
-            const pb: IAutoMovieVector2 = ownFlat[b]!;
-            const pc: IAutoMovieVector2 = ownFlat[c]!;
-            return orient2d(pa.x, pa.y, pb.x, pb.y, pc.x, pc.y) > 0;
-          });
-    if (activeTris.length === 0) continue;
-    let admittedCount: number = 0;
-    let totalFlat: number = 0;
-    for (const check of matching) {
-      const verdict = checkTriangulationRow(ownFlat, check.flat, activeTris);
-      if (verdict.admitted) ++admittedCount;
-      totalFlat += verdict.flat;
+  }
+
+  const plans = new Set<string>();
+  let best: { tris: Triangle[]; admitted: ReadonlySet<number> } | undefined;
+  for (const { triangles, sourceIndices } of [ownRegion.value, ...matching]) {
+    const tris: Triangle[] = [];
+    for (let t = 0; t < triangles.length; t += 3)
+      tris.push([sourceIndices[triangles[t]!]!, sourceIndices[triangles[t + 1]!]!,
+        sourceIndices[triangles[t + 2]!]!]);
+    if (tris.length !== ownFlat.length + 2 * ownHoles.length - 2) continue;
+    const key = tris.map((tri) => [...tri].sort((a, b) => a - b).join(","))
+      .sort((a, b) => a < b ? -1 : a > b ? 1 : 0).join(";");
+    if (plans.has(key)) continue;
+    plans.add(key);
+    if (tris.some(([a, b, c]) => {
+      const p = ownFlat[a]!;
+      const q = ownFlat[b]!;
+      const r = ownFlat[c]!;
+      return orient2d(p.x, p.y, q.x, q.y, r.x, r.y) <= 0;
+    })) continue;
+    const admitted = planFormIntervals(ownFlat, positions, tris, boundary);
+    if (!best || admitted.size > best.admitted.size) best = { tris, admitted };
+    if (admitted.size === eligible) break;
+  }
+  if (!best || !best.admitted.size) return rejected();
+  const { tris, admitted } = best;
+  const base: IModelForm[] = [];
+  const edges = new Set<number>();
+  const edge = (a: number, b: number): number => a * ownFlat.length + b;
+  for (const tri of tris) {
+    const cell = prismCell(tri.map((i) => ownFlat[i]!), ownDepth);
+    if (!cell) return rejected();
+    base.push(cell);
+    tri.forEach((a, i) => edges.add(edge(a, tri[(i + 1) % 3]!)));
+  }
+  // A shared diagonal contributes two cap edges, never a pair of internal walls.
+  const sides = tris.map((tri) => tri.map((a, i) => !edges.has(edge(tri[(i + 1) % 3]!, a))));
+  const drawings = new Map<ICandidate, readonly IModelForm[]>();
+  const shapes = entries.map(({ row, name, candidate }) => {
+    if (!candidate || !admitted.has(row)) return { name, forms: [] };
+    let forms = drawings.get(candidate);
+    if (!forms) {
+      forms = base.map((cell, i) => ({
+        ...cell, sections: triangleSections(candidate.flat, tris[i]!, candidate.depth),
+      }));
+      drawings.set(candidate, forms);
     }
-    if (
-      best === null ||
-      admittedCount > best.admittedCount ||
-      (admittedCount === best.admittedCount &&
-        (ownFlatCount < best.ownFlatCount ||
-          (ownFlatCount === best.ownFlatCount && totalFlat < best.totalFlat)))
-    )
-      best = { tris: activeTris, admittedCount, ownFlatCount, totalFlat };
-    if (
-      best.admittedCount === matching.length &&
-      best.ownFlatCount === 0 &&
-      best.totalFlat === 0
-    )
-      break;
-  }
-
-  if (best === null) {
-    return formedForms(
-      ownForms,
-      entries.map(({ name }) => ({ name, forms: [] })),
-      tell,
-    );
-  }
-
-  const kept: { readonly cell: IModelForm; readonly tri: Triangle }[] = [];
-  for (const tri of best.tris) {
-    const [a, b, c] = tri;
-    const cell: IModelForm | null = prismCell(
-      [ownFlat[a]!, ownFlat[b]!, ownFlat[c]!],
-      ownDepth,
-    );
-    if (cell !== null) kept.push({ cell, tri });
-  }
-  if (kept.length === 0) {
-    return formedForms(
-      ownForms,
-      entries.map(({ name }) => ({ name, forms: [] })),
-      tell,
-    );
-  }
-
-  const keptTris: readonly Triangle[] = kept.map(({ tri }) => tri);
-  const baseForms: readonly IModelForm[] = kept.map(({ cell }) => cell);
-  const shapes = entries.map(({ name, candidate }) => {
-    if (candidate === null) return { name, forms: [] };
-    if (!checkTriangulationRow(ownFlat, candidate.flat, keptTris).admitted)
-      return { name, forms: [] };
-    return {
-      name,
-      forms: kept.map(
-        ({ cell, tri }): IModelForm => ({
-          ...cell,
-          sections: triangleSections(candidate.flat, tri, candidate.depth),
-        }),
-      ),
-    };
+    return { name, forms };
   });
-  return formedForms(baseForms, shapes, tell);
+  return formedForms(base, shapes, tell, sides);
 }
 
 interface ICandidate {
@@ -265,56 +181,6 @@ interface ICandidate {
 }
 
 type Triangle = readonly [number, number, number];
-
-/**
- * Verify that every triangle in `tris` stays positively oriented at both the
- * target (`t = 1`) and midpoint (`t = 0.5`) so no cell inverts or collapses.
- */
-function checkTriangulationRow(
-  ownFlat: readonly IAutoMovieVector2[],
-  targetFlat: readonly IAutoMovieVector2[],
-  tris: readonly Triangle[],
-): { readonly admitted: boolean; readonly flat: number } {
-  let flat: number = 0;
-  for (const [a, b, c] of tris) {
-    const ta: IAutoMovieVector2 = targetFlat[a]!;
-    const tb: IAutoMovieVector2 = targetFlat[b]!;
-    const tc: IAutoMovieVector2 = targetFlat[c]!;
-    const targetSign: number = orient2d(ta.x, ta.y, tb.x, tb.y, tc.x, tc.y);
-    if (targetSign < 0) return { admitted: false, flat };
-    if (targetSign === 0) {
-      ++flat;
-      return { admitted: false, flat };
-    }
-    const oa: IAutoMovieVector2 = ownFlat[a]!;
-    const ob: IAutoMovieVector2 = ownFlat[b]!;
-    const oc: IAutoMovieVector2 = ownFlat[c]!;
-    const midSign: number = orient2d(
-      0.5 * (oa.x + ta.x),
-      0.5 * (oa.y + ta.y),
-      0.5 * (ob.x + tb.x),
-      0.5 * (ob.y + tb.y),
-      0.5 * (oc.x + tc.x),
-      0.5 * (oc.y + tc.y),
-    );
-    if (midSign <= 0)
-      return { admitted: false, flat: flat + (midSign === 0 ? 1 : 0) };
-  }
-  return { admitted: true, flat };
-}
-
-function midpointRing(
-  a: readonly IAutoMovieVector2[],
-  b: readonly IAutoMovieVector2[],
-): IAutoMovieVector2[] {
-  const out: IAutoMovieVector2[] = new Array<IAutoMovieVector2>(a.length);
-  for (let i: number = 0; i < a.length; ++i) {
-    const p: IAutoMovieVector2 = a[i]!;
-    const q: IAutoMovieVector2 = b[i]!;
-    out[i] = { x: 0.5 * (p.x + q.x), y: 0.5 * (p.y + q.y) };
-  }
-  return out;
-}
 
 /**
  * Return `+1` or `-1` when `ring` is strictly convex with no consecutive

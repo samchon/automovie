@@ -2,11 +2,13 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { roundHumanLess } from "./roundHumanLess";
 import { roundHumanSection } from "./roundHumanSection";
 import { roundHumanTrunkSection } from "./roundHumanTrunkSection";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { stepHumanSection } from "./stepHumanSection";
 import { tapeHumanSkin } from "./tapeHumanSkin";
+import { weighHumanAxes } from "./weighHumanAxes";
 
 type Section = Parameters<typeof stepHumanSection>[0];
 
@@ -25,6 +27,98 @@ const near = (actual: number, expected: number, tolerance: number): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
 
 describe("one step of a section", (): void => {
+  test.each([0.06, undefined, 0.3])("a sliding median and a rounded wall share the active tape derivative at limit %s", (limit) => {
+    const section: Section = { radius: 100, ratio: 1, square: 0.1, held: false };
+    const side = 0.1;
+    const distance = limit === undefined ? 84 : limit === 0.06 ? 97 : 60;
+    const width = limit === undefined ? 100 - distance : 100 * limit;
+    const skin = (step: number) => {
+      const horizontal = 100 + 0.7 * step;
+      const vertical = 100 - 0.3 * step;
+      const mean = (horizontal + vertical) / 2;
+      const gap = distance - side * (mean - 100);
+      const blend = limit === undefined ? horizontal - gap : limit * mean;
+      const read = roundHumanSection(section.square + 0.01 * step);
+      return Array.from({ length: 360 }, (_, i) => {
+        const angle = i * Math.PI / 180;
+        const cos = AutoMovieGeometryMath.cos(angle);
+        const radius = read(cos / horizontal, AutoMovieGeometryMath.sin(angle) / vertical);
+        return cos > 0 ? roundHumanLess(radius, gap / cos, blend) : radius;
+      });
+    };
+    const radial = new Float64Array(360);
+    const base = skin(0);
+    const drawn = tapeHumanSkin(base, { terms: undefined, value: 0, radial });
+    const breadth = spanHumanSkin(base, 0);
+    const depth = spanHumanSkin(base, 90);
+    const h = 1e-5;
+    const rate = (tapeHumanSkin(skin(h)) - tapeHumanSkin(skin(-h))) / (2 * h);
+    const trial = stepHumanSection(section, null, base, [breadth + 1.4, depth - 0.6], rate, false,
+      roundHumanSection, { radial, drawn, breadth, depth, side, wall: { distance, width, limit } });
+    near(trial.square, section.square + 0.01, 1e-6);
+  });
+
+  test("the two half-axis sensitivities sum to the uniform scale on both section families", () => {
+    for (const outline of [roundHumanSection, roundHumanTrunkSection]) {
+      for (const square of [-0.32, -0.25, -0.1, 0, 0.08, 0.33]) {
+        const radius = outline(square);
+        const horizontal = weighHumanAxes(square, outline === roundHumanTrunkSection);
+        const response = { radius: NaN, horizontal: NaN };
+        const joint = outline(square, true, response);
+        for (const [x, y] of [[0, 0.025], [0.01, 0.015], [0.009, 0.009], [-0.017, 0.005]] as const) {
+          const h = 1e-5;
+          const stretch = 2 * h * radius(x, y);
+          near(joint(x, y), outline(square, true)(x, y), 1e-9);
+          near(response.radius, radius(x, y), 1e-9);
+          near(response.horizontal, horizontal(x, y), 1e-9);
+          near(horizontal(x, y), (radius(x / (1 + h), y) - radius(x / (1 - h), y)) / stretch, 1e-6);
+          near(1 - horizontal(x, y), (radius(x, y / (1 + h)) - radius(x, y / (1 - h))) / stretch, 1e-6);
+        }
+      }
+    }
+  });
+  test("differentiates the active tape across hollows without a second radial reading", () => {
+    for (const outline of [roundHumanSection, roundHumanTrunkSection]) {
+      for (const square of [-0.3, -0.12, 0, 0.08, 0.31]) {
+        const slope = outline(square, true);
+        for (const [x, y] of [[0, 0.02], [0.01, 0.01], [0.012, -0.004]] as const) {
+          const low: number = square === 0 ? square : square - 1e-6;
+          const high: number = square + 1e-6;
+          const reference: number = (outline(high)(x, y) - outline(low)(x, y)) / (high - low);
+          near(slope(x, y), reference, 0.001);
+        }
+      }
+    }
+    const section: Section = { radius: 100, ratio: 1, square: 0.1, held: false };
+    const base: number[] = draw(section, 0, null);
+    for (let i = 68; i < 111; ++i) base[i] = base[i]! / 2;
+    const radial: Float64Array = new Float64Array(360);
+    const drawn = tapeHumanSkin(base, { value: 0, terms: undefined, radial });
+    assert.equal(radial[90], 0);
+    for (const index of [0, 67, 90, 111, 165, 359]) {
+      const moved = base.slice();
+      moved[index] = moved[index]! + 1e-6;
+      near(radial[index]!, (tapeHumanSkin(moved) - drawn) / 1e-6, 1e-5);
+    }
+    const size = [spanHumanSkin(base, 0), spanHumanSkin(base, 90)] as const;
+    let reads = 0;
+    const tracked = new Proxy(base, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const known = { drawn, breadth: size[0], depth: size[1] };
+    const result = stepHumanSection(section, null, tracked, size, 1, false, roundHumanSection, { ...known, radial });
+    assert.equal(reads, 0);
+    const control = stepHumanSection(section, null, tracked, size, 1, false, roundHumanSection, known);
+    assert.ok(reads >= base.length);
+    assert.ok(control.square > section.square && result.square > section.square);
+    const move = (square: number): number => tapeHumanSkin(draw({ ...section, square }, 0, null)
+      .map((r, i) => r - (i >= 68 && i < 111 ? base[i]! : 0)));
+    const rate = (move(section.square + 1e-6) - move(section.square - 1e-6)) / 2e-6;
+    near((result.square - section.square) * rate, 1, 1e-5);
+  });
   test("a full trunk quadrant keeps both callipers while the tape still fits within its box", () => {
     const start = { radius: 110, ratio: 0.75, square: 0.35, held: false };
     const goal = draw({ ...start, square: 0.375 }, 0, null);

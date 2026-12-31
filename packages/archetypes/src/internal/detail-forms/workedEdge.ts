@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "./IDetailForm";
 
 /**
@@ -11,7 +12,7 @@ import type { IDetailForm } from "./IDetailForm";
  */
 export function workedEdge(
   unit: IDetailForm.Axis | "wall",
-  edge: readonly (readonly [at: number, inset: number])[],
+  edge: readonly (readonly [at: IDetailForm.Length<never>, inset: number])[],
   round?: number,
 ): IDetailForm.Dress {
   return {
@@ -21,8 +22,8 @@ export function workedEdge(
     bodies: [{
       form: {
         type: "edge",
-        stations: edge.map(([at, inset]) => [at, 2 * inset] as const),
-        ...(round === undefined ? {} : { round: 2 * round }),
+        stations: edge.map(([at, inset]) => [at, scaled<never>(2, inset)] as const),
+        ...(round === undefined ? {} : { round: scaled<never>(2, round) }),
       },
     }],
   };

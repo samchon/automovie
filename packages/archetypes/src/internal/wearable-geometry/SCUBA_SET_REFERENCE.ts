@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
+import type { AutoMovieArchetypeScubaSet } from "../models/props/equipment/AutoMovieArchetypeScubaSet";
 
 /**
  * An estimated jacket, valve, hose and second stage where the author states

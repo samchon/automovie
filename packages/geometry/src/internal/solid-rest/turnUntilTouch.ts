@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { cross, dot } from "../vectors/vector3";
 import type { IRestCorner } from "./IRestCorner";
 import type { IRestTip } from "./IRestTip";
@@ -28,7 +29,7 @@ export function turnUntilTouch(
       y: corner.y - pivot.y,
       z: corner.z - pivot.z,
     });
-    const reach: number = Math.sqrt(a * a + b * b);
+    const reach: number = hypotBinary64(a, b);
     const depth: number = corner.radius - pivot.radius - axial;
     // One that never comes under the ground, such as another corner on the axis.
     if (reach + depth <= tolerance || Math.abs(depth) >= reach) continue;

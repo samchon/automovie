@@ -1,31 +1,47 @@
 # Regions and seams
 
-Split the figure into anatomical [parts](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#parts) that are lofted, joined and cut into one closed-manifold skin with consistent outward winding, zero open boundary edges and no self-intersections. Keep modeled skin free of genitals and nipples.
+Build one closed skin manifold with outward winding, no open edges and no self-intersections.
 
-Choose each [join or cut](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#joins-and-cuts) by anatomy:
+Exclude genitals and nipples from the modeled skin.
+
+## Construction
+
+1. Draw each part as ordered 2D section sketches from its [measurements and laws](parameters.md). Locate landmarks, poles, rims and the [shared boundaries](../../../../../.agents/skills/3d-modeling/crafting/construction.md#representation) in anatomical frames.
+2. Project the sketches into their 3D section planes and [loft](../../../../../.agents/skills/3d-modeling/crafting/lofting.md) each part. Preserve the correspondence of landmarks between sections.
+3. Evaluate the actual union of the participating lofts at each joined interface. Evaluate each difference on its designated material with the specified cutters. Preserve the operation tree, including nested cuts, order, paired occurrences and blend widths.
+4. Fit [connectors](#seams) to the exposed boundaries of that result. Resolve measurement and projection residuals on the intended surfaces. Never substitute a bridge for a solid operation.
+5. Mesh the corrected surface. Preserve section and boundary correspondence through trimming, sealing, normal calculation and binding. Never use postprocessing to conceal a missing operation.
+
+When both sides are drawn in one side's frame, reflect the other side once, even if it has its own measurements. Check landmark positions and outward winding on both sides.
 
 | Connection | Operation |
 | --- | --- |
-| A limb or the neck leaves the trunk, or a foot leaves the leg | One shared skin over a band at the root. Past the band, each part continues inside the other and a blend rounds the edge between them. State the width of the blend as a share of the half breadth of the smaller part |
-| Digits leave the palm or the foot | Union with the carrier, keeping the web and the gap between digits |
-| A feature rises without an edge, such as the brow ridge | Profiles of the part that carries it |
-| A feature lies on the head, such as a lip or a lid | Union of its own part, with a blend that only closes the seam |
-| A feature stands off on a broad root, such as an ear | Union of its own part, with a blend stated as a share of the feature |
-| The surface opens at the eye, mouth or nostril | Difference with a cutter shaped to the rim, continued into the lining |
-| A piece moves or stays rigid on its own, such as an eyeball or a tooth | Separate solid with a measured clearance |
+| Limbs or neck to trunk, foot to leg | Unite the roots, extending both solids past the blend band into each other, scale the blend width with the smaller part's half breadth and fit the saddle at each branch |
+| Digits to palm or foot | Unite each digit with its base while preserving webs and gaps |
+| Continuous relief | Shape the underlying profiles |
+| Lips and lids | Blend only enough to close the seam, keeping opposing margins distinct even at closure and sharing their corners |
+| Broad roots, including ears | Scale the transition with the feature. On the ear, trim the buried back of the helix and the overlap with the concha floor |
+| Eye, mouth or nostril opening | Subtract the cavity and continue the skin around the exposed rim into the lining |
+| Independently moving or rigid pieces | Use separate solids with measured clearance |
+
+## Sampling
+
+Choose row spacing from the longest chord across all sampled bearings, including digits and outer bends beyond cardinal directions.
 
 ## Seams
 
-Compare the profiles and slopes on both sides of a seam before and after joining. Correct a faulty profile in the law of its part. For a ripple introduced by the join, check the crossing angle, burial depth, blend width and mesh spacing against the [join and cut rules](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#joins-and-cuts). Correct the proven cause for every part that shares it.
+Define each connector by the two exposed rims it joins. Match their landmarks in a fixed traversal order. Solve shared endpoints once, then fit the interior from both ends. Use a deterministic order for equal candidates. Match tangent planes across smooth seams and preserve deliberate creases.
+
+Project along the local anatomical direction onto the composed surface. Keep the material-to-air crossing on the intended branch. Keep a cavity wall on its lining even when the outer skin is nearer. Resolve singular sections from the local crossing and orientation before accepting a root.
+
+Keep measured sites fixed. Limit a local adjustment to the same surface between its neighboring constraints. Preserve outward orientation, adjacent slopes, gaps and openings. Report ambiguous crossings, failed connectors and unresolved residuals with part, side, location, measured error, units and applicable limit. Report unresolved fits as failed even when the constrained point is retained.
+
+Compare profiles, slopes and curvature on both sides in the same physical frame on the generating surface and final skin. If an original profile is wrong, correct its law.
+
+Limit projection to the surfaces that form the seam, including where the thighs meet. Start limb connector columns clear of trunk intersections and taper saddle transitions into the local blend.
+
+For ripples introduced at a seam, check landmark order, winding and mesh spacing. For [joins and cuts](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#joins-and-cuts), also check crossing angle, burial depth and blend width. Correct the cause in every affected part.
 
 ## Check the assembled form
 
-- Give every opening one closed rim that its lining continues without a step. Trace the upper and lower margins of each eye and the mouth between their two shared corners.
-- Keep the lip margins distinct through opening and closure. Measure gaps and penetration along their full length, including both corners. Require contact wherever the pose calls for a seal and clearance wherever it calls for an opening.
-- Keep the eyelids outside the globe, never crossing each other or staying ajar in a full blink, and measure the gap along the margins through gaze and partial blinks.
-- Keep both nasal passages open when the face moves.
-- Bind upper teeth to the skull and lower teeth to the mandible. Preserve the bite when fitting the arches. A missing, turned or worn tooth must leave its neighbors in place and the opposite side unchanged.
-- Keep the tongue clear of teeth, gums, palate and lips throughout speech.
-- Open the jaw by joint rotation alone. Keep lateral shift symmetric. Combine opening, side shift and protrusion additively. Measure opening between both incisal landmarks. Lower-incisor travel alone is insufficient.
-- Keep thumb opposition independent of finger curl and palm size independent of finger lengths. Preserve the webs and prevent digits from crossing through spread, curl and opposition. Keep each nail on its bed through flexion.
-- Distinguish foot bone landmarks from contact points. Bear load on the sole through heel strike, flat support and toe roll. Keep toes clear of the shoe interior.
+[Check openings and contacts](contacts.md) through movement.

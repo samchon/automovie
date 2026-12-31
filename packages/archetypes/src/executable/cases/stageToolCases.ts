@@ -1,21 +1,22 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { THROWERS_BANDS } from "../../internal/handheld-accessories/THROWERS_BANDS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
-import { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
-import { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
-import { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
-import { AutoMovieArchetypeStageSpongeRammer } from "../../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
-import { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
-import { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
+import { AutoMovieArchetypeStageAtlatl } from "../../templates/props/AutoMovieArchetypeStageAtlatl";
+import { AutoMovieArchetypeStagePrimingWire } from "../../templates/props/AutoMovieArchetypeStagePrimingWire";
+import { AutoMovieArchetypeStageSling } from "../../templates/props/AutoMovieArchetypeStageSling";
+import { AutoMovieArchetypeStageSpongeRammer } from "../../templates/props/AutoMovieArchetypeStageSpongeRammer";
+import { AutoMovieArchetypeStageTrailHandspike } from "../../templates/props/AutoMovieArchetypeStageTrailHandspike";
+import { AutoMovieArchetypeStageWorm } from "../../templates/props/AutoMovieArchetypeStageWorm";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { faultyCases } from "./internal/faultyCases";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A longer thrower of an author's own sizes. */
 function ownAtlatl(change: Partial<AutoMovieArchetypeStageAtlatl.IParams>) {
-  return AutoMovieArchetypeStageAtlatl.create({
+  return AutoMovieArchetypeStageAtlatl.part({
     ...LONG_TOOL_INPUTS.atlatl,
     length: 0.8,
     width: 0.045,
@@ -25,14 +26,14 @@ function ownAtlatl(change: Partial<AutoMovieArchetypeStageAtlatl.IParams>) {
     spurRise: 0.009,
     spurLength: 0.03,
     spurWidth: 0.01,
-    mass: 0.31,
+    kg: change.mass ?? 0.31,
     ...change,
   });
 }
 
 /** A shorter sling of an author's own sizes. */
 function ownSling(change: Partial<AutoMovieArchetypeStageSling.IParams>) {
-  return AutoMovieArchetypeStageSling.create({
+  return AutoMovieArchetypeStageSling.part({
     ...LONG_TOOL_INPUTS.sling,
     length: 1.3,
     shaftDiameter: 0.008,
@@ -40,24 +41,24 @@ function ownSling(change: Partial<AutoMovieArchetypeStageSling.IParams>) {
     pouchWidth: 0.07,
     loop: 0.03,
     knot: 0.02,
-    mass: 0.11,
+    kg: change.mass ?? 0.11,
     ...change,
   });
 }
 
 /** A field gun's implements of an author's own sizes throughout. */
 function ownWorm(change: Partial<AutoMovieArchetypeStageWorm.IParams>) {
-  return AutoMovieArchetypeStageWorm.create({ ...OWN_LONG_TOOL_INPUTS.worm, ...change });
+  return AutoMovieArchetypeStageWorm.part({ ...OWN_LONG_TOOL_INPUTS.worm, kg: OWN_LONG_TOOL_INPUTS.worm.mass, ...change });
 }
 function ownSpongeRammer(change: Partial<AutoMovieArchetypeStageSpongeRammer.IParams>) {
-  return AutoMovieArchetypeStageSpongeRammer.create({
-    ...OWN_LONG_TOOL_INPUTS.spongeRammer,
+  return AutoMovieArchetypeStageSpongeRammer.part({
+    ...OWN_LONG_TOOL_INPUTS.spongeRammer, kg: OWN_LONG_TOOL_INPUTS.spongeRammer.mass,
     ...change,
   });
 }
 function ownHandspike(change: Partial<AutoMovieArchetypeStageTrailHandspike.IParams>) {
-  return AutoMovieArchetypeStageTrailHandspike.create({
-    ...OWN_LONG_TOOL_INPUTS.trailHandspike,
+  return AutoMovieArchetypeStageTrailHandspike.part({
+    ...OWN_LONG_TOOL_INPUTS.trailHandspike, kg: OWN_LONG_TOOL_INPUTS.trailHandspike.mass,
     ...change,
   });
 }
@@ -153,7 +154,7 @@ function staffPromises(
 /** The stage tools: throwing sticks and slings, and a field gun's implements. */
 export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "stage-atlatl": {
-    create: () => AutoMovieArchetypeStageAtlatl.create(LONG_TOOL_INPUTS.atlatl, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStageAtlatl.part({ ...LONG_TOOL_INPUTS.atlatl, kg: LONG_TOOL_INPUTS.atlatl.mass }), { seed: 1 }),
     promises: [
       {
         name: "the atlatl is its stated length",
@@ -232,7 +233,7 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "stage-sling": {
-    create: () => AutoMovieArchetypeStageSling.create(LONG_TOOL_INPUTS.sling, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStageSling.part({ ...LONG_TOOL_INPUTS.sling, kg: LONG_TOOL_INPUTS.sling.mass }), { seed: 1 }),
     promises: [
       {
         name: "Finney's sling is 1.78 m long",
@@ -255,15 +256,15 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "stage-sponge-rammer": {
-    create: () => AutoMovieArchetypeStageSpongeRammer.create({}, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStageSpongeRammer.part({}), { seed: 1 }),
     promises: staffPromises(77, 4.5, true),
   },
   "stage-worm": {
-    create: () => AutoMovieArchetypeStageWorm.create({}, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStageWorm.part({}), { seed: 1 }),
     promises: staffPromises(72, 3.6, true),
   },
   "stage-trail-handspike": {
-    create: () => AutoMovieArchetypeStageTrailHandspike.create({}, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStageTrailHandspike.part({}), { seed: 1 }),
     promises: staffPromises(53, 7.25, false),
   },
   "stage-sponge-rammer-of-an-authors-sizes": {
@@ -347,7 +348,7 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "stage-priming-wire": {
-    create: () => AutoMovieArchetypeStagePrimingWire.create({ ...TOOL_INPUTS.primingWire }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStagePrimingWire.part({ kg: TOOL_INPUTS.primingWire.mass }), { seed: 1 }),
     promises: [
       {
         name: "the ring stands on the ground",

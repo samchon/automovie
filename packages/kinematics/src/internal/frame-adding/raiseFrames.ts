@@ -12,11 +12,14 @@ import { tellAt } from "../finding-placing/tellAt";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import { bodiesRead } from "../frame-owners/bodiesRead";
 import { basesAt } from "../root-carrying/basesAt";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import { weighUnknowns } from "../target-solving/weighUnknowns";
 import type { IMovedFrame } from "./IMovedFrame";
+import type { IMovedSource } from "./IMovedSource";
+import { boundMoved } from "./boundMoved";
 import { movedAt } from "./movedAt";
 import { openForRaise } from "./openForRaise";
 import { stepsToRaise } from "./stepsToRaise";
@@ -63,6 +66,9 @@ export function raiseFrames(
     return movement;
   }
   const { pieces } = below.value;
+  // Source readers belong to this correction only. Neither a retained
+  // layer nor a playback object keeps a reference to the host passes.
+  const sources = new Map<IMovedFrame, IMovedSource>();
   const frames: readonly IMovedFrame[] = wantedFrames(timed, {
     pieces,
     added: {
@@ -71,7 +77,7 @@ export function raiseFrames(
         raises.some(({ frame }) => frame === one),
       ),
     },
-  });
+  }, sources);
   if (frames.length === 0) return movement;
 
   const groups: readonly IGroup[] = groupFrames(frames);
@@ -197,6 +203,7 @@ export function raiseFrames(
       keys: bends.filter((second) => own.has(second)),
       // A moment of the staging can belong to an act that touches none of these bodies.
       looks: bends.filter((second) => !own.has(second)),
+      instants: requestedInstants(passes),
       ramp: Math.min(
         ...group.flatMap(({ targets }) => targets).flatMap((
           { statement: number },
@@ -205,7 +212,8 @@ export function raiseFrames(
           return statement.type === "addition" ? [statement.ramp] : [];
         }),
       ),
-      moved: (second, side) => movedAt(group, second, side),
+      moved: (second, side) => movedAt(group, second, side, sources),
+      bounds: boundMoved(group, sources),
     };
   }
 }

@@ -25,6 +25,7 @@ import { readMoment } from "./readMoment";
  */
 export function judgeCondition(
   props: AutoMovieKinematicsConditionJudging.IProps,
+  contextOf?: (props: AutoMovieKinematicsConditionJudging.IProps) => IMeasureContext,
 ): IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> {
   const { staging, schedule, motion, statement, side, first } = props;
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
@@ -78,7 +79,7 @@ export function judgeCondition(
     );
   }
 
-  const context: IMeasureContext = createContext(props, null);
+  const context: IMeasureContext = contextOf ? contextOf(props) : createContext(props, null);
   const isLeft: boolean = interval.start === interval.end && side === "left";
   const judged: IAutoMovieJudgement = judgePredicate({
     context,

@@ -85,4 +85,28 @@ test("a builder draws its own side alone, and a part of the other side gives way
     paths: [0, 1, 2].map((index) => `$.appearance.attachments.${index}.factory`),
   });
   assert.equal(calls.length, 2);
+  const refused = read({ attachments: {
+    ...factories.attachments,
+    crossed: {
+      region: "lash", revision: "one",
+      prepare({ anatomical }) {
+        anatomical();
+        throw new RangeError("Inverted right lash roots.");
+      },
+    },
+  } });
+  assert.deepEqual(refused, {
+    drawn: [
+      ["left", browPair.left], ["right", { ...browPair.right, thickness: 1.5 }],
+      ["left", { ...lashPair.left, length: 8 }], ["right", lashPair.right],
+    ],
+    paths: ["lashPair.right"],
+  });
+  const notes: IHumanAppearanceFinding[] = [];
+  const selected = prepareHumanAttachments(skin, appearance, factories, notes);
+  assert.throws(() => selected.lashes((pair) => {
+    if (pair?.right) throw new RangeError("No measured lid.");
+    return { success: true, value: [] };
+  }), /No measured lid/);
+  assert.equal(notes.length, 0);
 });

@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryBicubicAtlasOperations,
 } from "@automovie/geometry";
 import type {
+  AutoMovieBernsteinPolynomial64,
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieCreateEllipticLoftAtlas,
@@ -100,6 +101,8 @@ export function compileRecoveryImageLoft(
     const geometry: IAutoMovieBicubicAtlasGeometry = atlas.geometry;
     const controls = geometry.controls;
     const patches = geometry.patches;
+    /** The curve of a patch at one height, shared by the section and the meridians that cross it. */
+    const levels: Map<number, AutoMovieBernsteinPolynomial64> = new Map();
     /** Point of a span at a number of quarter turns from +X. */
     function around(
       span: number,
@@ -115,18 +118,22 @@ export function compileRecoveryImageLoft(
       u: number,
       v: number,
     ): [number, number, number] {
-      const ids: readonly number[] = patches[patch]!.controlIds;
-      const rows: AutoMovieVector3Tuple[][] = [0, 4, 8, 12].map(
-        (row: number): AutoMovieVector3Tuple[] =>
-          ids.slice(row, row + 4).map((id: number): AutoMovieVector3Tuple => {
-            const { x, y, z } = controls[id]!;
-            return [x, y, z];
-          }),
-      );
-      return AutoMovieGeometryBernsteinAlgebra64.value(
-        AutoMovieGeometryBernsteinGrid64.gridValue(rows, v),
-        u,
-      );
+      // Every construction point lies on a sixteenth of its patch, so the key is an exact integer.
+      const key: number = 17 * patch + 16 * v;
+      let level: AutoMovieBernsteinPolynomial64 | undefined = levels.get(key);
+      if (level === undefined) {
+        const ids: readonly number[] = patches[patch]!.controlIds;
+        const rows: AutoMovieVector3Tuple[][] = [0, 4, 8, 12].map(
+          (row: number): AutoMovieVector3Tuple[] =>
+            ids.slice(row, row + 4).map((id: number): AutoMovieVector3Tuple => {
+              const { x, y, z } = controls[id]!;
+              return [x, y, z];
+            }),
+        );
+        level = AutoMovieGeometryBernsteinGrid64.gridValue(rows, v);
+        levels.set(key, level);
+      }
+      return AutoMovieGeometryBernsteinAlgebra64.value(level, u);
     }
     const construction: ICompileRecoveryImageLoftConstructionItem[] = [];
     for (let span: number = 0; span < scaled.spans.length; span++)

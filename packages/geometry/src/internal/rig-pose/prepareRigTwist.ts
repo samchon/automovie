@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { atan2Binary64 } from "../binary64/binary64Operations";
 import {
   inverse,
@@ -66,11 +66,15 @@ export function prepareRigTwist(
   ) => IAutoMovieQuaternion) | null => {
     const found: number = links.findIndex((one) => one.id === id);
     if (found < 0) return null;
+    const atRest: IAutoMovieQuaternion = linkTurn(rest, found);
     const align: IAutoMovieQuaternion = multiply(
-      inverse(linkTurn(rest, found)),
+      inverse(atRest),
       still,
     );
-    return (frames) => multiply(linkTurn(frames, found), align);
+    return (frames) => {
+      const current: IAutoMovieQuaternion = linkTurn(frames, found);
+      return sameQuaternion(current, atRest) ? still : multiply(current, align);
+    };
   };
   const own = reader(segment);
   const base = parent === null ? null : reader(parent);
@@ -81,18 +85,35 @@ export function prepareRigTwist(
     link,
     read: (frames): number => {
       let start: IAutoMovieQuaternion = own(frames);
+      const baseTurn: IAutoMovieQuaternion | null = base ? base(frames) : null;
+      const tipTurn: IAutoMovieQuaternion | null = tip ? tip(frames) : null;
+      // When every observed link remains at its exact rest rotation, the aligned twist is exactly zero.
+      if (
+        start === still &&
+        (baseTurn === null || baseTurn === still) &&
+        (tipTurn === null || tipTurn === still)
+      )
+        return 0;
       let [inherited, carried]: [number, number] = [0, 0];
-      if (base) {
-        const twist: number = twistAbout(axis, between(base(frames), start));
+      if (baseTurn !== null) {
+        const twist: number = twistAbout(axis, between(baseTurn, start));
         if (carriesEnd) {
           carried = twist;
-          start = multiply(start, about(-carried * RAD2DEG));
+          if (carried !== 0) start = multiply(start, about(-carried * RAD2DEG));
         } else inherited = twist;
       }
-      const local: number = tip ? rootTwist(axis, between(start, tip(frames))) : 0;
-      return (inherited * (fraction - 1) + local * fraction - carried) * RAD2DEG;
+      const local: number = tipTurn !== null ? rootTwist(axis, between(start, tipTurn)) : 0;
+      const result: number = (inherited * (fraction - 1) + local * fraction - carried) * RAD2DEG;
+      return result === 0 ? 0 : result;
     },
   };
+}
+
+function sameQuaternion(
+  a: IAutoMovieQuaternion,
+  b: IAutoMovieQuaternion,
+): boolean {
+  return a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w;
 }
 
 /**
@@ -105,6 +126,8 @@ function between(
   from: IAutoMovieQuaternion,
   to: IAutoMovieQuaternion,
 ): IAutoMovieQuaternion {
+  if (from === to || sameQuaternion(from, to))
+    return { x: 0, y: 0, z: 0, w: 1 };
   const q: IAutoMovieQuaternion = normalize(multiply(inverse(from), to));
   let sign: number = q.w;
   // Three products of quaternions have four terms for each component, each with its rounding.
@@ -126,5 +149,5 @@ function rootTwist(
   axis: IAutoMovieVector3,
   turn: IAutoMovieQuaternion,
 ): number {
-  return 4 * atan2Binary64(V.dot(axis, turn), 1 + turn.w);
+  return 4 * atan2Binary64(AutoMovieGeometryVector3.dot(axis, turn), 1 + turn.w);
 }

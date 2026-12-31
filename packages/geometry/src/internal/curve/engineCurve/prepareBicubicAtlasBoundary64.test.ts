@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
+import type { AutoMovieBernsteinPolynomial64, AutoMovieVector3Tuple, IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
 
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
@@ -59,6 +59,14 @@ describe("prepareBicubicAtlasBoundary64", () => {
     const out = prepareBicubicAtlasBoundary64({ ...input, patches, boundaryBindings: [half] }, ATLAS_SIDES);
     const { authority, start, end, normalFan } = out.bindings.get("second:0")!;
     assert.deepEqual([authority, start, end, normalFan], ["edge", 0.5, 0, ""]);
+  });
+
+  test("hands out the restricted controls of each stated side in its own direction", () => {
+    const nets: Map<string, AutoMovieBernsteinPolynomial64> = new Map();
+    const half: IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding = { patch: "first", side: 0, authority: "edge", start: 0.5, end: 0, normalFan: "face" };
+    prepareBicubicAtlasBoundary64({ ...input, boundaryBindings: [half] }, ATLAS_SIDES, nets);
+    // The curve runs from x = 0 to 3 at a constant rate, so its first half ends at 1.5.
+    assert.deepEqual([...nets], [["first:0", [[1.5, 0, 0], [1, 0, 0], [0.5, 0, 0], [0, 0, 0]]]]);
   });
 
   test("refuses a canonical cubic without one name and four valid controls", () => {

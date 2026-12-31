@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieRig,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
@@ -18,10 +19,18 @@ import { readStaged } from "./readStaged";
  * Six seconds in which only the first driven hinge moves: from -20 degrees over a
  * highest value at 3 seconds and back, along a parabola.
  */
-export function raiseBoom(highest: number): AutoMovieKinematicsBaseChecking.IProps {
+export function raiseBoom(highest: number, extraMoments: number = 0, rig?: IAutoMovieRig): AutoMovieKinematicsBaseChecking.IProps {
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     ...EXCAVATOR_DIGS_STAGING, clearance: null,
-    statements: EXCAVATOR_DIGS_STAGING.statements.filter((statement) => statement.type === "instant"),
+    bodies: EXCAVATOR_DIGS_STAGING.bodies.map((body) =>
+      body.id === "excavator" && rig ? { ...body, rig } : body),
+    statements: [
+      ...EXCAVATOR_DIGS_STAGING.statements.filter((statement) => statement.type === "instant"),
+      ...Array.from({ length: extraMoments }, (_, i) => ({
+        type: "instant" as const, id: "cut-" + i,
+        at: { type: "second" as const, second: 6 * (i + 1) / (extraMoments + 1) },
+      })),
+    ],
   }));
   const interval: IAutoMovieMotionInterval = { start: 0, end: 6 };
   const seconds = Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? interval.end));

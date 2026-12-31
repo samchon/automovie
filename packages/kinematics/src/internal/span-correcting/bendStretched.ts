@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
   AutoMovieGeometryPchip64,
 } from "@automovie/geometry";
@@ -75,6 +75,7 @@ export function bendStretched(
   // A distant kept frame may precede either neighbour and uses the first
   // knot at its own second, even if a later knot there has a new rate.
   const prefix = solvedPrefix(knots);
+  const framePieces = findPieces.reader(pieces);
   const bent: ISolvedKnot[] = [];
   for (const [index, knot] of knots.entries()) {
     const others = {
@@ -381,15 +382,15 @@ export function bendStretched(
         const hasRateLimit: boolean = maxSpeed < Infinity || maxAccel < Infinity;
         const p: number = there.values[coordinate]!;
         const u: number = there.rates[coordinate]!;
-        const base = findPieces(pieces, body, start, "right");
-        if (!base || findPieces(pieces, body, end, "left") !== base) continue;
+        const base = framePieces(body, start, "right");
+        if (!base || framePieces(body, end, "left") !== base) continue;
         const curve = base.coordinates[coordinate];
         let firstPiece: number = -1;
         let lastPiece: number = -1;
         if (curve) {
           if (curve.repeats) continue;
-          const first = Cubic.locateCurvePiece(curve.times, start, "right");
-          const last = Cubic.locateCurvePiece(curve.times, end, "left");
+          const first = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, start, "right");
+          const last = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, end, "left");
           if (first.outside || last.outside) continue;
           firstPiece = first.piece;
           lastPiece = last.piece;
@@ -424,37 +425,37 @@ export function bendStretched(
           let rateExcess: number = 0;
           const checkPiece = (buf: Float64Array, span: number): void => {
             if (inRange) {
-              const range = Cubic.cubicRange(buf, 0, 0, span);
+              const range = AutoMovieGeometryCubicPieceOperations.cubicRange(buf, 0, 0, span);
               if (range.least < low || range.greatest > high) inRange = false;
             }
             if (maxSpeed < Infinity) {
-              const rates = Cubic.cubicRange(buf, 0, 0, span, 1);
+              const rates = AutoMovieGeometryCubicPieceOperations.cubicRange(buf, 0, 0, span, 1);
               const peakSpeed: number = Math.max(-rates.least, rates.greatest);
               if (peakSpeed > maxSpeed * WITHIN)
                 rateExcess = Math.max(rateExcess, (peakSpeed - maxSpeed) / maxSpeed);
             }
             if (maxAccel < Infinity) {
               const peakAccel: number = Math.max(
-                Math.abs(Cubic.cubicAcceleration(buf, 0, 0)),
-                Math.abs(Cubic.cubicAcceleration(buf, 0, span)),
+                Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(buf, 0, 0)),
+                Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(buf, 0, span)),
               );
               if (peakAccel > maxAccel * WITHIN)
                 rateExcess = Math.max(rateExcess, (peakAccel - maxAccel) / maxAccel);
             }
           };
           if (singlePiece) {
-            Cubic.writeCubicPiece(coefficients, 0, duration, qStart, vStart, qEnd, vEnd);
+            AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 0, duration, qStart, vStart, qEnd, vEnd);
             checkPiece(coefficients, duration);
             return { inRange, rateExcess };
           }
           const baseCurve = curve!;
           const startOff: number = start - baseCurve.times[firstPiece]!;
           const endOff: number = end - baseCurve.times[lastPiece]!;
-          const baseStartQ: number = Cubic.cubicValue(baseCurve.coefficients, 4 * firstPiece, startOff);
-          const baseStartV: number = Cubic.cubicRate(baseCurve.coefficients, 4 * firstPiece, startOff);
-          const baseEndQ: number = Cubic.cubicValue(baseCurve.coefficients, 4 * lastPiece, endOff);
-          const baseEndV: number = Cubic.cubicRate(baseCurve.coefficients, 4 * lastPiece, endOff);
-          Cubic.writeCubicPiece(
+          const baseStartQ: number = AutoMovieGeometryCubicPieceOperations.cubicValue(baseCurve.coefficients, 4 * firstPiece, startOff);
+          const baseStartV: number = AutoMovieGeometryCubicPieceOperations.cubicRate(baseCurve.coefficients, 4 * firstPiece, startOff);
+          const baseEndQ: number = AutoMovieGeometryCubicPieceOperations.cubicValue(baseCurve.coefficients, 4 * lastPiece, endOff);
+          const baseEndV: number = AutoMovieGeometryCubicPieceOperations.cubicRate(baseCurve.coefficients, 4 * lastPiece, endOff);
+          AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
             coefficients,
             0,
             duration,
@@ -467,14 +468,14 @@ export function bendStretched(
             const subStart: number = Math.max(start, baseCurve.times[index]!);
             const subEnd: number = Math.min(end, baseCurve.times[index + 1]!);
             if (subEnd <= subStart) continue;
-            Cubic.restartCubicPiece(
+            AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
               pieceBuf,
               0,
               baseCurve.coefficients,
               4 * index,
               subStart - baseCurve.times[index]!,
             );
-            Cubic.restartCubicPiece(diffBuf, 0, coefficients, 0, subStart - start);
+            AutoMovieGeometryCubicPieceOperations.restartCubicPiece(diffBuf, 0, coefficients, 0, subStart - start);
             for (let k: number = 0; k < 4; ++k)
               pieceBuf[k] = pieceBuf[k]! + diffBuf[k]!;
             checkPiece(pieceBuf, subEnd - subStart);

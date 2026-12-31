@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeDeskTools } from "../models/props/household/AutoMovieArchetypeDeskTools";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -50,7 +50,7 @@ export function detailDeskTools(
       },
       {
         part: "cap",
-        form: shell(scaled(1 - high, quantity<Dimension>("armHeight")), [
+        form: shell(scaled(difference<never>(1, high), quantity<Dimension>("armHeight")), [
           [0, 0],
           [0.45, 0],
           [0.68, 0.05],
@@ -84,24 +84,24 @@ function shell(
   const half = scaled(0.5, quantity<Dimension>("width"));
   const back = scaled(0.5, quantity<Dimension>("length"));
   const front = difference<Dimension>(half, back);
-  return Sketch.sweep<Dimension>({
+  return AutoMovieArchetypeSketch.sweep<Dimension>({
     correspondence: "parameter",
     spine: {
       points: [{ x: 0, y: 0, z: scaled(-0.5, height) }, { x: 0, y: 0, z: scaled(0.5, height) }],
       normal: { x: 1, y: 0, z: 0 },
     },
     stations: edge.map(([at, inset]) => {
-      const square = sum<Dimension>(back, scaled(-inset, half));
+      const square = sum<Dimension>(back, scaled(scaled<never>(-1, inset), half));
       return {
         at,
         section: {
           type: "polygon",
           points: [
             ...FRONT.map(([across, ahead]) => ({
-              x: scaled(across * (1 - inset), half), y: difference(front, scaled(ahead * (1 - inset), half)),
+              x: scaled(scaled<never>(across, difference<never>(1, inset)), half), y: difference(front, scaled(scaled<never>(ahead, difference<never>(1, inset)), half)),
             })),
-            { x: scaled(1 - inset, half), y: square },
-            { x: scaled(inset - 1, half), y: square },
+            { x: scaled(difference<never>(1, inset), half), y: square },
+            { x: scaled(difference<never>(inset, 1), half), y: square },
           ],
         },
       };

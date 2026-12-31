@@ -80,6 +80,7 @@ export const DEPTH_PASS: IAutoMovieRenderPass = {
           range === null
             ? makeInverseDepthMaterial()
             : makeNormalizedDepthMaterial(range),
+        range === null ? "relative" : `${range.law}:${range.near}:${range.far}`,
       );
     }),
   open: (): IAutoMovieRenderPass.IDrawer => {

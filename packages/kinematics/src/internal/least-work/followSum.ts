@@ -1,5 +1,7 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { curveEnd } from "../staged-motion/curveEnd";
+import { readKnot } from "./readKnot";
 import { curveKnots } from "./curveKnots";
 import { rewriteCurve } from "./rewriteCurve";
 
@@ -30,5 +32,10 @@ export function followSum(
     for (const [at, one] of rewriteCurve(curve, times).coefficients.entries())
       coefficients[at]! +=
       factors[index]! * one;
-  return { kind: "scalar", width: 1, times, coefficients };
+  const stop = times.at(-1)!;
+  const terminal = curves.some((curve) => curve.terminal && curveEnd(curve) === stop)
+    ? Float64Array.of(curves.reduce((sum, curve, i) =>
+        sum + factors[i]! * readKnot(curve, stop, "right").value[0]!, constant))
+    : undefined;
+  return { kind: "scalar", width: 1, times, coefficients, ...(terminal && { terminal }) };
 }

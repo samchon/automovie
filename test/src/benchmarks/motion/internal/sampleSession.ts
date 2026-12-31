@@ -19,7 +19,7 @@ export function sampleSession(
   let first = true;
   for (const second of [end, start, (end + start) / 2, ...extra])
     for (const side of ["left", "right"] as const) {
-      const before = performance.now();
+      const before = stage === undefined ? 0 : performance.now();
       const value = read({ second, side, rates: true });
       stage?.(first, performance.now() - before);
       const encoded = stringifyObservation(value);

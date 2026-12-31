@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySpatialSearchOperations as Search } from "@automovie/geometry";
+import { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -6,7 +6,7 @@ import { passesSheet } from "./passesSheet";
 import { readSides } from "./readSides";
 
 /** An even surface of squares at a height of 0, from -1 to 1. */
-function lay(count: number, height: (x: number, z: number) => number = () => 0): Search.IRayHierarchy {
+function lay(count: number, height: (x: number, z: number) => number = () => 0): AutoMovieGeometrySpatialSearchOperations.IRayHierarchy {
   const positions: number[] = [];
   const indices: number[] = [];
   for (let row: number = 0; row <= count; ++row)
@@ -19,7 +19,7 @@ function lay(count: number, height: (x: number, z: number) => number = () => 0):
       const a: number = row * (count + 1) + column;
       indices.push(a, a + count + 1, a + 1, a + 1, a + count + 1, a + count + 2);
     }
-  return Search.buildRayHierarchy(positions, indices);
+  return AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy(positions, indices);
 }
 
 test("a way changes the side once, also through edges and corners", (): void => {

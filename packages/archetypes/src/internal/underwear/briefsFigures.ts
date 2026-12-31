@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
 
 /**
@@ -10,11 +10,14 @@ import { sectionGirth } from "../garment-pattern/sectionGirth";
  *   depth is measured down its sheet
  */
 export function briefsFigures(
-  measures: Underwear.IMeasures,
-  cut: Underwear.IBriefsCut,
-  block: Underwear.IBriefsBlock,
+  measures: AutoMovieArchetypeUnderwear.IMeasures,
+  cut: AutoMovieArchetypeUnderwear.IBriefsCut,
+  block: AutoMovieArchetypeUnderwear.IBriefsBlock,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
-  const { split, back } = block;
+  const { split, back, reduction } = block;
+  type Formula = IAutoMovieGarmentDeclaration.Formula;
+  const sum = (...values: Formula[]): Formula => ({ type: "sum", values });
+  const product = (...values: Formula[]): Formula => ({ type: "product", values });
   const { width, height, rise, gusset } = cut;
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
   return [
@@ -55,6 +58,21 @@ export function briefsFigures(
         ],
       },
     },
+    { id: "front.share", value: sum(1, product(-1, reduction)) },
+    { id: "back.share", value: sum(1, reduction) },
+    ...(["front", "back"] as const).flatMap((face) => [
+      { id: `${face}.width`, value: product("width", `${face}.share`) },
+      { id: `${face}.seat`, value: product("seat", `${face}.share`) },
+      { id: `${face}.dip`, value: product("crossSeam", 0.5, block.dip[face].fall) },
+    ]),
+    { id: "front.handle", value: product(block.front.side, "front.share") },
+    { id: "plain.weight", value: product(2, cut.backExposure) },
+    { id: "full.weight", value: sum(1, product(-1, "plain.weight")) },
+    { id: "middle.turn", value: product("full.weight", back.middle.turn) },
+    { id: "middle.handle", value: product("seat", sum(
+      product("plain.weight", back.middle.handle.plain),
+      product("full.weight", back.middle.handle.full),
+    )) },
     { id: "narrow", value: { type: "product", values: [crossSeamFront, height] } },
     {
       id: "gussetHalf",

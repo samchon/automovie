@@ -29,6 +29,7 @@ export function fillLightPattern(
   texels: Uint16Array,
   { distribution, picture }: IAutoMovieLightPattern,
   reach: number,
+  grid: ILightPatternGrid = readLightPatternGrid(),
 ): void {
   const edge: number = LIGHT_PATTERN_EDGE;
   const oneHalf: number = THREE.DataUtils.toHalfFloat(1);
@@ -65,8 +66,7 @@ export function fillLightPattern(
   const picHalfRows: number = picRows * 0.5;
   const picMaxCol: number = picCols - 1;
   const picMaxRow: number = picRows - 1;
-  const { radius, cosTurn, sinTurn, aroundDeg }: ILightPatternGrid =
-    readLightPatternGrid();
+  const { radius, cosTurn, sinTurn, aroundDeg }: ILightPatternGrid = grid;
   const pixelCount: number = edge * edge;
 
   let at: number = 0;

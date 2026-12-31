@@ -1,7 +1,6 @@
 import type { IPartContact } from "./IPartContact";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
-import type { PartTurn } from "./PartTurn";
 import { times } from "./times";
 
 /**
@@ -16,7 +15,7 @@ export function ledgeContact(
   length: PartMeasure,
   thickness: PartMeasure,
   at: PartPoint,
-  turn: PartTurn,
+  turn: IPartContact["turn"],
 ): IPartContact {
   return {
     at,

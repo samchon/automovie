@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
+import type { AutoMovieArchetypePlankCoffer } from "../models/props/container/AutoMovieArchetypePlankCoffer";
+import { quotient } from "../authored-measures/quotient";
+import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -47,13 +49,13 @@ export function createPlankCofferArchetype(
   const bodyDepth = scaled(build.bodyDepth, depth);
   const between = (size: typeof bodyWidth) =>
     difference<Dimension>(size, scaled(2, board));
-  const body = 1 - build.lid;
-  const course = body / build.courses;
+  const body = difference<never>(1, build.lid);
+  const course = quotient<never>(body, build.courses);
   // The barrels lie in the rear overhang, under the lid and behind the back.
-  const barrel = ((1 - build.bodyDepth) / 2) * build.barrel;
+  const barrel = scaled<never>(scaled<never>(0.5, difference<never>(1, build.bodyDepth)), build.barrel);
   const axis = {
     y: difference<Dimension>(scaled(body, height), scaled(barrel, depth)),
-    z: scaled<Dimension>(-(build.bodyDepth / 2 + barrel), depth),
+    z: scaled<Dimension>(scaled<never>(-1, sum<never>(scaled<never>(0.5, build.bodyDepth), barrel)), depth),
   };
   /** The four boards of one course. */
   const walls = ["plank", "plank-rear", "plank-left", "plank-right"] as const;
@@ -130,9 +132,9 @@ export function createPlankCofferArchetype(
         placeAt<Dimension>(
           `post-${id}`,
           {
-            x: scaled(x / 2, between(bodyWidth)),
+            x: scaled(scaled<never>(0.5, x), between(bodyWidth)),
             y: board,
-            z: scaled(z / 2, between(bodyDepth)),
+            z: scaled(scaled<never>(0.5, z), between(bodyDepth)),
           },
           {
             x: x === 1 ? "max" : "min",
@@ -145,7 +147,7 @@ export function createPlankCofferArchetype(
       ...barrels.map(({ id, side }) =>
         placeAt<Dimension>(
           id,
-          { x: scaled((side * build.barrelsApart) / 2, width), ...axis },
+          { x: scaled(scaled<never>(0.5, scaled<never>(side, build.barrelsApart)), width), ...axis },
           { y: "center" },
           { z: 90 },
         ),

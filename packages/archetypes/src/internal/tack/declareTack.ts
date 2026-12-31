@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import type { ITackForm } from "./ITackForm";
 import type { ITackWearer } from "./ITackWearer";
 import { TACK_COLORS } from "./TACK_COLORS";

@@ -7,6 +7,11 @@ import { describe, test } from "vitest";
 import { AutoMovieRenderSkinnedMesh } from "../../scene/skeletal/AutoMovieRenderSkinnedMesh";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { select } from "../diagnostic-overlays/select";
+import { observeDrawActivity } from "../draw-session/observeDrawActivity";
+import { queueDrawSubmission } from "../draw-session/queueDrawSubmission";
+import { captureMetricFrame } from "../scene-assembly/captureMetricFrame";
+import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { prepareSkinReadback } from "../skeletal-pose/prepareSkinReadback";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import { createFilmProductionCollisionCache } from "./createFilmProductionCollisionCache";
@@ -74,7 +79,116 @@ test("retains one prepared rhythm episode and draws its measured point only at i
   assert.deepEqual(select(capture(0.29, { start: 0.25, end: 0.35 })), [{ point, color: 0xe6a300, warning: true }]);
 });
 
+test("gives the same physical verdicts whatever the picture's size, camera, materials, offsets, frame rate and names", async (): Promise<void> => {
+  const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
+  interface IVariation {
+    readonly width: number;
+    readonly height: number;
+    readonly eye: readonly [number, number, number];
+    readonly fov: number;
+    readonly material: () => THREE.Material;
+    readonly fps: number;
+    readonly names: readonly [string, string];
+  }
+  const base: IVariation = {
+    width: 320,
+    height: 320,
+    eye: [0, 0, 5],
+    fov: 45,
+    material: () => new THREE.MeshStandardMaterial(),
+    fps: 24,
+    names: ["hand", "doorway"],
+  };
+  /** The collision findings and coverage of two boxes that reach 0.125 m into each other. */
+  function judge(variation: IVariation): string {
+    const scene: THREE.Scene = new THREE.Scene();
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const [first, second] = variation.names.map((name): THREE.Mesh => {
+      const mesh: THREE.Mesh = new THREE.Mesh(box, variation.material());
+      mesh.name = name;
+      scene.add(mesh);
+      return mesh;
+    });
+    second!.position.x = 0.875;
+    scene.updateMatrixWorld(true);
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+      variation.fov, variation.width / variation.height, 0.1, 100,
+    );
+    camera.position.set(...variation.eye);
+    camera.lookAt(first!.position);
+    camera.updateMatrixWorld(true);
+    const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
+      name: "film",
+      production: { scene, camera, seek: (): void => {}, dispose: (): void => {} },
+      geometry,
+      collisions: createFilmProductionCollisionCache(),
+      fps: variation.fps,
+      sample: {
+        scene, camera, width: variation.width, height: variation.height, mode: "capture",
+        time: { filmTime: 0.5, outputFrame: variation.fps / 2 },
+      },
+    });
+    const verdicts = {
+      findings: packet.findings.filter(({ check }) => check === "collision"),
+      coverage: packet.coverage.filter(({ check }) => check === "collision"),
+    };
+    assert.ok(verdicts.findings.length > 0);
+    return JSON.stringify(verdicts, (key, value: unknown) => (key === "outputFrame" ? undefined : value))
+      .replaceAll(variation.names[0], base.names[0])
+      .replaceAll(variation.names[1], base.names[1]);
+  }
+
+  const expected: string = judge(base);
+  const variations: Partial<IVariation>[] = [
+    { width: 3840, height: 2160 },
+    { eye: [40, 10, -3], fov: 10 },
+    // A flat mask that writes its identity colour, and one pulled toward the eye.
+    { material: () => new THREE.MeshBasicMaterial({ color: 0x123456, toneMapped: false }) },
+    { material: () => new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }) },
+    { fps: 48 },
+    { names: ["stand-in", "gate"] },
+  ];
+  for (const variation of variations)
+    assert.equal(judge({ ...base, ...variation }), expected, Object.keys(variation).join());
+});
+
 describe("inspectFilmProduction collision reuse", (): void => {
+  test("does linear work on layer membership while retaining required and optional coverage", async (): Promise<void> => {
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+    const counts: number[] = [];
+    for (const size of [32, 64]) {
+      let reads = 0;
+      // Filter and map preserve the array species. Count indexed reads of
+      // the layer list and its derived lists without modifying any method.
+      class Layers extends Array<{ id: string; root: THREE.Scene; localSeconds: number; required: boolean }> {
+        public constructor(length: number) {
+          super(length);
+          return new Proxy(this, {
+            get(target, key, receiver) {
+              if (typeof key === "string" && /^\d+$/u.test(key)) reads++;
+              return Reflect.get(target, key, receiver);
+            },
+          });
+        }
+      }
+      const layers = new Layers(0);
+      for (let i = 0; i < size; i++)
+        layers.push({ id: String(i), root: scene, localSeconds: 0, required: i % 2 === 0 });
+      const packet = inspectFilmProduction({
+        name: "film", geometry, collisions: createFilmProductionCollisionCache(),
+        production: { scene, camera, seek: () => {}, dispose: () => {}, inspectionLayers: () => layers },
+        sample: { scene, camera, width: 320, height: 320, mode: "delivery", collisions: "frame", time: { filmTime: 0 } },
+      });
+      counts.push(reads);
+      assert.equal(packet.coverage.filter(
+        (item) => !item.success && item.type === "excluded" && item.code === "sampled",
+      ).length, size);
+    }
+    assert.ok(counts.every((count, i) => count <= 12 * [32, 64][i]!), String(counts));
+  });
+
   test("a separately placed shot cannot supply the next timeline sweep", async (): Promise<void> => {
     const geometry: IInspectFilmProductionProps["geometry"] =
       await AutoMoviePhysicsPhysicalGeometry.prepare();
@@ -590,6 +704,197 @@ describe("inspectFilmProduction collision reuse", (): void => {
     } finally {
       boxGeo.dispose();
       material.dispose();
+    }
+  });
+
+  test("Preserve reader identity and event ordering through failed and repeated frame reads", async (): Promise<void> => {
+    // 1. Queued submission recovery after both submit failure and rejected parts,
+    //    preserving strict call order for subsequent frames.
+    const owner: { queue: Promise<undefined> } = { queue: Promise.resolve(undefined) };
+    const order: string[] = [];
+    const failedParts: Promise<string> = queueDrawSubmission(owner, async () => {
+      order.push("submit-1");
+      return { parts: Promise.reject(new Error("readback rejected")) };
+    });
+    const secondFrame: Promise<string> = queueDrawSubmission(owner, async () => {
+      order.push("submit-2");
+      return { parts: Promise.resolve("frame-2") };
+    });
+    await assert.rejects(failedParts, /readback rejected/u);
+    assert.equal(await secondFrame, "frame-2");
+    assert.deepEqual(order, ["submit-1", "submit-2"]);
+
+    // 2. Reentrant / nested activity observer preserves deterministic event publication order.
+    const activityLog: string[] = [];
+    let nestedDone: Promise<string> | undefined;
+    const outerResult: string = await observeDrawActivity(
+      (event): void => {
+        activityLog.push(`${event.stage}:${event.type}`);
+        if (event.stage === "navigate" && event.type === "requested") {
+          nestedDone = observeDrawActivity(
+            (inner): void => {
+              activityLog.push(`nested:${inner.stage}:${inner.type}`);
+            },
+            { stage: "draw-frame", budgetMilliseconds: 1000 },
+            async () => "inner-ok",
+          );
+        }
+      },
+      { stage: "navigate", budgetMilliseconds: 1000 },
+      async () => {
+        assert.equal(await nestedDone, "inner-ok");
+        return "outer-ok";
+      },
+    );
+    assert.equal(outerResult, "outer-ok");
+    assert.deepEqual(activityLog, [
+      "navigate:requested",
+      "nested:draw-frame:requested",
+      "nested:draw-frame:acknowledged",
+      "navigate:acknowledged",
+    ]);
+
+    // 3. captureMetricFrame restores framebuffer, size, pixelRatio, autoClear and scene state even on throw.
+    const scene: THREE.Scene = new THREE.Scene();
+    const bg: THREE.Color = new THREE.Color(0x112233);
+    scene.background = bg;
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const savedTarget: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 4);
+    let activeTarget: THREE.WebGLRenderTarget | null = savedTarget;
+    let ratio: number = 2;
+    let autoClear: boolean = false;
+    const size: THREE.Vector2 = new THREE.Vector2(80, 60);
+    const viewport: THREE.Vector4 = new THREE.Vector4(0, 0, 80, 60);
+    const scissor: THREE.Vector4 = new THREE.Vector4(0, 0, 80, 60);
+    let scissorTest: boolean = true;
+    const fakeRenderer = {
+      get autoClear(): boolean { return autoClear; },
+      set autoClear(v: boolean) { autoClear = v; },
+      domElement: { toDataURL: (): string => "data:image/png;base64," },
+      getContext: () => ({
+        SCISSOR_BOX: 0,
+        SCISSOR_TEST: 1,
+        MAX_RENDERBUFFER_SIZE: 2,
+        getParameter: (p: number) => (p === 2 ? 4096 : [0, 0, 4, 4]),
+        isEnabled: () => true,
+        isContextLost: () => false,
+      }),
+      getSize: (out: THREE.Vector2) => out.copy(size),
+      getPixelRatio: () => ratio,
+      setPixelRatio: (r: number) => { ratio = r; },
+      setSize: (w: number, h: number) => { size.set(w, h); },
+      getRenderTarget: () => activeTarget,
+      setRenderTarget: (t: THREE.WebGLRenderTarget | null) => { activeTarget = t; },
+      getActiveCubeFace: () => 0,
+      getActiveMipmapLevel: () => 0,
+      getViewport: (out: THREE.Vector4) => out.copy(viewport),
+      setViewport: (v: THREE.Vector4 | number, y?: number, w?: number, h?: number) => {
+        if (typeof v === "number") viewport.set(v, y!, w!, h!);
+        else viewport.copy(v);
+      },
+      getCurrentViewport: (out: THREE.Vector4) => out.set(0, 0, 4, 4),
+      getScissor: (out: THREE.Vector4) => out.copy(scissor),
+      setScissor: (v: THREE.Vector4) => { scissor.copy(v); },
+      getScissorTest: () => scissorTest,
+      setScissorTest: (b: boolean) => { scissorTest = b; },
+      render: (): never => { throw new Error("gpu lost"); },
+    } as unknown as THREE.WebGLRenderer;
+    try {
+      assert.throws(
+        () => captureMetricFrame({ renderer: fakeRenderer, scene, camera, width: 16, height: 16, maxPixels: 1024, mode: "silhouette" }),
+        /gpu lost/u,
+      );
+      assert.strictEqual(activeTarget, savedTarget);
+      assert.equal(ratio, 2);
+      assert.equal(autoClear, false);
+      assert.deepEqual(size.toArray(), [80, 60]);
+      assert.strictEqual(scene.background, bg);
+      assert.equal(scene.overrideMaterial, null);
+    } finally {
+      savedTarget.dispose();
+    }
+
+    // 4. prepareSkinReadback isolates a failed readback and succeeds cleanly on the second frame,
+    //    restoring renderer state even when setRenderTarget throws during unwind.
+    const prepared = prepareSceneModel({
+      id: "skin-recovery",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [],
+      body: null,
+      parts: [{
+        id: "body",
+        name: null,
+        attachedBone: null,
+        material: null,
+        transform: null,
+        geometry: {
+          type: "mesh",
+          mesh: {
+            positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+            normals: null,
+            uvs: null,
+            indices: [0, 1, 2],
+            skin: {
+              method: "linear",
+              joints: ["hips"],
+              boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+              weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+            },
+          },
+        },
+      }],
+      rig: {
+        rig: { type: "rig", id: "r", joints: [], links: [{ id: "hips", mass: null, solids: [] }] },
+        root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+    });
+    const inst = prepared.instantiate();
+    const readback = prepareSkinReadback(inst.model);
+    try {
+      let failRead: boolean = true;
+      let rbAutoClear: boolean = true;
+      let rbClearAlpha: number = 0.5;
+      let lastSentinel: number = 0;
+      const rbClearColor: THREE.Color = new THREE.Color(0x445566);
+      const rbRenderer = {
+        get autoClear(): boolean { return rbAutoClear; },
+        set autoClear(v: boolean) { rbAutoClear = v; },
+        getRenderTarget: () => null,
+        setRenderTarget: () => {},
+        getActiveCubeFace: () => 0,
+        getActiveMipmapLevel: () => 0,
+        getClearAlpha: () => rbClearAlpha,
+        getClearColor: (out: THREE.Color) => out.copy(rbClearColor),
+        setClearColor: (c: number | THREE.Color, a?: number) => {
+          rbClearColor.set(c as number);
+          if (a !== undefined) rbClearAlpha = a;
+        },
+        clear: () => {},
+        render: (obj: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>) => {
+          lastSentinel = obj.material.uniforms.sentinel!.value as number;
+        },
+        readRenderTargetPixels: (_rt: unknown, _x: number, _y: number, _w: number, _h: number, buf: Float32Array) => {
+          for (let v: number = 0; v < 3; ++v) {
+            buf[4 * v] = v + 1;
+            buf[4 * v + 1] = v + 2;
+            buf[4 * v + 2] = v + 3;
+            buf[4 * v + 3] = failRead ? 0 : lastSentinel;
+          }
+        },
+      } as unknown as THREE.WebGLRenderer;
+      assert.throws(() => readback.read(rbRenderer, () => {}), /No skinning output/u);
+      assert.equal(rbAutoClear, true);
+      assert.equal(rbClearAlpha, 0.5);
+      failRead = false;
+      const out: number[] = [];
+      readback.read(rbRenderer, (_part, _mesh, values) => { out.push(...values); });
+      assert.deepEqual(out, [1, 2, 3, 2, 3, 4, 3, 4, 5]);
+    } finally {
+      readback.dispose();
+      inst.dispose();
+      prepared.dispose();
     }
   });
 });

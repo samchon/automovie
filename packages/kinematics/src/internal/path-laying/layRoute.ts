@@ -4,8 +4,10 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagingCourseRoute,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
@@ -15,10 +17,11 @@ import type { IRouteLeg } from "./IRouteLeg";
 import type { IRouteSpot } from "./IRouteSpot";
 import type { IWayShape } from "./IWayShape";
 import { easeJumps } from "./easeJumps";
-import { fitSpline } from "./fitSpline";
+import { fitExact } from "./fitExact";
 import { jumpInto } from "./jumpInto";
 import { standAt } from "./standAt";
 import { tellWay } from "./tellWay";
+import { walkCurve } from "./walkCurve";
 import { walkLines } from "./walkLines";
 
 /**
@@ -36,17 +39,19 @@ import { walkLines } from "./walkLines";
  * its forward axis would come down first.
  *
  * @param findings Gets what the way does not meet, and what was assumed for it.
+ * @param work Charged each walk over the pieces, and each spline through it.
  *
  * @reference [D. S. Meek and D. J. Walton, Clothoid Spline Transition Spirals, Math. Comp. 59(199):117–133 (1992)](https://doi.org/10.1090/S0025-5718-1992-1134736-8): planar straight, circular arc, and Euler/clothoid curvature-transition route geometry (plus Bloss cubic curvature easement `3t² - 2t³`).
  */
 export function layRoute(
-  course: IAutoMovieStagingCourseRoute,
+  course: AutoMovieResolvedNumbers<IAutoMovieStagingCourseRoute>,
   start: AutoMovieKinematicsPathLaying.IEnd,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IWayShape {
   const legs: IRouteLeg[] = [];
-  const pieces: IAutoMovieStagingCourseRoute["pieces"][number][] = [];
+  const pieces: AutoMovieResolvedNumbers<IAutoMovieStagingCourseRoute>["pieces"][number][] = [];
   /** For each piece, the number of legs that are done when it ends. */
   const ends: number[] = [];
   let before: number = 0;
@@ -182,32 +187,42 @@ export function layRoute(
       bends,
       slopes,
       tolerance / 2,
+      work,
     );
 
-    const direction = (one: IRouteSpot): readonly number[] =>
-      [AutoMovieGeometryMath.sin(one.angle), one.slope, AutoMovieGeometryMath.cos(one.angle)].map(
-        (value) => value * whole,
-      );
     const end: number = spots.length - 1;
     const share = (one: IRouteSpot): number => last + 1 === legs.length && one === spots[end]
       ? 1
       : one.ground / whole;
+    const shares: readonly number[] = spots.map(share);
     const increasing = end >= 1 &&
-      spots.every((one, i) => i === 0 || share(one) > share(spots[i - 1]!));
+      shares.every((one, i) => i === 0 || one > shares[i - 1]!);
     if (!increasing) return tooLarge();
-    const part = fitSpline(
-      spots.map((one, index) => ({
-        at: share(one),
-        value: [one.x, one.y, one.z],
-        hard: false,
-        slope: index === 0 || index === end ? direction(one) : null,
-        bend: index === 0 && bend !== null
-          ? [bend * AutoMovieGeometryMath.cos(one.angle), slopes[0]!.coefficients[1]!, -bend * AutoMovieGeometryMath.sin(one.angle)].map(
+    const { part, missed } = fitExact(
+      walkCurve(spots, shares, bends, slopes, whole),
+      shares,
+      {
+        rests: [false, false],
+        bend: bend === null
+          ? null
+          : [bend * AutoMovieGeometryMath.cos(spot.angle), slopes[0]!.coefficients[1]!, -bend * AutoMovieGeometryMath.sin(spot.angle)].map(
               (value) => value * whole * whole,
-            )
-          : null,
-      })),
+            ),
+      },
+      undefined,
+      tolerance / 2,
+      work,
     );
+    if (part.unresolved)
+      return { place: part, passes: ends.map(() => 0), corners: [], farthest: 0, backward: () => false };
+    if (missed > tolerance / 2)
+      findings.push(tellWay({
+        kind: "range",
+        value: tolerance,
+        expected: "A tolerance that the knots of the route keep",
+        reason: `The curve through this route is not proven to keep ${tolerance} m with 4096 knots or with the shortest interval between them. It can miss the route by up to ${missed} m.`,
+        fix: "State a greater tolerance of distance, or split the route into shorter runs.",
+      }, ["tolerance", "distance"]));
     for (let i = 1; i < part.times.length; ++i) times.push(part.times[i]!);
     for (const value of part.coefficients) coefficients.push(value);
     let cursor: number = 0;
@@ -220,6 +235,7 @@ export function layRoute(
         [{ ...line, coefficients: leg.bend }],
         [{ ...line, coefficients: Float64Array.of(leg.slope, 0, 0, 0) }],
         Infinity,
+        work,
       ).at(-1);
       if (!next) return tooLarge();
       while (cursor < end &&

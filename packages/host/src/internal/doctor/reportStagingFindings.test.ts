@@ -54,6 +54,27 @@ test("answers that gave way to one limit stand in one group, and an answer that 
   ]);
 });
 
+test("a limit of contacts names their statements, and a met limit or pair is silent", (): void => {
+  const limit = {
+    type: "limit", body: "crane", part: "hook", field: "grip", limit: { value: 80, unit: "deg" },
+    contacts: [{ path: ["lean"], passes: [] }, { path: ["round", "rest"], passes: [2] }],
+    unstated: [{ path: ["hold"], passes: [] }, { path: ["brace"], passes: [1, 3] }],
+  } as const;
+  const met: IAutoMovieStagingOutcome = { type: "met", remains: { value: 0, unit: "deg" }, by: "proof" };
+  assert.deepEqual(print({
+    limits: [
+      { limit, answer: answer({ type: "nearest", remains: { value: 2, unit: "deg" }, against: [] }) },
+      { limit: { ...limit, part: "boom" }, answer: answer(met) },
+    ],
+    pairs: [{ a: "crane", b: "wall", meeting: null, least: null, answer: answer(met) }],
+  }), [
+    "staging yard limit crane hook grip 80 deg at statement lean at statement round/rest#2"
+      + " (capacity unstated: statement hold, statement brace#1.3)",
+    "  nearest limit crane hook grip 80 deg at statement lean at statement round/rest#2"
+      + " (capacity unstated: statement hold, statement brace#1.3) from 1 to 2 s, worst at 1.5 s: misses 2 deg",
+  ]);
+});
+
 test("a field that nobody read, an untested pair and a missed wish are told", (): void => {
   assert.deepEqual(print({
     statements: [

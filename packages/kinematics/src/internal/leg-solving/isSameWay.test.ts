@@ -65,6 +65,14 @@ test("a value that stands still is compared with a curve in its own unit", () =>
   assert.ok(!isSameWay(STAGING, way(), joints(0.2, 30.11)));
 });
 
+test("the terminal place belongs to the way even when all preceding samples agree", () => {
+  const before = way();
+  const at = (x: number) => way({ place: { ...before[0]!.place!, terminal: Float64Array.of(x, 1, 0) } });
+  assert.ok(isSameWay(STAGING, before, at(4)));
+  assert.ok(!isSameWay(STAGING, before, at(8)));
+  assert.ok(!isSameWay(STAGING, at(8), before));
+});
+
 test("another holder, time or number of entries is another way", () => {
   assert.ok(!isSameWay(STAGING, way(), way({ holder: 0 })));
   assert.ok(!isSameWay(STAGING, way(), way({ parted: [] })));

@@ -1,8 +1,12 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieRigSolid,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import {
+  AutoMoviePhysicsClearancePreparing,
+  type AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
 
 import { prepareTravel } from "../staged-motion/prepareTravel";
 import type { IPlacedUnits } from "./IPlacedUnits";
@@ -34,6 +38,16 @@ export function placeUnits(
   const bodies: Int32Array = Int32Array.from(
     new Set(units.map(({ body }) => body)),
   );
+  const askedLinks: Map<number, Set<number>> = new Map();
+  for (let i: number = 0; i < units.length; ++i) {
+    const { body, link } = units[i]!;
+    let set = askedLinks.get(body);
+    if (set === undefined) {
+      set = new Set();
+      askedLinks.set(body, set);
+    }
+    set.add(link);
+  }
   const travel = prepareTravel(
     {
       movement: { type: "motion", motion },
@@ -41,8 +55,9 @@ export function placeUnits(
       interval,
     },
     "units",
+    askedLinks,
   );
-  const { bend, breaks, first, jumps, links, placeAt, vary } = travel.value;
+  const { bend, breaks, first, jumps, links, placeAt, shapes: travelShapes, vary } = travel.value;
   const count: number = links.length;
   const parents: readonly number[] = units.map(
     ({ body, link }) => (first[body]! < 0 ? -1 : first[body]! + link),
@@ -60,6 +75,10 @@ export function placeUnits(
       ? link
       : { ...link, parent: parents[number - count]! })),
   };
+  const unitShapes: AutoMoviePhysicsClearanceProof.IShapes | undefined =
+    travelShapes === undefined
+      ? undefined
+      : buildUnitShapes(travelShapes, units, parents, count);
   return {
     bodies: prepared,
     prove: proveOver(prepared),
@@ -79,6 +98,49 @@ export function placeUnits(
     bend: (from, to, out) => {
       if (hasInside(jumps, from, to)) out.fill(Infinity);
       else bend(from, to, out);
+    },
+    ...(unitShapes !== undefined && { shapes: unitShapes }),
+  };
+}
+
+function buildUnitShapes(
+  travelShapes: AutoMoviePhysicsClearanceProof.IShapes,
+  units: readonly ISolidUnit[],
+  parents: readonly number[],
+  count: number,
+): AutoMoviePhysicsClearanceProof.IShapes {
+  const splitFilters: (ReadonlySet<string> | null)[] = units.map((unit) =>
+    unit.split ? new Set(unit.solids.map((s) => s.id)) : null,
+  );
+  const splitCaches: (Map<readonly IAutoMovieRigSolid[], readonly IAutoMovieRigSolid[]> | null)[] =
+    splitFilters.map((filter) => (filter ? new Map() : null));
+  const MAX_SPLIT_CACHE: number = 64;
+  return {
+    solids(link: number, at: Float64Array): readonly IAutoMovieRigSolid[] | null {
+      const unitIndex: number = link - count;
+      if (unitIndex < 0 || unitIndex >= units.length) return null;
+      const parent: number = parents[unitIndex]!;
+      if (parent < 0) return null;
+      const raw = travelShapes.solids(parent, at);
+      if (raw === null) return null;
+      const filter = splitFilters[unitIndex]!;
+      if (filter === null) return raw;
+      const cache = splitCaches[unitIndex]!;
+      const cached = cache.get(raw);
+      if (cached !== undefined) return cached;
+      const filtered: readonly IAutoMovieRigSolid[] = raw.filter((s) => filter.has(s.id));
+      if (cache.size >= MAX_SPLIT_CACHE) {
+        const oldest = cache.keys().next().value;
+        if (oldest !== undefined) cache.delete(oldest);
+      }
+      cache.set(raw, filtered);
+      return filtered;
+    },
+    change(link: number, from: Float64Array, to: Float64Array): number {
+      const unitIndex: number = link - count;
+      if (unitIndex < 0 || unitIndex >= units.length) return 0;
+      const parent: number = parents[unitIndex]!;
+      return parent < 0 ? 0 : travelShapes.change(parent, from, to);
     },
   };
 }

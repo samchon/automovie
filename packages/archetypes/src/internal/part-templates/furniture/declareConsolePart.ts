@@ -1,10 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeConsole as Console } from "../../../models/furniture/AutoMovieArchetypeConsole";
+import { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
 import { caseSolids } from "../mechanism/caseSolids";
-import { catalogued } from "../mechanism/catalogued";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
@@ -17,11 +16,11 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 
 /** Declare a work surface on two end panels before a hollow steel equipment bay. */
-export function declareConsolePart(params: Console.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareConsolePart(params: AutoMovieArchetypeConsole.IPartParams = {}): IAutoMoviePartAssembly {
   const { size: name, mass, drawings, ...stated } = params;
-  const { mass: usual, ...reference } = Console.REFERENCE;
-  const size = sized<Exclude<Console.Dimension, "mass">>(
-    { ...reference, ...catalogued(Console.SIZES, name) },
+  const { mass: usual, ...reference } = AutoMovieArchetypeConsole.REFERENCE;
+  const size = sized<Exclude<AutoMovieArchetypeConsole.Dimension, "mass">>(
+    { ...reference, ...AutoMovieArchetypeConsole.SIZES[name ?? "60in"] },
     stated,
   );
   const { width, height, depth, reach, slab, panel } = size;

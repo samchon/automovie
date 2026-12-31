@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -26,8 +26,8 @@ export function facetHumanPolygon(
     const [a, b, c] = [
       corners[indices[i]!]!, corners[indices[i + 1]!]!, corners[indices[i + 2]!]!,
     ];
-    const { x, y, z }: IAutoMovieVector3 = V.normalize(
-      V.cross(V.subtract(b, a), V.subtract(c, a)),
+    const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(b, a), AutoMovieGeometryVector3.subtract(c, a)),
     );
     if (x === 0 && y === 0 && z === 0) continue;
     for (const corner of [a, b, c]) {

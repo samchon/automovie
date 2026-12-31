@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
+import type { AutoMovieArchetypeVolleyballNet } from "../models/sport/court/AutoMovieArchetypeVolleyballNet";
 
 /** The unit of each size of a volleyball net. */
 export const VOLLEYBALL_NET_UNITS: Readonly<

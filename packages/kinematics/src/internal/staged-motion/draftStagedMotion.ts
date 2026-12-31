@@ -25,6 +25,12 @@ export function draftStagedMotion(
   return answerWith(
     {
       ...motion,
+      ...(props.ties && {
+        bodies: motion.bodies.map((body, index) => {
+          const ties = props.ties![index];
+          return ties?.length ? { ...body, ties } : body;
+        }),
+      }),
       events: writeEvents(
         props.staging,
         schedule,

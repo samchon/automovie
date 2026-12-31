@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
-import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
+import { HUMAN_HAIR_WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairBody } from "./IHumanHairBody";
 import type { IHumanHairLead } from "./IHumanHairLead";
 import { layHumanHairLock } from "./layHumanHairLock";
@@ -30,8 +30,8 @@ test("a lock that stands goes straight on over uneven skin", (): void => {
     const root: number[] = at(elevation);
     const lead: IHumanHairLead = {
       root: Float64Array.from(root),
-      ways: Float64Array.from(Array.from({ length: WAYS }, (_: unknown, k: number): number[] =>
-        [...at(elevation - 3 * k / (WAYS - 1)), 0.3]).flat()),
+      ways: Float64Array.from(Array.from({ length: HUMAN_HAIR_WAYS }, (_: unknown, k: number): number[] =>
+        [...at(elevation - 3 * k / (HUMAN_HAIR_WAYS - 1)), 0.3]).flat()),
       length: 0.07, rise: 88 * Math.PI / 180, hold: 1, turn: 0, width: 0.008, gather: 0, stagger: 0, weight: 1,
       tie: -1, rope: null, row: false,
     };

@@ -1,9 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypeSpace } from "../../../environments/AutoMovieArchetypeSpace";
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
-import { partPort } from "../../part-templates/partPort";
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { assertTriple } from "../archetypes/assertTriple";
 import { openPartFixture } from "../archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../archetypes/requireArchetypeFixture";
@@ -21,13 +20,16 @@ const LIFT: number = 0.3;
  */
 export function assertPlantedOnGround(part: IAutoMoviePartAssembly): void {
   const { compiler, close } = openPartFixture({
-    ground: A.leaf({
+    ground: AutoMovieArchetypePart.leaf({
       element: {
         shape: { type: "box", width: 6, height: 0.1, depth: 6 },
         material: "concrete",
         weight: { type: "density", kgPerM3: 2200 },
       },
-      ports: { base: partPort([0, 0.05, 0], "base"), spot: partPort([1.5, 0.05, 2], "support") },
+      ports: {
+        base: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, 0.05, 0], [0, 0, 0, 1]), "base"),
+        spot: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([1.5, 0.05, 2], [0, 0, 0, 1]), "support"),
+      },
     }),
     thing: part,
   });
@@ -38,17 +40,18 @@ export function assertPlantedOnGround(part: IAutoMoviePartAssembly): void {
   try {
     const play = requireArchetypeFixture(
       compiler.parts.scene({
-        space: AutoMovieArchetypeSpace.compose({
+        space: {
+          type: "space",
           id: "yard",
           places: [
             {
               name: "ground",
               // The middle of the slab, whose upper face is the ground.
               frame: { xyz: [0, -0.05, 0], xyzw: [0, 0, 0, 1] },
-              use: A.use(reference("ground")),
+              use: AutoMovieArchetypePart.use(reference("ground")),
             },
           ],
-        }),
+        },
         bodies: [
           {
             id: "ground",

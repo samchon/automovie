@@ -14,34 +14,30 @@ export function preparePointInHull(
   hull: readonly IAutoMovieVector3[],
 ): (point: IAutoMovieVector3) => boolean {
   if (hull.length < 3) return (): boolean => false;
-  let reach: number = 0;
-  const edges: IHullEdge[] = hull.map(
-    (corner: IAutoMovieVector3, i: number): IHullEdge => {
-      const next: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
-      reach = Math.max(reach, Math.abs(corner.x), Math.abs(corner.z));
-      return {
-        side: prepareHullSide(corner, next),
-        size: Math.abs(next.x - corner.x) + Math.abs(next.z - corner.z),
-      };
-    },
-  );
+  const count = hull.length;
+  const { reach, side } = prepareHullSide(hull);
   return (point: IAutoMovieVector3): boolean => {
-    // Both ends of the edge and the point move by this much on each axis.
-    const rounding: number =
-      2 *
-      nestedCoordinateRounding(
-        Math.max(reach, Math.abs(point.x), Math.abs(point.z)),
-      );
-    return edges.every(
-      ({ side, size }: IHullEdge): boolean => side(point) >= -rounding * size,
-    );
+    const x = point.x;
+    const z = point.z;
+    const pad = 2 * nestedCoordinateRounding(Math.max(reach, Math.abs(x), Math.abs(z)));
+    // Inside the exact fan, one containing triangle suffices. Outside it,
+    // a failed padded edge is conclusive, but a near miss can also be
+    // outside a neighbouring padded edge at an acute corner.
+    if (count > 3) {
+      let lo = 1;
+      let hi = count - 1;
+      if (side(0, lo, x, z) > 0 && side(hi, 0, x, z) > 0) {
+        while (hi - lo > 1) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (side(0, mid, x, z) >= 0) lo = mid;
+          else hi = mid;
+        }
+        if (side(lo, hi, x, z) >= 0) return true;
+        if (side(lo, hi, x, z, pad) < 0) return false;
+      }
+    }
+    for (let i = 0; i < count; ++i)
+      if (side(i, i + 1 === count ? 0 : i + 1, x, z, pad) < 0) return false;
+    return true;
   };
-}
-
-interface IHullEdge {
-  /** Offset of a point to the left of the edge times the edge's length. */
-  readonly side: (point: IAutoMovieVector3) => number;
-
-  /** Sum of the edge's absolute components, metres. */
-  readonly size: number;
 }

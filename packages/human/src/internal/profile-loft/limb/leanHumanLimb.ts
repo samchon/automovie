@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -20,7 +20,7 @@ export function leanHumanLimb(
   { reach: { band }, girdle }: Pick<IHumanLimbTube, "reach" | "girdle">, place: number, gap: number, facing: number,
 ): number {
   if (!band?.near) return 0;
-  const own: number = U.smoothstepBetween(
+  const own: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
     0,
     1,
     (place - band.from) / (band.to - band.from),

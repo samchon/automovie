@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -39,7 +40,7 @@ test("a ball keeps to its border between two poses, where a base leads one swing
   });
   const curves: readonly (IAutoMovieStagedCurve | null)[] = movement.pieces[0]!.coordinates;
   const read = (coordinate: number, second: number): number => evaluateStagedCurve(curves[coordinate]!, second, 0)[0]!;
-  const shares: readonly number[] = Array.from({ length: 101 }, (_, step) => Math.hypot(read(0, step / 100), read(1, step / 100)) / 40);
+  const shares: readonly number[] = Array.from({ length: 101 }, (_, step) => AutoMovieGeometryMath.hypot(read(0, step / 100), read(1, step / 100)) / 40);
   assert.ok(Math.max(...shares) <= 1 + TRIAL_SETTING.tolerance.angle / 40, `a share of ${Math.max(...shares)} ${detail}`);
   near(read(1, 1), 38, TRIAL_SETTING.tolerance.angle, `where it meets ${detail}`);
   assert.deepEqual(violations, [], detail);

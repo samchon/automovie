@@ -1,5 +1,11 @@
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { exactTriangleWitness } from "../triangle-geometry/exactTriangleWitness";
+import { needsExactSurfaceWeights } from "./needsExactSurfaceWeights";
+import { surfaceBoxDistance } from "./surfaceBoxDistance";
+import { surfaceProjectionError } from "./surfaceProjectionError";
+import { withinSurfaceRadius } from "./withinSurfaceRadius";
+import { writeSurfaceWeights } from "./writeSurfaceWeights";
 
 /**
  * Visit each triangle of a tree that comes within a distance of a point.
@@ -20,15 +26,16 @@ export function visitSurfaceWithin(
 ): boolean {
   if (order.length === 0 || reach < 0) return true;
   const squared: number = reach * reach;
+  const rounding: number = Number.EPSILON * squared + Number.MIN_VALUE;
+  const upper: number = squared + rounding;
+  const lower: number = squared === Infinity ? Number.MAX_VALUE : squared - rounding;
   const weights: Float64Array = new Float64Array(3);
+  const values: number[] = [];
+  const grid: bigint[] = [];
   const open: number[] = [0];
   while (open.length !== 0) {
     const node: number = open.pop()!;
-    const at: number = 6 * node;
-    const dx: number = Math.max(box[at]! - x, 0, x - box[at + 3]!);
-    const dy: number = Math.max(box[at + 1]! - y, 0, y - box[at + 4]!);
-    const dz: number = Math.max(box[at + 2]! - z, 0, z - box[at + 5]!);
-    if (dx * dx + dy * dy + dz * dz > squared) continue;
+    if (surfaceBoxDistance(box, node, x, y, z) > upper) continue;
     if (leftChild[node]! >= 0) {
       open.push(rightChild[node]!, leftChild[node]!);
       continue;
@@ -51,7 +58,23 @@ export function visitSurfaceWithin(
         corner[c + 8]!,
         weights,
       );
-      if (away <= squared && !visit(k, weights)) return false;
+      const ax: number = corner[c]!, ay: number = corner[c + 1]!, az: number = corner[c + 2]!;
+      const error: number = surfaceProjectionError(
+        x - ax, y - ay, z - az,
+        corner[c + 3]! - ax, corner[c + 4]! - ay, corner[c + 5]! - az,
+        corner[c + 6]! - ax, corner[c + 7]! - ay, corner[c + 8]! - az,
+        weights,
+      );
+      if (away - error > upper) continue;
+      // Use the same edge shares as a nearest search on this triangle.
+      // Overlapping distance bounds also need the exact radius comparison.
+      const refine: boolean = needsExactSurfaceWeights(away, error, weights[0]!, weights[1]!, weights[2]!);
+      if (refine || away + error >= lower) {
+        const exact = exactTriangleWitness(corner, c, c + 3, c + 6, x, y, z, values, grid);
+        if (reach !== Infinity && !withinSurfaceRadius(exact, reach)) continue;
+        if (refine) writeSurfaceWeights(exact, weights);
+      }
+      if (!visit(k, weights)) return false;
     }
   }
   return true;

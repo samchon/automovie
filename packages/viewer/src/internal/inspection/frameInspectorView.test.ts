@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieInspectionCamera,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionView,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,8 +14,12 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
+import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
 import { frameInspectorView } from "./frameInspectorView";
+import { groupInspectorIncidents } from "./groupInspectorIncidents";
 import { holdInspectorView } from "./holdInspectorView";
+import { observeInspectorDiagnostics } from "./observeInspectorDiagnostics";
 
 describe("inspector fixed views", (): void => {
   const viewed: IAutoMovieInspectionCamera = {
@@ -113,5 +118,157 @@ describe("inspector fixed views", (): void => {
     const all = frameInspectorView(live([]));
     if (!all.success) assert.fail(all.reason);
     assert.deepEqual(targetOf(all.view), { x: 3, y: 0, z: 0 });
+  });
+
+  test("Group contiguous inspection findings without losing their original order", (): void => {
+    const counts: number[] = [];
+    for (const total of [48, 96]) {
+      const incidents: IAutoMovieViewerInspectorScene.IIncident[] = [];
+      const log = createInspectorDiagnosticLog({
+        diagnosticIncident: (incident): void => {
+          incidents.push(incident);
+        },
+      });
+      const makeFinding = (
+        id: number,
+        severity: number,
+        filmTime: number,
+        outputFrame: number,
+      ): IAutoMovieInspectionDiagnostics.IFinding => ({
+        check: "motion-contact",
+        key: `body-${id}`,
+        code: "drift",
+        paths: [`body-${id}`],
+        category: "error",
+        confidence: "confirmed",
+        message: `Slow drift on body-${id}`,
+        witness: {
+          rank: severity,
+          time: { filmTime, outputFrame, shot: { path: "shot-1", time: filmTime } },
+        },
+      });
+      const coverage = Array.from({ length: total }, (_: unknown, i: number) => ({
+        check: "motion-contact",
+        key: `body-${i}`,
+        required: true,
+        success: true as const,
+      }));
+      const packet = (
+        filmTime: number,
+        outputFrame: number,
+        shot: string,
+        findings: readonly IAutoMovieInspectionDiagnostics.IFinding[],
+      ): IAutoMovieInspectionDiagnostics => ({
+        scope: "film",
+        time: { filmTime, outputFrame, shot: { path: shot, time: filmTime } },
+        findings,
+        coverage,
+      });
+
+      // Contiguous frames 0, 1, 2 with slow drift peaking at frame 1 for all >40 bodies.
+      for (const [frame, severity] of [[0, 1.0], [1, 3.5], [2, 2.0]] as const) {
+        const t: number = frame / 24;
+        observeInspectorDiagnostics(
+          log,
+          packet(
+            t,
+            frame,
+            "shot-1",
+            Array.from({ length: total }, (_: unknown, i: number) =>
+              makeFinding(i, severity + i * 1e-4, t, frame),
+            ),
+          ),
+          { playing: false, jump: 0 },
+        );
+      }
+      // Clear frame 3 closes all contiguous episodes.
+      observeInspectorDiagnostics(
+        log,
+        packet(3 / 24, 3, "shot-1", []),
+        { playing: false, jump: 0 },
+      );
+
+      // Every >40 finding emitted first in exact source order, then closed episode in exact source order.
+      const firstKeys: string[] = incidents
+        .filter((item) => item.kind === "first")
+        .map((item) => item.observation.finding.key);
+      const expectedKeys: string[] = Array.from({ length: total }, (_, i) => `body-${i}`);
+      assert.deepEqual(firstKeys, expectedKeys);
+      const closedEpisodes = incidents.filter((item) => item.kind === "episode");
+      assert.equal(closedEpisodes.length, total);
+      for (let i: number = 0; i < total; ++i) {
+        const ep = closedEpisodes[i]!;
+        assert.equal(ep.episode.first.finding.key, `body-${i}`);
+        assert.equal(ep.episode.samples, 3);
+        assert.equal(ep.episode.first.time.outputFrame, 0);
+        assert.equal(ep.episode.worst.time.outputFrame, 1);
+        assert.equal(ep.episode.last.outputFrame, 2);
+        assert.equal(ep.basis, "frames");
+      }
+
+      // Display grouping merges each first+episode pair into one visit without mutating input or losing order.
+      const snapshotBefore: number = incidents.length;
+      let reads: number = 0;
+      const observedIncidents = new Proxy(incidents, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++reads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const groups = groupInspectorIncidents(observedIncidents);
+      assert.equal(incidents.length, snapshotBefore);
+      assert.equal(groups.length, total);
+      counts.push(reads);
+
+      // Recovering all findings by recorded visit.order restores exact original order 0..total-1.
+      const recovered = groups
+        .flatMap((group) => group.visits)
+        .sort((a, b) => a.order - b.order);
+      assert.deepEqual(
+        recovered.map((visit) => [
+          visit.order,
+          visit.incident.kind === "episode"
+            ? visit.incident.episode.first.finding.key
+            : visit.incident.observation.finding.key,
+        ]),
+        expectedKeys.map((key, index) => [index, key]),
+      );
+
+      // Shot cut splits contiguous physical-time findings so separate shots never merge.
+      const cutLog = createInspectorDiagnosticLog({
+        diagnosticIncident: (incident): void => {
+          incidents.push(incident);
+        },
+      });
+      const beforeCut: number = incidents.length;
+      observeInspectorDiagnostics(
+        cutLog,
+        packet(10 / 24, 10, "shot-1", [makeFinding(0, 1.0, 10 / 24, 10)]),
+        { playing: false, jump: 0 },
+      );
+      observeInspectorDiagnostics(
+        cutLog,
+        packet(11 / 24, 11, "shot-2", [makeFinding(0, 2.0, 11 / 24, 11)]),
+        { playing: false, jump: 0 },
+      );
+      observeInspectorDiagnostics(
+        cutLog,
+        packet(12 / 24, 12, "shot-2", [makeFinding(0, 2.5, 12 / 24, 12)]),
+        { playing: false, jump: 0 },
+      );
+      observeInspectorDiagnostics(
+        cutLog,
+        packet(13 / 24, 13, "shot-2", []),
+        { playing: false, jump: 0 },
+      );
+      const cutIncidents = incidents.slice(beforeCut);
+      const cutEpisodes = cutIncidents.filter((item) => item.kind === "episode");
+      assert.equal(cutEpisodes.length, 1);
+      assert.equal(cutEpisodes[0]!.episode.samples, 2);
+      assert.equal(cutEpisodes[0]!.episode.first.time.outputFrame, 11);
+      assert.equal(cutEpisodes[0]!.episode.last.outputFrame, 12);
+    }
+    // Linear single-pass reads over 2*N incidents (N first + N episode).
+    assert.deepEqual(counts, [96, 192]);
   });
 });

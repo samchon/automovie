@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import type { AutoMovieArchetypePresentationTools } from "../models/props/instrument/AutoMovieArchetypePresentationTools";
+import { scaled } from "../authored-measures/scaled";
+import { difference } from "../authored-measures/difference";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { PRESENTATION_BUILD } from "./PRESENTATION_BUILD";
 import { PRESENTATION_UNITS } from "./PRESENTATION_UNITS";
@@ -57,7 +59,7 @@ export function createPresentationToolsArchetype(
         ? [
             {
               // The marker it fits has the same diameter and the same build.
-              terms: { diameter: build.bore - build.plug },
+              terms: { diameter: difference<never>(build.bore, build.plug) },
               minimum: 0,
               reason: "The cap goes on over the marker's neck.",
             },
@@ -65,7 +67,7 @@ export function createPresentationToolsArchetype(
         : []),
       {
         // The foot lies its own share of the radius below the body's top.
-        terms: { diameter: 1 - build.key.foot / 2, buttonTravel: -1 },
+        terms: { diameter: difference<never>(1, scaled<never>(0.5, build.key.foot)), buttonTravel: -1 },
         minimum: 0,
         reason: "The button's travel stays inside the body.",
       },

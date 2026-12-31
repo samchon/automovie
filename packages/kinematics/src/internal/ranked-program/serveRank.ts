@@ -109,6 +109,7 @@ export function serveRank(
     !damp && round < state.exactRounds && !exact;
     ++round
   ) {
+    state.work?.debit("operations");
     const activeRows: readonly number[] = state.active;
     const activeMults: readonly number[] = state.multipliers;
     let needsExact: boolean = false;

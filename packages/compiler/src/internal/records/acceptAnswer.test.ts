@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { createJobTrial } from "../job/createJobTrial";
 import { query } from "../test/query";
 import { read } from "../test/read";
 import { sequence } from "../test/sequence";
@@ -27,6 +28,50 @@ test("an answer that equals the one before is walked once and never taken into t
   assert.equal(read(db, (context) => letters(context, "a")).count, 4);
   assert.deepEqual(reads, [1, 1, 1]);
   db.close();
+});
+
+test.each([8, 16])("a retained list of %i slots reads each side once and preserves the consumer on equality", (size) => {
+  const trial = createJobTrial();
+  const db = createDatabase({ trial: () => trial });
+  try {
+    const reads: number[] = [];
+    let consumers = 0;
+    const rows = db.register<string, readonly number[], never>({
+      name: "measured-rows", settled: true, frozen: true,
+      execute: (context) => {
+        const name = context.member("sequence", "a")!.field("name")!.value!;
+        const index = reads.push(0) - 1;
+        const slots = Array.from({ length: size }, (_, i) => i === size - 1 && name === "blue" ? -0 : i);
+        return { success: true, value: new Proxy(slots, {
+          get(target, key, receiver) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads[index]!;
+            return Reflect.get(target, key, receiver);
+          },
+        }) };
+      },
+    });
+    const last = query(db, "last", (context) => {
+      ++consumers;
+      return rows(context, { input: "" }).value!.at(-1)!;
+    });
+    function take(name: string): number {
+      assert.ok(db.submit("", [sequence("a", name)]).success);
+      return read(db, (context) => last(context, ""));
+    }
+    assert.equal(take("red"), size - 1);
+    reads[0] = 0;
+    const before = trial.usage().spent.traversed;
+    assert.equal(take("tan"), size - 1);
+    assert.deepEqual(reads, [size, size]);
+    assert.ok(trial.usage().spent.traversed - before >= 16 * size);
+    assert.equal(consumers, 1);
+    assert.ok(Object.is(take("blue"), -0));
+    assert.equal(consumers, 2);
+    assert.equal(take("red"), size - 1);
+    assert.equal(trial.usage().live, 0);
+  } finally {
+    db.close();
+  }
 });
 
 test("partial immutable answer compares each numeric slot once before taking a changed version", () => {
@@ -248,8 +293,17 @@ test("partial immutable answer keeps each root's nested digest until its last in
   const owners = records.filter(({ query }) => query.name === "data");
   const readers = records.filter(({ query }) => query.name === "read-row");
   assert.deepEqual([owners.length, readers.length], [2, 2]);
-  assert.deepEqual(store.charges.get(list), { bytes: 8192, references: 4 });
+  // Four record edges keep two roots. Each root links the list once.
+  assert.notEqual(held[0], held[1]);
+  for (const row of held) {
+    assert.equal(owners.filter((record) => record.owners.answer.has(row)).length, 1);
+    assert.equal(readers.filter((record) => record.owners.input.has(row)).length, 1);
+    assert.equal(store.charges.get(row)?.references, 2);
+    assert.equal(store.charges.get(row)?.children?.get(list), 8192);
+  }
+  assert.deepEqual(store.charges.get(list), { bytes: 8192, references: 2 });
   for (const owner of owners) releaseRecord(store, owner);
+  for (const row of held) assert.equal(store.charges.get(row)?.references, 1);
   assert.equal(store.partDigests.get(list)?.references, 2);
   assert.equal(store.charges.get(list)?.references, 2);
   releaseRecord(store, readers[0]!);
@@ -987,6 +1041,7 @@ test("partial immutable answer changes revision when only the alias of an equal 
     assert.equal(result.value.binary[0] === result.value.binary[1], views);
     const buffers = [...db.store.charges.keys()].filter((item) => item instanceof ArrayBuffer);
     assert.equal(buffers.length, views ? 1 : 2);
+    for (const buffer of buffers) assert.equal(buffer.byteLength, 2);
   }
   assert.equal(runs, 8);
   db.close();
@@ -1177,7 +1232,9 @@ test("partial answer keeps apart what an edit splits and together what it joins,
       assert.equal(pair[0] === pair[1], one);
       for (const data of pair) assert.deepEqual(data, make());
       const record = [...db.store.records.values()].find(({ key }) => key.input === edit)!;
-      const held = [...record.owners.answer.keys()].filter((owner) => owner instanceof ArrayBuffer);
+      const value = record.answer!.value as object;
+      assert.ok(record.owners.answer.has(value));
+      const held = [...db.store.kept.get(value)!.owners.keys()].filter((owner) => owner instanceof ArrayBuffer);
       assert.equal(held.length, one ? 1 : 2);
     }
     db.close();
@@ -1244,11 +1301,14 @@ test("partial answer that is a view keeps its charge and its content key when on
     const [first, next] = [ask(0), ask(1)];
     assert.equal(next.held, first.held);
     assert.deepEqual([first.noted, next.noted], [0, 1]);
-    assert.deepEqual(buffersOf(db), [{ bytes: 8192, references: 2 }]);
+    // Both records hold the view, and the view alone holds its buffer.
+    assert.equal(store.charges.get(next.held)!.references, 2);
+    assert.deepEqual(buffersOf(db), [{ bytes: 8192, references: 1 }]);
     // The value does not hold what only its warnings hold.
     assert.deepEqual([...store.kept.get(next.held)!.owners.values()].sort((a, b) => a - b), [8, 8192]);
     releaseRecord(store, first.record);
     assert.ok(store.kept.has(next.held));
+    assert.equal(store.charges.get(next.held)!.references, 1);
     assert.deepEqual(buffersOf(db), [{ bytes: 8192, references: 1 }]);
     const changed = ask(2);
     assert.notEqual(changed.held, next.held);
@@ -1383,10 +1443,10 @@ test("an answer is frozen in the walk that measures it, and what a child froze i
     return [first, later];
   };
   for (const count of [8, 16]) {
-    // One look each: whether the row is frozen, its names, and whether anything hides beside them.
-    assert.deepEqual(work(count, false), [3 * count, 0]);
-    // The rows that hold a buffer are looked through for each answer that has to lend copies of them.
-    assert.ok(work(count, true)[1]! > 0);
+    // One look tells whether the row is frozen, and one lists all its names, with those that hide.
+    assert.deepEqual(work(count, false), [2 * count, 0]);
+    // A row with a buffer is copied in the same walk. Each later answer lends copies of what is kept.
+    assert.deepEqual(work(count, true), [2 * count, 0]);
   }
 });
 
@@ -1550,4 +1610,108 @@ test("partial answer copies a mutable part once and describes a frozen part once
       assert.deepEqual([seen.described, seen.listed], [0, 0]);
       db.close();
     }
+});
+
+test("opaque equals is invoked only on two successes and never on opaque fallback previews (#8732)", (): void => {
+  const db = createDatabase();
+  try {
+    let equalsCalls: number = 0;
+    let downstreamRuns: number = 0;
+    const fixedError = {
+      domain: "compiler" as const,
+      producer: "opaque.preview",
+      kind: "range" as const,
+      severity: "error" as const,
+      path: "" as const,
+      segments: [] as const,
+      sources: [] as const,
+      iterations: [] as const,
+      value: null,
+      expected: "Valid rows",
+      reason: "Rows are unavailable.",
+      fix: "Supply valid rows.",
+    };
+    const warn = (reason: string) => ({
+      ...fixedError,
+      severity: "warning" as const,
+      reason,
+    });
+    const op = db.register<
+      null,
+      { readonly rows: readonly number[] },
+      "range",
+      { readonly preview: number }
+    >({
+      name: "opaque.preview",
+      opaque: true,
+      equals(before, after) {
+        ++equalsCalls;
+        // Intentionally accesses `rows.length` which only exists on `Value`, never on `Fallback`.
+        return before.rows.length === after.rows.length;
+      },
+      execute(context) {
+        const mode: string = context.member("sequence", "a")?.field("name")?.value ?? "";
+        if (mode.startsWith("fail:")) {
+          return {
+            success: false,
+            value: { preview: Number(mode.slice(5)) },
+            errors: [fixedError],
+          };
+        }
+        const [rawCount, note] = mode.split("|");
+        const count = Number(rawCount);
+        return {
+          success: true,
+          value: { rows: Array.from({ length: count }, (_, i) => i) },
+          ...(note ? { warnings: [warn(note)] } : {}),
+        };
+      },
+    });
+    const reader = db.register<null, string, never>({
+      name: "opaque.previewReader",
+      execute(context) {
+        ++downstreamRuns;
+        const res = op(context, { input: null });
+        return {
+          success: true,
+          value: res.success
+            ? `ok:${res.value.rows.length}:${res.warnings?.[0]?.reason ?? ""}`
+            : `fail:${res.value.preview}`,
+        };
+      },
+    });
+
+    // Two failed opaque previews must never call `equals` (would throw accessing `.rows.length`) and must notify downstream.
+    assert.ok(db.submit("", [sequence("a", "fail:1")]).success);
+    assert.equal(read(db, (c) => reader(c, { input: null }).value), "fail:1");
+    assert.equal(equalsCalls, 0);
+    assert.equal(downstreamRuns, 1);
+
+    assert.ok(db.submit("", [sequence("a", "fail:2")]).success);
+    assert.equal(read(db, (c) => reader(c, { input: null }).value), "fail:2");
+    assert.equal(equalsCalls, 0);
+    assert.equal(downstreamRuns, 2);
+
+    // Recovery from failure to success never calls `equals` and notifies downstream.
+    assert.ok(db.submit("", [sequence("a", "2|w1")]).success);
+    assert.equal(read(db, (c) => reader(c, { input: null }).value), "ok:2:w1");
+    assert.equal(equalsCalls, 0);
+    assert.equal(downstreamRuns, 3);
+
+    // Two successes with equal warnings and equal rows.length invoke `equals` once and backdate downstream.
+    assert.ok(db.submit("", [sequence("a", "2|w1")]).success);
+    // Force an actual input change with same row count + same warning.
+    assert.ok(db.submit("", [sequence("a", "02|w1")]).success);
+    assert.equal(read(db, (c) => reader(c, { input: null }).value), "ok:2:w1");
+    assert.equal(equalsCalls, 1);
+    assert.equal(downstreamRuns, 3);
+
+    // Warning-only change on success invalidates downstream without false backdating.
+    assert.ok(db.submit("", [sequence("a", "2|w2")]).success);
+    assert.equal(read(db, (c) => reader(c, { input: null }).value), "ok:2:w2");
+    assert.equal(equalsCalls, 1);
+    assert.equal(downstreamRuns, 4);
+  } finally {
+    db.close();
+  }
 });

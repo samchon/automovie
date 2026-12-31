@@ -95,6 +95,45 @@ test("two level skins that run out pass over without a crease, whatever share ea
   }
 });
 
+test("partly held skins keep a continuous slope and influence as an oblique crossing changes sides", () => {
+  const step = 1e-6;
+  for (const turn of [0.2, Math.PI / 4, Math.PI / 2]) {
+    for (const [a, b] of [[0.2, 0.8], [0.4, 0.4], [0, 0], [1, 0.5]] as const) {
+      const at = (offset: number, swapped = false) => {
+        const one = { ...read(COARSE, 1 + offset, 0), hold: a };
+        const other = { ...read(SLIM, 1 - offset, turn), hold: b };
+        return swapped ? blendLoftReadings(other, one, RADIUS) : blendLoftReadings(one, other, RADIUS);
+      };
+      const weight = (reading: ILoftComposition.IReading) =>
+        reading.parts.find(({ part }) => part === COARSE)!.weight;
+      const middle = at(0);
+      const left = at(-step);
+      const right = at(step);
+      assert.ok(Math.abs(weight(middle) - weight(at(0, true))) < 1e-12);
+      assert.ok(Math.abs(weight(left) - weight(right)) < 1e-4);
+      const fromLeft = (middle.distance - left.distance) / step;
+      const fromRight = (right.distance - middle.distance) / step;
+      assert.ok(Math.abs(fromLeft - fromRight) < 1e-4);
+      assert.ok(Math.abs(fromLeft - (a - b)) < 1e-4);
+    }
+  }
+});
+
+test("complementary shares of one skin keep the full round against a third skin", () => {
+  const whole = read(COARSE, 0, 0);
+  const cross = read(SLIM, 0, Math.PI / 2);
+  for (const hold of [0.25, 0.5, 0.75]) {
+    const shared = blendLoftReadings(
+      { ...whole, hold },
+      { ...read(SLIM, 0, 0), hold: 1 - hold },
+      RADIUS,
+    );
+    assert.equal(shared.hold, 1);
+    assert.equal(blendLoftReadings(shared, cross, RADIUS).distance,
+      blendLoftReadings(whole, cross, RADIUS).distance);
+  }
+});
+
 test("the floor between two skins that face each other has no step where they change places", (): void => {
   // Two walls at the same distance on both sides of the middle line, and the floor that they stand on.
   const web = (off: number): number => {

@@ -1,18 +1,18 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeHighJump } from "../models/sport/equipment/AutoMovieArchetypeHighJump";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { HIGH_JUMP_BANDS } from "../track-apparatus/HIGH_JUMP_BANDS";
 import { HIGH_JUMP_PARTS } from "../track-apparatus/HIGH_JUMP_PARTS";
 import { TRACK_COLORS } from "../track-apparatus/TRACK_COLORS";
 import { TRACK_DRESSES } from "../track-apparatus/TRACK_DRESSES";
 import { CROSSBAR_KG } from "./CROSSBAR_KG";
-import { declareCrossbarPart } from "./declareCrossbarPart";
 import { dressOf } from "./dressOf";
 import { vaultBox } from "./vaultBox";
 
@@ -40,6 +40,7 @@ const STOCK = {
  *   Technical Rules 26.7, 27.6, 27.8 and 28.10 with their figures.
  */
 export function declareHighJumpPart(
+  bar: typeof AutoMovieArchetypeHighJump.crossbarPart,
   input: AutoMovieArchetypeHighJump.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { kind = "highJump" } = input;
@@ -66,29 +67,29 @@ export function declareHighJumpPart(
     material: "aluminium", color: colors.upright, weight: { type: "allocated" },
   } as const;
   const dress = (piece: string) => dressOf(TRACK_DRESSES.highJump, piece);
-  const upright: Measure = M.times(0.5, uprightDiameter);
-  const peg: Measure = M.times(0.5, pegDiameter);
-  const arm: Measure = M.times(0.5, armDiameter);
-  const inside: Measure = M.times(0.5, span);
+  const upright: Measure = MEASURE.times(0.5, uprightDiameter);
+  const peg: Measure = MEASURE.times(0.5, pegDiameter);
+  const arm: Measure = MEASURE.times(0.5, armDiameter);
+  const inside: Measure = MEASURE.times(0.5, span);
   // An end piece lies on its flat face at the height of the bar's middle.
-  const flat: Measure = M.less(height, M.times(0.5, diameter));
-  const front: Measure = M.less(setback, M.times(0.5, endWidth));
+  const flat: Measure = MEASURE.less(height, MEASURE.times(0.5, diameter));
+  const front: Measure = MEASURE.less(setback, MEASURE.times(0.5, endWidth));
   // The backing stands behind the bar with its face against the end piece.
-  const behind: Measure = M.less(front, peg);
+  const behind: Measure = MEASURE.less(front, peg);
   const z: Measure = pegs ? behind : setback;
-  const standing: Measure = M.plus(pegs ? M.times(0.5, uprightSpan) : inside, upright);
+  const standing: Measure = MEASURE.plus(pegs ? MEASURE.times(0.5, uprightSpan) : inside, upright);
   const solids: Record<string, IStandingBodies.Solid> = {};
   for (const [name, side] of [["left", 1], ["right", -1]] as const) {
-    const x: Measure = M.times(side, standing);
+    const x: Measure = MEASURE.times(side, standing);
     solids[`${name}Base`] = {
       ...matter,
       shape: { type: "box", width: baseWidth, height: baseHeight, depth: baseLength },
-      at: [x, M.times(0.5, baseHeight), z],
+      at: [x, MEASURE.times(0.5, baseHeight), z],
       drawing: dress(`base-${name}`),
     };
     solids[`${name}Upright`] = {
       ...matter,
-      shape: roundRod(M.less(M.plus(height, above), baseHeight), upright),
+      shape: roundRod(MEASURE.less(MEASURE.plus(height, above), baseHeight), upright),
       at: [x, baseHeight, z],
       drawing: dress(`upright-${name}`),
     };
@@ -97,27 +98,27 @@ export function declareHighJumpPart(
         ...matter,
         shape: { type: "box", width: supportLength, height: supportThickness, depth: supportWidth },
         at: [
-          M.times(side, M.less(inside, M.times(0.5, supportLength))),
-          M.less(flat, M.times(0.5, supportThickness)),
+          MEASURE.times(side, MEASURE.less(inside, MEASURE.times(0.5, supportLength))),
+          MEASURE.less(flat, MEASURE.times(0.5, supportThickness)),
           z,
         ],
         drawing: dress(`support-${name}`),
       };
       continue;
     }
-    const out: Measure = M.times(side, M.plus(inside, peg));
+    const out: Measure = MEASURE.times(side, MEASURE.plus(inside, peg));
     solids[`${name}Arm`] = {
       ...matter,
-      shape: roundRod(M.less(standing, inside), arm),
-      at: [M.times(side, inside), M.less(flat, arm), z],
+      shape: roundRod(MEASURE.less(standing, inside), arm),
+      at: [MEASURE.times(side, inside), MEASURE.less(flat, arm), z],
       turn: side > 0 ? PART_FRAMES.Y_TO_POS_X_ROLL : PART_FRAMES.Y_TO_NEG_X_ROLL,
       drawing: dress(`arm-${name}`),
     };
     solids[`${name}Peg`] = {
       ...matter,
       // The rule measures it from the backing toward the landing area.
-      shape: roundRod(M.plus(peg, pegLength), peg),
-      at: [out, M.less(flat, peg), z],
+      shape: roundRod(MEASURE.plus(peg, pegLength), peg),
+      at: [out, MEASURE.less(flat, peg), z],
       turn: PART_FRAMES.Y_TO_POS_Z,
       drawing: dress(`peg-${name}`),
     };
@@ -131,7 +132,7 @@ export function declareHighJumpPart(
   const sunk = box ? vaultBox(input, { ...matter, color: colors.box }) : undefined;
   const { crossbar = true, barKg = CROSSBAR_KG[kind] } = input;
   const place: IStandingBodies.IPlace = { at: [0, flat, setback] };
-  return declareStandingBodies({
+  const apparatus = declareStandingBodies({
     base: "apparatus",
     bodies: {
       apparatus: {
@@ -140,11 +141,11 @@ export function declareHighJumpPart(
         ...(crossbar ? {} : { ports: { bar: place } }),
       },
     },
-    totalKg: crossbar ? M.plus(massKg, barKg) : massKg,
+    totalKg: crossbar ? MEASURE.plus(massKg, barKg) : massKg,
     ...(crossbar
       ? {
           mounts: {
-            crossbar: { ...place, body: "apparatus", part: declareCrossbarPart(input) },
+            crossbar: { ...place, body: "apparatus", part: bar(input) },
           },
           exports: {
             ports: { bar: { use: "crossbar", name: "bar" } },
@@ -153,4 +154,5 @@ export function declareHighJumpPart(
         }
       : {}),
   });
+  return sunk ? passedOn(apparatus, sunk.sizing) : apparatus;
 }

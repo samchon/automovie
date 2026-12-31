@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
+import type { AutoMovieArchetypePolearm } from "../models/weapons/AutoMovieArchetypePolearm";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

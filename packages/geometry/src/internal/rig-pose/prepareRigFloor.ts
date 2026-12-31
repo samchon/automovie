@@ -7,10 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import {
   acosBinary64,
   atan2Binary64,
+  cosBinary64,
   hypotBinary64,
 } from "../binary64/binary64Operations";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
@@ -92,7 +93,7 @@ export function prepareRigFloor(
   )
     return null;
 
-  const normal: IAutoMovieVector3 = V.normalize(floor.normal);
+  const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(floor.normal);
   const under = prepareFloorSurface(floor);
   const over = floor.ceiling ? prepareFloorSurface(floor.ceiling) : null;
   /** Coordinates of the chain and of all that hangs on it. */
@@ -102,7 +103,7 @@ export function prepareRigFloor(
   // The links are placed in the frame of the one that carries the floor.
   const frames: Float64Array = new Float64Array(7 * links.length);
   frames[7 * carrier + 6] = 1;
-  const heightOf = (point: IAutoMovieVector3): number => V.dot(normal, point) -
+  const heightOf = (point: IAutoMovieVector3): number => AutoMovieGeometryVector3.dot(normal, point) -
     floor.offset;
   const heightAt = (link: number): number => heightOf(linkPlace(frames, link));
 
@@ -125,7 +126,7 @@ export function prepareRigFloor(
     const next: IChainLink | undefined = chain[index + 1];
     return next
       ? linkPlace(frames, next.link)
-      : V.add(linkPlace(frames, tip), rotateVector(linkTurn(frames, tip), tail));
+      : AutoMovieGeometryVector3.add(linkPlace(frames, tip), rotateVector(linkTurn(frames, tip), tail));
   };
   /** Height of what the turn of a member of the chain carries: the next one, or the end. */
   const heightAfter = (index: number): number => heightOf(
@@ -228,7 +229,7 @@ export function prepareRigFloor(
   function placeIn(link: number, point: IAutoMovieVector3): IAutoMovieVector3 {
     return rotateVector(
       inverse(linkTurn(frames, link)),
-      V.subtract(point, linkPlace(frames, link)),
+      AutoMovieGeometryVector3.subtract(point, linkPlace(frames, link)),
     );
   }
 
@@ -319,7 +320,7 @@ export function prepareRigFloor(
 
   /** Lay values on the floor in place, place the points, and write the lifts that it took. */
   function lie(values: Float64Array, lifts: Float64Array): void {
-    lifts.fill(0);
+    lifts.fill(0, 3 * start, 3 * last + 3);
     /** The last link that stands where the values so far put it. Those behind it wait until they are read. */
     let placed: number = start - 1;
     const placeTo = (link: number): void => {
@@ -329,7 +330,7 @@ export function prepareRigFloor(
     };
     /** Move a link with all that hangs on it along the normal, which turns none of them. */
     const raise = (link: number, rise: number): void => {
-      const { x, y, z } = V.scale(
+      const { x, y, z } = AutoMovieGeometryVector3.scale(
         rotateVector(inverse(linkTurn(frames, links[link]!.parent)), normal),
         rise,
       );
@@ -406,12 +407,58 @@ export function prepareRigFloor(
         values[coordinate] = asked;
       }
       if (reach > 0) {
-        // Of the two angles at the clearance, take the one nearer to the pose.
-        const half: number =
-          acosBinary64(Math.min(1, Math.max(-1, (need - middle) / reach))) * RAD2DEG;
+        // Intersect both periodic root families (peak ± half + 360k) with [least, most]
+        // before choosing the legal root nearest to `asked`.
+        const ratio: number = (need - middle) / reach;
         const { least, most }: IAutoMovieRigRange = roomInSums(rig, coordinate, values);
-        const stopped: number = asked - away + (away < 0 ? -half : half);
-        values[coordinate] = Math.min(most, Math.max(least, stopped));
+        const peak: number = asked - away;
+        let chosen: number | undefined;
+        if (ratio <= 1) {
+          const half: number =
+            acosBinary64(Math.max(-1, ratio)) * RAD2DEG;
+          let bestDist: number = Infinity;
+          for (const baseRoot of [peak - half, peak + half]) {
+            const kMin: number = Math.ceil((least - baseRoot) / 360);
+            const kMax: number = Math.floor((most - baseRoot) / 360);
+            if (kMin > kMax) continue;
+            const kNear: number = (asked - baseRoot) / 360;
+            const kLow: number = Math.min(kMax, Math.max(kMin, Math.floor(kNear)));
+            const kHigh: number = Math.min(kMax, Math.max(kMin, Math.ceil(kNear)));
+            for (const k of kLow === kHigh ? [kLow] : [kLow, kHigh]) {
+              const cand: number = Math.min(most, Math.max(least, baseRoot + 360 * k));
+              const dist: number = Math.abs(cand - asked);
+              if (dist < bestDist) {
+                bestDist = dist;
+                chosen = cand;
+              }
+            }
+          }
+        }
+        if (chosen === undefined) {
+          // No clearance root lies inside [least, most]: choose the legal angle maximizing height.
+          const fallbacks: number[] = [least, most];
+          const kPeakMin: number = Math.ceil((least - peak) / 360);
+          const kPeakMax: number = Math.floor((most - peak) / 360);
+          if (kPeakMin <= kPeakMax) {
+            const kPeak: number = Math.min(
+              kPeakMax,
+              Math.max(kPeakMin, Math.round((asked - peak) / 360)),
+            );
+            fallbacks.push(Math.min(most, Math.max(least, peak + 360 * kPeak)));
+          }
+          let bestHeight: number = -Infinity;
+          let bestDist: number = Infinity;
+          for (const cand of fallbacks) {
+            const h: number = cosBinary64((cand - peak) * DEG2RAD);
+            const d: number = Math.abs(cand - asked);
+            if (h > bestHeight || (h === bestHeight && d < bestDist)) {
+              bestHeight = h;
+              bestDist = d;
+              chosen = cand;
+            }
+          }
+        }
+        values[coordinate] = chosen!;
       }
       placed = Math.min(placed, link - 1);
     });
@@ -424,7 +471,7 @@ export function prepareRigFloor(
     });
     if (rise > 0) {
       raise(start, rise);
-      skin(points);
+      if (over !== null) skin(points);
     }
   }
 
@@ -462,7 +509,7 @@ export function prepareRigFloor(
       turn: multiply(back, linkTurn(world, carrier)),
       place: rotateVector(
         back,
-        V.subtract(linkPlace(world, carrier), linkPlace(world, roof)),
+        AutoMovieGeometryVector3.subtract(linkPlace(world, carrier), linkPlace(world, roof)),
       ),
     };
   }
@@ -482,10 +529,10 @@ export function prepareRigFloor(
     const turn: IAutoMovieQuaternion = multiply(back, now.turn);
     const shift: IAutoMovieVector3 = rotateVector(
       back,
-      V.subtract(now.place, seatAtRest.place),
+      AutoMovieGeometryVector3.subtract(now.place, seatAtRest.place),
     );
     const clear = (from: Float64Array, index: number): number => {
-      const { x, y, z } = V.add(
+      const { x, y, z } = AutoMovieGeometryVector3.add(
         shift,
         rotateVector(turn, linkPlaceAt(from, index)),
       );

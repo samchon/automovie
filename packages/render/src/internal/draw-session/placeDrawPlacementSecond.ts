@@ -59,7 +59,11 @@ export async function placeDrawPlacementSecond(
   const entry: number | null = placed?.entry ?? null;
   const shot: string | null = placed?.shot ?? null;
   const settled: IDrawPlacement["settled"] = placement.settled;
+  // Trail sampling places the drawn second last, as its own plan places it.
+  const sampled: boolean = request.trail.length !== 0 && place === undefined &&
+    planned !== undefined && production === scene.production;
   if (
+    sampled ||
     !placement.reusesPlacement ||
     settled === null ||
     settled.production !== production ||
@@ -70,9 +74,9 @@ export async function placeDrawPlacementSecond(
   ) {
     forget();
     if (place) await place(placed, seconds);
-    else if (planned !== undefined && production === scene.production)
-      await placePlannedLayer(scene, planned, seconds);
-    else await placeDrawLayer(name, scene, placed, seconds);
+    else if (planned !== undefined && production === scene.production) {
+      if (!sampled) await placePlannedLayer(scene, planned, seconds);
+    } else await placeDrawLayer(name, scene, placed, seconds);
     if (placement.reusesPlacement && production === scene.production)
       placement.settled = {
         seconds, entry, shot, seeks: placement.seeks, production, planned: planned ?? undefined,

@@ -106,29 +106,76 @@ export function carrySpeeds(
     frame.set(speeds.subarray(3 * point, 3 * point + 3), 12);
     return frame;
   }
+  // Index ties and active holds by target matter once, then propagate wave by wave via dependents.
+  const tiesByMatter: { readonly point: number; readonly mover: number }[][] = Array.from(
+    { length: matters.length },
+    () => [],
+  );
+  for (let i: number = 0; i < ties.length; ++i) {
+    const tie = ties[i]!;
+    tiesByMatter[owners[tie.point]!]!.push(tie);
+  }
+  interface IMatterHold {
+    readonly own: ILooseEnd;
+    readonly other: ILooseEnd;
+  }
+  const holdsByMatter: IMatterHold[][] = Array.from({ length: matters.length }, () => []);
+  const dependents: Set<number>[] = Array.from({ length: matters.length }, () => new Set<number>());
+  const initialCandidates: Set<number> = new Set();
+  for (let number: number = 0; number < matters.length; ++number)
+    if (tiesByMatter[number]!.length > 0) initialCandidates.add(number);
+  for (let hold: number = 0; hold < holds.length; ++hold) {
+    const { during, a, b } = holds[hold]!;
+    if (state.parted[hold]! > 0 || second < during.start || second >= during.end)
+      continue;
+    const pairs: readonly (readonly [ILooseEnd, ILooseEnd])[] = [[a, b], [b, a]];
+    for (let p: number = 0; p < 2; ++p) {
+      const [end, other] = pairs[p]!;
+      // Separate placement leaves (used for self-exclusion and reactive wakeups) from
+      // borne leaves (used to decide whether a non-composed end already has a carrier on wave 0).
+      // Composed (`made`) ends are evaluated once on wave 0 because rules such as `aimed`
+      // can assign zero share to untied loose targets and may also report placement doubts.
+      const otherAllLeaves = leavesOf(other, false);
+      const otherAllMatters: Set<number> = new Set();
+      for (let l: number = 0; l < otherAllLeaves.length; ++l) {
+        const pts = otherAllLeaves[l]!.points;
+        if (pts.length > 0) otherAllMatters.add(owners[pts[0]!]!);
+      }
+      const otherBorneLeaves = leavesOf(other, true);
+      const otherBorneMatters: Set<number> = new Set();
+      for (let l: number = 0; l < otherBorneLeaves.length; ++l) {
+        const pts = otherBorneLeaves[l]!.points;
+        if (pts.length > 0) otherBorneMatters.add(owners[pts[0]!]!);
+      }
+      const endLeaves = leavesOf(end, true);
+      for (let l: number = 0; l < endLeaves.length; ++l) {
+        const own = endLeaves[l]!;
+        if (own.points.length === 0) continue;
+        const target: number = owners[own.points[0]!]!;
+        if (otherAllMatters.has(target)) continue;
+        holdsByMatter[target]!.push({ own, other });
+        if (other.made !== undefined || otherBorneMatters.size === 0)
+          initialCandidates.add(target);
+        for (const dep of otherAllMatters) dependents[dep]!.add(target);
+      }
+    }
+  }
   function listHolders(number: number): readonly IHolder[] {
-    return [
-      ...ties.flatMap(({ point, mover }): IHolder[] => (owners[point] === number ? [{ points: [point], weights: [1], frame: frameOfMover(mover) }] : [])),
-      ...holds.flatMap(({ during, a, b }, hold): IHolder[] => {
-        if (
-          state.parted[hold] > 0 || second < during.start || second >= during.end
-        )
-          return [];
-        return [[a, b], [b, a]].flatMap(([end, other]): IHolder[] => leavesOf(end, true).flatMap((
-          own,
-        ): IHolder[] => {
-          if (
-            own.points.length === 0 || owners[own.points[0]] !== number || leavesOf(other).some((
-            { points },
-          ) => points.length > 0 && owners[points[0]] === number)
-          )
-            return [];
-          const frame: Float64Array | null = frameOf(other);
-          const { points, weights } = spotEnd(own, second);
-          return frame ? [{ points, weights, frame }] : [];
-        }));
-      }),
-    ];
+    const result: IHolder[] = [];
+    const ownTies = tiesByMatter[number]!;
+    for (let i: number = 0; i < ownTies.length; ++i) {
+      const { point, mover } = ownTies[i]!;
+      result.push({ points: [point], weights: [1], frame: frameOfMover(mover) });
+    }
+    const ownHolds = holdsByMatter[number]!;
+    for (let i: number = 0; i < ownHolds.length; ++i) {
+      const { own, other } = ownHolds[i]!;
+      const frame: Float64Array | null = frameOf(other);
+      if (!frame) continue;
+      const { points, weights } = spotEnd(own, second);
+      result.push({ points, weights, frame });
+    }
+    return result;
   }
   function carryCord(
     { first, count, start, pieces, cord: { closed } }: ILooseCord,
@@ -221,16 +268,30 @@ export function carrySpeeds(
     }
   }
 
-  for (;;) {
+  let frontier: number[] = [...initialCandidates].sort((a, b) => a - b);
+  while (frontier.length > 0) {
     // One more ring of parts around what leads, each with all holders that are known by then.
-    const found = matters.flatMap((_, number) => (known.has(number) ? [] : [{ number, holders: listHolders(number) }])).filter(
-      ({ holders }) => holders.length > 0,
-    );
+    const found: { readonly number: number; readonly holders: readonly IHolder[] }[] = [];
+    for (let i: number = 0; i < frontier.length; ++i) {
+      const number: number = frontier[i]!;
+      if (known.has(number)) continue;
+      const holders: readonly IHolder[] = listHolders(number);
+      if (holders.length > 0) found.push({ number, holders });
+    }
     if (found.length === 0) break;
-    for (const { number, holders } of found)
-      if (number < cords.length) carryCord(cords[number], holders);
-      else carryMesh(matters[number], holders);
-    for (const { number } of found) known.add(number);
+    for (let i: number = 0; i < found.length; ++i) {
+      const { number, holders } = found[i]!;
+      if (number < cords.length) carryCord(cords[number]!, holders);
+      else carryMesh(matters[number]!, holders);
+    }
+    const next: Set<number> = new Set();
+    for (let i: number = 0; i < found.length; ++i) {
+      const number: number = found[i]!.number;
+      known.add(number);
+      for (const dep of dependents[number]!)
+        if (!known.has(dep)) next.add(dep);
+    }
+    frontier = [...next].sort((a, b) => a - b);
   }
   readTies(moving, second, "right", state.places, speeds);
   return { speeds, rigids, held: known };

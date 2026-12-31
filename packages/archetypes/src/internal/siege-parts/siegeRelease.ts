@@ -39,11 +39,11 @@ export function siegeRelease(
         [
           // The beds leave a gap for the drawbar.
           `release-bed-${side}`,
-          boxPiece([bed, 2 * pin, guide], {
+          boxPiece([bed, times(2, pin), guide], {
             ...matters.wood,
             at: [
               times(sign, plus(pin, times(0.5, bed))),
-              less(beam, 2 * pin),
+              less(beam, times(2, pin)),
               plus(start, times(0.5, guide)),
             ],
           }),

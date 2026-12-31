@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 import { dressModel } from "../detail-forms/dressModel";
 import { BALL_DRESSES } from "./BALL_DRESSES";
 

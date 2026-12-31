@@ -5,6 +5,39 @@ import type { IRegionClusters } from "./IRegionClusters";
 import { clusterRegionMembers } from "./clusterRegionMembers";
 
 describe("clusterRegionMembers", (): void => {
+  test("one split bounds work even when each sampled pivot removes just two members", () => {
+    const reads = [512, 1024].map((n) => {
+      const order = Array.from({ length: n }, (_, i) => i);
+      const values = new Array<number>(n).fill(-1);
+      for (let low = 0; low < n / 2; low += 2) {
+        const mid = (low + n - 1) >> 1;
+        values[order[low]!] = low;
+        values[order[mid]!] = low + 1;
+        [order[mid], order[low + 1]] = [order[low + 1]!, order[mid]!];
+      }
+      let next = n / 2;
+      for (const index of order) if (values[index] === -1) values[index] = next++;
+      const members = Int32Array.from(order, (_, i) => i);
+      let worst = 0;
+      for (const x of [values, [...members], [...members].reverse(), Array<number>(n).fill(0)]) {
+        let probes = 0;
+        const positions = new Proxy(x.flatMap((v) => [v, 0, 0]), {
+          get(target, field, receiver) {
+            ++probes;
+            return Reflect.get(target, field, receiver);
+          },
+        });
+        const { leafOf } = clusterRegionMembers(positions, members, n / 2);
+        const sorted = [...members].sort((a, b) => x[a]! - x[b]! || a - b);
+        for (const [rank, member] of sorted.entries())
+          assert.equal(leafOf[member], rank < n / 2 ? 1 : 2);
+        worst = Math.max(worst, probes);
+      }
+      return worst;
+    });
+    assert.ok(reads[0]! <= 64 * 512 && reads[1]! <= 64 * 1024, JSON.stringify(reads));
+  });
+
   /** Any numbers, the same in every run, many of them equal. */
   const any = (i: number, of: number): number => (Math.imul(i + 1, 0x9e3779b1) >>> 0) % of;
 

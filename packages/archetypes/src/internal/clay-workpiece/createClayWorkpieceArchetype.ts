@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import type { AutoMovieArchetypeClayWorkpiece } from "../models/props/household/AutoMovieArchetypeClayWorkpiece";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -174,7 +174,7 @@ export function createClayWorkpieceArchetype(
           part: null,
           offset: form.places.rimTop,
         },
-        width: scaled(0.5 - own.round, difference(rim, mouth)),
+        width: scaled(difference<never>(0.5, own.round), difference(rim, mouth)),
       },
     ]),
     stands: true,

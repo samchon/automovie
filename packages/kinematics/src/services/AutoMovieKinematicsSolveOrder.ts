@@ -76,7 +76,7 @@ export namespace AutoMovieKinematicsSolveOrder {
   ): IAutoMovieStagingResult<IAutoMovieResolvedOrder> {
     return {
       success: true,
-      value: prepareOrder(props.staging, props.reads)(props),
+      value: prepareOrder(props.staging, props.reads, false)(props),
     };
   }
 }

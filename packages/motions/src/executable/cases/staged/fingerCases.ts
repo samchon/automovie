@@ -58,7 +58,7 @@ function turnsPage(side: AutoMovieBodySide): IStagedCase {
       id: "turns", location: here(), from: BEGIN, arrives: 0.6, turns: 0.8, pace: { type: "eased" }, stance: UNSTATED,
       // The edge runs along the +X of its site, which points ahead. The hand need not turn over with the leaf.
       grip: { ...gripOf({ side, on: onPart("book", "page-edge"), out: AXES.up, fingers: AXES.left }), hold: { turnZ: OPEN } },
-      hinge: { body: "book", of: "page" }, angle: 150, returns: goesHome({ side }),
+      hinge: { body: "book", of: "page" }, lies: 0, angle: 150, returns: goesHome({ side }),
     })],
   });
 }
@@ -147,21 +147,41 @@ function passes(): IStagedCase {
   });
 }
 
+type IKey = readonly [thumb: AutoMovieBodySide, right: number, down: number];
+
+/** Keep the phone's key order while timing each thumb from its own last release. */
+export function thumbVoices(keys: readonly IKey[]) {
+  type Site = AutoMovieMotionHandling.IPlay.IVoice["sites"][number];
+  const contacts: Partial<Record<AutoMovieBodySide, { sites: [Site, ...Site[]]; last: number }>> = {};
+  const face = onPart("thing", "face");
+  for (const [index, [thumb, x, z]] of keys.entries()) {
+    const own = contacts[thumb];
+    const site = {
+      on: shifted(face, { x, z }),
+      when: own === undefined ? APPROACH + index * BEAT : (index - own.last) * BEAT - DWELL,
+      lasts: DWELL,
+    };
+    if (own === undefined) contacts[thumb] = { sites: [site], last: index };
+    else {
+      own.sites.push(site);
+      own.last = index;
+    }
+  }
+  const thumbs = SIDES.filter((side) => contacts[side] !== undefined);
+  const [first, ...others] = thumbs.map((side): AutoMovieMotionHandling.IPlay.IVoice => ({
+    id: `${side} thumb`, end: onPart("a", `${side}ThumbPad`), sites: contacts[side]!.sites, hold: tilted(60), force: null, clear: 0.012,
+  }));
+  return { thumbs, voices: [first!, ...others] as const };
+}
+
 /** A phone that the hands hold up while thumbs tap three keys, each named in metres to the right of the middle of the screen and down. */
 function types(): readonly IStagedCase[] {
-  type IKey = readonly [thumb: AutoMovieBodySide, right: number, down: number];
   const one: readonly IKey[] = [["right", 0.016, 0.016], ["right", 0.001, 0.021], ["right", 0.013, 0.031]];
   const both: readonly IKey[] = [["left", -0.016, 0.016], ["right", 0.016, 0.021], ["left", -0.013, 0.031]];
   const typed = (name: string, keys: readonly IKey[], raised: number): IStagedCase => {
     const holder: AutoMovieBodySide = "left";
     const { a, b } = behind("thing", holder);
-    const thumbs: readonly AutoMovieBodySide[] = SIDES.filter((side) => keys.some(([thumb]) => thumb === side));
-    const voice = (side: AutoMovieBodySide): AutoMovieMotionHandling.IPlay.IVoice => {
-      const [first, ...others] = keys.map(([thumb, x, z], index) => ({ thumb, index, on: shifted(onPart("thing", "face"), { x, z }) })).filter(({ thumb }) => thumb === side)
-        .map(({ on, index }, order, own) => ({ on, when: order === 0 ? APPROACH + index * BEAT : (index - own[order - 1]!.index) * BEAT - DWELL, lasts: DWELL }));
-      return { id: `${side} thumb`, end: onPart("a", `${side}ThumbPad`), sites: [first!, ...others], hold: tilted(60), force: null, clear: 0.012 };
-    };
-    const [first, ...others] = thumbs.map(voice);
+    const { thumbs, voices } = thumbVoices(keys);
     return companyCase(name, {
       seconds: 3.2, things: () => [inHand.placed(phone())],
       does: () => [
@@ -171,7 +191,7 @@ function types(): readonly IStagedCase[] {
           brings: [{ end: onPart("thing", "face"), target: shifted(worldAt({ x: 0.04, y: raised, z: 0.36 }), undefined, turnedBy("y", 180)), arrives: 0.6, hold: tilted(90), stance: UNSTATED }],
         }),
         AutoMovieMotionFingerActs.text({
-          id: "types", location: here(), from: at("raises/brought"), voices: [first!, ...others], places: [], stance: UNSTATED,
+          id: "types", location: here(), from: at("raises/brought"), voices, places: [], stance: UNSTATED,
           returns: thumbs.filter((side) => side !== holder).map((side) => goesHome({ side })),
         }),
       ],

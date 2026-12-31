@@ -58,3 +58,19 @@ describe("The farthest point of a cell from the nearest of some bodies", (): voi
     assert.equal(farthestMiss([[at(0.5, 1.5, 0), at(0.5, 2.25, 0)]], parts, 0, 0.001), 0.25);
   });
 });
+
+test.each([0.01, 0.00001])("a proven cover breach stops subdivision at tolerance %g", (tolerance) => {
+  // The two distances cross at 2/3. Neither endpoint is the farthest.
+  let calls = 0;
+  const cells = [[at(0, 0, 0), at(1, 0, 0)]];
+  const parts = [
+    ({ x }: IAutoMovieVector3) => { ++calls; return x; },
+    ({ x }: IAutoMovieVector3) => { ++calls; return 2 * (1 - x); },
+  ];
+  const fine = tolerance / 64;
+  const bound = farthestMiss(cells, parts, 0, fine, tolerance);
+  assert.ok(bound >= 2 / 3 && bound <= 1, String(bound));
+  assert.equal(calls, 6);
+  const measured = farthestMiss(cells, parts, 0, fine);
+  assert.ok(measured >= 2 / 3 && measured <= 2 / 3 + fine);
+});

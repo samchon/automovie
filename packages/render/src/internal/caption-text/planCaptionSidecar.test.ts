@@ -4,7 +4,7 @@ import type { IAutoMovieScript } from "@automovie/interface";
 
 import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { createTestProduction } from "../test/engine/createTestProduction";
-import { createTestSchedule } from "../test/engine/createTestSchedule";
+import { createTestScheduleReader } from "../test/engine/createTestScheduleReader";
 import { planCaptionSidecar } from "./planCaptionSidecar";
 
 const base = { temporal: null, interactsWith: [] };
@@ -25,7 +25,7 @@ const SCRIPT: IAutoMovieScript = {
 describe("planCaptionSidecar", (): void => {
   test("gives each run of frames on one beat one entry, with its caption and scene slug or null", (): void => {
     // 1 s + 1 s + 0.5 s at 4 fps: frames 0-3, 4-7 and 8-9.
-    assert.deepEqual(planCaptionSidecar({ script: SCRIPT, production: createTestProduction([{ shot: "shot:a", duration: 1 }, { shot: "shot:b", duration: 1 }, { shot: "shot:c", duration: 0.5 }], 4) }, (reader) => createTestSchedule(reader, [4, 4, 2])), {
+    assert.deepEqual(planCaptionSidecar({ script: SCRIPT, production: createTestProduction([{ shot: "shot:a", duration: 1 }, { shot: "shot:b", duration: 1 }, { shot: "shot:c", duration: 0.5 }], 4) }, createTestScheduleReader([4, 4, 2])), {
       target: "seq",
       fps: 4,
       frameCount: 10,
@@ -38,7 +38,7 @@ describe("planCaptionSidecar", (): void => {
   });
 
   test("opens a new entry when a beat returns after another", (): void => {
-    const sidecar = planCaptionSidecar({ script: SCRIPT, production: createTestProduction(["shot:a", "shot:b", "shot:a"].map((shot) => ({ shot, duration: 1 })), 2) }, (reader) => createTestSchedule(reader, [2, 2, 2]));
+    const sidecar = planCaptionSidecar({ script: SCRIPT, production: createTestProduction(["shot:a", "shot:b", "shot:a"].map((shot) => ({ shot, duration: 1 })), 2) }, createTestScheduleReader([2, 2, 2]));
     assert.deepEqual(
       sidecar.entries.map(({ frameStart, frameEnd, beat }) => [frameStart, frameEnd, beat]),
       [
@@ -58,7 +58,7 @@ describe("planCaptionSidecar", (): void => {
         { shot: "shot:a", duration: 0.6, dissolve: 0.4 },
         { shot: "shot:b", duration: 1 },
       ], 4),
-    }, (reader) => createTestSchedule(reader, [3, 3], [
+    }, createTestScheduleReader([3, 3], [
       { entry: 1, from: "shot:a", to: "shot:b", kind: "crossDissolve", start: 0.6, end: 1, duration: 0.4 },
     ]));
     assert.equal(sidecar.frameCount, 6);

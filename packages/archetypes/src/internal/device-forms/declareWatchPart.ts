@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import type { AutoMovieArchetypeWatch } from "../models/props/instrument/AutoMovieArchetypeWatch";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -138,7 +139,7 @@ export function declareWatchPart(
     sites,
     ...(params.minuteLength === undefined
       ? {}
-      : { rig: { couplings: [followingJoint("hourHand", "minuteHand", 1 / 12)] } }),
+      : { rig: { couplings: [followingJoint("hourHand", "minuteHand", MEASURE.over(1, 12))] } }),
   });
 
   /** The winding crown on the middle of one side of the case. */
@@ -148,7 +149,7 @@ export function declareWatchPart(
     const turn: IObjectPart.Turn =
       sign === 1 ? OBJECT_TURNS.Y_TO_POS_X : OBJECT_TURNS.Y_TO_NEG_X;
     const at: IObjectPart.Point = [
-      times(0.5 * sign, plus(width, reach)),
+      times(scaled<never>(0.5, sign), plus(width, reach)),
       plus(seat, times(0.5, height)),
       0,
     ];
@@ -186,7 +187,7 @@ export function declareWatchPart(
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
         ...(under === 0 ? { drive: "follower" as const } : {}),
       };
-      sites[name] = {
+      sites[`${name}Tip`] = {
         at: [0, plus(y, thick), times(-1, length)],
         surface: { type: "point" },
         matter: "steel",

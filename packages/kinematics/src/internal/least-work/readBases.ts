@@ -49,8 +49,9 @@ export function readBases(
   schedule: IAutoMovieResolvedSchedule,
   body: number,
   stated: readonly number[],
-  axes: IRootAxes,
+  axes: IRootAxes | null,
   findings: StagedFinding[],
+  wantCoords: ReadonlySet<number> | null = null,
 ): IBodyBases {
   const tell = (finding: Parameters<typeof stagedFinding>[1]): void => {
     findings.push(stagedFinding("AutoMovieKinematicsBaseLaying.lay", finding));
@@ -113,42 +114,53 @@ export function readBases(
       2,
     );
     // Keys of each coordinate and its part of the values that are stated for it.
-    const named = new Map<number, { readonly keys: IBaseKey[]; share: number }>();
-    let next: number = 0;
-    for (const [index, key] of statement.keys.entries())
-      for (const { value, rate } of key.values) {
-        const use = one.coordinates[next++]!;
-        if (seconds[index] === Infinity) continue;
-        const parted = divideValue(rig, use, value, rate ?? null);
-        if (typeof parted === "string")
-          tell({
-            kind: "unsupported",
-            value,
-            expected: "A share with stated parts, or a comfort for each of its coordinates",
-            reason: `${name} states one value for several coordinates, which take even parts of it. ${parted}`,
-            fix: "State the parts of the share or every comfort in the rig, or name its coordinates one by one.",
-          });
-        const divided = typeof parted === "string"
-          ? divideEvenly(rig, use, value, rate ?? null)
-          : parted;
-        for (const [part, coordinate] of use.coordinates.entries()) {
-          const share: number = use.coordinates.length === 1
-            ? 1
-            : (use.shares?.[part] ?? 1 / use.coordinates.length);
-          const list = named.get(coordinate) ?? { keys: [], share };
-          list.keys.push({
-            second: seconds[index]!,
-            value: [divided.values[part]!],
-            rate: divided.rates === null ? null : [divided.rates[part]!],
-          });
-          list.share = Math.max(list.share, share);
-          named.set(coordinate, list);
+    if (wantCoords === null || wantCoords.size > 0) {
+      const named = new Map<number, { readonly keys: IBaseKey[]; share: number }>();
+      let next: number = 0;
+      for (const [index, key] of statement.keys.entries())
+        for (const { value, rate, incoming } of key.values) {
+          const use = one.coordinates[next++]!;
+          if (seconds[index] === Infinity) continue;
+          if (wantCoords !== null && !use.coordinates.some((c) => wantCoords.has(c))) continue;
+          const parted = divideValue(rig, use, value, rate ?? null);
+          if (typeof parted === "string")
+            tell({
+              kind: "unsupported",
+              value,
+              expected: "A share with stated parts, or a comfort for each of its coordinates",
+              reason: `${name} states one value for several coordinates, which take even parts of it. ${parted}`,
+              fix: "State the parts of the share or every comfort in the rig, or name its coordinates one by one.",
+            });
+          const divided = typeof parted === "string"
+            ? divideEvenly(rig, use, value, rate ?? null)
+            : parted;
+          // A comfort can change its active parts across the jump. Divide
+          // both sides independently, with the same fallback as above.
+          const left = incoming && divideValue(rig, use, incoming.value, incoming.rate);
+          const before = typeof left === "string"
+            ? divideEvenly(rig, use, incoming!.value, incoming!.rate)
+            : left;
+          for (const [part, coordinate] of use.coordinates.entries()) {
+            if (wantCoords !== null && !wantCoords.has(coordinate)) continue;
+            const share: number = use.coordinates.length === 1
+              ? 1
+              : (use.shares?.[part] ?? 1 / use.coordinates.length);
+            const list = named.get(coordinate) ?? { keys: [], share };
+            list.keys.push({
+              second: seconds[index]!,
+              value: [divided.values[part]!],
+              rate: divided.rates === null ? null : [divided.rates[part]!],
+              ...(before && { incoming: { value: [before.values[part]!], rate: [before.rates![part]!] } }),
+            });
+            list.share = Math.max(list.share, share);
+            named.set(coordinate, list);
+          }
         }
-      }
-    for (const [coordinate, { keys, share }] of named)
-      add(coordinates[coordinate]!, keys, sharePace(statement.pace, share), null);
+      for (const [coordinate, { keys, share }] of named)
+        add(coordinates[coordinate]!, keys, sharePace(statement.pace, share), null);
+    }
 
-    if (statement.root === undefined) continue;
+    if (axes === null || statement.root === undefined) continue;
     const frame: IAutoMovieRigidTransform | IMovingPlace | string = axes.frameOf(
       statement.root.in === undefined ? null : one.frames[0]!,
     );

@@ -37,6 +37,35 @@ const prepared: IAutoMovieRecoveryChartFitPrepare.IResult = {
   basis: (): number[] => [1, 0, 0, 0],
 };
 
+test("keeps the rows and block of a patch while its observations stay, and lays the others again", (): void => {
+  const sample = (patch: number, u: number, x: number): IAutoMovieRecoveryChartFit.IInput["observations"][number] =>
+    ({ patch, u, v: u, pointMm: [x, 2, 3], weight: 1 });
+  const two: IAutoMovieRecoveryChartFit.IInput = {
+    ...input,
+    patches: ["a", "b"].map((id) => ({ id, controlIds: Array<number>(16).fill(0) })),
+    observations: [sample(0, 0, 1), sample(1, 0.25, 2), sample(0, 0.5, 3), sample(1, 0.75, 1)],
+  };
+  const retained: NonNullable<Parameters<typeof createRecoveryChartFitSystem>[2]> = new Map();
+  const assemble = (of: IAutoMovieRecoveryChartFit.IInput) => {
+    const kept = createRecoveryChartFitSystem(of, prepared, retained);
+    const fresh = createRecoveryChartFitSystem(of, prepared);
+    assert.ok(kept.success);
+    // What is kept changes no bit of what a fresh assembly gives.
+    assert.deepStrictEqual(kept, fresh);
+  };
+  assemble(two);
+  const [a, b] = [retained.get("a"), retained.get("b")];
+  assert.ok(a !== undefined && b !== undefined);
+  assemble(two);
+  assert.equal(retained.get("a"), a);
+  assert.equal(retained.get("b"), b);
+  assemble({ ...two, observations: two.observations.map((one, at) => at === 3 ? sample(1, 0.75, 1.5) : one) });
+  assert.equal(retained.get("a"), a);
+  assert.notEqual(retained.get("b"), b);
+  assemble({ ...two, observations: two.observations.filter((one) => one.patch === 0) });
+  assert.deepEqual([...retained.keys()], ["a"]);
+});
+
 test("assembles one normalized positional row with known Gram, RHS, rank and constant", (): void => {
   const assembled = createRecoveryChartFitSystem(input, prepared);
   assert.ok(assembled.success);

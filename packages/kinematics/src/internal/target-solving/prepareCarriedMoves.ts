@@ -39,7 +39,8 @@ export function prepareCarriedMoves(
   const chainOf = (body: number): readonly number[] => {
     let chain: readonly number[] | undefined = chains.get(body);
     if (chain === undefined) {
-      const movable = free ??= new Set(open.flatMap((one) => unknownNumbers(roots, one)));
+      free ??= new Set(open.flatMap((one) => unknownNumbers(roots, one)));
+      const movable = free;
       const walked = walkUp(staging, roots, holders, { body, link: holders[body]!.link });
       chains.set(body, chain = [...walked.unknowns].filter((one) => movable.has(one)));
     }

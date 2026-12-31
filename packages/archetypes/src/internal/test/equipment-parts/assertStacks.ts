@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { assertTriple } from "../archetypes/assertTriple";
 import { readObjects } from "../parts/readObjects";
 
@@ -18,12 +18,12 @@ export function assertStacks(
   height: number,
   face: { readonly site: string; readonly under?: number } = { site: "top" },
 ): void {
-  const pile: IAutoMoviePartAssembly = A.assemble({
+  const pile: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: "lower",
-    uses: { lower: A.use(part), upper: A.use(part) },
-    joins: { pile: A.fixed(A.ref("lower", "top"), A.ref("upper", "base")) },
-    ports: { base: A.ref("lower", "base") },
-    sites: { lower: A.ref("lower", face.site), upper: A.ref("upper", face.site) },
+    uses: { lower: AutoMovieArchetypePart.use(part), upper: AutoMovieArchetypePart.use(part) },
+    joins: { pile: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("lower", "top"), AutoMovieArchetypePart.ref("upper", "base")) },
+    ports: { base: AutoMovieArchetypePart.ref("lower", "base") },
+    sites: { lower: AutoMovieArchetypePart.ref("lower", face.site), upper: AutoMovieArchetypePart.ref("upper", face.site) },
   });
   readObjects({ one: part, pile }, ({ extent, site, weigh }) => {
     const { under = 0 } = face;

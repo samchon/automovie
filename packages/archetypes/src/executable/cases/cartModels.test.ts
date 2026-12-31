@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { AutoMovieArchetypeShoppingTrolley } from "../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
+import { AutoMovieArchetypeCart } from "../../internal/models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeShoppingTrolley } from "../../templates/vehicles/AutoMovieArchetypeShoppingTrolley";
+import { asPartCase } from "./internal/asPartCase";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
 import { listArchetypeFaults } from "./internal/listArchetypeFaults";
@@ -106,11 +107,11 @@ test("takes the shafts of an author's own cart by their length as well", () => {
 
 test("weighs every part with matter of a shopping trolley, and each link of it", () => {
   const { REFERENCE } = AutoMovieArchetypeShoppingTrolley;
-  const bare = AutoMovieArchetypeShoppingTrolley.create({ ...REFERENCE, id: "coated-trolley" }, 1);
-  // A coat on every part changes the look of the trolley and no mass.
-  const declared = { ...bare, parts: bare.parts.map((part) => ({ ...part, roughness: 0.55 })) };
-  assert.ok(compiler.add(declared).success);
-  const trolley = requireArchetypeFixture(compiler.model.compile(declared.id));
+  const bare = AutoMovieArchetypeShoppingTrolley.part({ ...REFERENCE });
+  const declared = asPartCase("coated-trolley", bare, { seed: 1 });
+  assert.ok(compiler.parts.replace([declared]).success);
+  const source = { type: "reference", target: "part-model", id: declared.id } as const;
+  const trolley = requireArchetypeFixture(compiler.model.compile(source));
   // A part with matter and no mass would leave the force on the whole chassis unknown.
   assert.deepEqual(requireArchetypeFixture(compiler.model.product(trolley, { type: "unweighed" })), []);
   const { masses } = trolley.model;
@@ -124,7 +125,7 @@ test("weighs every part with matter of a shopping trolley, and each link of it",
     type: "staging", id: "parked", end: at(1),
     tolerance: { distance: 0.005, angle: 1, time: 0.001 }, gravity: { x: 0, y: -9.80665, z: 0 }, clearance: null,
     bodies: [{
-      id: "cart", fixed: true, rig: { type: "reference", target: "model", id: declared.id },
+      id: "cart", fixed: true, rig: source,
       start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
     }],
     statements: [{ type: "instant", id: at(1).id, at: { type: "second", second: 1 } }],

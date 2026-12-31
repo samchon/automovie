@@ -40,13 +40,12 @@ interface ITested extends IAutoMovieMotionInterval {
   readonly path: readonly string[];
 }
 
-function openSession(): ISession {
+function openSession(own: AutoMovieKinematicsStepPlaying.IPasses = bindPasses()): ISession {
   const posed: string[] = [];
   const tested: ITested[] = [];
   // An answer that stands comes back as the object that it was. A part
   // that was tested is a new one, whatever the test has found.
   const known = new WeakSet<object>();
-  const own: AutoMovieKinematicsStepPlaying.IPasses = bindPasses();
   const passes: AutoMovieKinematicsStepPlaying.IPasses = {
     ...own,
     solvePose: (unit, props) => {
@@ -145,6 +144,41 @@ const chooseAt = (staging: IAutoMovieStaging, second: number): IAutoMovieStaging
   ],
 });
 
+test("a changed moving solid invalidates the leg even under an equal rig digest", () => {
+  const stage = (width: number): IAutoMovieStaging => ({
+    ...createDrive([]),
+    bodies: [placeBody("cart", createBlockRig({
+      id: "cart", half: { x: width, y: 0.1, z: 0.1 }, mass: 2, sites: [],
+    }), {}, true)],
+  });
+  const before = stage(0.1);
+  const after = stage(0.2);
+  const plan = (declaration: IAutoMovieStaging) => {
+    const timed = timeStaging(declaration);
+    const bodies = timed.staging.bodies.map((body) => ({
+      ...body, rig: { ...body.rig, digest: "shared" },
+    }));
+    return { ...timed, staging: { ...timed.staging, bodies } };
+  };
+  const first = plan(before);
+  const next = plan(after);
+  assert.deepEqual(sameBodies(first, plan(before), []), new Set([0]));
+  assert.deepEqual(sameBodies(first, next, []), new Set());
+  assert.deepEqual(sameBodies(next, first, []), new Set());
+  const core = bindPasses();
+  const passes: AutoMovieKinematicsStepPlaying.IPasses = {
+    ...core,
+    admitRig: (...args) => {
+      const result = core.admitRig(...args);
+      assert.ok(result.success);
+      return { ...result, value: { ...result.value, digest: "shared" } };
+    },
+  };
+  const session = openSession(passes);
+  for (const declaration of [before, after, before])
+    assert.deepEqual(session.compile(declaration), openSession(passes).compile(declaration));
+});
+
 test("independent wanted edit follows a changed starting frame through a fixed carrier in one direction", () => {
   const stage = (x: number, y: number): IAutoMovieStaging => {
     const drive = createDrive([goalOnPlace("raise", atMoment("half"), onBody("probe"), { x: 1, y, z: 0 })]);
@@ -191,6 +225,59 @@ test("independent wanted edit follows a changed starting frame through a fixed c
 describe("Another edition of a staging of two that walk side by side", (): void => {
   const before: IAutoMovieStaging = stagePair(0.14);
   const edited: IAutoMovieStaging = stagePair(0.16);
+  test("an earlier instant inside the time tolerance moves a shared contact cut", () => {
+    // A keyed root would keep its own clock even inside the tolerance.
+    const unkeyed: IAutoMovieStaging = {
+      ...before,
+      statements: before.statements.map((group) => group.type === "group"
+        ? { ...group, statements: group.statements.filter((step) => step.type !== "base") }
+        : group),
+    };
+    const insert = (second: number): IAutoMovieStaging => ({
+      ...unkeyed,
+      statements: [unkeyed.statements[0]!, momentAt("extra", second), ...unkeyed.statements.slice(1)],
+    });
+    const prior = timeStaging(unkeyed);
+    const inert = insert(0.1);
+    const early = insert(0.9 - before.tolerance.time / 2);
+    const ends = (plan: typeof prior) => plan.schedule.phases.map(({ interval }) => interval.end);
+    assert.deepEqual(ends(timeStaging(inert)), ends(prior));
+    assert.notDeepEqual(ends(timeStaging(early)), ends(prior));
+    const session = openSession();
+    const original = session.compile(unkeyed);
+    assert.deepEqual(session.compile(inert), openSession().compile(inert));
+    assert.deepEqual(session.posed(), []);
+    assert.deepEqual(session.compile(early), openSession().compile(early));
+    assert.ok(session.posed().length > 0);
+    assert.deepEqual(session.compile(unkeyed), original);
+  });
+
+  test("moving a contact boundary changes the phase partition seen by both walks", () => {
+    const changed: IAutoMovieStaging = {
+      ...before,
+      statements: before.statements.map((one) =>
+        one.type === "group" && one.id === "walk"
+          ? {
+              ...one,
+              statements: one.statements.map((step) =>
+                step.id === "land1" ? momentAt("land1", 0.95) : step,
+              ),
+            }
+          : one,
+      ),
+    };
+    const old = timeStaging(before);
+    const next = timeStaging(changed);
+    assert.notDeepEqual(next.schedule.phases.map(({ interval }) => interval),
+      old.schedule.phases.map(({ interval }) => interval));
+    assert.equal(sameBodies(old, next, []).has(2), false);
+    assert.equal(sameBodies(next, old, []).has(2), false);
+    const session: ISession = openSession();
+    const original = session.compile(before);
+    const after = session.compile(changed);
+    assert.deepEqual(after, openSession().compile(changed));
+    assert.deepEqual(session.compile(before), original);
+  });
   const [ground, a, b] = edited.bodies as readonly [IAutoMovieStagingBody, IAutoMovieStagingBody, IAutoMovieStagingBody];
   const lower: IAutoMovieStagingBody = {
     ...ground, start: { ...ground.start!, place: { ...TRIAL_ORIGIN, position: { x: 0, y: -0.501, z: 0 } } },
@@ -293,5 +380,78 @@ describe("Another edition of a staging of two that walk side by side", (): void 
     const { bodies, statements } = stagePair(0.15);
     const last: IAutoMovieStaging = { ...before, bodies: [...bodies, crate], statements };
     assert.deepEqual(session.compile(last), openSession().compile(last));
+  });
+
+  test("relocates warnings on kept bodies across unrelated insertion and body/statement reversal without re-solving kept bodies", (): void => {
+    const [groundBody, aBody, bBody] = before.bodies as readonly [IAutoMovieStagingBody, IAutoMovieStagingBody, IAutoMovieStagingBody];
+    // Add a harmless warning-producing goal (duplicate/unmet or beyond-range) on walker `b`
+    // by inserting a goal on `b` at a high unreachable height so `given.told` contains a finding on `b`.
+    const unreachableOnB = goalOnPlace("reachHigh", atMoment("last"), onBody("b"), { x: 0, y: 10, z: 0 });
+    const withWarning: IAutoMovieStaging = {
+      ...before,
+      statements: [...before.statements, unreachableOnB],
+    };
+    const inserted: IAutoMovieStaging = {
+      ...withWarning,
+      statements: [
+        withWarning.statements[0]!,
+        momentAt("unrelatedInstant", 0.1),
+        ...withWarning.statements.slice(1),
+      ],
+    };
+    const reversed: IAutoMovieStaging = {
+      ...withWarning,
+      bodies: [groundBody, bBody, aBody],
+      statements: [
+        withWarning.statements[0]!,
+        withWarning.statements[1]!,
+        withWarning.statements[3]!,
+        withWarning.statements[2]!,
+        withWarning.statements[4]!,
+      ],
+    };
+    const run = (list: readonly IAutoMovieStaging[]) => {
+      const own = bindPasses();
+      const posed: string[] = [];
+      const passes: AutoMovieKinematicsStepPlaying.IPasses = {
+        ...own,
+        solvePose: (unit, props) => {
+          posed.push(unit);
+          return own.solvePose(unit, props);
+        },
+      };
+      let prev: AutoMovieKinematicsStagingPlaying.IPlayed | null = null;
+      return list.map((staging) => {
+        posed.length = 0;
+        const played = AutoMovieKinematicsStagingPlaying.play({
+          passes, staging, before: prev, continues: null,
+          rig: () => assert.fail("Every body states its rig in place."),
+        });
+        assert.ok(played.value !== null);
+        prev = played.value;
+        return {
+          posed: [...posed],
+          warnings: played.warnings ?? [],
+          errors: played.success ? [] : played.errors,
+          motion: played.value.motion,
+          report: AutoMovieKinematicsStagingPlaying.report(passes, played.value).report,
+        };
+      });
+    };
+
+    const [, warmInserted, warmReversed] = run([withWarning, inserted, reversed]);
+    const [freshInserted] = run([inserted]);
+    const [freshReversed] = run([reversed]);
+
+    assert.deepEqual(warmInserted!.posed, []);
+    assert.deepEqual(warmReversed!.posed, []);
+    assert.deepEqual(warmInserted!.warnings, freshInserted!.warnings);
+    assert.deepEqual(warmInserted!.errors, freshInserted!.errors);
+    assert.deepEqual(warmInserted!.motion, freshInserted!.motion);
+    assert.deepEqual(warmInserted!.report, freshInserted!.report);
+    assert.deepEqual(warmReversed!.warnings, freshReversed!.warnings);
+    assert.deepEqual(warmReversed!.errors, freshReversed!.errors);
+    assert.deepEqual(warmReversed!.motion, freshReversed!.motion);
+    assert.deepEqual(warmReversed!.report, freshReversed!.report);
   });
 });

@@ -18,13 +18,31 @@ export interface IRelationKinematics {
   poseOf(at: IAutoMovieModelReader.IState): ILinePose;
 
   /**
+   * The coordinates of a driver state as a pose states them: a pushed follower that stands
+   * beside its leader gets its place, together with every leader that such a pose has to name.
+   */
+  stateOf(at: IAutoMovieModelReader.IState): IAutoMovieModelReader.IState;
+
+  /**
    * Collect the driving joints that move `first` and `second` against each other,
-   * in the exact order of `relationStates`.
+   * in the exact order of `relationStates`. Behind them comes one coordinate for each pushed
+   * follower among their leaders that may stand beside the place where it is touched.
    */
   collectDrivers(
     first: IRelationThing,
     second: IRelationThing | null,
   ): readonly IRelationKinematics.IDriver[];
+
+  /**
+   * Collect why places of the two things exist that the drivers do not reach. No pose states
+   * how far a follower that goes one way has run ahead. A pushed one can have no last place, or
+   * a leader that no pose may name. A channel without a range that leads by a ratio has no last
+   * place either.
+   */
+  collectUnread(
+    first: IRelationThing,
+    second: IRelationThing | null,
+  ): readonly IRelationKinematics.IUnread[];
 
   /**
    * Whether `modelState` is guaranteed not to throw for any combination of
@@ -94,18 +112,39 @@ export interface IRelationKinematics {
 }
 
 export namespace IRelationKinematics {
-  /** One independent driving joint with per-axis end lists and inner poses (O(axes) storage). */
+  /** Places that no driver reaches. */
+  export type IUnread =
+    | {
+        readonly type: "ahead";
+        /** The follower that may run ahead. */
+        readonly id: string;
+        readonly leader: string;
+        /** Whether a pose can state such a place by naming both. */
+        readonly stated: boolean;
+      }
+    | {
+        readonly type: "unranged";
+        /** The channel without a range. */
+        readonly id: string;
+      };
+
+  /** One independent driving joint or channel with per-axis end lists and inner poses (O(axes) storage). */
   export interface IDriver {
     readonly id: string;
-    /** Ordered distinct end values per axis (`[0, ...range]`), never expanded into `3^axes`. */
+    /**
+     * The coordinate is not a place but the share of the way that a pushed follower stands ahead,
+     * from 0 to 1, or behind, down to -1. `stateOf` gives the place.
+     */
+    readonly beside?: true;
+    /** Ordered distinct end values per axis (`[rest, ...range]`), never expanded into `3^axes`. */
     readonly axisEnds: readonly (readonly number[])[];
-    /** All-zero rest row of length `axisEnds.length`. */
-    readonly zeroRow: readonly number[];
+    /** The rest of each axis: zero for a joint, and the stated one for a channel. */
+    readonly restRow: readonly number[];
     /** Per-axis `[lo, hi]` interval covering `axisEnds`. */
     readonly endIntervals: readonly (readonly [number, number])[];
     /** Per-axis `[lo, hi]` interval covering both `axisEnds` and `innerRows`. */
     readonly fullIntervals: readonly (readonly [number, number])[];
-    /** Single-axis interior sample rows (all other axes at `0`), in `relationStates` order. */
+    /** Single-axis interior sample rows (all other axes at rest), in `relationStates` order. */
     readonly innerRows: readonly (readonly number[])[];
     /** True when every generated end and inner coordinate is finite and within declared range. */
     readonly finiteSamples: boolean;

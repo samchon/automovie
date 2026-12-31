@@ -12,7 +12,6 @@ import { averageHumanOf } from "./averageHumanOf";
 import { describeHumanAuthor } from "./describeHumanAuthor";
 import { humanParameterFieldsFor } from "./humanParameterFieldsFor";
 import { inferHumanBody } from "./inferHumanBody";
-import { noteUnusualHumanMeasures } from "./noteUnusualHumanMeasures";
 import { readHumanParameterGroup } from "./readHumanParameterGroup";
 import { readHumanSurveyPrior } from "./readHumanSurveyPrior";
 
@@ -50,7 +49,7 @@ export function resolveHumanParameters(
 
   // The typed caller supplies the shape. The reader checked every field domain.
   const neutral = record as unknown as IAutoMovieHumanParameters;
-  const inferenceWarnings: IAutoMovieHumanError[] = [];
+  const warnings: IAutoMovieHumanError[] = [];
   const observations: IAutoMovieHumanError[] = [];
   const findings: IAutoMovieHumanError[] = [];
   const value: AutoMovieHumanParameters.IResolution = applyHumanEstimate(
@@ -60,16 +59,12 @@ export function resolveHumanParameters(
       covariates,
       "$.body.anatomy",
       undefined,
-      inferenceWarnings,
+      warnings,
     ),
     findings,
     observations,
     factories,
   );
-  const warnings: IAutoMovieHumanError[] = [
-    ...noteUnusualHumanMeasures(neutral.body.anatomy, covariates),
-    ...inferenceWarnings,
-  ];
   if (errors.length) {
     warnings.push(...observations);
     return {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
@@ -9,11 +10,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
+import { acceptStaged } from "../test/acceptStaged";
+import { askBoom } from "../test/askBoom";
 import { playStated } from "../test/playStated";
+import { writeBoom } from "../test/writeBoom";
 import { createContext } from "./createContext";
 import { findLoadOver } from "./findLoadOver";
 import { frameParts } from "./frameParts";
 import { instantRange } from "./instantRange";
+import { measureMotion } from "./measureMotion";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { prepareTrack } from "./prepareTrack";
 import { prepareWay } from "./prepareWay";
@@ -22,6 +27,7 @@ import { sourceEffort } from "./sourceEffort";
 import { sourceLoad } from "./sourceLoad";
 import { sourcePower } from "./sourcePower";
 import { sourceWay } from "./sourceWay";
+import { traceMotion } from "./traceMotion";
 
 const BLOCK: IAutoMovieRig = {
   type: "rig",
@@ -476,10 +482,15 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
     );
 
     // 4. sourceEffort samples 15 timestamps on an active actuated coordinate. Each AutoMovieKinematicsContactReading.read
-    // prepares the phase anew, so one preparation in all leaves no room for any.
+    // prepares the phase anew, so one preparation in all leaves no room for any. The questions of one context share
+    // what they prepared, so a context that nobody has asked yet shows that one.
+    const unasked = createContext(
+      { staging, schedule: played.schedule, motion: played.motion },
+      null,
+    );
     prepared = 0;
     const effortSrc = sourceEffort(
-      context,
+      unasked,
       { body: 1, coordinates: Int32Array.of(0), shares: Float64Array.of(1) },
       { start: 0, end: 1 },
     );
@@ -496,5 +507,98 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
       1,
       `sourceEffort must use hoisted measure.contactsAt instead of per-second ContactReading.read (got ${prepared})`,
     );
+  });
+
+  test("traceMotion shares one memoized track across value and rate sources with zero duplicate (second, side) reads (#7887)", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    const statement = askBoom(staging, {
+      type: "within",
+      measure: {
+        type: "distance",
+        from: { type: "world" },
+        to: { type: "body", body: "excavator", frame: "teeth" },
+        along: { x: 0, y: 1, z: 0 },
+      },
+      within: { most: 0 },
+      tolerance: 0.1,
+    });
+    const baseContext = createContext({ staging, schedule, motion }, null);
+    let readerSelections: number = 0;
+    const seenSamples = new Set<string>();
+    let totalPlacements: number = 0;
+    let duplicatePlacements: number = 0;
+    const selectBodies = baseContext.selectBodies!;
+    const countedContext = {
+      ...baseContext,
+      selectBodies(
+        targetMotion: Parameters<typeof selectBodies>[0],
+        named: Parameters<typeof selectBodies>[1],
+        roots: Parameters<typeof selectBodies>[2],
+      ) {
+        ++readerSelections;
+        const inner = selectBodies(targetMotion, named, roots);
+        return (
+          second: Parameters<typeof inner>[0],
+          side: Parameters<typeof inner>[1],
+          stated?: Parameters<typeof inner>[2],
+        ) => {
+          const key = `${Object.is(second, -0) ? "-0" : second}:${side}`;
+          ++totalPlacements;
+          if (seenSamples.has(key)) ++duplicatePlacements;
+          else seenSamples.add(key);
+          return inner(second, side, stated);
+        };
+      },
+    };
+    const traced = acceptStaged(
+      traceMotion(
+        {
+          staging,
+          schedule,
+          motion,
+          statement,
+          measure: 0,
+          interval: { start: 0, end: 6 },
+          tolerance: 0.01,
+        },
+        countedContext,
+      ),
+    );
+    assert.equal(traced.unit, "m");
+    assert.equal(readerSelections, 1, "value and rate sources must share one prepareTrack selection");
+    assert.ok(totalPlacements > 0);
+    assert.equal(
+      duplicatePlacements,
+      0,
+      `value and rate must not evaluate any (second, side) twice (got ${duplicatePlacements}/${totalPlacements} duplicates)`,
+    );
+    // Parity check against measureMotion at interior and boundary instants.
+    const value = new Float64Array(1);
+    for (const second of [0, 1.5, 3, 4.5, 6]) {
+      const [span] = acceptStaged(
+        measureMotion({
+          staging,
+          schedule,
+          motion,
+          statement,
+          measure: 0,
+          interval: { start: second, end: second },
+          question: null,
+          side: second === 6 ? "left" : "right",
+          resolution: 1e-4,
+        }),
+      ).spans;
+      assert.ok(span?.type === "known");
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+        traced.values,
+        second,
+        second === 6 ? "left" : "right",
+        value,
+      );
+      assert.ok(
+        Math.abs(value[0]! - span.first) <= 0.01 + 1e-6,
+        `mismatch at ${second}s: ${value[0]} vs ${span.first}`,
+      );
+    }
   });
 });

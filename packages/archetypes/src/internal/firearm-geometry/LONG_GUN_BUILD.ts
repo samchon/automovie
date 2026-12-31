@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
 
 /**
  * The measures of a long gun's build where its author gives none, metres. They

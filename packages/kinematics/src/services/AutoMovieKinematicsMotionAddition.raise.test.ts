@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { lineCurve } from "../internal/curve-writing/lineCurve";
 import { standCurve } from "../internal/curve-writing/standCurve";
@@ -27,6 +27,9 @@ import { onBody } from "../internal/test/trial/onBody";
 import { spanOf } from "../internal/test/trial/spanOf";
 import { turnBy } from "../internal/test/trial/turnBy";
 import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
+import { AutoMovieKinematicsMotionFolding } from "./AutoMovieKinematicsMotionFolding";
+import { AutoMovieKinematicsPoseJoining } from "./AutoMovieKinematicsPoseJoining";
+import { AutoMovieKinematicsPoseSolve } from "./AutoMovieKinematicsPoseSolve";
 
 describe("Additions on frames over a finished movement", (): void => {
   const END: number = 4;
@@ -57,6 +60,7 @@ describe("Additions on frames over a finished movement", (): void => {
     looks: readonly number[] = [],
     height: (second: number) => number = () => LIFT,
     speed: (second: number, side: "left" | "right") => number = () => 0,
+    bounds?: AutoMovieKinematicsMotionAddition.IRaisedBounds,
   ): Raised => {
     const { staging, seconds, unknowns, pose, numbers } = stated;
     const interval: IAutoMovieMotionInterval = { start: 0, end: END };
@@ -72,7 +76,7 @@ describe("Additions on frames over a finished movement", (): void => {
         coordinates: staging.bodies[0]!.rig.coordinates.map(() => null), still: pose.bodies[0]!.values,
       }],
       parts: [{
-        interval, keys, looks, ramp: RAMP,
+        interval, keys, looks, ramp: RAMP, ...(bounds && { bounds }),
         part: { statements: new Int32Array(), unknowns, after: new Int32Array() },
         costs: new Float64Array(unknowns.reduce((sum, { root, coordinates }) => sum + (root ? 6 : 0) + coordinates.length, 0)).fill(1),
         moved: (second, side) => [{
@@ -138,10 +142,18 @@ describe("Additions on frames over a finished movement", (): void => {
     const stated = build(true);
     const looks = Array.from({ length: count }, (_, index) => 1 + 2 * (index + 1) / (count + 1));
     let reads = 0;
-    const raised = raise(stated, [], [1, 3], looks, () => {
-      ++reads;
-      return LIFT;
-    });
+    const fold = vi.spyOn(AutoMovieKinematicsMotionFolding, "fold");
+    let raised: Raised;
+    try {
+      raised = raise(stated, [], [1, 3], looks, () => {
+        ++reads;
+        return LIFT;
+      });
+      // Every look accepts the initial knots, so the subdivision reads the same fold.
+      assert.equal(fold.mock.calls.length, 1);
+    } finally {
+      fold.mockRestore();
+    }
     assert.ok(raised.success);
     assert.deepEqual([...raised.value[0]!.coordinates[0]!.times], [0, 1, 3, END]);
     // Two ends, two sides of the two bends and each look, then three samples per interval on both sides.
@@ -200,6 +212,76 @@ describe("Additions on frames over a finished movement", (): void => {
     assert.ok(bendOf(1.2 * free, [1, 2, 3]) > 1e-3);
     assert.ok(bendOf(1.2 * free, [1.5, 2, 2.5]) < 1e-6, "the same bend between two near keys");
     assert.ok(bendOf(2.4 * free, [1.5, 2, 2.5]) > 1e-3);
+  });
+
+  describe("Between the seconds that are looked at", (): void => {
+    /** A lift that is nothing at both ends, in the middle and at both quarters: it rises from 1.05 s to 1.25 s and falls until 1.45 s. */
+    const [MIDDLE, HALF] = [1.25, 0.2];
+    const shareOf = (second: number): number => Math.max(0, 1 - Math.abs(second - MIDDLE) / HALF);
+    const hidden = (second: number): number => LIFT * shareOf(second) ** 2 * (3 - 2 * shareOf(second));
+    const hiddenSpeed = (second: number): number => (Math.sign(MIDDLE - second) * 6 * LIFT * shareOf(second) * (1 - shareOf(second))) / HALF;
+    /** The greatest rates of these two cubics. A cubic has no fourth one. */
+    const boundsOf = (known: boolean): AutoMovieKinematicsMotionAddition.IRaisedBounds => ({
+      knots: [MIDDLE - HALF, MIDDLE, MIDDLE + HALF],
+      rates: (start, end) => [known
+        ? {
+            place: Float64Array.of(2, ...(start >= MIDDLE - HALF && end <= MIDDLE + HALF
+              ? [(1.5 * LIFT) / HALF, (6 * LIFT) / HALF ** 2, (12 * LIFT) / HALF ** 3]
+              : [0, 0, 0]), 0),
+            turn: Float64Array.of(1, 0, 0, 0, 0),
+          }
+        : null],
+    });
+    const kindsOf = ({ warnings = [] }: Raised): readonly string[] => warnings.map(({ kind }) => kind);
+
+    test("a lift that every look misses is found where its rates are bounded, also beside a held link of a turning root", (): void => {
+      const held: AutoMovieKinematicsMotionAddition.IRaising["held"] = [{ body: 0, link: 1, interval: { start: 0, end: END } }];
+      for (const fixed of [true, false]) {
+        const stated = build(fixed);
+        const { distance } = stated.staging.staging.tolerance;
+        // Without a bound nobody learns that there is a lift.
+        const blind = raise(stated, fixed ? [] : held, [], [], hidden, hiddenSpeed);
+        assert.deepEqual([blind.value, kindsOf(blind)], [[], []]);
+        const raised = raise(stated, fixed ? [] : held, [], [], hidden, hiddenSpeed, boundsOf(true));
+        assert.deepEqual(raised.warnings ?? [], []);
+        for (let index: number = 0; index <= 4_096; ++index) {
+          const second: number = (index / 4_096) * END;
+          isNear(shiftOf(stated, raised, second, "tip"), hidden(second), distance);
+          if (!fixed) isNear(shiftOf(stated, raised, second, "link-1"), 0, distance);
+        }
+      }
+    });
+
+    test("a lift without derivative bounds uses the original target at its bends and keeps the warning", () => {
+      const stated = build(true);
+      const raised = raise(stated, [], [], [], hidden, hiddenSpeed, boundsOf(false));
+      assert.ok(raised.success);
+      assert.deepEqual(kindsOf(raised), ["undecided"]);
+      for (let index = 0; index <= 4096; ++index) {
+        const second = (index / 4096) * END;
+        isNear(shiftOf(stated, raised, second, "tip"), hidden(second), stated.staging.staging.tolerance.distance);
+      }
+    });
+
+    test("what nothing bounds is told once at the addition and changes no curve", (): void => {
+      const stated = build(true);
+      const plain = raise(stated, []);
+      const open = raise(stated, [], undefined, undefined, undefined, undefined, boundsOf(false));
+      assert.deepEqual(open.value, plain.value);
+      assert.deepEqual(kindsOf(plain), []);
+      assert.deepEqual((open.warnings ?? []).map(({ kind, segments, value }) => [kind, segments, value]),
+        [["undecided", ["statements", stated.numbers.get("sways")], `0 to ${END} s`]]);
+    });
+
+    test("an addition that is told as followed in part is not told again as open", (): void => {
+      const stated = build(true);
+      const still: AutoMovieKinematicsMotionAddition.IRaisedBounds = {
+        knots: [], rates: () => [{ place: Float64Array.of(2, 0, 0, 0, 0), turn: Float64Array.of(1, 0, 0, 0, 0) }],
+      };
+      const raised = raise(stated, [{ body: 0, link: LINKS, interval: { start: 1, end: 2 } }], [0.5, 1.5, 3], [], undefined, undefined, still);
+      assert.deepEqual(kindsOf(raised), ["conflict"]);
+      assert.deepEqual(raised.value, raise(stated, [{ body: 0, link: LINKS, interval: { start: 1, end: 2 } }], [0.5, 1.5, 3]).value);
+    });
   });
 
   test("a held link stays and what carries on behind it follows the addition", (): void => {
@@ -383,5 +465,54 @@ describe("Additions on frames over a finished movement", (): void => {
     assert.deepEqual(raised.value, []);
     assert.deepEqual((raised.warnings ?? []).map(({ segments, kind }) => [segments, kind]), [[["statements", stated.numbers.get("sways")], "conflict"]]);
     near(raised.warnings![0]!.value as number, LIFT, stated.staging.staging.tolerance.distance, "missing lift");
+  });
+
+  test("raise reuses bound pose rig layouts across keys and matches fresh/edit/restore parity", (): void => {
+    const stated = build(true);
+    const bindSpy = vi.spyOn(AutoMovieKinematicsPoseSolve, "bind");
+    const solveSpy = vi.spyOn(AutoMovieKinematicsPoseSolve, "solve");
+    const keys = [0.5, 1, 1.5, 2, 2.5, 3, 3.5];
+    let base: Raised;
+    try {
+      base = raise(stated, [], keys, [], ...pulseOf(LIFT));
+      // Bound solver is constructed once per raise() call and unbound solve() is never called directly.
+      assert.equal(bindSpy.mock.calls.length, 1);
+      assert.deepEqual(bindSpy.mock.calls[0], [{ kept: true }]);
+      assert.equal(solveSpy.mock.calls.length, 0);
+    } finally {
+      bindSpy.mockRestore();
+      solveSpy.mockRestore();
+    }
+    // Compare against fresh baseline, edited lift, and restored lift parity.
+    const fresh = raise(stated, [], keys, [], ...pulseOf(LIFT));
+    assert.ok(base.success && fresh.success);
+    assert.deepEqual(base.value, fresh.value);
+    const edited = raise(stated, [], keys, [], ...pulseOf(LIFT * 0.5));
+    assert.ok(edited.success);
+    assert.notDeepEqual(edited.value, fresh.value);
+    const restored = raise(stated, [], keys, [], ...pulseOf(LIFT));
+    assert.deepEqual(restored.value, fresh.value);
+
+    // Localized refinement wave skips already-converged outer spans when calling PoseJoining.join.
+    const joinSpy = vi.spyOn(AutoMovieKinematicsPoseJoining, "join");
+    try {
+      const localPulse = (second: number): number => {
+        const u = Math.max(0, 1 - 4 * (second - 1.5) * (second - 1.5));
+        return -0.2 * u * u;
+      };
+      const localSpeed = (second: number): number => {
+        const d = second - 1.5;
+        const u = Math.max(0, 1 - 4 * d * d);
+        return u > 0 ? 3.2 * d * u : 0;
+      };
+      const localized = raise(stated, [], [0.5, 1, 2, 2.5, 3, 3.5], [], localPulse, localSpeed);
+      assert.ok(localized.success);
+      const waveKnotCounts = joinSpy.mock.calls.map(([arg]) => arg.knots.length);
+      const finalCount = waveKnotCounts.at(-1)!;
+      assert.ok(waveKnotCounts.length >= 2);
+      assert.ok(waveKnotCounts.slice(0, -1).some((n) => n < finalCount), `wave counts ${JSON.stringify(waveKnotCounts)}`);
+    } finally {
+      joinSpy.mockRestore();
+    }
   });
 });

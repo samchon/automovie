@@ -34,12 +34,16 @@ export function readStagedCurve(
     passes,
   );
   const basePiece: number = width * piece;
+  // The first outside interval holds the initial value. Only the final hold
+  // sees the outgoing jump, after the last repetition has played.
+  const terminal = outside && localSeconds > 0 ? curve.terminal : undefined;
   const riseVec: Float64Array | undefined =
     repeats !== undefined ? repeats.rise : undefined;
   for (let c: number = 0; c < width; ++c) {
     const at: number = 4 * (basePiece + c);
     const rise: number = riseVec === undefined ? 0 : pass * riseVec[c]!;
-    values[offset + c] = cubicValue(coefficients, at, localSeconds) + rise;
+    values[offset + c] =
+      (terminal ? terminal[c]! : cubicValue(coefficients, at, localSeconds)) + rise;
     if (rates !== null)
       rates[offset +
         c] =

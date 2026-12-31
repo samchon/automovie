@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import { CATALOG_FILES } from "./claims/CATALOG_FILES";
@@ -14,7 +15,9 @@ import { selectFiles } from "./selection/selectFiles";
  * @param location Absolute production directory.
  * @param required Whether the production selected the catalog explicitly.
  * @returns Whether the production has a catalog to check.
- * @throws Listing the missing film, record or case sources.
+ * @throws Listing the film, record or case sources that the catalog lacks, and
+ *   apart from them the files that exist but state no record, export nothing
+ *   callable or cannot be parsed.
  */
 export function assertFilmCatalogLayout(
   location: string,
@@ -25,16 +28,44 @@ export function assertFilmCatalogLayout(
   const sources: string[] = selectFiles(location, [cases, "!**/*.d.ts"]);
   if (!required && films.length === 0 && sources.length === 0) return false;
 
-  const callable = (file: string): boolean =>
-    exportsCallable(path.join(location, file));
-  const missing: string[] = [
-    ...(films.some(callable) ? [] : [film]),
-    ...(selectFiles(location, [record]).length > 0 ? [] : [record]),
-    ...(sources.some(callable) ? [] : [cases]),
-  ];
+  const missing: string[] = [];
+  const faults: string[] = [];
+  const requireCallable = (source: string, files: readonly string[]): void => {
+    const barren: string[] = [];
+    const unparsed: string[] = [];
+    for (const file of files)
+      try {
+        if (exportsCallable(path.join(location, file))) return;
+        barren.push(file);
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+        unparsed.push(`Invalid syntax in ${file}: ${error.message}.`);
+      }
+    missing.push(source);
+    if (barren.length !== 0)
+      faults.push(`No callable export in ${barren.join(", ")}.`);
+    faults.push(...unparsed);
+  };
+
+  requireCallable(film, films);
+  const records: string[] = selectFiles(location, [record]);
+  if (
+    !records.some(
+      (file: string): boolean =>
+        fs.readFileSync(path.join(location, file), "utf8").trim() !== "",
+    )
+  ) {
+    missing.push(record);
+    if (records.length !== 0) faults.push(`Empty record in ${records.join(", ")}.`);
+  }
+  requireCallable(cases, sources);
+
   if (missing.length !== 0)
     throw new Error(
-      `Review catalog is incomplete. Missing: ${missing.join(", ")}`,
+      [
+        `Review catalog is incomplete. Missing: ${missing.join(", ")}`,
+        ...faults,
+      ].join("\n"),
     );
   return true;
 }

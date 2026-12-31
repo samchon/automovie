@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
+import { quotient } from "../authored-measures/quotient";
 import { FIELD_GUN_TUBE } from "../firearm-geometry/FIELD_GUN_TUBE";
 
 /**
@@ -10,7 +11,7 @@ import { FIELD_GUN_TUBE } from "../firearm-geometry/FIELD_GUN_TUBE";
  */
 export const NAVAL_GUN_SIZES: Readonly<AutoMovieArchetypeCannon.INavalGunBuild> = {
   tube: 3,
-  muzzle: FIELD_GUN_TUBE.swell / FIELD_GUN_TUBE.breech,
+  muzzle: quotient<never>(FIELD_GUN_TUBE.swell, FIELD_GUN_TUBE.breech),
   bottom: 1,
   trunnion: 0.1,
   trunnionWidth: 1,

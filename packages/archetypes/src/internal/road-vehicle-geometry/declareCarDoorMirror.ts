@@ -32,11 +32,11 @@ export function declareCarDoorMirror(door: {
   const housing = `door-mirror-${name}`;
   const glass = `door-mirror-glass-${name}`;
   const arm = `door-mirror-arm-${name}`;
-  const at = (outside: number, y: Bind<number>): Bind<IAutoMovieModelAnchor> =>
+  const at = (outside: Bind<number>, y: Bind<number>): Bind<IAutoMovieModelAnchor> =>
     shiftCarAnchor(hinge, {
       x: scaled(sign, sum(l.half, outside)),
       y,
-      z: -mirror.behind,
+      z: scaled<never>(-1, mirror.behind),
     });
   return {
     fixed: [housing, glass, arm],
@@ -67,8 +67,8 @@ export function declareCarDoorMirror(door: {
         shape: {
           type: "strut",
           radius: mirror.arm,
-          from: at((-1 / 8) * l.build.door.panel, difference(height, mirror.root)),
-          to: at(mirror.outside, sum(height, mirror.housing[1] / 6)),
+          from: at(scaled<never>({ operator: "/" as const, left: -1, right: 8 }, l.build.door.panel), difference(height, mirror.root)),
+          to: at(mirror.outside, sum(height, { operator: "/" as const, left: mirror.housing[1], right: 6 })),
         },
         ...l.looks.dark,
       },
@@ -76,11 +76,11 @@ export function declareCarDoorMirror(door: {
     fits: [
       {
         parts: [`door-skin-${name}`, arm],
-        depth: (1 / 8) * l.build.door.panel + mirror.arm,
+        depth: sum<never>(scaled<never>(1 / 8, l.build.door.panel), mirror.arm),
       },
       {
         parts: [housing, arm],
-        depth: mirror.housing[1] / 6 + mirror.arm,
+        depth: sum<never>({ operator: "/" as const, left: mirror.housing[1], right: 6 }, mirror.arm),
       },
     ],
     connections: [

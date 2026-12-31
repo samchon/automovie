@@ -81,6 +81,64 @@ export interface IAutoMovieHumanBodyAnatomy {
   abdominalSubcutaneousFatThickness?: number;
 
   /**
+   * Transverse chord of one breast attachment on the bare rib section at the bust point, in millimetres.
+   *
+   * @exclusiveMinimum 0
+   */
+  breastBaseWidth?: number;
+
+  /**
+   * Standing height of the inframammary fold below the bust point, in millimetres above the floor.
+   *
+   * @exclusiveMinimum 0
+   */
+  breastFoldHeight?: number;
+
+  /**
+   * Radial projection from the rib wall at the breast apex, in millimetres.
+   *
+   * @exclusiveMinimum 0
+   */
+  breastProjection?: number;
+
+  /**
+   * Projection halfway up the upper pole on the apex meridian, as a percentage of peak projection.
+   *
+   * @minimum 0
+   * @maximum 100
+   */
+  breastUpperFullness?: number;
+
+  /**
+   * Maximum downward displacement of the lower pole from its undraped station, in millimetres.
+   *
+   * @minimum 0
+   */
+  breastSag?: number;
+
+  /**
+   * Frontal tangent angle at the side neck point, in degrees outward from the downward vertical.
+   *
+   * @minimum 0
+   * @maximum 90
+   */
+  trapeziusSlope?: number;
+
+  /**
+   * Distance down the relaxed humerus from acromial height to the deltoid crest, in millimetres.
+   *
+   * @exclusiveMinimum 0
+   */
+  deltoidHeight?: number;
+
+  /**
+   * Rear-view horizontal span from the midline to the outer end of one gluteal fold, in millimetres.
+   *
+   * @exclusiveMinimum 0
+   */
+  glutealFoldLength?: number;
+
+  /**
    * Top hip girth: horizontal midway between the waist and hip levels (ISO
    * 8559-1 5.3.12). It sets the girth of the trunk there. No survey takes it;
    * absent, the waist and hip girths size the trunk between them.

@@ -100,6 +100,31 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
    *    cue.
    */
   test("A crowd can change the arrangement it stands in, not only its spacing", (): void => {
+    const api = AutoMovieGeometryPopulationFormation;
+    const reader = api.prepareSampleFormationMotion([reform(column)], "block");
+    const design: IAutoMoviePopulationPlacement = {
+      ...unit(37),
+      ground: [{
+        id: "slope", walkable: true,
+        polygon: [{ x: -20, z: -20 }, { x: 20, z: -20 }, { x: 20, z: 20 }, { x: -20, z: 20 }],
+        height: { kind: "plane", originHeight: 0, slopeX: 0.5, slopeZ: 0.25 },
+      }],
+    };
+    assert.throws(() => api.formationSlotPosition({
+      ...design, layout: { kind: "explicit", transforms: [] },
+    }, 1), /has no place/);
+    const slots = reader.prepareSlots(design);
+    for (let slot = 0; slot < COUNT; ++slot) {
+      const rest = slots.rest(slot);
+      const member = slots.prepareMember(slot, rest);
+      assert.deepEqual(member(null), rest);
+      for (const time of [0, 1, 1.5, 2.5, 3, 4]) {
+        const pose = reader.sample(time);
+        const expected = api.formationSlotPosition(design, slot, reader(time).reform);
+        assert.deepEqual(slots.rest(slot, reader(time).reform), expected);
+        assert.deepEqual(member(pose.arrangement), expected);
+      }
+    }
     const cues: IAutoMovieFormationMotion[] = [reform(column)];
     const at: (time: number) => IAutoMovieSampledFormationMotion =
       AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(
@@ -810,4 +835,136 @@ describe("AutoMovieGeometryPopulationFormation.compileFormationStageMarks", (): 
       assert.deepEqual(found.value.map(({ id, start, end }) => [id, start, end]), kept);
     }
   });
+});
+
+test("formation controls compare all transformed corners and the low-detail fallback", () => {
+  const api = AutoMovieGeometryPopulationFormation;
+  const anchor = { x: -2, y: 3, z: 4 };
+  const box = { min: { x: -4, y: -2, z: 0 }, max: { x: 1, y: 3, z: 8 } };
+  const state = {
+    translation: { x: 1, y: 2, z: 3 }, facingOffsetDeg: -28,
+    tilt: { x: 0.6, y: 0, z: 0, w: 0.8 },
+    spacingScale: { lateral: 1.5, depth: 0.7 },
+  };
+  const place = api.preparePlaceFormationSlot(anchor, 0)({ ...state, facingOffsetDeg: 90, tilt: { x: 0, y: 0, z: 0, w: 1 } });
+  const placed = place({
+    position: { x: 0, y: 3, z: 14 }, facingDeg: 5,
+    member: { offset: { x: 1, y: 2, z: 3 }, facingOffsetDeg: 10, present: true },
+  });
+  assert.ok(vclose(placed.position, { x: 9, y: 7, z: 3 }, 1e-12));
+  assert.equal(placed.facingDeg, 105);
+  const bounds = api.prepareTransformFormationBounds(box, anchor, 37)(state);
+  const transform = api.prepareTransformFormationPoints(anchor, 37)(state);
+  const corners: IAutoMovieVector3[] = [];
+  for (const x of [box.min.x, box.max.x])
+    for (const y of [box.min.y, box.max.y])
+      for (const z of [box.min.z, box.max.z]) {
+        const point = { x, y, z };
+        const actual = transform(point);
+        const one = api.prepareTransformFormationPoint(point, anchor, 37)(state);
+        for (const axis of ["x", "y", "z"] as const)
+          assert.ok(Math.abs(actual[axis] - one[axis]) < 1e-12);
+        corners.push(actual);
+      }
+  for (const axis of ["x", "y", "z"] as const) {
+    const values = corners.map((p) => p[axis]);
+    assert.ok(Math.abs(bounds.min[axis] - Math.min(...values)) < 1e-12);
+    assert.ok(Math.abs(bounds.max[axis] - Math.max(...values)) < 1e-12);
+  }
+  const lod = [
+    { tier: "high", minimumPixels: 50, deadband: 0 },
+    { tier: "low", minimumPixels: 10, deadband: 0 },
+  ] as const;
+  assert.equal(api.selectFormationLod({ lod, projectedPixels: 1, previous: null }).lod, lod[1]);
+});
+
+test("formation controls share slot selection and retain tied cues by id", () => {
+  const api = AutoMovieGeometryPopulationFormation;
+  const from = { offset: { x: 0, y: 0, z: 0 }, facingOffsetDeg: 0, present: true };
+  const first: IAutoMovieFormationSlotMotion = {
+    id: "a", formation: "unit", slots: [1, 2, 2], start: 1, end: 3, from,
+    to: { ...from, offset: { x: 4, y: 0, z: 0 }, present: false }, easing: "linear",
+  };
+  const last = { ...first, id: "z", end: 4, to: { ...first.to, facingOffsetDeg: 90 } };
+  let reads = 0;
+  const input = new Proxy([last, first], {
+    get(target, key, receiver) {
+      if (key === "0" || key === "1") ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const batch = api.prepareSampleFormationSlotMotions(input, "unit", [1, 2]);
+  assert.equal(reads, 2);
+  for (const slot of [1, 2]) {
+    const single = api.prepareSampleFormationSlotMotion([last, first], "unit", slot);
+    for (const t of [0, 1, 2, 3, 4, 10])
+      assert.deepEqual(batch(slot)(t), single(t));
+    assert.equal(batch(slot)(2).facingOffsetDeg, 0);
+    assert.equal(batch(slot)(2).offset.x, 2);
+    assert.equal(batch(slot)(3).present, true);
+    assert.equal(batch(slot)(4).present, false);
+    assert.equal(batch(slot)(10), last.to);
+  }
+  assert.equal(batch(0)(10).present, true);
+  const shared = reads;
+  for (const slot of [1, 2]) api.prepareSampleFormationSlotMotion(input, "unit", slot);
+  assert.equal(reads - shared, 2 * shared);
+  assert.equal(reads, 6);
+});
+
+test("formation controls distinguish cadence order from pose order, gaps and overlaps", () => {
+  const api = AutoMovieGeometryPopulationFormation;
+  const from = {
+    translation: { x: 0, y: 0, z: 0 }, facingOffsetDeg: 0,
+    spacingScale: { lateral: 1, depth: 1 },
+  };
+  const march: IAutoMovieFormationMotion = {
+    id: "z", formation: "unit", motion: "walk", start: 1, end: 3, from,
+    to: { ...from, translation: { x: 4, y: 0, z: 0 } }, easing: "linear",
+  };
+  const shorter = { ...march, id: "a", end: 2, to: from };
+  const cues = [march, shorter];
+  const pose = api.prepareSampleFormationMotion(cues, "unit");
+  assert.equal(pose(1.5).translation.x, 0);
+  assert.equal(pose(4), pose(5));
+  const floor = Math.floor;
+  for (const count of [16, 32]) {
+    const timeline = api.prepareSampleFormationMotion(
+      Array.from({ length: count }, (_, i) =>
+        ({ ...march, id: String(i), start: 3 * i, end: 3 * i + 2 })),
+      "unit",
+    );
+    let probes = 0;
+    try {
+      Math.floor = (x) => { ++probes; return floor(x); };
+      const sample = timeline(count * 3);
+      assert.equal(sample.translation.x, 4);
+    } finally {
+      Math.floor = floor;
+    }
+    assert.ok(probes > 0 && probes <= Math.log2(count) + 1 && probes < count);
+  }
+  const cadence = api.prepareFormationMotionSegments(cues, "unit");
+  assert.deepEqual(cadence(3).map((s) => s.distance), [0, 4, 0]);
+  let calls = 0;
+  const fold = cadence.prepareFold(0, (sum, s) => { ++calls; return sum + s.distance; });
+  for (const time of [0, 1, 1.5, 2.5, 3, 6]) {
+    const all = cadence(time);
+    calls = 0;
+    assert.equal(fold(time), all.reduce((sum, s) => sum + s.distance, 0));
+    assert.ok(calls <= all.length);
+  }
+  for (const easing of ["linear", "easeIn", "easeOut", "easeInOut", "step"] as const) {
+    const read = api.prepareFormationMotionSegments([
+      { ...march, easing }, { ...shorter, start: 5, end: 6 },
+    ], "unit");
+    assert.deepEqual(read(4).at(-1), { motion: "walk", seconds: 1, distance: 0, turn: 0 });
+    let previous = 0;
+    for (let i = 0; i <= 16; ++i) {
+      const distance = read(1 + i / 8).reduce((sum, s) => sum + s.distance, 0);
+      assert.ok(distance >= previous && distance <= 4);
+      previous = distance;
+    }
+    assert.equal(previous, 4);
+  }
 });

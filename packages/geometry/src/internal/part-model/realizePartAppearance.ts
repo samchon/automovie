@@ -1,27 +1,37 @@
 import type {
-  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRegistry,
   IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieModelReader,
+  IAutoMovieModelShapeTube,
   IAutoMovieResult,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IAutoMovieGeometryPartAppearanceOptions } from "../../model/IAutoMovieGeometryPartAppearanceOptions";
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IFinishCell } from "../drawing-finish/IFinishCell";
 import { measureFinishCell } from "../drawing-finish/measureFinishCell";
+import { findingSegments } from "../family/findingSegments";
 import { transformMesh } from "../mesh-building/transformMesh";
 import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
+import { modelAttempt } from "../model-runtime/modelAttempt";
 import { modelResult } from "../model-runtime/modelResult";
-import { modelSurface } from "../model-runtime/modelSurface";
+import { drawSurface } from "../model-runtime/drawSurface";
 import { compose } from "../rigid-transforms/transform/compose";
+import { identity } from "../rigid-transforms/transform/identity";
+import { scale } from "../vectors/vector3/scale";
 import type { IProvenSeam } from "./IProvenSeam";
 import { drawPartForm } from "./drawPartForm";
 import { drawPartSeams } from "./drawPartSeams";
+import { partDrawingScale } from "./partDrawingScale";
+import { prepareFormIdentity } from "./prepareFormIdentity";
+import { prepareLoftAxes } from "./prepareLoftAxes";
 import { provePartSeam } from "./provePartSeam";
 
 /**
@@ -37,14 +47,51 @@ export function realizePartAppearance(
   options?: IAutoMovieGeometryPartAppearanceOptions,
 ): IAutoMovieResult<
   IAutoMovieModel,
-  IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+  IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
   IAutoMovieModel | null
 > {
   return modelResult("model.drawing", (issues: ModelIssues): IAutoMovieModel => {
+    const detailByOccurrence = options?.detailByOccurrence;
+    const defaultDetail: "low" | "high" | undefined = options?.detail;
+    const hasBrokenSeam: boolean = compiled.seams.some(
+      (seam) => seam.a === null || seam.b === null,
+    );
+    let anyHigh: boolean = false;
+    for (const occ of compiled.occurrences) {
+      const effectiveDetail: "low" | "high" =
+        detailByOccurrence !== undefined
+          ? (() => {
+              const occKey: string = JSON.stringify(occ.path);
+              return Object.hasOwn(detailByOccurrence, occKey)
+                ? detailByOccurrence[occKey]!
+                : (defaultDetail ?? occ.detail);
+            })()
+          : (defaultDetail ?? occ.detail);
+      if (effectiveDetail === "high") {
+        anyHigh = true;
+        break;
+      }
+    }
+    if (!anyHigh && !hasBrokenSeam) {
+      if (
+        compiled.scene.parts.length === 0 &&
+        !compiled.absentCourse &&
+        !options?.allowEmpty
+      )
+        issues.tell(
+          "model.drawing",
+          "missing",
+          ["root"],
+          `No part of the model "${compiled.id}" is drawn.`,
+          compiled.id,
+        );
+      return compiled.scene;
+    }
+
     const parts: IAutoMovieModelPart[] = compiled.scene.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => ({ ...part }),
     );
-    if (parts.length === 0)
+    if (parts.length === 0 && !compiled.absentCourse && !options?.allowEmpty)
       issues.tell(
         "model.drawing",
         "missing",
@@ -76,20 +123,93 @@ export function realizePartAppearance(
     const indexByPartId: Map<string, number> = new Map(
       parts.map((part, index): [string, number] => [part.id, index]),
     );
-    const effectiveDetailByKey: Map<string, "low" | "high"> = new Map();
-    const drawingMeshCache: Map<string, IAutoMovieMesh> = new Map();
+    const hasSeams: boolean = compiled.seams.length > 0;
+    const effectiveDetailByKey: Map<string, "low" | "high"> | undefined =
+      hasSeams ? new Map() : undefined;
+    const identify = prepareFormIdentity();
+    // Keep the relative result so every hit still rebases its findings.
+    const drawings = new Map<number, ReturnType<typeof drawPartForm>>();
+    // A finish can follow the generating outline as well as the measured box.
+    // Share only successful drawings, so failures retain their occurrence paths.
+    const finishes = new Map<number, IAutoMovieMesh>();
+    // Occurrences alike in drawing, reflection and scale share one placed mesh.
+    const placements: Map<IAutoMovieMesh, Map<string, IAutoMovieMesh>> = new Map();
+    function place(
+      mesh: IAutoMovieMesh,
+      owner: Parameters<typeof partDrawingScale>[0],
+    ): IAutoMovieMesh {
+      if (owner.mirror === undefined && owner.scale === undefined) return mesh;
+      const size: IAutoMovieVector3 = partDrawingScale(owner);
+      const key: string = `${size.x},${size.y},${size.z}`;
+      let shared: Map<string, IAutoMovieMesh> | undefined = placements.get(mesh);
+      if (shared === undefined) {
+        shared = new Map();
+        placements.set(mesh, shared);
+      }
+      let placed: IAutoMovieMesh | undefined = shared.get(key);
+      if (placed === undefined) {
+        placed = transformMesh(mesh, { scale: size });
+        shared.set(key, placed);
+      }
+      return placed;
+    }
+    /** Multi-cell physical parts keep their hidden cells clear so display draws one continuous replacement mesh. */
+    function hideExtras(partIds: readonly string[]): void {
+      for (let i: number = 1; i < partIds.length; ++i) {
+        const extraIdx: number | undefined = indexByPartId.get(partIds[i]!);
+        if (extraIdx !== undefined) {
+          parts[extraIdx] = {
+            ...parts[extraIdx]!,
+            material: ensureClearMaterial(),
+          };
+        }
+      }
+    }
+
+    const details: readonly ("low" | "high")[] = compiled.occurrences.map(
+      (occ): "low" | "high" => {
+        const occKey: string | undefined =
+          detailByOccurrence !== undefined || hasSeams
+            ? JSON.stringify(occ.path)
+            : undefined;
+        const effective: "low" | "high" =
+          detailByOccurrence !== undefined &&
+          occKey !== undefined &&
+          Object.hasOwn(detailByOccurrence, occKey)
+            ? detailByOccurrence[occKey]!
+            : (defaultDetail ?? occ.detail);
+        if (effectiveDetailByKey !== undefined && occKey !== undefined)
+          effectiveDetailByKey.set(occKey, effective);
+        return effective;
+      },
+    );
+
+    // The G0/G1 visual seams between two High ends on one rigid link are drawn first, since a
+    // part they join needs no drawing of its own. Their findings are told after the drawings'.
+    const axisOf = prepareLoftAxes(identify);
+    const joined: ReturnType<typeof modelResult<ReturnType<typeof drawPartSeams>>> | undefined = !hasSeams
+      ? undefined
+      : modelResult("model.drawing", (seamIssues: ModelIssues): ReturnType<typeof drawPartSeams> => {
+      const claimedStrips: Map<string, [number, number][]> = new Map();
+      const detailOf = (end: IAutoMovieGeometryPartCompiled.IBoundary | null): "low" | "high" =>
+        end === null
+          ? "low"
+          : (effectiveDetailByKey?.get(JSON.stringify(end.occurrence)) ?? defaultDetail ?? end.detail);
+      const proven: readonly IProvenSeam[] = compiled.seams.flatMap(
+        (seam) =>
+          provePartSeam(seam, detailOf(seam.a), detailOf(seam.b), claimedStrips, seamIssues, axisOf) ?? [],
+      );
+      return drawPartSeams(proven, seamIssues, axisOf);
+    });
+    const joinedByIndex: Map<number, IAutoMovieGeometryPartCompiled.IBoundary> = new Map();
+    for (const { boundary } of joined?.value ?? []) {
+      const index: number | undefined = indexByPartId.get(boundary.partIds[0]!);
+      if (index !== undefined) joinedByIndex.set(index, boundary);
+    }
 
     // Step 1: Realize per-occurrence High replacement drawings where requested.
-    for (const occ of compiled.occurrences) {
-      const occKey: string = JSON.stringify(occ.path);
-      const effectiveDetail: "low" | "high" =
-        options?.detailByOccurrence &&
-        Object.hasOwn(options.detailByOccurrence, occKey)
-          ? options.detailByOccurrence[occKey]!
-          : (options?.detail ?? occ.detail);
-      effectiveDetailByKey.set(occKey, effectiveDetail);
-
-      if (effectiveDetail !== "high") continue;
+    for (const [order, occ] of compiled.occurrences.entries()) {
+      if (details[order] !== "high") continue;
 
       if (occ.drawingForm === null) {
         if (occ.requiresDrawing) {
@@ -158,7 +278,15 @@ export function realizePartAppearance(
           const truncated: IAutoMovieMesh | undefined = issues.attempt(
             "model.drawing",
             [...occ.sourcePath, "drawing"],
-            (): IAutoMovieMesh => modelDrawingMesh(drawingForm, cell.hull),
+            (): IAutoMovieMesh => {
+              const key = identify([drawingForm, cell.hull]);
+              let mesh = finishes.get(key);
+              if (!mesh) {
+                mesh = modelDrawingMesh(drawingForm, cell.hull);
+                finishes.set(key, mesh);
+              }
+              return mesh;
+            },
           );
           if (!truncated) {
             ok = false;
@@ -178,89 +306,113 @@ export function realizePartAppearance(
         continue;
       }
 
+      const primaryIdx: number | undefined = indexByPartId.get(occ.partIds[0]!);
+      // A strut's physical pieces already share its adjusted midpoint and section axes.
+      const strut = occ.shape?.type === "strut" && primaryIdx !== undefined
+        ? parts[primaryIdx] : undefined;
       const drawingPath: readonly (string | number)[] = [...occ.sourcePath, "drawing"];
+      // A joined part takes the seam's mesh of the same loft. What its own drawing would
+      // warn of is what the axis of that loft warns of, so only those warnings are read.
+      const boundary: IAutoMovieGeometryPartCompiled.IBoundary | undefined =
+        primaryIdx === undefined ? undefined : joinedByIndex.get(primaryIdx);
+      if (
+        boundary !== undefined &&
+        drawingForm.type === "loft" &&
+        identify(boundary.boundary.profile) === identify(drawingForm)
+      ) {
+        const { warnings } = axisOf(boundary.boundary.profile);
+        if (warnings)
+          issues.take(
+            modelAttempt("model.drawing", (local: ModelIssues): boolean => {
+              for (const warning of warnings)
+                local.warn("model.drawing", "range", findingSegments(warning.path), warning.reason,
+                  typeof warning.value === "number" ? warning.value : null, warning.fix);
+              return true;
+            }),
+            drawingPath,
+          );
+        hideExtras(occ.partIds);
+        continue;
+      }
       const mesh: IAutoMovieMesh | undefined = issues.attempt(
         "model.drawing",
         drawingPath,
         (): IAutoMovieMesh => {
+          const factor: number = occ.scale ?? 1;
           if (drawingForm.type === "finish") {
-            const invRest = invertFrame(occ.restFrame);
-            const pieces = occ.partIds
-              .map((partId: string): number | undefined => indexByPartId.get(partId))
-              .filter((idx): idx is number => idx !== undefined)
-              .map((idx: number) => {
-                const part: IAutoMovieModelPart = parts[idx]!;
-                return {
+            // The metres of a finish grow with the part, so its cell is read at the stated size.
+            const measured: IFinishCell = strut
+              ? strutFinishCell(strut, occ.strutWall, factor)
+              : measureLeaf();
+            function measureLeaf(): IFinishCell {
+              const invRest = invertFrame(occ.restFrame);
+              const pieces = [];
+              for (const partId of occ.partIds) {
+                const index = indexByPartId.get(partId);
+                if (index === undefined) continue;
+                const part = parts[index]!;
+                pieces.push({
                   geometry: part.geometry,
-                  transform: part.transform ? compose(invRest, part.transform) : null,
-                };
-              });
-            const cell: IFinishCell = measureFinishCell(pieces);
-            return modelSurface({ form: drawingForm, cell });
-          }
-          let baseMesh: IAutoMovieMesh;
-          if (options?.drawingOf !== undefined) {
-            baseMesh = issues.take(options.drawingOf(drawingForm), drawingPath);
-          } else {
-            const cacheKey: string = JSON.stringify(drawingForm);
-            const cached: IAutoMovieMesh | undefined = drawingMeshCache.get(cacheKey);
-            if (cached !== undefined) {
-              baseMesh = cached;
-            } else {
-              const built = drawPartForm(drawingForm);
-              baseMesh = issues.take(built, drawingPath);
-              if (built.success && !built.warnings?.length) {
-                drawingMeshCache.set(cacheKey, baseMesh);
+                  transform: atStatedSize(
+                    part.transform ? compose(invRest, part.transform) : identity(), factor,
+                  ),
+                });
               }
+              const { shape } = occ;
+              return measureFinishCell(
+                pieces, shape, shape?.type === "extrusion" ? shape.wall?.thickness : undefined,
+              );
             }
-          }
-          if (occ.mirror !== undefined) {
-            const [sx, sy, sz] = occ.mirror;
-            if (sx !== 1 || sy !== 1 || sz !== 1) {
-              return transformMesh(baseMesh, {
-                scale: { x: sx, y: sy, z: sz },
-              });
+            // The envelope is already reflected, the declared finish is
+            // still in its authored frame. Reflect the whole drawing once.
+            const [x, y, z] = occ.mirror ?? [1, 1, 1];
+            const cell: IFinishCell = !occ.mirror ? measured : {
+              ...measured,
+              middle: {
+                x: x * measured.middle.x, y: y * measured.middle.y, z: z * measured.middle.z,
+              },
+            };
+            const key: number = identify([drawingForm, cell]);
+            let mesh = finishes.get(key);
+            if (!mesh) {
+              // The local attempt already owns the occurrence's drawing path.
+              mesh = drawSurface({ form: drawingForm, cell }, issues);
+              finishes.set(key, mesh);
             }
+            return place(mesh, occ);
           }
-          return baseMesh;
+          const key = identify(drawingForm);
+          let built = drawings.get(key);
+          if (!built) {
+            built = (options?.drawingOf ?? drawPartForm)(drawingForm);
+            drawings.set(key, built);
+          }
+          return place(issues.take(built, drawingPath), occ);
         },
       );
       if (!mesh) continue;
 
-      const primaryIdx: number | undefined = indexByPartId.get(occ.partIds[0]!);
       if (primaryIdx !== undefined) {
         parts[primaryIdx] = {
           ...parts[primaryIdx]!,
-          transform: occ.restFrame,
+          transform: strut?.transform ?? occ.restFrame,
           geometry: { type: "mesh", mesh },
         };
       }
-      // Multi-cell physical parts keep their hidden cells clear so display draws one continuous replacement mesh.
-      for (let i: number = 1; i < occ.partIds.length; ++i) {
-        const extraIdx: number | undefined = indexByPartId.get(occ.partIds[i]!);
-        if (extraIdx !== undefined) {
-          parts[extraIdx] = {
-            ...parts[extraIdx]!,
-            material: ensureClearMaterial(),
-          };
-        }
-      }
+      hideExtras(occ.partIds);
     }
 
-    // Step 2: Realize optional G0/G1 visual seams between two High ends on one rigid link.
-    const claimedStrips: Map<string, [number, number][]> = new Map();
-    const detailOf = (end: IAutoMovieGeometryPartCompiled.IBoundary | null): "low" | "high" =>
-      end === null
-        ? "low"
-        : (effectiveDetailByKey.get(JSON.stringify(end.occurrence)) ?? options?.detail ?? end.detail);
-    const proven: readonly IProvenSeam[] = compiled.seams.flatMap(
-      (seam) => provePartSeam(seam, detailOf(seam.a), detailOf(seam.b), claimedStrips, issues) ?? [],
-    );
-    for (const { boundary: { partIds, restFrame }, mesh } of drawPartSeams(proven, issues)) {
-      const index: number | undefined = indexByPartId.get(partIds[0]!);
-      if (index !== undefined)
-        parts[index] = { ...parts[index]!, transform: restFrame, geometry: { type: "mesh", mesh } };
-    }
+    // Step 2: The joined parts take the meshes of their seams.
+    if (joined !== undefined)
+      for (const { boundary, mesh } of issues.take(joined)) {
+        const index: number | undefined = indexByPartId.get(boundary.partIds[0]!);
+        if (index !== undefined)
+          parts[index] = {
+            ...parts[index]!,
+            transform: boundary.restFrame,
+            geometry: { type: "mesh", mesh: place(mesh, boundary) },
+          };
+      }
 
     return {
       ...compiled.scene,
@@ -268,4 +420,35 @@ export function realizePartAppearance(
       materials,
     };
   });
+}
+
+/** Take a piece of a scaled part back to the size at which the part is stated. */
+function atStatedSize(
+  { translation, rotation, scale: size }: IAutoMovieTransform,
+  factor: number,
+): IAutoMovieTransform {
+  return {
+    translation: scale(translation, 1 / factor),
+    rotation,
+    scale: scale(size, 1 / factor),
+  };
+}
+
+/** Read the centered support without rotating or scanning the convex sectors of a tube. */
+function strutFinishCell(
+  part: IAutoMovieModelPart,
+  tube: IAutoMovieModelShapeTube | undefined,
+  factor: number,
+): IFinishCell {
+  if (!tube)
+    return measureFinishCell([{
+      geometry: part.geometry, transform: atStatedSize(identity(), factor),
+    }]);
+  const [from, to] = tube.stations;
+  const radius: number = Math.max(from!.outer, to!.outer);
+  return {
+    shape: tube,
+    middle: { x: 0, y: 0, z: 0 },
+    half: { x: radius, y: to!.y, z: radius },
+  };
 }

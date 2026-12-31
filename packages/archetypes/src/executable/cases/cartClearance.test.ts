@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeCart } from "../../templates/vehicles/AutoMovieArchetypeCart";
+import { asPartCase } from "./internal/asPartCase";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
 import { cartAnimal } from "./internal/cartAnimal";
@@ -14,15 +15,15 @@ const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
 function build(
-  params: Omit<AutoMovieArchetypeCart.IParams, "kind" | "location">,
+  params: Omit<AutoMovieArchetypeCart.IHorseCartPartParams, "kind">,
   seed = 1,
 ) {
-  return compiler.model.compile(AutoMovieArchetypeCart.create({
+  return compiler.model.compile(asPartCase("cart", AutoMovieArchetypeCart.part({
     kind: "cart",
     ...CART_INPUTS.cart,
-    measurements: CART_SPECIMENS,
+    ...(params.model === "dennettGig" ? CART_SPECIMENS.dennettGig : {}),
     ...params,
-  }, seed));
+  }), { seed }));
 }
 
 function cart(params: Parameters<typeof build>[0]) {
@@ -154,16 +155,16 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
   test("omits rear swivel joints on a trolley when rearCastors is fixed", (): void => {
     const swivelling = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeCart.create({ kind: "trolley", castor: "mm125" }),
+        asPartCase("trolley", AutoMovieArchetypeCart.part({ kind: "trolley", castor: "mm125" })),
       ),
     ).model;
     const fixed = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeCart.create({
+        asPartCase("trolley", AutoMovieArchetypeCart.part({
           kind: "trolley",
           castor: "mm125",
           rearCastors: "fixed",
-        }),
+        })),
       ),
     ).model;
     const swivels = (model: typeof swivelling) =>

@@ -72,7 +72,7 @@ export function foldTube(
             regions: [0, 1].map((region): IAutoMovieImplicitRegion => {
               const field: IAutoMovieImplicitRegion | null = AutoMovieGeometryImplicitSkinning.fitRegion(
                 positions, normals, vertexRegions.flatMap((of, i): number[] => of === region ? [i] : []),
-                [0, region, 0, 0, region + 1, 0], [region === 1, region === 0], 40,
+                [0, region, 0, 0, region + 1, 0], [region === 1, region === 0], 40, 0.05,
               );
               assert.ok(field);
               return field;

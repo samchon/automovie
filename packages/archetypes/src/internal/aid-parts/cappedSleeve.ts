@@ -1,10 +1,9 @@
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { tubeVolume } from "../object-parts/tubeVolume";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less } = MEASURE;
 
 /**
  * A round cap or sleeve about its own `+Y` whose bore ends before one of its ends, such as the
@@ -22,24 +21,13 @@ export function cappedSleeve(
     readonly open: "above" | "below";
     readonly closed: Measure;
   },
-  more: Omit<IObjectPart.IPiece, "shape" | "volume">,
+  more: Omit<IObjectPart.IPiece, "shape">,
 ): IObjectPart.IPiece {
   const foot: Measure = outline[0].y;
-  const top: Measure = outline[outline.length - 1]!.y;
+  const top: Measure = outline.at(-1)!.y;
   const above: boolean = bore.open === "above";
   /** The height at which the bore ends. */
   const end: Measure = above ? plus(foot, bore.closed) : less(top, bore.closed);
-  const whole: Measure = outline
-    .slice(1)
-    .map((upper, index): Measure => {
-      const lower: ISleeveStation = outline[index]!;
-      return tubeVolume(
-        times(0.5, plus(lower.radius, upper.radius)),
-        0,
-        less(upper.y, lower.y),
-      );
-    })
-    .reduce((left, right) => plus(left, right));
   const skin = outline.map(({ y, radius }) => ({ x: radius, y }));
   return {
     ...more,
@@ -61,10 +49,6 @@ export function cappedSleeve(
             { x: bore.radius, y: end },
           ],
     },
-    volume: less(
-      whole,
-      tubeVolume(bore.radius, 0, above ? less(top, end) : less(end, foot)),
-    ),
   };
 }
 

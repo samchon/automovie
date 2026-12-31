@@ -3,7 +3,11 @@ export interface IHumanMouth {
   /** Half the way between the corners. */
   readonly half: number;
   /** Height of the line in which the lips meet, without querying the depth of the face. */
-  middle(side: number): number;
+  readonly middle: {
+    (side: number): number;
+    /** Encloses the entire curve from the midline to the corner, when known. */
+    readonly range?: readonly [low: number, high: number];
+  };
   /** Border of the red of a lip on the skin. */
   border(
     side: number,

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+
 import type { ILooseArrival } from "./ILooseArrival";
 import type { ILooseClose } from "./ILooseClose";
 import type { ILooseCross } from "./ILooseCross";
@@ -5,6 +7,7 @@ import type { ILooseLever } from "./ILooseLever";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseSum } from "./ILooseSum";
 import { RISES } from "./RISES";
+import { contactOffset } from "./contactOffset";
 import { countsSliding } from "./countsSliding";
 import { crossOf } from "./crossOf";
 import { gatherPush } from "./gatherPush";
@@ -27,6 +30,7 @@ export function meetMeshes(
 ): void {
   const { owners, meshes, distance, props: { gravity } } = one;
   const { places, before, length } = sweep;
+  if (close.length) sweep.workspace?.work.debit("operations", close.length);
   const weight: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
@@ -35,20 +39,13 @@ export function meetMeshes(
     const { points, shares, own, up, gap, need, still, cross: whole } of
     close
   ) {
-    let nx: number = 0;
-    let ny: number = 0;
-    let nz: number = 0;
-    for (let k: number = 0; k < points.length; ++k) {
-      const s: number = shares[k]!;
-      const p3: number = 3 * points[k]!;
-      nx += s * places[p3]!;
-      ny += s * places[p3 + 1]!;
-      nz += s * places[p3 + 2]!;
-    }
+    const nx = contactOffset(places, points, shares, own, 0);
+    const ny = contactOffset(places, points, shares, own, 1);
+    const nz = contactOffset(places, points, shares, own, 2);
     const depth: number = need - (up[0]! * nx + up[1]! * ny + up[2]! * nz);
     const presses: boolean = depth > 0;
     const cross: ILooseCross | null =
-      presses || (depth === 0 && gap > need && nx * nx + ny * ny + nz * nz === need * need)
+      presses || (depth === 0 && gap > need && AutoMovieGeometryBinary64Operations.binary64SumProductsSign([[nx, nx], [ny, ny], [nz, nz], [-need, need]]) === 0)
         ? crossOf(one, whole, points, shares, own)
         : null;
     if (cross === null) continue;
@@ -58,28 +55,21 @@ export function meetMeshes(
     const arrives: boolean = !presses && rule.kind === "meets";
     if (!presses && !arrives) continue;
     function read(all: Float64Array): readonly number[] {
-      let rx: number = 0;
-      let ry: number = 0;
-      let rz: number = 0;
-      for (let k: number = 0; k < points.length; ++k) {
-        const s: number = shares[k]!;
-        const p3: number = 3 * points[k]!;
-        rx += s * all[p3]!;
-        ry += s * all[p3 + 1]!;
-        rz += s * all[p3 + 2]!;
-      }
-      return [rx, ry, rz];
+      return [
+        contactOffset(all, points, shares, own, 0),
+        contactOffset(all, points, shares, own, 1),
+        contactOffset(all, points, shares, own, 2),
+      ];
     }
     // The sum is that of the second matter. Within one matter both sides count alike.
     const turned: boolean = owners[points[0]] !== first;
     const sign: number = turned ? 1 : -1;
     function readPlace(): readonly number[] {
-      return [0, 1, 2].map((axis: number): number =>
-        points.slice(0, own).reduce(
-          (sum: number, point: number, k: number): number => sum + shares[k] * places[3 * point + axis],
-          0,
-        ),
-      );
+      return [0, 1, 2].map((axis) => {
+        const start = places[3 * points[0]! + axis]!;
+        if (own === 1) return start;
+        return start + shares[1]! * (places[3 * points[1]! + axis]! - start);
+      });
     }
     if (arrives) {
       if (!laps.has(cross)) {
@@ -140,6 +130,8 @@ export function meetMeshes(
       need - gap,
       weighLever(sweep, lever, up),
       length,
+      distance,
+      one.report,
     );
     pushLever(
       sweep,

@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
+import type { AutoMovieArchetypeFoldingKnife } from "../models/props/tool/AutoMovieArchetypeFoldingKnife";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
@@ -139,7 +139,7 @@ export function createFoldingKnifeArchetype(
             reason: "The edge lies in its slot.",
           },
           {
-            terms: { blade: 1, ricasso: -1 - shape.grind, pointLength: -1 },
+            terms: { blade: 1, ricasso: difference<never>(-1, shape.grind), pointLength: -1 },
             minimum: 0,
             reason: "The ground blade runs between its ricasso and its point.",
           },
@@ -186,7 +186,7 @@ export function createFoldingKnifeArchetype(
               ricasso === null
                 ? difference<Dimension>(
                     blade,
-                    scaled(1 - point, quantity("pointLength")),
+                    scaled<Dimension>(difference<Dimension>(1, point), quantity("pointLength")),
                   )
                 : scaled<Dimension>(ricasso, quantity("ricasso"));
             const low = scaled<Dimension>(edge, half);
@@ -215,7 +215,7 @@ export function createFoldingKnifeArchetype(
       ...sides.map(([id, side]) =>
         placeAt<Dimension>(
           id,
-          { x: scaled(0.5 * side, sum(slot, scale)) },
+          { x: scaled(scaled<Dimension>(0.5, side), sum(slot, scale)) },
           undefined,
           { y: -90 },
         ),
@@ -305,20 +305,20 @@ const OPEN: number = 180;
 const sectionsOf = (shape: AutoMovieArchetypeFoldingKnife.IShape) => [
   { ricasso: 0, point: 0, spine: 1, edge: -1, ground: false },
   { ricasso: 1, point: 0, spine: 1, edge: -1, ground: false },
-  { ricasso: 1 + shape.grind, point: 0, spine: 1, edge: -1, ground: true },
+  { ricasso: sum<Dimension>(1, shape.grind), point: 0, spine: 1, edge: -1, ground: true },
   { ricasso: null, point: 0, spine: 1, edge: -1, ground: true },
   {
     ricasso: null,
     point: shape.shoulder,
     spine: shape.spine,
-    edge: -shape.edge,
+    edge: scaled<Dimension>(-1, shape.edge),
     ground: true,
   },
   {
     ricasso: null,
     point: 1,
-    spine: shape.tip + shape.blunt,
-    edge: shape.tip - shape.blunt,
+    spine: sum<Dimension>(shape.tip, shape.blunt),
+    edge: difference<Dimension>(shape.tip, shape.blunt),
     ground: true,
   },
 ];

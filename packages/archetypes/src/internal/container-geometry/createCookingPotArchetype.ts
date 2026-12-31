@@ -3,8 +3,10 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import type { AutoMovieArchetypeCookingPot } from "../models/props/household/AutoMovieArchetypeCookingPot";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { dressModel } from "../detail-forms/dressModel";
@@ -73,7 +75,7 @@ export function createCookingPotArchetype(
             const arms = ARMS.map((arm) => `${id}${arm.id}`);
             return [
               { parts: ["wall", ...arms], depth: build.wall },
-              { parts: [id, ...arms], depth: build.grip / 2 },
+              { parts: [id, ...arms], depth: scaled<never>(0.5, build.grip) },
             ];
           })),
     ],
@@ -108,7 +110,7 @@ export function createCookingPotArchetype(
     params.detail,
     [...POT_DRESS, ...VESSEL_LID_DRESS],
     () => [
-      ...detailVesselWell(build, { bead: 0.4 * build.wall }),
+      ...detailVesselWell(build, { bead: scaled<never>(0.4, build.wall) }),
       ...(params.lid === true ? detailVesselLid(build.lid, build.wall) : []),
     ],
   );
@@ -139,9 +141,9 @@ function declareLongHandle(
         id: "handle",
         shape: {
           type: "strut",
-          radius: grip / 2,
-          from: { ...at, offset: { x: -0.5 * wall, y: -grip } },
-          to: { ...at, offset: { x: handle, y: -grip } },
+          radius: scaled<never>(0.5, grip),
+          from: { ...at, offset: { x: scaled<never>(-0.5, wall), y: scaled<never>(-1, grip) } },
+          to: { ...at, offset: { x: handle, y: scaled<never>(-1, grip) } },
         },
         color,
       },
@@ -154,7 +156,7 @@ function declareLongHandle(
           part: "handle",
           axes: "model",
           // The middle of the exposed length: the root lies half a wall inside.
-          offset: { x: 0.25 * wall },
+          offset: { x: scaled<never>(0.25, wall) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: grip,
@@ -183,15 +185,15 @@ function declareSideHandles(
           part: "wall",
           align: { x: side.edge, y: "max" },
         } as const;
-        const x = side.out * stand;
+        const x = scaled<never>(side.out, stand);
         return [
           {
             id: side.id,
             shape: {
               type: "strut",
-              radius: grip / 2,
-              from: { ...at, offset: { x, y: -grip, z: -0.5 * bar } },
-              to: { ...at, offset: { x, y: -grip, z: 0.5 * bar } },
+              radius: scaled<never>(0.5, grip),
+              from: { ...at, offset: { x, y: scaled<never>(-1, grip), z: scaled<never>(-0.5, bar) } },
+              to: { ...at, offset: { x, y: scaled<never>(-1, grip), z: scaled<never>(0.5, bar) } },
             },
             color,
           },
@@ -202,26 +204,26 @@ function declareSideHandles(
               IAutoMovieModelElement,
               AutoMovieArchetypeCookingPot.Dimension
             > => {
-              const z: number = arm.end * 0.5 * (bar - grip);
+              const z = scaled<never>(scaled<never>(0.5, arm.end), difference<never>(bar, grip));
               return {
                 id: `${side.id}${arm.id}`,
                 shape: {
                   type: "strut",
-                  radius: grip / 2,
+                  radius: scaled<never>(0.5, grip),
                   from: {
                     part: "wall",
                     cast: {
                       from: {
                         part: "wall",
                         align: { y: "max" },
-                        offset: { y: -grip, z },
+                        offset: { y: scaled<never>(-1, grip), z },
                       },
                       toward: { x: side.out, y: 0, z: 0 },
                       stop: "exit",
                     },
-                    offset: { y: -0.5 * wall },
+                    offset: { y: scaled<never>(-0.5, wall) },
                   },
-                  to: { ...at, offset: { x, y: -grip, z } },
+                  to: { ...at, offset: { x, y: scaled<never>(-1, grip), z } },
                 },
                 color,
               };

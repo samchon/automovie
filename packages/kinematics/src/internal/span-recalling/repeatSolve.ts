@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
+import { rigWeights } from "../target-solving/rigWeights";
 import type { IReplay } from "./IReplay";
 import { firstChangedWish } from "./firstChangedWish";
 import { sameInput } from "./sameInput";
@@ -27,10 +28,13 @@ export function repeatSolve<Value>(
     replay.current = timed;
     const { staging, schedule, reads, begin, cut, rates, holders, opened, tracks, struck,
       touches, ways, rigs, rolling, demand, weights } = timed;
+    // Only the built-in reader follows solely from the rigs. An explicit
+    // cost table can change a single arm without changing its declaration.
+    const derived = weights && "source" in weights && weights.source === rigWeights;
     replay.ground = {
       staging, schedule, reads, begin, cut, rates, holders, opened, tracks, ways, rolling,
+      ...(weights && !derived && { weights }),
       ...(struck && { struck }), ...(touches && { touches }), ...(rigs && { rigs }), ...(demand && { demand }),
-      ...(weights && { weights }),
     };
   }
   const ground: IReplay.IGround = replay.ground!;
@@ -45,10 +49,11 @@ export function repeatSolve<Value>(
         now: ground,
         change: replay.before.componentsOnly ? -Infinity : firstChangedWish(prior.ground, ground),
         sameClock: sameInput(prior.ground.schedule.seconds, ground.schedule.seconds),
+        prefixes: new Map(),
       };
     const through = Math.max(until, prior.through);
     if (!replay.before.componentsOnly && through < replay.comparison.change &&
-      sameInput(prior.inputs, inputs) && samePrefix(prior.pieces, pieces, through) &&
+      sameInput(prior.inputs, inputs) && samePrefix(prior.pieces, pieces, through, replay.comparison.prefixes) &&
       poses.restore(prior.changes)) {
       const value: Value = renew(prior.value);
       saved.push({ ...prior, ground, through, inputs, pieces, value });

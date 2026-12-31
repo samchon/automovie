@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
+import type { AutoMovieArchetypeSeatbeltTongue } from "../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
 
 /** Units of the tongue's measurements. */
 export const SEATBELT_TONGUE_UNITS: Readonly<

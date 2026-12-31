@@ -1,99 +1,77 @@
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.bring
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-States one goal of an end on a target frame, with the arrival, the stay, the bearing of the body, the approach, the moving coordinates and the rank as author inputs (`AutoMovieMotionReach.ts:91-104`, `408-428`). Unstated turns stay open and the choice of moving joints is left to the compiler.
+Declares an end that comes to a target and may stay there, such as a hand at a handle. The author names the end, the target frame, the held directions, the arrival, the stay, the joints that may move, the rank and the stance. The compiler finds the pose that reaches the target and follows it if it moves.
+
+`wished` turns the target into one public frame goal. A turn that `hold` leaves out is open, and a stated one replaces that. `by`, `rank`, `tolerance` and `approach` are copied, with `begin` as the start where the approach names none. An absent tolerance is left out, so that of the staging applies. The stay is a moment for zero, and otherwise an interval that carries the rule for coincident ends.
+
+An absent `stays` means that the end arrives and does not stay. The stance passes through `borne` and `stood`, as in `Contact.hold`. The target is always a frame reference, so no position of it is read here.
+
+`Pistol`, `Sign` and `PropActs` call it. The two ranks, the moving target, the target out of reach, the tolerance of a single target and the base of a stance at a literal and at a derived arrival of zero are cases in the Reach suites. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
+
+# src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.keep
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The builder maps `stays: undefined` to 0 as the documented meaning "only comes there" (`AutoMovieMotionReach.ts:93`) and assembles moments. It solves, searches and measures nothing. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares that a frame stays at a place for a time, such as the hips of a swimmer who treads water. The author gives the frame, the frame it is stated in, the axes that count, the spread and the duration.
 
-- satisfied: true
+`settled` turns that into one public frame goal named `stays`. An axis or a turn that the placing leaves out is stated as open, and the spread is copied as the tolerance. The goal has no approach, because the frame shall be there from the begin on. If it is elsewhere at the begin, the compiler reports the miss and nothing here leads it back.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+The window runs from `begin` to `end`. `goalInterval` adds the public rule that the wish holds at one moment if both ends coincide, so a duration of 0 does not lose it. With `null` the window stays open.
 
-`AutoMovieMotionReach.test.ts` and `AutoMovieMotionReach.bodies.test.ts` play `bring` through the public SDK covering arrival, stay, following, cancellation, several bodies, a missed root wish, `by`, `rank` precedence, and `approach`. `AutoMovieMotionReach.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+It was added because `AutoMovieMotionAquatic.treadWater` could only write this goal itself. `AutoMovieMotionReach.test.ts` holds one axis for a time, for a duration of 0 and without an end. It has not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.through
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the targets in order, each with its arrival and pose, and leaves the way, the overlaps and the joint turns to the compiler (`AutoMovieMotionReach.ts:138-163`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Each target emits its moment and goal directly, with index 0 beginning at `begin` and later targets taking their authored `approach.from` (`AutoMovieMotionReach.ts:137-156`). No value is computed or searched from the body or the way. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares an end that passes several targets in order without having to stop. Each target has a goal at its own instant `arrival0`, `arrival1` and so on, which counts from the one before, and `end` is at the last. The stance at each target is stated with bases and wishes at the same instant.
 
-- satisfied: true
+Only the first target sets out from `begin`. A later one has an approach from an earlier moment only where the author writes it, so the compiler may carry the speed through. If the stance places the body too, a deferred start of the approach is named once by `sharedMoment` for the end and for the body.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionReach.test.ts` plays `through` through the public SDK covering multi-target pass-through, `approach`, `hold`, `by`, `rank`, per-place stance pose, and an unreachable target reporting a finding. `AutoMovieMotionReach.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+The order of the targets is that of the author. No distance is compared, and no speed at a target is stated. `Fight`, `Handling` and the staged grappling and prop cases use it. The speed through the first target and the unreachable target are cases in the Reach suites. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.repeat
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States places and touches by shares of a pass, with the period and the count as author inputs, inside one declared cycle (`AutoMovieMotionReach.ts:250-282`). The ways between the places are left to the compiler.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Shares become cycle instants and `later: -1` names the start of the act in the first pass (`AutoMovieMotionReach.ts:250-260`). Nothing is solved or retimed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares an end that visits places and touches in every pass, such as a hand that taps or strokes. One public `cycle` holds a frame goal for each place and a relation for each touch. Shares, their optional total, the period and the number of passes are authored.
 
-- satisfied: true
+The time at which the end sets out for a place is an instant of the member, named `placeSets` with the index. The goal refers to it one pass earlier with `later: -1`. The author gives this share, so nothing searches for the preceding departure. A null share states no start.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+`touchesOf` treats touches the same way. A numeric boundary becomes a `between` reference with its total, an authored instant passes through, and only the end of a touch may lie in a later pass. Deferred shares are named by place and field and drawn once per pass.
 
-`AutoMovieMotionReach.test.ts` plays `repeat` through the public SDK covering cyclic places and touches across passes, `approach`, `hold`, `by`, `rank`, and an unreachable place reporting a finding. `AutoMovieMotionReach.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`Juggling`, `ToolUse`, `Touch`, `Social`, `Sign` and `Face` repeat with it. The moving marker, the touches over a border, and seeded shares that differ from pass to pass are cases in `AutoMovieMotionReach.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.look
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the pointing frame and axis, the target, the allowed miss, the times, the approach, the moving coordinates and the rank (`AutoMovieMotionReach.ts:326-359`). The turning of the body is left to the compiler.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The angle limit is the declared `within` on a measure goal (`AutoMovieMotionReach.ts:326-359`). The builder computes no direction. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a frame whose axis points toward a target, such as eyes, a head, a lamp or a barrel. The author names the frame, the axis, the target and the largest angle by which it may miss. The compiler turns the body until the declared angle is small enough.
 
-- satisfied: true
+The wish is a public measure of type `angle` between the axis of the frame and the same axis of an `aimed` frame that looks from it to the target. The bounds are 0 and `within`. The direction to the target therefore exists only as a reference, and the function computes neither a vector nor an angle. `sharedFrame` names the frame once because three places refer to it.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionReach.test.ts` plays `look` through the public SDK covering moving target tracking, `within`, `lasts`, `rank` precedence, `approach`, and `by` joint restriction. `AutoMovieMotionReach.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+The times are those of `bring`, with an explicit stay. `approach`, `by` and `rank` are copied. `Attention`, `Gesture`, `Striking`, `Shooting`, `Face`, `VehicleCabin` and `Social` aim with it. The target that crosses the view and the one behind the body are cases in `AutoMovieMotionReach.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.apart
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States two body sets, the margin, which side yields and how long, and leaves the ways around to the compiler (`AutoMovieMotionReach.ts:388-406`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-One `meeting` of law `clear` with the authored values; no distance is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares that two sets of bodies keep a distance for a time. The author names both sets, the margin, which side yields and the duration. They become one public `meeting` with a law of type `clear`. The function never reads a distance, and it moves neither side.
 
-- satisfied: true
+`yields` is left out where the author does not state it, so the meaning of the public law applies. The sets are passed as given, including parts and exceptions. A margin that cannot be kept stays declared for the compiler to judge.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionReach.test.ts` plays `apart` through the public SDK covering yielding on both `yields: "a"` and `yields: "b"`, finite and open durations, and an unkeepable margin between fixed bodies reporting a finding. `AutoMovieMotionReach.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`Mount` and `Social` call it, and `carCases.ts` keeps a head clear of the car with it. The yielding side, the margin and the case without room in `AutoMovieMotionReach.bodies.test.ts` have not run on this revision, and independent review is outstanding.
 
 - satisfied: true

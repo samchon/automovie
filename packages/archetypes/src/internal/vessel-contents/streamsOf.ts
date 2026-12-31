@@ -14,7 +14,7 @@ export function streamsOf<D extends string>(
       ...from,
       at,
       id: `${from.id}-${index}`,
-      flow: from.flow / from.at.length,
+      flow: { operator: "/", left: from.flow, right: from.at.length },
     }),
   );
   return {

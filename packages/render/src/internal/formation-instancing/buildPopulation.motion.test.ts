@@ -1100,35 +1100,89 @@ describe("cues of a population", (): void => {
           matrices.array = original;
         }
 
-        // Slot four has no exception. It moves to column zero, row four.
-        const checkReform = (progress: number): void => {
-          const start = 4 - (total - 1) / 2;
-          assert.deepEqual(readSlot(batch, 4), [
-            start + progress * (-6.75 - start), 0, progress * 6, 1,
-          ]);
-          assert.equal(runtime.object.position.z, 10);
+        // Verify every non-hero slot across every batch against independent expected reform placements,
+        // and count actual matrix array writes per phase across all batches.
+        const rowsCount: number = total / 10;
+        const expectedReform = (slot: number, progress: number): readonly [number, number, number] => {
+          const startX: number = slot - (total - 1) / 2;
+          const col: number = Math.floor(slot / rowsCount);
+          const row: number = slot % rowsCount;
+          const endX: number = (col - 4.5) * 1.5;
+          const endZ: number = row * 1.5;
+          // Slot 5 holds its final sparse-step offset (+3, 0, 0) after t = 1.5.
+          const slotOffsetX: number = slot === 5 ? 3 : 0;
+          return [
+            startX + progress * (endX - startX) + slotOffsetX,
+            0,
+            progress * endZ,
+          ];
         };
-        // 2. Progressing re-form (t = 2.5, 3.0, 3.5): both tiers stay bit-exact identical.
+        const countBatchWrites = (fn: () => void): number => {
+          let totalWrites: number = 0;
+          const originals = nearMeshes.map((m) => m.instanceMatrix.array);
+          try {
+            for (let c: number = 0; c < nearMeshes.length; ++c) {
+              const orig = originals[c]!;
+              nearMeshes[c]!.instanceMatrix.array = new Proxy(orig, {
+                get: (array, key) => Reflect.get(array, key, array),
+                set(array, key, value): boolean {
+                  ++totalWrites;
+                  return Reflect.set(array, key, value);
+                },
+              });
+            }
+            fn();
+          } finally {
+            for (let c: number = 0; c < nearMeshes.length; ++c) {
+              nearMeshes[c]!.instanceMatrix.array = originals[c]!;
+            }
+          }
+          return totalWrites;
+        };
+
+        // 2. Progressing re-form (t = 2.5, 3.0, 3.5): verify every non-hero slot against independent grid formula
+        //    and bound matrix writes to exactly 16 floats per non-hero slot per frame.
+        const nonHeroCount: number = total - 1;
         for (const t of [2.5, 3.0, 3.5]) {
-          runtime.update(camera, 720, t);
-          checkReform((t - 2) / 2);
-          for (let c: number = 0; c < nearMeshes.length; ++c)
-            assert.deepEqual(
-              nearMeshes[c]!.instanceMatrix.array,
-              farMeshes[c]!.instanceMatrix.array,
-            );
+          const phaseWrites: number = countBatchWrites(() => {
+            runtime.update(camera, 720, t);
+          });
+          assert.equal(phaseWrites, 16 * nonHeroCount);
+          const progress: number = (t - 2) / 2;
+          assert.equal(runtime.object.position.z, 10);
+          for (const m of nearMeshes) {
+            const boundSlots: readonly number[] = readBoundCollisionInstances(m)!.slots;
+            for (const slot of boundSlots) {
+              const [gx, gy, gz, gw] = readSlot(m, slot);
+              const [wx, wy, wz] = expectedReform(slot, progress);
+              assert.ok(Math.abs(gx - wx) < 1e-4, `total=${total} t=${t} slot=${slot} x=${gx} vs ${wx}`);
+              assert.ok(Math.abs(gy - wy) < 1e-4, `total=${total} t=${t} slot=${slot} y=${gy} vs ${wy}`);
+              assert.ok(Math.abs(gz - wz) < 1e-4, `total=${total} t=${t} slot=${slot} z=${gz} vs ${wz}`);
+              assert.equal(gw, 1);
+            }
+          }
         }
 
-        // 3. Held re-form (t = 4.0 -> 5.0): 0 further buffer version bumps across repeated frames.
+        // 3. Held re-form (t = 4.0 -> 5.0): 0 further matrix writes and 0 buffer version bumps across repeated/rewound frames.
         runtime.update(camera, 720, 4.0);
-        checkReform(1);
         const heldVersions: number[] = meshes.map((m) => m.instanceMatrix.version);
-        for (const t of [4.25, 4.5, 4.75, 5.0, 4.25]) runtime.update(camera, 720, t);
+        const heldWrites: number = countBatchWrites(() => {
+          for (const t of [4.25, 4.5, 4.75, 5.0, 4.25]) runtime.update(camera, 720, t);
+        });
+        assert.equal(heldWrites, 0);
         assert.deepEqual(
           meshes.map((m) => m.instanceMatrix.version),
           heldVersions,
         );
-        checkReform(1);
+        for (const m of nearMeshes) {
+          for (const slot of readBoundCollisionInstances(m)!.slots) {
+            const [gx, gy, gz] = readSlot(m, slot);
+            const [wx, wy, wz] = expectedReform(slot, 1);
+            assert.ok(Math.abs(gx - wx) < 1e-4);
+            assert.ok(Math.abs(gy - wy) < 1e-4);
+            assert.ok(Math.abs(gz - wz) < 1e-4);
+          }
+        }
       } finally {
         runtime.dispose();
       }

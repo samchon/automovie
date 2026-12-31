@@ -45,24 +45,19 @@ export function findFrameAxes(
       );
       return { x: x!, y: y!, z: z! };
     };
-    const greatest: number = Math.max(
-      ...[0, length / 2, length].map((at) => V.length(speed(at))),
-    );
-    for (
-      const [at, side] of
-      [
-        [0, "right"],
-        [length / 2, "right"],
-        [length, "left"],
-      ] as const satisfies readonly (readonly [number, AutoMovieCompilerSide])[]
-    ) {
-      const going: IAutoMovieVector3 = speed(at);
-      const size: number = V.length(going);
+    const samples = [0, length / 2, length].map((at) => {
+      const going = speed(at);
+      return { at, going, size: V.length(going) };
+    });
+    const greatest = Math.max(samples[0]!.size, samples[1]!.size, samples[2]!.size);
+    for (const [i, { at, going, size }] of samples.entries()) {
       if (size <= RESTING * greatest) continue;
       const ahead: IAutoMovieVector3 = V.scale(going, 1 / size);
+      const level: number = Math.sqrt(ahead.x * ahead.x + ahead.z * ahead.z);
+      if (first && level <= most) continue;
       const [x, y, z, w]: Float64Array = readFrame(
         at === length ? place.times[piece + 1]! : place.times[piece]! + at,
-        side,
+        i === 2 ? "left" : "right",
       );
       const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse({
         x: x!,
@@ -74,7 +69,6 @@ export function findFrameAxes(
         AutoMovieGeometryQuaternion.rotateVector(back, ahead),
       );
       first ??= forward;
-      const level: number = Math.sqrt(ahead.x * ahead.x + ahead.z * ahead.z);
       if (level <= most) continue;
       most = level;
       best = {

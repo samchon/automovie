@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryQuaternion as Quaternion,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as Vector3,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStaging, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -30,12 +30,12 @@ export function placeFrame(
     const { frame: held, motion } = joints[joint]!;
     if (motion.type !== "axes") throw new Error("Only a joint with axes has a place here.");
     const moved: IAutoMovieRigidTransform = motion.axes.reduce((before: IAutoMovieRigidTransform, axis, index: number): IAutoMovieRigidTransform => {
-      const way: IAutoMovieVector3 = Vector3.scale(axis.direction, values[body]![first + index]!);
-      return Rigid.prepareCompose(before)(axis.motion === "turn"
-        ? { position: { x: 0, y: 0, z: 0 }, rotation: Quaternion.fromAxisAngleVector(way) }
+      const way: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(axis.direction, values[body]![first + index]!);
+      return AutoMovieGeometryRigidTransform.prepareCompose(before)(axis.motion === "turn"
+        ? { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.fromAxisAngleVector(way) }
         : { position: way, rotation: { x: 0, y: 0, z: 0, w: 1 } });
     }, held);
-    at = Rigid.prepareCompose(moved)(at);
+    at = AutoMovieGeometryRigidTransform.prepareCompose(moved)(at);
   }
-  return Rigid.prepareCompose(roots[body]!)(at);
+  return AutoMovieGeometryRigidTransform.prepareCompose(roots[body]!)(at);
 }

@@ -60,6 +60,23 @@ describe("holdImplicitOrientation", () => {
     for (let i: number = 1; i < COLUMNS; ++i) assert.ok(Math.abs(z[i]! - z[i - 1]!) <= 0.5 * SIZE);
   });
 
+  test("two presses that meet between two columns are held there alone, and only once a tenth of the way is left", (): void => {
+    // Everything up to column 20 goes right and the rest goes left, each by half of the share of a square.
+    const push = (share: number, column: number): number => (column <= 20 ? 0.5 : -0.5) * share * SIZE;
+    for (const share of [0.7, 0.85, 0.89, 0.92, 0.99, 1.01, 1.5]) {
+      const { x, z, areas } = held((column: number): number => push(share, column));
+      const width: number = SIZE + x[21]! - x[20]!;
+      for (let i: number = 0; i < COLUMNS; ++i) {
+        if (share > 0.9 && (i === 20 || i === 21)) continue;
+        assert.equal(x[i], push(share, i), `column ${i} at ${share}`);
+        assert.equal(z[i], -0.005, `column ${i} at ${share}`);
+      }
+      assert.ok(areas.every((area: number): boolean => area > 0), `a face turned over at ${share}`);
+      // The first hold leaves a tenth of the way, and later rounds may use half of that.
+      if (share > 0.9) assert.ok(width >= 0.05 * SIZE && width <= 0.1 * SIZE * (1 + 1e-9), `${width} at ${share}`);
+    }
+  });
+
   test("a thin face takes back only what its corners move apart", (): void => {
     // The middle corner stands 0.9 mm beside the long edge and goes 1 mm back.
     const positions: number[] = [0, 0, 0, 0.0042, 0, 0, 0.0026, 0.0009, 0];

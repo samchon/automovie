@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedStaging,
   IAutoMovieRigLoose,
@@ -7,8 +8,19 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsStagingPlaying } from "../../services/AutoMovieKinematicsStagingPlaying";
+import { acceptStaged } from "../test/acceptStaged";
+import { bindPasses } from "../test/bindPasses";
+import { playInLegs } from "../test/playInLegs";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
+import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
 import { continueStaging } from "./continueStaging";
 
@@ -42,7 +54,111 @@ const readOf = (staging: IAutoMovieStaging, work: (staging: IAutoMovieResolvedSt
   withTimed(staging, (timed) => work(timed.staging), earlier);
 };
 
+test("Keep earlier motion unchanged when extending only the idle tail through public playback", () => {
+  const passes = bindPasses();
+  let solves = 0;
+  const play = (end: number, before?: AutoMovieKinematicsStagingPlaying.IPlayed) => {
+    const played = acceptStaged(AutoMovieKinematicsStagingPlaying.play({
+      passes: { ...passes, solvePose: (...args) => { ++solves; return passes.solvePose(...args); } },
+      continues: null, ...(before && { before }),
+      rig: () => { throw new Error("The arm is declared in place."); },
+      staging: {
+        ...TRIAL_SETTING, id: "bend", end: atMoment("end"),
+        bodies: [placeBody("elbow", createReachRig("elbow", ["y"], 0.5, 0), {}, true)],
+        statements: [
+          momentAt("start", 0), momentAt("goal", 1), momentAt("end", end),
+          goalOnValue({ id: "bend", at: atMoment("goal"), body: "elbow", of: "h0", axis: "turn", value: 40, spread: 0 }),
+        ],
+      },
+    }));
+    assert.deepEqual(played.findings, []);
+    assert.equal(played.motion.interval.end, end);
+    return played;
+  };
+  const short = play(1.25);
+  const extended = play(3, short);
+  const editions = [short, extended, play(3), play(1.25, extended)];
+  const knots = new Set([0, 1, 1.25]);
+  for (const { motion } of editions)
+    for (const curve of motion.curves)
+      for (const time of curve.times) if (time > 0 && time < 1.25) knots.add(time);
+  const beforeReads = solves;
+  const readers = editions.map(({ motion }) => acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion })));
+  for (const second of [...knots].sort((a, b) => b - a)) {
+    for (const side of ["left", "right"] as const) {
+      if ((second === 0 && side === "left") || (second === 1.25 && side === "right")) continue;
+      const samples = readers.map((reader) => {
+        const body = reader.read({ second, side, rates: true }).bodies[0];
+        assert.ok(body?.type === "present" && body.rates);
+        return [body.values[0]!, body.rates[0]!] as const;
+      });
+      // Values and tangents at both ends determine the entire cubic between adjacent knots.
+      const [value, rate] = samples[0]!;
+      for (const [angle, speed] of samples.slice(1)) {
+        near(angle, value, 1e-9, `angle at ${second} ${side}`);
+        near(speed, rate, 1e-9, `rate at ${second} ${side}`);
+      }
+      if (second >= 1) {
+        near(value, 40, TRIAL_SETTING.tolerance.angle, "held goal");
+        near(rate, 0, 1e-9, "idle joint");
+      }
+    }
+  }
+  assert.equal(solves, beforeReads);
+});
+
+test("Keep earlier motion unchanged when extending only the idle tail", () => {
+  const arm = placeBody("arm", createReachRig("arm", ["y"], 0.5, 0), {}, true);
+  const before = (end: number) => {
+    const { played } = playInLegs({
+      ...TRIAL_SETTING, id: "turn", end: atMoment("end"), bodies: [arm],
+      statements: [
+        momentAt("start", 0), momentAt("target", 1), momentAt("end", end),
+        goalOnValue({ id: "reach", at: atMoment("target"), body: "arm", of: "h0", axis: "turn", value: 40, spread: 0 }),
+      ],
+    });
+    return Array.from({ length: 33 }, (_, i) => {
+      const second = i / 32;
+      const piece = played.movement.pieces.find(({ body, interval }) =>
+        body === 0 && (i === 0 ? interval.start === 0 && interval.end > 0
+          : interval.start < second && second <= interval.end));
+      const curve = piece?.coordinates[0];
+      assert.ok(curve);
+      const value = new Float64Array(1);
+      const rate = new Float64Array(1);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, i === 0 ? "right" : "left", value, rate, 0);
+      return [value[0]!, rate[0]!] as const;
+    });
+  };
+  const short = before(1.25);
+  near(short[32]![0], 40, 0.06, "the authored goal");
+  assert.ok(short.some(([, rate]) => rate > 0));
+  const long = before(3);
+  for (const [i, [value, rate]] of short.entries()) {
+    near(long[i]![0], value, 1e-9, "value at " + i / 32);
+    near(long[i]![1], rate, 1e-9, "rate at " + i / 32);
+  }
+});
+
 describe("A staging that goes on from an earlier motion", (): void => {
+  test("matches each earlier body once even in reverse order", (): void => {
+    readOf(open(), (staging) => {
+      const box = staging.bodies.find(({ id }) => id === "box")!;
+      const before = stateOf(staging).bodies.find(({ id }) => id === "box")!;
+      const counts = [8, 16].map((count) => {
+        let reads = 0;
+        const bodies = Array.from({ length: count }, (_, index) => ({ ...box, id: "box" + index }));
+        const next = continueStaging({ ...staging, bodies }, {
+          relations: [],
+          bodies: bodies.map(({ id }) => ({ ...before, get id() { ++reads; return id; } })).reverse(),
+        });
+        assert.ok(next.bodies.every(({ start }) => start?.place.position.x === 3));
+        return reads;
+      });
+      assert.deepEqual(counts, [8, 16]);
+    });
+  });
+
   test("a body without a start begins where it was, with the speeds that it had", (): void => {
     readOf(open(), (staging) => {
       const { bodies } = continueStaging(staging, stateOf(staging));

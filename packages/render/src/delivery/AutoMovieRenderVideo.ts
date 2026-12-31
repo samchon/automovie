@@ -16,17 +16,25 @@ import type {
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderPreviewProps } from "../draw/IAutoMovieRenderPreviewProps";
-import { DELIVERY_FORMATS as SHIPPED_FORMATS } from "../internal/encoded-media/DELIVERY_FORMATS";
+import * as deliveryformats from "../internal/encoded-media/DELIVERY_FORMATS";
+import { mountFilmPlates } from "../internal/video-rendering/mountFilmPlates";
 import { planVideoAlphaWrap } from "../internal/video-rendering/planVideoAlphaWrap";
-import { planVideoEncoding as planVideoEncodingInternal } from "../internal/video-rendering/planVideoEncoding";
+import * as planVideoEncodingModule from "../internal/video-rendering/planVideoEncoding";
 import { readVideoFrameRate } from "../internal/video-rendering/readVideoFrameRate";
-import { renderDrawnVideo as renderDrawnVideoInternal } from "../internal/video-rendering/renderDrawnVideo";
-import { renderPreview as renderPreviewInternal } from "../internal/video-rendering/renderPreview";
-import { renderVideoSpec as renderInternal } from "../internal/video-rendering/renderVideoSpec";
-import { renderVideoSpecAndSee as renderAndSeeInternal } from "../internal/video-rendering/renderVideoSpecAndSee";
+import * as renderDrawnVideoModule from "../internal/video-rendering/renderDrawnVideo";
+import * as renderPreviewModule from "../internal/video-rendering/renderPreview";
+import { renderVideoSpec } from "../internal/video-rendering/renderVideoSpec";
+import { renderVideoSpecAndSee } from "../internal/video-rendering/renderVideoSpecAndSee";
 
 /** Public operations for Auto Movie Render Video. */
 export namespace AutoMovieRenderVideo {
+  /** Mount an edit of full-frame PNG plates on the retained production clock. */
+  export function mountPlates(
+    ...args: Parameters<typeof mountFilmPlates>
+  ): ReturnType<typeof mountFilmPlates> {
+    return mountFilmPlates(...args);
+  }
+
   /**
    * Render a clip and return the encoded output plus explicit frame artifacts.
    * The function still performs only deterministic orchestration over injected
@@ -42,7 +50,7 @@ export namespace AutoMovieRenderVideo {
       IAutoMovieSequenceRenderResult.ICapture | null
     >
   > {
-    return renderAndSeeInternal(request);
+    return renderVideoSpecAndSee(request);
   }
 
   /**
@@ -67,7 +75,7 @@ export namespace AutoMovieRenderVideo {
       IAutoMovieSequenceRenderResult.ICapture | null
     >
   > {
-    return renderInternal(spec, durationSeconds, dir, outputPath, adapters);
+    return renderVideoSpec(spec, durationSeconds, dir, outputPath, adapters);
   }
 
   /** Return FFmpeg's exact rational presentation rate for a numeric frame rate. */
@@ -99,7 +107,7 @@ export namespace AutoMovieRenderVideo {
       IAutoMovieDrawnVideoResult | null
     >
   > {
-    return renderDrawnVideoInternal(props);
+    return renderDrawnVideoModule.renderDrawnVideo(props);
   }
 
   /**
@@ -122,7 +130,7 @@ export namespace AutoMovieRenderVideo {
       null
     >
   > {
-    return renderPreviewInternal(props);
+    return renderPreviewModule.renderPreview(props);
   }
   /** Plan a lossless, silent QuickTime wrapper for transparent PNG frames. */
   export function planAlphaWrap(
@@ -154,12 +162,12 @@ export namespace AutoMovieRenderVideo {
   export function planVideoEncoding(
     props: IAutoMoviePlanVideoEncodingProps,
   ): IAutoMovieResult<IAutoMovieVideoEncodingPlan, IAutoMovieVideoEncodingError, null> {
-    return planVideoEncodingInternal(props);
+    return planVideoEncodingModule.planVideoEncoding(props);
   }
 
   /**
    * The delivery formats that ship, each to be named or to be copied and
    * changed: `h264`, `hevc-pq`, `prores-hq` and `av1`.
    */
-  export const DELIVERY_FORMATS: typeof SHIPPED_FORMATS = SHIPPED_FORMATS;
+  export const DELIVERY_FORMATS: typeof deliveryformats.DELIVERY_FORMATS = deliveryformats.DELIVERY_FORMATS;
 }

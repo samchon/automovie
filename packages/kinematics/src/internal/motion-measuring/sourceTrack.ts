@@ -10,6 +10,7 @@ import type { ITrack } from "./ITrack";
 import type { ITrackBend } from "./ITrackBend";
 import type { ITrackEnd } from "./ITrackEnd";
 import type { ITrackReader } from "./ITrackReader";
+import { memoizeTrack } from "./memoizeTrack";
 import { prepareBend } from "./prepareBend";
 import { readTrack } from "./readTrack";
 import { sampleMeasure } from "./sampleMeasure";
@@ -29,22 +30,13 @@ export function sourceTrack(
   unit: AutoMovieStagingUnit,
   near: readonly [number, number] | null,
   shortest: number,
+  memoized: boolean = false,
 ): IMeasureSource {
   // A span that is halved shows the same seconds again, and a reading depends on nothing that was read before.
-  const known: Readonly<Record<AutoMovieCompilerSide, Map<number | "-0", ITrackEnd | IMeasureOpen>>> = {
-    left: new Map(),
-    right: new Map(),
-  };
-  const readEnd: ITrack["read"] = (second, side) => {
-    const key: number | "-0" = Object.is(second, -0) ? "-0" : second;
-    const kept: ITrackEnd | IMeasureOpen | undefined = known[side].get(key);
-    if (kept) return kept;
-    const found: ITrackEnd | IMeasureOpen = track.read(second, side);
-    known[side].set(key, found);
-    return found;
-  };
+  const cached: ITrack = memoized ? track : memoizeTrack(track);
+  const readEnd: ITrack["read"] = cached.read;
   const bendAt = order === 2
-    ? prepareBend({ cuts: track.cuts, read: readEnd }, shortest)
+    ? prepareBend(cached, shortest)
     : null;
   const read = (
     second: number,

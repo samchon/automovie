@@ -1,16 +1,6 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
 import { encodePqCode } from "./encodePqCode";
-import { evaluateHlgOetfHermite } from "./evaluateHlgOetfHermite";
-import { evaluateNegSixthHermite } from "./evaluateNegSixthHermite";
-
-/**
- * Half-integer tie guard in 16-bit code units. The combined Hermite error on
- * `[0, 1]` is `< 4e-9` (`< 2.63e-4` code steps); any scaled value farther than
- * `TIE_MARGIN` from `k + 0.5` is proved to round identically to exact BT.2100-2.
- */
-const TIE_MARGIN: number = 1e-3;
+import { quantizeHlgChannels } from "./quantizeHlgChannels";
 
 /**
  * Encode one pixel of straight-alpha linear light (for `"pq"` / `"hlg"`, where
@@ -47,7 +37,7 @@ export function encodeDeepTransfer(
         return;
       }
       const yd: number = 0.2126 * d + 0.7152 * d + 0.0722 * d;
-      const code: number = quantizeHlgChannel(d, yd, evaluateNegSixthHermite(yd));
+      const [code] = quantizeHlgChannels(d, d, d, yd, true);
       writeU16LE(target, offset, code);
       writeU16LE(target, offset + 2, code);
       writeU16LE(target, offset + 4, code);
@@ -63,10 +53,10 @@ export function encodeDeepTransfer(
       writeU16LE(target, offset + 4, 0);
       return;
     }
-    const gain: number = evaluateNegSixthHermite(yd);
-    writeU16LE(target, offset, quantizeHlgChannel(dr, yd, gain));
-    writeU16LE(target, offset + 2, quantizeHlgChannel(dg, yd, gain));
-    writeU16LE(target, offset + 4, quantizeHlgChannel(db, yd, gain));
+    const [cr, cg, cb] = quantizeHlgChannels(dr, dg, db, yd, false);
+    writeU16LE(target, offset, cr);
+    writeU16LE(target, offset + 2, cg);
+    writeU16LE(target, offset + 4, cb);
     return;
   }
   const er: number = Math.min(1, Math.max(0, r));
@@ -75,27 +65,6 @@ export function encodeDeepTransfer(
   writeU16LE(target, offset, Math.round(er * 65_535));
   writeU16LE(target, offset + 2, Math.round(eg * 65_535));
   writeU16LE(target, offset + 4, Math.round(eb * 65_535));
-}
-
-function quantizeHlgChannel(
-  channel: number,
-  yd: number,
-  hermiteGain: number,
-): number {
-  const signal: number = Math.min(1, channel * hermiteGain);
-  const scaled: number = evaluateHlgOetfHermite(signal) * 65_535;
-  const dist: number = scaled - Math.floor(scaled) - 0.5;
-  if (dist < -TIE_MARGIN || dist > TIE_MARGIN) return Math.round(scaled);
-  const exactGain: number = AutoMovieGeometryMath.pow(yd, -1 / 6);
-  return Math.round(encodeHlgExact(Math.min(1, channel * exactGain)) * 65_535);
-}
-
-/** Rec. ITU-R BT.2100-2 Table 5 HLG opto-electronic transfer function. */
-function encodeHlgExact(signal: number): number {
-  if (signal <= 0) return 0;
-  if (signal <= 1 / 12) return Math.sqrt(3 * signal);
-  return 0.17883277 * AutoMovieGeometryMath.log(12 * signal - 0.28466892) +
-    0.55991073;
 }
 
 function writeU16LE(bytes: Uint8Array, offset: number, value: number): void {

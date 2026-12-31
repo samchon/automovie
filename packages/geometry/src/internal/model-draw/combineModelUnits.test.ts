@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { MODEL_UNIT_EXPONENTS } from "./MODEL_UNIT_EXPONENTS";
 import { combineModelUnits } from "./combineModelUnits";
+import { raiseModelUnit } from "./raiseModelUnit";
 
 test("any product and quotient of the declared units undo each other", (): void => {
   const units: string[] = Object.keys(MODEL_UNIT_EXPONENTS);
@@ -24,4 +25,9 @@ test("a formula passes through units that have no name", (): void => {
   assert.equal(combineModelUnits("", "m", "/"), "1/m");
   assert.equal(combineModelUnits("degrees", "m", "/"), "degrees/m");
   assert.equal(combineModelUnits("m", "m", "/"), "");
+});
+
+test("raiseModelUnit rejects unsafe integer exponents with RangeError", (): void => {
+  assert.throws(() => raiseModelUnit("m", 1e21), RangeError);
+  assert.equal(raiseModelUnit("m", 2), "m2");
 });

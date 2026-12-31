@@ -1,5 +1,10 @@
+import type { ILooseWorkspace } from "./ILooseWorkspace";
+
 /** What a small step works on. Everything in it is written on as the step goes on. */
 export interface ILooseSweep {
+  /** Temporary storage and work of this sweep, only on observed requests. */
+  readonly workspace?: ILooseWorkspace | undefined;
+
   /** Its seconds. */
   readonly length: number;
 

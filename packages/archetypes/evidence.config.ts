@@ -1,32 +1,32 @@
 import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
-const config = {
+export default {
   claims: [
     {
-      name: "archetype models",
+      name: "archetype primitives",
       type: "typescript",
       root: "src",
-      files: ["models/**/*.ts", "!**/*.test.ts"],
+      files: ["primitives/**/*.ts", "!**/*.test.ts"],
       symbol: "function",
-      evidenceFiles: ["predicate/models/**/*.md"],
+      evidenceFiles: ["predicate/primitives/**/*.md"],
       reference: {
         type: "markdown",
-        files: [".agents/skills/contracts/models.md"],
+        files: [".agents/skills/contracts/primitives.md"],
         symbol: "h2",
         checklist: true,
         noEvidenceExclude: true,
       },
     },
     {
-      name: "environment layouts",
+      name: "archetype templates",
       type: "typescript",
       root: "src",
-      files: ["environments/**/*.ts", "!**/*.test.ts"],
+      files: ["templates/**/*.ts", "!**/*.test.ts"],
       symbol: "function",
-      evidenceFiles: ["predicate/environments/**/*.md"],
+      evidenceFiles: ["predicate/templates/**/*.md"],
       reference: {
         type: "markdown",
-        files: [".agents/skills/contracts/environments.md"],
+        files: [".agents/skills/contracts/templates.md"],
         symbol: "h2",
         checklist: true,
         noEvidenceExclude: true,
@@ -35,5 +35,3 @@ const config = {
   ],
   report: { limit: 50 },
 } satisfies IEvidenceConfig;
-
-export default config;

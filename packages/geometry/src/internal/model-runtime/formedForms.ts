@@ -23,6 +23,7 @@ export function formedForms(
   forms: readonly IModelForm[],
   shapes: readonly { readonly name: string; readonly forms: readonly IModelForm[] }[],
   tell: (name: string, reason: string) => void,
+  sides?: readonly (readonly boolean[])[],
 ): readonly IModelForm[] {
   const collapsedEnds: readonly (readonly [boolean, boolean] | undefined)[] = forms.map(
     (form: IModelForm, i: number): readonly [boolean, boolean] | undefined => {
@@ -47,15 +48,21 @@ export function formedForms(
     },
   );
   const meshes: readonly IAutoMovieMesh[] = forms.map((form, i) =>
-    formMesh(form, form, collapsedEnds[i]),
+    formMesh(form, form, collapsedEnds[i], sides?.[i]),
   );
   const targets: IAutoMovieMeshMorphTarget[][] = forms.map(() => []);
+  const prepared = new Map<readonly IModelForm[], readonly IAutoMovieMeshMorphTarget[]>();
   for (const { name, forms: others } of shapes) {
+    const known = prepared.get(others);
+    if (known) {
+      for (const [i, target] of known.entries()) targets[i]!.push({ ...target, name });
+      continue;
+    }
     const made: IAutoMovieMeshMorphTarget[] = [];
     for (const [i, form] of forms.entries()) {
       const other: IModelForm | undefined = others[i];
       const target: IAutoMovieMeshMorphTarget | null = other && others.length === forms.length
-        ? way(name, meshes[i]!, form.frame, other, form, collapsedEnds[i])
+        ? way(name, meshes[i]!, form.frame, other, form, collapsedEnds[i], sides?.[i])
         : null;
       if (target === null) {
         tell(
@@ -66,8 +73,10 @@ export function formedForms(
       }
       made.push(target);
     }
-    if (made.length === forms.length)
+    if (made.length === forms.length) {
+      prepared.set(others, made);
       for (const [i, target] of made.entries()) targets[i]!.push(target);
+    }
   }
   return forms.map((form, i) => ({
     ...form,
@@ -82,11 +91,12 @@ function way(
   other: IModelForm,
   own: IModelForm,
   collapsed: readonly [boolean, boolean] | undefined,
+  sides: readonly boolean[] | undefined,
 ): IAutoMovieMeshMorphTarget | null {
   if (other.geometry.type !== own.geometry.type) return null;
   // The points of a shape are read at rest, whatever they follow.
   const moved: IAutoMovieMesh = transformMesh(
-    { ...formMesh(other, own, collapsed), skin: null },
+    { ...formMesh(other, own, collapsed, sides), skin: null },
     compose(invertFrame(frame), other.frame),
   );
   const [a, b] = [mesh.indices, moved.indices];
@@ -104,12 +114,35 @@ function way(
   return {
     name,
     positions: difference(moved.positions, mesh.positions),
-    normals: moved.normals && mesh.normals && difference(moved.normals, mesh.normals),
+    normals:
+      moved.normals &&
+      mesh.normals &&
+      normalDifference(moved.normals, mesh.normals),
   };
 }
 
 function difference(to: ArrayLike<number>, from: ArrayLike<number>): number[] {
   return Array.from(to, (value: number, i: number): number => value - from[i]!);
+}
+
+/** Keep rest normals constant on faces whose target geometry collapses to zero area. */
+function normalDifference(to: ArrayLike<number>, from: ArrayLike<number>): number[] {
+  const out: number[] = new Array(to.length);
+  for (let i: number = 0; i + 2 < to.length; i += 3) {
+    const tx: number = to[i]!;
+    const ty: number = to[i + 1]!;
+    const tz: number = to[i + 2]!;
+    if (tx === 0 && ty === 0 && tz === 0) {
+      out[i] = 0;
+      out[i + 1] = 0;
+      out[i + 2] = 0;
+    } else {
+      out[i] = tx - from[i]!;
+      out[i + 1] = ty - from[i + 1]!;
+      out[i + 2] = tz - from[i + 2]!;
+    }
+  }
+  return out;
 }
 
 function isCollapsedSection(

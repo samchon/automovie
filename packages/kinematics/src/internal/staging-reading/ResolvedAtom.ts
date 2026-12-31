@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedFrame,
@@ -8,7 +8,7 @@ import type {
 /** What a statement names, with the field and the record in which it stands. */
 export type ResolvedAtom = Named & {
   /** The field, from the statement on. */
-  readonly path: Reading.ReadingPath;
+  readonly path: AutoMovieGeometryRigReadingOperations.ReadingPath;
 
   /** The record that has the field. */
   readonly owner: Readonly<Record<string, unknown>>;

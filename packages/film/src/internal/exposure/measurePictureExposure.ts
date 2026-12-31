@@ -47,30 +47,42 @@ export function measurePictureExposure(
     if (r + g + b === 0) ++sum.crushed;
   }
 
-  const owners: Map<string, string | null> = new Map(mask.entries.map((
-    { id, owner },
-  ): [string, string | null] =>
-    [id, owner]));
+  interface IOwner {
+    readonly id: string;
+    parent?: IOwner;
+    seen?: number;
+    sum?: ISum;
+  }
+  const owners = new Map<string, IOwner>();
+  function node(id: string): IOwner {
+    const known = owners.get(id);
+    if (known) return known;
+    const created: IOwner = { id };
+    owners.set(id, created);
+    return created;
+  }
+  // Link once, retaining the last parent of a repeated id. An owner that
+  // has no colour of its own still receives every descendant's contribution.
+  for (const { id, owner } of mask.entries) {
+    const entry = node(id);
+    if (owner === null) delete entry.parent;
+    else entry.parent = node(owner);
+  }
   const totals: Map<string, ISum> = new Map();
-  for (const { id, color } of mask.entries) {
+  for (const [index, { id, color }] of mask.entries.entries()) {
     const own: ISum = sums.get(Number.parseInt(color.slice(1), 16))!;
     if (own.pixels === 0) continue;
-    const met: Set<string> = new Set();
-    // An owner that is no entry of the mask still names what it owns.
-    for (
-      let at: string | null = id;
-      at !== null && !met.has(at);
-      at = owners.get(at) ?? null
-    ) {
-      met.add(at);
-      const total: ISum = totals.get(at) ??
-        { pixels: 0, light: 0, clipped: 0, crushed: 0 };
-      totals.set(at, {
-        pixels: total.pixels + own.pixels,
-        light: total.light + own.light,
-        clipped: total.clipped + own.clipped,
-        crushed: total.crushed + own.crushed,
-      });
+    // Keep the binary64 additions in mask order, including through cycles.
+    for (let at = owners.get(id); at && at.seen !== index; at = at.parent) {
+      at.seen = index;
+      if (!at.sum) {
+        at.sum = { pixels: 0, light: 0, clipped: 0, crushed: 0 };
+        totals.set(at.id, at.sum);
+      }
+      at.sum.pixels += own.pixels;
+      at.sum.light += own.light;
+      at.sum.clipped += own.clipped;
+      at.sum.crushed += own.crushed;
     }
   }
   return [...totals]

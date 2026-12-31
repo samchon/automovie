@@ -27,10 +27,12 @@ export function loadEnd(
   states: Float64Array,
   second: number,
   known?: ILooseEndReading,
+  side: "left" | "right" = "left",
 ): readonly ILooseLoad[] {
   const { points, weights, mover, rigid, own, site, made }: ILooseEnd = spotEnd(
     given,
     second,
+    side,
   );
   const { statement, force, moment, point } = push;
   if (made) {
@@ -41,6 +43,7 @@ export function loadEnd(
       places,
       states,
       second,
+      side,
     );
     const { inner, shares, seats, passTo }: ILooseEndParts = parts!;
     /** From the end to the place of the push, which goes with it. */
@@ -72,6 +75,7 @@ export function loadEnd(
         states,
         second,
         inner[member],
+        side,
       );
     });
   }
@@ -91,7 +95,7 @@ export function loadEnd(
       force: [0, 0, 0],
       moment: turnSwing(
         {
-          turn: turnEndSite(one, site, places, states, second, "root").root,
+          turn: turnEndSite(one, site, places, states, second, "root", side).root,
           arm: [x, y, z],
         },
         [...force, ...moment],

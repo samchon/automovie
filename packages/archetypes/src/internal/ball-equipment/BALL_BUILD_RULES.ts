@@ -1,7 +1,7 @@
 import type { IAutoMovieModelLimit } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBall } from "../models/sport/equipment/AutoMovieArchetypeBall";
 import { noted } from "../authored-measures/noted";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { BALL_BUILD_USBC_SOURCE } from "./BALL_BUILD_USBC_SOURCE";

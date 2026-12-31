@@ -4,6 +4,7 @@ import type {
   IAutoMovieDeriveSoundPropagation,
   IAutoMovieProductionSoundEvent,
   IAutoMovieResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
@@ -16,7 +17,9 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 export function prepareSoundPropagation(
   props: IAutoMovieDeriveSoundPropagation.IProps,
   profileFindings?: readonly IAutoMovieConstraintError[],
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieResult<NonNullable<IAutoMovieProductionSoundEvent["propagation"]>, IAutoMovieConstraintError, null> {
+  work?.debit("operations");
   const errors: IAutoMovieConstraintError[] = [];
   function range(
     path: string,
@@ -82,6 +85,7 @@ export function prepareSoundPropagation(
       : "trimmed-at-segment"
     : "inside-segment";
   function remaining(absorptionDbPerMeter: number): number {
+    work?.debit("operations");
     return powBinary64(10, (-absorptionDbPerMeter * distanceMeters) / 20);
   }
   const { distanceGain: law, spectral }: typeof profile = profile;

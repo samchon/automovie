@@ -25,6 +25,13 @@ export function readHumanBellySection(
   const after: IHumanMuscleBelly.ISection = sections[j + 1] ?? b;
   const span: number = b.at - a.at;
   const u: number = (at - a.at) / span;
+  // All four coordinates belong to the same interval and use the
+  // same Hermite weights. Keep the divisions in the slope terms.
+  const middle = AutoMovieGeometryUnitStepOperations.smoothstep(u);
+  const rest = 1 - u;
+  const tangent = span * u * rest;
+  const beforeSpan = b.at - before.at;
+  const afterSpan = after.at - a.at;
   return {
     at,
     out: read("out"),
@@ -34,12 +41,10 @@ export function readHumanBellySection(
   };
 
   function read(key: "out" | "front" | "width" | "depth"): number {
-    const left: number = (b[key] - before[key]) / (b.at - before.at);
-    const right: number = (after[key] - a[key]) / (after.at - a.at);
-    return (
-      a[key] +
-      (b[key] - a[key]) * AutoMovieGeometryUnitStepOperations.smoothstep(u) +
-      span * u * (1 - u) * ((1 - u) * left - u * right)
-    );
+    const start = a[key];
+    const end = b[key];
+    const left = (end - before[key]) / beforeSpan;
+    const right = (after[key] - start) / afterSpan;
+    return start + (end - start) * middle + tangent * (rest * left - u * right);
   }
 }

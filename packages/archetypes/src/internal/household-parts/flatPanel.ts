@@ -1,3 +1,6 @@
+import { sum } from "../authored-measures/sum";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -19,8 +22,8 @@ const SIDES = [1, -1] as const;
 export function flatPanel(
   size: IObjectPart.Point,
   arealMass: Measure,
-  rims: readonly { readonly up: number; readonly inset: number }[] = [{ up: 0.5, inset: 0 }],
-): Pick<IObjectPart.IPiece, "shape" | "matter" | "volume" | "kg"> {
+  rims: readonly { readonly up: IAutoMovieModelDeclaration.IBind<number, never>; readonly inset: number }[] = [{ up: 0.5, inset: 0 }],
+): Pick<IObjectPart.IPiece, "shape" | "matter" | "kg"> {
   const [width, thickness, length] = size;
   const side = (sign: 1 | -1, whole: Measure, inset: number): Measure =>
     scaled<string>(
@@ -35,7 +38,7 @@ export function flatPanel(
           SIDES.flatMap((y) =>
             SIDES.map((z) => ({
               x: side(x, width, inset),
-              y: scaled<string>(0.5 + y * up, thickness),
+              y: scaled<string>(sum<never>(0.5, scaled<never>(y, up)), thickness),
               z: side(z, length, inset),
             })),
           ),
@@ -43,7 +46,6 @@ export function flatPanel(
       ),
     },
     matter: "fabric",
-    volume: product<string>(width, thickness, length),
     kg: product<string>(arealMass, width, length),
   };
 }

@@ -43,13 +43,13 @@ export namespace IAutoMovieContourLoftCurves64 {
 
   /**
    * One Bernstein restriction on an increasing source phase interval. A compact
-   * leaf keeps its original cubic and half path. Materialization caches the
-   * restricted coefficients on the same leaf.
+   * leaf keeps its original cubic and half path. Materialization returns the
+   * restricted coefficients and leaves the leaf unchanged.
    */
   export interface ILeaf {
     /**
-     * Materialized positive source restriction; absent until needed for a
-     * compact half-path leaf.
+     * Positive source restriction; absent on a compact half-path leaf, which is
+     * rebuilt at each read.
      */
     net?: AutoMovieVector3Tuple[];
     /** Immutable original cubic authority for lazy materialization. */

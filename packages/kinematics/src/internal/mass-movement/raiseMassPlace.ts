@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMassWant } from "./IMassWant";
 
@@ -9,9 +9,9 @@ import type { IMassWant } from "./IMassWant";
  * The strongest decide it. Among equals it is the height with the least weighted squares.
  */
 export function raiseMassPlace(
-  place: Vector,
+  place: IAutoMovieVector3,
   wants: readonly IMassWant[],
-): Vector {
+): IAutoMovieVector3 {
   const rows = wants.flatMap(({ rank, weight, along }) =>
     along
       .filter(({ direction }) => Math.abs(direction.y) > LEVEL)
@@ -21,7 +21,7 @@ export function raiseMassPlace(
   let [gained, size]: [number, number] = [0, 0];
   for (const { rank, weight, direction, place: wanted } of rows) {
     if (rank !== strongest) continue;
-    gained += weight * direction.y * (wanted - V.dot(direction, place));
+    gained += weight * direction.y * (wanted - AutoMovieGeometryVector3.dot(direction, place));
     size += weight * direction.y * direction.y;
   }
   return size > 0 ? { ...place, y: place.y + gained / size } : place;

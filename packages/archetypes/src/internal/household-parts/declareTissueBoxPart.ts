@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTissueBox } from "../../models/props/household/AutoMovieArchetypeTissueBox";
+import type { AutoMovieArchetypeTissueBox } from "../models/props/household/AutoMovieArchetypeTissueBox";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -12,7 +12,6 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { TISSUE_BOX_COLORS } from "../tissue-box/TISSUE_BOX_COLORS";
 
@@ -31,10 +30,9 @@ export function declareTissueBoxPart(
     params.stackGap,
     params.gatherWidth,
     params.fanWidth,
-    params.fanHeight,
-    params.tipWidth,
-    params.fanSway,
-    params.tipSway,
+    ...(params.sheet === undefined
+      ? [params.fanHeight, params.tipWidth, params.fanSway, params.tipSway]
+      : []),
   ];
   if (params.kind === "cube") {
     const { size, kg } = ownSizes(reference.cube, params, lesser);
@@ -128,13 +126,6 @@ function carton(
             ],
             depth: wall,
           },
-          volume: product<string>(
-            wall,
-            difference<string>(
-              product<string>(length, width),
-              product<string>(Math.PI / 4, slotLength, slotWidth),
-            ),
-          ),
         },
         tissueStack: boxPiece(heap, {
           ...tissue,
@@ -146,7 +137,7 @@ function carton(
           drawn: true,
           at: [0, sum<string>(stackTop, scaled<string>(0.5, thin)), 0],
         }),
-        tissueTip: {
+        tissueTip: params.sheet === undefined ? {
           ...tissue,
           on: "tissuePull",
           shape: {
@@ -163,8 +154,30 @@ function carton(
               fold(tip, tipWidth, tipSway),
             ],
           },
-          volume: product<string>(thin, gathered, difference<string>(tip, stackTop)),
-        },
+        } : boxPiece([fanned, tipHeight, thin], {
+          ...tissue,
+          at: [0, height, 0],
+          mount: [0, scaled<string>(-0.5, tipHeight), 0],
+          on: "tissuePull",
+          yields: { type: "sheet", along: "y", ...params.sheet },
+          sites: {
+            pullTip: {
+              at: [0, scaled<string>(0.5, tipHeight), 0],
+              surface: { type: "rectangle", width: fanned, depth: thin },
+              matter: "paper",
+            },
+          },
+        }),
+        ...(params.sheet === undefined ? {} : {
+          tissueStem: {
+            ...tissue,
+            on: "tissuePull",
+            shape: {
+              type: "loft" as const,
+              outer: [fold(stackTop, fanned, 0), fold(lid, gathered, 0), fold(height, gathered, 0)],
+            },
+          },
+        }),
       },
       [
         [/^(?:floor|front|back|left|right)$/, JOINERY_DRESSES.board],
@@ -191,12 +204,22 @@ function carton(
         at: [0, height, 0],
         surface: { type: "rectangle", width: slotLength, depth: slotWidth },
       },
-      pullTip: {
-        on: "tissuePull",
-        at: [0, tip, tipSway],
-        surface: { type: "rectangle", width: tipWidth, depth: thin },
-        matter: "paper",
-      },
+      ...(params.sheet === undefined ? {
+        pullTip: {
+          on: "tissuePull",
+          at: [0, tip, tipSway],
+          surface: { type: "rectangle", width: tipWidth, depth: thin },
+          matter: "paper",
+        },
+      } : {
+        tissueRoot: {
+          on: "tissuePull",
+          at: [0, height, 0],
+          turn: OBJECT_TURNS.Y_TO_NEG_Y,
+          surface: { type: "rectangle", width: fanned, depth: thin },
+          matter: "paper",
+        },
+      }),
     },
   });
 }

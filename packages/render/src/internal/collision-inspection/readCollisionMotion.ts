@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieQuaternion,
   IAutoMovieSceneCollision,
+  IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -21,10 +22,13 @@ import { features } from "./features";
  * and the shape transform. An envelope's features are its eight corners.
  *
  * @param part A collected part.
+ * @param placedBox The outward box of the part's shape at its pose, when the
+ *   caller has it. It is prepared here otherwise.
  * @returns Its pose, or null when the part has no geometry.
  */
 export function readCollisionMotion(
   part: IAutoMovieSceneCollision.IPart,
+  placedBox?: IAutoMovieSubjectBox,
 ): ICollisionMotionPose | null {
   const geometry: IAutoMovieSceneCollision.IPart["geometry"] = part.geometry;
   if (geometry === null) return null;
@@ -44,7 +48,8 @@ export function readCollisionMotion(
       const { x, y, z }: THREE.Vector3 = point.applyMatrix4(place);
       return { x, y, z };
     }),
-    box: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(pose),
+    box: placedBox ??
+      AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape, true)(pose),
   };
 }
 

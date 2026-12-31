@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { coplanarTrianglesOverlap as overlap } from "./coplanarTrianglesOverlap";
+import * as coplanarTrianglesOverlapModule from "./coplanarTrianglesOverlap";
 import { placedCoordinateRounding } from "./placedCoordinateRounding";
 
 const FLOOR: number[][] = [
@@ -11,7 +11,7 @@ const FLOOR: number[][] = [
 
 function coplanarTrianglesOverlap(first: number[][], second: number[][]): boolean {
   const reach: number = Math.max(...[...first, ...second].flat().map(Math.abs));
-  return overlap(first, second, placedCoordinateRounding(reach));
+  return coplanarTrianglesOverlapModule.coplanarTrianglesOverlap(first, second, placedCoordinateRounding(reach));
 }
 
 describe("coplanarTrianglesOverlap", () => {

@@ -15,24 +15,27 @@ export function createViewerDisplayPublication(
   let identity: ICreateViewerDisplayPublicationIdentity | undefined;
   let prepared: boolean = false;
   let disposed: boolean = false;
+  function copy(): boolean {
+    return props.copy() && !disposed;
+  }
   return {
     active: (): boolean => !disposed,
     prepare: (): boolean => {
       if (disposed || identity !== undefined) return false;
-      const copied: boolean = props.copy();
+      const copied: boolean = copy();
       if (copied) prepared = true;
       return copied;
     },
     commit: (session: string, generation: number): boolean => {
       if (disposed) return false;
-      if (!prepared && !props.copy()) return false;
+      if (!prepared && !copy()) return false;
       identity = { session, generation };
       prepared = false;
       props.start(session, generation);
       return true;
     },
     changed: (): boolean => {
-      if (disposed || identity === undefined || !props.copy()) return false;
+      if (disposed || identity === undefined || !copy()) return false;
       props.start(identity.session, identity.generation);
       return true;
     },

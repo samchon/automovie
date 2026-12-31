@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeControl } from "../models/architecture/interior/AutoMovieArchetypeControl";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 
 /**
  * One ball lever in metres and kilograms, from millimetres and grams.

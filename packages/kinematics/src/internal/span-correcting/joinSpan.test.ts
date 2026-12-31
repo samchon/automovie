@@ -1,5 +1,5 @@
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
@@ -293,6 +293,41 @@ function assertRootAlone(
 
 describe("joinSpan carried-root replay gating and correctSpans closure replay", (): void => {
 
+  test.each([8, 16])("a bearer before %i held sections checks the intervening locks once", (count) => {
+    const { timed, movement, holdIndex } = makeCarryScene("end", "late");
+    const begin = timed.schedule.seconds.findIndex((second) => second === 0);
+    const mid = timed.schedule.seconds.findIndex((second) => second === 1);
+    const short: ITimed = {
+      ...timed,
+      staging: {
+        ...timed.staging,
+        bodies: timed.staging.bodies.map((one, i) => i === 0 ? { ...one, from: begin, to: mid } : one),
+      },
+    };
+    const pieces = movement.pieces.flatMap((one) => one.body !== 1 || one.holder !== holdIndex
+      ? [one]
+      : Array.from({ length: count }, (_, i) => ({
+          ...one, interval: { start: 2 + i / count, end: 2 + (i + 1) / count },
+        })));
+    let visits = 0;
+    const locks = Array.from({ length: count }, (_, i) => ({
+      statement: holdIndex, get body() { ++visits; return 2; }, coordinate: 0,
+      interval: { start: i / count, end: (i + 1) / count }, value: 0, rate: 0,
+    }));
+    const span = {
+      interval: { start: 0, end: 3 }, violated: { start: 0, end: 3 },
+      unknowns: [
+        { body: 0, root: false, coordinates: Int32Array.of(0) },
+        { body: 1, root: true, coordinates: new Int32Array(0) },
+      ],
+    };
+    const knots = [makeKnot(0, 12, 0, 1), makeKnot(1, 12, 0, 1),
+      ...Array.from({ length: count + 1 }, (_, i) => makeKnot(2 + i / count, 0, 0, 1))];
+    const read = joinSpan(short, span, pieces, knots, { ...movement, pieces, locks });
+    assert.deepEqual(read, joinSpan(short, span, pieces, knots, { ...movement, pieces, locks: [] }));
+    assert.ok(visits <= 4 * count, `${visits} lock reads`);
+  });
+
   test.each([1, 32, 64])("each of %i handovers reads its incoming piece once and respects a rewritten root", (count): void => {
     const { timed, movement, holdIndex } = makeCarryScene("end", "late");
     const made = movement.made!;
@@ -387,8 +422,37 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
         const expected: IAutoMovieVector3 = { x: 0, y, z };
         const distance: number = timed.staging.staging.tolerance.distance;
         assert.ok(vclose(position, expected, distance), JSON.stringify({ second, side, position, expected }));
-        const along: IAutoMovieVector3 = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        const along: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
         assert.ok(vclose(along, expected, distance), JSON.stringify({ second, side, along, expected }));
+      }
+    });
+
+  for (const landing of [true, false])
+    test(`a solved ${landing ? "landing" : "release"} at the span border retains only the contact tangent`, () => {
+      const { timed, movement } = landing ? makeCarryScene("end", "late") : makeCarryScene("mid");
+      const interval = landing ? { start: 2, end: 3 } : { start: 0, end: 1 };
+      const second = landing ? 2 : 1;
+      const inside = landing ? "right" : "left";
+      const outside = landing ? "left" : "right";
+      const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+      for (const sign of [-1, 1]) {
+        const rate = sign * 24;
+        const edge = makeKnot(second, 0, 0, 1);
+        const moving = makeKnot(second, 0, 0, 1);
+        moving.pose.bodies[0]!.rates![0] = rate;
+        const joined = joinSpan(timed, { interval, violated: interval, unknowns }, movement.pieces, [
+          { ...edge, before: landing ? edge.pose : moving.pose, pose: landing ? moving.pose : edge.pose },
+          makeKnot(second + (landing ? 1 : -1), 0, 0, 1),
+        ], movement);
+        assert.deepEqual(joined.findings, []);
+        const played = acceptStaged(playMovement(timed, { ...movement, corrections: joined.corrections }));
+        const at = (side: "left" | "right") => acceptStaged(readPose({
+          passes: timed.passes, staging: timed.staging, pieces: played.pieces, bodies: [0], second, side,
+        })).bodies[0]!;
+        assert.equal(at(outside).values[0], 0);
+        assert.equal(at(inside).values[0], 0);
+        assert.equal(at(outside).rates![0], 0);
+        assert.equal(at(inside).rates![0], rate);
       }
     });
 

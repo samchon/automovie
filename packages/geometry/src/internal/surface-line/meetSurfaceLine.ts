@@ -25,7 +25,8 @@ export function meetSurfaceLine(
 ): ISurfaceMeeting | null {
   let last: ISurfaceCrossing | null = null;
   let met: ISurfaceCrossing | null = null;
-  for (const one of body.crossings(from, along, -sunk)) {
+  const crossings = body.approach?.(from, along, sunk) ?? body.crossings(from, along, -sunk);
+  for (const one of crossings) {
     if (one.distance < 0) {
       last = one;
       continue;

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
@@ -130,15 +130,16 @@ export function imageStatement(
   return whole ? tied : null;
 
   function imagePlace(
-    { along, across }: IAutoMovieSurfacePlace,
+    { along, across, unit }: IAutoMovieSurfacePlace,
   ): IAutoMovieSurfacePlace {
     return {
       along: signs.x * along,
       ...(across !== undefined && { across: signs.z * across }),
+      ...(unit !== undefined && { unit }),
     };
   }
 
-  function factorAt(path: Reading.ReadingPath): number {
+  function factorAt(path: AutoMovieGeometryRigReadingOperations.ReadingPath): number {
     return factorOf(uses.get(path.join("."))?.[0]);
   }
 
@@ -159,7 +160,7 @@ export function imageStatement(
   }
 
   function measured(
-    path: Reading.ReadingPath,
+    path: AutoMovieGeometryRigReadingOperations.ReadingPath,
     measure: { readonly type: string; readonly of?: unknown },
   ): number {
     if (measure.type === "coordinate") return factorAt([...path, "coordinate"]);
@@ -176,7 +177,7 @@ export function imageStatement(
       signs,
     });
     return Object.fromEntries(
-      Reading.DIRECTION_NAMES.flatMap((name) => {
+      AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.flatMap((name) => {
         const direction = hold[name];
         return direction === undefined
           ? []

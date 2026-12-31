@@ -1,9 +1,10 @@
 import type {
   IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
+import type { AutoMovieArchetypeLiddedCase } from "../models/props/container/AutoMovieArchetypeLiddedCase";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -43,7 +44,7 @@ export function declareLiddedCasePart(
   const rim: Measure = difference<string>(height, wall);
   const z: Measure = scaled<string>(0.5, depth);
   const lidMiddle: Measure = difference<string>(height, scaled<string>(0.5, wall));
-  const front: Measure = sum<string>(z, 0.5 * latch.thickness);
+  const front: Measure = sum<string>(z, scaled<never>(0.5, latch.thickness));
   const box = { width, height: rim, depth, wall };
   const pieces: Record<string, IObjectPart.IPiece> = openBoxPieces(box, { matter });
   const moves: Record<string, IObjectPart.IMove> = {
@@ -56,7 +57,7 @@ export function declareLiddedCasePart(
   };
   const components: Record<string, IObjectPart.IComponent> = {};
   const sites: Record<string, IObjectPart.ISite> = boxSites(box, matter);
-  const couplings: IAutoMovieModelCoupling[] = [];
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
 
   if (params.lid === undefined) {
     const upper: IObjectPart.ISite = {
@@ -88,7 +89,7 @@ export function declareLiddedCasePart(
     };
 
   for (const { side, sign, lay } of SIDES) {
-    const out: Measure = scaled<string>(0.5 * sign, width);
+    const out: Measure = scaled<string>(scaled<never>(0.5, sign), width);
     const supplied = params[`${side}Handle`];
     const middle: IObjectPart.Point = [out, scaled<string>(0.5, height), 0];
     if (supplied === undefined)
@@ -107,12 +108,12 @@ export function declareLiddedCasePart(
       };
     // The latch stands on the front with its keeper over the lid's edge, and turns out and down.
     const name = `${side}Latch`;
-    const x: Measure = scaled<string>(0.5 * sign * latch.apart, width);
+    const x: Measure = scaled<string>(scaled<never>(scaled<never>(0.5, sign), latch.apart), width);
     const foot: Measure = difference<string>(height, latch.height);
     pieces[`${name}Plate`] = boxPiece([latch.width, latch.height, latch.thickness], {
       matter: "steel",
       on: name,
-      at: [x, sum<string>(foot, 0.5 * latch.height), front],
+      at: [x, sum<string>(foot, scaled<never>(0.5, latch.height)), front],
     });
     moves[name] = {
       type: "hinge",
@@ -131,7 +132,7 @@ export function declareLiddedCasePart(
       id: `${name}Lock`,
       locked: { of: "lid" },
       by: { of: name },
-      free: { least: latch.release * latch.turn, most: latch.turn },
+      free: { least: scaled<never>(latch.release, latch.turn), most: latch.turn },
     });
   }
   return declareObjectPart({

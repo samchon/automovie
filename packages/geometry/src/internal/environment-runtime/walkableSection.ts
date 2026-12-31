@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { clipInterval } from "../built-space-slice/clipInterval";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 
 // Intersect the usable section against the complete region, then coalesce
 // adjacent triangle intervals. A hole may split one threshold into two.
@@ -15,7 +15,7 @@ export function walkableSection(
   const cells = pieces.map((ring) =>
     ring.map((p, i) => {
       const q = ring[(i + 1) % ring.length]!;
-      const span = hypotBinary64(q.x - p.x, q.z - p.z);
+      const span = horizontalDistance(p, q);
       const a = (q.z - p.z) / span;
       const b = (p.x - q.x) / span;
       return { a, b, e: a * p.x + b * p.z, x0: p.x, z0: p.z, dx: -b, dz: a };
@@ -23,7 +23,7 @@ export function walkableSection(
   );
   const eps = placeWeldDistance(pieces.flat());
   return (from, to) => {
-    const length = hypotBinary64(to.x - from.x, to.z - from.z);
+    const length = horizontalDistance(from, to);
     const dx = length ? (to.x - from.x) / length : 0;
     const dz = length ? (to.z - from.z) / length : 0;
     const line = {

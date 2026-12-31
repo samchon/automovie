@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "./IDetailForm";
 
 /**
@@ -17,8 +18,8 @@ export function roundedBox(
         form: {
           type: "block",
           unit: "shortest",
-          edge: 2 * round,
-          corner: 2 * corner,
+          edge: scaled<never>(2, round),
+          corner: scaled<never>(2, corner),
           axis: along,
         },
       },

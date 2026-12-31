@@ -1,14 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import { AutoMovieArchetypeRaceRail } from "../../templates/sport/field/AutoMovieArchetypeRaceRail";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The racecourse's inner rail, one oval of posts and rail. */
 export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
   "race-rail-150-m-turns": {
     create: () =>
-      AutoMovieArchetypeRaceRail.create({ radius: 150, height: 1.05, post: 0.045, spacing: 8, mass: 20 },
-        2,
-      ),
+      asPartCase("case", AutoMovieArchetypeRaceRail.part({ radius: 150, height: 1.05, post: 0.045, spacing: 8, massKg: 20 }), { seed: 2 }),
     promises: [
       {
         name: "the rail's line is its set height above the ground",
@@ -58,8 +57,8 @@ export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "race-rail-of-a-half-mile-track": {
     create: () =>
-      AutoMovieArchetypeRaceRail.create({
-        lap: 804.672, radius: 70, height: 1.05, post: 0.045, spacing: 6, mass: 20,
+      AutoMovieArchetypeRaceRail.part({
+        lap: 804.672, radius: 70, height: 1.05, post: 0.045, spacing: 6, massKg: 20,
       }),
     promises: [
       {
@@ -74,8 +73,8 @@ export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "race-rail-lap-shorter-than-its-turns": {
     create: () =>
-      AutoMovieArchetypeRaceRail.create({
-        lap: 900, radius: 150, height: 1.05, post: 0.045, spacing: 8, mass: 20,
+      AutoMovieArchetypeRaceRail.part({
+        lap: 900, radius: 150, height: 1.05, post: 0.045, spacing: 8, massKg: 20,
       }),
     faults: "lap",
   },

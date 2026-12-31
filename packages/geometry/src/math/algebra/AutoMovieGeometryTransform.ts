@@ -4,13 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  axis as axisTransform,
-  compose as composeTransform,
-  facing as facingTransform,
-  identity as identityTransform,
-  of as ofTransform,
-} from "../../internal/rigid-transforms/transform";
+import * as transform from "../../internal/rigid-transforms/transform";
 
 /**
  * The one constructor of {@link IAutoMovieTransform} records: a translation, a
@@ -25,7 +19,7 @@ import {
 export namespace AutoMovieGeometryTransform {
   /** Create a transform with zero translation, identity rotation and unit scale. */
   export function identity(): IAutoMovieTransform {
-    return identityTransform();
+    return transform.identity();
   }
 
   /**
@@ -40,7 +34,7 @@ export namespace AutoMovieGeometryTransform {
     rotation: IAutoMovieQuaternion,
     scale: IAutoMovieVector3 | undefined = undefined,
   ): IAutoMovieTransform {
-    return ofTransform(translation, rotation, scale);
+    return transform.of(translation, rotation, scale);
   }
 
   /**
@@ -57,7 +51,7 @@ export namespace AutoMovieGeometryTransform {
     out: IAutoMovieVector3,
     along: IAutoMovieVector3 | undefined = undefined,
   ): IAutoMovieTransform {
-    return facingTransform(at, out, along);
+    return transform.facing(at, out, along);
   }
 
   /** The unit direction of one of a frame's axes in its parent's space. */
@@ -65,7 +59,7 @@ export namespace AutoMovieGeometryTransform {
     frame: Pick<IAutoMovieTransform, "rotation">,
     name: "x" | "y" | "z",
   ): IAutoMovieVector3 {
-    return axisTransform(frame, name);
+    return transform.axis(frame, name);
   }
 
   /**
@@ -78,6 +72,6 @@ export namespace AutoMovieGeometryTransform {
     parent: IAutoMovieTransform,
     child: IAutoMovieTransform,
   ): IAutoMovieTransform {
-    return composeTransform(parent, child);
+    return transform.compose(parent, child);
   }
 }

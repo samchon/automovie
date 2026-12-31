@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeBarHospitality } from "../models/props/household/AutoMovieArchetypeBarHospitality";
 import { lippedWall } from "../detail-forms/lippedWall";
-import { turnedForm } from "../detail-forms/turnedForm";
+import { TAMPER_KNOB } from "./TAMPER_KNOB";
 
 /**
  * The spun steel walls and the turned knob of a bar tool.
@@ -30,25 +30,7 @@ export function detailBarHospitality(
   }
   if (build?.tamperKnob || !model.parts.some(({ id }) => id === "tamperKnob"))
     return [];
-  return [
-    {
-      part: "tamperKnob",
-      form: turnedForm([
-        [0.7, 0],
-        [0.72, 0.03],
-        [0.63, 0.12],
-        [0.583, 0.3],
-        [0.6, 0.4],
-        [0.75, 0.55],
-        [0.93, 0.67],
-        [1, 0.77],
-        [0.985, 0.86],
-        [0.9, 0.93],
-        [0.7, 0.98],
-        [0.45, 1],
-      ]),
-    },
-  ];
+  return [{ part: "tamperKnob", form: TAMPER_KNOB }];
 }
 type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
 

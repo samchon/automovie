@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import type { ICartBody } from "./ICartBody";
 import { addCartTerms } from "./addCartTerms";
 import { measureCartTerms } from "./measureCartTerms";

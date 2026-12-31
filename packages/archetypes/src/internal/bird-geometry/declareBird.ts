@@ -8,9 +8,9 @@ import type {
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeBird } from "../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
@@ -37,30 +37,33 @@ export function declareBird(
     ...params.build,
   };
   const colors = { ...BIRD_COLORS, ...params.colors };
-  const lengthOf = (factor: number): Bind<number> => ({
+  const times = scaled<never>;
+  const plus = sum<never>;
+  const less = difference<never>;
+  const lengthOf = (factor: Ratio): Bind<number> => ({
     operator: "*",
     left: factor,
     right: length,
   });
-  const spanOf = (factor: number): Bind<number> => ({
+  const spanOf = (factor: Ratio): Bind<number> => ({
     operator: "*",
     left: factor,
     right: span,
   });
 
   // A longer bird keeps the shares its bones have of the measured one: an estimate.
-  const BONE: number = 1 / build.boneLength;
-  const armShare: number = (build.humerus + build.ulna) * BONE;
+  const bone: Ratio = { operator: "/", left: 1, right: build.boneLength };
+  const armShare = times(plus(build.humerus, build.ulna), bone);
   const arm: Bind<number> = lengthOf(armShare);
 
   const radius: Bind<number> = lengthOf(build.trunkRadius);
   const head: Bind<number> = lengthOf(build.headRadius);
-  const AHEAD: number = build.neckReach + build.bill + build.headRadius;
+  const ahead = plus(plus(build.neckReach, build.bill), build.headRadius);
 
-  const CHORD: number = 1 / build.aspectRatio;
-  const armChord: Bind<number> = spanOf(build.armChord * CHORD);
-  const LEAD: number = build.leadShare * build.armChord * CHORD;
-  const lead: Bind<number> = spanOf(LEAD);
+  const chord: Ratio = { operator: "/", left: 1, right: build.aspectRatio };
+  const armChord: Bind<number> = spanOf(times(build.armChord, chord));
+  const leadShare = times(build.leadShare, times(build.armChord, chord));
+  const lead: Bind<number> = spanOf(leadShare);
   const thickness: Bind<number> = lengthOf(build.wingThickness);
   // At full tuck the trailing edge points back along the arm. Reserve the
   // distance from the shoulder to the belly, even with the arm pointing down.
@@ -68,14 +71,18 @@ export function declareBird(
   // portion of it that can fold, with their stated tip chord at full span.
   // This is a conservative projection, not a collision test. If it
   // leaves no space, keep the spread shape at its stated chord.
-  const clearance = armShare - (1 + build.shoulderRise) * build.trunkRadius;
-  const reach: Bind<number> = clearance > 0 ? lengthOf(clearance) : armChord;
+  const clearance = less(armShare, times(plus(1, build.shoulderRise), build.trunkRadius));
+  const folds: Ratio = { operator: ">", left: clearance, right: 0 };
+  const reach: Bind<number> = sum<Dim>(
+    scaled(folds, lengthOf(clearance)),
+    scaled(less(1, folds), armChord),
+  );
   const aft: Bind<number> = {
     operator: "min",
     left: difference(armChord, lead),
     right: reach,
   };
-  const tipChord: Bind<number> = spanOf(build.tipChord * CHORD);
+  const tipChord: Bind<number> = spanOf(times(build.tipChord, chord));
   const tipLead: Bind<number> = {
     operator: "max",
     left: 0,
@@ -83,8 +90,8 @@ export function declareBird(
   };
   const hand = (x: number): Bind<number> => ({
     operator: "+",
-    left: spanOf(0.5 * x),
-    right: lengthOf(-x * (build.shoulderInset * build.trunkRadius + armShare)),
+    left: spanOf(times(0.5, x)),
+    right: lengthOf(times(-x, plus(times(build.shoulderInset, build.trunkRadius), armShare))),
   });
   const leg: Bind<number> = lengthOf(build.legRadius);
 
@@ -95,7 +102,7 @@ export function declareBird(
       shape: {
         type: "cylinder",
         radius,
-        height: lengthOf(2 * build.trunkReach),
+        height: lengthOf(times(2, build.trunkReach)),
       },
     },
     { id: "breast", color: colors.plumage, shape: { type: "sphere", radius } },
@@ -109,7 +116,7 @@ export function declareBird(
         from: {
           part: "breast",
           axes: "model",
-          offset: { y: lengthOf(build.neckRoot * build.trunkRadius) },
+          offset: { y: lengthOf(times(build.neckRoot, build.trunkRadius)) },
         },
         to: { part: "head" },
       },
@@ -124,7 +131,7 @@ export function declareBird(
         from: {
           part: "head",
           axes: "model",
-          offset: { z: lengthOf(build.billRoot * build.headRadius) },
+          offset: { z: lengthOf(times(build.billRoot, build.headRadius)) },
         },
         to: {
           part: "head",
@@ -142,7 +149,7 @@ export function declareBird(
         width: lengthOf(build.tailWidth),
         height: thickness,
         // The tail ends where the bill's tip lies one length ahead.
-        depth: lengthOf(1 - AHEAD - 2 * build.trunkReach - build.tailRoot * build.trunkRadius),
+        depth: lengthOf(less(less(less(1, ahead), times(2, build.trunkReach)), times(build.tailRoot, build.trunkRadius))),
       },
     },
   ];
@@ -159,7 +166,7 @@ export function declareBird(
         ...breast,
         axes: "model",
         offset: {
-          y: lengthOf(build.trunkRadius + build.neckRise),
+          y: lengthOf(plus(build.trunkRadius, build.neckRise)),
           z: lengthOf(build.neckReach),
         },
         turn: {},
@@ -170,7 +177,7 @@ export function declareBird(
       parent: {
         ...rump,
         axes: "model",
-        offset: { z: lengthOf(-build.tailRoot * build.trunkRadius) },
+        offset: { z: lengthOf(times(-1, times(build.tailRoot, build.trunkRadius))) },
         turn: {},
       },
       child: { part: "tail", align: { z: "max" } },
@@ -187,8 +194,8 @@ export function declareBird(
       part: "trunk",
       axes: "model",
       offset: {
-        x: lengthOf(x * build.legInset * build.trunkRadius),
-        y: lengthOf(-build.trunkRadius),
+        x: lengthOf(times(x, times(build.legInset, build.trunkRadius))),
+        y: lengthOf(times(-1, build.trunkRadius)),
       },
     };
     parts.push(
@@ -202,12 +209,12 @@ export function declareBird(
           from: {
             ...belly,
             turn: { x: build.tibiaSlope },
-            reach: { y: lengthOf(build.tibiaHidden * build.tibiotarsus * BONE) },
+            reach: { y: lengthOf(times(build.tibiaHidden, times(build.tibiotarsus, bone))) },
           },
           to: {
             ...belly,
             turn: { x: build.tibiaSlope },
-            reach: { y: lengthOf((build.tibiaHidden - 1) * build.tibiotarsus * BONE) },
+            reach: { y: lengthOf(times(less(build.tibiaHidden, 1), times(build.tibiotarsus, bone))) },
           },
         },
       },
@@ -221,8 +228,8 @@ export function declareBird(
             part: tibia,
             align: { y: "max" },
             axes: "model",
-            turn: { x: -build.tarsusSlope },
-            reach: { y: lengthOf(-build.tarsometatarsus * BONE) },
+            turn: { x: times(-1, build.tarsusSlope) },
+            reach: { y: lengthOf(times(-1, times(build.tarsometatarsus, bone))) },
           },
           to: { part: tibia, align: { y: "max" } },
         },
@@ -232,9 +239,9 @@ export function declareBird(
         color: colors.legs,
         shape: {
           type: "box",
-          width: lengthOf(2 * build.legRadius),
+          width: lengthOf(times(2, build.legRadius)),
           height: leg,
-          depth: lengthOf(build.middleToe * BONE),
+          depth: lengthOf(times(build.middleToe, bone)),
         },
       },
     );
@@ -249,9 +256,9 @@ export function declareBird(
         kind: "ball",
         at: { part: tibia, align: { y: "min" } },
         lateral,
-        flexion: either(build.kneeFlexion / 2),
-        abduction: either(build.kneeAbduction / 2),
-        twist: either(build.kneeTwist / 2),
+        flexion: either(times(0.5, build.kneeFlexion)),
+        abduction: either(times(0.5, build.kneeAbduction)),
+        twist: either(times(0.5, build.kneeTwist)),
         rides: null,
         carries: [tibia],
       },
@@ -262,12 +269,12 @@ export function declareBird(
         lateral,
         // From the straight leg, which lies both slopes from rest.
         flexion: {
-          least: build.tibiaSlope + build.tarsusSlope - build.hockFlexion,
-          most: build.tibiaSlope + build.tarsusSlope,
+          least: less(plus(build.tibiaSlope, build.tarsusSlope), build.hockFlexion),
+          most: plus(build.tibiaSlope, build.tarsusSlope),
         },
         // No sideways travel of a bird's ankle was found in numbers: locked.
         abduction: either(0),
-        twist: either(build.hockTwist / 2),
+        twist: either(times(0.5, build.hockTwist)),
         carries: [shank],
       },
       {
@@ -300,8 +307,8 @@ export function declareBird(
       part: "trunk",
       axes: "model" as const,
       offset: {
-        x: lengthOf(x * build.shoulderInset * build.trunkRadius),
-        y: lengthOf(build.shoulderRise * build.trunkRadius),
+        x: lengthOf(times(x, times(build.shoulderInset, build.trunkRadius))),
+        y: lengthOf(times(build.shoulderRise, build.trunkRadius)),
         z: lengthOf(build.shoulderAhead),
       },
     };
@@ -342,8 +349,8 @@ export function declareBird(
           part: armWing,
           align: { x: outer, z: "max" },
           offset: {
-            y: lengthOf(-build.wingThickness),
-            z: spanOf(-LEAD),
+            y: lengthOf(times(-1, build.wingThickness)),
+            z: spanOf(times(-1, leadShare)),
           },
           turn: { x: 90 },
         },
@@ -365,7 +372,7 @@ export function declareBird(
         at: {
           part: armWing,
           align: { x: outer, z: "max" },
-          offset: { z: spanOf(-LEAD) },
+          offset: { z: spanOf(times(-1, leadShare)) },
           facing: { out: { x: 0, y: x, z: 0 }, along: out },
         },
         travel: build.tuck,
@@ -378,14 +385,20 @@ export function declareBird(
     location: params.location,
     id: params.id ?? "bird",
     name: "bird",
-    draw: build.tuck < 90 || build.stroke < 90 ? draw : {
+    draw: {
       ...draw,
-      constraints: [
-        ...(draw.constraints ?? []),
+      clauses: [
+        ...(draw.clauses ?? []),
         {
-          terms: { length: clearance },
-          minimum: 0,
-          reason: "The arm falls short of the designed belly clearance for a full fold and downstroke.",
+          enabled: times(
+            less(1, { operator: ">", left: 90, right: build.tuck }),
+            less(1, { operator: ">", left: 90, right: build.stroke }),
+          ),
+          constraints: [{
+            terms: { length: clearance },
+            minimum: 0,
+            reason: "The arm falls short of the designed belly clearance for a full fold and downstroke.",
+          }],
         },
       ],
     },
@@ -400,18 +413,18 @@ export function declareBird(
         parts: ["head", "bill"],
         depth: larger(
           lengthOf(build.billRadius),
-          lengthOf((1 - build.billRoot) * build.headRadius + build.billRadius),
+          lengthOf(plus(times(less(1, build.billRoot), build.headRadius), build.billRadius)),
         ),
       },
       {
         parts: ["rump", "tail"],
-        depth: larger(thickness, lengthOf((1 - build.tailRoot) * build.trunkRadius)),
+        depth: larger(thickness, lengthOf(times(less(1, build.tailRoot), build.trunkRadius))),
       },
       ...SIDES.flatMap(([side]) => [
         {
           parts: ["trunk", `${side}-tibiotarsus`],
           depth: lengthOf(
-            build.tibiaHidden * build.tibiotarsus * BONE + build.legRadius,
+            plus(times(build.tibiaHidden, times(build.tibiotarsus, bone)), build.legRadius),
           ),
         },
         {
@@ -426,7 +439,7 @@ export function declareBird(
           parts: ["trunk", "breast", `${side}-arm-wing`],
           depth: larger(
             thickness,
-            lengthOf((1 - build.shoulderInset) * build.trunkRadius),
+            lengthOf(times(less(1, build.shoulderInset), build.trunkRadius)),
           ),
         },
       ]),
@@ -444,18 +457,18 @@ export function declareBird(
   };
   if (params.detail !== "high") return model;
   const bill: Bind<number> = lengthOf(
-    build.bill + (1 - build.billRoot) * build.headRadius,
+    plus(build.bill, times(less(1, build.billRoot), build.headRadius)),
   );
   const billRing = (
     at: number,
     width: number,
     depth: number,
-  ): Sketch.ISection<Dim> =>
-    Sketch.section(scaled(at, bill), [
-      { point: [lengthOf(width * build.billRadius), 0] },
-      { point: [0, lengthOf(depth * build.billRadius)] },
-      { point: [lengthOf(-width * build.billRadius), 0] },
-      { point: [0, lengthOf(-depth * build.billRadius)] },
+  ): AutoMovieArchetypeSketch.ISection<Dim> =>
+    AutoMovieArchetypeSketch.section(scaled(at, bill), [
+      { point: [lengthOf(times(width, build.billRadius)), 0] },
+      { point: [0, lengthOf(times(depth, build.billRadius))] },
+      { point: [lengthOf(times(times(-1, width), build.billRadius)), 0] },
+      { point: [0, lengthOf(times(times(-1, depth), build.billRadius))] },
     ]);
   // Flat facing surfaces meet along the entire shared chord. Their plane
   // contains a point on the wrist axis, so the layers stay in contact as
@@ -463,36 +476,36 @@ export function declareBird(
   const feather = (
     station: Bind<number>, front: Bind<number>, chord: Bind<number>, face: 1 | -1,
     depth: number,
-  ): Sketch.ISection<Dim> => {
-    const flat = scaled(face * 0.5, thickness);
+  ): AutoMovieArchetypeSketch.ISection<Dim> => {
+    const flat = scaled(times(face, 0.5), thickness);
     // Separate the contact and exposed faces at both edges. A knife edge
     // would give two opposing faces the same vertex normal.
-    const edge = scaled(face * (0.5 - 0.5 * depth), thickness);
-    const crown = scaled(face * (0.5 - depth), thickness);
+    const edge = scaled(times(face, less(0.5, times(0.5, depth))), thickness);
+    const crown = scaled(times(face, less(0.5, depth)), thickness);
     const outline = [
       { point: [front, flat], corner: true },
       { point: [front, edge], corner: true },
       { point: [difference(front, scaled(0.5, chord)), crown] },
       { point: [difference(front, chord), edge], corner: true },
       { point: [difference(front, chord), flat], corner: true },
-    ] satisfies Sketch.ISection<Dim>["outline"];
-    return Sketch.section(station, face < 0 ? outline : outline.reverse());
+    ] satisfies AutoMovieArchetypeSketch.ISection<Dim>["outline"];
+    return AutoMovieArchetypeSketch.section(station, face < 0 ? outline : outline.reverse());
   };
   return AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
     drawings: [
       {
         part: "bill",
-        form: Sketch.loft([
+        form: AutoMovieArchetypeSketch.loft([
           billRing(-0.5, 1, 1), billRing(-0.15, 0.95, 0.84),
           billRing(0.28, 0.52, 0.45), billRing(0.5, 0.1, 0.12),
         ]),
       },
       ...SIDES.flatMap(([side, x]) => {
         const inner = [
-          feather(scaled(-0.5 * x, arm), scaled(0.5, armChord), armChord, -1, 1),
+          feather(scaled(times(-0.5, x), arm), scaled(0.5, armChord), armChord, -1, 1),
           feather(0, scaled(0.5, armChord), scaled(1.08, armChord), -1, 1),
-          feather(scaled(0.5 * x, arm), scaled(0.5, armChord), armChord, -1, 1),
+          feather(scaled(times(0.5, x), arm), scaled(0.5, armChord), armChord, -1, 1),
         ];
         const rootChord = sum(lead, aft);
         const between = (a: Bind<number>, b: Bind<number>) => sum(scaled(0.4, a), scaled(0.6, b));
@@ -506,13 +519,13 @@ export function declareBird(
         return [
           {
             part: `${side}-arm-wing`,
-            form: Sketch.loft(x > 0 ? inner : inner.reverse(), {
+            form: AutoMovieArchetypeSketch.loft(x > 0 ? inner : inner.reverse(), {
               type: "straight", origin, u: { x: 0, y: 0, z: 1 }, v: { x: 0, y: 1, z: 0 },
             }),
           },
           {
             part: `${side}-hand-wing`,
-            form: Sketch.loft(x > 0 ? outer : outer.reverse(), {
+            form: AutoMovieArchetypeSketch.loft(x > 0 ? outer : outer.reverse(), {
               type: "straight", origin, u: { x: 0, y: 1, z: 0 }, v: { x: 0, y: 0, z: -1 },
             }),
           },
@@ -521,13 +534,14 @@ export function declareBird(
     ],
   });
 }
+type Ratio = IAutoMovieModelDeclaration.IExpression<never>;
 type Dim = AutoMovieArchetypeBird.Dimension;
 
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
 
 /** As far one way from rest as the other, degrees. */
-function either(degrees: number): IAutoMovieRigRange {
-  return { least: -degrees, most: degrees };
+function either(degrees: Ratio): Bind<IAutoMovieRigRange> {
+  return { least: scaled(-1, degrees), most: degrees };
 }
 
 /** Each joint on the left with its counterpart on the right, and the soles. The foot is also an end. */

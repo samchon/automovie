@@ -6,27 +6,32 @@ import { findDeadCentre } from "./findDeadCentre";
  *
  * Each step starts where the one before points, so the followed joint stays on the side on which
  * it rests. The straight way between two rows leaves the loop open by the square of the step, so
- * what one step leaves open tells how long the next one, or a second trial, may be. Where a step
+ * `opening` of one step tells how long the next one, or a second trial, may be. Where a step
  * finds no place that closes the loop, the dead centre ahead is solved for itself and becomes the
  * last row of that side. A side also ends where steps of any length fail.
  */
 export function closureRows(loop: IClosure): IClosure.IResult {
-  const { miss, ends, within, met, most, probe } = loop;
-  const driven: number = Math.abs(miss(probe, 0) - miss(-probe, 0));
-  const restDiff: number = miss(0, probe) - miss(0, -probe);
+  const { miss, opening, ends, within, met, most, probe: [drive, follow], maxStep } = loop;
+  const driven: number = Math.abs(miss(drive, 0) - miss(-drive, 0));
+  const restDiff: number = miss(0, follow) - miss(0, -follow);
   if (Math.abs(restDiff) <= Math.max(driven * REST_RANK, 2 * met))
     return { rows: [[0, 0]], stops: [0] };
   const rows: IClosure.Row[] = [];
   const stops: number[] = [];
-  const resting: number = restDiff / (2 * probe);
+  const resting: number = restDiff / (2 * follow);
   for (const [side, end] of ends.entries()) {
     const way: IClosure.Row[] = [[0, 0]];
-    const longest: number = Math.abs(end) / STEPS;
+    let stationCount: number = STEPS;
+    if (maxStep !== undefined && maxStep > 0) {
+      while (Math.abs(end) / stationCount > maxStep && stationCount < 0x1000_0000)
+        stationCount *= 2;
+    }
+    const longest: number = Math.abs(end) / stationCount;
     let step: number = longest > 0 ? longest : Math.abs(end);
     let slope: number = resting;
     let dead: IClosure.Row | null = null;
-    for (let i: number = 1; end !== 0 && i <= STEPS; ++i) {
-      const station: number = i === STEPS ? end : end * (i / STEPS);
+    for (let i: number = 1; end !== 0 && i <= stationCount; ++i) {
+      const station: number = i === stationCount ? end : end * (i / stationCount);
       if (station === way.at(-1)![0]) continue;
       while (way.at(-1)![0] !== (dead ? dead[0] : station)) {
         const from: IClosure.Row = way.at(-1)!;
@@ -48,7 +53,7 @@ export function closureRows(loop: IClosure): IClosure.IResult {
           : settle(goal, from[1] + rate * (goal - from[0]), slope);
         const open: number | null =
           found !== null && Math.abs(found.followed - from[1]) <= most
-            ? openBetween(from, [goal, found.followed])
+            ? opening(from, [goal, found.followed])
             : null;
         if (found !== null && open !== null && open <= within) {
           way.push([goal, found.followed]);
@@ -82,16 +87,9 @@ export function closureRows(loop: IClosure): IClosure.IResult {
     return Math.min(2, Math.max(0.1, 0.9 * Math.sqrt(within / open)));
   }
 
-  /** The most that the loop opens on the straight way between two rows. */
-  function openBetween([from, start]: IClosure.Row, [to, end]: IClosure.Row): number {
-    return Math.max(...QUARTERS.map((part) =>
-      Math.abs(miss(from + part * (to - from), start + part * (end - start)))));
-  }
-
   /** How the distance changes with the followed joint. */
   function slopeAt(driver: number, followed: number): number {
-    const { probe } = loop;
-    return (miss(driver, followed + probe) - miss(driver, followed - probe)) / (2 * probe);
+    return (miss(driver, followed + follow) - miss(driver, followed - follow)) / (2 * follow);
   }
 
   /**
@@ -101,6 +99,10 @@ export function closureRows(loop: IClosure): IClosure.IResult {
    * slope is read at the place itself only where that one does not close in.
    */
   function settle(driver: number, near: number, before: number): ISettled | null {
+    if (loop.solve) {
+      const followed: number | null = loop.solve(driver, near);
+      return followed === null ? null : { followed, slope: before };
+    }
     let followed: number = near;
     let slope: number = before;
     let wrong: number = miss(driver, followed);
@@ -125,14 +127,11 @@ interface ISettled {
   readonly slope: number;
 }
 
-/** Steps from rest to one end at least. */
-const STEPS: number = 32;
+/** Minimum power-of-two station spans from rest to one end (retains exact dyadic knots like end/2). */
+const STEPS: number = 8;
 
 /** Readings after which a search does not close in. */
 const ROUNDS: number = 32;
-
-/** The places of a step that are compared with the closed loop. */
-const QUARTERS: readonly number[] = [0.25, 0.5, 0.75];
 
 /** Share of the longest step below which a side ends, since no step from there closes the loop. */
 const LEAST: number = 1 / 1_099_511_627_776;

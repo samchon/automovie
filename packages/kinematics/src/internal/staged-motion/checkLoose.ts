@@ -134,10 +134,10 @@ function checkBlock(
       at,
     ) => {
       const own: Float64Array = from.weights.subarray(at, at + width);
-      return !(own.every((one) => one >= 0 && one <= 1) && Math.abs(own.reduce((
-        sum,
-        one,
-      ) => sum + one, 0) - 1) <= WEIGHTS);
+      const sum: number = own.reduce((total, one) => total + one, 0);
+      const isShare: boolean = own.every((one) => one >= 0 && one <= 1) &&
+        Math.abs(sum - 1) <= WEIGHTS;
+      return !isShare;
     });
     if (wrong >= 0)
       report(["from", "weights", width * wrong], from.weights[width * wrong]!, `${width === 4 ? "Four" : "Three"} weights from 0 to 1 whose sum is 1 within ${WEIGHTS}`);
@@ -155,14 +155,10 @@ function checkBlock(
     report(["places"], places.length, `A multiple of ${3 * points} numbers, for one step at least`);
   else if (speeds.length !== places.length)
     report(["speeds"], speeds.length, `${places.length} numbers, as many as there are places`);
-  else if (!(step > 0)) report(["step"], step, "Seconds above 0");
+  else if (step <= 0) report(["step"], step, "Seconds above 0");
   else if (
     steps > 1 &&
-    !((steps -
-    1) * step >=
-    (1 -
-    STEPS) * (interval.end -
-    interval.start))
+    (steps - 1) * step < (1 - STEPS) * (interval.end - interval.start)
   )
     report(["step"], step, `${steps} steps that reach from ${interval.start} to ${interval.end} s`);
 

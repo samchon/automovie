@@ -85,7 +85,9 @@ export function wallPatchForms(
     tell(`The wall passes through itself at ${where}`);
     return [];
   }
-  return cut.flatMap(prismForms);
+  return cut.flatMap((prism: readonly IAutoMovieVector3[]): IModelForm[] =>
+    prismForms(prism),
+  );
 }
 
 function pick(

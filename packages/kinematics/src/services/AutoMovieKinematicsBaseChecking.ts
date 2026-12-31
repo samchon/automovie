@@ -13,6 +13,7 @@ import type {
   IAutoMovieStagingOpponent,
   IAutoMovieStagingOutcomeUndecided,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { ICubicEvidence } from "../internal/least-work/ICubicEvidence";
@@ -114,6 +115,13 @@ export namespace AutoMovieKinematicsBaseChecking {
      * movements of it. Absent, it is made here. The answer is the same.
      */
     readonly prepared?: IPrepared;
+
+    /**
+     * When true, omit support/balance reading (`answers.supports` stays empty). Used internally
+     * for intermediate correction looks whose span choice and stronger-rank comparison do not
+     * depend on balance.
+     */
+    readonly skipSupports?: boolean;
   }
 
   /** What every movement of one staging is asked at one set of seconds. */
@@ -132,6 +140,18 @@ export namespace AutoMovieKinematicsBaseChecking {
      * only with them. Absent, they are not known.
      */
     readonly before?: IAnswers | null;
+
+    /**
+     * Bodies kept unchanged from the prior edition whose final balance answers in this look already
+     * stand as produced by a fresh play. Absent for intermediate looks or edited bodies.
+     */
+    readonly keptBodies?: ReadonlySet<number>;
+
+    /**
+     * The last look that read the balance, or `null` where none did, for a look with `skipSupports`. The next
+     * one goes on from its balances and from everything else in this look. Absent, this look read the balance.
+     */
+    readonly supported?: ILast | null;
   }
 
   /** The movement of a common mass, with what it decides. */
@@ -214,7 +234,7 @@ export namespace AutoMovieKinematicsBaseChecking {
     /** Everything that is not met, in order of time and then of the statements. */
     readonly violations: readonly IViolation[];
 
-    /** Statements and limits that could not be tested. What is neither here nor violated is met. */
+    /** Statements and limits that could not be tested. Passing samples can still leave unproved gaps in the answers. */
     readonly untested: readonly IUntested[];
 
     /**
@@ -244,7 +264,7 @@ export namespace AutoMovieKinematicsBaseChecking {
     /** Where it is not met. */
     readonly violations: readonly IMiss[];
 
-    /** Where it could not be tested. Everywhere else in the time that was looked at it is met. */
+    /** Where it could not be tested. Gaps between passing readings of a contact or a balance without a proof appear in parts. */
     readonly untested: readonly IUntested[];
 
     /** The same over each part between two knots, rising. The next look tests only those that changed. Absent, all of the time counts as one. */
@@ -259,6 +279,9 @@ export namespace AutoMovieKinematicsBaseChecking {
 
   /** What an answer answers. */
   export interface IAsked {
+    /** Current statement number for a contact with unproved gaps. */
+    readonly statement?: number;
+
     /** Names the statement or limit and what is asked of it. No two answers of a list share one. */
     readonly name: string;
 
@@ -294,6 +317,12 @@ export namespace AutoMovieKinematicsBaseChecking {
      * movement changes it, and for a balance those of the bodies that are borne.
      */
     readonly reads: readonly IAutoMovieResolvedPart.IUnknown[];
+
+    /**
+     * Subset of `reads` permitted to move to correct this violation (e.g. roots and
+     * mass/contact-contributing coordinates for support misses). Absent, all of `reads`.
+     */
+    readonly writes?: readonly IAutoMovieResolvedPart.IUnknown[];
   }
 
   /**
@@ -331,9 +360,14 @@ export namespace AutoMovieKinematicsBaseChecking {
    * locks, ranges, couplings, limits of speed, the balance, the given distances and
    * speeds that jump where nothing strikes, holds or lets go.
    * What is a cubic of the coordinates, such as a range, is told exactly over all the time.
-   * Everything else is read at the knots, in the middle between two and at no two seconds farther
-   * apart than one picture of a film with 30 in a second. What stands still is read
-   * at both ends of its rest alone. What comes and goes between two readings is not found.
+   * The balance is proved over whole intervals where bounds of the load show that the contacts bear it.
+   * A frame goal on a translating root can also close by a cubic bound. Other moving parts are read
+   * at knots and midpoints with gaps of at most 1/30 s. For a held relation the values and rates at
+   * those readings can bound keyed places and turns, constant ranges and heights above a plane.
+   * The search bisects gaps
+   * left open by an applicable load or frame bound, up to the time tolerance or its reading budget.
+   * A rest needs only its ends. For non-rolling relations and for the balance each part lists the
+   * gaps between passing samples where the proof remains open. These gaps are separate from measured misses.
    *
    * A span holds the violations of one connected group and every statement that
    * their correction could disturb. Its unknowns are all that the violated statements
@@ -354,9 +388,15 @@ export namespace AutoMovieKinematicsBaseChecking {
    * choice depends on the joints and on counts of operations, never on a clock or
    * a machine. The cost grows with the pieces of the curves times the statements
    * that read them.
+   *
+   * @param work Optional observer of this look alone, charged before each part, proof and reading that no
+   *   earlier look answers. It is not kept and changes no answer. One that throws leaves no answer.
    */
-  export function check(props: IProps): IAutoMovieStagingResult<IChecked> {
-    return checkMovement(props);
+  export function check(
+    props: IProps,
+    work?: IAutoMovieWorkObserver,
+  ): IAutoMovieStagingResult<IChecked> {
+    return checkMovement(props, work);
   }
 
   /**
@@ -366,7 +406,8 @@ export namespace AutoMovieKinematicsBaseChecking {
    */
   export function prepare(
     props: Pick<IProps, "staging" | "schedule" | "reads">,
+    prior?: IPrepared | null,
   ): IPrepared {
-    return prepareCheck(props);
+    return prepareCheck(props, prior);
   }
 }

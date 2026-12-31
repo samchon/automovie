@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareReadGroundHeight } from "../world-surface-height/prepareReadGroundHeight";
+import { preparePopulationTerrain } from "../population-runtime/preparePopulationTerrain";
 import { preparePopulationFrame } from "./preparePopulationFrame";
 
 /**
@@ -12,19 +12,13 @@ import { preparePopulationFrame } from "./preparePopulationFrame";
  */
 export function prepareGroundedFormationPoint(
   population: IAutoMoviePopulationPlacement,
+  frame: ReturnType<typeof preparePopulationFrame> = preparePopulationFrame(population),
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-  const { world } = preparePopulationFrame(population);
-  const ground = population.ground;
-  if (ground === undefined || ground.length === 0) return world;
-  const height = prepareReadGroundHeight(ground);
-  const datum: number | null = height({
-    x: population.anchor.x,
-    z: population.anchor.z,
-  });
-  if (datum === null) return world;
+  const { world } = frame;
+  const terrain = preparePopulationTerrain(population, true, false);
   return (point): IAutoMovieVector3 => {
     const at: IAutoMovieVector3 = world(point);
-    const here: number | null = height({ x: at.x, z: at.z });
-    return here === null ? at : { ...at, y: at.y + (here - datum) };
+    terrain(at, false);
+    return at;
   };
 }

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryModel,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
@@ -6,6 +7,7 @@ import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMoviePhysicalShape,
   IAutoMovieRigContents,
+  IAutoMovieRigForm,
   IAutoMovieRigLink,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -43,7 +45,8 @@ export function modelLinks(
   const unknown: Set<string> = new Set();
   if (source.entity === null) readParts();
   else readBodies(source.entity);
-  const contents: ReadonlyMap<string, readonly IAutoMovieRigContents[]> = readFills();
+  const contents: Map<string, IAutoMovieRigContents[]> = readFills();
+  const formsByLink: Map<string, IAutoMovieRigForm[]> = readForms(contents);
   return [...tree.frames.keys()].map(
     (id): IAutoMovieRigLink => ({
       id,
@@ -52,6 +55,7 @@ export function modelLinks(
         : AutoMoviePhysicsLinkInertia.combine({ parts: masses.get(id) ?? [] }),
       solids: solids.get(id) ?? [],
       ...(contents.has(id) && { contents: contents.get(id)! }),
+      ...(formsByLink.has(id) && { forms: formsByLink.get(id)! }),
     }),
   );
 
@@ -104,7 +108,7 @@ export function modelLinks(
         unknown.add(tree.root);
   }
 
-  function readFills(): ReadonlyMap<string, readonly IAutoMovieRigContents[]> {
+  function readFills(): Map<string, IAutoMovieRigContents[]> {
     const own: Map<string, IAutoMovieRigContents[]> = new Map();
     const rests: ReadonlyMap<string, number> = new Map(
       source.statedRig?.channels?.map(({ id, rest }) => [id, rest]),
@@ -133,6 +137,47 @@ export function modelLinks(
           }),
         })),
       });
+    }
+    return own;
+  }
+
+  function readForms(
+    linkContents: Map<string, IAutoMovieRigContents[]>,
+  ): Map<string, IAutoMovieRigForm[]> {
+    const own: Map<string, IAutoMovieRigForm[]> = new Map();
+    if (!source.forms?.length) return own;
+    for (const entry of source.forms) {
+      const link: string = tree.frames.has(entry.link) ? entry.link : tree.root;
+      listOf(own, link).push(entry.form);
+      const { form } = entry;
+      if (form.rows.length < 2) continue;
+      const firstAt: number = form.rows[0]!.at;
+      const lastAt: number = form.rows[form.rows.length - 1]!.at;
+      const span: number = lastAt - firstAt;
+      if (span <= 0) continue;
+      if (form.restMass !== null && form.restMass > 0 && form.restMass < Infinity) {
+        const massRows: IAutoMovieRigContents.IRow[] = [];
+        let allValid: boolean = true;
+        for (let k: number = 0; k < form.rows.length; ++k) {
+          const part = AutoMovieGeometryModel.measureFormRowMass(form, k);
+          if (part === null) {
+            allValid = false;
+            break;
+          }
+          const share: number = (form.rows[k]!.at - firstAt) / span;
+          massRows.push({
+            share: share <= 0 ? 0 : share >= 1 ? 1 : share,
+            mass: AutoMoviePhysicsLinkInertia.combine({ parts: [part] }),
+          });
+        }
+        if (allValid && massRows.length >= 2) {
+          listOf(linkContents, link).push({
+            share: -firstAt / span,
+            channels: [{ id: form.channel, factor: 1 / span }],
+            rows: massRows,
+          });
+        }
+      }
     }
     return own;
   }

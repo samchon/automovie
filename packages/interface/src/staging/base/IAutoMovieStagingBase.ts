@@ -38,7 +38,7 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
    * When it counts. Before its first key it keeps that key's values. A coordinate that
    * still moves at its end comes to rest behind it, as soon as the rig allows.
    */
-  readonly during: IAutoMovieStagingInterval;
+  readonly during: IAutoMovieStagingBase.IInterval;
 
   /**
    * Values of coordinates at moments. A coordinate that a key does not name is
@@ -83,4 +83,17 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
 
   /** What a correction of this base may do. Absent, the rig alone decides. */
   readonly correction?: IAutoMovieStagingBaseCorrection;
+}
+
+export namespace IAutoMovieStagingBase {
+  /** An interval that can begin at an immediate arrival. */
+  export interface IInterval extends IAutoMovieStagingInterval {
+    /**
+     * If the finite ends coincide by name, stated second or exact zero
+     * durations, use the interval from the arrival to this end instead.
+     * A null replacement end lasts to staging end. Omitted, the original
+     * interval applies even when it needs more time.
+     */
+    readonly atCoincidence?: Pick<IAutoMovieStagingInterval, "to">;
+  }
 }

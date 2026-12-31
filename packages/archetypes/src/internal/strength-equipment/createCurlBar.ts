@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCurlBar } from "../../models/gym/AutoMovieArchetypeCurlBar";
+import type { AutoMovieArchetypeCurlBar } from "../models/gym/AutoMovieArchetypeCurlBar";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -46,7 +46,7 @@ export function createCurlBar(
     { part: null, offset: { x: scaled(side, third) } },
     {
       part: null,
-      offset: { x: scaled(side * 0.5, quantity<Dimension>("between")) },
+      offset: { x: scaled(scaled<never>(side, 0.5), quantity<Dimension>("between")) },
     },
   ];
   const left = corners(1);

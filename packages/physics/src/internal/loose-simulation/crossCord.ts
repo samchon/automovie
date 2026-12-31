@@ -1,8 +1,9 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseCut } from "./ILooseCut";
 import type { ILooseMesh } from "./ILooseMesh";
 import { shareNearest } from "./shareNearest";
-import { squared } from "./squared";
 
 /**
  * Find where a known line goes through a cord at rest.
@@ -41,13 +42,10 @@ export function crossCord(
         placeOf(rest, cells[2 * cell + 1]),
       ];
       const feet: readonly [number, number] = shareNearest(a, b, from, to);
-      const [one, other]: readonly (readonly number[])[] = [
-        mix(a, b, feet[0]),
-        mix(from, to, feet[1]),
-      ];
-      const apart: number = Math.sqrt(
-        one.reduce((sum, value, axis) => sum + squared(value - other[axis]), 0),
-      );
+      const offset = (axis: number): number =>
+        a[axis]! - from[axis]! + feet[0] * (b[axis]! - a[axis]!) -
+        feet[1] * (to[axis]! - from[axis]!);
+      const apart = AutoMovieGeometryMath.hypot(offset(0), offset(1), offset(2));
       if (apart <= radius) near.push({ cell, stretch, feet, apart });
     }
   }

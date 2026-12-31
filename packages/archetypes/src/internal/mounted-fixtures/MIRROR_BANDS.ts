@@ -1,8 +1,8 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeMirror } from "../models/architecture/interior/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 import { MIRROR_BOBRICK } from "./MIRROR_BOBRICK";
 import { MIRROR_IKORNNES } from "./MIRROR_IKORNNES";
 

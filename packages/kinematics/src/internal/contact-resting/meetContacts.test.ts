@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieStagingGoal,
   IAutoMovieStagingResult,
@@ -59,7 +60,7 @@ describe("A second that the movement of a target decides", (): void => {
       const first = meet(timed, EMPTY);
       assert.ok(first.next !== null, JSON.stringify({ second: first.second, open: timed.open, may: timed.reads.statements.at(-1)?.may, rounds: first.rounds }));
       const again = meet(first.next.timed, first.next.state);
-      near(3 * again.second, Math.hypot(1, again.cart), 0.01, "the way of the box in its wanted time");
+      near(3 * again.second, AutoMovieGeometryMath.hypot(1, again.cart), 0.01, "the way of the box in its wanted time");
       assert.deepEqual([again.next, again.rounds], [null, []]);
     });
   });

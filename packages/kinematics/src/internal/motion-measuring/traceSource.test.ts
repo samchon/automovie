@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -35,14 +38,143 @@ const read = (curve: IAutoMovieStagedCurve | null, second: number, side: AutoMov
 };
 
 describe("The curve of a measure", (): void => {
+  test("rounded quarters of a short linear trace stay on the requested sides", () => {
+    const start = 1;
+    const step = Number.EPSILON;
+    for (const rate of [null, sourceOf(() => 1 / step)]) for (const steps of [1, 7]) {
+      const end = start + steps * step;
+      const seen: number[] = [];
+      const value = (t: number) => (t - start) / step;
+      const source: IMeasureSource = {
+        ...sourceOf(value),
+        enclose: (a, b) => {
+          assert.ok(start <= a && a < b && b <= end);
+          seen.push(b);
+          return { type: "range", least: value(a), most: value(b), first: value(a), last: value(b),
+            by: "samples", samples: null, state: null };
+        },
+      };
+      const result = traceSource(source, rate, { start, end }, TOLERANCE, SHORTEST, {
+        knots: [], rates: () => Float64Array.of(steps, 1 / step, 0, 0, 0),
+      });
+      assert.deepEqual([result.error, result.open, result.unproved], [0, [], null]);
+      assert.equal(seen.length, Math.min(steps, 4));
+      for (let i = 0; i <= steps; ++i) assert.equal(read(result.curve, start + i * step), i);
+    }
+  });
+
+  test("a quadratic trace uses unequal quarter gaps without extra samples", () => {
+    const start = 1;
+    const step = Number.EPSILON;
+    const end = start + 7 * step;
+    const law = (time: number) => {
+      const t = (time - start) / step;
+      return t * t;
+    };
+    let reads = 0;
+    const source: IMeasureSource = {
+      ...sourceOf(law),
+      enclose: (a, b) => {
+        ++reads;
+        return { type: "range", least: law(a), most: law(b), first: law(a), last: law(b),
+          by: "samples", samples: null, state: null };
+      },
+    };
+    const result = traceSource(source, null, { start, end }, TOLERANCE, SHORTEST, {
+      knots: [], rates: () => Float64Array.of(49, 14 / step, 2 / (step * step), 0, Infinity),
+    });
+    assert.equal(result.unproved, null);
+    assert.equal(reads, 4);
+    for (let i = 0; i <= 7; ++i)
+      assert.ok(Math.abs(read(result.curve, start + i * step) - i * i) <= TOLERANCE);
+  });
+
+  test("the third derivative covers a quadratic trace without using estimated slopes as exact rates", () => {
+    const span = { start: 0, end: 1 };
+    const law = (t: number) => 50 * t * t;
+    for (const jerk of [0.01, 1e9]) {
+      const result = traceSource(sourceOf(law), null, span, TOLERANCE, SHORTEST, {
+        knots: [], rates: () => Float64Array.of(50, 100, 100, jerk, Infinity),
+      });
+      assert.ok(result.curve);
+      if (jerk === 0.01) {
+        assert.equal(result.unproved, null);
+        assert.equal(result.curve.times.length, 2);
+      } else assert.deepEqual(result.unproved, span);
+      for (let i = 0; i < 257; ++i) {
+        const at = (i + 0.5) / 257;
+        assert.ok(Math.abs(read(result.curve, at) - law(at)) <= TOLERANCE);
+      }
+    }
+  });
+
+  test("bounded acceleration certifies a fast translation without fourth rates", () => {
+    const span = { start: 0, end: 1 };
+    const law = (second: number) => 20 * second + 0.01 * second * second;
+    const result = traceSource(sourceOf(law), null, span, TOLERANCE, SHORTEST, {
+      knots: [], rates: () => Float64Array.of(21, 21, 0.02, Infinity, Infinity),
+    });
+    assert.equal(result.unproved, null);
+    assert.ok(result.curve);
+    assert.equal(result.curve.times.length, 2);
+    const out = new Float64Array(1);
+    for (let i = 0; i < 257; ++i) {
+      const at = (i + 0.5) / 257;
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(result.curve, at, "right", out);
+      assert.ok(Math.abs(out[0]! - law(at)) <= TOLERANCE);
+    }
+  });
+
   test("it is as near as asked, with the rates that are read and with those that follow from the values", (): void => {
-    const sine = sourceOf((second) => Math.sin(3 * second));
-    for (const rate of [null, sourceOf((second) => 3 * Math.cos(3 * second))]) {
+    const sine = sourceOf((second) => AutoMovieGeometryMath.sin(3 * second));
+    for (const rate of [null, sourceOf((second) => 3 * AutoMovieGeometryMath.cos(3 * second))]) {
       const { curve, error, open } = traceSource(sine, rate, { start: 0.2, end: 4 }, TOLERANCE, SHORTEST);
       assert.deepEqual([curve!.times[0], curve!.times.at(-1), open], [0.2, 4, []]);
       assert.ok(error <= TOLERANCE && curve!.times.length < 40, `${curve!.times.length} knots`);
       // The greatest difference of a cubic lies near the places that were compared.
-      for (let second = 0.2; second <= 4; second += 0.013) assert.ok(Math.abs(read(curve, second) - Math.sin(3 * second)) < 2 * TOLERANCE);
+      for (let second = 0.2; second <= 4; second += 0.013) assert.ok(Math.abs(read(curve, second) - AutoMovieGeometryMath.sin(3 * second)) < 2 * TOLERANCE);
+    }
+  });
+
+  test("a bound finds a wave that is 0 at every quarter, and nothing else does", (): void => {
+    // Sixteen whole waves of 0.1 m a second. Their rates are those of the closed form.
+    const speed: number = 32 * Math.PI;
+    const wave = (second: number): number => 0.1 * AutoMovieGeometryMath.sin(speed * second);
+    const span = { start: 0, end: 1 } as const;
+    const missOf = (curve: IAutoMovieStagedCurve | null): number =>
+      Math.max(...Array.from({ length: 4096 }, (_, index) => Math.abs(read(curve, (index + 0.5) / 4096) - wave((index + 0.5) / 4096))));
+    const blind = traceSource(sourceOf(wave), null, span, TOLERANCE, SHORTEST);
+    assert.ok(missOf(blind.curve) > 0.09 && blind.unproved === null);
+    const greatest = Float64Array.from([0, 1, 2, 3, 4], (order) => 0.1 * speed ** order);
+    const seen = traceSource(sourceOf(wave), null, span, TOLERANCE, SHORTEST, { knots: [], rates: () => greatest });
+    assert.ok(missOf(seen.curve) <= TOLERANCE, `${missOf(seen.curve)}`);
+    assert.equal(seen.unproved, null);
+    // Without a bound for this measure the curve stays as it was, and its whole time is open.
+    const open = traceSource(sourceOf(wave), null, span, TOLERANCE, SHORTEST, null);
+    assert.deepEqual([open.curve, open.unproved], [blind.curve, span]);
+    const recovered = traceSource(sourceOf(wave), null, span, TOLERANCE, SHORTEST, null, "refit");
+    assert.ok(missOf(recovered.curve) <= TOLERANCE, `${missOf(recovered.curve)}`);
+    assert.deepEqual(recovered.unproved, span);
+    const small = traceSource(sourceOf((t) => wave(t) / 200), null, span, TOLERANCE, SHORTEST, null, "refit");
+    assert.ok(small.error > 0.0001 && small.error <= TOLERANCE);
+    assert.deepEqual(small.unproved, span);
+    assert.equal(small.curve!.times.length, 2);
+  });
+
+  test("a proved source range bounds an unresolved derivative without trusting samples", () => {
+    const source = sourceOf(() => 2);
+    for (const excess of [0.0005, 0.002]) {
+      const span = { start: 0, end: 1 };
+      const result = traceSource({
+        ...source,
+        enclose: (from, to, before) => {
+          const value = source.enclose(from, to, before);
+          assert.ok(value.type === "range");
+          return { ...value, by: "proof", least: 2 - excess, most: 2 + excess };
+        },
+      }, null, span, TOLERANCE, SHORTEST, null, "refit");
+      assert.deepEqual(result.unproved, excess <= TOLERANCE ? null : span);
+      assert.equal(result.curve!.times.length, 2);
     }
   });
 

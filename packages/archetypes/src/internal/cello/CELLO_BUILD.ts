@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 import { BOWED_FORM } from "../stringed-instruments/BOWED_FORM";
 
 /** The build of a cello. The sizes are estimates that an author can state over. */

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeNematode } from "../../models/animals/wildlife/AutoMovieArchetypeNematode";
+import type { AutoMovieArchetypeNematode } from "../models/animals/wildlife/AutoMovieArchetypeNematode";
 
 /** The sizes are estimates that an author can state over. */
 export const NEMATODE_REFERENCE: Readonly<

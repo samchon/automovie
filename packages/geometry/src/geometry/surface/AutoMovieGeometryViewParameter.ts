@@ -51,7 +51,8 @@ export namespace AutoMovieGeometryViewParameter {
   /**
    * Whether `jet`'s quotients are representable at a station: near a pole or a
    * parameter endpoint the root and power underflow so far that dividing by
-   * them would overflow binary64.
+   * them would overflow binary64. True at the endpoint itself, where `jet` has
+   * no quotient and is null.
    */
   export function jetRepresentable(
     parameter: IAutoMovieConstructionOutlineParameter | undefined,

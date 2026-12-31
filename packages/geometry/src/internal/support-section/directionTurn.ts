@@ -1,9 +1,9 @@
-import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
+import { orient2d } from "../binary64/orient2d";
 
-/** The cross product of two plane directions, with its exact sign. */
+/** Sign of the turn, including when the determinant has no binary64 magnitude. */
 export function directionTurn(
   a: readonly [number, number],
   b: readonly [number, number],
 ): number {
-  return determinantMatrix3([a[0], a[1], 0, b[0], b[1], 0, 0, 0, 1]);
+  return Math.sign(orient2d(...a, ...b, 0, 0));
 }

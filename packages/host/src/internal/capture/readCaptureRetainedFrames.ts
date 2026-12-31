@@ -22,14 +22,15 @@ export async function readCaptureRetainedFrames(
     IAutoMovieRetainedFrameError
   >[]
 > {
+  const {
+    fromFrame, endFrame, root, record, recordSha256, subject, view, pass,
+    render: requestedRender,
+  }: AutoMovieHostCapture.IReadRetainedFramesProps = props;
+  // Bind the requested projection or stream before the first asynchronous read.
+  const source: AutoMovieHostCapture.IRetainedSource = { ...props.source };
   const { AutoMovieGeometryCaptureRecord } = await import(
     "@automovie/geometry"
   );
-  const {
-    fromFrame,
-    endFrame,
-    source,
-  }: AutoMovieHostCapture.IReadRetainedFramesProps = props;
   if (fromFrame < 0 || endFrame <= fromFrame)
     throw new Error("Retained capture needs a nonempty native frame range.");
   if (source.type === "drawn") {
@@ -41,9 +42,9 @@ export async function readCaptureRetainedFrames(
     throw new Error(
       "A retained video capture needs a nonnegative stream index.",
     );
-  const recordFile: string = path.resolve(props.root, props.record);
+  const recordFile: string = path.resolve(root, record);
   const recordBytes: Buffer = await fs.readFile(recordFile);
-  if (hashBytes(recordBytes) !== props.recordSha256)
+  if (hashBytes(recordBytes) !== recordSha256)
     throw new Error(
       `Capture record ${recordFile} does not match its expected SHA-256.`,
     );
@@ -53,9 +54,9 @@ export async function readCaptureRetainedFrames(
   );
   const stored: AutoMovieGeometryCaptureRecord.IRetainedFrames | null =
     AutoMovieGeometryCaptureRecord.retainedFrames(value);
-  if (stored === null || stored.subject !== props.subject)
+  if (stored === null || stored.subject !== subject)
     throw new Error(
-      `Capture record ${recordFile} does not describe the complete subject ${props.subject}.`,
+      `Capture record ${recordFile} does not describe the complete subject ${subject}.`,
     );
 
   const checkedClock: ReadonlyMap<
@@ -68,9 +69,9 @@ export async function readCaptureRetainedFrames(
     );
   const render: AutoMovieHostCapture.IRetainedRender | null =
     source.type === "drawn"
-      ? (props.render ??
+      ? (requestedRender ??
         loadProductionDependency<AutoMovieHostCapture.IRetainedRender>(
-          props.root,
+          root,
           "@automovie/render",
         ))
       : null;
@@ -88,8 +89,8 @@ export async function readCaptureRetainedFrames(
       index === null ||
       index < fromFrame ||
       index >= endFrame ||
-      row.view !== props.view ||
-      row.pass !== props.pass
+      row.view !== view ||
+      row.pass !== pass
     )
       continue;
     if (source.type === "drawn") {

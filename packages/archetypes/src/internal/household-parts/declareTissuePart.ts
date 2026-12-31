@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
+import type { AutoMovieArchetypeTissue } from "../models/props/household/AutoMovieArchetypeTissue";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { TISSUE_COLORS } from "../handheld-accessories/TISSUE_COLORS";

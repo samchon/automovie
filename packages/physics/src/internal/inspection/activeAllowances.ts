@@ -1,7 +1,7 @@
-import type { IAutoMovieSceneCollision as Scene } from "@automovie/interface";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 export function activeAllowances(
-  rows: readonly Scene.IAllowance[],
+  rows: readonly IAutoMovieSceneCollision.IAllowance[],
   seconds: number,
 ): ReadonlyMap<string, ReadonlyMap<string, number>> {
   const depths: Map<string, Map<string, number>> = new Map();

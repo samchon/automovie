@@ -6,6 +6,9 @@ export interface IHumanHairRandom {
   /** Next draw between minus one and one. */
   readonly signed: () => number;
 
+  /** Advance by a whole number of draws without returning their values. */
+  readonly advance: (count: number) => void;
+
   /** Current state, which opens a further stream. */
   readonly key: () => number;
 }

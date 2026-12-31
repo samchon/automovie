@@ -149,21 +149,34 @@ export function decomposeSingularMatrix(
     }
     converged = !rotated;
   }
-  if (!converged)
-    throw new SolverRefusal("exhausted", "singular-matrix: orthogonality sweep budget exhausted");
+  if (!converged) {
+    // The last rotating sweep measured different pairs at different
+    // iterates. Report the correlation of the actual remaining columns.
+    maximumCorrelation = 0;
+    let largest = 0;
+    for (const squared of colNormSq) largest = Math.max(largest, squared);
+    const inactive = largest * nullCutoff * nullCutoff;
+    for (let i = 0; i < width; ++i) {
+      if (colNormSq[i]! <= inactive) continue;
+      for (let j = i + 1; j < width; ++j) {
+        if (colNormSq[j]! <= inactive) continue;
+        let product = 0;
+        for (let r = 0; r < height; ++r)
+          product += colData[i * height + r]! * colData[j * height + r]!;
+        maximumCorrelation = Math.max(maximumCorrelation, Math.abs(product) / colNorm[i]! / colNorm[j]!);
+      }
+    }
+  }
 
   const lengths: Float64Array = new Float64Array(width);
   const order: number[] = new Array<number>(width);
   for (let c: number = 0; c < width; c++) {
     const colOff: number = c * height;
-    let sumSq: number = 0;
-    for (let r: number = 0; r < height; r++) {
-      const v: number = colData[colOff + r]!;
-      sumSq += v * v;
-    }
+    // Each rotation updates both column norms in the original row order.
+    const sumSq = colNormSq[c]!;
     let value: number;
     if (sumSq > 1e-280 && sumSq < 1e280) {
-      value = Math.sqrt(sumSq);
+      value = colNorm[c]!;
     } else {
       value = 0;
       for (let r: number = 0; r < height; r++)
@@ -189,7 +202,10 @@ export function decomposeSingularMatrix(
   // Row-major left-scaled matrix and column-major right matrix for fast
   // contiguous inner products in the reconstruction residual verification.
   const scaledLeft: Float64Array = new Float64Array(height * width);
-  const orderedRight: Float64Array = new Float64Array(width * width);
+  // Before any rotation the right basis is a permutation of identity.
+  // Its reconstruction needs only one term per entry, including after sorting.
+  const direct = converged && sweeps <= 1 ? new Uint32Array(width) : undefined;
+  const orderedRight = direct ? undefined : new Float64Array(width * width);
   for (let idx: number = 0; idx < width; idx++) {
     const column: number = order[idx]!;
     const rOff: number = column * width;
@@ -207,9 +223,10 @@ export function decomposeSingularMatrix(
     for (let r: number = 0; r < width; r++) {
       const rv: number = sign * rightData[rOff + r]!;
       rightCol[r] = rv;
-      orderedRight[r * width + idx] = rv;
+      if (orderedRight) orderedRight[r * width + idx] = rv;
     }
     rightColumns[idx] = rightCol;
+    if (direct) direct[column] = idx;
 
     const len: number = lengths[column]!;
     const cOff: number = column * height;
@@ -230,13 +247,7 @@ export function decomposeSingularMatrix(
     const lOff: number = row * width;
     const srcRow: readonly number[] = rows[row]!;
     for (let column: number = 0; column < width; column++) {
-      const rOff: number = column * width;
-      let reconstructed: number = 0;
-      for (let index: number = 0; index < width; index++)
-        reconstructed +=
-          scaledLeft[lOff +
-          index]! * orderedRight[rOff +
-          index]!;
+      const reconstructed = reconstruct(lOff, column);
       const original: number = scale === 0 ? 0 : srcRow[column]! / scale;
       const diff: number = reconstructed - original;
       const absDiff: number = diff < 0 ? -diff : diff;
@@ -256,10 +267,7 @@ export function decomposeSingularMatrix(
       const lOff: number = row * width;
       const srcRow: readonly number[] = rows[row]!;
       for (let column: number = 0; column < width; column++) {
-        const rOff: number = column * width;
-        let reconstructed: number = 0;
-        for (let index: number = 0; index < width; index++)
-          reconstructed += scaledLeft[lOff + index]! * orderedRight[rOff + index]!;
+        const reconstructed = reconstruct(lOff, column);
         const original: number = scale === 0 ? 0 : srcRow[column]! / scale;
         errorNorm = hypotBinary64(errorNorm, reconstructed - original);
       }
@@ -280,11 +288,24 @@ export function decomposeSingularMatrix(
   }
   const relativeResidual: number =
     originalNorm === 0 ? 0 : errorNorm / originalNorm;
-  if (relativeResidual > 8 * tol)
-    throw new SolverRefusal(
-      "stalled",
-      "singular-matrix: measured reconstruction residual exceeds budget",
-    );
+  if (!converged || relativeResidual > 8 * tol) {
+    const refusal = converged
+      ? new SolverRefusal("stalled", "singular-matrix: measured reconstruction residual exceeds budget")
+      : new SolverRefusal("exhausted", "singular-matrix: orthogonality sweep budget exhausted");
+    // Keep unfinished factors available for diagnosis. They do not certify
+    // a rank or qualify as a completed singular decomposition.
+    throw Object.assign(refusal, {
+      partial: {
+        columnLengths: singularValues,
+        leftColumns,
+        rightColumns,
+        sweeps,
+        orthogonalityTolerance: tol,
+        maximumActiveColumnCorrelation: maximumCorrelation,
+        relativeReconstructionResidual: relativeResidual,
+      },
+    });
+  }
 
   const rankThreshold: number = nullCutoff * lengths[order[0]!]!;
   let numericalRank: number = 0;
@@ -302,4 +323,13 @@ export function decomposeSingularMatrix(
     maximumActiveColumnCorrelation: maximumCorrelation,
     relativeReconstructionResidual: relativeResidual,
   };
+
+  function reconstruct(left: number, column: number): number {
+    if (direct) return scaledLeft[left + direct[column]!]!;
+    let value = 0;
+    const right = column * width;
+    for (let i = 0; i < width; ++i)
+      value += scaledLeft[left + i]! * orderedRight![right + i]!;
+    return value;
+  }
 }

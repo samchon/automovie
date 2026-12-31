@@ -1,6 +1,6 @@
 import type {
   IAutoMovieRecoveryError,
-  IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieRecoveryMetaball,
 } from "../contracts";
 
 import type { IRecoverySettingRule } from "../operation-settings/IRecoverySettingRule";
@@ -28,9 +28,9 @@ const RULES = {
  * @param diagnostics Takes a line about each replaced setting.
  */
 export function admitMetaballPolicy(
-  policy: Artifact.IPolicy,
+  policy: IAutoMovieRecoveryMetaball.IPolicy,
   diagnostics: string[],
-): Artifact.IPolicy {
+): IAutoMovieRecoveryMetaball.IPolicy {
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
   const { toleranceMm, maxElements, maxIterations, maxSamples,
     sourceOrientationSign, exactCoordinateAliases, hardness } = settleRecoverySettings(

@@ -9,7 +9,6 @@ import { reduceHullSegmentSimplex } from "../convex-hull/physical-hull/hullSegme
 import { closestPackedSegments } from "../segment-geometry/closestPackedSegments";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
-import { ballSeparation } from "./ballSeparation";
 import { separateByFacets } from "./separateByFacets";
 import { separationScale } from "./separationScale";
 
@@ -33,7 +32,11 @@ const PARALLEL_SLIP: number = 2 * Math.sqrt(Number.EPSILON);
  * segment, need no search, because the nearest points of their axes are the answer.
  *
  * Writes `work.relative`, the normal, the distance without the radii and A's point
- * to `work.found`, and the ways out to `work.ways`, all in A's frame.
+ * to `work.found`, and the ways out to `work.ways`, all in A's frame. `work.under` and
+ * `work.over` receive how far the search itself leaves the distance open. Apart, it may lie as
+ * low as the last supporting plane between the cores. Every facet bounds the distance from
+ * below, but an edge pair that gains no more than the touch band is passed over, and the cores
+ * may lie that band apart.
  *
  * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the search of the
  * nearest point by GJK
@@ -70,6 +73,9 @@ export function searchCores(
     4]!, bz: number = placedB[atB +
     5]!, bw: number = placedB[atB +
     6]!;
+  const sameTurn = a.extrusion !== undefined && a.extrusion === b.extrusion &&
+    ((ax === -bx && ay === -by && az === -bz && aw === bw) ||
+     (ax === bx && ay === by && az === bz && aw === -bw));
   const qx: number = aw * bx + ax * bw + ay * bz - az * by;
   const qy: number = aw * by - ax * bz + ay * bw + az * bx;
   const qz: number = aw * bz + ax * by - ay * bx + az * bw;
@@ -127,40 +133,39 @@ export function searchCores(
   m[10] = ty;
   m[11] = tz;
 
-  // A singleton Minkowski difference has only one support. Its length
-  // and direction answer both questions without a simplex or a square.
   const { found, ways } = work;
-  if (a.count === 1 && b.count === 1) {
-    const x: number = b.vertices[0]!, y: number = b.vertices[1]!, z: number = b.vertices[2]!;
-    const dx: number = difference(
-      a.vertices[0]!,
-      r00 * x + r01 * y + r02 * z,
-      tx,
-    );
-    const dy: number = difference(
-      a.vertices[1]!,
-      r10 * x + r11 * y + r12 * z,
-      ty,
-    );
-    const dz: number = difference(
-      a.vertices[2]!,
-      r20 * x + r21 * y + r22 * z,
-      tz,
-    );
-    const distance: number = hypotBinary64(dx, dy, dz);
-    if (ballSeparation(distance, a.radius, b.radius) >= within) return -1;
-    if (quick) return 0;
-    // Use the same transverse direction as the facet search at coincidence.
-    found[0] = distance === 0 ? -1 : -dx / distance;
-    found[1] = distance === 0 ? 0 : -dy / distance;
-    found[2] = distance === 0 ? 0 : -dz / distance;
-    found[3] = distance;
-    found[4] = a.vertices[0]!;
-    found[5] = a.vertices[1]!;
-    found[6] = a.vertices[2]!;
-    ways.length = 0;
-    ways.push(distance, found[0], found[1], found[2]);
-    return 0;
+  // Outward-rounded bounding-sphere rejection before reading or transforming capsule axes.
+  // Operand magnitudes of both local centres and translation bound matrix-multiply and subtraction rounding.
+  if (within < Infinity) {
+    const acx: number = a.centre[0]!;
+    const acy: number = a.centre[1]!;
+    const acz: number = a.centre[2]!;
+    const bcx: number = b.centre[0]!;
+    const bcy: number = b.centre[1]!;
+    const bcz: number = b.centre[2]!;
+    const cdx: number = difference(acx, r00 * bcx + r01 * bcy + r02 * bcz, tx);
+    const cdy: number = difference(acy, r10 * bcx + r11 * bcy + r12 * bcz, ty);
+    const cdz: number = difference(acz, r20 * bcx + r21 * bcy + r22 * bcz, tz);
+    const centreDist: number = hypotBinary64(cdx, cdy, cdz);
+    const operandMag: number =
+      centreDist +
+      a.reach +
+      b.reach +
+      Math.abs(acx) +
+      Math.abs(acy) +
+      Math.abs(acz) +
+      Math.abs(bcx) +
+      Math.abs(bcy) +
+      Math.abs(bcz) +
+      Math.abs(tx) +
+      Math.abs(ty) +
+      Math.abs(tz);
+    const sphereSlack: number = 64 * Number.EPSILON * operandMag;
+    if (
+      sphereSlack < Infinity &&
+      centreDist - a.reach - b.reach - sphereSlack >= within
+    )
+      return -1;
   }
 
   // The capsules around both cores bound the distance and start the search.
@@ -208,13 +213,18 @@ export function searchCores(
     (a.count === 1 ||
     b.count === 1 ||
     crossing());
-  if (met && !quick && !known) {
+  const searchedFacets = met && !quick && !known;
+  if (searchedFacets) {
     // Beyond what counts as a touch the search below would only find that the facets have to answer.
-    separateByFacets(a, b, work, margin + touching);
+    separateByFacets(a, b, work, margin + touching, sameTurn);
+    work.under = 0;
+    work.over = 2 * touching;
     if (found[3]! <= -touching)
       return found[3]! - radii >= within ? -1 : touching;
   }
   let length: number = known ? Math.sqrt(vx * vx + vy * vy + vz * vz) : 0;
+  /** Height of the last supporting plane across the ray, in the scaled frame. */
+  let least: number = 0;
   if (!known) {
     support(vx, vy, vz, supports[0]!);
     isolateHullSegmentVertex(simplex, supports[0]!);
@@ -229,10 +239,7 @@ export function searchCores(
     while (used & (1 << free)) ++free;
     const next: IHullSegmentVertex = supports[free]!;
     support(vx, vy, vz, next);
-    const least: number = (vx * next.w.x +
-      vy * next.w.y +
-      vz * next.w.z) /
-      length;
+    least = (vx * next.w.x + vy * next.w.y + vz * next.w.z) / length;
     if (least / scale - radii >= within) return -1;
     let repeated: boolean = length - least <=
       4 * Number.EPSILON * (span *
@@ -278,8 +285,20 @@ export function searchCores(
   const metres: number = length / scale;
   if (quick && metres - radii < within) return 0;
   let slack: number = touching;
-  if (metres <= touching) separateByFacets(a, b, work, margin + touching);
-  else {
+  if (metres <= touching) {
+    // The simplex uses its own buffers. A prior facet answer is still intact.
+    if (!searchedFacets) separateByFacets(a, b, work, margin + touching, sameTurn);
+    work.under = 0;
+    work.over = 2 * touching;
+  } else {
+    if (known) {
+      // Rounding can leave the points of both axes beside the nearest ones.
+      const along = (ends: Float64Array, at: number): number =>
+        vx * ends[at]! + vy * ends[at + 1]! + vz * ends[at + 2]!;
+      least = (Math.min(along(first, 0), along(first, 3)) - Math.max(along(axis, 0), along(axis, 3))) / length;
+    }
+    work.under = Math.max(0, metres - least / scale);
+    work.over = 0;
     found[0] =
       -vx / length;
     found[1] =
@@ -291,23 +310,28 @@ export function searchCores(
     found[4] = 0;
     found[5] = 0;
     found[6] = 0;
+    const mixed: boolean = a.count === 1 || b.count === 1;
+    if (mixed) found.fill(0, 7, 10);
     if (known)
-      for (let k: number = 0; k < 3; ++k)
+      for (let k: number = 0; k < 3; ++k) {
         found[4 + k] = a.axis[k]! + s * (a.axis[3 + k]! - a.axis[k]!);
+        if (mixed) found[7 + k] = b.axis[k]! + t * (b.axis[3 + k]! - b.axis[k]!);
+      }
     else for (let i: number = 0; i < simplex.size; ++i) {
       const from: number = 3 * simplex.vertices[i]!.vertex;
       const weight: number = simplex.weights[i]!;
-      for (let k: number = 0; k < 3; ++k)
-        found[4 +
-        k]! += weight * a.vertices[from +
-        k]!;
+      const other: number = 3 * simplex.vertices[i]!.end;
+      for (let k: number = 0; k < 3; ++k) {
+        found[4 + k]! += weight * a.vertices[from + k]!;
+        if (mixed) found[7 + k]! += weight * b.vertices[other + k]!;
+      }
     }
     ways.length = 0;
     ways.push(metres, found[0], found[1], found[2]);
     // A short gap leaves its direction to rounding.
     slack += 8 * Number.EPSILON * span * (span * scale) / length;
   }
-  return found[3]! - radii >= within ? -1 : slack;
+  return found[3]! - radii - work.under >= within ? -1 : slack;
 
   /** Whether both axes stand far enough from parallel for rounding to leave their nearest points. */
   function crossing(): boolean {

@@ -168,4 +168,37 @@ describe("separateMeshSequence", () => {
     // 2D transverse AABB pruning reads positions[0] only O(count) times (bounds + structuredClone = 24 reads).
     assert.ok(reads <= 3 * count, `expected <= ${3 * count} positions[0] reads, got ${reads}`);
   });
+
+  test("preserves exact travel across interleaved overlapping lanes under transverse sweep-and-prune", (): void => {
+    const make = (x: number, y: number, z: number): IAutoMovieMesh => ({
+      positions: [x - 0.5, y - 0.5, z, x + 0.5, y - 0.5, z, x, y + 0.5, z],
+      indices: [0, 1, 2],
+      normals: null,
+      uvs: null,
+      skin: null,
+    });
+    // Interleave three lanes along both u and v (spaced along y so v-sweep is chosen too),
+    // with out-of-order z depths forcing cumulative travel updates in exact earlier order.
+    const meshes: IAutoMovieMesh[] = [
+      make(0, 20, 0),
+      make(0, 0, 0),
+      make(0, 10, 0),
+      make(0, 20, -1),
+      make(0, 0, -2),
+      make(0, 10, 0.5),
+      make(0, 20, -1.5),
+    ];
+    const separated: IAutoMovieMesh[] = separateMeshSequence(meshes, "z", 0.5);
+    // Lane 0 (y=20): indices 0 (z=0), 3 (z=-1), 6 (z=-1.5)
+    // Lane 1 (y=0): indices 1 (z=0), 4 (z=-2)
+    // Lane 2 (y=10): indices 2 (z=0), 5 (z=0.5)
+    // Travel: t[0]=0, t[1]=0, t[2]=0, t[3]=1.5, t[4]=2.5, t[5]=2.5 (unchanged, 0.5+2.5 >= 0+0.5), t[6]=max(2.5, 0+2.0, 1.5+1.0)=2.5
+    // travel = [0, 0, 0, 1.5, 2.5, 2.5, 2.5], centre = 1.25 => z_out = z_in + travel - 1.25.
+    const expectedZ: number[] = [-1.25, -1.25, -1.25, -0.75, -0.75, 1.75, -0.25];
+    for (let i: number = 0; i < meshes.length; ++i)
+      assert.ok(
+        Math.abs(separated[i]!.positions[2]! - expectedZ[i]!) < 1e-12,
+        `index ${i}: expected z=${expectedZ[i]}, got ${separated[i]!.positions[2]}`,
+      );
+  });
 });

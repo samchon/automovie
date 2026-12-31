@@ -2,7 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieGeometryLoftAssembly as Assembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
+import { AutoMovieGeometryLoftAssembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
@@ -99,7 +99,7 @@ test("a bent tube is its own mesh while its inner side has a radius, and is cont
   const half: number = Math.PI * 25 * Math.PI * 5.5;
   assert.ok(volume(open) > 0.97 * half && volume(open) < half + 2 * 25 * Math.PI * 4, `volume ${volume(open)} beside ${half}`);
   assert.equal(build(bent(4.5)), null);
-  const folded: ILoftMesh = Assembly.mesh({ type: "part", name: "tube", sketch: bent(4.5) });
+  const folded: ILoftMesh = AutoMovieGeometryLoftAssembly.mesh({ type: "part", name: "tube", sketch: bent(4.5) });
   const edges: Set<string> = new Set();
   folded.indices.forEach((from, k) => edges.add(`${from}:${folded.indices[k % 3 === 2 ? k - 2 : k + 1]!}`));
   assert.equal(edges.size, folded.indices.length);

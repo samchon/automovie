@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 import { BOAT_RECIPE_CANOE } from "./BOAT_RECIPE_CANOE";
 import { BOAT_RECIPE_LAUNCH } from "./BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_ROWBOAT } from "./BOAT_RECIPE_ROWBOAT";

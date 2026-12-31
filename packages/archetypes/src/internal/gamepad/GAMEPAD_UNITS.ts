@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
+import type { AutoMovieArchetypeGamepad } from "../models/props/instrument/AutoMovieArchetypeGamepad";
 
 /** Units of the gamepad measurements. */
 export const GAMEPAD_UNITS: Readonly<

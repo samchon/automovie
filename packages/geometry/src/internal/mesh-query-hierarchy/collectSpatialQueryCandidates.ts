@@ -10,13 +10,15 @@ export function collectSpatialQueryCandidates<
 >(
   hierarchy: IAutoMovieMeshQueryHierarchy<T>,
   subject: IAutoMovieSpatialQueryEntry,
-  cell: number,
+  // Omit the width only for overlaps whose order no reader observes.
+  width: number | undefined,
   population: "overlap" | "shared-cell",
   // Drops the overlapping entries whose boxes stay off this plane.
   plane?: ISpatialQueryPlane,
   // Gap between two boxes that still counts as overlap, in metres.
   gap: number = 0,
 ): T[] {
+  const cell: number = width ?? Infinity;
   if (cell <= 0)
     throw new Error("Spatial candidate ordering needs a positive cell width.");
   const sharedCell: boolean = population === "shared-cell";
@@ -117,7 +119,7 @@ export function collectSpatialQueryCandidates<
     }
   }
   const len: number = candidates.length;
-  if (len < 2) return candidates;
+  if (len < 2 || width === undefined) return candidates;
 
   const f0: number = sharedCell ? sLow0 : Math.floor(sLow0 / cell);
   const f1: number = sharedCell ? sLow1 : Math.floor(sLow1 / cell);

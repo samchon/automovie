@@ -1,7 +1,9 @@
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieAssetProvenance,
+  IAutoMovieAssetUse,
   IAutoMovieBuildTextGeometry,
+  IAutoMovieCompilerQueryContext,
   IAutoMovieConstraintError,
   IAutoMovieFontGlyph,
   IAutoMovieFontSource,
@@ -14,25 +16,43 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { breakTextLines as breakTextLinesInternal } from "../internal/typography-layout/breakTextLines";
-import { buildRaisedLettering as buildRaisedLetteringInternal } from "../internal/typography-layout/buildRaisedLettering";
-import { buildTextGeometry as buildTextGeometryInternal } from "../internal/typography-layout/buildTextGeometry";
-import { flattenQuadratic as flattenQuadraticInternal } from "../internal/typography-layout/flattenQuadratic";
-import { layoutText as layoutTextInternal } from "../internal/typography-layout/layoutText";
-import { needsShaping as needsShapingInternal } from "../internal/typography-layout/needsShaping";
-import { regionsOfGlyph as regionsOfGlyphInternal } from "../internal/typography-layout/regionsOfGlyph";
-import { validateFontSources as validateFontSourcesInternal } from "../internal/typography-layout/validateFontSources";
+import * as breakTextLinesModule from "../internal/typography-layout/breakTextLines";
+import * as buildRaisedLetteringModule from "../internal/typography-layout/buildRaisedLettering";
+import { buildTextGeometry } from "../internal/typography-layout/buildTextGeometry";
+import * as flattenQuadraticModule from "../internal/typography-layout/flattenQuadratic";
+import * as layoutTextModule from "../internal/typography-layout/layoutText";
+import * as needsShapingModule from "../internal/typography-layout/needsShaping";
+import { prepareTextLines } from "../internal/typography-layout/prepareTextLines";
+import * as regionsOfGlyphModule from "../internal/typography-layout/regionsOfGlyph";
+import * as validateFontSourcesModule from "../internal/typography-layout/validateFontSources";
 
 /** Deterministic font layout, glyph geometry and font-source admission. */
 export namespace AutoMovieGeometryTypography {
   /** Asset ledger context used to admit adopted font-source references. */
   export interface IFontSourceLedger {
     /** Production id whose asset uses authorize the font files. */
-    production: string;
+    readonly production: string;
 
     /** Project asset provenance and use records. */
-    assets: readonly IAutoMovieAssetProvenance[];
+    readonly assets: readonly IFontSourceRecord[];
   }
+
+  /** What font admission takes of one asset record, which it never changes. */
+  export interface IFontSourceRecord
+    extends IAutoMovieCompilerQueryContext.IData<
+      Pick<
+        IAutoMovieAssetProvenance,
+        "path" | "digest" | "license" | "processing" | "eligibility"
+      >
+    > {
+    /** Uses of the asset, each in one production. */
+    readonly uses: readonly IAutoMovieCompilerQueryContext.IData<IAutoMovieAssetUse>[];
+  }
+
+  /** The places at which one text may break, which gives its lines for each test of a width. */
+  export type ITextBreaks = (
+    fits: (line: IAutoMovieLayoutText.ITextLine) => boolean,
+  ) => IAutoMovieLayoutText.ITextLine[];
 
   /**
    * Lays out authored text and extrudes it into closed raised lettering, with a
@@ -45,7 +65,7 @@ export namespace AutoMovieGeometryTypography {
     IAutoMovieConstraintError | IAutoMovieGeometryError,
     IAutoMovieMesh | null
   > {
-    return buildRaisedLetteringInternal(props);
+    return buildRaisedLetteringModule.buildRaisedLettering(props);
   }
 
   /** Lay out and triangulate authored text, with a finding for each part left out or past the box. */
@@ -56,7 +76,7 @@ export namespace AutoMovieGeometryTypography {
     IAutoMovieConstraintError | IAutoMovieGeometryError,
     IAutoMovieTessellation | null
   > {
-    return buildTextGeometryInternal(props);
+    return buildTextGeometry(props);
   }
 
   /** Flattens a quadratic arc within a positive maximum chord error. */
@@ -66,7 +86,7 @@ export namespace AutoMovieGeometryTypography {
     end: Readonly<AutoMovieVector2Tuple>,
     tolerance: number,
   ): AutoMovieVector2Tuple[] {
-    return flattenQuadraticInternal(start, control, end, tolerance);
+    return flattenQuadraticModule.flattenQuadratic(start, control, end, tolerance);
   }
 
   /**
@@ -76,8 +96,18 @@ export namespace AutoMovieGeometryTypography {
   export function breakTextLines(
     text: string,
     fits: (line: IAutoMovieLayoutText.ITextLine) => boolean,
-  ): IAutoMovieLayoutText.ITextLine[] {
-    return breakTextLinesInternal(text, fits);
+  ): IAutoMovieLayoutText.ITextLine[];
+
+  /** Finds the places at which a text may break once, to break it to several widths. */
+  export function breakTextLines(text: string): ITextBreaks;
+
+  export function breakTextLines(
+    text: string,
+    fits?: (line: IAutoMovieLayoutText.ITextLine) => boolean,
+  ): IAutoMovieLayoutText.ITextLine[] | ITextBreaks {
+    return fits === undefined
+      ? prepareTextLines(text)
+      : breakTextLinesModule.breakTextLines(text, fits);
   }
 
   /**
@@ -86,7 +116,7 @@ export namespace AutoMovieGeometryTypography {
    * text engine of a browser or system sets it right.
    */
   export function needsShaping(text: string): boolean {
-    return needsShapingInternal(text);
+    return needsShapingModule.needsShaping(text);
   }
 
   /**
@@ -100,7 +130,7 @@ export namespace AutoMovieGeometryTypography {
     IAutoMovieConstraintError,
     IAutoMovieLayoutText.IResult | null
   > {
-    return layoutTextInternal(props);
+    return layoutTextModule.layoutText(props);
   }
 
   /** Flattens one glyph's contours and bounds the ink they wind around. */
@@ -113,7 +143,7 @@ export namespace AutoMovieGeometryTypography {
     IAutoMovieConstraintError,
     null
   > {
-    return regionsOfGlyphInternal(glyph, scale, tolerance);
+    return regionsOfGlyphModule.regionsOfGlyph(glyph, scale, tolerance);
   }
 
   /** Admits font-source records and appends any diagnostics to the collector. */
@@ -123,6 +153,6 @@ export namespace AutoMovieGeometryTypography {
     collector: IAutoMovieViolationAppendSink,
     ledger?: IFontSourceLedger,
   ): void {
-    return validateFontSourcesInternal(sources, path, collector, ledger);
+    return validateFontSourcesModule.validateFontSources(sources, path, collector, ledger);
   }
 }

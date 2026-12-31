@@ -105,8 +105,8 @@ function hinged(
   const { panel, pocket, gap, rebate } = l.build.door;
   // The leaf is an outer sheet and a frame, whose hole is the handle's pocket, on an inner
   // sheet that closes it and has the glass in its middle.
-  const core = panel - pocket.depth;
-  const x = scaled(sign, difference(half, panel - core / 2));
+  const core = difference<never>(panel, pocket.depth);
+  const x = scaled(sign, difference(half, difference<never>(panel, scaled<never>(0.5, core))));
   const inside = scaled(sign, difference(half, l.build.pillar.inset));
   const out = { x: sign, y: 0, z: 0 };
   const across = { x: 0, y: 0, z: sign };
@@ -141,8 +141,8 @@ function hinged(
       : []),
     {
       id: glass,
-      size: [l.build.door.glass, windowHeight, difference(span, 2 * l.build.door.inset)],
-      on: shiftCarAnchor(hinge, { x, y: height, z: -l.build.door.inset }),
+      size: [l.build.door.glass, windowHeight, difference(span, scaled<never>(2, l.build.door.inset))],
+      on: shiftCarAnchor(hinge, { x, y: height, z: scaled<never>(-1, l.build.door.inset) }),
       by: { y: "min", z: "max" },
       ...l.looks.glass,
     },
@@ -151,8 +151,8 @@ function hinged(
       [edge, station, by],
     ) => ({
       id: `door-sash-${name}-${edge}`,
-      size: [l.build.sheet.skin, windowHeight, l.build.door.inset + rebate] as const,
-      on: shiftCarAnchor(station, { x: scaled(sign, difference(half, 0.5 * l.build.sheet.skin)), y: height }),
+      size: [l.build.sheet.skin, windowHeight, sum<never>(l.build.door.inset, rebate)] as const,
+      on: shiftCarAnchor(station, { x: scaled(sign, difference(half, scaled<never>(0.5, l.build.sheet.skin))), y: height }),
       by: { y: "min", z: by } as const,
       ...l.looks.door,
     })),
@@ -166,8 +166,8 @@ function hinged(
           shape: {
             type: "convex",
             points: [-0.5, 0.5].flatMap((share) => {
-              const face = sum(x, share * core);
-              const { foot, head } = cutCarRearDoor(l, face, gap + rebate);
+              const face = sum(x, scaled<never>(share, core));
+              const { foot, head } = cutCarRearDoor(l, face, sum<never>(gap, rebate));
               return [
                 shiftCarAnchor(hinge, { x: face }),
                 shiftCarAnchor(hinge, { x: face, y: height }),
@@ -185,12 +185,12 @@ function hinged(
     { id: skin, from: l.build.door.skin, to: 0, ahead: 0 },
     { id: frame, from: pocket.depth, to: l.build.door.skin, ahead: rebate },
   ].map(({ id, from, to, ahead }) => {
-    const { foot, head } = cutCarRearDoor(l, 0, gap + ahead);
+    const { foot, head } = cutCarRearDoor(l, 0, sum<never>(gap, ahead));
     return declareCarPanel({
       id,
       sign,
       inside: difference(half, from),
-      thickness: from - to,
+      thickness: difference<never>(from, to),
       outer: [
         hinge,
         shiftCarAnchor(hinge, { y: height }),
@@ -206,7 +206,7 @@ function hinged(
             [ends.aft, 0.5],
           ] as const
         ).map(([z, share]) =>
-          shiftCarAnchor(end, { y: sum(grip.y, share * pocket.height), z }),
+          shiftCarAnchor(end, { y: sum(grip.y, scaled<never>(share, pocket.height)), z }),
         ),
       ],
       ...l.looks.door,
@@ -304,7 +304,7 @@ function hinged(
         id: `${role}DoorGrip`,
         symmetry: "none",
         at: { part: handle, axes: "model", facing: { out, along: AHEAD } },
-        aperture: 2 * l.build.door.rod,
+        aperture: scaled<never>(2, l.build.door.rod),
         length: l.build.handle.length,
       },
       {
@@ -313,7 +313,7 @@ function hinged(
           part: leaf,
           align: { x: "center", y: "min", z: "center" },
           // The middle of the outer sheet, which goes further back than the leaf inside it.
-          offset: { z: -0.5 * rebate },
+          offset: { z: scaled<never>(-0.5, rebate) },
           ...lie,
         },
         width: span,
@@ -324,7 +324,7 @@ function hinged(
         // The opening's threshold rides the glass's top edge.
         id: `${role}WindowMouth`,
         at: { part: glass, align: { y: "max" }, ...lie },
-        width: difference(span, 2 * l.build.door.inset),
+        width: difference(span, scaled<never>(2, l.build.door.inset)),
         height: windowHeight,
       },
     ],
@@ -345,7 +345,7 @@ function sill(l: ICarLayout, role: "rearLeft" | "rearRight", sign: -1 | 1) {
       part: null,
       spread: { index: 1, count: 3, to: foot },
       offset: {
-        x: scaled(sign, difference(l.half, 0.5 * l.build.door.panel)),
+        x: scaled(sign, difference(l.half, scaled<never>(0.5, l.build.door.panel))),
         y: scaled(0.5, l.floor),
         z: scaled(0.5, l.z.pillar),
       },
@@ -372,7 +372,7 @@ function sliding(l: ICarLayout): ICarGroup {
   const { lap } = seal;
   const side = scaled(kerb, half);
   const groove = grooveCarSide(l);
-  const out: number = panel + gap;
+  const out = sum<never>(panel, gap);
   // A strip of the seal, from a height over the floor and a way behind the opening's front edge.
   const strip = (
     id: string,
@@ -401,13 +401,13 @@ function sliding(l: ICarLayout): ICarGroup {
   const grip = (ahead: -1 | 1, share: number, x: Bind<number> = 0) =>
     shiftCarAnchor(at.cab, {
       x,
-      y: difference(l.belt, sum(l.floor, handle.drop - share * pocket.height)),
-      z: 0.5 * ahead * handle.length - handle.aft,
+      y: difference(l.belt, sum(l.floor, difference<never>(handle.drop, scaled<never>(share, pocket.height)))),
+      z: difference<never>(scaled<never>(scaled<never>(0.5, ahead), handle.length), handle.aft),
     });
   const { parts, connections } = declareBoxes<CarDimension>([
       strip("front", 0, height, 0, lap),
       strip("top", difference(height, lap), lap, lap, rear),
-      strip("bottom", 0, lap, lap, difference(width, 2 * lap)),
+      strip("bottom", 0, lap, lap, difference(width, scaled<never>(2, lap))),
       // The arm leaves the opening between the two at its rear edge.
       strip("rear-low", 0, foot, rear, lap),
       strip("rear-high", head, difference(difference(height, lap), head), rear, lap),
@@ -427,7 +427,7 @@ function sliding(l: ICarLayout): ICarGroup {
         id: "sliding-rail",
         size: [
           seal.thickness,
-          l.build.sliding.groove + 2 * seal.thickness,
+          sum<never>(l.build.sliding.groove, scaled<never>(2, seal.thickness)),
           sum(groove.length, lap),
         ],
         on: shiftCarAnchor(at.cab, {
@@ -441,10 +441,10 @@ function sliding(l: ICarLayout): ICarGroup {
       {
         // The inner sheet, which closes the handle's pocket.
         id: "door-sliding",
-        size: [panel - pocket.depth, high, difference(width, 2 * gap)],
+        size: [difference<never>(panel, pocket.depth), high, difference(width, scaled<never>(2, gap))],
         on: shiftCarAnchor(at.cab, {
           x: scaled(kerb, difference(half, pocket.depth)),
-          z: -gap,
+          z: scaled<never>(-1, gap),
         }),
         by: { x: outer, y: "min", z: "max" },
         ...l.looks.door,
@@ -467,8 +467,8 @@ function sliding(l: ICarLayout): ICarGroup {
     inside: difference(half, pocket.depth),
     thickness: pocket.depth,
     outer: [
-      shiftCarAnchor(at.cab, { z: -gap }),
-      shiftCarAnchor(at.cab, { y: high, z: -gap }),
+      shiftCarAnchor(at.cab, { z: scaled<never>(-1, gap) }),
+      shiftCarAnchor(at.cab, { y: high, z: scaled<never>(-1, gap) }),
       shiftCarAnchor(at.cab, { y: high, z: difference(gap, width) }),
       shiftCarAnchor(at.cab, { z: difference(gap, width) }),
     ],
@@ -541,14 +541,14 @@ function sliding(l: ICarLayout): ICarGroup {
           axes: "model",
           facing: { out: { x: kerb, y: 0, z: 0 }, along: AHEAD },
         },
-        aperture: 2 * l.build.door.rod,
+        aperture: scaled<never>(2, l.build.door.rod),
         length: l.build.handle.length,
       },
       {
         id: "slidingAperture",
         at: {
           ...shiftCarAnchor(at.cab, { x: side, z: scaled(-0.5, width) }),
-          facing: { out: UP, along: { x: 0, y: 0, z: -kerb } },
+          facing: { out: UP, along: { x: 0, y: 0, z: scaled<never>(-1, kerb) } },
         },
         width,
         height,

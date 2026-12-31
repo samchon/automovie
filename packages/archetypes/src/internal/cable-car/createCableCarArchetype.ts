@@ -1,18 +1,20 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
+import type { AutoMovieArchetypeCableCar } from "../models/vehicles/rail/AutoMovieArchetypeCableCar";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { geared } from "../rig-ties/geared";
+import { CABLE_CAR_ENDS } from "./CABLE_CAR_ENDS";
 import { CABLE_CAR_BUILD } from "./CABLE_CAR_BUILD";
 import { CABLE_CAR_COLORS } from "./CABLE_CAR_COLORS";
 import { CABLE_CAR_UNITS } from "./CABLE_CAR_UNITS";
@@ -43,6 +45,9 @@ export function createCableCarArchetype(
   };
   const hangerLength = { dimension: "hangerLength" } as const;
   const hangerDiameter = { dimension: "hangerDiameter" } as const;
+  const gripWidth = scaled<Dimension>(grip.width, hangerDiameter);
+  const gripHeight = scaled<Dimension>(grip.height, hangerDiameter);
+  const gripDepth = scaled<Dimension>(grip.depth, hangerDiameter);
   const cabinLength = { dimension: "cabinLength" } as const;
   const cabinWidth = { dimension: "cabinWidth" } as const;
   const cabinHeight = { dimension: "cabinHeight" } as const;
@@ -122,9 +127,9 @@ export function createCableCarArchetype(
     parts: [
       boxPart<Dimension>(
         "grip",
-        scaled(grip.width, hangerDiameter),
-        scaled(grip.height, hangerDiameter),
-        scaled(grip.depth, hangerDiameter),
+        gripWidth,
+        gripHeight,
+        gripDepth,
         colors.hanger,
       ),
       rodPart<Dimension>(
@@ -245,10 +250,10 @@ export function createCableCarArchetype(
         depth: larger(
           scaled(0.5, hangerDiameter),
           smaller(
-            scaled(0.5 * grip.width, hangerDiameter),
+            scaled(0.5, gripWidth),
             smaller(
-              scaled(0.5 * grip.height, hangerDiameter),
-              scaled(0.5 * grip.depth, hangerDiameter),
+              scaled(0.5, gripHeight),
+              scaled(0.5, gripDepth),
             ),
           ),
         ),
@@ -292,7 +297,10 @@ export function createCableCarArchetype(
         rides: "hanger",
       },
     ],
-    rig: { couplings: [geared<Dimension>("rearDoor", "frontDoor")] },
+    rig: {
+      couplings: [geared<Dimension>("rearDoor", "frontDoor")],
+      symmetries: sidesAlike(CABLE_CAR_ENDS, "z", [{ of: "hanger" }]),
+    },
     relations: [
       { type: "apart", things: ["frontBench"], from: ["rearBench"] },
       {

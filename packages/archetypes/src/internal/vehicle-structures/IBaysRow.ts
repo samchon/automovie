@@ -1,18 +1,24 @@
-import type { IAutoMovieModelElement } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
 
 /** What a wall's run of bays states. */
 export interface IBaysRow {
   /** The run's name; its posts are `<id>-post-N` and its windows `<id>-window-N`. */
   id: string;
 
-  /** Where the run lies across the wall, metres from the model's centre plane. */
-  x: readonly [number, number];
+  /** Lower corner across and above the centre line, in metres. */
+  x: IAutoMovieModelDeclaration.IExpression<never>;
+  y: IAutoMovieModelDeclaration.IExpression<never>;
 
-  /** Where the run lies in height, metres. */
-  y: readonly [number, number];
+  /** Thickness, height and full run of the glazed wall, centred along Z. */
+  width: number;
+  height: IAutoMovieModelDeclaration.IExpression<never>;
+  length: IAutoMovieModelDeclaration.IExpression<never>;
 
-  /** Where the run begins and ends along the vehicle, metres. */
-  z: readonly [number, number];
+  /** Doorway edges in the vehicle's longitudinal coordinates. */
+  exclude?: readonly (readonly [
+    IAutoMovieModelDeclaration.IExpression<never>,
+    IAutoMovieModelDeclaration.IExpression<never>,
+  ])[];
 
   /** The longest step from one post to the next, metres. */
   most: number;

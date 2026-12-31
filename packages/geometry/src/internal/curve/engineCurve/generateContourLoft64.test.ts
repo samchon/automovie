@@ -2,25 +2,25 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieContourLoft64, IAutoMovieContourLoftEmission64, IAutoMovieContourLoftSink64 } from "@automovie/interface";
 
-import { contourStripOracle as O } from "../../test/engine/contourStripOracle";
+import { contourStripOracle } from "../../test/engine/contourStripOracle";
 import type { ITurnedFrame } from "../../test/engine/ITurnedFrame";
 import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
 import { generateContourLoft64 } from "./generateContourLoft64";
 
 // A 6 by 3 mm rectangle at the height y of a frame.
-const rectangle = (frame: ITurnedFrame, y: number): O.V[] => ([
+const rectangle = (frame: ITurnedFrame, y: number): contourStripOracle.V[] => ([
   [-3, y, -1.5],
   [3, y, -1.5],
   [3, y, 1.5],
   [-3, y, 1.5],
-] as O.V[]).map(frame.turn);
+] as contourStripOracle.V[]).map(frame.turn);
 const prism = (
   group: IAutoMovieContourLoft64.IInterval["groups"][number],
   frame: ITurnedFrame = TURNED_FRAMES[0]!,
 ): IAutoMovieContourLoft64 => ({
   sections: [0, 3].map((y: number, i: number): IAutoMovieContourLoft64.ISection => ({
     coordinateMm: y,
-    loops: [{ curve: O.curve(`prism-${i}`, rectangle(frame, y)), winding: 1 }],
+    loops: [{ curve: contourStripOracle.curve(`prism-${i}`, rectangle(frame, y)), winding: 1 }],
   })),
   events: [],
   intervals: [{ beforeMm: 0, afterMm: 3, groups: [group] }],
@@ -45,7 +45,7 @@ const record = (frame: ITurnedFrame = TURNED_FRAMES[0]!): [IRecord, IAutoMovieCo
         out.triangles.push([a, b, c]);
       },
       construction: (id: string, points: readonly Readonly<AutoMovieVector3Tuple>[], phase): void => {
-        const corners: number[] = rectangle(frame, 3 * out.rings.length).map((corner: O.V): number => {
+        const corners: number[] = rectangle(frame, 3 * out.rings.length).map((corner: contourStripOracle.V): number => {
           const at = points.find((p) => p.every((x: number, k: number): boolean => x === corner[k]));
           return at === undefined ? NaN : phase(at);
         });

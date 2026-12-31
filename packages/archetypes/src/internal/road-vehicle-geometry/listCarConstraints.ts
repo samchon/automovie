@@ -1,3 +1,6 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { CarDimension } from "./CarDimension";
@@ -31,13 +34,13 @@ export function listCarConstraints(
   const belt: Row["terms"] =
     rear === "bed" ? { bedFloor: 1, bedDepth: 1 } : { beltHeight: 1 };
   /** What stands out behind the rear panel, inside the length. */
-  const reach: number = reachCarRear(rear, build);
+  const reach = reachCarRear(rear, build);
   const wheelhouse = (
     id: "frontWheelhouse" | "rearWheelhouse",
     end: string,
   ): Row => ({
     terms: { [id]: 1, wheelInset: -1, tyreWidth: -1 },
-    minimum: build.hub.cap + build.sheet.liner,
+    minimum: sum<never>(build.hub.cap, build.sheet.liner),
     reason: `The ${end} wheelhouse is deeper than its tyre is wide.`,
   });
   return [
@@ -48,7 +51,7 @@ export function listCarConstraints(
     },
     {
       terms: { length: 1, wheelbase: -1, frontOverhang: -1, ...ARCH },
-      minimum: reach + build.sheet.rear + build.sheet.liner,
+      minimum: sum<never>(sum<never>(reach, build.sheet.rear), build.sheet.liner),
       reason: "The rear wheel arch ends ahead of the rear panel.",
     },
     {
@@ -72,7 +75,7 @@ export function listCarConstraints(
         windowHeight: -1,
         ...(rear === "bed" ? { bedFloor: -1, bedDepth: -1 } : { beltHeight: -1 }),
       },
-      minimum: build.sheet.roof + build.sheet.liner + build.door.gap,
+      minimum: sum<never>(sum<never>(build.sheet.roof, build.sheet.liner), build.door.gap),
       reason: "The roof's rail lies over the side windows.",
     },
     wheelhouse("frontWheelhouse", "front"),
@@ -113,7 +116,7 @@ export function listCarConstraints(
               pillarSeat: -1,
               footwell: -1,
             },
-            minimum: build.sheet.bumper + build.sheet.liner,
+            minimum: sum<never>(build.sheet.bumper, build.sheet.liner),
             reason: "The firewall lies behind the bumper.",
           },
           ...(engine
@@ -126,7 +129,7 @@ export function listCarConstraints(
                     pillarSeat: -1,
                     footwell: -1,
                   },
-                  minimum: build.sheet.bumper + build.sheet.liner + 2 * build.engine.gap,
+                  minimum: sum<never>(sum<never>(build.sheet.bumper, build.sheet.liner), scaled<never>(2, build.engine.gap)),
                   reason: "The engine has its room between the bumper and the firewall.",
                 },
               ]
@@ -154,7 +157,7 @@ export function listCarConstraints(
               ...(sliding ? { sideDoorWidth: -1 } : {}),
               ...ARCH,
             },
-            minimum: build.sheet.liner - build.sheet.rear - reach,
+            minimum: difference<never>(difference<never>(build.sheet.liner, build.sheet.rear), reach),
             reason: sliding
               ? "The sliding door's opening ends ahead of the rear wheelhouse."
               : "The cab ends ahead of the rear wheelhouse.",
@@ -165,12 +168,12 @@ export function listCarConstraints(
       ? [
           {
             terms: { loadLength: 1, sideDoorWidth: -2 },
-            minimum: build.sliding.arm.length + build.sliding.seal.lap,
+            minimum: sum<never>(build.sliding.arm.length, build.sliding.seal.lap),
             reason: "The sliding door's groove ends ahead of the rear doors.",
           },
           {
             terms: { sideStep: 1, sideDoorHeight: 1, beltHeight: -1 },
-            minimum: build.sliding.groove + build.sliding.seal.lap,
+            minimum: sum<never>(build.sliding.groove, build.sliding.seal.lap),
             reason: "The sliding door's groove lies under the head of its opening.",
           },
         ]

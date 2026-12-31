@@ -1,9 +1,8 @@
 import { AutoMovieGeometryModelValidationOperations } from "@automovie/geometry";
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
-import { takePart } from "../../fault/takePart";
 import type { IGltfStructure } from "../../gltf/IGltfStructure";
-import { decodeDataUri } from "../../gltf/container/decodeDataUri";
+import type { IParsedContainer } from "../../gltf/container/IParsedContainer";
 import { readGltfContainer } from "../../gltf/container/readGltfContainer";
 import { readJointMappings } from "../../gltf/mapping/readJointMappings";
 import { decodeGltfMaterials } from "../../gltf/material/decodeGltfMaterials";
@@ -18,20 +17,25 @@ import type { IExternalAsset } from "./IExternalAsset";
  * Read of an imported glTF or GLB file what does not depend on the model that shows it.
  *
  * @param resolveCompanion Bytes of a file beside it, or null when there are none.
+ * @param parsed Optional already-decoded container to avoid re-parsing the primary JSON.
  * @returns The file, or why its bytes cannot be parsed as glTF 2.0.
  */
 export function readExternalAsset(
   bytes: Uint8Array<ArrayBuffer>,
   resolveCompanion: (uri: string) => Uint8Array<ArrayBuffer> | null,
+  parsed?: {
+    readonly container: IParsedContainer;
+    readonly findings: readonly IAutoMovieGltfInspection.IFinding[];
+  },
 ): IExternalAsset | string {
-  const findings: IAutoMovieGltfInspection.IFinding[] = [];
+  const findings: IAutoMovieGltfInspection.IFinding[] = parsed
+    ? [...parsed.findings]
+    : [];
   let structure: IGltfStructure;
   try {
-    structure = readGltfStructure(
-      readGltfContainer(bytes, findings),
-      findings,
-      resolveCompanion,
-    );
+    const container: IParsedContainer =
+      parsed?.container ?? readGltfContainer(bytes, findings);
+    structure = readGltfStructure(container, findings, resolveCompanion);
   } catch (cause) {
     return cause instanceof Error
       ? cause.message
@@ -55,11 +59,7 @@ export function readExternalAsset(
     { nodes: declared, takes: [] },
     findings,
   );
-  const images: IExternalAsset["images"] = decodeImages(
-    structure,
-    resolveCompanion,
-    findings,
-  );
+  const images: IExternalAsset["images"] = decodeImages(structure);
   reportGltfRequirements(structure, findings);
   return {
     structure,
@@ -75,8 +75,6 @@ export function readExternalAsset(
 
 function decodeImages(
   structure: IGltfStructure,
-  resolveCompanion: (uri: string) => Uint8Array<ArrayBuffer> | null,
-  findings: IAutoMovieGltfInspection.IFinding[],
 ): IExternalAsset["images"] {
   const result: Map<
     string,
@@ -109,15 +107,7 @@ function decodeImages(
         }
       }
     } else if (typeof image.uri === "string") {
-      const uri: string = image.uri;
-      raw = uri.startsWith("data:")
-        ? takePart(
-            findings,
-            (): Uint8Array => decodeDataUri(uri, `images[${i}].uri`, findings),
-            null,
-            "The image was left out.",
-          )
-        : resolveCompanion(uri);
+      raw = structure.imageBytes?.[i] ?? null;
     }
     if (!raw || raw.byteLength === 0) continue;
     const owned: Uint8Array<ArrayBuffer> = new Uint8Array(raw);

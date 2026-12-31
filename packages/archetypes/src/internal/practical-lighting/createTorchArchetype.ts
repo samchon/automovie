@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
+import type { AutoMovieArchetypeTorch } from "../models/props/equipment/AutoMovieArchetypeTorch";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";

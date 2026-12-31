@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
@@ -39,7 +39,7 @@ export function walkDirections(
   const walk: StatementWalk = new StatementWalk(resolved);
   walk.window();
   const found: IAskedDirection[] = [];
-  for (const direction of Reading.DIRECTION_NAMES) {
+  for (const direction of AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES) {
     const stated: AutoMovieResolvedNumbers<IAutoMovieDirections>[typeof direction] = hold?.[direction];
     if (stated?.type === "open") continue;
     const reader: ITrackReader = resolveDirection(resolved, direction)!;
@@ -89,7 +89,7 @@ function readValue(
   second: number,
 ): IMeasureBounds | string | null {
   const { start, end } = context.motion.interval;
-  if (!(second >= start && second <= end)) return null;
+  if (second < start || second > end) return null;
   const value = sourceMeasure(context, reader, { start: second, end: second }, null, 0)!
     .read(second, momentSide(context.motion, statementBodies(resolved), second));
   if (value.type === "open") return value.missing;

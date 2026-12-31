@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
+import type { AutoMovieArchetypeScenicStandard } from "../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SCENIC_STANDARD_FORMS } from "./SCENIC_STANDARD_FORMS";
 import { SCENIC_STANDARD_UNITS } from "./SCENIC_STANDARD_UNITS";

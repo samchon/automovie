@@ -25,6 +25,22 @@ function requiredBy(file: string): string[] {
     });
 }
 
+test("Verify polygon ring queries perform no face skin or corrective work", (): void => {
+  const seen = new Set<string>();
+  function visit(file: string): void {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const dependency of requiredBy(file)) visit(dependency);
+  }
+  visit(path.resolve(__dirname, "internal/model/humanRings.ts"));
+  assert.ok(seen.has(path.resolve(__dirname, "internal/ring-modules/resolveRingModules.ts")));
+  // The rigid and realistic drawings use the same measured trunk table.
+  // No executable loft builder, weight solver or skin rig is needed here.
+  const shared = [...seen].map((file) => path.relative(__dirname, file).split(path.sep).join("/"))
+    .filter((file) => /(?:^|\/)(?:skin-rig|skin-weights|self-contact|profile-loft|skeleton\/skin)\//u.test(file));
+  assert.deepEqual(shared, ["internal/profile-loft/limb/HUMAN_TRUNK_FORM.ts"]);
+});
+
 test("no files of the package require each other in a cycle", (): void => {
   // A bundler may run the body of a required CommonJS module early. Files that
   // wait for each other then read a name before it is set.

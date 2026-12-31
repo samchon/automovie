@@ -29,8 +29,8 @@ const make = (fixed: boolean) => {
 test("the signed bend of two links agrees with the carried slope in both directions", () => {
   const { problem, state, pulls } = make(true);
   const steps = Float64Array.of(0.5, 2);
-  const seen = fixedBends(problem, state, pulls, steps);
-  assert.ok(seen);
+  const { matrix: seen, numeric } = fixedBends(problem, state, pulls, steps);
+  assert.equal(numeric.size, 0);
   const slope = pullSlope(problem, pulls);
   assert.ok(slope);
   // y = .25 cos(q0) + .75 cos(q0 + q1).
@@ -49,9 +49,11 @@ test("the signed bend of two links agrees with the carried slope in both directi
   }
 });
 
-test("a free root uses the nearby slope and reads just the pulling wish", () => {
+test("a free root computes exact spin curvature matching pullSlope while pullSlope reads only the pulling wish", () => {
   const { problem, state, pulls } = make(false);
-  assert.equal(fixedBends(problem, state, pulls, new Float64Array(problem.freedoms.length).fill(1)), null);
+  const steps = Float64Array.of(0.5, 0.5, 0.5, 0.4, 0.3, 0.2, 0.5, 2);
+  const { matrix: seen, numeric } = fixedBends(problem, state, pulls, steps);
+  assert.equal(numeric.size, 0, "fixedBends must handle root spin analytically");
   const other = state.rows.flat().find((row) => row.part === "z" && !row.implied)!;
   let reads = 0;
   const watched = new Proxy(other.ask!, {
@@ -72,6 +74,78 @@ test("a free root uses the nearby slope and reads just the pulling wish", () => 
   assert.ok(reads > 0);
   const row = full.rows.flat().find((one) => one.part === "y" && !one.implied)!;
   assert.deepEqual(here, row.change.map((v) => v * row.tolerance));
+  // Verify every entry (root shift, root spin, spin-spin, spin-turn, turn-turn) against central FD.
+  const h = 1e-5;
+  for (let i = 0; i < steps.length; ++i) {
+    const at = (t: number) => slope(movePose(problem, state.pose,
+      Float64Array.from(steps, (step, j) => i === j ? t * step : 0)))!;
+    const high = at(h);
+    const low = at(-h);
+    for (let j = 0; j < steps.length; ++j) {
+      const fd = (high[j]! - low[j]!) * steps[j]! / (2 * h);
+      assert.ok(
+        Math.abs(seen[i]![j]! - fd) < 1e-7,
+        `entry (${i},${j}): analytic=${seen[i]![j]} fd=${fd}`,
+      );
+    }
+  }
+});
+
+test("a stationary reference body needs differences only for the rotation pull", () => {
+  const stated = stateBodies({
+    bodies: [
+      {
+        rig: drawChain("floor", [{ length: 0.5 }]),
+        fixed: true,
+        place: { position: { x: 0.2, y: 0.1, z: -0.3 }, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } },
+      },
+      { rig: drawChain("arm", [{ length: 0.25 }, { length: 0.75 }]), fixed: false },
+    ],
+    statements: [
+      wishFrame({
+        id: "onFloor",
+        of: onBody("arm", "tip"),
+        around: onBody("floor"),
+        hold: { x: 0.1, y: 0.8, z: 0.2, turnX: 0 },
+      }),
+    ],
+  });
+  const baseProps = askPose(stated);
+  // Solve only for body 1 ("arm"); body 0 ("floor") is a stationary reference body.
+  const problem = stateProblem({
+    ...baseProps,
+    part: {
+      ...baseProps.part,
+      unknowns: baseProps.part.unknowns.filter(({ body }) => body === 1),
+    },
+    costs: baseProps.costs.slice(baseProps.costs.length - 8),
+  });
+  const state = readState(problem, problem.props.near);
+  const steps = new Float64Array(problem.freedoms.length).fill(1);
+  const turnRow = state.rows.flat().find((row) => row.part === "turnX" && !row.implied)!;
+  const yRow = state.rows.flat().find((row) => row.part === "y" && !row.implied)!;
+  const pulls = new Map([[yRow, yRow.tolerance]]);
+  const { matrix: seen, numeric } = fixedBends(problem, state, pulls, steps);
+  assert.equal(numeric.size, 0);
+  const zRow = state.rows.flat().find((row) => row.part === "z" && !row.implied)!;
+  const exact = fixedBends(problem, state, new Map([...pulls, [zRow, zRow.tolerance]]), steps);
+  const mixed = fixedBends(problem, state, new Map([
+    [yRow, yRow.tolerance], [turnRow, turnRow.tolerance], [zRow, zRow.tolerance],
+  ]), steps);
+  assert.deepEqual(mixed.matrix, exact.matrix);
+  assert.deepEqual([...mixed.numeric], [[turnRow, turnRow.tolerance]]);
+  const slope = pullSlope(problem, pulls)!;
+  const h = 1e-5;
+  for (let i = 0; i < steps.length; ++i) {
+    const at = (t: number) => slope(movePose(problem, state.pose,
+      Float64Array.from(steps, (step, j) => i === j ? t * step : 0)))!;
+    const high = at(h);
+    const low = at(-h);
+    for (let j = 0; j < steps.length; ++j) {
+      const fd = (high[j]! - low[j]!) * steps[j]! / (2 * h);
+      assert.ok(Math.abs(seen[i]![j]! - fd) < 1e-7, `stationary ref (${i},${j}): ${seen[i]![j]} vs ${fd}`);
+    }
+  }
 });
 
 test("fixedBends indexes links in O(1) per coordinate instead of scanning rig.links", (): void => {
@@ -99,7 +173,7 @@ test("fixedBends indexes links in O(1) per coordinate instead of scanning rig.li
         bodies: [{ ...body, linkOf: withIndex ? body.linkOf : undefined, rig: { ...body.rig, links } }],
       };
       const result = fixedBends(watched, state, pulls, steps);
-      assert.ok(result !== null);
+      assert.equal(result.numeric.size, 0);
       return accesses;
     };
     return { indexed: measure(true), fallback: measure(false) };

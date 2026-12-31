@@ -1,14 +1,15 @@
 import { TORCH_MODELS } from "../../internal/practical-lighting/TORCH_MODELS";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
-import { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
-import { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeTorch } from "../../templates/props/AutoMovieArchetypeTorch";
+import { AutoMovieArchetypeLight } from "../../templates/props/AutoMovieArchetypeLight";
+import { AutoMovieArchetypeStandingLamp } from "../../templates/props/AutoMovieArchetypeStandingLamp";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
 import { TORCH_INPUTS } from "./internal/TORCH_INPUTS";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 const { FOOT, INCH, POUND } = AutoMovieArchetypeUnits;
 
@@ -76,30 +77,27 @@ const BEDSIDE = {
 export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   "lighting-table-lamp": {
     create: () =>
-      AutoMovieArchetypeLight.create(
+      asPartCase("case", AutoMovieArchetypeLight.part(
         {
           ...LIGHT_INPUTS.tableLamp,
-        },
-        0,
-      ),
+          kg: LIGHT_INPUTS.tableLamp.mass,
+        }), { seed: 0 }),
     promises: standingLamp(0.41, 0.15, 0.19, 0.15, 0.62 + 0.19),
   },
   "lighting-floor-lamp": {
     create: () =>
-      AutoMovieArchetypeLight.create(
+      asPartCase("case", AutoMovieArchetypeLight.part(
         {
           ...LIGHT_INPUTS.floorLamp,
-        },
-        0,
-      ),
+        }), { seed: 0 }),
     promises: standingLamp(1.53, 0.29, 0.42, 0.31, 3.06 + 0.49),
   },
   "lighting-lamp-of-its-own-form": {
     create: () =>
-      AutoMovieArchetypeStandingLamp.create({
+      asPartCase("case", AutoMovieArchetypeStandingLamp.part({
         ...BEDSIDE,
         shadeMass: 0.12,
-      }),
+      })),
     promises: [
       {
         name: "the lamp stands as tall as its author says",
@@ -117,19 +115,18 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "lighting-lamp-of-its-own-form-without-a-size-faulty": {
     create: () =>
-      AutoMovieArchetypeStandingLamp.create({
+      asPartCase("case", AutoMovieArchetypeStandingLamp.part({
         ...BEDSIDE,
-      }),
+      })),
     faults: "The lamp has a shadeMass.",
   },
   "lighting-pendant": {
     create: () =>
-      AutoMovieArchetypeLight.create(
+      asPartCase("case", AutoMovieArchetypeLight.part(
         {
           ...LIGHT_INPUTS.pendant,
-        },
-        0,
-      ),
+          kg: LIGHT_INPUTS.pendant.mass,
+        }), { seed: 0 }),
     promises: [
       {
         name: "the shade hangs 4 ft 22 in under the hook (IKEA SKURUP)",
@@ -152,12 +149,10 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "lighting-lantern": {
     create: () =>
-      AutoMovieArchetypeLight.create(
+      asPartCase("case", AutoMovieArchetypeLight.part(
         {
           ...LIGHT_INPUTS.lantern,
-        },
-        0,
-      ),
+        }), { seed: 0 }),
     promises: [
       {
         name: `the cap tops 12 in (${LANTERN})`,
@@ -210,7 +205,7 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   "lighting-lantern-lifted": {
     // A larger lantern in its author's own sizes, its globe raised to light it.
     create: () =>
-      AutoMovieArchetypeLight.create(
+      asPartCase("case", AutoMovieArchetypeLight.part(
         {
           kind: "lantern",
           size: "specimen",
@@ -226,9 +221,7 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
           mass: 1.4,
           tube: 0.016,
           lift: 0.03,
-        },
-        0,
-      ),
+        }), { seed: 0 }),
     state: travelEndState("lift"),
     promises: [
       travelPromise("lift"),
@@ -268,7 +261,7 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "lighting-torch-two-cell": {
     create: () =>
-      AutoMovieArchetypeTorch.create({
+      AutoMovieArchetypeTorch.part({
         ...TORCH_INPUTS,
         model: "twoCellD",
       }),
@@ -295,7 +288,7 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "lighting-torch-three-cell": {
     create: () =>
-      AutoMovieArchetypeTorch.create({
+      AutoMovieArchetypeTorch.part({
         ...TORCH_INPUTS,
         model: "threeCellD",
       }),

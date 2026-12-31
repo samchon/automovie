@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { MEASURE } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { HARNESS_SIDES } from "./HARNESS_SIDES";
 import type { ITackForm } from "./ITackForm";
 import type { ITackWearer } from "./ITackWearer";
@@ -27,7 +28,7 @@ export function declareSaddle(
         fit: d.fit.stirrup,
         across: twist,
         barHeight,
-        treadHeight: deck - saddle.stirrupDrop,
+        treadHeight: MEASURE.less(deck, saddle.stirrupDrop),
         ahead: bar,
         color: d.colors.saddle,
         metal: d.colors.metal,

@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypePlayingCard.ts#AutoMovieArchetypePlayingCard.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypePlayingCard.part` delegates once to `src/internal/templates/props-equipment/table-prop-parts/declarePlayingCardPart.ts` with `params` and `REFERENCE`. `declarePlayingCardPart` resolves `ownSizes` over `PLAYING_CARD` merged with `reference`, selects the suit table entry `PLAYING_CARD_SUITS[params.suit ?? "hearts"]`, merges `params.colors` over `PLAYING_CARD_COLORS` and `sign.color`, and derives `border` and `pip` symbolically with `MEASURE`. It declares `card` (`boxPiece` with `COATED` density and optional `yields: { type: "sheet", along: "z", ...params.sheet }` omitted when undefined), `back` (`printPiece` over `rectangleOutline`), and `suit` (`printPiece` scaling `sign.outline` symbolically by `pip`), dressed via `dressPieces` with `PLAYING_CARD_DRESS`. It publishes the `top` port and `stackSites` (including `bodyGrip`) through `declareObjectPart`. All helpers live inside `src/internal/templates/props-equipment/`, `@automovie/interface`, public primitives and public templates without cycles or cross-builder private imports. No local solver, tolerance, random draw or store runs; faulty inputs pass unchanged to the compiler and engine owners, which evaluate geometry, printed layers, mass, drape and clearance.
+
+- satisfied: true

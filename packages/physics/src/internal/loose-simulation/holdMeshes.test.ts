@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigLooseSheet, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -12,6 +12,7 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseSweep } from "./ILooseSweep";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { createState } from "./createState";
 import { driveMeshes } from "./driveMeshes";
 import { holdMeshes } from "./holdMeshes";
@@ -20,6 +21,7 @@ import { moveRows } from "./moveRows";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { sweepMeshes } from "./sweepMeshes";
+import { withLooseWorkspace } from "./withLooseWorkspace";
 
 describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no-drag parity", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -102,16 +104,52 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
     assert.ok(forces.every((force: number, i: number): boolean => i === 2 || i === 5 || force === 0));
   });
 
+  test("a general hold shares the opening of its step across passes", (): void => {
+    const one = prepareLoose(createFindingReport("opening"), {
+      bodies: [{ body: 0, rig: makeTwoPointSheetRig(), loose: [0], shape: [],
+        pieces: { body: 0, interval: always, holder: -1, place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) } }],
+      led: [], contacts: [], changes: [], laws: [], gravity: zero, tolerance: { distance: 1e-4, angle: 0.1, time: 1e-3 },
+      interval: { start: 0, end: 1 }, start: [], most: 1e9,
+      holds: [{
+        statement: 7, during: always, turns: false, breaks: null,
+        a: { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) },
+        b: { type: "points", body: 0, part: 0, points: Uint32Array.of(1), weights: Float64Array.of(1) },
+        directions: Float64Array.of(0, 1, 0, 0, 0, 1, 1, 0, 0),
+      }],
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    for (const start of [-1, 0])
+      for (const passes of [2, 4]) {
+        let reads = 0;
+        const holds = [{ ...one.holds[0], during: { start, end: 100 }, get closes() {
+          ++reads;
+          return 1;
+        } }];
+        const cache = { openings: new Map(), targets: new Map() };
+        const places = state.places.slice();
+        const sweep = {
+          length: 0.5, places, before: state.places, lightness: Float64Array.of(1, 2, 1), forces: new Float64Array(9),
+          states: state.rigids, inerts: new Float64Array(), thrusts: new Float64Array(), moved: new Float64Array(),
+        };
+        for (let k = 0; k < passes; ++k) holdMeshes({ ...one, holds }, sweep, [0], state, 0, 0.5, undefined, true, cache);
+        assert.equal(reads, start === 0 ? 2 : 1);
+        assert.equal(cache.openings.size, 1);
+        assert.ok(places.every(Number.isFinite));
+        const share = start === 0 ? 0.5 : 0;
+        assert.ok(Math.abs(places[0] - places[3] - share * (state.places[0] - state.places[3])) < 1e-12);
+      }
+  });
+
   test("holdMeshes identity fast path matches cyclic XYZ basis permutation at exact threshold 3072 and adjacent floats", (): void => {
     const H: number = 1 / 960;
     const identity = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
     const cyclic = Float64Array.of(0, 1, 0, 0, 0, 1, 1, 0, 0);
 
     for (const threshold of [
-      Math3.adjacentFloat64(3072, false),
+      AutoMovieGeometryMath.adjacentFloat64(3072, false),
       3072,
-      Math3.adjacentFloat64(3072, true),
-      Math3.adjacentFloat64(Math3.adjacentFloat64(3072, true), true),
+      AutoMovieGeometryMath.adjacentFloat64(3072, true),
+      AutoMovieGeometryMath.adjacentFloat64(AutoMovieGeometryMath.adjacentFloat64(3072, true), true),
     ]) {
       const runBasis = (directions: Float64Array) => {
         const hold: AutoMoviePhysicsLooseSimulation.IHold = {
@@ -230,9 +268,10 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
     const gives = Float64Array.of(0.02);
     const lag: number = 0.3;
 
-    const run = (withZeroCarrier: boolean) => {
+    const run = (withZeroCarrier: boolean, workspace?: ILooseWorkspace) => {
       const places = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
       const sweep: ILooseSweep = {
+        workspace,
         length: H,
         places,
         before: places.slice(),
@@ -265,6 +304,25 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
     assert.deepEqual(fast.places, generic.places);
     assert.deepEqual(fast.forces, generic.forces);
 
+    let live = 0, peak = 0, copies = 0;
+    withLooseWorkspace({
+      debit(resource, amount = 1) {
+        if (resource === "traversed") copies += amount;
+      },
+      reserve(bytes) {
+        live += bytes;
+        peak = Math.max(peak, live);
+        return () => { live -= bytes; };
+      },
+    }, (workspace) => {
+      assert.deepEqual(run(false, workspace), fast);
+      assert.equal(peak, 0);
+      assert.deepEqual(run(true, workspace), generic);
+      assert.equal(peak, (1 + 1 + 6 + 6) * 8);
+      assert.equal(copies, 2 * gives.byteLength);
+      assert.equal(live, 0);
+    });
+
     // Zero diagonal (all pinned and gives = 0) yields pull = 0 cleanly.
     const zeroSweep: ILooseSweep = {
       length: H,
@@ -279,6 +337,46 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
     };
     const zeroMiss = Float64Array.of(1.5);
     assert.equal(moveRows(zeroSweep, points, moves, zeroMiss, Float64Array.of(0), 0)[0], 0);
+  });
+
+  test("finite water bears only the part of a sheet above the bed and within its banks", () => {
+    const one = prepareLoose(createFindingReport("sheet-water"), {
+      bodies: [{
+        body: 0, rig: makeTwoPointSheetRig(), loose: [0], shape: [],
+        pieces: { body: 0, interval: always, holder: -1, place: stillCurve("place", [0, 0, 0]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) },
+      }],
+      led: [], holds: [], contacts: [], changes: [], start: [], most: 1000,
+      gravity: { x: 0, y: -10, z: 0 }, interval: { start: 0, end: 1 },
+      tolerance: { distance: 1e-4, angle: 0.1, time: 1e-3 },
+      laws: [{
+        type: "fluid", statement: 3, during: always, on: [0], size: null,
+        bounded: true, density: 1000, viscosity: 0, flow: { x: 0, y: 0, z: 1 },
+        surface: { type: "moves", move: { place: stillCurve("place", [0, 2, 0]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]) } },
+        volume: { bedY: 0, outline: [
+          { x: -2, y: -1 }, { x: 2, y: -1 }, { x: 2, y: 1 }, { x: -2, y: 1 },
+        ] },
+      }],
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const step = 1 / 960;
+    const shape = prepareSpan(one, 0, 1, state).meshes!.shape(step);
+    const drive = (y: number, z: number) => {
+      for (let i = 0; i < 3; ++i) {
+        state.places[3 * i + 1] = one.rest[3 * i + 1]! + y;
+        state.places[3 * i + 2] = z;
+      }
+      const { pushes, hasDrags } = driveMeshes(one, shape, state, 0, step);
+      return { lift: pushes[1]! + pushes[4]! + pushes[7]!, hasDrags };
+    };
+    const dry = drive(3, 0);
+    assert.equal(dry.hasDrags, false);
+    assert.deepEqual([drive(-2, 0), drive(0, 2)], [dry, dry]);
+    const wet = drive(0, 0);
+    assert.ok(wet.hasDrags && wet.lift > dry.lift);
+    // The upper triangle has half the length on both sides.
+    assert.ok(Math.abs(drive(-0.5, 0).lift - dry.lift - (wet.lift - dry.lift) / 4) < 1e-12);
   });
 
   test("driveMeshes + sweepMeshes achieve bitwise parity and zero drag storage for equivalent no-drag declarations", (): void => {

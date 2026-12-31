@@ -20,8 +20,8 @@ export class AutoMovieGeometryPchip64 {
     values: readonly number[],
     derivatives?: readonly number[],
   ) {
-    this.coefficients = preparePchipSplinePowers(xs, values, derivatives);
     this.xs = Object.freeze(Array.from(xs));
+    this.coefficients = preparePchipSplinePowers(this.xs, values, derivatives);
   }
 
   /**

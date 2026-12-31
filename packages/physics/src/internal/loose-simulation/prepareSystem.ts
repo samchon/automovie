@@ -4,6 +4,7 @@ import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseSystem } from "./ILooseSystem";
+import { bindSystemWorkspace } from "./bindSystemWorkspace";
 import { leavesOf } from "./leavesOf";
 import { prepareElimination } from "./prepareElimination";
 
@@ -14,11 +15,15 @@ import { prepareElimination } from "./prepareElimination";
  *
  * @param acts Whether each hold acts.
  * @param couplings What pushes each other.
+ * @param eliminate Orders the nodes, or gives an order that is known for the same ones.
+ * @param separate Rigid bodies whose independent joint solutions supply their states.
  */
 export function prepareSystem(
-  { masses, strung, pieces, bends, curls, clamps, ties, holds, rigids: bodies, joints: hinges, poses, relations, mates }: ILooseCase,
+  { masses, strung, pieces, bends, curls, clamps, ties, holds, rigids: bodies, joints: hinges, poses, relations, mates, storage }: ILooseCase,
   acts: readonly boolean[],
   couplings: readonly ILooseCoupling[],
+  eliminate: typeof prepareElimination = prepareElimination,
+  separate?: ReadonlySet<number>,
 ): ILooseSystem {
   const led: Set<number> = new Set(ties.map(({ point }) => point));
   const sizes: number[] = [];
@@ -31,7 +36,7 @@ export function prepareSystem(
     masses,
     (_, point) => (point >= strung || led.has(point) ? -1 : add(3, false)),
   );
-  const rigids: readonly number[] = bodies.map(() => add(6, false));
+  const rigids: readonly number[] = bodies.map((_, rigid) => separate?.has(rigid) ? -1 : add(6, false));
   const pulls: number[] = [];
   const shared: [number, number][] = [];
   function join(a: number, b: number): void {
@@ -100,7 +105,7 @@ export function prepareSystem(
     return node;
   });
   const joints: readonly number[] = hinges.map(({ child, parent, off }) => {
-    if (off) return -1;
+    if (off || rigids[child] < 0) return -1;
     const node: number = add(HELD, true);
     join(rigids[child], node);
     if (parent < 0) return node;
@@ -143,19 +148,20 @@ export function prepareSystem(
       ...others.map((rigid) => rigids[rigid]),
     ]);
   }
-  const elimination = prepareElimination(sizes, conditions, shared);
-  return {
-    elimination,
+  // A flight may inspect the active nodes without needing a solve order.
+  let elimination: ILooseSystem["elimination"] | undefined;
+  return bindSystemWorkspace({
+    get elimination() {
+      elimination ??= eliminate(sizes, conditions, shared, storage);
+      return elimination;
+    },
     points,
     rigids,
+    ...(separate ? { activeRigids: rigids.length - separate.size } : {}),
     joints,
     relations: bound,
     pulls,
     twists,
     holds: nodes,
-    values: new Float64Array(elimination.numbers),
-    right: new Float64Array(elimination.unknowns),
-    forces: new Float64Array(3 * masses.length),
-    scratch: new Float64Array(elimination.maxBlock),
-  };
+  }, masses.length, storage);
 }

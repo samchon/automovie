@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 
 /** Installation and scale readings for the two test specimens. */
 export const MIRROR_INPUTS = {

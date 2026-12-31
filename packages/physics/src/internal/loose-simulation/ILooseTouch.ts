@@ -27,6 +27,9 @@ export interface ILooseTouch {
   /** Metres per second of the cord against the solid there at the begin of the step. */
   readonly approach: readonly [number, number, number];
 
+  /** Endpoint weights at the contact on a cord piece, reused by rebound. */
+  readonly shares?: readonly number[];
+
   /** What the solid receives. */
   readonly load: ILooseLoad;
 }

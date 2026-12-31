@@ -47,6 +47,7 @@ export function refineRecoveryLeastSquares<
   let iterations: number = 0;
   let acceptedSteps: number = 0;
   let defined: boolean = true;
+  let pendingDefined: (() => boolean) | null = null;
   function end(
     termination: IRecoveryLeastSquaresFit<State, Evaluation, Interruption, Model>["termination"],
     interruption: Interruption | null = null,
@@ -73,16 +74,47 @@ export function refineRecoveryLeastSquares<
     // Detects overflow of the model's own damped solution.
     if (solved.length === Infinity) return end("nonfinite");
     // A short step after an undefined trial is short only by its damping.
-    if (defined && solved.length <= rules.step) return end("step");
+    if (solved.length <= rules.step) {
+      if (pendingDefined !== null) {
+        defined = pendingDefined();
+        pendingDefined = null;
+      }
+      if (defined) return end("step");
+    }
     const between: Interruption | undefined = problem.poll?.("trial", state);
     if (between !== undefined) return end("interrupted", between);
     iterations++;
     if (solved.predicted > 0) {
       const candidate: State | null = problem.move(state, solved.step);
-      const next: Evaluation | null = candidate === null
-        ? null
-        : problem.evaluate(candidate);
-      defined = next !== null;
+      let next: Evaluation | null = null;
+      if (candidate === null) {
+        defined = false;
+        pendingDefined = null;
+      } else if (problem.evaluateTrial !== undefined) {
+        const trial = problem.evaluateTrial(
+          candidate,
+          (partialCost: number): boolean => {
+            const actualDecrease: number = evaluation.cost - partialCost;
+            if (!(actualDecrease > 0)) return true;
+            const ratio: number = actualDecrease / solved.predicted;
+            return !(ratio > rules.acceptance);
+          },
+        );
+        if (trial === null) {
+          defined = false;
+          pendingDefined = null;
+        } else if (isRejectedTrial(trial)) {
+          pendingDefined = trial.isDefined;
+        } else {
+          defined = true;
+          pendingDefined = null;
+          next = trial;
+        }
+      } else {
+        next = problem.evaluate(candidate);
+        defined = next !== null;
+        pendingDefined = null;
+      }
       if (candidate !== null && next !== null) {
         const decrease: number = evaluation.cost - next.cost;
         const update: IAutoMovieRecoveryRegularizationUpdate =
@@ -108,4 +140,15 @@ export function refineRecoveryLeastSquares<
     rejection *= 2;
     if (damping >= rules.maximumDamping) return end("stalled");
   }
+}
+
+function isRejectedTrial<Evaluation>(
+  trial: Evaluation | { readonly rejected: true; readonly isDefined: () => boolean },
+): trial is { readonly rejected: true; readonly isDefined: () => boolean } {
+  return (
+    typeof trial === "object" &&
+    trial !== null &&
+    "rejected" in trial &&
+    trial.rejected === true
+  );
 }

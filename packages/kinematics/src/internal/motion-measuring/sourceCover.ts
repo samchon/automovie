@@ -42,7 +42,13 @@ export function sourceCover(
       const lies: readonly boolean[] = corners.map(
         (corner) => Math.abs(heightOf(end, corner)) <= near,
       );
-      if (lies.every((one) => one)) return instantRange(share(end));
+      if (lies.every((one) => one)) {
+        const value = share(end);
+        // Projection may overflow at an unrepresentable clipping edge.
+        return value >= 0 && value < Infinity
+          ? instantRange(value)
+          : { type: "open", missing: "a representable projected overlap", halve: false };
+      }
       return lies.some((one) => one)
         ? {
             type: "open",

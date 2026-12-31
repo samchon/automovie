@@ -25,7 +25,7 @@ import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { archeryTarget } from "./archeryTarget";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { goesHome } from "./goesHome";
@@ -78,7 +78,7 @@ function shot(): IStagedCase {
         kicks: [], springs: [], recovers: [propAct.comes(BUTT, atShoulder(), 0.4, propAct.within(4))], stance: UNSTATED,
       }),
       metBy(["bolt"], ["target"], { type: "stick" }), { ...after("soon", left, 0.1), location: here() },
-      seen.moved(onPart("bolt", "nock"), "looses/launch", "soon", { least: 4 }, AXES.ahead), seen.apart(FORE_END, "leftPalm", "looses/end", { most: 0.06 }),
+      bodySeen.moved(onPart("bolt", "nock"), "looses/launch", "soon", { least: 4 }, AXES.ahead), bodySeen.apart(FORE_END, "leftPalm", "looses/end", { most: 0.06 }),
     ],
   });
 }
@@ -102,8 +102,8 @@ function spannedByHand(name: string, both: boolean): IStagedCase {
       ...(both
         ? [propAct.shapes("left hooks", BEGIN, "left", FINGERS.claw, 0.5, at("spans/end")), ...propAct.steadies("left spans", "left", at("steps/land1"), propAct.worked(hooks("left")), 0.9, "spans/end")]
         : propAct.steadies("left steadies", "left", at("steps/land1"), propAct.worked(gripOf({ side: "left", on: BUTT, before: { y: 0, z: 0.02 }, hold: propAct.nearly(25) })), 0.7, "spans/end")),
-      seen.apart("leftSole", onPart("crossbow", "stirrup"), ["steps/land1", spanned], { most: 0.02 }), seen.apart("rightPalm", NOCK, spanned, { most: 0.13 }),
-      ...(both ? [seen.apart("leftPalm", NOCK, spanned, { most: 0.13 })] : []), seen.past("head", "hips", AXES.ahead, "spans/contact", { least: limbs.leg(0.162) }),
+      bodySeen.apart("leftSole", onPart("crossbow", "stirrup"), ["steps/land1", spanned], { most: 0.02 }), bodySeen.apart("rightPalm", NOCK, spanned, { most: 0.13 }),
+      ...(both ? [bodySeen.apart("leftPalm", NOCK, spanned, { most: 0.13 })] : []), bodySeen.past("head", "hips", AXES.ahead, "spans/contact", { least: limbs.leg(0.162) }),
     ],
   });
 }
@@ -116,7 +116,7 @@ function cranked(): IStagedCase {
     does: () => [
       liesReady(), jointKept("crossbow", "trigger", 0), jointKept("crossbow", "crank", TURNS - 360, { until: at("winds/contact") }), jointKept("crossbow", "crank", TURNS, { from: at("winds/value0") }),
       ...propAct.steadies("left steadies", "left", BEGIN, barGrip.join("left", { on: GRIP, radius: 0.019, turn: 180 }), 0.5, "winds/end"),
-      propAct.drives({ id: "winds", from: BEGIN, join: barGrip.join("right", { on: upright(onPart("crossbow", "crank#contact")), radius: 0.012 }), joint: ["crossbow", "crank"], arrives: 0.6, values: [[TURNS, 0.7]], lasts: 0.2 }),
+      propAct.drives({ id: "winds", from: BEGIN, join: barGrip.join("right", { on: upright(onPart("crossbow", "crankGrip")), radius: 0.012 }), joint: ["crossbow", "crank"], arrives: 0.6, values: [[TURNS, 0.7]], lasts: 0.2 }),
       propAct.shapes("right holds", STAGE_START, "right", FINGERS.grippedThick, 0.5, at("winds/end")), propAct.home(at("winds/end")),
       promised("the crank has not drawn the string yet", here(), at("winds/contact"), string, { most: DRAWN - 0.004 }), promised("the crank has drawn the string", here(), at("winds/value0"), string, { least: DRAWN - 0.001 }),
     ],
@@ -135,7 +135,7 @@ function loaded(): IStagedCase {
       AutoMovieMotionHandling.putDown({
         id: "loads", location: here(), from: BEGIN, grip: null, place: { a: NOCK, b: nock, clear: 0.04 }, arrives: 0.9, releases: 0.15, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
       }),
-      seen.apart(nock, NOCK, "loads/end", { most: 0.003 }), seen.past(onPart("bolt", "tip"), nock, AXES.ahead, "loads/end", { least: 0.2 }), seen.apart(nock, "rightPalm", "loads/end", { least: limbs.metre(0.3) }),
+      bodySeen.apart(nock, NOCK, "loads/end", { most: 0.003 }), bodySeen.past(onPart("bolt", "tip"), nock, AXES.ahead, "loads/end", { least: 0.2 }), bodySeen.apart(nock, "rightPalm", "loads/end", { least: limbs.metre(0.3) }),
     ],
   });
 }
@@ -161,7 +161,7 @@ function aims(lasts: AutoMovieMotionWhen): IAutoMovieStagingStatement {
 function onMark(when: string): readonly IAutoMovieStagingStatement[] {
   return [
     promised("the bolt points at the mark", here(), at(when), { type: "angle", a: { type: "world" }, axisA: AXES.back, b: onPart("bolt", "nock"), axisB: AXES.up }, { most: 4 }),
-    seen.apart(FORE_END, "leftPalm", when, { most: 0.06 }),
+    bodySeen.apart(FORE_END, "leftPalm", when, { most: 0.06 }),
   ];
 }
 
@@ -186,7 +186,7 @@ function liesReady(): IAutoMovieStagingStatement {
 }
 
 function crossbow(spanning: "cranequin" | "stirrup", values: readonly IAutoMovieStagingValue[]): IPlacedModel {
-  return inHand.loose(partModel("crossbow", AutoMovieArchetypeBow.part({ kind: "crossbow", spanning })), values);
+  return inHand.loose(partModel("crossbow", AutoMovieArchetypeBow.part({ kind: "crossbow", spanning, triggerTravel: TRIGGER })), values);
 }
 function bolt(): IPlacedModel {
   return inHand.loose(partModel("bolt", AutoMovieArchetypeProjectile.part({ kind: "bolt", model: "nmm11461", headWidth: 0.018, kg: 0.065, pinch: 0.03 })));

@@ -20,12 +20,16 @@ export function carryBodyTies(
   before: readonly ITieState[] | null,
   values: ArrayLike<number>,
   tolerance: IAutoMovieTolerance,
+  misses?: Float64Array,
 ): readonly ITieState[] {
+  // Nothing is remembered without a coupling, so no allowance is asked either.
+  if (rig.couplings.length === 0) return [];
+  misses ??= missesOf(rig, tolerance);
   return AutoMovieGeometryRigRoomOperations.carryTies(
     rig,
     before,
     values,
-    missesOf(rig, tolerance),
+    misses,
   );
 }
 

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
@@ -14,17 +14,17 @@ import type {
 export function splitFrame(frame: IAutoMovieResolvedFrame): splitFrame.ISplit {
   // The site says where a frame of a link came from and moves nothing. On a loose part it carries the frame.
   if (frame.type === "fixed")
-    return { root: { ...frame, site: -1, transform: Reading.IDENTITY }, offset: frame.transform };
+    return { root: { ...frame, site: -1, transform: AutoMovieGeometryRigReadingOperations.IDENTITY }, offset: frame.transform };
   if (frame.type === "loose")
-    return { root: { ...frame, transform: Reading.IDENTITY }, offset: frame.transform };
+    return { root: { ...frame, transform: AutoMovieGeometryRigReadingOperations.IDENTITY }, offset: frame.transform };
   if (frame.rule.type !== "offset")
-    return { root: frame, offset: Reading.IDENTITY };
+    return { root: frame, offset: AutoMovieGeometryRigReadingOperations.IDENTITY };
   const { by, shift } = frame.rule;
   return {
     root: frame.of[0]!,
     offset: {
       ...by,
-      position: V.add(by.position, {
+      position: AutoMovieGeometryVector3.add(by.position, {
         x: shift?.x ?? 0,
         y: shift?.y ?? 0,
         z: shift?.z ?? 0,

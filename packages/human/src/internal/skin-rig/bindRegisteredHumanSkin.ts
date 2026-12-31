@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
+import { shoulderBorder } from "../figure-rig/shoulderBorder";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import type { IRegisteredHumanSkin } from "./IRegisteredHumanSkin";
 import { prepareRegisteredHumanSkin } from "./prepareRegisteredHumanSkin";
@@ -20,10 +21,13 @@ import { registeredSkinMesh } from "./registeredSkinMesh";
 export function bindRegisteredHumanSkin(
   construction: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
   identity: string,
+  readBorder: typeof shoulderBorder = shoulderBorder,
 ): IRegisteredHumanSkin {
   const { prepared, rig, remap, followed } = prepareRegisteredHumanSkin(
     construction,
     identity,
+    "session",
+    readBorder,
   );
   // The drawing and its archive address normalized motion channels. The
   // anatomical binding additionally names the joint that each influence follows

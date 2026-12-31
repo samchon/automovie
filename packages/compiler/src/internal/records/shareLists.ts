@@ -3,6 +3,7 @@ import type { IStore } from "./IStore";
 import { LONG_LIST } from "./LONG_LIST";
 import { equalBinaries } from "./equalBinaries";
 import { readView } from "./inputs/readView";
+import { storageOf } from "./storageOf";
 
 /**
  * Find independently charged lists and buffers that can replace fresh data at the same path.
@@ -24,8 +25,9 @@ export function shareLists(
     return undefined;
   const held = store.kept.get(before);
   if (!held) return undefined;
+  const trial = store.activeTrial;
   let candidates: Set<object> | undefined;
-  for (const [item, bytes] of held.owners)
+  for (const [item, bytes] of storageOf(store.charges, held.owners, undefined, undefined, trial))
     if (bytes > LONG_LIST && store.charges.has(item) &&
         (item instanceof ArrayBuffer || (Array.isArray(item) && bytes === item.length * 8 &&
           typeof Object.getOwnPropertyDescriptor(item, 0)?.value === "number" && Object.isFrozen(item))))
@@ -36,6 +38,9 @@ export function shareLists(
   /** Lists of the last answer that already stand for a fresh one. */
   const taken: Set<object> = new Set();
   const visited: Set<object> = new Set();
+  // Two different retained roots can reach the same child table. Protect
+  // all aliases, but descend into that table only once for this answer.
+  let inspected: Set<object> | undefined;
   const unpaired: object[] = [];
   /** Buffers of the last answer that already stand for a fresh one. */
   const claimed: Set<object> = new Set();
@@ -71,7 +76,8 @@ export function shareLists(
     const known: IKept | undefined = store.kept.get(next);
     if (known) {
       // Whatever it holds of storage is among its owners, and none of that is fresh.
-      for (const owner of known.owners.keys()) {
+      inspected ??= new Set();
+      for (const [owner] of storageOf(store.charges, known.owners, inspected, undefined, trial)) {
         visited.add(owner);
         if (isBinary(owner)) shown.set(owner, null);
         if (candidates!.delete(owner) && candidates!.size === 0) return false;
@@ -82,6 +88,8 @@ export function shareLists(
     if (candidates!.delete(next) && candidates!.size === 0) return false;
     if (next instanceof Map) {
       for (const [key, value] of next) {
+        trial?.debit("operations", 2);
+        trial?.debit("traversed", 16);
         if (key !== null && typeof key === "object") unpaired.push(key);
         if (value !== null && typeof value === "object") unpaired.push(value);
       }
@@ -89,7 +97,7 @@ export function shareLists(
     }
     if (Array.isArray(next) && Array.isArray(old) && candidates!.has(old) &&
         !store.charges.has(next) && !taken.has(old)) {
-      if (equalNumbers(old, next)) {
+      if (equalNumbers(old, next, store.activeTrial)) {
         matches.set(next, old);
         taken.add(old);
         return true;
@@ -104,6 +112,8 @@ export function shareLists(
       !(old instanceof Map) && !ArrayBuffer.isView(old) &&
       Array.isArray(old) === Array.isArray(next) ? old : undefined;
     for (const key of Reflect.ownKeys(next)) {
+      trial?.debit("operations");
+      trial?.debit("traversed", 8);
       const field: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(next, key);
       if (!field || !("value" in field)) return false;
       if (field.value === null || typeof field.value !== "object") continue;
@@ -129,7 +139,7 @@ export function shareLists(
     if (old !== next && store.charges.has(fresh)) return true;
     // The lengths come first, because a view of a buffer that was given away cannot be asked.
     if (fresh.byteLength === buffer.byteLength && oldInfo.whole && nextInfo.whole &&
-        (old === next || equalBinaries(old, next))) {
+        (old === next || equalBinaries(old, next, store.activeTrial?.debit))) {
       matches.set(next, old);
       claimed.add(buffer);
       return true;
@@ -139,12 +149,19 @@ export function shareLists(
 }
 
 /** A dense list of numbers cannot contain a mutable descendant or an alias. */
-function equalNumbers(before: readonly unknown[], after: readonly unknown[]): boolean {
+function equalNumbers(before: readonly unknown[], after: readonly unknown[], trial: IStore["activeTrial"]): boolean {
   if (before.length !== after.length ||
-      Object.getPrototypeOf(before) !== Array.prototype || Object.getPrototypeOf(after) !== Array.prototype ||
-      Reflect.ownKeys(before).length !== before.length + 1 || Reflect.ownKeys(after).length !== after.length + 1)
+      Object.getPrototypeOf(before) !== Array.prototype || Object.getPrototypeOf(after) !== Array.prototype)
     return false;
+  const leftKeys = Reflect.ownKeys(before).length;
+  trial?.debit("operations", leftKeys);
+  if (leftKeys !== before.length + 1) return false;
+  const rightKeys = Reflect.ownKeys(after).length;
+  trial?.debit("operations", rightKeys);
+  if (rightKeys !== after.length + 1) return false;
   for (let i: number = 0; i < after.length; ++i) {
+    trial?.debit("operations");
+    trial?.debit("traversed", 16);
     // The store owns the earlier list and froze its data slots. Only the
     // fresh one can still hide an accessor or a slot that does not enumerate.
     const left: unknown = before[i];

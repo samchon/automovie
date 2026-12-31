@@ -2,6 +2,7 @@ import type { IAutoMovieModelShapeBlade } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { modelForms } from "../model-form/modelForms";
 import { bladeForm } from "./bladeForm";
 
 const petal: IAutoMovieModelShapeBlade = { type: "blade", length: 1, rows: 1, bend: 90,
@@ -14,6 +15,29 @@ test("a quarter-turn midrib keeps its arc length", (): void => {
   assert.ok(Math.abs(tip[1]! - 2 / Math.PI) < 1e-14);
   assert.ok(Math.abs(tip[2]! + 2 / Math.PI) < 1e-14);
   assert.equal(oneSided, 0.1);
+});
+
+test("a recessed petal has two shoulders, a lowered midrib and one point at the tip", () => {
+  for (const width of [0.125, 0.5, 0.75]) {
+    const form = bladeForm({
+      ...petal, bend: 0, widths: [{ at: 0, width: 2 }, { at: 1, width: 0 }],
+      fuller: { width, depth: 0.25 },
+    });
+    assert.equal(form.volume, 0);
+    assert.equal(form.solid, undefined);
+    assert.ok(form.geometry.type === "mesh");
+    const mesh = form.geometry.mesh;
+    assert.equal(mesh.indices!.length, 12);
+    const positions = Array.from(mesh.positions, (value) => value === 0 ? 0 : value);
+    assert.deepEqual(positions, [
+      -1, 0, 0, -width, 0, 0, 0, 0, -0.25, width, 0, 0, 1, 0, 0, 0, 1, 0,
+    ]);
+  }
+  const invalid = modelForms({
+    shape: { ...petal, fuller: { width: 1, depth: -1 } }, physical: false,
+  });
+  assert.ok(!invalid.success);
+  assert.deepEqual(invalid.errors.map(({ segments }) => segments), [["fuller", "width"], ["fuller", "depth"]]);
 });
 
 test("zero area, missing rows and too many of them refuse before emission", (): void => {

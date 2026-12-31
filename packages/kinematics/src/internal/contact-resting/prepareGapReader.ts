@@ -1,14 +1,16 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedBody,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedSet,
+  IAutoMovieRigSolid,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
   AutoMoviePhysicsClearance,
-  type AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearancePreparing,
   type AutoMoviePhysicsClearanceReading,
 } from "@automovie/physics";
 
@@ -37,7 +39,51 @@ export function prepareGapReader(
     ({ rig }): number => (count += rig.links.length) - rig.links.length,
   );
   const readers: Map<number, AutoMoviePhysicsClearance.Reader> = new Map<number, AutoMoviePhysicsClearance.Reader>();
+  const formEvaluators: Map<
+    number,
+    {
+      readonly channels: ReadonlyMap<string, number>;
+      readonly evaluate: (readChannel: (id: string) => number) => readonly IAutoMovieRigSolid[];
+    } | null
+  > = new Map();
+  // Flat LRU map keyed by `solidsA` -> `solidsB` with oldest-entry eviction so a hot set
+  // of <= 64 active form pairs stays resident even under >64 alternating pairs.
+  const dynamicReaders: Map<
+    readonly IAutoMovieRigSolid[],
+    Map<readonly IAutoMovieRigSolid[], AutoMoviePhysicsClearance.Reader>
+  > = new Map();
+  const dynamicOrder: {
+    readonly a: readonly IAutoMovieRigSolid[];
+    readonly b: readonly IAutoMovieRigSolid[];
+  }[] = [];
+  const MAX_DYNAMIC_READERS: number = 64;
   const places: Float64Array = new Float64Array(14);
+
+  function evaluatorFor(part: IPart) {
+    const slot: number = begins[part.body]! + part.link;
+    if (formEvaluators.has(slot)) return formEvaluators.get(slot)!;
+    const { rig } = staging.bodies[part.body]!;
+    const linkId: string = rig.links[part.link]!.id;
+    const declared = rig.rig.links.find((l) => l.id === linkId);
+    if (!declared?.forms?.length) {
+      formEvaluators.set(slot, null);
+      return null;
+    }
+    const channels = new Map<string, number>();
+    for (let c: number = 0; c < rig.coordinates.length; ++c) {
+      const coord = rig.coordinates[c]!;
+      if (coord.link < 0) channels.set(coord.of, c);
+    }
+    const entry = {
+      channels,
+      evaluate: AutoMovieGeometryModel.prepareRigFormEvaluator(
+        declared.solids,
+        declared.forms,
+      ),
+    };
+    formEvaluators.set(slot, entry);
+    return entry;
+  }
   return (
     a: IPart,
     b: IPart,
@@ -85,6 +131,69 @@ export function prepareGapReader(
         places.set(frames.subarray(7 * a.link, 7 * a.link + 7), 0);
       if (one.body === b.body)
         places.set(frames.subarray(7 * b.link, 7 * b.link + 7), 7);
+    }
+    const evalA = evaluatorFor(a);
+    const evalB = evaluatorFor(b);
+    if (evalA !== null || evalB !== null) {
+      const poseByBody = new Map(posed.map((one) => [one.body, one] as const));
+      const solidsOf = (
+        part: IPart,
+        ev: typeof evalA,
+      ): readonly IAutoMovieRigSolid[] => {
+        if (ev === null) {
+          const { rig } = staging.bodies[part.body]!;
+          const linkId = rig.links[part.link]!.id;
+          return rig.rig.links.find((l) => l.id === linkId)?.solids ?? [];
+        }
+        const values = poseByBody.get(part.body)?.values;
+        return ev.evaluate((ch) => {
+          const idx = ev.channels.get(ch);
+          return idx !== undefined && values !== undefined
+            ? values[idx]!
+            : 0;
+        });
+      };
+      const solidsA = solidsOf(a, evalA);
+      const solidsB = solidsOf(b, evalB);
+      let byB = dynamicReaders.get(solidsA);
+      let dynRead = byB?.get(solidsB);
+      if (dynRead !== undefined) {
+        // Refresh recency for LRU retention without clearing unrelated hot pairs.
+        const idx = dynamicOrder.findIndex(
+          (one) => one.a === solidsA && one.b === solidsB,
+        );
+        if (idx >= 0 && idx < dynamicOrder.length - 1) {
+          const [hit] = dynamicOrder.splice(idx, 1);
+          dynamicOrder.push(hit!);
+        }
+      } else {
+        if (dynamicOrder.length >= MAX_DYNAMIC_READERS) {
+          const evicted = dynamicOrder.shift()!;
+          const evMap = dynamicReaders.get(evicted.a);
+          if (evMap !== undefined) {
+            evMap.delete(evicted.b);
+            if (evMap.size === 0) dynamicReaders.delete(evicted.a);
+          }
+          byB = dynamicReaders.get(solidsA);
+        }
+        if (byB === undefined) {
+          byB = new Map();
+          dynamicReaders.set(solidsA, byB);
+        }
+        const prep = AutoMoviePhysicsClearancePreparing.prepare({
+          links: [
+            { parent: -1, line: null, solids: solidsA },
+            { parent: -1, line: null, solids: solidsB },
+          ],
+        });
+        dynRead = AutoMoviePhysicsClearance.prepare({
+          bodies: prep.value,
+          pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+        });
+        byB.set(solidsB, dynRead);
+        dynamicOrder.push({ a: solidsA, b: solidsB });
+      }
+      return dynRead(places).value[0] ?? null;
     }
     const key: number = (((statement ??
       -1) +

@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import type { ITackForm } from "./ITackForm";
 
@@ -23,7 +24,7 @@ export function declareTackBack(
             stop: "exit",
           },
           ...UPRIGHT,
-          offset: { z: -saddleBehind },
+          offset: { z: scaled<never>(-1, saddleBehind) },
         },
       },
     ],

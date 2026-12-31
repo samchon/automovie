@@ -6,6 +6,7 @@ import {
 import type * as Esbuild from "esbuild";
 import { createRequire } from "node:module";
 import * as path from "node:path";
+import { types } from "node:util";
 
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IMotionCompiler } from "./IMotionCompiler";
@@ -77,14 +78,16 @@ export function createMotionCompiler(props: {
     let stored: IAutoMovieCompilerStorage.IStored | null = null;
     try {
       stored = await storage.read(address);
-      const kept: IPreparedValue | null = stored &&
-        readPreparedValue(stored.bytes, address);
-      if (kept) return AutoMovieCompiler.decode(kept.payload) as IKnownCompiler;
+      if (stored) {
+        const kept: IPreparedValue | null = readPreparedValue(stored.bytes, address);
+        if (kept) return AutoMovieCompiler.decode(kept.payload) as IKnownCompiler;
+        write(`The stored compiler digest for ${identity} is damaged and is computed again.`);
+      }
     } catch (error) {
       write(
         `The stored digest of the compiler could not be read: ${String(error)}`,
       );
-      return bundle(identity);
+      if (stored === null) return bundle(identity);
     }
     const built: IKnownCompiler = await bundle(identity);
     // An edit during the build would lie under the identity of the files before it.
@@ -128,6 +131,7 @@ export function createMotionCompiler(props: {
             bytes!,
           );
           const compiler: AutoMovieCompiler = new SDK({
+            brands: types,
             identity: (entry: string): IAutoMovieCompilerStorage.IIdentity => ({
               productionDigest: production(entry),
               compilerDigest,

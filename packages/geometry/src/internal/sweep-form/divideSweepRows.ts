@@ -28,14 +28,13 @@ const SMOOTHING: number = 4;
 const SAME: number = 1e-9;
 
 /**
- * Place the rings of a sweep or of any form with a ring at each place between its marks,
- * so that the triangles between two of them lie within the deviation of its walls.
+ * Place rings between the marks of a sweep or loft.
  *
- * Divide each bend by its angle and bow first, then halve only where its lines and
- * diagonals keep to the form and a curved wall looks smooth. A diagonal lies off a
- * twisted wall although both of its ends lie on it, and a curve that turns both ways can
- * cross its chord at its middle, so a stretch is compared with its chords at both
- * quarters too.
+ * Divide a bend by its angle and bow, then refine where the wall bends too
+ * sharply or a probe misses its chord or diagonal. The cubic through the ends
+ * and quarters also checks for travel beyond either end between probes.
+ * These checks do not bound an arbitrary wall between probes. Refinement
+ * stops at 256 intervals per marked stretch or when the midpoint rounds to an end.
  *
  * The quarters of a stretch are the middles of its halves and go down with them, so
  * every place is read once, and the rings are told as they were read.
@@ -97,7 +96,8 @@ export function divideSweepRows(
       bent ||
       misses(start, middle, end, deviation) ||
       twists(start, middle, end, deviation) ||
-      quarter().some((probe) => misses(start, probe, end, deviation))
+      quarter().some((probe) => misses(start, probe, end, deviation)) ||
+      overruns(start, quarter(), end, deviation)
     ) {
       divide(start, middle, quarters ?? known, depth - 1);
       divide(middle, end, quarters ?? known, depth - 1);
@@ -176,6 +176,51 @@ function misses(
 ): boolean {
   return probe.loops.some((loop, l) => loop.some((point, j) =>
     measureChordMiss(point, start.loops[l]![j]!, end.loops[l]![j]!) > deviation));
+}
+
+/**
+ * Whether the cubic through both ends and both quarters of a line of the wall runs past an end.
+ *
+ * A line can pass an end and return between consecutive probes.
+ */
+function overruns(
+  start: ISweepRow,
+  [early, late]: readonly [ISweepRow, ISweepRow],
+  end: ISweepRow,
+  deviation: number,
+): boolean {
+  return early.loops.some((loop, l) => loop.some((point, j) => {
+    const from: IAutoMovieVector3 = start.loops[l]![j]!;
+    const chord: IAutoMovieVector3 = subtract(end.loops[l]![j]!, from);
+    const size: number = length(chord);
+    if (size === 0) return false;
+    const along = (place: IAutoMovieVector3): number => dot(subtract(place, from), chord) / size;
+    const near: number = along(point);
+    const far: number = along(late.loops[l]![j]!);
+    // End slopes of the cubic interpolating 0, near, far and size at 0, 1/4, 3/4 and 1.
+    const first: number = 8 * near - (8 * far) / 3 + size;
+    const last: number = 8 * (size - far) - (8 * (size - near)) / 3 + size;
+    return retreat(first, last, size) > deviation || retreat(last, first, size) > deviation;
+  }));
+}
+
+/**
+ * How far a cubic from zero to a positive length travels behind its start.
+ *
+ * Dividing by t gives first (1-t)² + (3 size - last) t (1-t) + size t².
+ * Even with a positive departure slope this can be negative between two
+ * turns. For a nonnegative first term, compare the middle coefficient
+ * with the geometric mean of the outer coefficients before solving.
+ */
+function retreat(first: number, last: number, size: number): number {
+  const middle: number = 3 * size - last;
+  if (first >= 0 && (middle >= 0 || middle * middle <= 4 * first * size)) return 0;
+  const second: number = middle - 2 * first;
+  const third: number = first + last - 2 * size;
+  // Take the root where the slope increases through zero, avoiding cancellation.
+  const root: number = Math.sqrt(second * second - 3 * third * first);
+  const turn: number = second < 0 ? (root - second) / (3 * third) : -first / (second + root);
+  return -turn * (first + turn * (second + turn * third));
 }
 
 /** Whether the middle of a diagonal stands off the wall, square to both diagonals. */

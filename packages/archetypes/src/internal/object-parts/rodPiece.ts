@@ -1,6 +1,5 @@
 import { scaled } from "../authored-measures/scaled";
 import type { IObjectPart } from "./IObjectPart";
-import { tubeVolume } from "./tubeVolume";
 
 /**
  * A round rod or pipe along its own `+Y`, about its own middle.
@@ -12,7 +11,7 @@ import { tubeVolume } from "./tubeVolume";
 export function rodPiece(
   radius: IObjectPart.Measure,
   length: IObjectPart.Measure,
-  more: Omit<IObjectPart.IPiece, "shape" | "volume"> & {
+  more: Omit<IObjectPart.IPiece, "shape"> & {
     readonly bore?: IObjectPart.Measure;
   },
 ): IObjectPart.IPiece {
@@ -26,6 +25,5 @@ export function rodPiece(
         { y: scaled(0.5, length), outer: radius, inner: bore },
       ],
     },
-    volume: tubeVolume(radius, bore, length),
   };
 }

@@ -34,6 +34,32 @@ describe("transportRecoveryChart", (): void => {
     return result.errors[0]!.reason;
   }
 
+  test("Avoid unused chart fallback work and index stable photo surfaces once", () => {
+    const counts = [8, 16].map((n) => {
+      let reads = 0;
+      const ring = Array.from({ length: n }, (_, i) =>
+        [Math.cos(2 * Math.PI * i / n), Math.sin(2 * Math.PI * i / n), 0] as const);
+      const anchorIds = ring.map((_, i) => String(i));
+      const previous = {
+        anchorIds, phase: Array.from({ length: n + 1 }, (_, i) => i / n),
+        pointsMm: new Proxy(ring, {
+          get(target, key, receiver) {
+            if (key === "0") ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        }),
+      };
+      const anchored = transported(transportRecoveryChart(previous, chart(ring, anchorIds)));
+      assert.deepEqual(anchored.row.pointsMm, ring);
+      const anchoredReads = reads;
+      const reversed = ring.slice().reverse();
+      const unmarked = transported(transportRecoveryChart(previous, chart(reversed, ring.map(() => null))));
+      assert.deepEqual(unmarked.row.pointsMm, ring);
+      return anchoredReads;
+    });
+    assert.deepEqual(counts, [0, 0]);
+  });
+
   test("carries anchor phases onto an 8 mm square and interpolates a free point by arc length", (): void => {
     const result = transported(
       transportRecoveryChart(

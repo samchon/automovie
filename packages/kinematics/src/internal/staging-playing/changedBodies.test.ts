@@ -331,18 +331,22 @@ test("a removed directed read propagates once, then only the new graph remains",
 });
 
 test("independent wanted edit follows a removed and an added read in their own body numbering", () => {
-  const plan = play([reaches(1)]);
-  const stretch = plan.steps.flatMap(({ stretches }) => stretches)[0]!;
+  const drive = createDrive([reaches(1)]);
   const choose = (source: string, reverse: boolean) => {
-    const bodies = reverse ? [...plan.staging.bodies].reverse() : plan.staging.bodies;
+    // Rebind every statement and frame to the numbering of this edition.
+    const plan = timeStaging(reverse ? { ...drive, bodies: [...drive.bodies].reverse() } : drive);
+    const { bodies } = plan.staging;
+    const stretch = plan.steps.flatMap(({ stretches }) => stretches)[0]!;
     const step = (id: string, ...after: number[]) => ({
       stretches: [{ ...stretch, body: bodies.findIndex((body) => body.id === id) }],
       after: Int32Array.from(after), runs: [],
     });
-    return { ...plan, staging: { ...plan.staging, bodies }, steps: [step(source), step("box", 0)] };
+    return { ...plan, steps: [step(source), step("box", 0)] };
   };
   const a = choose("cart", false);
   const b = choose("crate", true);
+  const stale = { ...a, staging: { ...a.staging, bodies: b.staging.bodies } };
+  assert.deepEqual(changed(a, stale, 1), ["box", "cart"]);
   for (const [before, after, removed, added] of [[a, b, "cart", "crate"], [b, a, "crate", "cart"]] as const) {
     const reached = (body: string, prior = before) => changedBodies({
       before: prior, after, second: 1, tracked: [], begun: [body],

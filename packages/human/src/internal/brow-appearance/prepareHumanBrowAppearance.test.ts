@@ -16,8 +16,51 @@ import type { IHumanBrowProfile } from "./IHumanBrowProfile";
 import type { IHumanBrowSet } from "./IHumanBrowSet";
 import type { IHumanBrowSkin } from "./IHumanBrowSkin";
 import { fitHumanBrowLine } from "./fitHumanBrowLine";
+import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
 import { prepareHumanBrowAppearance } from "./prepareHumanBrowAppearance";
 import { shadeHumanBrowHairs } from "./shadeHumanBrowHairs";
+
+test.each([16, 32])("Prepare brow guide intervals once and handle coincident stations on %i intervals", (count) => {
+  const rows: [number, number, number][] = Array.from({ length: count + 1 }, (_, i) => [
+    (i / count) ** 2, 0, 1 + (i / count) ** 2,
+  ]);
+  let reads = 0;
+  const measured = rows.map((row) => new Proxy(row, {
+    get(target, key) {
+      if (key === "0" || key === "1" || key === "2") ++reads;
+      return Reflect.get(target, key);
+    },
+  }));
+  const at = interpolateHumanBrowGuide(measured);
+  const samples = Array.from({ length: count + 1 }, (_, i) => i / count);
+  for (const x of [...samples, ...samples.reverse(), ...samples.map((s) => 0.75 + s / count)]) {
+    const [lateral, height, width] = at(x);
+    assert.ok(Math.abs(lateral - x) < 1e-14 && Math.abs(width - (1 + x)) < 1e-14);
+    assert.equal(height, 0);
+  }
+  // Chord lengths 5 and 3 give the middle derivative (0.85, 0.3)
+  // per unit of arc. Check the uneven cubic against its basis directly.
+  const curve = interpolateHumanBrowGuide([[0, 0, 1], [3, 4, 2], [6, 4, 4]]);
+  assert.equal(curve.span, 8);
+  for (const s of [...samples, ...samples.reverse(), ...samples.map((x) => 0.625 + x / count)]) {
+    const right = s >= 0.625;
+    const width = right ? 3 : 5;
+    const t = (s * 8 - (right ? 5 : 0)) / width;
+    const u = 1 - t;
+    const value = (a: number, b: number, da: number, db: number) =>
+      a * u * u * (1 + 2 * t) + b * t * t * (1 + 2 * u) +
+      width * t * u * (u * da - t * db);
+    const [x, y, w] = curve(s);
+    assert.ok(Math.abs(x - (right ? value(3, 6, 0.85, 1) : value(0, 3, 0.6, 0.85))) < 1e-14);
+    assert.ok(Math.abs(y - (right ? value(4, 4, 0.3, 0) : value(0, 4, 0.8, 0.3))) < 1e-14);
+    assert.ok(Math.abs(w - (right ? 2 + 2 * t : 1 + t)) < 1e-14);
+  }
+  const duplicate = interpolateHumanBrowGuide([rows[0]!, ...rows, rows[count]!]);
+  for (const x of samples) assert.deepEqual(duplicate(x), at(x));
+  assert.throws(() => interpolateHumanBrowGuide([[0, 0, 2], ...rows]), /width/u);
+  assert.throws(() => interpolateHumanBrowGuide([rows[0]!, rows[0]!]), /finite/u);
+  assert.ok(reads <= 3 * rows.length, String(reads));
+});
 
 /** Hairs of a brow. */
 function countOf(set: IHumanBrowSet): number {
@@ -496,6 +539,38 @@ test("a woman's brow rises to the outer corner of the eye, and a man's sinks tow
   assert.ok(f.midStrandW > 0.08 && m.midStrandW > f.midStrandW, `strandW f=${f.midStrandW} m=${m.midStrandW}`);
 });
 
+
+test.each([16, 32])("keeps %i remote arm points out of both brow fits", (count) => {
+  const skin = fixture();
+  const positions = [...skin.bodyMesh.positions];
+  const original = positions.length;
+  const owners = [...skin.owners, "arm.left"];
+  const coordinates = Float64Array.from([
+    ...skin.coordinates,
+    ...Array.from({ length: count }, () => [owners.length - 1, 0, 0]).flat(),
+  ]);
+  for (let i = 0; i < count; ++i)
+    positions.push(-0.03, -0.065, (i % 2 ? 1 : -1) * 0.2);
+  const indices = [...skin.bodyMesh.indices!];
+  const surface = { positions, indices, owners, coordinates };
+  const boundaries = deriveHumanLidMargins(surface);
+  let reads = 0;
+  const probe = new Proxy(positions, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key) && Number(key) >= original) ++reads;
+      return Reflect.get(target, key);
+    },
+  });
+  const rows: { head?: number[] } = {};
+  for (const side of ["left", "right"] as const) {
+    const expected = fitHumanBrowLine(skin, skin.bodyMesh, boundaries, side);
+    assert.ok(expected);
+    assert.deepEqual(fitHumanBrowLine(
+      { ...skin, owners, coordinates }, { positions: probe }, boundaries, side, rows,
+    ), expected);
+  }
+  assert.equal(reads, 0);
+});
 
 test("a raised arm at jaw height changes neither brow", (): void => {
   const skin = fixture();

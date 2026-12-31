@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedClearance, IAutoMovieRig, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -5,6 +6,7 @@ import { test } from "vitest";
 import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { standCurve } from "../curve-writing/standCurve";
+import { scoreMovement } from "../leg-solving/scoreMovement";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -18,6 +20,81 @@ import { timeStaging } from "../test/trial/timeStaging";
 import { readClearances } from "./readClearances";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { acceptStaged } from "../test/acceptStaged";
+
+test("closing on a carried solid counts the same submillimetre breach as closing at rest", () => {
+  const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const during = spanOf(atMoment("start"));
+  const interval = { start: 0, end: 1 };
+  for (const lead of [1, 0.5]) for (const carry of [false, true]) for (const closing of [false, true]) for (const reverse of [false, true]) {
+    const depth = closing ? 0.0008439571891226613 : 0.0004;
+    const box = { id: "box", rig, by: { body: "carrier", relation: "holds" } };
+    const jaw = { id: "jaw", rig, place: [0.2 - depth, [0, carry ? 1 : 0], 0] } as const;
+    const { staging, schedule, motion } = playStated({
+      end: 1, bodies: [
+        { id: "carrier", rig, place: [0, [0, carry ? 1 : 0], 0] },
+        ...(reverse ? [jaw, box] : [box, jaw]),
+      ],
+      statements: [
+        { type: "relation", id: "holds", during, meet: "frames", lead,
+          a: { type: "body", body: "carrier" }, b: { type: "body", body: "box" } },
+        { type: "meeting", id: "contact", during, a: { bodies: ["jaw"] }, b: { bodies: ["box"] },
+          law: { type: "solid", depth: 0, moves: "a" } },
+      ],
+    });
+    const pieces = viewPieces(staging, motion);
+    const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+    const rows = acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({
+      staging, schedule, pieces, moving: [{ body: reverse ? 1 : 2, interval }], later: [], prepared, last: null,
+    }));
+    const answer = readClearances({
+      staging, schedule, reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+      pieces, interval, masses: [], wanted: [], last: null, clearances: rows.map(({ clearance }) => clearance),
+    });
+    assert.deepEqual(answer.untested, []);
+    // A shared lead makes the carrier part of the box's group too.
+    // A one-way holder must never be charged for the carried object's gap.
+    const pairs = closing ? (lead === 1 ? [[1, 2]] : [[0, reverse ? 1 : 2], [1, 2]]) : [];
+    assert.deepEqual(answer.violations.map((miss) => [...miss.bodies]), pairs);
+    for (const miss of answer.violations) {
+      assert.deepEqual(miss.interval, interval);
+      assert.ok(Math.abs(miss.remains.value + depth) < 1e-10);
+    }
+    const score = scoreMovement(staging, { answers: { requirements: [], supports: [], clearances: [answer] } });
+    assert.equal(score.length, Number(closing));
+  }
+});
+
+test("a measured solid miss still counts when it is below the shared clearance tolerance", () => {
+  const rig = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const interval = { start: 0, end: 1 };
+  for (const law of [{ type: "solid", depth: 0, moves: "a" }, { type: "clear", margin: 0 }] as const) {
+    const { staging, schedule, motion, numberOf } = playStated({
+      end: 1, bodies: [{ id: "one", rig }, { id: "two", rig }],
+      statements: [{
+        type: "meeting", id: "apart", during: spanOf(atMoment("start")),
+        a: { bodies: ["one"] }, b: { bodies: ["two"] }, law,
+      }],
+    });
+    const props = {
+      staging, schedule, reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+      pieces: viewPieces(staging, motion), interval, masses: [], wanted: [], last: null,
+    };
+    const slack = law.type === "solid" ? 0.0005 : 0.001;
+    for (const depth of [slack, AutoMovieGeometryMath.adjacentFloat64(slack, true), 0.0008439571891226613, 0.001]) {
+      for (const body of [0, 1]) {
+        const answer = readClearances({ ...props, clearances: [{
+          statement: numberOf("apart"), gap: 0, answer: "below", interval,
+          a: { body, link: 0 }, b: { body: 1 - body, link: 0 }, least: -depth, worst: 0.83828125, missing: null,
+        }] });
+        assert.deepEqual(answer.untested, []);
+        assert.equal(answer.violations[0]!.remains.value, -depth);
+        assert.equal(answer.violations[0]!.weight, depth / slack);
+        const score = scoreMovement(staging, { answers: { requirements: [], supports: [], clearances: [answer] } });
+        assert.equal(score.length, Number(depth > slack));
+      }
+    }
+  }
+});
 
 test.each([2, 32, 64])("each clearance needs its own link and time among %d pairs", (count): void => {
   const rig = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });

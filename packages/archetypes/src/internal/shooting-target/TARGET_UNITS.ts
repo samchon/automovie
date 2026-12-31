@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import type { AutoMovieArchetypeTarget } from "../models/sport/field/AutoMovieArchetypeTarget";
 
 /** Each target dimension's unit. */
 export const TARGET_UNITS: Readonly<

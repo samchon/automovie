@@ -3,6 +3,27 @@ import { describe, test } from "vitest";
 import { preparePchipField } from "./preparePchipField";
 
 describe("preparePchipField", () => {
+  test("checks complete supplied slope rows before reading component values", () => {
+    for (const count of [8, 16]) {
+      let reads: number = 0;
+      const stations = Array.from({ length: count }, (_, i: number) => i);
+      const values = stations.map((i: number) => {
+        const row: number[] = [i];
+        Object.defineProperty(row, 0, { get(): number { ++reads; return i; } });
+        return row;
+      });
+      assert.throws(() => preparePchipField(stations, values, {
+        type: "stations", rows: [],
+      }), /one row per station/);
+      assert.equal(reads, 0);
+      const field = preparePchipField(stations, values, {
+        type: "stations", rows: stations.map(() => [0]),
+      });
+      assert.deepEqual(field.derivatives, stations.map(() => [0]));
+      assert.ok(reads <= 3 * (count - 1));
+    }
+  });
+
   // Components (s, 2 s) at stations s = 0, 1, 2.
   const x: number[] = [0, 1, 2];
   const y: number[][] = [

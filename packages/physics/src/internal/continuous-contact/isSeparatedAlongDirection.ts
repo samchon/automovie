@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { separatesAlong } from "./separatesAlong";
+
 /**
  * Prove that two linearly moving convex features stay strictly separated by more than `separation`
  * over `[0, 1]` using a single fixed separating direction.
@@ -39,47 +41,7 @@ export function isSeparatedAlongDirection(
   const split: number = triangle ? 1 : 2;
 
   function testAxis(nx: number, ny: number, nz: number): boolean {
-    const nMax: number = Math.max(Math.abs(nx), Math.abs(ny), Math.abs(nz));
-    if (nMax === 0) return false;
-    const dx: number = nx / nMax;
-    const dy: number = ny / nMax;
-    const dz: number = nz / nMax;
-    const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    const l1: number = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
-    // Outward rounding bound covering dot products, subtraction, norm, and separation scaling.
-    const threshold: number = separation * length +
-      ROUNDING_FACTOR * (l1 * maxCoord + separation * length);
-    if (threshold === Infinity) return false;
-
-    let aMin0: number = Infinity;
-    let aMax0: number = -Infinity;
-    let bMin0: number = Infinity;
-    let bMax0: number = -Infinity;
-    let aMin1: number = Infinity;
-    let aMax1: number = -Infinity;
-    let bMin1: number = Infinity;
-    let bMax1: number = -Infinity;
-    for (let i: number = 0; i < 4; ++i) {
-      const p0: IAutoMovieVector3 = begin[i]!;
-      const p1: IAutoMovieVector3 = end[i]!;
-      const d0: number = dx * p0.x + dy * p0.y + dz * p0.z;
-      const d1: number = dx * p1.x + dy * p1.y + dz * p1.z;
-      if (i < split) {
-        if (d0 < aMin0) aMin0 = d0;
-        if (d0 > aMax0) aMax0 = d0;
-        if (d1 < aMin1) aMin1 = d1;
-        if (d1 > aMax1) aMax1 = d1;
-      } else {
-        if (d0 < bMin0) bMin0 = d0;
-        if (d0 > bMax0) bMax0 = d0;
-        if (d1 < bMin1) bMin1 = d1;
-        if (d1 > bMax1) bMax1 = d1;
-      }
-    }
-    return (
-      (aMin0 - bMax0 > threshold && aMin1 - bMax1 > threshold) ||
-      (bMin0 - aMax0 > threshold && bMin1 - aMax1 > threshold)
-    );
+    return separatesAlong(begin, end, split, maxCoord, separation, nx, ny, nz);
   }
 
   // Coordinate axes first (cheapest).
@@ -173,6 +135,3 @@ export function isSeparatedAlongDirection(
   const m1z: number = e0.z + e1.z - e2.z - e3.z;
   return testAxis(m0x, m0y, m0z) || testAxis(m1x, m1y, m1z);
 }
-
-/** Outward floating-point error multiplier (`16 * Number.EPSILON`) for fixed-direction dot/norm bounds. */
-const ROUNDING_FACTOR: number = 16 * Number.EPSILON;

@@ -3,7 +3,10 @@ export interface ICrossingLaw {
   /** The least depth that any place admits, metres. */
   readonly least: number;
 
-  /** Whether every place admits that depth. */
+  /** No place admits more than this depth, metres. */
+  readonly most: number;
+
+  /** Whether every place admits that least depth. */
   readonly even: boolean;
 
   /** The depth admitted between two labels, metres. A place without a label has `null`. */

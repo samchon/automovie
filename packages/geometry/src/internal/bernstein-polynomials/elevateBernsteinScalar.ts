@@ -8,16 +8,14 @@ export function elevateBernsteinScalar(
 ): number[] {
   if (degree < c.length - 1)
     throw new Error("Degree reduction is not an elevation");
-  let out: number[] = [...c];
-  while (out.length <= degree) {
-    const n: number = out.length;
-    out = Array.from({ length: n + 1 }, (_: unknown, i: number): number =>
-      i === 0
-        ? out[0]!
-        : i === n
-          ? out[n - 1]!
-          : (i / n) * out[i - 1]! + (1 - i / n) * out[i]!,
-    );
+  const out: number[] = new Array<number>(degree + 1);
+  for (let i: number = 0; i < c.length; ++i) out[i] = c[i]!;
+  for (let n: number = c.length; n <= degree; ++n) {
+    out[n] = out[n - 1]!;
+    for (let i: number = n - 1; i >= 1; --i) {
+      const alpha: number = i / n;
+      out[i] = alpha * out[i - 1]! + (1 - alpha) * out[i]!;
+    }
   }
   return out;
 }

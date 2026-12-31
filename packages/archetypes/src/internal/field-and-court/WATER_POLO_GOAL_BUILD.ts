@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
+import type { AutoMovieArchetypeWaterPoloGoal } from "../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 
 /**
  * The floating goal behind its ruled mouth where the author states nothing

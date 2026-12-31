@@ -1,7 +1,7 @@
 import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 
 import type { IInspectorEventTick } from "./IInspectorEventTick";
-import { formatQuantity } from "./formatQuantity";
+import { prepareQuantityFormat } from "./prepareQuantityFormat";
 
 /**
  * Gather events in time order into ticks at least `spacing` seconds apart. An
@@ -16,11 +16,13 @@ export function groupInspectorEvents(
   spacing: number,
 ): IInspectorEventTick[] {
   const ticks: IInspectorEventTick[] = [];
+  if (!events.length) return ticks;
+  const print: (value: number) => string = prepareQuantityFormat({
+    unit: "s",
+    resolution: MEDIA_STEP,
+  });
   for (const { seconds, label, source } of events) {
-    const at: string = formatQuantity(seconds, {
-      unit: "s",
-      resolution: MEDIA_STEP,
-    });
+    const at: string = print(seconds);
     const text: string =
       source === undefined
         ? `${label} at ${at}`

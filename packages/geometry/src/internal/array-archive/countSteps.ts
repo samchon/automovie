@@ -1,10 +1,12 @@
-/** The nearest whole number of steps of each value. */
+/** Keep a signed 32-bit step count only if decoding it restores the source value. */
 export function countSteps(
-  values: ArrayLike<number>,
+  value: number,
   steps: number,
-): Int32Array<ArrayBuffer> {
-  const counts: Int32Array<ArrayBuffer> = new Int32Array(values.length);
-  for (let i: number = 0; i < values.length; ++i)
-    counts[i] = Math.round(values[i]! * steps);
-  return counts;
+  single: boolean,
+): number | null {
+  const count: number = Math.round(value * steps) | 0;
+  const restored: number = count / steps;
+  return Object.is(single ? Math.fround(restored) : restored, value)
+    ? count
+    : null;
 }

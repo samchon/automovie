@@ -1,10 +1,10 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearing } from "./IBearing";
 import type { ILoadOutcome } from "./ILoadOutcome";
+import type { ILoadWarmBasis } from "./ILoadWarmBasis";
 import { SUPPORT_RESOLUTION } from "./SUPPORT_RESOLUTION";
 import { SupportLoadSolver4x4 } from "./SupportLoadSolver4x4";
-import { farthestForce } from "./farthestForce";
 
 /** Total force, and the moment about it. */
 const ROWS: number = 4;
@@ -12,17 +12,7 @@ const ROWS: number = 4;
 /** Rounding of a few hundred four-term updates, below which a share is zero. */
 const ROUNDING: number = 256 * Number.EPSILON;
 
-const { factor4x4, solve4x4, solve4x4Transposed } = SupportLoadSolver4x4;
-
-/** Reusable 4-column feasible basis saved across queries on the same contacts. */
-export interface ILoadWarmBasis {
-  readonly owners: Int32Array;
-  readonly forces: Float64Array;
-  readonly push: Float64Array;
-  readonly demand: Float64Array;
-  readonly shares: Float64Array;
-  valid: boolean;
-}
+const { factor4x4, solve4x4 } = SupportLoadSolver4x4;
 
 /**
  * Prepare the search over the loads that contacts put on a body.
@@ -43,7 +33,7 @@ export interface ILoadWarmBasis {
  */
 export function prepareLoadSearch(
   bearings: readonly IBearing[],
-  push: Vector,
+  push: IAutoMovieVector3,
   demand: Float64Array,
   extent: number,
   warm?: ILoadWarmBasis,
@@ -57,12 +47,12 @@ export function prepareLoadSearch(
   /** The basis in terms of an earlier one, which orders equal shares. */
   const order: Float64Array = new Float64Array(ROWS * ROWS);
   /** Flat row-major 4x4 basis matrix (row * 4 + col) and its LU factor + row pivot. */
-  const basis: Float64Array = new Float64Array(16);
-  const trialBasis: Float64Array = new Float64Array(16);
-  const lu: Float64Array = new Float64Array(16);
-  const trialLu: Float64Array = new Float64Array(16);
-  const piv: Int32Array = new Int32Array(4);
-  const trialPiv: Int32Array = new Int32Array(4);
+  let basis: Float64Array = new Float64Array(16);
+  let trialBasis: Float64Array = new Float64Array(16);
+  let lu: Float64Array = new Float64Array(16);
+  let trialLu: Float64Array = new Float64Array(16);
+  let piv: Int32Array = new Int32Array(4);
+  let trialPiv: Int32Array = new Int32Array(4);
   let warmFeasible: boolean = false;
   if (warm !== undefined && warm.valid) {
     let ok: boolean = true;
@@ -72,10 +62,15 @@ export function prepareLoadSearch(
         ok = false;
         break;
       }
-      const { arm } = bearings[owner]!;
+      const bearing: IBearing = bearings[owner]!;
+      const { arm } = bearing;
       const fx: number = warm.forces[3 * col]!;
       const fy: number = warm.forces[3 * col + 1]!;
       const fz: number = warm.forces[3 * col + 2]!;
+      if (!inBearingCone(bearing, fx, fy, fz)) {
+        ok = false;
+        break;
+      }
       const mx: number = arm.y * fz - arm.z * fy;
       const my: number = arm.z * fx - arm.x * fz;
       const mz: number = arm.x * fy - arm.y * fx;
@@ -95,36 +90,36 @@ export function prepareLoadSearch(
         warm.demand[1] === demand[1] &&
         warm.demand[2] === demand[2] &&
         warm.demand[3] === demand[3];
-      let feasible: boolean = true;
       if (sameQuery) {
         shares.set(warm.shares);
       } else {
         solve4x4(trialLu, trialPiv, demand, shares);
-        const wholeDemand: number =
-          Math.abs(demand[0]!) +
-          Math.abs(demand[1]!) +
-          Math.abs(demand[2]!) +
-          Math.abs(demand[3]!);
-        for (let row: number = 0; row < ROWS; ++row) {
-          const s: number = shares[row]!;
-          if (s < -ROUNDING) {
-            feasible = false;
-            break;
-          }
-          if (Math.abs(s) <= ROUNDING) shares[row] = 0;
+      }
+      const wholeDemand: number =
+        Math.abs(demand[0]!) +
+        Math.abs(demand[1]!) +
+        Math.abs(demand[2]!) +
+        Math.abs(demand[3]!);
+      let feasible: boolean = true;
+      for (let row: number = 0; row < ROWS; ++row) {
+        const s: number = shares[row]!;
+        if (s < -ROUNDING) {
+          feasible = false;
+          break;
         }
-        if (feasible) {
-          let res: number = 0;
-          for (let r: number = 0; r < ROWS; ++r) {
-            const sum: number =
-              trialBasis[r * 4]! * shares[0]! +
-              trialBasis[r * 4 + 1]! * shares[1]! +
-              trialBasis[r * 4 + 2]! * shares[2]! +
-              trialBasis[r * 4 + 3]! * shares[3]!;
-            res += Math.abs(sum - demand[r]!);
-          }
-          if (res > ROUNDING * Math.max(1, wholeDemand)) feasible = false;
+        if (Math.abs(s) <= ROUNDING) shares[row] = 0;
+      }
+      if (feasible) {
+        let res: number = 0;
+        for (let r: number = 0; r < ROWS; ++r) {
+          const sum: number =
+            trialBasis[r * 4]! * shares[0]! +
+            trialBasis[r * 4 + 1]! * shares[1]! +
+            trialBasis[r * 4 + 2]! * shares[2]! +
+            trialBasis[r * 4 + 3]! * shares[3]!;
+          res += Math.abs(sum - demand[r]!);
         }
+        if (res > ROUNDING * Math.max(1, wholeDemand)) feasible = false;
       }
       if (feasible) {
         for (let i: number = 0; i < 16; ++i) {
@@ -155,35 +150,135 @@ export function prepareLoadSearch(
 
   // The entering force: its contact, its column, its place and its trade against the basis.
   let entering: number = -1;
-  let force: Float64Array = new Float64Array(3);
-  let trial: Float64Array = new Float64Array(3);
+  const force: Float64Array = new Float64Array(3);
   const column: Float64Array = new Float64Array(ROWS);
   const trade: Float64Array = new Float64Array(ROWS);
-  const worths: Float64Array = new Float64Array(ROWS);
   const prices: Float64Array = new Float64Array(ROWS);
-  const tmpSolve: Float64Array = new Float64Array(ROWS);
   const place: Float64Array = new Float64Array(2);
+  const pushX: number = push.x;
+  const pushY: number = push.y;
+  const pushZ: number = push.z;
+  const invExtent: number = 1 / extent;
+  const bearingCount: number = bearings.length;
 
-  /** Find the contact force that a plane values most. */
-  function seek(moment: Vector, x: number, y: number, z: number): number {
+  /** Find the contact force that a plane values most, constructing only the winning unit vector. */
+  function seek(
+    mx: number,
+    my: number,
+    mz: number,
+    x: number,
+    y: number,
+    z: number,
+  ): number {
     let best: number = -Infinity;
-    entering = -1;
-    for (let index: number = 0; index < bearings.length; ++index) {
+    let bestIdx: number = -1;
+    let bestDx: number = 0;
+    let bestDy: number = 0;
+    let bestDz: number = 0;
+    let bestAlong: number = 0;
+    let bestNx: number = 0;
+    let bestNy: number = 0;
+    let bestNz: number = 0;
+    let bestMode: number = 0;
+    let bestAux: number = 0;
+    for (let index: number = 0; index < bearingCount; ++index) {
       const bearing: IBearing = bearings[index]!;
-      const { arm } = bearing;
-      const value: number = farthestForce(
-        bearing,
-        moment.y * arm.z - moment.z * arm.y - x,
-        moment.z * arm.x - moment.x * arm.z - y,
-        moment.x * arm.y - moment.y * arm.x - z,
-        trial,
-      );
+      const { arm, normal, cosine, sine } = bearing;
+      const dx: number = my * arm.z - mz * arm.y - x;
+      const dy: number = mz * arm.x - mx * arm.z - y;
+      const dz: number = mx * arm.y - my * arm.x - z;
+      const nx: number = normal.x;
+      const ny: number = normal.y;
+      const nz: number = normal.z;
+      const along: number = dx * nx + dy * ny + dz * nz;
+      const kind: number =
+        bearing.reachKind !== undefined
+          ? bearing.reachKind
+          : bearing.reach === "cone"
+            ? 0
+            : bearing.reach === "line"
+              ? 1
+              : 2;
+      let value: number;
+      let mode: number;
+      let aux: number;
+      if (kind === 1) {
+        value = Math.abs(along);
+        mode = 0;
+        aux = 0;
+      } else {
+        const lenSq: number = dx * dx + dy * dy + dz * dz;
+        let insideCone: boolean = false;
+        let len: number = 0;
+        if (lenSq > 0) {
+          if (kind === 2) {
+            len = Math.sqrt(lenSq);
+            insideCone = true;
+          } else if (along >= 0) {
+            if (lenSq < 1e290 && lenSq > 1e-290) {
+              const cosSq: number =
+                bearing.cosineSq !== undefined
+                  ? bearing.cosineSq
+                  : cosine * cosine;
+              if (along * along >= cosSq * lenSq) {
+                len = Math.sqrt(lenSq);
+                insideCone = true;
+              }
+            } else {
+              len = Math.sqrt(lenSq);
+              if (along >= cosine * len) insideCone = true;
+            }
+          }
+        }
+        if (insideCone) {
+          value = len;
+          mode = 1;
+          aux = len;
+        } else {
+          const sx: number = dx - along * nx;
+          const sy: number = dy - along * ny;
+          const sz: number = dz - along * nz;
+          const side: number = Math.sqrt(sx * sx + sy * sy + sz * sz);
+          value = cosine * along + sine * side;
+          mode = 2;
+          aux = side;
+        }
+      }
       if (value > best) {
         best = value;
-        entering = index;
-        const other: Float64Array = force;
-        force = trial;
-        trial = other;
+        bestIdx = index;
+        bestDx = dx;
+        bestDy = dy;
+        bestDz = dz;
+        bestAlong = along;
+        bestNx = nx;
+        bestNy = ny;
+        bestNz = nz;
+        bestMode = mode;
+        bestAux = aux;
+      }
+    }
+    entering = bestIdx;
+    if (bestIdx >= 0) {
+      if (bestMode === 0) {
+        const sign: number = bestAlong < 0 ? -1 : 1;
+        force[0] = sign * bestNx;
+        force[1] = sign * bestNy;
+        force[2] = sign * bestNz;
+      } else if (bestMode === 1) {
+        force[0] = bestDx / bestAux;
+        force[1] = bestDy / bestAux;
+        force[2] = bestDz / bestAux;
+      } else {
+        const { tangent, cosine, sine } = bearings[bestIdx]!;
+        const sx: number = bestDx - bestAlong * bestNx;
+        const sy: number = bestDy - bestAlong * bestNy;
+        const sz: number = bestDz - bestAlong * bestNz;
+        const share: number = bestAux > 0 ? sine / bestAux : 0;
+        const rest: number = bestAux > 0 ? 0 : sine;
+        force[0] = cosine * bestNx + share * sx + rest * tangent.x;
+        force[1] = cosine * bestNy + share * sy + rest * tangent.y;
+        force[2] = cosine * bestNz + share * sz + rest * tangent.z;
       }
     }
     return best;
@@ -201,26 +296,38 @@ export function prepareLoadSearch(
     column[0] = x;
     column[1] = y;
     column[2] = z;
-    column[3] =
-      (momentX * push.x +
-      momentY * push.y +
-      momentZ * push.z) / extent;
+    column[3] = (momentX * pushX + momentY * pushY + momentZ * pushZ) / extent;
     place[0] = momentZ;
     place[1] = -momentX;
-    solve4x4(lu, piv, column, trade);
+    const b0: number = column[piv[0]!]!;
+    const b1: number = column[piv[1]!]!;
+    const b2: number = column[piv[2]!]!;
+    const b3: number = column[piv[3]!]!;
+    const y0: number = b0;
+    const y1: number = b1 - lu[4]! * y0;
+    const y2: number = b2 - lu[8]! * y0 - lu[9]! * y1;
+    const y3: number = b3 - lu[12]! * y0 - lu[13]! * y1 - lu[14]! * y2;
+    const x3: number = y3 / lu[15]!;
+    const x2: number = (y2 - lu[11]! * x3) / lu[10]!;
+    const x1: number = (y1 - lu[6]! * x2 - lu[7]! * x3) / lu[5]!;
+    const x0: number = (y0 - lu[1]! * x1 - lu[2]! * x2 - lu[3]! * x3) / lu[0]!;
+    trade[0] = x0;
+    trade[1] = x1;
+    trade[2] = x2;
+    trade[3] = x3;
   }
 
   /** Whether one basic force runs out before another as the entering one grows. */
   function precedes(row: number, other: number): boolean {
-    const gap: number = shares[row]! / trade[row]! -
-      shares[other]! / trade[other]!;
+    const trRow: number = trade[row]!;
+    const trOther: number = trade[other]!;
+    const gap: number = shares[row]! / trRow - shares[other]! / trOther;
     if (Math.abs(gap) > ROUNDING) return gap < 0;
+    const rowOff: number = row * ROWS;
+    const otherOff: number = other * ROWS;
     for (let i: number = 0; i < ROWS; ++i) {
       const step: number =
-        order[row * ROWS +
-          i]! / trade[row]! -
-          order[other * ROWS +
-          i]! / trade[other]!;
+        order[rowOff + i]! / trRow - order[otherOff + i]! / trOther;
       if (Math.abs(step) > ROUNDING) return step < 0;
     }
     return false;
@@ -233,35 +340,58 @@ export function prepareLoadSearch(
    *   the basis stays as it is.
    */
   function exchange(leaving: number): boolean {
-    for (let i: number = 0; i < 16; ++i) trialBasis[i] = basis[i]!;
+    trialBasis[0] = basis[0]!;
+    trialBasis[1] = basis[1]!;
+    trialBasis[2] = basis[2]!;
+    trialBasis[3] = basis[3]!;
+    trialBasis[4] = basis[4]!;
+    trialBasis[5] = basis[5]!;
+    trialBasis[6] = basis[6]!;
+    trialBasis[7] = basis[7]!;
+    trialBasis[8] = basis[8]!;
+    trialBasis[9] = basis[9]!;
+    trialBasis[10] = basis[10]!;
+    trialBasis[11] = basis[11]!;
+    trialBasis[12] = basis[12]!;
+    trialBasis[13] = basis[13]!;
+    trialBasis[14] = basis[14]!;
+    trialBasis[15] = basis[15]!;
     trialBasis[leaving] = column[0]!;
     trialBasis[4 + leaving] = column[1]!;
     trialBasis[8 + leaving] = column[2]!;
     trialBasis[12 + leaving] = column[3]!;
     if (!factor4x4(trialBasis, trialLu, trialPiv)) return false;
-    for (let i: number = 0; i < 16; ++i) {
-      basis[i] = trialBasis[i]!;
-      lu[i] = trialLu[i]!;
-    }
-    piv[0] = trialPiv[0]!;
-    piv[1] = trialPiv[1]!;
-    piv[2] = trialPiv[2]!;
-    piv[3] = trialPiv[3]!;
+    let tmpF: Float64Array = basis;
+    basis = trialBasis;
+    trialBasis = tmpF;
+    tmpF = lu;
+    lu = trialLu;
+    trialLu = tmpF;
+    const tmpP: Int32Array = piv;
+    piv = trialPiv;
+    trialPiv = tmpP;
     const pivot: number = trade[leaving]!;
-    shares[leaving] = shares[leaving]! / pivot;
-    for (let i: number = 0; i < ROWS; ++i)
-      order[leaving * ROWS + i] = order[leaving * ROWS + i]! / pivot;
+    const leaveShare: number = shares[leaving]! / pivot;
+    shares[leaving] = leaveShare;
+    const leaveOff: number = leaving * ROWS;
+    const lo0: number = order[leaveOff]! / pivot;
+    const lo1: number = order[leaveOff + 1]! / pivot;
+    const lo2: number = order[leaveOff + 2]! / pivot;
+    const lo3: number = order[leaveOff + 3]! / pivot;
+    order[leaveOff] = lo0;
+    order[leaveOff + 1] = lo1;
+    order[leaveOff + 2] = lo2;
+    order[leaveOff + 3] = lo3;
     for (let row: number = 0; row < ROWS; ++row) {
       if (row === leaving) continue;
       const part: number = trade[row]!;
-      const share: number = shares[row]! - part * shares[leaving]!;
+      const share: number = shares[row]! - part * leaveShare;
       shares[row] = Math.abs(share) > ROUNDING ? share : 0;
-      for (let i: number = 0; i < ROWS; ++i)
-        order[row * ROWS +
-          i] =
-          order[row * ROWS +
-          i]! - part * order[leaving * ROWS +
-          i]!;
+      const rowOff: number = row * ROWS;
+      order[rowOff] = order[rowOff]! - part * lo0;
+      order[rowOff + 1] = order[rowOff + 1]! - part * lo1;
+      order[rowOff + 2] = order[rowOff + 2]! - part * lo2;
+      order[rowOff + 3] = order[rowOff + 3]! - part * lo3;
     }
     owners[leaving] = entering;
     forces[3 * leaving] = force[0]!;
@@ -278,66 +408,107 @@ export function prepareLoadSearch(
    * @param toX Weight of the place of the total force along x.
    * @param toZ Weight of that place along z.
    * @param missing Weight of the part of the demand that no contact carries.
+   * @param stopLimit For reach (`missing === 0`), maximum allowed `excess * max(1, held)`;
+   *   for carry (`missing !== 0`), total demand norm `whole`.
    */
   function climb(
     toX: number,
     toZ: number,
     missing: number,
-    enough: (excess: number, value: number, held: number) => boolean,
+    stopLimit: number,
   ): ILoadOutcome {
-    for (let left: number = DIGITS * (bearings.length + ROWS);; --left) {
-      let value: number = 0;
-      let x: number = 0;
-      let z: number = 0;
-      let held: number = 0;
-      for (let row: number = 0; row < ROWS; ++row) {
-        const placeX: number = places[2 * row]!;
-        const placeZ: number = places[2 * row + 1]!;
-        const worth: number = owners[row]! < 0
-          ? missing
-          : toX * placeX + toZ * placeZ;
-        worths[row] = worth;
-        const share: number = shares[row]!;
-        value += worth * share;
-        held += share;
-        x += share * placeX;
-        z += share * placeZ;
-      }
-      solve4x4Transposed(lu, piv, worths, tmpSolve, prices);
+    const isReach: boolean = missing === 0;
+    const maxExcessOpen: number = SUPPORT_RESOLUTION * extent;
+    for (let left: number = DIGITS * (bearingCount + ROWS);; --left) {
+      const s0: number = shares[0]!;
+      const s1: number = shares[1]!;
+      const s2: number = shares[2]!;
+      const s3: number = shares[3]!;
+      const p0x: number = places[0]!;
+      const p0z: number = places[1]!;
+      const p1x: number = places[2]!;
+      const p1z: number = places[3]!;
+      const p2x: number = places[4]!;
+      const p2z: number = places[5]!;
+      const p3x: number = places[6]!;
+      const p3z: number = places[7]!;
+      const w0: number = owners[0]! < 0 ? missing : toX * p0x + toZ * p0z;
+      const w1: number = owners[1]! < 0 ? missing : toX * p1x + toZ * p1z;
+      const w2: number = owners[2]! < 0 ? missing : toX * p2x + toZ * p2z;
+      const w3: number = owners[3]! < 0 ? missing : toX * p3x + toZ * p3z;
+      const value: number = w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3;
+      const held: number = s0 + s1 + s2 + s3;
+      const x: number = s0 * p0x + s1 * p1x + s2 * p2x + s3 * p3x;
+      const z: number = s0 * p0z + s1 * p1z + s2 * p2z + s3 * p3z;
+      const c0: number = w0 / lu[0]!;
+      const c1: number = (w1 - lu[1]! * c0) / lu[5]!;
+      const c2: number = (w2 - lu[2]! * c0 - lu[6]! * c1) / lu[10]!;
+      const c3: number =
+        (w3 - lu[3]! * c0 - lu[7]! * c1 - lu[11]! * c2) / lu[15]!;
+      const t3: number = c3;
+      const t2: number = c2 - lu[14]! * t3;
+      const t1: number = c1 - lu[13]! * t3 - lu[9]! * t2;
+      const t0: number = c0 - lu[12]! * t3 - lu[8]! * t2 - lu[4]! * t1;
+      prices[piv[0]!] = t0;
+      prices[piv[1]!] = t1;
+      prices[piv[2]!] = t2;
+      prices[piv[3]!] = t3;
       const forceX: number = prices[0]!;
       const forceY: number = prices[1]!;
       const forceZ: number = prices[2]!;
-      const turn: number = prices[3]! / extent;
-      const plane: Pick<ILoadOutcome, "moment" | "force"> = {
-        moment: {
-          x: -toZ - turn * push.x,
-          y: -turn * push.y,
-          z: toX - turn * push.z,
-        },
-        force: { x: forceX, y: forceY, z: forceZ },
-      };
-      const excess: number = seek(plane.moment, forceX, forceY, forceZ);
-      if (entering < 0 || left === 0 || enough(excess, value, held))
-        return { value, open: false, x, z, held, excess, ...plane };
+      const turn: number = prices[3]! * invExtent;
+      const mmx: number = -toZ - turn * pushX;
+      const mmy: number = -turn * pushY;
+      const mmz: number = toX - turn * pushZ;
+      const excess: number = seek(mmx, mmy, mmz, forceX, forceY, forceZ);
+      const enough: boolean = isReach
+        ? excess * Math.max(1, held) <= stopLimit
+        : -value <= ROUNDING * stopLimit ||
+          excess <= Math.max(ROUNDING, -SUPPORT_RESOLUTION * value);
+      if (entering < 0 || left === 0 || enough)
+        return {
+          value,
+          open: false,
+          x,
+          z,
+          held,
+          excess,
+          moment: { x: mmx, y: mmy, z: mmz },
+          force: { x: forceX, y: forceY, z: forceZ },
+        };
       weigh();
       let leaving: number = -1;
       for (let row: number = 0; row < ROWS; ++row)
         if (
           trade[row]! > SUPPORT_RESOLUTION &&
-          (leaving < 0 ||
-          precedes(row, leaving))
+          (leaving < 0 || precedes(row, leaving))
         )
           leaving = row;
       if (leaving < 0) {
         // Contacts that squeeze without moving the place gain nothing but rounding.
-        if (excess <= SUPPORT_RESOLUTION * extent)
-          return { value, open: false, x, z, held, excess, ...plane };
-        let openX: number = place[0]!;
-        let openZ: number = place[1]!;
-        for (let row: number = 0; row < ROWS; ++row) {
-          openX -= trade[row]! * places[2 * row]!;
-          openZ -= trade[row]! * places[2 * row + 1]!;
-        }
+        if (excess <= maxExcessOpen)
+          return {
+            value,
+            open: false,
+            x,
+            z,
+            held,
+            excess,
+            moment: { x: mmx, y: mmy, z: mmz },
+            force: { x: forceX, y: forceY, z: forceZ },
+          };
+        const openX: number =
+          place[0]! -
+          trade[0]! * p0x -
+          trade[1]! * p1x -
+          trade[2]! * p2x -
+          trade[3]! * p3x;
+        const openZ: number =
+          place[1]! -
+          trade[0]! * p0z -
+          trade[1]! * p1z -
+          trade[2]! * p2z -
+          trade[3]! * p3z;
         return {
           value,
           open: true,
@@ -345,12 +516,22 @@ export function prepareLoadSearch(
           z: openZ,
           held,
           excess,
-          ...plane,
+          moment: { x: mmx, y: mmy, z: mmz },
+          force: { x: forceX, y: forceY, z: forceZ },
         };
       }
       // The excess then says what the plane leaves unproven.
       if (!exchange(leaving))
-        return { value, open: false, x, z, held, excess, ...plane };
+        return {
+          value,
+          open: false,
+          x,
+          z,
+          held,
+          excess,
+          moment: { x: mmx, y: mmy, z: mmz },
+          force: { x: forceX, y: forceY, z: forceZ },
+        };
     }
   }
 
@@ -359,16 +540,30 @@ export function prepareLoadSearch(
     for (let row: number = 0; row < ROWS; ++row) {
       if (owners[row]! >= 0) continue;
       shares[row] = 0;
-      for (const sign of [1, -1]) {
-        worths[0] = 0;
-        worths[1] = 0;
-        worths[2] = 0;
-        worths[3] = 0;
-        worths[row] = sign;
-        solve4x4Transposed(lu, piv, worths, tmpSolve, prices);
-        const turn: number = prices[3]! / extent;
+      for (let s: number = 0; s < 2; ++s) {
+        const sign: number = s === 0 ? 1 : -1;
+        const w0: number = row === 0 ? sign : 0;
+        const w1: number = row === 1 ? sign : 0;
+        const w2: number = row === 2 ? sign : 0;
+        const w3: number = row === 3 ? sign : 0;
+        const c0: number = w0 / lu[0]!;
+        const c1: number = (w1 - lu[1]! * c0) / lu[5]!;
+        const c2: number = (w2 - lu[2]! * c0 - lu[6]! * c1) / lu[10]!;
+        const c3: number =
+          (w3 - lu[3]! * c0 - lu[7]! * c1 - lu[11]! * c2) / lu[15]!;
+        const t3: number = c3;
+        const t2: number = c2 - lu[14]! * t3;
+        const t1: number = c1 - lu[13]! * t3 - lu[9]! * t2;
+        const t0: number = c0 - lu[12]! * t3 - lu[8]! * t2 - lu[4]! * t1;
+        prices[piv[0]!] = t0;
+        prices[piv[1]!] = t1;
+        prices[piv[2]!] = t2;
+        prices[piv[3]!] = t3;
+        const turn: number = prices[3]! * invExtent;
         const reach: number = seek(
-          { x: turn * push.x, y: turn * push.y, z: turn * push.z },
+          turn * pushX,
+          turn * pushY,
+          turn * pushZ,
           -prices[0]!,
           -prices[1]!,
           -prices[2]!,
@@ -383,14 +578,21 @@ export function prepareLoadSearch(
     for (let row: number = 0; row < ROWS; ++row) order[row * ROWS + row] = 1;
   }
 
+  const fineLimit: number = SUPPORT_RESOLUTION * FINER * extent;
+
   return {
     /**
      * Find the farthest place of the total force along a level unit direction.
      *
      * The excess counts for each unit of force, so it ends lower the more the contacts brace.
      */
-    reach(x: number, z: number): ILoadOutcome {
-      return climb(x, z, 0, (excess, _, held) => excess * Math.max(1, held) <= SUPPORT_RESOLUTION * FINER * extent);
+    reach(x: number, z: number, excessLimit?: number): ILoadOutcome {
+      return climb(
+        x,
+        z,
+        0,
+        excessLimit !== undefined ? excessLimit : fineLimit,
+      );
     },
 
     /**
@@ -429,9 +631,7 @@ export function prepareLoadSearch(
         Math.abs(demand[1]!) +
         Math.abs(demand[2]!) +
         Math.abs(demand[3]!);
-      const outcome: ILoadOutcome = climb(0, 0, -1, (excess, value) =>
-        -value <= ROUNDING * whole ||
-        excess <= Math.max(ROUNDING, -SUPPORT_RESOLUTION * value));
+      const outcome: ILoadOutcome = climb(0, 0, -1, whole);
       const success: boolean = -outcome.value <= CARRIED * Math.max(whole, outcome.held);
       if (success) {
         settle();
@@ -480,3 +680,18 @@ const CARRIED: number = 1e-6;
 
 /** How much finer a place is found than two places are told apart, so that one corner is not read as two. A guess. */
 const FINER: number = 1 / 64;
+
+/** Verify that a candidate warm-start unit force lies inside the current bearing's friction cone. */
+function inBearingCone(
+  { normal, cosine, reach }: IBearing,
+  fx: number,
+  fy: number,
+  fz: number,
+): boolean {
+  const len: number = Math.sqrt(fx * fx + fy * fy + fz * fz);
+  if (Math.abs(len - 1) > ROUNDING) return false;
+  if (reach === "space") return true;
+  const along: number = fx * normal.x + fy * normal.y + fz * normal.z;
+  if (reach === "line") return Math.abs(along) >= (1 - ROUNDING) * len;
+  return along >= (cosine - ROUNDING) * len;
+}

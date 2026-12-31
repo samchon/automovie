@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -16,18 +17,18 @@ import type { IBagMade } from "./IBagMade";
  */
 export function declareBagZip(
   build: IBagMade,
-  aside: number,
+  aside: Bind,
 ): IBagFittings {
   const { radius, reach } = build.zip;
   const width = quantity<Dimension>("width");
-  const end: Bind = scaled(reach / 2, width);
-  const start: Bind = scaled(-reach / 2, width);
+  const end: Bind = scaled(scaled<never>(0.5, reach), width);
+  const start: Bind = scaled(scaled<never>(0.5, scaled<never>(-1, reach)), width);
   const y: Bind = quantity<Dimension>("height");
   const z: Bind = sum<Dimension>(
-    scaled<Dimension>(build.seam - 0.5, quantity("depth")),
+    scaled<Dimension>(difference<never>(build.seam, 0.5), quantity("depth")),
     aside,
   );
-  const lift: Bind = sum(y, 2 * radius);
+  const lift: Bind = sum(y, scaled<never>(2, radius));
   return {
     parts: [
       {
@@ -90,7 +91,7 @@ export function declareBagZip(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        aperture: 2 * radius,
+        aperture: scaled<never>(2, radius),
         length: quantity<Dimension>("zipPullLength"),
       },
     ],

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeMotorcycle } from "../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { VEHICLE_LENS_LIGHT } from "./VEHICLE_LENS_LIGHT";
 
 /** The build of a motorcycle and a scooter. The sizes are estimates that an author can state over. */

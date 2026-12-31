@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import type { AutoMovieArchetypeCoasterCar } from "../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 
 /** Each size's unit. */
 export const COASTER_CAR_UNITS: Readonly<
-  Record<AutoMovieArchetypeEnvironmentRide.CarDimension, AutoMovieModelUnit>
+  Record<AutoMovieArchetypeCoasterCar.CarDimension, AutoMovieModelUnit>
 > = {
   width: "m",
   length: "m",

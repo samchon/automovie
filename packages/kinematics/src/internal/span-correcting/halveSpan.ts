@@ -67,6 +67,7 @@ const ROOM: number = 1 / 4;
  * @param tolerance What a place and a turn may miss. Absent, every time is divided in two where most is missed.
  * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties. Absent, it has none.
  * @param apart The least time between two solved seconds that a solve can tell apart.
+ * @param releases The return to the free drive by generated contact goal.
  */
 export function halveSpan(
   work: ISpanWork,
@@ -79,18 +80,62 @@ export function halveSpan(
     statement: number,
     within: IAutoMovieMotionInterval,
     worst: number,
+    apart?: number,
   ) => readonly number[],
   splits?: ReadonlyMap<IViolation, IAutoMovieMotionInterval>,
   apart: number = 0,
+  releases?: ReadonlyMap<number, number>,
 ): IHalving {
   const timeTolerance: number | undefined = tolerance?.time;
   const minApart: number = Math.max(apart, timeTolerance ?? 0);
-  // Mostly the first and the last solve stand at the ends themselves.
+  // A rejected split still consumed its subdivision. Check both sides
+  // without asking for that same pose again on the unchanged movement.
   const solved: readonly number[] = distinctSeconds([
     ...work.knots.map(({ second }) => second),
+    ...(work.unjoined ?? []),
     work.span.interval.start,
     work.span.interval.end,
   ]);
+  // Precompute exact halving counts across every consecutive `solved` gap in a single
+  // O(|halved| log |solved| + |solved|) difference-array pass (#7908), avoiding an O(|halved|)
+  // filter scan per violation.
+  const gapCount: number = Math.max(0, solved.length - 1);
+  const dividedAt: Int32Array = new Int32Array(gapCount);
+  const gapIndexByStart: Map<number, number> = new Map();
+  for (let k: number = 0; k < gapCount; ++k) gapIndexByStart.set(solved[k]!, k);
+  if (gapCount > 0 && work.halved.length > 0) {
+    const diff: Int32Array = new Int32Array(gapCount + 1);
+    for (let h: number = 0; h < work.halved.length; ++h) {
+      const { start: hStart, end: hEnd } = work.halved[h]!;
+      // First k in [0, gapCount] with solved[k] >= hStart.
+      let lo: number = 0;
+      let hi: number = gapCount;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (solved[mid]! < hStart) lo = mid + 1;
+        else hi = mid;
+      }
+      const firstGap: number = lo;
+      // First k in [firstGap, gapCount] with solved[k + 1] > hEnd.
+      lo = firstGap;
+      hi = gapCount;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (solved[mid + 1]! <= hEnd) lo = mid + 1;
+        else hi = mid;
+      }
+      const endGap: number = lo;
+      if (firstGap < endGap) {
+        diff[firstGap] = diff[firstGap]! + 1;
+        diff[endGap] = diff[endGap]! - 1;
+      }
+    }
+    let running: number = 0;
+    for (let k: number = 0; k < gapCount; ++k) {
+      running += diff[k]!;
+      dividedAt[k] = running;
+    }
+  }
   const chosen: Map<
     number,
     {
@@ -109,6 +154,9 @@ export function halveSpan(
   const isGenerated = (second: number): boolean =>
     work.between.some((one) => isOneSecond(one, second));
   const rateGaps = new Map<number, IAutoMovieMotionInterval>();
+  const sides = new Map<number, Map<number, number>>();
+  const missedBoth = new Map<number, number[]>();
+  const edges = new Map<number, Set<number>>();
   const rateLimits: { start: number; body: string; part: string }[] = [];
   let jointLimited: boolean = work.jointLimited === true;
   for (const violation of violations) {
@@ -117,7 +165,7 @@ export function halveSpan(
       violation.worst,
     );
     const gap: IAutoMovieMotionInterval | null = around ??
-      gapBeside(solved, violation);
+      gapBeside(solved, violation, work.unjoined);
     if (gap === null) continue;
     const { start, end } = gap;
     const keys: IAutoMovieMotionInterval | undefined = splits?.get(violation);
@@ -134,9 +182,11 @@ export function halveSpan(
     if (of.type === "limit" && of.field === "speed" && !work.copied &&
       work.unreachable?.some((one) => one.start === start && one.end === end &&
         !one.ambiguous && ids[one.body] === of.body && one.part === of.part)) continue;
-    const divided: number = work.halved.filter(
-      (one) => one.start <= start && end <= one.end,
-    ).length;
+    const gapIndex: number | undefined = gapIndexByStart.get(start);
+    const divided: number =
+      gapIndex !== undefined && solved[gapIndex + 1] === end
+        ? dividedAt[gapIndex]!
+        : work.halved.filter((one) => one.start <= start && end <= one.end).length;
     // A jump can keep its height while the interval containing it shrinks.
     const room: number = Math.max(minApart, ROOM * (end - start));
     const bends: readonly IBend[] = work.span.bends ?? [];
@@ -154,12 +204,28 @@ export function halveSpan(
       ? 1
       : countPieces(violation, gap, tolerance);
     if (counted === 0) continue;
-    const asked: number = stretched !== null ? 1 : counted;
-    const preferred: number = stretched === "start"
-      ? start + room
-      : stretched === "end"
-        ? end - room
-        : Math.min(end - room, Math.max(start + room, violation.worst));
+    // With one free coordinate the driven rate resumes at release. Its Hermite term
+    // h v s²(s - 1) peaks near the departing end and scales linearly with h. Estimate
+    // a last piece for half the distance allowance and check the motion as usual.
+    // A chain that can redistribute the rate needs the ordinary joint refinement.
+    const release = releases?.get(violation.statement) === end &&
+      work.span.unknowns.length === 1 && work.span.unknowns[0]!.coordinates.length === 1 &&
+      !beside && bend === null && stretched === null && violation.worst > (start + end) / 2 &&
+      violation.remains.unit === "m" && tolerance !== undefined;
+    const asked: number = stretched !== null || release ? 1 : counted;
+    if (!beside && violation.statement >= 0 && work.between.length && work.foldRuns === undefined &&
+      divided >= HALVINGS && bend === null && (violation.remains.unit === "m" || violation.remains.unit === "deg")) {
+      const seen = edges.get(violation.statement);
+      if (seen) seen.add(start);
+      else edges.set(violation.statement, new Set([start]));
+    }
+    const preferred: number = release
+      ? end - Math.max(minApart, (end - start) * tolerance.distance / (2 * Math.abs(violation.remains.value)))
+      : stretched === "start"
+        ? start + room
+        : stretched === "end"
+          ? end - room
+          : Math.min(end - room, Math.max(start + room, violation.worst));
     // A quarter can round back to the endpoint even when the middle is still representable.
     const second: number = bend ??
       (asked > 1 ? (start + end) / 2 : middle || preferred <= start || preferred >= end ? start + (end - start) / 2 : preferred);
@@ -191,7 +257,9 @@ export function halveSpan(
     );
     const corners: readonly number[] = bend === null && stretched === null && !beside && violation.statement >= 0
       ? spaceSeconds(
-          (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
+          ((minApart > 0
+            ? cornersOf?.(violation.statement, gap, violation.worst, minApart)
+            : cornersOf?.(violation.statement, gap, violation.worst)) ?? [])
             .filter((at) => at - start >= minApart && end - at >= minApart),
           minApart,
         )
@@ -215,6 +283,20 @@ export function halveSpan(
       });
       continue;
     }
+    if (!beside && violation.statement >= 0 && work.between.length > 0)
+      for (const at of [start, end]) {
+        const index = violation.statement;
+        const seen = sides.get(at) ?? new Map<number, number>();
+        sides.set(at, seen);
+        const prior = seen.get(index) ?? 0;
+        const mask = prior | (at === start ? 1 : 2);
+        seen.set(index, mask);
+        if (mask === 3 && prior !== 3 && isGenerated(at)) {
+          const list = missedBoth.get(at) ?? [];
+          list.push(index);
+          missedBoth.set(at, list);
+        }
+      }
     if (!keys && of.type === "limit" && of.field === "acceleration" &&
       work.span.statements.length && (isGenerated(start) || isGenerated(end))) {
       rateGaps.set(start, gap);
@@ -251,13 +333,32 @@ export function halveSpan(
   const acceleration = pair && violations.every((one) => splits!.get(one) === pair)
     ? { start: pair.start, end: pair.end }
     : undefined;
+  // A run of the other fold can have no miss in its interior. Only
+  // measured edges of the same statement can enclose such a run.
+  const foldRuns: (IAutoMovieMotionInterval & { statement: number })[] = [];
+  if (!seconds.length && edges.size) {
+    const generated = new Set(work.between);
+    for (const [statement, starts] of edges) {
+      if (starts.size < 2) continue;
+      let previous = -1;
+      for (let i = 0; i + 1 < solved.length; ++i) {
+        const at = solved[i]!;
+        if (!generated.has(at)) previous = -1;
+        if (!starts.has(at)) continue;
+        if (previous >= 0 && i > previous + 1)
+          foldRuns.push({ start: solved[previous]!, end: solved[i + 1]!, statement });
+        previous = i;
+      }
+    }
+  }
   return {
     work: seconds.length === 0
-      ? work
+      ? foldRuns.length ? { ...work, foldRuns } : work
       : {
           ...work,
           jointLimited,
           acceleration,
+          missedBoth: missedBoth.size ? missedBoth : undefined,
           rateGaps: rateGaps.size ? [...rateGaps.values()] : undefined,
           rateLimits: rateLimits.length ? rateLimits : undefined,
           halved: [...work.halved, ...halved],
@@ -449,23 +550,34 @@ function gapAround(
   seconds: readonly number[],
   second: number,
 ): IAutoMovieMotionInterval | null {
-  const next: number = seconds.findIndex((one) => one > second);
-  if (next < 1) return null;
-  const gap: IAutoMovieMotionInterval = { start: seconds[next - 1]!, end: seconds[next]! };
+  let lo: number = 0;
+  let hi: number = seconds.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >>> 1;
+    if (seconds[mid]! <= second) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo < 1 || lo >= seconds.length) return null;
+  const gap: IAutoMovieMotionInterval = { start: seconds[lo - 1]!, end: seconds[lo]! };
   return isBetween(second, gap) ? gap : null;
 }
 
-/** The longer time beside a solved second affected by a rate or support miss, if any. */
+/** The longer side of a missed rate, support or rejected split, if any. */
 function gapBeside(
   seconds: readonly number[],
   violation: IViolation,
+  unjoined?: readonly number[],
 ): IAutoMovieMotionInterval | null {
-  if (!isRateLimit(violation) && !isUnborne(violation)) return null;
   const { interval, worst } = violation;
+  // A rejected split is only a boundary for counting the work. A fresh
+  // miss there still belongs to the curve between its two neighbours.
+  const rejected = unjoined?.some((one) => isOneSecond(one, worst));
+  if (!rejected && !isRateLimit(violation) && !isUnborne(violation)) return null;
   const at: number = seconds.findIndex((one) => isOneSecond(one, worst));
+  const point = rejected && interval.start === interval.end;
   const beside: readonly IAutoMovieMotionInterval[] = [
-    ...(at > 0 && interval.start < worst ? [{ start: seconds[at - 1]!, end: seconds[at]! }] : []),
-    ...(at >= 0 && at + 1 < seconds.length && worst < interval.end ? [{ start: seconds[at]!, end: seconds[at + 1]! }] : []),
+    ...(at > 0 && (point || interval.start < worst) ? [{ start: seconds[at - 1]!, end: seconds[at]! }] : []),
+    ...(at >= 0 && at + 1 < seconds.length && (point || worst < interval.end) ? [{ start: seconds[at]!, end: seconds[at + 1]! }] : []),
   ];
   return beside.length === 0
     ? null

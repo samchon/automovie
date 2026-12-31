@@ -1,20 +1,19 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IBearing } from "./IBearing";
+import type { ICoplanarContacts } from "./ICoplanarContacts";
 import type { IRegionReach } from "./IRegionReach";
 import type { ISupportOutline } from "./ISupportOutline";
 import type { ISupportRegion } from "./ISupportRegion";
 import type { ISupportRegionProps } from "./ISupportRegionProps";
 import type { IUnbalancedSupport } from "./IUnbalancedSupport";
 import { SUPPORT_RESOLUTION } from "./SUPPORT_RESOLUTION";
+import { SupportHullProjection } from "./SupportHullProjection";
 import { prepareSupportSearch } from "./prepareSupportSearch";
 import { traceSupportRegion } from "./traceSupportRegion";
 
-const ZERO: Vector = { x: 0, y: 0, z: 0 };
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+type Arms = ReturnType<typeof prepareSupportSearch>["bearings"];
 
 /**
  * Trace the same round cones for a boundary and for a proof of balance.
@@ -29,26 +28,22 @@ export function prepareSupportProjection<T extends ISupportOutline = never>(
   { contacts, tolerance }: ISupportRegionProps,
   outline?: (
     trace: ReturnType<typeof traceSupportRegion>,
-    middle: Vector,
-    push: Vector,
+    middle: IAutoMovieVector3,
+    push: IAutoMovieVector3,
   ) => T,
 ) {
-  const { middle, bearings, extent, limit, carry }: ReturnType<typeof prepareSupportSearch> = prepareSupportSearch(
-    { contacts },
-  );
-  const coplanar: ICoplanarPlane | null = detectCoplanarPlane(
-    contacts,
-    bearings,
-    extent,
-  );
+  const { middle, bearings, extent, coplanar: detected, limit, carry }: ReturnType<typeof prepareSupportSearch> =
+    prepareSupportSearch({ contacts });
+  const coplanar: ICoplanarPlane | null =
+    detected !== null ? { ...detected } : null;
 
   return (
-    force: Vector,
+    force: IAutoMovieVector3,
     twist: number = 0,
   ): ISupportRegion | T | IUnbalancedSupport => {
     const weight: number = force.y;
     if (coplanar !== null && twist === 0 && weight > 0) {
-      const push: Vector = {
+      const push: IAutoMovieVector3 = {
         x: force.x / weight,
         y: 1,
         z: force.z / weight,
@@ -73,13 +68,15 @@ export function prepareSupportProjection<T extends ISupportOutline = never>(
       outline === undefined,
     );
     if (!carried.success) return carried;
-    const { push, reach } = carried;
+    const { push, reach, captureLoads } = carried;
 
     // Half the tolerance is for the sides, the other half for the excess of the searches.
     const trace: ReturnType<typeof traceSupportRegion> = traceSupportRegion(
       reach,
       extent,
       tolerance / 2,
+      tolerance / 4,
+      captureLoads,
     );
 
     if (outline) return outline(trace, middle, push);
@@ -90,10 +87,10 @@ export function prepareSupportProjection<T extends ISupportOutline = never>(
 /** Finish a full support region from a traced boundary and its proofs. */
 function finishRegion(
   trace: ReturnType<typeof traceSupportRegion>,
-  middle: Vector,
-  push: Vector,
+  middle: IAutoMovieVector3,
+  push: IAutoMovieVector3,
   weight: number,
-  bearings: readonly IBearing[],
+  bearings: Arms,
   limit: ReturnType<typeof prepareSupportSearch>["limit"],
   tolerance: number,
 ): ISupportRegion {
@@ -101,10 +98,10 @@ function finishRegion(
   return {
     success: true,
     edges: sides.map(({ x, z, offset, proof }) => {
-      const normal: Vector = { x, y: -(x * push.x + z * push.z), z };
+      const normal: IAutoMovieVector3 = { x, y: -(x * push.x + z * push.z), z };
       return {
         normal,
-        offset: offset + V.dot(normal, middle),
+        offset: offset + AutoMovieGeometryVector3.dot(normal, middle),
         limit: limit(proof),
       };
     }),
@@ -112,7 +109,7 @@ function finishRegion(
       point: { x: middle.x + x, y: middle.y, z: middle.z + z },
       forces: () =>
         bearings.map(({ normal, pull }, i) =>
-          V.addScaled(
+          AutoMovieGeometryVector3.addScaled(
             {
               x: loads![3 * i]! * weight,
               y: loads![3 * i + 1]! * weight,
@@ -134,36 +131,12 @@ function finishRegion(
   };
 }
 
-interface ICoplanarPlane {
-  readonly normal: Vector;
-  readonly minFriction: number;
-}
+interface ICoplanarPlane extends ICoplanarContacts {
+  /** The hull of a level plane, which every load projects alike. */
+  hull?: ReturnType<typeof SupportHullProjection.project>;
 
-/** Check once at preparation time whether all contacts share one plane, one normal, and zero pull. */
-function detectCoplanarPlane(
-  contacts: ISupportRegionProps["contacts"],
-  bearings: readonly IBearing[],
-  extent: number,
-): ICoplanarPlane | null {
-  if (bearings.length < 3) return null;
-  const first: IBearing = bearings[0]!;
-  if (first.reach !== "cone" || first.pull !== 0) return null;
-  const n: Vector = {
-    x: first.normal.x,
-    y: first.normal.y,
-    z: first.normal.z,
-  };
-  let minFriction: number = contacts[0]!.friction;
-  const planeTol: number = SUPPORT_RESOLUTION * extent;
-  for (let i: number = 0; i < bearings.length; ++i) {
-    const b: IBearing = bearings[i]!;
-    if (b.reach !== "cone" || b.pull !== 0) return null;
-    if (1 - V.dot(b.normal, n) > SUPPORT_RESOLUTION) return null;
-    if (Math.abs(V.dot(b.arm, n)) > planeTol) return null;
-    const f: number = contacts[i]!.friction;
-    if (f < minFriction) minFriction = f;
-  }
-  return { normal: n, minFriction };
+  /** Corners of the latest hull of a tilted plane, in their cyclic order. */
+  order?: readonly number[];
 }
 
 /**
@@ -171,13 +144,14 @@ function detectCoplanarPlane(
  * coplanar contacts whenever `push` lies inside every contact's friction cone.
  */
 function tryCoplanarHullTrace(
-  { normal: planeNormal, minFriction }: ICoplanarPlane,
-  bearings: readonly IBearing[],
-  push: Vector,
+  plane: ICoplanarPlane,
+  bearings: Arms,
+  push: IAutoMovieVector3,
   extent: number,
   tolerance: number,
   witnesses: boolean,
 ): ReturnType<typeof traceSupportRegion> | null {
+  const { normal: planeNormal, minFriction } = plane;
   const pushLenSq: number = push.x * push.x + 1 + push.z * push.z;
   const pushLen: number = Math.sqrt(pushLenSq);
   const nDotPush: number =
@@ -188,66 +162,15 @@ function tryCoplanarHullTrace(
     if (Math.sqrt(tangSq) > minFriction * nDotPush) return null;
   }
 
-  // Project each contact arm along `push` onto y = 0.
-  const n: number = bearings.length;
-  const pts: { readonly index: number; readonly x: number; readonly z: number }[] =
-    new Array(n);
-  for (let i: number = 0; i < n; ++i) {
-    const { arm } = bearings[i]!;
-    pts[i] = {
-      index: i,
-      x: arm.x - arm.y * push.x,
-      z: arm.z - arm.y * push.z,
-    };
+  // At zero height every projected coordinate, including the thinness
+  // decisions and maximum over discarded points, is independent of the load.
+  let hull = plane.hull;
+  if (hull === undefined) {
+    hull = SupportHullProjection.project(bearings, push, extent, tolerance, plane.order);
+    if (plane.level) plane.hull = hull;
+    else if (hull !== null) plane.order = hull.map(({ index }) => index);
   }
-  pts.sort((a, b) => (a.x !== b.x ? a.x - b.x : a.z - b.z));
-
-  const near: number = Math.min(SUPPORT_RESOLUTION * extent, tolerance / 2);
-  const unique: { readonly index: number; readonly x: number; readonly z: number }[] = [];
-  for (let i: number = 0; i < n; ++i) {
-    const p = pts[i]!;
-    const prev = unique[unique.length - 1];
-    if (
-      prev !== undefined &&
-      AutoMovieGeometryMath.hypot(p.x - prev.x, p.z - prev.z) <= near
-    )
-      continue;
-    unique.push(p);
-  }
-  if (unique.length < 3) return null;
-
-  const turn = (
-    o: { readonly x: number; readonly z: number },
-    a: { readonly x: number; readonly z: number },
-    b: { readonly x: number; readonly z: number },
-  ): number => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
-
-  const lower: typeof unique = [];
-  for (const p of unique) {
-    while (
-      lower.length >= 2 &&
-      turn(lower[lower.length - 2]!, lower[lower.length - 1]!, p) <=
-        SUPPORT_RESOLUTION * extent * extent
-    )
-      lower.pop();
-    lower.push(p);
-  }
-  const upper: typeof unique = [];
-  for (let i: number = unique.length - 1; i >= 0; --i) {
-    const p = unique[i]!;
-    while (
-      upper.length >= 2 &&
-      turn(upper[upper.length - 2]!, upper[upper.length - 1]!, p) <=
-        SUPPORT_RESOLUTION * extent * extent
-    )
-      upper.pop();
-    upper.push(p);
-  }
-  lower.pop();
-  upper.pop();
-  const hull = lower.concat(upper);
-  if (hull.length < 3) return null;
-
+  if (hull === null) return null;
   const corners: IRegionReach[] = hull.map(({ index, x, z }) => {
     let loads: Float64Array | null = null;
     if (witnesses) {
@@ -270,21 +193,8 @@ function tryCoplanarHullTrace(
   });
 
   const sides: ReturnType<typeof traceSupportRegion>["sides"] = [];
-  for (let i: number = 0; i < hull.length; ++i) {
-    const a = hull[i]!;
-    const b = hull[(i + 1) % hull.length]!;
-    const dx: number = b.x - a.x;
-    const dz: number = b.z - a.z;
-    const len: number = AutoMovieGeometryMath.hypot(dx, dz);
-    if (len <= near) return null;
-    const nx: number = dz / len;
-    const nz: number = -dx / len;
-    let offset: number = -Infinity;
-    for (let j: number = 0; j < n; ++j) {
-      const proj: number = nx * pts[j]!.x + nz * pts[j]!.z;
-      if (proj > offset) offset = proj;
-    }
-    const eNormal: Vector = {
+  for (const { nx, nz, x, z, offset } of hull) {
+    const eNormal: IAutoMovieVector3 = {
       x: nx,
       y: -(nx * push.x + nz * push.z),
       z: nz,
@@ -292,12 +202,12 @@ function tryCoplanarHullTrace(
     const proof: IRegionReach = {
       value: offset,
       open: false,
-      x: a.x,
-      z: a.z,
+      x,
+      z,
       held: 1,
       excess: 0,
-      moment: V.cross(eNormal, planeNormal),
-      force: V.scale(planeNormal, offset),
+      moment: AutoMovieGeometryVector3.cross(eNormal, planeNormal),
+      force: AutoMovieGeometryVector3.scale(planeNormal, offset),
       loads: null,
     };
     sides.push({ x: nx, z: nz, offset, proof });

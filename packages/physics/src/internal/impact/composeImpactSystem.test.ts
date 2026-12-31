@@ -7,7 +7,9 @@ import type { IImpactSystem } from "./IImpactSystem";
 import { composeImpactSystem } from "./composeImpactSystem";
 import { composeMass } from "./composeMass";
 import { dropJoin } from "./dropJoin";
-import { findJoinConflicts, firstJoinConflict, projectJoins } from "./projectJoins";
+import { findJoinConflicts } from "./findJoinConflicts";
+import { firstJoinConflict } from "./firstJoinConflict";
+import { projectJoins } from "./projectJoins";
 import { readImpactAfter } from "./readImpactAfter";
 import { resolveImpact } from "./resolveImpact";
 
@@ -287,5 +289,132 @@ describe("composeImpactSystem", (): void => {
     assert.equal(branchMass[0 * 40 + 10], 0);
     assert.ok(branchMass[0 * 40 + 0]! > 0);
     assert.ok(branchMass[9 * 40 + 0]! > 0);
+  });
+
+  test("#8729: held zero-mobility turnY row ignores sub-STILL orthogonal/spline rounding dust on a moving rig while preserving real conflicts and unit rescaling", (): void => {
+    // Articulated arm on a fixed post (turnY stiff, lift/bend swinging in YZ plane) striking a ball:
+    // both on the stationary post (link 0) and swinging far link (link 1), tiny 6.266e-47 or 1e-16 rad/s
+    // rounding dust along held turnY = 0 must NOT trigger a false conflict, while a real speed mismatch must.
+    const runCase = (
+      heldLink: number,
+      dustDegPerSec: number,
+      wantedTurnY: number,
+      sL: number,
+      sM: number,
+      sT: number,
+    ) => {
+      const postInertia: number = (sM * 0.5 * sL * sL) / 6;
+      const farInertia: number = (sM * 0.25 * sL * sL) / 12;
+      const arm: AutoMoviePhysicsImpact.IBody = {
+        body: 0,
+        root: "keeps",
+        links: [
+          {
+            origin: { x: 0, y: 0, z: 0 },
+            centre: { x: 0, y: -0.05 * sL, z: 0 },
+            mass: 50 * sM,
+            inertia: Float64Array.of(postInertia, postInertia, postInertia, 0, 0, 0),
+            linear: { x: 0, y: 0, z: 0 },
+            angular: { x: 0, y: (heldLink === 0 ? dustDegPerSec : 0) / sT, z: 0 },
+          },
+          {
+            origin: { x: 0, y: 0.5 * sL, z: 0 },
+            centre: { x: 0, y: 0.7 * sL, z: 0.2 * sL },
+            mass: sM,
+            inertia: Float64Array.of(farInertia, farInertia, farInertia, 0, 0, 0),
+            linear: { x: 0, y: 0, z: (1.5 * sL) / sT },
+            angular: { x: 180 / sT, y: (heldLink === 1 ? dustDegPerSec : 0) / sT, z: 0 },
+          },
+        ],
+        freedoms: [
+          { link: 1, last: 1, turns: true, axis: { x: 0, y: 1, z: 0 }, place: { x: 0, y: 0, z: 0 }, state: "stiff" },
+          { link: 1, last: 1, turns: true, axis: { x: 1, y: 0, z: 0 }, place: { x: 0, y: 0.5 * sL, z: 0 }, state: "free" },
+        ],
+      };
+      const ball: AutoMoviePhysicsImpact.IBody = {
+        body: 1,
+        root: "answers",
+        links: [{
+          origin: { x: 0, y: 0.7 * sL, z: 0.7 * sL },
+          centre: { x: 0, y: 0.7 * sL, z: 0.7 * sL },
+          mass: 0.2 * sM,
+          inertia: Float64Array.of(1e-4 * sM * sL * sL, 1e-4 * sM * sL * sL, 1e-4 * sM * sL * sL, 0, 0, 0),
+          linear: { x: 0, y: 0, z: 0 },
+          angular: { x: 0, y: 0, z: 0 },
+        }],
+        freedoms: [],
+      };
+      return resolveImpact({
+        bodies: [arm, ball],
+        touches: [{
+          statement: 10,
+          a: { body: 0, link: 1, answers: true },
+          b: { body: 1, link: 0, answers: true },
+          point: { x: 0, y: 0.7 * sL, z: 0.67 * sL },
+          normal: { x: 0, y: 0, z: 1 },
+          response: { friction: 0.3, restitution: 0.5, compliance: 0, stated: true },
+        }],
+        joins: [{
+          statement: 17,
+          a: { body: -1, link: 0, answers: false },
+          b: { body: 0, link: heldLink, answers: true },
+          point: { x: 0, y: heldLink === 0 ? 0 : 0.7 * sL, z: heldLink === 0 ? 0 : 0.67 * sL },
+          rows: Float64Array.of(0, 1, 0, 0, 0, 0),
+          speeds: Float64Array.of(wantedTurnY / sT),
+        }],
+        pushes: [],
+      });
+    };
+
+    // Rounding dust (6.266e-47 rad/s and 1e-16 rad/s) on both proximal post (link 0) and swinging far link (link 1):
+    for (const heldLink of [0, 1])
+      for (const dustDeg of [3.59e-45, 1e-14]) {
+        const base = runCase(heldLink, dustDeg, 0, 1, 1, 1);
+        assert.equal(base.success, true, `unexpected conflict on link ${heldLink} dust ${dustDeg}: ${JSON.stringify(base)}`);
+        assert.ok(base.value.bodies[1]!.linear.z > 0);
+        // Unit rescaling invariance (sL=2.5, sM=4, sT=0.5):
+        const scaled = runCase(heldLink, dustDeg, 0, 2.5, 4, 0.5);
+        assert.equal(scaled.success, true);
+        assert.ok(Math.abs(scaled.value.bodies[1]!.linear.z - base.value.bodies[1]!.linear.z * (2.5 / 0.5)) < 1e-9);
+      }
+
+    // Negative controls: real speed conflicts on the same zero-mobility turnY hold MUST still report conflict [17, -1].
+    const realWantedConflict = runCase(1, 0, 0.01, 1, 1, 1);
+    assert.equal(realWantedConflict.success, false);
+    assert.ok(realWantedConflict.errors.some((e) => e.kind === "conflict" && Array.isArray(e.value) && e.value[0] === 17 && e.value[1] === -1));
+
+    const realSpinConflict = runCase(0, 0.5, 0, 1, 1, 1);
+    assert.equal(realSpinConflict.success, false);
+    assert.ok(realSpinConflict.errors.some((e) => e.kind === "conflict" && Array.isArray(e.value) && e.value[0] === 17 && e.value[1] === -1));
+
+    // Negative control: stationary fixed body with tiny nonzero wanted speed (1e-6 rad/s) still reports conflict.
+    const stationaryBody: AutoMoviePhysicsImpact.IBody = {
+      body: 0,
+      root: "keeps",
+      links: [{
+        origin: { x: 0, y: 0, z: 0 },
+        centre: { x: 0, y: 0, z: 0 },
+        mass: 1,
+        inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+        linear: { x: 0, y: 0, z: 0 },
+        angular: { x: 0, y: 0, z: 0 },
+      }],
+      freedoms: [],
+    };
+    const stationaryConflict = resolveImpact({
+      bodies: [stationaryBody],
+      touches: [],
+      joins: [{
+        statement: 17,
+        a: { body: -1, link: 0, answers: false },
+        b: { body: 0, link: 0, answers: true },
+        point: { x: 0, y: 0, z: 0 },
+        rows: Float64Array.of(0, 1, 0, 0, 0, 0),
+        speeds: Float64Array.of(1e-6),
+      }],
+      pushes: [],
+    });
+    assert.equal(stationaryConflict.success, false);
+    assert.ok(stationaryConflict.errors.some((e) => e.kind === "conflict" && Array.isArray(e.value) && e.value[0] === 17 && e.value[1] === -1));
   });
 });

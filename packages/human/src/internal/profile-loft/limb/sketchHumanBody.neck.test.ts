@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector, AutoMovieGeometryTolerance } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters, IAutoMovieVector3,
 } from "@automovie/interface";
@@ -104,10 +104,10 @@ function draw(params: IAutoMovieHumanParameters): INeck {
     const normals = (part: IHumanSkinSketch) => {
       const [a, b, c, d] = [low, high].flatMap((r) => columns.map((j) => part.rows[r]![j]!));
       return [[a!, b!, c!], [b!, d!, c!], [a!, b!, d!], [a!, d!, c!]].map(([p, q, r]) =>
-        V.cross(V.sub(q!, p!), V.sub(r!, p!)));
+        AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(q!, p!), AutoMovieGeometrySolidVector.sub(r!, p!)));
     };
     const before = normals(face.sketches.head!);
-    return ` seat normal dots (both diagonals, mm^4) ${normals(head).map((n, i) => V.dot(n, before[i]!)).join(",")}`;
+    return ` seat normal dots (both diagonals, mm^4) ${normals(head).map((n, i) => AutoMovieGeometrySolidVector.dot(n, before[i]!)).join(",")}`;
   };
   const describeFace = (index: number): string => {
     const { ids, points, sign } = skin.face(index);
@@ -142,10 +142,57 @@ function widthOf(head: IHumanSkinSketch): number {
   return radius.share * head.half!;
 }
 
+/**
+ * Sagittal intervals of the closed part, in millimetres. A horizontal
+ * cut of a leaning rim can meet only one upright column. Its other
+ * intersection lies on the triangle fan between the rim and its pole.
+ * Read each edge once for all levels and retain only median crossings.
+ */
+function neckIntervals(
+  { rows, start, end }: Pick<IHumanSkinSketch, "rows" | "start" | "end">,
+  levels: readonly number[],
+): readonly (readonly [back: number, front: number] | undefined)[] {
+  const spans: ([number, number] | undefined)[] = Array.from({ length: levels.length });
+  const edge = (from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple): void => {
+    if (Math.min(from[0], to[0]) >= MEDIAN || Math.max(from[0], to[0]) <= -MEDIAN) return;
+    for (let i = 0; i < levels.length; ++i) {
+      const y = levels[i]!;
+      if ((from[1] < y) === (to[1] < y)) continue;
+      const share = (y - from[1]) / (to[1] - from[1]);
+      if (Math.abs(from[0] + share * (to[0] - from[0])) >= MEDIAN) continue;
+      const z = from[2] + share * (to[2] - from[2]);
+      const span = spans[i];
+      if (!span) spans[i] = [z, z];
+      else {
+        span[0] = Math.min(span[0], z);
+        span[1] = Math.max(span[1], z);
+      }
+    }
+  };
+  if (start) for (const point of rows[0]!) edge(start, point);
+  for (let i = 1; i < rows.length; ++i)
+    rows[i]!.forEach((to, j) => edge(rows[i - 1]![j]!, to));
+  if (end) for (const point of rows.at(-1)!) edge(point, end);
+  return spans;
+}
+
+/** Lateral coordinate identifying a median column, in millimetres. */
+const MEDIAN: number = 1e-6;
+
+test("a tilted neck ring closes across its pole as well as along the upright columns", () => {
+  const rim: AutoMovieVector3Tuple[] = [[0, 2, -4], [4, 1, 0], [0, 0, 4], [-4, 1, 0]];
+  const level: AutoMovieVector3Tuple[] = rim.map(([x, , z]) => [x, 4, z]);
+  const start: AutoMovieVector3Tuple = [0, 1, 0];
+  const levels = [-1, 0.5, 1.5, 2.5];
+  const expected = [undefined, [2, 4], [-2, 4], [-4, 4]];
+  assert.deepEqual(neckIntervals({ rows: [rim, level], start }, levels), expected);
+  assert.deepEqual(neckIntervals({ rows: [level, rim], end: start }, levels), expected);
+});
+
 /** How far a section of one part lies to the left, and behind and before on the median line. */
 function extentOf(cut: readonly (readonly [side: number, forward: number])[]): IExtent | null {
   // Each part has a row of points on the median line. The first ring of the head leans, and a level through its rim alone meets that line nowhere.
-  const depths: number[] = cut.filter(([x]) => Math.abs(x) < 1e-6).map(([, z]) => z);
+  const depths: number[] = cut.filter(([x]) => Math.abs(x) < MEDIAN).map(([, z]) => z);
   if (!depths.length) return null;
   return { side: Math.max(...cut.map(([x]) => x)), back: Math.min(...depths), front: Math.max(...depths) };
 }
@@ -196,9 +243,9 @@ function wayTo(point: AutoMovieVector3Tuple, rows: IHumanSkinSketch["rows"]): nu
     const next: number = (k + 1) % row.length;
     const [b, c, d]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [row[next]!, rows[i - 1]![k]!, rows[i - 1]![next]!];
     // No point of a face lies farther from its corner than both of its sides together.
-    if (V.norm(V.sub(a, point)) - 2 * Math.max(V.norm(V.sub(b, a)), V.norm(V.sub(c, a)), V.norm(V.sub(d, a))) > least) return;
+    if (AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(a, point)) - 2 * Math.max(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(b, a)), AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(c, a)), AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(d, a))) > least) return;
     for (let u: number = 0; u < 1; u += 0.25) for (let v: number = 0; v < 1; v += 0.25)
-      least = Math.min(least, V.norm(V.sub(V.combine([[(1 - u) * (1 - v), a], [u * (1 - v), b], [(1 - u) * v, c], [u * v, d]]), point)));
+      least = Math.min(least, AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidVector.combine([[(1 - u) * (1 - v), a], [u * (1 - v), b], [(1 - u) * v, c], [u * v, d]]), point)));
   });
   return least;
 }
@@ -274,12 +321,15 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
     const neck: INeck = drawOnce();
     const { joints: { neck: root, atlas }, trunk, head } = neck;
     // Between half a neck below its root and the root's upper end the skins of both parts meet.
-    const gaps: string[] = levelsOf(-0.5, 0.15, 26).flatMap((share) => {
-      const level: number = root![1] + share * (atlas![1] - root![1]);
-      const [below, above] = [trunk, head].map(({ rows }) => extentOf(sliceHumanSkin(level, [rows], [])));
+    const levels = levelsOf(-0.5, 0.15, 26).map((share) => root![1] + share * (atlas![1] - root![1]));
+    const lower = neckIntervals(trunk, levels);
+    const upper = neckIntervals(head, levels);
+    const gaps: string[] = levels.flatMap((level, i) => {
+      const below = lower[i];
+      const above = upper[i];
       if (!below || !above) return [];
-      const gap: number = Math.max(above.back - below.front, below.back - above.front);
-      return gap > 0 ? [`${gap.toFixed(2)} mm of air at ${level.toFixed(1)}`] : [];
+      const gap = Math.max(above[0] - below[1], below[0] - above[1]);
+      return gap > 0 ? [`${gap} mm of air at ${level} between [${below}] and [${above}]`] : [];
     });
     assert.deepEqual(gaps, [], gaps.length ? tell(neck) : undefined);
   });
@@ -406,8 +456,8 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
       neckBack: { x: 0, y: cervicaleHeight, z: around(neck, cervicaleHeight).back },
       sideNeckCenter: { x: 0, y: sideNeckPointHeight, z: (back + Math.min(front, throat)) / 2 },
     }).girth;
-    assert.ok(Math.abs(girth - neckBaseCircumference) <= Math.max(BUDGET, 0.005 * neckBaseCircumference),
-      Math.abs(girth - neckBaseCircumference) <= Math.max(BUDGET, 0.005 * neckBaseCircumference) ? undefined : `${girth.toFixed(1)} mm for ${neckBaseCircumference.toFixed(1)}\n${tell(neck)}`);
+    const fits = AutoMovieGeometryTolerance.withinSize(girth, neckBaseCircumference);
+    assert.ok(fits, fits ? undefined : `${girth.toFixed(1)} mm for ${neckBaseCircumference.toFixed(1)}\n${tell(neck)}`);
   });
 
   test("passes through the back and the front neck point", (): void => {

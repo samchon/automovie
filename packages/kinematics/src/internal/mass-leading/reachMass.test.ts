@@ -162,6 +162,10 @@ describe("The chains between a root and its contacts", (): void => {
     // The soles hold their attitude. Between hip and ankle lie 0.375 and 0.5 m, and 30 of 70 kg are 0.5 m over the hips.
     const legs = reachesOf(standing(supportRig(), 1, 0, [["leftSole", 0.125, 0], ["rightSole", -0.125, 0]]));
     assert.equal(legs.length, 2);
+    const [left, right] = legs;
+    assert.ok(left && right && "branch" in left && "branch" in right);
+    assert.notEqual(left.branch, right.branch);
+    assert.deepEqual(legs.map(({ bars }) => bars), [[0.375, 0.5], [0.375, 0.5]]);
     for (const { middle, span, folded, fixed } of legs) {
       near(span, 0.875, 1e-9, "Thigh and shank");
       // The hip is over the ankle, and the knee folds one bar onto the other.
@@ -175,6 +179,116 @@ describe("The chains between a root and its contacts", (): void => {
     }
   });
 
+  test("only the planted hinge supplies the limits of its own branch", () => {
+    const source = supportRig();
+    const rig: IAutoMovieRig = {
+      ...source,
+      joints: source.joints!.map((joint) => joint.child !== "leftShank" || joint.motion.type !== "axes"
+        ? joint
+        : {
+            ...joint,
+            motion: {
+              ...joint.motion,
+              axes: joint.motion.axes.map((axis) => ({ ...axis, speed: 180, acceleration: 900 })),
+            },
+          }),
+    };
+    const legs = reachesOf(standing(rig, 1, 0, [["leftSole", 0.125, 0], ["rightSole", -0.125, 0]]));
+    assert.equal(legs[0]!.bendSpeed, 180);
+    assert.equal(legs[0]!.bendAcceleration, 900);
+    assert.equal(legs[1]!.bendSpeed, undefined);
+    assert.equal(legs[1]!.bendAcceleration, undefined);
+  });
+
+  test("a bounded turn about the ankle keeps its hinge even when the opposite leg is coupled", () => {
+    const planted = reachesOf(standing({
+      ...supportRig(),
+      couplings: [{
+        type: "sum", id: "rightStop",
+        terms: [{ coordinate: { of: "rightShank", axis: "x" }, factor: 1 }],
+        range: { least: -90, most: 90 },
+      }],
+    }, 1, 0, [["leftSole", 0.125, 0], ["rightSole", -0.125, 0]], {
+      turnY: { type: "bounded", least: -10, most: 10 },
+    }));
+    assert.equal(planted.length, 2);
+    assert.deepEqual(planted[0]!.bars, [0.375, 0.5]);
+    assert.equal(planted[1]!.bars, undefined);
+    near(planted[0]!.span, 0.875, 1e-10, "the ankle-to-sole offset cannot extend a straight knee");
+    const high = reachedHeights(
+      planted.slice(0, 1), 1, "left", { x: 0, y: 0, z: 0.25 }, prepareLevelFrame({ x: 0, y: 1, z: 0 }),
+    );
+    assert.ok(high);
+    near(high[1], 0.125 + 15 / 70 + Math.sqrt(0.875 ** 2 - 0.25 ** 2), 1e-10, "moving past the ankle");
+  });
+
+  test.each([false, true])("the offset pivot sweeps only the permitted arc (reverse %s)", (reverse) => {
+    const base = standing(supportRig(), 1, 0, [["leftBall", 0.125, 0.125]], {
+      turnY: { type: "bounded", least: 0, most: 60 },
+    });
+    const [leg] = reachesOf({
+      ...base,
+      statements: base.statements.map((one) => one.type === "relation" && reverse
+        ? { ...one, a: one.b, b: one.a }
+        : one),
+    });
+    assert.ok(leg);
+    const radius = 0.125 * 0.5;
+    near(leg.span, 0.875 + radius, 1e-10, "the arc lies in a ball of half the chord length");
+    near(leg.folded!, 0.125 - radius, 1e-10, "the same uncertainty shortens the folded limit");
+    assert.equal(leg.bars, undefined, "the ankle itself is not pinned");
+    const [x, , , , y, , , , z] = leg.middle.coefficients;
+    near(x!, (reverse ? 1 : -1) * 0.125 * Math.sqrt(3) / 4, 1e-10, "the turn is relative to the first frame");
+    near(y!, 0.125 + 15 / 70, 1e-10, "the axial distance stays fixed");
+    near(z!, 0.125 / 4, 1e-10, "chord midpoint along the foot");
+  });
+
+  test("two pinned links bound a free ankle only while the pins stretch the chain straight", (): void => {
+    const source = supportRig();
+    const rig: IAutoMovieRig = {
+      ...source,
+      joints: source.joints!.map((joint) => joint.child !== "leftToes" ? joint : {
+        ...joint,
+        frame: { ...TRIAL_ORIGIN, position: { x: 0, y: -0.125, z: 0.125 } },
+        motion: {
+          type: "axes",
+          axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -60, most: 60 }, rest: 0 }],
+        },
+      }),
+      sites: source.sites!.map((site) => site.id !== "leftToe" ? site : {
+        ...site,
+        on: { type: "link", id: "leftToes", frame: { position: { x: 0, y: 0, z: 0.0625 }, rotation: turnBy("z", 180) } },
+      }),
+    };
+    const open = { type: "open" } as const;
+    const base = standing(rig, 1, 0, [["leftHeel", 0.125, -0.125], ["leftToe", 0.125, 0.1875]], {
+      turnX: open, turnY: open, turnZ: open,
+    });
+    const read = (free: boolean): readonly Reach[] => reachesOf({
+      ...base,
+      statements: base.statements.map((one) => one.type !== "relation" ? one : {
+        ...one,
+        a: { type: "held", frame: one.b, at: atMoment("begin") },
+        ...(free && one.id === "leftToe" ? { hold: { ...one.hold, z: open } } : {}),
+      }),
+    });
+    // The joint lies 0.25 m ahead of the heel and 0.0625 m behind the other pin.
+    // The ankle can turn about their line on a circle of radius 0.125 m.
+    const before = read(false);
+    const released = read(true);
+    const restored = read(false);
+    assert.deepEqual(restored, before);
+    near(before[0]!.span, 1, 1e-12, "Two bars and the radius about the pins");
+    near(before[0]!.middle.coefficients[8]!, 0, 1e-12, "The circle centre lies under the ankle");
+    // An unconstrained chain includes the outward rounding of all its bars.
+    const length = 0.875 + Math.hypot(0.125, 0.125);
+    near(released[0]!.span, length + 1e-12 * length, 1e-12, "The heel can turn freely");
+    const alone = reachesOf({ ...base, statements: base.statements.filter(
+      (one) => one.type !== "relation" || one.id !== "leftToe",
+    ) });
+    assert.equal(released[0]!.span, alone[0]!.span);
+  });
+
   test("a contact that may turn places only itself, on four legs as on two", (): void => {
     const hooves = reachesOf(standing(FOUR_LEGGED_RIG, 1.6, 180, [
       ["fore-left-hoof", 0.2, 1.3], ["fore-right-hoof", -0.2, 1.3], ["hind-left-hoof", 0.2, -0.3], ["hind-right-hoof", -0.2, -0.3],
@@ -185,6 +299,7 @@ describe("The chains between a root and its contacts", (): void => {
     ));
     assert.equal(hooves.length, 4);
     assert.equal(points.length, 2);
+    assert.deepEqual(points.map(({ bars }) => bars), [undefined, undefined]);
     for (const { span } of hooves.slice(2)) near(span, 1.1, 1e-9, "Both bars of a hind leg");
     for (const { span } of points) near(span, 1, 1e-9, "The whole leg");
   });

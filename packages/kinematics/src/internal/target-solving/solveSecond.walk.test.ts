@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedPose, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -95,9 +95,9 @@ function walk(declared: ITimed, name: string, count: number) {
     const link = rig.links.findIndex(({ id }) => id === on.id);
     const swept = acceptStaged(passes.sweepTree({ rig, pose: one, want: { velocities: true } }));
     const at = frameOfLink(swept.frames, link);
-    const arm = Q.rotateVector(at.rotation, on.frame.position);
+    const arm = AutoMovieGeometryQuaternion.rotateVector(at.rotation, on.frame.position);
     const speed = speedOfPoint(velocityOfLink(swept.velocities!, link), arm);
-    return { position: V.add(at.position, arm), speed: V.length(speed), velocity: speed, joints: one.rates! };
+    return { position: AutoMovieGeometryVector3.add(at.position, arm), speed: AutoMovieGeometryVector3.length(speed), velocity: speed, joints: one.rates! };
   };
   const border = (id: string, site: string, end: "start" | "end", interior?: number) => {
     const contact = contacts.find((one) => one.name === id)!;
@@ -114,14 +114,14 @@ function walk(declared: ITimed, name: string, count: number) {
     const other = sample(knot.rates(end === "start" ? "left" : "right"), site);
     const detail = JSON.stringify({ id, second, calls, rounds, speed: held.speed, height: held.position.y, velocity: held.velocity, work });
     assert.ok(calls > 0 && held.joints.length === rig.coordinates.length && other.joints.length === held.joints.length, detail);
-    assert.ok(V.distance(held.position, other.position) < 1e-8, detail);
+    assert.ok(AutoMovieGeometryVector3.distance(held.position, other.position) < 1e-8, detail);
     assert.ok(Math.abs(held.position.y) <= staging.staging.tolerance.distance && held.speed <= 1e-8, detail);
     if (interior !== undefined) {
       assert.ok(contact.start < interior && interior < contact.end);
       const inside = sample(solve(interior).pose, site);
       const reading = JSON.stringify({ id, second, interior, calls, rounds, velocity: inside.velocity, speed: inside.speed,
         position: inside.position, held: held.position, work });
-      assert.ok(V.distance(inside.position, held.position) <= staging.staging.tolerance.distance, reading);
+      assert.ok(AutoMovieGeometryVector3.distance(inside.position, held.position) <= staging.staging.tolerance.distance, reading);
       assert.ok(inside.speed <= 1e-8, reading);
     }
     return { second, held, other };
@@ -158,8 +158,8 @@ for (const [h, mass] of [[1.75, 70], [1.55, 52]] as const)
               const x = (site.startsWith("left") ? 1 : -1) * 0.0955 * h;
               const error = { x: position.x - x, y: position.y, z: position.z - z };
               const detail = JSON.stringify({ site, second, side, position, speed, velocity, x, z, work,
-                error, distance: V.length(error), greatestAxis: Math.max(Math.abs(error.x), Math.abs(error.y), Math.abs(error.z)) });
-              assert.ok(V.distance(position, { x, y: 0, z }) <= timed.staging.staging.tolerance.distance, detail);
+                error, distance: AutoMovieGeometryVector3.length(error), greatestAxis: Math.max(Math.abs(error.x), Math.abs(error.y), Math.abs(error.z)) });
+              assert.ok(AutoMovieGeometryVector3.distance(position, { x, y: 0, z }) <= timed.staging.staging.tolerance.distance, detail);
               assert.ok(speed <= 1e-8, detail);
             }
           }

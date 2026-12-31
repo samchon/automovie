@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import type { AutoMovieArchetypeShield } from "../models/weapons/AutoMovieArchetypeShield";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 const { foamRubber, pine, steel } = MATERIAL_DENSITIES;

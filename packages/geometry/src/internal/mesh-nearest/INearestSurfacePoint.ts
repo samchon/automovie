@@ -11,4 +11,12 @@ export interface INearestSurfacePoint {
 
   /** The way from the asked point to it, in the unit of the surface. */
   distance: number;
+
+  /**
+   * The most that rounding puts `distance` off the least distance to the triangles as stored.
+   *
+   * With `enough`, this holds only where `distance + error` exceeds it. Otherwise the search may
+   * have stopped early, and the least distance is only known to be at most `enough`.
+   */
+  error: number;
 }

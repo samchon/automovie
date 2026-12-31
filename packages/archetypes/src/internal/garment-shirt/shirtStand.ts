@@ -11,47 +11,51 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  */
 export function shirtStand(props: {
   height: number;
-  /** How far each end runs past the centre front. */
-  lap: number;
+  /** Both ends continue past the centre front by the declared collar lap. */
+  lapped: boolean;
   allowance: number;
   segments: number;
 }): Pick<IAutoMovieGarmentDeclaration.IPiece, "id" | "grain" | "runs"> {
-  const { height, lap, allowance, segments } = props;
+  const { height, lapped, allowance, segments } = props;
   /** A place on a side, by its way out from the centre front. */
   const at = (
     side: "left" | "right",
-    out: number,
-    y: number,
+    past: boolean,
+    y: IAutoMovieGarmentDeclaration.Coordinate,
   ): IAutoMovieGarmentDeclaration.IPoint => {
     const way: number = side === "left" ? -1 : 1;
-    return { x: { at: way * out, plus: { [`${side}.neckline`]: way } }, y };
+    return {
+      x: { at: 0, plus: { [`${side}.neckline`]: way, ...(past && { "collar.lap": way }) } },
+      y,
+    };
   };
+  const middle = { at: 0, plus: { "collar.height": 0.5 } };
   const front = (side: "left" | "right") => ({
     opening: `${side}.placket`,
     allowance,
-    ...(lap ? { segments } : {}),
+    ...(lapped ? { segments } : {}),
   });
   return {
     id: "stand",
     grain: { x: 0, y: 1 },
     runs: [
-      ...(lap ? [{ id: "lap.left", from: at("left", lap, 0), allowance }] : []),
-      { id: "bottom.left", from: at("left", 0, 0), allowance },
+      ...(lapped ? [{ id: "lap.left", from: at("left", true, 0), allowance }] : []),
+      { id: "bottom.left", from: at("left", false, 0), allowance },
       { id: "bottom.right", from: { x: 0, y: 0 }, allowance },
-      ...(lap ? [{ id: "lap.right", from: at("right", 0, 0), allowance }] : []),
+      ...(lapped ? [{ id: "lap.right", from: at("right", false, 0), allowance }] : []),
       {
         id: "right",
-        from: at("right", lap, 0),
+        from: at("right", true, 0),
         ...front("right"),
-        ...(lap ? { bend: [at("right", lap, height / 2), at("right", lap, height)] as const } : { through: [at("right", 0, height / 2)] }),
+        ...(lapped ? { bend: [at("right", true, middle), at("right", true, height)] as const } : { through: [at("right", false, middle)] }),
       },
-      { id: "top.right", from: at("right", 0, height), allowance },
+      { id: "top.right", from: at("right", false, height), allowance },
       { id: "top.left", from: { x: 0, y: height }, allowance },
       {
         id: "left",
-        from: at("left", 0, height),
+        from: at("left", false, height),
         ...front("left"),
-        ...(lap ? { bend: [at("left", lap, height), at("left", lap, height / 2)] as const } : { through: [at("left", 0, height / 2)] }),
+        ...(lapped ? { bend: [at("left", true, height), at("left", true, middle)] as const } : { through: [at("left", false, middle)] }),
       },
     ],
   };

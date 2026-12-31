@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations as Dense } from "@automovie/geometry";
+import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSex } from "@automovie/interface";
 
 import { HUMAN_MEASURE_ROWS } from "./HUMAN_MEASURE_ROWS";
@@ -40,7 +40,7 @@ export function prepareHumanMeasureSystem() {
       });
     }
     // One on the diagonal and a sum of squares have no smaller pivot than one.
-    const solve: Solve = Dense.prepareDenseCholesky(matrix)!;
+    const solve: Solve = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(matrix)!;
     last = { sex, sites: [...sites], solve };
     return solve;
   };

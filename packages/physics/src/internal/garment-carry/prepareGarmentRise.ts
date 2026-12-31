@@ -1,5 +1,6 @@
+import type { AutoMovieGeometryMeshFollow } from "@automovie/geometry";
+
 import type { IGarmentRise } from "./IGarmentRise";
-import type { IGarmentSheet } from "./IGarmentSheet";
 
 /**
  * Prepare to read which point of a surface stands farthest out through a flat triangle over it.
@@ -10,7 +11,7 @@ import type { IGarmentSheet } from "./IGarmentSheet";
  * @param offsets Change in half thickness of each face, which it stands out by.
  */
 export function prepareGarmentRise(
-  sheet: IGarmentSheet,
+  sheet: AutoMovieGeometryMeshFollow.ISheet,
   offsets?: Float64Array,
 ): IGarmentRise {
   const { indices, starts, faces } = sheet;

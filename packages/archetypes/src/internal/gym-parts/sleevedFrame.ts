@@ -1,9 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeSleeve } from "../models/gym/AutoMovieArchetypeSleeve";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { SLEEVE_PAIRS } from "./SLEEVE_PAIRS";
@@ -36,17 +36,17 @@ export function sleevedFrame(
 ): IAutoMoviePartAssembly {
   const { leftSleeve, rightSleeve } = barSleeves(
     {
-      length: M.plus(bar.collar, bar.loadable),
+      length: MEASURE.plus(bar.collar, bar.loadable),
       diameter: bar.sleeve,
       collarWidth: bar.collar,
       color: bar.sleeveColor,
-      kg: M.times(0.5, M.less(bar.massKg, bar.frameKg)),
+      kg: MEASURE.times(0.5, MEASURE.less(bar.massKg, bar.frameKg)),
     },
     bar,
   );
   const { mounts, exports } = sleevedBar(bar.between, leftSleeve, rightSleeve);
   const held = Object.fromEntries(
-    Object.keys(frame.sites).map((name) => [name, A.ref("frame", name)]),
+    Object.keys(frame.sites).map((name) => [name, AutoMovieArchetypePart.ref("frame", name)]),
   );
   return declareStandingBodies({
     base: "bar",
@@ -68,7 +68,10 @@ export function sleevedFrame(
       sites: { ...held, ...exports?.sites },
     },
     rig: {
-      symmetries: [declareMirrorSymmetry([...pairs, ...SLEEVE_PAIRS], SLEEVE_SPINS)],
+      symmetries: [{
+        ...declareMirrorSymmetry([...pairs, ...SLEEVE_PAIRS], SLEEVE_SPINS),
+        sameParts: ["leftSleeve", "rightSleeve"],
+      }],
     },
   });
 }

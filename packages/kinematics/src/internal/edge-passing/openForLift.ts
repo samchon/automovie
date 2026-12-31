@@ -8,17 +8,15 @@ import type {
 } from "@automovie/interface";
 
 import { isRolled } from "../contact-resting/isRolled";
-import { activeAt } from "../frame-moving/activeAt";
 import { linksApart } from "../frame-owners/linksApart";
 import { freedBy } from "../joint-keeping/freedBy";
 import { isRated } from "../joint-keeping/isRated";
 import { openTied } from "../joint-keeping/openTied";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
-import { findPieces } from "../pose-joining/findPieces";
 import type { IRootSection } from "../root-carrying/IRootSection";
-import { basesAt } from "../root-carrying/basesAt";
 import { rootSections } from "../root-carrying/rootSections";
+import { prepareLifts } from "./prepareLifts";
 
 /**
  * Tell what a relation may move at a second outside its own time.
@@ -34,13 +32,14 @@ export function openForLift(
   second: number,
   led: readonly IMovement.ILed[] = [],
   sections: readonly IRootSection[] = rootSections(timed, true),
+  plan = prepareLifts(timed, pieces, sections),
 ): IOpened {
   const { staging, reads, schedule: { seconds } } = timed;
+  const { active, bases } = plan.around([relation], second);
   const freed: ReturnType<typeof freedBy> = freedBy(
     staging,
-    basesAt(staging, seconds, second),
+    bases,
   );
-  const active: readonly number[] = [...activeAt(staging, seconds, second)];
   const side: AutoMovieCompilerSide = second === seconds[1] ? "left" : "right";
   function onSide({ start, end }: IAutoMovieMotionInterval): boolean {
     return side === "right"
@@ -71,12 +70,13 @@ export function openForLift(
         continue;
       }
       if (!root || fixed) continue;
-      const by: IRootSection["by"] | undefined = (sections.find(
+      const roots = plan.roots.get(body) ?? [];
+      const by: IRootSection["by"] | undefined = (roots.find(
         (one: IRootSection): boolean => one.body === body && onSide(one.interval),
-      ) ?? sections.find(
+      ) ?? roots.find(
         ({ body: other, interval: { start, end } }) => other === body && start <= second && second <= end,
       ))?.by;
-      const holder: number = findPieces(pieces, body, second, side)?.holder ??
+      const holder: number = plan.curves.at(body, second, side)?.holder ??
         -1;
       const isLedRoot: boolean =
         by === "rest" &&

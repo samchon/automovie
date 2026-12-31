@@ -6,7 +6,7 @@ import type {
 } from "../contracts";
 
 import { cutRecoveryMeshLevel } from "../level-sections/cutRecoveryMeshLevel";
-import { recoveryLevelSolids as solids } from "../test/recovery/recoveryLevelSolids";
+import { recoveryLevelSolids } from "../test/recovery/recoveryLevelSolids";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { prepareRecoveryOpenSlabGraph } from "./prepareRecoveryOpenSlabGraph";
 
@@ -54,7 +54,7 @@ describe("prepareRecoveryOpenSlabGraph", (): void => {
   });
 
   test("follows both border paths of a hole into the corner where they meet", (): void => {
-    const { vertices, triangles }: solids.ISolid = solids.pierced("above");
+    const { vertices, triangles }: recoveryLevelSolids.ISolid = recoveryLevelSolids.pierced("above");
     const source: IAutoMovieRecoveryOpenSlabGraph.ISource = {
       vertices,
       triangles,

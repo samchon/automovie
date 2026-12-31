@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
+import { AutoMovieArchetypeStageJacket } from "../../templates/props/AutoMovieArchetypeStageJacket";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
@@ -52,7 +52,7 @@ const zipPull = (closed: 0 | 1): IArchetypePromise => ({
 const jacket = (
   changes: Partial<AutoMovieArchetypeStageJacket.IParams> = {},
 ) =>
-  AutoMovieArchetypeStageJacket.create({
+  AutoMovieArchetypeStageJacket.part({
     ...JACKET_INPUTS,
     ...changes,
   });

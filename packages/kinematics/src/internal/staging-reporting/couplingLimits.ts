@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { AutoMovieStagingUnit } from "@automovie/interface";
 
 import { coordinateAllowance } from "../least-work/coordinateAllowance";
@@ -74,7 +74,7 @@ export function couplingLimits(
   function limitsOf(
     part: string,
     field: string,
-    coupling: Room.RigCoupling,
+    coupling: AutoMovieGeometryRigRoomOperations.RigCoupling,
   ): readonly IAskedLimit[] {
     switch (coupling.type) {
       case "sum": {
@@ -98,9 +98,9 @@ export function couplingLimits(
               askWithin(
                 isPlain
                   ? sourceSum(context, number, coupling, interval)
-                  : sourceLaw(context, number, unitOf(coordinates[0]!), Room.coordinatesOf(coupling), {
-                      valueOf: (values) => Room.sumOf(coupling, values).value,
-                      boundsOf: (from, to) => Room.boundSum(coupling, (one) => ({ least: from[one]!, most: to[one]! })),
+                  : sourceLaw(context, number, unitOf(coordinates[0]!), AutoMovieGeometryRigRoomOperations.coordinatesOf(coupling), {
+                      valueOf: (values) => AutoMovieGeometryRigRoomOperations.sumOf(coupling, values).value,
+                      boundsOf: (from, to) => AutoMovieGeometryRigRoomOperations.boundSum(coupling, (one) => ({ least: from[one]!, most: to[one]! })),
                     }, interval),
                 low,
                 high,
@@ -117,10 +117,10 @@ export function couplingLimits(
             askWithin(
               coupling.type === "table" && !coupling.repeats
                 ? sourceRows(context, number, follower, coupling.leader, coupling.rows, 2, 1, interval)
-                : sourceLaw(context, number, unitOf(follower), [follower, ...Room.leadersOf(coupling, follower)], {
-                    valueOf: (values) => values[follower]! - Room.followerOf(rig, coupling, follower, values)!.value,
+                : sourceLaw(context, number, unitOf(follower), [follower, ...AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower)], {
+                    valueOf: (values) => values[follower]! - AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values)!.value,
                     boundsOf: (from, to) => {
-                      const { least, most } = Room.boundsOf(rig, coupling, follower, from, to)!;
+                      const { least, most } = AutoMovieGeometryRigRoomOperations.boundsOf(rig, coupling, follower, from, to)!;
                       return { least: from[follower]! - most, most: to[follower]! - least };
                     },
                   }, interval),
@@ -141,7 +141,7 @@ export function couplingLimits(
 }
 
 /** The field of a coupling that states what it asks. */
-const FIELDS: Readonly<Record<Room.RigCoupling["type"], string>> = {
+const FIELDS: Readonly<Record<AutoMovieGeometryRigRoomOperations.RigCoupling["type"], string>> = {
   sum: "range",
   table: "rows",
   rod: "rod",
@@ -150,7 +150,7 @@ const FIELDS: Readonly<Record<Room.RigCoupling["type"], string>> = {
   latch: "free",
 };
 
-function sameState(one: Room.ITieState, other: Room.ITieState): boolean {
+function sameState(one: AutoMovieGeometryRigRoomOperations.ITieState, other: AutoMovieGeometryRigRoomOperations.ITieState): boolean {
   return (
     one.engaged === other.engaged &&
     one.at === other.at &&

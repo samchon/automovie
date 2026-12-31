@@ -10,8 +10,9 @@ export function takeCrossingPart(
   const shape: ICrossingShape = part.shape as ICrossingShape;
   const taken = {
     shape,
-    labels: part.labels ?? null,
+    labels: part.labels === undefined ? null : Float64Array.from(part.labels),
     group: part.group,
+    search: slot === undefined || slot.search || slot.group !== part.group,
     extent: shape.extent,
     local: shape.stated.positions,
     error: part.error,

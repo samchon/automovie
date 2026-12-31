@@ -21,7 +21,8 @@ test("session accounting instruments the complete physical owner set before acce
       expected["packages/" + folder + "/" + name + ".ts"] = count;
   }
   include("compiler/src/internal/records", {
-    runRecord: 5, workOf: 1, register: 1, keepAnswer: 1, testRecord: 2, inputHolds: 3,
+    runRecord: 5, workOf: 1, register: 1, keepAnswer: 1, testRecord: 2, inputHolds: 4,
+    recordHolds: 1,
     measureValue: 9, ownInput: 1, charge: 2, createSharedStore: 2, createDatabase: 2,
     lendAnswer: 1, shareLists: 8,
   });
@@ -41,14 +42,32 @@ test("session accounting instruments the complete physical owner set before acce
   include("physics/src/internal/clearance", {
     readLinkDistance: 1, readSolidDistance: 1, proveOverTime: 3, sweptApart: 4,
   });
+  const failures: string[] = [];
   for (const file of Object.keys(expected)) {
-    const original = source(file);
-    const marked = markers.instrument(file, original);
-    assert.equal(marked.split("const ownerProbe = ").length, 2, file);
-    assert.throws(() => markers.instrument(file, original), /Repeated session source/u);
+    try {
+      const original = source(file);
+      const marked = markers.instrument(file, original);
+      assert.equal(marked.split("const ownerProbe = ").length, 2, file);
+      assert.throws(() => markers.instrument(file, original), /Repeated session source/u);
+    } catch (error) {
+      failures.push(file + ": " + String(error));
+    }
   }
+  assert.deepEqual(failures, []);
   const { sites } = markers.finish();
   assert.deepEqual(sites, expected);
+  const inputFile = "packages/compiler/src/internal/records/ownInput.ts";
+  const current = source(inputFile);
+  const legacy = current.replace("function ownDeclaration(", "function oldDeclaration(")
+    .replace("plain ? ownDeclaration(item) : own(item)", "own(item)");
+  for (const contents of [current, legacy]) {
+    const marked = markSessions().instrument(inputFile, contents);
+    for (const counter of ["listCopies", "listSlotBytes", "binaryCopies", "binaryBytes"])
+      assert.equal(marked.split('name: "input.' + counter + '"').length, 2);
+    for (const call of ["own(item)", "ownDeclaration(item)"])
+      assert.throws(() => markSessions().instrument(inputFile, contents + "\n" + call + ";"), /Unexpected/u);
+    assert.throws(() => markSessions().instrument(inputFile, contents.replace("own(item)", "other(item)")), /Unexpected/u);
+  }
   const shareFile = "packages/compiler/src/internal/records/shareLists.ts";
   const legacyShare = source(shareFile).replace(
     "const left: unknown = before[i];",
@@ -56,6 +75,132 @@ test("session accounting instruments the complete physical owner set before acce
   );
   const legacyMarked = markSessions().instrument(shareFile, legacyShare);
   assert.equal(legacyMarked.split('name: "ownership.descriptors"').length, 6);
+});
+
+test("session accounting records one solve before either reuse strategy and counts only fresh searches", () => {
+  const file = "packages/kinematics/src/internal/pose-solve/solvePose.ts";
+  const previous = "const reused = props.rounds === 0 && previous !== undefined ? reuse(props, previous) : null;";
+  const recent = "let reused: IPoseProblem | null = null;";
+  const search = "const searched: ISolvedSteps = reused === null ? searchPose(problem) : settled;";
+  const mark = (entry: string) => markSessions().instrument(file, entry + "\n" + search);
+  for (const entry of [previous, recent]) {
+    const marked = mark(entry);
+    assert.match(marked, /^ownerProbe\.publish\(\{ name: "pose\.solve".*"pose-solving".*\n/u);
+    assert.ok(marked.includes(entry));
+    assert.match(marked, /if \(reused === null\) ownerProbe\.publish\(\{ name: "pose\.search"/u);
+    assert.ok(marked.includes(search));
+    assert.throws(() => mark(entry + entry), /Unexpected/u);
+  }
+  assert.throws(() => mark(previous + recent), /Unexpected/u);
+  assert.throws(() => mark("// " + recent), /Unexpected/u);
+});
+
+test("session accounting counts the shared read once and preserves each revision's key", () => {
+  const file = "packages/compiler/src/internal/records/createSharedStore.ts";
+  const mark = (text: string) => markSessions().instrument(file, text);
+  const old = "return entries.get(compositeKey(name, codeVersion, inputVersion));";
+  const current = "return entries.get(compositeKey(name, codeVersion, inputVersion, installation),);";
+  const insert = "entries.set(key, answer);";
+  const live = source(file);
+  const stored = "entries.set(key, { answer, loanTrace });";
+  const measured = mark(live);
+  assert.equal(measured.split('name: "store.insertions"').length, 2);
+  assert.equal(measured.split('name: "store.insertedBytes"').length, 2);
+  assert.match(measured, /"store\.insertions".*"store\.insertedBytes", amount: added,.*\nentries\.set\(key, \{ answer, loanTrace \}\);/u);
+  for (const site of [old, current, current.replace("),);", "));")]) {
+    const text = site.replace("entries.get(", "entries.get(\n  /* store key */ ") + "\n" + insert;
+    const marked = mark(text);
+    assert.equal(marked.split('name: "store.readAttempts"').length, 2);
+    assert.ok(marked.replaceAll(/\s/gu, "").includes(
+      'name:"store.readAttempts",amount:1,mode:"add"});' + site.replaceAll(/\s/gu, ""),
+    ));
+    assert.match(marked, /"store\.insertions".*"store\.insertedBytes", amount: added,.*\nentries\.set\(key, answer\);/u);
+    for (const extra of [old, current])
+      assert.throws(() => mark(text + "\n" + extra), /Unexpected/u);
+  }
+  for (const invalid of [
+    live.replace("return entries.get(", "return other.get("),
+    live.replace(stored, insert),
+    live.replace(stored, "entries.set(key, { loanTrace, answer });"),
+    live + "\n" + insert,
+    live + "\n" + stored,
+    live.replace("inputVersion, installation)", "installation, inputVersion)"),
+    live.replace("inputVersion, installation)", "inputVersion)"),
+    "// " + old + "\n" + insert,
+  ]) assert.throws(() => mark(invalid), /Unexpected/u);
+});
+
+test("session accounting observes the left mass target once for a filtered or indexed way", () => {
+  const file = "packages/kinematics/src/internal/mass-movement/leanMass.ts";
+  const indexed = 'const there = readWay(way, second, "left", firstPiece, afterPiece).place;';
+  const sample = (site: string) => [
+    "if (aimed) way = followLoads(own, aimed);",
+    site,
+    "if (wished.every(Boolean)) return null;",
+    "return shifts && new Map([...parted]);",
+  ].join("\n");
+  const filtered = 'const there: Vector = readWay(way.filter(({ stretch }) => stretch === index), second, "left"';
+  const cases = [indexed, filtered + ").place;", filtered + ",).place;"];
+  const note = 'sessionProbe.publish({ kind: "mass-target", value: { index, second, there } });';
+  const live = markSessions().instrument(file, source(file));
+  assert.ok(live.includes(indexed + "\n" + note));
+  for (const site of cases) {
+    const input = sample(site.replace("readWay(", "readWay /* per stretch */ (\n    "));
+    const marked = markSessions().instrument(file, input);
+    assert.equal(marked.split(note).length, 2);
+    assert.ok(marked.includes(site + "\n" + note));
+    for (const extra of cases)
+      assert.throws(() => markSessions().instrument(file, input + "\n" + extra), /Unexpected/);
+  }
+  for (const wrong of ["", indexed.replace('"left"', '"right"'),
+    indexed.replace("firstPiece, afterPiece", "afterPiece, firstPiece")])
+    assert.throws(() => markSessions().instrument(file, sample(wrong)),
+      /Unexpected mass target site/);
+});
+
+test("session accounting charges nested reads only on a digest miss or an uncached read", () => {
+  const file = "packages/compiler/src/internal/records/inputHolds.ts";
+  const live = source(file);
+  const marked = markSessions().instrument(file, live);
+  const digest = "Plain.digestPlainContent(item)";
+  assert.equal(marked.split('name: "records.inputDigests"').length, 3);
+  assert.match(marked, /if \(!request\.digests\) return \(ownerProbe\.publish\(\{ name: "records\.inputDigests".*Plain\.digestPlainContent\(item\)\);/u);
+  assert.match(marked, /if \(previous !== undefined\) return previous;\s*const digest = \(ownerProbe\.publish\(\{ name: "records\.inputDigests".*Plain\.digestPlainContent\(item\)\);/u);
+  for (const site of ["return " + digest, "const digest = " + digest]) {
+    assert.throws(() => markSessions().instrument(file, live.replace(site, "return previous")), /Unexpected site/u);
+    assert.throws(() => markSessions().instrument(file, live + "\n" + site), /Unexpected site/u);
+  }
+  const legacy = live.slice(0, live.indexOf("  function nestedDigest("))
+    .replace("? nestedDigest()", "? " + digest) + "}";
+  const old = markSessions().instrument(file, legacy);
+  assert.equal(old.split('name: "records.inputDigests"').length, 2);
+  assert.match(old, /rest\.length\s*\? \(ownerProbe\.publish\(\{ name: "records\.inputDigests"/u);
+  assert.throws(() => markSessions().instrument(file, legacy + digest), /Unexpected site/u);
+});
+
+test("session accounting includes each dependency considered before borrowing or retaining an answer", () => {
+  const root = "packages/compiler/src/internal/records/";
+  const live = source(root + "recordHolds.ts");
+  const block = "record.edges.every((edge) => {";
+  const measured = markSessions().instrument(root + "recordHolds.ts", live);
+  assert.equal(measured.split('name: "records.edgesVisited"').length, 2);
+  assert.match(measured, /record\.edges\.every\(\(edge\) => \{\s*ownerProbe\.publish\(\{ name: "records\.edgesVisited"[^\n]*\n\s*if \(edge\.inner\.length\)/u);
+  const legacy = 'record.edges.every((edge) => !edge.inner.length && (edge.type === "input"' +
+    ' ? inputHolds(forest, edge, selection, false) : recordHolds(edge.record, forest, tested, selection)))';
+  for (const invalid of [live.replace(block, ""), live + live, live + legacy])
+    assert.throws(() => markSessions().instrument(root + "recordHolds.ts", invalid), /Unexpected site/u);
+  for (const [file, code] of [
+    ["recordHolds.ts", legacy],
+    ["keepOwned.ts", legacy.replace("!edge.inner.length && ", "")],
+  ] as const) {
+    const site = "record.edges.every((edge) => ";
+    const instrument = (text: string) => markSessions().instrument(root + file, text);
+    const marked = instrument(code);
+    assert.equal(marked.split('name: "records.edgesVisited"').length, 2);
+    assert.match(marked, /record\.edges\.every\(\(edge\) => \(ownerProbe\.publish\(\{ name: "records\.edgesVisited"/u);
+    assert.throws(() => instrument(code.replace(site, "record.edges.some((edge) => ")), /Unexpected site/u);
+    assert.throws(() => instrument(code + code), /Unexpected site/u);
+  }
 });
 
 test("session accounting counts hidden field scans only on retained data and charges prefix copies at the loop", () => {
@@ -79,7 +224,16 @@ test("session accounting keeps both runRecord reuse paths inside their own excep
   const compact = live.replace(/store\.observe\?\.\(\s*(workOf\(record, "reuse", place\.forest\.revision, place\.entry\)),?\s*\);/gu,
     "store.observe?.($1);");
   assert.equal(compact.split('store.observe?.(workOf(record, "reuse",').length, 3);
-  for (const text of [live, compact, live.replaceAll("\n", "\r\n")]) {
+  const previous = 'workOf({ ...record, key }, "execute",';
+  const current = 'workOf(record, "execute",';
+  const legacy = live.replace(current, previous);
+  const direct = live.replace(previous, current);
+  assert.notEqual(direct, legacy);
+  assert.throws(() => markSessions().instrument(file, direct + "\n" + previous));
+  const spaced = 'workOf(\n  record,\n  "execute",';
+  const tight = 'workOf({...record,key},"execute",';
+  for (const text of [legacy, direct, compact, live.replaceAll("\n", "\r\n"),
+    direct.replace(current, spaced), legacy.replace(previous, tight)]) {
     const marked = markSessions().instrument(file, text);
     const blocks = marked.split("catch (error)");
     assert.match(blocks[0]!, /try \{\s*ownerProbe\.publish\(\{ name: "store.restoreAttempts".*\n\s*saved = restoreAnswer/u);
@@ -89,7 +243,8 @@ test("session accounting keeps both runRecord reuse paths inside their own excep
     assert.equal(marked.split("record.query.execute(").length, 2);
     assert.equal(marked.split('workOf({ ...record, key, version }, "execute"').length, 2);
     for (const site of ["if (saved) {", "if (shared !== undefined) {", "saved = restoreAnswer(",
-      'workOf({ ...record, key }, "execute",', "return record.query.execute("]) {
+      [previous, current, spaced, tight].find((call) => text.includes(call))!,
+      "return record.query.execute("]) {
       const absent = text.replace(site, "");
       assert.throws(() => markSessions().instrument(file, absent));
       assert.throws(() => markSessions().instrument(file, text + "\n" + text.slice(text.indexOf(site))));

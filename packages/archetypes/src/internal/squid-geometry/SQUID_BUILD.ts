@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import type { AutoMovieArchetypeSquid } from "../models/animals/aquatic/AutoMovieArchetypeSquid";
 
 /** A squid's build. Every value is an estimate that an author can state over. */
 export const SQUID_BUILD: AutoMovieArchetypeSquid.IBuild = {

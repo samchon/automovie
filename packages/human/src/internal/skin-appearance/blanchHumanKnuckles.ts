@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanFingerBox } from "./IHumanFingerBox";
@@ -60,9 +60,9 @@ export function blanchHumanKnuckles(
         const strength: number = WHOLE *
           (0.23 +
           0.77 * (1 -
-          U.smoothstepBetween(1, 3, finger)));
+          AutoMovieGeometryUnitStepOperations.smoothstepBetween(1, 3, finger)));
         out[v] = Math.max(
-          out[v]!, strength * AutoMovieGeometryMath.exp(-side * side - way * way) * U.smoothstepBetween(-0.24, 0.54, facing),
+          out[v]!, strength * AutoMovieGeometryMath.exp(-side * side - way * way) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.24, 0.54, facing),
         );
       }
     }

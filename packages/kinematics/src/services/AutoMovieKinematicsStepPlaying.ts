@@ -7,40 +7,42 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { IDrawn as Drawn } from "../internal/leg-solving/IDrawn";
-import type { ILeg as Leg } from "../internal/leg-solving/ILeg";
-import type { ILegAsked as LegAsked } from "../internal/leg-solving/ILegAsked";
-import type { ILegRead as LegRead } from "../internal/leg-solving/ILegRead";
-import type { ILegTies as LegTies } from "../internal/leg-solving/ILegTies";
-import type { ILooked as Looked } from "../internal/leg-solving/ILooked";
-import type { ILooks as Looks } from "../internal/leg-solving/ILooks";
-import type { IMovement as Movement } from "../internal/leg-solving/IMovement";
-import type { IOpenedLeg as OpenedLeg } from "../internal/leg-solving/IOpenedLeg";
-import type { IPassState as PassState } from "../internal/leg-solving/IPassState";
-import type { IPasses as Passes } from "../internal/leg-solving/IPasses";
-import type { IPlayed as Played } from "../internal/leg-solving/IPlayed";
-import type { IReadingNumbers as ReadingNumbers } from "../internal/leg-solving/IReadingNumbers";
-import type { IRetimed as Retimed } from "../internal/leg-solving/IRetimed";
-import type { ITimed as Timed } from "../internal/leg-solving/ITimed";
-import type { ITold as Told } from "../internal/leg-solving/ITold";
+import type { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
+import type * as DrawnTypes from "../internal/leg-solving/IDrawn";
+import type * as LegTypes from "../internal/leg-solving/ILeg";
+import type * as LegAskedTypes from "../internal/leg-solving/ILegAsked";
+import type * as LegReadTypes from "../internal/leg-solving/ILegRead";
+import type * as LegTiesTypes from "../internal/leg-solving/ILegTies";
+import type * as LookedTypes from "../internal/leg-solving/ILooked";
+import type * as LooksTypes from "../internal/leg-solving/ILooks";
+import type * as MovementTypes from "../internal/leg-solving/IMovement";
+import type * as OpenedLegTypes from "../internal/leg-solving/IOpenedLeg";
+import type * as PassStateTypes from "../internal/leg-solving/IPassState";
+import type * as PassesTypes from "../internal/leg-solving/IPasses";
+import type * as PlayedTypes from "../internal/leg-solving/IPlayed";
+import type * as ReadingNumbersTypes from "../internal/leg-solving/IReadingNumbers";
+import type * as RetimedTypes from "../internal/leg-solving/IRetimed";
+import type * as TimedTypes from "../internal/leg-solving/ITimed";
+import type * as ToldTypes from "../internal/leg-solving/ITold";
 import { finishMovement } from "../internal/leg-solving/finishMovement";
 import { playMovement } from "../internal/leg-solving/playMovement";
 import { playSteps } from "../internal/leg-solving/playSteps";
 import { tellWork } from "../internal/leg-solving/tellWork";
 import { untestedReport } from "../internal/leg-solving/untestedReport";
-import type { IDecision as Decision } from "../internal/schedule-setting/IDecision";
+import type * as DecisionTypes from "../internal/schedule-setting/IDecision";
 import type { IReplay } from "../internal/span-recalling/IReplay";
 import { wantedWays } from "../internal/way-playing/wantedWays";
 
 /** Work out the movement of a leg step by step. */
 export namespace AutoMovieKinematicsStepPlaying {
   /** A staging whose moments have their seconds, with what follows from these alone. */
-  export type ITimed = Timed;
+  export type ITimed = TimedTypes.ITimed;
 
-  /** The looks and the solved parts of one play of a leg, in declaration order. */
+  /** The looks, clearances and solved parts of one play of a leg, in declaration order. */
   export interface IHistory {
     readonly looks: ILooks;
     readonly solved: IReplay.IHistory;
+    readonly clearances?: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast>;
   }
 
   /**
@@ -49,10 +51,10 @@ export namespace AutoMovieKinematicsStepPlaying {
    * Those with a unit are recorded, and the unit names the thing whose answer this is, so
    * that an edit replaces it. The others cost less than a record.
    */
-  export type IPasses = Passes;
+  export type IPasses = PassesTypes.IPasses;
 
   /** What is not as it was declared, at a place of the staging. */
-  export type IFinding = Passes.IFinding;
+  export type IFinding = PassesTypes.IPasses.IFinding;
 
   /**
    * What the rounds before have found.
@@ -60,28 +62,28 @@ export namespace AutoMovieKinematicsStepPlaying {
    * A round makes a new state from the old one and reads no answer of its own, so nothing
    * depends on itself.
    */
-  export type IPassState = PassState;
+  export type IPassState = PassStateTypes.IPassState;
 
   /** The movement of all bodies as far as it is worked out. */
-  export type IMovement = Movement;
+  export type IMovement = MovementTypes.IMovement;
 
   /** A time in which the root of one body follows its own curves. */
-  export type ILed = Movement.ILed;
+  export type ILed = MovementTypes.IMovement.ILed;
 
   /** The movement of a whole staging, with what is to be said about how it came about. */
-  export type IPlayed = Played;
+  export type IPlayed = PlayedTypes.IPlayed;
 
   /** A staging at new seconds, from which its movement is worked out again. */
-  export type IRetimed = Retimed;
+  export type IRetimed = RetimedTypes.IRetimed;
 
   /** A look at a movement with the times at which it was made, from which the next play begins. */
-  export type ILooked = Looked;
+  export type ILooked = LookedTypes.ILooked;
 
   /** Every look of one play by its place in it, from which a play that differs in little takes what stands. */
-  export type ILooks = Looks;
+  export type ILooks = LooksTypes.ILooks;
 
   /** A finished motion with everything in it that is not as declared. */
-  export type IDrawn = Drawn;
+  export type IDrawn = DrawnTypes.IDrawn;
 
   /**
    * What is decided and known when a leg of a staging begins.
@@ -90,34 +92,34 @@ export namespace AutoMovieKinematicsStepPlaying {
    * because a group that is taken gives the numbers behind it another meaning. The finished curves
    * follow from the seconds of a plan, so `IOpenedLeg` holds them.
    */
-  export type ILeg = Leg;
+  export type ILeg = LegTypes.ILeg;
 
   /** What is asked of whoever plays one leg. */
-  export type ILegAsked = LegAsked;
+  export type ILegAsked = LegAskedTypes.ILegAsked;
 
   /** One reading of a staging, with what was decided so far. */
-  export type ILegRead = LegRead;
+  export type ILegRead = LegReadTypes.ILegRead;
 
   /** What the ties of the rigs remember when a leg begins, for each body that has ties which can change. */
-  export type ILegTies = LegTies;
+  export type ILegTies = LegTiesTypes.ILegTies;
 
   /** Where one movement goes on when a leg begins, in the numbers of the plan of that leg. */
-  export type IOpenedLeg = OpenedLeg;
+  export type IOpenedLeg = OpenedLegTypes.IOpenedLeg;
 
   /** A finding with the time and the bodies that it speaks of. */
-  export type ITold = Told;
+  export type ITold = ToldTypes.ITold;
 
   /** What the numbers of one reading of a staging are in another one. */
-  export type IReadingNumbers = ReadingNumbers;
+  export type IReadingNumbers = ReadingNumbersTypes.IReadingNumbers;
 
   /** The end of a leg: a second at which something is decided. */
-  export type IDecision = Decision;
+  export type IDecision = DecisionTypes.IDecision;
 
   /** One moment at which something is decided. */
-  export type IDecisionMoment = Decision.IMoment;
+  export type IDecisionMoment = DecisionTypes.IDecision.IMoment;
 
   /** What a moment decides. */
-  export type DecisionKind = Decision.Kind;
+  export type DecisionKind = DecisionTypes.IDecision.Kind;
 
   /**
    * Work out the movement of all bodies at the seconds that are known.
@@ -149,7 +151,9 @@ export namespace AutoMovieKinematicsStepPlaying {
    * corrected joints need asks after them. A flight asks with the ways, because its fall gives its time.
    *
    * It always gives a movement. A part of the work that finds nothing is told at its body, and the work goes
-   * on with the movement as it was before that part.
+   * on with the movement as it was before that part. For a non-rolling contact whose samples
+   * pass without a continuous proof, the selected movement reports the open time as an
+   * undecided warning. Measured violations and missing readings remain separate.
    *
    * @param solve Sets the times for a state, or `null` when the seconds stay as they are, whatever a
    *   movement asks for.
@@ -166,8 +170,9 @@ export namespace AutoMovieKinematicsStepPlaying {
     asked: Pick<ILegAsked, "open" | "ends"> | null = null,
     before: ILooked | null = null,
     beside?: ILooks,
+    besideClearances?: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast>,
   ): ReturnType<typeof playSteps> {
-    return playSteps(declared, state, solve, asked, before, beside);
+    return playSteps(declared, state, solve, asked, before, beside, besideClearances);
   }
 
   /**
@@ -231,7 +236,9 @@ export namespace AutoMovieKinematicsStepPlaying {
     return finishMovement(movement, bodies, second);
   }
 
-  /** A report that says of every statement that nobody looked at it. */
+  /**
+   * A report that says of every statement that nobody looked at it.
+   */
   export function untested(
     staging: IAutoMovieResolvedStaging,
     motion: IAutoMovieStagedMotion,
@@ -240,20 +247,19 @@ export namespace AutoMovieKinematicsStepPlaying {
   }
 
   /**
-   * Do a part of the work on a staging, and tell the host that prepares it when the part begins and when
-   * it has ended. Without a host that listens nothing is told, and the work is the same.
+   * Do a part of the work on a staging, and tell an injected host listener when the part begins and when
+   * it has ended. Without an injected listener nothing is told, no ambient global is read, and the work is the same.
    *
    * @param part Name of the part.
    * @param address The statement that it is for, or `null` when it serves several.
-   * @param host The realm of the work, or a test's.
+   * @param host Explicit progress host injected by the caller. Defaults to an empty host.
    */
   export function tell<Value>(
     staging: string,
     part: string,
     address: IAutoMovieStagingAddress | null,
     work: () => Value,
-    host: Pick<IAutoMoviePreparationHost, "__automovieMotionProgress"> =
-      globalThis as Partial<IAutoMoviePreparationHost>,
+    host: Pick<IAutoMoviePreparationHost, "__automovieMotionProgress"> = {},
   ): Value {
     return tellWork(staging, part, address, work, host);
   }

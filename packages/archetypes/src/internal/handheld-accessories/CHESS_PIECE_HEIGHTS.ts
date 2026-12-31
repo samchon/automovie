@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
+import type { AutoMovieArchetypeChessPiece } from "../models/props/equipment/AutoMovieArchetypeChessPiece";
 
 /**
  * The heights of a tournament set, taken when no height is stated. FIDE's

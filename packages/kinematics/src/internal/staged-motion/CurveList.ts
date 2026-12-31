@@ -1,5 +1,6 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { equalCurves } from "./equalCurves";
 import { equalNumbers } from "./equalNumbers";
 
 /**
@@ -20,7 +21,7 @@ export class CurveList {
 
   /** Give a curve its number. */
   public add(curve: IAutoMovieStagedCurve): number {
-    const { kind, width, coefficients } = curve;
+    const { kind, coefficients } = curve;
     const times: Float64Array = this.share(curve.times);
     const last: number = coefficients.length - 4;
     const alike: number[] = bucketOf(
@@ -28,11 +29,11 @@ export class CurveList {
       `${kind} ${times.length} ${times[0]!} ${coefficients[0]!} ${coefficients[1]!} ${coefficients[last]!} ${coefficients[last + 1]!}`,
     );
     const known: number | undefined = alike.find(
-      (one) => this.curves[one]!.times === times && equalNumbers(this.curves[one]!.coefficients, coefficients),
+      (one) => this.curves[one]!.times === times && equalCurves(this.curves[one]!, curve),
     );
     if (known !== undefined) return known;
     alike.push(this.curves.length);
-    return this.curves.push(times === curve.times ? curve : { kind, width, times, coefficients }) -
+    return this.curves.push(times === curve.times ? curve : { ...curve, times }) -
       1;
   }
 

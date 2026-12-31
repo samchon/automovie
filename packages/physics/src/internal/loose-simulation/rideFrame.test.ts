@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRigSolid,
   IAutoMovieStagedCurve,
@@ -210,13 +210,13 @@ describe("a body that is carried by what bears it", (): void => {
     const [mass, radius, friction]: Triple = [2, 0.5, 0.5];
     const rate: number = 2;
     const { load, state } = borne({ half: [0.1, 0.1, 0.1], mass, friction, turn: { angle: [0, rate, 0], radius } });
-    near(state[0]!, radius * Math3.cos(rate * FRAME), 1e-8, "x");
-    near(state[2]!, -radius * Math3.sin(rate * FRAME), 1e-8, "z");
-    near(state[4]!, Math3.sin((rate * FRAME) / 2), 1e-8, "attitude");
+    near(state[0]!, radius * AutoMovieGeometryMath.cos(rate * FRAME), 1e-8, "x");
+    near(state[2]!, -radius * AutoMovieGeometryMath.sin(rate * FRAME), 1e-8, "z");
+    near(state[4]!, AutoMovieGeometryMath.sin((rate * FRAME) / 2), 1e-8, "attitude");
     // The mean of a pull that turns by the angle of a frame lies in the middle of it.
     const [half, pull]: readonly [number, number] = [(rate * FRAME) / 2, mass * rate * rate * radius];
-    near(load.force[0], pull * Math3.cos(half) * (Math3.sin(half) / half), 1e-4, "push outward");
-    near(load.force[2], -pull * Math3.sin(half) * (Math3.sin(half) / half), 1e-4, "push along");
+    near(load.force[0], pull * AutoMovieGeometryMath.cos(half) * (AutoMovieGeometryMath.sin(half) / half), 1e-4, "push outward");
+    near(load.force[2], -pull * AutoMovieGeometryMath.sin(half) * (AutoMovieGeometryMath.sin(half) / half), 1e-4, "push along");
     near(load.force[1], -mass * G, 1e-10, "weight");
     const stays = (part: number): boolean => read({
       half: [0.1, 0.1, 0.1], mass, friction, turn: { angle: [0, Math.sqrt((part * friction * G) / radius), 0], radius },
@@ -228,7 +228,7 @@ describe("a body that is carried by what bears it", (): void => {
     const [half, mass, friction] = [[0.1, 0.1, 0.1] as const, 2, 0.5] as const;
     const inertia: number = momentsOf({ half, mass, friction })[1];
     // All four corners push across their lever.
-    const greatest: number = (friction * mass * G * Math3.hypot(half[0], half[2])) / inertia;
+    const greatest: number = (friction * mass * G * AutoMovieGeometryMath.hypot(half[0], half[2])) / inertia;
     const gain: number = greatest / 4;
     const { load, state } = borne({ half, mass, friction, turn: { angle: [0, 0, gain], radius: 0 } });
     near(about(load, state)[1], -inertia * gain, 1e-4 * inertia * gain, "twist");
@@ -261,5 +261,121 @@ describe("a body that is carried by what bears it", (): void => {
       assert.ok(root!.attitude);
       assert.ok(root!.attitude.coefficients.every((value, k) => value === (k % 16 === 12 ? 1 : 0)), "no turn at any second");
     }
+  });
+
+  test("common-plane support hull handles tipping, rotating platforms, steps, angled walls, and degenerate line/point contacts (#8097)", (): void => {
+    // 1. Multi-piece rotating turntable: common-plane hull validates all pieces across the ride
+    // and still rejects just above the friction/tipping threshold.
+    const turntableStay = read({
+      half: [0.1, 0.1, 0.1],
+      mass: 2,
+      friction: 0.5,
+      end: 0.25,
+      turn: { angle: [0, 1.8, 0], radius: 0.5 },
+    });
+    assert.ok(turntableStay !== null && turntableStay.steps.length >= 2);
+    const turntableSlip = read({
+      half: [0.1, 0.1, 0.1],
+      mass: 2,
+      friction: 0.5,
+      end: 0.25,
+      turn: { angle: [0, Math.sqrt((1.05 * 0.5 * G) / 0.5), 0], radius: 0.5 },
+    });
+    assert.equal(turntableSlip, null);
+
+    // 2. Stepped support (two coplanar normals at different heights > SETTLED * distance):
+    // common-plane hull must reject non-coplanar contacts and delegate cleanly to general support region.
+    const makeCompositeRide = (
+      solids: readonly IAutoMovieRigSolid[],
+      gainX: number,
+      plateMove: ILed["move"] = goes([0, 0, 0], [0, 0, 0], [gainX, 0, 0]),
+      extraLed: readonly ILed[] = [],
+    ): ILooseFrame | null => {
+      const mass: number = 2;
+      const moments: Triple = [(mass * 0.08) / 3, (mass * 0.08) / 3, (mass * 0.08) / 3];
+      const given: IProps = {
+        bodies: [{
+          body: 0,
+          loose: [],
+          pieces: null,
+          shape: [{ second: 0, centre: zero, inertia: Float64Array.of(...moments, 0, 0, 0), inner: zero }],
+          rig: {
+            rig: {
+              type: "rig",
+              id: "composite",
+              materials: [{ id: "wood", friction: 0.5, restitution: 0 }],
+              links: [{
+                id: "root",
+                solids: [...solids],
+                mass: { mass, centre: zero, moments: { x: moments[0], y: moments[1], z: moments[2] }, products: zero },
+              }],
+            },
+            digest: "composite",
+            links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+            coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+          },
+        }],
+        led: [lead(9, [10, 0.5, 10], -0.5, plateMove), ...extraLed],
+        holds: [],
+        changes: [],
+        laws: [],
+        contacts: [{
+          statement: 7,
+          during: { start: -1, end: 100 },
+          resists: null,
+          breaks: null,
+          response: { friction: 0.5, restitution: 0, stated: true, compliance: null },
+          a: [{ body: 0, link: null, loose: null }],
+          b: [{ body: 9, link: null, loose: null }],
+        }],
+        gravity: { x: 0, y: -G, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: FRAME },
+        start: [],
+        most: 1e12,
+      };
+      const one = prepareLoose(createFindingReport("rideFrame-8097"), given);
+      const rigids: Float64Array = Float64Array.of(0, 0.1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+      const none: Float64Array = new Float64Array(0);
+      const state = createState(one, { places: none, speeds: none, rigids, turns: none }, 0, one.rest);
+      return rideFrame(one, prepareSpan(one, 0, FRAME, state), state, 0, FRAME, { left: 1e9 });
+    };
+
+    // Degenerate 2-point line contact (two spheres on y = 0 at z = +-0.1): hull has < 3 vertices,
+    // stays under vertical acceleration, tips/rolls under sideways X acceleration!
+    const twoBalls: readonly IAutoMovieRigSolid[] = [
+      { kind: "sphere", id: "b1", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: -0.1 }, rotation: still } },
+      { kind: "sphere", id: "b2", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0.1 }, rotation: still } },
+    ];
+    assert.ok(makeCompositeRide(twoBalls, 0) !== null, "two-ball line contact stays under pure gravity");
+    assert.equal(makeCompositeRide(twoBalls, 0.2 * G), null, "two-ball line contact tips perpendicular to its line");
+
+    // Non-coplanar step (lower foot at y = 0 on carrier 9, upper foot at y = 0.05 on raised step of same carrier 9):
+    const steppedSolids: readonly IAutoMovieRigSolid[] = [
+      { kind: "box", id: "lowFoot", material: "wood", halfExtents: { x: 0.08, y: 0.1, z: 0.1 }, transform: { position: { x: -0.1, y: 0, z: 0 }, rotation: still } },
+      { kind: "box", id: "highFoot", material: "wood", halfExtents: { x: 0.08, y: 0.075, z: 0.1 }, transform: { position: { x: 0.1, y: 0.025, z: 0 }, rotation: still } },
+    ];
+    const stepPlate: ILed = {
+      body: 9,
+      link: 0,
+      material: { id: "wood", friction: 0.5, restitution: 0 },
+      solid: { kind: "box", id: "step", material: "wood", halfExtents: { x: 1, y: 0.025, z: 10 }, transform: { position: { x: 1.02, y: 0.025, z: 0 }, rotation: still } },
+      move: goes([0, 0, 0], [0, 0, 0], [0, 0, 0]),
+    };
+    assert.ok(makeCompositeRide(steppedSolids, 0, goes([0, 0, 0]), [stepPlate]) !== null, "stepped contacts stay under gravity");
+    assert.equal(makeCompositeRide(steppedSolids, 0.6 * G, goes([0, 0, 0], [0, 0, 0], [0.6 * G, 0, 0]), [{ ...stepPlate, move: goes([0, 0, 0], [0, 0, 0], [0.6 * G, 0, 0]) }]), null, "stepped contacts slip above friction cone");
+
+    // Handle / angled-normal wall (vertical floor normal + horizontal side-wall normal on same carrier 9):
+    const wallLed: ILed = {
+      body: 9,
+      link: 0,
+      material: { id: "wood", friction: 0.5, restitution: 0 },
+      solid: { kind: "box", id: "sidewall", material: "wood", halfExtents: { x: 0.1, y: 0.5, z: 10 }, transform: { position: { x: -0.2, y: 0.5, z: 0 }, rotation: still } },
+      move: goes([0, 0, 0], [0, 0, 0], [0.8 * G, 0, 0]),
+    };
+    const boxSolid: IAutoMovieRigSolid = { kind: "box", id: "crate", material: "wood", halfExtents: { x: 0.1, y: 0.1, z: 0.1 }, transform: { position: zero, rotation: still } };
+    // Pushed into its +X backing wall at 0.8g > 0.5g friction: flat floor alone slips, angled wall holds it!
+    assert.equal(makeCompositeRide([boxSolid], 0.8 * G), null, "flat floor slips at 0.8g");
+    assert.ok(makeCompositeRide([boxSolid], 0.8 * G, goes([0, 0, 0], [0, 0, 0], [0.8 * G, 0, 0]), [wallLed]) !== null, "floor + backing wall holds at 0.8g via general support region");
   });
 });

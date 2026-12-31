@@ -10,8 +10,8 @@ import { PREPARED_SKIN_PRODUCER } from "./PREPARED_SKIN_PRODUCER";
  */
 export function skinArchiveMetadata(
   identity: string,
-): Readonly<Record<"identity" | "producer", string>> {
+): Readonly<Record<"identity" | "producer" | "topology", string>> {
   if (!AutoMovieGeometrySha256DigestPattern.test(identity))
     throw new Error("Invalid prepared skin identity");
-  return { identity, producer: PREPARED_SKIN_PRODUCER };
+  return { identity, producer: PREPARED_SKIN_PRODUCER, topology: "directed-rows-v2" };
 }

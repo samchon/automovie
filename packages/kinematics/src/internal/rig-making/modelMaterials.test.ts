@@ -2,9 +2,10 @@ import type { IAutoMovieModelFriction, IAutoMovieRigLink } from "@automovie/inte
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
 import { modelSource } from "../test/modelSource";
 import { modelMaterials } from "./modelMaterials";
-import { modelRig } from "./modelRig";
 import { ownSurface } from "./ownSurface";
 
 const pair = (against: string, rest: number, kinetic: number = rest): IAutoMovieModelFriction =>
@@ -15,14 +16,94 @@ const ball = (id: string, material: string) => ({
 const links: readonly IAutoMovieRigLink[] = [{ id: "root", mass: null, solids: [ball("a", "felt"), ball("b", "slate"), ball("c", "tin")] }];
 
 describe("The materials of a model", (): void => {
+  test.each([8, 16])("%i stated sites share the declared surface even without a collider", (count) => {
+    const base = modelSource({
+      fixedParts: ["axle"], solids: { axle: [ball("axle", "metal")] }, masses: { axle: 2 },
+      substances: {
+        felt: { id: "felt", friction: [pair("felt", 0.7, 0.5)] },
+        cloth: { id: "cloth", friction: [] },
+        unused: { id: "unused", friction: [] },
+      },
+    });
+    const original = AutoMovieKinematicsRigMaking.model(base).value;
+    const on = { type: "link" as const, id: original.links[0]!.id, frame: ball("axle", "metal").transform };
+    const make = (material: string) => AutoMovieKinematicsRigMaking.model({
+      ...base,
+      statedRig: {
+        sites: Array.from({ length: count }, (_, i) => ({
+          id: "pad" + i, on, material, surface: { type: "point" as const },
+        })),
+        materials: [{ id: "felt", restitution: 0.2 }],
+      },
+    }).value;
+    const made = make("felt");
+    const check = AutoMovieKinematicsRigAdmission.admit({ rig: made });
+    assert.ok(check.success, JSON.stringify(check));
+    assert.deepEqual(made.materials?.map(({ id }) => id), ["metal", "felt"]);
+    assert.deepEqual(made.materials?.[1], { id: "felt", friction: 0.7, sliding: 0.5, restitution: 0.2 });
+    assert.equal(made.sites?.length, count);
+    const plain = make("cloth");
+    assert.ok(AutoMovieKinematicsRigAdmission.admit({ rig: plain }).success);
+    assert.deepEqual(plain.materials?.map(({ id }) => id), ["metal", "cloth", "felt"]);
+    const missing = AutoMovieKinematicsRigAdmission.admit({ rig: make("unknown") });
+    assert.ok(!missing.success);
+    assert.equal(missing.errors.filter(({ value }) => value === "unknown").length, count);
+    assert.deepEqual(make("felt"), made);
+  });
+
+  test.each([16, 32])("indexes incoming and overridden friction once across %i surfaces", (count) => {
+    const ids = Array.from({ length: count }, (_, i) => "part" + i);
+    let reads = 0;
+    const measured = (against: string, value: number): IAutoMovieModelFriction => ({
+      ...pair(against, value),
+      get against() { ++reads; return against; },
+    });
+    const source = ownSurface(modelSource({
+      solids: Object.fromEntries(ids.map((id) => [id, [ball(id, id + "Base")]])),
+      substances: {
+        ...Object.fromEntries(ids.map((id, i) => [id + "Base", {
+          id: id + "Base",
+          friction: i ? [] : ids.map((other) => measured(other, 0.2)),
+        }])),
+        ice: { id: "ice", friction: ids.map((id) => measured(id + "Base", 0.1)) },
+        tin: { id: "tin", friction: ids.map((id) => measured(id + "Base", 0.3)) },
+      },
+      frictions: Object.fromEntries(ids.map((id, i) => [
+        id, i ? [measured("tin", 0.6)] : [measured("tin", 0.6), ...ids.map((other) => measured(other, 0.9))],
+      ])),
+    }));
+    assert.ok(reads <= 16 * count, String(reads));
+    for (const [i, id] of ids.entries()) {
+      assert.equal(source.solids[id]![0]!.material, id + "#surface");
+      assert.deepEqual(source.substances[id + "#surface"]!.friction, [
+        pair("tin", 0.6), ...(i ? [] : ids.map((other) => pair(other, 0.9))), pair("ice", 0.1),
+      ]);
+    }
+  });
+
+  test("a directionless drag measurement reports its failure and preserves the usable links", () => {
+    const source = modelSource({
+      fixedParts: ["a"], solids: { a: [ball("a", "felt")] }, masses: { a: 1 },
+    });
+    const first = AutoMovieKinematicsRigMaking.model(source);
+    const invalid = AutoMovieKinematicsRigMaking.model({
+      ...source, drag: { coefficient: 1, area: 1, out: { x: 0, y: 0, z: 0 } },
+    });
+    assert.equal(invalid.success, false);
+    assert.deepEqual(invalid.errors.map(({ kind, value }) => [kind, value]), [["range", [0, 0, 0]]]);
+    assert.deepEqual(invalid.value.links, first.value.links);
+    assert.deepEqual(AutoMovieKinematicsRigMaking.model(source), first);
+  });
+
   test("keeps zero rolling resistance and reports a rejected coefficient once", (): void => {
     const source = modelSource({
       fixedParts: ["a"], solids: { a: [ball("a", "felt")] }, masses: { a: 1 },
       outcome: { rolling: 0 },
     });
-    const zero = modelRig(source);
+    const zero = AutoMovieKinematicsRigMaking.model(source);
     assert.equal(zero.value.materials?.[0]?.rolling, 0);
-    const invalid = modelRig({ ...source, outcome: { rolling: -1 } });
+    const invalid = AutoMovieKinematicsRigMaking.model({ ...source, outcome: { rolling: -1 } });
+    assert.deepEqual(AutoMovieKinematicsRigMaking.model(source), zero);
     assert.equal(invalid.success, false);
     assert.deepEqual(invalid.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
       ["range", ["outcome", "rolling"], -1],

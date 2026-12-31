@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieQuantity } from "../term/IAutoMovieQuantity";
 
-/** A part of the work that stopped at its fixed number of rounds. */
+/** A part of the work that stopped with some of its requests still open. */
 export interface IAutoMovieStagingReportRound {
   /**
    * Which work.
@@ -32,6 +32,15 @@ export interface IAutoMovieStagingReportRound {
   /** Rounds that were done. */
   readonly rounds: number;
 
-  /** What still changed in the last one. */
+  /**
+   * Why repair stopped. A failed repair or a lack of progress leaves
+   * the work stalled. Absent, the rounds ran to their limit.
+   */
+  readonly termination?: "stalled" | "exhausted";
+
+  /**
+   * What remains in the selected movement for momentum and clearance
+   * repairs. Other work reports the change in the last attempt.
+   */
   readonly remains: IAutoMovieQuantity;
 }

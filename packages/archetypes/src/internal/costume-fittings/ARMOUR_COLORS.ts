@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 
 /** Authored colors of a piece of armour, which its author may replace. */
 export const ARMOUR_COLORS: Readonly<

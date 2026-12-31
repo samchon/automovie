@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 import { kindsOf } from "../authored-measures/kindsOf";
 
 /** Every blade a sheath is made to, for a caller that reads them at run time. */

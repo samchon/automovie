@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
+import type { AutoMovieArchetypeBeverageSingleUse } from "../models/props/container/AutoMovieArchetypeBeverageSingleUse";
 
 /** Authored colors of a can; none was matched to a product. */
 export const BEVERAGE_CAN_COLORS: Readonly<

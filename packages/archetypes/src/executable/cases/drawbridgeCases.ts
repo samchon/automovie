@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+import { AutoMovieArchetypeDrawbridge } from "../../templates/architecture/AutoMovieArchetypeDrawbridge";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 const { length, plank, beam, raise } = AutoMovieArchetypeDrawbridge.REFERENCE;
@@ -6,7 +6,7 @@ const { length, plank, beam, raise } = AutoMovieArchetypeDrawbridge.REFERENCE;
 /** The authored drawbridge, down, up, and with beams that do not fit under it. */
 export const drawbridgeCases: Readonly<Record<string, IArchetypeCase>> = {
   "drawbridge-down": {
-    create: () => AutoMovieArchetypeDrawbridge.create(),
+    create: () => AutoMovieArchetypeDrawbridge.part(),
     promises: [
       {
         name: "the leaf reaches the far edge",
@@ -34,7 +34,7 @@ export const drawbridgeCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "drawbridge-raised": {
-    create: () => AutoMovieArchetypeDrawbridge.create(),
+    create: () => AutoMovieArchetypeDrawbridge.part(),
     state: { leaf: raise },
     promises: [
       {
@@ -55,11 +55,11 @@ export const drawbridgeCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "drawbridge-beams-too-wide": {
-    create: () => AutoMovieArchetypeDrawbridge.create({ beam: 1 }),
+    create: () => AutoMovieArchetypeDrawbridge.part({ beam: 1 }),
     faults: "Three beams lie side by side under the planks.",
   },
   "drawbridge-custom-build": {
-    create: () => AutoMovieArchetypeDrawbridge.create({
+    create: () => AutoMovieArchetypeDrawbridge.part({
       build: {
         planks: 8,
         joint: 0.01,

@@ -1,4 +1,5 @@
 import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieModelEllipticArc } from "./IAutoMovieModelEllipticArc";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
 /**
@@ -11,12 +12,14 @@ export interface IAutoMovieModelShapeRing {
   type: "ring";
 
   /**
-   * Convex cross-section, metres: `x` is the nonnegative radius and `y` the
-   * height along local Y.
+   * Points and elliptic arcs in order around the cross-section. The expanded
+   * loop needs at least three corners. One whole ellipse can stand alone.
+   * Coordinates are metres, x the nonnegative radius and y the height along
+   * local Y. The last corner joins the first implicitly.
    *
-   * @minItems 3
+   * @minItems 1
    */
-  profile: readonly IAutoMovieVector2[];
+  profile: readonly (IAutoMovieVector2 | IAutoMovieModelEllipticArc)[];
 
   /**
    * Flat sectors around the axis, over `arc`. Absent, the fewest that stay within a

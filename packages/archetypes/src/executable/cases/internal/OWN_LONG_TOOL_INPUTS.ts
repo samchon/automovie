@@ -1,6 +1,6 @@
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { LongImplementDrawKind } from "../../../internal/hand-tool-geometry/LongImplementDrawKind";
-import type { AutoMovieArchetypeRake } from "../../../models/props/tool/AutoMovieArchetypeRake";
+import type { AutoMovieArchetypeRake } from "../../../internal/models/props/tool/AutoMovieArchetypeRake";
 
 /** Long tools of an author's own sizes throughout, metres, kilograms and degrees. */
 export const OWN_LONG_TOOL_INPUTS = {

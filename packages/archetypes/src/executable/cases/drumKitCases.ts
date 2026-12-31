@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
+import { AutoMovieArchetypeDrumKit } from "../../templates/music/AutoMovieArchetypeDrumKit";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -14,9 +14,10 @@ const { BUILD, REFERENCE: K } = AutoMovieArchetypeDrumKit;
 type Changes = Partial<Record<AutoMovieArchetypeDrumKit.Dimension, number>>;
 
 const kit = (changes: Changes = {}) =>
-  AutoMovieArchetypeDrumKit.create({
+  AutoMovieArchetypeDrumKit.part({
     ...K,
     ...changes,
+    kg: changes.mass ?? K.mass,
   });
 
 const fault = (changes: Changes, reason: string): IArchetypeCase => ({
@@ -137,7 +138,7 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "drumKit-small-kick": {
     create: () =>
-      AutoMovieArchetypeDrumKit.create({
+      AutoMovieArchetypeDrumKit.part({
         ...K,
         bassDiameter: 0.46,
         bassDepth: 0.36,
@@ -148,7 +149,7 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
         pedalLength: 0.26,
         pedalHeight: 0.065,
         pedalTravel: 10,
-        mass: 22,
+        kg: 22,
         build: {
           beater: { axle: 0.175, rod: 0.34, head: 0.2, gearing: 4, bar: 0.6, wire: 0.5 },
         },

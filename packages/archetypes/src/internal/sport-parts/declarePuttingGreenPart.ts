@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypePuttingGreen } from "../models/sport/field/AutoMovieArchetypePuttingGreen";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { COURT_COLORS } from "../field-and-court/COURT_COLORS";
 import { COURT_DRESSES } from "../field-and-court/COURT_DRESSES";
 import { PUTTING_GREEN_HOLE } from "../field-and-court/PUTTING_GREEN_HOLE";
@@ -24,10 +24,10 @@ export function declarePuttingGreenPart(
   const hole = { ...PUTTING_GREEN_HOLE, ...input.hole };
   const colors = { ...COURT_COLORS.puttingGreen, ...input.colors };
 
-  const halfSide: Measure = M.times(0.5, side);
-  const negHalf: Measure = M.times(-1, halfSide);
-  const cupR: Measure = M.times(0.5, hole.diameter);
-  const turfDepth: Measure = M.plus(hole.depth, hole.floor);
+  const halfSide: Measure = MEASURE.times(0.5, side);
+  const negHalf: Measure = MEASURE.times(-1, halfSide);
+  const cupR: Measure = MEASURE.times(0.5, hole.diameter);
+  const turfDepth: Measure = MEASURE.plus(hole.depth, hole.floor);
 
   return declareStandingBodies({
     base: "green",
@@ -58,7 +58,7 @@ export function declarePuttingGreenPart(
               ],
               depth: turfDepth,
             },
-            at: [0, M.times(-0.5, turfDepth), 0],
+            at: [0, MEASURE.times(-0.5, turfDepth), 0],
             turn: PART_FRAMES.Y_TO_NEG_Z,
           },
           cupBottom: {
@@ -66,7 +66,7 @@ export function declarePuttingGreenPart(
             color: colors.cup,
             weight: { type: "allocated" },
             shape: roundRod(hole.floor, cupR),
-            at: [0, M.times(-1, turfDepth), 0],
+            at: [0, MEASURE.times(-1, turfDepth), 0],
             drawing: dressOf(COURT_DRESSES.puttingGreen, "cupBottom"),
           },
         },

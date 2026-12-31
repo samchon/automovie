@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
+import type { AutoMovieArchetypeCableMachine } from "../models/gym/AutoMovieArchetypeCableMachine";
 
 /** The unit of each dimension of a cable machine. */
 export const CABLE_MACHINE_UNITS: Readonly<

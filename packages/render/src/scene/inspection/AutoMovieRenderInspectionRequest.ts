@@ -6,7 +6,7 @@ import type {
 
 import { formatInspectionRequest } from "../../internal/inspection-identity/formatInspectionRequest";
 import { formatInspectionView } from "../../internal/inspection-identity/formatInspectionView";
-import { listKindOptions as listKindOptionsInternal } from "../../internal/inspection-identity/listKindOptions";
+import * as listKindOptionsModule from "../../internal/inspection-identity/listKindOptions";
 import { parseInspectionRequest } from "../../internal/inspection-identity/parseInspectionRequest";
 import { parseInspectionView } from "../../internal/inspection-identity/parseInspectionView";
 
@@ -43,7 +43,7 @@ export namespace AutoMovieRenderInspectionRequest {
     props: IAutoMovieListInspectionKindsProps,
     declared?: readonly string[],
   ): ReadonlyMap<string, number | undefined> {
-    return listKindOptionsInternal(props, declared);
+    return listKindOptionsModule.listKindOptions(props, declared);
   }
 
   /**

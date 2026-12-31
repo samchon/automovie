@@ -49,3 +49,19 @@ test("the tape runs from the skin over both acromia round the back", (): void =>
   // The tape begins beside the last point of the sketch, at most one step of 1.8 mm from the edge.
   assert.ok(Math.abs(read - asked) < 2, `${read} is not ${asked}`);
 });
+
+test("each side of the back follows only its own shoulder under the tape", (): void => {
+  const left = column(200, 60, 1400, 1200);
+  const right = column(160, 60, 1400, 1200);
+  const arm = column(1, 1, 1000, 900);
+  const read = (trunk: typeof left, side: 1 | -1): number =>
+    tapeHumanShoulders(trunk, arm, [150, 0], 1399.999, side);
+  const narrow = read(right, 1);
+  const broad = read(left, 1);
+  assert.ok(Math.abs(narrow - broad) > 2);
+  for (const [a, b] of [[left, right], [right, left]] as const) {
+    const joined = a.map((row, i) => row.map((p, k) => k <= row.length / 2 ? p : b[i]![k]!));
+    assert.ok(Math.abs(read(joined, 1) - read(a, 1)) < 1e-9);
+    assert.ok(Math.abs(read(joined, -1) - read(b, 1)) < 1e-9);
+  }
+});

@@ -17,6 +17,13 @@ export namespace GalleryAddress {
   /** A decimal number token, as encode writes one. */
   const DECIMAL: RegExp = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
 
+  /** Ignore malformed decimals and exponent overflow. */
+  function decimal(text: string | null): number | null {
+    if (text === null || !DECIMAL.test(text)) return null;
+    const value = Number(text);
+    return Number.isFinite(value) ? value : null;
+  }
+
   /**
    * The request a catalogue opens with: its first subject in its first variant.
    *
@@ -33,6 +40,17 @@ export namespace GalleryAddress {
       state: {},
       affordances: true,
     };
+  }
+
+  /** Return the first displayed subject with the requested identifier. */
+  export function findSubject(
+    catalogue: IGalleryCatalogue,
+    id: string,
+  ): IGalleryCatalogue.ISubject | undefined {
+    for (const group of catalogue.groups)
+      for (const subject of group.subjects)
+        if (subject.id === id) return subject;
+    return undefined;
   }
 
   /**
@@ -53,27 +71,22 @@ export namespace GalleryAddress {
       query.get("subject") ?? "",
       query.get("variant") ?? "",
     );
-    const subject: IGalleryCatalogue.ISubject | undefined = catalogue.groups
-      .flatMap((group: IGalleryCatalogue.IGroup) => group.subjects)
-      .find(
-        (s: IGalleryCatalogue.ISubject): boolean => s.id === address.subject,
-      );
+    const subject = findSubject(catalogue, address.subject);
     if (subject === undefined) return initial(catalogue);
 
-    // The address carries the seed as the decimal digits encode wrote.
-    const seed: string | null = query.get("seed");
+    // The first seed wins. Each axis keeps its last valid decimal.
     const state: Record<string, number> = {};
     for (const [key, text] of query) {
-      // The address grammar writes a decimal number, so only that token is read.
-      if (key.startsWith(MOVE) && DECIMAL.test(text))
-        state[key.slice(MOVE.length)] = Number(text);
+      if (!key.startsWith(MOVE)) continue;
+      const value = decimal(text);
+      if (value !== null) state[key.slice(MOVE.length)] = value;
     }
     return {
       subject: subject.id,
       variant: subject.variants.some((v): boolean => v.id === address.variant)
         ? address.variant
         : (subject.variants[0]?.id ?? ""),
-      seed: seed === null || seed === "" ? null : Number(seed),
+      seed: decimal(query.get("seed")),
       state,
       affordances: query.get("affordances") !== "0",
     };

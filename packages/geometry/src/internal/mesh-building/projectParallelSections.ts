@@ -1,3 +1,6 @@
+import { sectionCoordinate } from "../mesh-section/sectionCoordinate";
+import { wideSectionFraction } from "../mesh-section/wideSectionFraction";
+
 /**
  * Project a triangle or quad mesh across ascending parallel planes along one coordinate axis,
  * merging crossings into sorted disjoint intervals along both transverse axes.
@@ -23,21 +26,21 @@ export function projectParallelSections(
   readonly secondAxis: { readonly left: number; readonly right: number }[][];
 } {
   for (let i: number = 1; i < cuts.length; ++i) {
-    if (!(cuts[i]! > cuts[i - 1]!)) {
+    if (cuts[i]! <= cuts[i - 1]!) {
       throw new RangeError("Expected strictly ascending section cut coordinates.");
     }
   }
   const vertexCount: number = Math.floor(vertices.length / 3);
-  const bins: Uint32Array = new Uint32Array(vertexCount);
   const cutCount: number = cuts.length;
+  const bins: Uint32Array = new Uint32Array(cutCount === 0 ? 0 : vertexCount);
 
   // Bin each vertex once: first cut plane strictly above the vertex coordinate.
-  for (let v: number = 0; v < vertexCount; ++v) {
+  for (let v: number = 0; v < bins.length; ++v) {
     const coord: number = vertices[3 * v + axis]!;
     let lo: number = 0;
     let hi: number = cutCount;
     while (lo < hi) {
-      const mid: number = (lo + hi) >>> 1;
+      const mid: number = lo + ((hi - lo) >>> 1);
       if (cuts[mid]! <= coord) lo = mid + 1;
       else hi = mid;
     }
@@ -58,6 +61,7 @@ export function projectParallelSections(
         throw new RangeError(`Vertex index ${v} out of bounds for ${vertexCount} vertices.`);
       }
     }
+    if (cutCount === 0) continue;
     projectTriangle(face[0]!, face[1]!, face[2]!);
     if (face.length === 4) projectTriangle(face[0]!, face[2]!, face[3]!);
   }
@@ -99,28 +103,35 @@ export function projectParallelSections(
       const from: number = i < binMid ? low : midV;
       const to: number = i < binMid ? midV : high;
       // An edge that is long in one face and short in its neighbour takes the same quotient in both.
-      const t: number = (z - zLow) / (zHigh - zLow);
+      const t: number = crossing(zLow, zHigh, z);
       const zFrom: number = vertices[from + axis]!;
       const zTo: number = vertices[to + axis]!;
-      const u: number = (z - zFrom) / (zTo - zFrom);
+      const u: number = crossing(zFrom, zTo, z);
 
       const xLow: number = vertices[low + axisA]!;
       const xFrom: number = vertices[from + axisA]!;
       pushRun(
         firstAxis[i]!,
-        t === 1 ? vertices[high + axisA]! : xLow + t * (vertices[high + axisA]! - xLow),
-        u === 1 ? vertices[to + axisA]! : xFrom + u * (vertices[to + axisA]! - xFrom),
+        sectionCoordinate(xLow, vertices[high + axisA]!, t),
+        sectionCoordinate(xFrom, vertices[to + axisA]!, u),
       );
 
       const yLow: number = vertices[low + axisB]!;
       const yFrom: number = vertices[from + axisB]!;
       pushRun(
         secondAxis[i]!,
-        t === 1 ? vertices[high + axisB]! : yLow + t * (vertices[high + axisB]! - yLow),
-        u === 1 ? vertices[to + axisB]! : yFrom + u * (vertices[to + axisB]! - yFrom),
+        sectionCoordinate(yLow, vertices[high + axisB]!, t),
+        sectionCoordinate(yFrom, vertices[to + axisB]!, u),
       );
     }
   }
+}
+
+function crossing(low: number, high: number, station: number): number {
+  const span: number = high - low;
+  return span === Infinity
+    ? wideSectionFraction(low, high, station)
+    : (station - low) / span;
 }
 
 interface IRun {

@@ -46,7 +46,8 @@ export function readCaptureHostOptions(
     taken.get("world"),
   );
   const limit: string | undefined = taken.get("limit");
-  if (limit !== undefined && whole(limit, "limit") < 1)
+  const count: number | null = limit === undefined ? null : whole(limit, "limit");
+  if (count !== null && count < 1)
     throw new Error(`Capture --limit "${limit}" is not a number of 1 or more`);
   return {
     module: taken.get("module") ?? null,
@@ -60,7 +61,7 @@ export function readCaptureHostOptions(
     ...readSupersample(taken.get("supersample")),
     retained:
       mode === CAPTURE_MODES.retained ? readRetained(taken, request) : null,
-    limit: limit === undefined ? null : whole(limit, "limit"),
+    limit: count,
     review: mode === CAPTURE_MODES["review-rate"] ? readReview(taken) : null,
     request,
   };

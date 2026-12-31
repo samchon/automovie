@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
+import type { AutoMovieArchetypeScenicParadeBanner } from "../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { SCENIC_PARADE_BANNER_COLORS } from "./SCENIC_PARADE_BANNER_COLORS";

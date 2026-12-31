@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -18,7 +18,9 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
 import type { IStraightRun } from "./IStraightRun";
+import { earliestShare } from "./earliestShare";
 import { leadTargets } from "./leadTargets";
+import { preparePeakShapes } from "./preparePeakShapes";
 import { straightLine } from "./straightLine";
 
 const START = 0;
@@ -66,16 +68,16 @@ test("the line joins both ends with their own speeds and asks one step for its t
       for (const key of ["original", "place"] as const)
         for (const axis of ["x", "y", "z"] as const)
           assert.ok(Object.is(drawn[index]![key][axis], wanted[key][axis]), `${key}.${axis} at ${second} s with ${JSON.stringify(time)}`);
-      assert.ok(Object.is(drawn[index]!.beside(V.scale(wanted.place, 1.1)), wanted.beside(V.scale(wanted.place, 1.1))));
+      assert.ok(Object.is(drawn[index]!.beside(AutoMovieGeometryVector3.scale(wanted.place, 1.1)), wanted.beside(AutoMovieGeometryVector3.scale(wanted.place, 1.1))));
     }
 
     // The line has the place and the speed of the frame at each end, whatever the step has there.
     for (const [second, inside, side] of [[START, 1, "right"], [END, 5, "left"]] as const) {
       const seen = acceptStaged(seeFrame(timed, pieces, statement, second, side));
       const [end, beside] = [drawn[seconds.indexOf(second)]!, drawn[inside]!];
-      assert.ok(V.distance(end.place, seen.place) <= 1e-12, `place at ${second} s with ${JSON.stringify(time)}`);
-      const speed = V.scale(V.subtract(beside.place, end.place), 1 / (seconds[inside]! - second));
-      assert.ok(V.distance(speed, seen.rate) <= 1e-4, `${JSON.stringify({ time, second, speed, rate: seen.rate })}`);
+      assert.ok(AutoMovieGeometryVector3.distance(end.place, seen.place) <= 1e-12, `place at ${second} s with ${JSON.stringify(time)}`);
+      const speed = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(beside.place, end.place), 1 / (seconds[inside]! - second));
+      assert.ok(AutoMovieGeometryVector3.distance(speed, seen.rate) <= 1e-4, `${JSON.stringify({ time, second, speed, rate: seen.rate })}`);
     }
   });
 });
@@ -84,5 +86,30 @@ test("a run that sets off at its target has no line and no speed of its own", ()
   withRun((timed, pieces, run) => {
     const line = acceptStaged(straightLine(timed, pieces, { ...run, movers: [{ body: 0, freedom: 0, start: END }] }, END));
     assert.equal(line.start, END);
+  });
+});
+
+test("earliestShare and straightLine share one prepared eased step per peak", () => {
+  const { shape } = AutoMovieKinematicsEasedStep;
+  withRun((timed, pieces, run) => {
+    const peak = run.time.peak;
+    const { steps, value } = countEasedSteps(peak, () => {
+      const shapeOf = preparePeakShapes({ shapeStep: shape });
+      const shared = shapeOf(peak);
+      const a = acceptStaged(earliestShare({ shapeStep: shape }, peak, 40, 1, 0.05, false, shared));
+      const b = acceptStaged(earliestShare({ shapeStep: shape }, peak, 40, 10, 0.05, true, shared));
+      const line = acceptStaged(straightLine({ ...timed, passes: { ...timed.passes, shapeStep: shape } }, pieces, run, END, shared));
+      const mid = acceptStaged(line.at(1));
+      return { a, b, mid };
+    });
+    assert.equal(steps, 1, `expected 1 shared easedStep preparation for peak=${peak}, got ${steps}`);
+    // Parity against independent unshared calls.
+    const coldA = acceptStaged(earliestShare({ shapeStep: shape }, peak, 40, 1, 0.05, false));
+    const coldB = acceptStaged(earliestShare({ shapeStep: shape }, peak, 40, 10, 0.05, true));
+    const coldLine = acceptStaged(straightLine({ ...timed, passes: { ...timed.passes, shapeStep: shape } }, pieces, run, END));
+    const coldMid = acceptStaged(coldLine.at(1));
+    assert.deepEqual(value.a, coldA);
+    assert.deepEqual(value.b, coldB);
+    assert.deepEqual(value.mid.place, coldMid.place);
   });
 });

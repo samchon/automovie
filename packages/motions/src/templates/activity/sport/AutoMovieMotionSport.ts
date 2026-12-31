@@ -4,13 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import { after } from "../../../internal/statement/after";
-import { delivered } from "../../../internal/statement/delivered";
 import { labelled } from "../../../internal/statement/labelled";
+import { sharedMoment } from "../../../internal/statement/sharedMoment";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
-import type { AutoMovieMotionStriking } from "../striking/AutoMovieMotionStriking";
+import { AutoMovieMotionStriking } from "../striking/AutoMovieMotionStriking";
 
-const own = labelled("Sport");
-const { act, at } = own;
+const { act, at } = labelled("Sport", "SportWay");
 
 /**
  * Things that are hit so that they fly.
@@ -21,14 +21,14 @@ const { act, at } = own;
  */
 export namespace AutoMovieMotionSport {
   /** A thing that is hit. */
-  export interface IImplementHit extends Omit<
-    AutoMovieMotionStriking.IBlow,
-    "speed"
-  > {
+  export interface IImplementHit extends AutoMovieMotionStriking.IBlow {
     /** The frame of the thing that flies, such as its middle. */
     readonly struck: IAutoMovieFrameReference;
 
-    /** How it leaves. The speed of what hits it follows from this, from both masses and from their materials. */
+    /**
+     * How it leaves. What hits it keeps its own `speed`, so state one that both masses and their
+     * materials turn into this leaving. The report warns of the difference.
+     */
     readonly leaves: AutoMovieMotionStrike.ILeavesSpeed | AutoMovieMotionStrike.ILeavesPlace;
   }
 
@@ -44,31 +44,34 @@ export namespace AutoMovieMotionSport {
    * @returns The act with the moments `begin`, `turn`, `contact`, `finish`, `end`, and
    *   `arrival` where the thing reaches a place. A beat `high` of `goes` comes at `goes/high`.
    */
-  export function implementHit(props: IImplementHit): IAutoMovieStagingGroup {
+  export function implementHit({ until, ...props }: IImplementHit): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ struck, leaves, ...blow }) => {
-      const { moments, lasting, way } = delivered(
-        location,
-        { ...blow, speed: null },
-        own,
-      );
-      return {
-        moments: [
-          ...moments,
-          ...(leaves.type === "place" ? [after("arrival", at("way/sends/end"), 0)] : []),
-        ],
-        lasting,
-        way: [
-          AutoMovieMotionStrike.send({
-            id: "sends",
-            location,
-            from: at("contact"),
-            thing: struck,
-            leaves,
-          }),
-          ...way,
-        ],
-      };
-    });
+    const cut = until === undefined ? {} : { until: sharedMoment("@Sport/cut", until) };
+    return act({ ...props, ...cut }, ({ struck, leaves, goes, ...blow }) => ({
+      moments: [
+        ...["turn", "contact", "finish", "end"].map((name) =>
+          after(name, at(`hits/${name}`), 0),
+        ),
+        ...(leaves.type === "place" ? [after("arrival", at("way/sends/end"), 0)] : []),
+      ],
+      lasting: [
+        // Keep the course and its beats at the same level as the hit.
+        ...(goes === null ? [] : [AutoMovieMotionPassage.course({
+          ...goes, id: "goes", location, from: at("begin"),
+        })]),
+        AutoMovieMotionStriking.blow({
+          ...blow, id: "hits", location, from: at("begin"), goes: null,
+        }),
+      ],
+      way: [
+        AutoMovieMotionStrike.send({
+          id: "sends",
+          location,
+          from: at("contact"),
+          thing: struck,
+          leaves,
+        }),
+      ],
+    }));
   }
 }

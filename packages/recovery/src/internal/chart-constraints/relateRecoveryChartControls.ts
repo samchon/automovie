@@ -105,11 +105,7 @@ export function relateRecoveryChartControls(
           const product: number = term.weight * weight,
             combined: number = (result.get(source) ?? 0) + product;
           // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-          if (
-            [product, combined].some(
-              (value: number): boolean => Math.abs(value) === Infinity,
-            )
-          )
+          if (Math.abs(product) === Infinity || Math.abs(combined) === Infinity)
             return refuse(relationPath(frame.id), { source, product, combined }, "Affine coefficient composition overflowed");
           if (combined === 0) result.delete(source);
           else result.set(source, combined);
@@ -148,11 +144,7 @@ export function relateRecoveryChartControls(
           const product: number = weight * point[axis]!,
             sum: number = constant[axis]! + product;
           // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-          if (
-            [product, sum].some(
-              (value: number): boolean => Math.abs(value) === Infinity,
-            )
-          )
+          if (Math.abs(product) === Infinity || Math.abs(sum) === Infinity)
             return refuse(relationPath(id), { source, axis, product, sum }, "A folded affine position overflowed");
           constant[axis] = sum;
         }

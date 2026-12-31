@@ -49,6 +49,9 @@ export function prepareIncoming(timed: ITimed, asked: readonly IMassAsked[]) {
   };
 
   const advance = (now: ITimed, movement: IMovement): boolean => {
+    const flownAt = findPieces.reader(movement.pieces);
+    let previous: readonly IAutoMovieResolvedPieces[] | undefined;
+    let beforeAt = flownAt;
     for (const [second, reading] of pending) {
       settled.set(second, reading);
       const { pieces, answer } = reading;
@@ -59,10 +62,16 @@ export function prepareIncoming(timed: ITimed, asked: readonly IMassAsked[]) {
         if (!movement.masses.some(({ leads, load, interval, bodies }) =>
           leads && load === null && bodies.length === 1 && bodies[0] === body &&
           interval.start < second && second <= interval.end)) continue;
-        const before = findPieces(pieces, body, second, "left");
-        const flown = findPieces(movement.pieces, body, second, "left");
+        if (pieces === movement.pieces) continue;
+        if (previous !== pieces) {
+          previous = pieces;
+          beforeAt = findPieces.reader(pieces);
+        }
+        const before = beforeAt(body, second, "left");
+        const flown = flownAt(body, second, "left");
         if (!before || !flown || before === flown || before.holder !== -1 || flown.holder !== -1) continue;
         const pose = (source: readonly IAutoMovieResolvedPieces[]) => readPose({
+          framePieces: source === movement.pieces ? flownAt : beforeAt,
           passes: now.passes, staging: now.staging, pieces: source, bodies: [body], second, side: "left",
         });
         if (!sameInput(pose(pieces), pose(movement.pieces))) incoming.set(before, flown);

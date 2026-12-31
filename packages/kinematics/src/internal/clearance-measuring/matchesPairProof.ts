@@ -1,10 +1,10 @@
-import type { AutoMovieKinematicsClearanceMeasuring as Measuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
 
 /** Compare the solids and the admission rule after locating the links and statement. */
 export function matchesPairProof(
-  proof: Measuring.IPairProof | undefined,
+  proof: AutoMovieKinematicsClearanceMeasuring.IPairProof | undefined,
   a: ISolidUnit,
   b: ISolidUnit,
   law: IPairLaw,

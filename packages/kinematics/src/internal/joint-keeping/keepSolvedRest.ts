@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /**
@@ -17,7 +17,7 @@ export function keepSolvedRest(
 ): IAutoMovieStagedCurve {
   if (curve.repeats || curve.kind !== "scalar") return curve;
   const { times, coefficients } = curve;
-  const { piece: index } = Cubic.locateCurvePiece(times, second, "right");
+  const { piece: index } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, "right");
   if (index <= 0 || times[index] !== second) return curve;
   const offset = 4 * index;
   const start = coefficients[offset]!;
@@ -29,8 +29,8 @@ export function keepSolvedRest(
   const motion = scale(offset, h);
   // Even a one-bit displacement can carry a real velocity on a short
   // interval. Only a constant or a return to this very stop can rest.
-  if (motion !== 0 && (Cubic.cubicValue(coefficients, offset, h) !== value ||
-    Cubic.cubicRate(coefficients, offset, h) !== 0)) return curve;
+  if (motion !== 0 && (AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, h) !== value ||
+    AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, h) !== 0)) return curve;
   const departure = Math.abs(start - value) + motion;
   if (departure > 8 * Number.EPSILON * incoming) return curve;
   const kept = coefficients.slice();

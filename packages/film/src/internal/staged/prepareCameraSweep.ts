@@ -14,20 +14,35 @@ import { placeCameraLinks } from "./placeCameraLinks";
  * instant and past all that stands still. The bodies are placed once for all lines,
  * and swept-ball advancement and loose-part distance are delegated to `@automovie/physics`.
  *
- * @returns A function that gives the first thing in the way of a line, by its id.
+ * @returns The Physics result unchanged, including an undecided hit at the
+ * origin even for a line with zero travel.
  */
 export function prepareCameraSweep(
   links: ICameraLinks,
-  { bodies }: Pick<IAutoMovieStagedSample, "bodies">,
+  sample: Pick<IAutoMovieStagedSample, "bodies"> &
+    Partial<Pick<IAutoMovieStagedSample, "second" | "side">>,
 ): (line: ILine) => IAutoMovieCompilerFilm.ISweep {
+  const { bodies, second, side } = sample;
   const { slack } = links;
   const places: Float64Array = new Float64Array(7 * links.count);
   placeCameraLinks(links, bodies, places);
   const solids: AutoMoviePhysicsBallSweep.ISolidObstacle[] = links.solids.map(
-    ({ id, of }): AutoMoviePhysicsBallSweep.ISolidObstacle =>
-      typeof of === "number"
-        ? { id, body: of, active: bodies[of]!.type === "present" }
-        : { id, bounds: of },
+    ({ id, of, convex, replacedBy }): AutoMoviePhysicsBallSweep.ISolidObstacle => {
+      if (typeof of === "number") {
+        return { id, body: of, active: bodies[of]!.type === "present", convex };
+      }
+      if (replacedBy !== undefined) {
+        const takenOver: boolean =
+          second !== undefined
+            ? side === "left"
+              ? second > replacedBy.from
+              : second >= replacedBy.from
+            : bodies[replacedBy.body]?.type === "present";
+        // The body stands in its own solids now, so the static entry is absent for all lines.
+        if (takenOver) return { id, body: replacedBy.body, active: false };
+      }
+      return { id, bounds: of, convex };
+    },
   );
   const loose: AutoMoviePhysicsBallSweep.ILooseObstacle[] = [];
   for (const { id, of, part, radius, corners, cells: own } of links.loose) {
@@ -52,7 +67,7 @@ export function prepareCameraSweep(
       solids,
       loose,
     });
-  return ({ from, to, ball, excluded, allowed }) => {
+  return ({ from, to, ball, excluded, allowed }): IAutoMovieCompilerFilm.ISweep => {
     const { link, pair } = links[ball];
     return sweep({
       from,

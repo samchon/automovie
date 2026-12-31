@@ -1,7 +1,9 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
@@ -10,6 +12,7 @@ import { answerWith } from "../staged-answers/answerWith";
 import { settleTolerance } from "../staged-answers/settleTolerance";
 import type { ICornerTurn } from "./ICornerTurn";
 import type { IUpright } from "./IUpright";
+import type { IWayMetres } from "./IWayMetres";
 import type { IWayPart } from "./IWayPart";
 import type { IWayShape } from "./IWayShape";
 import { findCorners } from "./findCorners";
@@ -21,7 +24,9 @@ import { layRoute } from "./layRoute";
 import { laySurface } from "./laySurface";
 import { measureWay } from "./measureWay";
 import { openCorners } from "./openCorners";
+import { refuseWay } from "./refuseWay";
 import { remapPart } from "./remapPart";
+import { settleDeck } from "./settleDeck";
 import { tellWay } from "./tellWay";
 import { turnAlong } from "./turnAlong";
 
@@ -34,10 +39,13 @@ const TURNING = 1 / 4;
  * Lay a way in space over its own parameter from 0 to 1, with its attitude and its metres.
  *
  * What contradicts itself or cannot be met is told, and the nearest way is laid.
+ *
+ * @param work Handed to each part of the way, and charged the numbers that are read or written between them.
  */
 export function layWay(
   props: AutoMovieKinematicsPathLaying.IProps,
-): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> {
+  work?: IAutoMovieWorkObserver,
+):IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> {
   const { way } = props;
   const findings: StagedFinding[] = [];
   const tolerance: IAutoMovieTolerance = settleTolerance(
@@ -46,7 +54,7 @@ export function layWay(
     findings,
   );
   if (way.type === "free") {
-    const laid = layFreeEnd(way, tolerance.angle, findings);
+    const laid = layFreeEnd(way, tolerance.angle, findings, work);
     if (!laid.success) return laid;
     return complete(
       { place: laid.value.place, passes: [], corners: [], farthest: 0 },
@@ -59,15 +67,30 @@ export function layWay(
   const { attitude } = course;
   const laid: IAutoMovieStagingResult<Shape> = layCourse(way);
   if (!laid.success) return laid;
+  // Extreme durations can overflow the coefficients of the requested curves.
+  if (laid.value.place.unresolved || (course.type === "points" && attitude.type === "keyed" && !laid.value.attitude) ||
+      laid.value.place.coefficients.some(AutoMovieGeometryMath.overflowsBinary64) ||
+      laid.value.attitude?.coefficients.some(AutoMovieGeometryMath.overflowsBinary64))
+    return refuseWay(PRODUCER, {
+      kind: "undecided", value: null, expected: "A way with finite curve coefficients",
+      reason: "The requested way cannot be represented over its knot intervals within the fitting tolerance.",
+      fix: "Lengthen the shortest interval or reduce the change over it.",
+    }, ["course"]);
   const even: boolean = course.type === "points" && seconds !== null;
-  const shape: Shape = heights
+  // A deck without a rest gives no ground and is told. Without any ground the way keeps its own rise.
+  const grounds: AutoMovieKinematicsPathLaying.IHeights["grounds"] = heights
+    ? [...heights.grounds, ...(heights.decks ?? []).flatMap((deck) => settleDeck(deck, tolerance.distance, findings, work))]
+    : [];
+  const shape: Shape = heights && grounds.length > 0
     ? {
         ...laid.value,
         place: followHeights(
           laid.value.place,
-          heights,
+          { grounds, span: heights.span },
           laid.value.corners,
           findings,
+          tolerance.distance,
+          work,
         ),
       }
     : laid.value;
@@ -91,26 +114,33 @@ export function layWay(
           duration: null,
         },
         findings,
+        work,
       ),
       even,
     );
   }
 
+  work?.debit("operations", shape.place.coefficients.length);
   const turns: readonly ICornerTurn[] = findCorners(
     curveOf(shape.place),
     shape.backward,
     tolerance.angle,
   );
-  const opened: IWayShape = turns.length === 0
+  // Each knot, pass and corner is moved past every turn before it.
+  if (turns.length)
+    work?.debit("operations", shape.place.coefficients.length +
+      (shape.place.times.length + shape.passes.length + shape.corners.length + turns.length) * turns.length);
+  const opened: Shape = turns.length === 0
     ? shape
     : openCorners(shape, turns);
   const turned = turnAlong(
     curveOf(opened.place),
     attitude,
     start.at.rotation,
-    { backward: opened.backward, up: shape.up ?? null },
+    { backward: opened.backward, up: opened.up ?? null },
     tolerance.angle,
     findings,
+    work,
   );
   if (!turned.success) return turned;
   if (!even || turns.length === 0) return complete(opened, turned.value, even);
@@ -140,7 +170,7 @@ export function layWay(
         fix: "State the way by places on the surface.",
       }, ["course"]));
     if (asked.type === "points")
-      return { success: true, value: layPoints(asked, request, tolerance.distance, findings) };
+      return { success: true, value: layPoints(asked, request, tolerance.distance, findings, work) };
     if (asked.type === "route") {
       if (asked.onto && !heights)
         findings.push(tellWay({
@@ -152,11 +182,11 @@ export function layWay(
         }, ["course", "onto"]));
       return {
         success: true,
-        value: layRoute(asked, start, tolerance.distance, findings),
+        value: layRoute(asked, start, tolerance.distance, findings, work),
       };
     }
     if (surface)
-      return laySurface(asked, start, surface, solid, tolerance.distance, findings);
+      return laySurface(asked, start, surface, solid, tolerance.distance, findings, work);
     findings.push(tellWay({
       kind: "missing",
       value: null,
@@ -164,7 +194,7 @@ export function layWay(
       reason: "The way lies on a surface, and none is given. It passes its places in the plane of the site.",
       fix: "Name a site with a surface.",
     }, ["course", "on"]));
-    return laySurface(asked, start, null, solid, tolerance.distance, findings);
+    return laySurface(asked, start, null, solid, tolerance.distance, findings, work);
   }
 
   /**
@@ -179,15 +209,16 @@ export function layWay(
     stands: readonly number[],
   ): IAutoMovieStagedCurve {
     // A way over its seconds has further corners at which nothing turns, so the stretches are found by their order.
+    const cornerAts: ReadonlySet<number> = new Set(corners.map((one) => one.at));
     const opens: (readonly [number, number])[] = [];
     let index: number = 0;
     for (
       const at of
-      [...new Set([...shape.corners, ...corners.map((one) => one.at)])].sort(
+      [...new Set([...shape.corners, ...cornerAts])].sort(
         (a, b) => a - b,
       )
     ) {
-      const turns: boolean = corners.some((one) => one.at === at);
+      const turns: boolean = cornerAts.has(at);
       if (turns) opens.push([stands[index]!, stands[index + 1]!]);
       index += turns ? 2 : 1;
     }
@@ -215,8 +246,10 @@ export function layWay(
       );
     });
     borders.push([1, 1]);
+    // Each border can cut one more piece.
+    work?.debit("operations", attitude.coefficients.length + 16 * borders.length);
     const { times, coefficients } = remapPart(
-      { times: [...attitude.times], coefficients: [...attitude.coefficients] },
+      attitude,
       4,
       borders,
     );
@@ -228,20 +261,35 @@ export function layWay(
     };
   }
 
-  function curveOf({ times, coefficients }: IWayPart): IAutoMovieStagedCurve {
+  function curveOf({ times, coefficients, terminal }: IWayPart): IAutoMovieStagedCurve {
     return {
       kind: "place",
+      ...(terminal && { terminal }),
       width: 3,
-      times: Float64Array.from(times),
-      coefficients: Float64Array.from(coefficients),
+      times: times instanceof Float64Array ? times : Float64Array.from(times),
+      coefficients: coefficients instanceof Float64Array ? coefficients : Float64Array.from(coefficients),
     };
   }
 
   function complete(
     { place, passes, corners, farthest }: Omit<IWayShape, "backward">, turning: IAutoMovieStagedCurve | null, timed: boolean,
-  ): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid> {
+  ): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> {
     const curve: IAutoMovieStagedCurve = curveOf(place);
-    const metres: Float64Array = measureWay(curve);
+    const { metres, difference }: IWayMetres = measureWay(curve, tolerance.distance, work);
+    if (difference === Infinity)
+      return refuseWay(PRODUCER, {
+        kind: "undecided", value: null, expected: "A way of finite length",
+        reason: "The length of the way is greater than the largest number, so no pace can follow it.",
+        fix: "State places that lie nearer together.",
+      }, ["course"]);
+    if (difference > tolerance.distance)
+      findings.push(tellWay({
+        kind: "undecided",
+        value: difference,
+        expected: `A length within ${tolerance.distance} m`,
+        reason: `The length of ${metres.at(-1)!} m is only certain within ${difference} m, because numbers of this size are rounded more coarsely than the tolerance.`,
+        fix: "Allow a greater distance, or state a shorter way.",
+      }, ["course"]));
     return answerWith(
       {
         place: curve,

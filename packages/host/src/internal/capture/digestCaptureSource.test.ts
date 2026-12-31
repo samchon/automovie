@@ -71,6 +71,11 @@ describe("digestCaptureSource", () => {
         digestCaptureSource({ ...base, backend: "chromium 2" }),
       ]);
       assert.equal(new Set(digests).size, digests.length);
+      const propsBytes = await fs.readFile(path.join(root, "a.json"));
+      await fs.writeFile(path.join(root, "a.json"), '{"x":2}\n');
+      assert.equal(await digestCaptureSource({ ...base, propsBytes }), digests[0]);
+      assert.notEqual(await digestCaptureSource(base), digests[0]);
+      await fs.writeFile(path.join(root, "a.json"), propsBytes);
       // Only the props text counts, not its file name.
       assert.equal(await digestCaptureSource({ ...base, props: "b.json" }), digests[0]);
     });

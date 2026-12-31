@@ -34,6 +34,7 @@ function rotaryAttachment(): IStagedCase {
     stage: () => {
       const spin = AutoMovieMotionControl.turn({
         id: "spin",
+        ramp: 0.1, rampShare: 0.25, // Release from rest with the hub 720 / 7200 s ramp.
         location: here(),
         body: "hub",
         control: "spin",
@@ -80,6 +81,7 @@ function sequencedPanel(): IStagedCase {
       statements: [
         AutoMovieMotionControl.turn({
           id: "forward",
+          ramp: 0.1, rampShare: 0.25, // Panel speed divided by acceleration, 720 / 7200.
           location: here(),
           body: "panel",
           control: "lhs",
@@ -90,6 +92,7 @@ function sequencedPanel(): IStagedCase {
         }),
         AutoMovieMotionControl.turn({
           id: "back",
+          ramp: 0.1, rampShare: 0.25,
           location: here(),
           body: "panel",
           control: "lhs",

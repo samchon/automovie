@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRecoveryError } from "../contracts";
 
-import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
+import type { AutoMovieRecoveryPhotoCalibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import type { IRecoverySettingRule } from "../operation-settings/IRecoverySettingRule";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
@@ -27,8 +27,8 @@ const INVERSE = {
  * iteration limit without a meaning is assumed and named.
  */
 export function preparePhotoCalibration(
-  input: Calibration.IInput,
-): IAutoMovieResult<Calibration.IPrepared, IAutoMovieRecoveryError, Calibration.IPrepared | null> {
+  input: AutoMovieRecoveryPhotoCalibration.IInput,
+): IAutoMovieResult<AutoMovieRecoveryPhotoCalibration.IPrepared, IAutoMovieRecoveryError, AutoMovieRecoveryPhotoCalibration.IPrepared | null> {
   const errors: IAutoMovieRecoveryError[] = [];
   function refuse(
     path: string,
@@ -55,10 +55,10 @@ export function preparePhotoCalibration(
     calibrateRecoveryPhotoBoards(boards, width, height, policy, budget);
   if (!result.success) errors.push(...result.errors);
   if (result.value === null) return { success: false, value: null, errors };
-  const evidence: Calibration.IEvidence = result.value;
+  const evidence: AutoMovieRecoveryPhotoCalibration.IEvidence = result.value;
   const { radius } = evidence;
-  const fitted: Calibration.IEvidence["lens"] = evidence.lens;
-  const lens: Calibration.IEvidence["lens"] = {
+  const fitted: AutoMovieRecoveryPhotoCalibration.IEvidence["lens"] = evidence.lens;
+  const lens: AutoMovieRecoveryPhotoCalibration.IEvidence["lens"] = {
     ...fitted,
     matrix: [...fitted.matrix],
     distortion: fitted.distortion === null ? null : [...fitted.distortion],
@@ -71,12 +71,12 @@ export function preparePhotoCalibration(
   function inside([x, y]: Readonly<AutoMovieVector2Tuple>): boolean {
     return x >= -0.5 && x < width - 0.5 && y >= -0.5 && y < height - 0.5;
   }
-  function matches(capture: Calibration.ICapture): boolean {
+  function matches(capture: AutoMovieRecoveryPhotoCalibration.ICapture): boolean {
     return capture.mode === mode &&
       capture.width === width &&
       capture.height === height;
   }
-  const value: Calibration.IPrepared = {
+  const value: AutoMovieRecoveryPhotoCalibration.IPrepared = {
     mode, width, height, evidence,
     camera: {
       type: "pinhole", calibration: "supplied-intrinsics", distortion: "caller-corrected",

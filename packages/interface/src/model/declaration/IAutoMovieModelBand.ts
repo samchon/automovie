@@ -1,4 +1,5 @@
 import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
+import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 import type { IAutoMovieModelSource } from "./IAutoMovieModelSource";
 
 /**
@@ -6,13 +7,16 @@ import type { IAutoMovieModelSource } from "./IAutoMovieModelSource";
  *
  * State one only where a source gives a range or several measured objects span it.
  * A single published size is an `IAutoMovieModelValue`.
+ *
+ * @template Endpoint A draw accepts constant expressions without dimension
+ *   reads. The resolved range records numbers in the band's unit.
  */
-export interface IAutoMovieModelBand {
+export interface IAutoMovieModelBand<Endpoint extends IAutoMovieModelDeclaration.IExpression<never> = number> {
   /** Inclusive lower endpoint in `unit`. */
-  minimum: number;
+  minimum: Endpoint;
 
   /** Inclusive upper endpoint in `unit`. */
-  maximum: number;
+  maximum: Endpoint;
 
   /** Measurement unit of both endpoints. */
   unit: AutoMovieModelUnit;

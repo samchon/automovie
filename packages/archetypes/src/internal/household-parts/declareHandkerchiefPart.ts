@@ -1,17 +1,17 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
+import type { AutoMovieArchetypeHandkerchief } from "../models/props/household/AutoMovieArchetypeHandkerchief";
+import { quotient } from "../authored-measures/quotient";
+import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HANDKERCHIEF_COLOR } from "../handkerchief/HANDKERCHIEF_COLOR";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
-import { composedTurn } from "../object-parts/composedTurn";
 import { declareLoosePart } from "../object-parts/declareLoosePart";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { product } from "../object-parts/product";
-import { tilted } from "../object-parts/tilted";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { clothPinch } from "./clothPinch";
 import { flatPanel } from "./flatPanel";
@@ -36,7 +36,7 @@ const FOLDS = [
 ] as const;
 
 /** Corner pinch facing out along `(+X, 0, +Z)` with `+X` along `(+X, 0, -Z)`. */
-const CORNER_TURN: IObjectPart.Turn = composedTurn(tilted("y", 45), OBJECT_TURNS.Y_TO_POS_Z);
+const CORNER = { out: [1, 0, 1], along: [1, 0, -1] } as const;
 
 /**
  * A square handkerchief: folded in eighths with channel `opened` unfolding the seven hinges,
@@ -66,7 +66,7 @@ export function declareHandkerchiefPart(
         cornerPinch: clothPinch(
           [times(0.5, side), times(0.5, thickness), times(0.5, side)],
           thickness,
-          CORNER_TURN,
+          CORNER,
         ),
       },
     });
@@ -85,13 +85,13 @@ export function declareHandkerchiefPart(
       matter: "fabric",
       color,
       kg: layerKg,
-      at: [0, times(layer + 0.5, thickness), 0],
+      at: [0, times(sum<never>(layer, 0.5), thickness), 0],
       ...(on !== undefined ? { on } : {}),
     });
   }
-  const steps: number = 1 + Math.max(...FOLDS.map(({ step }) => step));
+  const steps = 3;
   const moves: Record<string, IObjectPart.IMove> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
   for (const { id, step, edge, at, turns, rides } of FOLDS) {
     const foldAt: IObjectPart.Point =
       edge === "back"
@@ -120,9 +120,9 @@ export function declareHandkerchiefPart(
       follower: { of: id },
       rows: [
         ...(step > 0 ? [{ leader: 0, follower: 0 }] : []),
-        { leader: step / steps, follower: 0 },
-        { leader: (step + 1) / steps, follower: 180 },
-        ...(step + 1 < steps ? [{ leader: 1, follower: 180 }] : []),
+        { leader: quotient<never>(step, steps), follower: 0 },
+        { leader: quotient<never>(sum<never>(step, 1), steps), follower: 180 },
+        ...(step < 2 ? [{ leader: 1, follower: 180 }] : []),
       ],
     });
   }
@@ -139,7 +139,7 @@ export function declareHandkerchiefPart(
         [times(0.5, across), thickness, times(-0.5, deep)],
         times(2, thickness),
       ),
-      cornerPinch: clothPinch([times(0.5, across), middle, times(0.5, deep)], stack, CORNER_TURN),
+      cornerPinch: clothPinch([times(0.5, across), middle, times(0.5, deep)], stack, CORNER),
       grip: {
         at: [0, middle, times(0.5, deep)],
         turn: OBJECT_TURNS.Y_TO_POS_Z,

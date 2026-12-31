@@ -1,0 +1,7 @@
+# src/templates/furniture/AutoMovieArchetypeGurney.ts#AutoMovieArchetypeGurney.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeGurney.part` delegates once to `src/internal/templates/gurney/declareGurneyPart.ts#declareGurneyPart`. That helper imports only `@automovie/interface`, the public primitives `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeCoupling`, `AutoMovieArchetypeMatter` and `AutoMovieArchetypeUnits`, and the public templates `AutoMovieArchetypeRunner` and `AutoMovieArchetypeWheelModule`; it calls no legacy model and no other builder's private helper. Authored dimensions, `build`, `mass`, optional mattress `squeeze` yields and `drawings` pass unchanged through symbolic `AutoMovieArchetypeMeasure` expressions into the repeated telescoping column stages (`lift` and `liftStage` follower at ratio `0.5`), chassis beams and arms, four swivel casters with `AutoMovieArchetypeWheelModule.tyre` wheels and `brake` latches, optional `leftRailDrop`/`rightRailDrop` slides with release catches (omitted when `build.siderail` is `null`), `lift-mattress` yield, `top`/`leftSide`/`rightSide` sites, and x-axis mirror symmetry. Geometry, rolling bands, couplings, mass allocation and findings remain owned by `@automovie/compiler`, `@automovie/geometry` and `@automovie/physics`.
+
+- satisfied: true

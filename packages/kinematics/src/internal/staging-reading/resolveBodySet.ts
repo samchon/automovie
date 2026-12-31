@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBodySet,
   IAutoMovieResolvedSet,
@@ -15,7 +15,7 @@ import { findBody } from "./findBody";
  */
 export function resolveBodySet(
   reading: IReading,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   { bodies: ids, only, carried = true }: IAutoMovieBodySet,
   other: IAutoMovieBodySet | undefined,
 ): IAutoMovieResolvedSet {
@@ -43,7 +43,7 @@ export function resolveBodySet(
   const before: Map<number, readonly number[]> = new Map();
   const firstOf = (
     own: number,
-    { rig }: Reading.IRigLayout,
+    { rig }: AutoMovieGeometryRigReadingOperations.IRigLayout,
     link: number,
   ): number => {
     let firsts: readonly number[] | undefined = before.get(own);
@@ -58,8 +58,8 @@ export function resolveBodySet(
   only?.forEach(({ body: id, part }, index: number): void => {
     const own: number = named.indexOf(id);
     if (own < 0)
-      return Reading.refuseName(report, [...segments, "only", index, "body"], id, "a body of this group", named);
-    const layout: Reading.IRigLayout | null = numbers[own]! < 0 ? null : bodyLayout(reading, numbers[own]!);
+      return AutoMovieGeometryRigReadingOperations.refuseName(report, [...segments, "only", index, "body"], id, "a body of this group", named);
+    const layout: AutoMovieGeometryRigReadingOperations.IRigLayout | null = numbers[own]! < 0 ? null : bodyLayout(reading, numbers[own]!);
     if (layout === null) return;
     const frame = layout.names.frames.get(part);
     const solid = layout.names.solids.get(part);
@@ -67,7 +67,7 @@ export function resolveBodySet(
       parts[own]!.links.add(layout.places[frame.index]!);
     else if (solid !== undefined)
       parts[own]!.solids.add(firstOf(own, layout, solid.link) + solid.index);
-    else Reading.refuseName(report, [...segments, "only", index, "part"], part, `a link or a solid of "${id}"`, [
+    else AutoMovieGeometryRigReadingOperations.refuseName(report, [...segments, "only", index, "part"], part, `a link or a solid of "${id}"`, [
       ...layout.rig.links.map((link): string => link.id), ...layout.names.solids.keys(),
     ]);
   });

@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryUnitStepOperations,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -59,7 +59,7 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     1: sideHumanFaceStations(stations, 1),
     [-1]: sideHumanFaceStations(stations, -1),
   };
-  const unit: number = V.distance(sides[1].globe, mirror(sides[-1].globe));
+  const unit: number = AutoMovieGeometrySolidVector.distance(sides[1].globe, mirror(sides[-1].globe));
   const reach: number = REACH * unit;
   const { vertices, lips }: IHumanFaceRegion = region;
   const points: Float64Array = new Float64Array(4 * vertices.length);
@@ -88,12 +88,23 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
   // place contributes one sparse column, even when used in several motions.
   const columns: Map<ICentre, IColumn> = new Map();
   const field: Float64Array = new Float64Array(3 * vertices.length);
+  // At zero tolerance even a row outside all columns must be emitted.
+  const touched = leastShift > 0 ? new Uint32Array(Math.ceil(vertices.length / 32)) : undefined;
+  const words: number[] = [];
+  const reachSq: number = reach * reach;
+  const invReach: number = 1 / reach;
   function near(at: ArrayLike<number>, row: number, centre: ICentre): number {
-    const d: number = AutoMovieGeometryMath.hypot(
-      at[4 * row]! - centre[0], at[4 * row + 1]! - centre[1],
-      at[4 * row + 2]! - centre[2], at[4 * row + 3]! - centre[3],
-    ) / reach;
-    return d >= 1 ? 0 : AutoMovieGeometryMath.pow(1 - d, 5) * (5 * d + 1);
+    const o: number = 4 * row;
+    const dx: number = at[o]! - centre[0];
+    const dy: number = at[o + 1]! - centre[1];
+    const dz: number = at[o + 2]! - centre[2];
+    const dw: number = at[o + 3]! - centre[3];
+    const d2: number = dx * dx + dy * dy + dz * dz + dw * dw;
+    if (d2 >= reachSq) return 0;
+    const d: number = Math.sqrt(d2) * invReach;
+    const u: number = 1 - d;
+    const u2: number = u * u;
+    return u2 * u2 * u * (5 * d + 1);
   }
   const system = prepareHumanFaceSystems(near);
   function column(centre: ICentre): IColumn {
@@ -129,18 +140,23 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
         at[k]! += share * sides[side][station][k]!;
     for (let k: number = 0; k < 3; ++k) at[k]! += unit * (place.by?.[k] ?? 0);
     at[2] *= side;
-    let nearest: number = Infinity;
+    let nearestSq: number = Infinity;
     let depth: number = at[0];
-    for (const n of mobile) {
-      if (place.lip !== undefined && lips[n] !== place.lip) continue;
-      const far: number = AutoMovieGeometryMath.hypot(
-        points[4 * n]! - at[0],
-        points[4 * n + 1]! - at[1],
-        points[4 * n + 2]! - at[2],
-      );
-      if (far >= nearest) continue;
-      nearest = far;
-      depth = points[4 * n]!;
+    const ax: number = at[0];
+    const ay: number = at[1];
+    const az: number = at[2];
+    const lipFilter: number | undefined = place.lip;
+    for (let mi: number = 0; mi < mobile.length; ++mi) {
+      const n: number = mobile[mi]!;
+      if (lipFilter !== undefined && lips[n] !== lipFilter) continue;
+      const o: number = 4 * n;
+      const dx: number = points[o]! - ax;
+      const dy: number = points[o + 1]! - ay;
+      const dz: number = points[o + 2]! - az;
+      const d2: number = dx * dx + dy * dy + dz * dz;
+      if (d2 >= nearestSq) continue;
+      nearestSq = d2;
+      depth = points[o]!;
     }
     const centre: ICentre = [
       depth,
@@ -193,14 +209,20 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     centres.forEach((centre: ICentre, n: number): void => {
       const { rows, shares }: IColumn = column(centre);
       for (let i: number = 0; i < rows.length; ++i) {
-        const offset: number = 3 * rows[i]!;
+        const row: number = rows[i]!;
+        if (touched) {
+          const word = row >>> 5;
+          if (!touched[word]) words.push(word);
+          touched[word]! |= 1 << (row & 31);
+        }
+        const offset: number = 3 * row;
         const share: number = shares[i]!;
         field[offset]! += share * pulls[0]![n]!;
         field[offset + 1]! += share * pulls[1]![n]!;
         field[offset + 2]! += share * pulls[2]![n]!;
       }
     });
-    for (const row of active) {
+    function emit(row: number): void {
       const scale: number = mobility[row]!;
       const offset: number = 3 * row;
       const x: number = field[offset]! * scale;
@@ -210,9 +232,25 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
       field[offset] = 0;
       field[offset + 1] = 0;
       field[offset + 2] = 0;
-      if (AutoMovieGeometryMath.hypot(x, y, z) < leastShift) continue;
+      if (AutoMovieGeometryMath.hypot(x, y, z) < leastShift) return;
       moved.push(vertices[row]!);
       shifts.push(x, y, z);
+    }
+    if (!touched) {
+      for (const row of active) emit(row);
+    } else {
+      // A column is ordered, but its union with the preceding columns
+      // need not be. Visit occupied words, then their low bits first.
+      words.sort((a, b) => a - b);
+      for (const word of words) {
+        let mask: number = touched[word]!;
+        touched[word] = 0;
+        while (mask) {
+          emit(32 * word + 31 - Math.clz32(mask & -mask));
+          mask &= mask - 1;
+        }
+      }
+      words.length = 0;
     }
     return { name, indices: moved, positions: shifts, normals: null };
   }

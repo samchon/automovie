@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
 import { ARMOUR_FORMS } from "./ARMOUR_FORMS";
 import { ARMOUR_MODELS } from "./ARMOUR_MODELS";

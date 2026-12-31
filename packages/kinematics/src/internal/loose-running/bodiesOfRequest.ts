@@ -4,5 +4,7 @@ import type { ILooseRequest } from "./ILooseRequest";
 export function bodiesOfRequest(
   { members, leaders }: Pick<ILooseRequest, "members" | "leaders">,
 ): Int32Array {
-  return Int32Array.from(new Set([...members.map(({ part }) => part.body), ...leaders])).sort();
+  const bodies = new Set<number>(leaders);
+  for (const { part } of members) bodies.add(part.body);
+  return Int32Array.from(bodies).sort();
 }

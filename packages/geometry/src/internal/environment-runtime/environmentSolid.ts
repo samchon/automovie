@@ -15,7 +15,7 @@ import { environmentMaterial } from "./environmentMaterial";
 /** Give built forms of one finish as a model and as the solids that things meet. */
 export function environmentSolid(
   id: string, finish: IAutoMovieEnvironmentFinish, forms: readonly IModelForm[], frame: IAutoMovieRigidTransform,
-): { scene: IAutoMovieModel; shapes: IAutoMoviePhysicalShape[] } {
+): { scene: IAutoMovieModel; shapes: IAutoMoviePhysicalShape[]; forms: readonly IModelForm[] } {
   const parts: IAutoMovieModelPart[] = [];
   const shapes: IAutoMoviePhysicalShape[] = [];
   for (const [index, form] of forms.entries()) {
@@ -39,6 +39,7 @@ export function environmentSolid(
     });
   }
   return {
+    forms,
     shapes,
     scene: {
       id,

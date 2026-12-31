@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
+import type { AutoMovieArchetypeRadio } from "../models/props/instrument/AutoMovieArchetypeRadio";
 
 /**
  * A two-way radio with each of its four batteries.

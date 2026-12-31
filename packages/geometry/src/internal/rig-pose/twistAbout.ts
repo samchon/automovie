@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
@@ -18,5 +18,5 @@ export function twistAbout(
   axis: IAutoMovieVector3,
   turn: IAutoMovieQuaternion,
 ): number {
-  return 2 * atan2Binary64(V.dot(axis, turn), turn.w);
+  return 2 * atan2Binary64(AutoMovieGeometryVector3.dot(axis, turn), turn.w);
 }

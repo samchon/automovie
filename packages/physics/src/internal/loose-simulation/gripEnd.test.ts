@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLooseSiteOperations, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryLooseSiteOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform, IAutoMovieRigLooseCord, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -29,7 +29,7 @@ describe("The grips of a place that goes with points", (): void => {
 
   /** An end on the middle of a cord or on a sheet of five points, somewhere in the world. */
   function draft(kind: "cord" | "sheet") {
-    const rest: readonly IAutoMovieVector3[] = kind === "cord" ? [0, 1, 2, 3].map((x) => V.add({ x, y: 0, z: 0 }, vector(0.2))) : Array.from({ length: 5 }, () => vector());
+    const rest: readonly IAutoMovieVector3[] = kind === "cord" ? [0, 1, 2, 3].map((x) => AutoMovieGeometryVector3.add({ x, y: 0, z: 0 }, vector(0.2))) : Array.from({ length: 5 }, () => vector());
     const cord: IAutoMovieRigLooseCord = {
       type: "cord", id: "cord", closed: false, radius: 0.004, density: 0.1, stretch: null, bend: 0, twist: 0, damping: 0, material: "hemp",
       rest: Float64Array.from(rest.flatMap(list)), fixed: [],
@@ -38,16 +38,16 @@ describe("The grips of a place that goes with points", (): void => {
     assert.ok(line);
     const site: AutoMovieGeometryLooseSiteOperations.ILooseSite = kind === "cord" ? line : { ...line, tangent: null, points: Int32Array.of(0, 1, 2, 3, 4), rest: cord.rest, weights: Float64Array.of(0, 0.4, 0.6, 0, 0) };
     const root: Float64Array = new Float64Array(FRAME);
-    const at: IAutoMovieRigidTransform = { position: vector(), rotation: Q.fromAxisAngleVector(vector()) };
+    const at: IAutoMovieRigidTransform = { position: vector(), rotation: AutoMovieGeometryQuaternion.fromAxisAngleVector(vector()) };
     writeStillFrame(at, root, 0);
     const movers = [{ body: 0, link: 0, move: createStillMove(root, 0) }];
-    const places: Float64Array = Float64Array.from(rest.flatMap((one) => list(V.add(at.position, V.add(Q.rotateVector(at.rotation, one), vector(0.1))))));
+    const places: Float64Array = Float64Array.from(rest.flatMap((one) => list(AutoMovieGeometryVector3.add(at.position, AutoMovieGeometryVector3.add(AutoMovieGeometryQuaternion.rotateVector(at.rotation, one), vector(0.1))))));
     const own: ILooseEndSite = { statement: 1, site, points: [...site.points], offset: null, root: { ...NONE, mover: 0 } };
     const end: ILooseEnd = { ...NONE, mover: -1, index: 0, points: [1, 2], weights: [0.4, 0.6], site: own };
     return { places, own, end, one: { movers, rigids: [], shifts: [], report: createFindingReport("gripEnd"), distance: 0.001 }, count: rest.length };
   }
   /** How a point goes when everything turns about the origin of the world and moves on. */
-  const goes = (speed: IAutoMovieVector3, spin: IAutoMovieVector3, place: ArrayLike<number>): number[] => list(V.add(speed, V.cross(spin, { x: place[0], y: place[1], z: place[2] })));
+  const goes = (speed: IAutoMovieVector3, spin: IAutoMovieVector3, place: ArrayLike<number>): number[] => list(AutoMovieGeometryVector3.add(speed, AutoMovieGeometryVector3.cross(spin, { x: place[0], y: place[1], z: place[2] })));
 
   test("axes turn as the whole does when points and root turn as one", (): void => {
     for (let number: number = 0; number < 100; ++number)
@@ -89,7 +89,7 @@ describe("The grips of a place that goes with points", (): void => {
       const count: number = rest.length / 3;
       const points: Int32Array = Int32Array.from({ length: count }, (_: unknown, i: number): number => i);
       const site: AutoMovieGeometryLooseSiteOperations.ILooseSite = {
-        points, rotation: Q.identity(), tangent: null, weights: new Float64Array(count).fill(1 / count),
+        points, rotation: AutoMovieGeometryQuaternion.identity(), tangent: null, weights: new Float64Array(count).fill(1 / count),
         get rest(): Float64Array { ++reads; return rest; },
       };
       const end: ILooseEndSite = { ...own, points: [...points], site };
@@ -115,11 +115,11 @@ describe("The grips of a place that goes with points", (): void => {
     const { one, own, end }: ReturnType<typeof draft> = draft("cord");
     const rest: Float64Array = Float64Array.of(-0.02, 0, 0, 0, 0, 0, 0.02, 0, 0);
     const frame: Float64Array = new Float64Array(FRAME);
-    writeStillFrame({ position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }, frame, 0);
+    writeStillFrame({ position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() }, frame, 0);
     let reads: number = 0;
     let weights: number = 0;
     const site: AutoMovieGeometryLooseSiteOperations.ILooseSite = {
-      points: Int32Array.of(0, 1, 2), tangent: Float64Array.of(-1, 0, 1), rotation: Q.identity(),
+      points: Int32Array.of(0, 1, 2), tangent: Float64Array.of(-1, 0, 1), rotation: AutoMovieGeometryQuaternion.identity(),
       get rest(): Float64Array { ++reads; return rest; },
       get weights(): Float64Array { ++weights; return Float64Array.of(0, 1, 0); },
     };

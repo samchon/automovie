@@ -90,6 +90,7 @@ function readGroup(
   const stated: Record<string, unknown> = {};
   const mended: Record<string, unknown> = {};
   let complete: boolean = true;
+  let identical = true;
   const start: number = errors.length;
   const keys: string[] = Object.keys(fields);
   for (const key of keys) {
@@ -121,39 +122,39 @@ function readGroup(
       (rule.optional ? undefined : typicalOf(rule, field, typical?.[key]));
     if (kept !== undefined) mended[key] = kept;
     else if (!rule.optional) complete = false;
+    if (!Object.is(kept, reading.stated)) identical = false;
   }
   if (check !== undefined) {
     const before: number = errors.length;
-    check(stated, path, errors);
+    const conflicts = check(stated, path, errors);
     // Each phase is already ordered. Merge only when both phases failed.
     // A stable sort preserves the ordering of findings within a child.
     if (before > start && errors.length > before) {
       const local: IAutoMovieHumanError[] = errors.splice(start);
-      function fieldIndex(error: IAutoMovieHumanError): number {
+      const order = new Map(keys.map((key, index) => [key, index]));
+      const ranked = local.map((error) => {
         const offset: number = path.length + 1;
         const end: number = error.path.indexOf(".", offset);
-        return keys.indexOf(
-          error.path.slice(offset, end < 0 ? undefined : end),
-        );
-      }
-      local.sort((a: IAutoMovieHumanError, b: IAutoMovieHumanError): number =>
-        fieldIndex(a) - fieldIndex(b),
-      );
-      for (const error of local) errors.push(error);
+        const field = error.path.slice(offset, end < 0 ? undefined : end);
+        return { error, rank: order.get(field) ?? -1 };
+      });
+      ranked.sort((a, b) => a.rank - b.rank);
+      for (const { error } of ranked) errors.push(error);
     }
     // Each round leaves one field out, so the rounds end.
-    if (complete)
-      for (
-        let last: string | undefined;
-        (last =
-        check(mended, path, [])[0]?.at(-1)) !== undefined;
-      )
+    if (complete) {
+      let last = (identical ? conflicts : check(mended, path, []))[0]?.at(-1);
+      while (last !== undefined) {
         delete mended[last];
+        identical = false;
+        last = check(mended, path, [])[0]?.at(-1);
+      }
+    }
   }
   humanParameterExtraFields(source, fields, path, errors);
   return {
     stated: Object.freeze(stated),
-    mended: complete ? Object.freeze(mended) : undefined,
+    mended: complete ? identical ? stated : Object.freeze(mended) : undefined,
   };
 }
 

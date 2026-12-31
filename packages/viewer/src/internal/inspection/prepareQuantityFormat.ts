@@ -1,4 +1,5 @@
 import type { IFormatQuantityProps } from "./IFormatQuantityProps";
+import { openQuantityFormat } from "./openQuantityFormat";
 
 /**
  * Prepare the printing of numbers that share a unit, a resolution and a way they are
@@ -11,6 +12,7 @@ import type { IFormatQuantityProps } from "./IFormatQuantityProps";
  */
 export function prepareQuantityFormat(
   { resolution, unit, steady, locale = readPageLanguage() }: IFormatQuantityProps = {},
+  open: typeof openQuantityFormat = openQuantityFormat,
 ): (value: number) => string {
   const [scale, name]: readonly [number, string | undefined] =
     resolution !== undefined && unit === "m"
@@ -21,16 +23,7 @@ export function prepareQuantityFormat(
       : [1, unit];
   const digits: number | null =
     resolution === undefined ? null : decimalsOf(resolution * scale);
-  // No sign stands between the thousands.
-  const format: Intl.NumberFormat = new Intl.NumberFormat(locale, {
-    ...(digits === null
-      ? { maximumSignificantDigits: 6 }
-      : {
-          maximumFractionDigits: digits,
-          minimumFractionDigits: steady === true ? digits : 0,
-        }),
-    useGrouping: false,
-  });
+  const format: Intl.NumberFormat = open(locale, digits, steady === true);
   return (value: number): string => {
     if (Math.abs(value) === Infinity)
       return value < 0 ? "-infinite" : "infinite";

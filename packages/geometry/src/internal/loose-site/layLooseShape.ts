@@ -17,7 +17,7 @@ export function layLooseShape(
   if (!before || !block)
     return { rest: matter.rest, cells: cellsOf(matter), size: matter.type === "cord" ? 2 : matter.type === "sheet" ? 3 : 4 };
   const cells: ArrayLike<number> = block.cells ?? before.cells;
-  if (!block.from) return { ...before, cells };
+  if (!block.from) return cells === before.cells ? before : { rest: before.rest, cells, size: before.size };
   const { points, weights }: IAutoMovieStagedLoose.IOrigins = block.from;
   const rest: Float64Array = new Float64Array(3 * block.points);
   for (let point: number = 0; point < block.points; ++point) {
@@ -34,7 +34,7 @@ export function layLooseShape(
           axis]!;
     }
   }
-  return { rest, cells, size: before.size };
+  return cells === before.cells ? { ...before, rest } : { rest, cells, size: before.size };
 }
 
 /** The cells of the rig. A cord joins its points in their order, and a closed one joins the last to the first. */

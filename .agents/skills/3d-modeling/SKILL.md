@@ -11,5 +11,5 @@ description: Models, finishes and inspects forms, rigs and places.
 | [Rigging](rigging.md) | Change a skeleton, skin or attachment |
 | [Environments](environments.md) | Build a place |
 | [Inspecting a form](inspection.md) | Check or export a form |
-| [Correction rounds](../visual-debugging/correction-rounds.md) | Inspect and correct every new or changed form |
-| [Crafting](crafting/SKILL.md) | Build a form in code |
+| [Correction rounds](../visual-debugging/correction-rounds.md) | Inspect and correct a form in pictures |
+| [Crafting](crafting/SKILL.md) | Build a form in code or recover it from a mesh |

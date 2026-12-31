@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
 import { declareAdjustableBenchPart } from "./declareAdjustableBenchPart";
 import { declareFlatBenchPart } from "./declareFlatBenchPart";
 

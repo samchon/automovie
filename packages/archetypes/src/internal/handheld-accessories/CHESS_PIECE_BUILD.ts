@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
+import type { AutoMovieArchetypeChessPiece } from "../models/props/equipment/AutoMovieArchetypeChessPiece";
 
 /** The estimated turning of a piece's stem; no set was measured. */
 export const CHESS_PIECE_BUILD: Readonly<AutoMovieArchetypeChessPiece.IBuild> = {

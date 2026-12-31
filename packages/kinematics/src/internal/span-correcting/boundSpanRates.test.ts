@@ -68,3 +68,45 @@ test("a bounded free tangent visits each gap once in each direction", () => {
     assert.equal(reads, 4 * count);
   }
 });
+
+test("easeSpanRates skips under-curve reads when no interior knot is free and accepts +1 ULP fitSpanRates without tighter fallback", (): void => {
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "skip-under", end: atMoment("end"),
+    bodies: [placeBody("bar", drawChain("bar", [{ length: 1 }]), {}, true)],
+    statements: [momentAt("start", 0), momentAt("end", 2)],
+  });
+  const times = Float64Array.of(0, 1, 2);
+  const given: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times,
+    coefficients: Float64Array.of(0, 0, 3, -2, 1, 0, 3, -2),
+  };
+  const pose = { bodies: [] };
+  const makeKnots = (freeInterior: boolean): ISolvedKnot[] => Array.from(times, (second, idx) => ({
+    second, pose, asked: [{
+      statements: new Int32Array(), after: new Int32Array(),
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+    }],
+    parts: [{
+      pose, answers: [], limits: [], rounds: 1, stopped: "settled", eased: true,
+      ...(freeInterior || idx !== 1 ? { freeRates: Int32Array.of(0) } : {}),
+    }],
+  }));
+  const limits = { acceleration: 3 - 1e-12, speed: 2, least: 0, most: 2 };
+  let underCalls = 0;
+  const skipped = easeSpanRates(timed, 0, 0, makeKnots(false), given, limits, 0, (span) => {
+    ++underCalls;
+    return standCurve("scalar", [0], span);
+  });
+  assert.equal(skipped, given);
+  assert.equal(underCalls, 0, "no interior free knot must skip all under() calls");
+
+  // Positive control: freeing the interior knot reads both adjacent gaps and accepts fitSpanRates
+  // at exact acceleration 3 (within 2^-30 of 3 - 1e-12) without tighter fallback.
+  const eased = easeSpanRates(timed, 0, 0, makeKnots(true), given, limits, 0, (span) => {
+    ++underCalls;
+    return standCurve("scalar", [0], span);
+  });
+  assert.equal(underCalls, 2);
+  assert.equal(countPassed(eased, limits, 0), 0);
+  assert.ok(Math.abs(evaluateStagedCurve(eased, 1, 1)[0]! - 1.5) < 1e-9);
+});

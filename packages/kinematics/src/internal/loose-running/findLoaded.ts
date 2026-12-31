@@ -118,10 +118,10 @@ export function findLoaded(
         own(now),
       ];
       if (before.length === 0 && after.length === 0) continue;
-      const weight: number = massOfRig(rig) *
+      const weight: number = massOfRig(rig, passes.weighRig?.(rig).masses) *
         AutoMovieGeometryGravity.STANDARD;
       const reach: number = reachOf(passes, rig);
-      if (!(weight > 0)) continue;
+      if (weight <= 0) continue;
       const borderSet: Set<number> = new Set([time.start, time.end]);
       for (const list of [before, after]) {
         for (let i: number = 0; i < list.length; ++i) {

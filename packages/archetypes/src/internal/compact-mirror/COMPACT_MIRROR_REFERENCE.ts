@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
+import type { AutoMovieArchetypeCompactMirror } from "../models/props/household/AutoMovieArchetypeCompactMirror";
 
 /**
  * One mirror of each kind. The compact's diameter and thickness are a maker's.

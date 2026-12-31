@@ -26,6 +26,7 @@ export function relaxMoments(
   const causes: (IMomentEdge | null)[] = new Array<IMomentEdge | null>(count).fill(
     null,
   );
+  let rounded = false;
   let moved: Uint8Array = new Uint8Array(count).fill(1);
   for (;;) {
     const next: Uint8Array = new Uint8Array(count);
@@ -37,14 +38,27 @@ export function relaxMoments(
       for (const edge of leaving[from]) {
         if (upward ? edge.to < from : edge.to > from) continue;
         const second: number = times[from] + edge.least - giving * edge.share;
-        if (second <= times[edge.to] + slack) continue;
+        if (second <= times[edge.to]!) continue;
+        if (second <= times[edge.to]! + slack) {
+          rounded = true;
+          continue;
+        }
         times[edge.to] = second;
         causes[edge.to] = edge;
         next[edge.to] = 1;
         changed = true;
       }
     }
-    if (!changed) return null;
+    if (!changed) {
+      // Slack prevents an inconsistent ring of rounded differences from
+      // moving forever. On a feasible clock it must not erase a distinct
+      // tied sample. Keep a strict closure only when every edge can hold.
+      if (rounded && slack > 0) {
+        const exact = times.slice();
+        if (relaxMoments(leaving, giving, exact, 0) === null) times.set(exact);
+      }
+      return null;
+    }
     const ring: IMomentRing | null = closedRing(causes);
     if (ring !== null) return ring;
     moved = next;

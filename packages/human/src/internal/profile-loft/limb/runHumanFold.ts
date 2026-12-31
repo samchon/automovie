@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 import type { IHumanFold } from "./IHumanFold";
 
@@ -29,24 +29,27 @@ const RISE: { readonly inside: number; readonly outside: number } = {
  * @returns How far the fold lies over its lowest point as a share of the way from the seat, and how firmly it is held, up to 1.
  */
 export function runHumanFold(
-  { seat: { outside, back } }: Pick<IHumanFold, "seat">, [left, ahead]: readonly [left: number, ahead: number], bone: number,
+  { seat, scale = 1 }: Pick<IHumanFold, "seat" | "scale">, [left, ahead]: readonly [left: number, ahead: number], bone: number,
 ): { readonly rise: number; readonly held: number } {
-  const share: number = left / outside;
-  const behind: number = U.smoothstepBetween(
+  const behind: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
     runHumanFold.BACK[0],
     runHumanFold.BACK[1],
-    (bone - ahead) / (bone - back),
+    (bone - ahead) / (bone - seat.back),
   );
+  if (behind === 0) return { rise: 0, held: 0 };
+  const share: number = left / (scale * seat.outside);
   const aside: number = share - LOWEST;
   // Past its end nothing shows of the fold, and it comes back to the level of the side.
-  const kept: number = behind * U.smoothstepBetween(1, END, share);
+  const kept: number = behind * AutoMovieGeometryUnitStepOperations.smoothstepBetween(1, END, share);
   return {
     rise: (aside < 0 ? RISE.inside : RISE.outside) * aside * aside * kept,
-    held: behind * U.smoothstepBetween(END, LOWEST, share),
+    held: behind * AutoMovieGeometryUnitStepOperations.smoothstepBetween(END, LOWEST, share),
   };
 }
 
 export namespace runHumanFold {
+  /** Default horizontal reach as a share of the lateral seat radius. */
+  export const reach: number = END;
   /** Shares of the way from the bone to the hindmost skin over which the front and the sides pass into the back. */
   export const BACK: readonly [number, number] = [0.2, 0.7];
   /**

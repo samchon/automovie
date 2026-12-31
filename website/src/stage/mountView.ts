@@ -24,12 +24,13 @@ export interface IMountedView {
  *
  * @param tick Hears the time before each frame, milliseconds.
  */
-export function mountView({ canvas, scene, opening, fov, tick }: {
+export function mountView({ canvas, scene, opening, fov, tick, onDrawn }: {
   canvas: HTMLCanvasElement;
   scene: THREE.Scene;
   opening: ViewOrbit.IOpening;
   fov: number;
   tick?: (now: number) => void;
+  onDrawn?: (copied: number) => void;
 }): IMountedView {
   const orbit = new ViewOrbit(opening, fov);
   let dirty = true;
@@ -47,6 +48,7 @@ export function mountView({ canvas, scene, opening, fov, tick }: {
     canvas,
     scene,
     camera: orbit.camera,
+    onDrawn,
     tick: (now) => {
       tick?.(now);
       const changed = dirty;

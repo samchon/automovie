@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeStageWorm.ts#AutoMovieArchetypeStageWorm.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeStageWorm.part` delegates once to `src/internal/templates/props-equipment/stage-prop-parts/declareStageWormPart.ts` with `params`. `declareStageWormPart` resolves `ownSizes` over `FIELD_IMPLEMENTS_WORM` (tracking `params.build` as a mass change), keeps `ironKg` and total `kg` symbolic via `MEASURE.plus(less(mass, wormMass), ironKg)` when published, merges `params.build` over `STAGE_WORM_BUILD` and `params.colors` over `STAGE_WORM_COLORS`, and builds all coil, branch and socket coordinates purely with symbolic `MEASURE` expressions. It declares an `iron` sub-assembly (`branchLeftPoint`, `branchRightPoint` via `turnedPiece`, helical `branchLeft`/`branchRight` paths starting at `0` and `180`, and `socket` via `turnedPiece`, dressed with `PROP_DETAILS.worm` and `kg: ironKg ?? (kg === undefined ? undefined : "allocated")`) and mounts it as a component in the outer `declareObjectPart` alongside the `staff` `rodPiece` (`FIELD_IMPLEMENTS_ASH`), `face` and `grip` (`bodyGrip`). All helpers reside inside `src/internal/templates/props-equipment/`, `@automovie/interface`, public primitives and public templates without cycles or cross-builder private imports. No local helix expansion, numeric mass solving, tolerance, random draw or store runs; faulty inputs pass unchanged to the compiler and engine owners, which evaluate helical geometry, mass allocation and clearance.
+
+- satisfied: true

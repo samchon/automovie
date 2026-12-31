@@ -3,6 +3,8 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { sameInput } from "../span-recalling/sameInput";
+
 /**
  * List the seconds in which two curves differ in any bit.
  *
@@ -25,18 +27,19 @@ export function curveChanges(
     before === null ||
     now === null ||
     before.kind !== now.kind ||
-    before.repeats !== undefined ||
-    now.repeats !== undefined
+    before.width !== now.width
   )
     return [interval];
+  if (before.repeats || now.repeats)
+    return sameInput(before, now) ? [] : [interval];
   const [old, next]: readonly [Float64Array, Float64Array] = [
     before.times,
     now.times,
   ];
-  if (old[0] !== next[0]) return [interval];
+  if (!Object.is(old[0], next[0])) return [interval];
   const size: number = 4 * now.width;
   const same = (i: number, j: number): boolean => {
-    if (old[i] !== next[j]) return false;
+    if (!Object.is(old[i], next[j])) return false;
     for (let number: number = 0; number < size; ++number)
       if (
         !Object.is(before.coefficients[size * i + number], now.coefficients[size * j + number])
@@ -72,9 +75,16 @@ export function curveChanges(
   }
   const [ended, ends]: readonly [number, number] = [old.at(-1)!, next.at(-1)!];
   // Behind its last knot a curve rests where its last piece has led it.
-  if (ended !== ends)
+  if (!Object.is(ended, ends))
     add(Math.min(ended, ends), Math.max(ended, ends, interval.end));
-  else if (ended < interval.end && !same(old.length - 2, next.length - 2))
-    add(ended, interval.end);
+  else {
+    const terminal = before.terminal !== now.terminal &&
+      (!before.terminal || !now.terminal ||
+        before.terminal.some((v, axis) => !Object.is(v, now.terminal![axis])));
+    if (ended < interval.end && (terminal || !same(old.length - 2, next.length - 2)))
+      add(ended, interval.end);
+    else if (ended === interval.end && terminal)
+      add(Math.min(old.at(-2)!, next.at(-2)!), ended);
+  }
   return changed;
 }

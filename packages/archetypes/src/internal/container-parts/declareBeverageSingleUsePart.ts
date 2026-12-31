@@ -1,15 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
+import type { AutoMovieArchetypeBeverageSingleUse } from "../models/props/container/AutoMovieArchetypeBeverageSingleUse";
 import { difference } from "../authored-measures/difference";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { BEVERAGE_SINGLE_USE_BUILD } from "../beverage-single-use/BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_REFERENCE } from "../beverage-single-use/BEVERAGE_SINGLE_USE_REFERENCE";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
-import { turnedWall } from "../detail-forms/turnedWall";
 import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -17,7 +15,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { roundVessel } from "../object-parts/roundVessel";
 import { turnedPiece } from "../object-parts/turnedPiece";
@@ -53,26 +50,27 @@ function cupPart(
     params.straw,
   ]);
   const foot: Measure = scaled<string>(0.5, size.baseDiameter);
+  const lower: Measure = scaled<string>(0.5, size.lowerDiameter);
+  const rim: Measure = scaled<string>(0.5, size.rimDiameter);
+  const sleeveTop = sum<string>(size.sleeveBase, size.sleeveHeight);
   const upper: Measure = scaled<string>(0.5, size.upperDiameter);
   const wall: Measure = size.wallThickness;
   const vessel = roundVessel({
     outline: [
       { y: 0, radius: foot },
-      { y: size.height, radius: upper },
+      { y: size.sleeveBase, radius: lower },
+      { y: sleeveTop, radius: upper },
+      { y: size.height, radius: rim },
     ],
+    held: 1,
     wall,
     floor: wall,
     matter: "paper",
   });
-  const wallAt = (y: Measure): Measure =>
-    sum<string>(
-      foot,
-      product<string>(difference<string>(upper, foot), quotient<string>(y, size.height)),
-    );
-  const sleeveAt = (y: Measure) => ({
+  const sleeveAt = (y: Measure, bore: Measure) => ({
     y,
-    radius: sum<string>(wallAt(y), size.sleeveThickness),
-    bore: wallAt(y),
+    radius: sum<string>(bore, size.sleeveThickness),
+    bore,
   });
   const middle: Measure = sum<string>(
     size.sleeveBase,
@@ -87,14 +85,11 @@ function cupPart(
   return declareObjectPart({
     kg,
     pieces: {
-      body: {
-        ...vessel.pieces.body,
-        drawing: turnedWall<string>({ foot, rim: upper, wall, height: size.height }),
-      },
+      body: vessel.pieces.body,
       sleeve: turnedPiece(
         [
-          sleeveAt(size.sleeveBase),
-          sleeveAt(sum<string>(size.sleeveBase, size.sleeveHeight)),
+          sleeveAt(size.sleeveBase, lower),
+          sleeveAt(sleeveTop, upper),
         ],
         { matter: "paper", drawing: ROUND_DRESSES.easedRing },
       ),
@@ -126,7 +121,7 @@ function cupPart(
       ...vessel.sites,
       ...(params.lid === false
         ? {
-            lip: rimLip(size.height, difference<string>(upper, scaled<string>(0.5, wall)), wall, "paper"),
+            lip: rimLip(size.height, difference<string>(rim, scaled<string>(0.5, wall)), wall, "paper"),
           }
         : {}),
       ...(lid?.sites ?? {}),
@@ -134,7 +129,7 @@ function cupPart(
         [0, middle, 0],
         "y+z",
         size.sleeveHeight,
-        sum<string>(wallAt(middle), size.sleeveThickness),
+        sum<string>(scaled<string>(0.5, sum<string>(lower, upper)), size.sleeveThickness),
         { matter: "paper" },
       ),
       ...(straw !== undefined
@@ -161,7 +156,7 @@ function lidPart(
     sites: {
       ...lid.sites,
       body: bodyGrip(
-        [0, scaled<string>(0.5 - BEVERAGE_SINGLE_USE_BUILD.lid.skirt, size.lidHeight), 0],
+        [0, scaled<string>(difference<never>(0.5, BEVERAGE_SINGLE_USE_BUILD.lid.skirt), size.lidHeight), 0],
         "y+z",
         size.lidHeight,
         scaled<string>(0.5, size.rimDiameter),
@@ -185,7 +180,7 @@ function lidOf(
   const wall: Measure = size.wallThickness;
   const radius: Measure = scaled<string>(0.5, size.rimDiameter);
   const bore: Measure = difference<string>(radius, wall);
-  const top: Measure = sum<string>(seat, scaled<string>(1 - build.skirt, size.lidHeight));
+  const top: Measure = sum<string>(seat, scaled<string>(difference<never>(1, build.skirt), size.lidHeight));
   const spout: Measure = scaled<string>(build.spout, size.lidHeight);
   const out: Measure = difference<string>(
     radius,
@@ -280,7 +275,7 @@ function canPart(
       },
       // The plate is whole in the solid, and the flap shows on it where it opens.
       flap: boxPiece(
-        [scaled<string>(2 * mouth.across, inner), thin, scaled<string>(2 * mouth.along, inner)],
+        [scaled<string>(scaled<never>(2, mouth.across), inner), thin, scaled<string>(scaled<never>(2, mouth.along), inner)],
         {
           matter: "aluminium",
           drawn: true,
@@ -299,7 +294,7 @@ function canPart(
       // It stays down when the tab comes back, so it is no follower of the tab.
       mouthFlap: {
         type: "hinge",
-        at: [0, plate, scaled<string>(mouth.centre - mouth.along, inner)],
+        at: [0, plate, scaled<string>(difference<never>(mouth.centre, mouth.along), inner)],
         turn: OBJECT_TURNS.Y_TO_POS_X,
         range: [0, fold],
       },

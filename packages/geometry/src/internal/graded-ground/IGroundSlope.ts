@@ -8,4 +8,10 @@ export interface IGroundSlope {
 
   /** Climb for each metre along `+Z`. */
   z: number;
+
+  /** Unit plan direction from the first side to the second. */
+  across?: Pick<IGroundSlope, "x" | "z">;
+
+  /** Incident climbs on the two sides of an authored crease. */
+  sides?: readonly Pick<IGroundSlope, "x" | "z">[];
 }

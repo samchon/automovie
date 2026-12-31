@@ -3,9 +3,9 @@ import type {
   IAutoMovieRetainedWorldRootComparison,
 } from "@automovie/interface";
 
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
-import { readCaptureComparison as comparison } from "./readCaptureComparison";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
+import { readCaptureComparison } from "./readCaptureComparison";
 import { readStoredWorldRoot } from "./readStoredWorldRoot";
 
 /**
@@ -18,9 +18,9 @@ import { readStoredWorldRoot } from "./readStoredWorldRoot";
 export function readCaptureWorldRoot(
   value: unknown,
 ): IAutoMovieRetainedWorldRootComparison.IAdmittedRecord | null {
-  const fields: IFields | null = fieldsOf(value);
+  const fields: ICaptureRecordFields | null = readCaptureRecordFields(value);
   const admitted: IAutoMovieCaptureRecord.IComparison | null =
-    comparison(value);
+    readCaptureComparison(value);
   return fields === null || admitted === null
     ? null
     : readStoredWorldRoot(fields, admitted);

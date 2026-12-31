@@ -19,7 +19,7 @@ import { readDepthGrey } from "../render-modes/readDepthGrey";
 export async function measureControlDepth(
   session: IAutoMovieRenderDrawnVideoProps["session"],
   asked: IAutoMovieRenderDrawnVideoProps.IControlOutput["depth"],
-  times: readonly number[],
+  times: readonly number[] | { readonly length: number; at(index: number): number },
 ): Promise<"relative" | IControlDepth> {
   if (typeof asked === "object") {
     readDepthGrey(asked);
@@ -31,7 +31,8 @@ export async function measureControlDepth(
   if (asked === "relative" || session.depth === undefined) return "relative";
   const law: IAutoMovieDepthRange["law"] = asked ?? "linear";
   const frames: IAutoMovieDrawDepthResult[] = [];
-  for (const seconds of times)
+  for (let index: number = 0; index < times.length; ++index) {
+    const seconds: number = Array.isArray(times) ? times[index]! : times.at(index)!;
     frames.push(
       await session.depth(
         {
@@ -42,5 +43,6 @@ export async function measureControlDepth(
         `Depth range at ${seconds} s`,
       ),
     );
+  }
   return planControlDepth(law, frames);
 }

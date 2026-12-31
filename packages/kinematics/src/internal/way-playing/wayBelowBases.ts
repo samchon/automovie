@@ -11,10 +11,13 @@ import { fitMotion } from "../curve-writing/fitMotion";
 import { tellAt } from "../finding-placing/tellAt";
 import type { IMoving } from "../frame-moving/IMoving";
 import { WORLD } from "../frame-moving/WORLD";
+import { boundMotion } from "../frame-moving/boundMotion";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import { frameBends } from "../frame-owners/frameBends";
+import { openFit } from "../least-work/openFit";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import { carryRoots } from "../root-carrying/carryRoots";
 import { linkFrame } from "../staging-reporting/linkFrame";
 
@@ -56,7 +59,19 @@ export function wayBelowBases(
     [],
   );
   if (!carried.success) return carried;
-  const { pieces } = carried.value;
+  const { pieces, sections } = carried.value;
+  const { id } = staging.bodies[body]!;
+  const tell: ReturnType<typeof tellAt> = tellAt(passes, ["bodies", body]);
+  // The final movement tells its own roots. This way lies below the bases alone, so nobody else tells of it.
+  for (const { section, root: { open } } of sections)
+    if (section.body === body && open !== undefined)
+      tell(openFit(
+        `the root of ${id} below its bases`,
+        staging.staging.tolerance.distance,
+        open.start,
+        open.end,
+        "AutoMovieKinematicsStepPlaying.play",
+      ));
 
   const entries: readonly IAutoMovieResolvedPieces[] = pieces.filter(
     (one) => one.body === body,
@@ -66,9 +81,15 @@ export function wayBelowBases(
   if (entries.length === 1 && first!.holder === -1)
     return { success: true, value: { ...whole, place: first!.place, attitude: first!.attitude } };
   const root: ReturnType<typeof linkFrame> = linkFrame(body, 0);
+  const bounds: ReturnType<typeof boundMotion> = boundMotion(own, pieces, root);
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval: whole.interval,
-    bends: frameBends(own.staging, own.schedule.seconds, pieces, [root], whole.interval, []),
+    bends: [
+      ...frameBends(own.staging, own.schedule.seconds, pieces, [root], whole.interval, []),
+      ...bounds?.knots ?? [],
+      ...requestedInstants(passes),
+    ],
+    ...(bounds === null ? {} : { bound: bounds.bound }),
     read: (second: number, side: AutoMovieCompilerSide) => {
       const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
         own,
@@ -78,15 +99,23 @@ export function wayBelowBases(
         side,
       );
       return placed.success
-        ? { success: true, value: relativeMotion(WORLD, placed.value[0]!) }
+        ? {
+            success: true,
+            value: relativeMotion(WORLD, placed.value[0]!),
+            ...(placed.warnings?.length ? { warnings: placed.warnings } : {}),
+          }
         : placed;
     },
     tolerance: staging.staging.tolerance,
-    name: `The root of ${staging.bodies[body]!.id}`,
-    tell: tellAt(passes, ["bodies", body]),
+    name: `The root of ${id}`,
+    tell,
   });
   return curves.success
-    ? { success: true, value: { ...whole, ...curves.value } }
+    ? {
+        success: true,
+        value: { ...whole, ...curves.value },
+        ...(curves.warnings?.length ? { warnings: curves.warnings } : {}),
+      }
     : curves;
 }
 

@@ -16,17 +16,19 @@ import type { IPieceChange } from "./IPieceChange";
  * read too. Who reads both borders from the inside alone says so.
  *
  * @param changes The changes of the curves of each body.
- * @param pieces The movement, which says what bears whom.
+ * @param groups The movement by body, which says what bears whom. The caller
+ *   gathers it once with `groupPieces` for all that it asks.
  * @param open Bodies that ask, so that a ring of them ends.
  */
 export function isMovedOtherwise(
   staging: IAutoMovieResolvedStaging,
   changes: ReadonlyMap<number, readonly IPieceChange[]>,
-  pieces: readonly IAutoMovieResolvedPieces[],
-  { body, interval, root, inside = false }: IPart,
+  groups: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
+  part: IPart,
   open: readonly number[] = [],
 ): boolean {
   if (changes.size === 0) return false;
+  const { body, interval, root, inside = false }: IPart = part;
   const meets = (one: IAutoMovieMotionInterval): boolean =>
     inside
       ? one.start < interval.end && interval.start < one.end
@@ -38,14 +40,11 @@ export function isMovedOtherwise(
     true
   )
     return true;
+  const own: readonly IAutoMovieResolvedPieces[] | undefined = groups.get(body);
+  if (own === undefined) return false;
   const asking: readonly number[] = [...open, body];
-  return pieces.some((one) => {
-    if (
-      one.body !== body ||
-      one.holder === -1 ||
-      !meets(one.interval)
-    )
-      return false;
+  return own.some((one) => {
+    if (one.holder === -1 || !meets(one.interval)) return false;
     const bearer: number = holderLink(staging, body, one.holder)?.body ?? -1;
     return (
       bearer !== -1 &&
@@ -53,7 +52,7 @@ export function isMovedOtherwise(
       isMovedOtherwise(
         staging,
         changes,
-        pieces,
+        groups,
         {
           body: bearer,
           interval: {

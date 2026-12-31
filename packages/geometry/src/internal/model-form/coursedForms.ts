@@ -24,7 +24,7 @@ export function coursedForms(
   course: IAutoMovieModelShapeExtrusion.ICourse,
   tell: (field: string, reason: string) => void,
 ): IModelForm[] {
-  const { sections, faces, line }: ICoursedSections = coursedSections(
+  const { sections, faces, line, bind }: ICoursedSections = coursedSections(
     shape,
     course,
     undefined,
@@ -37,18 +37,19 @@ export function coursedForms(
     const after: ICoursedSections.ISection = sections[i]!;
     if (after.begins) continue;
     const fits: number = fittingScale(before, after);
-    if (fits <= 1 && !(tight &&
-      tight.fits <= fits))
+    if (fits <= 1 && (!tight || tight.fits > fits))
       tight = { way: before.way, fits };
+    const first: number = forms.length;
     if (faces.length > 1) {
       forms.push(...stretchForms(before.points, after.points, faces).forms);
-      continue;
+    } else {
+      const cell: IModelForm | null = convexCell([
+        ...before.points,
+        ...after.points,
+      ]);
+      if (cell !== null) forms.push({ ...cell, sections: [before, after] });
     }
-    const cell: IModelForm | null = convexCell([
-      ...before.points,
-      ...after.points,
-    ]);
-    if (cell !== null) forms.push({ ...cell, sections: [before, after] });
+    bind?.(before, after, !line.closed && i === 1, !line.closed && i === sections.length - 1, forms, first);
   }
   for (const { end, turnsBack } of line.pieces)
     if (turnsBack)

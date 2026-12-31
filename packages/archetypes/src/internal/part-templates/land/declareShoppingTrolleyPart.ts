@@ -1,18 +1,19 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShoppingTrolley as Trolley } from "../../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
+import type { AutoMovieArchetypeShoppingTrolley } from "../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
+import { figureOptions } from "../../authored-measures/figureOptions";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
 import { CART_MODELS } from "../../wheeled-carriages/CART_MODELS";
 import { CART_REFERENCE } from "../../wheeled-carriages/CART_REFERENCE";
 import { CART_TROLLEY_CONSTRAINTS } from "../../wheeled-carriages/CART_TROLLEY_CONSTRAINTS";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
+import type { IPartFixture } from "../mechanism/IPartFixture";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { barSolid } from "../mechanism/barSolid";
 import { blockSolid } from "../mechanism/blockSolid";
-import { catalogued } from "../mechanism/catalogued";
 import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
@@ -21,6 +22,7 @@ import { heft } from "../mechanism/heft";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { plus } from "../mechanism/plus";
+import { rodRow } from "../mechanism/rodRow";
 import { sidePairs } from "../mechanism/sidePairs";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
@@ -30,9 +32,6 @@ import { CART_SIZE } from "./CART_SIZE";
 import type { CartName } from "./CartName";
 import type { CartPaint } from "./CartPaint";
 import { trailingCastor } from "./trailingCastor";
-
-/** Wires of the basket side by side across it, along it and up its sides. */
-const WIRES: Trolley.IWires = { across: 20, along: 30, up: 11 };
 
 /** Estimated weight of the floor, a side and an end of the basket against that of the frame. */
 const [FLOOR, SIDE, END] = [heft(0.3), heft(0.1), heft(0.07)];
@@ -50,25 +49,30 @@ const CASTORS = [
  * one bar across its back by which it is pushed toward `+Z`.
  */
 export function declareShoppingTrolleyPart(
-  params: Trolley.IPartParams = {},
+  params: AutoMovieArchetypeShoppingTrolley.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { castor, rearCastors = "swivel", wires, colors, drawings, ...stated } = params;
   const paint: CartPaint = { ...CART_COLORS, ...colors };
   return declareDrawnPart<CartName>(
-    { family: "trolley", units: CART_PART_UNITS, constraints: CART_TROLLEY_CONSTRAINTS },
-    sized<CartName>(
-      { ...CART_REFERENCE.trolley, ...catalogued(CART_MODELS.castors.trolley, castor) },
-      stated,
-    ),
-    () => trolley(rearCastors === "swivel", { ...WIRES, ...wires }, paint, drawings),
+    {
+      family: "trolley",
+      units: CART_PART_UNITS,
+      constraints: CART_TROLLEY_CONSTRAINTS,
+      choices: {
+        castor: { value: castor ?? "mm100", options: figureOptions<CartName>(CART_MODELS.castors.trolley) },
+        rearCastors: { value: rearCastors, options: { fixed: {}, swivel: {} } },
+      },
+    },
+    sized<CartName>(CART_REFERENCE.trolley, stated),
+    () => trolley(rearCastors === "swivel", wires ?? {}, paint, drawings),
   );
 }
 
 function trolley(
   free: boolean,
-  wires: Trolley.IWires,
+  wires: Partial<AutoMovieArchetypeShoppingTrolley.IWires>,
   paint: CartPaint,
-  drawings: Trolley.IPartParams["drawings"],
+  drawings: AutoMovieArchetypeShoppingTrolley.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const S = CART_SIZE;
   const { width, handleHeight, handleSpacing, castorSetback, wire } = S;
@@ -90,7 +94,7 @@ function trolley(
   const rod = (from: PartPoint, to: PartPoint, radius: PartMeasure = tube): IPartSolid =>
     barSolid("steel", [radius, 0], from, to, steel);
   // What lies in the basket meets these panels, and what shows is the wire on them.
-  const panel = (low: PartPoint, high: PartPoint, share: typeof FLOOR): IPartSolid =>
+  const panel = (low: PartPoint, high: PartPoint, share: ReturnType<typeof heft<number>>): IPartSolid =>
     blockSolid("steel", low, high, { ...share, opacity: 0 });
 
   const solids: Record<string, IPartSolid> = {
@@ -107,7 +111,6 @@ function trolley(
       [minus(side, wire), rim, plus(back, wire)],
       END,
     ),
-    ...basketWires(wires, { side, back, front, floor, rim }, paint.wire),
     railFront: rod(
       [times(-1, beside), deck, minus(front, tube)],
       [beside, deck, minus(front, tube)],
@@ -175,6 +178,7 @@ function trolley(
       },
       ...members,
     },
+    fixtures: basketWires(wires, { side, back, front, floor, rim }, paint.wire, drawings),
     pairs: [
       ["frontLeftSpin", "frontRightSpin"],
       ["rearLeftSpin", "rearRightSpin"],
@@ -189,55 +193,62 @@ function trolley(
 
 /** The drawn wires over the floor and the four sides of a basket, which weigh nothing. */
 function basketWires(
-  count: Trolley.IWires,
+  count: Partial<AutoMovieArchetypeShoppingTrolley.IWires>,
   basket: Readonly<Record<"side" | "back" | "front" | "floor" | "rim", PartMeasure>>,
   color: string,
-): Readonly<Record<string, IPartSolid>> {
+  drawings: AutoMovieArchetypeShoppingTrolley.IPartParams["drawings"],
+): Readonly<Record<string, IPartFixture>> {
   const { side, back, front, floor, rim } = basket;
-  const half: PartMeasure = times(0.5, CART_SIZE.wire);
-  const radii = [half, 0] as const;
-  // The first and the last wire of each row lie inside the edges.
-  const [left, low, rear] = [minus(side, half), plus(floor, half), plus(back, half)];
-  const [high, fore] = [minus(rim, half), minus(front, half)];
-  const right: PartMeasure = times(-1, left);
-  const row = (many: number, from: PartMeasure, to: PartMeasure): PartMeasure[] =>
-    Array.from({ length: many }, (_, index) =>
-      plus(from, times(index / (many - 1), minus(to, from))),
-    );
-  const copies = (...rows: readonly PartPoint[][]): Readonly<Record<string, PartPoint>> =>
-    Object.fromEntries(rows.flat().map((at, index) => [`${index}`, at]));
-  const [across, along] = [row(count.across, right, left), row(count.along, rear, fore)];
-  // The lowest wire of a side is one of the floor's.
-  const up = row(count.up, low, high).slice(1);
-  const drawn = { weight: { type: "drawing" }, color } as const;
-  const zero: PartPoint = [0, 0, 0];
+  const { wire, wirePitch } = CART_SIZE;
+  const radius = times(0.5, wire);
+  const left = minus(side, radius);
+  const right = times(-1, left);
+  const rear = plus(back, radius);
+  const fore = minus(front, radius);
+  const low = plus(floor, radius);
+  const high = minus(rim, radius);
+  const width = times(2, side);
+  const length = minus(front, back);
+  const rise = minus(rim, floor);
+  const spans = { across: minus(width, wire), along: minus(length, wire), up: minus(rise, wire) };
+  const row = (
+    name: "wiresAlong" | "wiresAcross" | "wiresUp",
+    run: PartMeasure,
+    axis: keyof AutoMovieArchetypeShoppingTrolley.IWires,
+    space: "between" | "start",
+  ) => {
+    const n = count[axis];
+    return rodRow({
+      name, material: "steel", radius, length: run, span: spans[axis], pitch: wirePitch,
+      count: n === undefined || space === "between" ? n : minus(n, 1),
+      space, color, weight: { type: "drawing" }, drawing: drawings?.[`body-${name}`],
+    });
+  };
+  // The floor includes its edges. Each side starts at the rim and stops before the floor.
+  const sides = row("wiresAlong", length, "up", "start");
+  const ends = row("wiresAcross", width, "up", "start");
+  const across = row("wiresUp", rise, "across", "start");
+  const along = row("wiresUp", rise, "along", "start");
+  const west = times(-1, side);
+  const downSide = facing("+z", "-y");
+  const downEnd = facing("+x", "-y");
   return {
-    wiresAlong: tubeSolid("steel", radii, minus(front, back), zero, {
-      ...drawn,
-      turn: facing("+z"),
-      copies: copies(
-        across.map((x) => [x, low, back]),
-        up.map((y) => [left, y, back]),
-        up.map((y) => [right, y, back]),
-      ),
-    }),
-    wiresAcross: tubeSolid("steel", radii, times(2, side), zero, {
-      ...drawn,
-      turn: facing("+x"),
-      copies: copies(
-        along.map((z) => [times(-1, side), low, z]),
-        up.map((y) => [times(-1, side), y, fore]),
-        up.map((y) => [times(-1, side), y, rear]),
-      ),
-    }),
-    wiresUp: tubeSolid("steel", radii, minus(rim, floor), zero, {
-      ...drawn,
-      copies: copies(
-        along.map((z) => [left, floor, z]),
-        along.map((z) => [right, floor, z]),
-        across.slice(1, -1).map((x) => [x, floor, fore]),
-        across.slice(1, -1).map((x) => [x, floor, rear]),
-      ),
-    }),
+    floorAlong: {
+      part: row("wiresAlong", length, "across", "between"),
+      by: { at: [right, low, back], turn: facing("+z") },
+    },
+    floorAcross: {
+      part: row("wiresAcross", width, "along", "between"),
+      by: { at: [west, low, rear], turn: facing("+x") },
+    },
+    leftWires: { part: sides, by: { at: [left, high, back], turn: downSide } },
+    rightWires: { part: sides, by: { at: [right, high, back], turn: downSide } },
+    frontWires: { part: ends, by: { at: [west, high, fore], turn: downEnd } },
+    rearWires: { part: ends, by: { at: [west, high, rear], turn: downEnd } },
+    // Walk the perimeter once. Every corner belongs to the row starting there.
+    rearUprights: { part: across, by: { at: [right, floor, rear] } },
+    leftUprights: { part: along, by: { at: [left, floor, rear], turn: facing("+y", "+z") } },
+    frontUprights: { part: across, by: { at: [left, floor, fore], turn: facing("+y", "-x") } },
+    rightUprights: { part: along, by: { at: [right, floor, fore], turn: facing("+y", "-z") } },
   };
 }

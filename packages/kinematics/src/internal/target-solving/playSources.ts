@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPriorityQueueOperations as Queue } from "@automovie/geometry";
+import { AutoMovieGeometryPriorityQueueOperations } from "@automovie/geometry";
 
 /**
  * The latest change to each source that can reach this reader. A path can carry a
@@ -15,7 +15,7 @@ export function playSources(
 ): ReadonlyMap<number, number> {
   const limits = new Map([[body, Infinity]]);
   type Entry = { readonly source: number; readonly until: number };
-  const ready = Queue.createBinaryMinHeap<Entry>((a, b) => a.until > b.until);
+  const ready = AutoMovieGeometryPriorityQueueOperations.createBinaryMinHeap<Entry>((a, b) => a.until > b.until);
   ready.push({ source: body, until: Infinity });
   while (ready.size()) {
     const { source, until } = ready.pop();

@@ -1,10 +1,9 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import type { AutoMovieArchetypeCoasterCar } from "../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -22,6 +21,7 @@ import { COASTER_CAR_BUILD } from "./COASTER_CAR_BUILD";
 import { COASTER_CAR_COLORS } from "./COASTER_CAR_COLORS";
 import { COASTER_CAR_REFERENCE } from "./COASTER_CAR_REFERENCE";
 import { COASTER_CAR_UNITS } from "./COASTER_CAR_UNITS";
+import { coasterCarRoom } from "./coasterCarRoom";
 
 /**
  * A single-seat amusement ride car: a chassis on four wheels under a floor, a seat
@@ -31,12 +31,14 @@ import { COASTER_CAR_UNITS } from "./COASTER_CAR_UNITS";
 export function coasterCarEnvironmentRideArchetype(
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
-  car: AutoMovieArchetypeEnvironmentRide.ICar,
+  car: AutoMovieArchetypeCoasterCar.ICar,
 ): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeEnvironmentRide.CarAffordance,
+  AutoMovieArchetypeCoasterCar.CarAffordance,
   Dimension
 > {
-  const { mass, restraint: held, build: made, colors: painted, ...fixed } = car;
+  const { mass, restraint: held, build: made, colors: painted, lapHeight, ...sizes } = car;
+  const fixed = held === true ? { ...sizes, lapHeight } : sizes;
+  const { lapHeight: _height, ...openCar } = COASTER_CAR_REFERENCE;
   const build = { ...COASTER_CAR_BUILD, ...made };
   const colors = { ...COASTER_CAR_COLORS, ...painted };
   const looks = looksOf(colors);
@@ -55,7 +57,7 @@ export function coasterCarEnvironmentRideArchetype(
       id: "base",
       size: [
         difference(width, scaled(2, sum(wheelWidth, build.wheelRoom.beside))),
-        difference(floorHeight, build.floor + build.ground),
+        difference(floorHeight, sum<Dimension>(build.floor, build.ground)),
         length,
       ],
       on: { part: null, offset: { y: build.ground } },
@@ -76,7 +78,7 @@ export function coasterCarEnvironmentRideArchetype(
       on: {
         part: "floor",
         align: { y: "max" },
-        offset: { x: scaled(-1, quantity<Dimension>("seatAside")), z: -build.seatBehind },
+        offset: { x: scaled(-1, quantity<Dimension>("seatAside")), z: scaled<Dimension>(-1, build.seatBehind) },
       },
       by: { y: "min" },
       ...upholstery,
@@ -109,9 +111,9 @@ export function coasterCarEnvironmentRideArchetype(
     at: {
       part: null,
       offset: {
-        x: scaled<Dimension>(across / 2, difference(width, wheelWidth)),
+        x: scaled<Dimension>(scaled<never>(0.5, across), difference(width, wheelWidth)),
         y: radius,
-        z: scaled<Dimension>((along * build.wheelbase) / 2, length),
+        z: scaled<Dimension>(scaled<never>(0.5, along), scaled(build.wheelbase, length)),
       },
       ...AXLE,
     },
@@ -124,8 +126,8 @@ export function coasterCarEnvironmentRideArchetype(
     id: id ?? "coaster-car",
     name: "Scenic coaster car",
     draw: withReference<Dimension>(
-      { ...drawOf(build), fixed },
-      COASTER_CAR_REFERENCE,
+      { family: "coaster-car", units: COASTER_CAR_UNITS, ...coasterCarRoom(build, true), fixed },
+      held === true ? COASTER_CAR_REFERENCE : openCar,
     ),
     parts: [
       ...parts,
@@ -149,7 +151,7 @@ export function coasterCarEnvironmentRideArchetype(
     fits: [
       {
         parts: ["base", "axle-front", "axle-rear"],
-        depth: scaled(0.5, difference(floorHeight, build.floor + build.ground)),
+        depth: scaled(0.5, difference(floorHeight, sum<Dimension>(build.floor, build.ground))),
       },
       ...(["front", "rear"] as const).map((end) => ({
         parts: [`axle-${end}`, `wheel-${end}-left`, `wheel-${end}-right`],
@@ -172,6 +174,11 @@ export function coasterCarEnvironmentRideArchetype(
     relations: restraint?.relations,
     rig: restraint?.rig,
     sites: touching([
+      {
+        id: "running",
+        at: { part: "base", align: { y: "min" }, offset: { y: scaled<Dimension>(-1, build.ground) } },
+        surface: { type: "point" },
+      },
       sitting({
         id: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
@@ -184,7 +191,7 @@ export function coasterCarEnvironmentRideArchetype(
         at: {
           part: "floor",
           align: { x: "max", y: "max" },
-          offset: { x: -build.threshold / 2, z: build.boardingAhead },
+          offset: { x: scaled<Dimension>(-0.5, build.threshold), z: build.boardingAhead },
         },
         width: build.threshold,
         depth: quantity("boardingDepth"),
@@ -194,16 +201,16 @@ export function coasterCarEnvironmentRideArchetype(
     physics: mass === undefined ? null : { mass, material: "composite" },
   };
 }
-type Dimension = AutoMovieArchetypeEnvironmentRide.CarDimension;
+type Dimension = AutoMovieArchetypeCoasterCar.CarDimension;
 
 type Form = Pick<
-  IAutoMovieModelDeclaration<AutoMovieArchetypeEnvironmentRide.CarAffordance, Dimension>,
+  IAutoMovieModelDeclaration<AutoMovieArchetypeCoasterCar.CarAffordance, Dimension>,
   "parts" | "joints" | "sites" | "relations" | "rig"
 >;
 
 /** What a car's shell, its upholstery and its steel look like and weigh. */
 const looksOf = (
-  colors: Readonly<Record<AutoMovieArchetypeEnvironmentRide.CarColored, string>>,
+  colors: Readonly<Record<AutoMovieArchetypeCoasterCar.CarColored, string>>,
 ) =>
   ({
     shell: {
@@ -219,50 +226,6 @@ const looksOf = (
     steel: { color: colors.steel, density: MATERIAL_DENSITIES.steel },
   }) as const;
 
-/** The room that a car's wheels, its seat and its way in leave one another. */
-const drawOf = (
-  build: AutoMovieArchetypeEnvironmentRide.ICarBuild,
-): Omit<IAutoMovieModelDraw<Dimension>, "fixed"> => ({
-  family: "coaster-car",
-  units: COASTER_CAR_UNITS,
-  constraints: [
-    {
-      terms: { floorHeight: 1, wheelDiameter: -1 },
-      minimum: build.floor + build.wheelRoom.above,
-      reason: "The wheels turn under the floor.",
-    },
-    {
-      terms: { width: 0.5, seatWidth: -0.5, seatAside: -1 },
-      minimum: build.panel,
-      reason: "The seat stands inside the far side's panel.",
-    },
-    {
-      terms: { width: 0.5, seatWidth: -0.5, seatAside: 1 },
-      minimum: build.threshold,
-      reason: "A foot steps in between the seat and the threshold's edge.",
-    },
-    {
-      terms: { length: 0.5, boardingDepth: -0.5 },
-      minimum: build.front + build.boardingAhead,
-      reason: "The way in ends behind the car's front.",
-    },
-    {
-      terms: { length: 0.5, seatDepth: -0.5 },
-      minimum: build.seatBehind + build.back / 2,
-      reason: "The seat's back stands on the floor's length.",
-    },
-  ],
-  limits: {
-    seatAside: {
-      required: true,
-      minimum: null,
-      maximum: null,
-      unit: "m",
-      source: "The seat stands on either side of the car's middle.",
-    },
-  },
-});
-
 /** The four wheels, by the sign of their place across and along the car. */
 const WHEELS = [
   { id: "wheel-front-left", across: 1, along: 1 },
@@ -277,7 +240,7 @@ const WHEELS = [
  * caught over the lap until the ride's operator releases it.
  */
 function declareLapBar(
-  build: AutoMovieArchetypeEnvironmentRide.ICarBuild,
+  build: AutoMovieArchetypeCoasterCar.ICarBuild,
   { upholstery, steel }: ReturnType<typeof looksOf>,
 ): Form {
   const { bar, lap: arms } = build;
@@ -358,7 +321,7 @@ function declareLapBar(
         id: "restraintBar",
         symmetry: "round",
         at: { part: "restraint-bar", axes: "model" },
-        aperture: 2 * bar,
+        aperture: scaled<Dimension>(2, bar),
         length: quantity("seatWidth"),
       },
     ],

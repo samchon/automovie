@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import type { AutoMovieArchetypeSiegeEngine } from "../models/weapons/AutoMovieArchetypeSiegeEngine";
 
 /** Authored colors of a siege engine, which its author may replace. */
 export const SIEGE_ENGINE_COLORS: Readonly<

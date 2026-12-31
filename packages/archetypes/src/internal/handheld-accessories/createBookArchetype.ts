@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
+import type { AutoMovieArchetypeBook } from "../models/props/household/AutoMovieArchetypeBook";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { BOOK_COLORS } from "./BOOK_COLORS";

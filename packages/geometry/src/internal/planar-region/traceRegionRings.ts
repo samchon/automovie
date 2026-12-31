@@ -27,12 +27,19 @@ export function traceRegionRings(
       pending.delete(edge);
       ring.push(edge.from);
       const { from, to }: IRegionEdge = edge;
-      edge = leaving
-        .get(to.key)!
-        .filter((next: IRegionEdge): boolean => pending.has(next) || next === first)
-        .reduce((best: IRegionEdge, next: IRegionEdge): IRegionEdge =>
-          clockwiseFirst(to, from, next.to, best.to) ? next : best,
-        );
+      const outgoing: readonly IRegionEdge[] = leaving.get(to.key)!;
+      if (outgoing.length === 1) {
+        edge = outgoing[0]!;
+      } else {
+        let best: IRegionEdge | undefined;
+        for (let k: number = 0; k < outgoing.length; ++k) {
+          const next: IRegionEdge = outgoing[k]!;
+          if (!pending.has(next) && next !== first) continue;
+          if (best === undefined || clockwiseFirst(to, from, next.to, best.to))
+            best = next;
+        }
+        edge = best!;
+      }
     } while (edge !== first);
     rings.push(ring);
   }
@@ -46,14 +53,11 @@ function clockwiseFirst(
   a: IRegionPoint,
   b: IRegionPoint,
 ): boolean {
-  const right = (point: IRegionPoint): boolean =>
-    regionTurn(pivot, start, point) < 0;
-  // The first half turn ends straight opposite the start.
-  const half = (point: IRegionPoint): number => {
-    const turn: number = regionTurn(pivot, start, point);
-    return turn < 0 ? 0 : turn === 0 ? 1 : 2;
-  };
-  return right(a) === right(b) && half(a) === half(b)
+  const turnA: number = regionTurn(pivot, start, a);
+  const turnB: number = regionTurn(pivot, start, b);
+  const halfA: number = turnA < 0 ? 0 : turnA === 0 ? 1 : 2;
+  const halfB: number = turnB < 0 ? 0 : turnB === 0 ? 1 : 2;
+  return halfA === halfB
     ? regionTurn(pivot, a, b) < 0
-    : half(a) < half(b);
+    : halfA < halfB;
 }

@@ -1,4 +1,5 @@
-import type { IAutoMovieStaging, IAutoMovieStagingAddition, IAutoMovieStagingAdditionTarget, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryTolerance } from "@automovie/geometry";
+import type { IAutoMovieStaging, IAutoMovieStagingAddition, IAutoMovieStagingAdditionTarget, IAutoMovieStagingStatement, IAutoMovieTolerance, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -73,10 +74,15 @@ describe("A frame that an addition moves", (): void => {
       type: "frame", frame: onBody("arm", "tip"), in: onBody("row", "bLink"), move: { x: 0, y: HEIGHT, z: 0 },
     };
     const rest: IAutoMovieVector3 = tipAt(play(), 0);
-    const check = (on: IAutoMovieStagingAddition["on"], ramp: number, until?: string): void => {
+    const check = (
+      on: IAutoMovieStagingAddition["on"],
+      ramp: number,
+      until?: string,
+      tolerance: IAutoMovieTolerance = TRIAL_SETTING.tolerance,
+    ): ITrialReader => {
       const addition: IAutoMovieStagingAddition = { ...lift(HEIGHT), on, ramp };
       const reader = createTrialReader({
-        ...TRIAL_SETTING, id: "mixed", end: atMoment("end"),
+        ...TRIAL_SETTING, tolerance, id: "mixed", end: atMoment("end"),
         bodies: [
           placeBody("arm", createReachRig("arm", ["x", "x", "x"], 0.5, 30), {}, true),
           placeBody("row", createRowRig("row", ["a", "b"]), {}, true),
@@ -101,19 +107,34 @@ describe("A frame that an addition moves", (): void => {
         near(end.x, rest.x, distance / 8, "tip X");
         near(end.y, rest.y + HEIGHT * weight * (1 - 2 * x * x), distance / 8, "tip Y");
         near(end.z, rest.z + HEIGHT * weight * 2 * x * w, distance / 8, "tip Z");
-        near(reader.frame("row", "bLink", second).rotation.x, turnBy("x", (base + turn) * weight).x, 1e-6, "rotation");
+        const expectedTurn = turnBy("x", (base + turn) * weight);
+        const actualTurn = reader.frame("row", "bLink", second).rotation;
+        near(actualTurn.x, expectedTurn.x, 1e-6, "rotation");
+        assert.ok(
+          AutoMovieGeometryTolerance.withinRotation(actualTurn, expectedTurn),
+          `rotation error ${AutoMovieGeometryTolerance.rotationErrorDegrees(actualTurn, expectedTurn)} deg exceeds 0.5 deg`,
+        );
         for (const [name, amplitude] of [["a.turn", on.includes(a!) ? 12 : 0], ["b.turn", on.includes(b!) ? 8 : 0]] as const) {
           near(reader.value("row", name, second), (amplitude + turn / 2) * weight, 1e-5, name);
           near(reader.rate("row", name, second), (amplitude + turn / 2) * rate, 1e-5, name);
         }
       }
+      return reader;
     };
     // Once with the shift behind what turns its axes, and once before it and called off in the middle.
-    check([spin, a!, tip], 0.2);
+    const visual = check([spin, a!, tip], 0.2);
     check([tip, a!, b!], 0.2, "half");
     // Without a fade: two frames alone, and one that is called off before it begins.
     check([tip, spin], 0);
     check([tip], 0, "begin");
+    // Additional strict-tolerance comparison: default TRIAL_SETTING does no more curve piece work than strict 1e-4 deg.
+    const strict = check([spin, a!, tip], 0.2, undefined, { ...TRIAL_SETTING.tolerance, angle: 1e-4 });
+    const totalPieces = (reader: ITrialReader): number =>
+      reader.compiled.motion.curves.reduce(
+        (sum, curve) => sum + Math.max(0, curve.times.length - 1),
+        0,
+      );
+    assert.ok(totalPieces(visual) <= totalPieces(strict));
   });
 
   test("one of no size changes nothing", (): void => {

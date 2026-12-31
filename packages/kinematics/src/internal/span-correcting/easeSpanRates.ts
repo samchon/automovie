@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -12,8 +12,10 @@ import { coverTime } from "../curve-writing/coverTime";
 import { addCurves } from "../least-work/addCurves";
 import { statementInterval } from "../least-work/statementInterval";
 import type { ITimed } from "../leg-solving/ITimed";
+import { scalePieces } from "../motion-addition/scalePieces";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { boundSpanRates } from "./boundSpanRates";
+import { easeContactGap } from "./easeContactGap";
 import { fitSpanRates } from "./fitSpanRates";
 
 /**
@@ -34,6 +36,16 @@ export function easeSpanRates(
   under: (gap: IAutoMovieMotionInterval) => IAutoMovieStagedCurve | null,
 ): IAutoMovieStagedCurve {
   const { staging, schedule, reads } = timed;
+  if (knots.length < 3) return given;
+  const freeFlags: Uint8Array = new Uint8Array(knots.length);
+  let hasFreeInterior: boolean = false;
+  for (let i = 1; i + 1 < knots.length; ++i) {
+    if (independent(knots[i]!, body, axis)) {
+      freeFlags[i] = 1;
+      hasFreeInterior = true;
+    }
+  }
+  if (!hasFreeInterior) return given;
   const cuts = new Set<number>(timed.touches?.map(({ second }) => second));
   for (const index of timed.struck ??
     [])
@@ -58,7 +70,9 @@ export function easeSpanRates(
     const start = knots[i - 1]!.second;
     const end = knots[i]!.second;
     while (next < boundaries.length && boundaries[next]! <= start) ++next;
-    const base = start < end && start >= reached && end <= last && (boundaries[next] ?? Infinity) >= end
+    const joinsNext = i < knots.length - 1 && freeFlags[i] === 1 && !cuts.has(end);
+    const canJoin = bases.length > 0 || joinsNext;
+    const base = canJoin && start < end && start >= reached && end <= last && (boundaries[next] ?? Infinity) >= end
       ? under({ start, end })
       : null;
     if (base === null) {
@@ -66,12 +80,7 @@ export function easeSpanRates(
       continue;
     }
     bases.push(base);
-    if (
-      i === knots.length - 1 ||
-      cuts.has(end) ||
-      !independent(knots[i]!, body, axis)
-    )
-      finish(i);
+    if (!joinsNext) finish(i);
   }
   if (pieces.length === 0) return given;
   if (reached < last)
@@ -101,20 +110,32 @@ export function easeSpanRates(
       readTerm(old, time.start, "right")[1],
       readTerm(old, time.end, "left")[1],
     );
-    const negative = { ...base, coefficients: base.coefficients.map((one) => -one) };
-    const tryRates = (chosen: Float64Array): IAutoMovieStagedCurve | null => {
+    let oldPeak: number | undefined;
+    const negative = scalePieces(base, -1);
+    const through = (chosen: Float64Array): IAutoMovieStagedCurve => {
       const coefficients = new Float64Array(4 * (to - from));
       for (let i = 0; i < to - from; ++i)
-        Cubic.writeCubicPiece(coefficients, 4 * i, times[i + 1]! - times[i]!, values[i]!, chosen[i]!, values[i + 1]!, chosen[i + 1]!);
-      const change = addCurves({ ...old, times, coefficients }, negative);
-      const sum = addCurves(base, change);
-      return countPassed(sum, limits, tolerance) === 0 && peak(sum) <= peak(old) ? change : null;
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * i, times[i + 1]! - times[i]!, values[i]!, chosen[i]!, values[i + 1]!, chosen[i + 1]!);
+      return { ...old, times, coefficients };
     };
-    let change = tryRates(rates);
+    const checked = (path: IAutoMovieStagedCurve): IAutoMovieStagedCurve | null => {
+      const change = addCurves(path, negative);
+      const sum = addCurves(base, change);
+      if (countPassed(sum, limits, tolerance) !== 0) return null;
+      return peak(sum) <= (oldPeak ??= peak(old)) ? change : null;
+    };
+    const fitted = through(rates);
+    let change = checked(fitted);
     if (!change) {
       const bounded = boundSpanRates(times, values, rates, limits);
-      if (!bounded) return;
-      change = tryRates(bounded);
+      if (bounded) change = checked(through(bounded));
+    }
+    if (!change) {
+      // The speed cap can exclude every single-cubic join. Split only
+      // excessive gaps, keeping the fitted tangent on both sides of each key.
+      const eased = easeContactGap(fitted, limits, tolerance);
+      if (!eased) return;
+      change = checked(eased);
       if (!change) return;
     }
     if (reached < time.start)
@@ -153,8 +174,8 @@ function peak({ times, coefficients }: IAutoMovieStagedCurve): number {
   let high: number = 0;
   for (let i = 1; i < times.length; ++i) {
     const at = 4 * (i - 1);
-    high = Math.max(high, Math.abs(Cubic.cubicAcceleration(coefficients, at, 0)),
-      Math.abs(Cubic.cubicAcceleration(coefficients, at, times[i]! - times[i - 1]!)));
+    high = Math.max(high, Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, at, 0)),
+      Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(coefficients, at, times[i]! - times[i - 1]!)));
   }
   return high;
 }

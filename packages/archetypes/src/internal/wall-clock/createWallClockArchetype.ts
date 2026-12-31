@@ -1,9 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWallClock } from "../../models/props/household/AutoMovieArchetypeWallClock";
+import type { AutoMovieArchetypeWallClock } from "../models/props/household/AutoMovieArchetypeWallClock";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -121,7 +122,7 @@ export function createWallClockArchetype(
           {
             z: sum<Dimension>(
               dial,
-              sum(scaled(under + 1, handGap), scaled(under, handThickness)),
+              sum(scaled(sum<never>(under, 1), handGap), scaled(under, handThickness)),
             ),
           },
           { y: "min", z: "min" },
@@ -174,8 +175,8 @@ export function createWallClockArchetype(
     ],
     rig: {
       couplings: [
-        geared<Dimension>("minuteHand", "secondHand", 1 / 60),
-        geared<Dimension>("hourHand", "secondHand", 1 / 720),
+        geared<Dimension>("minuteHand", "secondHand", quotient<Dimension>(1, 60)),
+        geared<Dimension>("hourHand", "secondHand", quotient<Dimension>(1, 720)),
       ],
     },
     sites: touching([

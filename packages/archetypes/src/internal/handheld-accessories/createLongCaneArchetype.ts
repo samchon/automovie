@@ -1,8 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
+import type { AutoMovieArchetypeLongCane } from "../models/props/equipment/AutoMovieArchetypeLongCane";
 import { touching } from "../contact-surfaces/touching";
 import { LONG_CANE_COLORS } from "./LONG_CANE_COLORS";
+import { LONG_CANE_FOOT } from "./LONG_CANE_FOOT";
+import { LONG_CANE_SPAN } from "./LONG_CANE_SPAN";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
 
 /**
@@ -16,7 +18,8 @@ export function createLongCaneArchetype(
   AutoMovieArchetypeLongCane.Affordance,
   AutoMovieArchetypeLongCane.Dimension
 > {
-  const colors = { ...LONG_CANE_COLORS, ...params.colors };
+  const { id, location, colors: finish, foot: lower, ...sizes } = params;
+  const colors = { ...LONG_CANE_COLORS, ...finish };
   const span = {
     required: true,
     minimum: 0,
@@ -34,14 +37,15 @@ export function createLongCaneArchetype(
   const foot = { dimension: "foot" } as const;
   return {
     type: "model",
-    id: params.id ?? "longCane",
-    location: params.location,
+    id: id ?? "longCane",
+    location,
     name: "long cane",
     draw: {
       family: "longCane",
       units: LONG_CANE_UNITS,
       seed,
-      fixed: { foot: FOOT, ...params },
+      fixed: { ...sizes, foot: lower ?? LONG_CANE_FOOT },
+      constraints: [LONG_CANE_SPAN],
       limits: {
         length: { ...span, source: "A cane has a length." },
         mass: { ...span, unit: "kg", source: "Weighed cane." },
@@ -103,11 +107,9 @@ export function createLongCaneArchetype(
       {
         id: "tip",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
+        radius,
       },
     ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }
-
-/** An estimated length of the red foot, metres. */
-const FOOT: number = 0.25;

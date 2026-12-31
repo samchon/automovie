@@ -1,7 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
+import type { AutoMovieArchetypeStagePrimingWire } from "../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { HAND_TOOL_SHARES } from "../hand-tool-geometry/HAND_TOOL_SHARES";
 import { PRIMING_WIRE } from "../hand-tool-geometry/PRIMING_WIRE";
 import { STAGE_PRIMING_WIRE_COLORS } from "../hand-tool-geometry/STAGE_PRIMING_WIRE_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -23,16 +24,17 @@ export function declareStagePrimingWirePart(
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(
     {
-      length: PRIMING_WIRE.ring + PRIMING_WIRE.field,
+      length: MEASURE.plus(PRIMING_WIRE.ring, PRIMING_WIRE.field),
       wire: PRIMING_WIRE.wire,
       ring: PRIMING_WIRE.ring,
-      pointLength: 0.015,
       mass: reference.mass,
     },
     params,
+    [params.pointLength],
   );
   const colors = { ...STAGE_PRIMING_WIRE_COLORS, ...params.colors };
-  const { length, wire, ring, pointLength } = size;
+  const { length, wire, ring } = size;
+  const pointLength: Measure = params.pointLength ?? times(HAND_TOOL_SHARES.primingWire.pointLength, wire);
   const wireR: Measure = times(0.5, wire);
   const ringR: Measure = times(0.5, less(ring, wire));
   const stem: Measure = less(length, ring);

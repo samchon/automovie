@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeTightrope } from "../models/gym/AutoMovieArchetypeTightrope";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { BALANCE_COLORS } from "../balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../balance-apparatus/BALANCE_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -30,14 +30,14 @@ export function declareTightropePart({
   ...input
 }: AutoMovieArchetypeTightrope.IPartParams = {}): IAutoMoviePartAssembly {
   const colors = { ...BALANCE_COLORS.tightrope, ...input.colors };
-  const radius: Measure = M.times(0.5, diameter);
-  const axis: Measure = M.plus(M.times(0.5, span), postRadius);
+  const radius: Measure = MEASURE.times(0.5, diameter);
+  const axis: Measure = MEASURE.plus(MEASURE.times(0.5, span), postRadius);
   const steel = { material, weight: { type: "allocated" } } as const;
   const post = (name: "left" | "right", side: 1 | -1): IStandingBodies.Solid => ({
     ...steel,
     color: colors.posts,
-    shape: roundRod(M.plus(height, overhang), postRadius),
-    at: [M.times(side, axis), 0, 0],
+    shape: roundRod(MEASURE.plus(height, overhang), postRadius),
+    at: [MEASURE.times(side, axis), 0, 0],
     drawing: dressOf(BALANCE_DRESSES.tightrope, `post-${name}`),
   });
   const wire = saggingSpan({
@@ -45,7 +45,7 @@ export function declareTightropePart({
     on: "posts",
     middle: [0, height, 0],
     along: "x",
-    length: M.times(2, axis),
+    length: MEASURE.times(2, axis),
     sag,
     wire: true,
     rod: (reach) => ({ ...steel, color: colors.wire, shape: roundRod(reach, radius) }),
@@ -58,7 +58,7 @@ export function declareTightropePart({
       },
     },
   });
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: "posts",
     bodies: {
       posts: {
@@ -73,6 +73,7 @@ export function declareTightropePart({
     },
     joints: wire.joints,
     totalKg: massKg,
-    ...(wire.couplings.length > 0 ? { rig: { couplings: wire.couplings } } : {}),
   });
+  const bends = wire.bends;
+  return bends.length ? { ...assembly, bends } : assembly;
 }

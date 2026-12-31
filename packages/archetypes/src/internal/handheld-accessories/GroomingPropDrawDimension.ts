@@ -1,3 +1,5 @@
+import type { LIPSTICK_CUTS } from "./LIPSTICK_CUTS";
+
 /**
  * Length follows Z. Width measures a span or diameter depending on the kind.
  * Geometry uses metres and mass uses kilograms. A lipstick's `baseLength` is the
@@ -6,7 +8,8 @@
  * gives and `bladeRise` how far its blades stand out. A toothbrush's bristles
  * are `bristleHeight` long and stand `tuftGap` apart.
  */
-export type GroomingPropDrawDimension = "length" | "width" | "thickness" | "mass"
+export type GroomingPropDrawDimension = keyof typeof LIPSTICK_CUTS.units
+  | "length" | "width" | "thickness" | "mass"
   | "capLength" | "capDiameter" | "capTravel" | "headLength" | "headHeight"
   | "headWidth" | "caseLength" | "exposure" | "tipDiameter"
   | "toothHeight" | "toothWidth" | "toothGap" | "toothThickness"

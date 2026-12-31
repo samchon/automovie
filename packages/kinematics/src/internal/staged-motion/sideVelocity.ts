@@ -31,11 +31,12 @@ export function sideVelocity(
     if (body.type === "absent") return null;
     const part: number = motion.bodies[side.body]!.rig.sites[side.site]!.loose;
     const speeds: Float32Array | undefined = body.looseSpeeds?.[part];
+    if (!speeds) return null;
     const nearest: ReturnType<typeof nearestLoosePoint> = nearestLoosePoint(
       body.loose[part],
       point,
     );
-    return speeds && nearest
+    return nearest
       ? {
           x: speeds[3 * nearest.index]!,
           y: speeds[3 * nearest.index + 1]!,

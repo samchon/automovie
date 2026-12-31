@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
+import type { AutoMovieArchetypeRadio } from "../models/props/instrument/AutoMovieArchetypeRadio";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -10,7 +10,8 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { ownSizes } from "../object-parts/ownSizes";
+import { passedOn } from "../part-templates/mechanism/passedOn";
+import { deviceCase } from "./deviceCase";
 import { rodPiece } from "../object-parts/rodPiece";
 
 type Measure = IObjectPart.Measure;
@@ -33,12 +34,7 @@ export function declareRadioPart(
   models: typeof AutoMovieArchetypeRadio.MODELS,
   build: AutoMovieArchetypeRadio.IBuild,
 ): IAutoMoviePartAssembly {
-  const { size, kg } = ownSizes(
-    models[params.model ?? "nimh1400"] as Readonly<
-      Record<AutoMovieArchetypeRadio.Dimension, number>
-    >,
-    params,
-  );
+  const { size, kg, sizing } = deviceCase("radio", params.model ?? "nimh1400", models, params);
   const { width, height, thickness } = size;
   const { antenna, grille, pointer, talk } = build;
   const face: Measure = scaled<string>(0.5, thickness);
@@ -57,13 +53,31 @@ export function declareRadioPart(
       name,
       travel,
       x: scaled<string>(x, width),
-      top: scaled<string>(1 + tall, height),
+      top: scaled<string>(sum<never>(1, tall), height),
       tall: scaled<string>(tall, height),
       diameter: scaled<string>(diameter, width),
     };
   });
-  return declareObjectPart({
+  const offset = difference<string>({ dimension: "{slot.previous}" }, scaled<never>(0.5, difference<never>(grille.slots, 1)));
+  const device = declareObjectPart({
     kg,
+    groups: [{
+      count: { name: "slots", value: grille.slots, least: 0, reason: "The grille shows whole slots." },
+      index: "slot", first: 1,
+      each: {
+        pieces: {
+          "slot{slot}": boxPiece([scaled<string>(grille.width, width), scaled<string>(grille.slot, height), RELIEF], {
+            matter: "fabric",
+            drawn: true,
+            at: [
+              0,
+              scaled<string>(sum<string>(grille.y, scaled<string>(offset, grille.pitch)), height),
+              sum<string>(face, scaled<never>(0.5, RELIEF)),
+            ],
+          }),
+        },
+      },
+    }],
     pieces: {
       case: boxPiece([width, height, thickness], {
         matter: "plastic",
@@ -72,32 +86,18 @@ export function declareRadioPart(
         slab: {
           along: "z",
           corner: scaled<string>(build.corner, width),
-          round: scaled<string>(0.5 * build.corner, width),
+          round: scaled<string>(scaled<never>(0.5, build.corner), width),
         },
       }),
-      antenna: rodPiece(scaled<string>(0.5 * antenna.diameter, width), scaled<string>(antenna.length, height), {
+      antenna: rodPiece(scaled<string>(scaled<never>(0.5, antenna.diameter), width), scaled<string>(antenna.length, height), {
         matter: "rubber",
-        at: [scaled<string>(antenna.x, width), scaled<string>(1 + 0.5 * antenna.length, height), 0],
+        at: [scaled<string>(antenna.x, width), scaled<string>(sum<never>(1, scaled<never>(0.5, antenna.length)), height), 0],
       }),
       talkKey: boxPiece([stroke, talkLength, talkBreadth], {
         matter: "rubber",
         on: "talk",
         at: [difference<string>(side, scaled<string>(0.5, stroke)), talkY, 0],
       }),
-      ...Object.fromEntries(
-        Array.from({ length: grille.slots }, (_, index) => [
-          `slot${index + 1}`,
-          boxPiece([scaled<string>(grille.width, width), scaled<string>(grille.slot, height), RELIEF], {
-            matter: "fabric",
-            drawn: true,
-            at: [
-              0,
-              scaled<string>(grille.y + (index - (grille.slots - 1) / 2) * grille.pitch, height),
-              sum<string>(face, 0.5 * RELIEF),
-            ],
-          }),
-        ]),
-      ),
       ...Object.fromEntries(
         knobs.flatMap(({ name, x, top, tall, diameter }) => [
           [
@@ -115,7 +115,7 @@ export function declareRadioPart(
               matter: "plastic",
               drawn: true,
               on: name,
-              at: [x, sum<string>(top, 0.5 * RELIEF), scaled<string>(-pointer.y, diameter)],
+              at: [x, sum<string>(top, scaled<never>(0.5, RELIEF)), scaled<string>(scaled<never>(-1, pointer.y), diameter)],
             }),
           ],
         ]),
@@ -152,7 +152,7 @@ export function declareRadioPart(
       },
       ...Object.fromEntries(
         knobs.map(({ name, x, top, diameter }) => [
-          name,
+          `${name}Grip`,
           {
             at: [x, top, 0],
             surface: { type: "round", radius: scaled<string>(0.5, diameter) },
@@ -163,4 +163,5 @@ export function declareRadioPart(
       ),
     },
   });
+  return passedOn(device, sizing);
 }

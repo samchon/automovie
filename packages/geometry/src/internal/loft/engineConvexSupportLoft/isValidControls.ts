@@ -6,6 +6,7 @@ export function isValidControls(
 ): boolean {
   return (
     controls.tolerance > 0 &&
+    controls.tolerance < Infinity &&
     (controls.minimumDirectionSine === undefined ||
       (controls.minimumDirectionSine > 0 &&
         controls.minimumDirectionSine < 1)) &&

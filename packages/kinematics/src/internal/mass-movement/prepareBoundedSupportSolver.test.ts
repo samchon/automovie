@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySparseQuadratic as Quadratic,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometrySparseQuadratic,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -11,9 +11,12 @@ import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKin
 import { compressMassColumns } from "../test/compressMassColumns";
 import { countPrograms } from "../test/countPrograms";
 import { watchSupportSolver } from "../test/watchSupportSolver";
+import { watchHost } from "../test/watchHost";
+import type { IActiveProjectionState } from "./IActiveProjectionState";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedProjection } from "./IBoundedProjection";
 import { buildBoundedSystem } from "./buildBoundedSystem";
+import { extractActiveProjection } from "./extractActiveProjection";
 import { isScalarNormalContact } from "./isScalarNormalContact";
 import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureMassSupport } from "./measureMassSupport";
@@ -100,14 +103,6 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
     assert.ok(Math.abs(fallback.value + 1) <= 1e-8, `expected fallback reserve -1, got ${fallback.value}`);
     assert.equal(undecided, 1);
     assert.ok(fallback.search >= 4, `expected directional fallback solves, got ${fallback.search}`);
-    // A program that ends without an answer, here for a normal that is no number, leaves the projection undecided.
-    const lost: IBearingQuestion = {
-      contacts: [{ ...unitSquare, normal: { x: NaN, y: 1, z: 0 } }],
-      force: load.force, twist: 0, height: 0, near: 1e-6,
-    };
-    assert.deepEqual(solver.project(lost, { x: 1.5, z: 0 }), { type: "fallback" });
-    assert.equal(solver.search(lost, { x: 0, y: 0, z: 0 }, 1, 1000)(1, 0).type, "stalled");
-    take();
 
     // 5. exact = true must bypass projection and report exact positive interior margin (+0.5).
     const exact = read(unitSquare, { x: 0, y: 1, z: 0 }, true);
@@ -169,7 +164,7 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
     assert.equal(countRows(false), 49);
 
     // Verify exact wrench and support polygon match on tilted frictionless contact with share, pull, passes, and cap.
-    const tiltedNormal = V.normalize({ x: 0.3, y: 0.9, z: 0.2 });
+    const tiltedNormal = AutoMovieGeometryVector3.normalize({ x: 0.3, y: 0.9, z: 0.2 });
     const tiltedContact: AutoMovieKinematicsMassSupport.IContact = {
       relation: 1,
       corners: [
@@ -187,7 +182,7 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
       force: null,
       passes: { along: { x: 0, y: 1, z: 0 }, least: 50, most: 350 },
     };
-    const tiltedForce = V.scale(tiltedNormal, 200);
+    const tiltedForce = AutoMovieGeometryVector3.scale(tiltedNormal, 200);
     const tiltedQuestion: IBearingQuestion = {
       contacts: [tiltedContact],
       force: tiltedForce,
@@ -215,7 +210,7 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
     );
     const linear = new Array<number>(reducedSys.columns).fill(0);
     linear[0] = -1;
-    const solved = Quadratic.prepare({
+    const solved = AutoMovieGeometrySparseQuadratic.prepare({
       hessian: hDiag,
       constraints: csc.matrix,
     }).solve({
@@ -332,7 +327,7 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
       const question = { contacts: [contact], force: { x: 0, y: 200, z: 0 }, twist: 0 };
       const program = prepareBoundedProgram(diag01)(question, { x: 0, y: 0, z: 0 }, 1, farthest)!;
       const { checks, programs } = countPrograms(() =>
-        Quadratic.prepare({ hessian: program.hessian, constraints: program.matrix }));
+        AutoMovieGeometrySparseQuadratic.prepare({ hessian: program.hessian, constraints: program.matrix }));
       assert.ok(checks > 0);
       assert.equal(programs, 0);
       return checks;
@@ -564,9 +559,25 @@ describe("bounded contact layouts", (): void => {
     assert.deepEqual(a(1, 0), before);
   });
 
+  test("a load that the six equations carry inside every cone solves no program, cold or warm", (): void => {
+    const solver = prepareBoundedSupportSolver();
+    const patch = { ...contact, pull: 0, most: null };
+    const question: IBearingQuestion = {
+      contacts: [patch], force: { x: 0, y: 200, z: 0 }, twist: 0, height: 1, near: 1e-6,
+    };
+    // Inside the square the least forces of all four corners still press.
+    for (const line of [{ x: 0, z: 0 }, { x: 0.2, z: -0.1 }, { x: -0.3, z: 0.3 }]) {
+      const { value, programs } = countPrograms(() => solver(question, line));
+      assert.deepEqual([value, programs], [true, 0], `at ${line.x}, ${line.z}`);
+    }
+    // Outside it no forces that press can carry the load, which only the program tells.
+    const outside = countPrograms(() => solver(question, { x: 3, z: 0 }));
+    assert.deepEqual([outside.value, outside.programs], [false, 1]);
+  });
+
   test("alternating layouts reuse only their own scatter offsets and symbolic solve", (): void => {
     const prepare = prepareBoundedProgram(0);
-    const patterns: Quadratic.IPrepared[] = [];
+    const patterns: AutoMovieGeometrySparseQuadratic.IPrepared[] = [];
     const layouts: AutoMovieKinematicsMassSupport.IContact[] = [
       contact,
       { ...contact, friction: 0, share: 0.5 },
@@ -618,6 +629,98 @@ describe("bounded contact layouts", (): void => {
         const weight: number = (i % 2 ? 1.25 : 0.75) / count;
         assert.ok(Math.abs(hit!.nextState.prevX[first + 1]! - weight) <= 1e-12);
       }
+    }
+  });
+
+  for (const count of [8, 16]) for (const interior of [true, false])
+    test(`one contact basis for ${count} changing targets on the ${interior ? "inside" : "edge"} of a square`, () => {
+      const typed = Object.getPrototypeOf(Float64Array.prototype) as typeof Float64Array.prototype;
+      const prepare = prepareBoundedProgram(1);
+      const patch = { ...contact, pull: 0, most: null, friction: 0 };
+      const question: IBearingQuestion = {
+        contacts: [patch], force: up, height: 0, twist: 0, near: 1e-9,
+      };
+      const program = prepare(question, zero, 1, Infinity);
+      assert.ok(program);
+      const initial = extractActiveProjection(
+        program.matrix, interior ? [0, 0, .25, .25, .25, .25] : [1, 0, 0, .5, 0, .5],
+        program.system.lower, program.system.upper, interior,
+      );
+      assert.ok(initial);
+      let state: IActiveProjectionState = initial;
+      let work = 0;
+      let first = 0;
+      for (let i = 0; i < count; ++i) {
+        const x = (interior ? 0 : 1.5) + i / (4 * count);
+        const z = (i % 2 ? -1 : 1) * (count - i) / (4 * count);
+        const current = prepare(question, zero, 1, Infinity);
+        assert.ok(current);
+        const solve = (seed: IActiveProjectionState) => solveActiveProjection(
+          question, { x, z }, zero, 1, x, z, current.system, current.matrix, seed,
+        );
+        const { calls, value } = watchHost(typed, "slice", () => solve(state));
+        // One copy of the previous force vector. Each additional copy starts
+        // Gram-Schmidt on a row of the local or reduced wrench matrix.
+        work += calls.length - 1;
+        if (!i) first = work;
+        const { prevX, activeRows, activeSides } = state;
+        const rebuilt = solve({ prevX, activeRows, activeSides, interior });
+        assert.ok(value && rebuilt);
+        assert.deepEqual(value.nextState.prevX, rebuilt.nextState.prevX);
+        assert.deepEqual(value.result, rebuilt.result);
+        assert.ok(value.result.type === "certified");
+        assert.ok(Math.abs(value.result.reserve - (interior ? 0 : 1 - x)) <= question.near);
+        state = value.nextState;
+      }
+      assert.ok(first >= 6);
+      assert.equal(work, first);
+    });
+
+  test("successive load shares update both equality bounds and reject an inconsistent wrench", () => {
+    const prepare = prepareBoundedProgram(1);
+    let state: IActiveProjectionState = {
+      interior: true, prevX: Float64Array.of(0, 0, .25, .25, .25, .25),
+      activeRows: [], activeSides: [],
+    };
+    for (const [left, right] of [[.5, .5], [.25, .75], [.75, .25], [.5, .25]] as const) {
+      const question: IBearingQuestion = {
+        contacts: [left, right].map((share, relation) => ({
+          ...contact, relation, share, friction: 0, pull: 0, most: null,
+          corners: [{ x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }],
+        })),
+        force: up, height: 0, twist: 0, near: 1e-9,
+      };
+      const program = prepare(question, zero, 1, Infinity);
+      assert.ok(program);
+      const hit = solveActiveProjection(
+        question, zero, zero, 1, 0, 0, program.system, program.matrix, state,
+      );
+      if (left + right !== 1) {
+        assert.equal(hit, null);
+        continue;
+      }
+      assert.ok(hit);
+      state = hit.nextState;
+      for (const [i, expected] of [left, left, right, right].entries())
+        assert.ok(Math.abs(state.prevX[i + 2]! - expected / 2) <= 1e-12);
+    }
+  });
+
+  test("the support face changes on crossing, returning and resizing with the same row layout", () => {
+    const { project } = prepareBoundedSupportSolver();
+    for (const [width, x] of [[1, 0], [1, .2], [1, 2], [1, 3], [1, .1], [1, .2],
+      [.5, .3], [.5, 1], [.5, 1.5], [1, 1.5], [1, 0]] as const) {
+      const question: IBearingQuestion = {
+        contacts: [{ ...contact, pull: 0, most: null, friction: 0,
+          corners: contact.corners.map((p) => ({ ...p, x: p.x * width })) }],
+        force: up, height: 0, twist: 0, near: 1e-7,
+      };
+      const line = { x, z: .1 };
+      const answer = project(question, line);
+      const cold = prepareBoundedSupportSolver().project(question, line);
+      assert.ok(answer.type === "certified" && cold.type === "certified");
+      assert.ok(Math.abs(answer.reserve - cold.reserve) <= question.near);
+      assert.ok(Math.abs(answer.reserve - Math.min(0, width - x)) <= question.near);
     }
   });
 

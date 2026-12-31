@@ -64,7 +64,7 @@ export function answerKeys(
     const part = use.coordinates.length === 1
       ? nameCoordinate(rig, use.coordinates[0]!)
       : key.of;
-    if (!(second >= motion.interval.start && second <= motion.interval.end)) {
+    if (second < motion.interval.start || second > motion.interval.end) {
       answers.push(
         untestedAnswer(motion.interval, part, nameMoment(staging, moment)),
       );

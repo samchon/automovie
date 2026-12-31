@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import type { AutoMovieArchetypePetBowl } from "../models/props/household/AutoMovieArchetypePetBowl";
 import { BOWL_LIMITS } from "./BOWL_LIMITS";
 import { FOOD_BAG_LIMITS } from "./FOOD_BAG_LIMITS";
 import { SCOOP_LIMITS } from "./SCOOP_LIMITS";

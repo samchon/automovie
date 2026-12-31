@@ -4,7 +4,26 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "vitest";
 
+import { exportedSources } from "./exportedSources.ts";
 import { workspaceEntries } from "./workspaceEntries.ts";
+import { workspacePackages } from "./workspacePackages.ts";
+
+test("Compiler and Kinematics load one copy of shared trial inputs only for tests", () => {
+  const entries = new Set<string>();
+  for (const member of ["compiler", "kinematics"]) {
+    const root = path.resolve(__dirname, "../../../../packages", member);
+    const tools = workspacePackages(root, "own");
+    const config = tools.find(({ manifest }) => manifest.name === "@automovie/config");
+    assert.ok(config);
+    const entry = exportedSources(config.manifest).get("./test-inputs");
+    assert.ok(entry);
+    const file = fs.realpathSync(path.join(config.folder, entry));
+    assert.ok(workspaceEntries(root).includes(file));
+    entries.add(file);
+    assert.ok(!workspacePackages(root, "none").some(({ folder }) => folder === config.folder));
+  }
+  assert.equal(entries.size, 1);
+});
 
 test("a program can load what its own tools need, and not what the tests of another package need", (): void => {
   const root: string = fs.realpathSync(

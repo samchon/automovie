@@ -5,6 +5,7 @@ import { AudioRecording } from "../test/playback/AudioRecording";
 import { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import type { IAutoMovieViewerAudioCue } from "../../audio/IAutoMovieViewerAudioCue";
 import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
+import { createAudioSource } from "./createAudioSource";
 
 describe("createAudioSource", (): void => {
   afterEach((): void => {
@@ -458,5 +459,72 @@ describe("createAudioSource", (): void => {
     // Subsequent play must be a no-op because disposed = true was set before pause().
     await audio.play(1, 1, { start: 0.5, end: 3.5 });
     assert.equal(device.sources.length, 1);
+  });
+
+  test("starts an empty loop without OfflineAudioContext or silent buffer nodes while still validating missing assets and invalid offsets", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    const createOfflineContext = (
+      channels: number,
+      length: number,
+    ): OfflineAudioContext => {
+      const ctx = new AudioRecording.Context(channels, length);
+      passes.push(ctx);
+      return ctx as unknown as OfflineAudioContext;
+    };
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    device.currentTime = 4;
+    device.outputLatency = 0.02;
+    const silent = createAudioSource(
+      { context: device.context, decoded: {}, cues: [] },
+      { createOfflineContext },
+    );
+    // Repeated seeks and fractional wraps at two playback rates skip OfflineAudioContext.
+    for (const [rate, startAt] of [[1, 1.25], [1.5, 2.75], [1.5, 0.5]] as const) {
+      device.currentTime = 4;
+      await silent.play(startAt, rate, { start: 0.5, end: 3.5 });
+      assert.equal(passes.length, 0);
+      assert.equal(device.sources.length, 0);
+      device.currentTime = 5.02;
+      assert.ok(Math.abs(silent.elapsed() - 1) < 1e-12);
+    }
+    silent.pause();
+    assert.equal(silent.elapsed(), -1);
+
+    // Pause or dispose superseding resume leaves an empty loop unstarted.
+    const pending: Promise<void> = silent.play(1, 1, { start: 0.5, end: 3.5 });
+    silent.dispose();
+    await pending;
+    assert.equal(silent.elapsed(), -1);
+    assert.equal(passes.length, 0);
+
+    // Out-of-range offset (seconds < loop.start) bypasses the empty-loop shortcut
+    // so invalid offsets retain original fallback behavior rather than silently succeeding.
+    const outOfRangeDevice: AudioRecording.Context = new AudioRecording.Context();
+    const outOfRange = createAudioSource(
+      { context: outOfRangeDevice.context, decoded: {}, cues: [] },
+      { createOfflineContext },
+    );
+    await outOfRange.play(0.1, 1, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 1);
+    assert.equal(outOfRangeDevice.sources.length, 1);
+    outOfRange.dispose();
+
+    // Positive control: non-empty cues with missing asset still report through loop rendering.
+    const missingDevice: AudioRecording.Context = new AudioRecording.Context();
+    const paths: string[] = [];
+    const missing = createAudioSource(
+      {
+        context: missingDevice.context,
+        decoded: {},
+        cues: [{ ...cue, id: "lost", asset: "lost" }],
+        report: (findings): void =>
+          void paths.push(...findings.map(({ path }) => path)),
+      },
+      { createOfflineContext },
+    );
+    await missing.play(1, 1, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 2);
+    assert.deepEqual(paths, ["$input.cues[0].asset"]);
+    missing.dispose();
   });
 });

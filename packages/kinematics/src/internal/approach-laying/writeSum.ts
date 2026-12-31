@@ -1,7 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieStagedCurve, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import { isOneSecond } from "../curve-writing/isOneSecond";
+import { withPoseScratch } from "../pose-solve/withPoseScratch";
 import type { ICurveTerm } from "./ICurveTerm";
 import { placeRunOut } from "./placeRunOut";
 import { sumTerms } from "./sumTerms";
@@ -20,205 +21,122 @@ import { sumTerms } from "./sumTerms";
  * @param anchors Seconds in rising order at which the value is known, the begin first.
  * @param stop Seconds in which it comes to rest behind the last anchor, or `null` when the
  *   terms run on as they are.
+ * @param work Charged the knots before they are ordered, and the numbers of each sum before it is changed or
+ *   read. The tree of sums is reserved while it is in use.
  */
 export function writeSum(
   kind: IAutoMovieStagedCurve["kind"],
   anchors: readonly { readonly second: number; readonly value: Float64Array }[],
   placed: readonly ICurveTerm[],
   stop: number | null,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagedCurve {
+  return withPoseScratch(work, (allocate) => sumUp(kind, anchors, placed, stop, work, allocate));
+}
+
+function sumUp(
+  kind: IAutoMovieStagedCurve["kind"],
+  anchors: readonly { readonly second: number; readonly value: Float64Array }[],
+  placed: readonly ICurveTerm[],
+  stop: number | null,
+  work: IAutoMovieWorkObserver | undefined,
+  allocate: (size: number) => Float64Array,
+): IAutoMovieStagedCurve {
+  work?.debit("operations", anchors.length + placed.reduce((sum, { times }) => sum + times.length, 0));
   const terms: readonly ICurveTerm[] = joinBends(anchors, placed);
   const width = anchors[0]!.value.length as IAutoMovieStagedCurve["width"];
   const [start, last] = [anchors[0]!.second, anchors.at(-1)!.second];
-  const knots: Set<number> = new Set([start, last]);
-  for (const { times } of terms)
-    for (const second of times)
-      if (
-      second > start &&
-      (stop === null ||
-      second < last)
-    )
-      knots.add(second);
-  const times: number[] = [...knots].sort((a, b) => a - b);
-
+  const bends = new Map<number, number[]>();
+  for (const { second } of anchors) bends.set(second, []);
+  const sources = terms.map(({ times, coefficients, sizes }, index) => {
+    // Index by occurrence. Two equal terms still contribute twice.
+    let previous: number | undefined;
+    for (const knot of times) {
+      const second = Math.max(start, knot);
+      if (second === previous || (stop !== null && second > last)) continue;
+      previous = second;
+      const list = bends.get(second);
+      if (list) list.push(index);
+      else bends.set(second, [index]);
+    }
+    return { times, coefficients, sizes };
+  });
+  const times = [...bends.keys()].sort((a, b) => a - b);
   const coefficients: number[] = [];
-  // A step with zero initial value contributes nothing before its first piece.
-  // Keep the original addition order, including terms already running at the begin.
-  const pending = terms.map((term, order) => ({
-    order, term, begins: term.coefficients[0] === 0 ? term.times[0]! : -Infinity,
-  })).sort((a, b) => a.begins - b.begins);
-  // Index every term's own knots so non-bending live terms are carried forward without re-reading.
-  const events: Map<number, { readonly term: ICurveTerm; readonly piece: number; readonly previous: number }[]> = new Map();
-  for (const term of terms) {
-    const own: Float64Array = term.times;
-    const lastIndex: number = own.length - 1;
-    let previous: number = -1;
-    for (let index: number = 0; index <= lastIndex; ) {
-      const second: number = own[index]!;
-      let nextIndex: number = index + 1;
-      while (nextIndex <= lastIndex && own[nextIndex] === second) ++nextIndex;
-      const piece: number = nextIndex - 1;
-      if (second > start && (stop === null || second < last)) {
-        const list = events.get(second);
-        const entry = { term, piece, previous };
-        if (list === undefined) events.set(second, [entry]);
-        else list.push(entry);
-      }
-      if (piece < lastIndex) previous = piece;
-      index = nextIndex;
-    }
-  }
 
-  let next: number = 0;
-  let active: typeof pending = [];
-  let live: ICurveTerm[] = [];
-  let liveSet: Set<ICurveTerm> = new Set();
-  const termsAt = (index: number): void => {
-    const begin: number = anchors[index]!.second;
-    const end: number = anchors[index + 1]?.second ?? Infinity;
-    if (index > 0)
-      active = active.filter(({ term }) => term.times.at(-1)! > begin);
-    const old: number = next;
-    while (next < pending.length && pending[next]!.begins < end)
-      active.push(pending[next++]!);
-    if (old !== next) active.sort((a, b) => a.order - b.order);
-    live = active.map(({ term }) => term);
-    liveSet = new Set(live);
-  };
-  termsAt(0);
-
-  const part: Float64Array = new Float64Array(4);
-  const poly: Float64Array = new Float64Array(4 * width);
-  const now: Float64Array = new Float64Array(width);
-  const resetAt = (
-    second: number,
-    from: Float64Array,
-    before: Float64Array | null,
-    termsList: readonly ICurveTerm[],
-  ): void => {
-    poly.fill(0);
-    now.fill(0);
-    for (const term of termsList) {
-      if (second < term.times[0]! && term.coefficients[0] === 0) continue;
-      const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
-        term.times,
-        second,
-        "right",
-      );
-      if (spot.seconds === 0) {
-        const offset: number = 4 * spot.piece;
-        const own: Float64Array = term.coefficients;
-        part[0] = own[offset]!;
-        part[1] = own[offset + 1]!;
-        part[2] = own[offset + 2]!;
-        part[3] = own[offset + 3]!;
-      } else {
-        AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
-          part,
-          0,
-          term.coefficients,
-          4 * spot.piece,
-          spot.seconds,
-        );
+  // A leaf is one term. Keep each sum at the bend where it last changed.
+  // Replacing a leaf rebuilds only its ancestors, without subtracting rounded
+  // derivatives from the previous sum or visiting every overlapping term.
+  const { locateCurvePiece, restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
+  let base = 1;
+  let levels = 1;
+  for (; base < terms.length; base *= 2) ++levels;
+  const stride = 4 * width;
+  const tree = allocate(2 * base * stride);
+  const since = allocate(2 * base);
+  const part = new Float64Array(4);
+  const finished: number[] = [];
+  const replace = (index: number, second: number, clear: boolean): void => {
+    work?.debit("operations", levels * width);
+    let node = base + index;
+    const offset = node * stride;
+    since[node] = second;
+    if (clear) tree.fill(0, offset, offset + stride);
+    else {
+      const { times, coefficients, sizes } = sources[index]!;
+      const spot = locateCurvePiece(times, second, "right");
+      restartCubicPiece(part, 0, coefficients, 4 * spot.piece, spot.seconds);
+      // Before the first knot this term holds its initial value. Only its
+      // change from that value belongs to the advance.
+      part[0] = part[0]! - coefficients[0]!;
+      if (spot.outside) {
+        part.fill(0, 1);
+        finished.push(index);
       }
-      for (let c: number = 0; c < width; ++c) {
-        if (before !== null) now[c] = now[c]! + term.sizes[c]! * part[0]!;
-        if (!spot.outside)
-          for (let order: number = 1; order < 4; ++order)
-            poly[4 * c + order] = poly[4 * c + order]! + term.sizes[c]! * part[order]!;
-      }
+      for (let c = 0; c < width; ++c)
+        for (let order = 0; order < 4; ++order)
+          tree[offset + 4 * c + order] = part[order] === 0 ? 0 : sizes[c]! * part[order]!;
     }
-    for (let c: number = 0; c < width; ++c)
-      poly[4 * c] = before === null ? from[c]! : from[c]! + (now[c]! - before[c]!);
-  };
-
-  let anchor: number = 0;
-  let prevSecond: number = start;
-  for (let i: number = 0; i + 1 < times.length; ++i) {
-    const second: number = times[i]!;
-    let reset: boolean = i === 0;
-    while (anchor + 1 < anchors.length && anchors[anchor + 1]!.second <= second) {
-      ++anchor;
-      termsAt(anchor);
-      reset = true;
-    }
-    if (reset) {
-      const from = anchors[anchor]!;
-      const before: Float64Array | null =
-        from.second === second
-          ? null
-          : sumTerms(live, width, from.second, "right").values;
-      resetAt(second, from.value, before, live);
-    } else {
-      const dt: number = second - prevSecond;
-      for (let c: number = 0; c < width; ++c)
-        AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
-          poly,
-          4 * c,
-          poly,
-          4 * c,
-          dt,
-        );
-      const changed = events.get(second);
-      if (changed !== undefined) {
-        for (const { term, piece, previous } of changed) {
-          if (!liveSet.has(term)) continue;
-          const own: Float64Array = term.coefficients;
-          const lastPiece: number = term.times.length - 1;
-          let old0: number;
-          let old1: number;
-          let old2: number;
-          let old3: number;
-          if (previous < 0) {
-            old0 = own[0]!;
-            old1 = 0;
-            old2 = 0;
-            old3 = 0;
-          } else {
-            AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
-              part,
-              0,
-              own,
-              4 * previous,
-              second - term.times[previous]!,
-            );
-            old0 = part[0]!;
-            old1 = part[1]!;
-            old2 = part[2]!;
-            old3 = part[3]!;
-          }
-          const new0: number = piece === lastPiece ? old0 : own[4 * piece]!;
-          const new1: number = piece === lastPiece ? 0 : own[4 * piece + 1]!;
-          const new2: number = piece === lastPiece ? 0 : own[4 * piece + 2]!;
-          const new3: number = piece === lastPiece ? 0 : own[4 * piece + 3]!;
-          const d0: number = new0 - old0;
-          const d1: number = new1 - old1;
-          const d2: number = new2 - old2;
-          const d3: number = new3 - old3;
-          for (let c: number = 0; c < width; ++c) {
-            const size: number = term.sizes[c]!;
-            poly[4 * c] = poly[4 * c]! + size * d0;
-            poly[4 * c + 1] = poly[4 * c + 1]! + size * d1;
-            poly[4 * c + 2] = poly[4 * c + 2]! + size * d2;
-            poly[4 * c + 3] = poly[4 * c + 3]! + size * d3;
-          }
+    while (node > 1) {
+      const other = node % 2 === 0 ? node + 1 : node - 1;
+      const parent = Math.floor(node / 2);
+      for (let c = 0; c < width; ++c) {
+        restartCubicPiece(part, 0, tree, other * stride + 4 * c, second - since[other]!);
+        for (let order = 0; order < 4; ++order) {
+          const k = 4 * c + order;
+          tree[parent * stride + k] = tree[node * stride + k]! + part[order]!;
         }
       }
+      since[parent] = second;
+      node = parent;
     }
-    coefficients.push(...poly);
-    prevSecond = second;
+  };
+
+  const before = new Float64Array(width);
+  let anchor = 0;
+  for (const second of times.slice(0, -1)) {
+    for (const index of bends.get(second)!) replace(index, second, false);
+    if (anchors[anchor + 1]?.second === second) ++anchor;
+    const from = anchors[anchor]!;
+    if (from.second === second) {
+      for (const index of finished) replace(index, second, true);
+      finished.length = 0;
+    }
+    work?.debit("operations", width);
+    for (let c = 0; c < width; ++c) {
+      restartCubicPiece(part, 0, tree, stride + 4 * c, second - since[1]!);
+      if (from.second === second) before[c] = part[0]!;
+      coefficients.push(from.value[c]! + (part[0]! - before[c]!), part[1]!, part[2]!, part[3]!);
+    }
   }
   if (stop !== null && terms.some((term) => term.times.at(-1)! > last)) {
-    const rest: ICurveTerm = placeRunOut(
-      last,
-      stop,
-      sumTerms(terms, width, last, "left").rates,
-    );
-    times.push(rest.times[1]!, rest.times[2]!);
-    const empty: Float64Array = new Float64Array(width);
-    for (const second of rest.times.slice(0, 2)) {
-      resetAt(second, anchors.at(-1)!.value, empty, [rest]);
-      coefficients.push(...poly);
+    const rest = placeRunOut(last, stop, sumTerms(sources, width, last, "left").rates);
+    const from = anchors.at(-1)!.value;
+    for (const offset of [0, 4]) {
+      times.push(rest.times[offset / 4 + 1]!);
+      for (let c = 0; c < width; ++c)
+        for (let order = 0; order < 4; ++order)
+          coefficients.push((order === 0 ? from[c]! : 0) + rest.sizes[c]! * rest.coefficients[offset + order]!);
     }
   }
   return {

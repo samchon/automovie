@@ -1,7 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import type { AutoMovieArchetypeStairs } from "../models/architecture/building/AutoMovieArchetypeStairs";
+import { MEASURE } from "../authored-measures/MEASURE";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
 import { STAIRS_BANDS } from "../building-access/STAIRS_BANDS";
@@ -12,49 +14,30 @@ import { STAIRS_OCCUPANCIES } from "../building-access/STAIRS_OCCUPANCIES";
 import { STAIRS_UNITS } from "../building-access/STAIRS_UNITS";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
-import { composedTurn } from "../part-templates/composedTurn";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
-import { turnedFrame } from "../part-templates/turnedFrame";
+import { repeatedRow } from "../part-templates/repeatedRow";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareStairsPartParams } from "./IDeclareStairsPartParams";
 import { edgeSite } from "./edgeSite";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 
-type Dimension = AutoMovieArchetypeStairs.Dimension;
-
-/** Parameters for declaring a straight stair flight with landing and handrails as a part. */
-export interface IDeclareStairsPartParams
-  extends Partial<Record<Exclude<Dimension, "slant">, PartMeasure>> {
-  /** Number of risers (including the final rise onto the landing, >= 2). Default `7`. */
-  readonly steps?: number;
-
-  /** Handrail sides while facing uphill along `+Z`. Default `"both"`. */
-  readonly rail?: AutoMovieArchetypeStairs.Rail;
-
-  /** Occupancy width class (`"under50"` or `"over50"`). Default `"over50"`. */
-  readonly occupancy?: AutoMovieArchetypeStairs.Occupancy;
-
-  /** Handrail clearance and top extension overrides over {@link STAIRS_BUILD}. */
-  readonly build?: Partial<AutoMovieArchetypeStairs.IBuild>;
-
-  /** Color overrides over {@link STAIRS_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeStairs.Colored, string>>
-  >;
-}
+type Dimension = AutoMovieArchetypeStairs.Dimension | "pitch" | "railVerticalDiameter";
 
 /**
  * Declare a straight flight of stairs rising along `+Z` with numbered nosings
- * (`step1..stepN`), level top `landing`, and optional sloped handrails (`leftRail`,
- * `rightRail`, `leftHandrail`, `rightHandrail`).
+ * (`step1..stepN`), level top `landing`, and optional sloped handrails (`leftHandrail`,
+ * `rightHandrail`).
+ *
+ * A refused number of steps builds none and has no nosing. The landing then stands one riser
+ * high with its rails.
  */
 export function declareStairsPart(
   params: IDeclareStairsPartParams = {},
 ): IAutoMoviePartAssembly {
-  const stepCount: number = Math.max(2, Math.floor(params.steps ?? 7));
+  const stated: number = params.steps ?? 7;
   const rail: AutoMovieArchetypeStairs.Rail = params.rail ?? "both";
   const build: AutoMovieArchetypeStairs.IBuild = {
     ...STAIRS_BUILD,
@@ -65,29 +48,13 @@ export function declareStairsPart(
   const defaultWidth: number =
     STAIRS_OCCUPANCIES[params.occupancy ?? "over50"].figures.width!;
 
-  const units: Partial<Record<Dimension, typeof STAIRS_UNITS[Dimension]>> = {
-    steps: STAIRS_UNITS.steps,
-    riser: STAIRS_UNITS.riser,
-    tread: STAIRS_UNITS.tread,
-    slant: STAIRS_UNITS.slant,
-    width: STAIRS_UNITS.width,
-    landing: STAIRS_UNITS.landing,
-    mass: STAIRS_UNITS.mass,
-    ...(hasRails
-      ? {
-          railHeight: STAIRS_UNITS.railHeight,
-          railDiameter: STAIRS_UNITS.railDiameter,
-        }
-      : {}),
-  };
-
   return declareDrawnPart<Dimension>(
     {
       family: "stairs",
-      units: units as Readonly<Record<Dimension, typeof STAIRS_UNITS[Dimension]>>,
+      units: { ...STAIRS_UNITS, pitch: "degrees", railVerticalDiameter: "m" },
       bands: hasRails ? STAIRS_BANDS : { riser: STAIRS_BANDS.riser },
       limits: {
-        steps: countLimit(2, "A flight has at least one step below its landing."),
+        steps: countLimit(2, "A flight has at least one step below its landing.", MOST_COPIES),
         tread: authoredLimit("m", "A tread has a positive depth."),
         width: authoredLimit("m", "A flight has a positive width."),
         mass: {
@@ -110,7 +77,11 @@ export function declareStairsPart(
             }),
       },
       laws: {
-        slant: { type: "distance", offsets: ["riser", "tread"] },
+        ...(hasRails ? {
+          slant: { type: "distance", offsets: ["riser", "tread"] },
+          pitch: { type: "inclination", rise: "riser", run: "tread" },
+          railVerticalDiameter: { type: "incline", projection: "railDiameter", angle: "pitch", axis: "along" },
+        } as const : {}),
         ...(params.landing === undefined
           ? {
               landing: {
@@ -123,22 +94,21 @@ export function declareStairsPart(
       },
     },
     {
-      steps: stepCount,
+      steps: stated,
       riser: params.riser,
       tread: params.tread ?? 0.3,
       width: params.width ?? defaultWidth,
       landing: params.landing,
       mass: params.mass ?? 40,
-      ...(hasRails
-        ? {
-            railHeight: params.railHeight,
-            railDiameter: params.railDiameter,
-          }
-        : {}),
+      // A bare flight has no rail defaults. Keep explicit sizes for the compiler's unused-input finding.
+      railHeight: params.railHeight,
+      railDiameter: params.railDiameter,
     },
     (q) => {
-      const { riser, tread, slant, width, landing, mass } = q;
-      const stepDrawing = dressOf(FIXTURE_DETAILS.stairs, "step");
+      const { steps, riser, tread, slant, width, landing, mass } = q;
+      // A refused count reads as none here, and the landing then stands one riser high alone.
+      const blocks = MEASURE.most(0, MEASURE.less(steps, 1));
+      const risers = MEASURE.plus(blocks, 1);
       const landingDrawing = dressOf(FIXTURE_DETAILS.stairs, "landing");
       const postDrawing = dressOf(FIXTURE_DETAILS.stairs, "post-low");
       const railDrawing = dressOf(FIXTURE_DETAILS.stairs, "rail-left");
@@ -147,71 +117,79 @@ export function declareStairsPart(
       const sites: Record<string, IStandingBodies.ISite> = {};
       const nosingTurn = facing("+y", "-x");
 
-      for (let i = 1; i < stepCount; i += 1) {
-        const topY = M.times(i, riser);
-        const frontZ = M.times(i - 1, tread);
-        const centerZ = M.times(i - 0.5, tread);
-        solids[`step-${i}`] = {
-          shape: { type: "box", width, height: topY, depth: tread },
-          at: [0, M.times(0.5, topY), centerZ],
-          material: "wood",
-          color: colors.steps,
-          share: i,
-          drawing: stepDrawing,
-        };
-        sites[`step${i}`] = edgeSite(width, [0, topY, frontZ], nosingTurn);
-      }
+      // Each step reaches down to the floor, so it is as many risers high as its number.
+      const number = { dimension: "stepNumber" } as const;
+      const topY = MEASURE.times(number, riser);
+      const step = declareStandingBodies({
+        base: "step",
+        bodies: {
+          step: {
+            solids: {
+              block: {
+                shape: { type: "box", width, height: topY, depth: tread },
+                at: [0, MEASURE.times(0.5, topY), MEASURE.times(0.5, tread)],
+                material: "wood",
+                color: colors.steps,
+                share: number,
+                drawing: dressOf(FIXTURE_DETAILS.stairs, "step"),
+              },
+            },
+          },
+        },
+      });
+      // The last nosing belongs to the landing and has no extra block beneath it.
+      const nosing = declareStandingBodies({
+        base: "edge",
+        bodies: {
+          edge: {
+            sites: { step: edgeSite(width, [0, topY, 0], nosingTurn) },
+          },
+        },
+      });
+      const nosings = { step: { use: "edges", name: "step", each: "copy" as const } };
 
-      const fullRise = M.times(stepCount, riser);
-      const lastFrontZ = M.times(stepCount - 1, tread);
-      const landingCenterZ = M.plus(lastFrontZ, M.times(0.5, landing));
+      const fullRise = MEASURE.times(risers, riser);
+      const lastFrontZ = MEASURE.times(blocks, tread);
+      const landingCenterZ = MEASURE.plus(lastFrontZ, MEASURE.times(0.5, landing));
 
       solids["landing"] = {
         shape: { type: "box", width, height: fullRise, depth: landing },
-        at: [0, M.times(0.5, fullRise), landingCenterZ],
+        at: [0, MEASURE.times(0.5, fullRise), landingCenterZ],
         material: "wood",
         color: colors.steps,
-        share: stepCount * 2,
+        share: MEASURE.times(2, risers),
         drawing: landingDrawing,
       };
-      sites[`step${stepCount}`] = edgeSite(
-        width,
-        [0, fullRise, lastFrontZ],
-        nosingTurn,
-      );
       sites["landing"] = padSite([width, landing], [0, fullRise, landingCenterZ]);
 
       if (hasRails) {
-        const radius = M.times(0.5, q.railDiameter);
-        const slopeDeg = M.arctangent(M.over(riser, tread));
-        const railTurn = composedTurn(
-          turnedFrame("x", M.times(-1, slopeDeg)),
-          facing("+y", "+z"),
-        );
-        const railDrop = M.times(radius, M.over(slant, tread));
-        const lowZ = M.times(-1, tread);
-        const lowY = M.less(q.railHeight, railDrop);
+        const radius = MEASURE.times(0.5, q.railDiameter);
+        const railDrop = MEASURE.times(0.5, q.railVerticalDiameter);
+        const lowZ = MEASURE.times(-1, tread);
+        const lowY = MEASURE.less(q.railHeight, railDrop);
         const highZ = lastFrontZ;
-        const highY = M.plus(fullRise, lowY);
-        const endZ = M.plus(highZ, build.extension);
-        const slopedLength = M.times(stepCount, slant);
-        const midZ = M.times(0.5, M.plus(lowZ, highZ));
-        const midY = M.times(0.5, M.plus(lowY, highY));
+        const highY = MEASURE.plus(fullRise, lowY);
+        const endZ = MEASURE.plus(highZ, build.extension);
+        // The level rail may overhang the landing. Its post stands on the near half.
+        const postZ = MEASURE.least(endZ, landingCenterZ);
+        const slopedLength = MEASURE.times(risers, slant);
+        const midZ = MEASURE.times(0.5, MEASURE.plus(lowZ, highZ));
+        const midY = MEASURE.times(0.5, MEASURE.plus(lowY, highY));
 
         for (const { side, sign } of [
           { side: "left", sign: 1 as const },
           { side: "right", sign: -1 as const },
         ] as const) {
           if (rail !== "both" && rail !== side) continue;
-          const x = M.times(
+          const x = MEASURE.times(
             sign,
-            M.less(M.less(M.times(0.5, width), build.clearance), radius),
+            MEASURE.less(MEASURE.less(MEASURE.times(0.5, width), build.clearance), radius),
           );
           const bars = [
             ["rail", [x, lowY, lowZ], [x, highY, highZ], railDrawing],
             ["rail-top", [x, highY, highZ], [x, highY, endZ], railDrawing],
             ["post-low", [x, 0, lowZ], [x, lowY, lowZ], postDrawing],
-            ["post-high", [x, fullRise, endZ], [x, highY, endZ], postDrawing],
+            ["post-high", [x, fullRise, postZ], [x, highY, postZ], postDrawing],
           ] as const;
           for (const [name, from, to, drawing] of bars) {
             solids[`${name}-${side}`] = {
@@ -227,26 +205,49 @@ export function declareStairsPart(
               drawing,
             };
           }
-          const railSite = gripSite(
-            slopedLength,
-            radius,
-            [x, midY, midZ],
-            railTurn,
-          );
-          sites[`${side}Rail`] = railSite;
+          const railSite: IStandingBodies.ISite = {
+            ...gripSite(slopedLength, radius, [x, midY, midZ]),
+            turn: {
+              out: [0, tread, MEASURE.times(-1, riser)],
+              along: [0, riser, tread],
+            },
+          };
           sites[`${side}Handrail`] = railSite;
         }
       }
 
       return declareStandingBodies({
         base: "flight",
-        totalKg: M.times(stepCount, mass),
+        ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftHandrail", "rightHandrail"]]) } } : {}),
+        totalKg: MEASURE.times(risers, mass),
         bodies: {
           flight: {
             solids,
             sites,
           },
         },
+        mounts: {
+          steps: {
+            body: "flight",
+            part: repeatedRow("flight/step", step, {
+              shape: { type: "line", along: "z", align: "min" },
+              count: blocks,
+              // The limit of `steps` already reports a count that it refuses.
+              least: 0,
+              spacing: tread,
+              first: 1,
+              ordinal: number.dimension,
+            }, []),
+          },
+          edges: {
+            body: "flight",
+            part: repeatedRow("flight/nosing", nosing, {
+              shape: { type: "line", along: "z", align: "min" },
+              count: steps, least: 0, spacing: tread, first: 1, ordinal: number.dimension,
+            }, ["step"]),
+          },
+        },
+        exports: { ports: nosings, sites: nosings },
       });
     },
   );

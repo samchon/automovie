@@ -1,11 +1,13 @@
 import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import type { IWaveSource } from "./IWaveSource";
+import { RESAMPLE_KERNEL } from "./RESAMPLE_KERNEL";
 import { fail } from "./fail";
 import { fitWaveMatrix } from "./fitWaveMatrix";
 import { mixChannels } from "./mixChannels";
 import { readWave } from "./readWave";
 import { readWaveChannels } from "./readWaveChannels";
+import { resampledFrames } from "./resampledFrames";
 import { resampleProductionChannels } from "./resampleProductionChannels";
 
 /**
@@ -47,23 +49,21 @@ export function decodeWaveSound(
     props.matrix === undefined || props.matrix.length === 0
       ? null
       : fitWaveMatrix(props.matrix, count, findings);
-  const outputs: number = matrix?.length ?? count;
-  const held: number =
-    4 *
-    Math.max(
-      count * source.frames,
-      outputs * Math.ceil((source.frames * sampleRate) / from),
-    );
-  if (props.maxBytes !== undefined && held > props.maxBytes)
-    fail(
-      path,
-      "maxBytes",
-      `needs ${held} bytes of samples, more than the budget of ${props.maxBytes}.`,
-    );
-  const read: Float32Array[] = readWaveChannels(bytes, source, findings);
-  const mixed: Float32Array[] = matrix === null
-    ? read
-    : mixChannels(read, matrix);
+  // Source and extra mix buffers coexist. Only the mixed channels need to
+  // survive while the resampler allocates its outputs.
+  function read(additional: number): Float32Array[] {
+    if (props.maxBytes !== undefined) {
+      const mixing: number = (count + additional) * source.frames;
+      const resampling: number = sampleRate === from
+        ? 0
+        : (matrix?.length ?? count) * (source.frames + resampledFrames(source.frames, from, sampleRate));
+      const held: number = 4 * Math.max(mixing, resampling);
+      if (held > props.maxBytes)
+        fail(path, "maxBytes", `needs ${held} bytes of samples, more than the budget of ${props.maxBytes}.`);
+    }
+    return readWaveChannels(bytes, source, findings);
+  }
+  const mixed: Float32Array[] = matrix === null ? read(0) : mixChannels(read, matrix);
   return {
     format: source.format,
     frames: source.frames,
@@ -73,7 +73,7 @@ export function decodeWaveSound(
     channels:
       sampleRate === from
         ? mixed
-        : resampleProductionChannels(mixed, from, sampleRate),
+        : resampleProductionChannels(mixed, from, sampleRate, RESAMPLE_KERNEL),
     ...(findings.length === 0 ? {} : { findings }),
   };
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMark,
 } from "@automovie/interface";
 
-import { markConstructionCurves as markConstructionCurvesImplementation } from "../../internal/solid-construction/markConstructionCurves";
+import * as markConstructionCurvesModule from "../../internal/solid-construction/markConstructionCurves";
 
 /** Public operations on the curves that a form was drawn from. */
 export namespace AutoMovieGeometryConstruction {
@@ -34,6 +34,6 @@ export namespace AutoMovieGeometryConstruction {
     curves: readonly IAutoMovieConstructionCurve[],
     anchor: string,
   ): IAutoMovieMark[] {
-    return markConstructionCurvesImplementation(curves, anchor);
+    return markConstructionCurvesModule.markConstructionCurves(curves, anchor);
   }
 }

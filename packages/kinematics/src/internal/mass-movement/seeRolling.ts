@@ -1,13 +1,14 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPose,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IPlaceState } from "../least-work/IPlaceState";
@@ -45,34 +46,38 @@ export function seeRolling(
   );
   if (typeof there === "string") return null;
   const state: IPlaceState = placeSeenFrom(around, there);
-  const { arm, up }: { readonly arm: Vector; readonly up: Vector } = touchRound(
+  const { arm, up }: { readonly arm: IAutoMovieVector3; readonly up: IAutoMovieVector3 } = touchRound(
     pair,
     state,
   );
   const { linear, angular } = state.velocity;
-  const passed: Vector = V.add(
+  const passed: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     linear,
-    V.cross(V.scale(angular, AutoMovieGeometryMath.radians(1)), arm),
+    AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.scale(angular, AutoMovieGeometryMath.radians(1)), arm),
   );
-  const leave = (way: Vector): Vector => Q.rotateVector(
+  const leave = (way: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(
     around.at.rotation,
     way,
   );
   return {
+    at: state.at,
     up: leave(up),
-    radius: -V.dot(arm, up),
-    slip: leave(V.addScaled(passed, up, -V.dot(passed, up))),
+    radius: -AutoMovieGeometryVector3.dot(arm, up),
+    slip: leave(AutoMovieGeometryVector3.addScaled(passed, up, -AutoMovieGeometryVector3.dot(passed, up))),
   };
 }
 
 /** Where a round side touches the one under it at a second, in world axes. */
 interface ISeen {
+  /** The round side, at the point about which it turns, seen from the frame of the lower one. */
+  readonly at: IAutoMovieRigidTransform;
+
   /** From the lower side toward the round one. */
-  readonly up: Vector;
+  readonly up: IAutoMovieVector3;
 
   /** Metres from the point about which the round side turns down to the lower one. */
   readonly radius: number;
 
   /** How fast the round side passes the lower one there, metres per second along the plane that touches both. */
-  readonly slip: Vector;
+  readonly slip: IAutoMovieVector3;
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { chestPocket } from "./chestPocket";
 
 /**
@@ -15,12 +15,12 @@ import { chestPocket } from "./chestPocket";
  *   and the level of its jacket's pocket
  */
 export function shirtPocket(
-  params: Pick<Shirt.IParams, "depth" | "breastPocket">,
+  params: Pick<AutoMovieArchetypeShirt.IParams, "depth" | "breastPocket">,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const { centre, width, angle, depth } = chestPocket(params);
+  const { centre, angle } = chestPocket(params);
   const half: IAutoMovieGarmentDeclaration.Coordinate = {
     at: 0,
-    plus: { "left.chest.front": width / 2 },
+    plus: { "pocket.width": 0.5 },
   };
   return [
     {
@@ -45,7 +45,7 @@ export function shirtPocket(
       type: "shift",
       id: "pocketInner",
       from: "pocketCentre",
-      degrees: 180 + angle,
+      degrees: { at: 180, plus: { "pocket.angle": 1 } },
       length: half,
     },
     ...["pocketOuter", "pocketInner"].map(
@@ -53,8 +53,8 @@ export function shirtPocket(
         type: "shift",
         id: `${corner}Low`,
         from: corner,
-        degrees: angle - 90,
-        length: params.depth * depth,
+        degrees: { at: -90, plus: { "pocket.angle": 1 } },
+        length: { at: 0, plus: { "pocket.depth": 1 } },
       }),
     ),
   ];

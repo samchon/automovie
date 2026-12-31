@@ -3,12 +3,12 @@ import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
-  IAutoMovieGarmentSolver,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { measureGarmentWearer } from "../internal/garment-wearer/measureGarmentWearer";
 import { HUMAN_PRODUCTS } from "../internal/model/HUMAN_PRODUCTS";
 import type { IHumanParameterRig } from "../internal/model/IHumanParameterRig";
 import type { IHumanPlacedSite } from "../internal/model/IHumanPlacedSite";
@@ -95,6 +95,7 @@ export namespace AutoMovieHumanModel {
    * Bind ordered surface frames of a body once.
    *
    * The reader keeps its measurements across edits and after the session closes.
+   * A failed request retains each usable site with its original request index.
    *
    * @param model The session's model service, which measures each site.
    */
@@ -102,7 +103,7 @@ export namespace AutoMovieHumanModel {
     model: Pick<IAutoMovieCompilerModel, "product">,
     source: IAutoMovieCompilerModel.IInput<"human">,
     sites: readonly IAutoMovieCompilerModel.ISite["site"][],
-  ): IAutoMovieResult<ISites, IAutoMovieCompilerFinding, null> {
+  ): IAutoMovieResult<ISites, IAutoMovieCompilerFinding, ISites | null> {
     return prepareHumanSites(sites, (site) =>
       model.product(source, { type: "site", site }),
     );
@@ -188,25 +189,25 @@ export namespace AutoMovieHumanModel {
     return verifyHumanArchive(preparation, archive);
   }
 
+  /** Take anatomical tapes from a supplied humanoid surface. */
+  export const measureWearer = measureGarmentWearer;
+
   /**
-   * Calculate persons, their skins and what they wear for the model service.
+   * Calculate persons and their skins for the model service.
    *
-   * @param solver Lays cloth that has no closed form. Absent, only stated fits are laid.
    * @param factories The session's model implementations, including custom Human parts.
    */
   export function provider(
-    solver?: IAutoMovieGarmentSolver,
     factories?: IFactories,
   ): IAutoMovieCompilerModelProvider {
     return {
       products: {
         human: [...HUMAN_PRODUCTS, "solids"],
         skin: HUMAN_PRODUCTS,
-        dressing: HUMAN_PRODUCTS,
       },
       archives: ["skin"],
-      install: (registry) =>
-        installHumanModel(registry, solver, factories?.human),
+      install: (registry, host) =>
+        installHumanModel(registry, factories?.human, host),
     };
   }
 }

@@ -47,8 +47,14 @@ export function planScaffoldFiles(
     if (!isLayer(layer!, layers))
       throw new Error(`scaffold/${file} belongs to no scaffold layer`);
     const relative: string = rest.join("/");
-    const placeholder: RegExpExecArray | null = PLACEHOLDER.exec(relative);
-    if (placeholder === null) {
+    const name: string | undefined = rest.at(-1);
+    if (
+      rest[0] !== ".agents" ||
+      rest[1] !== "skills" ||
+      name === undefined ||
+      !/^\$[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/u.test(name) ||
+      rest.includes("")
+    ) {
       layers[layer].push({
         source: `scaffold/${file}`,
         // npm publishes no file named `.gitignore`.
@@ -56,7 +62,7 @@ export function planScaffoldFiles(
       });
       continue;
     }
-    const item: string = `${placeholder[1]}${placeholder[2]}`;
+    const item: string = [...rest.slice(2, -1), name.slice(1)].join("/");
     const items: readonly string[] | undefined = indexSkills().get(item);
     if (items === undefined)
       throw new Error(`scaffold/${file} names no repository skill`);
@@ -81,7 +87,3 @@ function isLayer(
 ): name is ScaffoldLayer {
   return Object.hasOwn(layers, name);
 }
-
-/** A placeholder's folder below the skills and the item it stands for. */
-const PLACEHOLDER: RegExp =
-  /^\.agents\/skills\/((?:[^/]+\/)*)\$([a-zA-Z0-9_-][a-zA-Z0-9_.-]*)$/u;

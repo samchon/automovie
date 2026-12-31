@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeBall } from "../models/sport/equipment/AutoMovieArchetypeBall";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BALL_BUILD_BANDS } from "../ball-equipment/BALL_BUILD_BANDS";
@@ -19,7 +19,7 @@ export function declareBallPart(
   input: AutoMovieArchetypeBall.IPartParams,
 ): IAutoMoviePartAssembly {
   const across = (circumference: IStandingBodies.Measure): IStandingBodies.Measure =>
-    M.times(1 / Math.PI, circumference);
+    MEASURE.over(circumference, Math.PI);
   if (input.kind === undefined)
     return declareRestingBall({
       ...input,
@@ -37,7 +37,7 @@ export function declareBallPart(
   const rebound = BALL_BUILD_REBOUNDS[kind];
   const size = (
     dimension: AutoMovieArchetypeBall.Dimension,
-  ): number | undefined => {
+  ): IStandingBodies.Measure | undefined => {
     const figure = BALL_BUILD_BANDS[kind][dimension];
     return figure !== undefined
       ? publishedSize(figure)
@@ -46,7 +46,7 @@ export function declareBallPart(
   const circumference: IStandingBodies.Measure | undefined =
     input.circumference ??
       (input.diameter === undefined ? size("circumference") : undefined);
-  return declareRestingBall({
+  const base: IAutoMoviePartAssembly = declareRestingBall({
     shape: form.shape,
     diameter: circumference !== undefined
       ? across(circumference)
@@ -57,12 +57,16 @@ export function declareBallPart(
     hollow: form.hollow,
     wall: input.wall ?? form.wall,
     color: input.color ?? form.color ?? BALL_COLOR,
-    // A ball that comes back up by a share of its fall has the root of it left of its speed.
-    restitution: input.restitution ??
-      (rebound !== undefined
-        ? Math.sqrt(bandMiddle(rebound.rise) / rebound.drop)
-        : form.restitution),
+    restitution: input.restitution ?? (rebound === undefined ? form.restitution : undefined),
     rolling: input.rolling,
     drawing: input.drawing ?? dressOf(BALL_DRESSES[kind], "ball"),
   });
+  return input.restitution === undefined && rebound !== undefined
+    ? {
+        ...base,
+        flight: {
+          restitution: { type: "rebound", drop: rebound.drop, rise: bandMiddle(rebound.rise) },
+        },
+      }
+    : base;
 }

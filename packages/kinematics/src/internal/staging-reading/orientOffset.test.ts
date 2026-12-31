@@ -1,5 +1,5 @@
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
@@ -41,7 +41,7 @@ function offset(
 }
 
 function points(rotation: IAutoMovieQuaternion, from: IAutoMovieVector3, to: IAutoMovieVector3): void {
-  const seen: IAutoMovieVector3 = Q.rotateVector(rotation, from);
+  const seen: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, from);
   assert.ok(vclose(seen, to, 64 * Number.EPSILON), JSON.stringify({ seen, to }));
 }
 

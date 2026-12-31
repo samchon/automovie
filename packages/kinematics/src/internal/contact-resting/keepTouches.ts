@@ -22,21 +22,21 @@ export function keepTouches(props: {
   if (before === after || touches.length === 0) return touches;
   let first: number = Infinity;
   for (let moment: number = 0; moment < count; ++moment) {
-    const [old, now]: readonly [number, number] = [
-      before[moment]!,
-      after[moment]!,
-    ];
+    const old: number = before[moment]!;
+    const now: number = after[moment]!;
     if (old !== now && Math.abs(old - now) > tolerance)
       first = Math.min(first, old, now);
   }
   if (first === Infinity) return touches;
-  const kept: readonly IFoundTouch[] = touches.flatMap((touch) => {
-    if (touch.moment === null && touch.second > first) return [];
-    return touch.until !== null && touch.until > first
-      ? [{ ...touch, until: null }]
-      : [touch];
-  });
-  return kept.length === touches.length && kept.every((touch, index) => touch === touches[index])
-    ? touches
-    : kept;
+  let kept: IFoundTouch[] | undefined;
+  for (let index = 0; index < touches.length; ++index) {
+    const touch = touches[index]!;
+    if (touch.moment === null && touch.second > first) {
+      kept ??= touches.slice(0, index);
+    } else if (touch.until !== null && touch.until > first) {
+      kept ??= touches.slice(0, index);
+      kept.push({ ...touch, until: null });
+    } else kept?.push(touch);
+  }
+  return kept ?? touches;
 }

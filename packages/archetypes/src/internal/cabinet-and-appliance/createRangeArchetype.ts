@@ -7,11 +7,12 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
+import type { AutoMovieArchetypeRange } from "../models/architecture/interior/AutoMovieArchetypeRange";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { ApplianceDimension } from "./ApplianceDimension";
 import { RANGE_BUILD } from "./RANGE_BUILD";
@@ -52,8 +53,8 @@ export function createRangeArchetype(
   const height = quantity<Dimension>("height");
   const width = quantity<Dimension>("width");
   const body = difference<Dimension>(quantity("depth"), door);
-  const inner = difference<Dimension>(width, 2 * wall);
-  const room = difference<Dimension>(height, plinth + wall + fascia);
+  const inner = difference<Dimension>(width, scaled<Dimension>(2, wall));
+  const room = difference<Dimension>(height, sum<Dimension>(sum<Dimension>(plinth, wall), fascia));
   const floor = difference<Dimension>(body, wall);
   const across = (share: number) => scaled<Dimension>(share, width);
   const along = (share: number) => scaled<Dimension>(share, body);
@@ -72,7 +73,7 @@ export function createRangeArchetype(
     parts: [
       {
         id: "base",
-        shape: { type: "box", width, height: plinth + wall, depth: body },
+        shape: { type: "box", width, height: sum<Dimension>(plinth, wall), depth: body },
         color: colors.body,
       },
       ...ENDS.map(
@@ -118,7 +119,7 @@ export function createRangeArchetype(
         shape: {
           type: "box",
           width,
-          height: difference(height, plinth + fascia + gap),
+          height: difference(height, sum<Dimension>(sum<Dimension>(plinth, fascia), gap)),
           depth: door,
         },
         color: colors.dark,
@@ -131,27 +132,27 @@ export function createRangeArchetype(
           from: {
             ...face,
             offset: {
-              x: -handle.length / 2,
-              y: -handle.drop,
+              x: scaled<Dimension>(-0.5, handle.length),
+              y: scaled<Dimension>(-1, handle.drop),
               z: handle.reach,
             },
           },
           to: {
             ...face,
-            offset: { x: handle.length / 2, y: -handle.drop, z: handle.reach },
+            offset: { x: scaled<Dimension>(0.5, handle.length), y: scaled<Dimension>(-1, handle.drop), z: handle.reach },
           },
         },
         color: colors.metal,
       },
       ...ENDS.map(({ end, side }): Node<IAutoMovieModelElement> => {
-        const x: number = side * (handle.length / 2 - handle.radius);
+        const x = scaled<Dimension>(side, difference<Dimension>(scaled<Dimension>(0.5, handle.length), handle.radius));
         return {
           id: `oven-handle-mount-${end}`,
           shape: {
             type: "strut",
             radius: handle.mount,
-            from: { ...face, offset: { x, y: -handle.drop } },
-            to: { ...face, offset: { x, y: -handle.drop, z: handle.reach } },
+            from: { ...face, offset: { x, y: scaled<Dimension>(-1, handle.drop) } },
+            to: { ...face, offset: { x, y: scaled<Dimension>(-1, handle.drop), z: handle.reach } },
           },
           color: colors.metal,
         };
@@ -180,8 +181,8 @@ export function createRangeArchetype(
           id: `knob-mark-${k}`,
           shape: {
             type: "box",
-            width: knob.mark.width * knob.radius,
-            height: knob.mark.height * knob.radius,
+            width: scaled<Dimension>(knob.mark.width, knob.radius),
+            height: scaled<Dimension>(knob.mark.height, knob.radius),
             depth: knob.mark.depth,
           },
           color: colors.body,
@@ -193,8 +194,8 @@ export function createRangeArchetype(
           color: colors.dark,
           shape: {
             type: "sheet",
-            outline: [circle(diameter / 2)],
-            holes: [[circle(diameter / 2 - ring)]],
+            outline: [circle(scaled<Dimension>(0.5, diameter))],
+            holes: [[circle(difference<Dimension>(scaled<Dimension>(0.5, diameter), ring))]],
           },
         }),
       ),
@@ -249,7 +250,7 @@ export function createRangeArchetype(
               // The mark ends at the knob's rim.
               offset: {
                 x: across(place),
-                y: (1 - knob.mark.height / 2) * knob.radius,
+                y: scaled<Dimension>(difference<Dimension>(1, scaled<Dimension>(0.5, knob.mark.height)), knob.radius),
                 z: knob.length,
               },
             },
@@ -346,7 +347,7 @@ export function createRangeArchetype(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         length: handle.length,
-        aperture: 2 * handle.radius,
+        aperture: scaled<Dimension>(2, handle.radius),
       },
       ...rows.map(
         ({
@@ -369,9 +370,9 @@ export function createRangeArchetype(
               [-1, 1],
             ] as const
           ).map(([sx, sz]) => ({
-            x: (sx * diameter) / 2,
+            x: scaled<Dimension>(sx, scaled<Dimension>(0.5, diameter)),
             y: 0,
-            z: (sz * diameter) / 2,
+            z: scaled<Dimension>(sz, scaled<Dimension>(0.5, diameter)),
           })),
         }),
       ),
@@ -385,7 +386,7 @@ export function createRangeArchetype(
 }
 
 /** A circle of the radius as the points of an outline. */
-function circle(radius: number): IAutoMovieModelEllipticArc {
+function circle(radius: IAutoMovieModelDeclaration.IBind<number, Dimension>): Node<IAutoMovieModelEllipticArc> {
   return {
     center: { x: 0, y: 0 },
     radii: { x: radius, y: radius },

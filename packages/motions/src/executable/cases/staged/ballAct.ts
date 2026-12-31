@@ -27,7 +27,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
@@ -155,7 +155,7 @@ export namespace ballAct {
       ]),
       // The ball is on the palms until it leaves them, and then it goes its own way.
       ...hands.flatMap(({ side }) => [
-        seen.apart(onPart(thing, "grip"), onPart(person, `${side}Palm`), `${id}/turn`, { most: RADIUS[kind] + 0.02 }), seen.apart(onPart(thing, "grip"), onPart(person, `${side}Palm`), `${id}/finish`, { least: RADIUS[kind] + 0.1 }),
+        bodySeen.apart(onPart(thing, "grip"), onPart(person, `${side}Palm`), `${id}/turn`, { most: RADIUS[kind] + 0.02 }), bodySeen.apart(onPart(thing, "grip"), onPart(person, `${side}Palm`), `${id}/finish`, { least: RADIUS[kind] + 0.1 }),
       ]),
     ];
   }
@@ -197,7 +197,7 @@ export namespace ballAct {
         gives: { end: middle, target: bodyWish.spot(person, gives), arrives: yields, stance: UNSTATED },
       }),
       ...hands.map(({ side, lies: { x, y, z } }) => bodyWish.looks(`${id} ${side} palm looks at the ball`, person, `${side}Palm`, { at: contact, from }, { x: -x, y: -y, z: -z })),
-      ...hands.flatMap(({ side }) => ["contact", "end"].map((when) => seen.apart(middle, onPart(person, `${side}Palm`), `${id}/${when}`, { most: RADIUS[kind] + 0.02 }))),
+      ...hands.flatMap(({ side }) => ["contact", "end"].map((when) => bodySeen.apart(middle, onPart(person, `${side}Palm`), `${id}/${when}`, { most: RADIUS[kind] + 0.02 }))),
     ];
   }
 
@@ -219,8 +219,8 @@ export namespace ballAct {
     const moment = `${id} soon`;
     const [fast, falls] = [AutoMovieGeometryMath.tan((degrees * Math.PI) / 180), 0.02];
     return [
-      { ...after(moment, at(`${id}/release`), 0.05), location: here() }, seen.moved(middle, `${id}/release`, moment, { least: 0.1 }, AXES.ahead),
-      seen.moved(middle, `${id}/release`, moment, { least: 0.1 * fast - falls }, AXES.up),
+      { ...after(moment, at(`${id}/release`), 0.05), location: here() }, bodySeen.moved(middle, `${id}/release`, moment, { least: 0.1 }, AXES.ahead),
+      bodySeen.moved(middle, `${id}/release`, moment, { least: 0.1 * fast - falls }, AXES.up),
     ];
   }
 

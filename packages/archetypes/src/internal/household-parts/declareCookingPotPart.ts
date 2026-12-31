@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import type { AutoMovieArchetypeCookingPot } from "../models/props/household/AutoMovieArchetypeCookingPot";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -15,11 +15,10 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { painted } from "../object-parts/painted";
 import { rodPiece } from "../object-parts/rodPiece";
 import { roundVessel } from "../object-parts/roundVessel";
-import { splitMass } from "../object-parts/splitMass";
 import { wallBar } from "../object-parts/wallBar";
+import { weighedPieces } from "../object-parts/weighedPieces";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { POT_WALL } from "./POT_WALL";
-import { declarePotLidPart } from "./declarePotLidPart";
 
 type Measure = IObjectPart.Measure;
 
@@ -31,6 +30,7 @@ export function declareCookingPotPart(
   params: AutoMovieArchetypeCookingPot.IPartParams,
   sizes: Readonly<Record<AutoMovieArchetypeCookingPot.Kind, Readonly<Record<"diameter" | "height" | "mass", number>>>>,
   builds: typeof AutoMovieArchetypeCookingPot.BUILDS,
+  lid: typeof AutoMovieArchetypeCookingPot.lid,
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeCookingPot.Kind = params.kind ?? "saucepan";
   const build = builds[kind];
@@ -104,10 +104,12 @@ export function declareCookingPotPart(
   if (params.lid === undefined || params.lid === false)
     return declareObjectPart({ kg, pieces: pot.pieces, sites: pot.sites });
   const lip: Measure = build.lid.lip;
+  const open = weighedPieces("pot", params.kg === undefined ? kg : undefined, pot.pieces);
   // The recorded mass is that of the open pot, so its lid comes on top of it.
   return declareObjectPart({
     kg: params.kg,
-    pieces: params.kg !== undefined ? pot.pieces : splitMass(kg, pot.pieces),
+    pieces: open.pieces,
+    rig: { loose: [{ type: "joints", id: "looseLid", joints: ["lid"] }] },
     moves: {
       lid: {
         type: "slide",
@@ -117,18 +119,11 @@ export function declareCookingPotPart(
       },
     },
     components: {
+      ...open.components,
       cover: {
         part:
           params.lid === true
-            ? declarePotLidPart(
-                {
-                  diameter: size.diameter,
-                  wall,
-                  matter,
-                  ...(params.colors !== undefined ? { colors: params.colors } : {}),
-                },
-                build.lid,
-              )
+            ? lid({ diameter: size.diameter, wall, matter, colors: params.colors })
             : params.lid,
         on: "lid",
         at: [0, difference<string>(size.height, lip), 0],

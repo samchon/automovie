@@ -4,7 +4,8 @@ import type {
   IAutoMovieRenderDrawPage,
 } from "@automovie/render";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { EventEmitter } from "node:events";
+import { describe, test, vi } from "vitest";
 
 import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
@@ -13,6 +14,51 @@ import { openCaptureSession } from "./openCaptureSession";
 type Page = IAutoMovieRenderDrawPage & IAutoMovieHostChromium.IPageDiagnostics;
 
 describe("openCaptureSession", () => {
+  test("forwards browser warnings once without changing progress or admission", async () => {
+    const events = new EventEmitter();
+    const lines: string[][] = [];
+    const warn = vi.spyOn(console, "warn").mockImplementation((...args: string[]) => {
+      lines.push(["warning", ...args]);
+    });
+    const error = vi.spyOn(console, "error").mockImplementation((...args: string[]) => {
+      lines.push(["error", ...args]);
+    });
+    const refusal = new Error("required input missing");
+    let heard = 0;
+    const fixture = createFixture(async (props): Promise<never> => {
+      const leave = props.progress!(() => { ++heard; });
+      for (const [level, text] of [
+        ["warning", "left at joint[2]: limited"],
+        ["info", "preparing scene"],
+        ["error", "incomplete pose"],
+        ["debug", "unused"],
+        ["warning", "right at joint[2]: limited"],
+      ] as const)
+        events.emit("console", { type: () => level, text: () => text });
+      leave();
+      throw refusal;
+    });
+    fixture.page.on = events.on.bind(events);
+    try {
+      await assert.rejects(
+        openCaptureSession(fixture.host, { subject: null, props: null }),
+        (cause: unknown) => cause === refusal,
+      );
+      assert.equal(heard, 1);
+      assert.equal(fixture.closed(), 1);
+      assert.match(lines.at(-1)![1]!, /last reported "preparing scene"/u);
+      assert.deepEqual(lines.slice(0, -1), [
+        ["warning", "Draw page warning:", "left at joint[2]: limited"],
+        ["error", "preparing scene"],
+        ["error", "Draw page console:", "incomplete pose"],
+        ["warning", "Draw page warning:", "right at joint[2]: limited"],
+      ]);
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
+
   test("closes a page when diagnostic registration fails before mounting", async () => {
     for (const at of ["crash", "pageerror", "console"]) {
       const fault = new Error(at);
@@ -149,6 +195,40 @@ describe("openCaptureSession", () => {
       lines[3]!,
       /last reported "mount: s01 bake", \d+\.\d s before it failed.*120 s; --timeout-ms/u,
     );
+  });
+
+  test("quotes the latest step of a stage when the session fails, though it was not printed", async () => {
+    const lines: string[] = [];
+    const original: typeof console.error = console.error;
+    const now = performance.now;
+    console.error = (text: string): void => void lines.push(text);
+    // One instant, so every step between the first and the last shares its line.
+    performance.now = (): number => 0;
+    try {
+      let tell: ((event: object) => void) | undefined;
+      const fixture: IFixture = createFixture(async (props): Promise<never> => {
+        const leave: () => void = props.progress!((): void => undefined);
+        for (const done of [2, 3])
+          tell!({ type: "stage", producer: "cloth", subject: "s01", stage: "bake", count: { done, total: 5 } });
+        leave();
+        throw new Error("draw timeout");
+      });
+      fixture.page.exposeFunction = async (
+        _name: string,
+        callback: (...args: never[]) => unknown,
+      ): Promise<void> => {
+        tell = callback as unknown as (event: object) => void;
+      };
+      await assert.rejects(
+        openCaptureSession(fixture.host, { subject: "s01", props: null }),
+        /draw timeout/u,
+      );
+    } finally {
+      console.error = original;
+      performance.now = now;
+    }
+    assert.equal(lines[0], "cloth: s01 bake 2/5");
+    assert.match(lines[1]!, /last reported "cloth: s01 bake 3\/5"/u);
   });
 
   test("forwards the page's own initialization error instead of waiting out the budget", async () => {

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import type { AutoMovieArchetypeWatch } from "../models/props/instrument/AutoMovieArchetypeWatch";
 
 /** Authored colors of a wristwatch, which its author may replace. */
 export const WATCH_COLORS: Readonly<

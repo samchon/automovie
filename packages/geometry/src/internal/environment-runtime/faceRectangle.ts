@@ -4,10 +4,16 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 export function faceRectangle(
   ring: readonly IAutoMovieVector2[],
 ): { left: number; right: number; bottom: number; top: number; exact: boolean } {
-  const xs: number[] = ring.map(({ x }) => x);
-  const ys: number[] = ring.map(({ y }) => y);
-  const [left, right] = [Math.min(...xs), Math.max(...xs)];
-  const [bottom, top] = [Math.min(...ys), Math.max(...ys)];
+  let left: number = Infinity;
+  let right: number = -Infinity;
+  let bottom: number = Infinity;
+  let top: number = -Infinity;
+  for (const { x, y } of ring) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    bottom = Math.min(bottom, y);
+    top = Math.max(top, y);
+  }
   const exact: boolean = ring.length === 4 && ring.every(({ x, y }, i) => {
     const next: IAutoMovieVector2 = ring[(i + 1) % 4]!;
     return (x === left || x === right) && (y === bottom || y === top) &&

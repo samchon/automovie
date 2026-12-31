@@ -3,9 +3,11 @@ import type {
   AutoMovieStagingUnit,
 } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ICubicPassages } from "./ICubicPassages";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
+import type { ITraceProof } from "./ITraceProof";
 
 /** One measure of one motion, ready to be read. All its numbers are in `unit`. */
 export interface IMeasureSource {
@@ -31,6 +33,15 @@ export interface IMeasureSource {
     second: number,
     side: AutoMovieCompilerSide,
   ) => IMeasureRange | IMeasureOpen;
+
+  /** Typed findings observed while preparing or reading this source. */
+  readonly findings?: () => readonly StagedFinding[];
+
+  /** What bounds it between the seconds at which it is read, if the source itself knows. */
+  readonly proof?: ITraceProof;
+
+  /** Original coefficients on a span between cuts when the measure itself is a cubic. */
+  readonly piece?: (start: number, end: number) => Float64Array | IMeasureOpen;
 
   /** Evaluate the same piece in local seconds, even between adjacent motion times. */
   readonly localValue?: (start: number, offset: number) => number | null;

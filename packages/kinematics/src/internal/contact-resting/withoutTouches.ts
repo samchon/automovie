@@ -22,15 +22,13 @@ export function withoutTouches(
     from < moments.length &&
       to < moments.length &&
       statement < statements.length;
-  return {
-    ...state,
-    durations: state.durations.filter(isDeclared),
-    limits: new Map(
-      [...state.limits].flatMap(([step, asked]) =>
-        Number(step.split("/")[1]) < moments.length
-          ? [[step, asked.filter(isDeclared)] as const]
-          : [],
-      ),
-    ),
-  };
+  let limits: Map<string, readonly IAskedDuration[]> | undefined;
+  for (const [step, asked] of state.limits) {
+    // A step is named by its body and the moment at which it begins.
+    const at = Number(step.split("/")[1]);
+    if (at >= moments.length) (limits ??= new Map(state.limits)).delete(step);
+    else if (!asked.every(isDeclared)) (limits ??= new Map(state.limits)).set(step, asked.filter(isDeclared));
+  }
+  const durations = state.durations.every(isDeclared) ? state.durations : state.durations.filter(isDeclared);
+  return !limits && durations === state.durations ? state : { ...state, durations, limits: limits ?? state.limits };
 }

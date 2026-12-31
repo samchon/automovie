@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeCanoePaddle as CanoePaddle } from "../../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { barSolid } from "../mechanism/barSolid";
@@ -17,12 +18,12 @@ import { paddleBlade } from "./paddleBlade";
 
 /** Declare a wooden paddle along `X`, its middle at the origin and its blade toward `-X`. */
 export function declareCanoePaddlePart(
-  params: CanoePaddle.IPartParams = {},
+  params: AutoMovieArchetypeCanoePaddle.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { build, drawings, ...stated } = params;
-  const { blade } = { ...CanoePaddle.BUILD, ...build };
-  const size = sized<CanoePaddle.Dimension>(
-    { ...CanoePaddle.REFERENCE, ...middled(CanoePaddle.BANDS) },
+  const { blade } = { ...AutoMovieArchetypeCanoePaddle.BUILD, ...build };
+  const size = sized<AutoMovieArchetypeCanoePaddle.Dimension>(
+    { ...AutoMovieArchetypeCanoePaddle.REFERENCE, ...middled(AutoMovieArchetypeCanoePaddle.BANDS) },
     stated,
   );
   const { length, shaftDiameter, gripLength, topGripLength, topGripDiameter } = size;
@@ -56,7 +57,7 @@ export function declareCanoePaddlePart(
           shaftGrip: gripContact(gripLength, radius, [plus(root, size.gripSetback), 0, 0], along),
           grip: gripContact(topGripLength, knob, [crown, 0, 0], facing("+x", "+z")),
           tip: padContact(
-            [times(2 * blade.tip.half, size.bladeWidth), size.bladeThickness],
+            [product(times(2, blade.tip.half), size.bladeWidth), size.bladeThickness],
             [tip, 0, 0],
             facing("-x"),
           ),

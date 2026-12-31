@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLandmine } from "../../models/gym/AutoMovieArchetypeLandmine";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeLandmine } from "../models/gym/AutoMovieArchetypeLandmine";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -35,10 +35,10 @@ export function declareLandminePart({
   ...input
 }: AutoMovieArchetypeLandmine.IPartParams = {}): IAutoMoviePartAssembly {
   const colors = { ...STRENGTH_COLORS.landmine, ...input.colors };
-  const thin: Measure = M.times(0.5, stem);
-  const radius: Measure = M.times(0.5, bore);
+  const thin: Measure = MEASURE.times(0.5, stem);
+  const radius: Measure = MEASURE.times(0.5, bore);
   const pin: IStandingBodies.Point = [0, pivot, 0];
-  const closed: IStandingBodies.Point = [0, pivot, M.times(-1, arm)];
+  const closed: IStandingBodies.Point = [0, pivot, MEASURE.times(-1, arm)];
   const piece = (
     name: string,
     color: AutoMovieArchetypeLandmine.Colored,
@@ -57,10 +57,10 @@ export function declareLandminePart({
         solids: {
           plate: piece("plate", "base", {
             shape: { type: "box", width: plate, height: plateThickness, depth: plate },
-            at: [0, M.times(0.5, plateThickness), 0],
+            at: [0, MEASURE.times(0.5, plateThickness), 0],
           }),
           post: piece("post", "base", {
-            shape: roundRod(M.less(pivot, plateThickness), thin),
+            shape: roundRod(MEASURE.less(pivot, plateThickness), thin),
             at: [0, plateThickness, 0],
           }),
         },
@@ -74,7 +74,7 @@ export function declareLandminePart({
             turn: PART_FRAMES.Y_TO_NEG_Z,
           }),
           tube: piece("tube", "arm", {
-            shape: roundRod(depth, M.times(0.5, outer), undefined, radius),
+            shape: roundRod(depth, MEASURE.times(0.5, outer), undefined, radius),
             at: closed,
             turn: PART_FRAMES.Y_TO_NEG_Z,
           }),
@@ -93,12 +93,12 @@ export function declareLandminePart({
     },
     joints: {
       swing: {
-        type: "hinge", parent: "stand", child: "yoke", at: pin, range: [M.times(-1, swing), swing],
+        type: "hinge", parent: "stand", child: "yoke", at: pin, range: [MEASURE.times(-1, swing), swing],
       },
       lift: {
         // A positive turn raises the far end of the bar.
         type: "hinge", parent: "yoke", child: "holder",
-        at: pin, turn: PART_FRAMES.Y_TO_POS_X_ROLL, range: [M.times(-1, lower), raise],
+        at: pin, turn: PART_FRAMES.Y_TO_POS_X_ROLL, range: [MEASURE.times(-1, lower), raise],
       },
       spin: {
         type: "hinge", parent: "holder", child: "bar",

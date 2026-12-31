@@ -1,4 +1,4 @@
-import { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import { AutoMovieArchetypePresentationTools } from "../../templates/props/AutoMovieArchetypePresentationTools";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -39,10 +39,11 @@ const OWN_BUILD: Build = {
 };
 
 const tool = (kind: Kind, changes: Changes = {}) =>
-  AutoMovieArchetypePresentationTools.create({
+  AutoMovieArchetypePresentationTools.part({
     kind,
     ...REFERENCE[kind],
     ...changes,
+    kg: changes.mass ?? REFERENCE[kind].mass,
   });
 
 const fault = (

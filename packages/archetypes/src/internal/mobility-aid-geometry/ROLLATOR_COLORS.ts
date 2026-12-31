@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import type { AutoMovieArchetypeWalker } from "../models/props/equipment/AutoMovieArchetypeWalker";
 
 /** Authored colors of a rollator, which its author may replace. */
 export const ROLLATOR_COLORS: Readonly<Record<AutoMovieArchetypeWalker.RollatorColored, string>> = {

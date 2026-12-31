@@ -1,24 +1,25 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IMetaballFace } from "./IMetaballFace";
 import { prepareMetaballQueries } from "./prepareMetaballQueries";
+import { prepareMetaballTrials } from "./prepareMetaballTrials";
 
 describe("prepareMetaballQueries", (): void => {
   test("binds fixed geometry once across repeated and interleaved queries", (): void => {
     let fixedReads: number = 0;
     let origins: number = 0;
-    const a: Point = [0, 0, 0];
-    const b: Point = [1, 0, 0];
-    const c: Point = [0, 1, 0];
+    const a: AutoMovieVector3Tuple = [0, 0, 0];
+    const b: AutoMovieVector3Tuple = [1, 0, 0];
+    const c: AutoMovieVector3Tuple = [0, 1, 0];
     const target: IMetaballFace = {
-      get a(): Point { ++fixedReads; return a; },
-      get b(): Point { ++fixedReads; return b; },
-      get c(): Point { ++fixedReads; return c; },
-      get normal(): Point { ++fixedReads; return [0, 0, 1]; },
-      get centroid(): Point { ++origins; return [1 / 3, 1 / 3, a[2]]; },
+      get a(): AutoMovieVector3Tuple { ++fixedReads; return a; },
+      get b(): AutoMovieVector3Tuple { ++fixedReads; return b; },
+      get c(): AutoMovieVector3Tuple { ++fixedReads; return c; },
+      get normal(): AutoMovieVector3Tuple { ++fixedReads; return [0, 0, 1]; },
+      get centroid(): AutoMovieVector3Tuple { ++origins; return [1 / 3, 1 / 3, a[2]]; },
       area: 0.5,
     };
     const origin: IMetaballFace = {
@@ -48,21 +49,21 @@ describe("prepareMetaballQueries", (): void => {
   });
 
   test("keeps closed-shell membership independent across translated snapshots", (): void => {
-    const a: Point = [0, 0, 0];
-    const b: Point = [1, 0, 0];
-    const c: Point = [0, 1, 0];
-    const d: Point = [0, 0, 1];
-    const vertices: [Point, Point, Point][] = [[a, c, b], [a, b, d], [b, c, d], [c, a, d]];
+    const a: AutoMovieVector3Tuple = [0, 0, 0];
+    const b: AutoMovieVector3Tuple = [1, 0, 0];
+    const c: AutoMovieVector3Tuple = [0, 1, 0];
+    const d: AutoMovieVector3Tuple = [0, 0, 1];
+    const vertices: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple][] = [[a, c, b], [a, b, d], [b, c, d], [c, a, d]];
     function prepare(): {
       readonly faces: IMetaballFace[];
       readonly queries: ReturnType<typeof prepareMetaballQueries>;
     } {
-      const faces: IMetaballFace[] = vertices.map(([p, q, r]: [Point, Point, Point]): IMetaballFace => {
-        const n: Point = V.cross(V.sub(q, p), V.sub(r, p));
+      const faces: IMetaballFace[] = vertices.map(([p, q, r]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple]): IMetaballFace => {
+        const n: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(q, p), AutoMovieGeometrySolidVector.sub(r, p));
         return {
           a: p, b: q, c: r,
-          area: V.norm(n) / 2, normal: V.unit(n)!,
-          centroid: V.scale(V.sum(p, q, r), 1 / 3),
+          area: AutoMovieGeometrySolidVector.norm(n) / 2, normal: AutoMovieGeometrySolidVector.unit(n)!,
+          centroid: AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sum(p, q, r), 1 / 3),
         };
       });
       return { faces, queries: prepareMetaballQueries(faces) };
@@ -82,7 +83,39 @@ describe("prepareMetaballQueries", (): void => {
       [[2.25, 0.25, -1], [2.25, 0.25, 0]],
       [[2.5, -1, -1], [2.5, 0, 0]],
       [[1, -1, -1], [2, 0, 0]],
-    ] as [Point, Point][])
-      assert.ok(V.distance(moved.nearest(point), expected) <= 1e-12, `${moved.nearest(point)}`);
+    ] as [AutoMovieVector3Tuple, AutoMovieVector3Tuple][])
+      assert.ok(AutoMovieGeometrySolidVector.distance(moved.nearest(point), expected) <= 1e-12, `${moved.nearest(point)}`);
+  });
+
+  test("skips resting-ball scans when a probe distance produces NaN or overflow", (): void => {
+    let restReads: number = 0;
+    const restingBall = {
+      id: "rest",
+      get center(): AutoMovieVector3Tuple {
+        ++restReads;
+        return [0, 0, 0];
+      },
+      radius: 1,
+      strength: 1,
+    };
+    const freeBall = { id: "free", center: [0, 0, 0] as AutoMovieVector3Tuple, radius: 0.5, strength: 1 };
+    const nanReuse = prepareMetaballTrials(
+      [freeBall, restingBall],
+      [0],
+      { distances: [{ value: 0, gradient: [] }] } as unknown as Parameters<typeof prepareMetaballTrials>[2],
+      { probes: [{ centroid: [Number.NaN, 0, 0] }] } as unknown as Parameters<typeof prepareMetaballTrials>[3],
+    );
+    assert.equal(restReads, 0);
+    assert.equal(nanReuse([freeBall, restingBall])(0), undefined);
+
+    // Positive control: a well-separated finite probe scans resting balls and permits reuse.
+    const okReuse = prepareMetaballTrials(
+      [freeBall, restingBall],
+      [0],
+      { distances: [{ value: 1, gradient: [] }] } as unknown as Parameters<typeof prepareMetaballTrials>[2],
+      { probes: [{ centroid: [10, 0, 0] }] } as unknown as Parameters<typeof prepareMetaballTrials>[3],
+    );
+    assert.equal(restReads, 1);
+    assert.notEqual(okReuse([freeBall, restingBall])(0), undefined);
   });
 });

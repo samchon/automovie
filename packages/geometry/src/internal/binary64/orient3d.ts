@@ -9,11 +9,9 @@ import { shewchukScale } from "./shewchuk/shewchukScale";
 import { shewchukSum } from "./shewchuk/shewchukSum";
 import { shewchukTwoOneProduct } from "./shewchuk/shewchukTwoOneProduct";
 import { shewchukTwoProduct } from "./shewchuk/shewchukTwoProduct";
-import {
-  rescaleDeterminant,
-  scaleByPowerOfTwo,
-  uniformPredicateShift,
-} from "./uniformPredicateScale";
+import { rescaleDeterminant } from "./rescaleDeterminant";
+import { scaleByPowerOfTwo } from "./scaleByPowerOfTwo";
+import { uniformPredicateShift } from "./uniformPredicateShift";
 
 const O3D_ERR_BOUND_A: number = (7 + 56 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const O3D_ERR_BOUND_B: number = (3 + 28 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;

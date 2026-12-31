@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
+import type { AutoMovieArchetypeStageCasing } from "../models/weapons/AutoMovieArchetypeStageCasing";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { STAGE_CASING } from "./STAGE_CASING";

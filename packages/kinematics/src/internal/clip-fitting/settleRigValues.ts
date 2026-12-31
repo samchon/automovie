@@ -6,7 +6,7 @@ import type {
 import { divideValue } from "../least-work/divideValue";
 import type { ClipFindingReport } from "./ClipFindingReport";
 import { findRigCoordinates } from "./findRigCoordinates";
-import { nameRigCoordinate } from "./nameRigCoordinate";
+import type { nameRigCoordinate } from "./nameRigCoordinate";
 import { readRigNumber } from "./readRigNumber";
 
 /**
@@ -22,13 +22,17 @@ export function settleRigValues(
   body: string,
   stated: readonly IAutoMovieStagingValue[],
   tell: ClipFindingReport,
+  coordinateName: ReturnType<typeof nameRigCoordinate>,
 ): readonly IAutoMovieStagingValue[] {
+  if (!stated.length) return [];
+  const resolve = findRigCoordinates(rig);
+  const cache = { resolve };
   return stated.flatMap((
     { of, axis, value },
     index,
   ): readonly IAutoMovieStagingValue[] => {
     const segments: readonly (string | number)[] = ["map", "place", "values", index];
-    const found: ReturnType<typeof findRigCoordinates> = findRigCoordinates(rig, axis === undefined ? { of } : { of, axis });
+    const found = resolve(axis === undefined ? { of } : { of, axis });
     if (!found) {
       tell({
         kind: "reference", segments, value: axis === undefined ? of : `${of}.${axis}`, expected: "One coordinate or a share of the rig",
@@ -36,7 +40,7 @@ export function settleRigValues(
       });
       return [];
     }
-    const whole: number | null = readRigNumber(rig, body, value);
+    const whole: number | null = readRigNumber(rig, body, value, cache);
     if (whole === null) {
       tell({
         kind: "unsupported", segments: [...segments, "value"], value: typeof value === "number" ? value : value.type, expected: "A number that follows from the rig",
@@ -51,7 +55,7 @@ export function settleRigValues(
       reason: `${divided} The value is laid in even parts.`, fix: "State the shares, or the comfort of each part.",
     }, "warning");
     return coordinates.map((coordinate, part) => ({
-      ...nameRigCoordinate(rig, coordinate),
+      ...coordinateName(coordinate),
       value: typeof divided === "string" ? whole / coordinates.length : divided.values[part]!,
     }));
   });

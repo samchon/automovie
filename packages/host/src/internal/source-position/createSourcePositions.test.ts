@@ -22,6 +22,24 @@ declare global {
 }
 
 describe("createSourcePositions", () => {
+  test("defers production source locations until eligible text", () => {
+    withProduction(false, (root: string): void => {
+      const positions = createSourcePositions(root);
+      for (const file of ["page.css", "node_modules/lib/index.js"])
+        assert.equal(positions(path.join(root, file), () => assert.fail(file)), undefined);
+      const vite = path.join(root, "node_modules", "vite");
+      fs.symlinkSync(
+        path.dirname(createRequire(__filename).resolve("vite/package.json")),
+        vite,
+        "junction",
+      );
+      try {
+        assert.equal(positions(path.join(root, "src", "beat.ts"), () => SOURCE), WRITTEN);
+      } finally {
+        fs.unlinkSync(vite);
+      }
+    });
+  });
   test("names each source of the production from its root", () => {
     withProduction(true, (root: string): void => {
       const positions: ISourcePositions = createSourcePositions(root);

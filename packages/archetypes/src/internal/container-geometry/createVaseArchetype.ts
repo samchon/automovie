@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
+import type { AutoMovieArchetypeVase } from "../models/props/container/AutoMovieArchetypeVase";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -71,6 +72,6 @@ export function createVaseArchetype(
         ]),
       ],
     ],
-    () => detailVesselWell(build, { bead: 0.25 * build.wall }),
+    () => detailVesselWell(build, { bead: scaled<never>(0.25, build.wall) }),
   );
 }

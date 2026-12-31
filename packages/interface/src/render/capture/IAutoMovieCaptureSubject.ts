@@ -1,5 +1,6 @@
 import type { IAutoMovieBuildup } from "../../buildup/IAutoMovieBuildup";
 import type { IAutoMovieCompilerFilm } from "../../compiler";
+import type { IAutoMovieCompilerFinding } from "../../errors/IAutoMovieCompilerFinding";
 import type { IAutoMovieFilmSound } from "../../production/delivery/IAutoMovieFilmSound";
 import type { IAutoMoviePlaybackEvent } from "../../production/timeline/IAutoMoviePlaybackEvent";
 import type { IAutoMoviePlaybackTimeline } from "../../production/timeline/IAutoMoviePlaybackTimeline";
@@ -44,6 +45,13 @@ export interface IAutoMovieCaptureSubject
   soundEventPreparation?: IAutoMovieMixFilmSound.IEventPreparation;
 
   /**
+   * JSON-serializable pre-resolved trajectories, room spans, and findings for
+   * authored `sound` items that resolve from a `source` without an explicit
+   * `place`.
+   */
+  soundSourcePreparation?: IAutoMovieMixFilmSound.ISourcePreparation | undefined;
+
+  /**
    * The film's cut on the output clock: its sequence entries with their starts
    * and played spans. The delivery host records it against the frames it draws.
    * Absent when the subject has no sequence.
@@ -57,6 +65,9 @@ export interface IAutoMovieCaptureSubject
    * inconsistent with the subject. Omit for a subject without a production.
    */
   readonly schedule?: IAutoMovieCompilerFilm.ISchedule;
+
+  /** Ordered preparation and scheduling findings for the whole edit. Absent when none accompany the frames. */
+  readonly scheduleFindings?: readonly IAutoMovieCompilerFinding[];
 
   /**
    * Names a named view may take: the subject's own views and the named

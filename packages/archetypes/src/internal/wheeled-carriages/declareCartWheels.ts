@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -25,7 +25,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
     declareSpokedWheel<Dimension>({
       id: `${prefix}wheel-${side}`,
       names: { hub: `${prefix}hub-${side}`, spoke: `${prefix}spoke-${side}` },
-      at: { ...placeCart(scaled(sign / 2, track), radius, z), ...AXLE },
+      at: { ...placeCart(scaled(scaled<never>(0.5, sign), track), radius, z), ...AXLE },
       radius,
       build: {
         width: quantity("wheelWidth"),
@@ -65,6 +65,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
     fits: wheels.flatMap((wheel) => wheel.fits),
     connections: wheels.flatMap((wheel) => wheel.connections),
     repeats: wheels.flatMap((wheel) => wheel.repeats),
+    pairs: [spins],
     joints: CART_SIDES.map(({ side }, k) => ({
       id: spins[k]!,
       kind: "hinge",

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
+import type { AutoMovieArchetypeStartingGate } from "../models/sport/field/AutoMovieArchetypeStartingGate";
 
 /**
  * What a starting gate measures where its author says nothing, metres and

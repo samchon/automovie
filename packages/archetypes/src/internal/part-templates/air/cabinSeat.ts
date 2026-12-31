@@ -6,6 +6,7 @@ import { boxSolid } from "../mechanism/boxSolid";
 import { heft } from "../mechanism/heft";
 import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
+import { times } from "../mechanism/times";
 import { seatContact } from "../mechanism/seatContact";
 
 /**
@@ -32,25 +33,25 @@ export function cabinSeat(
 }> {
   const { width, depth, height, back, cushion, backThickness, base } = size;
   const [x, top, front] = at;
-  const middle: PartMeasure = minus(front, 0.5 * depth);
+  const middle: PartMeasure = minus(front, times(0.5, depth));
   return {
     solids: {
       Cushion: boxSolid(
         "polyurethaneFoam",
         [width, cushion, depth],
-        [x, minus(top, 0.5 * cushion), middle],
+        [x, minus(top, times(0.5, cushion)), middle],
         heft(6),
       ),
       Base: boxSolid(
         "aluminium",
-        [base.width, height - cushion, base.depth],
-        [x, minus(top, 0.5 * (height + cushion)), middle],
+        [base.width, minus(height, cushion), base.depth],
+        [x, minus(top, times(0.5, plus(height, cushion))), middle],
         heft(4),
       ),
       Back: boxSolid(
         "polyurethaneFoam",
-        [width, back + cushion, backThickness],
-        [x, plus(top, 0.5 * (back - cushion)), minus(front, depth + 0.5 * backThickness)],
+        [width, plus(back, cushion), backThickness],
+        [x, plus(top, times(0.5, minus(back, cushion))), minus(front, plus(depth, times(0.5, backThickness)))],
         heft(5),
       ),
     },

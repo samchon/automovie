@@ -1,3 +1,4 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { AutoMovieRenderInspectionMarks } from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
@@ -34,10 +35,44 @@ export interface IInspectorDiagnosticLog {
 
   /** What the next sample goes on with, before the first sample none. */
   open: AutoMovieRenderInspectionMarks.IOpenEpisodes | undefined;
+
+  /**
+   * What led to the newest instant, so that another packet of that instant
+   * replaces the earlier ones. Before the first sample none.
+   */
+  base: IInspectorDiagnosticLog.IBase | undefined;
+
+  /**
+   * Runs that the newest packet ended while its checks were unfinished. They
+   * are told when the playhead leaves the instant.
+   */
+  held: IInspectorDiagnosticEpisode[];
 }
 
 /** What a diagnostic log keeps. */
 export namespace IInspectorDiagnosticLog {
+  /** The state before the newest instant. */
+  export interface IBase {
+    /** The sample before the instant. */
+    readonly previous: IInspectorDiagnosticSample | undefined;
+
+    /** What that sample left to go on with. */
+    readonly open: AutoMovieRenderInspectionMarks.IOpenEpisodes | undefined;
+
+    /** The runs open then, each with what it held before the instant. */
+    readonly active: ReadonlyMap<
+      string,
+      {
+        readonly run: IInspectorDiagnosticEpisode;
+        readonly episode: IAutoMovieInspectionDiagnostics.IEpisode;
+        readonly fresh: boolean;
+      }
+    >;
+
+    /** The runs of then that were already told as ended. */
+    readonly told: Set<IInspectorDiagnosticEpisode>;
+  }
+
   /**
    * The separate stretches one finding was seen in, each list ascending: one
    * entry per incident, not per sample.

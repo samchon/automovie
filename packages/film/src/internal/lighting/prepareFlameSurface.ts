@@ -8,6 +8,7 @@ import type { IAutoMovieFlameCue, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IFlameAir } from "./IFlameAir";
 import type { IFlameSurface } from "./IFlameSurface";
+import { evaluateFlameQuarterWave } from "./evaluateFlameQuarterWave";
 import { flameAir } from "./flameAir";
 import { flameHeight } from "./flameHeight";
 
@@ -48,6 +49,11 @@ import { flameHeight } from "./flameHeight";
  */
 export function prepareFlameSurface(
   cue: Pick<IAutoMovieFlameCue, "seed" | "size" | "wind" | "gravity">,
+  ops?: {
+    readonly sin?: (x: number) => number;
+    readonly onQuarterWave?: () => void;
+    readonly onMeshWrite?: () => void;
+  },
 ): IFlameSurface {
   const { radius: bed, heatRelease } = cue.size;
   const { gravity, rotation: rise, east, south }: IFlameAir = flameAir(cue);
@@ -186,12 +192,15 @@ export function prepareFlameSurface(
   const invSpeed: number = 1 / speed;
   const windEastPerY: number = east * invSpeed;
   const windSouthPerY: number = south * invSpeed;
+  const swellSin: (x: number) => number = ops?.sin ?? AutoMovieGeometryMath.sin;
+  const onQuarterWave: (() => void) | undefined = ops?.onQuarterWave;
+  const onMeshWrite: (() => void) | undefined = ops?.onMeshWrite;
   return {
     rise,
     mean,
     read(second: number): IFlameSurface.ISample {
       const swell: number =
-        1 + swing * AutoMovieGeometryMath.sin(2 * Math.PI * rate * second + phase);
+        1 + swing * swellSin(2 * Math.PI * rate * second + phase);
       const area: number = mean * swell;
       let built: IAutoMovieMesh | null = null;
       return {
@@ -213,11 +222,13 @@ export function prepareFlameSurface(
             const at: number = ahead + rate * (second - y * invSpeed);
             const index: number = Math.floor(at);
             const part: number = at - index;
-            const turn: number = HALF_PI * part * part * (3 - 2 * part);
+            const blend: number = part * part * (3 - 2 * part);
             outerY[i] = y;
             outerIndex[i] = index;
-            outerCos[i] = AutoMovieGeometryMath.cos(turn);
-            outerSin[i] = AutoMovieGeometryMath.sin(turn);
+            onQuarterWave?.();
+            outerCos[i] = evaluateFlameQuarterWave(1 - blend);
+            onQuarterWave?.();
+            outerSin[i] = evaluateFlameQuarterWave(blend);
           }
           for (let t: number = 0; t < tongues.length; ++t) {
             const item: ITongue = tongues[t]!;
@@ -249,9 +260,11 @@ export function prepareFlameSurface(
                 const at: number = ahead + rate * (second - y * invSpeed);
                 index = Math.floor(at);
                 const part: number = at - index;
-                const turn: number = HALF_PI * part * part * (3 - 2 * part);
-                cosTurn = AutoMovieGeometryMath.cos(turn);
-                sinTurn = AutoMovieGeometryMath.sin(turn);
+                const blend: number = part * part * (3 - 2 * part);
+                onQuarterWave?.();
+                cosTurn = evaluateFlameQuarterWave(1 - blend);
+                onQuarterWave?.();
+                sinTurn = evaluateFlameQuarterWave(blend);
               }
               if (index !== lastIndex) {
                 if (index === lastIndex - 1) {
@@ -280,6 +293,7 @@ export function prepareFlameSurface(
               ry[i] = y;
               rz[i] = item.z + 0.19 * y * southEddy + windSouthPerY * y;
             }
+            onMeshWrite?.();
             AutoMovieGeometryMeshBuildingOperations.writeRevolvedSpineSurface(
               positions,
               normals,
@@ -318,8 +332,6 @@ const CORNERS: number = 32;
 const TONGUE_VERTICES: number = 2 + (RINGS - 1) * CORNERS;
 
 const TONGUE_FLOATS: number = TONGUE_VERTICES * 3;
-
-const HALF_PI: number = Math.PI / 2;
 
 const SQRT12: number = Math.sqrt(12);
 

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import type { AutoMovieArchetypeGarmentStorage } from "../models/furniture/AutoMovieArchetypeGarmentStorage";
 
 /** No garment storage kind has a sourced sampling range. */
 export const GARMENT_STORAGE_BANDS: Readonly<{

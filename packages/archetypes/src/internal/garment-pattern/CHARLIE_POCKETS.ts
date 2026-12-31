@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
 
 /**
  * Where chinos have their pockets. Every figure of `front` and `back` is a share of the
@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garmen
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
  *   options of the pockets of its chinos
  */
-export const CHARLIE_POCKETS: Trousers.IMouths = {
+export const CHARLIE_POCKETS: AutoMovieArchetypeTrousers.IMouths = {
   /**
    * A slanted front mouth, from the side (`frontPocketSlantWidth`), and its bag, of the rest
    * of the waist (`frontPocketWidth`).

@@ -52,7 +52,7 @@ test("the toe rides its own hallux pivot and keeps the distal ring above the flo
   assert.ok(!humanFootSite({ site: "toeLeft", observations: [root, ankle, { ...tip, radius: 0 }] }).success);
 });
 
-test("the instep follows the dorsal tread, with a distinct heel plane and toe pivot", (): void => {
+function instep() {
   const subtalar: Observation = { ...ankle, joint: "leftSubtalar" };
   const midfoot: Observation = {
     ...ankle, joint: "leftMidfoot", center: { x: 120, y: 45, z: 120 }, radius: 35,
@@ -66,6 +66,46 @@ test("the instep follows the dorsal tread, with a distinct heel plane and toe pi
     return humanFootSite({ site: "instepLeft", observations });
   }
   const rows = [ankle, tip, subtalar, ...roots];
+  return { read, midfoot, roots, rows };
+}
+
+test.each([16, 32])("Reuse selected foot and landmark rows across joint lookups for %d requests", (count): void => {
+  const { read, midfoot, roots, rows } = instep();
+  const result = read(midfoot, ...rows);
+  assert.ok(result.success);
+  {
+    const visits: number[] = [];
+    for (const [site, input] of [
+      ["heelLeft", [ankle, tip]],
+      ["toeLeft", [roots[0]!, tip, ankle]],
+      ["instepLeft", [midfoot, ...rows]],
+    ] as const) {
+      const expected = humanFootSite({ site, observations: input });
+      assert.ok(expected.success);
+      let selected = 0;
+      const observations: Observation[] = [];
+      input.forEach((item, index) => Object.defineProperty(observations, index, {
+        get() { ++selected; return item; },
+      }));
+      for (let i = 0; i < count; ++i)
+        assert.deepEqual(humanFootSite({ site, observations }), expected);
+      visits.push(selected);
+    }
+    assert.deepEqual(visits, [2 * count, 3 * count, 9 * count]);
+  }
+  {
+    let visits = 0;
+    const observations: Observation[] = Array.from({ length: count }, () => ({
+      ...ankle,
+      get posture() { ++visits; return "bind" as const; },
+    }));
+    assert.deepEqual(read(...observations, midfoot, ...rows), result);
+    assert.equal(visits, count);
+  }
+});
+
+test("the instep follows the dorsal tread, with a distinct heel plane and toe pivot", (): void => {
+  const { read, midfoot, rows } = instep();
   const result = read(midfoot, ...rows);
   assert.deepEqual(humanFootSite({ site: "footTopLeft", observations: [midfoot, ...rows] }), result);
   const higher = read({ ...midfoot, radius: 40 }, ...rows);

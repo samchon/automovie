@@ -2,13 +2,16 @@ import type { IAutoMovieRig, IAutoMovieStagedCurve, IAutoMovieStagedEvent } from
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsMotionChecking } from "../../services/AutoMovieKinematicsMotionChecking";
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { EXCAVATOR_RIG } from "../test/EXCAVATOR_RIG";
 import { GROUND_RIG } from "../test/GROUND_RIG";
 import { acceptStaged } from "../test/acceptStaged";
+import { playStated } from "../test/playStated";
 import { relateBodies } from "../test/relateBodies";
 import { standBodies } from "../test/standBodies";
+import { checkSeams } from "./checkSeams";
 import { SEAM_ROUNDING } from "./SEAM_ROUNDING";
 
 function join(
@@ -50,7 +53,144 @@ function join(
   return { errors: answer.success ? [] : answer.errors, jump: 2 * length("attitude"), speed: length("turn") };
 }
 
+test.each([8, 16])("writing %i uninterrupted roots does no playback preparation beyond validation", (size) => {
+  const asked = relateBodies({
+    bodies: Array.from({ length: size }, (_, i) => ({ id: "body" + i, rig: GROUND_RIG })),
+    relations: [], end: 1,
+  });
+  let visits = 0;
+  const bodies = asked.staging.bodies.map((body) => ({
+    ...body, rig: new Proxy(body.rig, {
+      get(target, key, receiver) {
+        if (key === "whole") ++visits;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
+  }));
+  const written = acceptStaged(AutoMovieKinematicsMotionWriting.write({
+    ...asked, staging: { ...asked.staging, bodies }, pieces: standBodies(asked), events: [], loose: [],
+  }));
+  const total = visits;
+  visits = 0;
+  acceptStaged(AutoMovieKinematicsMotionChecking.check({ motion: written }));
+  assert.equal(written.bodies.length, size);
+  assert.equal(total, visits);
+});
+
+test.each([8, 16])("simultaneous instants cannot propagate a blow among %i roots", (size) => {
+  const { staging, motion } = playStated({
+    end: 1, statements: [],
+    bodies: Array.from({ length: size }, (_, i) => ({
+      id: "root" + i, rig: GROUND_RIG, place: {
+        kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
+        coefficients: Float64Array.from({ length: 24 }, (_, k) => k === 13 ? 1 : 0),
+      },
+    })),
+  });
+  let scans = 0;
+  const events = motion.bodies.map((_, body): IAutoMovieStagedEvent => ({
+    second: 0.5, statement: { path: ["clock" + body], passes: [] }, kind: "instant",
+    bodies: Int32Array.of(body), relation: -1, normal: null, point: null, impulse: null, speed: null,
+  }));
+  const reasons: string[] = [];
+  checkSeams(staging, { ...motion, get relations() { ++scans; return motion.relations; } }, events,
+    () => assert.fail("no handover"), ({ reason }) => reasons.push(reason));
+  assert.equal(reasons.length, size);
+  reasons.forEach((reason, i) => assert.ok(reason.includes("instant of clock" + i)));
+  assert.equal(scans, 0);
+});
+
+test.each([8, 16])("impact seams read only their own participants among %i simultaneous events", (size) => {
+  const attitude: IAutoMovieStagedCurve = {
+    kind: "attitude", width: 4, times: Float64Array.of(0, 0.5, 1),
+    coefficients: Float64Array.from([
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0.5, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+    ]),
+  };
+  const { staging, motion } = playStated({
+    end: 1, statements: [],
+    bodies: Array.from({ length: size }, (_, i) => ({ id: "slab" + i, rig: GROUND_RIG, attitude })),
+  });
+  let reads = 0;
+  const events = motion.bodies.map((_, body): IAutoMovieStagedEvent => {
+    const participants = Int32Array.of(body);
+    return {
+      second: 0.5, statement: { path: ["strike" + body], passes: [] }, kind: "impact",
+      get bodies() { ++reads; return participants; },
+      relation: -1, normal: null, point: null, impulse: null, speed: 1,
+    };
+  });
+  for (const count of [size, size - 1, size]) {
+    reads = 0;
+    const failures: string[] = [];
+    checkSeams(staging, motion, events.slice(0, count), () => assert.fail("no holder cuts"),
+      ({ reason }) => failures.push(reason));
+    assert.equal(failures.length, size - count);
+    if (count < size) assert.match(failures[0]!, new RegExp("rate of the attitude.*slab" + count));
+    assert.ok(reads <= 2 * count, String(reads));
+  }
+});
+
 describe("Continuity of played attitudes", (): void => {
+  test.each([1, 2])("a final cut survives pooling of equal stationary pieces and shuffled state reads (%i per curve)", (count) => {
+    const asked = relateBodies({ bodies: [{ id: "first", rig: GROUND_RIG }, { id: "second", rig: GROUND_RIG }], relations: [], end: 1 });
+    const base = standBodies(asked);
+    const pieces = base.map((one, index) => ({
+      ...one, place: {
+        ...base[0]!.place!,
+        times: Float64Array.from({ length: count + 1 }, (_, i) => i / count),
+        coefficients: new Float64Array(12 * count),
+        terminal: Float64Array.of(index + 1, 0, 0),
+      },
+    }));
+    const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ ...asked, pieces, events: [], loose: [] }));
+    const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    const requests = (["right", "left", "right"] as const).map((side) => ({ second: 1, side, rates: true }));
+    const samples = player.batch(requests);
+    requests.forEach((request, i) => {
+      const state = acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion, ...request }));
+      player.read(request).bodies.forEach((body, index) => {
+        assert.equal(body.type, "present");
+        assert.equal(body.frames[0], request.side === "left" ? 0 : index + 1);
+        assert.deepEqual(samples[i]!.bodies[index], body);
+        assert.deepEqual(state.bodies[index]!.sample, body);
+      });
+    });
+  });
+
+  test("constant pieces keep the gain of each pass in both the root and a joint", () => {
+    const asked = relateBodies({ bodies: [{ rig: EXCAVATOR_RIG }], relations: [], end: 2 });
+    const one = standBodies(asked)[0]!;
+    const times = Float64Array.of(0, 0.5, 1);
+    const place = {
+      ...one.place!, times, coefficients: new Float64Array(24),
+      repeats: { count: 2, rise: Float64Array.of(0.25, 0, 0) },
+    };
+    const joint: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times, coefficients: new Float64Array(8),
+      repeats: { count: 2, rise: Float64Array.of(5) },
+    };
+    const coordinates = one.coordinates.map((curve, index) => index === 0 ? joint : curve);
+    const written = AutoMovieKinematicsMotionWriting.write({
+      ...asked, pieces: [{ ...one, place, coordinates }], events: [], loose: [],
+    });
+    // Both jumps are real and need findings even when the input omitted the event.
+    assert.ok(!written.success);
+    assert.ok(written.errors.filter(({ kind, value }) =>
+      kind === "conflict" && Array.isArray(value) && value[0] === 1).length >= 2);
+    const motion = written.value;
+    const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    for (const [second, side, pass] of [[2, "left", 1], [1, "left", 0], [1, "right", 1]] as const) {
+      const body = player.read({ second, side, rates: true }).bodies[0]!;
+      assert.equal(body.type, "present");
+      assert.equal(body.frames[0], 0.25 * pass);
+      assert.equal(body.values[0], 5 * pass);
+      assert.equal(body.rates![0], 0);
+      const state = acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion, second, side }));
+      assert.deepEqual(state.bodies[0]!.sample, body);
+    }
+  });
   // Measured adjacent knot coefficients at an impact, in XYZW order.
   const pairs = [
     [[0.5788050086146725, 0.3816693160418224, 0.44408783594562445, 0.5675368493771311],

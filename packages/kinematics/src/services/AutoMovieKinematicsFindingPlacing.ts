@@ -11,7 +11,7 @@ import type {
 import { distinctFindings } from "../internal/finding-placing/distinctFindings";
 import { findingsOf } from "../internal/finding-placing/findingsOf";
 import { locateFindings } from "../internal/finding-placing/locateFindings";
-import { locateStatement as theLocateStatement } from "../internal/finding-placing/locateStatement";
+import * as locateStatementModule from "../internal/finding-placing/locateStatement";
 import { stagingFinding } from "../internal/finding-placing/stagingFinding";
 import type { IPasses } from "../internal/leg-solving/IPasses";
 
@@ -57,7 +57,7 @@ export namespace AutoMovieKinematicsFindingPlacing {
     statements: readonly IAutoMovieStagingStatement[],
     address: IAutoMovieStagingAddress,
   ): readonly (string | number)[] {
-    return theLocateStatement(statements, address);
+    return locateStatementModule.locateStatement(statements, address);
   }
 
   /** One finding of the compilation at a place of the staging. */

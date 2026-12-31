@@ -5,6 +5,7 @@ import type {
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
+import { representableBinary64 } from "../binary64/representableBinary64";
 import { worldHeightfieldFinding } from "./worldHeightfieldFinding";
 import { writeWorldHeightfieldAxis } from "./writeWorldHeightfieldAxis";
 
@@ -18,15 +19,24 @@ import { writeWorldHeightfieldAxis } from "./writeWorldHeightfieldAxis";
 export function prepareWorldHeightfield(
   input: IAutoMovieWorldHeightfield.IInput,
 ): IAutoMovieResult<IAutoMovieWorldSurface, IAutoMovieConstraintError, null> {
-  const { id, columns, rows, origin, spacing }: IAutoMovieWorldHeightfield.IInput = input;
+  const { id, columns, rows, walkable }: IAutoMovieWorldHeightfield.IInput = input;
+  const origin = { x: input.origin.x, z: input.origin.z };
+  const spacing = { x: input.spacing.x, z: input.spacing.z };
   const errors: IAutoMovieConstraintError[] = [];
-  for (const axis of ["x", "z"] as const)
-    if (spacing[axis] <= 0 || spacing[axis] === Infinity)
+  for (const axis of ["x", "z"] as const) {
+    if (!representableBinary64(origin[axis]))
+      errors.push(worldHeightfieldFinding(
+        `$input.origin.${axis}`, origin[axis], "A representable coordinate in metres",
+        `World heightfield "${id}" requires an origin and positive representable spacing.`,
+        "Recenter the world origin.",
+      ));
+    if (spacing[axis] <= 0 || !representableBinary64(spacing[axis]))
       errors.push(worldHeightfieldFinding(
         `$input.spacing.${axis}`, spacing[axis], "Positive spacing in metres",
         `World heightfield "${id}" requires an origin and positive spacing.`,
         "Set the spacing to the positive distance between adjacent samples.",
       ));
+  }
   for (const dimension of ["columns", "rows"] as const)
     if (!Number.isSafeInteger(input[dimension]) || input[dimension] < 2)
       errors.push(worldHeightfieldFinding(
@@ -73,11 +83,12 @@ export function prepareWorldHeightfield(
   if (zError !== undefined) errors.push(zError);
   if (errors.length !== 0) return { success: false, value: null, errors };
 
+  const polygon = structuredClone(input.polygon);
   for (let row: number = 0; row < rows; ++row)
     for (let column: number = 0; column < columns; ++column) {
       const height: number = input.height({ x: x[column]!, z: z[row]! });
       // Detect overflow in the sampled elevation before storing it.
-      if (Math.abs(height) === Infinity)
+      if (!representableBinary64(height))
         return {
           success: false,
           value: null,
@@ -96,7 +107,7 @@ export function prepareWorldHeightfield(
     success: true,
     value: {
       id,
-      polygon: structuredClone(input.polygon),
+      polygon,
       height: {
         kind: "heightfield",
         originX: origin.x,
@@ -107,7 +118,7 @@ export function prepareWorldHeightfield(
         rows,
         samples,
       },
-      walkable: input.walkable,
+      walkable,
     },
   };
 }

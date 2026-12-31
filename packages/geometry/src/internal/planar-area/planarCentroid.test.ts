@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { exactPlanarCentroid } from "./exactPlanarCentroid";
 import { planarCentroid } from "./planarCentroid";
 
 describe("planarCentroid", () => {
@@ -33,5 +34,32 @@ describe("planarCentroid", () => {
     assert.ok(Math.abs(x - 0.1) < 1e-15 && Math.abs(y - 0.7 / 3) < 1e-15);
     const none = planarCentroid([] as [number, number][], 0, 1);
     assert.ok(Number.isNaN(none[0]) && Number.isNaN(none[1]));
+  });
+
+  test("stays on the fast path within tight error for ordinary rings and triggers exact fallback only at extreme or ambiguous scales", () => {
+    let fallbacks: number = 0;
+    const obs = { onExactFallback: (): void => { ++fallbacks; } };
+    for (const n of [4, 16, 32]) {
+      const ring: [number, number][] = Array.from({ length: n }, (_, i: number) => {
+        const a: number = (2 * Math.PI * i) / n;
+        return [10 + 3 * Math.cos(a), -5 + 2 * Math.sin(a)] as [number, number];
+      });
+      fallbacks = 0;
+      const fast = planarCentroid(ring, 0, 1, obs);
+      const exact = exactPlanarCentroid(ring, 0, 1);
+      assert.equal(fallbacks, 0);
+      assert.ok(Math.abs(fast[0] - exact[0]) <= 16 * Number.EPSILON * 15);
+      assert.ok(Math.abs(fast[1] - exact[1]) <= 16 * Number.EPSILON * 10);
+    }
+
+    // Extreme scale 2^600 and 2^-400 trigger exact fallback once and return exact centroid.
+    for (const s of [2 ** 600, 2 ** -400]) {
+      fallbacks = 0;
+      const rect: [number, number][] = [[s, s], [3 * s, s], [3 * s, 5 * s], [s, 5 * s]];
+      const c = planarCentroid(rect, 0, 1, obs);
+      assert.equal(fallbacks, 1);
+      assert.equal(c[0], 2 * s);
+      assert.equal(c[1], 3 * s);
+    }
   });
 });

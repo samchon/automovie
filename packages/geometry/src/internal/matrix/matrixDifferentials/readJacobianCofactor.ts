@@ -9,7 +9,7 @@ import type { IAutoMovieJacobianCofactor } from "@automovie/interface";
  * what it uses of the matrix.
  */
 export function readJacobianCofactor(
-  jacobian: readonly number[],
+  jacobian: ArrayLike<number>,
 ): IAutoMovieJacobianCofactor {
   const ax: number = jacobian[0]!;
   const bx: number = jacobian[1]!;

@@ -31,8 +31,9 @@ export function selectMovement(
   more: readonly IAutoMovieStagedCurve[],
   { start, end }: IAutoMovieMotionInterval,
   others: readonly number[] = [],
+  moving: readonly IAutoMovieResolvedPieces[] = listMovingPieces(staging, pieces, bodies),
 ): IMovement {
-  const parts: readonly IMovingPart[] = listMovingPieces(staging, pieces, bodies)
+  const parts: readonly IMovingPart[] = moving
     .map((one) => ({ interval: one.interval, curves: listPieceCurves(one) }));
   const inside: number[] = [];
   const take = (second: number): void => {

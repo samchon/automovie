@@ -150,11 +150,20 @@ export function assembleRecoveryMapCurvature(
           value = value / firstScale / secondScale;
           // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
           if (Math.abs(value) === Infinity) return null;
-          let total: number;
-          if (otherInCam) total = camRow![start + other]! += value;
-          else if (axisInCam)
-            total = pBlock[other - count]![3 + start + axis]! += value;
-          else total = pAxisRow![other - count]! += value;
+          let target: number[];
+          let column: number;
+          if (otherInCam) {
+            target = camRow!;
+            column = start + other;
+          } else if (axisInCam) {
+            target = pBlock[other - count]!;
+            column = 3 + start + axis;
+          } else {
+            target = pAxisRow!;
+            column = other - count;
+          }
+          const total: number = target[column]! + value;
+          target[column] = total;
           // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
           if (Math.abs(total) === Infinity) return null;
         }

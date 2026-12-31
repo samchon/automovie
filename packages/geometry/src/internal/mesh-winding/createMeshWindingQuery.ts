@@ -14,6 +14,7 @@ import { FWN_BETA2 } from "../fast-winding/FWN_BETA2";
 import { FWN_STRIDE } from "../fast-winding/FWN_STRIDE";
 import { buildFastWindingBvh } from "../fast-winding/buildFastWindingBvh";
 import { evaluateFastWindingMultipole } from "../fast-winding/evaluateFastWindingMultipole";
+import { fillFastWindingBounds } from "../fast-winding/fillFastWindingBounds";
 import { refitFastWindingNodes } from "../fast-winding/refitFastWindingNodes";
 import { signedSolidAngleTriangle } from "../fast-winding/signedSolidAngleTriangle";
 import { STRIDE } from "./STRIDE";
@@ -64,7 +65,6 @@ export function createMeshWindingQuery(
   if (!Number.isSafeInteger(maxEntries))
     throw new RangeError("Mesh winding buffer exceeds representable capacity.");
   const buffer: Float64Array = new Float64Array(maxEntries);
-  const keptIndices: Int32Array = new Int32Array(indices.length);
   let minX: number = Infinity;
   let minY: number = Infinity;
   let minZ: number = Infinity;
@@ -260,9 +260,6 @@ export function createMeshWindingQuery(
     buffer[write + 11] = unz;
     buffer[write + 12] = rounding;
     write += STRIDE;
-    keptIndices[3 * keptTris] = ia;
-    keptIndices[3 * keptTris + 1] = ib;
-    keptIndices[3 * keptTris + 2] = ic;
     ++keptTris;
   }
 
@@ -307,6 +304,15 @@ export function createMeshWindingQuery(
       let surface: boolean = false;
       let angles: number = 0;
       const len: number = triangles.length;
+      // The direct reader still checks surface membership independently.
+      // Only the classifier may omit the numeric winding.
+      let remote = classify && !isClosed && keptTris > 1;
+      if (remote)
+        for (let at = 0; at < len; at += STRIDE)
+          if (!remoteTriangle(triangles, at, px, py, pz, keptTris)) {
+            remote = false;
+            break;
+          }
       for (let at: number = 0; at < len; at += STRIDE) {
         const ux: number = triangles[at]! - px;
         const uy: number = triangles[at + 1]! - py;
@@ -363,6 +369,7 @@ export function createMeshWindingQuery(
           }
         }
 
+        if (remote) continue;
         // Van Oosterom and Strackee: tan(omega / 2) = [u v w] / (|u||v||w| +
         // (u.v)|w| + (u.w)|v| + (v.w)|u|), with u, v, w the corners seen from
         // the point; atan2 keeps the half-angle's quadrant. Exact power-of-two
@@ -398,6 +405,7 @@ export function createMeshWindingQuery(
         if (triple !== 0 || denominator <= 0)
           angles += 2 * atan2Binary64(triple, denominator);
       }
+      if (remote) return { surface: false, inside: false };
       // Each half-angle lies in [-pi, pi], so the sum itself cannot overflow.
       const winding: number = angles * INV_FOUR_PI;
       return {
@@ -440,29 +448,35 @@ export function createMeshWindingQuery(
 
   function ensureFwn(): void {
     if (fwn !== null) return;
+    // Build deduplicated FWN vertices directly from snapshotted `triangles` so
+    // construction allocates no `keptIndices` buffer and the query retains no
+    // reference to caller-owned `mesh.positions`.
     const slots: Int32Array = new Int32Array(3 * keptTris);
-    const slotOf: Int32Array = new Int32Array(vertCount).fill(-1);
-    const uniqueVerts: Int32Array = new Int32Array(
-      Math.min(vertCount, 3 * keptTris),
+    const fwnTable = createWindingVertexTable(
+      keptTris * 4,
+      Math.max(16, keptTris * 2),
     );
-    let localCount: number = 0;
-    for (let i: number = 0; i < slots.length; ++i) {
-      const v: number = keptIndices[i]!;
-      let slot: number = slotOf[v]!;
-      if (slot === -1) {
-        slot = localCount++;
-        slotOf[v] = slot;
-        uniqueVerts[slot] = v;
-      }
-      slots[i] = slot;
+    for (let t: number = 0; t < keptTris; ++t) {
+      const row: number = t * STRIDE;
+      slots[3 * t] = fwnTable.intern(
+        triangles[row]!,
+        triangles[row + 1]!,
+        triangles[row + 2]!,
+      );
+      slots[3 * t + 1] = fwnTable.intern(
+        triangles[row + 3]!,
+        triangles[row + 4]!,
+        triangles[row + 5]!,
+      );
+      slots[3 * t + 2] = fwnTable.intern(
+        triangles[row + 6]!,
+        triangles[row + 7]!,
+        triangles[row + 8]!,
+      );
     }
+    const localCount: number = fwnTable.count;
     const positions: Float64Array = new Float64Array(3 * localCount);
-    for (let slot: number = 0; slot < localCount; ++slot) {
-      const v: number = uniqueVerts[slot]!;
-      positions[3 * slot] = p[3 * v]!;
-      positions[3 * slot + 1] = p[3 * v + 1]!;
-      positions[3 * slot + 2] = p[3 * v + 2]!;
-    }
+    fwnTable.copyPositions(positions);
     const multipoles: Float64Array = new Float64Array(FWN_STRIDE * bvh.nodeCount);
     const leafTri: Float64Array = new Float64Array(bvh.maxLeafCount * 12);
     refitFastWindingNodes(
@@ -486,26 +500,7 @@ export function createMeshWindingQuery(
   } else {
     // Closed shells answer interior/exterior queries with ray crossings and
     // boxes alone; only a rare surface query on a full winding reader builds FWN.
-    for (let i: number = bvh.nodeCount - 1; i >= 0; --i) {
-      const count: number = bvh.count[i]!;
-      const start: number = bvh.start[i]!;
-      const source: Float64Array = count ? triBounds : nodeBounds;
-      for (let a: number = 0; a < 3; ++a) {
-        let low: number = Infinity;
-        let high: number = -Infinity;
-        for (let j: number = 0; j < (count || 2); ++j) {
-          const id: number = count
-            ? bvh.order[start + j]!
-            : j
-              ? bvh.right[i]!
-              : bvh.left[i]!;
-          low = Math.min(low, source[6 * id + a]!);
-          high = Math.max(high, source[6 * id + a + 3]!);
-        }
-        nodeBounds[6 * i + a] = low;
-        nodeBounds[6 * i + a + 3] = high;
-      }
-    }
+    fillFastWindingBounds(bvh, triBounds, nodeBounds);
   }
 
   let stack: Int32Array = new Int32Array(64);
@@ -739,6 +734,12 @@ export function createMeshWindingQuery(
     }
 
     ensureFwn();
+    return sumAngles(px, py, pz, surface, classify && !isClosed);
+  };
+
+  function sumAngles(
+    px: number, py: number, pz: number, surface: boolean, mayOmit: boolean,
+  ): Classification | IAutoMovieMeshWinding {
     const fwnBuf: Float64Array = fwn!;
     const slotsBuf: Int32Array = localSlots!;
     const posBuf: Float64Array = localPositions!;
@@ -749,6 +750,8 @@ export function createMeshWindingQuery(
       queryStamp = 1;
     }
     let omega: number = 0;
+    let magnitude = 0;
+    let omitted = false;
     let sp: number = 0;
     stack[sp++] = 0;
     while (sp > 0) {
@@ -769,6 +772,7 @@ export function createMeshWindingQuery(
         );
         if (contrib !== null) {
           omega += contrib;
+          if (mayOmit) magnitude += Math.abs(contrib);
           continue;
         }
       }
@@ -777,11 +781,19 @@ export function createMeshWindingQuery(
         const s: number = bvh.start[node]!;
         for (let k: number = s; k < s + c; ++k) {
           const t: number = bvh.order[k]!;
+          if (mayOmit && magnitude < 2 &&
+            remoteTriangle(triangles, t * STRIDE, px, py, pz, keptTris)) {
+            omitted = true;
+            continue;
+          }
           const a: number = unitDirection(slotsBuf, posBuf, dirBuf, stampBuf, 3 * t, px, py, pz);
           const b: number = unitDirection(slotsBuf, posBuf, dirBuf, stampBuf, 3 * t + 1, px, py, pz);
           const ci: number = unitDirection(slotsBuf, posBuf, dirBuf, stampBuf, 3 * t + 2, px, py, pz);
-          if (a >= 0 && b >= 0 && ci >= 0)
-            omega += signedSolidAngleTriangle(dirBuf, a, b, ci);
+          if (a >= 0 && b >= 0 && ci >= 0) {
+            const angle = signedSolidAngleTriangle(dirBuf, a, b, ci);
+            omega += angle;
+            if (mayOmit) magnitude += Math.abs(angle);
+          }
         }
       } else {
         ensureStack(sp + 2);
@@ -789,13 +801,48 @@ export function createMeshWindingQuery(
         stack[sp++] = bvh.left[node]!;
       }
     }
+    if (omitted) {
+      // All omitted angles together cost at most one steradian. Include
+      // the actual multipoles, even when their signs cancel. Fewer than
+      // 2^31 terms inflate this positive sum by less than 1.000001 in
+      // either traversal. Three steradians remain strictly below 2 pi.
+      if (magnitude < 2) return { surface: false, inside: false };
+      return sumAngles(px, py, pz, surface, false);
+    }
     const winding: number = omega * INV_FOUR_PI;
     return {
       winding,
       surface,
       inside: !surface && Math.abs(winding) >= 0.5,
     };
-  };
+  }
+}
+
+/**
+ * Allocate 1/n steradians per omitted triangle. Let r be the distance
+ * to its first corner in the infinity norm and s the greatest component
+ * of either incident edge. Area is at most 3s²/2, and the box is at
+ * least r-s away. For s/r < 1/16 the flux is below 2(s/r)².
+ *
+ * The direct formulas use directions with pairwise positive dots here.
+ * After division by the product of lengths the denominator exceeds one.
+ * The triple product is at most 3(s/r)²/(1-s/r)². Allow a factor of
+ * four for the half angle and rounding, plus 4096 eps absolute for the
+ * subtractions, normalized products and atan2 near zero. The scale
+ * guard keeps squared lengths, reciprocals and triple products in range.
+ */
+function remoteTriangle(
+  data: Float64Array, at: number, x: number, y: number, z: number, total: number,
+): boolean {
+  const a = data[at]!, b = data[at + 1]!, c = data[at + 2]!;
+  const r = Math.max(Math.abs(a - x), Math.abs(b - y), Math.abs(c - z));
+  if (!(r > 1e-60 && r < 1e60)) return false;
+  const s = Math.max(
+    Math.abs(a - data[at + 3]!), Math.abs(b - data[at + 4]!), Math.abs(c - data[at + 5]!),
+    Math.abs(a - data[at + 6]!), Math.abs(b - data[at + 7]!), Math.abs(c - data[at + 8]!),
+  );
+  const ratio = s / r;
+  return ratio < 1 / 16 && total * (16 * ratio * ratio + 4096 * Number.EPSILON) < 1;
 }
 
 /** Exact sign of `(ax - px) * (by - py) - (ay - py) * (bx - px)` across all finite binary64 inputs. */

@@ -21,7 +21,7 @@ import { BEGIN } from "./BEGIN";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { feetStay } from "./feetStay";
 import { limbs } from "./limbs";
@@ -53,7 +53,7 @@ export function reachCases(): readonly IStagedCase[] {
               stance: { ...UNSTATED, bearings: feetStay("a"), balanced: ["a"] },
             }),
             // The handle lies below a hand that hangs at the side.
-            seen.moved(onPart("a"), STAGE_START.id, "takes/contact", { most: limbs.leg(-0.022) }, AXES.up),
+            bodySeen.moved(onPart("a"), STAGE_START.id, "takes/contact", { most: limbs.leg(-0.022) }, AXES.up),
           ],
         };
       },
@@ -79,7 +79,7 @@ export function reachCases(): readonly IStagedCase[] {
               aims: [{ frame: tip, axis: AXES.up, toward: fromChest({ x: -0.2, y: 0.15, z: 1.2 }), within: 2, arrives: 0.6 }],
               returns: [{ end: tip, target: held(tip, STAGE_START), arrives: 0.4, stance: UNSTATED }],
             }),
-            seen.moved(tip, STAGE_START.id, "points/stroke0", { least: limbs.metre(0.3) }),
+            bodySeen.moved(tip, STAGE_START.id, "points/stroke0", { least: limbs.metre(0.3) }),
             // The mark is ahead of the shoulder at about its height, so the straight arm is within 18 degrees of the way ahead.
             promised("the arm goes straight ahead", here(), at("points/stroke0"), {
               type: "angle", a: { type: "world" }, axisA: AXES.ahead, axisB: AXES.ahead,
@@ -107,12 +107,12 @@ export function reachCases(): readonly IStagedCase[] {
     // From near to a place where the arm alone is too short, and back again, over feet that stay.
     standingCase("reach-near-and-far", 3.2, () => [
       propAct.passes("reaches", BEGIN, [propAct.comes(PALM, NEAR, 0.6), propAct.comes(PALM, fromChest({ x: -0.2, y: 0, z: 0.85 }), 0.8), propAct.comes(PALM, NEAR, 0.8)]),
-      seen.moved("chest", "reaches/arrival0", "reaches/arrival1", { least: limbs.leg(0.054) }, AXES.ahead), seen.moved("chest", "reaches/arrival1", "reaches/arrival2", { most: limbs.leg(-0.054) }, AXES.ahead),
+      bodySeen.moved("chest", "reaches/arrival0", "reaches/arrival1", { least: limbs.leg(0.054) }, AXES.ahead), bodySeen.moved("chest", "reaches/arrival1", "reaches/arrival2", { most: limbs.leg(-0.054) }, AXES.ahead),
     ]),
     // The palm comes down to the ground beside the toes.
     standingCase("reach-floor", 2.8, () => [
       propAct.passes("reaches", BEGIN, [propAct.comes(PALM, worldAt({ x: -0.2, y: 0.03, z: 0.4 }), 1.1)]), propAct.home(at("reaches/end", 0.2), "right", 1),
-      seen.moved("hips", STAGE_START.id, "reaches/arrival0", { most: limbs.leg(-0.054) }, AXES.up),
+      bodySeen.moved("hips", STAGE_START.id, "reaches/arrival0", { most: limbs.leg(-0.054) }, AXES.up),
     ]),
     // The arm goes round somebody who stands before the person and looks the same way.
     companyCase("reach-round-from-behind", {
@@ -120,7 +120,7 @@ export function reachCases(): readonly IStagedCase[] {
       does: () => [
         propAct.passes("goes out", BEGIN, [propAct.comes(PALM, fromChest({ x: -0.38, y: 0, z: 0.1 }, "b"), 0.4)]),
         propAct.presses("lies", at("goes out/end"), "rightPalm", [[onPart("b", "sternum"), 0.45, 0.6]], { clear: 0.04, hold: propAct.nearly(50) }),
-        seen.past(PALM, onPart("b", "chest"), AXES.ahead, "lies/contact0", { least: limbs.metre(0.03, "b") }),
+        bodySeen.past(PALM, onPart("b", "chest"), AXES.ahead, "lies/contact0", { least: limbs.metre(0.03, "b") }),
       ],
     }),
     {

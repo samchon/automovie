@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFoal } from "../../models/animals/equid/AutoMovieArchetypeFoal";
+import type { AutoMovieArchetypeFoal } from "../models/animals/equid/AutoMovieArchetypeFoal";
 
 /**
  * Mean sizes and weights of male foals at birth and one, two and three months

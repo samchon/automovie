@@ -1,0 +1,7 @@
+# src/templates/sport/equipment/AutoMovieArchetypeKendoMen.ts#AutoMovieArchetypeKendoMen.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates directly to `src/internal/templates/sport-equipment/declareKendoMenPart.ts#declareKendoMenPart`. The helper imports only `@automovie/interface`, public primitives (`AutoMovieArchetypeContact`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeTurned`), and its own internal helpers (`SPORT_DRAWINGS.ts#SPORT_DRAWINGS`, `SPORT_FRAMES.ts#SPORT_FRAMES`). It constructs the padded dome shell, side and central grille struts, throat flap (`tsuki` site and `throat` hinge), mirrored shoulder flaps (`liftLeft` and `liftRight` hinges with rest spread), `wear` and `men` sites, optional pressed-padding rig material, and the counted `bar` group (`least: 2`, emitting `middleBar` at first and arched `grille{bar}` paths via `childPorts.frame["grilleMount{bar}"]` for each valid index). Authored dimensions, `bars` count, colours, `pressed` material settings and total mass pass unchanged as symbolic expressions and counted-group inputs without clamping, rounding, throwing, local random draws, tolerances or stores. The compiler and geometry/physics owners evaluate dome, strut, path, box, finish, placement, mass allocation, pressed response, joint travel and invalid-count findings.
+
+- satisfied: true

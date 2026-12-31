@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 
 /**
  * One size of each kind, in metres and kilograms. The projection of 81 mm is

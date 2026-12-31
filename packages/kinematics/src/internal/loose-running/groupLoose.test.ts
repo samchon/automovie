@@ -12,6 +12,8 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
@@ -55,6 +57,26 @@ function group(bodies: readonly IAutoMovieStagingBody[], statements: readonly IA
 }
 
 describe("Loose things that are run together", (): void => {
+  test.each([0, 1] as const)("a free leader with share %d does not wait for a following hinge", (lead) => {
+    const OPEN = { type: "open" } as const;
+    const marker = placeBody("marker", { ...BLOCK, links: BLOCK.links.map((link) => ({ ...link, solids: [] })) });
+    const door = placeBody("door", DOOR, {}, true);
+    const frames = [onBody("marker"), onBody("door", "leaf")];
+    const touch = momentAt("touch", 1);
+    const follows = {
+      type: "relation", id: "follows", meet: "frames", during: spanOf(atMoment("touch")),
+      a: frames[1 - lead]!, b: frames[lead]!, lead,
+      hold: { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnZ: OPEN },
+    } as const;
+    const { answer } = group([marker, door], [touch, follows]);
+    assert.ok(answer.success);
+    assert.deepEqual(answer.value, []);
+    const loaded = group([marker, door], [touch, { ...follows, load: { type: "share", share: 1 } }]);
+    assert.deepEqual(loaded.bodies, [[0]]);
+    const swinging = group([marker, { ...door, simulates: ["swings"] }], [touch, follows]);
+    assert.deepEqual(swinging.bodies.map((one) => [...one].sort()), [[0, 1]]);
+  });
+
   test("they are what can meet, and each waits for what it hangs on", (): void => {
     assert.deepEqual(group([hangs("one", 0), hangs("other", 0.3)]).bodies, [[0, 1]]);
     const { timed, answer, bodies } = group([hangs("one", 0), hangs("other", 10)]);
@@ -136,6 +158,25 @@ describe("Loose things that are run together", (): void => {
     assert.deepEqual([bodies, answer.value.map(({ leaders }) => leaders.length)], [[[0]], [0]]);
   });
 
+  test("a marker without solids can hold a free block but cannot collide with it", () => {
+    const free = placeBody("stone", BLOCK);
+    const marker = placeBody("marker", { ...BLOCK, links: BLOCK.links.map((link) => ({ ...link, solids: [] })) }, {}, true);
+    const solid = placeBody("marker", BLOCK, {}, true);
+    const tie: IAutoMovieStagingStatement = {
+      type: "influence", id: "ties", when: spanOf(atMoment("begin")),
+      law: { type: "tie", a: onBody("stone"), b: onBody("marker"), length: 1, stretch: null },
+    };
+    for (const [other, statements, expected] of [
+      [marker, [], []],
+      [solid, [], [[1]]],
+      [marker, [tie], [[1]]],
+    ] as const) {
+      const { answer } = group([free, other], statements);
+      assert.ok(answer.success);
+      assert.deepEqual(answer.value.map(({ leaders }) => Array.from(leaders)), expected);
+    }
+  });
+
   test("what a tie or a place between bodies joins is run together, however far apart it lies", (): void => {
     const stones: readonly IAutoMovieStagingBody[] = ["one", "other", "third"].map((id, index) =>
       placeBody(id, BLOCK, { place: { position: { x: 10 * index, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }));
@@ -191,6 +232,40 @@ describe("Loose things that are run together", (): void => {
     const carries = [{ part: "pendant", points: [{ index: 2, weight: 1 }], mass: 0.4, reach: 0.03 }];
     const loaded = { ...rig, rig: { ...rig.rig, loose: [{ ...soft.rig.loose[0]!, carries }] } };
     near(drawnReach(passes, loaded, 0, 9.80665), 2.66, distance, "one with a pendant of twice its weight, 0.03 m thick to each side");
+  });
+
+  test.each([1, 1.5])("a goal before release reads the run only for a place after release at %s", (at) => {
+    const reach = goalOnPlace("reach", atMoment("early"), onBody("arm", "tip"), TRIAL_ORIGIN.position);
+    assert.ok(reach.aim.type === "frame");
+    const { timed, answer } = group([
+      placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true),
+      placeBody("carrier", BLOCK, {}, true),
+      placeBody("stone", BLOCK),
+    ], [
+      momentAt("early", 0.5), momentAt("drop", 1), momentAt("there", at),
+      {
+        type: "relation", id: "holds", meet: "frames", a: onBody("carrier"), b: onBody("stone"),
+        during: spanOf(atMoment("begin"), atMoment("drop")),
+      },
+      { ...reach, aim: { ...reach.aim, in: { type: "held", frame: onBody("stone"), at: atMoment("there") } } },
+    ]);
+    assert.ok(answer.success);
+    assert.equal(answer.value.length, 1);
+    const request = answer.value[0]!;
+    assert.equal(timed.schedule.seconds[request.from], 1);
+    assert.deepEqual(Array.from(request.readers), []);
+    assert.deepEqual((request.held ?? []).map(({ statement, moment }) =>
+      [timed.staging.statements[statement]!.statement.id, timed.schedule.seconds[moment]]),
+    at === 1 ? [] : [["reach", 1.5]]);
+    if (at === 1) return;
+    const steps = timed.passes.orderStretches({
+      staging: timed.staging, reads: timed.reads, schedule: timed.schedule, requests: answer.value, open: [],
+    });
+    assert.ok(steps.success);
+    const run = steps.value.findIndex(({ runs }) => runs.some(({ request }) => request === 0));
+    const arm = steps.value.findIndex(({ stretches }) => stretches.some(({ body }) => body === 0));
+    assert.ok(run >= 0 && run < arm);
+    assert.ok(steps.value[arm]!.after.includes(run));
   });
 
   test("a free body released after its own begin or carrying non-loose joints stays in its own leaders", (): void => {

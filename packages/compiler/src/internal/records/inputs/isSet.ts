@@ -1,8 +1,8 @@
-import { isPlainShape } from "./isPlainShape";
+import type { IBrands } from "./IBrands";
 
 /** Whether a value is a `Set`, also one of another realm. */
-export function isSet(value: object): boolean {
-  if (isPlainShape(value)) return false;
+export function isSet(value: object, brands?: IBrands): boolean {
+  if (brands) return brands.isSet(value);
   try {
     SIZE.call(value);
     return true;

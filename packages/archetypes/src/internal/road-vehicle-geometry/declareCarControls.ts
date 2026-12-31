@@ -96,7 +96,7 @@ export function declareCarControls(
         id: "steering-rim",
         shape: {
           type: "tube",
-          stations: [-0.5 * steering.rim, 0.5 * steering.rim].map((y) => ({
+          stations: [scaled<never>(-0.5, steering.rim), scaled<never>(0.5, steering.rim)].map((y) => ({
             y,
             outer: radius,
             inner: { operator: "-" as const, left: radius, right: steering.rim },
@@ -108,7 +108,7 @@ export function declareCarControls(
         {
           id: "steering-column",
           radius: steering.column,
-          from: { ...rim, offset: { y: -steering.length } },
+          from: { ...rim, offset: { y: scaled<never>(-1, steering.length) } },
           to: rim,
           ...l.looks.grey,
         },
@@ -146,7 +146,7 @@ export function declareCarControls(
     fits: [
       {
         parts: ["steering-rim", "steering-spoke"],
-        depth: larger(0.5 * steering.rim, steering.spoke),
+        depth: larger(scaled<never>(0.5, steering.rim), steering.spoke),
       },
       {
         parts: ["steering-column", "steering-spoke"],

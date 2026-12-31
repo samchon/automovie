@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
+import type { AutoMovieArchetypeIroningSet } from "../models/props/household/AutoMovieArchetypeIroningSet";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -67,7 +67,7 @@ export function createClothesIron(
     })),
     { x: 0, y: scaled(-1, halfLength) },
     ...[...plan].reverse().map(({ across, along }) => ({
-      x: scaled(-across, halfWidth),
+      x: scaled(scaled<never>(-1, across), halfWidth),
       y: difference<Dimension>(halfLength, scaled(along, length)),
     })),
   ];
@@ -78,18 +78,18 @@ export function createClothesIron(
     IAutoMovieVector3,
     Dimension
   >[] => {
-    const back = scaled(-form.back, length);
+    const back = scaled(scaled<never>(-1, form.back), length);
     const place = (along: number) =>
-      sum<Dimension>(back, scaled(along * long, length));
+      sum<Dimension>(back, scaled(scaled<never>(along, long), length));
     return [
       ...plan.map(({ across, along }) => ({
-        x: scaled(across * broad, halfWidth),
+        x: scaled(scaled<never>(across, broad), halfWidth),
         y,
         z: place(along),
       })),
       { x: 0, y, z: place(1) },
       ...[...plan].reverse().map(({ across, along }) => ({
-        x: scaled(-across * broad, halfWidth),
+        x: scaled(scaled<never>(scaled<never>(-1, across), broad), halfWidth),
         y,
         z: place(along),
       })),
@@ -155,7 +155,7 @@ export function createClothesIron(
                 terms: {
                   handleHeight: 1,
                   handleDiameter: -0.5,
-                  dialDiameter: -form.dial,
+                  dialDiameter: scaled<never>(-1, form.dial),
                   gripRoom: -1,
                 },
                 minimum: 0,
@@ -305,14 +305,11 @@ export function createClothesIron(
       // The handle's round ends seat in the heel plate and body, and the steam button rises from its axis.
       { parts: ["handle", "heelPlate", "body", "button"], depth: radius },
       // The heel plate overlaps the rear of the tapered body.
-      ...(form.heel.deep + form.back > 0.5
-        ? [
-            {
-              parts: ["heelPlate", "body"],
-              depth: scaled(form.heel.deep + form.back - 0.5, length),
-            },
-          ]
-        : []),
+      {
+        parts: ["heelPlate", "body"],
+        enabled: { operator: ">", left: sum<never>(form.heel.deep, form.back), right: 0.5 },
+        depth: scaled(difference<never>(sum<never>(form.heel.deep, form.back), 0.5), length),
+      },
     ],
     joints: [
       {

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeFood } from "../models/props/household/AutoMovieArchetypeFood";
 
 /**
  * Estimated sizes of what no source measures: an apple's stalk and a

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { touching } from "../contact-surfaces/touching";
 import { COURT_COLORS } from "./COURT_COLORS";
 import { declareGoalPocket } from "./declareGoalPocket";
@@ -36,8 +36,8 @@ export function declareFieldGoal(
   // middle half a bar above it.
   const x = (side: number) => ({
     operator: "+",
-    left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 },
-    right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 },
+    left: { operator: "*", left: { dimension: "width" }, right: { operator: "*" as const, left: side, right: 0.5 } },
+    right: { operator: "*", left: { dimension: "bar" }, right: { operator: "*" as const, left: side, right: 0.5 } },
   } as const);
   const radius = ({
     operator: "*",

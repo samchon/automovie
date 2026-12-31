@@ -7,6 +7,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieQuaternion,
   IAutoMovieResolvedStaging,
   IAutoMovieRigidTransform,
@@ -138,12 +139,12 @@ export function findPassBorder(
   };
 }
 
-type IPoint = IAutoMovieStagingCoursePoints.IPoint;
+type IPoint = AutoMovieResolvedNumbers<IAutoMovieStagingCoursePoints.IPoint>;
 
 /** A key of the attitude in the axes of the first pass. */
 interface IKey {
   readonly second: number;
-  readonly key: IAutoMovieStagingAttitudeKeyed["keys"][number];
+  readonly key: AutoMovieResolvedNumbers<IAutoMovieStagingAttitudeKeyed>["keys"][number];
 }
 
 /** List the keys of both passes as one attitude, none where they do not share the key between them. */

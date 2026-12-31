@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import type { AutoMovieArchetypeRitualProps } from "../models/props/household/AutoMovieArchetypeRitualProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -39,7 +39,7 @@ export function createIncenseBurner(
   const inner = (out: number): Value => difference(scaled(out, radius), wall);
   const inAsh = (up: number): Value => sum(floorTop, scaled(up, ash));
   const toRim = (up: number): Value =>
-    sum(scaled(1 - up, ashTop), scaled(up, top));
+    sum(scaled(difference<never>(1, up), ashTop), scaled(up, top));
 
   const foot = (name: string): Node<IAutoMovieModelElement> => ({
     id: name,
@@ -58,7 +58,7 @@ export function createIncenseBurner(
       part: "floor",
       align: { y: "min" },
       turn: { y: turn },
-      reach: { x: scaled(build.feet / 2, diameter) },
+      reach: { x: scaled(scaled<never>(0.5, build.feet), diameter) },
     },
     child: { part: name, align: { y: "max" } },
   });
@@ -88,7 +88,7 @@ export function createIncenseBurner(
           reason: "The ash stays inside the bowl.",
         },
         {
-          terms: { diameter: floorShare - build.feet, footDiameter: -1 },
+          terms: { diameter: difference<never>(floorShare, build.feet), footDiameter: -1 },
           minimum: 0,
           reason: "The three feet stand under the floor.",
         },

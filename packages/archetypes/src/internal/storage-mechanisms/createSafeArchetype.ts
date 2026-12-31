@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
+import type { AutoMovieArchetypeSafe } from "../models/furniture/AutoMovieArchetypeSafe";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { withReference } from "../authored-measures/withReference";
 import { dressModel } from "../detail-forms/dressModel";

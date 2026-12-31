@@ -10,6 +10,7 @@ import { rotateVector } from "../rotation/quaternion";
 import { prepareLowestSinusoid } from "../swivel-arcs/prepareLowestSinusoid";
 import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { collisionIndex } from "./collisionIndex";
 
 /**
  * Tell what each leaf meets over the range of its joint, once for each joint and thing.
@@ -24,6 +25,8 @@ export function jointClearances(
   type V = IAutoMovieVector3;
   const axes = ["x", "y", "z"] as const;
   const result: IAutoMovieJointClearance[] = [];
+  if (!leaves.length || !obstacles.length) return result;
+  const candidates = collisionIndex(obstacles);
   for (const { placement, leaf, frame, carriers = [], within = [] } of leaves) {
     const met: Map<string, IAutoMovieJointClearance> = new Map();
     const world = preparePoint(frame);
@@ -95,9 +98,7 @@ export function jointClearances(
         }
       }
     }
-    for (const { node, bounds, box } of obstacles) {
-      if (axes.some((k) => max[k] < bounds.min[k] || min[k] > bounds.max[k]))
-        continue;
+    for (const { node, bounds, box } of candidates({ min, max })) {
       if (Math.min(max.y, bounds.max.y) - Math.max(min.y, bounds.min.y) <=
         placeWeldDistance([min, max, bounds.min, bounds.max])) continue;
       if (within.some((wall) => node === wall || node.startsWith(wall + "/")))

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import type { AutoMovieArchetypeRacket } from "../models/sport/equipment/AutoMovieArchetypeRacket";
 
 /**
  * What a sport's racket measures where its author says nothing and no maker's

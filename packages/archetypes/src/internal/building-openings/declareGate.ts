@@ -6,14 +6,14 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../models/architecture/building/AutoMovieArchetypeGate";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { releaseChannel } from "../rig-ties/releaseChannel";
-import { shutUntilAny } from "../rig-ties/shutUntilAny";
+import { AutoMovieArchetypeCoupling } from "../../primitives/physics/AutoMovieArchetypeCoupling";
 import { tieTripodArms } from "../turnstile/tieTripodArms";
 import { GATE_COLORS } from "./GATE_COLORS";
 
@@ -84,12 +84,13 @@ export function declareGate(
   const { name: label, sides, arms } = KINDS[params.kind];
   const armed: boolean = arms.length > 0;
   // From the lane's middle to a wing's axis, and from there to its free edge.
-  const axis = difference<Dimension>(scaled(0.5, passage), wing.post / 2);
-  const leaf = difference<Dimension>(axis, wing.gap / 2);
+  const axis = difference<Dimension>(scaled(0.5, passage), scaled<Dimension>(0.5, wing.post));
+  const leaf = difference<Dimension>(axis, scaled<Dimension>(0.5, wing.gap));
   const tall = difference<Dimension>(barrier, wing.foot);
   const face = scaled<Dimension>(-0.5, passage);
-  /** How far a disc of the hub's radius, leaning half a right angle, reaches. */
-  const rim: number = hub.radius * Math.SQRT1_2;
+  // The tilted end of the shaft reaches the cabinet face at the edge of the disc.
+  const tilt = 45;
+  const rim = scaled<Dimension>(hub.radius, { function: "sin", of: tilt });
   const hubEnd = {
     part: "hub",
     align: { y: "max" },
@@ -124,7 +125,7 @@ export function declareGate(
                   part: null,
                   offset: {
                     x: difference<Dimension>(face, rim),
-                    y: sum<Dimension>(barrier, hub.reach + rim),
+                    y: sum<Dimension>(barrier, sum<Dimension>(hub.reach, rim)),
                   },
                 },
                 to: {
@@ -148,7 +149,7 @@ export function declareGate(
                   from: { part: "hub-head" },
                   to: {
                     part: "hub-head",
-                    turn: { y: turn, z: -45 },
+                    turn: { y: turn, z: -tilt },
                     reach: { y: difference(quantity("reach"), hub.reach) },
                   },
                 },
@@ -159,7 +160,7 @@ export function declareGate(
             {
               id: `post-${name}`,
               color: colors.metal,
-              shape: { type: "cylinder", radius: wing.post / 2, height: tall },
+              shape: { type: "cylinder", radius: scaled<Dimension>(0.5, wing.post), height: tall },
             },
             {
               id: `wing-${name}`,
@@ -176,7 +177,7 @@ export function declareGate(
     connections: [
       ...sides.map(
         ({ name, sign, inner }): Node<IAutoMovieModelConnection> => ({
-          parent: { part: null, offset: { x: scaled(0.5 * sign, passage) } },
+          parent: { part: null, offset: { x: scaled(scaled<never>(0.5, sign), passage) } },
           child: { part: `cabinet-${name}`, align: { x: inner, y: "min" } },
         }),
       ),
@@ -201,7 +202,7 @@ export function declareGate(
     fits: armed
       ? [
           // The leaning hub enters the cabinet face so its rim leaves no gap.
-          { parts: ["cabinet-right", "hub"], depth: 2 * rim },
+          { parts: ["cabinet-right", "hub"], depth: scaled<Dimension>(2, rim) },
           // The hub and its three arms meet at the round head's centre.
           {
             parts: ["hub", "hub-head", ...arms.map((arm) => arm.id)],
@@ -215,7 +216,7 @@ export function declareGate(
       : sides.map(({ name }) => ({
           // Each wing is mounted on its post's axis.
           parts: [`post-${name}`, `wing-${name}`],
-          depth: wing.post / 2,
+          depth: scaled<Dimension>(0.5, wing.post),
         })),
     joints: armed
       ? [
@@ -286,7 +287,10 @@ export function declareGate(
       : {
           channels: [releaseChannel("release")],
           couplings: sides.map(({ joint }) =>
-            shutUntilAny<Dimension>(joint, [{ by: "release" }]),
+            AutoMovieArchetypeCoupling.hold({
+              id: `${joint}Catch`, held: joint,
+              while: [{ by: "release", from: 0, to: 0 }],
+            }),
           ),
         },
     physics: {

@@ -1,6 +1,6 @@
 import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 
 /**
  * Normalize a direct part declaration or an existing part use into a part use.

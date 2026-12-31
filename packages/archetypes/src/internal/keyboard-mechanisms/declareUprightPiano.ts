@@ -3,13 +3,11 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelJoint,
   IAutoMovieModelOutlinePoint,
   IAutoMovieModelRelation,
-  IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
+import type { AutoMovieArchetypeUprightPiano } from "../models/music/AutoMovieArchetypeUprightPiano";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -20,18 +18,12 @@ import type { InstrumentDimension } from "../instrument-construction/InstrumentD
 import { UPRIGHT_PIANO_BUILD } from "./UPRIGHT_PIANO_BUILD";
 import { UPRIGHT_PIANO_COLORS } from "./UPRIGHT_PIANO_COLORS";
 import { listPianoKeys } from "./listPianoKeys";
+import { pianoPedals } from "./pianoPedals";
 
 type Dimension = InstrumentDimension;
 type Affordance = AutoMovieArchetypeUprightPiano.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Keys = ReturnType<typeof listPianoKeys>[number];
-
-/** Where the pedals stand, in units of the damper pedal's `right`. */
-const PEDALS = [
-  { name: "damper", side: 1 },
-  { name: "soft", side: -1 },
-  { name: "middle", side: 0 },
-] as const;
+type Keys = ReturnType<typeof listPianoKeys>["shapes"][number];
 
 /** A hinge's axis along the keyboard, and the parts' height across it. */
 const ALONG_KEYS = { out: { x: 1, y: 0, z: 0 }, along: "y" } as const;
@@ -76,32 +68,16 @@ export function declareUprightPiano(
     right: 7,
   } as const;
   const body = difference<Dimension>({ dimension: "depth" }, keyLength);
-  const between = difference<Dimension>(width, 2 * panel);
+  const between = difference<Dimension>(width, scaled<never>(2, panel));
   const wall = difference<Dimension>(height, panel);
   const cheekHeight = sum<Dimension>(keyHeight, blackRise);
   const hinged = { y: sum<Dimension>(cheekHeight, fallboard) };
   const sill = difference<Dimension>(keyHeight, white);
-  const groups = listPianoKeys(build.keys, build.lowest);
-  const whites: number = groups
-    .filter(({ cut }) => cut !== null)
-    .reduce((total, { keys }) => total + keys.length, 0);
+  const { whites, offset, shapes, count } = listPianoKeys(build.keys, build.lowest);
   const keyboard = scaled<Dimension>(whites, step);
-  const span = difference<Dimension>(width, 2 * cheek);
+  const span = difference<Dimension>(width, scaled<never>(2, cheek));
 
   const front = { part: "lower-panel", align: { y: "min", z: "max" } } as const;
-  const pedals = PEDALS.filter(
-    ({ name }) =>
-      name === "damper" || build.pedals === 3 || (build.pedals === 2 && name === "soft"),
-  ).map(({ name, side }) => ({
-    neck: `${name}-pedal-neck`,
-    plate: `${name}-pedal-plate`,
-    button: `${name}Pedal` as const,
-    hinge: `${name}PedalHinge` as const,
-    x: side * pedal.right,
-  }));
-  const plates: readonly string[] = pedals.map(({ plate }) => plate);
-  const necks: readonly string[] = pedals.map(({ neck }) => neck);
-
   const box = (
     id: string,
     size: Node<{ width: number; height: number; depth: number }>,
@@ -112,6 +88,75 @@ export function declareUprightPiano(
     color,
   });
 
+  const pedalGroup = pianoPedals<IAutoMovieModelDeclaration.IGroupBody<Dimension>>(
+    build.pedals,
+    ({ name, side, beside }) => {
+      const x = scaled<never>(side, pedal.right);
+      const neck = `${name}-pedal-neck`;
+      const plate = `${name}-pedal-plate`;
+      return {
+        parts: [
+          box(
+            neck,
+            {
+              width: scaled<never>(build.neck, pedal.width),
+              height: pedal.thickness,
+              depth: difference<never>(sum<never>(pedal.projection, pedal.thickness), scaled<never>(0.5, pedal.depth)),
+            },
+            colors.pedal,
+          ),
+          box(
+            plate,
+            { width: pedal.width, height: pedal.thickness, depth: pedal.depth },
+            colors.pedal,
+          ),
+        ],
+        holes: {
+          "lower-panel": [
+            rectangleOutline<Dimension>(
+              sum<never>(scaled<never>(build.neck, pedal.width), scaled<never>(2, build.play)),
+              sum<never>(pedal.thickness, scaled<never>(2, build.play)),
+              { x, y: difference<never>(pedal.restHeight, scaled<never>(0.5, pedal.thickness)) },
+            ),
+          ],
+        },
+        connections: [
+          {
+            parent: {
+              ...front,
+              offset: { x, y: pedal.restHeight, z: pedal.projection },
+            },
+            child: { part: plate, align: { y: "max" } },
+          },
+          {
+            parent: { part: plate, align: { y: "max", z: "min" } },
+            child: { part: neck, align: { y: "max", z: "max" } },
+          },
+        ],
+        joints: [{
+          id: `${name}PedalHinge`,
+          kind: "hinge",
+          at: { ...front, offset: { x, y: pedal.restHeight }, facing: ALONG_KEYS },
+          travel: pedal.travel,
+          carries: [neck, plate],
+        }],
+        sites: touching([{
+          id: `${name}Pedal`,
+          at: { part: plate, align: { y: "max" } },
+          width: pedal.width,
+          depth: pedal.depth,
+        }]),
+        relations: [
+          { type: "above", things: [neck, plate] },
+          { type: "apart", things: [neck, plate], from: ["lower-panel"] },
+          ...beside.flatMap((other): IAutoMovieModelRelation<Affordance>[] => [
+            { type: "apart", things: [plate], from: [`${other}-pedal-plate`] },
+            { type: "apart", things: [neck], from: [`${other}-pedal-neck`] },
+          ]),
+        ],
+      };
+    },
+  );
   return {
     type: "model",
     location: params.location,
@@ -125,7 +170,7 @@ export function declareUprightPiano(
       box("floor", {
         width: between,
         height: panel,
-        depth: difference<Dimension>(body, build.back + panel),
+        depth: difference<Dimension>(body, sum<never>(build.back, panel)),
       }),
       {
         id: "lower-panel",
@@ -135,13 +180,7 @@ export function declareUprightPiano(
             x: 0,
             y: scaled(0.5, sill),
           }),
-          holes: pedals.map(({ x }) =>
-            rectangleOutline<Dimension>(
-              build.neck * pedal.width + 2 * build.play,
-              pedal.thickness + 2 * build.play,
-              { x, y: pedal.restHeight - pedal.thickness / 2 },
-            ),
-          ),
+          holes: [],
           depth: panel,
         },
         color: colors.case,
@@ -165,37 +204,13 @@ export function declareUprightPiano(
           )
         : []),
       box("fallboard", { width: keyboard, height: keyLength, depth: fallboard }),
-      ...pedals.flatMap(({ neck, plate }) => [
-        box(
-          neck,
-          {
-            width: build.neck * pedal.width,
-            height: pedal.thickness,
-            depth: pedal.projection + pedal.thickness - pedal.depth / 2,
-          },
-          colors.pedal,
-        ),
-        box(
-          plate,
-          { width: pedal.width, height: pedal.thickness, depth: pedal.depth },
-          colors.pedal,
-        ),
-      ]),
-      ...groups.map(({ id, cut }) =>
-        cut === null
-          ? box(
-              id,
-              {
-                width: blackWidth,
-                height: sum<Dimension>(blackRise, white),
-                depth: blackLength,
-              },
-              colors.black,
-            )
-          : whiteKey(id, cut),
-      ),
     ],
-    repeats: groups.map(keyRow),
+    groups: [pedalGroup, {
+      count,
+      index: "key",
+      first: 1,
+      each: { groups: shapes.map(keyShape) },
+    }],
     connections: [
       {
         parent: { part: null },
@@ -262,55 +277,8 @@ export function declareUprightPiano(
         parent: { ...front, offset: hinged },
         child: { part: "fallboard", align: { y: "min", z: "min" } },
       },
-      ...pedals.flatMap((
-        { neck, plate, x },
-      ): Node<IAutoMovieModelConnection>[] => [
-        {
-          parent: {
-            ...front,
-            offset: { x, y: pedal.restHeight, z: pedal.projection },
-          },
-          child: { part: plate, align: { y: "max" } },
-        },
-        {
-          parent: { part: plate, align: { y: "max", z: "min" } },
-          child: { part: neck, align: { y: "max", z: "max" } },
-        },
-      ]),
-      ...groups.map(
-        ({ id, cut }): Node<IAutoMovieModelConnection> =>
-          cut === null
-            ? {
-                parent: { part: null, offset: { y: dip } },
-                child: { part: id, align: { y: "min", z: "min" } },
-              }
-            : {
-                // The outline is drawn from above, its height toward the player.
-                parent: {
-                  part: null,
-                  offset: { y: dip, z: scaled(0.5, keyLength) },
-                  turn: { x: 90 },
-                },
-                child: { part: id, align: { z: "max" } },
-              },
-      ),
     ],
     joints: touching([
-      ...pedals.map(
-        ({ neck, plate, hinge, x }): Node<
-          IAutoMovieModelJoint<Affordance>
-        > => ({
-          id: hinge,
-          kind: "hinge",
-          at: {
-            ...front,
-            offset: { x, y: pedal.restHeight },
-            facing: ALONG_KEYS,
-          },
-          travel: pedal.travel,
-          carries: [neck, plate],
-        }),
-      ),
       {
         id: "lid",
         kind: "hinge",
@@ -332,20 +300,8 @@ export function declareUprightPiano(
       },
     ]),
     relations: [
-      {
-        type: "apart",
-        things: groups.map(({ id }) => id),
-        from: groups.map(({ id }) => id),
-      },
-      { type: "apart", things: groups.map(({ id }) => id), from: ["key-bed"] },
-      { type: "above", things: [...necks, ...plates] },
-      { type: "apart", things: [...necks, ...plates], from: ["lower-panel"] },
-      ...(pedals.length > 1
-        ? [
-            { type: "apart", things: plates, from: plates },
-            { type: "apart", things: necks, from: necks },
-          ] satisfies IAutoMovieModelRelation<Affordance>[]
-        : []),
+      { type: "apart", things: [], from: [] },
+      { type: "apart", things: [], from: ["key-bed"] },
     ],
     sites: touching([
       {
@@ -358,12 +314,6 @@ export function declareUprightPiano(
         width: keyboard,
         depth: keyLength,
       },
-      ...pedals.map(({ plate, button }) => ({
-        id: button,
-        at: { part: plate, align: { y: "max" as const } },
-        width: pedal.width,
-        depth: pedal.depth,
-      })),
     ]),
     physics: {
       mass: { dimension: "mass" },
@@ -372,14 +322,31 @@ export function declareUprightPiano(
     },
   };
 
-  /** The keys of one shape, each at its place among the white ones. */
-  function keyRow({ id, keys, below, cut }: Keys): Node<IAutoMovieModelRepeat> {
-    const first: number = below[0]! + (cut === null ? 0 : 0.5) - whites / 2;
+  /** The chosen key stands at its own step on the bed, with no shared motion. */
+  function keyShape({ id, cut, selection }: Keys): IAutoMovieModelDeclaration.IGroup<Dimension> {
+    const x = scaled<Dimension | "{key}">(offset, step);
+    const bed = { part: "key-bed", align: { y: "max", z: "min" } } as const;
+    const part = cut === null
+      ? box(id, {
+          width: blackWidth,
+          height: sum<Dimension>(blackRise, white),
+          depth: blackLength,
+        }, colors.black)
+      : whiteKey(id, cut);
     return {
-      parts: [id],
-      joints: [
-        {
-          id: "key",
+      ...selection,
+      atFirst: {
+        parts: [{ roughness: 0.8, ...part }],
+        connections: [cut === null ? {
+          parent: { ...bed, offset: { x, y: dip } },
+          child: { part: id, align: { y: "min", z: "min" } },
+        } : {
+          // The white outline is drawn from above, its height toward the player.
+          parent: { ...bed, offset: { x, y: dip, z: scaled(0.5, keyLength) }, turn: { x: 90 } },
+          child: { part: id, align: { z: "max" } },
+        }],
+        joints: [{
+          id: "key{key}",
           kind: "slider",
           axis: PRESSED,
           at:
@@ -396,21 +363,10 @@ export function declareUprightPiano(
           travel: dip,
           carries: [id],
           rides: null,
-        },
-      ],
-      separator: "",
-      at: {
-        part: "key-bed",
-        align: { y: "max", z: "min" },
-        offset: { x: scaled(first, step) },
+        }],
+        relationThings: { 0: [id], 1: [id] },
+        relationFrom: { 0: [id] },
       },
-      course: { type: "line", along: "x", align: "min" },
-      count: keys.length,
-      spacing: step,
-      ...(keys.length > 1
-        ? { pattern: below.slice(1).map((place, i) => place - below[i]!) }
-        : {}),
-      numbers: keys,
     };
   }
 
@@ -420,11 +376,11 @@ export function declareUprightPiano(
     cut: NonNullable<Keys["cut"]>,
   ): Node<IAutoMovieModelElement> {
     const edge = (side: 1 | -1) =>
-      scaled<Dimension>(side / 2, difference<Dimension>(step, gap));
+      scaled<Dimension>(scaled<never>(0.5, side), difference<Dimension>(step, gap));
     const beside = (side: 1 | -1) =>
       scaled<Dimension>(
-        side / 2,
-        difference<Dimension>(step, blackWidth + 2 * gap),
+        scaled<never>(0.5, side),
+        difference<Dimension>(step, sum<never>(blackWidth, scaled<never>(2, gap))),
       );
     const near = scaled<Dimension>(0.5, keyLength);
     const far = scaled<Dimension>(-0.5, keyLength);

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTap } from "../../models/architecture/interior/AutoMovieArchetypeTap";
+import type { AutoMovieArchetypeTap } from "../models/architecture/interior/AutoMovieArchetypeTap";
 
 /** Authored colors of a mixer tap, which its author may replace. */
 export const TAP_COLORS: Readonly<

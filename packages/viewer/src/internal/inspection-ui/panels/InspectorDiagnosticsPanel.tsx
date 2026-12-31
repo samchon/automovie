@@ -1,5 +1,5 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import { useMemo, type ChangeEvent, type JSX } from "react";
+import { useMemo, useRef, type ChangeEvent, type JSX, type RefObject } from "react";
 
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
@@ -7,7 +7,6 @@ import type { IInspectorIncidentGroup } from "../../inspection/IInspectorInciden
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
 import { describeFindingSubjects } from "../../inspection/describeFindingSubjects";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
-import { groupInspectorIncidents } from "../../inspection/groupInspectorIncidents";
 import { prepareInspectorSecond } from "../../inspection/prepareInspectorSecond";
 import { showInspectorFinding } from "../../inspection/showInspectorFinding";
 import { InspectorRows } from "../InspectorRows";
@@ -47,22 +46,78 @@ export function InspectorDiagnosticsPanel(
   );
   const incidents: readonly IAutoMovieViewerInspectorScene.IIncident[] =
     useInspectorReport(reports, INSPECTOR_REPORTS.incidents);
-  const rows: IRow[] = useMemo(
-    (): IRow[] =>
-      groupInspectorIncidents(incidents).flatMap((
-        group: IInspectorIncidentGroup,
-      ): IRow[] => [
-        { kind: "finding", id: group.id, group },
-        ...group.visits.map(
-          (visit: IInspectorIncidentGroup.IVisit): IRow => ({
-            kind: "visit",
-            id: String(visit.order),
-            visit,
-          }),
-        ),
-      ]),
-    [incidents],
-  );
+  // Fold newly appended incidents incrementally into persistent finding groups
+  // so long playback avoids O(N^2) re-grouping on every reported incident.
+  const accumulatedRef: RefObject<IIncrementalIncidents> = useRef<IIncrementalIncidents>({
+    count: 0,
+    first: undefined,
+    last: undefined,
+    groups: new Map(),
+  });
+  const rows: IRow[] = useMemo((): IRow[] => {
+    const state: IIncrementalIncidents = accumulatedRef.current;
+    const isPrefixExtension: boolean =
+      state.count <= incidents.length &&
+      (state.count === 0 ||
+        (incidents[0] === state.first &&
+          incidents[state.count - 1] === state.last));
+    let startOrder: number = state.count;
+    if (!isPrefixExtension) {
+      state.groups.clear();
+      startOrder = 0;
+    }
+    for (let order: number = startOrder; order < incidents.length; ++order) {
+      const incident: IAutoMovieViewerInspectorScene.IIncident = incidents[order]!;
+      const first: IAutoMovieInspectionDiagnostics.IObservation =
+        incident.kind === "first" ? incident.observation : incident.episode.first;
+      const { finding } = first;
+      const id: string = incidentFindingKey(finding);
+      let entry: IAccumulatedIncidentGroup | undefined = state.groups.get(id);
+      if (entry === undefined) {
+        entry = { id, finding, visits: [], opened: new Map() };
+      } else {
+        state.groups.delete(id);
+      }
+      const existing: number | undefined = entry.opened.get(first);
+      if (existing === undefined) {
+        const slot: number = entry.visits.length;
+        entry.visits.push({ order, incident });
+        if (incident.kind === "first") entry.opened.set(first, slot);
+      } else {
+        entry.visits[existing] = {
+          order: entry.visits[existing]!.order,
+          incident,
+        };
+        if (incident.kind !== "first") entry.opened.delete(first);
+      }
+      state.groups.set(id, entry);
+    }
+    state.count = incidents.length;
+    state.first = incidents[0];
+    state.last = incidents.length > 0 ? incidents[incidents.length - 1] : undefined;
+
+    const groupsList: IAccumulatedIncidentGroup[] = Array.from(
+      state.groups.values(),
+    );
+    const out: IRow[] = [];
+    for (let g: number = groupsList.length - 1; g >= 0; --g) {
+      const entry: IAccumulatedIncidentGroup = groupsList[g]!;
+      const visits: IInspectorIncidentGroup.IVisit[] = entry.visits
+        .slice()
+        .reverse();
+      const group: IInspectorIncidentGroup = {
+        id: entry.id,
+        finding: entry.finding,
+        visits,
+      };
+      out.push({ kind: "finding", id: group.id, group });
+      for (let v: number = 0; v < visits.length; ++v) {
+        const visit: IInspectorIncidentGroup.IVisit = visits[v]!;
+        out.push({ kind: "visit", id: String(visit.order), visit });
+      }
+    }
+    return out;
+  }, [incidents]);
   return (
     <div>
       <label className="am-line am-gap">
@@ -173,4 +228,32 @@ interface IVisitProps {
 interface IInspectorDiagnosticsPanelProps {
   /** The inspector's state. */
   readonly context: IAutoMovieViewerInspectorPanel.IContext;
+}
+
+interface IAccumulatedIncidentGroup {
+  readonly id: string;
+  readonly finding: IAutoMovieInspectionDiagnostics.IFinding;
+  readonly visits: IInspectorIncidentGroup.IVisit[];
+  readonly opened: Map<IAutoMovieInspectionDiagnostics.IObservation, number>;
+}
+
+interface IIncrementalIncidents {
+  count: number;
+  first: IAutoMovieViewerInspectorScene.IIncident | undefined;
+  last: IAutoMovieViewerInspectorScene.IIncident | undefined;
+  readonly groups: Map<string, IAccumulatedIncidentGroup>;
+}
+
+/** Deterministic collision-free key for a finding without JSON serialization. */
+function incidentFindingKey(
+  finding: IAutoMovieInspectionDiagnostics.IFinding,
+): string {
+  let key: string = `${finding.check.length}:${finding.check}|${finding.key.length}:${finding.key}|`;
+  key += finding.code === undefined ? "-" : `${finding.code.length}:${finding.code}`;
+  key += `|${finding.paths.length}`;
+  for (let i: number = 0; i < finding.paths.length; ++i) {
+    const path: string = finding.paths[i]!;
+    key += `|${path.length}:${path}`;
+  }
+  return key;
 }

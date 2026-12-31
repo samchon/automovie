@@ -94,8 +94,8 @@ export function resolveInspectionView(
         placed.target.y - placed.position.y,
         placed.target.z - placed.position.z,
       );
-      const camera: THREE.OrthographicCamera =
-        (cameras.orthographic ??= new THREE.OrthographicCamera());
+      cameras.orthographic ??= new THREE.OrthographicCamera();
+      const camera: THREE.OrthographicCamera = cameras.orthographic;
       setMetricFrustum(camera, props.width, props.height, metresPerPixel!);
       const clips: { near: number; far: number } =
         (view.type === "fixed" ? view.clip : undefined) ??
@@ -202,8 +202,8 @@ export function resolveInspectionView(
     fovDeg: null,
     far: lens.far,
   });
-  const camera: THREE.OrthographicCamera =
-    (cameras.orthographic ??= new THREE.OrthographicCamera());
+  cameras.orthographic ??= new THREE.OrthographicCamera();
+  const camera: THREE.OrthographicCamera = cameras.orthographic;
   camera.near = fit.near;
   camera.far = fit.far;
   setMetricFrustum(

@@ -4,7 +4,7 @@
  */
 export type IStructuredRank =
   | {
-      readonly kind: "dense";
+      readonly kind?: "dense";
       readonly matrix: Float64Array;
       readonly lower: Float64Array;
       readonly upper: Float64Array;

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
+import type { AutoMovieArchetypeStandingLamp } from "../models/props/household/AutoMovieArchetypeStandingLamp";
 
 /** The form of each named standing lamp. */
 export const STANDING_LAMP_FORMS: Readonly<

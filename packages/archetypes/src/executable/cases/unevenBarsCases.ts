@@ -1,5 +1,6 @@
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
-import { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
+import { asPartCase } from "./internal/asPartCase";
+import { AutoMovieArchetypeUnevenBars } from "../../templates/gym/AutoMovieArchetypeUnevenBars";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -10,6 +11,13 @@ import type { IArchetypePromise } from "./IArchetypePromise";
  */
 const DIAMETER: number = 0.04;
 
+/** The links and the ends beyond the posts that a rail which can sag is made of. */
+const railOf = (bar: "lowBar" | "highBar"): readonly string[] =>
+  ["Left", "Right"].flatMap((hand) => [
+    `frame/${bar}${hand}End`,
+    ...[1, 2, 3, 4].map((k) => `${bar}${hand}${k}/${bar}${hand}${k}`),
+  ]);
+
 /** A bar's top stands this high above the floor. */
 function top(bar: "lowBar" | "highBar", equals: number): IArchetypePromise {
   return {
@@ -17,7 +25,7 @@ function top(bar: "lowBar" | "highBar", equals: number): IArchetypePromise {
     read: {
       type: "distance",
       from: { at: {} },
-      to: { parts: [bar], align: { y: "max" } },
+      to: { parts: railOf(bar), align: { y: "max" } },
       along: "y",
     },
     equals,
@@ -27,16 +35,22 @@ function top(bar: "lowBar" | "highBar", equals: number): IArchetypePromise {
 
 /** The bars at the given heights and diagonal, and what keeps them there. */
 function bars(low: number, high: number, diagonal: number): IArchetypeCase {
+  const { mass, ...sizes } = GYM_INPUTS.unevenBars;
   return {
     create: () =>
-      AutoMovieArchetypeUnevenBars.create({
-        ...GYM_INPUTS.unevenBars, length: 2.4,
-        lowHeight: low,
-        highHeight: high,
-        diagonal,
-        diameter: DIAMETER,
-        sag: 0.085,
-      }),
+      asPartCase(
+        `uneven-bars-${low}-${high}-${diagonal}`,
+        AutoMovieArchetypeUnevenBars.part({
+          ...sizes,
+          massKg: mass,
+          length: 2.4,
+          lowHeight: low,
+          highHeight: high,
+          diagonal,
+          diameter: DIAMETER,
+          sag: 0.085,
+        }),
+      ),
     promises: [
       top("lowBar", low),
       top("highBar", high),
@@ -61,20 +75,23 @@ function bars(low: number, high: number, diagonal: number): IArchetypeCase {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["lowBar", "highBar"], align: { z: "center" } },
+          to: { parts: [...railOf("lowBar"), ...railOf("highBar")], align: { z: "center" } },
           along: "z",
         },
         equals: 0,
         within: 1e-6,
       },
       ...(["lowBar", "highBar"] as const).flatMap((bar) =>
-        (["left", "right"] as const).flatMap((end): IArchetypePromise[] => [
+        ([
+          ["left", "Left"],
+          ["right", "Right"],
+        ] as const).flatMap(([end, hand]): IArchetypePromise[] => [
           {
             name: `the ${bar}'s ${end} post stands on its foot`,
             read: {
               type: "distance",
-              from: { parts: [`foot-${end}`], align: { y: "max" } },
-              to: { parts: [`${bar}-post-${end}`], align: { y: "min" } },
+              from: { parts: [`frame/${end}Foot`], align: { y: "max" } },
+              to: { parts: [`frame/${bar}${hand}Post`], align: { y: "min" } },
               along: "y",
             },
             equals: 0,
@@ -85,7 +102,7 @@ function bars(low: number, high: number, diagonal: number): IArchetypeCase {
             read: {
               type: "distance",
               from: { site: bar },
-              to: { parts: [`${bar}-post-${end}`], align: { y: "max" } },
+              to: { parts: [`frame/${bar}${hand}Post`], align: { y: "max" } },
               along: "y",
             },
             least: 0,

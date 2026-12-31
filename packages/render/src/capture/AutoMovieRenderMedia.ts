@@ -1,10 +1,10 @@
 import type { IAutoMovieInspectionPass } from "@automovie/interface";
 
-import { describeFrames as describeFramesInternal } from "../internal/capture-guides/describeFrames";
-import { findFrame as findFrameInternal } from "../internal/capture-guides/findFrame";
-import { framePath as framePathInternal } from "../internal/capture-guides/framePath";
-import { framePattern as framePatternInternal } from "../internal/capture-guides/framePattern";
-import { passFrames as passFramesInternal } from "../internal/capture-guides/passFrames";
+import * as describeFramesModule from "../internal/capture-guides/describeFrames";
+import * as findFrameModule from "../internal/capture-guides/findFrame";
+import * as framePathModule from "../internal/capture-guides/framePath";
+import * as framePatternModule from "../internal/capture-guides/framePattern";
+import * as passFramesModule from "../internal/capture-guides/passFrames";
 import { describeRenderPasses } from "../internal/render-passes/describeRenderPasses";
 import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderFrameSequence } from "./IAutoMovieRenderFrameSequence";
@@ -39,7 +39,7 @@ export namespace AutoMovieRenderMedia {
     props: Pick<IAutoMovieRenderFrameSequence, "count"> &
       Partial<IAutoMovieRenderFrameSequence>,
   ): IAutoMovieRenderFrameSequence {
-    return describeFramesInternal(props);
+    return describeFramesModule.describeFrames(props);
   }
 
   /** The sequence of a pass beside the beauty one, tagged by the pass's id. */
@@ -47,7 +47,7 @@ export namespace AutoMovieRenderMedia {
     beauty: IAutoMovieRenderFrameSequence,
     pass: string,
   ): IAutoMovieRenderFrameSequence {
-    return passFramesInternal(beauty, pass);
+    return passFramesModule.passFrames(beauty, pass);
   }
 
   /** The path of file `index` of a sequence, counted from zero. */
@@ -55,14 +55,14 @@ export namespace AutoMovieRenderMedia {
     sequence: IAutoMovieRenderFrameSequence,
     index: number,
   ): string {
-    return framePathInternal(sequence, index);
+    return framePathModule.framePath(sequence, index);
   }
 
   /** The pattern FFmpeg reads or writes a sequence by. */
   export function framePattern(
     sequence: IAutoMovieRenderFrameSequence,
   ): string {
-    return framePatternInternal(sequence);
+    return framePatternModule.framePattern(sequence);
   }
 
   /** The index of a path in a sequence, or null when it is none of its files. */
@@ -70,6 +70,6 @@ export namespace AutoMovieRenderMedia {
     sequence: IAutoMovieRenderFrameSequence,
     path: string,
   ): number | null {
-    return findFrameInternal(sequence, path);
+    return findFrameModule.findFrame(sequence, path);
   }
 }

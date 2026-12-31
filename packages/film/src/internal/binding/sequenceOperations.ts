@@ -33,11 +33,12 @@ export function sequenceOperations(
   function bound(
     input: IAutoMovieCompilerFilm.ISequence,
     scope: IAutoMovieCompilerRequest,
+    mode: "full" | "clock" | "events" = "full",
   ): IFilmResult<IBoundEdit, IBoundEdit | null> {
     if (typeof input === "string" || input.type !== "production")
-      return bindEdit(scope, input);
+      return bindEdit(scope, input, { mode });
     if (input instanceof ProductionReader)
-      return { success: true, value: input.bound };
+      return conclude<IBoundEdit | null>(input.bound, input.preparationFindings);
     return refuse(
       "film.layout",
       "stale",
@@ -53,9 +54,10 @@ export function sequenceOperations(
     input: IAutoMovieCompilerFilm.ISequence,
     scope: IAutoMovieCompilerRequest,
     answer: (value: IBoundEdit) => IFilmResult<Value, Value | null>,
+    mode: "full" | "clock" | "events" = "full",
   ): IFilmResult<Value> {
     const found: IFindings = { errors: [], warnings: [] };
-    const value: IBoundEdit | null = gather(found, bound(input, scope));
+    const value: IBoundEdit | null = gather(found, bound(input, scope, mode));
     return publish<Value>(
       conclude<Value | null>(value && gather(found, answer(value)), found),
     );
@@ -63,18 +65,27 @@ export function sequenceOperations(
   return {
     prepare(input): ReturnType<IAutoMovieCompilerFilm["prepare"]> {
       if (input instanceof ProductionReader)
-        return { success: true, value: input };
+        return publish<ProductionReader>(
+          conclude<ProductionReader | null>(input, input.preparationFindings),
+        );
       const scope: IAutoMovieCompilerRequest = local(input);
-      return ask<ProductionReader>(input, scope, (value) => prepareProduction(scope, queries, value));
+      const checkRevision = scope.captureRevision?.();
+      const found: IFindings = { errors: [], warnings: [] };
+      const value: IBoundEdit | null = gather(found, bound(input, scope));
+      return publish<ProductionReader>(value
+        ? prepareProduction(scope, queries, value, found, checkRevision)
+        : conclude<ProductionReader | null>(null, found));
     },
-    layout: (input) => ask(input, local(input), ({ edit }) => ({ success: true, value: structuredClone(edit.display) })),
-    schedule: (input) => ask(input, local(input), ({ edit }) => scheduleEdit(edit)),
+    layout: (input) => ask(input, local(input), ({ edit }) => ({ success: true, value: structuredClone(edit.display) }), "clock"),
+    schedule: (input) =>
+      input instanceof ProductionReader
+        ? input.readSchedule()
+        : ask(input, local(input), ({ edit }) => scheduleEdit(edit), "clock"),
     anchor: (input, second, side) => ask(input.type === "current" ?
       { type: "sequence-key", sequenceId: input.sequenceId, scope: input.scope ?? [] } : input.production, request,
-    ({ edit }) => resolveAnchor(edit, input.type === "selection" ? input.entry : input.entryId, second, side)),
+    ({ edit }) => resolveAnchor(edit, input.type === "selection" ? input.entry : input.entryId, second, side), "clock"),
     events(input): ReturnType<IAutoMovieCompilerFilm["events"]> {
-      if (input instanceof ProductionReader)
-        return { success: true, value: structuredClone(input.events) };
+      if (input instanceof ProductionReader) return input.readEvents();
       const scope: IAutoMovieCompilerRequest = local(input);
       return ask<IAutoMovieCompilerFilm.IEvent[]>(input, scope, (
         { edit, bindings },
@@ -93,7 +104,7 @@ export function sequenceOperations(
           a,
           b,
         ): number => a.productionSecond - b.productionSecond), found);
-      });
+      }, "events");
     },
   };
 }

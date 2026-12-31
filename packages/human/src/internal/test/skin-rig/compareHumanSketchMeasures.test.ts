@@ -32,10 +32,13 @@ test("each failed diagonal names its own cut", (): void => {
   }), ["flip=false: side", "flip=true: front"]);
 });
 
-test("a survey keeps both tape budgets and requires two reasons for an invisible landmark", (): void => {
+test("a survey checks each local size and requires two reasons for an invisible landmark", (): void => {
   const sizes = { chestDepth: 200, stature: 1600, waistHeight: 900 };
   assert.deepEqual(compareHumanSketchMeasures(sizes, [], (flip) => ({
     chestDepth: flip ? 198 : 202, stature: flip ? 1608 : 1592, waistHeight: "no mark",
+  })), ["chestDepth 2 / -2 mm"]);
+  assert.deepEqual(compareHumanSketchMeasures(sizes, [], (flip) => ({
+    chestDepth: flip ? 199 : 201, stature: flip ? 1608 : 1592, waistHeight: "no mark",
   })), []);
   assert.deepEqual(compareHumanSketchMeasures(sizes, [], (flip) => ({ ...sizes, waistHeight: flip ? "no mark" : 900 })),
     ["waistHeight 0 / no mark mm"]);

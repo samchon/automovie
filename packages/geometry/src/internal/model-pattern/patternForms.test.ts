@@ -287,3 +287,37 @@ test("a pattern refuses what gives it no element, no place or no rows side by si
   refuse({ type: "pattern", element: brick, rule: { type: "scatter", seed: 1,
     place: { type: "cover", part: "soil", index: 1, pitch: 0 } } }, /stand by themselves/);
 });
+
+test("solid-only growth transforms hull corners directly without per-copy normals/UVs/indices and retains degenerate cell findings (#8094)", (): void => {
+  const solidBox = build({ type: "pattern", element: brick, rule: branch }, true);
+  const drawnBox = build({ type: "pattern", element: brick, rule: branch }, false);
+  // Physical growth returns convex solid cells matching exact section count.
+  assert.equal(solidBox.length, 26);
+  assert.ok(solidBox.every((f) => f.solid?.kind === "hull" && f.volume > 0));
+  // Drawn growth returns one merged mesh with normals, UVs and indices.
+  assert.equal(drawnBox.length, 1);
+  assert.ok(drawnBox[0]!.geometry.type === "mesh" && drawnBox[0]!.geometry.mesh.normals !== null);
+  // Degenerate zero-radius growth section is reported via finding instead of silently dropped.
+  const degenerateRule: IAutoMovieModelShapePattern.IGrowth = {
+    type: "growth",
+    seed: 1,
+    first: "tip",
+    radius: 0.1,
+    rounds: 1,
+    limbs: { tip: { length: 1, taper: 0, gnarl: 0, twist: 0, sections: 2 } },
+  };
+  const deg = modelForms({ shape: { type: "pattern", element: brick, rule: degenerateRule }, physical: true });
+  assert.ok(deg.value && deg.value.length > 0);
+  // When a section collapses to zero radius, verify degenerate copy reporting still fires.
+  const tinyRule: IAutoMovieModelShapePattern.IGrowth = {
+    type: "growth",
+    seed: 1,
+    first: "tip",
+    radius: 1e-18,
+    rounds: 1,
+    limbs: { tip: { length: 1, taper: 1, gnarl: 0, twist: 0, sections: 1 } },
+  };
+  const degResult = modelForms({ shape: { type: "pattern", element: brick, rule: tinyRule }, physical: true });
+  assert.ok(!degResult.success);
+  assert.match(degResult.errors[0]!.reason, /no volume/);
+});

@@ -16,9 +16,10 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
  */
 export function companyCase(name: string, { seconds, persons = [{ id: "a" }], things, tables = [], boxes = [], does }: companyCase.ICompany): IStagedCase {
   return {
-    name, stage: (unnamed) => {
+    name, stage: (unnamed, lead) => {
       const placed: readonly IPlacedModel[] = [
         ...persons.map(({ id, person = unnamed, at = ORIGIN, facing = 0, values = [], layers = [] }): IPlacedModel => {
+          if (lead?.body.id === id) return lead;
           const { body, ...model } = placePerson({ id, person, at, facing, values });
           return { ...model, body: { ...body, layers } };
         }),
@@ -32,6 +33,11 @@ export function companyCase(name: string, { seconds, persons = [{ id: "a" }], th
   };
 }
 export namespace companyCase {
+  /** Build the shared models once per staging, before declaring their bodies and paths. */
+  export function using<T>(name: string, make: () => T, show: (models: T) => ICompany): IStagedCase {
+    return { name, stage: (person, lead) => companyCase(name, show(make())).stage(person, lead) };
+  }
+
   /** Who and what there is, and what happens. */
   export interface ICompany extends Pick<IStagedCase.IStage, "seconds"> {
     /** The persons. One, `a`, at the origin when absent. */

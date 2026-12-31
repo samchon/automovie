@@ -1,4 +1,3 @@
-import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "./IStandingBodies";
 
 /**
@@ -10,12 +9,11 @@ import type { IStandingBodies } from "./IStandingBodies";
 export function splayedFrame(
   lean: IStandingBodies.Measure,
   splay: IStandingBodies.Measure,
-): IStandingBodies.Turn {
-  const [ls, lc, ss, sc] = [
-    M.sine(M.times(0.5, lean)),
-    M.cosine(M.times(0.5, lean)),
-    M.sine(M.times(0.5, splay)),
-    M.cosine(M.times(0.5, splay)),
-  ];
-  return [M.times(ls, sc), M.times(-1, M.times(ls, ss)), M.times(lc, ss), M.times(lc, sc)];
+): IStandingBodies.ITurns {
+  return {
+    turns: [
+      { axis: "x", degrees: lean },
+      { axis: "z", degrees: splay },
+    ],
+  };
 }

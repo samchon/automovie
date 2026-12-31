@@ -45,7 +45,7 @@ export function callOff(
       { statement }: IAutoMovieResolvedDuration | IAutoMovieResolvedMoment,
     ): boolean =>
       isSameStatement(statement, moments[to].statement);
-    if (!(solution.seconds[from] < second - tolerance)) {
+    if (solution.seconds[from] >= second - tolerance) {
       for (const moment of [from, to]) {
         never.add(moment);
         seconds[moment] = null;

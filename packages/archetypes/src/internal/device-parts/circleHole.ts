@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
+import { scaled } from "../authored-measures/scaled";
 import { circleOutline } from "./circleOutline";
 
 /**
@@ -13,13 +14,13 @@ import { circleOutline } from "./circleOutline";
  * @returns The ring's one arc entry.
  */
 export function circleHole<D extends string>(
-  radius: number,
+  radius: Bind<D>,
   centre: Readonly<{ x: Bind<D>; y: Bind<D> }>,
 ): readonly IAutoMovieModelDeclaration.IBind<
   IAutoMovieModelOutlinePoint,
   D
 >[] {
-  return circleOutline<D>(CORNER * radius, centre);
+  return circleOutline<D>(scaled<D>(CORNER, radius), centre);
 }
 
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

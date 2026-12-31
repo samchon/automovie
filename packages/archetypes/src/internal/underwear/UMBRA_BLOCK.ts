@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 
 /**
  * What a cut leaves of the proportions of briefs.
@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garm
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
  *   options of Umbra
  */
-export const UMBRA_BLOCK: Underwear.IBriefsBlock = {
+export const UMBRA_BLOCK: AutoMovieArchetypeUnderwear.IBriefsBlock = {
   /** Crotch seam, from the narrowest level to the back leg (`splitPosition`). */
   split: 0.11,
 

@@ -16,7 +16,6 @@ import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { prepareInspectionCameraViewResolver } from "../camera-inspection/prepareInspectionCameraViewResolver";
 import type { ILoaded } from "../draw-session/ILoaded";
-import { createDrawInspection } from "../draw-session/createDrawInspection";
 import { createDrawPlacement } from "../draw-session/createDrawPlacement";
 import { drawCallParts } from "../draw-session/drawCallParts";
 import { restoreDrawPlacement } from "../draw-session/restoreDrawPlacement";
@@ -754,7 +753,7 @@ describe("drawCartoonScene", (): void => {
     }, gl, true);
     const loaded: ILoaded = {
       name: "cut", scene: placement.scene, placement, renderer: gl,
-      rasterSize: new THREE.Vector2(), inspection: createDrawInspection(),
+      rasterSize: new THREE.Vector2(),
       beauty: createDrawBeauty(gl), queue: Promise.resolve(undefined), packedBuffers: [],
       resolveView: prepareInspectionCameraViewResolver(),
       resolvePreparedView: prepareInspectionCameraViewResolver(),
@@ -868,7 +867,7 @@ describe("drawCartoonScene", (): void => {
     let interrupt = false;
     const loaded: ILoaded = {
       name: "dissolve", scene: placement.scene, placement, renderer: gl,
-      rasterSize: new THREE.Vector2(), inspection: createDrawInspection(),
+      rasterSize: new THREE.Vector2(),
       beauty: createDrawBeauty(gl), queue: Promise.resolve(undefined), packedBuffers: [],
       resolveView: prepareInspectionCameraViewResolver(),
       resolvePreparedView: prepareInspectionCameraViewResolver(),
@@ -942,7 +941,7 @@ describe("drawCartoonScene", (): void => {
     const unexpected = (): never => { throw new Error("Unexpected extra draw"); };
     const loaded: ILoaded = {
       name: "board", scene: placement.scene, placement, renderer: gl,
-      rasterSize: new THREE.Vector2(), inspection: createDrawInspection(),
+      rasterSize: new THREE.Vector2(),
       beauty: createDrawBeauty(gl), queue: Promise.resolve(undefined), packedBuffers: [],
       resolveView: prepareInspectionCameraViewResolver(),
       resolvePreparedView: prepareInspectionCameraViewResolver(),

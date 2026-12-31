@@ -10,6 +10,7 @@ import type { IHumanSurface } from "./IHumanSurface";
 import { buildHumanSurface } from "./buildHumanSurface";
 import { composeHumanSkin } from "./composeHumanSkin";
 import { meshHumanSurface } from "./meshHumanSurface";
+import { compareHumanStages } from "../test/stage-witness/compareHumanStages";
 
 /** A round rod along an axis through the origin. */
 function rod(axis: 0 | 1, radius: number, long: number): IHumanSkinSketch {
@@ -36,6 +37,56 @@ const fold = ({ positions }: IHumanSurface): number => {
   return far;
 };
 
+test.each([16, 32])("an isolated narrow loft keeps its sections and winding across %i samples", (count): void => {
+  const radius = 2;
+  const arm = rod(1, radius, 8);
+  const sketch = { ...arm, detail: 0.1, rows: arm.rows.map(([first]) =>
+    Array.from({ length: count }, (_, i): AutoMovieVector3Tuple => [
+      radius * AutoMovieGeometryMath.cos(2 * Math.PI * i / count), first![1],
+      radius * AutoMovieGeometryMath.sin(2 * Math.PI * i / count),
+    ])) };
+  const first = buildHumanSurface("arm", { arm: sketch });
+  const again = buildHumanSurface("arm", { arm: sketch, unused: rod(0, 1, 4) });
+  // The pole-to-pole distance is 18 mm. The rows span only 16 mm.
+  assert.equal(first.loftFaces!.within, 0.09);
+  assert.deepEqual(again.loftFaces, first.loftFaces);
+  assert.deepEqual(again.indices, first.indices);
+  assert.deepEqual(again.positions, first.positions);
+  assert.deepEqual(again.normals, first.normals);
+  assert.equal(again.notes.length, first.notes.length + 1);
+  let checked = 0;
+  for (let i = 0; i < first.positions.length; i += 3) {
+    if (Math.abs(first.positions[i + 1]!) > 0.004) continue;
+    const x = first.positions[i]!, z = first.positions[i + 2]!;
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(x, z) - 0.002) <= 0.0001);
+    assert.ok(x * first.normals[i]! + z * first.normals[i + 2]! > 0);
+    ++checked;
+  }
+  assert.ok(checked >= count);
+});
+
+test("a local cutter and a tighter millimetre limit each constrain the assembled faces", () => {
+  const cut: IHumanSkinNode = { type: "difference", radius: 0, children: ["stock", "tool"] };
+  const sketches = { stock: rod(1, 3, 6), tool: rod(0, 1, 5) };
+  // The 11 mm transverse tool crosses a stock 15 mm long.
+  const loose = buildHumanSurface(cut, sketches, "deferNormals", 0.001);
+  assert.equal(loose.loftFaces!.within, 0.055);
+  const notes: typeof loose.notes[number][] = [];
+  const tight = buildHumanSurface(cut, sketches, undefined, 0.000025, undefined, undefined, notes);
+  assert.equal(tight.loftFaces!.within, 0.025);
+  assert.deepEqual(tight.indices, loose.indices);
+  assert.deepEqual(tight.positions, loose.positions);
+  assert.deepEqual(notes, tight.notes);
+});
+
+test("a point alone supplies no length for a loft face proof", () => {
+  const point: AutoMovieVector3Tuple = [500, 700, -300];
+  const sketch: IHumanSkinSketch = {
+    start: point, end: point, rows: [[point, point, point], [point, point, point]], detail: 1,
+  };
+  assert.throws(() => meshHumanSurface("point", { point: sketch }), /positive local extent.*point/u);
+});
+
 test("a join measured by a part grows with the body", (): void => {
   const radius: IHumanSkinNode.IRadius = { share: 1.5, of: ["trunk", "arm"] };
   const [one, two] = [1, 2].map((size) => buildHumanSurface(joined(radius), cross(size)));
@@ -49,6 +100,21 @@ test("a join measured by a part grows with the body", (): void => {
 test("a join is never narrower than a cell of the part that measures it", (): void => {
   const [thin, cell] = [{ share: 0.01, of: ["arm"] }, 0.5].map((radius) => buildHumanSurface(joined(radius), cross(1)));
   assert.deepEqual(thin!.positions, cell!.positions);
+  assert.deepEqual(thin!.indices, cell!.indices);
+  assert.deepEqual(thin!.normals, cell!.normals);
+});
+
+test("local refinement changes only the declared join's cell floor", (): void => {
+  const read = (radius: IHumanSkinNode.IRadius) => {
+    const { tree, notes } = composeHumanSkin(joined(radius), cross(1));
+    assert.equal(tree.type, "union");
+    return [tree.radius, tree.detail, notes.map(({ node }) => node)];
+  };
+  const round = { share: 0.125, of: ["arm"] };
+  assert.deepEqual(read(round), [0.5, undefined, ["arm"]]);
+  assert.deepEqual(read({ ...round, refine: true }), [0.25, 0.25, []]);
+  assert.deepEqual(read({ ...round, share: 0.01, refine: true }), [0.125, 0.125, ["arm"]]);
+  assert.deepEqual(read({ ...round, share: 0 }), [0, undefined, []]);
 });
 
 test("a right part of its own shapes the right side alone", (): void => {
@@ -97,7 +163,14 @@ test("separate arms both appear for inspection and only the larger sheet survive
   }
   assert.ok(left > 0 && right > 0);
   assert.ok(raw.notes.some(({ node }) => node === "unused"));
+  // The right drawing spans 13.5 mm between poles. Neither the separation
+  // of the arms nor the unused 10 mm rod changes its position allowance.
+  assert.equal(raw.loftFaces!.within, 0.0675);
   const skin: IHumanSurface = buildHumanSurface(pair, sketches);
+  const { normals, ...outer } = skin;
+  assert.equal(normals.length, skin.positions.length);
+  assert.deepEqual(buildHumanSurface(pair, sketches, "deferNormals"), outer);
+  assert.deepEqual(skin.loftFaces, raw.loftFaces);
   assert.equal(skin.indices.length, 3 * left);
   assert.ok(skin.positions.every((v, i) => i % 3 !== 2 || v < 0));
   assert.deepEqual(skin.notes.slice(0, raw.notes.length), raw.notes);
@@ -106,6 +179,22 @@ test("separate arms both appear for inspection and only the larger sheet survive
   assert.equal(loose.node, "arm.right");
   assert.equal(loose.contract, "one piece of skin");
   assert.ok(loose.detail.startsWith(`A loose piece of ${right} triangles`));
+  // Independent #9073 stage witness locates the discarded right arm at outerSkin without trusting notes.
+  const stages = compareHumanStages(
+    { sampledRing: sketches, rawAssembly: raw, outerSkin: skin },
+    {
+      checkSelfIntersections: false,
+      parts: [
+        { feature: "arm", side: "left", probe: [0, 0, -0.012], radius: 0.006, minTriangles: 4 },
+        { feature: "arm", side: "right", probe: [0, 0, 0.012], radius: 0.006, minTriangles: 4 },
+      ],
+    },
+    { mirrored: new Set(["arm"]) },
+  );
+  assert.equal(stages.earliestFailure?.stage, "outerSkin");
+  assert.equal(stages.earliestFailure?.kind, "missingPart");
+  assert.equal(stages.earliestFailure?.side, "right");
+  assert.equal(stages.earliestFailure?.feature, "arm");
 });
 
 test("a cavity too narrow for the mesh is named although it gets no faces", (): void => {
@@ -149,3 +238,21 @@ test("a part that is missing or has no breadth is refused by name", (): void => 
   const { half: _, ...bare } = arm!;
   assert.throws(() => buildHumanSurface(joined({ share: 1, of: ["arm"] }), { trunk: trunk!, arm: bare }), /without a breadth: arm/u);
 });
+
+for (const count of [16, 32])
+  test(`Registration skips loft normals before sealing a ${count}-section rod`, (): void => {
+    const length: number = count / 2;
+    const arm = rod(1, 4, length);
+    const rows = Array.from({ length: count }, (_, i) =>
+      arm.rows[2]!.map(([x, , z]): AutoMovieVector3Tuple => [x, i - length, z]));
+    const parts = { arm: { ...arm, rows } };
+    const drawn = buildHumanSurface("arm", parts);
+    assert.equal(drawn.normals.byteLength, 8 * drawn.positions.length);
+    assert.ok(drawn.normals.some((x) => x !== 0));
+    const { normals, ...expected } = drawn;
+    const registered: Omit<IHumanSurface, "normals"> & Partial<Pick<IHumanSurface, "normals">> = buildHumanSurface("arm", parts, "deferNormals");
+    const { normals: discarded, ...actual } = registered;
+    assert.deepEqual(actual, expected);
+    assert.deepEqual(buildHumanSurface("arm", parts).normals, normals);
+    assert.equal(discarded?.byteLength ?? 0, 0);
+  });

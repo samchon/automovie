@@ -5,32 +5,38 @@ description: Measures real productions and traces failures to product or scaffol
 
 # Benchmark campaign
 
-Run commissions in [automovie-examples](https://github.com/samchon/automovie-examples) at `examples/`.
+Use [automovie-examples](https://github.com/samchon/automovie-examples) at `examples/` for commissioned productions. For planning or inspection alone, read existing inputs and results without setup, execution or repairs. Observe the [development host limits](../optimization/measurement.md#find-the-cause).
 
 ## Scaffold wiring
 
-Clone `examples/` at the AutoMovie root if absent. On fresh checkout or scaffold changes, run `pnpm --filter automovie prepare`, then refresh with this checkout's `pnpm automovie create examples --workspace --name automovie-examples --force`. Add missing scaffold files to members from `examples/` with this checkout's CLI, never the examples wrapper.
+Inspect the existing workspace, selected members and local changes first, identifying missing setup and incompatible SDK or starter versions. Report required changes outside the assignment, leave affected cases pending and preserve unrelated members and user edits.
 
-Align selected members with the current public SDK and the `packages/cli` starter manifest. Keep `resolve: { dedupe: ["three"] }` in each `vite.config.ts`. Report unauthorized migrations before running affected cases.
+For authorized setup, clone the examples repository into `examples/` at the AutoMovie root if absent. During [implementation](../development/workflow.md), migrate only the selected members within the user's migration scope to match the public SDK and `packages/cli` starter manifest, preserving `resolve: { dedupe: ["three"] }` in each `vite.config.ts`.
 
-Then run `pnpm install` in `examples/` and check in each member that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.
+During verification, run only the applicable setup steps covered by the commission.
+
+1. On a fresh checkout or after scaffold changes, run `pnpm --filter automovie prepare`. Run `pnpm automovie create examples --workspace --name automovie-examples --force` only when authorized to [reinstall](../../../packages/cli/.agents/skills/scaffold/installation.md#reinstall) the workspace, including replacements or removals.
+2. From `examples/`, add missing scaffold files to selected members with this checkout's CLI; never use the examples wrapper.
+3. For an authorized installation, run `pnpm install` in `examples/` and verify in each selected member that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.
 
 ## Runs
 
-Start one director per production as its main agent from its directory with the commissioned run configuration. Films under one brief share a director. Allow workspace writes and subagent dispatch. Require structured console events and monitor them through handoff.
+Run each commissioned production from its directory under the requested run configuration, limiting writes to the authorized workspace and outputs.
 
-Record run facts, including session ID, only in the run record defined by the production's `production` skill. Relay director questions to the user and resume the same session with each answer.
+When the user delegates direction to subagents, assign one director per production within the authorized headcount, sharing one director for films under one brief. As director, dispatch agents only with [explicit authority](../multi-agent/every-role.md) within the user's allocation.
+
+Require structured console events and monitor them through handoff.
+
+Keep each run's facts only in the [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/director.md#actual-state) defined by the production's installed `production` skill, including session ID, task, expected result, SDK and scaffold revisions, and observed artifact or console output.
+
+Have the supervisor relay director questions to the user and route each answer to the current director. [Resume the same session](../multi-agent/supervisor.md#agents) only while its director remains assigned and eligible.
 
 ## Findings
 
-Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or console output. Compare runs on the same inputs and conditions.
+Compare runs on the same inputs and conditions.
 
-Propose each lesson as a change to its [owning rule](../prompting/structure.md#rule-ownership).
+Report each lesson to its [owner](../prompting/structure.md#rule-ownership). Propose instruction changes only when a rule is missing or incorrect.
 
-Follow these steps for each blocking defect.
+For each blocker, pause the affected step, preserve the reproducer and last valid output, and continue independent cases. Report all findings before repairs; for measurement alone, hand off findings without editing the product or scaffold.
 
-1. Pause the affected production step. Keep its reproducer and last valid output.
-2. [Repair](../development/repair.md) the cause in the scaffold or its owning package and verify it through the failing production entry point.
-3. When authorized, [merge](../pull-request/pull-requests.md#merging) the fix. Repeat [scaffold wiring](#scaffold-wiring) and restart the viewers this campaign started.
-4. Repeat the failing case under the same conditions, then resume from the last valid output.
-5. Report the original failure, the repair revision and the repeated result.
+For authorized repairs, [correct the causes](../development/repair.md) together at their owners. During verification, repeat the applicable installation steps, restart only viewers this campaign started and rerun the full affected scope through the original production entry points under the same conditions. Report the original failures, repair revision and repeated results, then resume from the last valid output. [Merge](../pull-request/pull-requests.md#merging) only when authorized.

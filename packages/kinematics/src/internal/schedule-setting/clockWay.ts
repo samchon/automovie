@@ -5,14 +5,17 @@ import type { IAutoMovieResolvedStaging } from "@automovie/interface";
  *
  * The declared bounds order many moments alone. A statement counts when they prove that it
  * begins no later than the way and ends no earlier.
+ *
+ * @param prepared What all ways of this staging share. A caller with several ways
+ *   gathers it once with {@link clockWay.prepare}.
  */
 export function clockWay(
   staging: IAutoMovieResolvedStaging,
   statement: number,
-  prepared?: clockWay.IMomentOrder,
+  prepared: clockWay.IMomentOrder = clockWay.prepare(staging),
 ): IWayClock {
   const { from, to } = staging.statements[statement]!;
-  const { earlier, later }: clockWay.IMomentOrder = prepared ?? orderMoments(staging);
+  const { earlier, later, holding }: clockWay.IMomentOrder = prepared;
   const count: number = staging.moments.length;
   const untilFrom: Uint8Array = reachMask(later, count, from);
   const untilTo: Uint8Array = reachMask(later, count, to);
@@ -24,10 +27,9 @@ export function clockWay(
     else seconds[moment] = untilTo[moment] === 1 && sinceTo[moment] === 1 ? 1 : 2;
   }
   const active: number[] = [];
-  for (let number: number = 0; number < staging.statements.length; ++number) {
+  for (let i: number = 0; i < holding.length; ++i) {
+    const number: number = holding[i]!;
     const one = staging.statements[number]!;
-    const { type } = one.statement;
-    if (type !== "relation" && type !== "goal" && type !== "path") continue;
     if (untilFrom[one.from] === 1 && sinceTo[one.to] === 1) active.push(number);
   }
   return {
@@ -41,11 +43,18 @@ export namespace clockWay {
   export interface IMomentOrder {
     readonly earlier: readonly (readonly number[])[];
     readonly later: readonly (readonly number[])[];
+
+    /** Numbers of the statements that can hold along a way: relations, goals and paths. */
+    readonly holding: Int32Array;
   }
 
-  /** Prepare the declaration-only moment order once for reuse across ways of the same staging. */
+  /** Prepare what the declarations alone tell, once for all ways of the same staging. */
   export function prepare(staging: IAutoMovieResolvedStaging): IMomentOrder {
-    return orderMoments(staging);
+    const holding: number[] = [];
+    staging.statements.forEach(({ statement: { type } }, number): void => {
+      if (type === "relation" || type === "goal" || type === "path") holding.push(number);
+    });
+    return { ...orderMoments(staging), holding: Int32Array.from(holding) };
   }
 }
 
@@ -64,7 +73,7 @@ interface IWayClock {
 /** Join the moments whose order the declaration tells. Those with a stated second stand in one row, neighbour by neighbour. */
 function orderMoments(
   { moments, durations }: IAutoMovieResolvedStaging,
-): clockWay.IMomentOrder {
+): Pick<clockWay.IMomentOrder, "earlier" | "later"> {
   const count: number = moments.length;
   const earlier: number[][] = Array.from({ length: count }, (): number[] => []);
   const later: number[][] = Array.from({ length: count }, (): number[] => []);

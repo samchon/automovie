@@ -27,4 +27,14 @@ describe("curve", () => {
   test("measures a single point as a zero-length loop", () => {
     assert.deepEqual(curve([[1, 2, 3]]), { points: [[1, 2, 3]], cumulative: [0, 0], length: 0 });
   });
+
+  test("throws for finite edges whose sum exceeds binary64", () => {
+    // Two edges join the two points, one out and one back.
+    const fits: number = 0.4 * Number.MAX_VALUE;
+    assert.equal(curve([[0, 0, 0], [fits, 0, 0]]).length, 2 * fits);
+    assert.throws(
+      () => curve([[0, 0, 0], [0.6 * Number.MAX_VALUE, 0, 0]]),
+      /^RangeError: The contour perimeter is not representable$/,
+    );
+  });
 });

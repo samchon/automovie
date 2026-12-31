@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
+import type { AutoMovieArchetypeKayak } from "../models/vehicles/water/AutoMovieArchetypeKayak";
 
 /** The making of a kayak. The sizes are estimates that an author can state over. */
 export const KAYAK_BUILD: AutoMovieArchetypeKayak.IBuild = {

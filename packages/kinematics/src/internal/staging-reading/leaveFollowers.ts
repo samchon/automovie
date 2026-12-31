@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometryRigReadingOperations,
-  AutoMovieGeometryTextDigest,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinate,
@@ -11,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { textsOf } from "./textsOf";
+import { withoutFollowers } from "./withoutFollowers";
 
 /**
  * Leave the links that only follow out of an admitted rig, with their joints and couplings.
@@ -31,7 +31,7 @@ export function leaveFollowers(
   // What a rig says of itself, its links, joints and couplings is read by its structure.
   const uses: readonly unknown[] = Object.entries(given.rig).flatMap(
     ([key, value]) =>
-      ["id", "type", "location", "links", "joints", "couplings"].includes(key)
+      ["id", "type", "location", "links", "joints", "couplings", "controls"].includes(key)
         ? []
         : [value],
   );
@@ -81,7 +81,8 @@ export function leaveFollowers(
   );
   return {
     ...kept,
-    digest: `${given.digest}/without/${AutoMovieGeometryTextDigest.sha256(JSON.stringify([...ids]))}`,
+    ...(given.structure !== undefined && { structure: given.structure }),
+    digest: withoutFollowers(given.digest, [...ids]),
     whole: {
       digest: given.digest,
       first: {

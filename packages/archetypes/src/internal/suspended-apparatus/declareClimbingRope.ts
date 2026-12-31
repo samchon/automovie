@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
+import type { AutoMovieArchetypeClimbingRope } from "../models/gym/AutoMovieArchetypeClimbingRope";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -27,11 +27,12 @@ export function declareClimbingRope(
   const anchor = quantity<Dimension>("anchor");
   const length = quantity<Dimension>("length");
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
-  const lies = params.length > params.anchor;
+  const lies = { operator: ">", left: length, right: anchor } as const;
+  const hangs = difference<Dimension>(1, lies);
   const limp = params.matter !== undefined;
   // What of the length does not hang, the hanging part ending on the tail's axis.
   const rest = sum(difference(length, anchor), radius);
-  const foot = lies ? radius : difference(anchor, length);
+  const foot = difference(anchor, length);
   const hinges = [
     { id: "swing", out: { x: 1, y: 0, z: 0 }, rides: null },
     { id: "sway", out: { x: 0, y: 0, z: 1 }, rides: "swing" },
@@ -43,8 +44,21 @@ export function declareClimbingRope(
     parts: [
       {
         id: "rope",
+        enabled: hangs,
         color: colors.rope,
-        shape: lies && limp
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null, offset: { y: foot } },
+          to: { part: null, offset: { y: anchor } },
+        },
+        ...cordOf(params.matter, ["anchor"]),
+      },
+      {
+        id: "rope",
+        enabled: lies,
+        color: colors.rope,
+        shape: limp
           ? {
               type: "path",
               radius,
@@ -53,14 +67,15 @@ export function declareClimbingRope(
           : {
               type: "strut",
               radius,
-              from: { part: null, offset: { y: foot } },
+              from: { part: null, offset: { y: radius } },
               to: { part: null, offset: { y: anchor } },
             },
         ...cordOf(params.matter, ["anchor"]),
       },
-      ...(lies && !limp
+      ...(!limp
         ? [{
             id: "tail",
+            enabled: lies,
             color: colors.rope,
             shape: {
               type: "strut" as const,
@@ -71,10 +86,11 @@ export function declareClimbingRope(
           }]
         : []),
     ],
-    joints: lies || limp
+    joints: limp
       ? []
       : hinges.map(({ id, out, rides }) => ({
           id,
+          enabled: hangs,
           kind: "hinge" as const,
           at: { part: null, offset: { y: anchor }, facing: { out, along: { x: 0, y: 1, z: 0 } } },
           travel: 90,
@@ -85,15 +101,28 @@ export function declareClimbingRope(
     sites: touching([
       {
         id: "line",
+        enabled: hangs,
+        symmetry: "round",
+        at: {
+          part: "rope",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        length,
+        radius,
+      },
+      {
+        id: "line",
+        enabled: lies,
         symmetry: "round",
         at: {
           part: "rope",
           axes: "model",
           // The middle of what hangs; a path keeps the model's axes as its own.
-          ...(lies && limp && { offset: { y: scaled(0.5, sum(anchor, radius)) } }),
+          ...(limp && { offset: { y: scaled(0.5, sum(anchor, radius)) } }),
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        length: lies ? difference(anchor, radius) : length,
+        length: difference(anchor, radius),
         radius,
       },
       {

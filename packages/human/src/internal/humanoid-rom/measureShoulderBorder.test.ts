@@ -53,8 +53,16 @@ describe("measureShoulderBorder", (): void => {
       ++evaluations;
     });
     assert.equal(border.left.length, 360);
-    // Illinois stops at 1e-6 deg in ~7-8 evaluations per ray (~2,600 total) vs 29 per ray (10,440) for bisection.
-    assert.ok(evaluations <= 3400, `expected <= 3400 evaluations, got ${evaluations}`);
+    assert.equal(border.right.length, 360);
+    for (let ray = 0; ray < 360; ++ray) {
+      assert.equal(border.right[ray], border.left[(ray + 180) % 360]);
+      assert.ok(border.left[ray]! > 0 && border.left[ray]! <= 180);
+    }
+    // The survey budget for regenerating the table is 2,500 boundary
+    // evaluations including every bracket endpoint. The previous
+    // 2,736 counted the same hanging direction on each of the 360
+    // rays. Sharing that one direction leaves 2,377 evaluations.
+    assert.ok(evaluations <= 2_500, String(evaluations));
     // Positive control: bisecting [0, 180] to the old 0.5 / 2^20 deg resolution took 29 evaluations per ray (10,440 total).
     let bisectionSteps: number = 0;
     AutoMovieGeometryMath.bracketedBisection(

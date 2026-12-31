@@ -21,7 +21,7 @@ import { roomRank } from "./roomRank";
  * @param wish All rows of the wish in that rank.
  */
 export function pressWish(
-  { freedoms }: Pick<IPoseProblem, "freedoms">,
+  { freedoms, work }: Pick<IPoseProblem, "freedoms" | "work">,
   { rows, ease, box }: Pick<IPoseState, "rows" | "ease" | "box">,
   rank: number,
   wish: readonly IPoseRow[],
@@ -66,7 +66,9 @@ export function pressWish(
   });
   if (invalid !== null) return invalid;
   const totalRows: number = rows.reduce((sum: number, own): number => sum + own.length, 0);
+  work?.debit("operations");
   const program: AutoMovieKinematicsRankedProgram.IStep = solveStructuredRanks({
+    work,
     size,
     weights: ease.bends,
     rounds: Math.max(200, 10 * (size + totalRows)),

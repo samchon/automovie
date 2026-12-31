@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRig,
   IAutoMovieRigidTransform,
@@ -12,10 +12,10 @@ export function sweepRest(
   wanted: ReadonlySet<string>,
 ): ReadonlyMap<string, IAutoMovieRigidTransform> | null {
   if (!rig.links.length || rig.couplings?.length) return null;
-  const report: Reading.IReadingReport = Reading.openReport(
+  const report: AutoMovieGeometryRigReadingOperations.IReadingReport = AutoMovieGeometryRigReadingOperations.openReport(
     "AutoMovieKinematicsTreeSweep.rest",
   );
-  const { layout, coordinates } = Reading.readRigLaws(rig, report);
+  const { layout, coordinates } = AutoMovieGeometryRigReadingOperations.readRigLaws(rig, report);
   if (report.errors.length) return null;
   const { links } = layout;
   const skip = new Uint8Array(links.length).fill(1);
@@ -30,7 +30,7 @@ export function sweepRest(
     { rig, links, coordinates },
     {
       body: 0,
-      root: Reading.IDENTITY,
+      root: AutoMovieGeometryRigReadingOperations.IDENTITY,
       values: Float64Array.from(coordinates, (one) => one.rest),
       velocity: null,
       rates: null,

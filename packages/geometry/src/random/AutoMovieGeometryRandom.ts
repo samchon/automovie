@@ -1,15 +1,16 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { createRandom as internalCreateRandom } from "../internal/counter-random/createRandom";
-import { deriveSeed as internalDeriveSeed } from "../internal/counter-random/deriveSeed";
-import { hashFnv1a64 as internalHashFnv1a64 } from "../internal/counter-random/hashFnv1a64";
-import { philox4x32 as internalPhilox4x32 } from "../internal/counter-random/philox4x32";
-import { GRADIENT_NOISE_2_BOUND as INTERNAL_GRADIENT_NOISE_2_BOUND } from "../internal/gradient-noise/GRADIENT_NOISE_2_BOUND";
-import { GRADIENT_NOISE_3_BOUND as INTERNAL_GRADIENT_NOISE_3_BOUND } from "../internal/gradient-noise/GRADIENT_NOISE_3_BOUND";
-import { createFractalNoise2 as internalCreateFractalNoise2 } from "../internal/gradient-noise/createFractalNoise2";
-import { createFractalNoise3 as internalCreateFractalNoise3 } from "../internal/gradient-noise/createFractalNoise3";
-import { createGradientNoise2 as internalCreateGradientNoise2 } from "../internal/gradient-noise/createGradientNoise2";
-import { createGradientNoise3 as internalCreateGradientNoise3 } from "../internal/gradient-noise/createGradientNoise3";
+import * as createRandomModule from "../internal/counter-random/createRandom";
+import * as deriveNumericSeedModule from "../internal/counter-random/deriveNumericSeed";
+import * as deriveSeedModule from "../internal/counter-random/deriveSeed";
+import * as hashFnv1a64Module from "../internal/counter-random/hashFnv1a64";
+import * as philox4x32Module from "../internal/counter-random/philox4x32";
+import * as gRADIENTNOISE2BOUND from "../internal/gradient-noise/GRADIENT_NOISE_2_BOUND";
+import * as gRADIENTNOISE3BOUND from "../internal/gradient-noise/GRADIENT_NOISE_3_BOUND";
+import * as createFractalNoise2Module from "../internal/gradient-noise/createFractalNoise2";
+import * as createFractalNoise3Module from "../internal/gradient-noise/createFractalNoise3";
+import * as createGradientNoise2Module from "../internal/gradient-noise/createGradientNoise2";
+import * as createGradientNoise3Module from "../internal/gradient-noise/createGradientNoise3";
 
 /**
  * The Engine's deterministic counter streams, seed derivation and seeded noise.
@@ -18,11 +19,11 @@ import { createGradientNoise3 as internalCreateGradientNoise3 } from "../interna
 export namespace AutoMovieGeometryRandom {
   /** Largest admitted 2D gradient-noise lattice coordinate magnitude, cells. */
   export const GRADIENT_NOISE_2_BOUND: number =
-    INTERNAL_GRADIENT_NOISE_2_BOUND;
+    gRADIENTNOISE2BOUND.GRADIENT_NOISE_2_BOUND;
 
   /** Largest admitted 3D gradient-noise lattice coordinate magnitude, cells. */
   export const GRADIENT_NOISE_3_BOUND: number =
-    INTERNAL_GRADIENT_NOISE_3_BOUND;
+    gRADIENTNOISE3BOUND.GRADIENT_NOISE_3_BOUND;
 
   /**
    * Create seeded two-dimensional fractal noise.
@@ -37,7 +38,7 @@ export namespace AutoMovieGeometryRandom {
     octaves: number,
     roughness: number,
   ): (x: number, y: number) => number {
-    return internalCreateFractalNoise2(seed, octaves, roughness);
+    return createFractalNoise2Module.createFractalNoise2(seed, octaves, roughness);
   }
 
   /**
@@ -53,7 +54,7 @@ export namespace AutoMovieGeometryRandom {
     octaves: number,
     roughness: number,
   ): (x: number, y: number, z: number) => number {
-    return internalCreateFractalNoise3(seed, octaves, roughness);
+    return createFractalNoise3Module.createFractalNoise3(seed, octaves, roughness);
   }
 
   /**
@@ -65,7 +66,7 @@ export namespace AutoMovieGeometryRandom {
   export function createGradientNoise2(
     seed: string,
   ): (x: number, y: number) => number {
-    return internalCreateGradientNoise2(seed);
+    return createGradientNoise2Module.createGradientNoise2(seed);
   }
 
   /**
@@ -77,7 +78,7 @@ export namespace AutoMovieGeometryRandom {
   export function createGradientNoise3(
     seed: string,
   ): (x: number, y: number, z: number) => number {
-    return internalCreateGradientNoise3(seed);
+    return createGradientNoise3Module.createGradientNoise3(seed);
   }
 
   /**
@@ -89,7 +90,7 @@ export namespace AutoMovieGeometryRandom {
    * derives child streams from that text and the supplied ordered IDs.
    */
   export function createRandom(seed: string): IAutoMovieRandom {
-    return internalCreateRandom(seed);
+    return createRandomModule.createRandom(seed);
   }
 
   /**
@@ -100,12 +101,12 @@ export namespace AutoMovieGeometryRandom {
    * The result contains sixteen lowercase hexadecimal digits.
    */
   export function deriveSeed(filmSeed: string, ...ids: string[]): string {
-    return internalDeriveSeed(filmSeed, ...ids);
+    return deriveSeedModule.deriveSeed(filmSeed, ...ids);
   }
 
   /** Keep the first thirteen hexadecimal digits of a child seed as an exact 52-bit draw seed. */
   export function deriveNumericSeed(seed: number, ...ids: string[]): number {
-    return Number.parseInt(deriveSeed(String(seed), ...ids).slice(0, 13), 16);
+    return deriveNumericSeedModule.deriveNumericSeed(seed, ...ids);
   }
 
   /**
@@ -116,7 +117,7 @@ export namespace AutoMovieGeometryRandom {
    * the FNV-1a offset basis.
    */
   export function hashFnv1a64(bytes: Iterable<number>): string {
-    return internalHashFnv1a64(bytes);
+    return hashFnv1a64Module.hashFnv1a64(bytes);
   }
 
   /**
@@ -130,6 +131,6 @@ export namespace AutoMovieGeometryRandom {
     counter: readonly [number, number, number, number],
     key: readonly [number, number],
   ): [number, number, number, number] {
-    return internalPhilox4x32(counter, key);
+    return philox4x32Module.philox4x32(counter, key);
   }
 }

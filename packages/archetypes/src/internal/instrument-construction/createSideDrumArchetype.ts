@@ -1,8 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
+import type { AutoMovieArchetypeSideDrum } from "../models/music/AutoMovieArchetypeSideDrum";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -43,8 +44,10 @@ export function createSideDrumArchetype(
   );
   // A rod goes through the rims of both hoops, half way between two of them
   // beside the sling, and through its lug, which stands in the shell's wall.
-  const rim = scaled<Dimension>(hoop.wide / 2, diameter);
-  const wall = scaled<Dimension>(0.5 - shell / 2, diameter);
+  const rim = scaled<Dimension>(scaled<Dimension>(0.5, hoop.wide), diameter);
+  const wall = scaled<Dimension>(difference<Dimension>(0.5, scaled(0.5, shell)), diameter);
+  const halfHoop = scaled<Dimension>(0.5, hoop.height);
+  const top = sum<Dimension>(1, hoop.proud);
   const tension =
     rods === null
       ? null
@@ -52,11 +55,11 @@ export function createSideDrumArchetype(
           parts: [
             rodPart<Dimension>(
               "rod",
-              scaled(rods.thick / 2, diameter),
-              { x: rim, y: scaled(hoop.height / 2, depth) },
+              scaled(scaled(0.5, rods.thick), diameter),
+              { x: rim, y: scaled(halfHoop, depth) },
               {
                 x: rim,
-                y: sum(foot, scaled(1 + hoop.proud - hoop.height / 2, depth)),
+                y: sum(foot, scaled(difference(top, halfHoop), depth)),
               },
               colors.chrome,
               false,
@@ -82,7 +85,7 @@ export function createSideDrumArchetype(
           repeat: {
             ...COUNTED,
             parts: ["rod", "lug"],
-            at: { part: null, turn: { y: 180 / rods.count } },
+            at: { part: null, turn: { y: quotient<Dimension>(180, rods.count) } },
             course: { type: "circle" as const },
             count: rods.count,
           },
@@ -94,9 +97,9 @@ export function createSideDrumArchetype(
       : {
           part: rodPart<Dimension>(
             "snare",
-            scaled(snares.thick / 2, diameter),
-            { x: scaled(-snares.long / 2, diameter) },
-            { x: scaled(snares.long / 2, diameter) },
+            scaled(scaled(0.5, snares.thick), diameter),
+            { x: scaled(scaled(-0.5, snares.long), diameter) },
+            { x: scaled(scaled(0.5, snares.long), diameter) },
             colors.snares,
             false,
           ),
@@ -108,7 +111,7 @@ export function createSideDrumArchetype(
               offset: {
                 y: difference<Dimension>(
                   foot,
-                  scaled(snares.thick / 2, diameter),
+                  scaled(scaled(0.5, snares.thick), diameter),
                 ),
               },
             },
@@ -146,7 +149,7 @@ export function createSideDrumArchetype(
       ? []
       : [
           { parts: ["shellHoop", "shellResonantHoop", "rod", "lug"] },
-          { parts: ["shell", "lug"], depth: scaled(shell / 2, diameter) },
+          { parts: ["shell", "lug"], depth: scaled(scaled(0.5, shell), diameter) },
         ],
     connections: [...drum.connections, ...(tension === null ? [] : [tension.connection])],
     relations: strands === null
@@ -165,7 +168,7 @@ export function createSideDrumArchetype(
           part: null,
           offset: {
             x: scaled(0.5, diameter),
-            y: sum(foot, scaled(1 + hoop.proud - hoop.height, depth)),
+            y: sum(foot, scaled(difference(top, hoop.height), depth)),
           },
         },
       },

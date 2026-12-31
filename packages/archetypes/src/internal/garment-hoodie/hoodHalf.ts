@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
+import type { AutoMovieArchetypeHoodie } from "../models/garment/AutoMovieArchetypeHoodie";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 
 /**
@@ -16,7 +16,7 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
  */
 export function hoodHalf(props: {
   /** The shares by which it is drawn. */
-  hood: Hoodie.IHood;
+  hood: AutoMovieArchetypeHoodie.IHood;
   side: "left" | "right";
   /** Around the head, or behind the back to hang from the neck. */
   up: boolean;
@@ -31,7 +31,7 @@ export function hoodHalf(props: {
   segments: number;
 }): IAutoMovieGarmentDeclaration.IPiece {
   const { hood, side, up, closed, string, allowance, segments } = props;
-  const out: number = side === "left" ? 1 : -1;
+  const left: boolean = side === "left";
   const base: string = `${side}.hoodBase`;
   const origin: IAutoMovieGarmentDeclaration.Point = { x: 0, y: 0 };
   return {
@@ -42,17 +42,21 @@ export function hoodHalf(props: {
       ? {
           // A quarter of its girth is more than half the width of any head.
           translation: {
-            x: head(out / 4),
+            x: head(left ? 0.25 : -0.25),
             y: GARMENT_STAND.hood,
             z: { at: 0, plus: { [base]: 1 / 2 } },
           },
-          turn: { y: out * 90 },
+          turn: { y: left ? 90 : -90 },
           around: "head",
         }
       : {
           // Turned over behind, it hangs down the back with its outer side to the wearer.
           pivot: "nape",
-          translation: { x: out * GARMENT_STAND.middle, y: 0, z: GARMENT_STAND.bodice.back - GARMENT_STAND.hood },
+          translation: {
+            x: left ? GARMENT_STAND.middle : -GARMENT_STAND.middle,
+            y: 0,
+            z: { at: 0, plus: { "hood.back": 1 } },
+          },
           turn: { z: 180 },
           around: "trunk",
           layer: 1,
@@ -75,26 +79,9 @@ export function hoodHalf(props: {
         type: "shift",
         id: "chin",
         from: origin,
-        degrees: 90 + hood.angle,
+        degrees: { at: 0, plus: { "hood.chin": 1 } },
         length: head(hood.closure),
       },
-      ...(string === undefined
-        ? []
-        : ([
-            { type: "shift", id: "eyelet", from: "chin", degrees: 0, length: string },
-            // Halfway to the handle of the brow. A handle on the eyelet itself would bend
-            // the rim's end without limit, and no allowance follows such a bend.
-            {
-              type: "point",
-              id: "eyeletHandle",
-              x: {
-                at: string / 2,
-                plus: { head: hood.cutback / 2 },
-                of: [{ measure: "x", from: origin, to: "chin", times: 1 / 2 }],
-              },
-              y: { at: 0, of: [{ measure: "y", from: origin, to: "chin", times: 1 }] },
-            },
-          ] as const)),
       {
         type: "point",
         id: "brow",
@@ -110,6 +97,11 @@ export function hoodHalf(props: {
           of: [{ measure: "y", from: origin, to: "chin", times: 1 }],
         },
       },
+      ...(string === undefined ? [] : ([
+        { type: "shift", id: "eyelet", from: "chin", degrees: 0, length: string },
+        // A handle at the eyelet itself would bend the rim's end without limit.
+        { type: "toward", id: "eyeletHandle", from: "eyelet", to: "browHandle", fraction: 0.5 },
+      ] as const)),
       {
         type: "point",
         id: "pitch",
@@ -118,7 +110,7 @@ export function hoodHalf(props: {
           plus: { head: hood.depth },
           of: [{ measure: "x", from: origin, to: "nape", times: 1 }],
         },
-        y: head(hood.pitch * hood.height),
+        y: { at: 0, plus: { "hood.pitch": 1 } },
       },
       {
         type: "shift",

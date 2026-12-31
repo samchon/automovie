@@ -1,13 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
+import type { AutoMovieArchetypeStageJacket } from "../models/props/equipment/AutoMovieArchetypeStageJacket";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -89,10 +88,20 @@ export function declareStageJacketPart(
   const halfSleeveW: Measure = times(0.5, sleeveWidth);
   const sleeveMidY: Measure = times(-0.5, sleeveLength);
   const bagTopLocal: Measure = less(times(0.5, pocketMouth), pocketDrop);
-  const sheetOpt =
-    params.sheet !== undefined
-      ? { yields: { type: "sheet" as const, along: "y" as const, ...params.sheet } }
-      : {};
+  // All panels keep the jacket axes. The seam is expressed in both frames.
+  const held = (
+    at: IObjectPart.Point,
+    center: IObjectPart.Point,
+    along: "x" | "y" = "y",
+  ): Pick<IObjectPart.IPiece, "at" | "mount" | "yields"> =>
+    params.sheet === undefined ? { at: center } : {
+      at,
+      mount: [less(at[0], center[0]), less(at[1], center[1]), less(at[2], center[2])],
+      yields: { type: "sheet", along, ...params.sheet },
+    };
+  const shoulder = (sign: 1 | -1): IObjectPart.Point =>
+    [times(sign, shoulderSeam), shoulderY, less(backZ, times(0.5, wall))];
+  const grip: IObjectPart.Point = [0, shoulderY, collarZ];
 
   const rect = (x: Measure, y: Measure, w: Measure, h: Measure) => {
     const hw: Measure = times(0.5, w);
@@ -113,12 +122,20 @@ export function declareStageJacketPart(
     back: boxPiece([width, panel, wall], {
       matter: "fabric",
       color: colors.cloth,
-      at: [0, panelMidY, backZ],
+      ...held(shoulder(1), [0, panelMidY, backZ]),
+      ...(params.sheet === undefined ? {} : {
+        pins: {
+          rightShoulderSeam: {
+            at: shoulder(-1),
+            own: [times(-1, shoulderSeam), times(0.5, panel), times(-0.5, wall)],
+          },
+        },
+      }),
     }),
     "collar-band": boxPiece([opening, collarHeight, wall], {
       matter: "fabric",
       color: colors.seam,
-      at: [0, less(shoulderY, times(0.5, collarHeight)), frontZ],
+      ...held(grip, [0, less(shoulderY, times(0.5, collarHeight)), frontZ]),
     }),
     closurePath: boxPiece([opening, track, wall], {
       matter: "plastic",
@@ -134,7 +151,7 @@ export function declareStageJacketPart(
     "hold-stripe": rodPiece(collarR, collarLength, {
       matter: "fabric",
       color: colors.collar,
-      at: [0, shoulderY, collarZ],
+      at: grip,
       turn: OBJECT_TURNS.Y_TO_POS_X,
     }),
     "back-collar-stripe": rodPiece(collarR, collarLength, {
@@ -148,7 +165,7 @@ export function declareStageJacketPart(
   const sites: Record<string, IObjectPart.ISite> = {
     wear: { at: [0, 0, 0], surface: { type: "point" }, matter: "fabric" },
     grip: {
-      at: [0, shoulderY, collarZ],
+      at: grip,
       turn: OBJECT_TURNS.Y_TO_POS_Z,
       surface: { type: "span", length: collarLength, radius: collarR },
       matter: "fabric",
@@ -173,6 +190,11 @@ export function declareStageJacketPart(
     const pocketX: Measure = plus(fcX, times(sign, pocketAcross));
     const bagTopY: Measure = plus(panelMidY, bagTopLocal);
     const edgeW: Measure = plus(pocketWidth, lining);
+    const frontSeam: IObjectPart.Point = [fcX, shoulderY, frontZ];
+    const sleeveMouth: IObjectPart.Point = [slCenterX, 0, halfSleeveW];
+    const pocket: IObjectPart.Point = [
+      pocketX, less(panelMidY, pocketDrop), plus(frontZ, times(0.5, wall)),
+    ];
 
     pieces[`${side}-front`] = {
       shape: {
@@ -182,71 +204,65 @@ export function declareStageJacketPart(
         holes: [rect(times(sign, pocketAcross), times(-1, pocketDrop), pocketWidth, pocketMouth)],
       },
       matter: "fabric",
-      volume: product<string>(frontWidth, panel, wall, 0.9),
       color: colors.cloth,
-      at: [fcX, panelMidY, frontZ],
-      ...sheetOpt,
+      ...held(frontSeam, [fcX, panelMidY, frontZ]),
     };
     pieces[`${side}-side`] = boxPiece([wall, panel, sideDepth], {
       matter: "fabric",
       color: colors.seam,
-      at: [sideX, panelMidY, sideZ],
+      ...held(shoulder(sign), [sideX, panelMidY, sideZ]),
     });
     pieces[`${side}-sleeve-front`] = boxPiece([sleeveWidth, sleeveLength, wall], {
       matter: "fabric",
       color: colors.cloth,
-      at: [slCenterX, sleeveMidY, plus(halfSleeveW, times(0.5, wall))],
-      ...sheetOpt,
+      ...held(sleeveMouth, [slCenterX, sleeveMidY, plus(halfSleeveW, times(0.5, wall))]),
     });
     pieces[`${side}-sleeve-back`] = boxPiece([sleeveWidth, sleeveLength, wall], {
       matter: "fabric",
       color: colors.cloth,
-      at: [slCenterX, sleeveMidY, times(-1, plus(halfSleeveW, times(0.5, wall)))],
-      ...sheetOpt,
+      ...held(sleeveMouth, [slCenterX, sleeveMidY, times(-1, plus(halfSleeveW, times(0.5, wall)))]),
     });
     pieces[`${side}-sleeve-inner`] = boxPiece([wall, sleeveLength, sleeveDepth], {
       matter: "fabric",
       color: colors.seam,
-      at: [less(slCenterX, times(sign, plus(halfSleeveW, times(0.5, wall)))), sleeveMidY, 0],
-      ...sheetOpt,
+      ...held(sleeveMouth, [less(slCenterX, times(sign, plus(halfSleeveW, times(0.5, wall)))), sleeveMidY, 0]),
     });
     pieces[`${side}-sleeve-outer`] = boxPiece([wall, sleeveLength, sleeveDepth], {
       matter: "fabric",
       color: colors.seam,
-      at: [plus(slCenterX, times(sign, plus(halfSleeveW, times(0.5, wall)))), sleeveMidY, 0],
-      ...sheetOpt,
+      ...held(sleeveMouth, [plus(slCenterX, times(sign, plus(halfSleeveW, times(0.5, wall)))), sleeveMidY, 0]),
     });
     pieces[`${side}-pocket-back`] = boxPiece([plus(edgeW, lining), pocketDepth, lining], {
       matter: "fabric",
       color: colors.seam,
-      at: [pocketX, less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, plus(pocketRoom, times(0.5, lining)))],
+      ...held(pocket, [pocketX, less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, plus(pocketRoom, times(0.5, lining)))]),
     });
     pieces[`${side}-pocket-top`] = boxPiece([pocketWidth, lining, pocketRoom], {
       matter: "fabric",
       color: colors.seam,
-      at: [pocketX, less(bagTopY, times(0.5, lining)), less(frontInnerZ, times(0.5, pocketRoom))],
+      ...held(pocket, [pocketX, less(bagTopY, times(0.5, lining)), less(frontInnerZ, times(0.5, pocketRoom))], "x"),
     });
     pieces[`${side}-pocket-bottom`] = boxPiece([pocketWidth, lining, pocketRoom], {
       matter: "fabric",
       color: colors.seam,
-      at: [pocketX, plus(less(bagTopY, pocketDepth), times(0.5, lining)), less(frontInnerZ, times(0.5, pocketRoom))],
+      ...held(pocket, [pocketX, plus(less(bagTopY, pocketDepth), times(0.5, lining)), less(frontInnerZ, times(0.5, pocketRoom))], "x"),
     });
     pieces[`${side}-pocket-left`] = boxPiece([lining, pocketDepth, pocketRoom], {
       matter: "fabric",
       color: colors.seam,
-      at: [plus(pocketX, times(0.5, edgeW)), less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, times(0.5, pocketRoom))],
+      ...held(pocket, [plus(pocketX, times(0.5, edgeW)), less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, times(0.5, pocketRoom))]),
     });
     pieces[`${side}-pocket-right`] = boxPiece([lining, pocketDepth, pocketRoom], {
       matter: "fabric",
       color: colors.seam,
-      at: [less(pocketX, times(0.5, edgeW)), less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, times(0.5, pocketRoom))],
+      ...held(pocket, [less(pocketX, times(0.5, edgeW)), less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, times(0.5, pocketRoom))]),
     });
 
     const innerEdgeX: Measure = times(sign, times(0.5, opening));
     const frontOuterZ: Measure = plus(frontZ, times(0.5, wall));
     sites[`${side}SleeveMouth`] = {
-      at: [slCenterX, 0, halfSleeveW],
-      turn: OBJECT_TURNS.Y_TO_NEG_Z,
+      at: sleeveMouth,
+      turn: OBJECT_TURNS.NEG_X_FACING_NEG_Z,
       surface: { type: "rectangle", width: sleeveWidth, depth: sleeveWidth },
       matter: "fabric",
     };
@@ -268,19 +284,19 @@ export function declareStageJacketPart(
       matter: "fabric",
     };
     sites[`${side}Pocket`] = {
-      at: [pocketX, less(panelMidY, pocketDrop), frontOuterZ],
+      at: pocket,
       turn: OBJECT_TURNS.Y_TO_POS_Z,
       surface: { type: "rectangle", width: pocketWidth, depth: pocketMouth },
       matter: "fabric",
     };
     sites[`${side}ShoulderSeam`] = {
-      at: [times(sign, shoulderSeam), shoulderY, less(backZ, times(0.5, wall))],
+      at: shoulder(sign),
       turn: OBJECT_TURNS.Y_TO_NEG_Z,
       surface: { type: "span", length: wall, radius: times(0.5, wall) },
       matter: "fabric",
     };
     sites[`front${suffix}Seam`] = {
-      at: [fcX, shoulderY, frontZ],
+      at: frontSeam,
       surface: { type: "rectangle", width: frontWidth, depth: wall },
       matter: "fabric",
     };

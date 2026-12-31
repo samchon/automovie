@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
+import type { AutoMovieArchetypeViolin } from "../models/music/AutoMovieArchetypeViolin";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -41,7 +41,11 @@ export function declareViolin(
   const nutSpacing = quantity<Dimension>("nutSpacing");
   const boardThickness = scaled(build.neck.board, neckWidth);
   /** The ribs with the two plates on them, each its share of the whole. */
-  const depth = scaled(1 / (1 - 2 * build.plate), rib);
+  const depth = {
+    operator: "/",
+    left: rib,
+    right: difference<Dimension>(1, scaled<Dimension>(2, build.plate)),
+  } as const;
   /** The scroll's own turn is as wide as the neck. */
   const pegboxLength = difference<Dimension>(params.scroll, neckWidth);
   const high = params.handed === "left" ? -1 : 1;
@@ -62,8 +66,8 @@ export function declareViolin(
     flare: build.neck.flare,
     bridgeHeight,
     projection: scaled(build.neck.projection, bridgeHeight),
-    spacing: scaled(1 / 3, bridgeSpacing),
-    nutSpacing: scaled(1 / 3, nutSpacing),
+    spacing: scaled<Dimension>({ operator: "/", left: 1, right: 3 }, bridgeSpacing),
+    nutSpacing: scaled<Dimension>({ operator: "/", left: 1, right: 3 }, nutSpacing),
     pegboxLength,
     pegs: build.pegs.along.map((beyond) => scaled(beyond, pegboxLength)),
     high,
@@ -88,8 +92,8 @@ export function declareViolin(
       rodPart<Dimension>(
         "endButton",
         scaled(build.endButton[0], bridgeSpacing),
-        { x: scaled(-1 - build.endButton[1], bodyLength), y: scaled(0.5, depth) },
-        { x: scaled(build.endButton[2] - 1, bodyLength), y: scaled(0.5, depth) },
+        { x: scaled(difference<Dimension>(-1, build.endButton[1]), bodyLength), y: scaled(0.5, depth) },
+        { x: scaled(difference<Dimension>(build.endButton[2], 1), bodyLength), y: scaled(0.5, depth) },
         colors.endButton,
         false,
       ),
@@ -105,8 +109,8 @@ export function declareViolin(
       { parts: ["tailGutEnd", "endButton"], depth: scaled(build.tailGut, body.stringRadius) },
     ],
     joints: body.joints,
-    sites: touching([
-      ...declareStrings<Dimension>(
+    groups: [
+      declareStrings<Dimension>(
         4,
         { at: { part: null, offset: { x: neck, y: height(body.nutTop) } }, span: nutSpacing },
         {
@@ -116,6 +120,8 @@ export function declareViolin(
         params.handed,
       ),
       ...body.places,
+    ],
+    sites: touching([
       {
         id: "neck",
         symmetry: "half",

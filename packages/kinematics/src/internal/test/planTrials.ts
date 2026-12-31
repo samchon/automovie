@@ -1,7 +1,7 @@
 import type { IAutoMovieStaging, IAutoMovieStagingBody } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieKinematicsMotionPlaying as Playing } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playSteps } from "../leg-solving/playSteps";
@@ -31,8 +31,8 @@ interface ITrial {
 /** Ask for the passenger on both sides of each handoff, then seek in both directions. */
 function carry(): ITrial {
   const motion = carryMotion(2);
-  const stage: Playing.IProps = { motion, bodies: Int32Array.of(3) };
-  const reads: Playing.IRead[] = Array.from({ length: 64 }, (_, i) => ({
+  const stage: AutoMovieKinematicsMotionPlaying.IProps = { motion, bodies: Int32Array.of(3) };
+  const reads: AutoMovieKinematicsMotionPlaying.IRead[] = Array.from({ length: 64 }, (_, i) => ({
     second: i < 4 ? (i < 2 ? 1 : 2) : (i % 32) * 3 / 32,
     side: (i < 4 ? i % 2 === 0 : i < 32) ? "left" : "right",
     rates: true,
@@ -40,7 +40,7 @@ function carry(): ITrial {
   return {
     stage: { ...stage, reads },
     run() {
-      const reader = Playing.prepare(stage);
+      const reader = AutoMovieKinematicsMotionPlaying.prepare(stage);
       assert.ok(reader.success);
       return { answer: reads.map((one) => reader.value.read(one)), calls: {} };
     },

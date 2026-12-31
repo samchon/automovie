@@ -29,6 +29,7 @@ export function straightLine(
   pieces: readonly IAutoMovieResolvedPieces[],
   { statement, straight, time: { peak, share }, movers }: IStraightRun,
   second: number,
+  prepared?: ReturnType<typeof prepareShape>,
 ): IAutoMovieStagingResult<IStraightLine> {
   const { add, addScaled, dot, length, scale, subtract } = AutoMovieGeometryVector3;
   const { passes, staging } = timed;
@@ -63,7 +64,7 @@ export function straightLine(
   const product: number = hasWay
     ? (dot(last.rate, chord) * seconds) / square
     : 0;
-  const shape: ReturnType<typeof prepareShape> = prepareShape(passes, peak);
+  const shape: ReturnType<typeof prepareShape> = prepared ?? prepareShape(passes, peak);
   const met: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = shape(
     share === null
       ? {

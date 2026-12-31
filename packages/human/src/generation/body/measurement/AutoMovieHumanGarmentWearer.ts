@@ -1,3 +1,4 @@
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentMeasurements,
   IAutoMovieGarmentSection,
@@ -11,7 +12,6 @@ import type {
 
 import { garmentProfileWearer } from "../../../internal/garment-wearer/garmentProfileWearer";
 import { garmentWearer } from "../../../internal/garment-wearer/garmentWearer";
-import { garmentWearerSection } from "../../../internal/garment-wearer/garmentWearerSection";
 import type { IHumanoidSurfaceProfile } from "../../../internal/humanoid-surfaces/IHumanoidSurfaceProfile";
 
 /** Bind a cut to a prepared individual without changing appearance. */
@@ -62,6 +62,6 @@ export namespace AutoMovieHumanGarmentWearer {
     wearer: IAutoMovieGarmentWearer,
     center: IAutoMovieVector3,
   ): Result<IAutoMovieGarmentSection> {
-    return garmentWearerSection(wearer)(center);
+    return AutoMovieGeometryGarment.garmentWearerSection(wearer)(center);
   }
 }

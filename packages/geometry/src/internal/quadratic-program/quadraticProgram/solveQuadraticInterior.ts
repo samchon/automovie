@@ -26,7 +26,7 @@ import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
  * Solve an equilibrated conic program by homogeneous predictor-corrector.
  *
  * Follows Goulart and Chen (2024), sections 2-3, with a cold start. Full
- * termination uses Clarabel 0.11.1 `1e-8` feasibility and gap; other criteria
+ * termination uses the public 1e-9 feasibility and gap limits. Other criteria
  * keep Clarabel 0.11.1 meanings, with reduced accuracy as status 4. `initialSolve` factors
  * the program with a zero equality and unit nonnegative diagonal; `null`
  * records a failed factorization.
@@ -46,11 +46,24 @@ export function solveQuadraticInterior(
   data: QuadraticData,
   workspace: Float64Array,
   originalCount: number,
-  factor: IAutoMovieCreateQuadraticFactor.IResult | IQuadraticFactor = createQuadraticFactor(
-    data,
-  ),
+  suppliedFactor?: IAutoMovieCreateQuadraticFactor.IResult | IQuadraticFactor,
   initialSolve?: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]>,
 ): IAutoMovieSolveQuadraticKernel.IResult {
+  function failedInitialSolve(): IAutoMovieSolveQuadraticKernel.IResult {
+    return {
+      status: 9,
+      iterations: 0,
+      primalResidual: NaN,
+      dualResidual: NaN,
+      objective: NaN,
+      dualObjective: NaN,
+      primal: new Array<number>(data.n).fill(NaN),
+      dual: new Array<number>(originalCount).fill(NaN),
+    };
+  }
+  if (initialSolve === null) return failedInitialSolve();
+  let factor: IAutoMovieCreateQuadraticFactor.IResult | IQuadraticFactor | undefined =
+    suppliedFactor;
   const buffers: IInteriorSolveBuffers = buildInteriorSolveBuffers(
     data.n,
     data.m,
@@ -90,24 +103,13 @@ export function solveQuadraticInterior(
       constantRhs[column] = -data.q[column]!;
     constantRhs.set(data.b, n);
     const initialize: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]> =
-      initialSolve === undefined ? factor.update(h) : initialSolve;
+      initialSolve ?? (factor ??= createQuadraticFactor(data)).update(h);
     const initial: Float64Array | undefined = initialize?.(constantRhs);
-    if (initial === undefined)
-      return {
-        status: 9,
-        iterations: 0,
-        primalResidual: NaN,
-        dualResidual: NaN,
-        objective: NaN,
-        dualObjective: NaN,
-        primal: new Array<number>(n).fill(NaN),
-        dual: new Array<number>(originalCount).fill(NaN),
-      };
+    if (initial === undefined) return failedInitialSolve();
     // The zero cone has a fixed zero diagonal. Its factor and the constant
     // Newton right-hand side are the same as at initialization.
     const equalitiesOnly: boolean = equalities === m;
     const hasEdges: boolean = (data.edges?.length ?? 0) > 0;
-    const hasPrepareIteration: boolean = "prepareIteration" in factor;
     let status: number = 0;
     state.x.set(initial.subarray(0, n));
     state.z.set(initial.subarray(n));
@@ -185,7 +187,7 @@ export function solveQuadraticInterior(
       let affineVariable: Float64Array | undefined;
       if (equalitiesOnly) {
         constant = initial;
-      } else if (hasPrepareIteration) {
+      } else if ("prepareIteration" in (factor ??= createQuadraticFactor(data))) {
         iterationFactor ??= (factor as IQuadraticFactor).prepareIteration();
         if (iterationFactor.refactor(h)) {
           solve = iterationFactor.solve;
@@ -212,7 +214,7 @@ export function solveQuadraticInterior(
           solve = null;
         }
       } else {
-        solve = factor.update(h);
+        solve = factor!.update(h);
         constant = solve === null ? undefined : solve(constantRhs);
       }
       if (solve === null || constant === undefined) {
@@ -383,7 +385,7 @@ function buildInteriorSolveBuffers(
   m: number,
   originalCount: number,
 ): IInteriorSolveBuffers {
-  const required: number = 9 * n + 11 * m + 2 * originalCount + 22;
+  const required: number = 7 * n + 9 * m + 2 * originalCount + 6;
   const slab: Float64Array = new Float64Array(required);
   let cursor: number = 0;
   const take = (length: number): Float64Array => {
@@ -395,13 +397,9 @@ function buildInteriorSolveBuffers(
   const applied: Float64Array = take(2);
   const constantRhs: Float64Array = take(n + m);
   const residuals: IQuadraticResiduals = {
-    gradient: take(2 * n),
-    constraints: take(2 * m),
     rx: take(n),
     rz: take(m),
     px: take(n),
-    dots: take(8),
-    metrics: take(8),
   };
   const normalizedHessian: Float64Array = take(n);
   const step: IQuadraticStepWorkspace = {

@@ -1,9 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelReader, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieModelReader, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import type { AutoMovieArchetypeDetail } from "../../../models/core/AutoMovieArchetypeDetail";
 import { assertDetailSelection } from "./assertDetailSelection";
-import { showsPart } from "./showsPart";
 
 /**
  * The outermost points that a purposeful cut leaves of a part, in metres from the middle of the
@@ -21,19 +19,19 @@ type Cut = (half: IAutoMovieVector3) => readonly (readonly [x: number, y: number
  * @param cuts What stands in place of the cells of a part that is cut on purpose, by its name.
  * @returns The drawn vertices of a part in high detail, in the model's frame.
  */
-export function assertDetailNear<Id extends string, D extends string>(
-  create: (options: AutoMovieArchetypeDetail.IOptions) => IAutoMovieModelDeclaration<Id, D>,
+export function assertDetailNear(
+  make: Parameters<typeof assertDetailSelection>[0],
   parts: readonly string[],
   limit: number,
   states: readonly IAutoMovieModelReader.IState[] = [],
   cuts: Readonly<Record<string, Cut>> = {},
 ): (part: string) => readonly IAutoMovieVector3[] {
-  const { high, drawn: published, names: named, before, after, dimensions } = assertDetailSelection(create, parts[0]!, states);
+  const { drawn: published, names: named, before, after, shows } = assertDetailSelection(make, parts[0]!, states);
   // A test may describe a row as a whole or require each numbered copy.
   // For the latter, count only copies whose geometry actually changed.
   const names = named.flatMap((name) => {
     if (parts.includes(name)) return [name];
-    const copies = [...published].filter((copy) => showsPart(high, name, copy, dimensions));
+    const copies = [...published].filter((copy) => shows(name, copy));
     assert.ok(copies.length, name);
     return copies;
   });

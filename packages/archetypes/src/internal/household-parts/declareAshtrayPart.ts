@@ -1,9 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
+import type { AutoMovieArchetypeAshtray } from "../models/props/household/AutoMovieArchetypeAshtray";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { rimSector } from "../container-geometry/rimSector";
 import { turnedWall } from "../detail-forms/turnedWall";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -11,7 +12,7 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { painted } from "../object-parts/painted";
 import { roundVessel } from "../object-parts/roundVessel";
-import { tilted } from "../object-parts/tilted";
+import { turnedFrame } from "../part-templates/turnedFrame";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { vesselPiece } from "../object-parts/vesselPiece";
 
@@ -24,7 +25,7 @@ export function declareAshtrayPart(
   build: typeof AutoMovieArchetypeAshtray.BUILD,
 ): IAutoMoviePartAssembly {
   const matter: IObjectPart.Matter = params.matter ?? "glass";
-  const { count, turn, depth } = { ...build.notches, ...params.notches };
+  const { count: stated, turn, depth } = { ...build.notches, ...params.notches };
   const { size, kg } = ownSizes(
     models[params.model ?? "nachtmann"] as Readonly<
       Record<AutoMovieArchetypeAshtray.Dimension, number>
@@ -37,60 +38,12 @@ export function declareAshtrayPart(
   const floor: Measure = params.wall ?? build.floor;
   const bore: Measure = difference<string>(radius, wall);
   const cut: Measure = scaled<string>(depth, difference<string>(size.height, floor));
-  const bottom: Measure = difference<string>(size.height, cut);
-  // The arcs lie about the axes, so that the cut rim keeps its full diameter.
-  const pitch: number = 360 / count;
-  const half: number = (pitch - turn) / 2;
-  const pieces: Record<string, IObjectPart.IPiece> = {
-    body: vesselPiece(
-      [
-        { y: 0, radius },
-        { y: bottom, radius },
-      ],
-      wall,
-      floor,
-      { matter },
-    ),
-  };
-  const rests: Record<string, IObjectPart.ISite> = {};
-  const middle: Measure = difference<string>(radius, scaled<string>(0.5, wall));
-  for (let index: number = 0; index < count; ++index) {
-    const arc = { from: index * pitch - half, to: index * pitch + half };
-    pieces[`rim${index}`] = turnedPiece(
-      [
-        { y: 0, radius, bore },
-        { y: cut, radius, bore },
-      ],
-      {
-        matter,
-        at: [0, bottom, 0],
-        arc,
-        drawing: turnedWall<string>({
-          foot: radius,
-          rim: radius,
-          wall,
-          height: cut,
-          arc,
-        }),
-      },
-    );
-    const bearing: number = (index + 0.5) * pitch;
-    rests[`rest-${index}`] = {
-      at: [
-        MEASURE.times(MEASURE.cosine(bearing), middle),
-        bottom,
-        MEASURE.times(MEASURE.sine(bearing), middle),
-      ],
-      turn: tilted("y", -bearing),
-      surface: {
-        type: "rectangle",
-        width: wall,
-        // The chord across the notch.
-        depth: MEASURE.times(2, MEASURE.times(MEASURE.sine(0.5 * turn), radius)),
-      },
-      matter,
-    };
-  }
+  const bottom = difference<string>(size.height, cut);
+  const middle = difference<string>(radius, scaled<string>(0.5, wall));
+  const { arc, bearing } = rimSector<string>({ dimension: "{notch}" }, stated, turn);
+  const body = (height: Measure) => painted({
+    body: vesselPiece([{ y: 0, radius }, { y: height, radius }], wall, floor, { matter }),
+  }, params.color);
   const vessel = roundVessel({
     outline: [
       { y: 0, radius },
@@ -102,10 +55,51 @@ export function declareAshtrayPart(
   });
   return declareObjectPart({
     kg,
-    pieces: painted(pieces, params.color),
+    pieces: {},
+    groups: [{
+      index: "notch",
+      count: { name: "notches", value: stated, least: 0, reason: "The rim can be unbroken." },
+      empty: { pieces: body(size.height) },
+      atFirst: { pieces: body(bottom) },
+      each: {
+        pieces: painted({
+          "rim{notch}": turnedPiece(
+            [
+              { y: 0, radius, bore },
+              { y: cut, radius, bore },
+            ],
+            {
+              matter,
+              at: [0, bottom, 0],
+              arc,
+              drawing: turnedWall<string>({
+                foot: radius,
+                rim: radius,
+                wall,
+                height: cut,
+                arc,
+              }),
+            },
+          ),
+        }, params.color),
+        fixed: { "notch{notch}": turnedFrame("y", bearing) },
+        sites: {
+          "rest-{notch}": {
+            on: "notch{notch}",
+            at: [middle, bottom, 0],
+            surface: {
+              type: "rectangle",
+              width: wall,
+              // The chord across the notch.
+              depth: MEASURE.times(size.diameter, MEASURE.sine(scaled<string>(0.5, turn))),
+            },
+            matter,
+          },
+        },
+      },
+    }],
     sites: {
       ...vessel.sites,
-      ...rests,
       body: {
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
         surface: { type: "round", radius },

@@ -5,15 +5,18 @@ import type { IAskedRange } from "../statement-measuring/IAskedRange";
 import type { IComparedRow } from "../statement-measuring/IComparedRow";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import type { ISolidGap } from "../statement-measuring/ISolidGap";
-import { bodyOfSolid } from "../statement-measuring/bodyOfSolid";
+import { prepareSolidOwners } from "../statement-measuring/prepareSolidOwners";
 import { boundSolids } from "../statement-measuring/boundSolids";
 import { readSolids } from "../statement-measuring/readSolids";
 import { AT_BOUND } from "./AT_BOUND";
+import { DIRECT_STEPS } from "./DIRECT_STEPS";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import { MET } from "./MET";
+import { holdColumns } from "./holdColumns";
 import { poseRow } from "./poseRow";
+import { stillSolid } from "./stillSolid";
 import { weightOf } from "./weightOf";
 
 /**
@@ -23,11 +26,15 @@ import { weightOf } from "./weightOf";
  * bodies, all of its pairs are read in order by default. When `prunedOut` is provided (during
  * inner pose search), pairs proven by world-space bounding spheres and exact link kinematics to
  * be strictly non-nearest and strictly slack across a full solver step skip exact narrowphase
- * and are recorded in `prunedOut` so `answerPose` preserves every ordered public answer.
+ * and are recorded in `prunedOut` so `answerPose` preserves every ordered public answer. A pair that
+ * only its surfaces prove to be so is read up to that proof and gets no derivative.
  * Any other pair that is farther from its gap than one step can bring it gives no row in this round.
+ *
+ * Where a solid meeting names the side whose motion changes, a row has no slope in the unknowns that move the solid of
+ * the other side, and one of a meeting that changes neither is left out.
  */
 export function pairRows(
-  { props, ground, statements, bodies, freedoms }: IPoseProblem,
+  { props, ground, statements, bodies, freedoms, work }: IPoseProblem,
   scene: IMeasuringScene,
   findings: StagedFinding[],
   prunedOut?: IPoseState.IPrunedPair[],
@@ -35,21 +42,46 @@ export function pairRows(
   const { solids, staging } = props;
   if (solids === null) return [];
   const { pairs, slack, first } = solids;
+  const owner = (scene.clearance?.solids === solids ? scene.clearance.owner : undefined) ??
+    prepareSolidOwners(solids);
   const found: IRankedRow[] = [];
+  /** Unknowns that move the solid of a pair which its meeting leaves as it is, or `null` where the pair stays. */
+  const heldBy = (statement: number, pair: { readonly a: number; readonly b: number }): readonly number[] | null => {
+    const still: number | null = stillSolid(staging.statements[statement]!, staging.bodies, first, owner, pair);
+    if (still === null) return null;
+    if (still < 0) return [];
+    const body: number = owner(still);
+    const own = columnsOf(body);
+    const moves: Float64Array | undefined = own && readMoves(body, still - first[body]!);
+    if (own === undefined || moves === undefined) return [];
+    const stride: number = moves.length / 6;
+    const held: number[] = [];
+    for (let i: number = 0; i < own.freedoms.length; ++i) {
+      const column: number = own.freedoms[i]!;
+      for (let k: number = 0; k < 6; ++k)
+        if (moves[k * stride + column] !== 0) {
+          held.push(own.first + i);
+          break;
+        }
+    }
+    return held;
+  };
   const add = (row: IComparedRow): void => {
     const { statement, rank, pair } = pairs[row.pair]!;
     if (statement !== null) {
+      const held: readonly number[] | null = heldBy(statement, pair);
+      if (held === null) return;
       found.push({
         rank,
-        row: poseRow(freedoms, row, {
+        row: holdColumns(poseRow(freedoms, row, {
           statement,
           weight: weightOf(staging, statement),
-        }),
+        }), held),
       });
       return;
     }
     // Only the shared margin asks for it, so the link stands for it in a report.
-    const body: number = bodyOfSolid(first, pair.a);
+    const body: number = owner(pair.a);
     const { id, rig } = staging.bodies[body]!;
     const limit: IAutoMovieStagingOpponentLimit = {
       type: "limit",
@@ -61,6 +93,10 @@ export function pairRows(
     found.push({ rank, row: poseRow(freedoms, row, { statement: -1, limit }) });
   };
   const gapOf = (pair: number): number => pairs[pair]!.pair.gap;
+  const keptGap = (pair: number): number => {
+    const reserve = pairs[pair]!.contactReserve;
+    return gapOf(pair) + (reserve !== undefined && reserve > 0 && reserve < slack ? reserve : slack);
+  };
 
   const bounded: Map<number, { readonly asked: IAskedRange; readonly tolerance: number }> = new Map();
   for (const number of statements)
@@ -71,6 +107,7 @@ export function pairRows(
   const byBounded: Map<number, number[]> = new Map();
   const kept: number[] = [];
   for (let pair: number = 0; pair < pairs.length; ++pair) {
+    work?.debit("operations");
     const statement: number | null = pairs[pair]!.statement;
     if (statement !== null && bounded.has(statement)) {
       let list: number[] | undefined = byBounded.get(statement);
@@ -93,7 +130,7 @@ export function pairRows(
   const ballOf = (solid: number): IWorldBall | null => {
     const cached: IWorldBall | null | undefined = ballCache.get(solid);
     if (cached !== undefined) return cached;
-    const body: number = bodyOfSolid(first, solid);
+    const body: number = owner(solid);
     const firstStart: number | undefined = body >= 0 ? first[body] : undefined;
     const swept = body >= 0 ? scene.placing.links[body] : undefined;
     const linkInfo = solids.bodies.links[solid];
@@ -154,7 +191,15 @@ export function pairRows(
     return world;
   };
 
-  let columnsByBody: Map<number, IMeasuringScene.IColumns> | null = null;
+  let columnsByBody = scene.columnsByBody;
+  const columnsOf = (body: number): IMeasuringScene.IColumns | undefined => {
+    if (columnsByBody === undefined) {
+      const byBody: (IMeasuringScene.IColumns | undefined)[] = [];
+      for (const column of scene.columns) byBody[column.body] = column;
+      columnsByBody = byBody;
+    }
+    return columnsByBody[body];
+  };
   // A step bound and a distance derivative use the same sweep. Keep its
   // original columns only for the links asked for in this call.
   const byBody = new Map<number, Map<number, Float64Array>>();
@@ -175,16 +220,7 @@ export function pairRows(
   const moveBoundOf = (solid: number, ball: IWorldBall): number => {
     const cached: number | undefined = moveBoundCache.get(solid);
     if (cached !== undefined) return cached;
-    if (columnsByBody === null) {
-      columnsByBody = new Map();
-      for (let i: number = 0; i < scene.columns.length; ++i) {
-        const col: IMeasuringScene.IColumns = scene.columns[i]!;
-        columnsByBody.set(col.body, col);
-      }
-    }
-    const own: IMeasuringScene.IColumns | undefined = columnsByBody.get(
-      ball.body,
-    );
+    const own = columnsOf(ball.body);
     if (own === undefined || own.freedoms.length === 0) {
       moveBoundCache.set(solid, 0);
       return 0;
@@ -218,8 +254,8 @@ export function pairRows(
       const speed: number = vCenter + omegaNorm * ball.r;
       const stepFactor: number =
         freedom.kind === "shift" || freedom.kind === "slide"
-          ? DIRECT_SHIFT_FACTOR
-          : DIRECT_TURN_FACTOR;
+          ? DIRECT_STEPS.shift
+          : DIRECT_STEPS.turn;
       const maxDelta: number = freedom.scale * freedom.step * stepFactor;
       total += speed * maxDelta;
     }
@@ -250,11 +286,16 @@ export function pairRows(
   const stepOf = (solid: number): number => {
     const ball: IWorldBall | null = ballOf(solid);
     if (ball !== null) return moveBoundOf(solid, ball);
-    const body: number = bodyOfSolid(first, solid);
-    return scene.columns.some((one) => one.body === body) ? Infinity : 0;
+    const body: number = owner(solid);
+    return columnsOf(body) === undefined ? 0 : Infinity;
   };
-  /** Metres beside its gap beyond which every bounded pair is met behind any step, or infinite where one asks for its distance. */
+  /** Metres beside its gap beyond which no bounded pair asks for anything behind any step, or infinite where every distance is needed. */
   let cutoff: number = prunedOut === undefined ? Infinity : 0;
+  const reaches = prunedOut && new Map<number, number>();
+  const beyond = (pair: number, distance: number): boolean => {
+    const reach = reaches?.get(pair) ?? Infinity;
+    return distance > reach + FP_EPSILON * (1 + Math.abs(reach) + Math.abs(distance));
+  };
   const boundedEntries: {
     readonly number: number;
     readonly own: readonly number[];
@@ -279,10 +320,9 @@ export function pairRows(
       }
     }
     let own: readonly number[] = rawOwn;
-    if (
-      prunedOut !== undefined &&
-      (rawOwn.length > 1 || asked.most === Infinity)
-    ) {
+    /** Metres that the nearest pair is apart at most, where the greatest value of the statement holds for it. */
+    let nearest: number = asked.most < Infinity ? Infinity : -Infinity;
+    if (prunedOut !== undefined) {
       const lbs: Float64Array = new Float64Array(rawOwn.length);
       const provable: Uint8Array = new Uint8Array(rawOwn.length);
       const ballsA: (IWorldBall | null)[] = new Array(rawOwn.length);
@@ -313,11 +353,11 @@ export function pairRows(
         const baseLower: number = hasLower
           ? asked.least + slack + AT_BOUND * tolerance
           : -Infinity;
-        const nearestCut: number = needsNearest ? minUB : -Infinity;
+        if (needsNearest) nearest = minUB;
         const keptOwn: number[] = [];
         for (let i: number = 0; i < rawOwn.length; ++i) {
           const pairIdx: number = rawOwn[i]!;
-          if (provable[i] === 1 && lbs[i]! > nearestCut) {
+          if (provable[i] === 1 && lbs[i]! > nearest) {
             if (!hasLower) {
               prunedOut.push({
                 rank: pairs[pairIdx]!.rank,
@@ -349,14 +389,19 @@ export function pairRows(
     if (own.length === 0) continue;
     for (let i: number = 0; i < own.length; ++i) allBounded.push(own[i]!);
     boundedEntries.push({ number, own, asked, tolerance });
-    // A bounded distance alone that one step cannot reach needs no more than a proof that it is far enough.
-    if (asked.most < Infinity || asked.least === -Infinity) cutoff = Infinity;
-    for (let i: number = 0; i < own.length && cutoff < Infinity; ++i) {
+    // A pair that one step cannot bring to the least value, and that is not the nearest one, needs no more than a proof
+    // of that. So it gets no derivative. A greatest value alone needs the derivative of its nearest pair only, which a
+    // reading without a cutoff finds.
+    if (asked.least === -Infinity) cutoff = Infinity;
+    else if (reaches) for (let i: number = 0; i < own.length; ++i) {
       const { pair } = pairs[own[i]!]!;
-      cutoff = pair.type === "inside" ? Infinity : Math.max(
-        cutoff,
-        asked.least + slack + AT_BOUND * tolerance + stepOf(pair.a) + stepOf(pair.b) - pair.gap,
+      const reach = Math.max(
+        asked.least + slack + AT_BOUND * tolerance + stepOf(pair.a) + stepOf(pair.b),
+        nearest,
       );
+      // A pair without a cutoff, such as one inside another, still has its own reach.
+      reaches.set(own[i]!, reach);
+      cutoff = pair.type === "inside" ? Infinity : Math.max(cutoff, reach - pair.gap);
     }
   }
   let shared: readonly ISolidGap[] | null = null;
@@ -370,16 +415,19 @@ export function pairRows(
       findings,
       undefined,
       readMoves,
+      reaches ? beyond : undefined,
     );
-    if (cutoff < Infinity) {
+    if (reaches) {
       if (findings.length > before) {
         // Beside a pair that has no distance, a far one could not be told from it.
         findings.length = before;
         gaps =
           readSolids(scene, solids, allBounded, null, findings, undefined, readMoves);
       } else {
-        gaps =
-          gaps.filter(({ pair, distance, exact }) => exact || distance < gapOf(pair) + cutoff);
+        // A distance over a drawn ground can miss, so only its lower bound proves that a pair is far.
+        // One inside another stays, because the best of its outer links is chosen from all of them.
+        gaps = gaps.filter(({ pair, distance, reading, exact, inner, beyond: far }) =>
+          exact ? !far || inner !== undefined : (reading?.near ?? distance) < gapOf(pair) + cutoff);
         let there: number = 0;
         for (const { number, own } of boundedEntries)
           for (const pair of own)
@@ -390,10 +438,11 @@ export function pairRows(
     }
     // An upper-only request for several pairs can omit the Jacobian of all
     // but its nearest one. A kept distance always needs the full derivative.
+    // Beside a reach only pairs that are proven far are missing, and those are read anew.
     if (
       kept.length > 0 &&
       findings.length === before &&
-      gaps.length === allBounded.length &&
+      (reaches || gaps.length === allBounded.length) &&
       !allBounded.some((number) => pairs[number]!.selected) &&
       boundedEntries.every(({ own, asked }) => own.length === 1 || asked.least > -Infinity)
     )
@@ -459,6 +508,12 @@ export function pairRows(
           if (distance - radii - margin > pair.gap + limit) continue;
         }
       }
+      // An exact interior clearance still has a signed distance. Its row
+      // needs no change when even the full step leaves it slack.
+      if (reaches && !boundedMost.has(pairKey(pair))) {
+        const travel = stepOf(pair.a) + stepOf(pair.b);
+        reaches.set(index, pair.gap + slack + AT_BOUND * distanceTolerance + travel);
+      }
       keptQuery.push(index);
       reading = Math.max(reading, limit);
     }
@@ -473,7 +528,7 @@ export function pairRows(
         reading,
       );
       if (boundedMost.size === 0) {
-        boundSolids(close, gapOf, null, slack, distanceTolerance).forEach(add);
+        boundSolids(close, keptGap, null, 0, distanceTolerance).forEach(add);
       } else {
         for (let i: number = 0; i < close.length; ++i) {
           const one: ISolidGap = close[i]!;
@@ -503,7 +558,7 @@ export function pairRows(
               add,
             );
           } else {
-            boundSolids([one], gapOf, null, slack, distanceTolerance).forEach(
+            boundSolids([one], keptGap, null, 0, distanceTolerance).forEach(
               add,
             );
           }
@@ -555,17 +610,18 @@ export function pairRows(
         findings,
         skipped,
         readMoves,
+        reaches ? beyond : undefined,
       );
     if (boundedGaps === null || cutoff < 0) return fresh(query);
     // The bounded read had no cutoff. Only the kept gap limits reuse of
     // its exact distance, even when the two declarations differ.
     if (boundedGaps.length === query.length && boundedGaps.every((
-      { pair, distance, exact },
+      { pair, distance, exact, beyond: far },
       index,
     ) => {
       const a = pairs[pair]!.pair;
       const b = pairs[query[index]!]!.pair;
-      return exact && a.type === b.type && a.a === b.a && a.b === b.b &&
+      return exact && !far && a.type === b.type && a.a === b.a && a.b === b.b &&
         distance < b.gap + cutoff;
     }))
       return boundedGaps.map((one, i) => ({ ...one, pair: query[i]! }));
@@ -578,7 +634,7 @@ export function pairRows(
     };
     const byPair: Map<string, ISolidGap> = new Map();
     for (const one of boundedGaps)
-      if (one.exact && one.distance < gapOf(one.pair) + cutoff)
+      if (one.exact && !one.beyond && one.distance < gapOf(one.pair) + cutoff)
         byPair.set(key(one.pair), one);
     if (byPair.size === 0) return fresh(query);
     const needed: number[] = [];
@@ -612,12 +668,6 @@ const RADIAN: number = Math.PI / 180;
 
 /** Conservative floating-point safety margin on sphere distance bounds. */
 const FP_EPSILON: number = 1e-9;
-
-/** Upper ratio of `tryDirect` shift/slide cap (`0.7 * reach`) to `stepRanks` step (`0.5 * reach`). */
-const DIRECT_SHIFT_FACTOR: number = 0.7 / 0.5;
-
-/** Upper ratio of `tryDirect` turn/spin cap (`1 rad`) to `stepRanks` step (`0.5 rad`). */
-const DIRECT_TURN_FACTOR: number = 2;
 
 /** World-placed bounding sphere of one solid link for conservative distance proofs. */
 interface IWorldBall {

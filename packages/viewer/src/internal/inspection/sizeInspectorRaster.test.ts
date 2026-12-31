@@ -44,6 +44,41 @@ function mount(given: number, pixelRatio: number = 1): IMount & { sizes: string[
   };
 }
 
+test("bounds the search for the largest whole side when the browser gives less", (): void => {
+  for (const asked of [8, 16]) {
+    const now = mount(4 * 640);
+    sizeInspectorRaster(now, asked);
+    assert.deepEqual(now.raster, { asked, side: 4, width: 2560, height: 1440 });
+    assert.ok(now.sizes.length <= 2 + Math.ceil(Math.log2(asked)), now.sizes.join(", "));
+    assert.equal(now.sizes.at(-1), "2560x1440");
+    const count = now.sizes.length;
+    sizeInspectorRaster(now, asked);
+    assert.equal(now.sizes.length, count);
+  }
+});
+
+test("refuses a side that cannot decrease by one without touching the renderer", (): void => {
+  const now = mount(4 * 640);
+  let calls = 0;
+  const renderer = {
+    ...now.renderer,
+    setSize(): void {
+      if (++calls > 8) throw new Error("The side failed to decrease.");
+    },
+  };
+  assert.throws(() => sizeInspectorRaster({ ...now, renderer }, 18_014_398_509_481_984), RangeError);
+  assert.equal(calls, 0);
+});
+
+test("invalidates the old raster when the browser cannot draw a single pixel", (): void => {
+  const empty = mount(0);
+  assert.throws(() => sizeInspectorRaster(empty, 8), /drawing buffer/u);
+  assert.equal(empty.raster, undefined);
+  const plain = { ...mount(10), compositor: null };
+  sizeInspectorRaster(plain, 2);
+  assert.deepEqual(plain.raster, { asked: 2, side: 2, width: 1280, height: 720 });
+});
+
 test("draws with the pixels asked for and goes back to one a side", (): void => {
   const now = mount(8_192);
   sizeInspectorRaster(now, 2);

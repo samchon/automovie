@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeExerciseMat } from "../models/gym/AutoMovieArchetypeExerciseMat";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -33,7 +33,7 @@ export function declareExerciseMatPart(
     pressed,
   } = input;
   const matter = { material, color, weight: { type: "measured", kg: massKg } } as const;
-  const radius: Measure = M.times(0.5, rolled?.diameter ?? 0);
+  const radius: Measure = MEASURE.times(0.5, rolled?.diameter ?? 0);
   const mat: IStandingBodies.IBody =
     rolled === undefined
       ? {
@@ -41,7 +41,7 @@ export function declareExerciseMatPart(
             mat: {
               ...matter,
               shape: { type: "box", width, height: thickness, depth: length },
-              at: [0, M.times(0.5, thickness), 0],
+              at: [0, MEASURE.times(0.5, thickness), 0],
               drawing: dressOf(TRAINING_DRESSES.exerciseMat, "mat"),
             },
           },
@@ -60,9 +60,9 @@ export function declareExerciseMatPart(
                 width,
                 radius,
                 radius,
-                rolled.core !== undefined ? M.times(0.5, rolled.core) : undefined,
+                rolled.core !== undefined ? MEASURE.times(0.5, rolled.core) : undefined,
               ),
-              at: [M.times(-0.5, width), radius, 0],
+              at: [MEASURE.times(-0.5, width), radius, 0],
               turn: PART_FRAMES.Y_TO_POS_X_ROLL,
               drawing: dressOf(TRAINING_DRESSES.rolledMat, "mat"),
             },

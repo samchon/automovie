@@ -148,13 +148,11 @@ function findNearest(
     ...staging.staging.tolerance,
     ...(statement.type === "relation" ? statement.tolerance : {}),
   };
+  // Measurements are synchronous. Only this relation changes between choices.
+  const statements = staging.statements.slice();
+  const ways = waysAt(timed.ways, second, "right");
   const missOfPlace = (turned: Turned): IMiss => {
-    const statements: readonly IAutoMovieResolvedStatement[] = staging.statements.map((
-      one,
-      index,
-    ) =>
-      index === number ? turnFrames(staging, one, turned) : one,
-    );
+    statements[number] = turnFrames(staging, resolved, turned);
     // What it cannot read is told by whoever solves the relation.
     const { rows } = AutoMovieKinematicsStatementMeasuring.measure({
       staging: { ...surfaced, statements },
@@ -164,7 +162,7 @@ function findNearest(
       side: "right",
       seconds: schedule.seconds,
       kept: [],
-      ways: waysAt(timed.ways, second, "right"),
+      ways,
       moved: [],
       solids: null,
       tracks,
@@ -193,6 +191,12 @@ function findNearest(
     for (let other = first === 0 ? 1 : 0; other < b; ++other) {
       const miss = missOfPlace([first, other]);
       if (miss.angle > leastAngle + angle) continue;
+      // For matching sets of turns, the first row already tries every
+      // relative turn about a common axis. Certify its first fit against
+      // all earlier choices even when a later pair has zero residual.
+      if (first === 0 && a === b && miss.angle <= angle && miss.distance <= distance &&
+        misses.every((one) => one.angle > miss.angle + angle || one.distance > miss.distance + distance))
+        return { success: true, value: miss.turned };
       leastAngle = Math.min(leastAngle, miss.angle);
       misses.push(miss);
     }

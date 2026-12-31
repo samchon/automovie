@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../models/architecture/building/AutoMovieArchetypeWindow";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
@@ -49,10 +49,10 @@ export function declareWindow(
   const [paired, rises] = [shared !== null, shared === "height"];
   // Two sashes share a side of the opening and a rail.
   const sashSide = (side: "width" | "height", whole: Length): Length =>
-    shared === side ? sum<Dimension>(scaled(0.5, whole), rail / 2) : whole;
+    shared === side ? sum<Dimension>(scaled(0.5, whole), scaled<Dimension>(0.5, rail)) : whole;
   const sashWidth = sashSide("width", width);
   const sashHeight = sashSide("height", height);
-  const track: number = paired ? depth / 2 : 0;
+  const track: Length = paired ? scaled<Dimension>(0.5, depth) : 0;
   const box = (
     name: string,
     x: Length,
@@ -68,13 +68,13 @@ export function declareWindow(
     name: string,
     glass: string,
   ): Node<IAutoMovieModelElement>[] => {
-    const clear = difference<Dimension>(sashWidth, 2 * rail);
+    const clear = difference<Dimension>(sashWidth, scaled<Dimension>(2, rail));
     return [
       box(`${name}-left`, rail, sashHeight, depth),
       box(`${name}-bottom`, clear, rail, depth),
       box(`${name}-right`, rail, sashHeight, depth),
       box(`${name}-top`, clear, rail, depth),
-      box(glass, clear, difference(sashHeight, 2 * rail), pane, colors.glass),
+      box(glass, clear, difference(sashHeight, scaled<Dimension>(2, rail)), pane, colors.glass),
     ];
   };
   const place = (
@@ -90,7 +90,7 @@ export function declareWindow(
     name: string,
     glass: string,
     corner: Readonly<{ x: Length; y: Length }>,
-    z: number,
+    z: Length,
   ): Node<IAutoMovieModelConnection>[] => {
     const { x, y } = corner;
     const inner = sum<Dimension>(x, rail);
@@ -125,7 +125,7 @@ export function declareWindow(
       : paired
         ? difference<Dimension>(right, handle.inset)
         : sum<Dimension>(left, handle.inset);
-  const grasp = (x: number, off: number): Node<IAutoMovieModelAnchor> => ({
+  const grasp = (x: Length, off: Length): Node<IAutoMovieModelAnchor> => ({
     part: null,
     offset: {
       x: sum(middle, x),
@@ -133,17 +133,17 @@ export function declareWindow(
         rises
           ? sum<Dimension>(sillHeight, handle.rise)
           : quantity<Dimension>("handleHeight"),
-      z: track + depth / 2 + off,
+      z: sum<Dimension>(sum<Dimension>(track, scaled<Dimension>(0.5, depth)), off),
     },
   });
   /** The middle of the opening's foot, or the front edge there. */
   const foot = (z: 0 | "max"): Node<IAutoMovieModelAnchor> =>
     walled
       ? { part: "wall", align: { y: "max", ...(z && { z }) } }
-      : { part: null, offset: { z: z && wall / 2 } };
+      : { part: null, offset: { z: z && scaled<Dimension>(0.5, wall) } };
   const mounts = [
-    { id: "handle-mount-right", x: handle.radius - handle.length / 2 },
-    { id: "handle-mount-left", x: handle.length / 2 - handle.radius },
+    { id: "handle-mount-right", x: difference<Dimension>(handle.radius, scaled<Dimension>(0.5, handle.length)) },
+    { id: "handle-mount-left", x: difference<Dimension>(scaled<Dimension>(0.5, handle.length), handle.radius) },
   ];
   return {
     type: "model",
@@ -153,7 +153,7 @@ export function declareWindow(
     draw,
     parts: [
       ...(walled
-        ? [box("wall", sum(width, 2 * frame), sillHeight, wall)]
+        ? [box("wall", sum(width, scaled<Dimension>(2, frame)), sillHeight, wall)]
         : []),
       box("jamb-left", frame, jamb, wall),
       box("jamb-right", frame, jamb, wall),
@@ -166,8 +166,8 @@ export function declareWindow(
         shape: {
           type: "strut",
           radius: handle.radius,
-          from: grasp(-handle.length / 2, handle.stand),
-          to: grasp(handle.length / 2, handle.stand),
+          from: grasp(scaled<Dimension>(-0.5, handle.length), handle.stand),
+          to: grasp(scaled<Dimension>(0.5, handle.length), handle.stand),
         },
       },
       ...mounts.map(
@@ -189,7 +189,7 @@ export function declareWindow(
       place("jamb-right", { x: left, y: sillHeight }, { x: "max", y: "min" }),
       place("head", { y: head }, { y: "min" }),
       ...seat("sash", "pane", moving, track),
-      ...(paired ? seat("fixed-sash", "fixed-pane", fixed, -track) : []),
+      ...(paired ? seat("fixed-sash", "fixed-pane", fixed, scaled<Dimension>(-1, track)) : []),
     ],
     // Each handle mount ends in the handle bar's axis.
     fits: [
@@ -267,7 +267,7 @@ export function declareWindow(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        aperture: 2 * handle.radius,
+        aperture: scaled<Dimension>(2, handle.radius),
         length: handle.length,
       },
       {
@@ -296,7 +296,7 @@ export function declareWindow(
     },
   };
 }
-type Dimension = AutoMovieArchetypeWindow.Dimension;
+type Dimension = AutoMovieArchetypeWindow.DrawDimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { recoveryLevelSolids as solids } from "../test/recovery/recoveryLevelSolids";
+import { recoveryLevelSolids } from "../test/recovery/recoveryLevelSolids";
 import { cutRecoveryMeshLevel } from "./cutRecoveryMeshLevel";
 import type { IRecoveryLevelContour } from "./IRecoveryLevelContour";
 
 describe("cutRecoveryMeshLevel", (): void => {
-  const cube: solids.ISolid = solids.grid([0, 4], [0, 4], [0, 4], () => true);
-  function cut(solid: solids.ISolid, level: number, side: "below" | "above"): IRecoveryLevelContour[] {
+  const cube: recoveryLevelSolids.ISolid = recoveryLevelSolids.grid([0, 4], [0, 4], [0, 4], () => true);
+  function cut(solid: recoveryLevelSolids.ISolid, level: number, side: "below" | "above"): IRecoveryLevelContour[] {
     return cutRecoveryMeshLevel(
       { vertices: solid.vertices, triangles: solid.triangles, canon: Int32Array.from(solid.vertices.keys()) },
       solid.vertices.map((p): number => p[2]),
@@ -40,7 +40,7 @@ describe("cutRecoveryMeshLevel", (): void => {
   });
 
   test("runs with the material on its left around a hole", (): void => {
-    const tube: solids.ISolid = solids.grid([0, 1, 3, 4], [0, 1, 3, 4], [0, 4], (i, j) => i !== 1 || j !== 1);
+    const tube: recoveryLevelSolids.ISolid = recoveryLevelSolids.grid([0, 1, 3, 4], [0, 1, 3, 4], [0, 4], (i, j) => i !== 1 || j !== 1);
     assert.deepEqual(cut(tube, 2, "below").map(area).sort((a, b) => a - b), [-4, 16]);
   });
 
@@ -55,7 +55,7 @@ describe("cutRecoveryMeshLevel", (): void => {
   });
 
   test("tells two ends in one corner of a hole apart by the border they cross", (): void => {
-    const solid: solids.ISolid = solids.pierced("above");
+    const solid: recoveryLevelSolids.ISolid = recoveryLevelSolids.pierced("above");
     const [open, ...others] = cut(solid, 30, "below");
     assert.equal(others.length, 0);
     assert.equal(open!.closed, false);

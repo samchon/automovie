@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieFrameBody,
   IAutoMovieNumberSum,
@@ -13,31 +13,44 @@ import { findRigCoordinates } from "./findRigCoordinates";
 import { placeRigSite } from "./placeRigSite";
 import { sweepClipPose } from "./sweepClipPose";
 
+interface IRest {
+  frames?: Float64Array;
+  resolve?: ReturnType<typeof findRigCoordinates>;
+  links?: ReadonlyMap<string, number>;
+  sites?: ReadonlyMap<string, number>;
+  positions?: Map<string, IAutoMovieVector3 | null>;
+}
+
 /**
  * Read a number as far as the rig alone gives it: a part of a range, a length at rest, the
  * middle of a draw without a seed and what a table takes without a manner.
  *
  * @param body The body that has the rig. No other one is known here.
- * @returns `null` when it follows from a seed, from the weight or from another body.
+ * @returns `null` when it follows from a seed, from the weight or from another body, or when it has to be positive and
+ *   is not.
  */
 export function readRigNumber(
   rig: IAutoMovieResolvedRig,
   body: string,
   value: IAutoMovieStagingNumber,
-  restCache?: { frames?: Float64Array },
+  cache: IRest = {},
 ): number | null {
   if (typeof value === "number") return value;
-  const cache: { frames?: Float64Array } = restCache ?? {};
   switch (value.type) {
+    case "shared": {
+      // Every use of a name states the same declaration, and one that the rig gives has no draw to share.
+      const shared: number | null = readRigNumber(rig, body, value.number, cache);
+      return shared !== null && value.positive && shared <= 0 ? null : shared;
+    }
     case "sum":
       return evaluateSum(
         value as IAutoMovieNumberSum<IAutoMovieStagingNumber>,
         (operand) => readRigNumber(rig, body, operand, cache),
       );
     case "range": {
-      const found: ReturnType<typeof findRigCoordinates> = value.coordinate.body === body
-        ? findRigCoordinates(rig, value.coordinate)
-        : null;
+      if (value.coordinate.body !== body) return null;
+      cache.resolve ??= findRigCoordinates(rig);
+      const found = cache.resolve(value.coordinate);
       if (!found) return null;
       const share: number | null = readRigNumber(
         rig,
@@ -60,12 +73,9 @@ export function readRigNumber(
     }
     case "length": {
       if (value.from.body !== body || value.to.body !== body) return null;
-      cache.frames ??= sweepClipPose(rig, {
-        root: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
-        values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
-      });
-      const from = placeAtRest(rig, cache.frames, value.from);
-      const to = from !== null ? placeAtRest(rig, cache.frames, value.to) : null;
+      if (value.from.at || value.to.at) return null;
+      const from = placeAtRest(rig, cache, value.from);
+      const to = from !== null ? placeAtRest(rig, cache, value.to) : null;
       if (!from || !to) return null;
       const share: number | null = readRigNumber(
         rig,
@@ -73,7 +83,7 @@ export function readRigNumber(
         value.share as IAutoMovieStagingNumber,
         cache,
       );
-      return share === null ? null : share * V.distance(from, to);
+      return share === null ? null : share * AutoMovieGeometryVector3.distance(from, to);
     }
     case "drawn":
       return value.seed === undefined ? value.mean : null;
@@ -87,16 +97,30 @@ export function readRigNumber(
 /** Where a link or a site on one stands. `null` for loose matter and for a place on a surface. */
 function placeAtRest(
   rig: IAutoMovieResolvedRig,
-  frames: Float64Array,
-  { frame, at }: IAutoMovieFrameBody,
+  cache: IRest,
+  { frame }: IAutoMovieFrameBody,
 ): IAutoMovieVector3 | null {
-  if (at) return null;
-  const link: number = frame === undefined
-    ? 0
-    : rig.links.findIndex(({ id }) => id === frame);
-  if (link >= 0) return vectorAt(frames, 7 * link);
-  const site: number = rig.sites.findIndex(({ id }) => id === frame);
-  return site >= 0 && rig.sites[site]!.link >= 0
-    ? placeRigSite(rig, frames, site).position
-    : null;
+  if (frame === undefined) return { x: 0, y: 0, z: 0 };
+  const id = frame;
+  cache.positions ??= new Map();
+  const known = cache.positions.get(id);
+  if (known !== undefined) return known;
+  cache.links ??= new Map(rig.links.map(({ id }, index) => [id, index]));
+  const link = cache.links.get(id) ?? -1;
+  let site = -1;
+  if (link < 0) {
+    cache.sites ??= new Map(rig.sites.map(({ id }, index) => [id, index]));
+    site = cache.sites.get(id) ?? -1;
+    if (site < 0 || rig.sites[site]!.link < 0) {
+      cache.positions.set(id, null);
+      return null;
+    }
+  }
+  cache.frames ??= sweepClipPose(rig, {
+    root: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+    values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
+  });
+  const position = link >= 0 ? vectorAt(cache.frames, 7 * link) : placeRigSite(rig, cache.frames, site).position;
+  cache.positions.set(id, position);
+  return position;
 }

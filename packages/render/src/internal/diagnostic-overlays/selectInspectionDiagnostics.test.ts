@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import { reduceInspectionEpisodes } from "./reduceInspectionEpisodes";
 import { selectInspectionDiagnostics } from "./selectInspectionDiagnostics";
 
 const pair = ["dancer/hand", "wall"] as const;
 const obligation = { check: "collision", key: "dancer-wall", required: true, paths: pair };
-const present: Diagnostics.IFinding = {
+const present: IAutoMovieInspectionDiagnostics.IFinding = {
   check: obligation.check,
   key: obligation.key,
   paths: pair,
@@ -20,7 +20,7 @@ const present: Diagnostics.IFinding = {
 };
 
 /** Selected and unselected obligations at two independently authored film samples. */
-function audit(): Diagnostics.IAudit {
+function audit(): IAutoMovieInspectionDiagnostics.IAudit {
   return reduceInspectionEpisodes([
     {
       scope: "wide",
@@ -42,6 +42,40 @@ function audit(): Diagnostics.IAudit {
     },
   ]);
 }
+
+void test("skips unrelated and unsuccessful ranges before reading episode intervals", () => {
+  const counts = [8, 16].map((size) => {
+    const record = reduceInspectionEpisodes(Array.from({ length: size }, (_, i) => ({
+      scope: "film", time: { filmTime: i, outputFrame: 2 * i },
+      coverage: [{ ...obligation, success: true as const }],
+      findings: [present],
+    })));
+    let visits = 0;
+    const episodes = record.episodes.map((episode) => ({
+      ...episode,
+      get firstSample() { ++visits; return episode.firstSample ?? episode.first.time; },
+    }));
+    const coverage = record.coverage.flatMap((range) => [
+      { ...range, coverage: { ...obligation, success: false as const, type: "deferred" as const, reason: "budget" } },
+      { ...range, coverage: { ...obligation, success: true as const, paths: ["other"] } },
+    ]);
+    const selected = selectInspectionDiagnostics({
+      observations: { ...record, episodes, coverage }, paths: ["dancer"],
+    });
+    assert.equal(selected.episodes.length, size);
+    assert.equal(selected.coverage.length, size);
+    assert.ok(selected.coverage.every(({ status }) => status === "deferred"));
+    const skipped = visits;
+    const included = selectInspectionDiagnostics({
+      observations: { ...record, episodes }, paths: ["dancer"],
+    });
+    assert.equal(included.coverage.length, size);
+    assert.ok(included.coverage.every(({ status }) => status === "checked-with-findings"));
+    return [skipped, visits - skipped];
+  });
+  assert.deepEqual(counts.map(([skipped]) => skipped), [0, 0]);
+  assert.ok(counts[0]![1]! <= 16 && counts[1]![1]! <= 32);
+});
 
 void test("selects complete path segments and original proof without filling skipped frames", () => {
   const recorded = audit();
@@ -88,7 +122,7 @@ void test("selects the same evidence from a record read from its file and keeps 
 });
 
 void test("gives each coverage range the outcome of its own samples when the policy splits a continuing episode", () => {
-  const sample = (frame: number, required: boolean, findings: readonly Diagnostics.IFinding[]): Diagnostics => ({
+  const sample = (frame: number, required: boolean, findings: readonly IAutoMovieInspectionDiagnostics.IFinding[]): IAutoMovieInspectionDiagnostics => ({
     scope: "shot",
     time: { filmTime: frame / 24, outputFrame: frame },
     coverage: [{ ...obligation, required, success: true }],
@@ -96,7 +130,7 @@ void test("gives each coverage range the outcome of its own samples when the pol
   });
   // Frames 5 to 8 alternate optional and required checks; frames 6 and 7 see
   // the penetration, so one episode spans four one-frame coverage ranges.
-  const observations: Diagnostics.IAudit = reduceInspectionEpisodes([
+  const observations: IAutoMovieInspectionDiagnostics.IAudit = reduceInspectionEpisodes([
     sample(5, false, []),
     sample(6, true, [present]),
     sample(7, false, [present]),
@@ -115,9 +149,9 @@ void test("gives each coverage range the outcome of its own samples when the pol
 });
 
 void test("retains the witness's film time and checks coverage at the enclosing sample", () => {
-  const sample: Diagnostics.ITime = { filmTime: 2, outputFrame: 48 };
-  const witness: Diagnostics.ITime = { filmTime: 6.625 };
-  const observations: Diagnostics.IAudit = reduceInspectionEpisodes([{
+  const sample: IAutoMovieInspectionDiagnostics.ITime = { filmTime: 2, outputFrame: 48 };
+  const witness: IAutoMovieInspectionDiagnostics.ITime = { filmTime: 6.625 };
+  const observations: IAutoMovieInspectionDiagnostics.IAudit = reduceInspectionEpisodes([{
     scope: "wide",
     time: sample,
     coverage: [{ ...obligation, success: true }],

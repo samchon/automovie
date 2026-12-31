@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISectionSpan } from "./ISectionSpan";
 import { framedSectionSpan } from "./framedSectionSpan";
@@ -35,13 +35,16 @@ export function placeSectionSpans(
       frames.length,
     );
   for (const [index, frame] of frames.entries()) {
-    const normal: AutoMovieVector3Tuple = V.cross(frame.u, frame.v);
+    if (![frame.origin, frame.u, frame.v, frame.n].every((axis) =>
+      axis.every((value) => Math.abs(value) < Infinity)))
+      return refuse("finite frame coordinates required", `$input.frames[${index}]`, frame);
+    const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(frame.u, frame.v);
     // A unit axis, a right angle and their cross each round a few times.
     if (
       Math.max(
-        ...[frame.u, frame.v].map((a): number => Math.abs(V.norm(a) - 1)),
-        Math.abs(V.dot(frame.u, frame.v)),
-        V.distance(normal, frame.n),
+        ...[frame.u, frame.v].map((a): number => Math.abs(AutoMovieGeometrySolidVector.norm(a) - 1)),
+        Math.abs(AutoMovieGeometrySolidVector.dot(frame.u, frame.v)),
+        AutoMovieGeometrySolidVector.distance(normal, frame.n),
       ) >
       64 * Number.EPSILON
     )

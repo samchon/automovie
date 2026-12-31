@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import { scaled } from "../authored-measures/scaled";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import type { IObjectPart } from "./IObjectPart";
 import { MATTER_DENSITIES } from "./MATTER_DENSITIES";
 import { MATTER_LOOKS } from "./MATTER_LOOKS";
@@ -13,21 +12,20 @@ import { placedSurface } from "./placedSurface";
  *
  * @param piece The piece.
  * @param weighed Whether its object states a mass, of which the piece takes its part.
- * @param byVolume Whether allocated pieces in this object weigh by compiler-measured volume and density.
  */
 export function pieceLeaf(
   piece: IObjectPart.IPiece,
   weighed: boolean,
-  byVolume: boolean = false,
 ): IAutoMoviePartLeaf {
   return AutoMovieArchetypePart.leaf({
     element: {
       shape: piece.shape,
       material: piece.matter,
-      weight: weightOf(piece, weighed, byVolume),
+      weight: weightOf(piece, weighed),
       ...lookOf(piece),
     },
     ports: {
+      ...piece.ports,
       base: placedPort({ at: piece.mount }),
       ...Object.fromEntries(
         Object.entries(piece.pins ?? {}).map(([name, { own }]) => [name, placedPort({ at: own })]),
@@ -36,7 +34,13 @@ export function pieceLeaf(
     ...(piece.sites !== undefined
       ? {
           sites: Object.fromEntries(
-            Object.entries(piece.sites).map(([name, site]) => [name, placedSurface(site)]),
+            Object.entries(piece.sites).map(([name, site]) => [
+              name,
+              {
+                ...placedSurface(site),
+                ...(site.project !== undefined ? { project: site.project } : {}),
+              },
+            ]),
           ),
         }
       : {}),
@@ -61,12 +65,15 @@ function lookOf(
 function weightOf(
   piece: IObjectPart.IPiece,
   weighed: boolean,
-  byVolume: boolean,
 ): IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string> {
   if (piece.drawn) return { type: "drawing" };
   if (piece.kg !== undefined) return { type: "measured", kg: piece.kg };
-  const density: number = piece.kgPerM3 ?? MATTER_DENSITIES[piece.matter];
-  if (!weighed) return { type: "density", kgPerM3: density };
-  if (byVolume || piece.volume === undefined) return { type: "allocated", density };
-  return { type: "allocated", share: scaled(density, piece.volume) };
+  const stated = piece.kgPerM3 ?? MATTER_DENSITIES[piece.matter];
+  const absolute = typeof stated !== "number" && "absolute" in stated;
+  const density = absolute ? stated.absolute : stated;
+  if (piece.stock !== undefined)
+    return { type: "density", kgPerM3: density, stock: piece.stock };
+  return weighed && !absolute
+    ? { type: "allocated", density }
+    : { type: "density", kgPerM3: density };
 }

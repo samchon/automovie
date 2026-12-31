@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMoviePhysicsClearance,
   AutoMoviePhysicsClearancePreparing,
-  AutoMoviePhysicsClearanceReading,
   type AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
@@ -24,12 +24,12 @@ export function nearestSolid(
   sample: Pick<IAutoMovieStagedSamplePresent, "frames">,
   point: IAutoMovieVector3,
 ) => { readonly solid: IAutoMovieRigSolid; readonly link: number; readonly distance: number } | null {
-  const solids: readonly { readonly link: number; readonly solid: IAutoMovieRigSolid }[] =
-    rig.links.flatMap(({ id }, link) =>
-      rig.rig.links
-        .find((declared): boolean => declared.id === id)!
-        .solids.map((solid) => ({ link, solid })),
-    );
+  const byId = new Map<string, readonly IAutoMovieRigSolid[]>();
+  for (const link of rig.rig.links) if (link.solids.length) byId.set(link.id, link.solids);
+  const solids: { readonly link: number; readonly solid: IAutoMovieRigSolid }[] = [];
+  for (const [link, { id }] of rig.links.entries())
+    for (const solid of byId.get(id) ?? []) solids.push({ link, solid });
+  if (!solids.length) return () => null;
   const { value: bodies }: IAutoMovieStagingResult<
     AutoMoviePhysicsClearancePreparing.IPrepared,
     AutoMoviePhysicsClearancePreparing.IPrepared
@@ -56,24 +56,32 @@ export function nearestSolid(
   });
   const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] =
     solids.map((_, i) => ({ type: "apart", a: 0, b: i + 1, gap: 0 }));
+  const read = AutoMoviePhysicsClearance.prepare({ bodies, pairs });
+  const buffers: Float64Array[] = [];
+  let depth = 0;
   return (sample, point): ReturnType<ReturnType<typeof nearestSolid>> => {
-    const places: Float64Array = new Float64Array(7 * (solids.length + 1));
-    places.set([point.x, point.y, point.z, 0, 0, 0, 1]);
-    for (const [i, { link }] of solids.entries())
-      places.set(sample.frames.subarray(7 * link, 7 * link + 7), 7 * (i + 1));
-    let nearest: ReturnType<ReturnType<typeof nearestSolid>> = null;
-    for (const [i, reading] of AutoMoviePhysicsClearanceReading.read({
-      bodies,
-      places,
-      pairs,
-    }).value.entries()) {
-      if (
-        reading === null ||
-        reading.distance >= (nearest?.distance ?? Infinity)
-      )
-        continue;
-      nearest = { ...solids[i]!, distance: reading.distance };
+    const slot = depth++;
+    try {
+      buffers[slot] ??= new Float64Array(7 * (solids.length + 1));
+      const places = buffers[slot];
+      places[0] = point.x;
+      places[1] = point.y;
+      places[2] = point.z;
+      places[6] = 1;
+      for (const [i, { link }] of solids.entries())
+        places.set(sample.frames.subarray(7 * link, 7 * link + 7), 7 * (i + 1));
+      let nearest: ReturnType<ReturnType<typeof nearestSolid>> = null;
+      for (const [i, reading] of read(places).value.entries()) {
+        if (
+          reading === null ||
+          reading.distance >= (nearest?.distance ?? Infinity)
+        )
+          continue;
+        nearest = { ...solids[i]!, distance: reading.distance };
+      }
+      return nearest;
+    } finally {
+      --depth;
     }
-    return nearest;
   };
 }

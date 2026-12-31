@@ -3,6 +3,7 @@ import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
 import type { IAutoMovieStagingCycle } from "../cycle/IAutoMovieStagingCycle";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 import type { IAutoMovieStagingBindings } from "./IAutoMovieStagingBindings";
+import type { IAutoMovieStagingRun } from "./IAutoMovieStagingRun";
 import type { IAutoMovieStagingTracks } from "./IAutoMovieStagingTracks";
 
 /**
@@ -38,6 +39,9 @@ export interface IAutoMovieStagingGroup extends IAutoMovieCompilerNode {
 
   /** The statements. */
   readonly statements: readonly IAutoMovieStagingStatement[];
+
+  /** Append a planned end and a keyed wish after the explicit statements. Absent, neither. */
+  readonly run?: IAutoMovieStagingRun;
 
   /**
    * Symmetries through which the group is read, by the body they belong to, such as the one that

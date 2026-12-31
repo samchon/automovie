@@ -1,17 +1,34 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieDressing, IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieModelProducts } from "@automovie/interface";
-import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometrySkinKeys } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerRequest, IAutoMovieDressing, IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentFabric, IAutoMovieGarmentStretchFit, IAutoMovieGarmentTopology, IAutoMovieModel, IAutoMovieModelProducts,
+  IAutoMovieStagedSample, IAutoMovieStaging,
+} from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
+import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
+import { createDatabase } from "../records/createDatabase";
+import { createSession } from "../session/createSession";
+import { productionServices } from "../session/productionServices";
+import { registerPasses } from "../staging-compilation/registerPasses";
+import { registerStaging } from "../staging-compilation/registerStaging";
+import { createAdult } from "../test/createAdult";
+import { sequence } from "../test/sequence";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import type { IMadeRig } from "./IMadeRig";
 
 const dressingRig = AutoMovieKinematicsRigMaking.dressing;
 
 const fabric: IAutoMovieGarmentFabric = {
-  id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0.03,
+  id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0.03, friction: 0,
 };
 
 /** A tube 0.2 m high, sewn from two panels 0.3 m wide whose warp runs upright. */
@@ -55,10 +72,64 @@ function post(): Pick<IAutoMovieModelProducts.IPolygonModule, "indices" | "posit
   return { positions, indices };
 }
 
+/** Bound the largest singular value of each material-to-draw map, including diagonal directions. */
+function checkStretch(topology: IAutoMovieGarmentTopology, draw: Float32Array, extension: number): void {
+  const { indices, flat } = topology;
+  assert.ok(indices.length > 0);
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i]!;
+    const b = indices[i + 1]!;
+    const c = indices[i + 2]!;
+    const x = flat[b]!.x - flat[a]!.x;
+    const y = flat[b]!.y - flat[a]!.y;
+    const u = flat[c]!.x - flat[a]!.x;
+    const v = flat[c]!.y - flat[a]!.y;
+    const det = x * v - y * u;
+    assert.ok(det > 0);
+    let xx = 0;
+    let xy = 0;
+    let yy = 0;
+    for (let axis = 0; axis < 3; ++axis) {
+      const p = draw[3 * b + axis]! - draw[3 * a + axis]!;
+      const q = draw[3 * c + axis]! - draw[3 * a + axis]!;
+      const dx = (p * v - q * y) / det;
+      const dy = (q * x - p * u) / det;
+      xx += dx * dx;
+      xy += dx * dy;
+      yy += dy * dy;
+    }
+    const spread = Math.hypot(xx - yy, 2 * xy);
+    assert.ok(xx + yy > spread, `Collapsed face ${i / 3}`);
+    const stretch = Math.sqrt((xx + yy + spread) / 2);
+    assert.ok(stretch <= 1 + extension, `Stretch ${stretch} at face ${i / 3}`);
+  }
+}
+
 const dressing: IAutoMovieDressing = {
   type: "dressing", id: "stand", wearer: { type: "surface", ...post(), joints: {} },
   layers: [{ id: "tube", garment, at: { x: 0, y: 1.25, z: 0 }, fabric, clearance: 0.002, stretch: 0.05 }],
 };
+
+test("one neutral wearer request constructs its surface once and never places the declared garment", () => {
+  const work: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }, complete) {
+      if (type !== "service" && type !== "execute") return;
+      if (!["human.skinSurface", "human.skinWearer", "human.layers"].includes(name)) return;
+      work.push(name);
+      complete?.(() => work.push(`done ${name}`));
+    },
+  });
+  const wearer = createAdult("wearer");
+  const declared: IAutoMovieDressing = {
+    ...dressing, wearer: { type: "reference", target: "human", id: wearer.id },
+  };
+  assert.ok(compiler.replace([wearer, declared]).success);
+  const result = compiler.model.product({ type: "reference", target: "dressing", id: declared.id }, { type: "wearer" });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  assert.ok(result.value.positions.length > 0 && result.value.indices.length > 0);
+  assert.deepEqual(work, ["human.skinSurface", "done human.skinSurface", "human.skinWearer", "done human.skinWearer"]);
+});
 
 describe("The rig of a dressing", (): void => {
   let layer: IAutoMovieModelProducts.ILayer;
@@ -79,6 +150,49 @@ describe("The rig of a dressing", (): void => {
     return result.value;
   }
 
+  test("one fitted projection preserves the cut, scene, contact and stretch on both sewn panels", () => {
+    const declared = { ...dressing.layers[0]!, color: "#43698a" };
+    const source: IAutoMovieDressing = { ...dressing, layers: [declared] };
+    let placements = 0;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute" && name === "human.layers") ++placements;
+      },
+    });
+    const joined = compiler.model.product(source, { type: "fittedLayers" });
+    if (!joined.success) assert.fail(JSON.stringify(joined.errors));
+    assert.equal(placements, 1);
+    using other = new AutoMovieCompiler();
+    const layers = other.model.product(source, { type: "layers" });
+    const scene = other.model.product(source, { type: "scene" });
+    const fit = other.model.product(source, { type: "fit" });
+    assert.ok(layers.success && scene.success && fit.success);
+    assert.deepEqual(joined.value.layers, layers.value);
+    assert.deepEqual(joined.value.scene, scene.value);
+    assert.deepEqual(joined.value.fit.layers, fit.value.layers);
+    const topology = layers.value[0]!.cut.topology!;
+    assert.deepEqual(new Set(topology.panels), new Set(["front", "back"]));
+    const positions = post().positions;
+    let first: Float32Array | undefined;
+    for (const offset of [0, 0.03125, 0]) {
+      const moved = Float64Array.from(positions, (value, k) => k % 3 === 0 ? value + offset : value);
+      const buffer = new Float32Array(topology.particles.length * 3);
+      const control = new Float32Array(buffer.length);
+      const report = joined.value.fit.update(moved, [buffer], true);
+      assert.deepEqual(report, fit.value.update(moved, [control], true));
+      assert.deepEqual(buffer, control);
+      assert.ok(report.success, JSON.stringify(report));
+      assert.equal(report.contacts?.length, 1);
+      const contact = report.contacts![0]!;
+      assert.deepEqual([contact.inner, contact.outer], [null, declared.id]);
+      assert.ok(contact.gap >= declared.clearance - declared.fabric.thickness / 2, JSON.stringify(contact));
+      checkStretch(topology, buffer, declared.stretch);
+      if (!first) first = buffer;
+      else if (offset === 0) assert.deepEqual(buffer, first);
+      else assert.notDeepEqual(buffer, first);
+    }
+  });
+
   test("is the sewn cloth of each layer with its mass, in the place in which it was fitted", (): void => {
     const [sheet] = rigOf(layer).loose!;
     assert.ok(sheet?.type === "sheet");
@@ -95,6 +209,345 @@ describe("The rig of a dressing", (): void => {
     assert.deepEqual([sheet.fixed, sheet.stretch, sheet.across, sheet.shear, sheet.bend, sheet.retardation], [[], 800, 400, 50, 0.0001, 0.03]);
     const heights = Array.from({ length: sheet.rest.length / 3 }, (_, point) => sheet.rest[3 * point + 1]!);
     assert.ok(nclose(Math.max(...heights), 1, 0.005) && nclose(Math.min(...heights), 0.8, 0.005));
+  });
+
+  function postScene(): IAutoMovieModel {
+    return {
+      id: "stand", name: "stand", origin: "generated", materials: [], asset: null, body: null,
+      rig: {
+        rig: { type: "rig", id: "post", links: [{ id: "root", mass: null, solids: [] }] },
+        root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      parts: [{
+        id: "body", name: "post", attachedBone: null, transform: null, material: null,
+        geometry: {
+          type: "mesh",
+          mesh: {
+            positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1, 2],
+            skin: { influences: 1, joints: ["root"], boneIndices: [0, 0, 0], weights: [1, 1, 1] },
+          },
+        },
+      }],
+    };
+  }
+
+  test("a missing draw colour reaches the fitting once and follows repair and undo", () => {
+    const session = createSession({}, productionServices);
+    try {
+      const bind = registerPasses(AutoMovieCompilerRecording.create({ registry: session.database }));
+      const request = session.open("");
+      const key = { type: "reference", target: "dressing", id: dressing.id } as const;
+      for (const color of [undefined, "#43698a", undefined]) {
+        const declared = color ? { ...dressing, layers: [{ ...dressing.layers[0]!, color }] } : dressing;
+        assert.ok(session.database.submit("", [declared]).success);
+        const result = request.run({}, (context) => ({
+          success: true, value: bind(context).fitLayer!(key, "tube"),
+        }));
+        assert.ok(result.success);
+        const fit = result.value;
+        assert.ok(!fit.success && fit.value === null);
+        if (color) {
+          // The fixed stand is a valid surface, but has no motion rig.
+          assert.deepEqual(fit.errors.map(({ reason }) => reason), ["The dressing has no rigged wearer."]);
+        } else {
+          assert.deepEqual(fit.errors.map(({ producer, segments }) => [producer, segments]), [
+            ["human.fit", ["layers", 0, "color"]],
+          ]);
+        }
+      }
+    } finally {
+      session.database.close();
+    }
+  });
+
+  test("fitted sheet reads preserve scope, posed findings and the sewn surface order", () => {
+    const scene = postScene();
+    const pose = AutoMovieGeometrySkinKeys.prepareModel(scene).poser!.rest;
+    const positions = Float64Array.from(layer.surface.mesh.positions);
+    const reads: string[] = [];
+    const projections: string[] = [];
+    const bytes = positions.length * Float32Array.BYTES_PER_ELEMENT;
+    // This scene has a single root, a bare triangle and no posed layer mesh.
+    // Geometry reads the neutral binary64 panel. Compiler owns the binary32 output.
+    const skinBytes = 9 * Float64Array.BYTES_PER_ELEMENT;
+    const allocated = bytes + skinBytes;
+    const traversed = bytes + positions.byteLength + 7 * Float64Array.BYTES_PER_ELEMENT + skinBytes;
+    const first = AutoMovieCompiler.createJobTrial({ traversed: 4 * bytes });
+    const next = AutoMovieCompiler.createJobTrial({ traversed: bytes - 1 });
+    let selected = first;
+    const db = createDatabase();
+    try {
+      const bind = registerPasses(AutoMovieCompilerRecording.create({ registry: db }), () => selected);
+      const run = db.bind("", []);
+      run.setOwner({
+        model: {
+          product(key: { scope: readonly { id: string }[] }, { type }: { type: string }) {
+            assert.equal(type, "fittedLayers");
+            const owner = key.scope[0]!.id;
+            projections.push(owner);
+            const fit: IAutoMovieGarmentStretchFit = {
+              wearer: owner === "static" ? undefined : { skin: "body", obstacles: [] },
+              layers: [{
+                name: layer.id, positions, indices: Array.from(layer.surface.mesh.indices!),
+                color: { r: 1, g: 1, b: 1, a: 1, hex: null },
+              }],
+              update(skin, rows, contacts, obstacles, work) {
+                assert.equal(work, selected);
+                assert.equal(obstacles?.size, 0);
+                assert.equal(contacts, true);
+                assert.equal(skin.length, 9);
+                assert.equal(selected.usage().live, allocated);
+                reads.push(owner);
+                if (owner === "throws") throw new Error("pose failed");
+                if (owner === "broken")
+                  return { success: false, findings: ["lost anchor"], warnings: ["fold"], regions: [] };
+                rows[0]!.set(positions);
+                rows[0]![0] = Number(owner);
+                return { success: true, warnings: ["sewn"], regions: [] };
+              },
+            };
+            return { success: true, value: { layers: [layer], scene, fit } };
+          },
+        },
+      } as unknown as IAutoMovieCompilerRequest);
+      const result = run({}, (context) => {
+        const passes = bind(context);
+        const select = (id: string, name = layer.id) => passes.fitLayer!({
+          type: "reference", target: "dressing", id: "stand", scope: [{ type: "scene", id }],
+        }, name);
+        assert.equal(select("static").value, null);
+        assert.equal(select("1", "missing").value, null);
+        for (const owner of ["1", "2", "broken", "1"]) {
+          const fit = select(owner);
+          assert.ok(fit.success);
+          assert.deepEqual(fit.value.layer.cut.topology!.particles, layer.cut.topology!.particles);
+          const posed = fit.value.read(pose);
+          if (owner === "broken") {
+            assert.ok(!posed.success && posed.value === null);
+            assert.deepEqual(posed.errors.map(({ reason }) => reason), ["lost anchor"]);
+            assert.deepEqual(posed.warnings?.map(({ reason }) => reason), ["fold"]);
+          } else {
+            assert.ok(posed.success);
+            const expected = Float32Array.from(positions);
+            expected[0] = Number(owner);
+            assert.deepEqual(posed.value, expected);
+            assert.deepEqual(posed.warnings?.map(({ reason }) => reason), ["sewn"]);
+          }
+        }
+        return { success: true, value: reads };
+      });
+      assert.ok(result.success);
+      const before = first.usage();
+      assert.deepEqual([before.live, before.peak.live, before.allocated, before.spent.traversed, before.exceeded],
+        [0, allocated, 4 * allocated, 4 * traversed, "traversed"]);
+      assert.equal(before.spent.operations, 4 * (positions.length + 7 + 9));
+      assert.deepEqual(reads, ["1", "2", "broken", "1"]);
+      selected = next;
+      const again = run({}, (context) => {
+        const passes = bind(context);
+        const readLayer = (id: string) => {
+          const prepared = passes.fitLayer!({
+            type: "reference", target: "dressing", id: "stand", scope: [{ type: "scene", id }],
+          }, layer.id);
+          assert.ok(prepared.success);
+          return prepared.value.read(pose);
+        };
+        const returned = readLayer("1");
+        assert.ok(returned.success);
+        const expected = Float32Array.from(positions);
+        expected[0] = 1;
+        assert.deepEqual(returned.value, expected);
+        assert.deepEqual(returned.warnings?.map(({ reason }) => reason), ["sewn"]);
+        assert.throws(() => readLayer("throws"), /pose failed/u);
+        return { success: true, value: reads };
+      });
+      assert.ok(again.success);
+      assert.deepEqual(first.usage(), before);
+      const after = next.usage();
+      assert.deepEqual([after.live, after.peak.live, after.allocated, after.spent.traversed, after.exceeded],
+        [0, allocated, 2 * allocated, 2 * traversed, "traversed"]);
+      assert.equal(after.spent.operations, 2 * (positions.length + 7 + 9));
+      assert.deepEqual(reads, ["1", "2", "broken", "1", "1", "throws"]);
+      assert.deepEqual(projections, ["static", "1", "2", "broken", "throws"]);
+    } finally {
+      db.close();
+    }
+  });
+
+  test("a failed pose leaves one placement with its fitting until the last owner retires", () => {
+    const post = postScene();
+    const mesh = layer.surface.mesh;
+    const positions = Float64Array.from(mesh.positions);
+    const count = positions.length / 3;
+    const scene: IAutoMovieModel = {
+      ...post,
+      parts: [...post.parts, {
+        ...post.parts[0]!, id: `layer.${layer.id}`,
+        geometry: {
+          type: "mesh",
+          mesh: {
+            ...mesh,
+            skin: { influences: 1, joints: ["root"], boneIndices: Array(count).fill(0), weights: Array(count).fill(1) },
+          },
+        },
+      }],
+    };
+    const pose = AutoMovieGeometrySkinKeys.prepareModel(scene).poser!.rest;
+    const cold = AutoMovieCompiler.createJobTrial();
+    const warm = AutoMovieCompiler.createJobTrial();
+    let selected = cold;
+    const db = createDatabase({ trial: () => selected });
+    let builds = 0;
+    try {
+      const bind = registerPasses(AutoMovieCompilerRecording.create({ registry: db }), () => selected);
+      const run = db.bind("", []);
+      const fit: IAutoMovieGarmentStretchFit = {
+        wearer: { skin: "body", obstacles: [] },
+        layers: [{
+          name: layer.id, positions, indices: Array.from(mesh.indices!),
+          color: { r: 1, g: 1, b: 1, a: 1, hex: null },
+        }],
+        update() {
+          if (selected === cold) throw new Error("failed pose");
+          return { success: true, regions: [] };
+        },
+      };
+      run.setOwner({
+        model: {
+          product() {
+            ++builds;
+            return { success: true, value: { layers: [layer], scene, fit } };
+          },
+        },
+      } as unknown as IAutoMovieCompilerRequest);
+      const draw = () => run({}, (context) => {
+        const result = bind(context).fitLayer!({ type: "reference", target: "dressing", id: "stand" }, layer.id);
+        assert.ok(result.success);
+        const before = selected.usage().allocated;
+        try {
+          const posed = result.value.read(pose);
+          assert.ok(posed.success);
+          assert.deepEqual(posed.value, Float32Array.from(positions));
+        } finally {
+          const written = positions.length * Float32Array.BYTES_PER_ELEMENT + 9 * Float64Array.BYTES_PER_ELEMENT;
+          assert.equal(selected.usage().allocated - before, written + (selected === cold ? positions.byteLength : 0));
+        }
+        return { success: true, value: true };
+      });
+      assert.throws(draw, /failed pose/u);
+      assert.equal(cold.usage().live, 0);
+      assert.equal(cold.usage().peak.retained, db.memory().retained + positions.byteLength);
+      selected = warm;
+      assert.ok(draw().success);
+      assert.ok(draw().success);
+      assert.equal(builds, 1);
+      assert.equal(warm.usage().live, 0);
+      assert.equal(warm.usage().peak.retained, db.memory().retained + positions.byteLength);
+    } finally {
+      db.close();
+    }
+    const after = warm.usage().peak.live + 1;
+    const release = warm.reserve(after);
+    assert.equal(warm.usage().peak.live, after);
+    release();
+  });
+
+  test("a fit-only edit moves one sewn sheet through closure, release and undo", () => {
+    const scene = postScene();
+    const flat = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }];
+    const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    const indices = [0, 1, 2];
+    const panel: IAutoMovieModelProducts.ILayer = {
+      ...layer,
+      cut: {
+        ...layer.cut, seams: [], closures: [], holds: [], sites: [],
+        topology: { flat, indices, panels: ["front", "front", "front"], particles: indices,
+          masses: [1 / 30, 1 / 30, 1 / 30], seams: [], rims: [] },
+      },
+      surface: { ...layer.surface, mesh: { positions, indices, normals: null, uvs: null, skin: null } },
+    };
+    const rig = rigOf(panel);
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING, id: "release", end: atMoment("end"), gravity: { x: 0, y: 0, z: 0 },
+      statements: [momentAt("on", 0.02), momentAt("off", 0.1), momentAt("end", 0.12)],
+      bodies: [
+        {
+          ...placeBody("sheet", rig, {}, true),
+          rig: { type: "reference", target: "dressing", id: "stand" },
+          fittings: [{ part: panel.id, layer: panel.id, carrier: "support",
+            during: spanOf(atMoment("on"), atMoment("off")), closes: 0.04 }],
+        },
+        placeBody("support", scene.rig!.rig, {}, true),
+      ],
+    };
+    const trial = AutoMovieCompiler.createJobTrial();
+    const db = createDatabase({ trial: () => trial });
+    try {
+      const records = AutoMovieCompilerRecording.create({ registry: db });
+      const passes = registerPasses(records, () => db.store.activeTrial);
+      const service = registerStaging({ records, rig: () => ({ success: true, value: rig }) }, passes);
+      const run = db.bind("", []);
+      let fits = 0;
+      run.setOwner({ model: {
+        product(_key: unknown, { type }: { type: string }) {
+          assert.equal(type, "fittedLayers");
+          const offset = run({}, (context) => ({
+            success: true, value: Number(context.member("sequence", "target")!.field("name")!.value),
+          }));
+          assert.ok(offset.success);
+          const fit: IAutoMovieGarmentStretchFit = {
+            wearer: { skin: "body", obstacles: [] },
+            layers: [{ name: panel.id, positions: Float64Array.from(positions), indices,
+              color: { r: 1, g: 1, b: 1, a: 1, hex: null } }],
+            update(_skin, rows) {
+              ++fits;
+              rows[0]!.set(positions);
+              for (let k = 2; k < positions.length; k += 3) rows[0]![k] = offset.value;
+              return { success: true, regions: [] };
+            },
+          };
+          return { success: true, value: { layers: [panel], scene, fit } };
+        },
+      } } as unknown as IAutoMovieCompilerRequest);
+      const ask = () => run({}, (context) => service.motion(context, { staging }));
+      for (const offset of [0.01, -0.02, 0.01]) {
+        assert.ok(db.submit("", [sequence("target", String(offset))]).success);
+        const answer = ask();
+        if (!answer.success) assert.fail(JSON.stringify(answer.errors));
+        const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: answer.value });
+        assert.ok(player.success);
+        const before = fits;
+        assert.ok(before > 0);
+        assert.deepEqual(ask(), answer);
+        let incoming: Float32Array | undefined;
+        for (const second of [0.12, 0.02, 0.1, 0.08, 0]) {
+          for (const side of ["left", "right"] as const) {
+            const body: IAutoMovieStagedSample["bodies"][number] | undefined =
+              player.value.read({ second, side, rates: true }).bodies[0];
+            assert.ok(body?.type === "present");
+            assert.equal(body.loose.length, 1);
+            const points: Float32Array = body.loose[0]!;
+            assert.equal(points.length, 9);
+            for (let k = 0; k < points.length; ++k) {
+              const expected: number = k % 3 === 2 && second > 0.02 ? offset : positions[k]!;
+              assert.ok(nclose(points[k]!, expected, staging.tolerance.distance),
+                JSON.stringify({ second, side, offset, k, points }));
+            }
+            if (second === 0.1) {
+              const speeds: Float32Array | undefined = body.looseSpeeds?.[0];
+              assert.ok(speeds && speeds.length === points.length);
+              if (side === "left") incoming = speeds.slice();
+              else assert.deepEqual(speeds, incoming);
+            }
+          }
+        }
+        assert.equal(fits, before);
+        assert.equal(trial.usage().live, 0);
+      }
+      assert.ok(trial.usage().spent.traversed >= positions.length * Float64Array.BYTES_PER_ELEMENT);
+    } finally {
+      db.close();
+    }
   });
 
   test("has the named places of the garment on the points that carry them", (): void => {

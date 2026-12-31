@@ -134,4 +134,59 @@ describe("A chain on its floor", () => {
     // indexing links once reads link.id once per link (25 reads).
     assert.ok(linkIdReads <= trackedLinks.length * 2, `expected <= ${trackedLinks.length * 2} link.id reads, got ${linkIdReads}`);
   });
+
+  test("intersects periodic clearance roots with the legal joint range instead of clamping to an illegal bound", (): void => {
+    const poser = prepareRigPoser({
+      rig: {
+        type: "rig",
+        id: "periodic-hinge",
+        links: [
+          { id: "ground", mass: null, solids: [] },
+          { id: "arm", mass: null, solids: [] },
+        ],
+        joints: [
+          {
+            id: "hinge",
+            parent: "ground",
+            child: "arm",
+            frame: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+            motion: {
+              type: "axes",
+              axes: [
+                {
+                  id: "bend",
+                  motion: "turn",
+                  direction: Z,
+                  range: { least: 0, most: 300 },
+                  rest: 0,
+                },
+              ],
+            },
+          },
+        ],
+      },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+      floors: [
+        {
+          normal: Y,
+          offset: 0,
+          points: [],
+          end: { position: { x: 1, y: 0, z: 0 }, clearance: 0 },
+          chain: [{ coordinate: { of: "hinge" }, clearance: 0 }],
+        },
+      ],
+    });
+    // At rest (0 deg) tip is at (1, 0, 0) on the floor y = 0.
+    // Requested 280 deg puts tip at y = sin(280 deg) < 0.
+    // The periodic clearance roots are 0, 180, 360. 360 is outside [0, 300],
+    // so clamping 360 to 300 would leave tip at y = sin(300 deg) = -0.866 < 0.
+    // Intersecting both root families with [0, 300] must choose the legal root 180 deg.
+    const posed = poser.pose({
+      root: null,
+      values: [{ coordinate: { of: "hinge" }, value: 280 }],
+    });
+    const angle: number = posed.values[0]!;
+    assert.ok(angle >= 0 && angle <= 300, `angle ${angle} out of [0, 300]`);
+    assert.ok(Math.abs(angle - 180) <= 1e-12, `expected legal root 180, got ${angle}`);
+  });
 });

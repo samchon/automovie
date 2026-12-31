@@ -18,24 +18,79 @@ export function lastPosture(
   known: readonly ISolvedKnot[],
   added: (body: number, coordinate: number, second: number) => number,
 ): ReadonlyMap<number, ReadonlyMap<number, number>> {
-  const before: readonly ISolvedKnot[] = known
-    .filter((knot) => knot.second < second)
-    .sort((a, b) => b.second - a.second);
-  const result: Map<number, ReadonlyMap<number, number>> = new Map();
-  if (before.length === 0) return result;
+  const result: Map<number, Map<number, number>> = new Map();
+  if (known.length === 0 || open.length === 0) return result;
+
+  // Collect only coordinates that start at rest into per-body pending sets so a single reverse pass
+  // over prior knots fills every needed coordinate on its most recent solve and exits early.
+  const pending: Map<number, Set<number>> = new Map();
+  let remaining: number = 0;
   for (const { body, coordinates } of open) {
-    const own: Map<number, number> = new Map();
     for (const coordinate of coordinates) {
       if (begins(body, coordinate)) continue;
-      const knot: ISolvedKnot | undefined = before.find(({ asked }) =>
-        asked.some(({ unknowns }) => unknowns.some((one) => one.body === body && one.coordinates.includes(coordinate))));
-      const value: number | undefined = knot?.pose.bodies.find(
-        (one) => one.body === body,
-      )?.values[coordinate];
-      if (value !== undefined)
-        own.set(coordinate, value - added(body, coordinate, knot!.second));
+      let own: Set<number> | undefined = pending.get(body);
+      if (own === undefined) {
+        own = new Set();
+        pending.set(body, own);
+      }
+      if (!own.has(coordinate)) {
+        own.add(coordinate);
+        ++remaining;
+      }
     }
-    if (own.size > 0) result.set(body, own);
+  }
+  if (remaining === 0) return result;
+
+  const before: ISolvedKnot[] = [];
+  for (let i: number = 0; i < known.length; ++i) {
+    const knot: ISolvedKnot = known[i]!;
+    if (knot.second < second) before.push(knot);
+  }
+  if (before.length === 0) return result;
+  before.sort((a, b) => b.second - a.second);
+
+  for (let i: number = 0; i < before.length && remaining > 0; ++i) {
+    const knot: ISolvedKnot = before[i]!;
+    const asked: readonly IAutoMovieResolvedPart[] = knot.asked;
+    let bodyValues: Map<number, Float64Array | null> | undefined;
+    for (let p: number = 0; p < asked.length && remaining > 0; ++p) {
+      const unknowns: readonly IAutoMovieResolvedPart.IUnknown[] = asked[p]!.unknowns;
+      for (let u: number = 0; u < unknowns.length && remaining > 0; ++u) {
+        const unknown: IAutoMovieResolvedPart.IUnknown = unknowns[u]!;
+        const needed: Set<number> | undefined = pending.get(unknown.body);
+        if (needed === undefined || needed.size === 0) continue;
+        const coords: Int32Array = unknown.coordinates;
+        let values: Float64Array | null | undefined;
+        for (let c: number = 0; c < coords.length; ++c) {
+          const coordinate: number = coords[c]!;
+          if (!needed.has(coordinate)) continue;
+          if (values === undefined) {
+            bodyValues ??= new Map();
+            if (bodyValues.has(unknown.body)) {
+              values = bodyValues.get(unknown.body)!;
+            } else {
+              const found = knot.pose.bodies.find((one) => one.body === unknown.body);
+              values = found?.values ?? null;
+              bodyValues.set(unknown.body, values);
+            }
+          }
+          needed.delete(coordinate);
+          --remaining;
+          if (values !== null) {
+            const value: number | undefined = values[coordinate];
+            if (value !== undefined) {
+              let own: Map<number, number> | undefined = result.get(unknown.body);
+              if (own === undefined) {
+                own = new Map();
+                result.set(unknown.body, own);
+              }
+              own.set(coordinate, value - added(unknown.body, coordinate, knot.second));
+            }
+          }
+          if (needed.size === 0) break;
+        }
+      }
+    }
   }
   return result;
 }

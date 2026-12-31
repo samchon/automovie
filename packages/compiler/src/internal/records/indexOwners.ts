@@ -1,0 +1,100 @@
+import type { IOwnerIndex } from "./IOwnerIndex";
+import type { IRecord } from "./IRecord";
+import type { IStore } from "./IStore";
+import { canSortOwners } from "./canSortOwners";
+import { chargeMetadata } from "./chargeMetadata";
+import type { IForest } from "./inputs/IForest";
+import { linkOwners } from "./linkOwners";
+import { scopeHolds } from "./scopeHolds";
+
+/**
+ * Only a positive current-member proof can survive an edit without a visit.
+ * A miss, index read, inline overlay, pin-only proof or wide scope stays in
+ * the ordinary walk. An addressless link needs the whole graph.
+ */
+export function indexOwners(
+  store: IStore,
+  forestsOf: (entry: string) => Iterable<IForest>,
+  ordered?: readonly IRecord[],
+): void {
+  // Three index references, one map entry with order and count per record,
+  // and room for every record to return to the pending set.
+  const bytes: number = 24 + 40 * store.records.size;
+  if (store.records.size < 2 || bytes > store.capacity - store.bytes) return;
+  const releases = store.activeTrial && [store.activeTrial.reserve(bytes)];
+  try {
+    prepareIndex(store, forestsOf, bytes, releases, ordered);
+  } finally {
+    // Rejected proofs and failures have no retained owner.
+    if (releases) for (const release of releases) release();
+  }
+}
+
+function prepareIndex(
+  store: IStore,
+  forestsOf: (entry: string) => Iterable<IForest>,
+  bytes: number,
+  releases: (() => void)[] | undefined,
+  ordered: readonly IRecord[] | undefined,
+): void {
+  const trial = store.activeTrial;
+  trial?.debit("operations", ordered?.length ?? store.records.size);
+  trial?.debit("traversed", 8 * (ordered?.length ?? store.records.size));
+  const index: IOwnerIndex = { pending: new Set(), byMember: new WeakMap(), slots: new Map() };
+  for (const record of ordered ?? store.records.values())
+    if (!record.released) index.slots.set(record, { order: index.slots.size, incoming: 0 });
+  const current: Map<string, IForest | null> = new Map();
+  function firstForest(entry: string): IForest | null {
+    const known = current.get(entry);
+    if (known !== undefined) return known;
+    for (const forest of forestsOf(entry)) {
+      current.set(entry, forest);
+      return forest;
+    }
+    current.set(entry, null);
+    return null;
+  }
+  for (const record of index.slots.keys()) {
+    trial?.debit("dependencies");
+    const { scope, entry } = record;
+    const forest = !record.retry && !record.observesTrace && scope && scope.members.length &&
+      !scope.collections.length ? firstForest(entry) : null;
+    if (!forest || !scope || !scopeHolds(store, scope, forest, true)) {
+      index.pending.add(record);
+      // No later proof can reduce the number already pending.
+      if (!canSortOwners(index.pending.size, index.slots.size)) return;
+      continue;
+    }
+    if (!linkOwners(index, record, 1, trial)) return;
+    for (const [collection, id] of scope.members) {
+      trial?.debit("dependencies");
+      const member = forest.collections.get(collection)!.members.get(id)!;
+      const users = index.byMember.get(member);
+      const added = users ? 8 : 24;
+      bytes += added;
+      if (bytes > store.capacity - store.bytes) return;
+      if (trial && releases) releases.push(trial.reserve(added));
+      if (users) users.push(record);
+      else index.byMember.set(member, [record]);
+    }
+  }
+  // A pending record might lead through an addressless record to a pending
+  // descendant. Use the complete walk whenever that cut would lose a link.
+  for (const record of index.pending) {
+    for (const edge of record.edges) {
+      trial?.debit("dependencies");
+      if (edge.type === "record" && !index.slots.has(edge.record)) return;
+    }
+    for (const child of record.lent) {
+      trial?.debit("dependencies");
+      if (!child.released && !index.slots.has(child)) return;
+    }
+  }
+  // Transfer the same storage to the session before sampling the new owner.
+  if (releases) {
+    for (const release of releases) release();
+    releases.length = 0;
+  }
+  chargeMetadata(store, index, bytes);
+  store.ownerIndex = index;
+}

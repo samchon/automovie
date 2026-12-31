@@ -42,6 +42,7 @@ export function dropHumanHair(
     1,
     Math.min(last - from + 1, Math.round(last / 3)),
   );
+  const clearance: Float64Array = new Float64Array(3);
   const way: Float64Array = new Float64Array(3);
   let side: number = 0;
   let rests: boolean = false;
@@ -60,9 +61,10 @@ export function dropHumanHair(
     heading[1] = (1 - share) * heading[1]! - share;
     heading[2]! *= 1 - share;
     if (k > last - bent && turn !== 0) curlIn(heading, x, z, turn / bent);
-    const far: number = AutoMovieGeometryMath.hypot(x, y, z);
+    const above: boolean = y > shell.base;
+    const far: number = above ? AutoMovieGeometryMath.hypot(x, y, z) : 0;
     // Near the skin nothing goes into it.
-    if (far - shell.radius(x, y, z) < 1.5 * margin && y > shell.base) {
+    if (above && far - shell.radius(x, y, z) < 1.5 * margin) {
       const inward: number = (heading[0]! * x +
         heading[1]! * y +
         heading[2]! * z) /
@@ -81,11 +83,13 @@ export function dropHumanHair(
     if (side === 0 && path[at +
       1]! < body.roof + 0.03)
       side = body.side(path[at]!, path[at + 2]!);
-    way.set(heading);
     const flat: number = Math.max(1e-6, AutoMovieGeometryMath.hypot(x, z));
     const out: number = Math.max(0, (heading[0]! * x + heading[2]! * z) / flat);
     let met: boolean = false;
     for (let pass: number = 0; pass < 3; ++pass) {
+      const px: number = path[at]!;
+      const py: number = path[at + 1]!;
+      const pz: number = path[at + 2]!;
       shell.clear(path, at, margin);
       const yBefore: number = path[at + 1]!;
       if (side !== 0 && body.clear(path, at, margin, side)) {
@@ -108,8 +112,12 @@ export function dropHumanHair(
         path[at +
         axis] = path[at - 3 +
         axis]! + step * way[axis]!;
+      // Clearance and length projection have fixed inputs for this step.
+      // Another pass starting at the same point repeats the same contact.
+      if (Object.is(px, path[at]) && Object.is(py, path[at + 1]) &&
+          Object.is(pz, path[at + 2])) break;
     }
-    holdHumanHair(path, at, step, shell, body, margin, side);
+    holdHumanHair(path, at, step, shell, body, margin, side, clearance);
     for (let axis: number = 0; axis < 3; ++axis)
       way[axis] = (path[at +
       axis]! -

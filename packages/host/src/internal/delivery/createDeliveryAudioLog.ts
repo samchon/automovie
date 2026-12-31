@@ -2,8 +2,9 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 import { readFfmpegText } from "../ffmpeg/readFfmpegText";
 import { DELIVERY_AUDIO_DETECTOR } from "./DELIVERY_AUDIO_DETECTOR";
+import type { IDeliveryAudioFormat } from "./IDeliveryAudioFormat";
 import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
-import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
+import type { IDeliveryAudioMeasurement } from "./IDeliveryAudioMeasurement";
 import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
 
 /**
@@ -20,7 +21,7 @@ import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
  *   container.
  */
 export function createDeliveryAudioLog(): IDeliveryAudioLog {
-  let format: IDeliveryAudioLog.IFormat | undefined;
+  let format: IDeliveryAudioFormat | undefined;
   let firstPts: number = 0;
   let nextPts: number = 0;
   let frames: number = 0;
@@ -78,10 +79,10 @@ export function createDeliveryAudioLog(): IDeliveryAudioLog {
       lastSamples = samples;
       nextPts = pts + samples;
     },
-    format: (): IDeliveryAudioLog.IFormat | undefined => format,
+    format: (): IDeliveryAudioFormat | undefined => format,
     finish(
       index: number,
-      pcm: IDeliveryAudioScan.IMeasurement,
+      pcm: IDeliveryAudioMeasurement,
       presented: IDeliveryAudioTiming | undefined,
     ): IAutoMovieDeliveryContentAudit.IStream {
       if (malformed || format === undefined)

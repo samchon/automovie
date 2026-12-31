@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
+import type { AutoMovieArchetypeScubaSet } from "../models/props/equipment/AutoMovieArchetypeScubaSet";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -8,6 +8,7 @@ import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { SCUBA_SET_COLORS } from "./SCUBA_SET_COLORS";
 import { SCUBA_SET_REFERENCE } from "./SCUBA_SET_REFERENCE";
 import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
@@ -26,7 +27,7 @@ export function createScubaSetArchetype(
   AutoMovieArchetypeScubaSet.Affordance,
   Dimension
 > {
-  const { location, id, hose, colors: chosen, ...fixed } = params;
+  const { location, id, hose, sheet, colors: chosen, ...fixed } = params;
   const colors = { ...SCUBA_SET_COLORS, ...chosen };
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
@@ -74,6 +75,7 @@ export function createScubaSetArchetype(
       },
       {
         id: "jacket",
+        ...sheetOf(sheet, "y", ["wear"]),
         shape: {
           type: "box",
           width: quantity<Dimension>("jacketWidth"),

@@ -3,6 +3,7 @@ import type {
   AutoMovieSoundNode,
   IAutoMovieEventSoundGraph,
   IAutoMovieRandom,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { colourNoise } from "./colourNoise";
@@ -23,6 +24,9 @@ export function renderSoundGraph(
   sampleRate: number,
   seed: number,
   limit: number,
+  work?: IAutoMovieWorkObserver,
+  filters?: colourNoise.IFilters,
+  releases?: (() => void)[],
 ): Float64Array {
   const whole: number = Math.round(graph.seconds * sampleRate);
   const length: number = Math.min(whole, limit);
@@ -45,43 +49,92 @@ export function renderSoundGraph(
         readonly kind: "sum";
         readonly inputs: readonly AutoMovieSoundNode[];
         next: number;
-        readonly total: Float64Array;
+        total?: Float64Array;
       };
 
   const stack: IFrame[] = [{ kind: "visit", node: graph.node }];
   const values: Float64Array[] = [];
+  function allocate(): Float64Array {
+    if (work && releases)
+      releases.push(work.reserve(length * Float64Array.BYTES_PER_ELEMENT));
+    return new Float64Array(length);
+  }
 
   while (stack.length > 0) {
     const frame: IFrame = stack[stack.length - 1]!;
     if (frame.kind === "visit") {
       stack.pop();
+      work?.debit("dependencies");
       const node: AutoMovieSoundNode = frame.node;
       switch (node.type) {
         case "noise": {
           const start: number = whole * noises++;
-          const white: Float64Array = new Float64Array(length);
+          work?.debit("operations", length);
+          work?.debit("traversed", length * Float64Array.BYTES_PER_ELEMENT);
+          const white: Float64Array = allocate();
           for (let index: number = 0; index < length; ++index)
             white[index] = seededNoise(stream, start + index);
           values.push(
-            node.power ? colourNoise(white, node.power, sampleRate) : white,
+            node.power ? colourNoise(white, node.power, sampleRate, filters ??= new Map(), work) : white,
           );
           break;
         }
         case "oscillator": {
-          const samples: Float64Array = new Float64Array(length);
-          const hz: (index: number) => number = soundCurve(node.hz, sampleRate);
+          work?.debit("operations", length);
+          work?.debit("traversed", length * Float64Array.BYTES_PER_ELEMENT);
+          const samples: Float64Array = allocate();
+          const curve = node.hz;
+          let segNext: number = 0;
+          const readHz = (
+            sampleIndex: number,
+          ): {
+            readonly hz: number;
+            readonly seg: number;
+            readonly slopePerSample: number;
+          } => {
+            if (typeof curve === "number")
+              return { hz: curve, seg: 0, slopePerSample: 0 };
+            const time: number = sampleIndex / sampleRate;
+            while (segNext < curve.length && curve[segNext]!.at <= time)
+              ++segNext;
+            const before = curve[Math.max(0, segNext - 1)]!;
+            const after = curve[segNext] ?? before;
+            const span: number = after.at - before.at;
+            if (span > 0) {
+              return {
+                hz:
+                  before.value +
+                  ((after.value - before.value) * (time - before.at)) / span,
+                seg: segNext,
+                slopePerSample:
+                  (after.value - before.value) / (span * sampleRate),
+              };
+            }
+            return { hz: before.value, seg: segNext, slopePerSample: 0 };
+          };
           const harmonics: readonly number[] = node.harmonics ?? [1];
           const harmonicCount: number = harmonics.length;
           const nyquist: number = sampleRate / 2;
           const twoPi: number = 2 * Math.PI;
+          const chirpAnchor: number = Math.max(
+            16,
+            Math.floor(128 / Math.max(1, harmonicCount)),
+          );
           let turns: number = 0;
-          let now: number = hz(0);
+          const cur = readHz(0);
+          let now: number = cur.hz;
+          let curSeg: number = cur.seg;
+          let curSlope: number = cur.slopePerSample;
           let c1: number = 1;
           let s1: number = 0;
           let stepTurns: number = -1;
           let stepCos: number = 1;
           let stepSin: number = 0;
           let hasStep: boolean = false;
+          let chirpSeg: number = -1;
+          let ddCos: number = 1;
+          let ddSin: number = 0;
+          let hasChirp: boolean = false;
           let sinceAnchor: number = 0;
           for (let index: number = 0; index < length; ++index) {
             let value: number = 0;
@@ -104,14 +157,35 @@ export function renderSoundGraph(
               }
             }
             samples[index] = value;
-            const next: number = hz(index + 1);
+            const nxt = readHz(index + 1);
+            const next: number = nxt.hz;
             const deltaTurns: number = (now + next) / 2 / sampleRate;
-            turns = (turns + deltaTurns) % 1;
+            turns = AutoMovieGeometryMath.addPositiveModulo(turns, deltaTurns, 1);
+            const sameSegment: boolean = nxt.seg === curSeg;
             if (
-              sinceAnchor < OSCILLATOR_REANCHOR_INTERVAL &&
+              sameSegment &&
+              curSlope === 0 &&
+              next === now &&
               hasStep &&
-              deltaTurns === stepTurns
+              deltaTurns === stepTurns &&
+              sinceAnchor < OSCILLATOR_REANCHOR_INTERVAL
             ) {
+              const nextC1: number = c1 * stepCos - s1 * stepSin;
+              const nextS1: number = s1 * stepCos + c1 * stepSin;
+              c1 = nextC1;
+              s1 = nextS1;
+              ++sinceAnchor;
+            } else if (
+              sameSegment &&
+              curSlope !== 0 &&
+              hasChirp &&
+              chirpSeg === curSeg &&
+              sinceAnchor < chirpAnchor
+            ) {
+              const nextStepCos: number = stepCos * ddCos - stepSin * ddSin;
+              const nextStepSin: number = stepSin * ddCos + stepCos * ddSin;
+              stepCos = nextStepCos;
+              stepSin = nextStepSin;
               const nextC1: number = c1 * stepCos - s1 * stepSin;
               const nextS1: number = s1 * stepCos + c1 * stepSin;
               c1 = nextC1;
@@ -122,7 +196,7 @@ export function renderSoundGraph(
               c1 = AutoMovieGeometryMath.cos(phase);
               s1 = AutoMovieGeometryMath.sin(phase);
               sinceAnchor = 0;
-              if (next === now && deltaTurns !== 0) {
+              if (sameSegment && curSlope === 0 && next === now && deltaTurns !== 0) {
                 if (!hasStep || deltaTurns !== stepTurns) {
                   const stepPhase: number = twoPi * deltaTurns;
                   stepTurns = deltaTurns;
@@ -130,11 +204,27 @@ export function renderSoundGraph(
                   stepSin = AutoMovieGeometryMath.sin(stepPhase);
                   hasStep = true;
                 }
+                hasChirp = false;
+              } else if (sameSegment && curSlope !== 0) {
+                const stepPhase: number = twoPi * deltaTurns;
+                stepCos = AutoMovieGeometryMath.cos(stepPhase);
+                stepSin = AutoMovieGeometryMath.sin(stepPhase);
+                if (!hasChirp || chirpSeg !== curSeg) {
+                  const ddPhase: number = twoPi * (curSlope / sampleRate);
+                  chirpSeg = curSeg;
+                  ddCos = AutoMovieGeometryMath.cos(ddPhase);
+                  ddSin = AutoMovieGeometryMath.sin(ddPhase);
+                }
+                hasChirp = true;
+                hasStep = false;
               } else {
                 hasStep = false;
+                hasChirp = false;
               }
             }
             now = next;
+            curSeg = nxt.seg;
+            curSlope = nxt.slopePerSample;
           }
           values.push(samples);
           break;
@@ -146,12 +236,11 @@ export function renderSoundGraph(
           stack.push({ kind: "gain", node }, { kind: "visit", node: node.input });
           break;
         case "sum": {
-          const total: Float64Array = new Float64Array(length);
           if (node.inputs.length === 0) {
-            values.push(total);
+            values.push(allocate());
           } else {
             stack.push(
-              { kind: "sum", inputs: node.inputs, next: 1, total },
+              { kind: "sum", inputs: node.inputs, next: 1 },
               { kind: "visit", node: node.inputs[0]! },
             );
           }
@@ -170,6 +259,7 @@ export function renderSoundGraph(
           frame.node,
           soundCurve(frame.node.hz, sampleRate),
           sampleRate,
+          work,
         ),
       );
       continue;
@@ -182,6 +272,8 @@ export function renderSoundGraph(
         frame.node.gain,
         sampleRate,
       );
+      work?.debit("operations", length);
+      work?.debit("traversed", 2 * inputSamples.byteLength);
       for (let index: number = 0; index < length; ++index)
         inputSamples[index] = inputSamples[index]! * gain(index);
       values.push(inputSamples);
@@ -191,15 +283,30 @@ export function renderSoundGraph(
     // Sum frame: fold the just-computed child into `total`, then either visit
     // the next child or finish the sum.
     const childSamples: Float64Array = values.pop()!;
-    const total: Float64Array = frame.total;
-    for (let index: number = 0; index < length; ++index)
-      total[index] = total[index]! + childSamples[index]!;
+    work?.debit("operations", length);
+    if (!frame.total) {
+      // Keep the original addition to positive zero, including for a negative zero.
+      work?.debit("traversed", 2 * childSamples.byteLength);
+      for (let index: number = 0; index < length; ++index)
+        childSamples[index] = 0 + childSamples[index]!;
+      frame.total = childSamples;
+    } else {
+      const total = frame.total;
+      try {
+        work?.debit("traversed", 3 * total.byteLength);
+        for (let index: number = 0; index < length; ++index)
+          total[index] = total[index]! + childSamples[index]!;
+      } finally {
+        // Depth-first evaluation leaves the last child on top of the stack.
+        if (work && releases) releases.pop()!();
+      }
+    }
     if (frame.next < frame.inputs.length) {
       const nextNode: AutoMovieSoundNode = frame.inputs[frame.next++]!;
       stack.push({ kind: "visit", node: nextNode });
     } else {
       stack.pop();
-      values.push(total);
+      values.push(frame.total);
     }
   }
   return values.pop()!;

@@ -1,8 +1,10 @@
+import { inFluidOutline } from "../influence/inFluidOutline";
 import { readAcceleration } from "../influence/readAcceleration";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseState } from "./ILooseState";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { pushPoints } from "./pushPoints";
 import { readFace } from "./readFace";
 import { readFluid } from "./readFluid";
@@ -22,7 +24,7 @@ const EMPTY_DRAGS: Float64Array = new Float64Array(0);
  * near each cell.
  *
  * @param second Begin of the step, at which places, streams and speeds are read.
- * @param end Its end, at which fields and forces are read.
+ * @param end Its end, at which fields and forces are read. What jumps there counts as it was before.
  */
 export function driveMeshes(
   one: ILooseCase,
@@ -30,8 +32,11 @@ export function driveMeshes(
   { places, speeds, rigids }: Pick<ILooseState, "places" | "speeds" | "rigids">,
   second: number,
   end: number,
+  workspace?: ILooseWorkspace,
 ): IDriven {
   const { props: { gravity }, strung, masses, owners, matters, laws, meshes } = one;
+  workspace?.doubles(3 * masses.length);
+  workspace?.work.debit("operations", masses.length - strung);
   const pushes: Float64Array = new Float64Array(3 * masses.length);
   if (
     laws.length === 0 &&
@@ -52,6 +57,7 @@ export function driveMeshes(
   }
   let drags: Float64Array = EMPTY_DRAGS;
   let hasDrags: boolean = false;
+  workspace?.doubles(3 * masses.length);
   const falls: Float64Array = new Float64Array(3 * masses.length);
   for (let point: number = strung; point < masses.length; ++point) {
     const p3: number = 3 * point;
@@ -60,6 +66,7 @@ export function driveMeshes(
     falls[p3 + 2] = gravity.z;
   }
   for (const pull of laws) {
+    workspace?.work.debit("operations");
     const { law, matters: reached } = pull;
     if (
       law.type !== "field" ||
@@ -67,14 +74,17 @@ export function driveMeshes(
       end > law.during.end
     )
       continue;
-    const frame: Float64Array = readLawFrame(one, pull, places, rigids, end);
+    const frame: Float64Array = readLawFrame(one, pull, places, rigids, end, "left");
     for (let point: number = strung; point < masses.length; ++point) {
       if (!reached.includes(owners[point])) continue;
+      workspace?.work.debit("operations");
       const more: readonly number[] = readAcceleration(
         law,
         end,
         frame,
         places.subarray(3 * point, 3 * point + 3),
+        0,
+        "left",
       );
       for (let axis: number = 0; axis < 3; ++axis)
         falls[3 * point +
@@ -128,6 +138,7 @@ export function driveMeshes(
     const own: Uint32Array = cells.map((point) => first + point);
     const sign: number = enclose(own, places) < 0 ? -1 : 1;
     for (let cell: number = 0; cell < areas.length; ++cell) {
+      workspace?.work.debit("operations");
       const corners: Uint32Array = own.subarray(3 * cell, 3 * cell + 3);
       const out: readonly number[] = spread(corners);
       for (const point of corners)
@@ -139,17 +150,12 @@ export function driveMeshes(
     }
   }
 
-  /** Share of each cell of each matter that a fluid holds already. */
-  const taken: readonly Float64Array[] = matters.map(
-    ({ mesh: { parents } }) => new Float64Array(parents.length),
-  );
-  const outer: readonly Float64Array[] = matters.map(
-    (_, matter) => (matter < one.cords.length
-      ? new Float64Array(0)
-      : new Float64Array(meshes!.facets.length / 3)),
-  );
+  // Only matters reached by an active fluid need displacement and drag shares.
+  const taken: Float64Array[] = [];
+  const outer: Float64Array[] = [];
   for (const bounded of [true, false])
     for (const law of laws) {
+      workspace?.work.debit("operations");
       const { law: fluid, wave, matters: reached } = law;
       if (
         fluid.type !== "fluid" ||
@@ -165,6 +171,7 @@ export function driveMeshes(
         rigids,
         second,
       );
+      const volume = fluid.volume;
       /** Share of a cell that this fluid holds. */
       function hold(
         corners: ArrayLike<number>,
@@ -177,25 +184,29 @@ export function driveMeshes(
         before[cell] += left;
         return left;
       }
-      const surface: Float64Array = readSurface(
-        wave,
-        frame,
-        second,
-        [0, 1, 2].map((axis) => Array.from(corners).reduce((
+      if (left === 0) return 0;
+      const middle = [0, 1, 2].map((axis) => Array.from(corners).reduce((
           sum,
           point,
-        ) => sum + places[3 * point + axis] / corners.length, 0)),
-      );
+        ) => sum + places[3 * point + axis] / corners.length, 0));
+      if (volume && !inFluidOutline(volume, frame, middle[0], middle[1], middle[2]))
+        return 0;
+      const bed = volume?.bedY;
+      const below = bed === undefined
+        ? 0
+        : shareBelow(Array.from(corners, (point) => places[3 * point + 1] - bed));
+      if (below === 1) return 0;
+      const surface: Float64Array = readSurface(wave, frame, second, middle);
       const share: number = Math.min(
         left,
-        shareBelow(
+        Math.max(0, shareBelow(
           Array.from(corners, (point) =>
             [0, 1, 2].reduce(
               (sum, axis) => sum + surface[4 + 3 * axis] * (places[3 * point + axis] - surface[axis]),
               0,
             ),
           ),
-        ),
+        ) - below),
       );
       before[cell] += share;
       return share;
@@ -240,6 +251,7 @@ export function driveMeshes(
       const rise: number = (fluid.density * multiple * twice * speed) / 4;
       if (rise === 0) return;
       if (!hasDrags) {
+        workspace?.doubles(9 * masses.length);
         drags = new Float64Array(9 * masses.length);
         hasDrags = true;
       }
@@ -259,7 +271,10 @@ export function driveMeshes(
       for (const [number, sheet] of sheets.entries()) {
         const { matter, fabrics } = meshes!.sheets[number];
         if (!reached.includes(matter)) continue;
+        if (!taken[matter]) workspace?.doubles(matters[matter].mesh.parents.length);
+        taken[matter] ??= new Float64Array(matters[matter].mesh.parents.length);
         const { first, mesh: { cells }, areas }: ILooseSheet = sheet;
+        workspace?.work.debit("operations", areas.length);
         const closed: number = 1 - (sheet.sheet.open ?? 0);
         for (let cell: number = 0; cell < areas.length; ++cell) {
           if (areas[cell] === 0) continue;
@@ -280,6 +295,9 @@ export function driveMeshes(
       ) {
         const { matter } = meshes!.volumes[number];
         if (!reached.includes(matter)) continue;
+        if (!taken[matter]) workspace?.doubles(sizes.length);
+        taken[matter] ??= new Float64Array(sizes.length);
+        workspace?.work.debit("operations", sizes.length);
         for (let cell: number = 0; cell < sizes.length; ++cell) {
           const corners: readonly number[] = [0, 1, 2, 3].map(
             (corner) => first + cells[4 * cell + corner],
@@ -289,13 +307,15 @@ export function driveMeshes(
             : 0;
           if (share > 0) bear(corners, share * sizes[cell]);
         }
-        for (let facet: number = 0; 3 * facet < meshes!.facets.length; ++facet) {
-          const corners: Uint32Array = meshes!.facets.subarray(
-            3 * facet,
-            3 * facet + 3,
-          );
-          if (owners[corners[0]] !== matter) continue;
-          const share: number = hold(corners, outer[matter], facet);
+        const { offsets, facets } = meshes!;
+        const start = offsets[matter];
+        const stop = offsets[matter + 1];
+        if (!outer[matter]) workspace?.doubles((stop - start) / 3);
+        outer[matter] ??= new Float64Array((stop - start) / 3);
+        workspace?.work.debit("operations", (stop - start) / 3);
+        for (let at = start; at < stop; at += 3) {
+          const corners = facets.subarray(at, at + 3);
+          const share: number = hold(corners, outer[matter], (at - start) / 3);
           if (share > 0) resist(corners, (share * readFace(one, matter)) / 2);
         }
       }

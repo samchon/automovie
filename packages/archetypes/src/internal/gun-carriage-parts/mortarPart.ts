@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { CANNON_PIECES_DRESS } from "../firearm-geometry/CANNON_PIECES_DRESS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -35,8 +35,8 @@ export function mortarPart(
     {
       length: size.length,
       bore: size.bore,
-      middle: [0, plus(height, times(build.mortar, size.bedWidth)), 0],
-      laid: build.laid,
+      middle: [0, 0, 0],
+      on: "bearing",
     },
     {
       matter: "iron",
@@ -46,6 +46,12 @@ export function mortarPart(
   );
   const matter = BEDS[model];
   return declareObjectPart({
+    fixed: {
+      bearing: {
+        at: [0, plus(height, times(build.mortar, size.bedWidth)), 0],
+        turns: [{ axis: "x", degrees: times(-1, build.laid) }],
+      },
+    },
     ...(kg !== undefined ? { kg } : {}),
     pieces: dressPieces(
       {

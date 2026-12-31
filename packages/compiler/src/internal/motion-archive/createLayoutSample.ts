@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import { HEADER } from "./HEADER";
 
@@ -8,8 +8,8 @@ export function createLayoutSample(): Readonly<Record<string, unknown>> {
   hole[2] = 2;
   return {
     header: HEADER,
-    kinds: Plain.PLAIN_KINDS,
-    buffers: [...Plain.PLAIN_BUFFERS].map(([name, { width }]) => ({ name, width })),
+    kinds: AutoMovieGeometryPlainContentOperations.PLAIN_KINDS,
+    buffers: [...AutoMovieGeometryPlainContentOperations.PLAIN_BUFFERS].map(([name, { width }]) => ({ name, width })),
     absent: undefined,
     nothing: null,
     truths: [true, false],

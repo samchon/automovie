@@ -1,12 +1,20 @@
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
-  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { axisAngle } from "../../internal/rotation/quaternion/axisAngle";
-import { multiply as multiplyRecord } from "../../internal/rotation/quaternion/multiply";
-import { readRotatedVector } from "../../internal/rotation/readRotatedVector";
+import { readAxisAngleScalars } from "../../internal/rotation/readAxisAngleScalars";
+import { readQuaternionProduct } from "../../internal/rotation/readQuaternionProduct";
+import { readRotatedVectorScalars } from "../../internal/rotation/readRotatedVectorScalars";
+import { recoverVectorRotation } from "../../internal/rotation/recoverVectorRotation";
+
+function quaternion(x: number, y: number, z: number, w: number): AutoMovieQuaternionTuple {
+  return [x, y, z, w];
+}
+
+function vector(x: number, y: number, z: number): AutoMovieVector3Tuple {
+  return [x, y, z];
+}
 
 /**
  * Rotations of the triples of {@link AutoMovieGeometrySolidVector}, as the four
@@ -27,11 +35,7 @@ export namespace AutoMovieGeometrySolidQuaternion {
     axis: Readonly<AutoMovieVector3Tuple>,
     degrees: number,
   ): AutoMovieQuaternionTuple {
-    const { x, y, z, w }: IAutoMovieQuaternion = axisAngle(
-      { x: axis[0], y: axis[1], z: axis[2] },
-      degrees,
-    );
-    return [x, y, z, w];
+    return readAxisAngleScalars(axis[0], axis[1], axis[2], degrees, quaternion);
   }
 
   /**
@@ -45,11 +49,9 @@ export namespace AutoMovieGeometrySolidQuaternion {
     p: Readonly<AutoMovieQuaternionTuple>,
     q: Readonly<AutoMovieQuaternionTuple>,
   ): AutoMovieQuaternionTuple {
-    const { x, y, z, w }: IAutoMovieQuaternion = multiplyRecord(
-      { x: p[0], y: p[1], z: p[2], w: p[3] },
-      { x: q[0], y: q[1], z: q[2], w: q[3] },
+    return readQuaternionProduct(
+      p[0], p[1], p[2], p[3], q[0], q[1], q[2], q[3], quaternion,
     );
-    return [x, y, z, w];
   }
 
   /**
@@ -63,11 +65,8 @@ export namespace AutoMovieGeometrySolidQuaternion {
     q: Readonly<AutoMovieQuaternionTuple>,
     v: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return readRotatedVector(
-      { x: q[0], y: q[1], z: q[2], w: q[3] },
-      { x: v[0], y: v[1], z: v[2] },
-      (x: number, y: number, z: number): AutoMovieVector3Tuple => [x, y, z],
-      undefined,
+    return readRotatedVectorScalars(
+      q[0], q[1], q[2], q[3], v[0], v[1], v[2], vector, undefined, recoverVectorRotation,
     );
   }
 }

@@ -1,8 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeShuttlecock } from "../models/sport/ball/AutoMovieArchetypeShuttlecock";
 import { bandMiddle } from "../authored-measures/bandMiddle";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { leaningFrame } from "../part-templates/leaningFrame";
+import { repeatedRow } from "../part-templates/repeatedRow";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -31,35 +36,70 @@ export function declareShuttlecockPart(
     input.featherLength ?? bandMiddle(SHUTTLECOCK_BANDS.featherLength!);
   const skirtDiameter: Measure =
     input.skirtDiameter ?? bandMiddle(SHUTTLECOCK_BANDS.skirtDiameter!);
-  const quillCircle: Measure = input.quillCircle ?? M.times(0.8, corkDiameter);
-  const seatDepth: Measure = input.seatDepth ?? M.times(0.2, corkDiameter);
+  const quillCircle: Measure = input.quillCircle ?? scaled(0.8, corkDiameter);
+  const seatDepth: Measure = input.seatDepth ?? scaled(0.2, corkDiameter);
   const rootWidth: Measure = input.rootWidth ?? 0.0024;
   const vaneLength: Measure = input.vaneLength ?? 0.038;
   const vaneThickness: Measure = input.vaneThickness ?? 0.0007;
   const vaneTipWidth: Measure = input.vaneTipWidth ?? 0.011;
   const massKg: Measure = input.massKg ?? bandMiddle(SHUTTLECOCK_BANDS.mass!);
-  const skirtMassKg: Measure = input.skirtMassKg ?? M.times(0.4, massKg);
-  const corkMassKg: Measure = M.less(massKg, skirtMassKg);
+  const skirtMassKg: Measure = input.skirtMassKg ?? scaled(0.4, massKg);
+  const corkMassKg: Measure = difference(massKg, skirtMassKg);
   const colors = { ...RACQUET_COLORS.shuttlecock, ...input.colors };
 
-  const corkRadius: Measure = M.times(0.5, corkDiameter);
-  const quillRadius: Measure = M.times(0.5, quillCircle);
-  const skirtRadius: Measure = M.times(0.5, skirtDiameter);
-  const flareOut: Measure = M.less(skirtRadius, quillRadius);
-  const featherRise: Measure = M.root(
-    M.less(M.times(featherLength, featherLength), M.times(flareOut, flareOut)),
-  );
-  // Extension below cork top along feather line by seatDepth.
-  const seatRun: Measure = M.times(seatDepth, M.over(featherLength, featherRise));
-  const fullQuill: Measure = M.plus(featherLength, seatRun);
-  const barbStart: Measure = M.less(fullQuill, vaneLength);
+  const corkRadius: Measure = scaled(0.5, corkDiameter);
+  const quillRadius: Measure = scaled(0.5, quillCircle);
+  const skirtRadius: Measure = scaled(0.5, skirtDiameter);
+  const flareOut: Measure = difference(skirtRadius, quillRadius);
+  const flare: Measure = { function: "asin", of: quotient(flareOut, featherLength) };
+  const seatRun: Measure = { operator: "/", left: seatDepth, right: { function: "cos", of: flare } };
+  const stick: Measure = sum(featherLength, seatRun);
+  const weight = {
+    type: "measured",
+    kg: { operator: "/", left: skirtMassKg, right: scaled(2, FEATHERS) },
+  } as const;
 
-  // Unit vector components of the feather axis in the radial-vertical plane: (sinA, cosA).
-  const sinA: Measure = M.over(flareOut, featherLength);
-  const cosA: Measure = M.over(featherRise, featherLength);
-  // Half-angle trig for tilting +Y outward toward +X by the flare angle: sin(a/2), cos(a/2).
-  const halfCos: Measure = M.root(M.times(0.5, M.plus(1, cosA)));
-  const halfSin: Measure = M.root(M.times(0.5, M.less(1, cosA)));
+  // Both pieces meet at the feather tip. The mount is where the quill enters the cork.
+  const feather: IAutoMoviePartAssembly = declareStandingBodies({
+    base: "shaft",
+    bodies: {
+      shaft: {
+        solids: {
+          quill: {
+            shape: roundRod(stick, scaled(0.5, rootWidth), scaled(0.5, vaneThickness)),
+            origin: [0, seatRun, 0],
+            material: "composite",
+            color: colors.quill,
+            weight,
+          },
+          vane: {
+            shape: {
+              type: "box",
+              width: scaled(0.5, sum(rootWidth, vaneTipWidth)),
+              height: vaneLength,
+              depth: vaneThickness,
+            },
+            origin: [0, difference(scaled(0.5, vaneLength), featherLength), 0],
+            material: "composite",
+            color: colors.vane,
+            weight,
+          },
+        },
+      },
+    },
+  });
+  const plume: IAutoMoviePartAssembly = declareStandingBodies({
+    base: "seat",
+    bodies: { seat: {} },
+    mounts: {
+      feather: {
+        body: "seat",
+        at: [0, 0, quillRadius],
+        turn: leaningFrame(0, flare),
+        part: feather,
+      },
+    },
+  });
 
   const solids: Record<string, IStandingBodies.Solid> = {
     cork: {
@@ -77,56 +117,15 @@ export function declareShuttlecockPart(
     },
   };
 
-  const perFeatherKg: Measure = M.times(1 / (2 * FEATHERS), skirtMassKg);
-  for (let i: number = 0; i < FEATHERS; i += 1) {
-    const deg: number = (i * 360) / FEATHERS;
-    const azC: Measure = M.cosine(deg);
-    const azS: Measure = M.sine(deg);
-    const rootR: Measure = M.less(quillRadius, M.times(seatRun, sinA));
-    const rootY: Measure = M.less(corkHeight, seatDepth);
-    // Quaternion = qY(deg) * qZ(-flare): aligns local +Y along the outward feather ray.
-    const halfDeg: number = 0.5 * deg;
-    const yC: Measure = M.cosine(halfDeg);
-    const yS: Measure = M.sine(halfDeg);
-    const turn: IStandingBodies.Turn = [
-      M.times(yS, halfSin),
-      M.times(yS, halfCos),
-      M.times(-1, M.times(yC, halfSin)),
-      M.times(yC, halfCos),
-    ];
-    const at: IStandingBodies.Point = [
-      M.times(rootR, azC),
-      rootY,
-      M.times(-1, M.times(rootR, azS)),
-    ];
-    solids[`quill${i + 1}`] = {
-      material: "composite",
-      color: colors.quill,
-      weight: { type: "measured", kg: perFeatherKg },
-      shape: roundRod(fullQuill, M.times(0.5, rootWidth), M.times(0.5, vaneThickness)),
-      at,
-      turn,
-    };
-    const barbR: Measure = M.plus(rootR, M.times(barbStart, sinA));
-    const barbY: Measure = M.plus(rootY, M.times(barbStart, cosA));
-    solids[`vane${i + 1}`] = {
-      material: "composite",
-      color: colors.vane,
-      weight: { type: "measured", kg: perFeatherKg },
-      shape: {
-        type: "box",
-        width: vaneThickness,
-        height: vaneLength,
-        depth: M.times(0.5, M.plus(rootWidth, vaneTipWidth)),
-      },
-      origin: [0, M.times(-0.5, vaneLength), 0],
-      at: [M.times(barbR, azC), barbY, M.times(-1, M.times(barbR, azS))],
-      turn,
-    };
-  }
-
   return declareStandingBodies({
     base: "shuttlecock",
+    mounts: {
+      skirt: {
+        body: "shuttlecock",
+        at: [0, corkHeight, 0],
+        part: repeatedRow("plume", plume, { shape: { type: "circle" }, count: FEATHERS }, []),
+      },
+    },
     bodies: {
       shuttlecock: {
         solids,

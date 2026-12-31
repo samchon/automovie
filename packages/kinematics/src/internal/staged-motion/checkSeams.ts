@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
   IAutoMovieStagedEvent,
@@ -23,6 +24,7 @@ import type { ReportFinding } from "./ReportFinding";
 import { SEAM_ROUNDING } from "./SEAM_ROUNDING";
 import { isStill } from "./isStill";
 import { joltedBodies } from "./joltedBodies";
+import { keyedCuts } from "./keyedCuts";
 import { readSeams } from "./readSeams";
 import { stopsBlow } from "./stopsBlow";
 
@@ -43,7 +45,9 @@ export function checkSeams(
   events: readonly IAutoMovieStagedEvent[],
   read: ReadMotion,
   report: ReportFinding,
+  schedule?: IAutoMovieResolvedSchedule,
 ): void {
+  const cuts = schedule && keyedCuts(statements, schedule);
   const abruptAdditions: Map<
     string,
     { readonly roots: Set<number>; readonly coordinates: Map<number, Set<number>> }
@@ -153,26 +157,39 @@ export function checkSeams(
     const impulse = influences.get(addressKey(event.statement));
     return impulse === undefined || (impulse && event.kind === "begin");
   };
-  const byBody: Map<number, IAutoMovieStagedEvent[]> = new Map();
-  const bySecond: Map<number, IAutoMovieStagedEvent[]> = new Map();
+  const byBody = new Map<number, Map<number, IAutoMovieStagedEvent[]>>();
+  const impacts = new Map<number, IAutoMovieStagedEvent[]>();
+  const strikes = new Map<number, Set<number>>();
   for (const event of events) {
-    const at = bySecond.get(event.second) ?? [];
-    at.push(event);
-    bySecond.set(event.second, at);
-    for (const body of new Set(event.bodies)) {
-      const own = byBody.get(body) ?? [];
-      own.push(event);
-      byBody.set(body, own);
+    const participants = new Set(event.bodies);
+    if (event.kind === "impact" ||
+      (event.kind === "begin" && influences.get(addressKey(event.statement)) === true)) {
+      const hit = strikes.get(event.second);
+      if (hit) for (const body of participants) hit.add(body);
+      else strikes.set(event.second, participants);
+    }
+    for (const body of participants) {
+      let own = byBody.get(body);
+      if (!own) byBody.set(body, own = new Map());
+      const here = own.get(event.second);
+      if (here) here.push(event);
+      else own.set(event.second, [event]);
+      if (event.kind === "impact") {
+        const hits = impacts.get(body);
+        if (hits) hits.push(event);
+        else impacts.set(body, [event]);
+      }
     }
   }
   const jolted: Map<number, ReadonlySet<number>> = new Map();
   const joltedAt = (second: number): ReadonlySet<number> => {
     let reached: ReadonlySet<number> | undefined = jolted.get(second);
     if (reached === undefined) {
-      reached = joltedBodies(
-        (bySecond.get(second) ?? []).filter((event) =>
-          (event.kind === "impact" || (event.kind === "begin" && influences.get(addressKey(event.statement)) === true)))
-          .flatMap((event) => Array.from(event.bodies)),
+      // An instant or an ordinary contact has no impulse to propagate.
+      // Avoid traversing the active relation graph at such a second.
+      const hit = strikes.get(second);
+      reached = !hit?.size ? new Set<number>() : joltedBodies(
+        hit,
         motion.relations.filter(({ interval }) => interval.start <= second && second <= interval.end)
           .map(({ a, b }) => [...movingBodies(a), ...movingBodies(b)]),
         (body) => bodies[body] !== undefined && stopsBlow(bodies[body]!),
@@ -185,22 +202,22 @@ export function checkSeams(
     const [number, { id, rig, exists, coordinates, placements, parted = [] }] of
     motion.bodies.entries()
   ) {
-    const own: readonly IAutoMovieStagedEvent[] = byBody.get(number) ?? [];
+    const own = byBody.get(number);
     /** @param near Greatest difference of two rates that are one, in their unit. */
     const judge = (
       { second, what, value, rate, valueSpan, rateSpan, sides }: ISeam,
       near: number,
       channel: IChannel,
     ): void => {
-      const here: readonly IAutoMovieStagedEvent[] = (bySecond.get(second) ?? []).filter(
-        (event) => event.bodies.includes(number),
-      );
-      const stays: boolean = value <= valueSpan ||
+      const here: readonly IAutoMovieStagedEvent[] = own?.get(second) ?? [];
+      const cut = cuts?.get(second)?.get(number)?.get(channel.kind === "coordinate"
+        ? channel.index : `${channel.field} ${channel.link}`);
+      const stays: boolean = value <= valueSpan || cut?.value ||
         here.some(
           (event) =>
             event.kind === "change" || abruptAllows(event, number, channel),
         );
-      const flows: boolean = rate <= Math.max(rateSpan, near) ||
+      const flows: boolean = rate <= Math.max(rateSpan, near) || cut?.rate ||
         here.some(allowsRate) || joltedAt(second).has(number);
       if (stays && flows) return;
       report({
@@ -211,9 +228,7 @@ export function checkSeams(
         fix: stays ? "State what stops, strikes or lets go of the body there, or join both movements smoothly." : "Begin the later movement where the earlier one ends.",
       });
     };
-    const impactEvents: readonly IAutoMovieStagedEvent[] = own.filter(
-      (event) => event.kind === "impact",
-    );
+    const impactEvents: readonly IAutoMovieStagedEvent[] = impacts.get(number) ?? [];
     const bodyFixed: boolean = bodies[number]?.fixed === true;
     // In a curve that comes again each pass has knots of its own, where a player changes the piece.
     const walk = (
@@ -225,6 +240,7 @@ export function checkSeams(
     ): void => {
       if (
         written.repeats &&
+        !written.terminal &&
         !written.repeats.rise.some((value) => value !== 0) &&
         isStill(written.coefficients, written.width)
       )
@@ -286,20 +302,21 @@ export function checkSeams(
     const walkFrame = (
       { interval, place, attitude }: Pick<IAutoMovieStagedParted, "interval" | "place" | "attitude">,
       of: string,
+      link: number,
     ): void => {
       walk(
         motion.curves[place]!,
         `the place of ${of}`,
         interval,
         tolerance.distance,
-        { kind: "root" },
+        { kind: "root", field: "place", link },
       );
       walk(
         motion.curves[attitude]!,
         `the attitude of ${of}`,
         interval,
         AutoMovieGeometryMath.radians(tolerance.angle),
-        { kind: "root" },
+        { kind: "root", field: "attitude", link },
       );
     };
     const readSides = (second: number): readonly IAutoMovieStagedSampleBody[] =>
@@ -307,31 +324,31 @@ export function checkSeams(
         (side) => read({ second, side, rates: true }).bodies[number]!,
       );
     placements.forEach((placement, index) => {
-      walkFrame(placement, "the root");
+      walkFrame(placement, "the root", 0);
       if (index === 0) return;
       const { start } = placement.interval;
       const [left, right] = readSides(start);
-      for (const seam of comparePlaces(start, left!, right!, 0, "the root"))
-        judge(seam, 0, { kind: "root" });
+      comparePlaces(start, left!, right!, 0, "the root").forEach((seam, i) =>
+        judge(seam, 0, { kind: "root", field: i === 0 ? "place" : "attitude", link: 0 }));
       // The player tells turning speeds in degrees.
       const [moves, turns] = compareRates(start, left!, right!, "the root");
-      if (moves) judge(moves, tolerance.distance, { kind: "root" });
-      if (turns) judge(turns, tolerance.angle, { kind: "root" });
+      if (moves) judge(moves, tolerance.distance, { kind: "root", field: "place", link: 0 });
+      if (turns) judge(turns, tolerance.angle, { kind: "root", field: "attitude", link: 0 });
     });
     for (const part of parted) {
       const { link, interval: { start } } = part;
       const of: string = `the link ${rig.links[link]!.id}`;
-      walkFrame(part, of);
+      walkFrame(part, of, link);
       const [left, right] = readSides(start);
-      for (const seam of comparePlaces(start, left!, right!, link, of))
-        judge(seam, 0, { kind: "root" });
+      comparePlaces(start, left!, right!, link, of).forEach((seam, i) =>
+        judge(seam, 0, { kind: "root", field: i === 0 ? "place" : "attitude", link }));
     }
   }
 }
 
 /** Which degree of freedom a seam belongs to. */
 type IChannel =
-  | { readonly kind: "root" }
+  | { readonly kind: "root"; readonly field: "place" | "attitude"; readonly link: number }
   | { readonly kind: "coordinate"; readonly index: number };
 
 /** Compare where a link stands on both sides of a second at which something else begins to place it. */

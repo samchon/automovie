@@ -1,6 +1,8 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
+import { MEASURE } from "../authored-measures/MEASURE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
+import type { ITackForm } from "./ITackForm";
 
 /**
  * A place in the model's axes from the barrel's axis under the saddle's middle,
@@ -10,15 +12,15 @@ import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
  */
 export function placeTackAxis(
   saddleBehind: number,
-  offset: NonNullable<IAutoMovieModelAnchor["offset"]> = {},
-): IAutoMovieModelAnchor {
+  offset: NonNullable<ITackForm.Bound<IAutoMovieModelAnchor>["offset"]> = {},
+): ITackForm.Bound<IAutoMovieModelAnchor> {
   return {
     part: "trunk",
     align: { y: "max" },
     ...UPRIGHT,
     offset: {
       ...offset,
-      z: (offset.z ?? 0) - saddleBehind,
+      z: MEASURE.less(offset.z ?? 0, saddleBehind),
     },
   };
 }

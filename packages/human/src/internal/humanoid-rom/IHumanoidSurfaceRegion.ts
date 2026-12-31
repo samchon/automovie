@@ -54,13 +54,17 @@ export namespace IHumanoidSurfaceRegion {
     bone: string;
 
     /** A child joint to interpolate toward, or the colliders' bounds centre. */
-    toward: string | "centre";
+    toward: string;
 
     /** Share of the way toward the child joint. */
     share: number;
 
-    /** Rings share their forward tangent with a wider base ring. */
-    frontTangent?: true;
+    /**
+     * Rings share their forward tangent with a wider base ring.
+     * Use that base on the current bone for true, or on the next bone
+     * for a station approaching its rear rim from below.
+     */
+    frontTangent?: true | "end";
   }
 
   /**

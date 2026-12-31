@@ -26,4 +26,7 @@ export interface IAutoMoviePartCopy {
 
   /** Named quantities of this copy in their declared units. */
   readonly values?: Readonly<Record<string, number>>;
+
+  /** Explicit choice options of this copy, taking precedence over those of the use. */
+  readonly choices?: Readonly<Record<string, string>>;
 }

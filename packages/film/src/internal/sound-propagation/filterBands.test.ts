@@ -7,6 +7,7 @@ import { MINIMUM_PHASE_RING } from "../sound-spectrum/MINIMUM_PHASE_RING";
 import { prepareFourier } from "../sound-spectrum/prepareFourier";
 import { absorbSound } from "./absorbSound";
 import { filterBands } from "./filterBands";
+import { interpolateBandDecibels } from "./interpolateBandDecibels";
 import { prepareSoundAbsorption } from "./prepareSoundAbsorption";
 
 const RATE: number = 48_000;
@@ -61,6 +62,42 @@ test("answers from the first sample and changes a flat loss into a gain alone", 
   const signal: Float64Array = Float64Array.of(0.5, -0.25, 1, 0);
   const flat: Float64Array = filterBands(signal, [{ hz: 1000, gain: 0.25 }], RATE);
   assert.ok(flat.every((value, n): boolean => Math.abs(value - 0.25 * (signal[n] ?? 0)) < 1e-12));
+});
+
+test("prepareSoundAbsorption takes the key and filter from one snapshot of each band", (): void => {
+  for (const count of [4, 8]) {
+    const absorb = prepareSoundAbsorption();
+    const signal: Float64Array = Float64Array.of(1, -0.5);
+    const plain: IAutoMovieProductionSoundEvent.IPropagation = {
+      profile: "outdoors",
+      arrivalFrame: 0,
+      arrivalTimeSeconds: 0,
+      distanceGain: 1,
+      highFrequencyGain: null,
+      boundary: "carried-across-cut",
+      bandGains: Array.from({ length: count }, (_, i) => ({
+        hz: 100 * (i + 1),
+        gain: 1 / (i + 2),
+      })),
+    };
+    const expected: Float64Array = absorbSound(signal, plain, RATE);
+    for (let call: number = 0; call < 2; ++call) {
+      const reads = plain.bandGains!.map(() => ({ hz: 0, gain: 0 }));
+      const actual: Float64Array = absorb(signal, {
+        ...plain,
+        bandGains: plain.bandGains!.map(({ hz, gain }, i) => ({
+          get hz(): number {
+            return ++reads[i]!.hz === 1 ? hz : 2 * hz;
+          },
+          get gain(): number {
+            return ++reads[i]!.gain === 1 ? gain : 0;
+          },
+        })),
+      }, RATE);
+      for (const seen of reads) assert.deepEqual(seen, { hz: 1, gain: 1 });
+      assert.deepEqual(actual, expected);
+    }
+  }
 });
 
 test("prepareSoundAbsorption reuses exact-match band kernels and rebuilds on 1-ULP, -0, or rate changes", (): void => {
@@ -202,4 +239,38 @@ test("prepareSoundAbsorption scales one minimum-phase spectrum across proportion
   const freshClamped = absorbSound(signal, { ...baseProp, bandGains: clamped }, RATE, base);
   for (let i: number = 0; i < outClamped.length; ++i)
     assert.ok(Object.is(outClamped[i], freshClamped[i]), `clamped[${i}]`);
+});
+
+test("interpolateBandDecibels matches linear log-frequency interpolation across rising, reverse, repeated and clamped queries", (): void => {
+  function reference(freqs: Float64Array, levels: Float64Array, hz: number): number {
+    const place: number = Math.log2(hz);
+    let idx: number = 0;
+    while (idx < freqs.length && Math.log2(freqs[idx]!) < place) ++idx;
+    if (idx === 0) return levels[0]!;
+    if (idx === freqs.length) return levels[freqs.length - 1]!;
+    const a: number = Math.log2(freqs[idx - 1]!);
+    const b: number = Math.log2(freqs[idx]!);
+    return levels[idx - 1]! + ((place - a) / (b - a)) * (levels[idx]! - levels[idx - 1]!);
+  }
+  for (const count of [8, 16]) {
+    const freqs = Float64Array.from({ length: count }, (_, i) => 62.5 * 2 ** (i * 0.5));
+    const levels = Float64Array.from({ length: count }, (_, i) => -2 * i - 0.5 * (i % 3));
+    const interp = interpolateBandDecibels(freqs, levels);
+    // Rising sweep (including clamps below min and above max), repeats, and reverse sweep.
+    const queries: number[] = [
+      20,
+      ...Array.from({ length: count }, (_, i) => 62.5 * 2 ** (i * 0.5 + 0.25)),
+      30_000,
+      30_000,
+      ...Array.from({ length: count }, (_, i) => 62.5 * 2 ** ((count - 1 - i) * 0.5 + 0.1)),
+      freqs[0]!,
+      freqs[0]!,
+      10,
+    ];
+    for (const hz of queries) {
+      const got: number = interp(hz);
+      const exp: number = reference(freqs, levels, hz);
+      assert.ok(Math.abs(got - exp) < 1e-12, `count=${count} hz=${hz} got=${got} exp=${exp}`);
+    }
+  }
 });

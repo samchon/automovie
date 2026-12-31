@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type { IAutoMovieSkinRig } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
@@ -11,5 +12,8 @@ export interface IRebindableApplyPose {
    * Take the rig of an edited shape. It has the links and coordinates of the one before, in the
    * same order, and what was prepared of the scene stays.
    */
-  readonly rebind: (rig: IAutoMovieSkinRig) => void;
+  readonly rebind: (
+    rig: IAutoMovieSkinRig,
+    poser: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser,
+  ) => void;
 }

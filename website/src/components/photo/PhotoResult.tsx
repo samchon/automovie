@@ -300,7 +300,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     </div>}
     {measurement && <PhotoComparison views={photos} preview={preview} stature={measurement.anatomy.stature} />}
     {preview && <>
-      {preview.problem && <p role="alert">These entries were changed so that the parameters can be used. {preview.problem}</p>}
+      {preview.problem && <p role="alert">{preview.problem}</p>}
       <p role="status">Parameters accepted. Both files keep the values shown above and omit survey predictions.
         Use the versioned record to check compatibility when reopening the file.</p>
       {preview.assumed && <div className="am-photo-actions">

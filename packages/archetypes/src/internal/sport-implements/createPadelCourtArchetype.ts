@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
+import type { AutoMovieArchetypePadelCourt } from "../models/sport/court/AutoMovieArchetypePadelCourt";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { PADEL_COURT_REFERENCE } from "./PADEL_COURT_REFERENCE";

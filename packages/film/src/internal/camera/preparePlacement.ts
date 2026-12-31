@@ -1,10 +1,6 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion,
-} from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerRequest,
   IAutoMovieFilmView,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -17,17 +13,20 @@ import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
 import { refuse } from "../diagnostics/refuse";
+import type { ICachedSlerp } from "./ICachedSlerp";
 import type { ICameraSample } from "./ICameraSample";
 import type { IKeySegment } from "./IKeySegment";
 import type { IPairGate } from "./IPairGate";
 import type { IPlacement } from "./IPlacement";
 import type { ISingleGate } from "./ISingleGate";
+import { evaluateCachedSlerp } from "./evaluateCachedSlerp";
 import type { frameInputs } from "./frameInputs";
 import type { placeCamera } from "./placeCamera";
 import { placementInput } from "./placementInput";
 import { placementKeys } from "./placementKeys";
 import type { placementStations } from "./placementStations";
 import { prepareBlendAround } from "./prepareBlendAround";
+import { prepareCachedSlerp } from "./prepareCachedSlerp";
 import { prepareKeyTrack } from "./prepareKeyTrack";
 import { preparePair } from "./preparePair";
 import { prepareSingle } from "./prepareSingle";
@@ -51,6 +50,7 @@ export function preparePlacement(
   projection: IAutoMovieFilmView.IProjection,
   origin: number,
   interval: readonly [number, number],
+  currentWork?: IAutoMovieCompilerRequest["work"],
 ): IFilmResult<IPlacementReader, IPlacementReader | null> {
   type IComposition =
     | { readonly type: "single"; readonly region: string; readonly gate: ISingleGate }
@@ -83,6 +83,7 @@ export function preparePlacement(
     goal: Extract<IStation, { type: "single" | "pair" }>,
     gateProjection: IAutoMovieFilmView.IProjection,
   ): IComposition | null {
+    currentWork?.()?.debit("attempts");
     if (goal.type === "pair") {
       const pair: IPairGate | null = preparePair(gateProjection, goal);
       return pair ? { type: "pair", regions: goal.regions, gate: pair } : null;
@@ -269,15 +270,23 @@ export function preparePlacement(
   function resolveFallbacks(
     activeOwn: readonly (IRead | null)[],
   ): readonly (IRead | null)[] {
-    return activeOwn.map((entry, i) => {
-      if (!needed[i]) return null;
-      if (entry !== null) return entry;
-      for (let j: number = i - 1; j >= 0; --j)
-        if (activeOwn[j] !== null) return activeOwn[j]!;
-      for (let j: number = i + 1; j < activeOwn.length; ++j)
-        if (activeOwn[j] !== null) return activeOwn[j]!;
-      return null;
-    });
+    const count: number = activeOwn.length;
+    const resolved: (IRead | null)[] = new Array<IRead | null>(count).fill(null);
+    // Ordered two-pass O(K) search: nearest valid key before i, else nearest after i (#8314).
+    currentWork?.()?.debit("operations", 2 * count);
+    let prev: IRead | null = null;
+    for (let i: number = 0; i < count; ++i) {
+      const entry: IRead | null = activeOwn[i]!;
+      if (entry !== null) prev = entry;
+      if (needed[i] && prev !== null) resolved[i] = prev;
+    }
+    let next: IRead | null = null;
+    for (let i: number = count - 1; i >= 0; --i) {
+      const entry: IRead | null = activeOwn[i]!;
+      if (entry !== null) next = entry;
+      if (needed[i] && resolved[i] === null && next !== null) resolved[i] = next;
+    }
+    return resolved;
   }
 
   if (own.every((entry): boolean => entry === null))
@@ -501,6 +510,7 @@ export function preparePlacement(
               return entry;
             }
             for (let j: number = i - 1; j >= 0; --j) {
+              currentWork?.()?.debit("operations");
               const prev: IRead | null = getOwn(j);
               if (prev !== null) {
                 fallbackCache[i] = prev;
@@ -508,6 +518,7 @@ export function preparePlacement(
               }
             }
             for (let j: number = i + 1; j < keys.length; ++j) {
+              currentWork?.()?.debit("operations");
               const next: IRead | null = getOwn(j);
               if (next !== null) {
                 fallbackCache[i] = next;
@@ -543,116 +554,6 @@ export function preparePlacement(
     bindTrack(projection, initialReadAt),
     found,
   );
-}
-
-/**
- * Dimensionless shortest-arc dot-product threshold (`cos(1.81 deg) = 0.9995`,
- * full rotation <= 3.62 deg) above which {@link slerpQuaternion} switches from
- * spherical linear interpolation to normalized linear interpolation (nlerp) to
- * avoid dividing by a near-zero `sin(theta)` across all unit quaternions.
- *
- * @reference [Shoemake, "Animating Rotation with Quaternion Curves"](https://doi.org/10.1145/325334.325242):
- *   shortest-arc spherical linear interpolation of unit quaternions with small-angle linear fallback
- */
-const QUATERNION_NLERP_DOT_THRESHOLD: number = 0.9995;
-
-/** Precompute shortest-arc slerp parameters (`theta`, `sin(theta)`) once per endpoint rotation pair. */
-function prepareCachedSlerp(
-  lrx: number,
-  lry: number,
-  lrz: number,
-  lrw: number,
-  rrx: number,
-  rry: number,
-  rrz: number,
-  rrw: number,
-): ICachedSlerp {
-  const cosine: number = lrx * rrx + lry * rry + lrz * rrz + lrw * rrw;
-  const sign: number = cosine < 0 ? -1 : 1;
-  const x: number = rrx * sign;
-  const y: number = rry * sign;
-  const z: number = rrz * sign;
-  const w: number = rrw * sign;
-  const shortestCosine: number = cosine * sign;
-  if (shortestCosine > QUATERNION_NLERP_DOT_THRESHOLD) {
-    return {
-      lrx,
-      lry,
-      lrz,
-      lrw,
-      rrx,
-      rry,
-      rrz,
-      rrw,
-      x,
-      y,
-      z,
-      w,
-      nlerp: true,
-      theta: 0,
-      sine: 1,
-    };
-  }
-  const theta: number = AutoMovieGeometryMath.acos(shortestCosine);
-  const sine: number = AutoMovieGeometryMath.sin(theta);
-  return {
-    lrx,
-    lry,
-    lrz,
-    lrw,
-    rrx,
-    rry,
-    rrz,
-    rrw,
-    x,
-    y,
-    z,
-    w,
-    nlerp: false,
-    theta,
-    sine,
-  };
-}
-
-/** Evaluate a prepared shortest-arc slerp at `ratio` without repeating `acos` or `sin(theta)`. */
-function evaluateCachedSlerp(
-  entry: ICachedSlerp,
-  ratio: number,
-): IAutoMovieQuaternion {
-  if (entry.nlerp) {
-    return AutoMovieGeometryQuaternion.normalize({
-      x: entry.lrx + (entry.x - entry.lrx) * ratio,
-      y: entry.lry + (entry.y - entry.lry) * ratio,
-      z: entry.lrz + (entry.z - entry.lrz) * ratio,
-      w: entry.lrw + (entry.w - entry.lrw) * ratio,
-    });
-  }
-  const wa: number = AutoMovieGeometryMath.sin((1 - ratio) * entry.theta) / entry.sine;
-  const wb: number = AutoMovieGeometryMath.sin(ratio * entry.theta) / entry.sine;
-  return AutoMovieGeometryQuaternion.normalize({
-    x: entry.lrx * wa + entry.x * wb,
-    y: entry.lry * wa + entry.y * wb,
-    z: entry.lrz * wa + entry.z * wb,
-    w: entry.lrw * wa + entry.w * wb,
-  });
-}
-
-interface ICachedSlerp {
-  readonly lrx: number;
-  readonly lry: number;
-  readonly lrz: number;
-  readonly lrw: number;
-  readonly rrx: number;
-  readonly rry: number;
-  readonly rrz: number;
-  readonly rrw: number;
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly w: number;
-  readonly nlerp: boolean;
-  readonly theta: number;
-  readonly sine: number;
 }
 
 interface ICachedAround {

@@ -11,6 +11,8 @@ import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovie
 import { locateStatement } from "../finding-placing/locateStatement";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { ICubicEvidence } from "../least-work/ICubicEvidence";
+import { coordinateFreedom } from "../least-work/coordinateFreedom";
+import { limitOf } from "../least-work/limitOf";
 import { prepareJumpReasons } from "../least-work/prepareJumpReasons";
 import { rateAllowance } from "../least-work/rateAllowance";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -131,8 +133,9 @@ export function limitsBelowAdded(
     if (coordinate < 0) return [violation];
     const axis = rig.coordinates[coordinate]!;
     const wraps: boolean = axis.unit === "deg" && axis.most - axis.least >= 360;
+    const accelLimit: number | undefined = coordinateFreedom(rig, coordinate)?.acceleration;
     let keyed: boolean = false;
-    if (ranges.length > 0 && (wraps || field === "acceleration")) {
+    if (ranges.length > 0 && (wraps || field === "acceleration" || (field === "speed" && accelLimit !== undefined))) {
       const reads = timed.reads.bodies[body]!.coordinates[coordinate]!;
       const known = declarations.get(reads);
       keyed = known ?? reads.some((number) => {
@@ -150,18 +153,21 @@ export function limitsBelowAdded(
     const power: 1 | 2 = field === "speed" ? 1 : 2;
     const time: number = staging.staging.tolerance.time;
     let playedOnly: boolean = periodic;
-    if (!periodic && power === 2 && keyed) {
+    if (!periodic && keyed && (power === 2 || accelLimit !== undefined)) {
       const boundaries = bound(body, coordinate);
       let read: Read | undefined = examined.get(boundaries);
       if (read === undefined) {
         const { keys } = boundaries;
+        const accelOpponent = power === 2
+          ? of
+          : limitOf(id, part, "acceleration", accelLimit!, `${axis.unit}/s2` as typeof of.limit.unit);
         read = keys.length < 2 || (keys.length === 2 && keys.some((one) => one.key === null))
           ? () => undefined
-          : prepareAcceleration(timed, movement, body, coordinate, keys, stretchesOf(body, coordinate), of, jumpTimes());
+          : prepareAcceleration(timed, movement, body, coordinate, keys, stretchesOf(body, coordinate), accelOpponent, jumpTimes());
         examined.set(boundaries, read);
       }
       const choice: ReturnType<Read> = read(violation.worst, interval);
-      if (choice !== undefined) {
+      if (choice !== undefined && (power === 2 || choice.type === "conflict")) {
         if (choice.type === "conflict" && !reported.has(choice)) {
           findings.push(...choice.findings);
           reported.add(choice);
@@ -174,7 +180,7 @@ export function limitsBelowAdded(
           // A different curve can still lower the peak. Keep the measured
           // miss open to cutSpans even if this clock cannot meet the limit.
           measured[index] = { ...violation, certain: choice.type === "conflict" ? (choice.certain ?? 0) : 0 };
-          if (choice.midpoint) splits.set(measured[index]!, choice);
+          if (power === 2 && choice.midpoint) splits.set(measured[index]!, choice);
           return [choice.type === "conflict" && choice.duration !== null
             ? { ...measured[index]!, duration: choice.duration }
             : measured[index]!];
@@ -285,7 +291,7 @@ function greatestBelow(
     side: AutoMovieCompilerSide,
   ): void => {
     const range = AutoMovieGeometryCubicPieceOperations.cubicRange(
-      cubicBelowAdded(played, added, second, side),
+      cubicBelowAdded(played, added, second, side, true),
       0,
       0,
       seconds,

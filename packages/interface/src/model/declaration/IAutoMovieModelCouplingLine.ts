@@ -9,6 +9,8 @@ import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate"
  * still beside them. So a hook that hangs from two parts of a rope moves half as far as the
  * rope is taken in. The leader states its range. The published table is fine
  * enough that the line's length stays within its own radius between the rows.
+ * Where the line may change its side of a round body between two rows, or an end
+ * may come within the body, its length can jump. A warning names the first such rows.
  */
 export interface IAutoMovieModelCouplingLine {
   /** The variant. */

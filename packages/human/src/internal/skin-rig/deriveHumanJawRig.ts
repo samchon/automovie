@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidQuaternion as Q,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidQuaternion,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
@@ -47,29 +47,29 @@ export function deriveHumanJawRig(
   joint: AutoMovieVector3Tuple = [mouth.jaw[0] / 1000, mouth.jaw[1] / 1000, 0],
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IHumanJawRig {
-  const pivot: AutoMovieVector3Tuple = V.scale(joint, 1000);
+  const pivot: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(joint, 1000);
   /** Middle of the present central edges of one jaw. */
   function edge(jaw: "upper" | "lower"): AutoMovieVector3Tuple {
     const edges: AutoMovieVector3Tuple[] = mouth.teeth
       .filter(({ name, crown }) =>
         !crown.missing
         && (name === `${jaw}.left.centralIncisor` || name === `${jaw}.right.centralIncisor`))
-      .map(({ neck, axis, crown }) => V.add(neck, V.scale(axis, humanCrownReach(crown))));
+      .map(({ neck, axis, crown }) => AutoMovieGeometrySolidVector.add(neck, AutoMovieGeometrySolidVector.scale(axis, humanCrownReach(crown))));
     return edges.length === 0
       ? [mouth.front, mouth.stomion, 0]
-      : V.scale(
-          edges.reduce((sum, point) => V.add(sum, point)),
+      : AutoMovieGeometrySolidVector.scale(
+          edges.reduce((sum, point) => AutoMovieGeometrySolidVector.add(sum, point)),
           1 / edges.length,
         );
   }
   const upper: AutoMovieVector3Tuple = edge("upper");
   const lower: AutoMovieVector3Tuple = edge("lower");
-  const lever: AutoMovieVector3Tuple = V.sub(lower, pivot);
+  const lever: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(lower, pivot);
   const circle: ReturnType<typeof humanJawCircle> = humanJawCircle(
     lever,
-    V.sub(upper, pivot),
+    AutoMovieGeometrySolidVector.sub(upper, pivot),
   );
-  const neutral: number = V.distance(upper, lower);
+  const neutral: number = AutoMovieGeometrySolidVector.distance(upper, lower);
 
   const asked: number = limits.mouthOpening;
   const widest: number = humanJawCircleDistance(circle, QUARTER);
@@ -100,9 +100,9 @@ export function deriveHumanJawRig(
       abduction,
       twist,
       rotation,
-      residual: V.scale(slide, 0.001),
-      incisorShift: V.scale(
-        V.add(V.sub(Q.rotate(rotation, lever), lever), slide),
+      residual: AutoMovieGeometrySolidVector.scale(slide, 0.001),
+      incisorShift: AutoMovieGeometrySolidVector.scale(
+        AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.sub(AutoMovieGeometrySolidQuaternion.rotate(rotation, lever), lever), slide),
         0.001,
       ),
     };
@@ -126,12 +126,12 @@ export function deriveHumanJawRig(
     const radius: number = AutoMovieGeometryMath.hypot(lever[0], arm);
     const yaw: number = AutoMovieGeometryMath.atan2(arm, lever[0])
       + AutoMovieGeometryMath.asin(Math.min(1, (lateral - arm) / radius));
-    const rotation: AutoMovieQuaternionTuple = Q.fromAxisAngle(
+    const rotation: AutoMovieQuaternionTuple = AutoMovieGeometrySolidQuaternion.fromAxisAngle(
       [0, 1, 0],
       -side * yaw * DEGREES,
     );
     const condyle: AutoMovieVector3Tuple = [0, 0, side * half];
-    return channel(name, rotation, V.sub(condyle, Q.rotate(rotation, condyle)));
+    return channel(name, rotation, AutoMovieGeometrySolidVector.sub(condyle, AutoMovieGeometrySolidQuaternion.rotate(rotation, condyle)));
   }
   const protrusion: number = limits.mandibularProtrusion ??
     MEAN.mandibularProtrusion;
@@ -153,7 +153,7 @@ export function deriveHumanJawRig(
     channels: [
       channel(
         "jawOpen",
-        Q.fromAxisAngle([0, 0, -1], OPEN * flexionLimit),
+        AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, 0, -1], OPEN * flexionLimit),
         [0, 0, 0],
       ),
       aside("jawLeft", -1),

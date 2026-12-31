@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVacuumCleaner } from "../../models/props/household/AutoMovieArchetypeVacuumCleaner";
+import type { AutoMovieArchetypeVacuumCleaner } from "../models/props/household/AutoMovieArchetypeVacuumCleaner";
 
 /** The unit of every vacuum cleaner measurement. */
 export const VACUUM_CLEANER_UNITS: Readonly<

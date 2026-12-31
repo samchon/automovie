@@ -90,7 +90,8 @@ export function admitPhotoFit(
     view: IPhotoSubjectView,
     i: number,
   ): IPhotoSubjectView => {
-    const { camera, landmarks = [], outline } = view;
+    const { camera, landmarks = [], outline, knot } = view;
+    const shared = knot !== undefined ? { knot } : {};
     const at: string = `$input.views[${i}]`;
     const placed: boolean = (camera.type === "perspective"
       ? [
@@ -104,22 +105,22 @@ export function admitPhotoFit(
           positive(camera.scale, at + ".camera.scale"),
         ]).every((valid: boolean): boolean => valid);
     if (!placed)
-      return { camera: camera.type === "perspective" ? { ...camera, free: [] } : { ...camera, free: [] } };
+      return { camera: camera.type === "perspective" ? { ...camera, free: [] } : { ...camera, free: [] }, ...shared };
     const marks: NonNullable<IPhotoSubjectView["landmarks"]> = landmarks.filter((
       { pixel, deviationPx },
       k: number,
     ): boolean =>
       [dimensions(pixel, 2, `${at}.landmarks[${k}].pixel`), positive(deviationPx, `${at}.landmarks[${k}].deviationPx`)]
         .every((valid: boolean): boolean => valid));
-    if (!outline) return { camera, landmarks: marks };
+    if (!outline) return { camera, landmarks: marks, ...shared };
     const points: typeof outline.points = outline.points.filter((
       point,
       k: number,
     ): boolean =>
       dimensions(point, 2, `${at}.outline.points[${k}]`));
     return positive(outline.deviationPx, at + ".outline.deviationPx")
-      ? { camera, landmarks: marks, outline: { ...outline, points } }
-      : { camera, landmarks: marks };
+      ? { camera, landmarks: marks, outline: { ...outline, points }, ...shared }
+      : { camera, landmarks: marks, ...shared };
   });
   const measured: IPhotoSubjectOptions.ILength[] = lengths.filter((
     { length, deviation }: IPhotoSubjectOptions.ILength,
@@ -177,6 +178,6 @@ export function admitPhotoFit(
     views: seen, lengths: measured, outlier, iterations,
     // Without a usable covariance the priors count one by one.
     prior: joint ?? preparePhotoFitPrior({ parameters, evaluate }) ?? [],
-    topologies: [],
+    topologies: new Map(),
   };
 }

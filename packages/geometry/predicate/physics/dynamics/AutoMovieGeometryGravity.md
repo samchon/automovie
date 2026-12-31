@@ -1,19 +1,26 @@
 # src/physics/dynamics/AutoMovieGeometryGravity.ts#AutoMovieGeometryGravity.down
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The call closure (`down`, `STANDARD_GRAVITY`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `down` (src/physics/dynamics/AutoMovieGeometryGravity.ts:19) is decided by its arguments, the record it is called on and the stated constants.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`down`, `STANDARD_GRAVITY`) was read in full. Method: standard gravity 9.80665 m/s2, cited to the 3rd CGPM and ISO 80000-3. Its numerals above 3 are those of that definition: `9.80665` (src/internal/physical-gravity/STANDARD_GRAVITY.ts:2).
+`down` gives standard gravity as a vector along the canonical -Y. `packages/physics/src/internal/garment-wear/wearGarment.ts` takes it for the cloth when its caller states no gravity of its own. The vector names no body or place, and any law that needs a downward acceleration can read it.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-Verified through the public namespace in src/physics/dynamics/AutoMovieGeometryGravity.test.ts: `STANDARD` equals 9.80665 and `down()` returns detached `{ x: 0, y: -9.80665, z: 0 }` vectors unaffected by caller mutation; the function is total and has no no-value result.
+- Requested properties: Reviewed and applied. Three numbers are written into one record.
+- Shape construction: Reviewed and inapplicable. No shape takes part.
+- Spatial queries: Reviewed and inapplicable. Nothing is searched.
+- Coupling: Reviewed and inapplicable. There are no unknowns.
+- Numerical decisions: Reviewed and inapplicable. The sign is written, not decided.
+- Approximation: Reviewed and inapplicable. 9.80665 m/s² is exact by the definition of 1901, and binary64 holds its nearest value. A caller that needs the gravity of another place supplies its own, as `wearGarment.ts` allows.
+
+`src/physics/dynamics/AutoMovieGeometryGravity.test.ts#publishes CGPM standard gravity along canonical -Y as detached vectors` states the number, the axis and the sign. It has not run on these sources.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Each call returns a new vector, so a caller that edits one cannot change the next. Nothing is prepared, kept or invalidated. The number itself has one definition in `src/internal/physical-gravity/STANDARD_GRAVITY.ts`.
 
 - satisfied: true

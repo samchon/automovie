@@ -47,7 +47,7 @@ describe("boundCameraSubject", (): void => {
     // Two vertices at x = -1 and 1 follow one bone of a skin bound at x = 10,
     // so a bone moved d along x poses them over [d - 1, d + 1] in the mesh
     // frame, away from the geometry's rest box. The posed box grows by the
-    // skin's float32 padding, 2^-18 of its largest absolute coordinate.
+    // skin's float32 padding, which counts the 10 m to the origin of the world.
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
     geometry.setAttribute(
       "position",
@@ -70,7 +70,12 @@ describe("boundCameraSubject", (): void => {
     for (const d of [1, 2]) {
       bone.position.x = d;
       skin.updateMatrixWorld(true);
-      const pad: number = (d + 1) * (1 / 262144);
+      const pad: number = skin.tolerance();
+      // In steps of 2^-23 m by hand: 14.5 of the absolute terms sqrt(3) (sqrt(3) (sqrt(3) + 10) + d),
+      // 5.5 of the 10 m that only the way back holds, and half a step of the farthest place d + 1. One
+      // part in 64 covers the products of errors.
+      const steps: number = Math.sqrt(3) * (43.5 + 14.5 * d) + d / 2 + 490.5;
+      assert.ok(Math.abs(pad - steps * (65 / 64) * (1 / 8388608)) < 1e-12);
       const box: THREE.Box3 | undefined = boundCameraSubject([skin]);
       assert.deepEqual(box?.min.toArray(), [10 + (d - 1 - pad), -pad, -pad]);
       assert.deepEqual(box?.max.toArray(), [10 + (d + 1 + pad), pad, pad]);

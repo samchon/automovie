@@ -1,18 +1,14 @@
 import type {
-  IAutoMovieConstructionLoft,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import { difference } from "../authored-measures/difference";
 
 type Bound<Value, D extends string> = IAutoMovieModelDeclaration.IBind<Value, D>;
 type Corners<D extends string> = readonly Bound<IAutoMovieVector3, D>[];
-
-/** The sines of 30 and 60 degrees: how far a quarter round has come along its two radii. */
-const ROUND = [0.5, Math.sqrt(0.75)] as const;
 
 /**
  * A hull's wall that runs smoothly from section to section through the declared corners. The
@@ -27,37 +23,41 @@ export function smoothHull<D extends string>(
   outer: readonly Corners<D>[],
   inner: readonly Corners<D>[],
   flat: number,
-): Bound<IAutoMovieConstructionLoft, D> {
-  const between = (
-    axis: "x" | "y",
-    from: Corners<D>[number],
-    to: Corners<D>[number],
-    share: number,
-  ) =>
-    sum<D>(scaled<D>(1 - share, from[axis]), scaled<D>(share, to[axis]));
-  const face = (side: "outer" | "inner", corners: Corners<D>) => corners.flatMap((
-    corner,
-    order,
-  ) => {
-    const next = corners[order + 1];
-    // A side leaves the chine upright, and the bottom leaves its flat level.
-    const down: boolean = order === flat - 1;
-    const round = next && (down || order === flat + 1)
-      ? ROUND.map((first, step) => {
-          const second = 1 - ROUND[1 - step]!;
-          return { point: [
-            between("y", corner, next, down ? first : second),
-            between("x", corner, next, down ? second : first),
-          ] as const };
-        })
-      : [];
-    return [{ point: [corner.y, corner.x] as const, mark: `${side}${order}`, corner: true }, ...round];
-  });
-  return Sketch.loft<D>(
+): Bound<IAutoMovieModelDrawing.ILoft, D> {
+  const face = (side: "outer" | "inner", corners: Corners<D>) => {
+    const outline: AutoMovieArchetypeSketch.ISection<D>["outline"][number][] = [];
+    const mark = (index: number) => ({ mark: `${side}${index}`, corner: true });
+    const inward = side === "inner";
+    for (let i = 0; i < corners.length; ++i) {
+      const a = corners[i]!;
+      const b = corners[i + 1];
+      const down = i === flat - 1;
+      if (!b || (!down && i !== flat + 1)) {
+        outline.push({ point: [a.y, a.x], ...mark(i) });
+        continue;
+      }
+      // Section u points up and v to port. The inner skin runs in reverse.
+      const chine = down ? a : b;
+      const bottom = down ? b : a;
+      const from = down ? -90 : 180;
+      const to = down ? -180 : 90;
+      outline.push({
+        center: { x: chine.y, y: bottom.x },
+        radii: { x: difference<D>(chine.y, bottom.y), y: difference<D>(b.x, a.x) },
+        from: inward ? to : from,
+        to: inward ? from : to,
+        start: mark(inward ? i + 1 : i),
+        end: mark(inward ? i : i + 1),
+      });
+      ++i;
+    }
+    return inward ? outline.reverse() : outline;
+  };
+  return AutoMovieArchetypeSketch.loft<D>(
     outer.map((points, station) =>
-      Sketch.section<D>(points[0]!.z, [
+      AutoMovieArchetypeSketch.section<D>(points[0]!.z, [
         ...face("outer", points),
-        ...face("inner", inner[station]!).reverse(),
+        ...face("inner", inner[station]!),
       ]),
     ),
     {

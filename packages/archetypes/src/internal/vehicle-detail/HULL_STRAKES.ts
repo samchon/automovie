@@ -1,11 +1,14 @@
+import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 /** Places up a hull's side from its lower to its upper edge, each with how far it stands out in metres. */
-type Strakes = readonly (readonly [up: number, out: number])[];
+type Strakes = readonly (readonly [up: IDetailForm.Length<never>, out: number])[];
 
 /** A seam between two planks. */
 const seam = (up: number): Strakes => [
-  [up - 0.008, 0],
+  [difference<never>(up, 0.008), 0],
   [up, -0.008],
-  [up + 0.008, 0],
+  [sum<never>(up, 0.008), 0],
 ];
 
 /**

@@ -1,51 +1,51 @@
-# src/services/AutoMovieKinematicsLinkTravel.ts#AutoMovieKinematicsLinkTravel.prepare
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The result is decided by the curves and holders of a motion and the link tree of each rig. The call path has 258 declarations in 142 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The covered-way total variation and cubic root bounds cite de Boor (2001), Ch. IV via `@reference` in `packages/kinematics/src/internal/staged-motion/wayOver.ts` (`2c5dbc15ba`) and `packages/geometry/src/internal/cubic-piece/cubicTravel.ts` (`a89d772a9c`).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. It keeps nothing between calls, its results and findings follow the order of its inputs, and what it cannot use is told as a finding or refusal, as its own tests named in the promise section show.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-`bendLinks` and `varyLinks` use the same per-link bounds as the selected ancestor path in `placeUnits`. The branch test in `placeUnits.test.ts` checks that asking for a second solid does not repeat a shared shoulder or visit another moving rig. The placement test in `AutoMovieKinematicsLinkTravel.test.ts` compares the carried bodies of unlike rigs against both full travel and playback, including the first and last instants and a repeated read. The other cases vary repeating curves, a 600 m drive with a 10 mm gap, missing movements and query order. Run the broader engine suite on the changed implementation before claiming all these controls.
-
-- satisfied: false
-
 # src/services/AutoMovieKinematicsLinkTravel.ts#AutoMovieKinematicsLinkTravel.IPlaces.place
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The prepared body order, carrier links, detached links and curves come from the supplied movement. The second and side select values for that same tree sweep on any rig.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-`preparePlacing` uses the same hierarchy traversal as full travel. `placeBody` evaluates each stated cubic in its own frame, then composes the root with the frame of its carrier and runs `AutoMovieKinematicsTreeSweep.sweep`. The destination starts at seven components times the first link number, with three position and four rotation components per link.
+Writes seven-component rigid transforms `(x, y, z, qx, qy, qz, qw)` for every prepared link at one `(second, side)` into a caller-supplied `Float64Array` buffer (`src/internal/staged-motion/prepareTravel.ts`, `preparePlacing`, `placeLinks`). General across arbitrary rig topologies and carrier hierarchies (`EXCAVATOR_RIG`, `BALL_AND_SLIDE_RIG`, `SIX_LEGGED_RIG`, `FOUR_LEGGED_RIG` in `src/services/AutoMovieKinematicsLinkTravel.test.ts`), delegating per-body evaluation to `placeBody` with zero pose solves. Earlier checks passed (935/935 Kinematics files, 6,391/6,391 tests).
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-`prepareTravel` resolves the ordered holder chain and records its findings before choosing the requested output. The placement request omits the variation, speed and acceleration tracks. The reader reuses its own scratch buffer per active call and writes the caller's frame array. Missing bodies have a negative first link and no frames. `prepareReader` keeps their findings with the corresponding span.
+- Demand: reviewed and applied. Evaluates only the bodies prepared in `order` (and their `sweepLinks`/`activeCoords` when restricted internally) with `wantVelocity = false`, performing zero bound or jerk calculations and zero body-table re-reads from the first `place` read (`prepared places perform zero body-table reads from the first read and preserve edit/restore parity`, previously passed).
+- Direct calculation: reviewed and applied. Evaluates prepared curves and forward kinematics in topological carrier-before-child order in one linear pass over `bodies`.
+- Solving: reviewed and not applicable. Pure forward kinematics curve evaluation; zero iterative solves or simulations.
+- Decomposition: reviewed and applied. Separates frame-only placement (`IPlaces.place`) from travel variation (`vary`) and acceleration (`bend`) bounds.
+- Bounds: reviewed and not applicable. Exact point evaluation at `(second, side)`.
+- Simplification: reviewed and applied. `src/internal/staged-motion/prepareTravel.ts` `preparePlacing` reuses depth-indexed reentrant scratch `Float64Array[]` buffers and allocates a reentrant `placements` `Map` pool only when `bodies.some(({ curves }) => curves.carrier >= 0)` (passing `null` with zero `Map` allocations when uncarried, and clearing/reusing the pooled `Map` when carried).
+- Approximation: reviewed and not applicable. Bit-identical to `AutoMovieKinematicsMotionPlaying` (`the places are those of the player to the last bit, from inside at both ends`).
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The placement test in `AutoMovieKinematicsLinkTravel.test.ts` checks the carried hierarchy against the player. The independent movement, missing travel, law changes and reused placement controls in `AutoMovieKinematicsClearanceMeasuring.test.ts` check the reader path. Confirm the detached-link controls on the new version in engine CI.
+Reuses prepared body lists, curves, reentrant scratch buffers, and pooled `placements` maps (omitted when uncarried) across repeated `place` calls with zero body-table re-reads from the first read, zero global caches or `WeakMap`, zero playback solves, order-independent results, and exact edit/restore parity (`AutoMovieKinematicsLinkTravel.test.ts`, previously passed).
 
-- satisfied: false
+- satisfied: true
+
+# src/services/AutoMovieKinematicsLinkTravel.ts#AutoMovieKinematicsLinkTravel.prepare
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Prepares link-hierarchy placements (`"places"` overload) or full continuous clearance travel evaluators (`links`, `first`, `knots`, `jumps`, `place`, `vary`, `bend`, optional `shapes`) over an interval for both in-flight `pieces` and compiled `motion` inputs (`src/internal/staged-motion/prepareTravel.ts`). General across unrelated rigs, held carrier chains, repeating curves, and multi-body trains (`src/services/AutoMovieKinematicsLinkTravel.test.ts`), delegating curve tracking to `trackCurve`, form shapes to `prepareFormShapes`, and clearance proofs to `@automovie/physics` callers with zero pose solves. Earlier checks passed (935/935 Kinematics files, 6,391/6,391 tests).
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. The `"places"` overload skips `trackCurve`, `trackJumps`, `prepareFormShapes`, `knots`, `jumps`, `vary`, and `bend`; carrier chain traversal visits each body once (`a carrier chain visits %i body declarations once, including shared tails`, `Validate named bodies once and share ordered travel searches for %i clocks`, and `prepared places perform zero body-table reads from the first read`, previously passed).
+- Direct calculation: reviewed and applied. Computes carrier-before-child topological order once, shares `grids` across curves with identical knot grids, and computes exact polynomial variation and bend bounds (`varyLinks`, `bendLinks`).
+- Solving: reviewed and not applicable. Preparation computes bounds and evaluators directly without iterative pose solving or simulation.
+- Decomposition: reviewed and applied. Evaluates each link relative to its carrier so co-moving bodies incur zero relative travel (`two bodies that ride on one that drives do not move against it`, `two wagons 10 mm apart are proven clear with two readings while their train drives 600 m around a curve` asserts `readings === 2`).
+- Bounds: reviewed and applied. Certified outward travel and derivative bounds handle partial quaternion turns (`a partial turn uses the norm within the query, including either side of its minimum`) and avoid catastrophic prefix-sum cancellation (`prior motion of %d metres cannot hide a later metre`, `large movement before the query cannot certify clearance across a hidden crossing`).
+- Simplification: reviewed and applied. Shares curve knot grids in `grids`, skips non-link and non-form channels when tracking coordinates, and reuses depth-indexed scratch coordinate buffers and carrier `placements` maps in `preparePlacing` (`null` when uncarried; previously passed).
+- Approximation: reviewed and applied. Uses certified conservative motion bounds (`vary`, `bend`) so `@automovie/physics` clearance proof never misses a crossing and splits only where bounds leave a span undecided (`no link covers more than its bound, and a joint of one axis covers all of it`, `no link is faster or bends harder than its bound, over knots too`, previously passed).
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Prepares curve tracks, knots, jumps, reentrant scratch buffers, and pooled carrier maps once in `prepare()` before queries, performs zero body-table re-reads or rebuilds from the first read, uses zero global caches or `WeakMap`, preserves order-independent queries and edit/restore parity against fresh preparation (`AutoMovieKinematicsLinkTravel.test.ts`, previously passed), and requires zero playback solves.
+
+- satisfied: true

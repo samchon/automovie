@@ -6,9 +6,10 @@
 // A visitor's browser only draws the prepared poses. `build:export` runs this
 // before `next build` copies `public/`. Name examples to prepare only those.
 import type { IPreparedMotion } from "../src/showcase/runtime/IPreparedMotion";
-import { MOTIONS } from "../src/showcase/catalog/MOTIONS";
+import { MOTIONS, type MotionId } from "../src/showcase/catalog/MOTIONS";
 import { RECIPES } from "../src/showcase/catalog/RECIPES";
 import { prepareMotion } from "../src/showcase/runtime/prepareMotion";
+import { reportSiteFailure } from "../src/smoke/siteFailure";
 import { bake } from "./bake";
 
 async function main(): Promise<void> {
@@ -17,17 +18,27 @@ async function main(): Promise<void> {
     if (!MOTIONS.some((motion): boolean => motion.id === id)) throw new Error(`No example is called ${id}`);
   for (const { id } of MOTIONS) {
     if (only.length !== 0 && !only.includes(id)) continue;
-    const started: number = Date.now();
-    const { value, findings, errors, warnings } = prepareMotion(id, RECIPES[id]());
-    for (const { severity, path: at, reason } of findings)
-      console.error(`  ${id}: ${severity} ${at}: ${reason}`);
-    if (value === null) throw new Error(`${id} does not play`);
-    const size: number = await bake<IPreparedMotion>("motions", id, value);
-    console.log(
-      `${id}: ${value.motion.interval.end.toFixed(2)} s of motion, ${size} KiB, ` +
-        `${errors} errors, ${warnings} warnings, prepared in ${((Date.now() - started) / 1000).toFixed(1)} s`,
-    );
+    try {
+      await build(id);
+    } catch (error) {
+      reportSiteFailure({ type: "motion", id });
+      throw error;
+    }
   }
+}
+
+async function build(id: MotionId): Promise<void> {
+  const started: number = Date.now();
+  const { value, findings, errors, warnings } = prepareMotion(id, await RECIPES[id]());
+  for (const { severity, path: at, reason } of findings)
+    console.error(`  ${id}: ${severity} ${at}: ${reason}`);
+  if (value === null) throw new Error(`${id} does not play`);
+  for (const check of value.checks) console.error(`  ${id}: ${check}`);
+  const size: number = await bake<IPreparedMotion>("motions", id, value);
+  console.log(
+    `${id}: ${value.motion.interval.end.toFixed(2)} s of motion, ${size} KiB, ` +
+      `${errors} errors, ${warnings} warnings, prepared in ${((Date.now() - started) / 1000).toFixed(1)} s`,
+  );
 }
 
 main().catch((error: unknown): void => {

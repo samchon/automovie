@@ -1,5 +1,6 @@
 import type { IAutoMovieConstraintError } from "@automovie/interface";
 
+import { representableBinary64 } from "../binary64/representableBinary64";
 import { worldHeightfieldFinding } from "./worldHeightfieldFinding";
 
 /** Write a strictly increasing representable world axis before sampling. */
@@ -14,7 +15,7 @@ export function writeWorldHeightfieldAxis(
     const point: number = origin + index * spacing;
     // The lattice multiply and translation can overflow.
     if (
-      Math.abs(point) === Infinity ||
+      !representableBinary64(point) ||
       (index > 0 && point <= coordinates[index - 1]!)
     )
       return worldHeightfieldFinding(

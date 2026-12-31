@@ -1,9 +1,11 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
+import type { AutoMovieArchetypeHandcuffs } from "../models/props/equipment/AutoMovieArchetypeHandcuffs";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { HANDCUFFS_COLORS } from "../wearable-geometry/HANDCUFFS_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -20,7 +22,7 @@ import { cutPiece } from "./cutPiece";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, over } = MEASURE;
 
 /** The straight pieces that make each strand. */
 const PIECES: number = 6;
@@ -40,6 +42,7 @@ export function declareHandcuffsPart(
   params: AutoMovieArchetypeHandcuffs.IPartParams,
   references: typeof AutoMovieArchetypeHandcuffs.REFERENCE,
 ): IAutoMoviePartAssembly {
+  const colors = { ...HANDCUFFS_COLORS, ...params.colors };
   const model: AutoMovieArchetypeHandcuffs.Model = params.model ?? "700C";
   const usual = { ...references[model], ...HANDCUFFS_MODELS[model] };
   const chosen = { ...references["700C"], ...usual };
@@ -55,19 +58,18 @@ export function declareHandcuffsPart(
     params,
     [params.strand, params.boxLength, params.slotDepth, params.play],
   );
-  // The pawl's range follows from these, and a coupling takes numbers.
   const strand: number = params.strand ?? chosen.strand;
   const boxLength: number = params.boxLength ?? chosen.boxLength;
-  const slotDepth: number = params.slotDepth ?? 0.7 * boxLength;
-  const perimeter: number = params.perimeter ?? publishedSize(HANDCUFFS_BANDS.perimeter);
+  const slotDepth = params.slotDepth ?? times(0.7, boxLength);
+  const perimeter: Measure = params.perimeter ?? publishedSize(HANDCUFFS_BANDS.perimeter);
   const opening: number = params.opening ?? chosen.opening;
   const tightening: number = params.tightening ?? chosen.tightening;
   const { tooth } = { ...HANDCUFFS_BUILD, ...params.build };
   const { chain, link, boxWidth } = size;
-  const bore: number = perimeter / (2 * Math.PI);
-  const ring: number = bore + strand;
-  const pivot: number = bore + ring;
-  const slot: number = strand + (params.play ?? chosen.play);
+  const bore = over(perimeter, times(2, Math.PI));
+  const ring = plus(bore, strand);
+  const pivot = plus(bore, ring);
+  const slot = plus(strand, params.play ?? chosen.play);
   const high: Measure = times(0.5, size.boxHeight);
   // The two fixed strands fill what the slot leaves of the box's height.
   const cheek: Measure = times(0.5, less(high, slot));
@@ -76,18 +78,19 @@ export function declareHandcuffsPart(
   const pieces: Record<string, IObjectPart.IPiece> = {
     chain: rodPiece(link, chain, {
       ...steel,
+      color: colors.chain,
       at: [0, high, 0],
       turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
     }),
   };
   const moves: Record<string, IObjectPart.IMove> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
   const sites: Record<string, IObjectPart.ISite> = {
     grip: bodyGrip([0, high, 0], "x+y", chain, link, steel),
   };
   for (const { name, swing, wear, keyhole, sign } of CUFFS) {
     /** A place so far out from the box's end toward its cuff. */
-    const x = (out: number): Measure => times(-sign, plus(times(0.5, chain), boxLength + out));
+    const x = (out: Measure): Measure => times(scaled<never>(-1, sign), plus(times(0.5, chain), boxLength, out));
     const middle: IObjectPart.Point = [x(bore), high, 0];
     const strandOf = (
       radius: Measure,
@@ -96,6 +99,7 @@ export function declareHandcuffsPart(
       on?: string,
     ): IObjectPart.IPiece => ({
       ...steel,
+      color: colors.strands,
       shape: {
         type: "path",
         points: [
@@ -103,14 +107,13 @@ export function declareHandcuffsPart(
             center: { x: 0, y: 0 },
             radii: { x: ring, y: ring },
             from,
-            to: from + 180,
+            to: plus(from, 180),
             segments: PIECES,
           },
         ],
         radius,
         round: true,
       },
-      volume: times(Math.PI * Math.PI * ring, times(radius, radius)),
       at: [middle[0], plus(high, rise), 0],
       // Lays the first half circle toward `+Z` and the second toward `-Z`.
       turn: OBJECT_TURNS.Y_TO_POS_Z,
@@ -121,11 +124,13 @@ export function declareHandcuffsPart(
     pieces[`${name}Single`] = strandOf(strand, 0, 0, swing);
     pieces[`${name}Pivot`] = rodPiece(strand, size.boxHeight, {
       ...steel,
+      color: colors.strands,
       at: [x(pivot), high, 0],
     });
     // The lock box seen from the side, its slot open toward the cuff.
-    const [mouth, back] = [(-sign * boxLength) / 2, (sign * boxLength) / 2];
-    const floor: number = mouth + sign * slotDepth;
+    const mouth = times(scaled<never>(-1, sign), times(0.5, boxLength));
+    const back = times(-1, mouth);
+    const floor = plus(mouth, times(sign, slotDepth));
     const outline = [
       { x: mouth, y: times(-1, high) },
       { x: back, y: times(-1, high) },
@@ -133,35 +138,34 @@ export function declareHandcuffsPart(
       { x: mouth, y: high },
       { x: mouth, y: slot },
       { x: floor, y: slot },
-      { x: floor, y: -slot },
-      { x: mouth, y: -slot },
+      { x: floor, y: times(-1, slot) },
+      { x: mouth, y: times(-1, slot) },
     ];
     pieces[`${name}Box`] = cutPiece(
       sign === 1 ? outline : outline.reverse(),
       boxWidth,
-      less(times(boxLength, size.boxHeight), 2 * slot * slotDepth),
-      { ...steel, at: [x(-boxLength / 2), high, 0] },
+      { ...steel, color: colors.boxes, at: [x(times(-0.5, boxLength)), high, 0] },
     );
     moves[swing] = {
       type: "hinge",
       // Out, the toothed end leaves the box toward `+Z`.
-      range: [-tightening, opening],
+      range: [times(-1, tightening), opening],
       at: [x(pivot), high, 0],
       turn: sign === 1 ? OBJECT_TURNS.Y_TO_NEG_Y : OBJECT_TURNS.IDENTITY,
     };
     sites[wear] = {
       ...steel,
-      at: [middle[0], high, -bore],
+      at: [middle[0], high, times(-1, bore)],
       turn: sign === 1 ? OBJECT_TURNS.Y_TO_POS_Z : [0, Math.SQRT1_2, Math.SQRT1_2, 0],
       surface: { type: "point" },
     };
     sites[keyhole] = {
-      at: [x(-boxLength / 2), size.boxHeight, 0],
+      at: [x(times(-0.5, boxLength)), size.boxHeight, 0],
       ...(sign === -1 ? { turn: OBJECT_TURNS.TURN_180_Y } : {}),
       surface: { type: "point" },
     };
     // From the tightest place to the one where the toothed end leaves the slot.
-    const held = { least: -tightening, most: (180 * slotDepth) / (Math.PI * pivot) } as const;
+    const held = { least: times(-1, tightening), most: over(times(180, slotDepth), times(Math.PI, pivot)) } as const;
     couplings.push({
       type: "sum",
       id: `${swing}Pawl`,

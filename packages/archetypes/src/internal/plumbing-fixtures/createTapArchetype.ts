@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTap } from "../../models/architecture/interior/AutoMovieArchetypeTap";
+import type { AutoMovieArchetypeTap } from "../models/architecture/interior/AutoMovieArchetypeTap";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -53,9 +53,10 @@ export function createTapArchetype(
       },
       constraints: [
         {
-          // The reach is half the body and then the outlet's whole round.
-          terms: { reach: 1, diameter: -0.5, spoutDiameter: -1 },
+          // The mouth's centre must leave its rear lip clear of the body.
+          terms: { reach: 1, diameter: -0.5, spoutDiameter: -0.5 },
           minimum: 0,
+          open: "minimum",
           reason: "The outlet clears the body.",
         },
       ],
@@ -82,7 +83,7 @@ export function createTapArchetype(
           from: { part: null, offset: { y: axis } },
           to: {
             part: null,
-            offset: { y: axis, z: quantity<Dimension>("reach") },
+            offset: { y: axis, z: sum(quantity<Dimension>("reach"), radius) },
           },
         },
         color: colors.body,

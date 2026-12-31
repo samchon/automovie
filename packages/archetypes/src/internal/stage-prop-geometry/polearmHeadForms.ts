@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
@@ -58,7 +58,11 @@ const CLOSING: readonly (readonly [share: number, closed: number])[] = [
 export function polearmHeadForms<D extends string>(
   size: Readonly<Record<Size, IDetailForm.Length<D>>>,
   ends: readonly [from: IDetailForm.Length<D>, to: IDetailForm.Length<D>],
-): Readonly<Record<"socket" | "head", IDetailForm.Form<D>>> {
+): {
+  readonly socket: IDetailForm.Form<D>;
+  readonly head: IDetailForm.Form<D>;
+  readonly profile: readonly { readonly y: IDetailForm.Length<D>; readonly outer: IDetailForm.Length<D> }[];
+} {
   const { diameter, neckWidth, socketLength, headWidth, pointWidth } = size;
   const blade = difference<D>(size.headLength, socketLength);
   const widest = quotient<D>(difference<D>(size.bladeWidest, socketLength), blade);
@@ -67,7 +71,7 @@ export function polearmHeadForms<D extends string>(
     share: number,
     from: IDetailForm.Length<D>,
     to: IDetailForm.Length<D>,
-  ): IDetailForm.Length<D> => sum<D>(scaled<D>(1 - share, from), scaled<D>(share, to));
+  ): IDetailForm.Length<D> => sum<D>(scaled<D>(difference<D>(1, share), from), scaled<D>(share, to));
   const station = (at: IDetailForm.Length<D>, wide: IDetailForm.Length<D>) => ({
     at,
     section: bladeSection<D>(
@@ -80,14 +84,14 @@ export function polearmHeadForms<D extends string>(
       0.36,
     ),
   });
+  const profile = SOCKET.map(([height, taper, proud]) => ({
+    outer: scaled<D>(scaled<D>(0.5, proud), between(taper, diameter, neckWidth)),
+    y: scaled<D>(height, socketLength),
+  }));
   return {
-    socket: Sketch.revolve<D>(
-      SOCKET.map(([height, taper, proud]) => ({
-        x: scaled<D>(0.5 * proud, between(taper, diameter, neckWidth)),
-        y: scaled<D>(height, socketLength),
-      })),
-    ),
-    head: Sketch.sweep<D>({
+    profile,
+    socket: AutoMovieArchetypeSketch.revolve<D>(profile.map(({ outer, y }) => ({ x: outer, y }))),
+    head: AutoMovieArchetypeSketch.sweep<D>({
       spine: {
         points: ends.map((y) => ({ x: 0, y, z: 0 })),
         normal: { x: 0, y: 0, z: 1 },

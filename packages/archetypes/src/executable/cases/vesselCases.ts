@@ -1,19 +1,19 @@
-import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
-import { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
-import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
-import { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import { AutoMovieArchetypeBowl } from "../../templates/props/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypeVase } from "../../templates/props/AutoMovieArchetypeVase";
+import { AutoMovieArchetypeAshtray } from "../../templates/props/AutoMovieArchetypeAshtray";
+import { AutoMovieArchetypeCookingPot } from "../../templates/props/AutoMovieArchetypeCookingPot";
 import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const OWN = { sizes: "specimen" } as const;
-const BODY: readonly string[] = ["floor", "wall"];
+const BODY: readonly string[] = ["body"];
 
 /** A length the author gave, met exactly. */
 const given = (
@@ -47,32 +47,37 @@ const crosses = (
   ...(free ? { equals: 0 } : { least: 1 }),
 });
 
-const pot = (
-  change: Partial<Extract<AutoMovieArchetypeCookingPot.IParams, { kind: "stockpot" }>>,
-) =>
-  AutoMovieArchetypeCookingPot.create({
-    ...OWN,
-    kind: "stockpot",
-    diameter: 0.3,
-    height: 0.24,
-    mass: 3.1,
-    ...change,
-  });
+const pot = (change: Partial<AutoMovieArchetypeCookingPot.IPartParams>) =>
+  asPartCase(
+    "case",
+    AutoMovieArchetypeCookingPot.part({
+      sizes: "specimen",
+      kind: "stockpot",
+      diameter: 0.3,
+      height: 0.24,
+      mass: 3.1,
+      ...change,
+    }),
+  );
 
 /** Vessels at an author's own sizes and builds, lidded pots and notched rims. */
 export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   "vessel-bowl-specimen": {
     create: () =>
-      AutoMovieArchetypeBowl.create({
-        ...OWN,
-        diameter: 0.24,
-        height: 0.1,
-        mass: 0.8,
-        build: { foot: 0.4, wall: 0.008, floor: 0.012 },
-      }),
+      asPartCase(
+        "case",
+        AutoMovieArchetypeBowl.part({
+          diameter: 0.24,
+          height: 0.1,
+          kg: 0.8,
+          foot: 0.4,
+          wall: 0.008,
+          floor: 0.012,
+        }),
+      ),
     promises: [
       ...sized([...BODY], 0.24, 0.1),
-      given("the foot is the author's share of the rim", { type: "extent", parts: ["floor"], along: "x" }, 0.096),
+      given("the foot is the author's share of the rim", { type: "size", site: "rest", of: "aperture" }, 0.096),
       given(
         "things lie on the thicker floor",
         { type: "distance", from: { at: {} }, to: { site: "inside" }, along: "y" },
@@ -82,9 +87,12 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-ashtray-notched": {
     create: () =>
-      AutoMovieArchetypeAshtray.create({
-        model: "nachtmann",
-      }),
+      asPartCase(
+        "case",
+        AutoMovieArchetypeAshtray.part({
+          model: "nachtmann",
+        }),
+      ),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "diameter"),
@@ -118,13 +126,15 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-ashtray-specimen": {
     create: () =>
-      AutoMovieArchetypeAshtray.create({
-        ...OWN,
-        diameter: 0.14,
-        height: 0.045,
-        mass: 0.6,
-        build: { notches: { count: 8, turn: 10, depth: 0.4 } },
-      }),
+      asPartCase(
+        "case",
+        AutoMovieArchetypeAshtray.part({
+          diameter: 0.14,
+          height: 0.045,
+          kg: 0.6,
+          notches: { count: 8, turn: 10, depth: 0.4 },
+        }),
+      ),
     promises: [
       ...sized([...BODY, "rim-0", "rim-2", "rim-4", "rim-6"], 0.14, 0.045),
       given(
@@ -149,8 +159,8 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
         "the lid lies on the rim",
         {
           type: "distance",
-          from: { parts: ["wall"], align: { y: "max" } },
-          to: { parts: ["lid"], align: { y: "min" } },
+          from: { parts: ["body"], align: { y: "max" } },
+          to: { parts: ["lid/plate"], align: { y: "min" } },
           along: "y",
         },
         0,
@@ -166,8 +176,8 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the raised lip is clear of the rim",
         read: {
           type: "distance",
-          from: { parts: ["wall"], align: { y: "max" } },
-          to: { parts: ["lid-lip"], align: { y: "min" } },
+          from: { parts: ["body"], align: { y: "max" } },
+          to: { parts: ["lid/lip"], align: { y: "min" } },
           along: "y",
         },
         least: 0.01,
@@ -176,21 +186,25 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-saucepan-specimen": {
     create: () =>
-      AutoMovieArchetypeCookingPot.create({
-        ...OWN,
-        kind: "saucepan",
-        diameter: 0.2,
-        height: 0.09,
-        mass: 1.4,
-        build: { handle: 0.21, grip: 0.02 },
-      }),
+      asPartCase(
+        "case",
+        AutoMovieArchetypeCookingPot.part({
+          sizes: "specimen",
+          kind: "saucepan",
+          diameter: 0.2,
+          height: 0.09,
+          mass: 1.4,
+          handleLength: 0.21,
+          grip: 0.02,
+        }),
+      ),
     promises: [
       ...sized([...BODY], 0.2, 0.09),
       given(
         "the handle is as long as its author made it",
         {
           type: "distance",
-          from: { parts: ["wall"], align: { x: "max" } },
+          from: { parts: ["body"], align: { x: "max" } },
           to: { parts: ["handle"], align: { x: "max" } },
           along: "x",
         },
@@ -200,16 +214,19 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-vase-specimen": {
     create: () =>
-      AutoMovieArchetypeVase.create({
-        ...OWN,
-        diameter: 0.09,
-        height: 0.21,
-        mass: 0.5,
-        build: { foot: 0.7, wall: 0.003 },
-      }),
+      asPartCase(
+        "case",
+        AutoMovieArchetypeVase.part({
+          diameter: 0.09,
+          height: 0.21,
+          kg: 0.5,
+          foot: 0.7,
+          wall: 0.003,
+        }),
+      ),
     promises: [
       ...sized([...BODY], 0.09, 0.21),
-      given("the vase tapers to the author's foot", { type: "extent", parts: ["floor"], along: "x" }, 0.063),
+      given("the vase tapers to the author's foot", { type: "size", site: "rest", of: "aperture" }, 0.063),
     ],
   },
   ...faultyCases(pot, {

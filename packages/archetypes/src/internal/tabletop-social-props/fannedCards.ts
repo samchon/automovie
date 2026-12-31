@@ -1,10 +1,11 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelCouplingFormula,
   IAutoMovieModelDeclaration,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { scaled } from "../authored-measures/scaled";
 
 /**
@@ -23,12 +24,12 @@ import { scaled } from "../authored-measures/scaled";
 export function fannedCards(props: {
   readonly card: string;
   readonly back: string;
-  readonly first: number;
-  readonly count: number;
+  readonly first: Value;
+  readonly count: Value;
   readonly pivot: { readonly x?: Value; readonly z: Value };
   readonly rides: string | null;
   readonly leader: string;
-  readonly share: IAutoMovieModelCouplingFormula.ITerm;
+  readonly share: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCouplingFormula.ITerm, Dimension>;
 }): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension> {
   const thickness = { dimension: "cardThickness" } as const;
   return {
@@ -59,6 +60,6 @@ export function fannedCards(props: {
     ],
   };
 }
-type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
+type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension | IAutoMovieCountedGroup.Index;
 
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

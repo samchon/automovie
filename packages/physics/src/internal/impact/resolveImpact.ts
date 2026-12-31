@@ -1,9 +1,10 @@
 import {
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
@@ -11,6 +12,7 @@ import type { IFinding } from "../findings/IFinding";
 import { answerWith } from "../findings/answerWith";
 import type { IImpactBody } from "./IImpactBody";
 import type { IImpactContact } from "./IImpactContact";
+import type { IImpactResidual } from "./IImpactResidual";
 import type { IImpactSystem } from "./IImpactSystem";
 import type { IImpactTouch } from "./IImpactTouch";
 import type { IProjectedJoins } from "./IProjectedJoins";
@@ -22,17 +24,16 @@ import { findLoosenedJoin } from "./findLoosenedJoin";
 import { groupImpactRows } from "./groupImpactRows";
 import { prepareContacts } from "./prepareContacts";
 import { prepareImpactBody } from "./prepareImpactBody";
-import {
-  type IJoinConflictState,
-  findJoinConflicts,
-  firstJoinConflict,
-  projectJoins,
-} from "./projectJoins";
+import type { IJoinConflictState } from "./IJoinConflictState";
+import { findJoinConflicts } from "./findJoinConflicts";
+import { firstJoinConflict } from "./firstJoinConflict";
+import { projectJoins } from "./projectJoins";
 import { pushBodies } from "./pushBodies";
 import { pushImpactRow } from "./pushImpactRow";
 import { readImpactAfter } from "./readImpactAfter";
 import { readImpactTouch } from "./readImpactTouch";
 import { resolveRounds } from "./resolveRounds";
+import { solveSymmetric } from "./solveSymmetric";
 import { spanTouch } from "./spanTouch";
 import { tellImpact } from "./tellImpact";
 import { writeImpactRows } from "./writeImpactRows";
@@ -56,12 +57,9 @@ export function resolveImpact(
 ): IAutoMovieStagingResult<AutoMoviePhysicsImpact.IImpact, AutoMoviePhysicsImpact.IImpact> {
   const { bodies, joins, pushes } = props;
   const told: IFinding[] = [];
-  const places: readonly Vector[] = [...props.touches, ...joins, ...pushes].map(
-    ({ point }) => point,
-  );
-  const origin: Vector = places.length ? V.mean(places) : V.create();
+  const origin: IAutoMovieVector3 = impactOrigin(props);
   const touches: readonly IImpactTouch[] = props.touches.map((given, index) => {
-    const lies: boolean = V.length(given.normal) > 0;
+    const lies: boolean = AutoMovieGeometryVector3.length(given.normal) > 0;
     const source: AutoMoviePhysicsImpact.ITouch = lies ? given : directTouch(given, bodies);
     if (!lies)
       told.push(tellImpact(
@@ -105,13 +103,26 @@ export function resolveImpact(
   });
 
   const [rows, free] = writeImpactRows(props, prepared, touches, origin);
-  const goals: Float64Array = Float64Array.from(
-    joins.flatMap(({ speeds }) => [...speeds]),
-  );
-  const joinOf = joins.flatMap(({ speeds }, index) =>
-    Array.from(speeds, () => index),
-  );
-  const statements = joinOf.map((index) => joins[index]!.statement);
+  const goals: Float64Array = new Float64Array(joins.reduce((sum, join) => sum + join.speeds.length, 0));
+  const joinOf: number[] = [];
+  const statements: number[] = [];
+  const joinRowGeometry: [pureTurnMag: number, wayMag: number, lever: number][] = [];
+  for (const [index, { point, rows: held, speeds, statement }] of joins.entries()) {
+    const lever: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(point, origin));
+    goals.set(speeds, joinOf.length);
+    for (let i: number = 0; i < speeds.length; ++i) {
+      const at: number = 6 * i;
+      const rx = held[at]!, ry = held[at + 1]!, rz = held[at + 2]!;
+      const x = held[at + 3]!, y = held[at + 4]!, z = held[at + 5]!;
+      joinOf.push(index);
+      statements.push(statement);
+      joinRowGeometry.push([
+        Math.sqrt(rx * rx + ry * ry + rz * rz),
+        Math.sqrt(x * x + y * y + z * z),
+        lever,
+      ]);
+    }
+  }
   const groups = groupImpactRows(bodies.length, touches.length, rows).map(
     ([label, indices]) => {
       const local = indices.map((index) => rows[index]!);
@@ -119,13 +130,60 @@ export function resolveImpact(
       const held: readonly number[] = indices.filter((index) => index >= free).map(
         (index) => index - free,
       );
+      const count: number = indices.length - held.length;
+      // Seed each held row's rounding scale with its connected group's dimensionally matching
+      // kinematic speed scale (rad/s for pure angular holds, m/s for linear holds) so
+      // orthogonal/spline rounding dust on a stiff or stationary link does not trigger false conflicts.
+      if (held.length > 0) {
+        const seenBodies: Set<number> = new Set();
+        let groupLinear: number = 0;
+        let groupSpin: number = 0;
+        let groupSpan: number = 0;
+        for (const rowShares of local)
+          for (const { body } of rowShares) seenBodies.add(body);
+        for (const bodyIndex of seenBodies)
+          for (const link of bodies[bodyIndex]!.links) {
+            const linMag: number = AutoMovieGeometryVector3.length(link.linear);
+            const spinMag: number = AutoMovieGeometryVector3.length(link.angular) * AutoMovieGeometryMath.radians(1);
+            if (linMag > groupLinear) groupLinear = linMag;
+            if (spinMag > groupSpin) groupSpin = spinMag;
+            const dOrigin: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(link.origin, origin));
+            const dCentre: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(link.centre, origin));
+            const traceI: number = link.inertia[0]! + link.inertia[1]! + link.inertia[2]!;
+            const gyration: number =
+              link.mass !== null && link.mass > 0 && traceI > 0
+                ? Math.sqrt(traceI / (3 * link.mass))
+                : 0;
+            groupSpan = Math.max(groupSpan, dOrigin, dCentre, gyration);
+          }
+        for (const joinRow of held) {
+          const lever: number = joinRowGeometry[joinRow]![2];
+          if (lever > groupSpan) groupSpan = lever;
+        }
+        const angularScale: number = Math.max(
+          groupSpin,
+          groupSpan > 0 ? groupLinear / groupSpan : 0,
+        );
+        const linearScale: number = Math.max(
+          groupLinear,
+          groupSpan * groupSpin,
+        );
+        for (let r: number = 0; r < held.length; ++r) {
+          const [pureTurnMag, wayMag, lever] = joinRowGeometry[held[r]!]!;
+          const rowScale: number =
+            pureTurnMag * angularScale +
+            wayMag * (linearScale + lever * angularScale);
+          if (rowScale > whole.scales[count + r]!)
+            whole.scales[count + r] = rowScale;
+        }
+      }
       return {
         label,
         indices,
         local,
         whole,
         held,
-        count: indices.length - held.length,
+        count,
         wanted: Float64Array.from(held, (index) => goals[index]!),
       };
     },
@@ -139,9 +197,8 @@ export function resolveImpact(
 
   // Elimination is independent, but the first conflicting row is always the
   // first in the declaration, even when joins of two groups alternate.
-  // Resolve all join conflicts with 1-column elimination first (removing
-  // non-pivoted conflicting rows in O(1) without re-eliminating), and build
-  // the free-row Schur complement once after conflicts are gone.
+  // Keep the responses of each group. A spare row that was never a pivot
+  // has zero response in every column. Only a dropped pivot changes the solve.
   const conflictStates: IJoinConflictState[] = groups.map(
     ({ whole, count, wanted }) => findJoinConflicts(whole, count, wanted),
   );
@@ -178,8 +235,8 @@ export function resolveImpact(
       conflictStates[first] = findJoinConflicts(whole, count, wanted);
     }
   }
-  const projected: IProjectedJoins[] = groups.map(({ whole, count, wanted }) =>
-    projectJoins(whole, count, wanted),
+  const projected: IProjectedJoins[] = groups.map(({ whole, count, wanted }, index) =>
+    projectJoins(whole, count, wanted, conflictStates[index]!),
   );
   const amounts: Float64Array = new Float64Array(rows.length);
   const touched: AutoMoviePhysicsImpact.ITouched[] = [];
@@ -207,22 +264,51 @@ export function resolveImpact(
     );
     const before: Float64Array = system.speeds.slice();
     const own: Float64Array = new Float64Array(indices.length);
-    const residual: { max: number } = { max: 0 };
+    const residual: IImpactResidual = { max: 0 };
     const rest: number = contacts.length
       ? resolveRounds(system, contacts, own, residual)
       : 0;
+    const timeTag: string =
+      props.second !== undefined ? ` at second ${props.second}` : "";
+    const bodyId = (localIdx: number): number =>
+      localIdx >= 0 && localIdx < bodies.length ? bodies[localIdx]!.body : localIdx;
+    const repBody: number = label >= 0 ? bodyId(label) : label;
     if (rest > 0)
       unsettled.push(tellImpact(
         label >= 0 ? ["bodies", label] : [], "undecided", rest, "Touches that part, or stay together",
-        `The touches of the bodies around body ${label} still approach each other with ${rest.toPrecision(4)} of the speeds there after the last step. They go on with the speeds of that step.`,
+        `The touches of the bodies around body ${repBody}${timeTag} still approach each other with ${rest.toPrecision(4)} of the speeds there after the last step. They go on with the speeds of that step.`,
         "Give one of the bodies between them no rebound, or join those that move as one.",
       ));
-    else if (residual.max > STILL)
+    else if (residual.max > STILL) {
+      let rowDetail: string = "row unknown";
+      const localRow: number = residual.row ?? -1;
+      if (localRow >= 0 && localRow < indices.length) {
+        const origRow: number = indices[localRow]!;
+        if (origRow < 3 * touches.length) {
+          const touchIndex: number = Math.floor(origRow / 3);
+          const { statement, a, b } = touches[touchIndex]!.source;
+          rowDetail =
+            `touch ${touchIndex} stmt ${statement} pair body ${bodyId(a.body)}.${a.link}-body ${bodyId(b.body)}.${b.link} rows ${localRow}..${localRow + 2}`;
+        } else {
+          rowDetail = `row ${localRow}`;
+        }
+      }
+      const pre: number = residual.preProjection ?? residual.max;
+      const post: number = residual.postProjection ?? residual.max;
+      const metricLabel: string =
+        residual.source === "touch-bracket"
+          ? "touch-bracket impulse residual"
+          : residual.source === "compression-input"
+            ? "compression-input contact residual"
+            : "post-projection contact residual";
+      const phaseDetail: string =
+        `phase ${residual.phase ?? "compression"} round ${residual.round ?? 0} ${residual.source ?? "post-projection"} pre ${pre.toPrecision(4)} post ${post.toPrecision(4)}`;
       unsettled.push(tellImpact(
         label >= 0 ? ["bodies", label] : [], "undecided", residual.max, "Contact pushes converged within solver tolerance",
-        `The coupled contact solve around body ${label} reached its step cap with relative impulse change ${residual.max.toPrecision(4)} still above ${STILL}. The impulses of the last step are returned.`,
+        `The coupled contact solve around body ${repBody}${timeTag} reached its step cap with ${metricLabel} ${residual.max.toPrecision(4)} still above ${STILL} (${phaseDetail}; ${rowDetail}). The impulses of the last step are returned.`,
         "Reduce simultaneous friction coupling or relax redundant constraints.",
       ));
+    }
     for (const [join, push] of given.entries()) {
       own[count + join] = push;
       for (let row: number = 0; row < count; ++row)
@@ -250,6 +336,17 @@ export function resolveImpact(
   for (const [row, amount] of amounts.entries())
     work +=
     pushImpactRow(prepared, rows[row]!, amount);
+  // Solve M * change = push once per affected body after accumulating all row pushes.
+  for (const one of prepared) {
+    if (!one) continue;
+    let nonzero: boolean = false;
+    for (let at: number = 0; at < one.push.length; ++at)
+      if (one.push[at] !== 0) {
+        nonzero = true;
+        break;
+      }
+    if (nonzero) one.change.set(solveSymmetric(one.mass, one.push));
+  }
   if (loosened >= 0)
     told.push(tellImpact(
       ["joins", joinOf[loosened]!], "conflict", statements[loosened], "A join that both sides can keep",
@@ -277,4 +374,27 @@ export function resolveImpact(
     },
     told,
   );
+}
+
+/** Average the application points in row order. Only overflow needs Geometry's exact sum. */
+function impactOrigin({ touches, joins, pushes }: AutoMoviePhysicsImpact.IProps): IAutoMovieVector3 {
+  const count: number = touches.length + joins.length + pushes.length;
+  if (count === 0) return AutoMovieGeometryVector3.create();
+  let x: number = 0;
+  let y: number = 0;
+  let z: number = 0;
+  for (const rows of [touches, joins, pushes])
+    for (const { point } of rows) {
+      x += point.x;
+      y += point.y;
+      z += point.z;
+    }
+  if (Math.abs(x) === Infinity || Math.abs(y) === Infinity || Math.abs(z) === Infinity) {
+    const places: IAutoMovieVector3[] = [];
+    for (const rows of [touches, joins, pushes])
+      for (const { point } of rows) places.push(point);
+    return AutoMovieGeometryVector3.mean(places);
+  }
+  const share: number = 1 / count;
+  return AutoMovieGeometryVector3.create(x * share, y * share, z * share);
 }

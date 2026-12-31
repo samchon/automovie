@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryBinary64Operations,
-  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
@@ -30,7 +30,7 @@ export function missMeshes(
   meshes: Pick<ILooseMeshes, "sheets" | "volumes">,
   shape: ILooseMeshShape,
   orders: readonly ILooseMeshOrder[],
-  { places, before, length }: ILooseSweep,
+  { places, before, length, workspace }: ILooseSweep,
   wear: Float64Array,
   { strains, sizes: solved, gradients }: ISolved,
   settles: boolean = false,
@@ -61,11 +61,15 @@ export function missMeshes(
     let far: Float64Array;
     if (scratch !== undefined) {
       if (scratch.lags.length < triple) {
+        workspace?.doubles(3 * triple);
         scratch.lags = new Float64Array(triple);
         scratch.misses = new Float64Array(triple);
         scratch.wanted = new Float64Array(triple);
       }
-      if (scratch.far.length < count) scratch.far = new Float64Array(count);
+      if (scratch.far.length < count) {
+        workspace?.doubles(count);
+        scratch.far = new Float64Array(count);
+      }
       lags = scratch.lags;
       misses = scratch.misses;
       wanted = scratch.wanted;
@@ -74,12 +78,14 @@ export function missMeshes(
       misses.fill(0, 0, triple);
       far.fill(0, 0, count);
     } else {
+      workspace?.doubles(3 * triple + count);
       lags = new Float64Array(triple);
       misses = new Float64Array(triple);
       wanted = new Float64Array(triple);
       far = new Float64Array(count);
     }
     if (!settles) {
+      workspace?.work.debit("operations", cellCount);
       for (let cell: number = 0; cell < cellCount; ++cell) {
         const lag: number = sheet.fabrics[cell]!.retardation * invLen;
         const at: number = 3 * cell;
@@ -99,6 +105,7 @@ export function missMeshes(
         : null;
     // Until each residual is read, its slot records whether the row acts.
     const cellStrains: Float64Array = strains[number]!.cells;
+    workspace?.work.debit("operations", cellCount);
     for (let cell: number = 0; cell < cellCount; ++cell) {
       const area: number = areas[cell]!;
       if (area === 0) continue;
@@ -140,6 +147,7 @@ export function missMeshes(
     }
     const sheetMatters = allThreadMatters?.[number];
     const sheetThreads = strains[number]!.threads;
+    workspace?.work.debit("operations", threads.length);
     for (let index: number = 0; index < threads.length; ++index) {
       const thread = threads[index]!;
       const matter: ILooseThreadMatter | null =
@@ -151,6 +159,7 @@ export function missMeshes(
       const tStrains: Float64Array = sheetThreads[index]!;
       const axisOffset: number = thread.across ? 1 : 0;
       const facets = thread.facets;
+      workspace?.work.debit("operations", facets.length);
       for (let edge: number = 0; edge < facets.length; ++edge) {
         const beside = facets[edge]!;
         const wVal: number = gives[edge]! * tStrains[edge]!;
@@ -165,6 +174,7 @@ export function missMeshes(
         }
       }
     }
+    workspace?.work.debit("operations", cellCount);
     for (let cell: number = 0; cell < cellCount; ++cell) {
       const width: number = widths[cell]!;
       if (width === 0) continue;
@@ -205,10 +215,11 @@ export function missMeshes(
       misses[at + 2] = m2;
       // Local worst-direction strain residual across the cell, catching all-held cells and shear orthogonal to branches.
       const cellStrain: number =
-        0.5 * (Math.abs(m0 + m1) + Math3.hypot(m0 - m1, m2));
+        0.5 * (Math.abs(m0 + m1) + AutoMovieGeometryMath.hypot(m0 - m1, m2));
       const cellMiss: number = cellStrain * width;
       if (cellMiss > most) most = cellMiss;
     }
+    workspace?.work.debit("operations", branches.length);
     for (let i: number = 0; i < branches.length; ++i) {
       const { cell, point, parent } = branches[i]!;
       let fp: number = far[parent]!;
@@ -236,6 +247,8 @@ export function missMeshes(
       stiffness / (2 * (1 + contraction)),
       1 - 2 * contraction,
     ];
+    workspace?.doubles(sizes.length + 9);
+    workspace?.work.debit("operations", sizes.length);
     const cellMisses: Float64Array = new Float64Array(sizes.length);
     const corners: number[] = [0, 0, 0, 0];
     const defBuf: Float64Array = new Float64Array(9);
@@ -282,6 +295,8 @@ export function missMeshes(
       const localMiss: number = Math.abs(miss / 3) * span;
       if (localMiss > most) most = localMiss;
     }
+    workspace?.doubles(count);
+    workspace?.work.debit("operations", orders[matter]!.branches.length);
     const far: Float64Array = new Float64Array(count);
     for (const { cell, point, parent } of orders[matter]!.branches) {
       far[point] = far[parent]!;

@@ -13,27 +13,33 @@ const edge: IAutoMovieCurveBoundaryEdge64 = {
   consumerBone: "skull",
 };
 const value = { id: "neck", section: { name: "neck" } } as IAutoMovieCurveBoundary64;
-const operator: AutoMovieGeometryCurveParentContext.IPublication = { edge, contextRevision: "r1", value };
+const operator: AutoMovieGeometryCurveParentContext.IPublication = { edge, value };
 const edges = new Map([["neck", edge]]);
 const published = new Map([["neck", operator]]);
 
 describe("bindCurveParentBoundary", () => {
   test("hands the consumer the published boundary", () => {
-    assert.equal(bindCurveParentBoundary(edges, published, "r1", "head", "skull", operator), value);
+    assert.equal(bindCurveParentBoundary(edges, published, "head", "skull", operator), value);
   });
 
-  test("refuses a wrong consumer, a stale revision or a forged publication", () => {
-    for (const [region, bone, revision, candidate] of [
-      ["trunk", "skull", "r1", operator],
-      ["head", "spine", "r1", operator],
-      ["head", "skull", "r2", operator],
-      ["head", "skull", "r1", { ...operator }],
-      ["head", "skull", "r1", { ...operator, edge: { ...edge, ownerBone: "hip" } }],
-      ["head", "skull", "r1", { ...operator, value: { ...value, id: "waist" } }],
+  test("refuses a wrong consumer and a publication that only equals the genuine one", () => {
+    for (const [region, bone, candidate] of [
+      ["trunk", "skull", operator],
+      ["head", "spine", operator],
+      ["head", "skull", { ...operator }],
+      ["head", "skull", { ...operator, edge: { ...edge, ownerBone: "hip" } }],
+      ["head", "skull", { ...operator, value: { ...value, id: "waist" } }],
     ] as const)
       assert.throws(
-        () => bindCurveParentBoundary(edges, published, revision, region, bone, candidate),
+        () => bindCurveParentBoundary(edges, published, region, bone, candidate),
         /Stale, forged or wrong parent boundary connection/,
       );
+  });
+
+  test("refuses a boundary that its owner has not published", () => {
+    assert.throws(
+      () => bindCurveParentBoundary(edges, new Map(), "head", "skull", operator),
+      /Stale, forged or wrong parent boundary connection/,
+    );
   });
 });

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -82,7 +82,7 @@ export function followHumanHairline(
     const t: number = (bearing - from) / step;
     return (1 + 2 * t) * (1 - t) * (1 - t) * low +
       t * (1 - t) * (1 - t) * step * gradients[i0]! +
-      U.smoothstep(t) * high -
+      AutoMovieGeometryUnitStepOperations.smoothstep(t) * high -
       t * t * (1 - t) * step * gradients[i1]!;
   }
 

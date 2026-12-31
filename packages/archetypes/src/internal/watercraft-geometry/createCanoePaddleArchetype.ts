@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeCanoePaddle } from "../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -49,7 +49,7 @@ export function createCanoePaddleArchetype(
           reason: "The lower hand holds the shaft above the blade.",
         },
         {
-          terms: { bladeWidth: blade.round.half, shaftDiameter: -blade.root },
+          terms: { bladeWidth: blade.round.half, shaftDiameter: scaled<never>(-1, blade.root) },
           minimum: 0,
           reason: "The blade is wider than the shaft it grows out of.",
         },
@@ -151,7 +151,7 @@ export function createCanoePaddleArchetype(
           offset: { x: tip },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        width: scaled(2 * blade.tip.half, own("bladeWidth")),
+        width: scaled(scaled<never>(2, blade.tip.half), own("bladeWidth")),
         depth: own("bladeThickness"),
       },
     ]),

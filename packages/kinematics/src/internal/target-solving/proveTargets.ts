@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryOutwardIntervalOperations as Interval,
+  AutoMovieGeometryOutwardIntervalOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -205,7 +205,7 @@ interface IPlace {
   readonly tolerance: number;
 }
 
-type Range = Interval.IOutwardInterval;
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
 type ITarget = Pick<IPlace, "inFrame" | "local" | "tolerance">;
 
 /**
@@ -218,7 +218,7 @@ type ITarget = Pick<IPlace, "inFrame" | "local" | "tolerance">;
 function separatedFrames(
   a: ITarget, b: ITarget, least: number, most: number, shared: boolean,
 ): boolean {
-  const { pointOutwardInterval: point, addOutwardIntervals: add, multiplyOutwardIntervals: times } = Interval;
+  const { pointOutwardInterval: point, addOutwardIntervals: add, multiplyOutwardIntervals: times } = AutoMovieGeometryOutwardIntervalOperations;
   const minus = (one: Range, other: Range): Range => add(one, [-other[1], -other[0]]);
   const axes = ["x", "y", "z"] as const;
   function rotate({ inFrame, local }: ITarget): readonly Range[] {

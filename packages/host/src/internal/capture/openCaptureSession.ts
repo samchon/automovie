@@ -8,6 +8,7 @@ import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovie
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import { reportMotionFindings } from "../doctor/reportMotionFindings";
 import { PROGRESS_INTERVAL_MS } from "../page/PROGRESS_INTERVAL_MS";
+import { reportPageConsole } from "../page/reportPageConsole";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
 import { closeAfterCaptureFailure } from "./closeAfterCaptureFailure";
@@ -47,27 +48,37 @@ export async function openCaptureSession(
 
   // A stage is printed when it begins and when it ends. Its steps between
   // share one line per interval, and each still counts as the latest report.
-  const begun: Set<string> = new Set();
+  const begun = new Map<string, Map<string, Set<string>>>();
   let nextStep: number = 0;
-  const reportStage = (event: IAutoMoviePreparationHost.IStage): void => {
+  function describeStage(event: IAutoMoviePreparationHost.IStage): string {
     const stage: string = `${event.producer ?? "mount"}: ${event.subject} ${event.stage}`;
-    const text: string =
-      event.count === undefined
-        ? stage
-        : `${stage} ${event.count.done}/${event.count.total}`;
+    return event.count === undefined ? stage : `${stage} ${event.count.done}/${event.count.total}`;
+  }
+  const reportStage = (event: IAutoMoviePreparationHost.IStage): void => {
+    const producer = event.producer ?? "mount";
+    let subjects = begun.get(producer);
+    if (!subjects) {
+      subjects = new Map();
+      begun.set(producer, subjects);
+    }
+    let stages = subjects.get(event.subject);
+    if (!stages) {
+      stages = new Set();
+      subjects.set(event.subject, stages);
+    }
     const at: number = performance.now();
     if (
-      begun.has(stage) &&
+      stages.has(event.stage) &&
       (event.count === undefined || event.count.done < event.count.total) &&
       at < nextStep
     ) {
       hear();
-      reported = { text: `"${text}"`, at };
+      reported = { get text() { return `"${describeStage(event)}"`; }, at };
       return;
     }
-    begun.add(stage);
+    stages.add(event.stage);
     nextStep = at + PROGRESS_INTERVAL_MS;
-    report(text);
+    report(describeStage(event));
   };
 
   // A module can fail before installing the draw port, leaving only a timeout.
@@ -95,15 +106,8 @@ export async function openCaptureSession(
         ),
       );
     });
-    page.on?.(
-      "console",
-      (message: { type(): string; text(): string }): void => {
-        if (message.type() === "error")
-          console.error("Draw page console:", message.text());
-        // Text is passed on as it is. Work that reports its progress sends a
-        // stage through the function below.
-        else if (message.type() === "info") report(message.text());
-      },
+    page.on?.("console", (message: IAutoMovieHostChromium.IConsoleMessage): void =>
+      reportPageConsole("Draw", message, report),
     );
     openedPage?.();
     if (page.exposeFunction !== undefined)

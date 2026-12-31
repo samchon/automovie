@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { difference } from "../../authored-measures/difference";
-import { quotient } from "../../authored-measures/quotient";
 import { scaled } from "../../authored-measures/scaled";
 import { sum } from "../../authored-measures/sum";
 import type { ICartTerms } from "../../wheeled-carriages/ICartTerms";
@@ -135,68 +134,54 @@ export function cartGear(
         },
         sites: {
           coupling: pointContact(
-            [0, tip, sum<CartName>(S.wheelbase, along(S.poleLength, "cos", slope))],
+            [0, tip, sum<CartName>(S.wheelbase, S.poleRun)],
             facing("+y"),
           ),
         },
       },
     },
+    opposed: ["frontAxle"],
     pairs: [
       ["rearLeftSpin", "rearRightSpin"],
       ["frontLeftSpin", "frontRightSpin"],
     ],
     laws: {
       ...deriveCartNose(gear.edge),
-      ...(gear.level
-        ? {}
-        : { poleSlope: turnOf("asin", difference<CartName>(tip, FRONT), S.poleLength) }),
-      hitchHeight: sum<CartName>(FRONT, along(S.poleHitch, "sin", slope)),
-      hitchAhead: sum<CartName>(S.wheelbase, along(S.poleHitch, "cos", slope)),
-      // Down until its end lies on the ground.
-      poleDrop: sum<CartName>(slope, turnOf("asin", S.hitchHeight, PITCHED)),
-      // Up until its top comes under the body where the body's front corner is as far from the pin,
-      // so that it still passes that corner to whichever side the axle has turned.
-      poleLift: difference<CartName>(
-        turnOf(
-          "asin",
-          difference<CartName>(
-            sum<CartName>(FRONT, S.noseRise),
-            sum<CartName>(POLE, S.hitchHeight),
-          ),
-          S.noseReach,
-        ),
-        slope,
+      poleRise: difference<CartName>(tip, FRONT),
+      poleRun: { type: "offset", distance: "poleLength", perpendicular: "poleRise", sense: "positive" },
+      poleSlope: { type: "inclination", rise: "poleRise", run: "poleRun" },
+      pinRise: { type: "projection", length: "poleHitch", angle: "poleSlope", axis: "across" },
+      pinRun: { type: "projection", length: "poleHitch", angle: "poleSlope", axis: "along" },
+      hitchHeight: sum<CartName>(FRONT, S.pinRise),
+      hitchAhead: sum<CartName>(S.wheelbase, S.pinRun),
+      // Down until the tip reaches the ground.
+      freePole: PITCHED,
+      groundRun: { type: "offset", distance: "freePole", perpendicular: "hitchHeight", sense: "positive" },
+      groundAngle: { type: "inclination", rise: "hitchHeight", run: "groundRun" },
+      poleDrop: sum<CartName>(slope, S.groundAngle),
+      // Up until the top of the pole passes under the front corner of the body.
+      noseClearance: difference<CartName>(
+        sum<CartName>(FRONT, S.noseRise),
+        sum<CartName>(POLE, S.hitchHeight),
       ),
-      ...(gear.locked ? {} : { axleLock: besideBody(trackTerms) }),
+      noseRun: { type: "offset", distance: "noseReach", perpendicular: "noseClearance", sense: "positive" },
+      noseAngle: { type: "inclination", rise: "noseClearance", run: "noseRun" },
+      poleLift: difference<CartName>(S.noseAngle, slope),
+      ...(gear.locked ? {} : besideBody(trackTerms)),
     },
   };
 }
 
-/** How far a length along the resting pole reaches up or ahead. */
-function along(length: Expression, way: "sin" | "cos", slope: Expression): Sum {
-  return { operator: "*", left: length, right: { function: way, of: slope } };
-}
-
-function turnOf(
-  inverse: "asin" | "acos" | "atan",
-  side: Expression,
-  other: Expression,
-): IAutoMovieModelDeclaration.IFunction<CartName> {
-  return { function: inverse, of: quotient<CartName>(side, other) };
-}
-
 /** The turn at which the inner rear edge of a front wheel comes to the side of the body. */
-function besideBody(track: Sum): Sum {
-  const inner = difference<CartName>(
-    scaled<CartName>(0.5, track),
-    scaled<CartName>(0.5, S.wheelWidth),
-  );
-  const square = (value: Sum): Sum => ({ operator: "*", left: value, right: value });
-  return difference<CartName>(
-    turnOf("acos", sum<CartName>(S.noseAcross, S.turnGap), {
-      function: "sqrt",
-      of: sum<CartName>(square(inner), square(FRONT)),
-    }),
-    turnOf("atan", FRONT, inner),
-  );
+function besideBody(track: Sum): NonNullable<ICartOutfit["laws"]> {
+  return {
+    frontRadius: FRONT,
+    wheelInside: scaled<CartName>(0.5, difference<CartName>(track, S.wheelWidth)),
+    wheelReach: { type: "distance", offsets: ["wheelInside", "frontRadius"] },
+    wheelAngle: { type: "inclination", rise: "frontRadius", run: "wheelInside" },
+    bodySide: sum<CartName>(S.noseAcross, S.turnGap),
+    bodyRun: { type: "offset", distance: "wheelReach", perpendicular: "bodySide", sense: "positive" },
+    bodyAngle: { type: "inclination", rise: "bodyRun", run: "bodySide" },
+    axleLock: difference<CartName>(S.bodyAngle, S.wheelAngle),
+  };
 }

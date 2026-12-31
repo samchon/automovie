@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryCurve,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieStagedCurve,
@@ -13,7 +13,6 @@ import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlown } from "./IFlown";
 import { STATE } from "./STATE";
 import { fallFreely } from "./fallFreely";
-import { holdRoot } from "./holdRoot";
 import { prepareAiming } from "./prepareAiming";
 import { readGap } from "./readGap";
 import { readWays } from "./readWays";
@@ -54,7 +53,11 @@ export function aimBounce(
   target: { readonly statement: number; readonly at: IAutoMovieStagedCurve },
   time: number,
   leads: boolean,
-): { readonly state: Float64Array; readonly several: boolean } | null {
+): {
+  readonly state: Float64Array;
+  readonly several: boolean;
+  readonly trial?: { readonly flight: IFlown; readonly report: IFlightCase["report"] };
+} | null {
   const { report, body, ball, gravity, outside, solids, meets, distance } = given;
   const statements: readonly number[] = [statement, target.statement];
   if (time <= 0) return null;
@@ -88,15 +91,15 @@ export function aimBounce(
     z: from[at + 2],
   });
   const root: Float64Array = writeRoot(body, begins, begin, 1);
-  const lever: IAutoMovieVector3 = Vector.subtract(
+  const lever: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
     vector(begin, 0),
     vector(root, 0),
   );
   const place: Float64Array = new Float64Array(3);
-  Cubic.readStagedCurve(target.at, begins + time, "left", place);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(target.at, begins + time, "left", place);
   const [from, to]: [IAutoMovieVector3, IAutoMovieVector3] = [
     vector(begin, 0),
-    Vector.add(vector(place, 0), lever),
+    AutoMovieGeometryVector3.add(vector(place, 0), lever),
   ];
 
   // The face that lies nearest to the middle of the way.
@@ -105,22 +108,22 @@ export function aimBounce(
     middle[axis] = (root[axis] + place[axis]) / 2;
   const { point, gap, normal: [x, y, z] }: IFlightTouch = readGap(
     given,
-    holdRoot(middle, begins + time / 2),
+    middle,
     solid,
     begins + time / 2,
   );
   if (gap === Infinity) return null;
   const normal: IAutoMovieVector3 = { x, y, z };
   // The point that is read lies on the body, and the face below it by the gap.
-  const face: IAutoMovieVector3 = Vector.addScaled(
+  const face: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
     vector(point, 0),
     normal,
     -gap,
   );
-  const between: IAutoMovieVector3 = Vector.add(vector(middle, 0), lever);
+  const between: IAutoMovieVector3 = AutoMovieGeometryVector3.add(vector(middle, 0), lever);
   /** How far the body reaches from its centre of mass towards the face. */
   const wide: number = ball ??
-    Vector.dot(Vector.subtract(between, vector(point, 0)), normal);
+    AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(between, vector(point, 0)), normal);
   const launch = (speed: IAutoMovieVector3): Float64Array => {
     const state: Float64Array = begin.slice();
     state.set([speed.x, speed.y, speed.z], 7);
@@ -132,8 +135,8 @@ export function aimBounce(
     first: IAutoMovieVector3,
   ): Float64Array => {
     if (!outside) return launch(first);
-    const wanted: IAutoMovieVector3 = Vector.addScaled(
-      Vector.addScaled(from, first, seconds),
+    const wanted: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+      AutoMovieGeometryVector3.addScaled(from, first, seconds),
       gravity,
       (seconds * seconds) / 2,
     );
@@ -142,14 +145,18 @@ export function aimBounce(
     let speed: IAutoMovieVector3 = first;
     let [least, best]: [number, IAutoMovieVector3] = [Infinity, first];
     for (let round: number = 0; round < ROUNDS && least > distance; ++round) {
+      given.work?.debit("attempts");
+      if (round > 0) given.work?.debit("renewals");
       readWays(
-        fallFreely(given, launch(speed), begins, begins + seconds),
+        // The begin that is chosen is flown again, and tells then what its forces leave open.
+        fallFreely({ ...given, report: report.open() }, launch(speed), begins, begins + seconds),
         begins + seconds,
         own,
       );
-      const miss: IAutoMovieVector3 = Vector.subtract(wanted, vector(own, 0));
-      if (Vector.length(miss) < least)
-        [least, best] = [Vector.length(miss), speed];
+      const miss: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(wanted, vector(own, 0));
+      const far = AutoMovieGeometryVector3.length(miss);
+      if (far < least) [least, best] = [far, speed];
+      if (least <= distance || round + 1 === ROUNDS) break;
       speed = vector(
         correct([speed.x, speed.y, speed.z], [miss.x / seconds, miss.y / seconds, miss.z / seconds]),
         0,
@@ -160,15 +167,15 @@ export function aimBounce(
     return launch(best);
   };
   if (response === "sticks") {
-    const way: IAutoMovieVector3 = Vector.subtract(
-      Vector.addScaled(between, normal, -gap),
+    const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      AutoMovieGeometryVector3.addScaled(between, normal, -gap),
       from,
     );
-    const weight: number = Vector.length(gravity);
+    const weight: number = AutoMovieGeometryVector3.length(gravity);
     // The slowest begin that gets there, unless the place asks for more haste.
     const seconds: number = weight === 0
       ? time
-      : Math.min(time, Math.sqrt((2 * Vector.length(way)) / weight));
+      : Math.min(time, Math.sqrt((2 * AutoMovieGeometryVector3.length(way)) / weight));
     report.tell(
       "conflict",
       [...statements, solid],
@@ -181,15 +188,15 @@ export function aimBounce(
     return {
       state: arrive(
         seconds,
-        Vector.addScaled(Vector.scale(way, 1 / seconds), gravity, -seconds / 2),
+        AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(way, 1 / seconds), gravity, -seconds / 2),
       ),
       several: false,
     };
   }
   const { restitution } = response;
-  const pull: number = -Vector.dot(gravity, normal);
+  const pull: number = -AutoMovieGeometryVector3.dot(gravity, normal);
   const rise = (one: IAutoMovieVector3): number =>
-    Vector.dot(Vector.subtract(one, face), normal) - wide;
+    AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(one, face), normal) - wide;
   const above: number = rise(from);
   if (above < 0 || rise(to) < 0) {
     report.tell(
@@ -209,8 +216,8 @@ export function aimBounce(
     const below: number = rise(end);
     /** Metres that the pull alone moves it in the whole time. */
     const fall: number = (pull * time * time) / 2;
-    const level: IAutoMovieVector3 = Vector.addScaled(
-      Vector.scale(Vector.subtract(end, from), 1 / time),
+    const level: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+      AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(end, from), 1 / time),
       gravity,
       -time / 2,
     );
@@ -225,9 +232,9 @@ export function aimBounce(
       if (part <= 0 || part >= 1 - 1 / 1_048_576) return [];
       return [{
         second,
-        speed: Vector.addScaled(level, normal, (pull * second) / 2 - above / second - Vector.dot(level, normal)),
+        speed: AutoMovieGeometryVector3.addScaled(level, normal, (pull * second) / 2 - above / second - AutoMovieGeometryVector3.dot(level, normal)),
       }];
-    }).sort((a, b) => Vector.length(a.speed) - Vector.length(b.speed));
+    }).sort((a, b) => AutoMovieGeometryVector3.length(a.speed) - AutoMovieGeometryVector3.length(b.speed));
   };
   const guesses = list(to);
   if (guesses.length === 0) {
@@ -254,41 +261,55 @@ export function aimBounce(
     );
     return { state: arrive(second, speed), several };
   }
-  let [least, nearest]: [number, Float64Array | null] = [Infinity, null];
+  let least = Infinity;
+  let nearest: ReturnType<typeof aimBounce> = null;
+  const endpoint = new Float64Array(STATE);
   for (const guess of guesses) {
     const correct = prepareAiming([1, 1, 1]);
     let aim: IAutoMovieVector3 = to;
     let shot: (typeof guesses)[number] | undefined = guess;
     for (let round: number = 0; round < ROUNDS && shot; ++round) {
+      given.work?.debit("attempts");
+      if (round > 0) given.work?.debit("renewals");
       const state: Float64Array = launch(shot.speed);
-      const { move, stopped, touches }: IFlown = walkFlight(
-        { ...given, report: report.open() },
+      const trialReport = report.open();
+      const flight: IFlown = walkFlight(
+        { ...given, report: trialReport },
         state,
         begins,
         begins + time,
       );
+      const { stopped, touches, ways } = flight;
       if (stopped || !touches.some((touch) => touch.solid === solid)) break;
-      const own: Float64Array = new Float64Array(3);
-      Cubic.readStagedCurve(move.place, begins + time, "left", own);
-      const miss: IAutoMovieVector3 = Vector.subtract(
+      // Only the point at arrival enters the correction. Read the last
+      // incoming arc on the same side as the completed movement.
+      const last = ways[ways.length - 1];
+      if (!last || last.end !== begins + time) break;
+      last.read(last.end, endpoint, "left");
+      const own = writeRoot(body, last.end, endpoint, 1);
+      const miss: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         vector(place, 0),
         vector(own, 0),
       );
-      const far: number = Vector.length(miss);
-      if (far < least) [least, nearest] = [far, state];
-      if (far <= distance) return { state, several };
-      aim = vector(correct([aim.x, aim.y, aim.z], [miss.x, miss.y, miss.z]), 0);
+      const far: number = AutoMovieGeometryVector3.length(miss);
+      if (far < least) {
+        least = far;
+        nearest = { state, several, trial: { flight, report: trialReport } };
+      }
+      if (far <= distance) return nearest;
+      if (round + 1 === ROUNDS) break;
+      aim = vector(correct([aim.x, aim.y, aim.z], [miss.x, miss.y, miss.z], touches), 0);
       const before: number = shot.second;
-      shot = [...list(aim)].sort(
-        (a, b) => Math.abs(a.second - before) - Math.abs(b.second - before),
-      )[0];
+      shot = undefined;
+      for (const candidate of list(aim))
+        if (!shot || Math.abs(candidate.second - before) < Math.abs(shot.second - before)) shot = candidate;
     }
   }
   if (nearest)
     report.tell("undecided", [...statements, least], `a miss of at most ${distance} metres`, `No begin was found that brings the body over solid ${solid} to the place of statement ${target.statement}. The best one misses by ${least} metres.`, "Name a solid that lies freely between both, or change the time.", [target.statement]);
   else
     report.tell("undecided", [...statements, solid], "a flight that goes on from the touch", `No begin was found with which the body meets solid ${solid} and flies on to the place of statement ${target.statement}. It is sent straight to its place.`, "Name a solid that lies freely between both, or change the time.", [statement]);
-  return nearest && { state: nearest, several };
+  return nearest;
 }
 
 /** Greatest number of shots at one touch, dimensionless. Used up, the closest flight counts and its miss is told. */

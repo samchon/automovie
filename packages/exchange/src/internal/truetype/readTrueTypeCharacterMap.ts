@@ -60,12 +60,25 @@ export function readTrueTypeCharacterMap(
         null,
         SKIPPED,
       );
-      if (map !== null)
-        return new Map(
-          [...map.entries()].sort(
-            (a: [number, number], b: [number, number]): number => a[0] - b[0],
-          ),
-        );
+      if (map !== null) {
+        let ordered: boolean = true;
+        let previous: number = -1;
+        for (const codePoint of map.keys()) {
+          if (codePoint < previous) {
+            ordered = false;
+            break;
+          }
+          previous = codePoint;
+        }
+        return ordered
+          ? map
+          : new Map(
+              [...map.entries()].sort(
+                (a: [number, number], b: [number, number]): number =>
+                  a[0] - b[0],
+              ),
+            );
+      }
     }
   throw new Error(
     "TrueType cmap has no readable Unicode subtable of format 4 or 12 (platform 0, or platform 3 encoding 1 or 10)",

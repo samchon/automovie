@@ -1,7 +1,8 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
+import type { AutoMovieArchetypeBlanket } from "../models/props/household/AutoMovieArchetypeBlanket";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { scaled } from "../authored-measures/scaled";
 import { BLANKET_UNITS } from "./BLANKET_UNITS";
 
 type Dimension = AutoMovieArchetypeBlanket.Dimension;
@@ -37,20 +38,21 @@ export function drawBlanket(
     kind,
     ...fixed
   } = params;
+  const rims = scaled<never>(-2, build.flat);
   return {
     family: "blanket",
     units: BLANKET_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
-    // Both rows bound the solid panel's rim; a sheet of cloth has none.
+    // The solid panel supplies the rim for both stiff and yielding blankets.
     constraints: [
       {
-        terms: { width: 1, thickness: -2 * build.flat },
+        terms: { width: 1, thickness: rims },
         minimum: 0,
         reason: "The textile lies flat between its two sides.",
       },
       {
-        terms: { length: 1, thickness: -2 * build.flat },
+        terms: { length: 1, thickness: rims },
         minimum: 0,
         reason: "The textile lies flat between its two ends.",
       },

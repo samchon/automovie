@@ -19,8 +19,10 @@ import type { IProblemView } from "./IProblemView";
 import type { ISpanProblem } from "./ISpanProblem";
 import { coordinateFreedom } from "./coordinateFreedom";
 import { coordinateTolerance } from "./coordinateTolerance";
+import { imageValue } from "./imageValue";
 import { mapDirection } from "./mapDirection";
 import { numbersInOrder } from "./numbersInOrder";
+import { problemValue } from "./problemValue";
 
 /**
  * Write the links and joints that are read with their lengths, axes, ranges, costs and
@@ -31,7 +33,7 @@ import { numbersInOrder } from "./numbersInOrder";
  */
 export function writeRigContent(
   content: IContent,
-  { props: { staging }, image: { hand, bodies } }: IProblemView,
+  { props: { staging }, image: { hand, bodies }, rigNumber }: IProblemView,
   { body, free, open }: ISpanProblem.IBody,
   names: IProblemNames,
 ): boolean {
@@ -88,8 +90,8 @@ export function writeRigContent(
           (row) => (part: IContent): void =>
             part.values(
               "deg",
-              x * row.x,
-              y * row.y,
+              imageValue(x, row.x),
+              imageValue(y, row.y),
               ...bounds(twist, row.range.least, row.range.most),
             ),
         ),
@@ -108,7 +110,7 @@ export function writeRigContent(
     free ||
     open.some((one: number): boolean => rig.coordinates[one]!.unit === "m")
   )
-    content.text(rig.digest);
+    content.text("rig", rigNumber(rig));
   if (
     hand < 0 &&
     rig.couplings.some((one) => one.type === "loop" && counts(one))
@@ -164,7 +166,7 @@ export function writeRigContent(
     content.values(
       unit,
       ...bounds(factor, least, most),
-      factor * rest,
+      imageValue(factor, rest),
       coordinateTolerance(rig, coordinate, staging.staging.tolerance),
     );
     if (by !== null) {
@@ -173,7 +175,7 @@ export function writeRigContent(
         _,
         row: number,
       ): readonly number[] =>
-        [other * by.rows[3 * row]!, ...bounds(factor, by.rows[3 * row + 1]!, by.rows[3 * row + 2]!)]);
+        [imageValue(other, by.rows[3 * row]!), ...bounds(factor, by.rows[3 * row + 1]!, by.rows[3 * row + 2]!)]);
       content.text("by", local(by.coordinate));
       content.ratios(...rising(rows, other).flat());
     }
@@ -204,7 +206,7 @@ export function writeRigContent(
       content.ratios(...(factor > 0 ? [comfort.below, comfort.above] : [comfort.above, comfort.below]));
     else content.ratios(...rising(comfort.rows.map((
       { at, slope },
-    ): readonly number[] => [factor * at, factor * slope]), factor).flat());
+    ): readonly number[] => [imageValue(factor, at), imageValue(factor, slope)]), factor).flat());
   }
 
   function counts(coupling: IAutoMovieResolvedRig.ICoupling): boolean {
@@ -297,7 +299,7 @@ export function writeRigContent(
         if (motion.type === "ball") writeDirection(part, link, motion.axis);
         writeDirection(part, link, from);
         part.ratios(
-          ...Array.from(rows, (one: number, index: number): number => (index % 2 === 0 ? one : factor * one)),
+          ...Array.from(rows, (one: number, index: number): number => index % 2 === 0 ? one : imageValue(factor, one)),
         );
         return;
       }
@@ -313,7 +315,7 @@ export function writeRigContent(
           part.place(transform.position);
           part.attitude(transform.rotation);
         }
-        part.text(JSON.stringify(coupling.hold));
+        part.text(problemValue(coupling.hold));
     }
   }
 
@@ -396,7 +398,7 @@ function bounds(
   least: number,
   most: number,
 ): readonly [number, number] {
-  return factor > 0 ? [least, most] : [-most, -least];
+  return factor > 0 ? [least, most] : [imageValue(factor, most), imageValue(factor, least)];
 }
 
 /** The rows of a table of two columns, each column times 1 or -1, with the first one rising. */
@@ -407,8 +409,8 @@ function pairs(
 ): readonly number[] {
   return rising(
     Array.from({ length: rows.length / 2 }, (_, row) => [
-      first * rows[2 * row]!,
-      second * rows[2 * row + 1]!,
+      imageValue(first, rows[2 * row]!),
+      imageValue(second, rows[2 * row + 1]!),
     ]),
     first,
   ).flat();

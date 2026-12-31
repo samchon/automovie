@@ -2,6 +2,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -11,6 +12,9 @@ import type { IAddedLayer } from "../frame-adding/IAddedLayer";
 import { sumAdded } from "../frame-adding/sumAdded";
 import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
 import type { ITimed } from "../leg-solving/ITimed";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { foldCurve } from "../least-work/foldCurve";
+import { knotCurve } from "../least-work/knotCurve";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { unitOf } from "../staging-opening/unitOf";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
@@ -38,7 +42,7 @@ import { sharePace } from "./sharePace";
  * @param props.part What the name of the answer ends with.
  */
 export function layKeys(
-  { passes, staging, schedule, replay }: Pick<ITimed, "passes" | "staging" | "schedule" | "replay">,
+  { passes, staging, schedule, replay, names }: Pick<ITimed, "passes" | "staging" | "schedule" | "replay" | "names">,
   props: {
     readonly statement: number;
     readonly coordinates: readonly number[];
@@ -56,9 +60,10 @@ export function layKeys(
   const { pace } = resolved.statement as Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "keys" }>;
   const prepared = prepareKeyed(resolved, schedule.seconds);
   const first = new Map<number, (typeof prepared.keys)[number]["use"]>();
-  for (const { use } of prepared.keys)
+  for (const { use } of prepared.keys) {
     for (const coordinate of use.coordinates)
       if (!first.has(coordinate)) first.set(coordinate, use);
+  }
   const wants = new Map<number, ReturnType<typeof prepared.read>>();
   const added = new Map<number, ReturnType<typeof sumAdded>>();
   const rateAt = (second: number, coordinate: number): number | null => {
@@ -70,11 +75,48 @@ export function layKeys(
     const rate = row.get(coordinate)?.rate;
     if (rate === undefined || rate === null) return null;
     if (!added.has(second))
-      added.set(second, sumAdded(props.added, now.body, second, "left"));
+      added.set(second, sumAdded(props.added, now.body, second, second === start ? "right" : "left"));
     return rate - (added.get(second)?.rates[coordinate] ?? 0);
   };
   const poses = targets.map(({ knot }) =>
     (knot.before ?? knot.pose).bodies.find((one) => one.body === now.body)!);
+  // An independent row with every tangent stated and no continuation
+  // gives the same Hermite pieces as a base, one per coordinate and gap.
+  // Keep the usual base findings when this clock cannot represent a piece.
+  const rig = staging.bodies[now.body]!.rig;
+  if (pace.type === "keyed" && props.coordinates.length > 0 && passes.isTied &&
+    targets.at(-1)?.second === until &&
+    targets.every(({ second }, index) => second > (index === 0 ? start : targets[index - 1]!.second)) &&
+    props.coordinates.every((axis) =>
+      !passes.isTied!(rig, axis) && prepared.hasRate(start, axis) &&
+      rateAt(start, axis) === 0 && rateAt(until, axis) === 0 &&
+      targets.every(({ second }) => prepared.hasRate(second, axis) && rateAt(second, axis) !== null))) {
+    const coordinates: (IAutoMovieStagedCurve | null)[] = new Array(now.values.length).fill(null);
+    const still = now.values.slice();
+    let unsupported = false;
+    for (const axis of props.coordinates) {
+      const curve = knotCurve("scalar", [
+        { second: start, value: [now.values[axis]!], rate: [rateAt(start, axis)!] },
+        ...targets.map(({ second }, index) => ({
+          second,
+          value: [poses[index]!.values[axis]!],
+          rate: [rateAt(second, axis)!],
+        })),
+      ], undefined, {
+        tolerance: coordinateTolerance(rig, axis, staging.staging.tolerance),
+        unsupported: () => { unsupported = true; },
+      });
+      if (unsupported) break;
+      const way = foldCurve(curve);
+      if (way instanceof Float64Array) still[axis] = way[0]!;
+      else coordinates[axis] = way;
+    }
+    if (!unsupported)
+      return { success: true, value: {
+        body: 0, interval: { start, end: until }, holder: -1, place: null, attitude: null,
+        coordinates, still,
+      } };
+  }
   const hasRates = poses.some((one) => one.rates !== null);
 
   /** The rate with which an eased pace passes a key at its own share. The rate at the key before runs out evenly beside the way. */
@@ -109,7 +151,11 @@ export function layKeys(
     for (const [index, target] of targets.entries()) {
       const { values, rates } = poses[index]!;
       const value: number = values[coordinate]!;
-      const stated: number | null = rates?.[coordinate] ?? rateAt(target.second, coordinate);
+      // A later solve can supply a resting pose beyond the row. The incoming
+      // tangent of a stated key still belongs to the row that ends there.
+      const stated: number | null = prepared.hasRate(target.second, coordinate)
+        ? rateAt(target.second, coordinate)
+        : rates?.[coordinate] ?? rateAt(target.second, coordinate);
       const [last, left] = states[index]!;
       states.push([value, stated ?? (asked === null
         ? null
@@ -144,17 +190,18 @@ export function layKeys(
     };
   });
 
-  // Where the body begins, nothing came before a key that states a rate.
+  // At a shared key the outgoing row has its own tangent. An unstated
+  // departure still carries the rate from the incoming movement.
   const isFirst: boolean = start === schedule.seconds[body.from];
   const rates: Float64Array = now.rates?.slice() ??
     new Float64Array(now.values.length);
-  if (isFirst)
-    for (const coordinate of props.coordinates) {
-      const rate: number | null = rateAt(start, coordinate);
-      if (rate !== null) rates[coordinate] = rate;
-    }
+  for (const coordinate of props.coordinates) {
+    if (!isFirst && !prepared.hasRate(start, coordinate)) continue;
+    const rate: number | null = rateAt(start, coordinate);
+    if (rate !== null) rates[coordinate] = rate;
+  }
   const laid = passes.layBase(
-    `${unitOf(staging, props.statement)}/${nameSecond({ staging, schedule, replay }, start)}/${props.coordinates.join()}${props.part}`,
+    `${unitOf(staging, props.statement)}/${nameSecond({ staging, schedule, replay, names }, start)}/${props.coordinates.join()}${props.part}`,
     {
       staging: {
         ...staging,
@@ -185,6 +232,7 @@ export function layKeys(
         { second },
       ) => second)), phases: [], missed: [] },
       carried: [],
+      ...(passes.requestedSecond === undefined ? {} : { instants: [passes.requestedSecond] }),
     },
   );
   // The base was made here, so no place in it is one of the author.

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCurlBar } from "../../models/gym/AutoMovieArchetypeCurlBar";
+import type { AutoMovieArchetypeCurlBar } from "../models/gym/AutoMovieArchetypeCurlBar";
 import { BAR_SLEEVE_UNITS } from "./BAR_SLEEVE_UNITS";
 
 /** The unit of each dimension of a curl bar. */

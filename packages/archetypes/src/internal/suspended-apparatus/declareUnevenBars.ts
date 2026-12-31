@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
+import type { AutoMovieArchetypeUnevenBars } from "../models/gym/AutoMovieArchetypeUnevenBars";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -188,9 +188,9 @@ export function declareUnevenBars(
         to: {
           ...middle,
           offset: {
-            x: scaled(side.side * 0.5, quantity("guySpan")),
+            x: scaled(scaled<AutoMovieArchetypeUnevenBars.Dimension>(side.side, 0.5), quantity("guySpan")),
             y: guy,
-            z: scaled(bar.ahead * 0.5, quantity("guyDepth")),
+            z: scaled(scaled<AutoMovieArchetypeUnevenBars.Dimension>(bar.ahead, 0.5), quantity("guyDepth")),
           },
         },
       }))),

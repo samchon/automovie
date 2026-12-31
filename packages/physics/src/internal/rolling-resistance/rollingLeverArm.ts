@@ -16,13 +16,16 @@ export function rollingLeverArm(
   props: AutoMoviePhysicsRollingResistance.ILeverArmProps,
 ): IAutoMovieStagingResult<number> {
   const { coefficient, radius } = props;
+  const arm: number = coefficient * radius;
+  if (coefficient >= 0 && radius > 0 && (arm > 0 || arm === 0 && coefficient === 0) && arm < Infinity)
+    return { success: true, value: arm };
   return measureProperty(
     "AutoMoviePhysicsRollingResistance.leverArm",
     [
       ["coefficient", coefficient, "ratio", "nonnegative"],
       ["radius", radius, "m", "positive"],
     ],
-    () => coefficient * radius,
+    () => arm,
     coefficient === 0 ? "nonnegative" : "positive",
   );
 }

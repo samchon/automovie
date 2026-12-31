@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
+import type { AutoMovieArchetypeExerciseBike } from "../models/gym/AutoMovieArchetypeExerciseBike";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -251,14 +251,14 @@ export function declareExerciseBike(
             from: {
               part: null,
               offset: {
-                x: { operator: "*", left: sign * 0.5, right: stance },
+                x: { operator: "*", left: { operator: "*" as const, left: sign, right: 0.5 }, right: stance },
                 y: bracket,
               },
             },
             to: {
               part: null,
               offset: {
-                x: { operator: "*", left: sign * 0.5, right: stance },
+                x: { operator: "*", left: { operator: "*" as const, left: sign, right: 0.5 }, right: stance },
                 y: { operator: "+", left: bracket, right: { operator: "*", left: sign, right: crank } },
               },
             },
@@ -407,7 +407,7 @@ export function declareExerciseBike(
             part: "handlebar",
             axes: "model",
             align: { y: end },
-            offset: { x: { operator: "*", left: -sign * 0.5, right: hand } },
+            offset: { x: { operator: "*", left: { operator: "*" as const, left: sign, right: -0.5 }, right: hand } },
             facing: upright,
           },
           aperture: grip,

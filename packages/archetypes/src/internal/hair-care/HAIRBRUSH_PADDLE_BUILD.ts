@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import type { AutoMovieArchetypeHairCare } from "../models/props/household/AutoMovieArchetypeHairCare";
 
 /** The making of a paddle brush. The sizes are estimates that an author can state over. */
 export const HAIRBRUSH_PADDLE_BUILD: AutoMovieArchetypeHairCare.IPaddleBuild = {

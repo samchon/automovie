@@ -71,6 +71,46 @@ export function prepareContourBoundaries64<
     }
   }
 
+  // Two slabs share the section between them, and often one selection of its
+  // rings. Rings only gain points, so an equal count means unchanged rings.
+  const settled: Map<
+    string,
+    {
+      points: number;
+      result: IAutoMovieRefineContourInteractions64.IResult;
+    }
+  > = new Map();
+  function examine(
+    section: number,
+    selection: number[],
+  ): IAutoMovieRefineContourInteractions64.IResult {
+    const sectionRings: R[] = rings[section]!;
+    if (selection.length < 2)
+      return refineContourInteractions64(
+        sectionRings,
+        selection,
+        leaf,
+        register,
+        toleranceMm,
+      );
+    let points: number = 0;
+    for (const index of selection) points += sectionRings[index]!.points.length;
+    const key: string = `${section}:${selection.join(",")}`;
+    const known: ReturnType<typeof settled.get> = settled.get(key);
+    if (known !== undefined && known.points === points)
+      return { ...known.result, diagnostics: [...known.result.diagnostics] };
+    const result: IAutoMovieRefineContourInteractions64.IResult =
+      refineContourInteractions64(
+        sectionRings,
+        selection,
+        leaf,
+        register,
+        toleranceMm,
+      );
+    if (result.refinements === 0) settled.set(key, { points, result });
+    return result;
+  }
+
   let pass: number = 0;
   function recordRingLengths(): Map<R, number> {
     const lengths: Map<R, number> = new Map();
@@ -116,21 +156,9 @@ export function prepareContourBoundaries64<
             continue;
           try {
             const before: IAutoMovieRefineContourInteractions64.IResult =
-              refineContourInteractions64(
-                beforeSection,
-                group.a,
-                leaf,
-                register,
-                toleranceMm,
-              );
+              examine(plan.k - 1, group.a);
             const after: IAutoMovieRefineContourInteractions64.IResult =
-              refineContourInteractions64(
-                afterSection,
-                group.b,
-                leaf,
-                register,
-                toleranceMm,
-              );
+              examine(plan.k, group.b);
             if (group.a.length > 1)
               observations.push({
                 beforeMm: coordinates[plan.k - 1]!,

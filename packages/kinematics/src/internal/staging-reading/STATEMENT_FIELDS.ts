@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 import type { StatementField } from "./StatementField";
 import type { StatementFields } from "./StatementFields";
@@ -15,11 +15,11 @@ const set: StatementField = { type: "set" };
 const statement: StatementField = { type: "statement" };
 const measure: StatementField = { type: "measure" };
 const predicate: StatementField = { type: "predicate" };
-const number = (bounds: Reading.INumberBounds = {}): StatementField => ({
+const number = (bounds: AutoMovieGeometryRigReadingOperations.INumberBounds = {}): StatementField => ({
   type: "number",
   bounds,
 });
-const scalar = (bounds: Reading.INumberBounds = {}): StatementField => ({
+const scalar = (bounds: AutoMovieGeometryRigReadingOperations.INumberBounds = {}): StatementField => ({
   type: "scalar",
   bounds,
 });
@@ -54,9 +54,9 @@ const axis = (axes: string): StatementField => ({
   unit: true,
 });
 
-const least0: Reading.INumberBounds = { least: 0 };
-const above0: Reading.INumberBounds = { above: 0 };
-const share: Reading.INumberBounds = { least: 0, most: 1 };
+const least0: AutoMovieGeometryRigReadingOperations.INumberBounds = { least: 0 };
+const above0: AutoMovieGeometryRigReadingOperations.INumberBounds = { above: 0 };
+const share: AutoMovieGeometryRigReadingOperations.INumberBounds = { least: 0, most: 1 };
 const node: StatementFields = { id: value, location: value };
 const wish: StatementFields = {
   ...node,
@@ -130,6 +130,10 @@ const attitude: StatementField = union({
         at: moment,
         rotation: { type: "rotation", axes: "in", of: "frame" },
         rate: spin("in"),
+        incoming: record({
+          rotation: { type: "rotation", axes: "in", of: "frame" },
+          rate: spin("in"),
+        }),
       }),
     ),
     balanced: value,
@@ -142,6 +146,7 @@ const lengths: StatementField = record({
   x: number(),
   y: number(),
   z: number(),
+  along: record({ direction: direction("in"), distance: number() }),
 });
 const tied: StatementField = union({
   coordinate: { coordinate },
@@ -172,6 +177,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
         least: number(),
         most: number(),
         prefers: { type: "duration", bounds: {} },
+        exactZero: value,
       }),
     ),
   },
@@ -214,7 +220,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
     closes: number(least0),
     cord: record({ at: scalar(least0) }),
     tolerance,
-    except: list(record({ from: moment, to: moment, end: edge, begin: edge })),
+    except: list(record({ from: moment, to: moment, end: edge, begin: edge, every: value })),
   },
   coupling: {
     ...node,
@@ -226,6 +232,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
           record({
             coordinate: tied,
             factor: number(),
+            count: value,
             table: value,
             times: tied,
           }),
@@ -278,6 +285,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
             shift: lengths,
             at: moment,
             velocity: direction("in"),
+            incoming: record({ place: place("in"), velocity: direction("in") }),
             corner: value,
           }),
         ),
@@ -343,6 +351,13 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
           seed: value,
         }),
         size: scalar(),
+        water: record({
+          environment: value,
+          path: value,
+          level: scalar(),
+          // The compiler has already resolved the banks and bed of this occurrence.
+          volume: value,
+        }),
       },
       tie: {
         a: frame,
@@ -422,12 +437,20 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
       pass: { resists: number(least0) },
       stick: { breaks: number(above0) },
     }),
+    rank: number(),
   },
   replace: {
     ...node,
     at: moment,
     ends: list(body),
     begins: list(record({ body, at: frame })),
+  },
+  set: {
+    ...node,
+    occurrence: value,
+    axis: value,
+    to: value,
+    at: moment,
   },
   lock: {
     ...node,

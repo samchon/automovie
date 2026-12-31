@@ -23,17 +23,23 @@ import { subtractBed } from "./subtractBed";
  * ground is flat.
  *
  * @param corners The triangle's corners as `x` and `z`, its long side first.
+ * @param among Beds to ask, in declared order. A bed that cannot reach a
+ *   triangle cannot reach a part of it, so a half is asked about the beds that
+ *   reached its whole.
+ * @param reached Receives the beds of `among` that can reach this triangle.
  */
 export function boundGroundTriangle(
   ground: IGradedGround,
   corners: readonly number[],
   clip: number = groundClipDistance(ground.extent),
+  among: readonly IGroundBed[] = ground.beds,
+  reached?: IGroundBed[],
 ): number {
   const x: number = (corners[0]! + corners[2]!) / 2;
   const z: number = (corners[1]! + corners[3]!) / 2;
   const radius: number = hypotBinary64(corners[0]! - x, corners[1]! - z);
-  const bend: number = ground.relief.curvature * radius;
-  if (ground.beds.length === 0) return (bend * radius) / 2;
+  const bend: number = ground.relief.bend?.(corners, radius) ?? ground.relief.curvature * radius;
+  if (!ground.borderError && among.length === 0) return (bend * radius) / 2;
 
   const relief: IGroundSlope = ground.relief.at(x, z);
   // Heights each piece can take in the triangle, from its climb.
@@ -41,7 +47,7 @@ export function boundGroundTriangle(
   const lowest: number = relief.value - rise;
   const highest: number = relief.value + rise;
   const beds: IGroundBed[] = [];
-  for (const bed of ground.beds) {
+  for (const bed of among) {
     const { reach, margin, cut, fill } = bed;
     const away: number =
       hypotBinary64(x - reach.x, z - reach.z) - reach.radius - radius - margin;
@@ -49,10 +55,15 @@ export function boundGroundTriangle(
       away <= 0 ||
       reach.lowest + cut.rate * away <= highest ||
       reach.highest - fill.rate * away >= lowest
-    )
+    ) {
       beds.push(bed);
+      reached?.push(bed);
+    }
   }
-  if (beds.length === 0) return (bend * radius) / 2;
+  const border = ground.borderError?.(corners, radius,
+    beds.reduce((rate, bed) => Math.max(rate, bed.cut.rate, bed.fill.rate),
+      hypotBinary64(relief.x, relief.z) + bend), relief.value) ?? 0;
+  if (beds.length === 0) return (bend * radius) / 2 + border;
   let open: readonly (readonly IAutoMovieHeightRule.IBedCorner[])[] = [
     [
       { x: corners[0]!, z: corners[1]! },
@@ -73,7 +84,7 @@ export function boundGroundTriangle(
           subtractBed(part, bed.polygon, clip, bed.edges).outside,
       );
   }
-  if (open.length === 0) return 0;
+  if (open.length === 0) return border;
 
   const cuts: IGroundSlope[] = new Array<IGroundSlope>(beds.length);
   const fills: IGroundSlope[] = new Array<IGroundSlope>(beds.length);
@@ -103,7 +114,7 @@ export function boundGroundTriangle(
   }
   if (pieces.length === 1) {
     const { spread, smooth }: IGroundPiece = pieces[0]!;
-    return smooth ? (spread * radius) / 2 : spread * radius;
+    return border + (smooth ? (spread * radius) / 2 : spread * radius);
   }
   // The middle of the box about all climbs serves as the one climb.
   let minPX: number = Infinity;
@@ -124,7 +135,7 @@ export function boundGroundTriangle(
       worst,
       hypotBinary64(piece.x - middleX, piece.z - middleZ) + piece.spread,
     );
-  return radius * worst;
+  return radius * worst + border;
 }
 type IBedVerge = AutoMovieGeometryGradedGroundOperations.IBedVerge;
 type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;

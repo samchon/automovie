@@ -9,9 +9,6 @@ import { holdDeliveryClip } from "../delivery/holdDeliveryClip";
 import { placeSurfaceSwitch } from "../delivery/placeSurfaceSwitch";
 import { shareSurfaceTolerance } from "../delivery/shareSurfaceTolerance";
 import { simplifySurfaceMotion } from "../delivery/simplifySurfaceMotion";
-import { publish } from "../diagnostics/publish";
-import { refuse } from "../diagnostics/refuse";
-import { scheduleEdit } from "../edit-clock/scheduleEdit";
 import { crop } from "../inspection/crop";
 import { keypoints } from "../inspection/keypoints";
 import { occlusion } from "../inspection/occlusion";
@@ -47,45 +44,7 @@ function readProductionSound(
   };
 }
 
-function unrecognizedProduction(
-  production: IAutoMovieProductionReader,
-): ReturnType<typeof refuse> {
-  return refuse(
-    "film.layout",
-    "stale",
-    ["production"],
-    production.sequenceId,
-    "A retained production reader",
-    "Unrecognized production.",
-    "Prepare the original sequence.",
-  );
-}
-
-function readProductionSchedule(
-  production: IAutoMovieProductionReader,
-): ReturnType<IAutoMovieCompilerFilm["schedule"]> {
-  if (production instanceof ProductionReader)
-    return publish(scheduleEdit(production.bound.edit));
-  return publish<IAutoMovieCompilerFilm.ISchedule>(
-    unrecognizedProduction(production),
-  );
-}
-
-function readProductionEvents(
-  production: IAutoMovieProductionReader,
-): ReturnType<IAutoMovieCompilerFilm["events"]> {
-  if (production instanceof ProductionReader)
-    return { success: true, value: structuredClone(production.events) };
-  return publish<readonly IAutoMovieCompilerFilm.IEvent[]>(
-    unrecognizedProduction(production),
-  );
-}
-
-/**
- * Stateless film clock, camera/inspection helpers, playback transport, sound
- * measures, retained-production sound, and delivery planning operations.
- */
-export function filmTransport(): Pick<
+const FILM_TRANSPORT: Pick<
   IAutoMovieCompilerFilm,
   | "clock"
   | "crop"
@@ -105,48 +64,34 @@ export function filmTransport(): Pick<
   | "placeSurfaceSwitch"
   | "holdDeliveryClip"
   | "shareSurfaceTolerance"
-> {
-  return {
-    clock: readClock(),
-    crop,
-    pinhole,
-    keypoints,
-    occlusion,
-    boundary,
-    playback,
-    audioStarts,
-    lighting: resolveShotLighting,
-    buildup: prepareBuildup,
-    attention: measureStagedAttention,
-    sound: readProductionSound,
-    createLoudnessMeter,
-    lipSyncLimits: {
-      leadMilliseconds: LIP_SYNC_LEAD_MILLISECONDS,
-      lagMilliseconds: LIP_SYNC_LAG_MILLISECONDS,
-    },
-    simplifySurfaceMotion,
-    placeSurfaceSwitch,
-    holdDeliveryClip,
-    shareSurfaceTolerance,
-  };
-}
+> = Object.freeze({
+  clock: Object.freeze(readClock()),
+  crop,
+  pinhole,
+  keypoints,
+  occlusion,
+  boundary,
+  playback,
+  audioStarts,
+  lighting: resolveShotLighting,
+  buildup: prepareBuildup,
+  attention: measureStagedAttention,
+  sound: readProductionSound,
+  createLoudnessMeter,
+  lipSyncLimits: Object.freeze({
+    leadMilliseconds: LIP_SYNC_LEAD_MILLISECONDS,
+    lagMilliseconds: LIP_SYNC_LAG_MILLISECONDS,
+  }),
+  simplifySurfaceMotion,
+  placeSurfaceSwitch,
+  holdDeliveryClip,
+  shareSurfaceTolerance,
+});
 
 /**
- * Full stateless film surface including retained-production `schedule` and
- * `events`, suitable for `AutoMovieCompiler.statelessFilm()` and render callers
- * that never open a compiler session.
+ * Stateless film clock, camera/inspection helpers, playback transport, sound
+ * measures, retained-production sound, and delivery planning operations.
  */
-export function statelessFilm(): ReturnType<typeof filmTransport> & {
-  readonly schedule: (
-    production: IAutoMovieProductionReader,
-  ) => ReturnType<IAutoMovieCompilerFilm["schedule"]>;
-  readonly events: (
-    production: IAutoMovieProductionReader,
-  ) => ReturnType<IAutoMovieCompilerFilm["events"]>;
-} {
-  return {
-    ...filmTransport(),
-    schedule: readProductionSchedule,
-    events: readProductionEvents,
-  };
+export function filmTransport(): typeof FILM_TRANSPORT {
+  return FILM_TRANSPORT;
 }

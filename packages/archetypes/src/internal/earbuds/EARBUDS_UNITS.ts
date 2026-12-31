@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
+import type { AutoMovieArchetypeEarbuds } from "../models/props/instrument/AutoMovieArchetypeEarbuds";
 
 /** Units of every earbud and charging case measurement. */
 export const EARBUDS_UNITS: Readonly<

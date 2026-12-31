@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly as Loft, AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanEye } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -11,6 +11,7 @@ import type { IHumanLidOpening } from "./IHumanLidOpening";
 import { drawHumanEyePocket } from "./drawHumanEyePocket";
 import { drawHumanLids } from "./drawHumanLids";
 import { openHumanLids } from "./openHumanLids";
+import { prepareHumanLidCurves } from "./prepareHumanLidCurves";
 
 const LENGTH: number = 30;
 const FLAT: Pick<IHumanHead, "front" | "steep"> = { front: () => 92, steep: () => 1 };
@@ -21,6 +22,30 @@ function open(eye: Partial<IAutoMovieHumanEye> = {}, sex: "female" | "male" = "f
     face: { intercanthalWidth: 32, eyePair: { left: own, right: own } },
   });
 }
+
+test.each([16, 32])("the lid overlap bound retains the full margin across %i rows", (n) => {
+  for (const eye of [
+    { canthalTilt: -12, creaseDepth: 0 },
+    { canthalTilt: 4, palpebralFissureHeight: 16, creaseHeight: 1 },
+    { canthalTilt: 9, creaseDepth: 1, creaseHeight: 18 },
+  ]) {
+    const { beside, lap } = open(eye);
+    assert.ok(beside.outside);
+    let skipped = 0;
+    let hits = 0;
+    for (let j = 0; j < n; ++j) for (let k = 0; k < n; ++k) {
+      const x = LENGTH * (4 * j / n - 2);
+      const y = LENGTH * (4 * k / n - 2);
+      const outside = beside.outside(x, y, lap);
+      if (outside) ++skipped;
+      if (beside(x, y) < lap) {
+        ++hits;
+        assert.ok(!outside, `lost a lid point at ${x}, ${y}`);
+      }
+    }
+    assert.ok(hits > 0 && skipped > n * n / 2);
+  }
+});
 
 /** Forward place of the skin over the middle of the eye at each of its heights over the margin, on a flat face 12 mm before the eye. */
 function skin(eye: Partial<IAutoMovieHumanEye>, plain: boolean): readonly (readonly [over: number, ahead: number])[] {
@@ -53,6 +78,161 @@ function dent(eye: Partial<IAutoMovieHumanEye>): (over: number) => number {
 }
 
 describe("openHumanLids", () => {
+  test("an axial change at fixed fissure length belongs to the stated eye alone", () => {
+    const own = { palpebralFissureLength: LENGTH, palpebralFissureHeight: 11, canthalTilt: 0 };
+    const pair = (left: number, right: number) => {
+      const face = {
+        intercanthalWidth: 32, eyePair: { left: own, right: own },
+        eyeGlobe: { left: { diameter: 24, axialLength: left }, right: { diameter: 24, axialLength: right } },
+      };
+      return (["left", "right"] as const).map((side) => {
+        const lid = openHumanLids([31, 1600, 80], "female", { face }, side);
+        const a = lid.margin(0, "upper");
+        const b = lid.margin(1, "upper");
+        assert.ok(Math.abs(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) - LENGTH) < 1e-3);
+        assert.equal(lid.radius, 12);
+        return { a, b, lids: drawHumanLids(FLAT, lid), pocket: drawHumanEyePocket(lid) };
+      });
+    };
+    const original = pair(24, 24);
+    const changed = pair(24, 26);
+    assert.deepEqual(changed[0], original[0]);
+    assert.notEqual(changed[1]!.a[2], original[1]!.a[2]);
+    assert.notEqual(changed[1]!.b[0], original[1]!.b[0]);
+    assert.notDeepEqual(changed[1]!.lids, original[1]!.lids);
+    assert.notDeepEqual(changed[1]!.pocket, original[1]!.pocket);
+    assert.deepEqual(pair(26, 24), [changed[1], changed[0]]);
+    assert.deepEqual(pair(24, 24), original);
+  });
+
+  test.each([16, 32])("draws %i lid pairs without evaluating a fold on the lower lid or an uncreased eye", (count) => {
+    const plain = open({ creaseDepth: 0, canthalTilt: -8 });
+    const folded = open({ creaseDepth: 1.5, creaseHeight: 5, canthalTilt: 11 });
+    const expected = [drawHumanLids(FLAT, plain), drawHumanLids(FLAT, folded)];
+    // Drawing the same pair in isolation is the control. Only the
+    // angular grid is independent of each eye's measured opening.
+    const half = expected[0]!.rows.length / 2;
+    function draw(paired: boolean) {
+      const work = { plain: 0, lower: 0, upper: 0, angles: 0 };
+      let calls = 0;
+      const math = {
+        cos(angle: number) {
+          ++work.angles;
+          return AutoMovieGeometryMath.cos(angle);
+        },
+        exp(power: number) {
+          ++calls;
+          return AutoMovieGeometryMath.exp(power);
+        },
+      };
+      for (let i = 0; i < count; ++i) {
+        const shared = paired ? prepareHumanLidCurves(true, math) : undefined;
+        for (const own of i % 2 ? [plain, folded] : [folded, plain]) {
+          let lower: number | undefined;
+          calls = 0;
+          const result = drawHumanLids(FLAT, {
+            ...own,
+            margin: (at, lid) => {
+              if (lid === "upper" && at > 0 && at < 1 && lower === undefined) lower = calls;
+              return own.margin(at, lid);
+            },
+          }, shared ?? prepareHumanLidCurves(false, math));
+          assert.deepEqual(result, expected[Number(own === folded)]);
+          if (own === plain) work.plain += calls;
+          else {
+            assert.ok(lower !== undefined);
+            work.lower += lower;
+            work.upper += calls - lower;
+          }
+        }
+      }
+      assert.ok(work.plain === 0 && work.lower === 0 &&
+        work.upper > 0 && work.upper <= 11 * half * count, JSON.stringify(work));
+      return work.angles;
+    }
+    const independent = draw(false);
+    const shared = draw(true);
+    assert.ok(independent <= count * 2 * half && shared <= count * half);
+    assert.ok(independent > count * half && shared > 0);
+  });
+
+  test("one horizontal fissure changes its own projected span without moving the opposite eye", () => {
+    const eye = (length: number) => ({ palpebralFissureLength: length, palpebralFissureHeight: 11, canthalTilt: 0 });
+    const pair = (left: number, right: number) => {
+      const face = { intercanthalWidth: 32, eyePair: { left: eye(left), right: eye(right) } };
+      return (["left", "right"] as const).map((side) => {
+        // Both eyes are built in the left frame before reflection.
+        const lid = openHumanLids([31, 1600, 80], "female", { face }, side);
+        const a = lid.margin(0, "upper");
+        const b = lid.margin(1, "upper");
+        const span = b[0] - a[0];
+        const chord = Math.hypot(span, b[1] - a[1], b[2] - a[2]);
+        assert.equal(a[0], -15);
+        assert.equal(a[1], b[1]);
+        assert.ok(chord > span);
+        assert.ok(Math.abs(span - 2 * lid.half[0]) < 1e-12);
+        assert.ok(Math.abs(chord - face.eyePair[side].palpebralFissureLength) < 1e-3);
+        return { a, b, span, lids: drawHumanLids(FLAT, lid), pocket: drawHumanEyePocket(lid) };
+      });
+    };
+    const base = pair(30, 30);
+    const one = pair(30, 28);
+    assert.deepEqual(base[0], base[1]);
+    assert.deepEqual(one[0], base[0]);
+    assert.notEqual(one[1]!.span, base[1]!.span);
+    assert.notDeepEqual(one[1]!.lids, base[1]!.lids);
+    assert.notDeepEqual(one[1]!.pocket, base[1]!.pocket);
+    assert.deepEqual(pair(28, 30), [one[1], one[0]]);
+    const balanced = pair(32, 28);
+    assert.deepEqual(balanced[1], one[1]);
+    assert.notEqual(balanced[0]!.span, base[0]!.span);
+    assert.deepEqual(pair(30, 30), base);
+  });
+
+  test("the omitted crease draws the calibrated pupil section independently of an explicit shallow or absent fold", () => {
+    const section = skin({}, false);
+    assert.deepEqual(section, skin({ creaseDepth: 0.052 * LENGTH }, false));
+    const shallow = skin({ creaseDepth: 0.0035 * LENGTH }, false);
+    const absent = skin({ creaseDepth: 0 }, false);
+    assert.notDeepEqual(section, shallow);
+    assert.notDeepEqual(section, absent);
+    assert.notDeepEqual(shallow, absent);
+    assert.deepEqual(skin({}, false), section);
+  });
+
+  test.each([16, 32])("skips dormant crease height across %i openings and reads each active height once", (count) => {
+    let reads = 0;
+    let depth = 0;
+    let height = 11;
+    const own: IAutoMovieHumanEye = {
+      palpebralFissureLength: LENGTH, palpebralFissureHeight: 11,
+      get creaseDepth() { return depth; },
+      get creaseHeight() { ++reads; return height; },
+    };
+    const measure = () => openHumanLids([31, 1600, 80], "female", {
+      face: { intercanthalWidth: 32, eyePair: { left: own, right: own } },
+    }, "right");
+    const plain = drawHumanLids(FLAT, open({ creaseDepth: 0 }));
+    for (let i = 0; i < count; ++i) {
+      const lid = measure();
+      assert.deepEqual(lid.crease, { height: 0, depth: 0 });
+      if (i === 0 || i === count - 1) assert.deepEqual(drawHumanLids(FLAT, lid), plain);
+    }
+    const dormant = reads;
+    depth = 1.5;
+    for (const active of [11, 3.2, 11]) {
+      height = active;
+      const lid = measure();
+      assert.deepEqual(lid.crease, { height, depth });
+      const drawn = drawHumanLids(FLAT, lid);
+      assert.notDeepEqual(drawn, plain);
+      assert.deepEqual(drawn, drawHumanLids(FLAT, open({ creaseDepth: depth, creaseHeight: height })));
+    }
+    depth = 0;
+    assert.deepEqual(drawHumanLids(FLAT, measure()), plain);
+    assert.deepEqual([dormant, reads - dormant], [0, 3]);
+  });
+
   test("both caruncle limits leave continuous wall sections between the sampled margins", () => {
     // At the first limit the turn exhausts its breadth before the
     // corneal dome. At the second the globe already reaches the corner.
@@ -95,7 +275,7 @@ describe("openHumanLids", () => {
         // intermediate sections on each side of the two closest rows.
         for (let i = -2; i <= 1; i += 0.5)
           for (let j = 0; j < 64; ++j) charts.push(half + i, j / 64);
-        return Loft.sample(sketch, Float64Array.from(charts));
+        return AutoMovieGeometryLoftAssembly.sample(sketch, Float64Array.from(charts));
       };
       const step = 1e-6;
       assert.ok(beyond(limit - step) && !beyond(limit + step));
@@ -111,13 +291,13 @@ describe("openHumanLids", () => {
     // At 69 mm between pupils the first wall reaches the globe near
     // the equator. A second axial step used to leave it again.
     const eye = { palpebralFissureLength: 31, palpebralFissureHeight: 10, canthalTilt: 0 };
-    const mirror = Loft.reflection({ point: [0, 0, 0], normal: [1, 0, 0] });
+    const mirror = AutoMovieGeometryLoftAssembly.reflection({ point: [0, 0, 0], normal: [1, 0, 0] });
     for (const side of ["left", "right"] as const) {
       const lid = openHumanLids([34.5, 1600, 80], "male", {
         face: { intercanthalWidth: 32, eyePair: { left: eye, right: eye } },
       }, side);
       const pocket = drawHumanEyePocket(lid);
-      const distance = Loft.prepareDistance({
+      const distance = AutoMovieGeometryLoftAssembly.prepareDistance({
         type: "part", name: "globe", sketch: pocket, ...(side === "right" && { places: [mirror] }),
       });
       const signed = (point: AutoMovieVector3Tuple) =>
@@ -215,6 +395,22 @@ describe("openHumanLids", () => {
     }
   });
 
+  test.each(["female", "male"] as const)("the %s lower lid dips on the temporal side of the pupil", (sex) => {
+    for (const tilt of [undefined, 0]) {
+      const lid = open(tilt === undefined ? {} : { canthalTilt: tilt }, sex);
+      const low = Array.from({ length: 1001 }, (_, i) => lid.margin(i / 1000, "lower"))
+        .reduce((a, b) => a[1] < b[1] ? a : b);
+      const drawn = drawHumanLids(FLAT, lid).rows.map((row) => row[2]!)
+        .reduce((a, b) => a[1] < b[1] ? a : b);
+      // Garcia et al., controls in primary gaze. Measure the actual edge as
+      // well as the curve. The loft samples the extremum less densely.
+      assert.ok(Math.abs(low[0] - 2.1) <= 1.04, `lower margin at ${low[0]} mm`);
+      assert.ok(drawn[0] > lid.eye[0], `lower loft at ${drawn[0] - lid.eye[0]} mm`);
+      const p = -lid.margin(0, "upper")[0] / (2 * lid.half[0]);
+      assert.ok(Math.abs(lid.margin(p, "upper")[1] - lid.margin(p, "lower")[1] - 11) < 1e-9);
+    }
+  });
+
   test("measures the open fissure on the pupil vertical independently of the canthi", () => {
     for (const [centre, intercanthalWidth, length, height, canthalTilt] of [
       [29, 35, 29, 9, -5], [33, 31, 31, 12, 8], [32, 33, 28, 10, 0],
@@ -278,12 +474,21 @@ describe("openHumanLids", () => {
   test("the projected margins enclose the same opening as the tilted three-dimensional edges", () => {
     const opening = open({ canthalTilt: 12 });
     // A horizontal ray continuing past a corner meets that corner first.
-    // A vertical ray over the pupil of a level eye meets the apex first.
+    // A vertical ray through either extremum of a level eye meets it first.
     const level = open({ canthalTilt: 0 });
     const pupil = -level.margin(0, "upper")[0] / (2 * level.half[0]);
+    // Locate the lower extremum independently of the arch formula.
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 60; ++i) {
+      const l = (2 * lo + hi) / 3;
+      const r = (lo + 2 * hi) / 3;
+      if (level.margin(l, "lower")[1] < level.margin(r, "lower")[1]) hi = r;
+      else lo = l;
+    }
     for (const sign of [-1, 1]) {
       const [x, y] = opening.margin(sign < 0 ? 0 : 1, "upper");
-      const [a, b] = level.margin(pupil, sign < 0 ? "lower" : "upper");
+      const [a, b] = sign < 0 ? level.margin((lo + hi) / 2, "lower") : level.margin(pupil, "upper");
       for (const distance of [0.25, 2, 5]) {
         assert.ok(Math.abs(opening.beside(x + sign * distance, y) * opening.breadth(sign, 0) - distance) < 1e-9);
         assert.ok(Math.abs(level.beside(a, b + sign * distance) * level.breadth(0, sign) - distance) < 1e-9);

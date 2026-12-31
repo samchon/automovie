@@ -1,4 +1,6 @@
-import type { IAutoMovieModelCoupling } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { PartMeasure } from "./PartMeasure";
 
 /**
  * A joint that goes its stated way while another one goes the whole of its own, as a flap goes
@@ -13,8 +15,8 @@ import type { IAutoMovieModelCoupling } from "@automovie/interface";
 export function stroking(
   follower: string,
   leader: string,
-  rows: readonly (readonly [leader: number, follower: number])[],
-): IAutoMovieModelCoupling {
+  rows: readonly (readonly [leader: PartMeasure, follower: PartMeasure])[],
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string> {
   return {
     type: "table",
     id: `${follower}Stroke`,

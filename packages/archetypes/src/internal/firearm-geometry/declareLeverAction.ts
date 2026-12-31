@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { larger } from "../authored-measures/larger";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import { pushedBy } from "../rig-ties/pushedBy";
@@ -35,11 +37,11 @@ export function declareLeverAction(
           radius: lever.radius,
           from: {
             part: null,
-            offset: { y: -lever.drop, z: front },
+            offset: { y: scaled<never>(-1, lever.drop), z: front },
           },
           to: {
             part: null,
-            offset: { y: -lever.depth, z: loop },
+            offset: { y: scaled<never>(-1, lever.depth), z: loop },
           },
         },
       },
@@ -49,12 +51,12 @@ export function declareLeverAction(
         shape: {
           type: "strut",
           radius: lever.radius,
-          from: { ...breech, offset: { y: lever.rise, z: -lever.back } },
+          from: { ...breech, offset: { y: lever.rise, z: scaled<never>(-1, lever.back) } },
           to: {
             ...breech,
             offset: {
               y: lever.spur,
-              z: lever.lean - lever.back,
+              z: difference<Dimension>(lever.lean, lever.back),
             },
           },
         },
@@ -65,7 +67,7 @@ export function declareLeverAction(
       { parts: ["receiver", "lever"], depth: lever.radius },
       {
         parts: ["receiver", "hammer"],
-        depth: larger(lever.radius, 0.5 * build.receiverHeight - lever.rise),
+        depth: larger(lever.radius, difference(scaled<Dimension>(0.5, build.receiverHeight), lever.rise)),
       },
     ],
     connections: [],
@@ -106,7 +108,7 @@ export function declareLeverAction(
         caughtUntil<Dimension>(
           "hammer",
           "trigger",
-          build.release * build.triggerTravel,
+          scaled<Dimension>(build.release, build.triggerTravel),
           [lever.hammer],
         ),
       ],

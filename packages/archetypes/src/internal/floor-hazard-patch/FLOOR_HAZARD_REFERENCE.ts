@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import type { AutoMovieArchetypeFloorHazardPatch } from "../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { WET_FLOOR_FRICTION } from "./WET_FLOOR_FRICTION";
 
 /**

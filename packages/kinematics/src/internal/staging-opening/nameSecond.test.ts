@@ -19,6 +19,70 @@ const stage = (middle: number, end: number): ITimed =>
 describe("The name of a second", (): void => {
   const [slow, fast]: readonly ITimed[] = [stage(2, 8), stage(1, 3)];
 
+  for (const count of [16, 32]) {
+    test(`each of ${count} fixed offsets writes just its own name`, () => {
+      const first = slow!.staging.moments[0]!;
+      const source = { path: ["source"], passes: [0] };
+      const durations = Array.from({ length: count }, (_, from) => ({
+        from, to: from + 1, least: 0.25, most: 0.25, prefers: null, statement: source, limit: null,
+      }));
+      let reads = 0;
+      const moments = Array.from({ length: count + 1 }, () => ({
+        ...first, statement: source, get between() { ++reads; return null; },
+      }));
+      const key = prepareMomentKey({ moments, durations });
+      const keys = moments.map((_, i) => key(i));
+      const visits = reads;
+      assert.equal(new Set(keys).size, count + 1);
+      for (let i = count; i >= 0; --i) assert.equal(key(i), keys[i]);
+      assert.equal(reads, visits);
+      const last = (path: string, initial: number) => prepareMomentKey({
+        moments: moments.map((one) => ({ ...one, statement: { path: [path], passes: [0] } })),
+        durations: [{ ...durations[0]!, least: initial, most: initial }, ...durations.slice(1)],
+      })(count);
+      assert.equal(last("source", 0.25), keys[count]);
+      assert.notEqual(last("different", 0.25), keys[count]);
+      assert.notEqual(last("source", 0.5), keys[count]);
+      const size = keys.reduce((sum, key) => sum + key.length, 0);
+      assert.ok(size <= 96 * (count + 1), `${visits} ancestry reads and ${size} characters`);
+      assert.ok(visits <= 4 * (count + 1));
+    });
+
+    test(`a schedule without replay indexes ${count} moments once, including a changed clock and undo`, () => {
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "clock", end: atMoment(`m${count - 1}`), bodies: [],
+        statements: Array.from({ length: count }, (_, index) => momentAt(`m${index}`, index)),
+      });
+      const { replay: _replay, ...plain } = timed;
+      let visits = 0;
+      let sizes = 0;
+      const staging = {
+        ...plain.staging,
+        moments: new Proxy(plain.staging.moments, {
+          get(target, property, receiver) {
+            if (property === "length") ++sizes;
+            return Reflect.get(target, property, receiver);
+          },
+        }),
+        durations: plain.staging.durations.map((one) => ({
+          ...one, get from() { ++visits; return one.from; },
+        })),
+      };
+      const current = { ...plain, staging };
+      const seconds = plain.schedule.seconds.slice().reverse();
+      const edited = { ...current, schedule: { ...plain.schedule, seconds } };
+      assert.equal(visits, 0);
+      assert.equal(sizes, 0);
+      for (const clock of [current, edited, current]) {
+        const cold = { staging: timed.staging, schedule: clock.schedule };
+        for (const time of [count - 1, 1.5, 0, -1, count + 1, ...clock.schedule.seconds])
+          assert.equal(nameSecond(clock, time), nameSecond(cold, time));
+      }
+      assert.ok(sizes <= 10 * (count + 1), `${sizes} clock length reads for ${count} moments`);
+      assert.ok(visits <= 3 * staging.durations.length, `${visits} visits to ${staging.durations.length} durations`);
+    });
+  }
+
   test("shared and nested shares name each ancestor once across renumbering", () => {
     const key = (depth: number, skip: number, share: number): string => {
       const first = slow!.staging.moments[0]!;

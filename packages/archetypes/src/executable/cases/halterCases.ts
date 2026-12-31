@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
+import { AutoMovieArchetypeHalter } from "../../templates/animals/AutoMovieArchetypeHalter";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { partReaches } from "./internal/partReaches";
 import { travelEndState } from "./internal/travelEndState";
@@ -15,7 +15,7 @@ const HEAD: AutoMovieArchetypeHalter.IHead = { length: 0.6, radius: 0.1 };
  */
 export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
   "halter-fits-a-head": {
-    create: () => AutoMovieArchetypeHalter.create(HEAD, { }),
+    create: () => AutoMovieArchetypeHalter.part(HEAD),
     promises: [
       {
         name: "its straps clear the head's width and lie close to it",
@@ -56,7 +56,7 @@ export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "halter-unbuckles-at-the-crown": {
-    create: () => AutoMovieArchetypeHalter.create(HEAD, { }),
+    create: () => AutoMovieArchetypeHalter.part(HEAD),
     state: travelEndState("open"),
     promises: [
       travelPromise("open"),
@@ -65,12 +65,14 @@ export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "halter-fits-a-pony-in-own-webbing": {
-    create: () => AutoMovieArchetypeHalter.create(
-      { length: 0.45, radius: 0.08 },
-      {
-        build: { width: 0.02, thickness: 0.004, noseband: 0.6, mass: 0.25 },
-      },
-    ),
+    create: () => AutoMovieArchetypeHalter.part({
+      length: 0.45,
+      radius: 0.08,
+      strapWidth: 0.02,
+      strapThickness: 0.004,
+      noseband: 0.6,
+      massKg: 0.25,
+    }),
     promises: [
       {
         name: "two straps more than the head is wide",
@@ -88,7 +90,7 @@ export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "halter-reports-a-head-without-size": {
-    create: () => AutoMovieArchetypeHalter.create({ length: 0, radius: 0 }, { }),
+    create: () => AutoMovieArchetypeHalter.part({ length: 0, radius: 0 }),
     faults: "Value outside The cheek has positive length between both loops.",
   },
 };

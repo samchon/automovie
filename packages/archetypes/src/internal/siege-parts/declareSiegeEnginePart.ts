@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import type { AutoMovieArchetypeSiegeEngine } from "../models/weapons/AutoMovieArchetypeSiegeEngine";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -47,8 +47,8 @@ export function declareSiegeEnginePart(
   const iron = { matter: "iron", color: colors.iron } as const;
   const bar = { drawing: ROUND_DRESSES.bar, turn: OBJECT_TURNS.Y_TO_POS_X_ROLL } as const;
   const boxed: boolean = size.boxKg !== undefined;
-  const down: number = -cocked;
-  const reach: number = cocked + SWING;
+  const down: Measure = times(-1, cocked);
+  const reach: Measure = plus(cocked, SWING);
   const pouch = siegePouch(size, colors);
   /** The windlass's shaft reaches half a post beyond each side, and its crank stands at `+X`. */
   const crank: Measure = times(0.5, plus(width, post));
@@ -144,7 +144,7 @@ export function declareSiegeEnginePart(
               on: "arm",
               at: [0, axleHeight, times(-1, short)],
               ...across,
-              range: [-reach, cocked],
+              range: [times(-1, reach), cocked],
               drive: "follower",
             } as const,
           }

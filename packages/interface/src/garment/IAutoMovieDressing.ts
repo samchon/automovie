@@ -8,6 +8,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieSuppliedModel,
 } from "../model";
+import type { IAutoMoviePartModel } from "../part-model";
 import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieDressingSurface } from "./IAutoMovieDressingSurface";
 import type { IAutoMovieGarmentCoverage } from "./IAutoMovieGarmentCoverage";
@@ -28,13 +29,15 @@ export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
     | IAutoMovieCompilerUse<
         | IAutoMovieGeneratorInputs[Exclude<keyof IAutoMovieGeneratorInputs, "garment" | "dressing">]
         | IAutoMovieModelDeclaration
+        | IAutoMoviePartModel
         | IAutoMovieSuppliedModel
       >;
   /**
    * Articulation of the wearer for fitting, by the rig of its skin. A few values
    * open the space needed for a garment without changing skin or cloth
-   * thickness. Omit for bind rest. Only a person and a skin take one: a stated surface, and
-   * that of any other body, are dressed as they stand, and a warning tells it.
+   * thickness. Omit for bind rest. A carrier with a skin rig uses these
+   * coordinates. Report an unavailable rig and keep the supplied surface
+   * in its stated pose.
    */
   readonly stance?: readonly IAutoMovieRigPose.IValue[];
   /**
@@ -70,6 +73,17 @@ export namespace IAutoMovieDressing {
     /** Opaque sRGB colour, such as `#124155`, if the pattern carries a display material. */
     readonly color?: string;
     readonly garment: IAutoMovieCompilerUse<IAutoMovieGarmentDeclaration>;
+    /**
+     * Replace the resolved garment's opening supports for this layer alone.
+     * Omit to inherit the supports. An empty list removes them all.
+     */
+    readonly holds?: IAutoMovieGarmentDeclaration["holds"];
+    /**
+     * Replace the resolved garment's passage checks for this layer alone.
+     * Fit uses this layer's closure state and the named layers beneath it.
+     * Omit to inherit the checks. An empty list removes them all.
+     */
+    readonly passages?: IAutoMovieGarmentDeclaration["passages"];
     /**
      * Initial frames by exact piece id for this occurrence of the cut.
      * Each entry replaces the whole piece placement. Unlisted pieces retain

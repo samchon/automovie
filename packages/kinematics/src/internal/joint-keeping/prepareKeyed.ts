@@ -10,20 +10,29 @@ import { listKeys } from "./listKeys";
 /** Read the rows of a statement once. Only an interior value needs a curve. */
 export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Float64Array): {
   readonly keys: ReturnType<typeof listKeys>;
-  has(second: number): boolean;
+  /** Outer bounds only. Rows can have gaps and different endpoints. */
+  readonly first: number;
+  readonly last: number;
+  has(second: number, held?: boolean): boolean;
+  /** Only the last arriving scalar key can specify the rate at a cut. */
+  hasRate(second: number, coordinate: number): boolean;
   waiting(second: number): ReadonlySet<number>;
-  read(second: number): ReadonlyMap<number, IWanted>;
+  read(second: number, purpose?: "solve" | "measure"): ReadonlyMap<number, IWanted>;
 } {
   const keys = listKeys(resolved);
-  const between = resolved.statement.type === "keys" &&
-    resolved.statement.pace.type === "keyed";
+  const pace = resolved.statement.type === "keys" ? resolved.statement.pace : null;
+  const between = pace?.type === "keyed" || pace?.type === "eased" || pace?.type === "even";
   const rows = new Map<string, IRow>();
   const named = new Set<number>();
+  let first: number = Infinity;
+  let last: number = -Infinity;
   for (const key of keys) {
     for (const coordinate of key.use.coordinates) named.add(coordinate);
     const second = seconds[key.moment]!;
     if (second === Infinity) continue;
     const { coordinates } = key.use;
+    first = Math.min(first, second);
+    last = Math.max(last, second);
     const name = coordinates.join();
     let row = rows.get(name);
     if (!row) {
@@ -35,18 +44,23 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
     row.own.set(second, key);
   }
 
-  function holds(row: IRow, second: number): boolean {
-    return between
+  function holds(row: IRow, second: number, held = false): boolean {
+    return between && (pace?.type === "keyed" || (held && row.coordinates.length === 1))
       ? row.first <= second && second <= row.last
       : row.own.has(second);
   }
 
   return {
     keys,
-    has(second: number): boolean {
+    first,
+    last,
+    has(second: number, held = false): boolean {
       for (const row of rows.values())
-        if (row.coordinates.length && holds(row, second)) return true;
+        if (row.coordinates.length && holds(row, second, held)) return true;
       return false;
+    },
+    hasRate(second: number, coordinate: number): boolean {
+      return (rows.get(String(coordinate))?.own.get(second)?.rate ?? null) !== null;
     },
     waiting(second: number): ReadonlySet<number> {
       // An unreachable key still names its coordinates. Any active row for one
@@ -57,20 +71,18 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
           for (const coordinate of row.coordinates) waiting.delete(coordinate);
       return waiting;
     },
-    read(second: number): ReadonlyMap<number, IWanted> {
+    read(second: number, purpose: "solve" | "measure" = "solve"): ReadonlyMap<number, IWanted> {
       const wanted = new Map<number, IWanted>();
       for (const row of rows.values()) {
-        if (!holds(row, second)) continue;
+        if (!holds(row, second, purpose === "solve")) continue;
         const own = row.own.get(second);
         let one: IWanted;
         if (row.coordinates.length !== 1) one = { value: null, rate: null };
         else if (own) one = { value: own.value, rate: own.rate };
         else {
           if (!row.curve) {
-            const curve = curveOfKeys(Array.from(row.own, (
-              [at, { value, rate }],
-            ) =>
-              ({ second: at, value, rate })), "keyed");
+            const curve = curveOfKeys(Array.from(row.own, ([at, { value, rate }]) =>
+              ({ second: at, value, rate })), pace?.type === "even" || pace?.type === "eased" ? pace : "keyed");
             if (curve === null || typeof curve === "number") continue;
             row.curve = curve;
           }

@@ -14,6 +14,7 @@ import { stated } from "../../internal/statement/stated";
 import type { IAutoMovieMotionBearing } from "../../primitives/act/IAutoMovieMotionBearing";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionPosture } from "../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 
 const own = labelled("VehicleCabin");
@@ -104,12 +105,12 @@ export namespace AutoMovieMotionVehicleCabin {
         way: [
           AutoMovieMotionPassage.course({ ...goes, id: "goes", location, from: at("begin") }),
           ...drives.map((
-            { coordinate: { body, of, axis }, values, pace }: IDriven,
+            { coordinate: { body, of, axis }, values: [first, ...others], pace }: IDriven,
             index: number,
-          ): StatementDraft => ({
-            type: "keys", id: `drives${index}`, body, pace,
-            keys: values.map(({ beat, value }: IDriven.IValue) => ({ at: beatOf(beat), values: [stated({ of, axis, value })] })),
-          })),
+          ): StatementDraft => {
+            const key = ({ beat, value }: IDriven.IValue): AutoMovieMotionPosture.IPlay.IKey => ({ when: beatOf(beat), values: [stated({ of, axis, value })] });
+            return AutoMovieMotionPosture.play({ id: `drives${index}`, location, from: at("begin"), body, pace, keys: [key(first), ...others.map(key)] });
+          }),
           ...aims.map((
             { from, to, ...look }: IAim,
             index: number,

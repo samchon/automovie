@@ -84,3 +84,47 @@ test("projects a chunk centre once for all its batches instead of once per batch
   showPopulationChunks(root, [makeChunk(-1, 5), makeChunk(1, 5)], frustum, view, stats);
   assert.equal(inverseReads, 2);
 });
+
+test("honors live zoom on filmOffset perspective and native ortho while preserving custom perspective and ortho matrices without mutation", (): void => {
+  const centre: THREE.Vector3 = new THREE.Vector3(0, 0, -20);
+
+  // 1. PerspectiveCamera with native filmOffset (nonzero element 8) followed by live zoom change:
+  //    must reflect live zoom without mutating camera.projectionMatrix.
+  const offsetCam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(90, 1, 0.5, 1000);
+  offsetCam.filmOffset = 6;
+  offsetCam.updateProjectionMatrix();
+  offsetCam.updateMatrixWorld();
+  assert.notEqual(offsetCam.projectionMatrix.elements[8], 0);
+  const beforeOffsetProj: readonly number[] = [...offsetCam.projectionMatrix.elements];
+  offsetCam.zoom = 0.25;
+  const offsetView = preparePopulationView(offsetCam, 100);
+  assert.deepEqual([...offsetCam.projectionMatrix.elements], beforeOffsetProj);
+  assert.ok(Math.abs(offsetView(centre, 1).projectedPixels - 1.25) < 1e-12);
+
+  // 2. Manual custom perspective matrix: preserved bit-for-bit without mutation.
+  const customPersp: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, 1, 0.5, 1000);
+  customPersp.projectionMatrix.makePerspective(-0.1, 0.3, 0.25, -0.05, 0.5, 50);
+  customPersp.updateMatrixWorld();
+  const beforeCustomPersp: readonly number[] = [...customPersp.projectionMatrix.elements];
+  const customPerspView = preparePopulationView(customPersp, 100);
+  assert.deepEqual([...customPersp.projectionMatrix.elements], beforeCustomPersp);
+  assert.deepEqual([...customPerspView.projectionMatrix.elements], beforeCustomPersp);
+
+  // 3. Native OrthographicCamera followed by live zoom change: reflects zoom without mutation.
+  const orthoCam: THREE.OrthographicCamera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.5, 1000);
+  orthoCam.updateMatrixWorld();
+  const beforeOrthoProj: readonly number[] = [...orthoCam.projectionMatrix.elements];
+  orthoCam.zoom = 0.5;
+  const orthoView = preparePopulationView(orthoCam, 100);
+  assert.deepEqual([...orthoCam.projectionMatrix.elements], beforeOrthoProj);
+  assert.ok(Math.abs(orthoView(centre, 1).projectedPixels - 2.5) < 1e-12);
+
+  // 4. Manual custom OrthographicCamera (custom offsets at elements 12/13): preserved bit-for-bit.
+  const customOrtho: THREE.OrthographicCamera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.5, 1000);
+  customOrtho.projectionMatrix.makeOrthographic(-2, 6, 4, -8, 0.5, 1000);
+  customOrtho.updateMatrixWorld();
+  const beforeCustomOrtho: readonly number[] = [...customOrtho.projectionMatrix.elements];
+  const customOrthoView = preparePopulationView(customOrtho, 100);
+  assert.deepEqual([...customOrtho.projectionMatrix.elements], beforeCustomOrtho);
+  assert.deepEqual([...customOrthoView.projectionMatrix.elements], beforeCustomOrtho);
+});

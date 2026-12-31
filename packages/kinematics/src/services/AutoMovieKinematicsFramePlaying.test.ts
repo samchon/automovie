@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
@@ -39,13 +39,22 @@ const SECONDS: readonly number[] = [0.11, 0.37, 0.83, 1.24, 1.71, 2.13, 2.77];
 describe("Following frames of a motion", (): void => {
   const follow = (motion: IAutoMovieStagedMotion, ...frames: readonly IAutoMovieFrameReference[]) => acceptStaged(AutoMovieKinematicsFramePlaying.prepare({ motion, tolerance: 1e-3, frames }));
   const whole = (motion: IAutoMovieStagedMotion) => acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+  test.each([8, 16])("an empty frame selection reads no bodies over %i requests", (count) => {
+    const motion = acceptStaged(writeRest(EXCAVATOR_DIGS_STAGING, 4));
+    let reads = 0;
+    const reader = follow({ ...motion, get bodies() { ++reads; return motion.bodies; } });
+    const requests = Array.from({ length: count }, (_, i) => ({ second: i / count }));
+    assert.deepEqual(reader.batch(requests), requests.map(() => []));
+    assert.deepEqual(reader.read(requests[0]!), []);
+    assert.equal(reads, 0);
+  });
   const on = (body: number, frame?: string): IAutoMovieFrameReference => ({ type: "body", body: `body-${body}`, ...(frame === undefined ? {} : { frame }) });
   const beside = (from: IAutoMovieFrameReference, position: IAutoMovieVector3, rotation: IAutoMovieQuaternion = UPRIGHT): IAutoMovieFrameReference => ({ type: "offset", from, by: { position, rotation } });
-  const near = (a: IAutoMovieVector3, b: IAutoMovieVector3, error: number): void => assert.ok(V.distance(a, b) <= error, `${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
+  const near = (a: IAutoMovieVector3, b: IAutoMovieVector3, error: number): void => assert.ok(AutoMovieGeometryVector3.distance(a, b) <= error, `${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
   /** Degrees about each world axis from one attitude to another. */
   const turnOf = (from: IAutoMovieQuaternion, to: IAutoMovieQuaternion): IAutoMovieVector3 => {
-    const { x, y, z, w } = Q.multiply(to, { x: -from.x, y: -from.y, z: -from.z, w: from.w });
-    return V.scale({ x, y, z }, (2 * Math.sign(w)) / Q.DEG2RAD);
+    const { x, y, z, w } = AutoMovieGeometryQuaternion.multiply(to, { x: -from.x, y: -from.y, z: -from.z, w: from.w });
+    return AutoMovieGeometryVector3.scale({ x, y, z }, (2 * Math.sign(w)) / AutoMovieGeometryQuaternion.DEG2RAD);
   };
   const linkOf = (frames: Float64Array, link: number): { readonly position: IAutoMovieVector3; readonly rotation: IAutoMovieQuaternion } => {
     const [x, y, z, a, b, c, w] = frames.subarray(7 * link, 7 * link + 7);
@@ -84,13 +93,13 @@ describe("Following frames of a motion", (): void => {
               const { link, frame } = places[index]!;
               const own = linkOf(body.frames, link);
               const [vx, vy, vz, wx, wy, wz] = body.velocities!.subarray(6 * link, 6 * link + 6);
-              const arm: IAutoMovieVector3 = Q.rotateVector(own.rotation, frame.position);
+              const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(own.rotation, frame.position);
               const spin: IAutoMovieVector3 = { x: wx!, y: wy!, z: wz! };
               assert.ok(found);
               if (index < rig.links.length) assert.deepEqual(found.at.position, own.position);
-              near(found.at.position, V.add(own.position, arm), 1e-13);
-              near(turnOf(Q.multiply(own.rotation, frame.rotation), found.at.rotation), NONE, 1e-12);
-              near(found.velocity.linear, V.add({ x: vx!, y: vy!, z: vz! }, V.scale(V.cross(spin, arm), Q.DEG2RAD)), 1e-10);
+              near(found.at.position, AutoMovieGeometryVector3.add(own.position, arm), 1e-13);
+              near(turnOf(AutoMovieGeometryQuaternion.multiply(own.rotation, frame.rotation), found.at.rotation), NONE, 1e-12);
+              near(found.velocity.linear, AutoMovieGeometryVector3.add({ x: vx!, y: vy!, z: vz! }, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(spin, arm), AutoMovieGeometryQuaternion.DEG2RAD)), 1e-10);
               near(found.velocity.angular, spin, 1e-10);
             });
           }
@@ -120,8 +129,8 @@ describe("Following frames of a motion", (): void => {
       at!.forEach((found, index) => {
         const [a, b] = [before![index]!, after![index]!];
         assert.ok(found);
-        near(found.velocity.linear, V.scale(V.subtract(b.at.position, a.at.position), 1 / (2 * h)), 1e-4);
-        near(found.velocity.angular, V.scale(turnOf(a.at.rotation, b.at.rotation), 1 / (2 * h)), 1e-2 + 1e-4 * V.length(found.velocity.angular));
+        near(found.velocity.linear, AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(b.at.position, a.at.position), 1 / (2 * h)), 1e-4);
+        near(found.velocity.angular, AutoMovieGeometryVector3.scale(turnOf(a.at.rotation, b.at.rotation), 1 / (2 * h)), 1e-2 + 1e-4 * AutoMovieGeometryVector3.length(found.velocity.angular));
       });
     }
   });
@@ -151,12 +160,12 @@ describe("Following frames of a motion", (): void => {
         assert.ok(found);
         near(found.at.position, then.at.position, 1e-12);
         near(turnOf(then.at.rotation, found.at.rotation), NONE, 1e-10);
-        assert.deepEqual([V.length(found.velocity.linear), V.length(found.velocity.angular)], [0, 0]);
+        assert.deepEqual([AutoMovieGeometryVector3.length(found.velocity.linear), AutoMovieGeometryVector3.length(found.velocity.angular)], [0, 0]);
       });
     // A moment inside another one: the hand where it was, as seen from a link that moves on.
     const [inner] = follow(staged, { type: "between", members: [{ frame: { type: "held", frame: hand, at: { type: "instant", id: "late" } }, weight: 1 }, { frame: { type: "world" }, weight: 1 }] }).read({ second: 1 });
     assert.ok(inner);
-    near(inner.at.position, V.scale(own.read({ second: 2.4 })[0]!.at.position, 0.5), 1e-12);
+    near(inner.at.position, AutoMovieGeometryVector3.scale(own.read({ second: 2.4 })[0]!.at.position, 0.5), 1e-12);
   });
 
   test("a frame without a place takes none from the others", (): void => {
@@ -193,11 +202,11 @@ describe("Following frames of a motion", (): void => {
         rig.links.forEach(({ id }, link) => {
           const mass = rig.rig.links.find((one) => one.id === id)!.mass!;
           const { position, rotation } = linkOf(body.frames, link);
-          sum = V.addScaled(sum, V.add(position, Q.rotateVector(rotation, mass.centre)), mass.mass);
+          sum = AutoMovieGeometryVector3.addScaled(sum, AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, mass.centre)), mass.mass);
           total += mass.mass;
         });
       }
-      return V.scale(sum, 1 / total);
+      return AutoMovieGeometryVector3.scale(sum, 1 / total);
     };
     // The relation holds from 0.5 to 2.5 s.
     for (const second of [0.2, 2.5, 2.9]) near(reader.read({ second })[0]!.at.position, centre(second, [0]), 1e-12);
@@ -210,7 +219,7 @@ describe("Following frames of a motion", (): void => {
 
   test("a cloth that rides on a link moves its sites as the link would", (): void => {
     const motion: IAutoMovieStagedMotion = drapeBody(banner(2), 1, (place) => ({ place, speed: NONE }), 1);
-    const reader = follow(motion, ...SITES.flatMap(([id, place]) => [beside(on(1, id), { x: 0.2, y: 0.1, z: -0.3 }, TILTED), beside(on(1, "pole"), V.add(place, { x: 0.2, y: 0.1, z: -0.3 }), TILTED), on(1, id), beside(on(1, "pole"), place)]));
+    const reader = follow(motion, ...SITES.flatMap(([id, place]) => [beside(on(1, id), { x: 0.2, y: 0.1, z: -0.3 }, TILTED), beside(on(1, "pole"), AutoMovieGeometryVector3.add(place, { x: 0.2, y: 0.1, z: -0.3 }), TILTED), on(1, id), beside(on(1, "pole"), place)]));
     for (const second of SECONDS) {
       const found = reader.read({ second });
       SITES.forEach(([id], index) => {
@@ -225,7 +234,7 @@ describe("Following frames of a motion", (): void => {
       });
       // A cord tells its direction and nothing of its twist: `-Y` of its site lies along it.
       const [knot, pole] = [found[10]!, found[11]!];
-      near(Q.rotateVector(knot.at.rotation, { x: 0, y: -1, z: 0 }), Q.rotateVector(pole.at.rotation, { x: 0, y: -1, z: 0 }), 1e-6);
+      near(AutoMovieGeometryQuaternion.rotateVector(knot.at.rotation, { x: 0, y: -1, z: 0 }), AutoMovieGeometryQuaternion.rotateVector(pole.at.rotation, { x: 0, y: -1, z: 0 }), 1e-6);
     }
   });
 
@@ -244,7 +253,7 @@ describe("Following frames of a motion", (): void => {
         const found = at![index]!;
         near(found.at.position, place, 1e-6);
         near(found.velocity.linear, speed, 1e-5);
-        near(found.velocity.angular, V.scale(turnOf(before![index]!.at.rotation, after![index]!.at.rotation), 1 / (2 * h)), 0.1 + 1e-3 * V.length(found.velocity.angular));
+        near(found.velocity.angular, AutoMovieGeometryVector3.scale(turnOf(before![index]!.at.rotation, after![index]!.at.rotation), 1 / (2 * h)), 0.1 + 1e-3 * AutoMovieGeometryVector3.length(found.velocity.angular));
       });
     }
   });
@@ -255,7 +264,7 @@ describe("Following frames of a motion", (): void => {
     // From 1.5 s on the cloth is parted along the line from point 0 over its middle to point 2, and both halves go apart.
     const origins: readonly number[] = [0, 1, 2, 3, 4, 0, 2, 4];
     const side = (point: number): number => (point === 3 || point > 4 ? 1 : -1);
-    const states = [0, 1].flatMap((step) => origins.map((point, at) => ({ place: V.add({ x: cloth.places[3 * point]!, y: cloth.places[3 * point + 1]!, z: cloth.places[3 * point + 2]! }, { x: 0, y: 0, z: 1.5 * step * side(at) }), speed: { x: 0, y: 0, z: side(at) } })));
+    const states = [0, 1].flatMap((step) => origins.map((point, at) => ({ place: AutoMovieGeometryVector3.add({ x: cloth.places[3 * point]!, y: cloth.places[3 * point + 1]!, z: cloth.places[3 * point + 2]! }, { x: 0, y: 0, z: 1.5 * step * side(at) }), speed: { x: 0, y: 0, z: side(at) } })));
     const flat = (points: readonly IAutoMovieVector3[]): Float32Array => Float32Array.from(points.flatMap(({ x, y, z }) => [x, y, z]));
     const parted: IAutoMovieStagedLoose = {
       ...cloth, interval: { start: 1.5, end: 3 }, step: 1.5, points: 8, cells: Uint32Array.of(0, 1, 4, 1, 2, 4, 6, 3, 7, 3, 5, 7),
@@ -269,7 +278,7 @@ describe("Following frames of a motion", (): void => {
     for (const [index, [, rest]] of SITES.slice(0, 2).entries()) {
       near(reader.read({ second: 1.5, side: "left" })[index]!.at.position, rest, 1e-6);
       near(reader.read({ second: 1.5 })[index]!.at.position, rest, 1e-6);
-      near(reader.read({ second: 2.1 })[index]!.at.position, V.add(rest, { x: 0, y: 0, z: -0.6 }), 1e-6);
+      near(reader.read({ second: 2.1 })[index]!.at.position, AutoMovieGeometryVector3.add(rest, { x: 0, y: 0, z: -0.6 }), 1e-6);
       near(reader.read({ second: 2.1 })[index]!.velocity.linear, { x: 0, y: 0, z: -1 }, 1e-6);
       near(turnOf(UPRIGHT, reader.read({ second: 2.1 })[index]!.at.rotation), NONE, 1e-4);
     }
@@ -299,10 +308,10 @@ describe("Following frames of a motion", (): void => {
       const second: number = index / 20;
       const [head, target] = reader.read({ second });
       assert.ok(head && target);
-      const way: IAutoMovieVector3 = V.subtract(target.at.position, head.at.position);
-      near(V.scale(Q.rotateVector(head.at.rotation, { x: 0, y: 0, z: 1 }), V.length(way)), way, 1e-9);
+      const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target.at.position, head.at.position);
+      near(AutoMovieGeometryVector3.scale(AutoMovieGeometryQuaternion.rotateVector(head.at.rotation, { x: 0, y: 0, z: 1 }), AutoMovieGeometryVector3.length(way)), way, 1e-9);
       const along: number = second - 5;
-      near(head.velocity.angular, { x: 0, y: 4 / (16 + along * along) / Q.DEG2RAD, z: 0 }, 1e-9);
+      near(head.velocity.angular, { x: 0, y: 4 / (16 + along * along) / AutoMovieGeometryQuaternion.DEG2RAD, z: 0 }, 1e-9);
     }
   });
 
@@ -364,5 +373,21 @@ describe("Following frames of a motion", (): void => {
     const held = (moment: IAutoMovieInstantReference) => read({ type: "held", frame: on(0), at: moment });
     assert.deepEqual(held({ type: "instant", id: "start", offset: -0.1 }), held({ type: "instant", id: "start" }));
     assert.equal(held({ type: "instant", id: "never" }), null);
+  });
+
+  test("unasked bodies perform zero rig reads and playback performs zero preparation reads from first read", (): void => {
+    const base: IAutoMovieStagedMotion = carryMotion();
+    let unaskedReads = 0;
+    const watchedBodies = base.bodies.map((b, i) => i === 2
+      ? { ...b, get rig() { ++unaskedReads; return b.rig; } }
+      : b);
+    const motion: IAutoMovieStagedMotion = { ...base, bodies: watchedBodies };
+    const reader = follow(motion, on(0));
+    const readsAfterPrepare = unaskedReads;
+    const first = reader.read({ second: 0.25 });
+    const batch = reader.batch([{ second: 0.25 }, { second: 0.75 }]);
+    assert.equal(unaskedReads, readsAfterPrepare);
+    assert.deepEqual(batch[0], first);
+    assert.deepEqual(reader.read({ second: 0.25 }), first);
   });
 });

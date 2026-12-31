@@ -16,18 +16,19 @@ import { orderClipLeaders } from "./orderClipLeaders";
 export function compareRigValues(
   rig: IAutoMovieResolvedRig,
   stated: readonly IAutoMovieStagingValue[],
+  leaders = orderClipLeaders(rig),
 ): Float64Array {
   const values: Float64Array = Float64Array.from(
     rig.coordinates,
     ({ rest }) => rest,
   );
+  const resolve = stated.length ? findRigCoordinates(rig) : undefined;
   for (const { of, axis, value } of stated) {
-    const { coordinates } = findRigCoordinates(
-      rig,
+    const { coordinates } = resolve!(
       axis === undefined ? { of } : { of, axis },
     )!;
     values[coordinates[0]!] = value as number;
   }
-  followClipLeaders(rig, orderClipLeaders(rig), values);
+  followClipLeaders(rig, leaders, values);
   return values;
 }

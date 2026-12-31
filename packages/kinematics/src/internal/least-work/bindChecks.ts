@@ -2,6 +2,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IPasses } from "../leg-solving/IPasses";
 import { isSameStage } from "../staged-motion/isSameStage";
 import type { IPreparedCheck } from "./IPreparedCheck";
+import { balancedLook } from "./balancedLook";
 import { prepareCheck } from "./prepareCheck";
 
 /**
@@ -17,18 +18,27 @@ import { prepareCheck } from "./prepareCheck";
  * @param seen The looks of the other play, or nothing.
  */
 export function bindChecks(
-  { checkBase }: Pick<IPasses, "checkBase">,
+  { checkBase, weighRig }: Pick<IPasses, "checkBase" | "weighRig">,
   seen: ReadonlyMap<string, ILast> = new Map(),
 ): IBoundChecks {
   let known: IPreparedCheck | null = null;
   let place: string = "";
   let order: number = 0;
+  let keptBodies: ReadonlySet<number> | undefined;
+  const finalSeen: ILast | undefined = [...seen.values()].at(-1);
+  let finalWithKept: ILast | undefined;
   const looks: Map<string, ILast> = new Map();
   return {
     looks,
     enter: (name) => {
       place = name;
       order = 0;
+    },
+    setKeptBodies: (bodies) => {
+      keptBodies = bodies.size > 0 ? bodies : undefined;
+      finalWithKept = finalSeen !== undefined && keptBodies !== undefined
+        ? { ...finalSeen, keptBodies }
+        : undefined;
     },
     checkBase: (unit, props) => {
       if (props.prepared !== undefined) return checkBase(unit, props);
@@ -38,15 +48,21 @@ export function bindChecks(
         known.reads !== props.reads ||
         !isSameStage(known.staging, props.staging)
       )
-        known = prepareCheck(props, known);
-      const name: string = `${place}/${order++}`;
-      const beside: ReadonlySet<ILast | undefined> =
-        new Set([seen.get(name), ...(props.last === null ? [[...seen.values()].at(-1)] : [])]);
+        known = prepareCheck(props, known, weighRig);
+      const name: string = props.skipSupports === true ? `${place}/${order}` : `${place}/${order++}`;
+      const namedSeen: ILast | undefined = seen.get(name);
+      const tailSeen: ILast | undefined = props.last === null || keptBodies !== undefined
+        ? (finalWithKept ?? finalSeen)
+        : undefined;
+      const beside: ReadonlySet<ILast | undefined> = new Set([
+        namedSeen === finalSeen && finalWithKept !== undefined ? finalWithKept : namedSeen,
+        tailSeen,
+      ]);
       const found: ReturnType<IPasses["checkBase"]> =
         checkBase(unit, { ...props, prepared: known, beside: [...beside].filter((
           one,
         ) => one !== undefined) });
-      if (found.success) {
+      if (found.success && props.skipSupports !== true) {
         const { staging, schedule, pieces, masses, wanted, tracks, forces, loose, blows, interval, last } = props;
         looks.set(name, {
           staging, schedule, pieces, masses, wanted, interval,
@@ -55,7 +71,7 @@ export function bindChecks(
           ...(loose === undefined ? {} : { loose }),
           ...(blows === undefined ? {} : { blows }),
           checked: found.value,
-          before: last?.checked.answers ?? null,
+          before: balancedLook(last)?.checked.answers ?? null,
         });
       }
       return found;
@@ -72,4 +88,7 @@ interface IBoundChecks extends Pick<IPasses, "checkBase"> {
 
   /** Name the part of the play that follows. Its looks are counted from there. */
   readonly enter: (name: string) => void;
+
+  /** Record bodies kept unchanged from the prior edition so their final balance answers stand. */
+  readonly setKeptBodies: (bodies: ReadonlySet<number>) => void;
 }

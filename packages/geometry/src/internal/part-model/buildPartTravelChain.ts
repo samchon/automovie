@@ -1,136 +1,52 @@
-import type {
-  IAutoMoviePartCourse,
-  IAutoMovieQuaternion,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { IBentPart } from "../model-runtime/IBentPart";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
-import { followPlaces } from "../model-runtime/followPlaces";
+import { invertFrame } from "../model-runtime/invertFrame";
+import type { travelPlaces } from "../model-runtime/travelPlaces";
 import { compose } from "../rigid-transforms/transform/compose";
-import { identity } from "../rigid-transforms/transform/identity";
-import { inverse } from "../rotation/quaternion/inverse";
-import { multiply } from "../rotation/quaternion/multiply";
-import { shortestArcBetween } from "../rotation/shortestArcBetween";
+import { buildPartFollowChain } from "./buildPartFollowChain";
 
 /**
  * Lower one course copy's travel stations into a chain of +Y-aligned follower joints
  * (sliders and optional hinge) mounted on `rootLink`, plus their table coupling rows.
+ *
+ * @param hung Given for a copy that travels in the one before it: where that copy's frame lies in
+ *   `rootLink`, and the frames of both at rest in the assembly.
  */
 export function buildPartTravelChain(
   idPrefix: string,
   copyIndex: number,
   rootLink: string,
-  stations: readonly { readonly steps: number; readonly frame: IAutoMovieTransform }[],
-  travels: IAutoMoviePartCourse.ITravel,
+  { places, still }: ReturnType<typeof travelPlaces>,
+  by: string,
   closed: boolean,
   path: readonly (string | number)[],
   allocateLinkId: (preferred: string) => string,
   issues: ModelIssues,
-): {
-  readonly mountLink: string;
-  readonly rootToMount: IAutoMovieTransform;
-  readonly joints: readonly {
-    readonly linkId: string;
-    readonly parent: string;
-    readonly restInParent: IAutoMovieTransform;
-    readonly kind: "hinge" | "slide";
-    readonly unit: "deg" | "m";
-    readonly range: readonly [number, number] | null;
-    readonly rows: readonly IBentPart.IRow[];
-    readonly repeats: boolean;
-  }[];
-} | null {
-  const places = stations.map(({ steps, frame }) => ({
-    leader: steps * travels.step,
-    frame,
-  }));
-  let still: number = places.findIndex(({ leader }) => leader === 0);
-  if (still < 0) still = 0;
-  if (travels.step < 0) {
-    places.reverse();
-    still = places.length - 1 - still;
-  }
-  const restFrame: IAutoMovieTransform = places[still]!.frame;
-  const made = followPlaces(
-    {
-      id: idPrefix,
-      parent: () => null,
-      by: { of: travels.by },
-      ...(closed ? { repeats: true as const } : {}),
-      path,
-    },
-    places,
-    still,
-    (reason: string): void => {
-      if (copyIndex === 0) {
-        issues.tell("model.assembly", "unsupported", path, reason, travels.by);
-      }
+  hung?: {
+    readonly rootToMount: IAutoMovieTransform;
+    readonly before: IAutoMovieTransform;
+    readonly own: IAutoMovieTransform;
+  },
+): ReturnType<typeof buildPartFollowChain> {
+  const chain: ReturnType<typeof buildPartFollowChain> = buildPartFollowChain(
+    idPrefix, rootLink, places, still, by, closed, path, allocateLinkId,
+    (reason) => {
+      if (copyIndex === 0)
+        issues.tell("model.assembly", "unsupported", path, reason, by);
     },
   );
-  if (made.length === 0) {
-    return {
-      mountLink: rootLink,
-      rootToMount: restFrame,
-      joints: [],
-    };
-  }
-
-  const unitY = { x: 0, y: 1, z: 0 };
-  const joints: {
-    readonly linkId: string;
-    readonly parent: string;
-    readonly restInParent: IAutoMovieTransform;
-    readonly kind: "hinge" | "slide";
-    readonly unit: "deg" | "m";
-    readonly range: readonly [number, number] | null;
-    readonly rows: readonly IBentPart.IRow[];
-    readonly repeats: boolean;
-  }[] = [];
-
-  let currentParent: string = rootLink;
-  let prevAlign: IAutoMovieQuaternion | null = null;
-  for (const joint of made) {
-    const linkId: string = allocateLinkId(joint.id);
-    const align: IAutoMovieQuaternion = shortestArcBetween(unitY, joint.direction);
-    const restInParent: IAutoMovieTransform =
-      prevAlign === null
-        ? compose(restFrame, {
-            translation: { x: 0, y: 0, z: 0 },
-            rotation: align,
-            scale: { x: 1, y: 1, z: 1 },
-          })
-        : {
-            translation: { x: 0, y: 0, z: 0 },
-            rotation: multiply(inverse(prevAlign), align),
-            scale: { x: 1, y: 1, z: 1 },
-          };
-    joints.push({
-      linkId,
-      parent: currentParent,
-      restInParent,
-      kind: joint.kind === "slider" ? "slide" : "hinge",
-      unit: joint.kind === "slider" ? "m" : "deg",
-      range: joint.range,
-      rows: joint.follows?.rows ?? [],
-      repeats: Boolean(joint.follows?.repeats),
-    });
-    currentParent = linkId;
-    prevAlign = align;
-  }
-
-  const rootToMount: IAutoMovieTransform =
-    prevAlign === null
-      ? identity()
-      : {
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: inverse(prevAlign),
-          scale: { x: 1, y: 1, z: 1 },
-        };
-
+  if (!hung) return chain;
+  // The places are stated in the assembly at rest, and the first joint stands in a link that moves.
+  const toLink: IAutoMovieTransform = compose(hung.rootToMount, invertFrame(hung.before));
+  const [first, ...others] = chain.joints;
+  if (!first) return { ...chain, rootToMount: compose(toLink, hung.own) };
   return {
-    mountLink: currentParent,
-    rootToMount,
-    joints,
+    ...chain,
+    // The joint turns about the pin at the end of the copy, and not about the frame of the copy.
+    rootToMount: compose(
+      chain.rootToMount, compose(invertFrame(places[still]!.frame), hung.own),
+    ),
+    joints: [{ ...first, restInParent: compose(toLink, first.restInParent) }, ...others],
   };
 }

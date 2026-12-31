@@ -4,7 +4,7 @@ import type { IVesselSweep } from "./IVesselSweep";
 /**
  * Give the volume below a plane between two neighbouring levels as a cubic of its height above the lower one.
  *
- * Counting from the slab instead of from the foot of the vessel loses no digits to cancellation.
+ * A sweep with its coefficients answers at once. Without them every triangle is read.
  *
  * @param slab Which level lies below it.
  * @returns `c0 + c1 u + c2 u^2 + c3 u^3` cubic metres for `u` from 0 to `dz` metres above `zLo`.

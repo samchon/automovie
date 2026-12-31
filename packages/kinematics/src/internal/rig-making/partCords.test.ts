@@ -269,6 +269,82 @@ describe("A long limp part of a model", (): void => {
     assert.deepEqual([...made.parts], ["rope0", "bead", "rope1"]);
     assert.deepEqual(made.sites.map(({ on }) => [on.type, on.type === "loose" ? on.id : null]), [["loose", "rope1"], ["loose", "rope0"]]);
   });
+
+  test("reports conflicting cord anchors on distinct links snapping to the same point (#7950) and resolves free cords in O(1) per site (#7981)", (): void => {
+    // 1. Conflicting anchors on distinct links (linkA vs linkB) snapping to the same cord point.
+    const report: import("./IRigFinding").IRigFinding[] = [];
+    const madeConflict = partCords(
+      modelSource({
+        contacts: [
+          { id: "a", part: "linkA", point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+          { id: "b", part: "linkB", point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+        ],
+        fixedParts: ["linkA", "linkB", "rope"],
+        masses: { linkA: 1, linkB: 1, rope: 0.2 },
+        solids: { rope: [bar("rope", { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, 0.01)] },
+        yields: { rope: { type: "cord", held: ["a", "b"], matter: { ...give.matter, bend: 1 } } },
+      }),
+      {
+        root: "linkA",
+        joints: [],
+        frames: new Map([["linkA", still], ["linkB", still]]),
+      },
+      [
+        { id: "a", on: { type: "link", id: "linkA", frame: still }, surface: { type: "point" } },
+        { id: "b", on: { type: "link", id: "linkB", frame: still }, surface: { type: "point" } },
+      ],
+      new Set(["linkA", "linkB", "a", "b"]),
+      report,
+    );
+    assert.equal(madeConflict.loose.length, 1);
+    assert.ok(
+      report.some((finding) => finding.reason.includes('"linkB"') && finding.reason.includes('"linkA"')),
+      `expected conflicting-anchor loss finding naming both links, got ${JSON.stringify(report)}`,
+    );
+
+    // 2. O(1) carrier lookup across multiple cords on one carried part with held and unheld sites.
+    const cordCount = 8;
+    const siteCount = 32;
+    const ropeIds = Array.from({ length: cordCount }, (_, i) => `rope${i}`);
+    const siteIds = Array.from({ length: siteCount }, (_, i) => `site${i}`);
+    const yields: Record<string, IAutoMovieModelYieldCord> = {};
+    const solids: Record<string, readonly IAutoMoviePhysicalShape[]> = {};
+    const masses: Record<string, number> = { bead: 0.1 };
+    for (let i = 0; i < cordCount; ++i) {
+      const id = ropeIds[i]!;
+      masses[id] = 0.1;
+      solids[id] = [bar(id, { x: i, y: 0, z: 0 }, { x: i, y: 1, z: 0 }, 0.01)];
+      // First cord holds site0..site3; second cord holds site0..site1; third cord holds none.
+      yields[id] = {
+        type: "cord",
+        held: i === 0 ? siteIds.slice(0, 4) : i === 1 ? siteIds.slice(0, 2) : [],
+        carries: ["bead"],
+        matter: give.matter,
+      };
+    }
+    const multi = partCords(
+      modelSource({
+        contacts: siteIds.map((id) => ({ id, part: "bead", point: { x: 0, y: 0.5, z: 0 }, normal: { x: 0, y: 1, z: 0 } })),
+        features: [{ partId: "bead", source: { path: ["bead"] }, cells: [], frame: frame(0, 0.5, 0) }],
+        fixedParts: [...ropeIds, "bead"],
+        masses,
+        solids,
+        yields,
+      }),
+      { root: "root", joints: [], frames: new Map([["root", still]]) },
+      siteIds.map((id): IAutoMovieRigSite => ({
+        id,
+        on: { type: "link", id: "root", frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: upright } },
+        surface: { type: "point" },
+      })),
+      new Set(["root", ...siteIds]),
+      [],
+    );
+    assert.equal(multi.sites[0]!.on.type === "loose" ? multi.sites[0]!.on.id : null, "rope2");
+    assert.equal(multi.sites[2]!.on.type === "loose" ? multi.sites[2]!.on.id : null, "rope1");
+    assert.equal(multi.sites[4]!.on.type === "loose" ? multi.sites[4]!.on.id : null, "rope0");
+    assert.equal(multi.sites[siteCount - 1]!.on.type === "loose" ? multi.sites[siteCount - 1]!.on.id : null, "rope0");
+  });
 });
 
 describe("The centreline of a long part", (): void => {

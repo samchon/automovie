@@ -5,12 +5,15 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import type { AutoMovieArchetypeRitualProps } from "../models/props/household/AutoMovieArchetypeRitualProps";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { countLimit } from "../authored-measures/countLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_BUILDS } from "./RITUAL_PROPS_BUILDS";
+import { matTassel } from "./matTassel";
 import { RITUAL_PROPS_COLORS } from "./RITUAL_PROPS_COLORS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
@@ -54,7 +57,7 @@ export function createPrayerMat(
 
   /** A rectangle inset from every edge by a share of the mat's width. */
   const inset = (share: number): readonly Corner[] => {
-    const x = scaled(0.5 - share, width);
+    const x = scaled(difference<never>(0.5, share), width);
     const y = difference(halfLength, scaled(share, width));
     return [
       { x: scaled(-1, x), y: scaled(-1, y) },
@@ -71,21 +74,8 @@ export function createPrayerMat(
   const comb: readonly Corner[] = [
     { x: scaled(-0.5, width), y: 0 },
     { x: scaled(0.5, width), y: 0 },
-    ...Array.from({ length: tassels.count }, (_, i) => i).flatMap(
-      (i): readonly Corner[] => {
-        const middle: number = 0.5 - (i + 0.5) / tassels.count;
-        const half: number = (0.5 * tassels.width) / tassels.count;
-        const root = scaled(tassels.root * tassels.length, length);
-        const tip = scaled(tassels.length, length);
-        return [
-          { x: scaled(middle + half, width), y: root },
-          { x: scaled(middle + half, width), y: tip },
-          { x: scaled(middle - half, width), y: tip },
-          { x: scaled(middle - half, width), y: root },
-        ];
-      },
-    ),
   ];
+  const corners = matTassel<Dimension>(tassels, width, length);
   const fringe = (name: string): Node<IAutoMovieModelElement> => ({
     id: name,
     shape: {
@@ -148,7 +138,7 @@ export function createPrayerMat(
       family: "ritualProps",
       units: RITUAL_PROPS_UNITS,
       seed,
-      fixed,
+      fixed: { ...fixed, tassels: tassels.count },
       choices: {
         kind: {
           value: "prayerMat",
@@ -157,6 +147,7 @@ export function createPrayerMat(
             prayerMat: {
               limits: {
                 ...RITUAL_PROPS_OPTIONS.prayerMat.limits,
+                tassels: countLimit<Dimension>(0, "A mat can lack a fringe.", MOST_COPIES),
                 ...Object.fromEntries(
                   Object.entries(
                     authoredLimits<Dimension>(RITUAL_PROPS_UNITS, {
@@ -207,8 +198,6 @@ export function createPrayerMat(
         shape: { type: "sheet", outline: arch },
         color: painted.arch,
       },
-      fringe("fringeNear"),
-      fringe("fringeFar"),
     ],
     connections: [
       {
@@ -217,9 +206,19 @@ export function createPrayerMat(
       },
       weave("border"),
       weave("arch"),
-      hem("fringeNear", -1),
-      hem("fringeFar", 1),
     ],
+    groups: [{
+      count: {
+        name: "tassels", value: tassels.count, least: 0, most: MOST_COPIES,
+        reason: "A mat can lack a fringe.",
+      },
+      index: "tassel",
+      atFirst: {
+        parts: [fringe("fringeNear"), fringe("fringeFar")],
+        connections: [hem("fringeNear", -1), hem("fringeFar", 1)],
+      },
+      each: { outlines: { fringeNear: corners, fringeFar: corners } },
+    }],
     sites: touching([
       {
         id: "top",

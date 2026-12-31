@@ -31,11 +31,20 @@ export function repeatCurve(
         continue;
       rise.fill(0);
     }
-    if (comesAgain(curve, length, rise))
+    if (comesAgain(curve, length, rise)) {
+      const count = pieces / length;
+      // Readers translate the last right limit by the rise of all preceding passes.
+      // Leave the curve unfolded if that translation cannot reproduce the exact value.
+      const terminal = curve.terminal?.map((value, axis) => value - (count - 1) * rise[axis]!);
+      if (terminal?.some((value, axis) =>
+        !Object.is(value + (count - 1) * rise[axis]!, curve.terminal![axis])))
+        continue;
       return {
         kind, width, times: times.slice(0, length + 1), coefficients: coefficients.slice(0, 4 * width * length),
-        repeats: { count: pieces / length, rise },
+        repeats: { count, rise },
+        ...(terminal && { terminal }),
       };
+    }
   }
   return curve;
 }

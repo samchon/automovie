@@ -20,8 +20,8 @@ export function checkModelClosure(
   // Two independently composed anchor frames, with a unit quaternion each.
   const roundoff = 64 * Number.EPSILON;
   if (
-    !(length(delta.position) <= roundoff * scale &&
-    hypotBinary64(x, y, z) <= roundoff)
+    length(delta.position) > roundoff * scale ||
+    hypotBinary64(x, y, z) > roundoff
   )
     throw new RangeError("Connection anchors do not coincide in position and orientation");
 }

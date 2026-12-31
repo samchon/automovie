@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCaptureSubject,
   IAutoMovieDrawCall,
+  IAutoMovieDrawResult,
   IAutoMovieDrawnPicture,
   IAutoMovieInspectionRequest,
   IAutoMovieRenderSpec,
@@ -65,6 +66,10 @@ export namespace IAutoMovieRenderPreviewProps {
     draw(
       call: IAutoMovieDrawCall,
       label: string,
-    ): Promise<Pick<IAutoMovieDrawnPicture, "picture">>;
+    ): Promise<
+      Pick<IAutoMovieDrawnPicture, "picture"> & {
+        readonly result?: Pick<IAutoMovieDrawResult, "diagnostics">;
+      }
+    >;
   }
 }

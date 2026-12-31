@@ -7,6 +7,7 @@ import type {
 
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
+import { prepareFurnitureMembers } from "./prepareFurnitureMembers";
 
 /**
  * Read which pieces and rows a furnishing names and how each stands, before any is
@@ -27,6 +28,7 @@ export function furnitureRelations(
   const pieces: IAutoMovieEnvironmentPiece[] = [];
   const rows: IAutoMovieEnvironmentPieceRow[] = [];
   const known = new Set((body.pieces ?? []).map(({ id }) => id));
+  const membersOf = prepareFurnitureMembers(body.rows ?? []);
   if (body.room.type === "size") for (const axis of ["width", "depth"] as const)
     if (body.room[axis] <= 0)
       fail(["room", axis], "A room needs positive " + axis);
@@ -38,14 +40,23 @@ export function furnitureRelations(
       continue;
     }
     seen.add(id);
-    const path: string[] = ["pieces", id, "relation"];
-    const override = body.overrides && Object.hasOwn(body.overrides, id)
+    const declared = body.overrides && Object.hasOwn(body.overrides, id)
       ? body.overrides[id]
       : undefined;
+    const override = declared && !membersOf(id).length ? declared : undefined;
+    // Keep ambiguous spellings for the occurrence pass, but admit the original relation.
+    if (declared && !override) overrides.set(id, declared);
+    const path: string[] = override ? ["overrides", id] : ["pieces", id, "relation"];
     const rel: IAutoMovieEnvironmentRelation = override ?? piece.relation;
-    const named: boolean = !("piece" in rel) || known.has(rel.piece);
+    if (!recognized(rel, path)) continue;
+    const named: boolean = rel.type === "outline"
+      ? (typeof rel.of === "string" ? [rel.of] : rel.of).every((target) => known.has(target))
+      : !("piece" in rel) || known.has(rel.piece);
     if (!named)
-      fail([...path, "piece"], "Name another piece of this furnishing");
+      fail(
+        [...path, rel.type === "outline" ? "of" : "piece"],
+        "Name another piece of this furnishing",
+      );
     const stood = admitted(rel, path);
     if (override) overrides.set(id, stood);
     if (!named) continue;
@@ -53,7 +64,8 @@ export function furnitureRelations(
     pieces.push({ ...piece, clear: clear(piece, ["pieces", id]) });
   }
   for (const [key, rel] of Object.entries(body.overrides ?? {}))
-    if (!known.has(key)) overrides.set(key, admitted(rel, ["overrides", key]));
+    if (!known.has(key) && recognized(rel, ["overrides", key]))
+      overrides.set(key, admitted(rel, ["overrides", key]));
   for (const row of body.rows ?? []) {
     const path = ["rows", row.id];
     if (seen.has(row.id)) {
@@ -61,12 +73,57 @@ export function furnitureRelations(
       continue;
     }
     seen.add(row.id);
-    let { count, aisle, lead } = row;
-    if (!Number.isSafeInteger(count) || count <= 0 || count > 0xffffffff) {
-      fail([...path, "count"], "A row needs a positive whole count");
-      count = Math.min(0xffffffff, Math.round(count));
+    const hasKeys: boolean = row.keys !== undefined;
+    const hasCount: boolean = row.count !== undefined;
+    let validKeys: string[] | undefined;
+    let count: number | undefined;
+    let validSelection: boolean = true;
+    let aisle: number = row.aisle ?? 0;
+    let gap: number | undefined = row.gap;
+    let { lead } = row;
+    if (hasKeys && hasCount) {
+      fail([...path, "count"], "A row cannot state both keys and count");
+      validSelection = false;
+    } else if (!hasKeys && !hasCount) {
+      fail([...path, "count"], "A row must state either keys or count");
+      validSelection = false;
+    } else if (hasKeys) {
+      const seenKeys = new Set<string>();
+      validKeys = [];
+      for (const [i, key] of row.keys!.entries()) {
+        if (!key || !key.trim() || seenKeys.has(key)) {
+          fail(
+            [...path, "keys", i],
+            !key || !key.trim() ? "A row key cannot be blank" : `Duplicate row key "${key}"`,
+          );
+          continue;
+        }
+        seenKeys.add(key);
+        validKeys.push(key);
+      }
+    } else {
+      const rawCount: number = row.count!;
+      if (!Number.isSafeInteger(rawCount) || rawCount <= 0 || rawCount > 0xffffffff) {
+        fail(
+          [...path, "count"],
+          "A row needs a positive whole count",
+          Math.abs(rawCount) < Infinity ? rawCount : undefined,
+        );
+        validSelection = false;
+      } else {
+        count = rawCount;
+      }
     }
-    if (aisle <= 0) {
+    if (row.wall !== undefined) {
+      if (gap !== undefined && gap < 0) {
+        fail([...path, "gap"], "Negative gap");
+        gap = 0;
+      }
+      if (row.aisle !== undefined && aisle < 0) {
+        fail([...path, "aisle"], "Negative aisle");
+        aisle = 0;
+      }
+    } else if (aisle <= 0) {
       fail([...path, "aisle"], "A row needs a positive aisle");
       aisle = 0;
     }
@@ -82,6 +139,7 @@ export function furnitureRelations(
     const members: IAutoMovieEnvironmentPiece[] = [];
     for (const piece of row.pieces) {
       if (!names.delete(piece.id)) continue;
+      if (!recognized(piece.relation, [...path, "pieces", piece.id, "relation"])) continue;
       if (!["at", "on", "beside"].includes(piece.relation.type)) {
         fail(path, "Use a group-local relation");
         continue;
@@ -93,10 +151,29 @@ export function furnitureRelations(
         clear: clear(piece, at),
       });
     }
-    if (count > 0 && members.length)
-      rows.push({ ...row, count, aisle, lead, pieces: members });
+    if (
+      validSelection &&
+      members.length > 0 &&
+      (validKeys !== undefined ? validKeys.length > 0 : (count ?? 0) > 0)
+    ) {
+      const { keys: _k, count: _c, byKey, ...restRow } = row;
+      rows.push({
+        ...restRow,
+        ...(validKeys !== undefined ? { keys: validKeys, byKey } : { count: count! }),
+        ...(gap !== undefined ? { gap } : {}),
+        aisle,
+        lead,
+        pieces: members,
+      });
+    }
   }
   return { pieces, rows, relations, overrides };
+
+  function recognized(rel: IAutoMovieEnvironmentRelation, path: string[]): boolean {
+    if (["at", "wall", "beside", "on", "next", "outline"].includes(rel?.type)) return true;
+    fail([...path, "type"], "Unknown furniture relation");
+    return false;
+  }
 
   /** The relation with each number that is out of its range at the end of that range. */
   function admitted(
@@ -121,6 +198,21 @@ export function furnitureRelations(
     if (stood.type === "wall" && (stood.gap ?? 0) < 0) {
       fail([...path, "gap"], "Negative wall gap");
       stood = { ...stood, gap: 0 };
+    }
+    if (stood.type === "outline") {
+      if (stood.gap < 0) {
+        fail([...path, "gap"], "Negative outline gap");
+        stood = { ...stood, gap: 0 };
+      }
+      if (stood.clearance !== undefined && stood.clearance < 0) {
+        fail([...path, "clearance"], "Negative outline clearance");
+        stood = { ...stood, clearance: 0 };
+      }
+      if (stood.spacing !== undefined && stood.spacing <= 0) {
+        fail([...path, "spacing"], "Outline spacing must be positive");
+        const { spacing: _, ...rest } = stood;
+        stood = rest;
+      }
     }
     return stood;
   }
@@ -149,9 +241,9 @@ export function furnitureRelations(
       return [];
     });
   }
-  function fail(path: string[], reason: string): void {
+  function fail(path: readonly (string | number)[], reason: string, measured?: number): void {
     report(
-      new EnvironmentFault(["entries", entry, "content", ...path], reason),
+      new EnvironmentFault(["entries", entry, "content", ...path], reason, undefined, undefined, measured),
     );
   }
 }

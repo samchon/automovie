@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { prepareFaceAsset } from "./photo-install/prepareFaceAsset";
 
-// Package two module workers and a Node installer. The installer is self-contained
+// Package the browser engines and a Node installer. The installer is self-contained
 // so an application can provision static assets without installing a bundler.
 // The package runs this file from its own directory.
 async function main(): Promise<void> {
@@ -12,8 +12,7 @@ async function main(): Promise<void> {
   const installer: string = path.join(outdir, "install.cjs");
   await build({
     entryPoints: {
-      PhotoWorker: path.resolve("src/internal/photo-runtime/package/photoWorker.ts"),
-      PhotoSegmentWorker: path.resolve("src/internal/photo-runtime/package/photoSegmentWorker.ts"),
+      PhotoRuntime: path.resolve("src/internal/photo-runtime/package/photoRuntime.ts"),
     },
     bundle: true,
     format: "esm",

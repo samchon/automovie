@@ -6,6 +6,9 @@ import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 export interface IClearanceGrounds {
   readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
 
+  /** Parent link index for each link in `bodies`, prepared once per collection. */
+  readonly parents: Int32Array;
+
   /** The solids of one link in the form that a proof with this slack reads, made once. */
   readonly partOf: (link: number, slack: number) => IClearancePart;
 

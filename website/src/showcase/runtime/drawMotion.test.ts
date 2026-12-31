@@ -1,9 +1,13 @@
 import { AutoMovieArchetypeHurdle, AutoMovieArchetypePart } from "@automovie/archetypes";
 import assert from "node:assert/strict";
+import { buffer } from "node:stream/consumers";
 import * as THREE from "three";
 import { test } from "vitest";
 
+import { compressedBake } from "../../../scripts/bake";
+import { bakedFile } from "../../stage/bakedFile";
 import { type ISceneRecipe, mark, place, stand } from "../catalog/stage";
+import type { IPreparedMotion } from "./IPreparedMotion";
 import { drawMotion } from "./drawMotion";
 import { prepareMotion } from "./prepareMotion";
 
@@ -13,6 +17,45 @@ const STANDING: ISceneRecipe = {
   end: mark("start", 0.1),
   camera: { eye: { x: 0, y: 1, z: 3 }, target: { x: 0, y: 1, z: 0 } },
 };
+
+test("motion findings stay with the baked asset and each undrawable solid once across seeks", async () => {
+  const prepared = prepareMotion("platform", { ...STANDING, actors: [], statements: [] });
+  assert.ok(prepared.value);
+  assert.deepEqual(prepared.value.findings, prepared.findings);
+  const warning = {
+    domain: "compiler", kind: "parameter", path: "step", severity: "warning" as const,
+    value: 0, expected: "positive", reason: "step adjusted", fix: "set a positive step",
+  };
+  const bytes = await buffer(compressedBake({ ...prepared.value, findings: [warning] }));
+  const saved = await bakedFile.read<IPreparedMotion>(new Blob([new Uint8Array(bytes)]));
+  const floor = saved.motion.bodies[0]!;
+  const slab = floor.rig.rig.links[0]!;
+  const deck = slab.solids[0]!;
+  assert.ok(deck.kind === "box");
+  const damaged = { ...slab, solids: [...slab.solids, {
+    kind: "mesh" as const, id: "empty", material: deck.material, transform: deck.transform,
+    indices: new Uint32Array(), positions: new Float64Array(), closed: false,
+  }] };
+  const rig = { ...floor.rig, rig: { ...floor.rig.rig, links: [damaged] } };
+  const drawn = drawMotion({ ...saved, motion: { ...saved.motion, bodies: [{ ...floor, rig }] } });
+  try {
+    drawn.place(0.1);
+    drawn.place(0);
+    assert.ok(drawn.scene.getObjectByName("floor"));
+    assert.deepEqual(drawn.findings.map(({ severity, path }) => [severity, path]), [
+      ["warning", "step"], ["error", '$input.rig.links[].solids["empty"]'],
+    ]);
+    assert.deepEqual(saved.findings, [warning]);
+  } finally {
+    drawn.dispose();
+  }
+  const again = drawMotion(saved);
+  try {
+    assert.deepEqual(again.findings, [warning]);
+  } finally {
+    again.dispose();
+  }
+});
 
 test("a person stands on the stage as the polygon model of their own body", (): void => {
   const { value } = prepareMotion("standing", STANDING);

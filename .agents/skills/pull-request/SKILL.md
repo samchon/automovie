@@ -5,10 +5,11 @@ description: Commits changes, publishes issues and comments, and manages authori
 
 # Pull request
 
-Apply these pages once the user authorizes a commit, push, publication or merge directly or through a brief.
+Reading git state and drafting text require no publication authority. Check user authorization before committing, pushing, posting, editing, deleting, dispatching workflows, changing issue state or merging, accepting briefed authority only within the user's original scope.
 
 | Read | For |
 | --- | --- |
 | [Commits](commits.md) | Commit work or read git state |
-| [Published text](published-text.md) | Write a pull request, issue or comment, or close an issue |
+| [Published text](published-text.md) | Write a commit subject or pull request, or draft, post, edit or delete an issue, review or comment |
+| [Issue status](published-text.md#closing-issues) | Close or reopen an issue |
 | [Pull requests](pull-requests.md) | Open, push to, update or merge a pull request |

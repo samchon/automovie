@@ -24,30 +24,41 @@ export function carrySpin(
   number: number,
   pieces: IAutoMovieResolvedPieces,
   interval: IAutoMovieMotionInterval,
+  knownRates?: Float64Array,
 ): number {
   const { first, count } = rig.links[number]!;
   let speed: number = turn[1]!;
   let change: number = spin;
-  let swing: readonly [rate: number, second: number] = [0, 0];
+  let swingRate: number = 0;
+  let swingSecond: number = 0;
   for (let c: number = first; c < first + count; ++c) {
     const { motion } = rig.coordinates[c]!;
     if (motion === "slide") continue;
-    const curve = pieces.coordinates[c] ?? null;
-    const stretch = curve && curveStretch(curve, interval);
-    const row: Float64Array | null = stretch && curveVariation(stretch);
-    let [rate, second]: readonly [number, number] = row
-      ? [RADIAN * row[1]!, RADIAN * row[2]!]
-      : [0, 0];
+    let rate: number;
+    let second: number;
+    if (knownRates !== undefined) {
+      const slot: number = 2 * (c - first);
+      rate = knownRates[slot]!;
+      second = knownRates[slot + 1]!;
+    } else {
+      const curve = pieces.coordinates[c] ?? null;
+      const stretch = curve && curveStretch(curve, interval);
+      const row: Float64Array | null = stretch && curveVariation(stretch, false);
+      rate = row ? RADIAN * row[1]! : 0;
+      second = row ? RADIAN * row[2]! : 0;
+    }
     if (motion === "swing-x") {
-      swing = [rate, second];
+      swingRate = rate;
+      swingSecond = second;
       continue;
     }
     if (motion === "swing-y") {
-      rate = Math.sqrt(rate * rate + swing[0] * swing[0]);
+      rate = Math.sqrt(rate * rate + swingRate * swingRate);
       second =
-        Math.sqrt(second * second + swing[1] * swing[1]) + (rate *
-        rate) / 2;
+        Math.sqrt(second * second + swingSecond * swingSecond) +
+        (rate * rate) / 2;
     }
+    if (rate === 0 && second === 0) continue;
     change += speed * rate + second;
     speed += rate;
   }

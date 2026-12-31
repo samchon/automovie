@@ -114,10 +114,10 @@ export namespace AutoMovieKinematicsWorkSharing {
    * after a shift in time, a motion of space that keeps the weight's direction
    * and a symmetry of the rigs. Passes of a cycle on level ground are, and so are
    * the two sides of a body that does the same with both, and performers of one
-   * shape. Where nothing counts in seconds a slower pass is the same too. Equality
-   * is that of the numbers on a grid of about a micrometre, far below a tolerance.
+   * shape. Where nothing counts in seconds a slower pass can share a solution
+   * if the transformed inputs agree exactly.
    *
-   * It never changes an answer beyond that part. A span that nothing repeats is
+   * A span that nothing repeats is
    * its own, and so is one that rests on a force, on a balance, on the distance to
    * what is near, or on what another span is about to change. What stands near a copy
    * is not compared, so the check of the whole movement still decides. The cost is

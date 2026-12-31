@@ -8,7 +8,7 @@
  * the rings that are held, such as `0123`, which tells the standing person alone, and `all` holds all in three stances. With `bare` behind them the ribs carry no pieces of bone
  * (`prepareHumanSkin`). `chest` puts the ring of the chest at that share of the stature instead. No picture is drawn.
  */
-import { AutoMovieGeometryMath, AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometrySkinning, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometrySkinning, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBodyMeasures, IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance, IAutoMovieMesh, IAutoMovieResolvedBone, IAutoMovieVector3,
 } from "@automovie/interface";
@@ -29,6 +29,7 @@ import { shareHumanRings } from "../../skin-weights/shareHumanRings";
 import { skinBoneBars } from "../../skin-weights/skinBoneBars";
 import { skinJointThickness } from "../../skin-weights/skinJointThickness";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
+import { prepareHumanBandAudit } from "./prepareHumanBandAudit";
 
 const LIMBS: readonly string[] = ["leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"];
 const BONES: ReadonlySet<string> = new Set([
@@ -65,15 +66,23 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
   const names: readonly string[] = rest.map(({ bone }) => bone);
   const holds: readonly IHumanSkinHold[] = humanSkinHolds(body).filter((_, i) => only.startsWith("all") || only.includes(String(i)))
     .map((hold) => (chest && hold.bone === "chest" ? { ...hold, height: Number(chest) * body.stature / 1000 } : hold));
-  const { held: rings, missing }: ReturnType<typeof holdHumanSkinRings> = holdHumanSkinRings({ positions, indices: indices!, rest, holds });
+  const bands: { bone: string; read: NonNullable<ReturnType<typeof prepareHumanBandAudit>> }[] = [];
+  const { held: rings, missing }: ReturnType<typeof holdHumanSkinRings> = holdHumanSkinRings({
+    positions, indices: indices!, rest, holds,
+    onBand: (bone, band) => {
+      const read = typeof band === "string" ? undefined : prepareHumanBandAudit(positions, indices!, band, skin.bodyMesh.physicalVertices);
+      if (read) bands.push({ bone, read });
+      else console.log(`${bone} band: ${typeof band === "string" ? band : "invalid rims"}`);
+    },
+  });
   console.log(holds.map(({ bone, height }) => {
     const heights: number[] = [...rings].filter(([, one]) => one === bone).map(([v]) => 1000 * (positions[3 * v + 1]! - low));
     return `${bone} asked at ${(1000 * height).toFixed(0)}, ${missing.includes(bone) ? "no ring" : `${heights.length} held from ${Math.min(...heights).toFixed(0)} to ${Math.max(...heights).toFixed(0)}`}`;
   }).join(", "));
   const squareTo = (from: IAutoMovieVector3, to: IAutoMovieVector3): Parameters<typeof findHumanSkinTape>[2] => {
-    const up: IAutoMovieVector3 = V.normalize(V.subtract(to, from));
-    const front: IAutoMovieVector3 = V.normalize(V.cross(V.cross(up, LEVEL.front), up));
-    return { left: V.cross(up, front), front, up };
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(to, from));
+    const front: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.cross(up, LEVEL.front), up));
+    return { left: AutoMovieGeometryVector3.cross(up, front), front, up };
   };
   const middle = (name: string): IAutoMovieVector3 => at(name);
   const top: number = low + body.stature / 1000;
@@ -188,7 +197,23 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
   const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
   const drawn = [["own", skin.bodyMesh], ["held", { ...skin.bodyMesh, skin: { ...own, weights: next, boneIndices: slots } }]] as const;
   const stand = prepareHumanCaptureStance(skin.model.rig!, prepareHumanCaptureStand(body, skin.restBones));
-  const tell = (title: string, metres: ArrayLike<number>, bones: readonly IAutoMovieResolvedBone[]): void => {
+  const tell = (
+    title: string, metres: ArrayLike<number>, bones: readonly IAutoMovieResolvedBone[],
+    binding = own,
+  ): void => {
+    for (const { bone, read } of bands) {
+      const { seamGap, volume, widths, stretches, worstFace } = read(metres);
+      const shares = new Map<number, number>();
+      for (let k = 0; k < 3; ++k) {
+        const v = indices![3 * worstFace + k]!;
+        for (let j = v * influences; j < (v + 1) * influences; ++j) {
+          const joint = binding.boneIndices[j]!;
+          shares.set(joint, (shares.get(joint) ?? 0) + binding.weights[j]!);
+        }
+      }
+      const [joint] = [...shares].reduce((a, b) => a[1] >= b[1] ? a : b);
+      console.log(`${title} ${bone} band: seam gap ${1000 * seamGap} mm, volume ${volume}, widths ${widths.join(", ")}, principal stretches p05/p95 ${stretches.join(", ")}, worst face ${worstFace} led by ${binding.joints[joint]}`);
+    }
     const places: Float64Array = Float64Array.from(metres);
     let ground: number = Infinity;
     for (let i: number = 1; i < places.length; i += 3) ground = Math.min(ground, places[i]!);
@@ -202,7 +227,7 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
     });
     const limb = (from: string, to: string, ways: readonly number[]): string => ways.map((way) => {
       const plane = squareTo(at(from, bones), at(to, bones));
-      const point: IAutoMovieVector3 = V.addScaled(at(from, bones), plane.up, way / 1000);
+      const point: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(at(from, bones), plane.up, way / 1000);
       const tape: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(contours(point, plane.up), point, plane);
       return !tape || tape.contour.points.some(({ z }) => z * at(from, bones).z < 0) ? `${way} -` : `${way} ${(1000 * tape.girth).toFixed(1)}`;
     }).join(", ");
@@ -211,7 +236,7 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
     const gaps: string = Array.from({ length: 13 }, (_, i) => 40 - 20 * i).map((way) => {
       const height: number = ground + crotch + way / 1000;
       const [hip, knee]: IAutoMovieVector3[] = [at("leftUpperLeg", bones), at("leftLowerLeg", bones)];
-      const point: IAutoMovieVector3 = V.addScaled(hip!, V.subtract(knee!, hip!), (hip!.y - height) / (hip!.y - knee!.y));
+      const point: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(hip!, AutoMovieGeometryVector3.subtract(knee!, hip!), (hip!.y - height) / (hip!.y - knee!.y));
       const left: readonly IAutoMovieVector3[] | undefined = findHumanSkinTape(contours(point, LEVEL.up), point, LEVEL)?.contour.points;
       return left ? `${way} ${(1000 * Math.min(...left.map(({ z }) => -z))).toFixed(1)}` : `${way} -`;
     }).join(", ");
@@ -266,7 +291,7 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
           const p: number = 3 * indices![t + k]!;
           return { x: from[p]!, y: from[p + 1]!, z: from[p + 2]! };
         });
-        const n: IAutoMovieVector3 = V.cross(V.subtract(b!, a!), V.subtract(c!, a!));
+        const n: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(b!, a!), AutoMovieGeometryVector3.subtract(c!, a!));
         out[t] = n.x; out[t + 1] = n.y; out[t + 2] = n.z;
       }
       return out;
@@ -279,10 +304,10 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
     let pressed: number = 0;
     const cosine = (n: Float64Array, s: number, t: number): number => {
       const [p, q]: IAutoMovieVector3[] = [s, t].map((k) => ({ x: n[k]!, y: n[k + 1]!, z: n[k + 2]! }));
-      return V.dot(p!, q!) / ((V.length(p!) * V.length(q!)) || 1);
+      return AutoMovieGeometryVector3.dot(p!, q!) / ((AutoMovieGeometryVector3.length(p!) * AutoMovieGeometryVector3.length(q!)) || 1);
     };
     for (let t: number = 0; t < after.length; t += 3) {
-      const sizes: number[] = [before, after].map((n) => V.length({ x: n[t]!, y: n[t + 1]!, z: n[t + 2]! }));
+      const sizes: number[] = [before, after].map((n) => AutoMovieGeometryVector3.length({ x: n[t]!, y: n[t + 1]!, z: n[t + 2]! }));
       if (sizes[1]! < sizes[0]! / 5) ++pressed;
       for (const k of [0, 1, 2]) {
         const [i, j]: [number, number] = [indices![t + k]!, indices![t + (k + 1) % 3]!];
@@ -304,8 +329,8 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
           }
           // The left shoulder in cubes of 20 mm, by what lies forward, up and outwards of its joint in the pose.
           if (bend > BENT) continue;
-          const way: IAutoMovieVector3 = V.scale(V.subtract({ x: places[3 * i]!, y: places[3 * i + 1]!, z: places[3 * i + 2]! }, joint), 1000);
-          if (V.length(way) > 130) continue;
+          const way: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract({ x: places[3 * i]!, y: places[3 * i + 1]!, z: places[3 * i + 2]! }, joint), 1000);
+          if (AutoMovieGeometryVector3.length(way) > 130) continue;
           const cube: string = [way.x, way.y, -way.z].map((one) => 20 * Math.round(one / 20)).join(" ");
           bent.set(cube, (bent.get(cube) ?? 0) + 1);
         }
@@ -323,7 +348,7 @@ function main([digest, person = "averageWoman", only = "all", chest]: readonly s
     const swings: readonly boolean[] = (skin.bodyMesh.targets ?? []).map(({ name }) => name.includes("_swing_"));
     for (const [title, one] of drawn)
       tell(`${stance} ${title}`, AutoMovieGeometrySkinning.prepareSkinMesh(one, skin.restBones)(
-        instance.resolvedBones(), instance.morphWeights().map((weight, i) => (title === "held" && swings[i] ? 0 : weight))), instance.resolvedBones());
+        instance.resolvedBones(), instance.morphWeights().map((weight, i) => (title === "held" && swings[i] ? 0 : weight))), instance.resolvedBones(), one.skin!);
   }
   instance.dispose();
 }

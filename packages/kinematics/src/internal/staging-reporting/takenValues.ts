@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
@@ -11,6 +12,7 @@ import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { cubicFrom } from "../motion-measuring/cubicFrom";
 import { curveEnd } from "../staged-motion/curveEnd";
 import type { ITaken } from "./ITaken";
+import { activeShifts } from "./activeShifts";
 import { shareTurns } from "./shareTurns";
 
 /**
@@ -23,12 +25,14 @@ import { shareTurns } from "./shareTurns";
  *
  * @param laid The motion before its corrections. It holds the additions.
  * @param parts What each of them adds to this coordinate, over its own seconds alone.
+ * @param unstopped What was asked of the coordinate where `laid` stopped at the end of its range.
  */
 export function takenValues(
   played: IAutoMovieStagedMotion,
   laid: IAutoMovieStagedMotion,
   parts: readonly AutoMovieKinematicsMotionAddition.IPart[],
   time: number = 1e-3,
+  unstopped?: IAutoMovieStagedCurve,
 ): readonly ITaken[] {
   const { cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const { body, coordinate } = parts[0]!;
@@ -56,7 +60,9 @@ export function takenValues(
     const interval: IAutoMovieMotionInterval = { start, end };
     const knots: readonly number[] = [
       ...coordinateKnots(played, own, [coordinate], interval),
-      ...coordinateKnots(laid, before, [coordinate], interval),
+      ...(unstopped
+        ? listCurveKnots(unstopped, start, end)
+        : coordinateKnots(laid, before, [coordinate], interval)),
       ...parts.flatMap(({ curve }) => listCurveKnots(curve, start, end)),
     ];
     const cuts: readonly number[] = [
@@ -67,19 +73,15 @@ export function takenValues(
       ) => a - b),
       end,
     ];
+    const active = activeShifts(spans);
     for (const [index, to] of cuts.slice(1).entries()) {
       const from: number = cuts[index]!;
       const seconds: number = to - from;
-      const over: readonly number[] = [...parts.keys()].filter(
-        (number) => spans[number]!.start <= from && to <= spans[number]!.end,
-      );
+      const over = active(from, "right").filter((number) => to <= spans[number]!.end);
       if (over.length === 0) continue;
-      const below: Float64Array = coordinateCubic(
-        laid,
-        before,
-        coordinate,
-        from,
-      );
+      const below: Float64Array = unstopped
+        ? cubicFrom(unstopped, 0, from)
+        : coordinateCubic(laid, before, coordinate, from);
       const correction: Float64Array = coordinateCubic(played, own, coordinate, from).map(
         (one, power) => one - below[power]!,
       );

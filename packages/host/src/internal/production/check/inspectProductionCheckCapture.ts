@@ -1,9 +1,8 @@
 import { AutoMovieCompilerCheckJudging } from "@automovie/compiler";
 import type { IAutoMovieProductionCheckCapture } from "@automovie/interface";
-import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { hashFile } from "../../file/hashFile";
+import { createProductionCheckMediaHash } from "./createProductionCheckMediaHash";
 
 /**
  * Judge a capture check by its record and the stills beside it.
@@ -11,20 +10,21 @@ import { hashFile } from "../../file/hashFile";
  * @param check The authored capture criterion.
  * @param record The capture writer's persisted JSON.
  * @param root The production directory resolving the record and its stills.
- * @param hashMedia Digests a still's bytes with SHA-256.
+ * @param hashMedia Checks regular files and digests their bytes with SHA-256.
  * @returns The compiler's verdict with the exact record to reopen.
  */
 export async function inspectProductionCheckCapture(
   check: IAutoMovieProductionCheckCapture,
   record: unknown,
   root: string,
-  hashMedia: (file: string) => Promise<string> = hashFile,
+  hashMedia: (file: string) => Promise<string> = createProductionCheckMediaHash(),
 ): Promise<AutoMovieCompilerCheckJudging.IVerdict> {
   const directory: string = path.resolve(root, path.dirname(check.record));
   const digests: Map<string, string | null> = new Map();
-  for (const still of AutoMovieCompilerCheckJudging.stills({ check, record }))
+  const selection = AutoMovieCompilerCheckJudging.prepareCapture({ check, record });
+  for (const still of selection.stills)
     digests.set(still, await digestStill(still, directory, hashMedia));
-  return AutoMovieCompilerCheckJudging.capture({ check, record, digests });
+  return selection.judge(digests);
 }
 
 /**
@@ -39,10 +39,10 @@ async function digestStill(
   if (!still.endsWith(".png") || still !== path.basename(still)) return null;
   const file: string = path.join(directory, still);
   try {
-    return (await fs.stat(file)).isFile() ? await hashMedia(file) : null;
+    return await hashMedia(file);
   } catch (error) {
     const code: string | undefined = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR" || code === "EISDIR")
+    if (code === "ENOENT" || code === "ENOTDIR" || code === "EISDIR" || code === "ERR_NOT_REGULAR_FILE")
       return null;
     throw error;
   }

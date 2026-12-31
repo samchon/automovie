@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
+import type { AutoMovieArchetypeDrumKit } from "../models/music/AutoMovieArchetypeDrumKit";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
@@ -36,7 +36,7 @@ export function declareCymbal<D extends string>(
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
 } {
   const turn = up ? undefined : ({ x: 180 } as const);
-  const bellY = sum(at.y, scaled(up ? form.bow : -form.bow, diameter));
+  const bellY = sum(at.y, scaled(up ? form.bow : scaled<D>(-1, form.bow), diameter));
   return {
     parts: [
       roundPart(
@@ -52,7 +52,7 @@ export function declareCymbal<D extends string>(
           type: "tube",
           stations: form.bell.map((row) => ({
             y: scaled(row.up, diameter),
-            outer: scaled(row.wide / 2, diameter),
+            outer: scaled(scaled<D>(0.5, row.wide), diameter),
             inner: bore,
           })),
         },

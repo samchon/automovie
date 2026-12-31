@@ -47,6 +47,142 @@ describe("Where something that is asked does not hold", (): void => {
     assert.deepEqual(found.faults.map(({ interval }) => interval), [{ start: 1, end: 1 }]);
   });
 
+  describe("A proof over intervals", (): void => {
+    /** Search a second that misses from 0.505 to 0.515 s, and count what is read and asked. */
+    const prove = (within: (start: number, end: number) => boolean | null, finest?: number) => {
+      const seconds: number[] = [];
+      let asked: number = 0;
+      const found: IFaults = searchFaults({
+        parts: [{ start: 0, end: 1, still: false }], side: "left", ...(finest !== undefined && { finest }),
+        within: ({ start, end }) => {
+          ++asked;
+          return within(start, end);
+        },
+        read: (second) => {
+          seconds.push(second);
+          return weighRows(second, [sizeRow("", "m", Math.abs(second - 0.51) < 0.005 ? 2 : 0, [0, 1], 0.1)]);
+        },
+      });
+      return { found, seconds, asked };
+    };
+    const beside = (start: number, end: number): boolean => end <= 0.505 || start >= 0.515;
+    const { FRAME_STEP } = AutoMovieGeometryMotionSampling;
+
+    test("finds a miss between two pictures and reads nothing where it holds", (): void => {
+      const { found, seconds, asked } = prove(beside, 0.001);
+      assert.deepEqual([...seconds].sort((a, b) => a - b).map((second) => Math.round(second * 1200)), [0, 600, 610, 620, 640]);
+      const [miss, ...others] = found.faults;
+      assert.deepEqual(others, []);
+      assert.ok(miss && Math.abs(miss.worst! - 0.5 - FRAME_STEP / 4) < 1e-12);
+      assert.ok(miss.interval.start === 0.5 && Math.abs(miss.interval.end - 0.5 - FRAME_STEP / 2) < 1e-12);
+      // The same part takes 31 readings without a proof, and they pass over the miss.
+      assert.ok(asked <= 16, `${asked} intervals`);
+    });
+
+    test("goes no closer than it is asked to", (): void => {
+      for (const [finest, reads] of [[undefined, 3], [0.02, 4]] as const) {
+        const { found, seconds } = prove(beside, finest);
+        assert.deepEqual(found.faults, []);
+        assert.equal(seconds.length, reads);
+      }
+    });
+
+    test("is not asked again where no interval of the part can have one", (): void => {
+      const { seconds, asked } = prove(() => null, 0.001);
+      assert.equal(asked, 1);
+      assert.equal(seconds.length, 31);
+      assert.deepEqual(seconds, [...seconds].sort((a, b) => a - b));
+    });
+
+    test("that never tells costs at most as many readings again", (): void => {
+      const seconds = new Set<number>();
+      let reads: number = 0;
+      const found: IFaults = searchFaults({
+        parts: [{ start: 0, end: 1, still: false }], side: "left", finest: 1e-9, within: () => false,
+        read: (second) => {
+          ++reads;
+          seconds.add(second);
+          return weighRows(second, [sizeRow("", "m", 0, [0, 1], 0.1)]);
+        },
+      });
+      assert.deepEqual(found.faults, []);
+      assert.equal(reads, 62);
+      assert.equal(seconds.size, reads);
+    });
+
+    test("leaves the faults of the ordinary readings as they are", (): void => {
+      // Above 1.1 around two places, one of which reaches the end.
+      const valueOf = (second: number): number => Math.max(1.31 - 20 * (second - 0.3) * (second - 0.3), 0.21 + second);
+      const read = (second: number) => weighRows(second, [sizeRow("", "m", valueOf(second), [-Infinity, 1], 0.1)]);
+      const parts = [{ start: 0, end: 1, still: false }];
+      const holds = (second: number): boolean => valueOf(second) <= 1.1;
+      let reads: number = 0;
+      const proved: IFaults = searchFaults({
+        parts, side: "left",
+        // The value has no greatest place inside an interval beside 0.3, so its ends decide there.
+        within: ({ start, end }) => holds(start) && holds(end) && (end <= 0.3 || start >= 0.3),
+        read: (second) => {
+          ++reads;
+          return read(second);
+        },
+      });
+      const full: IFaults = searchFaults({ parts, side: "left", read });
+      assert.deepEqual(proved, full);
+      assert.equal(proved.faults.length, 2);
+      assert.ok(reads < 31, `${reads} readings`);
+    });
+
+    test("keeps what was read before something is missing", (): void => {
+      const found: IFaults = searchFaults({
+        parts: [{ start: 0, end: 1, still: false }], side: "left", finest: 0.001,
+        within: (interval) => beside(interval.start, interval.end),
+        read: (second) => (second > 0.5 && second < 0.52 ? "No place." : weighRows(second, [sizeRow("", "m", 0, [0, 1], 0.1)])),
+      });
+      assert.deepEqual([found.missing, found.faults], ["No place.", []]);
+    });
+  });
+
+  test("passing contact gaps retain only spans left open by the proof and reading budget", () => {
+    const end = 1 / 64;
+    const check = (
+      proof: (start: number, finish: number) => boolean | null,
+      finest: number,
+      miss?: number,
+      interval = { start: 0, end },
+    ) => {
+      let reads = 0;
+      let proofs = 0;
+      const found = searchFaults({
+        parts: [{ ...interval, still: false }], side: "right", held: true, finest,
+        between: (from, to) => {
+          ++proofs;
+          return proof(from.second, to.second);
+        },
+        read: (second) => {
+          ++reads;
+          return weighRows(second, [sizeRow("y", "m", second === miss ? 2 : 0, [-1, 1], 0.1)]);
+        },
+      });
+      assert.equal(found.missing, null);
+      return { reads, proofs, gaps: found.parts![0]!.unproved, misses: found.faults.map((one) => one.interval) };
+    };
+    const all = [{ start: 0, end }];
+    assert.deepEqual(check(() => null, 0), { reads: 3, proofs: 1, gaps: all, misses: [] });
+    assert.deepEqual(check(() => false, end / 2), { reads: 3, proofs: 2, gaps: all, misses: [] });
+    const tiny = { start: 1, end: 1 + Number.EPSILON };
+    assert.deepEqual(check(() => false, 0, undefined, tiny), { reads: 2, proofs: 1, gaps: [tiny], misses: [] });
+    // Three more reads reach the quarters and the first eighth. Only
+    // the second quarter has a proof. The rest includes two pending children.
+    const partial = check((a, b) => a === end / 4 && b === end / 2, 0);
+    assert.deepEqual(partial, {
+      reads: 6, proofs: 8, gaps: [{ start: 0, end: end / 4 }, { start: end / 2, end }], misses: [],
+    });
+    const missed = check(() => false, end / 4, end / 4);
+    assert.deepEqual(missed.misses, [{ start: 0, end: end / 2 }]);
+    assert.deepEqual(missed.gaps, [{ start: end / 2, end }]);
+    assert.deepEqual(check(() => true, 0), { reads: 3, proofs: 2, gaps: undefined, misses: [] });
+  });
+
   test("a held sample keeps both signed part witnesses at a shared cut", (): void => {
     for (const sign of [1, -1]) {
       const found = searchFaults({

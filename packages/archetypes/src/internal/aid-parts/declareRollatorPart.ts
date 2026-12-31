@@ -1,31 +1,31 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import type { AutoMovieArchetypeWalker } from "../models/props/equipment/AutoMovieArchetypeWalker";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { MOBILITY_AID_DRESSES } from "../mobility-aid-geometry/MOBILITY_AID_DRESSES";
 import { ROLLATOR_BUILD } from "../mobility-aid-geometry/ROLLATOR_BUILD";
+import { ROLLATOR_UNITS } from "../mobility-aid-geometry/ROLLATOR_UNITS";
+import { rollatorFits } from "../mobility-aid-geometry/rollatorFits";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { ballPiece } from "../object-parts/ballPiece";
-import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
-import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
-import { braking } from "../part-templates/mechanism/braking";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
+import { TUBE_BORE } from "./TUBE_BORE";
+import { aidContact } from "./aidContact";
+import { declareTubularAid } from "./declareTubularAid";
+import { roundGrip } from "./roundGrip";
 
 type Measure = IObjectPart.Measure;
 
 const { plus, less, times } = MEASURE;
 
-/** Wall of the tubes, metres. With it the reference rollator has its reference mass. */
+/** Nominal aluminium tube wall in metres. */
 const WALL: number = 0.0025;
-
-/** Density of a wheel's spoked rim, whose openings are not in its solid, kg/m³. */
-const SPOKED: number = 460;
 
 /**
  * A four-wheeled rollator with the user behind it at `-Z`. Its front wheels trail in forks
@@ -37,17 +37,16 @@ export function declareRollatorPart(
   reference: typeof AutoMovieArchetypeWalker.ROLLATOR_REFERENCE,
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(reference, params, [params.tubeWall, params.build]);
-  const { grip: gripWidth, rod, lever, rim, trail, ...made } = {
-    ...ROLLATOR_BUILD,
-    ...params.build,
-  };
+  const made = { ...ROLLATOR_BUILD, ...params.build };
+  const { grip: gripWidth, rod, lever, rim, trail } = made;
   const { depth, diameter, wheelDiameter, wheelWidth, seatHeight, seatDepth, gripLength } = size;
-  const squeeze: number = params.brakeTravel ?? reference.brakeTravel;
+  const squeeze = size.brakeTravel;
   const tube: Measure = times(0.5, diameter);
-  const thin: Measure = times(rod / 2, diameter);
-  const palm: Measure = times(gripWidth / 2, diameter);
+  const thin: Measure = times(rod, tube);
+  const palm: Measure = times(gripWidth, tube);
   const wheel: Measure = times(0.5, wheelDiameter);
-  const tubes = { matter: "aluminium", bore: less(tube, params.tubeWall ?? WALL) } as const;
+  const tubeWall: Measure = params.tubeWall ?? WALL;
+  const tubes = { matter: "aluminium", bore: less(tube, tubeWall) } as const;
   const wires = { matter: "steel" } as const;
 
   // The wheels' inner faces, and the frame's tubes a little inside them.
@@ -103,16 +102,16 @@ export function declareRollatorPart(
     },
   };
   const sites: Record<string, IObjectPart.ISite> = {
-    seat: {
-      at: [0, plus(seatY, seatThick), plus(seatZ, times(0.5, seatDepth))],
-      surface: { type: "rectangle", width: seatWidth, depth: seatDepth },
+    seat: aidContact({
+      at: [0, plus(seatY, seatThick), seatZ],
+      turn: OBJECT_TURNS.TURN_180_Y,
       matter: "plastic",
       on: "seatFold",
-    },
+    }, { type: "seat", width: seatWidth, depth: seatDepth }),
     tip: { turn: OBJECT_TURNS.Y_TO_NEG_Y, surface: { type: "point" } },
   };
   const bands: Record<string, NonNullable<IObjectPart["bands"]>[string]> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
 
   for (const [name, own, sign] of [["left", "Left", 1], ["right", "Right", -1]] as const) {
     const [out, pin] = [times(sign, x), times(sign, pinX)];
@@ -135,7 +134,7 @@ export function declareRollatorPart(
       at: grip,
       turn: OBJECT_TURNS.Y_TO_POS_Z,
     });
-    sites[`${name}Grip`] = bodyGrip(grip, "z+y", gripLength, palm, { matter: "rubber" });
+    sites[`${name}Grip`] = roundGrip(grip, "z+y", gripLength, palm, { matter: "rubber" });
     pieces[`bracket${own}`] = rodPiece(thin, less(gripY, leverY), {
       ...wires,
       at: [out, times(0.5, plus(leverY, gripY)), leverZ],
@@ -161,14 +160,14 @@ export function declareRollatorPart(
       on: brake,
     };
 
-    pieces[`crown${own}`] = rodPiece(times(made.crown / 2, diameter), crownRise, {
+    pieces[`crown${own}`] = rodPiece(times(made.crown, tube), crownRise, {
       matter: "plastic",
       at: [pin, yokeY, pinZ],
       on: swivel,
     });
     pieces[`yoke${own}`] = rodPiece(thin, less(pinX, x), {
       ...wires,
-      at: [times(0.5 * sign, plus(pinX, x)), yokeY, pinZ],
+      at: [times(sign, times(0.5, plus(pinX, x))), yokeY, pinZ],
       turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
       on: swivel,
     });
@@ -200,7 +199,6 @@ export function declareRollatorPart(
       pieces[`${id}Rim`] = rodPiece(times(rim, wheel), times(made.rimWidth, wheelWidth), {
         ...lying,
         matter: "plastic",
-        kgPerM3: SPOKED,
         bore: thin,
         on: spin,
       });
@@ -225,9 +223,24 @@ export function declareRollatorPart(
         matter: "rubber",
       };
     }
-    couplings.push(braking(`rear${own}WheelSpin`, brake, lever.stop * squeeze));
+    const held = `rear${own}WheelSpin`;
+    couplings.push({
+      type: "sum",
+      id: `${held}Lock`,
+      terms: [{ coordinate: { of: held }, factor: 1 }],
+      range: { least: 0, most: 0 },
+      while: [{
+        coordinate: { of: brake },
+        range: { least: times(lever.stop, squeeze), most: squeeze },
+      }],
+      at: "engaged",
+    });
   }
-  return declareObjectPart({
+  return declareTubularAid("rollator", {
+    height: size.height, width: size.width, depth, diameter, tubeWall,
+    wheelDiameter, wheelWidth, seatHeight, seatDepth, gripLength,
+    brakeTravel: squeeze, seatFoldTravel: size.seatFoldTravel,
+  }, [TUBE_BORE, ...rollatorFits(made)], {
     kg,
     pieces: dressPieces(pieces, MOBILITY_AID_DRESSES.rollator),
     moves,
@@ -249,5 +262,5 @@ export function declareRollatorPart(
         [{ of: "frontLeftSwivel" }, { of: "frontRightSwivel" }],
       ),
     },
-  });
+  }, ROLLATOR_UNITS);
 }

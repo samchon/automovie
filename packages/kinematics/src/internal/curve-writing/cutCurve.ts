@@ -61,14 +61,15 @@ export function cutCurve(
     4 * width * first,
     4 * width * (final + 1),
   );
-  for (let component: number = 0; component < width; ++component)
-    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
-      coefficients,
-      4 * component,
-      coefficients,
-      4 * component,
-      from - times[first]!,
-    );
+  if (from !== times[first])
+    for (let component: number = 0; component < width; ++component)
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
+        coefficients,
+        4 * component,
+        coefficients,
+        4 * component,
+        from - times[first]!,
+      );
   const innerCount: number = Math.max(0, final - first);
   const outTimes: Float64Array = new Float64Array(innerCount + 2);
   outTimes[0] = from;
@@ -79,5 +80,6 @@ export function cutCurve(
     width,
     times: outTimes,
     coefficients,
+    ...(to === times[last] && curve.terminal && { terminal: curve.terminal }),
   };
 }

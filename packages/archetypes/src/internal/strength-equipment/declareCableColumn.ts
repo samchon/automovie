@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
+import type { AutoMovieArchetypeCableMachine } from "../models/gym/AutoMovieArchetypeCableMachine";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -98,7 +98,7 @@ export function declareCableColumn(
     part: string,
     side: 1 | -1,
   ): ICableMachineForm.Node<IAutoMovieModelElement> => {
-    const at = sum(x, scaled(side * 0.5, quantity<Dimension>("rodSpacing")));
+    const at = sum(x, scaled(scaled<never>(side, 0.5), quantity<Dimension>("rodSpacing")));
     return {
       id: id(part),
       color: colors.metal,

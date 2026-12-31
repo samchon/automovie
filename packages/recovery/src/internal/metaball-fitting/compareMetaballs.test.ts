@@ -1,8 +1,8 @@
 import type {
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
   IAutoMovieMesh,
 } from "@automovie/interface";
-import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
+import type { IAutoMovieRecoveryMetaball } from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -11,7 +11,7 @@ import { compareMetaballs } from "./compareMetaballs";
 describe("compareMetaballs", () => {
   test("reads each replay mesh once for comparison and indexes only overlapping parts", (): void => {
     for (const count of [2, 4, 8]) {
-      const source: Artifact.ISource = {
+      const source: IAutoMovieRecoveryMetaball.ISource = {
         source: "tetrahedra", components: [],
         registration: {
           frame: "table", metresPerUnit: 0.001, handedness: "right-handed", uncertainty: [],
@@ -19,7 +19,7 @@ describe("compareMetaballs", () => {
           sourceToRegistered: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
         },
       };
-      const artifact: Artifact = {
+      const artifact: IAutoMovieRecoveryMetaball = {
         source: source.source, registration: source.registration, version: 1, units: "m",
         policy: {
           toleranceMm: 1, maxElements: 2, maxIterations: 8, maxSamples: 8,
@@ -27,17 +27,17 @@ describe("compareMetaballs", () => {
         },
         parts: [],
       };
-      const replay: Artifact.IReplay = { artifact, parts: [] };
-      const triangles: Point[] = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]];
+      const replay: IAutoMovieRecoveryMetaball.IReplay = { artifact, parts: [] };
+      const triangles: AutoMovieVector3Tuple[] = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]];
       const buffers: number[][] = [];
       let reads: number = 0;
       for (let i: number = 0; i < count; ++i) {
         const x: number = i * 2;
         const id: string = String(i);
-        const vertices: Point[] = [[x, 0, 0], [x + 1, 0, 0], [x, 1, 0], [x, 0, 1]];
+        const vertices: AutoMovieVector3Tuple[] = [[x, 0, 0], [x + 1, 0, 0], [x, 1, 0], [x, 0, 1]];
         source.components.push({
           id, triangles,
-          vertices: vertices.map(([a, b, c]: Point): Point => [a * 1000, b * 1000, c * 1000]),
+          vertices: vertices.map(([a, b, c]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [a * 1000, b * 1000, c * 1000]),
         });
         const positions: number[] = vertices.flat();
         buffers.push(positions);
@@ -70,8 +70,8 @@ describe("compareMetaballs", () => {
       assert.ok(overlap.success);
       for (const row of overlap.value)
         assert.deepEqual(row.topology, artifact.parts
-          .filter((p: Artifact.IPart): boolean => p.id !== row.id)
-          .map((p: Artifact.IPart): string => "Intersects " + p.id));
+          .filter((p: IAutoMovieRecoveryMetaball.IPart): boolean => p.id !== row.id)
+          .map((p: IAutoMovieRecoveryMetaball.IPart): string => "Intersects " + p.id));
       // Reading the flat buffer, admitting XYZ, copying and recording length.
       assert.ok(reads <= 5 * count);
       if (count !== 2) continue;

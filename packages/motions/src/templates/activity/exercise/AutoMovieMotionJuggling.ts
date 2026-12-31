@@ -17,6 +17,11 @@ const { act, at, borne, lasts, leading } = labelled("Juggling");
 
 /** Things that are thrown and caught in a pattern. */
 export namespace AutoMovieMotionJuggling {
+  /** A hold that says how it takes a thing that flies in. `over: 0` takes it at once, and more seconds let the rest of its place and speed run out. */
+  export interface ICatch extends IAutoMovieMotionJoin {
+    readonly begin: NonNullable<IAutoMovieMotionJoin["begin"]>;
+  }
+
   /** A pattern of throws and catches. */
   export interface IJuggle extends IAutoMovieMotionStart {
     /** What holds each thing until `thrown`. Both sites face each other. */
@@ -32,10 +37,12 @@ export namespace AutoMovieMotionJuggling {
      *
      * A thing that an end holds as the pass begins is held again as it ends, or `after` takes it.
      */
-    readonly pattern: Omit<AutoMovieMotionReach.IRepeat, keyof IAutoMovieMotionStart>;
+    readonly pattern: Omit<AutoMovieMotionReach.IRepeat, keyof IAutoMovieMotionStart | "touches"> & {
+      readonly touches: readonly (AutoMovieMotionReach.IRepeat.ITouch & ICatch)[];
+    };
 
     /** What holds each thing from `caught` on. Both sites face each other. Empty, the last throws are not caught here. */
-    readonly after: readonly IAutoMovieMotionJoin[];
+    readonly after: readonly ICatch[];
 
     /** How long it is held then. `null`, to the end of the staging. */
     readonly lasts: AutoMovieMotionWhen | null;
@@ -50,7 +57,7 @@ export namespace AutoMovieMotionJuggling {
    * Any number of things and ends do, also those of two bodies that pass to each other.
    *
    * @returns The act with the moments `begin`, `thrown`, at which the first pass begins, `caught`,
-   *   at which the last one is over, and `end`.
+   *   at which the last one is over, and `end` only when `lasts` is finite.
    */
   export function juggle(props: IJuggle): IAutoMovieStagingGroup {
     const { location } = props;
@@ -67,18 +74,12 @@ export namespace AutoMovieMotionJuggling {
             index: number,
           ): StatementDraft =>
             AutoMovieMotionContact.rest({ ...join, id: `before${index}`, location, from: at("begin"), lasts: at("thrown"), stance: UNSTATED })),
-          AutoMovieMotionReach.repeat({
-            ...pattern,
-            id: "pattern",
-            location,
-            from: at("thrown"),
-            touches: pattern.touches.map((touch) => ({ ...touch, begin: touch.begin ?? { over: 0 } })),
-          }),
+          AutoMovieMotionReach.repeat({ ...pattern, id: "pattern", location, from: at("thrown") }),
           ...held.map((
-            join: IAutoMovieMotionJoin,
+            join: ICatch,
             index: number,
           ): StatementDraft =>
-            AutoMovieMotionContact.rest({ ...join, begin: join.begin ?? { over: 0 }, id: `after${index}`, location, from: at("caught"), lasts: end, stance: UNSTATED })),
+            AutoMovieMotionContact.rest({ ...join, id: `after${index}`, location, from: at("caught"), lasts: end, stance: UNSTATED })),
           ...stood(leading("thrown", prepares, at("caught")), at("thrown"), stance),
         ],
       };

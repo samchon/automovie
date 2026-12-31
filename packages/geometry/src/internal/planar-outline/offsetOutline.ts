@@ -73,9 +73,11 @@ export function offsetOutline(
   const heapEdge: number[] = [];
   const heapTime: number[] = [];
   const heapVer: number[] = [];
-  const less = (a: number, b: number): boolean =>
-    heapTime[a]! < heapTime[b]! ||
-    (heapTime[a]! === heapTime[b]! && heapEdge[a]! > heapEdge[b]!);
+  const less = (a: number, b: number): boolean => {
+    const timeA: number = heapTime[a]!;
+    const timeB: number = heapTime[b]!;
+    return timeA < timeB || (timeA === timeB && heapEdge[a]! > heapEdge[b]!);
+  };
   const swap = (a: number, b: number): void => {
     const te: number = heapEdge[a]!;
     heapEdge[a] = heapEdge[b]!;

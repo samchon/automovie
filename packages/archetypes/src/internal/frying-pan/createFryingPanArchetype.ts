@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
+import type { AutoMovieArchetypeFryingPan } from "../models/props/household/AutoMovieArchetypeFryingPan";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -70,7 +70,7 @@ export function createFryingPanArchetype(
       stop: "exit",
     },
     axes: "model",
-    offset: { z: scaled(-inside * toward, wall) },
+    offset: { z: scaled(scaled<never>(scaled<never>(-1, inside), toward), wall) },
   });
   const alongHandle = (share: number): Anchor => ({
     part: null,
@@ -107,7 +107,7 @@ export function createFryingPanArchetype(
       shape: {
         type: "oval",
         across: scaled(0.5, handleWidth),
-        along: scaled(0.5 * bracketDepth, wall),
+        along: scaled(scaled<never>(0.5, bracketDepth), wall),
         from: onWall(0, scaled(bracket.from, depth), 1, 0),
         to: onWall(0, scaled(bracket.to, depth), 1, 0),
       },
@@ -118,8 +118,8 @@ export function createFryingPanArchetype(
       id: "handleTang",
       shape: {
         type: "oval",
-        across: scaled(0.5 * tangWidth, handleWidth),
-        along: scaled(0.5 * tangThickness, handleThickness),
+        across: scaled(scaled<never>(0.5, tangWidth), handleWidth),
+        along: scaled(scaled<never>(0.5, tangThickness), handleThickness),
         from: onWall(0, rootHeight, 1, 0.5),
         to: alongHandle(tang),
       },
@@ -196,7 +196,7 @@ export function createFryingPanArchetype(
         facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
       },
       aperture: handleThickness,
-      length: scaled(1 - tang, handleLength),
+      length: scaled(difference<never>(1, tang), handleLength),
     },
     ...(helperHandle !== undefined
       ? [
@@ -293,7 +293,7 @@ export function createFryingPanArchetype(
           ? []
           : [
               {
-                terms: { handleLength: 1 - tang },
+                terms: { handleLength: difference<never>(1, tang) },
                 minimum: hold,
                 reason: "A whole hand fits on the handle beyond its tang.",
               },

@@ -199,4 +199,97 @@ describe("renderSoundGraph", (): void => {
     );
     assert.ok(altered.some((v, i) => Math.abs(v - actual[i]!) > 0.1));
   });
+
+  test("coupled linear-chirp recurrence matches exact phase accumulation across sweeps and piecewise breaks within 1e-11", (): void => {
+    const cases: readonly {
+      readonly name: string;
+      readonly hz: readonly { readonly at: number; readonly value: number }[];
+      readonly harmonics?: readonly number[];
+    }[] = [
+      {
+        name: "rising",
+        hz: [{ at: 0, value: 120 }, { at: 0.25, value: 1400 }],
+        harmonics: [1, 0.4, 0.2],
+      },
+      {
+        name: "falling",
+        hz: [{ at: 0, value: 2400 }, { at: 0.25, value: 200 }],
+        harmonics: [1, 0.5],
+      },
+      {
+        name: "piecewise-jump",
+        hz: [
+          { at: 0, value: 150 },
+          { at: 0.1, value: 600 },
+          { at: 0.1, value: 1200 },
+          { at: 0.2, value: 300 },
+          { at: 0.25, value: 300 },
+        ],
+        harmonics: [1, 0.25],
+      },
+      {
+        name: "tiny-slope-to-hold-knot",
+        hz: [
+          { at: 0, value: 375 },
+          { at: 2 / RATE, value: 375 + 8e-11 },
+        ],
+        harmonics: [1],
+      },
+      {
+        name: "high-harmonic-sweep",
+        hz: [
+          { at: 0, value: 200 },
+          { at: 0.25, value: 1000 },
+        ],
+        harmonics: [1, 0.5, 0.25, 0.2, 0.15, 0.1, 0.08, 0.05],
+      },
+    ];
+    for (const c of cases) {
+      const actual: Float64Array = render(
+        { type: "oscillator", hz: c.hz, harmonics: c.harmonics },
+        0.25,
+      );
+      const harmonics = c.harmonics ?? [1];
+      const evalHz = (i: number): number => {
+        const t: number = i / RATE;
+        if (t <= c.hz[0]!.at) return c.hz[0]!.value;
+        for (let k: number = 1; k < c.hz.length; ++k) {
+          const prev = c.hz[k - 1]!;
+          const next = c.hz[k]!;
+          if (t < next.at) {
+            const u: number = (t - prev.at) / (next.at - prev.at);
+            return prev.value + (next.value - prev.value) * u;
+          }
+        }
+        return c.hz.at(-1)!.value;
+      };
+      let turns: number = 0;
+      let now: number = evalHz(0);
+      let maxErr: number = 0;
+      for (let i: number = 0; i < actual.length; ++i) {
+        let expected: number = 0;
+        const phase: number = 2 * Math.PI * turns;
+        for (let order: number = 1; order <= harmonics.length; ++order) {
+          if (order * now < RATE / 2)
+            expected += harmonics[order - 1]! * Math.sin(order * phase);
+        }
+        maxErr = Math.max(maxErr, Math.abs(actual[i]! - expected));
+        const next: number = evalHz(i + 1);
+        turns = (turns + (now + next) / 2 / RATE) % 1;
+        now = next;
+      }
+      assert.ok(maxErr < 1e-11, `${c.name} maxErr=${maxErr}`);
+    }
+
+    // Positive control: altering the sweep end frequency changes the signal.
+    const a: Float64Array = render(
+      { type: "oscillator", hz: [{ at: 0, value: 120 }, { at: 0.25, value: 1400 }] },
+      0.25,
+    );
+    const b: Float64Array = render(
+      { type: "oscillator", hz: [{ at: 0, value: 120 }, { at: 0.25, value: 1600 }] },
+      0.25,
+    );
+    assert.ok(a.some((v, i) => Math.abs(v - b[i]!) > 0.5));
+  });
 });

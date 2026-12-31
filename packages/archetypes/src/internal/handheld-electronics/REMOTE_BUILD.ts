@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
+import type { AutoMovieArchetypeRemote } from "../models/props/instrument/AutoMovieArchetypeRemote";
 
 /** The build of a remote. The sizes are estimates that an author can state over. */
 export const REMOTE_BUILD: AutoMovieArchetypeRemote.IBuild = {

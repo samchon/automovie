@@ -638,15 +638,39 @@ function findRealRoots(powers: readonly number[]): number[] {
   const mirrored: number[] = scaled.map(
     (value: number, i: number): number => (i % 2 === 0 ? value : -value),
   );
-  // Roots beyond one are the reciprocals of the reversed polynomial's roots.
-  return [scaled, mirrored].flatMap((side: number[], sign: number): number[] =>
-    [
-      ...rootsViewPolynomial(side),
-      ...rootsViewPolynomial(side.slice().reverse())
-        .filter((root: number): boolean => root > 0)
-        .map((root: number): number => 1 / root),
-    ].map((root: number): number => (sign === 0 ? root : -root)),
+  // rootsViewPolynomial searches open (0, 1); test the 0 and ±1 chart seams once.
+  const sumAbs: number = scaled.reduce(
+    (sum: number, value: number): number => sum + Math.abs(value),
+    0,
   );
+  const seamTolerance: number =
+    Math.max(64, 2 * scaled.length) * Number.EPSILON * sumAbs;
+  const seams: number[] = [];
+  if (Math.abs(scaled[0]!) <= seamTolerance) seams.push(0);
+  if (
+    Math.abs(
+      scaled.reduce((sum: number, value: number): number => sum + value, 0),
+    ) <= seamTolerance
+  )
+    seams.push(1);
+  if (
+    Math.abs(
+      mirrored.reduce((sum: number, value: number): number => sum + value, 0),
+    ) <= seamTolerance
+  )
+    seams.push(-1);
+  // Roots beyond one are the reciprocals of the reversed polynomial's roots.
+  return [
+    ...seams,
+    ...[scaled, mirrored].flatMap((side: number[], sign: number): number[] =>
+      [
+        ...rootsViewPolynomial(side),
+        ...rootsViewPolynomial(side.slice().reverse())
+          .filter((root: number): boolean => root > 0)
+          .map((root: number): number => 1 / root),
+      ].map((root: number): number => (sign === 0 ? root : -root)),
+    ),
+  ];
 }
 
 function multiplyPowers(a: readonly number[], b: readonly number[]): number[] {

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRecoveryError } from "../contracts";
 
-import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
+import type { AutoMovieRecoveryHumanPhoto } from "../../photo/AutoMovieRecoveryHumanPhoto";
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import type { IRecoveryPhotoLens } from "../photo-recovery/IRecoveryPhotoLens";
@@ -19,9 +19,9 @@ import { sampleRecoveryPhotoLens } from "../photo-recovery/sampleRecoveryPhotoLe
  * is named, so a score over fewer sites is never taken for a whole one.
  */
 export function projectHumanPhoto(
-  view: Photo.IProjectionView,
-  candidate: Photo.IProjectionCandidate,
-): IAutoMovieResult<Photo.IProjection, IAutoMovieRecoveryError, Photo.IProjection | null> {
+  view: AutoMovieRecoveryHumanPhoto.IProjectionView,
+  candidate: AutoMovieRecoveryHumanPhoto.IProjectionCandidate,
+): IAutoMovieResult<AutoMovieRecoveryHumanPhoto.IProjection, IAutoMovieRecoveryError, AutoMovieRecoveryHumanPhoto.IProjection | null> {
   const errors: IAutoMovieRecoveryError[] = [];
   function tell(path: string, reason: string): void {
     errors.push(recoveryFinding(path, "refused", reason));
@@ -56,7 +56,7 @@ export function projectHumanPhoto(
     matrix: chart.value.matrix,
     distortion: null,
   };
-  const sites = new Map<string, Photo.IProjectedSite>();
+  const sites = new Map<string, AutoMovieRecoveryHumanPhoto.IProjectedSite>();
   let squared: number = 0;
   for (const [id, observed] of view.visible) {
     const [x, y] = observed.pixel;
@@ -165,7 +165,7 @@ export function projectHumanPhoto(
         if (seen && predicted) ++intersection;
       }
   }
-  const value: Photo.IProjection = {
+  const value: AutoMovieRecoveryHumanPhoto.IProjection = {
     sites,
     rmsPx: sites.size ? Math.sqrt(squared / sites.size) : null,
     validPixels,

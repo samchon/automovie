@@ -486,13 +486,18 @@ export function prepareKktFactor(
     const authored: Float64Array = new Float64Array(totalEntries);
     const numericValues: Float64Array = numeric.values;
     let authoredSmall: boolean = true;
-    for (let i: number = 0; i < totalEntries; i++) {
-      const at: number = sources[i]!;
-      const value: number =
-        at < 0 ? numericEdges[~at]!.value : (numericValues[at] ?? 0);
-      authored[i] = value;
-      if (authoredSmall && Math.abs(value) > SAFE_OPERAND_BOUND)
-        authoredSmall = false;
+    // The last slot of each column belongs to P or the cone update. Its
+    // zero-initialized source index does not refer to coefficient zero.
+    for (let column: number = 0; column < size; ++column) {
+      const end: number = diagonal[column]!;
+      for (let i: number = ap[column]!; i < end; ++i) {
+        const at: number = sources[i]!;
+        const value: number =
+          at < 0 ? numericEdges[~at]!.value : numericValues[at]!;
+        authored[i] = value;
+        if (authoredSmall && Math.abs(value) > SAFE_OPERAND_BOUND)
+          authoredSmall = false;
+      }
     }
 
     let maxPrimalDiagonal: number = 0;
@@ -721,13 +726,20 @@ export function prepareKktFactor(
       panel?: Float64Array,
     ): Float64Array | undefined {
       if (rhs.length !== size) return undefined;
-      const { permuted, error, sumsHigh, sumsLow, pair, first, second } =
-        ensureSolveWorkspace();
+      const scratch: IKktSolveWorkspace = ensureSolveWorkspace();
+      const { permuted, error, sumsHigh, sumsLow, pair, first, second } = scratch;
       let normb: number = 0;
-      for (let at: number = 0; at < size; at++) {
-        const value: number = rhs[order[at]!]!;
-        permuted[at] = value;
-        normb = Math.max(normb, Math.abs(value));
+      // A caller's indexed read may enter a second solve on this pattern.
+      // Hide the partially filled permutation until all caller reads finish.
+      solveWorkspace = undefined;
+      try {
+        for (let at: number = 0; at < size; at++) {
+          const value: number = rhs[order[at]!]!;
+          permuted[at] = value;
+          normb = Math.max(normb, Math.abs(value));
+        }
+      } finally {
+        solveWorkspace = scratch;
       }
       substituteSupernodal(
         superStarts,
@@ -787,21 +799,29 @@ export function prepareKktFactor(
       pairOut: readonly [Float64Array, Float64Array],
     ): readonly [Float64Array, Float64Array] | undefined {
       if (rhsA.length !== size || rhsB.length !== size) return undefined;
-      const { permuted, error, sumsHigh, sumsLow, pair, first, second } =
-        ensureSolveWorkspace();
-      const { permutedB, solutionB, errorB, trialB } = ensurePairWorkspace();
+      const scratch: IKktSolveWorkspace = ensureSolveWorkspace();
+      const other: ReturnType<typeof ensurePairWorkspace> = ensurePairWorkspace();
+      const { permuted, error, sumsHigh, sumsLow, pair, first, second } = scratch;
+      const { permutedB, solutionB, errorB, trialB } = other;
       let normA: number = 0;
       let normB: number = 0;
-      for (let at: number = 0; at < size; at++) {
-        const orig: number = order[at]!;
-        const va: number = rhsA[orig]!;
-        const vb: number = rhsB[orig]!;
-        permuted[at] = va;
-        permutedB[at] = vb;
-        const absA: number = Math.abs(va);
-        const absB: number = Math.abs(vb);
-        if (absA > normA) normA = absA;
-        if (absB > normB) normB = absB;
+      solveWorkspace = undefined;
+      pairWorkspace = undefined;
+      try {
+        for (let at: number = 0; at < size; at++) {
+          const orig: number = order[at]!;
+          const va: number = rhsA[orig]!;
+          const vb: number = rhsB[orig]!;
+          permuted[at] = va;
+          permutedB[at] = vb;
+          const absA: number = Math.abs(va);
+          const absB: number = Math.abs(vb);
+          if (absA > normA) normA = absA;
+          if (absB > normB) normB = absB;
+        }
+      } finally {
+        solveWorkspace = scratch;
+        pairWorkspace = other;
       }
       first.set(permuted);
       solutionB.set(permutedB);

@@ -1,4 +1,5 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -9,14 +10,14 @@ import { limitsOfLoad } from "./limitsOfLoad";
 import { measureFlatSupport } from "./measureFlatSupport";
 import { prepareBearingReader } from "./prepareBearingReader";
 
-const at = (x: number, y: number, z: number): Vector => ({ x, y, z });
+const at = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
 const NAMED = { body: "one", part: "trunk" } as const;
 
 /** Two points 0.6 m apart along X that press along a normal, each with a friction of 0.5. */
-const pair = (normal: Vector, pull: number | null = null): readonly AutoMovieKinematicsMassSupport.IContact[] => [-0.3, 0.3].map((x, relation) => ({
+const pair = (normal: IAutoMovieVector3, pull: number | null = null): readonly AutoMovieKinematicsMassSupport.IContact[] => [-0.3, 0.3].map((x, relation) => ({
   relation, corners: [at(x, 0, 0)], normal, friction: 0.5, most: null, pull, force: null, share: null, habit: null,
 }));
-const tell = (force: Vector, moment: Vector, contacts = pair(at(0, 1, 0))) =>
+const tell = (force: IAutoMovieVector3, moment: IAutoMovieVector3, contacts = pair(at(0, 1, 0))) =>
   limitsOfLoad({ force, moment }, at(0, 1, 0), contacts, NAMED).map(({ field, limit, asked }) => [field, limit.value, limit.unit, Number(asked!.value.toFixed(9))]);
 
 test.each([
@@ -113,7 +114,7 @@ test("a second supporting contact clips the pressure segment for either directio
   assert.ok(measureFlatSupport(question));
   // Both shears round to 6 N. Only the axial one is within the
   // strongest contact's capacity, even with exact collinearity.
-  for (const z of [0, 2 ** -100]) {
+  for (const z of [0, AutoMovieGeometryMath.pow(2, -100)]) {
     const aligned = {
       ...question, force: at(6, 8, z), near: 1e-13,
       contacts: question.contacts.map((one, i) => ({ ...one, corners: [at(i * 6, 0, i * z)] })),
@@ -162,6 +163,32 @@ test("a reaction parallel to a tilted normal needs no tangential force", () => {
   const normal = at(component, component, component);
   const contact = { ...pair(normal)[0]!, corners: [zero], friction: 0 };
   assert.deepEqual(limitsOfLoad({ force: normal, moment: zero }, zero, [contact], NAMED), []);
+});
+
+test("one corner separates a misplaced force line from a couple along the force", () => {
+  const zero = at(0, 0, 0);
+  for (const turn of [
+    (x: number, y: number, z: number) => at(x, y, z),
+    (x: number, y: number, z: number) => at(z, x, y),
+  ]) {
+    const up = turn(0, 1, 0);
+    const contact = { ...pair(up)[0]!, corners: [zero] };
+    const reader = prepareBearingReader([contact], turn(0, -1, 0), 1e-6);
+    const force = turn(5, 12, 0);
+    const load = { force, moment: zero };
+    const beside = turn(0, 0, 1);
+    // A translation of one metre restores equilibrium. No couple is needed.
+    near(acceptStaged(reader.read(load, beside, true)), -1, 1e-9, "distance to the force line");
+    assert.deepEqual(limitsOfLoad(load, beside, [contact], NAMED), []);
+    // The pitch has zero vertical component but projects to 5 Nm along the force.
+    const tilted = { force, moment: turn(13, 0, 0) };
+    assert.equal(acceptStaged(reader.read(tilted, zero, true)), -Infinity);
+    const limits = limitsOfLoad(tilted, zero, [contact], NAMED);
+    assert.deepEqual(limits.map(({ field }) => field), ["moment"]);
+    near(limits[0]!.asked!.value, 5, 1e-12, "minimum couple at any centre");
+    const couple = limitsOfLoad({ force: zero, moment: tilted.moment }, beside, [contact], NAMED);
+    assert.deepEqual(couple.map(({ asked }) => asked?.value), [13]);
+  }
 });
 
 test("a rounded moment at one supporting contact leaves equilibrium open", () => {
@@ -233,11 +260,42 @@ test("a transverse demand without pressure has no finite coefficient", (): void 
   assert.deepEqual(tell(at(0, 100, 0), up, [fixed[0]!]), [["moment", 0, "N*m", 1]]);
 });
 
+test("a limit names the contacts that set it, and those whose pull nobody states", (): void => {
+  const zero = at(0, 0, 0);
+  const address = (relation: number) => ({ path: [`hold-${relation}`], passes: [] });
+  const up = at(0, 1, 0);
+  const [drawn] = limitsOfLoad({ force: at(0, -30, 0), moment: zero }, at(0, 1, 0), pair(up), NAMED, address);
+  assert.deepEqual([drawn!.field, drawn!.contacts, drawn!.unstated], ["pull", [address(0), address(1)], [address(0), address(1)]]);
+  // Only the contact that declares no pull is unstated.
+  const held = pair(up).map((one, i) => ({ ...one, pull: i === 0 ? 10 : null }));
+  const [partly] = limitsOfLoad({ force: at(0, -30, 0), moment: zero }, at(0, 1, 0), held, NAMED, address);
+  assert.deepEqual(partly!.unstated, [address(1)]);
+  // A limit of another kind states no pull, and an unknown relation is left out.
+  const [heavy] = limitsOfLoad(
+    { force: at(0, 60, 0), moment: zero }, zero, pair(up).map((one) => ({ ...one, most: 20 })), NAMED,
+    (relation) => (relation === 0 ? address(0) : undefined),
+  );
+  assert.deepEqual([heavy!.field, heavy!.contacts, heavy!.unstated], ["load", [address(0)], undefined]);
+});
+
+test("one contact is named where only its own part of the load is beyond it", (): void => {
+  const zero = at(0, 0, 0);
+  const up = at(0, 1, 0);
+  const contacts = pair(up).map((one, i) => ({ ...one, most: i === 0 ? 30 : null }));
+  const address = (relation: number) => ({ path: [`hold-${relation}`], passes: [] });
+  // 100 N at x = -0.15 puts 75 N on the point at x = -0.3, although both together have no limit.
+  const limits = limitsOfLoad({ force: at(0, 100, 0), moment: zero }, at(-0.15, 0, 0), contacts, NAMED, address);
+  assert.deepEqual(limits.map(({ field, limit, contacts: named }) => [field, limit.value, named]), [["load", 30, [address(0)]]]);
+  assert.ok(Math.abs(limits[0]!.asked!.value - 75) <= 1e-9);
+  // At x = 0.15 that point presses 25 N.
+  assert.deepEqual(limitsOfLoad({ force: at(0, 100, 0), moment: zero }, at(0.15, 0, 0), contacts, NAMED), []);
+});
+
 test("the diameter bound holds for a large regular polygon", (): void => {
   for (const count of [512, 1024]) {
     const corners = Array.from({ length: count }, (_, i) => {
       const angle = (2 * Math.PI * i) / count;
-      return at(0.3 * Math.cos(angle), 0, 0.3 * Math.sin(angle));
+      return at(0.3 * AutoMovieGeometryMath.cos(angle), 0, 0.3 * AutoMovieGeometryMath.sin(angle));
     });
     assert.deepEqual(tell(at(0, 100, 0), at(0, 40, 0), [{ ...pair(at(0, 1, 0))[0]!, corners }]), [
       ["friction", 0.5, "1", Number(((40 * Math.sqrt(3)) / 60).toFixed(9))],

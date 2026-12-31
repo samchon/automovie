@@ -125,6 +125,13 @@ describe("AutoMovieGeometryTypography", (): void => {
       }));
     }
     const o: IAutoMovieTessellation = build("O");
+    const incomplete = AutoMovieGeometryTypography.prepareTextGeometry({
+      text: "LZ", font, size: 1, box: { width: 2, height: 1 }, tolerance,
+    });
+    assert.ok(!incomplete.success);
+    assert.equal(incomplete.errors.length, 1);
+    assert.match(incomplete.errors[0]!.reason, /U\+005A/u);
+    assert.deepEqual(incomplete.value, build("L"));
     const glyph: IAutoMovieFontGlyph = font.glyphs.find(
       (g: IAutoMovieFontGlyph): boolean => g.codePoint === 0x4f,
     )!;
@@ -177,6 +184,9 @@ describe("AutoMovieGeometryTypography", (): void => {
     assert.equal(area(square(0, 4, 1), square(1, 2, 1)), 16, "a contour along its surrounding is solid");
     assert.equal(area(square(0, 4, 1), square(2, 6, 1)), 28, "overlapping strokes count once");
     assert.equal(area([...square(0, 4, 1), ...square(0, 2, 1)]), 16, "a contour wound twice is solid");
+    assert.equal(area([[0, 0]], [[0, 0], [1, 1], [2, 2]]), 0);
+    assert.equal(area(square(0, 4, 1), square(0, 4, -1)), 0, "opposite contours cancel");
+    assert.throws(() => AutoMovieGeometryTypography.regionsOfGlyph(glyph, 1, 0), /positive/);
 
     // 4. Facing.
     const lo: IAutoMovieTessellation = build("LO");
@@ -262,6 +272,26 @@ describe("AutoMovieGeometryTypography", (): void => {
     assert.ok(!part.success);
     assert.match(part.errors[0]!.reason, /U\+005A/u);
     assert.deepEqual(part.value, mesh);
+
+    // Caps and sides have distinct normals, so match directed edges by position.
+    for (const text of ["O", "+"]) {
+      const solid = whole(letter(0.01, text));
+      const edges = new Set<string>();
+      const keys = Array.from(solid.indices!, (i) => solid.positions.slice(3 * i, 3 * i + 3).join(","));
+      for (let i = 0; i < keys.length; ++i) {
+        const from = keys[i]!;
+        const to = keys[i % 3 === 2 ? i - 2 : i + 1]!;
+        assert.notEqual(from, to);
+        const key = from + "/" + to;
+        assert.ok(!edges.has(key), key);
+        edges.add(key);
+      }
+      assert.ok(edges.size > 0);
+      for (const key of edges) {
+        const [from, to] = key.split("/");
+        assert.ok(edges.has(to + "/" + from), key);
+      }
+    }
   });
 
   /**
@@ -449,7 +479,13 @@ describe("AutoMovieGeometryTypography", (): void => {
       collector,
       { production: "p1", assets: [] },
     );
-    assert.ok(issues.length >= 5);
+    assert.deepEqual(issues, [
+      "$input.fonts[0].data: embedded font data must be nonempty padded standard base64 without a data: prefix",
+      "$input.fonts[0].digest: embedded font digest must be sha256: and 64 lowercase hexadecimal digits",
+      "$input.fonts[0].origin: embedded font origin must name the production source file and function that build the bytes",
+      '$input.fonts[1].id: font source id "dup" must be unique among the shot\'s fonts',
+      '$input.fonts[1].asset: font asset "fonts/missing.ttf" is not registered in the project asset ledger; register its path, digest, licence and font use',
+    ]);
 
     assert.throws(
       () => AutoMovieGeometryTypography.flattenQuadratic([0, 0], [1, 1], [2, 0], 0),
@@ -472,5 +508,198 @@ describe("AutoMovieGeometryTypography", (): void => {
       depth: 0,
     });
     assert.equal(badDepth.success, false);
+  });
+
+  test("reuses distinct glyph forms once across repeated characters, prunes shaping/breaking/nesting work, and preserves edit/undo parity", (): void => {
+    // 1. Per-glyph reuse in prepareTextGeometry & buildRaisedLettering; zero contour reads in layoutText.
+    for (const repeat of [8, 16]) {
+      const baseFont: IAutoMovieFont = syntheticFont();
+      let contourReads: number = 0;
+      const observedFont: IAutoMovieFont = {
+        ...baseFont,
+        glyphs: baseFont.glyphs.map((g: IAutoMovieFontGlyph): IAutoMovieFontGlyph => ({
+          ...g,
+          get contours() {
+            ++contourReads;
+            return g.contours;
+          },
+        })),
+      };
+      const text: string = "L".repeat(repeat);
+      const layout = AutoMovieGeometryTypography.layoutText({
+        font: observedFont,
+        text,
+        size: 0.1,
+        box: { width: 5, height: 1 },
+      });
+      assert.equal(layout.success, true);
+      assert.equal(contourReads, 0);
+
+      const flat = AutoMovieGeometryTypography.prepareTextGeometry({
+        font: observedFont,
+        text,
+        size: 0.1,
+        box: { width: 5, height: 1 },
+        tolerance: 0.001,
+      });
+      assert.equal(flat.success, true);
+      assert.equal(contourReads, 1);
+
+      contourReads = 0;
+      const raised = AutoMovieGeometryTypography.buildRaisedLettering({
+        font: observedFont,
+        text,
+        size: 0.1,
+        box: { width: 5, height: 1 },
+        tolerance: 0.001,
+        depth: 0.01,
+      });
+      assert.equal(raised.success, true);
+      assert.equal(contourReads, 1);
+      const raise = (text: string, depth: number) => whole(AutoMovieGeometryTypography.buildRaisedLettering({
+        font: baseFont, text, depth, size: 0.1, box: { width: 5, height: 1 }, tolerance: 0.001,
+      }));
+      const changed = raise("O".repeat(repeat), 0.02);
+      assert.notDeepEqual(changed.positions, raised.value.positions);
+      assert.deepEqual(raise(text, 0.01), raised.value);
+
+      // Edit and undo match fresh parity bit-for-bit.
+      const edited = AutoMovieGeometryTypography.prepareTextGeometry({
+        font: baseFont,
+        text: "O".repeat(repeat),
+        size: 0.1,
+        box: { width: 5, height: 1 },
+        tolerance: 0.001,
+      });
+      const restored = AutoMovieGeometryTypography.prepareTextGeometry({
+        font: baseFont,
+        text,
+        size: 0.1,
+        box: { width: 5, height: 1 },
+        tolerance: 0.001,
+      });
+      assert.equal(edited.success, true);
+      assert.equal(restored.success, true);
+      if (flat.success && edited.success && restored.success) {
+        assert.notDeepEqual(edited.value.positions, flat.value.positions);
+        assert.deepEqual(restored.value, flat.value);
+      }
+    }
+
+    // 2. flattenQuadratic uses 1 step on collinear segments and scales cleanly across extreme scales.
+    for (const scale of [1e-4, 1, 1e4]) {
+      const straight = AutoMovieGeometryTypography.flattenQuadratic(
+        [0, 0],
+        [0.5 * scale, 0],
+        [1 * scale, 0],
+        1e-3 * scale,
+      );
+      assert.equal(straight.length, 2);
+      const curved = AutoMovieGeometryTypography.flattenQuadratic(
+        [0, 0],
+        [0.5 * scale, 0.25 * scale],
+        [1 * scale, 0],
+        1e-3 * scale,
+      );
+      assert.ok(curved.length > 2);
+      for (let i = 1; i < curved.length; ++i) {
+        // For equal parameter steps the quadratic's chord error peaks halfway.
+        const t = (i - 0.5) / (curved.length - 1);
+        const mid: AutoMovieVector2Tuple = [t * scale, 0.5 * scale * t * (1 - t)];
+        const deviation = distanceToSegment(mid, curved[i - 1]!, curved[i]!);
+        assert.ok(deviation > 0 && deviation <= 1e-3 * scale);
+      }
+    }
+
+    // 3. breakTextLines evaluates fits() strictly at UAX #14 break points, not every character.
+    for (const words of [16, 32]) {
+      const sample: string = Array.from({ length: words }, () => "abcdef").join(" ");
+      let fitCalls: number = 0;
+      const lines = AutoMovieGeometryTypography.breakTextLines(sample, (line: IAutoMovieLayoutText.ITextLine): boolean => {
+        ++fitCalls;
+        return line.text.length <= 20;
+      });
+      assert.ok(lines.length >= 4);
+      assert.ok(fitCalls <= 2 * words, `expected O(words) fits calls, got ${fitCalls} for ${words} words (${sample.length} chars)`);
+      assert.ok(fitCalls < sample.length);
+    }
+
+    // 4. needsShaping fast-paths ASCII with zero String.prototype.normalize calls.
+    const origNormalize = String.prototype.normalize;
+    let normalizeCalls: number = 0;
+    String.prototype.normalize = (function (this: string, form?: string): string {
+      ++normalizeCalls;
+      return origNormalize.call(this, form);
+    }) as typeof origNormalize;
+    try {
+      for (const n of [64, 128]) {
+        assert.equal(AutoMovieGeometryTypography.needsShaping("A".repeat(n)), false);
+      }
+      assert.equal(normalizeCalls, 0);
+      assert.equal(AutoMovieGeometryTypography.needsShaping("\u05d0"), true);
+      assert.equal(AutoMovieGeometryTypography.needsShaping("\u1820"), true);
+      assert.equal(AutoMovieGeometryTypography.needsShaping("x\u0300"), true);
+      assert.equal(AutoMovieGeometryTypography.needsShaping("e\u0301"), false);
+    } finally {
+      String.prototype.normalize = origNormalize;
+    }
+
+    // 5. regionsOfGlyph handles N disjoint outer+hole pairs cleanly across N = 8, 16 with edit/undo parity.
+    for (const n of [8, 16]) {
+      const makeContour = (x0: number, y0: number, x1: number, y1: number, reverse: boolean): IAutoMovieFontSegment[] => {
+        const pts: AutoMovieVector2Tuple[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+        const ring = reverse ? pts.reverse() : pts;
+        return ring.map((start, i): IAutoMovieFontSegment => {
+          const end = ring[(i + 1) % 4]!;
+          return { start, control: [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2], end };
+        });
+      };
+      const contours: IAutoMovieFontSegment[][] = [];
+      for (let i: number = 0; i < n; ++i) {
+        const ox: number = i * 10;
+        contours.push(makeContour(ox, 0, ox + 4, 4, false));
+        contours.push(makeContour(ox + 1, 1, ox + 3, 3, true));
+      }
+      const res = AutoMovieGeometryTypography.regionsOfGlyph(
+        { codePoint: 0x4f, advance: 1000, contours },
+        0.001,
+        1e-5,
+      );
+      assert.equal(res.success, true);
+      if (res.success) {
+        assert.equal(res.value.length, n);
+        assert.ok(res.value.every((r) => (r.holes?.length ?? 0) === 1));
+      }
+    }
+
+    // 6. validateFontSources scales linearly over N = 8, 16 sources with edit/undo parity.
+    for (const n of [8, 16]) {
+      const issues: unknown[] = [];
+      const collector = {
+        push: (item: unknown): void => { issues.push(item); },
+        warn: (item: unknown): void => { issues.push(item); },
+      };
+      const goodDigest: string = "sha256:" + "a".repeat(64);
+      let paths = 0;
+      let lookups = 0;
+      const sources = Array.from({ length: n }, (_, i) => ({
+        id: `f${i}`,
+        kind: "asset" as const,
+        get asset() { ++lookups; return `fonts/f${i}.ttf`; },
+      }));
+      const ledger = {
+        production: "p1",
+        assets: Array.from({ length: n }, (_, i) => ({
+          get path() { ++paths; return `fonts/f${i}.ttf`; },
+          digest: goodDigest,
+          license: { identifier: "MIT", url: "https://example.invalid/font" },
+          uses: [{ production: "p1", consumer: { kind: "font" as const, id: `f${i}` }, reason: "Body" }],
+        })),
+      };
+      AutoMovieGeometryTypography.validateFontSources(sources, "$input.fonts", collector as never, ledger);
+      assert.equal(issues.length, 0);
+      assert.equal(paths, n);
+      assert.equal(lookups, n);
+    }
   });
 });

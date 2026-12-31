@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import type { AutoMovieArchetypeClayWorkpiece } from "../models/props/household/AutoMovieArchetypeClayWorkpiece";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { CLAY_WORKPIECE_UNITS } from "./CLAY_WORKPIECE_UNITS";
 

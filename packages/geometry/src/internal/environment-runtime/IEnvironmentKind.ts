@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentContent,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentModelSource,
@@ -11,6 +12,12 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 
 /** What the layout asks of one kind of content. It knows no kind by its name. */
 export interface IEnvironmentKind<Body> {
+  /** Resolve local relations and slot requirements before discovering placed models. */
+  select?(
+    body: IAutoMovieCompilerQueryContext.IData<Body>,
+    duplicate: (path: IEnvironmentKind.Path, id: string, reason: string, fix: string) => void,
+  ): IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentContent>;
+
   /** Every face that a finish covers. */
   finishes?(
     body: IAutoMovieCompilerQueryContext.IData<Body>,
@@ -78,6 +85,8 @@ export namespace IEnvironmentKind {
     /** The name of its pose. */
     readonly name: string;
     readonly path: Path;
+    /** A replacement directly contains the model, without another model field. */
+    readonly direct?: boolean;
     /** How far its joints stand from their rest. */
     readonly values?: Readonly<Record<string, number>> | undefined;
     /** The joints that open it. */

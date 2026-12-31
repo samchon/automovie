@@ -8,6 +8,7 @@ export function scaleHumanAnkle(
 ): IHumanLimbForm.IReach {
   const { to, tip, band } = HUMAN_ANKLE_REACH;
   const span: number = Math.min(to - 2, 0.8 * height / shank);
+  if (span === to - 2) return HUMAN_ANKLE_REACH;
   const scale: number = span / (to - 2);
   return {
     ...HUMAN_ANKLE_REACH,

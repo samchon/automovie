@@ -8,10 +8,16 @@ import type {
 
 import type { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
 import { prepareFluidDrops } from "../fluid-drops/prepareFluidDrops";
+import type { IFluidReading } from "../fluid-solver/IFluidReading";
+import { copyFluidState } from "../fluid-solver/copyFluidState";
 import { fluidDomainStep } from "../fluid-solver/fluidDomainStep";
-import { prepareFluidDomainReplay } from "../fluid-solver/prepareFluidDomainReplay";
+import { prepareFluidReader } from "../fluid-solver/prepareFluidReader";
+import { simulateFluidDomain } from "../fluid-solver/simulateFluidDomain";
 import { prepareFluidSurfaceGeometry } from "../fluid-surface/prepareFluidSurfaceGeometry";
 import { STEP_HISTORY_BYTES } from "../step-history/STEP_HISTORY_BYTES";
+import { prepareBirthDepths } from "./prepareBirthDepths";
+import { prepareDropsAt } from "./prepareDropsAt";
+import { slotEmitterCells } from "./slotEmitterCells";
 
 /**
  * Bind one fluid feature to its domain once for repeated reads of its state,
@@ -27,7 +33,9 @@ import { STEP_HISTORY_BYTES } from "../step-history/STEP_HISTORY_BYTES";
 export function prepareFluidFeature(
   props: Pick<IAutoMovieLowerFluidFeature.IProps, "feature" | "domain">,
   history: AutoMoviePhysicsStepHistoryOperations.IStepHistory = {},
-): (time: number) => IAutoMovieFluidFeatureFrame {
+): ((time: number) => IAutoMovieFluidFeatureFrame) & {
+  readonly dropsAt: ReturnType<typeof prepareDropsAt>;
+} {
   const { feature, domain } = structuredClone(props);
   const { columns, rows } = domain.grid;
   const size = columns * rows;
@@ -47,23 +55,28 @@ export function prepareFluidFeature(
     );
   const surface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
     prepareFluidSurfaceGeometry(domain);
-  const drops: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops =
-    prepareFluidDrops(domain);
   if (feature.mode === "static") {
-    // Avoid pre-baking maxSteps PDE steps for static features that only ever read step 0.
-    const state: IAutoMovieFluidState = prepareFluidDomainReplay(domain, { steps: 0 })(
-      0,
-    );
-    const baked = freezeFrame(state, surface(state));
-    return (): IAutoMovieFluidFeatureFrame => ({
+    const drops: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops =
+      prepareFluidDrops(domain);
+    // A static feature reads step zero alone, for which nothing is solved.
+    const state: IAutoMovieFluidState = simulateFluidDomain(domain, 0);
+    const baked = freezeFrame(state, surface(state), drops(state));
+    const frame = (): IAutoMovieFluidFeatureFrame => ({
       feature: feature.id,
       state: baked.state,
       surface: baked.surface,
-      drops: drops(baked.state),
+      drops: baked.drops,
+    });
+    // A static picture has no running domain clock. Only an explicit
+    // request for later domain drops needs a clock of its own.
+    return Object.assign(frame, {
+      dropsAt: prepareDropsAt(domain, (step) => step === 0 ? baked.drops : undefined),
     });
   }
-  const replay: (step: number) => IAutoMovieFluidState =
-    prepareFluidDomainReplay(domain, history);
+  const read: (step: number) => IFluidReading = prepareFluidReader(
+    domain,
+    history,
+  );
   const customHistory: boolean =
     history.stride !== undefined ||
     history.bytes !== undefined ||
@@ -71,24 +84,50 @@ export function prepareFluidFeature(
   // Conservative per-frame bytes: state arrays plus triangulated surface mesh
   // (up to 4 vertices/cell * 8 floats + 6 indices/cell * 4 bytes + 3 flow values).
   const frameBytes: number = size * 368 + 1024;
-  const keepsAll: boolean = !customHistory &&
-    (domain.solver.maxSteps +
-    1) * frameBytes <= STEP_HISTORY_BYTES;
-  type IKept = Pick<IAutoMovieFluidFeatureFrame, "state" | "surface">;
-  /** The frames that were read, by their step. Alone the last one where not all fit. */
-  const kept: Map<number, IKept> = new Map();
+  const birthDepth: (cell: number, birthStep: number) => number =
+    prepareBirthDepths(slotEmitterCells(domain), read);
+  type IKept = Pick<IAutoMovieFluidFeatureFrame, "state" | "surface" | "drops">;
+  /** The frames that were read, by their step, together with their retained byte estimate. */
+  const kept: Map<number, { readonly frame: IKept; readonly bytes: number }> = new Map();
+  let retainedBytes: number = 0;
+  const drops = prepareFluidDrops(domain, (cell, birthTime) => {
+    const birthStep: number = fluidDomainStep(domain, birthTime);
+    const cached = kept.get(birthStep);
+    return cached === undefined
+      ? birthDepth(cell, birthStep)
+      : cached.frame.state.depth[cell]!;
+  });
   /** The step that was asked last, and its frame. */
   let asked: number | undefined;
   let held: IKept | undefined;
-  return (time: number) => {
+  const frameAt = (time: number) => {
     const step: number = fluidDomainStep(domain, time);
-    let frame: IKept | undefined = step === asked ? held : kept.get(step);
+    let frame: IKept | undefined = step === asked ? held : kept.get(step)?.frame;
     if (!frame) {
-      const state: IAutoMovieFluidState = replay(step);
+      const reading: IFluidReading = read(step);
       // Every step behind the last one that can be reached has the same state.
-      frame = kept.get(state.step) ?? freezeFrame(state, surface(state));
-      if (!keepsAll) kept.clear();
-      kept.set(state.step, frame);
+      const existing = kept.get(reading.step);
+      if (existing !== undefined) {
+        frame = existing.frame;
+      } else {
+        const state: IAutoMovieFluidState = copyFluidState(domain, reading);
+        frame = freezeFrame(state, surface(state), drops(state));
+        const bytes: number = frameBytes + frame.drops.particles.length * 128;
+        if (customHistory || bytes > STEP_HISTORY_BYTES) {
+          kept.clear();
+          retainedBytes = 0;
+        } else {
+          while (retainedBytes + bytes > STEP_HISTORY_BYTES && kept.size > 0) {
+            const oldestKey: number | undefined = kept.keys().next().value;
+            if (oldestKey === undefined) break;
+            const oldestEntry = kept.get(oldestKey)!;
+            kept.delete(oldestKey);
+            retainedBytes -= oldestEntry.bytes;
+          }
+        }
+        kept.set(state.step, { frame, bytes });
+        retainedBytes += bytes;
+      }
     }
     asked = step;
     held = frame;
@@ -96,16 +135,31 @@ export function prepareFluidFeature(
       feature: feature.id,
       state: frame.state,
       surface: frame.surface,
-      drops: drops(frame.state),
+      drops: frame.drops,
     };
   };
+  const dropsAt = prepareDropsAt(domain, (step) => {
+    const cached = step === asked ? held : kept.get(step)?.frame;
+    if (cached) return cached.drops;
+    const reading = read(step);
+    const reached = kept.get(reading.step);
+    if (reached) return reached.frame.drops;
+    return drops({
+      domain: domain.id,
+      step: reading.step,
+      time: reading.step * domain.solver.fixedStepDuration,
+      depth: [],
+    });
+  });
+  return Object.assign(frameAt, { dropsAt });
 }
 
-/** Freeze a solved state and its triangulated surface for immutable shared reads. */
+/** Freeze a solved state, its triangulated surface and its drops for immutable shared reads. */
 function freezeFrame(
   state: IAutoMovieFluidState,
   fluid: IAutoMovieFluidSurface,
-): Pick<IAutoMovieFluidFeatureFrame, "state" | "surface"> {
+  drops: IAutoMovieFluidDrops,
+): Pick<IAutoMovieFluidFeatureFrame, "state" | "surface" | "drops"> {
   Object.freeze(state.depth);
   Object.freeze(state.velocityX);
   Object.freeze(state.velocityZ);
@@ -120,5 +174,10 @@ function freezeFrame(
     Object.freeze(fluid.bounds.max);
     Object.freeze(fluid.bounds);
   }
-  return { state: Object.freeze(state), surface: Object.freeze(fluid) };
+  for (const particle of drops.particles) {
+    Object.freeze(particle.position);
+    Object.freeze(particle);
+  }
+  Object.freeze(drops.particles);
+  return { state: Object.freeze(state), surface: Object.freeze(fluid), drops: Object.freeze(drops) };
 }

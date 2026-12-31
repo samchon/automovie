@@ -21,8 +21,9 @@ export function orientSweep(
   let turned: boolean = false;
 
   function carried(u: number, out: Float64Array, at: number): void {
-    transport.frame(u, out, at);
-    if (fixed) for (let a: number = 3; a < 12; ++a) out[at + a] = first[a]!;
+    if (!fixed) return transport.frame(u, out, at);
+    transport.point(u, out, at);
+    for (let a: number = 3; a < 12; ++a) out[at + a] = first[a]!;
   }
   function update(): void {
     if (fixed) transport.frame(0, first, 0);
@@ -36,10 +37,17 @@ export function orientSweep(
         offsets[o + 3] = 1;
         continue;
       }
+      // Only the basis enters the relative turn. All fixed stations share its inverse.
+      if (!fixed || !turned) {
+        if (!fixed) transport.frame(knots[k]!, scratch, 0);
+        quaternionRowFromBasis(fixed ? first : scratch, 3, 6, 9, scratch, 12);
+        // A fixed basis never needs the moving-frame slots. Keep its forward
+        // quaternion there so every later probe can use the same conversion.
+        if (fixed)
+          for (let a: number = 0; a < 4; ++a) scratch[a] = scratch[12 + a]!;
+        conjugateQuaternionRow(scratch, 12, scratch, 12);
+      }
       turned = true;
-      carried(knots[k]!, scratch, 0);
-      quaternionRowFromBasis(scratch, 3, 6, 9, scratch, 12);
-      conjugateQuaternionRow(scratch, 12, scratch, 12);
       for (let a: number = 0; a < 4; ++a) scratch[16 + a] = rotations[o + a]!;
       normalizeQuaternionRow(scratch, 16);
       multiplyQuaternionRows(scratch, 12, scratch, 16, offsets, o);
@@ -55,6 +63,10 @@ export function orientSweep(
       return;
     }
     const k: number = searchSorted(knots, u, "left") - 1;
+    if (u === knots[k + 1]!) {
+      for (let c: number = 0; c < 4; ++c) scratch[16 + c] = offsets[4 * (k + 1) + c]!;
+      return;
+    }
     const t: number = (u - knots[k]!) / (knots[k + 1]! - knots[k]!);
     const a: number = 4 * k;
     const b: number = 4 * (k + 1);
@@ -73,9 +85,9 @@ export function orientSweep(
     const u: number = Math.min(1, Math.max(0, input));
     carried(u, out, at);
     if (!turned) return;
-    quaternionRowFromBasis(out, at + 3, at + 6, at + 9, scratch, 12);
+    if (!fixed) quaternionRowFromBasis(out, at + 3, at + 6, at + 9, scratch, 12);
     offset(u);
-    multiplyQuaternionRows(scratch, 12, scratch, 16, scratch, 20);
+    multiplyQuaternionRows(scratch, fixed ? 0 : 12, scratch, 16, scratch, 20);
     // the turned plane's axes are the rotation's columns
     const qx: number = scratch[20]!;
     const qy: number = scratch[21]!;

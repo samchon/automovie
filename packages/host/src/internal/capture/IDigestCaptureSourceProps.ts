@@ -12,6 +12,9 @@ export interface IDigestCaptureSourceProps {
   /** The props JSON file, or null. */
   props: string | null;
 
+  /** The exact bytes supplied to the subject when the caller has read them. */
+  propsBytes?: Buffer;
+
   /** The host's backend and Chromium version. */
   backend: string;
 }

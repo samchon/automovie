@@ -29,7 +29,9 @@ export namespace AutoMovieGeometryAffordanceMarks {
     return markAffordances(props);
   }
 
-  /** The sRGB colour, as `0xrrggbb`, of the marks of a kind. */
+  /**
+   * The sRGB colour, as `0xrrggbb`, of the marks of a kind.
+   */
   export function color(kind: IAutoMovieModelPlace["kind"]): number {
     return AFFORDANCE_MARK_COLORS[kind ?? "site"];
   }

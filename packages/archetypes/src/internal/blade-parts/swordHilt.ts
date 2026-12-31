@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import type { AutoMovieArchetypeSword } from "../models/weapons/AutoMovieArchetypeSword";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -14,7 +14,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { less, times } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /**
  * A guard, a grip and a pommel that hang from the blade's shoulder at the origin, and a bow
@@ -28,22 +28,33 @@ export function swordHilt(
   length: Measure,
 ): Required<Pick<IObjectPart, "pieces" | "sites">> {
   const { bow, guardHeight } = shape;
-  const pommel: number = shape.cap ?? 2 * shape.pommel;
-  const grip: Measure = less(length, guardHeight + pommel);
-  const hand: IObjectPart.Point = [0, less(-guardHeight, times(0.5, grip)), 0];
-  const end: IObjectPart.Point = [0, less(0.5 * pommel, length), 0];
-  const hold = bodyGrip(hand, "y-z", grip, 0.5 * shape.grip, { matter: "leather" });
+  const pommel: Measure = shape.cap ?? times(2, shape.pommel);
+  const grip: Measure = less(length, plus(guardHeight, pommel));
+  const hand: IObjectPart.Point = [0, less(times(-1, guardHeight), times(0.5, grip)), 0];
+  const end: IObjectPart.Point = [0, less(times(0.5, pommel), length), 0];
+  const hold = bodyGrip(hand, "y-z", grip, times(0.5, shape.grip), { matter: "leather" });
+  // Across the wheel's bosses and across the flattened sabre knob, in radii.
+  const across = kind === "armingSword" ? 0.66 : kind === "sabre" ? 0.86 : 1;
   const pieces: Record<string, IObjectPart.IPiece> = {
     guard: guardPiece(shape),
-    grip: rodPiece(0.5 * shape.grip, grip, { matter: "leather", at: hand }),
+    grip: rodPiece(times(0.5, shape.grip), grip, { matter: "leather", at: hand }),
     pommel:
-      shape.cap === null
-        ? ballPiece(shape.pommel, { matter: "steel", at: end })
-        : rodPiece(shape.pommel, shape.cap, { matter: "steel", at: end }),
+      shape.cap !== null
+        ? rodPiece(shape.pommel, shape.cap, { matter: "steel", at: end })
+        : across === 1
+          ? ballPiece(shape.pommel, { matter: "steel", at: end })
+          : {
+              matter: "steel",
+              at: end,
+              shape: {
+                type: "ellipsoid",
+                radii: { x: times(across, shape.pommel), y: shape.pommel, z: shape.pommel },
+              },
+            },
   };
   if (bow !== null) {
-    const knee: IObjectPart.Point = [0, times(-bow.knee, length), bow.reach];
-    pieces["bow"] = rodBetween(bow.radius, knee, [0, -0.5 * guardHeight, bow.reach], {
+    const knee: IObjectPart.Point = [0, times(times(-1, bow.knee), length), bow.reach];
+    pieces["bow"] = rodBetween(bow.radius, knee, [0, times(-0.5, guardHeight), bow.reach], {
       matter: "steel",
     });
     pieces["bowEnd"] = rodBetween(bow.radius, [0, end[1], shape.pommel], knee, {
@@ -64,24 +75,24 @@ export function swordHilt(
 
 function guardPiece(shape: AutoMovieArchetypeSword.IShape): IObjectPart.IPiece {
   const { guard, guardHeight, cupDepth } = shape;
-  const radius: number = 0.5 * guard;
+  const radius: Measure = times(0.5, guard);
   switch (shape.guardForm) {
     case "cross":
       return boxPiece([shape.guardWidth, guardHeight, guard], {
         matter: "steel",
-        at: [0, -0.5 * guardHeight, 0],
+        at: [0, times(-0.5, guardHeight), 0],
       });
     case "disc":
-      return rodPiece(radius, guardHeight, { matter: "steel", at: [0, -0.5 * guardHeight, 0] });
+      return rodPiece(radius, guardHeight, { matter: "steel", at: [0, times(-0.5, guardHeight), 0] });
     case "cup": {
       // The bowl opens toward the pommel and closes round the grip's end.
-      const top: number = 0.5 * (radius + 0.5 * shape.grip);
+      const top: Measure = times(0.5, plus(radius, times(0.5, shape.grip)));
       return {
         ...turnedPiece(
           [
-            { y: -cupDepth, radius, bore: radius - guardHeight },
-            { y: -guardHeight, radius: top, bore: 0.5 * shape.grip },
-            { y: 0, radius: top - guardHeight },
+            { y: times(-1, cupDepth), radius, bore: less(radius, guardHeight) },
+            { y: times(-1, guardHeight), radius: top, bore: times(0.5, shape.grip) },
+            { y: 0, radius: less(top, guardHeight) },
           ],
           { matter: "steel" },
         ),

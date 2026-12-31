@@ -24,6 +24,7 @@ export function prepareVolume(
 ): ILooseVolume {
   const { part: { body, loose }, mesh: { cells, parents }, rest } = matter;
   const sizes: Float64Array = new Float64Array(parents.length);
+  const orientations = new Int8Array(parents.length);
   const slopes: Float64Array = new Float64Array(12 * parents.length);
   for (let cell: number = 0; cell < parents.length; ++cell) {
     const [a, b, c, d]: readonly AutoMovieVector3Tuple[] = [0, 1, 2, 3].map(
@@ -44,17 +45,20 @@ export function prepareVolume(
     ];
     const six: number = dot(u, turns[0]);
     sizes[cell] = Math.abs(six) / 6;
-    if (six === 0) continue;
-    for (const [k, turn] of turns.entries())
-      for (let axis: number = 0; axis < 3; ++axis) {
-        slopes[12 * cell + 3 * (k + 1) + axis] = turn[axis] / six;
-        slopes[12 * cell + axis] -= turn[axis] / six;
-      }
+    // A volume that vanished or overflowed has no slopes. It is told below.
+    if (sizes[cell]! > 0 && sizes[cell]! < Infinity) {
+      orientations[cell] = Math.sign(six);
+      for (const [k, turn] of turns.entries())
+        for (let axis: number = 0; axis < 3; ++axis) {
+          slopes[12 * cell + 3 * (k + 1) + axis] = turn[axis] / six;
+          slopes[12 * cell + axis] -= turn[axis] / six;
+        }
+    }
   }
   const empty: readonly number[] = [...sizes].flatMap(
     (size, cell) => (size > 0 && size < Infinity ? [] : [cell]),
   );
   if (empty.length > 0)
     report.tell("range", [body, loose!, ...empty], "tetrahedra with a volume", `Tetrahedra ${empty.join(", ")} of volume "${volume.id}" of body ${body} have no volume at rest. They have no mass and resist nothing.`, "Leave them out, or keep their corners apart.");
-  return { ...matter, volume, sizes, slopes };
+  return { ...matter, volume, sizes, slopes, orientations };
 }

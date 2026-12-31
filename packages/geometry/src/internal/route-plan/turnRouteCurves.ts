@@ -6,6 +6,7 @@ import {
   writeSineCosine,
 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IRoutePiece } from "./IRoutePiece";
 import type { IRoutePose } from "./IRoutePose";
 import { moveRoutePose } from "./moveRoutePose";
@@ -105,9 +106,7 @@ export function turnRouteCurves(
       (pose, piece) => moveRoutePose(pose, piece),
       from,
     );
-    if (hypotBinary64(end.x - to.x, end.z - to.z) > MISS * radius * (1 +
-      d))
-      continue;
+    if (horizontalDistance(end, to) > MISS * radius * (1 + d)) continue;
     least = length;
     best = word.filter((piece) => piece.length > 0);
   }

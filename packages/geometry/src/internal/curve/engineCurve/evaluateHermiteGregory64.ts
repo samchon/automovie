@@ -17,7 +17,7 @@ export function evaluateHermiteGregory64(
   u: number,
   v: number,
 ): IAutoMovieEvaluateHermiteGregory64.IResult {
-  if (edges.length !== 4 || !(u >= 0 && u <= 1) || !(v >= 0 && v <= 1))
+  if (edges.length !== 4 || u < 0 || u > 1 || v < 0 || v > 1)
     throw new Error(
       "Four compatible boundary jet fields on the unit square required",
     );
@@ -148,12 +148,14 @@ export function evaluateHermiteGregory64(
     const b: number = y === 0 ? v : 1 - v;
     const denominator: number = a + b;
     if (denominator === 0) return;
-    const invDenom: number = 1 / denominator;
+    // Shares of the denominator stay in [0, 1], where its reciprocal can overflow.
+    const sideShare: number = a / denominator;
+    const bottomShare: number = b / denominator;
     const side: Readonly<AutoMovieVector3Tuple> = vJet.crossTangent;
     const bottom: Readonly<AutoMovieVector3Tuple> = hJet.crossTangent;
-    const twx: number = (side[0] * a + bottom[0] * b) * invDenom;
-    const twy: number = (side[1] * a + bottom[1] * b) * invDenom;
-    const twz: number = (side[2] * a + bottom[2] * b) * invDenom;
+    const twx: number = side[0] * sideShare + bottom[0] * bottomShare;
+    const twy: number = side[1] * sideShare + bottom[1] * bottomShare;
+    const twz: number = side[2] * sideShare + bottom[2] * bottomShare;
     const w: number = -hu0i1 * hv0j1;
     const wu: number = -hu1i1 * hv0j1;
     const wv: number = -hu0i1 * hv1j1;
@@ -167,9 +169,9 @@ export function evaluateHermiteGregory64(
     dvy += twy * wv;
     dvz += twz * wv;
 
-    const blend: number = hu0i1 * hv0j1;
-    const su: number = ((x === 0 ? 1 : -1) * invDenom) * blend;
-    const sv: number = ((y === 0 ? 1 : -1) * invDenom) * blend;
+    const blend: number = (hu0i1 * hv0j1) / denominator;
+    const su: number = x === 0 ? blend : -blend;
+    const sv: number = y === 0 ? blend : -blend;
     dux -= (side[0] - twx) * su;
     duy -= (side[1] - twy) * su;
     duz -= (side[2] - twz) * su;

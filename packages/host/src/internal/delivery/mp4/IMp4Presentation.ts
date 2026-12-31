@@ -1,3 +1,5 @@
+import type { IMp4PresentationSegment } from "./IMp4PresentationSegment";
+
 /**
  * What a track's edit list presents.
  *
@@ -18,21 +20,5 @@ export interface IMp4Presentation {
   priming: bigint;
 
   /** The edits in order, each where the one before it ends. */
-  segments: IMp4Presentation.ISegment[];
-}
-export namespace IMp4Presentation {
-  /** One edit on the presentation clock. */
-  export interface ISegment {
-    /** Presentation time at its start. */
-    start: bigint;
-
-    /** Presented length. */
-    duration: bigint;
-
-    /** Media time at its start, or `null` when it presents nothing. */
-    mediaTime: bigint | null;
-
-    /** Media seconds per presented second; 0 holds one picture. */
-    rate: number;
-  }
+  segments: IMp4PresentationSegment[];
 }

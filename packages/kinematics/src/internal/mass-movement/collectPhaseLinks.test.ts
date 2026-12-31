@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -12,6 +12,7 @@ import { describe, test } from "vitest";
 
 import type { IRelationSide } from "./IRelationSide";
 import { collectPhaseLinks } from "./collectPhaseLinks";
+import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { preparePhasePlacing } from "./preparePhasePlacing";
 
 function constantCurve(values: readonly number[]): IAutoMovieStagedCurve {
@@ -187,21 +188,105 @@ function fixedSide(body: number, link: number): IRelationSide {
     body,
     link,
     site: -1,
-    transform: Reading.IDENTITY,
+    transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
   };
   return {
     frame,
     body,
     link,
     site: -1,
-    at: Reading.IDENTITY,
-    place: Reading.IDENTITY,
+    at: AutoMovieGeometryRigReadingOperations.IDENTITY,
+    place: AutoMovieGeometryRigReadingOperations.IDENTITY,
     bodies: body >= 0 ? [body] : [],
     slides: false,
   };
 }
 
 describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing guards", (): void => {
+  for (const count of [8, 16]) for (const detached of [false, true])
+    test(`position only then velocities for ${count} coordinates, detached ${detached}`, () => {
+      const interval = { start: 0, end: 1 };
+      const rig = buildBranchedRig("read", count, 0);
+      const staging = {
+        staging: { tolerance: { distance: 1e-4, angle: 1e-2 } },
+        bodies: [{ id: "read", rig, start: null, fixed: false, from: 0 }],
+        statements: [],
+      } as unknown as IAutoMovieResolvedStaging;
+      // A value reads the linear coefficient once. Its derivative reads it again.
+      let reads = 0;
+      const watched = (...values: number[]): IAutoMovieStagedCurve => {
+        const curve = constantCurve(values);
+        curve.coefficients[1] = .25;
+        return { ...curve, coefficients: new Proxy(curve.coefficients, {
+          get(data, key) {
+            if (typeof key === "string" && Number(key) % 4 === 1) ++reads;
+            return Reflect.get(data, key, data);
+          },
+        }) };
+      };
+      const pieces = [{
+        ...makePieces(0, count, interval, -1, detached
+          ? [{ link: count, place: watched(0, 2, 1), attitude: watched(0, 0, 0, 1) }]
+          : undefined),
+        place: watched(1, 0, 0),
+        attitude: watched(0, 0, 0, 2),
+        coordinates: Array.from({ length: count }, () => watched(0)),
+      }];
+      const phase = preparePhasePlacing("test", staging, pieces, false, undefined, new Set([.5]));
+      const width = count + 7 + (detached ? 7 : 0);
+      const frame = phase(interval, .5).now(0);
+      assert.ok(frame.success);
+      assert.equal(frame.value.velocities, null);
+      assert.equal(reads, width);
+      const moving = phase(interval, .5, true).now(0);
+      assert.ok(moving.success && moving.value.velocities);
+      assert.equal(reads, 3 * width);
+      assert.deepEqual(moving.value.frames, frame.value.frames);
+      assert.equal(moving.value.velocities[0], .25);
+      assert.equal(phase(interval, .5, true).now(0), moving);
+      assert.equal(phase(interval, .5).now(0), moving);
+      assert.equal(reads, 3 * width);
+      assert.deepEqual(prepareBodyPlacing("test", staging, pieces, interval, .5).now(0), frame);
+      assert.equal(reads, 4 * width);
+      assert.deepEqual(prepareBodyPlacing("test", staging, pieces, interval, .5, true).now(0), moving);
+      assert.equal(reads, 6 * width);
+    });
+
+  test("a translated arm inherits the rotating holder on both sides of a cut", () => {
+    const rig = buildBranchedRig("held", 1, 0);
+    let copies = 0;
+    const frames = new Proxy([fixedSide(1, 0).frame, fixedSide(0, 0).frame], {
+      get(list, key) {
+        if (key === "slice") ++copies;
+        return Reflect.get(list, key, list);
+      },
+    });
+    const staging = {
+      staging: { tolerance: { distance: 1e-4, angle: 1e-2 } },
+      bodies: ["holder", "child"].map((id) => ({ id, rig, start: null, fixed: false, from: 0 })),
+      statements: [{ statement: { type: "relation" }, frames }],
+    } as unknown as IAutoMovieResolvedStaging;
+    const left = { start: 0, end: .5 };
+    const right = { start: .5, end: 1 };
+    const attitude = constantCurve([0, 0, -.5, 2]);
+    attitude.coefficients[9] = 1;
+    const pieces = [
+      { ...makePieces(0, 1, left, -1), place: constantCurve([1, 0, 0]), attitude },
+      { ...makePieces(0, 1, right, -1), place: constantCurve([5, 0, 0]), attitude },
+      { ...makePieces(1, 1, { start: 0, end: 1 }, 0), place: constantCurve([2, 0, 0]) },
+    ];
+    const phase = preparePhasePlacing("test", staging, pieces, false, undefined, new Set([.5]));
+    for (const interval of [right, left, right]) {
+      const now = phase(interval, .5, true).now(1);
+      assert.ok(now.success && now.value.velocities);
+      assert.equal(now.value.frames[0], interval === right ? 7 : 3);
+      assert.ok(Math.abs(now.value.velocities[1]! - 2) < 1e-12);
+      assert.ok(Math.abs(now.value.velocities[5]! - 180 / Math.PI) < 1e-12);
+      assert.deepEqual(prepareBodyPlacing("test", staging, pieces, interval, .5, true).now(1), now);
+    }
+    assert.equal(copies, 0);
+  });
+
   test("only prepared knots share moving sweeps beyond one placement", (): void => {
     const interval: IAutoMovieMotionInterval = { start: 0, end: 1 };
     const rig = buildBranchedRig("moving", 2, 5);
@@ -243,8 +328,23 @@ describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing 
         bodies: [{ id: "body0", rig, start: null, fixed: false, from: 0 }],
         statements: [],
       } as unknown as IAutoMovieResolvedStaging;
+      let curveReads: number = 0;
+      const basePieces = makePieces(0, rig.coordinates.length, interval, -1);
+      const watchedCoords = Array.from({ length: rig.coordinates.length }, (_, idx) => {
+        const curve = constantCurve([idx * 0.5]);
+        curve.coefficients[1] = 0.25;
+        return {
+          ...curve,
+          coefficients: new Proxy(curve.coefficients, {
+            get(data, key) {
+              if (typeof key === "string" && Number(key) % 4 === 1) ++curveReads;
+              return Reflect.get(data, key, data);
+            },
+          }),
+        };
+      });
       const pieces: readonly IAutoMovieResolvedPieces[] = [
-        makePieces(0, rig.coordinates.length, interval, -1),
+        { ...basePieces, coordinates: watchedCoords },
       ];
       const sides: readonly (readonly [IRelationSide, IRelationSide])[] = [
         [fixedSide(-1, -1), fixedSide(0, chainDepth)],
@@ -273,6 +373,8 @@ describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing 
       const res = placingAt(interval, 0.5, true).now(0);
       assert.equal(res.success, true);
       assert.deepEqual(observedWantLinks, [[chainDepth]]);
+      // Only active ancestor chain coordinates are read (2 reads each for value + rate), invariant across N=16 and 2N=32 branches.
+      assert.equal(curveReads, 2 * chainDepth);
 
       // Count evaluated (finite) links: must be strictly the 1 + chainDepth = 4 ancestor links,
       // invariant between N = 16 and 2N = 32 irrelevant branches!
@@ -321,28 +423,28 @@ describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing 
       body: 2,
       link: 0,
       site: -1,
-      transform: Reading.IDENTITY,
+      transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
     };
     const hold2By1Frame1: IAutoMovieResolvedFrame = {
       type: "fixed",
       body: 1,
       link: 2,
       site: -1,
-      transform: Reading.IDENTITY,
+      transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
     };
     const hold1By0Frame0: IAutoMovieResolvedFrame = {
       type: "fixed",
       body: 1,
       link: 0,
       site: -1,
-      transform: Reading.IDENTITY,
+      transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
     };
     const hold1By0Frame1: IAutoMovieResolvedFrame = {
       type: "fixed",
       body: 0,
       link: 1,
       site: -1,
-      transform: Reading.IDENTITY,
+      transform: AutoMovieGeometryRigReadingOperations.IDENTITY,
     };
 
     const staging = {

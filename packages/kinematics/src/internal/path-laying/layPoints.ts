@@ -1,8 +1,10 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagedCurve,
   IAutoMovieStagingCoursePoints,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
@@ -13,6 +15,7 @@ import type { IWayShape } from "./IWayShape";
 import { joinPoints } from "./joinPoints";
 import { keyTurns } from "./keyTurns";
 import { orderPoints } from "./orderPoints";
+import { pointPasses } from "./pointPasses";
 import { readPart } from "./readPart";
 import { standAt } from "./standAt";
 import { tellWay } from "./tellWay";
@@ -30,13 +33,15 @@ import { tellWay } from "./tellWay";
  * A point that contradicts the others is left out, and the way goes on through the rest.
  *
  * @param findings Gets what the way does not meet, and what was assumed for it.
+ * @param work Charged the points before they are ordered, and each spline through them.
  * @returns The way, and the attitude when it is keyed.
  */
 export function layPoints(
-  course: IAutoMovieStagingCoursePoints,
-  { start, skipped = 0, seconds, keys = null, keyPoints, duration: until }: AutoMovieKinematicsPathLaying.ICourse,
+  course: AutoMovieResolvedNumbers<IAutoMovieStagingCoursePoints>,
+  { start, skipped = 0, seconds, keys = null, keyPoints, duration: until, clock }: AutoMovieKinematicsPathLaying.ICourse,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IWayShape & { readonly attitude: IAutoMovieStagedCurve | null } {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
   const apart = (a: readonly number[], b: readonly number[]): number => Math.sqrt(
@@ -50,6 +55,7 @@ export function layPoints(
     one.map(() => 0),
   );
   const { points } = course;
+  work?.debit("operations", points.length);
   const round: number = Math.max(0, course.round ?? 0);
   if (round !== (course.round ?? 0))
     findings.push(tellWay({
@@ -70,22 +76,27 @@ export function layPoints(
   /** Whether a point states its place, its rest and its velocity as an earlier one does, or not at all. */
   const repeats = (point: number, earlier: number): boolean => {
     const { corner = false, velocity } = points[point]!;
-    const first: IAutoMovieStagingCoursePoints.IPoint = points[earlier]!;
+    const first: AutoMovieResolvedNumbers<IAutoMovieStagingCoursePoints.IPoint> = points[earlier]!;
+    const incoming = points[point]!.incoming;
+    if (incoming && (!first.incoming || !same(list(incoming.place), list(first.incoming.place)) ||
+      apart(list(incoming.velocity), list(first.incoming.velocity)) > ROUNDING * size(list(first.incoming.velocity))))
+      return false;
     if (!same(places[point]!, places[earlier]!) || (corner && !first.corner)) return false;
     if (!velocity) return true;
     return first.velocity !== undefined &&
       apart(list(velocity), list(first.velocity)) <= ROUNDING * size(list(first.velocity));
   };
   // With no distance and no clock the whole way is one stand, with one finding.
+  const begin = clock?.start ?? 0;
   const order: number[] = seconds
-    ? [...orderPoints(seconds, repeats, skipped, findings)]
+    ? [...orderPoints(seconds, repeats, skipped, findings, begin)]
     : extent === 0
       ? []
       : points.map((_, index) => index);
   // A first point at the begin itself says where the way begins.
   let entered: boolean = seconds !== null &&
     order.length > 0 &&
-    seconds[order[0]!] === 0;
+    seconds[order[0]!] === begin;
   if (entered && apart(from, places[order[0]!]!) > tolerance) {
     const [first] = order.splice(0, 1);
     entered = false;
@@ -111,10 +122,12 @@ export function layPoints(
   }
   const last: number = seconds && order.length > 0
     ? seconds[order.at(-1)!]!
-    : 0;
-  const duration: number = Math.max(last, until ?? 0);
-  const timed: boolean = seconds !== null && duration > 0;
-  const passes: number[] = points.map(() => 1);
+    : begin;
+  const finish = Math.max(last, clock?.end ?? until ?? 0);
+  const duration: number = clock ? 1 : finish;
+  const end = clock ? finish : 1;
+  const timed: boolean = seconds !== null && finish > begin;
+  const passes: number[] = points.map(() => end);
   let place: IWayPart;
   let corners: readonly number[] = [];
   if (stops.length === 1 || (seconds && !timed)) {
@@ -132,6 +145,7 @@ export function layPoints(
       ),
     );
     ({ place } = standAt(stops[0]!.value, 0));
+    if (clock) place = { ...place, times: [begin, end] };
   } else {
     leadAround();
     const metres: number[] = [0];
@@ -142,7 +156,7 @@ export function layPoints(
       { value, point: number },
       index,
     ) => {
-      const point: IAutoMovieStagingCoursePoints.IPoint | null = number === null ? null : points[number]!;
+      const point: AutoMovieResolvedNumbers<IAutoMovieStagingCoursePoints.IPoint> | null = number === null ? null : points[number]!;
       const corner: boolean = point?.corner ?? false;
       const velocity: readonly number[] = point?.velocity ? list(point.velocity) : [0, 0, 0];
       const speed: number = size(velocity);
@@ -161,18 +175,30 @@ export function layPoints(
       ) => one * duration) : null)
         : start.along && list(start.along).map((one) => one * whole);
       return {
-        at: timed ? (number === null ? 0 : seconds![number]! / duration) : metres[index]! / whole, value, corner, round,
+        at: timed ? (number === null ? begin : seconds![number]! / duration) : metres[index]! / whole, value, corner, round,
+        ...(timed && point?.incoming && { incoming: {
+          value: list(point.incoming.place),
+          slope: list(point.incoming.velocity).map((one) => one * duration),
+        } }),
         slope: stated ?? (index === 0 ? ahead : null),
         bend: index === 0 && ahead && !timed && start.bend ? list(start.bend).map((
           one,
         ) => one * whole * whole) : null,
       };
     });
-    place = joinPoints(way, timed, same);
-    if (timed && last < duration) {
+    place = joinPoints(way, timed, same, tolerance, work);
+    if (place.unresolved)
+      return { place, passes, corners, backward: () => false, farthest: 0, attitude: null };
+    if (place.splitBend)
+      findings.push(tellWay({
+        kind: "undecided", value: null, expected: "A cubic with finite coefficients",
+        reason: "An interval is too short to store its cubic. Quadratic pieces keep the endpoint velocities and fit within the distance tolerance, but their bends may differ at a join.",
+        fix: "Lengthen the interval if a continuous bend is needed.",
+      }, ["course", "points"], "warning"));
+    if (timed && last < finish) {
       // Keep the incoming derivative at the last point, then hold the place.
       place = {
-        times: [...place.times, 1],
+        times: [...place.times, end],
         coefficients: [...place.coefficients, ...way.at(-1)!.value.flatMap((
           value,
         ) => [value, 0, 0, 0])],
@@ -180,15 +206,7 @@ export function layPoints(
     }
     corners =
       way.flatMap(({ at, corner }, index) => (corner && index > 0 && index < way.length - 1 ? [at] : []));
-    // A point that the way leaves out is passed at its own second, or where the way is there already.
-    // One whose second never comes keeps the end.
-    points.forEach((_, point) => {
-      const known: number = stops.findIndex((stop) => stop.point === point);
-      if (known !== -1) passes[point] = way[known]!.at;
-      else if (!timed) passes[point] = point === 0 ? 0 : passes[point - 1]!;
-      else if (seconds![point]! < Infinity)
-        passes[point] = Math.min(1, Math.max(0, seconds![point]! / duration));
-    });
+    pointPasses(passes, stops, way, timed ? seconds : null, duration, begin, end);
   }
 
   const exact: boolean = round === 0 &&
@@ -209,8 +227,9 @@ export function layPoints(
       ? keyTurns(
           course.attitude,
           start.at.rotation,
-          { points, passes, keys, keyPoints, duration: timed ? duration : null },
+          { points, passes, keys, keyPoints, duration: timed ? duration : null, begin, end },
           findings,
+          work,
         )
       : null,
   };

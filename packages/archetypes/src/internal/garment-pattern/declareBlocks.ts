@@ -3,7 +3,8 @@ import type {
   IAutoMovieGarmentDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePattern } from "../../models/garment/AutoMovieArchetypePattern";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypePattern } from "../models/garment/AutoMovieArchetypePattern";
 import { garmentLimits } from "./garmentLimits";
 
 /**
@@ -17,13 +18,10 @@ export function declareBlocks(
   location: IAutoMovieCompilerLocation | undefined,
   blocks: readonly AutoMovieArchetypePattern.IBlock[],
 ): IAutoMovieGarmentDeclaration {
-  return {
-    type: "garment",
-    location,
+  return AutoMovieArchetypeGarment.draft(location, {
     id: "blocks",
     name: "blocks",
     density: null,
-    seams: [],
     figures: blocks.flatMap((
       { id, hem, waist, ease, dart },
     ): IAutoMovieGarmentDeclaration.IFigure[] => [
@@ -37,11 +35,11 @@ export function declareBlocks(
         },
       },
     ]),
-    pieces: blocks.map((block) => {
+    parts: blocks.map((block) => {
       const { id, grain, length, allowance, dart } = block;
       const hem = `${id}.hem`;
       const width = `${id}.width`;
-      return {
+      const piece: IAutoMovieGarmentDeclaration.IPiece = {
         id,
         grain,
         runs: [
@@ -60,18 +58,10 @@ export function declareBlocks(
           },
           { id: "left", from: { x: share(width, -0.5), y: length }, opening: "left", allowance },
         ],
-        darts:
-          dart === undefined
-            ? []
-            : [
-                {
-                  run: "waist",
-                  at: share(width, 0.5),
-                  intake: dart.intake,
-                  depth: dart.depth,
-                },
-              ],
       };
+      return dart === undefined
+        ? AutoMovieArchetypeGarment.panel(piece)
+        : AutoMovieArchetypeGarment.dart({ piece, run: "waist", at: share(width, 0.5), intake: dart.intake, depth: dart.depth });
     }),
     limits: blocks.flatMap((block) => [
       {
@@ -82,6 +72,10 @@ export function declareBlocks(
         above: 0,
         reason: "a block has a positive waist arc",
       },
+      ...garmentLimits(block.id, block, ["allowance"], {
+        minimum: 0,
+        reason: "the cut encloses the stitch line",
+      }),
       ...garmentLimits(block.id, block, ["hem", "length"], {
         above: 0,
         reason: "a block has a positive measure",
@@ -110,7 +104,7 @@ export function declareBlocks(
             },
           ]),
     ]),
-  };
+  });
 }
 
 /** A share of a declared figure, as a coordinate. */

@@ -4,7 +4,7 @@ import type { AutoMovieHumanHairline, AutoMovieVector3Tuple } from "@automovie/i
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IHumanHairlineSkin as ISkin } from "./IHumanHairlineSkin";
+import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
 import { prepareHumanHairline } from "./prepareHumanHairline";
 
 /** Half depth, height and breadth of each ellipsoid head and its middle, metres. */
@@ -30,7 +30,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
    * Corners of the head's box and its ears, a neck vertex the head carries under
    * the chin, and one the neck carries beside the head.
    */
-  function head(ears: boolean): ISkin {
+  function head(ears: boolean): IHumanHairlineSkin {
     const points: AutoMovieVector3Tuple[] = [[1, 1, 1], [-1, -1, -1]];
     const coordinates: number[] = [0, 0, 0, 0, 0, 0];
     if (ears) for (let i: number = 0; i <= 100; ++i) {
@@ -95,7 +95,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   }
 
   /** Height of a line over the middle at an azimuth, in half heights. */
-  function height(skin: ISkin, shape: AutoMovieHumanHairline, azimuth: number): number {
+  function height(skin: IHumanHairlineSkin, shape: AutoMovieHumanHairline, azimuth: number): number {
     return (leave(prepareHumanHairline(skin, shape), azimuth)[1] - CENTRE[1]) / HALF[1];
   }
 
@@ -105,7 +105,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   }
 
   test("each zone ends where the source's closed form puts it", (): void => {
-    const skin: ISkin = head(true);
+    const skin: IHumanHairlineSkin = head(true);
     // Forehead midline. The recession's bell still has its tail there, above a
     // front more than 0.42 ahead of the middle.
     assert.ok(nclose(height(skin, "round", 0), 0.7 + RIM, 1e-6));
@@ -124,7 +124,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   });
 
   test("the forehead follows the eyes while the ears and nape keep their own levels", (): void => {
-    const skin: ISkin = head(true);
+    const skin: IHumanHairlineSkin = head(true);
     const original: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "round");
     for (const shift of [-0.01, 0.01]) {
       const line: typeof original = prepareHumanHairline(skin, "round", CENTRE[1] + shift);
@@ -135,7 +135,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   });
 
   test("a receding line moves up at the forehead and stays at the ears and nape", (): void => {
-    const skin: ISkin = head(true);
+    const skin: IHumanHairlineSkin = head(true);
     const original: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "round");
     for (const raised of [-0.01, 0.02]) {
       const line: typeof original = prepareHumanHairline(skin, "round", CENTRE[1], raised);
@@ -146,7 +146,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   });
 
   test("a bell raises the round midline alone by its measured two centimetres", (): void => {
-    const skin: ISkin = head(true);
+    const skin: IHumanHairlineSkin = head(true);
     assert.ok(nclose(HALF[1] * (height(skin, "bellShaped", 0) - height(skin, "round", 0)), 0.02, 1e-7));
     for (const azimuth of [1, 2, 3])
       assert.ok(nclose(height(skin, "bellShaped", azimuth), height(skin, "round", azimuth), 1e-6));
@@ -167,7 +167,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   });
 
   test("paired ear projections preserve the off-centre bell and its midline height", (): void => {
-    const skin: ISkin = head(true);
+    const skin: IHumanHairlineSkin = head(true);
     const base: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "bellShaped", CENTRE[1]);
     const points: AutoMovieVector3Tuple[] = [0, 0.12, -0.12, 0.2, -0.2, Math.PI]
       .map((ray) => leave(base, ray));
@@ -177,7 +177,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
       for (let i: number = 0; i < positions.length; i += 3)
         if (skin.coordinates[i] === 1 || skin.coordinates[i] === 2)
           positions[i + 2] = CENTRE[2] + scale * (positions[i + 2]! - CENTRE[2]);
-      const wider: ISkin = { ...skin, bodyMesh: { ...skin.bodyMesh, positions } };
+      const wider: IHumanHairlineSkin = { ...skin, bodyMesh: { ...skin.bodyMesh, positions } };
       const bell: typeof base = prepareHumanHairline(wider, "bellShaped", CENTRE[1]);
       const round: typeof base = prepareHumanHairline(wider, "round", CENTRE[1]);
       assert.ok(nclose(leave(bell, 0)[1] - leave(round, 0)[1], 0.02, 1e-7));
@@ -191,7 +191,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   });
 
   test("a level front keeps its height to the corner, and a triangular one falls in a straight line", (): void => {
-    const skin: ISkin = head(true);
+    const skin: IHumanHairlineSkin = head(true);
     // Near the middle, before the temples recede or dip.
     for (const azimuth of [0.15, 0.3]) {
       assert.ok(height(skin, "rectangular", azimuth) > height(skin, "round", azimuth));
@@ -204,7 +204,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   });
 
   test("an M recedes at the temples, and every line is the same on both sides", (): void => {
-    const skin: ISkin = head(true);
+    const skin: IHumanHairlineSkin = head(true);
     // Half the breadth to the side, over the outer brow.
     const temple: number = AutoMovieGeometryMath.atan2(0.56 * HALF[2], Math.sqrt(1 - (0.56 * 0.56) - (0.4 * 0.4)) * HALF[0]);
     assert.ok(height(skin, "mShaped", temple) > height(skin, "round", temple) + 0.05);
@@ -216,7 +216,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   test("a head without ears takes the source's ear, and the field counts metres over the line", (): void => {
     const over: number = 0.25 + 0.07 + RIM;
     assert.ok(nclose(height(head(false), "round", toward(0.2, over)), over, 1e-5));
-    const skin: ISkin = head(true);
+    const skin: IHumanHairlineSkin = head(true);
     let coordinateReads: number = 0;
     const countedCoordinates: Float64Array = new Proxy(skin.coordinates, {
       get(target: Float64Array, key: string | symbol, receiver: unknown): unknown {

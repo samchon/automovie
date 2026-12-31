@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import type { ISelection } from "./ISelection";
 import type { ISelector } from "./ISelector";
 
@@ -10,7 +12,9 @@ export function selectChild(
   value: unknown,
   key: string | number | ISelector,
   request: ISelection,
+  work?: IAutoMovieWorkObserver,
 ): PropertyKey | undefined {
+  work?.debit("operations");
   if (value === null || value === undefined) return undefined;
   if (typeof key !== "object")
     return Object.hasOwn(value, key) ? key : undefined;
@@ -23,6 +27,8 @@ export function selectChild(
   const found: Map<string, number> | null | undefined = request.names.get(rows);
   if (found) return found.get(key.id);
   if (found === null) {
+    work?.debit("operations", rows.length);
+    work?.debit("traversed", 8 * rows.length);
     const index: Map<string, number> = new Map();
     for (let i: number = 0; i < rows.length; ++i) {
       const id: string | undefined = rows[i]?.id;
@@ -32,7 +38,10 @@ export function selectChild(
     return index.get(key.id);
   }
   request.names.set(rows, null);
-  for (let i: number = 0; i < rows.length; ++i)
+  for (let i: number = 0; i < rows.length; ++i) {
+    work?.debit("operations");
+    work?.debit("traversed", 8);
     if (rows[i]?.id === key.id) return i;
+  }
   return undefined;
 }

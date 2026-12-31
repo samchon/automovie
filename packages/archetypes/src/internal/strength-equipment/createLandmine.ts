@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLandmine } from "../../models/gym/AutoMovieArchetypeLandmine";
+import type { AutoMovieArchetypeLandmine } from "../models/gym/AutoMovieArchetypeLandmine";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";

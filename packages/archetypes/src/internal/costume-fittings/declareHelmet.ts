@@ -1,7 +1,10 @@
-import type { IAutoMovieModelShapeTube } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelShapeTube } from "@automovie/interface";
 
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { HELMET_COVER } from "./HELMET_COVER";
 import type { IArmourShell } from "./IArmourShell";
 import { armourFacets } from "./armourFacets";
@@ -35,7 +38,7 @@ export function declareHelmet(
     const across: IArmourShell.Length = fitted
       ? ball
       : scaled(
-          0.5 / (cover.visor === undefined ? 1 : visor.proud),
+          quotient<Dimension>(0.5, cover.visor === undefined ? 1 : visor.proud),
           { dimension: "width" } as const,
         );
     return {
@@ -58,7 +61,7 @@ export function declareHelmet(
     radii: { x: IArmourShell.Length; y: IArmourShell.Length; z: IArmourShell.Length },
     latitude: Arc,
     arc: Arc | null,
-    steps: { latitudes: number; longitudes: number } = {
+    steps: { latitudes: IArmourShell.Length; longitudes: IArmourShell.Length } = {
       latitudes: armourFacets(facet, latitude),
       longitudes: armourFacets(facet, arc),
     },
@@ -88,7 +91,7 @@ export function declareHelmet(
       ...shells.flatMap(({ cover, radii, when }) => [
         { ...course("bowl", radii, { from: 0, to: 90 }, null), when },
         { ...course("upper", radii, { from: brow, to: 0 }, cover.upper), when },
-        { ...course("lower", radii, { from: rim - 90, to: brow }, cover.lower), when },
+        { ...course("lower", radii, { from: difference<Dimension>(rim, 90), to: brow }, cover.lower), when },
       ]),
       ...(fitted ? [armourPadding(build, colors.padding)] : []),
       ...visored.flatMap(({ across, front, band, when }): IArmourShell.Part[] => [
@@ -97,8 +100,12 @@ export function declareHelmet(
             "visor",
             front,
             band,
-            { from: -visor.temple, to: 180 + visor.temple },
-            { latitudes: 2, longitudes: 2 * Math.round(90 / visor.temple + 1) },
+            { from: scaled<Dimension>(-1, visor.temple), to: sum<Dimension>(180, visor.temple) },
+            {
+              latitudes: 2,
+              // The halves meet at the nose, with one more face beyond each temple.
+              longitudes: scaled(2, armourFacets(visor.temple, { from: scaled<Dimension>(-1, visor.temple), to: 90 })),
+            },
           ),
           when,
         },
@@ -107,8 +114,8 @@ export function declareHelmet(
             ...course(
               id,
               front,
-              { from: band.to, to: -band.to },
-              { from: middle - visor.temple, to: middle + visor.temple },
+              { from: band.to, to: scaled<Dimension>(-1, band.to) },
+              { from: difference<Dimension>(middle, visor.temple), to: sum<Dimension>(middle, visor.temple) },
               { latitudes: 2, longitudes: 2 },
             ),
             when,
@@ -178,7 +185,8 @@ export function declareHelmet(
   };
 }
 
-type Arc = IAutoMovieModelShapeTube.IArc;
+type Dimension = IArmourShell.Dimension;
+type Arc = IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeTube.IArc, Dimension>;
 
 /** A shell closed all round, whose author states no opening. */
 const CLOSED: AutoMovieArchetypeArmour.ICover = { upper: null, lower: null };

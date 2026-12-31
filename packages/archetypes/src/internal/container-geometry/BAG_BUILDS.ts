@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 import { BAG_FORK } from "./BAG_FORK";
 
 const SHARED: Omit<AutoMovieArchetypeBag.IBuild, "wall" | "opening"> = {

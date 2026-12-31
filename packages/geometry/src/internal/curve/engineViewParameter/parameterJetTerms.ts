@@ -1,6 +1,8 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
-import { powBinary64 } from "../../binary64/binary64Operations";
+import { MINIMUM_NORMAL_BINARY64 } from "../../binary64/MINIMUM_NORMAL_BINARY64";
+import { angleGapDifference } from "./angleGapDifference";
+import { rootDistance } from "./rootDistance";
 
 /** The two station derivatives are 1 / first and numerator / second. */
 export function parameterJetTerms(
@@ -13,13 +15,25 @@ export function parameterJetTerms(
     const d: number = bottom
       ? station - parameter.pole
       : parameter.pole - station;
-    return d === 0
-      ? null
-      : [2 * Math.sqrt(d), bottom ? -1 : 1, 4 * powBinary64(d, 1.5)];
+    if (d <= 0) return null;
+    const root: number = rootDistance(d, station, parameter.pole);
+    const sign: number = bottom ? -1 : 1;
+    // Dividing the two factors separately avoids forming the cube of the root.
+    return [2 * root, sign / (4 * root), d];
   }
-  const a: number = station - parameter.bottom;
-  const b: number = parameter.top - station;
-  if (a === 0 || b === 0) return null;
+  const { bottom, top } = parameter;
+  const a: number = station - bottom;
+  const b: number = top - station;
+  if (a <= 0 || b <= 0) return null;
+  const delta: number = angleGapDifference(station, bottom, top, a, b);
   const p: number = a * b;
-  return [Math.sqrt(p), a - b, 2 * powBinary64(p, 1.5)];
+  // Keep the ordinary evaluation order while both denominators are normal.
+  const root: number = p >= MINIMUM_NORMAL_BINARY64 && p < Infinity
+    ? Math.sqrt(p) : Math.sqrt(a) * Math.sqrt(b);
+  const denominator: number = 2 * p * root;
+  if (denominator >= MINIMUM_NORMAL_BINARY64 && denominator < Infinity)
+    return [root, delta, denominator];
+  // Divide (a-b)/(2ab sqrt(ab)) by the larger distance first. At the
+  // midpoint the numerator vanishes even when a*b underflows.
+  return [root, (delta / Math.max(a, b) / 2) / root, Math.min(a, b)];
 }

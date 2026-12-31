@@ -14,6 +14,7 @@ import { createSurfaceGap } from "../surface-gap/createSurfaceGap";
 import { createSurfaceGapWorkspace } from "../surface-gap/createSurfaceGapWorkspace";
 import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
 import type { IWrapSurroundings } from "./IWrapSurroundings";
+import { prepareWrapIndex } from "./prepareWrapIndex";
 
 const HERE: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -25,9 +26,6 @@ const EMPTY_INTS: Int32Array = new Int32Array(0);
 const ZERO_START: Int32Array = new Int32Array([0]);
 const ONE_SKIP: Int32Array = new Int32Array([1]);
 const SEGMENT_SIDES: Int32Array = new Int32Array([-1, -1]);
-
-/** Range in which a squared Euclidean distance neither overflows nor underflows binary64. */
-const SAFE_LIMIT: number = 1e150;
 
 /** Mutable single-segment or single-point core reused across bar queries. */
 interface IMutableBarCore {
@@ -189,7 +187,7 @@ function writeSegmentBody(
 /** Prepare the distances between bars and the surfaces of the parts under them. */
 export function prepareWrapSurroundings(
   bodies: readonly ISurfaceGapBody[],
-): IWrapSurroundings {
+): IWrapSurroundings & { readonly index: ReturnType<typeof prepareWrapIndex> } {
   const segmentBody: IMutableBarBody = allocateBarBody(2);
   const pointBody: IMutableBarBody = allocateBarBody(1);
   writeSegmentBody(segmentBody, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1);
@@ -198,6 +196,7 @@ export function prepareWrapSurroundings(
     segmentBody as unknown as ISurfaceGapBody,
   ]);
   const gap: ISurfaceGap = createSurfaceGap();
+  const index: ReturnType<typeof prepareWrapIndex> = prepareWrapIndex(bodies);
   const count: number = bodies.length;
   const bodyCentres: Float64Array = new Float64Array(3 * count);
   const bodyReaches: Float64Array = new Float64Array(count);
@@ -211,6 +210,7 @@ export function prepareWrapSurroundings(
   let active: boolean = false;
 
   return {
+    index,
     ball: ball(),
     meet: (a, b, within, hear) => {
       const nested: boolean = active;
@@ -236,26 +236,12 @@ export function prepareWrapSurroundings(
         let square: number = wx * wx + wy * wy + wz * wz;
         let barBody: ISurfaceGapBody | null = null;
 
-        for (let i: number = 0; i < count; ++i) {
-          const cx: number = bodyCentres[3 * i]!;
-          const cy: number = bodyCentres[3 * i + 1]!;
-          const cz: number = bodyCentres[3 * i + 2]!;
-          const limit: number = bodyReaches[i]! + within;
-          let share: number = 0;
-          if (square !== 0) {
-            const raw: number =
-              ((cx - fx) * wx + (cy - fy) * wy + (cz - fz) * wz) / square;
-            share = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
-          }
-          const dx: number = fx + wx * share - cx;
-          const dy: number = fy + wy * share - cy;
-          const dz: number = fz + wz * share - cz;
-          const distSq: number = dx * dx + dy * dy + dz * dz;
-          if (limit < SAFE_LIMIT && distSq < Infinity) {
-            if (distSq >= limit * limit) continue;
-          } else if (hypotBinary64(dx, dy, dz) >= limit) {
-            continue;
-          }
+        let cursor: number = 0;
+        for (;;) {
+          cursor = index.next(cursor, fx, fy, fz, tx, ty, tz, within);
+          if (cursor < 0) break;
+          const i: number = index.body(cursor);
+          ++cursor;
           if (barBody === null) {
             const long: number =
               square > 1e-260 && square < 1e300

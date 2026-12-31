@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
-import { authoredLimits } from "../authored-measures/authoredLimits";
+import type { AutoMovieArchetypeHairClip } from "../models/props/equipment/AutoMovieArchetypeHairClip";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -10,7 +9,7 @@ import { touching } from "../contact-surfaces/touching";
 import { HAIR_CLIP_BUILDS } from "./HAIR_CLIP_BUILDS";
 import { HAIR_CLIP_COLORS } from "./HAIR_CLIP_COLORS";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
-import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
+import { bobbyPinDraw } from "./bobbyPinDraw";
 
 /**
  * A bent wire lying flat, its bend at Z zero and its two prongs along `+Z`.
@@ -39,35 +38,10 @@ export function createBobbyPin(
     id: params.id ?? "bobbyPin",
     name: "bobby pin",
     draw: {
-      family: "hairClip",
-      units: HAIR_CLIP_UNITS,
+      ...bobbyPinDraw(crimps),
       seed,
       fixed: sizes,
       choices: { kind: { value: "bobbyPin", options: HAIR_CLIP_LIMITS } },
-      // Estimates, which stand until the author states the sizes.
-      laws: {
-        crimp: scaled(0.3, width),
-      },
-      limits: authoredLimits(HAIR_CLIP_UNITS, {
-        crimp: "A crimp stands in from its prong.",
-      }),
-      constraints: [
-        {
-          terms: { length: crimps[0]?.along ?? 1, width: -0.5 },
-          minimum: 0,
-          reason: "The prongs run on past the bend.",
-        },
-        {
-          terms: { width: 1, thickness: -2 },
-          minimum: 0,
-          reason: "The bend leaves room for hair between the prongs.",
-        },
-        {
-          terms: { width: 1, crimp: -1, thickness: -1 },
-          minimum: 0,
-          reason: "A crimp stays off the straight prong.",
-        },
-      ],
     },
     parts: [
       {
@@ -85,7 +59,7 @@ export function createBobbyPin(
               to: -180,
             },
             ...crimps.map(({ along, inward }) => ({
-              x: difference(scaled(inward, quantity("crimp")), half),
+              x: difference(scaled<AutoMovieArchetypeHairClip.Dimension>(inward, quantity("crimp")), half),
               y: scaled(along, length),
               z: 0,
             })),

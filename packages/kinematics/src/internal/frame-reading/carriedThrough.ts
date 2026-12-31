@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPriorityQueueOperations as Queue } from "@automovie/geometry";
+import { AutoMovieGeometryPriorityQueueOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 
 import { frameParts } from "../motion-measuring/frameParts";
@@ -13,7 +13,7 @@ export function carriedThrough(
   const group: Set<number> = new Set(bodies);
   if (!relations.length || !group.size) return group;
   const waiting: Map<number, ITransfer[]> = new Map<number, ITransfer[]>();
-  const ready: Queue.IBinaryMinHeap<ITransfer> = Queue.createBinaryMinHeap<ITransfer>((
+  const ready: AutoMovieGeometryPriorityQueueOperations.IBinaryMinHeap<ITransfer> = AutoMovieGeometryPriorityQueueOperations.createBinaryMinHeap<ITransfer>((
     a: ITransfer,
     b: ITransfer,
   ): boolean =>

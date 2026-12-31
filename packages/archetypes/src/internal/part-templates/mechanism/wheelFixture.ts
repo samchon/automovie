@@ -1,5 +1,4 @@
-import { declareSpokedRingPart } from "../declareSpokedRingPart";
-import { declareTyrePart } from "../declareTyrePart";
+import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import type { IPartFixture } from "./IPartFixture";
 import type { IWheelFixture } from "./IWheelFixture";
 import { facing } from "./facing";
@@ -19,8 +18,8 @@ export function wheelFixture(wheel: IWheelFixture): Readonly<Record<string, IPar
     [name]: {
       part:
         spokes === undefined
-          ? declareTyrePart({ radius, width, material, weight: { type: "measured", kg } })
-          : declareSpokedRingPart({
+          ? AutoMovieArchetypeWheelModule.tyre({ radius, width, material, weight: { type: "measured", kg } })
+          : AutoMovieArchetypeWheelModule.spokedRing({
               outerRadius: radius,
               innerRadius: times(0.88, radius),
               hubRadius: times(0.16, radius),

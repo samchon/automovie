@@ -6,9 +6,47 @@ import nodePath, * as path from "node:path";
 import { describe, test, vi } from "vitest";
 
 import { hashText } from "../file/hashText";
+import { createRenderIdentityReader } from "./createRenderIdentityReader";
 import { listRenderInputs } from "./listRenderInputs";
 
 describe("listRenderInputs", () => {
+  test("tracks same-size edits and missing imports without certifying callback inputs", async () => {
+    await withProduction(async (root) => {
+      const read = createRenderIdentityReader({ root, env: {}, outputs: ["media/automovie"] });
+      const source = path.join(root, "src", "film.ts");
+      const helper = path.join(root, "src", "helper.ts");
+      const first = await read();
+      await fs.writeFile(source, "move");
+      const moved = await read();
+      assert.notEqual(moved.identity, first.identity);
+      assert.equal(moved.files.get("src/film.ts"), hashText("move"));
+      await fs.writeFile(helper, "zoom");
+      const added = await read();
+      assert.notEqual(added.identity, moved.identity);
+      await fs.writeFile(helper, "pull");
+      const edited = await read();
+      assert.notEqual(edited.identity, added.identity);
+      await fs.unlink(helper);
+      await fs.writeFile(source, "film");
+      assert.equal((await read()).identity, first.identity);
+      assert.equal(first.environment, null);
+      assert.equal(edited.environment, null);
+    });
+  });
+
+  test("Classify render inputs before hashing and use one capture props snapshot", async () => {
+    for (const n of [8, 16]) await withProduction(async (root) => {
+      for (let i = 0; i < n; ++i) await fs.mkdir(path.join(root, "src", String(i)));
+      const probes: string[] = [];
+      const rows = await listRenderInputs(root, [path.join(root, "media", "automovie")], async (file) => {
+        probes.push(file);
+        return (await fs.stat(file)).isFile() ? hashText(await fs.readFile(file, "utf8")) : null;
+      });
+      assert.deepEqual(rows, [["media/sky.bin", hashText("sky")], ["src/film.ts", hashText("film")]]);
+      assert.equal(probes.length, 2);
+    });
+  });
+
   test("hashes code and assets, and no package or output", async () => {
     await withProduction(async (root: string): Promise<void> => {
       assert.deepEqual(

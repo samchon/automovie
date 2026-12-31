@@ -13,6 +13,7 @@ import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { coordinateValue } from "../motion-measuring/coordinateValue";
 import { costOfValue } from "../motion-measuring/costOfValue";
 import { integrateComfort } from "../motion-measuring/integrateComfort";
+import { meterSource } from "../motion-measuring/meterSource";
 import { missingBody } from "../motion-measuring/missingBody";
 import { sourceComfort } from "../motion-measuring/sourceComfort";
 import { clipTimes } from "./clipTimes";
@@ -40,7 +41,10 @@ export function readComfort(
   let [comfort, change, seconds]: [number, number, number] = [0, 0, 0];
   let most: { readonly value: number; readonly at: number; readonly during: IAutoMovieMotionInterval } | null = null;
   for (const during of clipTimes(body.exists, motion.interval)) {
-    const source: IMeasureSource = sourceComfort(context, number, null, during, uses);
+    const source: IMeasureSource = meterSource(
+      sourceComfort(context, number, null, during, uses),
+      context.work,
+    );
     const part = integrateComfort(motion, body, uses, during);
     [comfort, change, seconds] = [comfort + part.comfort, change + part.change, seconds + during.end - during.start];
     const { bound, enclose }: IBounded = boundComfort(source, during);

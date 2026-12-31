@@ -8,6 +8,58 @@ const near = (left: number, right: number, error: number = 1e-12): void =>
   assert.ok(Math.abs(left - right) <= error, `${left} is not ${right}`);
 
 describe("AutoMovieGeometryCubicPieceOperations", (): void => {
+  test("constant and affine pieces survive a duration whose square rounds to zero", () => {
+    const piece = new Float64Array(4);
+    for (const h of [1e-170, Number.MIN_VALUE]) {
+      for (const rate of [0, 1]) {
+        Cubic.writeCubicPiece(piece, 0, h, 0, rate, rate * h, rate);
+        assert.deepEqual([...piece], [0, rate, 0, 0]);
+        assert.equal(Cubic.cubicValue(piece, 0, h), rate * h);
+        assert.equal(Cubic.cubicRate(piece, 0, h), rate);
+      }
+    }
+  });
+
+  test("a long piece retains a representable cubic even when the squared duration overflows", () => {
+    const piece = new Float64Array(4);
+    Cubic.writeCubicPiece(piece, 0, 1e160, 0, 0, 0, 1e100);
+    near(piece[3]! / 1e-220, 1);
+    near(Cubic.cubicValue(piece, 0, 5e159) / 1e260, -0.125);
+  });
+
+  test("only the final right side and its hold read a terminal jump with the last rise", () => {
+    for (const count of [1, 4, 8]) {
+      let reads = 0;
+      const curve = {
+        kind: "scalar" as const, width: 1 as const, times: Float64Array.of(1, 3),
+        coefficients: Float64Array.of(5, 2, 0, 0),
+        get terminal(): Float64Array {
+          ++reads;
+          return Float64Array.of(23);
+        },
+        ...(count > 1 && { repeats: { count, rise: Float64Array.of(4) } }),
+      };
+      const value = new Float64Array(2);
+      const rate = new Float64Array(2);
+      const check = (second: number, side: "left" | "right", x: number, v: number): void => {
+        Cubic.readStagedCurve(curve, second, side, value, rate, 1);
+        assert.deepEqual([...value, ...rate], [0, x, 0, v]);
+      };
+      check(0, "right", 5, 0);
+      for (let i = 1; i <= count; ++i) {
+        check(1 + 2 * i, "left", 5 + 4 * i, 2);
+        if (i < count) check(1 + 2 * i, "right", 5 + 4 * i, 2);
+      }
+      assert.equal(reads, 0);
+      const final = 23 + 4 * (count - 1);
+      check(1 + 2 * count, "right", final, 0);
+      check(2 + 2 * count, "left", final, 0);
+      assert.equal(reads, 2);
+      assert.equal(Cubic.stagedCurveVariation(curve), final - 5);
+      assert.equal(reads, 3);
+    }
+  });
+
   test("a written piece has the values and rates that were asked at both ends", (): void => {
     const piece: Float64Array = new Float64Array(8);
     Cubic.writeCubicPiece(piece, 4, 0.5, 2, -3, 5, 7);

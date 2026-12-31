@@ -1,6 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 
 import type { ICornerTurn } from "./ICornerTurn";
+import type { IUpright } from "./IUpright";
 import type { IWayShape } from "./IWayShape";
 
 /**
@@ -11,12 +12,12 @@ import type { IWayShape } from "./IWayShape";
  * by the timing from the limits of the turn, and not by this share.
  *
  * @returns The way with both ends of each such stretch among its corners. A declared point
- *   at a corner is passed when the turn begins.
+ *   at a corner is passed when the turn begins. The up direction is that of the same place.
  */
 export function openCorners(
-  shape: IWayShape,
+  shape: IWayShape & { readonly up?: IUpright },
   corners: readonly ICornerTurn[],
-): IWayShape {
+): IWayShape & { readonly up?: IUpright } {
   const shares: readonly number[] = corners.map(
     ({ angle }) => angle / WHOLE_TURN,
   );
@@ -25,6 +26,15 @@ export function openCorners(
   const move = (at: number, behind: boolean): number =>
     corners.reduce((sum, corner, index) => (corner.at < at || (behind && corner.at === at) ? sum + shares[index]! : sum), at) /
       whole;
+  /** The old parameter of a new one. */
+  const former = (at: number): number => {
+    let old: number = at * whole;
+    for (const [index, corner] of corners.entries()) {
+      if (old <= corner.at) break;
+      old = Math.max(corner.at, old - shares[index]!);
+    }
+    return old;
+  };
   const { times, coefficients } = shape.place;
   const place: { readonly times: number[]; readonly coefficients: number[] } = {
     times: [move(times[0]!, true)],
@@ -46,6 +56,7 @@ export function openCorners(
     );
     place.times.push(move(times[piece + 1]!, false));
   }
+  const { up } = shape;
   return {
     place,
     passes: shape.passes.map((at) => move(at, false)),
@@ -55,14 +66,16 @@ export function openCorners(
     ) => a - b)
       .flatMap((at) => (corners.some((corner) => corner.at === at) ? [move(at, false), move(at, true)] : [move(at, false)])),
     farthest: shape.farthest,
-    backward: (at) => {
-      let old: number = at * whole;
-      for (const [index, corner] of corners.entries()) {
-        if (old <= corner.at) break;
-        old = Math.max(corner.at, old - shares[index]!);
-      }
-      return shape.backward(old);
-    },
+    backward: (at) => shape.backward(former(at)),
+    ...(up && {
+      up: {
+        read: (at, toward) => {
+          const { direction, change } = up.read(former(at), former(toward));
+          return { direction, change: AutoMovieGeometryVector3.scale(change, whole) };
+        },
+        bounds: (from, to) => up.bounds(former(from), former(to)),
+      },
+    }),
   };
 }
 

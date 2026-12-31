@@ -118,24 +118,36 @@ export function observeRecoveryOpenContinuation(
     sides.set(level.afterMm, { heightMm: level.coordinateMm, side: "above" });
     levels.set(level.afterMm, level);
   }
+  /** Each height is cut once from each side, and its curves are grouped once. */
+  const cutLevels: Record<"below" | "above", Map<number, IRecoveryLevelContour[]>> = {
+    below: new Map(),
+    above: new Map(),
+  };
+  const met: Map<number, IMeeting> = new Map();
   function limit(
     height: number,
     side: "below" | "above",
+    faces?: readonly number[],
   ): IRecoveryLevelContour[] {
-    return cutRecoveryMeshLevel(mesh, heights, index.cut(height), height, side);
+    let contours: IRecoveryLevelContour[] | undefined = cutLevels[side].get(height);
+    if (!contours) {
+      contours = cutRecoveryMeshLevel(mesh, heights, faces ?? index.cut(height), height, side);
+      cutLevels[side].set(height, contours);
+    }
+    return contours;
   }
-  function meet(
-    height: number,
-  ): { below: IRecoveryLevelContour[]; above: IRecoveryLevelContour[]; groups: IRecoveryLevelGroup[] } {
-    const below: IRecoveryLevelContour[] = limit(height, "below"),
-      above: IRecoveryLevelContour[] = limit(height, "above");
+  function meet(height: number): IMeeting {
+    const known: IMeeting | undefined = met.get(height);
+    if (known) return known;
     const faces: readonly number[] = index.cut(height);
+    const below: IRecoveryLevelContour[] = limit(height, "below", faces);
+    const above: IRecoveryLevelContour[] = limit(height, "above", faces);
     const flat: number[] = faces.filter((face: number): boolean =>
       mesh.triangles[face]!.every(
         (vertex: number): boolean => heights[vertex] === height,
       ),
     );
-    return {
+    const meeting: IMeeting = {
       below,
       above,
       groups: groupRecoveryLevelContours(
@@ -146,6 +158,8 @@ export function observeRecoveryOpenContinuation(
         traceRecoveryLevelBorders(mesh, heights, faces, height),
       ),
     };
+    met.set(height, meeting);
+    return meeting;
   }
   const changing: Map<number, boolean> = new Map();
   /** Whether any curve starts, ends, divides or joins at a height, except at a point. */
@@ -161,8 +175,7 @@ export function observeRecoveryOpenContinuation(
     return known;
   }
   /** Cut where every curve goes on, with the faces on both sides of the plane. */
-  function pass(height: number): IRecoveryLevelContour[] {
-    const { below, above, groups }: ReturnType<typeof meet> = meet(height);
+  function pass({ below, above, groups }: IMeeting): IRecoveryLevelContour[] {
     return groups.flatMap(
       (group: IRecoveryLevelGroup): IRecoveryLevelContour[] =>
         group.kind === "tip"
@@ -195,38 +208,29 @@ export function observeRecoveryOpenContinuation(
     level: number,
     curves: readonly IAutoMovieCubicBezierCurve64[],
   ): IRecut {
-    let best: IRecut | undefined;
+    function match(contours: IRecutContour[]): IRecut {
+      const arcs: IRecut["arcs"] = findRecoverySavedArcs(contours, curves);
+      const count: number = arcs.filter((arc): boolean => arc !== null).length;
+      return { contours, arcs, count };
+    }
     const known: { heightMm: number; side: "below" | "above" } | undefined = sides.get(
       level,
     );
+    if (known) return match(plain(limit(known.heightMm, known.side)));
     // A bundle can have been saved without its levels, or cut without settled heights.
-    for (const cut of known !== undefined
-      ? [(): IRecutContour[] => plain(limit(known.heightMm, known.side))]
-      : [
-          (): IRecutContour[] => plain(pass(level)),
-          (): IRecutContour[] => plain(limit(level, "above")),
-          (): IRecutContour[] =>
-            plain(
-              limit(
-                AutoMovieGeometryMath.adjacentFloat64(level, false),
-                "above",
-              ),
-            ),
-          (): IRecutContour[] =>
-            slice(
-              moveRecoveryPlaneFrame(frame, level),
-              level,
-              measuredIndex.cut(level),
-            ),
-        ]) {
-      const contours: IRecutContour[] = cut();
-      const arcs: IRecut["arcs"] = findRecoverySavedArcs(contours, curves);
-      const count: number = arcs.filter((arc): boolean => arc !== null).length;
-      if (best === undefined || count > best.count)
-        best = { contours, arcs, count };
-      if (count === curves.length) break;
+    const cuts: IMeeting = meet(level);
+    let best: IRecut = match(plain(pass(cuts)));
+    if (best.count === curves.length) return best;
+    function tryCut(contours: IRecutContour[]): void {
+      const candidate: IRecut = match(contours);
+      if (candidate.count > best.count) best = candidate;
     }
-    return best!;
+    tryCut(plain(cuts.above));
+    if (best.count < curves.length)
+      tryCut(plain(limit(AutoMovieGeometryMath.adjacentFloat64(level, false), "above")));
+    if (best.count < curves.length)
+      tryCut(slice(moveRecoveryPlaneFrame(frame, level), level, measuredIndex.cut(level)));
+    return best;
   }
   const open: ReturnType<typeof prepareRecoveryOpenSlabGraph> = prepareRecoveryOpenSlabGraph(
     {
@@ -530,4 +534,11 @@ interface IRecut {
   contours: IRecutContour[];
   arcs: ReturnType<typeof findRecoverySavedArcs>;
   count: number;
+}
+
+/** The curves of one height from both sides, and how they belong together. */
+interface IMeeting {
+  below: IRecoveryLevelContour[];
+  above: IRecoveryLevelContour[];
+  groups: IRecoveryLevelGroup[];
 }

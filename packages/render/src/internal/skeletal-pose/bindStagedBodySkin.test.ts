@@ -51,6 +51,179 @@ function fold(instance: IAutoMovieRenderModelInstance, second: number): void {
 }
 
 describe("the skin of a staged body", (): void => {
+  test("prepares a moving off-key exposure once and keeps the original blend around it", (): void => {
+    const prepared = prepareSceneModel(model);
+    try {
+      const played = prepared.instantiate();
+      const posed = prepared.instantiate();
+      const rest = points(played);
+      const second = 0.9973;
+      // Identical endpoint surfaces are a particularly poor preview of the folded middle.
+      const [first] = solve(model, { start: 0, end: 0 });
+      const [last] = solve(model, { start: 2, end: 2 });
+      const requests: number[] = [];
+      const reports: number[] = [];
+      const player = played.bindBody(staged).prepare(motion, {
+        request: { staging: "test", model: model.id },
+        tracks: [{ ...first!, keys: [first!.keys[0]!, last!.keys[0]!] }],
+        samples: [{ second: 2 }, { second }, { second: 0 }, { second }],
+        staging: {
+          skins: (request) => {
+            requests.push(request.interval.start);
+            assert.equal(request.body, motion.motion.bodies[0]!.id);
+            assert.equal(request.model, model.id);
+            assert.deepEqual(request.interval, { start: second, end: second });
+            assert.deepEqual(request.demand?.point, { second, side: "right" });
+            return { success: true, value: solve(model, request.interval) };
+          },
+        },
+        report: (request, answer): void => {
+          assert.ok(answer.success);
+          reports.push(request.interval.start);
+        },
+      });
+      assert.deepEqual(requests, [second]);
+      assert.deepEqual(reports, requests);
+      assert.deepEqual(points(played), rest);
+      fold(posed, second);
+      const folded = points(posed);
+      assert.ok(apart(folded, rest) > 0.01);
+      for (const time of [second, second + 0.001, second - 0.001, second]) {
+        player.write(sample(time), time);
+        assert.ok(apart(points(played), time === second ? folded : rest) <= 1e-6);
+      }
+      assert.deepEqual(requests, [second]);
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test("keeps both point limits between intervals and reads only the incoming terminal limit", (): void => {
+    const prepared = prepareSceneModel(model);
+    try {
+      const played = prepared.instantiate();
+      const posed = prepared.instantiate();
+      const rest = points(played);
+      fold(posed, 1);
+      const pressed = points(posed);
+      const tracks = solve(model, { start: 1, end: 1 });
+      const player = played.bindBody(staged).prepare(motion);
+      player.take([], { start: 0, end: 1 });
+      player.take(tracks, { start: 1, end: 2 });
+      player.take(tracks, { start: 1, end: 1 }, "left");
+      player.take([], { start: 1, end: 1 }, "right");
+      player.take([], { start: 2, end: 2 }, "left");
+      for (const [time, side, expected] of [
+        [1, "left", pressed], [1, "right", rest], [2, "right", rest], [2, "left", rest],
+        [1.01, "right", pressed], [0.99, "left", rest], [1, "left", pressed],
+      ] as const) {
+        player.write(sample(time), time, side);
+        assert.ok(apart(points(played), expected) <= 1e-6, time + " s " + side);
+      }
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test.each([false, true])("keeps a refused point replaceable, with a moving preview: %s", (given): void => {
+    const prepared = prepareSceneModel(model);
+    try {
+      const played = prepared.instantiate();
+      const posed = prepared.instantiate();
+      const rest = points(played);
+      fold(posed, 1);
+      const pressed = points(posed);
+      assert.ok(apart(pressed, rest) > 0.01);
+      const [first] = solve(model, { start: 0, end: 0 });
+      const [last] = solve(model, { start: 2, end: 2 });
+      const preview = { ...first!, keys: [first!.keys[0]!, last!.keys[0]!] };
+      let reads = 0;
+      let refusals = 0;
+      const player = played.bindBody(staged).prepare(motion, {
+        request: { staging: "test", model: model.id },
+        ...(given && { tracks: [preview] }),
+        samples: [{ second: 1 }, { second: 1 }],
+        staging: { skins: (request) => {
+          ++reads;
+          assert.deepEqual(request.interval, { start: 1, end: 1 });
+          return { success: false, value: null, errors: [{
+            domain: "compiler", kind: "unsupported", severity: "error", producer: "skins",
+            segments: ["body"], sources: [], iterations: [], path: "body", value: request.body,
+            expected: "A solved motion", reason: "A trajectory is unread.", fix: "Request the whole trajectory.",
+          }] };
+        } },
+        report: (_, answer): void => {
+          assert.ok(!answer.success);
+          assert.equal(answer.errors[0]!.kind, "unsupported");
+          ++refusals;
+        },
+      });
+      for (const time of given ? [1, 1.001, 0.999, 1] : [1, 1]) {
+        player.write(sample(time), time);
+        assert.ok(apart(points(played), rest) <= 1e-6);
+      }
+      // A replacement ending at the cut supplies the other limit only.
+      const incoming = { start: 0.99, end: 1 };
+      player.take(solve(model, incoming), incoming);
+      player.write(sample(1), 1, "left");
+      assert.ok(apart(points(played), pressed) <= 1e-6);
+      player.write(sample(1), 1, "right");
+      assert.ok(apart(points(played), rest) <= 1e-6);
+      const replacement = { start: 0.99, end: 1.01 };
+      player.take(solve(model, replacement), replacement);
+      player.write(sample(1), 1);
+      assert.ok(apart(points(played), pressed) <= 1e-6);
+      assert.deepEqual([reads, refusals], [1, 1]);
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test("a shape edit during reporting invalidates the prepared points and a disposed instance rejects reuse", (): void => {
+    const prepared = prepareSceneModel(model);
+    try {
+      const played = prepared.instantiate();
+      const posed = prepared.instantiate();
+      const binding = played.bindBody(staged);
+      const { geometry } = model.parts[0]!;
+      assert.ok(geometry.type === "mesh");
+      const positions = Array.from(geometry.mesh.positions, (x): number => 1.1 * x);
+      let reads = 0;
+      let closed = false;
+      const plan: IAutoMovieRenderBodyBinding.ISkins = {
+        request: { staging: "test", model: model.id },
+        samples: [{ second: 1 }, { second: 0.8 }, { second: 1 }],
+        staging: { skins: ({ interval }) => {
+          assert.equal(closed, false);
+          ++reads;
+          return { success: true, value: solve(model, interval) };
+        } },
+        report: (): void => {
+          if (closed) return;
+          closed = true;
+          for (const instance of [played, posed])
+            instance.applyShape({ positions: new Map([["tube", positions]]) });
+        },
+      };
+      const player = binding.prepare(motion, plan);
+      assert.equal(reads, 2);
+      for (const time of [1, 0.8, 1]) {
+        player.write(sample(time), time);
+        fold(posed, time);
+        assert.ok(apart(points(played), points(posed)) <= 1e-6);
+      }
+      assert.ok(readDrawFaults(played.model.object).some(({ code }) => code === "rig-stale"));
+      binding.prepare(motion, plan);
+      assert.equal(reads, 2);
+      played.dispose();
+      assert.throws(() => player.write(sample(1), 1), /disposed/);
+      assert.throws(() => binding.prepare(motion, plan), /disposed/);
+      assert.equal(reads, 2);
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
   // The strain can be evened out up to about 70 degrees, the fold of half a second.
   test.each([
     { strained: false, intervals: [{ start: 1, end: 2 }, { start: 0, end: 1 }], keys: [1, 0, 2], between: [1.013, 0.263, 1.6, 0.888] },

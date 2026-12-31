@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -32,7 +32,7 @@ export function declareElevatorCab(
     quantity<Dimension>("door"),
     quantity<Dimension>("doorHeight"),
   ];
-  const outer = sum(width, 2 * wall);
+  const outer = sum(width, scaled<Dimension>(2, wall));
   const behind = scaled(-1, depth);
   /** The wall on both sides of a door and over it, whose inner face stands at a place along `Z`. */
   const front = (
@@ -50,8 +50,8 @@ export function declareElevatorCab(
     },
     ...SIDES.map(([side, sign, inner]): Row => ({
       id: `${names[1]}-${side}`,
-      size: [difference(scaled(0.5, difference(width, door)), sign * aside), height, wall],
-      on: { part: null, offset: { x: sum(scaled(sign * 0.5, door), aside), z } },
+      size: [difference(scaled(0.5, difference(width, door)), scaled<Dimension>(sign, aside)), height, wall],
+      on: { part: null, offset: { x: sum(scaled(scaled<never>(sign, 0.5), door), aside), z } },
       by: { x: inner, y: "min", z: by },
       color: colors.walls,
       roughness: ELEVATOR_ROUGHNESS.walls,
@@ -82,7 +82,7 @@ export function declareElevatorCab(
       ...SIDES.map(([side, sign, inner]): Row => ({
         id: `side-${side}`,
         size: [wall, height, depth],
-        on: { part: null, offset: { x: scaled(sign * 0.5, width) } },
+        on: { part: null, offset: { x: scaled(scaled<never>(sign, 0.5), width) } },
         by: { x: inner, y: "min", z: "max" },
         color: colors.walls,
         roughness: ELEVATOR_ROUGHNESS.walls,

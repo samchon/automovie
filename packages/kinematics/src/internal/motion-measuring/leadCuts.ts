@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -21,7 +21,7 @@ export function leadCuts(
     if (end > from)
       for (
         const offset of
-        Cubic.cubicTurns(cubicFrom(curve, 0, from), 0, 0, end - from)
+        AutoMovieGeometryCubicPieceOperations.cubicTurns(cubicFrom(curve, 0, from), 0, 0, end - from)
       ) {
         const second = from + offset;
         if (second > from && second < end) cuts.push(second);

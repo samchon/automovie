@@ -9,6 +9,12 @@ export interface ICrossingShape extends AutoMoviePhysicsSurfaceCrossing.IShape {
   /** Least and greatest corner of the stated triangles. */
   readonly extent: Float64Array;
 
+  /**
+   * Distinct vertex indices referenced by `stated.indices`, or `null` when every
+   * vertex in `0..vertices-1` is referenced so extent scans `positions` linearly.
+   */
+  readonly usedVertices: Uint32Array | null;
+
   /** Its form, made when it is first asked. */
   readonly form: () => ICrossingForm;
 }

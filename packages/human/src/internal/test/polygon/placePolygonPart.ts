@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigidTransform as R,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
@@ -25,15 +25,15 @@ export function placePolygonPart(
     [rig.links[0]!.id, root],
   ]);
   for (const { parent, child, frame } of rig.joints!)
-    frames.set(child, R.prepareCompose(frames.get(parent)!)(frame));
+    frames.set(child, AutoMovieGeometryRigidTransform.prepareCompose(frames.get(parent)!)(frame));
   const part: IAutoMovieModelPart = model.parts.find((one) => one.id === id)!;
   if (part.geometry.type !== "mesh") throw new Error(`${id} has no mesh.`);
   const { mesh } = part.geometry;
-  const place = R.preparePoint(frames.get(part.attachedBone!)!);
+  const place = AutoMovieGeometryRigidTransform.preparePoint(frames.get(part.attachedBone!)!);
   const offset: IAutoMovieVector3 = part.transform?.translation ?? { x: 0, y: 0, z: 0 };
   const corners: IAutoMovieVector3[] = [];
   for (let i: number = 0; i < mesh.positions.length; i += 3)
-    corners.push(place(V.add(offset, {
+    corners.push(place(AutoMovieGeometryVector3.add(offset, {
       x: mesh.positions[i]!,
       y: mesh.positions[i + 1]!,
       z: mesh.positions[i + 2]! * depth,

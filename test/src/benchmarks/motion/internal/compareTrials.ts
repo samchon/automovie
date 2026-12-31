@@ -20,14 +20,30 @@ export function compareTrials(
   read: IMotionWorkload.IRead,
   counted: boolean = controls !== undefined,
 ): compareTrials.ICompared[] {
+  let measurements: ReturnType<typeof sessionMeasurements> | undefined;
   const issues = cases.map((found) => [...found.faults]);
   for (const [index, found] of cases.entries()) {
     const faults = issues[index]!;
     const reference = found.base[0];
-    for (const side of ["base", "head"] as const)
+    if (found.base.length !== found.head.length) faults.push("different numbers of trials");
+    for (const side of ["base", "head"] as const) {
+      const repeats = found.repeats[side];
+      if (repeats.length !== found[side].length || repeats.some((repeat, i) => repeat !== i + 1))
+        faults.push(side + " has missing or misordered trial numbers");
       for (const [i, row] of found[side].entries()) {
         if (row.outcome !== "measured") continue;
-        const at = side + ", trial " + found.repeats[side][i];
+        const at = side + ", trial " + repeats[i];
+        if (found.workload === "first-touch") {
+          if (typeof row.links !== "number" || !Number.isSafeInteger(row.links) || row.links < 1)
+            faults.push(at + " has no positive first-touch call count");
+          if (reference?.outcome === "measured" && reference.links !== row.links)
+            faults.push(at + " changed the first-touch call count");
+          const span = row.search;
+          if (!span || typeof span !== "object" || Object.keys(span).length !== 2 ||
+              !("wallMs" in span) || typeof span.wallMs !== "number" ||
+              !("cpuMs" in span) || typeof span.cpuMs !== "number")
+            faults.push(at + " has no complete first-touch search span");
+        }
         if (counted) {
           if (!row.work || typeof row.work !== "object" || Array.isArray(row.work))
             faults.push(at + " has no work record for the requested counts");
@@ -36,7 +52,8 @@ export function compareTrials(
         if (found.workload === "formations" && !controls && counted)
           faults.push(at + " has no clean control for a counted formation");
         if (found.workload !== "sessions") continue;
-        for (const problem of sessionMeasurements(row)) faults.push(at + ": " + problem);
+        measurements ??= sessionMeasurements();
+        for (const problem of measurements(row)) faults.push(at + ": " + problem);
         if (!controls && (counted || row.work !== undefined))
           faults.push(at + " has no clean control for a counted session");
         if (reference?.outcome === "measured" && reference.storeState !== row.storeState)
@@ -47,6 +64,7 @@ export function compareTrials(
         if (row.releaseMs !== undefined && !(row.closed as { witness?: string } | undefined)?.witness)
           faults.push(at + " has no closed witness");
       }
+    }
   }
   if (controls)
     for (const [index, found] of cases.entries()) {
@@ -63,13 +81,16 @@ export function compareTrials(
         faults.push("clean " + label + " control: " + problem);
       for (const side of ["base", "head"] as const) {
         const clean = reference[side][0];
-        if (reference[side].length !== 1 || !clean) {
+        if (reference[side].length !== 1 || !clean ||
+            reference.repeats[side].length !== 1 || reference.repeats[side][0] !== 1) {
           faults.push(side + " requires one clean " + label + " control");
           continue;
         }
-        if (!formation)
-          for (const problem of sessionMeasurements(clean))
+        if (!formation) {
+          measurements ??= sessionMeasurements();
+          for (const problem of measurements(clean))
             faults.push(side + " clean control: " + problem);
+        }
         for (const [i, row] of found[side].entries()) {
           if (row.outcome !== "measured" && !formation) continue;
           const at = `${side}, trial ${found.repeats[side][i]} against clean`;

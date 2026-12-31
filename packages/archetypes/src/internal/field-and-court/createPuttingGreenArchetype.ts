@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
+import type { AutoMovieArchetypePuttingGreen } from "../models/sport/field/AutoMovieArchetypePuttingGreen";
 import { declarePuttingGreen } from "./declarePuttingGreen";
 
 /** Declare a square putting green with its cup at the centre. */

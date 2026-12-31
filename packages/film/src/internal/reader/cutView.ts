@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ICameraSample } from "../camera/ICameraSample";
-import { preparePicturePoint } from "../camera/picturePoint";
+import { preparePicturePoint } from "../camera/preparePicturePoint";
 import { regionCentre } from "../camera/regionCentre";
 import { regionPoints } from "../camera/regionPoints";
 import type { ICutView } from "./ICutView";
@@ -14,7 +14,12 @@ import type { IShotReader } from "./IShotReader";
 
 /** Read the camera and the subjects of a shot at one side of a cut. */
 export function cutView(
-  { camera, inputs, staged }: Pick<IShotReader, "camera" | "inputs" | "staged">,
+  {
+    camera,
+    inputs,
+    staged,
+    follow,
+  }: Pick<IShotReader, "camera" | "inputs" | "staged" | "follow">,
   second: number,
   side?: AutoMovieCompilerSide,
 ): ICutView {
@@ -22,7 +27,8 @@ export function cutView(
     camera(second, side).value;
   const project: ((point: IAutoMovieVector3) => IAutoMovieVector2 | null) | null =
     view ? preparePicturePoint(view) : null;
-  const sample: ICameraSample = staged.follow(second, side);
+  const sample: ICameraSample =
+    follow?.(second, side) ?? staged.follow(second, side);
   function subject(id: string): ICutView.ISubject | null {
     const points: readonly IAutoMovieVector3[] | null = regionPoints(
       inputs,

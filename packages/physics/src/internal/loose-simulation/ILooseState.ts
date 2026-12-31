@@ -1,3 +1,4 @@
+import type { IJointSwing } from "./IJointSwing";
 import type { ILooseLap } from "./ILooseLap";
 import type { ILooseMark } from "./ILooseMark";
 import type { ILooseSpot } from "./ILooseSpot";
@@ -63,6 +64,12 @@ export interface ILooseState {
   /** The same one step before. */
   turnsBefore: Float64Array;
 
+  /**
+   * Gravity error by rigid child. A null entry records a later coupled step
+   * for which the scalar error law no longer holds. Absence means no prior approximation.
+   */
+  swingErrors?: ReadonlyMap<number, IJointSwing.IError | null>;
+
   /** Value at which the friction of each of these coordinates holds. */
   grips: Float64Array;
 
@@ -99,6 +106,12 @@ export interface ILooseState {
    * is apart is not listed.
    */
   marks: Map<number, ILooseMark>;
+
+  /**
+   * What points and pieces of guided cords keep of their analytical round guides, by item index
+   * times the count of guides plus the guide index. Empty when no cord declares round guides.
+   */
+  guideMarks: Map<number, ILooseMark>;
 
   /** Places at which cords touch each other or themselves. */
   laps: readonly ILooseLap[];

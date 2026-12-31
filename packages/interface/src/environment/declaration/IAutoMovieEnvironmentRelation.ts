@@ -2,6 +2,7 @@ import type { IAutoMovieEnvironmentRelationAt } from "./IAutoMovieEnvironmentRel
 import type { IAutoMovieEnvironmentRelationBeside } from "./IAutoMovieEnvironmentRelationBeside";
 import type { IAutoMovieEnvironmentRelationNext } from "./IAutoMovieEnvironmentRelationNext";
 import type { IAutoMovieEnvironmentRelationOn } from "./IAutoMovieEnvironmentRelationOn";
+import type { IAutoMovieEnvironmentRelationOutline } from "./IAutoMovieEnvironmentRelationOutline";
 import type { IAutoMovieEnvironmentRelationWall } from "./IAutoMovieEnvironmentRelationWall";
 
 /**
@@ -16,4 +17,5 @@ export type IAutoMovieEnvironmentRelation =
   | IAutoMovieEnvironmentRelationWall
   | IAutoMovieEnvironmentRelationNext
   | IAutoMovieEnvironmentRelationBeside
-  | IAutoMovieEnvironmentRelationOn;
+  | IAutoMovieEnvironmentRelationOn
+  | IAutoMovieEnvironmentRelationOutline;

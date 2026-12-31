@@ -44,6 +44,37 @@ const still = (kind: "place" | "attitude", values: readonly number[]): IAutoMovi
   coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])),
 });
 
+test.each([-Number.EPSILON, 1 + Number.EPSILON, -0.01, 1.01, Infinity])(
+  "a held contact uses the same endpoint cut as the schedule at %s",
+  (second) => {
+    const { staging, schedule } = relateBodies({
+      bodies: [{ rig: block("carrier", 3) }], relations: [], end: 1, instants: { held: second },
+    });
+    const place = still("place", [1, 0, 0]);
+    place.coefficients[1] = 1;
+    const pieces = [{
+      body: 0, interval: SPAN, holder: -1, coordinates: [], still: new Float64Array(),
+      place, attitude: still("attitude", [0, 0, 0, 1]),
+    }];
+    const placed = placeRelationSide(
+      "test", { staging, schedule: { ...schedule, phases: [] }, pieces, phase: 0 },
+      {
+        type: "derived", moment: 2, bodies: Int32Array.of(0), statements: new Int32Array(),
+        rule: { type: "held", frame: { type: "world" }, at: { type: "instant", id: "held" } },
+        of: [on(0)],
+      },
+      prepareBodyPlacing("test", staging, pieces, SPAN, 0.5).now, 0.5,
+    );
+    if (second < -0.001 || second > 1.001) {
+      assert.equal(placed.success, false);
+      assert.equal(placed.errors[0]!.kind, "missing");
+    } else {
+      assert.equal(placed.success, true);
+      assert.equal(placed.value.at.position.x, second < 0 ? 1 : 2);
+    }
+  },
+);
+
 test("a frame on a common mass places the named body and what it carries, and no other", () => {
   const { staging, schedule } = relateBodies({
     bodies: [block("carrier", 3), block("burden", 1), block("stranger", 5)].map((rig) => ({ rig })),

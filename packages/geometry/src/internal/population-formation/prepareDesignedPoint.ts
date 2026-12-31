@@ -9,9 +9,10 @@ import { prepareLocalPopulationPoint } from "./prepareLocalPopulationPoint";
 export function prepareDesignedPoint(
   population: IAutoMoviePopulationPlacement,
   prepared?: IPopulationPreparedLayouts,
+  planOnly: boolean = false,
 ): PopulationPointReader {
   const { blocks, layout } = population;
   return blocks === undefined || blocks.length === 0
-    ? prepareLocalPopulationPoint(population, layout, undefined, prepared)
-    : prepareBlockPoint(population, blocks, prepared);
+    ? prepareLocalPopulationPoint(population, layout, undefined, prepared, planOnly)
+    : prepareBlockPoint(population, blocks, prepared, planOnly);
 }

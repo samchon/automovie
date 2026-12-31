@@ -1,7 +1,9 @@
 import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieMotionSpatialPath } from "../../motion/command/movement/IAutoMovieMotionSpatialPath";
+import type { IAutoMovieKeyedChain } from "./IAutoMovieKeyedChain";
 import type { IAutoMovieModelCoursePath } from "./IAutoMovieModelCoursePath";
 import type { IAutoMovieModelEdge } from "./IAutoMovieModelEdge";
+import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelOutlinePoint } from "./IAutoMovieModelOutlinePoint";
 import type { IAutoMovieModelShapeStrut } from "./IAutoMovieModelShapeStrut";
 
@@ -25,6 +27,28 @@ export interface IAutoMovieModelShapeExtrusion {
 
   /** Rings of openings through the whole depth, inside `outer` and apart. */
   holes?: readonly (readonly IAutoMovieModelOutlinePoint[])[];
+
+  /**
+   * Append round openings on a square grid within a disc. Keep each
+   * opening inside the outline and apart from all other openings. Omit
+   * when the extrusion has a `wall`.
+   */
+  holeGrid?: IAutoMovieModelShapeExtrusion.IHoleGrid;
+
+  /**
+   * Rectangles whose union opens through the depth. They may share sides
+   * or overlap. Keep the union inside `outer` and apart from other holes.
+   */
+  rectangularHoles?: readonly IAutoMovieModelShapeExtrusion.IRectangle[];
+
+  /** Optional keyed outer chain alternative supplying stable segment identities for side faces and paint zones. */
+  readonly keyedOuter?: IAutoMovieKeyedChain;
+
+  /** Optional keyed hole chains through the whole depth, inside the outer outline and apart. */
+  readonly keyedHoles?: readonly IAutoMovieKeyedChain[];
+
+  /** Optional surface finish or colour zones attached to extruded side faces by segment key. */
+  readonly paintZones?: readonly IAutoMovieModelShapeExtrusion.IPaintZone[];
 
   /**
    * Keeps only a wall within the outline, one thickness everywhere, and leaves the
@@ -60,6 +84,69 @@ export interface IAutoMovieModelShapeExtrusion {
   weight?: Omit<IAutoMovieModelShapeStrut.IWeight, "minimum">;
 }
 export namespace IAutoMovieModelShapeExtrusion {
+  /**
+   * At every pair of integers (i, j) with i² + j² ≤ rings², place a hole
+   * at the centre plus (i, j) times the pitch. Number the holes after
+   * the explicit ones by increasing i, then increasing j.
+   */
+  export interface IHoleGrid {
+    /** Centre in the outline's XY plane, in metres. Defaults to the origin. */
+    readonly center?: IAutoMovieVector2;
+
+    /**
+     * Radius of the disc of centres in pitches. Zero leaves the centre hole.
+     *
+     * @type uint32
+     * @minimum 0
+     */
+    readonly rings: number;
+
+    /**
+     * Distance between neighbouring centres along X or Y in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly pitch: number;
+
+    /**
+     * Radius to the vertices of each opening in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly radius: number;
+
+    /**
+     * Sides of each regular polygon, with its first vertex toward +X.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    readonly segments: number;
+  }
+
+  /** Axis-aligned opening in the plane of the outline. */
+  export interface IRectangle {
+    /** Horizontal coordinate of the centre, metres. */
+    readonly x: number;
+
+    /** Vertical coordinate of the centre, metres. */
+    readonly y: number;
+
+    /**
+     * Extent along X, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+
+    /**
+     * Extent along Y, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly height: number;
+  }
+
   /**
    * A line for the outline to run along. The outline lies square to it with its origin on
    * it, and is seen against the direction in which the line runs.
@@ -146,5 +233,20 @@ export namespace IAutoMovieModelShapeExtrusion {
      * inside it.
      */
     open?: true;
+  }
+
+  /** One surface finish or flat colour zone attached to an extruded side face by segment key. */
+  export interface IPaintZone {
+    /** Paint zone identifier unique within the extrusion. */
+    readonly id: string;
+
+    /** Key of the outline segment whose extruded side face carries this zone. */
+    readonly segment: string;
+
+    /** Optional material identifier override. */
+    readonly material?: string;
+
+    /** Optional flat sRGB colour swatch override. */
+    readonly color?: IAutoMovieModelElement["color"];
   }
 }

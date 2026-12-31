@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeRange as Range } from "../../../models/architecture/interior/AutoMovieArchetypeRange";
+import { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -22,23 +22,24 @@ import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { turnedKnob } from "./turnedKnob";
 
-type Dimension = Exclude<Range.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeRange.Dimension, "mass">;
 
 /**
  * Declare a range with its back at `Z = 0`: a hob with its zones over a hollow oven whose door
  * drops open.
  */
-export function declareRangePart(params: Range.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareRangePart(params: AutoMovieArchetypeRange.IPartParams = {}): IAutoMoviePartAssembly {
   const { build: own, mass, drawings, ...stated } = params;
   const { plinth, fascia, door, wall, gap, swing, rack, handle, knob, ring, zones } = {
-    ...Range.BUILD,
+    ...AutoMovieArchetypeRange.BUILD,
     ...own,
   };
-  const { height, width, depth } = sized<Dimension>(middled<Range.Dimension>(Range.BANDS), stated);
+  const { height, width, depth } = sized<Dimension>(middled<AutoMovieArchetypeRange.Dimension>(AutoMovieArchetypeRange.BANDS), stated);
   const x: PartMeasure = times(0.5, width);
   const inner: PartMeasure = minus(x, wall);
   const body: PartMeasure = minus(depth, door);
-  const floor: number = plinth + wall;
+  const floor = plus(plinth, wall);
+  const rackTop = plus(floor, rack.height);
   const under: PartMeasure = minus(height, fascia);
   const clear: PartMeasure = minus(body, wall);
   const middle: PartMeasure = plus(wall, times(0.5, clear));
@@ -51,8 +52,8 @@ export function declareRangePart(params: Range.IPartParams = {}): IAutoMoviePart
     "x",
     {
       length: handle.length,
-      diameter: 2 * handle.radius,
-      clearance: handle.reach - handle.radius,
+      diameter: times(2, handle.radius),
+      clearance: minus(handle.reach, handle.radius),
     },
     heft(0.1),
   );
@@ -66,11 +67,11 @@ export function declareRangePart(params: Range.IPartParams = {}): IAutoMoviePart
       height,
       plus(times(0.5, body), times(zone.z, body)),
     ];
-    places[`zone${index + 1}`] = roundContact(0.5 * zone.diameter, at, facing("+y"));
+    places[`zone${index + 1}`] = roundContact(times(0.5, zone.diameter), at, facing("+y"));
     // The print of a zone lies on the hob.
     rings[`zoneRing${index + 1}`] = tubeSolid(
       "glass",
-      [0.5 * zone.diameter, 0.5 * zone.diameter - ring],
+      [times(0.5, zone.diameter), minus(times(0.5, zone.diameter), ring)],
       PRINT,
       at,
       { weight: { type: "drawing" }, opacity: 1 },
@@ -78,7 +79,7 @@ export function declareRangePart(params: Range.IPartParams = {}): IAutoMoviePart
     const name: string = `knob${index + 1}`;
     knobs[name] = turnedKnob(
       name,
-      [times(zone.knob, width), minus(height, 0.5 * fascia), depth],
+      [times(zone.knob, width), minus(height, times(0.5, fascia)), depth],
       knob,
       [0, knob.turn],
     );
@@ -93,8 +94,8 @@ export function declareRangePart(params: Range.IPartParams = {}): IAutoMoviePart
           back: steel([times(-1, inner), floor, 0], [inner, under, wall], 7),
           hob: steel([times(-1, x), under, 0], [x, height, body], 15),
           rack: steel(
-            [times(-1, inner), floor + rack.height - rack.thickness, wall],
-            [inner, floor + rack.height, body],
+            [times(-1, inner), minus(rackTop, rack.thickness), wall],
+            [inner, rackTop, body],
             1.5,
           ),
           fascia: steel([times(-1, x), under, body], [x, height, depth], 3),
@@ -109,7 +110,7 @@ export function declareRangePart(params: Range.IPartParams = {}): IAutoMoviePart
           },
           rack: padContact(
             [times(2, inner), clear],
-            [0, floor + rack.height, middle],
+            [0, rackTop, middle],
             facing("+y"),
           ),
           ...places,
@@ -130,7 +131,7 @@ export function declareRangePart(params: Range.IPartParams = {}): IAutoMoviePart
       },
       ...knobs,
     },
-    totalKg: mass ?? middling(Range.BANDS.mass!),
+    totalKg: mass ?? middling(AutoMovieArchetypeRange.BANDS.mass!),
     drawings,
   });
 }

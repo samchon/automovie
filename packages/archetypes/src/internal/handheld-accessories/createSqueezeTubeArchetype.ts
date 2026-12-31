@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
+import type { AutoMovieArchetypeSqueezeTube } from "../models/props/container/AutoMovieArchetypeSqueezeTube";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";

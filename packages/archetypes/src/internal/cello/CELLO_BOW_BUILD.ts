@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 
 /** The build of a cello bow. The sizes are estimates that an author can state over. */
 export const CELLO_BOW_BUILD: AutoMovieArchetypeCello.IBowBuild = {

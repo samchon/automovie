@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import { AutoMovieArchetypeInstrumentAccessory } from "../../templates/music/AutoMovieArchetypeInstrumentAccessory";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -11,9 +11,10 @@ export const instrumentAccessoryCases: Readonly<
 > = {
   "instrument-accessory-guitar-strap": {
     create: () =>
-      AutoMovieArchetypeInstrumentAccessory.create({
+      AutoMovieArchetypeInstrumentAccessory.part({
         kind: "guitarStrap",
         ...REFERENCE.guitarStrap,
+        kg: REFERENCE.guitarStrap.mass,
       }),
     promises: [
       MASS_PROMISE,
@@ -45,9 +46,10 @@ export const instrumentAccessoryCases: Readonly<
   },
   "instrument-accessory-saxophone-strap": {
     create: () =>
-      AutoMovieArchetypeInstrumentAccessory.create({
+      AutoMovieArchetypeInstrumentAccessory.part({
         kind: "saxophoneStrap",
         ...REFERENCE.saxophoneStrap,
+        kg: REFERENCE.saxophoneStrap.mass,
       }),
     promises: [
       MASS_PROMISE,
@@ -75,9 +77,10 @@ export const instrumentAccessoryCases: Readonly<
   },
   "instrument-accessory-plectrum": {
     create: () =>
-      AutoMovieArchetypeInstrumentAccessory.create({
+      AutoMovieArchetypeInstrumentAccessory.part({
         kind: "plectrum",
         ...REFERENCE.plectrum,
+        kg: REFERENCE.plectrum.mass,
       }),
     promises: [
       MASS_PROMISE,
@@ -101,9 +104,10 @@ export const instrumentAccessoryCases: Readonly<
   },
   "instrument-accessory-plectrum-of-its-author": {
     create: () =>
-      AutoMovieArchetypeInstrumentAccessory.create({
+      AutoMovieArchetypeInstrumentAccessory.part({
         kind: "plectrum",
         ...REFERENCE.plectrum,
+        kg: REFERENCE.plectrum.mass,
         length: 0.024,
         width: 0.016,
         build: {
@@ -128,18 +132,19 @@ export const instrumentAccessoryCases: Readonly<
   },
   "instrument-accessory-plectrum-zero-mass-faulty": {
     create: () =>
-      AutoMovieArchetypeInstrumentAccessory.create({
+      AutoMovieArchetypeInstrumentAccessory.part({
         kind: "plectrum",
         ...REFERENCE.plectrum,
-        mass: 0,
+        kg: 0,
       }),
     faults: true,
   },
   "instrument-accessory-saxophone-hook-nearly-shut": {
     create: () =>
-      AutoMovieArchetypeInstrumentAccessory.create({
+      AutoMovieArchetypeInstrumentAccessory.part({
         kind: "saxophoneStrap",
         ...REFERENCE.saxophoneStrap,
+        kg: REFERENCE.saxophoneStrap.mass,
         build: { hookMouth: 30 },
       }),
     promises: [

@@ -1,9 +1,8 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieFilmFrameClock } from "@automovie/interface";
 
-const CLOCK: IAutoMovieFilmFrameClock = Object.freeze(
-  AutoMovieCompiler.statelessFilm().clock,
-);
+import { statelessFilm } from "./statelessFilm";
+
+const CLOCK: IAutoMovieFilmFrameClock = statelessFilm().clock;
 
 /** Read the film frame clock without opening a compiler session. */
 export function statelessFilmClock(): IAutoMovieFilmFrameClock {

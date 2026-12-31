@@ -2,6 +2,7 @@ import type { ISourceModule } from "./ISourceModule";
 import type { ISourceNode } from "./ISourceNode";
 import type { ISourcePlace } from "./ISourcePlace";
 import { findSourceName } from "./findSourceName";
+import { groupFor } from "./groupFor";
 
 /**
  * Reads names, fields and literals out of written types and constant tables.
@@ -21,8 +22,17 @@ export function createSourceTypes(
   /** Every string, number or boolean literal a type admits, as text. */
   readonly literals: (place: ISourcePlace) => ReadonlySet<string>;
 
+  /** The same literals as the values they are, with both values of a boolean. */
+  readonly choices: (place: ISourcePlace) => ReadonlySet<Choice>;
+
   /** Fields of an object type, each with every type written for it. */
   readonly fields: (place: ISourcePlace) => ReadonlyMap<string, ISourcePlace[]>;
+
+  /**
+   * The fields of each member of a union by itself, or of the one object type. A field has to
+   * satisfy every type written for it.
+   */
+  readonly forms: (place: ISourcePlace) => readonly Form[];
 } {
   const active: Set<ISourceNode> = new Set();
   const at = (place: ISourcePlace, node: unknown): ISourcePlace => ({
@@ -148,20 +158,32 @@ export function createSourceTypes(
   }
 
   function literals(place: ISourcePlace): ReadonlySet<string> {
+    return new Set([...admitted(place, [true])].map(String));
+  }
+
+  function choices(place: ISourcePlace): ReadonlySet<Choice> {
+    return admitted(place, [true, false]);
+  }
+
+  /** @param flags What a boolean counts as. */
+  function admitted(
+    place: ISourcePlace,
+    flags: readonly boolean[],
+  ): ReadonlySet<Choice> {
     const { node } = place;
-    const read = (child: unknown): ReadonlySet<string> =>
-      literals(at(place, child));
-    const all = (sets: readonly ReadonlySet<string>[]): ReadonlySet<string> =>
+    const read = (child: unknown): ReadonlySet<Choice> =>
+      admitted(at(place, child), flags);
+    const all = (sets: readonly ReadonlySet<Choice>[]): ReadonlySet<Choice> =>
       new Set(sets.flatMap((set) => [...set]));
     switch (node.type) {
       case "Literal":
         return node["value"] === null
           ? new Set()
-          : new Set([String(node["value"])]);
+          : new Set([node["value"] as Choice]);
       case "TSLiteralType":
         return read(node["literal"]);
       case "TSBooleanKeyword":
-        return new Set(["true"]);
+        return new Set(flags);
       case "TSUnionType":
         return all((node["types"] as ISourceNode[]).map(read));
       case "TSParenthesizedType":
@@ -189,7 +211,7 @@ export function createSourceTypes(
             (node["quasis"] as { value: { cooked: string } }[])[0]!.value.cooked,
           ]);
       case "TSTypeAliasDeclaration":
-        return once(node, new Set(), () => read(node["typeAnnotation"]));
+        return once(node, new Set<Choice>(), () => read(node["typeAnnotation"]));
       case "TSTypeOperator": {
         if (node["operator"] !== "keyof") return read(node["typeAnnotation"]);
         return new Set(fields(at(place, node["typeAnnotation"])).keys());
@@ -202,7 +224,7 @@ export function createSourceTypes(
           return array?.node.type === "ArrayExpression"
             ? all(
               (array.node["elements"] as ISourceNode[]).map((each) =>
-                written(at(array, each)),
+                written(at(array, each), flags),
               ),
             )
             : new Set();
@@ -210,7 +232,7 @@ export function createSourceTypes(
         const table: ReadonlyMap<string, ISourcePlace[]> = fields(object);
         return all(
           [...read(index)].flatMap((key) =>
-            (table.get(key) ?? []).map((each) => literals(each)),
+            (table.get(String(key)) ?? []).map((each) => admitted(each, flags)),
           ),
         );
       }
@@ -218,11 +240,11 @@ export function createSourceTypes(
         const parameters: ISourceNode[] = arguments_(node);
         switch (utility(node)) {
           case "Exclude": {
-            const removed: ReadonlySet<string> = read(parameters[1]);
+            const removed: ReadonlySet<Choice> = read(parameters[1]);
             return new Set([...read(parameters[0])].filter((x) => !removed.has(x)));
           }
           case "Extract": {
-            const kept: ReadonlySet<string> = read(parameters[1]);
+            const kept: ReadonlySet<Choice> = read(parameters[1]);
             return new Set([...read(parameters[0])].filter((x) => kept.has(x)));
           }
           case "NonNullable":
@@ -230,24 +252,27 @@ export function createSourceTypes(
             return read(parameters[0]);
           default: {
             const found: ISourcePlace | null = target(place);
-            return found === null ? new Set() : literals(found);
+            return found === null ? new Set() : admitted(found, flags);
           }
         }
       }
       case "Identifier":
       case "MemberExpression":
       case "TSAsExpression":
-        return written(place);
+        return written(place, flags);
       default:
         return new Set();
     }
   }
 
   /** Literals of a constant's written value. */
-  function written(place: ISourcePlace): ReadonlySet<string> {
+  function written(
+    place: ISourcePlace,
+    flags: readonly boolean[],
+  ): ReadonlySet<Choice> {
     const found: ISourcePlace | null = value(place);
     return found?.node.type === "Literal" || found?.node.type === "TemplateLiteral"
-      ? literals(found)
+      ? admitted(found, flags)
       : new Set();
   }
 
@@ -263,8 +288,10 @@ export function createSourceTypes(
     const { node } = place;
     const all: Map<string, ISourcePlace[]> = new Map();
     const add = (more: ReadonlyMap<string, readonly ISourcePlace[]>): void => {
-      for (const [key, types] of more)
-        all.set(key, [...(all.get(key) ?? []), ...types]);
+      for (const [key, types] of more) {
+        const group = groupFor(all, key);
+        for (const type of types) group.push(type);
+      }
     };
     const read = (child: unknown): ReadonlyMap<string, ISourcePlace[]> =>
       fields(at(place, child));
@@ -274,14 +301,7 @@ export function createSourceTypes(
           continue;
         const type = each["typeAnnotation"] as ISourceNode | null;
         if (type !== null)
-          add(
-            new Map([
-              [
-                keyOf(each["key"] as ISourceNode),
-                [at(place, type["typeAnnotation"])],
-              ],
-            ]),
-          );
+          groupFor(all, keyOf(each["key"] as ISourceNode)).push(at(place, type["typeAnnotation"]));
       }
     };
     switch (node.type) {
@@ -365,5 +385,126 @@ export function createSourceTypes(
     }
   }
 
-  return { value, entries, literals, fields };
+  function forms(place: ISourcePlace): readonly Form[] {
+    const { node } = place;
+    const read = (child: unknown): readonly Form[] => forms(at(place, child));
+    const mark = (list: readonly Form[], required: boolean): readonly Form[] =>
+      list.map((form) =>
+        new Map([...form].map(([key, field]) => [key, { ...field, required }])));
+    const members = (list: readonly ISourceNode[]): Form => {
+      const own: Map<string, IField> = new Map();
+      for (const each of list) {
+        const type = each["typeAnnotation"] as ISourceNode | null | undefined;
+        if (each.type === "TSPropertySignature" && each["computed"] !== true && type)
+          own.set(keyOf(each["key"] as ISourceNode), {
+            types: [at(place, type["typeAnnotation"])],
+            required: each["optional"] !== true,
+          });
+      }
+      return own;
+    };
+    switch (node.type) {
+      case "TSParenthesizedType":
+        return read(node["typeAnnotation"]);
+      case "TSTypeOperator":
+        return node["operator"] === "readonly" ? read(node["typeAnnotation"]) : [NONE];
+      case "TSUnionType":
+        return (node["types"] as ISourceNode[]).flatMap(read);
+      case "TSConditionalType":
+        return [...read(node["trueType"]), ...read(node["falseType"])];
+      case "TSIntersectionType":
+        return (node["types"] as ISourceNode[]).map(read).reduce(joinForms, [NONE]);
+      case "TSTypeLiteral":
+        return [members(node["members"] as ISourceNode[])];
+      case "TSTypeAliasDeclaration":
+        return once(node, [NONE], () => read(node["typeAnnotation"]));
+      case "TSInterfaceDeclaration":
+        return once(node, [NONE], () =>
+          [
+            ...((node["extends"] ?? []) as ISourceNode[]).map(read),
+            [members((node["body"] as ISourceNode)["body"] as ISourceNode[])],
+          ].reduce(joinForms, [NONE]));
+      case "TSMappedType": {
+        const parameter = node["typeParameter"] as ISourceNode | undefined;
+        const name: string = keyOf((node["key"] ?? parameter?.["name"]) as ISourceNode);
+        const own: Map<string, IField> = new Map();
+        for (const key of literals(at(place, node["constraint"] ?? parameter?.["constraint"]))) {
+          const literal = { type: "Literal", start: node.start, value: key };
+          const bound = new Map(place.bound).set(name, at(place, literal));
+          own.set(key, {
+            types: [{ ...place, bound, node: node["typeAnnotation"] as ISourceNode }],
+            required: !node["optional"],
+          });
+        }
+        return [own];
+      }
+      case "TSIndexedAccessType": {
+        const keys: ReadonlySet<string> = literals(at(place, node["indexType"]));
+        return read(node["objectType"]).flatMap((form) =>
+          [...keys].flatMap((key) => (form.get(key)?.types ?? []).flatMap(forms)));
+      }
+      case "TSInterfaceHeritage":
+      case "TSTypeReference": {
+        const parameters: ISourceNode[] = arguments_(node);
+        switch (utility(node)) {
+          case "Partial":
+            return mark(read(parameters[0]), false);
+          case "Required":
+            return mark(read(parameters[0]), true);
+          case "Readonly":
+          case "NonNullable":
+            return read(parameters[0]);
+          case "Pick":
+          case "Omit": {
+            const named: ReadonlySet<string> = literals(at(place, parameters[1]));
+            const keeps: boolean = utility(node) === "Pick";
+            return read(parameters[0]).map((form) =>
+              new Map([...form].filter(([key]) => named.has(key) === keeps)));
+          }
+          case "Record":
+            return [table(place, true)];
+          default: {
+            const found: ISourcePlace | null = target(place);
+            return found === null ? [NONE] : forms(found);
+          }
+        }
+      }
+      default:
+        return [table(place, false)];
+    }
+  }
+
+  function table(place: ISourcePlace, required: boolean): Form {
+    return new Map([...fields(place)].map(([key, types]) => [key, { types, required }]));
+  }
+
+  return { value, entries, literals, choices, fields, forms };
+}
+
+type Choice = string | number | boolean;
+
+/** One field of a form. */
+interface IField {
+  readonly types: readonly ISourcePlace[];
+  readonly required: boolean;
+}
+
+type Form = ReadonlyMap<string, IField>;
+
+const NONE: Form = new Map();
+
+/** Every form of the one with every form of the other. */
+function joinForms(left: readonly Form[], right: readonly Form[]): readonly Form[] {
+  return left.flatMap((a) =>
+    right.map((b) => {
+      const both: Map<string, IField> = new Map(a);
+      for (const [key, field] of b) {
+        const known: IField | undefined = both.get(key);
+        both.set(key, known === undefined ? field : {
+          types: [...known.types, ...field.types],
+          required: known.required || field.required,
+        });
+      }
+      return both;
+    }));
 }

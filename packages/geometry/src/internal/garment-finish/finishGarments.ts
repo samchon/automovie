@@ -14,12 +14,13 @@ import { prepareGarmentLips } from "./prepareGarmentLips";
  * are for a picture. Contacts, strains and coverage stay those of the solved cloth.
  *
  * @param layers The cloths, each with the metres of its thickness.
- * @param tolerance Metres by which the flat faces of a lip may miss its round, and by which
- *   two drawn cloths may miss their distance.
+ * @param tolerance Positive metres by which the flat faces of a lip may miss its round, and by
+ *   which two drawn cloths may miss their distance.
  * @returns The faces and flat coordinates of each surface, and a function that takes the
  *   solved points of each cloth, three coordinates each, and returns the positions of the
  *   vertices of each surface. `shade` takes those positions and returns the unit normals: one
  *   at a point that several pieces share, so that a seam is drawn as one surface.
+ * @throws RangeError when a cloth with a free edge has no positive tolerance.
  */
 export function finishGarments(
   layers: readonly { readonly topology: IAutoMovieGarmentTopology; readonly thickness: number }[],

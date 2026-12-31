@@ -1,12 +1,15 @@
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedReads,
+  IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { bodyOfLink } from "../frame-owners/bodyOfLink";
+import { connectedCoordinates } from "../least-work/connectedCoordinates";
 import type { indexPairs } from "./indexPairs";
+import type { prepareContactReserve } from "./prepareContactReserve";
 
 /**
  * Leave of some solids the pairs that one of some bodies belongs to, or `null` when there are none.
@@ -31,28 +34,30 @@ export function solidsOf(
   if (solids === null) return null;
   // What a part may move of each statement, and under `null` what it may move at all.
   const moved: Map<number | null, IMovedLinks> = new Map();
+  const effectiveUnknowns = (
+    statement: number | null,
+  ): ISolidsScope["unknowns"] =>
+    statement === null
+      ? scope!.unknowns
+      : commonUnknowns(scope!.unknowns, scope!.reads.statements[statement]!.may);
   const movedFor = (statement: number | null): IMovedLinks => {
     let known: IMovedLinks | undefined = moved.get(statement);
     if (known === undefined)
       moved.set(statement, known = movedLinks(
         scope!.staging,
-        statement === null ? scope!.unknowns : commonUnknowns(scope!.unknowns, scope!.reads.statements[statement]!.may),
+        effectiveUnknowns(statement),
       ));
     return known;
   };
-  const linkMoves = (
+  const motion = (
     statement: number | null,
     body: number,
     globalLink: number,
-  ): boolean => {
-    if (scope === undefined) return bodies.has(body);
+  ): number => {
+    if (scope === undefined) return bodies.has(body) ? 1 : 0;
     const entry = movedFor(statement).get(body);
-    if (entry === undefined) return false;
-    if (entry === null) return true;
-    const start: number = all[body]!;
-    if (start < 0) return false;
-    const local: number = globalLink - start;
-    return local >= 0 && local < entry.length && entry[local] === 1;
+    if (entry === undefined) return 0;
+    return entry === null ? -1 : entry[globalLink - all[body]!] ?? 0;
   };
   /** The pairs of the links that the part moves and of the statements that it answers. No other one can count. */
   const listed = (
@@ -66,7 +71,7 @@ export function solidsOf(
       if (all[body]! < 0) continue;
       const { length } = scope!.staging.bodies[body]!.rig.links;
       for (let link: number = 0; link < length; ++link)
-        if (mask === null || mask[link] === 1)
+        if (mask === null || mask[link] !== 0)
           add(index.byLink.get(all[body]! + link));
     }
     for (const statement of required) add(index.byStatement.get(statement));
@@ -87,11 +92,12 @@ export function solidsOf(
       return false;
     const bodyA: number = bodyOfLink(all, pair.a);
     const bodyB: number = bodyOfLink(all, pair.b);
-    const counts: boolean =
-      (statement !== null && required.has(statement)) ||
-      ((linkMoves(statement, bodyA, pair.a) || linkMoves(statement, bodyB, pair.b)) &&
-        !without.has(bodyA) &&
-        !without.has(bodyB));
+    let counts: boolean = statement !== null && required.has(statement);
+    if (!counts && !without.has(bodyA) && !without.has(bodyB)) {
+      const a = motion(statement, bodyA, pair.a);
+      const b = motion(statement, bodyB, pair.b);
+      counts = scope !== undefined && bodyA === bodyB ? a !== b : a !== 0 || b !== 0;
+    }
     if (counts) {
       read.add(bodyA);
       read.add(bodyB);
@@ -102,31 +108,54 @@ export function solidsOf(
     ? null
     : {
         ...solids,
-        pairs,
+        pairs: scope?.reserve ? pairs.map((one) => scope.reserve!(one, required)) : pairs,
         first: all.map((begin, body) => (read.has(body) ? begin : -1)),
       };
 }
 
-/** The links of each body that some unknowns move. `null` stands for all of them. */
+/**
+ * Mark each link by its nearest movable ancestor, including itself. Two links
+ * with the same mark on one body have a fixed relative transform. Zero means
+ * stationary and -1 means the free root. A null entry moves rigidly as a whole.
+ */
 function movedLinks(
   { bodies }: ISolidsScope["staging"],
   unknowns: ISolidsScope["unknowns"],
 ): IMovedLinks {
-  const found: Map<number, Uint8Array | null> = new Map();
+  const found: Map<number, Int32Array | null> = new Map();
+  const coupled: Map<number, Set<number>> = new Map();
   for (const { body, root, coordinates } of unknowns) {
-    if (root) {
-      found.set(body, null);
+    const rig: IAutoMovieResolvedRig = bodies[body]!.rig;
+    const previous = found.get(body);
+    if (coordinates.length === 0 && previous === undefined) {
+      if (root) found.set(body, null);
       continue;
     }
-    const existing = found.get(body);
-    if (existing === null) continue;
-    const { links, coordinates: own } = bodies[body]!.rig;
-    const mask: Uint8Array = existing ?? new Uint8Array(links.length);
-    for (const coordinate of coordinates) {
-      const { link } = own[coordinate]!;
-      if (link >= 0) mask.fill(1, link, links[link]!.last + 1);
+    const mask = previous ?? new Int32Array(rig.links.length);
+    if (root || previous === null) mask[0] = -1;
+    if (rig.couplings.length === 0) {
+      for (const coordinate of coordinates) {
+        const { link } = rig.coordinates[coordinate]!;
+        if (link > 0) mask[link] = link;
+      }
+    } else {
+      const demand = coupled.get(body) ?? new Set<number>();
+      for (const coordinate of coordinates) demand.add(coordinate);
+      coupled.set(body, demand);
     }
     found.set(body, mask);
+  }
+  for (const [body, mask] of found) {
+    if (mask === null) continue;
+    const { rig } = bodies[body]!;
+    const demand = coupled.get(body);
+    if (demand !== undefined)
+      for (const coordinate of connectedCoordinates(rig, demand)) {
+        const { link } = rig.coordinates[coordinate]!;
+        if (link > 0) mask[link] = link;
+      }
+    for (let link = 1; link < mask.length; ++link)
+      if (mask[link] === 0) mask[link] = mask[rig.links[link]!.parent]!;
   }
   return found;
 }
@@ -153,7 +182,7 @@ function commonUnknowns(
   );
 }
 
-type IMovedLinks = ReadonlyMap<number, Uint8Array | null>;
+type IMovedLinks = ReadonlyMap<number, Int32Array | null>;
 
 interface ISolidsScope {
   readonly staging: Pick<IAutoMovieResolvedStaging, "bodies" | "statements">;
@@ -161,6 +190,7 @@ interface ISolidsScope {
   readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
   /** Where each link and statement has its pairs, for solids that several parts ask for. */
   readonly index?: ReturnType<typeof indexPairs>;
+  readonly reserve?: ReturnType<typeof prepareContactReserve>;
 }
 
 type Solids = AutoMovieKinematicsPoseSolve.IProps["solids"];

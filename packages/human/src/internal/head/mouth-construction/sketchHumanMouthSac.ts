@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type {
@@ -159,18 +159,18 @@ export function sketchHumanMouthSac(
   const recess: number = FORNIX_RECESS * HUMAN_MOUTH_PRIOR_MUCOSA;
   const thins: number = below.neck - FULL_GUM * HUMAN_MOUTH_PRIOR_GINGIVA;
   const wall = (side: number, height: number): number => {
-    const crown: number = U.smoothstep(Math.max(
+    const crown: number = AutoMovieGeometryUnitStepOperations.smoothstep(Math.max(
       0,
       Math.min(
         1,
         (incisor.neck - height) / (incisor.neck - incisor.edge.height),
       ),
     ));
-    const share: number = U.smoothstep(Math.max(
+    const share: number = AutoMovieGeometryUnitStepOperations.smoothstep(Math.max(
       0,
       Math.min(1, (height - below.neck) / (incisor.edge.height - below.neck)),
     ));
-    const fornixDrop: number = U.smoothstep(Math.max(
+    const fornixDrop: number = AutoMovieGeometryUnitStepOperations.smoothstep(Math.max(
       0,
       Math.min(1, (thins - height) / (thins - below.fornix)),
     ));
@@ -181,7 +181,7 @@ export function sketchHumanMouthSac(
     ) => at.edge.x);
     const gum: number = readWall(lower, side, (at) => at.x);
     const back: number = recess * fornixDrop *
-      U.smoothstep(Math.max(0, Math.min(1, (gum - cut) / (2 * recess))));
+      AutoMovieGeometryUnitStepOperations.smoothstep(Math.max(0, Math.min(1, (gum - cut) / (2 * recess))));
     return (1 - share) * (gum - back) + share * outer;
   };
   const front: AutoMovieVector2Tuple[] = drawHalf(
@@ -230,9 +230,13 @@ export function sketchHumanMouthSac(
   let capFront: number = wall(0, centre);
   for (const [x] of rows.at(-1)!)
     if (x > capFront) capFront = x;
+  // At the front the lining rolls around the attached gum, a tighter
+  // bend than the molar arch. For a permitted sag h on radius R the
+  // squared chord is 4 (R² - (R - h)²) = 8 h (R - h / 2).
+  const bend: number = Math.min(radius, upper.at(-1)!.wall);
+  const sag: number = Math.min(accuracy, bend);
   return {
-    // The wall of the last molars is the widest bend of the mouth.
-    detail: humanMouthCell(upper.at(-1)!.wall, accuracy),
+    detail: humanMouthCell(bend - sag / 2, sag),
     start: [pharynx[0], pharynx[1], 0],
     end: [capFront + CAP_END * radius, centre, 0],
     rows,

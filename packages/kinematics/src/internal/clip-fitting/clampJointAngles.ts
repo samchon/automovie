@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryRigRoomOperations as Room,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -43,7 +43,7 @@ export function clampJointAngles(
     let { least, most } = range(index, values);
     const samples = motion.limits?.twistBySwing;
     if (index === 2 && samples?.length) {
-      const measured = Room.twistRoom(samples, values[0]!, values[1]!).range;
+      const measured = AutoMovieGeometryRigRoomOperations.twistRoom(samples, values[0]!, values[1]!).range;
       least = Math.max(least, measured.least);
       most = Math.min(most, measured.most);
     }
@@ -55,7 +55,7 @@ export function clampJointAngles(
     const ball = motion.limits;
     if (ball?.border) {
       const bounds = { x: range(0, values), y: range(1, values) };
-      const [x, y] = Room.holdSwing(
+      const [x, y] = AutoMovieGeometryRigRoomOperations.holdSwing(
         ball,
         bounds,
         Math.max(bounds.x.least, Math.min(bounds.x.most, values[0]!)),
@@ -85,7 +85,7 @@ export function clampJointAngles(
         tBox = Math.max(0, Math.min(1, tBox));
         const aBox: number = Math.min(bounds.x.most, Math.max(bounds.x.least, rx + dx * tBox));
         const bBox: number = Math.min(bounds.y.most, Math.max(bounds.y.least, ry + dy * tBox));
-        const atBox = Room.swingOf(ball, bounds, aBox, bBox);
+        const atBox = AutoMovieGeometryRigRoomOperations.swingOf(ball, bounds, aBox, bBox);
         if (tBox === 0 || atBox.share <= 1) {
           values[0] = aBox;
           values[1] = bBox;
@@ -111,7 +111,7 @@ export function clampJointAngles(
               }
             }
             if (next === low || next === high) break;
-            const probe = Room.swingOf(ball, bounds, rx + dx * next, ry + dy * next);
+            const probe = AutoMovieGeometryRigRoomOperations.swingOf(ball, bounds, rx + dx * next, ry + dy * next);
             curT = next;
             curShare = probe.share;
             curSlopes = probe.slopes;
@@ -120,7 +120,7 @@ export function clampJointAngles(
               // If Newton just landed on the feasible side near the root, verify `low + stop` once to certify width <= stop.
               const check: number = low + stop;
               if (check < high) {
-                const above = Room.swingOf(ball, bounds, rx + dx * check, ry + dy * check);
+                const above = AutoMovieGeometryRigRoomOperations.swingOf(ball, bounds, rx + dx * check, ry + dy * check);
                 if (above.share > 1) {
                   high = check;
                   break;
@@ -153,7 +153,7 @@ export function clampJointAngles(
     const closed: readonly boolean[] = shares.map(
       (share) => share === Infinity,
     );
-    const length: number = M.hypot(
+    const length: number = AutoMovieGeometryMath.hypot(
       closed[0] ? 0 : shares[0]!,
       closed[1] ? 0 : shares[1]!,
     );

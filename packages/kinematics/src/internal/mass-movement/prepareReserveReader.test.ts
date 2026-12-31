@@ -1,5 +1,9 @@
 import { readEveryOrder } from "@automovie/config";
-import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedLink,
@@ -21,10 +25,16 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import type { IFault } from "../least-work/IFault";
+import type { IFaults } from "../least-work/IFaults";
+import { searchFaults } from "../least-work/searchFaults";
+import { sizeRow } from "../least-work/sizeRow";
+import { weighRows } from "../least-work/weighRows";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import { EXCAVATOR_DIGS_STAGING } from "../test/EXCAVATOR_DIGS_STAGING";
 import { acceptStaged } from "../test/acceptStaged";
+import { countSupportSolvers } from "../test/countSupportSolvers";
 import { cutStaged } from "../test/cutStaged";
 import { partedLoad } from "../test/partedLoad";
 import { readStaged } from "../test/readStaged";
@@ -46,6 +56,21 @@ function readAll(props: IAsked): readonly IRead[] {
   const { parts, read }: IReserveReader = prepare(props);
   return parts.flatMap((part) => (part.still ? [...new Set([part.start, part.end])] : seenSeconds(part, []))
     .map((second) => ({ second, reserve: acceptStaged(read(second, second < part.end ? "right" : "left")) })));
+}
+
+/** Search for misses by more than 0.1 mm, with or without the proofs, and note where the reserve is read. */
+function search({ parts, read, within }: IReserveReader, proves: boolean, finest?: number) {
+  const probes: number[] = [];
+  const result: IFaults = searchFaults({
+    parts, side: "right",
+    ...(proves && within && { within }),
+    ...(finest !== undefined && { finest }),
+    read: (second, side) => {
+      probes.push(second);
+      return weighRows(second, [sizeRow("", "m", acceptStaged(read(second, side, false)), [0, Infinity], 1e-4)]);
+    },
+  });
+  return { probes, result };
 }
 
 function leastOf(props: IAsked): number {
@@ -111,7 +136,8 @@ function frames({ staging, pieces, bodies }: IAsked, second: number): readonly I
     const own: IAutoMovieResolvedPieces = pieces.find((one) => one.body === body)!;
     const [x, y, z] = read(own.place!);
     const turn: readonly number[] = read(own.attitude!);
-    const [a, b, c, w] = turn.map((part) => part / Math.hypot(...turn));
+    const turnLen = Math.sqrt(turn.reduce((sum, part) => sum + part * part, 0));
+    const [a, b, c, w] = turn.map((part) => part / turnLen);
     const local: IAutoMovieRigidTransform = { position: { x: x!, y: y!, z: z! }, rotation: { x: a!, y: b!, z: c!, w: w! } };
     const swept: Float64Array = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
       rig: staging.bodies[body]!.rig, want: {},
@@ -168,7 +194,7 @@ function prepareDraw(seed: number): () => number {
   let state: number = seed;
   return (): number => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 2 ** 32;
+    return state / 4294967296;
   };
 }
 
@@ -184,9 +210,12 @@ function draw(seed: number, size: number): IAsked {
   const vector = (length: number): IAutoMovieVector3 => ({ x: length * (next() - 0.5), y: length * (next() - 0.5), z: length * (next() - 0.5) });
   const inertia = (mass: number, centre: IAutoMovieVector3): IAutoMovieRigMass => {
     // Of a box with drawn edges about axes that are turned about Y, so that no axis is principal by itself.
-    const [a, b, c] = [next(), next(), next()].map((edge) => (mass * (0.4 * size * edge) ** 2) / 12);
-    const [cos, sin] = [Math.cos(6 * next()), Math.sin(6 * next())];
-    const length: number = Math.hypot(cos, sin);
+    const [a, b, c] = [next(), next(), next()].map((edge) => {
+      const scaled = 0.4 * size * edge;
+      return (mass * scaled * scaled) / 12;
+    });
+    const [cos, sin] = [AutoMovieGeometryMath.cos(6 * next()), AutoMovieGeometryMath.sin(6 * next())];
+    const length: number = AutoMovieGeometryMath.hypot(cos, sin);
     const [co, si] = [cos / length, sin / length];
     const [x, z] = [b! + c!, a! + b!];
     return { mass, centre, moments: { x: co * co * x + si * si * z, y: a! + c!, z: si * si * x + co * co * z }, products: { x: 0, y: co * si * (z - x), z: 0 } };
@@ -198,7 +227,7 @@ function draw(seed: number, size: number): IAsked {
     mass: inertia(0.5 + 4 * next(), vector(0.4 * size)),
     joint: { motion: slide ? "slide" as const : "turn" as const, direction: AutoMovieGeometryVector3.normalize(vector(1)), at: { ...vector(0.5 * size), y: 0.3 * size } },
   }))];
-  const cubic = (most: number, value?: number): readonly number[] => [0, 1, 2, 3].map((order) => (order === 0 && value !== undefined ? value : ((next() - 0.5) * most) / end ** order));
+  const cubic = (most: number, value?: number): readonly number[] => [0, 1, 2, 3].map((order) => (order === 0 && value !== undefined ? value : ((next() - 0.5) * most) / AutoMovieGeometryMath.pow(end, order)));
   const stood: IAsked = stand(chain(links, 0.35 * size, 0.8), slides.map((slide) => cubic(slide ? 0.4 * size : 120)), end);
   const sway = (one: IAutoMovieResolvedPieces, most: number, start?: number): IAutoMovieResolvedPieces => ({
     ...one,
@@ -232,7 +261,7 @@ function leaning(): IAsked {
   const [one] = props.staging.statements;
   const lean = (side: number): IAutoMovieResolvedStatement => {
     const half: number = (side * Math.PI) / 16;
-    const transform: IAutoMovieRigidTransform = { position: { x: side * 0.4, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) } };
+    const transform: IAutoMovieRigidTransform = { position: { x: side * 0.4, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: AutoMovieGeometryMath.sin(half), w: AutoMovieGeometryMath.cos(half) } };
     const under: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(transform)({ position: ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } });
     return { ...one!, frames: [{ type: "fixed", body: 0, link: 0, site: 0, transform }, { type: "fixed", body: 1, link: 0, site: 0, transform: under }] };
   };
@@ -243,6 +272,223 @@ function leaning(): IAsked {
 }
 
 describe("The support of a movement at single seconds", (): void => {
+  test.each([8, 16])("%i supported translations take one reserve each and keep every failed probe", (count) => {
+    const centre = { x: 0.015, y: 0.6, z: 0.02 };
+    const base = stand(chain([{ mass: point(10, centre) }], 0.25, 0.6), [], 1);
+    const { at } = acceptStaged(AutoMovieKinematicsContactReading.read(base))[0]!;
+    const contacts = [{ at: { ...at, normal: { x: 0, y: 1, z: 0 } }, moves: null }];
+    const make = (x: readonly number[], end = 1, turn = 0): IAsked => ({
+      ...base, pieces: [base.pieces[0]!, {
+        ...base.pieces[1]!, place: curve("place", [x, [0], [0, 0.01]], end),
+        attitude: curve("attitude", [[0], [0, turn], [0], [1]], end),
+      }],
+    });
+    let worked = 0;
+    let ordinary = 0;
+    for (let i = 0; i < count; ++i) {
+      const ask = { ...make([0, 0.01, i % 2 ? 0.01 : -0.01]), contacts, moved: i % 3 === 0 };
+      const full = search(acceptStaged(prepareReserveReader(ask)), false);
+      const fast = search(acceptStaged(prepareReserveReader(ask)), true);
+      assert.deepEqual(fast.result, full.result);
+      assert.equal(fast.result.faults.length, 0);
+      worked += fast.probes.length;
+      ordinary += full.probes.length;
+    }
+    assert.equal(worked, count);
+    assert.equal(ordinary, count * seenSeconds({ start: 0, end: 1 }, []).length);
+    assert.ok(ordinary > worked);
+    // A hump between equal endpoints, rising shear, a changing attitude, a short piece, a contact
+    // limit and a growing twist keep every fault, and only what no bound decides is read.
+    const asks = [
+      { ...make([0, 1.4, -1.4]), moved: true, contacts },
+      { ...make([0, 0, 0, 1.6]), contacts },
+      { ...make([0, 0.02], 1, 0.2), contacts },
+      { ...make([0, 0.01], 1e-5), contacts },
+      { ...make([0, 0.01]), contacts: [{ ...contacts[0]!, at: { ...contacts[0]!.at, most: 90 } }] },
+      { ...make([0, 0.01]), contacts, applied: [{
+        force: curve("place", [[0], [0], [0]], 1),
+        moment: curve("place", [[0], [0, 40], [0]], 1), statement: -1,
+      }] },
+    ];
+    for (const [i, ask] of asks.entries()) {
+      const full = search(acceptStaged(prepareReserveReader(ask)), false);
+      const fast = search(acceptStaged(prepareReserveReader(ask)), true);
+      assert.deepEqual(fast.result, full.result, String(i));
+      assert.equal(full.result.faults.length > 0, i !== 2 && i !== 3, String(i));
+      assert.ok(fast.probes.every((second) => full.probes.includes(second)), String(i));
+      // The contact that is too weak from the begin leaves nothing to prove.
+      if (i === 4) assert.equal(fast.probes.length, full.probes.length);
+      else assert.ok(fast.probes.length < full.probes.length, `${i}: ${fast.probes.length} readings`);
+    }
+  });
+
+  test("a miss between two readings that hold is found where its interval has no proof", (): void => {
+    const [half, over, end]: readonly [number, number, number] = [0.25, 0.01, 1 / 30];
+    const base: IAsked = stand(chain([{ mass: point(10, { x: 0, y: 0.6, z: 0 }) }], half, 0.6), [], end);
+    // It crosses the middle at the begin, halfway and at the end. The greatest of u (u - 1/2) (u - 1) is 1 / (12 sqrt 3).
+    const size: number = (half + over) * 12 * Math.sqrt(3);
+    const way: readonly number[] = [0, size / (2 * end), (-1.5 * size) / (end * end), size / (end * end * end)];
+    for (const sign of [1, -1]) {
+      const [bearer, own] = base.pieces;
+      const asked: IAsked = {
+        ...base, moved: true, pieces: [bearer!, { ...own!, place: curve("place", [way.map((one) => sign * one), [0], [0]], end) }],
+      };
+      const plain = search(prepare(asked), false);
+      assert.deepEqual([plain.probes.length, plain.result.faults], [3, []]);
+      const { result } = search(prepare(asked), true, 1e-3);
+      // One lies on each side of the middle, which holds. Both end there, so they are told as one.
+      assert.ok(result.parts);
+      const misses: readonly IFault[] = result.parts[0]!.faults;
+      assert.deepEqual([misses.length, result.faults.length], [2, 1]);
+      for (const { remains } of misses) assert.ok(remains.value < 0 && remains.value >= -over - 1e-9, `${remains.value} m`);
+      // The way that stays inside the sole by as much needs no more than the ordinary readings.
+      const inside = asked.pieces.map((one) => one.body !== 1 ? one : {
+        ...one, place: curve("place", [way.map((part) => (part * (half - 2 * over)) / (half + over)), [0], [0]], end),
+      });
+      assert.deepEqual(search(prepare({ ...asked, pieces: inside }), true, 1e-3).result.faults, []);
+    }
+  });
+
+  test("no interval has a proof in which the differences of its places show a miss", (): void => {
+    const steps: number = 24;
+    let [proved, open]: [number, number] = [0, 0];
+    for (let seed: number = 1; seed <= 24; ++seed) {
+      const size: number = [0.1, 1, 10, 1][seed % 4]!;
+      const props: IAsked = draw(seed, size);
+      const { end } = props.schedule.phases[0]!.interval;
+      const { within } = prepare(props);
+      assert.ok(within);
+      for (let step: number = 0; step < steps; ++step) {
+        const interval = { start: (step / steps) * end, end: ((step + 1) / steps) * end };
+        if (within(interval) !== true) {
+          ++open;
+          continue;
+        }
+        ++proved;
+        for (const share of [0.1, 0.9]) {
+          const second: number = interval.start + share * (interval.end - interval.start);
+          const reserve: number = truth(props, second);
+          // The measure itself is asked for within 1e-6 m.
+          assert.ok(reserve >= -1e-4 * size,`seed ${seed} at ${second}: ${reserve}`);
+        }
+      }
+    }
+    assert.ok(proved > 0 && open > 0, `${proved} with a proof and ${open} without`);
+  });
+
+  test("contacts that one body carries are asked where they rest in it", (): void => {
+    const rig: IAutoMovieRig = chain([{ mass: point(20, { x: 0.05, y: 0.5, z: 0 }) }], 0.3, 0.8);
+    const still: IAsked = stand(rig, [], 2);
+    const carried = (place: readonly (readonly number[])[], attitude: readonly (readonly number[])[]): IReserveReader =>
+      prepare({ ...still, pieces: still.pieces.map((one) => ({ ...one, place: curve("place", place, 2), attitude: curve("attitude", attitude, 2) })) });
+    const upright: readonly (readonly number[])[] = [[0], [0], [0], [1]];
+    const intervals = Array.from({ length: 16 }, (_, index) => ({ start: index / 8, end: (index + 1) / 8 }));
+    // It turns about the upright, speeds up within the friction, and leans by 0.2 rad.
+    for (const [place, attitude] of [
+      [[[0], [0], [0]], [[0], [0, 0.1], [0], [1]]],
+      [[[0, 0.4, 0.3], [0], [0]], upright],
+      [[[0], [0], [0]], [[0], [0], [0, 0.05], [1]]],
+    ] as const) {
+      const { read, within } = carried(place, attitude);
+      for (const interval of intervals) {
+        assert.equal(within!(interval), true, JSON.stringify([place, attitude, interval]));
+        assert.ok(acceptStaged(read(interval.start, "right")) >= 0);
+      }
+    }
+    // 8.5 m/s² is more than the friction of 0.8 gives, and so is a floor that leans past its angle.
+    for (const { read, within } of [
+      carried([[0, 0, 4.25], [0], [0]], upright),
+      carried([[0], [0], [0]], [[0], [0], [0.4], [1]]),
+    ])
+      for (const interval of intervals) {
+        assert.equal(within!(interval), false);
+        assert.ok(acceptStaged(read(interval.start, "right")) < 0);
+      }
+  });
+
+  test("contacts that lean against each other have a proof while an arm swings between them", (): void => {
+    const asked: IAsked = leaning();
+    const { within } = prepare(asked);
+    for (const start of [0.2, 0.6, 1, 1.4, 1.8]) {
+      assert.equal(within!({ start, end: start + 0.01 }), true);
+      assert.ok(truth(asked, start + 0.005) >= 0);
+    }
+  });
+
+  test("a quiet movement is proved as a whole and a wild one misses as often as by readings alone", (): void => {
+    const links = [{ mass: point(60, { x: 0, y: 0.5, z: 0 }) }, {
+      mass: point(6, { x: 0, y: -0.4, z: 0 }), joint: { motion: "turn" as const, direction: { x: 1, y: 0, z: 0 }, at: { x: 0, y: 1, z: 0 } },
+    }];
+    const quiet: IAsked = stand(chain(links, 0.12, 0.8), [[0, 12, -4]], 3);
+    assert.deepEqual(search(prepare(quiet), true).probes, [0]);
+    assert.ok(search(prepare(quiet), false).probes.length > 80);
+    const wild: IAsked = stand(chain(links, 0.12, 0.8), [[0, 500, -170]], 3);
+    const full = search(prepare(wild), false);
+    assert.ok(full.result.faults.length > 0);
+    assert.deepEqual(search(prepare(wild), true).result, full.result);
+  });
+
+  test("a vessel, a stated share and a body without curves of its root have no proof", (): void => {
+    const rig: IAutoMovieRig = chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.8);
+    const vessel: IAutoMovieRig = {
+      ...rig,
+      links: rig.links.map((link) => ({ ...link, contents: [{
+        share: 0, channels: [{ id: "filling", factor: 1 }],
+        rows: [{ share: 0, mass: point(0, ORIGIN.position) }, { share: 1, mass: point(1, { x: 0.1, y: 0.2, z: 0 }) }],
+      }] })),
+      channels: [{ id: "filling", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+    };
+    assert.equal(prepare(stand(vessel, [[0, 1]], 1)).within, undefined);
+    const plain: IAsked = stand(rig, [], 1);
+    const contacts = acceptStaged(AutoMovieKinematicsContactReading.read(plain));
+    const load: IAutoMovieStagedCurve = curve("scalar", [[0.5, 0.1]], 1);
+    assert.equal(acceptStaged(prepareReserveReader({
+      ...plain, contacts: contacts.map((one) => ({ ...one, load, at: { ...one.at, share: 0.5 } })),
+    })).within, undefined);
+    const { within } = prepare(plain);
+    assert.equal(within!({ start: 0, end: 1 }), true);
+    // Beyond its curves the body has no place, whatever part of that time is asked.
+    assert.equal(within!({ start: 0.5, end: 1.5 }), null);
+  });
+
+  test.each([8, 16])("a level carrier needs no solver for %i cold reserve readings", (count) => {
+    const cold = countSupportSolvers(() => {
+      for (let i = 0; i < count; ++i) {
+        const one = point(10, { x: 0, y: 0.6, z: 0 });
+        const asked = stand(chain([{ mass: one }], 0.1, 0.8), [], 1, plate(100, 0.8), i % 2);
+        const reader = prepare(asked);
+        for (const second of [0, 0.5, 1, 0.5])
+          assert.ok(Math.abs(acceptStaged(reader.read(second, second === 1 ? "left" : "right")) - 0.1) < 1e-6);
+      }
+    });
+    assert.equal(cold.solvers, 0);
+    assert.equal(cold.programs, 0);
+    // Two opposed slopes cannot use a common plane. Each normal contributes
+    // 80% of its force vertically, so 10 kg needs 61.3125 N per slope.
+    const base = stand(chain([{ mass: point(10, { x: 0, y: 0.6, z: 0 }) }], 0.1, 0.8), [], 1);
+    const { at } = acceptStaged(AutoMovieKinematicsContactReading.read(base))[0]!;
+    const contacts = [-1, 1].map((sign, relation) => ({
+      moves: null,
+      at: {
+        ...at, relation, most: 80, friction: 0.2,
+        normal: { x: -sign * 0.6, y: 0.8, z: 0 },
+        corners: [-1, 1].flatMap((u) => [-1, 1].map((v) => ({
+          x: sign * (0.35 + u * 0.08), y: u * 0.06, z: v * 0.1,
+        }))),
+      },
+    }));
+    const ready = countSupportSolvers(() => acceptStaged(prepareReserveReader({ ...base, contacts })));
+    assert.equal(ready.solvers, 0);
+    const initial = countSupportSolvers(() => acceptStaged(ready.value.read(0, "right", false)));
+    assert.ok(initial.value < Infinity && initial.value >= 0);
+    assert.equal(initial.solvers, 1);
+    assert.ok(initial.programs > 0 && initial.checks > 0);
+    const repeat = countSupportSolvers(() => acceptStaged(ready.value.read(0, "right", false)));
+    assert.equal(repeat.value, initial.value);
+    assert.equal(repeat.solvers, 0);
+    assert.equal(repeat.checks, 0);
+  });
+
   test("a detached subtree does not prevent reuse within one side of a cut", (): void => {
     const context: IMeasureContext = partedLoad();
     const { staging }: IMeasureContext = context;
@@ -363,13 +609,14 @@ describe("The support of a movement at single seconds", (): void => {
       } } })) },
       pieces: calm.pieces.map((one) => ({
         ...one, coordinates: Array.from(calm.staging.bodies[one.body]!.rig.coordinates, (coordinate, index) =>
-          curve("scalar", [coordinate.of === "slew" ? [0, 0, 270 / end ** 2, -180 / (end * end * end)] : [one.still[index]!]], 6)),
+          curve("scalar", [coordinate.of === "slew" ? [0, 0, 270 / (end * end), -180 / (end * end * end)] : [one.still[index]!]], 6)),
       })),
     };
     const { read } = prepare(props);
     for (const share of [0.1, 0.3, 0.5, 0.7, 0.9]) {
       const reserve: number = acceptStaged(read(share * end, "right"));
-      assert.ok(reserve > 0 && reserve <= truth(props, share * end) + 1e-4);
+      const expected = truth(props, share * end);
+      assert.ok(reserve > 0 && Math.abs(reserve - expected) <= 1e-4, `${reserve} against ${expected}`);
     }
     // By the lever the common centre lies 0.80 metres before the middle, and half the width over both tracks is 1.25.
     assert.ok(leastOf(props) < 0.46);
@@ -395,6 +642,39 @@ describe("The support of a movement at single seconds", (): void => {
       const found: number = acceptStaged(read(share, "right"));
       assert.ok(Math.abs(found - wanted) < 1e-6, `${share}: ${found} instead of ${wanted}`);
     }
+  });
+
+  test.each([16, 32])("a driven centre skips the principal moments of %i moving links", (size) => {
+    const empty = point(1, ORIGIN.position);
+    const dry = chain(Array.from({ length: size }, (_, index) => ({
+      mass: empty,
+      joint: index === 0 ? undefined : {
+        motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, at: ORIGIN.position,
+      },
+    })), 1, 0.8);
+    const base = stand(dry, Array.from({ length: size - 1 }, () => [0, 1]), 1);
+    const body = base.staging.bodies[1]!;
+    let axes = 0;
+    const links = body.rig.rig.links.map((link) => ({
+      ...link,
+      mass: {
+        ...link.mass!,
+        get moments() { ++axes; return link.mass!.moments; },
+      },
+    }));
+    const watched = { ...body, rig: { ...body.rig, rig: { ...body.rig.rig, links } } };
+    const props = { ...base, staging: { ...base.staging, bodies: [base.staging.bodies[0]!, watched] } };
+    const contacts = acceptStaged(AutoMovieKinematicsContactReading.read(base));
+    const expected = acceptStaged(prepareReserveReader({ ...base, contacts, moved: true }));
+    const reader = acceptStaged(prepareReserveReader({ ...props, contacts, moved: true }));
+    for (const second of [0, 0.5, 1]) {
+      const side = second === 1 ? "left" : "right";
+      assert.deepEqual(reader.read(second, side), expected.read(second, side));
+    }
+    assert.equal(axes, 0);
+    const dynamic = acceptStaged(prepareReserveReader({ ...props, contacts }));
+    assert.ok(axes >= size);
+    assert.deepEqual(dynamic.read(0.5, "right"), prepare(base).read(0.5, "right"));
   });
 
   test.each([32, 64])("a filling vessel beside %i dry links reads only its own coordinates for mass", (size: number): void => {
@@ -463,6 +743,7 @@ describe("The support of a movement at single seconds", (): void => {
         const second: number = (step / 20) * end;
         const [found, expected] = [acceptStaged(read(second, "right")), truth(props, second)];
         assert.ok(found <= expected + 1e-3 * size, `seed ${seed} at ${second}: ${found} above ${expected}`);
+        assert.ok(found >= expected - 1e-3 * size, `seed ${seed} at ${second}: ${found} below ${expected}`);
       }
     }
   });
@@ -549,6 +830,65 @@ describe("The support of a movement at single seconds", (): void => {
     // Without a weight nothing is left to bear, and no friction holds what has to stop itself.
     assert.equal(glide(0.2 * 9.81, true, true), Infinity);
     assert.ok(glide(0.2 * 9.81, false, true) < 0);
+  });
+
+  test.each([8, 16])("%i sliding patches change the reserve even when the bearer stands still", (count) => {
+    const top = plate(0.5, 0.6);
+    const bottom = chain([{ mass: point(8, ORIGIN.position) }], 0.5, 0.6);
+    const base = stand(bottom, [], 1, top);
+    const contact = acceptStaged(AutoMovieKinematicsContactReading.read(base))[0]!;
+    for (let index = 0; index < count; ++index) {
+      const speed = (index % 2 ? -1 : 1) * (1.25 + index / count);
+      const moving = { ...base.pieces[1]!, place: curve("place", [[0, speed], [0], [0]], 1) };
+      const patches = {
+        sites: [
+          { at: ORIGIN, site: top.sites![0]!, solid: null },
+          { at: { ...ORIGIN, rotation: { x: 1, y: 0, z: 0, w: 0 } }, site: bottom.sites![0]!, solid: null },
+        ],
+        motions: [null, moving], tolerance: base.tolerance,
+      } as const;
+      const check = (moves: IAutoMovieResolvedPieces | null) => {
+        const contacts = [{ ...contact, moves, patches }];
+        const reader = acceptStaged(prepareReserveReader({ ...base, contacts }));
+        assert.equal(reader.within, undefined);
+        return [0, 0.25, 1, 0.5, 0.25, 0].map((second) =>
+          acceptStaged(reader.read(second, second === 1 ? "left" : "right")));
+      };
+      // The two moving outlines, not a representative frame, locate the intersection.
+      const actual = check(null);
+      assert.deepEqual(actual, check(moving));
+      assert.ok(actual[0]! > 0 && actual[1]! < actual[0]!);
+      assert.equal(actual[2], -Infinity);
+      assert.equal(actual[0], actual.at(-1));
+    }
+  });
+
+  test.each([1.5, 2.1, 8])("an excursion beyond a corner keeps its radial miss after translating %s m", (shift) => {
+    const bottom = chain([{ mass: point(8, ORIGIN.position) }], 0.25, 0.6);
+    const base = stand(bottom, [], 1);
+    const { at } = acceptStaged(AutoMovieKinematicsContactReading.read(base))[0]!;
+    for (const offset of [0, shift, -shift]) {
+      const translate = { x: offset, y: 0, z: -offset };
+      const contacts = [{ moves: null, at: {
+        ...at, normal: { x: 0, y: 1, z: 0 },
+        corners: at.corners.map((p) => add(p, translate)),
+      } }];
+      const peak = 0.25 + 8e-5;
+      const row = (v: number) => [v, 4 * peak, -4 * peak];
+      const pieces = [base.pieces[0]!, {
+        ...base.pieces[1]!, place: curve("place", [row(offset), [0], row(-offset)], 1),
+      }];
+      const reader = acceptStaged(prepareReserveReader({
+        ...base, contacts, pieces, tolerance: 1e-5, moved: true,
+      }));
+      const first = acceptStaged(reader.read(0, "right"));
+      assert.ok(first > 0);
+      assert.equal(reader.within?.(reader.parts[0]!), false);
+      const miss = acceptStaged(reader.read(0.5, "right"));
+      assert.ok(miss < -1e-4 && Math.abs(miss + 8e-5 * Math.SQRT2) < 1e-12);
+      assert.ok(acceptStaged(reader.read(1, "left")) > 0);
+      assert.equal(acceptStaged(reader.read(0.5, "left")), miss);
+    }
   });
 
   test("a driven load beyond a patch keeps its distance to the rim without a fictitious reaction", () => {
@@ -686,6 +1026,18 @@ describe("The support of a movement at single seconds", (): void => {
     }
   });
 
+  test.each([Infinity, -Infinity])("a push of %s N, beyond the number range, is distinct from a physical reserve", (push) => {
+    const base = stand(chain([{ mass: point(1, ORIGIN.position) }], 0.3, 0.8), [], 1);
+    const force = curve("place", [[push], [0], [0]], 1);
+    const reader = prepare({ ...base, applied: [{ statement: 0, force, moment: null }] });
+    for (const exact of [false, true]) {
+      const result = reader.read(0.5, "right", exact);
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map(({ kind, value }) => [kind, value]), [["range", 0.5]]);
+      assert.deepEqual(reader.limits(0.5, "right", { body: "chain", part: "link-0" }), []);
+    }
+  });
+
   test("the signed reserve and its friction finding share one applied load per side", () => {
     const base = stand(chain([{ mass: point(1, ORIGIN.position) }], 0.3, 0.8), [], 2);
     const coefficients = new Float64Array(24);
@@ -785,7 +1137,7 @@ test("a short reversal of acceleration crosses both edges of a 60 mm support", (
   const over = 0.0012757398155073783;
   const acceleration = (half + over) * 9.81 / height;
   // x'' goes linearly from +a to -a. Both endpoint velocities vanish.
-  const travel = acceleration * span ** 2 / 6;
+  const travel = acceleration * (span * span) / 6;
   const base = chain([
     { mass: point(0, ORIGIN.position) },
     {
@@ -821,4 +1173,57 @@ test("a short reversal of acceleration crosses both edges of a 60 mm support", (
     if (expected < 0) assert.ok(Math.abs(quick - expected) <= 1e-8);
     else assert.ok(quick >= 0);
   }
+});
+
+test.each([8, 16])("reserve samples skip %i unrelated massless channels and reuse alternating steps", (count) => {
+  const run = (loaded: boolean, speed: number) => {
+    const rig = chain([
+      { mass: point(20, { x: 0, y: 0.5, z: 0 }) },
+      ...Array.from({ length: count }, (_, index) => ({
+        mass: point(loaded && index === count - 1 ? 2 : 0, ORIGIN.position),
+        joint: { motion: "turn" as const, at: { x: 0, y: 0.1, z: 0 }, direction: { x: 0, y: 0, z: 1 } },
+      })),
+    ], 0.25, 1);
+    const props = stand(rig, Array.from({ length: count }, () => [0, speed]), 2);
+    let reads = 0;
+    let roots = 0;
+    const pieces = props.pieces.map((piece) => {
+      const place = piece.place;
+      if (!place || piece.body !== 1) return piece;
+      return {
+        ...piece,
+        place: { ...place, get coefficients() { ++roots; return place.coefficients; } },
+        coordinates: piece.coordinates.map((curve) => curve && {
+          ...curve,
+          get coefficients() { ++reads; return curve.coefficients; },
+        }),
+      };
+    });
+    const reader = prepare({ ...props, pieces });
+    const plain = prepare(props);
+    const sample = (second: number) => {
+      const result = reader.read(second, "right", true);
+      assert.deepEqual(result, plain.read(second, "right", true));
+      return acceptStaged(result);
+    };
+    reads = roots = 0;
+    const a = sample(0.125);
+    const b = sample(0.5);
+    assert.ok(roots > 0);
+    if (loaded) assert.ok(reads > 0);
+    else {
+      assert.equal(reads, 0);
+      assert.ok(Math.abs(a - 0.25) <= props.tolerance && Math.abs(b - 0.25) <= props.tolerance);
+    }
+    reads = roots = 0;
+    assert.equal(sample(0.125), a);
+    assert.equal(sample(0.5), b);
+    assert.equal(roots, 0);
+    assert.equal(reads, 0);
+    return [a, b];
+  };
+  const first = run(false, 5);
+  assert.deepEqual(run(false, -5), first);
+  assert.notDeepEqual(run(true, 5), first);
+  assert.deepEqual(run(false, 5), first);
 });

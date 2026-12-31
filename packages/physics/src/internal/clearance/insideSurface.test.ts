@@ -6,7 +6,7 @@ import { buildSurfaceTree } from "./buildSurfaceTree";
 import { insideSurface } from "./insideSurface";
 
 test("a ray through a shared diagonal counts the box once at every scale and winding", (): void => {
-  for (const scale of [1 / 1024, 1, 1024]) {
+  for (const scale of [2 ** -600, 2 ** -220, 1 / 1024, 1, 1024, 2 ** 540]) {
     const shell: number[] = [];
     for (let axis: number = 0; axis < 3; ++axis)
       for (const side of [-scale, scale]) {

@@ -5,6 +5,9 @@ import * as THREE from "three";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
 import { cutSurfaceOutline } from "./cutSurfaceOutline";
+import type { ISurfaceClip } from "./ISurfaceClip";
+import { prepareSurfaceClip } from "./prepareSurfaceClip";
+import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 
 type ITriangle = [THREE.Vector3, THREE.Vector3, THREE.Vector3];
 
@@ -17,6 +20,62 @@ function triangles(geometry: THREE.BufferGeometry): ITriangle[] {
 }
 
 describe("clipSurfaceGraphicGeometry", (): void => {
+  test("visits local cells once per small graphic and keeps declared piece order", (): void => {
+    const counts: number[] = [];
+    const limits: number[] = [];
+    for (const size of [256, 512]) {
+      const cells: ISurfaceOutlineCell[] = [];
+      const positions: number[] = [];
+      for (let i: number = 0; i < size; ++i) {
+        const x: number = ((i * 13) % size) * 2;
+        cells.push({
+          a: new THREE.Vector2(x, 0),
+          b: new THREE.Vector2(x + 1, 0),
+          c: new THREE.Vector2(x, 1),
+        });
+        positions.push(x, 0, 0, x + 1, 0, 0, x, 0, 1);
+      }
+      const draw = (): THREE.BufferGeometry => new THREE.BufferGeometry().setAttribute(
+        "position", new THREE.Float32BufferAttribute(positions, 3),
+      );
+      let reads: number = 0;
+      const clip: ISurfaceClip = prepareSurfaceClip(cells);
+      function counted(values: number[]): number[] {
+        return new Proxy(values, {
+          get(table, key): unknown {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+            return Reflect.get(table, key, table);
+          },
+        });
+      }
+      function countBounds(node: ISurfaceClip["tree"]): void {
+        node.low = counted(node.low);
+        node.high = counted(node.high);
+        if (node.type === "branch") {
+          countBounds(node.left);
+          countBounds(node.right);
+        } else {
+          for (const entry of node.triangles) {
+            entry.low = counted(entry.low);
+            entry.high = counted(entry.high);
+          }
+        }
+      }
+      countBounds(clip.tree);
+      const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(draw(), clip);
+      assert.deepEqual(Array.from(clipped.getAttribute("position").array), positions);
+      counts.push(reads);
+      limits.push(size * (8 * Math.log2(size) + 48));
+      // One large triangle covers all cells. Pieces must follow the shuffled input.
+      const large: THREE.BufferGeometry = new THREE.BufferGeometry().setAttribute(
+        "position", new THREE.Float32BufferAttribute([-1, 0, -1, size * 8, 0, -1, -1, 0, 8], 3),
+      );
+      const pieces = triangles(clipSurfaceGraphicGeometry(large, clip));
+      assert.deepEqual(pieces.map(([a, b, c]) => Math.min(a.x, b.x, c.x)), cells.map(({ a }) => a.x));
+    }
+    assert.ok(counts.every((n, i) => n <= limits[i]!), JSON.stringify({ counts, limits }));
+  });
+
   test("keeps exactly the part inside the outline, with every attribute interpolated linearly", (): void => {
     // A 2 m square face, u = (x + 1) / 2 and v = (z + 1) / 2, clipped to the central 1 m diamond.
     const quad: THREE.BufferGeometry = createSurfaceGraphicQuad(2, 2, { x: 0, y: 0, width: 1, height: 1 });
@@ -24,12 +83,12 @@ describe("clipSurfaceGraphicGeometry", (): void => {
     quad.addEventListener("dispose", (): void => {
       disposed = true;
     });
-    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(quad, cutSurfaceOutline([
+    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(quad, prepareSurfaceClip(cutSurfaceOutline([
       { x: 0, z: -0.5 },
       { x: 0.5, z: 0 },
       { x: 0, z: 0.5 },
       { x: -0.5, z: 0 },
-    ]));
+    ])));
     assert.equal(disposed, true);
     assert.equal(clipped.getIndex(), null);
     let area: number = 0;
@@ -57,7 +116,7 @@ describe("clipSurfaceGraphicGeometry", (): void => {
       { x: -0.25, z: 0.25 },
     ];
     for (const contour of [outline, [...outline].reverse()]) {
-      const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(createSurfaceGraphicQuad(1, 1, { x: 0, y: 0, width: 1, height: 1 }), cutSurfaceOutline(contour));
+      const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(createSurfaceGraphicQuad(1, 1, { x: 0, y: 0, width: 1, height: 1 }), prepareSurfaceClip(cutSurfaceOutline(contour)));
       const pieces: ITriangle[] = triangles(clipped);
       assert.ok(pieces.length > 0);
       let area: number = 0;
@@ -72,11 +131,11 @@ describe("clipSurfaceGraphicGeometry", (): void => {
   });
 
   test("leaves nothing of geometry wholly outside the outline", (): void => {
-    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(createSurfaceGraphicQuad(1, 1, { x: 0, y: 0, width: 0.25, height: 0.25 }), cutSurfaceOutline([
+    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(createSurfaceGraphicQuad(1, 1, { x: 0, y: 0, width: 0.25, height: 0.25 }), prepareSurfaceClip(cutSurfaceOutline([
       { x: 0.25, z: 0.25 },
       { x: 0.5, z: 0.25 },
       { x: 0.5, z: 0.5 },
-    ]));
+    ])));
     assert.equal(clipped.getAttribute("position").count, 0);
   });
 
@@ -105,7 +164,7 @@ describe("clipSurfaceGraphicGeometry", (): void => {
         return cell.a;
       },
     }));
-    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(geo, tracked);
+    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(geo, prepareSurfaceClip(tracked));
     assert.equal(clipped.getAttribute("position").count, 0);
     // Old code accessed `cell.a` 4x per triangle x cell (160 reads for 20 triangles x 2 cells).
     assert.equal(cellVertexReads, baseCells.length);

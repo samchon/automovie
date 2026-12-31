@@ -27,10 +27,13 @@ const [HIGH, LOW]: readonly [number, number] = [0.1, 0.8];
 export function leadHumanShin(
   stations: readonly IHumanLimbForm.IStation[], place: number, body: Readonly<Partial<Record<HumanLimbTape, number>>> & { readonly stature: number },
 ): IHumanLimbForm.IStation[] {
-  const [knee, ankle]: (IHumanLimbForm.IStation | undefined)[] = [
-    stations.find(({ girth }) => girth.kneeCircumference === 1),
-    stations.find(({ least }) => least !== undefined),
-  ];
+  let knee: IHumanLimbForm.IStation | undefined;
+  let ankle: IHumanLimbForm.IStation | undefined;
+  for (const station of stations) {
+    if (station.girth.kneeCircumference === 1) knee ??= station;
+    if (station.least !== undefined) ankle ??= station;
+    if (knee && ankle) break;
+  }
   if (!knee || !ankle || knee.usual === undefined) return [...stations];
   const lean: number = knee.usual * body.stature / (2 * Math.PI);
   const top: number = TUBEROSITY * lean +
@@ -42,8 +45,9 @@ export function leadHumanShin(
     ankle.ratio)) * body.ankleCircumference! /
     (2 *
     Math.PI);
+  const length: number = ankle.place - place;
   const frontAt = (at: number): number => {
-    const way: number = (at - place) / (ankle.place - place);
+    const way: number = (at - place) / length;
     return top +
       (low -
       top) * way +
@@ -66,17 +70,31 @@ export function leadHumanShin(
       alone: "front",
       median: { front: frontAt(at), behind: null },
     });
-  const calves: readonly IHumanLimbForm.IStation[] = stations.filter(
-    ({ girth }) => girth.calfCircumference !== undefined,
-  );
-  return [
-    ...stations.filter((station) => station.place < place && !calves.includes(station)),
-    alone(place, { kneeCircumference: GIRTH }, knee),
-    alone(place + HIGH * (ankle.place - place), { kneeCircumference: GIRTH }, knee),
-    ...calves.map((calf) => ({ ...calf, median: { front: frontAt(calf.place) } })),
-    alone(place + LOW * (ankle.place - place), { ankleCircumference: 1.15 }, ankle),
-    ...stations.filter((station) => station.place >= ankle.place),
-  ].sort((a, b) => a.place - b.place);
+  const result: IHumanLimbForm.IStation[] = [];
+  const high: number = place + HIGH * length;
+  const lowMark: number = place + LOW * length;
+  let next: number = 0;
+  // Merge the three crest heights with the ordered tapes. On a tie the upper
+  // two heights precede the calf tape and the lower one follows it.
+  for (const station of stations) {
+    const at: number = station.place;
+    if (next === 0 && at >= place) {
+      result.push(alone(place, { kneeCircumference: GIRTH }, knee));
+      ++next;
+    }
+    if (next === 1 && at >= high) {
+      result.push(alone(high, { kneeCircumference: GIRTH }, knee));
+      ++next;
+    }
+    if (next === 2 && at > lowMark) {
+      result.push(alone(lowMark, { ankleCircumference: 1.15 }, ankle));
+      ++next;
+    }
+    if (station.girth.calfCircumference !== undefined)
+      result.push({ ...station, median: { front: frontAt(at) } });
+    else if (at < place || at >= ankle.place) result.push(station);
+  }
+  return result;
 }
 
 /** Girth of the leg at the tuberosity against that of the knee. It only starts the search. */

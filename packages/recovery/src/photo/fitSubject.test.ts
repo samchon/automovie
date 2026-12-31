@@ -66,6 +66,32 @@ function near(fit: IPhotoSubjectFit, expected: number[], tolerance: number): voi
     assert.ok(nclose(fit.values[j]! / value, 1, tolerance), `${PATHS[j]} is ${fit.values[j]}, not ${value}`);
 }
 
+test("distinguishes an unavailable camera difference from an observed zero", () => {
+  for (const n of [8, 16])
+    for (const x of [0, 1]) {
+      const model: IPhotoSubjectModel = {
+        parameters: [{ path: "width", start: 1, step: 1 }],
+        evaluate: () => ({ landmarks: new Map([["mark", [x, 0, 1] as const]]) }),
+      };
+      const result = fitSubject(model, [{
+        camera: {
+          type: "parallel", rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], scale: 1,
+          offset: [0, 0], free: ["scale"],
+        },
+        landmarks: Array.from({ length: n }, () => ({
+          name: "mark", pixel: [x, 0] as const, deviationPx: 1e-315,
+        })),
+      }], {});
+      assert.ok(result.value);
+      assert.equal(result.value.converged, x === 0);
+      if (x === 0) assert.ok(result.success);
+      else {
+        assert.ok(!result.success);
+        assert.deepEqual(result.errors.map(({ path }) => path), ["$input.views[0].camera"]);
+      }
+    }
+});
+
 test("two calibrated photos return the four measures of a chair", (): void => {
   const fit: IPhotoSubjectFit = requireRecoveryValue(fitSubject(chair([0.6, 0.6, 0.6, 0.6]), [see(camera(30)), see(camera(-50))]));
   assert.ok(fit.converged);

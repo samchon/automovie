@@ -58,6 +58,79 @@ describe("prepareSolveHullSegment", () => {
     near(solve({ x: 3, y: 0.5, z: 3 }, { x: 2, y: 0.5, z: 3 }), 1);
   });
 
+  test("keeps the active simplex intact when a coordinate starts a nested solve", () => {
+    const a: IAutoMovieVector3 = { x: 3, y: 0.5, z: 1 };
+    const b: IAutoMovieVector3 = { x: 1, y: 0.5, z: 2 };
+    const alone: number = solve(a, b);
+    // The distance squared to the unit cube is 4(1-t)^2 + t^2.
+    near(alone, 0.8);
+    let reads: number = 0;
+    let nested: number | undefined;
+    const result: number = solve({
+      ...a,
+      get x(): number {
+        if (++reads === 3)
+          nested = solve({ x: -1, y: 0.5, z: 0.5 }, { x: 3, y: 0.5, z: 0.5 });
+        return a.x;
+      },
+    }, b);
+    assert.equal(nested, 0.375);
+    assert.equal(result, alone);
+    assert.equal(solve(a, b), alone);
+  });
+
+  test("retries a failed first vertex read without publishing a partial hull", () => {
+    const cube = buildPhysicalHullFaces(
+      [0, 1].flatMap((x: number) =>
+        [0, 1].flatMap((y: number) => [0, 1].map((z: number) => ({ x, y, z }))),
+      ),
+    );
+    const a: IAutoMovieVector3 = { x: 3, y: 0.5, z: 1 };
+    const b: IAutoMovieVector3 = { x: 1, y: 0.5, z: 2 };
+    let fail: boolean = true;
+    const retry = prepareSolveHullSegment({
+      ...cube,
+      vertices: cube.vertices.map((v) => ({
+        ...v,
+        get x(): number {
+          if (fail) throw new Error("interrupted vertex read");
+          return v.x;
+        },
+      })),
+    });
+    assert.throws(() => retry(a, b), /interrupted vertex read/);
+    fail = false;
+    assert.equal(retry(a, b), solve(a, b));
+  });
+
+  test("a nested crossing sees the full hull during the first face read", () => {
+    const cube = buildPhysicalHullFaces(
+      [0, 1].flatMap((x: number) =>
+        [0, 1].flatMap((y: number) => [0, 1].map((z: number) => ({ x, y, z }))),
+      ),
+    );
+    const a: IAutoMovieVector3 = { x: -1, y: 0.5, z: 0.5 };
+    const b: IAutoMovieVector3 = { x: 3, y: 0.5, z: 0.5 };
+    let enter: boolean = true;
+    let nested: number | undefined;
+    const crossing: ReturnType<typeof prepareSolveHullSegment> = prepareSolveHullSegment({
+      ...cube,
+      faces: cube.faces.map((face) => ({
+        ...face,
+        get offset(): number {
+          if (enter) {
+            enter = false;
+            nested = crossing(b, a);
+          }
+          return face.offset;
+        },
+      })),
+    });
+    assert.equal(crossing(a, b), solve(a, b));
+    assert.equal(nested, solve(b, a));
+    assert.equal(crossing(b, a), nested);
+  });
+
   test("packs vertex coordinates lazily once and isolates SHARED_WORK across interleaved hulls, degenerate segments and NaN", () => {
     const cube = buildPhysicalHullFaces(
       [0, 1].flatMap((x: number) =>

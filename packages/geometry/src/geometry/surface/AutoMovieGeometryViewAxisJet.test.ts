@@ -76,4 +76,61 @@ describe("AutoMovieGeometryViewAxisJet and AutoMovieGeometryViewParallelAxis.sou
     assert.notEqual(copied, decl);
     assert.deepEqual(copied, decl);
   });
+
+  test("guards O(1) input reads, extreme scales, chain-rule overflow refusal, and edit/undo parity", (): void => {
+    let firstReads: number = 0;
+    const firstTuple = new Proxy([3, -4, 5] as [number, number, number], {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++firstReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const frame = {
+      origin: [1, 2, 3] as [number, number, number],
+      u: [1, 0, 0] as [number, number, number],
+      v: [0, 0, 1] as [number, number, number],
+    };
+    const built = AutoMovieGeometryViewAxisJet.fixed(frame, firstTuple, [0.5, 0, -0.5]);
+    assert.equal(firstReads, 3);
+
+    // Extreme finite scales stay exact under fixed().
+    for (const scale of [1e-100, 1e100]) {
+      const extreme = AutoMovieGeometryViewAxisJet.fixed(
+        { origin: [scale, 0, 0], u: [1, 0, 0], v: [0, 0, 1] },
+        [scale, -scale, 0],
+        [0, scale, -scale],
+      );
+      assert.deepEqual(extreme.first.origin, [scale, -scale, 0]);
+      assert.deepEqual(extreme.second.origin, [0, scale, -scale]);
+      assert.equal(AutoMovieGeometryViewAxisJet.parameter(extreme, undefined, 1), extreme);
+    }
+
+    // Overflowing chain-rule product returns null instead of Infinity/NaN.
+    const huge = AutoMovieGeometryViewAxisJet.fixed(
+      frame,
+      [1e305, 0, 0],
+      [0, 0, 0],
+    );
+    const rootParam: IAutoMovieConstructionOutlineParameter = {
+      type: "root",
+      end: "bottom",
+      pole: 0,
+    };
+    assert.equal(AutoMovieGeometryViewAxisJet.parameter(huge, rootParam, 1e10), null);
+
+    // Angle coordinate chain rule + edit-then-undo parity.
+    const angleParam: IAutoMovieConstructionOutlineParameter = {
+      type: "angle",
+      bottom: 0,
+      top: 100,
+    };
+    const reparamA = AutoMovieGeometryViewAxisJet.parameter(built, angleParam, 50);
+    const edited = AutoMovieGeometryViewAxisJet.fixed(frame, [9, -4, 5], [0.5, 0, -0.5]);
+    const reparamEdit = AutoMovieGeometryViewAxisJet.parameter(edited, angleParam, 50);
+    const restored = AutoMovieGeometryViewAxisJet.fixed(frame, [3, -4, 5], [0.5, 0, -0.5]);
+    const reparamB = AutoMovieGeometryViewAxisJet.parameter(restored, angleParam, 50);
+    assert.notEqual(reparamA, null);
+    assert.notDeepEqual(reparamEdit, reparamA);
+    assert.deepEqual(reparamB, reparamA);
+  });
 });

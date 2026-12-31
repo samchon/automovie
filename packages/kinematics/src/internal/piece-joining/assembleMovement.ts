@@ -2,11 +2,13 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedLoose,
   IAutoMovieStagedMotion,
+  IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { locateFindings } from "../finding-placing/locateFindings";
+import { projectionWarning } from "../least-work/projectionWarning";
 import { unitAttitude } from "../least-work/unitAttitude";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -15,6 +17,7 @@ import { stiffLoose } from "../loose-running/stiffLoose";
 import { impactsOfRuns } from "../strike-resolving/impactsOfRuns";
 import { cutPieces } from "./cutPieces";
 import { listLeftStarts } from "./listLeftStarts";
+import { trimPrefixForPoint } from "./trimPrefixForPoint";
 
 /**
  * Write a movement as the motion that is played.
@@ -35,7 +38,13 @@ import { listLeftStarts } from "./listLeftStarts";
 export function assembleMovement(
   timed: ITimed,
   { pieces }: Pick<IMovement, "pieces">,
-  props: { readonly name: string | null; readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[]; readonly end?: number },
+  props: {
+    readonly name: string | null;
+    readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[];
+    readonly end?: number;
+    readonly point?: IAutoMovieStagingDemand.IPoint;
+    readonly ties?: AutoMovieKinematicsMotionWriting.IProps["ties"];
+  },
   impacts?: (
     timed: ITimed,
     pieces: readonly IAutoMovieResolvedPieces[],
@@ -45,18 +54,23 @@ export function assembleMovement(
   const { name } = props;
   const { passes, staging, schedule } = timed;
   const stored: Map<number, IAutoMovieStagedLoose[]> = new Map();
-  for (const { body, parts } of props.loose.flatMap(({ loose }) => loose))
-    stored.set(body, [...(stored.get(body) ?? []), ...parts]);
+  for (const run of props.loose)
+    for (const { body, parts } of run.loose) {
+      const known = stored.get(body);
+      if (!known) stored.set(body, [...parts]);
+      else for (const part of parts) known.push(part);
+    }
   for (const { body, parts } of stiffLoose(staging, schedule)) {
-    const known: readonly IAutoMovieStagedLoose[] = stored.get(body) ?? [];
-    stored.set(body, [
-      ...known,
-      ...parts.filter(({ part }) => !known.some((one) => one.part === part)),
-    ]);
+    const known = stored.get(body);
+    if (!known) stored.set(body, [...parts]);
+    else {
+      const present = new Set(known.map(({ part }) => part));
+      for (const part of parts) if (!present.has(part.part)) known.push(part);
+    }
   }
   const loose: readonly AutoMovieKinematicsMotionWriting.ILoose[] = [...stored]
     .sort(([a], [b]) => a - b)
-    .map(([body, parts]) => ({ body, parts: [...parts].sort((a, b) => a.part - b.part || a.interval.start - b.interval.start) }));
+    .map(([body, parts]) => ({ body, parts: parts.sort((a, b) => a.part - b.part || a.interval.start - b.interval.start) }));
   const opened: readonly AutoMovieKinematicsMotionWriting.IOpened[] = [
     ...staging.bodies.flatMap(({ from, start }, body) =>
       (start?.loose?.opened ?? []).map((coupling) => ({
@@ -69,9 +83,12 @@ export function assembleMovement(
   // An impact inserts a knot inside the original cubic. Only the original
   // ends have to be unit quaternions. Projecting the two new ends separately
   // would change the orientation and angular velocity away from the cut.
-  const whole = pieces.map((entry) => {
+  const whole = pieces.map((entry, index) => {
     if (entry.attitude === null) return entry;
-    const attitude = unitAttitude(entry.attitude);
+    const { angle } = staging.staging.tolerance;
+    const attitude = unitAttitude(entry.attitude, angle, (start, end) => {
+      passes.tell(projectionWarning("AutoMovieKinematicsMotionWriting.write", index, angle, start, end));
+    });
     return attitude === entry.attitude ? entry : { ...entry, attitude };
   });
   const events = [
@@ -81,14 +98,31 @@ export function assembleMovement(
   const cut = cutAtImpacts(whole, events);
   const starts: ReturnType<typeof listLeftStarts> = listLeftStarts(timed, cut);
   if (!starts.success) return { ...starts, value: null };
+  const defaultEnd: number = schedule.seconds[1]!;
+  const trimmed =
+    props.point === undefined
+      ? null
+      : trimPrefixForPoint(
+          timed,
+          cut,
+          loose,
+          events,
+          opened,
+          starts.value,
+          props.ties,
+          props.point,
+          props.end ?? defaultEnd,
+        );
+  const finalStarts = trimmed?.starts ?? starts.value;
   const written: AutoMovieKinematicsMotionWriting.IProps = {
     staging,
-    schedule,
-    pieces: cut,
+    schedule: trimmed?.schedule ?? schedule,
+    pieces: trimmed?.pieces ?? cut,
+    ...(props.ties && { ties: props.ties }),
     loose,
-    events,
+    events: trimmed?.events ?? events,
     ...(opened.length === 0 ? {} : { opened }),
-    ...(starts.value.length === 0 ? {} : { starts: starts.value }),
+    ...(finalStarts.length === 0 ? {} : { starts: finalStarts }),
     ...(props.end === undefined ? {} : { end: props.end }),
   };
   return locateFindings(

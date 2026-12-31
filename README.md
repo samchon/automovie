@@ -40,12 +40,13 @@ A compiler session tracks which inputs each calculation reads. After an edit it 
 
 ## Workspace
 
-The [workspace](https://github.com/samchon/automovie/blob/master/pnpm-workspace.yaml) has 16 product packages and three private members. The table lists direct workspace dependencies by folder name. It excludes development dependencies and lists optional workspace peers separately.
+The [workspace](https://github.com/samchon/automovie/blob/master/pnpm-workspace.yaml) has 17 product packages and three private members. The table lists direct workspace dependencies by folder name. It excludes development dependencies and lists optional workspace peers separately.
 
 | Package | Responsibility | Direct dependencies |
 | --- | --- | --- |
 | [`@automovie/interface`](https://github.com/samchon/automovie/blob/master/packages/interface/README.md) | Authoring types, query contracts, results and findings | None |
-| [`@automovie/archetypes`](https://github.com/samchon/automovie/blob/master/packages/archetypes/README.md) | Parametric models, garments, other coverings and environments | interface |
+| [`@automovie/archetypes`](https://github.com/samchon/automovie/blob/master/packages/archetypes/README.md) | Parametric primitives, templates, models, garments and other coverings | interface |
+| [`@automovie/environments`](https://github.com/samchon/automovie/blob/master/packages/environments/README.md) | Buildings, rooms, openings, ground and routes | interface |
 | [`@automovie/motions`](https://github.com/samchon/automovie/blob/master/packages/motions/README.md) | Motion primitives and action templates | interface |
 | [`@automovie/geometry`](https://github.com/samchon/automovie/blob/master/packages/geometry/README.md) | Numerical operations, shape construction and static spatial queries | interface |
 | [`@automovie/human`](https://github.com/samchon/automovie/blob/master/packages/human/README.md) | Realistic parametric figures, skeletons, skin and hair | geometry, interface |

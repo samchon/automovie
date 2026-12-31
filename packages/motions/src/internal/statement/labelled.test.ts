@@ -89,6 +89,53 @@ describe("Names of a builder beside those of its caller", (): void => {
 describe("Names that mean nothing where they stand", (): void => {
   const { act, at: own } = labelled("Case");
 
+  test.each([8, 16])("a qualified pass reaches each of %i members only through its own groups", (count) => {
+    for (const leaf of ["land", "lost", "land"]) {
+      let reads = 0;
+      const cycle = {
+        type: "cycle", id: "passes", from: own("start"), period: { least: 1, most: 1 }, until: { type: "passes", count: 2 },
+        members: Array.from({ length: count }, (_, i) => ({
+          phase: 0,
+          get statements(): readonly IAutoMovieStagingStatement[] {
+            ++reads;
+            return [{ type: "group", id: `leg${i}`, statements: [{ type: "instant", id: leaf }] }];
+          },
+        })),
+      } as const;
+      const paths = Array.from({ length: count }, (_, i) => `@Case/way/steps/leg${i}/land`);
+      const bad = ["@Case/way/steps/leg0/missing", "@Case/way/wrong/leg0/land", "@Other/way/steps/leg0/land", "@Case/way/steps/plain", "@Case/way/twin/leg0/land"];
+      const scene: IAutoMovieStagingGroup = {
+        type: "group", id: "go", label: "Case", statements: [
+          { type: "instant", id: "start" },
+          { type: "group", id: "way", statements: [
+            { type: "group", id: "steps", statements: [cycle, { type: "instant", id: "plain" }] },
+            { type: "group", id: "twin", statements: [cycle, { ...cycle, id: "other" }] },
+          ] },
+          ...[...paths, ...bad].map((path, i) => after(`check${i}`, { ...at(path), pass: i % 2 ? -1 : 0 }, 0)),
+        ],
+      };
+      assert.deepEqual(misnamed([scene]), leaf === "land" ? bad : [...paths, ...bad]);
+      assert.ok(reads <= count * 9, `Read ${reads} member lists for three cycles`);
+    }
+  });
+
+  test.each([8, 16])("qualified names count %i passes from either end", (count) => {
+    for (const total of [count, count - 1, count]) {
+      const passes = [-count - 1, -count, -1, 0, 0.5, count - 1, count];
+      const names = passes.map((_, i) => `walk/step${i}`);
+      const faults = misnamed([
+        { type: "instant", id: "start" },
+        { type: "group", id: "walk", statements: [{
+          type: "cycle", id: "stride", from: at("start"), period: { least: 1, most: 1 }, until: { type: "passes", count: total },
+          members: [{ phase: 0, statements: passes.map((_, i) => ({ type: "instant", id: `step${i}` })) }],
+        }] },
+        ...passes.map((pass, i) => after(`check${i}`, { ...at(names[i]!), pass }, 0)),
+      ]);
+      const invalid = total === count ? [0, 4, 6] : [0, 1, 4, 5, 6];
+      assert.deepEqual(faults, invalid.map((index) => names[index]));
+    }
+  });
+
   test("a name of a builder without its label, and one that nobody states", (): void => {
     const unlabelled = act({ id: "case", from: at("begin") }, () => ({ moments: [after("low", own("begin"), 1), after("end", at("low"), 0)], way: [] }));
     assert.deepEqual(misnamed([{ type: "instant", id: "begin" }, unlabelled]), ["low"]);
@@ -97,7 +144,7 @@ describe("Names that mean nothing where they stand", (): void => {
   });
 
   test("the end that the tracks of a signal add is a name like any other", (): void => {
-    const talks = AutoMovieMotionSignal.speak({ id: "talks", from: at("begin"), body: "arm", shapes: { open: [{ of: "turn", value: 5 }] }, owns: [], cues: [{ shape: "open", begin: 0, end: 1 }], change: 0.1 });
+    const talks = AutoMovieMotionSignal.speak({ id: "talks", from: at("begin"), body: "arm", shapes: { open: [{ of: "turn", value: 5 }] }, owns: [], cues: [{ shape: "open", begin: 0, end: 1 }], change: 0.1, ramp: 0 });
     assert.deepEqual(misnamed([{ type: "instant", id: "begin" }, talks, after("quiet", at("talks/end"), 0), after("lost", at("talks/stop"), 0)]), ["talks/stop"]);
   });
 

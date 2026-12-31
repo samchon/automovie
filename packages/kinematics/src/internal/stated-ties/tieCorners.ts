@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedRig,
@@ -7,10 +7,12 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { prepareStatementPose } from "../least-work/prepareStatementPose";
 import { straysAcross } from "../least-work/straysAcross";
+import type { IPasses } from "../leg-solving/IPasses";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { ITieGround } from "./ITieGround";
 import { groundTieAt } from "./groundTieAt";
+import { levelsBetween } from "./levelsBetween";
 import { prepareTieGround } from "./prepareTieGround";
 import { readMembers } from "./readMembers";
 import { remembersTie } from "./remembersTie";
@@ -33,15 +35,24 @@ import { tieTolerance } from "./tieTolerance";
  * @param number Number of the statement. One that is no coupling has no corners.
  * @param within The time. Its ends are not listed.
  * @param worst A second within it at which most is missed.
+ * @param apart Least spacing between solved seconds in the span.
  */
 export function tieCorners(
-  props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces" | "tracks">,
+  props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces" | "tracks"> & {
+    /** The services of the request, whose weighing the tie shares. */
+    readonly passes?: Pick<IPasses, "weighRig">;
+  },
   number: number,
   { start, end }: IAutoMovieMotionInterval,
   worst: number,
+  apart: number = 0,
 ): readonly number[] {
   const { staging, schedule: { seconds }, tracks = [] } = props;
-  const prepared: ITieGround | null = prepareTieGround(staging, number);
+  const prepared: ITieGround | null = prepareTieGround(
+    staging,
+    number,
+    props.passes?.weighRig,
+  );
   if (prepared === null || !prepared.valid || remembersTie(prepared)) return [];
   const { tie } = prepared;
   const law = tie.rig.couplings[0] as IAutoMovieResolvedRig.ISum | IAutoMovieResolvedRig.ITable;
@@ -94,7 +105,7 @@ export function tieCorners(
           staging.staging.tolerance.time
         )
           continue;
-        const slope = Room.slackOf(tie.rig, law, values).slopes.find(
+        const slope = AutoMovieGeometryRigRoomOperations.slackOf(tie.rig, law, values).slopes.find(
           (one) => one.leader === leader,
         );
         const jump: number = slope === undefined
@@ -104,12 +115,15 @@ export function tieCorners(
           !straysAcross({ rate: jump, acceleration: 0 }, end - start, (second - start) / (end - start))
         )
           continue;
-        for (const one of [second - 2 / jump, second + 2 / jump])
-          if (
-          start < one &&
-          one < end
-        )
-          found.add(one);
+        // Keep the row in the middle if the two solves would be too close.
+        // Dropping just the outgoing one leaves an entire uncut cubic past
+        // the row with the incoming rate. Guard subtraction at large times.
+        const radius = Math.max(2 / jump, apart / 2);
+        const padding = second + radius - (second - radius) < apart
+          ? Number.EPSILON * Math.max(1, Math.abs(second), radius)
+          : 0;
+        for (const one of [second - (radius + padding), second + (radius + padding)])
+          if (start < one && one < end) found.add(one);
       }
   }
   // What stands at a row at an end of the time may have the rate of the other side of it there.
@@ -126,7 +140,7 @@ export function tieCorners(
         return levelsBetween(rows, value - way, value + way).size > 0;
       });
       if (!isAtRow) continue;
-      const slack = ({ values }: IInstant): number => Room.slackOf(
+      const slack = ({ values }: IInstant): number => AutoMovieGeometryRigRoomOperations.slackOf(
         tie.rig,
         law,
         values,
@@ -164,31 +178,6 @@ export function tieCorners(
     values[leader] = level;
     return { second: low.second + share * time, values, rate: way / time };
   }
-}
-
-/** The values of the rows to which the leader comes on its way from one value to another one, each round of them. */
-function levelsBetween(
-  { rows, repeats }: IAutoMovieResolvedRig.IRows,
-  from: number,
-  to: number,
-): ReadonlySet<number> {
-  const [least, most]: readonly [number, number] = [
-    Math.min(from, to),
-    Math.max(from, to),
-  ];
-  const round: number = repeats ? rows[rows.length - 2]! - rows[0]! : 0;
-  const levels: Set<number> = new Set();
-  for (let row: number = 0; row < rows.length; row += 2) {
-    const at: number = rows[row]!;
-    const [first, last]: readonly [number, number] = round === 0
-      ? [0, 0]
-      : [Math.ceil((least - at) / round), Math.floor((most - at) / round)];
-    for (let turn: number = first; turn <= last; ++turn) {
-      const level: number = at + turn * round;
-      if (level !== from && least <= level && level <= most) levels.add(level);
-    }
-  }
-  return levels;
 }
 
 /** The tables of a law with the member that leads each of them. */

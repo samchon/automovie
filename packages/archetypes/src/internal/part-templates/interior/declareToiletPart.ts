@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeToilet as Toilet } from "../../../models/architecture/interior/AutoMovieArchetypeToilet";
+import { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { barSolid } from "../mechanism/barSolid";
@@ -17,7 +17,7 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
-type Dimension = Exclude<Toilet.Dimension, "mass" | "floorDepth" | "floorWidth" | "footDepth">;
+type Dimension = Exclude<AutoMovieArchetypeToilet.Dimension, "mass" | "floorDepth" | "floorWidth" | "footDepth">;
 
 /**
  * Declare a toilet with its back at `Z = 0`, whose seat ring and lid turn on one line behind the
@@ -25,11 +25,11 @@ type Dimension = Exclude<Toilet.Dimension, "mass" | "floorDepth" | "floorWidth" 
  *
  * Seat, lid and bowl are half round in front and straight behind the middle of that half circle.
  */
-export function declareToiletPart(params: Toilet.IPartParams = {}): IAutoMoviePartAssembly {
-  const { mass = Toilet.REFERENCE.mass, open = 90, flush: own, drawings, ...stated } = params;
-  const flush: Toilet.IFlush = { ...Toilet.FLUSH, ...own };
+export function declareToiletPart(params: AutoMovieArchetypeToilet.IPartParams = {}): IAutoMoviePartAssembly {
+  const { mass = AutoMovieArchetypeToilet.REFERENCE.mass, open = 90, flush: own, drawings, ...stated } = params;
+  const flush: AutoMovieArchetypeToilet.IFlush = { ...AutoMovieArchetypeToilet.FLUSH, ...own };
   const size = sized<Dimension>(
-    { ...middled<Toilet.Dimension>(Toilet.BANDS), ...Toilet.REFERENCE },
+    { ...middled<AutoMovieArchetypeToilet.Dimension>(AutoMovieArchetypeToilet.BANDS), ...AutoMovieArchetypeToilet.REFERENCE },
     stated,
   );
   const { width, length, seat, seatDepth, openingWidth, wallGap } = size;
@@ -64,7 +64,7 @@ export function declareToiletPart(params: Toilet.IPartParams = {}): IAutoMoviePa
           { y: minus(high, low), outer, inner },
         ],
       },
-      ...heft(2 * kg),
+      ...heft(times(2, kg)),
     },
     [`${name}Right`]: blockSolid(
       material,
@@ -86,7 +86,7 @@ export function declareToiletPart(params: Toilet.IPartParams = {}): IAutoMoviePa
     z: plus(front, flush.stand),
   } as const;
   const end: PartMeasure = plus(pivot.x, flush.length);
-  const thick: number = 0.5 * flush.thick;
+  const thick = times(0.5, flush.thick);
   const lifting = {
     type: "hinge",
     at: [0, seat, back],
@@ -188,7 +188,7 @@ export function declareToiletPart(params: Toilet.IPartParams = {}): IAutoMoviePa
           flushGrip: gripContact(
             flush.length,
             thick,
-            [plus(pivot.x, 0.5 * flush.length), pivot.y, pivot.z],
+            [plus(pivot.x, times(0.5, flush.length)), pivot.y, pivot.z],
             facing("+y"),
           ),
         },

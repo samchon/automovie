@@ -29,15 +29,28 @@ test("both surfaces of the nail use the same samples of a round digit", (): void
     const nail: IHumanNail = layHumanNail(form, tube);
     samples = 0;
     let normals: number = 0;
+    let stations: number = 0;
+    const bearings: number[][] = [];
     const sketch = drawHumanNail({
       ...nail,
+      placeAt: (share) => {
+        ++stations;
+        return nail.placeAt(share);
+      },
       out: (place, direction) => {
+        if (normals % 19 === 0) bearings.push([]);
+        bearings.at(-1)!.push(direction);
         ++normals;
         return nail.out(place, direction);
       },
     }, tube);
     const reads: number = samples;
     assert.deepEqual(sketch, drawHumanNail(nail, tube));
+    assert.deepEqual(sketch.nail?.turns, bearings);
+    assert.equal(sketch.nail!.places.length, sketch.rows.length - 3);
+    assert.equal(sketch.nail!.places.at(-1), nail.placeAt(1));
+    // One station per section plus the two endpoints and midpoint of the stiff axis.
+    assert.ok(stations <= bearings.length + 3);
     // On a cylinder the plate's middle is parallel to the axis with a
     // thickness of 45 percent of its half breadth. Its sides mirror each other.
     for (const row of sketch.rows.slice(0, -3)) {

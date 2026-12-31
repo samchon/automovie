@@ -1,4 +1,4 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
@@ -14,6 +14,7 @@ import { readHumanHip } from "../../test/skin-rig/readHumanHip";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
 import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
+import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -21,6 +22,7 @@ import type { IHumanTrunk } from "./IHumanTrunk";
 import { joinHumanShoulders } from "./joinHumanShoulders";
 import { drawHumanArms } from "./drawHumanArms";
 import { layHumanTrunk } from "./layHumanTrunk";
+import { placeHumanHeight } from "./placeHumanHeight";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 import { readHumanShoulderWall } from "./readHumanShoulderWall";
 import { shoulderHumanTrunk } from "./shoulderHumanTrunk";
@@ -40,11 +42,76 @@ function headOf({ neck, atlas }: Readonly<Record<string, AutoMovieVector3Tuple>>
     detail: 5, start: at(-0.1), end: at(2.7),
     rows: [0, 1, 2].map((share) => Array.from({ length: 24 }, (_, i): AutoMovieVector3Tuple => {
       const turn: number = 2 * Math.PI * i / 24;
-      return V.add(at(share), [52 * AutoMovieGeometryMath.cos(turn), 0, 52 * AutoMovieGeometryMath.sin(turn)]);
+      return AutoMovieGeometrySolidVector.add(at(share), [52 * AutoMovieGeometryMath.cos(turn), 0, 52 * AutoMovieGeometryMath.sin(turn)]);
     })),
   };
 }
 const HEAD: ISketch = headOf(JOINTS);
+
+test("exchanging the two surveys exchanges the seated palm planes and all fitted leg landmarks", () => {
+  const body = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const joints = humanCanonicalJointsOf(F_AVERAGE_PARAMETERS);
+  const bones = [joints.leftUpperLeg!, joints.leftLowerLeg!, joints.leftFoot!];
+  const survey = (rise: number, knuckle: number) => {
+    const thigh = body.glutealFurrowHeight - 5 - rise;
+    const knee = joints.leftLowerLeg![1] + rise;
+    const palm = {
+      ...HUMAN_PALM_FORM,
+      stations: HUMAN_PALM_FORM.stations.map((station) =>
+        station.girth.handCircumference === 1 ? { ...station, place: knuckle } : station),
+      reach: { ...HUMAN_PALM_FORM.reach, lean: { ...HUMAN_PALM_FORM.reach.lean!, to: knuckle } },
+    };
+    return {
+      thigh, knee, knuckle, forms: { palm },
+      measures: { inseam: thigh - joints.leftFoot![1], midpatellaHeight: knee },
+    };
+  };
+  const first = survey(0, 0.874);
+  const second = survey(6, 0.899);
+  const draw = (left: typeof first, right: typeof first) => sketchHumanBody(
+    joints, body, layHumanTrunk(joints, body), headOf(joints), [], undefined,
+    left.forms, right.forms, undefined, { left: left.measures, right: right.measures },
+  );
+  const own = draw(first, second);
+  const swapped = draw(second, first);
+  for (const [suffix, opposite, asked] of [["", ".right", first], [".right", "", second]] as const) {
+    const leg = own[`leg${suffix}`]!;
+    const arm = own[`arm${suffix}`]!;
+    const otherLeg = swapped[`leg${opposite}`]!;
+    const otherArm = swapped[`arm${opposite}`]!;
+    const stations = leg.legStations!;
+    assert.deepEqual(stations, otherLeg.legStations);
+    assert.deepEqual(leg.rows, otherLeg.rows);
+    for (const name of ["patella", "infrapatellarHollow"]) {
+      const shape = own[`${name}${suffix}`]!;
+      assert.deepEqual(shape.rows, swapped[`${name}${opposite}`]!.rows);
+      assert.notDeepEqual(shape.rows, own[`${name}${opposite}`]!.rows);
+    }
+    assert.deepEqual(arm.palmStations, otherArm.palmStations);
+    assert.equal(arm.wristEnd, otherArm.wristEnd);
+    assert.ok(arm.wristEnd !== undefined && arm.wristEnd <= arm.profile!.reach.to);
+    assert.ok(arm.places!.includes(arm.wristEnd));
+    assert.equal(leg.lowerPatella, otherLeg.lowerPatella);
+    const { wrist, knuckle } = arm.palmStations!;
+    assert.ok(Math.abs(knuckle - wrist - (asked.knuckle + 0.103)) < 1e-12);
+    for (const place of [wrist, knuckle]) {
+      const index = arm.places!.indexOf(place);
+      assert.ok(index >= 0);
+      assert.deepEqual(arm.rows[index], otherArm.rows[otherArm.places!.indexOf(place)]);
+    }
+    for (const [source, height] of [[0.252, asked.thigh], [1.015, asked.knee], [1.311, body.calfHeight]] as const)
+      assert.ok(Math.abs(stations[source]! - placeHumanHeight(bones, height)!) < 1e-10, `${source} at ${height}`);
+    const pole = leg.lowerPatella!;
+    assert.ok(stations[1.015]! < pole && pole < stations[1.128]! && stations[1.128]! < stations[1.17]!);
+    assert.ok(!leg.profile!.tapes!.includes(pole));
+    for (const place of [stations[0.252]!, stations[0.957]!, stations[1.015]!, pole, stations[1.128]!, stations[1.311]!])
+      assert.ok(leg.places!.includes(place), `missing fitted station ${place}`);
+    for (const [place, height] of [[stations[1.015]!, asked.knee], [pole, asked.knee - 0.235 * body.kneeBreadth]] as const) {
+      const row = leg.rows[leg.places!.indexOf(place)]!;
+      for (const point of row) assert.ok(Math.abs(point[1] - height) < 1e-8);
+    }
+  }
+});
 
 describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PARAMETERS, "average man": M_AVERAGE_PARAMETERS }))(
   "the sketches of %s", (_, parameters): void => {
@@ -71,7 +138,7 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
       const { trunk, arm, leg } = layout();
       const far: string[] = Object.entries({ trunk, arm, leg }).flatMap(([part, sketch]) => sketch!.rows.slice(1).flatMap((row, i) => row.flatMap((point, k) => {
         const near: AutoMovieVector3Tuple = sketch!.rows[i]![k]!;
-        const way: number = V.norm(V.sub(point, near));
+        const way: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, near));
         return way < 39 ? [] : [`${part} row ${i + 1}, point ${k}: ${way.toFixed(1)} mm from ${near.map((one) => one.toFixed(1)).join(", ")} to ${point.map((one) => one.toFixed(1)).join(", ")}`];
       })));
       assert.deepEqual(far, []);
@@ -146,8 +213,21 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
       const pit = HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints }, body);
       const { rows } = layout().arm!;
       const middle: AutoMovieVector3Tuple = joints.leftUpperArm!;
+      // A point on an oblique root can pass its neighbour in depth,
+      // even with a continuous silhouette. Either diagonal may be cut.
+      const normal = (grid: typeof rows, i: number, k: number, j: number, l: number) => {
+        const from = grid[i]![k]!;
+        return AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(grid[j]![k]!, from), AutoMovieGeometrySolidVector.sub(grid[i]![l]!, from));
+      };
+      for (const [i, row] of rows.entries()) for (const [k, point] of row.entries()) {
+        for (const j of [i - 1, i + 1]) if (rows[j]) for (const l of [(k + 1) % row.length, (k + row.length - 1) % row.length]) {
+          const raw = hand.arm.rows;
+          if (point[2] === raw[i]![k]![2] && row[l]![2] === raw[i]![l]![2] && rows[j]![k]![2] === raw[j]![k]![2]) continue;
+          assert.ok(AutoMovieGeometrySolidVector.dot(normal(raw, i, k, j, l), normal(rows, i, k, j, l)) > 0, `arm face at ${i}/${k} towards ${j}/${l}`);
+        }
+      }
       const groove = (k: number, sign: 1 | -1): number => {
-        const course = rows.filter((row) => V.dot(V.sub(pit.point, row[k]!), pit.normal) > 0).map((row) => {
+        const course = rows.filter((row) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(pit.point, row[k]!), pit.normal) > 0).map((row) => {
           const point: AutoMovieVector3Tuple = row[k]!;
           return Math.max(sign * (point[2] - middle[2]), over(point, sign));
         });
@@ -190,6 +270,46 @@ test("a right limb of its own is drawn from its own joints", (): void => {
   // The legs keep their joints, so the trunk stays the same.
   assert.deepEqual(own!.trunk, same!.trunk);
   assert.equal(own!["leg.right"], own!.leg);
+});
+
+test("a second knee height draws a second leg while the same foot still needs one fitting", (): void => {
+  const body = humanBodyAnatomyResolve(F1_PARAMETERS);
+  const trunk = layHumanTrunk(JOINTS, body);
+  const run = (rise: number, joints: typeof JOINTS) => {
+    let reads = 0;
+    const notes: NonNullable<Parameters<typeof sketchHumanBody>[4]> = [];
+    const parts = sketchHumanBody(
+      joints,
+      {
+        ...body,
+        get ballOfFootCircumference() {
+          ++reads;
+          return body.ballOfFootCircumference;
+        },
+      },
+      trunk, HEAD, notes, undefined, undefined, undefined, undefined,
+      { left: {}, right: { midpatellaHeight: body.midpatellaHeight + rise } },
+    );
+    return { parts, notes, reads };
+  };
+  const same = run(0, JOINTS);
+  const knee = run(10, JOINTS);
+  const [x, y, z] = JOINTS.rightToe2Proximal!;
+  const toe = run(10, { ...JOINTS, rightToe2Proximal: [x, y, z + 2] });
+  assert.ok(same.reads > 0);
+  assert.deepEqual(knee.parts.leg, same.parts.leg);
+  assert.notDeepEqual(knee.parts["leg.right"], knee.parts.leg);
+  assert.deepEqual(knee.parts["foot.right"], same.parts.foot);
+  assert.deepEqual(knee.parts["indextoe.right"], same.parts.indextoe);
+  assert.deepEqual(toe.parts.foot, same.parts.foot);
+  assert.notDeepEqual(toe.parts["foot.right"], toe.parts.foot);
+  const footNotes = ({ notes }: typeof same) => notes.filter(({ node }) => node === "foot");
+  assert.deepEqual(footNotes(knee), footNotes(same));
+  assert.deepEqual(knee.notes.filter(({ node }) => node === "foot.right"),
+    footNotes(same).map((note) => ({ ...note, node: "foot.right" })));
+  assert.ok(toe.reads > same.reads);
+  assert.equal(knee.reads, same.reads);
+  assert.equal(knee.parts["foot.right"], knee.parts.foot);
 });
 
 test("a ring finger with a girth of its own is drawn on its own hand alone", (): void => {

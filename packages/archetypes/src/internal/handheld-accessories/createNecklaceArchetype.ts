@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import type { AutoMovieArchetypeNecklace } from "../models/props/equipment/AutoMovieArchetypeNecklace";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
@@ -108,7 +108,7 @@ export function createNecklaceArchetype(
         value: { dimension: "length" },
         // No ellipse is shorter than four times one of its semi-axes.
         minimum: 0,
-        maximum: scaled<NecklaceDimension>(1 / 4, quantity("length")),
+        maximum: scaled<NecklaceDimension>(0.25, quantity("length")),
       },
     },
   };

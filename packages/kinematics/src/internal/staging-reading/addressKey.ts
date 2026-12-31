@@ -5,7 +5,7 @@ import type { IAutoMovieStagingAddress } from "@automovie/interface";
  * `null` is the text of a statement that has no address.
  */
 export function addressKey(address: IAutoMovieStagingAddress | null): string {
-  return JSON.stringify(
-    address === null ? null : [address.path, address.passes],
-  );
+  return address === null
+    ? "null"
+    : JSON.stringify([address.path, address.passes]);
 }

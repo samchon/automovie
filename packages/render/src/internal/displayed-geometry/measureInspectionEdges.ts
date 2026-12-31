@@ -81,6 +81,15 @@ export function measureInspectionEdges(
     addEdge(z, x);
   }
 
+  // Reuse the weld table to record each corner's first end. A negative
+  // entry refers back to that point in the current refresh.
+  corner.fill(-1);
+  for (let k: number = 0; k < ends.length; ++k) {
+    const vertex: number = ends[k]!;
+    const first: number = corner[vertex]!;
+    if (first < 0) corner[vertex] = k;
+    else ends[k] = -first - 1;
+  }
   const points: number[] = new Array<number>(ends.length * 3).fill(0);
   const marks: IAutoMovieMark[] = [];
   if (ends.length !== 0)
@@ -96,7 +105,9 @@ export function measureInspectionEdges(
   const posed: THREE.Vector3 = new THREE.Vector3();
   function refresh(): void {
     for (let k: number = 0; k < ends.length; ++k) {
-      mesh.getVertexPosition(ends[k]!, posed);
+      const end: number = ends[k]!;
+      if (end < 0) posed.fromArray(points, (-end - 1) * 3);
+      else mesh.getVertexPosition(end, posed);
       const base: number = k * 3;
       points[base] = posed.x;
       points[base + 1] = posed.y;

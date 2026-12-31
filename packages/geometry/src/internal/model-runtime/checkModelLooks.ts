@@ -28,18 +28,21 @@ export function checkModelLooks(
   }
   const rows: IRow[] = [];
   for (const [i, part] of input.parts.entries()) {
-    // A nested model answers for its own parts, and a named material for its look.
-    if (part.shape.type === "assembly" || part.material !== undefined) continue;
+    const ordinal: number = input.partIndices?.[i] ?? i;
+    // A nested model answers for its own parts, a named material for its look, and a bound part for its own material.
+    if (
+      part.shape.type === "assembly" ||
+      part.material !== undefined ||
+      input.partBindings?.[ordinal] !== undefined
+    )
+      continue;
     const surface: AutoMovieModelMaterial | undefined = part.surface ??
       input.physics?.material;
     const look = made(surface)?.appearance;
     const material: string | null = surface === undefined
       ? null
       : materialId(surface);
-    const at: readonly (string | number)[] = [
-      "parts",
-      input.partIndices?.[i] ?? i,
-    ];
+    const at: readonly (string | number)[] = ["parts", ordinal];
     // An image shows its own colours.
     if (part.color === undefined && !part.texture && look?.color === undefined)
       add("color", material, at, part.id);

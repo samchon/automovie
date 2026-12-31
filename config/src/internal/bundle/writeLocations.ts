@@ -43,20 +43,17 @@ export function writeLocations(outdir: string): void {
     let changed: boolean = false;
     let line: number = 0;
     let lineStart: number = 0;
-    let scan: number = 0;
+    let newline: number = code.indexOf("\n");
     let lastEmit: number = 0;
     const parts: string[] = [];
     for (; match !== null; match = reads.exec(code)) {
       const read: string = match[0];
       const at: number = match.index;
-      for (
-        let nl: number = code.indexOf("\n", scan);
-        nl !== -1 && nl < at;
-        nl = code.indexOf("\n", scan)
-      ) {
+      // All markers on a generated line share the same next newline.
+      while (newline !== -1 && newline < at) {
         ++line;
-        lineStart = nl + 1;
-        scan = lineStart;
+        lineStart = newline + 1;
+        newline = code.indexOf("\n", lineStart);
       }
       const entry: SourceMapping | object = map.findEntry(line, at - lineStart);
       // esbuild's own `__require` helper precedes every mapped line.
@@ -70,7 +67,7 @@ export function writeLocations(outdir: string): void {
         const next: string | undefined = code[at + read.length];
         if (entry.generatedLine !== line && next !== "." && next !== "(") continue;
         requires = true;
-        replacement = `${CREATE_REQUIRE}(${JSON.stringify(pathToFileURL(source).href)})`;
+        replacement = `${CREATE_REQUIRE}.createRequire(${JSON.stringify(pathToFileURL(source).href)})`;
       }
       changed = true;
       if (at > lastEmit) parts.push(code.slice(lastEmit, at));
@@ -80,7 +77,7 @@ export function writeLocations(outdir: string): void {
     if (!changed) continue;
     if (lastEmit < code.length) parts.push(code.slice(lastEmit));
     const prefix: string = requires
-      ? `import { createRequire as ${CREATE_REQUIRE} } from "node:module";`
+      ? `import * as ${CREATE_REQUIRE} from "node:module";`
       : "";
     fs.writeFileSync(file, prefix + parts.join(""));
   }

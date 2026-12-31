@@ -1,8 +1,11 @@
-import { isPlainShape } from "./isPlainShape";
+import type { IBrands } from "./IBrands";
 
 /** Whether a value is a `Map`, also one of another realm. */
-export function isMap(value: object): value is Map<unknown, unknown> {
-  if (isPlainShape(value)) return false;
+export function isMap(
+  value: object,
+  brands?: IBrands,
+): value is Map<unknown, unknown> {
+  if (brands) return brands.isMap(value);
   try {
     SIZE.call(value);
     return true;

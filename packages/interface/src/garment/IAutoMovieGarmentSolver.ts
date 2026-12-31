@@ -4,6 +4,7 @@ import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieGarmentCut } from "./IAutoMovieGarmentCut";
+import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
 
 /** Physical operations supplied to dressing queries by the compiler. */
@@ -92,6 +93,13 @@ export namespace IAutoMovieGarmentSolver {
      * has the base thickness. Empty only for a surface without faces.
      */
     readonly faces?: ArrayLike<number>;
+
+    /**
+     * Mean ply count at the three draw corners of each triangle, in index
+     * order. Absent for a single ply. The thickness in `faces` already
+     * includes this factor, even when panels use different fabrics.
+     */
+    readonly stacks?: Float64Array;
   }
 
   /** A garment on its wearer. */
@@ -103,45 +111,138 @@ export namespace IAutoMovieGarmentSolver {
     readonly extension: number;
   }
 
+  /**
+   * Callable garment binding returned by {@link ICarrier.bind} that maps a posed skin
+   * and lower garment layers to settled garment vertex positions in XYZ metres.
+   */
+  export type IBound = (
+    skin: ArrayLike<number>,
+    under: readonly ArrayLike<number>[],
+    unturned?: (face: number) => void,
+    pierced?: (face: number, other: number) => void,
+    unresolved?: (movement: number, tolerance: number) => void,
+  ) => Float64Array;
+
   /** A skin with the garments that it carries. */
   export interface ICarrier {
     /**
-     * Read the skin in a pose, which counts for every garment until the next one. The neutral
-     * skin counts before the first.
-     */
-    readonly pose: (positions: ArrayLike<number>) => void;
-
-    /**
      * Bind a garment as it is worn on the neutral skin.
      *
-     * @returns Reads the garment in the last pose of the skin, or on the neutral skin where none
-     *   was read yet, over the garments beneath it in the
-     *   order of `under`. It keeps its place on the skin, gives until its edges have their
+     * When skin support succeeds but recoverable sheet errors occur, returns a failed
+     * result carrying the usable fallback {@link IBound} beside those diagnostics. Returns
+     * `value: null` when the skin cannot support the garment.
+     *
+     * @returns Reads the garment on the supplied skin pose in XYZ metres, in neutral vertex
+     *   order, over the garments beneath it in the order of `under`.
+     *   It keeps its place on the skin, gives until its edges have their
      *   length again, and lies clear of what is beneath. It depends on no earlier pose.
      *   The first optional callback receives each original skin triangle whose pose and
      *   neighbours leave its rotation undetermined. Its offset stays in the rest frame.
      *   The second receives each pair of the garment's own triangles that still pierce each other.
+     *   If settling ends before reaching the requested tolerance, the third receives the
+     *   remaining movement and the tolerance, both in metres. A stitched pair that still
+     *   misses its length counts as movement that remains, also where both ends are held.
      */
     readonly bind: (
       cloth: IAutoMovieGarmentSolver.ICarried,
     ) => IAutoMovieResult<
-      (
-        under: readonly ArrayLike<number>[],
-        unturned?: (face: number) => void,
-        pierced?: (face: number, other: number) => void,
-      ) => Float64Array,
+      IAutoMovieGarmentSolver.IBound,
       IAutoMovieGeometryError,
-      null
+      IAutoMovieGarmentSolver.IBound | null
     >;
+  }
+
+  /** A run of triangles in the original order of the index triples. */
+  export interface IPanel {
+    /**
+     * Zero-based number of the first triangle.
+     *
+     * @type uint32
+     */
+    readonly from: number;
+
+    /**
+     * Number of triangles. No triangle belongs to two runs.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly count: number;
+
+    /** Material of the run, including its response to contact. */
+    readonly fabric: IAutoMovieGarmentFabric;
   }
 
   /** A sewn garment on the neutral skin, by its particles. */
   export interface ICarried extends ISurface {
-    /** Place in metres of each corner of each face on its flat pattern, in the order of `indices`. */
+    /** Material of the sewn layer, including its response to contact. */
+    readonly fabric: IAutoMovieGarmentFabric;
+
+    /**
+     * Runs of triangles with a fabric of their own. Every other triangle
+     * uses the layer's fabric. Absent, the whole layer uses one fabric.
+     */
+    readonly panels?: readonly IAutoMovieGarmentSolver.IPanel[];
+
+    /**
+     * Maximum movement in metres for a settled pose. Absent, one
+     * thousandth of the thickness of the layer's fabric.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly tolerance?: number;
+
+    /**
+     * Metres in pattern axes, one place per corner in the order of
+     * `indices`. A different count gives a finding and the rest shape
+     * supplies the measurements. Two triangles sharing a particle edge
+     * at identical flat places for both endpoints in the same chart form
+     * one piece there. Their third corners must be on opposite sides of
+     * that edge, in either corner order. A whole piece may be reflected.
+     * A finding identifies triangles reversed against the majority in
+     * a piece. With equal counts it identifies the clockwise triangles.
+     * A triangle with zero or unrepresentable
+     * area is reported and contributes neither mass nor resistance.
+     * The binding remains usable beside these findings.
+     */
     readonly flat: readonly IAutoMovieVector2[];
+
+    /**
+     * Pattern chart identifier per triangle in index triple order.
+     * Different identifiers separate sewn pieces even at identical local
+     * coordinates. Without identifiers only the flat places distinguish
+     * pieces along a shared edge. A different count from the triangles
+     * gives a finding and the binding ignores the identifiers.
+     */
+    readonly charts?: readonly string[];
+
+    /**
+     * Unit warp direction of each triangle in flat pattern axes, as x, y, 0 in
+     * face order, including panels with their own fabric. Absent, the sheet
+     * solver infers the direction from the rest shape.
+     */
+    readonly thread?: Float64Array;
 
     /** Greatest admitted extension of the fabric over the flat pattern. */
     readonly stretch: number;
+
+    /**
+     * Restrict which faces may carry specified particles. Particle numbers
+     * index XYZ triples in this surface. Face numbers index the original
+     * triangle triples of the neutral surface given to prepareCarrying.
+     * A particle in several groups may use the union of their faces.
+     * Repeated references have no further effect. The full surface still
+     * participates in clearance. The nearest eligible middle surface
+     * carries the particle even where thickness varies. An omitted or
+     * empty list and unlisted particles use ordinary selection. Unknown
+     * references and groups without usable faces give findings. Valid
+     * references still count. If a listed particle has no usable face
+     * across all its groups, binding returns a null value.
+     */
+    readonly carriers?: readonly {
+      readonly particles: readonly number[];
+      readonly faces: readonly number[];
+    }[];
 
     /** Both ends of the supported runs and all particles held within their stated depth. */
     readonly held: readonly number[];

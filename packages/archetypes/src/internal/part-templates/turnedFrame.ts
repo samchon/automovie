@@ -1,4 +1,3 @@
-import { scaled } from "../authored-measures/scaled";
 import type { IStandingBodies } from "./IStandingBodies";
 
 /**
@@ -10,15 +9,6 @@ import type { IStandingBodies } from "./IStandingBodies";
 export function turnedFrame(
   axis: "x" | "y" | "z",
   angle: IStandingBodies.Measure,
-): IStandingBodies.Turn {
-  const sine: IStandingBodies.Measure = {
-    function: "sin",
-    of: scaled(0.5, angle),
-  };
-  return [
-    axis === "x" ? sine : 0,
-    axis === "y" ? sine : 0,
-    axis === "z" ? sine : 0,
-    { function: "cos", of: scaled(0.5, angle) },
-  ];
+): IStandingBodies.ITurns {
+  return { turns: [{ axis, degrees: angle }] };
 }

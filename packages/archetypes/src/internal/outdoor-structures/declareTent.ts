@@ -6,9 +6,9 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
@@ -64,7 +64,7 @@ export function declareTent(
   const innerWidth: Bind = quantity("innerWidth");
   const innerHeight: Bind = quantity("innerHeight");
   const half = (name: Dimension, sign: 1 | -1 = 1): Bind =>
-    scaled(0.5 * sign, quantity(name));
+    scaled(scaled<never>(0.5, sign), quantity(name));
   const cabinDepth: Bind = difference(cabinLength, scaled(2, canvas));
 
   // The corners of a sheet's lower face, and the same corners a cloth higher.
@@ -151,7 +151,7 @@ export function declareTent(
       ["Left", 1],
       ["Right", -1],
     ] as const) {
-      const inset: Bind = scaled(-x, canvas);
+      const inset: Bind = scaled(scaled<never>(-1, x), canvas);
       const frame: Bind = half("width", x);
       const corner: Bind = half("endWidth", x);
       parts.push(
@@ -271,10 +271,10 @@ export function declareTent(
   if (detail !== "high") return model;
   // The peg has a narrow shank and a head the full size of the line attachment.
   const { radius, stands } = build.peg;
-  const pegHalf: number = stands / 2;
-  const neck: number = radius * Math.SQRT1_2;
-  const form = Sketch.loft<Dimension>([
-    roundSection<Dimension>(-pegHalf, radius / 2),
+  const pegHalf = scaled<Dimension>(0.5, stands);
+  const neck = scaled<Dimension>({ function: "sqrt", of: 0.5 }, radius);
+  const form = AutoMovieArchetypeSketch.loft<Dimension>([
+    roundSection<Dimension>(scaled(-1, pegHalf), scaled(0.5, radius)),
     roundSection<Dimension>(0, neck),
     roundSection<Dimension>(pegHalf, radius),
   ]);

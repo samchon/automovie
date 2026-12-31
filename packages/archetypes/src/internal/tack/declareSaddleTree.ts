@@ -4,7 +4,8 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { MEASURE } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { sitting } from "../contact-surfaces/sitting";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { HARNESS_SIDES } from "./HARNESS_SIDES";
@@ -32,25 +33,25 @@ export function declareSaddleTree(
 ): ITackForm {
   const { deck, gripRadius, gripHalf, gripRise, twist: narrow, channel, bar } = d.fit.tree;
   const top: number = deck;
-  const bottom: number = deck / 2;
-  const crest: number = top + gripRise;
-  const thickness: number = top - bottom;
-  const rear: number = -seatSize / 2;
-  const front: number = seatSize / 2;
-  const ramp: number = gripRise + gripRadius;
-  const broad: number = d.fit.tree.broad / 2;
-  const width: number = 2 * broad;
-  const waist: number = narrow / 2;
-  const panBack: ISection = { z: rear + ramp, half: broad, top };
-  const panFront: ISection = { z: bar - ramp, half: broad, top };
+  const bottom = MEASURE.times(0.5, deck);
+  const crest = MEASURE.plus(top, gripRise);
+  const thickness = MEASURE.less(top, bottom);
+  const rear = MEASURE.times(-0.5, seatSize);
+  const front = MEASURE.times(0.5, seatSize);
+  const ramp = MEASURE.plus(gripRise, gripRadius);
+  const broad = MEASURE.times(0.5, d.fit.tree.broad);
+  const width = MEASURE.times(2, broad);
+  const waist = MEASURE.times(0.5, narrow);
+  const panBack: ISection = { z: MEASURE.plus(rear, ramp), half: broad, top };
+  const panFront: ISection = { z: MEASURE.less(bar, ramp), half: broad, top };
   const twist: ISection = { z: bar, half: waist, top };
-  const pommel: ISection = { z: front - ramp, half: waist, top };
+  const pommel: ISection = { z: MEASURE.less(front, ramp), half: waist, top };
   const leather = { color: d.colors.saddle } as const;
   // The pan's length, which the shell's box and its seat both take.
-  const pan: number = panFront.z - panBack.z;
+  const pan = MEASURE.less(panFront.z, panBack.z);
 
-  const cornersOf = ({ z, half, top: y }: ISection): IAutoMovieModelPoint[] =>
-    [-half, half].flatMap((x) => [
+  const cornersOf = ({ z, half, top: y }: ISection): ITackForm.Bound<IAutoMovieModelPoint>[] =>
+    [MEASURE.times(-1, half), half].flatMap((x) => [
       placeTackBack({ x, y: bottom, z }),
       placeTackBack({ x, y, z }),
     ]);
@@ -58,7 +59,7 @@ export function declareSaddleTree(
     id: string,
     a: ISection,
     b: ISection,
-  ): IAutoMovieModelElement => ({
+  ): ITackForm.Bound<IAutoMovieModelElement> => ({
     id,
     ...leather,
     share: 0,
@@ -67,13 +68,13 @@ export function declareSaddleTree(
 
   // A panel's underside is the plane that touches the barrel straight under the
   // middle of the twist's panel.
-  const inner: number = channel / 2;
-  const middle: number = (inner + waist) / 2;
+  const inner = MEASURE.times(0.5, channel);
+  const middle = MEASURE.times(0.5, MEASURE.plus(inner, waist));
   const panel = (
     id: string,
     a: ISection,
     b: ISection,
-  ): IAutoMovieModelElement[] =>
+  ): ITackForm.Bound<IAutoMovieModelElement>[] =>
     HARNESS_SIDES.map(([side, sign]) => ({
       id: `saddle-panel-${id}-${side}`,
       ...leather,
@@ -81,18 +82,18 @@ export function declareSaddleTree(
       shape: {
         type: "convex",
         points: [a, b].flatMap(({ z, half }) => {
-          const under = (x: number): IAutoMovieModelAnchor =>
+          const under = (x: ITackForm.Bound<number>): ITackForm.Bound<IAutoMovieModelAnchor> =>
             placeTackBack({
-              x: sign * x,
+              x: MEASURE.times(sign, x),
               y: bottom,
               z,
             });
           const toward = { x: 0, y: -1, z: 0 };
-          const plane: IAutoMovieModelAnchor = {
+          const plane: ITackForm.Bound<IAutoMovieModelAnchor> = {
             part: "trunk",
             cast: { from: under(middle), toward },
           };
-          return [inner, half].flatMap((x): IAutoMovieModelPoint[] => [
+          return [inner, half].flatMap((x): ITackForm.Bound<IAutoMovieModelPoint>[] => [
             under(x),
             {
               part: null,
@@ -124,7 +125,7 @@ export function declareSaddleTree(
       join("saddle-waist", twist, pommel),
       join("saddle-pommel", pommel, {
         z: front,
-        half: pommelWidth / 2,
+        half: MEASURE.times(0.5, pommelWidth),
         top: crest,
       }),
       join(
@@ -140,7 +141,7 @@ export function declareSaddleTree(
           ...leather,
           share: 0,
           radius: gripRadius,
-          from: placeTackBack({ x: -gripHalf, y: crest, z }),
+          from: placeTackBack({ x: MEASURE.times(-1, gripHalf), y: crest, z }),
           to: placeTackBack({ x: gripHalf, y: crest, z }),
         })),
       ),
@@ -168,8 +169,8 @@ export function declareSaddleTree(
             id,
             symmetry: "none",
             at: placeTackBack({ y: crest, z }),
-            aperture: 2 * gripRadius,
-            length: 2 * gripHalf,
+            aperture: MEASURE.times(2, gripRadius),
+            length: MEASURE.times(2, gripHalf),
           }) as const,
       ),
     ],
@@ -179,11 +180,11 @@ export function declareSaddleTree(
 /** One cross-section of the shell, metres. */
 interface ISection {
   /** Ahead of the trunk's middle. */
-  z: number;
+  z: ITackForm.Bound<number>;
 
   /** Half its width. */
-  half: number;
+  half: ITackForm.Bound<number>;
 
   /** Height of its top. */
-  top: number;
+  top: ITackForm.Bound<number>;
 }

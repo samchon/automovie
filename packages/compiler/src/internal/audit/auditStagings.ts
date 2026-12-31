@@ -34,12 +34,24 @@ export function auditStagings(
       const staging: string | null = report?.staging ?? null;
       const errors: readonly IAutoMovieCompilerFinding[] = result.success
         ? []
-        : result.errors;
+        : result.errors.length > 0
+          ? result.errors
+          : [
+              finding(
+                "damaged",
+                [],
+                [],
+                staging,
+                "A successful staging compilation or at least one error finding explaining failure",
+                "The staging compilation reported failure without any error findings.",
+                "Inspect the failing compilation producer and ensure it reports at least one finding.",
+              ),
+            ];
       const openWarnings: readonly IAutoMovieCompilerFinding[] = (
         result.warnings ?? []
       ).filter(({ kind }) => kind === "uncalculated" || kind === "undecided");
       // Count existing `undecided` round findings by structured solver witness so an
-      // unrelated `undecided` finding never suppresses exhausted rounds, and duplicate
+      // unrelated `undecided` finding never suppresses unsettled rounds, and duplicate
       // rounds are deduplicated strictly one-for-one without prose scraping.
       const matchedRounds: Map<string, number> = new Map();
       for (const entry of [...errors, ...openWarnings]) {
@@ -126,7 +138,7 @@ function roundKey(
 ): string | null {
   if (
     kind !== "undecided" ||
-    termination !== "exhausted" ||
+    (termination !== "exhausted" && termination !== "stalled") ||
     witness?.interval === undefined ||
     witness.measured === undefined ||
     witness.unit === undefined ||
@@ -135,6 +147,7 @@ function roundKey(
     return null;
   // JSON alone gives an infinite size the text of a missing one.
   return JSON.stringify([
+    termination,
     witness.task,
     String(witness.interval.start),
     String(witness.interval.end),

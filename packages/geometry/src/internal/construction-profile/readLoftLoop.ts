@@ -13,22 +13,23 @@ import { prepareLoftOutline } from "./prepareLoftOutline";
 export function readLoftLoop(
   loop: IAutoMovieConstructionLoft.ILoop,
 ): ILoftLoop | string {
-  const stations: number[] = loop.sections.map((s): number => 1000 * s.station);
+  const { sections } = loop;
+  const stations: number[] = sections.map((s): number => 1000 * s.station);
   if (
     stations.length < 2 ||
     stations.some((s, i): boolean => i > 0 && !(s > stations[i - 1]!))
   )
     return "at least two sections by increasing station required";
-  for (const [i, { outline }] of loop.sections.entries())
+  for (const [i, { outline }] of sections.entries())
     if (
       outline.length < 1 ||
       outline.length === 2 ||
       (outline.length === 1 && i > 0 && i + 1 < stations.length)
     )
       return "an outline has at least three knots, or one at the first or last section";
-  if (loop.sections.every((section): boolean => section.outline.length === 1))
+  if (sections.every((section): boolean => section.outline.length === 1))
     return "one section needs an outline";
-  const joined: IJoinedLoftSections | string = joinLoftSections(loop.sections);
+  const joined: IJoinedLoftSections | string = joinLoftSections(sections);
   if (typeof joined === "string") return joined;
   const outlines: ILoftOutline[] = joined.sections.map(
     ({ knots, phases }): ILoftOutline => {

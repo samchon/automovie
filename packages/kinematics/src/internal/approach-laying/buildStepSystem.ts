@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import type { ICurveTerm } from "./ICurveTerm";
 import type { ITrack } from "./ITrack";
 import { sumTerms } from "./sumTerms";
@@ -7,6 +9,8 @@ import { sumTerms } from "./sumTerms";
  * Each column is zero before it begins and constant after its last piece. Its last
  * difference therefore belongs to the first target at or after that end. A rate at
  * that target is read from the left. Keep dense storage when most columns overlap.
+ *
+ * @param work Charged the entries before the rows are made, and before each column the targets at which it is read.
  */
 export function buildStepSystem(
   targets: readonly ITrack.ITarget[],
@@ -14,6 +18,7 @@ export function buildStepSystem(
   begins: readonly number[],
   ways: readonly Float64Array[],
   asked: readonly (Float64Array | null)[],
+  work?: IAutoMovieWorkObserver,
 ) {
   const right: Float64Array[] = [];
   const index = targets.map(({ second }, k) => {
@@ -36,11 +41,13 @@ export function buildStepSystem(
     return { first, last };
   });
   const width = Math.min(columns.length, 3 * reach + 1);
+  work?.debit("operations", right.length * width);
   const rows: number[][] = Array.from({ length: right.length }, () =>
     new Array<number>(width).fill(0),
   );
   for (const [column, { parts }] of columns.entries()) {
     const { first, last } = ranges[column]!;
+    work?.debit("operations", (last - first + 1) * parts.length);
     const at = column % width;
     let before = 0;
     for (let k = first; k <= last; ++k) {

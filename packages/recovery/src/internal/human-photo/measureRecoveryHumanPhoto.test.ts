@@ -15,6 +15,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieRecoveryHumanPhoto } from "../../index";
+import { measurePhotoSubject } from "../photo-measure/measurePhotoSubject";
+import { scalePhotoViews } from "../photo-measure/scalePhotoViews";
+import { solvePhotoMeasure } from "../photo-measure/solvePhotoMeasure";
+import type { IPhotoFamily } from "../photo-measure/IPhotoFamily";
+import type { IPhotoPreparedView } from "../photo-measure/IPhotoPreparedView";
+import type { IPhotoRow } from "../photo-measure/IPhotoRow";
 
 // A 1750 mm person. The front photo spans 1750 px from vertex to floor and
 // carries a 1000 mm reference over 1000 px, so 1 mm per px. The side photo
@@ -294,6 +300,214 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
       }),
       ["$input.views[0].widths[0].right"],
     );
+  });
+  test("Solve coupled photo fields once per applicable scale revision", (): void => {
+    const solveCounts: number[] = [];
+    const indexOfCounts: number[] = [];
+    const scaleRetryCounts: number[] = [];
+
+    for (const fieldCount of [4, 8]) {
+      // Build a coupled family with `fieldCount` fields and `fieldCount` linearly independent oblique rows.
+      const fieldNames: string[] = Array.from({ length: fieldCount }, (_, i) => `f${i}`);
+      const trueValues: number[] = Array.from({ length: fieldCount }, (_, i) => 100 + 15 * i);
+      const family: IPhotoFamily = {
+        name: "coupled",
+        power: 1,
+        axes: Array.from({ length: fieldCount }, () => [1, 0, 0] as const),
+        fields: fieldNames,
+        ends: null,
+        section: null,
+      };
+      // Strictly diagonally dominant invertible coupling matrix.
+      const rows: IPhotoRow[] = fieldNames.map((name, r): IPhotoRow => {
+        const coefficients: number[] = fieldNames.map((_, c) =>
+          c === r ? 1 : c === (r + 1) % fieldCount ? 0.25 : 0,
+        );
+        const length: number = coefficients.reduce(
+          (sum, coef, c) => sum + coef * trueValues[c]!,
+          0,
+        );
+        return {
+          family,
+          field: name,
+          coefficients,
+          axis: null,
+          pixels: length,
+          limit: null,
+          source: "detected",
+          path: `$input.views[0].widths[${r}]`,
+          ends: new Map(),
+          y: null,
+          right: [1, 0, 0],
+        };
+      });
+
+      // Count coefficient reads while solving all F fields via scalePhotoViews.
+      let coefReads: number = 0;
+      const watchedRows: IPhotoRow[] = rows.map((row) => ({
+        ...row,
+        coefficients: new Proxy(row.coefficients, {
+          get(target, prop, receiver) {
+            if (typeof prop === "string" && /^\d+$/u.test(prop)) ++coefReads;
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+      }));
+
+      const view0: IPhotoPreparedView = {
+        rows: watchedRows,
+        levels: new Map(),
+        reference: { length: 100, pixels: 100 },
+        down: [0, 1, 0],
+      };
+      const errors: IAutoMovieRecoveryError.IAdmission[] = [];
+      const scaled = scalePhotoViews([view0], { scales: [] }, {}, errors);
+      assert.equal(errors.length, 0);
+
+      // Query every coupled field on the same scale revision.
+      for (let i: number = 0; i < fieldCount; ++i) {
+        const sol = scaled.solve(fieldNames[i]!);
+        assert.ok(sol !== null && typeof sol !== "string", `field ${i}`);
+        assert.ok(nclose(sol.value, trueValues[i]!, 1e-6), `field ${i}: ${sol.value} vs ${trueValues[i]}`);
+      }
+      // Uncached code re-reads the F x F matrix F times (F^3 reads); cached family solves once (O(F^2)).
+      // Each row reads coefficients once for design + once for shown filter per field (<= 2 * F * F + F * F).
+      solveCounts.push(coefReads);
+      assert.ok(
+        coefReads <= 3 * fieldCount * fieldCount,
+        `expected <= ${3 * fieldCount * fieldCount} coupled coef reads for F=${fieldCount}, got ${coefReads}`,
+      );
+
+      // MC3: solvePhotoMeasure must not call rows.indexOf and handles two equal row objects in O(N) reads.
+      const scaledRows = rows.map((row, idx) => ({
+        row,
+        view: 0,
+        length: row.pixels,
+        corrected: idx === 0,
+      }));
+      const duplicateRow = scaledRows[0]!;
+      const withDup = [duplicateRow, ...scaledRows];
+      let indexOfReads: number = 0;
+      let rowElementReads: number = 0;
+      const watchedDup = new Proxy(withDup, {
+        get(target, prop, receiver) {
+          if (prop === "indexOf") ++indexOfReads;
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++rowElementReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const solved = solvePhotoMeasure(watchedDup, 0);
+      assert.ok(solved !== null && typeof solved !== "string");
+      assert.ok(nclose(solved.value, trueValues[0]!, 1e-6));
+      assert.equal(indexOfReads, 0, `expected 0 rows.indexOf accesses, got ${indexOfReads}`);
+      assert.ok(
+        rowElementReads <= 4 * withDup.length,
+        `expected O(N) row reads (<= ${4 * withDup.length}), got ${rowElementReads}`,
+      );
+      indexOfCounts.push(indexOfReads);
+
+      // MC2: Chain of unrelated scale rounds must not retry untouched families every round,
+      // while preserving preferred field priority in `order`.
+      const chainCount: number = fieldCount;
+      const chainFamilies: IPhotoFamily[] = Array.from({ length: chainCount }, (_, i) => ({
+        name: `chain-${i}`,
+        power: 1,
+        axes: [[1, 0, 0] as const],
+        fields: [`c${i}`],
+        ends: null,
+        section: null,
+      }));
+      const untouchedFamily: IPhotoFamily = {
+        name: "untouched",
+        power: 1,
+        axes: [[1, 0, 0] as const],
+        fields: ["u0", "u1"],
+        ends: null,
+        section: null,
+      };
+      let untouchedReads: number = 0;
+      const untouchedRow: IPhotoRow = {
+        family: untouchedFamily,
+        field: "u0",
+        coefficients: new Proxy([1, 1], {
+          get(target, prop, receiver) {
+            if (typeof prop === "string" && /^\d+$/u.test(prop)) ++untouchedReads;
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+        axis: null,
+        pixels: 200,
+        limit: null,
+        source: "detected",
+        path: "$input.views[0].widths[untouched]",
+        ends: new Map(),
+        y: null,
+        right: [1, 0, 0],
+      };
+      const chainViews: IPhotoPreparedView[] = Array.from({ length: chainCount }, (_, v) => {
+        const viewRows: IPhotoRow[] = [];
+        if (v === 0) viewRows.push(untouchedRow);
+        // View v links via c_{v-1} (for v>0) and exposes c_v to scale view v+1.
+        if (v > 0) {
+          viewRows.push({
+            family: chainFamilies[v - 1]!,
+            field: `c${v - 1}`,
+            coefficients: [1],
+            axis: 0,
+            pixels: 100,
+            limit: null,
+            source: "detected",
+            path: `$input.views[${v}].widths[prev]`,
+            ends: new Map(),
+            y: null,
+            right: [1, 0, 0],
+          });
+        }
+        viewRows.push({
+          family: chainFamilies[v]!,
+          field: `c${v}`,
+          coefficients: [1],
+          axis: 0,
+          pixels: 100,
+          limit: null,
+          source: "detected",
+          path: `$input.views[${v}].widths[own]`,
+          ends: new Map(),
+          y: null,
+          right: [1, 0, 0],
+        });
+        return {
+          rows: viewRows,
+          levels: new Map(),
+          reference: v === 0 ? { length: 100, pixels: 100 } : null,
+          down: [0, 1, 0],
+        };
+      });
+      const chainOrder: string[] = ["u0", "u1", ...Array.from({ length: chainCount }, (_, i) => `c${i}`)];
+      const chainErrors: IAutoMovieRecoveryError.IAdmission[] = [];
+      const chainScaled = scalePhotoViews(chainViews, { scales: chainOrder }, {}, chainErrors);
+      assert.equal(chainErrors.length, 0);
+      assert.ok(chainScaled.scales.every((s) => s !== null));
+      // Untouched underdetermined family is evaluated once on initial revision, NOT retried on every chain round.
+      scaleRetryCounts.push(untouchedReads);
+      assert.equal(chainScaled.solve("u0"), "undetermined");
+      assert.equal(chainScaled.solve("u1"), "undetermined");
+    }
+
+    assert.deepEqual(indexOfCounts, [0, 0]);
+    // Untouched family work stays O(1) independent of number of unrelated scaling rounds (4 vs 8).
+    assert.equal(scaleRetryCounts[0], scaleRetryCounts[1], `expected constant retries, got ${scaleRetryCounts}`);
+
+    // Public consumer round-trip: edit and undo match fresh measurement identically.
+    const baseInput: IAutoMovieRecoveryHumanPhotoInput = { views: [front(), side()] };
+    const baselineMeasure = measure(baseInput);
+    const editedView = side();
+    editedView.widths = [{ field: "chestDepth", left: 400, right: 540, source: "detected" }];
+    const editedMeasure = measure({ views: [front(), editedView] });
+    assert.notEqual(editedMeasure.anatomy.chestDepth, baselineMeasure.anatomy.chestDepth);
+    const undoneMeasure = measure(baseInput);
+    assert.deepEqual(undoneMeasure, baselineMeasure);
+    assert.ok(measurePhotoSubject !== undefined);
   });
 });
 

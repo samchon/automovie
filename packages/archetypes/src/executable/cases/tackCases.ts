@@ -1,7 +1,8 @@
-import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../templates/animals/AutoMovieArchetypeHorse";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The site is on the model, anywhere: its distance from the origin is finite. */
 function carries(name: string, site: string): IArchetypePromise {
@@ -28,10 +29,8 @@ export const tackCases: Readonly<Record<string, IArchetypeCase>> = Object.fromEn
     `horse-${tack}-${site}`,
     {
       create: () =>
-        AutoMovieArchetypeHorse.create(
-          { ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment[tack] },
-          91,
-        ),
+        asPartCase("case", AutoMovieArchetypeHorse.part(
+          { ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment[tack] }), { seed: 91 }),
       promises: [carries(`a horse in ${tack} tack lays the ${site}`, site)],
     },
   ]),

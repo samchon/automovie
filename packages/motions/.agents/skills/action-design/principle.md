@@ -1,51 +1,50 @@
 # Motion declarations
 
-A primitive declares goals, contacts, paths, cycles, constraints, freedoms and timing dependencies. A template composes declarations on a shared clock. The compiler combines them and tracks dependencies so it can reuse results. The engine solves only what the declared motion leaves open.
+Return only declaration nodes and references from public functions. In shipped package code, import only `@automovie/interface`.
 
-- Use one function for declarations that differ only in values. Keep the other names as search terms in its documentation.
-- Expose a missing design choice as an authored parameter. A value that a study found for some bodies is an input with its source, never a default. Never substitute a provisional value for a missing law or coefficient.
+Design each primitive and template for every body it accepts without changing numbers.
+
+Start with a path, cycle, constraint or base motion and a target, then declare the remaining joint, contact and partner requirements.
+
+Use one function when only values differ and include alternative names as search terms in its documentation.
+
+## Source layout
+
+Group package primitives by moved subject under `src/primitives/` and templates by activity under `src/templates/`, placing each public function and its builder-specific parameter types in a namespace. Keep production-specific declarations in the production's source.
+
+Delegate each public builder to its own implementation. Declare reusable outcomes through public primitives and combine public primitives and public templates on one clock in a template. Never reach another builder's private implementation, even through a helper, alias or re-export that only forwards fields.
 
 ## What a template or primitive never holds
 
-- A solve, search, fit, retiming, clearance or contact check
-- A store, playback reader, compiled value or callback
-- A number, table or pose that fits only one body
-- A local draw, heuristic, fallback, default policy or decision about execution order
+Keep out of declarations and helpers, including in productions:
+
+- Solvers, searches, fitting, retiming, clearance checks and contact checks
+- Stores, playback readers, compiled values and callbacks
+- Numbers, tables and poses specific to one body
+- Local random draws, heuristics, fallbacks, default policies and execution order decisions
 
 ## Variation
 
-Vary a performance through one of three routes: an authored parameter for an act-specific choice such as strike height, stride, turning point or tempo, a number typed `AutoMovieMotionWhen` or `IAutoMovieStagingNumber` that accepts a draw or table, or a `manner` over the body naming the act by its id or omitting `of` for all acts of the body.
+Expose missing design choices as [authored parameters](variation.md).
 
-- Express characterization and variation through a `manner` with its `seed`, the `values` that tables read and its `shift`. Add no `seed`, skill or style parameter that a `manner` already says, and add no named style branch.
-- Treat skill level, age, fatigue and haste as sets of authored numbers for one act, feeding tabled timings or body-relative shares through `manner.values`. Never introduce a general skill scalar.
-- Draw a habit with `per: "body"` and chance with `per: "occurrence"`. Draw a moment about its planned instant so chance does not accumulate across later moments.
-- State only the law, mean, spread and bound in a declaration, and leave drawing to the engine. Without a `seed`, nothing is drawn and the mean plays.
-- Expect no added wish from a `manner`: required contacts and goals still hold, and the compiler reports each shift against the declared statement with the `manner` as cause.
+Pass measurements from particular bodies as inputs with their sources; never use them as defaults. Never substitute a provisional value for a missing law or coefficient.
 
 ## Recognize a hidden calculation
 
-Trace every call from the primitive or template, including helpers and nested templates. Pass authored values and references through unchanged. Never perform arithmetic or run an algorithm anywhere in that call path, even on authored inputs.
+Trace every call through [permitted builders](#source-layout), helpers and nested templates. Pass authored values and references unchanged to the compiler, including out-of-range values and unresolved references; never repair, replace or drop a faulty input in a builder or helper.
 
-For example, start a reaction at the landing moment of another action. Computing that second from a step count and duration would lose the dependency when the action is retimed.
+Limit builders to assembling declarations, wiring references and grouping unchanged declarations, preserving order, references and each draw's identity even for independent draws with identical settings.
 
-When changing the body, support, target or neighboring action can change the result, declare the relationship instead. Delete a hidden calculation whole, and never move one action's formula or data into the compiler.
+Perform no arithmetic or algorithms anywhere in the declaration call path, even on authored inputs. Leave scheduling, retiming and pose solving to Kinematics and physical response to Physics; never compute a delay, infer support or sample a target or distribution in a builder.
+
+When a result depends on a body, support, target or neighboring action, declare that dependency by reference so retiming propagates automatically.
+
+Never hardcode action formulas or data in the compiler; pass action data through the declaration.
 
 ## When the compiler reports a finding
 
-Use the first applicable case.
-
-1. The declaration misstates the intended outcome. Correct the value, reference or relationship that the finding names.
-2. The body, support or target makes the outcome impossible. Keep the nearest motion with its finding, or choose another outcome.
-3. The declaration is correct and its outcome is possible. The compiler lacks a general [capability](#when-a-capability-is-missing).
-
-Never widen a tolerance or shorten a contact beyond the intended outcome to remove a finding.
+[Classify the finding](findings.md) before changing the declaration.
 
 ## When a capability is missing
 
-If a path, cycle, constraint, channel or base motion with a target gives the picture, declare it. For example, flight needs only the path and wing beat.
-
-Never substitute a calculation in a declaration for a missing compiler capability, even temporarily. Report the capability to the compiler owner.
-
-1. Describe the outcome by frames, constraints, contacts, paths, time and dependencies, with the action's data as input. Name no action and no body part.
-2. Attach the declaration and another for a different action on a different kind of body. If no second example exists, generalize the description.
-3. Accept the capability only when a third declaration written afterward plays without compiler changes.
+If paths, cycles, constraints, channels and base motion cannot express the outcome, [request a general capability](capability.md).

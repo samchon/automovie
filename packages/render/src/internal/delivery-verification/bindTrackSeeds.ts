@@ -22,17 +22,23 @@ import { videoBackendFailure } from "../video-rendering/videoBackendFailure";
 export async function bindTrackSeeds(
   session: Pick<AutoMovieRenderDrawSession, "frame">,
   seeds: readonly IAutoMovieTrackSeed[],
-  times: readonly number[],
+  times: readonly number[] | { readonly length: number; at(index: number): number },
 ): Promise<
   IAutoMovieResult<IAutoMovieDrawnSurfacePoint[], IAutoMovieVideoEncodingError, null>
 > {
+  const timeAt = (frame: number): number | undefined =>
+    frame >= 0 && frame < times.length && Number.isInteger(frame)
+      ? Array.isArray(times)
+        ? times[frame]
+        : times.at(frame)
+      : undefined;
   const frames: Map<number, number[]> = new Map();
   const ids: Set<string> = new Set();
   for (const [index, seed] of seeds.entries()) {
     let reason: string;
     if (seed.id.trim() === "") reason = `Track ${index} has a blank id`;
     else if (ids.has(seed.id)) reason = `Track "${seed.id}" is named twice`;
-    else if (times[seed.frame] === undefined)
+    else if (timeAt(seed.frame) === undefined)
       reason =
         `Track "${seed.id}" starts at frame ${seed.frame}, outside the film's ${times.length} frames`;
     else if (!isFraction(seed.u) || !isFraction(seed.v))
@@ -50,7 +56,7 @@ export async function bindTrackSeeds(
 
   const points: IAutoMovieDrawnSurfacePoint[] = [];
   for (const [frame, members] of frames) {
-    const seconds: number = times[frame]!;
+    const seconds: number = timeAt(frame)!;
     let pictures: IAutoMovieDrawnPass[];
     try {
       pictures = await session.frame(

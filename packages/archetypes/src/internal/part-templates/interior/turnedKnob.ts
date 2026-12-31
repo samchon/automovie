@@ -5,7 +5,9 @@ import type { PartPoint } from "../mechanism/PartPoint";
 import { boxSolid } from "../mechanism/boxSolid";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
+import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
+import { times } from "../mechanism/times";
 import { roundContact } from "../mechanism/roundContact";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
@@ -36,9 +38,9 @@ export function turnedKnob(
       knob: tubeSolid("abs", [radius, 0], length, root, { turn: facing("+z"), ...heft(0.04) }),
       mark: boxSolid(
         "abs",
-        [mark.width * radius, mark.height * radius, mark.depth],
+        [times(mark.width, radius), times(mark.height, radius), mark.depth],
         // It ends at the rim.
-        [x, plus(y, (1 - 0.5 * mark.height) * radius), plus(face, 0.5 * mark.depth)],
+        [x, plus(y, times(minus(1, times(0.5, mark.height)), radius)), plus(face, times(0.5, mark.depth))],
         heft(0.001),
       ),
     },

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
+import type { AutoMovieArchetypeThrowingCircle } from "../models/sport/field/AutoMovieArchetypeThrowingCircle";
 
 /** Each throwing circle dimension's unit. */
 export const THROWING_CIRCLE_UNITS: Readonly<
@@ -24,6 +24,7 @@ export const THROWING_CIRCLE_UNITS: Readonly<
   radius: "m",
   arcWidth: "m",
   mass: "kg",
+  halfWidth: "m",
   halfSector: "degrees",
   stopEnd: "degrees",
   stopChord: "m",

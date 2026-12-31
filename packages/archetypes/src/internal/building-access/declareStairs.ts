@@ -7,7 +7,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import type { AutoMovieArchetypeStairs } from "../models/architecture/building/AutoMovieArchetypeStairs";
 import { touching } from "../contact-surfaces/touching";
 import { STAIRS_COLORS } from "./STAIRS_COLORS";
 
@@ -151,7 +152,7 @@ export function declareStairs(
     if (rail !== "both" && rail !== side) continue;
     const x: Length = {
       operator: "-",
-      left: -sign * build.clearance,
+      left: { operator: "*", left: -sign, right: build.clearance },
       right: { operator: "*", left: sign, right: radius },
     };
     const foot = {
@@ -209,17 +210,6 @@ export function declareStairs(
         color: colors.rail,
         shape: { type: "strut", radius, from, to },
       });
-    sites.push({
-      id: `${side}Rail`,
-      symmetry: "round",
-      at: {
-        part: `rail-${side}`,
-        axes: "model",
-        facing,
-      },
-      aperture: railDiameter,
-      length: { between: [low, high] },
-    });
     // The glide line of a hand along the sloped bar, foot to head.
     sites.push({
       id: `${side}Handrail`,
@@ -231,6 +221,7 @@ export function declareStairs(
   }
   return {
     type: "model",
+    ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftHandrail", "rightHandrail"]]) } } : {}),
     id,
     location,
     name: "stairs",

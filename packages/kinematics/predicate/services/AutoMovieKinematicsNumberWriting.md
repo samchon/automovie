@@ -1,25 +1,25 @@
 # src/services/AutoMovieKinematicsNumberWriting.ts#AutoMovieKinematicsNumberWriting.write
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by a number with its keys (declaration), the seconds of the moments and the interval. The call path has 24 declarations in 18 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The shape-preserving monotone cubic Hermite interpolation (`packages/kinematics/src/internal/motion-addition/curveOfKeys.ts`) cites Fritsch & Carlson (1980) via `@reference`.
+Converts a constant or keyed scalar declaration with resolved key seconds into an exact piecewise cubic `IAutoMovieStagedCurve` over `props.interval` (or `null` if no key occurs) via `src/internal/motion-addition/writeKeys.ts`, `curveOfKeys.ts`, and `curveOfScalarKeys.ts`. Contains no motion-, action-, character-, or rig-specific branches.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. It keeps nothing between calls, its results and findings follow the order of its inputs, and what it cannot use is told as a finding or refusal, as its own tests named in the promise section show.
+- Demand: reviewed and applied. Returns `constantPieces` directly for plain `number` scalars without touching `curveOfScalarKeys`, returns `null` immediately when no finite key occurs, and reads each key once.
+- Direct calculation: reviewed and applied. Computes closed-form 1D Fritsch-Carlson monotone cubic Hermite slopes and cubic piece coefficients directly on `Float64Array`s without iterative solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run inside `write`.
+- Decomposition: reviewed and applied. Separates scalar key-curve fitting (`curveOfScalarKeys`) from interval clipping/holding (`spanPieces`).
+- Bounds: reviewed and not applicable. Exact polynomial construction through every finite key and stated rate, preserving monotonicity on unrated segments and later-key precedence on duplicate seconds.
+- Simplification: reviewed and applied. `src/internal/motion-addition/{writeKeys,curveOfKeys,curveOfScalarKeys}.ts` passes `scalar.keys` and `seconds` directly to `curveOfScalarKeys`, eliminating intermediate `{ second, value, rate }` wrapper arrays and `{ x, y, z }` vector objects, preserves subnormal `+-2^-1026` slopes via direct tangent/slope division, and skips `Map` and sorting when finite key seconds strictly increase.
+- Approximation: reviewed and not applicable. Exact cubic Hermite interpolation through all finite keys and rates.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsNumberWriting.test.ts` (5 cases). Verifies monotone shape-preserving interpolation, stated rates, and key holding across value magnitudes (`1e-3`, `1`, `1e4`) and time scales (`1e-2`, `1`, `1e3`); verified passing via `--maxWorkers=1` Vitest.
+Reuses `constantPieces`, `curveOfScalarKeys`, and `spanPieces` directly on typed arrays with no global caches or `WeakMap`, producing a directly playable cubic curve before playback requiring zero playback solves; nothing outlives a call.
 
 - satisfied: true

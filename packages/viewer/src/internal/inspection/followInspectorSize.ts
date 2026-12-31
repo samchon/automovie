@@ -11,6 +11,7 @@ import { equalsInspectorSize } from "./equalsInspectorSize";
 import { layOutInspectorPictures } from "./layOutInspectorPictures";
 import { listInspectorPictures } from "./listInspectorPictures";
 import { nameInspectorPictures } from "./nameInspectorPictures";
+import { releaseInspectorSteps } from "./releaseInspectorSteps";
 
 /**
  * Follow the host's drawing size and the pictures a request asks for.
@@ -61,24 +62,55 @@ export function followInspectorSize(
   );
   if (drawing === null) return false;
   const { pixelRatio }: typeof drawing = drawing;
-  for (const { picture } of now.cells) picture.beauty?.dispose();
-  now.cells = shown.views.flatMap((view: string, order: number): ICell[] =>
-    shown.passes.map((pass: string, column: number): ICell => {
-      const { left, top } = places[order * shown.passes.length + column]!;
-      return {
-        ...{ view, order, pass, left, top },
-        corner: {
-          x: Math.round(left * pixelRatio),
-          y: Math.round(top * pixelRatio),
-        },
-        picture: createInspectorPicture(now.stages),
-        refined: false,
-        error: null,
-        undrawn: [],
-        written: null,
-      };
-    }),
+  const previousCells: readonly ICell[] = now.cells;
+  // Invalidate every cached layout key before disposing or opening pictures so
+  // reverting to an earlier size/request after a failure always rebuilds fresh cells.
+  now.cells = [];
+  now.sheet = undefined;
+  now.asked = undefined;
+  now.askedRequest = undefined;
+  now.missing = 0;
+  now.size = undefined;
+  now.drawing = undefined;
+  now.raster = undefined;
+  now.dirty = true;
+  releaseInspectorSteps(
+    previousCells.map(
+      ({ picture }: ICell) =>
+        (): void => picture.beauty?.dispose(),
+    ),
   );
+  const nextCells: ICell[] = [];
+  try {
+    for (const [order, view] of shown.views.entries()) {
+      for (const [column, pass] of shown.passes.entries()) {
+        const { left, top } = places[order * shown.passes.length + column]!;
+        nextCells.push({
+          ...{ view, order, pass, left, top },
+          corner: {
+            x: Math.round(left * pixelRatio),
+            y: Math.round(top * pixelRatio),
+          },
+          picture: createInspectorPicture(now.stages),
+          refined: false,
+          error: null,
+          undrawn: [],
+          written: null,
+        });
+      }
+    }
+  } catch (error) {
+    releaseInspectorSteps([
+      (): void => {
+        throw error;
+      },
+      ...nextCells.map(
+        ({ picture }: ICell) =>
+          (): void => picture.beauty?.dispose(),
+      ),
+    ]);
+  }
+  now.cells = nextCells;
   now.sheet =
     now.cells.length === 1
       ? { ...drawing.device }

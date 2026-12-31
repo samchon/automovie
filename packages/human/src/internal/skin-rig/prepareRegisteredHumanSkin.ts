@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
 } from "@automovie/interface";
 
+import { shoulderBorder } from "../figure-rig/shoulderBorder";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 import { prepareHumanSkin } from "./prepareHumanSkin";
@@ -15,6 +16,8 @@ import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
 export function prepareRegisteredHumanSkin(
   construction: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
   identity: string,
+  assembly: "standalone" | "session" = "standalone",
+  readBorder: typeof shoulderBorder = shoulderBorder,
 ): {
   prepared: IAutoMovieHumanPreparedSkin;
   rig: IRegisteredHumanSkinRig;
@@ -38,6 +41,8 @@ export function prepareRegisteredHumanSkin(
     (pivots: Int16Array): void => {
       followed = pivots;
     },
+    assembly,
+    readBorder,
   );
   if (!bound.bodyMesh.skin) throw new Error("Missing registered body weights.");
   const notes: IAutoMovieConstructionDiagnostic[] = [];

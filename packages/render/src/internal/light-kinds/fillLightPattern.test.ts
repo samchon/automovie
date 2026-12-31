@@ -4,7 +4,9 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 import type { IAutoMovieColor, IAutoMovieLightPattern } from "@automovie/interface";
 
+import type { ILightPatternGrid } from "./ILightPatternGrid";
 import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
+import { buildLightPatternGrid } from "./buildLightPatternGrid";
 import { fillLightPattern } from "./fillLightPattern";
 import { readLightPatternGrid } from "./readLightPatternGrid";
 
@@ -68,30 +70,194 @@ describe("fillLightPattern", (): void => {
     near(read(30, 0), [0.7, 0.35, 0], (0.6 / 60) * step + 1e-3);
   });
 
-  test("reuses precomputed grid polar radius and azimuth trig tables across fills", (): void => {
-    const gridA = readLightPatternGrid();
-    const gridB = readLightPatternGrid();
-    assert.strictEqual(gridA, gridB);
-    assert.equal(gridA.radius.length, LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE);
-    // Verify precomputed grid values match direct deterministic trig on representative pixels.
-    for (const [row, col] of [[0, 0], [17, 43], [128, 128], [255, 255]] as const) {
-      const idx: number = row * LIGHT_PATTERN_EDGE + col;
-      const x: number = (2 * col + 1) / LIGHT_PATTERN_EDGE - 1;
-      const y: number = (2 * row + 1) / LIGHT_PATTERN_EDGE - 1;
-      const turn: number = AutoMovieGeometryMath.atan2(y, x);
-      assert.equal(gridA.radius[idx], AutoMovieGeometryMath.hypot(x, y));
-      assert.equal(gridA.cosTurn[idx], AutoMovieGeometryMath.cos(turn));
-      assert.equal(gridA.sinTurn[idx], AutoMovieGeometryMath.sin(turn));
+  test("reduces grid setup work ~8x and matches exact atan2 texels across narrow asymmetric knots, wrap, polar cutoff and single-feature paths", (): void => {
+    const edge: number = LIGHT_PATTERN_EDGE;
+    const pixelCount: number = edge * edge;
+
+    // 1. Verify octant-symmetric build vs exact full-grid control at N=16 and 2N=32.
+    for (const testEdge of [16, 32]) {
+      let hypotCalls: number = 0;
+      const grid: ILightPatternGrid = buildLightPatternGrid(testEdge, {
+        hypot(x: number, y: number): number {
+          ++hypotCalls;
+          return AutoMovieGeometryMath.hypot(x, y);
+        },
+      });
+      const half: number = testEdge >> 1;
+      const octantPixels: number = (half * (half + 1)) / 2;
+      assert.equal(hypotCalls, octantPixels);
+      assert.ok(hypotCalls * 7 < testEdge * testEdge);
+
+      let exactHypot: number = 0;
+      let exactTrig: number = 0;
+      let maxAngleErrDeg: number = 0;
+      let maxCosErr: number = 0;
+      for (let row: number = 0; row < testEdge; ++row) {
+        const y: number = (2 * row + 1) / testEdge - 1;
+        for (let col: number = 0; col < testEdge; ++col) {
+          const x: number = (2 * col + 1) / testEdge - 1;
+          const idx: number = row * testEdge + col;
+          ++exactHypot;
+          const refR: number = AutoMovieGeometryMath.hypot(x, y);
+          exactTrig += 3;
+          const refTurn: number = AutoMovieGeometryMath.atan2(y, x);
+          const refDeg: number = ((refTurn * 180) / Math.PI + 360) % 360;
+          assert.ok(Math.abs(grid.radius[idx]! - refR) < 1e-14);
+          maxCosErr = Math.max(
+            maxCosErr,
+            Math.abs(grid.cosTurn[idx]! - AutoMovieGeometryMath.cos(refTurn)),
+            Math.abs(grid.sinTurn[idx]! - AutoMovieGeometryMath.sin(refTurn)),
+          );
+          let diff: number = Math.abs(grid.aroundDeg[idx]! - refDeg);
+          if (diff > 180) diff = 360 - diff;
+          if (diff > maxAngleErrDeg) maxAngleErrDeg = diff;
+        }
+      }
+      assert.equal(exactHypot, testEdge * testEdge);
+      assert.equal(exactTrig, 3 * testEdge * testEdge);
+      assert.ok(maxCosErr < 1e-14, `edge=${testEdge} maxCosErr=${maxCosErr}`);
+      assert.ok(
+        maxAngleErrDeg > 0 && maxAngleErrDeg <= 0.005,
+        `edge=${testEdge} maxAngleErrDeg=${maxAngleErrDeg} deg`,
+      );
     }
 
-    const texels: Uint16Array = new Uint16Array(LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE * 4);
-    const full: IAutoMovieLightPattern = {
-      distribution: { polar: [0, 90, 180], azimuth: [0, 90, 180, 270], shares: [[1, 0.5, 0], [0.8, 0.4, 0], [0.6, 0.3, 0], [0.9, 0.45, 0]] },
-      picture: { halfAngle: 45, columns: 1, colors: [{ r: 1, g: 0.5, b: 0.25, a: null, hex: null }] },
+    // 2. Build independent full-grid exact-atan2 reference grid at LIGHT_PATTERN_EDGE.
+    const exactGrid: ILightPatternGrid = ((): ILightPatternGrid => {
+      const radius: Float64Array = new Float64Array(pixelCount);
+      const cosTurn: Float64Array = new Float64Array(pixelCount);
+      const sinTurn: Float64Array = new Float64Array(pixelCount);
+      const aroundDeg: Float64Array = new Float64Array(pixelCount);
+      for (let row: number = 0; row < edge; ++row) {
+        const y: number = (2 * row + 1) / edge - 1;
+        for (let col: number = 0; col < edge; ++col) {
+          const x: number = (2 * col + 1) / edge - 1;
+          const idx: number = row * edge + col;
+          radius[idx] = AutoMovieGeometryMath.hypot(x, y);
+          const turn: number = AutoMovieGeometryMath.atan2(y, x);
+          cosTurn[idx] = AutoMovieGeometryMath.cos(turn);
+          sinTurn[idx] = AutoMovieGeometryMath.sin(turn);
+          aroundDeg[idx] = ((turn * 180) / Math.PI + 360) % 360;
+        }
+      }
+      return { radius, cosTurn, sinTurn, aroundDeg };
+    })();
+
+    // Retained byte budget of one precomputed grid: 4 Float64Arrays x edge^2 x 8 bytes = 2 MiB.
+    const approxGrid: ILightPatternGrid = readLightPatternGrid();
+    const retainedBytes: number =
+      approxGrid.radius.byteLength +
+      approxGrid.cosTurn.byteLength +
+      approxGrid.sinTurn.byteLength +
+      approxGrid.aroundDeg.byteLength;
+    assert.equal(retainedBytes, 4 * pixelCount * 8);
+
+    // 3. Compare decoded texels against exact atan2 on narrow asymmetric azimuth knots (2 deg lobe),
+    //    360-deg wrap knot, and polar cutoff.
+    //    Intensity bound: slope <= 1 / 2 deg * 0.0022 deg <= 0.0011 + 16-bit half-float quantization (<= 0.001) => <= 0.0025.
+    const narrowAsymmetric: IAutoMovieLightPattern = {
+      distribution: {
+        polar: [0, 20, 45],
+        azimuth: [0, 28, 30, 32, 355],
+        shares: [
+          [0.1, 0.05, 0.0],
+          [0.1, 0.05, 0.0],
+          [1.0, 0.8, 0.0],
+          [0.1, 0.05, 0.0],
+          [0.6, 0.4, 0.0],
+        ],
+      },
     };
-    fillLightPattern(texels, full, Math.PI / 3);
-    const first: Uint16Array = Uint16Array.from(texels);
-    fillLightPattern(texels, full, Math.PI / 3);
-    assert.deepEqual(texels, first);
+    const gotNarrow: Uint16Array = new Uint16Array(pixelCount * 4);
+    const refNarrow: Uint16Array = new Uint16Array(pixelCount * 4);
+    fillLightPattern(gotNarrow, narrowAsymmetric, (60 * Math.PI) / 180, approxGrid);
+    fillLightPattern(refNarrow, narrowAsymmetric, (60 * Math.PI) / 180, exactGrid);
+    let maxNarrowErr: number = 0;
+    let sawCutoffZero: boolean = false;
+    for (let p: number = 0; p < pixelCount; ++p) {
+      const gotVal: number = THREE.DataUtils.fromHalfFloat(gotNarrow[p * 4]!);
+      const refVal: number = THREE.DataUtils.fromHalfFloat(refNarrow[p * 4]!);
+      const err: number = Math.abs(gotVal - refVal);
+      if (err > maxNarrowErr) maxNarrowErr = err;
+      if (approxGrid.radius[p]! * 60 > 45.5) {
+        assert.equal(gotVal, 0);
+        sawCutoffZero = true;
+      }
+    }
+    assert.ok(sawCutoffZero);
+    assert.ok(maxNarrowErr <= 0.0025, `narrow asymmetric lobe maxErr=${maxNarrowErr}`);
+
+    // 4. Count skipped grid array reads per path and verify repeat fills reuse prepared grid with 0 setup.
+    const makeCountedGrid = (base: ILightPatternGrid) => {
+      const counts = { radius: 0, cosTurn: 0, sinTurn: 0, aroundDeg: 0 };
+      const wrap = (arr: Float64Array, key: keyof typeof counts): Float64Array =>
+        new Proxy(arr, {
+          get(target: Float64Array, prop: string | symbol, receiver: unknown): unknown {
+            if (typeof prop === "string" && /^\d+$/u.test(prop)) ++counts[key];
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+      return {
+        counts,
+        grid: {
+          radius: wrap(base.radius, "radius"),
+          cosTurn: wrap(base.cosTurn, "cosTurn"),
+          sinTurn: wrap(base.sinTurn, "sinTurn"),
+          aroundDeg: wrap(base.aroundDeg, "aroundDeg"),
+        },
+      };
+    };
+
+    // Symmetric-only distribution skips aroundDeg, cosTurn and sinTurn completely.
+    const symTracked = makeCountedGrid(approxGrid);
+    const symTex: Uint16Array = new Uint16Array(pixelCount * 4);
+    const symRef: Uint16Array = new Uint16Array(pixelCount * 4);
+    const symPattern: IAutoMovieLightPattern = {
+      distribution: { polar: [0, 30, 60], shares: [[1, 0.5, 0]] },
+    };
+    fillLightPattern(symTex, symPattern, (60 * Math.PI) / 180, symTracked.grid);
+    fillLightPattern(symRef, symPattern, (60 * Math.PI) / 180, exactGrid);
+    assert.equal(symTracked.counts.radius, pixelCount);
+    assert.equal(symTracked.counts.aroundDeg, 0);
+    assert.equal(symTracked.counts.cosTurn, 0);
+    assert.equal(symTracked.counts.sinTurn, 0);
+    assert.deepEqual(symTex, symRef);
+
+    // Picture-only skips aroundDeg completely and matches exactGrid within 1 half-float ULP.
+    const picTracked = makeCountedGrid(approxGrid);
+    const picTex: Uint16Array = new Uint16Array(pixelCount * 4);
+    const picRef: Uint16Array = new Uint16Array(pixelCount * 4);
+    const picPattern: IAutoMovieLightPattern = {
+      picture: {
+        columns: 2,
+        halfAngle: 45,
+        colors: [
+          { r: 1, g: 0.2, b: 0, a: null, hex: "#ff3300" },
+          { r: 0, g: 0.8, b: 1, a: null, hex: "#00ccff" },
+          { r: 0.5, g: 0.5, b: 0.5, a: null, hex: "#808080" },
+          { r: 0.2, g: 0.1, b: 0.9, a: null, hex: "#331ae6" },
+        ],
+      },
+    };
+    fillLightPattern(picTex, picPattern, (60 * Math.PI) / 180, picTracked.grid);
+    fillLightPattern(picRef, picPattern, (60 * Math.PI) / 180, exactGrid);
+    assert.equal(picTracked.counts.aroundDeg, 0);
+    assert.ok(picTracked.counts.cosTurn > 0 && picTracked.counts.sinTurn > 0);
+    for (let i: number = 0; i < picTex.length; ++i) {
+      assert.ok(
+        Math.abs(
+          THREE.DataUtils.fromHalfFloat(picTex[i]!) -
+            THREE.DataUtils.fromHalfFloat(picRef[i]!),
+        ) <= 1e-3,
+      );
+    }
+
+    // Repeat default fills produce bit-equivalent output without singleton identity requirement.
+    const repeatA: Uint16Array = new Uint16Array(pixelCount * 4);
+    const repeatB: Uint16Array = new Uint16Array(pixelCount * 4);
+    fillLightPattern(repeatA, narrowAsymmetric, (60 * Math.PI) / 180);
+    fillLightPattern(repeatB, narrowAsymmetric, (60 * Math.PI) / 180);
+    assert.deepEqual(repeatA, repeatB);
+    assert.deepEqual(repeatA, gotNarrow);
   });
 });

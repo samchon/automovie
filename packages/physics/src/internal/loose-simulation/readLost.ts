@@ -1,7 +1,8 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseCase } from "./ILooseCase";
+import { readStartStates } from "./readStartStates";
 
 /**
  * Read which joints came off before a request begins, with the values that
@@ -14,9 +15,10 @@ export function readLost(
   start: AutoMoviePhysicsLooseSimulation.IProps["start"],
 ): ReadonlyMap<number, readonly number[]> {
   const lost: Map<number, readonly number[]> = new Map();
-  if (start === "settled") return lost;
-  const radians: number = Math3.radians(1);
-  for (const { part, parted } of start)
+  const states = readStartStates(start);
+  if (!states) return lost;
+  const radians: number = AutoMovieGeometryMath.radians(1);
+  for (const { part, parted } of states)
     for (const { link, values } of parted ?? []) {
       const number: number = joints.findIndex(
         ({ child }) =>

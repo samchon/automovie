@@ -11,11 +11,11 @@ import type { IClosure } from "./IClosure";
  * @returns The row of the dead centre, or null where none lies between them.
  */
 export function findDeadCentre(
-  { miss, met, most, probe }: Pick<IClosure, "miss" | "met" | "most" | "probe">,
+  { miss, met, most, probe: [drive, follow] }: Pick<IClosure, "miss" | "met" | "most" | "probe">,
   [from, start]: IClosure.Row,
   to: number,
 ): IClosure.Row | null {
-  const wide: number = most < Infinity ? most * WIDE : probe;
+  const wide: number = most < Infinity ? most * WIDE : follow;
   const range: number = Math.abs(to - from);
   let driver: number = from;
   let followed: number = start;
@@ -30,11 +30,12 @@ export function findDeadCentre(
     const turn: number = (wide * (low - high)) / (2 * curvature);
     // Dividing by near-zero curvature can overflow the parabola step to Infinity.
     if (Math.abs(turn) === Infinity) return null;
-    followed += turn;
-    const left: number = miss(driver, followed);
+    const nextFollowed: number = followed + turn;
+    const left: number = nextFollowed === followed ? middle : miss(driver, nextFollowed);
+    followed = nextFollowed;
     if (Math.abs(left) <= met && Math.abs(turn) <= wide)
       return (driver - from) * (to - driver) >= 0 ? [driver, followed] : null;
-    const drives: number = (miss(driver + probe, followed) - miss(driver - probe, followed)) / (2 * probe);
+    const drives: number = (miss(driver + drive, followed) - miss(driver - drive, followed)) / (2 * drive);
     if (drives === 0) return null;
     driver -= left / drives;
     // Dividing by near-zero drive slope can overflow `driver` to Infinity.

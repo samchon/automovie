@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { ILooseRelation } from "./ILooseRelation";
@@ -22,7 +22,7 @@ export function divideTurn(
   slot: number,
 ): ILooseRelation.IReading {
   const parts = members.map((coordinate, member) => {
-    const { least, most }: Room.IRigRoom = Room.roomOf(rig, coordinate, values);
+    const { least, most }: AutoMovieGeometryRigRoomOperations.IRigRoom = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values);
     return {
       coordinate,
       share: shares[member],

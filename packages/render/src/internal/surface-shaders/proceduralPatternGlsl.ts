@@ -21,6 +21,7 @@ export function proceduralPatternGlsl(
   const values: number[] = [];
   const lines: string[] = [];
   const names: Map<string, string> = new Map();
+  const cells: Map<string, string> = new Map();
   function number(value: number): string {
     values.push(value);
     return `uProceduralValues[ ${values.length - 1} ]`;
@@ -44,8 +45,19 @@ export function proceduralPatternGlsl(
       }
       case "noise":
         return `autoMovieProceduralFractal( uProceduralSeed, ${proceduralFractalGlsl(node, number)}, ${place(node.at)} )`;
-      case "cells":
-        return `autoMovieProceduralCells( uProceduralSeed, ${node.layer}u, ${place(node.at)} ).${node.nearest === 1 ? "x" : "y"}`;
+      case "cells": {
+        const point: string = place(node.at);
+        const key: string = `${node.layer}:${point}`;
+        let pair: string | undefined = cells.get(key);
+        if (pair === undefined) {
+          pair = `cells${cells.size}`;
+          cells.set(key, pair);
+          lines.push(
+            `\tvec2 ${pair} = autoMovieProceduralCells( uProceduralSeed, ${node.layer}u, ${point} );`,
+          );
+        }
+        return `${pair}.${node.nearest === 1 ? "x" : "y"}`;
+      }
       case "random":
         return `float( autoMovieProceduralCell( autoMovieProceduralKey( uProceduralSeed, ${node.layer}u ), ivec3( floor( ${place(node.at)} ) ) ).x ) * ( 1.0 / 4294967296.0 )`;
       case "sum":
@@ -67,20 +79,22 @@ export function proceduralPatternGlsl(
         return `sin( ${read(node.of)} )`;
       case "ramp": {
         const argument: string = read(node.of);
-        return node.keys
-          .slice(1)
-          .reduce(
-            (
-              held: string,
-              key: IAutoMovieProceduralPattern.IRampKey,
-              index: number,
-            ): string => {
-              const from: IAutoMovieProceduralPattern.IRampKey =
-                node.keys[index]!;
-              return `${held} + ${number(key.value - from.value)} * clamp( ( ${argument} - ${number(from.at)} ) * ${number(1 / (key.at - from.at))}, 0.0, 1.0 )`;
-            },
-            number(node.keys[0]!.value),
+        // Select the stored endpoint directly, even after a much larger key.
+        const ramp: string = `ramp${names.size}`;
+        let at: string = number(node.keys[0]!.at);
+        let value: string = number(node.keys[0]!.value);
+        lines.push(`\tfloat ${ramp} = ${value};`);
+        for (let i: number = 1; i < node.keys.length; ++i) {
+          const nextAt: string = number(node.keys[i]!.at);
+          const nextValue: string = number(node.keys[i]!.value);
+          lines.push(
+            `\tif ( ${argument} >= ${nextAt} ) ${ramp} = ${nextValue};`,
+            `\telse if ( ${argument} > ${at} ) ${ramp} = mix( ${value}, ${nextValue}, ( ${argument} - ${at} ) / ( ${nextAt} - ${at} ) );`,
           );
+          at = nextAt;
+          value = nextValue;
+        }
+        return ramp;
       }
     }
   }

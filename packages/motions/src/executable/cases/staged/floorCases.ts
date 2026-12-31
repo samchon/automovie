@@ -20,7 +20,7 @@ import { FOURS } from "./FOURS";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
@@ -49,9 +49,9 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 export function floorCases(): readonly IStagedCase[] {
   return [
     lies("floor-lie-supine", "supine", 1), lies("floor-lie-prone", "prone", 1), lies("floor-lie-still", "supine", 3), onSide(), fromFours(), crawlsDown(), getsUp(), goesDown(), onMat(),
-    sits("on-floor", { ...floorWay.sitting(), feet: SIDES.map((side) => floorWay.raised(`${side}Foot`, limbs.legs({ y: 0.086, z: 0.355 }))) }, ["Heel", "Calf"], (when) => SIDES.flatMap((side) => [legSeen.bent(side, when, -5, 20), seen.past(`${side}Foot`, "hips", AXES.ahead, when, { least: limbs.leg(0.753) })])),
-    sits("cross-legged", CROSSED, ["Heel"], (when) => [seen.past("leftKnee", "rightKnee", AXES.left, when, { least: limbs.leg(0.431) }), seen.past("rightFoot", "leftFoot", AXES.left, when, { least: limbs.leg(0.108) })]),
-    sits("sideways", ASIDE, ["Heel"], (when) => SIDES.flatMap((side) => [seen.past(`${side}Foot`, "hips", AXES.left, when, { most: limbs.leg(-0.054) }), legSeen.bent(side, when, 90, 140)])),
+    sits("on-floor", { ...floorWay.sitting(), feet: SIDES.map((side) => floorWay.raised(`${side}Foot`, limbs.legs({ y: 0.086, z: 0.355 }))) }, ["Heel", "Calf"], (when) => SIDES.flatMap((side) => [legSeen.bent(side, when, -5, 20), bodySeen.past(`${side}Foot`, "hips", AXES.ahead, when, { least: limbs.leg(0.753) })])),
+    sits("cross-legged", CROSSED, ["Heel"], (when) => [bodySeen.past("leftKnee", "rightKnee", AXES.left, when, { least: limbs.leg(0.431) }), bodySeen.past("rightFoot", "leftFoot", AXES.left, when, { least: limbs.leg(0.108) })]),
+    sits("sideways", ASIDE, ["Heel"], (when) => SIDES.flatMap((side) => [bodySeen.past(`${side}Foot`, "hips", AXES.left, when, { most: limbs.leg(-0.054) }), legSeen.bent(side, when, 90, 140)])),
   ];
 }
 
@@ -64,7 +64,7 @@ function lies(name: string, way: "supine" | "prone", seconds: number): IStagedCa
     positions: [...down.positions, { ...(way === "supine" ? floorWay.lying() : floorWay.flat()), name: "held", arrives: seconds }],
     contacts: [...down.contacts, ...parts.map((part) => down.on(part, null))], balanced: down.balanced,
     also: [
-      rollWay.level(kept), rollWay.faces(way === "supine" ? "up" : "down", kept), ...["hips", "chest", "leftFoot", "rightFoot"].map((part) => seen.moved(part, `set/${way}`, kept, { most: 0.03 })),
+      rollWay.level(kept), rollWay.faces(way === "supine" ? "up" : "down", kept), ...["hips", "chest", "leftFoot", "rightFoot"].map((part) => bodySeen.moved(part, `set/${way}`, kept, { most: 0.03 })),
     ],
   });
 }
@@ -100,7 +100,7 @@ function fromFours(): IStagedCase {
           rests("leftHip", { from: "sits", to: null, sets: "begin" }, "lies"), rests("leftRibs", { from: "down", to: null, sets: "sits" }, "lies"), floorWay.palm("right", limbs.legs({ x: 0, z: 0.452 }), { from: "down", to: null, sets: "sits" }),
         ],
       }),
-      seen.moved("hips", "set/fours", ["set/fours", "lies/sits"], { most: limbs.leg(0.021) }, AXES.up), rollWay.level(kept, 25), rollWay.onSide("left", kept),
+      bodySeen.moved("hips", "set/fours", ["set/fours", "lies/sits"], { most: limbs.leg(0.021) }, AXES.up), rollWay.level(kept, 25), rollWay.onSide("left", kept),
     ],
   });
 }
@@ -110,8 +110,8 @@ function crawlsDown(): IStagedCase {
   return companyCase("floor-crawl-down", {
     seconds: 3.6, persons: [{ id: "a", moves: true }],
     does: () => [
-      AutoMovieMotionFloor.down({ id: "set", location: here(), from: STAGE_START, body: "a", onto: "fours", ground: GROUND_TOP, still: 0.3 }),
-      ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND_TOP, AXES.up, "set/folds", { least: -0.01, most: 0.02 }), seen.past(`${side}Knee`, GROUND_TOP, AXES.up, "set/folds", { least: limbs.metre(0.15) }), seen.past(`${side}Knee`, GROUND_TOP, AXES.up, ["set/fours", null], { least: -0.02, most: 0.03 })]),
+      AutoMovieMotionFloor.down({ id: "set", location: here(), from: STAGE_START, body: "a", onto: "fours", side: "right", ground: GROUND_TOP, form: AutoMovieMotionFloor.FORM, still: 0.3 }),
+      ...SIDES.flatMap((side) => [bodySeen.past(`${side}Palm`, GROUND_TOP, AXES.up, "set/folds", { least: -0.01, most: 0.02 }), bodySeen.past(`${side}Knee`, GROUND_TOP, AXES.up, "set/folds", { least: limbs.metre(0.15) }), bodySeen.past(`${side}Knee`, GROUND_TOP, AXES.up, ["set/fours", null], { least: -0.02, most: 0.03 })]),
       rollWay.faces("down", ["set/fours", null]),
     ],
   });
@@ -127,7 +127,7 @@ function getsUp(): IStagedCase {
       ...down.contacts, ...["upperBack", "headBack"].map((part) => down.on(part, "held")), down.on("lowerBack", "sat"), down.on("seat", "leans"),
       ...SIDES.flatMap((side) => [down.on(`${side}Heel`, "lifted"), down.on(`${side}ToePads`, null)]), ...up.contacts,
     ],
-    balanced: [...down.balanced, ...up.balanced], also: [rollWay.level("set/held"), seen.moved("hips", "set/held", "set/stood", { least: limbs.leg(0.753) }, AXES.up), stands("set/stood")],
+    balanced: [...down.balanced, ...up.balanced], also: [rollWay.level("set/held"), bodySeen.moved("hips", "set/held", "set/stood", { least: limbs.leg(0.753) }, AXES.up), stands("set/stood")],
   });
 }
 
@@ -152,7 +152,7 @@ function goesDown(): IStagedCase {
       ...["upperBack", "headBack"].map((part) => floorWay.lain(part, { from: "lain", to: null, sets: "rolls" })), ...SIDES.flatMap((which) => FOOT_PARTS.map((part) => footing(`${which}${part}`, limbs.legs({ x: side, z: 0.022 }), { from: "lain", to: null, sets: null }))),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: "knee", to: "palms" }],
-    also: [seen.past("rightUpperLeg", "leftUpperLeg", AXES.up, "set/hip", { least: limbs.leg(0.022) }), rollWay.level(["set/lain", "set/held"]), rollWay.faces("up", ["set/lain", "set/held"])],
+    also: [bodySeen.past("rightUpperLeg", "leftUpperLeg", AXES.up, "set/hip", { least: limbs.leg(0.022) }), rollWay.level(["set/lain", "set/held"]), rollWay.faces("up", ["set/lain", "set/held"])],
   });
 }
 
@@ -178,7 +178,7 @@ function onMat(): IStagedCase {
       ...["abdomen", "sternum"].map((part) => ({ ...floorWay.lain(part, { from: "lain", to: null, sets: "palms" }), a: MAT })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "crouches" }],
-    also: [rollWay.level(kept), rollWay.faces("down", kept), ...["abdomen", "sternum"].map((part) => seen.past(part, GROUND_TOP, AXES.up, kept, { least: top - 0.01, most: top + 0.02 }))],
+    also: [rollWay.level(kept), rollWay.faces("down", kept), ...["abdomen", "sternum"].map((part) => bodySeen.past(part, GROUND_TOP, AXES.up, kept, { least: top - 0.01, most: top + 0.02 }))],
   });
 }
 
@@ -197,7 +197,7 @@ function sits(name: string, pose: setCase.IPose, legs: readonly string[], shows:
       ...up.contacts,
     ],
     balanced: [...down.balanced, ...up.balanced],
-    also: [seen.leans("hips", "neck", AXES.up, ["set/placed", "set/kept"], { most: 30 }), ...shows("set/kept"), stands("set/stood")],
+    also: [bodySeen.leans("hips", "neck", AXES.up, ["set/placed", "set/kept"], { most: 30 }), ...shows("set/kept"), stands("set/stood")],
   });
 }
 
@@ -221,7 +221,7 @@ function rests(part: string, span: Pick<IContact, "from" | "to" | "sets">, act: 
 }
 
 function stands(when: string): IAutoMovieStagingStatement {
-  return seen.leans("hips", "neck", AXES.up, when, { most: 15 });
+  return bodySeen.leans("hips", "neck", AXES.up, when, { most: 15 });
 }
 
 /** Legs ahead of the feet to where the seat comes down. */

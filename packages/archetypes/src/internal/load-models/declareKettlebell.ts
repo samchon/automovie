@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import type { AutoMovieArchetypeKettlebell } from "../models/gym/AutoMovieArchetypeKettlebell";
 import { touching } from "../contact-surfaces/touching";
 import { LOAD_COLORS } from "./LOAD_COLORS";
 
@@ -39,7 +39,7 @@ export function declareKettlebell(
     ({
       part: null,
       offset: {
-        x: { operator: "*", left: side * 0.5, right: window },
+        x: { operator: "*", left: { operator: "*" as const, left: side, right: 0.5 }, right: window },
         y: height,
       },
       reach: { x: { operator: "*", left: side, right: slim }, y: under },
@@ -115,7 +115,7 @@ export function declareKettlebell(
             from: { part: "handle", align: { y: edge } },
             to: {
               part: "body",
-              offset: { x: { operator: "*", left: side * 0.5, right: window } },
+              offset: { x: { operator: "*", left: { operator: "*" as const, left: side, right: 0.5 }, right: window } },
               reach: { x: { operator: "*", left: side, right: slim } },
             },
           },
@@ -158,7 +158,7 @@ export function declareKettlebell(
       ...hands.flatMap(({ name, grip, horn, side }): Site[] => {
         const beside = {
           operator: "+",
-          left: { operator: "*", left: side * 0.5, right: window },
+          left: { operator: "*", left: { operator: "*" as const, left: side, right: 0.5 }, right: window },
           right: { operator: "*", left: side, right: slim },
         } as const;
         return [
@@ -167,7 +167,7 @@ export function declareKettlebell(
             symmetry: "round",
             at: {
               part: null,
-              offset: { x: { operator: "*", left: side * 0.25, right: window }, y: height },
+              offset: { x: { operator: "*", left: { operator: "*" as const, left: side, right: 0.25 }, right: window }, y: height },
               reach: { y: under },
             },
             aperture: handleDiameter,

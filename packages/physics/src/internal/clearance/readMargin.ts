@@ -18,7 +18,8 @@ import type { IClearanceConvex } from "./IClearanceConvex";
  * @param widerThan Stop at the first face that rules out improving this margin.
  */
 export function readMargin(
-  { solid, corners }: IClearanceConvex,
+  solid: IClearanceConvex["solid"],
+  corners: IClearanceConvex["corners"],
   point: Float64Array,
   out: Float64Array,
   radius: number = 0,

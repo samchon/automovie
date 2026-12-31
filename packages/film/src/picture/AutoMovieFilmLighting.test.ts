@@ -3,7 +3,7 @@ import { namedFacts, nclose, vclose } from "@automovie/config";
 import type { AutoMovieChannelValueType, IAutoMovieChannel, IAutoMovieClip, IAutoMovieLight, IAutoMovieLightShadow, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { IDENTITY_TRANSFORM } from "../internal/test/engine/IDENTITY_TRANSFORM";
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { resolveShotLighting } from "../internal/lighting/resolveShotLighting";
 import { AutoMovieFilmLighting } from "../index";
 
@@ -733,12 +733,12 @@ describe("resolveShotLighting transform channels", (): void => {
 
   /** Rotation of `deg` about world Y, the axis a light swings across a sky on. */
   function aboutY(deg: number): IAutoMovieQuaternion {
-    return Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(deg);
+    return AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(deg);
   }
 
   /** The direction a light shines: its local −Z, carried by its rotation. */
   function directionOf(light: IAutoMovieLight): IAutoMovieVector3 {
-    return Q.rotateVector(light.transform.rotation, {
+    return AutoMovieGeometryQuaternion.rotateVector(light.transform.rotation, {
       x: 0,
       y: 0,
       z: -1,

@@ -1,14 +1,27 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieRig } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { AutoMovieKinematicsStagingPlaying } from "../../services/AutoMovieKinematicsStagingPlaying";
+import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
+import { bindPasses } from "../test/bindPasses";
 import { drawChain } from "../test/drawChain";
+import { prepareSolids } from "../test/prepareSolids";
 import { stateBodies } from "../test/stateBodies";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
 import { goalOnValue } from "../test/trial/goalOnValue";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import type { ISolvedSteps } from "./ISolvedSteps";
@@ -17,6 +30,203 @@ import { readState } from "./readState";
 import { searchPose } from "./searchPose";
 import { stateProblem } from "./stateProblem";
 import { warmPose } from "./warmPose";
+
+describe("Check dependent slides and driven limits under retiming and rotation", () => {
+  const play = (staging: IAutoMovieStaging) => {
+    const passes = bindPasses();
+    const played = acceptStaged(AutoMovieKinematicsStagingPlaying.play({
+      staging, passes, continues: null,
+      rig: () => { throw new Error("The rigs are declared in place."); },
+    }));
+    const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion: played.motion }));
+    return {
+      at(second: number, side: "left" | "right", body = 0) {
+        const sample = player.read({ second, side, rates: true }).bodies[body];
+        assert.ok(sample?.type === "present" && sample.rates);
+        return sample;
+      },
+      findings: () => [...played.findings, ...AutoMovieKinematicsStagingPlaying.report(passes, played).findings],
+    };
+  };
+
+  for (const sign of [1, -1])
+    test(`a moving ${sign > 0 ? "lower" : "upper"} stop keeps both sides of the final key`, () => {
+      const rig = drawChain("limb", [
+        { length: 0.4 },
+        { length: 0.3, freedom: {
+          rangeBy: { coordinate: { of: "joint-1" }, rows: [-170, 170].map((at) => ({
+            at, least: sign > 0 ? at : -170, most: sign > 0 ? 170 : at,
+          })) },
+        } },
+      ]);
+      for (const end of [1, 2]) {
+        const { at, findings } = play({
+          ...TRIAL_SETTING, id: "flex", end: atMoment("last"),
+          bodies: [placeBody("limb", rig, {}, true)],
+          statements: [
+            momentAt("start", 0), momentAt("last", end),
+            {
+              type: "base", id: "bend", body: "limb", pace: { type: "keyed" },
+              during: spanOf(atMoment("start"), atMoment("last")),
+              keys: [
+                { at: atMoment("start"), values: [{ of: "joint-1", value: 0, rate: 0 }] },
+                { at: atMoment("last"), values: [{
+                  of: "joint-1", value: 30 * sign, rate: 0, incoming: { value: 60 * sign, rate: 0 },
+                }] },
+              ],
+            },
+          ],
+        });
+        for (const side of ["left", "right"] as const) {
+          const expected = sign * (side === "left" ? 60 : 30);
+          const sample = at(end, side);
+          near(sample.values[0]!, expected, 1e-9, "stated driver " + side);
+          near(sample.values[1]!, expected, TRIAL_SETTING.tolerance.angle / 10, "moving stop " + side);
+        }
+        for (let i = 1; i < 32; ++i) {
+          const t = i / 32;
+          const sample = at(end * t, "right");
+          const angle = sign * 60 * t * t * (3 - 2 * t);
+          near(sample.values[1]!, angle, TRIAL_SETTING.tolerance.angle / 10, "limit between keys");
+          near(sample.rates![1]!, sign * 360 * t * (1 - t) / end, 1e-8, "retimed joint rate");
+        }
+        assert.deepEqual(findings(), []);
+      }
+    });
+
+  test("a bird leaves a rotating perch in the local forward direction", () => {
+    const perch = drawChain("perch", [{ length: 0, direction: { x: 0, y: 1, z: 0 } }]);
+    const bird: IAutoMovieRig = { type: "rig", id: "bird", links: [{ id: "bird", mass: null, solids: [] }], joints: [] };
+    for (const end of [1, 2]) {
+      const during = spanOf(atMoment("start"), atMoment("last"));
+      const { at, findings } = play({
+        ...TRIAL_SETTING, id: "depart", end: atMoment("last"),
+        bodies: [placeBody("perch", perch, {}, true), placeBody("bird", bird)],
+        statements: [
+          momentAt("start", 0), momentAt("last", end),
+          {
+            type: "base", body: "perch", id: "turn", during, pace: { type: "keyed" },
+            keys: [
+              { at: atMoment("start"), values: [{ of: "joint-1", value: 0, rate: 0 }] },
+              { at: atMoment("last"), values: [{ of: "joint-1", value: 90, rate: 0 }] },
+            ],
+          },
+          {
+            type: "base", body: "bird", id: "rise", during, pace: { type: "keyed" }, keys: [],
+            root: { in: onBody("perch", "link-1"), keys: [
+              { at: atMoment("start"), place: TRIAL_ORIGIN },
+              { at: atMoment("last"), place: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 1 } } },
+            ] },
+          },
+        ],
+      });
+      const tip = at(end, "left", 1).frames;
+      near(tip[0]!, 1, TRIAL_SETTING.tolerance.distance, "turned forward axis");
+      near(tip[1]!, 1, TRIAL_SETTING.tolerance.distance, "height above perch");
+      near(tip[2]!, 0, TRIAL_SETTING.tolerance.distance, "no world-forward remainder");
+      const mid = at(end / 2, "right", 1).frames;
+      near(mid[0]!, mid[2]!, TRIAL_SETTING.tolerance.distance, "45 degree turn");
+      assert.ok(mid[1]! > 0 && mid[0]! > 0);
+      assert.deepEqual(findings(), []);
+    }
+  });
+
+  test("a rider clears the seat between keys on three coupled slides in either coordinate order", () => {
+    const seat: IAutoMovieRig = {
+      type: "rig", id: "seat", joints: [], materials: [{ id: "steel" }],
+      links: [{ id: "seat", mass: null, solids: [
+        { kind: "box", id: "pad", material: "steel", transform: TRIAL_ORIGIN, halfExtents: { x: 0.1, y: 0.1, z: 0.1 } },
+      ] }],
+    };
+    for (const axis of ["x", "z"] as const) {
+      const direction = { x: 0, y: 0, z: 0, [axis]: 1 };
+      const rider = drawChain("rider", [1, 2, 3].map((i) => ({
+        length: 0,
+        motion: { type: "axes", axes: [
+          { id: "out", motion: "slide", direction, range: { least: 0, most: 1 }, rest: 0 },
+        ] },
+        solids: i === 3 ? [{ id: "foot", kind: "sphere", material: "steel", radius: 0.05, transform: TRIAL_ORIGIN }] : [],
+      })), { couplings: [2, 1].map((i) => ({
+        type: "table", id: "drive" + i, leader: { of: "joint-" + i }, follower: { of: "joint-" + (i + 1) },
+        rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: 0.5 }],
+      })) });
+      for (const end of [1, 2]) {
+        const during = spanOf(atMoment("start"), atMoment("last"));
+        const { at, findings } = play({
+          ...TRIAL_SETTING, id: "mount", end: atMoment("last"),
+          bodies: [placeBody("rider", rider, { place: {
+            ...TRIAL_ORIGIN, position: { x: 0, y: 0.2, z: 0, [axis]: -0.7 },
+          } }, true), placeBody("seat", seat, {}, true)],
+          statements: [
+            momentAt("start", 0), momentAt("last", end),
+            { type: "meeting", id: "gap", during, a: { bodies: ["rider"] }, b: { bodies: ["seat"] }, law: { type: "clear" } },
+            {
+              type: "base", id: "cross", body: "rider", during, pace: { type: "keyed" },
+              keys: [
+                { at: atMoment("start"), values: [{ of: "joint-1", value: 0, rate: 0 }] },
+                { at: atMoment("last"), values: [{ of: "joint-1", value: 0.8, rate: 0 }] },
+              ],
+            },
+          ],
+        });
+        let minimum = Infinity;
+        for (let i = 0; i <= 32; ++i) {
+          const t = i / 32;
+          const sample = at(end * t, i === 32 ? "left" : "right");
+          const along = sample.frames[21 + (axis === "x" ? 0 : 2)]!;
+          near(along, 1.4 * t * t * (3 - 2 * t) - 0.7, TRIAL_SETTING.tolerance.distance, "foot travel");
+          const dx = Math.max(0, Math.abs(along) - 0.1);
+          const dy = sample.frames[22]! - 0.1;
+          minimum = Math.min(minimum, Math.sqrt(dx * dx + dy * dy) - 0.05);
+        }
+        near(minimum, 0.05, TRIAL_SETTING.tolerance.distance, "minimum clearance midway");
+        assert.deepEqual(findings(), []);
+      }
+    }
+  });
+
+  test("a free pelvis brings an arm to the wall with both joint values unspecified", () => {
+    const stated = stateBodies({
+      bodies: [{ rig: drawChain("reach", [{ length: 0.4 }, { length: 0.3 }]) }],
+      statements: [
+        wishFrame({ id: "wall", of: onBody("reach", "tip"), hold: { z: 1 } }),
+      ],
+    });
+    const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated)));
+    const pelvis = solved.pose.bodies[0]!;
+    assert.ok(pelvis.root.position.z >= 0.3 - TRIAL_SETTING.tolerance.distance);
+    assert.equal(pelvis.values.length, 2);
+    assert.ok(solved.answers.length > 0 && solved.answers.every(({ outcome }) => outcome.type === "met"));
+  });
+
+  test("five spheres that start below the ground leave it together in either body order", () => {
+    const ball: IAutoMovieRig = {
+      type: "rig", id: "ball", materials: [{ id: "steel" }], joints: [],
+      links: [{ id: "ball", mass: null, solids: [
+        { id: "round", kind: "sphere", material: "steel", radius: 0.1, transform: TRIAL_ORIGIN },
+      ] }],
+    };
+    const floor: IAutoMovieRig = {
+      ...ball, id: "floor", links: [{ id: "floor", mass: null, solids: [
+        { id: "block", kind: "box", material: "steel", halfExtents: { x: 4, y: 1, z: 4 },
+          transform: { ...TRIAL_ORIGIN, position: { x: 0, y: -1, z: 0 } } },
+      ] }],
+    };
+    const balls = Array.from({ length: 5 }, (_, i) => ({
+      id: "ball" + i, rig: ball, place: { ...TRIAL_ORIGIN, position: { x: i - 2, y: -0.01 * (i + 1), z: 0 } },
+    }));
+    for (const order of [balls, [...balls].reverse()]) {
+      const stated = stateBodies({ bodies: [{ rig: floor, fixed: true }, ...order], statements: [] });
+      const solids = prepareSolids(stated.staging, order.map(({ id }) => ({
+        a: [id, "ball"], b: ["floor", "floor"], gap: 0,
+      })));
+      const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated, { solids })));
+      assert.equal(solved.pose.bodies.length, 5);
+      for (const body of solved.pose.bodies)
+        near(body.root.position.y, 0.1, TRIAL_SETTING.tolerance.distance, "sphere over the plane");
+    }
+  });
+});
 
 describe("Two links of one body that begin inside the gap between them", (): void => {
   const still = { x: 0, y: 0, z: 0, w: 1 } as const;

@@ -1,7 +1,8 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAtm as Atm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeAtm } from "../models/architecture/structure/AutoMovieArchetypeAtm";
+import { MEASURE } from "../authored-measures/MEASURE";
+import { declaredSpan } from "../authored-measures/declaredSpan";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { ATM_BUILD } from "../cabinet-and-appliance/ATM_BUILD";
 import { ATM_COLORS } from "../cabinet-and-appliance/ATM_COLORS";
@@ -18,7 +19,8 @@ import { dressOf } from "../sport-parts/dressOf";
 import { padSite } from "./padSite";
 import { pointSite } from "./pointSite";
 
-type Dimension = Atm.Dimension | "cardReaderX" | "cashX" | "receiptX";
+type Slot = (typeof SLOTS)[number];
+type Dimension = AutoMovieArchetypeAtm.Dimension | `${Slot}${"X" | "Distance" | "Rise"}`;
 type Measure = IStandingBodies.Measure;
 
 const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -26,8 +28,14 @@ const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
   height: "m",
   depth: "m",
   mass: "kg",
+  cardReaderDistance: "m",
+  cardReaderRise: "m",
   cardReaderX: "m",
+  cashDistance: "m",
+  cashRise: "m",
   cashX: "m",
+  receiptDistance: "m",
+  receiptRise: "m",
   receiptX: "m",
 };
 
@@ -35,7 +43,7 @@ const SLOTS = ["cardReader", "cash", "receipt"] as const;
 
 /** Declare a freestanding cash machine with keypad, slots and recessed screen as a reusable part. */
 export function declareAtmPart(
-  params: Atm.IPartParams = {},
+  params: AutoMovieArchetypeAtm.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const {
     sizes = "published",
@@ -47,21 +55,23 @@ export function declareAtmPart(
   const { pocket, bezel, shelf, keypad, screen } = build;
   const colors: Readonly<Record<string, string>> = { ...ATM_COLORS, ...chosen };
   const { keys } = keypad;
-  const across = (column: number): number => column * keypad.pitch;
+  const across = (column: Measure) => MEASURE.times(column, keypad.pitch);
   const columns: readonly number[] = keys.map(({ column }) => column);
   const rows: readonly number[] = keys.map(({ row }) => row);
-  const [left, right] = [Math.min(...columns), Math.max(...columns)];
-  const [far, near] = [Math.min(...rows), Math.max(...rows)];
-  const rim: number = keypad.cap + 2 * keypad.margin;
-  const slotXLaw = (id: (typeof SLOTS)[number]) => {
-    const { side, fromKey, y } = build.slots[id];
-    const dy: number = y - keypad.height;
-    return {
-      operator: "*" as const,
-      left: side,
-      right: { function: "sqrt" as const, of: fromKey * fromKey - dy * dy },
-    };
-  };
+  const horizontal = declaredSpan(columns);
+  const vertical = declaredSpan(rows);
+  const rim = MEASURE.plus(keypad.cap, MEASURE.times(2, keypad.margin));
+  const slotXLaw = (id: Slot) => ({
+    type: "offset",
+    distance: `${id}Distance`,
+    perpendicular: `${id}Rise`,
+    sense: build.slots[id].side === 1 ? "positive" : "negative",
+  } as const);
+  const measures: Partial<Record<Dimension, Measure>> = {};
+  for (const id of SLOTS) {
+    measures[`${id}Distance`] = build.slots[id].fromKey;
+    measures[`${id}Rise`] = MEASURE.less(build.slots[id].y, keypad.height);
+  }
   return declareDrawnPart<Dimension>(
     {
       family: "atm",
@@ -79,25 +89,25 @@ export function declareAtmPart(
         receiptX: slotXLaw("receipt"),
       },
     },
-    sized<Dimension>({ mass: 325 }, stated),
+    sized<Dimension>({ mass: 325, ...measures }, stated),
     ({ width, height, depth, mass, cardReaderX, cashX, receiptX }) => {
-      const halfWidth: Measure = M.times(0.5, width);
-      const halfHeight: Measure = M.times(0.5, height);
-      const halfDepth: Measure = M.times(0.5, depth);
-      const fromEdge = (back: number): Measure => M.plus(halfDepth, shelf.out - back);
-      const keyZ = (row: number): Measure => fromEdge(keypad.depth - row * keypad.pitch);
-      const slotX: Readonly<Record<(typeof SLOTS)[number], Measure>> = {
+      const halfWidth: Measure = MEASURE.times(0.5, width);
+      const halfHeight: Measure = MEASURE.times(0.5, height);
+      const halfDepth: Measure = MEASURE.times(0.5, depth);
+      const fromEdge = (back: Measure): Measure => MEASURE.plus(halfDepth, MEASURE.less(shelf.out, back));
+      const keyZ = (row: Measure): Measure => fromEdge(MEASURE.less(keypad.depth, across(row)));
+      const slotX: Readonly<Record<Slot, Measure>> = {
         cardReader: cardReaderX,
         cash: cashX,
         receipt: receiptX,
       };
-      const screenDepth: number = pocket + shelf.out - screen.depth;
+      const screenDepth = MEASURE.less(MEASURE.plus(pocket, shelf.out), screen.depth);
       const screenFrontZ: Measure = fromEdge(screen.depth);
-      const keypadHeight: number = keypad.height - keypad.proud - shelf.top;
+      const keypadHeight = MEASURE.less(MEASURE.less(keypad.height, keypad.proud), shelf.top);
       const bodySolids: Record<string, IStandingBodies.Solid> = {
         cabinet: {
-          shape: { type: "box", width, height, depth: M.less(depth, pocket) },
-          at: [0, halfHeight, M.times(-0.5, pocket)],
+          shape: { type: "box", width, height, depth: MEASURE.less(depth, pocket) },
+          at: [0, halfHeight, MEASURE.times(-0.5, pocket)],
           material: "composite",
           color: colors.cabinet,
           weight: { type: "allocated" },
@@ -118,7 +128,7 @@ export function declareAtmPart(
             ],
             depth: pocket,
           },
-          at: [0, 0, M.less(halfDepth, 0.5 * pocket)],
+          at: [0, 0, MEASURE.less(halfDepth, MEASURE.times(0.5, pocket))],
           material: "composite",
           color: colors.cabinet,
           weight: { type: "allocated" },
@@ -130,7 +140,7 @@ export function declareAtmPart(
             height: screen.height,
             depth: screenDepth,
           },
-          at: [0, screen.y, M.less(screenFrontZ, 0.5 * screenDepth)],
+          at: [0, screen.y, MEASURE.less(screenFrontZ, MEASURE.times(0.5, screenDepth))],
           material: "glass",
           color: colors.screen,
           weight: { type: "allocated" },
@@ -138,7 +148,7 @@ export function declareAtmPart(
         },
         shelf: {
           shape: { type: "box", width, height: shelf.thickness, depth: shelf.out },
-          at: [0, shelf.top - 0.5 * shelf.thickness, M.plus(halfDepth, 0.5 * shelf.out)],
+          at: [0, MEASURE.less(shelf.top, MEASURE.times(0.5, shelf.thickness)), MEASURE.plus(halfDepth, MEASURE.times(0.5, shelf.out))],
           material: "composite",
           color: colors.fitting,
           weight: { type: "allocated" },
@@ -147,14 +157,14 @@ export function declareAtmPart(
         keypad: {
           shape: {
             type: "box",
-            width: across(right - left) + rim,
+            width: MEASURE.plus(across(horizontal.length), rim),
             height: keypadHeight,
-            depth: across(near - far) + rim,
+            depth: MEASURE.plus(across(vertical.length), rim),
           },
           at: [
-            across(0.5 * (left + right)),
-            shelf.top + 0.5 * keypadHeight,
-            keyZ(0.5 * (far + near)),
+            across(horizontal.middle),
+            MEASURE.plus(shelf.top, MEASURE.times(0.5, keypadHeight)),
+            keyZ(vertical.middle),
           ],
           material: "composite",
           color: colors.fitting,
@@ -169,16 +179,16 @@ export function declareAtmPart(
       };
       for (const id of SLOTS) {
         const slot = build.slots[id];
-        const bezelDepth: number = shelf.out - slot.depth;
+        const bezelDepth = MEASURE.less(shelf.out, slot.depth);
         const bezelFrontZ: Measure = fromEdge(slot.depth);
         bodySolids[`${id}-bezel`] = {
           shape: {
             type: "extrusion",
-            outer: rectangleOutline<string>(slot.width + 2 * bezel, slot.height + 2 * bezel),
+            outer: rectangleOutline<string>(MEASURE.plus(slot.width, MEASURE.times(2, bezel)), MEASURE.plus(slot.height, MEASURE.times(2, bezel))),
             holes: [rectangleOutline<string>(slot.width, slot.height)],
             depth: bezelDepth,
           },
-          at: [slotX[id], slot.y, M.less(bezelFrontZ, 0.5 * bezelDepth)],
+          at: [slotX[id], slot.y, MEASURE.less(bezelFrontZ, MEASURE.times(0.5, bezelDepth))],
           material: "composite",
           color: colors.bezel,
           weight: { type: "allocated" },
@@ -190,13 +200,13 @@ export function declareAtmPart(
       };
       const joints: Record<string, IStandingBodies.IJoint> = {};
       for (const { id, column, row, color = "key" } of keys) {
-        const x: number = across(column);
+        const x = across(column);
         const z: Measure = keyZ(row);
         bodies[id] = {
           solids: {
             cap: {
               shape: { type: "box", width: keypad.cap, height: keypad.proud, depth: keypad.cap },
-              at: [x, keypad.height - 0.5 * keypad.proud, z],
+              at: [x, MEASURE.less(keypad.height, MEASURE.times(0.5, keypad.proud)), z],
               material: "composite",
               color: colors[color] ?? color,
               weight: { type: "allocated" },

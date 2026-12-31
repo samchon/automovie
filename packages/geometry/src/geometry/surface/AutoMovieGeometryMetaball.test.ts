@@ -52,6 +52,45 @@ function closed(
 }
 
 describe("AutoMovieGeometryMetaball", () => {
+  test("bounds density over whole faces and checks each tolerance on reuse", () => {
+    const prepared = field(ball("a"));
+    const spacing: number = 0.5;
+    const coarse = prepared.extract({ spacing });
+    assert.ok(coarse.success);
+    // A mixed cell touches the peak (8) and the level (1).
+    const strict = prepared.extract({ spacing, maxDensityError: 0 });
+    assert.ok(!strict.success);
+    assert.deepEqual(strict.value, coarse.value);
+    assert.equal(strict.errors.length, 1);
+    assert.equal(strict.errors[0]!.type, "unresolved");
+    assert.equal(strict.errors[0]!.value, 7);
+    assert.equal(strict.errors[0]!.path, "options.maxDensityError");
+    assert.deepEqual(prepared.extract({ spacing, maxDensityError: 7 }), coarse);
+    assert.deepEqual(field(ball("a")).extract({ spacing, maxDensityError: 0 }), strict);
+    assert.throws(() => prepared.extract({ spacing, maxDensityError: -1 }), RangeError);
+    const fine = prepared.extract({ spacing: 0.25, maxDensityError: 6 });
+    assert.ok(fine.success);
+    for (const [mesh, limit] of [[coarse.value, 7], [fine.value, 6]] as const) {
+      const { positions, indices } = mesh;
+      assert.ok(indices);
+      let largest: number = 0;
+      for (let i: number = 0; i < indices.length; i += 3) {
+        const centre: AutoMovieVector3Tuple = [0, 0, 0];
+        for (let j: number = i; j < i + 3; ++j) {
+          const k: number = 3 * indices[j]!;
+          const vertex: AutoMovieVector3Tuple = [
+            positions[k]!, positions[k + 1]!, positions[k + 2]!,
+          ];
+          assert.ok(Math.abs(prepared.density(vertex) - 1) <= limit);
+          for (let axis: number = 0; axis < 3; ++axis)
+            centre[axis] = centre[axis]! + vertex[axis]! / 3;
+        }
+        largest = Math.max(largest, Math.abs(prepared.density(centre) - 1));
+      }
+      assert.ok(largest > 0 && largest <= limit);
+    }
+  });
+
   test("never re-reads source coefficients during point or extraction queries", (): void => {
     let reads: number = 0;
     let strength: number = 8;
@@ -288,4 +327,164 @@ describe("AutoMovieGeometryMetaball", () => {
     assert.throws(() => field(ball("a", [0, 0, 0], 0, 1)), RangeError);
     assert.throws(() => field(ball("a", [0, 0, 0], 1, 0)), RangeError);
   });
+});
+
+test("metaball preparation captures one center per support and shares each hierarchy across probes", () => {
+  for (const n of [16, 32]) {
+    let reads = 0;
+    let builds = 0;
+    let ids = 0;
+    const values = Array.from({ length: n }, (_, i) => 4 * i);
+    const balls = values.map((_, i) => ball(String(i), new Proxy<AutoMovieVector3Tuple>([0, 0, 0], {
+      get(target, key, receiver) {
+        if (key === "0" || key === "1" || key === "2") ++reads;
+        return key === "0" ? values[i]! : Reflect.get(target, key, receiver);
+      },
+    })));
+    balls.forEach((value, i) => Object.defineProperty(value, "id", {
+      get(): string { ++ids; return String(i); },
+    }));
+    const original = globalThis.Float64Array;
+    globalThis.Float64Array = new Proxy(original, {
+      construct(target, args) {
+        // Each non-leaf hierarchy unpacks the low, high and centre XYZ rows once.
+        if (args[0] === 9 * n) ++builds;
+        return Reflect.construct(target, args);
+      },
+    });
+    try {
+      const first = field(...balls);
+      const probe: AutoMovieVector3Tuple = [0, 0, 0];
+      assert.equal(first.sample(probe).density, 8);
+      assert.equal(ids, n);
+      assert.ok(reads <= 3 * n, `${reads} coordinate reads for ${n} balls`);
+      for (const x of [2, 0]) {
+        values[0] = x;
+        const before = builds;
+        reads = 0;
+        const current = AutoMovieGeometryMetaball.prepare({ version: 1, balls }, first);
+        assert.ok(builds - before <= 1);
+        const after = builds;
+        const captured = reads;
+        const names = ids;
+        assert.ok(captured <= 3 * n);
+        for (let i = 0; i < n; ++i) {
+          assert.equal(current.density(probe), x === 0 ? 8 : 0);
+          assert.equal(current.sample(probe).density, current.density(probe));
+          assert.equal(first.density(probe), 8);
+        }
+        assert.equal(builds, after);
+        assert.equal(reads, captured);
+        assert.equal(ids, names);
+        const cold = field(...balls);
+        assert.deepEqual(current.sample(probe), cold.sample(probe));
+        assert.deepEqual(current.extract({ spacing: 0.25, maxEvaluations: 1 }),
+          cold.extract({ spacing: 0.25, maxEvaluations: 1 }));
+        const start = builds;
+        for (let i = 0; i < n; ++i) field(...balls).density(probe);
+        assert.ok(builds - start > 1);
+      }
+    } finally {
+      globalThis.Float64Array = original;
+    }
+  }
+});
+
+test("a hidden hollow invalidates the volume even on a retained tile and after undo", () => {
+  const grid = (coords: number[]): AutoMovieVector3Tuple[] => coords.flatMap((x) =>
+    coords.flatMap((y) => coords.map((z): AutoMovieVector3Tuple => [x, y, z])),
+  );
+  const shell = [
+    ...grid([0.5, -0.5, -1.5, 1.5]).map((p, i) => ball(String(i), p, 1.08, 2.1)),
+    ...grid([-1, 0, 1]).filter((p) => p.some((v) => v !== 0))
+      .map((p, i) => ball(`fill${i}`, p, 0.8, 30)),
+  ];
+  const hollow: IAutoMovieMetaball = { version: 1, balls: shell };
+  const empty = AutoMovieGeometryMetaball.prepare(hollow);
+  assert.ok(empty.density([0, 0, 0]) < 1);
+  for (const p of grid([-0.5, 0.5])) assert.ok(empty.density(p) > 1);
+  const result = empty.extract({ spacing: 1 });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.type), ["unresolved"]);
+  assert.match(result.errors[0]!.message, /hidden crossing/);
+  assert.ok(result.value !== null);
+  assert.deepEqual(empty.extract({ spacing: 1 }), result);
+  const filled = AutoMovieGeometryMetaball.prepare({
+    version: 1, balls: [...shell, ball("centre", [0, 0, 0], 0.8, 30)],
+  }, empty);
+  const solid = filled.extract({ spacing: 1 });
+  assert.ok(solid.success);
+  assert.deepEqual(solid.value, result.value);
+  assert.deepEqual(AutoMovieGeometryMetaball.prepare(hollow, filled).extract({ spacing: 1 }), result);
+});
+
+test("a changing center getter cannot separate the kernel from its support box", () => {
+  let x = 0;
+  const center: AutoMovieVector3Tuple = [0, 0, 0];
+  Object.defineProperty(center, 0, { get(): number { return 4 * x++; } });
+  const prepared = field(ball("one", center));
+  assert.equal(prepared.density([0, 0, 0]), 8);
+  assert.equal(prepared.density([4, 0, 0]), 0);
+  assert.equal(x, 1);
+});
+
+test("exposes explicit frontier without hidden symbols and reuses unchanged tiles across local edit and undo", () => {
+  const makeModel = (middleRadius: number): IAutoMovieMetaball => ({
+    version: 1,
+    balls: [
+      ball("a", [0, 0, 0], 1.0, 8),
+      ball("b", [4, 0, 0], middleRadius, 8),
+      ball("c", [8, 0, 0], 1.0, 8),
+    ],
+  });
+  const base = AutoMovieGeometryMetaball.prepare(makeModel(1.0));
+  assert.deepEqual(Object.getOwnPropertySymbols(base), []);
+  const frontierBefore = base.frontier;
+  assert.equal(frontierBefore, undefined);
+  const first = base.extract({ spacing: 0.25 });
+  assert.equal(first.success, true);
+  const frontierAfter = base.frontier;
+  assert.ok(frontierAfter !== undefined && frontierAfter.tiles.size > 0);
+
+  // Local edit passes previous explicitly, retains unchanged tiles, and matches fresh cold extraction.
+  const edited = AutoMovieGeometryMetaball.prepare(makeModel(0.92), base);
+  assert.deepEqual(Object.getOwnPropertySymbols(edited), []);
+  assert.equal(edited.frontier, base.frontier);
+  const incEdit = edited.extract({ spacing: 0.25 });
+  const coldEdit = AutoMovieGeometryMetaball.prepare(makeModel(0.92)).extract({ spacing: 0.25 });
+  assert.equal(incEdit.success, true);
+  assert.equal(coldEdit.success, true);
+  assert.deepEqual(incEdit.value, coldEdit.value);
+  assert.notDeepEqual(incEdit.value, first.value);
+
+  // Undo restores original mesh bit-for-bit against cold extraction.
+  const undone = AutoMovieGeometryMetaball.prepare(makeModel(1.0), edited);
+  const incUndo = undone.extract({ spacing: 0.25 });
+  assert.equal(incUndo.success, true);
+  assert.deepEqual(incUndo.value, first.value);
+});
+
+test("an extraction that keeps nothing gives the mesh and the findings of one that does", () => {
+  const model = (radius: number): IAutoMovieMetaball => ({
+    version: 1,
+    balls: [ball("a", [0, 0, 0], 1, 8), ball("b", [4, 0, 0], radius, 8)],
+  });
+  // No face of a curved surface has the density of the level throughout, so the second call has a finding.
+  for (const options of [{ spacing: 0.25 }, { spacing: 0.25, maxDensityError: 0 }]) {
+    const kept = AutoMovieGeometryMetaball.prepare(model(1));
+    const dropped = AutoMovieGeometryMetaball.prepare(model(1));
+    const result = kept.extract(options);
+    assert.equal(result.success, options.maxDensityError === undefined);
+    assert.deepEqual(dropped.extract({ ...options, retain: false }), result);
+    assert.ok(kept.frontier !== undefined);
+    assert.equal(dropped.frontier, undefined);
+
+    // After an edit it still reads what the reader before it kept, and leaves that in place.
+    const edited = AutoMovieGeometryMetaball.prepare(model(0.92), kept);
+    assert.deepEqual(
+      edited.extract({ ...options, retain: false }),
+      AutoMovieGeometryMetaball.prepare(model(0.92)).extract(options),
+    );
+    assert.equal(edited.frontier, kept.frontier);
+  }
 });

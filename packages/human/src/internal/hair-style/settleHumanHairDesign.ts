@@ -66,11 +66,14 @@ export function settleHumanHairDesign(
   const name = (
     path: string,
     items: readonly { readonly name: string }[],
-  ): void =>
-    items.forEach((item, i: number): void => {
-      if (items.findIndex((other): boolean => other.name === item.name) !== i)
-        note(`${path}[${i}].name`, `"${item.name}" is taken. Both are drawn, and the name means the first.`);
+  ): void => {
+    const seen: Set<string> = new Set();
+    items.forEach(({ name }, i: number): void => {
+      if (seen.has(name))
+        note(`${path}[${i}].name`, `"${name}" is taken. Both are drawn, and the name means the first.`);
+      else seen.add(name);
     });
+  };
 
   name("parts", design.parts);
   const parts: IAutoMovieHumanHairPart[] = design.parts.map((
@@ -84,12 +87,13 @@ export function settleHumanHairDesign(
     return points.length >= 2;
   });
   name("locks", design.locks);
+  const named: Set<string> = new Set(authored.map(({ name }): string => name));
   const locks: IAutoMovieHumanHairLock[] = design.locks.map((
     lock,
     i: number,
   ): IAutoMovieHumanHairLock => {
     const at: string = `locks[${i}]`;
-    const tied: boolean = lock.tie === null || authored.some((tie): boolean => tie.name === lock.tie);
+    const tied: boolean = lock.tie === null || named.has(lock.tie);
     if (!tied)
       note(`${at}.tie`, `"${lock.tie}" names no tie. The lock falls free.`);
     const led: boolean = !lock.row || lock.path.length > 0;

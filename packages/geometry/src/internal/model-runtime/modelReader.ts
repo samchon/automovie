@@ -10,16 +10,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieGeometryModelSweep } from "../../model/IAutoMovieGeometryModelSweep";
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { supportArea } from "../environment-runtime/supportArea";
 import { familyFinding } from "../family/familyFinding";
+import { findingSegments } from "../family/findingSegments";
 import { poseLines } from "../model-lines/poseLines";
-import { modelSweep } from "../model-sweep/modelSweep";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
 import { copyPlainContent } from "../plain-content/copyPlainContent";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+import { realizeGeometryResult } from "../primitive-meshing/realizeGeometryResult";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -38,6 +39,7 @@ import { modelGap } from "./modelGap";
 import { modelResult } from "./modelResult";
 import { modelSpan } from "./modelSpan";
 import { modelState } from "./modelState";
+import { modelSweepGeometry } from "./modelSweepGeometry";
 import { partSpan } from "./partSpan";
 import { poseModel } from "./poseModel";
 import { posedMesh } from "./posedMesh";
@@ -45,6 +47,10 @@ import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
 import { posedSolids } from "./posedSolids";
 import { prepareModelCores } from "./prepareModelCores";
+import { prepareShapeReads } from "./prepareShapeReads";
+import { prepareSweepSpace } from "./prepareSweepSpace";
+import { resolveModelProperties } from "./resolveModelProperties";
+import { selectModelPartIndices } from "./selectModelPartIndices";
 import { siteFrame } from "./siteFrame";
 import { splitModel } from "./splitModel";
 
@@ -57,14 +63,24 @@ import { splitModel } from "./splitModel";
  */
 export function modelReader(
   record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation, issues?: ModelIssues,
-  frozen: ReturnType<typeof freezeDrawings> = freezeDrawings({
-    parts: record.model.parts,
-    solids: record.solids,
-  }),
+  frozen?: ReturnType<typeof freezeDrawings>,
+  resolveProperties?: () => IModelRecord["model"]["properties"],
+  sweep?: IAutoMovieGeometryModelSweep.Read,
 ): IAutoMovieModelReader {
   type Request = IAutoMovieModelReader.IRequest;
   type Sample = IAutoMovieModelReader.ISample;
   type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, T | null>;
+  const drawings: ReturnType<typeof freezeDrawings> = frozen ?? freezeDrawings({
+    parts: record.model.parts,
+    solids: record.solids,
+  });
+  let resolvedPropertiesCache: IModelRecord["model"]["properties"] | undefined;
+  const readResolvedProperties = (): IModelRecord["model"]["properties"] => {
+    if (resolveProperties) return resolveProperties();
+    return resolvedPropertiesCache === undefined
+      ? (resolvedPropertiesCache = resolveModelProperties(record))
+      : resolvedPropertiesCache;
+  };
   const affordanceIndex: Map<string, number> = new Map();
   for (let i: number = 0; i < record.model.affordances.length; ++i) {
     const id: string = record.model.affordances[i]!.id;
@@ -74,6 +90,14 @@ export function modelReader(
   for (let i: number = 0; i < record.model.parts.length; ++i) {
     const id: string = record.model.parts[i]!.id;
     if (!partIndex.has(id)) partIndex.set(id, i);
+  }
+  const featureIndex: Map<string, string[]> = new Map();
+  for (const { partId, source } of record.features) {
+    if (source.path.length !== 1) continue;
+    const root: string = source.path[0]!;
+    const list: string[] | undefined = featureIndex.get(root);
+    if (list) list.push(partId);
+    else featureIndex.set(root, [partId]);
   }
   const spanIndex: Map<string, number> = new Map();
   for (let i: number = 0; i < record.model.spans.length; ++i) {
@@ -95,6 +119,8 @@ export function modelReader(
     sites.size !== preparation.sites.length
   )
     miss(["sites"], "Duplicate table or site in model preparation", null);
+  if (!sweep && tables.delete("sweep"))
+    miss(["tables", preparation.tables.indexOf("sweep")], "Model sweep requires a physical solver.", "sweep");
   let availableSites: string | undefined;
   for (const id of sites) if (!affordanceIndex.has(id)) {
     availableSites ??=
@@ -109,6 +135,8 @@ export function modelReader(
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
   const cores: ReturnType<typeof prepareModelCores> = prepareModelCores(record);
+  let sweepSpace: ReturnType<typeof prepareSweepSpace> | undefined;
+  const space = () => sweepSpace === undefined ? (sweepSpace = prepareSweepSpace(record)) : sweepSpace;
   type RestFinding = readonly [
     readonly (string | number)[],
     string,
@@ -121,26 +149,87 @@ export function modelReader(
       }
     | undefined;
   let restPose: ReturnType<typeof pose> | undefined;
-  const meshes: Map<IAutoMovieModelPart["geometry"], IAutoMovieMesh> = new Map();
-  function mesh(part: IAutoMovieModelPart): IAutoMovieMesh {
+  const meshes: Map<
+    IAutoMovieModelPart["geometry"],
+    ReturnType<typeof realizeGeometryResult>
+  > = new Map();
+  function realizePart(
+    part: IAutoMovieModelPart,
+  ): ReturnType<typeof realizeGeometryResult> {
     const known = meshes.get(part.geometry);
     if (known) return known;
-    const result = realizeGeometry(part.geometry, "complete").mesh;
+    const result = realizeGeometryResult(part.geometry);
     // A line's moving drawing belongs to the batch. Only retained geometry
     // can be reused by a later batch.
     if (part.geometry === record.model.parts[partIndex.get(part.id)!]?.geometry)
       meshes.set(part.geometry, result);
     return result;
   }
-  const indexed: Map<number, ReturnType<typeof support>> = new Map();
-  function support(part: IAutoMovieModelPart) {
-    return {
-      inverse: invertFrame(part.transform ?? identity()),
-      spans: (Object.hasOwn(record.solids, part.id) ? record.solids[part.id]! : []).map(
-        preparePhysicalShapeSpan,
-      ),
-    };
+  function recordGeometryFindings(
+    part: IAutoMovieModelPart,
+    realized: ReturnType<typeof realizeGeometryResult>,
+    told: ModelIssues,
+  ): void {
+    for (const warning of realized.warnings ?? [])
+      told.warnings.push({
+        ...familyFinding(
+          "model.reader",
+          "range",
+          ["part", part.id, ...findingSegments(warning.path)],
+          null,
+          warning.reason,
+          warning.fix,
+          warning.expected,
+        ),
+        severity: "warning",
+      });
+    if (!realized.success)
+      for (const error of realized.errors)
+        told.errors.push(
+          familyFinding(
+            "model.reader",
+            "range",
+            ["part", part.id, ...findingSegments(error.path)],
+            null,
+            error.reason,
+            error.fix,
+            error.expected,
+          ),
+        );
   }
+  function displayMesh(part: IAutoMovieModelPart, told: ModelIssues): IAutoMovieMesh {
+    const realized = realizePart(part);
+    recordGeometryFindings(part, realized, told);
+    if (realized.value === null) throw told;
+    return realized.value.mesh;
+  }
+  function completeMesh(part: IAutoMovieModelPart, told: ModelIssues): IAutoMovieMesh {
+    const realized = realizePart(part);
+    recordGeometryFindings(part, realized, told);
+    if (!realized.success || !realized.value.complete) {
+      if (told.errors.length === 0)
+        told.tell(
+          "model.reader",
+          "unsupported",
+          ["part", part.id],
+          `Part "${part.id}" has incomplete geometry, so crossings cannot be proven.`,
+          part.id,
+        );
+      throw told;
+    }
+    return realized.value.mesh;
+  }
+  const inverses: Map<number, IAutoMovieTransform> = new Map();
+  /** Undo where a part stands at rest, where its solids are stored. */
+  function inverseOf(index: number): IAutoMovieTransform {
+    let inverse: IAutoMovieTransform | undefined = inverses.get(index);
+    if (!inverse) {
+      inverse = invertFrame(record.model.parts[index]!.transform ?? identity());
+      inverses.set(index, inverse);
+    }
+    return inverse;
+  }
+  const spansOf = prepareShapeReads(preparePhysicalShapeSpan);
   const joints: IAutoMovieModelProducts["joints"] = copyPlainContent(
     record.joints,
   );
@@ -215,10 +304,24 @@ export function modelReader(
     requests: T,
   ): IAutoMovieModelReader.IBatch<T>;
   function batch(requests: readonly Request[]): readonly Result<Sample>[] {
+    type BatchState =
+      | {
+          readonly resolved: IAutoMovieModelReader.IState;
+          readonly findings: readonly RestFinding[];
+          posed?: ReturnType<typeof pose>;
+        }
+      | {
+          readonly threw: unknown;
+          readonly findings: readonly RestFinding[];
+        };
     // A resolved state states every coordinate of every joint in one order.
     const poses: IPathTree<number, ReturnType<typeof pose>> = {
       next: new Map(),
     };
+    // Share nonempty state resolutions across sibling requests in one batch by
+    // value snapshot so mutable getters or callbacks never alias by identity.
+    const resolvedStates: Map<string, BatchState> | null =
+      requests.length > 1 ? new Map() : null;
     return requests.map((request: Request): Result<Sample> => {
       if (!tables.has(request.type)) return { success: false, value: null,
         errors: [familyFinding("model.reader", "reference", ["type"], request.type,
@@ -226,9 +329,9 @@ export function modelReader(
       return modelResult("model.reader", (told): Sample => {
         const value = sample(request, told);
         if (value.type === "mesh") return value;
-        if (value.type === "pose") return detachParts(value, frozen);
+        if (value.type === "pose") return detachParts(value, drawings);
         if (value.type === "repose")
-          return { ...value, model: detachParts(value.model, frozen) };
+          return { ...value, model: detachParts(value.model, drawings) };
         return copyPlainContent(value);
       });
     });
@@ -244,7 +347,7 @@ export function modelReader(
       const lost = (field: string) => (reason: string, id: string): void =>
         told.tell("model.reader", "reference", [field], reason, id);
       if (request.type === "sweep")
-        return modelSweep(record, cores, request, state, pose, told);
+        return sweep!(modelSweepGeometry(record, cores, request, state, pose, told, space));
       if (request.type === "repose") {
         const contacts = new Map(Object.entries(request.contacts));
         const affordances = record.model.affordances.map((a) => {
@@ -284,6 +387,9 @@ export function modelReader(
           type: "repose",
           model: {
             ...record.model,
+            ...(record.deferredProperties && {
+              properties: readResolvedProperties(),
+            }),
             parts: adjusted.parts,
             affordances: adjusted.affordances,
           },
@@ -299,17 +405,65 @@ export function modelReader(
         }
       }
       const coordinates = request.state;
-      const atRest: boolean = Object.keys(coordinates).length === 0;
-      const resolved: IAutoMovieModelReader.IState = atRest
-        ? readRestState(tell)
-        : state(coordinates, (segments, reason, value) =>
+      const entries = Object.entries(coordinates);
+      const atRest: boolean = entries.length === 0;
+      let resolved: IAutoMovieModelReader.IState;
+      let batchState: BatchState | undefined;
+      if (atRest) {
+        resolved = readRestState(tell);
+      } else if (resolvedStates !== null) {
+        const snap = snapshotBatchState(entries);
+        if (snap !== null) {
+          batchState = resolvedStates.get(snap.key);
+          if (!batchState) {
+            const findings: RestFinding[] = [];
+            try {
+              const nextResolved: IAutoMovieModelReader.IState = state(
+                snap.input,
+                (segments, reason, value) => {
+                  findings.push([segments, reason, value]);
+                },
+              );
+              batchState = { resolved: nextResolved, findings };
+            } catch (threw) {
+              batchState = { threw, findings };
+            }
+            resolvedStates.set(snap.key, batchState);
+          }
+          for (const [segments, reason, value] of batchState.findings)
+            tell(["state", ...segments], reason, value);
+          if ("threw" in batchState) throw batchState.threw;
+          resolved = batchState.resolved;
+        } else {
+          resolved = state(coordinates, (segments, reason, value) =>
             tell(["state", ...segments], reason, value),
           );
+        }
+      } else {
+        resolved = state(coordinates, (segments, reason, value) =>
+          tell(["state", ...segments], reason, value),
+        );
+      }
       if (request.type === "state") return { type: "state", state: resolved };
-      const posed: ReturnType<typeof pose> = atRest
-        ? (restPose ??= pose(resolved))
-        : (pathNode(poses, Object.values(resolved).flat()).value ??=
-            pose(resolved));
+      let posed: ReturnType<typeof pose>;
+      if (atRest) {
+        restPose ??= pose(resolved);
+        posed = restPose;
+      } else if (batchState && "resolved" in batchState && batchState.posed) {
+        posed = batchState.posed;
+      } else {
+        const node = pathNode(poses, Object.values(resolved).flat());
+        node.value ??= pose(resolved);
+        posed = node.value;
+        if (batchState && "resolved" in batchState) batchState.posed = posed;
+      }
+
+
+
+
+
+
+
       // Scope diagnostics to the result, independently of what else may
       // already have been resolved in this batch at the same coordinates.
       if (posed.warnings) {
@@ -331,17 +485,20 @@ export function modelReader(
             request.part,
           );
           if (!part) throw new RangeError(`Missing part ${request.part}`);
-          return { type: "mesh", mesh: posedMesh(part, mesh(part)) };
+          return { type: "mesh", mesh: posedMesh(part, displayMesh(part, told)) };
         }
         case "solids":
           return {
             type: "solids",
             solids: posedSolids(
               record,
-              posed.parts,
+              posed,
               request.parts,
               false,
               lost("parts"),
+              partIndex,
+              featureIndex,
+              told,
             ),
           };
         case "siteExtent": {
@@ -384,7 +541,7 @@ export function modelReader(
         case "gap":
           return {
             type: "gap",
-            metres: modelGap(record, cores, posed, request, told),
+            metres: modelGap(record, cores, posed, request, told, partIndex, featureIndex),
           };
         case "distance":
         case "crossings": {
@@ -397,7 +554,7 @@ export function modelReader(
           );
           const to = posedPoint(record, posed, sites, request.to, lost("to"));
           if (request.type === "crossings") return { type: "crossings",
-            count: modelCrossings(posedParts(record, posed.parts, request.parts, lost("parts")), mesh, from, to) };
+            count: modelCrossings(posedParts(record, posed, request.parts, lost("parts"), partIndex, featureIndex), (part) => completeMesh(part, told), from, to) };
           const delta = subtract(to, from);
           const metres: number = request.along ? dot(delta, modelDirection(record, posed, sites,
             { type: "direction", state: resolved, from: request.along }, lost("along")).unit) : length(delta);
@@ -437,22 +594,20 @@ export function modelReader(
               "Directional support requires a unit axis, so the direction is taken at length one",
               length(request.along),
             );
-          const names = new Set(
-            posedParts(record, posed.parts, request.parts, lost("parts")).map(
-              (part) => part.id,
-            ),
+          const indices: readonly number[] = selectModelPartIndices(
+            record,
+            request.parts,
+            lost("parts"),
+            partIndex,
+            featureIndex,
           );
           let min: number = Infinity;
           let max: number = -Infinity;
-          for (const [i, part] of posed.parts.entries()) {
-            if (!names.delete(part.id)) continue;
+          for (const i of indices) {
+            const part: IAutoMovieModelPart = posed.part ? posed.part(i) : posed.parts[i]!;
             const frame: IAutoMovieTransform = part.transform ?? identity();
-            let row = indexed.get(i);
-            if (!row) {
-              row = support(record.model.parts[i]!);
-              indexed.set(i, row);
-            }
-            if (!row.spans.length) {
+            const spans = spansOf(i, posed.solids(i, told));
+            if (!spans.length) {
               if (request.geometry === "solids") {
                 if (request.parts !== null)
                   lost("parts")(`Missing collider on ${part.id}`, part.id);
@@ -462,8 +617,8 @@ export function modelReader(
               min = Math.min(min, a);
               max = Math.max(max, b);
             } else {
-              const delta: IAutoMovieTransform = compose(frame, row.inverse);
-              for (const project of row.spans) {
+              const delta: IAutoMovieTransform = compose(frame, inverseOf(i));
+              for (const project of spans) {
                 const [a, b] = project(
                   { position: delta.translation, rotation: delta.rotation },
                   along,
@@ -502,4 +657,38 @@ export function modelReader(
       }
     }
   }
+}
+
+/**
+ * Snapshot ordered state entries into a plain copy and an exact binary64 value key.
+ * Returns null if any coordinate array holds a non-numeric entry so callers fall back
+ * directly without caching.
+ */
+function snapshotBatchState(
+  entries: readonly (readonly [string, readonly number[]])[],
+): { readonly key: string; readonly input: IAutoMovieModelReader.IState } | null {
+  const keyParts: string[] = new Array<string>(entries.length);
+  const copy: Record<string, readonly number[]> = Object.create(null);
+  for (let i: number = 0; i < entries.length; ++i) {
+    const entry = entries[i]!;
+    const name: string = entry[0];
+    const supplied: readonly number[] = entry[1];
+    if (!Array.isArray(supplied)) {
+      if (typeof supplied === "object" && supplied !== null) return null;
+      keyParts[i] = `${JSON.stringify(name)}:!`;
+      copy[name] = supplied;
+      continue;
+    }
+    const values: number[] = new Array<number>(supplied.length);
+    const encoded: string[] = new Array<string>(supplied.length);
+    for (let j: number = 0; j < supplied.length; ++j) {
+      const value: unknown = supplied[j];
+      if (typeof value !== "number") return null;
+      values[j] = value;
+      encoded[j] = Object.is(value, -0) ? "-0" : String(value);
+    }
+    copy[name] = values;
+    keyParts[i] = `${JSON.stringify(name)}:${values.length}:${encoded.join(",")}`;
+  }
+  return { key: keyParts.join(";"), input: copy };
 }

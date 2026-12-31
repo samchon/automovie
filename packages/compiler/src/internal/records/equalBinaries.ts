@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import { readView } from "./inputs/readView";
 
 const EMPTY: ArrayBuffer = new ArrayBuffer(0);
@@ -11,6 +13,7 @@ const EMPTY: ArrayBuffer = new ArrayBuffer(0);
 export function equalBinaries(
   before: ArrayBuffer | ArrayBufferView,
   after: ArrayBuffer | ArrayBufferView,
+  debit?: IAutoMovieWorkObserver["debit"],
 ): boolean {
   if (before.constructor !== after.constructor) return false;
   const left: IRange = rangeOf(before);
@@ -20,6 +23,7 @@ export function equalBinaries(
   if (length !== right.byteLength) return false;
   // A buffer that was given away shows nothing, and no view can be laid on it.
   if (length === 0) return true;
+  if (left.buffer === right.buffer && left.byteOffset === right.byteOffset) return true;
   const stride: number = floatStride(left.brand);
   const lead: number = -left.byteOffset & 3;
   // Words can be read only where both sides reach a multiple of four together.
@@ -31,7 +35,11 @@ export function equalBinaries(
     const one: Uint32Array = new Uint32Array(left.buffer, left.byteOffset + head, words);
     const two: Uint32Array = new Uint32Array(right.buffer, right.byteOffset + head, words);
     for (let i: number = 0; i < words; ++i)
-      if (one[i] !== two[i] && (stride === 0 || !equalFloats(before, after, stride, head + 4 * i, 4))) return false;
+      if (one[i] !== two[i] && (stride === 0 || !equalFloats(before, after, stride, head + 4 * i, 4, debit))) {
+        charge(i + 1, 4);
+        return false;
+      }
+    charge(words, 4);
   }
   return equalBytes(tail, length);
 
@@ -40,8 +48,17 @@ export function equalBinaries(
     const one: Uint8Array = new Uint8Array(left.buffer, left.byteOffset, length);
     const two: Uint8Array = new Uint8Array(right.buffer, right.byteOffset, length);
     for (let i: number = from; i < to; ++i)
-      if (one[i] !== two[i] && (stride === 0 || !equalFloats(before, after, stride, i, 1))) return false;
+      if (one[i] !== two[i] && (stride === 0 || !equalFloats(before, after, stride, i, 1, debit))) {
+        charge(i - from + 1, 1);
+        return false;
+      }
+    charge(to - from, 1);
     return true;
+  }
+
+  function charge(count: number, size: number): void {
+    debit?.("operations", count);
+    debit?.("traversed", 2 * size * count);
   }
 }
 
@@ -52,12 +69,16 @@ function equalFloats(
   stride: number,
   from: number,
   size: number,
+  debit: IAutoMovieWorkObserver["debit"] | undefined,
 ): boolean {
   const left = before as unknown as ArrayLike<number>;
   const right = after as unknown as ArrayLike<number>;
   const last: number = Math.floor((from + size - 1) / stride);
-  for (let i: number = Math.floor(from / stride); i <= last; ++i)
+  for (let i: number = Math.floor(from / stride); i <= last; ++i) {
+    debit?.("operations");
+    debit?.("traversed", 2 * stride);
     if (!Object.is(left[i], right[i])) return false;
+  }
   return true;
 }
 

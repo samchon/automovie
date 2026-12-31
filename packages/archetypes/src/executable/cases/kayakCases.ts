@@ -1,15 +1,16 @@
 import { KAYAK_BANDS } from "../../internal/watercraft-geometry/KAYAK_BANDS";
-import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeKayak } from "../../templates/vehicles/AutoMovieArchetypeKayak";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { faultyCases } from "./internal/faultyCases";
+import { asPartCase } from "./internal/asPartCase";
 
-const KAYAK: AutoMovieArchetypeKayak.IParams = {
+const KAYAK: AutoMovieArchetypeKayak.IPartParams = {
 };
 
 /** The Pungo 120 kayak, whose figures its maker states, and one of its author's sizes. */
 export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
   "kayak-pungo-120": {
-    create: () => AutoMovieArchetypeKayak.create({ }, 7),
+    create: () => asPartCase("case", AutoMovieArchetypeKayak.part({ }), { seed: 7 }),
     promises: [
       {
         name: "the hull is 3.66 m long",
@@ -81,7 +82,7 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "kayak-footbraces-at-the-ends-of-their-rails": {
-    create: () => AutoMovieArchetypeKayak.create(KAYAK),
+    create: () => AutoMovieArchetypeKayak.part(KAYAK),
     state: { leftFootSlide: 0.2, rightFootSlide: -0.2 },
     promises: [
       {
@@ -98,7 +99,7 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "kayak-of-its-authors-sizes": {
-    create: () => AutoMovieArchetypeKayak.create({ ...KAYAK, length: 4.3, beam: 0.6, depth: 0.31, cockpitLength: 0.95, cockpitWidth: 0.42, seatAstern: 0.12, footAhead: 0.55, plateWidth: 0.09, plateHeight: 0.18, mass: 24 }),
+    create: () => AutoMovieArchetypeKayak.part({ ...KAYAK, length: 4.3, beam: 0.6, depth: 0.31, cockpitLength: 0.95, cockpitWidth: 0.42, seatAstern: 0.12, footAhead: 0.55, plateWidth: 0.09, plateHeight: 0.18, mass: 24 }),
     promises: [
       {
         name: "a narrower hull holds a narrower seat on its bottom",
@@ -114,7 +115,7 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "kayak-own-build": {
-    create: () => AutoMovieArchetypeKayak.create({ ...KAYAK, build: { stern: { half: 0.02, high: 0.12 }, brace: { thick: 0.03, rail: 0.016, spare: 0.02 } } }),
+    create: () => AutoMovieArchetypeKayak.part({ ...KAYAK, build: { stern: { half: 0.02, high: 0.12 }, brace: { thick: 0.03, rail: 0.016, spare: 0.02 } } }),
     promises: [
       {
         name: "a rail runs the plate's way and its author's spare at both ends",
@@ -124,7 +125,7 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...faultyCases((change) => AutoMovieArchetypeKayak.create({ ...KAYAK, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeKayak.part({ ...KAYAK, ...change }), {
     "kayak-seat-wider-than-its-cockpit": [
       { cockpitWidth: 0.3 },
       "The paddler reaches the seat through the cockpit.",

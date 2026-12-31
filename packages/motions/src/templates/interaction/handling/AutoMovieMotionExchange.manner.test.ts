@@ -5,6 +5,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -33,8 +34,9 @@ describe("Exchange under a manner", (): void => {
         placeBox({ id: `cube-${who}`, half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: checkVaried.placed(who, { ...START, y: START.y - 0.04 }) }),
       ]),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.45, at: ORIGIN, values: POSE })),
-      act: (who, { offers, dwell, returns }) => [AutoMovieMotionExchange.handOver({
-        id: checkVaried.actOf(who), from: STAGE_START, dwell, receives: UNSTATED, bearings: [], balanced: [],
+      cut: ["begin", "offered", "tip"],
+      act: (who, { offers, dwell, returns }, stop) => [AutoMovieMotionExchange.handOver({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START, dwell, receives: UNSTATED, bearings: [], balanced: [],
         grip: { a: onPart(who, "tip"), b: onPart(`cube-${who}`, "top"), hold: OPEN },
         offers: { end: onPart(`cube-${who}`, "middle"), target: worldAt(checkVaried.placed(who, MEETS)), arrives: offers, stance: UNSTATED },
         answer: { type: "takes", grip: { a: onPart(`taker-${who}`, "tip"), b: onPart(`cube-${who}`, "bottom"), hold: OPEN }, closes: null, holds: null, opens: null },
@@ -46,6 +48,10 @@ describe("Exchange under a manner", (): void => {
         returns: checkVaried.span(0.5, "leaves", "end"),
       },
       holds: (played, who) => {
+        const joins = ["offered", "leaves", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `taker-${who}`, ["tip"], joins);
+        assertActJoins(played, `cube-${who}`, [null, "top", "bottom"], joins);
         const offered: number = checkVaried.secondOf(played, who, "offered");
         const leaves: number = checkVaried.secondOf(played, who, "leaves");
         const end: number = checkVaried.secondOf(played, who, "end");
@@ -66,8 +72,9 @@ describe("Exchange under a manner", (): void => {
       seconds: 2.8,
       props: PAIR.map((who) => placeReacher({ id: `taker-${who}`, length: 0.45, at: checkVaried.placed(who, { x: 0, y: 0, z: 1.2 }), facing: 180 })),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.45, at: ORIGIN, values: POSE })),
-      act: (who, { arrives, loads, shakes, dwell }) => [AutoMovieMotionExchange.handshake({
-        id: checkVaried.actOf(who), from: STAGE_START, arrives, receives: UNSTATED, bearings: [], balanced: [], returns: [],
+      cut: ["begin", "contact", "tip"],
+      act: (who, { arrives, loads, shakes, dwell }, stop) => [AutoMovieMotionExchange.handshake({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START, arrives, receives: UNSTATED, bearings: [], balanced: [], returns: [],
         offers: { end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, MEETS)), arrives, stance: UNSTATED },
         answer: {
           type: "shakes", clasp: { a: onPart(who, "tip"), b: onPart(`taker-${who}`, "tip"), hold: OPEN }, closes: [], loads, dwell,
@@ -81,6 +88,9 @@ describe("Exchange under a manner", (): void => {
         dwell: checkVaried.span(0.3, "shaken", "leaves"),
       },
       holds: (played, who) => {
+        const joins = ["contact", "closed", "shaken", "leaves"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `taker-${who}`, ["tip"], joins);
         const contact: number = checkVaried.secondOf(played, who, "contact");
         const closed: number = checkVaried.secondOf(played, who, "closed");
         const shaken: number = checkVaried.secondOf(played, who, "shaken");

@@ -49,7 +49,7 @@ export function deriveSemanticMask(
   }
   const capacity = admitSemanticMaskCapacity(
     (subject.populations ?? []).reduce(
-      (sum, { count, heroes }): number => sum + count - heroes.length,
+      (sum, { anonymousCount }): number => sum + anonymousCount,
       claims.length,
     ),
   );

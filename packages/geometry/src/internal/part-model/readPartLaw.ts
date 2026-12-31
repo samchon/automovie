@@ -39,13 +39,20 @@ export function readPartLaw(
         slack: oneWay.toward === "greater"
           ? ([0, null] as const)
           : ([null, 0] as const),
+        ...(oneWay.pitch !== undefined && oneWay.pitch > 0
+          ? { pitch: oneWay.pitch }
+          : {}),
       }),
     };
   }
   // A sum keeps its bounds beside its one way, so a pose reads the bounds alone.
   const { oneWay: _, range, terms, ...plain } = coupling;
   const [first, ...others] = terms;
-  if (!first?.factor) return null;
+  if (
+    !first?.factor ||
+    (first.count && !(Number.isSafeInteger(first.factor) && first.factor > 0))
+  )
+    return null;
   const law: IJointLaw | null = others.length > 0
     ? readJointLaw(
         {

@@ -1,5 +1,6 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ISkinSlopeLayout } from "./ISkinSlopeLayout";
 import { resolveSmoothVertices } from "./resolveSmoothVertices";
 
@@ -35,6 +36,12 @@ export function prepareSkinSlopes(
       for (let k: number = at; k < at + width; ++k)
         weights[k] = weights[k]! / sum;
   }
+  // A repeated palette can list the same joints in different slots.
+  // Compare aggregate shares before constructing seam and fan tables.
+  if (vertices < 2) return undefined;
+  let uniform = true;
+  for (let v = 1; v < vertices && uniform; ++v) uniform = sameRow(0, v);
+  if (uniform) return undefined;
   const smooth: Int32Array = resolveSmoothVertices(mesh);
   const corners: ArrayLike<number> = mesh.indices ??
     Int32Array.from({ length: vertices }, (_: unknown, v: number): number => v);
@@ -54,12 +61,18 @@ export function prepareSkinSlopes(
 
   const ranges: Float32Array = new Float32Array(2 * vertices);
   const named: number[] = [];
+  const active: number[] = [];
+  const varying = new Uint8Array(corners.length / 3);
+  for (let at = 0; at < corners.length; at += 3) {
+    const a = corners[at]!;
+    if (!sameRow(a, corners[at + 1]!) || !sameRow(a, corners[at + 2]!)) varying[at / 3] = 1;
+  }
   const slots: Int32Array = new Int32Array(joints.length).fill(-1);
   for (let v: number = 0; v < vertices; ++v) {
     const first: number = named.length;
     for (let at: number = starts[v]!; at < starts[v + 1]!; ++at) {
       const [a, b, c]: readonly [number, number, number] = faceOf(fans[at]!);
-      if (isEven(a, b, c)) continue;
+      if (!varying[Math.floor(fans[at]! / 3)]) continue;
       for (const corner of [a, b, c])
         for (let k: number = corner * width; k < (corner + 1) * width; ++k) {
           const joint: number = boneIndices[k]!;
@@ -68,6 +81,7 @@ export function prepareSkinSlopes(
           named.push(joint);
         }
     }
+    if (named.length > first) active.push(v);
     ranges[2 * v] = first;
     ranges[2 * v + 1] = named.length - first;
   }
@@ -76,59 +90,86 @@ export function prepareSkinSlopes(
     ranges[2 * v] = ranges[2 * smooth[v]!]!;
     ranges[2 * v + 1] = ranges[2 * smooth[v]! + 1]!;
   }
-  return { ranges, joints: Int32Array.from(named), write };
+  const sums = new Float64Array(3 * joints.length);
+  return { ranges, joints: Int32Array.from(named), write, spread };
 
   function write(positions: ArrayLike<number>, values: Float32Array): void {
-    for (let v: number = 0; v < vertices; ++v)
-      if (smooth[v] === v && ranges[2 * v + 1] !== 0)
-        writeVertex(v, positions, values);
+    for (const vertex of active) {
+      const first: number = ranges[2 * vertex]!;
+      const count: number = ranges[2 * vertex + 1]!;
+      const area: number = sumVertex(vertex, positions);
+      for (let k: number = 0; k < count; ++k) {
+        const to: number = 4 * (first + k);
+        for (let d: number = 0; d < 3; ++d)
+          values[to + d] = area === 0 ? 0 : sums[3 * k + d]! / area;
+        values[to + 3] = named[first + k]!;
+      }
+    }
   }
 
-  /** Write the slopes at one point: the sum over its faces, over their area. */
-  function writeVertex(
-    vertex: number,
-    places: ArrayLike<number>,
-    values: Float32Array,
-  ): void {
+  function spread(positions: ArrayLike<number>): number {
+    let greatest: number = 0;
+    // Round once to the same coordinates the consumer reads from write().
+    const mean: Float32Array = new Float32Array(sums.length);
+    for (const vertex of active) {
+      const count: number = 3 * ranges[2 * vertex + 1]!;
+      const area: number = sumVertex(vertex, positions);
+      if (area === 0) continue;
+      for (let k: number = 0; k < count; ++k) mean[k] = sums[k]! / area;
+      for (let at: number = starts[vertex]!; at < starts[vertex + 1]!; ++at) {
+        sums.fill(0, 0, count);
+        const own: number = addFace(fans[at]!, positions);
+        if (own === 0) continue;
+        let apart: number = 0;
+        for (let k: number = 0; k < count; k += 3)
+          apart += hypotBinary64(
+            sums[k]! / own - mean[k]!,
+            sums[k + 1]! / own - mean[k + 1]!,
+            sums[k + 2]! / own - mean[k + 2]!,
+          );
+        greatest = Math.max(greatest, apart);
+      }
+    }
+    return greatest;
+  }
+
+  /** Sum the slopes over the faces at one point, each times twice its area, and return twice the whole area. */
+  function sumVertex(vertex: number, places: ArrayLike<number>): number {
     const first: number = ranges[2 * vertex]!;
-    const end: number = first + ranges[2 * vertex + 1]!;
-    for (let k: number = first; k < end; ++k) {
-      slots[named[k]!] = k;
-      values.fill(0, 4 * k, 4 * k + 3);
-      values[4 * k + 3] = named[k]!;
-    }
+    const count: number = ranges[2 * vertex + 1]!;
+    for (let k: number = 0; k < count; ++k) slots[named[first + k]!] = k;
+    sums.fill(0, 0, 3 * count);
     let area: number = 0;
-    for (let at: number = starts[vertex]!; at < starts[vertex + 1]!; ++at) {
-      const [a, b, c]: readonly [number, number, number] = faceOf(fans[at]!);
-      const px: number = places[3 * b]! - places[3 * a]!;
-      const py: number = places[3 * b + 1]! - places[3 * a + 1]!;
-      const pz: number = places[3 * b + 2]! - places[3 * a + 2]!;
-      const qx: number = places[3 * c]! - places[3 * a]!;
-      const qy: number = places[3 * c + 1]! - places[3 * a + 1]!;
-      const qz: number = places[3 * c + 2]! - places[3 * a + 2]!;
-      const nx: number = py * qz - pz * qy;
-      const ny: number = pz * qx - px * qz;
-      const nz: number = px * qy - py * qx;
-      const double: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
-      if (double === 0) continue;
-      area += double;
-      if (isEven(a, b, c)) continue;
-      // The slopes of the shares of `b` and `c` in the face, times twice its area.
-      const bx: number = (qy * nz - qz * ny) / double;
-      const by: number = (qz * nx - qx * nz) / double;
-      const bz: number = (qx * ny - qy * nx) / double;
-      const cx: number = (ny * pz - nz * py) / double;
-      const cy: number = (nz * px - nx * pz) / double;
-      const cz: number = (nx * py - ny * px) / double;
-      add(a, -bx - cx, -by - cy, -bz - cz, values);
-      add(b, bx, by, bz, values);
-      add(c, cx, cy, cz, values);
-    }
-    if (area === 0) return;
-    for (let k: number = first; k < end; ++k)
-      for (let d: number = 4 *
-        k; d < 4 * k + 3; ++d)
-        values[d] = values[d]! / area;
+    for (let at: number = starts[vertex]!; at < starts[vertex + 1]!; ++at)
+      area += addFace(fans[at]!, places);
+    return area;
+  }
+
+  /** Add the slopes in the face of a corner, times twice its area, and return twice its area. */
+  function addFace(corner: number, places: ArrayLike<number>): number {
+    const [a, b, c]: readonly [number, number, number] = faceOf(corner);
+    const px: number = places[3 * b]! - places[3 * a]!;
+    const py: number = places[3 * b + 1]! - places[3 * a + 1]!;
+    const pz: number = places[3 * b + 2]! - places[3 * a + 2]!;
+    const qx: number = places[3 * c]! - places[3 * a]!;
+    const qy: number = places[3 * c + 1]! - places[3 * a + 1]!;
+    const qz: number = places[3 * c + 2]! - places[3 * a + 2]!;
+    const nx: number = py * qz - pz * qy;
+    const ny: number = pz * qx - px * qz;
+    const nz: number = px * qy - py * qx;
+    const double = hypotBinary64(nx, ny, nz);
+    if (double === 0 || !varying[Math.floor(corner / 3)]) return double;
+    // The slopes of the shares of `b` and `c` in the face, times twice its area.
+    const bx: number = (qy * nz - qz * ny) / double;
+    const by: number = (qz * nx - qx * nz) / double;
+    const bz: number = (qx * ny - qy * nx) / double;
+    const cx: number = (ny * pz - nz * py) / double;
+    const cy: number = (nz * px - nx * pz) / double;
+    const cz: number = (nx * py - ny * px) / double;
+    add(a, -bx - cx, -by - cy, -bz - cz);
+    add(b, bx, by, bz);
+    add(c, cx, cy, cz);
+    return double;
   }
 
   /** Add a direction to the slope of each joint of a corner, by its weight. */
@@ -137,15 +178,14 @@ export function prepareSkinSlopes(
     x: number,
     y: number,
     z: number,
-    values: Float32Array,
   ): void {
     for (let k: number = corner * width; k < (corner + 1) * width; ++k) {
       const weight: number = weights[k]!;
       if (weight === 0) continue;
-      const to: number = 4 * slots[boneIndices[k]!]!;
-      values[to] = values[to]! + weight * x;
-      values[to + 1] = values[to + 1]! + weight * y;
-      values[to + 2] = values[to + 2]! + weight * z;
+      const to = 3 * slots[boneIndices[k]!]!;
+      sums[to] = sums[to]! + weight * x;
+      sums[to + 1] = sums[to + 1]! + weight * y;
+      sums[to + 2] = sums[to + 2]! + weight * z;
     }
   }
 
@@ -160,16 +200,28 @@ export function prepareSkinSlopes(
     ];
   }
 
-  /** Whether the corners of a face have the same weights. */
-  function isEven(a: number, b: number, c: number): boolean {
-    for (let k: number = 0; k < width; ++k) {
-      const own: number = a * width + k;
-      for (const other of [b * width + k, c * width + k])
-        if (
-          weights[own] !== weights[other] ||
-          (weights[own] !== 0 && boneIndices[own] !== boneIndices[other])
-        )
-          return false;
+  /**
+   * Whether two vertices give every joint the same share.
+   *
+   * Storing a row at another scale, dividing it by its sum and adding a joint's slots together round
+   * a share by at most `width` times `Number.EPSILON`, so two equal shares lie within twice that.
+   */
+  function sameRow(a: number, b: number): boolean {
+    const i = a * width, j = b * width;
+    let k = 0;
+    while (k < width && weights[i + k] === weights[j + k] &&
+      (!weights[i + k] || boneIndices[i + k] === boneIndices[j + k])) ++k;
+    if (k === width) return true;
+    for (let t = 0; t < 2 * width; ++t) {
+      const at = t < width ? i + t : j + t - width;
+      if (!weights[at]) continue;
+      const joint = boneIndices[at]!;
+      let first = 0, second = 0;
+      for (let s = 0; s < width; ++s) {
+        if (boneIndices[i + s] === joint) first += weights[i + s]!;
+        if (boneIndices[j + s] === joint) second += weights[j + s]!;
+      }
+      if (Math.abs(first - second) > 2 * width * Number.EPSILON) return false;
     }
     return true;
   }

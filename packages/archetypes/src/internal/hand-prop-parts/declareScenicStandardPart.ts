@@ -1,11 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
+import type { AutoMovieArchetypeScenicStandard } from "../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { SCENIC_POLE_DRESS } from "../handheld-accessories/SCENIC_POLE_DRESS";
 import { SCENIC_STANDARD_COLORS } from "../handheld-accessories/SCENIC_STANDARD_COLORS";
-import { limpSheet } from "../household-parts/limpSheet";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -53,13 +52,23 @@ export function declareScenicStandardPart(
       at: [0, topY, 0],
       turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
     });
+    const sheet = params.kind === "roundel" ? undefined : params.sheet;
     pieces["panel"] = {
       ...boxPiece([headSpan, headSpan, faceDepth], {
         matter: "fabric",
         color: colors.panel,
-        at: [0, centerY, plus(radius, times(0.5, faceDepth))],
+        at: [0, topY, radius],
+        mount: [0, halfSpan, times(-0.5, faceDepth)],
       }),
-      ...limpSheet(params.kind === "banner" ? params.sheet : undefined),
+      sites: {
+        face: {
+          at: [0, 0, times(0.5, faceDepth)],
+          turn: OBJECT_TURNS.Y_TO_POS_Z,
+          surface: { type: "rectangle", width: headSpan, depth: headSpan },
+          matter: "fabric",
+        },
+      },
+      ...(sheet === undefined ? {} : { yields: { type: "sheet", along: "y", ...sheet } }),
     };
   } else {
     pieces["panel"] = {
@@ -70,6 +79,13 @@ export function declareScenicStandardPart(
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
       drawing: ROUND_DRESSES.rimmedDisc,
+      sites: {
+        face: {
+          at: [0, times(0.5, faceDepth), 0],
+          surface: { type: "rectangle", width: headSpan, depth: headSpan },
+          matter: "wood",
+        },
+      },
     };
   }
 
@@ -88,12 +104,6 @@ export function declareScenicStandardPart(
             },
           }
         : {}),
-      face: {
-        at: [0, centerY, plus(radius, faceDepth)],
-        turn: OBJECT_TURNS.Y_TO_POS_Z,
-        surface: { type: "rectangle", width: headSpan, depth: headSpan },
-        matter: crossbar ? "fabric" : "wood",
-      },
     },
   });
 }

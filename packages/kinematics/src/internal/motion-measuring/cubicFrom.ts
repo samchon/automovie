@@ -22,8 +22,11 @@ export function cubicFrom(
     ? 0
     : spot.pass * curve.repeats.rise[component]!;
   const cubic: Float64Array = new Float64Array(4);
+  // The final hold can stand elsewhere than where its last piece ends, as playback reads it.
   if (spot.outside)
-    cubic[0] = cubicValue(curve.coefficients, offset, spot.seconds);
+    cubic[0] = spot.seconds > 0 && curve.terminal
+      ? curve.terminal[component]!
+      : cubicValue(curve.coefficients, offset, spot.seconds);
   else restartCubicPiece(cubic, 0, curve.coefficients, offset, spot.seconds);
   cubic[0] = cubic[0]! + rise;
   return cubic;

@@ -31,11 +31,9 @@ export function measureMeshPieces(
   const fan: Int32Array = new Int32Array(triangles * 3);
   for (let i: number = 0; i < fan.length; ++i) fan[i] = i;
 
-  // Every undirected edge in ordinal order, indexed by a flat call-local
-  // Int32Array linked list per lower welded vertex identity.
-  const firstEdge: Int32Array = new Int32Array(identities).fill(-1);
+  // Every undirected edge in ordinal order, indexed by a flat open-addressing
+  // Int32Array hash table keyed by (low, high) welded vertex identities.
   let edgeCap: number = Math.max(16, Math.min(indices.length, identities * 3));
-  let nextEdge: Int32Array = new Int32Array(edgeCap);
   let edgeLow: Int32Array = new Int32Array(edgeCap);
   let edgeHigh: Int32Array = new Int32Array(edgeCap);
   let edgeTri0: Int32Array = new Int32Array(edgeCap);
@@ -44,7 +42,25 @@ export function measureMeshPieces(
   let edgeSlotHigh0: Int32Array = new Int32Array(edgeCap);
   let edgeUseCount: Int32Array = new Int32Array(edgeCap);
   let edgeForwardCount: Int32Array = new Int32Array(edgeCap);
+  let tableCap: number = 32;
+  while (tableCap < edgeCap * 2) tableCap *= 2;
+  let tableMask: number = tableCap - 1;
+  let slots: Int32Array = new Int32Array(tableCap).fill(-1);
   let edgeCount: number = 0;
+
+  function rehash(): void {
+    tableCap *= 2;
+    tableMask = tableCap - 1;
+    slots = new Int32Array(tableCap).fill(-1);
+    for (let e: number = 0; e < edgeCount; ++e) {
+      let slot: number =
+        (Math.imul(edgeLow[e]!, 2654435761) ^
+          Math.imul(edgeHigh[e]!, 2246822519)) &
+        tableMask;
+      while (slots[slot] !== -1) slot = (slot + 1) & tableMask;
+      slots[slot] = e;
+    }
+  }
 
   function growEdges(): void {
     edgeCap *= 2;
@@ -53,7 +69,6 @@ export function measureMeshPieces(
       dst.set(src);
       return dst;
     };
-    nextEdge = grow(nextEdge);
     edgeLow = grow(edgeLow);
     edgeHigh = grow(edgeHigh);
     edgeTri0 = grow(edgeTri0);
@@ -76,8 +91,12 @@ export function measureMeshPieces(
     const high: number = isForward ? to : from;
     const slotLow: number = isForward ? slotFrom : slotTo;
     const slotHigh: number = isForward ? slotTo : slotFrom;
-    for (let e: number = firstEdge[low]!; e !== -1; e = nextEdge[e]!) {
-      if (edgeHigh[e] === high) {
+    let slot: number =
+      (Math.imul(low, 2654435761) ^ Math.imul(high, 2246822519)) & tableMask;
+    for (;;) {
+      const e: number = slots[slot]!;
+      if (e === -1) break;
+      if (edgeLow[e] === low && edgeHigh[e] === high) {
         const prevCount: number = edgeUseCount[e]!;
         if (prevCount === 1) edgeTri1[e] = triangle;
         edgeUseCount[e] = prevCount + 1;
@@ -87,11 +106,10 @@ export function measureMeshPieces(
         joinRoots(fan, edgeSlotHigh0[e]!, slotHigh);
         return;
       }
+      slot = (slot + 1) & tableMask;
     }
     if (edgeCount === edgeCap) growEdges();
     const e: number = edgeCount++;
-    nextEdge[e] = firstEdge[low]!;
-    firstEdge[low] = e;
     edgeLow[e] = low;
     edgeHigh[e] = high;
     edgeTri0[e] = triangle;
@@ -100,6 +118,8 @@ export function measureMeshPieces(
     edgeSlotHigh0[e] = slotHigh;
     edgeUseCount[e] = 1;
     edgeForwardCount[e] = isForward ? 1 : 0;
+    slots[slot] = e;
+    if (edgeCount * 2 >= tableCap) rehash();
   }
 
   for (let triangle: number = 0; triangle < triangles; ++triangle) {

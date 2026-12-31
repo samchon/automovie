@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
@@ -18,7 +18,7 @@ export function cubicExcursions(
   seconds: number,
   least: number,
   most: number,
-  whole = Cubic.cubicRange(coefficients, 0, 0, seconds),
+  whole = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 0, 0, seconds),
   original?: ICubicOperands,
 ): readonly ICubicExcursion[] {
   const found: ICubicExcursion[] = [];
@@ -28,6 +28,21 @@ export function cubicExcursions(
   const c2: number = coefficients[2]!;
   const c3: number = coefficients[3]!;
   const { overflowsBinary64 } = AutoMovieGeometryMath;
+  // A rounded difference can be flat while the exact operands still cross.
+  // Check the original value or first derivative against a literal zero curve.
+  if (original?.bound && c1 === 0 && c2 === 0 && c3 === 0 &&
+      seconds > 0 && start < end && least <= most && !overflowsBinary64(c0)) {
+    const { curve, bound, order = 0 } = original;
+    if (order <= 1 && curve[order] === c0 && (order === 1 || curve[1] === 0) &&
+        curve[2] === 0 && curve[3] === 0 &&
+        bound[0] === 0 && bound[1] === 0 && bound[2] === 0 && bound[3] === 0) {
+      if (least <= c0 && c0 <= most) return [];
+      const above = c0 > most;
+      // Preserve signed-zero witnesses and overflow findings on the exact path.
+      if (c0 !== 0 && !overflowsBinary64(c0 - (above ? most : least)))
+        return [{ interval: { start, end }, from: 0, to: seconds, above, value: c0, worst: start }];
+    }
+  }
   let hullSafe: boolean = false;
   let hullMin: number = 0;
   let hullMax: number = 0;
@@ -60,10 +75,10 @@ export function cubicExcursions(
       (original.bound !== undefined &&
         (original.bound[2] !== 0 || original.bound[3] !== 0));
   const read = (offset: number): number => original
-    ? [Cubic.cubicValue, Cubic.cubicRate, Cubic.cubicAcceleration][original.order ?? 0]!(original.curve, 0, offset) -
-      (original.bound ? Cubic.cubicValue(original.bound, 0, offset) : 0)
-    : Cubic.cubicValue(coefficients, 0, offset);
-  let turns: readonly Polynomial.IGridRoot[] | undefined;
+    ? [AutoMovieGeometryCubicPieceOperations.cubicValue, AutoMovieGeometryCubicPieceOperations.cubicRate, AutoMovieGeometryCubicPieceOperations.cubicAcceleration][original.order ?? 0]!(original.curve, 0, offset) -
+      (original.bound ? AutoMovieGeometryCubicPieceOperations.cubicValue(original.bound, 0, offset) : 0)
+    : AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 0, offset);
+  let turns: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] | undefined;
   if (most < Infinity) collect(most, 1);
   if (least > -Infinity) collect(least, -1);
   return found.sort((a, b) => a.from - b.from);
@@ -83,10 +98,10 @@ export function cubicExcursions(
         if (direction < 0 && hullMin > level + pad) return;
       }
     }
-    const roots = Polynomial.encloseCubicLevel(
+    const roots = AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(
       original?.curve ?? coefficients, seconds, level, 0, 0, original?.bound, original?.order,
     );
-    let previous: Polynomial.IGridRoot | undefined;
+    let previous: AutoMovieGeometryExactPolynomialsOperations.IGridRoot | undefined;
     let sign: number = roots.afterStart;
     for (const root of roots.interior) {
       if (sign * direction > 0) add(previous, root);
@@ -96,17 +111,17 @@ export function cubicExcursions(
     }
     if (sign * direction > 0) add(previous, undefined);
 
-    function add(left: Polynomial.IGridRoot | undefined, right: Polynomial.IGridRoot | undefined): void {
+    function add(left: AutoMovieGeometryExactPolynomialsOperations.IGridRoot | undefined, right: AutoMovieGeometryExactPolynomialsOperations.IGridRoot | undefined): void {
       const from: number = left?.start ?? 0;
       const to: number = right?.end ?? seconds;
-      const low = left && Polynomial.projectCubicRoot(left, start);
-      const high = right && Polynomial.projectCubicRoot(right, start);
+      const low = left && AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot(left, start);
+      const high = right && AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot(right, start);
       const interval = { start: Math.max(start, low?.start ?? start), end: Math.min(end, high?.end ?? end) };
-      const range = from === 0 && to === seconds ? whole : Cubic.cubicRange(coefficients, 0, from, to);
+      const range = from === 0 && to === seconds ? whole : AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 0, from, to);
       const offset: number = direction > 0 ? range.greatestAt : range.leastAt;
       const candidates = new Set<number>([interval.start, interval.end]);
       const include = (point: { readonly start: number; readonly end: number }): void => {
-        const projected = Polynomial.projectCubicRoot(point, start);
+        const projected = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot(point, start);
         candidates.add(projected.start);
         candidates.add(projected.end);
       };
@@ -114,7 +129,7 @@ export function cubicExcursions(
       // rounded, so projecting it could name the second just before the knot.
       if (offset > 0 && offset < seconds) include({ start: offset, end: offset });
       if (hasTurns) {
-        turns ??= Polynomial.encloseCubicLevel(
+        turns ??= AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(
           original?.curve ?? coefficients, seconds, 0, 0, 1, original?.bound, original?.order,
         ).interior;
         for (const turn of turns)

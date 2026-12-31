@@ -13,13 +13,13 @@ export function pushImpactRow(
 ): number {
   let work: number = 0;
   if (amount === 0) return work;
-  for (const { body, speed, read, moved } of sides) {
+  for (const { body, speed, read, moved, answers } of sides) {
     const one: IImpactBody | null = prepared[body];
-    if (!one || !moved) continue;
+    if (!one || !(answers ?? moved !== null)) continue;
     work += amount * speed;
     for (let at: number = 0; at < read.length; ++at) {
-      one.push[at] += amount * read[at];
-      one.change[at] += amount * moved[at];
+      one.push[at] += amount * read[at]!;
+      if (moved) one.change[at] += amount * moved[at]!;
     }
   }
   return work;

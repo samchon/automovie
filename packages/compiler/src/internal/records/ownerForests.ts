@@ -1,10 +1,9 @@
-import type { ISourcePin } from "./ISourcePin";
 import type { IForest } from "./inputs/IForest";
 
 /** Visit the current source first. Group the pins once per trim, only if an older owner is needed. */
 export function ownerForests(
   entries: ReadonlyMap<string, IForest>,
-  pins: ReadonlyMap<ISourcePin, IForest>,
+  pins: Iterable<readonly [{ readonly entry: string }, IForest]>,
 ): (entry: string) => Iterable<IForest> {
   let byEntry: Map<string, Set<IForest>> | undefined;
   return function* forestsOf(entry: string): IterableIterator<IForest> {

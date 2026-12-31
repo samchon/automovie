@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -42,7 +42,7 @@ test("a composed joint with increasing speed has no extra peak before a stop", (
   assert.ok(typeof rising !== "number");
   for (const { times, coefficients } of [stopped.curve, rising.curve])
     for (let i: number = 0; i + 1 < times.length; ++i) {
-      const a = Cubic.cubicRange(coefficients, 4 * i, 0, times[i + 1]! - times[i]!, 2);
+      const a = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * i, 0, times[i + 1]! - times[i]!, 2);
       assert.ok(a.least >= (times === rising.curve.times ? 0 : -2));
       assert.ok(a.greatest <= 2);
     }
@@ -58,14 +58,14 @@ function check(way: IAutoMovieStagedCurve, speed: number, acceleration: number):
   assert.equal(times.at(-1), 3);
   for (let i: number = 0; i + 1 < times.length; ++i) {
     const h: number = times[i + 1]! - times[i]!;
-    const v = Cubic.cubicRange(coefficients, 4 * i, 0, h, 1);
-    const a = Cubic.cubicRange(coefficients, 4 * i, 0, h, 2);
+    const v = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * i, 0, h, 1);
+    const a = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * i, 0, h, 2);
     assert.ok(Math.max(Math.abs(v.least), Math.abs(v.greatest)) <= speed + 1e-12);
     assert.ok(Math.max(Math.abs(a.least), Math.abs(a.greatest)) <= acceleration);
     if (i === 0) continue;
     const width: number = times[i]! - times[i - 1]!;
-    assert.ok(Math.abs(Cubic.cubicValue(coefficients, 4 * (i - 1), width) - coefficients[4 * i]!) <= 1e-12);
-    assert.ok(Math.abs(Cubic.cubicRate(coefficients, 4 * (i - 1), width) - coefficients[4 * i + 1]!) <= 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * (i - 1), width) - coefficients[4 * i]!) <= 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, 4 * (i - 1), width) - coefficients[4 * i + 1]!) <= 1e-12);
   }
   for (const t of [0, 1]) {
     assert.ok(Math.abs(evaluateStagedCurve(curve, 2 + t)[0]! - evaluateStagedCurve(way, t)[0]!) <= 1e-12);
@@ -96,7 +96,7 @@ test("subdividing an exact quadratic preserves acceleration under translation an
     assert.ok(first >= 0);
     const start = 4 * first;
     const actual = Array.from(coefficients.slice(start, start + 4));
-    const rates = Cubic.cubicRange(coefficients, start, 0, times[first + 1]! - times[first]!, 2);
+    const rates = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, start, 0, times[first + 1]! - times[first]!, 2);
     const sample = (t: number) => ({
       position: evaluateStagedCurve(result.curve, begin + t)[0]!,
       rate: evaluateStagedCurve(result.curve, begin + t, 1)[0]!,
@@ -149,10 +149,10 @@ test("a curved joint keeps the acceleration of the composition over a short pace
 test("a speed limit does not repair a fabricated endpoint difference by changing the clock", (): void => {
   for (const span of [1 / 16, 1 / 536870912]) {
     const exact = Float64Array.of(7, 16, 4, 0);
-    const end = Cubic.cubicValue(exact, 0, span);
-    const speed = Cubic.cubicRate(exact, 0, span);
+    const end = AutoMovieGeometryCubicPieceOperations.cubicValue(exact, 0, span);
+    const speed = AutoMovieGeometryCubicPieceOperations.cubicRate(exact, 0, span);
     const roundTrip = new Float64Array(4);
-    Cubic.writeCubicPiece(roundTrip, 0, span, 7, 16, end, speed);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(roundTrip, 0, span, 7, 16, end, speed);
     const limits = { speed: 20, acceleration: 8 };
     assert.equal(fitJointPiece(exact, span, limits), null);
     // At the acceleration limit the two endpoint speeds leave exactly one acceleration.
@@ -177,7 +177,7 @@ test("constant progress has exactly zero rates on the resting side of each cut",
     const sample = (at: number, side: "left" | "right"): readonly number[] => {
       const value = new Float64Array(1);
       const rate = new Float64Array(1);
-      Cubic.readStagedCurve(curve, at, side, value, rate);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, at, side, value, rate);
       return [value[0]!, rate[0]!];
     };
     const stands = [0, 2, 4].map((i) => {

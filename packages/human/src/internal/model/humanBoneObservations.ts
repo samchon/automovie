@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieHumanInput,
@@ -12,7 +12,7 @@ import { humanFinding } from "./humanFinding";
 
 type Joint = AutoMovieHumanJointName;
 type Point = IAutoMovieVector3;
-const ZERO = V.create(0, 0, 0);
+const ZERO = AutoMovieGeometryVector3.create(0, 0, 0);
 
 /** Compose parent-relative rest translations once, before either drawing. */
 export function humanBoneObservations(
@@ -50,7 +50,7 @@ export function humanBoneObservations(
       refuse([index, "source"], "an anatomical source", "Unattributed bone.");
     if (row.length <= 0)
       refuse([index, "length"], "a finite positive length in metres", "Invalid bone length.");
-    if (V.equals(row.direction, ZERO))
+    if (AutoMovieGeometryVector3.equals(row.direction, ZERO))
       refuse([index, "direction"], "a finite nonzero direction", "Missing or degenerate bone direction.");
   }
   if (errors.length) return { success: false, value: null, errors };
@@ -67,17 +67,17 @@ export function humanBoneObservations(
       }
       indices.delete(joint);
       const { offset, direction, length, transverse, source } = rows[index]!;
-      const axis = V.normalize(direction);
+      const axis = AutoMovieGeometryVector3.normalize(direction);
       if (!slot) {
         center = centers.get(joint);
-        if (!transverse || V.equals(V.cross(axis, transverse), ZERO))
+        if (!transverse || AutoMovieGeometryVector3.equals(AutoMovieGeometryVector3.cross(axis, transverse), ZERO))
           refuse([index, "transverse"], "a transverse datum independent of the path", "Undefined anatomical frame.");
         if (!center) {
           const origin = parent === null ? ZERO : centers.get(parent);
           if (!offset)
             refuse([index, "offset"], "a branch origin", `Missing offset for ${joint}.`);
           if (origin && offset) {
-            center = V.add(origin, offset);
+            center = AutoMovieGeometryVector3.add(origin, offset);
             // Detect overflow when composing the parent and branch translations.
             if (overflowed(center)) {
               refuse([index, "offset"], "a finite parent-relative offset", "Invalid branch origin.");
@@ -93,9 +93,9 @@ export function humanBoneObservations(
           refuse([index, "transverse"], "a datum at the branch start only", "The path transports its initial frame.");
       }
       if (!center) continue;
-      const toward: Point = V.addScaled(center, axis, length);
+      const toward: Point = AutoMovieGeometryVector3.addScaled(center, axis, length);
       // Detect overflow of the scaled displacement added to the origin.
-      if (overflowed(toward) || V.equals(toward, center)) {
+      if (overflowed(toward) || AutoMovieGeometryVector3.equals(toward, center)) {
         refuse([index, "length"], "a representable segment", "The endpoint overflows or coincides with its origin.");
         center = undefined;
         continue;

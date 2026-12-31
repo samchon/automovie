@@ -48,7 +48,7 @@ export function replayLoads(solve: Solve) {
       movement: Pick<IMovement, "gaps" | "masses">,
       loaded: readonly number[],
     ): void => {
-      const groups = partStaging(timed, timed.requests);
+      const groups = partStaging(timed, timed.requests, timed.schedule.seconds);
       const byBody: number[][] = timed.staging.bodies.map(() => []);
       const rows: (readonly number[] | Int32Array)[] = [];
       const join = (row: readonly number[] | Int32Array): void => {

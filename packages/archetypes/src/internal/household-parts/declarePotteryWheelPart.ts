@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
+import type { AutoMovieArchetypePotteryWheel } from "../models/props/household/AutoMovieArchetypePotteryWheel";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { POTTERY_WHEEL_COLORS } from "../handheld-accessories/POTTERY_WHEEL_COLORS";
 import { POTTERY_WHEEL_SIZE } from "../handheld-accessories/POTTERY_WHEEL_SIZE";
@@ -8,7 +8,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
@@ -37,11 +36,6 @@ export function declarePotteryWheelPart(
   const bore: Measure = less(clay, wall);
   const thinBore: Measure = less(clay, over(times(wall, rising), drawn));
   const lumpTop: Measure = plus(height, floor);
-  const wallVolume: Measure = product<string>(
-    Math.PI,
-    less(times(clay, clay), times(bore, bore)),
-    rising,
-  );
 
   return declareObjectPart({
     kg,
@@ -75,7 +69,6 @@ export function declarePotteryWheelPart(
           },
           matter: "ceramic",
           kgPerM3: WET_CLAY,
-          volume: wallVolume,
           color: colors.clay,
           at: [0, lumpTop, 0],
           on: "head",

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_SEGMENTS } from "./ARMOUR_SEGMENTS";
 
 /** The bone a form of armour covers, a limb piece on the stated side. */

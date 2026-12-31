@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeDeskMonitor.ts#AutoMovieArchetypeDeskMonitor.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates to `src/internal/templates/desk-monitor/device-forms/declareDeskMonitorPart.ts#declareDeskMonitorPart`, passing `params`, `REFERENCE`, and `BUILD`. The public template and its reachable helper closure under `src/internal/templates/desk-monitor/` import only `@automovie/interface`, public primitives (`AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`), public template `AutoMovieArchetypeShell`, and own helpers. `declareDeskMonitorPart` applies `ownSizes` across `references.dualStand.screenGap` and `references[kind]`, declares `base`, `sleeve`, height-sliding `column`, tilting `tiltHead` (on `height`), `baseSupport`, and two mutually exclusive counted `head` groups gated by `AutoMovieArchetypeMeasure.gt(count, 1)`: a single-panel branch or a multi-panel branch adding `crossbar`, the second panel, and a nested `panel` group for panels `3..count` positioned symbolically via `{panel.previous}`. Each `screenGroup` declares panel backing, glass, rails, stiles, sliding `powerCap`, `powerButtonPush`, `face`, `bezelGrip`, and `powerInlet` port/site via `declareObjectPart`. Geometry, group expansion, mass allocation, slide/tilt travel, and findings belong to the compiler, geometry, kinematics, and physics owners without local solving or stores.
+
+- satisfied: true

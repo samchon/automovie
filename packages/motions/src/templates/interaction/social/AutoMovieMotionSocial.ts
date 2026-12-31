@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieInstantReference,
-  IAutoMovieStagingGroup,
-} from "@automovie/interface";
+import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -12,6 +9,7 @@ import { comesLast } from "../../../internal/statement/comesLast";
 import { follows } from "../../../internal/statement/follows";
 import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -146,18 +144,20 @@ export namespace AutoMovieMotionSocial {
     return act(props, (
       { pumps, places, signs, opens, stays, returns, stance },
     ) => {
-      const back = returned(location, at("leaves"), returns, own);
+      const shown = at("shown");
+      const leaves = at("leaves");
+      const back = returned(location, leaves, returns, own);
       return {
-        moments: [after("thrown", at("way/pumps/end"), 0), comes("shown", at("thrown"), opens), follows("leaves", at("shown"), stays), back.end],
+        moments: [after("thrown", at("way/pumps/end"), 0), comes("shown", at("thrown"), opens), follows("leaves", shown, stays), back.end],
         lasting: borne(stance, at("end")),
         way: [
           AutoMovieMotionReach.repeat({ ...pumps, id: "pumps", location, from: at("begin") }),
-          AutoMovieMotionPosture.show({ id: "signs", location, from: at("thrown"), bends: signs, arrives: at("shown"), lasts: at("leaves") }),
+          AutoMovieMotionPosture.show({ id: "signs", location, from: at("thrown"), bends: signs, arrives: shown, lasts: leaves }),
           ...places.map((
             place: Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives">,
             index: number,
           ): StatementDraft =>
-            brought(`places${index}`, location, at("thrown"), { ...place, arrives: at("shown") }, at("leaves"))),
+            brought(`places${index}`, location, at("thrown"), { ...place, arrives: shown }, leaves)),
           ...back.way,
         ],
       };
@@ -220,36 +220,30 @@ export namespace AutoMovieMotionSocial {
   ): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ beats, returns, stance }) => {
-      const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `leaves${index - 1}`);
-      const last: IAutoMovieInstantReference = at(`leaves${beats.length - 1}`);
-      const back = returned(location, last, returns, own);
-      return {
-        moments: [
-          ...beats.flatMap((
-            { stays }: ISecretHandshake.IBeat,
-            index: number,
-          ): readonly StatementDraft[] => [
-            after(`contact${index}`, at(`way/beats${index}/contact`), 0), follows(`leaves${index}`, at(`contact${index}`), stays),
-          ]),
-          back.end,
-        ],
-        lasting: borne(stance, at("end")),
-        way: [
-          ...beats.flatMap((
-            { meets, draws, pose, arrives, loads }: ISecretHandshake.IBeat,
-            index: number,
-          ): readonly StatementDraft[] => [
-            AutoMovieMotionGrappling.hold({
-              id: `beats${index}`, location, from: before(index), holds: meets, arrives, loads, lasts: at(`leaves${index}`), stance: standing(pose), returns: [],
-            }),
-            ...draws.map((
-              place: AutoMovieMotionReach.IThrough.IPlace,
-              part: number,
-            ): StatementDraft => brought(`draws${index}Part${part}`, location, at(`contact${index}`), place, at(`leaves${index}`))),
-          ]),
-          ...back.way,
-        ],
-      };
+      const moments: StatementDraft[] = [];
+      const way: StatementDraft[] = [];
+      let from = at("begin");
+      for (const [index, { meets, draws, pose, arrives, loads, stays }] of beats.entries()) {
+        const contact = at(`contact${index}`);
+        const lasts = at(`leaves${index}`);
+        moments.push(
+          after(`contact${index}`, at(`way/beats${index}/contact`), 0),
+          follows(`leaves${index}`, contact, stays),
+        );
+        way.push(
+          AutoMovieMotionGrappling.hold({
+            id: `beats${index}`, location, from, holds: meets, arrives, loads, lasts,
+            stance: standing(pose), returns: [],
+          }),
+          ...draws.map((place, part) =>
+            brought(`draws${index}Part${part}`, location, contact, place, lasts)),
+        );
+        from = lasts;
+      }
+      const back = returned(location, from, returns, own);
+      moments.push(back.end);
+      way.push(...back.way);
+      return { moments, lasting: borne(stance, at("end")), way };
     });
   }
 
@@ -277,7 +271,7 @@ export namespace AutoMovieMotionSocial {
      * @exclusiveMinimum 0
      * @exclusiveMaximum 1
      */
-    readonly share: number;
+    readonly share: AutoMovieMotionPassage.IJump.IAir["share"];
 
     /**
      * What meets, face to face: chests, shoulders, hips. Speeds are those of its `begin` and `end`.
@@ -316,7 +310,11 @@ export namespace AutoMovieMotionSocial {
     ) => ({
       moments: [
         comes("low", at("begin"), crouches), comes("leave", at("low"), pushes), comes("land", at("leave"), flies),
-        after("contact", { type: "between", from: at("leave"), to: at("land"), share }, 0), follows("parts", at("contact"), dwell),
+        after("contact", {
+          type: "between", from: at("leave"), to: at("land"),
+          share: sharedNumber("@Social/airShare", share),
+        }, 0),
+        follows("parts", at("contact"), dwell),
         ...(lasts === null ? [] : [comes("end", at("land"), lasts)]),
       ],
       way: [
@@ -324,7 +322,11 @@ export namespace AutoMovieMotionSocial {
           { air, ...jump }: IChestBump.IJump,
           index: number,
         ): StatementDraft => AutoMovieMotionPassage.jump({
-          ...jump, id: `jumps${index}`, location, from: at("begin"), crouches: at("low"), pushes: at("leave"), flies: at("land"), air: { ...air, share }, lasts: lasts === null ? null : at("end"),
+          ...jump, id: `jumps${index}`, location, from: at("begin"),
+          crouches: at("low"), pushes: at("leave"), flies: at("land"),
+          // Skip the inner Social way so every jumper uses the contact's share.
+          air: { ...air, share: sharedNumber("@Social/../airShare", share) },
+          lasts: lasts === null ? null : at("end"),
         })),
         ...meets.map((
           join: IAutoMovieMotionJoin,
@@ -406,7 +408,7 @@ export namespace AutoMovieMotionSocial {
       readonly begins: AutoMovieMotionWhen;
     }) | null;
 
-    /** How long everything follows after the last part has arrived. */
+    /** How long everything follows after the last arrival. A zero dwell keeps the last aim at arrival. */
     readonly lasts: AutoMovieMotionWhen;
   }
   export namespace ITurnToSpeaker {
@@ -431,24 +433,28 @@ export namespace AutoMovieMotionSocial {
    */
   export function turnToSpeaker(props: ITurnToSpeaker): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ looks, pivot, lasts }) => ({
-      moments: [
-        comesLast("faced", [...looks.map((
-          _: ITurnToSpeaker.ILook,
-          index: number,
-        ) => at(`way/looks${index}/arrival`)), ...(pivot === null ? [] : [at("way/pivots/arrival")])]),
-        comes("end", at("faced"), lasts),
-      ],
-      way: [
-        ...looks.flatMap((
-          { begins, ...look }: ITurnToSpeaker.ILook,
-          index: number,
-        ): readonly StatementDraft[] => [
-          comes(`looksFrom${index}`, at("begin"), begins), AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at(`looksFrom${index}`), lasts: at("end") }),
-        ]),
-        ...pivoting(props, pivot),
-      ],
-    }));
+    return act(props, ({ looks, pivot, lasts }) => {
+      const arrivals = looks.map((_, index) => at(`way/looks${index}/arrival`));
+      if (pivot !== null) arrivals.push(at("way/pivots/arrival"));
+      const end = at("end");
+      return {
+        moments: [
+          // Preserve the exact tie for a single arrival. The compiler orders competing arrivals.
+          arrivals.length === 1 ? after("faced", arrivals[0]!, 0) : comesLast("faced", arrivals),
+          comes("end", at("faced"), lasts),
+        ],
+        way: [
+          ...looks.flatMap((
+            { begins, ...look }: ITurnToSpeaker.ILook,
+            index: number,
+          ): readonly StatementDraft[] => [
+            comes(`looksFrom${index}`, at("begin"), begins),
+            AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at(`looksFrom${index}`), lasts: end }),
+          ]),
+          ...pivoting(props, pivot),
+        ],
+      };
+    });
   }
 
   /** Looks that go to several things in turn. */
@@ -490,26 +496,24 @@ export namespace AutoMovieMotionSocial {
   export function doubleTake(props: IDoubleTake): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ takes }) => {
-      const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `leaves${index - 1}`);
-      return {
-        moments: [
-          ...takes.flatMap((
-            { arrives, stays }: IDoubleTake.ITake,
-            index: number,
-          ): readonly StatementDraft[] => [
-            comes(`arrival${index}`, before(index), arrives), comes(`leaves${index}`, at(`arrival${index}`), stays),
-          ]),
-          after("end", at(`leaves${takes.length - 1}`), 0),
-        ],
-        way: takes.flatMap((
-          { looks, shows }: IDoubleTake.ITake,
-          index: number,
-        ): readonly StatementDraft[] => [
-          ...looks.map((look: IAttends, part: number): StatementDraft =>
-            AutoMovieMotionReach.look({ ...look, id: `looks${index}Part${part}`, location, from: before(index), arrives: at(`arrival${index}`), lasts: at(`leaves${index}`) })),
-          ...(shows === null ? [] : [AutoMovieMotionPosture.show({ ...shows, id: `shows${index}`, location, from: before(index), lasts: at(`leaves${index}`) })]),
-        ]),
-      };
+      const moments: StatementDraft[] = [];
+      const way: StatementDraft[] = [];
+      let from = at("begin");
+      for (const [index, { arrives: when, stays, looks, shows }] of takes.entries()) {
+        const arrives = at(`arrival${index}`);
+        const lasts = at(`leaves${index}`);
+        moments.push(
+          comes(`arrival${index}`, from, when),
+          comes(`leaves${index}`, arrives, stays),
+        );
+        way.push(...looks.map((look, part) =>
+          AutoMovieMotionReach.look({ ...look, id: `looks${index}Part${part}`, location, from, arrives, lasts })));
+        if (shows !== null)
+          way.push(AutoMovieMotionPosture.show({ ...shows, id: `shows${index}`, location, from, lasts }));
+        from = lasts;
+      }
+      moments.push(after("end", from, 0));
+      return { moments, way };
     });
   }
 
@@ -541,19 +545,21 @@ export namespace AutoMovieMotionSocial {
    */
   export function peek(props: IPeek): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ leans, looks, rests, stays, returns, stance }) => {
-      const back = returned(location, at("leaves"), returns, own);
+    return act(props, ({ leans: { arrives, ...lean }, looks, rests, stays, returns, stance }) => {
+      const out = at("out");
+      const leaves = at("leaves");
+      const back = returned(location, leaves, returns, own);
       return {
-        moments: [comes("out", at("begin"), leans.arrives), follows("leaves", at("out"), stays), back.end],
+        moments: [comes("out", at("begin"), arrives), follows("leaves", out, stays), back.end],
         lasting: borne(stance, at("end")),
         way: [
-          brought("leans", location, at("begin"), { ...leans, arrives: at("out") }, at("leaves")),
-          ...looks.map((look: IAttends, index: number): StatementDraft => AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: at("out"), lasts: at("leaves") })),
+          brought("leans", location, at("begin"), { ...lean, arrives: out }, leaves),
+          ...looks.map((look: IAttends, index: number): StatementDraft => AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: out, lasts: leaves })),
           ...rests.map((
             join: IAutoMovieMotionJoin,
             index: number,
           ): StatementDraft =>
-            AutoMovieMotionContact.rest({ ...join, id: `rests${index}`, location, from: at("begin"), arrives: at("out"), lasts: at("leaves"), stance: UNSTATED })),
+            AutoMovieMotionContact.rest({ ...join, id: `rests${index}`, location, from: at("begin"), arrives: out, lasts: leaves, stance: UNSTATED })),
           ...back.way,
         ],
       };

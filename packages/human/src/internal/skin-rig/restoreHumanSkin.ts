@@ -6,6 +6,7 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import type { IHumanSurfaceNet } from "../profile-loft/IHumanSurfaceNet";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
 import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
@@ -18,7 +19,9 @@ import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
  * Each instance then owns a workspace for the shared operator.
  */
 export function restoreHumanSkin(
-  data: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate">,
+  data: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate"> & {
+    readonly surfaceNet?: IHumanSurfaceNet;
+  },
 ): IAutoMovieHumanPreparedSkin {
   const { bodyMesh, coordinates, owners }: typeof data = data;
   const bodyIndices: ArrayLike<number> | null =
@@ -52,6 +55,7 @@ export function restoreHumanSkin(
         mesh.skin?.strain === undefined ? [] : [[name, lazyProjection(mesh)]],
     ),
   );
+  let locator: IAutoMovieHumanPreparedSkin["locate"] | undefined;
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,
     coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {
@@ -70,11 +74,14 @@ export function restoreHumanSkin(
               "Prepared skin archive omitted material coordinates.",
             );
           }
-        : prepareLocateHumanSkinPoint({
-            coordinates,
-            owners,
-            indices: bodyIndices,
-          }),
+        : (point) => {
+            locator ??= prepareLocateHumanSkinPoint({
+              coordinates,
+              owners,
+              indices: bodyIndices,
+            });
+            return locator(point);
+          },
     instantiate(): IAutoMovieHumanSkinInstance {
       return createHumanSkinInstance(prepared, contact, strained, solveBody);
     },

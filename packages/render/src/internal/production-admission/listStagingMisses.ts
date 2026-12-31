@@ -68,13 +68,17 @@ export function listStagingMisses(
     const name: string = nameOf(statement);
     const bodies: readonly string[] = [...(parties.get(name) ?? [])];
     const subject: string = `The statement ${name}`;
-    const span: IAutoMovieMotionInterval | undefined = answers.length
-      ? {
-          start: Math.min(...answers.map(({ interval }) => interval.start)),
-          end: Math.max(...answers.map(({ interval }) => interval.end)),
-        }
-      : undefined;
-    for (const answer of answers) judge(subject, bodies, answer);
+    const needsSpan = unread.length || removed || assumed.length;
+    let start = Infinity;
+    let end = -Infinity;
+    for (const answer of answers) {
+      judge(subject, bodies, answer);
+      if (needsSpan) {
+        start = Math.min(start, answer.interval.start);
+        end = Math.max(end, answer.interval.end);
+      }
+    }
+    const span = needsSpan && answers.length ? { start, end } : undefined;
     if (unread.length)
       tell("unread", bodies, `Of the statement ${name} nothing read ${unread.join(", ")}.`, span);
     if (removed)

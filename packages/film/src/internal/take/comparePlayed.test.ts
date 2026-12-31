@@ -21,10 +21,14 @@ test("a play whose motion a branch keeps is compared by one frame", (): void => 
   assert.ok(edit.success);
   const drawn: number[] = [];
   /** A production whose plays have these motions, and of which one frame shows something else. */
-  function production(motions: readonly [string, string], changed: number = -1, pushes: readonly number[] = []): ProductionReader {
+  function production(motions: readonly [string, string], changed: number = -1, pushes: readonly number[] = [], prior?: string | number): ProductionReader {
     return {
       bound: { edit: edit.value },
-      plays: new Map(motions.map((digest, i) => ["ab"[i], { staged: { motion: { digest } }, pushes }])),
+      plays: new Map(motions.map((digest, i) => ["ab"[i], { staged: { motion: {
+        digest,
+        ...(typeof prior === "number" && i === 1 ? { carried: [prior] } : {}),
+        ...(typeof prior === "string" && i === 1 ? { history: { bodies: [0], second: 1, motion: { digest: prior } } } : {}),
+      } }, pushes }])),
       frame(index: number): ReturnType<ProductionReader["frame"]> {
         drawn.push(index);
         return { success: true, value: { productionSecond: index / 24, live: null, shown: null,
@@ -38,6 +42,13 @@ test("a play whose motion a branch keeps is compared by one frame", (): void => 
     return [comparePlayed(parent, child, join, isDeepStrictEqual), drawn.length];
   }
   assert.deepEqual(compare(production(["one", "two"]), production(["one", "two"])), [null, 4]);
+  assert.deepEqual(compare(production(["one", "two"], -1, [], "track"), production(["one", "two"], -1, [], "track")), [null, 4]);
+  assert.equal(compare(production(["one", "two"], -1, [], "track"), production(["one", "two"], 30, [], "clean"))[0], "changed played frame before the join");
+  // An archive can preserve the handoff index but lack the predecessor itself.
+  assert.deepEqual(compare(production(["one", "two"], -1, [], 0),
+    production(["one", "two"], -1, [], 0)), [null, 4]);
+  assert.equal(compare(production(["one", "two"], -1, [], 0),
+    production(["one", "two"], 30))[0], "changed played frame before the join");
   // The staging of the second play goes on in another way, so its twelve frames are read.
   assert.deepEqual(compare(production(["one", "two"]), production(["one", "other"])), [null, 26]);
   assert.deepEqual(compare(production(["one", "two"]), production(["one", "other"], 30))[0], "changed played frame before the join");

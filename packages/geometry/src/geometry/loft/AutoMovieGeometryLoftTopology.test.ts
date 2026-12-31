@@ -3,6 +3,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 describe("AutoMovieGeometryLoftTopology", () => {
+  test("an empty zipper leaves the prefix and the opposite phases untouched", () => {
+    const indices = [7, 8, 9];
+    const unread = new Proxy([0], { get() { throw new Error("unneeded phase"); } });
+    AutoMovieGeometryLoftTopology.zipper(indices, [], [], [], []);
+    AutoMovieGeometryLoftTopology.zipper(indices, [1], unread, [], []);
+    AutoMovieGeometryLoftTopology.zipper(indices, [], [], [1], unread);
+    assert.deepEqual(indices, [7, 8, 9]);
+  });
+
   test("zips unequal rings across the seam and advances the lower ring on a tie", () => {
     const indices: number[] = [90, 91, 92];
     AutoMovieGeometryLoftTopology.zipper(

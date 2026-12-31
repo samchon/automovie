@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentSeam,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandwear as Hand } from "../../models/garment/AutoMovieArchetypeHandwear";
-import { declareStrip } from "../garment-assembly/declareStrip";
+import type { AutoMovieArchetypeHandwear } from "../models/garment/AutoMovieArchetypeHandwear";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { sewRuns } from "../garment-pattern/sewRuns";
 
 /** The parts of a hand that the four stalls go round, in the order of the finger roots. */
 const FINGERS: readonly string[] = ["Index", "Middle", "Ring", "Little"];
@@ -16,28 +16,31 @@ const FINGERS: readonly string[] = ["Index", "Middle", "Ring", "Little"];
 /** Walk the thumb side first, then the finger roots from index to little finger. */
 export function declareHandwear(
   location: IAutoMovieCompilerLocation | undefined,
-  params: Hand.IParams,
-): D {
+  params: AutoMovieArchetypeHandwear.IParams,
+): IAutoMovieGarmentDeclaration {
   const { kind, side, palm, thumbBase, thumb, fingers, allowance, density, fabric, spacing } = params;
-  const width: number = fingers.reduce(
-    (total, digit) => total + digit.width,
-    0,
-  );
+  const figures: IAutoMovieGarmentDeclaration.IFigure[] = [
+    { id: "thumb.width", value: thumb.width },
+    ...fingers.map((digit, i) => ({ id: `finger${i}.width`, value: digit.width })),
+    { id: "palmWidth", value: { type: "sum", values: [0, ...fingers.map((_, i) => `finger${i}.width`)] } },
+    { id: "thumbLimit", value: garmentDifference(palm, "thumb.width") },
+    { id: "thumbEnd", value: { type: "sum", values: [thumbBase, "thumb.width"] } },
+  ];
+  const across = (id: string, times: number = 1): IAutoMovieGarmentDeclaration.Coordinate => ({ at: 0, plus: { [id]: times } });
+  const width: IAutoMovieGarmentDeclaration.Coordinate = across("palmWidth");
   const mirror: boolean = side === "left";
-  /** The way of the thumb across a part of this hand, which looks where the palm does. */
-  const out: number = side === "left" ? -1 : 1;
-  const hand: string = `${side}Hand`;
+  const hand: string = params.hand ?? `${side}Hand`;
   /** Before or behind a part, facing away from it. */
   const face = (
     around: string,
     before: boolean,
-    wide: number,
-    level: number,
-  ): D.IPlacement => ({
+    wide: string,
+    level: IAutoMovieGarmentDeclaration.Coordinate,
+  ): IAutoMovieGarmentDeclaration.IPlacement => ({
     around,
     within: true,
-    pivot: { x: wide / 2, y: 0 },
-    translation: { x: 0, y: level, z: before ? wide : -wide },
+    pivot: { x: across(wide, 0.5), y: 0 },
+    translation: { x: 0, y: level, z: across(wide, before ? 1 : -1) },
     turn: { y: before ? 0 : 180 },
   });
   const count: number = kind === "mitten" ? 1 : 4;
@@ -53,7 +56,7 @@ export function declareHandwear(
       path: "thumbBase",
       value: thumbBase,
       above: 0,
-      below: palm - thumb.width,
+      below: "thumbLimit",
       reason: "the thumb opens between wrist and knuckles",
     },
     {
@@ -63,40 +66,51 @@ export function declareHandwear(
       reason: "the cut encloses the seam",
     },
   ];
-  const runs: D.IRun[] = [
-    { id: "wrist", from: { x: 0, y: 0 }, opening: "wrist", allowance },
+  const runs: IAutoMovieGarmentDeclaration.IRun[] = [
+    // Each face needs a bend between its two seams, even on the coarsest cut.
+    { id: "wrist", from: { x: 0, y: 0 }, through: [{ x: across("palmWidth", 0.5), y: 0 }], opening: "wrist", allowance },
     { id: "lower", from: { x: width, y: 0 }, allowance },
     { id: "thumb", from: { x: width, y: thumbBase }, allowance },
-    { id: "upper", from: { x: width, y: thumbBase + thumb.width }, allowance },
+    { id: "upper", from: { x: width, y: across("thumbEnd") }, allowance },
   ];
-  let x: number = width;
-  for (const [i, finger] of fingers.entries()) {
-    runs.push({ id: `finger${i}`, from: { x, y: palm }, allowance });
-    x -= finger.width;
+  for (const i of fingers.keys()) {
+    const start: string = i === 0 ? "palmWidth" : `finger${i}.start`;
+    runs.push({ id: `finger${i}`, from: { x: across(start), y: palm }, allowance });
+    if (i + 1 < fingers.length)
+      figures.push({
+        id: `finger${i + 1}.start`,
+        value: garmentDifference(start, `finger${i}.width`),
+      });
   }
   runs.push({ id: "outside", from: { x: 0, y: palm }, allowance });
   const grain = { x: 0, y: 1 };
-  const pieces: D.IPiece[] = [
-    { id: "palm", grain, runs, mirror, placement: face(hand, true, width, 0) },
+  const pieces: IAutoMovieGarmentDeclaration.IPiece[] = [
+    { id: "palm", grain, runs, mirror, placement: face(hand, true, "palmWidth", 0) },
     {
       id: "back",
       grain,
       runs,
       mirror: !mirror,
-      placement: face(hand, false, width, 0),
+      placement: face(hand, false, "palmWidth", 0),
     },
   ];
-  const seams: IAutoMovieGarmentSeam[] = ["lower", "upper", "outside"].map(
-    (key) => sewRuns(key, "palm", "back", [key]),
+  const unknowns: IAutoMovieGarmentDeclaration.IUnknown[] = [];
+  const solve: IAutoMovieGarmentDeclaration.IFitting[] = [];
+  const seams: IAutoMovieGarmentSeam[] = ["lower", "upper", "outside"].flatMap(
+    (key) => AutoMovieArchetypeGarment.sew({ id: key, a: "palm", b: "back", runs: [key] }).seams!,
   );
   for (const [i, digit] of [thumb, ...fingers].entries()) {
     const id: string = i ? `finger${i - 1}` : "thumb";
     const path: string = i ? `fingers[${i - 1}]` : "thumb";
-    const { width: w, length, gusset, root = 0 } = digit;
-    // The shared pouch goes on along the hand.
-    const [around, level]: readonly [string, number] = i && kind === "mitten"
-      ? [hand, palm]
-      : [`${side}${i ? FINGERS[i - 1] : "Thumb"}`, root];
+    const { length, gusset, root = 0 } = digit;
+    // A shared pouch starts at the knuckles in the hand frame.
+    const shared: boolean = i !== 0 && kind === "mitten";
+    const around: string = shared
+      ? hand
+      : digit.ring ?? `${side}${i ? FINGERS[i - 1] : "Thumb"}`;
+    if (shared)
+      figures.push({ id: `${id}.root`, value: { type: "sum", values: [palm, root] } });
+    const level: IAutoMovieGarmentDeclaration.Coordinate = shared ? across(`${id}.root`) : root;
     limits.push(
       ...garmentLimits(path, digit, ["width", "length"], { above: 0, reason: "each digit has positive dimensions" }),
       {
@@ -107,26 +121,39 @@ export function declareHandwear(
         reason: "the gusset tapers to both ends",
       },
     );
+    figures.push(
+      { id: `${id}.gusset`, value: gusset },
+      { id: `${id}.startRise`, value: { type: "product", values: [length, 0.5] } },
+    );
     const front: string = `${id}.palm`;
     const back: string = `${id}.back`;
     for (const part of ["palm", "back"]) {
       const panel: string = `${id}.${part}`;
-      pieces.push(...declareStrip({
-        id: panel, width: w, length, allowance, mirror: part === "palm" ? mirror : !mirror,
-        placement: face(around, part === "palm", w, level),
+      pieces.push(...AutoMovieArchetypeGarment.strip({
+        id: panel, width: `${id}.width`, length, allowance, mirror: part === "palm" ? mirror : !mirror,
+        placement: face(around, part === "palm", `${id}.width`, level),
         free: { top: kind === "fingerless" ? `${id}.tip` : undefined },
-      }).pieces);
-      seams.push(sewRuns(panel, part, panel, [id], ["bottom"]));
+      }, kind === "fingerless" ? ["top"] : []).pieces);
+      seams.push(...AutoMovieArchetypeGarment.sew({ id: panel, a: part, b: panel, runs: [id], others: ["bottom"] }).seams!);
     }
     if (kind !== "fingerless")
-      seams.push(sewRuns(`${id}.tip`, front, back, ["top"]));
-    // Each half of the diamond's edge has half the seam length.
-    if (gusset >= length || gusset <= 0) continue;
-    const rise: number = Math.sqrt((length - gusset) * (length + gusset));
+      seams.push(...AutoMovieArchetypeGarment.sew({ id: `${id}.tip`, a: front, b: back, runs: ["top"] }).seams!);
+    // Both diamonds share one rise. Fit one folded edge to its stall.
+    const rise: string = `${id}.rise`;
+    unknowns.push({ id: rise, from: `${id}.startRise`, below: length });
+    solve.push({
+      unknowns: [rise],
+      lengths: [{
+        runs: [{ piece: `${id}.left`, run: "right" }],
+        equals: { runs: [{ piece: front, run: "left" }] },
+      }],
+    });
+    const middle: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [rise]: 0.5 } };
     for (const edge of ["left", "right"]) {
       const panel: string = `${id}.${edge}`;
       const other: string = edge === "left" ? "right" : "left";
-      const way: number = edge === "right" ? out : -out;
+      // The thumb lies on the positive X side of the right palm, mirrored on the left.
+      const positive = edge === side;
       pieces.push({
         id: panel,
         grain,
@@ -134,42 +161,48 @@ export function declareHandwear(
         placement: {
           around,
           within: true,
-          translation: { x: way * w, y: level, z: 0 },
-          turn: { y: way * 90 },
+          translation: { x: across(`${id}.width`, positive ? 1 : -1), y: level, z: 0 },
+          turn: { y: positive ? 90 : -90 },
         },
         runs: [
           {
             id: "right",
             from: { x: 0, y: 0 },
-            through: [{ x: gusset / 2, y: rise / 2 }],
+            through: [{ x: across(`${id}.gusset`, 0.5), y: middle }],
             allowance,
           },
           {
             id: "left",
-            from: { x: 0, y: rise },
-            through: [{ x: -gusset / 2, y: rise / 2 }],
+            from: { x: 0, y: { at: 0, plus: { [rise]: 1 } } },
+            through: [{ x: across(`${id}.gusset`, -0.5), y: middle }],
             allowance,
           },
         ],
       });
       seams.push(
-        sewRuns(`${panel}.palm`, front, panel, [edge], [other]),
-        sewRuns(`${panel}.back`, back, panel, [edge], [edge]),
+        ...AutoMovieArchetypeGarment.sew({ id: `${panel}.palm`, a: front, b: panel, runs: [edge], others: [other] }).seams!,
+        ...AutoMovieArchetypeGarment.sew({ id: `${panel}.back`, a: back, b: panel, runs: [edge], others: [edge] }).seams!,
       );
     }
   }
-  return {
-    type: "garment",
-    location,
+  return AutoMovieArchetypeGarment.draft(location, {
     id: "handwear",
     name: kind,
     density,
     fabric,
     spacing,
-    pieces,
+    figures,
+    unknowns,
+    solve,
+    parts: pieces.map(AutoMovieArchetypeGarment.panel),
     seams,
     limits,
-    holds: [{ opening: "wrist", around: hand }],
+    holds: [{
+      opening: "wrist",
+      around: hand,
+      ...(params.wristDepth !== undefined && { depth: params.wristDepth }),
+    }],
+    passages: params.passages,
     sites: [
       {
         type: "socket",
@@ -178,5 +211,5 @@ export function declareHandwear(
         depth: palm,
       },
     ],
-  };
+  });
 }

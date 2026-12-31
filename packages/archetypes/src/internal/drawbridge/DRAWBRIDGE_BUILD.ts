@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+import type { AutoMovieArchetypeDrawbridge } from "../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 
 /** The build of a drawbridge whose author states none; the sizes are estimates. */
 export const DRAWBRIDGE_BUILD: AutoMovieArchetypeDrawbridge.IBuild = {

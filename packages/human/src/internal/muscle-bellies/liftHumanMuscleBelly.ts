@@ -15,6 +15,8 @@ import { readHumanBellySection } from "./readHumanBellySection";
  *
  * @param extent Half extents of the limb at the place, outward and forward, in
  *   metres.
+ * @param at The place or its section when the shape of the belly was already read there.
+ * @param thickening Increase in radius per unit of radius at full effort, shared across one belly.
  * @returns The lift, 0 beyond the belly's ends.
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the radius of a slice that
  *   keeps its volume. It shortens the middle of the belly alone and holds both ends
@@ -22,14 +24,13 @@ import { readHumanBellySection } from "./readHumanBellySection";
 export function liftHumanMuscleBelly(
   belly: Pick<IHumanMuscleBelly, "sections" | "contraction">,
   extent: readonly [out: number, front: number],
-  at: number,
+  at: number | IHumanMuscleBelly.ISection,
+  thickening?: number,
 ): number {
-  const { sections, contraction }: typeof belly = belly;
-  if (at < sections[0]!.at || at > sections.at(-1)!.at) return 0;
-  const { width, depth }: IHumanMuscleBelly.ISection = readHumanBellySection(
-    sections,
-    at,
-  );
+  if (typeof at === "number" && (at < belly.sections[0]!.at || at > belly.sections.at(-1)!.at)) return 0;
+  const share = thickening ?? (1 / Math.sqrt(1 - belly.contraction) - 1);
+  if (share === 0) return 0;
+  const { width, depth } = typeof at === "number" ? readHumanBellySection(belly.sections, at) : at;
   const radius: number = Math.sqrt(extent[0] * extent[1] * width * depth);
-  return radius * (1 / Math.sqrt(1 - contraction) - 1);
+  return radius * share;
 }

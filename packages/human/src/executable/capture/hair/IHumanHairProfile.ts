@@ -1,7 +1,7 @@
 /** Cumulative scalp work and current residency of one mount. */
 export interface IHumanHairProfile {
   /**
-   * Cuts grown, each indexing the cranial wall once.
+   * Cover buffers built, including new blends of an existing crop.
    *
    * @minimum 0
    */

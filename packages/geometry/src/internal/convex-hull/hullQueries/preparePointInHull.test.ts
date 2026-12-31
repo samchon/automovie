@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { preparePointInHull } from "./preparePointInHull";
 
 describe("preparePointInHull", () => {
@@ -21,6 +22,25 @@ describe("preparePointInHull", () => {
       assert.equal(within(at(1.5, 0.5)), false);
       assert.equal(within(at(0.5, -1e-12)), false);
       assert.equal(within(at(0.5, -Number.EPSILON)), true);
+    }
+  });
+
+  test("uses extreme XZ half planes and reads each query coordinate once", () => {
+    for (const scale of [2 ** -600, 2 ** 600, Number.MAX_VALUE]) {
+      const contains = AutoMovieGeometryMath.preparePointInHull([
+        p(-scale, 0), p(0, -scale), p(scale, 0), p(0, scale),
+      ]);
+      assert.equal(contains(p(0, 0)), true);
+      assert.equal(contains(p(scale / 2, scale / 2)), true);
+      assert.equal(contains(p(scale, scale)), false);
+    }
+    for (const n of [32, 64]) {
+      const ring = Array.from({ length: n }, (_, x) => p(x, x * x));
+      const contains = AutoMovieGeometryMath.preparePointInHull(ring);
+      let reads = 0;
+      const at = { get x() { ++reads; return n / 2; }, get z() { ++reads; return n * n / 3; }, y: 0 };
+      assert.equal(contains(at), true);
+      assert.equal(reads, 2);
     }
   });
 

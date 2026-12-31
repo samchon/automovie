@@ -1,6 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 
-import type { IAutoMovieHumanSurveyPrior } from "@automovie/interface";
+import type { IAutoMovieHumanInput, IAutoMovieHumanSurveyPrior } from "@automovie/interface";
 import { test } from "vitest";
 
 import { estimateHumanBody } from "../parameter-resolution/estimateHumanBody";
@@ -116,4 +117,36 @@ test("a tape preserves estimation warnings alongside rejected independent fields
   assert.ok(!absent.success);
   assert.deepEqual(absent.errors.map(({ path }) => path), ["$.body.anatomy.waistDepth"]);
   assert.deepEqual(absent.warnings?.map(({ path }) => path), ["$.prior.ageYears"]);
+});
+
+test.each([16, 32])("Restore the admitted calf prior when an invalid tape becomes absent through %d edits", (count): void => {
+  const compiler = new AutoMovieCompiler();
+  const subject = { target: "human", id: "calf" } as const;
+  const anatomy = { sex: "female", stature: 1630 } as const;
+  const person = (massKg: number, calfCircumference: number): IAutoMovieHumanInput => ({
+    type: "human", id: subject.id, prior: { type: "mass", ageYears: 30, massKg },
+    parameters: { body: { anatomy: { ...anatomy, calfCircumference } } },
+  });
+  const read = () => compiler.model.product(subject, { type: "bodyMeasure", name: "shankRadius" });
+  try {
+    assert.ok(compiler.add(person(68, -5)).success);
+    for (let i = 0; i < count; ++i) {
+      const massKg = 68 + i;
+      if (i) assert.ok(compiler.update(person(massKg, -5)).success);
+      const expected = humanBodyMeasure({
+        type: "tape", name: "shankRadius", anatomy, prior: { type: "mass", ageYears: 30, massKg },
+      });
+      const result = read();
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      assert.ok(expected.success);
+      assert.equal(result.value, expected.value);
+      assert.equal(result.warnings?.filter((notice) => notice.path.endsWith("calfCircumference")).length, 1);
+    }
+    assert.ok(compiler.update(person(80, 360)).success);
+    const direct = read();
+    assert.ok(direct.success && Math.abs(direct.value - 0.36 / (2 * Math.PI)) < Number.EPSILON);
+    assert.ok(!direct.warnings?.length);
+  } finally {
+    compiler.close();
+  }
 });

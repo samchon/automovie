@@ -36,7 +36,7 @@ export function contentProduct(
       return modelDrivers(ask.content);
     case "moment": {
       const size: number = length(ask.demand.direction);
-      if (!(Math.abs(size - 1) <= UNIT_TOLERANCE)) issues.warnings.push({
+      if (Math.abs(size - 1) > UNIT_TOLERANCE) issues.warnings.push({
         ...familyFinding("model.product", "range", ["direction"], size,
           "The direction of an axis has length one, so this one is taken at that length.", "Give a direction of length one."),
         severity: "warning",
@@ -55,14 +55,14 @@ export function contentProduct(
       const axis = joint?.axes.find((a) => a.channel === demand.channel);
       if (!joint || axis?.unit !== "deg")
         throw new RangeError("Select a rotating joint axis");
-      const frame: IAutoMovieTransform = placed(content.joints).get(joint.id)!;
+      const frame: IAutoMovieTransform = placedJoint(content.joints, joint.id);
       const direction: IAutoMovieVector3 = rotateVector(
         frame.rotation,
         axis.direction,
       );
       const inertia: number = moment(
         content.moments,
-        modelDrivers(content)[joint.id]!,
+        modelDrivers(content, joint.id)[joint.id]!,
         frame.translation,
         direction,
       );
@@ -80,6 +80,27 @@ export function contentProduct(
         throw new RangeError("Invalid pull arm or torque");
       return { inertia, frictionTorque };
     }
+  }
+
+  /** Frame of a single joint at rest, composing only its ancestor chain. */
+  function placedJoint(
+    joints: readonly Pick<IModelRecord["joints"][number], "id" | "parent" | "rest">[],
+    targetId: string,
+  ): IAutoMovieTransform {
+    type JointRef = Pick<IModelRecord["joints"][number], "id" | "parent" | "rest">;
+    const byId: Map<string, JointRef> = new Map();
+    for (const entry of joints) byId.set(entry.id, entry);
+    const chain: IAutoMovieTransform[] = [];
+    let current: string | null = targetId;
+    while (current !== null) {
+      const entry: JointRef = byId.get(current)!;
+      chain.push(entry.rest);
+      current = entry.parent;
+    }
+    let frame: IAutoMovieTransform = chain[chain.length - 1]!;
+    for (let i: number = chain.length - 2; i >= 0; --i)
+      frame = compose(frame, chain[i]!);
+    return frame;
   }
 
   /** Frame of each joint at rest, in the model. */

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
+import type { AutoMovieArchetypeBar } from "../models/architecture/structure/AutoMovieArchetypeBar";
 
 /** The form of each named bar. */
 export const BAR_FORMS: Readonly<

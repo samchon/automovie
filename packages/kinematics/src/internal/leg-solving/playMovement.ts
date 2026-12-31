@@ -27,7 +27,9 @@ import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { foldAll } from "./foldAll";
 import { layByBody } from "./layByBody";
+import { listOpenFits } from "./listOpenFits";
 import { overlayAdded } from "./overlayAdded";
+import { requestedInstants } from "./requestedInstants";
 
 /**
  * Put what is stated and what was solved together as it is played.
@@ -79,28 +81,59 @@ export function playMovement(
     movement.added,
     movement,
   );
-  const solved: readonly IAutoMovieResolvedPieces[] = [
-    ...movement.corrections,
-    ...movement.raised,
-  ];
+  const solved: readonly IAutoMovieResolvedPieces[] =
+    movement.raised.length === 0
+      ? movement.corrections
+      : movement.corrections.length === 0
+        ? movement.raised
+        : [...movement.corrections, ...movement.raised];
   const inner: IAutoMovieResolvedPieces[] = [];
   const outer: IAutoMovieResolvedPieces[] = [];
+  let nullCoordsByLength: Map<number, readonly null[]> | undefined;
   for (const one of solved) {
     if (one.place === null) inner.push(one);
     else if (one.coordinates.some((curve) => curve !== null)) {
+      const length = one.coordinates.length;
+      nullCoordsByLength ??= new Map();
+      let empty = nullCoordsByLength.get(length);
+      if (empty === undefined) {
+        empty = new Array<null>(length).fill(null);
+        nullCoordsByLength.set(length, empty);
+      }
       inner.push({ ...one, holder: -1, place: null, attitude: null });
-      outer.push({ ...one, coordinates: one.coordinates.map(() => null) });
+      outer.push({ ...one, coordinates: empty });
     } else outer.push(one);
   }
-  const moved: readonly IAutoMovieResolvedPieces[] = movement.runs.flatMap(
-    ({ run }) => run.pieces,
-  );
-  const free: readonly IAutoMovieResolvedPieces[] = moved.filter(
-    (one) => one.place !== null,
-  );
+  const moved: readonly IAutoMovieResolvedPieces[] =
+    movement.runs.length === 0
+      ? EMPTY_PIECES
+      : movement.runs.flatMap(({ run }) => run.pieces);
+  const free: readonly IAutoMovieResolvedPieces[] =
+    moved.length === 0
+      ? EMPTY_PIECES
+      : moved.filter((one) => one.place !== null);
 
-  let beforeStops: Map<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined =
-    made?.beforeStops === undefined ? undefined : new Map(made.beforeStops);
+  let beforeStops: Map<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined;
+  let beforeStopsRef: ReadonlyMap<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined =
+    made?.beforeStops;
+  let ledJoints: Map<number, readonly IMadeMovement.ILedJoints[]> | undefined;
+  let ledJointsRef: ReadonlyMap<number, readonly IMadeMovement.ILedJoints[]> | undefined =
+    made?.led;
+  const ensureBeforeStops = (): Map<number, ReadonlyMap<number, IAutoMovieStagedCurve>> => {
+    if (beforeStops === undefined) {
+      beforeStops = beforeStopsRef === undefined ? new Map() : new Map(beforeStopsRef);
+      beforeStopsRef = beforeStops;
+    }
+    return beforeStops;
+  };
+  const ensureLedJoints = (): Map<number, readonly IMadeMovement.ILedJoints[]> => {
+    if (ledJoints === undefined) {
+      ledJoints = ledJointsRef === undefined ? new Map() : new Map(ledJointsRef);
+      ledJointsRef = ledJoints;
+    }
+    return ledJoints;
+  };
+  const swings: Map<number, ReadonlyMap<number, IAutoMovieMotionInterval>> = new Map(made?.swings);
   const joints: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
     listInputs(movement.stated, added.pieces, inner, moved),
     made?.joints,
@@ -112,22 +145,47 @@ export function playMovement(
       );
       if (!folded.success) return folded;
       // Only bodies whose joint inputs changed need a new reference for later corrections.
-      if (beforeStops !== undefined)
-        for (const body of bodies) beforeStops.delete(body);
+      if (beforeStopsRef !== undefined) {
+        for (const body of bodies)
+          if (beforeStopsRef.has(body)) ensureBeforeStops().delete(body);
+      }
+      if (ledJointsRef !== undefined) {
+        for (const body of bodies)
+          if (ledJointsRef.has(body)) ensureLedJoints().delete(body);
+      }
+      for (const body of bodies) swings.delete(body);
       // A joint that one stop has braked before keeps the curve from before that one.
       const remember = (
         body: number,
         curves: ReadonlyMap<number, IAutoMovieStagedCurve>,
-      ): void =>
-        void (beforeStops ??= new Map()).set(body, new Map([...curves, ...(beforeStops.get(body) ?? [])]));
+      ): void => {
+        const map = ensureBeforeStops();
+        map.set(body, new Map([...curves, ...(map.get(body) ?? [])]));
+      };
+      const rememberLed = (
+        body: number,
+        records: readonly IMadeMovement.ILedJoints[],
+      ): void => void ensureLedJoints().set(body, records);
       const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
         timed,
-        keepSwings(timed, keepRanges(timed, folded.value, remember), inner, remember),
+        keepSwings(
+          timed,
+          keepRanges(timed, folded.value, remember),
+          inner,
+          remember,
+          (body, unproved): void => void swings.set(body, unproved),
+        ),
       );
       return stood.success
         ? endReleases(
             timed,
-            layJoints(standParted(staging, keepLed(timed, stood.value, remember)), movement.runs),
+            layJoints(
+              standParted(
+                staging,
+                keepLed(timed, stood.value, remember, made?.led, rememberLed, requestedInstants(timed.passes)),
+              ),
+              movement.runs,
+            ),
             movement.runs,
             false,
           )
@@ -168,6 +226,7 @@ export function playMovement(
     listPieces(rooted.value),
     movement.led,
     made?.kept,
+    movement.masses,
   );
   if (!kept.success) return kept;
   const laid: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
@@ -185,7 +244,7 @@ export function playMovement(
   const rolled: ReturnType<typeof layRolling> = layRolling(
     timed,
     listPieces(laid.value),
-    handOver(timed.rolling, movement),
+    handOver(timed.rolling, movement, free),
     made?.rolled,
   );
   if (!rolled.success) return rolled;
@@ -204,11 +263,16 @@ export function playMovement(
       added,
       pieces,
       locks: holdLocks(timed, pieces),
-      slips: rolled.value.findings,
+      slips: [
+        ...rolled.value.findings,
+        ...listOpenFits(staging, { ...(ledJointsRef && { led: ledJointsRef }), swings, carried: carried.value }),
+      ],
       made: {
         of,
         joints: joints.value,
-        ...(beforeStops?.size ? { beforeStops } : {}),
+        ...(beforeStopsRef?.size ? { beforeStops: beforeStopsRef } : {}),
+        ...(ledJointsRef?.size ? { led: ledJointsRef } : {}),
+        ...(swings.size > 0 ? { swings } : {}),
         carried: carried.value,
         rooted: rooted.value,
         kept: kept.value,
@@ -218,6 +282,8 @@ export function playMovement(
     },
   };
 }
+
+const EMPTY_PIECES: readonly IAutoMovieResolvedPieces[] = [];
 
 /**
  * Keep the played curves up to the decision that began this leg.
@@ -379,15 +445,25 @@ function stripResumedOuter(
 }
 
 /**
- * Let a mass, or a way to a target, take over what rolling has moved.
+ * Let a mass, a way to a target or a simulated root take over what rolling has moved.
  *
  * Their curves begin at what is there, rolling included, so nothing of it may lie on them again.
  */
 function handOver(
   plan: IRollingPlan,
   { led, taken }: Pick<IMovement, "led" | "taken">,
+  free: readonly IAutoMovieResolvedPieces[],
 ): IRollingPlan {
   if (plan.layers.length === 0) return plan;
+  const starts = new Map<number, Set<number>>();
+  for (const roots of [led, free])
+    for (const { body, interval } of roots) {
+      // A still sample cannot cover the following span in layRuns.
+      if (roots === free && interval.start === interval.end) continue;
+      const known = starts.get(body);
+      if (known) known.add(interval.start);
+      else starts.set(body, new Set([interval.start]));
+    }
   return {
     ...plan,
     layers: plan.layers.map((layer): IRollingPlan.ILayer => {
@@ -398,7 +474,9 @@ function handOver(
         ...layer,
         taken: [
           ...layer.taken,
-          ...led.flatMap(({ body, interval: { start } }) => (body === layer.body && start > begin ? [{ coordinate: -1, second: start }] : [])),
+          ...Array.from(starts.get(layer.body) ?? []).flatMap((second) =>
+            second > begin ? [{ coordinate: -1, second }] : [],
+          ),
           ...taken.flatMap(({ body, coordinate, second }) =>
             body === layer.body && layer.leads.some(({ coordinates }) => coordinates.includes(coordinate)) ? [{ coordinate, second }] : [],
           ),

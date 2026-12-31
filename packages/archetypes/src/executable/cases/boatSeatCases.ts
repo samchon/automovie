@@ -1,8 +1,9 @@
-import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBoat } from "../../templates/vehicles/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The Peake boat's five thwarts stand 28 in apart (USNI Proceedings, June 1890). */
 const LAUNCH_APART: number = 28 * AutoMovieArchetypeUnits.INCH;
@@ -48,12 +49,10 @@ const OAR_CLEARANCES: readonly IArchetypePromise[] = (["left", "right"] as const
 export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
   "launch-thwarts-32-in-apart": {
     create: () =>
-      AutoMovieArchetypeBoat.create(
+      asPartCase("case", AutoMovieArchetypeBoat.part(
         {
           kind: "launch",
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       ahead("thwart0", "thwart1", LAUNCH_APART),
       ahead("thwart1", "thwart2", LAUNCH_APART),
@@ -84,7 +83,7 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "launch-of-nine-thwarts": {
     create: () =>
-      AutoMovieArchetypeBoat.create({ ...LONG_LAUNCH, thwarts: 9 }, 1),
+      asPartCase("case", AutoMovieArchetypeBoat.part({ ...LONG_LAUNCH, thwarts: 9 }), { seed: 1 }),
     promises: [
       ahead("thwart0", "thwart8", 8 * LAUNCH_APART),
       {
@@ -102,12 +101,12 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "launch-of-half-a-thwart": {
     create: () =>
-      AutoMovieArchetypeBoat.create({ ...LONG_LAUNCH, thwarts: 2.5 }, 1),
+      asPartCase("case", AutoMovieArchetypeBoat.part({ ...LONG_LAUNCH, thwarts: 2.5 }), { seed: 1 }),
     faults: "The crew sits on thwarts.",
   },
   "canoe-sides-rise-to-its-end-posts": {
     create: () =>
-      AutoMovieArchetypeBoat.create({
+      AutoMovieArchetypeBoat.part({
         kind: "canoe",
         model: "prospector16",
         layup: "fiberglass",
@@ -135,13 +134,11 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "rowboat-forward-thwart-32-in-ahead": {
     create: () =>
-      AutoMovieArchetypeBoat.create(
+      asPartCase("case", AutoMovieArchetypeBoat.part(
         {
           kind: "rowboat",
           measurements: WATERCRAFT_INPUTS.boatMeasurements,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       ahead("thwart0", "thwart1", ROWBOAT_APART),
       ...(["leftOarlock", "rightOarlock"] as const).map(
@@ -173,7 +170,7 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "rowboat-lock-sunk-into-its-rail": {
     create: () =>
-      AutoMovieArchetypeBoat.create({
+      AutoMovieArchetypeBoat.part({
         kind: "rowboat",
         measurements: WATERCRAFT_INPUTS.boatMeasurements,
         lock: 0.045,

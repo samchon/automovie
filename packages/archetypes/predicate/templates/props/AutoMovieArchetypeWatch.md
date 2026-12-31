@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeWatch.ts#AutoMovieArchetypeWatch.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates to `src/internal/templates/watch/device-forms/declareWatchPart.ts#declareWatchPart`, passing `params` and `REFERENCE`. The public template and its reachable helper closure under `src/internal/templates/watch/` import only `@automovie/interface`, public primitives (`AutoMovieArchetypeDraw`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeUnits`), public template `AutoMovieArchetypeShell`, and own helpers. `declareWatchPart` reads published F-91W values from `WORN_PROP_DRAW_BANDS.watch` via `ownSizes`, declares either a flat `strap` box or a closed `strapRing` (when `params.wristDiameter` is given), `buckle`, slabbed `case` (with `CASE` density estimate), optional endless-hinge `crown` (`addCrown`), optional endless-hinge `hourHand`/`minuteHand` (`addHands`) linked by `followingJoint("hourHand", "minuteHand", MEASURE.over(1, 12))`, and `grip`/`face`/`bezel`/`wear`/`clasp` plus optional `crownPinch`/`hourHandTip`/`minuteHandTip` sites via `declareObjectPart`. Omitted crown and hands branches are not emitted, and all coordinates stay symbolic (`MEASURE.plus`, `less`, `times`, `over`). Geometry, joint couplings, mass allocation, and findings belong to the compiler, geometry, kinematics, and physics owners without local solving or stores.
+
+- satisfied: true

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBranch,
   IAutoMovieRig,
@@ -100,7 +100,7 @@ export function extendFigureRig(
       ? mirror(branch.frame)
       : branch.frame;
     const frame: IAutoMovieRigidTransform = inSkin && !surfaces.has(parent)
-      ? R.prepareCompose(inSkin(parent))(local)
+      ? AutoMovieGeometryRigidTransform.prepareCompose(inSkin(parent))(local)
       : local;
     const mass: IAutoMovieRigMass | undefined = branch.mass;
     links.push({

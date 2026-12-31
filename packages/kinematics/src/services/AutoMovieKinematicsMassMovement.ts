@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { moveCommonMasses } from "../internal/mass-movement/moveCommonMasses";
@@ -126,11 +127,23 @@ export namespace AutoMovieKinematicsMassMovement {
 
   /** The ball in which one chain to a contact keeps the centre of mass. */
   export interface IReach {
+    /** First link on this body's branch from the root. Contacts on one branch share it. */
+    readonly branch?: number;
+
     /** Middle of the ball over the phase, metres in the world: the centre of mass over a chain without length. */
     readonly middle: IAutoMovieStagedCurve;
 
     /** Its radius, the greatest length of the chain, metres. */
     readonly span: number;
+
+    /** Measured lengths in metres when exactly two rigid links join the endpoints. */
+    readonly bars?: readonly [upper: number, lower: number];
+
+    /** Maximum speed of their hinge, degrees per second, when stated. */
+    readonly bendSpeed?: number;
+
+    /** Maximum acceleration of their hinge, degrees per second squared, when stated. */
+    readonly bendAcceleration?: number;
 
     /**
      * The least length to which the chain folds, metres, where its first joint is over the last one through
@@ -187,7 +200,12 @@ export namespace AutoMovieKinematicsMassMovement {
     /** The contact at the begin of the phase. */
     readonly at: IAutoMovieResolvedContact;
 
-    /** Its place and attitude over the phase, relative to `at`, or `null` at rest. */
+    /**
+     * Its place and attitude over the phase, relative to `at`, or `null` at rest.
+     * Caller-supplied curves define the displacement. When ContactReading retains the original
+     * frame, pressure and carry read that frame at the requested side. The fitted rows provide
+     * sampling knots and cannot certify rest between them.
+     */
     readonly moves: IAutoMovieResolvedPieces | null;
 
     /**
@@ -276,6 +294,17 @@ export namespace AutoMovieKinematicsMassMovement {
      */
     readonly along: readonly IAlong[];
 
+    /**
+     * Additional pressure limits oblique to the independent pose axes. Each bounds
+     * the projection of the centre in metres along the original world unit vector.
+     * These limits add no pose target or weight.
+     */
+    readonly transferLimits?: readonly {
+      readonly direction: IAutoMovieVector3;
+      readonly least: number;
+      readonly most: number;
+    }[];
+
     /** Number of the statement that asks for it, or -1 for a base. */
     readonly statement: number;
 
@@ -293,6 +322,9 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /** Distance from the origin of the world along it, metres. */
     readonly place: number;
+
+    /** Permitted projection in metres at a pressure transfer, measured in the declared direction. */
+    readonly within?: { readonly least: number; readonly most: number };
 
     /** Wanted terminal velocity along the same direction, metres per second. Absent, only the place is stated. */
     readonly rate?: number;
@@ -331,11 +363,12 @@ export namespace AutoMovieKinematicsMassMovement {
    * with its given friction, a round side on an axle with no more than that axle passes on, and a
    * mass that hangs from points above it swings. These too follow from their forces.
    *
-   * Over contacts in one plane at about one height the load goes straight from support to support
-   * and lies inside both at each change. The mass above it then has a closed form with two
-   * exponentials for each phase, found in one pass backward and one forward. Everywhere else a key
+   * Over level contacts the load moves between pressure nodes. The mass above each segment
+   * follows two exponentials. A missed entry speed or position can require a fit of the
+   * pressure nodes within their support limits. The pressure may change sides at a transfer
+   * while the centre and its velocity remain continuous. Everywhere else a key
    * stands at each change of what bears the mass, at each wish and at both ends, and cubics that do
-   * not run beyond the keys join them. No movement is searched for.
+   * not run beyond the keys join them.
    *
    * Every group gets a movement, also where its contacts do not bear it. Whether they do is
    * asked of the finished movement, and a flight that misses its end tells by how much. `missed`
@@ -365,10 +398,14 @@ export namespace AutoMovieKinematicsMassMovement {
    *
    * It is computed once for groups that depend on each other. The cost grows with the phases, the
    * wishes and the corners of the contacts, whatever the bodies are.
+   *
+   * @param work Optional observer of this movement alone, charged before each course, support search and
+   *   record. It is not kept and changes no answer. One that throws leaves no answer.
    */
   export function move(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<IAnswer, IAnswer> {
-    return moveCommonMasses(props);
+    return moveCommonMasses(props, work);
   }
 }

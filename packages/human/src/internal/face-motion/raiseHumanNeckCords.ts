@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryUnitStepOperations,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -50,7 +50,7 @@ export function raiseHumanNeckCords({ positions, normals, stations, joints, oute
     sideHumanFaceStations(stations, 1),
     sideHumanFaceStations(stations, -1),
   ];
-  const unit: number = V.distance(one!.globe, [
+  const unit: number = AutoMovieGeometrySolidVector.distance(one!.globe, [
     two!.globe[0],
     two!.globe[1],
     -two!.globe[2],
@@ -62,7 +62,7 @@ export function raiseHumanNeckCords({ positions, normals, stations, joints, oute
     const name: string = `neckTension${suffix}`;
     const breast: AutoMovieVector3Tuple | undefined = joints.get(side === 1 ? "rightShoulder" : "leftShoulder");
     const arm: AutoMovieVector3Tuple | undefined = joints.get(side === 1 ? "rightUpperArm" : "leftUpperArm");
-    const axis: AutoMovieVector3Tuple | null = skull && neck ? V.unit(V.sub(neck, skull)) : null;
+    const axis: AutoMovieVector3Tuple | null = skull && neck ? AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(neck, skull)) : null;
     /** A station of the face moved by distances between the eyes forward, up and outward. */
     const from = (
       station: AutoMovieVector3Tuple,
@@ -72,7 +72,7 @@ export function raiseHumanNeckCords({ positions, normals, stations, joints, oute
     ];
     const cords: readonly ICord[] = !skull || !axis || !breast || !arm ? [] : [
       lay(from(own.tragion, MASTOID), breast, STERNOMASTOID),
-      lay(from(own.menton, UNDER_JAW), V.combine([[1 - COLLAR, breast], [COLLAR, arm]]), PLATYSMA),
+      lay(from(own.menton, UNDER_JAW), AutoMovieGeometrySolidVector.combine([[1 - COLLAR, breast], [COLLAR, arm]]), PLATYSMA),
     ].flatMap((cord: ICord | null): ICord[] => cord === null ? [] : [cord]);
     if (cords.length < 2) {
       notes.push({
@@ -101,8 +101,8 @@ export function raiseHumanNeckCords({ positions, normals, stations, joints, oute
       end: AutoMovieVector3Tuple,
       form: ICord["form"],
     ): ICord | null {
-      const along: AutoMovieVector3Tuple | null = V.unit(V.sub(end, start));
-      return along && { start, along, length: V.distance(start, end), form };
+      const along: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(end, start));
+      return along && { start, along, length: AutoMovieGeometrySolidVector.distance(start, end), form };
     }
 
     /** How far one cord lifts the skin at a place, metres. */
@@ -110,19 +110,19 @@ export function raiseHumanNeckCords({ positions, normals, stations, joints, oute
       { start, along, length, form }: ICord,
       at: AutoMovieVector3Tuple,
     ): number {
-      const far: AutoMovieVector3Tuple = V.sub(at, start);
-      const share: number = V.dot(far, along) / length;
+      const far: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(at, start);
+      const share: number = AutoMovieGeometrySolidVector.dot(far, along) / length;
       if (share <= 0 || share >= 1) return 0;
-      const foot: AutoMovieVector3Tuple = V.combine([[1, start], [share * length, along]]);
+      const foot: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([[1, start], [share * length, along]]);
       // The way out of the neck at this place of the cord, square to the cord.
-      const off: AutoMovieVector3Tuple = V.sub(foot, skull!);
-      const away: AutoMovieVector3Tuple = V.combine([[1, off], [-V.dot(off, axis!), axis!]]);
-      const out: AutoMovieVector3Tuple | null = V.unit(V.combine([[1, away], [-V.dot(away, along), along]]));
+      const off: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(foot, skull!);
+      const away: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([[1, off], [-AutoMovieGeometrySolidVector.dot(off, axis!), axis!]]);
+      const out: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.combine([[1, away], [-AutoMovieGeometrySolidVector.dot(away, along), along]]));
       if (out === null) return 0;
-      const beside: number = V.dot(V.sub(at, foot), V.cross(along, out)) / (unit * form.breadth);
+      const beside: number = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(at, foot), AutoMovieGeometrySolidVector.cross(along, out)) / (unit * form.breadth);
       if (Math.abs(beside) >= 1) return 0;
       const { smoothstepBetween: step } = AutoMovieGeometryUnitStepOperations;
-      const depth: number = Math.abs(V.dot(V.sub(at, foot), out)) / unit;
+      const depth: number = Math.abs(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(at, foot), out)) / unit;
       const profile: number = 1 - beside * beside;
       return unit * form.height * (profile * profile) *
         step(0, ENDS.top, share) * step(1, 1 - ENDS.bottom, share) * step(DEPTH.none, DEPTH.whole, depth);

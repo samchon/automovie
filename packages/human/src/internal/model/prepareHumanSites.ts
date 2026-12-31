@@ -1,13 +1,13 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieModelProducts,
   IAutoMovieResult,
-  IAutoMovieCompilerModel as Model,
+  IAutoMovieCompilerModel,
 } from "@automovie/interface";
 
 import type { IHumanPlacedSite } from "./IHumanPlacedSite";
@@ -16,24 +16,24 @@ import { humanFinding } from "./humanFinding";
 
 /** Measure sites of a body once, and read them on its placed links afterwards. */
 export function prepareHumanSites(
-  names: readonly Model.ISite["site"][],
-  measure: (name: Model.ISite["site"]) =>
+  names: readonly IAutoMovieCompilerModel.ISite["site"][],
+  measure: (name: IAutoMovieCompilerModel.ISite["site"]) =>
     IAutoMovieResult<IAutoMovieModelProducts.ISite, IAutoMovieCompilerFinding, IAutoMovieModelProducts.ISite | null>,
-): IAutoMovieResult<IHumanSites, IAutoMovieCompilerFinding, null> {
-  const sites: IAutoMovieModelProducts.ISite[] = [];
+): IAutoMovieResult<IHumanSites, IAutoMovieCompilerFinding, IHumanSites | null> {
+  const sites: IHumanSites["sites"][number][] = [];
   const errors: IAutoMovieCompilerFinding[] = [];
   const warnings: IAutoMovieCompilerFinding[] = [];
-  for (const site of names) {
+  for (const [index, site] of names.entries()) {
     const result = measure(site);
     if (result.warnings) warnings.push(...result.warnings);
-    if (result.success) sites.push(result.value);
-    else errors.push(...result.errors);
+    if (result.value !== null) sites.push({ ...result.value, index });
+    if (!result.success) errors.push(...result.errors);
   }
   const notices = warnings.length ? { warnings } : {};
-  if (errors.length) return { success: false, value: null, errors, ...notices };
+  if (errors.length && !sites.length) return { success: false, value: null, errors, ...notices };
   const frames = sites.map((site) => ({
     site,
-    rotation: Rotation.aimPlane(
+    rotation: AutoMovieGeometryRotationOperations.aimPlane(
       { x: 0, y: 1, z: 0 },
       { x: 0, y: 0, z: 1 },
       site.normal,
@@ -41,12 +41,12 @@ export function prepareHumanSites(
       0,
     ),
   }));
-  return { success: true, ...notices, value: {
+  const reader: IHumanSites = {
     sites,
     read(frameOf) {
       const value: IHumanPlacedSite[] = [];
-      const missing: IAutoMovieCompilerFinding[] = [];
-      for (const { site: { bone, point, normal }, rotation } of frames) {
+      const missing: IAutoMovieCompilerFinding[] = errors.slice();
+      for (const { site: { index, bone, point, normal }, rotation } of frames) {
         const carrier = frameOf(bone);
         if (carrier === undefined) {
           missing.push({ ...humanFinding("human.prepareSites", "reference", [bone],
@@ -55,12 +55,18 @@ export function prepareHumanSites(
           continue;
         }
         value.push({
-          point: V.add(carrier.position, Q.rotateVector(carrier.rotation, point)),
-          normal: Q.rotateVector(carrier.rotation, normal),
-          rotation: Q.multiply(carrier.rotation, rotation),
+          index,
+          point: AutoMovieGeometryVector3.add(carrier.position, AutoMovieGeometryQuaternion.rotateVector(carrier.rotation, point)),
+          normal: AutoMovieGeometryQuaternion.rotateVector(carrier.rotation, normal),
+          rotation: AutoMovieGeometryQuaternion.multiply(carrier.rotation, rotation),
         });
       }
-      return missing.length ? { success: false, value: null, errors: missing } : { success: true, value };
+      return missing.length
+        ? { success: false, value: value.length ? value : null, errors: missing, ...notices }
+        : { success: true, value, ...notices };
     },
-  } };
+  };
+  return errors.length
+    ? { success: false, value: reader, errors, ...notices }
+    : { success: true, value: reader, ...notices };
 }

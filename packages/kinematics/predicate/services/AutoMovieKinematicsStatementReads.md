@@ -1,25 +1,25 @@
 # src/services/AutoMovieKinematicsStatementReads.ts#AutoMovieKinematicsStatementReads.find
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the frames and coordinates that the statements name and the joint trees of the rigs. The call path has 92 declarations in 44 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: walks the joint tree from each named frame or coordinate to the root and lists what reads each. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Statically analyzes an `IAutoMovieResolvedStaging` to compute each statement's read/movable unknowns (`statements`), inverted per-body/per-coordinate reader lists (`bodies`), root offsets (`roots`), and rig/statement ties (`ties`) via `src/internal/staging-reading/findReads.ts`. Contains no motion-, action-, character-, or rig-specific branches.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. The dependency pass omits common ancestor joints for an intra-body distance and omits movement for a pass meeting. It reads no pose or timestamp.
+- Direct calculation: reviewed and applied. Uses static kinematic-tree ancestry walks (`prepareWays`) and solid-owner lookup (`prepareSolidOwners`) with zero solving or simulation.
+- Solving: reviewed and not applicable. Zero solves or simulations run inside `find`.
+- Decomposition: reviewed and applied. Prepares `roots`, `ways`, `wished`, and `ownersOf` once, then analyzes each statement independently and inverts the adjacency lists into typed `Int32Array`s.
+- Bounds: reviewed and not applicable. Exact conservative static dependency over-approximation.
+- Simplification: reviewed and applied. Prepares `ways`, `wished`, and `ownersOf` once across all statements, packs inverted reader lists into `Int32Array`, and `src/internal/staging-reading/findReads.ts` reuses one shared `empty = new Int32Array(0)` for unread coordinates.
+- Approximation: reviewed and not applicable. Sound static dependency analysis.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/internal/stated-ties/statedTies.test.ts` (4 cases), `packages/kinematics/src/services/AutoMovieKinematicsBaseChecking.test.ts` (49 cases), `packages/kinematics/src/services/AutoMovieKinematicsClipFitting.test.ts` (31 cases), `packages/kinematics/src/services/AutoMovieKinematicsMotionDemand.test.ts` (9 cases) and 6 more files. Since CI commit d7d2963f66, 1 files of the call path, such as `packages/kinematics/src/internal/staging-reading/PREDICATE_FIELDS.ts` changed (compared to 89e1166bbc), and no finished CI run has reported on this source, so the promise is unverified. Repair: run unit (engine) on the head and judge again.
+Prepares `ways`, `wished`, and `ownersOf` once per `find` call, shares one empty `Int32Array(0)` for unread coordinates, feeds `AutoMovieKinematicsMotionDemand`, `AutoMovieKinematicsSolveOrder`, and `AutoMovieKinematicsStagingReporting` so downstream passes never recompute statement dependencies, and uses no global caches or `WeakMap`, requiring zero playback solves.
 
-- satisfied: false
+- satisfied: true

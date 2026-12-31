@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import type { AutoMovieArchetypePram } from "../models/vehicles/land/AutoMovieArchetypePram";
 
 /**
  * What a pram is built of where its author states nothing, metres. The maker

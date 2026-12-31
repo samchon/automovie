@@ -10,10 +10,10 @@ import type { IMadeRig } from "../../rig-reading/IMadeRig";
 import { queryFindings } from "../../rig-reading/queryFindings";
 import { rigAnswer } from "../../rig-reading/rigAnswer";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { partKey } from "./partKey";
 
 /**
- * Create a drawn-offset reader for `"part-model"` declarations backed by the session's
- * shared `partModel.compile` and `partModel.appearance` queries.
+ * Measure the realized drawing in the same snapshot as its link bindings.
  */
 export function createPartModelDrawnReader(
   openQueries: () => IPartModelQueries,
@@ -26,32 +26,18 @@ export function createPartModelDrawnReader(
     Readonly<Record<string, number>>,
     Readonly<Record<string, number>>
   > => {
-    const queryKey = {
-      id: key.id,
-      ...(key.scope === undefined ? {} : { scope: key.scope }),
-    };
-    const compiled = request.run({ selection: key }, (context) =>
-      openQueries().compile(context, queryKey),
+    const queryKey = partKey(key.id, key.scope);
+    const drawing = request.run({ selection: key }, (context) =>
+      openQueries().drawing(context, queryKey),
     );
-    if (compiled.value === null) {
-      const { errors, warnings } = queryFindings([compiled]);
-      return rigAnswer({}, errors, warnings);
-    }
-    const appearance = request.run({ selection: key }, (context) =>
-      openQueries().appearance(context, queryKey),
-    );
-    const { errors, warnings } = queryFindings([compiled, appearance]);
-    if (appearance.value === null) return rigAnswer({}, errors, warnings);
+    const { errors, warnings } = queryFindings([drawing]);
+    if (drawing.value === null) return rigAnswer({}, errors, warnings);
+    const { scene, joints, fixedParts, lines } = drawing.value;
     return rigAnswer(
       AutoMovieKinematicsRigMaking.drawn({
-        source: {
-          joints: compiled.value.joints,
-          entity: null,
-          fixedParts: compiled.value.fixedParts,
-          lines: compiled.value.model.spans,
-        },
+        source: { joints, entity: null, fixedParts, lines },
         rig,
-        scene: appearance.value,
+        scene,
       }),
       errors,
       warnings,

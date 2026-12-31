@@ -18,7 +18,7 @@ import { prepareHumanTuskOpening } from "./prepareHumanTuskOpening";
 export function checkHumanTuskSpace(
   selected: readonly ICrown[],
   pieces: readonly IPiece[],
-  surface: (IHumanSurface & { readonly mouth?: IHumanMouth }) | undefined,
+  surface: (Omit<IHumanSurface, "normals"> & { readonly mouth?: IHumanMouth }) | undefined,
   notes: IAutoMovieConstructionDiagnostic[],
 ): void {
   const mesh = (positions: number[], indices: number[]): IAutoMovieMesh =>
@@ -42,7 +42,13 @@ export function checkHumanTuskSpace(
       )
     : [];
   const opened = surface?.mouth && nearby && requests.length
-    ? prepareHumanTuskOpening(surface.mouth, surface, nearby, requests)
+    ? prepareHumanTuskOpening(surface.mouth, surface, nearby, requests, (tusk, reason) => {
+        notes.push({
+          node: "mouth.teeth." + tusk.root,
+          contract: "directed lip margins for a crown opening",
+          detail: `${reason} Kept the original walls and checked the crown against them.`,
+        });
+      })
     : undefined;
   // Re-read the changed geometry only. If no wall could move, the first
   // witnesses remain valid and each selected crown is queried just once.
@@ -112,7 +118,7 @@ interface ICrown {
 
 /** Extract only skin triangles in the combined bounds of the replacements. */
 function surroundingSkin(
-  source: IHumanSurface,
+  source: Omit<IHumanSurface, "normals">,
   targets: readonly { readonly positions: number[] }[],
 ): { mesh: IAutoMovieMesh; owners: string[][] } {
   const low = [Infinity, Infinity, Infinity];

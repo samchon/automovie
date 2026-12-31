@@ -13,6 +13,7 @@ import { evaluateNegSixthHermite } from "./evaluateNegSixthHermite";
 import { hashRasterImage } from "./hashRasterImage";
 import { packHalfFloatPixels } from "./packHalfFloatPixels";
 import { packSrgbBytesToDeep } from "./packSrgbBytesToDeep";
+import { quantizeHlgChannels } from "./quantizeHlgChannels";
 import { readPngHighRange } from "./readPngHighRange";
 
 function halvesOf(values: readonly number[]): Uint16Array {
@@ -287,6 +288,138 @@ describe("packHalfFloatPixels and encodeDeepPng", (): void => {
         exactHlgCodes(r, g, b),
         `pixel ${i}`,
       );
+    }
+
+    // 5. Share exact HLG fallback gain across tied chromatic channels (#8723).
+    const invHlgOetf = (v: number): number =>
+      v <= 0.5
+        ? (v * v) / 3
+        : (Math.exp((v - 0.55991073) / 0.17883277) + 0.28466892) / 12;
+    const makeTiedRgb = (
+      codeR: number,
+      codeG: number,
+      codeB: number,
+    ): readonly [number, number, number] => {
+      const sr: number = invHlgOetf(codeR / 65_535);
+      const sg: number = invHlgOetf(codeG / 65_535);
+      const sb: number = invHlgOetf(codeB / 65_535);
+      let yd: number = 0.25;
+      for (let it: number = 0; it < 32; ++it) {
+        const gInv: number = AutoMovieGeometryMath.pow(yd, 1 / 6);
+        yd = 0.2126 * (sr * gInv) + 0.7152 * (sg * gInv) + 0.0722 * (sb * gInv);
+      }
+      const scale: number =
+        (AutoMovieGeometryMath.pow(yd, 1 / 6) * SCREEN_VIEW.peak) / SCREEN_VIEW.white;
+      return [sr * scale, sg * scale, sb * scale];
+    };
+
+    const tiedSamples: readonly (readonly [number, number, number])[] = [
+      // All 3 channels tied: red below 1/12 join, green near 1/12 join, blue above join (both neighbors).
+      makeTiedRgb(18_000.4998, 32_767.5002, 50_000.4997),
+      makeTiedRgb(18_000.5002, 32_767.4998, 50_000.5003),
+      // 2 channels tied + 1 clipped above 1 (solve fixed point with fixed clipped b = 12).
+      (() => {
+        const sr: number = invHlgOetf(20_000.5001 / 65_535);
+        const sg: number = invHlgOetf(45_000.4999 / 65_535);
+        const dbFixed: number = (12 * SCREEN_VIEW.white) / SCREEN_VIEW.peak;
+        let yd: number = 0.25;
+        for (let it: number = 0; it < 32; ++it) {
+          const gInv: number = AutoMovieGeometryMath.pow(yd, 1 / 6);
+          yd = 0.2126 * (sr * gInv) + 0.7152 * (sg * gInv) + 0.0722 * dbFixed;
+        }
+        const scale: number =
+          (AutoMovieGeometryMath.pow(yd, 1 / 6) * SCREEN_VIEW.peak) / SCREEN_VIEW.white;
+        return [sr * scale, sg * scale, 12] as const;
+      })(),
+    ];
+    for (const [r, g, b] of tiedSamples) {
+      const dr: number = Math.max(0, (r * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
+      const dg: number = Math.max(0, (g * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
+      const db: number = Math.max(0, (b * SCREEN_VIEW.white) / SCREEN_VIEW.peak);
+      const yd: number = 0.2126 * dr + 0.7152 * dg + 0.0722 * db;
+      let powCalls: number = 0;
+      let logCalls: number = 0;
+      const countedMath = {
+        pow(base: number, exp: number): number {
+          ++powCalls;
+          return AutoMovieGeometryMath.pow(base, exp);
+        },
+        log(x: number): number {
+          ++logCalls;
+          return AutoMovieGeometryMath.log(x);
+        },
+      };
+      const codes = quantizeHlgChannels(dr, dg, db, yd, false, countedMath);
+      assert.equal(powCalls, 1, `expected shared 1 pow call, got ${powCalls}`);
+      assert.ok(logCalls >= 1 && logCalls <= 3, `logCalls=${logCalls}`);
+      assert.deepEqual(codes, exactHlgCodes(r, g, b));
+      encodeDeepTransfer(r, g, b, 1, "hlg", out, 0);
+      assert.deepEqual([readU16LE(out, 0), readU16LE(out, 1), readU16LE(out, 2)], codes);
+    }
+
+    // Interior chromatic pixel with no half-integer ties executes 0 pow and 0 log calls.
+    {
+      const [r, g, b] = makeTiedRgb(18_000.2, 35_000.8, 52_000.1);
+      const dr: number = (r * SCREEN_VIEW.white) / SCREEN_VIEW.peak;
+      const dg: number = (g * SCREEN_VIEW.white) / SCREEN_VIEW.peak;
+      const db: number = (b * SCREEN_VIEW.white) / SCREEN_VIEW.peak;
+      const yd: number = 0.2126 * dr + 0.7152 * dg + 0.0722 * db;
+      let powCalls: number = 0;
+      let logCalls: number = 0;
+      const codes = quantizeHlgChannels(dr, dg, db, yd, false, {
+        pow: (base, exp) => {
+          ++powCalls;
+          return AutoMovieGeometryMath.pow(base, exp);
+        },
+        log: (x) => {
+          ++logCalls;
+          return AutoMovieGeometryMath.log(x);
+        },
+      });
+      assert.deepEqual([powCalls, logCalls], [0, 0]);
+      assert.deepEqual(codes, exactHlgCodes(r, g, b));
+    }
+
+    // N=8 and 2N=16 all-3-tied pixels: shared path uses N pow calls vs 3N on unshared per-channel path.
+    for (const count of [8, 16]) {
+      const pixels: (readonly [number, number, number])[] = Array.from({ length: count }, (_, i) =>
+        makeTiedRgb(15_000.5001 + i * 100, 36_000.4999 + i * 100, 52_000.5002 + i * 100),
+      );
+      let sharedPow: number = 0;
+      let sharedLog: number = 0;
+      let unsharedPow: number = 0;
+      for (const [r, g, b] of pixels) {
+        const dr: number = (r * SCREEN_VIEW.white) / SCREEN_VIEW.peak;
+        const dg: number = (g * SCREEN_VIEW.white) / SCREEN_VIEW.peak;
+        const db: number = (b * SCREEN_VIEW.white) / SCREEN_VIEW.peak;
+        const yd: number = 0.2126 * dr + 0.7152 * dg + 0.0722 * db;
+        const codes = quantizeHlgChannels(dr, dg, db, yd, false, {
+          pow: (base, exp) => {
+            ++sharedPow;
+            return AutoMovieGeometryMath.pow(base, exp);
+          },
+          log: (x) => {
+            ++sharedLog;
+            return AutoMovieGeometryMath.log(x);
+          },
+        });
+        assert.deepEqual(codes, exactHlgCodes(r, g, b));
+        // Real separate-channel control: quantize each channel independently with its own gain fallback.
+        const unsharedMath = {
+          pow: (base: number, exp: number): number => {
+            ++unsharedPow;
+            return AutoMovieGeometryMath.pow(base, exp);
+          },
+          log: (x: number): number => AutoMovieGeometryMath.log(x),
+        };
+        const [ur] = quantizeHlgChannels(dr, dr, dr, yd, true, unsharedMath);
+        const [ug] = quantizeHlgChannels(dg, dg, dg, yd, true, unsharedMath);
+        const [ub] = quantizeHlgChannels(db, db, db, yd, true, unsharedMath);
+        assert.deepEqual([ur, ug, ub], codes);
+      }
+      assert.equal(sharedPow, count, `N=${count} sharedPow=${sharedPow}`);
+      assert.equal(sharedLog, 2 * count, `N=${count} sharedLog=${sharedLog}`);
+      assert.equal(unsharedPow, 3 * count, `N=${count} unsharedPow=${unsharedPow}`);
     }
   });
 

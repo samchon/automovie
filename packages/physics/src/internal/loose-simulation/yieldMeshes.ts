@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseMeshes } from "./ILooseMeshes";
@@ -93,7 +93,7 @@ export function yieldMeshes(
       // A flat tetrahedron has no stretch that could be shared out.
       if (values.some((value) => value <= 0)) continue;
       const logs: readonly number[] = values.map(
-        (value) => Math3.log(value) / 2,
+        (value) => AutoMovieGeometryMath.log(value) / 2,
       );
       const mean: number = (logs[0] + logs[1] + logs[2]) / 3;
       const most: number = Math.max(
@@ -101,7 +101,7 @@ export function yieldMeshes(
       );
       if (most <= yields) continue;
       const kept: readonly number[] = logs.map((value) =>
-        Math3.exp((mean - value) * (1 - yields / most)),
+        AutoMovieGeometryMath.exp((mean - value) * (1 - yields / most)),
       );
       const turned: Float64Array = Float64Array.from({ length: 9 }, (_, k) =>
         [0, 1, 2].reduce(

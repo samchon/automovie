@@ -11,6 +11,7 @@ import { readSurface } from "./readSurface";
  * Waves take what is near along with their own speed, and the stream runs over the frame that carries them.
  *
  * @param frame The frame that carries it at the second.
+ * @param side Whether its size before a jump at the second counts or the one after it.
  */
 export function readFluid(
   { vary, wave }: ILooseLaw,
@@ -18,6 +19,8 @@ export function readFluid(
   frame: Float64Array,
   second: number,
   place: readonly number[],
+  surface?: Float64Array,
+  side: "left" | "right" = "right",
 ): [number, number, number] {
   const [x, y, z]: readonly number[] = place.map(
     (one, axis) => one - frame[axis],
@@ -25,7 +28,7 @@ export function readFluid(
   const speed: number = Math.sqrt(
     flow.x * flow.x + flow.y * flow.y + flow.z * flow.z,
   );
-  let share: number = readSize(size, second);
+  let share: number = readSize(size, second, side);
   if (vary && speed > 0) {
     const [a, b, c] = turnVector(frame, flow, 1 / speed);
     share *=
@@ -33,7 +36,7 @@ export function readFluid(
   }
   const [vx, vy, vz] = turnVector(frame, flow, share);
   const [sx, sy, sz] = readSpeed(
-    readSurface(wave, frame, second, place),
+    surface ?? readSurface(wave, frame, second, place),
     place,
   );
   return [vx + sx, vy + sy, vz + sz];

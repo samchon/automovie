@@ -35,9 +35,9 @@ describe("at", () => {
     const result = at(angle, 1);
     assert.ok(result.success);
     assert.deepEqual(result.value.stationJet, [1, 0]);
-    // Domain and coordinate each read the span and the lower gap. The
-    // derivative and its representability test share one more lower gap.
-    assert.equal(reads, 5);
+    // The domain and the coordinate share the span and the lower gap. The
+    // derivative and its overflow test share one more lower gap.
+    assert.ok(reads > 0 && reads <= 3, `${reads} reads`);
   });
 
   test("reads an interior station with its parameter and station jets", () => {
@@ -89,7 +89,7 @@ describe("at", () => {
   });
 
   test("refuses a station outside the parameter domain", () => {
-    assert.equal(at(root, -1).success, false);
+    assert.equal(readGeometryRefusal(at(root, -1)), "station -1 lies past the bottom root pole 0");
   });
 
   test("reads a created natural line at its middle and along its tangent extension", () => {
@@ -121,6 +121,6 @@ describe("at", () => {
     const near = at(angle.value, 4.004);
     assert.ok(end.success && near.success);
     assert.deepStrictEqual([near.value.value, near.value.parameter], [end.value.value, end.value.parameter]);
-    assert.match(readGeometryRefusal(at(angle.value, 4.1)), /overflows inside the source parameter domain/);
+    assert.equal(readGeometryRefusal(at(angle.value, 4.1)), "station 4.1 lies outside the angle parameter [0, 4]");
   });
 });

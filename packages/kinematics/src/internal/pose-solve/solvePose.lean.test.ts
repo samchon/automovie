@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigJoint } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -35,7 +36,7 @@ test("a straight body that is asked to lean at its full length turns in its ankl
     statements: [
       wishFrame({ id: "sole", rank: 100, of: onBody("stands", "foot"), hold: { x: 0, y: 0, z: 0, turnX: 0, turnY: 0, turnZ: 0 } }),
       // The shoulder is as far from the ankle as the body is long, so no joint between them can bend.
-      wishFrame({ id: "shoulder", rank: 100, of: onBody("stands", "shoulder"), hold: { y: whole * Math.cos(turn), z: whole * Math.sin(turn) } }),
+      wishFrame({ id: "shoulder", rank: 100, of: onBody("stands", "shoulder"), hold: { y: whole * AutoMovieGeometryMath.cos(turn), z: whole * AutoMovieGeometryMath.sin(turn) } }),
     ],
     tolerance: { angle: 1 },
   });

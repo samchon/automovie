@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { dressModel } from "../detail-forms/dressModel";
 import { STRINGED_CELLS } from "./STRINGED_CELLS";
@@ -20,7 +20,7 @@ type Row<D extends string> = readonly IAutoMovieModelDeclaration.IBind<IAutoMovi
 /** Draw the wood, the fittings and the tuning parts of an instrument, or the parts of its bow. */
 export function carveInstrument<Id extends string, D extends string>(
   model: IAutoMovieModelDeclaration<Id, D>,
-  detail?: Detail.TMode,
+  detail?: AutoMovieArchetypeDetail.TMode,
 ): IAutoMovieModelDeclaration<Id, D> {
   model.parts = model.parts.map((part) => ({ roughness: 0.8, ...part }));
   if (detail !== "high") return model;
@@ -60,12 +60,12 @@ export function carveInstrument<Id extends string, D extends string>(
       if (shape.type === "loft") {
         const rows = shape.outer as readonly Row<D>[];
         if (id === "neck" || id === "neckHeel")
-          return [{ part: id, form: Sketch.loft(rows.map((row) => WOOD_SECTIONS.roundedBack(row))) }];
+          return [{ part: id, form: AutoMovieArchetypeSketch.loft(rows.map((row) => WOOD_SECTIONS.roundedBack(row))) }];
         // Frets lie straight across a guitar's board.
         if (id === "tailpiece" || id === "fingerboard" && !cast)
-          return [{ part: id, form: Sketch.loft(rows.map((row) => WOOD_SECTIONS.crownedFace(row))) }];
+          return [{ part: id, form: AutoMovieArchetypeSketch.loft(rows.map((row) => WOOD_SECTIONS.crownedFace(row))) }];
         if (id === "pegbox")
-          return [{ part: id, form: Sketch.loft(rows.map((row) => WOOD_SECTIONS.trough(row))) }];
+          return [{ part: id, form: AutoMovieArchetypeSketch.loft(rows.map((row) => WOOD_SECTIONS.trough(row))) }];
         if (id === "bridge") return [{ part: id, form: drawBridge<D>(rows) }];
       }
       return [];

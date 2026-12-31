@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 
 /**
  * How many equal drawers or shelves share the height: the author's count, else

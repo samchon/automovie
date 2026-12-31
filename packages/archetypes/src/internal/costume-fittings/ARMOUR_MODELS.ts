@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
+import { sum } from "../authored-measures/sum";
 import { armourRecordDimensions } from "./armourRecordDimensions";
 
 /**
  * Each kind's museum pieces, every figure of a model from the same piece: its
- * height or length, width and depth in centimetres and its weight in grams.
+ * height or length, width and depth in metres and its weight in kilograms.
  *
  * A `null` depth is one the record does not give, which the author supplies.
  * Where a record lists a pair, the model is one of the two: gauntlet `p` of
@@ -16,45 +17,45 @@ import { armourRecordDimensions } from "./armourRecordDimensions";
  */
 export const ARMOUR_MODELS = {
   openHelmet: {
-    met26453: armourRecordDimensions(24.1, 28.6, 33.7, 2984),
-    met25388: armourRecordDimensions(26.7, 23.5, 39.37, 2769),
+    met26453: armourRecordDimensions(0.241, 0.286, 0.337, 2.984),
+    met25388: armourRecordDimensions(0.267, 0.235, 0.3937, 2.769),
   },
   closedHelmet: {
-    met23232: armourRecordDimensions(29.2, 21.6, 28.6, 2749),
-    met26508: armourRecordDimensions(29.8, 22.2, 33.7, 2656),
+    met23232: armourRecordDimensions(0.292, 0.216, 0.286, 2.749),
+    met26508: armourRecordDimensions(0.298, 0.222, 0.337, 2.656),
   },
   brimmedHelmet: {
-    met26512: armourRecordDimensions(27, 23.81, 34.3, 1449),
-    met21972: armourRecordDimensions(25.4, 23.2, 33.5, 1701),
+    met26512: armourRecordDimensions(0.27, 0.2381, 0.343, 1.449),
+    met21972: armourRecordDimensions(0.254, 0.232, 0.335, 1.701),
   },
   cuirass: {
-    met22359: armourRecordDimensions(36.2, 30.5, null, 4536),
-    met23084: armourRecordDimensions(37.5, 37.5, 19.5, 3112 + 2340),
+    met22359: armourRecordDimensions(0.362, 0.305, null, 4.536),
+    met23084: armourRecordDimensions(0.375, 0.375, 0.195, sum<never>(3.112, 2.34)),
   },
   mail: {
-    met34324: armourRecordDimensions(91.5, 143, null, 9071.9),
-    met22415: armourRecordDimensions(84, 132, null, 9869),
-    met633538: armourRecordDimensions(86.4, 144.8, null, 7520.6),
-    met27635: armourRecordDimensions(81, 137, null, 5562),
+    met34324: armourRecordDimensions(0.915, 1.43, null, 9.0719),
+    met22415: armourRecordDimensions(0.84, 1.32, null, 9.869),
+    met633538: armourRecordDimensions(0.864, 1.448, null, 7.5206),
+    met27635: armourRecordDimensions(0.81, 1.37, null, 5.562),
   },
   gauntlet: {
-    met23255: armourRecordDimensions(29.4, 14.6, 15.9, 793.8),
-    met23256: armourRecordDimensions(21, 12.7, 12.4, 300.5),
-    met23199: armourRecordDimensions(26.7, 12.7, 11.1, 581.2),
+    met23255: armourRecordDimensions(0.294, 0.146, 0.159, 0.7938),
+    met23256: armourRecordDimensions(0.21, 0.127, 0.124, 0.3005),
+    met23199: armourRecordDimensions(0.267, 0.127, 0.111, 0.5812),
   },
   vambrace: {
-    met24896: armourRecordDimensions(21, 11.4, 8.9, 351),
-    met35850: armourRecordDimensions(46.1, 16.8, 13.2, 1089),
+    met24896: armourRecordDimensions(0.21, 0.114, 0.089, 0.351),
+    met35850: armourRecordDimensions(0.461, 0.168, 0.132, 1.089),
   },
   greave: {
-    met22970: armourRecordDimensions(35.3, 12.7, 11.4, 669),
-    met22276: armourRecordDimensions(38.3, 11.7, 14.3, 854),
+    met22970: armourRecordDimensions(0.353, 0.127, 0.114, 0.669),
+    met22276: armourRecordDimensions(0.383, 0.117, 0.143, 0.854),
   },
 } satisfies Readonly<
   Record<
     AutoMovieArchetypeArmour.Kind,
     Readonly<
-      Record<string, Readonly<Partial<Record<AutoMovieArchetypeArmour.Dimension, number>>>>
+      Record<string, AutoMovieArchetypeArmour.RecordSizes>
     >
   >
 >;

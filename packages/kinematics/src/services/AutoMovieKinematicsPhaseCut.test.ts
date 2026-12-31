@@ -17,6 +17,7 @@ import { clockSeconds } from "../internal/test/clockSeconds";
 import { readStaged } from "../internal/test/readStaged";
 import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { stateBodies } from "../internal/test/stateBodies";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
 
 type IAnswer = ReturnType<typeof AutoMovieKinematicsPhaseCut.cut>;
@@ -46,9 +47,9 @@ const holds = (id: string, from: number, to: number, a: number, b: number, more:
   stated(id, from, to, [a, b], { type: "relation", ...more });
 const push = (id: string, at: number, body: number): IAutoMovieResolvedStatement =>
   stated(id, at, at, [body, -1], { type: "influence", law: { type: "impulse" } });
-const divide = ({ bodies, statements, seconds }: IStagingParts): IAnswer => {
+const divide = ({ bodies, statements, seconds }: IStagingParts, time = 1e-3): IAnswer => {
   const staging = {
-    staging: { tolerance: { distance: 0.005, angle: 0.5, time: 1e-3 } },
+    staging: { tolerance: { distance: 0.005, angle: 0.5, time } },
     bodies: bodies.map(({ id, fixed = false, from = 0, to = 1, driven = false }) => ({ id, fixed, from, to, start: null, rig: { coordinates: driven ? [{}] : [] } })),
     moments: seconds.map(() => ({ statement: null, side: "at", second: null, between: null, shift: 0 })),
     statements,
@@ -56,6 +57,20 @@ const divide = ({ bodies, statements, seconds }: IStagingParts): IAnswer => {
   return AutoMovieKinematicsPhaseCut.cut({ staging, seconds: Float64Array.from(seconds), missed: [] });
 };
 const ground = { id: "ground", fixed: true };
+
+test("preserves nearby solved set changes and their aliases before continuation", () => {
+  const seconds = [0, 2, 1, 1.006, 1.012, 1.006];
+  for (const order of [[2, 3, 4], [2, 4, 3], [3, 2, 4], [3, 4, 2], [4, 2, 3], [4, 3, 2]]) {
+    const schedule = acceptStaged(divide({
+      bodies: [ground], seconds,
+      statements: order.map((at) => stated("change" + at, at, at, [], {
+        type: "set", occurrence: ["market"], axis: at === 3 ? "weather" : "stall",
+        to: at === 3 ? "rain" : at === 2 ? "open" : "wrecked", at: { type: "instant", id: "at" + at },
+      })),
+    }, 0.01));
+    assert.deepEqual([...schedule.seconds], seconds);
+  }
+});
 /** Numbers from 0 to 1 that are the same in every run. */
 const draws = (seed: number): (() => number) => {
   let state = seed;
@@ -67,6 +82,55 @@ const draws = (seed: number): (() => number) => {
 const relationsOf = ({ phases }: IAutoMovieResolvedSchedule): readonly (readonly number[])[] => phases.map((phase) => [...phase.relations]);
 
 describe("Phases between changes", (): void => {
+  test("a boundary observer can interrupt a changed cut without replacing the last answer", () => {
+    const given = stateBodies({
+      bodies: [], statements: [], instants: { start: 0, middle: 0.5, alias: 0.5, last: 1 },
+    });
+    const props = { staging: given.staging, seconds: given.seconds, missed: [] };
+    const bound = AutoMovieKinematicsPhaseCut.bind(AutoMovieKinematicsPhaseCut.cut);
+    const first = bound(props);
+    assert.ok(first.success);
+    let interrupted = 0;
+    const stop = new Error("boundary budget");
+    const onBoundary = (): void => {
+      if (++interrupted === 2) throw stop;
+    };
+    assert.equal(bound({ ...props, onBoundary }), first);
+    assert.equal(interrupted, 0);
+    const edited = { ...props, seconds: props.seconds.map((t) => t === 0.5 ? 0.75 : t) };
+    assert.throws(() => bound({ ...edited, onBoundary }), (error) => error === stop);
+    assert.equal(interrupted, 2);
+    assert.equal(bound(props), first);
+    let inserted = 0;
+    const count = (): void => { ++inserted; };
+    const retried = bound({ ...edited, onBoundary: count });
+    assert.deepEqual(retried, AutoMovieKinematicsPhaseCut.cut(edited));
+    assert.equal(inserted, 3);
+    assert.equal(bound({ ...edited, onBoundary }), retried);
+    assert.equal(interrupted, 2);
+    assert.deepEqual(bound({ ...props, onBoundary: count }), first);
+    assert.equal(inserted, 6);
+  });
+
+  test("a bound phase cut reuses a reading until a clock edit and handles undo", () => {
+    const staging = acceptStaged(readStaged(EXCAVATOR_DIGS_STAGING));
+    const seconds = Float64Array.from(staging.moments, (moment, i) => i === 0 ? 0 : moment.second ?? 6);
+    const props = { staging, seconds, missed: [] };
+    let calls = 0;
+    const cut = AutoMovieKinematicsPhaseCut.bind((one) => {
+      ++calls;
+      return AutoMovieKinematicsPhaseCut.cut(one);
+    });
+    const first = cut(props);
+    assert.equal(cut(props), first);
+    assert.equal(calls, 1);
+    const end = seconds[1]!;
+    seconds[1] = end + 1;
+    assert.deepEqual(cut(props), AutoMovieKinematicsPhaseCut.cut(props));
+    seconds[1] = end;
+    assert.deepEqual(cut(props), first);
+    assert.equal(calls, 3);
+  });
   /** Seconds for a staging whose instants are given by name; every other moment gets the end. */
   const seconds = (staging: IAutoMovieResolvedStaging, named: Readonly<Record<string, number>>, end: number): Float64Array =>
     Float64Array.from(staging.moments, (moment, index) => {
@@ -93,6 +157,25 @@ describe("Phases between changes", (): void => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(PERSON_LIFTS_STAGING));
     const { phases } = acceptStaged(cut(staging, { taken: 1, lifted: 1.0004, raised: 2 }, 3));
     assert.equal(phases.length, 2);
+  });
+
+  test.each([128, 256])("the %i adjacent keys of a base and a path keep their own seconds", (count) => {
+    for (const type of ["base", "path"]) {
+      const begin = 2 ** 42;
+      const end = begin + count / 1024;
+      const times = [0, end, ...Array.from({ length: count + 1 }, (_, i) => begin + i / 1024)];
+      const moments = Int32Array.from([2, 1, ...times.slice(2).map((_, i) => i + 2)]);
+      let reads = 0;
+      const keyed = {
+        ...stated("keyed", 2, 1, [0], { type, pace: { type: "keyed" } }),
+        get moments() { ++reads; return moments; },
+      };
+      const answer = acceptStaged(divide({ bodies: [ground], statements: [keyed], seconds: times }));
+      assert.deepEqual([...answer.seconds], times);
+      assert.ok(reads > 0 && reads <= 8, String(reads));
+      // Merely sampling keyed motion makes no new contact phases.
+      assert.equal(answer.phases.length, 1);
+    }
   });
 
   test("a time without a contact is a phase of its own", (): void => {

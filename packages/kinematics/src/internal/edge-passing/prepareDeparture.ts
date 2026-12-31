@@ -69,6 +69,8 @@ export function prepareDeparture(
     ({ unit }) => (unit === "deg" ? DEGREES : 1),
   );
   let bearers: { second: number; links: ReadonlyMap<number, number> } | undefined;
+  // Declared above the return below, which the functions that follow it cannot run.
+  let ridersByHolder: Map<number, number[]> | undefined;
   let last: ILast | null = null;
 
   /** First coordinate of each swing of which one may leave its way. */
@@ -157,7 +159,8 @@ export function prepareDeparture(
     if (on === undefined) return;
     const known: ILast = standAt(second, departures);
     if (known.stand === null) return;
-    const { swept, rates }: IMoves = (known.moves ??= movesOf(known.stand));
+    known.moves ??= movesOf(known.stand);
+    const { swept, rates }: IMoves = known.moves;
     const column: Float64Array = writeDerivative(rig, swept, on);
     const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       point,
@@ -556,22 +559,43 @@ export function prepareDeparture(
   /** The link of the body on which each other one hangs then, itself or through others. */
   function bearersAt(second: number): ReadonlyMap<number, number> {
     if (bearers?.second === second) return bearers.links;
+    if (ridersByHolder === undefined) {
+      ridersByHolder = new Map();
+      const seen: Map<number, Set<number>> = new Map();
+      for (let i: number = 0; i < pieces.length; ++i) {
+        const one: IAutoMovieResolvedPieces = pieces[i]!;
+        if (one.holder === -1) continue;
+        const link: ReturnType<typeof holderLink> = holderLink(staging, one.body, one.holder);
+        if (link === null || link.body < 0 || link.body === one.body) continue;
+        let set = seen.get(link.body);
+        if (set === undefined) {
+          set = new Set();
+          seen.set(link.body, set);
+          ridersByHolder.set(link.body, []);
+        }
+        if (!set.has(one.body)) {
+          set.add(one.body);
+          ridersByHolder.get(link.body)!.push(one.body);
+        }
+      }
+    }
     const found: Map<number, number> = new Map();
-    for (let isGrown: boolean = true; isGrown; ) {
-      isGrown = false;
-      for (const other of staging.bodies.keys()) {
-        const own: IAutoMovieResolvedPieces | null = other === body || found.has(other)
-          ? null
-          : findPieces(pieces, other, second, "right");
-        const link: ReturnType<typeof holderLink> = own === null || own.holder === -1
-          ? null
-          : holderLink(staging, other, own.holder);
-        const on: number | undefined = link?.body === body
-          ? link.link
-          : found.get(link?.body ?? -1);
+    const queue: number[] = [body];
+    for (let head: number = 0; head < queue.length; ++head) {
+      const current: number = queue[head]!;
+      const riders = ridersByHolder.get(current);
+      if (riders === undefined) continue;
+      for (let i: number = 0; i < riders.length; ++i) {
+        const other: number = riders[i]!;
+        if (other === body || found.has(other)) continue;
+        const own: IAutoMovieResolvedPieces | null = findPieces(pieces, other, second, "right");
+        if (own === null || own.holder === -1) continue;
+        const link: ReturnType<typeof holderLink> = holderLink(staging, other, own.holder);
+        if (link === null || link.body !== current) continue;
+        const on: number | undefined = current === body ? link.link : found.get(current);
         if (on === undefined) continue;
         found.set(other, on);
-        isGrown = true;
+        queue.push(other);
       }
     }
     bearers = { second, links: found };

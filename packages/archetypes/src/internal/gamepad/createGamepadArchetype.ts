@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
+import type { AutoMovieArchetypeGamepad } from "../models/props/instrument/AutoMovieArchetypeGamepad";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -55,10 +55,10 @@ export function createGamepadArchetype(
   const form = { ...GAMEPAD_BUILD, ...build };
   const colors = { ...GAMEPAD_COLORS, ...chosen };
   /** Length of a cross's arm beside the hub, and from the cross's middle to the arm's. */
-  const armLength = (1 - form.arm) / 2 - form.armGap;
-  const armPlace = (1 - armLength) / 2;
+  const armLength = difference<never>(scaled<never>(0.5, difference<never>(1, form.arm)), form.armGap);
+  const armPlace = scaled<never>(0.5, difference<never>(1, armLength));
   /** From the middle of the four face buttons to the farthest edge of one. */
-  const buttonReach = form.buttonSpread + 0.5;
+  const buttonReach = sum<never>(form.buttonSpread, 0.5);
   const width = quantity<Dimension>("width");
   const bodyDepth = quantity<Dimension>("bodyDepth");
   const bodyHeight = quantity<Dimension>("bodyHeight");
@@ -84,7 +84,7 @@ export function createGamepadArchetype(
   const rings = SIDES.map(({ side }) => `${side}Ring`);
   const cross = ["dPadHub", ...ARMS.map(({ id }) => `${id}Key`)];
   const buttons = BUTTONS.map(({ id }) => `${id}Cap`);
-  const gimbalRadius = scaled(form.gimbal / 2, stickDiameter);
+  const gimbalRadius = scaled(scaled<never>(0.5, form.gimbal), stickDiameter);
   const keyHeight = scaled(form.key, bodyHeight);
   const triggerRoot = scaled(form.triggerRoot, bodyDepth);
   const triggerX = (sign: 1 | -1) =>
@@ -93,9 +93,9 @@ export function createGamepadArchetype(
     chamferedSection<Dimension>(
       "xz",
       scaled(y, bodyHeight),
-      scaled(0.5 * share, width),
-      scaled(0.5 * share, bodyDepth),
-      scaled(form.corner * share, bodyDepth),
+      scaled(scaled<never>(0.5, share), width),
+      scaled(scaled<never>(0.5, share), bodyDepth),
+      scaled(scaled<never>(form.corner, share), bodyDepth),
     );
   return {
     type: "model",
@@ -105,29 +105,29 @@ export function createGamepadArchetype(
     // Each row divides the body's width or depth or orders one key's heights.
     draw: authoredDraw<Dimension>("gamepad", GAMEPAD_UNITS, fixed, seed, [
       {
-        terms: { width: form.edge / 2, controlSpread: -1, dPadSize: -0.5 },
+        terms: { width: scaled<never>(0.5, form.edge), controlSpread: -1, dPadSize: -0.5 },
         minimum: 0,
         reason: "The d-pad lies on the body.",
       },
       {
         terms: {
-          width: form.edge / 2,
+          width: scaled<never>(0.5, form.edge),
           controlSpread: -1,
-          buttonDiameter: -buttonReach,
+          buttonDiameter: scaled<never>(-1, buttonReach),
         },
         minimum: 0,
         reason: "The face buttons lie on the body.",
       },
       {
-        terms: { bodyDepth: form.edge / 2, controlAhead: -1, dPadSize: -0.5 },
+        terms: { bodyDepth: scaled<never>(0.5, form.edge), controlAhead: -1, dPadSize: -0.5 },
         minimum: 0,
         reason: "The d-pad lies behind the front edge.",
       },
       {
         terms: {
-          bodyDepth: form.edge / 2,
+          bodyDepth: scaled<never>(0.5, form.edge),
           controlAhead: -1,
-          buttonDiameter: -buttonReach,
+          buttonDiameter: scaled<never>(-1, buttonReach),
         },
         minimum: 0,
         reason: "The face buttons lie behind the front edge.",
@@ -165,7 +165,7 @@ export function createGamepadArchetype(
       { parts: ["body", "rightGimbal", "rightShaft"], depth: gimbalRadius },
       {
         parts: ["body", "leftTriggerLever", "rightTriggerLever"],
-        depth: scaled(0.5 - form.triggerRoot, bodyDepth),
+        depth: scaled(difference<never>(0.5, form.triggerRoot), bodyDepth),
       },
     ],
     parts: [
@@ -187,7 +187,7 @@ export function createGamepadArchetype(
           `${side}Handle`,
           gripRadius,
           {
-            x: scaled(form.handleRoot * sign, gripX),
+            x: scaled(scaled<never>(form.handleRoot, sign), gripX),
             y: gripRadius,
             z: difference(gripRadius, scaled(0.5, bodyDepth)),
           },
@@ -204,10 +204,10 @@ export function createGamepadArchetype(
         // The rim of the opening the stick stands in, wider than the cap over it.
         roundPart<Dimension>(
           `${side}Ring`,
-          scaled(form.ring / 2, stickDiameter),
+          scaled(scaled<never>(0.5, form.ring), stickDiameter),
           scaled(form.ringHeight, bodyHeight),
           colors.ring,
-          scaled(form.ringBore / 2, stickDiameter),
+          scaled(scaled<never>(0.5, form.ringBore), stickDiameter),
         ),
         {
           id: `${side}Gimbal`,
@@ -216,7 +216,7 @@ export function createGamepadArchetype(
         },
         roundPart<Dimension>(
           `${side}Shaft`,
-          scaled(form.shaft / 2, stickDiameter),
+          scaled(scaled<never>(0.5, form.shaft), stickDiameter),
           stickHeight,
           colors.stick,
         ),
@@ -273,7 +273,7 @@ export function createGamepadArchetype(
               "xy",
               z,
               scaled(0.5, triggerWidth),
-              scaled(tall / 2, triggerHeight),
+              scaled(scaled<never>(0.5, tall), triggerHeight),
               scaled(form.triggerCorner, triggerHeight),
               { x: triggerX(sign), other: scaled(middle, bodyHeight) },
             ),
@@ -284,7 +284,7 @@ export function createGamepadArchetype(
     ],
     connections: [
       ...SIDES.flatMap(({ side, sign }) => {
-        const x = scaled(0.5 * sign, stickSpread);
+        const x = scaled(scaled<never>(0.5, sign), stickSpread);
         return [
           placeAt<Dimension>(`${side}Ring`, { x, y: bodyHeight, z: stickZ }),
           placeAt<Dimension>(`${side}Gimbal`, { x, y: bodyHeight, z: stickZ }),
@@ -305,18 +305,18 @@ export function createGamepadArchetype(
         placeAt<Dimension>(
           `${id}Key`,
           {
-            x: sum(controlSpread, scaled(armPlace * x, dPadSize)),
+            x: sum(controlSpread, scaled(scaled<never>(armPlace, x), dPadSize)),
             y: bodyHeight,
-            z: sum(padZ, scaled(armPlace * z, dPadSize)),
+            z: sum(padZ, scaled(scaled<never>(armPlace, z), dPadSize)),
           },
           { y: "min" },
         ),
       ),
       ...BUTTONS.map(({ id, x, z }) =>
         placeAt<Dimension>(`${id}Cap`, {
-          x: difference(scaled(form.buttonSpread * x, buttonDiameter), controlSpread),
+          x: difference(scaled(scaled<never>(form.buttonSpread, x), buttonDiameter), controlSpread),
           y: bodyHeight,
-          z: sum(padZ, scaled(form.buttonSpread * z, buttonDiameter)),
+          z: sum(padZ, scaled(scaled<never>(form.buttonSpread, z), buttonDiameter)),
         }),
       ),
     ],
@@ -412,7 +412,7 @@ export function createGamepadArchetype(
               x: triggerX(sign),
               y: sum(
                 scaled(form.trigger.crest.middle, bodyHeight),
-                scaled(form.trigger.crest.tall / 2, triggerHeight),
+                scaled(scaled<never>(0.5, form.trigger.crest.tall), triggerHeight),
               ),
               z: sum(triggerRoot, scaled(form.trigger.crest.along, triggerLength)),
             },
@@ -444,8 +444,8 @@ export function createGamepadArchetype(
           },
           facing: UP,
         },
-        width: scaled(2 * buttonReach, buttonDiameter),
-        depth: scaled(2 * buttonReach, buttonDiameter),
+        width: scaled(scaled<never>(2, buttonReach), buttonDiameter),
+        depth: scaled(scaled<never>(2, buttonReach), buttonDiameter),
       },
     ]),
     rig: {

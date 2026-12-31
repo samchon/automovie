@@ -19,29 +19,45 @@ export function tiedLinks(
   body: number,
   interval: IAutoMovieMotionInterval,
 ): readonly ITied[] {
-  return staging.statements.flatMap((
-    { statement, frames },
-    number,
-  ): readonly ITied[] => {
+  const carried = new Set<number>();
+  for (let i: number = 0; i < pieces.length; ++i) {
+    const piece = pieces[i]!;
     if (
-      statement.type !== "relation" && statement.type !== "goal" && statement.type !== "path"
+      piece.holder !== -1 &&
+      piece.body !== body &&
+      overlapInTime(piece.interval, interval)
     )
-      return [];
+      carried.add(piece.holder);
+  }
+  const out: ITied[] = [];
+  for (let number: number = 0; number < staging.statements.length; ++number) {
+    if (carried.has(number)) continue;
+    const { statement, frames } = staging.statements[number]!;
+    if (
+      statement.type !== "relation" &&
+      statement.type !== "goal" &&
+      statement.type !== "path"
+    )
+      continue;
+    let ownCount: number = 0;
+    for (let i: number = 0; i < frames.length; ++i) {
+      const frame = frames[i]!;
+      if (frame.type === "fixed" && frame.body === body) ++ownCount;
+    }
+    if (ownCount === 0 || ownCount === frames.length) continue;
     const time: IAutoMovieMotionInterval = statementInterval(
       staging,
       seconds,
       number,
     );
-    if (time.end < interval.start || interval.end < time.start) return [];
-    if (
-      pieces.some((one) => one.body !== body && one.holder === number && overlapInTime(one.interval, interval))
-    )
-      return [];
-    const own: readonly number[] = frames.flatMap((frame) => (frame.type === "fixed" && frame.body === body ? [frame.link] : []));
-    return own.length === frames.length
-      ? []
-      : own.map((link) => ({ statement: number, link, interval: time }));
-  });
+    if (time.end < interval.start || interval.end < time.start) continue;
+    for (let i: number = 0; i < frames.length; ++i) {
+      const frame = frames[i]!;
+      if (frame.type === "fixed" && frame.body === body)
+        out.push({ statement: number, link: frame.link, interval: time });
+    }
+  }
+  return out;
 }
 
 /** A link with what holds it. */

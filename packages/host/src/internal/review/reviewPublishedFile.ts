@@ -40,13 +40,13 @@ export async function reviewPublishedFile(
     root,
     options.out ?? path.join(readProductionLayout(root).reviews, randomUUID()),
   );
+  const hash: InstalledFileHash = createInstalledFileHash();
 
   if (options.type === "replay") {
     const previous: IAutoMovieHostReviewObservation = readReviewObservation(
       await json(path.resolve(root, options.mark)),
     );
     const file: string = path.resolve(root, options.file ?? previous.file);
-    const hash: InstalledFileHash = createInstalledFileHash();
     const sha256: string = await hashReviewFile(file, previous, hash);
     if (sha256 !== previous.sha256) {
       const replacement: IReadPublishedReviewResult | null =
@@ -76,7 +76,7 @@ export async function reviewPublishedFile(
   // The points to pick: the reviewer's, or a rebound mark's again.
   const pick: IReviewPick | null = readPick(options, previous);
   const file: string = path.resolve(root, options.file);
-  const sha256: string = await hashReviewFile(file, previous);
+  const sha256: string = await hashReviewFile(file, previous, hash);
   const report: IReadPublishedReviewResult = await readPublishedReview(
     file,
     sha256,
@@ -133,6 +133,7 @@ export async function reviewPublishedFile(
     else mark.picks = picks;
   }
   readReviewObservation(mark);
+  if (pick !== null) await verifyReviewedFile(hash, file, sha256);
   await checkInterruption(props.signal);
   await fs.mkdir(out, { recursive: true });
   const receipt: string = path.join(out, "review.json");
@@ -323,10 +324,16 @@ function describePickHit(
   return told === "" ? hit.path : `${hit.path} (${told})`;
 }
 
+/** Reuse a settled file's digest across capture and reject a changed movie. */
+async function verifyReviewedFile(hash: InstalledFileHash, file: string, sha256: string): Promise<void> {
+  if ((await hashPresent(hash, file)) !== sha256)
+    throw new Error("The reviewed file changed during capture");
+}
+
 async function hashReviewFile(
   file: string,
   previous: IAutoMovieHostReviewObservation | null,
-  hash: InstalledFileHash = createInstalledFileHash(),
+  hash: InstalledFileHash,
 ): Promise<string> {
   try {
     return await hashPresent(hash, file);
@@ -413,8 +420,7 @@ async function replay(props: IReplayProps): Promise<void> {
         directory,
       });
     await stopFfmpegOnAbort(runFfmpeg, props.signal)(ffmpeg, plan.arguments);
-    if ((await hashPresent(hash, file)) !== sha256)
-      throw new Error("The reviewed file changed during capture");
+    await verifyReviewedFile(hash, file, sha256);
     const stills: readonly (readonly [number, string])[] = [
       ...plan.files,
     ].map(([frame, name]: [number, string]): [number, string] => [

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IOpenScope } from "./IOpenScope";
 import { extendInspectionEpisodes } from "./extendInspectionEpisodes";
@@ -8,15 +8,15 @@ import { reduceInspectionEpisodes } from "./reduceInspectionEpisodes";
 
 describe("reduceInspectionEpisodes", (): void => {
   /** The sample at output frame `frame` of a 24 fps shot that starts at film zero. */
-  function at(frame: number, shot: string = "shot"): Diagnostics.ITime {
+  function at(frame: number, shot: string = "shot"): IAutoMovieInspectionDiagnostics.ITime {
     return { filmTime: frame / 24, outputFrame: frame, shot: { path: shot, time: frame / 24 } };
   }
 
   function finding(
-    confidence: Diagnostics.IFinding["confidence"] = "confirmed",
-    category: Diagnostics.IFinding["category"] = "error",
-    time?: Diagnostics.ITime,
-  ): Diagnostics.IFinding {
+    confidence: IAutoMovieInspectionDiagnostics.IFinding["confidence"] = "confirmed",
+    category: IAutoMovieInspectionDiagnostics.IFinding["category"] = "error",
+    time?: IAutoMovieInspectionDiagnostics.ITime,
+  ): IAutoMovieInspectionDiagnostics.IFinding {
     return {
       check: "contact",
       key: "gap",
@@ -29,8 +29,8 @@ describe("reduceInspectionEpisodes", (): void => {
     };
   }
 
-  const checked: Diagnostics.ICoverage = { check: "contact", key: "gap", paths: ["hero/hand"], required: true, success: true };
-  const deferred: Diagnostics.ICoverage = {
+  const checked: IAutoMovieInspectionDiagnostics.ICoverage = { check: "contact", key: "gap", paths: ["hero/hand"], required: true, success: true };
+  const deferred: IAutoMovieInspectionDiagnostics.ICoverage = {
     check: "contact",
     key: "gap",
     paths: ["hero/hand"],
@@ -41,16 +41,16 @@ describe("reduceInspectionEpisodes", (): void => {
   };
 
   function packet(
-    time: Diagnostics.ITime,
-    findings: Diagnostics.IFinding[],
-    coverage: Diagnostics.ICoverage[] = [checked],
+    time: IAutoMovieInspectionDiagnostics.ITime,
+    findings: IAutoMovieInspectionDiagnostics.IFinding[],
+    coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [checked],
     scope: string = "hero",
-  ): Diagnostics {
+  ): IAutoMovieInspectionDiagnostics {
     return { scope, time, coverage, findings };
   }
 
   /** Each episode as its first frame, last frame, sample count and worst confidence. */
-  function spans(audit: Diagnostics.IAudit): unknown[] {
+  function spans(audit: IAutoMovieInspectionDiagnostics.IAudit): unknown[] {
     return audit.episodes.map((episode) => [
       episode.scope,
       episode.first.time.outputFrame,
@@ -61,7 +61,7 @@ describe("reduceInspectionEpisodes", (): void => {
   }
 
   test("extends an episode over checked consecutive frames and ends it at a clear sample", (): void => {
-    const repeated: Diagnostics = packet(at(1), [finding("confirmed")]);
+    const repeated: IAutoMovieInspectionDiagnostics = packet(at(1), [finding("confirmed")]);
     const audit = reduceInspectionEpisodes([
       packet(at(0), [finding("candidate")]),
       repeated,
@@ -85,7 +85,7 @@ describe("reduceInspectionEpisodes", (): void => {
   });
 
   test("breaks continuity at a skipped frame, an unchecked sample, a deferral or another shot clock", (): void => {
-    const cases: readonly (readonly [string, Diagnostics])[] = [
+    const cases: readonly (readonly [string, IAutoMovieInspectionDiagnostics])[] = [
       ["skipped frame", packet(at(2), [finding()])],
       ["unchecked", packet(at(1), [finding()], [])],
       ["deferred", packet(at(1), [finding()], [deferred])],
@@ -98,7 +98,7 @@ describe("reduceInspectionEpisodes", (): void => {
   });
 
   test("a caller that joins samples as they come gets the episodes of the whole run", (): void => {
-    const packets: readonly Diagnostics[] = [
+    const packets: readonly IAutoMovieInspectionDiagnostics[] = [
       packet(at(0), [finding("candidate")]),
       packet(at(1), [finding("confirmed")]),
       packet(at(2), [finding("candidate")]),
@@ -141,7 +141,7 @@ describe("reduceInspectionEpisodes", (): void => {
   });
 
   test("keeps a witness's own clock and never joins sparse off-grid samples", (): void => {
-    const between: Diagnostics.ITime = { filmTime: 0.5 / 24, shot: { path: "other", time: 0 } };
+    const between: IAutoMovieInspectionDiagnostics.ITime = { filmTime: 0.5 / 24, shot: { path: "other", time: 0 } };
     const [episode] = reduceInspectionEpisodes([packet(at(0), [finding("confirmed", "error", between)])]).episodes;
     assert.ok(episode !== undefined);
     assert.equal(episode.first.time, between);
@@ -155,7 +155,7 @@ describe("reduceInspectionEpisodes", (): void => {
   });
 
   test("blocks only on a confirmed error and leaves only required deferred or unsupported coverage unresolved", (): void => {
-    const gates = (findings: Diagnostics.IFinding[], coverage: Diagnostics.ICoverage[], expected?: number): boolean[] => {
+    const gates = (findings: IAutoMovieInspectionDiagnostics.IFinding[], coverage: IAutoMovieInspectionDiagnostics.ICoverage[], expected?: number): boolean[] => {
       const audit = reduceInspectionEpisodes([packet(at(0), findings, coverage)], expected);
       return [audit.hasBlockingFinding, audit.unresolvedRequiredCoverage];
     };
@@ -173,7 +173,7 @@ describe("reduceInspectionEpisodes", (): void => {
   });
 
   test("refuses unordered, conflicting, duplicated or off-schedule samples", (): void => {
-    const cases: readonly (readonly [Diagnostics[], number | undefined, string])[] = [
+    const cases: readonly (readonly [IAutoMovieInspectionDiagnostics[], number | undefined, string])[] = [
       [[packet(at(1), []), packet(at(0), [])], undefined, "Inspection samples must be ordered by film seconds."],
       [[packet(at(0), []), packet(at(0), [finding()])], undefined, "Repeated inspection sample has conflicting evidence."],
       [[packet(at(2), [])], 2, "Inspection output frame is outside the expected schedule."],

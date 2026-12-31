@@ -1,15 +1,31 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { HUMAN_TEST_FACES } from "../../test/skin-rig/HUMAN_TEST_FACES";
 import type { IHumanTongueSupportQuery } from "./IHumanTongueSupportQuery";
 import { humanMouthCrownLingualBounds } from "./humanMouthCrownLingualBounds";
 import { humanToothCrownSections } from "./humanToothCrownSections";
 import { reflectHumanTooth } from "./reflectHumanTooth";
+
+/**
+ * Each section builder takes one cross product to erect the crown frame.
+ * Reflection, the placement key and triangle cuts take none. Verify that
+ * correspondence on the full build before counting the deduplicated one.
+ */
+function counted(read: () => number[]) {
+  const builds = vi.spyOn(AutoMovieGeometrySolidVector, "cross");
+  try {
+    const values = read();
+    return { values, builds: builds.mock.calls.length };
+  } finally {
+    builds.mockRestore();
+  }
+}
 
 /** Direct un-culled reference slicing every triangle of every non-missing tooth against every query. */
 function bruteForceCrownBounds(
@@ -41,12 +57,18 @@ function bruteForceCrownBounds(
     });
   for (const tooth of teeth) {
     if (tooth.crown.missing) continue;
-    const crown = humanToothCrownSections(
-      tooth.side === "left" ? reflectHumanTooth(tooth) : tooth,
-    );
+    const placed = tooth.side === "left" ? reflectHumanTooth(tooth) : tooth;
+    const crown = humanToothCrownSections(placed);
+    // Use the original pointwise frame here. Calling the prepared
+    // evaluator on both paths would hide a repeated origin read.
     const rings: AutoMovieVector3Tuple[][] = crown.rows.map(
       ({ above, outline }) =>
-        outline.map((reading): AutoMovieVector3Tuple => crown.at(above, reading)),
+        outline.map(([side, front]): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.combine([
+          [1, placed.neck],
+          [above, crown.axis],
+          [side, crown.u],
+          [front, crown.v],
+        ])),
     );
     rings.push(rings[0]!.map((): AutoMovieVector3Tuple => crown.tip));
     for (let r: number = 1; r < rings.length; ++r) {
@@ -112,11 +134,15 @@ describe("humanMouthCrownLingualBounds", (): void => {
       ...mouth.teeth.filter((t) => t.side === "right"),
     ];
     const fastProbe = wrap(leftFirst);
-    const fast: number[] = humanMouthCrownLingualBounds(fastProbe.teeth, fastProbe.queries);
+    const { values: fast, builds } = counted(() =>
+      humanMouthCrownLingualBounds(fastProbe.teeth, fastProbe.queries));
     const fastCounts = fastProbe.counts();
 
     const refProbe = wrap(leftFirst);
-    const ref: number[] = bruteForceCrownBounds(refProbe.teeth, refProbe.queries);
+    const { values: ref, builds: full } = counted(() =>
+      bruteForceCrownBounds(refProbe.teeth, refProbe.queries));
+    assert.equal(full, leftFirst.filter(({ crown }) => !crown.missing).length);
+    assert.ok(builds > 0 && builds <= full / 2, `${builds} sections for ${full / 2} reflected pairs`);
     const refCounts = refProbe.counts();
     const canonical: number[] = humanMouthCrownLingualBounds(mouth.teeth, queries);
 
@@ -143,7 +169,9 @@ describe("humanMouthCrownLingualBounds", (): void => {
         ? { ...tooth, neck: [tooth.neck[0], tooth.neck[1], tooth.neck[2] + 2.5] }
         : tooth,
     );
-    const fastAsym: number[] = humanMouthCrownLingualBounds(asymmetric, queries);
+    const { values: fastAsym, builds: edited } = counted(() =>
+      humanMouthCrownLingualBounds(asymmetric, queries));
+    assert.equal(edited, builds + 1);
     const refAsym: number[] = bruteForceCrownBounds(asymmetric, queries);
     for (let i: number = 0; i < refAsym.length; ++i)
       assert.ok(Object.is(fastAsym[i], refAsym[i]), `asymmetric query ${i}: ${fastAsym[i]} vs ${refAsym[i]}`);
@@ -152,4 +180,25 @@ describe("humanMouthCrownLingualBounds", (): void => {
       "asymmetric inward left molar must tighten at least one lingual bound",
     );
   });
+});
+
+test.each([16, 32])("the same crowns in %i slots share a section while the direct slice visits each point", (count) => {
+  const tooth = HUMAN_TEST_FACES.middle.mouth.teeth.find((one) =>
+    one.side === "right" && !one.crown.missing)!;
+  const { tip, rows } = humanToothCrownSections(tooth);
+  const points = rows.reduce((sum, row) => sum + row.outline.length, 0);
+  const queries = [{ x: tip[0], from: tip[1] - 20, to: tip[1] + 20 }];
+  let origins = 0;
+  const placed = { ...tooth, get neck() { ++origins; return tooth.neck; } };
+  const teeth = Array.from({ length: count }, () => placed);
+  const { values: actual, builds } = counted(() => humanMouthCrownLingualBounds(teeth, queries));
+  const setup = origins;
+  origins = 0;
+  const { values: expected, builds: full } = counted(() => bruteForceCrownBounds(teeth, queries));
+  assert.equal(full, count);
+  assert.equal(builds, 1);
+  assert.ok(Number.isFinite(expected[0]));
+  assert.deepEqual(actual, expected);
+  assert.ok(setup <= count + 1, String(setup));
+  assert.ok(origins >= points * count, JSON.stringify({ origins, points }));
 });

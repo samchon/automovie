@@ -25,6 +25,7 @@ export async function publishRenderAttempt(
   paths: IPublishRenderAttemptPaths,
   retained: string[] = [],
   guard?: IPublicationGuard,
+  signal?: AbortSignal,
 ): Promise<void> {
   if (guard !== undefined) {
     await verifyPublicationGuard(guard);
@@ -44,22 +45,27 @@ export async function publishRenderAttempt(
         return false;
       });
   }
+  signal?.throwIfAborted();
   const kept: boolean = await keep(paths.video, paths.previous);
   let keptControls: boolean = false;
   let installedFilm: boolean = false;
   let installedControls: boolean = false;
   try {
+    signal?.throwIfAborted();
     if (paths.controls !== undefined)
       keptControls = await keep(
         paths.controls.installed,
         paths.controls.previous,
       );
+    signal?.throwIfAborted();
     await fs.rename(paths.candidate, paths.video);
     installedFilm = true;
     if (paths.controls !== undefined) {
+      signal?.throwIfAborted();
       await fs.rename(paths.controls.candidate, paths.controls.installed);
       installedControls = true;
     }
+    signal?.throwIfAborted();
     await fs.rename(paths.pendingReport, paths.report);
   } catch (cause) {
     const failures: unknown[] = [cause];

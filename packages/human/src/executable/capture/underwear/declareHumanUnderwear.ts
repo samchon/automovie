@@ -34,6 +34,11 @@ export function declareHumanUnderwear(
   const { measures, waist }: AutoMovieHumanGarmentWearer.IMeasurement = taken.value;
   const set: AutoMovieArchetypeUnderwear.ISet = AutoMovieArchetypeUnderwear.draft(undefined, {
     ...HUMAN_CAPTURE_KNIT, fit,
+    ...(fit === "close" && {
+      // Wrap the top alone. A shared waistband cannot follow two leg rings.
+      rings: { trunk: "trunk" },
+      cut: AutoMovieArchetypeUnderwear.SPORTS_CUT,
+    }),
     // The skin's measures have no level of the underbust.
     measures: { ...measures, waistToUnderbust: "block" },
     support: { ...HUMAN_CAPTURE_KNIT.support, at: waist },
@@ -44,6 +49,8 @@ export function declareHumanUnderwear(
   const { accepts, ...surface } = posed?.value ?? binding.value.neutral;
   return {
     type: "dressing", id: "underwear",
+    // Keep the bearing surface within a quarter of the jersey thickness.
+    ...(fit === "close" && { deviation: HUMAN_CAPTURE_KNIT.support.fabric.thickness / 4 }),
     wearer: { type: "surface", ...surface, sections: { waist }, ...(accepts ? { vertices } : {}) },
     ...set,
   };

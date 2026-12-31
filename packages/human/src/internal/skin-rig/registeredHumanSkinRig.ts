@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryRigidTransform as R,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
@@ -15,7 +15,7 @@ import type {
 
 import type { IHumanHumanoid } from "../model/IHumanHumanoid";
 import { humanHumanoid } from "../model/humanHumanoid";
-import type { IHumanSkinPivot } from "../skin-weights/IHumanSkinPivot";
+import { collectHumanSkinPivots } from "./collectHumanSkinPivots";
 import type { IHumanBone } from "./IHumanBone";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 
@@ -56,12 +56,12 @@ export function registeredHumanSkinRig(
     const rotation: IAutoMovieQuaternion = AutoMovieGeometryMath.quaternionFromBasis(
       x,
       y,
-      V.cross(x, y),
+      AutoMovieGeometryVector3.cross(x, y),
     );
     // Mesh -> anatomical station -> joint in T, to multiply by the current joint transform.
-    const inverseBind: IAutoMovieRigidTransform = R.prepareCompose({
+    const inverseBind: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose({
       position: anatomicalToRest.translation, rotation: anatomicalToRest.rotation,
-    })(R.inverse({ position, rotation }));
+    })(AutoMovieGeometryRigidTransform.inverse({ position, rotation }));
     bindings.set(bone, { joint: bone, pivot: bone, inverseBind });
     jointPositions.set(bone, [position.x, position.y, position.z]);
   }
@@ -90,7 +90,7 @@ export function registeredHumanSkinRig(
     const point = pivotPosition(entry.bone);
     const translation = entry.parent === null
       ? point
-      : V.subtract(point, pivotPosition(entry.parent));
+      : AutoMovieGeometryVector3.subtract(point, pivotPosition(entry.parent));
     const bone: IHumanBone = {
       ...entry,
       rest: { ...entry.rest, translation },
@@ -100,47 +100,8 @@ export function registeredHumanSkinRig(
   return {
     bindings,
     jointPositions,
-    pivots: pivotsOf(projection.joints, chart),
+    pivots: collectHumanSkinPivots(projection.joints, chart),
     humanoid: { bones: [...projection.bones] },
     skeleton: { id, bones },
   };
-}
-
-/**
- * List the joints from which a carrier moves several branches, such as the toes of a foot.
- *
- * A branch starts at a joint whose parent has another carrier, and runs through the joints that
- * follow it to the measured tip. A carrier with one branch needs no pivot beside itself.
- */
-function pivotsOf(
-  joints: IHumanHumanoid["joints"],
-  chart: (point: IAutoMovieVector3) => IAutoMovieVector3,
-): readonly IHumanSkinPivot[] {
-  const place = (
-    [x, y, z]: Readonly<AutoMovieVector3Tuple>,
-  ): IAutoMovieVector3 => chart({ x, y, z });
-  const carriers: ReadonlyMap<string, string> = new Map(
-    joints.map(({ bone, carrier }): [string, string] => [bone, carrier]),
-  );
-  /** The branch of each joint. */
-  const branches: Map<string, IBranch> = new Map();
-  for (const { bone, parent, carrier, position, tip } of joints) {
-    if (parent === null) continue;
-    const above: string = carriers.get(parent)!;
-    const branch: IBranch | undefined = above === carrier
-      ? branches.get(parent)
-      : { bone, carrier, parent: above, path: [] };
-    if (!branch) continue;
-    branches.set(bone, branch);
-    branch.path.push(place(position), ...tip === null ? [] : [place(tip)]);
-  }
-  const all: readonly IHumanSkinPivot[] = [...new Set(branches.values())];
-  return all.filter(
-    ({ carrier }) => all.filter((other) => other.carrier === carrier).length > 1,
-  );
-}
-
-/** A pivot whose way still grows. */
-interface IBranch extends IHumanSkinPivot {
-  readonly path: IAutoMovieVector3[];
 }

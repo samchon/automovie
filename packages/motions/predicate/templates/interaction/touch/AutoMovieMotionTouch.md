@@ -1,65 +1,41 @@
 # src/templates/interaction/touch/AutoMovieMotionTouch.ts#AutoMovieMotionTouch.touch
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-One group declares the arrival, the stay with rests, slides, taps or misses, the shapes and the returns, and ends with the last end back (`AutoMovieMotionTouch.ts:126-153`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It assembles the authored ends; nothing is computed.
+The authored type of each end selects its primitive: a resting hand is `AutoMovieMotionContact.rest`, with `AutoMovieMotionPosture.layOver` for small strokes, a stroking one `AutoMovieMotionContact.slide`, a tapping one `AutoMovieMotionReach.repeat`, and one that misses `AutoMovieMotionReach.bring`. Hand shapes are `AutoMovieMotionPosture.show`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+An end is left at the common `leaves`, and a tapping end when its taps are over. Its shape and its return name the same moment. `end` is bounded to come after all of them.
 
-- satisfied: true
+Pressure, direction and place are inputs. The function does not look for the skin of the other body.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionTouch.test.ts` observes strokes, taps, a miss, a slide, a shape, returns, stated `stance`, `rests` without strokes, a tap with return, and the finding for a place out of reach through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `touch` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required contact and return met.
+In `src/templates/interaction/touch/AutoMovieMotionTouch.test.ts`, "one end strokes its place, one taps and one misses, and the act ends with the last that is back" fails if a type selects another primitive or `end` precedes a return, "a held thing is drawn over a surface, touches it all the way, and its grip lasts on" fails if the stroke loses its surface, and "touch reports the unreachable resting contact" fails if a missed place is hidden.
 
 - satisfied: true
 
 # src/templates/interaction/touch/AutoMovieMotionTouch.ts#AutoMovieMotionTouch.highFive
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-One group declares the meeting pair by pair, the dwell, the offers and the returns (`AutoMovieMotionTouch.ts:186-209`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It assembles the authored joins and places.
+Palms meet by `AutoMovieMotionContact.rest`, and further ends, such as the raised place of a hand, come by `AutoMovieMotionReach.bring`. Both arrive at `contact`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+One instant times both partners, so nobody waits for a measured approach. The palms stay for the authored dwell until `leaves`, and the returns count from there.
 
-- satisfied: true
+A place in `offers` states only where that end is at the contact. The compiler decides which partner gives way.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionTouch.test.ts` observes `highFive` with one pair and offers/returns, empty `offers` and `returns`, several pairs, stated `stance`, and the finding for partners out of reach through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `highFive` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required meeting and return met.
+In `src/templates/interaction/touch/AutoMovieMotionTouch.test.ts`, "two ends meet at their place, stay for their time and part" fails if the palms part before the dwell is over, "highFive covers empty offers/returns, several pairs, stated stance" fails if a pair misses the common contact, and "highFive reports the unreachable partner contact" fails if a missed palm is hidden.
 
 - satisfied: true
 
 # src/templates/interaction/touch/AutoMovieMotionTouch.ts#AutoMovieMotionTouch.blownKiss
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-One group declares the touch, the sending, the opening, the stay and the return with their moments (`AutoMovieMotionTouch.ts:243-275`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It assembles the authored parts.
+The fingers lie on the lips by `AutoMovieMotionContact.rest`, the hand goes out by `AutoMovieMotionReach.bring`, the palm opens by `AutoMovieMotionPosture.show`, and a last `bring` takes the hand back.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+Sending and opening both begin at the end of the touch, which they name. The hand stays out for the authored time. Without a return the act ends then.
 
-- satisfied: true
+The moments of the act are names of these calls. The function states no face, because the lips are a separate act of the author.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionTouch.test.ts` observes `blownKiss` with `opens` and `returns` as well as `opens: null`, `returns: null`, and stated `stance` through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `blownKiss` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required touch, send and return met.
+In `src/templates/interaction/touch/AutoMovieMotionTouch.test.ts`, "a touch is sent on, shown there and taken back" fails if sending, opening or return leaves its order, and "blownKiss covers opens: null, returns: null, and stated stance" fails if an omitted part is still stated or moves the end.
 
 - satisfied: true

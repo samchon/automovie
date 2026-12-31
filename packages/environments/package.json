@@ -1,0 +1,73 @@
+{
+  "name": "@automovie/environments",
+  "version": "0.5.1",
+  "description": "Declarations of places, such as rooms, openings, ground and routes, which the AutoMovie compiler builds around the things that a caller supplies",
+  "main": "src/index.ts",
+  "files": [
+    "AGENTS.md",
+    ".agents/skills/**/*.md",
+    "lib",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!lib/executable",
+    "!src/executable",
+    "!lib/internal/test",
+    "!src/internal/test",
+    "package.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "lib/index.js",
+    "types": "lib/index.d.ts",
+    "module": "lib/index.mjs",
+    "exports": {
+      ".": {
+        "types": "./lib/index.d.ts",
+        "default": "./lib/index.mjs"
+      },
+      "./package.json": "./package.json",
+      "./AGENTS.md": "./AGENTS.md",
+      "./.agents/skills/*.md": "./.agents/skills/*.md"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",
+    "prepack": "node ../../scripts/copy-package-files.ts",
+    "evidence": "evidence check",
+    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts",
+    "capture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts"
+  },
+  "keywords": [],
+  "author": "Samchon",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/samchon/automovie"
+  },
+  "engines": {
+    "node": ">=22.23.2"
+  },
+  "dependencies": {
+    "@automovie/interface": "workspace:^"
+  },
+  "devDependencies": {
+    "@automovie/compiler": "workspace:^",
+    "@automovie/config": "workspace:^",
+    "@automovie/geometry": "workspace:^",
+    "@automovie/render": "workspace:^",
+    "@ttsc/lint": "catalog:samchon",
+    "@types/node": "catalog:utils",
+    "@types/three": "catalog:three",
+    "automovie": "workspace:^",
+    "rimraf": "catalog:utils",
+    "rolldown": "catalog:rolldown",
+    "three": "catalog:three",
+    "ttsc": "catalog:samchon",
+    "typescript": "catalog:typescript",
+    "vitest": "catalog:vite"
+  }
+}

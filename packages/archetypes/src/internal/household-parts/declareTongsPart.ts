@@ -1,9 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import type { AutoMovieArchetypeKitchenUtensil } from "../models/props/household/AutoMovieArchetypeKitchenUtensil";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { KITCHEN_UTENSIL_COLORS } from "../kitchen-utensil/KITCHEN_UTENSIL_COLORS";
@@ -14,7 +13,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { turnedPiece } from "../object-parts/turnedPiece";
 
 type Measure = IObjectPart.Measure;
@@ -41,17 +39,6 @@ export function declareTongsPart(
   const y: Measure = scaled<string>(0.5, larger<string>(armWidth, tipHeight));
   const inner: Measure = difference<string>(half, tipThick);
   // An arm turns about its end of the bend until the inner side of its tip is in the middle.
-  const out: Measure = difference<string>(inner, bend);
-  const closing: Measure = sum<string>(
-    { function: "atan", of: quotient<string>(out, length) },
-    {
-      function: "asin",
-      of: quotient<string>(bend, {
-        function: "sqrt",
-        of: sum<string>(product<string>(length, length), product<string>(out, out)),
-      }),
-    },
-  );
   const steel = { matter: "steel", color: colors.steel } as const;
   const pieces: Record<string, IObjectPart.IPiece> = {
     spring: turnedPiece(
@@ -91,7 +78,6 @@ export function declareTongsPart(
         to: { part: null, offset: { x: across(half), z: length } },
         lies: side > 0 ? "above" : "below",
       },
-      volume: product<string>(armWidth, thin, length),
     };
     pieces[`${name}TipPad`] = {
       ...steel,
@@ -101,11 +87,11 @@ export function declareTongsPart(
         type: "ellipsoid",
         radii: { x: tipThick, y: scaled<string>(0.5, tipHeight), z: tipLong },
       },
-      volume: product<string>((2 / 3) * Math.PI, tipThick, tipHeight, tipLong),
     };
     moves[on] = {
       type: "hinge",
-      range: [0, closing],
+      range: [0, 90],
+      stop: { point: [across(inner), y, length], plane: { turn: OBJECT_TURNS.Y_TO_POS_X } },
       ...(side < 0 ? { drive: "follower" as const } : {}),
       at: [across(bend), y, 0],
       turn: side > 0 ? OBJECT_TURNS.Y_TO_NEG_Y : OBJECT_TURNS.IDENTITY,

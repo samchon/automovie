@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryPhysicalHull,
-  AutoMovieGeometryPhysicalHullFaces as Hull,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryPhysicalHullFaces,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
@@ -95,7 +95,7 @@ export function humanSegmentGeometry(
       }
       continue;
     }
-    const local = (p: Point): Point => V.subtract(p, carrier.origin);
+    const local = (p: Point): Point => AutoMovieGeometryVector3.subtract(p, carrier.origin);
     const layers: Point[][] = module.rings.map((ring) =>
       ring.points.map(local),
     );
@@ -117,7 +117,7 @@ export function humanSegmentGeometry(
       const id: string = `${module.bone}.${i - 1}`;
       try {
         const points: Point[] = [...layers[i - 1]!, ...layers[i]!];
-        const hull = Hull.build(points, false);
+        const hull = AutoMovieGeometryPhysicalHullFaces.build(points, false);
         if (
           !hull.faces.length ||
           !(hull.depth > 0 &&

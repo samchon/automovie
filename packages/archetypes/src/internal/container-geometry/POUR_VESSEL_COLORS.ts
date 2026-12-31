@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
+import type { AutoMovieArchetypePourVessel } from "../models/props/container/AutoMovieArchetypePourVessel";
 
 /** Authored color of each serving vessel; no product was matched. */
 export const POUR_VESSEL_COLORS: Readonly<

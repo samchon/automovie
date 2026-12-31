@@ -17,7 +17,9 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
+import { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { solvedPrefix } from "../span-correcting/solvedPrefix";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { stillStaging } from "../staging-opening/stillStaging";
 import { lengthOfWay } from "../way-playing/lengthOfWay";
@@ -28,9 +30,12 @@ import type { IPosedTarget } from "./IPosedTarget";
 import { arrivalRates } from "./arrivalRates";
 import { beforeLaunch } from "./beforeLaunch";
 import { earliestShare } from "./earliestShare";
+import { fitRelease } from "./fitRelease";
+import { indexArrivals } from "./indexArrivals";
 import { listArrivals } from "./listArrivals";
 import { listSliding } from "./listSliding";
 import { mixRates } from "./mixRates";
+import { preparePeakShapes } from "./preparePeakShapes";
 import { productAtEnd } from "./productAtEnd";
 import { rateBackWithin } from "./rateBackWithin";
 import { ratedPose } from "./ratedPose";
@@ -69,13 +74,19 @@ export function fitRates(
   plans: readonly IApproachPlan[],
   index: number,
   based: readonly IAutoMovieResolvedPieces[] = [],
+  slots = indexArrivals(plans)(index),
+  shapeOf: ReturnType<typeof preparePeakShapes> = preparePeakShapes(timed.passes),
+  positionsOf: () => ReturnType<typeof solvedPrefix> = () => solvedPrefix(targets.map(({ knot }) => knot)),
+  participants?: Int32Array,
 ): IAutoMovieStagingResult<IFitted> {
   const { pieces, added } = movement;
   const target: IPosedTarget = targets[index]!;
   const { second, statements, knot } = target;
   timed = beforeLaunch(timed, pieces, statements, second, knot.pose);
+  const release = fitRelease(timed, pieces, target);
+  timed = release.timed;
   const { passes, staging } = timed;
-  const hasStatedSpeed: boolean = statements.some(
+  const hasStatedSpeed: boolean = release.held.length > 0 || statements.some(
     (statement) => speedAsked(timed, statement, second) !== null,
   );
   const sliding: IAutoMovieStagingResult<readonly number[]> = hasStatedSpeed
@@ -84,7 +95,7 @@ export function fitRates(
   if (!sliding.success) return sliding;
   const onward: IAutoMovieStagingResult<readonly IOnward[]> = hasStatedSpeed
     ? { success: true, value: [] }
-    : listOnward(timed, plans, index, second, based);
+    : listOnward(timed, slots.map(({ plan }) => plans[plan]!), index, second, based);
   if (!onward.success) return onward;
   if (
     !hasStatedSpeed &&
@@ -102,6 +113,8 @@ export function fitRates(
     targets,
     plans,
     index,
+    slots,
+    shapeOf,
   );
   if (!found.success) return found;
   // What a way can end with bounds a speed that is asked, and not that of a frame that moves on.
@@ -128,6 +141,8 @@ export function fitRates(
   if (!near.success) return near;
   const goesOn: IAutoMovieResolvedPose = {
     bodies: near.value.bodies.map((one) => {
+      const held = release.held.find(({ body }) => body === one.body);
+      if (held) return { ...one, velocity: held.velocity };
       const own: readonly IOnward[] = onward.value.filter(
         ({ body }) => body === one.body,
       );
@@ -138,10 +153,29 @@ export function fitRates(
     }),
   };
 
+  // The flight supplies the held root's incoming rate. Leaving that
+  // root free would split the rate error between load and carrier.
+  const open = release.held.length === 0 ? target.open : target.open.map((one) =>
+    one.root && release.held.some(({ body }) => body === one.body)
+      ? { ...one, root: false }
+      : one);
   // The way ends with the speed of the touch. What holds from then on asks its own rate behind the second.
   const isTouched: boolean = statements.some((statement) =>
     (borderSpeed(staging.statements[statement]!, timed.schedule.seconds, second, "left") ?? 0) !== 0);
   const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}/rates`;
+  const positions = positionsOf();
+  const plan = prepareSolvePlan((asked) => passes.orderSolve(asked), passes.weighRig);
+  const written = statedUntil(timed, second);
+  let reported = target.reported;
+  const tell: ITimed["passes"]["tell"] = (...args) => {
+    reported = true;
+    passes.tell(...args);
+  };
+  const fitted = (knot: ISolvedKnot): IPosedTarget => ({
+    ...target,
+    knot,
+    ...(reported && { reported: true as const }),
+  });
   const solve = (
     at: ITimed,
     bound: IRateBound | null,
@@ -149,40 +183,44 @@ export function fitRates(
     rated: IAutoMovieResolvedPose = goesOn,
   ): IAutoMovieStagingResult<ISolvedKnot> =>
     solveSecond(
-      {
-        ...at,
-        passes: {
-          ...at.passes,
-          // Without a round the pose that is given stays, and its rates are found all the same.
-          solvePose: (name, asked) =>
-            at.passes.solvePose(name, { ...asked, rounds: 0 }),
-        },
-      },
+      { ...at, passes: { ...at.passes, tell } },
       {
         unit,
         second,
         pieces,
-        open: target.open,
-        stated: statedUntil(timed, second),
-        solved: targets.map((one) => one.knot),
+        open: side === "right" ? target.open : open,
+        stated: written,
+        ...positions,
+        participants,
+        plan,
         needed,
         near: rated,
         guess: knot.pose,
-        ...(side === null ? {} : { rated: side }),
+        // The common tangent also uses the solved contact as its anchor.
+        // A zero-round position request would still reopen the incoming hold.
+        rated: side ?? "both",
         ...(bound === null ? {} : { rates: bound }),
       },
     );
   const addedAt = (body: number, freedom: number): number => sumAdded(added, body, second, "left")?.rates[freedom] ??
     0;
-  const summed: readonly IArrival[] = arrivals.map((one): IArrival => {
+  const summed: readonly IArrival[] = arrivals.map((one, index): IArrival => {
     const { body, freedom, way, most } = one;
     if (freedom === "root") return one;
     const { id, rig } = staging.bodies[body]!;
     const speed: number | undefined = hasStatedSpeed
       ? coordinateLimits(id, rig, freedom).speed?.limit.value
       : undefined;
-    const withAdded: number | null =
-      most === null ? null : most + Math.sign(way[0]!) * addedAt(body, freedom);
+    // A carrier can deliver the departure rate with the extra rate term
+    // even when its approach starts at a stated instant. Only a prescribed
+    // pace or share requires the rate of the single step.
+    const slot = slots[index]!;
+    const plan = plans[slot.plan]!;
+    const carries = release.carriers?.has(body) && plan.paced === null &&
+      plan.meets[slot.place]!.time.share === null;
+    const withAdded: number | null = most === null || carries
+      ? null
+      : most + Math.sign(way[0]!) * addedAt(body, freedom);
     const capped: number | null =
       speed === undefined
         ? withAdded
@@ -232,46 +270,37 @@ export function fitRates(
       targets.map((one, at) => (at === index ? { ...one, knot: answer } : one)),
       plans,
       index,
+      slots,
+      shapeOf,
     );
     if (!refreshed.success) return refreshed;
     settledArrivals = refreshed.value;
   }
 
   const led: IAutoMovieResolvedPose = lessAdded(added, answer.pose, second);
-  const later: IApproachPlan[] = [];
-  for (const plan of plans) {
-    const one: IArrival | undefined = settledArrivals.find(
-      ({ body, freedom }) => body === plan.body && freedom === plan.freedom,
-    );
-    const meet: IApproachPlan.IMeet | undefined = plan.meets.find(
-      (other) => other.target === index,
-    );
+  let later: IApproachPlan[] | undefined;
+  for (const [position, { plan: number, place }] of slots.entries()) {
+    const plan = plans[number]!;
+    const one = settledArrivals[position]!;
+    const meet = plan.meets[place]!;
     if (
-      one === undefined ||
-      meet === undefined ||
       meet.isBeginStated ||
-      plan.stands ||
+      // The grip fixes the carrier's opening pose, but its departure can
+      // still be delayed to deliver the release speed.
+      (plan.stands && !release.carriers?.has(plan.body)) ||
       plan.paced !== null
     ) {
       // The way takes the step that has given the bound of its speed.
-      later.push(
-        !hasStatedSpeed || one?.least === undefined || meet === undefined
-          ? plan
-          : {
-              ...plan,
-              meets: plan.meets.map((other) => (other === meet
-                ? { ...meet, time: { ...meet.time, least: one.least! } }
-                : other)),
-            },
-      );
+      if (hasStatedSpeed && one.least !== undefined) {
+        const meets = plan.meets.slice();
+        meets[place] = { ...meet, time: { ...meet.time, least: one.least } };
+        (later ??= plans.slice())[number] = { ...plan, meets };
+      }
       continue;
     }
     const way: number = lengthOfWay(one);
     const rate: number = rateAlong(led, one);
-    if (way === 0 || rate * one.seconds < EASED_PRODUCT * way) {
-      later.push(plan);
-      continue;
-    }
+    if (way === 0 || rate * one.seconds < EASED_PRODUCT * way) continue;
     const room = roomBehind(timed, answer.pose, one);
     const near = one.freedom === "root"
       ? 0
@@ -281,7 +310,7 @@ export function fitRates(
           tolerance: staging.staging.tolerance,
         });
     const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = earliestShare(
-      passes, meet.time.peak, way, room, near,
+      passes, meet.time.peak, way, room, near, false, shapeOf(meet.time.peak),
     );
     if (!step.success) return step;
     const seconds: number = (step.value.product * way) / rate;
@@ -296,15 +325,12 @@ export function fitRates(
       plan.meets.every((item) => item.beside.length === 0)
       ? { begin: meet.time.begin, delayed: time.begin, room, near }
       : undefined;
-    later.push({
-      ...plan,
-      meets: plan.meets.map((other) => (other === meet
-        ? { ...meet, time, ...(delay && { delay }) }
-        : other)),
-    });
+    const meets = plan.meets.slice();
+    meets[place] = { ...meet, time, ...(delay && { delay }) };
+    (later ??= plans.slice())[number] = { ...plan, meets };
   }
   if (!isTouched)
-    return { success: true, value: { target: { ...target, knot: answer }, plans: later } };
+    return { success: true, value: { target: fitted(answer), plans: later ?? plans } };
   const behind: IAutoMovieStagingResult<ISolvedKnot> = solve(
     timed,
     null,
@@ -320,8 +346,8 @@ export function fitRates(
   return {
     success: true,
     value: {
-      target: { ...target, knot: { ...behind.value, before: answer.pose } },
-      plans: later,
+      target: fitted({ ...behind.value, before: answer.pose }),
+      plans: later ?? plans,
     },
   };
 }
@@ -379,7 +405,7 @@ function boundOf(
     if (most !== null) ends[whole! > 0 ? 1 : 0] = whole! > 0 ? most : -most;
     const { id, rig } = staging.bodies[body]!;
     const limits = coordinateLimits(id, rig, freedom);
-    if (hasStatedSpeed && limits.speed != null) {
+    if (hasStatedSpeed && limits.speed !== null) {
       const speed: number = limits.speed.limit.value;
       const lower: number = Math.max(ends[0], -speed);
       const upper: number = Math.min(ends[1], speed);

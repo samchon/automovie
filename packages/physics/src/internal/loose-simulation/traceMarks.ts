@@ -1,4 +1,3 @@
-import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseMark } from "./ILooseMark";
 import type { ILooseState } from "./ILooseState";
@@ -10,18 +9,28 @@ import type { ILooseState } from "./ILooseState";
  * holds at the mean of their places. A part of a piece keeps what the whole had.
  */
 export function traceMarks(
-  { masses, solids: { length: solids } }: Pick<ILooseCase, "masses" | "solids">,
+  { masses, solids: { length: solids } }: { readonly masses: Float64Array; readonly solids: { readonly length: number } },
   { marks }: Pick<ILooseState, "marks">,
   { points, weights, pieces }: ILooseGrowth,
 ): Pick<ILooseState, "marks"> {
   const out: Map<number, ILooseMark> = new Map();
   if (marks.size === 0) return { marks: out };
   const count: number = points.length / 3;
+  const byOrigin = new Map<number, number[]>();
+  for (const key of marks.keys()) {
+    const origin = Math.floor(key / solids);
+    const row = byOrigin.get(origin);
+    if (row) row.push(key % solids);
+    else byOrigin.set(origin, [key % solids]);
+  }
+  for (const row of byOrigin.values()) row.sort((a, b) => a - b);
   for (let point: number = 0; point < count; ++point) {
     const own: readonly number[] = [3 * point, 3 * point + 1, 3 * point + 2].filter(
       (at) => weights[at]! > 0,
     );
-    for (let solid: number = 0; solid < solids; ++solid) {
+    // A partial overlap contributes depth even when the mark itself is lost.
+    const candidates = new Set(own.flatMap((at) => byOrigin.get(points[at]!) ?? []));
+    for (const solid of [...candidates].sort((a, b) => a - b)) {
       const found: readonly (ILooseMark | undefined)[] = own.map((at) =>
         marks.get(points[at]! * solids + solid),
       );
@@ -47,7 +56,7 @@ export function traceMarks(
     }
   }
   for (const [piece, from] of pieces.entries())
-    for (let solid: number = 0; solid < solids; ++solid) {
+    for (const solid of byOrigin.get(masses.length + from) ?? []) {
       const one: ILooseMark | undefined = marks.get(
         (masses.length + from) * solids + solid,
       );

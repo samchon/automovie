@@ -7,15 +7,25 @@ import type { IMassCourse } from "./IMassCourse";
  * change roles at a phase boundary. Several holds between the same groups
  * share one transfer of weight. No load travels twice down a shared path.
  */
-export function prepareMassBearers(courses: readonly (IMassCourse | null)[]) {
-  const cuts = [...new Set(courses.flatMap((one) =>
-    one?.stretches.flatMap(({ begin, end }) => [begin, end]) ?? []))].sort((
+export function prepareMassBearers(
+  courses: readonly (IMassCourse | null)[],
+  members: readonly number[] = courses.map((_, group) => group),
+) {
+  // Retain the caller's group numbers while visiting only this component.
+  function collect<T>(read: (group: number) => T): T[] {
+    const out: T[] = [];
+    for (const group of members) out[group] = read(group);
+    return out;
+  }
+  const cuts = [...new Set(members.flatMap((group) =>
+    courses[group]?.stretches.flatMap(({ begin, end }) => [begin, end]) ?? []))].sort((
       a,
       b,
     ) => a - b);
 
   function build(second: number) {
-    const active = courses.map((course) => {
+    const active = collect((group) => {
+      const course = courses[group];
       if (!course) return null;
       const { stretches } = course;
       let low = 0;
@@ -29,7 +39,8 @@ export function prepareMassBearers(courses: readonly (IMassCourse | null)[]) {
       return one && one.begin <= second ? one : null;
     });
     const order: number[] = [];
-    const depth = active.map((one, group) => {
+    const depth = collect((group): number => {
+      const one = active[group];
       if (!one?.source.contacts.length) return Infinity;
       order.push(group);
       return 0;
@@ -40,15 +51,16 @@ export function prepareMassBearers(courses: readonly (IMassCourse | null)[]) {
           depth[other] = depth[group]! + 1;
           order.push(other);
         }
-    const burdens = active.map((): number[] => []);
-    const bearers = active.map((one, group) => {
+    const burdens = collect((): number[] => []);
+    const bearers = collect((group) => {
+      const one = active[group];
       const found = [...new Set(one?.holders)].filter(
         (other) => depth[other]! < depth[group]!,
       );
       for (const other of found) burdens[other]!.push(group);
       return found;
     });
-    const mass = active.map((one) => one?.source.mass ?? 0);
+    const mass = collect((group) => active[group]?.source.mass ?? 0);
     for (let i = order.length - 1; i >= 0; --i) {
       const group = order[i]!;
       for (const other of burdens[group]!)

@@ -10,50 +10,33 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryBernsteinGrid64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinGrid64";
-import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
-import { AutoMovieGeometryPchipField64 } from "../../../geometry/curve/AutoMovieGeometryPchipField64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { differentiateBernsteinGrid } from "../../bernstein-polynomials/differentiateBernsteinGrid";
+import { evaluateBernsteinGrid } from "../../bernstein-polynomials/evaluateBernsteinGrid";
+import { evaluateBernsteinVector } from "../../bernstein-polynomials/evaluateBernsteinVector";
+import { prepareBernsteinHermiteGrid } from "../../bernstein-polynomials/prepareBernsteinHermiteGrid";
+import { scaleBernsteinVector } from "../../bernstein-polynomials/scaleBernsteinVector";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
+import { measurePchipSecant } from "../../curve-interpolation/measurePchipSecant";
+import { resolvePchipPeriodicRowSlopes } from "../../curve-interpolation/resolvePchipPeriodicRowSlopes";
+import { resolvePchipRowSlopes } from "../../curve-interpolation/resolvePchipRowSlopes";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { locateSpan } from "../../sorted-search/locateSpan";
+import { hasTriangleArea } from "../../triangle-geometry/hasTriangleArea";
 import { admitNormalizedPhases64 } from "../engineCurve/admitNormalizedPhases64";
-import { clone as clone64 } from "../engineCurveMath64/clone";
+import { clone } from "../engineCurveMath64/clone";
+import { cubic } from "../engineCurveMath64/cubic";
+import { derivative } from "../engineCurveMath64/derivative";
+import { partition } from "../engineCurveMath64/partition";
+import { overflowsCurveVectors } from "../overflowsCurveVectors";
 import type { CurveGrid64Row } from "./CurveGrid64Row";
 import type { CurveGrid64SpanFamily } from "./CurveGrid64SpanFamily";
 
-/** Evaluate a cubic Bernstein curve at `t` directly into `out[outOffset..outOffset+2]`. */
-function evalCubicInto(
-  c0: readonly number[],
-  c1: readonly number[],
-  c2: readonly number[],
-  c3: readonly number[],
-  t: number,
-  out: Float64Array,
-  outOffset: number,
-): void {
-  if (t === 0) {
-    out[outOffset] = c0[0]!;
-    out[outOffset + 1] = c0[1]!;
-    out[outOffset + 2] = c0[2]!;
-    return;
-  }
-  if (t === 1) {
-    out[outOffset] = c3[0]!;
-    out[outOffset + 1] = c3[1]!;
-    out[outOffset + 2] = c3[2]!;
-    return;
-  }
-  const s: number = 1 - t;
-  const s2: number = s * s;
-  const t2: number = t * t;
-  const b0: number = s2 * s;
-  const b1: number = 3 * s2 * t;
-  const b2: number = 3 * s * t2;
-  const b3: number = t2 * t;
-  out[outOffset] = b0 * c0[0]! + b1 * c1[0]! + b2 * c2[0]! + b3 * c3[0]!;
-  out[outOffset + 1] = b0 * c0[1]! + b1 * c1[1]! + b2 * c2[1]! + b3 * c3[1]!;
-  out[outOffset + 2] = b0 * c0[2]! + b1 * c1[2]! + b2 * c2[2]! + b3 * c3[2]!;
+/** Measure the distance between two neighbouring controls. */
+function spread(
+  a: Readonly<AutoMovieVector3Tuple>,
+  b: Readonly<AutoMovieVector3Tuple>,
+): number {
+  return hypotBinary64(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 }
 
 /** Tessellate one admitted curve grid. */
@@ -126,6 +109,20 @@ export function tessellate(
   const stationEnd: number = periodic
     ? stationFirstCoord + period
     : stationLastCoord;
+  const intervalCount: number = count - (periodic ? 0 : 1);
+  const intervalWidths: number[] = new Array<number>(intervalCount);
+  for (let j: number = 0; j < intervalCount; ++j) {
+    const closing: boolean = j + 1 === count;
+    const width: number = (closing ? stationEnd : stations[j + 1]!) - stations[j]!;
+    // Detects overflow or complete cancellation of this code's own station
+    // sums, not an invalid input.
+    if (width <= 0 || width === Infinity)
+      return refuseGeometry("surface", "Station intervals must have representable widths", {
+        path: closing ? "$input.period" : "$input.stations",
+        value: closing ? period : rawStations,
+      });
+    intervalWidths[j] = width;
+  }
   if (
     input.stationSamples?.some(
       (x: number): boolean =>
@@ -167,110 +164,157 @@ export function tessellate(
       value: { maximum: input.maxVertices, required },
     });
   }
+  /** Refuse a station interval too short for the change between its paths. */
+  function refuseRate(
+    interval: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
+    const next: number = interval + 1 < count ? interval + 1 : 0;
+    return refuseGeometry("surface", "Path changes per station unit must be representable", {
+      path: next === 0 ? "$input.period" : "$input.stations",
+      value: {
+        interval,
+        width: intervalWidths[interval],
+        paths: [paths[interval]!.name, paths[next]!.name],
+      },
+      fix: "Widen the interval or use a station unit in which the paths change by a representable amount.",
+    });
+  }
+  /** Find the first interval whose secants leave binary64. */
+  function steepInterval(stationControls: readonly AutoMovieBernsteinPolynomial64[]): number {
+    return intervalWidths.findIndex((width: number, j: number): boolean => {
+      const next: AutoMovieBernsteinPolynomial64 = stationControls[j + 1 < count ? j + 1 : 0]!;
+      return stationControls[j]!.some((control: AutoMovieVector3Tuple, col: number): boolean =>
+        control.some((value: number, axis: number): boolean =>
+          AutoMovieGeometryMath.overflowsBinary64(
+            measurePchipSecant(value, next[col]![axis]!, width),
+          ),
+        ),
+      );
+    });
+  }
   const common: number[] = [...new Set(partitions.flat())].sort(
     (a: number, b: number): number => a - b,
   );
-  const nets: AutoMovieBernsteinPolynomial64[][] = new Array(count);
-  let pathLength: number = 0;
-  for (let j: number = 0; j < count; ++j) {
-    const srcSpans = paths[j]!.spans;
-    const copied: AutoMovieBernsteinPolynomial64[] = new Array(srcSpans.length);
-    let len: number = 0;
-    for (let s: number = 0; s < srcSpans.length; ++s) {
-      const span: AutoMovieCubicBezierControls3 = srcSpans[s]!;
-      const p0: AutoMovieVector3Tuple = clone64(span[0]);
-      const p1: AutoMovieVector3Tuple = clone64(span[1]);
-      const p2: AutoMovieVector3Tuple = clone64(span[2]);
-      const p3: AutoMovieVector3Tuple = clone64(span[3]);
-      copied[s] = [p0, p1, p2, p3];
-      len +=
-        hypotBinary64(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]) +
-        hypotBinary64(p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]) +
-        hypotBinary64(p3[0] - p2[0], p3[1] - p2[1], p3[2] - p2[2]);
-    }
-    nets[j] = copied;
-    if (len > pathLength) pathLength = len;
-  }
-  const pathSteps: number = Math.max(
-    1,
-    Math.ceil(pathLength / input.resolutionMm),
+  // Every station and every original span boundary contributes at least one
+  // row or column, so a refused grid costs no interpolation.
+  if (count * common.length > input.maxVertices)
+    return budget("Requested path sampling exceeds vertex budget", count * common.length);
+  // Cut every path at the common boundaries. Every span boundary of a path is
+  // one of them, so each span divides into whole common spans.
+  const cuts: AutoMovieBernsteinPolynomial64[][] = paths.map(
+    (path: IAutoMovieCubicBezierCurve64, j: number): AutoMovieBernsteinPolynomial64[] => {
+      let at: number = 0;
+      return path.spans.flatMap(
+        (span: AutoMovieCubicBezierControls3, k: number): AutoMovieBernsteinPolynomial64[] => {
+          const end: number = partitions[j]![k + 1]!;
+          const widths: number[] = [];
+          for (; common[at]! < end; ++at) widths.push(common[at + 1]! - common[at]!);
+          return partition(span, widths, true);
+        },
+      );
+    },
   );
-  if (pathSteps + 1 > input.maxVertices)
-    return budget("Requested path sampling exceeds vertex budget", pathSteps + 1);
+
+  // Interpolate the stations over every common span. A cubic's derivative is at
+  // most three times its largest control difference, so the nets alone bound the
+  // spacing along both parameters at every point of the surface.
+  const spanCount: number = common.length - 1;
+  const families: CurveGrid64SpanFamily[] = new Array<CurveGrid64SpanFamily>(spanCount);
+  const pathSteps: number[] = new Array<number>(spanCount);
+  const stationSpreads: Float64Array = new Float64Array(intervalCount);
+  /** Count the uniform steps that keep a cubic's samples within the spacing. */
+  function stepsWithin(largestSpread: number): number {
+    return Math.max(1, Math.ceil(3 * (largestSpread / input.resolutionMm)));
+  }
+  let pathSamples: number = 1;
+  for (let span: number = 0; span < spanCount; ++span) {
+    const controls: AutoMovieBernsteinPolynomial64[] = cuts.map(
+      (pieces: AutoMovieBernsteinPolynomial64[]): AutoMovieBernsteinPolynomial64 =>
+        pieces[span]!,
+    );
+    const derivatives: AutoMovieBernsteinPolynomial64[] | null = periodic
+      ? resolvePchipPeriodicRowSlopes(intervalWidths, controls)
+      : resolvePchipRowSlopes(intervalWidths, controls);
+    if (derivatives === null) return refuseRate(steepInterval(controls));
+    // An end rule can exceed its secant, so only the ends of an open grid can
+    // still overflow.
+    if (!periodic) {
+      if (overflowsCurveVectors(derivatives[0]!)) return refuseRate(0);
+      if (overflowsCurveVectors(derivatives[count - 1]!)) return refuseRate(intervalCount - 1);
+    }
+    const grids: AutoMovieBernsteinGrid64[] =
+      new Array<AutoMovieBernsteinGrid64>(intervalCount);
+    let pathSpread: number = 0;
+    for (let j: number = 0; j < intervalCount; ++j) {
+      const next: number = j + 1 < count ? j + 1 : 0;
+      const grid: AutoMovieBernsteinGrid64 = prepareBernsteinHermiteGrid(
+        controls[j]!,
+        controls[next]!,
+        derivatives[j]!,
+        derivatives[next]!,
+        intervalWidths[j]!,
+      );
+      // The spacing is in millimetres and the output in metres.
+      grids[j] = grid.map(
+        (row: AutoMovieBernsteinPolynomial64): AutoMovieBernsteinPolynomial64 =>
+          scaleBernsteinVector(row, 0.001),
+      );
+      // The last row of a grid is the first row of the following one. A control
+      // that overflowed is infinitely far from the finite row beside it, so the
+      // station budget refuses it whatever its own row compares to.
+      const ownRows: number = !periodic && j === intervalCount - 1 ? 4 : 3;
+      for (let r: number = 0; r < ownRows; ++r)
+        for (let col: number = 0; col < 3; ++col) {
+          const along: number = spread(grid[r]![col]!, grid[r]![col + 1]!);
+          if (along > pathSpread) pathSpread = along;
+        }
+      for (let r: number = 0; r < 3; ++r)
+        for (let col: number = 0; col < 4; ++col) {
+          const across: number = spread(grid[r]![col]!, grid[r + 1]![col]!);
+          if (across > stationSpreads[j]!) stationSpreads[j] = across;
+        }
+    }
+    families[span] = { grids };
+    pathSteps[span] = stepsWithin(pathSpread);
+    pathSamples += pathSteps[span]!;
+    if (pathSamples > input.maxVertices)
+      return budget("Requested path sampling exceeds vertex budget", pathSamples);
+  }
   const us: number[] = [
     ...new Set([
-      0,
-      1,
       ...input.guides,
-      ...Array.from(
-        { length: pathSteps + 1 },
-        (_: unknown, i: number): number => i / pathSteps,
-      ),
+      ...pathSteps.flatMap((steps: number, span: number): number[] => {
+        const start: number = common[span]!;
+        const width: number = common[span + 1]! - start;
+        return Array.from(
+          { length: steps },
+          (_: unknown, k: number): number => start + (width * k) / steps,
+        );
+      }),
+      1,
     ]),
   ].sort((a: number, b: number): number => a - b);
   const uCount: number = us.length;
   // Every admitted station contributes at least one output row, independently
-  // of displacement refinement and additional station samples.
+  // of refinement and additional station samples.
   if (count * uCount > input.maxVertices)
     return budget("Requested station sampling exceeds vertex budget", count * uCount);
   const guides: Set<number> = new Set(input.guides);
-  const intervalCount: number = count - (periodic ? 0 : 1);
-  const intervalLowers: Float64Array = new Float64Array(intervalCount);
-  const intervalUppers: Float64Array = new Float64Array(intervalCount);
-  const intervalWidths: Float64Array = new Float64Array(intervalCount);
-  for (let j: number = 0; j < intervalCount; ++j) {
-    const lo: number = stations[j]!;
-    const hi: number = j + 1 < count ? stations[j + 1]! : stationFirstCoord + period;
-    intervalLowers[j] = lo;
-    intervalUppers[j] = hi;
-    intervalWidths[j] = hi - lo;
-  }
 
-  // Evaluate each source path once at all sorted `us` with a monotonic span cursor,
-  // reusing these samples for both interval displacement bounds and construction lines.
-  const sourceSamples: Float64Array = new Float64Array(count * uCount * 3);
-  for (let j: number = 0; j < count; ++j) {
-    const part: number[] = partitions[j]!;
-    const net: AutoMovieBernsteinPolynomial64[] = nets[j]!;
-    const lastSpan: number = part.length - 2;
-    let k: number = 0;
-    const baseOffset: number = j * uCount * 3;
-    for (let i: number = 0; i < uCount; ++i) {
-      const u: number = us[i]!;
-      while (k < lastSpan && u >= part[k + 1]!) ++k;
-      const t: number = (u - part[k]!) / (part[k + 1]! - part[k]!);
-      const span = net[k]!;
-      evalCubicInto(span[0]!, span[1]!, span[2]!, span[3]!, t, sourceSamples, baseOffset + i * 3);
-    }
-  }
-
+  // An open grid ends with one row beyond its last interval.
+  const closingRows: number = periodic ? 0 : 1;
   const rows: CurveGrid64Row[] = [];
+  // The row of each path. An interval's first sample is its own station.
+  const stationRows: number[] = [];
   const stationSamples: number[] = [...new Set(input.stationSamples ?? [])]
     .sort((a: number, b: number): number => a - b);
   let nextSample: number = 0;
   for (let j: number = 0; j < intervalCount; j++) {
-    const lower: number = intervalLowers[j]!;
-    const upper: number = intervalUppers[j]!;
+    const lower: number = stations[j]!;
+    const upper: number = j + 1 < count ? stations[j + 1]! : stationEnd;
     const width: number = intervalWidths[j]!;
-    const nextJ: number = j + 1 < count ? j + 1 : 0;
-    const offA: number = j * uCount * 3;
-    const offB: number = nextJ * uCount * 3;
-    let displacement: number = 0;
-    for (let i: number = 0; i < uCount; ++i) {
-      const oA: number = offA + i * 3;
-      const oB: number = offB + i * 3;
-      const d: number = hypotBinary64(
-        sourceSamples[oB]! - sourceSamples[oA]!,
-        sourceSamples[oB + 1]! - sourceSamples[oA + 1]!,
-        sourceSamples[oB + 2]! - sourceSamples[oA + 2]!,
-      );
-      if (d > displacement) displacement = d;
-    }
-    const steps: number = Math.max(
-      1,
-      Math.ceil((3 * displacement) / input.resolutionMm),
-    );
-    const minimumVertices: number = (rows.length + steps + 1) * uCount;
+    const steps: number = stepsWithin(stationSpreads[j]!);
+    const minimumVertices: number = (rows.length + steps + closingRows) * uCount;
     if (minimumVertices > input.maxVertices)
       return budget("Requested station sampling exceeds vertex budget", minimumVertices);
     const firstSample: number = nextSample;
@@ -284,17 +328,22 @@ export function tessellate(
         ...stationSamples.slice(firstSample, nextSample),
         ...Array.from(
           { length: steps },
-          (_: unknown, k: number): number =>
-            lower + (width * k) / steps,
+          (_: unknown, k: number): number => {
+            const product: number = width * k;
+            // A wide chart can overflow the numerator even when its offset fits.
+            return lower + (product === Infinity ? width * (k / steps) : product / steps);
+          },
         ),
       ]),
-    ].sort((a: number, b: number): number => a - b);
-    const sampledVertices: number = (rows.length +
-      sampleStations.length +
-      (periodic ? 0 : 1)) *
-      uCount;
+    ]
+      // A step can round up to the next station, which owns that row.
+      .filter((x: number): boolean => x < upper)
+      .sort((a: number, b: number): number => a - b);
+    const sampledVertices: number =
+      (rows.length + sampleStations.length + closingRows) * uCount;
     if (sampledVertices > input.maxVertices)
       return budget("Additional station sampling exceeds vertex budget", sampledVertices);
+    stationRows.push(rows.length);
     for (const x of sampleStations)
       rows.push({
         interval: j,
@@ -302,8 +351,10 @@ export function tessellate(
         station: x,
       });
   }
-  if (!periodic)
+  if (!periodic) {
+    stationRows.push(rows.length);
     rows.push({ interval: intervalCount - 1, t: 1, station: stationLastCoord });
+  }
   const rowCount: number = rows.length;
   const vertexCount: number = rowCount * uCount;
   const positions: number[] = new Array<number>(vertexCount * 3);
@@ -317,175 +368,47 @@ export function tessellate(
     stationFirst: { positions: [], pathPartials: [], stationPartials: [] },
     stationLast: { positions: [], pathPartials: [], stationPartials: [] },
   };
-  const lines: IAutoMovieCurveGrid64.IResult["construction"]["lines"] =
-    paths.map(
-      (
-        path: IAutoMovieCubicBezierCurve64,
-        j: number,
-      ): IAutoMovieCurveGrid64.IResult["construction"]["lines"][number] => {
-        const pts: AutoMovieVector3Tuple[] = new Array(uCount);
-        const base: number = j * uCount * 3;
-        for (let i: number = 0; i < uCount; ++i) {
-          const o: number = base + i * 3;
-          pts[i] = [
-            sourceSamples[o]! * 0.001,
-            sourceSamples[o + 1]! * 0.001,
-            sourceSamples[o + 2]! * 0.001,
-          ];
-        }
-        return {
-          id: path.name,
-          closed: false,
-          points: pts,
-        };
-      },
-    );
+  const guideLines: IAutoMovieCurveGrid64.IResult["construction"]["lines"] = [];
 
-  // Precompute PCHIP station coordinate table once for all spans.
-  const pchipCoordinates: number[] = periodic
-    ? [-1, 0, 1].flatMap((turn: number): number[] =>
-        Array.from(stations, (x: number): number => x + turn * period),
-      )
-    : Array.from(stations);
-
-  function buildSpan(index: number): CurveGrid64SpanFamily {
-    const a: number = common[index]!;
-    const b: number = common[index + 1]!;
-    const controls: AutoMovieBernsteinPolynomial64[] = new Array(count);
-    const values: number[][] = new Array(count);
-    for (let j: number = 0; j < count; ++j) {
-      const k: number = locateSpan(partitions[j]!, a);
-      const start: number = partitions[j]![k]!;
-      const width: number = partitions[j]![k + 1]! - start;
-      const poly: AutoMovieBernsteinPolynomial64 =
-        AutoMovieGeometryBernsteinSubdivision64.restrict(
-          nets[j]![k]!,
-          (a - start) / width,
-          (b - start) / width,
-        );
-      controls[j] = poly;
-      values[j] = [
-        poly[0]![0], poly[0]![1], poly[0]![2],
-        poly[1]![0], poly[1]![1], poly[1]![2],
-        poly[2]![0], poly[2]![1], poly[2]![2],
-        poly[3]![0], poly[3]![1], poly[3]![2],
-      ];
-    }
-    const field: AutoMovieGeometryPchipField64 = new AutoMovieGeometryPchipField64(
-      pchipCoordinates,
-      periodic ? [...values, ...values, ...values] : values,
-    );
-    const derivOffset: number = periodic ? count : 0;
-    const derivatives: AutoMovieBernsteinPolynomial64[] = new Array(count);
-    for (let j: number = 0; j < count; ++j) {
-      const row = field.derivatives[j + derivOffset]!;
-      derivatives[j] = [
-        [row[0]!, row[1]!, row[2]!],
-        [row[3]!, row[4]!, row[5]!],
-        [row[6]!, row[7]!, row[8]!],
-        [row[9]!, row[10]!, row[11]!],
-      ];
-    }
-    const grids: AutoMovieBernsteinGrid64[] = new Array(intervalCount);
-    for (let j: number = 0; j < intervalCount; ++j) {
-      const nextJ: number = j + 1 < count ? j + 1 : 0;
-      grids[j] = AutoMovieGeometryBernsteinGrid64.hermite(
-        controls[j]!,
-        controls[nextJ]!,
-        derivatives[j]!,
-        derivatives[nextJ]!,
-        intervalWidths[j]!,
-      );
-    }
-    return { grids };
-  }
-
-  // Reusable flat buffers for one span's row curves (4 cubic controls * 3 coords = 12 floats/row)
-  // and boundary v-derivative curves (4 cubic controls * 3 coords = 12 floats/row).
-  const rowPolys: Float64Array = new Float64Array(rowCount * 12);
-  const rowDvPolys: Float64Array = new Float64Array(rowCount * 12);
-  const rowHasDv: Uint8Array = new Uint8Array(rowCount);
-
-  let evaluatedSpans: number = 0;
   let uIndex: number = 0;
-  while (uIndex < uCount) {
-    const span: number = locateSpan(common, us[uIndex]!);
+  for (let span: number = 0; span < spanCount; ++span) {
     const spanStart: number = common[span]!;
     const spanEnd: number = common[span + 1]!;
     const spanWidth: number = spanEnd - spanStart;
-    const invSpanWidth: number = 1 / spanWidth;
     let uStop: number = uIndex + 1;
-    while (uStop < uCount && locateSpan(common, us[uStop]!) === span) ++uStop;
+    while (
+      uStop < uCount &&
+      (span === spanCount - 1 || us[uStop]! < spanEnd)
+    )
+      ++uStop;
 
-    const family: CurveGrid64SpanFamily = buildSpan(span);
-    evaluatedSpans++;
+    const family: CurveGrid64SpanFamily = families[span]!;
 
     const includesPathBoundary: boolean = uIndex === 0 || uStop === uCount;
     const lastRowIndex: number = rowCount - 1;
-    // Evaluate each row's cubic Bernstein u-curve ONCE for all u samples in this span.
+    // Each row's path cubic serves every sample of this span.
+    const rowPaths: AutoMovieBernsteinPolynomial64[] = rows.map(
+      (row: CurveGrid64Row): AutoMovieBernsteinPolynomial64 =>
+        evaluateBernsteinGrid(family.grids[row.interval]!, row.t),
+    );
+    // Only boundary rows need their rate across the paths.
+    const rowRates: AutoMovieBernsteinPolynomial64[] =
+      new Array<AutoMovieBernsteinPolynomial64>(rowCount);
+    let rates: AutoMovieBernsteinGrid64 = [];
+    let ratedInterval: number = -1;
     for (let r: number = 0; r < rowCount; ++r) {
+      if (!includesPathBoundary && r !== 0 && (periodic || r !== lastRowIndex)) continue;
       const row: CurveGrid64Row = rows[r]!;
-      const grid: AutoMovieBernsteinGrid64 = family.grids[row.interval]!;
-      const r0 = grid[0]!;
-      const r1 = grid[1]!;
-      const r2 = grid[2]!;
-      const r3 = grid[3]!;
-      const base: number = r * 12;
-      const vt: number = row.t;
-      for (let col: number = 0; col < 4; ++col) {
-        evalCubicInto(
-          r0[col]!,
-          r1[col]!,
-          r2[col]!,
-          r3[col]!,
-          vt,
-          rowPolys,
-          base + col * 3,
-        );
+      if (row.interval !== ratedInterval) {
+        rates = differentiateBernsteinGrid(family.grids[row.interval]!);
+        ratedInterval = row.interval;
       }
-      const needsBoundary: boolean =
-        includesPathBoundary || r === 0 || (!periodic && r === lastRowIndex);
-      if (needsBoundary) {
-        rowHasDv[r] = 1;
-        // Differentiate cubic grid in v directly: 3 * invIntervalWidth * (r_{k+1} - r_k),
-        // then evaluate the quadratic Bernstein curve at vt.
-        const dvScale: number = 3 / intervalWidths[row.interval]!;
-        const s: number = 1 - vt;
-        const q0: number = s * s * dvScale;
-        const q1: number = 2 * s * vt * dvScale;
-        const q2: number = vt * vt * dvScale;
-        for (let col: number = 0; col < 4; ++col) {
-          const p0 = r0[col]!;
-          const p1 = r1[col]!;
-          const p2 = r2[col]!;
-          const p3 = r3[col]!;
-          const out: number = base + col * 3;
-          rowDvPolys[out] =
-            q0 * (p1[0] - p0[0]) + q1 * (p2[0] - p1[0]) + q2 * (p3[0] - p2[0]);
-          rowDvPolys[out + 1] =
-            q0 * (p1[1] - p0[1]) + q1 * (p2[1] - p1[1]) + q2 * (p3[1] - p2[1]);
-          rowDvPolys[out + 2] =
-            q0 * (p1[2] - p0[2]) + q1 * (p2[2] - p1[2]) + q2 * (p3[2] - p2[2]);
-        }
-      } else {
-        rowHasDv[r] = 0;
-      }
+      rowRates[r] = evaluateBernsteinGrid(rates, row.t);
     }
 
     for (let i: number = uIndex; i < uStop; ++i) {
       const u: number = us[i]!;
-      const t: number = (u - spanStart) * invSpanWidth;
-      const s: number = 1 - t;
-      const s2: number = s * s;
-      const t2: number = t * t;
-      const b0: number = t === 0 ? 1 : t === 1 ? 0 : s2 * s;
-      const b1: number = t === 0 || t === 1 ? 0 : 3 * s2 * t;
-      const b2: number = t === 0 || t === 1 ? 0 : 3 * s * t2;
-      const b3: number = t === 1 ? 1 : t === 0 ? 0 : t2 * t;
-      const duScale: number = 3 * invSpanWidth * 0.001;
-      const d0: number = s2 * duScale;
-      const d1: number = 2 * s * t * duScale;
-      const d2: number = t2 * duScale;
+      const t: number = (u - spanStart) / spanWidth;
       const isPathStart: boolean = i === 0;
       const isPathEnd: boolean = i === uCount - 1;
       const guide:
@@ -495,90 +418,61 @@ export function tessellate(
         : undefined;
 
       for (let r: number = 0; r < rowCount; ++r) {
-        const base: number = r * 12;
-        const px: number =
-          (b0 * rowPolys[base]! +
-            b1 * rowPolys[base + 3]! +
-            b2 * rowPolys[base + 6]! +
-            b3 * rowPolys[base + 9]!) *
-          0.001;
-        const py: number =
-          (b0 * rowPolys[base + 1]! +
-            b1 * rowPolys[base + 4]! +
-            b2 * rowPolys[base + 7]! +
-            b3 * rowPolys[base + 10]!) *
-          0.001;
-        const pz: number =
-          (b0 * rowPolys[base + 2]! +
-            b1 * rowPolys[base + 5]! +
-            b2 * rowPolys[base + 8]! +
-            b3 * rowPolys[base + 11]!) *
-          0.001;
+        const rowPath: AutoMovieBernsteinPolynomial64 = rowPaths[r]!;
+        const position: AutoMovieVector3Tuple = cubic(rowPath, t);
         const offset: number = (r * uCount + i) * 3;
-        positions[offset] = px;
-        positions[offset + 1] = py;
-        positions[offset + 2] = pz;
-        if (guide !== undefined) guide.points.push([px, py, pz]);
+        positions[offset] = position[0];
+        positions[offset + 1] = position[1];
+        positions[offset + 2] = position[2];
+        if (guide !== undefined) guide.points.push(position);
 
         const isStationFirst: boolean = r === 0;
         const isStationLast: boolean = !periodic && r === lastRowIndex;
         if (isPathStart || isPathEnd || isStationFirst || isStationLast) {
-          const dux: number =
-            d0 * (rowPolys[base + 3]! - rowPolys[base]!) +
-            d1 * (rowPolys[base + 6]! - rowPolys[base + 3]!) +
-            d2 * (rowPolys[base + 9]! - rowPolys[base + 6]!);
-          const duy: number =
-            d0 * (rowPolys[base + 4]! - rowPolys[base + 1]!) +
-            d1 * (rowPolys[base + 7]! - rowPolys[base + 4]!) +
-            d2 * (rowPolys[base + 10]! - rowPolys[base + 7]!);
-          const duz: number =
-            d0 * (rowPolys[base + 5]! - rowPolys[base + 2]!) +
-            d1 * (rowPolys[base + 8]! - rowPolys[base + 5]!) +
-            d2 * (rowPolys[base + 11]! - rowPolys[base + 8]!);
-          const dvx: number =
-            (b0 * rowDvPolys[base]! +
-              b1 * rowDvPolys[base + 3]! +
-              b2 * rowDvPolys[base + 6]! +
-              b3 * rowDvPolys[base + 9]!) *
-            0.001;
-          const dvy: number =
-            (b0 * rowDvPolys[base + 1]! +
-              b1 * rowDvPolys[base + 4]! +
-              b2 * rowDvPolys[base + 7]! +
-              b3 * rowDvPolys[base + 10]!) *
-            0.001;
-          const dvz: number =
-            (b0 * rowDvPolys[base + 2]! +
-              b1 * rowDvPolys[base + 5]! +
-              b2 * rowDvPolys[base + 8]! +
-              b3 * rowDvPolys[base + 11]!) *
-            0.001;
-          if (isPathStart) {
-            boundaries.pathStart.positions.push([px, py, pz]);
-            boundaries.pathStart.pathPartials.push([dux, duy, duz]);
-            boundaries.pathStart.stationPartials.push([dvx, dvy, dvz]);
-          }
-          if (isPathEnd) {
-            boundaries.pathEnd.positions.push([px, py, pz]);
-            boundaries.pathEnd.pathPartials.push([dux, duy, duz]);
-            boundaries.pathEnd.stationPartials.push([dvx, dvy, dvz]);
-          }
-          if (isStationFirst) {
-            boundaries.stationFirst.positions.push([px, py, pz]);
-            boundaries.stationFirst.pathPartials.push([dux, duy, duz]);
-            boundaries.stationFirst.stationPartials.push([dvx, dvy, dvz]);
-          }
-          if (isStationLast) {
-            boundaries.stationLast.positions.push([px, py, pz]);
-            boundaries.stationLast.pathPartials.push([dux, duy, duz]);
-            boundaries.stationLast.stationPartials.push([dvx, dvy, dvz]);
+          const pathPartial: AutoMovieVector3Tuple = derivative(rowPath, t, spanWidth);
+          if (overflowsCurveVectors([pathPartial]))
+            return refuseGeometry("surface", "Path partials must be representable", {
+              path: "$input.paths",
+              value: { span: [spanStart, spanEnd], station: rows[r]!.station },
+              fix: "Widen the phase interval of this span or reduce the distance it covers.",
+            });
+          const intervalWidth: number = intervalWidths[rows[r]!.interval]!;
+          const rate: AutoMovieVector3Tuple = evaluateBernsteinVector(rowRates[r]!, t);
+          // Dividing last keeps the partial over a width whose reciprocal
+          // overflows. In metres it is a few thousandths of secants and slopes
+          // that were admitted in millimetres, so it cannot overflow itself.
+          const stationPartial: AutoMovieVector3Tuple = [
+            rate[0] / intervalWidth,
+            rate[1] / intervalWidth,
+            rate[2] / intervalWidth,
+          ];
+          const edges: IAutoMovieCurveGrid64.IBoundarySamples[] = [];
+          if (isPathStart) edges.push(boundaries.pathStart);
+          if (isPathEnd) edges.push(boundaries.pathEnd);
+          if (isStationFirst) edges.push(boundaries.stationFirst);
+          if (isStationLast) edges.push(boundaries.stationLast);
+          for (const edge of edges) {
+            edge.positions.push(clone(position));
+            edge.pathPartials.push(clone(pathPartial));
+            edge.stationPartials.push(clone(stationPartial));
           }
         }
       }
-      if (guide !== undefined) lines.push(guide);
+      if (guide !== undefined) guideLines.push(guide);
     }
     uIndex = uStop;
   }
+  // A path is the mesh row of its own station, so its line needs no evaluation.
+  const pathLines: typeof guideLines = paths.map(
+    (path: IAutoMovieCubicBezierCurve64, j: number): (typeof guideLines)[number] => ({
+      id: path.name,
+      closed: false,
+      points: us.map((_: number, i: number): AutoMovieVector3Tuple => {
+        const o: number = (stationRows[j]! * uCount + i) * 3;
+        return [positions[o]!, positions[o + 1]!, positions[o + 2]!];
+      }),
+    }),
+  );
 
   let omittedZeroAreaTriangles: number = 0;
   let minimumTriangleAreaMm2: number = Number.MAX_VALUE;
@@ -647,16 +541,16 @@ export function tessellate(
     const ny: number = p2 - p3;
     const nz: number = p4 - p5;
     const magnitude: number = hypotBinary64(nx, ny, nz);
-    // The upper test detects overflow of this code's own cross product, not
-    // an invalid input.
-    if (magnitude === 0 || magnitude === Infinity) {
+    // The first test detects overflow of this code's own cross product, not
+    // an invalid input. The corners decide whether an area exists, because the
+    // rounded product can vanish over a real face or remain over a line.
+    if (magnitude === Infinity || !hasTriangleArea(positions, oa, ob, oc)) {
       omittedZeroAreaTriangles++;
       return;
     }
-    const area: number = magnitude * 500000;
-    // Detects overflow of this code's own area scaling, not an invalid input.
-    if (area === Infinity)
-      throw new Error("Generated triangle area must remain finite");
+    // An area that overflows in square millimetres cannot be the smallest, and
+    // one that underflows is still positive.
+    const area: number = Math.max(Number.MIN_VALUE, magnitude * 500000);
     if (area < minimumTriangleAreaMm2) minimumTriangleAreaMm2 = area;
     indices.push(a, b, c);
     accumulateVertexNormal(a, nx, ny, nz);
@@ -723,13 +617,13 @@ export function tessellate(
   };
   if (periodic)
     boundaries.stationLast = {
-      positions: boundaries.stationFirst.positions.map(clone64),
-      pathPartials: boundaries.stationFirst.pathPartials.map(clone64),
-      stationPartials: boundaries.stationFirst.stationPartials.map(clone64),
+      positions: boundaries.stationFirst.positions.map(clone),
+      pathPartials: boundaries.stationFirst.pathPartials.map(clone),
+      stationPartials: boundaries.stationFirst.stationPartials.map(clone),
     };
   const value: IAutoMovieCurveGrid64.IResult = {
     mesh,
-    construction: { units: "m", lines },
+    construction: { units: "m", lines: [...pathLines, ...guideLines] },
     boundaries,
     parameters: {
       path: us,
@@ -738,8 +632,8 @@ export function tessellate(
     counts: {
       paths: count,
       inputSpans: inputSpanCount,
-      commonSpans: common.length - 1,
-      evaluatedSpans,
+      commonSpans: spanCount,
+      evaluatedSpans: spanCount,
       vertices: vertexCount,
       triangles: indices.length / 3,
       omittedZeroAreaTriangles,

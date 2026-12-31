@@ -3,15 +3,14 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeDrinkware } from "../models/props/container/AutoMovieArchetypeDrinkware";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { roundSection } from "../container-geometry/roundSection";
 import { ringForm } from "../detail-forms/ringForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { contentsOf } from "../vessel-contents/contentsOf";
@@ -41,15 +40,14 @@ const ROUND = {
  * The drink is seen level however its vessel tilts, and the channel `filling` takes
  * from it or adds to it. Its weight goes with it.
  *
- * @param level Where the drink's surface stands as a share of the height inside
- *   the body, or `null` in an empty vessel.
+ * @param filled Whether the vessel contains a drink.
  */
 export function declareDrinkware(
   params: AutoMovieArchetypeDrinkware.IParams,
   form: AutoMovieArchetypeDrinkware.IForm,
   draw: IAutoMovieModelDraw<Dimension>,
   belly: number,
-  level: number | null,
+  filled: boolean,
 ): Declaration {
   const { fracture, colors } = params;
   const { stem: stemmed, handle: handled } = form;
@@ -75,24 +73,24 @@ export function declareDrinkware(
   /** The height inside the body, from its floor to its rim or its neck. */
   const body = difference(rise, wall);
   const stations = outlineDrinkware(form, belly, body, floor, radius, end).map(
-    ({ y, outer }) => ({ y, outer, inner: difference(outer, wall) }),
+    (station) => ({ ...station, inner: difference(station.outer, wall) }),
   );
   /** All that is open to a drink, up to the rim or the mouth. */
   const room = () => [
-    ...stations.map(({ y, inner }) => ({ y, outer: inner })),
+    ...stations.map(({ inner, outer: _outer, ...profile }) => ({ ...profile, outer: inner })),
     ...(necked
       ? [{ y: sum(body, dim("neckHeight")), outer: difference(end, wall) }]
       : []),
   ];
   const contents =
-    level === null
+    !filled
       ? null
       : contentsOf<Dimension>({
           id: "drinkRoom",
           shape: { type: "tube", stations: room() },
           color: colors?.drink ?? form.drinkColor,
           on: { part: "bottom", align: { y: "max" } },
-          depth: scaled(level, body),
+          depth: scaled(dim("level"), body),
           mass: { operator: "*", left: dim("fullContents"), right: dim("fill") },
         });
   const fitted: readonly IFittings[] = [
@@ -149,7 +147,7 @@ export function declareDrinkware(
           part: "body",
           align: { y: "min" },
           // A bottle is held where it stands upright, below its shoulder.
-          offset: { y: scaled(necked ? belly / 2 : 0.5, body) },
+          offset: { y: scaled(necked ? scaled<never>(0.5, belly) : 0.5, body) },
           facing: ROUND,
         },
         aperture: dim("diameter"),
@@ -184,21 +182,20 @@ export function declareDrinkware(
   // Turn the heel of a tumbler into its wall, or dish the foot under a stem.
   const heel = stemmed ? bearing : difference(bearing, scaled(0.75, wall));
   const top = stemmed ? scaled(0.5, dim("stemDiameter")) : bearing;
-  // Sample a parabola halfway up. Equal knot spacing keeps the cubic
-  // between the bearing and the wall, or between the bearing and the stem.
+  // The shoulder sits a quarter of the radial step in from the bearing.
   const shoulder = difference(
     bearing,
     scaled(0.25, difference(bearing, stemmed ? top : heel)),
   );
-  return Detail.apply(model, {
+  return AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
     drawings: [
       {
         part: stemmed ? "foot" : "bottom",
-        form: Sketch.loft([
-          roundSection(scaled(-0.5, wall), heel),
-          roundSection(0, shoulder),
-          roundSection(scaled(0.5, wall), top),
+        form: AutoMovieArchetypeSketch.revolve<Dimension>([
+          { x: heel, y: scaled(-0.5, wall) },
+          { x: shoulder, y: 0 },
+          { x: top, y: scaled(0.5, wall) },
         ]),
       },
       // Keep the actual belly and shoulder stations. Roll the exposed rim

@@ -21,6 +21,7 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import type { IProblemView } from "./IProblemView";
 import { createContent } from "./createContent";
+import { numberProblemRigs } from "./numberProblemRigs";
 import { standingFrame } from "./standingFrame";
 import { writeFrameContent } from "./writeFrameContent";
 
@@ -146,6 +147,7 @@ describe("standingFrame and writeFrameContent for carried and aligned", (): void
           },
         ],
       ]),
+      rigNumber: numberProblemRigs(),
     };
 
     const carriedContent = createContent(1, { start: 0, end: 1 });

@@ -7,7 +7,7 @@ import type {
 
 import { jointTraits } from "../affordance-admission/jointTraits";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
-import { add, addScaled, subtract } from "../vectors/vector3";
+import { add, addScaled, cross, length, subtract } from "../vectors/vector3";
 import type { IMechanismMove } from "./IMechanismMove";
 import { modelPartName } from "./modelPartName";
 
@@ -49,6 +49,24 @@ export function mechanismMoves(
           (along, move) => move.along(along, travels[move.index]!),
           way,
         ),
+      rates: (at, from, to) => {
+        let place: IAutoMovieVector3 = at;
+        let rates: IMechanismMove.IRates = { speed: 0, acceleration: 0 };
+        for (const move of own) {
+          rates = move.rates(place, rates, Math.abs(to[move.index] - from[move.index]));
+          place = move.place(place, from[move.index]);
+        }
+        return rates;
+      },
+      turning: (way, from, to) => {
+        let along: IAutoMovieVector3 = way;
+        let turning: number = 0;
+        for (const move of own) {
+          turning = move.turning(along, turning, Math.abs(to[move.index] - from[move.index]));
+          along = move.along(along, from[move.index]);
+        }
+        return turning;
+      },
     };
   };
 }
@@ -59,6 +77,16 @@ interface IMove {
   readonly index: 0 | 1;
   readonly place: (at: IAutoMovieVector3, travel: number) => IAutoMovieVector3;
   readonly along: (way: IAutoMovieVector3, travel: number) => IAutoMovieVector3;
+
+  /** Carry the rates of a place through this joint, from the place at the start and how far the joint goes. */
+  readonly rates: (
+    at: IAutoMovieVector3,
+    carried: IMechanismMove.IRates,
+    travel: number,
+  ) => IMechanismMove.IRates;
+
+  /** The same for how fast a unit direction turns. */
+  readonly turning: (way: IAutoMovieVector3, carried: number, travel: number) => number;
 }
 
 function moveOf(joint: IAutoMovieModelPlaceJoint, index: 0 | 1): IMove {
@@ -66,9 +94,13 @@ function moveOf(joint: IAutoMovieModelPlaceJoint, index: 0 | 1): IMove {
   const { turns, way } = jointTraits(joint);
   const direction: IAutoMovieVector3 = rotateVector(frame.rotation, way);
   if (!turns)
-    return { index, place: (at, travel) => addScaled(at, direction, travel), along: (
-      along,
-    ) => along };
+    return {
+      index,
+      place: (at, travel) => addScaled(at, direction, travel),
+      along: (along) => along,
+      rates: (_at, { speed, acceleration }, travel) => ({ speed: speed + travel, acceleration }),
+      turning: (_way, carried) => carried,
+    };
   const pivot: IAutoMovieVector3 = frame.translation;
   const turn = prepareAxisAngle(direction);
   let cachedTravel: number = 0;
@@ -85,5 +117,17 @@ function moveOf(joint: IAutoMovieModelPlaceJoint, index: 0 | 1): IMove {
     place: (at, travel) =>
       travel ? add(pivot, rotateVector(rotationOf(travel), subtract(at, pivot))) : at,
     along: (along, travel) => travel ? rotateVector(rotationOf(travel), along) : along,
+    rates: (at, { speed, acceleration }, travel) => {
+      const turn: number = travel * (Math.PI / 180);
+      // The place may go away from the hinge line by as much as it goes at all.
+      const arm: number = length(cross(direction, subtract(at, pivot))) + speed;
+      return {
+        speed: turn * arm + speed,
+        acceleration: turn * turn * arm + 2 * turn * speed + acceleration,
+      };
+    },
+    // A direction along the hinge line keeps, but for what it has turned already.
+    turning: (way, carried, travel) =>
+      travel * (Math.PI / 180) * (length(cross(direction, way)) + carried) + carried,
   };
 }

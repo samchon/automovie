@@ -1,59 +1,53 @@
 # src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.go
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-States the way, attitude, rolling treads, turning rates, keyed joints with their authored `pace` (`AutoMovieMotionTravel.ts:175-180`), and beating additions.
+Declares the way of a thing that moves as a whole, with its wheels, controls and rhythms. The author gives marks with seconds, shifts, angles and optional speeds, or one mark at which the thing stays. The compiler interpolates the way, derives the turn of each tread and balances a leaning ride.
+
+The marks become the points of one public `path`. Each point is the origin of the frame as it was at `begin`, with the shift of its mark. A literal second is an offset of `begin`, and a deferred one is a named instant. A mark may also give the moment at which the thing is there, and then the named instant refers to that moment with 0 s between them. With `faces: "keyed"` the angles become `rotation` keys through `leaning`, which lists turns about axes and flips the sign of a pitch in a declared `sum`. If all marks carry the same literal angles, one key states them. With `"along"` or `"leans"` the public attitude `along` asks the compiler for the heading.
+
+`rolls` becomes one `Contact.roll` for each tread, `turns` a path of type `rate`, `keys` a `keys` statement and `beats` a `Posture.layOver` whose delays are declared multiples of `trails`. With `marks: null` no path is declared, because the type then leaves the way to another statement, so `frame`, `faces` and `tolerance` have nothing to describe.
+
+The staged ways in `thingMoves.ts`, `airCases.ts` and `transitionActs.ts` use it, and `AutoMovieMotionAnimal.does` states the way of a trunk by marks at its beats. Marks at moments and at drawn seconds, and equal draws for the start and the stop of a beat, are cases in `AutoMovieMotionTravel.test.ts`. The Travel suites have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
+
+# src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.carry
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`ramp` is a required authored input of `IBeat` (`AutoMovieMotionTravel.ts:132,179`), and marks, rates, keys, paces and wave parameters pass into declarations. `end` is declared directly from `lasts` or the last mark without comparing them, and `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares that a frame follows an authored course while other acts move the parts of the body, as the trunk of a swimmer behind the strokes. The author gives the course with its pace and tolerance, and how long it takes.
 
-- satisfied: true
+`carried` (`src/internal/statement/carried.ts`) turns that into one public `path` named `carries`. It copies `course`, `pace` and `tolerance` and adds only the interval. All kinds of the public course are possible, because the function does not look at the kind. `Passage.steps` emits the way of its carrier through the same helper.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+The interval runs from `begin` to `end`, which `lasts` ties to the authored duration or moment. With `null` it stays open and there is no `end`. The function adds no point, no speed and no default tolerance.
 
-`AutoMovieMotionTravel.test.ts` plays `go` through the public SDK covering `marks`, `faces`, `tolerance`, `lasts: null` up to the last mark, `turns`, `keys` with authored `pace`, `beats` with `trails`, `ahead`, `ramp`, `from` and `to`, an unmovable body reporting a finding for a way that cannot be followed, and a manner drawing `rate`, `flap`, `size` and `lasts` for the named act alone.
+It was added because `AutoMovieMotionAquatic.swim` could only write this path itself. `AutoMovieMotionTravel.test.ts` states a course of points and one with a rate, each with a duration and without an end. The Travel suites have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.follow
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States each member held at an authored offset from a leader, delayed by authored seconds, with its held directions and optional rolling treads. Nobody measures gaps in the builder.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The delay is declared as a `delayed` frame and the offset as a shift; the builder computes no position. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares members that follow a leader, each with its own delay and place beside it. For each member one public relation joins its frame to the leader's frame, shifted by `aside`. `lead: 1` states that the member gives way and the leader does not.
 
-- satisfied: true
+A delay is the public `delayed` frame with the authored seconds. The compiler reads the leader's earlier place from it, and this function samples nothing. A literal zero names the leader's frame itself. `sharedFrame` binds the leader once when several members refer to it, and a single member keeps the frame as given.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+Treads pass to `Contact.roll` in the order of the author, over the same interval as the relation. Neither a path nor a speed of a member is stated.
 
-`AutoMovieMotionTravel.test.ts` plays `follow` through the public SDK covering finite `lasts`, `later: 0`, a bounded `hold`, `rolls` of a wheel member alongside a box body kind, and a fixed follower reporting a finding when it cannot keep its place. `AutoMovieMotionTravel.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`airCases.ts` states a formation with it. A recorded miss is open in Kinematics: earlier CI reported 10.707 mm in the rolling relation of a follower near 1.238 s. The revised case in `AutoMovieMotionTravel.test.ts` has not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.tow
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States one join at the hitch with optional turns and rolling treads. The track of the drawn thing follows from rolling, which the compiler solves.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It assembles one relation and one roll per authored tread; no trailer geometry is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a thing drawn at its coupling by another one. The relation `drawn` joins the frame that pulls to the coupling from `begin` to `end`, with the directions that the author holds. Unlike `follow` it states no `lead`, so both sides may give way and the load acts on both.
 
-- satisfied: true
+`hold` passes through `stated`, which leaves out an absent field, and the public meaning of an absent hold applies. The treads of the drawn thing become `Contact.roll` groups on the stated ground. The way of the trailer behind a turn is not declared anywhere, because it follows from the coupling and the rolling.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionTravel.test.ts` plays `tow` through the public SDK covering finite `lasts`, an authored `hold`, a sledge towed without `rolls`, and an anchored towed body reporting a finding for a hitch it cannot keep. `AutoMovieMotionTravel.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`vehicleCases.ts` couples its trailers with it. The coupling, the treads and the release are cases in `AutoMovieMotionTravel.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true

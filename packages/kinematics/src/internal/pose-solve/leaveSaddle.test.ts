@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigRange, IAutoMovieStagingGoal } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -71,7 +71,7 @@ function solve(rig: IAutoMovieRig, height: number | null, states: boolean, state
 
 /** From one end of two bars to the other by the law of cosines. */
 function reach([a, b]: readonly [number, number], bend: number): number {
-  return Math.sqrt(a * a + b * b + 2 * a * b * M.cos((bend * Math.PI) / 180));
+  return Math.sqrt(a * a + b * b + 2 * a * b * AutoMovieGeometryMath.cos((bend * Math.PI) / 180));
 }
 
 describe("A stretched limb that a wish asks to become shorter", (): void => {

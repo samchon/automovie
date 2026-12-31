@@ -34,7 +34,7 @@ export function pushUp(
       "leftToePads",
       "rightToePads",
     ]),
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [
         { ...bottom, name: "bottom", arrives: 0.7 },
         { ...top, name: "top", arrives: 0.7 },

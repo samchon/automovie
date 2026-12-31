@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalShapeCapsule,
@@ -15,8 +15,8 @@ export function humanPhalanxCapsule(
   radius: number,
   tip: boolean,
 ): IAutoMoviePhysicalShapeCapsule {
-  const axis: IAutoMovieVector3 = V.subtract(end, from);
-  const span: number = V.length(axis);
+  const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(end, from);
+  const span: number = AutoMovieGeometryVector3.length(axis);
   // Detects arithmetic overflow in the distance between the joint centres.
   if (span === 0 || span === Infinity || radius <= 0)
     throw new RangeError("A phalanx needs distinct centres and a positive measured radius.");
@@ -31,7 +31,7 @@ export function humanPhalanxCapsule(
     radius,
     halfLength,
     transform: {
-      position: V.scale(axis, halfLength / span),
+      position: AutoMovieGeometryVector3.scale(axis, halfLength / span),
       rotation: AutoMovieGeometryMath.rotationBetween(
         { x: 0, y: 1, z: 0 },
         axis,

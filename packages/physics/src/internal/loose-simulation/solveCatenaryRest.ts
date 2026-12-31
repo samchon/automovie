@@ -1,5 +1,6 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { solveSpanPull } from "../cord-mechanics/solveSpanPull";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
 import { boundLooseLinks } from "./boundLooseLinks";
@@ -8,9 +9,8 @@ import { findBoxes } from "./findBoxes";
 import { readEnd } from "./readEnd";
 
 /**
- * Analytically place pure hanging cord strands at their exact static equilibrium
- * (plumb line for 1 fixed endpoint, or 1D catenary solved via safeguarded Newton
- * steps for 2 fixed endpoints) before settling verification.
+ * Split each simple open strand at its pins. Free ends hang plumb. Between
+ * pins, solve the discrete force balance or seed settling with a smooth arc.
  *
  * Returns a state with updated `places` when any strand was solved analytically,
  * or the input `state` unchanged otherwise.
@@ -19,11 +19,12 @@ export function solveCatenaryRest(
   one: ILooseCase,
   state: ILooseState,
   status?: { exact: boolean },
+  math: Pick<typeof AutoMovieGeometryMath, "exp" | "log"> = AutoMovieGeometryMath,
 ): ILooseState {
   if (status) status.exact = false;
   const { cords, strung, solids, holds, bends, curls, laws, pushes, pieces, lengths, ties, props: { gravity, interval } } = one;
   if (cords.length === 0) return state;
-  const gMag: number = Math3.hypot(gravity.x, gravity.y, gravity.z);
+  const gMag: number = AutoMovieGeometryMath.hypot(gravity.x, gravity.y, gravity.z);
   if (gMag === 0) return state;
   const dx: number = gravity.x / gMag;
   const dy: number = gravity.y / gMag;
@@ -34,6 +35,7 @@ export function solveCatenaryRest(
   const blockedMatters: Set<number> = new Set();
   for (const law of laws)
     for (const matter of law.matters) blockedMatters.add(matter);
+  for (const { cord } of one.guides) blockedMatters.add(cord);
 
   const blockedPoints: Set<number> = new Set();
   for (const [a, b, c] of bends) {
@@ -102,8 +104,14 @@ export function solveCatenaryRest(
       );
       const offset = looseEnd.site?.offset;
       const arm: number = offset
-        ? Math3.hypot(offset.x, offset.y, offset.z)
+        ? AutoMovieGeometryMath.hypot(offset.x, offset.y, offset.z)
         : 0;
+      if (tiedSet.has(point)) {
+        // A second prescription at the same vertex must be reconciled
+        // by the constraints, even if the two nominal targets agree.
+        blockedPoints.add(point);
+        continue;
+      }
       heldTargets.set(point, {
         place: [place[0] + arm * dx, place[1] + arm * dy, place[2] + arm * dz],
         arm,
@@ -124,6 +132,7 @@ export function solveCatenaryRest(
   let exactDiscrete: boolean =
     one.meshes === null &&
     one.rigids.length === 0 &&
+    one.guides.length === 0 &&
     solids.length === 0 &&
     bends.length === 0 &&
     curls.length === 0 &&
@@ -131,7 +140,7 @@ export function solveCatenaryRest(
     pushes.length === 0 &&
     blockedMatters.size === 0 &&
     blockedPoints.size === 0 &&
-    one.loads.every((load) => load === 0);
+    !one.props.strands?.length && !one.props.supports?.length;
   for (let cordIndex: number = 0; cordIndex < cords.length; ++cordIndex) {
     const cord = cords[cordIndex]!;
     totalStrands += cord.strands.length;
@@ -142,12 +151,13 @@ export function solveCatenaryRest(
     for (let p: number = cord.start; p < cord.start + cord.pieces; ++p) {
       const a: number = pieces[2 * p]!;
       const b: number = pieces[2 * p + 1]!;
-      const len: number = state.lengths[p] ?? lengths[p]!;
+      const len: number = p < state.lengths.length ? state.lengths[p]! : lengths[p]!;
       if (!adj.has(a)) adj.set(a, []);
       if (!adj.has(b)) adj.set(b, []);
       adj.get(a)!.push({ to: b, len });
       adj.get(b)!.push({ to: a, len });
     }
+    const legs: { chain: number[]; segLengths: number[] }[] = [];
     for (const strand of cord.strands) {
       if (strand.length < 2) continue;
       if (strand.some((pt) => blockedPoints.has(pt))) continue;
@@ -163,33 +173,44 @@ export function solveCatenaryRest(
         }
       }
       if (!simple || endpoints.length !== 2) continue;
-      const fixedInStrand: number[] = strand.filter((pt) => tiedSet.has(pt));
-      if (fixedInStrand.length === 0 || fixedInStrand.length > 2) continue;
-      if (!fixedInStrand.every((pt) => endpoints.includes(pt))) continue;
-
-      // Walk the chain from the first fixed endpoint.
-      const startPt: number = fixedInStrand[0]!;
-      const chain: number[] = [startPt];
-      const segLengths: number[] = [];
+      if (!strand.some((pt) => tiedSet.has(pt))) continue;
+      if (strand.some((pt) => (heldTargets.get(pt)?.arm ?? 0) > 0 && !endpoints.includes(pt)))
+        continue;
+      // A pin bears the difference of the two tensions. No unknown force
+      // passes it. Include it in both legs, and each edge in just one.
+      let curr: number = endpoints[0]!;
       let prev: number = -1;
-      let curr: number = startPt;
-      while (chain.length < strand.length) {
+      let chain: number[] = [curr];
+      let segLengths: number[] = [];
+      for (let i = 1; i < strand.length; ++i) {
         const nextEdge = adj.get(curr)!.find((edge) => edge.to !== prev);
         if (!nextEdge) break;
         segLengths.push(nextEdge.len);
         prev = curr;
         curr = nextEdge.to;
         chain.push(curr);
+        if (!tiedSet.has(curr) && i < strand.length - 1) continue;
+        if (!tiedSet.has(chain[0]!)) {
+          chain.reverse();
+          segLengths.reverse();
+        }
+        legs.push({ chain, segLengths });
+        if (i < strand.length - 1) {
+          ++totalStrands;
+          chain = [curr];
+          segLengths = [];
+        }
       }
-      if (chain.length !== strand.length) continue;
+    }
+    for (const { chain, segLengths } of legs) {
+      const startPt: number = chain[0]!;
       const endPt: number = chain[chain.length - 1]!;
+      const pinned: boolean = tiedSet.has(endPt);
       const target0 = heldTargets.get(startPt);
-      const target1 = fixedInStrand.length === 2
-        ? heldTargets.get(endPt)
-        : undefined;
+      const target1 = pinned ? heldTargets.get(endPt) : undefined;
       // An offset arm only aligns along gravity for a single free-hanging endpoint; skip 2-end catenaries with nonzero arm.
       if (
-        fixedInStrand.length === 2 &&
+        pinned &&
         ((target0 !== undefined && target0.arm > 0) ||
           (target1 !== undefined && target1.arm > 0))
       )
@@ -209,7 +230,7 @@ export function solveCatenaryRest(
       const y0: number = places[3 * startPt + 1]!;
       const z0: number = places[3 * startPt + 2]!;
 
-      if (fixedInStrand.length === 1) {
+      if (!pinned) {
         // Exact plumb line along gravity direction.
         let cum: number = 0;
         for (let i: number = 1; i < chain.length; ++i) {
@@ -223,20 +244,56 @@ export function solveCatenaryRest(
         continue;
       }
 
-      // Two fixed endpoints: exact 1D hanging catenary.
+      // Two fixed endpoints constrain the whole length of this leg.
       const x1: number = places[3 * endPt]!;
       const y1: number = places[3 * endPt + 1]!;
       const z1: number = places[3 * endPt + 2]!;
       const rx: number = x1 - x0;
       const ry: number = y1 - y0;
       const rz: number = z1 - z0;
-      const spanDist: number = Math3.hypot(rx, ry, rz);
+      const spanDist: number = AutoMovieGeometryMath.hypot(rx, ry, rz);
       let totalLen: number = 0;
       for (let i: number = 0; i < segLengths.length; ++i)
         totalLen += segLengths[i]!;
       // Derive slack and vertical-alignment floors from the caller's distance tolerance.
       const slackFloor: number = Math.min(1e-6, 1e-3 * one.distance);
+      if (chain.length === 2) {
+        if (Math.abs(totalLen - spanDist) <= slackFloor) ++solvedStrands;
+        continue;
+      }
       if (totalLen <= spanDist + slackFloor) continue;
+
+      // Two fixed endpoints with exactly 2 links: exact closed-form discrete triangle equilibrium
+      // (avoids continuum-catenary sag error on taut 2-link V-shapes with zero exp/log calls).
+      if (chain.length === 3 && spanDist > 0) {
+        const l1: number = segLengths[0]!;
+        const l2: number = segLengths[1]!;
+        if (l1 + l2 > spanDist + slackFloor && Math.abs(l1 - l2) < spanDist) {
+          const cx: number = rx / spanDist;
+          const cy: number = ry / spanDist;
+          const cz: number = rz / spanDist;
+          const dDotC: number = dx * cx + dy * cy + dz * cz;
+          const px: number = dx - dDotC * cx;
+          const py: number = dy - dDotC * cy;
+          const pz: number = dz - dDotC * cz;
+          const pMag: number = AutoMovieGeometryMath.hypot(px, py, pz);
+          const along: number = (l1 * l1 - l2 * l2 + spanDist * spanDist) / (2 * spanDist);
+          const drop: number = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+          const midPt: number = chain[1]!;
+          // Both tensions must pull inward horizontally.
+          const across: number = along * pMag - drop * dDotC;
+          if (pMag > 0 && across >= 0 && across <= spanDist * pMag) {
+            const nx: number = px / pMag;
+            const ny: number = py / pMag;
+            const nz: number = pz / pMag;
+            places[3 * midPt] = x0 + along * cx + drop * nx;
+            places[3 * midPt + 1] = y0 + along * cy + drop * ny;
+            places[3 * midPt + 2] = z0 + along * cz + drop * nz;
+            ++solvedStrands;
+            continue;
+          }
+        }
+      }
 
       // Vertical displacement along `up = -down`.
       const upX: number = -dx;
@@ -246,7 +303,7 @@ export function solveCatenaryRest(
       const hx: number = rx - deltaY * upX;
       const hy: number = ry - deltaY * upY;
       const hz: number = rz - deltaY * upZ;
-      const dh: number = Math3.hypot(hx, hy, hz);
+      const dh: number = AutoMovieGeometryMath.hypot(hx, hy, hz);
       if (dh <= Math.min(1e-9, 1e-6 * one.distance)) {
         // Vertically aligned pins: hangs straight down then straight up.
         const downDist: number = 0.5 * (totalLen - deltaY);
@@ -262,54 +319,94 @@ export function solveCatenaryRest(
         continue;
       }
 
+      const ux: number = hx / dh;
+      const uy: number = hy / dh;
+      const uz: number = hz / dh;
+      if (status && exactDiscrete && chain.length > 3) {
+        // Two normalized rows and two seven-number Newton work rows.
+        const release = one.work?.reserve((2 * segLengths.length + 14) * Float64Array.BYTES_PER_ELEMENT);
+        try {
+          if (balanceLeg(
+            chain, segLengths, one, places, totalLen, dh, deltaY,
+            ux, uy, uz, upX, upY, upZ, slackFloor,
+          )) {
+            ++solvedStrands;
+            continue;
+          }
+        } finally {
+          release?.();
+        }
+      }
+
       // Squaring the cord length can overflow before the vertical part is removed.
       const square = totalLen * totalLen;
       if (square === Infinity) continue;
       const rad: number = Math.sqrt(Math.max(0, square - deltaY * deltaY));
       const targetRatio: number = rad / dh;
       if (targetRatio <= 1 + 1e-12) continue;
-      // Solve sinh(z) / z = targetRatio via safeguarded Newton to within the caller's distance tolerance.
-      const relativeTol: number = Math.max(
-        1e-9,
-        Math.min(1e-6, (0.01 * one.distance) / Math.max(totalLen, one.distance)),
-      );
-      let z: number =
-        targetRatio < 3
-          ? Math.sqrt(6 * (targetRatio - 1))
-          : Math3.log(2 * targetRatio) + Math3.log(Math3.log(2 * targetRatio));
+      // The Newton correction alone can be small at a steep root. Also
+      // require the projected arc length dh * sinh(z) / z to agree in metres.
+      // This continuum solution only seeds the discrete settling solve.
+      const excess: number = targetRatio - 1;
+      let z: number;
+      if (targetRatio < 3) {
+        z = Math.sqrt((6 * excess) / (1 + 0.3 * excess));
+      } else {
+        const ln2r: number = math.log(2 * targetRatio);
+        z = ln2r + math.log(ln2r);
+      }
       let low: number = 0;
-      let high: number = Math.max(z * 2, 1);
-      while (sinhOf(high) < targetRatio * high && high < 700) high *= 2;
+      let high: number = 0;
+      let expZ: number = 0;
+      let invZ: number = 0;
+      let converged = false;
       for (let iter: number = 0; iter < 12; ++iter) {
-        const f: number = sinhOf(z) - targetRatio * z;
-        if (Math.abs(f) <= relativeTol * targetRatio * z) break;
+        expZ = math.exp(z);
+        invZ = 1 / expZ;
+        const sinhIter: number = 0.5 * (expZ - invZ);
+        const f: number = sinhIter - targetRatio * z;
+        const df: number = 0.5 * (expZ + invZ) - targetRatio;
+        if (df > 0 && 0.5 * totalLen * Math.abs(f / df) <= 0.01 * one.distance &&
+          Math.abs((dh / z) * f) <= 0.01 * one.distance) {
+          converged = true;
+          break;
+        }
         if (f < 0) low = z;
         else high = z;
-        const df: number = coshOf(z) - targetRatio;
-        const cand: number = df > 0 ? z - f / df : 0.5 * (low + high);
-        z = cand > low && cand < high ? cand : 0.5 * (low + high);
+        const cand: number = df > 0 ? z - f / df : 0;
+        if (cand > low && (high === 0 || cand < high)) {
+          z = cand;
+        } else {
+          if (high === 0) {
+            high = Math.max(z * 2, 1);
+            while (sinhWith(math.exp, high) < targetRatio * high && high < 700) high *= 2;
+          }
+          z = 0.5 * (low + high);
+        }
       }
+      if (!converged) continue;
       const aParam: number = dh / (2 * z);
       if (aParam <= 0 || Math.abs(deltaY) >= totalLen) continue;
-      const tParam: number = 0.5 *
-        Math3.log((totalLen + deltaY) / (totalLen - deltaY));
+      const tParam: number = deltaY === 0
+        ? 0
+        : 0.5 * math.log((totalLen + deltaY) / (totalLen - deltaY));
       const xm: number = 0.5 * dh - aParam * tParam;
       // Scaling the horizontal offset can overflow near a vertical span.
-      if (Math3.overflowsBinary64(xm)) continue;
-      const sinhZ: number = sinhOf(z);
-      const coshZ: number = coshOf(z);
+      if (AutoMovieGeometryMath.overflowsBinary64(xm)) continue;
+      const sinhZ: number = 0.5 * (expZ - invZ);
+      const coshZ: number = 0.5 * (expZ + invZ);
+      // Level pins have xm = dh / 2 = a * z, so exp(-xm / a) = invZ and cosh0 = coshZ with 0 extra exp/log calls.
+      const exp0: number = deltaY === 0 ? invZ : math.exp(-xm / aParam);
+      const inv0: number = deltaY === 0 ? expZ : 1 / exp0;
       // Analytic identity `a * sinh(t - z) = 0.5 * (deltaY * coth(z) - totalLen)` keeps symmetric pins exact.
       const s0: number = deltaY === 0
         ? -0.5 * totalLen
         : sinhZ > 0
           ? 0.5 * ((deltaY * coshZ) / sinhZ - totalLen)
-          : aParam * sinhOf(-xm / aParam);
-      const cosh0: number = coshOf(-xm / aParam);
+          : aParam * 0.5 * (exp0 - inv0);
+      const cosh0: number = deltaY === 0 ? coshZ : 0.5 * (exp0 + inv0);
       // The hyperbolic functions can overflow before the heights are subtracted.
-      if (Math3.overflowsBinary64(s0) || cosh0 === Infinity) continue;
-      const ux: number = hx / dh;
-      const uy: number = hy / dh;
-      const uz: number = hz / dh;
+      if (AutoMovieGeometryMath.overflowsBinary64(s0) || cosh0 === Infinity) continue;
 
       const nextCoords: Float64Array = new Float64Array(3 * (chain.length - 2));
       let inReach: boolean = true;
@@ -317,15 +414,15 @@ export function solveCatenaryRest(
       for (let i: number = 1; i < chain.length - 1; ++i) {
         cum += segLengths[i - 1]!;
         const v: number = (s0 + cum) / aParam;
+        const h: number = AutoMovieGeometryMath.hypot(v, 1);
         // Branch on sign of v to prevent catastrophic cancellation when v << -1.
         const asinhV: number =
-          v >= 0
-            ? Math3.log(v + Math3.hypot(v, 1))
-            : -Math3.log(-v + Math3.hypot(v, 1));
+          v >= 0 ? math.log(v + h) : -math.log(-v + h);
         const xi: number = xm + aParam * asinhV;
-        const yi: number = aParam * (coshOf((xi - xm) / aParam) - cosh0);
+        // cosh(asinh(v)) = sqrt(v^2 + 1) = h avoids two exp() calls per interior point.
+        const yi: number = aParam * (h - cosh0);
         // The offset from a very steep catenary can overflow.
-        if (Math3.overflowsBinary64(xi) || Math3.overflowsBinary64(yi)) {
+        if (AutoMovieGeometryMath.overflowsBinary64(xi) || AutoMovieGeometryMath.overflowsBinary64(yi)) {
           inReach = false;
           break;
         }
@@ -334,9 +431,9 @@ export function solveCatenaryRest(
         const pz: number = z0 + xi * uz + yi * upZ;
         // Translation by the first endpoint can overflow the world coordinates.
         if (
-          Math3.overflowsBinary64(px) ||
-          Math3.overflowsBinary64(py) ||
-          Math3.overflowsBinary64(pz)
+          AutoMovieGeometryMath.overflowsBinary64(px) ||
+          AutoMovieGeometryMath.overflowsBinary64(py) ||
+          AutoMovieGeometryMath.overflowsBinary64(pz)
         ) {
           inReach = false;
           break;
@@ -354,24 +451,9 @@ export function solveCatenaryRest(
         places[3 * pt + 1] = nextCoords[slot + 1]!;
         places[3 * pt + 2] = nextCoords[slot + 2]!;
       }
-      // Verify discrete chord lengths match rest segment lengths within tolerance/4
-      // before certifying a 2-pin catenary as exact discrete equilibrium.
-      if (exactDiscrete) {
-        const tol: number = one.distance / 4;
-        for (let i: number = 0; i < chain.length - 1; ++i) {
-          const p0: number = 3 * chain[i]!;
-          const p1: number = 3 * chain[i + 1]!;
-          const chord: number = Math3.hypot(
-            places[p1]! - places[p0]!,
-            places[p1 + 1]! - places[p0 + 1]!,
-            places[p1 + 2]! - places[p0 + 2]!,
-          );
-          if (Math.abs(chord - segLengths[i]!) > tol) {
-            exactDiscrete = false;
-            break;
-          }
-        }
-      }
+      // A continuum catenary on N >= 3 discrete links differs from the discrete polygon equilibrium
+      // by O(h^2 / (8a)) even when chord residuals are small; keep it as a warm start for settling.
+      exactDiscrete = false;
       ++solvedStrands;
     }
   }
@@ -440,10 +522,82 @@ export function solveCatenaryRest(
   return { ...state, places, before: places, rest: places };
 }
 
-function sinhOf(x: number): number {
-  return 0.5 * (Math3.exp(x) - Math3.exp(-x));
+function sinhWith(exp: (x: number) => number, x: number): number {
+  const e: number = exp(x);
+  return 0.5 * (e - 1 / e);
 }
 
-function coshOf(x: number): number {
-  return 0.5 * (Math3.exp(x) + Math3.exp(-x));
+/**
+ * Use the same tension equations as a loaded span. The assembled masses
+ * already include the weights of carried loads. A pin supports its own
+ * mass, so only the interior masses enter the normalized force differences.
+ */
+function balanceLeg(
+  chain: readonly number[],
+  lengths: readonly number[],
+  { masses, work, distance }: ILooseCase,
+  places: Float64Array,
+  length: number,
+  width: number,
+  rise: number,
+  ux: number,
+  uy: number,
+  uz: number,
+  upX: number,
+  upY: number,
+  upZ: number,
+  tolerance: number,
+): boolean {
+  const count: number = lengths.length;
+  const sums = new Float64Array(count);
+  work?.debit("operations", count - 1);
+  for (let i = 1; i < count; ++i) {
+    const mass = masses[chain[i]!]!;
+    if (!(mass > 0)) return false;
+    sums[i] = sums[i - 1]! + mass;
+  }
+  const total = sums[count - 1]!;
+  if (!(total > 0 && total < Infinity && length < Infinity)) return false;
+  for (let i = 1; i < count; ++i) sums[i] /= total;
+  const shares = Float64Array.from(lengths, (value) => value / length);
+  const pull = solveSpanPull(shares, sums, 0, width / length, rise / length);
+  if (pull.type !== "pull" || !pull.settles || !(pull.level > 0)) return false;
+  const residual = length * pull.miss;
+  if (!(residual <= tolerance)) return false;
+
+  // The trial and exact tensions differ by one vector for every piece.
+  // Its dot product with the endpoint error equals the sum of squared
+  // direction errors weighted by length times half the two tension norms.
+  // Projecting the exact chain on its first tension t gives at least
+  // 1 - 2 / |t|² of its length, since all load offsets are at most one.
+  const round = 16 * Number.EPSILON * count * length;
+  const slack = length - AutoMovieGeometryMath.hypot(width, rise) - round;
+  if (!(slack > 0)) return false;
+  const change = Math.sqrt(2 * length / slack) + AutoMovieGeometryMath.hypot(pull.level, pull.up);
+  let trace = 0;
+  work?.debit("operations", count);
+  for (let i = 0; i < count; ++i) {
+    const tension = AutoMovieGeometryMath.hypot(pull.level, pull.up + sums[i]!);
+    trace += lengths[i]! / tension;
+    shares[i] = tension;
+  }
+  // Apply Cauchy-Schwarz to each prefix. Reserve room for translating
+  // the polygon back to the world coordinates of the first pin.
+  const origin = 3 * chain[0]!;
+  const x = places[origin]!, y = places[origin + 1]!, z = places[origin + 2]!;
+  const scale = Math.max(Math.abs(x), Math.abs(y), Math.abs(z), length);
+  const miss = Math.sqrt(2 * change * (residual + round) * trace);
+  if (!(miss <= distance / 2 && round + 16 * Number.EPSILON * scale <= distance / 2)) return false;
+  let along = 0;
+  let height = 0;
+  work?.debit("operations", count - 1);
+  for (let i = 0; i < count - 1; ++i) {
+    along += lengths[i]! * (pull.level / shares[i]!);
+    height += lengths[i]! * ((pull.up + sums[i]!) / shares[i]!);
+    const at = 3 * chain[i + 1]!;
+    places[at] = x + along * ux + height * upX;
+    places[at + 1] = y + along * uy + height * upY;
+    places[at + 2] = z + along * uz + height * upZ;
+  }
+  return true;
 }

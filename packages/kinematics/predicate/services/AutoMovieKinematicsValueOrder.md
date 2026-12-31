@@ -1,25 +1,25 @@
 # src/services/AutoMovieKinematicsValueOrder.ts#AutoMovieKinematicsValueOrder.order
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by which frames and directions keep a value of which moment (declaration). The call path has 151 declarations in 95 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: a moment stands behind those whose values it needs; rings are reported, and the earlier moment comes first. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Orders kept-value statements (kept sites, directions, frames, and nested holds) by causal dependency and detects dependency conflicts and cycles (`src/internal/solve-order/orderValues.ts`), delegating strongly connected component condensation and cycle detection to `@automovie/geometry` (`AutoMovieGeometryDependency.prepare`). Contains no motion-, action-, character-, or rig-specific branches.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. Returns zero steps immediately when a staging keeps no values.
+- Direct calculation: reviewed and applied. Resolves value ordering and conflict diagnosis directly from declared statement intervals and read/write dependencies with zero pose solving or simulation.
+- Solving: reviewed and not applicable. Zero iterative numerical solves or simulations run inside `order`.
+- Decomposition: reviewed and applied. Delegates graph condensation and topological sorting to `@automovie/geometry` `AutoMovieGeometryDependency.prepare`, separating independent holds and nested branches cleanly.
+- Bounds: reviewed and applied. Every cycle-breaking iteration strictly removes at least one latest conflicting edge/step, bounding iterations by the number of cycles/edges.
+- Simplification: reviewed and applied. `src/internal/solve-order/orderValues.ts` precomputes the `nested` containment map once before the `for (;;)` loop, builds statement-indexed `owners` maps instead of O(steps^2) `steps.map -> steps.flatMap`, uses `membersOfRing = new Set(witness)` instead of linear `ring.includes(need)`, pushes into `groups` in place, and skips re-grouping when `without.size === 0`.
+- Approximation: reviewed and not applicable. Exact dependency graph ordering and conflict reporting.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsValueOrder.test.ts` (5 cases). Since CI commit d7d2963f66, 3 files of the call path, such as `packages/kinematics/src/internal/solve-order/settleLeaders.ts` changed (compared to 89e1166bbc), and no finished CI run has reported on this source, so the promise is unverified. Repair: run unit (engine) on the head and judge again.
+Reuses `@automovie/geometry` `AutoMovieGeometryDependency.prepare` and precomputed `nested` containment per call with no global caches or `WeakMap`, requiring zero playback solves and preserving exact edit, restore, and fresh-call parity.
 
-- satisfied: false
+- satisfied: true

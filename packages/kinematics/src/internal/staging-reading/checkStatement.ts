@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
@@ -42,7 +42,7 @@ export function checkStatement(
     case "instant":
       statement.bounds?.forEach(({ least, most }, index: number): void => {
         if (least !== undefined && most !== undefined)
-          Reading.checkRange(report, [...segments, "bounds", index], { least, most });
+          AutoMovieGeometryRigReadingOperations.checkRange(report, [...segments, "bounds", index], { least, most });
       });
       if (statement.at?.type === "event")
         warnEmptyPredicates(report, [...segments, "at", "that"], statement.at.that);
@@ -84,7 +84,7 @@ export function checkStatement(
             conflict([side === 0 ? "a" : "b"], "A site", "Surfaces can only meet at sites, and this frame is none.", "Name a site, or let the frames meet.");
         });
       if (
-        Reading.DIRECTION_NAMES.every((name): boolean => statement.hold?.[name]?.type === "open")
+        AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.every((name): boolean => statement.hold?.[name]?.type === "open")
       )
         conflict(["hold"], "One direction that is not open", "All directions are open, so nothing holds.", "Hold one, or remove the relation.");
       checkEdges([], statement);
@@ -96,32 +96,42 @@ export function checkStatement(
     case "coupling": {
       const { tie } = statement;
       tie.while?.forEach(({ range }, index: number): void => {
-        Reading.checkRange(
+        AutoMovieGeometryRigReadingOperations.checkRange(
           report,
           [...segments, "tie", "while", index, "range"],
           range,
         );
       });
-      Reading.checkNumber(
+      AutoMovieGeometryRigReadingOperations.checkNumber(
         report,
         [...segments, "tie", "oneWay", "pitch"],
         tie.oneWay?.pitch,
         { above: 0 },
       );
       if (tie.type === "table") {
-        Reading.checkRising(report, [...segments, "tie", "rows"], "leader", tie.rows.map((
+        AutoMovieGeometryRigReadingOperations.checkRising(report, [...segments, "tie", "rows"], "leader", tie.rows.map((
           { leader },
         ): number => leader), 2);
         break;
       }
-      Reading.checkRange(report, [...segments, "tie", "range"], tie.range);
+      AutoMovieGeometryRigReadingOperations.checkRange(report, [...segments, "tie", "range"], tie.range);
       if (tie.terms.length === 0)
         missing(["tie", "terms"], "A term at least", "The sum has no term.");
-      tie.terms.forEach(({ factor, table }, index: number): void => {
-        if (factor === 0)
+      tie.terms.forEach(({ factor, count, table }, index: number): void => {
+        if (count) {
+          if (factor <= 0 || !Number.isSafeInteger(factor))
+            AutoMovieGeometryRigReadingOperations.addFinding(report, {
+              kind: "range",
+              segments: [...segments, "tie", "terms", index, "factor"],
+              value: factor,
+              expected: "A positive whole count",
+              reason: "A counted coupling factor must be a positive safe integer.",
+              fix: "State a positive whole number.",
+            });
+        } else if (factor === 0)
           conflict(["tie", "terms", index, "factor"], "A factor that is not 0", "The term says nothing.", "Remove the term.");
         if (table !== undefined)
-          Reading.checkRising(report, [...segments, "tie", "terms", index, "table", "rows"], "at", table.rows.map((
+          AutoMovieGeometryRigReadingOperations.checkRising(report, [...segments, "tie", "terms", index, "table", "rows"], "at", table.rows.map((
             { at },
           ): number => at), 2);
       });
@@ -194,7 +204,7 @@ export function checkStatement(
       if (statement.on.length === 0)
         missing(["on"], "A target at least", "The addition changes nothing.");
       if (statement.follows !== undefined)
-        Reading.checkRising(report, [...segments, "follows", "factors"], "at", statement.follows.factors.map((
+        AutoMovieGeometryRigReadingOperations.checkRising(report, [...segments, "follows", "factors"], "at", statement.follows.factors.map((
         { at },
       ): number => at), 1);
       if (statement.law.type === "wave" && statement.law.sines.length === 0)
@@ -213,7 +223,7 @@ export function checkStatement(
       const { of = [] } = statement;
       of.forEach((id: string, index: number): void => {
         if (of.indexOf(id) < index)
-          Reading.addFinding(report, { kind: "duplicate", segments: [...segments, "of", index], value: id, expected: "Each statement once", reason: `"${id}" is named twice.`, fix: "Remove one." });
+          AutoMovieGeometryRigReadingOperations.addFinding(report, { kind: "duplicate", segments: [...segments, "of", index], value: id, expected: "Each statement once", reason: `"${id}" is named twice.`, fix: "Remove one." });
       });
       break;
     }
@@ -256,7 +266,7 @@ export function checkStatement(
         (part.type === "joints" &&
         statement.type === "shape")
       ) {
-        Reading.refuseName(
+        AutoMovieGeometryRigReadingOperations.refuseName(
           report,
           [...segments, "loose"],
           statement.loose,
@@ -276,7 +286,7 @@ export function checkStatement(
         break;
       }
       if (part.type !== "joints" && statement.rest.length !== part.rest.length)
-        Reading.addFinding(report, {
+        AutoMovieGeometryRigReadingOperations.addFinding(report, {
           kind: "range", segments: [...segments, "rest"], value: statement.rest.length, expected: `${part.rest.length} numbers`,
           reason: `"${part.id}" has ${part.rest.length / 3} points.`, fix: "State a new place for each point of the part, in the same order.",
         });
@@ -285,13 +295,21 @@ export function checkStatement(
     case "condition":
       warnEmptyPredicates(report, [...segments, "that"], statement.that);
       break;
+    case "set":
+      if (statement.occurrence.length === 0 || statement.occurrence.some((part) => part.length === 0))
+        missing(["occurrence"], "A non-empty environment occurrence path", "The set names no environment occurrence.");
+      if (statement.axis.length === 0)
+        missing(["axis"], "An axis name", "The set names no state axis.");
+      if (statement.to.length === 0)
+        missing(["to"], "A state value", "The set names no target state.");
+      break;
     case "release":
       break;
   }
 
   /** Test how a relation begins and ends, or how it does around one of its exclusions. */
   function checkEdges(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     edges: Pick<Extract<PlainStatement, { readonly type: "relation" }>, "begin" | "end">,
   ): void {
     for (const side of ["begin", "end"] as const)
@@ -300,9 +318,9 @@ export function checkStatement(
         edges[side]?.speedTolerance === undefined
       )
         assume([...place, side, "speedTolerance"], "The greatest error of the speed", "A speed is stated without its error.", edges[side]!.speed);
-    const at: Reading.ReadingPath = [...segments, ...place, "end", "approach"];
+    const at: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments, ...place, "end", "approach"];
     if (edges.end?.approach !== undefined)
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "conflict", segments: at, expected: "No approach at an end", reason: "Nothing comes to a relation that ends.", fix: "State it at the begin.",
         remedy: { at },
       });
@@ -313,7 +331,7 @@ export function checkStatement(
   }
 
   function checkOwn(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     approach: IAutoMovieStagingApproach | undefined,
   ): void {
     const seen: Set<string> = new Set<string>();
@@ -323,13 +341,13 @@ export function checkStatement(
     ): void => {
       const name: string = `${body} ${of} ${axis ?? ""}`;
       if (seen.has(name))
-        Reading.addFinding(report, { kind: "duplicate", segments: [...segments, ...place, "own", index, "coordinate"], value: of, expected: "Each coordinate once", reason: `"${of}" has two times of its own.`, fix: "Join both, with further movements in beside." });
+        AutoMovieGeometryRigReadingOperations.addFinding(report, { kind: "duplicate", segments: [...segments, ...place, "own", index, "coordinate"], value: of, expected: "Each coordinate once", reason: `"${of}" has two times of its own.`, fix: "Join both, with further movements in beside." });
       seen.add(name);
     });
   }
 
   function own(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     body: string,
     expected: string,
   ): void {
@@ -339,12 +357,12 @@ export function checkStatement(
 
   /** Take a hundredth of a stated speed as its error. */
   function assume(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     expected: string,
     reason: string,
     stated: unknown,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       warning: true,
       kind: "missing",
       segments: [...segments, ...place],
@@ -359,11 +377,11 @@ export function checkStatement(
   }
 
   function missing(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     expected: string,
     reason: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "missing",
       segments: [...segments, ...place],
       expected,
@@ -373,12 +391,12 @@ export function checkStatement(
   }
 
   function conflict(
-    place: Reading.ReadingPath,
+    place: AutoMovieGeometryRigReadingOperations.ReadingPath,
     expected: string,
     reason: string,
     fix: string,
   ): void {
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "conflict",
       segments: [...segments, ...place],
       expected,

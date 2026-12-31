@@ -1,8 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEasel } from "../../models/props/equipment/AutoMovieArchetypeEasel";
+import type { AutoMovieArchetypeEasel } from "../models/props/equipment/AutoMovieArchetypeEasel";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { EASEL_DRESS } from "../handheld-accessories/EASEL_DRESS";
+import { EASEL_COLORS } from "../handheld-accessories/EASEL_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { ballPiece } from "../object-parts/ballPiece";
@@ -14,16 +16,10 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over, root, arctangent, arcsine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /** Estimated frame of an easel whose author states none, metres. */
 const FRAME = { rise: 0.2, bar: 0.03, ledge: 0.06, back: 0.5, depth: 0.02 } as const;
-
-/**
- * Densities of the wood with its bolts and of a canvas with the air behind it, kg/m³. With them
- * the reference easel and its canvas have their masses.
- */
-const DENSITIES = { frame: 885, canvas: 100 } as const;
 
 /**
  * An easel with a canvas upright on its ledge, painted toward `-Z`. The third leg hangs from
@@ -33,6 +29,7 @@ export function declareEaselPart(
   params: AutoMovieArchetypeEasel.IPartParams,
   reference: typeof AutoMovieArchetypeEasel.REFERENCE,
 ): IAutoMoviePartAssembly {
+  const colors = { ...EASEL_COLORS, ...params.colors };
   const { size, kg } = ownSizes({ ...FRAME, ...reference }, params, [
     params.canvas,
     params.canvasMass,
@@ -45,11 +42,9 @@ export function declareEaselPart(
   const bottom: Measure = less(centre, times(0.5, height));
   const pivot: IObjectPart.Point = [0, less(top, half), legZ];
   const heel: IObjectPart.Point = [0, half, back];
-  const [fall, out] = [less(pivot[1], half), less(back, legZ)];
-  const long: Measure = root(plus(times(fall, fall), times(out, out)));
-  const wood = { matter: "wood", kgPerM3: DENSITIES.frame } as const;
+  const wood = { matter: "wood", color: colors.wood } as const;
   const leg = (sign: 1 | -1): IObjectPart.IPiece =>
-    boxPiece([bar, top, bar], { ...wood, at: [times(sign / 2, width), times(0.5, top), legZ] });
+    boxPiece([bar, top, bar], { ...wood, at: [times(scaled<never>(0.5, sign), width), times(0.5, top), legZ] });
   const foot = (x: Measure, z: Measure): IObjectPart.ISite => ({
     at: [x, 0, z],
     turn: OBJECT_TURNS.Y_TO_NEG_Y,
@@ -75,7 +70,8 @@ export function declareEaselPart(
           ? {
               canvas: boxPiece([width, height, depth], {
                 matter: "fabric",
-                kg: params.canvasMass ?? times(DENSITIES.canvas, times(width, times(height, depth))),
+                color: colors.canvas,
+                kg: params.canvasMass ?? 0.6,
                 at: [0, centre, 0],
               }),
             }
@@ -91,7 +87,11 @@ export function declareEaselPart(
       // The third leg turns until it lies behind the other two.
       fold: {
         type: "hinge",
-        range: [0, less(arctangent(over(out, fall)), arcsine(over(bar, long)))],
+        range: [0, 90],
+        stop: {
+          point: heel,
+          plane: { at: [0, 0, plus(legZ, bar)], turn: OBJECT_TURNS.Y_TO_POS_Z },
+        },
         at: pivot,
         turn: OBJECT_TURNS.Y_TO_POS_X,
       },

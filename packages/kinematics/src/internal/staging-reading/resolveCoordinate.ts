@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCoordinateReference,
   IAutoMovieResolvedCoordinateUse,
@@ -12,7 +12,7 @@ import { findBody } from "./findBody";
 /** Find the coordinate of a body, or all parts of a share. `null` with the fault in the report. */
 export function resolveCoordinate(
   reading: IReading,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   { body: id, of, axis }: IAutoMovieCoordinateReference,
 ): IAutoMovieResolvedCoordinateUse | null {
   const body: number = findBody(
@@ -21,7 +21,7 @@ export function resolveCoordinate(
     [...segments, "body"],
     id,
   );
-  const layout: Reading.IRigLayout | null = body < 0
+  const layout: AutoMovieGeometryRigReadingOperations.IRigLayout | null = body < 0
     ? null
     : bodyLayout(reading, body);
   if (layout === null) return null;
@@ -30,7 +30,7 @@ export function resolveCoordinate(
     const { coordinates, shares }: IAutoMovieResolvedRig.IShare = reading.rigs[body]!.shares[found.index]!;
     return { body, coordinates, shares };
   }
-  const coordinates: readonly number[] | null = Reading.findRigCoordinates(
+  const coordinates: readonly number[] | null = AutoMovieGeometryRigReadingOperations.findRigCoordinates(
     layout,
     reading.report,
     segments,

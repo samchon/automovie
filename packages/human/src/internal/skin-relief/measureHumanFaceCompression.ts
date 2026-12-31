@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
@@ -62,7 +62,51 @@ export function measureHumanFaceCompression(
       adj[fill[v]!++] = t;
     }
   }
-  const triMark: Uint32Array = new Uint32Array(triangleCount);
+  // Only direct expressions can reach these triangles. Keep the original
+  // edges for the displacement sums as well as the orthonormal frame.
+  // Multiplying a normalized direction by its length loses low bits.
+  function frameOf(t: number) {
+    const base: number = 3 * t;
+    const ia: number = indices[base]!;
+    const ib: number = indices[base + 1]!;
+    const ic: number = indices[base + 2]!;
+    const a3: number = 3 * ia;
+    const b3: number = 3 * ib;
+    const c3: number = 3 * ic;
+
+    const ax: number = positions[a3]!;
+    const ay: number = positions[a3 + 1]!;
+    const az: number = positions[a3 + 2]!;
+    const e1x: number = positions[b3]! - ax;
+    const e1y: number = positions[b3 + 1]! - ay;
+    const e1z: number = positions[b3 + 2]! - az;
+    const e2x: number = positions[c3]! - ax;
+    const e2y: number = positions[c3 + 1]! - ay;
+    const e2z: number = positions[c3 + 2]! - az;
+
+    const len1: number = AutoMovieGeometryMath.hypot(e1x, e1y, e1z);
+    if (len1 < 1e-9) return null;
+    const u1x: number = e1x / len1;
+    const u1y: number = e1y / len1;
+    const u1z: number = e1z / len1;
+
+    const proj: number = e2x * u1x + e2y * u1y + e2z * u1z;
+    const px: number = e2x - proj * u1x;
+    const py: number = e2y - proj * u1y;
+    const pz: number = e2z - proj * u1z;
+    const len2: number = AutoMovieGeometryMath.hypot(px, py, pz);
+    if (len2 < 1e-9) return null;
+    const u2x: number = px / len2;
+    const u2y: number = py / len2;
+    const u2z: number = pz / len2;
+    return {
+      stamp: 0, ia, ib, ic, e1x, e1y, e1z, e2x, e2y, e2z,
+      u1x, u1y, u1z, u2x, u2y, u2z, proj,
+      inv1: 1 / len1, inv2: 1 / len2, area: 0.5 * len1 * len2,
+    };
+  }
+  // A null frame marks a degenerate triangle for all expressions.
+  const frames: Map<number, ReturnType<typeof frameOf>> = new Map();
   const movedVerts: number[] = [];
   let stamp: number = 0;
   let anyActive: boolean = false;
@@ -118,39 +162,20 @@ export function measureHumanFaceCompression(
       const end: number = offset[mv + 1]!;
       for (let e: number = start; e < end; ++e) {
         const t: number = adj[e]!;
-        if (triMark[t] === stamp) continue;
-        triMark[t] = stamp;
-
-        const base: number = 3 * t;
-        const ia: number = indices[base]!;
-        const ib: number = indices[base + 1]!;
-        const ic: number = indices[base + 2]!;
+        let frame = frames.get(t);
+        if (frame === undefined) {
+          frame = frameOf(t);
+          frames.set(t, frame);
+        }
+        if (!frame || frame.stamp === stamp) continue;
+        frame.stamp = stamp;
+        const {
+          ia, ib, ic, e1x, e1y, e1z, e2x, e2y, e2z,
+          u1x, u1y, u1z, u2x, u2y, u2z, proj, inv1, inv2, area,
+        } = frame;
         const a3: number = 3 * ia;
         const b3: number = 3 * ib;
         const c3: number = 3 * ic;
-
-        const e1x: number = positions[b3]! - positions[a3]!;
-        const e1y: number = positions[b3 + 1]! - positions[a3 + 1]!;
-        const e1z: number = positions[b3 + 2]! - positions[a3 + 2]!;
-        const e2x: number = positions[c3]! - positions[a3]!;
-        const e2y: number = positions[c3 + 1]! - positions[a3 + 1]!;
-        const e2z: number = positions[c3 + 2]! - positions[a3 + 2]!;
-
-        const len1: number = AutoMovieGeometryMath.hypot(e1x, e1y, e1z);
-        if (len1 < 1e-9) continue;
-        const u1x: number = e1x / len1;
-        const u1y: number = e1y / len1;
-        const u1z: number = e1z / len1;
-
-        const proj: number = e2x * u1x + e2y * u1y + e2z * u1z;
-        const px: number = e2x - proj * u1x;
-        const py: number = e2y - proj * u1y;
-        const pz: number = e2z - proj * u1z;
-        const len2: number = AutoMovieGeometryMath.hypot(px, py, pz);
-        if (len2 < 1e-9) continue;
-        const u2x: number = px / len2;
-        const u2y: number = py / len2;
-        const u2z: number = pz / len2;
 
         // Deformed edge vectors d1 = q_b - q_a, d2 = q_c - q_a.
         const daX: number = touchedMark[ia] === stamp ? disp[a3]! : 0;
@@ -170,8 +195,6 @@ export function measureHumanFaceCompression(
           daZ;
 
         // Columns of deformation gradient F = [d1, d2] * D_m^{-1}, where D_m = [[len1, proj], [0, len2]].
-        const inv1: number = 1 / len1;
-        const inv2: number = 1 / len2;
         const f1x: number = d1x * inv1;
         const f1y: number = d1y * inv1;
         const f1z: number = d1z * inv1;
@@ -189,7 +212,7 @@ export function measureHumanFaceCompression(
         const compression: number = 1 - Math.sqrt(Math.max(0, lambdaMin));
         if (compression <= ONSET) continue;
 
-        const level: number = U.smoothstepBetween(ONSET, FULL, compression);
+        const level: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(ONSET, FULL, compression);
         if (level <= 0) continue;
         anyActive = true;
 
@@ -212,7 +235,6 @@ export function measureHumanFaceCompression(
         const ax: number = vx * u1x + vy * u2x;
         const ay: number = vx * u1y + vy * u2y;
         const az: number = vx * u1z + vy * u2z;
-        const area: number = 0.5 * len1 * len2;
         const w: number = area * level;
         const wxx: number = w * ax * ax;
         const wxy: number = w * ax * ay;

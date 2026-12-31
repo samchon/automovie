@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
+import type { AutoMovieArchetypeDragged } from "../models/vehicles/land/AutoMovieArchetypeDragged";
 
 /** What the sizes of each dragged load must leave room for. */
 export const DRAGGED_CONSTRAINTS: Readonly<

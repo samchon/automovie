@@ -1,5 +1,5 @@
 import type { IAutoMovieEvidenceCitation } from "../../narrative/IAutoMovieEvidenceCitation";
-import { selectFiles } from "../selection/selectFiles";
+import { hasSelectedFile } from "../selection/hasSelectedFile";
 import type { IStory } from "./IStory";
 import { selectCitedFiles } from "./selectCitedFiles";
 
@@ -14,8 +14,12 @@ export function isCitable(
   story: IStory,
   citation: IAutoMovieEvidenceCitation,
 ): boolean {
-  return (
-    citation.exclusion === false ||
-    selectFiles(story.location, selectCitedFiles(story, citation)).length > 0
-  );
+  if (citation.exclusion === false) return true;
+  const patterns = selectCitedFiles(story, citation);
+  const key = JSON.stringify(patterns);
+  const known = story.presence.get(key);
+  if (known !== undefined) return known;
+  const found = hasSelectedFile(story.location, patterns, story.readDirectory);
+  story.presence.set(key, found);
+  return found;
 }

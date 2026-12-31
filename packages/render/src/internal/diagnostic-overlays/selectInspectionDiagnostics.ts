@@ -51,26 +51,40 @@ export function selectInspectionDiagnostics(
   ): ITupleMap.Key {
     return [owner, row.check, row.key];
   }
-  const byFinding: ITupleMap<IAutoMovieInspectionDiagnostics.IEpisode[]> =
-    createTupleMap();
+  const byFinding: ITupleMap<{
+    episodes: IAutoMovieInspectionDiagnostics.IEpisode[];
+    first: number;
+    seconds: number;
+  }> = createTupleMap();
   for (const episode of observations.episodes) {
-    const identity: ITupleMap.Key = address(
-      episode.scope,
-      episode.first.finding,
-    );
+    if (!matches(episode.scope, episode.first.finding)) continue;
+    const identity: ITupleMap.Key = address(episode.scope, episode.first.finding);
     const previous = byFinding.get(identity);
-    if (previous === undefined) byFinding.set(identity, [episode]);
-    else previous.push(episode);
+    if (previous === undefined)
+      byFinding.set(identity, { episodes: [episode], first: 0, seconds: -Infinity });
+    else previous.episodes.push(episode);
   }
   const coverage: AutoMovieRenderInspectionMarks.ISelectedCoverage[] = [];
   for (const range of observations.coverage) {
     const row = range.coverage;
-    if (!matches(range.scope, row)) continue;
-    const hasFindings: boolean =
-      byFinding
-        .get(address(range.scope, row))
-        ?.some((episode) => sharesSample(range, episode)) ?? false;
-    if (!selects(row.paths ?? [])) continue;
+    if (!matches(range.scope, row) || !selects(row.paths ?? [])) continue;
+    const group = row.success ? byFinding.get(address(range.scope, row)) : undefined;
+    let hasFindings: boolean = false;
+    if (group !== undefined) {
+      // A file can be read out of order. Only forget expired prefixes while
+      // moving forward, and keep overlapping episodes for the next range.
+      const seconds: number = range.first.filmTime;
+      if (seconds < group.seconds) group.first = 0;
+      group.seconds = seconds;
+      while (group.first < group.episodes.length &&
+        group.episodes[group.first]!.last.filmTime < seconds)
+        ++group.first;
+      for (let i = group.first; i < group.episodes.length; ++i)
+        if (sharesSample(range, group.episodes[i]!)) {
+          hasFindings = true;
+          break;
+        }
+    }
     coverage.push({
       range,
       status: row.success

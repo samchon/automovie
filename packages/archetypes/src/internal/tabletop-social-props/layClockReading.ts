@@ -1,4 +1,7 @@
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IClockStroke } from "./IClockStroke";
 
 /** The seven bars of a sign. */
@@ -47,15 +50,16 @@ export function layClockReading(
   sign: AutoMovieArchetypeTabletopSocialProps.ISign,
 ): {
   strokes: readonly IClockStroke[];
-  width: number;
+  width: IClockStroke["width"];
 } {
   const { bar } = sign;
-  const end: number = (sign.height - bar) / 2;
+  const half = (size: IClockStroke["width"]) => scaled<never>(0.5, size);
+  const end = half(difference<never>(sign.height, bar));
   const upright = {
-    x: (sign.width - bar) / 2,
-    y: end / 2,
+    x: half(difference<never>(sign.width, bar)),
+    y: half(end),
     width: bar,
-    height: (sign.height - 3 * bar) / 2,
+    height: half(difference<never>(sign.height, scaled<never>(3, bar))),
   };
   const level = { x: 0, width: sign.width, height: bar };
   const dot = { x: 0, width: bar, height: bar };
@@ -63,19 +67,19 @@ export function layClockReading(
   const bars: Readonly<Record<Bar, IClockStroke>> = {
     top: { ...level, y: end },
     middle: { ...level, y: 0 },
-    bottom: { ...level, y: -end },
-    highLeft: { ...upright, x: -upright.x },
+    bottom: { ...level, y: scaled<never>(-1, end) },
+    highLeft: { ...upright, x: scaled<never>(-1, upright.x) },
     highRight: upright,
-    lowLeft: { ...upright, x: -upright.x, y: -upright.y },
-    lowRight: { ...upright, y: -upright.y },
+    lowLeft: { ...upright, x: scaled<never>(-1, upright.x), y: scaled<never>(-1, upright.y) },
+    lowRight: { ...upright, y: scaled<never>(-1, upright.y) },
   };
   /** The narrow signs, by the dots each has. */
   const dotted: Readonly<Record<string, readonly IClockStroke[]>> = {
     ":": [
-      { ...dot, y: sign.dots / 2 },
-      { ...dot, y: -sign.dots / 2 },
+      { ...dot, y: half(sign.dots) },
+      { ...dot, y: scaled<never>(-0.5, sign.dots) },
     ],
-    ".": [{ ...dot, y: -end }],
+    ".": [{ ...dot, y: scaled<never>(-1, end) }],
   };
   const signs = Array.from(reading, (shown) => {
     const dots = dotted[shown];
@@ -86,15 +90,18 @@ export function layClockReading(
         }
       : { width: bar, strokes: dots };
   });
-  const to = (count: number): number =>
-    signs.slice(0, count).reduce((sum, one) => sum + one.width + sign.gap, 0);
-  const width: number = to(signs.length) - sign.gap;
+  const to = (count: number) =>
+    signs.slice(0, count).reduce<IClockStroke["width"]>(
+      (span, one) => sum<never>(span, sum<never>(one.width, sign.gap)),
+      0,
+    );
+  const width = difference<never>(to(signs.length), sign.gap);
   return {
     width,
     strokes: signs.flatMap((one, index) =>
       one.strokes.map((stroke) => ({
         ...stroke,
-        x: stroke.x + to(index) + (one.width - width) / 2,
+        x: sum<never>(sum<never>(stroke.x, to(index)), half(difference<never>(one.width, width))),
       })),
     ),
   };

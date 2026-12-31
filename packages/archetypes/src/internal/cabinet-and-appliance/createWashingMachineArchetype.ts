@@ -3,12 +3,17 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
+import type { AutoMovieArchetypeWashingMachine } from "../models/architecture/interior/AutoMovieArchetypeWashingMachine";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { ApplianceDimension } from "./ApplianceDimension";
+import { DRUM_SIDES } from "./DRUM_SIDES";
 import { WASHER_BUILD } from "./WASHER_BUILD";
 import { WASHER_COLORS } from "./WASHER_COLORS";
 import { drawAppliance } from "./drawAppliance";
+import { drumLaws } from "./drumLaws";
 
 /**
  * A front-loading washing machine with a hinged round door, a hollow drum that
@@ -42,7 +47,7 @@ export function createWashingMachineArchetype(
   const colors = { ...WASHER_COLORS, ...params.colors };
   const diameter = { dimension: "door" } as const;
   const half = (dimension: "height" | "width" | "depth", side: number) =>
-    ({ operator: "*", left: 0.5 * side, right: { dimension } } as const);
+    ({ operator: "*", left: scaled<never>(0.5, side), right: { dimension } } as const);
   const radius = { operator: "/", left: diameter, right: 2 } as const;
   const free = { operator: "-", left: radius, right: handle.inset } as const;
   const drumFlat = { dimension: "drumFlat" } as const;
@@ -53,31 +58,24 @@ export function createWashingMachineArchetype(
   const well = {
     operator: "+",
     left: drumDepth,
-    right: sheet + 2 * gap,
+    right: sum<ApplianceDimension>(sheet, scaled<ApplianceDimension>(2, gap)),
   } as const;
   const back = {
     operator: "-",
-    left: { operator: "-", left: depth, right: door + lip },
+    left: { operator: "-", left: depth, right: sum<ApplianceDimension>(door, lip) },
     right: well,
   } as const;
-  const shell = { operator: "+", left: drumFlat, right: sheet } as const;
-  // The tub clears the corners between the drum's sides.
-  const tub = {
-    operator: "+",
-    left: {
-      operator: "/",
-      left: shell,
-      right: { function: "cos", of: 180 / SIDES },
-    },
-    right: gap,
-  } as const;
+  const draw = drawAppliance("washingMachine", params, seed);
+  const shell = { dimension: "drumShell" } as const;
+  const tub = { operator: "+", left: { dimension: "drumCorner" }, right: gap } as const;
   const hole = {
     operator: "-",
     left: { operator: "-", left: half("height", 1), right: radius },
     right: panel,
   } as const;
   const seat = { operator: "-", left: hole, right: drumFlat } as const;
-  const grip = handle.length / 2;
+  const grip = scaled<ApplianceDimension>(0.5, handle.length);
+  const dialY = scaled<ApplianceDimension>(-0.5, panel);
   // The dial's root on the panel, halfway up it.
   const knob = {
     part: "lip",
@@ -115,9 +113,9 @@ export function createWashingMachineArchetype(
     {
       center: { x: 0, y: 0 },
       radii: { x: flat, y: flat },
-      from: 180 / SIDES,
-      to: 360 + 180 / SIDES,
-      segments: SIDES,
+      from: { dimension: "drumHalfAngle" },
+      to: sum<ApplianceDimension>(360, { dimension: "drumHalfAngle" }),
+      segments: DRUM_SIDES,
       touch: "face",
     },
   ];
@@ -128,7 +126,10 @@ export function createWashingMachineArchetype(
     location: params.location,
     id: params.id ?? "appliance",
     name: "washing machine",
-    draw: drawAppliance("washingMachine", params, seed),
+    draw: {
+      ...draw,
+      laws: drumLaws(sheet),
+    },
     parts: [
       {
         id: "body-back",
@@ -182,7 +183,7 @@ export function createWashingMachineArchetype(
           to: {
             part: "drum-back",
             align: { z: "min" },
-            offset: { z: -gap },
+            offset: { z: scaled<ApplianceDimension>(-1, gap) },
           },
         },
         color: colors.metal,
@@ -224,7 +225,7 @@ export function createWashingMachineArchetype(
           // Upright at the door's free edge, standing proud of its face.
           from: {
             ...face,
-            offset: { x: free, y: -grip, z: handle.radius },
+            offset: { x: free, y: scaled(-1, grip), z: handle.radius },
           },
           to: {
             ...face,
@@ -238,10 +239,10 @@ export function createWashingMachineArchetype(
         shape: {
           type: "strut",
           radius: dial.radius,
-          from: { ...knob, offset: { x: -dial.inset, y: -panel / 2 } },
+          from: { ...knob, offset: { x: scaled<ApplianceDimension>(-1, dial.inset), y: dialY } },
           to: {
             ...knob,
-            offset: { x: -dial.inset, y: -panel / 2, z: dial.length },
+            offset: { x: scaled<ApplianceDimension>(-1, dial.inset), y: dialY, z: dial.length },
           },
         },
         color: colors.metal,
@@ -251,8 +252,8 @@ export function createWashingMachineArchetype(
         id: "dial-mark",
         shape: {
           type: "box",
-          width: dial.mark.width * dial.radius,
-          height: dial.mark.height * dial.radius,
+          width: scaled<ApplianceDimension>(dial.mark.width, dial.radius),
+          height: scaled<ApplianceDimension>(dial.mark.height, dial.radius),
           depth: dial.mark.depth,
         },
         color: colors.dark,
@@ -272,16 +273,19 @@ export function createWashingMachineArchetype(
         child: { part: "lip", align: { z: "min" } },
       },
       {
-        parent: { ...entry, offset: { y: hole, z: -gap } },
+        parent: { ...entry, offset: { y: hole, z: scaled<ApplianceDimension>(-1, gap) } },
         child: { part: "drum", align: { z: "max" } },
       },
       {
         parent: {
           ...knob,
           offset: {
-            x: -dial.inset,
+            x: scaled<ApplianceDimension>(-1, dial.inset),
             // The mark ends at the dial's rim.
-            y: (1 - dial.mark.height / 2) * dial.radius - panel / 2,
+            y: sum<ApplianceDimension>(dialY, scaled<ApplianceDimension>(
+              difference<ApplianceDimension>(1, scaled<ApplianceDimension>(0.5, dial.mark.height)),
+              dial.radius,
+            )),
             z: dial.length,
           },
         },
@@ -312,7 +316,7 @@ export function createWashingMachineArchetype(
         label: "knob",
         at: {
           ...knob,
-          offset: { x: -dial.inset, y: -panel / 2, z: dial.length },
+          offset: { x: scaled<ApplianceDimension>(-1, dial.inset), y: dialY, z: dial.length },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: dial.turn,
@@ -344,7 +348,7 @@ export function createWashingMachineArchetype(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         length: handle.length,
-        aperture: 2 * handle.radius,
+        aperture: scaled<ApplianceDimension>(2, handle.radius),
       },
       {
         id: "drumAperture",
@@ -364,7 +368,7 @@ export function createWashingMachineArchetype(
         id: "drumSeat",
         // On the drum's floor, below the opening's centre. It stays there while
         // the drum turns.
-        at: { ...entry, offset: { y: seat, z: -gap } },
+        at: { ...entry, offset: { y: seat, z: scaled<ApplianceDimension>(-1, gap) } },
       },
       {
         id: "top",
@@ -380,6 +384,3 @@ export function createWashingMachineArchetype(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
-
-/** The flat sides of the drum; one lies underneath and carries a bundle. */
-const SIDES: number = 8;

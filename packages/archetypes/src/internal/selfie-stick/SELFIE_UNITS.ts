@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
+import type { AutoMovieArchetypeSelfieStick } from "../models/props/equipment/AutoMovieArchetypeSelfieStick";
 
 /** Units of the selfie stick measurements. */
 export const SELFIE_UNITS: Readonly<

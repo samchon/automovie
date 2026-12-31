@@ -31,7 +31,7 @@ export function saveDisplayFrame(
   function snapshot(): ISnapshot | undefined {
     const observed: AutoMovieViewerDisplay.IDisplayMetadata | undefined =
       props.observe();
-    if (observed === undefined) return undefined;
+    if (observed === undefined || !publication.active()) return undefined;
     const facts: AutoMovieViewerDisplay.IDisplayMetadata =
       structuredClone(observed);
     const surface: HTMLCanvasElement = document.createElement("canvas");
@@ -69,7 +69,10 @@ export function saveDisplayFrame(
     try {
       const picture: Blob = await encode(surface, props.format);
       if (!publication.active()) return;
-      props.retain?.(picture);
+      if (props.retain !== undefined) {
+        props.retain(picture);
+        if (!publication.active()) return;
+      }
       await props.send(
         {
           picture,
@@ -101,11 +104,15 @@ export function saveDisplayFrame(
         try {
           const completed: ISnapshot | undefined = snapshot();
           if (completed === undefined) return false;
+          if (!publication.active()) {
+            drop(completed.surface);
+            return false;
+          }
           if (pending !== undefined) drop(pending.surface);
           pending = completed;
           return true;
         } catch (cause) {
-          fail(cause);
+          if (publication.active()) fail(cause);
           return false;
         }
       },

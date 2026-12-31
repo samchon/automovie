@@ -10,20 +10,16 @@ import fs from "node:fs";
  *
  * An export counts unless its own source proves that it is no function: a type,
  * an enum, a literal, or an object or class with nothing callable in it. The
- * result of a call, an import and a re-export are unknown here and count. A
- * module that cannot be parsed exports nothing.
+ * result of a call, an import and a re-export are unknown here and count.
+ *
+ * @throws SyntaxError when the module cannot be parsed, which says nothing
+ *   about what it would export.
  */
 export function exportsCallable(file: string): boolean {
-  let body: Statement[];
-  try {
-    body = parse(fs.readFileSync(file, "utf8"), {
-      sourceType: "module",
-      plugins: ["typescript", "decorators-legacy"],
-    }).program.body;
-  } catch (error) {
-    if (error instanceof SyntaxError) return false;
-    throw error;
-  }
+  const body: Statement[] = parse(fs.readFileSync(file, "utf8"), {
+    sourceType: "module",
+    plugins: ["typescript", "decorators-legacy"],
+  }).program.body;
   return exportsFrom(body);
 }
 

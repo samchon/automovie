@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelProducts,
   IAutoMovieModelRig,
+  IAutoMoviePartUse,
   IAutoMovieRigCoordinate,
   IAutoMovieRigLoose,
   IAutoMovieRigLooseMatter,
@@ -10,13 +11,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import { foldTravel } from "../model-runtime/foldTravel";
 import { invertFrame } from "../model-runtime/invertFrame";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
+import { stateRestPairs } from "../model-runtime/stateRestPairs";
 import type { IAssemblyNames } from "./IAssemblyNames";
+import { checkPartMirrorAxes } from "./checkPartMirrorAxes";
 
 type Path = readonly (string | number)[];
 type Kind = "coordinate" | "link" | "site" | "loose";
+
+/** Internal sentinel silently omitting a rig row that names only an absent course group. */
+const ABSENT_MEMBER = new Error("Absent course member");
 
 /**
  * What an assembly states for its rig beside its channels and couplings, in the names and
@@ -36,6 +43,8 @@ export function stateAssemblyRig(
   path: Path,
   bind: <Row>(row: Row) => Row,
   issues: ModelIssues,
+  joints: () => ReadonlySet<string>,
+  enabled?: (expression: IAutoMoviePartUse["enabled"], place: Path) => boolean,
 ): {
   readonly stated: IAutoMovieModelProducts.IStatedRig;
   readonly shares: ReadonlyMap<string, string>;
@@ -43,6 +52,7 @@ export function stateAssemblyRig(
   const shares: Map<string, string> = new Map();
   const limp: Map<string, string> = new Map();
   const ends: ReadonlySet<string> = new Set(rig.ends?.map(({ id }) => id));
+  let members: ReadonlySet<string> | undefined;
 
   if (rig.root !== undefined)
     issues.warn(
@@ -79,6 +89,10 @@ export function stateAssemblyRig(
 
   const stated: IAutoMovieModelProducts.IStatedRig = {
     ...(divided && { shares: divided }),
+    ...(rig.restPairs && {
+      restPairs: stateRestPairs(rig.restPairs, names.site,
+        (id) => names.isAbsentMember?.(id) ?? false, issues, "model.assembly", [...path, "restPairs"]),
+    }),
     ...(rig.carriers && {
       carriers: each("carriers", rig.carriers, (row, place) => ({
         ...row,
@@ -92,7 +106,7 @@ export function stateAssemblyRig(
     ...(rig.habits && { habits: each("habits", rig.habits, (row) => row) }),
     ...(rig.loose && { loose: each("loose", rig.loose, loose) }),
     ...(rig.relations && {
-      relations: each("relations", rig.relations, relation),
+      relations: eachMany("relations", rig.relations, relation),
     }),
     ...(rig.landmarks && {
       landmarks: each("landmarks", rig.landmarks, (set, place) => ({
@@ -142,15 +156,35 @@ export function stateAssemblyRig(
     rows: readonly Row[] | undefined,
     read: (row: Row, place: Path) => Value,
   ): readonly Value[] | undefined {
+    return eachMany(member, rows, (row, place) => [read(row, place)]);
+  }
+
+  /** Read zero or more output rows per authored row, silently omitting rows naming absent courses. */
+  function eachMany<Row extends object, Value>(
+    member: string,
+    rows: readonly Row[] | undefined,
+    read: (row: Row, place: Path) => readonly Value[],
+  ): readonly Value[] | undefined {
     const known: Set<string> = new Set();
     return rows?.flatMap((row, index): Value[] => {
       const place: Path = [...path, member, index];
-      const value: readonly [Value] | undefined = issues.attempt("model.assembly", place, () => {
+      if (member === "symmetries" && "enabled" in row) {
+        if (!enabled?.(row.enabled as IAutoMoviePartUse["enabled"], place)) return [];
+        row = { ...row };
+        Reflect.deleteProperty(row, "enabled");
+      }
+      const value: readonly Value[] | undefined = issues.attempt("model.assembly", place, () => {
         if ("id" in row && typeof row.id === "string") {
           if (known.has(row.id)) twice(row.id, [...place, "id"]);
           known.add(row.id);
         }
-        return [read(bind(row), place)] as const;
+        try {
+          // A symmetry selects its coordinates before binding their expressions.
+          return read(member === "symmetries" ? row : bind(row), place);
+        } catch (error) {
+          if (error === ABSENT_MEMBER) return [];
+          throw error;
+        }
       });
       return value ? [...value] : [];
     });
@@ -167,6 +201,7 @@ export function stateAssemblyRig(
   }
 
   function lack(what: string, id: string, place: Path): never {
+    if (names.isAbsentMember?.(id)) throw ABSENT_MEMBER;
     return issues.fail(
       "model.assembly",
       "reference",
@@ -184,10 +219,13 @@ export function stateAssemblyRig(
     coordinate: Coordinate,
     place: Path,
   ): Coordinate {
+    const axis: string | undefined = coordinate.axis ??
+      (shares.has(coordinate.of) ? undefined : names.axis?.(coordinate.of));
     return {
       ...coordinate,
       of: coordinateOf(coordinate.of) ??
         lack("joint, share or channel", coordinate.of, [...place, "of"]),
+      ...(axis !== undefined && { axis }),
     };
   }
 
@@ -217,26 +255,49 @@ export function stateAssemblyRig(
     });
   }
 
-  function relation(row: IAutoMovieRigRelation, place: Path): IAutoMovieRigRelation {
+  function relation(row: IAutoMovieRigRelation, place: Path): readonly IAutoMovieRigRelation[] {
     switch (row.type) {
-      case "apart":
-        return {
-          ...row,
-          a: bodies(row.a, [...place, "a"]),
-          b: bodies(row.b, [...place, "b"]),
-        };
+      case "apart": {
+        const a: readonly string[] = bodies(row.a, [...place, "a"]);
+        const b: readonly string[] = bodies(row.b, [...place, "b"]);
+        // A single copy of a course-repeated use has no distinct neighbour pair to compare.
+        if (
+          a.length === 1 &&
+          b.length === 1 &&
+          a[0] === b[0] &&
+          row.a.every((id) => names.isCourseUse?.(id) === true) &&
+          row.b.every((id) => names.isCourseUse?.(id) === true)
+        )
+          return [];
+        return [{ ...row, a, b, tolerance: row.tolerance ?? PLACEMENT_ACCURACY }];
+      }
       case "inside":
-        return {
+        return [{
           ...row,
           group: bodies(row.group, [...place, "group"]),
           volume: bodies(row.volume, [...place, "volume"]),
-        };
-      case "covered":
-        return {
+        }];
+      case "covered": {
+        const tolerance: number = row.tolerance ?? PLACEMENT_ACCURACY;
+        const expanded: readonly string[] | null | undefined = names.courseSites?.(row.of);
+        if (expanded !== undefined && expanded !== null) {
+          if (expanded.length === 0) return [];
+          const on: string = site(row.on, [...place, "on"]);
+          return expanded.map((ofSite, i) => ({
+            ...row,
+            id: expanded.length === 1 ? row.id : `${row.id}[${i}]`,
+            of: ofSite,
+            on,
+            tolerance,
+          }));
+        }
+        return [{
           ...row,
           of: site(row.of, [...place, "of"]),
           on: site(row.on, [...place, "on"]),
-        };
+          tolerance,
+        }];
+      }
     }
   }
 
@@ -269,6 +330,17 @@ export function stateAssemblyRig(
         ),
       }),
     };
+    if (row.type === "cord")
+      return {
+        ...row,
+        ...own,
+        ...(row.guides && {
+          guides: row.guides.map((guide, index) => ({
+            ...guide,
+            link: link(guide.link, [...place, "guides", index, "link"]),
+          })),
+        }),
+      };
     return row.type === "sheet"
       ? {
           ...row,
@@ -281,7 +353,22 @@ export function stateAssemblyRig(
       : { ...row, ...own };
   }
 
-  function symmetry(row: IAutoMovieRigSymmetry, place: Path): IAutoMovieRigSymmetry {
+  function symmetry(source: IAutoMovieRigSymmetry, place: Path): IAutoMovieRigSymmetry {
+    let indices: number[] | undefined;
+    if (source.values.some((value) => "enabled" in value)) {
+      indices = [];
+      const values: IAutoMovieRigSymmetry.IValue[] = [];
+      for (const [index, entry] of source.values.entries()) {
+        if ("enabled" in entry) {
+          if (!enabled?.(entry.enabled as IAutoMoviePartUse["enabled"], [...place, "values", index])) continue;
+          const { enabled: _enabled, ...value } = entry;
+          values.push(value);
+        } else values.push(entry);
+        indices.push(index);
+      }
+      source = { ...source, values };
+    }
+    const row = bind(source);
     /** What each stated name of a pair became. */
     const images: Map<string, Set<string>> = new Map();
     const pairs: readonly IAutoMovieRigSymmetry.IPart[] = row.parts.flatMap((part, index) => {
@@ -299,12 +386,12 @@ export function stateAssemblyRig(
           images.set(stated, (images.get(stated) ?? new Set()).add(made));
       return found;
     });
-    return {
+    const mapped: IAutoMovieRigSymmetry = {
       ...row,
       parts: pairs,
       values: row.values.map((value, index) => ({
         ...value,
-        coordinate: at(value.coordinate, [...place, "values", index, "coordinate"]),
+        coordinate: at(value.coordinate, [...place, "values", indices?.[index] ?? index, "coordinate"]),
       })),
       ...(row.preferred && {
         preferred: row.preferred.flatMap((id, index) => [
@@ -312,6 +399,9 @@ export function stateAssemblyRig(
         ]),
       }),
     };
+    if (mapped.map.type === "mirror")
+      checkPartMirrorAxes(mapped, members ??= joints(), names, place, issues, indices);
+    return mapped;
   }
 
   /** The pairs of everything that both names stand for, since a joint may have the name of a site. */

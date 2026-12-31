@@ -1,4 +1,4 @@
-import { strict as assert } from "node:assert";
+import { strict } from "node:assert";
 import { it } from "vitest";
 
 import type { PlainStatement } from "./PlainStatement";
@@ -32,7 +32,7 @@ it("moves each point by the length that depends on a body and keeps the others",
     },
   };
   const folded = foldShifts(way) as Extract<PlainStatement, { readonly type: "path" }>;
-  assert.deepEqual((folded.course as Points).points, [
+  strict.deepEqual((folded.course as Points).points, [
     { place: { x: 1, y: 2, z: 3 } },
     { place: { x: 1, y: 2, z: 3.5 }, corner: true },
   ]);

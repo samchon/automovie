@@ -1,22 +1,28 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModel, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
+  IAutoMoviePartPlacement,
   IAutoMoviePartPlay,
   IAutoMoviePartPort,
   IAutoMoviePartScene,
+  IAutoMoviePartSpace,
+  IAutoMovieRigSolid,
   IAutoMovieStagingBody,
   IAutoMovieStagingGroup,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+import { SLIDING_COMPILATION } from "../../test/SLIDING_COMPILATION";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
 import { createBlockRig } from "../../test/trial/createBlockRig";
+import { measurePartClearance } from "./measurePartClearance";
 
 const FIRST: readonly [string, ...string[]] = ["r0", ...SALOON];
 const SECOND: readonly [string, ...string[]] = ["r1", ...SALOON];
@@ -142,6 +148,265 @@ function session(
 const ALL = { path: SECOND, bodies: ["crate"], from: 0, to: 2 } as const;
 
 describe("parts.scene AC26 openings and clearance", () => {
+  test("route conflicts follow a moved source under the space member without resolving the route again", () => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
+    });
+    for (const line of [7, 11, 7]) {
+      const location = { file: "ride.ts", line, column: 4 };
+      const space: IAutoMoviePartSpace = {
+        type: "space", id: "track",
+        ways: [{ id: "line", way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 3 }] } }],
+        places: [{
+          name: "car", along: { way: "line", rest: 2 }, use: cubeModel("car", 0.2).root,
+          frame: { xyz: [1, 0, 2], xyzw: [0, 0, 0, 1] }, location,
+        } as unknown as IAutoMoviePartPlacement],
+      };
+      assert.ok(compiler.replace([{ type: "environment", id: "park", space, entries: [] }]).success);
+      const answer = compiler.environment.compile("park");
+      assert.ok(!answer.success);
+      const conflicts = answer.errors.flatMap(({ causes }) => causes ?? []).filter(({ kind }) => kind === "conflict");
+      assert.deepEqual(conflicts.map(({ segments, sources }) => ({ segments, sources })), [
+        { segments: ["space", "places", 0, "along", "rest"], sources: [location] },
+      ]);
+    }
+    assert.equal(runs.filter((name) => name === "partModel.space").length, 1);
+  });
+
+  test.each([4, 8])("a fixed rail follows its rotated frame in passage and %i clearance reads", (count) => {
+    using bounds = vi.spyOn(AutoMovieGeometryPhysics, "preparePhysicalShapeBounds");
+    using blockers = vi.spyOn(AutoMovieGeometryModel, "prepareOpeningBlockers");
+    using compiler = session();
+    const street = saloonRooms();
+    const rail: IAutoMoviePartSpace = {
+      type: "space", id: "track", places: [],
+      ways: [{
+        id: "route",
+        way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0.2 }] },
+        sections: [{
+          id: "bar", segments: 1, finish: { color: "#808080" },
+          outlines: [[{ x: -0.05, y: 0 }, { x: 0.05, y: 0 }, { x: 0.05, y: -0.1 }, { x: -0.05, y: -0.1 }]],
+        }],
+      }],
+    };
+    const answers = [];
+    // Only the queried room contributes its ten wall hulls; the unrelated room is never prepared.
+    const hulls = () => bounds.mock.calls.filter(([shape]) => shape.kind === "hull").length;
+    const baseline = play(compiler, scene({ space: street }));
+    const initial = hulls();
+    try {
+      const free = baseline.clearance({ ...ALL, gap: 0.05 });
+      assert.ok(free.success && free.value.type === "clear");
+      assert.equal(hulls() - initial, 10);
+      // Querying the other room (`r0`) lazily prepares its 10 wall hulls (+10 = 20 total).
+      const other = baseline.clearance({ ...ALL, path: FIRST, gap: 0.05 });
+      assert.ok(other.success);
+      assert.equal(hulls() - initial, 20);
+      // Repeating `r1` reuses its cached opening with zero additional hull bounds.
+      assert.deepEqual(baseline.clearance({ ...ALL, gap: 0.05 }), free);
+      assert.equal(hulls() - initial, 20);
+    } finally {
+      baseline.close();
+    }
+    const walls = 10;
+    for (const x of [16, 22, 16]) {
+      const space: IAutoMoviePartSpace = {
+        ...street,
+        children: [...street.children!, {
+          name: "ride/1", space: rail, frame: { xyz: [x, 1.05, 2.3], xyzw: [0, 1, 0, 0] },
+        }],
+      };
+      const moved = play(compiler, scene({ space }));
+      try {
+        const before = hulls();
+        const first = moved.clearance({ ...ALL, gap: 0.05 });
+        assert.ok(first.success);
+        for (let i = 1; i < count; ++i) assert.deepEqual(moved.clearance({ ...ALL, gap: 0.05 }), first);
+        const prepared = hulls() - before - walls;
+        const passage = compiler.parts.passage(space, SECOND, { left: 90, right: -90 });
+        assert.ok(passage.success);
+        const area = passage.value.reduce((sum, ring) => ring.reduce((a, [u, v], i) => {
+          const [s, t] = ring[(i + 1) % ring.length]!;
+          return a + (u * t - v * s) / 2;
+        }, sum), 0);
+        answers.push({
+          prepared, pair: first.value.type === "blocked" ? first.value.pair : first.value.type,
+          area: nclose(area, 0.86 * 1.2 - (x === 16 ? 0.02 : 0), 1e-9),
+        });
+      } finally {
+        moved.close();
+      }
+    }
+    const blocked = { prepared: 1, pair: ["crate", "ride/1/route/bar"], area: true };
+    assert.deepEqual(answers, [blocked, { prepared: 1, pair: "clear", area: true }, blocked]);
+    assert.deepEqual(blockers.mock.calls.map(([solids]) => solids.length), [1, 1]);
+  });
+
+  test.each([4, 8])("a rigid port carries an offset mass through %i world reads without solving again", (count) => {
+    const runs: string[] = [];
+    using live = session({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    using cold = session({ capacity: 0 });
+    const input = scene({
+      space: { type: "space", id: "bay", places: [] },
+      bodies: [
+        cube("crate", "crate", 14),
+        { id: "cup", rig: { type: "reference", target: "part-model", id: "cup" }, fixed: false },
+      ],
+      statements: [cross("crate", 16)],
+      body: "cup",
+      request: { ports: ["back"], controls: [] },
+      attachments: [{
+        during: {
+          type: "interval",
+          from: { type: "instant", id: "cross-crate/begin" },
+          to: { type: "instant", id: "cross-crate/finish" },
+        },
+        support: { body: "crate", port: "side" },
+        base: { body: "cup", port: "back" },
+      }],
+    });
+    const current = play(live, input);
+    try {
+      const baseline = play(cold, input);
+      try {
+        assert.ok(runs.length > 0);
+        runs.length = 0;
+        for (let i = 0; i < count; ++i) {
+          const second = 2 * i / (count - 1);
+          const world = current.world("cup", second);
+          assert.deepEqual(world, baseline.world("cup", second));
+          assert.ok(world.success);
+          assert.equal(world.value.support, "crate");
+          const [x, y, z] = world.value.frame.xyz;
+          // The crate's side is at 2.1 m. The cup's centre is another half width away.
+          assert.ok(nclose(x, 14 + 2 * second, 1e-6));
+          assert.ok(nclose(y, 1, 1e-6));
+          assert.ok(nclose(z, 2.075, 1e-6));
+          assert.ok(nclose(world.value.metresPerSecond[0], 2, 1e-6));
+        }
+        assert.deepEqual(runs, []);
+      } finally {
+        baseline.close();
+      }
+    } finally {
+      current.close();
+    }
+  });
+
+  test.each([2, 4])("keeps the door assembly through %i changes of the replaced opening", (count) => {
+    const runs: string[] = [];
+    using live = session({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    using fresh = session({ capacity: 0 });
+    for (let i = 0; i < count; ++i) {
+      const path = i % 2 === 0 ? FIRST : SECOND;
+      const input = scene({
+        space: saloonRooms({ use: saloonModel().root }),
+        bodies: [{ ...scene().bodies[0]!, replaces: { path, iterations: [] } }],
+        statements: [swing("left", 90)],
+      });
+      const current = play(live, input);
+      const cold = play(fresh, input);
+      try {
+        const world = current.world("door", 1);
+        assert.deepEqual(world, cold.world("door", 1));
+        assert.ok(world.success);
+        assert.equal(world.value.frame.xyz[0], path === FIRST ? 4 : 16);
+        assert.deepEqual(current.sample(0.5), cold.sample(0.5));
+      } finally {
+        current.close();
+        cold.close();
+      }
+    }
+    assert.equal(runs.filter((name) => name === "partModel.assembleUse").length, 1);
+    assert.equal(runs.filter((name) => name === "partModel.space").length, 2);
+    assert.equal(runs.filter((name) => name === "environment.layout").length, 2);
+  });
+
+  test("prefers the strict opening witness at a shared rounded bound and keeps the first equal proof", () => {
+    const source = SLIDING_COMPILATION.motion;
+    const body = source.bodies[0]!;
+    const link = body.rig.rig.links[0]!;
+    const sphere = (x: number, radius: number): IAutoMovieRigSolid => ({
+      kind: "sphere", id: "ball", material: "steel", radius,
+      transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const rig = { ...body.rig.rig, links: [{ ...link, solids: [sphere(0, 0.875)] }] };
+    const motion = {
+      ...source,
+      curves: source.curves.map((curve) => curve.kind === "place"
+        ? { ...curve, coefficients: new Float64Array(curve.coefficients.length) } : curve),
+      bodies: [{ ...body, rig: { ...body.rig, rig } }],
+    };
+    // The exact gaps are 1 m and (1 - 2^-55) m. Both have the upper bound 1 m.
+    const exact = { id: "exact", solids: [sphere(2, 0.125)] };
+    const strict = { id: "strict", solids: [sphere(-2, 0.125 + 2 ** -55)] };
+    const other = { id: "other", solids: [sphere(2, 0.125 + 2 ** -55)] };
+    const ask = (rests: readonly (typeof exact)[], gap: number) => measurePartClearance(motion,
+      new Map([[JSON.stringify(SECOND), { path: SECOND, body: null, rests }]]),
+    )({ ...ALL, bodies: [body.id], gap });
+    for (const [rests, expected] of [
+      [[exact, strict], strict], [[strict, exact], strict],
+      [[strict, other], strict], [[other, strict], other],
+      [[exact, { ...exact, id: "same" }], exact],
+    ] as const) {
+      const result = ask(rests, 1.125);
+      assert.ok(result.success && result.value.type === "blocked", JSON.stringify(result));
+      assert.deepEqual(result.value.pair, [body.id, expected.id]);
+      assert.equal(result.value.gapUpperBound, 1);
+      assert.equal(result.value.gapUpperBoundExclusive, expected === exact ? undefined : true);
+      assert.equal(result.value.witness[0].xyz[0], expected === strict ? -0.875 : 0.875);
+    }
+    const boundary = ask([exact, strict], 1);
+    assert.ok(boundary.success && boundary.value.type === "blocked", JSON.stringify(boundary));
+    assert.deepEqual(boundary.value.pair, [body.id, strict.id]);
+    assert.equal(boundary.value.gapUpperBound, 1);
+    assert.equal(boundary.value.gapUpperBoundExclusive, true);
+  });
+
+  test.each([4, 8])("a play prepares each resting solid once across %i clearance questions", (count) => {
+    const rig = createBlockRig({
+      id: "block", mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [],
+    });
+    const source = SLIDING_COMPILATION.motion;
+    const body = source.bodies[0]!;
+    const block = { ...rig, links: [{ ...rig.links[0]!, id: body.rig.links[0]!.id }] };
+    const motion = { ...source, bodies: [{ ...body, rig: { ...body.rig, rig: block } }] };
+    const solid = rig.links[0]!.solids[0]!;
+    assert.equal(solid.kind, "box");
+    const transform = { ...solid.transform, position: { x: 4, y: 0, z: 0 } };
+    let reads = 0;
+    const wall = { ...solid, get transform() { ++reads; return transform; } };
+    const rests = [{ id: "wall", solids: [wall] }];
+    const openings = new Map([FIRST, SECOND].map((path) =>
+      [JSON.stringify(path), { body: null, path, rests }] as const));
+    using bounds = vi.spyOn(AutoMovieGeometryPhysics, "preparePhysicalShapeBounds");
+    const ask = measurePartClearance(motion, openings);
+    const request = { ...ALL, bodies: ["block"], gap: 0.1 };
+    const first = ask(request);
+    assert.ok(first.success && first.value.type === "clear", JSON.stringify(first));
+    assert.ok(reads > 0);
+    const initial = reads;
+    for (let i = 0; i < count; ++i)
+      assert.deepEqual(ask({ ...request, path: i % 2 ? FIRST : SECOND }), first);
+    const narrower = ask({ ...request, to: 0.5, gap: 0.00001 });
+    assert.ok(narrower.success && narrower.value.type === "clear");
+    assert.deepEqual(narrower.value.interval, [request.from, 0.5]);
+    assert.ok(narrower.value.minimumLowerBound >= 0.00001);
+    assert.deepEqual([solid, wall].map((item) =>
+      bounds.mock.calls.filter(([shape]) => shape === item).length,
+    ), [1, 1]);
+    assert.equal(reads - initial, 0);
+  });
+
   test("a body that stands for an opening begins in it, and its other leaf rests", () => {
     const compiler: AutoMovieCompiler = session();
     try {
@@ -272,6 +537,49 @@ describe("parts.scene AC26 openings and clearance", () => {
       low.close();
     } finally {
       compiler.close();
+    }
+  });
+
+  test("replaces only the keyed obstacle in the opening and restores it after reordering", () => {
+    using compiler = session();
+    using fresh = session({ capacity: 0 });
+    const copies = ["near/one", "far"].map((key, i) => ({
+      key, frame: { xyz: [0, 0, i * 2], xyzw: [0, 0, 0, 1] } as const,
+    }));
+    const check = (source: AutoMovieCompiler, key: string | undefined, reversed: boolean) => {
+      const space = saloonRooms({ places: [{
+        name: "boxes", frame: { xyz: [4, 1, 2.2], xyzw: [0, 0, 0, 1] },
+        use: {
+          part: { type: "reference", target: "part-model", id: "cup" },
+          copies: reversed ? [...copies].reverse() : copies,
+        },
+      }] });
+      const { bodies, statements } = scene();
+      const moved = play(source, scene({
+        space,
+        ...(key && {
+          bodies: [...bodies, {
+            id: "box", fixed: true, rig: { type: "reference", target: "part-model", id: "cup" },
+            replaces: { path: ["r1", "boxes", key], iterations: [] },
+          }],
+          statements: [...statements, cross("box", 30)],
+        }),
+      }));
+      try {
+        return moved.clearance({ ...ALL, gap: 0.05 });
+      } finally {
+        moved.close();
+      }
+    };
+    for (const [key, reversed] of [[undefined, false], ["far", true], ["near/one", true], [undefined, false]] as const) {
+      const answer = check(compiler, key, reversed);
+      assert.deepEqual(answer, check(fresh, key, reversed));
+      assert.ok(answer.success);
+      if (key === "near/one") assert.equal(answer.value.type, "clear");
+      else {
+        assert.equal(answer.value.type, "blocked");
+        assert.deepEqual(answer.value.pair, ["crate", "r1/boxes/near/one"]);
+      }
     }
   });
 

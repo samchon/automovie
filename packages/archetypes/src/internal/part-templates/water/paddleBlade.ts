@@ -1,4 +1,5 @@
 import type { IPaddleBlade } from "../../watercraft-geometry/IPaddleBlade";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -29,7 +30,7 @@ export function paddleBlade(
     ...[outline.shoulder, outline.round, { along: 1, ...outline.tip }].map(
       ({ along, half, rise }) =>
         [
-          plus(size.root, times(way * along, size.bladeLength)),
+          plus(size.root, product(times(way, along), size.bladeLength)),
           times(half, size.bladeWidth),
           times(rise, size.bladeRidge),
         ] as const,

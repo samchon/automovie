@@ -1,6 +1,6 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
-import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMoviePhysicsBalance } from "@automovie/physics";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { ILoadRegion } from "./ILoadRegion";
@@ -20,11 +20,11 @@ export function prepareRoundSupport(
   const corners: ReturnType<typeof listRoundContacts> = listRoundContacts(
     contacts,
   );
-  const props: Balance.ISupportRegionProps = { contacts: corners, tolerance };
+  const props: AutoMoviePhysicsBalance.ISupportRegionProps = { contacts: corners, tolerance };
   const read = witnesses
-    ? Balance.prepareSupportRegion(props)
-    : Balance.prepareSupportOutline(props);
-  let last: Balance.ISupportOutline | Balance.IUnbalancedSupport | undefined;
+    ? AutoMoviePhysicsBalance.prepareSupportRegion(props)
+    : AutoMoviePhysicsBalance.prepareSupportOutline(props);
+  let last: AutoMoviePhysicsBalance.ISupportOutline | AutoMoviePhysicsBalance.IUnbalancedSupport | undefined;
   let x: number;
   let y: number;
   let z: number;
@@ -46,7 +46,7 @@ export function prepareRoundSupport(
       }
     }
     if (!region.success) return { bears: false, sides: [], corners: [] };
-    const least: number = witnesses ? LOADED * V.length(force) : 0;
+    const least: number = witnesses ? LOADED * AutoMovieGeometryVector3.length(force) : 0;
     return {
       bears: true,
       sides: region.edges.map(({ normal, offset }) => ({
@@ -56,17 +56,18 @@ export function prepareRoundSupport(
       })),
       corners: region.corners.map(({ point, forces }: Corner) => {
         const rise: number = (height - point.y) / force.y;
-        const loads: readonly Vector[] | null = witnesses ? forces!() : null;
+        const bearers: number[] = [];
+        if (witnesses) {
+          const loads: readonly IAutoMovieVector3[] = forces!();
+          for (let i = 0; i < loads.length; ++i) {
+            const owner: number = corners[i]!.owner;
+            if (owner !== bearers.at(-1) && AutoMovieGeometryVector3.length(loads[i]!) > least) bearers.push(owner);
+          }
+        }
         return {
           x: point.x + rise * force.x,
           z: point.z + rise * force.z,
-          bearers: loads === null ? [] : contacts.flatMap((_, owner) =>
-            loads.some(
-              (load, corner) => corners[corner]!.owner === owner && V.length(load) > least,
-            )
-              ? [owner]
-              : [],
-          ),
+          bearers,
         };
       }),
     };
@@ -75,7 +76,7 @@ export function prepareRoundSupport(
 
 type Load = Pick<IBearingQuestion, "force" | "twist" | "height">;
 
-type Corner = Pick<Balance.ISupportRegionCorner, "point"> & Partial<Pick<Balance.ISupportRegionCorner, "forces">>;
+type Corner = Pick<AutoMoviePhysicsBalance.ISupportRegionCorner, "point"> & Partial<Pick<AutoMoviePhysicsBalance.ISupportRegionCorner, "forces">>;
 
 /** Share of the whole force below which a contact counts as unloaded, as the search rounds. */
 const LOADED: number = 1e-9;

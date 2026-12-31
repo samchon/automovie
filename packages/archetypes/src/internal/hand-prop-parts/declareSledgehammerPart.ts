@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
+import type { AutoMovieArchetypeSledgehammer } from "../models/props/equipment/AutoMovieArchetypeSledgehammer";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HICKORY_HANDLE_DENSITY } from "../hand-tool-geometry/HICKORY_HANDLE_DENSITY";
 import { SLEDGEHAMMER_COLORS } from "../hand-tool-geometry/SLEDGEHAMMER_COLORS";
@@ -10,7 +10,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -64,29 +63,31 @@ export function declareSledgehammerPart(
     params.headWidth === undefined &&
     params.headHeight === undefined &&
     params.handleDiameter === undefined &&
-    params.droop === undefined &&
-    params.eye === undefined &&
-    params.tipWidth === undefined &&
-    params.tipHeight === undefined &&
+    (!pick || (
+      params.droop === undefined &&
+      params.eye === undefined &&
+      params.tipWidth === undefined &&
+      params.tipHeight === undefined
+    )) &&
     params.form === undefined;
   const headKg: Measure | undefined = params.headMass ?? (unchanged ? ref.headMass : undefined);
-  const kg: number | undefined = params.kg ?? (unchanged ? ref.mass : undefined);
+  const kg: number | undefined = params.kg ?? (unchanged && params.headMass === undefined ? ref.mass : undefined);
 
   const toward = (from: Measure, to: Measure, out: number): Measure =>
-    plus(times(1 - out, from), times(out, to));
+    plus(times(less(1, out), from), times(out, to));
 
   const headPiece: IObjectPart.IPiece = pick
     ? {
         shape: {
           type: "loft",
           outer: ARMS.map(([side, out]) => {
-            const z: Measure = times(0.5 * side, toward(eye, headLength, out));
+            const z: Measure = times(times(0.5, side), toward(eye, headLength, out));
             const halfW: Measure = times(
               0.5,
               side > 0 ? toward(headWidth, tipWidth, out) : headWidth,
             );
             const halfH: Measure = times(0.5, toward(headHeight, tipHeight, out));
-            const midY: Measure = less(times(0.5, headHeight), times(out * out, droop));
+            const midY: Measure = less(times(0.5, headHeight), times(times(out, out), droop));
             const lo: Measure = less(midY, halfH);
             const hi: Measure = plus(midY, halfH);
             return [
@@ -98,7 +99,6 @@ export function declareSledgehammerPart(
           }),
         },
         matter: "steel",
-        volume: product<string>(headWidth, headHeight, headLength, 0.5),
         color: colors.head,
         ...(headKg !== undefined ? { kg: headKg } : {}),
       }

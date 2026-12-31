@@ -15,6 +15,7 @@ export function soundRoomFindings(
   room: IAutoMovieSoundRoom,
   path: string,
   totalFrames: number,
+  planes?: IFacePlane[],
 ): IAutoMovieConstraintError[] {
   const errors: IAutoMovieConstraintError[] = [];
   function demand(
@@ -79,7 +80,11 @@ export function soundRoomFindings(
   demand(
     faces.every(({ outline }): boolean => {
       const plane: IFacePlane | null = facePlane(outline);
-      return plane !== null && outline.every((corner): boolean => Math.abs(plane.depth(corner)) <= FLAT);
+      const valid: boolean =
+        plane !== null &&
+        outline.every((corner): boolean => Math.abs(plane.depth(corner)) <= FLAT);
+      if (valid && planes !== undefined) planes.push(plane!);
+      return valid;
     }),
     "faces",
     "Outlines in one plane each, with an area.",

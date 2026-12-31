@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import type { AutoMovieArchetypeCraftTool } from "../models/props/tool/AutoMovieArchetypeCraftTool";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -52,15 +52,16 @@ export function declareCraftToolPart(
   params: AutoMovieArchetypeCraftTool.IPartParams,
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeCraftTool.Kind = params.kind ?? "paintbrush";
-  const form = CRAFT_TOOL_FORMS[kind];
-  const bulb = params.knob === undefined ? undefined : CRAFT_TOOL_KNOBS[kind];
+  const form = params.form ?? CRAFT_TOOL_FORMS[kind];
+  const bulb = params.form !== undefined || params.knob === undefined ? undefined : CRAFT_TOOL_KNOBS[kind];
   const butt = bulb ?? form.butt;
   const reference = CRAFT_TOOL_SIZES[kind];
   const { size, kg } = ownSizes(
-    reference as Readonly<Record<AutoMovieArchetypeCraftTool.Dimension, number>>,
+    { ...reference },
     params,
     [
       bulb,
+      params.form,
       params.belly,
       params.bellyHeight,
       params.flat,
@@ -69,29 +70,39 @@ export function declareCraftToolPart(
       params.handle,
     ],
   );
-  const knobLength: Measure = params.knobLength ?? reference.knobLength ?? size.grip;
-  // What the kind lacks has no size here and no piece below.
+  // A different end or butt can need a dimension the named tool has never had.
+  // Leave missing measurements for the enclosing draw to bind or report by name.
+  const required = (name: keyof Sizes): Measure => params[name] ?? size[name] ?? { dimension: name };
+  const length = required("length");
+  const radius = required("radius");
+  const grip = required("grip");
+  const tipLength = required("tipLength");
+  const knobLength = bulb === undefined ? required("knobLength") : params.knobLength ?? grip;
   const sizes: Sizes = {
-    ...size,
-    knob: params.knob ?? size.knob,
-    knobLength,
+    length, radius, grip, tipLength, knobLength,
+    tipRadius: required("tipRadius"),
+    ferrule: required("ferrule"),
+    eye: required("eye"),
+    stitch: required("stitch"),
+    loop: required("loop"),
+    wire: required("wire"),
+    knob: required("knob"),
     knobChamfer: params.knobChamfer ?? scaled<string>(SHARES.chamfer, knobLength),
-    belly: params.belly ?? scaled<string>(SHARES.belly, size.radius),
-    bellyHeight: params.bellyHeight ?? scaled<string>(SHARES.bellyHeight, size.tipLength),
-    flat: params.flat ?? scaled<string>(SHARES.flat, size.radius),
-    eyeWidth: params.eyeWidth ?? scaled<string>(SHARES.eyeWidth, size.radius),
+    belly: params.belly ?? scaled<string>(SHARES.belly, radius),
+    bellyHeight: params.bellyHeight ?? scaled<string>(SHARES.bellyHeight, tipLength),
+    flat: params.flat ?? scaled<string>(SHARES.flat, radius),
+    eyeWidth: params.eyeWidth ?? scaled<string>(SHARES.eyeWidth, radius),
   };
-  const { length, radius, grip } = sizes;
   const matter: Pick<IObjectPart.IPiece, "matter" | "kgPerM3"> =
     form.material === "wood" ? WOOD : { matter: "steel" };
   const leans: boolean = form.end === "hairs" && params.give !== undefined;
-  const head = HEADS[form.end](sizes, matter, leans ? { on: "lean" } : {});
+  const head = HEADS[form.end](sizes, matter, leans ? { on: "lean" } : {}, form.density);
   const rear: Pick<IObjectPart, "pieces"> & { readonly sites?: IObjectPart["sites"]; readonly from?: Measure } =
     butt === "eye"
       ? eyeOf(sizes, matter)
       : butt === "plain"
         ? { pieces: {} }
-        : { pieces: { knob: knobOf(sizes, butt.material === "cork" ? CORK : WOOD) } };
+        : { pieces: { knob: knobOf(sizes, butt) } };
   const from: Measure = rear.from ?? 0;
   const handle = fitHandle(
     params.handle,
@@ -175,6 +186,7 @@ const HEADS: Readonly<
       sizes: Sizes,
       matter: Pick<IObjectPart.IPiece, "matter" | "kgPerM3">,
       carried: Pick<IObjectPart.IPlaced, "on">,
+      density?: number,
     ) => IHead
   >
 > = {
@@ -198,7 +210,7 @@ const HEADS: Readonly<
       },
     };
   },
-  hairs: (sizes, _matter, carried) => {
+  hairs: (sizes, _matter, carried, density = HAIRS) => {
     const { length, radius, tipLength, tipRadius, ferrule, belly } = sizes;
     const root: Measure = difference<string>(length, tipLength);
     const foot: Measure = difference<string>(root, ferrule);
@@ -217,7 +229,7 @@ const HEADS: Readonly<
             { y: sizes.bellyHeight, radius: belly },
             { y: tipLength, radius: tipRadius },
           ],
-          { matter: "plastic", kgPerM3: HAIRS, at: [0, 0, root], turn: ALONG, ...carried },
+          { matter: "plastic", kgPerM3: density, at: [0, 0, root], turn: ALONG, ...carried },
         ),
       },
       tip: {
@@ -230,25 +242,15 @@ const HEADS: Readonly<
     };
   },
   loop: ({ length, loop, wire }) => {
-    const station = (up: number, out: number) => ({
-      y: scaled<string>(up, wire),
-      radius: sum<string>(loop, scaled<string>(out, wire)),
-      bore: difference<string>(loop, scaled<string>(out, wire)),
-    });
     return {
       // The shaft ends on the centre line of the wire.
       foot: difference<string>(length, sum<string>(scaled<string>(2, loop), wire)),
       pieces: {
-        loop: turnedPiece(
-          // Eight flat sides, as wide and as high as the wire.
-          [
-            station(-1, OCTAGON),
-            station(-OCTAGON, 1),
-            station(OCTAGON, 1),
-            station(1, OCTAGON),
-          ],
-          { matter: "steel", at: [0, 0, difference<string>(length, sum<string>(loop, wire))] },
-        ),
+        loop: {
+          shape: { type: "torus", radius: loop, tube: wire, round: true },
+          matter: "steel",
+          at: [0, 0, difference<string>(length, sum<string>(loop, wire))],
+        },
       },
       tip: {
         at: [0, 0, length],
@@ -258,9 +260,6 @@ const HEADS: Readonly<
     };
   },
 };
-
-/** Half a side of an octagon, of its half width. */
-const OCTAGON: number = Math.SQRT2 - 1;
 
 /** A flattened butt with an eye for a thread, closed by a web of the shaft's radius at either end. */
 function eyeOf(
@@ -274,7 +273,7 @@ function eyeOf(
     boxPiece([wall, flat, from], {
       ...matter,
       at: [
-        scaled<string>(0.5 * sign, sum<string>(radius, scaled<string>(0.5, eyeWidth))),
+        scaled<string>(scaled<string>(0.5, sign), sum<string>(radius, scaled<string>(0.5, eyeWidth))),
         0,
         middle,
       ],
@@ -301,17 +300,17 @@ function eyeOf(
 /** A rounded knob round the butt of the shaft. */
 function knobOf(
   { radius, knob, knobLength, knobChamfer }: Sizes,
-  matter: Pick<IObjectPart.IPiece, "matter" | "kgPerM3">,
+  { material, ends = KNOB_ENDS }: AutoMovieArchetypeCraftTool.IKnob,
 ): IObjectPart.IPiece {
-  const ends: Measure = scaled<string>(KNOB_ENDS, sum<string>(radius, knob));
+  const edge = sum<string>(scaled<string>(difference<string>(1, ends), radius), scaled<string>(ends, knob));
   return turnedPiece(
     [
-      { y: 0, radius: ends, bore: radius },
+      { y: 0, radius: edge, bore: radius },
       { y: knobChamfer, radius: knob, bore: radius },
       { y: difference<string>(knobLength, knobChamfer), radius: knob, bore: radius },
-      { y: knobLength, radius: ends, bore: radius },
+      { y: knobLength, radius: edge, bore: radius },
     ],
-    { ...matter, turn: ALONG },
+    { ...(material === "cork" ? CORK : WOOD), turn: ALONG },
   );
 }
 

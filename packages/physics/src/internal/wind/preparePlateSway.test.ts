@@ -5,6 +5,23 @@ import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 import { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
 
 describe("preparePlateSway", () => {
+  it("reports the steady approximation for a custom field and samples it once", () => {
+    let samples: number = 0;
+    const answer = AutoMoviePhysicsWind.plates(BEAM, {
+      peak: 5,
+      at: (point, t) => {
+        ++samples;
+        assert.deepEqual(point, { x: 0, y: 0, z: 0 });
+        assert.equal(t, 0);
+        return { x: 3, y: 0, z: -4 };
+      },
+    });
+    assert.ok(answer.success);
+    assert.deepEqual(answer.warnings?.map((finding) => finding.axis), ["beam.drag", "field.at"]);
+    assert.equal(answer.value.peak(-3), answer.value.peak(30));
+    assert.equal(samples, 1);
+  });
+
   it("turns a plate anywhere by the tip's turn sway gives its beam there", () => {
     const plates = prepare(GUSTY);
     const field = AutoMoviePhysicsWind.prepare(GUSTY);
@@ -53,6 +70,30 @@ describe("preparePlateSway", () => {
     assert.deepEqual(beam.errors.map(({ axis }) => axis), ["beam.stiffness"]);
     assert.equal(beam.value.slope, 0);
     assert.equal(beam.value.peak(Infinity), 0);
+  });
+
+  it.each([8, 16])("isolates edited plate outputs across %i peak and restored beam reads", (count) => {
+    const field = AutoMoviePhysicsWind.prepare(GUSTY);
+    assert.ok(field.success);
+    const first = AutoMoviePhysicsWind.plates(BEAM, field.value);
+    assert.ok(first.success && first.value.shear);
+    const bound: number = first.value.peak(4);
+    first.value.mean.x = 100;
+    first.value.shear.height = 40;
+    first.value.harmonics[0]!.gain = 100;
+    const baseline = prepare(GUSTY);
+    for (let i: number = 0; i < count; ++i) {
+      const beam = { ...BEAM, damping: i % 2 === 0 ? 0.1 : BEAM.damping };
+      const shared = AutoMoviePhysicsWind.plates(beam, field.value);
+      const fresh = AutoMoviePhysicsWind.plates(beam, GUSTY);
+      assert.ok(shared.success && fresh.success);
+      assert.deepEqual(shared.value.mean, baseline.mean);
+      assert.deepEqual(shared.value.shear, baseline.shear);
+      assert.deepEqual(shared.value.harmonics, fresh.value.harmonics);
+      assert.equal(shared.value.peak(i), fresh.value.peak(i));
+      assert.equal(first.value.peak(4), bound);
+      assert.equal(shared.value.peak(4), i % 2 ? bound : fresh.value.peak(4));
+    }
   });
 
   it("shares one prepared wind field across multiple beams without redrawing gusts", () => {

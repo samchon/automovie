@@ -1,3 +1,7 @@
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { roundDyadicQuotient } from "../binary64/binary64Operations/roundDyadicQuotient";
+import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import { SEPARATION_SHARE } from "../shape-separation/SEPARATION_SHARE";
 import type { ISurfaceGapTriangle } from "./ISurfaceGapTriangle";
 
@@ -31,7 +35,24 @@ export function fillSurfaceGapTriangle(
     bz * cy, y: number = bz * cx -
     bx * cz, z: number = bx * cy -
     by * cx;
-  const length: number = Math.sqrt(x * x + y * y + z * z);
+  let length = hypotBinary64(x, y, z);
+  if (!(length >= MINIMUM_NORMAL_BINARY64 && length < Infinity)) {
+    // A nonzero area may not fit in binary64. Form the cross product on
+    // the source grid and divide out its largest component before rounding.
+    const grid = finiteBinary64Grid(Array.from(vertices));
+    const u = grid[3]! - grid[0]!, v = grid[4]! - grid[1]!, w = grid[5]! - grid[2]!;
+    const p = grid[6]! - grid[0]!, q = grid[7]! - grid[1]!, r = grid[8]! - grid[2]!;
+    const normal = [v * r - w * q, w * p - u * r, u * q - v * p];
+    const magnitude = normal.map((n) => n < 0n ? -n : n);
+    const largest = magnitude.reduce((a, b) => a > b ? a : b);
+    const component = (i: number): number => (normal[i]! < 0n ? -1 : 1) * roundDyadicQuotient(
+      { significand: magnitude[i]!, exponent: 0 }, { significand: largest, exponent: 0 },
+    );
+    x = component(0);
+    y = component(1);
+    z = component(2);
+    length = hypotBinary64(x, y, z);
+  }
   x /= length;
   y /= length;
   z /= length;
@@ -53,12 +74,15 @@ export function fillSurfaceGapTriangle(
   faces[5] = -y;
   faces[6] = -z;
   faces[7] = back;
-  for (let k: number = 0; k < 3; ++k)
-    centre[k] = (vertices[k]! +
-    vertices[3 +
-    k]! +
-    vertices[6 +
-    k]!) / 3;
+  for (let k: number = 0; k < 3; ++k) {
+    const a = vertices[k]!, b = vertices[3 + k]!, c = vertices[6 + k]!;
+    const sum = a + b + c;
+    // The mean is finite even if the sum overflows. Scale by a power
+    // of two so equal extreme coordinates retain every bit.
+    centre[k] = Math.abs(sum) <= Number.MAX_VALUE
+      ? sum / 3
+      : ((a / 4 + b / 4 + c / 4) / 3) * 4;
+  }
   let around: number = 0;
   for (let corner: number = 0; corner < 3; ++corner) {
     const from: number = 3 *
@@ -73,7 +97,7 @@ export function fillSurfaceGapTriangle(
       centre[1]!, dz: number = vertices[from +
       2]! -
       centre[2]!;
-    around = Math.max(around, Math.sqrt(dx * dx + dy * dy + dz * dz));
+    around = Math.max(around, hypotBinary64(dx, dy, dz));
     let ex: number = vertices[to]! -
       vertices[from]!, ey: number = vertices[to +
       1]! -
@@ -82,7 +106,7 @@ export function fillSurfaceGapTriangle(
       2]! -
       vertices[from +
       2]!;
-    const long: number = Math.sqrt(ex * ex + ey * ey + ez * ez);
+    const long: number = hypotBinary64(ex, ey, ez);
     ex /= long;
     ey /= long;
     ez /= long;

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingManner,
@@ -73,10 +73,10 @@ export function shiftTimes(
   ): void {
     const { statement: owner, second, between } = moments[moment]!;
     if (owner === null || between !== null) return;
-    const segments: Reading.ReadingPath = [...manner.segments, "shift", "time"];
+    const segments: AutoMovieGeometryRigReadingOperations.ReadingPath = [...manner.segments, "shift", "time"];
     const name: string = owner.path.join("/");
     if (second !== null) {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         warning: true,
         kind: "conflict",
         segments,
@@ -88,7 +88,7 @@ export function shiftTimes(
       return;
     }
     if (events.has(moment)) {
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         told: true,
         kind: "unsupported",
         segments,
@@ -112,7 +112,7 @@ export function shiftTimes(
     );
     if (known === undefined) shifts.set(moment, [seconds, manner]);
     else if (known[0] !== seconds)
-      Reading.addFinding(report, {
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         told: true, kind: "conflict", segments, value: name, expected: `One shift of "${name}"`,
         reason: `"${known[1].node.id}" moves "${name}" by ${known[0]} s and "${manner.node.id}" by ${seconds} s. The first one counts.`, fix: "Let one of both leave the statement out, or state equal shifts.",
       });

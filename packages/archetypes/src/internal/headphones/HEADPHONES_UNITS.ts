@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
+import type { AutoMovieArchetypeHeadphones } from "../models/props/instrument/AutoMovieArchetypeHeadphones";
 
 /** Units of every headphone measurement. */
 export const HEADPHONES_UNITS: Readonly<

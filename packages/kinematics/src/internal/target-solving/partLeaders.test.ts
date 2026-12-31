@@ -45,3 +45,23 @@ test("a part that answers a statement itself names no other one, and what comes 
   assert.deepEqual(partLeaders(staging, parts, [], [LIES, HOLDS]), [[LIES], [HOLDS], [HOLDS], []]);
   assert.deepEqual(partLeaders(staging, parts, [], [TABLE - 1]), [[], [], [], []]);
 });
+
+test("indexes requested statements once instead of linearly rescanning them per part", (): void => {
+  const parts = Array.from({ length: 60 }, (_, i) => partOf(i % 2 === 0 ? APART : HOLDS, i % 2 === 0 ? OTHER : ARM));
+  const raw: number[] = Array.from({ length: 120 }, (_, i) => 1000 + i);
+  raw[119] = HOLDS;
+  let elementReads: number = 0;
+  const statements = new Proxy(raw, {
+    get(target, prop, receiver) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++elementReads;
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  const result = partLeaders(staging, parts, [], statements);
+  assert.equal(result.length, 60);
+  assert.deepEqual(result[0], []);
+  assert.deepEqual(result[1], [HOLDS]);
+  // Positive control: per-part statements.includes() scanned ~60 * 120 = 7200 elements.
+  // Indexing into a Set reads each requested statement exactly once (120 reads).
+  assert.equal(elementReads, raw.length);
+});

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
+import type { AutoMovieArchetypePhone } from "../models/props/instrument/AutoMovieArchetypePhone";
 
 /**
  * Handsets as their maker measures them.

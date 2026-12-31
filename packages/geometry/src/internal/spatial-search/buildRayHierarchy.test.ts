@@ -1,5 +1,8 @@
+import type { IAutoMovieDetailedMeshRayCaster } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
+
+import { castRayHierarchy } from "../mesh-ray-query/castRayHierarchy";
 import type { IRayHierarchy } from "./IRayHierarchy";
 import { buildRayHierarchy } from "./buildRayHierarchy";
 
@@ -120,5 +123,80 @@ describe("buildRayHierarchy", () => {
     assert.ok(tree.box[6 * leftChild + 3]! < 1.0);
     assert.ok(tree.box[6 * rightChild]! >= 10);
     assert.equal(tree.span[rightChild], 2);
+  });
+
+  test("copies the corners once and reads each coordinate at most twice", () => {
+    for (const faces of [50, 100])
+      for (const linear of [false, true]) {
+        const values: number[] = Array.from({ length: faces }, (_, t: number): number[] =>
+          [t, 0, 0, t + 0.5, 0, 0, t, 1, 0]).flat();
+        const indices: number[] = Array.from({ length: 3 * faces }, (_, i: number): number => i);
+        let reads: number = 0;
+        const positions: number[] = new Proxy(values, {
+          get(target: number[], key: string | symbol, receiver: unknown): unknown {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        });
+        const lengths: unknown[] = [];
+        vi.stubGlobal("Float64Array", new Proxy(Float64Array, {
+          construct(target: Float64ArrayConstructor, given: unknown[]): object {
+            lengths.push(given[0]);
+            return Reflect.construct(target, given);
+          },
+        }));
+        try {
+          buildRayHierarchy(positions, indices, linear);
+        } finally {
+          vi.unstubAllGlobals();
+        }
+        assert.equal(lengths.filter((length: unknown): boolean => length === 9 * faces).length, 1);
+        // Bounds and centroids read a corner once, and the table copies it once.
+        assert.equal(reads, (linear ? 9 : 18) * faces);
+      }
+  });
+
+  test("answers rays on a high-valence fan with repeated faces as one leaf of all faces does", () => {
+    // Every face holds the centre, and each is listed a second time after all others.
+    const spokes: number = 64;
+    const positions: number[] = [0, 0, -0];
+    for (let i: number = 0; i < spokes; ++i)
+      positions.push(Math.cos((2 * Math.PI * i) / spokes), Math.sin((2 * Math.PI * i) / spokes), 0);
+    const fan: number[] = Array.from({ length: spokes }, (_, i: number): number[] =>
+      [0, 1 + i, 1 + ((i + 1) % spokes)]).flat();
+    const faces: number = 2 * spokes;
+    for (const once of [fan, Array.from({ length: spokes }, (_, i: number): number[] =>
+      fan.slice(3 * (spokes - 1 - i), 3 * (spokes - i))).flat()]) {
+      const indices: number[] = [...once, ...once];
+      const tree: IRayHierarchy = buildRayHierarchy(positions, indices);
+      const leaf: IRayHierarchy = buildRayHierarchy(positions, indices, true);
+      assert.deepStrictEqual(Array.from(leaf.order), Array.from({ length: faces }, (_, t: number): number => t));
+      for (const { order, corner } of [tree, leaf])
+        assert.deepStrictEqual(
+          Array.from(corner),
+          Array.from(order).flatMap((t: number): number[] =>
+            indices.slice(3 * t, 3 * t + 3).flatMap((v: number): number[] => positions.slice(3 * v, 3 * v + 3))),
+        );
+
+      const divided: IAutoMovieDetailedMeshRayCaster = castRayHierarchy(tree);
+      const whole: IAutoMovieDetailedMeshRayCaster = castRayHierarchy(leaf);
+      const down: readonly number[] = [0, 0, -1];
+      // The centre, a point inside, one on a spoke and one beyond the rim.
+      for (const [x, y] of [[0, 0], [0.3, 0.2], [0.5, 0], [2, 0]] as const)
+        for (const maximum of [1, 2, Infinity]) {
+          const origin: readonly number[] = [x, y, 2];
+          assert.deepStrictEqual(
+            divided.allHits(origin, down, maximum), whole.allHits(origin, down, maximum));
+          assert.deepStrictEqual(
+            divided.nearestDetailed(origin, down, maximum), whole.nearestDetailed(origin, down, maximum));
+          assert.equal(divided.blocked(origin, down, maximum), whole.blocked(origin, down, maximum));
+        }
+      assert.deepEqual(
+        divided.allHits([0, 0, 2], down, 2).map(({ triangle }): number => triangle),
+        Array.from({ length: faces }, (_, t: number): number => t),
+      );
+      assert.deepEqual(divided.nearestHit([0, 0, 2], down, 2), { distance: 2, triangle: 0 });
+      assert.equal(divided.blocked([0, 0, 2], down, 1.5), false);
+    }
   });
 });

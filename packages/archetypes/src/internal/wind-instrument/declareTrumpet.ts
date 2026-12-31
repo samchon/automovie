@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import type { AutoMovieArchetypeWindInstrument } from "../models/music/AutoMovieArchetypeWindInstrument";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -57,6 +57,7 @@ export function declareTrumpet(
   const right = scaled(-1, side);
   const tube = scaled(0.5, tubeDiameter);
 
+  const hookEdge = sum<never>(sum<never>(0.5, hook.radius), hook.wire);
   const front = scaled(0.5, length);
   const back = scaled(-0.5, length);
   const pipeStart = sum(back, scaled(mouthpiece.length, tubeDiameter));
@@ -66,7 +67,7 @@ export function declareTrumpet(
     { id: "tuningLegUpper", y: upper },
     { id: "tuningLegLower", y: lower },
   ] as const;
-  const rearZ = scaled(-build.rear, length);
+  const rearZ = scaled(scaled<never>(-1, build.rear), length);
   const bellZ = difference(front, bellLength);
 
   const valves = [
@@ -110,14 +111,14 @@ export function declareTrumpet(
         tube,
         difference(tuningZ, pipeStart),
         colors.body,
-        scaled(0.5 * bore, tubeDiameter),
+        scaled(scaled<never>(0.5, bore), tubeDiameter),
       ),
       tuningSlide.part,
       // The legs of the slide lie in both runs until it is drawn.
       ...slideLegs.map(({ id, y }) =>
         rodPart<Dimension>(
           id,
-          scaled(0.5 * bore, tubeDiameter),
+          scaled(scaled<never>(0.5, bore), tubeDiameter),
           { x: right, y, z: difference(tuningZ, draught) },
           { x: right, y, z: tuningZ },
           colors.body,
@@ -147,7 +148,7 @@ export function declareTrumpet(
         tube,
         difference(bellZ, rearZ),
         colors.body,
-        scaled(0.5 * bore, tubeDiameter),
+        scaled(scaled<never>(0.5, bore), tubeDiameter),
       ),
       flareBell({
         flare: build.bell,
@@ -162,19 +163,19 @@ export function declareTrumpet(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.5 * mouthpiece.shank, tubeDiameter) },
+            { y: 0, outer: scaled(scaled<never>(0.5, mouthpiece.shank), tubeDiameter) },
             {
-              y: scaled(mouthpiece.narrows * mouthpiece.length, tubeDiameter),
-              outer: scaled(0.5 * mouthpiece.throat, tubeDiameter),
+              y: scaled(scaled<never>(mouthpiece.narrows, mouthpiece.length), tubeDiameter),
+              outer: scaled(scaled<never>(0.5, mouthpiece.throat), tubeDiameter),
             },
             {
-              y: scaled(mouthpiece.opens * mouthpiece.length, tubeDiameter),
-              outer: scaled(0.5 * mouthpiece.back, tubeDiameter),
+              y: scaled(scaled<never>(mouthpiece.opens, mouthpiece.length), tubeDiameter),
+              outer: scaled(scaled<never>(0.5, mouthpiece.back), tubeDiameter),
             },
             {
               y: scaled(mouthpiece.length, tubeDiameter),
-              outer: scaled(0.5 * mouthpiece.rim, tubeDiameter),
-              inner: scaled(0.5 * mouthpiece.cup, tubeDiameter),
+              outer: scaled(scaled<never>(0.5, mouthpiece.rim), tubeDiameter),
+              inner: scaled(scaled<never>(0.5, mouthpiece.cup), tubeDiameter),
             },
           ],
         },
@@ -197,36 +198,36 @@ export function declareTrumpet(
           scaled(0.5, valveDiameter),
           valveHeight,
           colors.body,
-          scaled(0.5 * valve.bore, valveDiameter),
+          scaled(scaled<never>(0.5, valve.bore), valveDiameter),
         ),
         roundPart<Dimension>(
           `${id}BottomCap`,
-          scaled(0.5 * valve.cap.width, valveDiameter),
+          scaled(scaled<never>(0.5, valve.cap.width), valveDiameter),
           cap,
           colors.body,
         ),
         roundPart<Dimension>(
           `${id}TopCap`,
-          scaled(0.5 * valve.cap.width, valveDiameter),
+          scaled(scaled<never>(0.5, valve.cap.width), valveDiameter),
           cap,
           colors.body,
-          scaled(0.5 * valve.cap.bore, valveDiameter),
+          scaled(scaled<never>(0.5, valve.cap.bore), valveDiameter),
         ),
         roundPart<Dimension>(
           `${id}Piston`,
-          scaled(0.5 * valve.piston, valveDiameter),
+          scaled(scaled<never>(0.5, valve.piston), valveDiameter),
           difference(valveHeight, valveTravel),
           colors.piston,
         ),
         roundPart<Dimension>(
           `${id}Stem`,
-          scaled(0.5 * valve.stem, valveDiameter),
+          scaled(scaled<never>(0.5, valve.stem), valveDiameter),
           sum(cap, valveTravel),
           colors.piston,
         ),
         roundPart<Dimension>(
           `${id}Button`,
-          scaled(0.5 * valve.button.width, valveDiameter),
+          scaled(scaled<never>(0.5, valve.button.width), valveDiameter),
           scaled(valve.button.height, valveDiameter),
           colors.button,
         ),
@@ -273,15 +274,12 @@ export function declareTrumpet(
       { type: "apart", things: ["tuningSlide"], from: ["bell"] },
     ],
     fits: [
-      { parts: ["leadReturn", "tuningLegLower"], depth: scaled(0.5 * bore, tubeDiameter) },
-      ...(0.5 + hook.radius + hook.wire > hook.above
-        ? [
-            {
-              parts: ["leadPipe", "fingerHook"],
-              depth: scaled(0.5 + hook.radius + hook.wire - hook.above, tubeDiameter),
-            },
-          ]
-        : []),
+      { parts: ["leadReturn", "tuningLegLower"], depth: scaled(scaled<never>(0.5, bore), tubeDiameter) },
+      {
+        enabled: { operator: ">", left: hookEdge, right: hook.above },
+        parts: ["leadPipe", "fingerHook"],
+        depth: scaled(difference<never>(hookEdge, hook.above), tubeDiameter),
+      },
     ],
     joints: [
       ...valves.map(({ id }) => ({

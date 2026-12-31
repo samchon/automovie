@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
+import type { AutoMovieArchetypeStageTrailHandspike } from "../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { FIELD_IMPLEMENTS_HANDSPIKE } from "../hand-tool-geometry/FIELD_IMPLEMENTS_HANDSPIKE";
@@ -49,7 +49,7 @@ export function declareStageTrailHandspikePart(
   const upperR: Measure = times(0.5, upperDiameter);
   const leverLen: Measure = less(length, footLength);
   const leverMidY: Measure = plus(footLength, times(0.5, leverLen));
-  const pinY: Measure = less(stopHeight, 0.5 * build.stop);
+  const pinY: Measure = less(stopHeight, times(0.5, build.stop));
   const stopLen: Measure = plus(largestR, stopReach);
   const strapY: Measure = less(length, build.strapInset);
   const strapOuter: Measure = plus(upperR, build.plate);
@@ -78,7 +78,7 @@ export function declareStageTrailHandspikePart(
             at: [0, footLength, 0],
           },
         ),
-        stop: rodPiece(0.5 * build.stop, stopLen, {
+        stop: rodPiece(times(0.5, build.stop), stopLen, {
           ...iron,
           at: [0, pinY, times(0.5, stopLen)],
           turn: OBJECT_TURNS.Y_TO_POS_Z,

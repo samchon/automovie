@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { buildBeatCaptions } from "../internal/caption-text/buildBeatCaptions";
-import { isWebVttIdentifier as isWebVttIdentifierImplementation } from "../internal/caption-text/isWebVttIdentifier";
+import * as isWebVttIdentifierModule from "../internal/caption-text/isWebVttIdentifier";
 import { parseCaptionLanguage } from "../internal/caption-text/parseCaptionLanguage";
 import { planCaptionSidecar } from "../internal/caption-text/planCaptionSidecar";
 import { renderCaptionSidecar } from "../internal/caption-text/renderCaptionSidecar";
-import { serializeWebVttIdentifier as serializeWebVttIdentifierImplementation } from "../internal/caption-text/serializeWebVttIdentifier";
+import * as serializeWebVttIdentifierModule from "../internal/caption-text/serializeWebVttIdentifier";
 import { sliceCaptionSidecar } from "../internal/caption-text/sliceCaptionSidecar";
 
 /** Caption planning, validation, measurement and serialization for Render. */
@@ -37,7 +37,7 @@ export namespace AutoMovieRenderCaption {
    * @returns `true` when nonempty and free of line breaks and `-->`.
    */
   export function isWebVttIdentifier(value: string): boolean {
-    return isWebVttIdentifierImplementation(value);
+    return isWebVttIdentifierModule.isWebVttIdentifier(value);
   }
 
   /**
@@ -63,7 +63,7 @@ export namespace AutoMovieRenderCaption {
    *   `-->`.
    */
   export function serializeWebVttIdentifier(value: string): string {
-    return serializeWebVttIdentifierImplementation(value);
+    return serializeWebVttIdentifierModule.serializeWebVttIdentifier(value);
   }
 
   /**

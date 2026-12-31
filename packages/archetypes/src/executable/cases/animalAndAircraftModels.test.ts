@@ -3,12 +3,12 @@ import { describe, test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equid/AutoMovieArchetypeGroomingBrush";
-import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
-import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
-import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeFish } from "../../templates/animals/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeGroomingBrush } from "../../templates/animals/AutoMovieArchetypeGroomingBrush";
+import { AutoMovieArchetypeInsect } from "../../templates/animals/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeSnake } from "../../templates/animals/AutoMovieArchetypeSnake";
+import { AutoMovieArchetypeAircraft } from "../../templates/vehicles/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeHelicopter } from "../../templates/vehicles/AutoMovieArchetypeHelicopter";
 import { CHAIN_INPUTS } from "./internal/CHAIN_INPUTS";
 
 describe("an aircraft and a helicopter", (): void => {

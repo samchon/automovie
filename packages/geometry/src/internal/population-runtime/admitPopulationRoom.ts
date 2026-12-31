@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPopulationPreparedLayouts } from "../population-formation/IPopulationPreparedLayouts";
-import { prepareScatter } from "../population-formation/prepareScatter";
+import { resolvePreparedScatter } from "../population-formation/resolvePreparedScatter";
 import type { TellPopulation } from "./TellPopulation";
 import { populationRoom } from "./populationRoom";
 import { tellPopulationShortage } from "./tellPopulationShortage";
@@ -31,18 +31,12 @@ export function admitPopulationRoom(
     path: string,
     seed: number,
   ): number {
-    const room: number = populationRoom(layout, routes, prepared, seed);
+    const room: number = populationRoom(layout, routes, prepared);
     if (count <= room) {
       if (layout.kind !== "scatter" || layout.apart === undefined) return count;
       let crowded: number = 0;
       if (tell !== undefined) {
-        const cached = prepared?.scatters.get(layout);
-        const scatter =
-          cached !== undefined && cached.seed === seed
-            ? cached.scatter
-            : prepareScatter(layout, seed);
-        if (prepared !== undefined && cached === undefined)
-          prepared.scatters.set(layout, { seed, scatter });
+        const scatter = resolvePreparedScatter(layout, seed, prepared);
         crowded = scatter?.crowded(count) ?? 0;
       }
       if (crowded > 0)
@@ -98,7 +92,7 @@ export function admitPopulationRoom(
     (block, index): IAutoMoviePopulationBlock[] => {
       const asked: number = index === last ? left : Math.min(left, block.count);
       left -= asked;
-      if (!(asked >= 1)) return [];
+      if (asked < 1) return [];
       // A grid larger than its block is no fault of the block's count.
       const count: number = measure(
         block.layout,

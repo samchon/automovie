@@ -6,8 +6,11 @@ import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clam
 
 /**
  * Project onto the closed segment with scaled differences, choosing its start
- * on a tie. Pass the reconstructed witness's residual in metres to the
- * measurement.
+ * on a tie. Pass the witness's residual in metres to the measurement. A witness
+ * at an end is that supplied end. An interior one is rebuilt from its share.
+ *
+ * The direction scaled by the segment's widest side is prepared once and serves
+ * every point no farther than that side from the start.
  */
 export function preparePointSegmentMeasurement<T>(
   a: IAutoMovieVector3,
@@ -17,15 +20,22 @@ export function preparePointSegmentMeasurement<T>(
   const ax: number = a.x;
   const ay: number = a.y;
   const az: number = a.z;
-  const dx: number = b.x - ax;
-  const dy: number = b.y - ay;
-  const dz: number = b.z - az;
+  const bx: number = b.x;
+  const by: number = b.y;
+  const bz: number = b.z;
+  const dx: number = bx - ax;
+  const dy: number = by - ay;
+  const dz: number = bz - az;
   const overflowing: boolean =
     overflowsBinary64(dx) ||
     overflowsBinary64(dy) ||
     overflowsBinary64(dz);
   const widest: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
   const spans: boolean = widest > 0;
+  const nearX: number = spans ? dx / widest : 0;
+  const nearY: number = spans ? dy / widest : 0;
+  const nearZ: number = spans ? dz / widest : 0;
+  const nearLength: number = nearX * nearX + nearY * nearY + nearZ * nearZ;
   return (point: IAutoMovieVector3): T => {
     const rx: number = ax - point.x;
     const ry: number = ay - point.y;
@@ -45,13 +55,16 @@ export function preparePointSegmentMeasurement<T>(
     );
     let along: number = 0;
     if (scale !== 0) {
-      const ux: number = dx / scale;
-      const uy: number = dy / scale;
-      const uz: number = dz / scale;
+      const near: boolean = scale === widest;
+      const ux: number = near ? nearX : dx / scale;
+      const uy: number = near ? nearY : dy / scale;
+      const uz: number = near ? nearZ : dz / scale;
       const x: number = rx / scale;
       const y: number = ry / scale;
       const z: number = rz / scale;
-      const length: number = ux * ux + uy * uy + uz * uz;
+      const length: number = near
+        ? nearLength
+        : ux * ux + uy * uy + uz * uz;
       if (length === 0 && spans)
         throw new RangeError(
           "Segment proximity cannot represent a nonzero scaled span.",
@@ -67,6 +80,8 @@ export function preparePointSegmentMeasurement<T>(
           along = projected;
       }
     }
+    // Adding a rounded difference to the start can miss the far end entirely.
+    if (along === 1) return measure(bx - point.x, by - point.y, bz - point.z);
     return measure(
       ax + dx * along - point.x,
       ay + dy * along - point.y,

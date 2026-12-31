@@ -1,9 +1,6 @@
-import { hypotBinary64 } from "../binary64/binary64Operations";
+import * as unitModule from "../vectors/tuple3/unit";
 
-/*
- * The vector scaled to unit length.
- */
+/** The vector scaled to unit length with overflow/underflow-safe normalization. */
 export function unit(v: [number, number, number]): [number, number, number] {
-  const length: number = hypotBinary64(v[0], v[1], v[2]);
-  return [v[0] / length, v[1] / length, v[2] / length];
+  return unitModule.unit(v) ?? [Number.NaN, Number.NaN, Number.NaN];
 }

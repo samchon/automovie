@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { dressModel } from "../detail-forms/dressModel";
 import { SEAT_FORMS } from "./SEAT_FORMS";
@@ -39,7 +39,7 @@ export function createSeat(
       params.footHeight !== undefined,
     ),
     detail,
-    seatDress(form, places),
+    detail === "high" ? seatDress(form, places) : [],
   );
   const pairs = PAIRS.filter(([left]) =>
     seat.sites?.some(({ id }) => id === left),

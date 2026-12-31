@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryMath as Math3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
@@ -10,6 +7,7 @@ import type { IFlightBody } from "./IFlightBody";
 import type { IFlightWay } from "./IFlightWay";
 import { STATE } from "./STATE";
 import { cutWay } from "./cutWay";
+import { listRateJumps } from "./listRateJumps";
 
 /**
  * Write the root of a flying body as cubics.
@@ -25,14 +23,16 @@ export function writeFlightPieces(
   ways: readonly IFlightWay[],
   distance: number,
   angle: number,
+  uncertain?: () => void,
 ): AutoMoviePhysicsInfluencePreparing.IMove {
   const shape: Float64Array = new Float64Array(15);
+  if (body.firm) body.read(ways[0].start, shape);
   const turn: Float64Array = new Float64Array(9);
   /** Place, attitude and both rates of the root, 14 numbers. */
-  const take = ({ read }: IFlightWay, second: number): Float64Array => {
+  const take = ({ read }: IFlightWay, second: number, side: "left" | "right"): Float64Array => {
     const state: Float64Array = new Float64Array(STATE);
-    read(second, state);
-    body.read(second, shape);
+    read(second, state, side);
+    if (!body.firm) body.read(second, shape, side);
     const [, , , x, y, z, w, , , , a, b, c] = state;
     writeAttitude(x, y, z, w, turn, 0);
     const [o, d]: readonly number[][] = [0, 3].map((at) =>
@@ -69,24 +69,24 @@ export function writeFlightPieces(
   const pieces: Float64Array[] = [];
   let side: Float64Array | null = null;
   for (const way of ways) {
-    const cuts: readonly number[] = cutWay(body, way, distance, angle);
+    const jumping: readonly number[] = listRateJumps(body, way);
+    const cuts = cutWay(body, way, distance, angle, body.firm ? shape : undefined, uncertain, jumping);
+    let knot = 0;
     let next: Float64Array | null = null;
     for (const [index, to] of cuts.entries()) {
       if (index === 0) continue;
       const from: number = cuts[index - 1];
-      const first: Float64Array = next ?? take(way, from);
-      // At a knot the rates of the piece before it count, and the piece behind it reads its own.
-      const jumps: boolean = way.knots.includes(to);
-      const last: Float64Array = take(
-        way,
-        jumps ? Math3.adjacentFloat64(to, false) : to,
-      );
+      const first: Float64Array = next ?? take(way, from, "right");
+      // At a jump the rates of the piece before it count, and the piece behind it reads its own.
+      while (knot < jumping.length && jumping[knot]! < to) ++knot;
+      const jumps = jumping[knot] === to;
+      const last: Float64Array = take(way, to, "left");
       next = jumps ? null : last;
       if (side) flip(first, side);
       flip(last, first);
       const written: Float64Array = new Float64Array(28);
       for (let k: number = 0; k < 7; ++k)
-        Cubic.writeCubicPiece(written, 4 * k, to - from, first[k], first[7 + k], last[k], last[7 + k]);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(written, 4 * k, to - from, first[k], first[7 + k], last[k], last[7 + k]);
       side = last;
       times.push(to);
       pieces.push(written);

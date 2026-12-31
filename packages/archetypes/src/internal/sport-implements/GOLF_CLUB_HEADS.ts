@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
+import type { AutoMovieArchetypeGolfClub } from "../models/sport/equipment/AutoMovieArchetypeGolfClub";
 
 /**
  * What the name of a club says of its head: a driver is a hollow body behind an

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
+import type { AutoMovieArchetypeFork } from "../models/props/household/AutoMovieArchetypeFork";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
@@ -46,26 +46,25 @@ export function createForkArchetype(
     location: params.location,
     name: "fork",
     draw: drawHandTool("fork", params, seed),
-    parts: [
-      handle.part,
-      {
-        ...extrudedPart("tines", plate, quantity("sheet"), colors.tines),
-        surface: "steel",
+    parts: [handle.part],
+    sites: touching([handle.site]),
+    groups: [{
+      ...plate.group,
+      atFirst: {
+        parts: [{
+          ...extrudedPart("tines", plate.outer, quantity("sheet"), colors.tines),
+          surface: "steel",
+        }],
+        connections: [{
+          parent: { part: "handle", align: { y: "max" } },
+          child: { part: "tines", align: { y: "min" } },
+        }],
+        sites: touching([{
+          id: "face",
+          at: { part: "tines", align: { y: "max" } },
+        }]),
       },
-    ],
-    connections: [
-      {
-        parent: { part: "handle", align: { y: "max" } },
-        child: { part: "tines", align: { y: "min" } },
-      },
-    ],
-    sites: touching([
-      handle.site,
-      {
-        id: "face",
-        at: { part: "tines", align: { y: "max" } },
-      },
-    ]),
+    }],
     physics: {
       mass: quantity("mass"),
       material: "composite",

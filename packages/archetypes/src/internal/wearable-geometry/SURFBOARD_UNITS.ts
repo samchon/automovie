@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
+import type { AutoMovieArchetypeSurfboard } from "../models/sport/equipment/AutoMovieArchetypeSurfboard";
 
 /** Each dimension's unit, which any model's figure for it shares. */
 export const SURFBOARD_UNITS: Readonly<

@@ -1,17 +1,19 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
+import type { AutoMovieArchetypeStylus } from "../models/props/instrument/AutoMovieArchetypeStylus";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { catalogueSizing } from "../authored-measures/catalogueSizing";
 import { STYLUS_MODELS } from "../digital-stylus/STYLUS_MODELS";
 import { STYLUS_REFERENCE } from "../digital-stylus/STYLUS_REFERENCE";
+import { STYLUS_UNITS } from "../digital-stylus/STYLUS_UNITS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
@@ -36,10 +38,15 @@ export function declareStylusPart(
   params: AutoMovieArchetypeStylus.IPartParams,
 ): IAutoMoviePartAssembly {
   const model: AutoMovieArchetypeStylus.Model = params.model ?? "surfacePen";
-  const { size, kg } = ownSizes(
-    { ...STYLUS_MODELS[model].figures, ...STYLUS_REFERENCE, buttonTravel: TRAVEL },
+  const { size, sizing } = catalogueSizing<AutoMovieArchetypeStylus.Dimension>(
+    "stylus", model, STYLUS_UNITS,
+    Object.fromEntries(Object.entries(STYLUS_MODELS).map(([name, row]) => [name, row.figures])),
     params,
+    { ...STYLUS_REFERENCE, buttonTravel: TRAVEL },
   );
+  const stated = Object.keys(STYLUS_UNITS) as AutoMovieArchetypeStylus.Dimension[];
+  const resized = stated.some((key) => key !== "mass" && params[key] !== undefined);
+  const kg = params.kg ?? (resized ? undefined : size.mass);
   const { length, noseLength, eraserLength, buttonWidth, buttonLength } = size;
   const radius: Measure = times(0.5, size.diameter);
   const nose: Measure = less(length, noseLength);
@@ -51,7 +58,7 @@ export function declareStylusPart(
       at: [0, radius, times(0.5, plus(from, to))],
       turn: OBJECT_TURNS.Y_TO_POS_Z,
     }) as const;
-  return declareObjectPart({
+  const pen = declareObjectPart({
     kg,
     pieces: dressPieces(
       {
@@ -120,4 +127,5 @@ export function declareStylusPart(
       },
     },
   });
+  return passedOn(pen, sizing);
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import type { AutoMovieArchetypeNecktie } from "../models/props/equipment/AutoMovieArchetypeNecktie";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
@@ -47,7 +47,7 @@ export function createBowtie(
     z: scaled(-1, sum(collarRadius, thickness)),
   };
   const wing = (side: "left" | "right", sign: 1 | -1) => {
-    const inner = scaled(0.5 * sign, knotSize);
+    const inner = scaled(scaled<never>(0.5, sign), knotSize);
     const outer = scaled(sign, halfSpan);
     return {
       id: `${side}Wing`,

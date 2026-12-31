@@ -1,0 +1,7 @@
+# src/templates/gym/AutoMovieArchetypeBalanceBeam.ts#AutoMovieArchetypeBalanceBeam.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/gym/gym-parts/declareBalanceBeamPart.ts#declareBalanceBeamPart`. That helper fills omitted dimensions from `BALANCE_BEAM_REFERENCE` and symbolic `bandMiddle(BALANCE_BEAM_BANDS[dimension])` expressions, builds the six-vertex beam profile with `MEASURE.times`/`MEASURE.less`/`MEASURE.plus`, and emits one `beam` body through `declareStandingBodies` containing the extruded beam, front and back end pads, feet, posts and `strutBetween` braces, plus the `top` rectangle site and `totalKg`. Each beam and pad solid attaches an `AutoMovieArchetypeSketch.sweep` high-detail drawing over two spine points and four parameter-corresponded polygon stations scaled symbolically; other solids select `dressOf(BALANCE_DRESSES.balanceBeam, name)`. Its helper chain imports only `@automovie/interface`, public `AutoMovieArchetypeSketch` and `AutoMovieArchetypePart` (via `declareStandingBodies` and `layBody`) and own helpers under `src/internal/templates/gym/`. Authored dimensions, colours, material, mass and symbolic expressions pass unchanged without local geometry solving, placement checks, rounding or fallbacks; `@automovie/compiler` and `@automovie/geometry` evaluate extrusions, sweeps, bounds, site frames and allocated mass distribution.
+
+- satisfied: true

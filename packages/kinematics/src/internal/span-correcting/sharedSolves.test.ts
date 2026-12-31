@@ -32,6 +32,14 @@ describe("Spans that repeat each other", (): void => {
       const copy = take(workOf(box, [knotAt(0.5)]));
       assert.ok(copy !== null && copy.copied === true && copy.under === null);
       assert.deepEqual(copy.knots.map(({ second }) => second), [0.5]);
+      const request = { ...workOf(box, []), between: [0.625] };
+      const source = { ...request, knots: [knotAt(0.5), knotAt(0.625)] };
+      const unresolved = { ...request, unjoined: [0.625], knots: [knotAt(0.5)] };
+      const share = (from: ISpanWork, to: ISpanWork) =>
+        sharedSolves(timed, { pieces }, [request, to], { spans: [], violations: [] })(1, [from]);
+      assert.deepEqual(share(source, request)?.knots.map(({ second }) => second), [0.5, 0.625]);
+      assert.equal(share(unresolved, request), null);
+      assert.equal(share(source, unresolved), null);
       const gap = { a: { body: box, link: 0 }, b: { body: box, link: 0 }, statement: -1, interval: { start: 0, end: 1 }, gap: 0.01, found: 1, yields: -1 };
       assert.equal(take(workOf(box, [knotAt(0.5)]), { pieces, gaps: [gap] }), null);
       const other: number = timed.staging.bodies.findIndex(({ id }) => id !== "box");

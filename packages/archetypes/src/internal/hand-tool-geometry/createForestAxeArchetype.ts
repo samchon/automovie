@@ -2,7 +2,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
+import type { AutoMovieArchetypeForestAxe } from "../models/props/tool/AutoMovieArchetypeForestAxe";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -37,7 +37,7 @@ export function createForestAxeArchetype(
   const thick = quantity<LongImplementDrawDimension>("headThickness");
   const bow = quantity<LongImplementDrawDimension>("bow");
   const handle = difference<LongImplementDrawDimension>(length, edge);
-  const straight = params.bow === undefined || params.bow === 0;
+  const bent = { operator: ">", left: bow, right: 0 } as const;
   const weight = {
     after: ["head"],
     density: params.handleDensity ?? HICKORY_HANDLE_DENSITY,
@@ -64,47 +64,54 @@ export function createForestAxeArchetype(
       },
       {
         id: "shaft",
-        shape: straight
-          ? {
-              type: "strut",
-              radius: weight,
-              from: { part: null, offset: { y: edge } },
-              to: { part: null, offset: { y: length } },
-            }
-          : {
-              type: "extrusion",
-              // Its weight sizes this circle, whatever radius stands here.
-              outer: [
-                {
-                  center: { x: 0, y: 0 },
-                  radii: { x: 0.015, y: 0.015 },
-                  from: 0,
-                  to: 360,
-                },
-              ],
-              // Short vertical leads keep both endcaps horizontal at the head and butt.
-              course: {
-                along: {
-                  points: [
-                    { x: 0, y: 0, z: 0 },
-                    { x: 0, y: scaled(0.05, handle), z: 0 },
-                    { x: 0, y: scaled(0.5, handle), z: bow },
-                    { x: 0, y: scaled(0.95, handle), z: 0 },
-                    { x: 0, y: handle, z: 0 },
-                  ],
-                },
-              },
-              weight,
+        enabled: difference<LongImplementDrawDimension>(1, bent),
+        shape: {
+          type: "strut",
+          radius: weight,
+          from: { part: null, offset: { y: edge } },
+          to: { part: null, offset: { y: length } },
+        },
+        color: colors.handle,
+      },
+      {
+        id: "shaft",
+        enabled: bent,
+        shape: {
+          type: "extrusion",
+          // Its weight sizes this circle, whatever radius stands here.
+          outer: [
+            {
+              center: { x: 0, y: 0 },
+              radii: { x: 0.015, y: 0.015 },
+              from: 0,
+              to: 360,
             },
+          ],
+          // Short vertical leads keep both endcaps horizontal at the head and butt.
+          course: {
+            along: {
+              points: [
+                { x: 0, y: 0, z: 0 },
+                { x: 0, y: scaled(0.05, handle), z: 0 },
+                { x: 0, y: scaled(0.5, handle), z: bow },
+                { x: 0, y: scaled(0.95, handle), z: 0 },
+                { x: 0, y: handle, z: 0 },
+              ],
+            },
+          },
+          weight,
+        },
         color: colors.handle,
       },
     ],
     // The shaft goes through the head's eye, which is not cut out of the head.
     fits: [{ parts: ["shaft", "head"], depth: scaled(0.5, thick) }],
     connections: [
-      ...(straight
-        ? []
-        : [{ parent: { part: null, offset: { y: edge } }, child: { part: "shaft" } }]),
+      {
+        enabled: bent,
+        parent: { part: null, offset: { y: edge } },
+        child: { part: "shaft" },
+      },
       {
         parent: {
           part: "shaft",

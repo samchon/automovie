@@ -22,7 +22,7 @@ export function prepareMovement(
   readonly sameCosts?: ReturnType<typeof prepareCostComparison>;
 } {
   return {
-    plan: prepareSolvePlan((asked) => timed.passes.orderSolve(asked)),
+    plan: prepareSolvePlan((asked) => timed.passes.orderSolve(asked), timed.passes.weighRig),
     sameCosts: prepareCostComparison(timed),
     locks: locks ?? holdLocks(timed, pieces),
     solids: solidsAt(timed, pieces, []),

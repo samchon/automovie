@@ -6,22 +6,23 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieGeometryConstructionRelativeTolerance";
-import { AutoMovieGeometryNaturalSpline } from "../../../geometry/curve/AutoMovieGeometryNaturalSpline";
 import { AutoMovieGeometryLoftContract } from "../../../geometry/loft/AutoMovieGeometryLoftContract";
 import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { create as createViewHermite } from "../engineViewHermite/create";
-import { at as atViewParameter } from "../engineViewParameter/at";
-import { contains as containsViewParameter } from "../engineViewParameter/contains";
-import { prepare as prepareViewParameter } from "../engineViewParameter/prepare";
+import { createNaturalSpline } from "../../curve-interpolation/createNaturalSpline";
+import * as createModule from "../engineViewHermite/create";
+import { findRangeFault } from "../engineViewHermite/findRangeFault";
+import { mapStation } from "../engineViewParameter/mapStation";
+import { prepare } from "../engineViewParameter/prepare";
 import { readViewOutlineError } from "./readViewOutlineError";
 
 /**
  * Prepare an outline from copied knots with authored derivatives.
  *
- * A refused premise or unrepresentable interpolation returns its diagnostic.
+ * Faults of the knots, poles, parameter and range are reported together, in that
+ * order. Only admitted ones are interpolated, where every overflow is reported.
  */
 export function create(
   outline: IAutoMovieViewPart.IOutline,
@@ -46,38 +47,39 @@ export function create(
     if (copied.jet !== undefined) hasJet = true;
   }
   const gap: number = AutoMovieGeometryLoftContract.splineGap(xs);
-  let stationsValid: boolean = count >= 2;
-  for (let i: number = 1; stationsValid && i < count; ++i)
-    if (!(xs[i]! > xs[i - 1]! && xs[i]! - xs[i - 1]! >= gap))
-      stationsValid = false;
+  const stationsValid: boolean = count >= 2 && xs.every(
+    (station: number, i: number): boolean =>
+      i === 0 || (station > xs[i - 1]! && station - xs[i - 1]! >= gap),
+  );
+  const errors: IAutoMovieViewOutline.IError[] = [];
   if (!stationsValid)
-    return refuse("outline", "$input.knots", knots,
+    errors.push(readViewOutlineError("outline", "$input.knots", knots,
       `knots ${knots.map((k: IAutoMovieViewPart.IKnot): string => `${k.site}@${k.station}=${k.value}`).join(", ")} are not at least two values by strictly increasing station`,
-    );
-  const poleErrors: IAutoMovieViewOutline.IError[] = [];
+    ));
   const poleLimit: number =
     AutoMovieGeometryConstructionRelativeTolerance * maxAbsValue;
   for (const end of ["bottom", "top"] as const) {
     const tip: number | undefined = ends[end];
-    if (tip === undefined) continue;
+    // Unordered knots have no terminal one.
+    if (tip === undefined || !stationsValid) continue;
     const knot: IAutoMovieViewPart.IKnot =
       end === "bottom" ? knots[0]! : knots[count - 1]!;
     if (knot.station !== tip || Math.abs(knot.value) > poleLimit)
-      poleErrors.push(readViewOutlineError(
+      errors.push(readViewOutlineError(
         "pole knot", `$input.knots[${end === "bottom" ? 0 : count - 1}]`, knot,
         `its ${end} knot ${knot.site}@${knot.station}=${knot.value} is not 0 at the pole station ${tip}`,
       ));
   }
-  if (
+  const crossed: boolean =
     ends.bottom !== undefined &&
     ends.top !== undefined &&
-    ends.top <= ends.bottom
-  )
-    poleErrors.push(readViewOutlineError("pole knot", "$input.ends", ends, "the top pole does not stand above the bottom pole"));
-  if (poleErrors.length !== 0)
-    return { success: false, value: null, errors: poleErrors };
-  const inferred: IAutoMovieConstructionOutlineParameter | undefined =
-    ends.bottom !== undefined && ends.top !== undefined
+    ends.top <= ends.bottom;
+  if (crossed)
+    errors.push(readViewOutlineError("pole knot", "$input.ends", ends, "the top pole does not stand above the bottom pole"));
+  // Crossed poles give no parameter, so only an authored one is judged.
+  const inferred: IAutoMovieConstructionOutlineParameter | undefined = crossed
+    ? undefined
+    : ends.bottom !== undefined && ends.top !== undefined
       ? { type: "angle", bottom: ends.bottom, top: ends.top }
       : ends.bottom !== undefined
         ? { type: "root", end: "bottom", pole: ends.bottom }
@@ -88,12 +90,12 @@ export function create(
     IAutoMovieConstructionOutlineParameter | undefined,
     IAutoMovieGeometryError,
     null
-  > = prepareViewParameter(outline.parameter ?? inferred);
-  if (!prepared.success) return prefix(prepared);
+  > = prepare(outline.parameter ?? inferred);
   retainWarnings(prepared.warnings);
+  if (!prepared.success) errors.push(...prepared.errors.map(outlineFinding));
   const chosen: IAutoMovieConstructionOutlineParameter | undefined =
-    prepared.value;
-  if (inferred !== undefined && outline.parameter !== undefined) {
+    prepared.success ? prepared.value : undefined;
+  if (prepared.success && inferred !== undefined && outline.parameter !== undefined) {
     const same: boolean =
       chosen?.type === "angle"
         ? (ends.bottom === undefined || chosen.bottom === ends.bottom) &&
@@ -103,18 +105,19 @@ export function create(
           chosen.end === inferred.end &&
           chosen.pole === inferred.pole;
     if (!same)
-      return refuse("pole parameter", "$input.parameter", outline.parameter,
+      errors.push(readViewOutlineError("pole parameter", "$input.parameter", outline.parameter,
         "the explicit source parameter does not match the closing part's pole parameter",
-      );
+      ));
   }
+  const range: IAutoMovieGeometryError | null = findRangeFault(outline.range);
+  if (range !== null) errors.push(outlineFinding(range));
+  if (errors.length !== 0) return refuseAll();
   const parameters: number[] = new Array<number>(count);
   for (let i: number = 0; i < count; ++i) {
     const s: number = xs[i]!;
     // A knot outside the parameter's domain has no source parameter.
-    if (!containsViewParameter(chosen, s))
-      return refuse("outline", "$input.knots", knots, "source parameters do not increase through the source knots");
-    const param: number = atViewParameter(chosen, s);
-    if (i > 0 && !(param > parameters[i - 1]!))
+    const param: number | null = mapStation(chosen, s);
+    if (param === null || (i > 0 && param <= parameters[i - 1]!))
       return refuse("outline", "$input.knots", knots, "source parameters do not increase through the source knots");
     parameters[i] = param;
   }
@@ -127,22 +130,26 @@ export function create(
       AutoMovieGeometryMath.overflowsBinary64(rise) ||
       AutoMovieGeometryMath.overflowsBinary64(rise / h)
     )
-      return refuse("outline", `$input.knots[${i}]`, [knots[i], knots[i + 1]],
+      errors.push(readViewOutlineError("outline", `$input.knots[${i}]`, [knots[i], knots[i + 1]],
         `source interval ${i} has unrepresentable cubic derivative coefficients`,
-      );
+      ));
   }
+  if (errors.length !== 0) return refuseAll();
   const spline: IAutoMovieNaturalCubicSpline =
-    AutoMovieGeometryNaturalSpline.create(parameters, ys);
+    createNaturalSpline(parameters, ys, false);
 
   // Detects overflow of this code's own spline solve, not an invalid input.
   if (spline.curvatures.some(AutoMovieGeometryMath.overflowsBinary64))
     return refuse("outline", "$input.knots", knots, "source has unrepresentable natural cubic coefficients");
   const requested: boolean = outline.range !== undefined || hasJet;
   const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError, null> | undefined =
-    requested ? createViewHermite(spline, knots, outline.range) : undefined;
+    requested ? createModule.create(spline, knots, outline.range) : undefined;
   // An outline without declared jets or range has no Hermite curve to refuse.
-  if (hermite !== undefined && !hermite.success) return prefix(hermite);
   retainWarnings(hermite?.warnings);
+  if (hermite !== undefined && !hermite.success) {
+    errors.push(...hermite.errors.map(outlineFinding));
+    return refuseAll();
+  }
   return {
     success: true,
     ...(warnings.length === 0 ? {} : { warnings }),
@@ -162,22 +169,16 @@ export function create(
     value: unknown,
     reason: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieViewOutline.IError> {
-    return {
-      success: false,
-      value: null,
-      errors: [readViewOutlineError(contract, path, value, reason)],
-      ...(warnings.length === 0 ? {} : { warnings }),
-    };
+    errors.push(readViewOutlineError(contract, path, value, reason));
+    return refuseAll();
   }
 
-  function prefix(
-    failed: IAutoMovieResult.IFailure<unknown, IAutoMovieGeometryError>,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieViewOutline.IError> {
-    retainWarnings(failed.warnings);
+  /** Refuse the outline with every fault found so far. */
+  function refuseAll(): IAutoMovieResult.IFailure<null, IAutoMovieViewOutline.IError> {
     return {
       success: false,
       value: null,
-      errors: failed.errors.map(outlineFinding),
+      errors,
       ...(warnings.length === 0 ? {} : { warnings }),
     };
   }

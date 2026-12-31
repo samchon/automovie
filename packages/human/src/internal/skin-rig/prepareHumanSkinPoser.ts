@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigPose,
@@ -10,16 +10,16 @@ import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 
 /** Prepare the rig of a skin for the poses at which its shapes are made. */
 export function prepareHumanSkinPoser(rig: IAutoMovieSkinRig): IHumanSkinPoser {
-  const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(rig);
+  const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig);
   const bonesOf = (
-    { frames }: RigPose.IPosedRig,
+    { frames }: AutoMovieGeometryRigPoseOperations.IPosedRig,
   ): readonly IAutoMovieResolvedBone[] =>
-    RigPose.linkBones(poser.rig, frames);
+    AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, frames);
   return {
     poser,
     rest: bonesOf(poser.rest),
     place: (values: readonly IAutoMovieRigPose.IValue[]): IHumanPlacedRig => {
-      const posed: RigPose.IPosedRig = poser.pose({ root: null, values });
+      const posed: AutoMovieGeometryRigPoseOperations.IPosedRig = poser.pose({ root: null, values });
       return { posed, bones: bonesOf(posed) };
     },
   };

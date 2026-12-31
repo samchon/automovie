@@ -6,6 +6,7 @@ import type {
 
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { prepareHullSupport } from "../support/prepareHullSupport";
 import { CONVEX_CORE_REACH } from "./CONVEX_CORE_REACH";
 import type { IConvexCore } from "./IConvexCore";
 
@@ -41,6 +42,7 @@ export function prepareConvexCore(shape: IAutoMoviePhysicalShape): IConvexCore {
   return {
     kind: "hull",
     coords,
+    support: prepareHullSupport(hull.vertices),
     count,
     gjkReady:
       hull.faces.length > 0 &&

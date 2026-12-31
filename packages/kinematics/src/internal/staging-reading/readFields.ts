@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingCycle } from "@automovie/interface";
 
 import type { IMirror } from "./IMirror";
@@ -24,7 +24,7 @@ export function readFields(
     reading,
     foldShifts(readNumbers(reading, entry)),
   );
-  const own: readonly (readonly [IAutoMovieStagingCycle.ISymmetry, Reading.ReadingPath])[] =
+  const own: readonly (readonly [IAutoMovieStagingCycle.ISymmetry, AutoMovieGeometryRigReadingOperations.ReadingPath])[] =
     (statement.type === "base" || statement.type === "keys") && statement.symmetry !== undefined
       ? [[{ body: statement.body, symmetry: statement.symmetry }, segments]]
       : [];

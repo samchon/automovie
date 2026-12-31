@@ -3,10 +3,12 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import type { AutoMovieArchetypeFloorCushion } from "../models/furniture/AutoMovieArchetypeFloorCushion";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
 import { FLOOR_CUSHION_UNITS } from "./FLOOR_CUSHION_UNITS";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
 type Kind = AutoMovieArchetypeFloorCushion.Kind;
@@ -121,7 +123,7 @@ const constraintsOf = (top: number): Readonly<
   ],
   beanBag: [
     {
-      terms: { diameter: 0.5 + 0.5 * top, bolsterDepth: -1 },
+      terms: { diameter: sum<never>(0.5, scaled<never>(0.5, top)), bolsterDepth: -1 },
       minimum: 0,
       reason: "The bolster leaves seat depth in front of it.",
     },

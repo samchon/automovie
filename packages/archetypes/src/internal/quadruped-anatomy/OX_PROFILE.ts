@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_COLORS } from "./OX_COLORS";
@@ -18,9 +19,9 @@ export const OX_PROFILE: IQuadrupedBodyProfileProps = {
     withers: OX_BODY_MEASURES.withers,
     body: OX_BODY_MEASURES.body,
     neck: OX_LIMB_SEGMENTS.neck,
-    neckRadius: 0.65 * OX_BODY_MEASURES.headWidth,
+    neckRadius: scaled(0.65, OX_BODY_MEASURES.headWidth),
     head: OX_BODY_MEASURES.head,
-    headRadius: 0.5 * OX_BODY_MEASURES.headWidth,
+    headRadius: scaled(0.5, OX_BODY_MEASURES.headWidth),
     tail: OX_BODY_MEASURES.tail,
   },
   fore: [...OX_LIMB_SEGMENTS.fore, OX_LIMB_SEGMENTS.digit],

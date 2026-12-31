@@ -1,13 +1,14 @@
-import { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
+import { AutoMovieArchetypeStylus } from "../../templates/props/AutoMovieArchetypeStylus";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
 
 /** What a hand and a tablet need of the stylus. */
 export const stylusCases: Readonly<Record<string, IArchetypeCase>> = {
   "stylus-released": {
-    create: () => AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStylus.part({ ...AutoMovieArchetypeStylus.REFERENCE }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "diameter"),
@@ -72,7 +73,7 @@ export const stylusCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "stylus-pressed": {
-    create: () => AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStylus.part({ ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }), { seed: 1 }),
     state: { sideButton: 0.00025 },
     promises: [
       ...padPromises("sideButtonPush", "button", "y", "max"),
@@ -94,11 +95,11 @@ export const stylusCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "stylus-of-its-author": {
-    create: () => AutoMovieArchetypeStylus.create({
-      sizes: "specimen", length: 0.17, diameter: 0.011, mass: 0.018,
+    create: () => asPartCase("case", AutoMovieArchetypeStylus.part({
+      sizes: "specimen", length: 0.17, diameter: 0.011, kg: 0.018,
       noseLength: 0.02, eraserLength: 0.008, buttonLength: 0.03, buttonWidth: 0.004,
       buttonRise: 0.001, buttonSetback: 0.06, buttonTravel: 0.0004,
-    }),
+    })),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "diameter"),
@@ -111,24 +112,24 @@ export const stylusCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "stylus-length-of-no-pen": {
-    create: () => AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE, model: "surfacePen", length: 0.155 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStylus.part({ ...AutoMovieArchetypeStylus.REFERENCE, model: "surfacePen", length: 0.155 }), { seed: 1 }),
     faults: true,
   },
   "stylus-model-beside-own-sizes": {
-    create: () => AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE, model: "proPen2", sizes: "specimen", length: 0.15, diameter: 0.012, mass: 0.018 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStylus.part({ ...AutoMovieArchetypeStylus.REFERENCE, model: "proPen2", sizes: "specimen", length: 0.15, diameter: 0.012, kg: 0.018 }), { seed: 1 }),
     faults: true,
   },
   "stylus-button-past-its-stop": {
-    create: () => AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStylus.part({ ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }), { seed: 1 }),
     state: { sideButton: 0.0005 },
     faults: true,
   },
   "stylus-button-on-the-nose": {
-    create: () => AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE, buttonSetback: 0.02 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStylus.part({ ...AutoMovieArchetypeStylus.REFERENCE, buttonSetback: 0.02 }), { seed: 1 }),
     faults: true,
   },
   "stylus-button-on-the-eraser": {
-    create: () => AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE, buttonSetback: 0.14 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStylus.part({ ...AutoMovieArchetypeStylus.REFERENCE, buttonSetback: 0.14 }), { seed: 1 }),
     faults: true,
   },
 };

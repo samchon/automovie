@@ -3,9 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { insphere } from "../../binary64/insphere";
 import { orient2d } from "../../binary64/orient2d";
 import { orient3d } from "../../binary64/orient3d";
+import { finiteCellContains } from "./finiteCellContains";
+import { writeSphereBound } from "./writeSphereBound";
 
 /**
  * Even-permutation face table for a tetrahedron `(v0, v1, v2, v3)`:
@@ -185,76 +186,6 @@ export function tetrahedralizeDelaunay(
     adjFace[c2 * 4 + f2] = f1;
   }
 
-  function writeSphereBound(
-    slot: number,
-    a: number,
-    b: number,
-    c: number,
-    d: number,
-  ): void {
-    const base: number = slot * 4;
-    const ax: number = px[a]!;
-    const ay: number = py[a]!;
-    const az: number = pz[a]!;
-    const rbx: number = px[b]! - ax;
-    const rby: number = py[b]! - ay;
-    const rbz: number = pz[b]! - az;
-    const rcx: number = px[c]! - ax;
-    const rcy: number = py[c]! - ay;
-    const rcz: number = pz[c]! - az;
-    const rdx: number = px[d]! - ax;
-    const rdy: number = py[d]! - ay;
-    const rdz: number = pz[d]! - az;
-    const b2: number = rbx * rbx + rby * rby + rbz * rbz;
-    const c2: number = rcx * rcx + rcy * rcy + rcz * rcz;
-    const d2: number = rdx * rdx + rdy * rdy + rdz * rdz;
-    const maxL2: number = b2 > c2 ? (b2 > d2 ? b2 : d2) : c2 > d2 ? c2 : d2;
-    const cdx: number = rcy * rdz - rcz * rdy;
-    const cdy: number = rcz * rdx - rcx * rdz;
-    const cdz: number = rcx * rdy - rcy * rdx;
-    const det: number = rbx * cdx + rby * cdy + rbz * cdz;
-    const absDet: number = det < 0 ? -det : det;
-    if (
-      maxL2 > 1e-200 &&
-      maxL2 < 1e200 &&
-      absDet > 1e-6 * maxL2 * Math.sqrt(maxL2)
-    ) {
-      const dbx: number = rdy * rbz - rdz * rby;
-      const dby: number = rdz * rbx - rdx * rbz;
-      const dbz: number = rdx * rby - rdy * rbx;
-      const bcx: number = rby * rcz - rbz * rcy;
-      const bcy: number = rbz * rcx - rbx * rcz;
-      const bcz: number = rbx * rcy - rby * rcx;
-      const inv2Det: number = 0.5 / det;
-      const ux: number = (b2 * cdx + c2 * dbx + d2 * bcx) * inv2Det;
-      const uy: number = (b2 * cdy + c2 * dby + d2 * bcy) * inv2Det;
-      const uz: number = (b2 * cdz + c2 * dbz + d2 * bcz) * inv2Det;
-      const r2: number = ux * ux + uy * uy + uz * uz;
-      if (r2 < 1e200) {
-        const ox: number = ax + ux;
-        const oy: number = ay + uy;
-        const oz: number = az + uz;
-        const r: number = Math.sqrt(r2);
-        const scale: number =
-          r +
-          Math.sqrt(maxL2) +
-          (ox < 0 ? -ox : ox) +
-          (oy < 0 ? -oy : oy) +
-          (oz < 0 ? -oz : oz);
-        const rBound: number = r + 1e-5 * scale + 1e-12;
-        cellSphere[base] = ox;
-        cellSphere[base + 1] = oy;
-        cellSphere[base + 2] = oz;
-        cellSphere[base + 3] = rBound * rBound;
-        return;
-      }
-    }
-    cellSphere[base] = 0;
-    cellSphere[base + 1] = 0;
-    cellSphere[base + 2] = 0;
-    cellSphere[base + 3] = Infinity;
-  }
-
   function cellContainsInBall(
     c: number,
     pointIndex: number,
@@ -268,28 +199,8 @@ export function tetrahedralizeDelaunay(
     const c2: number = cells[base + 2]!;
     const c3: number = cells[base + 3]!;
     if (c3 === n) return sideOf(c0, c1, c2, pointIndex) < 0;
-    const dxq: number = qx - cellSphere[base]!;
-    const dyq: number = qy - cellSphere[base + 1]!;
-    const dzq: number = qz - cellSphere[base + 2]!;
-    if (dxq * dxq + dyq * dyq + dzq * dzq > cellSphere[base + 3]!) return false;
-    return (
-      insphere(
-        px[c0]!,
-        py[c0]!,
-        pz[c0]!,
-        px[c1]!,
-        py[c1]!,
-        pz[c1]!,
-        px[c2]!,
-        py[c2]!,
-        pz[c2]!,
-        px[c3]!,
-        py[c3]!,
-        pz[c3]!,
-        qx,
-        qy,
-        qz,
-      ) < 0
+    return finiteCellContains(
+      cellSphere, base, px, py, pz, c0, c1, c2, c3, qx, qy, qz,
     );
   }
 
@@ -303,7 +214,7 @@ export function tetrahedralizeDelaunay(
   cells[2] = sc;
   cells[3] = sd;
   cellAlive[0] = 1;
-  writeSphereBound(0, sa, sb, sc, sd);
+  writeSphereBound(cellSphere, px, py, pz, 0, sa, sb, sc, sd);
 
   // Hull 1 across f=0 (opp sa): reversed (sb, sd, sc) -> (sb, sc, sd, n)
   cells[4] = sb;
@@ -581,7 +492,7 @@ export function tetrahedralizeDelaunay(
         cells[base + 1] = vb;
         cells[base + 2] = vc;
         cells[base + 3] = i;
-        writeSphereBound(nc, va, vb, vc, i);
+        writeSphereBound(cellSphere, px, py, pz, nc, va, vb, vc, i);
         link(nc, 3, nb, nbf);
         pairInternalEdge(vb, vc, nc, 0, htMask);
         pairInternalEdge(vc, va, nc, 1, htMask);

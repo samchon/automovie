@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { AutoMovieArchetypeWindowCovering } from "../../templates/architecture/AutoMovieArchetypeWindowCovering";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -17,7 +17,7 @@ const CLOTH = AutoMovieArchetypeWindowCovering.REFERENCE.curtainPanel;
 const BLINDS = AutoMovieArchetypeWindowCovering.REFERENCE.blinds;
 
 const curtain = (changes: Changes = {}) =>
-  AutoMovieArchetypeWindowCovering.create({
+  AutoMovieArchetypeWindowCovering.part({
     kind: "curtain",
     ...CURTAIN,
     ...changes,
@@ -27,7 +27,7 @@ const curtain = (changes: Changes = {}) =>
 const fitted = (
   fittings: Partial<AutoMovieArchetypeWindowCovering.ICurtainFittings>,
 ) =>
-  AutoMovieArchetypeWindowCovering.create({
+  AutoMovieArchetypeWindowCovering.part({
     kind: "curtain",
     ...CURTAIN,
     spacings: 5,
@@ -35,14 +35,14 @@ const fitted = (
   });
 
 const blinds = (changes: Changes = {}) =>
-  AutoMovieArchetypeWindowCovering.create({
+  AutoMovieArchetypeWindowCovering.part({
     kind: "blinds",
     ...BLINDS,
     ...changes,
   });
 
 const cloth = (changes: Changes = {}) =>
-  AutoMovieArchetypeWindowCovering.create({
+  AutoMovieArchetypeWindowCovering.part({
     kind: "curtainPanel",
     ...CLOTH,
     ...changes,

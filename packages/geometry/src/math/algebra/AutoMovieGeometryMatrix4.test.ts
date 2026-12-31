@@ -7,6 +7,21 @@ import { AutoMovieGeometryMatrix4 } from "./AutoMovieGeometryMatrix4";
 import { AutoMovieGeometryQuaternion } from "./AutoMovieGeometryQuaternion";
 
 describe("AutoMovieGeometryMatrix4", (): void => {
+  test("refuses opposing overflowing products in minors and determinants", () => {
+    for (const h of [1e110, 1e200]) {
+      const singular: number[] = [
+        h, h, 0, 0, h, h, 0, 0, h, h, h, 0, 0, 0, 0, 1,
+      ];
+      assert.equal(AutoMovieGeometryMatrix4.invert(singular), null);
+      assert.equal(AutoMovieGeometryMatrix4.normalMatrix(singular), null);
+    }
+    const diagonal: number[] = [
+      1e200, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
+    ];
+    assert.equal(AutoMovieGeometryMatrix4.invert(diagonal)?.[0], 1e-200);
+    assert.equal(AutoMovieGeometryMatrix4.normalMatrix(diagonal)?.[0], 1e-200);
+  });
+
   test("transformDrawingPoint applies a column-major 4 x 4 matrix to a point", (): void => {
     /** Rounding of one affine product. */
     const ROUNDING: number = 1e-12;
@@ -542,7 +557,67 @@ describe("AutoMovieGeometryMatrix4.invert and normalMatrix", (): void => {
     assertIdentity(AutoMovieGeometryMatrix4.multiply(invProj, projective), 1e-12);
   });
 
-  test("invert returns null on singular, subnormal-determinant and overflowing matrices", (): void => {
+  test("decompose reads each TRS entry once and keeps a mirrored extreme basis", () => {
+    const values = [0, -1e308, 0, 0, -2, 0, 0, 0, 0, 0, 3, 0, 1, 2, 3, 1];
+    const matrix = values.slice();
+    let reads = 0;
+    for (const [index, value] of values.entries())
+      Object.defineProperty(matrix, index, {
+        get(): number {
+          ++reads;
+          return value;
+        },
+      });
+    const result = AutoMovieGeometryMatrix4.decompose(matrix);
+    assert.deepEqual(result.position, { x: 1, y: 2, z: 3 });
+    assert.deepEqual(result.scale, { x: -1e308, y: 2, z: 3 });
+    assert.ok(Math.abs(result.rotation.z - Math.SQRT1_2) <= Number.EPSILON);
+    assert.equal(reads, 12);
+  });
+
+  test("recovers diagonal and non-symmetric inverses with unrepresentable determinants", () => {
+    for (const s of [1e-120, 1e-110, 1e160, 1e200]) {
+      const m = [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1];
+      const r = 1 / s;
+      assert.deepEqual(AutoMovieGeometryMatrix4.invert(m),
+        [r, 0, 0, 0, 0, r, 0, 0, 0, 0, r, 0, 0, 0, 0, 1]);
+      assert.deepEqual(AutoMovieGeometryMatrix4.normalMatrix(m), [r, 0, 0, 0, r, 0, 0, 0, r]);
+      m[4] = s;
+      assert.deepEqual(AutoMovieGeometryMatrix4.normalMatrix(m), [r, 0, 0, -r, r, 0, 0, 0, r]);
+    }
+    // (1+d)(1-d) rounds to one, but the determinant is exactly -d squared.
+    const d = 2 ** -27;
+    const m = [1 + d, 1, 0, 0, 1, 1 - d, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    assert.equal(AutoMovieGeometryMatrix4.invert(m)?.[1], 2 ** 54);
+    assert.equal(AutoMovieGeometryMatrix4.normalMatrix(m)?.[1], 2 ** 54);
+  });
+
+  test("invert and normalMatrix recover finite signed shears across determinant range", () => {
+    for (const s of [1e-120, 1e-110, 1e160, 1e308]) {
+      const m = [
+        0, s, 0, 0,
+        s, s, 0, 0,
+        0, 0, -s, 0,
+        1, 0, 0, 1,
+      ];
+      const inv = AutoMovieGeometryMatrix4.invert(m);
+      assert.ok(inv);
+      assertIdentity(AutoMovieGeometryMatrix4.multiply(m, inv), 1e-14);
+      const r = 1 / s;
+      assert.deepEqual(AutoMovieGeometryMatrix4.normalMatrix(m), [
+        -r, r, 0, r, 0, 0, 0, 0, -r,
+      ]);
+    }
+    const projective = [
+      0, 0, 0, 1e200, 0, 1e-200, 0, 0,
+      0, 0, 1e200, 0, 1e-200, 0, 0, 0,
+    ];
+    const inverse = AutoMovieGeometryMatrix4.invert(projective);
+    assert.ok(inverse);
+    assertIdentity(AutoMovieGeometryMatrix4.multiply(projective, inverse), 1e-14);
+  });
+
+  test("invert returns null on singular matrices or an unrepresentable inverse", (): void => {
     const singular: number[] = [
       1, 0, 0, 0,
       0, 0, 0, 0,
@@ -551,21 +626,8 @@ describe("AutoMovieGeometryMatrix4.invert and normalMatrix", (): void => {
     ];
     assert.equal(AutoMovieGeometryMatrix4.invert(singular), null);
 
-    const subnormal: number[] = [
-      1e-110, 0, 0, 0,
-      0, 1e-110, 0, 0,
-      0, 0, 1e-110, 0,
-      0, 0, 0, 1,
-    ];
-    assert.equal(AutoMovieGeometryMatrix4.invert(subnormal), null);
-
-    const huge: number[] = [
-      1e160, 0, 0, 0,
-      0, 1e160, 0, 0,
-      0, 0, 1e160, 0,
-      0, 0, 0, 1,
-    ];
-    assert.equal(AutoMovieGeometryMatrix4.invert(huge), null);
+    singular[5] = Number.MIN_VALUE;
+    assert.equal(AutoMovieGeometryMatrix4.invert(singular), null);
   });
 
   test("normalMatrix preserves normal-tangent orthogonality under shear and reflection and rejects singular or overflowing blocks", (): void => {
@@ -603,7 +665,7 @@ describe("AutoMovieGeometryMatrix4.invert and normalMatrix", (): void => {
       assert.ok(Math.abs(actual - expected) <= 1e-11, `${actual} vs ${expected}`);
     }
 
-    // Singular, subnormal and overflowing linear blocks return null.
+    // Singular blocks and overflowing quotients return null.
     assert.equal(
       AutoMovieGeometryMatrix4.normalMatrix([
         1, 0, 0, 0,
@@ -615,18 +677,9 @@ describe("AutoMovieGeometryMatrix4.invert and normalMatrix", (): void => {
     );
     assert.equal(
       AutoMovieGeometryMatrix4.normalMatrix([
-        1e-120, 0, 0, 0,
-        0, 1e-120, 0, 0,
-        0, 0, 1e-120, 0,
-        0, 0, 0, 1,
-      ]),
-      null,
-    );
-    assert.equal(
-      AutoMovieGeometryMatrix4.normalMatrix([
-        1e160, 0, 0, 0,
-        0, 1e160, 0, 0,
-        0, 0, 1e160, 0,
+        Number.MIN_VALUE, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
         0, 0, 0, 1,
       ]),
       null,

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
+import type { AutoMovieArchetypeCyclingHelmet } from "../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
 
 /** Authored colors of a cycling helmet, which its author may replace. */
 export const CYCLING_HELMET_COLORS: Readonly<

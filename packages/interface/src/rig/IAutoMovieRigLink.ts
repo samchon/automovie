@@ -1,5 +1,6 @@
 import type { IAutoMovieRigContents } from "./IAutoMovieRigContents";
 import type { IAutoMovieRigFlow } from "./IAutoMovieRigFlow";
+import type { IAutoMovieRigForm } from "./IAutoMovieRigForm";
 import type { IAutoMovieRigMass } from "./IAutoMovieRigMass";
 import type { IAutoMovieRigSolid } from "./IAutoMovieRigSolid";
 
@@ -38,4 +39,10 @@ export interface IAutoMovieRigLink {
    * the report names them with their error.
    */
   readonly flow?: IAutoMovieRigFlow;
+
+  /**
+   * Solids that change with a rig channel (from an authored part form with `follows`).
+   * Absent, {@link solids} stays fixed at rest.
+   */
+  readonly forms?: readonly IAutoMovieRigForm[];
 }

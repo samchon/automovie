@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypePolearm } from "../models/weapons/AutoMovieArchetypePolearm";
 import { POLEARM_LANCE } from "./POLEARM_LANCE";
 import { POLEARM_SPEAR_MASS_SOURCE } from "./POLEARM_SPEAR_MASS_SOURCE";
 

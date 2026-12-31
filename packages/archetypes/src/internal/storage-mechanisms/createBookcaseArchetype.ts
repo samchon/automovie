@@ -1,8 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBookcase } from "../../models/furniture/AutoMovieArchetypeBookcase";
-import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
-import { createStorageArchetype } from "./createStorageArchetype";
+import type { AutoMovieArchetypeBookcase } from "../models/furniture/AutoMovieArchetypeBookcase";
+import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 
 /** An open bookcase on a base board, whose shelves share the height above it. */
 export function createBookcaseArchetype(
@@ -12,8 +11,7 @@ export function createBookcaseArchetype(
   AutoMovieArchetypeBookcase.Affordance,
   AutoMovieArchetypeStorage.Dimension
 > {
-  // Its form gives it no other contact than those of this door.
-  return createStorageArchetype(
+  return AutoMovieArchetypeStorage.create(
     { ...params, kind: "bookcase" },
     seed,
   ) as IAutoMovieModelDeclaration<

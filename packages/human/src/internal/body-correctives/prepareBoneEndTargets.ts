@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMeshMorphTarget,
@@ -17,12 +17,10 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import type { IBoneEnd } from "./IBoneEnd";
-import {
-  isFullMirror,
-  isSagittalMirrorDir,
-  isSagittalMirrorVec,
-  mirrorBoneName,
-} from "./mirrorBodyTarget";
+import { MIRROR_TOLERANCE } from "./MIRROR_TOLERANCE";
+import { isSagittalMirrorDir } from "./isSagittalMirrorDir";
+import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
+import { mirrorBoneName } from "./mirrorBoneName";
 
 /**
  * Show the blunt end of a bone where a hinge bends far enough to bare it.
@@ -67,7 +65,59 @@ export function prepareBoneEndTargets(
   const { positions, normals }: typeof skin = skin;
   const least: number = leastHumanShift(skin.accuracy);
   const shift: Float64Array = new Float64Array(positions.length);
-  const fullPartners: Int32Array | undefined = isFullMirror(partners) ? partners : undefined;
+  const vertexCount: number = positions.length / 3;
+  const fullPartners: Int32Array | undefined =
+    partners !== undefined && partners.length === vertexCount
+      ? partners
+      : undefined;
+  // A transferred surface can keep the same topology and normals after
+  // a girth edit. Check the actual samples used to size the bone end.
+  const mirroredRow = (v: number, p: number): boolean => {
+    if (p < 0 || fullPartners![p] !== v) return false;
+    const i: number = 3 * v;
+    const j: number = 3 * p;
+    return (
+      positions[i] === positions[j] &&
+      positions[i + 1] === positions[j + 1] &&
+      positions[i + 2] === -positions[j + 2]! &&
+      Math.abs(normals[i]! - normals[j]!) <= MIRROR_TOLERANCE &&
+      Math.abs(normals[i + 1]! - normals[j + 1]!) <= MIRROR_TOLERANCE &&
+      Math.abs(normals[i + 2]! + normals[j + 2]!) <= MIRROR_TOLERANCE
+    );
+  };
+  const locallyMirrored = (
+    jointA: IAutoMovieVector3,
+    jointB: IAutoMovieVector3,
+    radius: number,
+    target: IAutoMovieMeshMorphTarget | null,
+  ): boolean => {
+    if (fullPartners === undefined) return false;
+    if (target?.indices) {
+      for (let i: number = 0; i < target.indices.length; ++i) {
+        const v: number = target.indices[i]!;
+        const p: number = fullPartners[v]!;
+        if (!mirroredRow(v, p)) return false;
+      }
+    }
+    const pad: number = radius + 1e-6;
+    const ay: number = jointA.y;
+    const by: number = jointB.y;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const y: number = positions[3 * v + 1]!;
+      const nearA: boolean =
+        Math.abs(y - ay) < pad &&
+        Math.abs(positions[3 * v]! - jointA.x) < pad &&
+        Math.abs(positions[3 * v + 2]! - jointA.z) < pad;
+      const nearB: boolean =
+        Math.abs(y - by) < pad &&
+        Math.abs(positions[3 * v]! - jointB.x) < pad &&
+        Math.abs(positions[3 * v + 2]! - jointB.z) < pad;
+      if (!nearA && !nearB) continue;
+      const p: number = fullPartners[v]!;
+      if (!mirroredRow(v, p)) return false;
+    }
+    return true;
+  };
   const solved: Map<string, {
     readonly end: IBoneEnd;
     readonly joint: IAutoMovieVector3;
@@ -83,13 +133,13 @@ export function prepareBoneEndTargets(
     if (bone === undefined || above === undefined) return [];
     const joint: IAutoMovieVector3 = bone.worldPosition;
     const axes: IHumanJointAxes = joints.axes[end.bone] ?? DEFAULT_JOINT_AXES;
-    const across: IAutoMovieVector3 = V.normalize(Q.rotateVector(bone.worldRotation, axes.flexion));
-    const twist: IAutoMovieVector3 = V.normalize(Q.rotateVector(bone.worldRotation, axes.twist));
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryQuaternion.rotateVector(bone.worldRotation, axes.flexion));
+    const twist: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryQuaternion.rotateVector(bone.worldRotation, axes.twist));
     const down: IAutoMovieVector3 =
-      V.dot(twist, V.subtract(joint, above.worldPosition)) < 0 ? V.scale(twist, -1) : twist;
+      AutoMovieGeometryVector3.dot(twist, AutoMovieGeometryVector3.subtract(joint, above.worldPosition)) < 0 ? AutoMovieGeometryVector3.scale(twist, -1) : twist;
     // The side that opens as the hinge flexes.
-    const open: IAutoMovieVector3 = V.scale(
-      V.cross(across, down),
+    const open: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.cross(across, down),
       -(joints.rests[end.bone]?.flexion?.sign ?? 1),
     );
     if (fullPartners !== undefined) {
@@ -107,7 +157,13 @@ export function prepareBoneEndTargets(
         isSagittalMirrorVec(other.above, above.worldPosition) &&
         isSagittalMirrorVec(other.down, down) &&
         isSagittalMirrorVec(other.open, open) &&
-        isSagittalMirrorDir(other.across, across)
+        isSagittalMirrorDir(other.across, across) &&
+        locallyMirrored(
+          other.joint,
+          joint,
+          NEAR * AutoMovieGeometryVector3.distance(joint, above.worldPosition),
+          other.target,
+        )
       ) {
         if (other.target === null) return [];
         const reflected = reflectHumanShape(other.target, fullPartners);
@@ -126,24 +182,42 @@ export function prepareBoneEndTargets(
       }
     }
     observe?.(end.bone);
-    const length: number = V.distance(joint, above.worldPosition);
+    const length: number = AutoMovieGeometryVector3.distance(joint, above.worldPosition);
 
     // The skin around the joint: along the limb, across it and towards the open side. The skin of
     // a limb beside this one faces the joint and does not count.
     const near: ISample[] = [];
-    for (let v: number = 0; v < positions.length / 3; ++v) {
-      const way: IAutoMovieVector3 = {
-        x: positions[3 * v]! - joint.x,
-        y: positions[3 * v + 1]! - joint.y,
-        z: positions[3 * v + 2]! - joint.z,
-      };
-      const [along, x, z]: number[] = [V.dot(way, down), V.dot(way, across), V.dot(way, open)];
+    const nearLim: number = NEAR * length;
+    const nearLim2: number = nearLim * nearLim;
+    const jx: number = joint.x;
+    const jy: number = joint.y;
+    const jz: number = joint.z;
+    const dx: number = down.x;
+    const dy: number = down.y;
+    const dz: number = down.z;
+    const ax: number = across.x;
+    const ay: number = across.y;
+    const az: number = across.z;
+    const ox: number = open.x;
+    const oy: number = open.y;
+    const oz: number = open.z;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const o: number = 3 * v;
+      const wy: number = positions[o + 1]! - jy;
+      if (Math.abs(wy) >= nearLim) continue;
+      const wx: number = positions[o]! - jx;
+      if (Math.abs(wx) >= nearLim) continue;
+      const wz: number = positions[o + 2]! - jz;
+      if (Math.abs(wz) >= nearLim) continue;
       const facing: number =
-        normals[3 * v]! * way.x + normals[3 * v + 1]! * way.y + normals[3 * v + 2]! * way.z;
-      if (
-        facing > 0 && Math.abs(along!) < NEAR * length && M.hypot(x!, z!) < NEAR * length
-      )
-        near.push({ v, along: along!, x: x!, z: z! });
+        normals[o]! * wx + normals[o + 1]! * wy + normals[o + 2]! * wz;
+      if (facing <= 0) continue;
+      const along: number = wx * dx + wy * dy + wz * dz;
+      if (Math.abs(along) >= nearLim) continue;
+      const x: number = wx * ax + wy * ay + wz * az;
+      const z: number = wx * ox + wy * oy + wz * oz;
+      if (x * x + z * z < nearLim2)
+        near.push({ v, along, x, z });
     }
     const level: ISample[] = near.filter(({ along }) => Math.abs(along) < LEVEL * length);
     if (level.length === 0) {
@@ -173,12 +247,12 @@ export function prepareBoneEndTargets(
     const moved: number[] = [];
     for (const { v, along, x: own, z } of near) {
       const x: number = own - middle;
-      const from: number = M.hypot(x, z);
+      const from: number = AutoMovieGeometryMath.hypot(x, z);
       const depth: number = depthAt(along);
       if (z <= 0 || depth <= 0) continue;
       // The place on the drum in the direction of this one.
-      const share: number = M.pow(
-        M.pow(Math.abs(x) / half, end.square) + M.pow(z / depth, end.square),
+      const share: number = AutoMovieGeometryMath.pow(
+        AutoMovieGeometryMath.pow(Math.abs(x) / half, end.square) + AutoMovieGeometryMath.pow(z / depth, end.square),
         1 / end.square,
       );
       const gap: number = from / share - from;
@@ -190,9 +264,9 @@ export function prepareBoneEndTargets(
         rampBetween(end.reach[1] * half, end.reach[0] * half, Math.abs(along));
       if (push < least) continue;
       moved.push(v);
-      const out: IAutoMovieVector3 = V.add(
-        V.scale(across, (push * x) / from),
-        V.scale(open, (push * z) / from),
+      const out: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+        AutoMovieGeometryVector3.scale(across, (push * x) / from),
+        AutoMovieGeometryVector3.scale(open, (push * z) / from),
       );
       shift[3 * v] = out.x;
       shift[3 * v + 1] = out.y;

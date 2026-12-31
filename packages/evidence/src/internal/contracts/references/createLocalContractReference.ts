@@ -1,9 +1,7 @@
 import type { IEvidenceMarkdownReference } from "@wrtnlabs/evidence";
-import fs from "node:fs";
 import path from "node:path";
 
-import { createContractDirectory } from "../createContractDirectory";
-import { createContractRoot } from "../createContractRoot";
+import type { IStory } from "../../manuscript/IStory";
 
 /**
  * Creates a reference only when the production's own contract file exists.
@@ -16,12 +14,12 @@ import { createContractRoot } from "../createContractRoot";
 export function createLocalContractReference(
   props: ICreateLocalContractReferenceProps,
 ): IEvidenceMarkdownReference | undefined {
-  const directory: string = createContractDirectory(props, props.scope);
-  if (!fs.existsSync(path.join(directory, props.scope, props.file)))
+  const tree = props.story.contractTree("local");
+  if (!props.story.hasContract(path.join(tree.directory, props.scope, props.file)))
     return undefined;
   return {
     type: "markdown",
-    root: createContractRoot(props, props.scope),
+    root: tree.root,
     files: [`${props.scope}/${props.file}`],
     symbol: "h2",
     ...(props.checklist ? { checklist: true } : {}),
@@ -30,7 +28,7 @@ export function createLocalContractReference(
 }
 
 interface ICreateLocalContractReferenceProps {
-  location: string;
+  story: IStory;
   scope: "language" | "work";
   file: string;
   checklist: boolean;

@@ -5,7 +5,8 @@ import type {
   IAutoMovieModelPhysics,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
@@ -47,21 +48,21 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   } {
   const { body, withers, section, ears } = props;
   const { croup } = body;
-  const ofHeight = (share: number): number => share * withers;
+  const ofHeight = (share: Value): Value => MEASURE.times(share, withers);
   /** The same measure the other way along its axis. */
-  const opposite = (value: number): number => -value;
-  const back: number = ofHeight(body.back);
+  const opposite = (value: Value): Value => MEASURE.times(-1, value);
+  const back: Value = ofHeight(body.back);
   const { trunk, track } = declareQuadrupedFrame(props);
   /** From the middle of the trunk to either end of its axis. */
   const middle: Value = scaled(0.5, trunk);
   const behind: Value = scaled(-0.5, trunk);
   const headRadius = measureQuadruped(body.head.radius, withers);
-  const humpRadius: number = ofHeight(body.withers);
+  const humpRadius: Value = ofHeight(body.withers);
   const { coat, tail } = body.colors;
   const mass: Readonly<IQuadrupedProportionsBodyMass> | undefined = body.mass;
   const weigh = (
-    share: number | undefined,
-  ): Pick<IAutoMovieModelElement, "share"> =>
+    share: Value | undefined,
+  ): Pick<Part, "share"> =>
     share === undefined ? {} : { share };
 
   const torso = {
@@ -201,13 +202,17 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
         radius: headRadius,
         round: true,
         from: { part: "neck", align: { y: "max" } },
-        to: reach(
-          { part: "neck", align: { y: "max" } },
-          "length" in nose
-            ? nose
-            : { rise: opposite(nose.drop), ahead: nose.ahead },
-          withers,
-        ),
+        to: "length" in nose
+          ? reach({ part: "neck", align: { y: "max" } }, nose, withers)
+          : {
+              part: "neck",
+              align: { y: "max" },
+              axes: "model",
+              reach: {
+                y: scaled(-1, { dimension: "noseDrop" }),
+                z: { dimension: "noseAhead" },
+              },
+            },
       },
       ...(body.head.ears === undefined && ears === undefined
         ? weigh(mass?.head)
@@ -233,11 +238,12 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
             to: reach(
               root,
               caudal,
-              withers / AutoMovieArchetypeQuadrupedBody.TAIL.length,
+              withers,
+              AutoMovieArchetypeQuadrupedBody.TAIL.length,
             ),
           },
           ...weigh(
-            mass && mass.tail / AutoMovieArchetypeQuadrupedBody.TAIL.length,
+            mass && { operator: "/", left: mass.tail, right: AutoMovieArchetypeQuadrupedBody.TAIL.length },
           ),
         };
       },
@@ -310,10 +316,10 @@ type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
 /** A bar's far end from its near one, fractions of the height at the withers. */
 interface IOffset {
   /** Above the near end. */
-  rise: number;
+  rise: Value;
 
   /** Ahead of the near end. */
-  ahead: number;
+  ahead: Value;
 }
 
 /**
@@ -323,21 +329,23 @@ interface IOffset {
 function reach(
   from: Anchor,
   bar: Readonly<IOffset> | Readonly<IQuadrupedProportionsRay>,
-  scale: number,
+  scale: Value,
+  links: number = 1,
 ): Anchor {
+  const step = (full: Value): Value => ({ operator: "/", left: full, right: links });
   return "length" in bar
     ? {
         ...from,
         axes: "model",
-        turn: { x: 90 - bar.pitch },
-        reach: { y: measureQuadruped(bar.length, scale) },
+        turn: { x: MEASURE.less(90, bar.pitch) },
+        reach: { y: step(measureQuadruped(bar.length, scale)) },
       }
     : {
         ...from,
         axes: "model",
         reach: {
-          y: bar.rise * scale,
-          z: bar.ahead * scale,
+          y: step(MEASURE.times(bar.rise, scale)),
+          z: step(MEASURE.times(bar.ahead, scale)),
         },
       };
 }

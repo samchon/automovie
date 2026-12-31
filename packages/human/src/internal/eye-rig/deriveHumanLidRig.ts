@@ -120,6 +120,9 @@ export function deriveHumanLidRig(input: {
   }
   for (const { eye, radius, equator, cx, cy, cz, vertices } of preparedEyes) {
     const left: boolean = HUMAN_JOINT_TABLE.get(eye.bone)?.side === "left";
+    // Measure lateral offset outward from the median plane so left and right eyes
+    // share identical column boundaries on a symmetric face.
+    const out: number = cz < 0 ? -1 : 1;
     const gaps: Float64Array = new Float64Array(vertices.length);
     let peakUpper: number = 0;
     let peakLower: number = 0;
@@ -147,7 +150,7 @@ export function deriveHumanLidRig(input: {
       )
         return;
       near.push(v);
-      const dz: number = input.positions[3 * v + 2]! - cz;
+      const dz: number = out * (input.positions[3 * v + 2]! - cz);
       zMin = Math.min(zMin, dz);
       zMax = Math.max(zMax, dz);
     });
@@ -162,7 +165,7 @@ export function deriveHumanLidRig(input: {
     for (const v of near) {
       const dx: number = input.positions[3 * v]! - cx;
       const dy: number = input.positions[3 * v + 1]! - cy;
-      const dz: number = input.positions[3 * v + 2]! - cz;
+      const dz: number = out * (input.positions[3 * v + 2]! - cz);
       const c: number = Math.min(columns - 1, Math.floor((dz - zMin) / COLUMN));
       const phi: number = (AutoMovieGeometryMath.atan2(dy, dx) * 180) / Math.PI;
       if (input.upper[v]! >= MARGIN_SHARE * peakUpper && phi < upperPhi[c]!) {
@@ -217,10 +220,12 @@ export function deriveHumanLidRig(input: {
       for (let i: number = 1; i < arc.length; ++i) {
         const a: number = 3 * arc[i - 1]!;
         const b: number = 3 * arc[i]!;
-        const start: number = p[a + 2]!;
-        const end: number = p[b + 2]!;
-        if (start > cz || end <= cz) continue;
-        const t: number = (cz - start) / (end - start);
+        const start: number = out * (p[a + 2]! - cz);
+        const end: number = out * (p[b + 2]! - cz);
+        const lo: number = start < end ? start : end;
+        const hi: number = start < end ? end : start;
+        if (lo > 0 || hi <= 0) continue;
+        const t: number = -start / (end - start);
         const x: number = p[a]! + t * (p[b]! - p[a]!) - cx;
         const y: number = p[a + 1]! + t * (p[b + 1]! - p[a + 1]!) - cy;
         return AutoMovieGeometryMath.atan2(y, x) * 180 / Math.PI;
@@ -255,7 +260,7 @@ export function deriveHumanLidRig(input: {
     }
 
     for (const v of vertices) {
-      const dz: number = input.positions[3 * v + 2]! - cz;
+      const dz: number = out * (input.positions[3 * v + 2]! - cz);
       const k: number = at(fissures, dz, 0) / contact;
       let u: number = k *
         Math.min(1, input.upper[v]! / at(upperMargins, dz, null));

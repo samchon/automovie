@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -51,6 +51,40 @@ test("scales a displacement up by the source position's absolute morph influence
   );
   mesh.morphTargetInfluences[9] = Math.fround(0.099);
   assert.ok(adapter.prepareDisplacement()(0, { x: 1, y: 0, z: 0 }).x > 900);
+});
+
+test("solves one joint's skin once for the vertices that follow it alone", () => {
+  const skinned: THREE.BufferGeometry = new THREE.BufferGeometry();
+  skinned.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
+  // Two vertices on the first joint, one on the second and one half on each.
+  skinned.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(
+    [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0], 4));
+  skinned.setAttribute("skinWeight", new THREE.Float32BufferAttribute(
+    [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0], 4));
+  const bones: THREE.Bone[] = [new THREE.Bone(), new THREE.Bone()];
+  const mesh: THREE.SkinnedMesh = new THREE.SkinnedMesh(skinned, new THREE.MeshBasicMaterial());
+  mesh.add(...bones);
+  mesh.bind(new THREE.Skeleton(bones));
+  bones[0]!.scale.set(2, 2, 2);
+  bones[1]!.scale.set(4, 4, 4);
+  mesh.updateMatrixWorld(true);
+  mesh.skeleton.update();
+  const transforms = vi.spyOn(mesh, "applyBoneTransform");
+  const displace: ReturnType<ISurfaceVertexAdapter["prepareDisplacement"]> =
+    createSurfaceVertexAdapter(mesh).prepareDisplacement();
+  const counted = (index: number): [number, number] => {
+    const before: number = transforms.mock.calls.length;
+    const { x } = displace(index, { x: 1, y: 0, z: 0 });
+    return [x, transforms.mock.calls.length - before];
+  };
+  // Four basis images solve a transform; a solved joint needs none.
+  for (const [index, x, calls] of [
+    [0, 1 / 2, 4], [1, 1 / 2, 0], [2, 1 / 4, 4], [3, 1 / 3, 4], [3, 1 / 3, 4], [0, 1 / 2, 0],
+  ] as const) {
+    const [solved, made] = counted(index);
+    assert.ok(Math.abs(solved - x) < 1e-12, `${index}: ${solved}`);
+    assert.equal(made, calls, `calls at ${index}`);
+  }
 });
 
 test("undoes a skin's linear part on a displacement", () => {

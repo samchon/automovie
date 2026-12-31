@@ -16,6 +16,7 @@ import { listProxyCoverage } from "./listProxyCoverage";
 import { pairCollisionProxies } from "./pairCollisionProxies";
 import { placeCollectedProxy } from "./placeCollectedProxy";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
+import { queueCollisionPairs } from "./queueCollisionPairs";
 import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
 import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
 import { readCollisionIntangible } from "./readCollisionIntangible";
@@ -123,6 +124,9 @@ export function syncPersistentCollisionWorld(
 
   // 4. Revalidate existing pairs touching any dirty proxy (prune separated,
   // mark surviving overlaps dirty). Pairs of two parts at rest are untouched.
+  if (!dirtyProxies.length) return true;
+  delete world.collected;
+  const fresh: IPersistentBroadphasePair[] = [];
   const pairCache: Map<string, IPersistentBroadphasePair> = world.pairCache;
   for (let d: number = 0; d < dirtyProxies.length; ++d) {
     const p: IPersistentBodyProxy = proxies[dirtyProxies[d]!]!;
@@ -134,9 +138,10 @@ export function syncPersistentCollisionWorld(
         a.pairs.delete(b.index);
         b.pairs.delete(a.index);
         dirtyPairs.delete(pair);
-      } else {
+        world.reported.delete(pair);
+      } else if (!pair.dirty) {
         pair.dirty = true;
-        dirtyPairs.add(pair);
+        fresh.push(pair);
       }
     }
   }
@@ -147,10 +152,12 @@ export function syncPersistentCollisionWorld(
     if (!p.bounded) continue;
     world.tree.visit(p.bounds, (other: number): void => {
       // A surviving pair was revalidated above; only a new overlap names its key.
-      if (other !== p.index && !p.pairs.has(other)) pairCollisionProxies(world, p, proxies[other]!);
+      if (other !== p.index && !p.pairs.has(other))
+        pairCollisionProxies(pairCache, fresh, p, proxies[other]!);
     });
   }
 
+  queueCollisionPairs(dirtyPairs, fresh);
   return true;
 }
 

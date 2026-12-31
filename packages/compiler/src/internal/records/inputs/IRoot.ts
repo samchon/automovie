@@ -1,4 +1,6 @@
 import type {
+  AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerOwner,
 } from "@automovie/interface";
@@ -14,6 +16,8 @@ export interface IRoot {
 
   /** Where its records stand in the source, and what declares each of them. */
   readonly locations: ReadonlyMap<object, IAutoMovieCompilerLocation>;
+  /** Dictionary key positions for locating findings, separate from canonical values. */
+  readonly orders?: ReadonlyMap<object, ReadonlyMap<string, number>>;
   readonly scopes: ReadonlyMap<object, readonly IAutoMovieCompilerOwner[]>;
 
   /** Digest of all source positions, made when it is first asked for. */
@@ -25,6 +29,9 @@ export interface IRoot {
 
   /** True when snapshotting this root emitted neither hard errors nor soft findings. */
   readonly clean: boolean;
+
+  /** Soft admission findings emitted while snapshotting this root, when present. */
+  readonly told?: readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[];
 
   /** True when any Map inside this root had input keys out of canonical sorted order. */
   readonly reorderedMap: boolean;

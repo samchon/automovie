@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieTolerance } from "@automovie/interface";
 
@@ -13,9 +13,11 @@ import type { IClipLink } from "./IClipLink";
 import type { IClipNumber } from "./IClipNumber";
 import type { IClipRate } from "./IClipRate";
 import type { IClipSecond } from "./IClipSecond";
-import { joinClipNumbers } from "./joinClipNumbers";
+import { constantClipTrack } from "./constantClipTrack";
 import { joinClipTurns } from "./joinClipTurns";
 import { measureFrameRate } from "./measureFrameRate";
+import { prepareClipInterpolation } from "./prepareClipInterpolation";
+import { selectClipLinks } from "./selectClipLinks";
 
 /**
  * Read the recording at its own seconds and between them until cubics through the samples
@@ -24,6 +26,8 @@ import { measureFrameRate } from "./measureFrameRate";
  * An interval is halved while an interior sample misses by more than half the error.
  * A cubic can cross its chord in the middle and turn on both sides. Check the middle
  * of each half then, and keep those readings for the children of a split.
+ *
+ * These readings only choose the samples. What lies between them is proved later, by `prepareGapProof`.
  *
  * @param read Reads the recording at a second.
  * @param error Greatest errors in the lengths of the recording. The keys take the other half.
@@ -34,7 +38,18 @@ export function sampleClip(
   numbers: readonly IClipNumber[],
   seconds: readonly IClipSecond[],
   error: IAutoMovieTolerance,
+  unresolved?: () => void,
 ): readonly IClipFrame[] {
+  // Store the two limits at one instant. Every interval of positive
+  // duration has its own continuous endpoints, even at another track's cut.
+  const samples: IClipFrame[] = [];
+  for (const [i, second] of seconds.entries()) {
+    samples.push(read(second.time, false));
+    if (second.jumps) samples.push(read(seconds[i + 1]!.time, true, second.time));
+  }
+  if (numbers.length === 0 && links.every(({ used, translation, rotation, scale }) =>
+    !used || [translation, rotation, scale].every((track) => !track || constantClipTrack(track))))
+    return samples;
   const cubic = (track: IClipLink["translation"]): boolean =>
     track?.interpolation === "cubicspline" && track.times.length > 1;
   const curved: boolean = numbers.some(({ track }) => cubic(track)) ||
@@ -45,76 +60,107 @@ export function sampleClip(
           i,
         ) => value !== rotation.values[i % 4]))),
     );
-  let stretches: readonly IStretch[] = seconds.map(({ time, jumps }) => ({
-    frame: read(time, jumps),
-    middle: null,
-    left: null,
-    right: null,
-    dirty: true,
-  }));
-  for (;;) {
-    const frames: readonly IClipFrame[] = stretches.map(({ frame }) => frame);
-    const rates: (IClipRate | undefined)[] = [];
-    const rate = (index: number): IClipRate => {
-      const known: IClipRate = rates[index] ??
-        measureFrameRate(links, frames, index);
-      rates[index] = known;
-      return known;
-    };
-    const next: IStretch[] = [];
-    // Track which indices in `next` had a neighbouring split so only split-adjacent stretches re-test.
-    let splitPrev: boolean = false;
-    stretches.forEach((stretch, index) => {
-      const { frame } = stretch;
-      const to: IClipFrame | undefined = frames[index + 1];
-      const half: number = to ? (to.time - frame.time) / 2 : 0;
-      const middle: number = frame.time + half;
-      if (
-        !to || frame.jumps || half < error.time || middle <= frame.time || middle >= to.time
-      ) {
-        stretch.dirty = false;
-        next.push(stretch);
-        splitPrev = false;
-        return;
-      }
-      const misses = (sample: IClipFrame): boolean =>
-        differs(links, numbers, frame, rate(index), sample, to, rate(index + 1), error);
-      if (!stretch.dirty || !(
-        misses(stretch.middle ??= read(middle, false)) ||
-        (curved && (
-          misses(stretch.left ??= read(frame.time + (middle - frame.time) / 2, false)) ||
-          misses(stretch.right ??= read(middle + (to.time - middle) / 2, false))
-        ))
-      )) {
-        stretch.dirty = splitPrev;
-        next.push(stretch);
-        splitPrev = false;
-        return;
-      }
-      if (next.length > 0) next[next.length - 1]!.dirty = true;
-      next.push(
-        { frame, middle: stretch.left, left: null, right: null, dirty: true },
-        { frame: stretch.middle, middle: stretch.right, left: null, right: null, dirty: true },
-      );
-      splitPrev = true;
-    });
-    if (next.length === stretches.length) return frames;
-    stretches = next;
+  // The clock tolerance locates a transition. It cannot certify that
+  // the angular excursion within a short continuous piece is small.
+  const turns = links.some(({ used, rotation }) => used && rotation &&
+    rotation.interpolation !== "step" && !constantClipTrack(rotation));
+  const stretch = (frame: IClipFrame, middle?: IClipFrame): IStretch => ({
+    frame, middle, left: undefined, right: undefined, before: undefined, after: undefined, rate: undefined,
+  });
+  const initial = samples.map((frame) => stretch(frame));
+  for (const [i, node] of initial.entries()) {
+    node.before = initial[i - 1];
+    node.after = initial[i + 1];
   }
+  const selected = selectClipLinks(links);
+  const rate = (node: IStretch): IClipRate => {
+    if (node.rate) return node.rate;
+    const local = [node.before?.before, node.before, node, node.after, node.after?.after]
+      .filter((item) => item !== undefined);
+    node.rate = measureFrameRate(links, local.map((item) => item.frame), local.indexOf(node), selected);
+    return node.rate;
+  };
+  let dirty = new Set(initial.slice(0, -1));
+  // Allow one full three-probe check per source interval plus the
+  // same refinement budget as the continuous turn proof. Retain every
+  // confirmed split in the last round, even when the next probe is refused.
+  let remaining = 3 * (4096 + initial.length - 1);
+  let exhausted = false;
+  while (dirty.size && !exhausted) {
+    const split: IStretch[] = [];
+    for (const node of dirty) {
+      const { frame } = node;
+      const next = node.after!;
+      const to = next.frame;
+      const half = (to.time - frame.time) / 2;
+      const middle = frame.time + half;
+      if (frame.jumps || (!turns && half < error.time) || middle <= frame.time || middle >= to.time)
+        continue;
+      const misses = (sample: IClipFrame): boolean =>
+        differs(selected.active, numbers, frame, rate(node), sample, to, rate(next), error);
+      if (!node.middle && --remaining < 0) {
+        exhausted = true;
+        break;
+      }
+      node.middle ??= read(middle, false);
+      if (misses(node.middle)) split.push(node);
+      else if (curved) {
+        if (!node.left && --remaining < 0) {
+          exhausted = true;
+          break;
+        }
+        node.left ??= read(frame.time + (middle - frame.time) / 2, false);
+        if (misses(node.left)) split.push(node);
+        else {
+          if (!node.right && --remaining < 0) {
+            exhausted = true;
+            break;
+          }
+          node.right ??= read(middle + (to.time - middle) / 2, false);
+          if (misses(node.right)) split.push(node);
+        }
+      }
+    }
+    dirty = new Set();
+    for (const node of split) {
+      const next = node.after!;
+      const middle = stretch(node.middle!, node.right);
+      node.middle = node.left;
+      node.left = undefined;
+      node.right = undefined;
+      middle.before = node;
+      middle.after = next;
+      node.after = middle;
+      next.before = middle;
+      // Only two neighbours in either direction can supply a rate.
+      for (const item of [node.before, node, middle, next, next.after]) {
+        if (!item) continue;
+        item.rate = undefined;
+        if (item.before) dirty.add(item.before);
+        if (item.after) dirty.add(item);
+      }
+    }
+  }
+  if (exhausted) unresolved?.();
+  samples.length = 0;
+  for (let node: IStretch | undefined = initial[0]; node; node = node.after) samples.push(node.frame);
+  return samples;
 }
 
 /** An interval of the recording that begins at `frame`. */
 interface IStretch {
   readonly frame: IClipFrame;
-  middle: IClipFrame | null;
-  left: IClipFrame | null;
-  right: IClipFrame | null;
-  dirty: boolean;
+  before: IStretch | undefined;
+  after: IStretch | undefined;
+  middle: IClipFrame | undefined;
+  left: IClipFrame | undefined;
+  right: IClipFrame | undefined;
+  rate: IClipRate | undefined;
 }
 
 /** Whether the cubics between two samples miss a reading between them. */
 function differs(
-  links: readonly IClipLink[],
+  active: readonly number[],
   numbers: readonly IClipNumber[],
   from: IClipFrame,
   fromRate: IClipRate,
@@ -125,35 +171,21 @@ function differs(
 ): boolean {
   const seconds: number = to.time - from.time;
   const at: number = middle.time - from.time;
-  const read: Float64Array = joinClipNumbers(
-    from.numbers,
-    fromRate.numbers,
-    to.numbers,
-    toRate.numbers,
-    seconds,
-    at,
-  );
-  if (
-    numbers.some((number, index) => Math.abs(read[index]! - middle.numbers[index]!) > number.error / 2)
-  )
-    return true;
-  const places: Float64Array = joinClipNumbers(
-    from.places,
-    fromRate.places,
-    to.places,
-    toRate.places,
-    seconds,
-    at,
-  );
-  return links.some(({ used }, link) =>
-    used && (
-      V.distance(vectorAt(places, 3 * link), vectorAt(middle.places, 3 * link)) > error.distance / 2 ||
-      M.degrees(Q.angle(
-        joinClipTurns(
-          quaternionAt(from.turns, 4 * link), vectorAt(fromRate.turning, 3 * link),
-          quaternionAt(to.turns, 4 * link), vectorAt(toRate.turning, 3 * link), seconds, at,
-        ),
-        quaternionAt(middle.turns, 4 * link),
-      )) > error.angle / 2
-    ));
+  const read = prepareClipInterpolation(seconds, at);
+  if (numbers.some((number, i) => Math.abs(read(
+    from.numbers[i]!, fromRate.numbers[i]!, to.numbers[i]!, toRate.numbers[i]!,
+  ) - middle.numbers[i]!) > number.error / 2)) return true;
+  const place = (axis: number, packed: number) =>
+    read(from.places[axis]!, fromRate.places[packed]!, to.places[axis]!, toRate.places[packed]!);
+  return active.some((link, i) => {
+    const p = 3 * link;
+    const k = 3 * i;
+    const position = AutoMovieGeometryVector3.create(place(p, k), place(p + 1, k + 1), place(p + 2, k + 2));
+    if (AutoMovieGeometryVector3.distance(position, vectorAt(middle.places, p)) > error.distance / 2) return true;
+    const turn = joinClipTurns(
+      quaternionAt(from.turns, 4 * link), vectorAt(fromRate.turning, k),
+      quaternionAt(to.turns, 4 * link), vectorAt(toRate.turning, k),
+    );
+    return AutoMovieGeometryMath.degrees(AutoMovieGeometryQuaternion.angle(turn(read), quaternionAt(middle.turns, 4 * link))) > error.angle / 2;
+  });
 }

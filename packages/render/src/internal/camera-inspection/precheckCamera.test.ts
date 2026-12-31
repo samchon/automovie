@@ -548,3 +548,185 @@ test("finds a wall that hides the subject for three frames and leaves a partial 
     material.dispose();
   }
 });
+
+test("Build only retained camera reasons and reuse unchanged mesh bounds", async (): Promise<void> => {
+  const { groupCameraFindings } = await import("./groupCameraFindings");
+  const { prepareCameraRayScene } = await import("./prepareCameraRayScene");
+  const { STOCK_CAMERA_THREE } = await import("./STOCK_CAMERA_THREE");
+
+  for (const count of [8, 16]) {
+    // 1. Retained camera reasons: 1 reason built per contiguous run (not N),
+    //    preserving split runs, stronger later witnesses and named blockers.
+    let builtCount: number = 0;
+    const samples = Array.from({ length: count }, (_, i: number) => ({
+      domain: "camera" as const,
+      kind: "occlusion" as const,
+      severity: "error" as const,
+      shot: "wide",
+      path: "hero",
+      blocker: "pillar",
+      value: (i + 1) / count,
+      occludedShare: (i + 1) / count,
+      expected: "Some of the subject visible",
+      reason: "",
+      buildReason: (): string => {
+        ++builtCount;
+        return `witness-${i}`;
+      },
+      fix: "move",
+      location: { subject: "hero", filmTime: i * 0.5 },
+    }));
+    const grouped = groupCameraFindings(samples, 0, 2);
+    assert.equal(grouped.length, 1);
+    assert.equal(builtCount, 1);
+    assert.match(grouped[0]!.reason, /^witness-/u);
+    assert.ok(grouped[0]!.reason.startsWith(`witness-${count - 1} over`));
+    assert.deepEqual(grouped[0]!.span, { start: 0, end: (count - 1) * 0.5 });
+    // Control: building eagerly for every sample performs N builds.
+    assert.ok(count > builtCount);
+
+    // Split run (gap at index 2) builds exactly 2 reasons.
+    builtCount = 0;
+    const split = groupCameraFindings(
+      [samples[0]!, samples[1]!, samples[3]!, samples[4]!],
+      0,
+      2,
+    );
+    assert.equal(split.length, 2);
+    assert.equal(builtCount, 2);
+
+    // 2. Subject-indexed intended occlusions + per-shot world-box reuse across N samples and N static meshes.
+    const scene: Scene = new Scene();
+    const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
+    const mat: MeshBasicMaterial = new MeshBasicMaterial();
+    const actorGeo: BoxGeometry = new BoxGeometry(1, 1, 1);
+    const actor: Mesh = new Mesh(actorGeo, mat);
+    actor.name = "hero";
+    actor.position.z = -5;
+    const wallGeo: BoxGeometry = new BoxGeometry(1, 1, 1);
+    const wall: Mesh = new Mesh(wallGeo, mat);
+    wall.name = "wall";
+    wall.position.z = -3;
+    scene.add(actor, wall);
+    const propGeos: BoxGeometry[] = [];
+    const props: Mesh[] = [];
+    let boxClones: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const pg: BoxGeometry = new BoxGeometry(0.4, 0.4, 0.4);
+      pg.computeBoundingBox();
+      const origBox: Box3 = pg.boundingBox!;
+      const origClone = origBox.clone.bind(origBox);
+      origBox.clone = (): Box3 => {
+        ++boxClones;
+        return origClone();
+      };
+      propGeos.push(pg);
+      const mesh: Mesh = new Mesh(pg, mat);
+      mesh.name = `prop-${i}`;
+      mesh.position.set(-2 + i * 0.2, 1.5, -5);
+      scene.add(mesh);
+      props.push(mesh);
+    }
+
+    let occlusionSubjectReads: number = 0;
+    const occlusions: AutoMovieRenderInspectionCamera.IPrecheckOcclusion[] =
+      Array.from({ length: count }, (_, i: number) => {
+        const subj: string = i === count - 1 ? "hero" : `other-${i}`;
+        return {
+          get subject(): string {
+            ++occlusionSubjectReads;
+            return subj;
+          },
+          from: 0,
+          to: count,
+          blocker: "wall",
+          reason: `meant-${i}`,
+        };
+      });
+
+    try {
+      const warm = await AutoMovieRenderInspectionCamera.precheck({
+        rate: 2,
+        occlusions,
+        shots: [
+          {
+            id: "steady",
+            from: 0,
+            to: count / 2,
+            sample: () => ({ scene, camera, targets: [{ path: "hero", target: actor }] }),
+          },
+        ],
+      });
+      assert.equal(warm.success, true);
+      assert.equal(warm.value.intended.length, count);
+      // Subject read once per occlusion during indexing (N), not N*N during N breaches.
+      assert.equal(occlusionSubjectReads, count);
+      // Static props compute world box once per shot (N), not N*N across N samples.
+      assert.equal(boxClones, count);
+
+      // Control: uncached prepareCameraRayScene across N samples recomputes N*N world boxes.
+      let coldClones: number = 0;
+      scene.updateMatrixWorld();
+      for (let s: number = 0; s < count; ++s) {
+        const before: number = boxClones;
+        const rayScene = prepareCameraRayScene(scene, camera, []);
+        void rayScene.candidates;
+        coldClones += boxClones - before;
+      }
+      assert.equal(coldClones, 0); // empty runtimes skips stock bounds
+      const fullBefore: number = boxClones;
+      for (let s: number = 0; s < count; ++s) {
+        const rayScene = prepareCameraRayScene(scene, camera, STOCK_CAMERA_THREE);
+        void rayScene.candidates;
+      }
+      assert.equal(boxClones - fullBefore, count * count);
+
+      // Moving mesh and edited geometry boundingBox invalidate cached world box immediately and match cold run.
+      const mover: Mesh = props[0]!;
+      const moverOrigX: number = mover.position.x;
+      const moverOrigMax: number = mover.geometry.boundingBox!.max.x;
+      let sampleStep: number = 0;
+      boxClones = 0;
+      const dynamicResult = await AutoMovieRenderInspectionCamera.precheck({
+        rate: 2,
+        shots: [
+          {
+            id: "move",
+            from: 0,
+            to: 1.5,
+            sample: () => {
+              if (sampleStep === 1) mover.position.x = moverOrigX + 0.5;
+              if (sampleStep === 2) mover.geometry.boundingBox!.max.x = moverOrigMax + 0.25;
+              ++sampleStep;
+              return { scene, camera, targets: [{ path: "hero", target: actor }] };
+            },
+          },
+        ],
+      });
+      // Props 1..count-1 compute once (count - 1); mover computes on all 3 samples (+3) = count + 2.
+      assert.equal(boxClones, count + 2);
+      // Undo edits and compare with fresh cold run.
+      mover.position.x = moverOrigX;
+      mover.geometry.boundingBox!.max.x = moverOrigMax;
+      const freshAfterUndo = await AutoMovieRenderInspectionCamera.precheck({
+        rate: 2,
+        occlusions,
+        shots: [
+          {
+            id: "steady",
+            from: 0,
+            to: count / 2,
+            sample: () => ({ scene, camera, targets: [{ path: "hero", target: actor }] }),
+          },
+        ],
+      });
+      assert.deepEqual(freshAfterUndo.value.intended, warm.value.intended);
+      assert.equal(dynamicResult.success, false);
+    } finally {
+      actorGeo.dispose();
+      wallGeo.dispose();
+      for (const pg of propGeos) pg.dispose();
+      mat.dispose();
+    }
+  }
+});

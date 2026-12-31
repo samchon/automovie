@@ -10,6 +10,11 @@ export interface IAutoMovieCompilerFilmHit {
    */
   readonly safeFraction: number;
   /**
+   * Physics could not certify clearance at the unsafe fraction. The hit still
+   * blocks travel. At an unresolved origin no prefix is certified clear.
+   */
+  readonly undecided?: true;
+  /**
    * First unsafe fraction, at or after the clear fraction.
    *
    * @minimum 0

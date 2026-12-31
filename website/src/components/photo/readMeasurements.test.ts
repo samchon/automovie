@@ -1,6 +1,7 @@
-import type { IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
-import { compareMarks } from "@automovie/recovery/photo";
-import { AutoMovieRecoveryHumanPhoto as Photo } from "@automovie/recovery";
+import * as human from "@automovie/human";
+import type { IAutoMovieErrorBase, IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
+import * as recovery from "@automovie/recovery";
+import { AutoMovieRecoveryHumanPhoto, compareMarks } from "@automovie/recovery/photo";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -53,7 +54,7 @@ test("face and hair edits survive Human admission and JSON reload with and witho
     assert.equal(neutral.estimate, undefined);
     assert.equal(neutral.parameters.appearance?.hair.color, "auburn");
     assert.doesNotMatch(neutral.author.identity, /local\.jpg|silhouette|faceFindings|readings/);
-    const portrait = await Photo.portraitEvidence(resolved.author, {
+    const portrait = await recovery.AutoMovieRecoveryHumanPhoto.portraitEvidence(resolved.author, {
       head,
       pose: null,
       conditions: { lips: null },
@@ -63,16 +64,16 @@ test("face and hair edits survive Human admission and JSON reload with and witho
     });
     assert.ok(portrait);
     assert.doesNotMatch(neutral.author.identity, /automovie-photo-fit|corrected|mmPerPixel/);
-    assert.deepEqual(await Photo.portraitEvidence(neutral.author, portrait.document), portrait);
+    assert.deepEqual(await recovery.AutoMovieRecoveryHumanPhoto.portraitEvidence(neutral.author, portrait.document), portrait);
     const change = await resolvePhotoParameters(JSON.stringify({
       ...neutral.parameters, head: { ...head, face: { ...head.face, intercanthalWidth: 33 } },
     }));
     if (typeof change === "string") assert.fail(change);
-    assert.equal(await Photo.portraitEvidence(change.author, portrait.document), null);
-    const retained = await Photo.portraitEvidence(change.author, portrait.document, neutral.author);
+    assert.equal(await recovery.AutoMovieRecoveryHumanPhoto.portraitEvidence(change.author, portrait.document), null);
+    const retained = await recovery.AutoMovieRecoveryHumanPhoto.portraitEvidence(change.author, portrait.document, neutral.author);
     assert.ok(retained);
     assert.deepEqual(retained.fields, [{ field: "face.mouth.upperVermilionHeight", source: "depth", dependsOn: [] }]);
-    assert.deepEqual(await Photo.portraitEvidence(change.author, retained.document), retained);
+    assert.deepEqual(await recovery.AutoMovieRecoveryHumanPhoto.portraitEvidence(change.author, retained.document), retained);
     if (resolved.estimate) {
       const replay = await resolvePhotoParameters(neutral.author.identity, resolved.estimate.identity);
       if (typeof replay === "string") assert.fail(replay);
@@ -151,6 +152,132 @@ test("an incomplete reference and reversed edges name their photo beside the mea
     // The front photo measures the waist at 1000 mm by itself.
     assert.ok(Math.abs(result.measurement.anatomy.waistHeight! - 1000) < 1e-9);
   }
+});
+
+function messages(findings: readonly IAutoMovieErrorBase[]): string {
+  return findings.map(({ severity, path, reason, fix }) => `${severity} ${path}: ${reason} ${fix}`).join("\n");
+}
+
+test("both Recovery entries and the Website keep partial Human findings when relative marks repair a field", async () => {
+  const { head, body } = PHOTO_PEOPLE.f1;
+  const sex = body.anatomy.sex;
+  const baseline = { sex, head: { ...head, nasalBridgeLength: -1 } };
+  const prior = { type: "mass", ageYears: 0, massKg: 64 } as const;
+  const { measurement } = await readMeasurements([
+    sheet("front", { levels: { stature: 100, floor: 1700, waistHeight: 700 }, spans: {} }),
+    ...[75, 125].map((width, i) => ({
+      ...sheet("side", { ...side, spans: { chestDepth: { left: 40, right: 40 + width, y: 210 } } }), id: i + 2,
+    })),
+  ]);
+  const depth = measurement.fields.find(({ field }) => field === "chestDepth");
+  assert.ok(depth?.type === "relative");
+  assert.deepEqual(depth.ratios.map(({ ratio }) => ratio), [75 / 800, 125 / 800]);
+  // A rejected absolute depth and a usable relative reading coexist in the edited input.
+  const edited = { ...measurement, anatomy: { chestDepth: 0 } };
+  const unscaled = human.AutoMovieHumanParameters.resolve({
+    body: { anatomy: { sex, chestDepth: 0 } }, head: baseline.head,
+  }, prior);
+  assert.ok(!unscaled.success && unscaled.value);
+  assert.deepEqual(unscaled.errors.map(({ path }) => path), ["$.body.anatomy.chestDepth", "$.head.nasalBridgeLength"]);
+  assert.equal(unscaled.warnings?.filter(({ path }) => path === "$.prior.ageYears").length, 1);
+  const stature = unscaled.value.measures.stature;
+  // Mean side depth is 100/800 of stature. The front gives a waist height of 1000/1600.
+  const scaled = human.AutoMovieHumanParameters.resolve({
+    body: { anatomy: { sex, stature, chestDepth: stature / 8, waistHeight: stature * 5 / 8 } }, head: baseline.head,
+  }, prior);
+  assert.ok(!scaled.success && scaled.value);
+  assert.deepEqual(scaled.errors.map(({ path }) => path), ["$.head.nasalBridgeLength"]);
+  const expected = {
+    ...unscaled.value, parameters: scaled.value.parameters, measures: scaled.value.measures,
+    assumed: { stature, fields: ["chestDepth", "waistHeight"] },
+  };
+  const problem = messages([...(scaled.warnings ?? []), ...unscaled.errors]);
+  const original = structuredClone(edited);
+  const fields = [...edited.fields].reverse().map((field) => field.type === "relative"
+    ? { ...field, ratios: [...field.ratios].reverse() } : field);
+  for (const input of [edited, { ...edited, fields }]) {
+    const proposal = { baseline, measurement: input, prior };
+    for (const entry of [recovery.AutoMovieRecoveryHumanPhoto, AutoMovieRecoveryHumanPhoto]) {
+      const result = entry.resolve<human.AutoMovieHumanParameters.IBodyEstimate>(proposal, human);
+      assert.ok(!result.success);
+      assert.deepEqual(result.value, expected);
+      assert.deepEqual(result.errors, unscaled.errors);
+      assert.deepEqual(result.warnings, scaled.warnings);
+    }
+    const preview = await resolvePhotoParameters(proposal);
+    assert.deepEqual(preview, { ...expected, problem });
+  }
+  assert.deepEqual(edited, original);
+  assert.equal(expected.author.parameters.body.anatomy.chestDepth, undefined);
+  assert.equal(expected.author.parameters.body.anatomy.stature, undefined);
+});
+
+test("Website preserves Human body, prior and head order across reordered proposals and unavailable documents", async () => {
+  const { head, body } = PHOTO_PEOPLE.f1;
+  const { measurement } = await readMeasurements([sheet("side", side)], 1600);
+  const baseline = { sex: body.anatomy.sex, head: { ...head, nasalBridgeLength: -1 } };
+  const prior = { type: "mass", ageYears: 30, massKg: 0 } as const;
+  const anatomy = { stature: 1600, chestDepth: 200, waistBreadth: 0 };
+  const parameters = { body: { anatomy: { sex: baseline.sex, ...anatomy } }, head: baseline.head };
+  const direct = human.AutoMovieHumanParameters.resolve(parameters, prior);
+  assert.ok(!direct.success && direct.value);
+  assert.deepEqual(direct.errors.map(({ path }) => path), [
+    "$.body.anatomy.waistBreadth", "$.prior.massKg", "$.head.nasalBridgeLength",
+  ]);
+  assert.equal(direct.value.estimate.prior, null);
+  assert.deepEqual(direct.value.estimate.inferred, []);
+  assert.equal(direct.value.author.parameters.body.anatomy.chestDepth, 200);
+  const expected = { ...direct.value, problem: messages([...(direct.warnings ?? []), ...direct.errors]) };
+  const first = await resolvePhotoParameters({ baseline, prior, measurement: { ...measurement, anatomy } });
+  assert.deepEqual(first, expected);
+
+  const admitted = human.AutoMovieHumanParameters.admit(parameters);
+  assert.ok(!admitted.success && admitted.value);
+  const author = admitted.value;
+  const repaired = {
+    author, parameters: author.parameters, measures: human.AutoMovieHumanBodyAnatomy.resolve(author.parameters),
+    problem: messages(admitted.errors),
+  };
+  assert.deepEqual(await resolvePhotoParameters({ baseline, measurement: { ...measurement, anatomy } }), repaired);
+  for (const document of [JSON.stringify(parameters), JSON.stringify({ head: baseline.head, body: parameters.body })])
+    assert.deepEqual(await resolvePhotoParameters(document), repaired);
+  const valid = await resolvePhotoParameters(author.identity);
+  if (typeof valid === "string") assert.fail(valid);
+  assert.equal(valid.problem, undefined);
+  assert.deepEqual(valid.author, author);
+  for (const document of ["{private-photo", "null"]) {
+    const decoded = human.AutoMovieHumanParameters.decode(document, "auto");
+    assert.ok(!decoded.success && decoded.value === null);
+    const unavailable = await resolvePhotoParameters(document);
+    assert.equal(unavailable, messages(decoded.errors));
+    assert.doesNotMatch(unavailable, /private-photo/);
+  }
+  const reversed = { waistBreadth: 0, chestDepth: 200, stature: 1600 };
+  assert.deepEqual(await resolvePhotoParameters({ prior, measurement: { ...measurement, anatomy: reversed }, baseline }), first);
+});
+
+test("photo preview keeps a survey warning once on resolution and replay", async () => {
+  const { head, body } = PHOTO_PEOPLE.f1;
+  const result = await resolvePhotoParameters({
+    baseline: { head, sex: body.anatomy.sex },
+    prior: { type: "mass", ageYears: 0, massKg: 64 },
+  });
+  if (typeof result === "string") assert.fail(result);
+  assert.ok(result.estimate);
+  const replay = await resolvePhotoParameters(result.author.identity, result.estimate.identity);
+  if (typeof replay === "string") assert.fail(replay);
+  assert.equal(replay.author.identity, result.author.identity);
+  for (const preview of [result, replay])
+    assert.equal(preview.problem?.match(/warning \$\.prior\.ageYears:/gu)?.length, 1);
+  const other = human.AutoMovieHumanParameters.admit({ head, body: { anatomy: { stature: 1600 } } });
+  assert.ok(other.success);
+  const stale = human.AutoMovieHumanParameters.replay(other.value.identity, result.estimate.identity);
+  assert.ok(!stale.success && stale.value === null);
+  assert.deepEqual(stale.warnings?.map(({ path }) => path), ["$.prior.ageYears"]);
+  assert.deepEqual(stale.errors.map(({ path }) => path), ["$.observed"]);
+  assert.equal(await resolvePhotoParameters(other.value.identity, result.estimate.identity),
+    messages([...(stale.warnings ?? []), ...stale.errors]));
+  assert.deepEqual(await resolvePhotoParameters(result.author.identity, result.estimate.identity), replay);
 });
 
 test("compact conversion keeps photo heights and round-trips the edited Human document", async () => {

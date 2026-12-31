@@ -1,3 +1,4 @@
+import { drawHumanSkinMarks } from "./drawHumanSkinMarks";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -7,12 +8,12 @@ import type { IAutoMovieMeshPhysicalVertices } from "@automovie/interface";
 
 import type { IHumanSkinMarkTable } from "./IHumanSkinMarkTable";
 import type { IHumanSkinMarkField } from "./IHumanSkinMarkField";
-import type { IHumanSkinMarks as IPreparedMarks } from "./IHumanSkinMarks";
-import type { IHumanSkinMarksInput as IPreparationInput } from "./IHumanSkinMarksInput";
-import { prepareHumanSkinMarks as prepareFields } from "./prepareHumanSkinMarks";
+import type * as iHumanSkinMarks from "./IHumanSkinMarks";
+import type * as iHumanSkinMarksInput from "./IHumanSkinMarksInput";
+import * as prepareHumanSkinMarksModule from "./prepareHumanSkinMarks";
 
 /** Two fields by their density and one by its count, with their weights. */
-interface IHumanSkinMarksInput extends Omit<IPreparationInput, "fields"> {
+interface IHumanSkinMarksInput extends Omit<iHumanSkinMarksInput.IHumanSkinMarksInput, "fields"> {
   freckleWeights: ArrayLike<number>;
   moleWeights: ArrayLike<number>;
   acneWeights: ArrayLike<number>;
@@ -20,7 +21,7 @@ interface IHumanSkinMarksInput extends Omit<IPreparationInput, "fields"> {
 }
 
 /** The same three fields by name, an absent one empty. */
-interface IHumanSkinMarks extends Pick<IPreparedMarks, "retainedBytes"> {
+interface IHumanSkinMarks extends Pick<iHumanSkinMarks.IHumanSkinMarks, "retainedBytes"> {
   freckles: IHumanSkinMarkTable;
   moles: IHumanSkinMarkTable;
   acne: IHumanSkinMarkTable;
@@ -52,7 +53,7 @@ function prepareHumanSkinMarks(source: IHumanSkinMarksInput): IHumanSkinMarks {
       "acne", 3, source.acneWeights, seed, { type: "density", perSquareCm: acne.density }, acne.diameterMm, acne.severity,
     )]),
   ];
-  const marks: IPreparedMarks = prepareFields({ ...source, fields: layers });
+  const marks: iHumanSkinMarks.IHumanSkinMarks = prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: layers });
   function read(name: string): IHumanSkinMarkTable {
     const at: number = layers.findIndex((layer: IHumanSkinMarkField): boolean => layer.name === name);
     return at >= 0 ? marks.tables[at]! : ({ count: 0 } as IHumanSkinMarkTable);
@@ -894,8 +895,8 @@ test("a placed field after 256 empty fields keeps its colour, relief and filter"
     }, 2, 0.75),
     relief: 0.001,
   });
-  const marks = prepareFields({ ...input(f, {}, filter), fields });
-  const fixed = prepareFields({ ...input(f, {}, 0.25), fields });
+  const marks = prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...input(f, {}, filter), fields });
+  const fixed = prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...input(f, {}, 0.25), fields });
   assert.equal(marks.retainedBytes, fixed.retainedBytes + filter.byteLength);
   assert.equal(marks.tables[256]!.count, 1);
   assert.equal(marks.raised![0], 1);
@@ -905,4 +906,43 @@ test("a placed field after 256 empty fields keeps its colour, relief and filter"
   marks.sample(0, 0.5, 0.25, 0.25, out);
   assert.deepEqual(out.slice(0, 256), new Float64Array(256));
   assert.equal(out[256], 0.75);
+});
+
+test("Avoid unused triangle addresses and repeated areas for placed marks", (): void => {
+  for (const count of [16, 32]) {
+    const f = fixture();
+    patch(f, { owner: "a", nu: count / 2, nv: 1, at: plane([0, 0, 0], 10, 10), freckle: ONE });
+    const placed = { ...plain("spot", 0, f.freckle, 7, {
+      type: "placed", marks: [{ triangle: 0, weights: [0.5, 0.25, 0.25], diameterMm: 1 }],
+    }, 1, 1), irregularity: 0.2 };
+    const ranked = plain("spots", 1, f.freckle, 7, { type: "ranked", count }, 1, 1);
+    let addresses = 0;
+    const source = { ...input(f, {}), coordinates: new Proxy(f.coordinates, {
+      get(values, key) {
+        if (key === "length") return values.length;
+        ++addresses;
+        return values[Number(key)];
+      },
+    }) };
+    const one = prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: [placed] });
+    const alone = addresses;
+    const mixed = prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: [placed, ranked] });
+    assert.ok(addresses > alone);
+    assert.ok(sameTable(one.tables[0]!, mixed.tables[0]!));
+    assert.ok(sameTable(mixed.tables[1]!, prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: [ranked] }).tables[0]!));
+    assert.throws(() => prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: [{ ...placed, weights: [] }] }), RangeError);
+    assert.ok(sameTable(one.tables[0]!, prepareHumanSkinMarksModule.prepareHumanSkinMarks({ ...source, fields: [placed] }).tables[0]!));
+    let reads = 0;
+    const order = Int32Array.from({ length: count }, (_, i) => i);
+    const rest = new Proxy(Float64Array.from(f.positions), {
+      get(values, key): number { ++reads; return values[Number(key)]!; },
+    });
+    const drawn = drawHumanSkinMarks({
+      rest, order, corners: Int32Array.from(f.indices), triangles: order,
+      slots: Uint8Array.from(f.indices, (_, i) => i % 3), key: Uint32Array.from({ length: 2 * count }, (_, i) => i),
+    }, ranked, Float64Array.from(f.freckle));
+    assert.equal(drawn.radius.length, count);
+    // Six edge differences read twelve coordinates. Each placed point reads nine more.
+    assert.deepEqual([alone, reads], [0, 12 * count + 9 * count]);
+  }
 });

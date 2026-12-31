@@ -203,12 +203,19 @@ export namespace IAutoMovieGarmentCut {
     readonly along: IAutoMovieVector2;
   }
 
-  /** The line a panel is cut along. */
+  /** The lines a panel is cut along. */
   export interface IOutline {
     readonly panel: string;
 
-    /** Counterclockwise cut line. */
+    /** Counterclockwise outer cut line. */
     readonly points: readonly IAutoMovieVector2[];
+
+    /**
+     * Clockwise cut lines around the places inside `points` that neither the panel nor an
+     * allowance covers, such as the inside of a slot whose mouth its allowances close.
+     * Absent: none.
+     */
+    readonly pockets?: readonly (readonly IAutoMovieVector2[])[];
 
     /**
      * Stitch lines of the openings inside the panel, then of the darts that reach no edge,
@@ -219,7 +226,7 @@ export namespace IAutoMovieGarmentCut {
     /** Area inside the stitch line in m², with the cloth of `holes` counted in. */
     readonly grossArea: number;
 
-    /** Area inside the cut line in m², with the cloth of `holes` counted in. */
+    /** Area inside the cut line in m², without `pockets` and with the cloth of `holes` counted in. */
     readonly cutArea: number;
   }
 }

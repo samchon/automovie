@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 
 /**
  * The cuts a caller may name.
@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garm
  * shortened by 2 % for `armholeDepth` and half of 5 % for `bicepsEase`.
  *
  * `close` is an authored sports cut for a moderate knit, one that extends by 26 to 50 %. Its top and
- * its boxer briefs are 3 % narrower than the body, and so is the way between the legs, as in a
+ * both lower garments are 3 % narrower than the body, and so is the way between the legs, as in a
  * leotard. The strain round the body grows about fourfold at the lowest point of an armhole and at
  * the corner of a leg, so a much narrower cut goes beyond the knit there. Its armhole keeps the 2 %
  * for `armholeDepth`. No sleeve goes through it, so there is no `bicepsEase`.
@@ -17,7 +17,7 @@ import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garm
  * @reference [Reduction in Width for Stretch Blocks](https://dresspatternmaking.com/blog/reduction-in-width-for-stretch-blocks):
  *   the reduction of `close` by the stretch of the knit
  */
-export const UNDERWEAR_CUTS: Readonly<Record<"block" | "close", Underwear.ICuts>> = {
+export const UNDERWEAR_CUTS: Readonly<Record<"block" | "close", AutoMovieArchetypeUnderwear.ICuts>> = {
   block: {
     bra: {
       chest: 1.02,
@@ -66,10 +66,10 @@ export const UNDERWEAR_CUTS: Readonly<Record<"block" | "close", Underwear.ICuts>
       neckBack: 0.06,
     },
     briefs: {
-      width: 1 / 1.15,
-      height: 1 / 1.05,
+      width: 0.97,
+      height: 0.97,
       rise: 0.75,
-      gusset: 0.12,
+      gusset: 0.0666,
       frontExposure: 0.7,
       backExposure: 0.15,
     },

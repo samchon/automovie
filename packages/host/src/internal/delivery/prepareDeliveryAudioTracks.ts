@@ -7,6 +7,7 @@ import type { IDeliveryAudioTrack } from "./IDeliveryAudioTrack";
 import type { IMp4File } from "./mp4/IMp4File";
 import type { IMp4Movie } from "./mp4/IMp4Movie";
 import type { IMp4Presentation } from "./mp4/IMp4Presentation";
+import type { IMp4PresentationSegment } from "./mp4/IMp4PresentationSegment";
 import type { IMp4Track } from "./mp4/IMp4Track";
 import { presentMp4Track } from "./mp4/presentMp4Track";
 import { readMp4File } from "./mp4/readMp4File";
@@ -68,8 +69,8 @@ function readTrack(movie: IMp4Movie, streamIndex: number): ITrackResult {
       movie.timescale,
       track,
     );
-    const altered: IMp4Presentation.ISegment | undefined = segments.find(
-      ({ mediaTime, rate }: IMp4Presentation.ISegment): boolean =>
+    const altered: IMp4PresentationSegment | undefined = segments.find(
+      ({ mediaTime, rate }: IMp4PresentationSegment): boolean =>
         mediaTime !== null && rate !== 1,
     );
     if (altered !== undefined)

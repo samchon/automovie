@@ -1,3 +1,4 @@
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { keepSlopes } from "./keepSlopes";
 
 /**
@@ -9,8 +10,14 @@ export function prepareCellSlopes(
   slopes: ArrayLike<number>,
   wear: ArrayLike<number>,
   repeated: boolean,
+  workspace?: ILooseWorkspace,
 ): (cell: number) => Float64Array {
-  if (!repeated) return (cell) => keepSlopes(slopes, wear, cell);
+  function read(cell: number): Float64Array {
+    workspace?.work.debit("operations");
+    workspace?.doubles(12);
+    return keepSlopes(slopes, wear, cell);
+  }
+  if (!repeated) return read;
   const held: (Float64Array | undefined)[] = [];
-  return (cell) => (held[cell] ??= keepSlopes(slopes, wear, cell));
+  return (cell) => (held[cell] ??= read(cell));
 }

@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/AutoMovieArchetypePogoStick";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypePogoStick } from "../models/sport/equipment/AutoMovieArchetypePogoStick";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
@@ -34,27 +34,27 @@ export function declarePogoStickPart(
     pedalLength,
     pedalDepth,
     pedalThickness,
-    boreDiameter = M.times(1.1, input.shaftDiameter ?? POGO_STICK_REFERENCE.shaftDiameter),
-    gripLength = M.times(0.275, input.handleWidth ?? POGO_STICK_REFERENCE.handleWidth),
+    boreDiameter = MEASURE.times(1.1, input.shaftDiameter ?? POGO_STICK_REFERENCE.shaftDiameter),
+    gripLength = MEASURE.times(0.275, input.handleWidth ?? POGO_STICK_REFERENCE.handleWidth),
     massKg = POGO_STICK_REFERENCE.mass,
   } = { ...POGO_STICK_REFERENCE, ...input };
   const colors = { ...POGO_STICK_COLORS, ...input.colors };
 
-  const barrelR: Measure = M.times(0.5, barrelDiameter);
-  const boreR: Measure = M.times(0.5, boreDiameter);
-  const shaftR: Measure = M.times(0.5, shaftDiameter);
-  const footR: Measure = M.times(0.5, footDiameter);
-  const handleR: Measure = M.times(0.5, handleDiameter);
-  const reach: Measure = M.less(leg, footHeight);
-  const barrelLen: Measure = M.less(reach, compression);
-  const bottom: Measure = M.times(-1, barrelLen);
-  const ground: Measure = M.times(-1, leg);
-  const shaftBottom: Measure = M.times(-1, reach);
-  const shaftTop: Measure = M.times(-1, compression);
-  const pedalX: Measure = M.plus(barrelR, M.times(0.5, pedalLength));
-  const pedalMidY: Measure = M.plus(bottom, M.times(0.5, pedalThickness));
-  const pedalTopY: Measure = M.plus(bottom, pedalThickness);
-  const gripX: Measure = M.times(0.5, M.less(handleWidth, gripLength));
+  const barrelR: Measure = MEASURE.times(0.5, barrelDiameter);
+  const boreR: Measure = MEASURE.times(0.5, boreDiameter);
+  const shaftR: Measure = MEASURE.times(0.5, shaftDiameter);
+  const footR: Measure = MEASURE.times(0.5, footDiameter);
+  const handleR: Measure = MEASURE.times(0.5, handleDiameter);
+  const reach: Measure = MEASURE.less(leg, footHeight);
+  const barrelLen: Measure = MEASURE.less(reach, compression);
+  const bottom: Measure = MEASURE.times(-1, barrelLen);
+  const ground: Measure = MEASURE.times(-1, leg);
+  const shaftBottom: Measure = MEASURE.times(-1, reach);
+  const shaftTop: Measure = MEASURE.times(-1, compression);
+  const pedalX: Measure = MEASURE.plus(barrelR, MEASURE.times(0.5, pedalLength));
+  const pedalMidY: Measure = MEASURE.plus(bottom, MEASURE.times(0.5, pedalThickness));
+  const pedalTopY: Measure = MEASURE.plus(bottom, pedalThickness);
+  const gripX: Measure = MEASURE.times(0.5, MEASURE.less(handleWidth, gripLength));
 
   return declareStandingBodies({
     base: "frame",
@@ -89,8 +89,8 @@ export function declarePogoStickPart(
             shape: {
               type: "tube",
               stations: [
-                { y: M.times(-0.5, handleWidth), outer: handleR },
-                { y: M.times(0.5, handleWidth), outer: handleR },
+                { y: MEASURE.times(-0.5, handleWidth), outer: handleR },
+                { y: MEASURE.times(0.5, handleWidth), outer: handleR },
               ],
             },
             at: [0, stemLength, 0],
@@ -110,7 +110,7 @@ export function declarePogoStickPart(
             color: colors.grips,
             weight: { type: "allocated" },
             shape: { type: "box", width: pedalLength, height: pedalThickness, depth: pedalDepth },
-            at: [M.times(-1, pedalX), pedalMidY, 0],
+            at: [MEASURE.times(-1, pedalX), pedalMidY, 0],
             drawing: dressOf(POGO_STICK_DRESS, "rightPedal"),
           },
         },
@@ -122,7 +122,7 @@ export function declarePogoStickPart(
             holds: { turnX: { type: "open" } },
           },
           rightGrip: {
-            at: [M.times(-1, gripX), stemLength, 0],
+            at: [MEASURE.times(-1, gripX), stemLength, 0],
             turn: PART_FRAMES.Y_TO_NEG_Z,
             surface: { type: "span", length: gripLength, radius: handleR },
             holds: { turnX: { type: "open" } },
@@ -132,7 +132,7 @@ export function declarePogoStickPart(
             surface: { type: "rectangle", width: pedalLength, depth: pedalDepth },
           },
           rightPedal: {
-            at: [M.times(-1, pedalX), pedalTopY, 0],
+            at: [MEASURE.times(-1, pedalX), pedalTopY, 0],
             surface: { type: "rectangle", width: pedalLength, depth: pedalDepth },
           },
         },
@@ -143,7 +143,7 @@ export function declarePogoStickPart(
             material: "steel",
             color: colors.shaft,
             weight: { type: "allocated" },
-            shape: roundRod(M.less(shaftTop, shaftBottom), shaftR),
+            shape: roundRod(MEASURE.less(shaftTop, shaftBottom), shaftR),
             at: [0, shaftBottom, 0],
             drawing: dressOf(POGO_STICK_DRESS, "shaft"),
           },

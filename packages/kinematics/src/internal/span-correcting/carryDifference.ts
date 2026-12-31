@@ -1,13 +1,12 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
-
 /**
  * Lay the difference between two poses of one second on the pose of another second.
  *
@@ -25,18 +24,23 @@ export function carryDifference(
   solved: IAutoMovieResolvedPose,
   there: IAutoMovieResolvedPose,
 ): IAutoMovieResolvedPose {
+  if (!unknowns.length) return there;
+  const open = new Map<number, IAutoMovieResolvedPart.IUnknown[]>();
+  for (const one of unknowns) {
+    const group = open.get(one.body);
+    if (group) group.push(one);
+    else open.set(one.body, [one]);
+  }
+  const before = new Map(below.bodies.map((one) => [one.body, one]));
+  const after = new Map<number, IAutoMovieResolvedPose.IBody>();
+  for (const one of solved.bodies) if (open.has(one.body)) after.set(one.body, one);
   return {
     bodies: there.bodies.map((one): IAutoMovieResolvedPose.IBody => {
-      const own: readonly IAutoMovieResolvedPart.IUnknown[] = unknowns.filter(
-        ({ body }) => body === one.body,
-      );
-      const from: IAutoMovieResolvedPose.IBody | undefined = below.bodies.find(
-        ({ body }) => body === one.body,
-      );
-      const to: IAutoMovieResolvedPose.IBody | undefined = solved.bodies.find(
-        ({ body }) => body === one.body,
-      );
-      if (own.length === 0 || from === undefined || to === undefined)
+      const own = open.get(one.body);
+      if (!own) return one;
+      const from = before.get(one.body);
+      const to = after.get(one.body);
+      if (from === undefined || to === undefined)
         return one;
       const values: Float64Array = one.values.slice();
       for (
@@ -52,13 +56,13 @@ export function carryDifference(
         ...one,
         values,
         root: {
-          position: V.add(
+          position: AutoMovieGeometryVector3.add(
             one.root.position,
-            V.subtract(to.root.position, from.root.position),
+            AutoMovieGeometryVector3.subtract(to.root.position, from.root.position),
           ),
-          rotation: Q.normalize(
-            Q.multiply(
-              Q.multiply(to.root.rotation, Q.inverse(from.root.rotation)),
+          rotation: AutoMovieGeometryQuaternion.normalize(
+            AutoMovieGeometryQuaternion.multiply(
+              AutoMovieGeometryQuaternion.multiply(to.root.rotation, AutoMovieGeometryQuaternion.inverse(from.root.rotation)),
               one.root.rotation,
             ),
           ),

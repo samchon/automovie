@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
+import type { AutoMovieArchetypeKayakPaddle } from "../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 
 /**
  * A touring paddle's sizes that the read maker does not publish, metres and

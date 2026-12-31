@@ -77,8 +77,8 @@ describe("measureModelContacts", () => {
       field: "pairs", subject: "form", expected, measured: first,
     })));
     assert.ok(check.findings.every((f) => f.measured === first));
-    // Corner zero starts six triangles. Two bounds reads, three per
-    // triangle for centroid and edges, one for the gap, none for winding.
+    // Corner zero starts six triangles. One bounds read, one per triangle
+    // for centroid and edges, one per triangle for the lazy gap surface, none for winding.
     const work: number[] = [realizations, reads.filter(Boolean).length, reads[2]!, reads[99]!];
     reads.fill(0);
     realizations = 0;
@@ -105,7 +105,7 @@ describe("measureModelContacts", () => {
         });
       }
     assert.equal(at, full.length);
-    assert.deepEqual(work, [100, 2, 26, 26, 100, 0]);
+    assert.deepEqual(work, [100, 2, 13, 13, 100, 0]);
   });
 
   test("prepares ten nested shells once in both crossing directions", () => {
@@ -131,9 +131,33 @@ describe("measureModelContacts", () => {
           inside: 1, otherInside: 0, gap: j - i,
         });
     assert.equal(at, report.length);
-    // Survey and gap take 26 reads. Winding adds one for rounding and six
-    // for triangle corners. A single crossing snapshot reads six more.
-    assert.equal(reads, 10 * (26 + 7 + 6));
+    // Survey and lazy gap surface take 1 + 6 + 6 = 13 reads. Winding adds one
+    // for rounding and six for triangle corners. A single crossing snapshot reads six more.
+    assert.equal(reads, 10 * (13 + 7 + 6));
+  });
+
+  test("crossing pair skips gap surface construction completely", () => {
+    const reads: number[] = [0, 0];
+    const makeBox = (index: number, min: IAutoMovieVector3, max: IAutoMovieVector3): IAutoMovieModelPart => {
+      const m: IAutoMovieMesh = box(min, max);
+      Object.defineProperty(m.positions, 0, {
+        get(): number {
+          ++reads[index]!;
+          return min.x;
+        },
+      });
+      return part(index === 0 ? "a" : "b", { type: "mesh", mesh: m });
+    };
+    const res = measureModelContacts(
+      model([
+        makeBox(0, { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }),
+        makeBox(1, { x: 0.75, y: 0.25, z: 0.25 }, { x: 1.25, y: 0.75, z: 0.75 }),
+      ]),
+      { contact: 1e-6 },
+    );
+    assert.deepEqual(res, [{ part: "a", other: "b", gap: 0, inside: 1 / 6, otherInside: 1 / 2, relation: "crossing" }]);
+    // Each box: 1 bounds + 6 survey + 6 crossing + 7 winding = 20 reads (0 gap-surface reads; eager would add +6 = 26).
+    assert.deepEqual(reads, [20, 20]);
   });
 
   test("agrees with both directed crossing lists at faces, edges and piercings", () => {

@@ -30,8 +30,9 @@ export interface IAutoMovieInstantEdge {
 
   /**
    * Passes by which the edge is later than the pass that names it, negative
-   * for earlier. Only inside the cycle that owns it and never with `pass`. A
-   * pass that does not run gives the end of the cycle, or its begin.
+   * for earlier. Only inside the cycle that owns it, or in an exclusion that
+   * comes `every` pass of it, and never with `pass`. A pass that does not run
+   * gives the end of the cycle, or its begin.
    *
    * @multipleOf 1
    */

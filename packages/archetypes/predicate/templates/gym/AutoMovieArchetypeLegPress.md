@@ -1,0 +1,7 @@
+# src/templates/gym/AutoMovieArchetypeLegPress.ts#AutoMovieArchetypeLegPress.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/gym/gym-parts/declareLegPressPart.ts#declareLegPressPart`. That helper emits `frame` and `sled` bodies through `declareStandingBodies` with a mounted `carriage` assembly carrying `sledMass`, symbolic `MEASURE` expressions, `STRENGTH_COLORS.legPress` and `dressOf(STRENGTH_DRESSES.legPress, ...)`: `seat`, leaned `backPad` (with `backRest` site), `backPost` and `spine` cast via `floorSupport`, sloped rails with front legs, rear posts and skids cast via `floorSupport`, side `holds` (`leftSeatGrip`/`rightSeatGrip`), `footPlate` (`leftFoot`/`rightFoot`), runners, pegs and optional `discs` (`{ type: "tube" }`, weighted by `discs.load`, added symbolically to `totalKg` via `MEASURE.plus(massKg, MEASURE.times(2, discs.load))`), horizontal `pegMount` sites, the sloped `press` slide (`[0, travel]`) and `declareMirrorSymmetry` pairs. No trig, ray-casting, slope solving or mass calculation runs locally; `@automovie/compiler` and `@automovie/geometry` evaluate cast supports, slide frames, disc tubes, sites and mass allocation.
+
+- satisfied: true

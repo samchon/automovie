@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
+import type { AutoMovieArchetypeCargoPod } from "../models/props/container/AutoMovieArchetypeCargoPod";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -28,7 +28,7 @@ export function declareCargoPodPart(
   const matter: IObjectPart.Matter = params.matter ?? "plastic";
   const { size, kg } = ownSizes(reference, params, [params.matter]);
   const { width, height, depth } = size;
-  const wall: Measure = scaled<string>(0.5 * build.wall, {
+  const wall: Measure = scaled<string>(scaled<never>(0.5, build.wall), {
     operator: "min",
     left: width,
     right: depth,
@@ -40,7 +40,7 @@ export function declareCargoPodPart(
     wall,
   };
   const foot: Measure = scaled<string>(build.base, height);
-  const shell: Measure = scaled<string>(1 - build.base - build.cap, height);
+  const shell: Measure = scaled<string>(difference<never>(difference<never>(1, build.base), build.cap), height);
   const crown: Measure = sum<string>(foot, shell);
   const capRise: Measure = scaled<string>(build.cap, height);
   const roof: Measure = scaled<string>(build.roof, capRise);
@@ -68,7 +68,7 @@ export function declareCargoPodPart(
     lay: "y+z",
     at: [difference<string>(x, scaled<string>(build.handle.inset, width)), middle, z],
     length: scaled<string>(build.handle.length, shell),
-    radius: 0.5 * build.handle.thickness,
+    radius: scaled<never>(0.5, build.handle.thickness),
     stand: build.handle.standoff,
     matter,
     on: "hatch",

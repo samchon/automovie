@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import type { AutoMovieArchetypeCamel } from "../models/animals/wildlife/AutoMovieArchetypeCamel";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -35,14 +36,14 @@ export function createCamel(
           parts: humps.map(({ id, radius, color }) => ({
             id,
             color: color ?? body.colors.coat,
-            shape: { type: "sphere" as const, radius: radius * height },
+            shape: { type: "sphere" as const, radius: MEASURE.times(radius, height) },
           })),
           connections: humps.map(({ id, behind, rise = 0 }) => ({
             parent: {
               part: null,
               offset: {
-                y: (body.back + rise) * height,
-                z: scaled(-behind, quantity("trunkLength")),
+                y: MEASURE.times(MEASURE.plus(body.back, rise), height),
+                z: scaled(MEASURE.times(-1, behind), quantity("trunkLength")),
               },
             },
             child: { part: id },

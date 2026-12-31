@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { isMesh } from "../three-kinds/isMesh";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
 import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
@@ -19,6 +20,7 @@ function createFakeOutlineRenderer(maxTextureSize: number = 4096): {
     renderCalls: number;
     wholeDraws: number;
     isolatedDraws: number;
+    readbacks: number;
     targetsSeen: Set<THREE.WebGLRenderTarget>;
   };
 } {
@@ -35,6 +37,7 @@ function createFakeOutlineRenderer(maxTextureSize: number = 4096): {
     renderCalls: 0,
     wholeDraws: 0,
     isolatedDraws: 0,
+    readbacks: 0,
     targetsSeen: new Set<THREE.WebGLRenderTarget>(),
   };
 
@@ -170,6 +173,7 @@ function createFakeOutlineRenderer(maxTextureSize: number = 4096): {
       assert.equal(y, 0);
       assert.equal(width, lastWidth);
       assert.equal(height, lastHeight);
+      ++stats.readbacks;
       buffer.set(lastPixels);
     },
   } as unknown as THREE.WebGLRenderer;
@@ -426,6 +430,130 @@ describe("RN2 camera-inspection reuse", (): void => {
     } finally {
       boxGeo.dispose();
       glass.geometry.dispose();
+      opaqueMat.dispose();
+      glassMat.dispose();
+    }
+  });
+
+  test("counts actual whole draws and readbacks through observePlaced for equal final windows, refined windows and translucent scenes", (): void => {
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(90, 1, 0.1, 100);
+    const largeGeo: THREE.BoxGeometry = new THREE.BoxGeometry(2.0, 2.0, 0.2);
+    const smallGeo: THREE.BoxGeometry = new THREE.BoxGeometry(0.5, 0.5, 0.2);
+    const opaqueMat: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const glassMat: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.5,
+    });
+    try {
+      // 1. Equal final opaque windows: 2 subjects share 1 whole draw + 1 whole readback (3 total readbacks).
+      {
+        const scene: THREE.Scene = new THREE.Scene();
+        const left: THREE.Mesh = new THREE.Mesh(largeGeo, opaqueMat);
+        left.name = "left";
+        left.position.set(-2.5, 0, -5);
+        const right: THREE.Mesh = new THREE.Mesh(largeGeo, opaqueMat);
+        right.name = "right";
+        right.position.set(2.5, 0, -5);
+        scene.add(left, right);
+        scene.updateMatrixWorld(true);
+        const { renderer, stats } = createFakeOutlineRenderer();
+        const observed = AutoMovieRenderInspectionCamera.observePlaced({
+          sample: {
+            scene,
+            camera,
+            width: 600,
+            height: 600,
+            mode: "delivery",
+            time: { filmTime: 0 },
+            auditRaster: { renderer, factor: 1 },
+          },
+          targets: [
+            { path: "left", target: left, maxOcclusionRatio: 0.9 },
+            { path: "right", target: right, maxOcclusionRatio: 0.9 },
+          ],
+        });
+        assert.equal(
+          observed.coverage.filter((row) => row.check === "camera-occlusion" && row.success).length,
+          2,
+        );
+        assert.equal(stats.isolatedDraws, 2);
+        assert.equal(stats.wholeDraws, 1);
+        assert.equal(stats.readbacks, 3);
+      }
+
+      // 2. One refined window beside an unrefined window: refined subject draws its own whole pass and readback.
+      {
+        const scene: THREE.Scene = new THREE.Scene();
+        const large: THREE.Mesh = new THREE.Mesh(largeGeo, opaqueMat);
+        large.name = "large";
+        large.position.set(-2.5, 0, -5);
+        const small: THREE.Mesh = new THREE.Mesh(smallGeo, opaqueMat);
+        small.name = "small";
+        small.position.set(2.5, 0, -5);
+        scene.add(large, small);
+        scene.updateMatrixWorld(true);
+        const { renderer, stats } = createFakeOutlineRenderer();
+        const observed = AutoMovieRenderInspectionCamera.observePlaced({
+          sample: {
+            scene,
+            camera,
+            width: 600,
+            height: 600,
+            mode: "delivery",
+            time: { filmTime: 0 },
+            auditRaster: { renderer, factor: 1 },
+          },
+          targets: [
+            { path: "large", target: large, maxOcclusionRatio: 0.9 },
+            { path: "small", target: small, maxOcclusionRatio: 0.9 },
+          ],
+        });
+        assert.equal(
+          observed.coverage.filter((row) => row.check === "camera-occlusion" && row.success).length,
+          2,
+        );
+        assert.equal(stats.isolatedDraws, 3);
+        assert.equal(stats.wholeDraws, 2);
+        assert.equal(stats.readbacks, 5);
+      }
+
+      // 3. Translucent scene: bypasses shared whole union (2 whole draws, 4 total readbacks).
+      {
+        const scene: THREE.Scene = new THREE.Scene();
+        const left: THREE.Mesh = new THREE.Mesh(largeGeo, opaqueMat);
+        left.name = "left";
+        left.position.set(-2.5, 0, -5);
+        const right: THREE.Mesh = new THREE.Mesh(largeGeo, opaqueMat);
+        right.name = "right";
+        right.position.set(2.5, 0, -5);
+        const glass: THREE.Mesh = new THREE.Mesh(smallGeo, glassMat);
+        glass.name = "glass";
+        glass.position.set(0, 0, -2);
+        scene.add(left, right, glass);
+        scene.updateMatrixWorld(true);
+        const { renderer, stats } = createFakeOutlineRenderer();
+        AutoMovieRenderInspectionCamera.observePlaced({
+          sample: {
+            scene,
+            camera,
+            width: 600,
+            height: 600,
+            mode: "delivery",
+            time: { filmTime: 0 },
+            auditRaster: { renderer, factor: 1 },
+          },
+          targets: [
+            { path: "left", target: left, maxOcclusionRatio: 0.9 },
+            { path: "right", target: right, maxOcclusionRatio: 0.9 },
+          ],
+        });
+        assert.equal(stats.isolatedDraws, 2);
+        assert.equal(stats.wholeDraws, 2);
+        assert.equal(stats.readbacks, 4);
+      }
+    } finally {
+      largeGeo.dispose();
+      smallGeo.dispose();
       opaqueMat.dispose();
       glassMat.dispose();
     }

@@ -1,15 +1,16 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
-import { difference } from "../authored-measures/difference";
+import type { AutoMovieArchetypeRemote } from "../models/props/instrument/AutoMovieArchetypeRemote";
 import { scaled } from "../authored-measures/scaled";
+import { remoteKeyField } from "../handheld-electronics/remoteKeyField";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { ownSizes } from "../object-parts/ownSizes";
-import { pressedKeys } from "./pressedKeys";
+import { passedOn } from "../part-templates/mechanism/passedOn";
+import { deviceCase } from "./deviceCase";
+import { pressedKeyBank } from "./pressedKeyBank";
 
 type Measure = IObjectPart.Measure;
 
@@ -25,28 +26,35 @@ export function declareRemotePart(
   models: typeof AutoMovieArchetypeRemote.MODELS,
   build: AutoMovieArchetypeRemote.IBuild,
 ): IAutoMoviePartAssembly {
-  const { size, kg } = ownSizes(
-    models[params.model ?? "siri"] as Readonly<
-      Record<AutoMovieArchetypeRemote.Dimension, number>
-    >,
-    params,
-  );
+  const { size, kg, sizing } = deviceCase("remote", params.model ?? "siri", models, params);
   const { width, height, thickness } = size;
   const { button, keys, hold } = build;
   const face: Measure = scaled<string>(0.5, thickness);
   const stroke: Measure = scaled<string>(build.travel, thickness);
-  const round = [
-    { name: "button", x: 0, y: button.y, row: 0, diameter: button.diameter },
-    ...Array.from({ length: keys.columns * keys.rows }, (_, index) => ({
-      name: `key${index}`,
-      x: ((index % keys.columns) - (keys.columns - 1) / 2) * keys.across,
-      y: keys.y,
-      row: Math.floor(index / keys.columns),
-      diameter: keys.diameter,
-    })),
-  ];
-  return declareObjectPart({
+  const field = remoteKeyField<string>(keys, width, height);
+  // Local +Y points through the face and local -Z up the field.
+  const buttonAt = (name: string, site: string, x: Measure, y: Measure, diameter: number) => ({
+    [`${name}Bank`]: pressedKeyBank(
+      { at: [0, 0, face], turn: OBJECT_TURNS.Y_TO_POS_Z, width, depth: height },
+      { height: stroke, stroke },
+      { diameter: scaled<string>(scaled<never>(build.cap, diameter), width) },
+      [{ name, control: name, site, x, z: scaled<string>(-1, y) }],
+    ),
+  });
+  const device = declareObjectPart({
     kg,
+    components: buttonAt("button", "buttonPush", 0, scaled<string>(button.y, height), button.diameter),
+    groups: [{
+      count: field.rows,
+      index: "row",
+      each: {
+        groups: [{
+          count: field.columns,
+          index: "column",
+          each: { components: buttonAt(field.id, field.site, field.x, field.y, keys.diameter) },
+        }],
+      },
+    }],
     pieces: {
       case: boxPiece([width, height, thickness], {
         matter: "plastic",
@@ -59,19 +67,6 @@ export function declareRemotePart(
         },
       }),
     },
-    // The field stands upright from the bottom edge, so its rows go up along its `-Z`.
-    components: pressedKeys(
-      { at: [0, 0, face], turn: OBJECT_TURNS.Y_TO_POS_Z, width, depth: height },
-      { height: stroke, stroke },
-      round.map(({ name, x, y, row, diameter }) => ({
-        name,
-        control: name,
-        site: name,
-        x: scaled<string>(x, width),
-        z: difference<string>(scaled<string>(row * keys.down, width), scaled<string>(y, height)),
-        diameter: scaled<string>(build.cap * diameter, width),
-      })),
-    ),
     sites: {
       grip: bodyGrip(
         [0, scaled<string>(hold.y, height), 0],
@@ -83,4 +78,5 @@ export function declareRemotePart(
       pinch: bodyGrip([0, hold.pinch, 0], "x-z", width, face, { matter: "plastic" }),
     },
   });
+  return passedOn(device, sizing);
 }

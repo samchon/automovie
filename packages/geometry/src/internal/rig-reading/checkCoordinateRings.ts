@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDependency as Dependency } from "../../composition/AutoMovieGeometryDependency";
+import { AutoMovieGeometryDependency } from "../../composition/AutoMovieGeometryDependency";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";
@@ -18,7 +18,7 @@ export function checkCoordinateRings(
   placeOf: (coordinate: number) => ReadingPath,
   what: string,
 ): void {
-  const rings: readonly number[] = Dependency.couple(needs);
+  const rings: readonly number[] = AutoMovieGeometryDependency.couple(needs);
   /** The rings of more than one coordinate, by their least one. */
   const joined: ReadonlySet<number> = new Set(
     rings.filter((label, one) => label !== one),

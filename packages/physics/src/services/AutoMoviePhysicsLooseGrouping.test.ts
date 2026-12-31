@@ -29,6 +29,134 @@ describe("Loose things that belong to one request", (): void => {
     return read.value.map(({ members, leaders }) => [members, leaders]);
   }
 
+  test("regroups after moving a holder and restores the original groups in either join order", () => {
+    const place = boxes(9);
+    const request = {
+      members: [cord(0), cord(1)],
+      leaders: [leader(0, 0), { ...leader(1, 9), boxes: place }],
+      joins: [hangs(0, 0, 0), { member: 1, to: { type: "leader" as const, leader: 1, place }, during }],
+      contacts: [],
+    };
+    const first = AutoMoviePhysicsLooseGrouping.group(request);
+    for (const x of [2, 9]) {
+      place.boxes.set(boxes(x).boxes);
+      request.joins.reverse();
+      const groups = AutoMoviePhysicsLooseGrouping.group(request);
+      assert.deepEqual(groups, AutoMoviePhysicsLooseGrouping.group({
+        members: [cord(0), cord(1)], leaders: [leader(0, 0), leader(1, x)],
+        joins: [hangs(0, 0, 0), hangs(1, 1, x)], contacts: [],
+      }));
+      assert.ok(groups.success);
+      assert.equal(groups.value.length, x === 2 ? 1 : 2);
+      if (x === 9) assert.deepEqual(groups, first);
+    }
+  });
+
+  test("an empty leader cannot meet a free member but still holds its own group", () => {
+    const nowhere = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    const empty = {
+      ...leader(2, 0),
+      boxes: { times: Float64Array.of(0, 4), boxes: Float64Array.from(nowhere) },
+    };
+    const members = [cord(0), cord(1)];
+    const leaders = [empty, leader(3, 0), leader(4, 40)];
+    assert.deepEqual(ask({ members, leaders }), [[[0, 1], [1, 2]]]);
+    // A direct hold and its transitive member join survive collision pruning.
+    assert.deepEqual(ask({ members, leaders, joins: [
+      hangs(0, 0, 0),
+      { member: 1, to: { type: "member", member: 0 }, during },
+    ] }), [[[0, 1], [0, 1]]]);
+    assert.deepEqual(ask({ members, leaders, together: [[0, 1]], contacts: [passes(0, 1)] }),
+      [[[0, 1], [1, 2]]]);
+    for (const n of [8, 16]) {
+      let reads = 0;
+      const absent = Array.from({ length: n }, (_, body) => ({
+        ...empty, part: { ...empty.part, body: body + 1 },
+      }));
+      const contacts = absent.map(({ part }) => ({
+        ...passes(0, part.body), get during() { ++reads; return during; },
+      }));
+      assert.deepEqual(ask({ members: [cord(0)], leaders: absent, contacts }), [[[0], []]]);
+      assert.equal(reads, 0);
+    }
+  });
+
+  test("empty, uncovered and occupied stretches stay distinct at knots and after edits", () => {
+    const nowhere = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    const anywhere = nowhere.map((x) => -x);
+    const occupied = boxes(5).boxes;
+    const times = Float64Array.of(1, 2, 3);
+    const data = Float64Array.from([...nowhere, ...occupied]);
+    const other = { ...leader(1, 0), boxes: { times, boxes: data } };
+    const check = (start: number, end: number, expected: boolean): void => {
+      const members = [{ ...cord(0), during: { start, end } }];
+      assert.deepEqual(ask({ members, leaders: [other] }), [[[0], expected ? [0] : []]]);
+    };
+    check(0, 1, true);
+    check(1, 1, false);
+    check(1, 2, false);
+    check(2, 2, true);
+    check(1, 3, true);
+    check(3, 4, true);
+    const unknown = { ...other, boxes: { times: Float64Array.of(2), boxes: new Float64Array(0) } };
+    assert.deepEqual(ask({ members: [cord(0)], leaders: [unknown] }), [[[0], [0]]]);
+    assert.deepEqual(ask({
+      members: [{ ...cord(0), during: { start: 2, end: 2 } }], leaders: [unknown],
+    }), [[[0], [0]]]);
+    data.set(anywhere);
+    check(1, 2, true);
+    data.set(nowhere);
+    check(1, 2, false);
+    // An unbounded moving member can meet a finite leader but cannot
+    // meet one while it has no solids, even amid other occupied spans.
+    const joins: IProps["joins"] = [{
+      member: 0, during, to: { type: "leader", leader: 0,
+        place: { times: Float64Array.of(0, 4), boxes: Float64Array.from(anywhere) } },
+    }];
+    const held = (start: number, end: number) => ask({
+      members: [{ ...cord(0), during: { start, end } }],
+      leaders: [leader(0, 0), other], joins,
+    });
+    assert.deepEqual(held(1, 2), [[[0], [0]]]);
+    assert.deepEqual(held(2, 3), [[[0], [0, 1]]]);
+    // The exact midpoint of these adjacent knots rounds up to the next box.
+    times[0] = 1 + Number.EPSILON;
+    times[1] = 1 + 2 * Number.EPSILON;
+    check(times[0]!, times[1]!, false);
+    check(times[1]!, times[1]!, true);
+  });
+
+  test.each([8, 16])("the room sweep skips separated pairs along every axis for %i members", (n) => {
+    for (const axis of [0, 1, 2]) {
+      let starts = 0;
+      const members = Array.from({ length: n }, (_, body) => ({
+        ...cord(body, 0), during: { get start() { ++starts; return 0; }, end: 4 },
+      }));
+      const leaders = members.map((_, i) => {
+        const place = boxes(0);
+        place.boxes[axis] = 4 * i;
+        place.boxes[axis + 3] = 4 * i + 1;
+        return { ...leader(i, 0), boxes: place };
+      });
+      const joins = leaders.map(({ boxes: place }, i) => ({
+        member: i, during, to: { type: "leader" as const, leader: i, place },
+      }));
+      const expected = members.map((_, i) => [[i], [i]]);
+      assert.deepEqual(ask({ members, leaders, joins }), expected);
+      // A lasting hold and the two sweep endpoints read each start.
+      // A pair reaching the shared-interval test reads both starts again.
+      assert.ok(starts <= 3 * n);
+      for (const { boxes: place } of leaders) {
+        place.boxes[axis] = 0;
+        place.boxes[axis + 3] = 1;
+      }
+      starts = 0;
+      const all = members.map((_, i) => i);
+      assert.deepEqual(ask({ members, leaders, joins }), [[all, all]]);
+      assert.ok(starts >= n * (n - 1));
+    }
+  });
+
   test("two held parts belong together only where both can be at one second", (): void => {
     const members = [cord(0), cord(1)];
     const leaders = [leader(0, 0, 0), leader(1, 9, 9)];
@@ -186,5 +314,81 @@ describe("Loose things that belong to one request", (): void => {
     const merged = ask({ members, leaders: nearLeaders, joins: nearJoins });
     assert.equal(merged.length, count - 1);
     assert.deepEqual(merged[0], [[0, 1], [0, 1]]);
+  });
+
+  test("#8328: streamed canMeet exits early without scanning remaining knots and indexes member holds and contacts linearly", (): void => {
+    for (const n of [16, 32]) {
+      let timeReads: number = 0;
+      const makeStreamedBoxes = (firstX: number, laterX: number): AutoMoviePhysicsLooseGrouping.IBoxes => {
+        const rawTimes = Float64Array.from({ length: n + 1 }, (_, k) => (4 * k) / n);
+        const times = new Proxy(rawTimes, {
+          get(target, prop) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++timeReads;
+            const val: unknown = Reflect.get(target, prop, target);
+            return typeof val === "function" ? val.bind(target) : val;
+          },
+        });
+        const rawBoxes = Float64Array.from(
+          Array.from({ length: n }, (_, k) => {
+            const x = k === 0 ? firstX : laterX;
+            return [x - 0.5, -0.5, -0.5, x + 0.5, 0.5, 0.5];
+          }).flat(),
+        );
+        return { times, boxes: rawBoxes };
+      };
+      // Two overlapping members meet in the very first span k=0: streamed canMeet returns on span 0
+      // without walking the remaining n-1 knots (old Set+sort read all 2*(n+1) knots unconditionally).
+      const b0 = makeStreamedBoxes(0, 100);
+      const b1 = makeStreamedBoxes(0.2, 200);
+      const early = ask({
+        members: [cord(0, 0.1), cord(1, 0.1)],
+        leaders: [
+          { part: { body: 0, link: 0, loose: null }, boxes: b0 },
+          { part: { body: 1, link: 0, loose: null }, boxes: b1 },
+        ],
+        joins: [
+          { member: 0, to: { type: "leader", leader: 0, place: b0 }, during },
+          { member: 1, to: { type: "leader", leader: 1, place: b1 }, during },
+        ],
+      });
+      assert.deepEqual(early, [[[0, 1], [0, 1]]]);
+      // Streamed early-exit reads only endpoints (envelope) + first-span cursor instead of O(n) sort.
+      assert.ok(timeReads <= 40, `expected early-exit timeReads <= 40 at n=${n}, got ${timeReads}`);
+
+      // Chain of n member holds with unrelated contacts: indexed holds and contacts stay accurate.
+      const chainMembers = Array.from({ length: n }, (_, i) => cord(i, 0.1));
+      const chainLeaders = [leader(0, 0), leader(n, 50)];
+      const chainJoins: IProps["joins"] = [
+        hangs(0, 0, 0),
+        ...Array.from({ length: n - 1 }, (_, i): AutoMoviePhysicsLooseGrouping.IJoin => ({
+          member: i + 1,
+          to: { type: "member", member: i },
+          during,
+        })),
+      ];
+      let unrelatedContactReads: number = 0;
+      const unrelatedContacts = Array.from({ length: n }, (_, i): AutoMoviePhysicsLooseSimulation.IContact => ({
+        statement: i + 1,
+        a: [{ body: 1000 + i, link: null, loose: null }],
+        b: [{ body: 2000 + i, link: null, loose: null }],
+        get during() {
+          ++unrelatedContactReads;
+          return during;
+        },
+        response: "passes",
+        resists: null,
+        breaks: null,
+      }));
+      const grouped = ask({
+        members: chainMembers,
+        leaders: chainLeaders,
+        joins: chainJoins,
+        contacts: unrelatedContacts,
+      });
+      assert.equal(grouped.length, 1);
+      assert.equal(grouped[0]![0].length, n);
+      assert.deepEqual(grouped[0]![1], [0]);
+      assert.equal(unrelatedContactReads, 0);
+    }
   });
 });

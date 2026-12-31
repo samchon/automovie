@@ -1,36 +1,33 @@
-import { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeWheelchair } from "../../templates/vehicles/AutoMovieArchetypeWheelchair";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
+import { asPartCase } from "./internal/asPartCase";
 
 const SIDES = ["left", "right"] as const;
 
 /** A self-propelled chair with every transfer fitting. */
 const chair = (): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeWheelchair.create(
+  asPartCase("case", AutoMovieArchetypeWheelchair.part(
     {
       kind: "selfPropelled",
       model: "ergo3-410-7",
       wheelLocks: true,
       swingAwayFootplates: true,
       removableArmrests: true,
-    },
-    1,
-  );
+    }), { seed: 1 });
 
 /** A transport chair, whose small tyres stand far below the seat. */
 const transport = (): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeWheelchair.create(
+  asPartCase("case", AutoMovieArchetypeWheelchair.part(
     {
       kind: "transport",
       model: "sErgo115-400-7",
       wheelLocks: true,
       swingAwayFootplates: true,
       removableArmrests: true,
-    },
-    1,
-  );
+    }), { seed: 1 });
 
 /** The clear way between a lock's shoe and the tyre it presses. */
 const shoeGap = (side: (typeof SIDES)[number]) =>

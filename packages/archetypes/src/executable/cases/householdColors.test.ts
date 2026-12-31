@@ -2,31 +2,30 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
-import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
-import { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
-import { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
-import { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
-import { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
-import { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
-import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
-import { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
-import { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
-import { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
-import { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
-import { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
-import { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
-import { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
-import { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
-import { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
-import { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
-import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeVacuumCleaner } from "../../models/props/household/AutoMovieArchetypeVacuumCleaner";
-import { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
-import { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
-import { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
-import { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
-import { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import { AutoMovieArchetypeBunkBed } from "../../internal/models/furniture/AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeCrib } from "../../internal/models/furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetypeGurney } from "../../internal/models/furniture/AutoMovieArchetypeGurney";
+import { AutoMovieArchetypeHospitalBed } from "../../internal/models/furniture/AutoMovieArchetypeHospitalBed";
+import { AutoMovieArchetypeLoad } from "../../internal/models/furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypePlatformBed } from "../../internal/models/furniture/AutoMovieArchetypePlatformBed";
+import { AutoMovieArchetypeBeverageSingleUse } from "../../internal/models/props/container/AutoMovieArchetypeBeverageSingleUse";
+import { AutoMovieArchetypeDrinkware } from "../../internal/models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeCameraStand } from "../../internal/models/props/equipment/AutoMovieArchetypeCameraStand";
+import { AutoMovieArchetypeCoin } from "../../internal/models/props/equipment/AutoMovieArchetypeCoin";
+import { AutoMovieArchetypeBarHospitality } from "../../internal/models/props/household/AutoMovieArchetypeBarHospitality";
+import { AutoMovieArchetypeCloth } from "../../internal/models/props/household/AutoMovieArchetypeCloth";
+import { AutoMovieArchetypeDeskTools } from "../../internal/models/props/household/AutoMovieArchetypeDeskTools";
+import { AutoMovieArchetypeFryingPan } from "../../internal/models/props/household/AutoMovieArchetypeFryingPan";
+import { AutoMovieArchetypeHairCare } from "../../internal/models/props/household/AutoMovieArchetypeHairCare";
+import { AutoMovieArchetypeIroningSet } from "../../internal/models/props/household/AutoMovieArchetypeIroningSet";
+import { AutoMovieArchetypeTableware } from "../../internal/models/props/household/AutoMovieArchetypeTableware";
+import { AutoMovieArchetypeUmbrella } from "../../internal/models/props/household/AutoMovieArchetypeUmbrella";
+import { AutoMovieArchetypeVacuumCleaner } from "../../internal/models/props/household/AutoMovieArchetypeVacuumCleaner";
+import { AutoMovieArchetypeComputerMouse } from "../../internal/models/props/instrument/AutoMovieArchetypeComputerMouse";
+import { AutoMovieArchetypeDeskMonitor } from "../../internal/models/props/instrument/AutoMovieArchetypeDeskMonitor";
+import { AutoMovieArchetypeEarbuds } from "../../internal/models/props/instrument/AutoMovieArchetypeEarbuds";
+import { AutoMovieArchetypeGamepad } from "../../internal/models/props/instrument/AutoMovieArchetypeGamepad";
+import { AutoMovieArchetypePackingTools } from "../../internal/models/props/tool/AutoMovieArchetypePackingTools";
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { LOAD_INPUTS } from "./internal/LOAD_INPUTS";
@@ -67,8 +66,6 @@ describe("colors of beds and of what a household holds", () => {
     shakerCap: AutoMovieArchetypeBarHospitality.create({ kind: "shakerCap", ...AutoMovieArchetypeBarHospitality.REFERENCE.shakerCap, color: OWN }, 1),
     tamper: AutoMovieArchetypeBarHospitality.create({ kind: "tamper", ...AutoMovieArchetypeBarHospitality.REFERENCE.tamper, colors: all(AutoMovieArchetypeBarHospitality.COLORS.tamper) }, 1),
     espressoMachine: AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...AutoMovieArchetypeBarHospitality.REFERENCE.espressoMachine, colors: all(AutoMovieArchetypeBarHospitality.COLORS.espressoMachine) }, 1),
-    clamshellCompact: AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", ...AutoMovieArchetypeCompactMirror.REFERENCE.clamshellCompact, colors: all(AutoMovieArchetypeCompactMirror.COLORS.clamshellCompact) }, 1),
-    handMirror: AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...AutoMovieArchetypeCompactMirror.REFERENCE.handMirror, colors: all(AutoMovieArchetypeCompactMirror.COLORS.handMirror) }, 1),
     stapler: AutoMovieArchetypeDeskTools.create({ kind: "stapler", ...AutoMovieArchetypeDeskTools.REFERENCE.stapler, colors: all(AutoMovieArchetypeDeskTools.COLORS.stapler) }, 1),
     rubberStamp: AutoMovieArchetypeDeskTools.create({ kind: "rubberStamp", ...AutoMovieArchetypeDeskTools.REFERENCE.rubberStamp, colors: all(AutoMovieArchetypeDeskTools.COLORS.rubberStamp) }, 1),
     inkPad: AutoMovieArchetypeDeskTools.create({ kind: "inkPad", ...AutoMovieArchetypeDeskTools.REFERENCE.inkPad, colors: all(AutoMovieArchetypeDeskTools.COLORS.inkPad) }, 1),

@@ -5,7 +5,39 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { PERSON_LIFTS_STAGING } from "../test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../test/acceptStaged";
+import { stateBodies } from "../test/stateBodies";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { onBody } from "../test/trial/onBody";
+import { spanOf } from "../test/trial/spanOf";
 import { readStaging } from "./readStaging";
+
+test("site defaults follow relation axes and the first stating site through an offset", () => {
+  const rail = { x: { type: "bounded", least: 0, most: 0.5 } } as const;
+  const runner = { y: { type: "open" } } as const;
+  const body = (id: string, holds?: typeof rail | typeof runner) => {
+    const block = createBlockRig({
+      id, half: { x: 1, y: 1, z: 1 }, mass: 1, sites: [{ id: "end", frame: TRIAL_ORIGIN }],
+    });
+    return { rig: { ...block, sites: block.sites!.map((site) => ({ ...site, ...(holds && { holds }) })) } };
+  };
+  for (const reverse of [false, true])
+    for (const both of [false, true]) {
+      const track = { type: "offset", from: onBody("rail", "end"), by: TRIAL_ORIGIN } as const;
+      const slider = onBody("runner", "end");
+      const { staging } = stateBodies({
+        bodies: [body("rail", rail), body("runner", both ? runner : undefined)],
+        statements: [{
+          type: "relation", id: "slide", during: spanOf(atMoment("start"), atMoment("last")),
+          meet: "frames", a: reverse ? slider : track, b: reverse ? track : slider,
+        }],
+      });
+      const { statement } = staging.statements.at(-1)!;
+      assert.ok(statement.type === "relation");
+      assert.deepEqual(statement.hold, reverse && both ? runner : rail);
+    }
+});
 
 /** Read the staging with another material of the crate, which rests on the earth and is held by a palm. */
 function readWith(material: IAutoMovieRigMaterial, friction?: number): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {

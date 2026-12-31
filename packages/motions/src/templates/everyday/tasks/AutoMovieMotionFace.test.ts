@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -6,7 +7,9 @@ import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -49,6 +52,8 @@ describe("Things that are brought before a face and worked there", (): void => {
     });
     // Shown at 1, the press from 1.7 to 1.8, the slide from 2.3 to 2.7, and 0.4 s of a last look.
     for (const [name, second] of [["shown", 1], ["leaves", 3.1], ["end", 3.6]] as const) assertNear(played.second(`reads/${name}`), second, name);
+    for (const id of ["shows", "helps", "eye", "works"])
+      assertActJoins(played, id, ["tip"], ["reads/shown", "reads/way/works0/end", "reads/way/starts1", "reads/way/works1/end", "reads/leaves", "reads/end"]);
     for (const second of [1, 1.8, 2.5, 3.1]) {
       assertNear(distanceOf(played.frame("shows", "tip", second, "left").position, place), 0, `place at ${second}`);
       assertNear(distanceOf(played.frame("helps", "tip", second, "left").position, place), 0, `second end at ${second}`);
@@ -58,7 +63,7 @@ describe("Things that are brought before a face and worked there", (): void => {
       const { position: target } = played.frame("shows", "tip", second, "left");
       const axis = [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)] as const;
       const way = [target.x - position.x, target.y - position.y, target.z - position.z] as const;
-      const angle: number = (Math.acos((axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2]) / Math.hypot(...way)) * 180) / Math.PI;
+      const angle: number = (AutoMovieGeometryMath.acos((axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2]) / AutoMovieGeometryMath.hypot(...way)) * 180) / Math.PI;
       assert.ok(angle <= 2.5, `${angle} degrees at ${second}`);
     }
     for (const [second, x] of [[1.7, 0.1], [2.3, 0.2], [2.7, 0.3]] as const) {
@@ -99,6 +104,7 @@ describe("Things that are brought before a face and worked there", (): void => {
       assertNear(played.second(`strikes/${name}`), second, name);
     }
     for (const [second, x] of [[1, -0.1], [1.3, 0]] as const) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, { x, y: 0.6, z: 0.65 }), 0, `strip at ${second}`);
+    assertActJoins(played, "arm", ["tip"], ["strikes/contact", "strikes/struck", "strikes/lit", "strikes/leaves", "strikes/out", "strikes/end"]);
     for (const second of [1.05, 1.15, 1.25]) assertNear(played.frame("arm", "tip", second).position.y, 0.6, `it touches at ${second}`);
     for (const second of [1, 1.3]) assertNear(distanceOf(played.frame("other", "tip", second, "left").position, holds), 0, `the other end at ${second}`);
     for (const second of [2, 2.5]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, lit), 0, `flame at ${second}`);
@@ -150,6 +156,7 @@ describe("Things that are brought before a face and worked there", (): void => {
         ],
       })],
     });
+    assertRootBearing(played, "operates", "shows", -0.3);
     assertNear(played.second("operates/shown"), 0.5, "shown");
     assertNear(played.value("dial", "knob", 1.4), 0.12, "drives work moved slider", 0.005);
     assertNear(distanceOf(played.frame("works", "tip", 1.9).position, { x: 0.3, y: 0.85, z: 0.55 }), 0, "repeats work pass 0");
@@ -169,6 +176,7 @@ describe("Things that are brought before a face and worked there", (): void => {
         shakes: null, returns: [],
       })],
     });
+    assertRootBearing(played, "strikes", "arm", 0);
     assertNear(played.second("strikes/leaves"), 1.9, "leaves");
     assertNear(played.second("strikes/out"), 1.9, "shakes: null adds zero shake duration");
     assertNear(played.second("strikes/end"), 1.9, "end equals out without returns");

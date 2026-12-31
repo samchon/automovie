@@ -1,47 +1,6 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
-import type { IRollingPlan } from "./IRollingPlan";
-
-function pushInterval(
-  table: Map<number, Map<number, IAutoMovieMotionInterval[]>>,
-  body: number,
-  coordinate: number,
-  interval: IAutoMovieMotionInterval,
-): void {
-  let byCoordinate = table.get(body);
-  if (byCoordinate === undefined) {
-    byCoordinate = new Map();
-    table.set(body, byCoordinate);
-  }
-  let intervals = byCoordinate.get(coordinate);
-  if (intervals === undefined) {
-    intervals = [];
-    byCoordinate.set(coordinate, intervals);
-  }
-  intervals.push(interval);
-}
-
-/**
- * Build request-scoped O(1) lookup tables for rolling lead and written intervals once when the
- * rolling plan is prepared.
- */
-export function buildRollingIndex(
-  layers: readonly IRollingPlan.ILayer[],
-  written: readonly IRollingPlan.IWritten[],
-): IRollingPlan.IIndex {
-  const leads: Map<number, Map<number, IAutoMovieMotionInterval[]>> = new Map();
-  for (const layer of layers) {
-    for (const { interval, coordinates } of layer.leads) {
-      for (let i = 0; i < coordinates.length; ++i)
-        pushInterval(leads, layer.body, coordinates[i]!, interval);
-    }
-  }
-  const writtenMap: Map<number, Map<number, IAutoMovieMotionInterval[]>> = new Map();
-  for (const { body, coordinate, interval } of written)
-    pushInterval(writtenMap, body, coordinate, interval);
-  return { leads, written: writtenMap };
-}
 
 /**
  * Whether rolling moves a coordinate at a second, so that no pose finds it.
@@ -61,23 +20,11 @@ export function isRolled(
     if (writtenIntervals === undefined) return false;
     const leadIntervals = rolling.index.leads.get(body)?.get(coordinate);
     if (leadIntervals === undefined) return false;
-    let inLead = false;
-    for (let i = 0; i < leadIntervals.length; ++i) {
-      const { start, end } = leadIntervals[i]!;
-      if (start <= second && second <= end) {
-        inLead = true;
-        break;
-      }
-    }
-    if (!inLead) return false;
-    const last: number = schedule.seconds[staging.bodies[body]!.to]!;
-    // A free turn coasts after release, but a target may take it over there.
-    for (let i = 0; i < writtenIntervals.length; ++i) {
-      const { start, end } = writtenIntervals[i]!;
-      if (start < second && (second < end || (second === end && end === last)))
-        return true;
-    }
-    return false;
+    const lead = windowAt(leadIntervals, second, true);
+    if (!lead || second > lead.end) return false;
+    const written = windowAt(writtenIntervals, second, false);
+    return written !== undefined && (second < written.end ||
+      (second === written.end && second === schedule.seconds[staging.bodies[body]!.to]!));
   }
   let inLead = false;
   for (const layer of rolling.layers) {
@@ -100,4 +47,21 @@ export function isRolled(
       return true;
   }
   return false;
+}
+
+/** Last window that has begun, using the open start for written turns. */
+function windowAt(
+  windows: readonly IAutoMovieMotionInterval[],
+  second: number,
+  closed: boolean,
+): IAutoMovieMotionInterval | undefined {
+  let first = 0;
+  let last = windows.length;
+  while (first < last) {
+    const middle = Math.floor((first + last) / 2);
+    const start = windows[middle]!.start;
+    if (start < second || (closed && start === second)) first = middle + 1;
+    else last = middle;
+  }
+  return first ? windows[first - 1] : undefined;
 }

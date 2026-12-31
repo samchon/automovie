@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypePhone.ts#AutoMovieArchetypePhone.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates to `src/internal/templates/phone/device-forms/declarePhonePart.ts#declarePhonePart`, passing `params`, `MODELS`, and `{ ...BUILD, ...params.build }`. The public template and its reachable helper closure under `src/internal/templates/phone/` import only `@automovie/interface`, public primitives (`AutoMovieArchetypeDraw`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`), public template `AutoMovieArchetypeShell`, and own helpers. `declarePhonePart` calls `deviceCase` (wrapping `catalogueSizing` over `HANDHELD_DEVICE_UNITS` and `MODELS`, or requiring every positive dimension and `mass`/`kg` with `"The specimen has a <dim>."` when `sizes: "specimen"`), declares the slabbed `frame`, front `glass`, rear `back`, drawn `display`/`receiver`/`lensGlass`, sliding `sideKey` (`sideButton`), and `grip`/`pinch`/`selfiePinch`/`topEdge`/`face`/`earpiece`/`lens`/`microphone`/`sideButtonPush` sites via `declareObjectPart`, and wraps the assembly directly with `AutoMovieArchetypePart.assemble`, `AutoMovieArchetypePart.use`, and `forwarded` to attach the draw bindings. All offsets and dimensions remain symbolic (`scaled`, `sum`, `difference`). Geometry, draw model selection, limits, mass allocation, side-button travel, and findings belong to the compiler, geometry, kinematics, and physics owners without local solving or stores.
+
+- satisfied: true

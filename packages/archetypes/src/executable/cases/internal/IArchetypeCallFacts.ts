@@ -8,7 +8,7 @@ export interface IArchetypeCallFacts extends IArchetypeCall {
    */
   readonly variants: readonly string[];
 
-  /** Names of the parameters, those of the first one's fields where it is an object. */
+  /** Fields of the options object, including positional names when location or id precedes it. */
   readonly parameters: readonly string[];
 
   /** Distinct units of the dimensions. */

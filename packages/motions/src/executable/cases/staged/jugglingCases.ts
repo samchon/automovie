@@ -8,7 +8,6 @@ import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionJuggling } from "../../../templates/activity/exercise/AutoMovieMotionJuggling";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -17,7 +16,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
@@ -26,7 +25,6 @@ import { propAct } from "./propAct";
 import { standingCase } from "./standingCase";
 
 type IPlace = AutoMovieMotionReach.IRepeat.IPlace;
-type ITouch = AutoMovieMotionReach.IRepeat.ITouch;
 
 /** Balls that go round between both hands. All sizes and seconds are chosen. */
 export function jugglingCases(): readonly IStagedCase[] {
@@ -55,9 +53,9 @@ function twoBalls(): IStagedCase {
       },
     }),
     ...SIDES.map((side) => propAct.shapes(`${side} hand opens`, STAGE_START, side, FINGERS.eased, 0.3, null)), ...SIDES.map((side) => inHand.holds(ballOf(side), ballGrip.join(side, on(ballOf(side))), at("juggle/thrown"))), { ...after("high", at("juggle/thrown"), 0.32), location: here() },
-    ...["juggle/thrown", "juggle/caught"].flatMap((when) => SIDES.map((side) => seen.apart(onPart(ballOf(side), "grip"), `${side}Palm`, when, { most: BALL + 0.02 }))),
+    ...["juggle/thrown", "juggle/caught"].flatMap((when) => SIDES.map((side) => bodySeen.apart(onPart(ballOf(side), "grip"), `${side}Palm`, when, { most: BALL + 0.02 }))),
     // Half way from hand to hand, the first throw is about half a metre over both.
-    seen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, AXES.up),
+    bodySeen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, AXES.up),
   ], undefined, () => SIDES.map((side) => inHand.loose(partModel(ballOf(side), AutoMovieArchetypeBall.part({ kind: "tennis" })))));
 }
 
@@ -66,14 +64,14 @@ function on(ball: string): ballGrip.IPlace {
   return { on: onPart(ball, "grip"), radius: BALL, up: -90 };
 }
 
-/** The same as two sites that face each other. */
-function lying(side: AutoMovieBodySide, ball: string): IAutoMovieMotionJoin {
+/** The same as two sites that face each other, taken as the ball comes. */
+function lying(side: AutoMovieBodySide, ball: string): AutoMovieMotionJuggling.ICatch {
   const { a, b, hold } = ballGrip.touch(side, on(ball), { from: "begin", to: null, sets: null });
-  return { a, b, ...(hold === undefined ? {} : { hold }) };
+  return { a, b, ...(hold === undefined ? {} : { hold }), begin: { over: 0 } };
 }
 
 /** A hand holds a ball between two seconds of the pass, from the catch to the throw. */
-function touched(side: AutoMovieBodySide, ball: string, from: number, to: number): ITouch {
+function touched(side: AutoMovieBodySide, ball: string, from: number, to: number): AutoMovieMotionReach.IRepeat.ITouch & AutoMovieMotionJuggling.ICatch {
   return { ...lying(side, ball), from: from / PASS, to: to / PASS, sets: null };
 }
 

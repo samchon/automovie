@@ -10,13 +10,24 @@ import type {
 } from "@automovie/interface";
 
 import type { ICurveKnot } from "../least-work/ICurveKnot";
+import type { IFitProof } from "../least-work/IFitProof";
+import type { INumberRates } from "../least-work/INumberRates";
+import { SHORTER } from "../least-work/SHORTER";
 import { chainCurves } from "../least-work/chainCurves";
 import { curveKnots } from "../least-work/curveKnots";
 import { curveStretch } from "../least-work/curveStretch";
 import { fitCurve } from "../least-work/fitCurve";
+import { multiplyVariation } from "../least-work/multiplyVariation";
+import { numberRates } from "../least-work/numberRates";
 import { readKnot } from "../least-work/readKnot";
+import { reciprocalVariation } from "../least-work/reciprocalVariation";
+import type { ISwingBorder } from "./ISwingBorder";
+import { borderVariation } from "./borderVariation";
+import { cornerSeconds } from "./cornerSeconds";
 import { keepRange } from "./keepRange";
+import { prepareSwingBorder } from "./prepareSwingBorder";
 import { swingSize } from "./swingSize";
+import { swingVariation } from "./swingVariation";
 
 /**
  * Let a swing of a ball rest at its border where its two curves would pass it together.
@@ -30,6 +41,9 @@ import { swingSize } from "./swingSize";
  * @param near Way past the border that counts as none, degrees. The new curves keep to half of it.
  * @param slack Share past the border that asks for no rest.
  * @param shortest Seconds below which nothing is halved any more.
+ * @param tell Receives both ends of what was compared at single seconds alone, such as through the middle or at a
+ *   measured border that some way out of the middle passes more than once.
+ * @param instants Seconds at which the size and both numbers are read from their law.
  * @returns Both curves, or `null` where the swing stays within the border as it is.
  */
 export function keepSwing(
@@ -40,6 +54,8 @@ export function keepSwing(
   near: number,
   slack: number,
   shortest: number,
+  tell: IFitProof["open"] = (): void => {},
+  instants: readonly number[] = [],
 ): readonly [IAutoMovieStagedCurve, IAutoMovieStagedCurve] | null {
   if (staysWithin(curves.map(wholeRange))) return null;
   const knots: readonly number[] = [...new Set(curves.flatMap(curveKnots))].sort(
@@ -64,9 +80,34 @@ export function keepSwing(
     side: "left" | "right",
   ): readonly [ICurveKnot, ICurveKnot] =>
     [readKnot(curves[0], second, side), readKnot(curves[1], second, side)];
+  // Allocate 10% of the caller's angular budget (leaving 90% for fitCurve's two passes)
+  // and 10% of the hard-border rounding guard so swingSize never flips keepRange's 1 + slack check.
+  const swingTolerance = {
+    angle: near * 0.1,
+    share: slack * 0.1,
+  };
+  const border: ISwingBorder | null = ball.border === undefined ? null : prepareSwingBorder(ball, ball.border);
+  /** Where the direction of the swing passes the measured border at a second. */
+  const passAt = (second: number, side: "left" | "right"): IBorderPass => {
+    const [x, y] = swingAt(second, side).map(({ value }): number => value[0]!);
+    const { size } = swingSize(ball, bounds, x!, y!, PASS);
+    // The middle itself has no direction, and any part of the border serves for it.
+    const widen: number = size === 0 ? 1 : 1 / size;
+    const { azimuth } = AutoMovieGeometryRigRoomOperations.swingOf(ball, bounds, x! * widen, y! * widen);
+    return { azimuth, part: border!.partOf(azimuth) };
+  };
+  /** The parts of the border before and behind each second at which the swing passes a corner of it. */
+  const turns: Map<number, Readonly<Record<"left" | "right", number>>> = new Map();
   const sizeAt = (second: number, side: "left" | "right"): ICurveKnot => {
     const [x, y] = swingAt(second, side);
-    const { size, slope } = swingSize(ball, bounds, x.value[0]!, y.value[0]!);
+    const [first, last]: readonly [number, number] = [x.value[0]!, y.value[0]!];
+    const measured: ReturnType<typeof swingSize> = swingSize(ball, bounds, first, last, swingTolerance);
+    const { size } = measured;
+    const turn = turns.get(second);
+    // At a corner of the border the size changes at one rate before it and at another one behind it.
+    const slope = turn === undefined || size === 0
+      ? measured.slope
+      : border!.slopeAt(turn[side], passAt(second, side).azimuth, first, last);
     return {
       second,
       value: [size],
@@ -74,12 +115,42 @@ export function keepSwing(
     };
   };
 
+  /** Bound both numbers and their size over a part, or say whether a shorter one can have a bound. */
+  const boundSwing = (start: number, end: number): IBoundSwing | "shorter" | "none" => {
+    // Some way out of the middle passes the border more than once, so the size can jump.
+    if (ball.border !== undefined && border === null) return "none";
+    const [x, y] = curves.map((curve) => numberRates(curve, 0, { start, end }));
+    if (!x || !y) return "shorter";
+    return {
+      own: [x, y],
+      size: border === null
+        ? swingVariation(bounds, x, y, end - start)
+        : borderVariation(border, x, y, end - start, () => passAt((start + end) / 2, "left")),
+    };
+  };
+  const unknownOf = (reason: "shorter" | "none"): Float64Array | null => (reason === "none" ? null : SHORTER);
+
   const kept: IKept[] = [];
   for (let first: number = 0; first < pieces.length; ++first) {
     if (pieces[first]!.isWithin) continue;
     let last: number = first;
     while (last + 1 < pieces.length && !pieces[last + 1]!.isWithin) ++last;
-    const run: readonly number[] = knots.slice(first, last + 2);
+    const corners: readonly number[] = border === null
+      ? []
+      : pieces.slice(first, last + 1).flatMap((piece) => cornerSeconds(border, curves, piece));
+    const [begins, stops]: readonly [number, number] = [knots[first]!, knots[last + 1]!];
+    const run: readonly number[] = [...new Set([
+      ...knots.slice(first, last + 2),
+      ...corners,
+      ...instants.filter((second) => begins < second && second < stops),
+    ])].sort((a, b) => a - b);
+    for (const second of corners) {
+      const at: number = run.indexOf(second);
+      const beside = (other: number | undefined): number | undefined =>
+        other === undefined ? undefined : passAt((second + other) / 2, "left").part;
+      const [left, right] = [beside(run[at - 1]), beside(run[at + 1])];
+      turns.set(second, { left: (left ?? right)!, right: (right ?? left)! });
+    }
     first = last;
     let widest = near;
     for (const second of run) {
@@ -93,6 +164,14 @@ export function keepSwing(
       run,
       near / widest / 2,
       shortest,
+      false,
+      {
+        rates: (start, end) => {
+          const swing = boundSwing(start, end);
+          return typeof swing === "string" ? unknownOf(swing) : swing.size.rates;
+        },
+        open: tell,
+      },
     );
     // A swing that jumps through the middle has no direction there, and the check tells what is left of it.
     if (typeof size === "string") continue;
@@ -132,6 +211,22 @@ export function keepSwing(
             seconds,
             near,
             shortest,
+            false,
+            {
+              rates: (start, end) => {
+                const swing = boundSwing(start, end);
+                if (typeof swing === "string") return unknownOf(swing);
+                const rest: INumberRates | null = numberRates(rested, 0, { start, end });
+                const { rates, least } = swing.size;
+                // In the middle the swing has no direction, so its share has no bound there.
+                if (rest === null || least <= 0) return SHORTER;
+                return multiplyVariation(
+                  multiplyVariation(swing.own[slot]!.rates, rest.rates),
+                  reciprocalVariation(rates, least),
+                );
+              },
+              open: tell,
+            },
           ),
       );
       if (
@@ -140,7 +235,19 @@ export function keepSwing(
         kept.push({ ...span, curves: both as IKept["curves"] });
     }
   }
-  if (kept.length === 0) return null;
+  const end = knots.at(-1)!;
+  const hold = curves.some((curve) => curve.terminal) ? swingAt(end, "right") : null;
+  const size = hold
+    ? swingSize(
+        ball,
+        bounds,
+        hold[0].value[0]!,
+        hold[1].value[0]!,
+        swingTolerance,
+      ).size
+    : 0;
+  const limit = size > 1 + slack && !isRead(end);
+  if (kept.length === 0 && !limit) return null;
   const cuts = [...new Set([...knots, ...kept.flatMap(({ start, end }) => [start, end])])].sort(
     (a, b) => a - b,
   );
@@ -165,7 +272,11 @@ export function keepSwing(
         });
       }
     }
-    return chainCurves(parts);
+    const joined = chainCurves(parts);
+    return hold ? {
+      ...joined,
+      terminal: Float64Array.of(hold[slot].value[0]! / (limit ? size : 1)),
+    } : joined;
   };
   return [compose(0), compose(1)];
 
@@ -179,7 +290,7 @@ export function keepSwing(
         AutoMovieGeometryRigRoomOperations.swingOf(ball, bounds, first, second).share <= 1 + slack));
     const reach: number = AutoMovieGeometryMath.hypot(x.most - x.least, y.most - y.least) /
       2;
-    if (!(reach < 180)) return false;
+    if (reach >= 180) return false;
     const { angle, most } = AutoMovieGeometryRigRoomOperations.borderAround(
       ball,
       (x.least + x.most) / 2,
@@ -192,7 +303,7 @@ export function keepSwing(
 
 /** The values that a curve takes over all of its passes. */
 function wholeRange(
-  { times, coefficients, repeats }: IAutoMovieStagedCurve,
+  { times, coefficients, repeats, terminal }: IAutoMovieStagedCurve,
 ): IRange {
   const last: number = repeats === undefined
     ? 0
@@ -208,7 +319,13 @@ function wholeRange(
     least = Math.min(least, one.least);
     most = Math.max(most, one.greatest);
   }
-  return { least: least + Math.min(0, last), most: most + Math.max(0, last) };
+  least += Math.min(0, last);
+  most += Math.max(0, last);
+  if (terminal) {
+    least = Math.min(least, terminal[0]! + last);
+    most = Math.max(most, terminal[0]! + last);
+  }
+  return { least, most };
 }
 
 /** The spans in which a curve with a rest has other pieces than the one without. */
@@ -247,6 +364,24 @@ interface IRange {
 interface IPiece extends IAutoMovieMotionInterval {
   /** Whether the border is out of reach there. */
   readonly isWithin: boolean;
+}
+
+/** How closely a swing is brought to the border where a bound is read there. */
+const PASS: Parameters<typeof swingSize>[4] = { angle: 1e-7, share: 1e-9 };
+
+/** Where a direction passes a measured border. */
+interface IBorderPass {
+  /** Degrees around the pole. */
+  readonly azimuth: number;
+
+  /** Number of the part between two rows. */
+  readonly part: number;
+}
+
+/** What bounds a swing over a part. */
+interface IBoundSwing {
+  readonly own: readonly [INumberRates, INumberRates];
+  readonly size: ReturnType<typeof swingVariation>;
 }
 
 /** Both curves over the time in which the swing is held back. */

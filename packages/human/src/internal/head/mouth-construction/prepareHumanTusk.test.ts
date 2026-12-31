@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanTusk } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -43,13 +43,13 @@ test.each(["small", "large"] as const)("tusk loft retains its root, tip and a si
     const tip = read(count - 1);
     assert.deepEqual(tip, arc.section(1).centre);
     const { axis, v } = humanToothCrownSections(tooth);
-    const half = M.radians(drawing.curvature / 2);
-    const length = drawing.exposedLength * (half === 0 ? 1 : M.sin(half) / half);
-    const vector = V.sub(tip, tooth.neck);
-    const angle = M.radians(drawing.splay + drawing.curvature / 2);
-    assert.ok(nclose(V.norm(vector), length, ROUND_OFF_MM));
-    assert.ok(nclose(V.dot(vector, axis), length * M.cos(angle), ROUND_OFF_MM));
-    assert.ok(nclose(V.dot(vector, v), length * M.sin(angle), ROUND_OFF_MM));
+    const half = AutoMovieGeometryMath.radians(drawing.curvature / 2);
+    const length = drawing.exposedLength * (half === 0 ? 1 : AutoMovieGeometryMath.sin(half) / half);
+    const vector = AutoMovieGeometrySolidVector.sub(tip, tooth.neck);
+    const angle = AutoMovieGeometryMath.radians(drawing.splay + drawing.curvature / 2);
+    assert.ok(nclose(AutoMovieGeometrySolidVector.norm(vector), length, ROUND_OFF_MM));
+    assert.ok(nclose(AutoMovieGeometrySolidVector.dot(vector, axis), length * AutoMovieGeometryMath.cos(angle), ROUND_OFF_MM));
+    assert.ok(nclose(AutoMovieGeometrySolidVector.dot(vector, v), length * AutoMovieGeometryMath.sin(angle), ROUND_OFF_MM));
     if (drawing === DRAWINGS[2]) assert.ok(tip[2] > 0);
     if (drawing === DRAWINGS[3]) assert.ok(tip[2] < -width);
     const edges = new Map<number, number>();
@@ -59,9 +59,9 @@ test.each(["small", "large"] as const)("tusk loft retains its root, tip and a si
       const a = indices[i]!;
       const b = indices[i + 1]!;
       const c = indices[i + 2]!;
-      const normal = V.cross(V.sub(read(b), read(a)), V.sub(read(c), read(a)));
-      assert.ok(V.norm(normal) > 0);
-      volume += V.dot(normal, V.sub(read(a), tooth.neck));
+      const normal = AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(read(b), read(a)), AutoMovieGeometrySolidVector.sub(read(c), read(a)));
+      assert.ok(AutoMovieGeometrySolidVector.norm(normal) > 0);
+      volume += AutoMovieGeometrySolidVector.dot(normal, AutoMovieGeometrySolidVector.sub(read(a), tooth.neck));
       for (const [from, to] of [[a, b], [b, c], [c, a]] as const) {
         links[from]!.push(to);
         const key = from * count + to;

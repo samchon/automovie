@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 import type { IHumanMeasurePlane } from "./IHumanMeasurePlane";
 import type { IHumanMeasureRange } from "./IHumanMeasureRange";
@@ -13,11 +13,11 @@ export function seekHumanMeasure(
   value: (plane: IHumanMeasurePlane) => number,
 ): IHumanMeasurePlane {
   const planeAt = (share: number): IHumanMeasurePlane => ({
-    point: V.combine([
+    point: AutoMovieGeometrySolidVector.combine([
       [1 - share, from.point],
       [share, to.point],
     ]),
-    normal: V.unit(V.combine([[1 - share, from.normal], [share, to.normal]]))!,
+    normal: AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.combine([[1 - share, from.normal], [share, to.normal]]))!,
   });
   const way: 1 | -1 = at === "greatest" ? 1 : -1;
   const find = (low: number, high: number, steps: number): number => {

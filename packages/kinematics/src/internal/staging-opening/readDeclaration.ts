@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
+  IAutoMovieRigMass,
   IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
@@ -14,7 +15,10 @@ import type {
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { findingsOf } from "../finding-placing/findingsOf";
 import type { IPasses } from "../leg-solving/IPasses";
-import { adoptState } from "./adoptState";
+import type { IMadeRig } from "../rig-making/IMadeRig";
+import { sameInput } from "../span-recalling/sameInput";
+import { stagedFinding } from "../staged-motion/stagedFinding";
+import { admitMeasuredRig } from "./admitMeasuredRig";
 import { goingOn } from "./goingOn";
 
 /**
@@ -42,6 +46,25 @@ export function readDeclaration(props: {
   const { passes } = props;
   const findings: IPasses.IFinding[] = [];
   const rigs: Record<string, IAutoMovieResolvedRig | null> = {};
+  const replaced = new Set<string>();
+  let pickup = false;
+  for (const { replaces } of props.staging.bodies) if (replaces) {
+    pickup = true;
+    if (replaces.from === undefined) replaced.add(placementKey(replaces));
+  }
+  // Collect the environment once even if a panel precedes it. Findings still follow the bodies.
+  const environments = new Map<number, ReturnType<typeof props.rig>>();
+  const masses = new Map<string, IAutoMovieRigMass | null>();
+  if (pickup) for (const [index, { rig }] of props.staging.bodies.entries()) {
+    if (rig.type !== "reference" || rig.target !== "environment") continue;
+    const found = props.rig(rig);
+    environments.set(index, found);
+    const world: IMadeRig | null = found.value;
+    for (const { placement, mass } of world?.releases ?? []) {
+      const key = placementKey(placement);
+      masses.set(key, masses.has(key) ? null : mass);
+    }
+  }
   const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> = AutoMovieKinematicsRigAdmission.named(
     props.staging,
   );
@@ -63,20 +86,36 @@ export function readDeclaration(props: {
         ? { ...finding, segments: [...here, ...finding.segments] }
         : { ...finding, segments: here, causes: [{ ...finding, via: [{ segments: here }, ...(finding.via ?? [])] }] };
     const found: IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null> =
-      body.rig.type === "rig" ? { success: true, value: body.rig } : props.rig(body.rig);
-    findings.push(...findingsOf(found).map(place));
+      body.rig.type === "rig" ? { success: true, value: body.rig } : environments.get(index) ?? props.rig(body.rig);
+    const prior = findingsOf(found);
+    findings.push(...prior.map(place));
     if (found.value === null) return;
-    const admitted: IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> = passes.admitRig(
-      `${props.staging.id}/${body.id}`,
-      {
-        rig: found.value,
-        keep: named(found.value),
-      },
-    );
-    // The answer of another declaration holds the errors of its rig already.
-    const own: readonly IPasses.IFinding[] = findingsOf(admitted).filter((
-      { severity },
-    ) => inPlace || severity !== "error");
+    let rig = body.rig.type === "reference" && body.rig.target === "environment" && replaced.size
+      ? remainingObstacles(found.value, replaced)
+      : found.value;
+    const mass = body.replaces && masses.size ? masses.get(placementKey(body.replaces)) : undefined;
+    if (mass !== undefined) {
+      const link = rig.links.length === 1 ? rig.links[0] : undefined;
+      if (mass && link && link.mass === null) rig = { ...rig, links: [{ ...link, mass }] };
+      else if (!mass || !link || link.mass?.mass !== mass.mass) {
+        findings.push(stagedFinding("readDeclaration", {
+          kind: mass ? "conflict" : "ambiguous", value: body.id, segments: ["bodies", index, "replaces"],
+          expected: mass ? "One rigid piece of " + mass.mass + " kg" : "One environment containing the piece",
+          reason: mass ? "The replacement does not carry the mass of its released piece." :
+            "Several environments supply the same piece.",
+          fix: "Name a unique piece and give it a single link with its mass or with mass left unknown.",
+        }));
+      }
+    }
+    const unit: string = `${props.staging.id}/${body.id}`;
+    const keep = named(rig);
+    const admitted = body.rig.type === "reference" && body.rig.target !== "rig"
+      ? admitMeasuredRig(passes.admitRig, unit, rig, keep)
+      : passes.admitRig(unit, { rig, keep });
+    // The reader already reported the declaration. New faults can arise
+    // from the measured offsets or a replacement in this staging.
+    const own: readonly IPasses.IFinding[] = findingsOf(admitted).filter((finding) =>
+      inPlace || !prior.some((entry) => sameInput(entry, finding)));
     findings.push(...own.map(place));
     if (first) rigs[body.id] = admitted.value;
   });
@@ -86,7 +125,7 @@ export function readDeclaration(props: {
     {
       staging: props.staging,
       rigs,
-      ...goingOn(rigs, adoptState(props.continues ?? null, rigs)),
+      ...goingOn(rigs, props.continues ?? null),
     },
   );
   findings.push(...findingsOf(staging));
@@ -100,16 +139,67 @@ export function readDeclaration(props: {
     if (reads.value !== null)
       value = { staging: staging.value, reads: reads.value, rigs };
   }
-  const errors: readonly IPasses.IFinding[] = findings.filter(
-    ({ severity }) => severity === "error",
-  );
-  const warnings: readonly IPasses.IFinding[] = findings.filter(
-    ({ severity }) => severity !== "error",
-  );
+  const errors: IPasses.IFinding[] = [];
+  const warnings: IPasses.IFinding[] = [];
+  for (const finding of findings) (finding.severity === "error" ? errors : warnings).push(finding);
   const beside = warnings.length === 0 ? {} : { warnings };
   return errors.length === 0 && value !== null
     ? { success: true, value, ...beside }
     : { success: false, value, errors, ...beside };
+}
+
+function placementKey({ path, iterations }: IAutoMovieStagingBody.IPlacement): string {
+  let key = `${path.length}`;
+  for (let i = 0; i < path.length; ++i) {
+    const part = path[i]!;
+    key += `:${part.length}:${part}`;
+  }
+  if (iterations !== undefined) {
+    key += `|${iterations.length}`;
+    for (let i = 0; i < iterations.length; ++i) key += `,${iterations[i]!}`;
+  }
+  return key;
+}
+
+/** Keep the shared environment intact. Only this staging admits the remaining solids across all links. */
+function remainingObstacles(rig: IMadeRig, replaced: ReadonlySet<string>): IAutoMovieRig {
+  const { obstacles, linkObstacles, ...declaration } = rig;
+  if (!obstacles && !linkObstacles) return rig;
+  const removedSolids = new Set<string>();
+  let changed = false;
+  const remaining = rig.links.map((link, linkIndex) => {
+    const owners =
+      linkObstacles?.[linkIndex] ?? (linkIndex === 0 ? obstacles : undefined);
+    if (!owners) return { link, owners: [] };
+    const kept: (IAutoMovieStagingBody.IPlacement | null)[] = [];
+    const solids = link.solids.filter((solid, index) => {
+      const owner = owners[index];
+      if (owner && replaced.has(placementKey(owner))) {
+        removedSolids.add(solid.id);
+        return false;
+      }
+      kept.push(owner ?? null);
+      return true;
+    });
+    if (solids.length === link.solids.length) return { link, owners };
+    changed = true;
+    return { link: { ...link, solids }, owners: kept };
+  });
+  if (!changed) return rig;
+  const sites = declaration.sites?.filter(
+    (site) =>
+      site.surface.type !== "solid" || !removedSolids.has(site.surface.solid),
+  );
+  // A delayed replacement on the same link must still name the surviving
+  // occurrence after unconditional removals have shifted the solid numbers.
+  const result: IMadeRig = {
+    ...declaration,
+    links: remaining.map(({ link }) => link),
+    ...(obstacles && { obstacles: remaining[0]!.owners }),
+    ...(linkObstacles && { linkObstacles: remaining.map(({ owners }) => owners) }),
+    ...(sites === undefined ? {} : { sites }),
+  };
+  return result;
 }
 
 /** A staging in numbers, with what each of its statements depends on. */

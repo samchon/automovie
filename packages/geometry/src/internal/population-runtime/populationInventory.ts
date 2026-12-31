@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
 import type { TellPopulation } from "./TellPopulation";
-import { materializeCompiledPopulation } from "./materializeCompiledPopulation";
+import { preparePopulationCompiler } from "./preparePopulationCompiler";
 import { tellWithin } from "./tellWithin";
 
 /**
@@ -17,7 +17,9 @@ export function populationInventory(
   props: IAutoMovieMaterializeCompiledPopulation.IInventoryProps,
   tell?: TellPopulation,
 ): Readonly<Record<string, IAutoMovieCompiledPopulation>> {
-  const { populations, ...context } = props;
+  const { populations } = props;
+  if (populations.length === 0) return {};
+  const compile = preparePopulationCompiler(props);
   const compiled: [string, IAutoMovieCompiledPopulation][] = [];
   const ids: Set<string> = new Set();
   const ordered = populations
@@ -45,7 +47,7 @@ export function populationInventory(
     try {
       compiled.push([
         id,
-        materializeCompiledPopulation({ ...context, population }, say),
+        compile(population, say),
       ]);
     } catch (error) {
       if (say === undefined) throw error;

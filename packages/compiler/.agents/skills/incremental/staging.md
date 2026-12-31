@@ -1,6 +1,9 @@
-# Passes of a staging
+# Staging passes
 
-- Return each pass's best value with its finding. Continue with that value. An error must never discard it, silence another statement or restart staging.
-- Repeat folding, checking and measurement only for each body's [changed pieces and their dependents](../../../../../.agents/skills/optimization/reuse.md#change-an-input). Write the whole motion once, at the end.
-- Match each [report proof](../../../../../.agents/skills/optimization/work.md#demand) to the staging edition, interval and sides of each cut it covers.
-- Handle new state in one change across body initialization, cuts at decisions, later leg renumbering, writing, motion sampling and the staging that continues the motion.
+Return each pass's best value with its [findings](findings.md) and continue without discarding it, suppressing another statement or restarting staging on error.
+
+Track [session dependencies](dependencies.md) per pass under Kinematics's [read and edit-reuse rules](../../../../kinematics/.agents/skills/compiler/reads.md), invalidating spans and reports when phase boundaries change and matching reused proofs to staging revision, interval and cut sides.
+
+## Continuation state
+
+Bind the next staging to the state Kinematics [carries through cuts and sampling](../../../../kinematics/.agents/skills/compiler/joins.md), tracking prior motion, join instant, cut side and structural rig identity as dependencies. Never substitute an uncomputed rest pose for a missing continuation.

@@ -6,6 +6,7 @@ import { isProcessAlive } from "../file/isProcessAlive";
 import { readErrorCode } from "../file/readErrorCode";
 import type { IProductionLayout } from "../production/layout/IProductionLayout";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
+import type { IStorageLimit } from "../production/IStorageLimit";
 import type { IPageArchiveStore } from "./IPageArchiveStore";
 import type { IStoredPageArchive } from "./IStoredPageArchive";
 import { hasPageArchiveForm } from "./hasPageArchiveForm";
@@ -20,11 +21,14 @@ import { isPageArchiveProducer } from "./isPageArchiveProducer";
  * the host knows them by their place. Every other file, folder and link is passed
  * over, so whoever deletes by this list never touches a file of someone else.
  *
+ * @param limit Skip header checks if even the upper bound fits. A trim then
+ *   reports the conservative size and removes no archives.
  * @param now The present time, in milliseconds since 1970.
  */
 export async function listPageArchives(
   root: string,
   now: number = Date.now(),
+  limit?: IStorageLimit,
 ): Promise<IPageArchiveStore> {
   const cache: IProductionLayout["cache"] = readProductionLayout(
     path.resolve(root),
@@ -58,8 +62,7 @@ export async function listPageArchives(
       const file: string = path.join(folder, name);
       await visit(file, async ({ size, mtimeMs }: Stats): Promise<void> => {
         if (/^[0-9a-f]{64}$/u.test(name)) {
-          if (await hasPageArchiveForm(file, size, producer))
-            archives.push({ file, producer, bytes: size, usedAt: mtimeMs });
+          archives.push({ file, producer, bytes: size, usedAt: mtimeMs });
         } else if (isLeftover(name, now - mtimeMs))
           leftovers.push({ file, bytes: size });
       });
@@ -98,7 +101,24 @@ export async function listPageArchives(
     (a: IStoredPageArchive, b: IStoredPageArchive): number =>
       a.usedAt - b.usedAt,
   );
-  return { archives, leftovers };
+  if (
+    limit !== undefined &&
+    now - (archives[0]?.usedAt ?? now) <= (limit.maximumDays ?? Infinity) * 86_400_000 &&
+    archives.reduce((sum, entry) => sum + entry.bytes, 0) <= (limit.maximumBytes ?? Infinity)
+  )
+    return { archives, leftovers };
+  // A foreign file must never put a real archive over budget.
+  const checked: IStoredPageArchive[] = [];
+  for (const archive of archives) {
+    const { file, producer, bytes } = archive;
+    try {
+      if (producer === "compiler" || (await hasPageArchiveForm(file, bytes, producer)))
+        checked.push(archive);
+    } catch (error) {
+      if (readErrorCode(error) !== "ENOENT") throw error;
+    }
+  }
+  return { archives: checked, leftovers };
 }
 
 /**

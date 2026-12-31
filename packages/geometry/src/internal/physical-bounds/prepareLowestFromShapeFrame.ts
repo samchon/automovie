@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PHYSICAL_HULL_COORDS } from "../convex-hull/physical-hull/PHYSICAL_HULL_COORDS";
-import { rotateVectorY as rotateVectorYQuaternion } from "../rotation/quaternion/rotateVectorY";
+import { rotateVectorY } from "../rotation/quaternion/rotateVectorY";
 import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
 import { lowestTurnedPoint } from "./lowestTurnedPoint";
+import { packSafeHullVertices } from "./packSafeHullVertices";
 
 /**
  * Prepare a reader of a shape's lowest world Y from its composed centre Y and
@@ -38,7 +38,7 @@ export function prepareLowestFromShapeFrame(
     };
   }
   if (shape.kind === "box") {
-    const half: IAutoMovieVector3 = shape.halfExtents;
+    const half: IAutoMovieVector3 = { ...shape.halfExtents };
     return (centerY, rotation) => {
       writeRotationMatrix(
         matrix,
@@ -56,52 +56,18 @@ export function prepareLowestFromShapeFrame(
     };
   }
   if (shape.kind === "hull") {
-    const prepacked: Float64Array | undefined = (
-      shape.hull as
-        | (NonNullable<typeof shape.hull> & {
-            readonly [PHYSICAL_HULL_COORDS]?: Float64Array;
-          })
-        | undefined
-    )?.[PHYSICAL_HULL_COORDS];
-    if (prepacked !== undefined && prepacked.length > 0) {
-      return (centerY, rotation) => {
-        writeRotationMatrix(
-          matrix,
-          rotation.x,
-          rotation.y,
-          rotation.z,
-          rotation.w,
-        );
-        return centerY + lowestTurnedPoint(prepacked, matrix);
-      };
-    }
-    const source: readonly IAutoMovieVector3[] =
-      shape.hull !== undefined && shape.hull.vertices.length > 0
-        ? shape.hull.vertices
-        : shape.points;
+    const vertices = shape.hull?.vertices;
+    const source = vertices?.length ? vertices : shape.points;
     const count: number = source.length;
-    const coords: Float64Array = new Float64Array(count * 3);
-    let safe: boolean = true;
-    for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
-      const p: IAutoMovieVector3 = source[i]!;
-      const px: number = p.x;
-      const py: number = p.y;
-      const pz: number = p.z;
-      coords[o] = px;
-      coords[o + 1] = py;
-      coords[o + 2] = pz;
-      if (
-        Math.abs(px) >= 1e150 ||
-        Math.abs(py) >= 1e150 ||
-        Math.abs(pz) >= 1e150
-      )
-        safe = false;
-    }
-    if (!safe) {
+    const coords = packSafeHullVertices(source);
+    if (coords === undefined) {
+      const held: readonly IAutoMovieVector3[] = source.map(
+        ({ x, y, z }) => ({ x, y, z }),
+      );
       return (centerY, rotation) => {
         let minimum: number = Infinity;
         for (let i: number = 0; i < count; ++i) {
-          const y: number = rotateVectorYQuaternion(rotation, source[i]!);
+          const y: number = rotateVectorY(rotation, held[i]!);
           if (y < minimum) minimum = y;
         }
         return centerY + minimum;

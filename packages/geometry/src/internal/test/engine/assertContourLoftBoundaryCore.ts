@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryBernsteinSubdivision64 as S,
+  AutoMovieGeometryBernsteinSubdivision64,
 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
 import {
-  AutoMovieGeometryContourLoftCurves64 as Curves,
+  AutoMovieGeometryContourLoftCurves64,
 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
 import { AutoMovieGeometryCurve } from "../../../geometry/curve/AutoMovieGeometryCurve";
 import { nclose, throwsError } from "@automovie/config";
@@ -14,11 +14,11 @@ import type {
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
-import { contourLoftBoundaryOracle as B } from "../contourLoftBoundaryOracle";
-import { contourStripOracle as O } from "./contourStripOracle";
+import { contourLoftBoundaryOracle } from "../contourLoftBoundaryOracle";
+import { contourStripOracle } from "./contourStripOracle";
 import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
-const { rectangle, edges, aligned }: typeof B = B;
+const { rectangle, edges, aligned }: typeof contourLoftBoundaryOracle = contourLoftBoundaryOracle;
 
 /**
  * Preserve source-restriction authority, prism area and shared middle-bank
@@ -30,10 +30,10 @@ export function assertContourLoftBoundaryCore(): {
   mergeAligned: boolean[];
   mergeInserted: boolean[];
 } {
-  const coefficients: O.V[] = [0, 10, 0, 10].map((x: number): O.V => [x, 0, 0]);
+  const coefficients: contourStripOracle.V[] = [0, 10, 0, 10].map((x: number): contourStripOracle.V => [x, 0, 0]);
 
-  const coefficientSnapshot: O.V[] = coefficients.map(
-    (point: O.V): O.V => [...point],
+  const coefficientSnapshot: contourStripOracle.V[] = coefficients.map(
+    (point: contourStripOracle.V): contourStripOracle.V => [...point],
   );
 
   const leaf: IAutoMovieContourLoftCurves64.ILeaf = {
@@ -56,11 +56,11 @@ export function assertContourLoftBoundaryCore(): {
       nclose(restriction.point[1], 0, 0) &&
       nclose(restriction.point[2], 0, 0) &&
       [
-        Curves.controls(restriction.before[restriction.before.length - 1]).at(
+        AutoMovieGeometryContourLoftCurves64.controls(restriction.before[restriction.before.length - 1]).at(
           -1,
         )!,
-        Curves.controls(restriction.after[0])[0],
-      ].every((point: O.V): boolean =>
+        AutoMovieGeometryContourLoftCurves64.controls(restriction.after[0])[0],
+      ].every((point: contourStripOracle.V): boolean =>
         point.every((value: number, k: number): boolean =>
           nclose(value, restriction.point[k], 0),
         ),
@@ -69,10 +69,10 @@ export function assertContourLoftBoundaryCore(): {
   assert.ok(childLeaves.length > 2 &&
       childLeaves.every(
         (child: IAutoMovieContourLoftCurves64.ILeaf): boolean => {
-          const net: O.V[] = Curves.controls(child),
-            first: O.V = net[0],
-            last: O.V = net[net.length - 1];
-          const axis: O.V = [
+          const net: contourStripOracle.V[] = AutoMovieGeometryContourLoftCurves64.controls(child),
+            first: contourStripOracle.V = net[0],
+            last: contourStripOracle.V = net[net.length - 1];
+          const axis: contourStripOracle.V = [
             last[0] - first[0],
             last[1] - first[1],
             last[2] - first[2],
@@ -81,7 +81,7 @@ export function assertContourLoftBoundaryCore(): {
             (sum: number, x: number): number => sum + x * x,
             0,
           );
-          return net.every((point: O.V): boolean => {
+          return net.every((point: contourStripOracle.V): boolean => {
             const projection: number =
               squared === 0
                 ? 0
@@ -121,7 +121,7 @@ export function assertContourLoftBoundaryCore(): {
         ),
     ), "source splitting retains the limit on additional adaptive subdivision");
 
-  const straight: O.V[] = [0, 1, 2, 3].map((x: number): O.V => [x, 0, 0]);
+  const straight: contourStripOracle.V[] = [0, 1, 2, 3].map((x: number): contourStripOracle.V => [x, 0, 0]);
 
   for (const depth of [0, 29, 30, 31]) {
     const exact: ReturnType<typeof AutoMovieGeometryCurve.splitContourLeaf64> =
@@ -135,14 +135,14 @@ export function assertContourLoftBoundaryCore(): {
         exact.before[0].depth === depth + 1 &&
         exact.after[0].depth === depth + 1 &&
         nclose(exact.point[0], 0.75, 0) &&
-        Curves.controls(exact.before[0])[3].every(
+        AutoMovieGeometryContourLoftCurves64.controls(exact.before[0])[3].every(
           (x: number, k: number): boolean =>
-            x === Curves.controls(exact.after[0])[0][k],
+            x === AutoMovieGeometryContourLoftCurves64.controls(exact.after[0])[0][k],
         ), "an already qualified exact restriction survives without resetting its ancestry");
   }
 
   assert.ok(throwsError((): IAutoMovieContourLoftCurves64.ILeaf[] =>
-      Curves.partition(
+      AutoMovieGeometryContourLoftCurves64.partition(
         {
           original: [straight[0], straight[1], straight[2], straight[3]],
           path: 0,
@@ -161,7 +161,7 @@ export function assertContourLoftBoundaryCore(): {
         "strict interior",
       ), "an unresolved or noninterior split phase refuses");
 
-  assert.ok(coefficients.every((point: O.V, i: number): boolean =>
+  assert.ok(coefficients.every((point: contourStripOracle.V, i: number): boolean =>
       point.every((value: number, k: number): boolean =>
         nclose(value, coefficientSnapshot[i][k], 0),
       ),
@@ -172,7 +172,7 @@ export function assertContourLoftBoundaryCore(): {
       coordinateMm: i * 2,
       loops: [
         {
-          curve: O.curve(`ring-${i}`, O.polygon(count, i * 2, 2, 0.03 * i)),
+          curve: contourStripOracle.curve(`ring-${i}`, contourStripOracle.polygon(count, i * 2, 2, 0.03 * i)),
           winding: 1,
         },
       ],
@@ -209,7 +209,7 @@ export function assertContourLoftBoundaryCore(): {
   const middle: IAutoMovieContourLoft64.IResult["construction"][number] =
     result.construction[1];
 
-  const indices: number[] = middle.points.map((point: O.V): number => {
+  const indices: number[] = middle.points.map((point: contourStripOracle.V): number => {
     const candidates: number[] = [];
     for (let i: number = 0; i < result.mesh.positions.length; i += 3)
       if (
@@ -226,7 +226,7 @@ export function assertContourLoftBoundaryCore(): {
 
   assert.ok(indices.every((id: number, i: number): boolean => {
       const record: { uses: number; orientation: number } | undefined =
-        incidence.get(O.edge(id, indices[(i + 1) % indices.length]));
+        incidence.get(contourStripOracle.edge(id, indices[(i + 1) % indices.length]));
       return record?.uses === 2 && record.orientation === 0;
     }), "every middle-ring atomic edge is shared with opposite traversal");
 
@@ -236,7 +236,7 @@ export function assertContourLoftBoundaryCore(): {
   for (const winding of [1, -1] as const) {
     const prismSections: IAutoMovieContourLoft64.ISection[] = [0, 3, 6].map(
       (y: number, i: number): IAutoMovieContourLoft64.ISection => {
-        const curve: IAutoMovieCubicBezierCurve64 = O.curve(
+        const curve: IAutoMovieCubicBezierCurve64 = contourStripOracle.curve(
           `prism-${i}`,
           rectangle(y, 0, 3, 1.5),
           [1, 2, 4, 8],
@@ -245,9 +245,9 @@ export function assertContourLoftBoundaryCore(): {
           (
             span: AutoMovieCubicBezierControls3,
           ): AutoMovieCubicBezierControls3[] => {
-            const halves: [O.V[], O.V[]] = S.split(
+            const halves: [contourStripOracle.V[], contourStripOracle.V[]] = AutoMovieGeometryBernsteinSubdivision64.split(
               span.map(
-                (point: Readonly<AutoMovieVector3Tuple>): O.V => [
+                (point: Readonly<AutoMovieVector3Tuple>): contourStripOracle.V => [
                   point[0],
                   point[1],
                   point[2],
@@ -256,7 +256,7 @@ export function assertContourLoftBoundaryCore(): {
               0.5,
             );
             return halves.map(
-              (net: O.V[]): AutoMovieCubicBezierControls3 => [
+              (net: contourStripOracle.V[]): AutoMovieCubicBezierControls3 => [
                 net[0],
                 net[1],
                 net[2],
@@ -292,17 +292,17 @@ export function assertContourLoftBoundaryCore(): {
         ],
         chordToleranceMm: 0.25,
       });
-    const triangles: O.Triangle[] = [];
+    const triangles: contourStripOracle.Triangle[] = [];
     for (let i: number = 0; i < prism.mesh.indices!.length; i += 3)
       triangles.push(
         Array.from(prism.mesh.indices!.slice(i, i + 3))
           .map(
-            (id: number): O.V =>
-              Array.from(prism.mesh.positions.slice(id * 3, id * 3 + 3)) as O.V,
-          ) as O.Triangle,
+            (id: number): contourStripOracle.V =>
+              Array.from(prism.mesh.positions.slice(id * 3, id * 3 + 3)) as contourStripOracle.V,
+          ) as contourStripOracle.Triangle,
       );
     assert.ok(nclose(
-        O.area(triangles),
+        contourStripOracle.area(triangles),
         2 * (6 + 3) * 6 * 1e-6,
         108e-6 * Number.EPSILON * 512,
       ), "exact restrictions preserve analytic prism area in square metres");
@@ -313,19 +313,19 @@ export function assertContourLoftBoundaryCore(): {
     const compositionSections: IAutoMovieContourLoft64.ISection[] = [
       {
         coordinateMm: 0,
-        loops: [{ curve: O.curve("split-in", rectangle(0, 0, 4, 3)), winding }],
+        loops: [{ curve: contourStripOracle.curve("split-in", rectangle(0, 0, 4, 3)), winding }],
       },
       {
         coordinateMm: 2,
         loops: [
-          { curve: O.curve("split-left", rectangle(2, -2, 1, 2)), winding },
-          { curve: O.curve("split-right", rectangle(2, 2, 1, 1)), winding },
+          { curve: contourStripOracle.curve("split-left", rectangle(2, -2, 1, 2)), winding },
+          { curve: contourStripOracle.curve("split-right", rectangle(2, 2, 1, 1)), winding },
         ],
       },
       {
         coordinateMm: 4,
         loops: [
-          { curve: O.curve("merge-out", rectangle(4, 0, 4, 3)), winding },
+          { curve: contourStripOracle.curve("merge-out", rectangle(4, 0, 4, 3)), winding },
         ],
       },
     ];
@@ -378,7 +378,7 @@ export function assertContourLoftBoundaryCore(): {
     let bankEdges: number = 0,
       badBankEdges: number = 0;
     for (const bank of composition.construction.slice(1, 3)) {
-      const bankIds: number[] = bank.points.map((point: O.V): number => {
+      const bankIds: number[] = bank.points.map((point: contourStripOracle.V): number => {
         const matching: number[] = [];
         for (let i: number = 0; i < composition.mesh.positions.length; i += 3)
           if (
@@ -393,7 +393,7 @@ export function assertContourLoftBoundaryCore(): {
         bankEdges++;
         const record: { uses: number; orientation: number } | undefined =
           compositionEdges.get(
-            O.edge(bankIds[i], bankIds[(i + 1) % bankIds.length]),
+            contourStripOracle.edge(bankIds[i], bankIds[(i + 1) % bankIds.length]),
           );
         if (
           bankIds[i] < 0 ||

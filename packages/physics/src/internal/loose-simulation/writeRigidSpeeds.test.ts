@@ -26,6 +26,7 @@ describe("writeRigidSpeeds BDF and trapezoidal kinematics and quaternion double-
       attitudesBefore: new Float64Array(0),
       pulls: new Float64Array(0),
       marks: new Map(),
+      guideMarks: new Map(),
       laps: [],
       jumped: false,
       step: 0,

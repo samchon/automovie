@@ -1,12 +1,14 @@
 import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
-import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof, AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
+import { stagedFinding } from "../staged-motion/stagedFinding";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { provePlaced } from "./provePlaced";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
@@ -60,6 +62,48 @@ function place(
 }
 
 describe("provePlaced", (): void => {
+  test.each([8, 16])("prepares the two solids once for %i successive deepest knots", (count) => {
+    const turns = Array.from({ length: count }, (_, i) => i + 0.41);
+    const { placed, seconds } = place(
+      [ball("a"), ball("b")],
+      (t, _, side) => {
+        const start = side === "left" && Number.isInteger(t) ? t - 1 : Math.floor(t);
+        return 2 * RADIUS + 0.005 + 0.04 * Math.abs(t - start - 0.41);
+      },
+      0.04,
+      {
+        knots: Float64Array.of(0, ...turns, count),
+        breaks: Float64Array.from({ length: count - 1 }, (_, i) => i + 1),
+      },
+    );
+    let reads = 0;
+    const bodies = {
+      ...placed.bodies,
+      // Reading the number of solids validates a pair at each pose.
+      // Gathering their geometric cores should happen only once.
+      cores: placed.bodies.cores.map((cores) => new Proxy(cores, {
+        get(target, key) {
+          if (key === "0") ++reads;
+          return Reflect.get(target, key);
+        },
+      })),
+    };
+    const [result] = provePlaced({ ...placed, bodies }, [pairOf()], { start: 0, end: count }, 0.001);
+    assert.deepEqual(result!.open, []);
+    assert.deepEqual(result!.breaches.map(({ worst }) => worst), turns);
+    assert.ok(result!.breaches.every(({ least }) => Math.abs(least - 0.005) < 1e-12));
+    for (const turn of turns) assert.equal(seconds.filter((second) => second === turn).length, 1);
+    assert.ok(reads <= 2, `${reads} solid cores for ${count} turns`);
+    const positions = new Float64Array(14);
+    for (const breach of result!.breaches) {
+      placed.place(breach.worst, "right", positions);
+      const direct = AutoMoviePhysicsClearanceReading.read({
+        bodies, places: positions, pairs: [{ a: 0, b: 1, type: "apart", gap: 0.02 }],
+      });
+      assert.equal(direct.value[0]!.distance, breach.least);
+    }
+  });
+
   test("the deepest knot is placed once across slack groups and never for a clear pair", () => {
     const turn = 0.41;
     for (const clear of [false, true]) {
@@ -197,5 +241,80 @@ describe("provePlaced", (): void => {
     const { placed: known, seconds } = place([ball("a"), ball("b")], () => 0.4, 0);
     const [at] = provePlaced(known, [pairOf()], { start: 0.01, end: 0.01 }, 0.001);
     assert.deepEqual([at!.breaches, at!.open, seconds], [[], [], [0.01]]);
+  });
+
+  test("preserves remapped pair-indexed errors and undecided warnings alongside valid overlap witnesses", (): void => {
+    const { placed } = place(
+      [ball("a"), ball("b"), ball("c"), ball("d")],
+      (_, unit) => (unit === 1 ? 0.05 : 0.4),
+      0,
+    );
+    // Pair 0 (slack 0.0025): valid overlap (centers 0.05 apart, radii 0.05+0.05 -> distance -0.05).
+    // Pairs 1 and 2 (slack 0.001): injected unreadable pair errors, plus an undecided warning on pair 0.
+    const pairs = [
+      pairOf({ slack: 0.0025 }, 0, 1),
+      pairOf({ slack: 0.001 }, 0, 2),
+      pairOf({ slack: 0.001 }, 0, 3),
+    ];
+    const baseProve = placed.prove;
+    const injected: IPlacedUnits = {
+      ...placed,
+      prove: (props) => {
+        const real = baseProve(props);
+        if (props.slack === 0.0025) {
+          return {
+            success: true,
+            value: real.value,
+            warnings: [stagedFinding("AutoMoviePhysicsClearanceProof.prove", {
+              kind: "undecided",
+              severity: "warning",
+              segments: ["pairs", 0],
+              value: 0,
+              expected: "Exact proof",
+              reason: "Pair 0 refinement stopped with inexact bound.",
+              fix: "Tighten budget.",
+            })],
+          };
+        }
+        return {
+          success: false,
+          value: props.pairs.map((_, pair) => ({
+            pair,
+            type: "untested" as const,
+            least: -Infinity,
+            reason: `Pair ${pair} unreadable.`,
+            spans: [],
+          })),
+          errors: [0, 1].map((local) =>
+            stagedFinding("AutoMoviePhysicsClearanceProof.prove", {
+              kind: "range",
+              segments: ["pairs", local],
+              value: local,
+              expected: "Valid pair",
+              reason: `Pair ${local} has invalid pose.`,
+              fix: "Provide finite pose.",
+            }),
+          ),
+        };
+      },
+    };
+    const collected: StagedFinding[] = [];
+    const results = provePlaced(injected, pairs, { start: 0, end: 1 }, 0.001, collected);
+    // Pair 0 retains its exact overlapping witness (-0.05 m) AND its undecided warning.
+    assert.equal(results[0]!.breaches.length, 1);
+    assert.ok(Math.abs(results[0]!.breaches[0]!.least + 0.05) < 1e-12);
+    assert.deepEqual(results[0]!.findings?.map((f) => [f.kind, f.severity, f.segments]), [
+      ["undecided", "warning", ["pairs", 0]],
+    ]);
+    // Pairs 1 and 2 retain their open spans AND remapped caller indices ["pairs", 1] and ["pairs", 2].
+    assert.equal(results[1]!.open.length, 1);
+    assert.equal(results[2]!.open.length, 1);
+    assert.deepEqual(results[1]!.findings?.map((f) => [f.segments, f.reason]), [
+      [["pairs", 1], "Pair 1 has invalid pose."],
+    ]);
+    assert.deepEqual(results[2]!.findings?.map((f) => [f.segments, f.reason]), [
+      [["pairs", 2], "Pair 2 has invalid pose."],
+    ]);
+    assert.equal(collected.length, 3);
   });
 });

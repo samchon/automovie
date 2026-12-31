@@ -5,6 +5,9 @@ export interface IScoreTempoMap {
   /** The tempo changes, one per tick. */
   readonly tempos: readonly IAutoMovieDecodedScore.ITempo[];
 
+  /** Tempo in force at a tick, or null before the first tempo. */
+  readonly at: (tick: number) => IAutoMovieDecodedScore.ITempo | null;
+
   /** Score seconds at a tick; null before the first tempo. */
   readonly seconds: (tick: number) => number | null;
 

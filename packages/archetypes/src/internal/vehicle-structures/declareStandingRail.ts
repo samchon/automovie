@@ -7,6 +7,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { larger } from "../authored-measures/larger";
 import { touching } from "../contact-surfaces/touching";
 import type { IStandingFittings } from "./IStandingFittings";
@@ -22,31 +25,31 @@ import type { StandingRailAffordance } from "./StandingRailAffordance";
  */
 export function declareStandingRail(rail: {
   /** The rail's place across the vehicle, metres. */
-  x: number;
+  x: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** Where the rail starts along the vehicle, metres. */
-  start: number;
+  start: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** Where it ends, metres. */
-  end: number;
+  end: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** Height of the rail's middle, metres. */
-  height: number;
+  height: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** Height of the ceiling it hangs from, metres. */
-  ceiling: number;
+  ceiling: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** The rail's radius, metres. */
-  radius: number;
+  radius: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** How many straps share the rail's length evenly, and what they are made to. */
   fittings: IStandingFittings;
 }): {
-  parts: IAutoMovieModelElement[];
+  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never>[];
   fits: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, never>[];
-  connections: IAutoMovieModelConnection[];
-  repeats: IAutoMovieModelRepeat[];
-  sites: IAutoMovieModelSite<StandingRailAffordance>[];
+  connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, never>[];
+  repeats: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, never>[];
+  sites: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<StandingRailAffordance>, never>[];
 } {
   const { x, start, end, height, ceiling, radius } = rail;
   const { straps } = rail.fittings;
@@ -59,7 +62,7 @@ export function declareStandingRail(rail: {
   const steel = { color: colors.rail };
   const dark = { color: colors.straps };
   const at = { part: null, offset: { x, y: height, z: start } } as const;
-  const collar: number = radius + ring.fit + ring.wall;
+  const collar = sum<never>(sum<never>(radius, ring.fit), ring.wall);
   return {
     parts: [
       {
@@ -78,7 +81,7 @@ export function declareStandingRail(rail: {
           type: "strut",
           radius,
           from: { part: null },
-          to: { part: null, offset: { y: ceiling - height } },
+          to: { part: null, offset: { y: difference<never>(ceiling, height) } },
         },
         ...steel,
       },
@@ -90,7 +93,7 @@ export function declareStandingRail(rail: {
           stations: [0, ring.length].map((y) => ({
             y,
             outer: collar,
-            inner: radius + ring.fit,
+            inner: sum<never>(radius, ring.fit),
           })),
         },
         ...dark,
@@ -100,10 +103,10 @@ export function declareStandingRail(rail: {
         shape: {
           type: "strut",
           section: band,
-          from: { part: null, offset: { y: top - drop } },
+          from: { part: null, offset: { y: difference<never>(top, drop) } },
           to: {
             part: null,
-            offset: { y: -(radius + ring.fit) - 0.5 * ring.wall },
+            offset: { y: difference<never>(scaled<never>(-1, sum<never>(radius, ring.fit)), scaled<never>(0.5, ring.wall)) },
           },
         },
         ...dark,
@@ -116,12 +119,12 @@ export function declareStandingRail(rail: {
           closed: true,
           round: true,
           points: [
-            { x: 0, y: 0, z: -half },
+            { x: 0, y: 0, z: scaled<never>(-1, half) },
             { x: 0, y: 0, z: half },
             { x: 0, y: shoulder, z: half },
             { x: 0, y: top, z: crown },
-            { x: 0, y: top, z: -crown },
-            { x: 0, y: shoulder, z: -half },
+            { x: 0, y: top, z: scaled<never>(-1, crown) },
+            { x: 0, y: shoulder, z: scaled<never>(-1, half) },
           ],
         },
         ...dark,
@@ -138,7 +141,7 @@ export function declareStandingRail(rail: {
         child: { part: "strap-collar", align: { y: "center" } },
       },
       {
-        parent: { part: null, offset: { y: -drop } },
+        parent: { part: null, offset: { y: scaled<never>(-1, drop) } },
         child: { part: "strap-loop" },
       },
     ],
@@ -150,10 +153,10 @@ export function declareStandingRail(rail: {
           type: "line",
           along: "z",
           align: "min",
-          length: end - start,
+          length: difference<never>(end, start),
           space: "between",
         },
-        count: straps + 1,
+        count: sum<never>(straps, 1),
       },
       {
         parts: ["strap-collar", "strap-band", "strap-loop"],
@@ -162,7 +165,7 @@ export function declareStandingRail(rail: {
           type: "line",
           along: "z",
           align: "min",
-          length: end - start,
+          length: difference<never>(end, start),
           space: "around",
         },
         count: straps,
@@ -196,8 +199,8 @@ export function declareStandingRail(rail: {
                 along: { x: 0, y: 0, z: 1 },
               },
             },
-            aperture: 2 * bar,
-            length: 2 * (half - bar),
+            aperture: scaled<never>(2, bar),
+            length: scaled<never>(2, difference<never>(half, bar)),
           },
         ]),
       },
@@ -212,8 +215,8 @@ export function declareStandingRail(rail: {
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        aperture: 2 * radius,
-        length: end - start,
+        aperture: scaled<never>(2, radius),
+        length: difference<never>(end, start),
       },
     ],
   };

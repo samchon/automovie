@@ -2,11 +2,11 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieRecoveryPhoto as Photo } from "../index";
+import { AutoMovieRecoveryPhoto } from "../index";
 import { createPhotoFace } from "../internal/test/createPhotoFace";
 import { createPhotoHead } from "../internal/test/createPhotoHead";
 
-function fixture(): Photo.IPhotoRequest {
+function fixture(): AutoMovieRecoveryPhoto.IPhotoRequest {
   const image: Blob = new Blob([
     '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="1000"><rect x="100" y="100" width="150" height="800"/></svg>',
   ], { type: "image/svg+xml" });
@@ -28,8 +28,8 @@ function fixture(): Photo.IPhotoRequest {
         };
       },
     },
-    confirm({ height }, index): Photo.IMarks {
-      const span: Photo.IEdges = { left: 100, right: 250, y: 400 };
+    confirm({ height }, index): AutoMovieRecoveryPhoto.IMarks {
+      const span: AutoMovieRecoveryPhoto.IEdges = { left: 100, right: 250, y: 400 };
       return {
         levels: { floor: height - 100, stature: 100 },
         spans: index === 0 ? { chestBreadth: span } : { chestDepth: span },
@@ -39,8 +39,8 @@ function fixture(): Photo.IPhotoRequest {
 }
 
 test("images produce editable dimensions from confirmed views and the selected portrait", async () => {
-  const request: Photo.IPhotoRequest = fixture();
-  const result = await Photo.recover(request);
+  const request: AutoMovieRecoveryPhoto.IPhotoRequest = fixture();
+  const result = await AutoMovieRecoveryPhoto.recover(request);
   assert.ok(result.success);
   const { parameters, measurement, face, faceFindings } = result.value;
   // 800 pixels span 1600 mm. A 150-pixel outline is 300 mm and the cheek chord is half as wide.
@@ -53,7 +53,7 @@ test("images produce editable dimensions from confirmed views and the selected p
   assert.ok(measurement.defaulted.includes("chestCircumference"));
   parameters.body.anatomy.chestBreadth = 280;
   assert.ok(nclose(measurement.anatomy.chestBreadth!, 300, 1e-9));
-  const relative = await Photo.recover({ ...request, stature: undefined });
+  const relative = await AutoMovieRecoveryPhoto.recover({ ...request, stature: undefined });
   assert.ok(relative.success);
   assert.equal(relative.value.parameters.body.anatomy.chestBreadth, undefined);
   const breadth = relative.value.measurement.fields.find((field) => field.field === "chestBreadth");
@@ -62,10 +62,10 @@ test("images produce editable dimensions from confirmed views and the selected p
 });
 
 test("two waist outlines leave the abdominal layers for the author to measure", async () => {
-  const result = await Photo.recover({
+  const result = await AutoMovieRecoveryPhoto.recover({
     ...fixture(),
-    confirm({ height }, index): Photo.IMarks {
-      const span: Photo.IEdges = { left: 100, right: index === 0 ? 240 : 210, y: 400, evidence: "surface" };
+    confirm({ height }, index): AutoMovieRecoveryPhoto.IMarks {
+      const span: AutoMovieRecoveryPhoto.IEdges = { left: 100, right: index === 0 ? 240 : 210, y: 400, evidence: "surface" };
       return {
         levels: { floor: height - 100, stature: 100, waistHeight: 400 },
         spans: index === 0 ? { waistBreadth: span } : { waistDepth: span },
@@ -86,7 +86,7 @@ test("two waist outlines leave the abdominal layers for the author to measure", 
 
 test("a request without photos keeps the baseline and an unreadable photo is never confirmed", async () => {
   const calls: string[] = [];
-  const request: Photo.IPhotoRequest = {
+  const request: AutoMovieRecoveryPhoto.IPhotoRequest = {
     ...fixture(),
     reader: { async read() {
       calls.push("read");
@@ -94,12 +94,12 @@ test("a request without photos keeps the baseline and an unreadable photo is nev
     } },
     confirm(): never { throw new Error("Cannot confirm an unreadable photo."); },
   };
-  const invalid = await Photo.recover({ ...request, images: [], stature: 0 });
+  const invalid = await AutoMovieRecoveryPhoto.recover({ ...request, images: [], stature: 0 });
   assert.ok(!invalid.success);
   assert.deepEqual(invalid.errors.map((e) => e.path), ["$input.images", "$input.portrait.index", "$input.stature"]);
   assert.deepEqual(calls, []);
   assert.equal(invalid.value.parameters.head.faceWidth, request.baseline.head.faceWidth);
-  const failed = await Photo.recover(request);
+  const failed = await AutoMovieRecoveryPhoto.recover(request);
   assert.ok(!failed.success);
   assert.deepEqual(failed.errors.map((e) => e.path), ["$input.images[0].image", "$input.images[1].image"]);
   assert.equal(failed.errors[0]!.value, "decode");
@@ -108,9 +108,9 @@ test("a request without photos keeps the baseline and an unreadable photo is nev
 });
 
 test("one unreadable photo keeps its place and the next one is measured", async () => {
-  const request: Photo.IPhotoRequest = fixture();
+  const request: AutoMovieRecoveryPhoto.IPhotoRequest = fixture();
   let reads: number = 0;
-  const result = await Photo.recover({
+  const result = await AutoMovieRecoveryPhoto.recover({
     ...request,
     reader: { async read(...args) {
       return reads++ === 0
@@ -127,11 +127,11 @@ test("one unreadable photo keeps its place and the next one is measured", async 
 });
 
 test("an unreadable portrait beside a readable one is told once, as the photo that it is", async () => {
-  const request: Photo.IPhotoRequest = fixture();
-  const [front]: readonly Photo.IPhotoRequest["images"][number][] = request.images;
+  const request: AutoMovieRecoveryPhoto.IPhotoRequest = fixture();
+  const [front]: readonly AutoMovieRecoveryPhoto.IPhotoRequest["images"][number][] = request.images;
   const { region } = request.portrait!;
   let reads: number = 0;
-  const result = await Photo.recover({
+  const result = await AutoMovieRecoveryPhoto.recover({
     ...request,
     images: [front!, front!],
     portrait: { index: 0, region, neutral: { tolerance: 1, views: [{ index: 1, region }] } },
@@ -148,8 +148,8 @@ test("an unreadable portrait beside a readable one is told once, as the photo th
 
 test("aborting confirmation prevents later reads and incomplete references cannot silently change scale", async () => {
   const controller: AbortController = new AbortController();
-  const request: Photo.IPhotoRequest = fixture();
-  await assert.rejects(Photo.recover({
+  const request: AutoMovieRecoveryPhoto.IPhotoRequest = fixture();
+  await assert.rejects(AutoMovieRecoveryPhoto.recover({
     ...request, signal: controller.signal,
     confirm(detection, index) {
       assert.equal(index, 0);
@@ -157,7 +157,7 @@ test("aborting confirmation prevents later reads and incomplete references canno
       return request.confirm(detection, index);
     },
   }), { name: "AbortError" });
-  const incomplete = await Photo.recover({
+  const incomplete = await AutoMovieRecoveryPhoto.recover({
     ...request,
     confirm: () => ({ levels: {}, spans: {}, pixels: 100 }),
   });
@@ -166,12 +166,12 @@ test("aborting confirmation prevents later reads and incomplete references canno
 });
 
 test("editing a recovered baseline cannot mutate the caller's head or the other view's marks", async () => {
-  const request: Photo.IPhotoRequest = fixture();
-  const shared: Photo.IMarks = { levels: { stature: 100, floor: 900 }, spans: {} };
+  const request: AutoMovieRecoveryPhoto.IPhotoRequest = fixture();
+  const shared: AutoMovieRecoveryPhoto.IMarks = { levels: { stature: 100, floor: 900 }, spans: {} };
   const original: number = request.baseline.head.earPair.left.length;
-  const result = await Photo.recover({
+  const result = await AutoMovieRecoveryPhoto.recover({
     ...request, portrait: undefined,
-    confirm(_detection, index): Photo.IMarks {
+    confirm(_detection, index): AutoMovieRecoveryPhoto.IMarks {
       shared.levels.waistHeight = index === 0 ? 400 : 410;
       return shared;
     },
@@ -184,9 +184,9 @@ test("editing a recovered baseline cannot mutate the caller's head or the other 
 });
 
 test("an invalid portrait crop reaches no detector and leaves the body measured", async () => {
-  const request: Photo.IPhotoRequest = fixture();
-  const crops: (Photo.IPhotoRegion | null)[] = [];
-  const result = await Photo.recover({
+  const request: AutoMovieRecoveryPhoto.IPhotoRequest = fixture();
+  const crops: (AutoMovieRecoveryPhoto.IPhotoRegion | null)[] = [];
+  const result = await AutoMovieRecoveryPhoto.recover({
     ...request, portrait: { index: 0, region: { top: 0, left: 0, width: -1, height: 4 } },
     reader: { async read(image, region, signal) {
       crops.push(region);
@@ -201,11 +201,11 @@ test("an invalid portrait crop reaches no detector and leaves the body measured"
 });
 
 test("corrected landmarks refit without another read or confirmation", async () => {
-  const request: Photo.IPhotoRequest = fixture();
-  const direct = await Photo.recover(request);
+  const request: AutoMovieRecoveryPhoto.IPhotoRequest = fixture();
+  const direct = await AutoMovieRecoveryPhoto.recover(request);
   assert.ok(direct.success);
   const calls: string[] = [];
-  const observed = await Photo.observe({
+  const observed = await AutoMovieRecoveryPhoto.observe({
     ...request,
     reader: { async read(...args) {
       calls.push("read");
@@ -218,13 +218,13 @@ test("corrected landmarks refit without another read or confirmation", async () 
     },
   });
   assert.ok(observed.success);
-  const views: Photo.IPhotoObservation[] = observed.value;
-  const original = Photo.fit({ ...request, views });
+  const views: AutoMovieRecoveryPhoto.IPhotoObservation[] = observed.value;
+  const original = AutoMovieRecoveryPhoto.fit({ ...request, views });
   assert.ok(original.success);
   assert.ok(nclose(original.value.parameters.head.faceWidth, direct.value.parameters.head.faceWidth, 1e-9));
   views[0]!.face!.points[454]!.x += 2;
   views[0]!.marks.spans.chestBreadth!.right = 255;
-  const corrected = Photo.fit({ ...request, views });
+  const corrected = AutoMovieRecoveryPhoto.fit({ ...request, views });
   assert.ok(corrected.success);
   assert.ok(nclose(corrected.value.parameters.head.faceWidth, 154, 1e-9));
   assert.ok(nclose(corrected.value.parameters.body.anatomy.chestBreadth!, 310, 1e-9));
@@ -232,9 +232,9 @@ test("corrected landmarks refit without another read or confirmation", async () 
   assert.deepEqual(calls, ["read", "confirm", "read", "confirm"]);
 });
 
-function neutralRequest(): Photo.IPhotoFitRequest {
-  const primary: Photo.IPhotoFace = createPhotoFace({ sites: { 172: null } });
-  const extra: Photo.IPhotoFace = createPhotoFace({ pixelsPerCentimetre: 20 });
+function neutralRequest(): AutoMovieRecoveryPhoto.IPhotoFitRequest {
+  const primary: AutoMovieRecoveryPhoto.IPhotoFace = createPhotoFace({ sites: { 172: null } });
+  const extra: AutoMovieRecoveryPhoto.IPhotoFace = createPhotoFace({ pixelsPerCentimetre: 20 });
   extra.points[454]!.x += 1;
   return {
     baseline: fixture().baseline,
@@ -250,9 +250,9 @@ function neutralRequest(): Photo.IPhotoFitRequest {
 }
 
 test("calibrated views fill an omitted jaw while the selected cheek width wins unchanged", () => {
-  const request: Photo.IPhotoFitRequest = neutralRequest();
-  const single = Photo.fit({ ...request, portrait: { ...request.portrait!, neutral: undefined } });
-  const combined = Photo.fit(request);
+  const request: AutoMovieRecoveryPhoto.IPhotoFitRequest = neutralRequest();
+  const single = AutoMovieRecoveryPhoto.fit({ ...request, portrait: { ...request.portrait!, neutral: undefined } });
+  const combined = AutoMovieRecoveryPhoto.fit(request);
   assert.ok(single.success && combined.success);
   assert.ok(single.value.faceFindings?.omissions.some(({ field }) => field === "mandibularWidth"));
   assert.ok(!combined.value.faceFindings?.omissions.some(({ field }) => field === "mandibularWidth"));
@@ -267,17 +267,17 @@ test("missing, unscaled, turned, expressive or inconsistent portraits are named 
     null, createPhotoFace({ yaw: 20, pixelsPerCentimetre: 20 }),
     createPhotoFace({ lipGap: 1, pixelsPerCentimetre: 20 }), createPhotoFace(),
   ]) {
-    const request: Photo.IPhotoFitRequest = neutralRequest();
+    const request: AutoMovieRecoveryPhoto.IPhotoFitRequest = neutralRequest();
     request.views[0]!.face = face;
-    const result = Photo.fit(request);
+    const result = AutoMovieRecoveryPhoto.fit(request);
     assert.ok(!result.success);
     assert.equal(result.errors[0]!.path, "$input.views[0].face");
     assert.ok(nclose(result.value.parameters.head.faceWidth, 140, 1e-9));
     assert.equal(result.value.faceSources?.faceWidth, 1);
   }
-  const request: Photo.IPhotoFitRequest = neutralRequest();
+  const request: AutoMovieRecoveryPhoto.IPhotoFitRequest = neutralRequest();
   request.views[1]!.marks = { levels: {}, spans: {} };
-  const unscaled = Photo.fit(request);
+  const unscaled = AutoMovieRecoveryPhoto.fit(request);
   assert.ok(!unscaled.success);
   assert.equal(unscaled.errors[0]!.path, "$input.views[1].face");
   // The additional view alone shapes the head. Its cheek chord is half a millimetre wider.
@@ -286,8 +286,8 @@ test("missing, unscaled, turned, expressive or inconsistent portraits are named 
 });
 
 test("invalid neutral selections report independent failures and leave the selected portrait", async () => {
-  const request: Photo.IPhotoRequest = fixture();
-  const result = await Photo.recover({
+  const request: AutoMovieRecoveryPhoto.IPhotoRequest = fixture();
+  const result = await AutoMovieRecoveryPhoto.recover({
     ...request,
     portrait: { ...request.portrait!, neutral: {
       tolerance: -1, views: [request.portrait!, { ...request.portrait!, index: 1 }],
@@ -303,10 +303,10 @@ test("invalid neutral selections report independent failures and leave the selec
 });
 
 test("live recovery reads each selected crop once and attributes the supplemental field", async () => {
-  const request: Photo.IPhotoRequest = fixture();
-  const fit: Photo.IPhotoFitRequest = neutralRequest();
-  const crops: (Photo.IPhotoRegion | null)[] = [];
-  const result = await Photo.recover({
+  const request: AutoMovieRecoveryPhoto.IPhotoRequest = fixture();
+  const fit: AutoMovieRecoveryPhoto.IPhotoFitRequest = neutralRequest();
+  const crops: (AutoMovieRecoveryPhoto.IPhotoRegion | null)[] = [];
+  const result = await AutoMovieRecoveryPhoto.recover({
     ...request, portrait: fit.portrait,
     images: [request.images[0]!, request.images[0]!],
     reader: { async read(_image, region) {

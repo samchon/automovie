@@ -1,28 +1,26 @@
 import type { IAutoMovieStagedLoose } from "@automovie/interface";
 
+import { upperSum } from "../clearance/upperSum";
+import { SPARE } from "../free-flight/SPARE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseTrack } from "./ILooseTrack";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
+import { POINT_FIT_SHARE } from "./POINT_FIT_SHARE";
 import { SETTLED } from "./SETTLED";
 import { findStoreMover } from "./findStoreMover";
-import { squared } from "./squared";
 import { trackMatter } from "./trackMatter";
-
-/** Share of the tolerance by which the stored cubics may miss the states between them. */
-const SHARE: number = 1 / 10;
-
-/** Seconds by which two frames of one length differ through rounding, and shares of a length that are none. */
-const SAME: number = 1 / 1_073_741_824;
+import { withLooseWorkspace } from "./withLooseWorkspace";
 
 /**
  * Store the states of each part that is made of points, as few as the cubics between them allow.
  *
  * One cubic goes over as many frames as it can while it stays near every state that was
  * kept, and over a part of a frame where it can not go over a whole one. The finest
- * cubics pass through all of these states but those of an impact, and near these. A block
- * has one step, so a new one begins where the length of the cubics changes.
+ * cubics retain the original rows rounded to Float32. Their reported errors include any rounding that
+ * subdivision cannot remove. A block has one step, so a new one begins where the length of the cubics changes.
  *
  * What rests is one state, however long it rests. A step knows the places to the change that ends
  * its rounds, so what moves by less than that in the axes in which it is stored rests there.
@@ -42,9 +40,9 @@ export function storeStates(
   growth: ILooseGrowth | null,
 ): readonly (readonly IAutoMovieStagedLoose[])[] {
   const frames: readonly ILooseFrame[] = spans.flat();
-  return one.matters.map((matter, number) => {
+  return one.matters.map((matter, number) => withLooseWorkspace(one.work, (workspace) => {
     const mover: number = findStoreMover(one, matter);
-    const tracks: readonly ILooseTrack[] = trackMatter(one, matter, mover, spans);
+    const tracks: readonly ILooseTrack[] = trackMatter(one, matter, mover, spans, workspace);
     let done: number = 0;
     const { first, count, mesh }: ILooseMatter = matter;
     const { first: old, mesh: whole }: ILooseMatter = begun.matters[number];
@@ -53,287 +51,244 @@ export function storeStates(
         point,
       ) => point - old), weights: growth.weights.slice(3 * first, 3 * (first + count)) }, cells: mesh.cells,
     };
-    return layTracks(tracks, SHARE * one.distance, SETTLED * one.distance, mover >= 0).map((
-      { tracks: own, pieces, error },
+    return layTracks(tracks, POINT_FIT_SHARE * one.distance, SETTLED * one.distance, mover >= 0, workspace).map((
+      { start, end, step, knots, error },
       block,
     ): IAutoMovieStagedLoose => {
-      const met: readonly ILooseFrame[] = frames.slice(done, done += own.length);
-      const [start, end]: [number, number] = [own[0].start, own[own.length - 1].end];
+      while (done < frames.length && frames[done].end <= start) ++done;
+      let through: number = done;
+      while (through < frames.length && frames[through].start < end) ++through;
+      const met: readonly ILooseFrame[] = frames.slice(done, through);
       const width: number = 3 * count;
-      const places: Float32Array = new Float32Array(width * (pieces + 1));
-      const speeds: Float32Array = new Float32Array(width * (pieces + 1));
-      for (let knot: number = 0; knot <= pieces; ++knot) {
-        const read: IKnot = readKnot(own, pieces, knot, mover >= 0);
-        places.set(read.places, width * knot);
-        if (pieces > 0) speeds.set(read.speeds, width * knot);
-      }
+      const places: Float32Array = knots.length === 1 ? knots[0].places : new Float32Array(width * knots.length);
+      const speeds: Float32Array = knots.length === 1 ? knots[0].speeds : new Float32Array(width * knots.length);
+      if (knots.length > 1)
+        for (const [knot, read] of knots.entries()) {
+          one.work?.debit("operations");
+          one.work?.debit("traversed", 2 * (read.places.byteLength + read.speeds.byteLength));
+          places.set(read.places, width * knot);
+          speeds.set(read.speeds, width * knot);
+        }
       // Between two states a point may lie off its computed way, and so deeper in what it touches.
       const touches: boolean = met.some(({ steps }) => steps.some((step) => step.touches.some((
         touch,
       ) => touch.pair.cord === number)));
       return {
-        part: matter.part.loose!, interval: { start, end }, step: (end - start) / Math.max(1, pieces), points: count, ...(block === 0 ? change : {}),
+        part: matter.part.loose!, interval: { start, end }, step, points: count, ...(block === 0 ? change : {}),
         link: mover < 0 ? -1 : one.movers[mover].link, places, speeds, error,
-        depth: one.links ? Math.max(...met.map(({ depth }) => depth)) + (touches ? error : 0) : null,
+        depth: one.links ? upperSum(Math.max(...met.map(({ depth }) => depth)), touches ? error : 0) : null,
       };
     });
-  });
+  }));
 }
 
-/** Places and speeds of all points of a part at one second. */
-type IKnot = Pick<ILooseTrack["states"][number], "places" | "speeds">;
+/** One side of a retained step. */
+type IKnot = ILooseTrack["states"][number];
 
-/** Equal cubics over some frames of one length. */
+/** The actual payload of one knot, with conversion errors in metres and metres per second. */
+interface IStored {
+  readonly places: Float32Array;
+  readonly speeds: Float32Array;
+  readonly placeError: number;
+  readonly speedError: number;
+}
+
+/** A uniform run. A single knot represents rest. */
 interface ILaid {
-  /** The frames. */
-  readonly tracks: readonly ILooseTrack[];
-
-  /** How many cubics lie over all of them. 0 where everything rests. */
-  readonly pieces: number;
-
-  /** Greatest distance of a computed state from them, metres. */
-  readonly error: number;
+  readonly start: number;
+  end: number;
+  readonly step: number;
+  readonly knots: IStored[];
+  error: number;
 }
 
-/**
- * Lay the cubics over all frames, and join those of one length.
- *
- * @param still Metres that are no movement.
- */
+/** Round only endpoints that the subdivision actually needs. */
+function roundKnot({ places, speeds }: IKnot, rest: boolean, workspace?: ILooseWorkspace): IStored {
+  workspace?.work.debit("operations", places.length / 3);
+  // Two Float32 vectors per point. Keep the candidate through acceptance.
+  workspace?.doubles(places.length);
+  const p: Float32Array = new Float32Array(places.length);
+  const v: Float32Array = new Float32Array(places.length);
+  let placeError: number = 0;
+  let speedError: number = 0;
+  for (let at: number = 0; at < places.length; at += 3) {
+    let position: number = 0;
+    let rate: number = 0;
+    for (let k: number = at; k < at + 3; ++k) {
+      const x: number = places[k];
+      const y: number = speeds[k];
+      p[k] = x;
+      if (!rest) v[k] = y;
+      position += Math.abs(p[k] - x);
+      rate += Math.abs(v[k] - y);
+    }
+    placeError = Math.max(placeError, position);
+    speedError = Math.max(speedError, rate);
+  }
+  return { places: p, speeds: v, placeError, speedError };
+}
+
+/** Prefer a single stationary knot, then a single cubic, then shorter source intervals. */
 function layTracks(
   tracks: readonly ILooseTrack[],
   most: number,
   still: number,
   carried: boolean,
+  workspace?: ILooseWorkspace,
 ): readonly ILaid[] {
   const out: ILaid[] = [];
   for (let from: number = 0; from < tracks.length;) {
-    const { states: [first], span, start, end } = tracks[from];
+    const { states: [first], span } = tracks[from];
     let to: number = from;
-    while (to < tracks.length && rests(tracks[to], first, still)) ++to;
+    while (to < tracks.length && (to === from || !tracks[to].jumps) &&
+      tracks[to].span === span && rests(tracks[to], first, still, workspace)) ++to;
     if (to > from) {
       const own: readonly ILooseTrack[] = tracks.slice(from, to);
-      const standing: IKnot = readKnot(own, 0, 0, carried);
-      out.push({
-        tracks: own,
-        pieces: 0,
-        error: Math.max(
-          ...own.flatMap(({ states }) => states.map(({ places }) => measureMost(places, standing.places))),
-        ),
-      });
+      // Preserve a resting world placement and the terminal local placement on a carrier.
+      const last: IKnot = own[own.length - 1].states.at(-1)!;
+      const standing: IStored = roundKnot(carried ? last : first, true, workspace);
+      const error: number = measureMiss(own, standing, standing, most, workspace);
+      if (error <= most) {
+        out.push({ start: first.second, end: last.second, step: last.second - first.second, knots: [standing], error });
+        from = to;
+        continue;
+      }
+      // A conversion can exceed the allowance even at rest. Subdivide
+      // this whole run once instead of retrying every shorter suffix.
+      layRun(own, most, out, workspace);
       from = to;
       continue;
     }
     for (++to; to < tracks.length; ++to) {
       const next: ILooseTrack = tracks[to];
-      if (
-        next.span !== span ||
-        Math.abs(next.end - next.start - end + start) > SAME ||
-        rests(next, next.states[0], still)
-      )
-        break;
+      if (next.span !== span || next.jumps || rests(next, next.states[0], still, workspace)) break;
     }
-    out.push(...layRun(tracks.slice(from, to), most));
+    layRun(tracks.slice(from, to), most, out, workspace);
     from = to;
   }
   return out;
 }
 
-/** Whether all points of a frame stand where a state has them, to within some metres. */
+/** Cheap rest candidate. The rounded knot still has to pass the interval bound. */
 function rests(
   { states, start, end }: ILooseTrack,
   { places: stands }: IKnot,
   still: number,
+  workspace?: ILooseWorkspace,
 ): boolean {
-  return states.every(
-    ({ places, speeds }) => speeds.every((speed) => Math.abs(speed) * (end - start) <= still) && measureMost(places, stands) <= still,
-  );
+  return states.every(({ places, speeds }) => {
+    workspace?.work.debit("operations");
+    return speeds.every((speed) => Math.abs(speed) * (end - start) <= still) &&
+      places.every((value, k) => Math.abs(value - stands[k]) <= still);
+  });
 }
 
-/** Greatest distance of a point from where another state has it, metres. */
-function measureMost(places: Float64Array, stands: Float64Array): number {
-  let most: number = 0;
-  for (let at: number = 0; at < places.length; at += 3)
-    most =
-      Math.max(most, Math.sqrt(squared(places[at] - stands[at]) + squared(places[at + 1] - stands[at + 1]) + squared(places[at + 2] - stands[at + 2])));
-  return most;
-}
-
-/** Lay cubics over frames of one length, with lengths that are halved where they miss. */
-function layRun(
-  tracks: readonly ILooseTrack[],
-  most: number,
-): readonly ILaid[] {
-  const whole: number | null = measureMiss(tracks, 1, most);
-  if (whole !== null) return [{ tracks, pieces: 1, error: whole }];
-  const out: ILaid[] = [];
-  function push(
-    own: readonly ILooseTrack[],
-    pieces: number,
-    error: number,
-  ): void {
-    const before: ILaid | undefined = out[out.length - 1];
-    if (before && before.tracks.length * pieces === own.length * before.pieces)
-      out[out.length -
-        1] =
-        { tracks: [...before.tracks, ...own], pieces: before.pieces + pieces, error: Math.max(before.error, error) };
-    else out.push({ tracks: own, pieces, error });
+/** Split at real rows so a short impact interval never gets resampled on a coarser grid. */
+function layRun(tracks: readonly ILooseTrack[], most: number, out: ILaid[], workspace?: ILooseWorkspace): void {
+  const firstBlock: number = out.length;
+  const cache: WeakMap<IKnot, IStored> = new WeakMap();
+  function stored(row: IKnot): IStored {
+    let knot: IStored | undefined = cache.get(row);
+    if (!knot) cache.set(row, knot = roundKnot(row, false, workspace));
+    return knot;
   }
-  function lay(from: number, size: number): void {
-    if (from >= tracks.length) return;
-    const own: readonly ILooseTrack[] = tracks.slice(from, from + size);
-    if (size === 1)
-      for (let pieces: number = 1;; pieces *= 2) {
-        const error: number | null = measureMiss(
-          own,
-          pieces,
-          pieces < own[0].count ? most : Infinity,
-        );
-        if (error !== null) return push(own, pieces, error);
+  function lay(own: readonly ILooseTrack[]): void {
+    const first: IKnot = own[0].states[0];
+    const last: IKnot = own[own.length - 1].states.at(-1)!;
+    const start: number = first.second;
+    const end: number = last.second;
+    if (start === end) return;
+    const a: IStored = stored(first);
+    const b: IStored = stored(last);
+    const finest: boolean = own.length === 1 && own[0].states.length === 2;
+    const error: number = measureMiss(own, a, b, finest ? Infinity : most, workspace);
+    // An indeterminate residual cannot justify joining source pieces.
+    if (!(error <= most) && !finest) {
+      if (own.length > 1) {
+        const mid: number = own.length >>> 1;
+        lay(own.slice(0, mid));
+        lay(own.slice(mid));
+      } else {
+        const [track] = own;
+        const mid: number = track.states.length >>> 1;
+        const second: number = track.states[mid].second;
+        lay([{ ...track, end: second, states: track.states.slice(0, mid + 1) }]);
+        lay([{ ...track, start: second, states: track.states.slice(mid) }]);
       }
-    const error: number | null = own.length === size
-      ? measureMiss(own, 1, most)
-      : null;
-    if (error !== null) return push(own, 1, error);
-    lay(from, size / 2);
-    lay(from + size / 2, size / 2);
-  }
-  let size: number = 1;
-  while (size < tracks.length) size *= 2;
-  lay(0, size);
-  return out;
-}
-
-/**
- * Read the state between two of the equal cubics over some frames.
- *
- * At the end of a frame it is the one before what changes there, and at its begin the one after.
- */
-function readKnot(
-  tracks: readonly ILooseTrack[],
-  pieces: number,
-  knot: number,
-  carried: boolean = false,
-): IKnot {
-  // Preserve a resting world placement. In moving axes use the terminal transform
-  // so a resumed request stores the same local coordinates.
-  if (pieces === 0 && !carried) return tracks[0].states[0];
-  if (knot === pieces) {
-    const { states } = tracks[tracks.length - 1];
-    return states[states.length - 1];
-  }
-  const share: number = (tracks.length * knot) / pieces;
-  const track: ILooseTrack = tracks[Math.floor(share)];
-  const { states, start, end } = track;
-  if (share === Math.floor(share)) return states[0];
-  const second: number = start + (end - start) * (share - Math.floor(share));
-  // Binary search for the last non-degenerate interval `[states[k], states[k+1]]` with `states[k].second <= second + SAME`.
-  let piece: number = 0;
-  if (states.length > 2) {
-    let lo: number = 0;
-    let hi: number = states.length - 2;
-    const cutoff: number = second + SAME;
-    while (lo < hi) {
-      const mid: number = (lo + hi + 1) >> 1;
-      if (states[mid]!.second <= cutoff) lo = mid;
-      else hi = mid - 1;
+      return;
     }
-    // Step back past any zero-length impact duplicate at `lo`.
-    while (lo > 0 && states[lo + 1]!.second <= states[lo]!.second) --lo;
-    if (states[lo + 1]!.second > states[lo]!.second && states[lo]!.second <= cutoff)
-      piece = lo;
-  } else if (
-    states.length === 2 &&
-    states[1]!.second > states[0]!.second &&
-    states[0]!.second <= second + SAME
-  ) {
-    piece = 0;
+    const step: number = end - start;
+    const before: ILaid | undefined = out.length > firstBlock ? out.at(-1) : undefined;
+    const tail: IStored | undefined = before?.knots.at(-1);
+    // Never move a knot to join two blocks, or lose one side of an impulse.
+    if (before && tail && before.end === start && before.step === step &&
+      before.start + before.knots.length * step === end &&
+      (tail === a || (a.places.every((x, i) => x === tail.places[i]) && a.speeds.every((x, i) => x === tail.speeds[i])))) {
+      before.end = end;
+      before.knots.push(b);
+      before.error = Math.max(before.error, error);
+    } else out.push({ start, end, step, knots: [a, b], error });
   }
-  const [from, to]: readonly ILooseTrack["states"][number][] = [
-    states[piece],
-    states[piece + 1],
-  ];
-  const length: number = to.second - from.second;
-  const u: number = Math.min(1, Math.max(0, (second - from.second) / length));
-  // At a computed second the stored numbers are those that were computed.
-  if (u <= SAME) return from;
-  if (u >= 1 - SAME) return to;
-  const places: Float64Array = new Float64Array(from.places.length);
-  const speeds: Float64Array = new Float64Array(from.places.length);
-  for (let k: number = 0; k < places.length; ++k) {
-    const a: number = from.places[k]!;
-    const v: number = from.speeds[k]!;
-    const b: number = to.places[k]!;
-    const w: number = to.speeds[k]!;
-    const rise: number = b - a;
-    const turn: number = length * (v + w);
-    const square: number = 3 * rise - length * (2 * v + w);
-    const cube: number = turn - 2 * rise;
-    places[k] = a + u * (length * v + u * (square + u * cube));
-    speeds[k] = (length * v + u * (2 * square + 3 * u * cube)) / length;
-  }
-  return { places, speeds };
-}
-
-/** Read one scalar position at a share of the cubic through two states (no tuple allocation or derivative). */
-function cubicPosition(
-  from: IKnot,
-  to: IKnot,
-  k: number,
-  length: number,
-  u: number,
-): number {
-  const a: number = from.places[k]!;
-  const v: number = from.speeds[k]!;
-  const b: number = to.places[k]!;
-  const w: number = to.speeds[k]!;
-  const rise: number = b - a;
-  const square: number = 3 * rise - length * (2 * v + w);
-  const cube: number = length * (v + w) - 2 * rise;
-  return a + u * (length * v + u * (square + u * cube));
+  lay(tracks);
 }
 
 /**
- * Find how far the computed states of some frames lie off equal cubics over them.
- *
- * @returns Metres, or `null` when it is more than is allowed.
+ * Bound the difference from each retained Hermite cubic. At an endpoint the
+ * difference controls are d and d +/- h d'/3. Bound both adjacent intervals
+ * at once. A repeated second has separate incoming and outgoing controls.
  */
 function measureMiss(
   tracks: readonly ILooseTrack[],
-  pieces: number,
+  a: IStored,
+  b: IStored,
   allowed: number,
-): number | null {
-  const [start, end]: [number, number] = [
-    tracks[0].start,
-    tracks[tracks.length - 1].end,
-  ];
-  const length: number = (end - start) / pieces;
-  const knots: readonly IKnot[] = Array.from(
-    { length: pieces + 1 },
-    (_, knot) => readKnot(tracks, pieces, knot),
-  );
-  const allowedSq: number = allowed * allowed;
-  let mostSq: number = 0;
+  workspace?: ILooseWorkspace,
+): number {
+  workspace?.work.debit("operations");
+  const first: IKnot = tracks[0].states[0];
+  const last: IKnot = tracks[tracks.length - 1].states.at(-1)!;
+  const h: number = last.second - first.second;
+  let error: number = 0;
   for (const { states } of tracks)
-    for (const { second, places } of states) {
-      const piece: number = Math.min(
-        pieces - 1,
-        Math.max(0, Math.floor((second - start) / length + SAME)),
-      );
-      const u: number = (second - start) / length - piece;
-      if (Math.abs(u) <= SAME || Math.abs(1 - u) <= SAME) continue;
-      const knotA: IKnot = knots[piece]!;
-      const knotB: IKnot = knots[piece + 1]!;
+    for (let i: number = 0; i < states.length; ++i) {
+      workspace?.work.debit("operations");
+      const row: IKnot = states[i];
+      const { second, places, speeds } = row;
+      const third: number = Math.max(
+        i > 0 ? second - states[i - 1].second : 0,
+        i + 1 < states.length ? states[i + 1].second - second : 0,
+      ) / 3;
+      // Even a change below the resting threshold must keep the two
+      // one-sided states when its velocities differ.
+      if (i > 0 && second === states[i - 1].second &&
+        (a !== b || speeds.some((rate, k) => rate !== states[i - 1].speeds[k]))) return Infinity;
+      if (a !== b && (row === first || row === last)) {
+        const knot: IStored = row === first ? a : b;
+        error = Math.max(error, (knot.placeError + third * knot.speedError) * (1 + SPARE));
+        if (error > allowed) return error;
+        continue;
+      }
+      const u: number = (second - first.second) / h;
+      const v: number = 1 - u;
+      const blend: number = u * u * (1 + 2 * v);
+      const rate: number = 6 * u * v / h;
       for (let at: number = 0; at < places.length; at += 3) {
-        const dx: number = cubicPosition(knotA, knotB, at, length, u) - places[at]!;
-        const dy: number = cubicPosition(knotA, knotB, at + 1, length, u) - places[at + 1]!;
-        const dz: number = cubicPosition(knotA, knotB, at + 2, length, u) - places[at + 2]!;
-        const square: number = dx * dx + dy * dy + dz * dz;
-        if (square > mostSq) {
-          if (square > allowedSq) return null;
-          mostSq = square;
+        workspace?.work.debit("operations");
+        let bound: number = 0;
+        for (let k: number = at; k < at + 3; ++k) {
+          const delta: number = b.places[k] - a.places[k];
+          const left: number = a.speeds[k];
+          const right: number = b.speeds[k];
+          const x: number = a.places[k] + blend * delta + h * u * v * (v * left - u * right);
+          const y: number = rate * delta + v * (1 - 3 * u) * left + u * (3 * u - 2) * right;
+          // The absolute value and scaled rate terms each cost at most
+          // one position, one displacement (6uv/3 <= 1) and both tangents.
+          const scale: number = Math.abs(a.places[k]) + Math.abs(delta) + h * (Math.abs(left) + Math.abs(right));
+          bound += Math.abs(x - places[k]) + third * Math.abs(y - speeds[k]) + (a === b ? 0 : 2 * SPARE * scale);
         }
+        error = Math.max(error, bound * (1 + SPARE));
+        if (error > allowed) return error;
       }
     }
-  return Math.sqrt(mostSq);
+  return error;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
@@ -19,7 +19,7 @@ export function regionSurfaceRay(
 ): { origin: IAutoMovieVector3; direction: IAutoMovieVector3 } {
   return {
     origin: beside
-      ? V.prepareLerp(station, exit(station, beside.toward))(beside.share)
+      ? AutoMovieGeometryVector3.prepareLerp(station, exit(station, beside.toward))(beside.share)
       : station,
     direction,
   };

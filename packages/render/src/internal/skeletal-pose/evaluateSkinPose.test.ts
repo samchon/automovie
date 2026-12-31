@@ -8,7 +8,7 @@ import { evaluateSkinPose } from "./evaluateSkinPose";
 import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
-import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
+import { DualQuaternionSkeleton } from "./DualQuaternionSkeleton";
 import { listSkinDeformations } from "./listSkinDeformations";
 import { readSkinRest } from "../scene-assembly/readSkinRest";
 import { writeSkinAttributes } from "../scene-assembly/writeSkinAttributes";
@@ -43,17 +43,129 @@ function rigged(method: ISkinPoseMesh["method"] = "linear"): IRigged {
   return { pose, tip };
 }
 
+/** One rounding of binary32 beside 1. */
+const STEP: number = 1 / 8388608;
+
+interface IPlaced {
+  pose: ISkinPose;
+  mesh: PosedSkinnedMesh;
+  /** The two joints hang on one bone, so each takes its side from that bone. */
+  first: THREE.Bone;
+  tip: THREE.Bone;
+  /** Holds the mesh and its bones, as the object of an actor does. */
+  group: THREE.Group;
+}
+
+/** Two vertices 2 m apart that give `share` of their weight to the other joint, as Render binds them. */
+function placed(method: ISkinPoseMesh["method"], share: number = 0): IPlaced {
+  const [hips, first, tip]: [THREE.Bone, THREE.Bone, THREE.Bone] = [new THREE.Bone(), new THREE.Bone(), new THREE.Bone()];
+  tip.position.set(0, 1, 0);
+  hips.add(first, tip);
+  const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute([1, 0, 0, -1, 0, 0], 3));
+  geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute([0, 1, 0, 0, 1, 0, 0, 0], 4));
+  geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([1 - share, share, 0, 0, 1 - share, share, 0, 0], 4));
+  const mesh: PosedSkinnedMesh = new PosedSkinnedMesh(geometry, new THREE.MeshBasicMaterial(), method);
+  const group: THREE.Group = new THREE.Group();
+  group.add(mesh, hips);
+  group.updateMatrixWorld(true);
+  mesh.bind(method === "linear" ? new THREE.Skeleton([first, tip]) : new DualQuaternionSkeleton([first, tip]));
+  return { pose: createSkinPose(mesh), mesh, first, tip, group };
+}
+
 describe("evaluateSkinPose", (): void => {
   test("poses each vertex by its joints and caches the extent, radius and float32 padding", (): void => {
     const methods: ISkinPoseMesh["method"][] = ["linear", "dual-quaternion"];
+    // The roundings of the shader by hand, for vertices 1 m from the origin, one influence each, and
+    // a joint 1 m up. The bind is the identity, whose nine elements have the root of squares sqrt(3).
+    // - Linear: three matrices take 4.5 each and the weight 1, so 14.5. The absolute terms are
+    //   sqrt(3) (sqrt(3) sqrt(3) + 1) = 6.928 in any order of the products, which makes 100.459.
+    // - Dual: the direction is off by 25 + 1 + 10 = 36, the dual part by (42 + 1) / 2 + 36 / 2 = 39.5.
+    //   With cross(r, p) it is 1.5 m long and off by 39.5 + 36 + 4.5 sqrt(3) + 3 sqrt(2) + 1 = 88.537,
+    //   so the shift is off by 2 (1.5 * 36 + 88.537 + 1.5 sqrt(3)) = 290.270. The rest place takes
+    //   1.5 sqrt(3) and eleven sums 11 (sqrt(3) + 3 sqrt(3)) = 76.210. The scale takes 6.5 * 2 and the
+    //   way back 5.5 sqrt(3) * 2 = 19.053, which makes 401.131.
+    // Half a step stores the CPU's place, and one part in 64 covers the products of errors.
+    const steps: Record<ISkinPoseMesh["method"], number> = {
+      linear: (100.459 + 0.5) * (65 / 64),
+      "dual-quaternion": (401.131 + 0.5) * (65 / 64),
+    };
     for (const method of methods) {
       const { pose } = rigged(method);
       evaluateSkinPose(pose);
       assert.deepEqual([...pose.posed], [1, 0, 0, -1, 1, 0], method);
       assert.deepEqual([pose.extent.min.toArray(), pose.extent.max.toArray()], [[-1, 0, 0], [1, 1, 0]]);
       assert.equal(pose.radius, AutoMovieGeometryMath.hypot(1, 0.5));
-      assert.equal(pose.padding, 1 * SKIN_GPU_RELATIVE_ERROR);
+      assert.ok(Math.abs(pose.padding / STEP - steps[method]) < 1e-2, `${method}: ${pose.padding / STEP}`);
     }
+  });
+
+  test("grows the padding with the distance from the origin, also where no vertex moves in the mesh", (): void => {
+    for (const method of ["linear", "dual-quaternion"] as const) {
+      const { pose, mesh, group } = placed(method);
+      evaluateSkinPose(pose, true);
+      const [home, posed]: [number, number[]] = [pose.padding, [...pose.posed]];
+      assert.deepEqual(pose.certain, { picture: true, body: true });
+      const paddings: number[] = [128, 1024, 1048576].map((metres: number): number => {
+        group.position.x = metres;
+        group.updateMatrixWorld(true);
+        const { posePosition }: ISkinPose = pose;
+        evaluateSkinPose(pose, true);
+        // Whole metres cancel exactly, so the cache stays and only its bound is made again.
+        assert.equal(pose.posePosition, posePosition);
+        assert.deepEqual([...pose.posed], posed);
+        assert.equal(pose.padding, mesh.tolerance());
+        return pose.padding;
+      });
+      // Far from the origin the bound is a sum of roundings that are each proportional to it.
+      assert.ok(paddings[0]! > 128 * STEP && paddings[0]! > home, method);
+      assert.ok(Math.abs(paddings[2]! / paddings[1]! / 1024 - 1) < 0.01, method);
+      // The picture is lost to the rounding of the shader, and the body is not.
+      assert.deepEqual(pose.certain, { picture: false, body: true });
+      group.position.x = 0;
+      group.updateMatrixWorld(true);
+      evaluateSkinPose(pose, true);
+      assert.equal(pose.padding, home);
+      assert.deepEqual(pose.certain, { picture: true, body: true });
+    }
+  });
+
+  test("leaves the picture undecided where the rotations of a vertex nearly cancel", (): void => {
+    const { mesh, first, tip, group } = placed("dual-quaternion", 0.5);
+    for (const [turn, picture, body] of [
+      [Math.PI / 2, true, true],
+      // The mean of both is as long as the cosine of a quarter of the angle between them. These are
+      // 2^-16, which binary64 still resolves, and 2^-26, where the vertex follows one joint alone.
+      [2 * Math.PI - 1 / 16384, false, true],
+      [2 * Math.PI - 1 / 16777216, false, false],
+    ] as const) {
+      tip.quaternion.set(0, 0, AutoMovieGeometryMath.sin(turn / 4), AutoMovieGeometryMath.cos(turn / 4));
+      first.quaternion.copy(tip.quaternion).invert();
+      group.updateMatrixWorld(true);
+      assert.deepEqual([mesh.decides("picture"), mesh.decides("body")], [picture, body], `${turn}`);
+      assert.ok(Number.isFinite(mesh.tolerance()));
+    }
+  });
+
+  test("follows the live morph targets of either kind with the padding", (): void => {
+    const { pose } = rigged();
+    evaluateSkinPose(pose);
+    const still: number = pose.padding;
+    const targets: THREE.Float32BufferAttribute = new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 3);
+    const influences: number[] = [0.5];
+    pose.mesh.geometry.morphAttributes.position = [targets];
+    pose.mesh.morphTargetInfluences = influences;
+    const paddings: number[] = [true, false].map((relative: boolean): number => {
+      pose.mesh.geometry.morphTargetsRelative = relative;
+      evaluateSkinPose(pose);
+      return pose.padding;
+    });
+    // A target of 2 m at half its weight carries a vertex 1 m. An absolute one shares the vertex:
+    // (1 - w) p + w q moves it by at most |w q| + |1 - w| |p| + |p| = 2.5 m from its place at rest.
+    assert.ok(paddings[0]! > still && paddings[1]! > paddings[0]!);
+    influences[0] = 0;
+    evaluateSkinPose(pose);
+    assert.equal(pose.padding, still);
   });
 
   test("keeps the cache under the same key and follows a moved bone once the table is checked", (): void => {
@@ -211,7 +323,9 @@ describe("evaluateSkinPose", (): void => {
     assert.deepEqual([...pose.posed], [2, 0, 0]);
     assert.deepEqual([pose.extent.min.toArray(), pose.extent.max.toArray()], [[2, 0, 0], [2, 0, 0]]);
     assert.equal(pose.radius, 0);
-    assert.equal(pose.padding, 2 * SKIN_GPU_RELATIVE_ERROR);
+    // One joint at the origin, a vertex 2 m away: 14.5 steps of 2 sqrt(3)^3 = 6 sqrt(3) m, and one step
+    // for the CPU's place.
+    assert.ok(Math.abs(pose.padding / STEP - (87 * Math.sqrt(3) + 1) * (65 / 64)) < 1e-9);
   });
 
   test("blends and normalizes eight influences of a vertex with either method", (): void => {

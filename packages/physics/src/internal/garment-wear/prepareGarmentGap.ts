@@ -58,6 +58,12 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
   let borderSurface: ReturnType<typeof prepareMeshGapSurface> | null | undefined;
   let nearest: ReturnType<typeof prepareGarmentDistance> | undefined;
   let topology: ITopology | undefined;
+  const fixed: IConnectivity = {};
+  let recent: {
+    readonly count: number;
+    readonly indices: NonNullable<IAutoMovieMesh["indices"]>;
+    readonly value: IConnectivity;
+  } | undefined;
   const readTopology = (): ITopology => (topology ??= inspectTopology(beneath));
   const readBeneathSurface = (): ReturnType<typeof prepareMeshGapSurface> =>
     (surface ??= buildSurface(beneath));
@@ -67,20 +73,65 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     borderSurface = rim.indices!.length ? buildSurface(rim) : null;
     return borderSurface;
   };
-  /** Return vertices belonging to buried components among `candidates` when `beneath` encloses a volume. */
+  /** Only vertices inside the surface bounds can belong to buried components. */
   function buriedVertices(
-    { positions }: IAutoMovieMesh,
-    components: readonly (readonly number[])[],
+    cloth: IAutoMovieMesh,
+    crossings: readonly IAutoMovieMeshCrossing[],
+    connectivity: () => IConnectivity,
+    hasCoplanar: boolean,
   ): number[] {
-    if (!solid || components.length === 0 || !readTopology().closed) return [];
-    nearest ??= prepareGarmentDistance(
-      { positions: beneath.positions, indices: beneath.indices!, incidence: beneath.incidence },
-      false,
-    );
+    if (!solid) return [];
+    const { positions } = cloth;
+    const { low, high } = readBeneathSurface().root;
+    const outside = (at: number): boolean =>
+      positions[at]! < low[0]! || positions[at]! > high[0]! ||
+      positions[at + 1]! < low[1]! || positions[at + 1]! > high[1]! ||
+      positions[at + 2]! < low[2]! || positions[at + 2]! > high[2]!;
+    let first = 0;
+    while (first < positions.length && outside(first)) first += 3;
+    if (first >= positions.length || !readTopology().closed) return [];
+    const stored = connectivity();
+    stored.components ??= componentsOf(cloth);
+    const groups = stored.components;
+    const components = crossings.length ? uncrossedComponents(cloth, crossings, groups) : groups;
+    if (!components.length) return [];
     const buried: number[] = [];
     for (const component of components) {
+      if (!hasCoplanar) {
+        // An uncrossed component with no coplanar touch is disjoint from the
+        // closed surface, so all its vertices lie on the same side.
+        let anyOutside: boolean = false;
+        for (let i: number = 0; i < component.length; ++i) {
+          const at: number = 3 * component[i]!;
+          if (at < first || outside(at)) {
+            anyOutside = true;
+            break;
+          }
+        }
+        if (anyOutside) continue;
+        nearest ??= prepareGarmentDistance(
+          { positions: beneath.positions, indices: beneath.indices!, incidence: beneath.incidence },
+          false,
+        );
+        for (let i: number = 0; i < component.length; ++i) {
+          const vertex: number = component[i]!;
+          const at: number = 3 * vertex;
+          const gap: number = nearest([positions[at]!, positions[at + 1]!, positions[at + 2]!]).gap;
+          if (gap < 0) {
+            buried.push(vertex);
+            break;
+          }
+          if (gap > 0) break;
+        }
+        continue;
+      }
+      nearest ??= prepareGarmentDistance(
+        { positions: beneath.positions, indices: beneath.indices!, incidence: beneath.incidence },
+        false,
+      );
       for (const vertex of component) {
         const at: number = 3 * vertex;
+        if (at < first || outside(at)) continue;
         if (
           nearest([positions[at]!, positions[at + 1]!, positions[at + 2]!]).gap <
           0
@@ -94,22 +145,40 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
   }
   return (outer) => {
     const cloth = meshOf(outer);
-    const above = radii(outer);
+    const indices = cloth.indices!;
+    const above = radii({ positions: cloth.positions, indices, thickness: outer.thickness });
+    let active: IConnectivity | undefined;
+    const connectivity = (): IConnectivity => {
+      if (active) return active;
+      // Only retain the last ordered index snapshot. A caller can edit a
+      // typed array in place, so identity does not establish equivalence.
+      const count = cloth.positions.length;
+      if (!recent || recent.count !== count || recent.indices.length !== indices.length ||
+        !indices.every((value, i) => value === recent!.indices[i]))
+        recent = { count, indices, value: {} };
+      active = recent.value;
+      return active;
+    };
     let contact: number = 0;
     let touched: readonly number[] = [];
-    const crossings: readonly IAutoMovieMeshCrossing[] = query
-      .measure(cloth, {
-        allPairs: true,
-        acceptTransversePoint: (point, face, other): boolean => {
-          const sum: number = above.at(face) + below.at(other);
-          if (sum >= contact) {
-            contact = sum;
-            touched = [...point];
-          }
-          return true;
-        },
-      })
-      .filter(({ coplanar }) => !coplanar);
+    const allCrossings: readonly IAutoMovieMeshCrossing[] = query.measure(cloth, {
+      allPairs: true,
+      acceptTransversePoint: (point, face, other): boolean => {
+        const sum: number = above.at(face) + below.at(other);
+        if (sum >= contact) {
+          contact = sum;
+          touched = [...point];
+        }
+        return true;
+      },
+    });
+    let hasCoplanar: boolean = false;
+    const crossings: IAutoMovieMeshCrossing[] = [];
+    for (let i: number = 0; i < allCrossings.length; ++i) {
+      const entry: IAutoMovieMeshCrossing = allCrossings[i]!;
+      if (entry.coplanar) hasCoplanar = true;
+      else crossings.push(entry);
+    }
     // Only differing margins can change the closest pair. With a constant
     // offset retain the original traversal, including its order on ties.
     let upper: ReturnType<typeof prepareMeshGapSurface> | undefined;
@@ -140,14 +209,13 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
       };
     };
     if (!crossings.length) {
-      const buried: number[] = solid
-        ? buriedVertices(cloth, componentsOf(cloth))
-        : [];
+      const buried = buriedVertices(cloth, crossings, connectivity, hasCoplanar);
       if (buried.length === 0) return nearestPair();
       let depth: number = 0;
       let at: readonly number[] = touched;
       reach(
         cloth,
+        connectivity,
         { ends: buried, edges: new Set() },
         beneath,
         (distance, point) => {
@@ -173,11 +241,10 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
       crossings.map(({ triangle, other }) => [triangle, other]),
       -1,
     );
-    const buried: number[] = solid
-      ? buriedVertices(cloth, uncrossedComponents(cloth, crossings))
-      : [];
+    const buried = buriedVertices(cloth, crossings, connectivity, hasCoplanar);
     reach(
       cloth,
+      connectivity,
       buried.length > 0
         ? { ends: [...under.ends, ...buried], edges: under.edges }
         : under,
@@ -203,6 +270,7 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     if (over.ends.size) upper ??= buildSurface(cloth);
     reach(
       beneath,
+      () => fixed,
       over,
       cloth,
       (distance, _, nearest) => {
@@ -215,6 +283,8 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
       below,
       above,
       upper,
+      undefined,
+      connectivity,
     );
     return signed(depth, at);
   };
@@ -314,9 +384,29 @@ function pierce(
   return { ends, edges };
 }
 
+/** Only index-derived data may survive the positions of a surface. */
+interface IConnectivity {
+  components?: readonly (readonly number[])[];
+  joined?: Map<number, number[]>;
+  rim?: NonNullable<IAutoMovieMesh["indices"]>;
+}
+
+function neighbours(indices: NonNullable<IAutoMovieMesh["indices"]>): Map<number, number[]> {
+  const joined: Map<number, number[]> = new Map();
+  for (let i: number = 0; i < indices.length; ++i) {
+    const face: number = i - (i % 3);
+    const from: number = indices[i]!;
+    const row: number[] = joined.get(from) ?? [];
+    joined.set(from, row);
+    row.push(indices[face + ((i + 1) % 3)]!, indices[face + ((i + 2) % 3)]!);
+  }
+  return joined;
+}
+
 /** Visit every vertex beyond the other surface with its distance and the nearest place there. */
 function reach(
   { positions, indices }: IAutoMovieMesh,
+  connectivity: () => IConnectivity,
   { ends, edges }: IPiercing,
   other: SurfaceMesh,
   visit: (
@@ -332,23 +422,24 @@ function reach(
   facing: ReturnType<typeof radii>,
   knownSurface?: ReturnType<typeof prepareMeshGapSurface>,
   knownBorder?: ReturnType<typeof prepareMeshGapSurface> | null,
+  otherConnectivity?: () => IConnectivity,
 ): void {
   const seen: Set<number> = new Set(ends);
   if (!seen.size) return;
-  const joined: Map<number, number[]> = new Map();
-  for (let i: number = 0; i < indices!.length; ++i) {
-    const face: number = i - (i % 3);
-    const from: number = indices![i]!;
-    const row: number[] = joined.get(from) ?? [];
-    joined.set(from, row);
-    row.push(indices![face + ((i + 1) % 3)]!, indices![face + ((i + 2) % 3)]!);
-  }
+  const cached = connectivity();
+  cached.joined ??= neighbours(indices!);
+  const joined = cached.joined;
   const surface = knownSurface ?? buildSurface(other);
   let border: ReturnType<typeof prepareMeshGapSurface> | null;
   if (knownBorder !== undefined) {
     border = knownBorder;
   } else {
-    const rim: IAutoMovieMesh = inspectTopology(other).rim;
+    // Exact-coordinate welds can open or close a rim when just one
+    // position moves. Only explicit index incidence fixes its edges.
+    const known = other.incidence === "indices" ? otherConnectivity?.() : undefined;
+    const rim = known
+      ? { ...other, indices: known.rim ??= inspectTopology(other).rim.indices! }
+      : inspectTopology(other).rim;
     border = rim.indices!.length ? buildSurface(rim) : null;
   }
   const stride: number = Math.floor(positions.length / 3) + 1;
@@ -635,8 +726,8 @@ function componentsOf(mesh: IAutoMovieMesh): readonly (readonly number[])[] {
 function uncrossedComponents(
   cloth: IAutoMovieMesh,
   crossings: readonly IAutoMovieMeshCrossing[],
+  components: readonly (readonly number[])[],
 ): readonly (readonly number[])[] {
-  const components: readonly (readonly number[])[] = componentsOf(cloth);
   if (components.length <= 1) return [];
   const crossedVerts: Set<number> = new Set();
   const indices = cloth.indices!;

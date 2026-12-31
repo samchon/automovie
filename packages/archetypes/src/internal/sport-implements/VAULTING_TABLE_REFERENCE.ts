@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
+import type { AutoMovieArchetypeVaultingTable } from "../models/sport/court/AutoMovieArchetypeVaultingTable";
 
 /**
  * What a vaulting table measures where its author says nothing, metres: how far

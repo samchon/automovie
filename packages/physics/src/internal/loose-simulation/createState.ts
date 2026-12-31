@@ -1,4 +1,4 @@
-import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
+import { AutoMovieGeometryGravity } from "@automovie/geometry";
 
 import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
@@ -66,8 +66,9 @@ export function createState(
     loosed: new Set(),
     step: 0,
     jumped: false,
-    give: (SINKS * distance) / (mass * Gravity.STANDARD),
+    give: (SINKS * distance) / (mass * AutoMovieGeometryGravity.STANDARD),
     marks: new Map(),
+    guideMarks: new Map(),
     laps: [],
     parted: new Uint8Array(holds.length),
     gone: [],

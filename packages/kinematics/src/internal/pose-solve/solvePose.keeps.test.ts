@@ -1,4 +1,8 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagingValue } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -28,7 +32,7 @@ type Legs = Readonly<Record<"left" | "right", readonly [hip: number, knee: numbe
 function ask(legs: Legs, wanted: IAutoMovieRigidTransform, turn: boolean, rig: IAutoMovieRig = supportRig()): AutoMovieKinematicsPoseSolve.IProps {
   const stated = stateBodies({
     bodies: [{
-      rig, place: { position: { x: 0, y: 1, z: 0 }, rotation: Q.identity() },
+      rig, place: { position: { x: 0, y: 1, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
       values: Object.entries(legs).flatMap(([side, [hip, knee]]): IAutoMovieStagingValue[] =>
         [{ of: side + "Thigh", axis: "x", value: hip }, { of: side + "Shank", axis: "x", value: knee }]),
     }],
@@ -57,14 +61,14 @@ function lead(legs: Legs, wanted: IAutoMovieRigidTransform, turn: boolean, rig?:
 describe("What an addition leaves of a pelvis over held feet", (): void => {
   test("a lowered pelvis does not turn to spare the joints of one leg", (): void => {
     const place = { x: 0, y: 0.95, z: 0 };
-    const { position, rotation } = lead({ left: [-25, 20], right: [5, 25] }, { position: place, rotation: Q.identity() }, false);
-    assert.ok(V.distance(position, place) <= 1e-6, JSON.stringify(position));
-    assert.ok(Q.angle(rotation, Q.identity()) <= 1e-6, JSON.stringify(rotation));
+    const { position, rotation } = lead({ left: [-25, 20], right: [5, 25] }, { position: place, rotation: AutoMovieGeometryQuaternion.identity() }, false);
+    assert.ok(AutoMovieGeometryVector3.distance(position, place) <= 1e-6, JSON.stringify(position));
+    assert.ok(AutoMovieGeometryQuaternion.angle(rotation, AutoMovieGeometryQuaternion.identity()) <= 1e-6, JSON.stringify(rotation));
   });
 
   test("straight legs fold below a lowered pelvis before the search begins", (): void => {
     const place = { x: 0, y: 0.95, z: 0 };
-    const [legs, wanted] = [{ left: [-12, 0], right: [12, 0] }, { position: place, rotation: Q.identity() }] as const;
+    const [legs, wanted] = [{ left: [-12, 0], right: [12, 0] }, { position: place, rotation: AutoMovieGeometryQuaternion.identity() }] as const;
     // Knees that bend to one side alone leave a straight leg no other posture.
     const plain = supportRig();
     const rig: IAutoMovieRig = {
@@ -74,7 +78,7 @@ describe("What an addition leaves of a pelvis over held feet", (): void => {
         : one)),
       ends: ["left", "right"].map((side) => ({
         id: side, from: "pelvis", site: side + "Sole",
-        rest: { position: { x: side === "left" ? 0.125 : -0.125, y: -1, z: 0 }, rotation: Q.identity() },
+        rest: { position: { x: side === "left" ? 0.125 : -0.125, y: -1, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
         bend: { type: "toward", joint: side + "Shank", direction: { x: 0, y: 0, z: 1 } },
       })),
     };
@@ -82,14 +86,14 @@ describe("What an addition leaves of a pelvis over held feet", (): void => {
     const begun = beginPose(problem);
     const folded = warmPose(problem, begun);
     assert.ok(folded !== null);
-    assert.ok(V.distance(folded.bodies[0]!.root.position, place) <= 1e-9, JSON.stringify(folded.bodies[0]!.root));
-    assert.ok(Q.angle(folded.bodies[0]!.root.rotation, Q.identity()) <= 1e-9, JSON.stringify(folded.bodies[0]!.root));
+    assert.ok(AutoMovieGeometryVector3.distance(folded.bodies[0]!.root.position, place) <= 1e-9, JSON.stringify(folded.bodies[0]!.root));
+    assert.ok(AutoMovieGeometryQuaternion.angle(folded.bodies[0]!.root.rotation, AutoMovieGeometryQuaternion.identity()) <= 1e-9, JSON.stringify(folded.bodies[0]!.root));
     // Both legs lack the same height, so their knees fold alike and leave the feet where they stay.
     const state = readState(problem, folded);
     assert.ok(state.misses.every(({ most }) => most <= 0.1), state.misses.map(({ most }) => most).join(" "));
     const { position, rotation } = lead(legs, wanted, false, rig);
-    assert.ok(V.distance(position, place) <= 1e-6, JSON.stringify(position));
-    assert.ok(Q.angle(rotation, Q.identity()) <= 1e-6, JSON.stringify(rotation));
+    assert.ok(AutoMovieGeometryVector3.distance(position, place) <= 1e-6, JSON.stringify(position));
+    assert.ok(AutoMovieGeometryQuaternion.angle(rotation, AutoMovieGeometryQuaternion.identity()) <= 1e-6, JSON.stringify(rotation));
   });
 
   test("a turned pelvis sinks by what its stretched legs lack and by no more", (): void => {
@@ -98,11 +102,11 @@ describe("What an addition leaves of a pelvis over held feet", (): void => {
       { left: [-12, 0], right: [12, 0] }, { position: { x: 0, y: 1, z: 0 }, rotation: turnBy("y", 20) }, true,
     );
     // Each hip goes 0.125 m aside of the root on a circle, away from its own ankle. The two legs are each other's mirror about the vertical.
-    const aside: number = 0.125 * (1 - Math.cos(yaw));
-    const ahead: number = LEG * Math.sin(spread) + 0.125 * Math.sin(yaw);
-    const drop: number = LEG * Math.cos(spread) - Math.sqrt(LEG * LEG - aside * aside - ahead * ahead);
-    assert.ok(V.distance(position, { x: 0, y: 1 - drop, z: 0 }) <= 1e-5, `${JSON.stringify(position)} for a drop of ${drop}`);
-    assert.ok(Q.angle(rotation, turnBy("y", 20)) <= 1e-6, JSON.stringify(rotation));
+    const aside: number = 0.125 * (1 - AutoMovieGeometryMath.cos(yaw));
+    const ahead: number = LEG * AutoMovieGeometryMath.sin(spread) + 0.125 * AutoMovieGeometryMath.sin(yaw);
+    const drop: number = LEG * AutoMovieGeometryMath.cos(spread) - Math.sqrt(LEG * LEG - aside * aside - ahead * ahead);
+    assert.ok(AutoMovieGeometryVector3.distance(position, { x: 0, y: 1 - drop, z: 0 }) <= 1e-5, `${JSON.stringify(position)} for a drop of ${drop}`);
+    assert.ok(AutoMovieGeometryQuaternion.angle(rotation, turnBy("y", 20)) <= 1e-6, JSON.stringify(rotation));
   });
 
   test("a leg with little slack shows after the first step that the turned pelvis has to give way", (): void => {
@@ -114,12 +118,16 @@ describe("What an addition leaves of a pelvis over held feet", (): void => {
     const { position, rotation } = lead(legs, wanted, true);
     // The pelvis goes to the nearest place from which the right leg still reaches its ankle.
     const [hip, knee] = [2.35, 6.85].map((angle) => (angle * Math.PI) / 180) as [number, number];
-    const leg = { x: 0, y: -0.375 * Math.cos(hip) - 0.5 * Math.cos(knee), z: -0.375 * Math.sin(hip) - 0.5 * Math.sin(knee) };
+    const leg = {
+      x: 0,
+      y: -0.375 * AutoMovieGeometryMath.cos(hip) - 0.5 * AutoMovieGeometryMath.cos(knee),
+      z: -0.375 * AutoMovieGeometryMath.sin(hip) - 0.5 * AutoMovieGeometryMath.sin(knee),
+    };
     const side = { x: -0.125, y: 0, z: 0 };
-    const centre = V.add(wanted.position, V.subtract(V.add(side, leg), Q.rotateVector(wanted.rotation, side)));
-    const nearest = V.addScaled(centre, V.normalize(V.subtract(wanted.position, centre)), LEG);
-    assert.ok(V.distance(wanted.position, centre) > LEG + 1e-3);
-    assert.ok(V.distance(position, nearest) <= 1e-5, `${JSON.stringify(position)} for ${JSON.stringify(nearest)}`);
-    assert.ok(Q.angle(rotation, wanted.rotation) <= 1e-6, JSON.stringify(rotation));
+    const centre = AutoMovieGeometryVector3.add(wanted.position, AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.add(side, leg), AutoMovieGeometryQuaternion.rotateVector(wanted.rotation, side)));
+    const nearest = AutoMovieGeometryVector3.addScaled(centre, AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(wanted.position, centre)), LEG);
+    assert.ok(AutoMovieGeometryVector3.distance(wanted.position, centre) > LEG + 1e-3);
+    assert.ok(AutoMovieGeometryVector3.distance(position, nearest) <= 1e-5, `${JSON.stringify(position)} for ${JSON.stringify(nearest)}`);
+    assert.ok(AutoMovieGeometryQuaternion.angle(rotation, wanted.rotation) <= 1e-6, JSON.stringify(rotation));
   });
 });

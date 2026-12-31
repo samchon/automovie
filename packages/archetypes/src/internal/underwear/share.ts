@@ -5,7 +5,7 @@ export function share(
   measure: IAutoMovieGarmentDeclaration.IMeasure["measure"],
   from: IAutoMovieGarmentDeclaration.Point,
   to: IAutoMovieGarmentDeclaration.Point,
-  times: number,
+  times: IAutoMovieGarmentDeclaration.Amount,
   at: number = 0,
 ): Exclude<IAutoMovieGarmentDeclaration.Coordinate, number> {
   return { at, of: [{ measure, from, to, times }] };

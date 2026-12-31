@@ -18,8 +18,14 @@ export interface IPartReading {
   /** The value of a control that follows another. */
   readonly follows: (follower: string, leader: string, value: number) => number;
 
-  /** Assert that no such state of the controls is admitted. */
+  /** Assert that each state exceeds a stated or coupled range of its controls. */
   readonly refuses: (...states: readonly Readonly<Record<string, number>>[]) => void;
+
+  /** Assert that the named controls are absent from the public model. */
+  readonly omits: (...controls: readonly string[]) => void;
+
+  /** Assert that a follower is public but cannot be commanded directly. */
+  readonly rejectsDrive: (...states: readonly Readonly<Record<string, number>>[]) => void;
 
   /** Assert that each state stands by itself, but that no move from the first one leads to it. */
   readonly locks: (

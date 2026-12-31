@@ -1,16 +1,12 @@
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedRig,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
-import { quaternionAt } from "../frame-reading/quaternionAt";
-import { vectorAt } from "../frame-reading/vectorAt";
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
 import { followClipLeaders } from "./followClipLeaders";
 import { joinClipNumbers } from "./joinClipNumbers";
-import { joinClipTurns } from "./joinClipTurns";
+import { prepareClipInterpolation } from "./prepareClipInterpolation";
+import { prepareClipRoot } from "./prepareClipRoot";
 
 /**
  * The rig at `at` seconds behind one key on the cubics to the next one.
@@ -26,23 +22,10 @@ export function joinClipPoses(
   toRate: IClipPoseRate,
   seconds: number,
   at: number,
+  selected?: { readonly indices: readonly number[]; readonly values: Float64Array },
+  root = prepareClipRoot(from, fromRate, to, toRate),
 ): IClipPose {
-  const place: Float64Array = joinClipNumbers(
-    from.root.subarray(0, 3),
-    fromRate.travel,
-    to.root.subarray(0, 3),
-    toRate.travel,
-    seconds,
-    at,
-  );
-  const turn: IAutoMovieQuaternion = joinClipTurns(
-    quaternionAt(from.root, 3),
-    vectorAt(fromRate.turning, 0),
-    quaternionAt(to.root, 3),
-    vectorAt(toRate.turning, 0),
-    seconds,
-    at,
-  );
+  const read = prepareClipInterpolation(seconds, at);
   const values: Float64Array = joinClipNumbers(
     from.values,
     fromRate.values,
@@ -50,10 +33,9 @@ export function joinClipPoses(
     toRate.values,
     seconds,
     at,
+    selected,
+    read,
   );
   followClipLeaders(rig, led, values);
-  return {
-    root: Float64Array.of(...place, turn.x, turn.y, turn.z, turn.w),
-    values,
-  };
+  return { root: root(read), values };
 }

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import type { AutoMovieArchetypePresentationTools } from "../models/props/instrument/AutoMovieArchetypePresentationTools";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -8,6 +8,8 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -47,27 +49,30 @@ export function declareLaserPointerPart(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      body: rodPiece(radius, less(length, nose), {
-        matter: "aluminium",
-        kgPerM3: HOUSING,
-        ...place(times(-0.5, nose)),
-      }),
-      nose: rodPiece(radius, nose, {
-        matter: "aluminium",
-        bore: lens,
-        ...place(plus(noseX, times(0.5, nose))),
-      }),
-      lens: rodPiece(lens, deep, {
-        matter: "glass",
-        ...place(plus(noseX, times(0.5, deep))),
-      }),
-      thumbKey: rodPiece(keyRadius, plus(foot, proud), {
-        matter: "aluminium",
-        on: "thumbButton",
-        at: [keyX, less(keyTop[1], times(0.5, plus(foot, proud))), 0],
-      }),
-    },
+    pieces: dressPieces(
+      {
+        body: rodPiece(radius, less(length, nose), {
+          matter: "aluminium",
+          kgPerM3: HOUSING,
+          ...place(times(-0.5, nose)),
+        }),
+        nose: rodPiece(radius, nose, {
+          matter: "aluminium",
+          bore: lens,
+          ...place(plus(noseX, times(0.5, nose))),
+        }),
+        lens: rodPiece(lens, deep, {
+          matter: "glass",
+          ...place(plus(noseX, times(0.5, deep))),
+        }),
+        thumbKey: rodPiece(keyRadius, plus(foot, proud), {
+          matter: "aluminium",
+          on: "thumbButton",
+          at: [keyX, less(keyTop[1], times(0.5, plus(foot, proud))), 0],
+        }),
+      },
+      PROP_DETAILS.presentation,
+    ),
     moves: {
       thumbButton: {
         type: "slide",

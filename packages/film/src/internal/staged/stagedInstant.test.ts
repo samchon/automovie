@@ -30,7 +30,7 @@ function read(
   moment: Pick<IAutoMovieShotMoment, "path" | "passes" | "side">,
   report: Pick<IAutoMovieStagingReport, "statements"> | null = null,
 ): number | string {
-  const result: ReturnType<typeof stagedInstant> = stagedInstant(motion, report, moment);
+  const result: ReturnType<typeof stagedInstant> = stagedInstant({}, motion, report, moment);
   return result.success ? result.value : result.errors[0]!.reason;
 }
 

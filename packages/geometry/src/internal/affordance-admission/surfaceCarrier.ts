@@ -12,22 +12,27 @@ export function surfaceCarrier(
   affordances: readonly IAutoMovieModelPlace[] | null | undefined,
   parts: readonly IAutoMovieModelPart[] | undefined,
 ): IAutoMovieModelPart | undefined {
-  if (surface.rides === undefined) return undefined;
-  const joints: IAutoMovieModelPlace[] = (affordances ?? []).filter(
-    (candidate: IAutoMovieModelPlace): boolean => candidate.id === surface.rides,
-  );
-  const joint: IAutoMovieModelPlace | undefined = joints[0];
-  if (joints.length !== 1 || joint?.kind === undefined) return undefined;
+  if (surface.rides === undefined || !affordances || !parts) return undefined;
+  let joint: IAutoMovieModelPlace | undefined;
+  for (let i: number = 0; i < affordances.length; ++i) {
+    const candidate: IAutoMovieModelPlace = affordances[i]!;
+    if (candidate.id !== surface.rides) continue;
+    if (joint !== undefined) return undefined;
+    joint = candidate;
+  }
+  if (joint === undefined || joint.kind === undefined) return undefined;
   const mounted: readonly string[] = joint.parts ?? [];
   const chosen: string | undefined =
     surface.materialPart ?? (mounted.length === 1 ? mounted[0] : undefined);
   if (chosen === undefined || !mounted.includes(chosen)) return undefined;
-  const matches: IAutoMovieModelPart[] = (parts ?? []).filter(
-    (part: IAutoMovieModelPart): boolean => part.id === chosen,
-  );
-  const part: IAutoMovieModelPart | undefined = matches[0];
+  let part: IAutoMovieModelPart | undefined;
+  for (let i: number = 0; i < parts.length; ++i) {
+    const candidate: IAutoMovieModelPart = parts[i]!;
+    if (candidate.id !== chosen) continue;
+    if (part !== undefined) return undefined;
+    part = candidate;
+  }
   if (
-    matches.length !== 1 ||
     part === undefined ||
     part.attachedBone !== null ||
     (part.geometry.type === "mesh" &&

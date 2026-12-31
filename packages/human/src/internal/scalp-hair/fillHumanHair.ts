@@ -1,8 +1,8 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { HUMAN_HAIRLINE_SOFTNESS as EDGE } from "./HUMAN_HAIRLINE_SOFTNESS";
-import { HUMAN_HAIR_FULL_COVER as FULL } from "./HUMAN_HAIR_FULL_COVER";
+import { HUMAN_HAIRLINE_SOFTNESS } from "./HUMAN_HAIRLINE_SOFTNESS";
+import { HUMAN_HAIR_FULL_COVER } from "./HUMAN_HAIR_FULL_COVER";
 import type { IHumanHairChart } from "./IHumanHairChart";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
@@ -56,6 +56,8 @@ export function fillHumanHair(
   const main: number = Math.min(roots.count, surfaced);
   const first: IHumanPickedHairRoots = pickHumanHairRoots(roots, main, shown);
   const surface: IHumanHairStrands = grow(first);
+  const extra: number = Math.round(part * (count - surfaced));
+  if (extra === 0 || main === 0) return surface;
   const { points, positions, radii }: IHumanHairStrands = surface;
   const chart: IHumanHairChart = chartHumanHairCover(centre);
   const cover: Float32Array = chart.field();
@@ -88,22 +90,23 @@ export function fillHumanHair(
       roots.positions[3 * i + 2]!,
     );
     scalp[at] =
-      Math.max(scalp[at]!, U.smoothstepBetween(0, EDGE, roots.edges[i]!));
+      Math.max(scalp[at]!, AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, HUMAN_HAIRLINE_SOFTNESS, roots.edges[i]!));
   }
   const inside: Float32Array = blurHumanHairField(scalp, chart.width, 2);
   const wide: Float32Array = blurHumanHairField(cover, chart.width, 10);
   const demand: Float32Array = inside.map(
     (share: number, cell: number): number =>
-      Math.min(FULL, Math.max(1.6 * FULL * share, wide[cell]!)),
+      Math.min(HUMAN_HAIR_FULL_COVER, Math.max(1.6 * HUMAN_HAIR_FULL_COVER * share, wide[cell]!)),
   );
 
   const random: IHumanHairRandom = createHumanHairRandom(FILL);
-  const extra: number = Math.round(part * (count - surfaced));
   const chosen: Uint32Array = new Uint32Array(extra);
   const weights: Float64Array = new Float64Array(extra);
   const ladder: Float64Array = new Float64Array(main);
   let at: number = 0;
-  for (let round: number = 1; round <= ROUNDS; ++round) {
+  for (let round: number = 1; round <= ROUNDS && at < extra; ++round) {
+    const end: number = Math.round(extra * round / ROUNDS);
+    if (end === at) continue;
     const smooth: Float32Array = blurHumanHairField(cover, chart.width, 1);
     let missing: number = 0;
     for (let cell: number = 0; cell < demand.length; ++cell)
@@ -111,7 +114,7 @@ export function fillHumanHair(
     let total: number = 0;
     let filled: number = 0;
     for (let hair: number = 0; hair < main; ++hair) {
-      const inner: number = U.smoothstepBetween(0, EDGE, first.edges[hair]!);
+      const inner: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, HUMAN_HAIRLINE_SOFTNESS, first.edges[hair]!);
       let gain: number = 0;
       let useful: number = 0;
       for (let i: number = starts[hair]!; i < starts[hair + 1]!; ++i) {
@@ -133,9 +136,7 @@ export function fillHumanHair(
       WIDEST,
       Math.max(1, part * missing * total / (filled * (extra - at))),
     );
-    for (const end: number = Math.round(
-      extra * round / ROUNDS,
-    ); at < end; ++at) {
+    for (; at < end; ++at) {
       const hair: number = find(ladder, total * random.next());
       chosen[at] = hair;
       weights[at] = weight;

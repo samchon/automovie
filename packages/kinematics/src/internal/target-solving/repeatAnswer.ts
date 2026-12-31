@@ -5,7 +5,6 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { relativeTo } from "../frame-moving/relativeTo";
@@ -21,6 +20,7 @@ import { approachOf } from "./approachOf";
 import { asksSame } from "./asksSame";
 import { isGoalMet } from "./isGoalMet";
 import { prepareCostComparison } from "./prepareCostComparison";
+import { prepareTargetReader } from "./prepareTargetReader";
 
 /**
  * Take over the answer that some joints got at an earlier target when their question is still the same.
@@ -33,10 +33,11 @@ import { prepareCostComparison } from "./prepareCostComparison";
  *
  * The joints have to begin where they did then, or where that answer took them when it met everything.
  * In the second case the thing may also have slipped, as long as the distances are still met. The joints
- * stay then, because a movement within the tolerance is one that nothing asks for.
+ * stay then, because a movement within the tolerance is one that nothing asks for. Any other joint that
+ * bounds their range has to stand where it stood.
  *
  * @param near The pose from which the departure is counted, with all loads at their places.
- * @param answered The targets before, with those of the same pass.
+ * @param answered Earlier targets or the pass's time-ordered answers for a joint.
  * @returns `null` where the question has to be asked.
  */
 export function repeatAnswer(
@@ -50,8 +51,9 @@ export function repeatAnswer(
     readonly solids: IPoseSolids | null;
     readonly kept?: readonly AutoMovieKinematicsPoseSolve.IKept[];
   },
-  answered: readonly IPosedTarget[],
+  answered: readonly IPosedTarget[] | ((body: number, coordinate: number, before: number) => Iterable<IPosedTarget>),
   sameCosts: ReturnType<typeof prepareCostComparison> = prepareCostComparison(timed),
+  repeatReader?: ReturnType<typeof prepareTargetReader>,
 ): AutoMovieKinematicsPoseSolve.ISolved | null {
   const { passes, staging, reads } = timed;
   const [unknown, ...others] = part.unknowns;
@@ -67,43 +69,30 @@ export function repeatAnswer(
   const start: IAutoMovieResolvedPose.IBody | undefined = bodyIn(near, body);
   if (start === undefined || start.rates !== null || start.velocity !== null)
     return null;
+  // A latch holds what it caught, so its joint need not stand as before.
   if (
-    coordinates.length === 0 || coordinates.some((one) => rig.coordinates[one]!.link < 1 || isCoupled(rig, one))
+    coordinates.length === 0 || coordinates.some((one) => rig.coordinates[one]!.link < 1 || isCoupled(rig, one)) ||
+    rig.couplings.some((one) => one.type === "latch" && coordinates.includes(one.locked))
   )
     return null;
+  const outside: readonly number[] = boundsOutside();
 
-  let latest: IPosedTarget | undefined;
-  let at = -1;
-  for (const one of answered) {
-    if (one.second >= second || (latest &&
-      one.second < latest.second))
-      continue;
-    const index = one.knot.asked.findIndex(isSamePart);
-    if (index < 0) continue;
-    latest = one;
-    at = index;
-  }
-  if (!latest) return null;
-  const recent = take(latest, at, false);
-  if (recent || answered.length === 1) return recent;
-
-  // An intervening pass may have started elsewhere. Only try earlier answers
-  // from exactly this pose and source, most recent first (last wins a tie).
-  const earlier: { target: IPosedTarget; index: number }[] = [];
-  for (const target of answered) {
-    if (target === latest || target.second >= second) continue;
+  // The same part must contain its first joint. Visit the last solve at a
+  // tie first, and require identical starts after the latest matching part.
+  const candidates = typeof answered === "function"
+    ? answered(body, coordinates[0]!, second)
+    : answered.length < 2 ? answered : [...answered].sort((a, b) => a.second - b.second).reverse();
+  let earlier: boolean = false;
+  for (const target of candidates) {
+    if (target.second >= second) continue;
     const index = target.knot.asked.findIndex(isSamePart);
-    if (index < 0 || !sameInput(near, target.near)) continue;
-    if (
-      coordinates.every((one) => starts(body, one) === target.starts(body, one))
-    )
-      earlier.push({ target, index });
-  }
-  earlier.sort((a, b) => a.target.second - b.target.second);
-  for (let i = earlier.length - 1; i >= 0; --i) {
-    const { target, index } = earlier[i]!;
-    const result = take(target, index, true);
+    if (index < 0) continue;
+    if (target.reported) return null;
+    if (earlier && (!sameInput(near, target.near) ||
+      !coordinates.every((one) => starts(body, one) === target.starts(body, one)))) continue;
+    const result = take(target, index, earlier);
     if (result) return result;
+    earlier = true;
   }
   return null;
 
@@ -123,6 +112,10 @@ export function repeatAnswer(
     const answers = renumber(before.knot.asked[index]!, answer.answers);
     const { near: begun, starts: startsThen, knot: { pose: stood } } = before;
     const from: IAutoMovieResolvedPose.IBody | undefined = bodyIn(begun, body);
+    // The range is another one where what bounds it has moved.
+    const last: IAutoMovieResolvedPose.IBody | undefined = bodyIn(stood, body);
+    if (outside.some((one) => !Object.is(start!.values[one], last?.values[one])))
+      return null;
     const isMet: boolean = answer.answers.every(
       ({ outcome }) => outcome.type === "met",
     );
@@ -153,6 +146,20 @@ export function repeatAnswer(
     return isClear(now)
       ? { ...answer, answers, pose: { bodies: [own] }, rounds: 0 }
       : null;
+  }
+
+  /** Coordinates outside the question whose values bound the joints in it: leaders of a range and the rest of a ball. */
+  function boundsOutside(): readonly number[] {
+    const found: Set<number> = new Set();
+    for (const one of coordinates) {
+      const { by, link, motion } = rig.coordinates[one]!;
+      if (by !== null) found.add(by.coordinate);
+      if (motion === "turn" || motion === "slide") continue;
+      const { first, count } = rig.links[link]!;
+      for (let offset: number = 0; offset < count; ++offset)
+        found.add(first + offset);
+    }
+    return [...found].filter((one) => !coordinates.includes(one));
   }
 
   /**
@@ -213,8 +220,22 @@ export function repeatAnswer(
   /** Whether a wish asks the same at each second of its time and reads no other one. */
   function isLasting(index: number): boolean {
     const { statement, frames }: IAutoMovieResolvedStatement = staging.statements[index]!;
-    return statement.type === "goal" && !hasCurve(statement) && reads.statements[index]!.values.length === 0 &&
-      frames.every(({ type }) => type === "fixed");
+    if (
+      hasCurve(statement) ||
+      reads.statements[index]!.values.length > 0 ||
+      !frames.every(({ type }) => type === "fixed")
+    )
+      return false;
+    if (statement.type === "goal") return true;
+    // A standing non-rolling frames relation with no cord curve or kept direction asks the same pose at every second.
+    return (
+      statement.type === "relation" &&
+      statement.meet === "frames" &&
+      statement.cord === undefined &&
+      Object.values(statement.hold ?? {}).every(
+        (direction) => direction === undefined || direction.type !== "kept",
+      )
+    );
   }
 
   function isDistance(index: number): boolean {
@@ -238,24 +259,68 @@ export function repeatAnswer(
     now: IAutoMovieResolvedPose,
     stood: IAutoMovieResolvedPose,
   ): boolean {
-    const read: ReadonlySet<number> = new Set(
-      Array.from(part.statements).flatMap((index) =>
-        reads.statements[index]!.unknowns.map((one) => one.body),
-      ),
-    );
+    // Map each read body to the coordinates actually read by `part.statements`,
+    // or `null` when a mass/balance dependency reads the entire body's posture.
+    const readCoords = new Map<number, Set<number> | null>();
+    const requireWhole = (b: number): void => {
+      readCoords.set(b, null);
+    };
+    const ensureBody = (b: number): Set<number> | null => {
+      if (!readCoords.has(b)) {
+        const set = new Set<number>();
+        readCoords.set(b, set);
+        return set;
+      }
+      return readCoords.get(b)!;
+    };
+    for (let s: number = 0; s < part.statements.length; ++s) {
+      const index: number = part.statements[s]!;
+      const stmtReads = reads.statements[index]!;
+      for (let m: number = 0; m < stmtReads.masses.length; ++m)
+        requireWhole(stmtReads.masses[m]!);
+      for (const one of stmtReads.unknowns) {
+        const set = ensureBody(one.body);
+        if (set === null) continue;
+        for (let k: number = 0; k < one.coordinates.length; ++k)
+          set.add(one.coordinates[k]!);
+      }
+      const { frames } = staging.statements[index]!;
+      for (let f: number = 0; f < frames.length; ++f) {
+        const frame = frames[f]!;
+        if (frame.type !== "fixed" || frame.body < 0) continue;
+        const set = ensureBody(frame.body);
+        if (set === null) continue;
+        const bodyRig = staging.bodies[frame.body]!.rig;
+        const chain = new Set<number>();
+        let link: number = frame.link;
+        while (link > 0 && link < bodyRig.links.length && !chain.has(link)) {
+          chain.add(link);
+          link = bodyRig.links[link]!.parent;
+        }
+        if (chain.size > 0) {
+          for (let c: number = 0; c < bodyRig.coordinates.length; ++c)
+            if (chain.has(bodyRig.coordinates[c]!.link)) set.add(c);
+        }
+      }
+    }
     // A small rotation at a root can move a distant target by much more
-    // than its own tolerance. Only identical inputs prove the same answer.
-    for (const body of read) {
-      const first = bodyIn(now, body);
-      const other = bodyIn(stood, body);
+    // than its own tolerance. Only identical read inputs prove the same answer.
+    for (const [b, coords] of readCoords) {
+      const first = bodyIn(now, b);
+      const other = bodyIn(stood, b);
       if (
         !first ||
         !other ||
         !sameInput(first.root, other.root) ||
-        !sameInput(first.parted, other.parted) ||
-        !sameInput(first.values, other.values)
+        !sameInput(first.parted, other.parted)
       )
         return false;
+      if (coords === null) {
+        if (!sameInput(first.values, other.values)) return false;
+      } else {
+        for (const c of coords)
+          if (!Object.is(first.values[c], other.values[c])) return false;
+      }
     }
     return true;
   }
@@ -323,32 +388,38 @@ export function repeatAnswer(
   /** Other pairs can change independently of the links of a clearance wish. */
   function isClear(now: IAutoMovieResolvedPose): boolean {
     if (solids === null) return true;
-    const { solids: { bodies, pairs, slack }, first } = solids;
+    const { solids: { pairs, slack }, first } = solids;
     const fresh = pairs.filter(({ statement }) => statement === null || !part.statements.includes(statement));
     if (fresh.length === 0) return true;
-    const sweep: ISweep = prepareSweep(now);
-    const places: Float64Array = new Float64Array(7 * bodies.links.length);
-    for (
-      const one of
-      new Set(
-        fresh.flatMap(({ pair }) => [
-          bodyOfLink(first, pair.a),
-          bodyOfLink(first, pair.b),
-        ]),
-      )
-    ) {
-      const frames: Float64Array | null = sweep(one);
-      if (frames === null) return false;
-      places.set(frames, 7 * first[one]!);
+    const links = new Map<number, Set<number>>();
+    for (const { pair } of fresh)
+      for (const link of [pair.a, pair.b]) {
+        const body = bodyOfLink(first, link);
+        if (body < 0) return false;
+        const local = link - first[body]!;
+        const own = links.get(body);
+        if (own) own.add(local);
+        else links.set(body, new Set([local]));
+      }
+    repeatReader ??= prepareTargetReader();
+    const reader = repeatReader({ ...solids.solids, pairs: fresh });
+    const places = new Float64Array(reader.width);
+    for (const [body, wanted] of links) {
+      const pose = bodyIn(now, body);
+      if (!pose) return false;
+      const swept = passes.sweepTree({
+        rig: staging.bodies[body]!.rig, pose, want: { links: Int32Array.from(wanted) },
+      });
+      if (!swept.success) return false;
+      for (const link of wanted) {
+        const at = 7 * link;
+        if (at < 0 || at + 7 > swept.value.frames.length) return false;
+        places.set(swept.value.frames.subarray(at, at + 7), 7 * first[body]! + at);
+      }
     }
-    const reading = AutoMoviePhysicsClearanceReading.read({
-      bodies,
-      places,
-      pairs: fresh.map(({ pair }) => pair),
-      near: slack + staging.staging.tolerance.distance,
-    });
+    const reading = reader.read(places, slack + staging.staging.tolerance.distance);
     return reading.success && fresh.every(
-      ({ pair }, index) => (reading.value[index]?.distance ?? -Infinity) >= pair.gap,
+      ({ pair }, index) => (reading.value[index]?.near ?? -Infinity) >= pair.gap,
     );
   }
 

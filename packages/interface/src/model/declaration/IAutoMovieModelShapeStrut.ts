@@ -1,9 +1,11 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
+import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
+import type { IAutoMovieModelSurfaceEnds } from "./IAutoMovieModelSurfaceEnds";
 
 /**
- * A straight round bar between two anchors, such as a leg, rail, spoke or shaft.
+ * A straight bar between two anchors, such as a leg, rail, spoke or shaft.
  *
  * The anchors give its length and place, so no connection places it. Its local
  * Y runs from `from` to `to` with the origin midway.
@@ -13,8 +15,8 @@ export interface IAutoMovieModelShapeStrut {
   type: "strut";
 
   /**
-   * Radius in metres, positive, or the weight that gives it. State this or
-   * `section`.
+   * Radius in metres, positive, or the weight that gives it. State one of
+   * `radius`, `section` and `wall`.
    */
   radius?: number | IAutoMovieModelShapeStrut.IWeight;
 
@@ -24,11 +26,20 @@ export interface IAutoMovieModelShapeStrut {
    */
   section?: IAutoMovieModelShapeStrut.ISection;
 
-  /** Centre of the first end; its orientation is ignored. */
+  /**
+   * Flat-ended round span with radii varying linearly between its ends.
+   * Omit `length`, `rim`, `round`, `vanish` and `clear` with this profile.
+   */
+  wall?: IAutoMovieModelShapeStrut.IWall;
+
+  /** Centre of the first end before any trim or overlap. Its orientation is ignored. */
   from: IAutoMovieModelAnchor;
 
   /** Centre of the second end; its orientation is ignored. */
   to: IAutoMovieModelAnchor;
+
+  /** End on named surfaces. Omit for the two stated anchors. */
+  readonly surfaceEnds?: IAutoMovieModelSurfaceEnds;
 
   /**
    * Length in radii of the bar, in place of the distance to `to`, which then
@@ -50,11 +61,12 @@ export interface IAutoMovieModelShapeStrut {
   round?: boolean;
 
   /**
-   * Draws back one flat end along the bar until its rim, and not its centre,
-   * meets the level of its anchor, as a leaning leg meets the floor. Takes a
-   * round bar of a stated `radius`.
+   * Draw the named flat end or both ends back along the bar until the
+   * extreme edge meets its anchor's Y level. Requires a stated radius
+   * or rectangular section, a difference in height and positive length
+   * after trimming. Absent, neither end is trimmed.
    */
-  rim?: "from" | "to";
+  rim?: "from" | "to" | "both";
 
   /**
    * Moves the bar, once its anchors have laid it, along a direction until it
@@ -63,6 +75,32 @@ export interface IAutoMovieModelShapeStrut {
   clear?: IAutoMovieModelConnection.IClear;
 }
 export namespace IAutoMovieModelShapeStrut {
+  /** Radii at the two flat ends, including any extension of the first end. */
+  export interface IWall {
+    /** First end, metres. The outer radius is positive and exceeds the inner radius. */
+    from: Pick<IAutoMovieModelShapeTube.IStation, "outer" | "inner">;
+
+    /** Last end, metres. The outer radius is positive and exceeds the inner radius. */
+    to: Pick<IAutoMovieModelShapeTube.IStation, "outer" | "inner">;
+
+    /**
+     * Extend the first end backwards along the axis until the whole rim
+     * reaches or passes the plane through the first anchor, then by
+     * `depth` more. Absent, the end is centred on the anchor.
+     */
+    overlap?: {
+      /** Plane normal in the anchors' enclosing frame, with a nonzero axial component. */
+      normal: IAutoMovieVector3;
+
+      /**
+       * Additional axial distance in metres.
+       *
+       * @minimum 0
+       */
+      depth: number;
+    };
+  }
+
   /**
    * What a solid weighs, where its thickness was not measured. The radius of a
    * bar with flat ends is the one whose cylinder has this mass.

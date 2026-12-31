@@ -4,8 +4,9 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../models/vehicles/land/AutoMovieArchetypeCar";
 import { modelChoice } from "../authored-measures/modelChoice";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { CAR_DRESS } from "../vehicle-detail/CAR_DRESS";
@@ -40,6 +41,7 @@ import { listCarSizes } from "./listCarSizes";
 import { lookCar } from "./lookCar";
 import { referCarBody } from "./referCarBody";
 import { tieCarCatches } from "./tieCarCatches";
+import { carSidePairs } from "./carSidePairs";
 import { traitCarBody } from "./traitCarBody";
 
 type Dimension = AutoMovieArchetypeCar.Dimension;
@@ -178,7 +180,7 @@ export function createCarArchetype(
     declareCarArches(layout),
     declareCarDoors(layout, params.cockpit !== undefined),
     declareCarSideFrame(layout),
-    declareCarSeats(layout, params.recline > 0),
+    declareCarSeats(layout),
     declareCarControls(layout, params.cockpit),
     ...(params.cockpit === undefined
       ? []
@@ -208,6 +210,17 @@ export function createCarArchetype(
     sites: touching(groups.flatMap((group) => group.sites ?? [])),
     rig: {
       ...catches,
+      restPairs: [{ from: "leftSteeringGrip", to: "rightSteeringGrip" }],
+      symmetries: sidesAlike(
+        carSidePairs(traits, params.cockpit !== undefined),
+        "x",
+        [
+          { of: "wheel" },
+          { of: "frontLeftWheel" },
+          { of: "frontRightWheel" },
+          ...(params.cockpit === undefined ? [] : [{ of: "turnSignalStalk" }]),
+        ],
+      ),
       channels: [...(catches.channels ?? []), ...lamps.channels],
       couplings: [
         ...(catches.couplings ?? []),
@@ -232,13 +245,18 @@ function bodyOf(
   params: Row,
 ): IAutoMovieModelOption<Dimension> {
   const traits = traitCarBody(body);
+  const fixed: Partial<Record<Dimension, number>> = {};
+  const laws: Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<never>>> = {};
+  const reference = { ...referCarBody(traits), ...sizes };
+  for (const name of Object.keys(reference) as (keyof typeof reference)[]) {
+    const value = params[name] ?? reference[name];
+    if (typeof value === "number") fixed[name] = value;
+    else if (value !== undefined) laws[name] = value;
+  }
   return {
     bands,
-    fixed: Object.fromEntries(
-      Object.entries({ ...referCarBody(traits), ...sizes }).map(
-        ([id, reference]) => [id, params[id as Dimension] ?? reference],
-      ),
-    ),
+    fixed,
+    laws,
     limits: limitCarSizes(listCarSizes(traits)),
   };
 }

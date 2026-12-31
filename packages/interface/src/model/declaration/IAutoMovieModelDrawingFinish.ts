@@ -1,5 +1,6 @@
 import type { IAutoMovieSweepSpine } from "../../geometry/sweep/IAutoMovieSweepSpine";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelScaleProfile } from "./IAutoMovieModelScaleProfile";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
 /**
@@ -31,6 +32,25 @@ export interface IAutoMovieModelDrawingFinish {
 export namespace IAutoMovieModelDrawingFinish {
   export type Axis = "x" | "y" | "z";
 
+  /** Radius across the cell or wall, height along its axis and optional flare. */
+  export type IMeridianPoint = readonly [radius: Measure, height: Measure, flare?: number];
+
+  /** A circular arc of a turned profile. It includes both ends. */
+  export interface IMeridianArc {
+    /** Centre in the same measures as a point on this meridian. */
+    readonly center: readonly [radius: Measure, height: Measure];
+    /** Radius in the finish unit, positive. */
+    readonly radius: number;
+    /** Degrees from increasing radius towards increasing height. */
+    readonly from: number;
+    /** Last angle, less than one turn away. A smaller angle reverses the arc. */
+    readonly to: number;
+    /** Number of edges. Absent, use the drawing tolerance. */
+    readonly segments?: number;
+    /** Optional flare for all points on this arc, as for a single wall point. */
+    readonly flare?: number;
+  }
+
   /**
    * Half the size of the cell along one axis or along its shortest one, or half the thickness
    * of the part's own wall where that is thinnest: of a tube, a dome, a loft of round sections
@@ -52,6 +72,16 @@ export namespace IAutoMovieModelDrawingFinish {
 
   /** One form in a cell of its own within the cell of the part, or of the body around it. */
   export interface IBody {
+    /**
+     * Unitless condition for this body, including all its copies and
+     * any nested finish. One draws it and zero omits it. Without a
+     * condition the body is drawn. The physical part stays unchanged.
+     *
+     * @type uint32
+     * @maximum 1
+     */
+    readonly enabled?: number;
+
     readonly form: IForm;
 
     /** Half sizes of its cell. As large as the cell around it along an axis that is not stated. */
@@ -173,7 +203,7 @@ export namespace IAutoMovieModelDrawingFinish {
      *
      * @minItems 2
      */
-    readonly meridian: readonly (readonly [radius: Measure, height: Measure, flare?: number])[];
+    readonly meridian: readonly (IMeridianPoint | IMeridianArc)[];
 
     /**
      * Counts the share of a radius within the part's own wall at that height, from its bore, 0,
@@ -191,6 +221,12 @@ export namespace IAutoMovieModelDrawingFinish {
     readonly arc?: IAutoMovieModelShapeTube.IArc;
   }
 
+  /** Variation along the length of an elliptical section's half axis. */
+  export interface IAxisScale extends IAutoMovieModelScaleProfile {
+    /** First half axis for `u`, second for `v`. */
+    readonly axis: "u" | "v";
+  }
+
   /** Sections along an axis of the cell, closed at both ends. */
   export interface IDrawn extends IBase {
     readonly type: "drawn";
@@ -204,6 +240,14 @@ export namespace IAutoMovieModelDrawingFinish {
      * @minItems 2
      */
     readonly stations: readonly IStation[];
+
+    /**
+     * On elliptical sections, multiply one half axis by the scale at
+     * each station's resolved share of the length. This multiplies the
+     * station's own scale and leaves its centre in place. Omit to use
+     * only the section and station dimensions.
+     */
+    readonly scale?: IAxisScale;
 
     /** Runs through the stations without a bend. Straight from one to the next when absent. */
     readonly smooth?: true;
@@ -295,11 +339,30 @@ export namespace IAutoMovieModelDrawingFinish {
   export interface IHollow {
     readonly section: ISection;
 
+    /** Omission cuts only the stated section. Copies share its axial ends. */
+    readonly repeat?: IHollowRow;
+
     /** The lower end when absent. */
     readonly from?: Measure;
 
     /** The upper end when absent. */
     readonly to?: Measure;
+  }
+
+  /** Copies across one continuous section, starting at the stated hollow. */
+  export interface IHollowRow {
+    readonly type: "row";
+
+    /**
+     * Includes the first hollow.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly count: number;
+
+    /** Displacement per copy along the two section axes, measured as for `centre`. */
+    readonly step: readonly [first: Measure, second: Measure];
   }
 
   /** An outline across the axis. Two that follow each other are of the same type with equally many points. */
@@ -331,12 +394,13 @@ export namespace IAutoMovieModelDrawingFinish {
     readonly centre?: readonly [first: Measure, second: Measure];
 
     /**
-     * Radius of its corners, counted in the unit, and at most half its shorter side. Sharp when
-     * absent.
+     * A circular corner radius in the drawing unit, at most half the shorter side,
+     * or two shares from 0 to 1 for an elliptical corner. Each share multiplies
+     * the corresponding resolved half side before station scaling. Sharp when absent.
      *
      * @minimum 0
      */
-    readonly round?: number;
+    readonly round?: number | readonly [firstShare: number, secondShare: number];
   }
 
   /** Corners in their order round the outline, in either direction. */

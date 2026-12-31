@@ -3,11 +3,13 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWheelModule } from "../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { zeroOffset } from "../vehicle-structures/zeroOffset";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
-import { declareSpokedRingPart } from "./declareSpokedRingPart";
 import { EASED_ROD } from "./mechanism/EASED_ROD";
 import { partPort } from "./partPort";
 
@@ -24,9 +26,9 @@ export function declareHelmPart(
   const wheelUse =
     params.wheel !== undefined
       ? asPartUse(params.wheel)
-      : A.use(declareSpokedRingPart());
+      : AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.spokedRing());
 
-  const column: IAutoMoviePartLeaf = A.leaf({
+  const column: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "tube",
@@ -45,24 +47,30 @@ export function declareHelmPart(
     drawing: EASED_ROD,
   });
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "column",
     uses: {
-      column: A.use(column),
+      column: AutoMovieArchetypePart.use(column),
       wheel: wheelUse,
     },
     joins: {
-      steer: A.hinge(A.ref("column", "shaft"), A.ref("wheel", "seat"), range),
+      steer: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("column", "shaft"), AutoMovieArchetypePart.ref("wheel", "seat"), range),
     },
     ports: {
-      base: A.ref("column", "foot"),
-      mark: A.ref("wheel", "mark"),
+      base: AutoMovieArchetypePart.ref("column", "foot"),
+      mark: AutoMovieArchetypePart.ref("wheel", "mark"),
     },
     sites: {
-      grip: A.ref("wheel", "grip"),
+      grip: AutoMovieArchetypePart.ref("wheel", "grip"),
     },
     controls: {
       steer: { joint: "steer" },
+    },
+    rig: {
+      symmetries: [{
+        ...sidesAlike([], "x", [{ of: "steer" }])[0]!,
+        enabled: zeroOffset<string>(sum<string>(range[0], range[1])),
+      }],
     },
   });
 }

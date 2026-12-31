@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { dressModel } from "../detail-forms/dressModel";
 import { DOOR_BANDS } from "./DOOR_BANDS";
@@ -19,16 +19,10 @@ import { DOOR_UNITS } from "./DOOR_UNITS";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 import { declareDoor } from "./declareDoor";
 
-/**
- * Declare a framed door with a moving leaf and its hardware.
- *
- * @param joint What the joint that opens the leaf is called. Absent, it is called
- *   by how the leaf moves.
- */
+/** Declare a framed door with a moving leaf and its hardware. */
 export function createDoorArchetype(
   params: AutoMovieArchetypeDoor.IParams,
   seed: number | undefined,
-  joint?: "leaf",
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoor.Affordance | "leaf",
   DoorDrawDimension
@@ -251,7 +245,7 @@ export function createDoorArchetype(
       },
     },
   };
-  const door = declareDoor(params, draw, joint ?? motion.joint, build, motion);
+  const door = declareDoor(params, draw, motion.joint, build, motion);
   return dressModel(door, params.detail, DOOR_DRESSES);
 }
 

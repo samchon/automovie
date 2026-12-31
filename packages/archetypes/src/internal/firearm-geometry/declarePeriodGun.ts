@@ -4,6 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
+import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { circleHole } from "../device-parts/circleHole";
@@ -34,23 +39,25 @@ export function declarePeriodGun<Id extends string>(
   lock: IFirearmMechanism<Id, Dimension>,
   location: IAutoMovieCompilerLocation | undefined,
   id: string,
-  channel?: Readonly<{ radius: number; below: number }>,
+  channel?: Readonly<{ radius: IAutoMovieModelDeclaration.IBind<number, Dimension>; below: IAutoMovieModelDeclaration.IBind<number, Dimension> }>,
 ): IAutoMovieModelDeclaration<
   StagePeriodGunConstructionContact | Id,
   Dimension
 > {
   const { stock: wood, steel } = colors;
   const { overall, barrel, depth, width, mass } = sizes;
-  const breech: number = overall - barrel;
-  const wrist: number = build.pull - build.handRoom;
-  const middle: number = build.comb - 0.5 * depth;
-  const half = { width: 0.5 * width, chamfer: build.chamfer * width };
+  const tube = quantity<Dimension>("barrel");
+  const breech = difference<Dimension>(quantity<Dimension>("length"), tube);
+  const wrist = difference<Dimension>(build.pull, build.handRoom);
+  const middle = difference<Dimension>(build.comb, scaled<Dimension>(0.5, depth));
+  const half = { width: scaled<Dimension>(0.5, width), chamfer: scaled<Dimension>(build.chamfer, width) };
   // The fore-stock's upper face lies in the barrel's wall, clear of its bore.
-  const bed: number = -0.5 * (build.radius + 0.5 * build.bore);
-  const fore: number = 0.5 * (bed - build.foreDrop);
+  const inner = scaled<Dimension>(0.5, build.bore);
+  const bed = scaled<Dimension>(-0.5, sum<Dimension>(build.radius, inner));
+  const fore = scaled<Dimension>(0.5, difference<Dimension>(bed, build.foreDrop));
   // The other hand's place reaches both ways to the nearer end of the fore-stock.
-  const reach: number = barrel - build.foreShort;
-  const hold: number = build.foreAt * barrel;
+  const reach = difference<Dimension>(tube, build.foreShort);
+  const hold = scaled<Dimension>(build.foreAt, tube);
   // The barrel's rear end, read in the model's axes.
   const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
   return {
@@ -77,7 +84,7 @@ export function declarePeriodGun<Id extends string>(
                 "xy",
                 z,
                 half.width,
-                0.5 * depth,
+                scaled<Dimension>(0.5, depth),
                 half.chamfer,
               ),
             ),
@@ -86,8 +93,8 @@ export function declarePeriodGun<Id extends string>(
               wrist,
               build.wristRadius,
               build.wristRadius,
-              0.5 * build.wristRadius,
-              { x: 0, other: -build.wristDrop - middle },
+              scaled<Dimension>(0.5, build.wristRadius),
+              { x: 0, other: difference<Dimension>(scaled<never>(-1, build.wristDrop), middle) },
             ),
           ],
         },
@@ -99,8 +106,8 @@ export function declarePeriodGun<Id extends string>(
         shape: {
           type: "strut",
           radius: build.wristRadius,
-          from: { part: null, offset: { y: -build.wristDrop, z: wrist } },
-          to: { ...rear, offset: { y: -0.5 * build.wristDrop } },
+          from: { part: null, offset: { y: scaled<never>(-1, build.wristDrop), z: wrist } },
+          to: { ...rear, offset: { y: scaled<Dimension>(-0.5, build.wristDrop) } },
         },
       },
       {
@@ -110,8 +117,8 @@ export function declarePeriodGun<Id extends string>(
         shape: {
           type: "extrusion",
           outer: rectangleOutline<Dimension>(
-            build.foreWidth * width,
-            bed + build.foreDrop,
+            scaled<Dimension>(build.foreWidth, width),
+            sum<Dimension>(bed, build.foreDrop),
           ),
           holes:
             channel === undefined
@@ -119,7 +126,7 @@ export function declarePeriodGun<Id extends string>(
               : [
                   circleHole<Dimension>(channel.radius, {
                     x: 0,
-                    y: -channel.below - fore,
+                    y: difference<Dimension>(scaled<Dimension>(-1, channel.below), fore),
                   }),
                 ],
           depth: reach,
@@ -131,7 +138,7 @@ export function declarePeriodGun<Id extends string>(
         build.radius,
         build.bore,
         build.plug,
-        barrel,
+        tube,
       ),
       {
         id: "trigger",
@@ -143,7 +150,7 @@ export function declarePeriodGun<Id extends string>(
     fits: [
       {
         parts: ["fore-stock", "barrel"],
-        depth: 0.5 * (build.radius - 0.5 * build.bore),
+        depth: scaled<Dimension>(0.5, difference<Dimension>(build.radius, inner)),
       },
       {
         parts: ["stock", "wrist", "fore-stock", "barrel"],
@@ -164,7 +171,7 @@ export function declarePeriodGun<Id extends string>(
       {
         parent: {
           part: null,
-          offset: { y: -build.triggerDrop, z: build.pull },
+          offset: { y: scaled<never>(-1, build.triggerDrop), z: build.pull },
         },
         child: { part: "trigger", align: { z: "max" } },
       },
@@ -194,10 +201,10 @@ export function declarePeriodGun<Id extends string>(
         at: {
           part: "wrist",
           axes: "model",
-          offset: { y: -build.gripDrop },
+          offset: { y: scaled<never>(-1, build.gripDrop) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        aperture: 2 * build.wristRadius,
+        aperture: scaled<Dimension>(2, build.wristRadius),
         length: build.gripLength,
       },
       {
@@ -210,7 +217,7 @@ export function declarePeriodGun<Id extends string>(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: build.foreHold,
-        length: 2 * Math.min(hold, reach - hold),
+        length: scaled<Dimension>(2, smaller<Dimension>(hold, difference<Dimension>(reach, hold))),
       },
       {
         id: "butt",
@@ -227,7 +234,7 @@ export function declarePeriodGun<Id extends string>(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        depth: barrel - build.plug,
+        depth: difference<Dimension>(tube, build.plug),
       },
       {
         // The swivels hang under the fore-stock's front and the butt's toe line.
@@ -235,7 +242,7 @@ export function declarePeriodGun<Id extends string>(
         at: {
           part: "fore-stock",
           align: { y: "min", z: "max" },
-          offset: { z: -build.slingBack },
+          offset: { z: scaled<never>(-1, build.slingBack) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
@@ -244,7 +251,7 @@ export function declarePeriodGun<Id extends string>(
         at: {
           part: "stock",
           align: { y: "min" },
-          offset: { z: 0.5 * build.butt },
+          offset: { z: scaled<Dimension>(0.5, build.butt) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

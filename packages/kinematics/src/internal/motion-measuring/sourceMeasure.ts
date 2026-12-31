@@ -7,6 +7,7 @@ import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureQuestion } from "./IMeasureQuestion";
 import type { IMeasureReader } from "./IMeasureReader";
 import type { IMeasureSource } from "./IMeasureSource";
+import type { ITrack } from "./ITrack";
 import { measureUnit } from "./measureUnit";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareTrack } from "./prepareTrack";
@@ -40,6 +41,7 @@ export function sourceMeasure(
   interval: IAutoMovieMotionInterval,
   question: IMeasureQuestion | null,
   resolution: number,
+  sharedTrack?: ITrack,
 ): IMeasureSource | null {
   let [inner, rates]: [IMeasureReader, number] = [reader, 0];
   for (; inner.type === "rate"; ++rates) inner = inner.of;
@@ -59,22 +61,24 @@ export function sourceMeasure(
     case "angle":
     case "speed":
       return sourceTrack(
-        prepareTrack(context, inner.from, inner.to, interval),
+        sharedTrack ?? prepareTrack(context, inner.from, inner.to, interval),
         inner,
         order,
         unit,
         near,
         shortest,
+        sharedTrack !== undefined,
       );
     case "direction":
       return inner.surfaces < 0
         ? sourceTrack(
-            inner.track ?? prepareTrack(context, inner.from, inner.to, interval),
+            sharedTrack ?? inner.track ?? prepareTrack(context, inner.from, inner.to, interval, inner.along),
             inner,
             order,
             unit,
             near,
             shortest,
+            sharedTrack !== undefined,
           )
         : sourceSurfaces(
             context,
@@ -105,10 +109,11 @@ export function sourceMeasure(
         interval,
         resolution,
         shortest,
+          sharedTrack,
       );
     case "solids":
       return order === 0
-        ? sourceSolids(context, inner.a, inner.b, inner.inside, interval)
+        ? inner.source ?? sourceSolids(context, inner.a, inner.b, inner.inside, interval)
         : sourceOpen(unit, "a rate of the distance of two solids");
     case "support":
       return order === 0

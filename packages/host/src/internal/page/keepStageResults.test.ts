@@ -8,6 +8,60 @@ import type { IStageKeeper } from "./IStageKeeper";
 import { keepStageResults } from "./keepStageResults";
 
 describe("keepStageResults", (): void => {
+  test("Remove subject dependent decisions from module loading and retained stages", () => {
+    const { folder } = open();
+    const runs: string[] = [];
+    function prepare(subject: string, program: string, sample: number): number[] {
+      const keep = keepStageResults({ folder, programs: { paint: program, assemble: "stable" } });
+      return ["paint", "assemble", "constructor"].map((stage) =>
+        keep(stage, (value: number) => {
+          runs.push(subject + "/" + stage);
+          return value + (stage === "paint" && program === "two" ? 1 : 0);
+        }, stage === "paint" ? sample : 1),
+      );
+    }
+    try {
+      assert.deepEqual(prepare("store", "one", 3), [3, 1, 1]);
+      assert.deepEqual(prepare("studio", "one", 3), [3, 1, 1]);
+      assert.deepEqual(prepare("studio", "two", 3), [4, 1, 1]);
+      assert.deepEqual(prepare("studio", "two", 4), [5, 1, 1]);
+      assert.deepEqual(runs, [
+        "store/paint", "store/assemble", "store/constructor",
+        "studio/constructor", "studio/paint", "studio/constructor",
+        "studio/paint", "studio/constructor",
+      ]);
+    } finally {
+      fs.rmSync(path.dirname(folder), { recursive: true });
+    }
+  });
+
+  test("the whole script stands for the program of each stage that none is listed for", () => {
+    const { folder } = open();
+    const runs: string[] = [];
+    function prepare(whole: string | undefined): void {
+      const keep = keepStageResults({
+        folder,
+        programs: { listed: "own" },
+        ...(whole !== undefined && { whole }),
+      });
+      for (const stage of ["listed", "other"])
+        keep(stage, (value: number) => {
+          runs.push(`${whole}/${stage}`);
+          return value;
+        }, 1);
+    }
+    try {
+      for (const whole of ["one", "one", "two", undefined, undefined])
+        prepare(whole);
+      // A listed stage follows its own program, and nothing keeps an unnamed one without a script.
+      assert.deepEqual(runs, [
+        "one/listed", "one/other", "two/other", "undefined/other", "undefined/other",
+      ]);
+    } finally {
+      fs.rmSync(path.dirname(folder), { recursive: true });
+    }
+  });
+
   /** Run a stage under a program and count the runs that were its own. */
   function open(): {
     ask: (program: string | undefined, input: unknown, answer?: unknown) => unknown;

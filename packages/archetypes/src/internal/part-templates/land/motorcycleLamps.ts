@@ -1,6 +1,7 @@
 import type { IAutoMovieModelRig } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMotorcycle as Motorcycle } from "../../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartLight } from "../mechanism/IPartLight";
 import type { IPartOutput } from "../mechanism/IPartOutput";
@@ -23,7 +24,7 @@ import { vehicleLamps } from "./vehicleLamps";
  * @param frontOn Member carrying the front lamp cluster (`"steering"` or `"body"`).
  */
 export function motorcycleLamps(
-  lamps: Motorcycle.ILamps,
+  lamps: AutoMovieArchetypeMotorcycle.ILamps,
   front: PartPoint,
   rear: PartPoint,
   frontOn: "body" | "steering",
@@ -35,10 +36,10 @@ export function motorcycleLamps(
   outputs: readonly IPartOutput[];
 }> {
   const [, , shell] = lamps.shell;
-  const middle: PartPoint = [front[0], front[1], plus(front[2], 0.5 * shell)];
-  const lens: PartMeasure = plus(front[2], shell + 0.5 * lamps.head[2]);
-  const beamAt: PartPoint = [front[0], front[1], plus(front[2], shell + lamps.head[2])];
-  const tail: PartPoint = [rear[0], rear[1], minus(rear[2], 0.5 * lamps.tail[2])];
+  const middle: PartPoint = [front[0], front[1], plus(front[2], times(0.5, shell))];
+  const lens: PartMeasure = plus(front[2], plus(shell, times(0.5, lamps.head[2])));
+  const beamAt: PartPoint = [front[0], front[1], plus(front[2], plus(shell, lamps.head[2]))];
+  const tail: PartPoint = [rear[0], rear[1], minus(rear[2], times(0.5, lamps.tail[2]))];
 
   const lit = vehicleLamps(lamps, {
     heads: [{ name: "headlamp", on: frontOn, solid: "headlamp", at: beamAt }],
@@ -60,7 +61,7 @@ export function motorcycleLamps(
         boxSolid(
           "abs",
           lamps.indicator,
-          [plus(at[0], times(0.5 * sign, width + lamps.indicator[0])), at[1], at[2]],
+          [plus(at[0], product(times(0.5, sign), plus(width, lamps.indicator[0]))), at[1], at[2]],
           lit.finish.indicator,
         ),
       ]),

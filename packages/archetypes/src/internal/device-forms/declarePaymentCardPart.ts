@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
+import type { AutoMovieArchetypePaymentHardware } from "../models/props/instrument/AutoMovieArchetypePaymentHardware";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
@@ -52,13 +53,13 @@ export function declarePaymentCardPart(
           round: scaled<string>(0.2, thickness),
         },
       }),
-      chip: mark(chip, sum<string>(thickness, 0.5 * RELIEF), "steel"),
+      chip: mark(chip, sum<string>(thickness, scaled<never>(0.5, RELIEF)), "steel"),
       // Half of the stripe's sheet lies in the card, so that the card rests on its face.
       stripe: mark(stripe, 0, "plastic"),
     },
     sites: {
       // The straight run of the edge between its two rounded corners.
-      grip: bodyGrip([side, middle, 0], "z+x", scaled<string>(1 - 2 * corner, height), middle, {
+      grip: bodyGrip([side, middle, 0], "z+x", scaled<string>(difference<never>(1, scaled<never>(2, corner)), height), middle, {
         matter: "plastic",
       }),
       chipEnd: {

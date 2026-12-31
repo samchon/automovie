@@ -8,6 +8,14 @@ import { divideLoftIntervals } from "./divideLoftIntervals";
 import { measureLoftOutline } from "./measureLoftOutline";
 import { prepareCubicKnots } from "./prepareCubicKnots";
 
+function outline(row: readonly AutoMovieVector3Tuple[]) {
+  const own: number[] = measureLoftOutline(row);
+  const whole: number = own.at(-1)!;
+  if (whole === 0) return null;
+  const cubic: ICubicKnots = prepareCubicKnots(own.slice(0, -1), whole);
+  return { own, starts: cubic.solve!(Float64Array.from(row.flat()), 3).starts };
+}
+
 /** Divide the open loft through these sketches, whose places along it stand a unit apart. */
 function divide(rows: readonly (readonly AutoMovieVector3Tuple[])[], detail: number): ReturnType<typeof divideLoftIntervals> {
   const stations: number[] = rows.map((_, r) => r);
@@ -17,11 +25,7 @@ function divide(rows: readonly (readonly AutoMovieVector3Tuple[])[], detail: num
     sequence: rows.map((_, row) => ({ row, turned: false })),
     point: (r, j) => rows[r]![j % rows[r]!.length]!,
     along: () => along,
-    round: rows.map((row) => {
-      const lengths: number[] = measureLoftOutline(row);
-      const whole: number = lengths.at(-1)!;
-      return whole === 0 ? null : { lengths, cubic: prepareCubicKnots(lengths.slice(0, -1), whole) };
-    }),
+    round: rows.map(outline),
   });
 }
 
@@ -67,4 +71,82 @@ test("sizing the same doubly curved loft in millimetres preserves both divisions
   assert.ok(coarse.stations.some((n) => n > 2));
   assert.ok(coarse.phases.every((n) => n > 2));
   assert.deepEqual(count(1 / 1024), coarse);
+});
+
+test("indexes unturned loft rows linearly and reuses identical one-sided weights (#8660)", () => {
+  for (const rowCount of [8, 16]) {
+    const rows = Array.from({ length: rowCount }, (_, k) => ring(1, 4, (k * Math.PI) / (2 * rowCount), k));
+    const stations = rows.map((_, r) => r);
+    // Single turn at station rowCount / 2 produces distinct outer starts/ends arrays
+    // whose interior rows share identical weight vectors by reference.
+    const rawCubic: ICubicKnots = prepareCubicKnots(stations, undefined, [], [rowCount / 2]);
+    assert.notEqual(rawCubic.starts, rawCubic.ends);
+
+    let weightReads: number = 0;
+    const countWeights = (weights: Float64Array): Float64Array =>
+      new Proxy(weights, {
+        get(target, prop, receiver) {
+          if (prop === "forEach") {
+            return (fn: (v: number, k: number, arr: Float64Array) => void) => {
+              ++weightReads;
+              return target.forEach(fn);
+            };
+          }
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+    const trackedStarts = rawCubic.starts.map(countWeights);
+    const trackedEnds = rawCubic.ends.map((w, e) =>
+      w === rawCubic.starts[e] ? trackedStarts[e]! : countWeights(w),
+    );
+    const trackedCubic: ICubicKnots = {
+      starts: trackedStarts,
+      ends: trackedEnds,
+      weigh: rawCubic.weigh,
+    };
+
+    let sequenceRowReads: number = 0;
+    const sequence = rows.map((_, row) => ({
+      get row(): number {
+        ++sequenceRowReads;
+        return row;
+      },
+      turned: false,
+    }));
+    const round = rows.map(outline);
+
+    const divided = divideLoftIntervals({
+      detail: 0.05,
+      rows,
+      stations,
+      sequence,
+      point: (r, j) => rows[r]![j % rows[r]!.length]!,
+      along: () => trackedCubic,
+      round,
+    });
+    const reference = divideLoftIntervals({
+      detail: 0.05,
+      rows,
+      stations,
+      sequence: rows.map((_, row) => ({ row, turned: false })),
+      point: (r, j) => rows[r]![j % rows[r]!.length]!,
+      along: () => rawCubic,
+      round,
+      rowOffset: 0,
+    });
+    assert.deepEqual(divided, reference);
+
+    // Linear row reads (1 pass to index + 2 station endpoints per interval), never O(m * n^2).
+    assert.ok(
+      sequenceRowReads <= 3 * rowCount + 2,
+      `rowCount=${rowCount} read sequence.row ${sequenceRowReads} times`,
+    );
+    // One-sided weight reuse: only distinct ends[e] !== starts[e] rows are summed again.
+    const distinctEndCount = rawCubic.ends.filter((w, e) => w !== rawCubic.starts[e]).length;
+    assert.equal(
+      weightReads,
+      8 * (rowCount + distinctEndCount),
+      `rowCount=${rowCount}: expected ${8 * (rowCount + distinctEndCount)} dense sums, got ${weightReads}`,
+    );
+  }
 });

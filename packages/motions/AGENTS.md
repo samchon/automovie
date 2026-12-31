@@ -1,27 +1,15 @@
 # Motions
 
-`@automovie/motions` declares reusable outcomes and combines them into actions for every kind of entity. A template may compose primitives and other templates as declarations. The authoring types belong to `@automovie/interface`. The compiler coordinates the work and the engine performs only the calculations the declarations require.
+Use `@automovie/motions` to declare reusable outcomes and combine them into actions for any entity. Keep finished content in productions and leave scheduling, pose solving and simulation to the compiler and engines.
 
-A simple animation is enough. First declare a path, a cycle, a constraint or a base motion with the target laid on it, and leave to a solve only what the joints, contacts and partners then require. A flight is a wing beat on a path, not a balance of forces.
+Compose actions through [public builders](.agents/skills/action-design/principle.md#source-layout). Keep [calculations](.agents/skills/action-design/principle.md#recognize-a-hidden-calculation) out of declarations and helpers, including in productions.
 
-| Task | Skill |
+Request a [general law](.agents/skills/action-design/principle.md#when-a-capability-is-missing) for missing behavior. Never add motion-specific logic to the interface, compiler or engine.
+
+For package evidence, adjudicate each [primitive or template](.agents/skills/contracts/SKILL.md) from actual source and all helpers: public compiler-facing declarations for primitives, public primitives and templates for templates, and no local algorithms.
+
+| Skill | Use when |
 | --- | --- |
-| Write or change a primitive or a template, combine movements and partners, or vary a performance | [Action design](.agents/skills/action-design/SKILL.md) |
-| Test the promise of a motion primitive or template | [Motion contracts](.agents/skills/contracts/SKILL.md) |
-| Check a declaration or a displayed performance | [Verification](.agents/skills/verification/SKILL.md) |
-
-## Two prohibitions
-
-Both hold for every motion, also while a case fails.
-
-1. Never perform [calculations](.agents/skills/action-design/principle.md#recognize-a-hidden-calculation), run algorithms or work around engine defects in a motion, directly or through helpers, here or in a production. Declare the goal, contact, path or dependency.
-2. Never push a motion-specific branch, feature, type or option down into `@automovie/kinematics`, `@automovie/compiler`, another engine package or `@automovie/interface`, such as a grip for one tool or a timing for one kick. Ask for the [general law](.agents/skills/action-design/principle.md#when-a-capability-is-missing) the motion lacks, and show another action on another kind of body that needs it.
-
-Until that law exists, keep the declaration as it should play. The compiler plays the nearest motion and names what it misses.
-
-## Declarations
-
-Every public function returns only [declaration nodes and references](.agents/skills/action-design/principle.md), and works for every body without a changed number.
-
-- Give general capability here. Finished content stays in productions.
-- In shipped source, import only `@automovie/interface`.
+| [Action design](.agents/skills/action-design/SKILL.md) | Write or combine primitives and templates, coordinate partners or vary a performance |
+| [Motion contracts](.agents/skills/contracts/SKILL.md) | Check API composition for a primitive or template |
+| [Verification](.agents/skills/verification/SKILL.md) | Check a declaration or performance |

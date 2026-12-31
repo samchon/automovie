@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
+import type { AutoMovieArchetypeBook } from "../models/props/household/AutoMovieArchetypeBook";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

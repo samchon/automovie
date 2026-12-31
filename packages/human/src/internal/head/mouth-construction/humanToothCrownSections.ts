@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -9,6 +9,7 @@ import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN"
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
 import { humanCrownLawSketches } from "./humanCrownLawSketches";
 import { humanCrownReach } from "./humanCrownReach";
+import { humanToothLabialAxis } from "./humanToothLabialAxis";
 
 /**
  * A crown's frame and its sketches: the kind's law (`HUMAN_MOUTH_PRIOR_CROWN`)
@@ -32,18 +33,15 @@ export function humanToothCrownSections(
   const { width, depth, height, neck, kind } = tooth.crown;
   const { contact } = HUMAN_MOUTH_PRIOR_CROWN[kind];
   const axis: AutoMovieVector3Tuple = [...tooth.axis];
-  const v: AutoMovieVector3Tuple | null = V.unit(
-    V.sub(tooth.out, V.scale(axis, V.dot(tooth.out, axis))),
-  );
-  if (v === null)
-    throw new Error("tooth's labial direction lies along its axis");
-  const u: AutoMovieVector3Tuple = V.cross(axis, v);
+  const v: AutoMovieVector3Tuple = humanToothLabialAxis(axis, tooth.out);
+  const origin: AutoMovieVector3Tuple = tooth.neck;
+  const u: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(axis, v);
   const at = (
     above: number,
     [side, front]: AutoMovieVector2Tuple,
   ): AutoMovieVector3Tuple =>
-    V.combine([
-      [1, tooth.neck],
+    AutoMovieGeometrySolidVector.combine([
+      [1, origin],
       [above, axis],
       [side, u],
       [front, v],

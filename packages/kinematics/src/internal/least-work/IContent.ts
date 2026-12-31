@@ -5,15 +5,9 @@ import type {
 } from "@automovie/interface";
 
 /**
- * The content of a problem as text, with every number as a count of steps of a grid.
- *
- * Two texts are equal only when all their numbers are, so the text is the key and the full
- * comparison at once.
+ * The exact fields of a problem in the selected frame and clock.
  */
 export interface IContent {
-  /** Grid step used to quantize lengths, metres. */
-  readonly step?: number;
-
   /** Add words, counts and choices as they are. */
   readonly text: (
     ...words: readonly (string | number | boolean | null)[]
@@ -37,7 +31,7 @@ export interface IContent {
   /** Add a place, metres. */
   readonly place: (place: IAutoMovieVector3) => void;
 
-  /** Add an attitude by two of its axes, which do not tell a quaternion from its opposite. */
+  /** Add the four components of the chosen quaternion. */
   readonly attitude: (rotation: IAutoMovieQuaternion) => void;
 
   /** Add parts whose order means nothing, each written by itself. */

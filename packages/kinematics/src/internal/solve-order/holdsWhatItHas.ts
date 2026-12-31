@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
@@ -37,7 +37,7 @@ export function holdsWhatItHas(
   const isKeptHere = (name: keyof IAutoMovieDirections): boolean => values.some(
     ({ moment, of }): boolean => of.type === "direction" && of.direction === name && seconds[moment] === second,
   );
-  const asked = Reading.DIRECTION_NAMES.flatMap((name, index: number) => {
+  const asked = AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.flatMap((name, index: number) => {
     const direction = statement.hold?.[name];
     return direction?.type === "open" || (direction?.type === "kept" && isKeptHere(name))
       ? []
@@ -83,7 +83,7 @@ function splitAt(
     ) {
       let combined = offset;
       for (let i = offsets.length - 1; i >= 0; --i)
-        combined = Rigid.prepareCompose(combined)(offsets[i]!);
+        combined = AutoMovieGeometryRigidTransform.prepareCompose(combined)(offsets[i]!);
       return { root, offset: combined };
     }
     offsets.push(offset);

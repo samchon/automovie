@@ -1,3 +1,5 @@
+import { SKIN_CANCELLED_LENGTH } from "./SKIN_CANCELLED_LENGTH";
+
 /**
  * The dual quaternion skinning functions, added after the skinning parameters.
  * One loop sums the four attribute influences and, after `skinRestVertex`, one
@@ -16,6 +18,11 @@
  * skin. The skeleton gives each joint its sign once for the pose. A plain
  * skeleton states no joints, so they are read from its matrices and keep to the
  * side of the bind.
+ *
+ * Rotations with those signs can cancel. Where their sum is no longer than its
+ * rounding, the vertex follows its influence with the greatest weight, the first
+ * one on a tie, and the blend states the length 0. `blendSkinVertex` decides by
+ * the same limit.
  */
 export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 #ifdef USE_SKINNING
@@ -40,8 +47,9 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 		return vec4( ( m[ 2 ][ 0 ] + m[ 0 ][ 2 ] ) / s, ( m[ 2 ][ 1 ] + m[ 1 ][ 2 ] ) / s, 0.25 * s, ( m[ 0 ][ 1 ] - m[ 1 ][ 0 ] ) / s );
 	}
 
+	// GLSL leaves the precision of determinant() undefined, and that of these products defined.
 	float automovieRigidScale( const in mat3 m ) {
-		return ( determinant( m ) < 0.0 ? - 1.0 : 1.0 ) * length( m[ 0 ] );
+		return ( dot( cross( m[ 0 ], m[ 1 ] ), m[ 2 ] ) < 0.0 ? - 1.0 : 1.0 ) * length( m[ 0 ] );
 	}
 
 	vec4 automovieRigidTurn( const in mat4 rigid ) {
@@ -91,6 +99,22 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 		}
 	}
 
+	// The joint of the first influence with the greatest weight.
+	float automovieHeaviestJoint() {
+		vec2 most = vec2( skinIndex.x, skinWeight.x );
+		for ( int k = 1; k < 4; ++ k ) {
+			if ( skinWeight[ k ] > most.y ) most = vec2( skinIndex[ k ], skinWeight[ k ] );
+		}
+		#ifdef AUTOMOVIE_SKIN_REST
+			for ( int k = 0; k < automovieSkinRestCount(); ++ k ) {
+				vec2 influence = automovieSkinRest( k );
+				if ( influence.y > most.y ) most = influence;
+			}
+		#endif
+		return most.x;
+	}
+
+	// The length is that of the summed rotation, or 0 where a joint alone moves the vertex.
 	void automovieBlendDualQuaternion( out vec4 blendRotation, out vec4 blendDual, out float blendLength ) {
 		automovieReadSkeleton();
 		vec4 rotation;
@@ -111,6 +135,18 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 			}
 		#endif
 		blendLength = length( blendRotation );
+		float influences = 4.0;
+		#ifdef AUTOMOVIE_SKIN_REST
+			influences += float( automovieSkinRestCount() );
+		#endif
+		if ( blendLength <= ( influences + 1.0 ) * ${SKIN_CANCELLED_LENGTH} ) {
+			automovieJoint( automovieHeaviestJoint(), rotation, dual );
+			float size = length( rotation );
+			blendRotation = rotation / size;
+			blendDual = dual / size;
+			blendLength = 0.0;
+			return;
+		}
 		blendRotation /= blendLength;
 		blendDual /= blendLength;
 	}

@@ -6,14 +6,17 @@
 
 ## Binding
 
-Bind in the skeleton's rest pose and verify the imported mesh shows it. Join loose pieces to the skin or attach them rigidly. Keep unknown joints and extra influences. If reducing them, measure and draw the error.
+- Bind in the skeleton's rest pose and verify that the imported mesh shows it.
+- Join loose pieces to the skin or attach them rigidly.
+- Keep unknown joints and extra influences. If you reduce either, measure and draw the error.
 
 Use the first suitable weight source.
 
 1. The original rig if its joints map to the required skeleton
-2. A rigged body of the same kind, by nearest surface or [weight inpainting](https://github.com/rin-23/RobustSkinWeightsTransferCode)
-3. Automatic weights for one closed surface
-4. A learned rigging model licensed for the use
+2. Weights derived from the correspondence between the generated surface and its skeleton
+3. A rigged body of the same kind, by corresponding vertices, then by nearest surface or weight inpainting for unmatched vertices
+4. Automatic weights for one closed surface
+5. A learned rigging model licensed for the use
 
 ## Attachments
 

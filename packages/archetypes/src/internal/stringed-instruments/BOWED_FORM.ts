@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 
 /**
  * The form of the wooden body, neck, bridge, strings and pegs of a violin or a

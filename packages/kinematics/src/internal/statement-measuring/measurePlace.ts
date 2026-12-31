@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
@@ -67,7 +67,7 @@ export function measurePlace(
   return addWarnings(
     {
       success: true,
-      value: Reading.DIRECTION_NAMES.flatMap(
+      value: AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.flatMap(
         (part, axis: number): readonly IComparedRow[] =>
           (axis < 3 ? shift : turn)
             ? [

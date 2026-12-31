@@ -28,7 +28,10 @@ export function writeRootCurve(
     gatherParts(run, curveOf, name, report),
   );
   const { kind, width, times, coefficients } = curve;
-  if (times.length === 2 || !isStill(coefficients, width))
+  // Constant cubics describe one pass. The next pass and the outgoing
+  // side of the final knot can still move the root.
+  if (times.length === 2 || curve.terminal || curve.repeats?.rise.some((value) => value !== 0) ||
+    !isStill(coefficients, width))
     return list.add(curve);
   return list.add(
     holdValue(

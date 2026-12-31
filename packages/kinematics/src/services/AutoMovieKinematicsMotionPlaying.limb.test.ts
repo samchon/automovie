@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryQuaternion as Rotation,
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -212,16 +212,16 @@ describe("Limb playback and closure", (): void => {
     const pose = acceptStaged(read([grip]));
     for (const rotation of [{ x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2, w: 0 }, { x: 1, y: 0, z: 0, w: 0 }]) {
       const handle = { position: { x: 0, y: 0.01, z: 0 }, rotation };
-      const tool = Rigid.prepareParent(handle)({ ...TRIAL_ORIGIN, position: { x: 1.33, y: 0.9, z: 0 } });
+      const tool = AutoMovieGeometryRigidTransform.prepareParent(handle)({ ...TRIAL_ORIGIN, position: { x: 1.33, y: 0.9, z: 0 } });
       const target = acceptStaged(AutoMovieKinematicsFramePlaying.prepare({ motion, tolerance: 0.001,
-        frames: [{ type: "offset", from: grip, by: Rigid.inverse(handle) }] }));
+        frames: [{ type: "offset", from: grip, by: AutoMovieGeometryRigidTransform.inverse(handle) }] }));
       const at = target.read({ second: 1 })[0]!.at;
-      assert.ok(Vector.distance(at.position, tool.position) < 1e-12);
-      assert.ok(Rotation.angle(at.rotation, tool.rotation) < 1e-12);
-      const tip = Rigid.preparePoint(at)({ x: 0.1, y: 0, z: 0 });
-      const direction = Vector.subtract(tip, at.position);
-      assert.ok(Vector.distance(direction, rotation.z ? { x: 0, y: 0, z: 0.1 } : { x: 0.1, y: 0, z: 0 }) < 1e-12);
-      assert.ok(Vector.distance(Rigid.preparePoint(at)(handle.position), pose.read({ second: 1 })[0]!.at.position) < 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(at.position, tool.position) < 1e-12);
+      assert.ok(AutoMovieGeometryQuaternion.angle(at.rotation, tool.rotation) < 1e-12);
+      const tip = AutoMovieGeometryRigidTransform.preparePoint(at)({ x: 0.1, y: 0, z: 0 });
+      const direction = AutoMovieGeometryVector3.subtract(tip, at.position);
+      assert.ok(AutoMovieGeometryVector3.distance(direction, rotation.z ? { x: 0, y: 0, z: 0.1 } : { x: 0.1, y: 0, z: 0 }) < 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(AutoMovieGeometryRigidTransform.preparePoint(at)(handle.position), pose.read({ second: 1 })[0]!.at.position) < 1e-12);
     }
     assert.equal(reads.constraints, 0);
   });
@@ -240,12 +240,12 @@ describe("Limb playback and closure", (): void => {
       assert.equal(reads.joints, 4);
       assert.deepEqual(samples[0], samples[3]);
       for (const [i, sample] of samples.entries()) {
-        const grip = Rigid.preparePoint(place(sample, "rightHand"))({ x: -0.07, y: 0, z: 0 });
-        assert.ok(Vector.distance(grip, expected[i]!.position) < 1e-12);
+        const grip = AutoMovieGeometryRigidTransform.preparePoint(place(sample, "rightHand"))({ x: -0.07, y: 0, z: 0 });
+        assert.ok(AutoMovieGeometryVector3.distance(grip, expected[i]!.position) < 1e-12);
       }
-      const bend = Vector.add({ x: 2, y: 0.9, z: 0 }, Rotation.rotateVector(turnBy("z", 90 - abduction), { x: -0.3, y: 0, z: 0 }));
+      const bend = AutoMovieGeometryVector3.add({ x: 2, y: 0.9, z: 0 }, AutoMovieGeometryQuaternion.rotateVector(turnBy("z", 90 - abduction), { x: -0.3, y: 0, z: 0 }));
       for (const sample of [at(2, "left"), at(2), at(3)])
-        assert.ok(Vector.distance(place(sample, "rightLowerArm").position, bend) < 1e-12);
+        assert.ok(AutoMovieGeometryVector3.distance(place(sample, "rightLowerArm").position, bend) < 1e-12);
     }
   });
 
@@ -259,8 +259,8 @@ describe("Limb playback and closure", (): void => {
     assert.deepEqual(sampled[0], sampled[3]);
     assert.ok(Math.abs(sampled[0]!.values[axis]! - 45) < 1e-8);
     const closed = place(at(1), "rightHand");
-    const point = Rigid.preparePoint(closed)({ x: -0.07, y: 0, z: 0 });
-    assert.ok(Vector.distance(point, { x: 1.7, y: 0.9, z: 0.37 }) < 1e-12);
+    const point = AutoMovieGeometryRigidTransform.preparePoint(closed)({ x: -0.07, y: 0, z: 0 });
+    assert.ok(AutoMovieGeometryVector3.distance(point, { x: 1.7, y: 0.9, z: 0.37 }) < 1e-12);
   });
 
   test("free returns and repeated offers keep each hold, with no solver calls in the reader", (): void => {
@@ -278,7 +278,7 @@ describe("Limb playback and closure", (): void => {
       const checks = angles.map((angle, i) => Math.abs(angle - (i < 2 ? beside : 45)));
       assert.equal(reads.joints - count, 4);
       const holds = [1, 1.5, 2].map((t) => place(at(start + t), "rightHand").position);
-      assert.ok(holds.every((point) => Vector.distance(point, { x: 1.7, y: 0.9, z: 0.3 }) < 1e-12));
+      assert.ok(holds.every((point) => AutoMovieGeometryVector3.distance(point, { x: 1.7, y: 0.9, z: 0.3 }) < 1e-12));
       assert.ok(checks.every((error) => error < 1e-8), JSON.stringify({ start, angles, checks }));
     }
     assert.equal(reads.constraints, 0);
@@ -333,7 +333,7 @@ describe("Limb playback and closure", (): void => {
       const before: number = reads.joints;
       const angles = [0.0001, 2.9999, 2.5, 0.5].map((t) => at(start + t).values[axis]!);
       const count: number = reads.joints - before;
-      const holds = [1, 1.5, 2].map((t) => Vector.distance(place(at(start + t), "rightHand").position, { x: 1.7, y: 0.9, z: 0.3 }));
+      const holds = [1, 1.5, 2].map((t) => AutoMovieGeometryVector3.distance(place(at(start + t), "rightHand").position, { x: 1.7, y: 0.9, z: 0.3 }));
       const rates = [0, 1, 2, 3].map((t) => at(start + t).rates?.[axis]);
       return { start, count, angles, holds, rates };
     });
@@ -370,7 +370,7 @@ describe("Limb playback and closure", (): void => {
       let previous = point(start);
       for (let i = 1; i <= 32; ++i) {
         const current = point(start + i / 32);
-        assert.ok(Vector.distance(current, previous) * 32 <= speed);
+        assert.ok(AutoMovieGeometryVector3.distance(current, previous) * 32 <= speed);
         previous = current;
       }
     }

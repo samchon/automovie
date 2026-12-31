@@ -1,6 +1,6 @@
 # Commissioned outputs
 
-Record the output and limits in [project context](project-context.md#commissioned-scope). Define required [checks](checks.md) before starting. Complete the commissioned route.
+Record the output and limits in [project context](project-context.md#commissioned-scope). Identify acceptance criteria at intake and follow the [production checks](checks.md) for implementation and verification. Complete the commissioned route.
 
 | Output | Route |
 | --- | --- |
@@ -10,7 +10,7 @@ Record the output and limits in [project context](project-context.md#commissione
 | Generated film | [Choose the model and inputs](../video/diffusion/SKILL.md) before preparing dependent work, build the programmed performance, generate, assemble takes and pass video review. |
 | Standalone asset | Build the asset (motion as a [separate case](../motion/playback.md#separate-cases)) and pass [asset review](../review/delivery-review.md#assets). |
 
-Use tiled animated GIFs (2 to 16 frames, optionally paired with stereo audio) only for short looping clips, stylized micro-animations or animated look development and storyboard tests. Never substitute them for full-rate video diffusion or direct 3D film delivery.
+Check [animated GIF uses and limits](../image/models.md#animated-gifs) before offering a tiled animation.
 
 On long work with narrative passes, run [discovery](../story/planning.md#discovery) before composition and again after output review.
 
@@ -18,6 +18,8 @@ The director records [acceptance or handoff](../review/delivery-review.md#accept
 
 ## Programmed performance
 
-Accept the screenplay first. Start with the director's [first programming assignment](director.md#first-programming-assignment) and return findings to [their owners](director.md#repair-owners).
+Before programming the whole film, complete the screenplay's [acceptance or handoff](../review/delivery-review.md#narrative).
 
-A motion hint or direct 3D film is silent by default. Follow [commissioned soundtrack](../audio/soundtrack.md) when the commission includes sound.
+Start with the director's [first programming assignment](director.md#first-programming-assignment) and return findings to [their owners](director.md#repair-owners).
+
+Keep motion hints and direct 3D films silent by default. Follow [commissioned soundtrack](../audio/soundtrack.md) when the commission includes sound.

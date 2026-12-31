@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 
 import type { ILevelFrame } from "./ILevelFrame";
 import type { IMassPoint } from "./IMassPoint";
@@ -17,9 +17,9 @@ export function joinMass(
   const kept: number = 1 - joins.reduce((sum, one) => sum + one.mass, 0) / mass;
   return joins.reduce<IMassPoint>(
     (sum, one) => ({
-      place: V.addScaled(sum.place, enter(one.centre), one.mass / mass),
-      rate: V.addScaled(sum.rate, enter(one.velocity), one.mass / mass),
+      place: AutoMovieGeometryVector3.addScaled(sum.place, enter(one.centre), one.mass / mass),
+      rate: AutoMovieGeometryVector3.addScaled(sum.rate, enter(one.velocity), one.mass / mass),
     }),
-    { place: V.scale(place, kept), rate: V.scale(rate, kept) },
+    { place: AutoMovieGeometryVector3.scale(place, kept), rate: AutoMovieGeometryVector3.scale(rate, kept) },
   );
 }

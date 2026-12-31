@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { dispose, tensor, tidy, type Tensor } from "@tensorflow/tfjs-core";
+import { dispose, tensor, type Tensor } from "@tensorflow/tfjs-core";
 
 import type { IPhotoDetectorFailure } from "../../../photo/runtime/structures/IPhotoDetectorFailure";
 import type { IPhotoDetectorResult } from "../../../photo/runtime/structures/IPhotoDetectorResult";
@@ -8,6 +8,7 @@ import type { IPhotoEngineFile } from "../../../photo/runtime/structures/IPhotoE
 import type { IPhotoEngineInstance } from "../../../photo/runtime/structures/IPhotoEngineInstance";
 import type { IPhotoEngineRequest } from "../../../photo/runtime/structures/IPhotoEngineRequest";
 import type { IPhotoEngineSession } from "../../../photo/runtime/structures/IPhotoEngineSession";
+import { yieldPhotoTask } from "../photo-detector/yieldPhotoTask";
 import type { IPhotoLetterbox } from "../photo-segment/IPhotoLetterbox";
 import { drawPhotoLetterbox } from "../photo-segment/drawPhotoLetterbox";
 import { fitPhotoLetterbox } from "../photo-segment/fitPhotoLetterbox";
@@ -69,7 +70,7 @@ export const TFLITE_SEGMENTER_ENGINE: IPhotoEngine = {
         ): Promise<IPhotoDetectorResult<IPhotoEngineInstance[]>> {
           const stopped: IPhotoDetectorFailure | null = await startTensorBackend(request.backend);
           if (stopped !== null) return stopped;
-          return { success: true, value: await segment(model, image, options) };
+          return { success: true, value: await segment(model, image, options, signal) };
         },
         // Every tensor lives only as long as one photo.
         close: (): void => {},
@@ -102,6 +103,7 @@ async function segment(
   model: ITfliteModel,
   image: ImageData,
   { black, white, probabilities }: Options,
+  signal: AbortSignal,
 ): Promise<IPhotoEngineInstance[]> {
   const shape: number[] = model.tensors[model.inputs[0]!]!.shape;
   const box: IPhotoLetterbox = fitPhotoLetterbox(image, {
@@ -114,15 +116,20 @@ async function segment(
     shape[3]!,
     (byte: number): number => black + ((white - black) * byte) / 255,
   );
-  const output: Tensor = tidy(
-    (): Tensor => runTfliteModel(model, [tensor(pixels, shape)])[0]!,
-  );
+  const input: Tensor = tensor(pixels, shape);
+  let output: Tensor;
+  try {
+    output = (await runTfliteModel(model, [input], signal))[0]!;
+  } finally {
+    dispose(input);
+  }
   let scores: Float32Array;
   try {
     scores = Float32Array.from(await output.data());
   } finally {
     dispose(output);
   }
+  await yieldPhotoTask(signal);
   const [, rows, columns, channels] = output.shape as [number, number, number, number];
   const masks: Float32Array<ArrayBuffer>[] = Array.from(
     { length: Math.max(2, channels) },

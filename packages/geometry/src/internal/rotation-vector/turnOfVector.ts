@@ -1,4 +1,4 @@
-import { writeSineCosine } from "../binary64/binary64Operations";
+import { hypotBinary64, writeSineCosine } from "../binary64/binary64Operations";
 
 /**
  * Write the unit quaternion x, y, z, w of a rotation vector in radians.
@@ -17,6 +17,17 @@ export function turnOfVector(
   out: Float64Array,
   at: number,
 ): void {
+  // The half angle fits even if the length itself exceeds binary64 range.
+  // Divide the vector first to keep a tiny sine from vanishing in the ratio.
+  if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) > 1e150) {
+    const half: number = hypotBinary64(x / 2, y / 2, z / 2);
+    writeSineCosine(half, out, at + 2);
+    const sine: number = out[at + 2]!;
+    out[at] = (x / 2 / half) * sine;
+    out[at + 1] = (y / 2 / half) * sine;
+    out[at + 2] = (z / 2 / half) * sine;
+    return;
+  }
   const angle: number = Math.sqrt(x * x + y * y + z * z);
   // The cosine has its place at once, and the sine stands for a moment where z belongs.
   writeSineCosine(angle / 2, out, at + 2);

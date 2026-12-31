@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeHospitalBed as HospitalBed } from "../../../models/furniture/AutoMovieArchetypeHospitalBed";
+import { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
 import { BED_BANDS } from "../../bed-geometry/BED_BANDS";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -20,30 +20,30 @@ import { bedContacts } from "./bedContacts";
 import { careRails } from "./careRails";
 import { careUndercarriage } from "./careUndercarriage";
 
-type Dimension = Exclude<HospitalBed.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeHospitalBed.Dimension, "mass">;
 
 /** Declare a hospital bed whose litter lifts, whose backrest turns up and whose rails drop. */
 export function declareHospitalBedPart(
-  params: HospitalBed.IPartParams = {},
+  params: AutoMovieArchetypeHospitalBed.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { build: own, mass, drawings, ...stated } = params;
-  const build = { ...HospitalBed.BUILD, ...own };
-  const { mass: usual, thickness: foam } = HospitalBed.REFERENCE;
-  const listed: Record<string, number> = { thickness: foam };
+  const build = { ...AutoMovieArchetypeHospitalBed.BUILD, ...own };
+  const { mass: usual, thickness: foam } = AutoMovieArchetypeHospitalBed.REFERENCE;
+  const listed: Record<string, PartMeasure> = { thickness: foam };
   for (const [name, figure] of Object.entries(BED_BANDS.hospital)) listed[name] = middling(figure);
   const size = sized<Dimension>(listed, stated);
   const { width, length, litter, thickness } = size;
   const x: PartMeasure = times(0.5, width);
   const z: PartMeasure = times(0.5, length);
   const end: PartMeasure = times(0.5, size.overallLength);
-  const crease: PartMeasure = times(build.backrest - 0.5, length);
+  const crease: PartMeasure = times(minus(build.backrest, 0.5), length);
   const frame: PartMeasure = minus(litter, build.panel);
   const top: PartMeasure = plus(litter, thickness);
   const under = careUndercarriage(
     build,
     size,
     times(build.casterSpread, width),
-    build.panel + build.deck,
+    plus(build.panel, build.deck),
   );
   /** A panel and the mattress on it, from one place along the bed to another. */
   const section = (
@@ -51,7 +51,7 @@ export function declareHospitalBedPart(
     to: PartMeasure,
     kg: number,
   ): Readonly<Record<"panel" | "mattress", IPartSolid>> => ({
-    panel: blockSolid("steel", [times(-1, x), frame, from], [x, litter, to], heft(2 * kg)),
+    panel: blockSolid("steel", [times(-1, x), frame, from], [x, litter, to], heft(times(2, kg))),
     mattress: blockSolid(
       "polyurethaneFoam",
       [times(-1, x), litter, from],
@@ -111,10 +111,13 @@ export function declareHospitalBedPart(
       catching("leftRailDrop", "leftRailRelease"),
       catching("rightRailDrop", "rightRailRelease"),
     ],
+    opposed: under.opposed,
     pairs: [
+      ...under.pairs,
       ["leftSide", "rightSide"],
       ["leftRailGrip", "rightRailGrip"],
       ["leftRailDrop", "rightRailDrop"],
+      ["leftRailRelease", "rightRailRelease"],
     ],
     totalKg: mass ?? usual,
     drawings,

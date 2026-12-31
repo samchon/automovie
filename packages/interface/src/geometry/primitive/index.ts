@@ -35,6 +35,7 @@ export type * from "./IAutoMovieQuaternion";
 export type * from "./IAutoMovieRealizeGeometry";
 export type * from "./IAutoMovieRegionTriangulation";
 export type * from "./IAutoMovieRigidTransform";
+export type * from "./IAutoMovieSolidCombination";
 export type * from "./IAutoMovieSpatialQueryEntry";
 export type * from "./IAutoMovieTransform";
 export type * from "./IAutoMovieVector2";

@@ -16,7 +16,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { inHand } from "./inHand";
 import { partModel } from "./partModel";
@@ -96,7 +96,7 @@ function worked(name: string, { tool, period, on, out, hold, places, tables, wor
         stroke: { places: [first!, ...others], touches: [], period: { least: period, most: period }, count: COUNT }, returns: null,
       }),
       propAct.home(at("works/done")), ...also,
-      ...["works/ready", "works/done"].map((when) => seen.past(face, worldAt(on), out, when, { least: -0.002, most: 0.002 })),
+      ...["works/ready", "works/done"].map((when) => bodySeen.past(face, worldAt(on), out, when, { least: -0.002, most: 0.002 })),
     ],
   });
 }

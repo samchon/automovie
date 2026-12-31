@@ -1,5 +1,6 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
@@ -10,7 +11,7 @@ import type {
 import type { IMovementSource } from "./IMovementSource";
 import type { IRelationSide } from "./IRelationSide";
 import { changesDuring } from "./changesDuring";
-import { findBodyPieces } from "./findBodyPieces";
+import { firstContactPieces } from "./firstContactPieces";
 import { fitContactWay } from "./fitContactWay";
 import { takeRelationSide } from "./takeRelationSide";
 
@@ -27,13 +28,20 @@ export function moveContactBearer(
   interval: IAutoMovieMotionInterval,
   second: number,
   side: IRelationSide,
+  anchor: AutoMovieCompilerSide = second < interval.end ? "right" : "left",
+  radius?: () => number,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces | null> {
   const { staging, pieces } = source;
   const { body, frame, link, bodies, slides } = side;
   // Where a frame was goes on while the bodies that place it are read at another second.
   if (isDelayed(frame))
-    return fitContactWay(producer, source, interval, second, side);
+    return fitContactWay(producer, source, interval, second, side, true, anchor, radius);
   if (!bodies.length) return { success: true, value: null };
+  // An outward anchor may belong to a different root or holder. Even
+  // translation then needs the pose on the requested side of the cut.
+  if ((second === interval.start && anchor === "left") ||
+    (second === interval.end && anchor === "right"))
+    return fitContactWay(producer, source, interval, second, side, true, anchor, radius);
   if (slides) {
     for (const one of bodies) {
       const rests: IAutoMovieStagingResult<boolean> = restsDuring(
@@ -43,16 +51,18 @@ export function moveContactBearer(
       );
       if (!rests.success) return rests;
       if (!rests.value)
-        return fitContactWay(producer, source, interval, second, side);
+        return fitContactWay(producer, source, interval, second, side, true, anchor, radius);
     }
     return { success: true, value: null };
   }
 
-  const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
+  const own: IAutoMovieResolvedPieces | undefined = firstContactPieces(
     pieces,
     body,
     interval,
   );
+  if (own && (own.interval.start > interval.start || own.interval.end < interval.end))
+    return fitContactWay(producer, source, interval, second, side, true, anchor, radius);
   if (!own?.place || !own.attitude) return { success: true, value: null };
   const { rig } = staging.bodies[body]!;
   // A link that came off no longer goes with the root.
@@ -73,16 +83,16 @@ export function moveContactBearer(
   );
   if (!holder.success) return holder;
   if (!turns && !shifts)
-    return holder.value ? moveContactBearer(producer, source, interval, second, holder.value) : { success: true, value: null };
+    return holder.value ? moveContactBearer(producer, source, interval, second, holder.value, anchor, radius) : { success: true, value: null };
   if (turns || holder.value)
-    return fitContactWay(producer, source, interval, second, side);
+    return fitContactWay(producer, source, interval, second, side, true, anchor, radius);
 
-  const { times, coefficients, repeats } = own.place;
+  const { times, coefficients, repeats, terminal } = own.place;
   const there: Float64Array = new Float64Array(3);
-  Cubic.readStagedCurve(
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(
     own.place,
     second,
-    second < interval.end ? "right" : "left",
+    anchor,
     there,
   );
   const place: IAutoMovieStagedCurve = {
@@ -90,6 +100,7 @@ export function moveContactBearer(
     width: 3,
     times,
     ...(repeats ? { repeats } : {}),
+    ...(terminal && { terminal: terminal.map((value, axis) => value - there[axis]!) }),
     coefficients: coefficients.map((value, index) => (index % 4
       ? value
       : value - there[(index / 4) % 3]!)),
@@ -142,13 +153,14 @@ function restsDuring(
   interval: IAutoMovieMotionInterval,
   body: number,
 ): IAutoMovieStagingResult<boolean> {
-  const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
+  const own: IAutoMovieResolvedPieces | undefined = firstContactPieces(
     source.pieces,
     body,
     interval,
   );
   if (!own) return { success: true, value: true };
   if (
+    own.interval.start > interval.start || own.interval.end < interval.end ||
     own.parted?.length ||
     [own.place, own.attitude, ...own.coordinates].some((curve) => curve !== null && changesDuring(curve, interval))
   )

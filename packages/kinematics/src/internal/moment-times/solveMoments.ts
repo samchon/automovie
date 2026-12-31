@@ -156,11 +156,11 @@ function solveNext(
   if (openCount === 0)
     return solveCurves(props, ground, nextPlan, { asking: nextAsking, curves });
 
-  const adj: number[][] = Array.from({ length: count }, (): number[] => []);
+  const adj: (number[] | undefined)[] = [];
   const link = (a: number, b: number): void => {
     if (a !== b && isOpen[a] === 1 && isOpen[b] === 1) {
-      adj[a]!.push(b);
-      adj[b]!.push(a);
+      (adj[a] ??= []).push(b);
+      (adj[b] ??= []).push(a);
     }
   };
   const dirty: Uint8Array = new Uint8Array(count);
@@ -241,7 +241,7 @@ function solveNext(
 
   for (let head: number = 0; head < queue.length; ++head) {
     const at: number = queue[head]!;
-    for (const next of adj[at]!) markDirty(next);
+    for (const next of adj[at] ?? []) markDirty(next);
   }
 
   if (queue.length === openCount)

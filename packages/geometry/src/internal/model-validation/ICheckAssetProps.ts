@@ -14,5 +14,7 @@ export interface ICheckAssetProps {
   media: ReadonlySet<AutoMovieTextureMediaType>;
   out: IAutoMovieViolationCollector;
   input: IAutoMovieTextureClosureInput;
+  /** Why the reader could not supply the recorded bytes. */
+  refusal?: string;
   records: ReadonlyMap<string, IAutoMovieAssetProvenance>;
 }

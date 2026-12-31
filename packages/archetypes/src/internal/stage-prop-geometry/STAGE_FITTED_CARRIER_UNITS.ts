@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageFittedCarrier } from "../../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
+import type { AutoMovieArchetypeStageFittedCarrier } from "../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
 
 /** The unit of each size of a fitted carrier. */
 export const STAGE_FITTED_CARRIER_UNITS: Readonly<

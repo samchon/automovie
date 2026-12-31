@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
+import type { AutoMovieArchetypeDeck } from "../models/vehicles/water/AutoMovieArchetypeDeck";
 
 /**
  * The guardrail a deck takes where its author states none: the lightest and most

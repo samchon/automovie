@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import { AutoMovieArchetypeGarmentStorage } from "../../templates/furniture/AutoMovieArchetypeGarmentStorage";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -39,14 +39,14 @@ const OWN = {
   },
 } as const;
 const hanger = (changes: Changes = {}) =>
-  AutoMovieArchetypeGarmentStorage.create({
+  AutoMovieArchetypeGarmentStorage.part({
     kind: "clothesHanger",
     ...HANGER,
     ...changes,
   });
 
 const rack = (changes: Changes = {}) =>
-  AutoMovieArchetypeGarmentStorage.create({
+  AutoMovieArchetypeGarmentStorage.part({
     kind: "garmentRack",
     ...RACK,
     ...changes,

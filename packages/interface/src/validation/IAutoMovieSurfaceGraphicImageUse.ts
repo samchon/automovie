@@ -13,6 +13,9 @@ export interface IAutoMovieSurfaceGraphicImageUse {
   /** Id of the registered model of the prop the graphic is shown on. */
   model: string;
 
+  /** Index of the exact model when different scopes can use the same id. */
+  modelIndex?: number;
+
   /** Image id the model carries, or a project asset path. */
   asset: string;
 }

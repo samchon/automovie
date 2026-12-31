@@ -1,15 +1,13 @@
 import type {
-  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
+import type { AutoMovieArchetypeStageWorm } from "../models/props/equipment/AutoMovieArchetypeStageWorm";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
@@ -32,7 +30,6 @@ export function declareWormBranch(
   parts: readonly Element[];
   connection: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>;
 } {
-  const pieces: number = Math.max(1, Math.round(build.turns * PIECES));
   const thick = quantity<Dimension>("branchDiameter");
   const tip = scaled<Dimension>(build.point, thick);
   const room = difference<Dimension>(
@@ -43,25 +40,7 @@ export function declareWormBranch(
     0.5,
     difference(quantity("coilDiameter"), thick),
   );
-  const radius = (piece: number) =>
-    scaled<Dimension>(
-      0.5 * (build.taper + ((1 - build.taper) * piece) / pieces),
-      thick,
-    );
-  /** The place a stated number of pieces up the branch. */
-  const at = (
-    piece: number,
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, Dimension> => ({
-    part: null,
-    offset: {
-      y: sum(
-        tip,
-        scaled(piece / pieces, difference(scaled(build.wound, room), tip)),
-      ),
-    },
-    turn: { y: start + (360 * build.turns * piece) / pieces },
-    reach: { x: out },
-  });
+  const radius = scaled<Dimension>(0.5, thick);
   return {
     parts: [
       {
@@ -70,32 +49,26 @@ export function declareWormBranch(
           type: "tube",
           stations: [
             { y: 0, outer: scaled(build.tip, thick) },
-            { y: tip, outer: radius(0) },
+            { y: tip, outer: scaled(build.taper, radius) },
           ],
         },
         color,
       },
-      ...Array.from(
-        { length: pieces },
-        (_, piece): Element => ({
-          id: `${id}-${piece}`,
-          shape: {
-            type: "strut",
-            radius: radius(piece + 1),
-            round: true,
-            from: at(piece),
-            to: at(piece + 1),
-          },
-          color,
-        }),
-      ),
       {
-        id: `${id}Neck`,
+        id,
         shape: {
-          type: "strut",
-          radius: radius(pieces),
-          from: at(pieces),
-          to: { part: null, offset: { y: room } },
+          type: "path",
+          radius,
+          round: true,
+          points: [{ x: 0, y: tip, z: 0 }, { x: 0, y: room, z: 0 }],
+          helix: {
+            start,
+            turns: build.turns,
+            radius: out,
+            rise: difference(scaled(build.wound, room), tip),
+            segmentsPerTurn: 12,
+            taper: build.taper,
+          },
         },
         color,
       },
@@ -109,6 +82,3 @@ export function declareWormBranch(
 type Dimension = LongImplementDrawDimension;
 
 type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
-/** Straight pieces to one turn of a branch. */
-const PIECES: number = 12;

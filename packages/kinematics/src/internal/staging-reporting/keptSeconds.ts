@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import { StatementWalk } from "../motion-measuring/StatementWalk";
@@ -18,7 +18,7 @@ export function keptSeconds(
   const walk: StatementWalk = new StatementWalk(resolved);
   walk.window();
   const found: Set<number> = new Set();
-  for (const direction of Reading.DIRECTION_NAMES) {
+  for (const direction of AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES) {
     const stated = resolved.statement.hold?.[direction];
     if (stated?.type === "bounded") walkBounds(walk, seconds, stated);
     else if (stated?.type === "held")

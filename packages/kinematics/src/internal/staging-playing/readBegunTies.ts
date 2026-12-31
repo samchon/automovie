@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import { AutoMovieKinematicsTieCarrying } from "../../services/AutoMovieKinematicsTieCarrying";
+import { carryBodyTies } from "../joint-keeping/carryBodyTies";
 
 /**
  * Read what the ties of the bodies that begin to exist in a leg remember from the poses in which it has
@@ -36,21 +37,22 @@ export function readBegunTies(props: {
     const begin: number = seconds[body.from]!;
     if (
       known === undefined ||
-      !(from <= begin && begin < until && begin < seconds[body.to]!)
+      begin < from || begin >= until || begin >= seconds[body.to]!
     )
       continue;
     const motion: IAutoMovieStagedMotion | null = props.motion();
     if (motion === null) return null;
-    const read: readonly ITieState[] = AutoMovieKinematicsTieCarrying.carry(
+    const misses = AutoMovieKinematicsTieCarrying.missesOf(body.rig, staging.tolerance);
+    const read: readonly ITieState[] = carryBodyTies(
       body,
-      null,
+      body.start?.ties ?? null,
       AutoMovieKinematicsTieCarrying.valuesAt(motion, number, begin, "right"),
       staging.tolerance,
+      misses,
     );
     states.set(body.id, read);
-    const miss: number = Math.min(
-      ...AutoMovieKinematicsTieCarrying.missesOf(body.rig, staging.tolerance),
-    );
+    let miss = Infinity;
+    for (const value of misses) miss = Math.min(miss, value);
     const isNear = (one: number, other: number): boolean =>
       Math.abs(one - other) <= miss;
     isOther ||= read.some(({ engaged, at, caught }, index) => {

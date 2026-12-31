@@ -4,20 +4,19 @@ import type {
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
+import type { ICompiledScene } from "../binding/ICompiledScene";
 import type { IFilmResult } from "../binding/IFilmResult";
 import { refuse } from "../diagnostics/refuse";
-import { prepareStagedInstant } from "./prepareStagedInstant";
+import { stagedInstant } from "./stagedInstant";
 
 /** The second of an endpoint that a staging declares, with its offset. */
 export function stagedBound(
   { motion, report }: Pick<IAutoMovieStagingCompilation, "motion" | "report">,
   bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotMoment>,
-  instant: ReturnType<typeof prepareStagedInstant> = prepareStagedInstant(
-    motion,
-    report,
-  ),
+  scene: Pick<ICompiledScene, "instant" | "readReport">,
+  onReport?: () => void,
 ): IFilmResult<number> {
-  const found: IFilmResult<number> = instant(bound);
+  const found: IFilmResult<number> = stagedInstant(scene, motion, report, bound, onReport);
   if (!found.success) return found;
   const second: number = found.value + bound.offset;
   const { start, end } = motion.interval;

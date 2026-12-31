@@ -42,6 +42,7 @@ export const POSITION_PASS: IAutoMovieRenderPass = {
           "position",
           (): THREE.ShaderMaterial =>
             makePositionMaterial(Number(values.period)),
+          String(values.period),
         ),
     ),
 };

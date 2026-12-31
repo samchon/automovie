@@ -313,6 +313,61 @@ describe("the tight way of a line", (): void => {
     assert.deepEqual(missed, []);
   });
 
+  test("a tangent divides two stretches at its point of contact and a positive gap leaves one", () => {
+    for (const axis of [AXIS, null]) for (const sign of [1, -1]) {
+      const over = (y: number) => tautLine([
+        point(-sign * 2, y), disc(0, 0, 1, at(0, 1), axis), point(sign * 2, y),
+      ]);
+      const { pieces } = over(1);
+      assert.deepEqual(pieces.map(({ type }) => type), ["span", "contact", "span"]);
+      const middle = pieces[1]!;
+      assert.ok(middle.type === "contact");
+      assert.equal(middle.length, 0);
+      assert.ok(vclose(middle.from, at(0, 1), 1e-15));
+      assert.ok(vclose(middle.tangent(0), at(sign, 0), 1e-15));
+      assert.deepEqual(over(1 + Number.EPSILON).pieces.map(({ type }) => type), ["span"]);
+    }
+  });
+
+  test("hangs twice over a chain of three supports, whose middle one carries both runs", (): void => {
+    const missed: string[] = [];
+    for (const radius of [0.125, 2]) for (const sign of [1, -1]) for (const axis of [AXIS, null]) {
+      const stops: ILineStop[] = [
+        point(-sign * 6 * radius, 0),
+        ...[-4, 0, 4].map((x) => disc(sign * x * radius, 0, radius, at(0, 1), axis)),
+        point(sign * 6 * radius, 0),
+      ];
+      // Each run between two supports is the one over two supports above: half of it spans 7R/5 and
+      // is 3a/4 long, and it leaves its supports 3R/5 inside their axes.
+      const half: number = 7 * radius / 5;
+      const a: number = half / Math.LN2;
+      const length: number = 2 * radius * (Math.sqrt(3) + Math.PI / 6) + 4 * radius * asinBinary64(3 / 5) + 3 * a;
+      const taut = layLine(stops, null, 1e-4);
+      const line = layLine(stops, length, 1e-4, [1, 2]);
+      assert.equal(taut.taut, line.taut);
+      assert.ok(nclose(taut.taut, 2 * radius * (Math.sqrt(3) + Math.PI / 6) + 8 * radius, 1e-12 * radius));
+      assert.deepEqual([line.from, line.to], [taut.from, taut.to]);
+      for (const middle of [-2, 2]) {
+        const low: IAutoMovieVector3 = at(middle * radius, 4 * radius / 5 - a / 4);
+        const near = (place: IAutoMovieVector3): number => {
+          let gap: number = Infinity;
+          for (let i: number = 1; i < line.points.length; ++i)
+            gap = Math.min(gap, preparePointSegmentLength(line.points[i - 1]!, line.points[i]!)(place));
+          return gap;
+        };
+        // The lowest place lies a (5/4 - 1) below both contacts.
+        if (near(low) > 1e-4) missed.push(JSON.stringify({ radius, sign, axis, middle, low: near(low) }));
+        for (const side of [-1, 1]) {
+          const contact: IAutoMovieVector3 = at(middle * radius + side * half, 4 * radius / 5);
+          const departure: number = Math.min(...line.points.map((p) => distance(p, contact)));
+          const clear: number = near(at((middle + 2 * side) * radius, 0)) - radius;
+          if (departure > 1e-4 / 8 || clear < -1e-4 / 16) missed.push(JSON.stringify({ radius, sign, axis, middle, side, departure, clear }));
+        }
+      }
+    }
+    assert.deepEqual(missed, []);
+  });
+
   test("bounds actual catenary chord deviation including the horizontal middle chord", (): void => {
     const missed: string[] = [];
     for (const scale of [1, 0.125, 2]) {
@@ -568,4 +623,90 @@ test("tautLine sweeps a single drum once and scans chains of missed drums linear
     point(3, -0.5),
   ]);
   assert.ok(nclose(two.length, 4 + 2 * Math.sqrt(0.75) + 2 * 0.5 * (Math.PI / 6), 1e-10));
+});
+
+test("tautLine lays a drum again only when a place beside it has moved", (): void => {
+  const counted = (x: number, y: number): { readonly stop: ILineStop; readonly reads: () => number } => {
+    let reads: number = 0;
+    return {
+      stop: {
+        type: "round",
+        at: at(x, y),
+        get radius(): number {
+          ++reads;
+          return 0.5;
+        },
+        axis: AXIS,
+        side: at(0, 1),
+      },
+      reads: () => reads,
+    };
+  };
+  // Two drums far below the line, between two ends: nothing beside them ever moves.
+  const [alone, beside] = [counted(5, -3), counted(8, -3)];
+  tautLine([point(3, -0.5), alone.stop, beside.stop, point(10, -0.5)]);
+  const [first, second] = [counted(5, -3), counted(8, -3)];
+  const crossed = counted(-1, 0);
+  const line = tautLine([
+    point(-3, 0.5),
+    crossed.stop,
+    disc(1, 0, 0.5, at(0, -1)),
+    point(3, -0.5),
+    first.stop,
+    second.stop,
+    point(10, -0.5),
+  ]);
+  // The crossing drums take several turns, and the two missed ones are laid as often as alone.
+  assert.ok(crossed.reads() > alone.reads(), `${crossed.reads()} reads of a drum that moves`);
+  assert.equal(first.reads(), alone.reads());
+  assert.equal(second.reads(), beside.reads());
+  assert.ok(nclose(line.length, 4 + 2 * Math.sqrt(0.75) + 2 * 0.5 * (Math.PI / 6) + 7, 1e-10), `${line.length}`);
+});
+
+test("Certify a recurrence for uniformly spaced hanging line heights", (): void => {
+  const directY = (
+    start: IAutoMovieVector3,
+    end: IAutoMovieVector3,
+    length: number,
+    within: number,
+  ): readonly number[] => {
+    const dx: number = end.x - start.x;
+    const rise: number = end.y - start.y;
+    const dz: number = end.z - start.z;
+    const wide: number = Math.hypot(dx, dz);
+    const flat: number = Math.sqrt((length - rise) * (length + rise));
+    const half: number = hangingCurve(flat / wide, Math.max(Number.EPSILON, within / (32 * length)));
+    const size: number = wide / (2 * half);
+    const middle: number = Math.asinh(rise / flat);
+    const first: number = middle - half;
+    const stepBound: number = Math.sqrt((8 * within) / size);
+    const step: number = Math.min(0.5, stepBound * expBinary64(-Math.min(0.5, stepBound) / 4));
+    const count: number = Math.max(1, Math.ceil((2 * half) / step));
+    const ys: number[] = [start.y];
+    for (let i: number = 1; i < count; ++i) {
+      const s: number = (2 * half * i) / count;
+      ys.push(start.y + 2 * size * Math.sinh(first + s / 2) * Math.sinh(s / 2));
+    }
+    ys.push(end.y);
+    return ys;
+  };
+
+  const cases: readonly { readonly name: string; readonly start: IAutoMovieVector3; readonly end: IAutoMovieVector3; readonly length: number; readonly within: number }[] = [
+    { name: "flat-8", start: at(0, 0), end: at(10, 0), length: 10.0005, within: 1e-4 },
+    { name: "moderate-16", start: at(0, 0), end: at(10, 2), length: 13, within: 2e-3 },
+    { name: "steep-long", start: at(0, 0), end: at(4, 3), length: 12, within: 5e-4 },
+    { name: "very-slack", start: at(0, 0), end: at(1, 0), length: 8, within: 1e-3 },
+  ];
+
+  for (const { name, start, end, length, within } of cases) {
+    const span = hangSpan(start, end, length, within);
+    const expected = directY(start, end, length, within);
+    assert.equal(span.points.length, expected.length, name);
+    let maxErr: number = 0;
+    for (let i: number = 0; i < expected.length; ++i) {
+      const err: number = Math.abs(span.points[i]!.y - expected[i]!);
+      if (err > maxErr) maxErr = err;
+    }
+    assert.ok(maxErr <= within * 1e-3 + 1e-12, `${name}: maxErr=${maxErr} vs within=${within}`);
+  }
 });

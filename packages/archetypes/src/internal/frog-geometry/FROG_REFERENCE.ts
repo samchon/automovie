@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
+import type { AutoMovieArchetypeFrog } from "../models/animals/wildlife/AutoMovieArchetypeFrog";
 
 /** The sizes are estimates that an author can state over. */
 export const FROG_REFERENCE: Readonly<

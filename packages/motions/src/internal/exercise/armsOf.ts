@@ -5,10 +5,10 @@ import type {
 
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { grip } from "../handling/grip";
 import { bounded } from "../statement/bounded";
-import { onPart } from "../statement/onPart";
 import { SIDES } from "../whole-body/SIDES";
 import { armBends } from "../whole-body/armBends";
 import type { IExerciseCourse } from "./IExerciseCourse";
@@ -36,8 +36,8 @@ export function armsOf(
     });
     return {
       ends: [
-        ...shown.flatMap(({ side, at: place }) => (place === undefined ? [] : [{ end: onPart(body, `${side}Palm`), target: grip.placeFor({ ...place, body, side }), hold: NEARLY }])),
-        ...meets.map(([end, target, hold]) => ({ end: onPart(body, end), target, hold })),
+        ...shown.flatMap(({ side, at: place }) => (place === undefined ? [] : [{ end: AutoMovieMotionFrame.on(body, `${side}Palm`), target: grip.placeFor({ ...place, body, side }), hold: NEARLY }])),
+        ...meets.map(([end, target, hold]) => ({ end: AutoMovieMotionFrame.on(body, end), target, hold })),
       ],
       bends: shown.flatMap(({ side, arm, fingers }) => [
         ...(arm === undefined ? [] : armBends({ body, side }, arm)),

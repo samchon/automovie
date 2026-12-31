@@ -5,6 +5,7 @@ import { type ReactElement, useEffect, useRef, useState } from "react";
 import { REDUCED_MOTION } from "../../stage/REDUCED_MOTION";
 import { TurnedCanvas } from "../../stage/TurnedCanvas";
 import type { IMotion } from "../catalog/MOTIONS";
+import { describeMotion } from "../runtime/describeMotion";
 import type { IMotionView } from "./mountMotion";
 import styles from "./motions.module.css";
 
@@ -20,12 +21,14 @@ export function MotionStage({ motion: { id, title, text }, close }: {
   const [playing, setPlaying] = useState(false);
   const [second, setSecond] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [report, setReport] = useState<ReturnType<typeof describeMotion>>();
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     const element = canvas.current!;
     setState("loading");
+    setReport(undefined);
     setSecond(0);
     heading.current!.focus();
     import("./mountMotion")
@@ -33,6 +36,7 @@ export function MotionStage({ motion: { id, title, text }, close }: {
       .then((mounted) => {
         if (signal.aborted) return mounted.unmount();
         view.current = mounted;
+        setReport(describeMotion(mounted.findings, mounted.checks));
         setDuration(mounted.duration);
         setState("ready");
         play(!window.matchMedia(REDUCED_MOTION).matches);
@@ -90,6 +94,10 @@ export function MotionStage({ motion: { id, title, text }, close }: {
         <button type="button" disabled={!ready} onClick={() => view.current?.reset()}>Reset view</button>
       </div>
       <p className="am-muted am-hint">Drag the picture to look around.</p>
+      {report?.summary && <details>
+        <summary>{title} · {report.summary}</summary>
+        <pre className="am-message">{report.text}</pre>
+      </details>}
     </section>
   );
 }

@@ -4,8 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
-import { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { findChannel } from "../contents-weighing/findChannel";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { STATE } from "../free-flight/STATE";
 import { fillShape } from "../free-flight/fillShape";
@@ -13,6 +14,8 @@ import { prepareFlightBody } from "../free-flight/prepareFlightBody";
 import { FRAME } from "../influence/FRAME";
 import { assumeMass } from "../influence/assumeMass";
 import { carryFrame } from "../influence/carryFrame";
+import type { createWaveFrameCache } from "../influence/createWaveFrameCache";
+import { prepareInfluence } from "../influence/prepareInfluence";
 import { readMoveFrame } from "../influence/readMoveFrame";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import type { IBodyMass } from "./IBodyMass";
@@ -65,11 +68,11 @@ export function prepareRigids(
   props: AutoMoviePhysicsLooseSimulation.IProps,
   parts: { readonly matters: readonly ILooseMatter[]; readonly carried: readonly ILooseMatter[] },
   movers: ILooseMover[],
+  rest: Float64Array,
+  waveCache?: ReturnType<typeof createWaveFrameCache>,
 ): IPreparedRigids {
   const { bodies, laws, gravity, interval, tolerance } = props;
-  const rest: Float64Array = Float64Array.from(
-    parts.matters.flatMap((matter) => [...matter.rest]),
-  );
+  let initial: Float64Array | undefined;
   const listed: Omit<ILooseRigid, "reach" | "outside" | "watch">[] = [];
   /** Prepares what acts on each of them, in their order. */
   const acts: (() => Pick<ILooseRigid, "outside" | "watch">)[] = [];
@@ -117,10 +120,20 @@ export function prepareRigids(
 
     /** The link behind a loose joint with which each one moves, or -1 for those of the root. */
     const leaders: number[] = [];
+    const groupsByLeader = new Map<number, number[]>();
+    const declaredById = new Map<string, IAutoMovieRigLink>();
+    for (const member of rig.links) {
+      const { id } = member;
+      if (!declaredById.has(id)) declaredById.set(id, member);
+    }
     /** Whether something leads a joint between each link and that one. */
     const moves: boolean[] = [];
     for (const [link, { parent, first, count }] of links.entries()) {
       leaders.push(hung.has(link) ? link : parent >= 0 ? leaders[parent] : -1);
+      const leader = leaders[link];
+      const group = groupsByLeader.get(leader);
+      if (group) group.push(link);
+      else groupsByLeader.set(leader, [link]);
       moves.push(
         !hung.has(link) && ((parent >= 0 && moves[parent]) || Array.from({ length: count }, (
           _,
@@ -136,12 +149,13 @@ export function prepareRigids(
     if (led.length > 0)
       report.tell("reference", [body, ...led], "the movement of each link that something leads against what is loose", `Something leads the joints of links ${led.join(", ")} of body ${body}, and what carries them is loose. How they move against it is not given, so they stand as at second ${interval.start}.`, "Give the movement of these links against the link that carries them loose.");
     // A vessel weighs over the whole interval what it holds at its begin.
+    const channel = findChannel(resolved);
     const values: readonly number[] = readBeginValues(given, interval.start);
     const frames: readonly Float64Array[] = readLinkFrames(resolved, values);
 
     /** List the links of a rigid body, and tell what carries them and their solids. */
     function gather(rigid: number, leader: number): readonly IMember[] {
-      return [...links.keys()].filter((link) => leaders[link] === leader).map((
+      return (groupsByLeader.get(leader) ?? []).map((
         link,
       ): IMember => {
         const first: boolean = leader < 0 ? links[link].parent < 0 : link === leader;
@@ -150,7 +164,7 @@ export function prepareRigids(
         const move: IMember["move"] = given && !standsWithin(given, interval.start, interval.end) ? given : null;
         const shift: number = move ? shifts.push({ rigid, link, move }) - 1 : -1;
         seats.set(`${body}/${link}`, { rigid, frame: move ? createUpright() : frame, shift });
-        const declared = rig.links.find(({ id }) => id === links[link].id)!;
+        const declared = declaredById.get(links[link].id)!;
         const own: readonly IAutoMovieRigSolid[] = declared.solids.filter((
           { kind },
         ) => kind !== "terrain");
@@ -160,7 +174,7 @@ export function prepareRigids(
           solids.push({ part: { body, link, loose: null }, solid: first || move ? solid : placeSolid(frame, solid), clearance: 0, rigid, shift, material: rig.materials?.find((
             { id },
           ) => id === solid.material) ?? null });
-        return { ...weighLink(report, { ...declared, solids: own }, [body, link], resolved, values), link, declared, frame, move, solids: own };
+        return { ...weighLink(report, { ...declared, solids: own }, [body, link], resolved, values, channel), link, declared, frame, move, solids: own };
       });
     }
     /**
@@ -172,10 +186,8 @@ export function prepareRigids(
       members: readonly IMember[],
       mass: number,
     ): Pick<ILooseRigid, "outside" | "watch"> {
-      let states: Float64Array = Float64Array.from(
-        { length: STATE * listed.length },
-        (_, k) => (k % STATE === 6 ? 1 : 0),
-      );
+      if (laws.length === 0) return { outside: null };
+      let states: Float64Array | undefined;
       let places: Float64Array = rest;
       let watches: boolean = false;
       function follow(
@@ -187,10 +199,16 @@ export function prepareRigids(
         watches ||= leavesOf(end).some(({ mover }) => mover < 0);
         return {
           type: "told",
-          read: (second, out): void =>
-            out.set(
-              readEnd({ movers, rigids: listed, shifts, report, distance: tolerance.distance }, end, places, states, second).frame!,
-            ),
+          read: (second, out): void => {
+            if (!states) {
+              initial ??= Float64Array.from(
+                { length: STATE * listed.length },
+                (_, k) => (k % STATE === 6 ? 1 : 0),
+              );
+              states = initial;
+            }
+            out.set(readEnd({ movers, rigids: listed, shifts, report, distance: tolerance.distance }, end, places, states, second).frame!);
+          },
         };
       }
       const acting: readonly AutoMoviePhysicsInfluencePreparing.ILaw[] = seatLaws(
@@ -202,24 +220,27 @@ export function prepareRigids(
       );
       if (acting.length === 0) return { outside: null };
       const outside: AutoMoviePhysicsInfluencePreparing.IReader | null = report.take(
-        AutoMoviePhysicsInfluencePreparing.prepare({
-          body: {
-            body,
-            links: members.map((one, place) => ({
-              mass: members.length === 1 ? mass : one.mass,
-              centre: one.centre,
-              solids: one.declared.solids,
-              flow: one.declared.flow ?? null,
-              moves: place === 0
-                ? null
-                : (one.move ?? createStillMove(one.frame, interval.start)),
-            })),
+        prepareInfluence(
+          {
+            body: {
+              body,
+              links: members.map((one, place) => ({
+                mass: members.length === 1 ? mass : one.mass,
+                centre: one.centre,
+                solids: one.declared.solids,
+                flow: one.declared.flow ?? null,
+                moves: place === 0
+                  ? null
+                  : (one.move ?? createStillMove(one.frame, interval.start)),
+              })),
+            },
+            laws: acting,
+            gravity,
+            interval,
+            tolerance: tolerance.distance,
           },
-          laws: acting,
-          gravity,
-          interval,
-          tolerance: tolerance.distance,
-        }),
+          waveCache,
+        ),
       );
       if (!watches) return { outside };
       return {

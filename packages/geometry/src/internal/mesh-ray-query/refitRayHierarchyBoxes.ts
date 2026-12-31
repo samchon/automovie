@@ -1,8 +1,7 @@
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 
 /**
- * Refit a median-split hierarchy's node boxes to moved vertices of the same
- * topology.
+ * Refit a ray hierarchy's node boxes to moved vertices of the same topology.
  *
  * The node tree, leaf ranges and traversal order stay those of the initial
  * build. Leaf boxes are rescanned from the current triangle corners and each
@@ -11,12 +10,18 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
  * reaches both children before the parent.
  * https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/geometry/bvh/BVH_model-inl.h#L942-L1027
  *
+ * With `moved`, only the leaves of a named vertex are rescanned and only the
+ * boxes above them are merged. All else keeps what the last refit wrote into
+ * the same buffers, so the result is that of a whole refit.
+ *
  * @reference [FCL](https://github.com/flexible-collision-library/fcl): the bottom-up
  * refit of a box hierarchy
  * @param triangles Receives each triangle's own lower and upper bounds in
  *   original mesh order when a query also compares primitives inside leaves.
  *   As in Bullet's btGImpactBvh::refit, each primitive contributes one box.
  *   https://github.com/bulletphysics/bullet3/blob/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb/src/BulletCollision/Gimpact/btGImpactBvh.cpp#L195-L231
+ * @param outBox Receives the boxes. Without one that holds every node a new array is
+ *   made and the whole tree refitted, whatever `moved` names.
  */
 export function refitRayHierarchyBoxes(
   tree: Pick<IRayHierarchy, "leftChild" | "rightChild" | "first" | "span" | "order">,
@@ -24,16 +29,40 @@ export function refitRayHierarchyBoxes(
   indices: ArrayLike<number>,
   triangles?: Float64Array,
   outBox?: Float64Array,
+  /** Receives the posed triangles in leaf order for nearest-point and ray queries. */
+  corners?: Float64Array,
+  /** One for prepared scalar offsets, three for ordinary vertex indices. */
+  stride: 1 | 3 = 3,
+  /**
+   * One flag for each vertex, set on every vertex that has changed since the
+   * last refit into the same buffers. A change of the sign of zero counts.
+   */
+  moved?: ArrayLike<number>,
 ): Float64Array {
   const { leftChild, rightChild, first, span, order } = tree;
   const nodeCount: number = leftChild.length;
-  const box: Float64Array =
-    outBox !== undefined && outBox.length >= 6 * nodeCount
-      ? outBox
-      : new Float64Array(6 * nodeCount);
+  const kept: boolean = outBox !== undefined && outBox.length >= 6 * nodeCount;
+  const box: Float64Array = kept ? outBox! : new Float64Array(6 * nodeCount);
+  const dirty: Uint8Array | undefined =
+    kept && moved !== undefined ? new Uint8Array(nodeCount) : undefined;
   for (let node: number = nodeCount - 1; node >= 0; --node) {
     const at: number = 6 * node;
     const left: number = leftChild[node]!;
+    if (dirty !== undefined) {
+      let changed: boolean = false;
+      if (left >= 0)
+        changed = dirty[left] === 1 || dirty[rightChild[node]!] === 1;
+      else {
+        const end: number = first[node]! + span[node]!;
+        for (let i: number = first[node]!; i < end && !changed; ++i) {
+          const ti: number = 3 * order[i]!;
+          for (let k: number = ti; k < ti + 3 && !changed; ++k)
+            changed = moved![(stride * indices[k]!) / 3] === 1;
+        }
+      }
+      if (!changed) continue;
+      dirty[node] = 1;
+    }
     if (left >= 0) {
       const l: number = 6 * left;
       const r: number = 6 * rightChild[node]!;
@@ -67,9 +96,9 @@ export function refitRayHierarchyBoxes(
     for (let i: number = first[node]!; i < end; ++i) {
       const t: number = order[i]!;
       const ti: number = 3 * t;
-      const pa: number = 3 * indices[ti]!;
-      const pb: number = 3 * indices[ti + 1]!;
-      const pc: number = 3 * indices[ti + 2]!;
+      const pa: number = stride * indices[ti]!;
+      const pb: number = stride * indices[ti + 1]!;
+      const pc: number = stride * indices[ti + 2]!;
       const ax: number = positions[pa]!;
       const bx: number = positions[pb]!;
       const cx: number = positions[pc]!;
@@ -83,6 +112,18 @@ export function refitRayHierarchyBoxes(
       const az: number = positions[pa + 2]!;
       const bz: number = positions[pb + 2]!;
       const cz: number = positions[pc + 2]!;
+      if (corners !== undefined) {
+        const dst: number = 9 * i;
+        corners[dst] = ax;
+        corners[dst + 1] = ay;
+        corners[dst + 2] = az;
+        corners[dst + 3] = bx;
+        corners[dst + 4] = by;
+        corners[dst + 5] = bz;
+        corners[dst + 6] = cx;
+        corners[dst + 7] = cy;
+        corners[dst + 8] = cz;
+      }
       const minZ: number = az < bz ? (az < cz ? az : cz) : bz < cz ? bz : cz;
       const maxZ: number = az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz;
       if (triangles !== undefined) {

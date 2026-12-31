@@ -11,13 +11,19 @@ export class FormFailure extends RangeError {
   public readonly errors: readonly IAutoMovieCompilerRegistry.IRelative<"closure" | "range">[];
 
   public constructor(
-    producer: string,
-    errors: readonly IAutoMovieGeometryError[],
+    private readonly producer: string,
+    private readonly faults: readonly IAutoMovieGeometryError[],
   ) {
-    super(errors.map((item) => item.reason).join(" / "));
-    this.errors = errors.map((item) => familyFinding(producer,
+    super(faults.map((item) => item.reason).join(" / "));
+    this.errors = faults.map((item) => familyFinding(producer,
       item.kind === "measurement" || item.kind === "surface" ? "range" : "closure",
       findingSegments(item.path), typeof item.value === "number" && Math.abs(item.value) !== Infinity ? item.value : null,
       item.reason, item.fix, item.expected));
+  }
+
+  /** The same failure of a form that another one holds at `place`, such as `bodies[2].form`. */
+  public within(place: string): FormFailure {
+    return new FormFailure(this.producer, this.faults.map((fault) =>
+      ({ ...fault, path: fault.path.replace("$input", `$input.${place}`) })));
   }
 }

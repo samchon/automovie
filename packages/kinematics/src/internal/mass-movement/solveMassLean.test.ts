@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -20,18 +20,18 @@ describe("Closed form of a mass over its load", (): void => {
     const end = point(0.07, -0.001);
     type IPoint = ReturnType<ReturnType<typeof solveMassLean>[number]>;
     const same = (a: IPoint, b: IPoint): void => {
-      assert.ok(V.distance(a.place, b.place) < 1e-12);
-      assert.ok(V.distance(a.rate, b.rate) < 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(a.place, b.place) < 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(a.rate, b.rate) < 1e-12);
     };
     // The split changes the representation at wT = 1. A long span must never need a growing exponential.
     for (const span of [5e-10, 1e-6, 1e-3, 0.99 / speed, 1 / speed, 1.01 / speed, 800 / speed]) {
       for (const curved of [false, true]) {
         const origin = point(0.01, -0.1);
-        const rate = V.scale(point(0.07, -0.03), 1 / span);
-        const bend = curved ? V.scale(point(-0.05, 0.09), 1 / (span * span)) : zero;
+        const rate = AutoMovieGeometryVector3.scale(point(0.07, -0.03), 1 / span);
+        const bend = curved ? AutoMovieGeometryVector3.scale(point(-0.05, 0.09), 1 / (span * span)) : zero;
         const load = (u: number, seconds: number): IPiece => ({
           ...base, seconds,
-          load: [V.addScaled(V.addScaled(origin, rate, u), bend, u * u), V.addScaled(rate, bend, 2 * u), bend],
+          load: [AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(origin, rate, u), bend, u * u), AutoMovieGeometryVector3.addScaled(rate, bend, 2 * u), bend],
         });
         const half: number = span / 2;
         const one = solveMassLean([before, load(0, span), after], start, end);
@@ -53,7 +53,7 @@ describe("Closed form of a mass over its load", (): void => {
     const direction = { x: 1, y: 0, z: 0 };
     const pulse = {
       ...base, seconds,
-      load: [zero, V.scale(direction, 1 / seconds), V.scale(direction, -1 / (seconds * seconds))],
+      load: [zero, AutoMovieGeometryVector3.scale(direction, 1 / seconds), AutoMovieGeometryVector3.scale(direction, -1 / (seconds * seconds))],
     } as const;
     // At the start, c' = w² ∫ exp(-wt) p(t) dt. The area under this pulse is T/6.
     const first = solveMassLean([pulse], zero, zero)[0]!;
@@ -64,7 +64,7 @@ describe("Closed form of a mass over its load", (): void => {
     const joined = solveMassLean([pulse, { ...base, kept: 0.7, shift, seconds: 0.1, load: null }], zero, zero);
     const left = joined[0]!(seconds);
     const right = joined[1]!(0);
-    assert.ok(V.distance(right.place, V.addScaled(shift, left.place, 0.7)) < 1e-12);
-    assert.ok(V.distance(right.place, left.place) > 0.1);
+    assert.ok(AutoMovieGeometryVector3.distance(right.place, AutoMovieGeometryVector3.addScaled(shift, left.place, 0.7)) < 1e-12);
+    assert.ok(AutoMovieGeometryVector3.distance(right.place, left.place) > 0.1);
   });
 });

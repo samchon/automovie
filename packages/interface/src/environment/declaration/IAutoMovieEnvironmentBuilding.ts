@@ -43,7 +43,8 @@ export interface IAutoMovieEnvironmentBuilding {
   /**
    * Thickness of every floor slab and of every ceiling slab, metres. Each storey
    * has both, unless it is open above, so equal storeys are equal whatever lies above
-   * or below them.
+   * or below them. Address one slab in a host opening by its entry, level,
+   * room and `floor` or `ceiling`. Adjacent slabs are separate hosts.
    *
    * @exclusiveMinimum 0
    */
@@ -56,7 +57,8 @@ export interface IAutoMovieEnvironmentBuilding {
   floor?: IAutoMovieEnvironmentFinish;
 
   /**
-   * Flights between neighbouring storeys, cut through the slabs. A storey of a
+   * Flights between named landings. An unrelated storey between the landing
+   * elevations requires no stop. A flight cuts only the slabs it crosses. A storey of a
    * building that has some is not called `stairs`.
    */
   stairs?: readonly IAutoMovieEnvironmentStair[];

@@ -3,8 +3,8 @@ import { test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
-import { AutoMovieArchetypePony } from "../../models/animals/equid/AutoMovieArchetypePony";
+import { AutoMovieArchetypeDonkey } from "../../templates/animals/AutoMovieArchetypeDonkey";
+import { AutoMovieArchetypePony } from "../../templates/animals/AutoMovieArchetypePony";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 
 /**

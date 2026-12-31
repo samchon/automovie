@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
+import type { AutoMovieArchetypeRange } from "../models/architecture/interior/AutoMovieArchetypeRange";
 
 /**
  * The build of a range. Everything but the zones' diameters is an estimate.

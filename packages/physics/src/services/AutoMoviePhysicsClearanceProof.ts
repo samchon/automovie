@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieRigSolid,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -6,6 +8,7 @@ import type {
 import type { IClearanceGrounds } from "../internal/clearance/IClearanceGrounds";
 import { prepareClearanceGrounds } from "../internal/clearance/prepareClearanceGrounds";
 import { proveClearance } from "../internal/clearance/proveClearance";
+import * as proveOpeningPiecesModule from "../internal/clearance/proveOpeningPieces";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 
 /** Prove how near solids come to each other over a time or over a range of joints. */
@@ -102,6 +105,43 @@ export namespace AutoMoviePhysicsClearanceProof {
      * @multipleOf 1
      */
     readonly most: number;
+
+    /**
+     * Time- or parameter-varying solids for links whose shape changes across the domain.
+     *
+     * Links for which `solids` returns `null` keep their static solids from `bodies`.
+     * Absent, every link keeps its static solids with zero extra work.
+     */
+    readonly shapes?: IShapes;
+  }
+
+  /** Changing solids of links whose shape varies over the domain. */
+  export interface IShapes {
+    /**
+     * Read the solids of a link at one point of the domain, or `null` when that link
+     * keeps its static solids from `bodies`. Returning the same immutable array reference
+     * for equal control values lets the proof reuse prepared shapes without rebuilding.
+     */
+    readonly solids: (
+      link: number,
+      at: Float64Array,
+    ) => readonly IAutoMovieRigSolid[] | null;
+
+    /**
+     * Upper bound in metres on the total surface travel of a link's solids in the link's
+     * own frame across the entire span `[from, to]` (or across the entire parameter box
+     * `[from, to]` when several parameters vary), such that between any two points in the
+     * span or box every surface point moves by at most this distance—and over one parameter,
+     * the sum of surface travel from `from` to any interior `t` and from `t` to `to` does not
+     * exceed this bound. Endpoint differences alone do not bound an intermediate bulge or
+     * reversal. Returns `0` for links whose shape is constant throughout `[from, to]`, or
+     * `Infinity` when no bound exists.
+     */
+    readonly change: (
+      link: number,
+      from: Float64Array,
+      to: Float64Array,
+    ) => number;
   }
 
   /** Write the places of all links at one point of the domain. */
@@ -175,6 +215,13 @@ export namespace AutoMoviePhysicsClearanceProof {
      * changes by no more than the points of both balls move.
      */
     readonly read: Read;
+
+    /**
+     * Whether `read` is invariant under every common rigid transformation applied to both
+     * links (`read(T A, T B) === read(A, B)`), allowing common-ancestor motion cancellation.
+     * Absent, common motion is not cancelled.
+     */
+    readonly relative?: true;
   }
 
   /** A ball in the frame of a link. */
@@ -255,6 +302,12 @@ export namespace AutoMoviePhysicsClearanceProof {
     /** Metres, negative for a depth. */
     readonly distance: number;
 
+    /** Upper bound on clearance at this pose, including rounding, in metres. */
+    readonly gapUpperBound: number;
+
+    /** True when the exact projection is strictly below this rounded upper bound. */
+    readonly gapUpperBoundExclusive?: true;
+
     /** Nearest point of `a`, or its deepest one, in the world. */
     readonly pointA: IAutoMovieVector3;
 
@@ -310,7 +363,18 @@ export namespace AutoMoviePhysicsClearanceProof {
     const groundsOf: ReturnType<typeof prepareClearanceGrounds> = prepareClearanceGrounds();
     return (bodies) => {
       const grounds: IClearanceGrounds = groundsOf(bodies);
-      return (asked) => proveClearance(grounds, asked);
+      let active = false;
+      return (asked) => {
+        // A pose reader can ask another question while the outer walk holds
+        // its buffers. Share the prepared shapes and keep those walks apart.
+        if (active) return proveClearance(groundsOf(bodies), asked);
+        active = true;
+        try {
+          return proveClearance(grounds, asked);
+        } finally {
+          active = false;
+        }
+      };
     };
   }
 
@@ -318,4 +382,90 @@ export namespace AutoMoviePhysicsClearanceProof {
   export type Prove = (
     asked: IAsked,
   ) => IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]>;
+
+  /** Reason an opening clearance span remained undecided. */
+  export type OpeningUndecidedReason = "unsupported" | "budget" | "unresolved";
+
+  /** Inputs for ordered continuous opening clearance pieces over one time interval (#8813). */
+  export interface IOpeningPiecesProps {
+    /** Prepared clearance proof over the opening and traveler solids. */
+    readonly ask: Prove;
+
+    /** Link pairs `(a, b)` checked against `gap`. */
+    readonly pairs: readonly Pick<IPair, "a" | "b">[];
+
+    /** Half-open time domain `{ from, to }` in seconds. */
+    readonly domain: IRange;
+
+    /** Required clearance in metres (`>= 0`). */
+    readonly gap: number;
+
+    /** Falling slacks in metres for coarse-to-fine refinement (e.g. `[1e-3, 1e-5]`). */
+    readonly slacks: readonly number[];
+
+    /** Time resolution in seconds below which breach endpoints are not refined. */
+    readonly resolution: number;
+
+    /** Link placement callback. */
+    readonly place: Place;
+
+    /** Motion variation bound callback. */
+    readonly vary: Vary;
+
+    /** Optional acceleration/rate bound callback. */
+    readonly bend?: Bend;
+
+    /** Optional time-varying solids callback. */
+    readonly shapes?: IShapes;
+
+    /**
+     * Optional pose budget per refined interval; defaults to `4 * ceil(span / resolution) + 1024`.
+     */
+    readonly most?: (interval: IAutoMovieMotionInterval) => number;
+  }
+
+  /** One proven continuous breach span inside the opening domain. */
+  export interface IOpeningBlockedPiece extends IAutoMovieMotionInterval {
+    /** Index of the breaching pair in `props.pairs`. */
+    readonly pair: number;
+
+    /** Deepest witness strictly below the gap, including an exclusive upper bound equal to it. */
+    readonly worst: IWorst;
+
+    /** Upper bound on clearance at the witness, in metres. */
+    readonly gapUpperBound: number;
+  }
+
+  /** One undecided continuous clearance bracket inside the opening domain. */
+  export interface IOpeningUndecidedPiece extends IAutoMovieMotionInterval {
+    /** Index of the undecided pair in `props.pairs`. */
+    readonly pair: number;
+
+    /** Why this span remained undecided. */
+    readonly reason: OpeningUndecidedReason;
+  }
+
+  /** Ordered continuous opening clearance pieces before crossing-verdict reduction (#8813). */
+  export interface IOpeningPieces {
+    /**
+     * Proven least clearance in metres across all proven-clear spans. `Infinity` if there is
+     * none, and `-Infinity` where the request, a slack or a budget was refused. It says
+     * nothing of `undecided` spans.
+     */
+    readonly minimumLowerBound: number;
+
+    /** Proven continuous breach spans ordered by `(start, end, pair)`. */
+    readonly blocked: readonly IOpeningBlockedPiece[];
+
+    /** Unresolved continuous brackets ordered by `(start, end, pair)`. */
+    readonly undecided: readonly IOpeningUndecidedPiece[];
+  }
+
+  /**
+   * Prove ordered continuous opening clearance pieces over a 1D time domain before
+   * crossing-duration filtering or three-valued verdict reduction (#8813).
+   */
+  export function proveOpeningPieces(props: IOpeningPiecesProps): IOpeningPieces {
+    return proveOpeningPiecesModule.proveOpeningPieces(props);
+  }
 }

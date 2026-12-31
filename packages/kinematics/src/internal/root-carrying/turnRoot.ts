@@ -20,8 +20,15 @@ import { stiffShape } from "../flight-timing/stiffShape";
 import { turnsOfFlight } from "../flight-timing/turnsOfFlight";
 import { placeStarts } from "../frame-moving/placeStarts";
 import { readPose } from "../frame-moving/readPose";
+import { SHORTER } from "../least-work/SHORTER";
+import { attitudeVariation } from "../least-work/attitudeVariation";
+import { curveStretch } from "../least-work/curveStretch";
+import { multiplyVariation } from "../least-work/multiplyVariation";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassGroup } from "../mass-leading/IMassGroup";
+import { inertiaOf } from "../mass-leading/inertiaOf";
+import { inertiaOfMasses } from "../mass-leading/inertiaOfMasses";
+import type { prepareMassReaders } from "../mass-leading/prepareMassReaders";
 import { isSameList } from "../piece-joining/isSameList";
 import { partAt } from "../piece-joining/partAt";
 import type { prepareIncoming } from "../strike-resolving/prepareIncoming";
@@ -29,6 +36,8 @@ import { struckTurnings } from "../strike-resolving/struckTurnings";
 import type { BearsTurn } from "./BearsTurn";
 import type { ITurn } from "./ITurn";
 import type { ITurnPart } from "./ITurnPart";
+import type { IUnloadedAttitudeEdge } from "./IUnloadedAttitudeEdge";
+import { boundWindup } from "./boundWindup";
 import { findWindups } from "./findWindups";
 import { windRoot } from "./windRoot";
 
@@ -57,10 +66,36 @@ export function turnRoot(
   isHeld: (second: number) => boolean,
   bearsTurn: BearsTurn = () => true,
   incoming?: ReturnType<typeof prepareIncoming>,
+  massOf?: ReturnType<typeof prepareMassReaders>,
 ): IAutoMovieStagingResult<ITurned> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
   const { id, from, to } = staging.bodies[body]!;
+  const inertiaCache = new Map<string, Float64Array | null>();
+  const inertiaAt = (
+    phaseBodies: readonly number[],
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): Float64Array | null => {
+    const key = `${Object.is(second, -0) ? "-0" : second}/${side}/${phaseBodies.join(",")}`;
+    const hit = inertiaCache.get(key);
+    if (hit !== undefined) return hit;
+    let raw: Float64Array | null = null;
+    if (massOf !== undefined) {
+      const there = (massOf.turned ?? massOf)(phaseBodies)(second, side);
+      if (there.success)
+        raw = inertiaOfMasses(there.value.masses, there.value.pose.bodies, body);
+    } else {
+      const pose = readPose({ passes, staging, pieces, bodies: phaseBodies, second, side });
+      if (pose.success) {
+        const computed = inertiaOf(passes, staging, pose.value, body);
+        if (computed.success) raw = computed.value;
+      }
+    }
+    const valid = raw !== null && isPositiveDefiniteInertia(raw) ? raw : null;
+    inertiaCache.set(key, valid);
+    return valid;
+  };
   const readOwn = (
     second: number,
     side: AutoMovieCompilerSide,
@@ -91,6 +126,7 @@ export function turnRoot(
     body,
     incoming,
   );
+  const flightInertias = new Map<ITurnPart, Float64Array | null>();
   const parts: ITurnPart[] = [];
   let by: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
   let flying: IAutoMovieVector3 | null = null;
@@ -173,11 +209,16 @@ export function turnRoot(
       }),
     );
     const { value: turns } = asked;
+    const inertia: Float64Array | null = inertiaAt(
+      first.bodies,
+      interval.start,
+      isBegun ? "right" : "left",
+    );
     const flown: ReturnType<typeof passes.fly> = passes.fly(
       `${staging.staging.id}/${id}/${first.phase}`,
       {
-        // Only the attitude is asked here. The place of the mass is known, and no speed turns a body.
-        body: { body, mass: null, shape: [stiffShape(interval.start, null)], solids: [] },
+        // Only the attitude is asked here. Retain the body's real inertia so torque-free Euler precession holds.
+        body: { body, mass: null, shape: [stiffShape(interval.start, inertia)], solids: [] },
         gravity,
         tolerance,
         interval,
@@ -212,11 +253,15 @@ export function turnRoot(
     const attitude: IAutoMovieStagedCurve | null = flown.value?.pieces.attitude ??
       null;
     if (attitude === null) {
-      parts.push({ interval, by, phase: null });
+      const flightPart: ITurnPart = { interval, by, phase: null };
+      parts.push(flightPart);
+      flightInertias.set(flightPart, inertia);
       flying = null;
       continue;
     }
-    parts.push({ interval, by: attitude, phase: null });
+    const flightPart: ITurnPart = { interval, by: attitude, phase: null };
+    parts.push(flightPart);
+    flightInertias.set(flightPart, inertia);
     const arrived: ITurn = readTurn(attitude, interval.end, "left");
     flying = arrived.angular;
     // One that misses its landing arrives elsewhere too, and what follows must not jump.
@@ -238,6 +283,25 @@ export function turnRoot(
       angular: AutoMovieGeometryQuaternion.rotateVector(rule, now.angular),
     };
   };
+  const ownAttitudes: readonly IAutoMovieStagedCurve[] = pieces.flatMap((one) =>
+    one.body === body && one.attitude !== null ? [one.attitude] : [],
+  );
+  const nearestSpan = (
+    timesList: readonly (readonly number[] | Float64Array)[],
+    edge: number,
+    dir: 1 | -1,
+    limit: number,
+  ): number => {
+    let best: number = limit;
+    for (const times of timesList) {
+      for (let i: number = 0; i < times.length; ++i) {
+        const dist: number = dir * (times[i]! - edge);
+        if (dist > 1e-9 && dist < best) best = dist;
+      }
+    }
+    return best;
+  };
+  const unloadedEdges: IUnloadedAttitudeEdge[] = [];
   const windups: ReturnType<typeof findWindups> = findWindups(timed, body, parts, {
     until, isHeld, bearsTurn,
     isStruck: (second) => struck.has(second),
@@ -245,6 +309,19 @@ export function turnRoot(
       const own: IAutoMovieStagingResult<ITurn> = readOwn(second, side);
       return own.success ? own.value : null;
     })?.angular ?? null,
+    pieceSpan: (part, edge, dir) => {
+      const limit: number = dir > 0 ? part.interval.end - edge : edge - part.interval.start;
+      return "kind" in part.by
+        ? nearestSpan([part.by.times], edge, dir, limit)
+        : nearestSpan(ownAttitudes.map((c) => c.times), edge, dir, limit);
+    },
+    onEdge: ({ second, sign, flight }) => {
+      unloadedEdges.push({
+        second,
+        sign,
+        inertia: flightInertias.get(flight) ?? null,
+      });
+    },
   });
 
   return {
@@ -252,12 +329,28 @@ export function turnRoot(
     value: {
       bends: [
         ...parts.flatMap((part) => ("kind" in part.by ? [...part.by.times] : [])),
-        ...windups.map(({ edge, sign, length }) => edge + sign * length),
+        ...windups.flatMap(({ edge, sign, length }) =>
+          Array.from({ length: 5 }, (_, idx) => edge + sign * length * ((idx + 1) / 5)),
+        ),
       ],
+      unloadedEdges,
       read: (second, side, own) => {
         const part: ITurnPart = partAt(parts, second, side)!;
         const turn: ITurn = plainly(part, second, side, () => own)!;
         return part.phase === null ? turn : windRoot(windups, second, turn);
+      },
+      bound: (span, own) => {
+        const part: ITurnPart | null = partAt(parts, span.start + (span.end - span.start) / 2, "right");
+        if (part === null || span.start < part.interval.start || part.interval.end < span.end) return null;
+        const { by: rule } = part;
+        // The turn that lies on the movement so far stands, and does not change its rates.
+        const stretch: ReturnType<typeof curveStretch> = "kind" in rule ? curveStretch(rule, span) : null;
+        const turn: Float64Array | null = "kind" in rule
+          ? stretch === null ? SHORTER : attitudeVariation(stretch)
+          : own();
+        return turn === null || part.phase === null
+          ? turn
+          : windups.reduce((sum, windup) => multiplyVariation(boundWindup(windup, span), sum), turn);
       },
     },
   };
@@ -272,8 +365,39 @@ interface ITurned {
     own: ITurn,
   ) => ITurn;
 
+  /**
+   * Bound what `read` gives over a part without a bend, or give `null` where nothing bounds it.
+   *
+   * @param own Bounds the unmodified turn over the same part.
+   */
+  readonly bound: (
+    span: IAutoMovieMotionInterval,
+    own: () => Float64Array | null,
+  ) => Float64Array | null;
+
   /** Seconds at which a flight bends. */
   readonly bends: readonly number[];
+
+  /** Unloaded borne stance edges adjacent to free flights. */
+  readonly unloadedEdges: readonly IUnloadedAttitudeEdge[];
+}
+
+function isPositiveDefiniteInertia(inertia: Float64Array): boolean {
+  const [xx, yy, zz, yz, zx, xy] = inertia as unknown as readonly [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const greatest: number = Math.max(xx, yy, zz);
+  if (greatest <= 0) return false;
+  const det: number =
+    xx * (yy * zz - yz * yz) +
+    xy * (yz * zx - xy * zz) +
+    zx * (xy * yz - yy * zx);
+  return det > 1e-9 * greatest * greatest * greatest;
 }
 
 function readTurn(

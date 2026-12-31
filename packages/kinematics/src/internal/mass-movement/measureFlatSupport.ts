@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { ILoadRegion } from "./ILoadRegion";
@@ -37,9 +37,9 @@ export function measureFlatSupport(
   const { contacts, force, twist, height, near }: IBearingQuestion = question;
   if (twist !== 0 && force.x === 0 && force.z === 0 && force.y > 0)
     return trimLoadRegion(question, prepared);
-  const normal: Vector | null | undefined = contacts[0]?.normal;
-  const base: Vector | undefined = contacts[0]?.corners[0];
-  const forceLen: number = V.length(force);
+  const normal: IAutoMovieVector3 | null | undefined = contacts[0]?.normal;
+  const base: IAutoMovieVector3 | undefined = contacts[0]?.corners[0];
+  const forceLen: number = AutoMovieGeometryVector3.length(force);
   if (!normal || !base || forceLen === 0 || Math.abs(twist) > near * forceLen)
     return undefined;
   if (contacts.length === 2 && (force.x !== 0 || force.z !== 0)) {
@@ -68,7 +68,7 @@ export function measureFlatSupport(
         ? contact.normal.x !== normal.x ||
           contact.normal.y !== normal.y ||
           contact.normal.z !== normal.z
-        : V.distance(contact.normal, normal) > ROUNDING;
+        : AutoMovieGeometryVector3.distance(contact.normal, normal) > ROUNDING;
     if (
       normalMismatch ||
       (contact.pull ?? 0) > 0 ||
@@ -80,7 +80,7 @@ export function measureFlatSupport(
     if (
       coplanar &&
       contact.corners.some(
-        (corner) => Math.abs(V.dot(normal, V.subtract(corner, base))) > near,
+        (corner) => Math.abs(AutoMovieGeometryVector3.dot(normal, AutoMovieGeometryVector3.subtract(corner, base))) > near,
       )
     )
       coplanar = false;

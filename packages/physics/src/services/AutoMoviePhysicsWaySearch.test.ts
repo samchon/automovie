@@ -2,6 +2,9 @@ import type { IAutoMovieRigSolid, IAutoMovieStagedCurve } from "@automovie/inter
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { missAt } from "../internal/way-search/missAt";
+import { prepareWaySearch } from "../internal/way-search/prepareWaySearch";
+import { readWay } from "../internal/way-search/readWay";
 import { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsWaySearch } from "./AutoMoviePhysicsWaySearch";
 
@@ -33,6 +36,73 @@ describe("A way past an obstacle", (): void => {
     assert.ok(found.success);
     return found.value;
   };
+
+  test("reuses unchanged seconds and restores every cached miss after editing a departure", () => {
+    for (const count of [8, 16]) {
+      let poses = 0;
+      const seconds = Array.from({ length: count + 1 }, (_, i) => i);
+      const build = () => prepareWaySearch({
+        bodies: prepare([ball(0.1), ball(0.2)]), seconds, slack: 0.01, freedoms: [{ cost: 1 }],
+        stages: [{ until: count, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }] }],
+        pose: (_second, departures, out) => {
+          ++poses;
+          out.set([0, departures[0]!, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 1]);
+          return true;
+        },
+        lean: () => {}, hold: within([-1, 1]),
+      }).search;
+      const request = build();
+      const keys = seconds.map((second) => ({ second, departures: Float64Array.of(0) }));
+      const initial = readWay(request, keys);
+      assert.ok(initial);
+      assert.equal(initial.length, seconds.length);
+      const bySecond = initial.map((miss) => [miss]);
+      let scans = 0;
+      const tracked = { ...request, get pairs() { ++scans; return request.pairs; } };
+      for (const offset of [0, 0.5, 0]) {
+        keys[count / 2]!.departures[0] = offset;
+        poses = scans = 0;
+        const found = readWay(tracked, keys, bySecond);
+        assert.equal(poses, offset === 0 ? 0 : 1);
+        if (offset === 0) {
+          assert.equal(scans, 0);
+          assert.deepEqual(found, initial);
+        } else {
+          assert.ok(scans > 0);
+          assert.equal(found?.length, count);
+        }
+        assert.deepEqual(found, readWay(build(), structuredClone(keys)));
+      }
+    }
+  });
+
+  test("a stage boundary reads only the pairs ending there", (): void => {
+    const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: [ball(0.1), ball(0.2)] });
+    assert.ok(bodies.success);
+    for (const count of [32, 64]) {
+      const { search } = prepareWaySearch({
+        bodies: bodies.value, seconds: [0, count], slack: 0.01, freedoms: [{ cost: 1 }],
+        stages: Array.from({ length: count }, (_, k) => ({
+          until: k + 1, pairs: k === 2 ? [] : [{ type: "apart" as const, a: 0, b: 1, gap: 0 }],
+        })),
+        pose: (_second, _departure, out) => {
+          out.set([0, 0, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 1]);
+          return true;
+        },
+        lean: () => {}, hold: within([-1, 1]),
+      });
+      let reads: number = 0;
+      const pairs = search.pairs.map((pair) => ({ ...pair, get after() {
+        ++reads;
+        return pair.after;
+      } }));
+      const at = (second: number): number[] => missAt({ ...search, pairs }, second).map(({ index }) => index);
+      assert.deepEqual(at(2), [1]);
+      assert.deepEqual(at(2.5), []);
+      assert.deepEqual(at(count), [count - 2]);
+      assert.ok(reads <= 3, String(reads));
+    }
+  });
 
   test("it leaves its way by little more than both radii and comes back", (): void => {
     const found = search(0, 0.6);
@@ -107,6 +177,96 @@ describe("A way past an obstacle", (): void => {
   };
   const X: Point = [1, 0, 0], Y: Point = [0, 1, 0], Z: Point = [0, 0, 1];
   const line = (second: number): Point => [2 * second - 2, 0, 0];
+
+  describe("way search work", () => {
+    const check = (positions: readonly number[], refused?: "all" | "side" | "first") => {
+      const seconds = positions.map((_, index) => index);
+      const calls: number[] = [];
+      const counts = { attempts: 0, renewals: 0, operations: 0 };
+      const props: AutoMoviePhysicsWaySearch.IProps = {
+        bodies: prepare([ball(0.1), ball(1)]),
+        seconds: [...seconds, 0],
+        freedoms: [{ cost: 1 }], slack: 0.01,
+        stages: [{ until: seconds.length, pairs: [{ type: "inside", a: 0, b: 1, gap: 0 }] }],
+        pose: (second, [departure], out) => {
+          calls.push(second);
+          if (refused === "all" || (departure !== 0 && (refused === "side" || (refused === "first" && second === 1))))
+            return false;
+          out.set([positions[second]! + departure!, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
+          return true;
+        },
+        lean: (_second, _departures, link, _point, out) => out.set([link === 0 ? 1 : 0, 0, 0]),
+        hold: within([-1, 1]),
+      };
+      const result = AutoMoviePhysicsWaySearch.find(props, {
+        debit(resource, count = 1) {
+          if (resource !== "operations" && resource !== "attempts" && resource !== "renewals")
+            assert.fail(resource);
+          counts[resource] += count;
+        },
+        reserve: () => assert.fail("unexpected reservation"),
+      });
+      const measured = calls.splice(0);
+      assert.deepEqual(result, AutoMoviePhysicsWaySearch.find(props));
+      assert.deepEqual(measured, calls);
+      assert.deepEqual(calls.slice(0, seconds.length), seconds);
+      assert.equal(result.success, refused !== "all");
+      return { ...result.value, counts, extra: calls.slice(seconds.length) };
+    };
+
+    test("counts declared poses and active pairs without trying a detour at a fixed endpoint", () => {
+      for (const size of [8, 16]) {
+        const positions = Array.from({ length: size }, () => 0.5);
+        const clear = check(positions);
+        assert.deepEqual(clear, {
+          departures: [], left: null, extra: [], counts: { attempts: 0, renewals: 0, operations: 2 * size },
+        });
+        positions[0] = positions[size / 2] = 1.1;
+        const blocked = check(positions);
+        assert.deepEqual(blocked.counts, clear.counts);
+        assert.deepEqual(blocked.extra, []);
+        assert.deepEqual(blocked.departures, []);
+        assert.equal(blocked.left?.second, 0);
+        assert.ok(Math.abs(blocked.left!.missing - 0.2) < 1e-12);
+        assert.deepEqual(check(positions, "all").counts, { attempts: 0, renewals: 0, operations: size });
+      }
+    });
+
+    test("counts a side and one eased attempt, including failures before a pair can be read", () => {
+      const positions = [0.5, 0.5, 1.1, 0.5, 0.5];
+      const single = check(positions);
+      // Five declarations, the side and two changed seconds each read one
+      // pair. The original deepest pair supplies the side normal once more.
+      assert.deepEqual(single.extra, [2, 1, 3]);
+      assert.deepEqual(single.counts, { attempts: 1, renewals: 0, operations: 17 });
+      assert.equal(single.left, null);
+      assert.ok(Math.abs(read(single.departures, 2)[0]! + 0.21) < 1e-12);
+      const side = check(positions, "side");
+      assert.deepEqual(side.extra, [2]);
+      assert.deepEqual(side.counts, { attempts: 0, renewals: 0, operations: 12 });
+      const first = check(positions, "first");
+      assert.deepEqual(first.extra, [2, 1]);
+      assert.deepEqual(first.counts, { attempts: 1, renewals: 0, operations: 14 });
+      assert.deepEqual(side.left, first.left);
+      assert.equal(first.left?.second, 2);
+    });
+
+    test("charges a held attempt once and stops charging when it loses", () => {
+      const held = check([0.5, 1.05, 1.1, 0.5, 0.5]);
+      assert.deepEqual(held.extra, [2, 1, 3, 1, 3]);
+      assert.deepEqual(held.counts, { attempts: 2, renewals: 1, operations: 21 });
+      assert.equal(held.left, null);
+      assert.ok(Math.abs(read(held.departures, 1)[0]! + 0.21) < 1e-12);
+      // A full correction at the first interior second breaches the opposite
+      // wall by 0.16 m. Half the correction misses by only 0.055 m.
+      const early = check([0.5, -0.85, 1.1, 0.5, 0.5]);
+      assert.deepEqual(early.extra, [2, 1, 3, 1]);
+      assert.deepEqual(early.counts, { attempts: 2, renewals: 1, operations: 19 });
+      assert.equal(early.left?.second, 1);
+      assert.ok(Math.abs(early.left!.missing - 0.055) < 1e-12);
+      assert.ok(Math.abs(read(early.departures, 1)[0]! + 0.105) < 1e-12);
+    });
+  });
 
   test("two freedoms share a departure against their costs, and the cheaper one goes further", (): void => {
     // It stands on the diagonal beside the way, so both directions lead out.
@@ -290,5 +450,52 @@ describe("A way past an obstacle", (): void => {
     refuse({ stages: [{ until: 1, pairs: [{ type: "apart", a: 0, b: 5, gap: 0 }] }] }, "stages");
     refuse({ slack: 0 }, "slack");
     refuse({ slack: -0.001 }, "slack");
+  });
+
+  test("#8334: prepareWaySearch poses directly into contiguous declaredPlaces, readWay skips unchanged seconds, and writeDepartures compacts untouched freedoms", (): void => {
+    const bodies = prepare([ball(0.1), ball(0.2)]);
+    for (const count of [8, 16]) {
+      const seconds: readonly number[] = Array.from(
+        { length: count + 1 },
+        (_, i) => (2 * i) / count,
+      );
+      let poseCalls: number = 0;
+      const found = AutoMoviePhysicsWaySearch.find({
+        bodies,
+        seconds,
+        stages: [{ until: 2, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }] }],
+        freedoms: [{ cost: 1 }, { cost: 1 }, { cost: 1 }],
+        slack: 0.01,
+        pose: (second, departures, out) => {
+          ++poseCalls;
+          out.set([
+            2 * second - 2,
+            departures[0] ?? 0,
+            departures[1] ?? 0,
+            0, 0, 0, 1,
+            0, 0, 0, 0, 0, 0, 1,
+          ]);
+          return true;
+        },
+        lean: (_second, _departures, link, _point, out) =>
+          out.set(link === 0 ? [0, 1, 0, 0, 0, 1, 0, 0, 0] : [0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        hold: within([-0.6, 0.6], [-0.6, 0.6], [-0.6, 0.6]),
+      });
+      assert.equal(found.success, true);
+      assert.equal(found.value.left, null);
+      assert.equal(found.value.departures.length, 3);
+      // Freedom 0 moved around the obstacle; untouched freedoms 1 and 2 store one 2-knot zero piece.
+      assert.ok(found.value.departures[0]!.times.length >= 3);
+      assert.equal(found.value.departures[1]!.times.length, 2);
+      assert.equal(found.value.departures[2]!.times.length, 2);
+      assert.deepEqual([...found.value.departures[1]!.coefficients], [0, 0, 0, 0]);
+      assert.deepEqual([...found.value.departures[2]!.coefficients], [0, 0, 0, 0]);
+      // Pose calls stay strictly linear: initial N+1 declared poses + findSide probes + non-zero attempt seconds
+      // (start and end endpoints with zero departure are skipped from pose + missAt via cached declaredMisses).
+      assert.ok(
+        poseCalls <= 3 * count + 24,
+        `expected linear poseCalls <= ${3 * count + 24} at N=${count}, got ${poseCalls}`,
+      );
+    }
   });
 });

@@ -1,9 +1,9 @@
-import { type AutoMovieGeometryLoftAssembly as Assembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-type Skin = Pick<Assembly.IMesh, "positions" | "normals">;
-type Net = Pick<Assembly.INet, "owners" | "parts" | "near" | "starts">;
-type Hit = Pick<Assembly.IAddedJoin, "vertex" | "other" | "unchanged" | "originalReach" | "distance" | "original" | "reach">;
+type Skin = Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "normals">;
+type Net = Pick<AutoMovieGeometryLoftAssembly.INet, "owners" | "parts" | "near" | "starts">;
+type Hit = Pick<AutoMovieGeometryLoftAssembly.IAddedJoin, "vertex" | "other" | "unchanged" | "originalReach" | "distance" | "original" | "reach">;
 
 interface IPlace {
   readonly point: AutoMovieVector3Tuple;
@@ -42,7 +42,7 @@ export function readHumanJoinChange(
   const place = (skin: Skin): IPlace => ({ point: read(skin.positions), normal: read(skin.normals) });
   const cut: IPlace = place(source);
   const carried: IPlace = place(target);
-  const travel: number = V.distance(cut.point, carried.point);
+  const travel: number = AutoMovieGeometrySolidVector.distance(cut.point, carried.point);
   const lower: number = near ? 0 : originalReach ?? 0;
   return {
     pair: [net.parts[Math.min(owner, other)]!, net.parts[Math.max(owner, other)]!],

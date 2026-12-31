@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -35,8 +35,9 @@ export function shadeHumanHair(
   const low: number[] = [Infinity, Infinity, Infinity];
   const high: number[] = [-Infinity, -Infinity, -Infinity];
   for (let i: number = 0; i < positions.length; ++i) {
-    low[i % 3] = Math.min(low[i % 3]!, positions[i]!);
-    high[i % 3] = Math.max(high[i % 3]!, positions[i]!);
+    const value: number = positions[i]!;
+    low[i % 3] = Math.min(low[i % 3]!, value);
+    high[i % 3] = Math.max(high[i % 3]!, value);
   }
   const cell: number = Math.max(
     0.005,
@@ -53,21 +54,22 @@ export function shadeHumanHair(
   // A hair takes light in proportion to its width, less toward its tip as there.
   let roots: number = 0;
   for (let i: number = 0; i < count; ++i) roots += radii[points * i]! / count;
-  for (let i: number = 0; i < count; ++i)
+  for (let i: number = 0; i < count; ++i) {
+    const first: number = points * i;
+    let x: number = (positions[3 * first]! - ox!) * scale;
+    let y: number = (positions[3 * first + 1]! - oy!) * scale;
+    let z: number = (positions[3 * first + 2]! - oz!) * scale;
+    let radius: number = radii[first]!;
     for (let k: number = 1; k < points; ++k) {
-      const at: number = 3 * (points * i + k);
-      const x: number = (positions[at - 3]! - ox!) * scale;
-      const y: number = (positions[at - 2]! - oy!) * scale;
-      const z: number = (positions[at - 1]! - oz!) * scale;
-      const dx: number = (positions[at]! - ox!) * scale - x;
-      const dy: number = (positions[at + 1]! - oy!) * scale - y;
-      const dz: number = (positions[at + 2]! - oz!) * scale - z;
-      const share: number = extinction * (radii[points * i + k -
-        1]! +
-        radii[points * i +
-        k]!) /
-        (2 *
-        roots);
+      const at: number = 3 * (first + k);
+      const nextX: number = (positions[at]! - ox!) * scale;
+      const nextY: number = (positions[at + 1]! - oy!) * scale;
+      const nextZ: number = (positions[at + 2]! - oz!) * scale;
+      const dx: number = nextX - x;
+      const dy: number = nextY - y;
+      const dz: number = nextZ - z;
+      const nextRadius: number = radii[first + k]!;
+      const share: number = extinction * (radius + nextRadius) / (2 * roots);
       const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
       const steps: number = Math.ceil(length);
       const amount: number = length * share * scale / steps;
@@ -90,7 +92,12 @@ export function shadeHumanHair(
             (corner & 4 ? plane : 0)]! += amount *
             (corner & 1 ? u : 1 - u) * (corner & 2 ? v : 1 - v) * (corner & 4 ? f : 1 - f);
       }
+      x = nextX;
+      y = nextY;
+      z = nextZ;
+      radius = nextRadius;
     }
+  }
 
   function sample(x: number, y: number, z: number): number {
     if (x <= 0 || y <= 0 || z <= 0 || x >= w! - 1 || y >= h! - 1 || z >= l! - 1)
@@ -128,15 +135,13 @@ export function shadeHumanHair(
   const sky: Float32Array = new Float32Array(count * points);
   const tilts: Float32Array = new Float32Array(3 * count * points);
   for (let i: number = 0; i < sky.length; ++i) {
-    const [px, py, pz]: number[] = [
-      positions[3 * i]!,
-      positions[3 * i + 1]!,
-      positions[3 * i + 2]!,
-    ];
-    const x: number = (px! - ox!) * scale;
-    const y: number = (py! - oy!) * scale;
-    const z: number = (pz! - oz!) * scale;
-    sky[i] = open(px!, py!, pz!);
+    const px: number = positions[3 * i]!;
+    const py: number = positions[3 * i + 1]!;
+    const pz: number = positions[3 * i + 2]!;
+    const x: number = (px - ox!) * scale;
+    const y: number = (py - oy!) * scale;
+    const z: number = (pz - oz!) * scale;
+    sky[i] = cone(px, py, pz, x, y, z);
     tilts[3 * i] = sample(x - 1, y, z) - sample(x + 1, y, z);
     tilts[3 * i + 1] = sample(x, y - 1, z) - sample(x, y + 1, z);
     tilts[3 * i + 2] = sample(x, y, z - 1) - sample(x, y, z + 1);
@@ -149,9 +154,13 @@ export function shadeHumanHair(
 
   /** Light that comes down a cone, outward and up, from the hair it crosses. */
   function open(px: number, py: number, pz: number): number {
-    const x: number = (px - ox!) * scale;
-    const y: number = (py - oy!) * scale;
-    const z: number = (pz - oz!) * scale;
+    return cone(px, py, pz, (px - ox!) * scale, (py - oy!) * scale, (pz - oz!) * scale);
+  }
+
+  function cone(
+    px: number, py: number, pz: number,
+    x: number, y: number, z: number,
+  ): number {
     const rx: number = px - centre[0];
     const ry: number = Math.max(0, py - centre[1]);
     const rz: number = pz - centre[2];
@@ -204,7 +213,7 @@ export function shadeHumanHair(
       const y: number = (point[1] - oy!) * scale + 0.20 * step * ny;
       const z: number = (point[2] - oz!) * scale + 0.20 * step * nz;
       // Below the jaw and the back of the head.
-      const spread: number = SPREAD * step * U.smoothstepBetween(0.08, 0.60, -ny);
+      const spread: number = SPREAD * step * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.08, 0.60, -ny);
       let depth: number = 1.7 * wide(
         x + 3.5 * step * nx / size, y + 3.5 * step * (ny + 0.82) / size, z + 3.5 * step * nz / size,
         3.5 * spread,
@@ -233,8 +242,12 @@ export function shadeHumanHair(
           const away: number = SKIN[ring + 1]! * step;
           side +=
             SKIN[ring]! * wide(x + away * dx, y + away * dy, z + away * dz, 0);
+          // All samples and weights are nonnegative. No later ring
+          // can lower a side that is already at the current minimum.
+          if (side >= least) break;
         }
         least = Math.min(least, side);
+        if (least === 0) break;
       }
       return 0.4 * AutoMovieGeometryMath.exp(-2.9 * step * least) +
         0.6 * AutoMovieGeometryMath.exp(-2.9 * step * depth);

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -16,9 +17,11 @@ import type {
 
 import type { IBinding } from "../binding/IBinding";
 import type { ISceneReader } from "../reader/ISceneReader";
-import { placementMatches } from "../reader/placementMatches";
+import { indexMovedPlacements } from "../reader/indexMovedPlacements";
+import type { prepareRidingPlaces } from "../reader/prepareRidingPlaces";
 import type { IFlameSurface } from "./IFlameSurface";
 import { prepareFlameSurface } from "./prepareFlameSurface";
+import type { resolveShotFlames } from "./resolveShotFlames";
 
 /**
  * Evaluate the checked flames of a shot, and the lights that they feed.
@@ -35,23 +38,81 @@ export function prepareFlames(
   draws: readonly IAutoMovieCompilerEnvironment.IDraw[],
   placements: readonly IAutoMovieEnvironment.IPlacement[],
   lighting: IAutoMovieFilmView["lighting"],
+  resolved?: readonly resolveShotFlames.IResolvedCue[],
 ): (
   second: number,
   side: AutoMovieCompilerSide | undefined,
   moved: ISceneReader.ISample["moved"],
+  ridingTable?: prepareRidingPlaces.IPosedTable | null,
+  movedIndex?: ReadonlyMap<string, ISceneReader.IMoved>,
 ) => Pick<IAutoMovieFilmView, "flames" | "lighting"> {
-  const prepared = cues.map((cue) => {
-    const surface: IFlameSurface = prepareFlameSurface(cue);
-    const site: IAutoMovieModelPlace = draws.find((draw): boolean => draw.placement === cue.node)!
-      .model.affordances!.find((item): boolean => item.id === cue.emitter)!;
-    const light: IAutoMovieEnvironmentLightSet.IEmitter["light"] | null =
-      lighting?.lights.find((item): boolean => item.light.id === cue.light)?.light ?? null;
-    const emission: IAutoMovieFlameCue.IEmission = cue.emission ??
-      { color: light!.color, luminance: light!.intensity / surface.mean };
-    return { cue, surface, site, light, emission,
-      placement: placements.find((item): boolean => item.id === cue.node) };
-  });
-  return (second, side, moved) => {
+  const prepared = resolved !== undefined
+    ? resolved.map(({ cue, site, light, placement }) => {
+        const surface: IFlameSurface = prepareFlameSurface(cue);
+        const emission: IAutoMovieFlameCue.IEmission = cue.emission ??
+          { color: light!.color, luminance: light!.intensity / surface.mean };
+        return { cue, surface, site, light, emission, placement };
+      })
+    : (() => {
+        const drawByPlacement: Map<string, IAutoMovieCompilerEnvironment.IDraw> =
+          new Map();
+        for (const draw of draws) {
+          if (!drawByPlacement.has(draw.placement))
+            drawByPlacement.set(draw.placement, draw);
+        }
+        const placementById: Map<string, IAutoMovieEnvironment.IPlacement> =
+          new Map();
+        for (const placement of placements) {
+          if (!placementById.has(placement.id))
+            placementById.set(placement.id, placement);
+        }
+        const lightById: Map<
+          string,
+          IAutoMovieEnvironmentLightSet.IEmitter["light"]
+        > = new Map();
+        if (lighting !== null) {
+          for (const item of lighting.lights) {
+            if (!lightById.has(item.light.id))
+              lightById.set(item.light.id, item.light);
+          }
+        }
+        const affordancesByDraw: WeakMap<
+          IAutoMovieCompilerEnvironment.IDraw,
+          Map<string, IAutoMovieModelPlace>
+        > = new WeakMap();
+        return cues.map((cue) => {
+          const surface: IFlameSurface = prepareFlameSurface(cue);
+          const draw: IAutoMovieCompilerEnvironment.IDraw =
+            drawByPlacement.get(cue.node)!;
+          let affordances = affordancesByDraw.get(draw);
+          if (affordances === undefined) {
+            affordances = new Map();
+            for (const item of draw.model.affordances ?? []) {
+              if (!affordances.has(item.id)) affordances.set(item.id, item);
+            }
+            affordancesByDraw.set(draw, affordances);
+          }
+          const site: IAutoMovieModelPlace = affordances.get(cue.emitter)!;
+          const light: IAutoMovieEnvironmentLightSet.IEmitter["light"] | null =
+            cue.light === undefined ? null : (lightById.get(cue.light) ?? null);
+          const emission: IAutoMovieFlameCue.IEmission = cue.emission ??
+            { color: light!.color, luminance: light!.intensity / surface.mean };
+          return {
+            cue,
+            surface,
+            site,
+            light,
+            emission,
+            placement: placementById.get(cue.node),
+          };
+        });
+      })();
+  return (second, side, moved, ridingTable, movedIndex) => {
+    const byKey: ReadonlyMap<string, ISceneReader.IMoved> | undefined =
+      movedIndex ??
+      (moved.length > 0 && prepared.length > 0
+        ? indexMovedPlacements(moved)
+        : undefined);
     const intensities: Map<string, number> = new Map();
     const flames: IAutoMovieFilmView.IFlame[] = prepared.map((
       { cue, surface, site, light, emission, placement },
@@ -62,10 +123,23 @@ export function prepareFlames(
       if (light)
         intensities.set(light.id, visible ? light.intensity * sample.area / surface.mean : 0);
       const body: ISceneReader.IMoved | undefined =
-        placement && moved.length > 0
-          ? moved.find((item): boolean => placementMatches(placement, item.placement))
+        placement && byKey !== undefined
+          ? byKey.get(indexMovedPlacements.key(placement))
           : undefined;
-      const root: IAutoMovieRigidTransform | undefined = body?.root ?? placement?.frame;
+      const ridingDelta: IAutoMovieRigidTransform | undefined =
+        body === undefined &&
+        placement !== undefined &&
+        ridingTable !== undefined &&
+        ridingTable !== null
+          ? ridingTable.deltaForPlacement(placement.id)
+          : undefined;
+      const root: IAutoMovieRigidTransform | undefined =
+        body?.root ??
+        (ridingDelta !== undefined && placement !== undefined
+          ? AutoMovieGeometryRigidTransform.prepareCompose(ridingDelta)(
+              placement.frame,
+            )
+          : placement?.frame);
       const rootInv: IAutoMovieQuaternion | null = root
         ? AutoMovieGeometryQuaternion.inverse(root.rotation)
         : null;

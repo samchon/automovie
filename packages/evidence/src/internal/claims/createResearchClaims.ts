@@ -2,6 +2,7 @@ import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
 import type { IContractLocation } from "../IContractLocation";
 import { createContractRoot } from "../contracts/createContractRoot";
+import type { IStory } from "../manuscript/IStory";
 import { createEvidenceFiles } from "../manuscript/createEvidenceFiles";
 import { RESEARCH_FILES } from "./RESEARCH_FILES";
 import { createChecklistReference } from "./createChecklistReference";
@@ -20,7 +21,7 @@ import { createChecklistReference } from "./createChecklistReference";
  * @param contracts The production location and optional shared contract tree.
  */
 export function createResearchClaims(
-  contracts: IContractLocation,
+  contracts: IContractLocation | IStory,
 ): IEvidenceClaim[] {
   return [
     {
@@ -33,7 +34,9 @@ export function createResearchClaims(
       ]),
       symbol: "file",
       reference: createChecklistReference(
-        createContractRoot(contracts, "shared"),
+        "contractTree" in contracts
+          ? contracts.contractTree("shared").root
+          : createContractRoot(contracts, "shared").root,
         ["principles/research.md"],
       ),
     },

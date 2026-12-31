@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 /** Shares of half the mouth between which the ridges beside the philtrum have run out, and its skin lies on the arch of the teeth alone. */
 const BESIDE: readonly [from: number, to: number] = [0.32, 0.45];
@@ -14,7 +14,7 @@ export function archHumanLip(
   ahead: (side: number) => number,
   side: number,
 ): number {
-  const own: number = U.smoothstepBetween(...BESIDE, side);
+  const own: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(...BESIDE, side);
   if (own >= 1) return ahead(side);
   const [middle, beside]: [number, number] = [ahead(0), ahead(BESIDE[1])];
   const arch: number = middle +

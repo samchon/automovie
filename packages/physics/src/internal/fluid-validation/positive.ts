@@ -1,4 +1,4 @@
-import { AutoMovieGeometryValidationDiagnosticsOperations as Diagnostics } from "@automovie/geometry";
+import { AutoMovieGeometryValidationDiagnosticsOperations } from "@automovie/geometry";
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
 /**
@@ -12,7 +12,7 @@ export function positive(
   label: string,
   value: number,
 ): void {
-  return Diagnostics.validateRange(
+  return AutoMovieGeometryValidationDiagnosticsOperations.validateRange(
     value,
     path,
     0,

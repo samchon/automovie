@@ -20,16 +20,19 @@ import type { IFactReader } from "./IFactReader";
  * its parts. A rest value stands in the sample like any other one.
  */
 export function stagedFacts(
-  scene: Pick<IStagedScene, "motion" | "names" | "placed" | "follow">,
+  scene: Pick<IStagedScene, "motion" | "names" | "placed" | "follow" | "timedReplaces">,
   sample: Pick<IAutoMovieStagedSample, "bodies" | "second" | "side">,
-  environment: IAutoMovieFilmView["environment"],
+  environment: IAutoMovieFilmView["environment"] | (() => IAutoMovieFilmView["environment"]),
 ): IFactReader {
   const { motion, names } = scene;
-  const followed: ICameraSample = scene.follow(sample.second, sample.side);
+  let followed: ICameraSample | undefined;
   return {
     point(selector): IAutoMovieVector3 | string {
       if (selector.kind === "point") return selector.position;
       if (selector.kind === "feature") {
+        followed ??= scene.follow(sample.second, sample.side);
+        const point = followed.place(selector);
+        if (point !== null && point !== undefined) return point;
         const gone: string | undefined = [...namedBodies(selector.frame)].find((
           id,
         ): boolean => {
@@ -37,18 +40,23 @@ export function stagedFacts(
           return number !== undefined &&
             sample.bodies[number]!.type !== "present";
         });
-        return followed.place(selector) ??
-          (gone === undefined ? `The named frame has no place at ${sample.second} s.` : absent(gone));
+        return gone === undefined ? `The named frame has no place at ${sample.second} s.` : absent(gone);
       }
       const body: number | null = stagedBody(scene, selector.id);
-      if (body !== null) {
+      const pickup = scene.timedReplaces?.get(selector.id);
+      // Before takeover the placement still belongs to its layout. An
+      // explicit body id continues to name that body, even while absent.
+      const stillRiding = pickup && !names.bodies.has(selector.id) &&
+        (sample.side === "left" ? sample.second <= pickup.from : sample.second < pickup.from);
+      if (body !== null && !stillRiding) {
         const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
         return state.type === "present"
           ? AutoMovieKinematicsStagedSampling.linkFrame(state, 0).position
           : absent(selector.id);
       }
+      const stage = typeof environment === "function" ? environment() : environment;
       const still: IAutoMovieEnvironment.IPlacement | undefined =
-        environment?.placements.find(({ id }): boolean => id === selector.id);
+        stage?.placements.find(({ id }): boolean => id === selector.id);
       return still?.frame.position ?? `"${selector.id}" is neither a body of the staging nor a placement of the environment.`;
     },
     coordinate({ body: id, of, axis }): IFactReader.IMeasure | string {

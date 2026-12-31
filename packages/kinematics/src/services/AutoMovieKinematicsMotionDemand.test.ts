@@ -69,6 +69,31 @@ describe("What is read of a motion", (): void => {
     assert.ok(unknowns.some((one) => one.unknown.body === 1 && one.unknown.root));
   });
 
+  test("no output and no judgement leave the statement graph unread", () => {
+    const staging = acceptStaged(readStaged({
+      ...EXCAVATOR_DIGS_STAGING,
+      statements: EXCAVATOR_DIGS_STAGING.statements.filter(({ type }) => type === "instant"),
+    }));
+    const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+    let visits = 0;
+    const result = acceptStaged(AutoMovieKinematicsMotionDemand.trace({
+      staging, outputs: [], reads: { ...reads, get roots() { ++visits; return reads.roots; } },
+    }));
+    assert.equal(visits, 0);
+    assert.deepEqual(result.unread, Int32Array.from(staging.statements.keys()));
+
+    // Edit outputs from empty to body 0 and restore to empty: parity and zero unread-graph work restored.
+    const active = acceptStaged(AutoMovieKinematicsMotionDemand.trace({
+      staging, outputs: [{ body: 0, links: null, channels: null, from: 0, to: 1 }], reads,
+    }));
+    assert.ok(active.unknowns.length > 0);
+    const restored = acceptStaged(AutoMovieKinematicsMotionDemand.trace({
+      staging, outputs: [], reads: { ...reads, get roots() { ++visits; return reads.roots; } },
+    }));
+    assert.equal(visits, 0);
+    assert.deepEqual(restored, result);
+  });
+
   test("nothing read needs nothing but what is judged", (): void => {
     for (const declared of [PERSON_LIFTS_STAGING, HORSE_TROTS_STAGING, EXCAVATOR_DIGS_STAGING]) {
       const { unknowns, statements, unread } = trace({ ...declared, statements: declared.statements.filter(({ type }) => type !== "condition") }, []);

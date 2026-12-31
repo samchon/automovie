@@ -4,11 +4,11 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsConditionJudging } from "../../services/AutoMovieKinematicsConditionJudging";
 import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import type { AutoMovieKinematicsTieCarrying } from "../../services/AutoMovieKinematicsTieCarrying";
+import { prepareConditionJudge } from "../condition-judging/prepareConditionJudge";
 
 /**
  * Find where each lock that holds only while something is true changes next in the finished movement.
@@ -27,6 +27,8 @@ export function nextLocks({ staging, timed, motion, leg, finished }: {
   readonly finished: Float64Array;
 }): INextLocks {
   const { seconds } = timed.schedule;
+  const judgeOn = prepareConditionJudge();
+  const tracks = timed.tracks ?? [];
   const tolerance: number = staging.staging.tolerance.time;
   const changes: AutoMovieKinematicsTieCarrying.ILockChange[] = [];
   const findings: { readonly finding: AutoMovieKinematicsStepPlaying.IFinding; readonly second: number }[] = [];
@@ -54,19 +56,19 @@ export function nextLocks({ staging, timed, motion, leg, finished }: {
         body,
       ) => finished[body]!),
     );
-    if (!(start < end)) continue;
+    if (start >= end) continue;
     const measured: IAutoMovieStagedMotion | null = motion();
     if (measured === null) continue;
     // Evaluate the condition directly rather than negating into `not(...)`:
     // both `P` and `not(P)` carry tolerance around the threshold, so `not(P)`
     // would fire immediately at the entry boundary where `P` just became met.
     // While holding, release only once `P` is proven missed (`outcome.type === "nearest"`).
-    const { first: foundFirst, windows }: IAutoMovieJudgement = AutoMovieKinematicsConditionJudging.judge(
+    const { first: foundFirst, windows }: IAutoMovieJudgement = judgeOn(
       {
         staging: timed.staging,
         schedule: timed.schedule,
         motion: measured,
-        tracks: timed.tracks ?? [],
+        tracks,
         statement: resolved,
         interval: { start, end },
         side: "right",

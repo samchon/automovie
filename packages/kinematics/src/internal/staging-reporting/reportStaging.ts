@@ -1,5 +1,6 @@
 import type {
   AutoMovieStagingReportPart,
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedReads,
   IAutoMovieStagingAnswer,
   IAutoMovieStagingAssumed,
@@ -9,18 +10,24 @@ import type {
   IAutoMovieStagingReportStatement,
   IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { findDeclared } from "../condition-judging/findDeclared";
+import { distinctFindings } from "../finding-placing/distinctFindings";
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import { addressKey } from "../staging-reading/addressKey";
 import type { IReportBasis } from "./IReportBasis";
+import { prepareGrowth } from "./prepareGrowth";
 import { prepareInstants } from "./prepareInstants";
 import { prepareRanges } from "./prepareRanges";
+import { prepareShifts } from "./prepareShifts";
 import { prepareStatementsAt } from "./prepareStatementsAt";
 import { reportAssumed } from "./reportAssumed";
 import { reportComfort } from "./reportComfort";
@@ -29,6 +36,7 @@ import { reportHeld } from "./reportHeld";
 import { reportLimits } from "./reportLimits";
 import { reportPairs } from "./reportPairs";
 import { reportRemoved } from "./reportRemoved";
+import { reportSamples } from "./reportSamples";
 import { reportStatement } from "./reportStatement";
 import { reportUnread } from "./reportUnread";
 import { untestedAnswer } from "./untestedAnswer";
@@ -40,15 +48,17 @@ import { untestedAnswer } from "./untestedAnswer";
  * Nothing that is handed on changes a number. It names causes and decisions, and what the work
  * before could not test where nothing here tests it either. A part that the staging does not
  * ask for is not worked out.
+ *
+ * @param work Charged before every row and reading of this report. It changes no answer.
  */
 export function reportStaging(
   props: AutoMovieKinematicsStagingReporting.IProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<IAutoMovieStagingReport> {
   const { assumed, held, laid, masses, measured = [], motion, rounds, schedule, staging, tracks = [], untested, violations = [], wanted = [] } = props;
   const { id, report: asked = [] } = staging.staging;
-  const isAsked = (part: AutoMovieStagingReportPart): boolean => asked.includes(
-    part,
-  );
+  const askedSet: ReadonlySet<AutoMovieStagingReportPart> | null = asked.length > 0 ? new Set(asked) : null;
+  const isAsked = (part: AutoMovieStagingReportPart): boolean => askedSet !== null && askedSet.has(part);
   if (motion.staging !== id)
     return {
       success: false,
@@ -72,10 +82,10 @@ export function reportStaging(
     if (!read.success) return read;
     reads = read.value;
   }
-  const context: IMeasureContext = {
-    ...createContext({ staging, schedule, motion, tracks }, laid),
-    ...(props.ranges && { ranges: prepareRanges(props.ranges) }),
-  };
+  const context: IMeasureContext = createContext({ staging, schedule, motion, tracks }, laid);
+  // Spreading the context would read both lazy lists before any measure asks.
+  if (work) Object.assign(context, { work });
+  if (props.ranges) Object.assign(context, { ranges: prepareRanges(props.ranges) });
   const basis: IReportBasis = {
     context,
     reads,
@@ -85,10 +95,21 @@ export function reportStaging(
     instants: prepareInstants(context, props.missedEvents),
     ...(props.missedEvents && { missedEvents: props.missedEvents }),
   };
+  const correctionReuse =
+    props.previousCorrections === undefined && props.onCorrections === undefined
+      ? undefined
+      : {
+          ...(props.previousCorrections === undefined
+            ? {}
+            : { from: props.previousCorrections }),
+          ...(props.onCorrections === undefined
+            ? {}
+            : { into: props.onCorrections }),
+        };
   const corrections: readonly IAutoMovieStagingReportCorrection[] | null = isAsked(
     "corrections",
   )
-    ? reportCorrections(basis, reads)
+    ? reportCorrections(basis, reads, undefined, correctionReuse)
     : null;
   const declaredAt = findDeclared(staging.staging.statements);
   const decisions: IAutoMovieStagingAssumed[][] = [];
@@ -106,27 +127,39 @@ export function reportStaging(
   }
   // Even without the detailed correction report, a base can owe its
   // growth time to the solver. Compare just those bodies to their bases.
-  const implicit = new Set<number>();
+  const implicit = new Map<number, IAutoMovieMotionInterval[]>();
   if (corrections === null && laid && laid !== motion)
-    for (const { statement, bodies } of staging.statements)
-      if (statement.type === "base" && statement.correction?.fade === undefined)
-        implicit.add(bodies[0]!);
+    for (const resolved of staging.statements) {
+      const { statement, bodies } = resolved;
+      if (statement.type !== "base" || statement.correction?.fade !== undefined) continue;
+      const interval = statementInterval(resolved, schedule);
+      if (!interval) continue;
+      const body = bodies[0]!;
+      const windows = implicit.get(body);
+      if (windows) windows.push(interval);
+      else implicit.set(body, [interval]);
+    }
   const changed = corrections ??
-    (implicit.size ? reportCorrections(basis, reads, implicit) : []);
+    (implicit.size ? reportCorrections(basis, reads, implicit, correctionReuse) : []);
+  const growth = prepareGrowth(context, reads, changed);
+  const shifts = prepareShifts(context);
   const removed: ReturnType<typeof reportRemoved> = isAsked("removed")
     ? reportRemoved(context, props)
     : new Map();
   const statementsAt: ReturnType<typeof prepareStatementsAt> = prepareStatementsAt(
     context,
   );
+  const empty = held.length ? { ...basis, held: [] } : basis;
   const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(
     ({ address, location, statement }, number) => {
-      const local = { ...basis, held: obstacles[number] ?? [] };
+      work?.debit("operations");
+      const local = obstacles[number] ? { ...basis, held: obstacles[number]! } : empty;
       const found: readonly IAutoMovieStagingAnswer[] = reportHeld(
         local,
         number,
         reads.statements[number]!.unknowns,
         reportStatement(local, number),
+        shifts,
       );
       const missing: string | null = removed.get(number)?.missing ?? null;
       const own: readonly IAutoMovieStagingAnswer[] = missing === null
@@ -147,7 +180,7 @@ export function reportStaging(
           context,
           number,
           reads,
-          changed,
+          growth,
           decisions[number] ?? [],
           statementsAt,
         ),
@@ -155,6 +188,13 @@ export function reportStaging(
       };
     },
   );
+  const pairFindings: StagedFinding[] = [];
+  const passages: NonNullable<Parameters<typeof reportPairs>[4]> = new Map();
+  const pairs = reportPairs(context, isAsked("near"), measured, pairFindings, passages);
+  const warnings = pairFindings.length === 0
+    ? undefined
+    : distinctFindings(pairFindings.map((finding) =>
+        finding.severity === "error" ? { ...finding, severity: "warning" as const } : finding));
   return {
     success: true,
     value: {
@@ -162,12 +202,14 @@ export function reportStaging(
       staging: id,
       motion: motion.digest,
       asked,
+      ...(asked.some((part) => typeof part === "object") && { samples: reportSamples(context, asked) }),
       statements,
       corrections,
-      limits: reportLimits(basis, { untested, violations }, isAsked("effort")),
-      pairs: reportPairs(context, isAsked("near"), measured),
+      limits: reportLimits(basis, { untested, violations }, isAsked("effort"), passages),
+      pairs,
       comfort: isAsked("comfort") ? reportComfort(context) : null,
       rounds: [...rounds].sort((a, b) => a.interval.start - b.interval.start),
     },
+    ...(warnings !== undefined && { warnings }),
   };
 }

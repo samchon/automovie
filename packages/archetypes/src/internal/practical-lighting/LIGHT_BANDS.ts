@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeLight } from "../models/props/household/AutoMovieArchetypeLight";
 import { noted } from "../authored-measures/noted";
 import { LIGHT_AUTHORED } from "./LIGHT_AUTHORED";
 import { LIGHT_FLOOR_LAMP } from "./LIGHT_FLOOR_LAMP";

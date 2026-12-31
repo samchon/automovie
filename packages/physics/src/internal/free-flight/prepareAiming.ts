@@ -5,15 +5,33 @@
  * two shots tell how much of a correction arrives, and what the forces took of the last one is asked for at once.
  *
  * @param scales Weight of each number of the aim, one over what counts as met. It makes metres and radians comparable.
- * @returns The next aim, for an aim and what its shot missed.
+ * @returns The next aim from the measured miss. The optional contact sequence distinguishes rebound branches.
  * @reference [scipy](https://github.com/scipy/scipy/blob/main/scipy/optimize/_nonlin.py): the step of `Anderson`
  *   mixing, with one earlier shot kept and no regularization
  */
 export function prepareAiming(
   scales: readonly number[],
-): (aim: ArrayLike<number>, miss: ArrayLike<number>) => Float64Array {
-  let before: { readonly aim: ArrayLike<number>; readonly miss: ArrayLike<number> } | null = null;
-  return (aim, miss) => {
+): (aim: ArrayLike<number>, miss: ArrayLike<number>, touches?: readonly { readonly solid: number }[]) => Float64Array {
+  let before: {
+    readonly aim: ArrayLike<number>;
+    readonly miss: ArrayLike<number>;
+    readonly contacts: readonly number[];
+    readonly error: number;
+    readonly mixed: boolean;
+  } | null = null;
+  return (aim, miss, touches = []) => {
+    const contacts = touches.map(({ solid }) => solid);
+    let error = 0;
+    for (const [k, scale] of scales.entries()) error += (scale * miss[k]!) * (scale * miss[k]!);
+    // A trial has already been flown. A failed extrapolation costs no
+    // extra evaluation here and its residual never enters the secant.
+    if (before?.mixed && !(error < before.error)) {
+      const saved = before;
+      before = null;
+      return Float64Array.from(scales, (_, k) => saved.aim[k]! + saved.miss[k]!);
+    }
+    if (before && (before.contacts.length !== contacts.length ||
+        contacts.some((solid, k) => solid !== before!.contacts[k]))) before = null;
     let [both, square]: [number, number] = [0, 0];
     if (before !== null)
       for (const [k, scale] of scales.entries()) {
@@ -21,14 +39,17 @@ export function prepareAiming(
         both += change * scale * miss[k]!;
         square += change * change;
       }
-    const share: number = square > 0 ? both / square : 0;
+    // A difference inside the rounding error of the two readings
+    // cannot determine the fraction of the previous correction.
+    const floor = Number.EPSILON * Number.EPSILON * Math.max(error, before?.error ?? 0);
+    const share: number = square > floor && Math.abs(both) < Infinity ? both / square : 0;
     const next: Float64Array = Float64Array.from(scales, (_, k) => {
       const plain: number = aim[k]! + miss[k]!;
       return share === 0
         ? plain
         : plain - share * (plain - before!.aim[k]! - before!.miss[k]!);
     });
-    before = { aim, miss };
+    before = { aim, miss, contacts, error, mixed: share !== 0 };
     return next;
   };
 }

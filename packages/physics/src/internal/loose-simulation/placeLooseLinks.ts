@@ -46,32 +46,27 @@ export function placeLooseLinks(
     }
   for (let point: number = 0; point < masses.length; ++point) {
     const at: number = 7 * (count + point);
-    for (let axis: number = 0; axis < 3; ++axis)
-      poses[at +
-      axis] = places[3 * point +
-      axis];
+    const p: number = 3 * point;
+    poses[at] = places[p]!;
+    poses[at + 1] = places[p + 1]!;
+    poses[at + 2] = places[p + 2]!;
     poses[at + 6] = 1;
   }
   for (let piece: number = 0; 2 * piece < pieces.length; ++piece) {
     const at: number = 7 * (count + masses.length + piece);
-    const [a, b]: [number, number] = [
-      3 * pieces[2 * piece],
-      3 * pieces[2 * piece + 1],
-    ];
-    const way: readonly number[] = [0, 1, 2].map(
-      (axis) => places[b + axis] - places[a + axis],
-    );
-    const length: number = Math.sqrt(
-      way[0] * way[0] + way[1] * way[1] + way[2] * way[2],
-    );
-    for (let axis: number = 0; axis < 3; ++axis)
-      poses[at +
-      axis] = (places[a +
-      axis] +
-      places[b +
-      axis]) / 2;
+    const a: number = 3 * pieces[2 * piece]!;
+    const b: number = 3 * pieces[2 * piece + 1]!;
+    const wx: number = places[b]! - places[a]!;
+    const wy: number = places[b + 1]! - places[a + 1]!;
+    const wz: number = places[b + 2]! - places[a + 2]!;
+    const length: number = Math.sqrt(wx * wx + wy * wy + wz * wz);
+    poses[at] = (places[a]! + places[b]!) / 2;
+    poses[at + 1] = (places[a + 1]! + places[b + 1]!) / 2;
+    poses[at + 2] = (places[a + 2]! + places[b + 2]!) / 2;
     // The shortest turn of the second axis into the piece. Straight down any half turn does.
-    const [x, y, z]: readonly number[] = way.map((one) => one / length);
+    const x: number = wx / length;
+    const y: number = wy / length;
+    const z: number = wz / length;
     const size: number = Math.sqrt(z * z + x * x + (1 + y) * (1 + y));
     if (size > 0) {
       poses[at + 3] = z / size;

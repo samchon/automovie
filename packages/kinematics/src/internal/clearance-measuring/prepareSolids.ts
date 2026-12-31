@@ -14,13 +14,21 @@ import { joinSolids } from "./joinSolids";
 export function prepareSolids(
   rigs: readonly IAutoMovieResolvedRig[],
 ): IAutoMovieStagingResult<AutoMovieKinematicsClearanceMeasuring.IPrepared, AutoMovieKinematicsClearanceMeasuring.IPrepared> {
-  const parts: ReturnType<typeof prepareRig>[] = rigs.map(prepareRig);
-  return joinSolids(
-    parts,
-    AutoMoviePhysicsClearancePreparing.join({
-      parts: parts.map(({ value }) => value.bodies),
-    }),
-  );
+  if (rigs.length === 1) return prepareRig(rigs[0]!);
+  // The same rig can stand on many bodies. Distinct declarations can carry the same digest.
+  const prepared = new Map<IAutoMovieResolvedRig, ReturnType<typeof prepareRig>>();
+  const parts: ReturnType<typeof prepareRig>[] = [];
+  const bodies: AutoMoviePhysicsClearancePreparing.IPrepared[] = [];
+  for (const rig of rigs) {
+    let part: ReturnType<typeof prepareRig> | undefined = prepared.get(rig);
+    if (part === undefined) {
+      part = prepareRig(rig);
+      prepared.set(rig, part);
+    }
+    parts.push(part);
+    bodies.push(part.value.bodies);
+  }
+  return joinSolids(parts, AutoMoviePhysicsClearancePreparing.join({ parts: bodies }));
 }
 
 function prepareRig(

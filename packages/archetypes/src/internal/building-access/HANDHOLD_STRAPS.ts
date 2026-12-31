@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import type { AutoMovieArchetypeHandhold } from "../models/architecture/structure/AutoMovieArchetypeHandhold";
 
 /**
  * Published transit straps, each with its length in metres and its mass in

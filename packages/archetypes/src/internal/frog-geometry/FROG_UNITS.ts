@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
+import type { AutoMovieArchetypeFrog } from "../models/animals/wildlife/AutoMovieArchetypeFrog";
 
 /** Units of the measurements. */
 export const FROG_UNITS: Readonly<

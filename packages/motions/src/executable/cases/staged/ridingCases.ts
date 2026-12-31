@@ -33,7 +33,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import type { fingerBends } from "./fingerBends";
 import { goesWay } from "./goesWay";
@@ -62,12 +62,12 @@ import { upright } from "./upright";
  * the chain of its model. The reins of the horse are limp leather. The hands bear them before the
  * belly, and they hang to the bit from there.
  */
-export function ridingCases(): readonly IStagedCase[] {
+export function ridingCases(model = partModel.from): readonly IStagedCase[] {
   return [
     twoWheeled("riding-motorcycle", { machine: motorcycle, seat: { back: 0.18, sole: 0.445 }, feet: (side) => ({ a: onPart("machine", `${side}Footrest`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: MACHINE_GRIP }),
     twoWheeled("riding-scooter", { machine: scooter, seat: { back: 0.18, sole: 0.488, ahead: 20 }, feet: (side) => ({ a: onPart("machine", `${side}Floorboard`), b: onPart("a", `${side}Sole`), hold: LEVEL }), grip: MACHINE_GRIP }),
     twoWheeled("riding-bicycle", { machine: bicycle, site: "seat", seat: { back: 0.1, sole: 0.65 }, feet: (side) => ({ a: onPart("machine", `${side}Pedal`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: 0.0115, crank: 500 }),
-    mounted(), ...horsed(), trotted(), bucked(), towed(), skated(),
+    mounted(), ...horsed(), trotted(model), bucked(), towed(), skated(),
   ];
 }
 
@@ -103,7 +103,7 @@ function twoWheeled(name: string, { machine, site = "seat", seat, feet, grip, cr
       ...(crank === undefined ? [] : [AutoMovieMotionPosture.play({
         id: "pedals", location: here(), from: at("rides/contact"), body: "machine", pace: { type: "eased" }, keys: [{ when: 0, values: [{ of: "crank", value: 0 }] }, { when: lasts, values: [{ of: "crank", value: crank }] }],
       })]),
-      seen.moved(onPart("a"), "rides/contact", "rides/end", { least: 5.5 }, AXES.ahead),
+      bodySeen.moved(onPart("a"), "rides/contact", "rides/end", { least: 5.5 }, AXES.ahead),
     ],
   });
 }
@@ -136,7 +136,7 @@ function mounted(): IStagedCase {
         passes: { behind: { out: 0.35, up: 0.2, ahead: -0.6 }, over: { out: -0.3, up: 0.2, ahead: -0.5 } }, clears: 0.1, mount: "machine", seatHold: SEAT_HOLD,
         times: { holds: 0.39 * 2.8, behind: 0.26 * 0.61 * 2.8, over: 0.2 * 0.61 * 2.8, planted: 0.26 * 0.61 * 2.8, seated: 0.28 * 0.61 * 2.8 },
       }),
-      seen.moved("rightSole", "mounts/holds", "mounts/planted", { most: limbs.leg(-0.431) }, AXES.left),
+      bodySeen.moved("rightSole", "mounts/holds", "mounts/planted", { most: limbs.leg(-0.431) }, AXES.left),
     ],
   });
 }
@@ -150,13 +150,13 @@ function horsed(): readonly IStagedCase[] {
     // The croup is about as high as the seat.
     passes: { behind: { out: 0.35, up: 0.3, ahead: -0.75 }, over: { out: -0.3, up: 0.3, ahead: -0.55 } }, clears: 0.1, mount: "horse", seatHold: SEAT_HOLD,
   } as const;
-  const mountTimes: AutoMovieMotionMount.IMountTimes = { holds: 0.8, steps: 0.8, rises: 0.8, behind: 0.26 * 1.6, over: 0.2 * 1.6, planted: 0.26 * 1.6, seated: 0.28 * 1.6 };
-  const dismountTimes: AutoMovieMotionMount.IDismountTimes = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 };
+  const mountTimes = { holds: 0.8, steps: 0.8, rises: 0.8, behind: 0.26 * 1.6, over: 0.2 * 1.6, planted: 0.26 * 1.6, seated: 0.28 * 1.6 } satisfies AutoMovieMotionMount.IMountTimes;
+  const dismountTimes = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 } satisfies AutoMovieMotionMount.IDismountTimes;
   const stands = (): IPlacedModel => placeModel({ declaration: horse(), at: ORIGIN, fixed: true });
   return [
     companyCase("riding-mount-horse", {
       seconds: 4.6, persons: [], things: (person) => [stands(), besideSeat(person, seat, 0.65, 0.05)],
-      does: () => [...closes(), AutoMovieMotionMount.mount({ ...astride, id: "mounts", from: STAGE_START, times: mountTimes }), seen.moved(onPart("a"), "mounts/holds", "mounts/rises", { least: limbs.leg(0.323) }, AXES.up), seen.moved(onPart("a"), "mounts/rises", "mounts/seated", { most: limbs.leg(-0.108) }, AXES.left)],
+      does: () => [...closes(), AutoMovieMotionMount.mount({ ...astride, id: "mounts", from: STAGE_START, times: mountTimes }), bodySeen.moved(onPart("a"), "mounts/holds", "mounts/rises", { least: limbs.leg(0.323) }, AXES.up), bodySeen.moved(onPart("a"), "mounts/rises", "mounts/seated", { most: limbs.leg(-0.108) }, AXES.left)],
     }),
     companyCase("riding-dismount-horse", {
       seconds: 5, persons: [], things: (person) => [stands(), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE })],
@@ -167,14 +167,14 @@ function horsed(): readonly IStagedCase[] {
           ...astride, id: "dismounts", from: at("holds on/end"), onto: ["ground"], footHold: FOOT_HOLD, times: dismountTimes,
           landing: { out: 0.42, otherAhead: -0.12, sideAhead: 0.12, hipsAhead: 0 },
         }),
-        seen.moved(onPart("a"), "dismounts/begin", "dismounts/stands", { most: limbs.leg(-0.431) }, AXES.up),
+        bodySeen.moved(onPart("a"), "dismounts/begin", "dismounts/stands", { most: limbs.leg(-0.431) }, AXES.up),
       ],
     }),
   ];
 }
 
 /** The horse trots at an even pace. The rider sits two strides and then rises in the stirrups in every other half stride. */
-function trotted(): IStagedCase {
+function trotted(model: typeof partModel.from): IStagedCase {
   const seat: IAutoMovieFrameReference = onPart("horse", "seat");
   const { period, stride, passes } = TROT;
   const seconds: number = (passes + 0.5) * period;
@@ -192,13 +192,13 @@ function trotted(): IStagedCase {
       ],
     };
   };
-  return companyCase("riding-horse-trot", {
+  return companyCase.using("riding-horse-trot", () => placeModel({ declaration: horse(model), at: ORIGIN }), (mount) => ({
     seconds, persons: [],
     things: (person) => [
-      inHand.loose(horse()), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
+      inHand.placed(mount), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
     ],
     does: () => {
-      const root: IAutoMovieRigidTransform = placeModel({ declaration: horse(), at: ORIGIN }).body.start!.place;
+      const root: IAutoMovieRigidTransform = mount.body.start!.place;
       return [
         goesWay("horse", { type: "world" }, [{ at: 0, place: { ...root.position, z: root.position.z - far / 2 }, turned: root.rotation, speed }, { at: seconds, place: { ...root.position, z: root.position.z + far / 2 }, turned: root.rotation, speed }]),
         AutoMovieMotionPassage.steps({
@@ -217,14 +217,14 @@ function trotted(): IStagedCase {
         AutoMovieMotionPassage.repeat({
           id: "posts", location: here(), from: at(STAGE_START.id, 2 * period), period: { least: period, most: period }, count: 3,
           parts: [{
-            id: "hips", phase: 0, joints: [],
+            id: "hips", phase: 0, overlap: 0, joints: [],
             positions: [{ name: "risen", share: 0.3, root: null, bends: [], named: [{ frame: onPart("a", "seat"), in: seat, place: { x: 0, y: 0.1, z: -0.12 }, spread: { distance: 0.03, angle: 25 } }] }],
             contacts: [{ a: seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS, from: 0.6, to: 1, sets: null }],
           }],
         }),
       ];
     },
-  });
+  }));
 }
 
 /** One hand holds on before the hips and the other one is free, while a steel drum that lies on its side pitches and heaves. */
@@ -272,7 +272,7 @@ function towed(): IStagedCase {
       })),
       propAct.keeps("the bar is before the chest", STAGE_START, propAct.comes(bar, onPart("a", "chest"), 0.8, { x: SLACK, y: bounded(0.2), z: { type: "bounded", least: 0.3, most: 0.55 }, ...OPEN_TURNS })),
       propAct.joins("rope is fast", STAGE_START, { a: onPart("rope", "car"), b: hitch, hold: propAct.ANYHOW }, null), propAct.joins("rope has the bar", STAGE_START, { a: onPart("rope", "bar"), b: onPart("bar"), hold: propAct.ANYHOW }, null),
-      seen.moved(onPart("a"), STAGE_START.id, at(STAGE_START.id, seconds), { least: 5.5 }, AXES.ahead),
+      bodySeen.moved(onPart("a"), STAGE_START.id, at(STAGE_START.id, seconds), { least: 5.5 }, AXES.ahead),
     ],
   });
 }
@@ -347,14 +347,14 @@ function bicycle(): IAutoMoviePartModel {
   }));
 }
 
-function horse(): IAutoMoviePartModel {
-  return partModel("horse", AutoMovieArchetypeHorse.part({
+function horse(model = partModel.from): IAutoMoviePartModel {
+  return model("horse", AutoMovieArchetypeHorse.part, {
     withersHeight: 1.72, girth: 2.04, massKg: 640, saddleBehind: 0.45,
     tack: {
       mane: { grip: 0.03, run: 0.2 }, lead: { grip: 0.3 }, reins: { grip: 0.2, width: 0.016, cord: REIN },
       saddle: { seatSize: 0.4318, saddleMass: 5.4, stirrupWidth: 0.12, stirrupDrop: 0.675, swing: 35, segments: 6, letOut: 0.1, takeUp: 0.1 },
     },
-  }));
+  });
 }
 
 /** A drum of 30 gallons, which a knee goes over on each side. */

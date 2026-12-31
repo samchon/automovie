@@ -1,5 +1,6 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
-  IAutoMovieConstructionDiagnostic, IAutoMovieHumanError, IAutoMovieHumanParameters, IAutoMovieMark, IAutoMovieModel, IAutoMovieModelPart,
+  IAutoMovieConstructionDiagnostic, IAutoMovieHumanError, IAutoMovieHumanParameters, IAutoMovieMark,
 } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene, IAutoMovieRenderDrawSubject } from "@automovie/render";
 
@@ -8,69 +9,79 @@ import { humanBodyAnatomyPrepare } from "../internal/body-anatomy/body-anatomy/h
 import { humanCanonicalJointsOf } from "../internal/canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { readHumanFingerGirths } from "../internal/digit/readHumanFingerGirths";
 import { humanHeadAnatomyResolve } from "../internal/head/head-anatomy/humanHeadAnatomyResolve";
+import { admitSkinConstruction } from "../internal/model/admitSkinConstruction";
+import type { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
 import { resolveHumanDesign } from "../internal/parameter-resolution/resolveHumanDesign";
 import { HUMAN_SKIN_ASSEMBLY } from "../internal/profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinSketch } from "../internal/profile-loft/IHumanSkinSketch";
-import type { IHumanSurface } from "../internal/profile-loft/IHumanSurface";
-import { buildHumanSurface } from "../internal/profile-loft/buildHumanSurface";
 import type { IHumanMouth } from "../internal/profile-loft/face/IHumanMouth";
 import { sketchHumanOralLining } from "../internal/profile-loft/face/sketchHumanOralLining";
-import { meshHumanSurface } from "../internal/profile-loft/meshHumanSurface";
 import { sketchHumanSkin } from "../internal/profile-loft/sketchHumanSkin";
 import { HUMAN_SKIN_ACCURACY } from "../internal/skin-rig/HUMAN_SKIN_ACCURACY";
 import { registerHumanSkinFace } from "../internal/skin-rig/registerHumanSkinFace";
-import { smoothSkinNormals } from "../internal/skin-rig/smoothSkinNormals";
 import type { IAutoMovieHumanPartFactories } from "../model";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
-import { HUMAN_CAPTURE_ADULT_AGE } from "./capture/HUMAN_CAPTURE_ADULT_AGE";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { HUMAN_SHAPE_REGIONS } from "./capture/HUMAN_SHAPE_REGIONS";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
+import { buildHumanShapeModel } from "./capture/buildHumanShapeModel";
 import { describeHumanShape } from "./capture/describeHumanShape";
 import { markHumanShape } from "./capture/markHumanShape";
-import { ownHumanShapeFace } from "./capture/ownHumanShapeFace";
+import { meshHumanShape } from "./capture/meshHumanShape";
 import { HUMAN_CAST } from "./capture/people/HUMAN_CAST";
+import { reportHumanInspection } from "./capture/reportHumanInspection";
 import { selectHumanShape } from "./capture/selectHumanShape";
 import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
 
 type ISketches = Readonly<Record<string, IHumanSkinSketch>>;
 
 interface IDrawing {
+  readonly accuracy: number;
+  readonly input: readonly IAutoMovieHumanError[];
+  readonly notes: readonly IAutoMovieConstructionDiagnostic[];
   readonly sketches: ISketches;
   readonly mouth: IHumanMouth;
 }
 
 /**
  * Draw the selected person's construction in clay, before binding.
+ * Supply parameters alone for the default spacing, or parameters and
+ * construction.accuracy together to reproduce a model request in metres.
  *
- * `shape` meshes every part. Prefix a region with an adult's name, as in
+ * `shape` meshes every part. Prefix a region with a cast name, as in
  * `hana.shape.head`, or omit it for F1 or the supplied parameters.
+ * These construction meshes have no clothing. For minors inspect the
+ * selection by data only and use covered prepared poses for any drawing.
  * `shape.skull.beforeSeat` draws the head before seating it on the neck.
  * `shape.head.slit` cuts the slit, `shape.head.lined` also cuts the oral lining
- * and `shape.head` seals the lips. The mask names each triangle's first corner.
+ * and `shape.head` seals the lips. The mask uses the majority of each
+ * triangle's corners, breaking ties by the unmirrored part name.
  *
  * World axes are left, up and forward in metres, so a sketch coordinate is a
  * camera coordinate. `sketch` draws the section control polygons as
  * `<part>/<sketch>` and `sketch/point` their input points as
  * `<part>/<sketch>/<point>`. The poles are `<part>/start` and `<part>/end`.
- * Right occurrences have a `.right` suffix.
+ * Right occurrences have a `.right` suffix. On a whole figure, `boundary`
+ * follows each anatomical join and opening on the final mesh. Its points
+ * have the path `<boundary>/<sample>/<physical row>` in `boundary/point`.
  */
 export function subjects(
-  parameters?: IAutoMovieHumanParameters | null,
+  props?: IAutoMovieHumanParameters | Pick<prepareHumanSkinSurface.IMeasures, "parameters" | "construction"> | null,
   factories?: IAutoMovieHumanPartFactories,
 ): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
+  const parameters = props && "construction" in props ? props.parameters : props;
+  const accuracy = props && "construction" in props ? props.construction.accuracy : HUMAN_SKIN_ACCURACY;
+  const errors = admitSkinConstruction({ detail: "draw", accuracy });
+  if (errors.length) throw new RangeError(errors[0]!.reason, { cause: errors });
   const offered: Record<string, IAutoMovieRenderDrawSubject> = {};
   function offer(prefix: string, person: IAutoMovieHumanParameters): void {
-    const age = person.body.ageYears;
-    if (age !== undefined && !(age >= HUMAN_CAPTURE_ADULT_AGE))
-      throw new RangeError("Shape inspection requires an adult.");
     for (const [region, selection] of Object.entries(HUMAN_SHAPE_REGIONS)) {
       const id: string = prefix + region;
       if (Object.hasOwn(offered, id)) throw new Error(`Duplicate shape name ${id}.`);
       offered[id] = {
         create: async (): Promise<IAutoMovieRenderDrawScene> => {
-          const drawing: IDrawing = sketchPerson(person, selection, factories);
+          const drawing: IDrawing = sketchPerson(person, selection, accuracy, factories);
           return drawShape(id, selection, drawing);
         },
       };
@@ -82,8 +93,7 @@ export function subjects(
     for (const [name, person] of Object.entries(HUMAN_CAPTURE_PEOPLE))
       if (name === person.shape) offer(`${name}.`, person.parameters);
     for (const [name, person] of Object.entries(HUMAN_CAST))
-      if ((person.parameters.body.ageYears ?? 0) >= HUMAN_CAPTURE_ADULT_AGE)
-        offer(`${name}.`, bareHumanParameters(person.parameters));
+      offer(`${name}.`, bareHumanParameters(person.parameters));
   }
   return offered;
 }
@@ -91,91 +101,72 @@ export function subjects(
 function sketchPerson(
   source: IAutoMovieHumanParameters,
   selection: typeof HUMAN_SHAPE_REGIONS[string],
+  accuracy: number,
   factories?: IAutoMovieHumanPartFactories,
 ): IDrawing {
-  let person: IAutoMovieHumanParameters = source;
-  if (source.design) {
-    const admission: ReturnType<typeof AutoMovieHumanParameters.admit> = AutoMovieHumanParameters.admit(source, factories);
-    const findings: IAutoMovieHumanError[] = admission.success ? [] : [...admission.errors];
-    if (!admission.value) throw new RangeError("The subject has no body measurements.");
-    person = resolveHumanDesign(admission.value.parameters, findings, false, factories).parameters;
-    for (const { path, reason } of findings) console.error(path, reason);
-  }
+  const admission = AutoMovieHumanParameters.admit(source, factories);
+  if (!admission.value) throw new RangeError("The subject has no body measurements.", { cause: admission });
+  const input = admission.success ? [] : [...admission.errors];
+  let person = admission.value.parameters;
+  if (person.design) person = resolveHumanDesign(person, input, false, factories).parameters;
+  for (const { path, reason } of input) console.error(path, reason);
+  if (admission.warnings) input.push(...admission.warnings);
   const findings: IAutoMovieConstructionDiagnostic[] = [];
-  const { measures: body } = humanBodyAnatomyPrepare(person, findings);
-  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(person);
+  const body = humanBodyAnatomyPrepare(person, findings, "measures");
+  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(person, body);
   const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(person, body);
   const { sketches, face, features, notes } = sketchHumanSkin(
     joints, body, head, readHumanFingerGirths(person.extremities), undefined, person.design?.parts, factories,
+    accuracy, undefined, undefined, person.extremities?.legs,
   );
   findings.push(...notes);
   let parts: ISketches = selection.beforeSeat ? { ...sketches, head: face.sketches.head! } : sketches;
   if (selection.parts.includes("mouth.sac")) {
-    const { mouth } = registerHumanSkinFace(face, joints, body.sex, HUMAN_SKIN_ACCURACY,
+    const { mouth } = registerHumanSkinFace(face, joints, body.sex, accuracy,
       head.face.mouth.dentition, findings, features);
-    parts = { ...sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) };
+    parts = { ...sketches, "mouth.sac": sketchHumanOralLining(mouth, accuracy) };
   }
   for (const { node, contract, detail } of findings) console.error(node, contract, detail);
-  return { sketches: parts, mouth: face.mouth };
+  return { accuracy, sketches: parts, mouth: face.mouth, input, notes: findings };
 }
 
-function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { sketches, mouth }: IDrawing): IAutoMovieRenderDrawScene {
+function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { accuracy, sketches, mouth, input, notes }: IDrawing): IAutoMovieRenderDrawScene {
   const kept: ReadonlySet<string> = new Set(selection.parts);
   const assembly = selection === HUMAN_SHAPE_REGIONS.shape
     ? HUMAN_SKIN_ASSEMBLY
     : selectHumanShape(HUMAN_SKIN_ASSEMBLY, selection.parts);
-  // Isolated paired parts have no common outer sheet until they meet their carrier.
-  const surface: IHumanSurface = typeof assembly !== "string" && assembly.type === "pair"
-    ? meshHumanSurface(assembly, sketches)
-    : buildHumanSurface(assembly, sketches);
-  for (const { node, contract, detail } of surface.notes)
-    if (!Object.hasOwn(sketches, node) || kept.has(node.replace(/\.right$/u, "")))
-      console.error(node, contract, detail);
-  if (selection.finish) {
-    selection.finish(mouth, surface.positions);
-    // Average across owner boundaries before splitting the display meshes.
-    surface.normals.set(smoothSkinNormals(surface.positions, surface.indices));
+  let surface: ReturnType<typeof meshHumanShape>;
+  try {
+    surface = meshHumanShape(assembly, sketches, mouth, selection.finish, accuracy);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    throw new RangeError(`Cannot mesh ${id} at ${accuracy} m: ${error.message}`, { cause: { error, input, notes } });
   }
+  // Only a deliberate regional selection may omit unused drawing notes.
+  // A full inspection must expose a disconnected operand, even if the
+  // selection itself was not updated when that operand was added.
+  const visible = assembly === HUMAN_SKIN_ASSEMBLY ? surface.notes : surface.notes.filter(
+    ({ node }) => !Object.hasOwn(sketches, node) || kept.has(node.replace(/\.right$/u, "")),
+  );
+  for (const { node, contract, detail } of visible) console.error(node, contract, detail);
   const prepareMarks: NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]> = (asks) => {
-    const { marks } = markHumanShape(surface.parts, sketches, asks);
+    const { marks } = markHumanShape(surface.parts, sketches, asks, surface);
     return (): readonly IAutoMovieMark[] => marks;
   };
   const { count } = markHumanShape(surface.parts, sketches, () => false);
-  const label: string = `${count} sketch points, ${describeHumanShape(surface)}`;
+  const label: string = `${count} sketch points, ${describeHumanShape(surface)}, requested accuracy ${accuracy} m`;
   tellHumanSkinStage(id, label);
-  return {
-    ...buildExplicitModelScene(modelOf(id, surface)),
-    markKinds: ["sketch", "sketch/point"],
+  const model = AutoMovieGeometryModel.assembleModel(buildHumanShapeModel(id, surface));
+  if (!model.value) throw new RangeError(`No part of ${id} could be drawn.`, {
+    cause: { model, input, notes: [...notes, ...visible] },
+  });
+  return reportHumanInspection({
+    ...buildExplicitModelScene(model.value),
+    markKinds: ["sketch", "sketch/point", ...(surface.boundaries ? ["boundary", "boundary/point"] : [])],
     prepareMarks,
     marks: (seconds) => prepareMarks(() => true)(seconds),
     instants: [{ seconds: 0, label }],
-  };
-}
-
-/** One object per part, which holds the faces whose symmetric majority owner is that part. */
-function modelOf(id: string, { positions, normals, indices, owners, parts }: IHumanSurface): IAutoMovieModel {
-  const drawn: IAutoMovieModelPart[] = parts.flatMap((name, owner) => {
-    const places: Map<number, number> = new Map();
-    const own: number[] = [];
-    for (let t = 0; t < indices.length; t += 3)
-      if (ownHumanShapeFace(owners, indices, parts, t) === owner)
-        for (const v of indices.subarray(t, t + 3)) {
-          if (!places.has(v)) places.set(v, places.size);
-          own.push(places.get(v)!);
-        }
-    const pick = (source: Float64Array): number[] => [...places.keys()].flatMap((v) => [...source.subarray(3 * v, 3 * v + 3)]);
-    return own.length ? [{
-      id: name, name: null, material: "clay", attachedBone: null, transform: null,
-      geometry: { type: "mesh", mesh: { positions: pick(positions), normals: pick(normals), uvs: null, indices: own, skin: null } },
-    }] : [];
-  });
-  return {
-    id, name: null, origin: "generated", asset: null, body: null, parts: drawn,
-    materials: [{
-      id: "clay", name: null, baseColor: { r: 0.62, g: 0.58, b: 0.55, a: 1, hex: null },
-      opacity: 1, metallic: 0, roughness: 0.8, emissive: null, baseColorTexture: null,
-    }],
-  };
+  }, id, input, [...notes, ...visible], [...model.success ? [] : model.errors, ...model.warnings ?? []]);
 }
 
 

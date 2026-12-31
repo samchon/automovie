@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
+import type { AutoMovieArchetypeJavelin } from "../models/sport/equipment/AutoMovieArchetypeJavelin";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -31,7 +31,7 @@ export function declareJavelin(
   const width = quantity<Dimension>("cordWidth");
   const head = quantity<Dimension>("headLength");
   const behind = difference(length, balance);
-  const cord = sum(diameter, 2 * params.cordThickness);
+  const cord = sum(diameter, scaled<Dimension>(2, params.cordThickness));
   /** Radius where the shaft keeps this share of its thickest diameter. */
   const share = (
     of: AutoMovieArchetypeJavelin.Shape,

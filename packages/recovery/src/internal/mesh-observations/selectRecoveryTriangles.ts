@@ -18,13 +18,20 @@ export function selectRecoveryTriangles(
   source: Pick<IAutoMovieRecoveryInput, "verticesMm" | "triangles">,
 ): IRecoveryTriangleSelection {
   const findings: IAutoMovieRecoveryError.IAdmission[] = [];
-  const sourceIds: number[] = [];
-  for (const [face, triangle] of source.triangles.entries()) {
-    const corner: number = [0, 1, 2].findIndex(
-      (at: number): boolean => source.verticesMm[triangle[at]!] === undefined,
-    );
-    if (corner < 0) sourceIds.push(face);
-    else
+  let sourceIds: number[] | undefined;
+  for (let face: number = 0; face < source.triangles.length; ++face) {
+    const triangle = source.triangles[face]!;
+    let corner: number = -1;
+    if (source.verticesMm[triangle[0]!] === undefined) corner = 0;
+    else if (source.verticesMm[triangle[1]!] === undefined) corner = 1;
+    else if (source.verticesMm[triangle[2]!] === undefined) corner = 2;
+    if (corner < 0) {
+      if (sourceIds !== undefined) sourceIds.push(face);
+    } else {
+      if (sourceIds === undefined) {
+        sourceIds = new Array<number>(face);
+        for (let k: number = 0; k < face; ++k) sourceIds[k] = k;
+      }
       findings.push(recoveryAdmissionFinding(
         `$input.triangles[${face}][${corner}]`,
         triangle[corner],
@@ -32,8 +39,9 @@ export function selectRecoveryTriangles(
         "Valid source triangle addresses required; the triangle is left out",
         "Use an existing registered mesh vertex.",
       ));
+    }
   }
-  if (findings.length === 0)
+  if (sourceIds === undefined)
     return {
       triangles: source.triangles,
       findings,
@@ -41,11 +49,12 @@ export function selectRecoveryTriangles(
       locateLineage: (record) => record,
       restoreSlab: (slab) => slab,
     };
+  const keptIds: number[] = sourceIds;
   const places: Map<number, number> = new Map(
-    sourceIds.map((id: number, at: number): [number, number] => [id, at]),
+    keptIds.map((id: number, at: number): [number, number] => [id, at]),
   );
   function restore(faces: readonly number[]): number[] {
-    return faces.map((face: number): number => sourceIds[face]!);
+    return faces.map((face: number): number => keptIds[face]!);
   }
   function renumber(
     record: IAutoMovieRecoverySourceLineage,
@@ -60,7 +69,7 @@ export function selectRecoveryTriangles(
     };
   }
   return {
-    triangles: sourceIds.map((id: number) => source.triangles[id]!),
+    triangles: keptIds.map((id: number) => source.triangles[id]!),
     findings,
     restoreLineage: (record) => renumber(record, restore),
     locateLineage: (record) =>
@@ -73,7 +82,7 @@ export function selectRecoveryTriangles(
         ...slab.sourceIncidence,
         occurrences: slab.sourceIncidence.occurrences.map((occurrence) => ({
           ...occurrence,
-          face: sourceIds[occurrence.face]!,
+          face: keptIds[occurrence.face]!,
         })),
       },
       components: slab.components.map((component) => ({

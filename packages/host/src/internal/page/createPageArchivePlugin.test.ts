@@ -1,6 +1,7 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, Hash } from "node:crypto";
 import fsDefault, * as fs from "node:fs";
 import fsPromises from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
@@ -68,6 +69,7 @@ describe("createPageArchivePlugin", () => {
   async function startServer(
     root: string,
     options?: IPageArchivePluginOptions,
+    onResponse?: (response: http.ServerResponse) => void,
   ): Promise<IServer> {
     const routes: {
       prefix: string;
@@ -88,6 +90,7 @@ describe("createPageArchivePlugin", () => {
           return;
         }
         req.url = url.slice(route.prefix.length) || "/";
+        onResponse?.(res);
         route.handle(req, res);
       },
     );
@@ -175,6 +178,29 @@ describe("createPageArchivePlugin", () => {
     };
   }
 
+  /** A request negotiates progress records after joining its preparation. */
+  function observeQueue(queue: ReturnType<typeof barrier>[]) {
+    let index = 0;
+    return (response: http.ServerResponse): void => {
+      const arrived = queue[index++]!;
+      const headers = response.req.headers;
+      const accept = headers.accept;
+      Object.defineProperty(headers, "accept", {
+        configurable: true,
+        get() {
+          arrived.resolve();
+          return accept;
+        },
+      });
+    };
+  }
+
+  function barrier(): { promise: Promise<void>; resolve: () => void } {
+    let release!: () => void;
+    const promise = new Promise<void>((resolve) => { release = resolve; });
+    return { promise, resolve: release };
+  }
+
   /** The write headers a same-origin page sends. */
   function writeHeaders(port: number): Record<string, string> {
     return { origin: `http://127.0.0.1:${port}` };
@@ -244,6 +270,13 @@ describe("createPageArchivePlugin", () => {
       const former: string = path.join(path.dirname(storeFile(root)), "e".repeat(64));
       fs.mkdirSync(path.dirname(former), { recursive: true });
       fs.writeFileSync(former, ARCHIVE);
+      const resume = barrier();
+      const open = fsPromises.open;
+      vi.spyOn(fsPromises, "open").mockImplementation(async (...args) => {
+        if (args[0] === former) await resume.promise;
+        return open(...args);
+      });
+      syncBuiltinESMExports();
       const server: IServer = await startServer(root, {
         prepare: async (request: IPageArchiveRequest) => {
           fs.writeFileSync(request.output, ARCHIVE);
@@ -256,16 +289,26 @@ describe("createPageArchivePlugin", () => {
           body: prepareBody({}),
         });
         assert.equal(reply.status, 200, reply.body.toString("utf8"));
-        // Closing waits for the trim that began with the publication.
-        await server.stop();
+        // Hold the trim at its header read until shutdown has started.
+        const touches = vi.spyOn(fsPromises, "utimes");
+        syncBuiltinESMExports();
+        const current = storeFile(root);
+        const releases = (): number => touches.mock.calls.filter(([file]) => file === current).length;
+        const closing = server.stop();
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        assert.equal(releases(), 0);
+        resume.resolve();
+        await closing;
+        assert.equal(releases(), 1);
         assert.equal(fs.existsSync(former), false);
-        assert.equal(fs.existsSync(storeFile(root)), true);
+        assert.deepEqual(fs.readFileSync(current), ARCHIVE);
         assert.deepEqual(
           fs.readdirSync(path.join(root, ".cache", "automovie", "archive-use")),
           [],
         );
       } finally {
-        await server.close();
+        resume.resolve();
+        await server.stop().finally(() => server.close());
       }
     });
   });
@@ -320,7 +363,10 @@ describe("createPageArchivePlugin", () => {
    * @param kept The bytes of stage results that each child says it kept.
    * @returns The script that each child was started with.
    */
-  function playChildren(kept?: () => number): string[] {
+  function playChildren(
+    kept?: () => number,
+    archiveOf: (identity: string) => Buffer = createSkinArchiveFixture,
+  ): string[] {
     const scripts: string[] = [];
     vi.spyOn(childProcess, "spawn").mockImplementation(((
       _program: string,
@@ -333,7 +379,7 @@ describe("createPageArchivePlugin", () => {
         const { spec, output }: { spec: { preparation?: { identity: string } }; output: string } =
           JSON.parse(Buffer.concat(child.input).toString());
         const identity: string = spec.preparation?.identity ?? digestSpec(spec);
-        const archive: Buffer = createSkinArchiveFixture(identity);
+        const archive: Buffer = archiveOf(identity);
         fs.writeFileSync(output, archive);
         child.stdout!.write(`${PAGE_ARCHIVE_REPORT} ${JSON.stringify({ identity, bytes: archive.byteLength, kept: kept?.() })}\n`);
         child.exit(0);
@@ -567,7 +613,14 @@ describe("createPageArchivePlugin", () => {
 
     test("an interrupted upload leaves the previous complete archive available", async () => {
       await withRoot(async (root: string): Promise<void> => {
-        const server: IServer = await startServer(root);
+        const received = barrier();
+        const closed = barrier();
+        const server: IServer = await startServer(root, {}, (response) => {
+          if (response.req.headers["content-length"] === "100") {
+            response.req.once("data", received.resolve);
+            response.once("close", closed.resolve);
+          }
+        });
         try {
           const stored: IReply = await server.request("PUT", PATH, {
             headers: writeHeaders(server.port),
@@ -583,10 +636,9 @@ describe("createPageArchivePlugin", () => {
             `PUT ${PATH} HTTP/1.1\r\nhost: 127.0.0.1:${server.port}\r\nsec-fetch-site: same-origin\r\norigin: http://127.0.0.1:${server.port}\r\ncontent-length: 100\r\nconnection: close\r\n\r\n`,
           );
           socket.write(Buffer.alloc(10, 3));
+          await received.promise;
           socket.destroy();
-          await new Promise((resolve: (value: unknown) => void): void => {
-            setTimeout(resolve, 100);
-          });
+          await closed.promise;
           assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
           const hit: IReply = await server.request("GET", PATH);
           assert.equal(hit.status, 200);
@@ -1036,6 +1088,7 @@ describe("createPageArchivePlugin", () => {
           const active: Promise<IReply> = post();
           await started;
           const closing: Promise<void> = server.stop();
+          assert.equal(server.stop(), closing);
           release();
           await closing;
           assert.equal((await active).status, 503);
@@ -1049,21 +1102,50 @@ describe("createPageArchivePlugin", () => {
       });
     });
 
+    test("concurrent closes share the failure of a single hold release", async () => {
+      await withRoot(async (root) => {
+        const server = await startServer(root);
+        const remove = fsPromises.rm;
+        const failure = new Error("cannot release record");
+        let attempts = 0;
+        try {
+          const result = await server.request("PUT", PATH, {
+            headers: writeHeaders(server.port), body: ARCHIVE,
+          });
+          assert.equal(result.status, 204);
+          vi.spyOn(fsPromises, "rm").mockImplementation(async (file, options) => {
+            if (String(file).includes("archive-use")) {
+              ++attempts;
+              throw failure;
+            }
+            return remove(file, options);
+          });
+          syncBuiltinESMExports();
+          const results = await Promise.allSettled([server.stop(), server.stop()]);
+          assert.deepEqual(results, [failure, failure].map((reason) => ({ status: "rejected", reason })));
+          assert.equal(attempts, 1);
+          assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
+        } finally {
+          vi.restoreAllMocks();
+          syncBuiltinESMExports();
+          await server.close();
+        }
+      });
+    });
+
     test("identical in-flight preparations share one run", async () => {
       await withRoot(async (root: string): Promise<void> => {
         fs.mkdirSync(path.join(root, "src"), { recursive: true });
         fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
         let calls: number = 0;
-        let open: (() => void) | undefined;
-        const gate: Promise<void> = new Promise<void>(
-          (resolve: () => void): void => {
-            open = resolve;
-          },
-        );
+        const gate = barrier();
+        const started = barrier();
+        const queued = [barrier(), barrier()];
         const server: IServer = await startServer(root, {
           prepare: async (request: IPageArchiveRequest) => {
             calls++;
-            await gate;
+            started.resolve();
+            await gate.promise;
             fs.writeFileSync(request.output, ARCHIVE);
             return {
               success: true as const,
@@ -1071,7 +1153,7 @@ describe("createPageArchivePlugin", () => {
               bytes: ARCHIVE.byteLength,
             };
           },
-        });
+        }, observeQueue(queued));
         try {
           const first: Promise<IReply> = server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
@@ -1081,14 +1163,20 @@ describe("createPageArchivePlugin", () => {
             headers: writeHeaders(server.port),
             body: prepareBody({}),
           });
-          // Both requests are in flight before the preparation completes.
-          while (calls === 0) await new Promise((resolve) => setTimeout(resolve, 5));
-          open!();
+          await Promise.all([started.promise, ...queued.map((item) => item.promise)]);
+          gate.resolve();
           const [a, b]: IReply[] = await Promise.all([first, second]);
           assert.equal(a.status, 200);
           assert.equal(b.status, 200);
+          for (const reply of [a, b])
+            assert.deepEqual(JSON.parse(reply.body.toString()), {
+              identity: IDENTITY, bytes: ARCHIVE.length, source: "prepared",
+            });
+          assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
           assert.equal(calls, 1);
         } finally {
+          gate.resolve();
+          await server.stop();
           await server.close();
         }
       });
@@ -1107,18 +1195,16 @@ describe("createPageArchivePlugin", () => {
         const specB = { subject: "b" };
         let concurrent: number = 0;
         let concurrentMax: number = 0;
-        let open: (() => void) | undefined;
-        const gate: Promise<void> = new Promise<void>(
-          (resolve: () => void): void => {
-            open = resolve;
-          },
-        );
+        const gate = barrier();
+        const started = barrier();
+        const queued = [barrier(), barrier()];
         const server: IServer = await startServer(root, {
           prepare: async (request: IPageArchiveRequest) => {
             concurrent++;
             concurrentMax = Math.max(concurrentMax, concurrent);
             try {
-              await gate;
+              started.resolve();
+              await gate.promise;
               const identity: string = identityOf(request.spec);
               fs.writeFileSync(request.output, createSkinArchiveFixture(identity));
               return {
@@ -1130,26 +1216,34 @@ describe("createPageArchivePlugin", () => {
               concurrent--;
             }
           },
-        });
+        }, observeQueue(queued));
         try {
           const first: Promise<IReply> = server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: prepareBody({ identity: identityOf(specA), spec: specA }),
           });
-          while (concurrentMax === 0)
-            await new Promise((resolve) => setTimeout(resolve, 5));
+          await started.promise;
           const second: Promise<IReply> = server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: prepareBody({ identity: identityOf(specB), spec: specB }),
           });
-          // Give the second request its chance to race the first, then release.
-          await new Promise((resolve) => setTimeout(resolve, 50));
-          open!();
+          await queued[1]!.promise;
+          gate.resolve();
           const [a, b]: IReply[] = await Promise.all([first, second]);
           assert.equal(a.status, 200);
           assert.equal(b.status, 200);
+          for (const [reply, spec] of [[a, specA], [b, specB]] as const) {
+            const identity = identityOf(spec);
+            const bytes = createSkinArchiveFixture(identity);
+            assert.deepEqual(JSON.parse(reply.body.toString()), {
+              identity, bytes: bytes.length, source: "prepared",
+            });
+            assert.deepEqual(fs.readFileSync(storeFile(root, identity.slice(7))), bytes);
+          }
           assert.equal(concurrentMax, 1);
         } finally {
+          gate.resolve();
+          await server.stop();
           await server.close();
         }
       });
@@ -1163,7 +1257,8 @@ describe("createPageArchivePlugin", () => {
         const otherIdentity: string = `sha256:${otherHash}`;
         const damaged: Buffer = Buffer.alloc(64, 3);
         const repaired: Buffer = createSkinArchiveFixture(IDENTITY, 9);
-        let blockerStarted: boolean = false;
+        const started = barrier();
+        const queued = [barrier(), barrier(), barrier()];
         let releaseBlocker: (() => void) | undefined;
         const blocker: Promise<void> = new Promise<void>(
           (resolve: () => void): void => {
@@ -1175,7 +1270,7 @@ describe("createPageArchivePlugin", () => {
           prepare: async (request: IPageArchiveRequest) => {
             const specRecord = request.spec as { kind?: string };
             if (specRecord.kind === "blocker") {
-              blockerStarted = true;
+              started.resolve();
               await blocker;
               fs.writeFileSync(
                 request.output,
@@ -1195,7 +1290,7 @@ describe("createPageArchivePlugin", () => {
               bytes: repaired.byteLength,
             };
           },
-        });
+        }, observeQueue(queued));
         try {
           // Hold the server's serial preparation queue with an unrelated key.
           const first: Promise<IReply> = server.request("POST", PREPARE, {
@@ -1205,14 +1300,13 @@ describe("createPageArchivePlugin", () => {
               spec: { kind: "blocker" },
             }),
           });
-          while (!blockerStarted)
-            await new Promise((resolve) => setTimeout(resolve, 5));
+          await started.promise;
           // Queue a non-replacing request for IDENTITY while no file exists yet.
           const nonReplacing: Promise<IReply> = server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: prepareBody({ spec: { kind: "target" } }),
           });
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await queued[1]!.promise;
           // A corrupt file appears on disk before the queued non-replacing run starts;
           // a concurrent replace: true recovery request must NOT coalesce onto it.
           writeStoreFile(root, damaged);
@@ -1220,13 +1314,21 @@ describe("createPageArchivePlugin", () => {
             headers: writeHeaders(server.port),
             body: prepareBody({ spec: { kind: "target" }, replace: true }),
           });
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await queued[2]!.promise;
           releaseBlocker!();
           const [blockerReply, fillReply, replaceReply]: IReply[] =
             await Promise.all([first, nonReplacing, replacing]);
           assert.equal(blockerReply.status, 200);
           assert.equal(fillReply.status, 200);
           assert.equal(replaceReply.status, 200);
+          for (const [reply, identity, bytes] of [
+            [blockerReply, otherIdentity, ARCHIVE.length],
+            [fillReply, IDENTITY, damaged.length],
+            [replaceReply, IDENTITY, repaired.length],
+          ] as const)
+            assert.deepEqual(JSON.parse(reply.body.toString()), {
+              identity, bytes, source: "prepared",
+            });
           assert.equal(targetPrepareCalls, 1);
           assert.deepEqual(fs.readFileSync(storeFile(root)), repaired);
         } finally {
@@ -1242,6 +1344,156 @@ describe("createPageArchivePlugin", () => {
   });
 
   describe("host reuse", () => {
+    test("overlapping cold GETs read one generation once", async () => {
+      await withRoot(async (root) => {
+        writeStoreFile(root, ARCHIVE);
+        const archives = createPageArchiveMemory(ARCHIVE.length);
+        const arrived = barrier();
+        const opened = barrier();
+        const read = archives.read;
+        let seen: number = 0;
+        vi.spyOn(archives, "read").mockImplementation((key) => {
+          if (++seen === 4) arrived.resolve();
+          return read(key);
+        });
+        const open = fsPromises.open;
+        let opens: number = 0;
+        const lengths: number[] = [];
+        vi.spyOn(fsPromises, "open").mockImplementation(async (...args) => {
+          const handle = await open(...args);
+          if (args[0] !== storeFile(root)) return handle;
+          ++opens;
+          opened.resolve();
+          await arrived.promise;
+          const readBytes = handle.read.bind(handle);
+          vi.spyOn(handle, "read").mockImplementation((async (
+            buffer: Uint8Array, offset: number, length: number, position: number,
+          ) => {
+            const result = await readBytes(buffer, offset, length, position);
+            lengths.push(result.bytesRead);
+            return result;
+          }) as typeof handle.read);
+          return handle;
+        });
+        syncBuiltinESMExports();
+        let first: http.ServerResponse | undefined;
+        const server = await startServer(root, { archives }, (res) => { first ??= res; });
+        try {
+          const disconnected = assert.rejects(server.request("GET", PATH), { code: "ECONNRESET" });
+          await opened.promise;
+          const peers = Array.from({ length: 3 }, () => server.request("GET", PATH));
+          await arrived.promise;
+          first!.destroy();
+          const answers = await Promise.all(peers);
+          await disconnected;
+          for (const answer of answers) assert.deepEqual(answer.body, ARCHIVE);
+          assert.equal(opens, 1);
+          assert.deepEqual(lengths, [ARCHIVE.length]);
+          assert.deepEqual(archives.read(storeFile(root)), ARCHIVE);
+        } finally {
+          arrived.resolve();
+          await server.stop();
+          await server.close();
+        }
+      });
+    });
+
+    test("a blocked GET retains its slot until disconnect and shutdown cancels queued reads", async () => {
+      await withRoot(async (root) => {
+        const keys = ["1", "2", "3", "4", "5", "6"].map((digit) => digit.repeat(64));
+        for (const key of keys) writeStoreFile(root, ARCHIVE, key);
+        const archives = createPageArchiveMemory(6 * ARCHIVE.length);
+        const writers: http.ServerResponse[] = [];
+        const full = barrier();
+        const fifth = barrier();
+        const resumed = barrier();
+        const sixth = barrier();
+        const fits = archives.fits;
+        vi.spyOn(archives, "fits").mockImplementation((file, size) => {
+          if (file === storeFile(root, keys[4])) fifth.resolve();
+          if (file === storeFile(root, keys[5])) sixth.resolve();
+          return fits(file, size);
+        });
+        const starts = vi.spyOn(archives, "fill");
+        const server = await startServer(root, { archives }, (res) => {
+          if (writers.length >= 5) return;
+          vi.spyOn(res, "end").mockImplementation(() => {
+            writers.push(res);
+            if (writers.length === 4) full.resolve();
+            if (writers.length === 5) resumed.resolve();
+            return res;
+          });
+        });
+        const get = (key: string) => server.request("GET", PATH.replace(HASH, key));
+        try {
+          const blocked = keys.slice(0, 4).map((key) =>
+            assert.rejects(get(key), { code: "ECONNRESET" }),
+          );
+          await full.promise;
+          const next = assert.rejects(get(keys[4]!), { code: "ECONNRESET" });
+          await fifth.promise;
+          await Promise.resolve();
+          assert.equal(starts.mock.calls.length, 4);
+          writers[0]!.destroy();
+          await resumed.promise;
+          assert.equal(starts.mock.calls.length, 5);
+          const queued = get(keys[5]!);
+          await sixth.promise;
+          await Promise.resolve();
+          await server.stop();
+          assert.equal((await queued).status, 503);
+          await Promise.all([...blocked, next]);
+          assert.equal(starts.mock.calls.length, 5);
+        } finally {
+          for (const res of writers) res.destroy();
+          await server.close();
+        }
+      });
+    });
+
+    test("an uncacheable GET streams bounded chunks without a whole read", async () => {
+      await withRoot(async (root) => {
+        const source = Buffer.alloc(200_001, 37);
+        writeStoreFile(root, source);
+        const archives = createPageArchiveMemory(source.length - 1);
+        const open = fsPromises.open;
+        let whole: number = 0;
+        const chunks: number[] = [];
+        const buffers = new Set<ArrayBufferLike>();
+        vi.spyOn(fsPromises, "open").mockImplementation(async (...args) => {
+          const handle = await open(...args);
+          if (args[0] === storeFile(root)) {
+            const readFile = handle.readFile.bind(handle);
+            vi.spyOn(handle, "readFile").mockImplementation(((...options: Parameters<typeof readFile>) => {
+              ++whole;
+              return readFile(...options);
+            }) as typeof readFile);
+          }
+          return handle;
+        });
+        syncBuiltinESMExports();
+        const server = await startServer(root, { archives }, (res) => {
+          const write = res.write.bind(res);
+          vi.spyOn(res, "write").mockImplementation(((chunk: Buffer, ...rest: unknown[]) => {
+            chunks.push(chunk.length);
+            buffers.add(chunk.buffer);
+            return Reflect.apply(write, res, [chunk, ...rest]);
+          }) as typeof write);
+        });
+        try {
+          assert.deepEqual((await server.request("GET", PATH)).body, source);
+          assert.equal(whole, 0);
+          assert.equal(buffers.size, 1);
+          assert.ok(chunks.length > 1 && Math.max(...chunks) <= 64 * 1024);
+          assert.equal(chunks.reduce((sum, length) => sum + length, 0), source.length);
+          assert.equal(archives.read(storeFile(root)), undefined);
+        } finally {
+          await server.stop();
+          await server.close();
+        }
+      });
+    });
+
     test("an edit outside the program that an entry bundles keeps its archive, and one inside it does not", async (): Promise<void> => {
       await withRoot(async (root: string): Promise<void> => {
         linkEsbuild(root);
@@ -1817,9 +2069,114 @@ describe("createPageArchivePlugin", () => {
         }
       });
     });
+
+    test("resolves the installation of an entry once, and searches again after a resolution that failed", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "monorepo-root", private: true }));
+        const member: string = path.join(root, "packages", "sub");
+        fs.mkdirSync(path.join(member, "src"), { recursive: true });
+        fs.writeFileSync(path.join(member, "src", "prepare.ts"), "export const prepareArchive = () => 1;\n");
+        playChildren();
+        const server: IServer = await startServer(root);
+        async function prepare(resolution: number, replace: boolean = false): Promise<number> {
+          const spec = { resolution };
+          return (await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              identity: digestSpec(spec), entry: "packages/sub/src/prepare.ts", spec, replace,
+            }),
+          })).status;
+        }
+        try {
+          assert.equal(await prepare(1), 501);
+          const builds: () => number = linkEsbuild(member);
+          assert.equal(await prepare(1), 200);
+          assert.equal(builds(), 1);
+          // Without its manifest a second search would pass the member by and find no esbuild.
+          fs.rmSync(path.join(member, "package.json"));
+          assert.equal(await prepare(2, true), 200);
+          assert.equal(builds(), 2);
+        } finally {
+          await server.close();
+        }
+      });
+    });
   });
 
   describe("preparations of resolved inputs", (): void => {
+    test("overlapping resolved responses verify one candidate through the last writer", async () => {
+      await withRoot(async (root) => {
+        linkEsbuild(root);
+        const children = playChildren(undefined, () => ARCHIVE);
+        const hashes = vi.spyOn(Hash.prototype, "update");
+        const waiting = barrier();
+        let finish: (() => void) | undefined;
+        const trials: IAutoMovieCompilerJobRequest.ITrial[] = [];
+        const server = await startServer(root, {
+          beginTrial() {
+            const trial = AutoMovieCompiler.createJobTrial();
+            trials.push(trial);
+            return trial;
+          },
+        }, (res) => {
+          if (finish !== undefined) return;
+          const end = res.end.bind(res);
+          vi.spyOn(res, "end").mockImplementation(((...args: unknown[]) => {
+            finish = () => Reflect.apply(end, res, args);
+            waiting.resolve();
+            return res;
+          }) as typeof end);
+        });
+        const request = () => server.request("POST", "/__automovie/archive/skin/resolved", {
+          headers: writeHeaders(server.port),
+          body: JSON.stringify({ preparation: { identity: IDENTITY } }),
+        });
+        const verified = (): number => hashes.mock.calls.filter(([data]: readonly unknown[]) =>
+          data instanceof Uint8Array && data.length === ARCHIVE.length - 32 &&
+          ARCHIVE.subarray(0, -32).equals(data),
+        ).length;
+        try {
+          const first = request();
+          await waiting.promise;
+          const others = await Promise.all([request(), request(), request()]);
+          const owner = trials[0]!.usage();
+          assert.equal(owner.live, ARCHIVE.length);
+          assert.equal(owner.spent.builds, 1);
+          assert.equal(owner.spent.publications, 1);
+          assert.equal(owner.spent.handouts, 1);
+          assert.ok(owner.peak.live >= 2 * ARCHIVE.length);
+          assert.equal(trials.length, 4);
+          for (const peer of trials.slice(1)) {
+            const { spent } = peer.usage();
+            assert.deepEqual([spent.joins, spent.reads, spent.builds, spent.writes], [1, 0, 0, 1]);
+          }
+          finish!();
+          finish = () => {};
+          for (const result of [await first, ...others]) assert.deepEqual(result.body, ARCHIVE);
+          assert.equal(children.length, 1);
+          assert.equal(verified(), 1);
+          assert.deepEqual((await request()).body, ARCHIVE);
+          assert.equal(verified(), 2);
+          assert.equal(children.length, 1);
+          const cached = trials[4]!.usage();
+          assert.equal(cached.spent.reads, 1);
+          assert.equal(cached.spent.verifications, 1);
+          assert.equal(cached.spent.builds, 0);
+          assert.equal(cached.spent.publications, 0);
+          assert.ok(cached.peak.live >= 2 * ARCHIVE.length);
+        } finally {
+          finish?.();
+          await server.stop();
+          await server.close();
+        }
+        for (const trial of trials) {
+          const { live, reserved, peak } = trial.usage();
+          assert.deepEqual([live, reserved], [0, 0]);
+          assert.ok(peak.rss > 0);
+        }
+      });
+    });
+
     /** Ask for the archives of these inputs one after another. */
     async function ask(server: IServer, inputs: readonly string[]): Promise<number[]> {
       const statuses: number[] = [];

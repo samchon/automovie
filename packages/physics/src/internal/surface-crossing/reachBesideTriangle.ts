@@ -1,3 +1,9 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
+import { lowerSum } from "../clearance/lowerSum";
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperSum } from "../clearance/upperSum";
+import { upperFrameProduct } from "../surface-gap/upperFrameProduct";
 import type { ICrossingPart } from "./ICrossingPart";
 import { measureToCrossingTriangle } from "./measureToCrossingTriangle";
 
@@ -29,16 +35,28 @@ export function reachBesideTriangle(
   const far: number = measureToCrossingTriangle(holder, triangle, to, weights);
   if (far <= within) return 1;
   // The chord of a convex function lies above it.
-  let reach: number = (within - near) / (far - near);
-  const aim: number = (near + within) / 2;
+  const fraction = lowerSum(within, -near) / upperSum(far, -near);
+  let reach = fraction > 0 ? AutoMovieGeometryMath.adjacentFloat64(fraction, false) : 0;
+  const aim = AutoMovieGeometryMath.midpoint(near, within);
   const way: Point = less(to, from);
 
   function ask(share: number): void {
-    if (!(share > reach && share < 1)) return;
+    const strictlyInside: boolean = share > reach && share < 1;
+    if (!strictlyInside) return;
     const place: Point = [
       from[0] + share * way[0], from[1] + share * way[1], from[2] + share * way[2],
     ];
-    if (measureToCrossingTriangle(holder, triangle, place, weights) <= within) reach = share;
+    const distance = measureToCrossingTriangle(holder, triangle, place, weights);
+    if (distance > within) return;
+    // Bound the roundoff of the interpolation used to test this proposal.
+    function error(i: number): number {
+      return Math.max(
+        upperSum(upperSum(from[i]!, -place[i]!), upperFrameProduct(share, upperSum(to[i]!, -from[i]!))),
+        upperSum(upperSum(place[i]!, -from[i]!), upperFrameProduct(share, upperSum(from[i]!, -to[i]!))),
+      );
+    }
+    if (upperSum(distance, upperHypot3(error(0), error(1), error(2))) <= within)
+      reach = share;
   }
   /** Leave a ball about the origin of `beside`, or a cylinder where both have no part along it. */
   function leave(beside: Point, along: Point): void {

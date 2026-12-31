@@ -6,6 +6,11 @@ import type {
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import { collisionIndex } from "../environment-runtime/collisionIndex";
+import {
+  addMotionKeyFractions,
+  roundMotionKeyFraction,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { ISeparation } from "../shape-separation/ISeparation";
 import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
 import { createSeparation } from "../shape-separation/createSeparation";
@@ -22,8 +27,11 @@ const WORLD: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
 
 /** Prepare the solids of a scene for the distances of one body. */
 export function prepareRouteRoom(
-  scene: readonly IAutoMovieEnvironmentCollisionShape[], body: IRouteBody, { step, slope }: IAutoMovieRoutePlan.IBody,
+  scene: readonly IAutoMovieEnvironmentCollisionShape[], body: IRouteBody, { step, slope, shapes }: IAutoMovieRoutePlan.IBody,
 ): IRouteRoom {
+  // Separation uses the enclosing points. Keep the two support errors
+  // alongside the cores, in the same order as prepareRouteBody.
+  const bodyErrors = shapes.map((shape) => shape.kind === "hull" ? shape.affineCapsule?.excess ?? 0 : 0);
   const solids = scene.flatMap(({ id, frame, bounds, geometry }) =>
     geometry.kind === "ground"
       ? []
@@ -31,10 +39,11 @@ export function prepareRouteRoom(
           {
             id,
             bounds,
+            error: geometry.kind === "hull" ? geometry.affineCapsule?.excess ?? 0 : 0,
             core: prepareSeparationCore(
               geometry.kind === "hull"
                 ? {
-                    kind: "hull",
+                    ...geometry,
                     points: [...geometry.points],
                     id,
                     material: "",
@@ -47,13 +56,14 @@ export function prepareRouteRoom(
   );
   const solidCount: number = solids.length;
   const flatSolids: boolean = solidCount <= FLAT_SOLID_LIMIT;
-  const solidMinX: Float64Array = new Float64Array(solidCount);
-  const solidMinY: Float64Array = new Float64Array(solidCount);
-  const solidMinZ: Float64Array = new Float64Array(solidCount);
-  const solidMaxX: Float64Array = new Float64Array(solidCount);
-  const solidMaxY: Float64Array = new Float64Array(solidCount);
-  const solidMaxZ: Float64Array = new Float64Array(solidCount);
-  for (let i: number = 0; i < solidCount; ++i) {
+  const scanCount: number = flatSolids ? solidCount : 0;
+  const solidMinX: Float64Array = new Float64Array(scanCount);
+  const solidMinY: Float64Array = new Float64Array(scanCount);
+  const solidMinZ: Float64Array = new Float64Array(scanCount);
+  const solidMaxX: Float64Array = new Float64Array(scanCount);
+  const solidMaxY: Float64Array = new Float64Array(scanCount);
+  const solidMaxZ: Float64Array = new Float64Array(scanCount);
+  for (let i: number = 0; i < scanCount; ++i) {
     const b = solids[i]!.bounds;
     solidMinX[i] = b.min.x;
     solidMinY[i] = b.min.y;
@@ -80,7 +90,7 @@ export function prepareRouteRoom(
   function each(
     stand: IRouteStand,
     least: () => number,
-    found: (solid: string) => void,
+    found: (solid: string, moving: number, fixed: number) => void,
     under?: () => void,
   ): void {
     if (solidCount === 0) return;
@@ -88,6 +98,7 @@ export function prepareRouteRoom(
     const level: boolean = up.y === 1;
     for (let c: number = 0; c < body.cores.length; ++c) {
       const core = body.cores[c]!;
+      const moving = bodyErrors[c]!;
       placeSeparationPart(placed, 0, core.centre, centre, 0);
       const x: number = centre[0]!, height: number = centre[1]!, z: number = centre[2]!;
       if (flatSolids) {
@@ -117,6 +128,12 @@ export function prepareRouteRoom(
           const down: number = -(normal.x * up.x +
             normal.y * up.y +
             normal.z * up.z);
+          // A hull witness need not have the exact contact normal. Only a
+          // whole solid below the level step was safely excluded above.
+          if (moving || entry.error) {
+            found(entry.id, moving, entry.error);
+            continue;
+          }
           if (entry.bounds.max.y - plane <= step) {
             // Only on a level plane does it stay low.
             if (!level) under?.();
@@ -126,12 +143,12 @@ export function prepareRouteRoom(
             under?.();
             continue;
           }
-          found(entry.id);
+          found(entry.id, 0, 0);
         }
         continue;
       }
       const initialAround: number = core.reach + least();
-      for (const { id, bounds, core: solid } of within!({
+      for (const { id, bounds, core: solid, error } of within!({
         min: {
           x: x - initialAround,
           y: height - initialAround,
@@ -167,6 +184,10 @@ export function prepareRouteRoom(
         const down: number = -(normal.x * up.x +
           normal.y * up.y +
           normal.z * up.z);
+        if (moving || error) {
+          found(id, moving, error);
+          continue;
+        }
         if (bounds.max.y - plane <= step) {
           // Only on a level plane does it stay low.
           if (!level) under?.();
@@ -176,7 +197,7 @@ export function prepareRouteRoom(
           under?.();
           continue;
         }
-        found(id);
+        found(id, 0, 0);
       }
     }
   }
@@ -189,9 +210,18 @@ export function prepareRouteRoom(
     },
     miss(stand, clearance) {
       let nearestDistance: number = clearance;
+      let nearestUpper: number = clearance;
       let nearestSolid: string | null = null;
       let sideX: number = 0, sideY: number = 0, sideZ: number = 0;
-      each(stand, () => nearestDistance, (solid) => {
+      // An uncertain nearer pair must not hide a confirmed breach. Once
+      // one is known its upper bound safely prunes less severe pairs.
+      each(stand, () => Math.min(clearance, nearestUpper), (solid, moving, fixed) => {
+        const upper = moving || fixed
+          ? roundMotionKeyFraction(addMotionKeyFractions(toMotionKeyFraction(out.distance), addMotionKeyFractions(toMotionKeyFraction(moving), toMotionKeyFraction(fixed))), 1)
+          : out.distance;
+        if (upper >= clearance && out.distance >= nearestDistance) return;
+        if (nearestUpper < clearance && upper >= nearestUpper) return;
+        nearestUpper = upper;
         nearestDistance = out.distance;
         nearestSolid = solid;
         sideX = out.normal.x;
@@ -201,8 +231,16 @@ export function prepareRouteRoom(
       if (nearestSolid === null) return null;
       const side: IAutoMovieVector3 = { x: sideX, y: sideY, z: sideZ };
       const taken: number = extent(stand, side);
+      if (nearestUpper > nearestDistance) {
+        return {
+          limit: "room", excess: clearance - nearestDistance, solid: nearestSolid, pose: stand.pose,
+          measured: taken + nearestDistance, bound: taken + clearance,
+          clearance: { lower: nearestDistance, upper: nearestUpper, required: clearance },
+        };
+      }
       let opposite: number = Infinity;
-      each(stand, () => Math.min(opposite, taken), () => {
+      each(stand, () => Math.min(opposite, taken), (_, moving, fixed) => {
+        if (moving || fixed) return;
         const { normal } = out;
         if (normal.x * sideX + normal.y * sideY + normal.z * sideZ < 0)
           opposite = Math.min(opposite, out.distance);

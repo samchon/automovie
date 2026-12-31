@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi, type MockInstance } from "vitest";
 
 import { groupInspectorEvents } from "./groupInspectorEvents";
 
@@ -22,6 +22,23 @@ describe("groupInspectorEvents", (): void => {
     seconds: 4.0000004,
     label: "left-fore",
   };
+
+  test("opens one format per nonempty timeline", (): void => {
+    const opened: MockInstance = vi.spyOn(Intl, "NumberFormat");
+    try {
+      const counts: number[] = [];
+      for (const size of [0, 8, 16]) {
+        opened.mockClear();
+        const ticks = groupInspectorEvents(Array.from({ length: size }, () => door), 0);
+        assert.deepEqual(ticks.flatMap(({ labels }) => labels),
+          Array.from({ length: size }, () => "The door slams (storm/yard) at 3.5 s"));
+        counts.push(opened.mock.calls.length);
+      }
+      assert.deepEqual(counts, [0, 1, 1]);
+    } finally {
+      opened.mockRestore();
+    }
+  });
 
   test("gives events of any kind a tick each and says where and when each is", (): void => {
     assert.deepEqual(groupInspectorEvents([thunder, door, hoof], 0.1), [

@@ -3,6 +3,7 @@ import type {
   IAutoMovieRenderProductionSound,
   IAutoMovieRenderedProductionSound,
   IAutoMovieResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { analyzeProductionSound } from "../sound-limiting/analyzeProductionSound";
@@ -16,12 +17,13 @@ import { mixProductionSound } from "./mixProductionSound";
  */
 export function renderProductionSound(
   props: IAutoMovieRenderProductionSound.IProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieResult<IAutoMovieRenderedProductionSound, IAutoMovieConstraintError> {
-  const mixed = mixProductionSound(props);
+  const mixed = mixProductionSound(props, undefined, undefined, undefined, work);
   const { plan, clock, pcm, loudness } = mixed.value;
   const value: IAutoMovieRenderedProductionSound = {
     pcm,
-    analysis: analyzeProductionSound(plan, pcm, clock),
+    analysis: analyzeProductionSound(plan, pcm, clock, undefined, work),
     loudness,
   };
   const advice = mixed.warnings === undefined ? {} : { warnings: mixed.warnings };

@@ -14,14 +14,21 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 export function readHumanCrownSketch(
   points: readonly AutoMovieVector2Tuple[],
 ): AutoMovieVector2Tuple[] {
-  return SHARES.map((shares: readonly number[]): AutoMovieVector2Tuple => {
-    const at: AutoMovieVector2Tuple = [0, 0];
-    shares.forEach((share: number, k: number): void => {
-      at[0] += share * points[k]![0];
-      at[1] += share * points[k]![1];
-    });
-    return at;
-  });
+  const readings: AutoMovieVector2Tuple[] = Array.from(
+    { length: READINGS },
+    (): AutoMovieVector2Tuple => [0, 0],
+  );
+  for (let k: number = 0; k < POINTS; ++k) {
+    const [x, y] = points[k]!;
+    const weights: readonly number[] = SHARES[k]!;
+    for (let i: number = 0; i < READINGS; ++i) {
+      const share: number = weights[i]!;
+      const at: AutoMovieVector2Tuple = readings[i]!;
+      at[0] += share * x;
+      at[1] += share * y;
+    }
+  }
+  return readings;
 }
 
 const POINTS: number = 8;
@@ -38,6 +45,7 @@ const SHARES: readonly (readonly number[])[] = ((): number[][] => {
         Array.from({ length: POINTS }, (_: unknown, i: number): number => (i === k ? 1 : 0)),
       ).at,
   );
-  return Array.from({ length: READINGS }, (_: unknown, i: number): number[] =>
-    alone.map((read: (phase: number) => number): number => read((2 * Math.PI * i) / READINGS)));
+  return alone.map((read: (phase: number) => number): number[] =>
+    Array.from({ length: READINGS }, (_: unknown, i: number): number =>
+      read((2 * Math.PI * i) / READINGS)));
 })();

@@ -1,10 +1,59 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "vitest";
 
 import type { ISdkManifest } from "../internal/surface/ISdkManifest";
+import { findWorkspaceRoot } from "../internal/workspace/findWorkspaceRoot.ts";
 import { packedEntryErrors } from "./packedEntryErrors.ts";
 
+test("keeps only the two-layer root entry without legacy garment subpath", (): void => {
+  const manifest: ISdkManifest = JSON.parse(readFileSync(
+    join(findWorkspaceRoot(process.cwd()), "packages/archetypes/package.json"), "utf8",
+  ));
+  const packed = {
+    name: "@automovie/archetypes",
+    main: "lib/index.js",
+    module: "lib/index.mjs",
+    types: "lib/index.d.ts",
+    exports: {
+      ".": { types: "./lib/index.d.ts", default: "./lib/index.mjs" },
+      "./package.json": "./package.json",
+      "./AGENTS.md": "./AGENTS.md",
+      "./.agents/skills/*.md": "./.agents/skills/*.md",
+    },
+  };
+  assert.deepEqual(packedEntryErrors(manifest, packed), []);
+  const garment = { types: "./lib/models/garment/index.d.ts", default: "./lib/models/garment/index.mjs" };
+  assert.deepEqual(packedEntryErrors(manifest, {
+    ...packed,
+    exports: { ...packed.exports, "./garment": garment, "./vehicles": garment },
+  }), [
+    "Packed export ./garment differs from publishConfig.exports",
+    "Packed export ./vehicles differs from publishConfig.exports",
+  ]);
+});
+
 test("packing must keep declarations, executable paths and conditional precedence", (): void => {
+  const places: ISdkManifest = JSON.parse(readFileSync(
+    join(findWorkspaceRoot(process.cwd()), "packages/environments/package.json"), "utf8",
+  ));
+  const packed = {
+    name: "@automovie/environments",
+    main: "lib/index.js",
+    module: "lib/index.mjs",
+    types: "lib/index.d.ts",
+    exports: {
+      ".": { types: "./lib/index.d.ts", default: "./lib/index.mjs" },
+      "./package.json": "./package.json",
+      "./AGENTS.md": "./AGENTS.md",
+      "./.agents/skills/*.md": "./.agents/skills/*.md",
+    },
+  };
+  assert.deepEqual(packedEntryErrors(places, packed), []);
+  const { "./AGENTS.md": guide, ...exports } = packed.exports;
+  assert.deepEqual(packedEntryErrors(places, { ...packed, exports }),
+    [`Packed export ${guide} differs from publishConfig.exports`]);
   const manifest: ISdkManifest = {
     name: "sample",
     files: ["src", "lib"],

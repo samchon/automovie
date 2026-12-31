@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
-import { MEASURE } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeRitualProps } from "../models/props/household/AutoMovieArchetypeRitualProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -10,6 +9,7 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
 import { RITUAL_PROPS_COLORS } from "../ritual-props/RITUAL_PROPS_COLORS";
@@ -40,7 +40,7 @@ export function declareIncenseBurnerPart(
   const inner = (share: number): Measure => difference<string>(scaled<string>(share, radius), wall);
   const inAsh = (up: number): Measure => sum<string>(floorTop, scaled<string>(up, ashDepth));
   const toRim = (up: number): Measure =>
-    sum<string>(scaled<string>(1 - up, ashTop), scaled<string>(up, top));
+    sum<string>(scaled<string>(difference<never>(1, up), ashTop), scaled<string>(up, top));
   const bronze = { matter: "steel", kgPerM3: BRONZE, color: colors.bowl } as const;
   const [first, second, ...others] = [
     ...form.body.map(({ at, radius: share }) => ({ y: inAsh(at), share })),
@@ -63,7 +63,7 @@ export function declareIncenseBurnerPart(
         wall: turnedPiece([first!, second!, ...others], bronze),
         ash: turnedPiece([low!, next!, ...rest], {
           matter: "stone",
-          kgPerM3: form.ash * BRONZE,
+          kgPerM3: scaled<never>(form.ash, BRONZE),
           color: colors.ash,
         }),
         ...Object.fromEntries(
@@ -71,11 +71,9 @@ export function declareIncenseBurnerPart(
             name,
             rodPiece(scaled<string>(0.5, size.footDiameter), footHeight, {
               ...bronze,
-              at: [
-                MEASURE.times(MEASURE.cosine(bearing), ring),
-                scaled<string>(0.5, footHeight),
-                MEASURE.times(scaled<string>(-1, MEASURE.sine(bearing)), ring),
-              ],
+              at: [0, scaled<string>(0.5, footHeight), 0],
+              mount: [scaled<string>(-1, ring), 0, 0],
+              turn: tilted("y", bearing),
             }),
           ]),
         ),

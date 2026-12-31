@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { collinearPivot } from "./collinearPivot";
+
+describe("collinearPivot", () => {
+  test("carries parallel vectors by the one with the largest component", () => {
+    const vectors = [[1, 2, 0], [2, 4, 0], [-3, -6, 0]];
+    assert.deepEqual(collinearPivot(vectors), { carrier: vectors[2], axis: 1 });
+  });
+
+  test("tells vectors on two lines apart", () => {
+    assert.equal(collinearPivot([[1, 0, 0], [0, 1, 0]]), null);
+    // One part in 2^40 off the line is off the line.
+    assert.equal(collinearPivot([[1, 1, 0], [1, 1 + 2 ** -40, 0]]), null);
+  });
+
+  test("has no line for vectors that do not move and proves none by products that overflow", () => {
+    assert.equal(collinearPivot([[0, 0, 0], [0, 0, 0]]), null);
+    assert.equal(collinearPivot([[1e200, 1e200, 0]]), null);
+  });
+});

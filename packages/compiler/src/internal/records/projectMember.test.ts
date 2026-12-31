@@ -1,9 +1,10 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type { IAutoMovieCompilerQueryContext, IAutoMovieEnvironmentDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
+import { DECLARATION_KINDS } from "../test/DECLARATION_KINDS";
+import { Frame } from "./Frame";
 import type { IEdge } from "./IEdge";
 import type { IForest } from "./inputs/IForest";
 import { createStore } from "./createStore";
@@ -16,16 +17,13 @@ test("a part that was read is encoded only when it is asked what it was, and the
   const forest: IForest = emptyForest(DECLARATION_KINDS, 1);
   const edges: IEdge[] = [];
   const part = { id: "shape", shape };
+  const place = { entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined };
   const member = projectMember(
     {
       store: createStore({}), number: 1, base: forest, bases: new Set([forest]), running: new Map(),
       aside: new Map(), units: new Set(), admitted: new Set(), loose: new Set(),
     },
-    {
-      entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined,
-      start: { entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined },
-      inner: [], edges, called: new Map(), lent: new Set(),
-    },
+    new Frame(place, place, [], `${String(forest.stamp).length}:${forest.stamp}`, edges, { used: false }),
     () => {},
     { collection: "5:model", root: "", node: {
       id: "box", data: { id: "box", parts: [part] }, fields: new Map([["parts", { digest: "parts" }]]), immutable: new Set([shape]),
@@ -35,7 +33,7 @@ test("a part that was read is encoded only when it is asked what it was, and the
   assert.equal(reads, 0);
   const seen: IEdge = edges.at(-1)!;
   assert.ok(seen.type === "input" && seen.mode === "value");
-  assert.equal(seen.digest, Plain.digestPlainContent({ width: 4 }));
+  assert.equal(seen.digest, AutoMovieGeometryPlainContentOperations.digestPlainContent({ width: 4 }));
   const once: number = reads;
   assert.equal(seen.digest?.length, 71);
   assert.equal(reads, once);

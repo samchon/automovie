@@ -38,6 +38,7 @@ import { rankTargets } from "../target-solving/rankTargets";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { momentAt } from "../test/trial/momentAt";
+import { watchHost } from "../test/watchHost";
 
 describe("Round 2 audit correctness and complexity guards", (): void => {
   test("checkCurve and unitAttitude catch interior zero at t=0.125", (): void => {
@@ -206,12 +207,26 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
           },
         };
       });
-      const ranks = rankTargets({ statements }, targets);
+      const { value: ranks, calls } = watchHost(Set.prototype, "has", () =>
+        rankTargets({ statements }, targets));
       assert.ok(getterReads <= 4 * n * n + 4 * n);
       for (let i: number = 0; i < n; ++i) {
         assert.equal(ranks[i], i);
         assert.equal(ranks[2 * n - 1 - i], i);
       }
+      // Each set is contained in the next one. A pass through all of
+      // those adjacent inclusions tests 1 + ... + (n - 1) joints.
+      const order = targets.map((_, i) => (5 * i + 1) % targets.length);
+      const shuffled = watchHost(Set.prototype, "has", () =>
+        rankTargets({ statements }, order.map((i) => targets[i]!)));
+      assert.deepEqual(shuffled.value, order.map((i) => ranks[i]!));
+      assert.deepEqual([calls.length, shuffled.calls.length], [n * (n - 1) / 2, n * (n - 1) / 2]);
+
+      // A middle group can bracket just one reading of the outer point.
+      // At another time the smallest group can still raise its pass.
+      const mixed = [[0, 0], [2, 1], [3, 2], [4, 1], [4, 2], [5, 2], [8, 0], [9, 2]] as const;
+      assert.deepEqual(rankTargets({ statements }, mixed.map(([second, row]) =>
+        ({ second, statements: [row] }))), [0, 1, 2, 1, 1, 1, 0, 0]);
     }
   });
 
@@ -287,6 +302,10 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
     const bigTimes: Float64Array = new Float64Array(bigN + 1);
     const bigCoeffs: Float64Array = new Float64Array(4 * bigN);
     for (let i: number = 0; i <= bigN; ++i) bigTimes[i] = i;
+    for (let i = 0; i < bigN; ++i) {
+      bigCoeffs[4 * i] = i;
+      bigCoeffs[4 * i + 1] = 1;
+    }
     const cut = cutCurve(
       { kind: "scalar", width: 1, times: bigTimes, coefficients: bigCoeffs },
       0.5,
@@ -301,6 +320,15 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       null,
     );
     assert.equal(joined.progress.times.length, bigN + 1);
+    for (const i of [0, 1, bigN / 2, bigN - 2, bigN - 1]) {
+      const start = i === 0 ? 0.5 : i;
+      assert.equal(cut.times[i], start);
+      assert.equal(joined.progress.times[i], i);
+      assert.deepEqual(Array.from(cut.coefficients.subarray(4 * i, 4 * i + 4)), [start, 1, 0, 0]);
+      assert.deepEqual(Array.from(joined.progress.coefficients.subarray(4 * i, 4 * i + 4)), [i, 1, 0, 0]);
+    }
+    assert.equal(cut.times[bigN], bigN - 0.5);
+    assert.equal(joined.progress.times[bigN], bigN);
   });
 
   test("openRings slices only overlapping cycle interval and checkFrame catches cyclic derived frames", (): void => {

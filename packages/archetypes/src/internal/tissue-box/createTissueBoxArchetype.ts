@@ -5,7 +5,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTissueBox } from "../../models/props/household/AutoMovieArchetypeTissueBox";
+import type { AutoMovieArchetypeTissueBox } from "../models/props/household/AutoMovieArchetypeTissueBox";
+import { quotient } from "../authored-measures/quotient";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -126,7 +127,7 @@ export function createTissueBoxArchetype(
     type: "loft",
     outer: standing.map((_, index) => {
       const z = scaled<Dimension>(
-        index / (standing.length - 1) - 0.5,
+        difference<never>(quotient<never>(index, difference<never>(standing.length, 1)), 0.5),
         difference(width, room),
       );
       const over = sum<Dimension>(stackTop, tipThickness);

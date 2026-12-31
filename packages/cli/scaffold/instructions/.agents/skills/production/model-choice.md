@@ -1,7 +1,5 @@
 # Generation model choice
 
-<!-- @reference The [Hugging Face model list](https://huggingface.co/models) filters open models by task, such as text-to-speech or text-to-video. -->
-
 Choose each role's exact endpoint or checkpoint.
 
 1. List passage requirements and format conversions.
@@ -11,8 +9,10 @@ Choose each role's exact endpoint or checkpoint.
    - Separate terms for code, weights, adapters, encoders and training data
    - Commercial, territory, attribution and content policy limits
    - Privacy, cost, hardware and runtime
-2. Check the user's providers and tools, then image, video or audio model pages, then provider guides and registries filtered by task.
-3. Use only the current release's published schema, guide, model card and license. Reject candidates missing required inputs, outputs or rights. Match adapters to exact base checkpoint versions.
-4. Test remaining candidates on identical inputs for the hardest cue and rank by requirement fit before price or speed.
-5. Refer reserved choices and scope or budget changes to the user.
-6. Record provider, model, version, endpoint, pages read and check date in [project context](project-context.md#what-to-record), and re-read before changing versions.
+2. Check the user's providers and tools, then 3D, image, video or audio model pages, then provider guides and registries filtered by task.
+3. Use only the current release's published schema, guide, model card and license. Reject candidates lacking required inputs, outputs or rights. Match adapters to exact base checkpoint versions.
+4. Refer reserved choices and scope or budget changes to the user. Check submission permissions before sending any input.
+5. Choose from the published contracts and existing evidence before programming dependent controls. Rank by requirement fit before price or speed.
+6. Record the provider, model, version, endpoint, pages read and check date in [project context](project-context.md#what-to-record). Reread the sources before changing versions.
+
+During [verification](../development/workflow.md#rounds), test the remaining candidates on identical inputs for the hardest cue within submission, take and budget limits. Report untested capabilities as unverified. Revisit the choice and affected controls in the correction batch if the results disprove it.

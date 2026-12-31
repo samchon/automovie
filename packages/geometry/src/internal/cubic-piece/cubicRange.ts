@@ -1,9 +1,6 @@
 import type { ICubicRange } from "./ICubicRange";
 import { writeInteriorQuadraticRoots } from "./writeInteriorQuadraticRoots";
 
-// Synchronous scratch for up to 2 scalar roots (no callbacks; overwritten on every call).
-const ROOT_SCRATCH: Float64Array = new Float64Array(2);
-
 /**
  * The range of a cubic or of one of its derivatives over `[from, to]`, read at the
  * ends and at the places where it turns back, without samples.
@@ -52,14 +49,15 @@ export function cubicRange(
 
   const length: number = to - from;
   if (length > 0 && order < 2) {
+    const roots = new Float64Array(2);
     const count: 0 | 1 | 2 = writeInteriorQuadraticRoots(
       3 * d3 * length * length,
       (2 * d2 + 6 * d3 * from) * length,
       (3 * d3 * from + 2 * d2) * from + d1,
-      ROOT_SCRATCH,
+      roots,
     );
     for (let i: number = 0; i < count; ++i) {
-      const u: number = from + ROOT_SCRATCH[i]! * length;
+      const u: number = from + roots[i]! * length;
       const value: number = ((d3 * u + d2) * u + d1) * u + d0;
       if (value < least) {
         least = value;

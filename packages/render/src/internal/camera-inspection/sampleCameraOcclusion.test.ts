@@ -3,9 +3,15 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { ICameraRayScene } from "./ICameraRayScene";
 import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
+import { TRIANGLE_RUN } from "./TRIANGLE_RUN";
+import { TRIANGLE_RUNS } from "./TRIANGLE_RUNS";
+import { meetsTriangleRun } from "./meetsTriangleRun";
+import { meetsTriangleRunParent } from "./meetsTriangleRunParent";
 import { prepareCameraRayScene } from "./prepareCameraRayScene";
+import { readTriangleRuns } from "./readTriangleRuns";
 import { sampleCameraOcclusion } from "./sampleCameraOcclusion";
 
 /** A camera five metres before the origin, with what a sample reads of the scene. */
@@ -97,5 +103,314 @@ describe("sampleCameraOcclusion", (): void => {
     assert.equal(visits, 0);
     assert.equal(cameraScene.candidates.length, 1);
     assert.equal(visits > 0, true);
+  });
+
+  test("retains runs per sample on nonextensible meshes, prunes separated halves with safe parent slack and budgets drawRange", (): void => {
+    function buildRunGeometry(
+      runCount: number,
+      interleaved: boolean,
+    ): THREE.BufferGeometry {
+      const triangles: number = runCount * TRIANGLE_RUN;
+      const positions: Float32Array = new Float32Array(triangles * 9);
+      const midRun: number = runCount >>> 1;
+      for (let run: number = 0; run < runCount; ++run) {
+        const leftSide: boolean = interleaved ? run % 2 === 0 : run < midRun;
+        const x0: number = leftSide ? -1 : 0.9;
+        const x1: number = leftSide ? -0.9 : 1;
+        for (let tri: number = 0; tri < TRIANGLE_RUN; ++tri) {
+          const offset: number = (run * TRIANGLE_RUN + tri) * 9;
+          const y0: number = -1 + (2 * tri) / TRIANGLE_RUN;
+          const y1: number = -1 + (2 * (tri + 1)) / TRIANGLE_RUN;
+          positions[offset] = x0;
+          positions[offset + 1] = y0;
+          positions[offset + 2] = 0;
+          positions[offset + 3] = x1;
+          positions[offset + 4] = y0;
+          positions[offset + 5] = 0;
+          positions[offset + 6] = x0;
+          positions[offset + 7] = y1;
+          positions[offset + 8] = 0;
+        }
+      }
+      const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geometry.computeBoundingBox();
+      geometry.computeBoundingSphere();
+      return geometry;
+    }
+
+    function buildCenterTriangle(): THREE.Mesh {
+      const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(
+          new Float32Array([0, 0.05, 0, -0.05, -0.05, 0, 0.05, -0.05, 0]),
+          3,
+        ),
+      );
+      geometry.computeBoundingBox();
+      geometry.computeBoundingSphere();
+      return new THREE.Mesh(
+        geometry,
+        new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+      );
+    }
+
+    function countVertexReads(geometry: THREE.BufferGeometry): {
+      readonly reset: () => void;
+      readonly reads: () => number;
+    } {
+      let count: number = 0;
+      const position: THREE.BufferAttribute = geometry.getAttribute(
+        "position",
+      ) as THREE.BufferAttribute;
+      const raw: THREE.TypedArray = position.array;
+      position.array = new Proxy(raw, {
+        get: (array: THREE.TypedArray, key: string | symbol): unknown => {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++count;
+          return Reflect.get(array, key, array);
+        },
+      });
+      return {
+        reset: (): void => {
+          count = 0;
+        },
+        reads: (): number => count,
+      };
+    }
+
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
+      side: THREE.DoubleSide,
+    });
+    const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(
+      -1,
+      1,
+      1,
+      -1,
+      0.1,
+      20,
+    );
+    camera.position.set(0, 0, 5);
+    camera.updateMatrixWorld();
+
+    for (const runCount of [16, 32]) {
+      const triangles: number = runCount * TRIANGLE_RUN;
+
+      // 1. Fresh nonextensible vs extensible meshes through AutoMovieRenderInspectionCamera.observe:
+      //    nine surviving rays build triangle runs once (9T reads), never 9*9T.
+      for (const nonextensible of [true, false]) {
+        const geometry: THREE.BufferGeometry = buildRunGeometry(runCount, false);
+        const vertexReads = countVertexReads(geometry);
+        if (nonextensible) Object.preventExtensions(geometry);
+        const sideMesh: THREE.Mesh = new THREE.Mesh(geometry, material);
+        const centerMesh: THREE.Mesh = buildCenterTriangle();
+        const group: THREE.Group = new THREE.Group();
+        group.add(sideMesh, centerMesh);
+        const scene: THREE.Scene = new THREE.Scene();
+        scene.add(group);
+        scene.updateMatrixWorld(true);
+
+        const first: IAutoMovieCameraInspection.IResult =
+          AutoMovieRenderInspectionCamera.observe({
+            scene,
+            camera,
+            target: group,
+            triangleBudget: Number.MAX_SAFE_INTEGER,
+          });
+        assert.equal(first.occlusion.status, "witnesses");
+        assert.equal(first.occlusion.samples.clear, 1);
+        assert.equal(first.occlusion.samples.blocked, 0);
+        assert.equal(vertexReads.reads(), 9 * triangles);
+
+        // Second independent observe: extensible reuses TRIANGLE_RUNS (0 reads);
+        // nonextensible builds once per sample (9T reads, not 9 * 9T).
+        vertexReads.reset();
+        const second: IAutoMovieCameraInspection.IResult =
+          AutoMovieRenderInspectionCamera.observe({
+            scene,
+            camera,
+            target: group,
+            triangleBudget: Number.MAX_SAFE_INTEGER,
+          });
+        assert.deepEqual(second.occlusion, first.occlusion);
+        assert.equal(vertexReads.reads(), nonextensible ? 9 * triangles : 0);
+
+        // Budget rejection keeps zero run builds.
+        vertexReads.reset();
+        const overBudget: IAutoMovieCameraInspection.IResult =
+          AutoMovieRenderInspectionCamera.observe({
+            scene,
+            camera,
+            target: group,
+            triangleBudget: triangles,
+          });
+        assert.equal(overBudget.occlusion.status, "unmeasured");
+        assert.equal(vertexReads.reads(), 0);
+      }
+
+      // 2. An ordered hierarchy of 2 * runCount - 1 boxes, and the nine rays go down it together:
+      //    separated halves need 9 tests of the root and 18 of its halves, and 0 leaf tests;
+      //    interleaved halves force every inner node and all 9 * runCount leaf tests.
+      for (const interleaved of [false, true]) {
+        const geometry: THREE.BufferGeometry = buildRunGeometry(
+          runCount,
+          interleaved,
+        );
+        const position: THREE.BufferAttribute = geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        const rawBoxes: Float64Array | null = readTriangleRuns(
+          geometry,
+          position,
+          0,
+          triangles * 3,
+        );
+        assert.ok(rawBoxes !== null);
+        let leafBoxChecks: number = 0;
+        const proxiedBoxes: Float64Array = new Proxy(rawBoxes, {
+          get: (target: Float64Array, key: string | symbol): unknown => {
+            if (
+              typeof key === "string" &&
+              /^\d+$/u.test(key) &&
+              Number(key) % 6 === 0
+            )
+              ++leafBoxChecks;
+            return Reflect.get(target, key, target);
+          },
+        });
+        const kept = TRIANGLE_RUNS.get(geometry);
+        assert.ok(kept !== undefined);
+        TRIANGLE_RUNS.set(geometry, { ...kept, boxes: proxiedBoxes });
+
+        const sideMesh: THREE.Mesh = new THREE.Mesh(geometry, material);
+        const centerMesh: THREE.Mesh = buildCenterTriangle();
+        const group: THREE.Group = new THREE.Group();
+        group.add(sideMesh, centerMesh);
+        const scene: THREE.Scene = new THREE.Scene();
+        scene.add(group);
+        scene.updateMatrixWorld(true);
+        const cameraScene: ICameraRayScene = prepareCameraRayScene(
+          scene,
+          camera,
+          STOCK_CAMERA_THREE,
+        );
+        const bounds: THREE.Box3 = new THREE.Box3().setFromObject(group);
+
+        // The first sample builds the hierarchy with the runs.
+        const firstSample = sampleCameraOcclusion({
+          scene,
+          camera,
+          target: group,
+          bounds,
+          triangleBudget: Number.MAX_SAFE_INTEGER,
+          worldCurrent: true,
+          cameraScene,
+        });
+        assert.equal(firstSample?.clear, 1);
+        const sideCandidate = cameraScene.candidates.find(
+          (candidate): boolean => candidate.mesh === sideMesh,
+        );
+        assert.ok(sideCandidate?.stock?.hierarchy instanceof Float64Array);
+        assert.equal(sideCandidate.stock.hierarchy.length, 6 * (2 * runCount - 1));
+
+        let parentBoxChecks: number = 0;
+        const rawTree: Float64Array = sideCandidate.stock.hierarchy;
+        sideCandidate.stock.hierarchy = new Proxy(rawTree, {
+          get: (target: Float64Array, key: string | symbol): unknown => {
+            if (
+              typeof key === "string" &&
+              /^\d+$/u.test(key) &&
+              Number(key) % 6 === 0
+            )
+              ++parentBoxChecks;
+            return Reflect.get(target, key, target);
+          },
+        });
+        leafBoxChecks = 0;
+        const secondSample = sampleCameraOcclusion({
+          scene,
+          camera,
+          target: group,
+          bounds,
+          triangleBudget: Number.MAX_SAFE_INTEGER,
+          worldCurrent: true,
+          cameraScene,
+        });
+        assert.deepEqual(secondSample, firstSample);
+        assert.equal(parentBoxChecks, interleaved ? 9 * (runCount - 1) : 27);
+        assert.equal(leafBoxChecks, interleaved ? 9 * runCount : 0);
+      }
+    }
+
+    // 3. Parent slack safety: joining [-100, -99] with [0, 0] shrinks leaf slack
+    //    from 199 to 100, so leaf slack on the parent falsely misses a parallel ray
+    //    just inside the child's padded edge while meetsTriangleRunParent stays live.
+    const childBox: Float64Array = Float64Array.from([-100, -1, -1, -99, 1, 1]);
+    const parentBox: Float64Array = Float64Array.from([-100, -1, -1, 0, 1, 1]);
+    const rayX: number = -100 - 2.5e-10;
+    assert.equal(meetsTriangleRun(childBox, 0, rayX, 0, 5, 0, 0, -1), true);
+    assert.equal(meetsTriangleRun(parentBox, 0, rayX, 0, 5, 0, 0, -1), false);
+    assert.equal(
+      meetsTriangleRunParent(parentBox, 0, rayX, 0, 5, 0, 0, -1),
+      true,
+    );
+    // Nonfinite and indeterminate cases stay live.
+    assert.equal(
+      meetsTriangleRunParent(
+        Float64Array.from([NaN, -1, -1, 0, 1, 1]),
+        0,
+        0,
+        0,
+        5,
+        0,
+        0,
+        -1,
+      ),
+      true,
+    );
+    assert.equal(
+      meetsTriangleRunParent(parentBox, 0, Infinity, 0, 5, 0, 0, -1),
+      true,
+    );
+
+    // 4. Narrowed drawRange budgeting charges only drawn triangles, not the full buffer.
+    const fullRuns: number = 16;
+    const fullTriangles: number = fullRuns * TRIANGLE_RUN;
+    const narrowedGeometry: THREE.BufferGeometry = buildRunGeometry(
+      fullRuns,
+      false,
+    );
+    narrowedGeometry.setDrawRange(0, TRIANGLE_RUN * 3);
+    const narrowedReads = countVertexReads(narrowedGeometry);
+    const narrowedSide: THREE.Mesh = new THREE.Mesh(narrowedGeometry, material);
+    const narrowedCenter: THREE.Mesh = buildCenterTriangle();
+    const narrowedGroup: THREE.Group = new THREE.Group();
+    narrowedGroup.add(narrowedSide, narrowedCenter);
+    const narrowedScene: THREE.Scene = new THREE.Scene();
+    narrowedScene.add(narrowedGroup);
+    narrowedScene.updateMatrixWorld(true);
+
+    // Budget one below full count (fullTriangles) admits the narrowed 64 + 1 = 65 triangles.
+    const admitted: IAutoMovieCameraInspection.IResult =
+      AutoMovieRenderInspectionCamera.observe({
+        scene: narrowedScene,
+        camera,
+        target: narrowedGroup,
+        triangleBudget: fullTriangles,
+      });
+    assert.equal(admitted.occlusion.status, "witnesses");
+    assert.equal(admitted.occlusion.samples.clear, 1);
+
+    // Budget one below narrowed count (64 < 65) rejects with zero vertex reads.
+    narrowedReads.reset();
+    const rejected: IAutoMovieCameraInspection.IResult =
+      AutoMovieRenderInspectionCamera.observe({
+        scene: narrowedScene,
+        camera,
+        target: narrowedGroup,
+        triangleBudget: TRIANGLE_RUN,
+      });
+    assert.equal(rejected.occlusion.status, "unmeasured");
+    assert.equal(narrowedReads.reads(), 0);
   });
 });

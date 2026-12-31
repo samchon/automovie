@@ -1,7 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import type { AutoMovieArchetypeLoad } from "../models/furniture/AutoMovieArchetypeLoad";
 import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { LOAD_COLORS } from "./LOAD_COLORS";
 import { LOAD_CRATE_BUILD } from "./LOAD_CRATE_BUILD";
@@ -15,26 +16,24 @@ export function createCrateLoad(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLoad.Affordance, Dimension> {
   const build = { ...LOAD_CRATE_BUILD, ...params.build };
   const { wall, hole } = build;
+  const endWalls = scaled<never>(2, wall);
   const hold = (part: string) => ({
     part,
     align: { y: "max", z: "max" },
     axes: "model",
-    offset: { y: -hole.drop },
+    offset: { y: scaled<never>(-1, hole.drop) },
   }) as const;
   return declareLoad(params, seed, {
     name: "crate",
-    ...declareCrate(
-      { ...build, color: params.color ?? LOAD_COLORS.crate },
-      params.load !== 0,
-    ),
+    ...declareCrate({ ...build, color: params.color ?? LOAD_COLORS.crate }),
     limits: {
-      length: [2 * wall, "The ends stand apart."],
+      length: [endWalls, "The ends stand apart."],
       height: [
-        wall + hole.drop + hole.height,
+        sum<never>(wall, sum<never>(hole.drop, hole.height)),
         "The grip holes lie under the top lip and over the floor.",
       ],
       depth: [
-        hole.width + 2 * wall,
+        sum<never>(hole.width, endWalls),
         "The ends are wider than their grip holes.",
       ],
       mass: "Weighed crate.",

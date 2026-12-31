@@ -76,6 +76,8 @@ export function assembleRecoveryChartLeaf(
       });
     }
     const local: Map<string, IRecoveryChartLeafAssemblyLocalEntry> = new Map();
+    const pieceCursors: number[] = [0, 0, 0, 0];
+    const knotCursors: number[] = [0, 0, 0, 0];
     for (let index: number = 0; index < chart.leafLayout.edges.length; index++) {
       const edge: (typeof chart.leafLayout.edges)[number] =
         chart.leafLayout.edges[index]!;
@@ -114,11 +116,51 @@ export function assembleRecoveryChartLeaf(
             boundary: (typeof chart.boundaries)[number];
           }[];
         } = chart.boundaries[side]!;
-        const piece: NonNullable<typeof whole.pieces>[number] | undefined =
-          whole.pieces?.find(
-            (candidate: NonNullable<typeof whole.pieces>[number]): boolean =>
-              edge.start >= candidate.start && edge.end <= candidate.end,
-          );
+        let piece: NonNullable<typeof whole.pieces>[number] | undefined;
+        if (whole.pieces) {
+          const pieces = whole.pieces;
+          const count: number = pieces.length;
+          let cursor: number = pieceCursors[side]!;
+          if (cursor >= count) cursor = 0;
+          const cur = pieces[cursor];
+          if (cur && edge.start >= cur.start && edge.end <= cur.end) {
+            piece = cur;
+          } else if (
+            cursor + 1 < count &&
+            edge.start >= pieces[cursor + 1]!.start &&
+            edge.end <= pieces[cursor + 1]!.end
+          ) {
+            cursor += 1;
+            piece = pieces[cursor];
+          } else {
+            // Binary search ordered pieces by start/end, with exact range verification.
+            let loP: number = 0;
+            let hiP: number = count;
+            while (loP < hiP) {
+              const mid: number = (loP + hiP) >>> 1;
+              if (pieces[mid]!.end < edge.start) loP = mid + 1;
+              else hiP = mid;
+            }
+            if (
+              loP < count &&
+              edge.start >= pieces[loP]!.start &&
+              edge.end <= pieces[loP]!.end
+            ) {
+              cursor = loP;
+              piece = pieces[loP];
+            } else {
+              for (let pIdx: number = 0; pIdx < count; ++pIdx) {
+                const candidate = pieces[pIdx]!;
+                if (edge.start >= candidate.start && edge.end <= candidate.end) {
+                  cursor = pIdx;
+                  piece = candidate;
+                  break;
+                }
+              }
+            }
+          }
+          pieceCursors[side] = cursor;
+        }
         if (whole.pieces && !piece)
           return refuse(
             edgePath,
@@ -129,8 +171,37 @@ export function assembleRecoveryChartLeaf(
           piece?.boundary ?? whole;
         normalFan =
           `${chart.name}.arc.${boundary.id}.walk.${RecoveryTensorSide.walk(side) * (boundary.reversed ? -1 : 1)}`;
+        const sourceKnots: readonly number[] = piece?.knots ?? boundary.knots;
+        function findKnotIndex(value: number): number {
+          const len: number = sourceKnots.length;
+          if (len === 0) return -1;
+          let cursor: number = knotCursors[side]!;
+          if (cursor >= len) cursor = 0;
+          const curVal: number = sourceKnots[cursor]!;
+          if (curVal === value) return cursor;
+          if (cursor + 1 < len) {
+            const nextVal: number = sourceKnots[cursor + 1]!;
+            if (nextVal === value) {
+              knotCursors[side] = cursor + 1;
+              return cursor + 1;
+            }
+          }
+          let loK: number = 0;
+          let hiK: number = len - 1;
+          while (loK <= hiK) {
+            const mid: number = (loK + hiK) >>> 1;
+            const atMid: number = sourceKnots[mid]!;
+            if (atMid === value) {
+              knotCursors[side] = mid;
+              return mid;
+            }
+            if (atMid < value) loK = mid + 1;
+            else hiK = mid - 1;
+          }
+          return -1;
+        }
         function parameter(value: number): number {
-          const knot: number = (piece?.knots ?? boundary.knots).indexOf(value);
+          const knot: number = findKnotIndex(value);
           const local: number = piece
             ? value === piece.start
               ? 0

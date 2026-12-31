@@ -11,6 +11,7 @@ import type { IMeasuringGround } from "../statement-measuring/IMeasuringGround";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { framesOfAsk } from "../statement-measuring/framesOfAsk";
 import { innerFrames } from "../statement-measuring/innerFrames";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IStatedTie } from "./IStatedTie";
 import type { ITieGround } from "./ITieGround";
 import { askTie } from "./askTie";
@@ -19,10 +20,13 @@ import { resolveTie } from "./resolveTie";
 /**
  * Prepare the timestamp-invariant topology of a stated coupling once so repeated
  * tie samples do not rebuild `resolveTie`, `askSurfaces`, `innerFrames` or sweep plans.
+ *
+ * @param weigh Weighs the links of each rig for whoever asks beside this tie.
  */
 export function prepareTieGround(
   staging: IAutoMovieResolvedStaging,
   number: number,
+  weigh: ITieGround["weigh"] = prepareWeights(),
 ): ITieGround | null {
   const resolved: IAutoMovieResolvedStatement | undefined =
     staging.statements[number];
@@ -126,6 +130,6 @@ export function prepareTieGround(
     hasMassFrames,
     staticSweepRead,
     staticSweepPlan,
-    massesCache: new Map(),
+    weigh,
   };
 }

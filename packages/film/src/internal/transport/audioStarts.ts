@@ -7,7 +7,7 @@ import type {
 
 import { filmFinding } from "../diagnostics/filmFinding";
 import { refuse } from "../diagnostics/refuse";
-import { validateTransportClock } from "./playback";
+import { validateTransportClock } from "./validateTransportClock";
 
 export function audioStarts(
   clock: IAutoMovieCompilerFilm.ITransport,

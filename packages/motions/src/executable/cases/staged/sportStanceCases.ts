@@ -9,9 +9,10 @@ import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import { GROUND_TOP } from "./GROUND_TOP";
+import { TENNIS_RACKET } from "./TENNIS_RACKET";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { footing } from "./footing";
@@ -32,18 +33,20 @@ export function sportStanceCases(): readonly IStagedCase[] {
 /** The bat stands over the right shoulder, and the feet are half a metre apart. */
 function batting(): IStagedCase {
   return addressed("sport-baseball-battingStance", {
-    model: partModel("bat", AutoMovieArchetypeBaseballBat.part({ model: "s154", diameter: 0.064, handleDiameter: 0.025 })), grip: "primaryGrip", other: "supportGrip", radii: [0.0125, 0.0125], width: 0.5, sinks: 0.07,
+    model: partModel("bat", AutoMovieArchetypeBaseballBat.part({ model: "s154", diameter: 0.064, handleDiameter: 0.025 })), grip: "primaryGrip", other: "supportGrip", radii: [0.0125, 0.0125], palmGap: 0.0325, width: 0.5, sinks: 0.07,
     place: v(-0.08, 1.3, 0.3), turn: hitAct.gripTurn(v(0.9, 0.25, 0.1), v(-0.2, 0.9, -0.3)), chest: -15,
-    shows: [seen.leans(onPart("bat", "primaryGrip"), onPart("bat", "face"), AXES.up, READY, { most: 45 }), seen.past(onPart("bat", "primaryGrip"), "rightUpperArm", AXES.ahead, READY, { least: limbs.metre(0.05) })],
+    shows: [bodySeen.leans(onPart("bat", "primaryGrip"), onPart("bat", "face"), AXES.up, READY, { most: 45 }), bodySeen.past(onPart("bat", "primaryGrip"), "rightUpperArm", AXES.ahead, READY, { least: limbs.metre(0.05) })],
   });
 }
 
 /** The racket waits before the waist, and the left hand holds it at the throat. */
 function waiting(): IStagedCase {
   return addressed("sport-racket-readyPosition", {
-    model: partModel("racket", AutoMovieArchetypeRacket.part({ kind: "tennis", thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 })), grip: "grip", other: "throat", radii: [0.016, 0.006], width: 0.6, sinks: 0.1,
+    model: partModel("racket", AutoMovieArchetypeRacket.part({ kind: "tennis", ...TENNIS_RACKET.sizes })),
+    grip: "grip", other: "throat", radii: [TENNIS_RACKET.gripRadius, TENNIS_RACKET.throatRadius],
+    palmGap: 0.026, width: 0.6, sinks: 0.1,
     place: v(0.14, 0.98, 0.3), turn: hitAct.gripTurn(v(0.94, 0, -0.33), v(0.3, 0.45, 0.85)), chest: 0,
-    shows: [seen.past(onPart("racket", "face"), "chest", AXES.ahead, READY, { least: limbs.metre(0.2) })],
+    shows: [bodySeen.past(onPart("racket", "face"), "chest", AXES.ahead, READY, { least: limbs.metre(0.2) })],
   });
 }
 
@@ -55,6 +58,9 @@ interface IAddress {
   readonly grip: string;
   readonly other: string;
   readonly radii: readonly [right: number, left: number];
+
+  /** Greatest distance in metres from the left palm to its support when ready. */
+  readonly palmGap: number;
 
   /** Metres between the feet, and by which the hips sink. */
   readonly width: number;
@@ -68,7 +74,7 @@ interface IAddress {
 }
 
 /** The left foot steps aside, the tool comes to its place, and all of it stays. */
-function addressed(name: string, { model, grip, other, radii: [right, left], width, sinks, place, turn, chest, shows }: IAddress): IStagedCase {
+function addressed(name: string, { model, grip, other, radii: [right, left], palmGap, width, sinks, place, turn, chest, shows }: IAddress): IStagedCase {
   const [tool, support] = [onPart(model.id, grip), onPart(model.id, other)];
   return companyCase(name, {
     seconds: 3, persons: [{ id: "a", moves: true }], things: () => [inHand.loose(model)],
@@ -76,8 +82,8 @@ function addressed(name: string, { model, grip, other, radii: [right, left], wid
       strideWay({ side: "left", to: limbs.metres({ x: width - 0.18 }), loads: 0.4, bears: 0.5, sinks, share: 0.5 }), inHand.round("right", model.id, grip, right),
       ...propAct.steadies("left hand closes", "left", BEGIN, barGrip.join("left", { on: support, radius: left, turn: 180 }), 0.6, null),
       propAct.keeps("comes ready", at("goes/loads"), propAct.comes(tool, bodyWish.spot("a", place, turn), at("goes/over"), propAct.within(12))), bodyWish.turns("the chest turns", "a", "chest", { at: at("goes/over"), from: at("goes/loads") }, chest),
-      seen.past("leftSole", "rightSole", AXES.left, READY, { least: limbs.metre(width - 0.03), most: limbs.metre(width + 0.03) }), seen.apart(support, "leftPalm", READY, { most: left + 0.02 }), seen.moved("hips", "goes/still", "goes/over", { most: 0.03 - sinks }, AXES.up),
-      ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, READY, 10, 80)), ...shows,
+      bodySeen.past("leftSole", "rightSole", AXES.left, READY, { least: limbs.metre(width - 0.03), most: limbs.metre(width + 0.03) }), bodySeen.apart(support, "leftPalm", READY, { most: palmGap }), bodySeen.moved("hips", "goes/still", "goes/over", { most: 0.03 - sinks }, AXES.up),
+      ...SIDES.map((side) => bodySeen.bent(`${side}LowerLeg`, READY, 10, 80)), ...shows,
     ],
   });
 }
@@ -97,8 +103,8 @@ function splitStep(): IStagedCase {
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "low" }, { bodies: ["a"], from: "absorbed", to: null }],
     also: [
-      ...SIDES.flatMap((side) => [seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, "set/air", { least: limbs.leg(0.006) }), seen.bent(`${side}LowerLeg`, "set/absorbed", 35, 90)]),
-      seen.past("leftSole", "rightSole", AXES.left, ["set/land", "set/stood"], { least: limbs.leg(0.71), most: limbs.leg(0.795) }), seen.moved("hips", "set/land", "set/absorbed", { most: limbs.leg(-0.022) }, AXES.up),
+      ...SIDES.flatMap((side) => [bodySeen.past(`${side}ToePads`, GROUND_TOP, AXES.up, "set/air", { least: limbs.leg(0.006) }), bodySeen.bent(`${side}LowerLeg`, "set/absorbed", 35, 90)]),
+      bodySeen.past("leftSole", "rightSole", AXES.left, ["set/land", "set/stood"], { least: limbs.leg(0.71), most: limbs.leg(0.795) }), bodySeen.moved("hips", "set/land", "set/absorbed", { most: limbs.leg(-0.022) }, AXES.up),
     ],
   });
 }

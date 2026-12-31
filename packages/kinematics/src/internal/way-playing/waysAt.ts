@@ -11,19 +11,22 @@ export function waysAt(
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly AutoMovieKinematicsStatementMeasuring.IWay[] {
-  return ways
-    .filter(({ interval }) => interval.start <= second && second <= interval.end)
-    .map((
-      { way, interval, place, attitude },
-    ): AutoMovieKinematicsStatementMeasuring.IWay => {
-      return {
-        statement: way.statement,
-        ...readFrameCurves(
-          place,
-          attitude,
-          second,
-          sideWithin(interval, second, side),
-        ),
-      };
+  if (ways.length === 0) return [];
+  const result: AutoMovieKinematicsStatementMeasuring.IWay[] = [];
+  for (let i: number = 0; i < ways.length; ++i) {
+    const { way, interval, place, attitude } = ways[i]!;
+    if (interval.start > second || second > interval.end) continue;
+    result.push({
+      statement: way.statement,
+      ...readFrameCurves(
+        place,
+        attitude,
+        second,
+        second === interval.end && (place.terminal || attitude?.terminal)
+          ? side
+          : sideWithin(interval, second, side),
+      ),
     });
+  }
+  return result;
 }

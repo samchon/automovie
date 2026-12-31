@@ -8,8 +8,9 @@ import { takeStaged } from "../staged-answers/takeStaged";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { ISolidGap } from "./ISolidGap";
-import { bodyOfSolid } from "./bodyOfSolid";
+import { prepareSolidOwners } from "./prepareSolidOwners";
 import { moveFrameColumns } from "./moveFrameColumns";
+import { nearerGap } from "./nearerGap";
 import { prepareSolidReader } from "./prepareSolidReader";
 import { projectGap } from "./projectGap";
 import { relativeColumns } from "./relativeColumns";
@@ -26,6 +27,7 @@ import { relativeColumns } from "./relativeColumns";
  *   distance is wanted.
  * @param skipped The number of already answered valid pairs before each request in the full list.
  * @param readMoves The same link columns that bound the step of this pose.
+ * @param beyond Whether a pair needs no change at an exact distance. It is returned with a zero change then, and marked.
  */
 export function readSolids(
   scene: IMeasuringScene,
@@ -35,8 +37,27 @@ export function readSolids(
   findings: StagedFinding[],
   skipped?: readonly number[],
   readMoves?: Parameters<typeof moveFrameColumns>[2],
+  beyond?: (pair: number, distance: number) => boolean,
 ): readonly ISolidGap[] {
   const { bodies, first, pairs } = solids;
+  if (numbers.length === 0) return [];
+  const measured = scene.selection?.solids === solids && scene.selection.numbers === numbers
+    ? scene.selection
+    : undefined;
+  const owner = measured?.owner ??
+    (scene.clearance?.solids === solids ? scene.clearance.owner : undefined) ??
+    prepareSolidOwners(solids);
+  // Pair endpoints are global link numbers. Resolve each once for this pose,
+  // retaining the local index even when both bodies use the same rig.
+  const endpoints = new Map<number, { body: number; link: number }>();
+  const locate = (solid: number) => {
+    const known = endpoints.get(solid);
+    if (known) return known;
+    const body = owner(solid);
+    const endpoint = { body, link: body < 0 ? -1 : solid - first[body]! };
+    endpoints.set(solid, endpoint);
+    return endpoint;
+  };
   // A partial sweep has no pose beyond its last complete link. The unused
   // zeros in the placement buffer must never reach a distance calculation.
   const missing = new Map<number, readonly StagedFinding[]>();
@@ -45,7 +66,7 @@ export function readSolids(
   for (let i: number = 0; i < numbers.length; ++i) {
     const number: number = numbers[i]!;
     const { pair } = pairs[number]!;
-    const bodyA: number = bodyOfSolid(first, pair.a);
+    const { body: bodyA, link: linkA } = locate(pair.a);
     if (bodyA < 0 || !scene.placing.links[bodyA]) {
       findings.push(...refuseWay(
         "AutoMovieKinematicsStatementMeasuring.measure",
@@ -58,7 +79,7 @@ export function readSolids(
       ).errors);
       continue;
     }
-    const bodyB: number = bodyOfSolid(first, pair.b);
+    const { body: bodyB, link: linkB } = locate(pair.b);
     if (bodyB < 0 || !scene.placing.links[bodyB]) {
       findings.push(...refuseWay(
         "AutoMovieKinematicsStatementMeasuring.measure",
@@ -72,9 +93,9 @@ export function readSolids(
       continue;
     }
     const absent: number | null =
-      bodies.links[pair.a] && scene.placing.links[bodyA]!.frames.length < 7 * (pair.a - first[bodyA]! + 1)
+      bodies.links[pair.a] && scene.placing.links[bodyA]!.frames.length < 7 * (linkA + 1)
         ? pair.a
-        : bodies.links[pair.b] && scene.placing.links[bodyB]!.frames.length < 7 * (pair.b - first[bodyB]! + 1)
+        : bodies.links[pair.b] && scene.placing.links[bodyB]!.frames.length < 7 * (linkB + 1)
           ? pair.b
           : null;
     if (absent !== null) {
@@ -104,13 +125,19 @@ export function readSolids(
   const shared = scene.clearance?.solids === solids
     ? scene.clearance.reader()
     : undefined;
-  const reader = shared ?? prepareSolidReader(solids, valid);
-  // Reserve the selected slots here so a reader copies only those poses.
+  const reader = shared ?? measured?.reader?.(valid) ?? prepareSolidReader(solids, valid);
   const places = new Float64Array(reader.width);
-  for (let body = 0; body < first.length; ++body) {
-    const start = first[body]!;
+  if (measured) {
+    // Preserve the global link stride without copying unrequested rig chains.
+    for (const [solid, { body, link }] of endpoints) {
+      const swept = scene.placing.links[body];
+      if (!swept || !bodies.links[solid] || link < 0 || swept.frames.length < 7 * (link + 1))
+        continue;
+      places.set(swept.frames.subarray(7 * link, 7 * (link + 1)), 7 * solid);
+    }
+  } else for (const body of owner.placed) {
     const swept = scene.placing.links[body];
-    if (start >= 0 && swept) places.set(swept.frames, 7 * start);
+    if (swept) places.set(swept.frames, 7 * first[body]!);
   }
   // Compact only the requested pairs. Physics numbers diagnostics in selection order.
   const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = shared
@@ -164,12 +191,13 @@ export function readSolids(
   }
   // Physics numbers the valid pairs it sees. Earlier exact answers were valid
   // too, so they count in the original indices even though Physics skipped them.
-  if (original !== undefined)
+  const indices = measured ? valid : original;
+  if (indices !== undefined)
     for (let i = start; i < findings.length; ++i) {
       const finding: StagedFinding = findings[i]!;
       const [name, index] = finding.segments;
       if (name === "pairs" && typeof index === "number")
-        findings[i] = remapPairFinding(finding, index, original[index]!);
+        findings[i] = remapPairFinding(finding, index, indices[index]!);
     }
   // For upper-only clearance goals (`least === -Infinity`), `boundSolids` constrains only the
   // single nearest pair (first minimum in declaration order) and leaves every other pair at
@@ -185,7 +213,6 @@ export function readSolids(
   if (upperOnly !== undefined) {
     needsJacobian = new Uint8Array(uniquePairs.length);
     const bestIndexByStatement: Map<number, number> = new Map();
-    const bestDistByStatement: Map<number, number> = new Map();
     for (let index: number = 0; index < valid.length; ++index) {
       const u: number = placedToUnique[index]!;
       const reading = readUnique[u];
@@ -194,15 +221,14 @@ export function readSolids(
       if (
         statement === null ||
         uniquePairs[u]!.type === "inside" ||
-        !upperOnly.has(statement) ||
-        !(reading.distance >= -Infinity)
+        !upperOnly.has(statement)
       ) {
         needsJacobian[u] = 1;
         continue;
       }
-      const prevBest: number | undefined = bestDistByStatement.get(statement);
-      if (prevBest === undefined || reading.distance < prevBest) {
-        bestDistByStatement.set(statement, reading.distance);
+      const previous = bestIndexByStatement.get(statement);
+      const best = previous === undefined ? null : readUnique[placedToUnique[previous]!]!;
+      if (!best || nearerGap(reading, best)) {
         bestIndexByStatement.set(statement, index);
       }
     }
@@ -225,11 +251,11 @@ export function readSolids(
   } => {
     const cached = moved.get(solid);
     if (cached !== undefined) return cached;
-    const body: number = bodyOfSolid(first, solid);
+    const { body, link } = locate(solid);
     const frame: IAutoMovieResolvedFrameFixed = {
       type: "fixed",
       body,
-      link: solid - first[body]!,
+      link,
       site: -1,
       transform: {
         position: { x: 0, y: 0, z: 0 },
@@ -250,6 +276,15 @@ export function readSolids(
   };
   const count: number = scene.width + 1;
   let sharedZeroChange: Float64Array | null = null;
+  // A shared witness can serve several ranks. Elide its derivative only
+  // when every use lies beyond its own reach, keeping movement findings.
+  const active = beyond && new Uint8Array(uniquePairs.length);
+  if (active && beyond)
+    for (let index = 0; index < valid.length; ++index) {
+      const u = placedToUnique[index]!;
+      const reading = readUnique[u];
+      if (reading && (!reading.exact || !beyond(valid[index]!, reading.distance))) active[u] = 1;
+    }
   const uniqueGaps: {
     readonly gap: Omit<ISolidGap, "pair"> | null;
     readonly findings: readonly StagedFinding[];
@@ -263,14 +298,14 @@ export function readSolids(
     const { distance, exact, pointA, pointB, normal } = reading;
     const { a: linkA, b: linkB, gap } = uniquePairs[u]!;
     // Discard proven-far inexact kept bounds before forming frame columns or Jacobians.
-    if (near !== null && !exact && distance > gap + near) {
+    if (near !== null && !exact && reading.near > gap + near) {
       uniqueGaps[u] = EMPTY_GAP_ENTRY;
       continue;
     }
     if (needsJacobian !== null && needsJacobian[u] === 0) {
       sharedZeroChange ??= new Float64Array(count);
       uniqueGaps[u] = {
-        gap: { distance, exact, change: sharedZeroChange, drifts: false },
+        gap: { distance, reading, exact, change: sharedZeroChange, drifts: false },
         findings: EMPTY_FINDINGS,
       };
       continue;
@@ -290,6 +325,14 @@ export function readSolids(
         pairFindings.length === 0
           ? EMPTY_GAP_ENTRY
           : { gap: null, findings: pairFindings };
+      continue;
+    }
+    if (active && !active[u]) {
+      sharedZeroChange ??= new Float64Array(count);
+      uniqueGaps[u] = {
+        gap: { distance, reading, exact, change: sharedZeroChange, drifts: false, beyond: true },
+        findings: pairFindings,
+      };
       continue;
     }
     const change: Float64Array = new Float64Array(count);
@@ -318,6 +361,7 @@ export function readSolids(
     uniqueGaps[u] = {
       gap: {
         distance,
+        reading,
         exact,
         change,
         drifts: aEntry.value.drifts && bEntry.value.drifts,

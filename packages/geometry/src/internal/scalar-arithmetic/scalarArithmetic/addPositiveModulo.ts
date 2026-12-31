@@ -12,12 +12,16 @@ export function addPositiveModulo(
   offset: number,
   period: number,
 ): number {
-  const left: number = positiveModulo(value, period);
-  const right: number = positiveModulo(offset, period);
-  // The sum overflows exactly when right exceeds the room above left.
-  const overflows: boolean = right > Number.MAX_VALUE - left;
-  return positiveModulo(
-    overflows ? left - (period - right) : left + right,
-    period,
-  );
+  const left: number =
+    value >= 0 && value < period ? value + 0 : positiveModulo(value, period);
+  const right: number =
+    offset >= 0 && offset < period ? offset + 0 : positiveModulo(offset, period);
+  const sum: number = left + right;
+  if (sum < period) return sum;
+  // On overflow the larger phase is at least half the period. Its complement
+  // is exact by Sterbenz and smaller than the other phase.
+  if (sum === Infinity)
+    return left >= right ? right - (period - left) : left - (period - right);
+  // Each operand is below the period, so at most one turn remains to remove.
+  return sum - period;
 }

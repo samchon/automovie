@@ -1,11 +1,14 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
+import type { AutoMovieArchetypeClipboard } from "../models/props/equipment/AutoMovieArchetypeClipboard";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { outlineForm } from "../detail-forms/outlineForm";
 import { CLIPBOARD_CLIP } from "../handheld-accessories/CLIPBOARD_CLIP";
 import { CLIPBOARD_DRESS } from "../handheld-accessories/CLIPBOARD_DRESS";
 import { STATIONERY_DRAW_MODELS } from "../handheld-accessories/STATIONERY_DRAW_MODELS";
+import { CLIPBOARD_COLORS } from "../handheld-accessories/CLIPBOARD_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -17,7 +20,7 @@ import { cutPiece } from "./cutPiece";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over, root, arctangent, arcsine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /** The clip's own `+X` toward the far edge at `-Z` and its own `+Z` across the board. */
 const TO_FAR_EDGE: IObjectPart.Turn = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
@@ -35,6 +38,7 @@ const BEAD: number = 1.2;
 export function declareClipboardPart(
   params: AutoMovieArchetypeClipboard.IPartParams,
 ): IAutoMoviePartAssembly {
+  const colors = { ...CLIPBOARD_COLORS, ...params.colors };
   const { size, kg } = ownSizes(
     { ...CLIPBOARD_CLIP, clipKick: 0, ...STATIONERY_DRAW_MODELS.clipboard[params.model ?? "56055"] },
     params,
@@ -42,18 +46,17 @@ export function declareClipboardPart(
   const { width, length, thickness, clipWidth, clipLength, clipRise, clipTail, clipThickness } =
     size;
   // The tail rises over the hinge by a third of its length where its author states nothing else.
-  const kick: Measure = params.clipKick ?? times(1 / 3, clipTail);
+  const kick: Measure = params.clipKick ?? times(quotient<never>(1, 3), clipTail);
   const top: Measure = plus(clipRise, kick);
   const jaw: Measure = times(-1, clipLength);
   const bead: Measure = times(BEAD, clipThickness);
   const hingeZ: Measure = less(clipTail, times(0.5, length));
-  const reach: Measure = root(plus(times(clipTail, clipTail), times(kick, kick)));
-  const steel = { matter: "steel" } as const;
+  const steel = { matter: "steel", color: colors.clip } as const;
   const cheek = (sign: 1 | -1): IObjectPart.IPiece =>
     boxPiece([clipThickness, plus(clipRise, clipThickness), clipTail], {
       ...steel,
       at: [
-        times(sign / 2, plus(clipWidth, clipThickness)),
+        times(scaled<never>(0.5, sign), plus(clipWidth, clipThickness)),
         plus(thickness, times(0.5, plus(clipRise, clipThickness))),
         hingeZ,
       ],
@@ -64,6 +67,7 @@ export function declareClipboardPart(
       {
         board: boxPiece([width, thickness, length], {
           matter: "paper",
+          color: colors.board,
           kgPerM3: COVERED,
           at: [0, times(0.5, thickness), 0],
         }),
@@ -72,13 +76,14 @@ export function declareClipboardPart(
             [
               { x: jaw, y: 0 },
               { x: 0, y: clipRise },
-              { x: clipTail, y: top },
-              { x: clipTail, y: plus(top, clipThickness) },
+              { x: less(clipTail, bead), y: top },
+              { x: clipTail, y: plus(top, bead) },
+              { x: less(clipTail, bead), y: plus(top, times(2, bead)) },
+              { x: less(clipTail, times(2, bead)), y: plus(top, clipThickness) },
               { x: 0, y: plus(clipRise, clipThickness) },
               { x: jaw, y: clipThickness },
             ],
             clipWidth,
-            times(clipThickness, plus(clipLength, clipTail)),
             { ...steel, at: [0, thickness, hingeZ], turn: TO_FAR_EDGE, on: "clip" },
           ),
           drawing: outlineForm(
@@ -110,7 +115,11 @@ export function declareClipboardPart(
       // The tail goes down until its lower edge lies on the board.
       clip: {
         type: "hinge",
-        range: [0, plus(arctangent(over(kick, clipTail)), arcsine(over(clipRise, reach)))],
+        range: [0, 180],
+        stop: {
+          point: [0, plus(thickness, top), less(hingeZ, clipTail)],
+          plane: { at: [0, thickness, 0] },
+        },
         at: [0, plus(thickness, clipRise), hingeZ],
         turn: OBJECT_TURNS.Y_TO_NEG_X,
       },

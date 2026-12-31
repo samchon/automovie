@@ -54,7 +54,12 @@ function collectFinish(
     finish.unit === undefined ? metres : finishUnit(finish.unit, cell),
   );
   let work: number = 0;
-  for (const { form, size = {}, at = {}, turn, repeat } of finish.bodies) {
+  const first = out.length;
+  for (const body of finish.bodies) {
+    if (body.enabled === 0) continue;
+    if (body.enabled !== undefined && body.enabled !== 1)
+      throw new RangeError("A finish body condition must give 0 or 1.");
+    const { form, size = {}, at = {}, turn, repeat } = body;
     const half: IAutoMovieVector3 = vector((axis) => whole.across(size[axis] ?? 1, axis));
     if (half.x <= 0 || half.y <= 0 || half.z <= 0)
       throw new RangeError("A body needs a positive size along every axis.");
@@ -102,6 +107,7 @@ function collectFinish(
       for (const leaf of leaves) out.push(transformMesh(leaf, transform));
     }
   }
+  if (out.length === first) throw new RangeError("A finish needs an enabled body.");
 }
 
 type Axis = IAutoMovieModelDrawingFinish.Axis;

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import type { AutoMovieArchetypeFloorCushion } from "../models/furniture/AutoMovieArchetypeFloorCushion";
 
 /** One floor cushion of each kind. The sizes are estimates that an author can state over. */
 export const FLOOR_CUSHION_REFERENCE: Readonly<{

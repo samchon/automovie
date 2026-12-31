@@ -1,13 +1,14 @@
-import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeHelicopter } from "../../templates/vehicles/AutoMovieArchetypeHelicopter";
 import { AIR_INPUTS } from "./internal/AIR_INPUTS";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { partReaches } from "./internal/partReaches";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A small helicopter with three blades above, every size its author's. */
 const ownHelicopter = (
-  changes: Partial<AutoMovieArchetypeHelicopter.IParams> = {},
+  changes: Partial<AutoMovieArchetypeHelicopter.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeHelicopter.create({
+  AutoMovieArchetypeHelicopter.part({
     ...AIR_INPUTS.helicopter,
     sizes: "specimen",
     length: 11,
@@ -29,12 +30,10 @@ const ownHelicopter = (
 export const helicopterCases: Readonly<Record<string, IArchetypeCase>> = {
   "helicopter-r44-ii": {
     create: () =>
-      AutoMovieArchetypeHelicopter.create(
+      asPartCase("case", AutoMovieArchetypeHelicopter.part(
         {
           ...AIR_INPUTS.helicopter,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the top of the rotor hub meets the certified height",
@@ -104,13 +103,11 @@ export const helicopterCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "helicopter-zero-skid-radius": {
     create: () =>
-      AutoMovieArchetypeHelicopter.create(
+      asPartCase("case", AutoMovieArchetypeHelicopter.part(
         {
           ...AIR_INPUTS.helicopter,
           skidRadius: 0,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     faults: "Value outside Positive airframe measurement in metres.",
   },
 };

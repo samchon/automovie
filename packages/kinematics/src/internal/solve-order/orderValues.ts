@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
@@ -30,18 +30,51 @@ export function orderValues(
   /** Statements that do not wait for what they keep inside of another kept frame. */
   const loose: Set<number> = new Set<number>();
   let uses: Step = listKeptUses(props);
+  const nested = new Map<number, Map<number, Set<number>>>();
+  const byStatement = new Map<number, IKeptUse[]>();
+  for (const use of uses) {
+    const row = byStatement.get(use.statement);
+    if (row) row.push(use);
+    else byStatement.set(use.statement, [use]);
+  }
+  for (const [statement, row] of byStatement) {
+    if (row.length < 2) continue;
+    for (const outer of row)
+      for (const inner of row) {
+        if (!liesIn(inner, outer)) continue;
+        let values = nested.get(statement);
+        if (!values) nested.set(statement, values = new Map());
+        let contained = values.get(outer.value);
+        if (!contained) values.set(outer.value, contained = new Set());
+        contained.add(inner.value);
+      }
+  }
+  let steps = groupUses(uses);
   for (;;) {
-    const steps: readonly Step[] = groupUses(uses);
-    const needs: readonly (readonly number[])[] = steps.map((
-      step,
-    ): readonly number[] => steps.flatMap((
-      other,
-      index: number,
-    ): readonly number[] =>
-      (other.some((use): boolean => counts(use, step) || (loose.has(use.statement) === false && step.some((
-        outer,
-      ): boolean => liesIn(use, outer)))) ? [index] : [])));
-    const plan = Dependency.prepare(needs);
+    const owners = new Map<number, { index: number; use: IKeptUse }[]>();
+    steps.forEach((step, index) => {
+      for (const use of step) {
+        const row = owners.get(use.statement);
+        if (row) row.push({ index, use });
+        else owners.set(use.statement, [{ index, use }]);
+      }
+    });
+    const needs = steps.map((step) => {
+      const indices = new Set<number>();
+      const first = step[0]!;
+      for (const statement of first.statements)
+        for (const { index, use } of owners.get(statement) ?? [])
+          if (valueOf(use).of.type === "frame" || seconds[use.moment] !== seconds[first.moment])
+            indices.add(index);
+      for (const outer of step) {
+        const inside = nested.get(outer.statement)?.get(outer.value);
+        if (!inside || loose.has(outer.statement)) continue;
+        for (const { index, use } of owners.get(outer.statement)!)
+          if (inside.has(use.value)) indices.add(index);
+      }
+      return [...indices].sort((a, b) => a - b);
+    });
+    const plan = AutoMovieGeometryDependency.prepare(needs);
     if (plan.success) {
       const value: readonly AutoMovieKinematicsValueOrder.IStep[] = orderRings(needs).map(
         ({ members }): AutoMovieKinematicsValueOrder.IStep => {
@@ -63,10 +96,11 @@ export function orderValues(
     }
     const without: Map<IKeptUse, number> = new Map<IKeptUse, number>();
     for (const { witness } of plan.errors) {
-      const ring: readonly number[] = Array.from(new Set<number>(witness));
+      const membersOfRing = new Set<number>(witness);
+      const ring = [...membersOfRing];
       const members: readonly Step[] = ring.map((step): Step => steps[step]!);
       const pairs = ring.flatMap((step) =>
-        needs[step]!.filter((need) => ring.includes(need)).flatMap((need) =>
+        needs[step]!.filter((need) => membersOfRing.has(need)).flatMap((need) =>
           steps[need]!.filter((use): boolean => counts(use, steps[step]!)).map(
             ({ statement }) => ({ step: steps[step]!, statement }),
           ),
@@ -108,10 +142,12 @@ export function orderValues(
         ),
       );
     }
+    if (without.size === 0) continue;
     uses =
       uses.map((use): IKeptUse => (without.has(use) ? { ...use, statements: use.statements.filter((
       one,
     ): boolean => one !== without.get(use)) } : use));
+    steps = groupUses(uses);
   }
 
   /**
@@ -123,9 +159,11 @@ export function orderValues(
   function groupUses(all: Step): readonly Step[] {
     const groups: Map<string, IKeptUse[]> = new Map<string, IKeptUse[]>();
     for (const use of all) {
-      const isAlone: boolean = all.some((other): boolean => liesIn(other, use));
+      const isAlone = nested.get(use.statement)?.has(use.value);
       const key: string = `${use.moment}:${use.statements.join()}${isAlone ? `:${use.statement}:${use.value}` : ""}`;
-      groups.set(key, [...(groups.get(key) ?? []), use]);
+      const group = groups.get(key);
+      if (group) group.push(use);
+      else groups.set(key, [use]);
     }
     return Array.from(groups.values()).sort(([a], [b]): number =>
       seconds[a!.moment]! - seconds[b!.moment]! || a!.moment - b!.moment || a!.statement - b!.statement || a!.value - b!.value);

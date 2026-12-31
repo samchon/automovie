@@ -5,8 +5,9 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -97,7 +98,10 @@ export function createChessClock(
         {
           terms: {
             displayWidth: 1,
-            displayHeight: -Math.max(...players.map(({ time }) => time.width)),
+            displayHeight: scaled<never>(-1, larger<never>(
+              players[0].time.width,
+              players[1].time.width,
+            )),
           },
           minimum: 0,
           reason: "The reading fits across its display.",
@@ -148,8 +152,8 @@ export function createChessClock(
               shape: {
                 type: "sheet",
                 outline: CORNERS.map(({ x, y }) => ({
-                  x: scaled(x * stroke.width, displayHeight),
-                  y: scaled(y * stroke.height, displayHeight),
+                  x: scaled(scaled<never>(x, stroke.width), displayHeight),
+                  y: scaled(scaled<never>(y, stroke.height), displayHeight),
                 })),
               },
               color: painted.digits,

@@ -1,6 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieCountedGroup, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
+import type { AutoMovieArchetypeKeyRing } from "../models/props/equipment/AutoMovieArchetypeKeyRing";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -44,85 +45,98 @@ export function createKeyRingArchetype(
   const holeFar = sum(hangs, holeDiameter);
   const bladeRoot = difference(bowEnd, root);
   const bladeLength = sum(difference(keyLength, bowLength), root);
-  const count = params.keyCount;
-  const keys = Array.from({ length: count }, (_, index) => index);
+  const { keyCount: count, ...fixed } = params;
+  const keys = {
+    name: "keyCount", value: count, least: 1, most: MOST_COPIES,
+    reason: "A bunch has at least one key.",
+  };
+  const index = "{key}";
+  const parent = {
+    part: "ring",
+    turn: { y: scaled<Scoped>(difference<Scoped>({ dimension: index }, scaled<never>(0.5, difference<never>(count, 1))), keyStep) },
+    reach: {
+      z: difference(
+        ringRadius,
+        sum(scaled(0.5, wireDiameter), quantity<Dimension>("play")),
+      ),
+    },
+  };
+  const facing = {
+    out: { x: 0, y: -1, z: 0 },
+    along: { x: 0, y: 0, z: 1 },
+  };
+  const apart = (next: string) => ({
+    type: "apart" as const,
+    things: keyParts(index),
+    from: keyParts(next),
+  });
+  const draw = authoredDraw<Dimension>(
+    "keyRing",
+    KEY_RING_UNITS,
+    fixed,
+    seed,
+    // Every row divides one length or orders the widths along one key.
+    [
+      {
+        terms: { keyLength: 1, bowLength: -1 },
+        minimum: 0,
+        reason: "The blade reaches out of the bow.",
+      },
+      {
+        terms: { bowLength: 1, cornerRadius: -2 },
+        minimum: 0,
+        reason: "The bow is long enough for its round corners.",
+      },
+      {
+        terms: { keyWidth: 1, cornerRadius: -2 },
+        minimum: 0,
+        reason: "The bow is wide enough for its round corners.",
+      },
+      {
+        terms: { bowLength: 1, holeSetback: -1, holeDiameter: -1 },
+        minimum: 0,
+        reason: "The bow closes round its hole.",
+      },
+      {
+        terms: { keyWidth: 1, holeDiameter: -1 },
+        minimum: 0,
+        reason: "The bow closes round its hole.",
+      },
+      {
+        terms: { holeDiameter: 1, wireDiameter: -1, play: -1 },
+        minimum: 0,
+        reason: "The wire passes the hole of each bow.",
+      },
+      ...(count > 1
+        ? [
+            {
+              requires: [keys],
+              terms: { keyStep: count },
+              maximum: 360,
+              reason: "The keys share one turn of the ring.",
+            },
+          ]
+        : []),
+    ],
+    undefined,
+    // Estimates, which stand until the author states the sizes.
+    {
+      bowLength: scaled(1, keyWidth),
+      holeDiameter: scaled(0.34, keyWidth),
+      holeSetback: scaled(0.08, keyWidth),
+      bladeWidth: scaled(0.36, keyWidth),
+      bladeRoot: scaled(0.04, keyWidth),
+      cornerRadius: scaled(0.35, keyWidth),
+      play: scaled(0.05, wireDiameter),
+    },
+  );
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "keyRing",
     name: "key ring",
-    draw: authoredDraw<Dimension>(
-      "keyRing",
-      KEY_RING_UNITS,
-      params,
-      seed,
-      // Every row divides one length or orders the widths along one key.
-      [
-        {
-          terms: { keyLength: 1, bowLength: -1 },
-          minimum: 0,
-          reason: "The blade reaches out of the bow.",
-        },
-        {
-          terms: { bowLength: 1, cornerRadius: -2 },
-          minimum: 0,
-          reason: "The bow is long enough for its round corners.",
-        },
-        {
-          terms: { keyWidth: 1, cornerRadius: -2 },
-          minimum: 0,
-          reason: "The bow is wide enough for its round corners.",
-        },
-        {
-          terms: { bowLength: 1, holeSetback: -1, holeDiameter: -1 },
-          minimum: 0,
-          reason: "The bow closes round its hole.",
-        },
-        {
-          terms: { keyWidth: 1, holeDiameter: -1 },
-          minimum: 0,
-          reason: "The bow closes round its hole.",
-        },
-        {
-          terms: { holeDiameter: 1, wireDiameter: -1, play: -1 },
-          minimum: 0,
-          reason: "The wire passes the hole of each bow.",
-        },
-        ...(count > 1
-          ? [
-              {
-                terms: { keyStep: count },
-                maximum: 360,
-                reason: "The keys share one turn of the ring.",
-              },
-            ]
-          : []),
-      ],
-      undefined,
-      // Estimates, which stand until the author states the sizes.
-      {
-        bowLength: scaled(1, keyWidth),
-        holeDiameter: scaled(0.34, keyWidth),
-        holeSetback: scaled(0.08, keyWidth),
-        bladeWidth: scaled(0.36, keyWidth),
-        bladeRoot: scaled(0.04, keyWidth),
-        cornerRadius: scaled(0.35, keyWidth),
-        play: scaled(0.05, wireDiameter),
-      },
-    ),
+    draw,
     stands: true,
-    // Each key keeps clear of the next, the last one of the first too.
-    relations: keys
-      .filter((index) => index + 1 < count || count > 2)
-      .map((index) => ({
-        type: "apart" as const,
-        things: keyParts(index),
-        from: keyParts((index + 1) % count),
-      })),
-    fits: keys.map((index) => ({
-      parts: keyParts(index),
-      depth: root,
-    })),
     parts: [
       {
         id: "ring",
@@ -133,44 +147,34 @@ export function createKeyRingArchetype(
         },
         color: painted.ring,
       },
-      ...keys.flatMap((index) => [
-        extrudedPart<Dimension>(
-          `key${index}Bow`,
-          roundedOutline(bowLength, keyWidth, quantity("cornerRadius")),
-          keyThickness,
-          painted.bow,
-          [circleOutline(hole, { x: holeX, y: 0 })],
-        ),
-        extrudedPart<Dimension>(
-          `key${index}Blade`,
-          keyBladeOutline(
-            bladeLength,
-            quantity<Dimension>("bladeWidth"),
-            params.blade,
-          ),
-          keyThickness,
-          painted.blade,
-        ),
-      ]),
     ],
-    connections: [
-      { parent: { part: null, turn: { x: 90 } }, child: { part: "ring" } },
-      ...keys.flatMap((index) => {
-        const parent = {
-          part: "ring",
-          turn: { y: scaled(index - (count - 1) / 2, keyStep) },
-          reach: {
-            z: difference(
-              ringRadius,
-              sum(scaled(0.5, wireDiameter), quantity<Dimension>("play")),
+    connections: [{ parent: { part: null, turn: { x: 90 } }, child: { part: "ring" } }],
+    groups: [{
+      index: "key",
+      count: keys,
+      beforeLast: { relations: [apart("{key.next}")] },
+      ...(count > 2 && { atLast: { relations: [apart("{key.first}")] } }),
+      each: {
+        parts: [
+          extrudedPart<Dimension>(
+            `key${index}Bow`,
+            roundedOutline(bowLength, keyWidth, quantity("cornerRadius")),
+            keyThickness,
+            painted.bow,
+            [circleOutline(hole, { x: holeX, y: 0 })],
+          ),
+          extrudedPart<Dimension>(
+            `key${index}Blade`,
+            keyBladeOutline(
+              bladeLength,
+              quantity<Dimension>("bladeWidth"),
+              params.blade,
             ),
-          },
-        };
-        const facing = {
-          out: { x: 0, y: -1, z: 0 },
-          along: { x: 0, y: 0, z: 1 },
-        };
-        return [
+            keyThickness,
+            painted.blade,
+          ),
+        ],
+        connections: [
           {
             parent,
             child: { part: `key${index}Bow`, offset: { x: hangs }, facing },
@@ -183,22 +187,47 @@ export function createKeyRingArchetype(
               facing,
             },
           },
-        ];
-      }),
-    ],
-    joints: keys.map((index) => ({
-      id: `key${index}` as const,
-      kind: "hinge" as const,
-      at: {
-        part: `key${index}Bow`,
-        offset: { x: hangs },
-        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        ],
+        joints: [{
+          id: `key${index}` as const,
+          kind: "hinge" as const,
+          at: {
+            part: `key${index}Bow`,
+            offset: { x: hangs },
+            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+          },
+          travel: swingTravel,
+          reverse: swingTravel,
+          carries: keyParts(index),
+          rides: null,
+        }],
+        fits: [{ parts: keyParts(index), depth: root }],
+        sites: touching([
+          {
+            // The solid of the bow between its hole and its shoulder.
+            id: `key${index}Bow` as const,
+            symmetry: "none" as const,
+            at: {
+              part: `key${index}Bow`,
+              offset: { x: scaled(0.5, sum(holeFar, bowEnd)) },
+              facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+            },
+            rides: `key${index}` as const,
+            aperture: keyThickness,
+            length: difference(bowEnd, holeFar),
+          },
+          {
+            id: `key${index}Blade` as const,
+            at: {
+              part: `key${index}Blade`,
+              offset: { x: bladeLength },
+              facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+            },
+            rides: `key${index}` as const,
+          },
+        ]),
       },
-      travel: swingTravel,
-      reverse: swingTravel,
-      carries: keyParts(index),
-      rides: null,
-    })),
+    }],
     sites: touching([
       {
         id: "ringLoop",
@@ -209,39 +238,16 @@ export function createKeyRingArchetype(
         },
         radius: difference(ringRadius, scaled(0.5, wireDiameter)),
       },
-      ...keys.flatMap((index) => [
-        {
-          // The solid of the bow between its hole and its shoulder.
-          id: `key${index}Bow` as const,
-          symmetry: "none" as const,
-          at: {
-            part: `key${index}Bow`,
-            offset: { x: scaled(0.5, sum(holeFar, bowEnd)) },
-            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-          },
-          rides: `key${index}` as const,
-          aperture: keyThickness,
-          length: difference(bowEnd, holeFar),
-        },
-        {
-          id: `key${index}Blade` as const,
-          at: {
-            part: `key${index}Blade`,
-            offset: { x: bladeLength },
-            facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-          },
-          rides: `key${index}` as const,
-        },
-      ]),
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
 
+type Scoped = Dimension | IAutoMovieCountedGroup.Index;
 type Dimension = AutoMovieArchetypeKeyRing.Dimension;
 
 /** The two parts of one key. */
-const keyParts = (index: number): [string, string] => [
+const keyParts = (index: string): [string, string] => [
   `key${index}Bow`,
   `key${index}Blade`,
 ];

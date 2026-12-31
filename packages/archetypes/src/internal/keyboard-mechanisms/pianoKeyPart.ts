@@ -40,9 +40,18 @@ export function pianoKeyPart(
     height: Measure,
     from: Measure,
     to: Measure,
+    inset?: Measure,
   ): IObjectPart.ISite => ({
     at: [0, height, scaled<string>(0.5, sum<string>(from, to))],
-    surface: { type: "rectangle", width, depth: difference<string>(to, from) },
+    // Keep the playing point fixed. On a cut key only the nose has full width,
+    // so leave the gap at both ends of the patch about that point.
+    surface: {
+      type: "rectangle",
+      width,
+      depth: inset === undefined
+        ? difference<string>(to, from)
+        : difference<string>(difference<string>(to, from), scaled<string>(2, inset)),
+    },
     matter: "plastic",
     on: "press",
   });
@@ -52,22 +61,23 @@ export function pianoKeyPart(
   const loss: Measure = scaled<string>(0.5, sum<string>(blackWidth, gap));
   const shoulder: Measure = sum<string>(blackLength, gap);
   const tall: Measure = sum<string>(white, blackRise);
-  const cuts: number = cut === null ? 0 : Number(cut.left) + Number(cut.right);
-  const shift: number = cut === null ? 0 : (Number(cut.left) - Number(cut.right)) / 2;
+  const cutLeft = cut?.left ? loss : 0;
+  const cutRight = cut?.right ? loss : 0;
+  const shift = scaled<string>(0.5, difference<string>(cutLeft, cutRight));
   return declareObjectPart({
     pieces:
       cut === null
         ? { key: run(blackWidth, tall, 0, blackLength) }
-        : cuts === 0
+        : !cut.left && !cut.right
           ? { key: run(full, white, 0, keyLength) }
           : {
               key: run(full, white, shoulder, keyLength),
               tail: run(
-                difference<string>(full, scaled<string>(cuts, loss)),
+                difference<string>(full, sum<string>(cutLeft, cutRight)),
                 white,
                 0,
                 shoulder,
-                scaled<string>(shift, loss),
+                shift,
               ),
             },
     moves: {
@@ -77,7 +87,7 @@ export function pianoKeyPart(
       face:
         cut === null
           ? face(blackWidth, tall, 0, blackLength)
-          : face(full, white, blackLength, keyLength),
+          : face(full, white, blackLength, keyLength, cut.left || cut.right ? gap : undefined),
     },
   });
 }

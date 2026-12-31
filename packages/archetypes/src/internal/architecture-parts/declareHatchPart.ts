@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import type { AutoMovieArchetypeHatch } from "../models/architecture/building/AutoMovieArchetypeHatch";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { HATCH_BANDS } from "../building-openings/HATCH_BANDS";
 import { HATCH_COLOR } from "../building-openings/HATCH_COLOR";
 import { HATCH_DATA_HATCH } from "../building-openings/HATCH_DATA_HATCH";
@@ -8,23 +9,13 @@ import { HATCH_UNITS } from "../building-openings/HATCH_UNITS";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { facing } from "../part-templates/mechanism/facing";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareHatchPartParams } from "./IDeclareHatchPartParams";
 import { apertureSite } from "./apertureSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeHatch.Dimension;
-
-/** Parameters for declaring a hinged steel roof hatch as a reusable part. */
-export interface IDeclareHatchPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Custom hatch dimensions over {@link HATCH_DATA_HATCH}. */
-  readonly build?: Partial<AutoMovieArchetypeHatch.IBuild>;
-
-  /** Curb and cover color as `#rrggbb`. */
-  readonly color?: string;
-}
 
 /**
  * Declare a steel roof hatch with its four-wall curb at model `Y = 0`,
@@ -39,9 +30,11 @@ export function declareHatchPart(
   };
   const color: string = params.color ?? HATCH_COLOR;
   const { width, length, curb, wall, cover, swing } = build;
-  const outer: number = length + 2 * wall;
-  const halfWidth: number = width / 2;
-  const halfLength: number = length / 2;
+  const walls = MEASURE.times(2, wall);
+  const outer = MEASURE.plus(length, walls);
+  const end = MEASURE.times(0.5, MEASURE.plus(width, wall));
+  const side = MEASURE.times(0.5, MEASURE.plus(length, wall));
+  const middle = MEASURE.times(0.5, curb);
 
   return declareDrawnPart<Dimension>(
     {
@@ -68,7 +61,7 @@ export function declareHatchPart(
             solids: {
               "curb-ladder": {
                 shape: { type: "box", width: outer, height: curb, depth: wall },
-                at: [0, curb / 2, halfWidth + wall / 2],
+                at: [0, middle, end],
                 material: "steel",
                 color,
                 share: 1,
@@ -76,7 +69,7 @@ export function declareHatchPart(
               },
               "curb-hinge": {
                 shape: { type: "box", width: outer, height: curb, depth: wall },
-                at: [0, curb / 2, -(halfWidth + wall / 2)],
+                at: [0, middle, MEASURE.times(-1, end)],
                 material: "steel",
                 color,
                 share: 1,
@@ -84,7 +77,7 @@ export function declareHatchPart(
               },
               "curb-left": {
                 shape: { type: "box", width: wall, height: curb, depth: width },
-                at: [halfLength + wall / 2, curb / 2, 0],
+                at: [side, middle, 0],
                 material: "steel",
                 color,
                 share: 1,
@@ -92,7 +85,7 @@ export function declareHatchPart(
               },
               "curb-right": {
                 shape: { type: "box", width: wall, height: curb, depth: width },
-                at: [-(halfLength + wall / 2), curb / 2, 0],
+                at: [MEASURE.times(-1, side), middle, 0],
                 material: "steel",
                 color,
                 share: 1,
@@ -105,7 +98,7 @@ export function declareHatchPart(
             sites: {
               mouth: apertureSite(
                 [length, width, wall],
-                [0, curb, halfWidth],
+                [0, curb, MEASURE.times(0.5, width)],
                 facing("-z", "+x"),
               ),
             },
@@ -117,9 +110,9 @@ export function declareHatchPart(
                   type: "box",
                   width: outer,
                   height: cover,
-                  depth: width + 2 * wall,
+                  depth: MEASURE.plus(width, walls),
                 },
-                at: [0, curb + cover / 2, 0],
+                at: [0, MEASURE.plus(curb, MEASURE.times(0.5, cover)), 0],
                 material: "steel",
                 color,
                 share: 2,
@@ -140,11 +133,11 @@ export function declareHatchPart(
             type: "hinge",
             parent: "curb",
             child: "cover",
-            at: [0, curb, -(halfWidth + wall)],
+            at: [0, curb, MEASURE.times(-0.5, MEASURE.plus(width, walls))],
             turn: facing("-x", "+z"),
             range: [0, swing],
           },
         },
-      }),
+      }, { leaves: ["cover"] }),
   );
 }

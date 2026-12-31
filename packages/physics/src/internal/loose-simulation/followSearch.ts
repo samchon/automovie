@@ -1,6 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import { FRAME } from "../influence/FRAME";
+import { FRAME_BLUR } from "../influence/FRAME_BLUR";
 import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
 import { turnVector } from "../influence/turnVector";
@@ -22,32 +26,71 @@ import { multiplyTurns } from "./multiplyTurns";
  *   found once for a whole step, and its small steps follow them by the movement of both bodies.
  */
 export function followSearch(
+  one: Pick<ILooseCase, "links" | "work">,
+  search: ILooseSearch,
+  poses: Float64Array,
+): { readonly gap: number; readonly moved: number; readonly contacts: readonly ILooseContact[] } {
+  const { found: { meet: { a, b }, gap }, near, poses: before } = search;
+  const { work } = one;
+  work?.debit("operations");
+  function still(link: number): boolean {
+    for (let i = 7 * link; i < 7 * link + 7; ++i) {
+      work?.debit("traversed", 2 * Float64Array.BYTES_PER_ELEMENT);
+      if (before[i] !== poses[i]) return false;
+    }
+    return true;
+  }
+  const fixedA = still(a), fixedB = still(b);
+  if (fixedA && fixedB) return { gap, moved: 0, contacts: near?.contacts ?? [] };
+  const count = fixedA || fixedB ? 1 : 2;
+  const release = work?.reserve(count * 2 * FRAME * Float64Array.BYTES_PER_ELEMENT);
+  try {
+    work?.debit("operations", 2 * count + (near?.contacts.length ?? 0));
+    return transport(one, search, poses, readMove(before, poses, a, fixedA), readMove(before, poses, b, fixedB));
+  } finally {
+    release?.();
+  }
+}
+
+function transport(
   { links }: Pick<ILooseCase, "links">,
   { found: { meet: { a, b }, gap, reading }, near, poses: before }: ILooseSearch,
   poses: Float64Array,
+  first: IMove,
+  second: IMove,
 ): { readonly gap: number; readonly moved: number; readonly contacts: readonly ILooseContact[] } {
-  const [first, second]: readonly IMove[] = [a, b].map((link) =>
-    readMove(before, poses, link),
-  );
-  if (first!.isStill && second!.isStill)
-    return { gap, moved: 0, contacts: near?.contacts ?? [] };
-  const [one, two] = [
-    first!.carry(reading.pointA),
-    second!.carry(reading.pointB),
-  ];
-  // How far the second solid goes from the first one at their nearest points.
-  const way: readonly number[] = [
-    two[0] - one[0] - (reading.pointB.x - reading.pointA.x),
-    two[1] - one[1] - (reading.pointB.y - reading.pointA.y),
-    two[2] - one[2] - (reading.pointB.z - reading.pointA.z),
-  ];
-  // Both touch within the smaller one, so no point there is farther from the nearest one than that is wide.
-  const wide: number = 2 *
-    Math.min(links!.balls[4 * a + 3]!, links!.balls[4 * b + 3]!);
+  // Remove the motion of one link. In that frame every point of the other
+  // moves by at most its origin displacement plus reach times relative turn.
+  // The old witness separation and normal must turn with the same frame.
+  function reach(link: number): number {
+    if (links!.faults[link] !== null) return Infinity;
+    const { balls } = links!;
+    const k = 4 * link;
+    return upperSum(upperHypot3(balls[k], balls[k + 1], balls[k + 2]), balls[k + 3]);
+  }
+  const left = reach(a), right = reach(b);
+  const anchor = left < right ? second : first;
+  const i = 7 * (left < right ? a : b);
+  const reference = anchor.carry({ x: before[i], y: before[i + 1], z: before[i + 2] });
+  const slide = upperHypot3(poses[i] - reference[0], poses[i + 1] - reference[1], poses[i + 2] - reference[2]);
   const turned: number = readTurned(before, poses, a, b);
+  const arm = Math.min(left, right);
+  let scale = arm;
+  for (const k of [7 * a, 7 * b])
+    for (let j = k; j < k + 3; ++j)
+      scale = Math.max(scale, Math.abs(before[j]), Math.abs(poses[j]));
+  const moved = upperSum(upperSum(slide, upperProduct(arm, turned)), upperProduct(8 * FRAME_BLUR, scale));
+  const one = first.carry(reading.pointA), two = second.carry(reading.pointB);
+  const offset = anchor.turn({
+    x: reading.pointB.x - reading.pointA.x,
+    y: reading.pointB.y - reading.pointA.y,
+    z: reading.pointB.z - reading.pointA.z,
+  });
+  const normal = anchor.turn(reading.normal);
   return {
-    gap: gap + way[0]! * reading.normal.x + way[1]! * reading.normal.y + way[2]! * reading.normal.z,
-    moved: Math.sqrt(way[0]! * way[0]! + way[1]! * way[1]! + way[2]! * way[2]!) + (turned > 0 ? wide * turned : 0),
+    gap: gap + (two[0] - one[0] - offset[0]) * normal[0] +
+      (two[1] - one[1] - offset[1]) * normal[1] + (two[2] - one[2] - offset[2]) * normal[2],
+    moved: moved < Infinity ? moved : Infinity,
     contacts: (near?.contacts ?? []).map((contact) => follow(contact)),
   };
 
@@ -55,17 +98,17 @@ export function followSearch(
     const [x, y, z] = contact.place;
     const [nx, ny, nz] = contact.normal;
     const half: number = contact.depth / 2;
-    const from = first!.carry({
+    const from = first.carry({
       x: x + half * nx,
       y: y + half * ny,
       z: z + half * nz,
     });
-    const to = second!.carry({
+    const to = second.carry({
       x: x - half * nx,
       y: y - half * ny,
       z: z - half * nz,
     });
-    const normal = (isGivenByFirst(contact) ? first! : second!).turn({
+    const normal = (isGivenByFirst(contact) ? first : second).turn({
       x: nx,
       y: ny,
       z: nz,
@@ -91,7 +134,6 @@ export function followSearch(
 
 /** How a link goes from one place and attitude to another. */
 interface IMove {
-  readonly isStill: boolean;
   readonly carry: (
     point: IAutoMovieVector3,
   ) => readonly [number, number, number];
@@ -104,16 +146,12 @@ function readMove(
   before: Float64Array,
   after: Float64Array,
   link: number,
+  isStill: boolean,
 ): IMove {
-  let isStill: boolean = true;
-  for (let at: number = 7 *
-    link; isStill && at < 7 * link + 7; ++at)
-    isStill = before[at] === after[at];
   if (isStill)
-    return { isStill, carry: ({ x, y, z }) => [x, y, z], turn: ({ x, y, z }) => [x, y, z] };
+    return { carry: ({ x, y, z }) => [x, y, z], turn: ({ x, y, z }) => [x, y, z] };
   const [from, to] = [frameOf(before, link), frameOf(after, link)];
   return {
-    isStill,
     carry: (point) => {
       const [x, y, z] = turnInto(
         from,
@@ -148,7 +186,7 @@ function readTurned(
   const [x, y, z, w] = from!;
   const [u, v, s] = multiplyTurns(to!, [-x, -y, -z, w]);
   // A turn is no more than half of pi times its chord.
-  return Math.PI * Math.sqrt(u * u + v * v + s * s);
+  return upperProduct(Math.PI, upperHypot3(u, v, s));
 }
 
 function frameOf(poses: Float64Array, link: number): Float64Array {

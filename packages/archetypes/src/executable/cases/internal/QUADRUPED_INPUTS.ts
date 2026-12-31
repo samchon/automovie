@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeOx } from "../../../models/animals/domestic/AutoMovieArchetypeOx";
-import type { AutoMovieArchetypeQuadruped } from "../../../models/animals/domestic/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeCamel } from "../../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeOx } from "../../../templates/animals/AutoMovieArchetypeOx";
+import type { AutoMovieArchetypeQuadruped } from "../../../templates/animals/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeCamel } from "../../../templates/animals/AutoMovieArchetypeCamel";
 import { EQUID_INPUTS } from "./EQUID_INPUTS";
 
 /** One independent specimen per selector, shared by the direct family tests. */

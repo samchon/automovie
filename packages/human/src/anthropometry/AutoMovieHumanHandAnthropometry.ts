@@ -1,5 +1,5 @@
 import { HAND_DIGIT_JOINTS } from "../internal/hand-anthropometry/HAND_DIGIT_JOINTS";
-import { HAND_LENGTH as HAND_LENGTHOwner } from "../internal/hand-anthropometry/HAND_LENGTH";
+import * as handlength from "../internal/hand-anthropometry/HAND_LENGTH";
 import type { IAutoMovieHumanDigitJoint } from "../typings/IAutoMovieHumanDigitJoint";
 
 /**
@@ -35,5 +35,5 @@ export namespace AutoMovieHumanHandAnthropometry {
   ] = HAND_DIGIT_JOINTS;
 
   /** The sample's mean hand length, women and men, mm. */
-  export const HAND_LENGTH: readonly [number, number] = HAND_LENGTHOwner;
+  export const HAND_LENGTH: readonly [number, number] = handlength.HAND_LENGTH;
 }

@@ -28,6 +28,7 @@ export interface IFindingReport {
     reason: string,
     fix: string,
     left?: readonly number[],
+    severity?: IFinding["severity"],
   ) => void;
 
   /** Take the value of an answer and add its findings. */
@@ -43,6 +44,9 @@ export interface IFindingReport {
    * of them, although each has its own numbers.
    */
   readonly once: (key: string) => boolean;
+
+  /** Mark a statement as not met without duplicating an existing finding. */
+  readonly leave: (statement: number) => void;
 
   /** Begin an empty one, for a trial whose findings may be dropped. */
   readonly open: () => IFindingReport;

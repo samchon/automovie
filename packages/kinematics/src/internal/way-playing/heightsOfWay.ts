@@ -3,12 +3,14 @@ import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
+import { deckUnderWay } from "./deckUnderWay";
 import { rigidFrameLink } from "./rigidFrameLink";
 
 /**
@@ -18,26 +20,48 @@ import { rigidFrameLink } from "./rigidFrameLink";
  * A ground is stated in the world, so only a route that is stated there can follow it. Any other one keeps
  * its own rise, and that is told.
  *
- * @param frame The frame that follows the route.
- * @param within The frame in which it is stated.
+ * The deck of a hanging bridge takes its shape from what moves over it. One cord between two holds is only
+ * stated here (`deckUnderWay`). The recorded laying of the way settles it, so an edit elsewhere repeats no
+ * rest. No height is taken from any other loose body, and that is told with its cause.
+ *
+ * @param route The statement of the way.
  */
 export function heightsOfWay(
-  { passes, staging }: { readonly passes: Pick<IPasses, "tell" | "prepareClearance">; readonly staging: IAutoMovieResolvedStaging },
+  { passes, staging }: {
+    readonly passes: Pick<IPasses, "tell" | "prepareClearance" | "sweepTree" | "placeFrames" | "startsOf">;
+    readonly staging: IAutoMovieResolvedStaging;
+  },
   course: Course["course"],
-  frame: IAutoMovieResolvedFrame,
-  within: IAutoMovieResolvedFrame,
+  route: IAutoMovieResolvedStatement,
 ): Pick<Course, "course" | "heights"> {
   if (course.type !== "route" || course.onto === undefined)
     return { course, heights: null };
+  const [frame, within] = route.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
   const { onto, ...plain } = course;
-  const grounds: readonly IAutoMovieEnvironmentGroundGeometry[] = staging.bodies
-    .filter(({ id }) => onto.includes(id))
-    .flatMap(({ rig }) => rig.rig.links)
-    .flatMap(({ solids }) =>
+  /** The followed bodies that have heights, with the grounds that they state. */
+  const followed: { readonly body: number; readonly stated: readonly IAutoMovieEnvironmentGroundGeometry[] }[] = [];
+  const bare: string[] = [];
+  for (const [body, { id, rig: { rig } }] of staging.bodies.entries()) {
+    if (!onto.includes(id)) continue;
+    const stated: readonly IAutoMovieEnvironmentGroundGeometry[] = rig.links.flatMap(({ solids }) =>
       solids.flatMap((solid) => (solid.kind === "terrain" ? [solid.ground] : [])),
     );
-  // Without any the laying of the way tells what is missing.
-  if (grounds.length === 0) return { course, heights: null };
+    if (stated.length > 0 || rig.loose?.some(({ type }) => type !== "joints")) followed.push({ body, stated });
+    else bare.push(id);
+  }
+  // The laying of the way tells what is missing when no body has a height.
+  if (followed.length === 0) return { course, heights: null };
+  if (bare.length > 0)
+    passes.tell(
+      stagingFinding({
+        kind: "missing",
+        segments: ["course", "onto"],
+        value: bare.join(", "),
+        expected: "The heights of the bodies that the way follows",
+        reason: `The rig of ${bare.join(", ")} states no ground. The way follows the other bodies alone.`,
+        fix: "Give the body a ground, or leave it out.",
+      }),
+    );
   if (!isWorld(within)) {
     passes.tell(
       stagingFinding({
@@ -51,10 +75,37 @@ export function heightsOfWay(
     );
     return { course: plain, heights: null };
   }
-  return {
-    course,
-    heights: { grounds, span: spanOnGround(passes, staging, frame) },
-  };
+  const bodies: readonly number[] = staging.bodies.flatMap(({ id }, body) => (onto.includes(id) ? [body] : []));
+  const grounds: readonly IAutoMovieEnvironmentGroundGeometry[] = followed.flatMap(({ stated }) => stated);
+  const decks: readonly AutoMovieKinematicsPathLaying.IDeck[] = followed.flatMap(({ body, stated }) => {
+    if (stated.length > 0) return [];
+    const deck: AutoMovieKinematicsPathLaying.IDeck | string = deckUnderWay({
+      passes,
+      staging,
+      route,
+      body,
+      onto: bodies,
+    });
+    if (typeof deck !== "string") return [deck];
+    const { id } = staging.bodies[body]!;
+    passes.tell(
+      stagingFinding({
+        kind: "uncalculated",
+        segments: ["course", "onto"],
+        value: id,
+        expected: "A ground, or one open cord between two still holds that carries what moves here alone",
+        reason: `${id} states no ground, and its loose part hangs as it is loaded. ${deck} The way takes no height from it.`,
+        fix: "State the rise of each piece over the loaded deck, or name a body with a ground.",
+      }),
+    );
+    return [];
+  });
+  return grounds.length === 0 && decks.length === 0
+    ? { course: plain, heights: null }
+    : {
+        course,
+        heights: { grounds, ...(decks.length > 0 ? { decks } : {}), span: spanOnGround(passes, staging, frame) },
+      };
 }
 
 type Course = AutoMovieKinematicsPathLaying.ICourse;

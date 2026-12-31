@@ -7,8 +7,79 @@ import type { IPlayback } from "./IPlayback";
 import type { IPlayedMoment } from "./IPlayedMoment";
 import { cutSections } from "./cutSections";
 import { momentWithin } from "./momentWithin";
+import { openRings } from "./openRings";
 import { playMoment } from "./playMoment";
 import { prepareStagedMotion } from "./prepareStagedMotion";
+
+test("holder changes open each ring at its cut without rereading the placement list", () => {
+  const base = carryMotion(2);
+  for (const count of [8, 16]) {
+    let visits = 0;
+    const interval = { start: 0, end: count };
+    const bodies = base.bodies.slice(0, 2).map((body, number) => ({
+      ...body, exists: [interval],
+      placements: Array.from({ length: count }, (_, start) => ({
+        type: "held" as const, body: 1 - number, link: 0, relation: 0, place: 0, attitude: 1,
+        get interval() { ++visits; return { start, end: start + 1 }; },
+      })),
+    }));
+    const findings: unknown[] = [];
+    const result = openRings(interval, bodies, ({ kind, segments, value, reason }) => {
+      assert.ok(reason.startsWith("From " + findings.length + " s on"));
+      findings.push([kind, segments, value]);
+    });
+    assert.deepEqual(findings, Array.from({ length: count }, () => ["cycle", ["bodies", 0], [0, 1]]));
+    assert.deepEqual(result.holdings.map(({ holders }) => holders), Array.from({ length: count }, () => [1, -1]));
+    assert.ok(result.bodies[1]!.placements.every(({ type }) => type === "free"));
+    assert.ok(visits <= 16 * count, String(visits));
+  }
+});
+
+test("relation cuts retain the same active placements and opened links", () => {
+  const base = carryMotion(2);
+  const every = base.bodies.map(() => true);
+  for (const count of [16, 32]) {
+    let visits = 0;
+    const next = cutSections({
+      ...base,
+      bodies: base.bodies.map((body) => ({ ...body, get opened() { ++visits; return body.opened; } })),
+      relations: Array.from({ length: count }, (_, i) => ({
+        ...base.relations[0]!, interval: { start: i / count, end: (i + 1) / count },
+      })),
+    }, every, null);
+    for (let i = 0; i < count; ++i) {
+      assert.deepEqual([...next.sections[i]!.relations], [i]);
+      assert.deepEqual(next.sections[i]!.placements, next.sections[0]!.placements);
+    }
+    assert.ok(visits <= 12 * every.length, String(visits));
+  }
+});
+
+test("a placement cut reads only the body that changed and reuses unrelated lists", () => {
+  const base = carryMotion(2);
+  for (const count of [16, 32]) {
+    let visits = 0;
+    const body = base.bodies[0]!;
+    const placements = Array.from({ length: count }, (_, i) => ({
+      ...body.placements[0]!, interval: { start: 3 * i / count, end: 3 * (i + 1) / count },
+    }));
+    const bodies = Array.from({ length: count }, (_, i) => i === 0 ? { ...body, placements } : {
+      ...body, get parted() { ++visits; return body.parted; },
+    });
+    const { sections } = cutSections({
+      ...base, bodies, relations: [], orders: [{ interval: base.interval, bodies: Int32Array.from(bodies.keys()) }],
+    }, bodies.map(() => true), null);
+    assert.equal(sections.length, count);
+    assert.ok(visits <= 2 * count, String(visits));
+    for (const [i, section] of sections.entries()) {
+      assert.equal(section.placements[0], i);
+      assert.equal(section.placements[count - 1], 0);
+      assert.equal(section.order, sections[0]!.order);
+      assert.equal(section.opened, sections[0]!.opened);
+      assert.equal(section.parted, sections[0]!.parted);
+    }
+  }
+});
 
 test("a selected body needs only the holders on its side of a cut", (): void => {
   const motion: IAutoMovieStagedMotion = carryMotion(2);
@@ -31,6 +102,55 @@ test("a selected body needs only the holders on its side of a cut", (): void => 
     assert.deepEqual(picked.bodies.get(3), all.bodies.get(3));
     assert.deepEqual(both, all);
   }
+});
+
+test("a reverse seek reads only active columns and restores only applied terminals", () => {
+  const base = carryMotion(2);
+  const curves = base.curves.slice();
+  const place = base.bodies[3]!.placements[0]!.place;
+  curves[place] = {
+    ...curves[place]!, times: Float64Array.of(0, 3), coefficients: new Float64Array(12),
+    terminal: Float64Array.of(3, 4, 5),
+  };
+  const motion = { ...base, curves };
+  const full = prepareStagedMotion(motion, [true, true, true, true]);
+  const one = prepareStagedMotion(motion, [false, false, false, true]);
+  assert.ok(one.active);
+  let reads = 0, resets = 0;
+  const count = (array: Float64Array, visit: () => void) => new Proxy(array, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) visit();
+      const value = Reflect.get(target, key);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const counted = {
+    ...one, still: count(one.still, () => ++resets),
+    active: one.active.map((view) => ({
+      ...view,
+      groups: view.groups.map((group) => ({
+        ...group, coefficients: count(group.coefficients, () => ++reads),
+      })),
+    })),
+  };
+  const cursor = new Int32Array(one.groups.length).fill(-1);
+  const costs: number[] = [];
+  for (const [second, side] of [[3, "right"], [3, "left"], [2, "left"], [1, "left"], [1, "right"]] as const) {
+    reads = resets = 0;
+    const played = playMoment(counted, second, side, true, cursor);
+    assert.deepEqual(played.bodies.get(3), playMoment(full, second, side, true).bodies.get(3));
+    const active = new Set<number>();
+    for (const [index, body] of motion.bodies.entries()) {
+      if (!played.bodies.has(index)) continue;
+      const root = body.placements[played.section.placements[index]!]!;
+      if (root.place !== place) active.add(root.place);
+      active.add(root.attitude);
+      for (const curve of body.coordinates) if (curve >= 0) active.add(curve);
+    }
+    assert.equal(reads, 4 * [...active].reduce((total, curve) => total + curves[curve]!.width, 0));
+    costs.push(resets);
+  }
+  assert.deepEqual(costs, [3, 0, 0, 0, 0]);
 });
 
 test("whoever reads one moment alone lays its section and its piece of each curve, with the same bits", (): void => {

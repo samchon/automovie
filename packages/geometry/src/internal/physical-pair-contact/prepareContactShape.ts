@@ -1,13 +1,12 @@
 import type {
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeNearest,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  readPhysicalShapeHull,
-} from "../convex-hull/physical-hull/readPhysicalShapeHull";
+import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { SEPARATION_SHARE } from "../shape-separation/SEPARATION_SHARE";
 import {
   preparePhysicalShapeBounds,
 } from "../physical-bounds/preparePhysicalShapeBounds";
@@ -28,11 +27,7 @@ import {
 import {
   prepareReadShapeSupport,
 } from "../physical-shape/support/prepareReadShapeSupport";
-import { CONTACT_BOX_CORNERS } from "./CONTACT_BOX_CORNERS";
-import { CONTACT_CONVEX_CORE } from "./CONTACT_CONVEX_CORE";
-import { CONTACT_SUPPORT_FRAME } from "./CONTACT_SUPPORT_FRAME";
 import type { IShapeContact } from "./IShapeContact";
-import { SHAPE_NEAREST_AT } from "./SHAPE_NEAREST_AT";
 import type { ShapeNearestAt } from "./ShapeNearestAt";
 import { cored } from "./cored";
 import { prepareRoundContact } from "./prepareRoundContact";
@@ -50,10 +45,23 @@ export function prepareContactShape(
   source: IAutoMoviePhysicalShape,
   owned: boolean,
 ): IShapeContact {
-  const shape: IAutoMoviePhysicalShape =
-    source.kind === "hull" && source.hull === undefined
-      ? { ...source, hull: readPhysicalShapeHull(source) }
-      : source;
+  let shape: IAutoMoviePhysicalShape = source;
+  if (source.kind === "hull") {
+    // Resolve a live factory hull once. All readers of this contact share the
+    // same faces and the support query keeps the original point tie order.
+    // Object rest can invoke excluded accessors again on Node 22.
+    const { hull, points, id, material, transform, affineCapsule } = source;
+    const snapshot = points.map(({ x, y, z }) => ({ x, y, z }));
+    shape = {
+      kind: "hull",
+      id,
+      material,
+      transform,
+      ...(affineCapsule && { affineCapsule }),
+      points: snapshot,
+      hull: hull ?? buildPhysicalHullFaces(snapshot),
+    };
+  }
   const core: IAutoMoviePhysicalShape = cored(shape);
   const wireTransform: IAutoMovieRigidTransform = shape.transform;
   const frame: ReturnType<typeof preparePhysicalShapeFrame> =
@@ -69,26 +77,35 @@ export function prepareContactShape(
     owned && shape.kind === "box" ? readContactBoxCorners(wires) : undefined;
   const contactRadius: number = radius(shape);
   const supportTransform: IAutoMovieRigidTransform = core.transform;
+  // Use the smallest feature, in the same units and error budget as
+  // assembleSeparationCore. Its local displacement must also fit.
+  let feature = Infinity;
+  if (shape.kind === "box") {
+    const { x, y, z } = shape.halfExtents;
+    feature = Math.min(x, y, z);
+  } else if (shape.kind === "hull") {
+    for (const [a, b] of wires.segments) {
+      const length = hypotBinary64(a.x - b.x, a.y - b.y, a.z - b.z);
+      if (length > 0) feature = Math.min(feature, length);
+    }
+  }
+  const { x, y, z } = wireTransform.position;
   return {
+    shape,
+    translationLimit: feature * (SEPARATION_SHARE / (64 * Number.EPSILON)) -
+      Math.max(Math.abs(x), Math.abs(y), Math.abs(z)),
     frame,
     wires,
-    ...(corners === undefined ? {} : { [CONTACT_BOX_CORNERS]: corners }),
-    [CONTACT_CONVEX_CORE]: prepareConvexCore(shape),
+    ...(corners === undefined ? {} : { boxCorners: corners }),
+    convexCore: prepareConvexCore(shape),
     ...(owned && wireTransform === supportTransform
-      ? { [CONTACT_SUPPORT_FRAME]: true }
+      ? { shareFrame: true }
       : {}),
     bounds,
-    nearest: Object.assign(
-      (
-        pose: IAutoMovieRigidTransform,
-        a: IAutoMovieVector3,
-        b: IAutoMovieVector3,
-      ): IAutoMoviePhysicalShapeNearest.IResult => nearestAt(pose)(a, b),
-      { [SHAPE_NEAREST_AT]: nearestAt },
-    ),
+    nearestAt,
     radius: contactRadius,
     place: preparePlaceShapeSupport({ transform: supportTransform }),
     support: prepareReadShapeSupport(core),
-    round: round(shape) ? prepareRoundContact(shape, frame) : null,
+    round: round(shape) ? prepareRoundContact(shape, wireTransform) : null,
   };
 }

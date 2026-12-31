@@ -1,51 +1,77 @@
 # src/services/AutoMovieKinematicsCoordinateTolerance.ts#AutoMovieKinematicsCoordinateTolerance.read
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by a coordinate of a rig and the tolerance of the staging. The call path has 3 declarations in 2 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: returns the channel's declared `tolerance` if present, else the staging's `distance`, `angle`, or `time` tolerance matching the coordinate unit, and for a unitless channel with a finite range `[least, most]` and no stated tolerance applies the documented dimensionless full-scale share `DEFAULT_CHANNEL_SHARE = 1 / 1000` (0.1% of `most - least`, scaling linearly with the range, `0` when unbounded) in `packages/kinematics/src/internal/least-work/coordinateTolerance.ts`.
+Resolves the equality tolerance of any coordinate in a resolved rig in its own unit (`src/internal/least-work/coordinateTolerance.ts`): stated channel tolerance first, then staging `distance` (`m`), `angle` (`deg`), or `time` (`s`), else 0.1% (`DEFAULT_CHANNEL_SHARE = 1/1000`) of a finite unitless channel range, else `0`. General across unrelated rigs with no motion-, action-, character-, or rig-specific branches. Performs zero solves and delegates channel lookup to `src/internal/joint-keeping/channelOf.ts`.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. It keeps nothing between calls, its results and findings follow the order of its inputs, and what it cannot use is told as a finding or refusal, as its own tests named in the promise section show.
+- Demand: reviewed and applied. Constant-time lookup reading only the target coordinate metadata (`unit`, `least`, `most`) and its optional channel entry via O(1) trailing offset in `channelOf`, with no multi-item or skippable search.
+- Direct calculation: reviewed and applied. Closed-form constant-time lookup and arithmetic; guards against `most - least` overflow to `Infinity` by computing `most * DEFAULT_CHANNEL_SHARE - least * DEFAULT_CHANNEL_SHARE` when both bounds are finite.
+- Solving: reviewed and not applicable. No unknowns are solved and no simulation runs.
+- Decomposition: reviewed and applied. Single coordinate lookup independent of other coordinates, bodies, or time.
+- Bounds: reviewed and applied. Handles infinite bounds (`0`) and `[-Number.MAX_VALUE, Number.MAX_VALUE]` overflow cleanly.
+- Simplification: reviewed and applied. `channelOf` indexes `channels` directly by trailing offset (`coordinate - (coordinates.length - channels.length)`) in O(1) instead of scanning.
+- Approximation: reviewed and not applicable. Exact tolerance lookup with no interpolation or fitting.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsCoordinateTolerance.test.ts` (3 cases). They vary three unlike rigs with turns, slides and channels, and the range without a bound. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+Stateless pure function with no global cache or `WeakMap`; single source of truth shared by `allowance` and callers across checking and reporting without duplicate tolerance logic, requiring zero preparation and zero playback solves.
 
 - satisfied: true
 
 # src/services/AutoMovieKinematicsCoordinateTolerance.ts#AutoMovieKinematicsCoordinateTolerance.allowance
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by a coordinate of a rig and the tolerance of the staging. The call path has 9 declarations in 6 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-Every angle may pass its range by the fixed 0.001 rad (packages/kinematics/src/internal/least-work/coordinateAllowance.ts:10), whatever angle tolerance the staging declares. Repair: derive it from the declared angle tolerance.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. It keeps nothing between calls, its results and findings follow the order of its inputs, and what it cannot use is told as a finding or refusal, as its own tests named in the promise section show.
+Returns the range-overshoot allowance of any coordinate in a resolved rig (`src/internal/least-work/coordinateAllowance.ts`): `Math.min(0.001 rad in degrees, tolerance.angle)` for joint angles (`link >= 0 && unit === "deg"`), and `coordinateTolerance` for slides, times, and channels. General across unrelated rigs with no rig-specific branches. Performs zero solves.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsCoordinateTolerance.test.ts` (3 cases). They vary three unlike rigs and turns, slides and channels. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+- Demand: reviewed and applied. Reads only `link`, `unit`, and `tolerance.angle` for joint degrees or delegates to `coordinateTolerance`.
+- Direct calculation: reviewed and applied. Use the lesser of the angle allowance and requested angle for a joint, or delegate to `coordinateTolerance` for a coordinate.
+- Solving: reviewed and not applicable. No unknowns are solved and no simulation runs.
+- Decomposition: reviewed and applied. Reuses `coordinateTolerance` for all non-joint-degree coordinates without duplicating channel or unit logic.
+- Bounds: reviewed and applied. Caps rotational overrun at both `0.001 rad` on coarser stagings and tighter caller `tolerance.angle`.
+- Simplification: reviewed and applied. Precomputes `ANGLE` once at module load via `@automovie/geometry` (`AutoMovieGeometryMath.degrees(0.001)`).
+- Approximation: reviewed and not applicable. Exact constant or delegation with no fitting or interpolation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Reuses `coordinateTolerance` directly and stores no mutable global cache or `WeakMap` (only the immutable scalar constant `ANGLE`). Shared by both checking and reporting, requiring zero preparation and zero playback solves.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsCoordinateTolerance.ts#AutoMovieKinematicsCoordinateTolerance.staging
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+The Compiler calls `staging` from [defaultPartSceneTolerance](../../../compiler/src/internal/session/part-model/defaultPartSceneTolerance.ts) after Geometry has measured the spatial tolerances. Kinematics adds the tolerance of the clock, which hangs on no rig, movement or extent.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. Null measurements exit before either component is read. A valid measurement produces one tolerance.
+- Direct calculation: reviewed and applied. Copy distance and angle unchanged and set time to `DEFAULT_CLOCK_TOLERANCE`, 0.001 seconds.
+- Solving: reviewed and not applicable. No unknowns or time evolution enter this composition.
+- Decomposition: reviewed and applied. The spatial measurement and the clock policy have separate owners.
+- Bounds: reviewed and applied. Both components must be above zero and below infinity.
+- Simplification: reviewed and applied. Two scalar checks replace any need to traverse the scene here. No scene or rig enters the function.
+- Approximation: reviewed and not applicable. No trajectory or sampled law is fitted. Invalid measurements return null for the caller to diagnose.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+The function holds no state. It copies two numbers from the supplied measurement and reads one constant. Each change to double scale, zero, infinity and the original scale agrees with the direct expected answer, without changing any previous result. There is no prepared path or playback work here. The function runs at staging, before a motion can be read.
 
 - satisfied: true

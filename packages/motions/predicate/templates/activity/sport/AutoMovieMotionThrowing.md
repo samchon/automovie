@@ -1,43 +1,27 @@
 # src/templates/activity/sport/AutoMovieMotionThrowing.ts#AutoMovieMotionThrowing.throwObject
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`throwObject` returns one act: wind-up, release, follow-through and return, with the guides and the steps of the body.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The turning point, times, guides, returns and way are the author's.
+The throw itself is `AutoMovieMotionStrike.launch`. Around it stand an optional `AutoMovieMotionPassage.course` for the steps, one `AutoMovieMotionContact.hold` for each guiding hand, an `AutoMovieMotionPosture.show` for the fingers that open, and an `AutoMovieMotionReach.bring` for each return.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+A guiding hand holds from the begin to its own moment `lets0`, `lets1` and so on, counted from the turning point as the author states. The input asks for a moment before the release. The function neither checks nor moves it.
 
-- satisfied: true
+`turn`, `release`, `finish` and `arrival` are read from the launch by name. The speed or place of the thing is the input `leaves`, so no ballistic path is worked out here.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionThrowing.test.ts` plays `throwObject` with `leaves` of type `place` and `speed`, `opens: null` and stated `opens`, guides, `goes` course beats, and returns through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `throwObject` under a manner with two seeds, two skill table values, outside-id preservation, and arrival/return checks.
+In `src/templates/activity/sport/AutoMovieMotionThrowing.test.ts`, "each guide holds the thing from the begin until its own time after the turning point" fails if a guide is moved or loses its own bound. "a thing that is let go flies on with the speed that the hand gave it" fails if the template pushes the thing at the release. "a drawn end calls off the throw, its guides and its return at one moment, and the steps go on" fails if a part draws its own end.
 
 - satisfied: true
 
 # src/templates/activity/sport/AutoMovieMotionThrowing.ts#AutoMovieMotionThrowing.catchObject
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`catchObject` returns one act that meets the thing, closes on it and gives way with it.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Holds, times, give and stance are inputs, and where the thing flies is left to what sent it.
+`gripped` gives every holder an `AutoMovieMotionContact.hold` that arrives at `contact`, and an `AutoMovieMotionClosing.close` that has closed at `closed`. The body goes by an optional `AutoMovieMotionPassage.course`, and the thing is drawn in by `AutoMovieMotionReach.bring`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The holder meets the thing because both frames of the join are declared to coincide at the authored moment. Where the thing flies at that moment is never read or predicted here.
 
-- satisfied: true
+A stated `lasts` adds the moment `leaves`, at which the holds and the last place end. With `null` both stay open. A catch without `gives` ends when the fingers have closed.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionThrowing.test.ts` plays `catchObject` with `goes: null` and a `goes` course, `lasts: null` and finite `lasts`, `closes: null` and closing members, `gives` and `gives: null`, and stated stance through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `catchObject` under a manner with two seeds, two skill table values, outside-id preservation, and contact/hold checks.
+In `src/templates/activity/sport/AutoMovieMotionThrowing.test.ts`, "a flying thing is met where it flies and drawn with the catch, lasts %s" follows the ball by weight up to the contact. It fails if the flight is led toward the hand, or if the hold ends elsewhere than at `leaves`. "catchObject covers goes course, finite lasts, closing members, gives: null, and stated stance" fails if a catch without `gives` ends at another moment than `closed`.
 
 - satisfied: true

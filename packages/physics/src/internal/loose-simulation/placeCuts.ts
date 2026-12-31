@@ -21,15 +21,25 @@ export function placeCuts(
   cuts: readonly ILooseCut[],
   spots: readonly ILooseCut.ISpot[],
 ): readonly number[] {
-  const { width, places, cells, from, splitLine, insert, lay } = division;
+  const { width, places, cells, from, splitLine, insert, lay, cellsOfParent, hasCellWith } = division;
   function place(spot: ILooseCut.ISpot): number {
     if ("point" in spot) return spot.point;
     let best: IFound | null = null;
-    for (const [cell, corners] of cells.entries()) {
-      if (from[cell] !== spot.cell) continue;
-      const weights: readonly number[] = weighCell(places, corners, spot.place);
-      const deep: number = Math.min(...weights);
-      if (!best || deep > best.deep) best = { cell, weights, deep };
+    if (cellsOfParent) {
+      const owned: readonly number[] = cellsOfParent(spot.cell);
+      for (let i: number = 0; i < owned.length; ++i) {
+        const cell: number = owned[i]!;
+        const weights: readonly number[] = weighCell(places, cells[cell]!, spot.place);
+        const deep: number = Math.min(...weights);
+        if (!best || deep > best.deep) best = { cell, weights, deep };
+      }
+    } else {
+      for (const [cell, corners] of cells.entries()) {
+        if (from[cell] !== spot.cell) continue;
+        const weights: readonly number[] = weighCell(places, corners, spot.place);
+        const deep: number = Math.min(...weights);
+        if (!best || deep > best.deep) best = { cell, weights, deep };
+      }
     }
     const { cell, weights }: IFound = best!;
     const own: readonly number[] = weights.flatMap((weight, k) =>
@@ -51,7 +61,10 @@ export function placeCuts(
     if (a === b && width > 2) continue;
     const corners: readonly number[] = also ? [a, b, also.point] : [a, b];
     // Between them a side lies unless the matter there was cut already.
-    if (cells.some((own) => corners.every((corner) => own.includes(corner))))
+    const present: boolean = hasCellWith
+      ? hasCellWith(corners)
+      : cells.some((own) => corners.every((corner) => own.includes(corner)));
+    if (present)
       lay({ a, b, ...(also ? { c: also.point } : {}), second, statement });
   }
   return spots.map(place);

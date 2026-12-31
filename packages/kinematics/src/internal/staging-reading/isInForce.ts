@@ -6,6 +6,7 @@ import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
 import { isBefore } from "./isBefore";
 import { momentFields } from "./momentFields";
+import { orderDistance } from "./orderDistance";
 import { readOrder } from "./readOrder";
 
 /**
@@ -40,7 +41,10 @@ function prepareInForce(
   return (manner: IReadingEntry): boolean | null => {
     const afterStart: boolean | null = isBefore(order, edge(order, manner, "begin"), begin);
     if (afterStart === false) return false;
-    const beforeEnd: boolean | null = isBefore(order, begin, edge(order, manner, "end"));
+    const beforeEnd: boolean | null =
+      manner.node.type === "manner" && manner.node.during.to === null
+        ? true
+        : isStrictlyBefore(order, begin, edge(order, manner, "end"));
     if (beforeEnd === false) return false;
     let unsure: boolean = afterStart === null || beforeEnd === null;
     const callers: readonly IReadingEntry[] = findCallers(manner);
@@ -49,13 +53,30 @@ function prepareInForce(
       for (let i: number = 0; i < callers.length; ++i) {
         const caller: IReadingEntry = callers[i]!;
         if (shared.has(caller)) continue;
-        const beforeStop: boolean | null = isBefore(order, begin, findStop(order.reading, caller));
+        const beforeStop: boolean | null = isStrictlyBefore(order, begin, findStop(order.reading, caller));
         if (beforeStop === false) return false;
         if (beforeStop === null) unsure = true;
       }
     }
     return unsure ? null : true;
   };
+}
+
+/**
+ * Whether `first` is strictly before `second` for a half-open `[from, to)` right endpoint.
+ *
+ * Returns `false` when `first === second` or `second <= first` is proved, `true` when `first < second`
+ * is proved or either moment is missing (reported at its reference), and `null` when undecided.
+ */
+function isStrictlyBefore(
+  order: IReadingOrder,
+  first: number,
+  second: number,
+): boolean | null {
+  if (first < 0 || second < 0) return true;
+  if (first === second) return false;
+  if (orderDistance(order, first, second) > 0) return true;
+  return orderDistance(order, second, first) >= 0 ? false : null;
 }
 
 /** The begin or the end of an occurrence, that of a cycle over all its passes. */

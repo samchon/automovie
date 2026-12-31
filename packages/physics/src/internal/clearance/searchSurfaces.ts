@@ -1,10 +1,12 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometrySeparationOperations,
 } from "@automovie/geometry";
 
+import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
+import { copyReadout } from "./copyReadout";
 import { readSurfaceBalls } from "./readSurfaceBalls";
 import { readSurfaceTriangle } from "./readSurfaceTriangle";
 
@@ -17,8 +19,10 @@ import { readSurfaceTriangle } from "./readSurfaceTriangle";
  *
  * @param within Give up beyond this distance. It lies above `touch`.
  * @param touch Search no further once they are as near as this.
- * @param work Its `found` receives the separation, from A to B.
- * @returns The distance, or `Infinity` when none is nearer than `within`.
+ * @param work Its `found` receives the separation, from A to B, and its `searchError` how far
+ *   rounding may move the distance.
+ * @param reading Keep both bounds and the witnesses for a distance request.
+ * @returns The distance (its lower endpoint for a reading), or `Infinity` when none is nearer than `within`.
  */
 export function searchSurfaces(
   a: Float64Array,
@@ -29,8 +33,9 @@ export function searchSurfaces(
   within: number,
   touch: number,
   work: IClearanceWorkspace,
+  reading?: IClearanceReadout,
 ): number {
-  const { separation, found } = work;
+  const { surfaceSeparation: separation, found, surfaceStack: stack, leafBoxes: bBoxes } = work;
   const cornersA: number = SURFACE_TREE_HEADER + 8 * a[0]!;
   const cornersB: number = SURFACE_TREE_HEADER + 8 * b[0]!;
 
@@ -82,18 +87,30 @@ export function searchSurfaces(
   const ty: number = dpy + qaw * uy + caz * ux - cax * uz;
   const tz: number = dpz + qaw * uz + cax * uy - cay * ux;
 
+  // The ball of every node lies about a centre in the box of its root. Allow for both
+  // turns, the translation, the norm and the sums, as the leaves do for their corners.
+  const error: number =
+    roundingOf(dpx, dpy, dpz, 0) + roundingOf(a[1]!, a[2]!, a[3]!, a[4]!) +
+    roundingOf(b[1]!, b[2]!, b[3]!, b[4]!) + 128 * Number.MIN_VALUE;
+
   let least: number = Infinity;
+  const { searchError } = work;
+  searchError.under = 0;
+  searchError.over = 0;
   // The header of a tree has the ball of its root behind the number of its nodes.
   if (between(a, 1, b, 1) >= within) return least;
   const ballsA: Float64Array = readSurfaceBalls(work, a);
   const ballsB: Float64Array = readSurfaceBalls(work, b);
-  const stackA: number[] = [0];
-  const stackB: number[] = [0];
-  const stackDist: number[] = [-Infinity];
-  while (stackA.length > 0 && least > touch) {
-    const nodeA: number = stackA.pop()!;
-    const nodeB: number = stackB.pop()!;
-    const dist: number = stackDist.pop()!;
+  let transformed: number = -1;
+  let top: number = 0;
+  stack[top++] = 0;
+  stack[top++] = 0;
+  stack[top++] = -Infinity;
+  while (top > 0 && least > touch) {
+    top -= 3;
+    const nodeA: number = stack[top]!;
+    const nodeB: number = stack[top + 1]!;
+    const dist: number = stack[top + 2]!;
     const limit: number = within < least ? within : least;
     if (dist >= limit) continue;
     const fromA: number = SURFACE_TREE_HEADER + 8 * nodeA;
@@ -103,43 +120,44 @@ export function searchSurfaces(
     if (countA > 0 && countB > 0) {
       const firstIndexA: number = a[fromA + 6]!;
       const firstIndexB: number = b[fromB + 6]!;
-      // Transform leaf B triangle AABBs into A's local frame once per leaf pair so distant pairs
-      // are rejected by a certified outward-rounded AABB bound before filling cores or calling GJK.
-      const bBoxes: Float64Array = new Float64Array(7 * countB);
-      for (let j: number = 0; j < countB; ++j) {
-        const baseB: number = cornersB + 9 * (firstIndexB + j);
-        let bMinX: number = Infinity;
-        let bMinY: number = Infinity;
-        let bMinZ: number = Infinity;
-        let bMaxX: number = -Infinity;
-        let bMaxY: number = -Infinity;
-        let bMaxZ: number = -Infinity;
-        let bScale: number = Math.max(Math.abs(tx), Math.abs(ty), Math.abs(tz));
-        for (let v: number = 0; v < 9; v += 3) {
-          const vx: number = b[baseB + v]!;
-          const vy: number = b[baseB + v + 1]!;
-          const vz: number = b[baseB + v + 2]!;
-          const vAbs: number = Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
-          if (vAbs > bScale) bScale = vAbs;
-          const ax: number = m00 * vx + m01 * vy + m02 * vz + tx;
-          const ay: number = m10 * vx + m11 * vy + m12 * vz + ty;
-          const az: number = m20 * vx + m21 * vy + m22 * vz + tz;
-          if (ax < bMinX) bMinX = ax;
-          if (ax > bMaxX) bMaxX = ax;
-          if (ay < bMinY) bMinY = ay;
-          if (ay > bMaxY) bMaxY = ay;
-          if (az < bMinZ) bMinZ = az;
-          if (az > bMaxZ) bMaxZ = az;
+      // Splitting A leaves the same B boxes valid for the next pair in this pose.
+      if (nodeB !== transformed) {
+        transformed = nodeB;
+        for (let j: number = 0; j < countB; ++j) {
+          const baseB: number = cornersB + 9 * (firstIndexB + j);
+          let bMinX: number = Infinity;
+          let bMinY: number = Infinity;
+          let bMinZ: number = Infinity;
+          let bMaxX: number = -Infinity;
+          let bMaxY: number = -Infinity;
+          let bMaxZ: number = -Infinity;
+          let bScale: number = Math.max(Math.abs(tx), Math.abs(ty), Math.abs(tz));
+          for (let v: number = 0; v < 9; v += 3) {
+            const vx: number = b[baseB + v]!;
+            const vy: number = b[baseB + v + 1]!;
+            const vz: number = b[baseB + v + 2]!;
+            const vAbs: number = Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
+            if (vAbs > bScale) bScale = vAbs;
+            const ax: number = m00 * vx + m01 * vy + m02 * vz + tx;
+            const ay: number = m10 * vx + m11 * vy + m12 * vz + ty;
+            const az: number = m20 * vx + m21 * vy + m22 * vz + tz;
+            if (ax < bMinX) bMinX = ax;
+            if (ax > bMaxX) bMaxX = ax;
+            if (ay < bMinY) bMinY = ay;
+            if (ay > bMaxY) bMaxY = ay;
+            if (az < bMinZ) bMinZ = az;
+            if (az > bMaxZ) bMaxZ = az;
+          }
+          const outB: number = 7 * j;
+          bBoxes[outB] = bMinX;
+          bBoxes[outB + 1] = bMinY;
+          bBoxes[outB + 2] = bMinZ;
+          bBoxes[outB + 3] = bMaxX;
+          bBoxes[outB + 4] = bMaxY;
+          bBoxes[outB + 5] = bMaxZ;
+          // Relative quaternion + matrix-vector product + translation rounding margin.
+          bBoxes[outB + 6] = 32 * (Number.EPSILON * bScale + Number.MIN_VALUE);
         }
-        const outB: number = 7 * j;
-        bBoxes[outB] = bMinX;
-        bBoxes[outB + 1] = bMinY;
-        bBoxes[outB + 2] = bMinZ;
-        bBoxes[outB + 3] = bMaxX;
-        bBoxes[outB + 4] = bMaxY;
-        bBoxes[outB + 5] = bMaxZ;
-        // Relative quaternion + matrix-vector product + translation rounding margin.
-        bBoxes[outB + 6] = 32 * (Number.EPSILON * bScale + Number.MIN_VALUE);
       }
       for (let i: number = 0; i < countA; ++i) {
         const triIndexA: number = firstIndexA + i;
@@ -197,11 +215,15 @@ export function searchSurfaces(
             }
             if (dx > 0 || dy > 0 || dz > 0) {
               const maxAxis: number = dx > dy ? (dx > dz ? dx : dz) : (dy > dz ? dy : dz);
-              const sx: number = dx / maxAxis;
-              const sy: number = dy / maxAxis;
-              const sz: number = dz / maxAxis;
-              const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 - 4 * Number.EPSILON);
-              if (distLo < Infinity && distLo > bestLimit) continue;
+              const axisLo: number = maxAxis * (1 - 4 * Number.EPSILON);
+              if (axisLo < Infinity && axisLo > bestLimit) continue;
+              if ((dx > 0 ? 1 : 0) + (dy > 0 ? 1 : 0) + (dz > 0 ? 1 : 0) > 1) {
+                const sx: number = dx / maxAxis;
+                const sy: number = dy / maxAxis;
+                const sz: number = dz / maxAxis;
+                const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 - 4 * Number.EPSILON);
+                if (distLo < Infinity && distLo > bestLimit) continue;
+              }
             }
           }
           triangleA ??= readSurfaceTriangle(work, a, cornersA, triIndexA);
@@ -212,7 +234,7 @@ export function searchSurfaces(
             firstIndexB + j,
           );
           if (
-            Separation.separateCores(
+            AutoMovieGeometrySeparationOperations.separateCores(
               triangleA,
               places,
               atA,
@@ -222,9 +244,30 @@ export function searchSurfaces(
               bestLimit,
               separation,
               found,
+              false,
+              reading !== undefined,
             )
           ) {
+            if (reading) {
+              // Only the upper bound can exclude the next candidate.
+              // Adjacent gaps can share it but have different projections.
+              const { near, far } = separation.sphere;
+              const gap = separation.exact;
+              if (far === least && gap && work.trialGap &&
+                AutoMovieGeometrySeparationOperations.compareSeparationGaps(gap, work.trialGap) >= 0) continue;
+              least = far;
+              reading.near = near;
+              reading.far = far;
+              work.trialGap = gap;
+              copyReadout(found, reading);
+              if (near <= touch) return near;
+              continue;
+            }
             least = found.distance;
+            // Also a pair that a nearer one replaced may lie nearer than it was read.
+            const { certified, sphere } = separation;
+            searchError.under = Math.max(searchError.under, certified ? least - sphere.near : separation.under);
+            searchError.over = certified ? sphere.far - least : separation.over;
             if (least <= touch) return least;
           }
         }
@@ -241,45 +284,56 @@ export function searchSurfaces(
     const firstNodeB: number = splitA ? nodeB : nodeB + 1;
     const secondNodeA: number = splitA ? a[fromA + 6]! : nodeA;
     const secondNodeB: number = splitA ? nodeB : b[fromB + 6]!;
-    const one: number = between(
-      ballsA,
-      ballOf(a, ballsA, firstNodeA),
-      ballsB,
-      ballOf(b, ballsB, firstNodeB),
-    );
-    const other: number = between(
-      ballsA,
-      ballOf(a, ballsA, secondNodeA),
-      ballsB,
-      ballOf(b, ballsB, secondNodeB),
-    );
+    let one: number;
+    let other: number;
+    if (splitA) {
+      // Transform the shared B node ball into A's frame once for both children of A.
+      const ballB: number = ballOf(b, ballsB, nodeB);
+      const bx: number = ballsB[ballB]!;
+      const by: number = ballsB[ballB + 1]!;
+      const bz: number = ballsB[ballB + 2]!;
+      const rb: number = ballsB[ballB + 3]!;
+      const bxA: number = m00 * bx + m01 * by + m02 * bz + tx;
+      const byA: number = m10 * bx + m11 * by + m12 * bz + ty;
+      const bzA: number = m20 * bx + m21 * by + m22 * bz + tz;
+      const b1: number = ballOf(a, ballsA, firstNodeA);
+      const b2: number = ballOf(a, ballsA, secondNodeA);
+      one = AutoMovieGeometryMath.hypot(ballsA[b1]! - bxA, ballsA[b1 + 1]! - byA, ballsA[b1 + 2]! - bzA) -
+        ballsA[b1 + 3]! - rb - error;
+      other = AutoMovieGeometryMath.hypot(ballsA[b2]! - bxA, ballsA[b2 + 1]! - byA, ballsA[b2 + 2]! - bzA) -
+        ballsA[b2 + 3]! - rb - error;
+    } else {
+      const ballA: number = ballOf(a, ballsA, nodeA);
+      one = between(ballsA, ballA, ballsB, ballOf(b, ballsB, firstNodeB));
+      other = between(ballsA, ballA, ballsB, ballOf(b, ballsB, secondNodeB));
+    }
     if (one <= other) {
       if (other < limit) {
-        stackA.push(secondNodeA);
-        stackB.push(secondNodeB);
-        stackDist.push(other);
+        stack[top++] = secondNodeA;
+        stack[top++] = secondNodeB;
+        stack[top++] = other;
       }
       if (one < limit) {
-        stackA.push(firstNodeA);
-        stackB.push(firstNodeB);
-        stackDist.push(one);
+        stack[top++] = firstNodeA;
+        stack[top++] = firstNodeB;
+        stack[top++] = one;
       }
     } else {
       if (one < limit) {
-        stackA.push(firstNodeA);
-        stackB.push(firstNodeB);
-        stackDist.push(one);
+        stack[top++] = firstNodeA;
+        stack[top++] = firstNodeB;
+        stack[top++] = one;
       }
       if (other < limit) {
-        stackA.push(secondNodeA);
-        stackB.push(secondNodeB);
-        stackDist.push(other);
+        stack[top++] = secondNodeA;
+        stack[top++] = secondNodeB;
+        stack[top++] = other;
       }
     }
   }
-  return least;
+  return reading && least < Infinity ? reading.near : least;
 
-  /** The distance of two balls, each of four numbers: centre and radius. */
+  /** A lower bound of the distance of two balls, each of four numbers: centre and radius. */
   function between(
     ofA: Float64Array,
     ballA: number,
@@ -293,8 +347,18 @@ export function searchSurfaces(
     const byA: number = m10 * bx + m11 * by + m12 * bz + ty;
     const bzA: number = m20 * bx + m21 * by + m22 * bz + tz;
     return AutoMovieGeometryMath.hypot(ofA[ballA]! - bxA, ofA[ballA + 1]! - byA, ofA[ballA + 2]! - bzA) -
-      ofA[ballA + 3]! - ofB[ballB + 3]!;
+      ofA[ballA + 3]! - ofB[ballB + 3]! - error;
   }
+}
+
+/**
+ * Metres by which rounding may move a length that is worked out from points within a ball.
+ *
+ * Each coordinate is scaled before the sum, which therefore cannot overflow for finite ones.
+ */
+function roundingOf(x: number, y: number, z: number, radius: number): number {
+  const share: number = 128 * Number.EPSILON;
+  return share * Math.abs(x) + share * Math.abs(y) + share * Math.abs(z) + 2 * share * radius;
 }
 
 /** Where the ball of a node stands in the list of its tree, written there when nobody asked for it before. */

@@ -1,4 +1,7 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import assert from "node:assert/strict";
+
+import { stageWork } from "./stageWork";
 
 interface IStageCompilerEntry {
   readonly compiler: AutoMovieCompiler;
@@ -20,6 +23,24 @@ export function withStageCompiler<T>(compiler: AutoMovieCompiler, run: () => T):
   }
 }
 export namespace withStageCompiler {
+  /** Compare the observed values before the replay's independent compiler closes. */
+  export function replay<T>(seed: number, measure: (seed: number) => T): T {
+    const first = measure(seed);
+    fresh(() => assert.deepEqual(measure(seed), first, `seed ${seed} must repeat in a fresh session`));
+    return first;
+  }
+
+  /** Repeat a solve independently of any results held by the enclosing compiler. */
+  export function fresh<T>(run: () => T): T {
+    stageWork.current()?.mark("fresh compiler");
+    const session = new AutoMovieCompiler(stageWork.options());
+    try {
+      return withStageCompiler(session, run);
+    } finally {
+      session.close();
+    }
+  }
+
   /** The active suite-owned compiler session, if any. */
   export function current(): AutoMovieCompiler | undefined {
     return stack.at(-1)?.compiler;

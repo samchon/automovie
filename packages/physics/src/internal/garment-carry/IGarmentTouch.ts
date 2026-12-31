@@ -1,7 +1,7 @@
+import type { AutoMovieGeometryMeshFollow } from "@automovie/geometry";
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 import type { IGarmentRise } from "./IGarmentRise";
-import type { boxGarmentSheet } from "./boxGarmentSheet";
 
 /** What a point of the cloth touches in the pose that was read last. */
 export interface IGarmentTouch {
@@ -58,5 +58,5 @@ interface ISurface {
   readonly positions: ArrayLike<number>;
   readonly indices: Uint32Array;
   readonly offsets: Float64Array | undefined;
-  readonly boxes: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry>;
+  readonly boxes: IAutoMovieMeshQueryHierarchy<AutoMovieGeometryMeshFollow.IEntry>;
 }

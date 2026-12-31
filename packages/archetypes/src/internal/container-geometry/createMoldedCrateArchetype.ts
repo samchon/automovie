@@ -5,13 +5,17 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import type { AutoMovieArchetypeMoldedCrate } from "../models/props/container/AutoMovieArchetypeMoldedCrate";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { MOLDED_CRATE_BUILD } from "./MOLDED_CRATE_BUILD";
 import { MOLDED_CRATE_COLORS } from "./MOLDED_CRATE_COLORS";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
+import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
 
@@ -53,7 +57,7 @@ export function createMoldedCrateArchetype(
   const build = { ...MOLDED_CRATE_BUILD, ...params.build };
   const { crate: color } = { ...MOLDED_CRATE_COLORS, ...params.colors };
   const { hold } = build;
-  const breadth = hold.breadth ?? 2 * hold.fromEnd;
+  const breadth = hold.breadth ?? scaled<never>(2, hold.fromEnd);
   const held = params.handHolds === true;
   const floor = { operator: "*", left: build.floor, right: height } as const;
   const rail = { operator: "*", left: build.rail, right: height } as const;
@@ -72,7 +76,7 @@ export function createMoldedCrateArchetype(
     ? ({
         operator: "-",
         left: post,
-        right: hold.height + hold.sill,
+        right: sum<never>(hold.height, hold.sill),
       } as const)
     : post;
   const rib = (
@@ -100,17 +104,25 @@ export function createMoldedCrateArchetype(
     name: SCENIC_CONTAINER_NAMES.moldedCrate,
     draw: {
       ...drawScenicContainer("moldedCrate", params, seed),
+      units: { ...SCENIC_CONTAINER_UNITS, ribHeight: "m", handSpace: "m" },
+      laws: held ? {
+        ribHeight: low,
+        handSpace: difference(
+          difference(scaled(0.5, depth), scaled(1.5, wall)),
+          sum<never>(hold.fromEnd, scaled(0.5, breadth)),
+        ),
+      } : {},
       constraints: held
         ? [
             {
-              terms: { height: 1 - build.floor - build.rail },
-              minimum: hold.height + hold.sill,
+              terms: { ribHeight: 1 },
+              minimum: 0,
               reason: "The hand holds open the side walls above the floor.",
             },
             {
               // Half the side rim, less the wall at its end and half the post.
-              terms: { depth: 0.5 - 1.5 * build.wall },
-              minimum: hold.fromEnd + breadth / 2,
+              terms: { handSpace: 1 },
+              minimum: 0,
               reason: "Two hands fit side by side under a side rim.",
             },
           ]

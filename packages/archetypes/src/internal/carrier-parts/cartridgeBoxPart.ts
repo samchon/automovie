@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -18,14 +18,14 @@ const { plus, less, times } = MEASURE;
  * shoulder belt.
  *
  * @param open How far the flap opens, degrees.
- * @param slots How many cartridges it holds, in the tins' filling order.
+ * @param stated How many cartridges it holds, in the tins' filling order.
  */
 export function cartridgeBoxPart(
   size: Readonly<
     Record<"length" | "thickness" | "depth" | "width" | "wall" | "flapThickness" | "flapOpen", Measure>
   >,
   build: AutoMovieArchetypeHolster.IBoxBuild,
-  slots: number,
+  stated: number,
 ): IObjectPart {
   const { length, thickness, depth, width, wall, flapThickness } = size;
   const { tins, sheet, loops } = build;
@@ -35,8 +35,8 @@ export function cartridgeBoxPart(
   const floor: Measure = less(depth, tins.deep);
   const flap = { ...leather, on: "lid" } as const;
 
-  const ring = loops.gap + 2 * loops.leather;
-  const reach = loops.reach + 2 * loops.leather;
+  const ring = plus(loops.gap, times(2, loops.leather));
+  const reach = plus(loops.reach, times(2, loops.leather));
   /** The pair of loops through which a belt runs: a waist belt along `Z`, a shoulder belt up. */
   const pair = (name: string, height: number, through: "y" | "z") =>
     Object.assign(
@@ -46,7 +46,7 @@ export function cartridgeBoxPart(
           `${name}${end}`,
           through,
           {
-            at: [-0.5 * ring, height, (end === "Front" ? 0.5 : -0.5) * loops.apart],
+            at: [times(-0.5, ring), height, times(end === "Front" ? 0.5 : -0.5, loops.apart)],
             size: through === "z" ? [ring, reach, loops.breadth] : [ring, loops.breadth, reach],
           },
           loops.leather,
@@ -54,14 +54,34 @@ export function cartridgeBoxPart(
         ),
       ),
     ) as Record<string, IObjectPart.IPiece>;
-  const worn = (height: number, across: number): IObjectPart.ISite => ({
+  const worn = (height: number, across: Measure): IObjectPart.ISite => ({
     ...leather,
-    at: [-loops.leather, height, 0],
+    at: [times(-1, loops.leather), height, 0],
     turn: OBJECT_TURNS.Y_TO_NEG_X,
-    surface: { type: "rectangle", width: loops.apart + across, depth: loops.breadth },
+    surface: { type: "rectangle", width: plus(loops.apart, across), depth: loops.breadth },
   });
 
   return {
+    groups: [{
+      index: "slot",
+      count: { name: "slots", value: stated, least: 1, reason: "Each slot occupies a place in a tin." },
+      sections: tins.tins.map(({ start, length: long, rows }, index) => ({
+        count: { name: `rows${index}`, value: rows, least: 1, reason: "Cartridges stand in pairs." },
+        each: [times(-1, tins.column), tins.column].map((offset): IObjectPart.IGroupBody => ({
+          sites: {
+            "slot{slot.number}": {
+              ...tin,
+              at: [
+                plus(middle, offset),
+                floor,
+                plus(start, times(MEASURE.over(plus({ dimension: "{slot.row}" }, 0.5), rows), long)),
+              ],
+              surface: { type: "point" },
+            },
+          },
+        })),
+      })),
+    }],
     pieces: {
       ...sleevePieces(
         "wall",
@@ -76,7 +96,7 @@ export function cartridgeBoxPart(
       ),
       tins: boxPiece([tins.across, sheet, tins.along], {
         ...tin,
-        at: [middle, less(floor, 0.5 * sheet), 0],
+        at: [middle, less(floor, times(0.5, sheet)), 0],
       }),
       ...Object.assign(
         {},
@@ -85,7 +105,7 @@ export function cartridgeBoxPart(
             `tin${index + 1}`,
             "y",
             {
-              at: [middle, plus(floor, 0.5 * tins.deep), part.start + 0.5 * part.length],
+              at: [middle, plus(floor, times(0.5, tins.deep)), plus(part.start, times(0.5, part.length))],
               size: [tins.across, tins.deep, part.length],
             },
             sheet,
@@ -117,21 +137,6 @@ export function cartridgeBoxPart(
         turn: OBJECT_TURNS.Y_TO_POS_X,
         surface: { type: "rectangle", width, depth: flapThickness },
       },
-      ...Object.fromEntries(
-        tins.tins
-          .flatMap(({ start, length: long, rows }) =>
-            Array.from({ length: 2 * rows }, (_, index): IObjectPart.Point => [
-              plus(middle, index % 2 === 0 ? -tins.column : tins.column),
-              floor,
-              start + ((Math.floor(index / 2) + 0.5) * long) / rows,
-            ]),
-          )
-          .slice(0, slots)
-          .map((at, index): [string, IObjectPart.ISite] => [
-            `slot${index + 1}`,
-            { ...tin, at, surface: { type: "point" } },
-          ]),
-      ),
     },
   };
 }

@@ -81,7 +81,7 @@ export function registerHumanSkinFace(
     contact: (share) => lips.middle(share),
     // The mouth reads the lips' front at their contact and at the labrale only.
     front: (y) => (y === stomion[1] ? stomion[0] : upper[0]),
-  }, notes, features);
+  }, notes, features?.reportTo(notes));
   return {
     mouth: {
       ...mouth,

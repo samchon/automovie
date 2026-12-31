@@ -12,11 +12,11 @@ export function writeLag(
   begin: number,
   end: number,
 ): IAutoMovieStagedCurve {
+  const delayed = shiftPieces(ahead, delay);
+  const past = spanPieces(delayed, begin, end);
+  const present = delayed === ahead ? past : spanPieces(ahead, begin, end);
   return sumPieces(
-    [
-      spanPieces(shiftPieces(ahead, delay), begin, end),
-      scalePieces(spanPieces(ahead, begin, end), -1),
-    ],
+    [past, scalePieces(present, -1)],
     [begin, end],
   );
 }

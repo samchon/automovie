@@ -218,6 +218,7 @@ export function listTracks(
     return {
       name,
       kind,
+      ...(kind !== "scalar" && unknown.in !== undefined && { in: unknown.in }),
       start,
       value,
       over,
@@ -254,7 +255,7 @@ export function listTracks(
       (target) => target.own.find(mine) ?? target.time,
       (target) => target.beside.filter(mine).flatMap((one) => {
         const begins: number = Math.max(one.begin, start);
-        if (one.begin < start || !(one.end > begins))
+        if (one.begin < start || one.end <= begins)
           findings.push(tellApproach({
             kind: "conflict", value: one.begin, expected: `A begin from ${start} s on and an end behind it`,
             reason: `A movement beside the one to ${target.second} s runs from ${one.begin} s to ${one.end} s. ${one.end > begins ? `It begins at ${begins} s.` : "It is left out."}`, fix: "State the seconds in which it runs.",

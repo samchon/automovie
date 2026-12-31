@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { vectorAt } from "../frame-reading/vectorAt";
@@ -25,7 +25,7 @@ export function measureSourceChain(
   for (let link: number = tip.link; link >= 0; link = links[link]!.parent) {
     if (link === carrier && link !== tip.link) break;
     const joint: IAutoMovieVector3 = vectorAt(compared.places, 3 * link);
-    length += V.distance(joint, place);
+    length += AutoMovieGeometryVector3.distance(joint, place);
     place = joint;
     first = link;
     if (link === carrier) break;

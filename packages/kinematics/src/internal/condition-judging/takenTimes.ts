@@ -16,19 +16,36 @@ export function takenTimes(
   { relations }: IAutoMovieStagedMotion,
   frame: IAutoMovieResolvedFrame,
 ): readonly IAutoMovieMotionInterval[] {
+  if (relations.length === 0) return [];
   const asked = frameParts(frame);
-  const joins = (one: IAutoMovieResolvedFrame): boolean =>
-    frameParts(one).some((part) =>
-      asked.some((wanted) => {
+  const wantedSites: Set<string> = new Set();
+  const wantedLinks: Set<string> = new Set();
+  for (let i: number = 0; i < asked.length; ++i) {
+    const wanted = asked[i]!;
+    if (wanted.type === "derived") continue;
+    if (wanted.site >= 0) wantedSites.add(`${wanted.body}:${wanted.site}`);
+    else if (wanted.type === "fixed")
+      wantedLinks.add(`${wanted.body}:${wanted.link}`);
+  }
+  if (wantedSites.size === 0 && wantedLinks.size === 0) return [];
+  const out: IAutoMovieMotionInterval[] = [];
+  for (let i: number = 0; i < relations.length; ++i) {
+    const { a, b, interval } = relations[i]!;
+    let matches: boolean = false;
+    for (const side of [a, b]) {
+      for (const part of frameParts(side)) {
+        if (part.type === "derived") continue;
         if (
-          part.type === "derived" || wanted.type === "derived" || part.body !== wanted.body
-        )
-          return false;
-        if (wanted.site >= 0) return part.site === wanted.site;
-        return part.type === "fixed" && wanted.type === "fixed" && part.link === wanted.link;
-      }),
-    );
-  return relations.filter(({ a, b }) => joins(a) || joins(b)).map(
-    ({ interval }) => interval,
-  );
+          (part.site >= 0 && wantedSites.has(`${part.body}:${part.site}`)) ||
+          (part.type === "fixed" && wantedLinks.has(`${part.body}:${part.link}`))
+        ) {
+          matches = true;
+          break;
+        }
+      }
+      if (matches) break;
+    }
+    if (matches) out.push(interval);
+  }
+  return out;
 }

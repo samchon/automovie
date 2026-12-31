@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -29,7 +29,8 @@ export function drawCannonPieces(
     ...params.build,
   };
   const bore = quantity<Dimension>("bore");
-  const outer = scaled(0.5 * tube, bore);
+  const times = scaled<Dimension>;
+  const outer = times(times(0.5, tube), bore);
   const cast: Drawing = {
     part: "tube",
     form: drawGunTube<Dimension>({
@@ -43,7 +44,7 @@ export function drawCannonPieces(
   if (params.kind !== "navalGun") return [cast];
   const carriage = { ...NAVAL_GUN_SIZES.carriage, ...params.build?.carriage };
   const { floor, trucks } = carriage;
-  const cheek: number = 0.5 * carriage.cheek;
+  const cheek = times(0.5, carriage.cheek);
   const fore = scaled(0.5, quantity<Dimension>("frontWheelDiameter"));
   const hind = scaled(0.5, quantity<Dimension>("wheelDiameter"));
   /** The carriage's foot over the deck. */
@@ -55,13 +56,13 @@ export function drawCannonPieces(
       type: "finish",
       bodies: [
         ...[1, -1].map((side) => ({
-          form: CHEEK, size: { x: [0, cheek] as const }, at: { x: [side, -side * cheek] as const },
+          form: CHEEK, size: { x: [0, cheek] as const }, at: { x: [side, times(-side, cheek)] as const },
         })),
-        { form: BEAM, size: { x: [1, -1.6 * cheek], y: [0, 0.5 * floor], z: 0.94 }, at: { y: [-1, 0.5 * floor] } },
+        { form: BEAM, size: { x: [1, times(-1.6, cheek)], y: [0, times(0.5, floor)], z: 0.94 }, at: { y: [-1, times(0.5, floor)] } },
         // Each axletree lies on the axis of its two trucks.
-        ...([[fore, trucks], [hind, -trucks]] as const).map(([hub, z]) => ({
+        ...([[fore, trucks], [hind, times(-1, trucks)]] as const).map(([hub, z]) => ({
           form: BEAM,
-          size: { y: [0, 0.5 * cheek] as const, z: [0, 0.5 * cheek] as const },
+          size: { y: [0, times(0.5, cheek)] as const, z: [0, times(0.5, cheek)] as const },
           at: { y: [-1, difference(hub, foot)] as const, z },
         })),
       ],

@@ -77,15 +77,30 @@ export function clearTravel(
       x /= length;
       y /= length;
       z /= length;
-      const now: number = x * apart.x + y * apart.y + z * apart.z - end(own, a.rotation, x, y, z) - end(other, b.rotation, -x, -y, -z);
+      const endA: number = end(own, a.rotation, x, y, z);
+      const endB: number = end(other, b.rotation, -x, -y, -z);
+      const now: number = x * apart.x + y * apart.y + z * apart.z - endA - endB;
       const spare: number = now - margin - error;
       if (!(spare > error)) return at;
+      const zeroA: boolean = turnA[0] === 0 && turnA[1] === 0 && turnA[2] === 0;
+      const zeroB: boolean = turnB[0] === 0 && turnB[1] === 0 && turnB[2] === 0;
       const then: number = x * goal.x + y * goal.y + z * goal.z -
-        end(own, a.rotation, ...turned(turnA, 1)) - end(other, b.rotation, ...turned(turnB, -1));
+        (zeroA ? endA : end(own, a.rotation, ...turned(turnA, 1))) -
+        (zeroB ? endB : end(other, b.rotation, ...turned(turnB, -1)));
       const change: number = then - now;
       if (spare + change - bend >= 0) return until;
-      const root: number = Math.sqrt(change * change + 4 * bend * spare);
-      const share: number = change > 0 ? (change + root) / (2 * bend) : (2 * spare) / (root - change);
+      let share: number;
+      if (bend === 0) {
+        if (change >= 0) return at;
+        share = spare / -change;
+      } else {
+        const scale: number = Math.max(Math.abs(change), bend, spare);
+        const sc: number = change / scale;
+        const sb: number = bend / scale;
+        const ss: number = spare / scale;
+        const root: number = Math.sqrt(sc * sc + 4 * sb * ss);
+        share = sc > 0 ? (sc + root) / (2 * sb) : (2 * ss) / (root - sc);
+      }
       const reached: number = at + share * SHORT * (until - at);
       if (!(reached > at && reached < until)) return at;
       // The second was rounded, so ask the bound at the share that it is. What is left out is for exact numbers.

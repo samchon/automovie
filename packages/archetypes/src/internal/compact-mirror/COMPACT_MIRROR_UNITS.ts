@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
+import type { AutoMovieArchetypeCompactMirror } from "../models/props/household/AutoMovieArchetypeCompactMirror";
 
 /** Units of the compact and hand mirror measurements. */
 export const COMPACT_MIRROR_UNITS: Readonly<

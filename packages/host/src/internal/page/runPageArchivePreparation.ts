@@ -58,6 +58,22 @@ async function run(
   props: IPageArchivePreparationProps,
   bundle: string,
 ): Promise<IPageArchiveOutcome> {
+  if (!props.trial) return execute(props, bundle);
+  props.trial.debit("operations");
+  const account = props.trial.beginChild();
+  try {
+    return await execute(props, bundle, account);
+  } finally {
+    // No terminal account on spawn failure, cancellation or a killed child.
+    account.finish(undefined);
+  }
+}
+
+async function execute(
+  props: IPageArchivePreparationProps,
+  bundle: string,
+  account?: ReturnType<NonNullable<IPageArchivePreparationProps["trial"]>["beginChild"]>,
+): Promise<IPageArchiveOutcome> {
   // The child may hold the whole archive in memory; cap its heap at the memory
   // free when it starts, falling back to Node's default below 512 MiB so a
   // tight environment does not crash V8 on startup.
@@ -69,8 +85,34 @@ async function run(
     spec: props.spec,
     output: props.output,
     stages: props.stages?.folder,
+    whole: props.stages?.whole,
+    ...(account && { limits: account.limits }),
   });
   if (props.signal?.aborted) return abortedPageArchivePreparation();
+  // The encoded input can remain queued until the pipe flushes or closes.
+  const trial = props.trial;
+  if (!trial) return communicate(props, childArgs, input);
+  const size = Buffer.byteLength(input);
+  const releaseInput = trial.reserve(size);
+  trial.debit("traversed", size);
+  const output: (() => void)[] = [];
+  try {
+    return await communicate(props, childArgs, input, account, releaseInput, output);
+  } finally {
+    releaseInput();
+    for (const release of output) release();
+  }
+}
+
+async function communicate(
+  props: IPageArchivePreparationProps,
+  childArgs: string[],
+  input: string,
+  account?: ReturnType<NonNullable<IPageArchivePreparationProps["trial"]>["beginChild"]>,
+  releaseInput?: () => void,
+  output?: (() => void)[],
+): Promise<IPageArchiveOutcome> {
+  const { trial } = props;
   const child: ChildProcess = spawn(process.execPath, childArgs, {
     stdio: props.onStage === undefined
       ? ["pipe", "pipe", "pipe"]
@@ -131,6 +173,7 @@ async function run(
       child.stderr!.setEncoding("utf8");
       child.stderr!.on("data", (chunk: string): void => {
         try {
+          trial?.debit("traversed", Buffer.byteLength(chunk));
           forward(chunk);
         } catch (error) {
           fail(error);
@@ -138,6 +181,11 @@ async function run(
       });
       child.stdout!.setEncoding("utf8");
       child.stdout!.on("data", (chunk: string): void => {
+        if (trial && output) {
+          trial.debit("traversed", Buffer.byteLength(chunk));
+          // Allow two bytes per retained UTF-16 code unit through report parsing.
+          output.push(trial.reserve(2 * chunk.length));
+        }
         stdout.push(chunk);
       });
       child.once(
@@ -146,6 +194,14 @@ async function run(
           clearTimeout(timer);
           listener?.[Symbol.dispose]();
           const told: IReport | string = readReport(stdout.join(""));
+          if (account) {
+            const usage = typeof told === "string" ? undefined : told.usage;
+            // A signal or a broken pipe can interrupt a child after its last report.
+            const interrupted = failure !== undefined || signal !== null || code === null;
+            account.finish(interrupted && usage && typeof usage === "object"
+              ? { ...usage, incomplete: true }
+              : usage);
+          }
           if (props.stages !== undefined) {
             // A child that ended without a report may have kept any number.
             const kept: unknown = typeof told === "string" ? Infinity : told.kept;
@@ -167,6 +223,7 @@ async function run(
         },
       );
       // A crashing child closes stdin. Its close event owns settlement.
+      if (releaseInput) child.stdin!.once("finish", releaseInput);
       child.stdin!.on("error", (): void => undefined);
       child.stdin!.end(input);
     },
@@ -219,6 +276,8 @@ function judgeReport(told: IReport | string): IPageArchiveOutcome {
 
 /** What the child says of itself, not yet checked. */
 interface IReport {
+  /** Optional measurements. Their validity never decides archive admission. */
+  readonly usage?: unknown;
   /** The archive's identity and size, of a child that ended well. */
   readonly identity?: unknown;
   readonly bytes?: unknown;

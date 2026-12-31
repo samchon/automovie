@@ -1,19 +1,45 @@
-import type { IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-/** Section and arc names belong to the dressing. */
+/** Section and landmark names belong to the dressing; figure names belong to the assembly. */
 export function scopeFormula(
-  value: D.Formula,
+  value: IAutoMovieGarmentDeclaration.Formula,
   name: (id: string) => string,
-): D.Formula {
+): IAutoMovieGarmentDeclaration.Formula {
   if (typeof value === "number") return value;
   if (typeof value === "string") return name(value);
-  const visit = (child: D.Formula): D.Formula => scopeFormula(child, name);
+  const visit = (
+    child: IAutoMovieGarmentDeclaration.Formula,
+  ): IAutoMovieGarmentDeclaration.Formula => scopeFormula(child, name);
   switch (value.type) {
     case "section":
     case "section-height":
+    case "wearerJoint":
+    case "wearerDistance":
+    case "wearerAngle":
       return value;
+    case "difference":
+    case "power":
+      return { ...value, left: visit(value.left), right: visit(value.right) };
+    case "asin":
+    case "acos":
+    case "atan":
+    case "sqrt":
+    case "cbrt":
+    case "ln":
+    case "exp":
+    case "floor":
+      return { ...value, of: visit(value.of) };
+    case "sin":
+    case "cos":
+      return { ...value, degrees: visit(value.degrees) };
     case "tan":
       return { ...value, degrees: visit(value.degrees) };
+    case "quotient":
+      return {
+        ...value,
+        numerator: visit(value.numerator),
+        denominator: visit(value.denominator),
+      };
     case "leastBy":
       return {
         ...value,

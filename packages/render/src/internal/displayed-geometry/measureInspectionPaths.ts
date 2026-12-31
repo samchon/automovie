@@ -5,11 +5,11 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
+import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import { measureInspectionBounds } from "./measureInspectionBounds";
+import { expandInspectionBox } from "./expandInspectionBox";
 
 /** Measure nonempty path bounds in first-seen object-then-mark order. */
 export function measureInspectionPaths(
@@ -26,19 +26,40 @@ export function measureInspectionPaths(
   }
 
   const point: THREE.Vector3 = new THREE.Vector3();
-  for (const { path, object } of props.objects) {
-    if (!props.choose(path)) continue;
-    const measured: IAutoMovieRenderViewerSubjectBounds | null =
-      measureInspectionBounds(object);
-    if (measured !== null) {
-      const target: THREE.Box3 = box(path);
-      target.expandByPoint(
-        point.set(measured.min.x, measured.min.y, measured.min.z),
-      );
-      target.expandByPoint(
-        point.set(measured.max.x, measured.max.y, measured.max.z),
-      );
-    }
+  const chosen: IAutoMovieRenderInspectionPath[] = props.objects.filter(
+    ({ path }): boolean => props.choose(path),
+  );
+  const roots: Map<THREE.Object3D, THREE.Box3> = new Map();
+  for (const { object } of chosen)
+    if (!roots.has(object)) roots.set(object, new THREE.Box3());
+
+  // A path starts a fresh visibility walk below a hidden ancestor.
+  const covered: Map<THREE.Object3D, boolean> = new Map();
+  function selectedAbove(object: THREE.Object3D | null): boolean {
+    if (object === null || !object.visible) return false;
+    if (roots.has(object)) return true;
+    const prior: boolean | undefined = covered.get(object);
+    if (prior !== undefined) return prior;
+    const selected: boolean = selectedAbove(object.parent);
+    covered.set(object, selected);
+    return selected;
+  }
+  function collect(object: THREE.Object3D, target: THREE.Box3): void {
+    if (!object.visible) return;
+    const own: THREE.Box3 = roots.get(object) ?? target;
+    expandInspectionBox(object, own, point);
+    for (const child of object.children) collect(child, own);
+    if (own !== target) target.union(own);
+  }
+  for (const [object, target] of roots) {
+    if (selectedAbove(object.parent)) continue;
+    updateWorldPlacement(object, true);
+    collect(object, target);
+  }
+  // Join in input order even when a child was listed before its parent.
+  for (const { path, object } of chosen) {
+    const measured: THREE.Box3 = roots.get(object)!;
+    if (!measured.isEmpty()) box(path).union(measured);
   }
 
   const placement: THREE.Matrix4 = new THREE.Matrix4();

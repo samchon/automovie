@@ -1,3 +1,5 @@
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { block } from "../detail-forms/block";
 import { bodies } from "../detail-forms/bodies";
@@ -32,7 +34,7 @@ const slidingSeat: IDetailForm.Dress = bodies(
       [0.5, 0.2, 2],
     ],
     [
-      ...[-0.2, 0.2].map((x) => pocket(-0.5, 0.5, [x - 0.09, x + 0.09], [-0.2, 0.12], 0.8)),
+      ...[-0.2, 0.2].map((x) => pocket(-0.5, 0.5, [difference<never>(x, 0.09), sum<never>(x, 0.09)], [-0.2, 0.12], 0.8)),
     ],
   ),
 );

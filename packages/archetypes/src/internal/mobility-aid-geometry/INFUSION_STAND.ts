@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
+import type { AutoMovieArchetypeInfusionStand } from "../models/props/equipment/AutoMovieArchetypeInfusionStand";
 
 /**
  * The infusion stand's read construction, metres and kilograms: its castors'

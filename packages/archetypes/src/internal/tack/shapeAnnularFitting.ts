@@ -1,4 +1,6 @@
-import type { IAutoMovieModelShapeTube } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelShapeTube } from "@automovie/interface";
+
+import { scaled } from "../authored-measures/scaled";
 
 /**
  * A strap closed round a bar along local Y, centred on it.
@@ -11,16 +13,16 @@ import type { IAutoMovieModelShapeTube } from "@automovie/interface";
  * @param width The strap's width along the bar, metres.
  * @returns The round wall.
  */
-export function shapeAnnularFitting(
-  inner: number,
-  outer: number,
+export function shapeAnnularFitting<D extends string>(
+  inner: IAutoMovieModelDeclaration.IExpression<D>,
+  outer: IAutoMovieModelDeclaration.IExpression<D>,
   width: number,
-): IAutoMovieModelShapeTube {
-  const half: number = width / 2;
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeTube, D> {
+  const half = scaled<D>(0.5, width);
   return {
     type: "tube",
     stations: [
-      { y: -half, inner, outer },
+      { y: scaled(-1, half), inner, outer },
       { y: half, inner, outer },
     ],
     segments: 32,

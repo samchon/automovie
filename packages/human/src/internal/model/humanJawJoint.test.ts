@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
@@ -121,18 +121,18 @@ describe("prepared F1 skin parity", (): void => {
     const { pivot, axes: { flexion, abduction, twist }, range }: IHumanJawJoint = joint;
     const { neck: [forward, up, right], axis, crown }: IAutoMovieHumanToothPlacement = surface.options.mouth.teeth
       .find(({ name }) => name === "lower.left.centralIncisor")!;
-    const edge: IAutoMovieVector3 = V.scale({
+    const edge: IAutoMovieVector3 = AutoMovieGeometryVector3.scale({
       x: -(right + axis[2] * crown.height), y: up + axis[1] * crown.height, z: forward + axis[0] * crown.height,
     }, 0.001);
     // The joint stands behind and above the teeth, near the ears.
     assert.ok(edge.z - pivot.z > 0.05 && pivot.y > edge.y, JSON.stringify({ pivot, edge }));
     const half: number = range.flexion.max * Math.PI / 360;
-    const opened: IAutoMovieVector3 = V.add(pivot, Q.rotateVector(
-      { ...V.scale(flexion, AutoMovieGeometryMath.sin(half)), w: AutoMovieGeometryMath.cos(half) }, V.subtract(edge, pivot),
+    const opened: IAutoMovieVector3 = AutoMovieGeometryVector3.add(pivot, AutoMovieGeometryQuaternion.rotateVector(
+      { ...AutoMovieGeometryVector3.scale(flexion, AutoMovieGeometryMath.sin(half)), w: AutoMovieGeometryMath.cos(half) }, AutoMovieGeometryVector3.subtract(edge, pivot),
     ));
     assert.ok(opened.y < edge.y - 0.03 && opened.z < edge.z, JSON.stringify({ edge, opened }));
     // The three axes stand square to each other.
-    assert.ok(V.distance(V.cross(abduction, flexion), twist) < 1e-12);
+    assert.ok(AutoMovieGeometryVector3.distance(AutoMovieGeometryVector3.cross(abduction, flexion), twist) < 1e-12);
   });
 });
 

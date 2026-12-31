@@ -1,6 +1,7 @@
 import type {
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentPlanPoint,
+  IAutoMovieEnvironmentWall,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
@@ -21,4 +22,6 @@ export interface IWallRun {
   outline: readonly IAutoMovieVector2[];
   /** Its ends at `a` and at `b`, where it meets its neighbours. */
   ends: readonly [IWallEnd, IWallEnd];
+  /** Optional releasable cutout pieces declared on this wall (#8818). */
+  releases?: readonly IAutoMovieEnvironmentWall.IRelease[];
 }

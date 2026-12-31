@@ -19,12 +19,17 @@ export function roundedRectangle<D extends string>(
 ): readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelEllipticArc, D>[] {
   const [west, east] = [sum(left, radius), difference(right, radius)];
   const [south, north] = [sum(foot, radius), difference(head, radius)];
-  return [[east, north], [west, north], [west, south], [east, south]].map(
-    ([x, y], order) => ({
-      center: { x: x!, y: y! },
+  return ([
+    [east, north, 0, 90],
+    [west, north, 90, 180],
+    [west, south, 180, 270],
+    [east, south, 270, 360],
+  ] as const).map(
+    ([x, y, from, to]) => ({
+      center: { x, y },
       radii: { x: radius, y: radius },
-      from: 90 * order,
-      to: 90 * (order + 1),
+      from,
+      to,
     }),
   );
 }

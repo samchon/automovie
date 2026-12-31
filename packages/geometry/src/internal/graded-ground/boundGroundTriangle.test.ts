@@ -79,6 +79,46 @@ describe("boundGroundTriangle and graded-ground queries", (): void => {
     assert.equal(bedReliefCalls, 1);
   });
 
+  test("hands on the beds that reach a triangle, which alone bound its parts to the same bits", (): void => {
+    const square = (x: number, z: number): IAutoMovieHeightRule.IBedCorner[] =>
+      [{ x: x - 1, z: z - 1 }, { x: x + 1, z: z - 1 }, { x: x + 1, z: z + 1 }, { x: x - 1, z: z + 1 }];
+    const bed = (x: number, z: number) => ({
+      polygon: square(x, z),
+      height: { kind: "plane" as const, originHeight: 2, slopeX: 0, slopeZ: 0 },
+      margin: 0.5,
+      cut: 0.5,
+      fill: 0.5,
+    });
+    const ground: IGradedGround = prepareGradedGround({
+      kind: "graded",
+      extent: { x: -20, z: -20, width: 40, depth: 40 },
+      relief: { kind: "plane", originHeight: 1, slopeX: 0, slopeZ: 0 },
+      beds: [bed(0, 0), bed(15, 15)],
+      tolerance: 0.05,
+    });
+    const [near, far] = ground.beds as [IGroundBed, IGroundBed];
+    const reached: IGroundBed[] = [];
+    const whole: number = boundGroundTriangle(ground, [-3, -3, 3, 3, -3, 3], undefined, ground.beds, reached);
+    assert.deepEqual(reached, [near]);
+
+    let asked: number = 0;
+    const watched: IGroundBed = {
+      ...far,
+      get reach() {
+        ++asked;
+        return far.reach;
+      },
+    };
+    const traced: IGradedGround = { ...ground, beds: [near, watched] };
+    for (const half of [[3, 3, -3, 3, 0, 0], [-3, 3, -3, -3, 0, 0]]) {
+      const all: number = boundGroundTriangle(traced, half);
+      asked = 0;
+      assert.ok(Object.is(boundGroundTriangle(traced, half, undefined, reached), all));
+      assert.equal(asked, 0);
+    }
+    assert.ok(whole >= 0);
+  });
+
   test("reuses bed distance and verge slopes across boundGroundTriangle and avoids quadratic plane checks (MX42)", (): void => {
     const rule: IAutoMovieHeightRule.IGraded = {
       kind: "graded",

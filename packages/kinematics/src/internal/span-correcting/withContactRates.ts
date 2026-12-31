@@ -1,4 +1,4 @@
-import type { AutoMovieKinematicsPoseSolve as Solve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { ISolvedKnot } from "./ISolvedKnot";
 
 /**
@@ -17,7 +17,7 @@ export function withContactRates(
     pose: rated.pose,
     ...(rated.yields && { yields: rated.yields }),
   };
-  const isSpeed = ({ outcome }: Solve.IAnswer): boolean =>
+  const isSpeed = ({ outcome }: AutoMovieKinematicsPoseSolve.IAnswer): boolean =>
     "remains" in outcome &&
       (outcome.remains.unit === "m/s" ||
       outcome.remains.unit === "deg/s");
@@ -26,7 +26,7 @@ export function withContactRates(
   const owners: Map<number, number> = new Map();
   for (const [index, part] of target.asked.entries())
     for (const number of part.statements) owners.set(number, index);
-  const byPart: Map<number, Solve.IAnswer[]> = new Map();
+  const byPart: Map<number, AutoMovieKinematicsPoseSolve.IAnswer[]> = new Map();
   let separate: boolean = false;
   for (const { answers, stopped } of rated.parts)
     for (const answer of answers) {
@@ -36,17 +36,17 @@ export function withContactRates(
         separate = true;
         break;
       }
-      const group: Solve.IAnswer[] = byPart.get(owner) ?? [];
+      const group: AutoMovieKinematicsPoseSolve.IAnswer[] = byPart.get(owner) ?? [];
       group.push(answer);
       byPart.set(owner, group);
     }
-  const sameWish = (old: Solve.IAnswer, speed: Solve.IAnswer): boolean =>
+  const sameWish = (old: AutoMovieKinematicsPoseSolve.IAnswer, speed: AutoMovieKinematicsPoseSolve.IAnswer): boolean =>
     old.statement === speed.statement && old.part === speed.part;
   if (!separate) {
-    const parts: Solve.ISolved[] = target.parts.slice();
+    const parts: AutoMovieKinematicsPoseSolve.ISolved[] = target.parts.slice();
     for (const [owner, added] of byPart) {
-      const part: Solve.ISolved = parts[owner]!;
-      const answers: Solve.IAnswer[] = part.answers.slice();
+      const part: AutoMovieKinematicsPoseSolve.ISolved = parts[owner]!;
+      const answers: AutoMovieKinematicsPoseSolve.IAnswer[] = part.answers.slice();
       for (const speed of added) {
         const index: number = answers.findIndex(
           (old) => isSpeed(old) && sameWish(old, speed),
@@ -60,11 +60,11 @@ export function withContactRates(
   }
 
   // A new statement or a different stop needs its own dependency order.
-  const rates: Solve.ISolved[] = rated.parts.map((part) => ({
+  const rates: AutoMovieKinematicsPoseSolve.ISolved[] = rated.parts.map((part) => ({
     ...part,
     answers: part.answers.filter(isSpeed),
   }));
-  const prior: Solve.ISolved[] = target.parts.map((part) => ({
+  const prior: AutoMovieKinematicsPoseSolve.ISolved[] = target.parts.map((part) => ({
     ...part,
     answers: part.answers.filter((old) => !isSpeed(old) || !rates.some((
       { answers },

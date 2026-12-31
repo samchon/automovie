@@ -64,8 +64,7 @@ export function modelDirection(
 
   function checked(value: IAutoMovieVector3): IAutoMovieVector3 {
     const normal = normalize(value);
-    if (!(length(normal) >
-      0))
+    if (length(normal) === 0)
       throw new RangeError("Vanishing direction or axial projection");
     return normal;
   }

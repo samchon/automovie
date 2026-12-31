@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
+import { AutoMovieArchetypeWateringCan } from "../../templates/props/AutoMovieArchetypeWateringCan";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -6,6 +6,7 @@ import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
 import { faultyCases } from "./internal/faultyCases";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 const R = AutoMovieArchetypeWateringCan.REFERENCE;
 
 /** The same can without the sizes of a hand. */
@@ -22,7 +23,7 @@ const SEATED: IArchetypePromise = {
 /** What a gardener needs of a watering can. */
 export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
   "watering-can": {
-    create: () => AutoMovieArchetypeWateringCan.create({ ...R }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWateringCan.part({ ...R }), { seed: 1 }),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       spanPromise("x", "bodyDiameter", ["floor", "wallLower", "wallUpper", "cover"]), spanPromise("y", "bodyHeight", ["floor", "wallLower", "wallUpper", "cover"]),
@@ -38,20 +39,20 @@ export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "watering-can-wide-level-spout": {
-    create: () => AutoMovieArchetypeWateringCan.create({ ...R, spoutRootDiameter: 0.1, spoutRootHeight: 0.11, spoutRise: 0.15, spoutReach: 0.3 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWateringCan.part({ ...R, spoutRootDiameter: 0.1, spoutRootHeight: 0.11, spoutRise: 0.15, spoutReach: 0.3 }), { seed: 1 }),
     promises: [SEATED],
   },
   "watering-can-spout-widens": {
-    create: () => AutoMovieArchetypeWateringCan.create({ ...R, spoutTipDiameter: 0.05 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWateringCan.part({ ...R, spoutTipDiameter: 0.05 }), { seed: 1 }),
     promises: [SEATED],
   },
   "watering-can-rose-narrower-than-spout": {
-    create: () => AutoMovieArchetypeWateringCan.create({ ...R, roseDiameter: 0.016 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWateringCan.part({ ...R, roseDiameter: 0.016 }), { seed: 1 }),
     promises: [SEATED],
   },
   // Without a hand's sizes, a low handle is judged by its own bends alone.
   "watering-can-for-a-finger-with-one-hole": {
-    create: () => AutoMovieArchetypeWateringCan.create({ ...CAN, rearHandleTop: 0.1, build: { rows: 1, hole: 0.3 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWateringCan.part({ ...CAN, rearHandleTop: 0.1, build: { rows: 1, hole: 0.3 } }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       SEATED,
@@ -59,19 +60,19 @@ export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "watering-can-rear-handle-too-short": {
-    create: () => AutoMovieArchetypeWateringCan.create({ ...R, rearHandleTop: 0.1 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWateringCan.part({ ...R, rearHandleTop: 0.1 }), { seed: 1 }),
     faults: "A whole hand holds the rear handle's upright bar.",
   },
   "watering-can-spout-through-floor": {
-    create: () => AutoMovieArchetypeWateringCan.create({ ...R, spoutRootHeight: 0.02 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWateringCan.part({ ...R, spoutRootHeight: 0.02 }), { seed: 1 }),
     faults: "The spout's root lies above the floor.",
   },
   "watering-can-fill-wider-than-body": {
-    create: () => AutoMovieArchetypeWateringCan.create({ ...R, fillDiameter: 0.2 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWateringCan.part({ ...R, fillDiameter: 0.2 }), { seed: 1 }),
     faults: "The fill opening lies inside the wall.",
   },
   ...faultyCases((change: Partial<typeof R>) =>
-    AutoMovieArchetypeWateringCan.create({ ...R, ...change }, 1), {
+    asPartCase("case", AutoMovieArchetypeWateringCan.part({ ...R, ...change }), { seed: 1 }), {
     "watering-can-spout-above-cover": [{ spoutRootHeight: 0.2 }, "The spout leaves the body below its cover."],
     "watering-can-spout-ending-low": [{ spoutRise: 0.1 }, "The spout ends above the cover, so a full can does not run out."],
     "watering-can-spout-of-thick-wall": [{ wallThickness: 0.007 }, "The spout's wall is thin beside its root."],

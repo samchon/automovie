@@ -24,11 +24,11 @@ export function coverTime(
   if (end <= first)
     return standCurve(curve.kind, valuesAt(whole, first, "right"), { start, end });
   if (last <= start)
-    return standCurve(curve.kind, valuesAt(whole, last, "left"), { start, end });
+    return standCurve(curve.kind, valuesAt(whole, last, "right"), { start, end });
   return chainCurves([
     ...(start < first ? [standCurve(curve.kind, valuesAt(whole, first, "right"), { start, end: first })] : []),
     cutCurve(whole, Math.max(start, first), Math.min(end, last)),
-    ...(last < end ? [standCurve(curve.kind, valuesAt(whole, last, "left"), { start: last, end })] : []),
+    ...(last < end ? [standCurve(curve.kind, valuesAt(whole, last, "right"), { start: last, end })] : []),
   ]);
 }
 export namespace coverTime {

@@ -38,6 +38,13 @@ export interface IAutoMovieRigCouplingTable<
   readonly repeats?: true;
 
   /**
+   * Require the last follower value to equal the first in the follower's own unit.
+   * This applies to a single traversal as well as each repeated round. Without it,
+   * the end values may differ.
+   */
+  readonly closed?: true;
+
+  /**
    * States that what pushes the follower does not move the leader, because the gear between
    * them bears it. Absent, it does. The places of both are the same either way.
    */

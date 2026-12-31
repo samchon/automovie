@@ -15,6 +15,7 @@ import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinema
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import type { AutoMovieKinematicsPathPlaying } from "../../services/AutoMovieKinematicsPathPlaying";
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import { cutCurve } from "../curve-writing/cutCurve";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { stagingFinding } from "../finding-placing/stagingFinding";
@@ -27,6 +28,7 @@ import type { IPlayedWay } from "./IPlayedWay";
 import type { IWay } from "./IWay";
 import type { IWayJoint } from "./IWayJoint";
 import { keyedProgress } from "./keyedProgress";
+import { readCorners } from "./readCorners";
 import { rollLimit } from "./rollLimit";
 import { slopeOnWay } from "./slopeOnWay";
 import { timeWay } from "./timeWay";
@@ -50,7 +52,16 @@ export function playWay(props: {
     start: seconds[resolved.from]!,
     end: seconds[resolved.to]!,
   };
-  const duration: number = interval.end - interval.start;
+  // A call-off moves the path's own end but leaves the instant named by
+  // the author alone. Time the entire way before taking the played prefix.
+  const named = way.laid !== null && resolved.cuts.length > 0
+    ? staging.durations.find(({ to, least, most }) => to === resolved.to && least === 0 && most === 0)
+    : undefined;
+  const end = named && seconds[named.from];
+  const plan = end !== undefined && end < Infinity && end > interval.end
+    ? { start: interval.start, end }
+    : interval;
+  const duration: number = plan.end - plan.start;
 
   let laid: AutoMovieKinematicsPathLaying.ILaid;
   let progress: IAutoMovieStagedCurve;
@@ -79,15 +90,19 @@ export function playWay(props: {
           at,
         )
       : null;
+    // Keep the actual clock where the course already states its orientation.
+    // Dividing two successive seconds by the span can make them identical.
+    const absolute = duration > 0 && course.type === "points" &&
+      (course.attitude.type === "free" || course.attitude.type === "keyed");
     const shape: IAutoMovieStagingResult<
       AutoMovieKinematicsPathLaying.ILaid,
       AutoMovieKinematicsPathLaying.ILaid | null
     > = passes.layWay(unitOf(staging, way.statement), {
       way: {
         ...way.course,
-        seconds: offsets,
-        duration: span,
-        keys: keys === null || interval.start === 0 ? keys : keys.map(elapsed),
+        seconds: absolute ? points : offsets,
+        ...(absolute ? { clock: interval } : { duration: span }),
+        keys: absolute || keys === null || interval.start === 0 ? keys : keys.map(elapsed),
       },
       tolerance: staging.staging.tolerance,
     });
@@ -102,12 +117,12 @@ export function playWay(props: {
       ({
         progress,
         passes: corners,
-      } = keyedProgress(interval, span, points, keys, laid.corners));
+      } = keyedProgress(interval, absolute ? null : span, points, keys, laid.corners));
     } else progress = lineCurve("scalar", 0, duration, [0], [duration / span]);
   } else {
     laid = way.laid;
     const timing: IAutoMovieStagingResult<ITimedWay, ITimedWay | null> = timeIn(
-      { ...props, laid, interval },
+      { ...props, laid, interval: plan },
     );
     if (timing.value === null)
       return { success: false, value: null, errors: [...findingsOf(timing)] };
@@ -118,7 +133,7 @@ export function playWay(props: {
     slower = timing.value.slower;
   }
 
-  const turns: Turns = turnsOf(props, resolved, interval, origin);
+  const turns: Turns = turnsOf(props, resolved, plan, origin);
   const answer: IAutoMovieStagingResult<
     AutoMovieKinematicsPathPlaying.IPlayed,
     AutoMovieKinematicsPathPlaying.IPlayed | null
@@ -155,17 +170,35 @@ export function playWay(props: {
         fix: "Give the way more time, or a wider turn.",
       }),
     );
+  const joints = playJoints(way, progress, interval.start, scalar);
+  const crossed: IPassed =
+    corners === undefined
+      ? passesOf(interval, laid, progress, staging.staging.tolerance.time)
+      : { seconds: corners, open: [] };
+  for (const [from, to] of crossed.open)
+    passes.tell(
+      stagingFinding({
+        kind: "undecided",
+        severity: "warning",
+        segments: ["course"],
+        value: to - from,
+        expected: "A second at which the way passes its corner",
+        reason: `The way passes a corner between ${Number(from.toPrecision(12))} s and ${Number(to.toPrecision(12))} s. The stated steps reached no closer second, so none is taken for it.`,
+        fix: "Give the corner a moment, or allow a coarser time tolerance.",
+      }),
+    );
+  const prefix =(curve: IAutoMovieStagedCurve) => cutCurve(curve, interval.start, interval.end);
   return {
     success: true,
     value: {
       way,
       interval,
-      joints: playJoints(way, progress, interval.start, scalar),
-      place: played.place,
-      attitude: played.attitude,
+      joints: plan === interval ? joints : joints.map((joint) => ({ ...joint, curve: prefix(joint.curve) })),
+      place: plan === interval ? played.place : prefix(played.place),
+      attitude: plan === interval || played.attitude === null ? played.attitude : prefix(played.attitude),
       bends: bendsOf(interval, progress, origin),
-      passes: corners ?? passesOf(interval, laid, progress, staging.staging.tolerance.time),
-      slower,
+      passes: crossed.seconds,
+      slower: plan === interval ? slower : 0,
     },
   };
 }
@@ -362,7 +395,13 @@ function bendsOf(
     progress.times.subarray(1, -1),
     (second) => origin + second,
   );
-  return Float64Array.of(interval.start, ...inner, interval.end);
+  return Float64Array.of(interval.start, ...inner.filter((second) => second < interval.end), interval.end);
+}
+
+/** The certified seconds of the passes, and each bracket whose crossing no step certified. */
+interface IPassed {
+  readonly seconds: Float64Array;
+  readonly open: readonly (readonly [number, number])[];
 }
 
 /**
@@ -375,9 +414,10 @@ function passesOf(
   laid: AutoMovieKinematicsPathLaying.ILaid,
   progress: IAutoMovieStagedCurve,
   timeTolerance: number,
-): Float64Array {
+): IPassed {
   const { times, coefficients } = progress;
   const found: number[] = [];
+  const open: (readonly [number, number])[] = [];
   // Include the acceleration-to-braking knee only on simple 2- or 3-piece bang-bang profiles.
   if (times.length <= 4) {
     for (let pace: number = 1; pace < times.length - 1; ++pace) {
@@ -405,6 +445,7 @@ function passesOf(
     for (const u of raw)
       if (params.length === 0 || u - params.at(-1)! > PARAM_TOLERANCE)
         params.push(u);
+    const corners = readCorners(params, PARAM_TOLERANCE);
     const span: number = Math.max(1, times.at(-1)! - times[0]!);
     const rootWidth: number = Math.max(
       4 * Number.EPSILON * span,
@@ -434,13 +475,15 @@ function passesOf(
         const high: number = turns[turn]!;
         const first: number = at(low);
         const last: number = at(high);
-        for (const knot of params) {
+        const { begin, end } = corners(first, last);
+        for (let index: number = begin; index < end; ++index) {
+          const knot: number = params[index]!;
           if (Math.abs(first - knot) <= PARAM_TOLERANCE)
             found.push(interval.start + times[pace]! + low);
           else if (Math.abs(last - knot) <= PARAM_TOLERANCE)
             found.push(interval.start + times[pace]! + high);
           else if (first < knot !== last < knot) {
-            const crossing: number = solveMonotoneCubic(
+            const crossing: number | readonly [number, number] = solveMonotoneCubic(
               c0,
               c1,
               c2,
@@ -452,7 +495,13 @@ function passesOf(
               last,
               rootWidth,
             );
-            found.push(interval.start + (times[pace]! + crossing));
+            if (typeof crossing === "number")
+              found.push(interval.start + (times[pace]! + crossing));
+            else
+              open.push([
+                interval.start + (times[pace]! + crossing[0]),
+                interval.start + (times[pace]! + crossing[1]),
+              ]);
           }
         }
       }
@@ -469,10 +518,17 @@ function passesOf(
     if (out.length === 0 || second - out.at(-1)! > PASS_ROUNDING)
       out.push(second);
   }
-  return Float64Array.from(out);
+  return {
+    seconds: Float64Array.from(out),
+    open: open.filter(([from, to]) => to > interval.start + PASS_ROUNDING && from < interval.end - PASS_ROUNDING),
+  };
 }
 
-/** Solve monotone `c0 + c1*u + c2*u^2 + c3*u^3 = target` on `[low, high]` within `width`. */
+/**
+ * Solve monotone `c0 + c1*u + c2*u^2 + c3*u^3 = target` on `[low, high]` within `width`.
+ * A short Newton step alone proves nothing, so both sides of its place are read. Where the steps
+ * end before the bracket is that narrow, the bracket itself is returned.
+ */
 function solveMonotoneCubic(
   c0: number,
   c1: number,
@@ -484,7 +540,7 @@ function solveMonotoneCubic(
   first: number,
   last: number,
   width: number,
-): number {
+): number | readonly [number, number] {
   if (c3 === 0 && c2 === 0)
     return Math.min(high, Math.max(low, (target - c0) / c1));
   const rising: boolean = last > first;
@@ -504,8 +560,9 @@ function solveMonotoneCubic(
   }
   let lo: number = low;
   let hi: number = high;
+  const below = (at: number): boolean => (c0 + at * (c1 + at * (c2 + at * c3)) < target) === rising;
   let u: number = low + ((high - low) * (target - first)) / (last - first);
-  if (!(u > lo && u < hi)) u = (lo + hi) / 2;
+  if (u <= lo || u >= hi) u = (lo + hi) / 2;
   for (let iter: number = 0; iter < PASS_NEWTON_STEPS; ++iter) {
     const val: number = c0 + u * (c1 + u * (c2 + u * c3)) - target;
     if (val === 0) return u;
@@ -516,12 +573,17 @@ function solveMonotoneCubic(
     if ((rising && slope > 0) || (!rising && slope < 0)) {
       const step: number = val / slope;
       const next: number = u - step;
-      if (Math.abs(step) <= width) {
-        if (next >= lo && next <= hi) return next;
-        return (lo + hi) / 2;
-      }
       if (next > lo && next < hi) {
-        u = next;
+        if (Math.abs(step) <= width) {
+          const left: number = Math.max(lo, next - width / 2);
+          const right: number = Math.min(hi, next + width / 2);
+          if (below(left)) lo = left;
+          else hi = left;
+          if (below(right)) lo = Math.max(lo, right);
+          else hi = Math.min(hi, right);
+          if (hi - lo <= width) return (lo + hi) / 2;
+        }
+        u = next > lo && next < hi ? next : (lo + hi) / 2;
         continue;
       }
     }
@@ -529,7 +591,7 @@ function solveMonotoneCubic(
     if (mid === lo || mid === hi) return mid;
     u = mid;
   }
-  return (lo + hi) / 2;
+  return hi - lo <= width ? (lo + hi) / 2 : [lo, hi];
 }
 
 const PASS_NEWTON_STEPS = 24;

@@ -25,8 +25,8 @@ import type {
 import type * as THREE from "three";
 
 import { assertCaptureClock } from "../internal/capture-host/assertCaptureClock";
-import { compareRounds as compareRoundsInternal } from "../internal/capture-host/compareRounds";
-import { compareWorldRoots as compareWorldRootsInternal } from "../internal/capture-host/compareWorldRoots";
+import * as compareRoundsModule from "../internal/capture-host/compareRounds";
+import * as compareWorldRootsModule from "../internal/capture-host/compareWorldRoots";
 import { formatCaptureAddress } from "../internal/capture-host/formatCaptureAddress";
 import { formatCapturePlanInspection } from "../internal/capture-host/formatCapturePlanInspection";
 import { formatCapturePlanRequest } from "../internal/capture-host/formatCapturePlanRequest";
@@ -38,10 +38,10 @@ import { planCaptureVideoFrames } from "../internal/capture-host/planCaptureVide
 import { planRenderCapture } from "../internal/capture-host/planRenderCapture";
 import { readCaptureArguments } from "../internal/capture-host/readCaptureArguments";
 import { readCapturePart } from "../internal/capture-host/readCapturePart";
-import { readPicturePoints as readPicturePointsInternal } from "../internal/capture-host/readPicturePoints";
+import * as readPicturePointsModule from "../internal/capture-host/readPicturePoints";
 import { resolveCaptureCue } from "../internal/capture-host/resolveCaptureCue";
-import { run as runInternal } from "../internal/capture-host/run";
-import { runVideo as runVideoInternal } from "../internal/capture-host/runVideo";
+import * as runModule from "../internal/capture-host/run";
+import * as runVideoModule from "../internal/capture-host/runVideo";
 
 /** Plan, record and compare captures. */
 export namespace AutoMovieRenderCapture {
@@ -65,7 +65,7 @@ export namespace AutoMovieRenderCapture {
       null
     >
   > {
-    return compareRoundsInternal(props);
+    return compareRoundsModule.compareRounds(props);
   }
 
   /**
@@ -98,7 +98,7 @@ export namespace AutoMovieRenderCapture {
   export function compareWorldRoots(
     props: IAutoMovieRetainedWorldRootComparison.IProps,
   ): Promise<IAutoMovieResult<IAutoMovieRetainedWorldRootComparison.ICompared, IAutoMovieRetainedRootError, null>> {
-    return compareWorldRootsInternal(props);
+    return compareWorldRootsModule.compareWorldRoots(props);
   }
 
   /**
@@ -274,7 +274,7 @@ export namespace AutoMovieRenderCapture {
     camera: THREE.Camera,
     aspect: number,
   ): IPicturePoints {
-    return readPicturePointsInternal(scene, camera, aspect);
+    return readPicturePointsModule.readPicturePoints(scene, camera, aspect);
   }
 
   /**
@@ -353,7 +353,7 @@ export namespace AutoMovieRenderCapture {
       IAutoMovieCaptureAdmissionError
     >
   > {
-    return runInternal(props);
+    return runModule.run(props);
   }
 
   /**
@@ -375,7 +375,7 @@ export namespace AutoMovieRenderCapture {
       IAutoMovieCaptureCompleteRecord | null
     >
   > {
-    return runVideoInternal(props);
+    return runVideoModule.runVideo(props);
   }
 
   /**

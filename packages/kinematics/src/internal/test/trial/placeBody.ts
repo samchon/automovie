@@ -1,7 +1,5 @@
+import * as testInputs from "@automovie/config/test-inputs";
 import type { IAutoMovieRig, IAutoMovieStagingBody } from "@automovie/interface";
-
-import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
-import { TRIAL_WORLD } from "./TRIAL_WORLD";
 
 /** A body of a staging where its root begins, in the world unless `start` names a frame. */
 export function placeBody(
@@ -10,5 +8,5 @@ export function placeBody(
   start: Partial<NonNullable<IAutoMovieStagingBody["start"]>> = {},
   fixed: boolean = false,
 ): IAutoMovieStagingBody {
-  return { id, rig, start: { in: TRIAL_WORLD, place: TRIAL_ORIGIN, ...start }, ...(fixed ? { fixed } : {}) };
+  return testInputs.placeBody(id, rig, start, fixed);
 }

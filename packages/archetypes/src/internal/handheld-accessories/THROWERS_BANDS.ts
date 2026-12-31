@@ -1,9 +1,8 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
-import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeStageAtlatl } from "../models/props/equipment/AutoMovieArchetypeStageAtlatl";
+import type { AutoMovieArchetypeStageSling } from "../models/props/equipment/AutoMovieArchetypeStageSling";
 import { noted } from "../authored-measures/noted";
 import { THROWERS_BASKETMAKER_SOURCE } from "./THROWERS_BASKETMAKER_SOURCE";
 import { THROWERS_FINNEY_SOURCE } from "./THROWERS_FINNEY_SOURCE";
@@ -34,22 +33,22 @@ export const THROWERS_BANDS: Readonly<{
   atlatl: {
     length: AutoMovieArchetypeBand.value(
       "m",
-      26 * AutoMovieArchetypeUnits.INCH,
+      0.6604,
       THROWERS_BASKETMAKER_SOURCE,
     ),
     width: AutoMovieArchetypeBand.value(
       "m",
-      (11 / 8) * AutoMovieArchetypeUnits.INCH,
+      0.034925,
       noted(THROWERS_BASKETMAKER_SOURCE, "the spur end"),
     ),
     spurSetback: AutoMovieArchetypeBand.value(
       "m",
-      3 * AutoMovieArchetypeUnits.INCH,
+      0.0762,
       THROWERS_BASKETMAKER_SOURCE,
     ),
     gripSetback: AutoMovieArchetypeBand.value(
       "m",
-      4 * AutoMovieArchetypeUnits.INCH,
+      0.1016,
       THROWERS_BASKETMAKER_SOURCE,
     ),
   },

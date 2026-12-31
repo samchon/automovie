@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -45,7 +45,7 @@ export function declareBagWheels(
       sign,
       difference<Dimension>(scaled(0.5, quantity<Dimension>("width")), width),
     );
-  const station = (at: number, outer: number) => ({
+  const station = (at: Bind, outer: number) => ({
     y: scaled(at, width),
     outer: scaled(outer, radius),
     inner: scaled(fork.bore, radius),
@@ -59,7 +59,7 @@ export function declareBagWheels(
           stations: [
             station(0, fork.shoulder),
             station(fork.chamfer, 1),
-            station(1 - fork.chamfer, 1),
+            station(difference<never>(1, fork.chamfer), 1),
             station(1, fork.shoulder),
           ],
         },
@@ -75,7 +75,7 @@ export function declareBagWheels(
             offset: {
               x: difference(
                 centre(wheel.sign),
-                scaled(fork.gap + fork.arm, width),
+                scaled(sum<never>(fork.gap, fork.arm), width),
               ),
               y: radius,
               z,
@@ -84,7 +84,7 @@ export function declareBagWheels(
           to: {
             part: null,
             offset: {
-              x: sum(centre(wheel.sign), scaled(fork.gap + fork.arm, width)),
+              x: sum(centre(wheel.sign), scaled(sum<never>(fork.gap, fork.arm), width)),
               y: radius,
               z,
             },
@@ -119,7 +119,7 @@ export function declareBagWheels(
           parent: {
             part: null,
             offset: {
-              x: sum(centre(wheel.sign), scaled(arm.sign * fork.gap, width)),
+              x: sum(centre(wheel.sign), scaled(scaled<never>(arm.sign, fork.gap), width)),
               y: radius,
               z: back,
             },

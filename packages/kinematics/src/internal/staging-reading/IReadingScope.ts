@@ -18,6 +18,9 @@ export interface IReadingScope {
   /** Immediate child names and their declaring cycles in text order, built on first use. */
   children?: ReadonlyMap<string, readonly IReadingEntry[]>;
 
+  /** Sole participating body of this group, or an empty set when it has no unique body. */
+  numberBodies?: ReadonlySet<string>;
+
   /** The cycle whose pass it is, or `null`. */
   readonly cycle: IReadingCycle | null;
 

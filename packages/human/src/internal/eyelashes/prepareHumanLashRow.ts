@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -13,7 +13,7 @@ import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashSurface } from "./IHumanLashSurface";
 import { prepareHumanLashAnchor } from "./prepareHumanLashAnchor";
 import { prepareHumanLashCrossing } from "./prepareHumanLashCrossing";
-import { readHumanLashSeat } from "./readHumanLashSeat";
+import { prepareHumanLashFollicles } from "./prepareHumanLashFollicles";
 
 /**
  * Grow one lid's lashes on the rest skin.
@@ -52,9 +52,10 @@ export function prepareHumanLashRow(
   seed: number,
   sizing?: { readonly maxLength?: number; scale?: number },
 ): IHumanLashRow | null {
-  const { clamp, cos, hypot, log, pow, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
+  const { hypot, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   const { positions }: typeof surface = surface;
-  const { ranks, perMm, active, length, diameter, angle, angleSpread, curl }: IHumanLashLaw.IRow = law[row];
+  const rowLaw: IHumanLashLaw.IRow = law[row];
+  const { perMm, active } = rowLaw;
   const lateral: number = side === "right" ? 1 : -1;
   const away: number = row === "upper" ? 1 : -1;
   const anchor: ReturnType<typeof prepareHumanLashAnchor> =
@@ -74,7 +75,7 @@ export function prepareHumanLashRow(
   });
   const arcs: number[] = [0];
   for (let i: number = 1; i < front.length; ++i)
-    arcs.push(arcs[i - 1]! + V.distance(front[i]!, front[i - 1]!));
+    arcs.push(arcs[i - 1]! + AutoMovieGeometrySolidVector.distance(front[i]!, front[i - 1]!));
   const span: number = arcs.at(-1)! -
     law.medialExclusion -
     law.lateralExclusion;
@@ -85,11 +86,6 @@ export function prepareHumanLashRow(
   const random: IHumanHairRandom = createHumanHairRandom(
     SEEDS[side][row] ^ Math.imul(seed, 0x9e3779b9),
   );
-  // Box and Muller's transform of two uniform draws.
-  function normal(): number {
-    return Math.sqrt(-2 * log(1 - random.next())) *
-      cos(2 * Math.PI * random.next());
-  }
   const grown: Set<number> = new Set(
     Array.from({ length: candidates }, (
       _: unknown,
@@ -99,35 +95,14 @@ export function prepareHumanLashRow(
       .slice(0, count)
       .map(([, i]: [number, number]): number => i),
   );
+  const draw = prepareHumanLashFollicles(random, rowLaw, candidates);
   const drafts: IDraftLash[] = [];
   let maxRaw: number = 0;
   let segment: number = 1;
   for (let i: number = 0; i < candidates; ++i) {
-    // Every follicle draws, so that a change of their number moves no other lash.
-    const s: number = (i + random.next()) / candidates;
-    const depth: number = ((i %
-      ranks) +
-      0.28 +
-      0.44 * random.next()) / ranks *
-      0.22;
-    const long: number = length * (0.5 +
-      0.55 * pow(sin(Math.PI * s), 0.65)) *
-      clamp(1 + 0.135 * normal(), 0.56, 1.25);
-    const fan: number = (s -
-      0.43) * 1.42 +
-      0.1 * normal() +
-      0.105 * sin(51 * s);
-    const lean: number = angle + angleSpread * normal();
-    const turn: number = Math.max(
-      0.05,
-      curl * (0.55 + 0.45 * sin(Math.PI * s)) + 0.17 * normal(),
-    );
-    const thick: number = clamp(
-      diameter + 0.000011 * normal(),
-      0.000035,
-      0.000116,
-    );
-    if (!grown.has(i)) continue;
+    const dimensions = draw(i, grown.has(i));
+    if (!dimensions) continue;
+    const { s, depth, long, fan, lean, turn, thick } = dimensions;
 
     const along: number = law.medialExclusion + span * s;
     while (segment < front.length - 1 && arcs[segment]! < along) ++segment;
@@ -147,17 +122,13 @@ export function prepareHumanLashRow(
     const rLen: number = hypot(rx, rz);
     const ox: number = rLen > 1e-9 ? rx / rLen : 1;
     const oz: number = rLen > 1e-9 ? rz / rLen : 0;
-    const { corners, weights }: IHumanLashAnchor = anchor([
+    const { corners, weights, point: seat }: IHumanLashAnchor = anchor([
       fx - law.margin * depth * ox,
       fy,
       fz - law.margin * depth * oz,
     ]);
-    const seat: AutoMovieVector3Tuple = readHumanLashSeat(positions, {
-      corners,
-      weights,
-    });
-    const ray: AutoMovieVector3Tuple = V.sub(seat, eye);
-    const out: AutoMovieVector3Tuple = V.scale(
+    const ray: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(seat, eye);
+    const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
       ray,
       1 / hypot(ray[0], ray[1], ray[2]),
     );
@@ -323,18 +294,18 @@ function traceShaft(
       step * away * sin(a),
       step * lateral * aside,
     ];
-    const outDot: number = V.dot(way, out);
+    const outDot: number = AutoMovieGeometrySolidVector.dot(way, out);
     let [dx, dy, dz]: AutoMovieVector3Tuple = way;
     if (outDot < CLEAR * segLen) {
       // Project onto the clearance cone dot(u, out) = CLEAR while keeping exact segment length.
-      const tan: AutoMovieVector3Tuple = V.sub(way, V.scale(out, outDot));
+      const tan: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(way, AutoMovieGeometrySolidVector.scale(out, outDot));
       const tanLen: number = hypot(tan[0], tan[1], tan[2]);
       const projected: AutoMovieVector3Tuple = tanLen > 1e-12
-        ? V.add(
-            V.scale(out, CLEAR * segLen),
-            V.scale(tan, tangentShare / tanLen),
+        ? AutoMovieGeometrySolidVector.add(
+            AutoMovieGeometrySolidVector.scale(out, CLEAR * segLen),
+            AutoMovieGeometrySolidVector.scale(tan, tangentShare / tanLen),
           )
-        : V.scale(out, segLen);
+        : AutoMovieGeometrySolidVector.scale(out, segLen);
       [dx, dy, dz] = projected;
     }
     x += dx;

@@ -2,11 +2,11 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { adjacentFloat64 } from "../binary64/binary64Operations";
 import {
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  multiplyMotionKeyFractions as multiply,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
@@ -52,18 +52,18 @@ export function clearSurfaceSpan(
   for (const side of [0, 1] as const) {
     const one = solidFrame(own, x[side], posesA[side]);
     const two = solidFrame(other, y[side], posesB[side]);
-    append(left, own, one.rotation, one.origin.map((p, i) => subtract(p, two.origin[i]!)));
+    append(left, own, one.rotation, one.origin.map((p, i) => subtractMotionKeyFractions(p, two.origin[i]!)));
     append(right, other, two.rotation, null);
   }
-  const radii: IMotionKeyFraction = add(fraction(a?.radius ?? 0), fraction(b?.radius ?? 0));
-  const spread: IMotionKeyFraction = add(fraction(own.body.spread), fraction(other.body.spread));
-  const limit: IMotionKeyFraction = add(add(radii, spread),
-    add(fraction(margin), add(fraction(errorA), fraction(errorB))));
+  const radii: IMotionKeyFraction = addMotionKeyFractions(toMotionKeyFraction(a?.radius ?? 0), toMotionKeyFraction(b?.radius ?? 0));
+  const spread: IMotionKeyFraction = addMotionKeyFractions(toMotionKeyFraction(own.body.spread), toMotionKeyFraction(other.body.spread));
+  const limit: IMotionKeyFraction = addMotionKeyFractions(addMotionKeyFractions(radii, spread),
+    addMotionKeyFractions(toMotionKeyFraction(margin), addMotionKeyFractions(toMotionKeyFraction(errorA), toMotionKeyFraction(errorB))));
   if (own.body.floor !== null) return above(first, left, right, limit);
   if (other.body.floor !== null) return above(second, right, left, limit);
   const square: IMotionKeyFraction | null = squaredHullGap(left, right);
   if (square === null) return false;
-  return compare(square, multiply(limit, limit)) >= 0;
+  return compareMotionKeyFractions(square, multiplyMotionKeyFractions(limit, limit)) >= 0;
 
   /** A ground has no bottom. Only the plane above all its vertices separates it here. */
   function above(
@@ -76,10 +76,10 @@ export function clearSurfaceSpan(
     if (rotation.x !== 0 || rotation.z !== 0 || ground.angularSpeed(from) !== 0) return false;
     let top: IMotionKeyFraction = base[1]!;
     for (let at: number = 4; at < base.length; at += 3)
-      if (compare(base[at]!, top) > 0) top = base[at]!;
-    const bound: IMotionKeyFraction = add(top, required);
+      if (compareMotionKeyFractions(base[at]!, top) > 0) top = base[at]!;
+    const bound: IMotionKeyFraction = addMotionKeyFractions(top, required);
     for (let at: number = 1; at < points.length; at += 3)
-      if (compare(points[at]!, bound) < 0) return false;
+      if (compareMotionKeyFractions(points[at]!, bound) < 0) return false;
     return true;
   }
 
@@ -97,9 +97,9 @@ export function clearSurfaceSpan(
     const vertices: Float64Array = solid.body.corners;
     for (let i: number = 0; i < vertices.length; i += 3) {
       const point: readonly IMotionKeyFraction[] = rotateFractions(rotation,
-        [fraction(vertices[i]!), fraction(vertices[i + 1]!), fraction(vertices[i + 2]!)], false);
+        [toMotionKeyFraction(vertices[i]!), toMotionKeyFraction(vertices[i + 1]!), toMotionKeyFraction(vertices[i + 2]!)], false);
       for (let axis: number = 0; axis < 3; ++axis)
-        out.push(shift ? add(shift[axis]!, point[axis]!) : point[axis]!);
+        out.push(shift ? addMotionKeyFractions(shift[axis]!, point[axis]!) : point[axis]!);
     }
   }
 

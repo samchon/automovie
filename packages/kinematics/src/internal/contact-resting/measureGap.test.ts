@@ -41,6 +41,30 @@ test("one reading of the named bodies tells what lacks in metres and in degrees"
   });
 });
 
+test("a held terminal jump inside the owner interval cannot answer earlier distances", () => {
+  withTimed(createDrive([
+    momentAt("met", 3),
+    {
+      type: "goal", id: "nears", when: { type: "moment", at: atMoment("met") }, roots: ["box"],
+      aim: { type: "measure", measure: { type: "distance", from: TRIAL_WORLD, to: onBody("box") }, within: { most: 0.5 } },
+    },
+  ]), (timed) => {
+    const pieces = acceptStaged(layBase(timed)).pieces.map((piece): IAutoMovieResolvedPieces =>
+      timed.staging.bodies[piece.body]!.id !== "box" ? piece : {
+        ...piece, place: {
+          kind: "place", width: 3, times: Float64Array.of(0, 1),
+          coefficients: new Float64Array(12), terminal: Float64Array.of(8, 0, 0),
+        },
+      });
+    const number = timed.staging.statements.length - 1;
+    const gap = measureGap(timed, pieces, number, { start: 0, end: 2 });
+    const direct = measureGap(timed, pieces, number);
+    for (const second of [0.5, 1, 1.5, 2])
+      assert.deepEqual(gap(second, "m"), direct(second, "m"));
+    assert.notDeepEqual(gap(0.5, "m"), gap(2, "m"));
+  });
+});
+
 test("where nothing of a contact moves, one reading behind its begin answers for all later seconds", (): void => {
   for (const [body, readings] of [["box", 2], ["cart", 4]] as const) {
     const staging = createDrive([

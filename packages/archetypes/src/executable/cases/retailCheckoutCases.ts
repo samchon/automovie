@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import { AutoMovieArchetypeRetailCheckout } from "../../templates/furniture/AutoMovieArchetypeRetailCheckout";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -16,14 +16,14 @@ const SCANNER = AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner;
 const COUNTER = AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter;
 
 const scanner = (changes: Changes = {}) =>
-  AutoMovieArchetypeRetailCheckout.create({
+  AutoMovieArchetypeRetailCheckout.part({
     kind: "barcodeScanner",
     ...SCANNER,
     ...changes,
   });
 
 const counter = (changes: Changes = {}) =>
-  AutoMovieArchetypeRetailCheckout.create({
+  AutoMovieArchetypeRetailCheckout.part({
     kind: "checkoutCounter",
     ...COUNTER,
     ...changes,

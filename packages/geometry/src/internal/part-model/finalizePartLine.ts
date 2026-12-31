@@ -103,6 +103,9 @@ export function finalizePartLine(
                       pass.round.side !== null
                         ? rotateVector(pResolved.dirRotation, pass.round.side)
                         : null,
+                    ...(pass.round.drive !== undefined
+                      ? { drive: { ...pass.round.drive } }
+                      : {}),
                   }
                 : null,
             };

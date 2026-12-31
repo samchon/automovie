@@ -2,20 +2,15 @@ import { AutoMovieArchetypeTissue } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { eyesTurned } from "../../../internal/expression/eyesTurned";
-import { shifted } from "../../../internal/statement/shifted";
-import { turnedBy } from "../../../internal/statement/turnedBy";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { at } from "../../../internal/statement/at";
-import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/statement/onPart";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AutoMovieMotionFrame } from "../../../templates/AutoMovieMotionFrame";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { handAt } from "./handAt";
@@ -103,20 +98,20 @@ function cries(): readonly IStagedCase[] {
 /** A tissue in the hand is at the inner corner of the eye before each sob and at the outer one on it. */
 function wipes(): IStagedCase {
   const [approach, recover] = [0.6, 1];
-  const face = onPart("tissue", "face");
+  const face = AutoMovieMotionFrame.on("tissue", "face");
   // The eye looks out along its +Z, and the lid lies a little below its middle.
-  const lid = (out: number): IAutoMovieFrameOffset => shifted(onPart("a", "rightEye"), { x: -out, y: -0.008, z: 0.016 }, turnedBy("x", 90));
-  const wiped = (out: number, arrives: number): AutoMovieMotionReach.IThrough.IPlace => ({ end: face, target: facing(lid(out)), hold: tilted(40), arrives, stance: UNSTATED });
-  const palm = onPart("a", "rightPalm");
+  const lid = (out: number): IAutoMovieFrameOffset => AutoMovieMotionFrame.beside(AutoMovieMotionFrame.on("a", "rightEye"), { x: -out, y: -0.008, z: 0.016 }, AutoMovieMotionFrame.turned("x", 90));
+  const wiped = (out: number, arrives: number): AutoMovieMotionReach.IThrough.IPlace => ({ end: face, target: AutoMovieMotionFrame.facing(lid(out)), hold: tilted(40), arrives, stance: UNSTATED });
+  const palm = AutoMovieMotionFrame.on("a", "rightPalm");
   return standingCase("distress-cry-wipe", feltCase.BEGIN + approach + sum(WEEPING) + recover + 0.3, () => [
     // The sheet is pinched in its middle under the pads of the bent fingers.
-    inHand.holds("tissue", { a: onPart("tissue", "grip"), b: onPart("a", "rightMiddlePad") }),
+    inHand.holds("tissue", { a: AutoMovieMotionFrame.on("tissue", "grip"), b: AutoMovieMotionFrame.on("a", "rightMiddlePad") }),
     AutoMovieMotionReach.through({
-      id: "wipes", location: here(), from: at(STAGE_START.id, feltCase.BEGIN),
+      id: "wipes", location: here(), from: AutoMovieMotionFrame.moment(STAGE_START.id, feltCase.BEGIN),
       targets: [
         wiped(-CORNER, approach),
         ...WEEPING.flatMap(([seconds, rise]) => [wiped(CORNER, rise), wiped(-CORNER, seconds - rise)]),
-        { end: palm, target: held(palm, STAGE_START), arrives: recover, stance: UNSTATED },
+        { end: palm, target: AutoMovieMotionFrame.held(palm, STAGE_START), arrives: recover, stance: UNSTATED },
       ],
     }),
     playRows.once("wears", feltCase.BEGIN, BREATH_FACES.weep, [approach, sum(WEEPING), recover]),
@@ -129,7 +124,7 @@ function voices(): readonly IStagedCase[] {
   const voice = (name: string, face: playRows.IShown, [approach, lasts, recover]: readonly [number, number, number], [head, chest]: readonly [number, number], { words, cupped = false }: { readonly words?: number; readonly cupped?: boolean } = {}): IStagedCase =>
     feltCase(`distress-vocalize-${name}`, {
       approach, lasts, recover, wears: { ...face, "head.flexion": head, "chest.flexion": chest, ...shoulders({ up: -head }) },
-      ...(words === undefined ? {} : { also: [says("says", "a", at(STAGE_START.id, feltCase.BEGIN + approach), lasts, words)] }),
+      ...(words === undefined ? {} : { also: [says("says", "a", AutoMovieMotionFrame.moment(STAGE_START.id, feltCase.BEGIN + approach), lasts, words)] }),
       ...(cupped ? { touches: [["leftPalm", "leftCheek", 50], ["rightPalm", "rightCheek", 50]] as const, fingers: { left: FINGERS.cupped, right: FINGERS.cupped } } : {}),
     });
   return [
@@ -177,7 +172,7 @@ function yawns(): readonly IStagedCase[] {
     handCase("distress-morning-stretch", {
       back: 1.4, wears: { ...BREATH_FACES.yawn, "chest.flexion": -6, "head.flexion": -8 },
       strokes: [{ arrives: 1.6, lasts: 1, hands: onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.28, 1.29, 0.14), fingers: AXES.up, palm: handAt.INWARD } }) }],
-      also: SIDES.map((side) => seen.past(`${side}Wrist`, "crown", AXES.up, "gesture/stroke0", { least: 0 })),
+      also: SIDES.map((side) => bodySeen.past(`${side}Wrist`, "crown", AXES.up, "gesture/stroke0", { least: 0 })),
     }),
   ];
 }
@@ -256,7 +251,7 @@ function hurts(): readonly IStagedCase[] {
 /** The side of a leg beside a site on its front, metres down from it and out to that side. */
 function flank(site: string, side: AutoMovieBodySide, down: number, out: number): IAutoMovieFrameOffset {
   // The front looks ahead, so its +X goes to the right.
-  return shifted(onPart("a", site), { x: -outOf(side) * out, y: -0.05, z: down }, turnedBy("z", 90 * outOf(side)));
+  return AutoMovieMotionFrame.beside(AutoMovieMotionFrame.on("a", site), { x: -outOf(side) * out, y: -0.05, z: down }, AutoMovieMotionFrame.turned("z", 90 * outOf(side)));
 }
 
 /** Seconds between the breath in and the breath out of a sigh. */

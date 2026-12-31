@@ -3,48 +3,49 @@ import type {
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
-import { UNDERWEAR_COVERAGE } from "./UNDERWEAR_COVERAGE";
-import { UNDERWEAR_PANELS } from "./UNDERWEAR_PANELS";
+import { AutoMovieArchetypeDressing } from "../models/garment/AutoMovieArchetypeDressing";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 
 /**
  * A fitted sports set on the skin: the chosen lower and upper garment in one
- * colour, with the chest and the pelvis it has to cover. A garment that is not
- * chosen leaves its region uncovered.
+ * colour, requesting coverage only for the selected garments.
  */
 export function declareUnderwear(
   location: IAutoMovieCompilerLocation | undefined,
-  params: Underwear.IParams,
+  params: AutoMovieArchetypeUnderwear.IParams,
   underwear: IAutoMovieHumanUnderwear,
-): Underwear.ISet {
+): AutoMovieArchetypeUnderwear.ISet {
   const { bottom, top, color } = underwear;
-  const layers: Underwear.ILayer[] = [bottom, top].flatMap((name) =>
+  const { support, spacing, passages, uses, ...draft } = params;
+  const { density, ...fabric } = support.fabric;
+  const layers: AutoMovieArchetypeUnderwear.ILayer[] = [bottom, top].flatMap((name) =>
     name === "none"
       ? []
       : [
-          {
+          AutoMovieArchetypeDressing.layer({
             id: name,
             location,
             color,
-            garment: {
-              type: "garment" as const,
+            garment: AutoMovieArchetypeGarment.draft(location, {
               id: name,
-              name,
-              location,
-              density: params.support.fabric.density,
-              spacing: params.spacing,
-              ...UNDERWEAR_PANELS[name](params),
-            },
-            ...params.support,
-          },
+              density,
+              fabric,
+              spacing,
+              parts: [AutoMovieArchetypeUnderwear.block(name, draft)],
+            }),
+            ...support,
+            ...uses?.[name],
+            passages: passages?.[name],
+          }),
         ],
   );
   const chosen = new Set<string>(layers.map(({ id }) => id));
   return {
     layers,
     coverage: {
-      ...UNDERWEAR_COVERAGE,
-      regions: UNDERWEAR_COVERAGE.regions.filter((region) =>
+      ...AutoMovieArchetypeUnderwear.COVERAGE,
+      regions: AutoMovieArchetypeUnderwear.COVERAGE.regions.filter((region) =>
         region.by.some((layer) => chosen.has(layer)),
       ),
     },

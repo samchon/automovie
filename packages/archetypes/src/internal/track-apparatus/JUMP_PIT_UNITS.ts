@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
+import type { AutoMovieArchetypeJumpPit } from "../models/sport/field/AutoMovieArchetypeJumpPit";
 
 /** Each jump pit dimension's unit. */
 export const JUMP_PIT_UNITS: Readonly<

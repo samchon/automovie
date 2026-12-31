@@ -132,4 +132,52 @@ describe("AutoMovieGeometryCanonicalJson", (): void => {
         new TypeError("unrelated") instanceof AutoMovieGeometryCanonicalJsonError,
       ], [true, "non-plain-container", false], "container refusals preserve their domain error categories");
   });
+
+  test("canonicalizes typed arrays, array holes, and refuses bigint, accessors, and lone surrogates while text digest replaces lone surrogates with U+FFFD", (): void => {
+    const nodeDigest = (text: string): `sha256:${string}` =>
+      `sha256:${createHash("sha256").update(Buffer.from(text, "utf8")).digest("hex")}`;
+
+    // Typed array direct serialization (including non-finite Float32Array entries -> null).
+    assert.equal(
+      AutoMovieGeometryCanonicalJson.canonicalize({
+        f: new Float32Array([1, -0, Number.NaN, Infinity, -2.5]),
+        u16: new Uint16Array([0, 65535]),
+        u32: new Uint32Array([1, 4294967295]),
+      }),
+      '{"f":[1,0,null,null,-2.5],"u16":[0,65535],"u32":[1,4294967295]}',
+    );
+
+    // Sparse array holes canonicalize as null without reading prototype properties.
+    const sparse: unknown[] = new Array(3);
+    sparse[0] = 1;
+    sparse[2] = 2;
+    assert.equal(AutoMovieGeometryCanonicalJson.canonicalize(sparse), "[1,null,2]");
+
+    const refusalCategory = (task: () => unknown): string | null => {
+      try {
+        task();
+        return null;
+      } catch (error) {
+        return error instanceof AutoMovieGeometryCanonicalJsonError ? error.category : null;
+      }
+    };
+    assert.equal(refusalCategory(() => AutoMovieGeometryCanonicalJson.canonicalize(1n)), "unsupported-value");
+    assert.equal(refusalCategory(() => AutoMovieGeometryCanonicalJson.canonicalize(undefined)), "unsupported-value");
+
+    const objWithGetter: Record<string, unknown> = {};
+    Object.defineProperty(objWithGetter, "x", { enumerable: true, get: () => 1 });
+    assert.equal(refusalCategory(() => AutoMovieGeometryCanonicalJson.canonicalize(objWithGetter)), "accessor-property");
+
+    const arrWithGetter: unknown[] = [1];
+    Object.defineProperty(arrWithGetter, 0, { enumerable: true, get: () => 1 });
+    assert.equal(refusalCategory(() => AutoMovieGeometryCanonicalJson.canonicalize(arrWithGetter)), "accessor-property");
+
+    assert.equal(refusalCategory(() => AutoMovieGeometryCanonicalJson.canonicalize("\uD800")), "invalid-unicode");
+    assert.equal(refusalCategory(() => AutoMovieGeometryCanonicalJson.canonicalize({ ["\uDC00"]: 1 })), "invalid-unicode");
+
+    // TextDigest encodes lone surrogates as U+FFFD and surrogate pairs identically to node:crypto UTF-8.
+    for (const sample of ["\uD800", "\uDC00", "a\uD800b\uDC00c", "\uD83D\uDE00\uD800"]) {
+      assert.equal(AutoMovieGeometryTextDigest.sha256(sample), nodeDigest(sample));
+    }
+  });
 });

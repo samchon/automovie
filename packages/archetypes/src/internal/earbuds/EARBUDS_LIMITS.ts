@@ -1,6 +1,6 @@
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
+import type { AutoMovieArchetypeEarbuds } from "../models/props/instrument/AutoMovieArchetypeEarbuds";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
 

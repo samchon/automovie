@@ -1,15 +1,16 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
-import { grip } from "../../../internal/handling/grip";
+import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
 import { barShape } from "./barShape";
 
-/** `grip.closes` for the right hand of the person `a` where no other one is named, as near to the thing as `graspOf.TOUCH` says and opening as `graspOf.PARTS` says. */
+/** `AutoMovieMotionGrip.closes` for the right hand of the person `a` where no other one is named, as near to the thing as `graspOf.TOUCH` says and opening as `graspOf.PARTS` says. */
 export function graspOf({ person = "a", side = "right", radius, ...grasp }: graspOf.IHand): AutoMovieMotionClosing.IGrasp {
-  return grip.closes({ ...graspOf.TOUCH, parts: graspOf.PARTS, ...grasp, body: person, side, ...(radius !== undefined && radius >= 0.005 && radius <= 0.02 ? { closed: barShape(radius) } : {}) });
+  return AutoMovieMotionGrip.closes({ ...AutoMovieMotionGrip.CUPPED, opening: "hand", ...graspOf.TOUCH, parts: graspOf.PARTS, ...grasp, body: person, side, ...(radius !== undefined && radius >= 0.005 && radius <= 0.02 ? { closed: barShape(radius) } : {}) });
 }
 export namespace graspOf {
-  export interface IHand extends Omit<grip.ICloses, "body" | "side" | "closed" | "depth" | "spread" | "parts"> {
+  export interface IHand extends Partial<Pick<AutoMovieMotionGrip.ICloses, "digits" | "open" | "opening" | "opposes" | "later">> {
+    readonly on: string;
     readonly person?: string;
     readonly side?: AutoMovieBodySide;
 

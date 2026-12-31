@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { installFilm } from "../internal/binding/installFilm";
-import { filmTransport, statelessFilm } from "../internal/transport/filmTransport";
+import { filmTransport } from "../internal/transport/filmTransport";
+import { statelessFilm } from "../internal/transport/statelessFilm";
 import { AutoMovieFilmCamera } from "../services/AutoMovieFilmCamera";
 import { AutoMovieFilmFrameClock } from "./AutoMovieFilmFrameClock";
 

@@ -20,6 +20,7 @@ export function tieFreedoms(
   values: Float64Array,
   open: readonly number[],
 ): readonly Float64Array[] {
+  if (open.length === 0) return [];
   const rows: Float64Array[] = [];
   const tie = (
     terms: readonly (readonly [coordinate: number, factor: number])[],
@@ -86,6 +87,30 @@ export function tieFreedoms(
       for (const [follower, row] of given) way[follower] = 0 - row[coordinate]!;
       return way;
     });
+}
+
+export namespace tieFreedoms {
+  /**
+   * Prepare a section's independent changes. Shares and plain sums have constant
+   * slopes. Products, tables and follower laws must use the current pose.
+   * The caller copies a change before scaling it to a steering rate.
+   */
+  export function prepare(
+    rig: IAutoMovieResolvedRig,
+    open: readonly number[],
+  ): (values: Float64Array) => readonly Float64Array[] {
+    if (!open.length) return () => [];
+    const constant = rig.couplings.every((coupling) =>
+      coupling.type === "sum" && (coupling.least !== coupling.most ||
+        (!coupling.tables?.some((table) => table !== null) &&
+          !coupling.times?.some((other) => (other ?? -1) >= 0))));
+    if (!constant) return (values) => tieFreedoms(rig, values, open);
+    let ways: readonly Float64Array[] | undefined;
+    return (values) => {
+      ways ??= tieFreedoms(rig, values, open);
+      return ways;
+    };
+  }
 }
 
 /** Share of the largest factor of a condition below which a factor counts as rounding. */

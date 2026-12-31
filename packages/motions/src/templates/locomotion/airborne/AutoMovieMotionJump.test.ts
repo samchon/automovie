@@ -1,21 +1,28 @@
-import type { AutoMovieBodySide } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
+import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
-import { sum } from "../../../internal/statement/sum";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { checkVaried } from "../../../internal/test/staging/checkVaried";
+import { courseGoals } from "../../../internal/test/staging/courseGoals";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { velocityAt } from "../../../internal/test/staging/velocityAt";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionJump } from "./AutoMovieMotionJump";
@@ -37,7 +44,7 @@ const ONE = {
   low: { hips: { y: -0.215, z: -0.054 }, chest: { z: 0.0455 } },
   absorbed: { hips: { y: -0.215, z: -0.15 }, chest: { z: 0.032 } },
   absorbs: 0.3, stands: 0.5,
-  step: { free: "left", z: 0.4, loads: 0.35, passes: 0.18, plants: 0.17, lift: 0.11, airBends: { hip: 90, knee: 90 } },
+  step: { free: "left", z: 0.4, loads: 0.35, passes: 0.18, plants: 0.17, lift: 0.11, landingShare: 0.45, airBends: { hip: 90, knee: 90 } },
 } as const;
 
 test("a one-foot jump shifts mass over the bearing feet and bends the airborne leg against the hips", (): void => {
@@ -77,22 +84,60 @@ test("a two-foot jump omits step moments and airborne free-leg bends, and applie
   }
 });
 
-test("both feet push off with their toes last, bear nothing in the air and land together", (): void => {
-  const { beats, sites, delay } = readSupports(AutoMovieMotionJump.jump(BOTH), "a");
-  assert.deepEqual(beats, ["begin", "still", "low", "takeoff", "air", "land", "absorbed", "stood", "end"]);
-  assert.deepEqual(beats.map(sites), [FEET, FEET, ["leftToePads", "rightToePads"], [], [], SOLES, SOLES, SOLES, SOLES]);
-  // The flight is parted by the reader of the staging.
-  const half = sum({ value: 0.36, factor: 0.5 });
-  assert.deepEqual(beats.slice(1, -3).map(delay), [0.2, 0.3, 0.25, half, half]);
+test("the free toes keep the share of the mass that the landing foot does not take, and a drawn step or share is one for all its places", (): void => {
+  const jump = (step: Partial<AutoMovieMotionJump.IStep>, ahead: AutoMovieMotionJump.IJump["ahead"]) =>
+    AutoMovieMotionJump.jump({ ...ONE, ahead, step: { ...ONE.step, ...step } });
+  const plants = courseGoals(jump({}, 0.5), "a").at("plants").flatMap(({ aim }) =>
+    aim.type === "frame" && aim.frame.type === "mass" && aim.in.type === "between" ? [aim.in.members] : []);
+  assert.deepEqual(plants.map((members) => members.map(({ frame, weight }) => [frame, numberOf(weight)])), [
+    [[facing(onPart("a", "leftToePads")), 0.55], [facing(onPart("a", "rightSole")), 0.45]],
+  ]);
+  assert.deepEqual(sharedDraws(jump({ z: drawnAbout(0.4), landingShare: drawnAbout(0.45) }, drawnAbout(0.5))), new Map([
+    [0.4, "@Passage/step"], [0.45, "@Passage/landingShare"], [0.5, "@Passage/ahead"],
+  ]));
 });
 
-test("a jump off one foot gives it the weight before the other leaves, and that one lands with it", (): void => {
-  const { beats, sites } = readSupports(AutoMovieMotionJump.jump(ONE), "a");
-  assert.deepEqual(beats, ["begin", "still", "loads", "passes", "plants", "low", "takeoff", "air", "land", "absorbed", "stood", "end"]);
-  const free = ["leftHeel", "leftToePads"];
-  assert.deepEqual(beats.map(sites), [
-    FEET, FEET, free, free, ["leftToePads", "rightHeel", "rightToePads"], ["rightToePads"], [], [], SOLES, SOLES, SOLES, SOLES,
+function assertFlight(group: IAutoMovieStagingGroup): void {
+  const moments = group.statements.filter((one) => one.type === "instant");
+  const takeoff = at("@Passage/takeoff");
+  assert.deepEqual(moments.find(({ id }) => id === "air")?.bounds, [
+    { after: takeoff, least: 0 },
+    { after: { type: "between", from: takeoff, to: at("@Passage/land"), share: 0.5 }, least: 0, most: 0 },
   ]);
+  const land = moments.find(({ id }) => id === "land")?.bounds;
+  assert.deepEqual(land?.filter(({ prefers }) => prefers === undefined), [{ after: at("@Passage/air"), least: 0 }]);
+  assert.deepEqual(land?.filter(({ prefers }) => prefers !== undefined), [{ after: takeoff, least: 0, prefers: 0.36 }]);
+}
+
+test("both feet push off with their toes last, bear nothing in the air and land together", (): void => {
+  const jump = AutoMovieMotionJump.jump(BOTH);
+  const { beats, sites, delay } = readSupports(jump, "a");
+  assert.deepEqual(beats, ["begin", "still", "low", "takeoff", "air", "land", "absorbed", "stood", "end"]);
+  assert.deepEqual(beats.map(sites), [FEET, FEET, ["leftToePads", "rightToePads"], [], [], SOLES, SOLES, SOLES, SOLES]);
+  assert.deepEqual(beats.slice(1, 4).map(delay), [0.2, 0.3, 0.25]);
+  assertFlight(jump);
+});
+
+test.each([["left", "right"], ["right", "left"]] as const)("a jump with the %s foot free gives the other one the weight before it leaves, and both land together", (free, bears): void => {
+  const { beats, sites } = readSupports(AutoMovieMotionJump.jump({ ...ONE, step: { ...ONE.step, free } }), "a");
+  assert.deepEqual(beats, ["begin", "still", "loads", "passes", "plants", "low", "takeoff", "air", "land", "absorbed", "stood", "end"]);
+  const rear = [`${free}Heel`, `${free}ToePads`];
+  assert.deepEqual(beats.map(sites), [
+    FEET, FEET, rear, rear, [`${free}ToePads`, `${bears}Heel`, `${bears}ToePads`].sort(), [`${bears}ToePads`], [], [], SOLES, SOLES, SOLES, SOLES,
+  ]);
+});
+
+test("a jump that goes on from another act counts its footholds from the stated stand, and from its begin without one", (): void => {
+  const landings = (stood?: typeof STAGE_START) => {
+    const { way } = readSupports(AutoMovieMotionJump.jump({ ...BOTH, from: { type: "instant", id: "waits/end" }, ...(stood === undefined ? {} : { stood }) }), "a");
+    return way.statements.flatMap((one) => {
+      if (one.type !== "relation" || one.during.from.type !== "instant" || one.during.from.id !== "@Passage/land") return [];
+      assert.ok(one.a.type === "carried" && one.a.to.type === "aligned" && one.a.to.place.type === "held");
+      return [one.a.to.place.at];
+    });
+  };
+  assert.deepEqual(landings(STAGE_START), [STAGE_START, STAGE_START]);
+  assert.deepEqual(landings(), [at("@Passage/begin"), at("@Passage/begin")]);
 });
 
 test("a foot that kicks sets out for the ground only once the other act has done with it", (): void => {
@@ -109,7 +154,7 @@ test("calling off the push cuts both contacts and goals while leaving the clock 
   assert.deepEqual(way.until, { type: "instant", id: "start", offset: 0.6 });
   const second = secondsOf(jump);
   assert.ok(second("low") < 0.6 && 0.6 < second("takeoff"));
-  assertNear(second("air") - second("takeoff"), second("land") - second("air"), "apex");
+  assertFlight(jump);
 });
 
 test.each([BOTH, ONE])("a step moves the crouch and both landing sites together ($id)", (input) => {
@@ -162,6 +207,31 @@ describe("What a body on two legs does of it", (): void => {
   // Root to sole in the rest pose, including the offset of the hip and the middle of the sole.
   const LEG: number = Math.sqrt(0.09 * 0.09 + 0.9 * 0.9 + 0.03 * 0.03);
 
+  test.each(["body", "occurrence"] as const)("a flight drawn per %s keeps both halves equal and both landing places fixed", (per) => {
+    const { actOf, aside, secondOf, span } = checkVaried;
+    checkVaried({
+      seconds: 2.3, body: (who) => aside(who, placeStrider(who)),
+      numbers: { flight: { ...span(BOTH.flight, "takeoff", "land"), per } },
+      act: (who, { flight }) => [AutoMovieMotionJump.jump({ ...BOTH, id: actOf(who), body: who, flight })],
+      holds: (played, who) => {
+        const time = (name: string) => secondOf(played, who, name);
+        const start = played.pose(who, 0);
+        assertActJoins(played, who, [null, ...SOLES], ["takeoff", "air", "land"].map((beat) => `${actOf(who)}/${beat}`));
+        const height = (beat: string) => played.frame(who, null, time(beat)).position.y;
+        assertNear(time("air"), (time("takeoff") + time("land")) / 2, "mid-flight");
+        assert.ok(height("low") < start(null).position.y - 0.1);
+        assert.ok(height("air") > start(null).position.y + 0.05);
+        for (const beat of ["land", "absorbed", "stood"]) {
+          const pose = played.pose(who, time(beat));
+          for (const sole of SOLES) {
+            const rest = start(sole).position;
+            assertNear(distanceOf(pose(sole).position, { ...rest, z: rest.z + BOTH.ahead * LEG }), 0, who + " " + sole + " at " + beat);
+          }
+        }
+      },
+    });
+  });
+
   /** Compare the played clock and support changes with the original cut, including both speeds. */
   function jumpDetails(played: ReturnType<typeof playActs>): string {
     const index = played.motion.bodies.findIndex(({ id }) => id === "a");
@@ -197,6 +267,7 @@ describe("What a body on two legs does of it", (): void => {
     for (const [name, second] of [["still", 0.2], ["low", 0.5], ["takeoff", 0.75], ["air", 0.93], ["land", 1.11], ["absorbed", 1.41], ["stood", 1.91], ["end", 1.91]] as const)
       assertNear(played.second(`jumps/${name}`), second, name);
     const height = (second: number): number => played.frame("a", null, second).position.y;
+    assertActJoins(played, "a", [null, ...SOLES], ["jumps/takeoff", "jumps/air", "jumps/land"]);
     assertNear(height(0.2), height(0), "waits before sinking");
     assert.ok(height(0.5) < height(0) - 0.1, "sinks into crouch at low");
     assert.ok(height(0.93) > height(0) + 0.05, "rises in flight at air");
@@ -208,14 +279,39 @@ describe("What a body on two legs does of it", (): void => {
         assertNear(distanceOf(played.frame("a", sole, second).position, { ...played.frame("a", sole, 0).position, z: 0.03 + 0.4 * LEG }), 0, `${sole} on its foothold at ${second}`);
   });
 
-  test("off one foot, the other leg goes up with it, and both feet land", (): void => {
-    const played = playActs({ bodies: [GROUND, strider], statements: [AutoMovieMotionJump.jump(ONE)] }, jumpDetails);
+  test("a full left turn in flight goes through the far side and returns facing ahead", () => {
+    const played = playActs({
+      bodies: [GROUND, strider],
+      statements: [AutoMovieMotionJump.jump({ ...BOTH, ahead: 0, turns: 1 })],
+    }, jumpDetails);
+    const start = played.second("jumps/takeoff"), end = played.second("jumps/land");
+    assertActJoins(played, "a", [null, ...SOLES], ["jumps/takeoff", "jumps/air", "jumps/land"]);
+    let turn = 0, previous = 0;
+    for (let i = 0; i <= 32; ++i) {
+      const rotation = played.frame("a", null, start + (end - start) * i / 32).rotation;
+      const ahead = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+      const yaw = Math.atan2(ahead.x, ahead.z);
+      if (i > 0) turn += Math.atan2(Math.sin(yaw - previous), Math.cos(yaw - previous));
+      previous = yaw;
+    }
+    assertNear(turn * 180 / Math.PI, 360, "signed rotation in flight", 12);
+  });
+
+  test.each([["left", "right"], ["right", "left"]] as const)("off one foot, the %s leg goes up with it, and both feet land", (free, bears): void => {
+    const played = playActs({
+      bodies: [GROUND, strider],
+      statements: [AutoMovieMotionJump.jump({ ...ONE, step: { ...ONE.step, free } })],
+    }, jumpDetails);
     const [takeoff, air, land, stood] = ["takeoff", "air", "land", "stood"].map((name) => played.second(`hop/${name}`)) as [number, number, number, number];
     const height = (part: string | null, second: number): number => played.frame("a", part, second).position.y;
+    assertActJoins(played, "a", [null, ...SOLES], ["hop/takeoff", "hop/air", "hop/land"]);
     assertNear(land - takeoff, 0.4, "duration off the ground");
-    assertNear(height("rightToePads", takeoff), 0, "the right foot pushes off");
-    assert.ok(height("leftSole", takeoff) > 0, "the other leg has already lifted");
-    assert.ok(height("leftSole", air) > height("rightSole", air), "it is the higher one in the air");
+    assertNear(height(`${bears}ToePads`, takeoff), 0, "the supporting foot pushes off");
+    assert.ok(height(`${free}Sole`, takeoff) > 0, "the other leg has already lifted");
+    assert.ok(height(`${free}Sole`, air) > height(`${bears}Sole`, air), "it is the higher one in the air");
+    const step = 1e-6;
+    assert.ok(height(null, takeoff + step) > height(null, takeoff), "upward speed on departure");
+    assert.ok(height(null, land - step) > height(null, land), "downward speed on arrival");
     assert.ok(height(null, air) > height(null, takeoff), "the body goes up");
     for (const second of [land, stood])
       for (const sole of SOLES) assertNear(played.frame("a", sole, second).position.z, 0.03 + (0.4 + 0.5) * LEG, `${sole} on its foothold at ${second}`);
@@ -233,6 +329,16 @@ describe("What a body on two legs does of it", (): void => {
       assert.ok(sample?.type === "present" && sample.velocities && sample.rates);
       return { frames: sample.frames.slice(), velocities: sample.velocities.slice(), rates: sample.rates.slice() };
     };
+    for (const side of ["left", "right"] as const) {
+      const state = played.reader.read({ second: 0.6, side, rates: true });
+      const sample = state.bodies[index];
+      assert.ok(sample?.type === "present" && sample.velocities);
+      const speed = velocityAt(played, "a", null, 0.6, side);
+      for (const [i, axis] of (["x", "y", "z"] as const).entries())
+        assertNear(sample.velocities[i]!, speed[axis], `cut velocity along ${axis} from ${side}`, 0.001);
+      if (side === "right")
+        assert.ok(Array.from(state.relations).every((i) => played.motion.relations[i]!.statement.path[0] !== "jumps"));
+    }
     const left = atCut("left");
     const right = atCut("right");
     const events = played.motion.events.filter(({ statement, kind }) =>
@@ -252,6 +358,8 @@ describe("What a body on two legs does of it", (): void => {
   test.each([false, true])("cut in its push, it goes on from there without a jump, and neither takes off nor travels (ground %s)", (ground): void => {
     const played = cut(ground, 2.1);
     assert.ok(played.second("jumps/takeoff") > 0.6);
+    const air = played.second("jumps/air");
+    assertNear(air - played.second("jumps/takeoff"), played.second("jumps/land") - air, "apex after the cut");
     const place = (second: number, side?: "left") => played.frame("a", null, second, side).position;
     const left = played.frame("a", null, 0.6, "left");
     const right = played.frame("a", null, 0.6);

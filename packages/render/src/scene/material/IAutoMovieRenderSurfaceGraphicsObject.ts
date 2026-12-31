@@ -15,16 +15,29 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "../lighting/IAutoMovi
  * in the scene it mounted, as the semantic mask does.
  */
 export interface IAutoMovieRenderSurfaceGraphicsObject {
-  /** Apply the selected keys of the same retained shot before drawing its feeds. */
-  apply(view: Pick<IAutoMovieFilmView, "shotId" | "surfaceGraphics">): void;
+  /** Apply the selected keys and resolved screen clocks of the same retained shot before drawing its feeds and media layers. */
+  apply(
+    view: Pick<IAutoMovieFilmView, "shotId" | "surfaceGraphics"> & {
+      readonly shotSecond?: number;
+    },
+  ): void;
 
   /**
-   * Draw every shown feed layer's camera view into its own render target, at
-   * the scene's current placement; call it after `apply` and the scene's own
-   * placement, before drawing the frame. Inside a feed every feed layer draws
-   * as its graphic's background, so a screen never shows itself. The renderer's
-   * render target is restored, and a camera `camera` cannot resolve throws.
-   * Does nothing when no feed is shown.
+   * Lazily fetch and index visible moving-footage assets needed by the last
+   * `apply` view before synchronous `renderFeeds`. Offscreen screens, dark
+   * clocks and `depth >= 1` calls return immediately with zero fetches and
+   * zero frame decodes.
+   */
+  ready?(viewer?: THREE.Camera, depth?: number): Promise<void>;
+
+  /**
+   * Draw every shown feed, shot and moving-footage screen layer into its own
+   * render target or frame texture at the scene's current placement; call it
+   * after `apply` and the scene's own placement, before drawing the frame.
+   * Inside a feed or shown shot (`depth >= 1`), every dynamic screen layer draws
+   * as its graphic's background, so a screen never shows itself and dynamic
+   * screens stay one level deep. The renderer's render target is restored.
+   * Does nothing when no dynamic screen layer is shown.
    *
    * With `response`, the film's optics at the drawn second, each feed is drawn
    * through its own `AutoMovieRenderFilmResponseStage`, so the screen shows the
@@ -34,9 +47,9 @@ export interface IAutoMovieRenderSurfaceGraphicsObject {
    * Without it the scene's linear light is drawn into the target as it is,
    * which suits only light values already scaled to a display.
    *
-   * With `viewer`, the camera of the frame, a feed whose screens all lie outside
-   * its view keeps its last picture, which the frame does not show. Leave it out
-   * where another view reads the screens too, as a bake of light probes does.
+   * With `viewer`, the camera of the frame, a screen outside its view prepares
+   * no shot, draws no feed and decodes no footage frame. Leave it out where
+   * another view reads the screens too, as a bake of light probes does.
    */
   renderFeeds(
     renderer: IAutoMovieRenderFilmResponseRenderer,
@@ -44,6 +57,7 @@ export interface IAutoMovieRenderSurfaceGraphicsObject {
     camera: (id: string) => THREE.Camera | undefined,
     response?: IAutoMovieRenderSurfaceGraphicsObject.IResponsePass,
     viewer?: THREE.Camera,
+    depth?: number,
   ): void;
 
   /**

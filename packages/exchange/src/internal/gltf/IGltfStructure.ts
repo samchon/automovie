@@ -27,4 +27,6 @@ export interface IGltfStructure {
   /** Sidecar files, distinct and in code-unit order of their URIs. */
   resources: IAutoMovieExternalModelResource[];
   source: IAccessorSource;
+  /** Admitted URI image bytes by `images` index (`null` for `bufferView` or missing entries). */
+  imageBytes?: readonly (Uint8Array | null)[];
 }

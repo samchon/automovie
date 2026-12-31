@@ -12,7 +12,10 @@ export interface IAutoMovieMotionPlacing {
   /** The frame it is stated in, such as the middle between the footholds. */
   readonly in: IAutoMovieFrameReference;
 
-  /** Its place, metres or shares of a length. An absent axis is open, and so is an absent place. */
+  /**
+   * Coordinates in metres or shares of a length. `along` shifts the origin in
+   * the axes of `in`. An absent coordinate stays open even with that shift.
+   */
   readonly place?: IAutoMovieFrameOffset.IShift;
 
   /** Its turn about `+Y` of `in`, degrees. Absent, open. */

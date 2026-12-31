@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanEarPlate } from "@automovie/interface";
-import { test } from "vitest";
+import { beforeAll, test } from "vitest";
 
-import { AutoMovieHumanParameters as Human } from "../../../generation/anatomy/AutoMovieHumanParameters";
+import { AutoMovieHumanParameters } from "../../../generation/anatomy/AutoMovieHumanParameters";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
@@ -30,16 +30,45 @@ const ROUND_OFF_MM: number = 1e-9;
 // The root meets the head to a thousandth of the finest cell of the skin, which is a millimetre.
 const MET_MM: number = 1e-3;
 
-test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and couples the shell and hollow on %s", (name) => {
+type Name = "smallWoman" | "largeMan";
+
+// An inclined test plane needs only the measured ear. The two
+// full-head comparisons use the same unmodified reference, while
+// the authored right ear gets an independent drawing.
+function reference(name: Name) {
   const { params } = HUMAN_TEST_PEOPLE[name];
   const measures = humanBodyAnatomyResolve(params);
-  const joints = humanCanonicalJointsOf(params);
   const identity = humanHeadAnatomyResolve(params, measures);
-  const neck = layHumanTestNeck(joints, measures, identity);
-  const { head } = layHumanFace(joints, measures, identity, neck, []);
-  const ear = shapeHumanEar(head, identity.earPair.left);
+  const prepare = () => {
+    const joints = humanCanonicalJointsOf(params);
+    const neck = layHumanTestNeck(joints, measures, identity);
+    const { head, landmarks } = layHumanFace(joints, measures, identity, neck, []);
+    const ear = shapeHumanEar(head, identity.earPair.left);
+    return { joints, neck, head, landmarks, ear };
+  };
+  let original: ReturnType<typeof prepare> | undefined;
+  const face = () => {
+    original ??= prepare();
+    return original;
+  };
+  return { identity, measures, face };
+}
+
+let small: () => ReturnType<typeof reference>;
+beforeAll(() => {
+  let subject: ReturnType<typeof reference> | undefined;
+  small = () => {
+    subject ??= reference("smallWoman");
+    return subject;
+  };
+  return () => { subject = undefined; };
+});
+
+test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and couples the shell and hollow on %s", (name) => {
+  const { face, identity } = name === "smallWoman" ? small() : reference(name);
+  const { head, ear } = face();
   const [back, up] = ear.middle;
-  const axis = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => V.sub(ear.place(point), head.tragion);
+  const axis = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.sub(ear.place(point), head.tragion);
   const rear = axis([1, 0, 0]);
   const vertical = axis([0, 1, 0]);
   const normal = axis([0, 0, 1]);
@@ -47,16 +76,16 @@ test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and 
     const shaped = applyHumanEarPlate(ear, plate);
     assert.deepEqual(shaped.place([0, 0, 0]), head.tragion);
     const origin = shaped.place([back, up, 0]);
-    const tip = V.sub(shaped.place(shaped.edge(0.25)), origin);
-    const root = V.sub(shaped.place(shaped.edge(0.5)), shaped.place(shaped.edge(0)));
-    const planar = plate.length * M.cos(M.radians(plate.droop));
-    assert.ok(nclose(V.dot(vertical, root), plate.rootWidth, ROUND_OFF_MM));
-    assert.ok(nclose(V.norm(tip), plate.length, ROUND_OFF_MM));
-    assert.ok(nclose(V.dot(vertical, tip), -plate.length * M.sin(M.radians(plate.droop)), ROUND_OFF_MM));
-    assert.ok(nclose(V.dot(rear, tip), planar * M.cos(M.radians(plate.sweep)), ROUND_OFF_MM));
-    assert.ok(nclose(V.dot(normal, tip), planar * M.sin(M.radians(plate.sweep)), ROUND_OFF_MM));
+    const tip = AutoMovieGeometrySolidVector.sub(shaped.place(shaped.edge(0.25)), origin);
+    const root = AutoMovieGeometrySolidVector.sub(shaped.place(shaped.edge(0.5)), shaped.place(shaped.edge(0)));
+    const planar = plate.length * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(plate.droop));
+    assert.ok(nclose(AutoMovieGeometrySolidVector.dot(vertical, root), plate.rootWidth, ROUND_OFF_MM));
+    assert.ok(nclose(AutoMovieGeometrySolidVector.norm(tip), plate.length, ROUND_OFF_MM));
+    assert.ok(nclose(AutoMovieGeometrySolidVector.dot(vertical, tip), -plate.length * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(plate.droop)), ROUND_OFF_MM));
+    assert.ok(nclose(AutoMovieGeometrySolidVector.dot(rear, tip), planar * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(plate.sweep)), ROUND_OFF_MM));
+    assert.ok(nclose(AutoMovieGeometrySolidVector.dot(normal, tip), planar * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(plate.sweep)), ROUND_OFF_MM));
     const [end] = ear.edge(0.25);
-    const span = (x: number): number => V.norm(V.sub(shaped.place([x, up + 1, 0]), shaped.place([x, up, 0])));
+    const span = (x: number): number => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(shaped.place([x, up + 1, 0]), shaped.place([x, up, 0])));
     assert.ok(nclose(span(end), span(back) * plate.taper, ROUND_OFF_MM));
     // The fitted head uses the same coordinates as the drawn root.
     const out = shaped.head(back, up);
@@ -77,14 +106,13 @@ test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and 
       for (const row of rows)
         for (const point of row) {
           assert.ok(point[0] > 0);
-          assert.ok(V.norm(V.sub(point, head.tragion)) < identity.height);
+          assert.ok(AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, head.tragion)) < identity.height);
         }
   }
 });
 
 test("a plate meets the inclined side of the head at the root", (): void => {
-  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
-  const measurements = humanHeadAnatomyResolve(params).earPair.left;
+  const measurements = small().identity.earPair.left;
   for (const slope of [0, 0.14, -0.06]) {
     let reads: number = 0;
     const side = (height: number, ahead: number): number => {
@@ -105,7 +133,7 @@ test("a plate meets the inclined side of the head at the root", (): void => {
 
 test("the projection tests the last correction at a tangency", () => {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
-  const measurements = humanHeadAnatomyResolve(HUMAN_TEST_PEOPLE.smallWoman.params).earPair.left;
+  const measurements = small().identity.earPair.left;
   const ear = shapeHumanEar({ tragion: [65, 1500, 0], side: () => 65 }, measurements,
     undefined, undefined, 0, (note) => notes.push(note));
   // The first step halves the remaining distance. For a quadratic
@@ -126,7 +154,7 @@ test("the projection tests the last correction at a tangency", () => {
 
 test("a plate parallel to the side reports the unresolved gap in millimetres", (): void => {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
-  const measurements = humanHeadAnatomyResolve(HUMAN_TEST_PEOPLE.smallWoman.params).earPair.left;
+  const measurements = small().identity.earPair.left;
   const ear = shapeHumanEar({ tragion: [65, 1500, 0], side: () => 65 }, measurements,
     undefined, undefined, 0, (note) => notes.push(note));
   assert.equal(ear.head(0, 10, ([, up, out]) => [67, up, out]), 0);
@@ -137,12 +165,8 @@ test("a plate parallel to the side reports the unresolved gap in millimetres", (
 });
 
 test("a face with one shaped ear keeps its landmarks and its other ear", (): void => {
-  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
-  const measures = humanBodyAnatomyResolve(params);
-  const joints = humanCanonicalJointsOf(params);
-  const identity = humanHeadAnatomyResolve(params, measures);
-  const neck = layHumanTestNeck(joints, measures, identity);
-  const { head, landmarks } = layHumanFace(joints, measures, identity, neck, []);
+  const { measures, identity, face: original } = small();
+  const { joints, neck, head, landmarks, ear: plain } = original();
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const plate: IAutoMovieHumanEarPlate = PLATES[1]!;
   const face = drawHumanFace(joints, measures, identity, neck, notes, undefined, {
@@ -150,13 +174,13 @@ test("a face with one shaped ear keeps its landmarks and its other ear", (): voi
   });
   assert.deepEqual(face.landmarks, landmarks);
   const { left } = identity.earPair;
-  const { ear, earHollow } = drawHumanEar(shapeHumanEar(head, left));
+  const { ear, earHollow } = drawHumanEar(plain);
   assert.deepEqual(face.sketches.ear, { ...ear, half: left.breadth / 2 });
   assert.deepEqual(face.sketches.earHollow, earHollow);
   // The right drawing is still in the mirrored frame. Its tip lies as far out as the plate is long.
   const drawn = face.sketches["ear.right"]!;
   const reach = ({ rows }: Pick<typeof drawn, "rows">): number =>
-    Math.max(...rows.flat().map((point) => V.norm(V.sub(point, head.tragion))));
+    Math.max(...rows.flat().map((point) => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, head.tragion))));
   assert.ok(reach(drawn) > reach(ear));
   assert.ok(face.sketches["earHollow.right"]);
   assert.deepEqual(notes.filter(({ contract }) => contract === "outline outside the concha").map(({ node }) => node), ["ear.right"]);
@@ -169,13 +193,13 @@ test("ear plate admission preserves valid sides and reports every invalid dimens
     design: { parts: { ears: { left: { factory: "anatomical", revision: "1", plate }, right } } },
   });
   const pair = author(PLATES[2]!);
-  const admitted = Human.admit(pair);
+  const admitted = AutoMovieHumanParameters.admit(pair);
   assert.ok(admitted.success);
   assert.deepEqual(admitted.value.parameters.design, pair.design);
   assert.ok(Object.isFrozen(admitted.value.parameters.design?.parts?.ears?.left?.plate));
-  assert.deepEqual(Human.restore(admitted.value.identity).value, admitted.value);
+  assert.deepEqual(AutoMovieHumanParameters.restore(admitted.value.identity).value, admitted.value);
   const bad = { length: 0, rootWidth: -1, taper: -0.5, tipCurvature: 1.1, sweep: 90, droop: -90 };
-  const partial = Human.admit(author(bad));
+  const partial = AutoMovieHumanParameters.admit(author(bad));
   assert.ok(!partial.success && partial.value);
   assert.deepEqual(partial.errors.map((error) => error.path),
     Object.keys(bad).map((key) => "$.design.parts.ears.left.plate." + key));

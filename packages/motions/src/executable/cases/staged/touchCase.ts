@@ -9,7 +9,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { sideOfPart } from "../../../internal/whole-body/sideOfPart";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { playRows } from "./playRows";
@@ -25,32 +25,39 @@ import { tilted } from "../../../internal/whole-body/tilted";
 export function touchCase(name: string, { touches, wears, back = 0.5, also = [], stands }: touchCase.IShown): IStagedCase {
   const [{ arrives: comes }] = touches;
   const shown: number = touches.reduce((sum, { arrives, lasts }) => sum + arrives + lasts, 0);
-  const acts = (): readonly IAutoMovieStagingStatement[] => touches.map(({ arrives, lasts, ends, fingers = {} }, index) => {
-    const [first, ...others] = ends.map(([end, on, tilt = 35], order): AutoMovieMotionTouch.IEnd => {
-      const side: AutoMovieBodySide = sideOfPart(end);
-      // One end of a hand brings its fingers along and takes the hand back.
-      const leads: boolean = ends.findIndex(([other]) => sideOfPart(other) === side) === order;
-      const [bend, ...bends] = leads ? fingerBends(side, fingers[side] ?? {}) : [];
-      const palm: IAutoMovieFrameReference = onPart("a", `${side}Palm`);
-      return {
-        type: "rests", strokes: null,
-        touch: { a: typeof on === "string" ? onPart("a", on) : on, b: onPart("a", end), hold: tilted(tilt) },
-        shape: bend === undefined ? null : { bends: [bend, ...bends], arrives },
-        returns: leads && index === touches.length - 1 ? { end: palm, target: held(palm, STAGE_START), arrives: back, stance: UNSTATED } : null,
-      };
+  return standingCase(name, BEGIN + shown + back + 0.3, () => {
+    const used = stands === undefined ? new Set<AutoMovieBodySide>() : undefined;
+    const acts = touches.map(({ arrives, lasts, ends, fingers = {} }, index) => {
+      const led = new Set<AutoMovieBodySide>();
+      const [first, ...others] = ends.map(([end, on, tilt = 35]): AutoMovieMotionTouch.IEnd => {
+        const side: AutoMovieBodySide = sideOfPart(end);
+        // One end of a hand brings its fingers along and takes the hand back.
+        const leads = !led.has(side);
+        if (leads) {
+          led.add(side);
+          used?.add(side);
+        }
+        const [bend, ...bends] = leads ? fingerBends(side, fingers[side] ?? {}) : [];
+        const palm = leads && index === touches.length - 1 ? onPart("a", `${side}Palm`) : null;
+        return {
+          type: "rests", strokes: null,
+          touch: { a: typeof on === "string" ? onPart("a", on) : on, b: onPart("a", end), hold: tilted(tilt) },
+          shape: bend === undefined ? null : { bends: [bend, ...bends], arrives },
+          returns: palm !== null ? { end: palm, target: held(palm, STAGE_START), arrives: back, stance: UNSTATED } : null,
+        };
+      });
+      return AutoMovieMotionTouch.touch({
+        id: `touch${index}`, location: here(), from: index === 0 ? at(STAGE_START.id, BEGIN) : at(`touch${index - 1}/leaves`),
+        ends: [first!, ...others], arrives, lasts, stance: UNSTATED,
+      });
     });
-    return AutoMovieMotionTouch.touch({
-      id: `touch${index}`, location: here(), from: index === 0 ? at(STAGE_START.id, BEGIN) : at(`touch${index - 1}/leaves`),
-      ends: [first!, ...others], arrives, lasts, stance: UNSTATED,
-    });
-  });
-  const rests: readonly AutoMovieBodySide[] = SIDES.filter((side) => stands === undefined && !touches.some(({ ends }) => ends.some(([end]) => sideOfPart(end) === side)));
-  return standingCase(name, BEGIN + shown + back + 0.3, () => [
-    ...acts(),
-    ...(wears === undefined ? [] : [playRows.once("wears", BEGIN, wears, [comes, shown - comes, back])]),
-    ...rests.map((side) => seen.moved(`${side}Palm`, STAGE_START.id, "touch0/contact", { most: 0.05 })),
-    ...also,
-  ], stands);
+    return [
+      ...acts,
+      ...(wears === undefined ? [] : [playRows.once("wears", BEGIN, wears, [comes, shown - comes, back])]),
+      ...(used === undefined ? [] : SIDES.flatMap((side) => used.has(side) ? [] : [bodySeen.moved(`${side}Palm`, STAGE_START.id, "touch0/contact", { most: 0.05 })])),
+      ...also,
+    ];
+  }, stands);
 }
 export namespace touchCase {
   /** What a person touches with the hands. */

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -38,7 +38,7 @@ export function matchPieces(
   const carried = { matter: "wood", ...(on !== undefined ? { on } : {}) } as const;
   const [first, second, ...rest] = profile.map(({ along, out }) => ({
     y: scaled<string>(along, headLength),
-    radius: scaled<string>(0.5 * out, headDiameter),
+    radius: scaled<string>(scaled<never>(0.5, out), headDiameter),
   }));
   return {
     stick: {

@@ -143,6 +143,71 @@ describe("playViewerTransport", (): void => {
     }
   });
 
+  test("resolving replacement start B after rate change leaves B anchor, clock, jump, errors and notifications untouched when superseded A settles or rejects", async (): Promise<void> => {
+    for (const endA of ["settle", "refuse"] as const) {
+      const sound: ISound = record(false);
+      const driven: IDrivenViewerTransport = driveViewerTransport({
+        audio: sound.audio,
+        settings: { interval: [0, 4], rate: 1 },
+      });
+      let notifications: number = 0;
+      const listener = (): void => {
+        ++notifications;
+      };
+      driven.state.listeners.add(listener);
+
+      // Start A at rate=1 (pending[0]).
+      const startA: Promise<void> = playViewerTransport(driven.state);
+      assert.equal(sound.starts.length, 1);
+      assert.equal(sound.pauses, 1);
+
+      // Change rate to 2 while A is still pending -> stops A and launches start B (pending[1]).
+      setViewerTransport(driven.state, { rate: 2 });
+      assert.equal(sound.starts.length, 2);
+      assert.equal(sound.pauses, 2);
+      assert.deepEqual(sound.starts, [
+        [0, 1, undefined],
+        [0, 2, undefined],
+      ]);
+
+      // Resolve B first and advance the clock so B has a live anchor and elapsed time.
+      sound.pending[1]!.settle();
+      await Promise.resolve();
+      await Promise.resolve();
+      driven.elapse(0.5);
+      tickViewerTransport(driven.state);
+
+      const anchorB: number = driven.state.anchor;
+      const secondsB: number = driven.state.snapshot.seconds;
+      const jumpB: number = driven.state.snapshot.jump;
+      const notifyB: number = notifications;
+      assert.equal(driven.state.snapshot.playing, true);
+      assert.equal(driven.state.snapshot.rate, 2);
+      assert.equal(driven.state.snapshot.error, null);
+      assert.equal(secondsB, 1);
+
+      // Late settlement or rejection of superseded start A must not alter B in any way.
+      sound.pending[0]![endA](new Error("late A refusal"));
+      await startA;
+      await Promise.resolve();
+      assert.equal(driven.state.anchor, anchorB);
+      assert.equal(driven.state.snapshot.seconds, secondsB);
+      assert.equal(driven.state.snapshot.jump, jumpB);
+      assert.equal(driven.state.snapshot.playing, true);
+      assert.equal(driven.state.snapshot.rate, 2);
+      assert.equal(driven.state.snapshot.error, null);
+      assert.equal(notifications, notifyB);
+      assert.equal(sound.starts.length, 2);
+      assert.equal(sound.pauses, 2);
+
+      // Clean pause/stop after B ran.
+      pauseViewerTransport(driven.state);
+      assert.equal(driven.state.snapshot.playing, false);
+      assert.equal(sound.pauses, 3);
+      driven.state.listeners.delete(listener);
+    }
+  });
+
   test("records and rethrows a sound refusal, stopped", async (): Promise<void> => {
     const sound: ISound = record(false);
     const driven: IDrivenViewerTransport = driveViewerTransport({

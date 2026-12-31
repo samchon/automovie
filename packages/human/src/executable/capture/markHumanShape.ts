@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple, IAutoMovieMark } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../../internal/profile-loft/IHumanSkinSketch";
+import type { IHumanSurface } from "../../internal/profile-loft/IHumanSurface";
 
 type ISketch = Pick<IHumanSkinSketch, "rows" | "start" | "end">;
 
@@ -20,6 +21,7 @@ export function markHumanShape(
   parts: readonly string[],
   sketches: Readonly<Record<string, ISketch>>,
   asks: (kind: string) => boolean = () => true,
+  surface?: Pick<IHumanSurface, "positions" | "boundaries" | "openBoundaries">,
 ): IShapeMarks {
   const marks: IAutoMovieMark[] = [];
   const curves: boolean = asks("sketch");
@@ -58,6 +60,35 @@ export function markHumanShape(
         if (curves) points.push(...world);
       });
     });
+  }
+  if (surface?.boundaries) {
+    const lines = asks("boundary");
+    const rows = asks("boundary/point");
+    if (lines || rows) for (const [name, ids] of Object.entries(surface.boundaries)) {
+      const points: number[] = [];
+      for (const [index, v] of ids.entries()) {
+        const n = 3 * v;
+        if (v < 0 || n + 2 >= surface.positions.length)
+          throw new RangeError(`Missing physical row ${v} on ${name}.`);
+        // These points are already in skin metres, including the actual
+        // right side. The camera axes are left, up, forward.
+        const world = [-surface.positions[n + 2]!, surface.positions[n + 1]!, surface.positions[n]!];
+        if (lines) points.push(...world);
+        if (rows) marks.push({
+          path: `${name}/${index}/${v}`, kind: "boundary/point", label: `physical row ${v}`,
+          color: 0x9d4edd, flagged: false, anchor: null, shape: { type: "points", points: world },
+        });
+      }
+      if (lines) {
+        // A web, nail bank or margin can have both ends on the same
+        // closed loop. Joining these ends invents a chord across the skin.
+        const closed = !surface.openBoundaries?.has(name);
+        marks.push({
+          path: name, kind: "boundary", label: name, color: 0x00866d, flagged: false, anchor: null,
+          shape: { type: "polyline", points, closed },
+        });
+      }
+    }
   }
   return { marks, count };
 }

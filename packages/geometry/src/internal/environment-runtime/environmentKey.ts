@@ -2,6 +2,7 @@ import type { IAutoMovieModelReader } from "@automovie/interface";
 
 import type { IPathTree } from "../path-tree/IPathTree";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { installationKey } from "./installationKey";
 
 /**
  * Tell one input of a layout from another. A placed model stands there by its publication,
@@ -9,9 +10,42 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
  * its meshes is read.
  */
 export function environmentKey(
-  { source, scope, models, unavailable }: IEnvironmentInput,
+  {
+    source,
+    scope,
+    models,
+    postures,
+    unavailable,
+    parts,
+    riding,
+    layouts,
+    ways,
+    spaceSights,
+    spaceLinks,
+    spaceStationAnchors,
+    spaceStations,
+    kinds,
+  }: IEnvironmentInput,
 ): object {
-  return { source, scope, unavailable, models: nameTree(models) };
+  return { source, scope, unavailable, models: nameTree(models),
+    ...(postures && { postures: Array.from(postures, ([id, { sample, frame, slide }]) =>
+      [id, sample.state, frame, slide]) }),
+    ...(ways && { ways: ways.map(({ path, track, sections }) => ({
+      path, track, sections: sections.map((section) => section.source),
+    })) }),
+    ...(parts && { parts: parts.map(({ model, installation, ...rest }) => ({
+      ...rest, model: nameModel(model), ...(installation && { installation: installationKey(installation) }),
+    })) }),
+    ...(riding?.length && { riding }),
+    ...(layouts && { layouts: layouts.map(({ path, frame, iterations, input }) => ({
+      path, frame, iterations, input: input.key ?? environmentKey(input),
+    })) }),
+    ...(spaceSights && { spaceSights }),
+    ...(spaceLinks?.length && { spaceLinks }),
+    ...(spaceStationAnchors?.length && { spaceStationAnchors }),
+    ...(spaceStations?.length && { spaceStations }),
+    ...(kinds?.size ? { kinds: [...kinds.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) } : {}),
+  };
 }
 
 interface INamed {
@@ -19,6 +53,7 @@ interface INamed {
   readonly id: string;
   readonly name: string;
   readonly joints: number;
+  readonly controls: IEnvironmentInput.IModel["controls"];
   readonly laws: number;
   readonly poses: ReadonlyMap<string, IAutoMovieModelReader.IState | undefined>;
 }
@@ -54,7 +89,7 @@ function nameTree(
 }
 
 function nameModel(
-  { publication: { key, model }, joints, laws, poses }: IEnvironmentInput.IModel,
+  { publication: { key, model }, joints, laws, poses, controls }: IEnvironmentInput.IModel,
 ): INamed {
   const namedPoses: Map<string, IAutoMovieModelReader.IState | undefined> = new Map();
   if (poses)
@@ -66,6 +101,7 @@ function nameModel(
     id: model.id,
     name: model.name,
     joints: joints.length,
+    controls,
     laws: laws.length,
     poses: namedPoses,
   };

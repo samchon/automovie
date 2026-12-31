@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
-import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ISeparationCore } from "./ISeparationCore";
 import { SEPARATION_BOX_LOOPS } from "./SEPARATION_BOX_LOOPS";
@@ -21,14 +20,14 @@ import { prepareSeparationRound } from "./prepareSeparationRound";
 export function prepareSeparationCore(
   shape: IAutoMoviePhysicalShape | IAutoMovieRigSolidCylinder,
 ): ISeparationCore {
-  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = preparePoint(
-    shape.transform,
-  );
-  if (shape.kind === "cylinder")
+  if (shape.kind === "cylinder") {
+    const { position, rotation } = shape.transform;
+    const axis = rotateVector(rotation, { x: 0, y: 1, z: 0 });
     return prepareSeparationRound(
-      [-shape.halfLength, shape.halfLength].map((y) => place({ x: 0, y, z: 0 })),
-      rotateVector(shape.transform.rotation, { x: 0, y: 1, z: 0 }), shape.radius, 0,
+      [-shape.halfLength, shape.halfLength].map((y) => rotateVector(rotation, { x: 0, y, z: 0 })),
+      axis, shape.radius, 0, position,
     );
+  }
   if (shape.kind === "sphere")
     return assembleSeparationCore(shape.transform, [{ x: 0, y: 0, z: 0 }], [], [], shape.radius);
   if (shape.kind === "capsule")
@@ -57,7 +56,7 @@ export function prepareSeparationCore(
   }
   const hull = readPhysicalShapeHull(shape);
   if (hull.faces.length === 0)
-    return prepareSeparationHull(shape.points.map(place), 0);
+    return prepareSeparationHull(shape.points, 0, null, shape.transform);
   const { vertices } = hull;
   // A face's corners are the hull's vertices. A copied hull keeps their
   // coordinates and not their identity; index vertices once in O(V).

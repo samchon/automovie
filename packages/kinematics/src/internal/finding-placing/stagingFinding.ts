@@ -13,7 +13,7 @@ export function stagingFinding(
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
   return {
     domain: "compiler",
-    producer: "AutoMovieCompilerStagingCompilation.install",
+    producer: "AutoMovieKinematicsFindingPlacing.write",
     severity: "error",
     path: "",
     sources: [],

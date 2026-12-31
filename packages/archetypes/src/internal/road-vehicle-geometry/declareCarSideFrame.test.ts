@@ -2,8 +2,9 @@ import type { IAutoMovieModelReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { asPartCase } from "../../executable/cases/internal/asPartCase";
 import { CAR_INPUTS } from "../../executable/cases/internal/CAR_INPUTS";
-import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCar } from "../../templates/vehicles/AutoMovieArchetypeCar";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
@@ -11,7 +12,7 @@ import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixt
 for (const [kind, rows] of [["sedan", 2], ["hatchback", 2], ["van", 1], ["pickup", 2]] as const)
   test(`the side of a ${kind} is shut round its windows, which still travel with their doors`, () => {
     const { reader, affordance } = prepareArchetype(
-      AutoMovieArchetypeCar.create({ ...CAR_INPUTS[kind], kind }, 7),
+      asPartCase("car", AutoMovieArchetypeCar.part({ ...CAR_INPUTS[kind], kind }), { seed: 7 }),
       { tables: ["extent", "gap"], sites: [] },
     );
     const { gap: shut, inset } = AutoMovieArchetypeCar.BUILD.door;

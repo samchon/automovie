@@ -1,4 +1,4 @@
-import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
+import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -51,11 +51,11 @@ const SCATTERED: readonly ISupportContact[] = [
 
 test("both curved rims of an opening end with a proof", () => {
   const region = prepareSupportRegion({ contacts: SCATTERED, tolerance: 1e-4 })({
-    x: MASS * 0.3471236181664856, y: MASS * (Gravity.STANDARD + 0.004172514427533636), z: MASS * 0.4114439314750228,
+    x: MASS * 0.3471236181664856, y: MASS * (AutoMovieGeometryGravity.STANDARD + 0.004172514427533636), z: MASS * 0.4114439314750228,
   });
   assert.ok(region.success);
   assert.equal(region.open.length, 2);
-  assert.ok(region.load >= 64 * MASS * Gravity.STANDARD, String(region.load));
+  assert.ok(region.load >= 64 * MASS * AutoMovieGeometryGravity.STANDARD, String(region.load));
   // Each edge leaves the opening, so every place along it stays on the inside at last.
   for (const { normal } of region.edges)
     for (const way of region.open) assert.ok(normal.x * way.x + normal.z * way.z < 0);

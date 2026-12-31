@@ -52,10 +52,26 @@ test("the ground also reaches a toe pad between two five-degree directions", () 
       return [x, y - (place === 1 && direction === 262.5 ? 1.5 : 0), z];
     },
   };
-  // The pad must meet the floor in front of the joint, not below it.
-  const stood = standHumanTube(toe, [base.frame(0).origin, base.frame(1).origin], "end");
+  // Exhaust the old sole grid, including intermediate 7.5-degree toe
+  // bearings. Each ray forward of the pivot limits the supporting slope.
+  let slope: number = Infinity;
+  for (let i: number = 0; i <= 96; ++i)
+    for (let j: number = 0; j < 72; ++j) {
+      if (j % 2 && j % 3) continue;
+      const [, y, z] = toe.at(-0.5 + 1.5 * i / 96, 180 + j * 2.5);
+      if (z > 0) slope = Math.min(slope, y / z);
+    }
   assert.equal(reads, 97 * 48);
+  // One coarse pass at 15 degrees plus the intermediate toe bearings,
+  // then at most a 40-degree sector at full resolution on each row.
+  const budget: number = 17 * 24 + 97 * (9 + 3);
+  assert.ok(reads > budget);
+  reads = 0;
+  visits.clear();
+  const stood = standHumanTube(toe, [base.frame(0).origin, base.frame(1).origin], "end");
+  assert.ok(reads <= budget, `${reads} probes`);
   assert.equal(visits.size, reads);
+  assert.equal(stood.frame(1).origin[1], 11 - slope * LENGTH);
   const pad = stood.at(1, 262.5);
   assert.ok(Math.abs(pad[1]) < 1e-9);
   assert.ok(lowest(stood, 1) > 0.2);

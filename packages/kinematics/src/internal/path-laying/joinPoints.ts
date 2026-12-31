@@ -1,4 +1,5 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { ISplinePoint } from "./ISplinePoint";
 import type { IWayPart } from "./IWayPart";
@@ -18,11 +19,49 @@ import { roundPoints } from "./roundPoints";
  *
  * @reference [ajian-motion](https://github.com/Ajian-Motion/ajian-motion): shape-limited Hermite and endpoint secant slopes.
  * @param same Whether two values are one, so that only rest can be between them.
+ * @param work Charged an attempt for each spline, and what each one charges for itself.
  */
 export function joinPoints(
   points: readonly IWayPoint[],
   timed: boolean,
   same: (a: readonly number[], b: readonly number[]) => boolean,
+  tolerance?: number,
+  work?: IAutoMovieWorkObserver,
+): IWayPart {
+  if (!points.some((point, index) => index > 0 && point.incoming))
+    return joinContinuous(points, timed, same, tolerance, work);
+  // Each incoming state closes one spline. Never let a neighbour across
+  // the cut influence even an inferred tangent on this side.
+  const times: number[] = [points[0]!.at];
+  const coefficients: number[] = [];
+  let splitBend = false;
+  let first = 0;
+  for (let i = 1; i < points.length; ++i) {
+    const end = points[i]!;
+    if (!end.incoming && i + 1 < points.length) continue;
+    const run = points.slice(first, i);
+    run.push(end.incoming ? { ...end, ...end.incoming } : end);
+    const part = joinContinuous(run, timed, same, tolerance, work);
+    if (part.unresolved) return part;
+    if (part.splitBend) splitBend = true;
+    for (let k = 1; k < part.times.length; ++k) times.push(part.times[k]!);
+    for (const value of part.coefficients) coefficients.push(value);
+    first = i;
+  }
+  const last = points.at(-1)!;
+  return {
+    times, coefficients,
+    ...(splitBend && { splitBend: true as const }),
+    ...(last.incoming && { terminal: Float64Array.from(last.value) }),
+  };
+}
+
+function joinContinuous(
+  points: readonly IWayPoint[],
+  timed: boolean,
+  same: (a: readonly number[], b: readonly number[]) => boolean,
+  tolerance?: number,
+  work?: IAutoMovieWorkObserver,
 ): IWayPart {
   const last: number = points.length - 1;
   const width: number = points[0]!.value.length;
@@ -48,6 +87,7 @@ export function joinPoints(
   });
 
   const times: number[] = [points[0]!.at];
+  let splitBend: boolean = false;
   const coefficients: number[] = [];
   const borders: readonly number[] = [...cuts].sort((a, b) => a - b);
   for (let run: number = 1; run < borders.length; ++run) {
@@ -59,11 +99,13 @@ export function joinPoints(
         slope: slopes[from + index]!,
         round: index === 0 || index === to - from ? 0 : round,
       })),
+      work,
     );
     const hard: Map<number, readonly number[]> = new Map();
     let part: IWayPart | null = null;
     // Run at most 2 global spline solves, then locally clamp any remaining steep Hermite slopes in O(P).
     for (let pass: number = 0; !part; ++pass) {
+      work?.debit("attempts");
       const fitted: IWayPart = fitSpline(
         points.slice(from, to + 1).map((point, index): ISplinePoint => {
           const stated: ISplinePoint["slope"] = slopes[from + index]!;
@@ -75,7 +117,10 @@ export function joinPoints(
             hard: hard.has(from + index),
           };
         }),
+        tolerance,
+        work,
       );
+      if (fitted.unresolved) return fitted;
       if (!timed) {
         part = fitted;
         break;
@@ -97,14 +142,16 @@ export function joinPoints(
         part = fitted;
       } else if (pass >= 1) {
         // Clamp any remaining over-steep slopes directly via local Hermite piece assembly in O(P).
+        work?.debit("operations", fitted.coefficients.length);
         part =
           assembleClampedHermite(fitted, points, placed, slopes, hard, from, to, width);
       }
     }
     times.push(...part.times.slice(1));
+    if (part.splitBend) splitBend = true;
     coefficients.push(...part.coefficients);
   }
-  return { times, coefficients };
+  return { times, coefficients, ...(splitBend && { splitBend: true as const }) };
 }
 
 /** Maximum scale factor in `(0, 1]` keeping `slope` within `STEEPEST` times both adjacent secants. */
@@ -203,7 +250,7 @@ function assembleClampedHermite(
     const v1: readonly number[] = knotValues[k + 1]!;
     const s1: readonly number[] = knotSlopes[k + 1]!;
     for (let c: number = 0; c < width; ++c)
-      Cubic.writeCubicPiece(
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
         coefficients,
         4 * (width * k + c),
         len,

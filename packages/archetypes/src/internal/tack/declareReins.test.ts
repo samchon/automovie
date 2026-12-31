@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { EQUID_INPUTS } from "../../executable/cases/internal/EQUID_INPUTS";
-import { AutoMovieArchetypeEquid as Equid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { measureArchetypeJoin } from "../test/archetypes/measureArchetypeJoin";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
@@ -15,7 +15,7 @@ for (const detail of ["low", "high"] as const)
   test.each([undefined, 1.2])(`the ${detail} reins of length %s run from the grip to the bit outside the neck`, (length) => {
     const body = { ...horse.body, neck: { ...horse.body.neck, radius: 0.08 } };
     const tack = { ...saddle, reins: { ...saddle.reins, length } };
-    const { publication, reader } = prepareArchetype(Equid.equid("equid", { ...horse, body, tack, detail }, 17), {
+    const { publication, reader } = prepareArchetype(AutoMovieArchetypeEquid.equid("equid", { ...horse, body, tack, detail }, 17), {
       tables: ["pose", "span"],
     });
     const measure = measureArchetypeJoin(publication);

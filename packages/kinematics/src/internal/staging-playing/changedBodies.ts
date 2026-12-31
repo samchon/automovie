@@ -2,7 +2,12 @@ import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import { changedBoundaries } from "./changedBoundaries";
+import { intersectsCuts } from "./intersectsCuts";
+import { movingOf } from "./movingOf";
+import { sameBindings } from "./sameBindings";
 import { sameDeclaration } from "./sameDeclaration";
+import { sameFittings } from "./sameFittings";
 
 /**
  * Find the bodies whose movement behind a second is another one than was planned before.
@@ -69,19 +74,23 @@ export function changedBodies(props: {
   )
     add(before, number);
   tracked.forEach((statement) => add(after, statement));
-  const lives: ReadonlyMap<string, readonly number[]> = new Map(
-    before.staging.bodies.map((body) => [
-      body.id,
-      momentsOf(before, [body.from, body.to]),
-    ]),
-  );
-  for (const { id, from, to } of after.staging.bodies) {
-    const life: readonly number[] | undefined = lives.get(id);
+  // A choice can split a shared phase without changing a statement on
+  // this body. Its rates and common mass still read the new partition.
+  // The decision itself is the seam of the legs. A cut there leaves what
+  // lies behind it in one phase, which is only shorter than before.
+  const cuts = changedBoundaries(before.schedule, after.schedule).filter((cut) => cut > second);
+  const moving = cuts.length ? new Set([...movingOf(before), ...movingOf(after)]) : undefined;
+  const earlierBodies = new Map(before.staging.bodies.map((body) => [body.id, body]));
+  for (const { id, from, to, pickup, fittings } of after.staging.bodies) {
+    const earlier = earlierBodies.get(id);
+    const life = earlier && momentsOf(before, [earlier.from, earlier.to, earlier.pickup ?? -1]);
     // A kept piece must fit its new lifetime exactly, even at adjacent floating-point seconds.
-    const next: readonly number[] = momentsOf(after, [from, to]);
+    const next: readonly number[] = momentsOf(after, [from, to, pickup ?? -1]);
     if (
       life === undefined ||
-      !life.every((at, index) => Object.is(at, next[index]))
+      !sameFittings(before, earlier?.fittings, after, fittings) ||
+      !life.every((at, index) => Object.is(at, next[index])) ||
+      (moving?.has(id) && next[1]! > second && intersectsCuts(cuts, next[0]!, next[1]!))
     )
       changed.add(id);
   }
@@ -96,7 +105,9 @@ export function changedBodies(props: {
   const indexSteps = ({ staging, schedule, steps, requests }: Plan): void => {
     // A beginning that has already been played uses the carried state.
     // At the decision itself the frame must still be read from this leg.
-    for (const { id, start, from } of staging.bodies) {
+    for (const { id, start, from, fittings } of staging.bodies) {
+      for (const fit of fittings ?? [])
+        if (schedule.seconds[fit.to]! > second) link(staging.bodies[fit.carrier]!.id, id);
       if (start === null || from < 0 || schedule.seconds[from]! < second) continue;
       const frame = start.in;
       if (frame.type === "derived") changed.add(id);
@@ -170,8 +181,8 @@ export function changedBodies(props: {
     // goal moving onto the decision itself also becomes active there. Only
     // lastsBehind can discard a statement whose work is entirely over.
     const sameMoment = (x: number, y: number): boolean =>
-      Object.is(one.schedule.seconds[x] ?? Infinity, other.schedule.seconds[y] ?? Infinity);
-    return sameDeclaration(a, b) &&
+      x === -1 || y === -1 ? x === y : Object.is(one.schedule.seconds[x], other.schedule.seconds[y]);
+    return sameDeclaration(a, b) && sameBindings(one, a, other, b) &&
       sameMoment(a.from, b.from) && sameMoment(a.to, b.to) &&
       a.moments.length === b.moments.length && a.cuts.length === b.cuts.length &&
       a.moments.every((moment, i) => sameMoment(moment, b.moments[i]!)) &&
@@ -184,7 +195,7 @@ export function changedBodies(props: {
     statement: number,
   ): boolean {
     const { from, to } = staging.statements[statement]!;
-    return from !== -1 && !(schedule.seconds[to]! < second);
+    return from !== -1 && schedule.seconds[to]! >= second;
   }
 
   /** The portion of a body lifetime that remains after the decision. */

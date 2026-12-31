@@ -8,7 +8,8 @@ import { listContactScopes } from "./listContactScopes";
  *
  * A permitted pair stays permitted. Exact shapes touching within the native
  * query's precision are clear. Two parts of one jointed body that meet within
- * its give rest in contact: a pair no deeper than the give is clear. A
+ * its give rest in contact: a pair no deeper than the give is clear, by the gap
+ * rounded down, so that a depth just beyond the give does not pass. A
  * confirmed exact pair otherwise keeps its measured witness. Any other pair is
  * judged by physics from the drawn surfaces of its parts.
  *
@@ -27,7 +28,7 @@ export function resolveCollisionHit(
   if (hit.status === "candidate" && hit.basis === "displayed")
     return { success: true, type: "clear" };
   if (hit.status === "confirmed")
-    return hit.separation !== null && -hit.separation <= props.give
+    return hit.separationLower !== null && -hit.separationLower <= props.give
       ? { success: true, type: "clear" }
       : {
           success: true,

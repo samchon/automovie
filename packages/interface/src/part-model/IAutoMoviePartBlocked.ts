@@ -14,6 +14,13 @@ export interface IAutoMoviePartBlocked extends IAutoMoviePartClearanceBasis {
   /** World frames at the two witness points on `pair`. */
   readonly witness: readonly [IAutoMoviePartFrame, IAutoMoviePartFrame];
 
-  /** Proven separation upper bound at the witness in metres, strictly below the requested gap. */
+  /** Upper bound on the separation at the witness, in metres. */
   readonly gapUpperBound: number;
+
+  /**
+   * When true, the separation is strictly below the bound, so the bound may
+   * equal the requested gap. When absent, the separation may equal the bound
+   * and the bound must be strictly below the requested gap.
+   */
+  readonly gapUpperBoundExclusive?: true;
 }

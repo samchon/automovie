@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -26,19 +26,8 @@ export function declareTentFrame(
   const wall = quantity<Dimension>("wall");
   const canvas = quantity<Dimension>("canvas");
   const halfWidth = scaled<Dimension>(0.5, quantity<Dimension>("width"));
-  const slope = {
-    operator: "/",
-    left: difference<Dimension>(centre, wall),
-    right: halfWidth,
-  } as const;
-  // The ridge pole touches both slopes of the roof from below.
-  const bearer: Bind = difference<Dimension>(
-    centre,
-    scaled<Dimension>(pole, {
-      function: "sqrt",
-      of: sum<Dimension>(1, { operator: "*", left: slope, right: slope }),
-    }),
-  );
+  // The pole touches each underside at a right angle to the slope.
+  const bearer = difference<Dimension>(centre, quantity<Dimension>("poleDrop"));
   const corner = difference<Dimension>(halfWidth, sum<Dimension>(canvas, pole));
   const end = difference<Dimension>(scaled<Dimension>(0.5, ridge), pole);
   const bar = (
@@ -66,7 +55,7 @@ export function declareTentFrame(
         return bar(`pole${name}${side}`, colors.poles, pole, at, { ...at, y: wall });
       }),
       ...ROWS.flatMap(([row, z]) => {
-        const along: Bind = scaled<Dimension>(0.5 * z, ridge);
+        const along: Bind = scaled<Dimension>(scaled<never>(0.5, z), ridge);
         const out: Bind = scaled<Dimension>(x, sum<Dimension>(halfWidth, scaled<Dimension>(reach, wall)));
         const top: IPlace = { x: out, y: peg.stands, z: along };
         return [

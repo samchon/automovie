@@ -28,6 +28,12 @@ import type { IHumanBodyDefinition } from "./IHumanBodyDefinition";
 import { humanBodyAnatomySexOf } from "./humanBodyAnatomySexOf";
 import { humanSeatHeightOf } from "./humanSeatHeightOf";
 
+/** Resolve the skin calipers and their findings without preparing independent extremity readers. */
+export function humanBodyAnatomyPrepare(
+  params: IAutoMovieHumanParameters,
+  notes: IAutoMovieConstructionDiagnostic[] | undefined,
+  demand: "measures",
+): IAutoMovieHumanBodyMeasures;
 /**
  * Every body measure of a person under its published name: the person's own, else the
  * most likely one for a person with all the measures that are known
@@ -40,7 +46,12 @@ import { humanSeatHeightOf } from "./humanSeatHeightOf";
 export function humanBodyAnatomyPrepare(
   params: IAutoMovieHumanParameters,
   notes?: IAutoMovieConstructionDiagnostic[],
-): IHumanBodyDefinition {
+): IHumanBodyDefinition;
+export function humanBodyAnatomyPrepare(
+  params: IAutoMovieHumanParameters,
+  notes?: IAutoMovieConstructionDiagnostic[],
+  demand?: "measures",
+): IHumanBodyDefinition | IAutoMovieHumanBodyMeasures {
   const given: IAutoMovieHumanBodyAnatomy = params.body.anatomy;
   const sex: AutoMovieHumanSex = humanBodyAnatomySexOf(params);
   const k: 0 | 1 = sex === "female" ? 0 : 1;
@@ -70,6 +81,15 @@ export function humanBodyAnatomyPrepare(
     sex,
     params.body.ageYears,
     system,
+    demand === "measures" ? (given.buttockHeight === undefined ? SEAT : BODY) : undefined,
+    notes && ((name: HumanMeasureName, effective: number): void => {
+      const unit: string = name === "mass" ? "kg" : "mm";
+      notes.push({
+        node: "body",
+        contract: name === "mass" ? "bodyFatPercentage" : name,
+        detail: `${name} of ${known[name]} ${unit} is outside the survey range for this build. Its influence on inferred skeletal dimensions stops at ${effective} ${unit}.`,
+      });
+    }),
   );
   function likely(name: HumanMeasureName): number {
     return estimate[name].value;
@@ -108,12 +128,21 @@ export function humanBodyAnatomyPrepare(
   }
   measures.buttockHeight = given.buttockHeight ?? humanSeatHeightOf(sex, {
     stature: measures.stature,
-    crotchHeight: (leg("left").inseam + foot("left").ankle + leg("right").inseam + foot("right").ankle) / 2,
+    crotchHeight: (inseam("left") + ankle("left") + inseam("right") + ankle("right")) / 2,
   });
   measures.bodyFatPercentage = given.bodyFatPercentage ?? humanBodyFatNavy(
     sex, measures.stature, measures.neckCircumference, measures.waistCircumference, measures.hipCircumference, notes,
   );
+  if (demand === "measures") return measures;
   return { params, measures, mass: likely("mass"), foot, hand, arm, leg };
+
+  function inseam(side: "left" | "right"): number {
+    return params.extremities?.legs?.[side]?.inseam ?? likely("inseam");
+  }
+
+  function ankle(side: "left" | "right"): number {
+    return params.extremities?.feet?.[side]?.ankleHeight ?? likely("ankleHeight");
+  }
 
   function arm(
     side: "left" | "right",
@@ -174,13 +203,17 @@ const BODY: readonly Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[numb
     ): name is Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]> =>
       !(HUMAN_PART_MEASURES as readonly string[]).includes(name));
 
+/** Of the separate head, hand, foot and mass variables, only ankle height enters the seat. */
+const SEAT: readonly HumanMeasureName[] = [...BODY, "ankleHeight"];
+
 /** Positive-only stated body fields that must be finite positive numbers when present. */
 const POSITIVE_BODY_FIELDS: readonly (keyof IAutoMovieHumanBodyAnatomy)[] = [
   ...BODY,
-  ...HUMAN_STATED_MEASURES,
+  ...HUMAN_STATED_MEASURES.filter((site) =>
+    site !== "trapeziusSlope" && site !== "breastSag" && site !== "breastUpperFullness"),
   "wristSkinBreadth",
   "wristDepth",
-  "bodyFatPercentage",
+  "buttockHeight",
 ];
 
 /** Refuse invalid stated numeric body measures instead of silently replacing them with estimates. */
@@ -188,10 +221,23 @@ function validateStatedBodyAnatomy(given: IAutoMovieHumanBodyAnatomy): void {
   for (const name of POSITIVE_BODY_FIELDS) {
     const value = given[name];
     if (value === undefined || (typeof value === "number" &&
-      value > 0))
+      value > 0 && value < Infinity))
       continue;
     throw new RangeError(
       `humanBodyAnatomyPrepare: stated ${name} must be a positive finite number; got ${String(value)}.`,
     );
   }
+  const sag = given.breastSag;
+  if (sag !== undefined && !(typeof sag === "number" && sag >= 0 && sag < Infinity))
+    throw new RangeError(`humanBodyAnatomyPrepare: stated breastSag must be a nonnegative finite distance, got ${String(sag)}.`);
+  const slope = given.trapeziusSlope;
+  if (slope !== undefined && !(typeof slope === "number" && slope >= 0 && slope <= 90))
+    throw new RangeError(`humanBodyAnatomyPrepare: stated trapeziusSlope must be in [0, 90], got ${String(slope)}.`);
+  const fullness = given.breastUpperFullness;
+  if (fullness !== undefined && !(typeof fullness === "number" && fullness >= 0 && fullness <= 100))
+    throw new RangeError(`humanBodyAnatomyPrepare: stated breastUpperFullness must be in [0, 100], got ${String(fullness)}.`);
+  // A stated percentage can be zero even though a section length cannot.
+  const fat: number | undefined = given.bodyFatPercentage;
+  if (fat === undefined || (typeof fat === "number" && fat >= 0 && fat <= 100)) return;
+  throw new RangeError(`humanBodyAnatomyPrepare: stated bodyFatPercentage must be in [0, 100], got ${String(fat)}.`);
 }

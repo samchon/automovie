@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
@@ -21,7 +21,6 @@ import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { holdingRelations } from "../statement-measuring/holdingRelations";
 import { sweepBodies } from "../statement-measuring/sweepBodies";
 import { tellMeasured } from "../statement-measuring/tellMeasured";
-import { weighLinks } from "../tree-sweep/weighLinks";
 import type { ITieGround } from "./ITieGround";
 import { bindTie } from "./bindTie";
 
@@ -153,14 +152,9 @@ export function groundTieAt(
     }
     const massesMap: Map<number, readonly IAutoMovieRigMass[]> = new Map();
     for (const body of massBodies) {
-      let cached = prepared.massesCache.get(body);
-      if (cached === undefined) {
-        const weighed = weighLinks(staging.bodies[body]!.rig);
-        cached = { masses: weighed.masses, findings: weighed.findings };
-        prepared.massesCache.set(body, cached);
-      }
-      massesMap.set(body, cached.masses);
-      if (cached.findings.length > 0) findings.push(...cached.findings);
+      const weighed = prepared.weigh(staging.bodies[body]!.rig);
+      massesMap.set(body, weighed.masses);
+      findings.push(...weighed.findings);
     }
     precomputedMasses = massesMap;
 
@@ -252,7 +246,7 @@ export function groundTieAt(
         stays.some((one) => sameContent(one.frame, frame))
       )
         continue;
-      const placed: Rule.IFramePlace | null = takeStaged(
+      const placed: AutoMovieGeometryFrameRuleOperations.IFramePlace | null = takeStaged(
         placeFrame(there.placing, frame.of[0]!),
         findings,
       );

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWallClock } from "../../models/props/household/AutoMovieArchetypeWallClock";
+import type { AutoMovieArchetypeWallClock } from "../models/props/household/AutoMovieArchetypeWallClock";
 
 /** One layout. Its sizes are estimates that an author can state over. */
 export const WALL_CLOCK_REFERENCE: AutoMovieArchetypeWallClock.IMeasures = {

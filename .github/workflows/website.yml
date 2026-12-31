@@ -36,6 +36,8 @@ jobs:
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      WEBSITE_FAILURE_DETAILS: "1"
     defaults:
       run:
         shell: pwsh
@@ -63,9 +65,11 @@ jobs:
           restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Type check
+        id: types
         run: pnpm --filter @automovie/website typecheck
 
       - name: Prepare website export
+        id: preflight
         run: pnpm --filter @automovie/website build:preflight
 
       # ttsc builds its plugins before it checks a type, so a run that fails
@@ -82,6 +86,7 @@ jobs:
       # Verify pinned detector graphs and coefficients, then convert the hair
       # model before serving the workers and assets from the site's origin.
       - name: Provision photo models
+        id: models
         timeout-minutes: 5
         run: pnpm --filter @automovie/website models
 
@@ -97,6 +102,7 @@ jobs:
       # A skin and the fit of its underwear take minutes for each person, so the
       # page fetches people who are finished here.
       - name: Build the people
+        id: people
         timeout-minutes: 25
         run: pnpm --filter @automovie/website people
 
@@ -118,19 +124,68 @@ jobs:
       # The built pages are opened in a headless browser, because only the
       # browser bundle shows a package source the bundler compiled wrongly.
       - name: Install the headless browser
+        id: browser
         run: pnpm --filter @automovie/website exec playwright-core install --with-deps chromium-headless-shell
 
       # The runner has no GPU, and Chromium no longer falls back to SwiftShader
       # by itself, so the smoke test asks for SwiftShader on the CPU.
       - name: Smoke test
+        id: smoke
         run: pnpm --filter @automovie/website smoke --backend software
 
       # The workspace unit run (`test-run`) leaves the site out, so its suites
       # run here. They need no build, so they report even when the export
       # fails.
       - name: Unit tests
+        id: unit
         if: ${{ !cancelled() }}
-        run: pnpm --filter @automovie/website test
+        run: |
+          $timer = [System.Diagnostics.Stopwatch]::StartNew()
+          try {
+            pnpm --filter @automovie/website test
+            $code = $LASTEXITCODE
+          } finally {
+            $timer.Stop()
+            $line = "Unit website | elapsed $($timer.ElapsedMilliseconds) ms"
+            Write-Output $line
+            $line | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          }
+          exit $code
+
+      # The scripts report individual failures by case number and stage.
+      # Never copy console output, private measurements or browser inputs.
+      - name: Summarize failed website stages
+        if: ${{ failure() }}
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          TYPES: ${{ steps.types.outcome }}
+          PREFLIGHT: ${{ steps.preflight.outcome }}
+          MODELS: ${{ steps.models.outcome }}
+          PEOPLE: ${{ steps.people.outcome }}
+          EXPORT: ${{ steps.export.outcome }}
+          BROWSER: ${{ steps.browser.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
+          UNIT: ${{ steps.unit.outcome }}
+        run: |
+          $stages = [ordered]@{
+            TYPES = 'Type check the site and scripts'
+            PREFLIGHT = 'Check package imports and generate the API reference'
+            MODELS = 'Provision photo models'
+            PEOPLE = 'Build the cast and check coverage'
+            EXPORT = 'Bake motions, export Next.js, check bundles and build the search index'
+            BROWSER = 'Install Chromium'
+            SMOKE = 'Open the exported routes with the software backend'
+            UNIT = 'Run the website unit tests'
+          }
+          $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/attempts/$env:GITHUB_RUN_ATTEMPT"
+          $summary = @("### [Website failure]($run) at $env:REVISION")
+          foreach ($stage in $stages.Keys) {
+            $outcome = [Environment]::GetEnvironmentVariable($stage)
+            if ($outcome -in 'failure', 'skipped', 'success', 'cancelled') {
+              $summary += "- $outcome — $($stages[$stage])"
+            }
+          }
+          $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Deploy
         if: ${{ success() && github.event_name != 'pull_request' }}

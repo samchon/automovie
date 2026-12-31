@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "./IDetailForm";
 
@@ -25,7 +25,7 @@ export function outlineForm<D extends string>(
   holes: readonly Ring<D>[] = [],
 ): Bound<IAutoMovieModelDrawing.ISweep, D> {
   const cuts = holes.map((points) => ({ type: "polygon" as const, points }));
-  return Sketch.sweep<D>({
+  return AutoMovieArchetypeSketch.sweep<D>({
     correspondence: "parameter",
     spine: {
       points: ([-0.5, 0.5] as const).map((side) => ({

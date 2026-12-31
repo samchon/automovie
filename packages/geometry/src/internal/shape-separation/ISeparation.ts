@@ -5,7 +5,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * reuses.
  *
  * The distance is what the solids are apart, or minus the shortest translation
- * that parts them. `pointB - pointA` is always `distance * normal`. While both
+ * that parts them. Before rounding the world coordinates and gap separately,
+ * `pointB - pointA` is `distance * normal`. While both
  * solids move, the distance changes by the normal component of the velocity of
  * the point of B less that of A, each point fixed to its solid.
  */
@@ -18,6 +19,8 @@ export interface ISeparation {
   readonly pointA: IAutoMovieVector3;
   /** World point of B's surface. */
   readonly pointB: IAutoMovieVector3;
+  /** Optional contact centre, evaluated before the two world points are rounded. */
+  readonly midpoint?: IAutoMovieVector3;
   /**
    * Whether no other place is as near. Where edges or faces run alongside each
    * other the points are the middle of all, and where several ways out are as

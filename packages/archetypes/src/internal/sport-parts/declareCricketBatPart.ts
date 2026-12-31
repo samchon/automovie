@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeCricketBat } from "../models/sport/equipment/AutoMovieArchetypeCricketBat";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -32,45 +32,45 @@ export function declareCricketBatPart(
     length, width, depth, edge, swell, toeDepth, shoulder, shoulderDepth, camber, bow,
     handleDiameter = 0.035,
     // The Laws' longest handle takes 52 percent of the bat's length.
-    head = M.times(0.48, length),
+    head = MEASURE.times(0.48, length),
     // Estimated: a narrow spine, and a face that is flat over its middle half.
-    ridge = M.times(0.15, width),
-    crown = M.times(0.5, width),
+    ridge = MEASURE.times(0.15, width),
+    crown = MEASURE.times(0.5, width),
     massKg = 1.1,
   } = { ...CRICKET_BAT_REFERENCE, ...input };
   const colors = { ...SPORT_COLORS.cricketBat, ...input.colors };
-  const grip: Measure = M.times(0.5, handleDiameter);
-  const front: Measure = M.times(0.5, shoulderDepth);
-  const drawIn: Measure = M.less(head, shoulder);
+  const grip: Measure = MEASURE.times(0.5, handleDiameter);
+  const front: Measure = MEASURE.times(0.5, shoulderDepth);
+  const drawIn: Measure = MEASURE.less(head, shoulder);
   const wood = { material: "wood", weight: { type: "allocated" } } as const;
   /**
    * A level section of the blade: a face that falls back a little from its flat middle, two
    * upright edges, and a back that rises from them to the spine.
    */
   const section = (y: Measure, face: Measure, across: Measure, deep: Measure): Section => {
-    const part: Measure = M.over(across, width);
-    const spine: Measure = M.times(M.times(0.5, ridge), part);
-    const flat: Measure = M.times(M.times(0.5, crown), part);
-    const half: Measure = M.times(0.5, across);
-    const back: Measure = M.less(face, deep);
-    const corner: Measure = M.less(face, M.times(camber, part));
-    const behind: Measure = M.less(corner, M.times(edge, M.over(deep, depth)));
+    const part: Measure = MEASURE.over(across, width);
+    const spine: Measure = MEASURE.times(MEASURE.times(0.5, ridge), part);
+    const flat: Measure = MEASURE.times(MEASURE.times(0.5, crown), part);
+    const half: Measure = MEASURE.times(0.5, across);
+    const back: Measure = MEASURE.less(face, deep);
+    const corner: Measure = MEASURE.less(face, MEASURE.times(camber, part));
+    const behind: Measure = MEASURE.less(corner, MEASURE.times(edge, MEASURE.over(deep, depth)));
     return [
-      { x: M.times(-1, spine), y, z: back },
+      { x: MEASURE.times(-1, spine), y, z: back },
       { x: spine, y, z: back },
       { x: half, y, z: behind },
       { x: half, y, z: corner },
       { x: flat, y, z: face },
-      { x: M.times(-1, flat), y, z: face },
-      { x: M.times(-1, half), y, z: corner },
-      { x: M.times(-1, half), y, z: behind },
+      { x: MEASURE.times(-1, flat), y, z: face },
+      { x: MEASURE.times(-1, half), y, z: corner },
+      { x: MEASURE.times(-1, half), y, z: behind },
     ];
   };
-  const middle: Measure = M.times(0.5, head);
+  const middle: Measure = MEASURE.times(0.5, head);
   // The face runs straight from the toe to where it lies farthest back and on to the shoulders.
-  const bowed: Measure = M.times(
+  const bowed: Measure = MEASURE.times(
     bow,
-    M.least(M.over(middle, swell), M.over(M.less(drawIn, middle), M.less(drawIn, swell))),
+    MEASURE.least(MEASURE.over(middle, swell), MEASURE.over(MEASURE.less(drawIn, middle), MEASURE.less(drawIn, swell))),
   );
   return declareStandingBodies({
     base: "bat",
@@ -84,7 +84,7 @@ export function declareCricketBatPart(
               type: "loft",
               outer: [
                 section(0, front, width, toeDepth),
-                section(swell, M.less(front, bow), width, depth),
+                section(swell, MEASURE.less(front, bow), width, depth),
                 section(drawIn, front, width, shoulderDepth),
                 section(head, grip, handleDiameter, handleDiameter),
               ],
@@ -93,20 +93,20 @@ export function declareCricketBatPart(
           handle: {
             ...wood,
             color: colors.handle,
-            shape: roundRod(M.less(length, head), grip),
+            shape: roundRod(MEASURE.less(length, head), grip),
             at: [0, head, 0],
             drawing: dressOf(SPORT_DRESSES.cricketBat, "handle"),
           },
         },
         sites: {
           grip: roundGrip(
-            [0, M.times(0.5, M.plus(length, head)), 0],
-            M.less(length, head),
+            [0, MEASURE.times(0.5, MEASURE.plus(length, head)), 0],
+            MEASURE.less(length, head),
             grip,
             SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
           ),
           blade: {
-            at: [0, middle, M.less(front, bowed)],
+            at: [0, middle, MEASURE.less(front, bowed)],
             turn: facingAhead(0),
             surface: { type: "rectangle", width, depth: head },
           },

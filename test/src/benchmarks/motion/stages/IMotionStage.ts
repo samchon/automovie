@@ -1,6 +1,7 @@
 import type {
   IAutoMovieHumanInput,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
   IAutoMovieStaging,
 } from "@automovie/interface";
 
@@ -13,5 +14,5 @@ export interface IMotionStage {
   readonly edited?: IAutoMovieStaging;
 
   /** The people and models that the bodies of the staging refer to. */
-  readonly declarations: readonly (IAutoMovieHumanInput | IAutoMovieModelDeclaration)[];
+  readonly declarations: readonly (IAutoMovieHumanInput | IAutoMovieModelDeclaration | IAutoMoviePartModel)[];
 }

@@ -9,6 +9,7 @@ import type { ILooseSpan } from "../loose-simulation/ILooseSpan";
 import type { ILooseState } from "../loose-simulation/ILooseState";
 import { comeToRest } from "../loose-simulation/comeToRest";
 import { createState } from "../loose-simulation/createState";
+import { crossOf } from "../loose-simulation/crossOf";
 import { holdMeshes } from "../loose-simulation/holdMeshes";
 import { layStart } from "../loose-simulation/layStart";
 import { listClose } from "../loose-simulation/listClose";
@@ -17,11 +18,56 @@ import { prepareSpan } from "../loose-simulation/prepareSpan";
 import { searchMeshes } from "../loose-simulation/searchMeshes";
 import { settleLoose } from "../loose-simulation/settleLoose";
 import { settleLooseRest } from "../loose-simulation/settleLooseRest";
+import { wallOf } from "../loose-simulation/wallOf";
 import { readGarmentNear } from "./readGarmentNear";
 import { requestGarment } from "./requestGarment";
 
 describe("requestGarment closing-ramp, thickness, and budget regression guard D", (): void => {
   const gravity = { x: 0, y: -9.81, z: 0 };
+
+  test("the supplied friction reaches both loaded contact pairs and never the weightless draw", (): void => {
+    const sheet = makeSheet(3, 1, 0.004);
+    for (const friction of [0, 0.25, 0.8])
+      for (const load of [gravity, { x: 0, y: 0, z: 0 }]) {
+        const request = requestGarment(sheet, sheet.thickness, [], [], [], load, friction);
+        const expected: number = load === gravity ? friction : 0;
+        assert.deepEqual(request.contacts.map(({ response }) => response), [
+          { type: "meets", friction: expected, restitution: 0 },
+          { type: "meets", friction: expected, restitution: 0 },
+        ]);
+      }
+  });
+
+  test("each panel supplies its loaded wall and paired contact friction even under one material id", () => {
+    const unloaded = { x: 0, y: 0, z: 0 };
+    for (const load of [gravity, unloaded])
+      for (const [a, b] of [[0, 0], [0, 0.75], [0.75, 0], [0.5, 0.5]] as const) {
+        const sheet: IAutoMovieRigLooseSheet = {
+          ...makeSheet(6, 2, 0.001),
+          triangles: Uint32Array.of(0, 1, 2, 3, 4, 5),
+          rest: Float64Array.of(
+            0, 0, 0, 0.1, 0, 0, 0, 0.1, 0,
+            0, 0, 0.01, 0.1, 0, 0.01, 0, 0.1, 0.01,
+          ),
+          panels: [{ from: 0, count: 1, friction: a }, { from: 1, count: 1, friction: b }],
+        };
+        const request = requestGarment(sheet, sheet.thickness, [makeSolid()], [], [], load, 0.5);
+        const one = prepareLoose(createFindingReport("panels"), request);
+        const state = createState(one, layStart(one, 0), 0, one.rest);
+        const mesh = prepareSpan(one, 0, 1 / 60, state).meshes!;
+        const wall = mesh.walls.get(0)!;
+        const cross = mesh.crosses.get(0)!;
+        for (const i of [0, 3]) {
+          const own = wallOf(one, wall, i).rule;
+          const expected = load === unloaded ? 0 : i === 0 ? a : b;
+          assert.equal(own.friction, expected);
+          assert.equal(own.sliding, expected);
+          const pair = crossOf(one, cross, [i, 3 - i], [1, -1], 1).rule;
+          assert.equal(pair.friction, load === unloaded ? 0 : (a + b) / 2);
+          assert.equal(pair.sliding, pair.friction);
+        }
+      }
+  });
 
   function makeSheet(
     pointCount: number,
@@ -101,7 +147,7 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
       ),
       fixed: pinned ? [{ link: "root", points: Uint32Array.of(0, 1, 2, 3, 4, 5) }] : [],
     };
-    const props: ILooseCase["props"] = requestGarment(sheet, sheet.thickness, [], [], [[0, 3]], { x: 0, y: 0, z: 0 }, 1 / 4);
+    const props: ILooseCase["props"] = requestGarment(sheet, sheet.thickness, [], [], [[0, 3]], { x: 0, y: 0, z: 0 }, 0.5, 1 / 4);
     const one: ILooseCase = prepareLoose(createFindingReport("stitch"), props);
     const state: ILooseState = createState(one, layStart(one, 0), 0, one.rest);
     const span: ILooseSpan = prepareSpan(one, 0, 1 / 4, state);
@@ -136,7 +182,7 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
       rest: Float64Array.from(fan(0.004).flatMap(([x, y]) => [x!, y!, 0])),
       flat: Float64Array.from([...triangles].flatMap((point) => flat[point]!)),
     };
-    const one: ILooseCase = prepareLoose(createFindingReport("fan"), requestGarment(sheet, sheet.thickness, [], [], [], gravity, 1 / 4));
+    const one: ILooseCase = prepareLoose(createFindingReport("fan"), requestGarment(sheet, sheet.thickness, [], [], [], gravity, 0.5, 1 / 4));
     const state: ILooseState = createState(one, layStart(one, 0), 0, one.rest);
     const span: ILooseSpan = prepareSpan(one, 0, 1 / 4, state);
     const close: readonly ILooseClose[] = listClose({
@@ -222,7 +268,7 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
         const props = requestGarment(
           sheet, sheet.thickness, [],
           draw ? [{ particle: 0, height: 0 }, { particle: 3, height: 0.02 }] : [],
-          draw ? [[0, 3]] : [], draw ? zero : { ...zero, y: -0.2 }, draw ? 1 / 4 : 1 / 2,
+          draw ? [[0, 3]] : [], draw ? zero : { ...zero, y: -0.2 }, 0.5, draw ? 1 / 4 : 1 / 2,
         );
         // A zero field takes the general per-step force path on the same input.
         const reference = settleLooseRest({
@@ -264,7 +310,7 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
     const sheet: IAutoMovieRigLooseSheet = makeSheet(3, 1, thickness, true);
 
     // 1. No stitches and level error <= near: no closes property on level hold, full settling time retained.
-    const quiet = requestGarment(sheet, thickness, [], [{ particle: 0, height: near }], [], gravity, 0.5);
+    const quiet = requestGarment(sheet, thickness, [], [{ particle: 0, height: near }], [], gravity, 0.5, 0.5);
     assert.equal(quiet.settling, 0.5);
     assert.equal(quiet.holds.length, 1);
     assert.equal(quiet.holds[0]!.closes, undefined);
@@ -277,23 +323,23 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
 
     // A level across another direction is kept along it. The second point already lies 0.1 m out.
     const up = { x: 1, y: 0, z: 0 };
-    const aside = requestGarment(sheet, thickness, [], [{ particle: 1, height: 0.1, up }], [], gravity, 0.5);
+    const aside = requestGarment(sheet, thickness, [], [{ particle: 1, height: 0.1, up }], [], gravity, 0.5, 0.5);
     assert.equal(aside.holds[0]!.closes, undefined);
     assert.deepEqual([...aside.holds[0]!.directions], [1, 0, 0]);
     const { b } = aside.holds[0]!;
     assert.ok(b.type === "link" && b.at.position.x === 0.1 && b.at.position.y === 0);
 
     // 2. Level error > near enables closing ramp = min(0.125, seconds / 2), subtracting closes from settling.
-    const levelShort = requestGarment(sheet, thickness, [], [{ particle: 0, height: 2 * near }], [], gravity, 0.1);
+    const levelShort = requestGarment(sheet, thickness, [], [{ particle: 0, height: 2 * near }], [], gravity, 0.5, 0.1);
     assert.ok(Math.abs(levelShort.holds[0]!.closes! - 0.05) < 1e-12);
     assert.ok(Math.abs(levelShort.settling! - 0.05) < 1e-12);
 
-    const levelLong = requestGarment(sheet, thickness, [], [{ particle: 0, height: 2 * near }], [], gravity, 0.5);
+    const levelLong = requestGarment(sheet, thickness, [], [{ particle: 0, height: 2 * near }], [], gravity, 0.5, 0.5);
     assert.ok(Math.abs(levelLong.holds[0]!.closes! - 0.125) < 1e-12);
     assert.ok(Math.abs(levelLong.settling! - 0.375) < 1e-12);
 
     // 3. Any stitch enables closing ramp even when level errors are zero.
-    const stitched = requestGarment(sheet, thickness, [], [{ particle: 0, height: 0 }], [[0, 1]], gravity, 0.5);
+    const stitched = requestGarment(sheet, thickness, [], [{ particle: 0, height: 0 }], [[0, 1]], gravity, 0.5, 0.5);
     assert.ok(Math.abs(stitched.holds[0]!.closes! - 0.125) < 1e-12);
     assert.ok(Math.abs(stitched.holds[1]!.closes! - 0.125) < 1e-12);
     assert.ok(Math.abs(stitched.settling! - 0.375) < 1e-12);
@@ -309,19 +355,19 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
     };
 
     // Lower clamp: tiny 1-triangle garment -> raw << 1e7 -> floored at 1e7.
-    const tiny = requestGarment(makeSheet(3, 1, 0.004), 0.004, [], [], [], gravity, 0.25);
+    const tiny = requestGarment(makeSheet(3, 1, 0.004), 0.004, [], [], [], gravity, 0.5, 0.25);
     assert.equal(tiny.most, 1e7);
     assert.equal(tiny.most, expectedMost(3, 3, 0, 0.25, false));
 
     // Mid-size garment without holds: finite exact step budget.
-    const mid = requestGarment(makeSheet(60, 100, 0.004), 0.004, [makeSolid()], [], [], gravity, 0.25);
+    const mid = requestGarment(makeSheet(60, 100, 0.004), 0.004, [makeSolid()], [], [], gravity, 0.5, 0.25);
     const midExpected: number = expectedMost(300, 60, 1, 0.25, false);
     assert.ok(midExpected > 1e7 && Number.isFinite(midExpected));
     assert.equal(mid.most, midExpected);
 
     // Large 1000-triangle garment with active holds (like human underwear): remains finite
     // and covers all bounded sweeps + up to 7 coupled XPBD passes without artificial 4e9 truncation.
-    const huge = requestGarment(makeSheet(600, 1000, 0.004), 0.004, [makeSolid()], [{ particle: 0, height: 0 }], [[0, 1]], gravity, 0.5);
+    const huge = requestGarment(makeSheet(600, 1000, 0.004), 0.004, [makeSolid()], [{ particle: 0, height: 0 }], [[0, 1]], gravity, 0.5, 0.5);
     const hugeExpected: number = expectedMost(3000, 600, 1, 0.5, true);
     assert.ok(Number.isFinite(huge.most) && huge.most > 4e9);
     assert.equal(huge.most, hugeExpected);

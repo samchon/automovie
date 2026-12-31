@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
@@ -29,7 +29,7 @@ export function readRigidFrame(
 ): Float64Array {
   const { shape } = rigids[number];
   const at: number = side === "left" && !shape.firm
-    ? Math3.adjacentFloat64(second, false)
+    ? AutoMovieGeometryMath.adjacentFloat64(second, false)
     : second;
   const out: Float64Array = new Float64Array(FRAME);
   writeRootFrame(
@@ -44,7 +44,7 @@ export function readRigidFrame(
   );
   if (shift < 0) return out;
   const own: Float64Array = new Float64Array(FRAME);
-  readMoveFrame(shifts[shift].move, at, own, 0);
+  readMoveFrame(shifts[shift].move, second, own, 0, side);
   const moved: Float64Array = new Float64Array(FRAME);
   carryFrame(out, 0, own, 0, moved, 0);
   return moved;

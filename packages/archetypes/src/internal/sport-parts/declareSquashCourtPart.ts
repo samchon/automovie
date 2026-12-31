@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeSquashCourt } from "../models/sport/court/AutoMovieArchetypeSquashCourt";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { turnedFrame } from "../part-templates/turnedFrame";
@@ -32,11 +32,11 @@ export function declareSquashCourtPart(
   } = input;
   const colors = { ...SPORT_COLORS.squashCourt, ...input.colors };
 
-  const halfL: Measure = M.times(0.5, length);
-  const rear: Measure = M.times(-1, halfL);
-  const halfT: Measure = M.times(0.5, thickness);
-  const outerW: Measure = M.plus(width, M.times(2, thickness));
-  const sideX: Measure = M.times(0.5, M.plus(width, thickness));
+  const halfL: Measure = MEASURE.times(0.5, length);
+  const rear: Measure = MEASURE.times(-1, halfL);
+  const halfT: Measure = MEASURE.times(0.5, thickness);
+  const outerW: Measure = MEASURE.plus(width, MEASURE.times(2, thickness));
+  const sideX: Measure = MEASURE.times(0.5, MEASURE.plus(width, thickness));
   const sideWallShape: IStandingBodies.ISolid["shape"] = {
     type: "extrusion",
     outer: [
@@ -58,14 +58,14 @@ export function declareSquashCourtPart(
             color: colors.walls,
             weight: { type: "allocated" },
             shape: { type: "box", width: outerW, height: front, depth: thickness },
-            at: [0, M.times(0.5, front), M.plus(halfL, halfT)],
+            at: [0, MEASURE.times(0.5, front), MEASURE.plus(halfL, halfT)],
           },
           backWall: {
             material: "concrete",
             color: colors.walls,
             weight: { type: "allocated" },
             shape: { type: "box", width: outerW, height: back, depth: thickness },
-            at: [0, M.times(0.5, back), M.times(-1, M.plus(halfL, halfT))],
+            at: [0, MEASURE.times(0.5, back), MEASURE.times(-1, MEASURE.plus(halfL, halfT))],
           },
           leftWall: {
             material: "concrete",
@@ -80,7 +80,7 @@ export function declareSquashCourtPart(
             color: colors.walls,
             weight: { type: "allocated" },
             shape: sideWallShape,
-            at: [M.times(-1, sideX), 0, 0],
+            at: [MEASURE.times(-1, sideX), 0, 0],
             turn: turnedFrame("y", -90),
           },
           tin: {
@@ -88,25 +88,25 @@ export function declareSquashCourtPart(
             color: colors.tin,
             weight: { type: "allocated" },
             shape: { type: "box", width, height: tin, depth: tinDepth },
-            at: [0, M.times(0.5, tin), M.less(halfL, M.times(0.5, tinDepth))],
+            at: [0, MEASURE.times(0.5, tin), MEASURE.less(halfL, MEASURE.times(0.5, tinDepth))],
             drawing: dressOf(SPORT_DRESSES.squashCourt, "tin"),
           },
         },
         sites: {
           face: {
-            at: [0, M.times(0.5, front), halfL],
+            at: [0, MEASURE.times(0.5, front), halfL],
             surface: { type: "point" },
           },
           back: {
-            at: [0, M.times(0.5, back), rear],
+            at: [0, MEASURE.times(0.5, back), rear],
             surface: { type: "point" },
           },
           tin: {
-            at: [0, tin, M.less(halfL, tinDepth)],
+            at: [0, tin, MEASURE.less(halfL, tinDepth)],
             surface: { type: "point" },
           },
           t: {
-            at: [0, 0, M.less(halfL, short)],
+            at: [0, 0, MEASURE.less(halfL, short)],
             surface: { type: "point" },
           },
         },

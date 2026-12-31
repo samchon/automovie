@@ -1,9 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrapBar } from "../../models/gym/AutoMovieArchetypeTrapBar";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeTrapBar } from "../models/gym/AutoMovieArchetypeTrapBar";
+import { MEASURE } from "../authored-measures/MEASURE";
+import { quotient } from "../authored-measures/quotient";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { roundRod } from "../part-templates/roundRod";
 import { dressOf } from "../sport-parts/dressOf";
 import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../strength-equipment/STRENGTH_DRESSES";
@@ -38,12 +40,12 @@ export function declareTrapBarPart(
     material = "steel",
   } = input;
   const colors = { ...STRENGTH_COLORS.trapBar, ...input.colors };
-  const [thick, thin]: Measure[] = [M.times(0.5, tube), M.times(0.5, handleDiameter)];
-  const deep: Measure = M.times(0.5, width);
+  const [thick, thin]: Measure[] = [MEASURE.times(0.5, tube), MEASURE.times(0.5, handleDiameter)];
+  const deep: Measure = MEASURE.times(0.5, width);
   /** Half the length of a handle. */
-  const reach: Measure = M.times(
+  const reach: Measure = MEASURE.times(
     deep,
-    M.over(M.less(between, spacing), M.less(between, flat)),
+    quotient(MEASURE.less(between, spacing), MEASURE.less(between, flat)),
   );
   const rod = (
     name: string,
@@ -59,14 +61,14 @@ export function declareTrapBarPart(
   const grip = (x: Measure, y: Measure, side: 1 | -1): IStandingBodies.ISite => ({
     at: [x, y, 0],
     turn: side > 0 ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X,
-    surface: { type: "span", length: M.times(2, reach), radius: thin! },
+    surface: { type: "span", length: MEASURE.times(2, reach), radius: thin! },
     holds: { turnX: { type: "open" } },
   });
   const half = (name: "left" | "right", side: 1 | -1) => {
-    const x: Measure = M.times(0.5 * side, spacing);
-    const corner: Measure = M.times(0.5 * side, flat);
-    const point: IStandingBodies.Point = [M.times(0.5 * side, between), 0, 0];
-    const back: Measure = M.times(-1, reach);
+    const x: Measure = MEASURE.times(MEASURE.times(0.5, side), spacing);
+    const corner: Measure = MEASURE.times(MEASURE.times(0.5, side), flat);
+    const point: IStandingBodies.Point = [MEASURE.times(MEASURE.times(0.5, side), between), 0, 0];
+    const back: Measure = MEASURE.times(-1, reach);
     const levels = [
       ["handle", `${name}Grip`, 0],
       ...(raise === false ? [] : [["high", `${name}HighGrip`, raise] as const]),
@@ -74,10 +76,20 @@ export function declareTrapBarPart(
     return {
       solids: {
         ...rod(`frame-front-${name}`, [corner, 0, deep], point, thick!),
-        ...rod(`frame-rear-${name}`, [corner, 0, M.times(-1, deep)], point, thick!),
+        ...rod(`frame-rear-${name}`, [corner, 0, MEASURE.times(-1, deep)], point, thick!),
         ...Object.assign(
           {},
-          ...levels.map(([kind, , y]) => rod(`${kind}-${name}`, [x, y, back], [x, y, reach], thin!)),
+          ...levels.map(([kind, , y]): Record<string, IStandingBodies.Solid> => ({
+            [`${kind}-${name}`]: {
+              material,
+              color: colors.frame,
+              weight: { type: "allocated" },
+              shape: roundRod(MEASURE.times(2, reach), thin!),
+              at: [x, y, back],
+              turn: PART_FRAMES.Y_TO_POS_Z,
+              drawing: dressOf(STRENGTH_DRESSES.trapBar, `${kind}-${name}`),
+            },
+          })),
         ),
         ...(raise === false
           ? {}
@@ -93,12 +105,12 @@ export function declareTrapBarPart(
   };
   const [left, right] = [half("left", 1), half("right", -1)];
   const side = (name: string, z: Measure): Record<string, IStandingBodies.Solid> =>
-    rod(name, [M.times(-0.5, flat), 0, z], [M.times(0.5, flat), 0, z], thick!);
+    rod(name, [MEASURE.times(-0.5, flat), 0, z], [MEASURE.times(0.5, flat), 0, z], thick!);
   return sleevedFrame(
     {
       solids: {
         ...side("frame-front", deep),
-        ...side("frame-rear", M.times(-1, deep)),
+        ...side("frame-rear", MEASURE.times(-1, deep)),
         ...left.solids,
         ...right.solids,
       },

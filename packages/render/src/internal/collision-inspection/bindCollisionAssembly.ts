@@ -23,7 +23,8 @@ import { readAssemblyContacts } from "./readAssemblyContacts";
  *   Without it no overlap is looked for.
  * @param contacts The pairs that touch as built, `uuid|uuid` with the smaller first,
  *   where they are known. The parts are then not compared.
- * @returns The pairs that lie deeper in each other than `stated` says.
+ * @returns The pairs that lie deeper in each other than `stated` says, and those of which
+ *   that is not decided.
  */
 export function bindCollisionAssembly(
   root: THREE.Object3D,

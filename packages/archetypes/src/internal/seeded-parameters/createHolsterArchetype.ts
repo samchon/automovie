@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 import { CARRIER_DRESS } from "../costume-fittings/CARRIER_DRESS";
 import { declareBladeCarrier } from "../costume-fittings/declareBladeCarrier";
 import { declareCartridgeBox } from "../costume-fittings/declareCartridgeBox";

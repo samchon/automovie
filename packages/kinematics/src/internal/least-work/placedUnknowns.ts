@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -89,7 +89,7 @@ function holdsWholePlace(
   )
     return false;
   const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
-  return Reading.DIRECTION_NAMES.every((name) => {
+  return AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.every((name) => {
     const direction = hold[name];
     return (
       direction === undefined ||

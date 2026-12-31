@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovi
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
@@ -15,7 +16,9 @@ import { readHumanSkinFlat } from "../../test/skin-rig/readHumanSkinFlat";
 import { readHumanSkinLevel } from "../../test/skin-rig/readHumanSkinLevel";
 import { readHumanTestHip } from "../../test/skin-rig/readHumanTestHip";
 import { tellHumanTestHip } from "../../test/skin-rig/tellHumanTestHip";
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { sliceHumanSkin } from "./sliceHumanSkin";
+import { tapeHumanPoints } from "./tapeHumanPoints";
 
 const PEOPLE: readonly (readonly [string, IAutoMovieHumanParameters])[] = [
   ...(["averageWoman", "averageMan", "largeMan", "heavyMan", "child"] as const).map((name) => [name, HUMAN_TEST_PEOPLE[name].params] as const),
@@ -34,6 +37,59 @@ const SPAN: number = 10;
 /** Change of the slope over that length on a skin with a radius of 30 mm. A sharper turn shows as an edge. */
 const EDGE: number = SPAN / 30;
 
+const bodies = new Map<IAutoMovieHumanParameters, IHumanTestBody>();
+afterAll(() => bodies.clear());
+
+function standingHip(params: IAutoMovieHumanParameters): IHumanTestBody {
+  const found = bodies.get(params);
+  if (found) return found;
+  const body = drawHumanTestBody(params, undefined, "leg");
+  bodies.set(params, body);
+  return body;
+}
+
+test.each([1, 2])("each of %d hips shares one drawing between its levels and outlines", (count): void => {
+  const people = PEOPLE.slice(0, count);
+  const drawings = new Set(people.map(([, params]) => standingHip(params)));
+  for (const [, params] of people.reverse()) drawings.add(standingHip(params));
+  assert.equal(drawings.size, count);
+});
+
+test.each(["caio", "jun", "kojo"])("the seat and upper thigh of %s meet their tapes at the stated heights", (name): void => {
+  const { body, joints, sketches: { leg, trunk, "leg.right": other } } = standingHip(HUMAN_CAST[name]!.parameters);
+  assert.ok(leg && trunk);
+  // The seat includes both thighs. The single-leg tape goes round the
+  // fold or the crotch, whichever is lower, even if a higher cut is wider.
+  const seat = sliceHumanSkin(body.buttockHeight, [trunk.rows, leg.rows], [other?.rows ?? leg.rows]);
+  const fold = Math.min(body.glutealFurrowHeight, joints.leftFoot![1] + body.inseam);
+  const thigh = sliceHumanSkin(fold, [leg.rows], []);
+  for (const [section, asked] of [[seat, body.hipCircumference], [thigh, body.thighCircumference]] as const) {
+    const drawn = tapeHumanPoints(section);
+    assert.ok(humanApproximation.size(drawn, asked), `${drawn} for ${asked}`);
+  }
+});
+
+test.each(["luiza", "karim", "oscar"])("the front of %s descends onto the thigh without a shelf before joining", (name): void => {
+  const { body, joints, sketches: { leg, trunk } } = standingHip(HUMAN_CAST[name]!.parameters);
+  assert.ok(leg && trunk);
+  const height: number = HUMAN_MEASURE_PLANES.thighCircumference({ joints }, body).point[1];
+  const tape: number = tapeHumanPoints(sliceHumanSkin(height, [leg.rows], []));
+  assert.ok(humanApproximation.size(tape, body.thighCircumference), `${tape} for ${body.thighCircumference}`);
+  // The supporting column changes from the middle of the trunk to the
+  // thigh. Neither part alone measures the turn across that change.
+  for (const degrees of [-90, -45, 0, 45, 90]) {
+    const cuts = Array.from({ length: 13 }, (_, i) => {
+      const y: number = body.buttockHeight + (3 - i) * SPAN;
+      const hit = readHumanOutlineSupport({ trunk, leg }, y, degrees)[0]!;
+      return { y, owner: hit.owner, reach: hit.reach };
+    });
+    for (let i: number = 1; i + 1 < cuts.length; ++i) {
+      const change: number = (cuts[i - 1]!.reach - 2 * cuts[i]!.reach + cuts[i + 1]!.reach) / SPAN;
+      assert.ok(Math.abs(change) <= EDGE, `${degrees} degrees, ${change} at ${cuts[i]!.y}, ${JSON.stringify(cuts)}`);
+    }
+  }
+});
+
 /**
  * Turn at the seat of a smooth skin that takes half of the hip down to the thigh. The heavier a person
  * and the closer the fold lies under the seat, the sharper the stated girths themselves make it.
@@ -46,7 +102,7 @@ function turnOf({ joints, body }: IHumanTestBody): number {
 }
 
 test.each(["averageWoman", "averageMan"] as const)("the thighs of %s are round inside and no flat faces", (name): void => {
-  const { body, joints, sketches: { leg } }: IHumanTestBody = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "leg");
+  const { body, joints, sketches: { leg } }: IHumanTestBody = standingHip(HUMAN_TEST_PEOPLE[name].params);
   const [, fold]: AutoMovieVector3Tuple = HUMAN_MEASURE_PLANES.thighCircumference({ joints }, body).point;
   for (const level of [fold, fold - 20, fold - 40, fold - 60]) {
     const points = sliceHumanSkin(level, [leg!.rows], []);
@@ -58,7 +114,7 @@ test.each(["averageWoman", "averageMan"] as const)("the thighs of %s are round i
 });
 
 test.each(["averageWoman", "averageMan", "smallWoman", "largeMan", "heavyMan"] as const)("the upper thigh of %s is an oval without a ridge beside the groin", (name): void => {
-  const { body, joints, sketches: { leg } }: IHumanTestBody = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "leg");
+  const { body, joints, sketches: { leg } }: IHumanTestBody = standingHip(HUMAN_TEST_PEOPLE[name].params);
   const [, fold]: AutoMovieVector3Tuple = HUMAN_MEASURE_PLANES.thighCircumference({ joints }, body).point;
   const knee: number = joints.leftLowerLeg![1];
   const rows = leg!.rows.filter(([point]) => point![1] <= fold && point![1] >= (fold + knee) / 2);
@@ -81,7 +137,10 @@ describe.each(["averageWoman", "averageMan", "smallWoman", "largeMan"] as const)
     drawn = undefined;
   });
   /** The same drawing for each case: half the hip breadth, and the skin so many millimetres over the seat. */
-  const seatOf = (): ReturnType<typeof readSeat> => (drawn ??= readSeat(HUMAN_TEST_PEOPLE[name].params));
+  const seatOf = (): ReturnType<typeof readSeat> => {
+    drawn ??= readSeat(HUMAN_TEST_PEOPLE[name].params);
+    return drawn;
+  };
 
   test("has two masses with the cleft between them", (): void => {
     const { half, over } = seatOf();
@@ -117,29 +176,48 @@ describe.each(["averageWoman", "averageMan", "smallWoman", "largeMan"] as const)
 function readSeat(params: IAutoMovieHumanParameters): {
   readonly half: number; readonly fold: number; readonly crotch: number; readonly over: (height: number) => ReturnType<typeof readHumanSkinLevel>;
 } {
-  const { body, joints, sketches: { trunk, leg } }: IHumanTestBody = drawHumanTestBody(params, undefined, "leg");
+  const { body, joints, sketches: { trunk, leg } }: IHumanTestBody = standingHip(params);
+  const levels = new Map<number, ReturnType<typeof readHumanSkinLevel>>();
   return {
     half: body.hipBreadth / 2,
     fold: HUMAN_MEASURE_PLANES.thighCircumference({ joints }, body).point[1] - body.buttockHeight,
     crotch: joints.leftFoot![1] + body.inseam - body.buttockHeight,
-    over: (height) => readHumanSkinLevel([trunk!.rows, leg!.rows], body.buttockHeight + height),
+    over: (height) => {
+      const found = levels.get(height);
+      if (found) return found;
+      const level = readHumanSkinLevel([trunk!.rows, leg!.rows], body.buttockHeight + height);
+      levels.set(height, level);
+      return level;
+    },
   };
 }
 
 describe.each(PEOPLE)("the hip of %s", (_, params): void => {
   // All cases read the same drawing.
-  let drawn: IHumanTestBody | undefined;
   let hip: IHumanTestHip | undefined;
+  const distances = new Map<IHumanSkinSketch, ReturnType<typeof AutoMovieGeometryLoftAssembly.prepareDistance>>();
   afterAll((): void => {
-    drawn = hip = undefined;
+    hip = undefined;
+    distances.clear();
   });
-  const drawBody = (): IHumanTestBody => (drawn ??= drawHumanTestBody(params, undefined, "leg"));
-  const drawOnce = (): readonly [IHumanTestBody, IHumanTestHip] => [drawBody(), hip ??= readHumanTestHip(drawBody())];
+  const drawBody = (): IHumanTestBody => standingHip(params);
+  const distanceOf = (part: IHumanSkinSketch) => {
+    const found = distances.get(part);
+    if (found) return found;
+    const distance = AutoMovieGeometryLoftAssembly.prepareDistance(part);
+    distances.set(part, distance);
+    return distance;
+  };
+  const drawOnce = (): readonly [IHumanTestBody, IHumanTestHip] => {
+    const body: IHumanTestBody = drawBody();
+    hip ??= readHumanTestHip(body);
+    return [body, hip];
+  };
 
   test("stands out farthest behind at the height of the seat", (): void => {
     const [body, hip] = drawOnce();
     const { buttockHeight } = body.body;
-    assert.ok(Math.abs(hip.seat - buttockHeight) <= Math.max(2, 0.005 * buttockHeight), tellHumanTestHip(body, hip));
+    if (!humanApproximation.size(hip.seat, buttockHeight)) assert.fail(tellHumanTestHip(body, hip));
   });
 
   test("runs from the waist into the thigh without an edge", (): void => {
@@ -156,10 +234,34 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
     assert.deepEqual(edges, [], edges.length ? `${edges.join(", ")}\nOutline ${JSON.stringify(supports)}\n${tellHumanTestHip(body, hip)}` : undefined);
   });
 
+  test("the smooth pelvic floor faces down from the crotch to its first ring", (): void => {
+    const { sketches: { trunk } } = drawBody();
+    assert.ok(trunk?.start);
+    // The drawn fan can face down even when its cubic folds back near the pole.
+    // Sample twice as many bearings as the drawing along the closing span.
+    const columns: number = 2 * trunk.rows[0]!.length;
+    const levels: number = 12;
+    const charts = new Float64Array(2 * columns * levels);
+    for (let i = 0; i < columns * levels; ++i) {
+      charts[2 * i] = (1 + Math.floor(i / columns)) / levels - 1;
+      charts[2 * i + 1] = (i % columns) / columns;
+    }
+    const xyz: Float64Array = AutoMovieGeometryLoftAssembly.sample(trunk, charts);
+    const x = (i: number): number => i < 0 ? trunk.start![0] : xyz[3 * i]!;
+    const z = (i: number): number => i < 0 ? trunk.start![2] : xyz[3 * i + 2]!;
+    const down = (a: number, b: number, c: number): boolean =>
+      (x(a) - x(c)) * (z(b) - z(c)) > (x(b) - x(c)) * (z(a) - z(c));
+    for (let i = 0; i < columns * levels; ++i) {
+      const j: number = (i + 1) % columns ? i + 1 : i + 1 - columns;
+      if (down(i, j, i - columns) && (i < columns || down(i - columns, j, j - columns))) continue;
+      assert.fail(`floor doubles back at station ${charts[2 * i]}, turn ${charts[2 * i + 1]}`);
+    }
+  });
+
   test("ends inside both thighs and not as a blade in the gap between them", (): void => {
     const { sketches: { trunk, leg, "leg.right": right } } = drawBody();
-    const leftDepth = AutoMovieGeometryLoftAssembly.prepareDistance(leg!);
-    const rightDepth = right && right !== leg ? AutoMovieGeometryLoftAssembly.prepareDistance(right) : leftDepth;
+    const leftDepth = distanceOf(leg!);
+    const rightDepth = right && right !== leg ? distanceOf(right) : leftDepth;
     for (const side of [1, -1]) {
       const widest = trunk!.rows[0]!.reduce((best, point) => side * point[0] > side * best[0] ? point : best);
       const depth: number = (side === 1 ? leftDepth : rightDepth)([side * widest[0], widest[1], widest[2]]);
@@ -175,7 +277,7 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
     let read: number = 0;
     for (const side of [1, -1]) {
       const own = side === 1 ? leg! : (right ?? leg)!;
-      const depthOf = AutoMovieGeometryLoftAssembly.prepareDistance(own);
+      const depthOf = distanceOf(own);
       const blend: number = 0.1836 * own.half!;
       // Nearer to the skin than the two are joined, the end of the trunk lifts the thigh in a step round the hip.
       // It leaves the seat evenly, so it has gone that deep a third of a thigh's radius lower. The thighs of a heavy person are wide and
@@ -196,7 +298,7 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
     const [body, hip] = drawOnce();
     const { hipCircumference, hipBreadth, buttockDepth } = body.body;
     const wrong: string[] = [hipCircumference, hipBreadth, buttockDepth].flatMap((asked, i) =>
-      (Math.abs(hip.sizes[i]! - asked) > Math.max(2, 0.005 * asked) ? [`${["girth", "breadth", "depth"][i]} ${(hip.sizes[i]! - asked).toFixed(1)}`] : []));
-    assert.deepEqual(wrong, [], tellHumanTestHip(body, hip));
+      (!humanApproximation.size(hip.sizes[i]!, asked) ? [`${["girth", "breadth", "depth"][i]} ${(hip.sizes[i]! - asked).toFixed(1)}`] : []));
+    assert.deepEqual(wrong, [], wrong.length ? tellHumanTestHip(body, hip) : undefined);
   });
 });

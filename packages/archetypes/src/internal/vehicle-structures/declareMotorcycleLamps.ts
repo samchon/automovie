@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeMotorcycle } from "../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { scaled } from "../authored-measures/scaled";
 import type { IBoxRow } from "./IBoxRow";
@@ -41,13 +41,13 @@ export function declareMotorcycleLamps(shielded: boolean, color: string, lamps: 
         ? {
             part: "shield",
             align: { y: "max", z: "max" },
-            offset: { y: -lamps.underShield },
+            offset: { y: scaled<Dimension>(-1, lamps.underShield) },
             ...UPRIGHT,
           }
         : {
             part: "handlebar",
             offset: {
-              y: -lamps.underBar,
+              y: scaled<Dimension>(-1, lamps.underBar),
               z: scaled(0.5, { dimension: "gripDiameter" } as const),
             },
             ...UPRIGHT,

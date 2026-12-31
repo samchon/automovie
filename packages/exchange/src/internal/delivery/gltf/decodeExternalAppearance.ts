@@ -63,7 +63,6 @@ export function decodeExternalAppearance(
     structure,
     nodes,
     skins,
-    mappings,
     images: imageBytes,
     materials: { materials },
   }: IExternalAsset = asset;
@@ -118,7 +117,6 @@ export function decodeExternalAppearance(
     model,
     nodes,
     skins,
-    mappings,
     structure.parentByIndex,
     worldMatrices,
     findings,

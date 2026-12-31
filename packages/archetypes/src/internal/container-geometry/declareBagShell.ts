@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
+import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -75,17 +76,17 @@ function declareFrontOpening(
   color: string,
 ): IBagShell {
   const { wall, seam, pull } = build;
-  const width: Quantity = difference(dim("width"), 2 * wall);
-  const height: Quantity = difference(dim("height"), 2 * wall);
+  const width: Quantity = difference(dim("width"), scaled<never>(2, wall));
+  const height: Quantity = difference(dim("height"), scaled<never>(2, wall));
   const middle: Quantity = scaled(0.5, dim("height"));
   const back: Quantity = scaled(-0.5, dim("depth"));
   const front: Quantity = scaled(0.5, dim("depth"));
-  const at: Quantity = scaled(seam - 0.5, dim("depth"));
+  const at: Quantity = scaled(difference<never>(seam, 0.5), dim("depth"));
   const tub: Quantity = scaled(seam, dim("depth"));
-  const tray: Quantity = scaled(1 - seam, dim("depth"));
+  const tray: Quantity = scaled(difference<never>(1, seam), dim("depth"));
   // The load stands before the posts of a pull bar.
-  const behind: number =
-    telescope ? pull.inset + 1.5 * pull.post : wall;
+  const behind: Quantity =
+    telescope ? sum<never>(pull.inset, scaled<never>(1.5, pull.post)) : wall;
   const depth: Quantity = difference(tub, behind);
   return {
     fast: -1,
@@ -127,7 +128,7 @@ function declareFrontOpening(
         at: {
           part: "lid-panel",
           align: { x: "max" },
-          offset: { x: wall, z: difference(wall / 2, scaled(0.5, tray)) },
+          offset: { x: wall, z: difference(scaled<never>(0.5, wall), scaled(0.5, tray)) },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: tray,
@@ -166,9 +167,9 @@ function declareTopOpening(
   color: string,
 ): IBagShell {
   const { wall, seam } = build;
-  const width: Quantity = difference(dim("width"), 2 * wall);
-  const height: Quantity = difference(dim("height"), 2 * wall);
-  const depth: Quantity = difference(dim("depth"), 2 * wall);
+  const width: Quantity = difference(dim("width"), scaled<never>(2, wall));
+  const height: Quantity = difference(dim("height"), scaled<never>(2, wall));
+  const depth: Quantity = difference(dim("depth"), scaled<never>(2, wall));
   const hinge: Quantity = {
     operator: "+",
     left: scaled(-0.5, dim("depth")),
@@ -190,7 +191,7 @@ function declareTopOpening(
         "top-front",
         width,
         wall,
-        difference(scaled(1 - seam, dim("depth")), wall),
+        difference(scaled(difference<never>(1, seam), dim("depth")), wall),
         color,
       ),
     ],

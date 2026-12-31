@@ -2,6 +2,7 @@ import type { IAutoMoviePart } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import type { IPartFixture } from "./IPartFixture";
+import { assertDrawnExtent } from "./assertDrawnExtent";
 import { openPartFixture } from "./openPartFixture";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
@@ -24,7 +25,7 @@ export function assertPartDetail(
   });
   try {
     assert.deepEqual(fixture.weigh("high"), fixture.weigh("low"), `${label}: mass/CoM`);
-    assert.deepEqual(fixture.extent("high"), fixture.extent("low"), `${label}: restExtent`);
+    const { appearance: highAppearance } = assertDrawnExtent(fixture, "low", "high", label);
     assert.deepEqual(fixture.sites("high"), fixture.sites("low"), `${label}: sites`);
     for (const port of ports) {
       assert.deepEqual(
@@ -34,10 +35,9 @@ export function assertPartDetail(
       );
     }
     const lowAppearance = requireArchetypeFixture(fixture.compiler.parts.appearance("low"));
-    const highAppearance = requireArchetypeFixture(fixture.compiler.parts.appearance("high"));
     assert.notDeepEqual(
-      highAppearance.parts,
-      lowAppearance.parts,
+      highAppearance.parts.map(({ geometry }) => geometry),
+      lowAppearance.parts.map(({ geometry }) => geometry),
       `${label}: high detail must draw richer geometry than low detail`,
     );
   } finally {

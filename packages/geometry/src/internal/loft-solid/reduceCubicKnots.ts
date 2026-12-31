@@ -4,13 +4,13 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftFacing } from "./ILoftFacing";
 
 /**
- * Keep the fewest samples of closed lines whose C2 cubics hold all of them.
+ * Drop samples of closed lines while C2 cubics through the others hold all of them.
  *
  * Knots go one group at a time, always the one whose removal deviates least
- * (Lyche and Morken 1987). The samples that stay settle where their curve runs
- * through the middle of the others. The deviation is that of the curve
- * `prepareCubicKnots` draws through them, on knots at their chords, and it counts
- * every original sample.
+ * (Lyche and Morken 1987). That is a greedy choice, not the smallest set. The
+ * samples that stay settle where their curve runs through the middle of the
+ * others. The deviation is that of the curve `prepareCubicKnots` draws through
+ * them, on knots at their chords, and it counts every original sample.
  *
  * The lines lie on a skin. A sample that slides along the skin leaves it only by
  * the bend of the skin over that way, so the deviation counts the distance along

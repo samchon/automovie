@@ -1,20 +1,30 @@
 import type {
-  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import { scopeBlock } from "./scopeBlock";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import { garmentGroupBodies } from "./garmentGroupBodies";
 
 /** Concatenate each field independently. Keep even a part without panels. */
 export function assembleGarment(
   location: IAutoMovieCompilerLocation | undefined,
-  { id, name = id, density, fabric, spacing, parts, ...tail }: G.IParams,
-): D {
-  const all: G.IPart[] = parts.map((part) =>
-    "part" in part ? scopeBlock(part) : part,
+  { id, name = id, density, fabric, spacing, parts, ...tail }: AutoMovieArchetypeGarment.IParams,
+): IAutoMovieGarmentDeclaration {
+  const all: AutoMovieArchetypeGarment.IPart[] = parts.map((part) =>
+    "part" in part ? AutoMovieArchetypeGarment.block(part) : part,
   );
   all.push(tail);
+  // Port keys are public within one block. A sibling can expose the same keys.
+  const stitch = ({ ports, groups, ...body }: IAutoMovieGarmentDeclaration.IGroupBody): IAutoMovieGarmentDeclaration.IGroupBody =>
+    groups ? { ...body, groups: groups.map(group) } : body;
+  const group = (entry: IAutoMovieGarmentDeclaration.IGroup): IAutoMovieGarmentDeclaration.IGroup => ({
+    ...entry,
+    ...Object.fromEntries(garmentGroupBodies(entry).map(([key, body]) => [key, body && stitch(body)])),
+    sections: entry.sections?.map(({ count, each }) => ({ count, each: each.map(stitch) })),
+    cycle: entry.cycle?.map(stitch),
+  });
+  const groups = all.flatMap((part) => part.groups?.map(group) ?? []);
   return {
     type: "garment",
     location,
@@ -23,6 +33,7 @@ export function assembleGarment(
     density,
     fabric,
     spacing,
+    ...(groups.length && { groups }),
     figures: all.flatMap((part) => part.figures ?? []),
     unknowns: all.flatMap((part) => part.unknowns ?? []),
     solve: all.flatMap((part) => part.solve ?? []),

@@ -1,5 +1,6 @@
-import type { AutoMovieArchetypeBoat as Boat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import type { IBoatForm } from "../../watercraft-geometry/IBoatForm";
+import { product } from "../mechanism/product";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
@@ -14,7 +15,7 @@ import type { IBoatSeat } from "./IBoatSeat";
 export function boatSeats(
   rowing: IBoatForm["rowing"],
   count: number,
-  size: Readonly<Record<Boat.PartDimension, PartMeasure>>,
+  size: Readonly<Record<AutoMovieArchetypeBoat.PartDimension, PartMeasure>>,
 ): readonly IBoatSeat[] {
   switch (rowing) {
     case "paddles":
@@ -24,15 +25,15 @@ export function boatSeats(
       ];
     case "sweeps":
       // Whole rooms apart, as many ahead of the middle as astern of it.
-      return Array.from({ length: count }, (_, bench): IBoatSeat => ({
-        name: `thwart${bench}`,
+      return [{
+        name: "thwart{bench}",
         edge: minus(
-          times(bench - 0.5 * (count - 1), size.thwartRoom),
+          product(minus({ dimension: "{bench}" }, times(0.5, minus(count, 1))), size.thwartRoom),
           times(0.5, size.thwartDepth),
         ),
         faces: "stern",
-        works: bench,
-      }));
+        works: "{bench}",
+      }];
     case "sculls":
       return [
         // The oarlocks stand amidships.

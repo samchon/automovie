@@ -18,4 +18,7 @@ export interface IBearingQuestion {
 
   /** Distance below which two places are one, metres. */
   readonly near: number;
+
+  /** Requested absolute error of a projected support location, metres. */
+  readonly tolerance?: number;
 }

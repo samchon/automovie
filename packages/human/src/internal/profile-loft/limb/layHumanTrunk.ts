@@ -15,6 +15,8 @@ import type { IHumanHipHeights } from "./IHumanHipHeights";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
+import { carryHumanForm } from "./carryHumanForm";
+import type { coupleHumanTrunkTapes } from "./coupleHumanTrunkTapes";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { humanHipHeightsOf } from "./humanHipHeightsOf";
 import { layHumanBack } from "./layHumanBack";
@@ -22,6 +24,7 @@ import { layHumanBust } from "./layHumanBust";
 import { layHumanHipLevels } from "./layHumanHipLevels";
 import { layHumanNeckBase } from "./layHumanNeckBase";
 import { layHumanTrunkWay } from "./layHumanTrunkWay";
+import { placeHumanHeight } from "./placeHumanHeight";
 import { placeHumanNeckMiddle } from "./placeHumanNeckMiddle";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 
@@ -64,10 +67,25 @@ export function layHumanTrunk(
   const reads: NonNullable<ReturnType<typeof layHumanBust>>[] = [];
   let nearest: IRound | undefined;
   let rest: IHumanLimbTube["rest"];
+  let previous: coupleHumanTrunkTapes.IReading | undefined;
+  let proposal: readonly [number, number] | undefined;
   const effort = { fits: 0, rounds: 0, trials: 0 };
+  const fold = body.breastFoldHeight !== undefined && (body.sex === "female" || body.breastProjection !== undefined)
+    ? placeHumanHeight(way, body.breastFoldHeight) : null;
   for (let round: number = 1;; ++round) {
     const told: IAutoMovieConstructionDiagnostic[] = [];
     const miss: HumanGirthMiss = noteHumanGirths(told, "trunk");
+    let neck = 0;
+    let base = 0;
+    let block: layHumanNeckBase.IBlock | undefined;
+    // Moving the apex for its upright tape must leave a stated fold
+    // at its standing level. Carry the rib tape and its supports too.
+    if (fold !== null && waistStation !== undefined && busted.breast) {
+      const { place } = busted.breast;
+      const prior = place - busted.breast.fold;
+      if (waistStation < prior && prior < place && waistStation < fold && fold < place && prior !== fold)
+        busted = carryHumanForm(busted, [0, waistStation, prior, place], [0, waistStation, fold, place]);
+    }
     // The neck needs the chest under it, and the tape down to the bust starts at the neck. The nape runs freely from the
     // chest up to cervicale, so only the fit of the whole trunk gives the trunk's own neck.
     const laid: IHumanLimbForm = layHumanNeckBase(
@@ -78,6 +96,13 @@ export function layHumanTrunk(
       floor,
       earlier,
       backArc,
+      undefined,
+      (first, second, response) => {
+        neck = first;
+        base = second;
+        block = response;
+      },
+      proposal,
     );
     // Another level of the bust hardly moves the other sections, so each fit starts where the last one rested.
     const tube: IHumanLimbTube = prepareHumanLimbTube(
@@ -102,12 +127,30 @@ export function layHumanTrunk(
       { form: laid, tube },
       body,
       reads,
-      miss.missing,
+      // A failed retry ends the search. Keep that reason on the
+      // selected drawing without importing other misses of this trial.
+      nearest?.miss.missing ?? miss.missing,
+      block ? { block, previous, radius: body.neckCircumference / (2 * Math.PI) } : undefined,
     );
-    // A search that ends at its last round has not come nearest in it by itself.
-    const off: number = bust ? Math.abs(bust.drawn - body.sideNeckToBustPoint!) : 0;
-    if (!nearest || off < nearest.off) nearest = { off, laid, tube, bust, told, miss };
+    const off: number = bust
+      ? Math.abs(bust.drawn - body.sideNeckToBustPoint!)
+      : body.sideNeckToBustPoint === undefined ? 0 : Infinity;
+    // Eliminate the two neck variables at each chest level before
+    // advancing the remaining path secant. Keep a closed path and
+    // neck girth priority at a pinned base. Once the girth fits,
+    // compare the two remaining excesses in their own tape units.
+    const rank = [
+      Number(!Number.isFinite(off)),
+      Math.max(0, neck - 1),
+      Math.max(0, base - 1, off / BUST - 1),
+      off,
+    ];
+    const first = nearest ? rank.findIndex((value, index) => value !== nearest!.rank[index]) : -1;
+    if (!nearest || (first >= 0 && rank[first]! < nearest.rank[first]!))
+      nearest = { off, rank, laid, tube, bust, told, miss };
     if (bust?.next && round < ROUNDS) {
+      previous = block ? { block, place: bust.place, path: bust.drawn - body.sideNeckToBustPoint! } : undefined;
+      proposal = bust.proposal;
       reads.push(bust);
       [busted, earlier] = [bust.next, laid];
       continue;
@@ -116,16 +159,39 @@ export function layHumanTrunk(
   }
 
   function finish({ off, laid, tube, bust, told, miss }: IRound): IHumanTrunk {
+    const mound = tube.mound;
+    if (mound && mound.height > 0) {
+      const bottom = tube.frame(mound.place - mound.fold).origin[1];
+      if (body.breastFoldHeight !== undefined && Math.abs(body.breastFoldHeight - bottom) > BUST)
+        miss("breastFoldHeight", mound.place - mound.fold, body.breastFoldHeight, bottom,
+          "The fold must stay above the waist and below the bust point.");
+      if (mound.sag !== undefined) {
+        const rise = tube.frame(mound.place).origin[1] - bottom;
+        const limit = Math.max(0, 9 * (4 * 27 / 3125) * rise);
+        if (mound.sag > limit)
+          miss("breastSag", mound.place, mound.sag, limit, "The lower pole must stay above the rib tape.");
+      }
+    } else if (body.breastFoldHeight !== undefined || body.breastBaseWidth !== undefined ||
+      body.breastProjection !== undefined || body.breastUpperFullness !== undefined || body.breastSag !== undefined) {
+      told.push({
+        node: "trunk", contract: "the measured breast profile has a projected section",
+        detail: "No breast projects from the fitted chest. Its attachment, fullness and sag remain unresolved.",
+      });
+    }
     if (bust && off > BUST)
       miss("sideNeckToBustPoint", bust.place, body.sideNeckToBustPoint!, bust.drawn);
     notes.push(...told);
     return {
       form: withShoulderDepths(laid, tube, body),
       way,
-      neck: { at: (place, direction) => tube.at(joint + place, direction) },
+      shoulderJoints: joints,
+      neck: {
+        chinDrop: layHumanNeckBase.chinDrop(body, floor),
+        at: (place, direction) => tube.at(joint + place, direction),
+      },
       tube,
       effort,
-      ...(bust && { bust: { turn: bust.turn, side: { place: bust.side.place, turn: bust.side.turn } } }),
+    ...(bust && { bust: { place: bust.place, turn: bust.turn, side: { place: bust.side.place, turn: bust.side.turn } } }),
     };
   }
 }
@@ -133,10 +199,11 @@ export function layHumanTrunk(
 /** One laid trunk, and how far its tape down to the bust is off, in millimetres. */
 interface IRound {
   readonly off: number;
+  readonly rank: readonly number[];
   readonly laid: IHumanLimbForm;
   readonly tube: IHumanLimbTube;
   readonly bust: ReturnType<typeof layHumanBust>;
-  readonly told: readonly IAutoMovieConstructionDiagnostic[];
+  readonly told: IAutoMovieConstructionDiagnostic[];
   readonly miss: HumanGirthMiss;
 }
 /** A tape down to the bust that is farther off than this, in millimetres, is told. */
@@ -154,9 +221,25 @@ function withShoulderDepths(
 ): IHumanLimbForm {
   const { shoulder } = form;
   if (!shoulder) return form;
-  const base = shoulder.base ?? body.acromialHeight;
+  let depths: IHumanLimbForm.IShoulder["depths"];
+  return {
+    ...form,
+    shoulder: {
+      ...shoulder,
+      get depths() {
+        depths ??= shoulderDepths(form.stations, tube, body, shoulder.base ?? body.acromialHeight);
+        return depths;
+      },
+    },
+  };
+}
+
+/** Only a fitted arm needs the forward coordinate of the trunk at each shoulder level. */
+function shoulderDepths(
+  stations: IHumanLimbForm["stations"], tube: IHumanLimbTube, body: IMeasures, base: number,
+): readonly (readonly [number, number])[] {
   const depths: [number, number][] = [[base, humanAcromionForward(body)]];
-  for (const station of form.stations) {
+  for (const station of stations) {
     if (station.alone && station.alone !== "side") continue;
     const end = station.level === "sideNeck" || station.also === "sideNeck";
     if (end) {
@@ -168,7 +251,7 @@ function withShoulderDepths(
     if (up > depths.at(-1)![0] && up < body.sideNeckPointHeight)
       depths.push([up, ahead]);
   }
-  return { ...form, shoulder: { ...shoulder, depths } };
+  return depths;
 }
 
 type IMeasures = IHumanGirths

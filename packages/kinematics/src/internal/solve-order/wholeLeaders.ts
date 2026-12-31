@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
 import type { IRelationShareRow } from "./IRelationShareRow";
@@ -61,7 +61,7 @@ export function wholeLeaders(
     }
   }
   for (;;) {
-    const rings: readonly number[] = Dependency.couple(holders);
+    const rings: readonly number[] = AutoMovieGeometryDependency.couple(holders);
     const greatest: Map<number, number> = new Map<number, number>();
     rings.forEach((ring: number, body: number): void => {
       if (ring !== body || holders[body]!.includes(body))

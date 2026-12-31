@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -34,7 +34,7 @@ export function detailTableKnife(): AutoMovieArchetypeDetail.ISelection<HandTool
     wide: number,
   ) => {
     const reach = sum(thickness, scaled(wide, difference(width, thickness)));
-    const x = (share: number) => scaled(0.5 * share, thickness);
+    const x = (share: number) => scaled(scaled<HandToolDrawDimension>(0.5, share), thickness);
     const z = (share: number) => sum(back, scaled(share, reach));
     return {
       y,

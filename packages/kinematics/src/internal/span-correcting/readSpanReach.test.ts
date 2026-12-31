@@ -15,9 +15,39 @@ import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
+import { prepareSpanReach } from "./prepareSpanReach";
 import { readSpanReach } from "./readSpanReach";
-
 describe("readSpanReach", (): void => {
+  test.each([8, 16])("%i independent spans read the movement dependencies only once", (count) => {
+    const rig = createReachRig("arm", ["x"], 1, 0);
+    withTimed({
+      ...TRIAL_SETTING, id: "arms", end: atMoment("end"),
+      bodies: Array.from({ length: count }, (_, i) => placeBody("arm" + i, rig, {}, true)),
+      statements: [momentAt("begin", 0), momentAt("end", 1)],
+    }, (timed) => {
+      let visits = 0;
+      const holders = new Proxy(timed.holders, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const reach = prepareSpanReach({ ...timed, holders }, { gaps: [], masses: [], runs: [] });
+      assert.equal(visits, 0);
+      for (let body = 0; body < count; ++body) {
+        const interval = { start: 0, end: 1 };
+        const answer = reach({
+          interval, violated: interval, worst: 0.5, seconds: Float64Array.of(0, 1),
+          statements: new Int32Array(), violations: new Int32Array(),
+          unknowns: [{ body, root: false, coordinates: Int32Array.of(0) }],
+        });
+        assert.deepEqual([...answer.bodies], [body]);
+        assert.equal(answer.end, 1);
+      }
+      assert.equal(visits, timed.holders.length);
+    });
+  });
+
   test("closes reach transitively across gaps and masses while reading each edge list linearly", (): void => {
     const bodyCount: number = 32;
     const staging: IAutoMovieStaging = {

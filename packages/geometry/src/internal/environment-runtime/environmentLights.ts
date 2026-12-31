@@ -15,12 +15,17 @@ import { of } from "../rigid-transforms/transform/of";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { scaleEnvironmentLight } from "./scaleEnvironmentLight";
+import { selectLightSets } from "./selectLightSets";
 
 /** Collect the lights that stand, and the sets of them. */
 export function environmentLights(
   source: IEnvironmentInput["source"], state: IEnvironmentState, report: (
     fault: EnvironmentFault,
   ) => void,
+  name: (id: string) => string = (id) => id,
+  scale: number = 1,
+  fixedInModel?: (placement: string, part: string) => boolean,
 ): void {
   const entries: Map<string, IAutoMovieEnvironmentLightSet.IEmitter> = new Map();
   const anchors: IPathTree<string, IAutoMovieEnvironmentAnchor["frame"]> = {
@@ -38,9 +43,13 @@ export function environmentLights(
     if (content.type !== "light") continue;
     const frame = pathValue(anchors, [entry.id]);
     if (!frame) continue;
+    const detached: IAutoMovieEnvironmentEmitter["light"] =
+      detachModelData<IAutoMovieEnvironmentEmitter["light"]>(content.light);
+    const emission: IAutoMovieEnvironmentEmitter["light"] =
+      scale !== 1 ? scaleEnvironmentLight(detached, scale) : detached;
     const light: IAutoMovieLight = {
-      ...detachModelData<IAutoMovieEnvironmentEmitter["light"]>(content.light),
-      id: entry.id,
+      ...emission,
+      id: name(entry.id),
       transform: of(frame.position, frame.rotation),
     };
     const channels: IAutoMovieEnvironmentLightSet.IChannel[] = [];
@@ -62,7 +71,7 @@ export function environmentLights(
         !part ||
         !mount ||
         part.material !== socket.materialId ||
-        !placed.anchoredParts.includes(part.id)
+        (!placed.anchoredParts.includes(part.id) && !fixedInModel?.(placed.id, part.id))
       )
         report(new EnvironmentFault(["entries", entry.id, "content", "practical"], `Unresolved practical light ${entry.id}`));
       else practical = { ...socket, entryId: placed.id, frame: mount };
@@ -75,22 +84,5 @@ export function environmentLights(
     entries.set(entry.id, emitter);
     state.lights.push(emitter);
   }
-  for (const [index, set] of (source.lightSets ?? []).entries()) {
-    const at = ["lightSets", index];
-    const members = new Set(set.entries);
-    const repeated: boolean = state.sets.some((s) => s.id === set.id);
-    if (repeated || members.size !== set.entries.length)
-      report(new EnvironmentFault(at, `Repeated light selection ${set.id}`));
-    if (repeated) continue;
-    state.sets.push({
-      id: set.id,
-      image: set.image,
-      lights: [...members].flatMap((id: string) => {
-        const light = entries.get(id);
-        if (!light)
-          report(new EnvironmentFault([...at, "entries"], `Missing emitter ${id}`));
-        return light ? [light] : [];
-      }),
-    });
-  }
+  if (source.lightSets?.length) selectLightSets(source, state.sets, entries, report, name);
 }

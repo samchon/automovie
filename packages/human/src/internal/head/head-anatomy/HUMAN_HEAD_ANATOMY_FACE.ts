@@ -23,12 +23,12 @@ export const HUMAN_HEAD_ANATOMY_FACE = {
   faceHeight: { mean: [118.6, 127.2], along: "height" },
 
   /**
-   * Mandibular width go-go, soft tissue, women then men, mm.
-   * Source: matched adult soft-tissue surveys — 107.6 mm women (PMC6714104; Lewin and Hedegård 1970: 106.0 ± 5.7) and
-   * 118.0 mm men (between PMC6714104: 113.5, ANSUR II / Farkas soft-tissue bigonial: 117–119, and PMC7224454: 124.3),
-   * giving adult bigonial/bizygomatic ratios of 0.818 (women) and 0.840 (men) so the male gonial angle clears the neck.
+   * Bigonial breadth of Swedish employees aged 25–49, mm. The conditional
+   * estimates use this same centre with spreads of 5.7 and 6.2 mm.
+   *
+   * @reference [Lewin and Hedegård 1970, table IV](https://medicaljournalssweden.se/actaodontologica/article/download/37863/43029/95612)
    */
-  mandibularWidth: { mean: [107.6, 118.0], along: "jaw" },
+  mandibularWidth: { mean: [106, 111.5], along: "jaw" },
 
   /** Minimum frontal width ft-ft; Weinberg 2016: 105.5 (8.0) and 111.4 (9.1). */
   minimumFrontalWidth: { mean: [105.5, 111.4], along: "breadth" },

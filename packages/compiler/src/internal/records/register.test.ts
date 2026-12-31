@@ -11,8 +11,10 @@ import { read } from "../test/read";
 import { sequence } from "../test/sequence";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
+import type { IRequest } from "./IRequest";
 import { createDatabase } from "./createDatabase";
 import { createSharedStore } from "./createSharedStore";
+import { refuseRing } from "./refuseRing";
 
 function widthOf(context: IAutoMovieCompilerQueryContext): number {
   const shape = context.member("model", "box")?.child("parts")?.child(0)?.child("shape")?.value;
@@ -24,6 +26,140 @@ function numberOf(context: IAutoMovieCompilerQueryContext, id: string): number {
 }
 
 describe("Inline declarations", (): void => {
+  test.each([8, 16])("one verification of a shared chain for %i branches and repeated calls", (n) => {
+    const db = createDatabase();
+    try {
+      assert.ok(db.submit("", [sequence("x", "3")]).success);
+      const chain: ReturnType<typeof query<number>> = query(db, "chain", (context, input) =>
+        input === "0" ? numberOf(context, "x") : 1 + chain(context, String(Number(input) - 1)));
+      const branch = query(db, "branch", (context, input) => chain(context, String(n - 1)) + Number(input));
+      const ask = (ctx: IAutoMovieCompilerQueryContext) =>
+        Array.from({ length: n }, (_, i) => branch(ctx, String(i)));
+      const expected = read(db, ask);
+      assert.deepEqual(expected, Array.from({ length: n }, (_, i) => n + 2 + i));
+      let visits = 0;
+      for (const record of db.store.records.values())
+        record.edges = new Proxy(record.edges, {
+          get(target, key, receiver) {
+            if (key === "0") ++visits;
+            return Reflect.get(target, key, receiver);
+          },
+        });
+      const answer = db.bind("", [])({ local: box(2) }, (context) => {
+        const values = ask(context);
+        for (let i = 0; i < n; ++i) assert.equal(branch(context, "0"), expected[0]);
+        return { success: true, value: values };
+      });
+      assert.deepEqual(answer.value, expected);
+      assert.ok(visits > 0 && visits <= 2 * n, String(visits));
+    } finally {
+      db.close();
+    }
+  });
+
+  test.each([8, 16])("an equal borrowed child stops the edit before %i parents", (n) => {
+    const db = createDatabase();
+    try {
+      let children = 0;
+      let parents = 0;
+      const child = query(db, "numeric", (context) => {
+        ++children;
+        return numberOf(context, "x");
+      });
+      const parent = query(db, "shift", (context, id) => {
+        ++parents;
+        return widthOf(context) + child(context, "") + Number(id);
+      });
+      const run = db.bind("", []);
+      const ask = (width: number, x: number) => {
+        const answer = run({ local: box(width) }, (ctx) => ({
+          success: true, value: Array.from({ length: n }, (_, i) => parent(ctx, String(i))),
+        }));
+        assert.ok(answer.success);
+        assert.deepEqual(answer.value, Array.from({ length: n }, (_, i) => width + x + i));
+      };
+      assert.ok(db.submit("", [sequence("x", "1")]).success);
+      assert.equal(read(db, (ctx) => child(ctx, "")), 1);
+      ask(2, 1);
+      assert.ok(db.submit("", [sequence("x", "01")]).success);
+      ask(2, 1);
+      const equal = [children, parents];
+      assert.ok(db.submit("", [sequence("x", "2")]).success);
+      ask(2, 2);
+      ask(3, 2);
+      assert.deepEqual([equal, parents], [[2, n], 3 * n]);
+    } finally {
+      db.close();
+    }
+  });
+
+  test.each([8, 16])("a hidden branch stays idle under %i borrowers", (n) => {
+    const db = createDatabase();
+    try {
+      const seen: number[] = [];
+      const child: ReturnType<typeof query<number>> = query(db, "visible", (ctx, id) => {
+        if (id !== "0") return child(ctx, String(Number(id) - 1));
+        const x = numberOf(ctx, "x");
+        seen.push(x);
+        return x;
+      });
+      const parent = query(db, "offset", (ctx) => child(ctx, String(n)) + numberOf(ctx, "x"));
+      const run = db.bind("", []);
+      const ask = (value: string) => run({ local: sequence("x", value) }, (ctx) => ({
+        success: true, value: parent(ctx, ""),
+      }));
+      assert.ok(db.submit("", [sequence("x", "1")]).success);
+      assert.equal(read(db, (ctx) => child(ctx, String(n))), 1);
+      assert.equal(ask("1").value, 2);
+      assert.ok(db.submit("", [sequence("x", "100")]).success);
+      assert.equal(ask("2").value, 4);
+      assert.deepEqual(seen, [1, 2]);
+      assert.equal(read(db, (ctx) => child(ctx, String(n))), 100);
+    } finally {
+      db.close();
+    }
+  });
+
+  test.each([8, 16])("Reuse independent opaque preparations and fixed inner calls across unrelated roots (%i)", (n) => {
+    const db = createDatabase();
+    try {
+      let built = 0;
+      let entered = 0;
+      let owned = 0;
+      const prepare = (borrowable: boolean) => db.register<string, object, never>({
+        name: borrowable ? "prepared" : "owned", opaque: true, borrowable,
+        execute(context) {
+          if (borrowable) ++built;
+          else ++owned;
+          return { success: true, value: { width: widthOf(context) } };
+        },
+      });
+      const independent = prepare(true);
+      const local = prepare(false);
+      const run = db.bind("", []);
+      const fixed = query(db, "fixed", () => {
+        ++entered;
+        const result = run({ local: sequence("offset", "7") }, (ctx) =>
+          ({ success: true, value: numberOf(ctx, "offset") + widthOf(ctx) }));
+        assert.ok(result.success);
+        return result.value;
+      });
+      assert.ok(db.submit("", [box(2)]).success);
+      const ask = (ctx: IAutoMovieCompilerQueryContext) => [
+        fixed(ctx, ""), independent(ctx, { input: "" }).value, local(ctx, { input: "" }).value,
+      ];
+      const original = read(db, ask);
+      for (let i = 0; i < n; ++i)
+        assert.deepEqual(run({ local: sequence(String(i)) }, (ctx) => ({ success: true, value: ask(ctx) })).value, original);
+      const clean = [built, entered, owned];
+      const changed = run({ local: box(3) }, (ctx) => ({ success: true, value: ask(ctx) }));
+      assert.deepEqual(changed.value, [10, { width: 3 }, { width: 3 }]);
+      assert.deepEqual([clean, built, entered], [[1, 1, n + 1], 2, 2]);
+    } finally {
+      db.close();
+    }
+  });
+
   test("the next version of one runs only what reads the field that changed", (): void => {
     const db: IDatabase = createDatabase();
     const runs: string[] = [];
@@ -174,6 +310,39 @@ describe("Versions of one identity", (): void => {
 });
 
 describe("A ring of computations", (): void => {
+  test.each([8, 16])("Format the least cycle rotation without sorting every rotation (%i)", (n) => {
+    const db = createDatabase();
+    try {
+      const request: IRequest = {
+        store: db.store, number: 1, base: db.snapshot("")!, bases: new Set(), running: new Map(),
+        aside: new Map(), units: new Set(), admitted: new Set(), loose: new Set(),
+      };
+      let peak = 0;
+      for (const word of ["aaba", "0010", "ab", "🧊\ue000", "a", "aaabaaaa"]) {
+        const symbols = [...word];
+        const cycle = Array.from({ length: word === "a" ? 1 : n }, (_, i) => symbols[i % symbols.length]!);
+        const turns = cycle.map((_, i) => [...cycle.slice(i), ...cycle.slice(0, i)]);
+        const least = turns.reduce((best, next) => {
+          const at = best.findIndex((name, i) => name !== next[i]);
+          return at >= 0 && next[at]! < best[at]! ? next : best;
+        });
+        for (const turn of turns) {
+          let reads = 0;
+          const names = new Proxy(turn, { get(target, key, receiver) {
+            if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+            return Reflect.get(target, key, receiver);
+          } });
+          assert.throws(() => refuseRing(request, names), (error) => error === request.refusal && error instanceof Error);
+          assert.equal(request.refusal?.value, [...least, least[0]].join(" -> "));
+          peak = Math.max(peak, reads);
+        }
+      }
+      assert.ok(peak > 0 && peak <= 7 * n, String(peak));
+    } finally {
+      db.close();
+    }
+  });
+
   test("is named from its least name, wherever it was entered", (): void => {
     const db: IDatabase = createDatabase();
     const calls: Record<string, ReturnType<typeof query<number>>> = {};
@@ -185,6 +354,10 @@ describe("A ring of computations", (): void => {
       const result = run({}, (context) => ({ success: true, value: calls[name]!(context, "") }));
       assert.ok(!result.success);
       assert.deepEqual(result.errors.map((error) => [error.kind, error.value]), [["cycle", "a -> b -> c -> a"]]);
+        assert.equal(Object.getPrototypeOf(result.errors[0]!), Object.prototype);
+        assert.equal(result.errors[0]!.severity, "error");
+        assert.deepEqual(result.errors[0]!.segments, []);
+        assert.ok(!("stack" in result.errors[0]!));
       assert.equal(db.store.records.size, 0);
     }
     // The session goes on.
@@ -398,5 +571,148 @@ test("dynamic durability switching, warning-only invalidation, execute throws, a
     producer.close();
     consumer.close();
     shared.close();
+  }
+});
+
+interface ITrack {
+  readonly source: string;
+  readonly points: Float64Array;
+}
+
+function openTrack(opaque: boolean, capacity = Infinity) {
+  const db = createDatabase({ capacity });
+  const starts: (string | null)[] = [];
+  let builds = 0;
+  const track = db.register<{ id: string; edit: number }, ITrack, "missing">({
+    name: "track",
+    identity: ({ id }) => id,
+    opaque,
+    borrowable: opaque,
+    frozen: !opaque,
+    settled: true,
+    execute(context, { input }, before) {
+      starts.push(before?.source ?? null);
+      const source = context.member("sequence", input.id)?.field("name")?.value;
+      if (!source || source.startsWith("missing"))
+        return {
+          success: false, value: null,
+          errors: [{
+            domain: "compiler", severity: "error", producer: "track", kind: "missing",
+            path: "", segments: [], sources: [], iterations: [], value: source ?? null,
+            expected: "a track", reason: source ?? "absent", fix: "restore the track",
+          }],
+        };
+      if (before?.source === source) return { success: true, value: before };
+      ++builds;
+      return { success: true, value: { source, points: new Float64Array([Number(source)]) } };
+    },
+  });
+  return {
+    db, starts, builds: () => builds,
+    ask(source: string | null, edit: number, id = "s") {
+      assert.ok(db.submit("", source === null ? [] : [sequence(id, source)]).success);
+      return read(db, (context) => track(context, { input: { id, edit } }));
+    },
+  };
+}
+
+for (const opaque of [false, true])
+  for (const changeKey of [false, true])
+    test(`a corrected ${opaque ? "runtime" : "plain"} track can resume after failed ${changeKey ? "versions" : "revalidations"}`, () => {
+      const session = openTrack(opaque);
+      const { db, starts } = session;
+      try {
+        let edit = 0;
+        let coldBuilds = 0;
+        const ask = (source: string | null) => {
+          const key = changeKey ? ++edit : 0;
+          const result = session.ask(source, key);
+          const fresh = openTrack(opaque);
+          try {
+            assert.deepEqual(result, fresh.ask(source, key));
+            coldBuilds += fresh.builds();
+            assert.deepEqual(session.ask(source, key), result);
+          } finally {
+            fresh.db.close();
+          }
+          return result;
+        };
+        assert.ok(ask("7").success);
+        const first = [...db.store.records.values()][0]!;
+        const { points } = first.answer!.value as ITrack;
+        for (const source of [null, "missing A", "missing B"]) {
+          const failed = ask(source);
+          assert.ok(!failed.success);
+          assert.equal(failed.value, null);
+          assert.deepEqual(failed.errors.map(({ reason }) => reason), [source ?? "absent"]);
+          assert.ok(db.store.charges.has(points.buffer));
+        }
+        assert.ok(ask("7").success);
+        assert.equal(session.builds(), 1);
+        assert.ok(coldBuilds > session.builds());
+        const changed = ask("11");
+        assert.ok(changed.success);
+        assert.equal(changed.value.points[0], 11);
+        assert.equal(session.builds(), 2);
+        assert.deepEqual(starts, [null, "7", "7", "7", "7", "7"]);
+        if (!changeKey) assert.equal(db.store.charges.has(points.buffer), false);
+      } finally {
+        db.close();
+      }
+      assert.equal(db.store.charges.size, 0);
+    });
+
+test("when only the current failure fits, it stays warm and correction rebuilds", () => {
+  const source = "missing " + "x".repeat(1024);
+  const control = openTrack(true);
+  try {
+    const expected = control.ask(source, 0);
+    assert.ok(!expected.success);
+    const capacity = control.db.store.bytes;
+    const session = openTrack(true, capacity);
+    try {
+      assert.ok(session.ask("7", 0).success);
+      assert.deepEqual(session.ask(source, 0), expected);
+      assert.ok(session.db.store.bytes <= capacity);
+      assert.deepEqual(session.ask(source, 0), expected);
+      assert.deepEqual(session.starts, [null, "7"]);
+      assert.ok(session.ask("7", 0).success);
+      assert.equal(session.builds(), 2);
+    } finally {
+      session.db.close();
+    }
+  } finally {
+    control.db.close();
+  }
+});
+
+test("a failed edit can use a partial zero but cannot lend it to another identity", () => {
+  const db = createDatabase();
+  try {
+    const starts: (number | null | undefined)[] = [];
+    const partial = db.register<{ id: string; value: number | null }, number, "missing", number | null>({
+      name: "partial",
+      identity: ({ id }) => id,
+      execute(_context, { input }, before) {
+        starts.push(before);
+        return {
+          success: false, value: input.value,
+          errors: [{
+            domain: "compiler", severity: "error", producer: "partial", kind: "missing",
+            path: "", segments: [], sources: [], iterations: [], value: input.id,
+            expected: "a complete value", reason: "incomplete", fix: "complete the input",
+          }],
+        };
+      },
+    });
+    const ask = (id: string, value: number | null) =>
+      read(db, (context) => partial(context, { input: { id, value } }));
+    assert.equal(ask("one", 0).value, 0);
+    assert.equal(ask("one", null).value, null);
+    assert.equal(ask("two", 5).value, 5);
+    assert.equal(ask("one", 2).value, 2);
+    assert.deepEqual(starts, [undefined, 0, undefined, 0]);
+  } finally {
+    db.close();
   }
 });

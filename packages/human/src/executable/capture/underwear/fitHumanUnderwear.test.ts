@@ -1,8 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMoviePhysicsDressing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { UpdateDressing } from "../../../internal/model/UpdateDressing";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
@@ -34,7 +34,7 @@ test("a sports set is fitted on an adult without a fault and covers its wearer a
     const fit = fitHumanUnderwear(skin, { top: "bra", bottom: "boxerBriefs", color: "#124155" }, compiler);
     assert.ok(fit.success, fit.success ? "" : fit.errors.map(({ reason }) => reason).join("\n"));
     const { layers } = fit.value;
-    const update: UpdateDressing = fit.value.update;
+    const update: AutoMoviePhysicsDressing.UpdateDressing = fit.value.update;
     assert.deepEqual(layers.map(({ name }) => name), ["boxerBriefs", "bra"]);
     assert.equal(work.filter((name) => name === "human.layers").length, 1);
     assert.equal(work.filter((name) => name === "garment.cut").length, 2);
@@ -48,7 +48,7 @@ test("a sports set is fitted on an adult without a fault and covers its wearer a
       const report = update(
         surface, draw, false,
         new Map(skin.model.parts.flatMap(({ id, geometry }) => separate.has(id) && geometry.type === "mesh" ? [[id, geometry.mesh.positions]] : [])),
-        descriptions,
+        undefined, descriptions,
       );
       // Distinguish a change in the drawing from a gap already present at placement.
       const changed = report.success ? [] : layers.flatMap(({ name, positions }, i) => {
@@ -79,6 +79,8 @@ test("a sports set is fitted on an adult without a fault and covers its wearer a
         assert.equal(region.uncovered, 0);
         assert.equal(region.unresolved, 0);
       }
+      // Even a fully covered pose can carry an undecided sewing or settling result.
+      assert.deepEqual(fit.warnings ?? [], []);
     } finally {
       instance.dispose();
     }

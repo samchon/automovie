@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerStorage,
@@ -234,12 +234,12 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
         probeDigest(context, { input: { payload: callerPayload, map: callerMap, arr: callerArr } }),
       );
       assert.ok(before.success);
-      const expectedDigest = Plain.digestPlainContent({
+      const expectedDigest = AutoMovieGeometryPlainContentOperations.digestPlainContent({
         payload: { n: "x" },
         map: new Map([["a", { v: 1 }], ["b", { v: 2 }]]),
         arr: [1, 2],
       });
-      const expectedSize = Plain.encodePlainContent({
+      const expectedSize = AutoMovieGeometryPlainContentOperations.encodePlainContent({
         payload: { n: "x" },
         map: new Map([["a", { v: 1 }], ["b", { v: 2 }]]),
         arr: [1, 2],
@@ -479,11 +479,11 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
     const badPayloads: readonly Uint8Array[] = [
       writeArchive(sparseRows as unknown as readonly typeof validRow[]),
       writeArchive([{ ...validRow, reads: sparseReads as unknown as typeof validRow.reads }]),
-      writeArchive([{ ...validRow, answer: Plain.encodePlainContent({ success: false, value: null, errors: [null] }).bytes }]),
-      writeArchive([{ ...validRow, answer: Plain.encodePlainContent({ success: true, value: 7, warnings: [null] }).bytes }]),
+      writeArchive([{ ...validRow, answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({ success: false, value: null, errors: [null] }).bytes }]),
+      writeArchive([{ ...validRow, answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({ success: true, value: 7, warnings: [null] }).bytes }]),
       writeArchive([{
         ...validRow,
-        answer: Plain.encodePlainContent({
+        answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({
           success: false,
           value: null,
           errors: [{
@@ -522,6 +522,148 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
       assert.equal(check.runs.length, 0);
       check.db.close();
     }
+  });
+
+  test("P1 #6 (#8732): contradictory archive answer envelopes, swapped severities, missing relative fields, and warm unvalidated rows trigger storage warning, rebuild, and clean zero-run restore", async (): Promise<void> => {
+    const storage = createStorage();
+    const makeProc = () => {
+      const db = createDatabase();
+      assert.ok(db.submit("", [sequence("a", "7")]).success);
+      const runs: number[] = [];
+      const q = query(db, "val", (ctx) => {
+        runs.push(1);
+        return Number(ctx.member("sequence", "a")?.field("name")?.value ?? "0");
+      });
+      return {
+        db,
+        runs,
+        warm: () => read(db, (c) => q(c, "")),
+        keep: (s: IAutoMovieCompilerStorage) =>
+          keepResult({
+            store: db.store,
+            entry: "",
+            segments: [],
+            look: () => db.snapshot("") ?? null,
+            storage: s,
+            identity: () => ({
+              productionDigest: "p",
+              compilerDigest: "r2-p1-6-8732",
+              runtime: "r",
+              platform: "p",
+              architecture: "a",
+            }),
+            request: {
+              key: "val",
+              run: () => ({ success: true, value: read(db, (c) => q(c, "")) }),
+            },
+          }),
+      };
+    };
+
+    const seed = makeProc();
+    const seeded = await seed.keep(storage);
+    assert.ok(seeded.success && seeded.value.type === "rebuilt");
+    const [address, entry] = [...storage.objects.entries()][0]!;
+    const [validRow] = readArchive(entry.bytes);
+    assert.ok(validRow !== undefined);
+    seed.db.close();
+
+    const validFinding = (severity: "error" | "warning") => ({
+      domain: "compiler",
+      producer: "t",
+      kind: "range",
+      severity,
+      path: "",
+      segments: [],
+      sources: [],
+      iterations: [],
+      value: null,
+      expected: "e",
+      reason: "r",
+      fix: "f",
+    });
+
+    const malformedAnswers: readonly unknown[] = [
+      {
+        success: true,
+        value: 7,
+        warnings: [{ ...validFinding("warning"), via: [{ segments: ["copy"], sourcePath: ["entries", null] }] }],
+      },
+      // success: true with errors
+      { success: true, value: 7, errors: [validFinding("error")] },
+      { success: true, value: 7, errors: [] },
+      // success: false with empty errors
+      { success: false, value: 7, errors: [] },
+      // swapped severities
+      { success: false, value: 7, errors: [validFinding("warning")] },
+      { success: true, value: 7, warnings: [validFinding("error")] },
+      // missing finding.value
+      {
+        success: false,
+        value: 7,
+        errors: [(() => { const { value: _, ...rest } = validFinding("error"); return rest; })()],
+      },
+      // arbitrary domain
+      {
+        success: false,
+        value: 7,
+        errors: [{ ...validFinding("error"), domain: "unknown" }],
+      },
+      // absent required relative fields (path/sources/iterations)
+      {
+        success: false,
+        value: 7,
+        errors: [(() => { const { path: _p, sources: _s, iterations: _i, ...rest } = validFinding("error"); return rest; })()],
+      },
+    ];
+
+    for (const badAnswer of malformedAnswers) {
+      const badBytes = writeArchive([
+        { ...validRow, answer: AutoMovieGeometryPlainContentOperations.encodePlainContent(badAnswer).bytes },
+      ]);
+
+      // 1. Cold session refuses malformed row, warns once, rebuilds once, repairs storage, and restores cleanly at 0 runs.
+      const sCold = createStorage();
+      sCold.objects.set(address, { ...entry, bytes: badBytes, size: badBytes.length });
+      const repair = makeProc();
+      const res = await repair.keep(sCold);
+      assert.ok(res.success && res.value.type === "rebuilt" && res.value.value === 7);
+      assert.equal(repair.runs.length, 1);
+      assert.deepEqual(res.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
+      repair.db.close();
+
+      const verifyCold = makeProc();
+      const restored = await verifyCold.keep(sCold);
+      assert.ok(restored.success && restored.value.type === "restored" && restored.value.value === 7);
+      assert.equal(verifyCold.runs.length, 0);
+      assert.deepEqual(restored.warnings ?? [], []);
+      verifyCold.db.close();
+    }
+
+    // 2. Warm session (in-memory hit bypassing restoreAnswer) must NOT mark malformed stored bytes as restored.
+    const badWarmBytes = writeArchive([
+      {
+        ...validRow,
+        answer: AutoMovieGeometryPlainContentOperations.encodePlainContent({ success: true, value: 7, warnings: [validFinding("error")] }).bytes,
+      },
+    ]);
+    const sWarm = createStorage();
+    sWarm.objects.set(address, { ...entry, bytes: badWarmBytes, size: badWarmBytes.length });
+    const warmProc = makeProc();
+    assert.equal(warmProc.warm(), 7);
+    assert.equal(warmProc.runs.length, 1);
+    const warmKept = await warmProc.keep(sWarm);
+    assert.ok(warmKept.success && warmKept.value.type === "rebuilt" && warmKept.value.value === 7);
+    assert.equal(warmProc.runs.length, 1);
+    assert.deepEqual(warmKept.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
+    warmProc.db.close();
+
+    const afterWarmRepair = makeProc();
+    const afterWarmRestored = await afterWarmRepair.keep(sWarm);
+    assert.ok(afterWarmRestored.success && afterWarmRestored.value.type === "restored" && afterWarmRestored.value.value === 7);
+    assert.equal(afterWarmRepair.runs.length, 0);
+    assert.deepEqual(afterWarmRestored.warnings ?? [], []);
+    afterWarmRepair.db.close();
   });
 
   test("P1 #7: separating value owners from diagnostic metadata prevents invariant parent from retaining released child warning bytes, and evicts cleanly to zero before close", (): void => {
@@ -595,7 +737,7 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
     }
   });
 
-  test("P1 #8 & #9: exact 252-byte top-level value edge charge, single encode for size->digest and digest->size, and live inline reuse with unrelated bound roots", (): void => {
+  test("P1 #8 & #9: exact 260-byte top-level value edge charge, single encode for size->digest and digest->size, and live inline reuse with unrelated bound roots", (): void => {
     const db = createDatabase({});
     try {
       const m = box(2);
@@ -608,10 +750,11 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
       const partsEdge = rec.edges.find((e) => e.type === "input" && e.mode === "value" && e.path[0] === "parts")!;
       assert.ok(partsEdge !== undefined && partsEdge.type === "input");
       // Exact arithmetic for collection "5:model" (7), id "box" (3), digest (71), path ["parts"] (8 + 2*5):
-      // 72 + 2 * (7 + 3 + 71) + 8 + 10 = 252 bytes both before and after forcing `partsEdge.digest`!
-      assert.equal(measureEdges([partsEdge]), 252);
+      // An input edge has ten fields: six of a read, its type, inner, field and durability.
+      // 80 + 2 * (7 + 3 + 71) + 8 + 10 = 260 bytes both before and after forcing `partsEdge.digest`!
+      assert.equal(measureEdges([partsEdge]), 260);
       assert.equal(partsEdge.digest?.length, 71);
-      assert.equal(measureEdges([partsEdge]), 252);
+      assert.equal(measureEdges([partsEdge]), 260);
 
       // P1 #9: `size -> digest` AND `digest -> size` each traverse the kept object ONLY ONCE!
       const checkOrder = (sizeFirst: boolean): void => {
@@ -663,7 +806,7 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
         });
         const out = read(db, (context) => inspect(context, { input: "k" }));
         assert.ok(out.success);
-        assert.deepEqual(out.value, [Plain.encodePlainContent({ v: 42 }).bytes.length, Plain.digestPlainContent({ v: 42 })]);
+        assert.deepEqual(out.value, [AutoMovieGeometryPlainContentOperations.encodePlainContent({ v: 42 }).bytes.length, AutoMovieGeometryPlainContentOperations.digestPlainContent({ v: 42 })]);
         assert.equal(getterReads, 1);
       };
       checkOrder(true);

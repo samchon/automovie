@@ -22,11 +22,7 @@ export class InstantList {
     private readonly interval: IAutoMovieMotionInterval,
   ) {
     for (const { statement, address, from } of staging.statements)
-      if (
-      statement.type ===
-      "instant"
-    )
-      this.add(from, address);
+      if (statement.type === "instant" && from >= 0) this.add(from, address);
   }
 
   /** The frame with the numbers of these instants in place of those of its moments. */

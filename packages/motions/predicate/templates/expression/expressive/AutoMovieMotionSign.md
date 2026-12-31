@@ -1,83 +1,57 @@
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.give
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`give` returns one act that gives the sign and goes back.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`times` (`arrives`, `count`, `cycle`, `keep`, `lasts`, `back`) is a required authored input of `IGive`; the builder fills no default timing values. Lowering uniform periodic cycles (`count > 1`) into `AutoMovieMotionReach.repeat` / `AutoMovieMotionPassage.repeat` is a structural lowering that `AutoMovieMotionSign.test.ts` checks. Broken: the builder accumulates the share that is left of each pose, detects oscillating keys and expands kept fingers (`posed`, `keptShapes` and `bent` in `AutoMovieMotionSign.ts:548-787`). Repair: a general hold-until-replaced law for keys.
+One sign is stated by public calls alone. A sign that goes to its poses once uses `AutoMovieMotionGesture.gesture`. Several passes use `AutoMovieMotionReach.repeat` for the hands and `AutoMovieMotionPassage.repeat` for fingers and joints. Hands that stay together use `AutoMovieMotionContact.rest`, a shape or a joint that stays `AutoMovieMotionPosture.show` or `play`, the gaze `AutoMovieMotionAttention.eyes`, and the way home `AutoMovieMotionReach.bring`.
 
-- satisfied: false
+The named sign is a row of authored poses: places in arm lengths, digits, joints and a face. `posed` names each quantity once and gives the other hand the mirrored pose where the row says that both do it. The far pose lies halfway between two visits to the near one, which `visitAt` declares as an offset.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+A joint that a pose does not name is keyed at 0, because these values are offsets from rest. An authored `keep` below 1 lets later visits fade: each key declares the power of that share, and the reader resolves it.
 
-`AutoMovieMotionSign.test.ts` reads from the declaration the passes of a sign that repeats, how it fades, the shares of a face and of the digits that stay, the mirrored hand and the way home of both. `AutoMovieMotionSign.bodies.test.ts` plays `give` with eye aim and face replacement, and `AutoMovieMotionExpressive.manner.test.ts` plays `give` under a manner with two seeds, two skill table values, outside-id preservation, and hand rise/return checks.
+Whether a pose is held as a contact, repeated or keyed follows from the authored number of passes, the stay and the poses. No pose is sampled.
+
+In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "a sign that comes back fades by one more authored share each time and is mirrored for a right hand, both as declared factors" fails if a key holds a product instead of its factors. "a drawn quantity of a sign has one name at every visit and in both hands" fails if a visit or a hand draws again. "a counted nod reads the two authored bends independently of its pass count" fails if the passes are written out one by one. "passes=0 without ends emits no far-only shape or dangling stroke1 reference" fails if a pose that the sign does not visit is read.
 
 - satisfied: true
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.phrase
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`phrase` returns one act of signs in turn and the way home.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `count`, `cycle`, `keep`, `lasts`, `back`), with no hidden timing defaults. Broken: the builder gathers the joints of all signs and accumulates the share that is left of each pose (`posed`, `keptShapes` and `bent` in `AutoMovieMotionSign.ts:548-787`). Repair: a general hold-until-replaced law for keys.
+A phrase goes through the same assembly as one sign, with a numbered set of calls for each sign and its hands coming home once, by `AutoMovieMotionReach.bring`, after the last.
 
-- satisfied: false
+Joints and face run through all signs in one `AutoMovieMotionPosture.play`. Every visit of every sign is a key there, so a channel that changes in one sign and stays in the next has one continuous row. A sign that does not name the channel keys it at 0. Channels that never change within a sign have a row of their own.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+Each sign counts from the moment at which the one before was left. The order, the passes, the stay and the way home are authored, and no transition is chosen by a distance between two poses.
 
-`AutoMovieMotionSign.test.ts` reads from the declaration that the signs come one after the other and that only a sign with a hand moves one. `AutoMovieMotionSign.bodies.test.ts` plays a three-sign phrase with a nod and return, and `AutoMovieMotionExpressive.manner.test.ts` plays `phrase` under a manner with two seeds, two skill table values, outside-id preservation, and height/return checks.
+In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "the signs of a phrase come one after the other, and only a sign with a hand moves one" fails if a sign does not count from the end of the one before. "another sign can move the neck without freeing it during %i head cycles" fails if a sign leaves out a channel that another one moves. "a final tilt returns the raised palms to where they stood exactly once (both %s)" fails if the hands come home twice or not at all.
 
 - satisfied: true
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.point
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`point` returns one act that points with the hand, looks along it and goes back.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`with`, `arrives`, `lasts`, `back`, and `within` (`aim` and `palmUp` tolerances) are required authored inputs of `IPoint`; no default pointing part, durations, or angular tolerances remain.
+Pointing is one `AutoMovieMotionGesture.gesture` with a single stroke: the hand in the shape for an index finger, a thumb, a gun or a palm, and aims toward the target. Only a thumb has a place, the height of the chest, with the other directions open.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The aim states that the axis of the hand looks at the target within the authored angle. An open palm has a second aim that turns it up toward a place above it, moved by the authored shift. Both are inputs of the gesture, and the direction exists only in the public aim.
 
-- satisfied: true
+The hand goes back to its held place at the authored time, or stays with `null`. How the shoulder and elbow reach the line is left to the compiler.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionSign.test.ts` reads from the declaration which end each of the four ways aims at the place, and how the open palm is turned. "the hand comes up to point with the … and goes back" in `AutoMovieMotionSign.bodies.test.ts` plays all four ways: every aim within the stated degrees, the seconds of the beats, the raised hand, its way home and no leap at a join. `AutoMovieMotionExpressive.manner.test.ts` plays `point` under a manner with two seeds, two skill table values, outside-id preservation, and aim/return checks.
+In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "pointing with the %s aims its own end at the place" fails if a shape aims by another part or if anything but a palm gets a second aim. "a pointing thumb shows the %s hand at chest height without fixing its reach" fails if an open direction is held. "pointing with an open palm aims world-up via an aligned palm frame" fails if the upward direction is not the authored shift.
 
 - satisfied: true
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.size
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`size` returns one act that shows a length between both palms and goes back.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`fingers`, `arrives`, `lasts`, `back`, `place` (`up` and `ahead` arm shares), and `to.arrives` (when changing size) are required authored inputs of `ISize`; no default hand shape, durations, or palm placement remain.
+Showing a size is one `AutoMovieMotionGesture.gesture`: both palms face each other at the authored distance, one stroke for each size, and both return together.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The distance is a declared length that each hand gets with its half and its sign, about an authored middle. The second hand arrives home with the first, because it names the arrival of that return.
 
-- satisfied: true
+A size that changes is a further stroke with its own authored time. The function does not measure the thing whose size is shown.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionSign.test.ts` reads from the declaration that each palm is half of the stated metres beside the chest, and that a second size follows without a rest. "the palms stand as far apart as the size that is shown, and then as the next one" in `AutoMovieMotionSign.bodies.test.ts` plays both sizes: the metres between the palms, the seconds of the beats, both hands home and no leap at a join. `AutoMovieMotionExpressive.manner.test.ts` plays `size` under a manner with two seeds, two skill table values, outside-id preservation, and palm spacing/return checks.
+In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "a size is half of its metres to each side of the chest, and passes to the next one without a rest" fails if a palm gets another share or the wrong side. "point and a single size return to the stated palms unless asked to stay" fails if a size without a second one states a further stroke, or if `null` brings the hands back.
 
 - satisfied: true

@@ -73,6 +73,12 @@ export namespace AutoMovieKinematicsLinkTravel {
 
     /** Bound its speed and acceleration between two seconds. */
     readonly bend: NonNullable<AutoMoviePhysicsClearanceProof.IProps["bend"]>;
+
+    /**
+     * Lazy changing solids and surface-travel bounds for links whose shape
+     * varies with a form control over the interval. Absent when all solids are fixed.
+     */
+    readonly shapes?: AutoMoviePhysicsClearanceProof.IShapes;
   }
 
   /** Link placements alone, without the bounds and tracks of a clearance proof. */

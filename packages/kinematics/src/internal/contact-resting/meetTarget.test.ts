@@ -247,3 +247,65 @@ test("the search reads a still target once beyond the opening and follows a movi
     });
   }
 });
+
+test("meetTarget certifies unreachable cubic moving targets in O(1) reads and reports undecided when uncertified", () => {
+  // Certified unreachable moving cart across N=4s and 2N=8s: cart moves along Z at x=0 while box
+  // starts at x=1 with speed 0.1 m/s (max cover <= 0.8 m < 1.0 m). Cubic enclosure certifies missed
+  // in O(1) cart frame reads independent of duration while preserving non-null fallback bound.
+  for (const duration of [4, 8]) {
+    const drive = createDrive(chases(0.1));
+    const extended = {
+      ...drive,
+      statements: drive.statements.map((stmt) =>
+        stmt.type === "instant" && stmt.id === "end"
+          ? { ...stmt, bounds: [{ after: atMoment("begin"), least: duration, most: duration }] }
+          : stmt,
+      ),
+    };
+    withTimed(extended, (timed) => {
+      const laid = layBase(timed);
+      assert.ok(laid.success);
+      const contact = openContact(timed, timed.staging.statements.length - 1);
+      const step = timed.steps.findIndex(({ stretches }) =>
+        stretches.some(({ body }) => timed.staging.bodies[body]!.id === "box"));
+      const cart = timed.staging.bodies.findIndex(({ id }) => id === "cart");
+      let cartReads = 0;
+      const answer = meetTarget({
+        ...timed,
+        passes: {
+          ...timed.passes,
+          placeFrames: (props) => {
+            const [frame] = props.frames;
+            if (props.frames.length === 1 && frame?.type === "fixed" && frame.body === cart) ++cartReads;
+            return timed.passes.placeFrames(props);
+          },
+        },
+      }, laid.value, step, contact, []);
+      assert.equal(answer.success, false);
+      assert.ok(answer.value !== null, "certified miss must retain fallback bound");
+      assert.equal(answer.errors[0]?.kind, "missed");
+      assert.ok(cartReads <= 4, `expected O(1) <= 4 cart reads over ${duration}s, got ${cartReads}`);
+    });
+  }
+
+  // Positive control for undecided: keyed offset on a moving target cannot be certified by root enclosure alone,
+  // so an unreachable keyed moving target reports undecided while keeping nearest fallback bound.
+  const baseStatements = chases(0.1);
+  const goal = baseStatements[1]!;
+  assert.ok(goal.type === "goal" && goal.aim.type === "frame");
+  const keyedGoal = {
+    ...goal,
+    aim: {
+      ...goal.aim,
+      hold: {
+        ...goal.aim.hold,
+        x: { type: "held" as const, value: { keys: [{ at: atMoment("begin"), value: 0 }, { at: atMoment("end"), value: 0 }] } },
+      },
+    },
+  };
+  ask([baseStatements[0]!, keyedGoal], (answer) => {
+    assert.equal(answer.success, false);
+    assert.ok(answer.value !== null, "undecided moving target must retain fallback bound");
+    assert.equal(answer.errors[0]?.kind, "undecided");
+  });
+});

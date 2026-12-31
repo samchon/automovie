@@ -1,5 +1,15 @@
+import type {
+  IAutoMovieMeshQueryHierarchy,
+  IAutoMovieSpatialQueryEntry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
+import { collectSpatialQueryCandidates } from "../mesh-query-hierarchy/collectSpatialQueryCandidates";
 import { weldPoints } from "../mesh-topology/weldPoints";
 import type { ISizedSpan } from "./ISizedSpan";
+import type { IThinWidth } from "./IThinWidth";
+import { missesThin } from "./missesThin";
 
 /**
  * Divide the triangles of a surface that meet some places until their edges are short enough.
@@ -21,7 +31,19 @@ export function divideNear(
   const added: Map<number, number> = new Map();
   const halves: Map<number, number> = new Map();
 
-  let open: { readonly corners: readonly number[]; readonly near: readonly ISizedSpan[] }[] = [];
+  const search: IAutoMovieMeshQueryHierarchy<IPlace> = buildMeshQueryHierarchy(
+    places.map(({ least, most, size, thin }, ordinal): IPlace => ({
+      ordinal,
+      low: [...least],
+      high: [...most],
+      // A place without an end is halved within the finite numbers.
+      centre: least.map((value, axis) =>
+        Math.max(-Number.MAX_VALUE, value) / 2 + Math.min(Number.MAX_VALUE, most[axis]!) / 2),
+      size,
+      thin,
+    })),
+  );
+  let open: ITriangle[] = [];
   const done: number[] = [];
   for (let first: number = 0; first < indices.length; first += 3) {
     const corners: readonly number[] = [
@@ -29,33 +51,46 @@ export function divideNear(
       indices[first + 1]!,
       indices[first + 2]!,
     ];
-    open.push({ corners, near: meeting(corners, places) });
+    open.push(triangleOf(
+      corners,
+      collectSpatialQueryCandidates(search, boxOf(corners), undefined, "overlap"),
+    ));
   }
   let whole: boolean = true;
   for (;;) {
     const marks: Set<number> = new Set();
-    for (const { corners, near } of open) {
-      if (near.length === 0) continue;
-      const [side, length]: readonly [number, number] = longest(corners);
-      if (near.some(({ size }) => length > size))
-        marks.add(pair(spot[corners[side]!]!, spot[corners[(side + 1) % 3]!]!));
-    }
+    for (const { long } of open) if (long !== null) marks.add(long);
     if (marks.size === 0) break;
     if (open.length > MOST) {
       whole = false;
       break;
     }
     const next: typeof open = [];
-    for (const { corners, near } of open) {
-      const cut: readonly (number | null)[] = corners.map((corner, side) => {
-        const other: number = corners[(side + 1) % 3]!;
-        return marks.has(pair(spot[corner]!, spot[other]!))
-          ? middle(corner, other)
-          : null;
-      });
-      const parts: readonly (readonly number[])[] = split(corners, cut);
-      for (const part of parts)
-        next.push({ corners: part, near: parts.length === 1 ? near : meeting(part, near) });
+    for (let t: number = 0; t < open.length; ++t) {
+      const triangle: ITriangle = open[t]!;
+      const { corners, near }: ITriangle = triangle;
+      const c0: number = corners[0]!;
+      const c1: number = corners[1]!;
+      const c2: number = corners[2]!;
+      const s0: number = spot[c0]!;
+      const s1: number = spot[c1]!;
+      const s2: number = spot[c2]!;
+      const cut01: boolean = marks.has(pair(s0, s1));
+      const cut12: boolean = marks.has(pair(s1, s2));
+      const cut20: boolean = marks.has(pair(s2, s0));
+      if (!cut01 && !cut12 && !cut20) {
+        next.push(triangle);
+        continue;
+      }
+      const parts: readonly (readonly number[])[] = split(corners, [
+        cut01 ? middle(c0, c1) : null,
+        cut12 ? middle(c1, c2) : null,
+        cut20 ? middle(c2, c0) : null,
+      ]);
+      for (let p: number = 0; p < parts.length; ++p) {
+        const part: readonly number[] = parts[p]!;
+        next.push(triangleOf(part, meeting(part, near)));
+      }
     }
     open = next;
   }
@@ -67,22 +102,41 @@ export function divideNear(
     whole,
   };
 
-  function meeting(
-    [a, b, c]: readonly number[],
-    those: readonly ISizedSpan[],
-  ): readonly ISizedSpan[] {
-    return those.filter(({ least, most }) => {
-      for (let axis: number = 0; axis < 3; ++axis) {
-        const [p, q, r]: readonly [number, number, number] = [
-          at[3 * a! + axis]!,
-          at[3 * b! + axis]!,
-          at[3 * c! + axis]!,
-        ];
-        if (Math.max(p, q, r) < least[axis]! || Math.min(p, q, r) > most[axis]!)
-          return false;
-      }
-      return true;
-    });
+  /** A triangle with the edge that one of its places wants halved. Both stay until it is divided. */
+  function triangleOf(corners: readonly number[], near: readonly IPlace[]): ITriangle {
+    let long: number | null = null;
+    if (near.length > 0) {
+      const [side, length]: readonly [number, number] = longest(corners);
+      const [a, b, c]: readonly IAutoMovieVector3[] = near.some(({ thin }) => thin.length > 0)
+        ? corners.map((corner) => ({ x: at[3 * corner]!, y: at[3 * corner + 1]!, z: at[3 * corner + 2]! }))
+        : [];
+      if (near.some(({ size, thin }) => length > size ||
+        thin.some((one) => missesThin(a!, b!, c!, length, one))))
+        long = pair(spot[corners[side]!]!, spot[corners[(side + 1) % 3]!]!);
+    }
+    return { corners, near, long };
+  }
+
+  function boxOf([a, b, c]: readonly number[]): IAutoMovieSpatialQueryEntry {
+    const low: number[] = [];
+    const high: number[] = [];
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const p: number = at[3 * a! + axis]!;
+      const q: number = at[3 * b! + axis]!;
+      const r: number = at[3 * c! + axis]!;
+      low.push(Math.min(p, q, r));
+      high.push(Math.max(p, q, r));
+    }
+    return { ordinal: 0, low, high, centre: low };
+  }
+
+  function meeting(corners: readonly number[], those: readonly IPlace[]): readonly IPlace[] {
+    if (those.length === 0) return those;
+    const own: IAutoMovieSpatialQueryEntry = boxOf(corners);
+    return those.filter(({ low, high }) =>
+      own.high[0]! >= low[0]! && own.low[0]! <= high[0]! &&
+      own.high[1]! >= low[1]! && own.low[1]! <= high[1]! &&
+      own.high[2]! >= low[2]! && own.low[2]! <= high[2]!);
   }
 
   function longest(corners: readonly number[]): readonly [number, number] {
@@ -124,6 +178,26 @@ export function divideNear(
  * triangle.
  */
 const MOST: number = 200_000;
+
+/** A place in the search tree over all of them. */
+interface IPlace extends IAutoMovieSpatialQueryEntry {
+  /** Greatest edge in it, metres. */
+  readonly size: number;
+
+  /** Thin widths in it that need finer edges where they meet the surface. */
+  readonly thin: readonly IThinWidth[];
+}
+
+/** A triangle that is not divided yet. */
+interface ITriangle {
+  readonly corners: readonly number[];
+
+  /** The places that its box meets. */
+  readonly near: readonly IPlace[];
+
+  /** The number of its longest edge where that is too long, or `null`. */
+  readonly long: number | null;
+}
 
 /** A surface that was divided. */
 interface IDivided {

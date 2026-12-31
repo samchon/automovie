@@ -7,7 +7,7 @@
  * stand closer than two cells ask for samples that no cell shows, and contouring searches all of them.
  */
 import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
@@ -28,7 +28,7 @@ function main([name = ""]: readonly string[]): void {
 }
 
 function measure({ rows, detail }: IHumanSkinSketch) {
-  const between = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => V.norm(V.sub(b, a)) / detail;
+  const between = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(b, a)) / detail;
   const points: number = rows[0]!.length;
   return {
     rows: rows.length, points, detail,

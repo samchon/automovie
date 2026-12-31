@@ -6,13 +6,6 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 export function asPerson(shown: IStagedCase, person: IStagedCase.PersonName): IStagedCase {
   return {
     name: `${shown.name}-${person}`,
-    stage: (unnamed) => {
-      const { bodies, declarations = [], ...stage } = shown.stage(unnamed);
-      const other = placePerson({ id: "a", person, at: ORIGIN });
-      return {
-        ...stage, bodies: bodies.map((body) => (body.id === "a" ? other.body : body)),
-        declarations: declarations.map((declaration) => (declaration.id === "a" ? other.declaration : declaration)),
-      };
-    },
+    stage: (unnamed) => shown.stage(unnamed, placePerson({ id: "a", person, at: ORIGIN })),
   };
 }

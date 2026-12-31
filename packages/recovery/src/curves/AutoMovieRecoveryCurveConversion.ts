@@ -12,12 +12,16 @@ import { convertRecoveryCurve } from "../internal/curve-conversion/convertRecove
 import {
   convertRecoveryCurveBundle,
 } from "../internal/curve-conversion/convertRecoveryCurveBundle";
-import {
-  rebindRecoveryCurveAuthorities as rebindRecoveryCurveAuthoritiesImplementation,
-} from "../internal/curve-conversion/rebindRecoveryCurveAuthorities";
+import * as rebindRecoveryCurveAuthoritiesModule from "../internal/curve-conversion/rebindRecoveryCurveAuthorities";
 
 /**
  * Converts saved cubics and their coefficient publications between bases.
+ *
+ * Positions are in millimetres. Hermite derivatives are in millimetres
+ * per declared phase unit (millimetre, turn or normalized parameter).
+ * Each span must advance the cumulative phase in binary64. An overflowing
+ * handle or unresolved endpoint derivative stops conversion with an error.
+ * Surface bindings use four controls per cubic and store them in metres.
  *
  * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
@@ -83,6 +87,6 @@ export namespace AutoMovieRecoveryCurveConversion {
     original: IAutoMovieRecoveryCurveBundle,
     converted: IAutoMovieRecoveryCurveBundle,
   ): void {
-    return rebindRecoveryCurveAuthoritiesImplementation(original, converted);
+    return rebindRecoveryCurveAuthoritiesModule.rebindRecoveryCurveAuthorities(original, converted);
   }
 }

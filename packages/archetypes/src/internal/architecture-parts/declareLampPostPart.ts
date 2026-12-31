@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeLampPost as LampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeLampPost } from "../models/architecture/structure/AutoMovieArchetypeLampPost";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -17,7 +17,7 @@ import { STREET_FIXTURE_UNITS } from "../street-fixtures/STREET_FIXTURE_UNITS";
 import { gripSite } from "./gripSite";
 import { pointSite } from "./pointSite";
 
-type Dimension = LampPost.Dimension;
+type Dimension = AutoMovieArchetypeLampPost.Dimension;
 type Measure = IStandingBodies.Measure;
 
 const UNITS = {
@@ -33,7 +33,7 @@ const UNITS = {
 
 /** Declare a lamp post with its ground base, tapered shaft and post-top luminaire as a reusable part. */
 export function declareLampPostPart(
-  params: LampPost.IPartParams = {},
+  params: AutoMovieArchetypeLampPost.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { colors: chosen, ...stated } = params;
   const colors = { ...STREET_COLORS.lampPost, ...chosen };
@@ -54,30 +54,30 @@ export function declareLampPostPart(
         },
       ],
     },
-    sized<Dimension>(LampPost.REFERENCE, stated),
+    sized<Dimension>(AutoMovieArchetypeLampPost.REFERENCE, stated),
     ({ base, baseHeight, diameter, head, headHeight, height, mass, top }) => {
-      const shaftHeight: Measure = M.less(height, baseHeight);
+      const shaftHeight: Measure = MEASURE.less(height, baseHeight);
       return declareStandingBodies({
         base: "body",
         bodies: {
           body: {
             solids: {
               base: {
-                shape: roundRod(baseHeight, M.times(0.5, base)),
+                shape: roundRod(baseHeight, MEASURE.times(0.5, base)),
                 material: "composite",
                 color: colors.post,
                 weight: { type: "allocated" },
                 drawing: dressOf(FIXTURE_DETAILS.lampPost, "base"),
               },
               shaft: {
-                shape: roundRod(shaftHeight, M.times(0.5, diameter), M.times(0.5, top)),
+                shape: roundRod(shaftHeight, MEASURE.times(0.5, diameter), MEASURE.times(0.5, top)),
                 at: [0, baseHeight, 0],
                 material: "composite",
                 color: colors.post,
                 weight: { type: "allocated" },
               },
               luminaire: {
-                shape: roundRod(headHeight, M.times(0.5, head)),
+                shape: roundRod(headHeight, MEASURE.times(0.5, head)),
                 at: [0, height, 0],
                 material: "composite",
                 color: colors.luminaire,
@@ -88,11 +88,11 @@ export function declareLampPostPart(
             sites: {
               post: gripSite(
                 shaftHeight,
-                M.times(0.5, diameter),
-                [0, M.plus(baseHeight, M.times(0.5, shaftHeight)), 0],
+                MEASURE.times(0.5, diameter),
+                [0, MEASURE.plus(baseHeight, MEASURE.times(0.5, shaftHeight)), 0],
                 facing("+z", "+y"),
               ),
-              light: pointSite([0, M.plus(height, M.times(0.5, headHeight)), 0], facing("+y")),
+              light: pointSite([0, MEASURE.plus(height, MEASURE.times(0.5, headHeight)), 0], facing("+y")),
             },
           },
         },

@@ -18,12 +18,10 @@ import { still } from "../../../internal/expression/still";
 /** Crouches, and kneels on one knee or on both. All shares, degrees and seconds are chosen. */
 export function kneelCases(): readonly IStagedCase[] {
   return [
-    crouch("crouch-partial", { low: "half", seconds: { lowers: 0.5, holds: 0.4, rises: 0.5 } }, [65, 85]),
-    crouch("crouch-full", { low: "deep", seconds: { lowers: 0.7, holds: 0.5, rises: 0.7 } }, DEEP),
+    crouch("crouch-partial", { low: "half", braced: true, seconds: { lowers: 0.5, holds: 0.4, rises: 0.5 } }, [65, 85]),
+    crouch("crouch-full", { low: "deep", braced: true, seconds: { lowers: 0.7, holds: 0.5, rises: 0.7 } }, DEEP),
     crouch("transition-squat-sit", { low: "seat", braced: false, seconds: { lowers: 0.6, holds: 3, rises: 0.6 } }, [108, 132]),
-    kneel("kneel-one", { side: "right", on: "one", seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } }),
-    kneel("kneel-both", { side: "right", on: "both", leans: 15, seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } }),
-    kneel("kneel-sitBack", { side: "right", on: "heels", leans: 10, seconds: { step: 0.4, lower: 0.5, settle: 0.6, hold: 0.6 } }),
+    kneelCases.start("one"), kneelCases.start("both"), kneelCases.start("sitBack"),
     kneel("ritual-genuflect", { side: "right", on: "one", seconds: { step: 0.4, lower: 0.45, settle: 0.5, hold: 0 }, rises: true }),
     kneel("transition-kneel-briefly", { side: "right", on: "one", seconds: { step: 0.4, lower: 0.45, settle: 0.5, hold: 1 }, rises: true }),
     // Beaten: the head bows as the second knee comes down.
@@ -35,6 +33,17 @@ export function kneelCases(): readonly IStagedCase[] {
   ];
 }
 
+export namespace kneelCases {
+  /** The one stance that a continuation starts from. */
+  export function start(way: "one" | "both" | "sitBack", build = AutoMovieMotionKneel.kneel): IStagedCase {
+    switch (way) {
+      case "one": return kneel("kneel-one", { side: "right", on: "one", seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } }, undefined, build);
+      case "both": return kneel("kneel-both", { side: "right", on: "both", leans: 15, seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } }, undefined, build);
+      case "sitBack": return kneel("kneel-sitBack", { side: "right", on: "heels", leans: 10, seconds: { step: 0.4, lower: 0.5, settle: 0.6, hold: 0.6 } }, undefined, build);
+    }
+  }
+}
+
 /** @param knee Degrees of both knees at the lowest. */
 function crouch(name: string, way: kneelWays.ICrouch, knee: readonly [number, number]): IStagedCase {
   const act: IAutoMovieStagingGroup = AutoMovieMotionKneel.crouch({ ...way, ...WHO, location: here() });
@@ -44,9 +53,16 @@ function crouch(name: string, way: kneelWays.ICrouch, knee: readonly [number, nu
   });
 }
 
+/** A kneel that says only what sets it apart from staying down upright with the hands on the thighs. */
+interface IKnelt extends Pick<kneelWays.IKneel, "side" | "on">, Partial<Pick<kneelWays.IKneel, "leans" | "braced" | "rises">> {
+  readonly seconds: Readonly<Record<"step" | "lower" | "settle" | "hold", number>>;
+}
+
 /** @param wears What comes as the body settles, and stays. */
-function kneel(name: string, way: kneelWays.IKneel, wears?: playRows.IShown): IStagedCase {
-  const act: IAutoMovieStagingGroup = AutoMovieMotionKneel.kneel({ ...way, ...WHO, location: here() });
+function kneel(name: string, way: IKnelt, wears?: playRows.IShown, build = AutoMovieMotionKneel.kneel): IStagedCase {
+  const act: IAutoMovieStagingGroup = build({
+    leans: 0, form: AutoMovieMotionKneel.FORM, braced: true, rises: false, ...way, seconds: { ...AutoMovieMotionKneel.SHIFTS, ...way.seconds }, ...WHO, location: here(),
+  });
   const second = secondsOf(act);
   return companyCase(name, {
     seconds: second("end") + 0.3, persons: [{ id: "a", moves: true }],
@@ -60,10 +76,10 @@ function kneel(name: string, way: kneelWays.IKneel, wears?: playRows.IShown): IS
 }
 
 /** The person `a` who has stood since the begin: the act `set`. */
-const WHO = { id: "set", from: STAGE_START, body: "a", ground: GROUND_TOP } as const;
+const WHO = { id: "set", from: STAGE_START, body: "a", ground: GROUND_TOP, still: 0.3 } as const;
 
 /** Degrees of a knee that is folded as far as it goes. A deep squat needs 140, and this joint ends at 139.8. */
 const DEEP = [139, 140] as const;
-const DROPS: kneelWays.IKneel["seconds"] = { step: 0.3, lower: 0.35, settle: 0.4, hold: 1.2 };
-const RESTS: kneelWays.IKneel["seconds"] = { step: 0.5, lower: 0.5, settle: 0.5, hold: 2 };
+const DROPS = { step: 0.3, lower: 0.35, settle: 0.4, hold: 1.2 } as const;
+const RESTS = { step: 0.5, lower: 0.5, settle: 0.5, hold: 2 } as const;
 const BEATEN: playRows.IShown = { "head.flexion": 25, ...FACES.defeated };

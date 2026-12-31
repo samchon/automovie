@@ -1,5 +1,6 @@
 import { AutoMovieGeometryPhysicalMassPropertiesOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieMotionInterval,
   IAutoMoviePrincipalTensorFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedRig,
@@ -13,6 +14,7 @@ import { AutoMoviePhysicsContentsWeighing } from "@automovie/physics";
 import type { IMassPart } from "./IMassPart";
 import { MASS_READING } from "./MASS_READING";
 import { declaredMasses } from "./declaredMasses";
+import { foldRigidMasses } from "./foldRigidMasses";
 import { refuseMass } from "./refuseMass";
 
 /**
@@ -20,26 +22,52 @@ import { refuseMass } from "./refuseMass";
  *
  * A vessel can gain or lose a part as it fills. Keep its place among the
  * constant parts so the order of summation stays the order of the bodies.
+ *
+ * @param interval Seconds to which every reading belongs. Links that stay fixed to each other throughout it make one part.
+ *   Absent, each link makes its own.
  */
 export function listMassParts(
   staging: IAutoMovieResolvedStaging,
   bodies: Int32Array,
   pieces: readonly IAutoMovieResolvedPieces[],
+  centresOnly = false,
+  weighted?: Map<number, Int32Array | null>,
+  interval?: IAutoMovieMotionInterval,
 ): IAutoMovieStagingResult<(start: number) => Weigh> {
   const fixed: IMassPart[] = [];
   const vessels: IVessel[] = [];
   for (const body of bodies) {
     const { id, rig } = staging.bodies[body]!;
-    const masses: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
-    if (typeof masses === "string")
-      return refuseMass(MASS_READING, "missing", body, `The mass of ${masses}`, `The rig of ${id} does not state what ${masses} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${masses}, 0 kilograms when it has none.`);
-    if (
-      rig.rig.links.some((
+    const declared: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
+    if (typeof declared === "string")
+      return refuseMass(MASS_READING, "missing", body, `The mass of ${declared}`, `The rig of ${id} does not state what ${declared} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${declared}, 0 kilograms when it has none.`);
+    const hasContents: boolean = rig.rig.links.some((
       { contents }: IAutoMovieRigLink,
-    ): number | undefined => contents?.length)
-    )
+    ): number | undefined => contents?.length);
+    const masses: readonly IAutoMovieRigMass[] = hasContents || !interval
+      ? declared
+      : foldRigidMasses(staging.bodies[body]!, body, pieces.filter((one) => one.body === body), interval, declared, centresOnly);
+    if (weighted !== undefined) {
+      const needed: Set<number> = new Set([0]);
+      for (let link: number = 1; link < masses.length; ++link)
+        if (masses[link]!.mass > 0) needed.add(link);
+      if (hasContents) {
+        const byId: Map<string, number> = new Map();
+        for (let link: number = 0; link < rig.links.length; ++link)
+          byId.set(rig.links[link]!.id, link);
+        for (const rawLink of rig.rig.links) {
+          if (rawLink.contents?.length) {
+            const resolved: number | undefined = byId.get(rawLink.id);
+            if (resolved !== undefined) needed.add(resolved);
+          }
+        }
+      }
+      if (needed.size < rig.links.length)
+        weighted.set(body, Int32Array.from(Array.from(needed).sort((a, b) => a - b)));
+    }
+    if (hasContents)
       vessels.push({ body, rig, masses, before: fixed.length });
-    else append(fixed, body, masses);
+    else append(fixed, body, masses, centresOnly);
   }
   // A release persists. Record the earliest cut through each link or an
   // ancestor once, even when later placements repeat the same release.
@@ -95,6 +123,7 @@ export function listMassParts(
             masses,
             read: (coordinate: number): number => (values ??= valuesOf(body))[coordinate]!,
           }),
+          centresOnly,
         );
       }
       while (copied < fixed.length) parts.push(fixed[copied++]!);
@@ -121,20 +150,27 @@ function append(
   parts: IMassPart[],
   body: number,
   masses: readonly IAutoMovieRigMass[],
+  centresOnly: boolean,
 ): void {
-  for (
-    const [link, { mass, centre, moments: { x, y, z }, products }] of
-    masses.entries()
-  ) {
+  for (const [link, one] of masses.entries()) {
+    const { mass, centre } = one;
     if (mass === 0) continue;
-    const rows: number[][] = [
-      [x, products.z, products.y],
-      [products.z, y, products.x],
-      [products.y, products.x, z],
-    ];
+    if (centresOnly) {
+      parts.push({
+        body, link, mass,
+        at: { position: centre, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        spread: { x: 0, y: 0, z: 0 },
+      });
+      continue;
+    }
+    const { moments: { x, y, z }, products } = one;
     const turned: IAutoMoviePrincipalTensorFrame | null = x + y + z > 0
       ? AutoMovieGeometryPhysicalMassPropertiesOperations.physicalPrincipalAxes(
-          rows,
+          [
+            [x, products.z, products.y],
+            [products.z, y, products.x],
+            [products.y, products.x, z],
+          ],
         )
       : null;
     const half: number = (x + y + z) / 2;

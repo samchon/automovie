@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieSoundNodeFilter } from "@automovie/interface";
+import type { IAutoMovieSoundNodeFilter, IAutoMovieWorkObserver } from "@automovie/interface";
 
 /**
  * Filter samples in place by one section of second order in direct form 1. The
@@ -17,12 +17,16 @@ export function filterSound(
   filter: Pick<IAutoMovieSoundNodeFilter, "pass" | "q">,
   hz: (index: number) => number,
   sampleRate: number,
+  work?: IAutoMovieWorkObserver,
 ): Float64Array {
   const q: number = filter.q ?? Math.SQRT1_2;
   const twoQ: number = 2 * q;
   const omegaScale: number = (2 * Math.PI) / sampleRate;
   const maxHz: number = sampleRate * NYQUIST_SAFETY_RATIO;
   const pass: IAutoMovieSoundNodeFilter["pass"] = filter.pass;
+  // Five products and four sums per output, plus each coefficient change.
+  work?.debit("operations", 9 * samples.length);
+  work?.debit("traversed", 2 * samples.byteLength);
   let corner: number = -1;
   let prevOmega: number = 0;
   let hasPrevOmega: boolean = false;
@@ -40,6 +44,7 @@ export function filterSound(
   for (let index: number = 0; index < samples.length; ++index) {
     const frequency: number = Math.min(hz(index), maxHz);
     if (frequency !== corner) {
+      work?.debit("operations");
       corner = frequency;
       const omega: number = omegaScale * frequency;
       const delta: number = hasPrevOmega ? omega - prevOmega : 0;

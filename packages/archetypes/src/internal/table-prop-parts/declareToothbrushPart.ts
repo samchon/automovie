@@ -1,9 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
+import type { AutoMovieArchetypeToothbrush } from "../models/props/equipment/AutoMovieArchetypeToothbrush";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { TOOTHBRUSH_COLORS } from "../handheld-accessories/TOOTHBRUSH_COLORS";
 import { TOOTHBRUSH_DRESS } from "../handheld-accessories/TOOTHBRUSH_DRESS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -52,10 +54,15 @@ export function declareToothbrushPart(
   const headZ: Measure = less(length, times(0.5, headLength));
   const colors = { ...TOOTHBRUSH_COLORS, ...params.colors };
   const roughness: number = SURFACE_ROUGHNESS.mouldedPlastic;
-  const tufts: number = params.tufts ?? TUFTS;
-  const outermost: number = ((build.rows - 1) / 2) * build.rowSpacing;
+  const stated: number = params.tufts ?? TUFTS;
+  const row = { dimension: "{row.previous}" } as const;
+  const index = { dimension: "{tuft.previous}" } as const;
+  const outermost = scaled<never>(
+    scaled<never>(0.5, difference<never>(build.rows, 1)),
+    build.rowSpacing,
+  );
   // The tufts keep the border at the head's ends that they keep at its sides.
-  const course: Measure = less(headLength, times(1 - 2 * outermost, width));
+  const course: Measure = less(headLength, times(difference<never>(1, scaled<never>(2, outermost)), width));
   const pieces: Record<string, IObjectPart.IPiece> = {
     handle: rodPiece(radius, neck, {
       matter: "plastic",
@@ -72,20 +79,38 @@ export function declareToothbrushPart(
       at: [0, times(0.5, plate), headZ],
     }),
   };
-  for (let row: number = 0; row < build.rows; ++row)
-    for (let index: number = 0; index < tufts; ++index)
-      pieces[`tuft${row + 1}At${index + 1}`] = rodPiece(times(build.tuft / 2, width), bristles, {
-        matter: "plastic",
-        kgPerM3: MATERIAL_DENSITIES.nylon,
-        color: colors.tufts,
-        roughness: SURFACE_ROUGHNESS.bristles,
-        at: [
-          times(row * build.rowSpacing - outermost, width),
-          plus(plate, times(0.5, bristles)),
-          plus(headZ, times(tufts === 1 ? 0 : index / (tufts - 1) - 0.5, course)),
-        ],
-      });
+  const tuft = (z: Measure) => rodPiece(times(scaled<never>(0.5, build.tuft), width), bristles, {
+    matter: "plastic",
+    kgPerM3: MATERIAL_DENSITIES.nylon,
+    yields: params.squeeze,
+    color: colors.tufts,
+    roughness: SURFACE_ROUGHNESS.bristles,
+    at: [
+      times(difference<string>(scaled<string>(row, build.rowSpacing), outermost), width),
+      plus(plate, times(0.5, bristles)),
+      z,
+    ],
+  });
+  const position = less(MEASURE.over(index, less(stated, 1)), 0.5);
+  const offCenter = { pieces: { "tuft{row}At{tuft}": tuft(plus(headZ, times(position, course))) } };
+  const count = { name: "tufts", value: stated, least: 1, reason: "Each row holds a tuft." };
   return declareObjectPart({
+    groups: [{
+      count: { name: "rows", value: build.rows, least: 1, reason: "The brush has a row of tufts." },
+      index: "row",
+      first: 1,
+      empty: { groups: [{ count, index: "tuft" }] },
+      each: {
+        groups: [{
+          count,
+          index: "tuft",
+          first: 1,
+          firstHalf: offCenter,
+          atMiddle: { pieces: { "tuft{row}At{tuft}": tuft(headZ) } },
+          lastHalf: offCenter,
+        }],
+      },
+    }],
     kg,
     pieces: dressPieces(pieces, TOOTHBRUSH_DRESS),
     sites: {

@@ -7,6 +7,7 @@ import {
 import * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
+import { releaseInspectorSteps } from "../inspection/releaseInspectorSteps";
 import { createInspectorDrawingPage } from "./createInspectorDrawingPage";
 import { ownOpeningTextures } from "./ownOpeningTextures";
 
@@ -38,10 +39,23 @@ export function createInspectorCanvasHost(
     observer = new view.ResizeObserver(markSizeStale);
     observer.observe(canvas);
   }
-  const hasResizeListener: boolean =
+  let resizeListening: boolean = false;
+  if (
     typeof view.addEventListener === "function" &&
-    typeof view.removeEventListener === "function";
-  if (hasResizeListener) view.addEventListener("resize", markSizeStale);
+    typeof view.removeEventListener === "function"
+  ) {
+    try {
+      view.addEventListener("resize", markSizeStale);
+      resizeListening = true;
+    } catch (error) {
+      const activeObserver: ResizeObserver | undefined = observer;
+      observer = undefined;
+      AutoMovieRenderSceneRenderMode.restoreState(
+        [(): void => activeObserver?.disconnect()],
+        { error },
+      );
+    }
+  }
   return {
     createRenderer: (
       measure = false,
@@ -102,22 +116,38 @@ export function createInspectorCanvasHost(
       return cachedSize;
     },
     dispose: (): void => {
-      observer?.disconnect();
+      const activeObserver: ResizeObserver | undefined = observer;
       observer = undefined;
-      if (hasResizeListener) view.removeEventListener("resize", markSizeStale);
+      const removeResize: boolean = resizeListening;
+      resizeListening = false;
       cachedSize = undefined;
       sizeStale = true;
       const released: HTMLCanvasElement | undefined = drawn;
       drawn = undefined;
-      if (allocations) {
-        released?.removeEventListener("webglcontextlost", allocations.clear);
-        allocations.clear();
-        allocations = undefined;
-      }
-      released
-        ?.getContext("webgl2")
-        ?.getExtension("WEBGL_lose_context")
-        ?.loseContext();
+      const activeAllocations:
+        | IAutoMovieViewerInspectorSceneHost.ICreated["allocations"]
+        | undefined = allocations;
+      allocations = undefined;
+      releaseInspectorSteps([
+        (): void => activeObserver?.disconnect(),
+        (): void => {
+          if (removeResize) view.removeEventListener("resize", markSizeStale);
+        },
+        (): void => {
+          if (activeAllocations !== undefined)
+            released?.removeEventListener(
+              "webglcontextlost",
+              activeAllocations.clear,
+            );
+        },
+        (): void => activeAllocations?.clear(),
+        (): void => {
+          released
+            ?.getContext("webgl2")
+            ?.getExtension("WEBGL_lose_context")
+            ?.loseContext();
+        },
+      ]);
     },
   };
 }

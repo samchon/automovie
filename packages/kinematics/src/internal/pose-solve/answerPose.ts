@@ -38,7 +38,6 @@ export function answerPose(
       (isWished(ranks[rank]!)
         ? rows.map((row: IPoseRow) => ({
             row,
-            rank,
             error: Math.abs(rowError(row)),
           }))
         : []),
@@ -73,7 +72,6 @@ export function answerPose(
       bucket.push(one);
     }
   }
-  const opposed: Map<string, readonly IAutoMovieStagingOpponent[]> = new Map();
   const answers: AutoMovieKinematicsPoseSolve.IAnswer[] = [];
   const emitPruned = ({ statement, pair }: IPoseState.IPrunedPair): void => {
     answers.push({
@@ -89,6 +87,7 @@ export function answerPose(
     const prunedList: readonly IPoseState.IPrunedPair[] | undefined =
       prunedByRank?.get(rank);
     let prunedCursor: number = 0;
+    let groups: Map<string, { rows: IPoseRow[]; against?: readonly IAutoMovieStagingOpponent[] }> | undefined;
     const rankCount: number = asked[rank]!.length;
     for (let i: number = 0; i < rankCount; ++i) {
       const { row, error } = wishes[wishCursor++]!;
@@ -149,17 +148,20 @@ export function answerPose(
             });
         continue;
       }
-      const name: string = `${rank}/${nameOf(row)}`;
-      if (!opposed.has(name)) {
-        const wish: readonly IPoseRow[] = wishes.filter((one) => one.rank === rank && nameOf(one.row) === nameOf(row)).map(
-          (one) => one.row,
-        );
-        opposed.set(
-          name,
-          takeStaged(opposeWish(problem, state, rank, wish), findings) ?? [],
-        );
+      // Only a settled miss needs its peers. Each group belongs to this
+      // rank alone and keeps the original order of all its components.
+      if (!groups) {
+        groups = new Map();
+        for (const one of asked[rank]!) {
+          const name = nameOf(one);
+          const known = groups.get(name);
+          if (known) known.rows.push(one);
+          else groups.set(name, { rows: [one] });
+        }
       }
-      add({ type: "nearest", remains, against: opposed.get(name)! });
+      const group = groups.get(nameOf(row))!;
+      group.against ??= takeStaged(opposeWish(problem, state, rank, group.rows), findings) ?? [];
+      add({ type: "nearest", remains, against: group.against });
     }
     if (prunedList !== undefined) {
       while (prunedCursor < prunedList.length) {

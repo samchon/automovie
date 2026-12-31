@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
 
 /**
  * The builds of a lavalier, a desk stand and the stands that hold a microphone.

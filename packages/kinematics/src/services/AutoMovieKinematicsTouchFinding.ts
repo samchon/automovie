@@ -4,7 +4,7 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
-import type { IFoundTouch as FoundTouch } from "../internal/contact-resting/IFoundTouch";
+import type * as iFoundTouch from "../internal/contact-resting/IFoundTouch";
 import { TOUCHES_OF_BODY } from "../internal/contact-resting/TOUCHES_OF_BODY";
 import { countTouches } from "../internal/contact-resting/countTouches";
 import { findTouches } from "../internal/contact-resting/findTouches";
@@ -21,7 +21,7 @@ import type { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematic
 /** Find touches that nobody declared, and lay them into a staging. */
 export namespace AutoMovieKinematicsTouchFinding {
   /** A touch that a played movement has shown, in names that hold in every reading of its staging. */
-  export type IFoundTouch = FoundTouch;
+  export type IFoundTouch = iFoundTouch.IFoundTouch;
 
   /**
    * Find the touches of bodies that a played movement shows and that nothing foresaw.
@@ -49,6 +49,7 @@ export namespace AutoMovieKinematicsTouchFinding {
    * @param props.begin The second at which its leg begins. What lies before that is finished.
    * @param props.ends Tells for each body the second up to which its movement is played.
    * @param props.write Writes the movement, or gives `null` when that fails.
+   * @param props.exhausted Report what remains without preparing another round.
    */
   export function find(timed: ITimed, props: {
     readonly pieces: readonly IAutoMovieResolvedPieces[];
@@ -58,6 +59,7 @@ export namespace AutoMovieKinematicsTouchFinding {
     readonly begin: number;
     readonly ends: () => Float64Array;
     readonly write: () => IAutoMovieStagedMotion | null;
+    readonly exhausted?: boolean;
   }): ReturnType<typeof findTouches> {
     return findTouches(timed, props);
   }
@@ -128,9 +130,8 @@ export namespace AutoMovieKinematicsTouchFinding {
   }
 
   /**
-   * Rounds with other touches for each body of the staging. Each touch gets one round and a round adds one
-   * touch to a body at most, so a body may touch so often in one leg. A bounce that never ends stops there,
-   * and what follows is told.
+   * Each body contributes this many rounds to the shared contact search. At exhaustion
+   * the last movement stands with findings for unresolved contacts and releases.
    */
   export const ROUNDS_OF_BODY: number = TOUCHES_OF_BODY;
 }

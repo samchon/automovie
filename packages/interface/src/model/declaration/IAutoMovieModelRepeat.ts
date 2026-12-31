@@ -95,6 +95,7 @@ export interface IAutoMovieModelRepeat {
    * leave it to their `spacing`, and `places` to the length of their list. Every other
    * course asks for it. On a `path` and an `oval` it stands alone, for equal steps over the
    * whole course, or on an open `path` beside a distance as `spacing`.
+   * A path with `sharedEnds` always requires a count and uses `link` as its pitch.
    *
    * @type uint32
    * @minimum 1
@@ -102,10 +103,30 @@ export interface IAutoMovieModelRepeat {
   count?: number;
 
   /**
+   * Repeat a counted `line` along a second axis of the frame of `at`.
+   * Each row holds the whole line. Without `cross` there is just the
+   * original course, with its original copy names.
+   *
+   * The row number precedes the copy number in each part name. With
+   * the default numbering, the third copy in the second row of `post`
+   * is `post-1-2`. For `colors`, advance one swatch for each row and
+   * one for each position along the line, starting with the first swatch.
+   */
+  cross?: IAutoMovieModelRepeat.ICross;
+
+  /**
+   * Fill the remaining intervals of a line after omitting openings. Each
+   * interval carries a centred box or, with `spacing.most`, equal cells of
+   * at most that length. Omit `count` and `pattern`.
+   */
+  fill?: IAutoMovieModelRepeat.IFill;
+
+  /**
    * From one copy to the next along an `oval`, a `path` or a `line`: a distance in
    * metres, or the `most` or `least` that equal steps over the whole course may measure,
    * on a line over its `length`. Where a distance does not divide a closed course, its last
-   * copy stands nearer to the first than this.
+   * copy stands nearer to the first than this. With `sharedEnds`, omit
+   * `spacing` or give the straight length of the link.
    *
    * @exclusiveMinimum 0
    */
@@ -189,6 +210,53 @@ export interface IAutoMovieModelRepeat {
 
 /** Limits that give the number of copies. */
 export namespace IAutoMovieModelRepeat {
+  /** Rows of a counted line, starting at the repeat's frame. */
+  export interface ICross {
+    /** Axis of successive rows, distinct from the line's axis. */
+    readonly along: IAutoMovieModelCourseLine["along"];
+
+    /**
+     * Number of rows, including the first.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly count: number;
+
+    /**
+     * Distance between consecutive rows in metres along the positive axis.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly spacing: number;
+
+    /**
+     * Number of the first row in copy names. The next row has the next integer.
+     *
+     * @type uint32
+     * @default 0
+     */
+    readonly first?: number;
+  }
+
+  /** Intervals of a line that boxes fill. */
+  export interface IFill {
+    /**
+     * Dimension of each box that takes its cell's length, in metres.
+     * Omit to keep each part's shape. With start alignment a `copy: "next"`
+     * anchor on the course lies at the cell's end, even at an opening.
+     */
+    readonly length?: "width" | "height" | "depth";
+
+    /** Intervals to leave open, each a low and high distance along the line in metres. */
+    readonly exclude?: readonly (readonly [number, number])[];
+
+    /** Select the remaining intervals in order from zero, before dividing into cells. */
+    readonly intervals?:
+      | { readonly only: readonly number[]; readonly except?: never }
+      | { readonly except: readonly number[]; readonly only?: never };
+  }
+
   /** A tie between joints, in a form that names nothing of a rig but coordinates. */
   export type ICoupling =
     | IAutoMovieRigCouplingSum<ICoordinate>

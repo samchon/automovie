@@ -31,6 +31,12 @@ export interface IAutoMovieStagedCurve {
   /** Four coefficients for each component of each piece. */
   readonly coefficients: Float64Array;
 
+  /**
+   * Components held with zero rate from the right side of the final end,
+   * before adding any final repeat rise. Absent, the last piece supplies them.
+   */
+  readonly terminal?: Float64Array;
+
   /** How the pieces come again after their last second. Absent, they do not. */
   readonly repeats?: IAutoMovieStagedCurve.IRepeat;
 }

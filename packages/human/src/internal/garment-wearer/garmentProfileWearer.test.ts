@@ -6,8 +6,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { AutoMovieGeometryMeshInspectionOperations as SharedMeshInspection } from "@automovie/geometry";
-const createMeshWindingQuery = SharedMeshInspection.createMeshWindingQuery;
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+const createMeshWindingQuery = AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery;
 import type { IHumanoidSurfaceProfile } from "../humanoid-surfaces/IHumanoidSurfaceProfile";
 import { garmentProfileWearer } from "./garmentProfileWearer";
 

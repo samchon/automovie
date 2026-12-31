@@ -115,16 +115,18 @@ export function prepareStagedWaves(
           category: "warning",
           message: `The waves of "${name}" shorter than ${(2 * least).toPrecision(2)} m are not drawn as waves, because the surface of ${best.face.area.toPrecision(3)} m² is too large for them.`,
         });
-      shown.set(best.mesh, [
-        ...(shown.get(best.mesh) ?? []),
-        {
-          interval,
-          level: waves.level,
-          step: Math.max(shortest / PER_WAVE, least),
-          inSurface: best.inSurface,
-          reader: prepared.value,
-        },
-      ]);
+      let list: IWaves[] | undefined = shown.get(best.mesh);
+      if (list === undefined) {
+        list = [];
+        shown.set(best.mesh, list);
+      }
+      list.push({
+        interval,
+        level: waves.level,
+        step: Math.max(shortest / PER_WAVE, least),
+        inSurface: best.inSurface,
+        reader: prepared.value,
+      });
     }
     const draws: readonly ((second: number | null) => void)[] = [...shown].map(
       ([mesh, waves]): ((second: number | null) => void) =>
@@ -298,9 +300,24 @@ function waveShape(
   const posArray: Float32Array = positionAttr.array as Float32Array;
   const normArray: Float32Array = normalAttr.array as Float32Array;
   let drawn: number | null = null;
-  return (second): void => {
-    if (second === drawn) return;
-    drawn = second;
+  let atRest: boolean = true;
+  const markDirty = (): void => {
+    if (moveRanges.length > 0) {
+      if (!positionFullPending) {
+        positionAttr.clearUpdateRanges();
+        for (const { start, count } of moveRanges)
+          positionAttr.addUpdateRange(start, count);
+      }
+      positionAttr.needsUpdate = true;
+      if (!normalFullPending) {
+        normalAttr.clearUpdateRanges();
+        for (const { start, count } of moveRanges)
+          normalAttr.addUpdateRange(start, count);
+      }
+      normalAttr.needsUpdate = true;
+    }
+  };
+  const restoreRest = (): void => {
     for (let i: number = 0; i < allMovedCorners.length; ++i) {
       const base: number = allMovedCorners[i]! * 3;
       posArray[base] = places[base]!;
@@ -310,13 +327,47 @@ function waveShape(
       normArray[base + 1] = ways[base + 1]!;
       normArray[base + 2] = ways[base + 2]!;
     }
-    for (const [i, { interval }] of waves.entries()) {
-      if (second === null || second < interval.start || second > interval.end)
-        continue;
-      const { corners, at: particlesAt, faces, back, turnBack }: IMoved = moved[i]!;
-      const frame: AutoMoviePhysicsFluidWaves.ILagrangianFrame = particlesAt(
-        second,
-      );
+  };
+  return (second): void => {
+    if (second === drawn) return;
+    let hasActive: boolean = false;
+    if (second !== null) {
+      for (let i: number = 0; i < waves.length; ++i) {
+        const { interval } = waves[i]!;
+        if (second >= interval.start && second <= interval.end) {
+          hasActive = true;
+          break;
+        }
+      }
+    }
+    if (!hasActive) {
+      if (!atRest) {
+        restoreRest();
+        markDirty();
+        atRest = true;
+      }
+      drawn = second;
+      return;
+    }
+    // Evaluate all active frames before mutating vertex buffers or marking
+    // `drawn`, so a failed seek leaves retries enabled.
+    const activeFrames: {
+      readonly index: number;
+      readonly frame: AutoMoviePhysicsFluidWaves.ILagrangianFrame;
+    }[] = [];
+    for (let i: number = 0; i < waves.length; ++i) {
+      const { interval } = waves[i]!;
+      if (second! < interval.start || second! > interval.end) continue;
+      activeFrames.push({
+        index: i,
+        frame: moved[i]!.at(second!),
+      });
+    }
+    atRest = false;
+    restoreRest();
+    for (let f: number = 0; f < activeFrames.length; ++f) {
+      const { index, frame } = activeFrames[f]!;
+      const { corners, faces, back, turnBack }: IMoved = moved[index]!;
       const cornerCount: number = corners.length;
       for (let n: number = 0; n < cornerCount; ++n) {
         const corner: number = corners[n]!;
@@ -332,20 +383,8 @@ function waveShape(
             .toArray(normArray, 3 * corner);
       }
     }
-    if (moveRanges.length > 0) {
-      if (!positionFullPending) {
-        positionAttr.clearUpdateRanges();
-        for (const { start, count } of moveRanges)
-          positionAttr.addUpdateRange(start, count);
-      }
-      positionAttr.needsUpdate = true;
-      if (!normalFullPending) {
-        normalAttr.clearUpdateRanges();
-        for (const { start, count } of moveRanges)
-          normalAttr.addUpdateRange(start, count);
-      }
-      normalAttr.needsUpdate = true;
-    }
+    markDirty();
+    drawn = second;
   };
 }
 

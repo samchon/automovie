@@ -1,6 +1,6 @@
 import type { IEvidenceMarkdownReference } from "@wrtnlabs/evidence";
 
-import type { IContractLocation } from "../../IContractLocation";
+import type { IStory } from "../../manuscript/IStory";
 import type { IStoryDuty } from "../../manuscript/IStoryDuty";
 import { hasStoryContract } from "../hasStoryContract";
 import { createSharedReference } from "./createSharedReference";
@@ -11,7 +11,7 @@ import { createSharedReference } from "./createSharedReference";
  * The family decides who answers and whether a reasoned negative is possible.
  */
 export function createDutyReference(
-  contracts: IContractLocation,
+  contracts: IStory,
   duty: IStoryDuty,
 ): IEvidenceMarkdownReference | undefined {
   const file: string = `${duty.family}/${duty.file}`;

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeJumpPit } from "../models/sport/field/AutoMovieArchetypeJumpPit";
 import { JUMP_PIT_RULES_SOURCE } from "./JUMP_PIT_RULES_SOURCE";
 
 type Bands = Readonly<

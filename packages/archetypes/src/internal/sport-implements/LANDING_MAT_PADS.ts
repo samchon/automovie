@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
+import type { AutoMovieArchetypeLandingMat } from "../models/sport/equipment/AutoMovieArchetypeLandingMat";
 
 /**
  * The pads before a pole vault's bed, metres. They make up the 2 m between the

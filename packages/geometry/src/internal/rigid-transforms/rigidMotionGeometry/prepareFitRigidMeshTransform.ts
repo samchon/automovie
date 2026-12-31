@@ -7,21 +7,18 @@ import {
   sinBinary64,
 } from "../../binary64/binary64Operations";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
-import { repeats } from "../../numeric-search/repeats";
 
 /**
  * Prepare the fit of a proper rotation and translation from the vertices of a
  * reference mesh to the corresponding ones of a target, which the reader
  * takes.
- * The facial basis builder uses this to perform a shape-edited rigid
- * component without allowing expression targets to scale, shear or reflect
- * its geometry. Inputs are flat XYZ buffers in the same units, and a
- * nonempty, unique selection indexes both. Selected coordinates must exist
- * and be finite. The inputs are read without modification. Unrepresentable
- * centring throws. Apply the returned rotation to a point minus
- * referenceCenter, then add targetCenter. Centered application avoids
- * cancellation between a large translation and a rotated absolute
- * coordinate.
+ * The fit never scales, shears or reflects the vertices. Inputs are flat XYZ
+ * buffers in the same units, and a nonempty, unique selection indexes both.
+ * Selected coordinates must exist and be finite. The inputs are read without
+ * modification. Unrepresentable centring throws. Apply the returned rotation
+ * to a point minus referenceCenter, then add targetCenter. Centered
+ * application avoids cancellation between a large translation and a rotated
+ * absolute coordinate.
  *
  * Horn's absolute-orientation method (JOSA A 4, 1987, pp. 629-642, section 4)
  * maximizes q^T N q for a unit quaternion. N is symmetric 4 by 4; its largest
@@ -42,37 +39,46 @@ export function prepareFitRigidMeshTransform(
   if (
     reference.length % 3 !== 0 ||
     vertices.length === 0 ||
-    vertices.some(
-      (vertex: number, at: number): boolean =>
-        repeats(vertices, vertex, at),
-    ) ||
+    new Set(vertices).size !== vertices.length ||
     vertices.some((v: number): boolean => v < 0 || v * 3 >= reference.length)
   )
     throw new Error(
       "Rigid fitting needs aligned XYZ and distinct resident vertices.",
     );
-  const a: number[] = rigidCentroid(reference, vertices);
+  const referenceLength: number = reference.length;
+  const selected: readonly number[] = vertices.slice();
+  const a: number[] = rigidCentroid(reference, selected);
   // Positive uniform rescaling of either cloud leaves the maximizing rotation
   // unchanged. Normalize before multiplication to avoid overflow and underflow.
-  const referenceScale: number = rigidScale(reference, vertices, a);
+  const referenceScale: number = rigidScale(reference, selected, a);
   const referenceDivisor: number = referenceScale === 0 ? 1 : referenceScale;
+  const normalizedReference: Float64Array = new Float64Array(selected.length * 3);
+  for (let k: number = 0; k < selected.length; ++k) {
+    const vertex: number = selected[k]!;
+    normalizedReference[3 * k] = (reference[3 * vertex]! - a[0]!) / referenceDivisor;
+    normalizedReference[3 * k + 1] = (reference[3 * vertex + 1]! - a[1]!) / referenceDivisor;
+    normalizedReference[3 * k + 2] = (reference[3 * vertex + 2]! - a[2]!) / referenceDivisor;
+  }
   return (
     target: readonly number[],
   ): IAutoMovieFitRigidMeshTransform.IResult => {
-    if (reference.length !== target.length)
+    if (referenceLength !== target.length)
       throw new Error(
         "Rigid fitting needs aligned XYZ and distinct resident vertices.",
       );
-    const b: number[] = rigidCentroid(target, vertices);
-    const targetScale: number = rigidScale(target, vertices, b);
+    const b: number[] = rigidCentroid(target, selected);
+    const targetScale: number = rigidScale(target, selected, b);
     const targetDivisor: number = targetScale === 0 ? 1 : targetScale;
     const h: number[] = new Array<number>(9).fill(0);
-    for (const vertex of vertices)
-      for (let i: number = 0; i < 3; i++)
+    for (let k: number = 0; k < selected.length; ++k) {
+      const vertex: number = selected[k]!;
+      for (let i: number = 0; i < 3; i++) {
+        const refVal: number = normalizedReference[3 * k + i]!;
         for (let j: number = 0; j < 3; j++)
           h[3 * i + j] +=
-            ((reference[3 * vertex + i] - a[i]) / referenceDivisor) *
-            ((target[3 * vertex + j] - b[j]) / targetDivisor);
+            refVal * ((target[3 * vertex + j]! - b[j]!) / targetDivisor);
+      }
+    }
     const scale: number = Math.max(...h.map(Math.abs));
     const divisor: number = scale === 0 ? 1 : scale;
     const [xx, xy, xz, yx, yy, yz, zx, zy, zz]: number[] = h.map(

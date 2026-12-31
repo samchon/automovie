@@ -5,6 +5,9 @@ import type {
 } from "../compiler";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
 import type { IAutoMovieStaging } from "../staging";
+import type { IAutoMovieSceneMedium } from "./IAutoMovieSceneMedium";
+import type { IAutoMovieScenePopulation } from "./IAutoMovieScenePopulation";
+import type { IAutoMovieSceneSky } from "./IAutoMovieSceneSky";
 
 /**
  * One named scene that shots look at.
@@ -36,6 +39,18 @@ export interface IAutoMovieScene extends IAutoMovieCompilerNode {
    * rig, begins as its own `start` or its rest says. Absent, every body does.
    */
   readonly continues?: IAutoMovieScene.IContinues;
+
+  /** Participating air media authored for this scene. Absent or empty is clear air. */
+  readonly media?: readonly IAutoMovieSceneMedium[];
+
+  /**
+   * Crowds that stand or move in it without being bodies of the staging. Absent or
+   * empty, there is none.
+   */
+  readonly populations?: readonly IAutoMovieScenePopulation[];
+
+  /** Physical sky and distant celestial illumination for this scene. Absent derives none. */
+  readonly sky?: IAutoMovieSceneSky;
 }
 
 export namespace IAutoMovieScene {

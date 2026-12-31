@@ -85,7 +85,9 @@ export interface IAutoMovieMeshSkin {
    * rigid transform per vertex, which keeps volume but bulges slightly on a bent joint's
    * outside. Each joint takes the sign nearest that of its parent once for the
    * pose, so the skin turns the shorter way between the two and flips only when
-   * a joint passes 180 degrees from its parent.
+   * a joint passes 180 degrees from its parent. Where the sum of a vertex cancels to
+   * its rounding, the vertex follows its joint with the greatest weight, the first one
+   * on a tie.
    *
    * CPU evaluation and the display shader must use the same blend.
    * Dual-quaternion skinning requires a uniform part scale.

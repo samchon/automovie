@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLink, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -8,6 +9,7 @@ import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -54,8 +56,9 @@ describe("Handling under a manner", (): void => {
       seconds: 2.5,
       props: PAIR.flatMap((who) => [table(who), cube(who, LIES)]),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { arrives, loads, carry }) => [AutoMovieMotionHandling.pickUp({
-        id: checkVaried.actOf(who), from: STAGE_START,
+      cut: ["lifts", "end", "tip"],
+      act: (who, { arrives, loads, carry }, stop) => [AutoMovieMotionHandling.pickUp({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START,
         support: { a: onTable(who, LIES.x, LIES.z - 0.65), b: onPart(`cube-${who}`, "bottom"), clear: 0.05 },
         grip: { a: onPart(who, "tip"), b: onPart(`cube-${who}`, "top"), hold: OPEN },
         arrives, loads, closes: null, holds: null, stays: 0, stance: UNSTATED,
@@ -67,6 +70,9 @@ describe("Handling under a manner", (): void => {
         carry: checkVaried.span(0.7, "lifts", "end"),
       },
       holds: (played, who) => {
+        const joins = ["contact", "lifts", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `cube-${who}`, [null, "top"], joins);
         const contact: number = checkVaried.secondOf(played, who, "contact");
         const lifts: number = checkVaried.secondOf(played, who, "lifts");
         const end: number = checkVaried.secondOf(played, who, "end");
@@ -84,9 +90,10 @@ describe("Handling under a manner", (): void => {
       seconds: 1.8,
       props: PAIR.flatMap((who) => [table(who), cube(who, LIES)]),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { arrives, loads }) => [
+      cut: ["begin", "contact", "tip"],
+      act: (who, { arrives, loads }, stop) => [
         AutoMovieMotionHandling.takeFromCarrier({
-          id: checkVaried.actOf(who), from: STAGE_START,
+          ...stop, id: checkVaried.actOf(who), from: STAGE_START,
           grip: { a: onPart(who, "tip"), b: onPart(`cube-${who}`, "top"), hold: OPEN },
           arrives, loads, closes: null, holds: null, stance: UNSTATED,
         }),
@@ -100,6 +107,9 @@ describe("Handling under a manner", (): void => {
         loads: checkVaried.span(0.2, "contact", "end"),
       },
       holds: (played, who) => {
+        const joins = ["contact", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `cube-${who}`, [null, "top"], joins);
         const contact: number = checkVaried.secondOf(played, who, "contact");
         const end: number = checkVaried.secondOf(played, who, "end");
         for (const second of [contact, end, 1.8]) {
@@ -115,8 +125,9 @@ describe("Handling under a manner", (): void => {
       seconds: 2.2,
       props: PAIR.flatMap((who) => [table(who), cube(who, { ...TIP, y: TIP.y - 0.04 })]),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { arrives, releases, returns }) => [AutoMovieMotionHandling.putDown({
-        id: checkVaried.actOf(who), from: STAGE_START,
+      cut: ["begin", "contact", "tip"],
+      act: (who, { arrives, releases, returns }, stop) => [AutoMovieMotionHandling.putDown({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START,
         grip: { a: onPart(who, "tip"), b: onPart(`cube-${who}`, "top"), hold: OPEN },
         place: { a: onTable(who, -0.15, 0), b: onPart(`cube-${who}`, "bottom"), clear: 0.05 },
         arrives, releases, opens: null, stays: null, stance: UNSTATED,
@@ -128,6 +139,9 @@ describe("Handling under a manner", (): void => {
         returns: checkVaried.span(0.5, "leaves", "end"),
       },
       holds: (played, who) => {
+        const joins = ["contact", "leaves", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `cube-${who}`, [null, "top"], joins);
         const contact: number = checkVaried.secondOf(played, who, "contact");
         const end: number = checkVaried.secondOf(played, who, "end");
         for (const second of [contact, end, 2.2]) {
@@ -144,8 +158,9 @@ describe("Handling under a manner", (): void => {
       seconds: 2.2,
       props: PAIR.flatMap((who) => [table(who), cube(who, { ...TIP, y: TIP.y - 0.04 })]),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { passes, arrives, releases }) => [AutoMovieMotionHandling.putDownAperture({
-        id: checkVaried.actOf(who), from: STAGE_START,
+      cut: ["begin", "way/passes/arrival0", "tip"],
+      act: (who, { passes, arrives, releases }, stop) => [AutoMovieMotionHandling.putDownAperture({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START,
         grip: { a: onPart(who, "tip"), b: onPart(`cube-${who}`, "top"), hold: OPEN },
         through: [{ end: onPart(`cube-${who}`, "top"), target: worldAt(checkVaried.placed(who, opening)), arrives: passes, stance: UNSTATED }],
         place: { a: onTable(who, -0.15, 0), b: onPart(`cube-${who}`, "bottom"), clear: 0.05 },
@@ -157,6 +172,9 @@ describe("Handling under a manner", (): void => {
         releases: checkVaried.span(0.2, "contact", "end"),
       },
       holds: (played, who) => {
+        const joins = ["way/passes/arrival0", "contact", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `cube-${who}`, [null, "top"], joins);
         const through: number = checkVaried.secondOf(played, who, "way/passes/arrival0");
         const contact: number = checkVaried.secondOf(played, who, "contact");
         assertNear(distanceOf(played.frame(`cube-${who}`, "top", through).position, checkVaried.placed(who, opening)), 0, `${who} opening`);
@@ -178,9 +196,10 @@ describe("Handling under a manner", (): void => {
         cube(who, { x: 0, y: TIP.y - 0.04, z: TIP.z }),
       ]),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { drawn, carry }) => [
+      cut: ["begin", "drawn", "tip"],
+      act: (who, { drawn, carry }, stop) => [
         AutoMovieMotionHandling.drawFromCarrier({
-          id: checkVaried.actOf(who), from: STAGE_START,
+          ...stop, id: checkVaried.actOf(who), from: STAGE_START,
           free: { end: onPart(`cube-${who}`, "top"), target: worldAt(checkVaried.placed(who, free)), arrives: drawn, stance: UNSTATED },
           carry: { end: onPart(`cube-${who}`, "top"), target: worldAt(checkVaried.placed(who, carried)), arrives: carry, stance: UNSTATED },
           guide: {
@@ -198,28 +217,41 @@ describe("Handling under a manner", (): void => {
         carry: checkVaried.span(0.6, "drawn", "end"),
       },
       holds: (played, who) => {
+        const joins = ["drawn", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `cube-${who}`, [null, "top"], joins);
         const drawn: number = checkVaried.secondOf(played, who, "drawn");
         const end: number = checkVaried.secondOf(played, who, "end");
         const mid = played.frame(`cube-${who}`, null, drawn / 2, "left").position;
         const origin = checkVaried.placed(who, { x: 0, y: 0, z: TIP.z });
-        assertNear(Math.hypot(mid.x - origin.x, mid.z - origin.z), 0, `${who} stays in guide`);
+        assertNear(AutoMovieGeometryMath.hypot(mid.x - origin.x, mid.z - origin.z), 0, `${who} stays in guide`);
         assertNear(distanceOf(played.frame(`cube-${who}`, "top", drawn, "left").position, checkVaried.placed(who, free)), 0, `${who} drawn`);
         assertNear(distanceOf(played.frame(`cube-${who}`, "top", end).position, checkVaried.placed(who, carried)), 0, `${who} carried`);
       },
     });
   });
 
-  test("ram varies its approach, drive, dwell and withdrawal times under a manner", (): void => {
+  test.each([false, true])("ram varies its approach, drive, dwell and withdrawal times under a manner, driving a thing %s", (drives): void => {
     const mouth: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.5 };
     const homePos: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.8 };
     const open = { z: { type: "open" }, ...OPEN } as const;
+    // Half the thing is 0.04 m, so the tool meets it 0.06 m deep and leaves it 0.34 m deep.
+    const lies: IAutoMovieVector3 = { ...mouth, z: 0.6 };
+    const driven: IAutoMovieVector3 = { ...mouth, z: 0.84 };
     checkVaried({
       seconds: 2.5,
+      props: drives ? PAIR.map((who) => placeBox({ id: `cube-${who}`, half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: checkVaried.placed(who, lies), pull: 10 })) : [],
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.6, at: ORIGIN, values: { lift: 95, bend: -140 } })),
-      act: (who, { arrives, home, dwell, out }) => [AutoMovieMotionHandling.ram({
-        id: checkVaried.actOf(who), from: STAGE_START,
+      // What was driven home outlasts a cut on the way out. A cut before home leaves no deposit, which the plays of `ram` check.
+      cut: drives ? ["leaves", "end", "tip"] : ["contact", "home", "tip"],
+      act: (who, { arrives, home, dwell, out }, stop) => [AutoMovieMotionHandling.ram({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START,
         guide: { a: worldAt(checkVaried.placed(who, mouth)), b: onPart(who, "tip"), hold: open },
-        arrives, dwell, stance: UNSTATED, pushes: null,
+        arrives, dwell, stance: UNSTATED,
+        pushes: drives ? {
+          guide: { a: worldAt(checkVaried.placed(who, mouth)), b: onPart(`cube-${who}`, "middle"), hold: {} }, along: "z",
+          waits: 0.1, stays: 0.34, rows: [{ tool: 0.06, thing: 0.1 }, { tool: 0.3, thing: 0.34 }], holds: null,
+        } : null,
         home: { end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, homePos)), arrives: home, stance: UNSTATED },
         out: { end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, mouth)), arrives: out, stance: UNSTATED },
       })],
@@ -230,6 +262,9 @@ describe("Handling under a manner", (): void => {
         out: checkVaried.span(0.4, "leaves", "end"),
       },
       holds: (played, who) => {
+        const joins = ["contact", "home", "leaves", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        if (drives) assertActJoins(played, `cube-${who}`, [null, "top"], joins);
         const contact: number = checkVaried.secondOf(played, who, "contact");
         const home: number = checkVaried.secondOf(played, who, "home");
         const leaves: number = checkVaried.secondOf(played, who, "leaves");
@@ -237,10 +272,20 @@ describe("Handling under a manner", (): void => {
         const axis = checkVaried.placed(who, mouth);
         for (const second of [contact, (contact + home) / 2, home, leaves, (leaves + end) / 2, end]) {
           const { x, y } = played.frame(who, "tip", second, "left").position;
-          assertNear(Math.hypot(x - axis.x, y - axis.y), 0, `${who} stays in passage at ${second}`);
+          assertNear(AutoMovieGeometryMath.hypot(x - axis.x, y - axis.y), 0, `${who} stays in passage at ${second}`);
         }
+        assertNear(distanceOf(played.frame(who, "tip", contact).position, axis), 0, `${who} at the mouth`);
         assertNear(distanceOf(played.frame(who, "tip", home, "left").position, checkVaried.placed(who, homePos)), 0, `${who} home`);
         assertNear(distanceOf(played.frame(who, "tip", end).position, axis), 0, `${who} out`);
+        if (!drives) return;
+        const middleOf = (second: number): IAutoMovieVector3 => played.frame(`cube-${who}`, "middle", second, "left").position;
+        assertNear(distanceOf(middleOf(contact), checkVaried.placed(who, lies)), 0, `${who} waits in the passage`);
+        for (const second of [home, leaves, end]) assertNear(distanceOf(middleOf(second), checkVaried.placed(who, driven)), 0, `${who} is driven home at ${second}`);
+        // Between the two the thing keeps the distance at which the tool meets it.
+        for (const share of [0.5, 0.75]) {
+          const second: number = contact + share * (home - contact);
+          assertNear(middleOf(second).z - played.frame(who, "tip", second, "left").position.z, 0.04, `${who} drives it at ${second}`);
+        }
       },
     });
   });
@@ -253,9 +298,10 @@ describe("Handling under a manner", (): void => {
       seconds: 2.2, gravity: 0,
       props: PAIR.map((who) => cube(who, initial)),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.45, at: ORIGIN, values: { lift: 40 } })),
-      act: (who, { takes, arrives, lasts }) => [
+      cut: ["takes", "home", "tip"],
+      act: (who, { takes, arrives, lasts }, stop) => [
         AutoMovieMotionHandling.feed({
-          id: checkVaried.actOf(who), from: STAGE_START,
+          ...stop, id: checkVaried.actOf(who), from: STAGE_START,
           thing: onPart(`cube-${who}`), rest: worldAt(checkVaried.placed(who, initial)), into: worldAt(checkVaried.placed(who, into)),
           by: { type: "coordinate", coordinate: { body: who, of: "lift" } },
           hold: { x: { type: "open" }, y: { type: "held", value: 0.02 } },
@@ -273,6 +319,9 @@ describe("Handling under a manner", (): void => {
         lasts: checkVaried.span(0.4, "home", "end"),
       },
       holds: (played, who) => {
+        const joins = ["takes", "home", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `cube-${who}`, [null, "top"], joins);
         const takes: number = checkVaried.secondOf(played, who, "takes");
         const home: number = checkVaried.secondOf(played, who, "home");
         const end: number = checkVaried.secondOf(played, who, "end");
@@ -290,8 +339,9 @@ describe("Handling under a manner", (): void => {
       seconds: 2.2,
       props: PAIR.map((who) => placeReacher({ id: `other-${who}`, length: 0.5, at: checkVaried.placed(who, { x: 0, y: 0, z: 1.2 }), facing: 180 })),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { first, second, stays }) => [AutoMovieMotionHandling.bring({
-        id: checkVaried.actOf(who), from: STAGE_START, stays,
+      cut: ["begin", "way/brings0/arrival", "tip"],
+      act: (who, { first, second, stays }, stop) => [AutoMovieMotionHandling.bring({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START, stays,
         brings: [
           { end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, marks[0])), arrives: first, stance: UNSTATED },
           { end: onPart(`other-${who}`, "tip"), target: worldAt(checkVaried.placed(who, marks[1])), arrives: second, stance: UNSTATED },
@@ -303,6 +353,9 @@ describe("Handling under a manner", (): void => {
         stays: checkVaried.span(0.4, "brought", "end"),
       },
       holds: (played, who) => {
+        const joins = ["way/brings0/arrival", "brought", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `other-${who}`, ["tip"], joins);
         const brought: number = checkVaried.secondOf(played, who, "brought");
         const end: number = checkVaried.secondOf(played, who, "end");
         for (const second of [brought, end]) {
@@ -317,9 +370,10 @@ describe("Handling under a manner", (): void => {
     checkVaried({
       seconds: 3.2,
       props: PAIR.map(table),
-      body: (who) => checkVaried.aside(who, { id: who, rig: JUG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: LEVEL } } }),
-      act: (who, { approach, tip, flow, right }) => [AutoMovieMotionHandling.pour({
-        id: checkVaried.actOf(who), from: STAGE_START, lip: onPart(who, "lip"), mouth: onPart(`table-${who}`, "top"), gap: 0.2, stance: UNSTATED,
+      body: (who) => checkVaried.aside(who, { id: who, rig: { ...JUG, id: who }, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: LEVEL } } }),
+      cut: ["over", "tipped", "lip"],
+      act: (who, { approach, tip, flow, right }, stop) => [AutoMovieMotionHandling.pour({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START, lip: onPart(who, "lip"), mouth: onPart(`table-${who}`, "top"), gap: 0.2, stance: UNSTATED,
         upright: { turnX: { type: "held", value: 0 }, turnY: { type: "open" }, turnZ: { type: "open" } },
         tipped: { turnX: { type: "held", value: 70 }, turnY: { type: "open" }, turnZ: { type: "open" } },
         times: { approach, tip, flow, right },
@@ -331,6 +385,8 @@ describe("Handling under a manner", (): void => {
         right: checkVaried.span(0.4, "rights", "end"),
       },
       holds: (played, who) => {
+        const joins = ["over", "tipped", "rights", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["lip"], joins);
         const over: number = checkVaried.secondOf(played, who, "over");
         const tipped: number = checkVaried.secondOf(played, who, "tipped");
         const rights: number = checkVaried.secondOf(played, who, "rights");
@@ -338,7 +394,7 @@ describe("Handling under a manner", (): void => {
         for (const [second, turn] of [[over, 0], [tipped, 70], [rights, 70], [end, 0]] as const) {
           const { position, rotation } = played.frame(who, "lip", second);
           assertNear(distanceOf(position, checkVaried.placed(who, { x: 0, y: 0.8, z: 0.65 })), 0, `${who} lip at ${second}`);
-          assertNear((2 * Math.atan2(rotation.x, rotation.w) * 180) / Math.PI, turn, `${who} turn at ${second}`, 0.6);
+          assertNear((2 * AutoMovieGeometryMath.atan2(rotation.x, rotation.w) * 180) / Math.PI, turn, `${who} turn at ${second}`, 0.5);
         }
       },
     });
@@ -349,8 +405,9 @@ describe("Handling under a manner", (): void => {
       seconds: 1.8,
       props: PAIR.map(table),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { when, lasts }) => [AutoMovieMotionHandling.play({
-        id: checkVaried.actOf(who), from: STAGE_START, supports: [], stance: UNSTATED,
+      cut: ["begin", "way/key/contact0", "tip"],
+      act: (who, { when, lasts }, stop) => [AutoMovieMotionHandling.play({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START, supports: [], stance: UNSTATED,
         voices: [{ id: "key", end: onPart(who, "tip"), hold: OPEN, force: null, clear: 0.02, sites: [{ on: onTable(who, 0.1, 0), when, lasts }] }],
       })],
       numbers: {
@@ -360,7 +417,11 @@ describe("Handling under a manner", (): void => {
       holds: (played, who) => {
         const contact: number = checkVaried.secondOf(played, who, "way/key/contact0");
         const end: number = checkVaried.secondOf(played, who, "end");
-        assertNear(distanceOf(played.frame(who, "tip", (contact + end) / 2).position, checkVaried.placed(who, { x: 0.1, y: 0.6, z: 0.65 })), 0, `${who} plays key`);
+        const id = checkVaried.actOf(who);
+        assertActJoins(played, who, ["tip"], [id + "/way/key/contact0", id + "/end"]);
+        assertNear(played.second(id + "/way/key/leave0"), end, "last key release", 1e-12);
+        for (const second of [contact, (contact + end) / 2, end])
+          assertNear(distanceOf(played.frame(who, "tip", second).position, checkVaried.placed(who, { x: 0.1, y: 0.6, z: 0.65 })), 0, `${who} plays key at ${second}`);
       },
     });
   });

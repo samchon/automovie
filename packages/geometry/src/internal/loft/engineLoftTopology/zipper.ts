@@ -1,9 +1,10 @@
-import { FULL_TURN } from "./FULL_TURN";
-import type { IRingVertex } from "./IRingVertex";
 import { ascending } from "./ascending";
 
 /**
- * Stitch two rings into triangles by advancing whichever has the lesser phase.
+ * Stitch two rings into triangles by advancing the lesser next phase.
+ *
+ * A step between two uses of one vertex adds nothing, so a ring of one vertex closes the
+ * other ring with a fan.
  */
 export function zipper(
   indices: number[],
@@ -12,44 +13,24 @@ export function zipper(
   upper: readonly number[],
   upperPhases: readonly number[],
 ): void {
-  const lowerRing: IRingVertex[] = ascending(lower, lowerPhases);
-  const upperRing: IRingVertex[] = ascending(upper, upperPhases);
-  const lowerCount: number = lowerRing.length;
-  const upperCount: number = upperRing.length;
-
-  // Sentinels one period later close the cycle without index arithmetic.
-  const firstLower: IRingVertex = lowerRing[0]!;
-  const firstUpper: IRingVertex = upperRing[0]!;
-  lowerRing.push({
-    index: firstLower.index,
-    phase: firstLower.phase + FULL_TURN,
-  });
-  upperRing.push({
-    index: firstUpper.index,
-    phase: firstUpper.phase + FULL_TURN,
-  });
-
-  let lowerIndex: number = 0;
-  let upperIndex: number = 0;
-  while (lowerIndex < lowerCount || upperIndex < upperCount) {
-    if (
-      upperIndex >= upperCount ||
-      (lowerIndex < lowerCount &&
-        lowerRing[lowerIndex + 1]!.phase <= upperRing[upperIndex + 1]!.phase)
-    ) {
-      indices.push(
-        lowerRing[lowerIndex]!.index,
-        upperRing[upperIndex]!.index,
-        lowerRing[lowerIndex + 1]!.index,
-      );
-      lowerIndex++;
+  if (!lower.length || !upper.length) return;
+  const a = ascending(lower, lowerPhases);
+  const b = ascending(upper, upperPhases);
+  let left = lower.length;
+  let right = upper.length;
+  let low = a.index;
+  let high = b.index;
+  a.advance();
+  b.advance();
+  while (left || right) {
+    if (!right || (left && a.phase <= b.phase)) {
+      if (a.index !== low) indices.push(low, high, a.index);
+      low = a.index;
+      if (--left) a.advance();
     } else {
-      indices.push(
-        lowerRing[lowerIndex]!.index,
-        upperRing[upperIndex]!.index,
-        upperRing[upperIndex + 1]!.index,
-      );
-      upperIndex++;
+      if (b.index !== high) indices.push(low, high, b.index);
+      high = b.index;
+      if (--right) b.advance();
     }
   }
 }

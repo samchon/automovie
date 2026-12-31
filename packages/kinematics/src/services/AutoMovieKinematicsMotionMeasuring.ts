@@ -87,6 +87,13 @@ export namespace AutoMovieKinematicsMotionMeasuring {
     IProps,
     "staging" | "schedule" | "motion" | "tracks" | "statement" | "measure"
   > {
+    /**
+     * Additional instants at which the curve takes the value of the original measure, read on each adjacent
+     * side. A travelled length whose whole curve is proved within the tolerance needs none of them. Those
+     * outside of the interval are not read.
+     */
+    readonly instants?: readonly number[];
+
     /** Seconds over which it is written. They have to last. */
     readonly interval: IAutoMovieMotionInterval;
 
@@ -106,7 +113,10 @@ export namespace AutoMovieKinematicsMotionMeasuring {
     /** Its value over the interval. */
     readonly values: IAutoMovieStagedCurve;
 
-    /** Greatest difference between both that was found, in this unit. */
+    /**
+     * Upper bound on the greatest difference at the seconds that were read, including measurement uncertainty,
+     * in this unit. What lies between them is within the tolerance unless a warning says otherwise.
+     */
     readonly error: number;
   }
 
@@ -115,13 +125,24 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    *
    * The curve has a knot wherever something that the measure reads is not smooth, and more until
    * it lies within the tolerance at the quarter points and every observation used to reach
-   * them. A warning reports excess error at the time limit. A turn
+   * them. A warning reports when the time resolution or the measurement
+   * uncertainty leaves an error bound above the tolerance.
+   *
+   * Between these seconds the first four rates of both frames bound a distance, an angle and a place
+   * along a direction. The same bounds supply up to three derivatives of their first rates.
+   * Relative acceleration bounds the speed along a travelled path, even at a reversal.
+   * A piece is halved a few times more where the bound asks for it. A coordinate
+   * is written as its own cubics. For translating solids and sphere centres, the sum of their speeds bounds
+   * the change of the gap even when a different pair comes nearest. A proved range of a
+   * measure can also cover the error without a derivative. Where neither bound suffices,
+   * the original measure is checked away from the quarter points before accepting the
+   * sampled fit. One `undecided` warning names the remaining unproved time. A turn
    * goes on beyond half a turn. Where the measure jumps, as a load does at a new contact, the
    * curve jumps at that knot.
    *
    * While the measure has no value the curve keeps the nearest known one, and a warning names
-   * what is missing. Only a measure that has no value at any second of the interval, or that
-   * the statement does not have, gives no curve.
+   * what is missing. Only a
+   * measure that has no value at any second of the interval, or that the statement does not have, gives no curve.
    */
   export function trace(
     props: ITraceProps,

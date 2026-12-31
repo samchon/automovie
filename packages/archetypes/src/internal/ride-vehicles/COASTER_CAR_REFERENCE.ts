@@ -1,11 +1,11 @@
-import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import type { AutoMovieArchetypeCoasterCar } from "../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 
 /**
  * A single-seat scenic car, metres. No maker's sheet of one was read; every
  * figure is an estimate, for one adult on rails 1.2 m apart.
  */
 export const COASTER_CAR_REFERENCE: Readonly<
-  Record<AutoMovieArchetypeEnvironmentRide.CarDimension, number>
+  Record<AutoMovieArchetypeCoasterCar.CarDimension, number>
 > = {
   width: 1.16,
   length: 1.58,

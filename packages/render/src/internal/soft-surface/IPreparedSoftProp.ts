@@ -9,4 +9,7 @@ export interface IPreparedSoftProp {
 
   /** The frame's drawable cord, or null when it has none. */
   cord: ISoftPropCordSurface | null;
+
+  /** Why a line was refused. A collapsed line has no fault. */
+  fault: string | null;
 }

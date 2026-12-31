@@ -1,21 +1,22 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { CYMBAL_INPUTS } from "./internal/CYMBAL_INPUTS";
 import { DRUMSTICK_INPUTS } from "./internal/DRUMSTICK_INPUTS";
 import { INSTRUMENT_INPUTS } from "./internal/INSTRUMENT_INPUTS";
 import { VIOLIN_BOW_INPUTS } from "./internal/VIOLIN_BOW_INPUTS";
-import { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
-import { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
-import { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
-import { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
-import { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
-import { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
-import { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
+import { AutoMovieArchetypeBugle } from "../../templates/music/AutoMovieArchetypeBugle";
+import { AutoMovieArchetypeCymbal } from "../../templates/music/AutoMovieArchetypeCymbal";
+import { AutoMovieArchetypeDrumstick } from "../../templates/music/AutoMovieArchetypeDrumstick";
+import { AutoMovieArchetypeGuitar } from "../../templates/music/AutoMovieArchetypeGuitar";
+import { AutoMovieArchetypeSideDrum } from "../../templates/music/AutoMovieArchetypeSideDrum";
+import { AutoMovieArchetypeUprightPiano } from "../../templates/music/AutoMovieArchetypeUprightPiano";
+import { AutoMovieArchetypeViolin } from "../../templates/music/AutoMovieArchetypeViolin";
+import { AutoMovieArchetypeViolinBow } from "../../templates/music/AutoMovieArchetypeViolinBow";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** An open string of a violin touches neither the board under it nor its neighbour. */
 const violinStrings: readonly IArchetypePromise[] = [1, 2, 3, 4].flatMap((n) => [
@@ -36,7 +37,7 @@ const violinStrings: readonly IArchetypePromise[] = [1, 2, 3, 4].flatMap((n) => 
 /** The instruments played with the hands. */
 export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "instrument-dispatch-violin": {
-    create: () => AutoMovieArchetypeViolin.create({ ...INSTRUMENT_INPUTS.violin }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeViolin.part({ ...INSTRUMENT_INPUTS.violin, kg: INSTRUMENT_INPUTS.violin.mass }), { seed: 1 }),
     promises: [
       {
         name: "the violin weighs its mass dimension",
@@ -57,7 +58,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-cymbal": {
-    create: () => AutoMovieArchetypeCymbal.create({ ...CYMBAL_INPUTS, id: "cymbal" }),
+    create: () => asPartCase("cymbal", AutoMovieArchetypeCymbal.part({ ...CYMBAL_INPUTS, kg: CYMBAL_INPUTS.mass })),
     promises: [
       {
         name: "the stand rests on the floor",
@@ -107,11 +108,10 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "instrument-cymbal-felt-radius": {
     create: () =>
-      AutoMovieArchetypeCymbal.create({
-        ...CYMBAL_INPUTS,
-        id: "cymbal",
+      asPartCase("cymbal", AutoMovieArchetypeCymbal.part({
+        ...CYMBAL_INPUTS, kg: CYMBAL_INPUTS.mass,
         feltRadius: 0.03,
-      }),
+      })),
     promises: [
       {
         name: "the felt spans twice the authored feltRadius",
@@ -122,7 +122,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-drumstick": {
-    create: () => AutoMovieArchetypeDrumstick.create({ ...DRUMSTICK_INPUTS, id: "stick" }),
+    create: () => asPartCase("stick", AutoMovieArchetypeDrumstick.part({ ...DRUMSTICK_INPUTS, kg: DRUMSTICK_INPUTS.mass })),
     promises: [
       {
         name: "the 5A stick runs its 16-inch length along +Y from the butt",
@@ -167,7 +167,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-bow": {
-    create: () => AutoMovieArchetypeViolinBow.create({ ...VIOLIN_BOW_INPUTS, id: "bow" }),
+    create: () => asPartCase("bow", AutoMovieArchetypeViolinBow.part(VIOLIN_BOW_INPUTS)),
     promises: [
       {
         name: "the full-size bow is 745 mm long along +X",
@@ -194,7 +194,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin": {
-    create: () => AutoMovieArchetypeViolin.create({ ...INSTRUMENT_INPUTS.violin }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeViolin.part({ ...INSTRUMENT_INPUTS.violin, kg: INSTRUMENT_INPUTS.violin.mass }), { seed: 1 }),
     promises: [
       {
         name: "the violin weighs its mass dimension",
@@ -221,7 +221,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-side-drum": {
-    create: () => AutoMovieArchetypeSideDrum.create({}, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSideDrum.part({}), { seed: 1 }),
     promises: [
       {
         name: "the side drum weighs its mass dimension",
@@ -242,7 +242,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-half": {
-    create: () => AutoMovieArchetypeViolin.create({ size: "1/2", scroll: 0.08, mass: 0.35 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeViolin.part({ size: "1/2", scroll: 0.08, kg: 0.35 }), { seed: 1 }),
     promises: [
       {
         name: "the half-size belly is as long as the table's body",
@@ -280,10 +280,10 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-of-its-author": {
-    create: () => AutoMovieArchetypeViolin.create({
-      ...INSTRUMENT_INPUTS.violin, lowerBout: 0.215, rib: 0.034, bridgeHeight: 0.036,
+    create: () => asPartCase("case", AutoMovieArchetypeViolin.part({
+      ...INSTRUMENT_INPUTS.violin, kg: INSTRUMENT_INPUTS.violin.mass, lowerBout: 0.215, rib: 0.034, bridgeHeight: 0.036,
       build: { soundHole: { across: 0.34, width: 0.05, length: 0.22 } },
-    }, 1),
+    }), { seed: 1 }),
     promises: [
       {
         name: "the belly is as wide as its author states",
@@ -295,7 +295,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-peg-turned": {
-    create: () => AutoMovieArchetypeViolin.create({ ...INSTRUMENT_INPUTS.violin }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeViolin.part({ ...INSTRUMENT_INPUTS.violin, kg: INSTRUMENT_INPUTS.violin.mass }), { seed: 1 }),
     state: { string2Peg: 540 },
     promises: [
       { name: "the peg turns on past a whole turn", read: { type: "travel", joint: "string2Peg" }, equals: 540 },
@@ -303,22 +303,22 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-flat-board": {
-    create: () => AutoMovieArchetypeViolin.create({
-      ...INSTRUMENT_INPUTS.violin,
+    create: () => asPartCase("case", AutoMovieArchetypeViolin.part({
+      ...INSTRUMENT_INPUTS.violin, kg: INSTRUMENT_INPUTS.violin.mass,
       build: { neck: { board: 0.29, flare: 1.755, length: 0.826, projection: 1.1 } },
-    }, 1),
+    }), { seed: 1 }),
     faults: "enters",
   },
   "instrument-violin-wide-waist": {
-    create: () => AutoMovieArchetypeViolin.create({ ...INSTRUMENT_INPUTS.violin, waist: 0.16 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeViolin.part({ ...INSTRUMENT_INPUTS.violin, kg: INSTRUMENT_INPUTS.violin.mass, waist: 0.16 }), { seed: 1 }),
     faults: "The waist is narrower than the upper bout.",
   },
   "instrument-violin-narrow-lower-bout": {
-    create: () => AutoMovieArchetypeViolin.create({ ...INSTRUMENT_INPUTS.violin, lowerBout: 0.15 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeViolin.part({ ...INSTRUMENT_INPUTS.violin, kg: INSTRUMENT_INPUTS.violin.mass, lowerBout: 0.15 }), { seed: 1 }),
     faults: "The waist is narrower than the lower bout.",
   },
   "instrument-guitar-left-handed": {
-    create: () => AutoMovieArchetypeGuitar.create({ ...INSTRUMENT_INPUTS.guitar, handed: "left" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeGuitar.part({ ...INSTRUMENT_INPUTS.guitar, kg: INSTRUMENT_INPUTS.guitar.mass, handed: "left" }), { seed: 1 }),
     promises: [
       {
         name: "the high string lies on the -Z edge",
@@ -333,7 +333,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-left-handed": {
-    create: () => AutoMovieArchetypeViolin.create({ ...INSTRUMENT_INPUTS.violin, handed: "left" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeViolin.part({ ...INSTRUMENT_INPUTS.violin, kg: INSTRUMENT_INPUTS.violin.mass, handed: "left" }), { seed: 1 }),
     promises: [
       {
         name: "the highest string lies on the -Z edge",
@@ -343,7 +343,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-guitar": {
-    create: () => AutoMovieArchetypeGuitar.create({ ...INSTRUMENT_INPUTS.guitar }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeGuitar.part({ ...INSTRUMENT_INPUTS.guitar, kg: INSTRUMENT_INPUTS.guitar.mass }), { seed: 1 }),
     promises: [
       {
         name: "the guitar weighs its mass dimension",
@@ -419,7 +419,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-cymbal-struck-down": {
-    create: () => AutoMovieArchetypeCymbal.create({ ...CYMBAL_INPUTS, diameter: 0.51, tilt: 9, felt: 0.012 }),
+    create: () => AutoMovieArchetypeCymbal.part({ ...CYMBAL_INPUTS, kg: CYMBAL_INPUTS.mass, diameter: 0.51, tilt: 9, felt: 0.012 }),
     state: travelEndState("tilt"),
     promises: [
       travelPromise("tilt"),
@@ -436,11 +436,11 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-cymbal-on-its-mast": {
-    create: () => AutoMovieArchetypeCymbal.create({ ...CYMBAL_INPUTS, tilt: 40, felt: 0.002 }),
+    create: () => AutoMovieArchetypeCymbal.part({ ...CYMBAL_INPUTS, kg: CYMBAL_INPUTS.mass, tilt: 40, felt: 0.002 }),
     faults: "enters",
   },
   "instrument-drumstick-of-its-author": {
-    create: () => AutoMovieArchetypeDrumstick.create({ ...DRUMSTICK_INPUTS, length: 0.43, diameter: 0.016, mass: 0.062 }),
+    create: () => AutoMovieArchetypeDrumstick.part({ ...DRUMSTICK_INPUTS, length: 0.43, diameter: 0.016, kg: 0.062 }),
     promises: [
       {
         name: "the stick is as long as its author states",
@@ -463,7 +463,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-bow-half": {
-    create: () => AutoMovieArchetypeViolinBow.create({ ...VIOLIN_BOW_INPUTS, length: 0.62, hair: 0.53, head: 0.021, mass: 0.05 }),
+    create: () => AutoMovieArchetypeViolinBow.part({ ...VIOLIN_BOW_INPUTS, length: 0.62, hair: 0.53, head: 0.021, kg: 0.05 }),
     promises: [
       {
         name: "the bow is as long as its author states",
@@ -479,7 +479,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-side-drum-of-its-author": {
-    create: () => AutoMovieArchetypeSideDrum.create({ diameter: 0.33, depth: 0.14, mass: 3.2, build: { snares: { count: 20, long: 0.9, wide: 0.3, thick: 0.003 } } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSideDrum.part({ diameter: 0.33, depth: 0.14, kg: 3.2, build: { snares: { count: 20, long: 0.9, wide: 0.3, thick: 0.003 } } }), { seed: 1 }),
     promises: [
       {
         name: "the drum is as deep from skin to skin as its author states",
@@ -517,7 +517,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-side-drum-roped": {
-    create: () => AutoMovieArchetypeSideDrum.create({ ...INSTRUMENT_INPUTS.sideDrum, build: { rods: null } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSideDrum.part({ ...INSTRUMENT_INPUTS.sideDrum, build: { rods: null } }), { seed: 1 }),
     promises: [
       {
         name: "without rods the drum ends at its hoops",
@@ -528,11 +528,11 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-side-drum-crowded-snares": {
-    create: () => AutoMovieArchetypeSideDrum.create({ ...INSTRUMENT_INPUTS.sideDrum, build: { snares: { count: 30, long: 0.9, wide: 0.1, thick: 0.005 } } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSideDrum.part({ ...INSTRUMENT_INPUTS.sideDrum, build: { snares: { count: 30, long: 0.9, wide: 0.1, thick: 0.005 } } }), { seed: 1 }),
     faults: "enters",
   },
   "instrument-upright-piano-shut": {
-    create: () => AutoMovieArchetypeUprightPiano.create({ ...INSTRUMENT_INPUTS.uprightPiano }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeUprightPiano.part({ ...INSTRUMENT_INPUTS.uprightPiano, kg: INSTRUMENT_INPUTS.uprightPiano.mass }), { seed: 1 }),
     state: travelEndState("lid"),
     promises: [
       travelPromise("lid"),
@@ -573,7 +573,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-upright-piano-open": {
-    create: () => AutoMovieArchetypeUprightPiano.create({ ...INSTRUMENT_INPUTS.uprightPiano }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeUprightPiano.part({ ...INSTRUMENT_INPUTS.uprightPiano, kg: INSTRUMENT_INPUTS.uprightPiano.mass }), { seed: 1 }),
     state: travelEndState("topLid"),
     promises: [
       travelPromise("topLid"),
@@ -586,7 +586,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-upright-piano-of-its-author": {
-    create: () => AutoMovieArchetypeUprightPiano.create({ ...INSTRUMENT_INPUTS.uprightPiano, width: 1.05, height: 1.05, build: { keys: 61, lowest: 36, pedals: 1 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeUprightPiano.part({ ...INSTRUMENT_INPUTS.uprightPiano, kg: INSTRUMENT_INPUTS.uprightPiano.mass, width: 1.05, height: 1.05, build: { keys: 61, lowest: 36, pedals: 1 } }), { seed: 1 }),
     promises: [
       {
         name: "five octaves and a key lie side by side",
@@ -604,11 +604,11 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-upright-piano-crowded-pedals": {
-    create: () => AutoMovieArchetypeUprightPiano.create({ ...INSTRUMENT_INPUTS.uprightPiano, build: { pedals: 3 }, pedal: { ...INSTRUMENT_INPUTS.uprightPiano.pedal, right: 0.04 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeUprightPiano.part({ ...INSTRUMENT_INPUTS.uprightPiano, kg: INSTRUMENT_INPUTS.uprightPiano.mass, build: { pedals: 3 }, pedal: { ...INSTRUMENT_INPUTS.uprightPiano.pedal, right: 0.04 } }), { seed: 1 }),
     faults: "enters",
   },
   "instrument-bugle-of-its-author": {
-    create: () => AutoMovieArchetypeBugle.create({ length: 0.45, bell: 0.15, mass: 0.8, tube: 0.012, flare: 0.09 }),
+    create: () => AutoMovieArchetypeBugle.part({ length: 0.45, bell: 0.15, kg: 0.8, tube: 0.012, flare: 0.09 }),
     promises: [
       {
         name: "the bugle is as long from rim to rim as its author states",
@@ -636,14 +636,14 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-bugle-shut-fold": {
-    create: () => AutoMovieArchetypeBugle.create({ ...INSTRUMENT_INPUTS.bugle, build: { fold: 0.08 } }),
+    create: () => AutoMovieArchetypeBugle.part({ ...INSTRUMENT_INPUTS.bugle, kg: INSTRUMENT_INPUTS.bugle.mass, build: { fold: 0.08 } }),
     faults: "The folded run lies beside the bell's.",
   },
   "instrument-guitar-of-its-author": {
-    create: () => AutoMovieArchetypeGuitar.create({
-      ...INSTRUMENT_INPUTS.guitar, scale: 0.63, nut: 0.048, saddle: 0.058, bodyLength: 0.49, bodyWidth: 0.37,
+    create: () => asPartCase("case", AutoMovieArchetypeGuitar.part({
+      ...INSTRUMENT_INPUTS.guitar, kg: INSTRUMENT_INPUTS.guitar.mass, scale: 0.63, nut: 0.048, saddle: 0.058, bodyLength: 0.49, bodyWidth: 0.37,
       build: { joint: 12, frets: 19, upperBout: 0.76, waist: 0.64, soundHole: { wide: 0.23, up: 0.66 } },
-    }, 1),
+    }), { seed: 1 }),
     promises: [
       {
         name: "the belly is as wide as its author states",
@@ -680,25 +680,25 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-guitar-peg-turned": {
-    create: () => AutoMovieArchetypeGuitar.create({ ...INSTRUMENT_INPUTS.guitar }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeGuitar.part({ ...INSTRUMENT_INPUTS.guitar, kg: INSTRUMENT_INPUTS.guitar.mass }), { seed: 1 }),
     state: { string4Peg: 540 },
     promises: [
       { name: "the peg turns on past a whole turn", read: { type: "travel", joint: "string4Peg" }, equals: 540 },
     ],
   },
   "instrument-guitar-flat-saddle": {
-    create: () => AutoMovieArchetypeGuitar.create({
-      ...INSTRUMENT_INPUTS.guitar,
+    create: () => asPartCase("case", AutoMovieArchetypeGuitar.part({
+      ...INSTRUMENT_INPUTS.guitar, kg: INSTRUMENT_INPUTS.guitar.mass,
       build: { strings: { ...AutoMovieArchetypeGuitar.BUILD.strings, saddle: 0.01 } },
-    }, 1),
+    }), { seed: 1 }),
     faults: "enters",
   },
   "instrument-drumstick-zero-length-faulty": {
-    create: () => AutoMovieArchetypeDrumstick.create({ ...DRUMSTICK_INPUTS, length: 0 }),
+    create: () => AutoMovieArchetypeDrumstick.part({ ...DRUMSTICK_INPUTS, kg: DRUMSTICK_INPUTS.mass, length: 0 }),
     faults: true,
   },
   "instrument-violin-bow-zero-length-faulty": {
-    create: () => AutoMovieArchetypeViolinBow.create({ ...VIOLIN_BOW_INPUTS, length: 0 }),
+    create: () => AutoMovieArchetypeViolinBow.part({ ...VIOLIN_BOW_INPUTS, length: 0 }),
     faults: true,
   },
 };

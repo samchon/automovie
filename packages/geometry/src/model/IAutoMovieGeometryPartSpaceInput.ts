@@ -1,6 +1,9 @@
-import type { IAutoMoviePartSpace } from "@automovie/interface";
+import type { IAutoMoviePartSpace, IAutoMoviePartUse } from "@automovie/interface";
 
+import type { assemblePartModel } from "../internal/part-model/assemblePartModel";
+import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
+import type { IAutoMovieGeometryPartSpaceCompiled } from "./IAutoMovieGeometryPartSpaceCompiled";
 
 /**
  * Input to compile and resolve a reusable `IAutoMoviePartSpace` hierarchy, including
@@ -11,18 +14,47 @@ export interface IAutoMovieGeometryPartSpaceInput {
   readonly space: IAutoMoviePartSpace;
 
   /**
+   * Retain a prior compiled result to reuse its prepared dependencies.
+   * A serialized or copied result without preparation starts a fresh resolution.
+   */
+  readonly previous?: IAutoMovieGeometryPartSpaceCompiled;
+
+  /** Leave mass products to finishPartMass when only placement is needed. */
+  readonly mass?: "omit";
+
+  /**
+   * Supply the settled assembly for this exact bound use and occurrence path,
+   * including its relative findings. Return undefined to assemble with the
+   * readers below when a dependency cannot be tracked independently.
+   */
+  readonly assembleUse?: (
+    root: IAutoMoviePartUse,
+    path: readonly string[],
+  ) => ReturnType<typeof assemblePartModel> | undefined;
+
+  /**
    * Optional resolver turning a referenced `part-model` id into its `IAutoMoviePartUse`
    * declaration when `resolveCompiled` does not already supply a compiled record.
    */
   readonly resolve?: IAutoMovieGeometryPartInput["resolve"];
 
   /**
-   * Optional precompiled `part-model` reader invoked before resolving an inline tree.
+   * Read a compiled reference at an occurrence. The separate space path
+   * distinguishes a slash in a name from a boundary between names.
    */
-  readonly resolveCompiled?: IAutoMovieGeometryPartInput["resolveCompiled"];
+  readonly resolveCompiled?: (
+    id: string,
+    occurrencePath: readonly string[],
+    spacePath: readonly string[],
+  ) => IAutoMovieGeometryPartCompiled | null;
 
-  /** Optional supplier of the bound use of one keyed copy, as an assembled part takes it. */
-  readonly resolveCopy?: IAutoMovieGeometryPartInput["resolveCopy"];
+  /**
+   * Optional supplier of the bound use of one keyed copy, as an assembled part takes it.
+   */
+  readonly resolveCopy?: (
+    occurrencePath: readonly string[],
+    spacePath: readonly string[],
+  ) => IAutoMoviePartUse | null;
 
   /** Optional supplier of the forms of one bound shape, as an assembled part takes it. */
   readonly formsOf?: IAutoMovieGeometryPartInput["formsOf"];
@@ -35,6 +67,13 @@ export interface IAutoMovieGeometryPartSpaceInput {
 
   /** Optional root visual detail override (`"low"` by default). */
   readonly detail?: "low" | "high";
+
+  /**
+   * Optional supplier of the effective positive uniform scale for one scoped occurrence
+   * or opening path when the caller pre-compiled and stripped `use.scale` on a reference
+   * (`#8814`). Absent reads `use.scale` directly from the resolved space declaration.
+   */
+  readonly scaleOf?: (path: readonly string[]) => number | undefined;
 
   /**
    * Scoped occurrence paths currently replaced by active staged bodies (`IAutoMovieStagingBody.replaces.path`).

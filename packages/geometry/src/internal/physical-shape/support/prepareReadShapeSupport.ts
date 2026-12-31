@@ -6,8 +6,11 @@ import type {
 
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
-import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
+import { dot } from "../../vectors/vector3/dot";
+import { normalize } from "../../vectors/vector3/normalize";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
+import { prepareHullSupport } from "./prepareHullSupport";
 
 const LOW_SCALE: number = powBinary64(2, -511);
 const HIGH_SCALE: number = powBinary64(2, 511);
@@ -59,7 +62,7 @@ export function prepareReadShapeSupport(
             Math.abs(lz) < Infinity
           )
         ) {
-          const recovered: IAutoMovieVector3 = rotateVectorQuaternion(
+          const recovered: IAutoMovieVector3 = rotateVector(
             inv,
             direction,
           );
@@ -88,7 +91,7 @@ export function prepareReadShapeSupport(
       const cy: number = placed.centre.y;
       const cz: number = placed.centre.z;
       return (direction) => {
-        const local: IAutoMovieVector3 = rotateVectorQuaternion(inv, direction);
+        const local: IAutoMovieVector3 = rotateVector(inv, direction);
         const length: number = vecLen(local.x, local.y, local.z);
         if (length > 0)
           return rotateAndTranslate(
@@ -114,7 +117,7 @@ export function prepareReadShapeSupport(
       const cy: number = placed.centre.y;
       const cz: number = placed.centre.z;
       return (direction) => {
-        const local: IAutoMovieVector3 = rotateVectorQuaternion(inv, direction);
+        const local: IAutoMovieVector3 = rotateVector(inv, direction);
         const length: number = vecLen(local.x, local.y, local.z);
         const ax: number = length > 0 ? local.x / length : 0;
         const ay: number = length > 0 ? local.y / length : 0;
@@ -132,7 +135,20 @@ export function prepareReadShapeSupport(
     };
   }
   if (shape.kind === "hull") {
+    if (shape.affineCapsule) {
+      const { a, b, radii } = shape.affineCapsule;
+      // The support of A times the unit ball is A normalize(A^T d).
+      return ({ inverse, rotation, centre }) => (direction) => {
+        const d = rotateVector(inverse, normalize(direction));
+        const end = dot(a, d) > dot(b, d) ? a : b;
+        const unit = normalize({ x: d.x * radii.x, y: d.y * radii.y, z: d.z * radii.z });
+        return rotateAndTranslate(rotation,
+          end.x + radii.x * unit.x, end.y + radii.y * unit.y, end.z + radii.z * unit.z,
+          centre.x, centre.y, centre.z);
+      };
+    }
     const points: readonly IAutoMovieVector3[] = shape.points;
+    const support = prepareHullSupport(points);
     return (placed) => {
       const inv: IAutoMovieQuaternion = placed.inverse;
       const rot: IAutoMovieQuaternion = placed.rotation;
@@ -140,21 +156,15 @@ export function prepareReadShapeSupport(
       const cy: number = placed.centre.y;
       const cz: number = placed.centre.z;
       return (direction) => {
-        const local: IAutoMovieVector3 = rotateVectorQuaternion(inv, direction);
+        const local: IAutoMovieVector3 = rotateVector(inv, direction);
         const lx: number = local.x;
         const ly: number = local.y;
         const lz: number = local.z;
-        let point: IAutoMovieVector3 = points[0]!;
-        let best: number = point.x * lx + point.y * ly + point.z * lz;
-        for (let i: number = 1; i < points.length; ++i) {
+        const id = support(lx, ly, lz, (i) => {
           const candidate: IAutoMovieVector3 = points[i]!;
-          const dot: number =
-            candidate.x * lx + candidate.y * ly + candidate.z * lz;
-          if (dot > best) {
-            best = dot;
-            point = candidate;
-          }
-        }
+          return candidate.x * lx + candidate.y * ly + candidate.z * lz;
+        });
+        const point = points[id]!;
         return rotateAndTranslate(rot, point.x, point.y, point.z, cx, cy, cz);
       };
     };
@@ -199,7 +209,7 @@ function rotateAndTranslate(
     Math.abs(rz) < Infinity
   )
     return { x: cx + rx, y: cy + ry, z: cz + rz };
-  const recovered: IAutoMovieVector3 = rotateVectorQuaternion(q, {
+  const recovered: IAutoMovieVector3 = rotateVector(q, {
     x: vx,
     y: vy,
     z: vz,

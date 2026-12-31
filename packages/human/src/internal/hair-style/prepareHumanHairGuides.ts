@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanHairTie,
 } from "@automovie/interface";
 
-import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
+import { HUMAN_HAIR_WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairGuide } from "./IHumanHairGuide";
 import { aimHumanScalpPoint } from "./aimHumanScalpPoint";
 import { partHumanHairDesign } from "./partHumanHairDesign";
@@ -27,13 +27,15 @@ export function prepareHumanHairGuides(
   parts: readonly (readonly AutoMovieVector3Tuple[])[],
   length: number,
 ): IHumanHairGuide[] {
+  const ties: Map<string, number> = new Map();
+  design.ties.forEach(({ name }, index: number): void => {
+    if (!ties.has(name)) ties.set(name, index);
+  });
   const place = (
     lock: IAutoMovieHumanHairLock,
     mirror: 1 | -1,
   ): IHumanHairGuide => {
-    const tie: number = design.ties.findIndex(
-      ({ name }: IAutoMovieHumanHairTie): boolean => name === lock.tie,
-    );
+    const tie: number = lock.tie === null ? -1 : ties.get(lock.tie) ?? -1;
     const root: AutoMovieVector3Tuple = aimHumanScalpPoint(lock.root, mirror);
     const points: { readonly at: AutoMovieVector3Tuple; readonly off: number }[] = [
       { at: root, off: 0 },
@@ -92,10 +94,10 @@ function sample(
       arcs[i - 1]! + Math.max(1e-6, 2 * AutoMovieGeometryMath.asin(Math.min(1, AutoMovieGeometryMath.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2))),
     );
   }
-  const ways: Float64Array = new Float64Array(4 * WAYS);
-  for (let k: number = 0; k < WAYS; ++k) {
-    const arc: number = arcs[last]! * k / (WAYS - 1);
-    let i: number = 1;
+  const ways: Float64Array = new Float64Array(4 * HUMAN_HAIR_WAYS);
+  let i: number = 1;
+  for (let k: number = 0; k < HUMAN_HAIR_WAYS; ++k) {
+    const arc: number = arcs[last]! * k / (HUMAN_HAIR_WAYS - 1);
     while (i < last && arcs[i]! < arc) ++i;
     const t: number = last === 0
       ? 0

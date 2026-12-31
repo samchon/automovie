@@ -51,7 +51,7 @@ export function measureCameraFrameEdgeSurface(
     );
 
   // 1. Keep meshes that reach beyond the near plane and count their triangles.
-  const chosen: ISelectedCameraMeshes | undefined = selectCameraMeshes(
+  const chosen: ISelectedCameraMeshes | "undecided" | undefined = selectCameraMeshes(
     meshes,
     triangleBudget,
     (world: Box3): boolean => innermost(world, near) > 0,
@@ -61,6 +61,12 @@ export function measureCameraFrameEdgeSurface(
       "frame-edge", "over-budget", "$input.triangleBudget", triangleBudget,
       `Frame-edge check needs more than ${triangleBudget} triangles.`,
       "Increase the triangle budget for the frame-edge surface measurement.",
+    );
+  if (chosen === "undecided")
+    return refuseCameraMeasurement(
+      "frame-edge", "unmeasured", "$input.meshes", null,
+      "The rounding of the shader leaves the drawn place of a skin undecided, because joints nearly cancel at a vertex, the skin is far from the origin of the world, or its material draws below highp.",
+      "Turn joints that share a vertex less than a whole turn apart, place the scene nearer to the origin, and leave the precision of the material at highp.",
     );
   const { selected, triangles }: ISelectedCameraMeshes = chosen;
 

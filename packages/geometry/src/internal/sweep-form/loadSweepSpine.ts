@@ -12,8 +12,9 @@ import { transportSweepSpine } from "./transportSweepSpine";
 
 /** Prepare a spine transport from the authored path. */
 export function loadSweepSpine(
-  spine: IAutoMovieSweepSpine,
-  frames: boolean,
+  spine: Omit<IAutoMovieSweepSpine, "points"> & { points: IAutoMovieVector3[] },
+  frames: boolean | "start",
+  sources?: readonly number[],
 ): IAutoMovieResult<IAutoMovieSweepTransport, IAutoMovieGeometryError, null> {
   if (spine.points.length < 2)
     return refuseGeometry("surface", "sweep spine needs at least two points", {
@@ -23,6 +24,7 @@ export function loadSweepSpine(
   const transport: IAutoMovieSweepTransport = transportSweepSpine(
     spine.points.length,
     frames,
+    sources,
   );
   spine.points.forEach((p: IAutoMovieVector3, k: number): void => {
     transport.points[3 * k] = p.x;

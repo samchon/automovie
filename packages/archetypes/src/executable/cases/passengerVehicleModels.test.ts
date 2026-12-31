@@ -1,17 +1,18 @@
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { RAIL_PLATFORM_BUILD } from "../../internal/road-vehicle-geometry/RAIL_PLATFORM_BUILD";
-import { TRANSIT_BUS } from "../../internal/road-vehicle-geometry/TRANSIT_BUS";
-import { TRANSIT_BUS_CAB } from "../../internal/road-vehicle-geometry/TRANSIT_BUS_CAB";
+import { TRANSIT_BUS } from "../../internal/templates/transport/road-vehicle-geometry/TRANSIT_BUS";
+import { TRANSIT_BUS_CAB } from "../../internal/templates/transport/road-vehicle-geometry/TRANSIT_BUS_CAB";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
-import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeRailCarriage } from "../../templates/vehicles/AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypeRailPlatform } from "../../templates/vehicles/AutoMovieArchetypeRailPlatform";
+import { AutoMovieArchetypeTransitBus } from "../../templates/vehicles/AutoMovieArchetypeTransitBus";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
+import { asPartCase } from "./internal/asPartCase";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -26,11 +27,11 @@ const near = (
     `${label}: ${actual} is not ${expected}`,
   );
 
-function build(declaration: IAutoMovieModelDeclaration) {
-  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+function build(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel) {
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
   const { model } = publication;
   const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, {
+    archetypeFamilyCompiler.model.prepare(publication, {
       tables: ["extent", "pose", "state"],
       sites: model.affordances.map(({ id }) => id),
     }),
@@ -46,7 +47,7 @@ describe("a transit bus", (): void => {
   const HALF_WIDTH: number = 51 * INCH;
   const FLOOR: number = 14 * INCH;
   const bus = build(
-    AutoMovieArchetypeTransitBus.create({ aisleWidth: 0.59 }),
+    asPartCase("bus", AutoMovieArchetypeTransitBus.part({ aisleWidth: 0.59 })),
   );
 
   test("weighs 27,750 lb and lays its aisle the length of the floor", (): void => {
@@ -64,8 +65,8 @@ describe("a transit bus", (): void => {
   });
 
   test("reports an aisle left without a width or a seed", (): void => {
-    const faulty = compiler.model.compile(
-      AutoMovieArchetypeTransitBus.create({}),
+    const faulty = archetypeFamilyCompiler.model.compile(
+      asPartCase("bus", AutoMovieArchetypeTransitBus.part({})),
     );
     const faults = requireDrawnFaults(faulty);
     assert.ok(faults.some(({ segments }) => segments.includes("aisleWidth")));
@@ -198,8 +199,8 @@ describe("a transit bus", (): void => {
 describe("a rail carriage", (): void => {
   test("reports a seat left without a height or a seed and one outside 17 to 19 inches", (): void => {
     for (const seatHeight of [undefined, 16 * INCH, 0.5]) {
-      const faulty = compiler.model.compile(
-        AutoMovieArchetypeRailCarriage.create({ seatHeight }),
+      const faulty = archetypeFamilyCompiler.model.compile(
+        asPartCase("railCarriage", AutoMovieArchetypeRailCarriage.part({ seatHeight })),
       );
       const faults = requireDrawnFaults(faulty, `${seatHeight}`);
       assert.ok(
@@ -211,11 +212,11 @@ describe("a rail carriage", (): void => {
 
   test("weighs its platform as concrete at its declared density", (): void => {
     const platform = build(
-      AutoMovieArchetypeRailCarriage.createPlatform({}),
+      asPartCase("railPlatform", AutoMovieArchetypeRailCarriage.partPlatform({})),
     );
     near(
       platform.model.properties!.mass,
-      RAIL_PLATFORM_BUILD.density *
+      AutoMovieArchetypeRailPlatform.BUILD.density *
         (11 * AutoMovieArchetypeUnits.FOOT) *
         (75 * AutoMovieArchetypeUnits.FOOT) *
         AutoMovieArchetypeRailCarriage.REFERENCE.floor,

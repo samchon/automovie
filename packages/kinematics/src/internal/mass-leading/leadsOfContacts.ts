@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedPieces,
@@ -19,8 +19,9 @@ import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassReader } from "./IMassReader";
 import { isWeighed } from "./isWeighed";
+import { prepareMassInputs } from "./prepareMassInputs";
 import type { prepareMassReaders } from "./prepareMassReaders";
-import { supportAnchor } from "./supportAnchor";
+import type { supportAnchor } from "./supportAnchor";
 
 /**
  * Write the ways on which a common mass keeps the contacts that no joint can meet.
@@ -38,9 +39,10 @@ export function leadsOfContacts(
   { body, phases }: Pick<IMassGroup, "body" | "phases">,
   { phase, bodies, contacts, interval }: IMassGroup.IPhase,
   massOf: ReturnType<typeof prepareMassReaders>,
+  inputs: ReturnType<typeof prepareMassInputs> = prepareMassInputs(timed, pieces),
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.ILead[]> {
   const { passes, staging, schedule } = timed;
-  const readBodies: IMassReader = massOf(bodies);
+  const readBodies: IMassReader<IMassReader.IMoved> = (massOf.moved ?? massOf)(bodies);
   const rankOf = (relation: number): number => staging.statements[relation]!.rank ??
     Infinity;
   const bearing: ReadonlySet<number> = new Set(
@@ -58,9 +60,8 @@ export function leadsOfContacts(
     .sort((a, b) => rankOf(b) - rankOf(a));
   const leads: AutoMovieKinematicsMassMovement.ILead[] = [];
   for (const relation of relations) {
-    const support: ReturnType<typeof supportAnchor> = supportAnchor(
+    const support: ReturnType<typeof supportAnchor> = inputs.anchor(
       timed,
-      pieces,
       body,
       relation,
       phases[0]!.interval.start,
@@ -70,7 +71,10 @@ export function leadsOfContacts(
     const { own, anchor, frames, read } = support.value;
     const others: readonly number[] = bodiesOfFrame(anchor);
     if (
-      others.some((one) => !staging.bodies[one]!.fixed && !isWeighed(staging.bodies[one]!.rig))
+      others.some((one) => {
+        const { fixed, rig } = staging.bodies[one]!;
+        return !fixed && !isWeighed(rig, passes.weighRig?.(rig).masses);
+      })
     )
       continue;
     let open: readonly IAutoMovieVector3[] | null = null;
@@ -79,10 +83,10 @@ export function leadsOfContacts(
       kind: "place",
       seconds: secondsWithin(
         interval,
-        bendsOf(staging, pieces, [...bodies, ...others], body, interval),
+        bendsOf(staging, inputs.byBody(), [...bodies, ...others], body, interval),
       ),
       read: (second: number, side: AutoMovieCompilerSide) => {
-        const found: ReturnType<IMassReader> = readBodies(second, side);
+        const found: ReturnType<typeof readBodies> = readBodies(second, side);
         if (!found.success) return found;
         const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
           timed,
@@ -95,11 +99,11 @@ export function leadsOfContacts(
         const [site, ...rest] = placed.value;
         const { position, velocity, open: free } = read(rest);
         open ??= free;
-        turns ||= free.some((axis, index) => V.length(V.cross(axis, open![index]!)) > TURNED);
+        turns ||= free.some((axis, index) => AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(axis, open![index]!)) > TURNED);
         const { mass } = found.value;
         const [at, rate]: readonly IAutoMovieVector3[] = [
-          V.add(position, V.subtract(mass.centre, site!.at.position)),
-          V.add(velocity, V.subtract(mass.velocity, site!.velocity.linear)),
+          AutoMovieGeometryVector3.add(position, AutoMovieGeometryVector3.subtract(mass.centre, site!.at.position)),
+          AutoMovieGeometryVector3.add(velocity, AutoMovieGeometryVector3.subtract(mass.velocity, site!.velocity.linear)),
         ];
         return {
           success: true,

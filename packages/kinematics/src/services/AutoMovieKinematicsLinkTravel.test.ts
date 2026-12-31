@@ -93,6 +93,156 @@ describe("How far links move against each other", (): void => {
     assert.ok(Math.abs(vary(boom, 1, 5)[3 * link + 1]! - (((2 * 50 * 4) / 9) * Math.PI) / 180) < 1e-12);
   });
 
+  test.each([16, 32])("a carrier chain visits %i body declarations once, including shared tails", (count) => {
+    const { staging, pieces, interval } = raiseBoom(30);
+    const bodies = Array.from({ length: count }, (_, i) => ({ ...staging.bodies[1]!, id: `arm${i}` }));
+    const fixed = (body: number): IAutoMovieResolvedFrame => ({
+      type: "fixed", body, link: 0, site: -1,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    let reads = 0;
+    const input = bodies.map((_, i) => ({
+      ...pieces[1]!, get body() { ++reads; return i; }, holder: i ? i : -1,
+    }));
+    const ask = (parent: (i: number) => number) => AutoMovieKinematicsLinkTravel.prepare({
+      interval, bodies: Int32Array.of(count - 1, count - 2, count - 1),
+      movement: { type: "pieces", pieces: input, staging: {
+        ...staging, bodies,
+        statements: bodies.map((_, i) => ({
+          ...staging.statements[0]!, frames: [fixed(parent(i)), fixed(i)],
+        })),
+      } },
+    });
+    const first = acceptStaged(ask((i) => i === count - 1 ? count - 3 : i - 1));
+    assert.ok(first.first.every((at) => at >= 0));
+    assert.ok(reads <= count * 4, String(reads));
+    const cyclic = refuseStaged(ask((i) => i === 1 ? 3 : i - 1));
+    assert.deepEqual(cyclic.map(({ kind, value }) => [kind, value]), [["cycle", [3, 2, 1]]]);
+    const self = refuseStaged(ask((i) => i === 1 ? 1 : i - 1));
+    assert.deepEqual(self.map(({ kind, value }) => [kind, value]), [["cycle", [1]]]);
+  });
+
+  test.each([8, 16])("Validate named bodies once and share ordered travel searches for %i clocks", (count) => {
+    const { staging, pieces } = raiseBoom(30);
+    const bodies = Array.from({ length: count }, (_, i) => ({ ...staging.bodies[1]!, id: "arm" + i }));
+    const interval = { start: 0, end: 4 };
+    const rows = bodies.map((_, body) => {
+      const times = Float64Array.from({ length: 17 }, (_, i) =>
+        i % 4 === 0 ? i / 4 : (i + body / count) / 4);
+      const place: IAutoMovieStagedCurve = {
+        kind: "place", width: 3, times,
+        coefficients: Float64Array.from({ length: 16 * 12 }, (_, k) =>
+          k % 12 === 1 ? 1 + Math.floor(k / 12) : 0),
+      };
+      return { ...pieces[1]!, body, place, interval };
+    });
+    let checks = 0;
+    const declared = new Proxy(bodies, {
+      get(target, key) {
+        if (key === "length") ++checks;
+        return Reflect.get(target, key);
+      },
+    });
+    const movement = { type: "pieces", staging: { ...staging, bodies: declared }, pieces: rows } as const;
+    const names = Int32Array.from({ length: count + 1 }, (_, i) => i % count);
+    const one = travel({ movement, interval, bodies: names });
+    // One range check per requested occurrence and the size of the result map.
+    assert.ok(checks <= names.length + 1, String(checks));
+    assert.equal(one.links.length, count * bodies[0]!.rig.links.length);
+    assert.equal(travel({ movement, interval, bodies: new Int32Array() }).links.length, 0);
+    for (let i = 63; i >= 0; --i) {
+      const time = (i % 16 + i % count / count) / 4;
+      const rates = bend(one, time, time);
+      for (const [body, row] of rows.entries()) {
+        const expected = row.place.times.filter((second) => second <= time).length;
+        assert.equal(rates[4 * one.first[body]!], expected);
+      }
+    }
+    names[1] = -1;
+    names[count - 1] = count;
+    const errors = refuseStaged(AutoMovieKinematicsLinkTravel.prepare({ movement, interval, bodies: names }));
+    assert.deepEqual(errors.map(({ segments, value }) => [segments, value]),
+      [[["bodies", 1], -1], [["bodies", count - 1], count]]);
+  });
+
+  test("a partial turn uses the norm within the query, including either side of its minimum", () => {
+    const { staging, pieces } = raiseBoom(30);
+    const interval = { start: 0, end: 1 };
+    const attitude: IAutoMovieStagedCurve = {
+      kind: "attitude", width: 4, times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(-0.6, 1.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.8, 0, 0, 0),
+    };
+    const one = travel({
+      movement: { type: "pieces", staging, pieces: [{ ...pieces[1]!, attitude }] },
+      interval, bodies: Int32Array.of(1),
+    });
+    for (const [from, to] of [[0.5, 0.51], [0.49, 0.5], [0.495, 0.505]] as const) {
+      const turn = vary(one, from, to)[3 * one.first[1]! + 1]!;
+      const exact = 2 * (Math.atan(1.5 * (to - 0.5)) - Math.atan(1.5 * (from - 0.5)));
+      assert.ok(turn >= exact && turn < 0.04, JSON.stringify({ turn, exact }));
+    }
+  });
+
+  test.each([72_057_594_037_927_936, 1e308])("prior motion of %d metres cannot hide a later metre", (distance) => {
+    const { staging, pieces } = raiseBoom(30);
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 6),
+      coefficients: Float64Array.of(
+        -distance, distance, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 3, -2, 0, 0, 0, 0,
+        0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,
+      ),
+    };
+    const one = travel({
+      movement: { type: "pieces", staging, pieces: [{ ...pieces[1]!, place }] },
+      interval: { start: 0, end: 6 }, bodies: Int32Array.of(1),
+    });
+    const bound = vary(one, 1.5, 3.5)[3 * one.first[1]!]!;
+    assert.ok(bound >= 1 && bound <= 1.500001, String(bound));
+  });
+
+  test("large movement before the query cannot certify clearance across a hidden crossing", () => {
+    const rotation = { x: 0, y: 0, z: 0, w: 1 };
+    const rig: IAutoMovieRig = {
+      type: "rig", id: "block", sites: [],
+      materials: [{ id: "steel", friction: 0.4, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{
+        id: "body", mass: null,
+        solids: [{
+          kind: "box", id: "block", material: "steel", halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation },
+        }],
+      }],
+    };
+    const related = relateBodies({ end: 5, bodies: [{ rig, id: "moving" }, { rig, id: "standing" }], relations: [] });
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 4, 5),
+      coefficients: Float64Array.of(
+        -72_057_594_037_927_936, 72_057_594_037_927_936, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 3, -2, 0, 0, 0, 0,
+        0, 0, 0, 0, 1, 0, -3, 2, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      ),
+    };
+    const pieces = standBodies(related, [0, 1].map((y) => ({ position: { x: 0, y, z: 0 }, rotation })))
+      .map((one) => one.body === 0 ? { ...one, place } : one);
+    const one = travel({
+      movement: { type: "pieces", staging: related.staging, pieces },
+      interval: { start: 0, end: 5 }, bodies: Int32Array.of(0, 1),
+    });
+    const [answer] = acceptStaged(AutoMoviePhysicsClearanceProof.prove({
+      bodies: acceptStaged(AutoMoviePhysicsClearancePreparing.prepare({ links: one.links })),
+      pairs: [{ type: "apart", a: one.first[0]!, b: one.first[1]!, gap: 0.1 }],
+      domain: [{ from: 1.5, to: 4.5 }], slack: 0.001, resolution: Float64Array.of(0.001),
+      until: "whole", most: 100, vary: one.vary, place: one.place,
+    }));
+    assert.equal(answer?.type, "below");
+    assert.equal(vary(one, 1, 2)[0], 0);
+    assert.ok(vary(one, 0, 1)[0]! >= 72_057_594_037_927_936);
+  });
+
   test("no link covers more than its bound, and a joint of one axis covers all of it", (): void => {
     for (const seed of [1, 2, 3, 4]) {
       const one = written(carryMotion(seed, RIGS), { start: 1, end: 2 });
@@ -309,5 +459,46 @@ describe("How far links move against each other", (): void => {
     assert.deepEqual(solved(pieces.map((one) => ({ ...one, interval: { start: 0, end: 5 } }))), ["missing"]);
     assert.deepEqual(solved(pieces.map((one) => ({ ...one, place: null }))), ["missing"]);
     assert.deepEqual(solved([...pieces, { ...pieces[1]!, interval: { start: 2, end: 3 } }]), ["conflict"]);
+  });
+
+  test("prepared places perform zero body-table reads from the first read and preserve edit/restore parity", (): void => {
+    const motion: IAutoMovieStagedMotion = carryMotion(1, RIGS);
+    let bodyReads = 0;
+    const watchedMotion: IAutoMovieStagedMotion = {
+      ...motion,
+      get bodies() {
+        ++bodyReads;
+        return motion.bodies;
+      },
+    };
+    const places = acceptStaged(AutoMovieKinematicsLinkTravel.prepare(
+      { movement: { type: "motion", motion: watchedMotion }, interval: { start: 1, end: 2 }, bodies: Int32Array.of(0, 3) },
+      "places",
+    ));
+    const readsAfterPrepare = bodyReads;
+    const outA = new Float64Array(7 * places.count);
+    const outB = new Float64Array(7 * places.count);
+    places.place(1.25, "right", outA);
+    places.place(1.75, "left", outB);
+    places.place(1.25, "right", outB);
+    assert.equal(bodyReads, readsAfterPrepare);
+    assert.deepEqual(outB, outA);
+
+    // Edit and restore parity against a fresh preparation.
+    const edited = carryMotion(2, RIGS);
+    const editedPlaces = acceptStaged(AutoMovieKinematicsLinkTravel.prepare(
+      { movement: { type: "motion", motion: edited }, interval: { start: 1, end: 2 }, bodies: Int32Array.of(0, 3) },
+      "places",
+    ));
+    const outEdited = new Float64Array(7 * editedPlaces.count);
+    editedPlaces.place(1.25, "right", outEdited);
+    assert.notDeepEqual(outEdited, outA);
+    const freshPlaces = acceptStaged(AutoMovieKinematicsLinkTravel.prepare(
+      { movement: { type: "motion", motion }, interval: { start: 1, end: 2 }, bodies: Int32Array.of(0, 3) },
+      "places",
+    ));
+    const outFresh = new Float64Array(7 * freshPlaces.count);
+    freshPlaces.place(1.25, "right", outFresh);
+    assert.deepEqual(outFresh, outA);
   });
 });

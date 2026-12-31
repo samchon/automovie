@@ -1,12 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeThrowingCircle } from "../models/sport/field/AutoMovieArchetypeThrowingCircle";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
-import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
@@ -14,11 +15,13 @@ import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
 import { THROWING_CIRCLE_BANDS } from "../sport-implements/THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_EVENTS } from "../sport-implements/THROWING_CIRCLE_EVENTS";
 import { THROWING_CIRCLE_REFERENCE } from "../sport-implements/THROWING_CIRCLE_REFERENCE";
+import { THROWING_CIRCLE_UNITS } from "../sport-implements/THROWING_CIRCLE_UNITS";
+import { throwingSector } from "../sport-implements/throwingSector";
 import { dressOf } from "./dressOf";
 
 type Measure = IStandingBodies.Measure;
 
-const SECTOR_ROOM: number = 0.13;
+type Dimension = AutoMovieArchetypeThrowingCircle.Dimension;
 
 /**
  * A field throwing place laid on the floor facing `+Z`: either a throwing circle (with
@@ -33,60 +36,62 @@ export function declareThrowingCirclePart(
   const runway: boolean = input.runway ?? place.runway;
   const stopBoard: boolean = !runway && (input.stopBoard ?? place.stopBoard);
 
-  const { lines, circle: circleRef, stopBoard: stopRef, runway: runwayRef } =
-    THROWING_CIRCLE_REFERENCE;
-  const line: Measure = input.line ?? lines.line;
-  const lineLength: Measure = input.lineLength ?? lines.lineLength;
-  const tape: Measure = input.tape ?? lines.tape;
-  const sectorLength: Measure = input.sectorLength ?? lines.sectorLength;
-  const lineHeight: Measure = input.lineHeight ?? 0.005;
-  const massKg: Measure = input.massKg ?? 5;
-  const colors = { ...SPORT_COLORS.throwingCircle, ...input.colors };
+  const { event: _event, runway: _runway, stopBoard: _board, massKg = 5, colors, ...stated } = input;
+  const reference = THROWING_CIRCLE_REFERENCE;
+  const base = runway
+    ? { ...reference.runway, length: bandMiddle(THROWING_CIRCLE_BANDS.javelin.length!) }
+    : {
+        ...reference.circle,
+        diameter: bandMiddle(THROWING_CIRCLE_BANDS[event === "javelin" ? "shot" : event].diameter!),
+        ...(stopBoard ? reference.stopBoard : {}),
+      };
+  return declareDrawnPart<Dimension>({
+    family: "throwingCircle",
+    units: THROWING_CIRCLE_UNITS,
+    laws: throwingSector(runway, stopBoard),
+  }, {
+    ...reference.lines, lineHeight: 0.005, mass: massKg, ...base, ...stated,
+  }, (drawn) => buildPlace(drawn, runway, stopBoard, colors));
+}
+
+function buildPlace(
+  size: Readonly<Record<Dimension, Measure>>,
+  runway: boolean,
+  stopBoard: boolean,
+  paint: AutoMovieArchetypeThrowingCircle.IPartParams["colors"],
+): IAutoMoviePartAssembly {
+  const { line, lineLength, tape, sectorLength, lineHeight, mass: massKg, halfSector } = size;
+  const colors = { ...SPORT_COLORS.throwingCircle, ...paint };
   const dress = (piece: string) => dressOf(SPORT_DRESSES.throwingCircle, piece);
 
   const addSectorLines = (
     solids: Record<string, IStandingBodies.Solid>,
     centreZ: Measure,
     near: Measure,
-    halfSector: Measure,
   ): void => {
-    const halfLine: Measure = M.times(0.5, line);
-    const halfTape: Measure = M.times(0.5, tape);
-    const alongMid: Measure = M.plus(near, M.times(0.5, sectorLength));
+    const halfLine: Measure = MEASURE.times(0.5, line);
+    const halfTape: Measure = MEASURE.times(0.5, tape);
+    const alongMid: Measure = MEASURE.plus(near, MEASURE.times(0.5, sectorLength));
     for (const [name, side] of [["left", 1], ["right", -1]] as const) {
-      const ang: Measure = M.times(side, halfSector);
-      const s: Measure = M.sine(ang);
-      const c: Measure = M.cosine(ang);
-      const xOffset: Measure = M.times(side, halfLine);
+      const ang: Measure = MEASURE.times(side, halfSector);
       solids[`${name}SectorLine`] = {
         material: "composite",
         color: colors.paint,
         weight: { type: "allocated" },
         shape: { type: "box", width: line, height: tape, depth: sectorLength },
-        at: [
-          M.plus(M.times(alongMid, s), M.times(xOffset, c)),
-          halfTape,
-          M.plus(centreZ, M.times(alongMid, c), M.times(-1, M.times(xOffset, s))),
-        ],
+        at: [0, halfTape, centreZ],
+        origin: [MEASURE.times(-side, halfLine), 0, MEASURE.times(-1, alongMid)],
         turn: turnedFrame("y", ang),
       };
     }
   };
 
   if (runway) {
-    const length: Measure =
-      input.length ?? bandMiddle(THROWING_CIRCLE_BANDS.javelin.length!);
-    const width: Measure = input.width ?? runwayRef.width;
-    const radius: Measure = input.radius ?? runwayRef.radius;
-    const arcWidth: Measure = input.arcWidth ?? runwayRef.arcWidth;
-    const halfW: Measure = M.times(0.5, width);
-    const centreZ: Measure = M.times(-1, radius);
-    const halfSector: Measure = M.arcsine(M.over(halfW, radius));
-    const arcEnd: Measure = M.less(90, halfSector);
-    const arcReach: Measure = M.times(radius, M.cosine(halfSector));
-    const cornerZ: Measure = M.less(arcReach, radius);
-    const backZ: Measure = M.times(-1, length);
-    const edgeLen: Measure = M.less(cornerZ, backZ);
+    const { length, width, radius, arcWidth, halfWidth: halfW, arcEnd, arcReach } = size;
+    const centreZ: Measure = MEASURE.times(-1, radius);
+    const cornerZ: Measure = MEASURE.less(arcReach, radius);
+    const backZ: Measure = MEASURE.times(-1, length);
+    const edgeLen: Measure = MEASURE.less(cornerZ, backZ);
 
     const solids: Record<string, IStandingBodies.Solid> = {
       runway: {
@@ -96,18 +101,18 @@ export function declareThrowingCirclePart(
         shape: {
           type: "extrusion",
           outer: [
-            { x: M.times(-1, halfW), y: backZ },
+            { x: MEASURE.times(-1, halfW), y: backZ },
             { x: halfW, y: backZ },
             {
               center: { x: 0, y: centreZ },
               radii: { x: radius, y: radius },
               from: arcEnd,
-              to: M.less(180, arcEnd),
+              to: MEASURE.less(180, arcEnd),
             },
           ],
           depth: lineHeight,
         },
-        at: [0, M.times(0.5, lineHeight), 0],
+        at: [0, MEASURE.times(0.5, lineHeight), 0],
         turn: PART_FRAMES.Y_TO_POS_Z,
       },
       arc: {
@@ -116,14 +121,14 @@ export function declareThrowingCirclePart(
         weight: { type: "allocated" },
         shape: {
           type: "tube",
-          arc: { from: arcEnd, to: M.less(180, arcEnd) },
+          arc: { from: arcEnd, to: MEASURE.less(180, arcEnd) },
           stations: [
-            { y: 0, inner: radius, outer: M.plus(radius, arcWidth) },
-            { y: lineHeight, inner: radius, outer: M.plus(radius, arcWidth) },
+            { y: 0, inner: radius, outer: MEASURE.plus(radius, arcWidth) },
+            { y: lineHeight, inner: radius, outer: MEASURE.plus(radius, arcWidth) },
           ],
         },
         at: [0, 0, centreZ],
-        drawing: APPARATUS_DRESSES.sheetY,
+        drawing: ROUND_DRESSES.annularPlate,
       },
     };
 
@@ -134,9 +139,9 @@ export function declareThrowingCirclePart(
         weight: { type: "allocated" },
         shape: { type: "box", width: line, height: lineHeight, depth: edgeLen },
         at: [
-          M.times(side, M.plus(halfW, M.times(0.5, line))),
-          M.times(0.5, lineHeight),
-          M.less(cornerZ, M.times(0.5, edgeLen)),
+          MEASURE.times(side, MEASURE.plus(halfW, MEASURE.times(0.5, line))),
+          MEASURE.times(0.5, lineHeight),
+          MEASURE.less(cornerZ, MEASURE.times(0.5, edgeLen)),
         ],
       };
       solids[`${name}EndLine`] = {
@@ -145,14 +150,14 @@ export function declareThrowingCirclePart(
         weight: { type: "allocated" },
         shape: { type: "box", width: lineLength, height: lineHeight, depth: arcWidth },
         at: [
-          M.times(side, M.plus(halfW, M.times(0.5, lineLength))),
-          M.times(0.5, lineHeight),
-          M.plus(cornerZ, M.times(0.5, arcWidth)),
+          MEASURE.times(side, MEASURE.plus(halfW, MEASURE.times(0.5, lineLength))),
+          MEASURE.times(0.5, lineHeight),
+          MEASURE.plus(cornerZ, MEASURE.times(0.5, arcWidth)),
         ],
       };
     }
 
-    addSectorLines(solids, centreZ, M.plus(radius, arcWidth), halfSector);
+    addSectorLines(solids, centreZ, MEASURE.plus(radius, arcWidth));
 
     return declareStandingBodies({
       base: "place",
@@ -172,20 +177,10 @@ export function declareThrowingCirclePart(
   }
 
   // Throwing circle (shot, discus, hammer)
-  const circleBand = THROWING_CIRCLE_BANDS[event === "javelin" ? "shot" : event].diameter!;
-  const diameter: Measure = input.diameter ?? bandMiddle(circleBand);
-  const sunk: Measure = input.sunk ?? circleRef.sunk;
-  const rim: Measure = input.rim ?? circleRef.rim;
-  const sector: Measure = input.sector ?? circleRef.sector;
-  const stopSpan: Measure = input.stopSpan ?? stopRef.stopSpan;
-  const stopWidth: Measure = input.stopWidth ?? stopRef.stopWidth;
-  const stopHeight: Measure = input.stopHeight ?? stopRef.stopHeight;
+  const { diameter, sunk, rim, sectorNear, stopWidth, stopHeight, stopEnd, stopChord } = size;
+  const radius: Measure = MEASURE.times(0.5, diameter);
+  const edge: Measure = MEASURE.plus(lineHeight, sunk);
 
-  const radius: Measure = M.times(0.5, diameter);
-  const edge: Measure = M.plus(lineHeight, sunk);
-  const halfSector: Measure = M.times(0.5, sector);
-  const sectorNear: Measure =
-    input.sectorNear ?? M.plus(stopBoard ? M.plus(radius, stopWidth) : radius, SECTOR_ROOM);
 
   const solids: Record<string, IStandingBodies.Solid> = {
     circle: {
@@ -201,32 +196,30 @@ export function declareThrowingCirclePart(
       shape: {
         type: "tube",
         stations: [
-          { y: 0, inner: radius, outer: M.plus(radius, rim) },
-          { y: edge, inner: radius, outer: M.plus(radius, rim) },
+          { y: 0, inner: radius, outer: MEASURE.plus(radius, rim) },
+          { y: edge, inner: radius, outer: MEASURE.plus(radius, rim) },
         ],
       },
       drawing: dress("rim"),
     },
   };
 
-  const sideLineW: Measure = M.plus(rim, lineLength);
+  const sideLineW: Measure = MEASURE.plus(rim, lineLength);
   for (const [name, side] of [["left", 1], ["right", -1]] as const) {
     solids[`${name}Line`] = {
       material: "composite",
       color: colors.paint,
       weight: { type: "allocated" },
       shape: { type: "box", width: sideLineW, height: edge, depth: line },
-      at: [M.times(side, M.plus(radius, M.times(0.5, sideLineW))), M.times(0.5, edge), M.times(0.5, line)],
+      at: [MEASURE.times(side, MEASURE.plus(radius, MEASURE.times(0.5, sideLineW))), MEASURE.times(0.5, edge), MEASURE.times(0.5, line)],
     };
   }
 
-  addSectorLines(solids, 0, sectorNear, halfSector);
+  addSectorLines(solids, 0, sectorNear);
 
   if (stopBoard) {
-    const stopEnd: Measure = M.less(90, M.times(0.5, stopSpan));
-    const stopChord: Measure = M.times(diameter, M.cosine(stopEnd));
-    const rise: Measure = M.less(M.plus(lineHeight, stopHeight), edge);
-    const footDepth: Measure = M.less(stopWidth, rim);
+    const rise: Measure = MEASURE.less(MEASURE.plus(lineHeight, stopHeight), edge);
+    const footDepth: Measure = MEASURE.less(stopWidth, rim);
     solids["stopBoard"] = {
       material: "wood",
       color: colors.paint,
@@ -234,18 +227,18 @@ export function declareThrowingCirclePart(
       shape: {
         type: "extrusion",
         outer: [
-          { x: M.times(-0.5, stopChord), y: M.plus(radius, stopWidth) },
+          { x: MEASURE.times(-0.5, stopChord), y: MEASURE.plus(radius, stopWidth) },
           {
             center: { x: 0, y: 0 },
             radii: { x: radius, y: radius },
-            from: M.less(180, stopEnd),
+            from: MEASURE.less(180, stopEnd),
             to: stopEnd,
           },
-          { x: M.times(0.5, stopChord), y: M.plus(radius, stopWidth) },
+          { x: MEASURE.times(0.5, stopChord), y: MEASURE.plus(radius, stopWidth) },
         ],
         depth: rise,
       },
-      at: [0, M.plus(edge, M.times(0.5, rise)), 0],
+      at: [0, MEASURE.plus(edge, MEASURE.times(0.5, rise)), 0],
       turn: PART_FRAMES.Y_TO_POS_Z,
     };
     solids["stopFoot"] = {
@@ -253,7 +246,7 @@ export function declareThrowingCirclePart(
       color: colors.paint,
       weight: { type: "allocated" },
       shape: { type: "box", width: stopChord, height: edge, depth: footDepth },
-      at: [0, M.times(0.5, edge), M.less(M.plus(radius, stopWidth), M.times(0.5, footDepth))],
+      at: [0, MEASURE.times(0.5, edge), MEASURE.less(MEASURE.plus(radius, stopWidth), MEASURE.times(0.5, footDepth))],
       drawing: dress("stopFoot"),
     };
   }

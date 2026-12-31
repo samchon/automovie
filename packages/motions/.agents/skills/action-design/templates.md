@@ -1,20 +1,17 @@
 # Write a template
 
-A template may combine [primitives](primitives.md), other templates or both into one action on a shared clock. Compose only their declarations and refer to their named moments. Describe success in terms an observer can check, and declare an intended miss as a valid outcome.
+Compose only the declarations of [primitives](primitives.md), other templates or both on one clock. Refer to their named moments.
 
-1. Return one named group of statements. Expose its moments by path to other actions.
-2. List phases in order. Name each after its starting instant. Specify when windup and hold begin. The compiler cannot infer either.
-3. Declare a movement for the compiler to time. Specify seconds when the action's data or author fixes the duration.
-4. State what supports the body and when the support passes, or the path that carries it.
-5. State the decisive event and the permitted cuts, with the contacts and held props that continue.
+State an observable outcome. When the action calls for a miss, declare it as a valid outcome.
 
-Vary only freedoms the action leaves open, through [declared variation](principle.md#variation). Never make a required event depend on a draw or on the displayed level of detail.
+1. Return a named group of statements. Expose its moments by path so other actions can refer to them.
+2. Order the phases and name each for its starting instant. State when the windup and hold begin.
+3. Let the compiler time each movement unless the author or the action's data specifies seconds.
+4. Declare the body's supports and when weight transfers, or the path that carries the body.
+5. Name the decisive event and each permitted cut. Specify which contacts and grips continue across the cut.
 
 ## Combine movements
 
-- Give each requirement its interval. Declare what connects simultaneous movements, such as two hands holding one prop. The engine can then solve just the coupled constraints together. Check the findings for missed targets.
-- Lay an incidental movement over the action as an addition. It gives way to every contact and goal.
-- Declare a held prop by its grip, interval and path. Never declare a separate path for the hand.
-- Declare one meeting with every role, its contacts and instants. Mark immovable roles as fixed. If a participant's motion is known, refer to it instead.
-- Use one prop trajectory throughout a handover. State when control passes and when the first participant can withdraw.
-- Name the same material points of a garment from hanger to grip to wearer. On removal, require the next support before releasing the last one unless the item should fall.
+[Coordinate simultaneous movements and handovers](coordination.md) and declare [performance choices](variation.md).
+
+[Check playback](../verification/playback.md) and inspect [findings](findings.md) for missed targets.

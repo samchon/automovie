@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
+import type { AutoMovieArchetypeLacrosseCrosse } from "../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
 
 /** The unit of each size of a lacrosse crosse. */
 export const LACROSSE_CROSSE_UNITS: Readonly<
@@ -8,6 +8,7 @@ export const LACROSSE_CROSSE_UNITS: Readonly<
 > = {
   length: "m",
   head: "m",
+  laces: "",
   width: "m",
   depth: "m",
   rim: "m",

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryValidationDiagnosticsOperations as Diagnostics } from "@automovie/geometry";
+import { AutoMovieGeometryValidationDiagnosticsOperations } from "@automovie/geometry";
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
 /**
@@ -12,7 +12,7 @@ export function window(
   start: number,
   end: number | null,
 ): void {
-  Diagnostics.validateRange(
+  AutoMovieGeometryValidationDiagnosticsOperations.validateRange(
     start,
     `${path}.start`,
     0,
@@ -21,7 +21,7 @@ export function window(
     out.items,
   );
   if (end === null) return;
-  Diagnostics.validateRange(
+  AutoMovieGeometryValidationDiagnosticsOperations.validateRange(
     end,
     `${path}.end`,
     0,

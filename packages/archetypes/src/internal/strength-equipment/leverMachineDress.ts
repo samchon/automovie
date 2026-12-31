@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieArchetypeLeverMachine";
-import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
+import type { AutoMovieArchetypeLeverMachine } from "../models/gym/AutoMovieArchetypeLeverMachine";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { SEATED_DRESS } from "./SEATED_DRESS";
@@ -12,12 +12,12 @@ export function leverMachineDress(
   return [
     ...SEATED_DRESS,
     ...weightStackDress(stack.mass, stack.selected),
-    [/^(roller|lap-roller)$/, A.foam],
-    [/^handle-/, A.grip],
+    [/^(roller|lap-roller)$/, APPARATUS_DRESSES.foam],
+    [/^handle-/, APPARATUS_DRESSES.grip],
     [/^(rod-|axle-|lap-post-)/, ROUND_DRESSES.bar],
     [
       /^(skid|pillar|upright|cross|top|arm|seat-post|back-post|spine|hold-bar)/,
-      A.tubeY,
+      APPARATUS_DRESSES.tubeY,
     ],
   ];
 }

@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryPeriodicCubic,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector,
   type IAutoMoviePeriodicCubic,
 } from "@automovie/geometry";
 import type {
@@ -30,7 +30,9 @@ export function shapeHumanEar(
   outline?: Line,
   knots: number = 0,
   report?: (note: IAutoMovieConstructionDiagnostic) => void,
+  precision: number = 1,
 ): IHumanEar {
+  const tolerance = SEEN * precision;
   const lines = (
     { reach, height }: Readonly<Record<keyof ILines, IRing>>,
   ): ILines =>
@@ -64,7 +66,7 @@ export function shapeHumanEar(
       back * along - out * away,
       back * away + out * along,
     ];
-    return V.add(tragion, [
+    return AutoMovieGeometrySolidVector.add(tragion, [
       left,
       up * upright - behind * leaning,
       -up * leaning - behind * upright,
@@ -86,18 +88,24 @@ export function shapeHumanEar(
     let high: number = -Infinity;
     let far: number = -Infinity;
     let crown: number = 0;
-    for (const count of [PLACES, extra])
-      for (let i: number = 0; i < count; ++i) {
-        const turn: number = i / count;
-        const [back, up] = ray(turn);
-        const reach: number = ring(turn);
-        low = Math.min(low, reach * up);
-        if (reach * up > high) {
-          high = reach * up;
-          crown = turn;
-        }
-        far = Math.max(far, reach * back);
+    const visit = (turn: number): void => {
+      const [back, up] = ray(turn);
+      const reach = ring(turn);
+      const height = reach * up;
+      low = Math.min(low, height);
+      if (height > high) {
+        high = height;
+        crown = turn;
       }
+      far = Math.max(far, reach * back);
+    };
+    // Keep the first highest reference ray on ties. Authored
+    // knots add only directions that the survey did not see.
+    for (let i = 0; i < PLACES; ++i) visit(i / PLACES);
+    for (let i = 1; i < extra; ++i) {
+      const turn = i / extra;
+      if (turn !== Math.round(turn * PLACES) / PLACES) visit(turn);
+    }
     return [low, high, far, crown];
   };
   const [low, high, far, crown] = ends(line.edge.reach, outline ? knots : 0);
@@ -107,11 +115,13 @@ export function shapeHumanEar(
     form.from * length - tall * low,
   ];
   const across: number = (form.breadth * wide - origin[0]) / far;
-  const requested = (turn: number): readonly [number, number] => {
+  // Consecutive reads of an ear follow the rings of one ray. The
+  // next direction replaces it, including when a reader runs back.
+  const requested = onRay((turn) => {
     const [back, up] = ray(turn);
-    const reach: number = line.edge.reach(turn);
+    const reach = line.edge.reach(turn);
     return [origin[0] + reach * back * across, origin[1] + reach * up * tall];
-  };
+  });
 
   // The protrusion is taken at the tragion. Towards both ends the plate turns back to the head, as far as brings its top to its own share of it.
   // When the temporal skull widens above the tragion, allow a bounded outward turn above the tragion (`LOW_TURN`) so the superior helix still
@@ -141,7 +151,7 @@ export function shapeHumanEar(
     return left - side(up, ahead) - form.top * protrusion;
   };
   const lowBeyond: number = beyond(LOW_TURN);
-  const highBeyond: number = beyond(1);
+  const highBeyond = lowBeyond <= 0 ? 0 : beyond(1);
   const turned: number = lowBeyond <= 0
     ? LOW_TURN
     : highBeyond >= 0
@@ -150,37 +160,9 @@ export function shapeHumanEar(
           (share) => share === LOW_TURN ? lowBeyond : share === 1 ? highBeyond : beyond(share),
           LOW_TURN,
           1,
-          CLOSE,
+          CLOSE * precision,
         );
   const thickness: number = plateThickness ?? form.thickness * wide;
-  // A swing fitted at the crown does not locate the lobule on a sloping
-  // cheek. Scan the front lobule margin (within 0.08 * wide behind tragion)
-  // and leave at most the transverse plate thickness over the cheek so the
-  // front lobule never stands off as a detached plate. Carry that smooth
-  // displacement through the shell and hollow, fading to zero at the tragion.
-  let excess: number = 0;
-  let lobeLevel: number = form.from * length;
-  for (let i: number = 0; i <= 12; ++i) {
-    const turn: number = form.root.lobule + (1 - form.root.lobule) * i / 12;
-    const sample: AutoMovieVector3Tuple = [...requested(turn), wide * line.edge.height(turn)];
-    const [lateralEdge, level, depth] = turnedBy(sample, turned);
-    if (tragion[2] - depth > 0.08 * wide) continue;
-    const standOff: number = lateralEdge - side(level, depth) - thickness * cos;
-    if (standOff > excess) {
-      excess = standOff;
-      lobeLevel = sample[1];
-    }
-  }
-  const place: IHumanEar["place"] = (point) => {
-    const placed = turnedBy(point, turned);
-    if (excess > 0 && point[1] < 0 && lobeLevel < 0) {
-      // Keep full cheek seating along the anterior lobule margin while releasing
-      // smoothly toward the posterior lobe edge so the rear root blends without a step.
-      const frontWeight: number = 1 - 0.65 * U.smoothstepBetween(0.3 * wide, 0.55 * wide, point[0]);
-      placed[0] -= excess * frontWeight * U.smoothstepBetween(0, 1, point[1] / lobeLevel);
-    }
-    return placed;
-  };
 
   // The concha has its own measures where they were taken. The intertragic notch is its lowest place.
   const [bottom, top, wall] = ends(line.rim.reach);
@@ -211,14 +193,14 @@ export function shapeHumanEar(
       ? origin[1]
       : notch - bottom * bowl,
   ];
-  const inner = (turn: number): readonly [number, number] => {
+  const inner = onRay((turn) => {
     const [back, up] = ray(turn);
     const reach: number = line.rim.reach(turn);
     return [
       middle[0] + reach * back * broad,
       notch + (reach * up - bottom) * bowl,
     ];
-  };
+  });
   const deep: number = conchaDepth === undefined
     ? 1
     : conchaDepth / (wide * (line.rim.height(BACK) - line.foot.height(BACK)));
@@ -228,9 +210,7 @@ export function shapeHumanEar(
   };
   // The furrow lies between the antihelix and the helix.
   const tube: number = helixWidth ?? form.helix * wide;
-  const outer = !outline ? requested : (
-    turn: number,
-  ): readonly [number, number] => {
+  const outer = !outline ? requested : onRay((turn) => {
     const target = requested(turn);
     const rim = inner(turn);
     const [x, y] = ray(turn);
@@ -240,6 +220,36 @@ export function shapeHumanEar(
     const deficit: number = tube + ((rim[0] - target[0]) * dx + (rim[1] - target[1]) * dy) / span;
     if (deficit <= 0) return target;
     return [target[0] + deficit * dx / span, target[1] + deficit * dy / span];
+  });
+  // ESTIMATE: support the anterior lobe halfway from its attachment
+  // to the lowest ray. At that point the transverse gap may contain
+  // one plate thickness. Use the actual rim, including a widened helix.
+  const lobe: number = (1 + form.root.lobule) / 2;
+  const anchor: AutoMovieVector3Tuple = [...outer(lobe), wide * line.edge.height(lobe)];
+  const [left, level, depth] = turnedBy(anchor, turned);
+  const cheek: number = side(level, depth);
+  const excess: number = left - cheek - thickness * cos;
+  // Follow the slope of the cheek from tragion through the support.
+  // A translation alone leaves the lower rim standing off as the
+  // plate turns away. Fit the tilt on the chord to the bottom ray.
+  const bottomRay: AutoMovieVector3Tuple = [...outer(0), wide * line.edge.height(0)];
+  const [tip, lowLevel] = turnedBy(bottomRay, turned);
+  const run = bottomRay[0] - anchor[0];
+  const slope = level === tragion[1] ? 0 : (cheek - tragion[0]) / (level - tragion[1]);
+  const tilt = Math.max(0, Math.min(excess, tip - left - slope * (lowLevel - level)));
+  const place: IHumanEar["place"] = (point) => {
+    const placed = turnedBy(point, turned);
+    if (excess > 0 && point[1] < 0 && anchor[1] < 0) {
+      // Release the correction toward the free posterior edge and
+      // toward the tragion, tangent to the unmodified plate at both.
+      // The centred cubic has unit derivative at the support and
+      // becomes constant outside one and a half chord lengths.
+      const along = run > 0 ? (point[0] - anchor[0]) / run : 0;
+      const turn = 2 * AutoMovieGeometryUnitStepOperations.smoothstepBetween(-1.5, 1.5, along) - 1;
+      const front = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(bottomRay[0], form.breadth * wide, point[0]);
+      placed[0] -= (excess + tilt * turn) * front * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, point[1] / anchor[1]);
+    }
+    return placed;
   };
   const [[own], [end]] = [inner(BACK), outer(BACK)];
   // The conchal rim and inner side of the helix bound the available strip.
@@ -282,8 +292,8 @@ export function shapeHumanEar(
       line.edge.height(turn),
       line.furrow.height(turn),
     ];
-    const share: number = U.smoothstepBetween(0, 1, (turn - form.tail.turn) / form.tail.ease + 0.5) *
-      U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5);
+    const share: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (turn - form.tail.turn) / form.tail.ease + 0.5) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5);
     return wide * (edge + share * (Math.min(edge, bottom) - edge));
   };
 
@@ -304,7 +314,7 @@ export function shapeHumanEar(
         least = Math.abs(gap);
         best = out;
       }
-      if (least < SEEN || i === ROUNDS) break;
+      if (least <= tolerance || i === ROUNDS) break;
       // Keep subsequent secants within the bracket once it exists.
       if (i && (gap < 0) !== (prior < 0)) {
         bracket = [Math.min(out, previous), Math.max(out, previous)];
@@ -320,9 +330,9 @@ export function shapeHumanEar(
         out = (bracket[0] + bracket[1]) / 2;
       if (out === previous) break;
     }
-    if (least >= SEEN) report?.({
+    if (least > tolerance) report?.({
       node: "ear", contract: "plate on the head",
-      detail: `The closest projection at (${back}, ${up}) mm misses the head by ${least} mm.`,
+      detail: `The closest projection at (${back}, ${up}) mm misses the head by ${least} mm (tolerance ${tolerance} mm).`,
     });
     return best;
   };
@@ -349,7 +359,7 @@ export function shapeHumanEar(
       form.crus.height *
       wide *
       (1 -
-      U.smoothstepBetween(0, 1, share)) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, share)) *
       AutoMovieGeometryMath.exp(-(off * off));
   };
   /** The front edge comes free where the measured attachment ends. */
@@ -357,21 +367,30 @@ export function shapeHumanEar(
     const above = (turn: number): number => outer(turn)[1] - (form.from +
       1) * length +
       drop;
-    const turns: number[] = Array.from(
-      { length: PLACES },
-      (_, i) => 0.5 + i / PLACES / 2,
-    );
-    const under: number = turns.findIndex((turn) => above(turn) < 0);
-    return under < 0
-      ? form.root.helix
-      : under === 0
-        ? turns[0]!
-        : AutoMovieGeometryMath.bracketedRoot(
-            above,
-            turns[under - 1]!,
-            turns[under]!,
-            EXACT,
-          );
+    // The uppermost authored ray can precede the vertical diameter.
+    // Walk its anterior branch only as far as the lobule attachment.
+    let start = crown;
+    let top = above(start);
+    const stop = form.root.lobule;
+    const steps = Math.ceil((stop - start) * 2 * PLACES);
+    for (let i = 1; i <= steps; ++i) {
+      const end = i === steps ? stop : crown + i / (2 * PLACES);
+      const bottom = above(end);
+      if (top >= 0 && bottom <= 0)
+        return AutoMovieGeometryMath.bracketedRoot(
+          (turn) => turn === start ? top : turn === end ? bottom : above(turn),
+          start,
+          end,
+          EXACT * precision,
+        );
+      start = end;
+      top = bottom;
+    }
+    report?.({
+      node: "ear", contract: "attachmentDrop",
+      detail: `The anterior edge does not reach the requested ${drop} mm drop before the lobule. Kept the profile attachment.`,
+    });
+    return form.root.helix;
   };
   const free: number = attachmentDrop === undefined
     ? form.root.helix
@@ -396,10 +415,25 @@ export function shapeHumanEar(
     edge: (turn) => [...outer(turn), wide * line.edge.height(turn)],
     ...(outline && { requestedEdge: requested }),
     behind: (turn) => [...between(turn, line.behind.reach(turn)), wide * line.furrow.height(turn) - thickness * line.behind.depth(turn)],
-    rooted: (turn) => U.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.free + 0.5),
+    rooted: (turn) => AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.free + 0.5),
     wide, helix: tube,
     narrow: form.narrow,
     head, place, flat,
+  };
+}
+
+/** Share one direction within a single prepared plate. */
+function onRay(
+  read: (turn: number) => readonly [number, number],
+): (turn: number) => readonly [number, number] {
+  let at: number | undefined;
+  let point: readonly [number, number];
+  return (turn) => {
+    if (!Object.is(turn, at)) {
+      point = read(turn);
+      at = turn;
+    }
+    return point;
   };
 }
 
@@ -442,7 +476,9 @@ function prepareRing({ places, swellings }: IRing): Line {
   const curve: IAutoMoviePeriodicCubic.IPrepared = AutoMovieGeometryPeriodicCubic.create(
     places,
   );
-  return (turn) => Object.values(swellings ?? {}).reduce(
+  const marks = swellings && Object.values(swellings);
+  if (!marks?.length) return (turn) => curve.at(2 * Math.PI * turn);
+  return (turn) => marks.reduce(
     (sum, { at, height, wide }) => {
       const away: number = turn - at - Math.round(turn - at);
       return sum + height * AutoMovieGeometryMath.exp(-away * away / (wide * wide));

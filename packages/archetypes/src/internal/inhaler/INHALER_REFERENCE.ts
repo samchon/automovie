@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeInhaler } from "../../models/props/equipment/AutoMovieArchetypeInhaler";
+import type { AutoMovieArchetypeInhaler } from "../models/props/equipment/AutoMovieArchetypeInhaler";
 
 /**
  * What an inhaler measures where its author says nothing, metres. No source

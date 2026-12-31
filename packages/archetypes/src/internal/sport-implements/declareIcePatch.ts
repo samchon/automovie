@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
+import type { AutoMovieArchetypeIcePatch } from "../models/sport/field/AutoMovieArchetypeIcePatch";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { touching } from "../contact-surfaces/touching";
 import { SPORT_COLORS } from "./SPORT_COLORS";

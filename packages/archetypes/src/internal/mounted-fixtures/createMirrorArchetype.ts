@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
+import type { AutoMovieArchetypeMirror } from "../models/architecture/interior/AutoMovieArchetypeMirror";
 import { declareStandingMirror } from "./declareStandingMirror";
 import { declareWallMirror } from "./declareWallMirror";
 import { drawStandingMirror } from "./drawStandingMirror";

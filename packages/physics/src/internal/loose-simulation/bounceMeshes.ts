@@ -14,12 +14,13 @@ import { turnRigid } from "./turnRigid";
  *   Comput. Graph. Forum 39, 2020, section 3.6: the restitution as a change of the speeds behind the step.
  */
 export function bounceMeshes(
-  { sweep: { length, lightness, inerts }, frames, bounces }: ILooseRun,
+  { sweep: { length, lightness, inerts, workspace }, frames, bounces }: ILooseRun,
   speeds: Float64Array,
   states: Float64Array,
 ): boolean {
   let bounced: boolean = false;
   for (const { lever, solid, up, parts, sum, turned } of bounces) {
+    workspace?.work.debit("operations");
     const { points, shares, rigid, arm } = lever;
     const moves: boolean = answersPush(lever, -1);
     const place: readonly number[] = rigid < 0

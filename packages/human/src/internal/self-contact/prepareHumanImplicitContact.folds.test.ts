@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometrySkinning,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieSkinRig } from "@automovie/interface";
 import { beforeAll, expect, test } from "vitest";
@@ -39,8 +39,8 @@ test.each([70, 101, 117, MOST])("round limbs that a hinge bends by %d degrees me
   const { points, limbs } = bend(angle);
   for (const { along, normal, rings } of limbs)
     for (const i of rings) {
-      const way: AutoMovieVector3Tuple = V.sub(at(points, i), KNEE);
-      if (V.dot(way, along) >= BLEND) expect(V.dot(way, normal), `vertex ${i}`).toBeGreaterThan(0);
+      const way: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(at(points, i), KNEE);
+      if (AutoMovieGeometrySolidVector.dot(way, along) >= BLEND) expect(AutoMovieGeometrySolidVector.dot(way, normal), `vertex ${i}`).toBeGreaterThan(0);
     }
 });
 
@@ -48,8 +48,8 @@ test("limbs that lie on each other touch over their whole contact", () => {
   const { points, limbs } = bend(MOST);
   for (const { along, normal, rings } of limbs)
     for (const station of [0.06, 0.08, 0.1]) {
-      const ways: number[] = rings.map((i) => V.sub(at(points, i), KNEE))
-        .filter((way) => Math.abs(V.dot(way, along) - station) < STEP).map((way) => V.dot(way, normal));
+      const ways: number[] = rings.map((i) => AutoMovieGeometrySolidVector.sub(at(points, i), KNEE))
+        .filter((way) => Math.abs(AutoMovieGeometrySolidVector.dot(way, along) - station) < STEP).map((way) => AutoMovieGeometrySolidVector.dot(way, normal));
       expect(Math.min(...ways)).toBeLessThan(2 * humanContactClearance(HUMAN_SKIN_ACCURACY));
     }
 });
@@ -72,9 +72,9 @@ test("no face of a pressed limb turns over", () => {
     const corners: number[] = [0, 1, 2].map((k) => leg.indices![t + k]!);
     const face = (from: Float64Array): AutoMovieVector3Tuple => {
       const [a, b, c]: AutoMovieVector3Tuple[] = corners.map((i) => at(from, i));
-      return V.cross(V.sub(b!, a!), V.sub(c!, a!));
+      return AutoMovieGeometrySolidVector.cross(AutoMovieGeometrySolidVector.sub(b!, a!), AutoMovieGeometrySolidVector.sub(c!, a!));
     };
-    if (corners.every((i) => Math.abs(leg.positions[3 * i + 1]! - KNEE[1]) >= BLEND) && V.dot(face(before), face(points)) < 0) turned.push(t / 3);
+    if (corners.every((i) => Math.abs(leg.positions[3 * i + 1]! - KNEE[1]) >= BLEND) && AutoMovieGeometrySolidVector.dot(face(before), face(points)) < 0) turned.push(t / 3);
   }
   expect(turned).toEqual([]);
 });
@@ -91,7 +91,7 @@ function bend(angle: number, pressed: boolean = true): {
 } {
   const { posed, bones } = poser.place([{ coordinate: { of: "leftLowerLeg", axis: "flexion" }, value: angle }]);
   const points: Float64Array = AutoMovieGeometrySkinning.prepareSkinMeshInto({ ...leg, targets }, poser.rest)(
-    bones, new Float64Array(leg.positions.length), pressed ? RigPose.prepareShapeWeights(targets, poser.poser)(posed) : undefined,
+    bones, new Float64Array(leg.positions.length), pressed ? AutoMovieGeometryRigPoseOperations.prepareShapeWeights(targets, poser.poser)(posed) : undefined,
   );
   const turn: number = angle / 180 * Math.PI;
   const calf: AutoMovieVector3Tuple = [0, AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)];
@@ -102,7 +102,7 @@ function bend(angle: number, pressed: boolean = true): {
     points,
     limbs: [
       { along: calf, normal, rings: ringsOf(1), side: 1 },
-      { along: [0, -1, 0], normal: V.scale(normal, -1), rings: ringsOf(-1), side: -1 },
+      { along: [0, -1, 0], normal: AutoMovieGeometrySolidVector.scale(normal, -1), rings: ringsOf(-1), side: -1 },
     ],
   };
 }
@@ -114,12 +114,12 @@ function girthOf(points: Float64Array, along: AutoMovieVector3Tuple, station: nu
     const corners: number[] = [0, 1, 2].map((k) => leg.indices![t + k]!);
     if (corners.some((i) => side * (leg.positions[3 * i + 1]! - KNEE[1]) <= 0)) continue;
     const places: AutoMovieVector3Tuple[] = corners.map((i) => at(points, i));
-    const ways: number[] = places.map((place) => V.dot(V.sub(place, KNEE), along) - station);
+    const ways: number[] = places.map((place) => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(place, KNEE), along) - station);
     const cut: AutoMovieVector3Tuple[] = [0, 1, 2].flatMap((k) => {
       const [a, b]: [number, number] = [ways[k]!, ways[(k + 1) % 3]!];
-      return a < 0 === b < 0 ? [] : [V.add(places[k]!, V.scale(V.sub(places[(k + 1) % 3]!, places[k]!), a / (a - b)))];
+      return a < 0 === b < 0 ? [] : [AutoMovieGeometrySolidVector.add(places[k]!, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(places[(k + 1) % 3]!, places[k]!), a / (a - b)))];
     });
-    if (cut.length === 2) girth += V.distance(cut[0]!, cut[1]!);
+    if (cut.length === 2) girth += AutoMovieGeometrySolidVector.distance(cut[0]!, cut[1]!);
   }
   return girth;
 }

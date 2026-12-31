@@ -9,7 +9,11 @@ const NECK = { female: 103 / 106, male: 123 / 117 } as const;
 
 /** The two upper bellies divide the distance from the umbilicus to the lower ribs. */
 const NAVEL = 1.057;
-const RIBS = 1.804;
+/** Both calipers and the tape over the bust belong to the same rib section, even when the upright tape moves it. */
+const CHEST = 2.018;
+/** Distance from the point down to the fold in bones. */
+const FOLD = 0.242;
+const RIBS = CHEST - FOLD;
 const HALF = (RIBS - NAVEL) / 4;
 const RECTUS = {
   direction: 68.4, tissue: "muscle", abdomen: true, height: 0.075,
@@ -36,7 +40,7 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 1.346, girth: { waistCircumference: 1 }, ratio: 0.823, square: 0.02, side: 0, front: 0.083, section: "waist" },
     // No measure tells how far the lowest ribs stand ahead. The front runs over them from the belly to the chest in one round.
     { place: RIBS, girth: { underbustCircumference: 1 }, ratio: 0.79, square: 0.026, side: 0, front: 0.096, median: { front: null } },
-    { place: 2.018, girth: { underbustCircumference: 1.036 }, ratio: 0.781, square: 0.007, side: 0, front: 0.094, section: "chest" },
+    { place: CHEST, girth: { underbustCircumference: 1.036 }, ratio: 0.781, square: 0.007, side: 0, front: 0.094, section: "chest" },
     // From here on no measure tells how square a section is, so each is an ellipse. Values that differed would swell and fall
     // between the axes from station to station, where no point of the person holds the skin.
     { place: 2.445, girth: { underbustCircumference: 0.727, neckBaseCircumference: 0.814 }, ratio: 0.604, square: 0, side: 0, front: 0.049 },
@@ -50,26 +54,28 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 4.7, girth: { neckCircumference: 1 }, ratio: 1, sex: NECK, square: 0, side: 0, front: 0.13 },
   ],
   swellings: {
-    // ESTIMATE for adults and minors of both sexes: the fat lies before the pubic bones, below the seat. Higher, it stood before the thighs as a
-    // block, whose end showed in the outline of the side as a notch.
-    mons: { place: -0.08, direction: 90, tissue: "fat", height: 0.1, above: 0.35, below: 0.25, width: 22, sex: { female: 1, male: 0.65 } },
+    // ESTIMATE for adults and minors of both sexes: the fat lies before the pubic bones, below the seat. Moderated height and longer downward taper avoid an overhanging front shelf on stout builds.
+    mons: { place: -0.08, direction: 90, tissue: "fat", height: 0.05, above: 0.35, below: 0.45, width: 22, sex: { female: 1, male: 0.65 } },
     // The crease follows the inguinal ligament from the pubis upwards and outwards to the front of the hip bone. ESTIMATE for adults and minors
     // of both sexes: two shallow marks on that line, the outer one shallower, for standing straightens the fold. Deeper than 0.12 it cut a sharp
     // groove into the upper thigh of a heavy person.
     inguinalCrease: { place: 0.05, direction: 64, tissue: "fold", height: 0.10, above: 0.22, below: 0.24, width: 20, paired: true },
     inguinalCreaseOuter: { place: 0.32, direction: 50, tissue: "fold", height: 0.08, above: 0.22, below: 0.24, width: 20, paired: true },
-    // Each gluteus maximus is a mass of its own that rounds into the cleft. ESTIMATE for adults and minors of both sexes. At 0.20 height and
-    // 36 degrees wide both ran together into one flat back; narrower than 30 degrees it pinched the upper thigh under the fold.
+    // ESTIMATE across builds. The paired maximus bellies carry the seat into
+    // the thigh. Broadening them across the median also moves the lateral
+    // support of the fold. Keep their lean separation distinct from the
+    // narrower fold in the covering fat. Both taper together on the sacrum.
     buttock: { place: 0.196, direction: 299, tissue: "muscle", height: 0.25, above: 0.612, below: 0.65, width: 31, paired: true, sex: { female: 1, male: 0.95 } },
-    // The cleft between both masses is narrow and as deep as the fat over them and the gap between the muscles together. ESTIMATE for adults and
-    // minors of both sexes: it runs out on the sacrum, some 80 mm over the seat, and goes down to the perineum. With 0.277 upwards it was a
-    // dimple, and with the fat alone a shallow groove.
     glutealCleft: { place: 0.145, direction: 270, tissue: "fold", height: 0.86, above: 1.233, below: 0.45, width: 11 },
     glutealGap: { place: 0.145, direction: 270, tissue: "muscle", height: -0.15, above: 1.233, below: 0.45, width: 11 },
-    // Hips are broadest under the seat, 1.027 (women) and 1.013 (men) of the breadth there (AIST/HQL 2003). ESTIMATE for adults and minors of
-    // both sexes: the greater trochanter leads the side over the seat into the thigh. Without it the side stood upright there and turned out in a
-    // corner. As a share of the fat it stood out several times as far on a heavy person, whose side then turned in under the seat in an edge.
-    trochanter: { place: -0.15, direction: 0, tissue: "bone", bone: "biacromialBreadth", height: 0.045, above: 0.45, below: 0.45, width: 36, paired: true, sex: { female: 1, male: 0.9 } },
+    // Hips are broadest under the seat, 1.027 (women) and 1.013 (men) of the breadth there (AIST/HQL 2003).
+    // The greater trochanter stays with the femur.
+    // The outer gluteal mass follows the seat towards the thigh, even when the seat falls below the bone.
+    // ESTIMATE across builds and ages. Of about 17 mm of relief on a 380 mm shoulder breadth and a
+    // 125 mm lean radius, the bone carries 4.6 mm and the muscle 12.8 mm. Scaling the whole by fat
+    // made the edge stand out several times as far on a heavy person.
+    trochanter: { place: -0.15, direction: 0, tissue: "bone", bone: "biacromialBreadth", height: 0.012, above: 0.45, below: 0.45, width: 36, paired: true, sex: { female: 1, male: 0.9 } },
+    glutealSide: { place: -0.15, direction: 0, tissue: "muscle", height: 0.102, above: 0.45, below: 0.45, width: 36, paired: true, sex: { female: 1, male: 0.9 } },
     // ESTIMATE: moderated abdominal pad (height 0.16, upward reach 0.45) across all builds, sexes and ages so normal waist-to-hip profiles do not bulge into a pot-belly.
     belly: { place: 0.67, direction: 90, tissue: "fat", abdomen: true, height: 0.16, above: 0.45, below: 0.45, width: 45 },
     // ESTIMATE: the fat over either iliac crest spreads towards the waist and the seat. Its broad side carries less relief than the lower belly.
@@ -99,8 +105,9 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     // `layHumanNeckBase` lays the sides over the acromion and the edge of the trapezius from the person's own points.
     pectoral: { place: 2.425, direction: 20, tissue: "muscle", height: 0.105, above: 0.24, below: 0.36, width: 41.6, paired: true },
     // The muscle is 11.9 mm thick in untrained young men (https://intjexersci.com/files/ijes/vol13/iss6/12.pdf).
-    // ESTIMATE: holds across adult and minor builds, scaled by sex; raised to 2.08 with softened inferior transition (height 0.095, lower taper 0.26) and smooth upper fade (0.5) to the clavicle.
-    pectoralMajor: { place: 2.08, direction: 58, tissue: "muscle", height: 0.095, above: 0.26, below: 0.5, width: 36, paired: true, sex: { female: 0.05, male: 1 } },
+    // ESTIMATE for both sexes and all ages. At 32 degrees from the breastbone two 36 degree bells still gave it
+    // 91% of one peak. At 28 degrees they share 54% there and retain the full lateral support under each breast.
+    pectoralMajor: { place: 2.08, direction: 58, tissue: "muscle", height: 0.095, above: 0.26, below: 0.5, width: 28, paired: true, sex: { female: 0.05, male: 1 } },
     // ESTIMATE: as broad as the breastbone between both muscles, whose own bells already leave most of the hollow over it. The skin is
     // tethered to the bone there and keeps some two thirds of the layer beside it: 2 mm deep on the average man, more on a stout one.
     sternalFurrow: { place: 2.04, direction: 90, tissue: "fold", height: 0.3, above: 0.28, below: 0.5, width: 20, sex: { female: 0.05, male: 1 } },
@@ -117,12 +124,13 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 3, female: 0.7, male: 0.5 },
   ],
   // The chest stays with the ribs.
-  hip: { crotch: -0.526, seat: 0.196, highHip: 0.773, waist: 1.346, end: 2.018 },
-  // ESTIMATE: half width 39 deg to the side keeps the breast full under the lateral exponent 2.1 of `moundHumanBreast`. Towards the
-  // median `raiseHumanBust` ends it at the breastbone.
-  breast: { place: 2.068, half: 39, fold: 0.242, upper: 0.48 },
+  hip: { crotch: -0.526, seat: 0.196, highHip: 0.773, waist: 1.346, end: CHEST },
+  // ESTIMATE: one third of the front quadrant outwards from the bust point. A broader base reaches the side caliper
+  // on a shallow chest and makes the fit trade the projection of the bust for squarer ribs.
+  // The lower pole ends on the rib tape. A longer fold adds projection to the given girth of the bare ribs.
+  breast: { place: CHEST, half: 30, fold: FOLD, upper: 0.48 },
   // Behind, the floor closes in half an ellipse (power 2) so the cleft arches under without a level step behind the thighs.
-  // In front, the pubis hangs fuller (front 2.7) before turning under, avoiding a recessed dark hollow or side-view notch above the crotch.
+  // The front hangs fuller than the back, then turns under into the shared crotch floor.
   // ESTIMATE for adults and minors of both sexes.
   // The sections are level up to the bust point, as the tapes and calipers are. The neck stands across its bones from its base on.
   reach: {

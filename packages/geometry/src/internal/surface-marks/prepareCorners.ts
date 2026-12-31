@@ -19,6 +19,18 @@ export function prepareCorners(positions: Float64Array): ICorners {
     ? whole.most[axis]! - whole.least[axis]!
     : 0));
   const edge: number = edgeOf(widths, count / FILL);
+  // Extreme aspect ratios can overflow the volume product or make its
+  // geometric mean round to zero. One direct pass still visits each point once.
+  if (edge === 0 || edge === Infinity || widths.includes(Infinity))
+    return {
+      edge: Number.MAX_VALUE,
+      within: (span, reach, take) => {
+        for (let i: number = 0; i < count; ++i) {
+          const point: IAutoMovieVector3 = readCorner(positions, i);
+          if (holdsPoint(span, point, reach)) take(i, point);
+        }
+      },
+    };
   const cells: readonly number[] = widths.map(
     (width) => Math.floor(width / edge) + 1,
   );
@@ -38,8 +50,7 @@ export function prepareCorners(positions: Float64Array): ICorners {
   );
   for (const home of homes) ++starts[home + 1]!;
   for (let cell: number = 1; cell < starts.length; ++cell)
-    starts[cell]! += starts[cell -
-    1]!;
+    starts[cell]! += starts[cell - 1]!;
   const next: Int32Array = starts.slice();
   const sorted: Int32Array = new Int32Array(count);
   for (let corner: number = 0; corner < count; ++corner)

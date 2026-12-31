@@ -14,12 +14,16 @@ import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKi
 import type { IRollingPlan } from "../contact-resting/IRollingPlan";
 import type { ITouch } from "../contact-resting/ITouch";
 import type { IRateRun } from "../joint-keeping/IRateRun";
+import type { isRated } from "../joint-keeping/isRated";
+import type { jointRows } from "../joint-keeping/jointRows";
 import type { ILooseRequest } from "../loose-running/ILooseRequest";
 import type { IPreparedRoots } from "../root-carrying/IPreparedRoots";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import type { IFreeContact } from "../schedule-setting/IFreeContact";
 import type { IReplay } from "../span-recalling/IReplay";
+import type { strikesAt } from "../strike-resolving/strikesAt";
 import type { IRigWeight } from "../target-solving/IRigWeight";
+import type { prepareTargetBodies } from "../target-solving/prepareTargetBodies";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IPasses } from "./IPasses";
 
@@ -27,6 +31,9 @@ import type { IPasses } from "./IPasses";
 export interface ITimed {
   /** Present while playing a leg whose results can be used after an edit. */
   readonly replay?: IReplay;
+
+  /** Lazily named seconds for a pass that runs without replay history. */
+  readonly names?: Pick<IReplay, "clock">;
 
   /** The services of this compilation. */
   readonly passes: IPasses;
@@ -41,16 +48,22 @@ export interface ITimed {
   readonly rigs?: readonly IAutoMovieResolvedRig[];
 
   /** What a departure costs on each rig of `staging`. One without an entry is weighed where it is asked. */
-  readonly weights?: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>;
+  readonly weights?: Pick<ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>, "get">;
 
   /** What each statement depends on. */
   readonly reads: IAutoMovieResolvedReads;
+
+  /** Connected bodies that can affect the poses of a step or preview. */
+  readonly targetBodies?: ReturnType<typeof prepareTargetBodies>;
 
   /**
    * What is read of the movement. Statements that are added stand behind the others, so its numbers
    * hold for every form of the staging. Absent, everything is read.
    */
   readonly demand?: AutoMovieKinematicsMotionDemand.IDemand;
+
+  /** Independent paths whose clock was read but whose geometry has no reader. */
+  readonly unreadWays?: ReadonlySet<number>;
 
   /** The seconds of all moments and the phases between them. */
   readonly schedule: IAutoMovieResolvedSchedule;
@@ -84,6 +97,10 @@ export interface ITimed {
 
   /** The coordinates that run at a stated rate, each over its time. Nothing else moves one then. */
   readonly rates: readonly IRateRun[];
+  /** The active intervals of each driven joint, prepared only on demand. */
+  readonly rated?: ReturnType<typeof isRated.prepare>;
+  /** Lock, key and release declarations of the current selection. */
+  readonly jointIndex?: ReturnType<typeof jointRows.prepare>;
 
   /** Who holds each body in each phase. */
   readonly holders: readonly AutoMovieKinematicsHolderReading.IHeld[];
@@ -117,6 +134,9 @@ export interface ITimed {
 
   /** Touches that no statement foresaw, as far as earlier rounds have shown them. Absent, none. */
   readonly touches?: readonly ITouch[];
+
+  /** Impacts shared by readers of this clock and its unchanged contact declarations. */
+  readonly impacts?: ReturnType<typeof strikesAt.prepare>;
 
   /** Numbers of the statements whose movement lasts as short as a limit alone allows. */
   readonly hurried: readonly number[];

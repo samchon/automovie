@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import type { AutoMovieArchetypeDinghy } from "../models/vehicles/water/AutoMovieArchetypeDinghy";
 
 /** The making of a dinghy. The sizes are estimates that an author can state over. */
 export const DINGHY_BUILD: AutoMovieArchetypeDinghy.IBuild = {

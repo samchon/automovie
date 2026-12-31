@@ -1,7 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import type { AutoMovieArchetypeDrawbridge } from "../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { countLimit } from "../authored-measures/countLimit";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -15,6 +18,7 @@ import { DRAWBRIDGE_BUILD } from "./DRAWBRIDGE_BUILD";
 import { DRAWBRIDGE_COLORS } from "./DRAWBRIDGE_COLORS";
 import { DRAWBRIDGE_REFERENCE } from "./DRAWBRIDGE_REFERENCE";
 import { DRAWBRIDGE_UNITS } from "./DRAWBRIDGE_UNITS";
+import { drawbridgeFit } from "./drawbridgeFit";
 
 /**
  * A leaf of cross planks on three beams that turns on a round timber at its heel.
@@ -29,6 +33,8 @@ export function createDrawbridgeArchetype(
   const { location, id, build: made, colors: chosen, ...fixed } = params;
   const { planks, joint, sill, rest } = { ...DRAWBRIDGE_BUILD, ...made };
   const colors = { ...DRAWBRIDGE_COLORS, ...chosen };
+  const count = quantity<Dimension>("planks");
+  const enabled = { operator: ">", left: count, right: 0 } as const;
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const plank = quantity<Dimension>("plank");
@@ -69,43 +75,42 @@ export function createDrawbridgeArchetype(
       color: colors.beams,
     })),
   ]);
+  // The pin and beams still move when the draw refuses the planked deck.
+  const hinge = {
+    id: "leaf",
+    kind: "hinge",
+    at: {
+      part: null,
+      offset: axis,
+      facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+    },
+    travel: quantity<Dimension>("raise"),
+    rides: null,
+  } as const;
+  const beamIds = beams.map(([name]) => name);
   return {
     type: "model",
+    rig: { symmetries: sidesAlike([["leftCorner", "rightCorner"]]) },
     location,
     id: id ?? "drawbridge",
     name: "drawbridge",
     draw: withReference<Dimension>(
       {
         family: "drawbridge",
-        units: DRAWBRIDGE_UNITS,
+        units: { ...DRAWBRIDGE_UNITS, planks: "" },
         seed,
-        fixed,
+        fixed: { ...fixed, joint, planks },
         laws: { beamDepth: scaled<Dimension>(1, beam) },
         limits: {
+          planks: countLimit(1, "Planks carry who crosses the bridge.", MOST_COPIES),
+          joint: { unit: "m", minimum: 0, maximum: null, source: "The planks must not overlap." },
           beamDepth: authoredLimit<Dimension>("m", "The beams have a height."),
           raise: {
             ...authoredLimit<Dimension>("degrees", "The leaf goes up as far as upright."),
             maximum: 90,
           },
         },
-        constraints: [
-          {
-            terms: { length: 1, pin: -1 },
-            minimum: 0,
-            open: "minimum",
-            reason: "The leaf reaches past the timber that it turns on.",
-          },
-          {
-            terms: { width: 1, beam: -3 },
-            minimum: 0,
-            reason: "Three beams lie side by side under the planks.",
-          },
-          {
-            terms: { plank: 1, beamDepth: 1, pin: -0.5 },
-            minimum: 0,
-            reason: "The beams meet the timber that the leaf turns on.",
-          },
-        ],
+        constraints: drawbridgeFit(joint),
       },
       DRAWBRIDGE_REFERENCE,
     ),
@@ -122,44 +127,37 @@ export function createDrawbridgeArchetype(
       ]),
       {
         id: "plank",
+        enabled,
         color: colors.planks,
         shape: {
           type: "box",
           width,
           height: plank,
-          depth: difference<Dimension>(scaled<Dimension>(1 / planks, run), joint),
+          depth: difference<Dimension>({ operator: "/", left: run, right: count }, quantity<Dimension>("joint")),
         },
       },
     ],
     connections: [
       ...timbers.connections,
-      { parent: { part: null }, child: { part: "plank", align: { y: "max" } } },
+      { enabled, parent: { part: null }, child: { part: "plank", align: { y: "max" } } },
     ],
     repeats: [
       {
+        enabled,
         parts: ["plank"],
         at: { part: null, offset: { z: pin } },
         course: { type: "line", along: "z", align: "min", length: run, space: "around" },
-        count: planks,
+        count,
       },
     ],
     joints: [
-      {
-        id: "leaf",
-        kind: "hinge",
-        at: {
-          part: null,
-          offset: axis,
-          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        travel: quantity<Dimension>("raise"),
-        carries: ["pin", "plank", ...beams.map(([name]) => name)],
-        rides: null,
-      },
+      { ...hinge, enabled, carries: ["pin", "plank", ...beamIds] },
+      { ...hinge, enabled: difference<Dimension>(1, enabled), carries: ["pin", ...beamIds] },
     ],
     sites: touching([
       {
         id: "top",
+        enabled,
         // From the heel on, over the round timber too.
         at: {
           part: "middleBeam",
@@ -188,4 +186,4 @@ export function createDrawbridgeArchetype(
   };
 }
 
-type Dimension = AutoMovieArchetypeDrawbridge.Dimension;
+type Dimension = AutoMovieArchetypeDrawbridge.Dimension | "planks";

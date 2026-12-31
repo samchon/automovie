@@ -1,34 +1,39 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
-import { listFrameSeconds } from "../influence/listFrameSeconds";
+import { checkCurvePieces } from "./checkCurvePieces";
 
 /**
  * Whether a curve or a movement keeps one value between two seconds.
  *
- * A cubic that has one value at four seconds of a piece has it everywhere in it, so nothing
- * is taken for still that only looks so.
+ * A jump may hide the start of the next piece. Check its coefficients directly.
+ * @param endSide Include the next value at the end when testing a closed interval.
  */
 export function standsWithin(
   source: IAutoMovieStagedCurve | AutoMoviePhysicsInfluencePreparing.IMove | null,
   start: number,
   end: number,
+  endSide: "left" | "right" = "left",
 ): boolean {
   if (!source) return true;
   if ("place" in source)
-    return standsWithin(source.place, start, end) &&
-    standsWithin(source.attitude, start, end);
+    return standsWithin(source.place, start, end, endSide) &&
+    standsWithin(source.attitude, start, end, endSide);
   const first: Float64Array = new Float64Array(source.width);
   const next: Float64Array = new Float64Array(source.width);
-  Cubic.readStagedCurve(source, start, "right", first);
-  const knots: readonly number[] = [
-    start,
-    ...listFrameSeconds(source).filter((second) => second > start && second < end),
-    end,
-  ];
-  return knots.every((knot, at) => at === 0 || [1, 2, 3].every((third) => {
-    Cubic.readStagedCurve(source, knots[at - 1] + ((knot - knots[at - 1]) * third) / 3, "left", next);
-    return next.every((value, k) => value === first[k]);
-  }));
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(source, start, "right", first);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(source, end, endSide, next);
+  if (!next.every((value, k) => value === first[k])) return false;
+  const { coefficients, width, repeats } = source;
+  return checkCurvePieces(source, start, end, (piece, _from, _to, low, high) => {
+    for (let k = 0; k < width; ++k) {
+      const base = 4 * (width * piece + k);
+      const rise = repeats?.rise[k] ?? 0;
+      if (coefficients[base + 1] !== 0 || coefficients[base + 2] !== 0 || coefficients[base + 3] !== 0 ||
+        coefficients[base]! + low * rise !== first[k] || coefficients[base]! + high * rise !== first[k])
+        return false;
+    }
+    return true;
+  });
 }

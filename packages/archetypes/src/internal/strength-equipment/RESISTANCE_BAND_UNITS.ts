@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
+import type { AutoMovieArchetypeResistanceBand } from "../models/gym/AutoMovieArchetypeResistanceBand";
 
 /** The unit of each dimension of a resistance band of either kind. */
 export const RESISTANCE_BAND_UNITS: Readonly<

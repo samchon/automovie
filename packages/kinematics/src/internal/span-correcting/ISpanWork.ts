@@ -19,7 +19,28 @@ export interface ISpanWork {
    */
   readonly between: readonly number[];
 
-  /** What was solved, in order of time. */
+  /**
+   * Seconds of the span that were the worst one of a smaller span or of an earlier check. One that nothing names is
+   * solved only where the way through the others misses it.
+   */
+  readonly spared?: readonly number[];
+
+  /** Seconds of the span that the last solve left to the way through the others, which met them. */
+  readonly omitted?: readonly number[];
+
+  /** Requested splits that failed to settle on the surrounding contact branch. */
+  readonly unjoined?: readonly number[];
+
+  /** Excursions at rejected contacts, restricted to the gap in which the trial failed. */
+  readonly failedFolds?: readonly (IAutoMovieMotionInterval & {
+    readonly second: number;
+    readonly statement: number;
+    readonly body: number;
+    readonly axis: number;
+    readonly through: number;
+  })[];
+
+  /** Poses used to join the correction, in order of time. */
   readonly knots: readonly ISolvedKnot[];
 
   /** The differences that came of it. */
@@ -50,6 +71,12 @@ export interface ISpanWork {
 
   /** Gaps with measured acceleration excess whose generated tangents may be solved again. */
   readonly rateGaps?: readonly IAutoMovieMotionInterval[];
+
+  /** Generated seconds with a measured miss of the same statement on both sides. */
+  readonly missedBoth?: ReadonlyMap<number, readonly number[]>;
+
+  /** The two measured edges of a generated run. Empty once the existing knots have been retried. */
+  readonly foldRuns?: readonly (IAutoMovieMotionInterval & { readonly statement: number })[];
 
   /** Actual acceleration limits that led to each divided gap, in report order. */
   readonly rateLimits?: readonly {

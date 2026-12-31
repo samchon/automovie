@@ -1,21 +1,13 @@
 # src/templates/expression/expressive/AutoMovieMotionGesture.ts#AutoMovieMotionGesture.gesture
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`gesture` returns one act of strokes in turn, each held or passing, and the return.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Places, shapes, shakes, times and aims are the author's; a `lasts` of 0 only states a passing stroke.
+For each stroke, placed ends are `AutoMovieMotionReach.bring`, the shape of the hand is `AutoMovieMotionPosture.show`, and a shake is `AutoMovieMotionPosture.layOver`. Aims are `AutoMovieMotionReach.look` over the whole gesture, and returns are `bring`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+`stroke0` counts from the begin and a later one from the moment at which the one before was left. All of these are authored durations. A stroke that does not last asks for its place at one moment.
 
-- satisfied: true
+An authored `overlap` is named once and given to every place and shape of that stroke as the overlap of its approach. The blend itself is left to the compiler. An approach that the author states for a place wins over it.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionGesture.test.ts` plays strokes with places, shapes, shakes, aims, returns, joint-only strokes, and a stated `stance` with bearings through the SDK. `AutoMovieMotionExpressive.manner.test.ts` plays `gesture` under a manner with two seeds, two skill table values, outside-id preservation, and target/return checks.
+In `src/templates/expression/expressive/AutoMovieMotionGesture.test.ts`, "ends, joints and what points meet at each stroke, stay together and leave together" fails if a stroke does not count from the end of the one before. "a stroke of joints alone stops or passes with overlap %s" fails if the overlap does not reach the shapes. "a place can stop its hand while the other passes through the same stroke" fails if the approach of a place loses to that of the stroke.
 
 - satisfied: true

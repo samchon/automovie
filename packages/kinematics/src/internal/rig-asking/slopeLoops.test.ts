@@ -1,4 +1,5 @@
 import type { IAutoMovieDirections, IAutoMovieResolvedRig, IAutoMovieRigJoint } from "@automovie/interface";
+import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -6,9 +7,12 @@ import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinemat
 import { acceptStaged } from "../test/acceptStaged";
 import { sweepFrames } from "../tree-sweep/sweepFrames";
 import type { IPlacedBox } from "./IPlacedBox";
+import type { IRelationTask } from "./IRelationTask";
 import type { IRigBox } from "./IRigBox";
 import { closeLoops } from "./closeLoops";
+import { groupPairs } from "./groupPairs";
 import { measureLoop } from "./measureLoop";
+import { proveGroup } from "./proveGroup";
 import { readBoxValues } from "./readBoxValues";
 import { slopeLoops } from "./slopeLoops";
 import { spreadCoordinates } from "./spreadCoordinates";
@@ -93,4 +97,56 @@ test("a loop is closed with one pose for its start and one for each step", (): v
   assert.ok(pin!.read(place(end).swept.frames) <= 1e-9, JSON.stringify(steps));
   // Newton doubles the digits, so from centimetres to 1e-9 m it takes few steps.
   assert.ok(placed <= 7, `${placed} poses: ${JSON.stringify(steps)}`);
+});
+
+/** All the measured patches ride the same two links. */
+function relationTask(rig: IAutoMovieResolvedRig, count: number): IRelationTask {
+  const bodies = AutoMoviePhysicsClearancePreparing.prepare({
+    links: rig.links.map(({ parent }) => ({ parent, line: null, solids: [] })),
+  });
+  assert.ok(bodies.success);
+  const ball = { centre: ORIGIN, radius: 0.1 };
+  const a = rig.links.findIndex(({ id }) => id === "crank-link");
+  const b = rig.links.findIndex(({ id }) => id === "cam-link");
+  return {
+    rig, bodies: bodies.value, numbers: new Map(),
+    ranges: rig.coordinates.map(() => ({ least: -1, most: 1 })),
+    ask: {
+      id: "clear", missing: null, tolerance: 0.001,
+      pairs: Array.from({ length: count }, (_, index) => ({
+        type: "measured", gap: 0, drawn: 0,
+        a: { link: a, name: "patch" + index, drawn: 0, solids: [] },
+        b: { link: b, name: "base", drawn: 0, solids: [] },
+        measure: { a, b, ballA: ball, ballB: ball, read: () => 10 },
+      })),
+    },
+  };
+}
+
+test.each([16, 32])("ties between two links are traced once for %i patches", (count) => {
+  const { rig, coordinates } = drive().box;
+  const couplings = coordinates.rules.map(({ coupling }) => coupling);
+  let walks = 0;
+  const task = relationTask({ ...rig, get couplings() { ++walks; return couplings; } }, count);
+  const groups = groupPairs(task, []);
+  assert.equal(groups.length, 1);
+  assert.deepEqual(groups[0]!.pairs, task.ask.pairs);
+  assert.equal(groups[0]!.coordinates.rules.length, 1);
+  assert.equal(walks, 1);
+});
+
+test.each([2, 3])("a proof spreads each box once with %i moving parameters", (count) => {
+  const { box } = drive();
+  let reads = 0;
+  const moving: IRigBox = {
+    ...box, parameters: box.parameters.slice(0, count), domain: box.domain.slice(0, count),
+    get still() { ++reads; return box.still; },
+  };
+  const task = relationTask(box.rig, 1);
+  const answer = proveGroup(task, { box: moving, coordinates: moving.coordinates, pairs: task.ask.pairs }, moving, 0.001, 20, []);
+  assert.equal(answer.placed, 1);
+  assert.equal(answer.findings.length, 1);
+  // One spread of the whole box, resolution, placement, point exclusion,
+  // and both half intervals of each parameter.
+  assert.equal(reads, 4 + 2 * count);
 });

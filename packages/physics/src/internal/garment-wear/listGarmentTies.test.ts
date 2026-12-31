@@ -14,3 +14,13 @@ test("an overlay is tied along its runs, and of the closures those that are shut
     [[2, 0], [3, 1], [1, 2]],
   );
 });
+
+test("a button at a sewn endpoint adds no tie from the particle to itself", () => {
+  assert.deepEqual(listGarmentTies({
+    particles: [0, 1, 1, 2],
+    closures: [
+      { id: "sewn", left: 1, right: 2 },
+      { id: "free", left: 0, right: 3 },
+    ],
+  }, ["sewn", "free"]), [[0, 2]]);
+});

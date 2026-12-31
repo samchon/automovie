@@ -133,6 +133,50 @@ describe("The distance of solids over time", (): void => {
       (time) => [ride * time, 0, 0, 0, Math.PI * time, 0, 0, 0, 0], { slack: 0.001 * scale },
     );
 
+  test("bounds moving affine capsule enclosures after path edits and undo", () => {
+    const bodies = () => {
+      const center = { x: 0, y: 0, z: 0 };
+      // A unit ball enclosed by the cube has support excess sqrt(3) - 1.
+      return prepare([ball(0.1), link([{
+        kind: "hull", id: "crown", material: "stone", transform: at(0, 0),
+        points: [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => ({ x, y, z })))),
+        affineCapsule: { a: center, b: center, radii: { x: 1, y: 1, z: 1 }, excess: 0.75 },
+      }])]);
+    };
+    const shared = bodies();
+    for (const [height, expected] of [
+      [2, "clear"], [0.95, "undecided"], [0, "below"], [0.95, "undecided"], [2, "clear"],
+    ] as const) {
+      const cross = (prepared: AutoMoviePhysicsClearancePreparing.IPrepared) => {
+        let poses = 0;
+        const answer = one({
+          bodies: prepared,
+          pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+          domain: [{ from: 0, to: 1 }],
+          slack: 0.001, resolution: Float64Array.of(1 / 32), until: "whole", most: 65,
+          place: (time, out) => {
+            ++poses;
+            lay(out, [[4 * time[0]! - 2, height, 0], [0, 0, 0]]);
+          },
+          vary: (from, to, out) => out.set([4 * (to[0]! - from[0]!), 0, 0, 0, 0, 0]),
+        });
+        return { answer, poses };
+      };
+      const actual = cross(shared);
+      assert.deepEqual(actual, cross(bodies()));
+      assert.equal(actual.answer.type, expected);
+      assert.ok(actual.poses <= 65);
+      if (expected === "clear") assert.deepEqual(actual.answer.spans, []);
+      else if (expected === "undecided") {
+        assert.ok(actual.answer.spans.length > 0);
+        assert.ok(actual.answer.spans.every((span) => span.worst === null));
+      } else {
+        const breach = actual.answer.spans.find((span) => span.worst !== null)?.worst;
+        assert.ok(breach && breach.distance < 0 && Math.abs(4 * breach.at[0]! - 2) < 1.1);
+      }
+    }
+  });
+
   test("a rod that turns past a ball comes as near as their sizes say", (): void => {
     assert.equal(sweep(0.047).answer.type, "clear");
     const { answer } = sweep(0.053);
@@ -403,6 +447,17 @@ describe("The distance of solids over time", (): void => {
       assert.equal(spin(0.015, along).answer.type, "clear");
       assert.equal(spin(0.015, along).poses, spin(0.015, along, 0).poses);
       assert.equal(spin(0.025, along).answer.type, "below");
+      // Identical drum motion without a turning axis (`line: null`) cannot certify axial symmetry
+      // and must retain full spin (strictly more poses than the axial control).
+      const unaligned = film(
+        [link([drum], -1, null), link([block(0.1, 3, 1)])],
+        0.015,
+        1,
+        (time) => [[0, along * time, 1000 * time], [0.22, 0, 0]],
+        (time) => [along * time, 1000 * time, 0, 0, 0, 0],
+        { bend: (_from, _to, out) => out.set([along, 0, 1000, 0, 0, 0, 0, 0]) },
+      );
+      assert.ok(unaligned.poses > spin(0.015, along).poses);
     }
   });
 
@@ -618,6 +673,26 @@ describe("The distance of solids over time", (): void => {
     });
     assert.deepEqual(answer.value.map(({ type }) => type), ["untested", "clear"]);
     assert.match(answer.value[0]?.reason ?? "", /torn/);
+
+    // When both links of an untested pair are broken, both link reasons are preserved.
+    const badA: AutoMoviePhysicsClearancePreparing.ILink = { parent: -1, line: null, solids: [{ kind: "sphere", id: "badA", material: "stone", radius: -0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }] };
+    const badB: AutoMoviePhysicsClearancePreparing.ILink = { parent: -1, line: null, solids: [{ kind: "sphere", id: "badB", material: "stone", radius: -0.2, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }] };
+    const bothBroken = AutoMoviePhysicsClearancePreparing.prepare({ links: [badA, badB] });
+    assert.equal(bothBroken.success, false);
+    const provedBoth = AutoMoviePhysicsClearanceProof.prove({
+      bodies: bothBroken.value,
+      pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+      domain: [{ from: 0, to: 1 }],
+      place: (_, out) => out.set([0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1]),
+      vary: (_, __, out) => out.fill(0),
+      slack: 0.001,
+      resolution: Float64Array.of(0.001),
+      until: "whole",
+      most: 10,
+    });
+    assert.equal(provedBoth.value[0]?.type, "untested");
+    assert.match(provedBoth.value[0]?.reason ?? "", /badA/);
+    assert.match(provedBoth.value[0]?.reason ?? "", /badB/);
   });
 
   test("honors exact pose budgets for most = 1, 2, 3, coincident endpoints, and unresolved hidden crossings", (): void => {
@@ -795,5 +870,191 @@ describe("The distance of solids over time", (): void => {
           assert.ok(Math.abs(border - hit - side * dip) <= resolution, `border ${border}`);
       }
     });
+  });
+
+  test("reuses grounds and workspace across prepare() calls, isolates re-entrant proofs, and keeps static common-ancestor cancellation under shapes", (): void => {
+    // 1. prepare() reuses prepared parts across repeated proofs and isolates re-entrant proofs.
+    const bodies = prepare([ball(0.1), ball(0.1), ball(0.1)]);
+    const prepareGrounds = AutoMoviePhysicsClearanceProof.prepare();
+    const ask = prepareGrounds(bodies);
+    let nestedCalled: boolean = false;
+    const baseAsked = (
+      pairA: number,
+      pairB: number,
+      onPlace?: () => void,
+    ): AutoMoviePhysicsClearanceProof.IAsked => ({
+      pairs: [{ type: "apart", a: pairA, b: pairB, gap: 0.05 }],
+      domain: [{ from: 0, to: 1 }],
+      slack: 0.01,
+      resolution: Float64Array.of(0.01),
+      until: "first",
+      most: 64,
+      place: ([t], out) => {
+        onPlace?.();
+        lay(out, [
+          [0, 0, 0],
+          [0.5 + 0.1 * t!, 0, 0],
+          [1.2, 0, 0],
+        ]);
+      },
+      vary: ([a], [b], out) => out.set([0, 0, 0, 0.1 * (b! - a!), 0, 0, 0, 0, 0]),
+    });
+    const outer = ask(
+      baseAsked(0, 1, () => {
+        if (!nestedCalled) {
+          nestedCalled = true;
+          const inner = ask(baseAsked(1, 2));
+          assert.equal(inner.success, true);
+          assert.equal(inner.value[0]!.type, "clear");
+        }
+      }),
+    );
+    assert.equal(outer.success, true);
+    assert.equal(outer.value[0]!.type, "clear");
+    assert.equal(nestedCalled, true);
+
+    // Adding a newly demanded equal-capacity link (0-2) reuses the existing workspace without rebuilding.
+    const repeat = ask(baseAsked(0, 2));
+    assert.equal(repeat.success, true);
+    assert.equal(repeat.value[0]!.type, "clear");
+
+    // 2. Static pair under common carrier retains common-ancestor cancellation even when
+    //    `shapes` is supplied for an unrelated dynamic link; repeated immutable solids array
+    //    references avoid solid rebuilds.
+    const carrierBodies = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [] }, // 0: moving carrier
+        { parent: 0, line: null, solids: ball(0.1).solids }, // 1: static child A
+        { parent: 0, line: null, solids: ball(0.1).solids }, // 2: static child B
+        { parent: -1, line: null, solids: ball(0.1).solids }, // 3: unrelated dynamic link
+      ],
+    });
+    assert.equal(carrierBodies.success, true);
+    let dynTransformReads: number = 0;
+    const dynTf = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    const dynSolid: AutoMoviePhysicsClearancePreparing.ILink["solids"][number] = {
+      kind: "sphere",
+      id: "dyn-ball",
+      material: "stone",
+      radius: 0.1,
+      get transform() {
+        ++dynTransformReads;
+        return dynTf;
+      },
+    };
+    const sharedDynList = [dynSolid] as const;
+    let staticPoses: number = 0;
+    const withShapes = AutoMoviePhysicsClearanceProof.prove({
+      bodies: carrierBodies.value,
+      pairs: [{ type: "apart", a: 1, b: 2, gap: 0.05 }],
+      domain: [{ from: 0, to: 1 }],
+      slack: 0.01,
+      resolution: Float64Array.of(0.01),
+      until: "first",
+      most: 64,
+      place: ([t], out) => {
+        ++staticPoses;
+        const x: number = 100 * t!;
+        lay(out, [
+          [x, 0, 0],
+          [x, 0, 0],
+          [x + 0.5, 0, 0],
+          [0, 5, 0],
+        ]);
+      },
+      vary: ([a], [b], out) =>
+        out.set([100 * (b! - a!), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      shapes: {
+        solids: (link) => (link === 3 ? sharedDynList : null),
+        change: (link, from, to) => (link === 3 ? 0.5 * (to[0]! - from[0]!) : 0),
+      },
+    });
+    assert.equal(withShapes.success, true);
+    assert.equal(withShapes.value[0]!.type, "clear");
+    // Common-ancestor cancellation keeps poses to 1 (invariant clear: zero relative motion!).
+    assert.ok(staticPoses <= 2, `static pair under shapes took ${staticPoses} poses instead of <= 2`);
+
+    // Repeated identical array reference on dynamic link builds the solid once (bounded reads).
+    dynTransformReads = 0;
+    const dynProof = AutoMoviePhysicsClearanceProof.prove({
+      bodies: carrierBodies.value,
+      pairs: [{ type: "apart", a: 1, b: 3, gap: 0.05 }],
+      domain: [{ from: 0, to: 1 }],
+      slack: 0.01,
+      resolution: Float64Array.of(0.05),
+      until: "first",
+      most: 64,
+      place: ([t], out) => {
+        lay(out, [
+          [0, 0, 0],
+          [0, 0, 0],
+          [0.5, 0, 0],
+          [0, 0.5 + 0.5 * t!, 0],
+        ]);
+      },
+      vary: ([a], [b], out) =>
+        out.set([0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5 * (b! - a!), 0, 0]),
+      shapes: {
+        solids: (link) => (link === 3 ? sharedDynList : null),
+        change: (link, from, to) => (link === 3 ? 0.5 * (to[0]! - from[0]!) : 0),
+      },
+    });
+    assert.equal(dynProof.success, true);
+    assert.equal(dynProof.value[0]!.type, "clear");
+    const firstDynReads: number = dynTransformReads;
+    assert.ok(firstDynReads > 0 && firstDynReads <= 6);
+
+    // 3. N=8 vs 2N=16 pair-ball packing allocates a single contiguous pair-ball buffer,
+    //    not N separate Float64Array(8) buffers.
+    const OrigFloat64 = globalThis.Float64Array;
+    for (const count of [8, 16]) {
+      const manyBodies = prepare([
+        ball(0.1),
+        ...Array.from({ length: count }, () => ball(0.1)),
+      ]);
+      const manyPairs = Array.from({ length: count }, (_, i) => ({
+        type: "apart" as const,
+        a: 0,
+        b: i + 1,
+        gap: 0.05,
+      }));
+      let eightSlotAllocs: number = 0;
+      let firstAllocation: string | undefined;
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+        construct(target, argArray, newTarget) {
+          const inst = Reflect.construct(target, argArray, newTarget) as Float64Array;
+          if (inst.length === 8) {
+            ++eightSlotAllocs;
+            firstAllocation ??= new Error().stack;
+          }
+          return inst;
+        },
+      });
+      let res: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove>;
+      try {
+        res = AutoMoviePhysicsClearanceProof.prove({
+          bodies: manyBodies,
+          pairs: manyPairs,
+          domain: [{ from: 0, to: 1 }],
+          slack: 0.01,
+          resolution: Float64Array.of(0.05),
+          until: "first",
+          most: 64,
+          place: (_at, out) => {
+            out.fill(0);
+            out[6] = 1;
+            for (let i: number = 1; i <= count; ++i) {
+              out[7 * i] = 1 + i;
+              out[7 * i + 6] = 1;
+            }
+          },
+          vary: (_a, _b, out) => out.fill(0),
+        });
+      } finally {
+        (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+      }
+      assert.equal(res.success, true);
+      assert.equal(eightSlotAllocs, 0, `N=${count}: must not allocate per-pair Float64Array(8)\n${firstAllocation}`);
+    }
   });
 });

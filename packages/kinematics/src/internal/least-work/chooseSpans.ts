@@ -102,9 +102,28 @@ export function chooseSpans(
     separated,
   );
 
+  // A support miss whose body is already mass-led (and not unled-mass-shifted) is dropped by
+  // `mendableSpans`. Dropping it before `settle` and `linkDrafts` prevents it from opening
+  // unrelated joints and widening overlapping contact or goal spans, while keeping the miss in
+  // `checked.violations` for findings, scoring and `findTipped`.
+  const isUnmendableSupport = (miss: IFinding): boolean => {
+    if (miss.statement >= 0 || miss.of.type !== "limit" || miss.of.field !== "support")
+      return false;
+    let coveredByLed: boolean = false;
+    for (const { bodies, interval: { start, end }, leads } of props.masses) {
+      if (start > miss.worst || miss.worst > end) continue;
+      if (!bodies.some((body) => miss.bodies.includes(body))) continue;
+      if (leads === false) return false;
+      coveredByLed = true;
+    }
+    return coveredByLed;
+  };
   let drafts: readonly ISpanDraft[] = findings
-    .map((_, index: number): ISpanDraft => settle([index]))
-    .filter(({ open }: ISpanDraft): boolean => open.unknowns.size > 0);
+    .flatMap((miss, index: number): readonly ISpanDraft[] => {
+      if (isUnmendableSupport(miss)) return [];
+      const draft: ISpanDraft = settle([index]);
+      return draft.open.unknowns.size > 0 ? [draft] : [];
+    });
   // A joined span may reach others that none of its parts had reached, so it is looked at again until none touch.
   for (let apart: ReadonlySet<ISpanDraft> = new Set(); ;) {
     const count: number = drafts.length;
@@ -289,10 +308,10 @@ export function chooseSpans(
     const initialStatements = new Set<number>();
     const points = new Map<number, IAutoMovieMotionInterval>();
     const writable = new Set<number>();
-    for (const { statement, reads, interval: affected } of own) {
+    for (const { statement, reads, writes, interval: affected } of own) {
       if (statement >= 0) initialStatements.add(statement);
       const seeds = statement < 0
-        ? reads.flatMap((unknown) => unknownNumbers(roots, unknown))
+        ? (writes ?? reads).flatMap((unknown) => unknownNumbers(roots, unknown))
         : props.reads.statements[statement]!.moves;
       for (const seed of seeds) {
         if (!decided.has(seed, affected)) {

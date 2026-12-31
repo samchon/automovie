@@ -11,6 +11,12 @@ export interface IForceFit {
 
   /** The worst piece that misses the forces by more than is allowed, or `null` for none. */
   readonly miss: IForceFit.IMiss | null;
+
+  /** Begin of the first piece whose error is within what is allowed by an estimate alone, or `null` where all are proved. */
+  readonly open: number | null;
+
+  /** End and relative error bound of that piece, when its rates are available. */
+  readonly unproved?: { readonly end: number; readonly error: number };
 }
 export namespace IForceFit {
   /** How far a piece misses. */

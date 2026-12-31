@@ -3,10 +3,12 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
-import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
 import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
 import type { ICandidatesSweptItem } from "./ICandidatesSweptItem";
 import type { ILayerState } from "./ILayerState";
+import type { StrayingReader } from "./StrayingReader";
+import { boundPartSweep } from "./boundPartSweep";
+import { doesPartStir } from "./doesPartStir";
 import { measurePartDisplacement } from "./measurePartDisplacement";
 
 /**
@@ -22,19 +24,21 @@ export function* candidates(
   first: ILayerState,
   last: ILayerState,
   budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits,
+  strays: StrayingReader,
 ): Generator<readonly [string, string] | "budget", void> {
   const swept: ICandidatesSweptItem[] = [];
   for (const [id, end] of last.motion) {
     const begin: ICollisionMotionPose | undefined = first.motion.get(id);
     const moved: number | null = measurePartDisplacement(first, last, id);
     if (begin === undefined || moved === null) continue;
+    const straying: number = strays(first, last, id);
     const group: IAutoMovieSceneCollision.IGroup | undefined = last.parts.get(
       id,
     )?.group;
     swept.push({
       id,
-      box: boundSweptCollision(begin, end, moved),
-      moved,
+      box: boundPartSweep(begin, end, moved, straying),
+      stirs: doesPartStir(moved, straying),
       ...(group === undefined ? {} : { group: `${group.kind}:${group.id}` }),
     });
   }
@@ -54,7 +58,7 @@ export function* candidates(
         !AutoMovieGeometryMeshInspectionOperations.subjectBoxesOverlap(a.box, b.box)
       )
         continue;
-      if (a.moved === 0 && b.moved === 0) continue;
+      if (!a.stirs && !b.stirs) continue;
       yield a.id < b.id ? [a.id, b.id] : [b.id, a.id];
     }
 }

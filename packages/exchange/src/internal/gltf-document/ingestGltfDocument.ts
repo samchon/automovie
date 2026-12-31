@@ -38,15 +38,17 @@ export function ingestGltfDocument(
   const findings: IAutoMovieGltfInspection.IFinding[] = [];
 
   const idByNode: Map<Node, string> = new Map<Node, string>();
+  const indexByNode: Map<Node, number> = new Map<Node, number>();
   gltfNodes.forEach((node: Node, i: number): void => {
     idByNode.set(node, `node_${i}`);
+    indexByNode.set(node, i);
   });
 
   const parentByNode: Map<Node, Node> = indexGltfParents(
     gltfNodes,
     (node: Node): void => {
       findings.push({
-        path: `nodes[${gltfNodes.indexOf(node)}]`,
+        path: `nodes[${indexByNode.get(node) ?? -1}]`,
         reason: "The node lies below itself. It was read as a root.",
       });
     },
@@ -78,7 +80,7 @@ export function ingestGltfDocument(
   const clips: IAutoMovieClip[] = root
     .listAnimations()
     .map((anim: Animation, i: number): IAutoMovieClip => {
-      const clocks: Map<Accessor, number[]> = new Map();
+      const clocks: Map<Accessor, number[] | string> = new Map();
       const tracks: IAutoMovieTrack[] = anim
         .listChannels()
         .flatMap((

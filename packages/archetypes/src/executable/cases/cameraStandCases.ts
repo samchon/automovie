@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
+import { AutoMovieArchetypeCameraStand } from "../../templates/props/AutoMovieArchetypeCameraStand";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
@@ -12,10 +12,11 @@ const T = AutoMovieArchetypeCameraStand.REFERENCE.tripod;
 type Changes = Partial<Record<AutoMovieArchetypeCameraStand.Dimension, number>>;
 
 const stand = (kind: AutoMovieArchetypeCameraStand.Kind, changes: Changes = {}) =>
-  AutoMovieArchetypeCameraStand.create({
+  AutoMovieArchetypeCameraStand.part({
     kind,
     ...AutoMovieArchetypeCameraStand.REFERENCE[kind],
     ...changes,
+    kg: changes.mass ?? AutoMovieArchetypeCameraStand.REFERENCE[kind].mass,
   });
 
 const fault = (
@@ -186,7 +187,7 @@ export const cameraStandCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cameraStand-table-tripod": {
     create: () =>
-      AutoMovieArchetypeCameraStand.create({
+      AutoMovieArchetypeCameraStand.part({
         kind: "tripod",
         ...T,
         spread: 0.24,
@@ -197,7 +198,7 @@ export const cameraStandCases: Readonly<Record<string, IArchetypeCase>> = {
         columnTravel: 0.06,
         overlap: 0.08,
         clampHeight: 0.07,
-        mass: 0.4,
+        kg: 0.4,
         build: { sleeve: 1.6, bore: 1.1 },
       }),
     promises: [

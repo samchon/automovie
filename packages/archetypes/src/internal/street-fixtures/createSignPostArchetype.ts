@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
+import type { AutoMovieArchetypeSignPost } from "../models/architecture/structure/AutoMovieArchetypeSignPost";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -20,7 +21,7 @@ export function createSignPostArchetype(
       family: "streetFixture",
       units: STREET_FIXTURE_UNITS,
       seed,
-      fixed: params,
+      fixed: pickSizes<Dimension, number>(params, Object.keys(STREET_FIXTURE_UNITS) as Dimension[]),
       bands: STREET_FIXTURE_BANDS.signPost,
       limits: {
         mass: authoredLimit("kg", "The fixture has a mass."),

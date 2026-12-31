@@ -4,16 +4,15 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDress as Dress } from "../../models/garment/AutoMovieArchetypeDress";
-import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
-import { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import type { AutoMovieArchetypeDress } from "../models/garment/AutoMovieArchetypeDress";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
+import { AutoMovieArchetypeSkirt } from "../models/garment/AutoMovieArchetypeSkirt";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { shirtHemPlies } from "../garment-shirt/shirtHemPlies";
-import { wearSite } from "../garment-shirt/wearSite";
 
-type Quarter = keyof Shirt.IQuarters;
+type Quarter = keyof AutoMovieArchetypeShirt.IQuarters;
 
 const QUARTER = {
   frontLeft: ["front", "left"],
@@ -32,11 +31,11 @@ const QUARTER = {
  */
 export function declareDress(
   location: IAutoMovieCompilerLocation | undefined,
-  params: Dress.IParams,
+  params: AutoMovieArchetypeDress.IParams,
 ): IAutoMovieGarmentDeclaration {
   const { bodice, skirt, density, fabric, allowance, segments, spacing } = params;
   const closed: boolean = bodice.closed ?? true;
-  const bodiceDraft: Shirt.IDraft = bodice.sleeveless
+  const bodiceDraft: AutoMovieArchetypeShirt.IDraft = bodice.sleeveless
     ? {
         ...bodice,
         sleeveless: true,
@@ -75,11 +74,11 @@ export function declareDress(
           segments,
           spacing,
         };
-  const top: G.IBlock = Shirt.block(bodiceDraft, { attachedWaist: true });
+  const top: AutoMovieArchetypeGarment.IBlock = AutoMovieArchetypeShirt.block(bodiceDraft, { attachedWaist: true });
   const gather: number = skirt.gather ?? 1;
-  const dartOf = (quarter: Quarter): Dress.IDart =>
+  const dartOf = (quarter: Quarter): AutoMovieArchetypeDress.IDart =>
     "centre" in skirt.dart ? skirt.dart : skirt.dart[quarter];
-  const quarter = (name: Quarter): Skirt.IBlockQuarter => {
+  const quarter = (name: Quarter): AutoMovieArchetypeSkirt.IBlockQuarter => {
     const { centre, depth } = dartOf(name);
     const [face, side] = QUARTER[name];
     const baseWaist: string = `${side}.hem.${face}`;
@@ -95,7 +94,7 @@ export function declareDress(
       },
     };
   };
-  const skirtDraft: Skirt.IBlockDraft = {
+  const skirtDraft: AutoMovieArchetypeSkirt.IBlockDraft = {
     frontLeft: quarter("frontLeft"),
     frontRight: quarter("frontRight"),
     backLeft: quarter("backLeft"),
@@ -120,15 +119,15 @@ export function declareDress(
     zip: skirt.zip,
     slider: skirt.slider,
   };
-  const bottom: G.IBlock = Skirt.block(skirtDraft, {
+  const bottom: AutoMovieArchetypeGarment.IBlock = AutoMovieArchetypeSkirt.block(skirtDraft, {
     attachedWaist: true,
     waistY: { at: 0, plus: { hemLevel: 1 } },
     fabric: skirt.fabric,
   });
-  const joins: G.IPart[] = G.QUARTERS.map((name) => {
+  const joins: AutoMovieArchetypeGarment.IPart[] = AutoMovieArchetypeGarment.QUARTERS.map((name) => {
     const [face, side] = QUARTER[name];
     const port: string = `waist.${name}`;
-    return G.join({
+    return AutoMovieArchetypeGarment.join({
       id: `waist.${face}.${side}`,
       a: top.ports[port]!,
       b: bottom.ports[port]!,
@@ -168,6 +167,9 @@ export function declareDress(
     ...(bottom.limits ?? [])
       .filter(({ path }) => !shared(path) && !path.startsWith("allowances"))
       .map((limit) => ({ ...limit, path: skirtPath(limit.path) })),
+    ...(top.limits?.some(({ path }) => path === "allowance.hem") ? [] : [{
+      path: "allowance.hem", value: allowance.hem, minimum: 0, reason: "the skirt hem lies outside the stitch line",
+    }]),
     ...sectionLimits("skirt.hip", skirt.hip),
     ...(skirt.gather === undefined
       ? []
@@ -181,13 +183,21 @@ export function declareDress(
         ]),
   ];
 
-  return G.draft(location, {
+  return AutoMovieArchetypeGarment.draft(location, {
     id: "dress",
     density,
     fabric,
     spacing,
     parts: [
-      { sites: [wearSite(bodice.torso + skirt.length)] },
+      {
+        figures: [{ id: "dressLength", value: { type: "sum", values: [bodice.torso, skirt.length] } }],
+        sites: [{
+          type: "socket",
+          id: "wear",
+          depth: { at: 0, plus: { dressLength: 1 } },
+          at: { type: "opening", opening: "hem" },
+        }],
+      },
       { ...top, limits: [] },
       { ...bottom, limits: [] },
       ...joins,

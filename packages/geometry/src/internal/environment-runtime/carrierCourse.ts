@@ -46,9 +46,10 @@ export function carrierCourse(
     table,
     distance,
   );
-  const car = (distance: number): IAutoMovieRigidTransform => level
-    ? uprightFrame(frame(distance))
-    : frame(distance);
+  const car = (distance: number, coming: boolean = false): IAutoMovieRigidTransform => {
+    const pose = spatialFrame(table, distance, coming);
+    return level ? uprightFrame(pose) : pose;
+  };
   return {
     length: table.length,
     closed: table.closed,
@@ -60,7 +61,7 @@ export function carrierCourse(
       for (const { start, end } of table.cells) {
         const a: IAutoMovieVector3 = preparePoint(car(start))(carried);
         const chord: IAutoMovieVector3 = V.subtract(
-          preparePoint(car(end))(carried),
+          preparePoint(car(end, true))(carried),
           a,
         );
         const square: number = V.dot(chord, chord);
@@ -70,10 +71,22 @@ export function carrierCourse(
               Math.max(0, V.dot(V.subtract(place, a), chord) / square),
             )
           : 0;
-        const away: number = V.distance(place, V.addScaled(a, chord, share));
-        if (away >= least) continue;
-        least = away;
-        best = start + (end - start) * share;
+        // A knot belongs to its outgoing frame. Test attainable positions,
+        // including the incoming side when the projection reaches the cut.
+        const at: number = share === 1 ? end : start + (end - start) * share;
+        const consider = (distance: number, point: IAutoMovieVector3): void => {
+          const away: number = V.distance(place, point);
+          if (away < least) {
+            least = away;
+            best = distance;
+          }
+        };
+        consider(start, a);
+        if (at > start) consider(at, preparePoint(car(at))(carried));
+        if (at === end && (end < table.length || table.closed)) {
+          const inside: number = end - Math.max(Number.MIN_VALUE, end * Number.EPSILON);
+          if (inside > start) consider(inside, preparePoint(car(inside))(carried));
+        }
       }
       return best;
     },

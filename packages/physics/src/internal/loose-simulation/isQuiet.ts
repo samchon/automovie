@@ -6,11 +6,12 @@ import { standsWithin } from "./standsWithin";
 
 /** Whether nothing that leads or acts changes between two seconds. */
 export function isQuiet(
-  { props: { changes }, movers, laws, pushes, rigids, shifts, poses, holds, drives }: ILooseCase,
+  { props: { changes, supports }, movers, laws, pushes, rigids, shifts, poses, holds, drives }: ILooseCase,
   start: number,
   end: number,
 ): boolean {
   if (
+    supports?.some(({ during }) => during.start < end && during.end > start) ||
     changes.some((change) => change.type === "edge" && change.during.start < end && change.during.end > start)
   )
     return false;
@@ -47,7 +48,9 @@ export function isQuiet(
   if (drives.some(({ wanted }) => !standsWithin(wanted, start, end)))
     return false;
   return [...movers, ...shifts].every(({ move }) => standsWithin(move, start, end))
-    && poses.every(({ led }) => led.every(({ curve }) => standsWithin(curve, start, end))) && laws.every((
-      { law },
-    ) => standsWithin(law.size, start, end));
+    && poses.every(({ led }) => led.every(({ curve }) => standsWithin(curve, start, end)))
+    && laws.every(({ law }) =>
+      standsWithin(law.size, start, end) &&
+      (law.type !== "fluid" || standsWithin(law.level ?? null, start, end)),
+    );
 }

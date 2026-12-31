@@ -27,7 +27,7 @@ export namespace IAutoMovieBicubicAtlas64 {
      */
     cells: number;
     /**
-     * First-counted cells in this chunk whose estimate exceeds toleranceMm
+     * First-counted cells in this chunk whose error exceeds toleranceMm
      * under retain-coarse policy; continued ranges do not count them again.
      */
     retainedCoarseCells: number;
@@ -39,9 +39,9 @@ export namespace IAutoMovieBicubicAtlas64 {
     /** Number of retained positive-area triangles emitted into this chunk. */
     triangles: number;
     /**
-     * Proposed triangles with exactly zero metre-space area. Nonfinite area
-     * instead stops patch emission and adds an arithmetic-unprocessed
-     * diagnostic.
+     * Proposed triangles whose published metre-space corners are exactly
+     * collinear. An overflowed corner position instead stops patch emission and
+     * adds an arithmetic-unprocessed diagnostic.
      */
     omittedZeroAreaTriangles: number;
     /**
@@ -50,8 +50,9 @@ export namespace IAutoMovieBicubicAtlas64 {
      */
     unresolvedVertexNormals: number;
     /**
-     * Largest represented cell's binary64 Taylor error estimate in millimetres;
-     * zero for an empty accumulator, not an outward-rounded certificate.
+     * Largest `ICell.error` of the cells with a face range in this chunk,
+     * millimetres, including the rounding of their halvings and corners. It is
+     * zero for an empty chunk.
      */
     maxErrorBoundMm: number;
   }
@@ -95,8 +96,8 @@ export namespace IAutoMovieBicubicAtlas64 {
      */
     v1: number;
     /**
-     * The owning cell's actual Taylor error estimate in millimetres, including
-     * an over-tolerance retained coarse cell.
+     * The owning cell's `ICell.error` in millimetres. A retained coarse cell can
+     * exceed the tolerance.
      */
     approximationBoundMm: number;
     /**
@@ -107,8 +108,8 @@ export namespace IAutoMovieBicubicAtlas64 {
     /** Number of consecutive retained triangles represented by this range. */
     triangleCount: number;
     /**
-     * Proposed faces with exactly zero metre-space area while emitting this
-     * range; nonfinite arithmetic terminates emission instead.
+     * Proposed faces of this range whose published metre-space corners are
+     * exactly collinear. An overflowed position terminates emission instead.
      */
     omittedZeroAreaTriangles: number;
   }
@@ -144,8 +145,13 @@ export namespace IAutoMovieBicubicAtlas64 {
      */
     grid: AutoMovieBernsteinGrid64;
     /**
-     * Binary64 same-parameter Taylor estimate Muu/8 + Muv/4 + Mvv/8 in
-     * millimetres; not an outward-rounded proof.
+     * Upper bound of the same-parameter distance between the patch and the
+     * cell's faces, millimetres. It is the Taylor sum Muu/8 + Muv/4 + Mvv/8
+     * rounded outward, plus the rounding of the halvings that made the cell and
+     * of its published corners.
+     *
+     * An unhalved cell without any second difference gives zero, which leaves
+     * out the rounding of its corners.
      */
     error: number;
   }

@@ -9,4 +9,5 @@ export interface IMountedModel {
   readonly bones: Map<string, THREE.Bone>;
   readonly skeletons: THREE.Skeleton[];
   readonly shapeParts: Map<string, IPreparedShapePart>;
+  readonly drivenMaterials: ReadonlyMap<string, THREE.MeshStandardMaterial[]>;
 }

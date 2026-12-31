@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
@@ -17,7 +17,7 @@ export function createHumanTestShoulder(factor: number = 1): IHumanTestShoulder 
   const at = (place: number, turn: number): Point => {
     ++reads;
     const angle: number = turn * Math.PI / 180;
-    return [100 * M.cos(angle), heightOf(place), 45 * M.sin(angle)];
+    return [100 * AutoMovieGeometryMath.cos(angle), heightOf(place), 45 * AutoMovieGeometryMath.sin(angle)];
   };
   return {
     // The join of the shoulders reads nothing else of a trunk.
@@ -30,7 +30,7 @@ export function createHumanTestShoulder(factor: number = 1): IHumanTestShoulder 
     half: 45,
     rows: Array.from({ length: 28 * factor + 1 }, (_, i) => Array.from({ length: 48 * factor }, (__, k): Point => {
       const angle: number = k * Math.PI / (24 * factor);
-      return [120 - 45 * M.cos(angle), 160 - 5 * i / factor, 45 * M.sin(angle)];
+      return [120 - 45 * AutoMovieGeometryMath.cos(angle), 160 - 5 * i / factor, 45 * AutoMovieGeometryMath.sin(angle)];
     })),
     reads: () => reads,
   };

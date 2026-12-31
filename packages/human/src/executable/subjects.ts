@@ -1,12 +1,10 @@
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
-import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
-import { HUMAN_CAPTURE_ADULT_AGE } from "./capture/HUMAN_CAPTURE_ADULT_AGE";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { type HumanCaptureMatrixName, HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
 import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
 import type { IHumanCaptureSurveyRequest } from "./capture/IHumanCaptureSurveyRequest";
-import { bareHumanParameters } from "./capture/bareHumanParameters";
+import { readHumanCommission } from "./capture/readHumanCommission";
 import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject";
 
 /*
@@ -17,14 +15,15 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * `f1` is the woman whose measures the forms were fitted on, and `f1-finished`
  * is the same woman finished. `f-average` and `m-average` are the averages of a
  * survey. `human` in
- * the props draws an explicit person under its own namespace instead, who must state
- * an age of at least `HUMAN_CAPTURE_ADULT_AGE`. Each is
+ * the props draws an explicit person under its own namespace instead. Each is
  * named `<person>@<pose>`, and each posed subject binds its skin once.
  *
  * The person switches skin, hair, brows and lashes. Judge the shape on
  * `f-average` and the appearance on `f-finished`, the same woman finished. An
  * explicit person is `human` as authored and `human.shape` without them. Both
- * sides share the prepared skin, the poses and the cameras.
+ * sides share the prepared skin, the poses and the cameras. A commission must
+ * state its age in completed years. Both views keep that age so every pose
+ * can enforce the same sportswear requirement.
  *
  * `survey` in the props adds the subject `<person>@survey`, which draws any pose of any person from any view:
  * `{"survey":[{"poses":["seated",{"name":"bow","stance":{"spine":[0.8]}}],"of":["body","knee"],"from":["front","right"]}]}`.
@@ -38,7 +37,8 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * `human@style-outfit` for a commissioned person.
  * `report` presents body poses, hand details and facial expressions.
  * `report-dressed` and `underwear` draw a matte figure in the author's underwear or a sports set, and
- * `dressed` the finished person in it.
+ * `dressed` the finished person in it. `sports` repeats the ten `underwear` views with the finish,
+ * then shows both profiles, hips and armholes in motion and the face through a head turn.
  * `outfit` draws a shirt, `outfit-coat` a coat over it and `outfit-hoodie` a hoodie,
  * each with trousers and cut to the neutral skin's own measures. A subject drapes
  * only the clothes that it shows. Use the beauty pass for garment colour.
@@ -69,20 +69,7 @@ export function subjects(props?: unknown): Readonly<
     Object.hasOwn(props, "human")
   ) {
     const { human } = props as { human: unknown };
-    const admission = AutoMovieHumanParameters.decode(
-      JSON.stringify(human),
-      "auto",
-    );
-    if (!admission.success)
-      throw new Error("Invalid capture parameters.", { cause: admission.errors });
-    const { parameters } = admission.value;
-    const { ageYears } = parameters.body;
-    if (ageYears === undefined || !(ageYears >= HUMAN_CAPTURE_ADULT_AGE))
-      throw new RangeError("Capture requires an explicit person to state an adult age.");
-    return commission({
-      human: { shape: "human.shape", parameters },
-      "human.shape": { shape: "human.shape", parameters: bareHumanParameters(parameters) },
-    }, survey);
+    return commission(readHumanCommission(human), survey);
   }
   const people: Record<string, IAutoMovieRenderDrawSubject> =
     commission(HUMAN_CAPTURE_PEOPLE, survey);

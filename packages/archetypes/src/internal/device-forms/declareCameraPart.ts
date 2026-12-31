@@ -1,6 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
+import type { AutoMovieArchetypeCamera } from "../models/props/instrument/AutoMovieArchetypeCamera";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { CAMERA_BUILD } from "../handheld-electronics/CAMERA_BUILD";
 import { CAMERA_MODELS } from "../handheld-electronics/CAMERA_MODELS";
@@ -49,18 +52,18 @@ export function declareCameraPart(
   // The shutter key's well narrows to its floor under the key's stroke.
   const keyDepth: Measure = times(shutter.depth, thickness);
   const travel: Measure = times(shutter.travel, thickness);
-  const well: Measure = times(shutter.diameter / 2, thickness);
+  const well: Measure = times(scaled<never>(0.5, shutter.diameter), thickness);
   const mouth: Measure = less(height, plus(keyDepth, times(shutter.room, travel)));
   const keyRadius: Measure = times(shutter.key, well);
   const keyTop: IObjectPart.Point = [barX, height, 0];
   const shoulder: Measure = times(made.shoulderWidth, thickness);
 
   const barrel: Measure = less(size.depth, thickness);
-  const barrelRadius: Measure = times(lens.diameter / 2, height);
+  const barrelRadius: Measure = times(scaled<never>(0.5, lens.diameter), height);
   const bore: Measure = times(lens.glass, barrelRadius);
-  const deep: Measure = times(1 - lens.set, barrel);
+  const deep: Measure = times(difference<never>(1, lens.set), barrel);
   const lensAt = (along: Measure): IObjectPart.IPlaced => ({
-    at: [plus(half, times(lens.x ?? 0, width)), times(0.5 + (lens.y ?? 0), height), plus(half, along)],
+    at: [plus(half, times(lens.x ?? 0, width)), times(sum<never>(0.5, lens.y ?? 0), height), plus(half, along)],
     turn: OBJECT_TURNS.Y_TO_POS_Z,
   });
 
@@ -75,11 +78,11 @@ export function declareCameraPart(
     boxPiece([times(across, width), times(up, height), RELIEF], {
       matter: "glass",
       drawn: true,
-      at: [x, y, times(side, plus(half, 0.5 * RELIEF))],
+      at: [x, y, times(side, plus(half, scaled<never>(0.5, RELIEF)))],
     });
   const screen: IObjectPart.Point = [
     plus(half, times(display.x ?? 0, width)),
-    times(0.5 + (display.y ?? 0), height),
+    times(sum<never>(0.5, display.y ?? 0), height),
     times(-1, half),
   ];
   const finder: IObjectPart.Point | null =
@@ -146,7 +149,7 @@ export function declareCameraPart(
       },
     },
     sites: {
-      button: {
+      buttonPush: {
         at: keyTop,
         surface: { type: "round", radius: keyRadius },
         matter: "aluminium",

@@ -3,13 +3,13 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeMixer } from "../models/architecture/interior/AutoMovieArchetypeMixer";
+import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { asPartUse } from "./asPartUse";
-import { declareMixerPart } from "./declareMixerPart";
 import { partFrame } from "./partFrame";
 import { partPort } from "./partPort";
 
@@ -17,6 +17,7 @@ import { partPort } from "./partPort";
  * Mount a reusable mixer onto a basin or kitchen sink deck of stated dimensions.
  */
 export function declareMixerDeckPart(
+  compose: typeof AutoMovieArchetypeMixer.compose,
   params: AutoMovieArchetypeMixer.IDeckParams = {},
 ): IAutoMoviePartAssembly {
   const width = params.width ?? 0.6;
@@ -27,13 +28,13 @@ export function declareMixerDeckPart(
   const mixerUse =
     params.mixer !== undefined
       ? asPartUse(params.mixer)
-      : A.use(declareMixerPart());
+      : AutoMovieArchetypePart.use(compose());
 
   const halfThickness = scaled(0.5, thickness);
   const negHalfThickness = scaled(-0.5, thickness);
   const mixerZ = sum(scaled(-0.5, depth), mixerInset);
 
-  const slab: IAutoMoviePartLeaf = A.leaf({
+  const slab: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width, height: thickness, depth },
       material,
@@ -45,39 +46,38 @@ export function declareMixerDeckPart(
     },
     sites: {
       top: {
-        frame: partFrame([0, halfThickness, 0]),
-        surface: { type: "rectangle", width, depth },
+        ...AutoMovieArchetypeContact.of({ frame: partFrame([0, halfThickness, 0]), shape: { type: "pad", width, depth } }),
         material,
       },
     },
     drawing: params.slabDrawing ?? JOINERY_DRESSES.top,
   });
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "slab",
     uses: {
-      slab: A.use(slab),
+      slab: AutoMovieArchetypePart.use(slab),
       mixer: mixerUse,
     },
     joins: {
-      mountMixer: A.fixed(
-        A.ref("slab", "mixerMount"),
-        A.ref("mixer", "mount"),
+      mountMixer: AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("slab", "mixerMount"),
+        AutoMovieArchetypePart.ref("mixer", "mount"),
       ),
     },
     ports: {
-      base: A.ref("slab", "base"),
-      mouth: A.ref("mixer", "mouth"),
+      base: AutoMovieArchetypePart.ref("slab", "base"),
+      mouth: AutoMovieArchetypePart.ref("mixer", "mouth"),
     },
     sites: {
-      top: A.ref("slab", "top"),
-      mouth: A.ref("mixer", "mouth"),
-      grip: A.ref("mixer", "grip"),
+      top: AutoMovieArchetypePart.ref("slab", "top"),
+      mouth: AutoMovieArchetypePart.ref("mixer", "mouth"),
+      grip: AutoMovieArchetypePart.ref("mixer", "grip"),
     },
     controls: {
-      tap: A.ref("mixer", "tap"),
-      lift: A.ref("mixer", "lift"),
-      ...(params.hasStream ? { pouring: A.ref("mixer", "pouring") } : {}),
+      tap: AutoMovieArchetypePart.ref("mixer", "tap"),
+      lift: AutoMovieArchetypePart.ref("mixer", "lift"),
+      ...(params.hasStream ? { pouring: AutoMovieArchetypePart.ref("mixer", "pouring") } : {}),
     },
   });
 }

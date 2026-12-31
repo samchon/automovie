@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
+import type { AutoMovieArchetypeUmbrella } from "../models/props/household/AutoMovieArchetypeUmbrella";
 
 /**
  * The build of an umbrella. All but the handle's length is estimated: no maker

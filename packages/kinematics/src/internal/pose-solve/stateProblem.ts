@@ -4,11 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
+import { createGroundReuse } from "../statement-measuring/createGroundReuse";
+import type { IGroundReuse } from "../statement-measuring/IGroundReuse";
 import { prepareGround } from "../statement-measuring/prepareGround";
 import { prepareSweepPlan } from "../statement-measuring/prepareSweepPlan";
-import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IPoseProblem } from "./IPoseProblem";
 import { askBegun } from "./askBegun";
 import { askSpeeds } from "./askSpeeds";
@@ -18,6 +20,7 @@ import { findJoints } from "./findJoints";
 import { keepLinks } from "./keepLinks";
 import { listFreedoms } from "./listFreedoms";
 import { prepareLimbs } from "./prepareLimbs";
+import type { preparePoseRig } from "./preparePoseRig";
 import { readFrames } from "./readFrames";
 import { settleQuestion } from "./settleQuestion";
 
@@ -29,10 +32,13 @@ import { settleQuestion } from "./settleQuestion";
  * the rigs keep, the common masses and the wanted speeds get numbers below 0, so that one
  * sweep of a pose serves everything that is read there.
  *
- * What cannot be stated is left out, and the problem tells it beside its answer.
+ * What cannot be stated is left out, and the problem tells it beside its answer. A mass that had
+ * to be assumed is told at its body in the staging, once for each body.
  */
 export function stateProblem(
   question: AutoMovieKinematicsPoseSolve.IProps,
+  layout?: typeof preparePoseRig,
+  reuse: IGroundReuse = createGroundReuse(),
 ): IPoseProblem {
   const findings: StagedFinding[] = [];
   const props: AutoMovieKinematicsPoseSolve.IProps = settleQuestion(
@@ -43,7 +49,7 @@ export function stateProblem(
   const ascending = (numbers: readonly number[]): readonly number[] => [...new Set(numbers)].sort(
     (a: number, b: number): number => a - b,
   );
-  const { bodies, bodyIndex, freedoms } = listFreedoms(props);
+  const { bodies, bodyIndex, freedoms, layouts } = listFreedoms(props, layout);
   const statements: readonly number[] = ascending(
     [...part.statements].filter(
       (number: number): boolean => staging.statements[number]!.rank !== null,
@@ -57,8 +63,19 @@ export function stateProblem(
       (number: number): boolean => staging.statements[number]!.statement.type === "coupling",
     ),
   );
-  const ground = prepareGround(props, [...statements, ...ties, ...additions]);
-  findings.push(...ground.findings);
+  const ground = prepareGround(props, [...statements, ...ties, ...additions], "solve", reuse);
+  const assumed: Set<StagedFinding> = new Set();
+  const weighBody = (body: number): readonly IAutoMovieRigMass[] => {
+    const weighed = reuse.weigh(staging.bodies[body]!.rig);
+    for (const finding of weighed.findings) {
+      assumed.add(finding);
+      findings.push({ ...finding, segments: ["bodies", body] });
+    }
+    return weighed.masses;
+  };
+  // The ground names a link by its number in its rig, which the staging has no place for.
+  for (const body of ground.masses?.keys() ?? []) weighBody(body);
+  findings.push(...ground.findings.filter((finding) => !assumed.has(finding)));
 
   const asks: Map<number, readonly StatementAsk[]> = new Map(ground.asks);
   const wanted: readonly (readonly StatementAsk[])[] = statements.map(
@@ -88,6 +105,7 @@ export function stateProblem(
     staging.staging.tolerance,
     next,
     findings,
+    layouts,
   );
   const joints: readonly IPoseProblem.IKeptFrames[] = [
     ...closed,
@@ -121,10 +139,11 @@ export function stateProblem(
     statements,
     next,
     findings,
+    reuse.questions,
   );
   const speeds: readonly IPoseProblem.ISpeed[] = [
     ...wished,
-    ...askBegun(props, statements, next - wished.length, findings),
+    ...askBegun(props, statements, next - wished.length, findings, reuse.questions?.holds),
   ];
   for (const { number, ask } of speeds) asks.set(number, [ask]);
 
@@ -133,12 +152,14 @@ export function stateProblem(
     ...masses.map(({ rank }) => rank),
     ...(solids?.pairs ?? []).map(({ rank }) => rank),
   ]);
+  const patches = pairedPatches(props, statements, asks);
   const ranks: readonly IPoseProblem.IRank[] = [
     { phase: 0, rank: 0 },
     ...(ties.length > 0 ? [{ phase: 0, rank: 1 }] : []),
     ...declared.map((rank: number): IPoseProblem.IRank => ({ phase: 1, rank })),
     ...(additions.length > 0 ? [{ phase: 2, rank: 0 }] : []),
     ...(moved.some(({ keeps }) => keeps === true) ? [{ phase: 2, rank: 1 }] : []),
+    ...(patches ? [{ phase: 2, rank: 2 }] : []),
     ...(bends.length > 0 ? [{ phase: 3, rank: 0 }] : []),
     ...(masses.some(({ edges }) => edges.length > 0) ? [{ phase: 4, rank: 0 }] : []),
   ];
@@ -147,13 +168,8 @@ export function stateProblem(
     ground.masses ?? [],
   );
   for (const { bodies: group } of masses) {
-    for (const body of group) {
-      if (!massMap.has(body)) {
-        const weighed = weighLinks(staging.bodies[body]!.rig);
-        massMap.set(body, weighed.masses);
-        findings.push(...weighed.findings);
-      }
-    }
+    for (const body of group)
+      if (!massMap.has(body)) massMap.set(body, weighBody(body));
   }
   return {
     props,
@@ -172,6 +188,7 @@ export function stateProblem(
     bodies,
     bodyIndex,
     ranks,
+    ...(patches && { patches }),
     joints,
     bends,
     limbs,
@@ -180,4 +197,56 @@ export function stateProblem(
     speeds,
     findings,
   };
+}
+
+/**
+ * Patches pinned on separate branches of a body for the same hold can share
+ * the load across their faces. Prefer that over balancing on their edges.
+ * A branch on its own can roll through a step. A sliding or turning support
+ * and patches released at different moments get no such preference.
+ * Several pins on one branch already set its direction between them.
+ * Giving its faces separate tilt goals would resist a shift of weight.
+ */
+function pairedPatches(
+  { staging, seconds, second }: AutoMovieKinematicsPoseSolve.IProps,
+  statements: readonly number[],
+  asks: ReadonlyMap<number, readonly StatementAsk[]>,
+): ReadonlySet<number> | undefined {
+  if (statements.length < 2) return undefined;
+  const groups = new Map<string, { readonly branches: Set<number>; readonly pins: number[] }>();
+  for (const number of statements) {
+    const { statement, from, to, cuts } = staging.statements[number]!;
+    if (statement.type !== "relation" || from === to || cuts.length) continue;
+    for (const ask of asks.get(number)!) {
+      if (ask.type !== "hold" || ask.surfaces !== null ||
+        ask.b.type !== "fixed" || ask.b.body < 0 || ask.b.link <= 0 || ask.b.site < 0)
+        continue;
+      const { body, link, site } = ask.b;
+      const { rig } = staging.bodies[body]!;
+      if (rig.rig.sites?.[site]?.surface.type !== "patch" ||
+        !ask.directions.slice(0, 3).every((one) => one?.type === "range" && one.least === 0 && one.most === 0) ||
+        !ask.directions.some((one, axis) => (axis === 3 || axis === 5) &&
+          one?.type === "range" && one.most > 0 && one.least === -one.most && one.most < Infinity) ||
+        liveBodiesOfFrame(ask.a, seconds, second).length)
+        continue;
+      let branch = link;
+      while (rig.links[branch]!.parent > 0) branch = rig.links[branch]!.parent;
+      // The pose can be read on a local clock where distinct moments both
+      // have second zero. Group by their declared identities.
+      const key = `${body}/${from}/${to}`;
+      const group = groups.get(key);
+      if (!group) groups.set(key, { branches: new Set([branch]), pins: [number] });
+      else {
+        group.branches.add(branch);
+        group.pins.push(number);
+      }
+    }
+  }
+  let pairs: Set<number> | undefined;
+  for (const { branches, pins } of groups.values())
+    if (branches.size > 1 && branches.size === pins.length) {
+      pairs ??= new Set();
+      for (const pin of pins) pairs.add(pin);
+    }
+  return pairs;
 }

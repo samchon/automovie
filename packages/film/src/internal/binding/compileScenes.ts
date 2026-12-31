@@ -1,8 +1,11 @@
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
   IAutoMovieStagingCompilation,
+  IAutoMovieStagingReport,
 } from "@automovie/interface";
 
 import type { IRatio } from "../edit-clock/IRatio";
@@ -11,8 +14,15 @@ import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
 import type { ICompiledScene } from "./ICompiledScene";
 import type { IFilmResult } from "./IFilmResult";
+import type { IReportRead } from "./IReportRead";
 import { eachOwner } from "./eachOwner";
 import { resolveBound } from "./resolveBound";
+import { traceRequest } from "./traceRequest";
+
+const EMPTY_REPORT: IAutoMovieStagingReport = {
+  type: "staging-report",
+  statements: [],
+} as unknown as IAutoMovieStagingReport;
 
 /**
  * Compile the scenes of some shots and those that went before them, each once and
@@ -24,70 +34,181 @@ import { resolveBound } from "./resolveBound";
  * @returns The scene of each shot in the order of the shots. Null for null.
  */
 export function compileScenes(
-  request: Pick<IAutoMovieCompilerRequest, "staging">,
-  shots: readonly (Pick<IBinding.IProjected, "scene" | "staging" | "before"> | null)[],
-): readonly (ICompiledScene | null)[] {
-  // The scenes that went before decide how a scene begins, so its place in the tree is known by the whole row.
-  const first: Map<string, INode> = new Map();
-  return shots.map((shot): ICompiledScene | null => {
+  request: Pick<IAutoMovieCompilerRequest, "staging" | "trace">,
+  shots: readonly (Pick<IBinding.IProjected, "scene" | "staging" | "before" | "chain"> | null)[],
+  modes?: readonly ("full" | "clock")[],
+): readonly (INode | null)[] {
+  // The parent identifies the whole prefix. Collect all demand before choosing
+  // motion or full compilation, regardless of how a shot described that prefix.
+  const first = new Map<string, IPlan>();
+  const linked = new Map<IBinding.IEarlierNode, IPlan>();
+  const order: IPlan[] = [];
+  function admit(
+    earlier: IPlan | null,
+    scene: IBinding.IEarlier["scene"],
+    staging: IBinding.IEarlier["staging"],
+    at: IBinding.IEarlier["at"] | undefined,
+  ): IPlan {
+    const siblings = earlier?.later ?? first;
+    // This short local key is the complete owner and bound, including
+    // occurrence passes and signed zero. It never encodes a predecessor.
+    const key = AutoMovieGeometryPlainContentOperations.encodePlainContent([eachOwner(scene), eachOwner(staging), at]).bytes.join(",");
+    const known = siblings.get(key);
+    if (known) return known;
+    const plan: IPlan = { earlier, later: new Map(), staging, at, full: false };
+    order.push(plan);
+    siblings.set(key, plan);
+    return plan;
+  }
+  function visit(end: IBinding.IEarlierNode): IPlan {
+    const steps: IBinding.IEarlierNode[] = [];
+    let node: IBinding.IEarlierNode | null = end;
+    while (node && !linked.has(node)) {
+      steps.push(node);
+      node = node.earlier;
+    }
+    let parent: IPlan | null = node && linked.get(node)!;
+    while (steps.length) {
+      const step = steps.pop()!;
+      parent = admit(parent, step.scene, step.staging, step.at);
+      linked.set(step, parent);
+    }
+    return parent!;
+  }
+  const selected = shots.map((shot, index): IPlan | null => {
     if (!shot) return null;
-    const row: readonly Pick<IBinding.IEarlier, "scene" | "staging">[] = [
-      { scene: shot.scene, staging: shot.staging.selection },
-      ...shot.before,
-    ];
-    return row.reduceRight<INode | null>((earlier, { scene, staging }, i) => {
-      const known: Map<string, INode> = earlier ? earlier.later : first;
-      const key: string = JSON.stringify(eachOwner(scene));
-      let node: INode | undefined = known.get(key);
-      if (!node) {
-        node = {
-          ...compileScene(request, staging, earlier, shot.before[i]?.at),
-          later: new Map(),
-        };
-        known.set(key, node);
-      }
-      return node;
-    }, null);
+    let plan: IPlan;
+    if (shot.chain) plan = visit(shot.chain);
+    else {
+      let parent: IPlan | null = null;
+      const row = shot.before;
+      for (let i = row.length - 1; i >= 0; --i)
+        parent = admit(parent, row[i]!.scene, row[i]!.staging, row[i + 1]?.at);
+      plan = admit(parent, shot.scene, shot.staging.selection, row[0]?.at);
+    }
+    if (modes?.[index] !== "clock") plan.full = true;
+    return plan;
   });
+  for (const plan of order)
+    plan.value = compileScene(request, plan.staging, plan.earlier?.value ?? null, plan.at, plan.full);
+  return selected.map((plan) => plan?.value ?? null);
+}
+
+interface IPlan {
+  readonly earlier: IPlan | null;
+  readonly later: Map<string, IPlan>;
+  readonly staging: IBinding.IEarlier["staging"];
+  readonly at: IBinding.IEarlier["at"] | undefined;
+  full: boolean;
+  value?: INode;
 }
 
 interface INode extends ICompiledScene {
-  /** The scenes that go on from it, by their owners. */
-  readonly later: Map<string, INode>;
+  readonly earlier: INode | null;
+  readonly direct: readonly IAutoMovieCompilerDependency[];
+}
+
+/** Materialize just the requested chain, in the order of its reads. */
+function dependenciesOf(scene: INode): readonly IAutoMovieCompilerDependency[] {
+  const rows: IAutoMovieCompilerDependency[] = [];
+  for (let node: INode | null = scene; node; node = node.earlier)
+    for (let i = node.direct.length - 1; i >= 0; --i)
+      rows.push(node.direct[i]!);
+  return rows.reverse();
 }
 
 /** @param at The moment of the earlier scene at which this one begins. */
 function compileScene(
-  request: Pick<IAutoMovieCompilerRequest, "staging">,
+  request: Pick<IAutoMovieCompilerRequest, "staging" | "trace">,
   staging: IAutoMovieCompilerSelection<"staging">,
-  earlier: ICompiledScene | null,
+  earlier: INode | null,
   at: IBinding.IEarlier["at"] | undefined,
-): ICompiledScene {
+  needsReport: boolean,
+): INode {
+  let handoffReport: IReportRead | undefined;
+  const direct: IAutoMovieCompilerDependency[] = [];
+  function onReport(): void {
+    if (!earlier?.reportRead) return;
+    handoffReport = earlier.reportRead;
+    direct.push(handoffReport.dependency);
+  }
   const faults: ICompiledScene["faults"][number][] = [];
   const before: IAutoMovieStagingCompilation | null = earlier &&
     earlier.result.value;
   const asked: IAutoMovieCompilerStaging.IRequest = {
     staging,
-    ...(before && at && {
+    ...(earlier && before && at && {
       continues: {
         motion: before.motion,
-        second: secondOf(before, at, faults),
+        second: secondOf(earlier, before, at, faults, onReport),
       },
     }),
   };
+
+  const hasEarlierFindings = earlier !== null && (
+    earlier.hasEarlierFindings === true || !earlier.result.success ||
+    !!earlier.result.warnings?.length || faults.length > 0 ||
+    (handoffReport !== undefined &&
+      (!handoffReport.value.success || !!handoffReport.value.warnings?.length))
+  );
+  if (!needsReport && typeof request.staging.motion === "function") {
+    const traced = traceRequest(request, () => request.staging.motion(asked));
+    const motionResult = traced.value;
+    const result: ReturnType<IAutoMovieCompilerStaging["compile"]> =
+      motionResult.success
+        ? {
+            ...motionResult,
+            value: { motion: motionResult.value, report: EMPTY_REPORT },
+          }
+        : {
+            ...motionResult,
+            value:
+              motionResult.value === null
+                ? null
+                : { motion: motionResult.value, report: EMPTY_REPORT },
+          };
+    direct.push(traced.dependency);
+    let read: IReportRead | undefined;
+    const readReport = (): Pick<IAutoMovieStagingReport, "statements"> | null => {
+      if (typeof request.staging.report !== "function") return null;
+      read ??= traceRequest(request, () => request.staging.report(asked));
+      return read.value.value;
+    };
+    return {
+      staging,
+      asked,
+      result,
+      readReport,
+      get reportRead() { return read; },
+      earlier,
+      hasEarlierFindings,
+      direct,
+      handoffReport,
+      get dependencies() { return dependenciesOf(this); },
+      faults,
+    };
+  }
+  const traced = traceRequest(request, () => request.staging.compile(asked));
+  direct.push(traced.dependency);
   return {
     staging,
     asked,
-    result: request.staging.compile(asked),
+    result: traced.value,
     earlier,
+    hasEarlierFindings,
+    direct,
+    handoffReport,
+    get dependencies() { return dependenciesOf(this); },
     faults,
   };
 }
 
 function secondOf(
+  earlier: ICompiledScene,
   compiled: IAutoMovieStagingCompilation,
   bound: IBinding.IEarlier["at"],
   faults: ICompiledScene["faults"][number][],
+  onReport: () => void,
 ): number {
   const { end } = compiled.motion.interval;
   function tell(expected: string, reason: string, fix: string): void {
@@ -100,7 +221,7 @@ function secondOf(
   }
   const time: IRatio | null = resolveBound(
     bound,
-    (moment): IFilmResult<number> => stagedBound(compiled, moment),
+    (moment): IFilmResult<number> => stagedBound(compiled, moment, earlier, onReport),
     (errors): void => {
       for (const { expected, reason, fix } of errors)
         tell(expected, reason, fix);

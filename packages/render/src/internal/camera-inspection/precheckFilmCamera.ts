@@ -13,6 +13,7 @@ import { placeDrawLayer } from "../draw-session/placeDrawLayer";
 import { readLayerTime } from "../draw-session/readLayerTime";
 import { updateInspectionTransforms } from "../draw-session/updateInspectionTransforms";
 import type { IFilmBodies } from "../production-scheduling/IFilmBodies";
+import { listStagedPlays } from "../production-scheduling/listStagedPlays";
 import { prepareFilmBodies } from "../production-scheduling/prepareFilmBodies";
 import { productionTimeline } from "../production-scheduling/productionTimeline";
 import { readFilmRaster } from "../production-scheduling/readFilmRaster";
@@ -57,8 +58,9 @@ export async function precheckFilmCamera(
           seekShot(shot, local, filmTime),
       }),
     };
+    const staged = reader && listStagedPlays(reader, layout);
     const bodies: IFilmBodies | undefined = reader &&
-      prepareFilmBodies(reader, production.playback?.bodies?.bind(production.playback), layout);
+      prepareFilmBodies(reader, production.playback?.bodies?.bind(production.playback), layout, undefined, staged);
     let targetsAt: ReturnType<typeof prepareFilmCameraTargets> | undefined;
     const entries: readonly IAutoMoviePlaybackEntry[] = cut?.entries ?? [
       { entry: 0, shot: name, start: 0, played: film.durationSeconds, offset: 0 },
@@ -91,7 +93,7 @@ export async function precheckFilmCamera(
               shot: { path: entry.shot, time: local },
             },
           };
-          targetsAt ??= prepareFilmCameraTargets(production);
+          targetsAt ??= prepareFilmCameraTargets(production, staged);
           return { scene, camera, targets: targetsAt(sample, entryId) };
         },
       }),

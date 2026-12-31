@@ -1,7 +1,9 @@
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
-import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCar } from "../../templates/vehicles/AutoMovieArchetypeCar";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { pairedPartCases } from "./internal/pairedPartCases";
 import { travelEndState } from "./internal/travelEndState";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A sedan's driver seat at both Class A seat heights of its package. */
 function sedan(
@@ -10,7 +12,7 @@ function sedan(
 ): Readonly<Record<string, IArchetypeCase>> {
   return {
     [`car-sedan-${model}`]: {
-      create: () => AutoMovieArchetypeCar.create({ ...CAR_INPUTS.sedan, kind: "sedan", model, seatHeight }, 7),
+      create: () => asPartCase("case", AutoMovieArchetypeCar.part({ ...CAR_INPUTS.sedan, kind: "sedan", model, seatHeight }), { seed: 7 }),
       promises: [
         {
           name: "the driver's seat stands on its cushion's top",
@@ -44,7 +46,7 @@ function slidingDoor(
 ): Readonly<Record<string, IArchetypeCase>> {
   return {
     [`car-van-sliding-door-${name}`]: {
-      create: () => AutoMovieArchetypeCar.create({ ...CAR_INPUTS.van, kind: "van", drive: "left" }, 7),
+      create: () => asPartCase("case", AutoMovieArchetypeCar.part({ ...CAR_INPUTS.van, kind: "van", drive: "left" }), { seed: 7 }),
       state,
       promises: [
         {
@@ -77,17 +79,34 @@ function slidingDoor(
  * behind it at full recline.
  */
 export const carCases: Readonly<Record<string, IArchetypeCase>> = {
+  ...pairedPartCases("car-part-cockpit", () => AutoMovieArchetypeCar.part({
+    kind: "sedan",
+    cockpit: { transmission: "manual", start: "button", parkingBrake: "lever" },
+  }), {
+    promises: [
+      {
+        name: "the release stands 2 mm above its buckle until pressed",
+        read: {
+          type: "distance",
+          from: { site: "driverSeatbeltBuckle" },
+          to: { site: "driverSeatbeltRelease" },
+          along: "y",
+        },
+        equals: 0.002,
+      },
+    ],
+  }),
   ...sedan("corolla", 0.127),
   ...sedan("camry", 0.405),
   "car-van-transit-l1": {
     create: () =>
-      AutoMovieArchetypeCar.create({
+      asPartCase("case", AutoMovieArchetypeCar.part({
         ...CAR_INPUTS.van,
         kind: "van",
         model: "transitL1",
         drive: "left",
         recline: 30,
-      }, 7),
+      }), { seed: 7 }),
     state: { driverSeatBack: 30, passengerSeatBack: 30 },
     promises: [
       {
@@ -107,13 +126,13 @@ export const carCases: Readonly<Record<string, IArchetypeCase>> = {
   ...slidingDoor("open", travelEndState("slidingDoor")),
   "car-pickup-ranger-4x2": {
     create: () =>
-      AutoMovieArchetypeCar.create({
+      asPartCase("case", AutoMovieArchetypeCar.part({
         ...CAR_INPUTS.pickup,
         kind: "pickup",
         model: "ranger4x2",
         drive: "right",
         recline: 30,
-      }, 7),
+      }), { seed: 7 }),
     state: { rearSeatBack: 30 },
     promises: [
       {

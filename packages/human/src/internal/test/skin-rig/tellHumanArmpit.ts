@@ -7,7 +7,7 @@
  * from packages/human. The digest names an archive under `node_modules/.cache/automovie/archive/skin`, and the person of
  * `HUMAN_TEST_PEOPLE` states the girth and the height of the armpit. No picture is drawn.
  */
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_CAPTURE_STANCES } from "../../../executable/capture/HUMAN_CAPTURE_STANCES";
@@ -29,14 +29,14 @@ function main([digest, person = "averageWoman"]: readonly string[]): void {
   const tell = (title: string): void => {
     const positions: Float64Array = Float64Array.from(instance.positions(), (one) => 1000 * one);
     const at = (name: string): IAutoMovieVector3 =>
-      V.scale(instance.resolvedBones().find(({ bone }) => bone === name)!.worldPosition, 1000);
+      AutoMovieGeometryVector3.scale(instance.resolvedBones().find(({ bone }) => bone === name)!.worldPosition, 1000);
     const [shoulder, elbow]: [IAutoMovieVector3, IAutoMovieVector3] = [at("leftUpperArm"), at("leftLowerArm")];
-    const up: IAutoMovieVector3 = V.normalize(V.subtract(elbow, shoulder));
-    const front: IAutoMovieVector3 = V.normalize(V.cross(V.cross(up, { x: 1, y: 0, z: 0 }), up));
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(elbow, shoulder));
+    const front: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.cross(up, { x: 1, y: 0, z: 0 }), up));
     const cut: ReturnType<typeof prepareHumanSkinContours> = prepareHumanSkinContours({ positions, indices: skin.bodyMesh.indices! });
     const read = (way: number): string => {
-      const point: IAutoMovieVector3 = V.add(shoulder, V.scale(up, way));
-      const tape: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(cut(point, up), point, { left: V.cross(up, front), front, up });
+      const point: IAutoMovieVector3 = AutoMovieGeometryVector3.add(shoulder, AutoMovieGeometryVector3.scale(up, way));
+      const tape: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(cut(point, up), point, { left: AutoMovieGeometryVector3.cross(up, front), front, up });
       if (!tape) return `${way.toFixed(0)} none`;
       // An outline that also runs round the trunk reaches over the middle of the body.
       const whole: boolean = tape.contour.points.some(({ z }) => z * shoulder.z < 0);

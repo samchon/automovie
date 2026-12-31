@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { PRESSED } from "../contact-surfaces/PRESSED";
@@ -42,8 +42,8 @@ export function declareHandgunHold(
                 outer: rectangleOutline<Dimension>(grip, gripDepth),
                 holes: [
                   rectangleOutline<Dimension>(
-                    grip - 2 * well,
-                    difference(gripDepth, 2 * well),
+                    difference<Dimension>(grip, scaled<Dimension>(2, well)),
+                    difference(gripDepth, scaled<Dimension>(2, well)),
                   ),
                 ],
                 depth: height,

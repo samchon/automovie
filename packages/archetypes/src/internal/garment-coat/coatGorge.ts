@@ -22,38 +22,37 @@ export function coatGorge(props: {
   shoulder: Coordinate;
   /** Way from the front's edge to the shoulder along `X`. */
   way: 1 | -1;
-  /** How far the front's edge lies past the centre. */
-  lap: number;
+  /** Signed edge on the front, supplied by the collar drawing. */
+  lap: Coordinate;
   halfNeck: number;
   torso: number;
   standHeight: number;
   /** Width of the lapel from its roll line to its point. */
   lapel: number;
   notch: number;
-  /** Degrees between the free ends of the collar and the lapel, the source's `collarNotchAngle`. */
-  notchAngle?: number;
 }): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const { prefix = "", edge, start, shoulder, way, lap, halfNeck, torso, standHeight, lapel, notch, notchAngle = 45 } = props;
+  const { prefix = "", edge, start, shoulder, way, lap, halfNeck, torso, standHeight, lapel, notch } = props;
   const id = (name: string): string => prefix + name;
   /** A direction by its degrees above the neckline of the front, on the side of its edge. */
-  const turn = (degrees: number): Coordinate => ({
-    at: way === 1 ? 180 - degrees : degrees,
+  const turn = (tip: boolean): Coordinate => ({
+    at: way === 1 ? 180 : 0,
+    ...(tip && { plus: { "gorge.angle": -way } }),
     of: [{ measure: "angle", from: id("break"), to: id("side"), times: -way }],
   });
   return [
     // The front's own neckline, whose slope the level seam meets.
-    { type: "point", id: id("break"), x: -lap, y: { at: 0, plus: { "front.neck": 1 } } },
+    { type: "point", id: id("break"), x: lap, y: { at: 0, plus: { "front.neck": 1 } } },
     { type: "point", id: id("side"), x: halfNeck, y: { at: torso, plus: { "front.shoulderRise": 1 } } },
     { type: "point", id: id("gorge"), x: start, y: 0 },
-    { type: "shift", id: id("level"), from: id("gorge"), degrees: turn(0), length: lapel },
+    { type: "shift", id: id("level"), from: id("gorge"), degrees: turn(false), length: lapel },
     {
       type: "meet", id: id("roll"),
       a: [{ x: edge, y: 0 }, { x: shoulder, y: standHeight }],
       b: [id("gorge"), id("level")],
     },
-    { type: "shift", id: id("notch"), from: id("roll"), degrees: turn(0), length: lapel - notch },
-    { type: "shift", id: id("point"), from: id("roll"), degrees: turn(0), length: lapel },
-    { type: "shift", id: id("tip"), from: id("notch"), degrees: turn(notchAngle), length: notch },
+    { type: "shift", id: id("notch"), from: id("roll"), degrees: turn(false), length: { at: 0, plus: { "gorge.length": 1 } } },
+    { type: "shift", id: id("point"), from: id("roll"), degrees: turn(false), length: lapel },
+    { type: "shift", id: id("tip"), from: id("notch"), degrees: turn(true), length: notch },
   ];
 }
 

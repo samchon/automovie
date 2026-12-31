@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { carryingFrame } from "./carryingFrame";
+import { movementIndex } from "./movementIndex";
 import { wayToLink } from "./wayToLink";
 
 /**
@@ -19,7 +20,8 @@ export function coordinatesOnWay(
   staging: IAutoMovieResolvedStaging,
   pieces: readonly IAutoMovieResolvedPieces[],
   unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
-  whole: ReadonlySet<number> = new Set(),
+  whole?: ReadonlySet<number>,
+  holdersByBody: ReadonlyMap<number, ReadonlySet<number>> = movementIndex({ pieces }).holders,
 ): ReadonlyMap<number, ReadonlySet<number>> {
   const found: Map<number, Set<number>> = new Map();
   const bodies: Set<number> = new Set(whole);
@@ -27,23 +29,12 @@ export function coordinatesOnWay(
     { body, coordinates }: IAutoMovieResolvedPart.IUnknown,
   ): void => {
     bodies.add(body);
-    if (whole.has(body)) return;
+    if (whole?.has(body)) return;
     const own: Set<number> = found.get(body) ?? new Set();
     found.set(body, own);
     for (const coordinate of coordinates) own.add(coordinate);
   };
   unknowns.forEach(add);
-  const holdersByBody: Map<number, Set<number>> = new Map();
-  for (let i: number = 0; i < pieces.length; ++i) {
-    const one: IAutoMovieResolvedPieces = pieces[i]!;
-    if (one.place === null || one.holder < 0) continue;
-    let set: Set<number> | undefined = holdersByBody.get(one.body);
-    if (set === undefined) {
-      set = new Set();
-      holdersByBody.set(one.body, set);
-    }
-    set.add(one.holder);
-  }
   // A set is read on while it grows, so the holder of a holder is found as well.
   for (const body of bodies) {
     const holders: ReadonlySet<number> | undefined = holdersByBody.get(body);

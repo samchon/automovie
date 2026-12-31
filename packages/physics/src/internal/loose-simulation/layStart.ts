@@ -9,9 +9,9 @@ import { createUpright } from "./createUpright";
 import { layArc } from "./layArc";
 import { layJoints } from "./layJoints";
 import { layOver } from "./layOver";
+import { prepareRootReads } from "./prepareRootReads";
 import { readEnd } from "./readEnd";
 import { readOpen } from "./readOpen";
-import { readRootFrame } from "./readRootFrame";
 import { readTies } from "./readTies";
 import { spotEnd } from "./spotEnd";
 import { squared } from "./squared";
@@ -79,15 +79,18 @@ export function layStart(
   layJoints(one, turns, rigids, second);
 
   const places: Float64Array = new Float64Array(3 * masses.length);
-  for (const { index, declared, first, count, mesh } of matters) {
+  const rootOf: (index: number) => Float64Array | null = prepareRootReads(one, rigids, second, "right");
+  for (const { index, part, declared, first, count, mesh } of matters) {
+    const fit = one.props.supports?.find(({ body, part: sheet, during, closes = 0 }) =>
+      part.body === body && part.loose === sheet &&
+      during.start + closes <= second && second < during.end);
+    const fitted: Float64Array | null | undefined = fit?.read(second, "after");
+    if (fitted && fitted.length === declared.rest.length) {
+      places.set(blendPoints(mesh, fitted), 3 * first);
+      continue;
+    }
     const { body } = bodies[index];
-    const root: Float64Array | null = readRootFrame(
-      one,
-      index,
-      rigids,
-      second,
-      "right",
-    );
+    const root: Float64Array | null = rootOf(index);
     if (!root)
       report.tell("missing", body, "the movement of the root in the world", `Loose part "${declared.id}" begins as body ${body} carries it, and the root of that body is not given in the world. It is laid as if that root stood upright at the origin.`, "Give the root in the world, or the state at the begin.");
     const frame: Float64Array = root ?? createUpright();
@@ -139,9 +142,17 @@ export function layStart(
     const beside: readonly number[] = offset && frame
       ? turnVector(frame, offset, 1)
       : [0, 0, 0];
-    const seat: readonly number[] = place.map(
-      (value, axis) => value - beside[axis],
-    );
+    // Translate the nearer vertex by the gap at the held material point.
+    // A cord already passing through the hold must keep its rest shape.
+    const seat: readonly number[] = place.map((value, axis) => {
+      const target: number = value - beside[axis]!;
+      if (!given.along) return target;
+      const held: number = near.points.reduce(
+        (sum, point, i) => sum + near.weights[i]! * places[3 * point + axis]!,
+        0,
+      );
+      return places[3 * loose.points[0]! + axis]! + (target - held);
+    });
     // Hold directions live in `b`'s axes. Only project onto a subspace when `b`'s axes are
     // known in world space (`b` is firm, or `b` has no loose site so its axes are world axes);
     // when `b` carries a deformable loose site (such as a cord tangent frame), its final axes
@@ -191,7 +202,7 @@ export function layStart(
     { points },
   ) => owners[points[0]] === number), distance);
 
-  for (const { index, first, count, start, cord } of cords) {
+  for (const { index, first, count, start, pieces: cordPieces, cord } of cords) {
     const own: readonly number[] = Array.from({ length: count }, (_, point) => first + point).filter(
       (point) => spots.has(point),
     );
@@ -203,7 +214,15 @@ export function layStart(
         ),
       );
     }
-    if (own.length === 0 || Math.max(...own.map(miss)) <= distance) {
+    let minCordPiece: number = Infinity;
+    for (let piece: number = start; piece < start + cordPieces; ++piece) {
+      const pieceLen: number = lengths[piece]!;
+      if (pieceLen > 0 && pieceLen < minCordPiece) minCordPiece = pieceLen;
+    }
+    const snapLimit: number = minCordPiece < Infinity
+      ? Math.min(distance, 0.005 * minCordPiece)
+      : distance;
+    if (own.length === 0 || Math.max(...own.map(miss)) <= snapLimit) {
       for (const point of own) places.set(spots.get(point)!, 3 * point);
       continue;
     }
@@ -240,11 +259,13 @@ export function layStart(
         chord[0] * chord[0] + chord[1] * chord[1] + chord[2] * chord[2],
       );
       let whole: number = 0;
-      for (let point: number = from; point < to; ++point)
-        whole += lengths[start +
-        ((point -
-        first) %
-        count)];
+      let minPiece: number = Infinity;
+      for (let point: number = from; point < to; ++point) {
+        const pieceLen: number = lengths[start + ((point - first) % count)]!;
+        whole += pieceLen;
+        if (pieceLen > 0 && pieceLen < minPiece) minPiece = pieceLen;
+      }
+      if (whole <= 0) continue;
       const deep: number = Math.sqrt(Math.max(0, whole * whole - apart * apart)) /
         2;
       const down: readonly number[] = sag(chord, apart, [
@@ -252,7 +273,14 @@ export function layStart(
         gravity.y,
         gravity.z,
       ]);
-      const arc = cord.bend > 0 ? layArc(whole, apart) : null;
+      // Bound endpoint chord mismatch by the shortest affected piece and caller distance tolerance
+      // so pinning the final endpoint does not tilt or stretch a short last edge beyond 0.5 deg / 0.5%.
+      const arcTolerance: number = Math.min(
+        0.005 * whole,
+        distance / 4,
+        minPiece < Infinity ? 0.005 * minPiece : 0.005 * whole,
+      );
+      const arc = cord.bend > 0 ? layArc(whole, apart, arcTolerance) : null;
       if (arc && deep > distance && to < from + count)
         report.tell("missing", [bodies[index].body, to - from], "a state at the begin, where several rests are possible", `Cord "${cord.id}" of body ${bodies[index].body} resists a bend, and between points ${from - first} and ${(to - first) % count} it is ${whole - apart} metres longer than its holds are apart. It may rest on more than one side. That to which the weight pulls is taken, or any where the weight pulls along it.`, "Give the state at the begin on the side that is wanted.");
       const ahead: readonly number[] = apart > 0

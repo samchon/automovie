@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
+import type { AutoMovieArchetypeCompactMirror } from "../models/props/household/AutoMovieArchetypeCompactMirror";
 
 /** Authored colors of both mirrors; none was matched to a product. */
 export const COMPACT_MIRROR_COLORS: Readonly<AutoMovieArchetypeCompactMirror.IColors> = {

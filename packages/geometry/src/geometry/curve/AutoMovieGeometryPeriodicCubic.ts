@@ -8,9 +8,11 @@ import type { IAutoMoviePeriodicCubic } from "../construction/IAutoMoviePeriodic
  */
 export namespace AutoMovieGeometryPeriodicCubic {
   /**
-   * Solve the cyclic curvatures once for both readers.
+   * Solve the cyclic curvatures once for both readers, which own a copy of the
+   * controls. Controls so large that the solve or a reading could leave binary64
+   * throw.
    *
-   * @param values Three controls or more, which stay unchanged as long as the readers are used.
+   * @param values Three controls or more.
    */
   export function create(
     values: readonly number[],

@@ -43,6 +43,34 @@ const crop: IAutoMovieHumanScalpHair = {
 };
 const NEUTRAL: IAutoMovieRigPose = { root: null, values: [] };
 
+test("a dye change tints the exposed scalp without regrowing hair and restores the original skin", (): void => {
+  const { skin, instance, template, body } = figure();
+  const mount = prepareHumanAppearanceMount(skin, instance);
+  const attribute = body.geometry.getAttribute("color") as THREE.BufferAttribute;
+  const original = attribute.array;
+  const bare = Array.from(original);
+  try {
+    const show = (color: "black" | "red"): number[] => {
+      mount.apply({ hair: { ...crop, density: 20, color } });
+      return Array.from(attribute.array);
+    };
+    const dark = show("black");
+    const red = show("red");
+    assert.ok(red.some((value, i) => i % 3 === 0 && value > dark[i]!));
+    assert.deepEqual(show("black"), dark);
+    assert.equal(mount.profile.hair.cuts, 1);
+    assert.deepEqual(Array.from(original), bare);
+    mount.apply({ hair: { ...crop, length: 0 } });
+    assert.equal(attribute.array, original);
+    assert.deepEqual(show("red"), red);
+  } finally {
+    mount.dispose();
+    instance.dispose();
+    template.dispose();
+  }
+  assert.equal(attribute.array, original);
+});
+
 /** The contact fold pressed shut. */
 const FOLDED: IAutoMovieRigPose = {
   root: null, values: [{ coordinate: { of: "spine", axis: "flexion" }, value: 150 }],
@@ -298,7 +326,8 @@ test("hair draws skip unchanged brow binding and brow edits preserve the mounted
   });
   const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
   try {
-    const hair: IAutoMovieHumanScalpHair = { ...crop };
+    // White leaves the skin at its original pigment, isolating shadow below.
+    const hair: IAutoMovieHumanScalpHair = { ...crop, color: "white" };
     const browPair: NonNullable<IHumanAppearanceChoice["browPair"]> = {
       left: { color: "brown" }, right: { color: "brown" },
     };

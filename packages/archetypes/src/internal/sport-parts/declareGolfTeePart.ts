@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeGolfTee } from "../models/sport/equipment/AutoMovieArchetypeGolfTee";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
@@ -32,13 +32,10 @@ export function declareGolfTeePart(
     ...input,
   };
   const { height = 0.015, buried, densityKgPerM3 = 600, material = "wood" } = input;
-  const root: Measure = M.less(height, flare);
+  const root: Measure = MEASURE.less(height, flare);
   // The flare runs on a straight way from the stem to the edge of the lip.
-  const swell: Measure = M.over(
-    M.times(M.less(head, stem), flare),
-    M.plus(flare, lip),
-  );
-  const brim: Measure = M.plus(stem, swell);
+  const swell: Measure = MEASURE.times(MEASURE.less(head, stem), MEASURE.over(flare, MEASURE.plus(flare, lip)));
+  const brim: Measure = MEASURE.plus(stem, swell);
   const wood = {
     material,
     color: input.color ?? SPORT_COLORS.golfTee.tee,
@@ -64,11 +61,11 @@ export function declareGolfTeePart(
               ],
             },
             ...wood,
-            drawing: Sketch.revolve<string>([
+            drawing: AutoMovieArchetypeSketch.revolve<string>([
               { x: stem, y: 0 },
               ...HOLLOW.map(([up, out]) => ({
-                x: M.plus(stem, M.times(out, swell)),
-                y: M.plus(root, M.times(up, flare)),
+                x: MEASURE.plus(stem, MEASURE.times(out, swell)),
+                y: MEASURE.plus(root, MEASURE.times(up, flare)),
               })),
             ]),
           },
@@ -77,7 +74,7 @@ export function declareGolfTeePart(
               type: "tube",
               stations: [
                 { y: 0, outer: brim, inner: seat },
-                { y: lip, outer: head, inner: M.less(head, lipWidth) },
+                { y: lip, outer: head, inner: MEASURE.less(head, lipWidth) },
               ],
             },
             at: [0, height, 0],
@@ -87,7 +84,7 @@ export function declareGolfTeePart(
             ? {
                 spike: {
                   shape: roundRod(buried, point, stem),
-                  at: [0, M.times(-1, buried), 0],
+                  at: [0, MEASURE.times(-1, buried), 0],
                   ...wood,
                 } satisfies IStandingBodies.IWeighed,
               }

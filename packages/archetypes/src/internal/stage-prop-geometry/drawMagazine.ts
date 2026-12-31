@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeMagazine } from "../models/weapons/AutoMovieArchetypeMagazine";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";
@@ -53,9 +53,9 @@ export function drawMagazine(
   const section = (at: Length, pressed: number) => {
     const { x, z } = half;
     const flank = (side: 1 | -1) => GROOVES.flatMap(([from, to]) => [
-      [from, 0], [from + 0.05, pressed], [to - 0.05, pressed], [to, 0],
+      [from, 0], [sum<Dimension>(from, 0.05), pressed], [difference<Dimension>(to, 0.05), pressed], [to, 0],
     ] as const).map(([along, depth]) => ({
-      x: sum(at, scaled(-side * along, z)), y: scaled(side, difference(x, scaled(depth, wall))),
+      x: sum(at, scaled(scaled<Dimension>(-side, along), z)), y: scaled(side, difference(x, scaled(depth, wall))),
     }));
     const corner = (u: 1 | -1, v: 1 | -1, back: boolean) =>
       (back ? [...FOLD].reverse() : FOLD).map(([a, b]) => ({
@@ -87,7 +87,7 @@ export function drawMagazine(
   const bend = quotient(difference(waist, plate), height);
   /** A share of the way between two heights, with the middle that the box has there. */
   const lower = (share: number, pressed: number) => {
-    const at = sum(scaled(1 - share, foot), scaled(share, bent));
+    const at = sum(scaled(difference<Dimension>(1, share), foot), scaled(share, bent));
     return {
       at: scaled(share, bend),
       section: section(at, pressed),
@@ -95,16 +95,16 @@ export function drawMagazine(
     };
   };
   const over = (share: number, pressed: number) => {
-    const at = sum(scaled(1 - share, bent), scaled(share, top));
+    const at = sum(scaled(difference<Dimension>(1, share), bent), scaled(share, top));
     return {
-      at: sum(scaled(1 - share, bend), share),
+      at: sum(scaled(difference<Dimension>(1, share), bend), share),
       section: section(at, pressed),
       holes: [inside(at)],
     };
   };
   const body: Drawing = {
     part: "body",
-    form: Sketch.sweep<Dimension>({
+    form: AutoMovieArchetypeSketch.sweep<Dimension>({
       correspondence: "parameter",
       spine: {
         points: [

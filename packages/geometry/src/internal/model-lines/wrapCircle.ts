@@ -33,7 +33,7 @@ export function wrapCircle(
   ];
   const [dx, dy] = [b.x - a.x, b.y - a.y];
   const dd: number = dx * dx + dy * dy;
-  if (!(radius > 0) || aa < rr || bb < rr || dd === 0) return null;
+  if (radius <= 0 || aa < rr || bb < rr || dd === 0) return null;
   // The place of the chord that is nearest to the centre.
   const share: number = Math.max(0, Math.min(1, -(dx * a.x + dy * a.y) / dd));
   const x: number = a.x + share * dx;
@@ -43,8 +43,14 @@ export function wrapCircle(
   // same way if both sweep the same angle, for two ways differ by whole turns.
   const around: number | null = side && winding(a, side) + winding(side, b);
   if (clear && (around === null ||
-    Math.abs(around - winding(a, b)) < Math.PI))
+    Math.abs(around - winding(a, b)) < Math.PI)) {
+    // A single point of contact still divides the two free stretches that take slack.
+    if (share > 0 && share < 1 && x * x + y * y === rr) {
+      const point = { x, y };
+      return { from: point, to: point, turn: 0 };
+    }
     return null;
+  }
   const [s, t] = [Math.sqrt(aa - rr), Math.sqrt(bb - rr)];
   const ways = ([1, -1] as const).map((sign) => {
     const from: IAutoMovieVector2 = {

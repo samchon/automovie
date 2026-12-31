@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
+import type { IReading } from "./IReading";
 import { memberLists } from "./memberLists";
 
 /**
@@ -9,6 +10,7 @@ import { memberLists } from "./memberLists";
  */
 export function rankOrdinals(
   statements: readonly IAutoMovieStagingStatement[],
+  debit?: IReading["debit"],
 ): ReadonlyMap<string, number> {
   const ordinals: Map<string, number> = new Map<string, number>();
   walk(statements, "statements");
@@ -19,6 +21,7 @@ export function rankOrdinals(
     place: string,
   ): void {
     inner.forEach((node: IAutoMovieStagingStatement, index: number): void => {
+      debit?.("operations");
       const own: string = `${place}.${index}`;
       if (node.type === "goal" || node.type === "path" || node.type === "keys")
         ordinals.set(own, ordinals.size);

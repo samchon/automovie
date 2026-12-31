@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryExactPolynomialsOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
@@ -43,7 +43,7 @@ export function pushCurve(
     ];
     const own: Float64Array = curveStretch(curve, { start, end: start })!.coefficients;
     const strips: { from: number; to: number; initial: number; beside?: number }[] = [];
-    const turns = Polynomial.encloseCubicLevel(own, end - start, 0, 0, 1);
+    const turns = AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(own, end - start, 0, 0, 1);
     const cuts: readonly number[] = [
       0,
       ...turns.interior.flatMap((root) => [root.start, root.end]),
@@ -93,7 +93,7 @@ export function pushCurve(
     // both readable neighbours and carry the ratchet through every change.
     const borders: Set<number> = new Set([start, end]);
     for (const { from } of strips) {
-      const root = Polynomial.projectCubicRoot({ start: from, end: from }, start);
+      const root = AutoMovieGeometryExactPolynomialsOperations.projectCubicRoot({ start: from, end: from }, start);
       if (root.start > start && root.start < end) borders.add(root.start);
       if (root.end > start && root.end < end) borders.add(root.end);
     }

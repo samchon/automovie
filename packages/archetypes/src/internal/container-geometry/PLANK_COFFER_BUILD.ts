@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
+import type { AutoMovieArchetypePlankCoffer } from "../models/props/container/AutoMovieArchetypePlankCoffer";
 
 /** The build of a plank coffer. The sizes are estimates that an author can state over. */
 export const PLANK_COFFER_BUILD: AutoMovieArchetypePlankCoffer.IBuild = {

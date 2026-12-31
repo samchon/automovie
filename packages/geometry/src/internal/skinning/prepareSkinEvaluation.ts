@@ -3,8 +3,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { prepareFoldOffsets } from "./prepareFoldOffsets";
 import { prepareSkinBlend } from "./prepareSkinBlend";
-import { prepareSkinOffsets } from "./prepareSkinOffsets";
 
 /**
  * Resolve one pose, then evaluate the requested points and differentials
@@ -24,5 +24,5 @@ export function prepareSkinEvaluation(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
 ): ReturnType<typeof prepareSkinBlend> {
-  return prepareSkinBlend(mesh, rest, prepareSkinOffsets);
+  return prepareSkinBlend(mesh, rest, () => prepareFoldOffsets(mesh, rest).evaluate);
 }

@@ -10,8 +10,8 @@ export function perspectiveViewCamera(
   near: number,
   far: number,
 ): THREE.PerspectiveCamera {
-  const camera: THREE.PerspectiveCamera =
-    (cameras.perspective ??= new THREE.PerspectiveCamera());
+  cameras.perspective ??= new THREE.PerspectiveCamera();
+  const camera: THREE.PerspectiveCamera = cameras.perspective;
   camera.fov = fov;
   camera.aspect = aspect;
   camera.near = near;

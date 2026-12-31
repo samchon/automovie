@@ -1,4 +1,6 @@
-import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 /**
  * A white oak leaf, 12.5 to 21.5 cm long and 7 to 11.5 cm wide (Wikipedia,
@@ -13,8 +15,8 @@ import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchet
  */
 export const TREE_OAK_LEAF: Readonly<AutoMovieArchetypeTree.ILeaf> = {
   seed: 35729,
-  length: (0.125 + 0.215) / 2,
-  width: (0.07 + 0.115) / 2,
+  length: scaled<never>(0.5, sum<never>(0.125, 0.215)),
+  width: scaled<never>(0.5, sum<never>(0.07, 0.115)),
   widest: 0.5,
   count: 18,
   start: 0.16,

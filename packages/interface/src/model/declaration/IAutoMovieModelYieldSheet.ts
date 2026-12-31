@@ -1,11 +1,10 @@
 import type { IAutoMovieGarmentFabric } from "../../garment/IAutoMovieGarmentFabric";
 
 /**
- * A limp part held by the rigid rest of the model, such as the cloth of a tote
- * bag below its handles or the tail of a hair tie.
+ * A flexible sheet, loose or held by the rigid rest of the model.
  *
- * A hand grips the rigid rest, so the sheet follows the prop and never moves the
- * hand. Its areal density and thickness come from the part's own mass and shape.
+ * A held sheet follows its supports without moving them. Its areal density
+ * and thickness come from the part's own mass and shape.
  *
  * The part is one thin plate, or a thin wall of several that stand edge on edge, such
  * as a `loft` with `inner`: a pouch, a pocket or a net that goes round. Its shape is
@@ -28,13 +27,20 @@ export interface IAutoMovieModelYieldSheet {
   readonly fabric: Pick<IAutoMovieGarmentFabric, "bending"> &
     Partial<Pick<IAutoMovieGarmentFabric, "warp" | "weft" | "shear" | "damping">>;
 
+  /**
+   * Bounds for every panel of the final, scaled sheet over the entire motion.
+   *
+   * These bounds limit the diameter of each triangle at rest, including
+   * diagonals. Omit when only an estimate of the cell size is possible.
+   */
+  readonly accuracy?: IAutoMovieModelYieldSheet.ISurfaceAccuracy;
+
   /** The axis of the part's own frame that the warp runs along. */
   readonly along: "x" | "y" | "z";
 
   /**
    * Ids of the declaration's sites where the sheet is fast to the rigid rest.
-   *
-   * @minItems 1
+   * An empty list leaves it loose.
    */
   readonly held: readonly string[];
 
@@ -57,4 +63,44 @@ export interface IAutoMovieModelYieldSheet {
 
   /** The publication or test of each stated value, and what it measured. */
   readonly source: string;
+}
+
+export namespace IAutoMovieModelYieldSheet {
+  /** Upper bounds for linear interpolation of deformed material positions. */
+  export interface ISurfaceAccuracy {
+    /**
+     * Maximum local tensile force per metre of rest width, N/m, in any
+     * direction. Include seams, inertia and contact loads.
+     *
+     * @minimum 0
+     */
+    readonly traction: number;
+
+    /**
+     * Maximum relative extension per unit traction, m/N. In every material
+     * direction, stretch must stay at or below 1 + compliance × traction,
+     * including shear, coupling and preload. Zero means inextensible.
+     *
+     * @minimum 0
+     */
+    readonly compliance: number;
+
+    /**
+     * Maximum change in the derivative of deformed position per metre
+     * along any straight rest segment within a panel, 1/m. Include changes
+     * in length and direction. Omit to rely on the stretch bound alone.
+     *
+     * @minimum 0
+     */
+    readonly tangentVariation?: number;
+
+    /**
+     * Maximum position error in metres apart from interpolation within
+     * triangles. Include vertex motion, attachment, solving and rounding
+     * for every mesh up to the allowed diameter.
+     *
+     * @minimum 0
+     */
+    readonly nodalError: number;
+  }
 }

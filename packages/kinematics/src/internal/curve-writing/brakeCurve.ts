@@ -28,11 +28,11 @@ export function brakeCurve(props: {
   readonly range?: readonly [least: number, most: number];
 }): IAutoMovieStagedCurve | null {
   const { curve, second, until, range } = props;
+  if (until <= second) return null;
   const { kind, width } = curve;
-  const [values, rates]: readonly [Float64Array, Float64Array] = [
-    new Float64Array(width),
-    new Float64Array(width),
-  ];
+  // Synchronous non-reentrant scratch buffers avoid transient Float64Array allocations per call.
+  const values: Float64Array = SCRATCH_VALUES[width] ?? new Float64Array(width);
+  const rates: Float64Array = SCRATCH_RATES[width] ?? new Float64Array(width);
   AutoMovieGeometryCubicPieceOperations.readStagedCurve(
     curve,
     second,
@@ -44,17 +44,18 @@ export function brakeCurve(props: {
   const from: Float64Array = props.from ?? values;
   const speed: number = lengthOf(rates);
   if (speed === 0) return null;
-  const sharpest: number = props.sharpest ?? sharpestUntil(curve, second);
   // Of an even braking the way is half of what the rate would lead it in that time.
   const room: number = range === undefined
     ? Infinity
     : (2 * Math.max(0, rates[0]! > 0 ? range[1] - from[0]! : from[0]! - range[0])) / speed;
+  if (room <= 0) return null;
+  const sharpest: number = props.sharpest ?? sharpestUntil(curve, second);
   const lasting: number = Math.min(
     until - second,
     room,
     sharpest > 0 ? speed / sharpest : props.soon - second,
   );
-  if (!(second + lasting > second)) return null;
+  if (second + lasting <= second) return null;
   const coefficients: Float64Array = new Float64Array(4 * width);
   for (let c: number = 0; c < width; ++c)
     AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * c, lasting, from[c]!, rates[c]!, from[c]! + (rates[c]! * lasting) / 2, 0);
@@ -66,6 +67,23 @@ export function brakeCurve(props: {
   };
 }
 
+/** Fixed-width scratch views reused across synchronous `brakeCurve` calls. */
+const SCRATCH_VALUES: readonly Float64Array[] = [
+  new Float64Array(0),
+  new Float64Array(1),
+  new Float64Array(2),
+  new Float64Array(3),
+  new Float64Array(4),
+];
+
+const SCRATCH_RATES: readonly Float64Array[] = [
+  new Float64Array(0),
+  new Float64Array(1),
+  new Float64Array(2),
+  new Float64Array(3),
+  new Float64Array(4),
+];
+
 /** The greatest change of rate that a curve has had before a second. Within a piece it changes evenly. */
 function sharpestUntil(
   { times, width, coefficients }: IAutoMovieStagedCurve,
@@ -76,16 +94,18 @@ function sharpestUntil(
     let piece: number = 0;
     piece < times.length - 1 && times[piece]! < second;
     ++piece
-  )
-    for (const u of [0, Math.min(times[piece + 1]!, second) - times[piece]!])
-      most = Math.max(
-        most,
-        lengthOf(
-          Float64Array.from({ length: width }, (_, c) => {
-            const at: number = 4 * (width * piece + c);
-            return 2 * coefficients[at + 2]! + 6 * coefficients[at + 3]! * u;
-          }),
-        ),
-      );
-  return most;
+  ) {
+    const span = Math.min(times[piece + 1]!, second) - times[piece]!;
+    let start = 0;
+    let end = 0;
+    for (let c = 0; c < width; ++c) {
+      const at = 4 * (width * piece + c);
+      const a = 2 * coefficients[at + 2]!;
+      const b = a + 6 * coefficients[at + 3]! * span;
+      start += a * a;
+      end += b * b;
+    }
+    most = Math.max(most, start, end);
+  }
+  return Math.sqrt(most);
 }

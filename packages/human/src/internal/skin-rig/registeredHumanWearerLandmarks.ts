@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieRigidTransform,
@@ -30,7 +30,7 @@ export function registeredHumanWearerLandmarks(
     const { inverseBind } = rig.bindings.get(name)!;
     let frame: IAutoMovieRigidTransform | undefined = placed.get(inverseBind);
     if (!frame) {
-      frame = Rigid.inverse(inverseBind);
+      frame = AutoMovieGeometryRigidTransform.inverse(inverseBind);
       placed.set(inverseBind, frame);
     }
     frames[name] = frame;

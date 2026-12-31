@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRollingTreadOperations as RollingTread } from "../../index";
+import { AutoMovieGeometryRollingTreadOperations } from "../../index";
 
 const STILL: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -24,8 +24,8 @@ describe("AutoMovieGeometryRollingTreadOperations", (): void => {
         return { x: 0.1, y: 0.2, z: 0.2 };
       },
     };
-    const results: (RollingTread.IRollingTread | null)[] = [0, -0.1].map(
-      (radius: number): RollingTread.IRollingTread | null => RollingTread.synthesizeRollingTread({
+    const results: (AutoMovieGeometryRollingTreadOperations.IRollingTread | null)[] = [0, -0.1].map(
+      (radius: number): AutoMovieGeometryRollingTreadOperations.IRollingTread | null => AutoMovieGeometryRollingTreadOperations.synthesizeRollingTread({
         id: "hub#tread", material: solid.material, solids: [solid], axis: { x: 1, y: 0, z: 0 }, radius,
       }),
     );
@@ -44,7 +44,7 @@ describe("AutoMovieGeometryRollingTreadOperations", (): void => {
       },
     ];
     const axis: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-    const tread = RollingTread.synthesizeRollingTread({
+    const tread = AutoMovieGeometryRollingTreadOperations.synthesizeRollingTread({
       id: "wheel#tread",
       material: "rubber",
       solids,
@@ -72,7 +72,7 @@ describe("AutoMovieGeometryRollingTreadOperations", (): void => {
 
   test("solidsSpanAlongAxis returns null when no convex physical solids exist", (): void => {
     assert.equal(
-      RollingTread.solidsSpanAlongAxis(
+      AutoMovieGeometryRollingTreadOperations.solidsSpanAlongAxis(
         [
           {
             kind: "cylinder",

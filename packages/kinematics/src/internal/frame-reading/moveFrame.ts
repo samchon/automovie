@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStagingVelocity,
   IAutoMovieVector3,
@@ -16,9 +16,10 @@ const RADIAN: number = Math.PI / 180;
  */
 export function moveFrame(
   links: IFrameScene["links"],
-  { sources, given }: Pick<Rule.IFramePlace, "sources" | "given">,
+  { sources, given }: Pick<AutoMovieGeometryFrameRuleOperations.IFramePlace, "sources" | "given">,
 ): Required<IAutoMovieStagingVelocity> | null {
-  if (given === null) return null;
+  if (given === null || (sources.length && links[sources[0]!.body]!.velocities === null))
+    return null;
   const moved: Float64Array = sources.length === 0 ? given : given.slice();
   const twist: Float64Array = sources.length === 0
     ? given

@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 
@@ -13,12 +13,12 @@ export function directTouch(
   touch: AutoMoviePhysicsImpact.ITouch,
   bodies: readonly AutoMoviePhysicsImpact.IBody[],
 ): AutoMoviePhysicsImpact.ITouch {
-  const [first, second]: readonly Vector[] = [touch.a, touch.b].map(
+  const [first, second]: readonly IAutoMovieVector3[] = [touch.a, touch.b].map(
     ({ body, link }) => bodies[body]?.links[link]?.centre ?? touch.point,
   );
-  const way: Vector = V.subtract(second, first);
-  const length: number = V.length(way);
+  const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(second, first);
+  const length: number = AutoMovieGeometryVector3.length(way);
   return length > 0
-    ? { ...touch, normal: V.scale(way, 1 / length) }
-    : { ...touch, normal: V.create(0, 1), response: null };
+    ? { ...touch, normal: AutoMovieGeometryVector3.scale(way, 1 / length) }
+    : { ...touch, normal: AutoMovieGeometryVector3.create(0, 1), response: null };
 }

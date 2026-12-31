@@ -81,8 +81,9 @@ export function judgeLeaves(
       windows.filter((_, index) => needed[index]!.has(declared[number]!)),
     );
     if (open.length === 0) continue;
-    known[number] = (leaf.follows ? [interval] : open).flatMap(leaf.ask);
-    windows = cutWindows(known, interval, combine);
+    const added: readonly ILeafPart[] = (leaf.follows ? [interval] : open).flatMap(leaf.ask);
+    known[number] = added;
+    windows = mergeLeafWindows(windows, number, added, combine);
     pending = undefined;
   }
 
@@ -202,4 +203,73 @@ function endAt(
   return windows
     .filter((one) => one === begin || one.interval.start < second)
     .map((one) => (one.interval.end <= second ? one : { ...one, interval: { start: one.interval.start, end: second } }));
+}
+
+/**
+ * Insert one newly evaluated leaf's ordered non-overlapping parts into the existing windows,
+ * leaving every untouched window and its combined miss intact.
+ */
+function mergeLeafWindows(
+  windows: readonly IJudgedWindow[],
+  leafIndex: number,
+  leafParts: readonly ILeafPart[],
+  combine: (parts: readonly (ILeafPart | null)[]) => IEnclosed,
+): readonly IJudgedWindow[] {
+  if (leafParts.length === 0) return windows;
+  const out: IJudgedWindow[] = [];
+  let pIdx: number = 0;
+  for (let wIdx: number = 0; wIdx < windows.length; ++wIdx) {
+    const win: IJudgedWindow = windows[wIdx]!;
+    const { start: wStart, end: wEnd } = win.interval;
+    if (wStart === wEnd) {
+      while (pIdx < leafParts.length && leafParts[pIdx]!.interval.end < wStart) ++pIdx;
+      const hit: ILeafPart | undefined = leafParts[pIdx];
+      if (hit !== undefined && hit.interval.start <= wStart && hit.interval.end >= wEnd) {
+        const nextParts: (ILeafPart | null)[] = win.parts.slice();
+        nextParts[leafIndex] = hit;
+        out.push({ interval: win.interval, parts: nextParts, miss: combine(nextParts) });
+      } else out.push(win);
+      continue;
+    }
+    while (pIdx < leafParts.length && leafParts[pIdx]!.interval.end <= wStart) ++pIdx;
+    let first: number = pIdx;
+    if (first >= leafParts.length || leafParts[first]!.interval.start >= wEnd) {
+      out.push(win);
+      continue;
+    }
+    let cursor: number = wStart;
+    while (first < leafParts.length && leafParts[first]!.interval.start < wEnd) {
+      const part: ILeafPart = leafParts[first]!;
+      const pStart: number = Math.max(cursor, part.interval.start);
+      const pEnd: number = Math.min(wEnd, part.interval.end);
+      if (pStart > cursor) {
+        out.push({
+          interval: { start: cursor, end: pStart },
+          parts: win.parts,
+          miss: win.miss,
+        });
+      }
+      if (pEnd > pStart) {
+        const nextParts: (ILeafPart | null)[] = win.parts.slice();
+        nextParts[leafIndex] = part;
+        out.push({
+          interval: { start: pStart, end: pEnd },
+          parts: nextParts,
+          miss: combine(nextParts),
+        });
+        cursor = pEnd;
+      }
+      if (part.interval.end <= wEnd) ++first;
+      else break;
+    }
+    if (cursor < wEnd) {
+      out.push({
+        interval: { start: cursor, end: wEnd },
+        parts: win.parts,
+        miss: win.miss,
+      });
+    }
+    pIdx = first;
+  }
+  return out;
 }

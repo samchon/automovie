@@ -2,27 +2,27 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 import type {
-  IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieRecoveryMetaball,
   IAutoMovieRecoveryResult,
 } from "../contracts";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import {
-  AutoMovieRecoveryObservation as Observation,
-  AutoMovieRecoveryReconstruction as Reconstruction,
+  AutoMovieRecoveryObservation,
+  AutoMovieRecoveryReconstruction,
 } from "../../index";
 import { createMetaballSource } from "../test/createMetaballSource";
 
-function pair(): Artifact.ISource {
-  const source: Artifact.ISource = createMetaballSource();
+function pair(): IAutoMovieRecoveryMetaball.ISource {
+  const source: IAutoMovieRecoveryMetaball.ISource = createMetaballSource();
   // The two registered components leave a 0.25 mm gap.
   source.components.push({ ...createMetaballSource(50, 100.25).components[0]!, id: "cap" });
   return source;
 }
 
-function fit(source: Artifact.ISource): Artifact {
-  const result: IAutoMovieRecoveryResult<Artifact> = Observation.observeMetaballs(source, {
+function fit(source: IAutoMovieRecoveryMetaball.ISource): IAutoMovieRecoveryMetaball {
+  const result: IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball> = AutoMovieRecoveryObservation.observeMetaballs(source, {
     exactCoordinateAliases: false, sourceOrientationSign: 1, toleranceMm: 4,
     maxElements: 4, maxIterations: 12, maxSamples: 128,
   });
@@ -30,8 +30,8 @@ function fit(source: Artifact.ISource): Artifact {
   return result.value;
 }
 
-function read(json: string, spacing: number): Artifact.IReplay {
-  const replay = Reconstruction.reconstructMetaballs(json, { spacing });
+function read(json: string, spacing: number): IAutoMovieRecoveryMetaball.IReplay {
+  const replay = AutoMovieRecoveryReconstruction.reconstructMetaballs(json, { spacing });
   assert.ok(replay.success);
   for (const part of replay.value.parts) {
     assert.ok(part.mesh?.indices?.length);
@@ -58,15 +58,15 @@ describe("reconstructMetaballs", () => {
 
   test("replays the JSON alone at two spacings and changes only the edited part", () => {
     const json = saved;
-    const coarse: Artifact.IReplay = read(json, 0.014);
-    const fine: Artifact.IReplay = read(json, 0.01);
+    const coarse: IAutoMovieRecoveryMetaball.IReplay = read(json, 0.014);
+    const fine: IAutoMovieRecoveryMetaball.IReplay = read(json, 0.01);
     for (const [spacing, replay] of [[0.014, coarse], [0.01, fine]] as const) {
       assert.equal(JSON.stringify(read(json, spacing)), JSON.stringify(replay));
       assert.deepEqual(replay.parts.map(p => p.id), ["body", "cap"]);
       assert.ok(bounds(replay.parts[0]!.mesh!)[1] < bounds(replay.parts[1]!.mesh!)[0]);
     }
     assert.ok(fine.parts[0]!.mesh!.indices!.length > coarse.parts[0]!.mesh!.indices!.length);
-    const comparison = Reconstruction.compareMetaballs(pair(), fine, 6);
+    const comparison = AutoMovieRecoveryReconstruction.compareMetaballs(pair(), fine, 6);
     assert.ok(comparison.success);
     for (const row of comparison.value) {
       assert.deepEqual(row.topology, []);
@@ -76,37 +76,37 @@ describe("reconstructMetaballs", () => {
         assert.equal(direction.uncoveredMm2, 0);
       }
     }
-    const edit: Artifact = JSON.parse(json);
+    const edit: IAutoMovieRecoveryMetaball = JSON.parse(json);
     edit.parts[0]!.field!.balls[0]!.radius *= 1.35;
-    const changed: Artifact.IReplay = read(JSON.stringify(edit), 0.01);
+    const changed: IAutoMovieRecoveryMetaball.IReplay = read(JSON.stringify(edit), 0.01);
     assert.equal(JSON.stringify(changed.parts[1]), JSON.stringify(fine.parts[1]));
     assert.ok(bounds(changed.parts[0]!.mesh!)[1] > 0.06);
-    const overlap = Reconstruction.compareMetaballs(pair(), changed, 6);
+    const overlap = AutoMovieRecoveryReconstruction.compareMetaballs(pair(), changed, 6);
     assert.ok(overlap.success && overlap.type === "partial");
     assert.ok(overlap.value.every(row => row.topology.some(s => s.includes("Intersects"))));
     assert.ok(overlap.value[0]!.meshToSource!.uncoveredMm2 > 0);
   });
 
   test("reads a document whose registration names millimetres by a word", () => {
-    const artifact: Artifact = JSON.parse(saved);
+    const artifact: IAutoMovieRecoveryMetaball = JSON.parse(saved);
     function named(units: string): string {
       return JSON.stringify({
         ...artifact, registration: { ...artifact.registration, metresPerUnit: undefined, units },
       });
     }
-    const current: Artifact.IReplay = read(JSON.stringify(artifact), 0.014);
-    const older: Artifact.IReplay = read(named("mm"), 0.014);
+    const current: IAutoMovieRecoveryMetaball.IReplay = read(JSON.stringify(artifact), 0.014);
+    const older: IAutoMovieRecoveryMetaball.IReplay = read(named("mm"), 0.014);
     assert.equal(older.artifact.registration.metresPerUnit, 0.001);
     assert.deepEqual(older, current);
-    assert.equal(Reconstruction.reconstructMetaballs(named("inch"), { spacing: 0.014 }).type, "refused");
+    assert.equal(AutoMovieRecoveryReconstruction.reconstructMetaballs(named("inch"), { spacing: 0.014 }).type, "refused");
   });
 
   test("refuses empty lists but reports missing coefficients when replay meshes survive", () => {
-    const source: Artifact.ISource = pair();
+    const source: IAutoMovieRecoveryMetaball.ISource = pair();
     // Exact copies isolate the saved IDs from extraction and sampling errors.
-    const replay: Artifact.IReplay = {
+    const replay: IAutoMovieRecoveryMetaball.IReplay = {
       artifact: JSON.parse(saved),
-      parts: source.components.map((component: Artifact.IComponent): Artifact.ISurface => ({
+      parts: source.components.map((component: IAutoMovieRecoveryMetaball.IComponent): IAutoMovieRecoveryMetaball.ISurface => ({
         id: component.id,
         mesh: {
           positions: component.vertices.flat().map((mm: number): number => mm / 1000),
@@ -119,8 +119,8 @@ describe("reconstructMetaballs", () => {
     const [body, cap] = replay.artifact.parts;
     assert.ok(body && cap);
     for (const result of [
-      Reconstruction.compareMetaballs({ ...source, components: [] }, replay, 6),
-      Reconstruction.compareMetaballs(source, {
+      AutoMovieRecoveryReconstruction.compareMetaballs({ ...source, components: [] }, replay, 6),
+      AutoMovieRecoveryReconstruction.compareMetaballs(source, {
         ...replay, artifact: { ...replay.artifact, parts: [] },
       }, 6),
     ]) {
@@ -129,7 +129,7 @@ describe("reconstructMetaballs", () => {
       assert.equal(result.value, null);
       assert.ok(result.errors.length > 0);
     }
-    const unresolved: Artifact.IPart = {
+    const unresolved: IAutoMovieRecoveryMetaball.IPart = {
       ...cap, field: null, termination: "invalid", coverage: 0, residual: null,
     };
     for (const [parts, expected] of [
@@ -137,8 +137,8 @@ describe("reconstructMetaballs", () => {
       [[body], ["Missing saved component."]],
       [[unresolved, body], ["Missing saved field."]],
     ] as const) {
-      const result: IAutoMovieRecoveryResult<Artifact.IComparison[]> =
-        Reconstruction.compareMetaballs(source, {
+      const result: IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball.IComparison[]> =
+        AutoMovieRecoveryReconstruction.compareMetaballs(source, {
           ...replay, artifact: { ...replay.artifact, parts: [...parts] },
         }, 6);
       assert.ok(result.success);
@@ -155,30 +155,30 @@ describe("reconstructMetaballs", () => {
   });
 
   test("reports missing parts and added sheets even where another surface is close", () => {
-    const source: Artifact.ISource = pair();
-    const replay: Artifact.IReplay = read(saved, 0.014);
+    const source: IAutoMovieRecoveryMetaball.ISource = pair();
+    const replay: IAutoMovieRecoveryMetaball.IReplay = read(saved, 0.014);
     const extra: IAutoMovieMesh = replay.parts.pop()!.mesh!;
     const body: IAutoMovieMesh = replay.parts[0]!.mesh!;
     const offset: number = body.positions.length / 3;
     body.positions = [...body.positions, ...extra.positions];
     body.indices = [...body.indices!, ...Array.from(extra.indices!, (i) => i + offset)];
-    const result = Reconstruction.compareMetaballs(source, replay, 4);
+    const result = AutoMovieRecoveryReconstruction.compareMetaballs(source, replay, 4);
     assert.ok(result.success && result.type === "partial");
     assert.ok(result.value[0]!.topology.some(s => s.includes("shell")));
-    const missing: Artifact.IDeviation = result.value[1]!.sourceToMesh!;
+    const missing: IAutoMovieRecoveryMetaball.IDeviation = result.value[1]!.sourceToMesh!;
     assert.equal(missing.uncoveredMm2, missing.areaMm2);
     assert.equal(missing.maximumMm, null);
     assert.equal(result.value[1]!.meshToSource, null);
   });
 
   test("draws every readable field of a document with malformed parts", () => {
-    const artifact: Artifact = JSON.parse(saved);
+    const artifact: IAutoMovieRecoveryMetaball = JSON.parse(saved);
     const [first, second] = artifact.parts;
     const field = first!.field!;
     const ball = field.balls[0]!;
     const sound: IAutoMovieMesh = read(JSON.stringify(artifact), 0.014).parts[1]!.mesh!;
-    function replay(...parts: unknown[]): Artifact.IReplay {
-      const result = Reconstruction.reconstructMetaballs(
+    function replay(...parts: unknown[]): IAutoMovieRecoveryMetaball.IReplay {
+      const result = AutoMovieRecoveryReconstruction.reconstructMetaballs(
         JSON.stringify({ ...artifact, parts: [...parts, second] }), { spacing: 0.014 },
       );
       assert.ok(result.success && result.type === "partial");
@@ -193,13 +193,13 @@ describe("reconstructMetaballs", () => {
       { coverage: -1 }, { coverage: "1" }, { residual: false }, { residual: "0" }, { diagnostics: [1] },
       { iterations: 1.5 },
     ]) {
-      const result: Artifact.IReplay = replay({ ...first, ...change });
-      const part: Artifact.IPart = result.artifact.parts[0]!;
+      const result: IAutoMovieRecoveryMetaball.IReplay = replay({ ...first, ...change });
+      const part: IAutoMovieRecoveryMetaball.IPart = result.artifact.parts[0]!;
       assert.deepEqual([part.termination, part.residual, part.diagnostics], ["invalid", null, ["Malformed fit record."]]);
       assert.ok(result.parts[0]!.mesh?.indices?.length, JSON.stringify(change));
     }
     // A wrong element is left out, and a field without any other has no surface.
-    const doubled: Artifact.IPart = replay({ ...first, field: { ...field, balls: [ball, ball] } }).artifact.parts[0]!;
+    const doubled: IAutoMovieRecoveryMetaball.IPart = replay({ ...first, field: { ...field, balls: [ball, ball] } }).artifact.parts[0]!;
     assert.deepEqual(doubled.field!.balls, [ball]);
     assert.deepEqual(doubled.diagnostics, ["Malformed or repeated elements left out: 1 of 2."]);
     for (const saved of [
@@ -212,7 +212,7 @@ describe("reconstructMetaballs", () => {
         ]),
       ].map(balls => ({ ...field, balls })),
     ]) {
-      const result: Artifact.IReplay = replay({ ...first, field: saved });
+      const result: IAutoMovieRecoveryMetaball.IReplay = replay({ ...first, field: saved });
       assert.equal(result.artifact.parts[0]!.termination, "invalid");
       assert.deepEqual([result.artifact.parts[0]!.field, result.parts[0]!.mesh], [null, null], JSON.stringify(saved));
     }
@@ -220,18 +220,38 @@ describe("reconstructMetaballs", () => {
 
   test("distinguishes exhausted work, cancellation and an unreadable document", () => {
     const json = saved;
-    const limited = Reconstruction.reconstructMetaballs(json, { spacing: 0.01, maxCells: 1 });
-    assert.ok(limited.success && limited.type === "partial");
+    const limited = AutoMovieRecoveryReconstruction.reconstructMetaballs(json, { spacing: 0.01, maxCells: 1 });
+    assert.ok(!limited.success && limited.type === "partial");
+    assert.ok(limited.value !== null);
+    assert.ok(limited.errors.length === limited.value.parts.length);
+    assert.ok(
+      limited.errors.every(
+        (error, i) =>
+          error.severity === "error" &&
+          error.path.endsWith(`.${limited.value!.parts[i]!.id}`) &&
+          error.reason.includes("budget"),
+      ),
+    );
     assert.ok(limited.value.parts.every(p => p.mesh === null && p.extraction[0]!.includes("budget")));
-    const missing = Reconstruction.compareMetaballs(pair(), limited.value, 1);
+    const missing = AutoMovieRecoveryReconstruction.compareMetaballs(pair(), limited.value, 1);
     assert.ok(missing.success && missing.value.every(row => row.sourceToMesh!.uncoveredMm2 > 0));
     let polls: number = 0;
-    const stop = Reconstruction.reconstructMetaballs(json, {
+    const stop = AutoMovieRecoveryReconstruction.reconstructMetaballs(json, {
       spacing: 0.01, cancelled: () => ++polls === 2,
     });
     assert.equal(stop.type, "cancelled");
     assert.ok(stop.value?.parts[0]!.mesh && !stop.value.parts[1]!.mesh);
-    const artifact: Artifact = JSON.parse(json);
+    // Cancellation after an earlier part with an extraction error retains both the error and cancellation.
+    let limitedPolls: number = 0;
+    const limitedStop = AutoMovieRecoveryReconstruction.reconstructMetaballs(json, {
+      spacing: 0.01,
+      maxCells: 1,
+      cancelled: () => ++limitedPolls === 2,
+    });
+    assert.ok(!limitedStop.success && limitedStop.type === "cancelled");
+    assert.ok(limitedStop.errors.some((error) => error.reason.includes("budget")));
+    assert.ok(limitedStop.errors.some((error) => error.kind === "cancelled"));
+    const artifact: IAutoMovieRecoveryMetaball = JSON.parse(json);
     const matrix: number[] = artifact.registration.sourceToRegistered;
     for (const bad of [
       null,
@@ -249,11 +269,11 @@ describe("reconstructMetaballs", () => {
       ].map(change => ({ ...artifact, policy: { ...artifact.policy, ...change } })),
       { ...artifact, parts: [] },
     ])
-      assert.equal(Reconstruction.reconstructMetaballs(JSON.stringify(bad), { spacing: 0.01 }).type, "refused");
+      assert.equal(AutoMovieRecoveryReconstruction.reconstructMetaballs(JSON.stringify(bad), { spacing: 0.01 }).type, "refused");
     // A limit without a meaning concerns the fit, which the replay does not repeat.
-    const sound: Artifact.IReplay = read(json, 0.01);
+    const sound: IAutoMovieRecoveryMetaball.IReplay = read(json, 0.01);
     for (const [name, value] of [["toleranceMm", Number.MIN_VALUE], ["maxElements", -1], ["maxSamples", 0]] as const) {
-      const unsettled = Reconstruction.reconstructMetaballs(
+      const unsettled = AutoMovieRecoveryReconstruction.reconstructMetaballs(
         JSON.stringify({ ...artifact, policy: { ...artifact.policy, [name]: value } }),
         { spacing: 0.01 },
       );
@@ -263,14 +283,14 @@ describe("reconstructMetaballs", () => {
     }
     // The entire document must be admitted before the first cancellation poll.
     const malformed: string = JSON.stringify({ ...artifact, units: "mm" });
-    assert.equal(Reconstruction.reconstructMetaballs(malformed, {
+    assert.equal(AutoMovieRecoveryReconstruction.reconstructMetaballs(malformed, {
       spacing: 0.01, cancelled: () => true,
     }).type, "refused");
   });
 
   test("recomputes millimetre sections after a concave blend and reports missing stations", () => {
-    const artifact: Artifact = JSON.parse(saved);
-    const first: Artifact.IReplay = read(JSON.stringify(artifact), 0.016);
+    const artifact: IAutoMovieRecoveryMetaball = JSON.parse(saved);
+    const first: IAutoMovieRecoveryMetaball.IReplay = read(JSON.stringify(artifact), 0.016);
     const balls = artifact.parts[0]!.field!.balls;
     const prototype = balls[0]!;
     // A hardness of eight and a visible radius of 48 mm keep the waist concave.
@@ -278,7 +298,7 @@ describe("reconstructMetaballs", () => {
     prototype.radius = 0.048 * Math.SQRT2;
     prototype.center[0] = -0.038;
     balls.push({ ...prototype, id: "lobe", center: [0.038, 0, 0] });
-    const edited: Artifact.IReplay = read(JSON.stringify(artifact), 0.014);
+    const edited: IAutoMovieRecoveryMetaball.IReplay = read(JSON.stringify(artifact), 0.014);
     const lobe: IAutoMovieMesh = edited.parts[0]!.mesh!;
     const far: number[] = [];
     const waist: number[] = [];
@@ -290,9 +310,9 @@ describe("reconstructMetaballs", () => {
     }
     assert.ok(waist.length && far.length && Math.max(...waist) < Math.max(...far));
     // Place a nominal cross-section at z = 1 mm, off the lattice plane.
-    const blend: Artifact.IComponent = Observation.metaballComponent(edited.parts[0]!, 0.001);
+    const blend: IAutoMovieRecoveryMetaball.IComponent = AutoMovieRecoveryObservation.metaballComponent(edited.parts[0]!, 0.001);
     const bottom: number = Math.min(...blend.vertices.map(p => p[2]));
-    const cuts = Observation.observeMesh({
+    const cuts = AutoMovieRecoveryObservation.observeMesh({
       verticesMm: blend.vertices, triangles: blend.triangles, axis: [0, 0, 1], reference: [1, 0, 0],
       stepMm: 2 * (1 - bottom), toleranceMm: 0.5, chordToleranceMm: 0.25,
       maxSections: 256, maxSpans: 128, exactCoordinateAliases: false,
@@ -314,9 +334,9 @@ describe("reconstructMetaballs", () => {
     assert.ok(widths.every(row => row.length > 0));
     assert.ok(Math.max(...widths[0]!) < Math.max(...widths[1]!));
     for (const part of [...first.parts, edited.parts[0]!]) {
-      const component: Artifact.IComponent = Observation.metaballComponent(part, 0.001);
+      const component: IAutoMovieRecoveryMetaball.IComponent = AutoMovieRecoveryObservation.metaballComponent(part, 0.001);
       assert.equal(component.triangles.length * 3, part.mesh!.indices!.length);
-      const prepared = Observation.prepareInput({
+      const prepared = AutoMovieRecoveryObservation.prepareInput({
         ...component, registration: artifact.registration,
         policy: { axis: [1, 0, 0], reference: [0, 1, 0], stepMm: 20, toleranceMm: 1,
           chordToleranceMm: 1, maxSections: 256, maxSpans: 128,
@@ -324,7 +344,7 @@ describe("reconstructMetaballs", () => {
       });
       assert.ok(prepared.success);
       // Include a nominal cut after the two possible end brackets.
-      const bundle = Observation.observeMesh(prepared.value.observation, { sectionLimit: 4 });
+      const bundle = AutoMovieRecoveryObservation.observeMesh(prepared.value.observation, { sectionLimit: 4 });
       assert.ok(bundle.value?.coverage && bundle.type === "partial");
       assert.ok(bundle.value.coverage.missingSourceRangeMm);
       assert.ok(bundle.value.summary.observations > 0);

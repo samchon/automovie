@@ -1,4 +1,3 @@
-import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
 import type { IAutoMovieModelEllipticArc } from "../model/declaration/IAutoMovieModelEllipticArc";
@@ -53,7 +52,7 @@ export namespace IAutoMovieGarmentSolid {
      * Shift of the shape's origin from the site, metres along the site's axes. Absent, it lies
      * in the site, half of it on either side of the cloth.
      */
-    readonly offset?: Readonly<Partial<IAutoMovieVector3>>;
+    readonly offset?: Readonly<Partial<Record<"x" | "y" | "z", IAutoMovieGarmentDeclaration.Amount>>>;
 
     /** Turn after the offset, degrees about X, then the turned Y, then the turned Z. */
     readonly turn?: Readonly<Partial<IAutoMovieVector3>>;
@@ -91,8 +90,14 @@ export namespace IAutoMovieGarmentSolid {
     IAutoMovieModelShapeExtrusion,
     "type" | "wall" | "depth"
   > {
-    readonly outer: readonly (IAutoMovieVector2 | IAutoMovieModelEllipticArc)[];
-    readonly holes?: readonly (readonly (IAutoMovieVector2 | IAutoMovieModelEllipticArc)[])[];
+    readonly outer: readonly (IVertex | IAutoMovieModelEllipticArc)[];
+    readonly holes?: readonly (readonly (IVertex | IAutoMovieModelEllipticArc)[])[];
+  }
+
+  /** Position in the solid's XY plane, in metres or named garment figures in metres. */
+  export interface IVertex {
+    readonly x: IAutoMovieGarmentDeclaration.Amount;
+    readonly y: IAutoMovieGarmentDeclaration.Amount;
   }
 
   /** The shapes of a model's part that are solid and name no other part. */

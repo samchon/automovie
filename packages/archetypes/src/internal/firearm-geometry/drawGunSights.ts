@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDrawingFinish,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -47,8 +47,8 @@ export function drawGunSights(
       // Sections across Y go on from Z to X.
       { at: 0, section: { type: "polygon", points: points.map(([x, z]) => [z, x] as const) } }, { at: 1 },
     ] },
-    size: { x: [0, half], y: [0, 0.004], z: [0, scaled<Dimension>(0.5, difference<Dimension>(aim, barrelRadius - 0.001))] },
-    at: { y: [end, at], z: [0, scaled<Dimension>(-0.5, sum<Dimension>(aim, barrelRadius - 0.001))] },
+    size: { x: [0, half], y: [0, 0.004], z: [0, scaled<Dimension>(0.5, difference<Dimension>(aim, difference<Dimension>(barrelRadius, 0.001)))] },
+    at: { y: [end, at], z: [0, scaled<Dimension>(-0.5, sum<Dimension>(aim, difference<Dimension>(barrelRadius, 0.001)))] },
   });
   return [
     {

@@ -1,9 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
+import type { AutoMovieArchetypeToilet } from "../models/architecture/interior/AutoMovieArchetypeToilet";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
@@ -25,7 +26,7 @@ export function createToiletArchetype(
   const lever = (along: number, out: number) => ({
     part: "tank",
     align: { x: "min", y: "max", z: "max" },
-    offset: { x: flush.aside + along, y: -flush.below, z: out },
+    offset: { x: sum<Dimension>(flush.aside, along), y: scaled<Dimension>(-1, flush.below), z: out },
   }) as const;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
@@ -129,7 +130,7 @@ export function createToiletArchetype(
       },
       {
         id: "flush-stem",
-        shape: { type: "strut", radius: flush.thick / 2, from: lever(0, 0), to: lever(0, flush.stand) },
+        shape: { type: "strut", radius: scaled<Dimension>(0.5, flush.thick), from: lever(0, 0), to: lever(0, flush.stand) },
         color: colors.flush,
         surface: "steel",
       },
@@ -137,7 +138,7 @@ export function createToiletArchetype(
         id: "flush-lever",
         shape: {
           type: "strut",
-          radius: flush.thick / 2,
+          radius: scaled<Dimension>(0.5, flush.thick),
           from: lever(0, flush.stand),
           to: lever(flush.length, flush.stand),
         },
@@ -167,7 +168,7 @@ export function createToiletArchetype(
         parent: {
           part: "ring",
           align: { y: "max", z: "min" },
-          turn: { x: -open },
+          turn: { x: scaled<Dimension>(-1, open) },
         },
         child: { part: "lid", align: { y: "min", z: "min" } },
       },
@@ -183,7 +184,7 @@ export function createToiletArchetype(
         depth: scaled(0.5, difference(seatDepth, openingDepth)),
       },
       // The flush stem ends in the flush lever's axis.
-      { parts: ["flush-stem", "flush-lever"], depth: flush.thick / 2 },
+      { parts: ["flush-stem", "flush-lever"], depth: scaled<Dimension>(0.5, flush.thick) },
     ],
     joints: [
       {

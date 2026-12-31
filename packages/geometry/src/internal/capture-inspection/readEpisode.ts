@@ -1,9 +1,9 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import { readTime } from "../capture-clock/readTime";
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 import { readObservation } from "./readObservation";
 
 /**
@@ -12,7 +12,7 @@ import { readObservation } from "./readObservation";
 export function readEpisode(
   value: unknown,
 ): IAutoMovieInspectionDiagnostics.IEpisode | null {
-  const fields: IFields | null = fieldsOf(value);
+  const fields: ICaptureRecordFields | null = readCaptureRecordFields(value);
   if (
     fields === null ||
     typeof fields.scope !== "string" ||

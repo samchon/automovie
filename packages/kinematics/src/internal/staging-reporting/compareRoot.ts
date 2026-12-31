@@ -10,6 +10,7 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import type { ITrack } from "../motion-measuring/ITrack";
 import { laidFrame } from "../motion-measuring/laidFrame";
+import { meterSource } from "../motion-measuring/meterSource";
 import { sourceTrack } from "../motion-measuring/sourceTrack";
 import type { IDifference } from "./IDifference";
 import { answerSources } from "./answerSources";
@@ -41,15 +42,18 @@ export function compareRoot(
   const root: IAutoMovieResolvedFrameFixed = linkFrame(number, 0);
   const from: IAutoMovieResolvedFrameDerived = laidFrame(root);
   const track: ITrack = trackApart(context, laid, root, interval);
-  const shift: IMeasureSource = sourceTrack(
-    track,
-    { type: "distance", from, to: root, along: null },
-    0,
-    "m",
-    null,
-    time,
+  const shift: IMeasureSource = meterSource(
+    sourceTrack(
+      track,
+      { type: "distance", from, to: root, along: null },
+      0,
+      "m",
+      null,
+      time,
+    ),
+    context.work,
   );
-  const turn: IMeasureSource = sourceAttitude(track);
+  const turn: IMeasureSource = meterSource(sourceAttitude(track), context.work);
   const differs = (
     source: IMeasureSource,
     tolerance: number,

@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { MEASURE } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import type { ITackForm } from "./ITackForm";
 import type { ITackWearer } from "./ITackWearer";
 import { measureTack } from "./measureTack";
@@ -25,7 +26,7 @@ export function declareTackMane(
         share: 0,
         shape: {
           type: "cylinder",
-          radius: grip / 2,
+          radius: MEASURE.times(0.5, grip),
           height: run,
         },
       },

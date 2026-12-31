@@ -26,6 +26,7 @@ import { betweenForm } from "./betweenForm";
 import { circleSection } from "./circleSection";
 import { convexCell } from "./convexCell";
 import { convexForm } from "./convexForm";
+import { meridianPoints } from "./meridianPoints";
 import { polygonSection } from "./polygonSection";
 import { radialDirections } from "./radialDirections";
 import { roundSegments } from "./roundSegments";
@@ -46,7 +47,7 @@ import { turnedMatter } from "./turnedMatter";
 export function radialForms(
   shape: IAutoMovieModelShapeDome | IAutoMovieModelShapeEllipsoid | IAutoMovieModelShapeRing |
     IAutoMovieModelShapeTube | IAutoMovieModelShapeTorus,
-  tell: (field: string, reason: string) => void,
+  tell: (field: string | readonly (string | number)[], reason: string, value?: number) => void,
 ): IModelForm[] {
   const result: IModelForm[] = [];
   const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
@@ -57,6 +58,11 @@ export function radialForms(
     (around <= 0 || around > 360)
   )
     throw new RangeError("An arc must span more than 0 and at most 360 degrees");
+  const ring = shape.type === "ring"
+    ? shape.profile.every((item): item is IAutoMovieVector2 => "x" in item)
+      ? shape.profile
+      : meridianPoints(shape.profile, "implicit")
+    : undefined;
   let segments: number = shape.type === "torus"
     ? plan!.count
     : shape.type === "tube"
@@ -64,9 +70,7 @@ export function radialForms(
         { outer },
       ) => outer)), around, { from: start, touch: shape.radii }))
       : shape.type === "ring"
-        ? (shape.segments ?? roundSegments(Math.max(...shape.profile.map((
-          { x },
-        ) => x)), around, { from: start, touch: shape.radii }))
+        ? (shape.segments ?? roundSegments(ring!.reduce((largest, point) => Math.max(largest, point.x), 0), around, { from: start, touch: shape.radii }))
         : (shape.longitudes ?? bands(around, start));
   if (shape.type === "tube" && segments < 3) {
     tell("segments", "A tube needs at least three sectors; drawn with three");
@@ -108,16 +112,20 @@ export function radialForms(
       if (wallClamped)
         tell("stations", "Inner radius exceeds tube wall; clamped to the tube wall");
       let outOfOrder: boolean = false;
-      for (let i: number = 1; i < sanitized.length; ++i)
-        if (sanitized[i - 1]!.y >= sanitized[i]!.y) {
-          outOfOrder = true;
-          break;
-        }
+      for (let i: number = 1; i < sanitized.length; ++i) {
+        const below: number = sanitized[i - 1]!.y;
+        const { y } = sanitized[i]!;
+        if (below < y) continue;
+        outOfOrder = true;
+        tell(
+          ["stations", i, "y"],
+          `Tube station heights must increase, but station ${i} at ${y} m does not lie above station ${i - 1} at ${below} m; stations are ordered by height`,
+          y,
+        );
+      }
       const ordered: IAutoMovieModelShapeTube.IStation[] = outOfOrder
         ? [...sanitized].sort((a, b) => a.y - b.y)
         : sanitized;
-      if (outOfOrder)
-        tell("stations", "Tube station heights must increase; stations are ordered by height");
       const stations = roundTube(ordered);
       let estimatedCells: number = 0;
       for (let i: number = 1; i < stations.length; ++i) {
@@ -175,8 +183,9 @@ export function radialForms(
       break;
     }
     case "ring": {
-      let profiles: readonly (readonly IAutoMovieVector2[])[] = [shape.profile];
-      const crossesAxis: boolean = shape.profile.some(
+      const profile = ring!;
+      let profiles: readonly (readonly IAutoMovieVector2[])[] = [profile];
+      const crossesAxis: boolean = profile.some(
         (p: IAutoMovieVector2): boolean => p.x < 0,
       );
       if (crossesAxis) {
@@ -184,10 +193,14 @@ export function radialForms(
           "profile",
           "A ring profile extends past its axis (x < 0); only the side at x >= 0 is revolved",
         );
-        const maxX: number = Math.max(0, ...shape.profile.map(({ x }) => x)) +
-          1;
-        const minY: number = Math.min(...shape.profile.map(({ y }) => y)) - 1;
-        const maxY: number = Math.max(...shape.profile.map(({ y }) => y)) + 1;
+        let maxX = 1;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (const { x, y } of profile) {
+          maxX = Math.max(maxX, x + 1);
+          minY = Math.min(minY, y - 1);
+          maxY = Math.max(maxY, y + 1);
+        }
         const halfPlane: IAutoMoviePlanarRegion = {
           outer: [
             { x: 0, y: minY },
@@ -197,7 +210,7 @@ export function radialForms(
           ],
         };
         const clipped = combinePlanarRegions(
-          [{ outer: shape.profile }],
+          [{ outer: profile }],
           [halfPlane],
           "intersection",
         );
@@ -247,6 +260,13 @@ export function radialForms(
         : radialDirections(shape.sides);
       for (let turn: number = 0; turn < turns; ++turn) {
         const y: number = turn * 2 * shape.tube;
+        const baseTorusMatter: ReturnType<typeof turnedMatter> | undefined =
+          !profile && round
+            ? turnedMatter(circleSection(shape.radius, shape.tube, y), {
+                middle: { x: 1, y: 0 },
+                half,
+              })
+            : undefined;
         if (!profile) for (let i: number = 0; i < segments; ++i) {
           const a: IAutoMovieVector3 = place(directions[i]!, shape.radius, y);
           const b: IAutoMovieVector3 = place(
@@ -266,10 +286,14 @@ export function radialForms(
                 ...(i === segments - 1 ? [halfBall(directions[segments]!, 1)] : []),
               ]
             : [];
-          const matter = turnedMatter(
-            circleSection(shape.radius, shape.tube, y),
-            { middle: middle(i), half, ends },
-          );
+          const matter =
+            ends.length > 0
+              ? turnedMatter(circleSection(shape.radius, shape.tube, y), {
+                  middle: middle(i),
+                  half,
+                  ends,
+                })
+              : rotateTurnedMatter(baseTorusMatter!, middle(i));
           const back: IAutoMovieQuaternion = inverse(bar.frame.rotation);
           result.push({
             ...bar,
@@ -338,12 +362,27 @@ export function radialForms(
             z: 0,
           }),
         );
+        const congruentEllipsoid: boolean = x === z;
+        const baseEllipsoidMatter: ReturnType<typeof turnedMatter> | undefined =
+          round && congruentEllipsoid
+            ? turnedMatter(ball, {
+                middle: { x: 1, y: 0 },
+                half,
+                stretch: shape.radii,
+              })
+            : undefined;
         for (let i: number = 0; i < directions.length - 1; ++i) {
           const wedge: IAutoMovieVector3[] = [...axisPoints];
           for (const row of rowsOfPoints) wedge.push(row[i]!, row[i + 1]!);
-          keep(wedge, undefined, round
-            ? turnedMatter(ball, { middle: middle(i), half, stretch: shape.radii })
-            : undefined);
+          keep(
+            wedge,
+            undefined,
+            round
+              ? baseEllipsoidMatter !== undefined
+                ? rotateTurnedMatter(baseEllipsoidMatter, middle(i))
+                : turnedMatter(ball, { middle: middle(i), half, stretch: shape.radii })
+              : undefined,
+          );
         }
         return result;
       }
@@ -357,6 +396,7 @@ export function radialForms(
         tell("wall", "Dome wall exceeds the inner clearance; drawn solid");
         inner = 0;
       }
+      const congruentDome: boolean = x === z;
       for (let j: number = 0; j < rows; ++j) {
         const band: ITurnedSection | undefined = round
           ? ballSection(
@@ -365,6 +405,14 @@ export function radialForms(
               1,
             )
           : undefined;
+        const baseBandMatter: ReturnType<typeof turnedMatter> | undefined =
+          band && congruentDome
+            ? turnedMatter(band, {
+                middle: { x: 1, y: 0 },
+                half,
+                stretch: shape.radii,
+              })
+            : undefined;
         for (let i: number = 0; i < segments; ++i) {
           const next: number = (i + 1) % directions.length;
           const corners: IAutoMovieVector3[] = [];
@@ -386,10 +434,18 @@ export function radialForms(
           };
           const before: IAutoMovieVector3[] = meridian(i);
           const after: IAutoMovieVector3[] = meridian(next);
-          keep(corners, [
-            { centre: meanPoint(before), points: before },
-            { centre: meanPoint(after), points: after },
-          ], band && turnedMatter(band, { middle: middle(i), half, stretch: shape.radii }));
+          keep(
+            corners,
+            [
+              { centre: meanPoint(before), points: before },
+              { centre: meanPoint(after), points: after },
+            ],
+            band
+              ? baseBandMatter !== undefined
+                ? rotateTurnedMatter(baseBandMatter, middle(i))
+                : turnedMatter(band, { middle: middle(i), half, stretch: shape.radii })
+              : undefined,
+          );
         }
       }
       if (!result.length) tell("wall", "The dome has no volume");
@@ -448,24 +504,64 @@ export function radialForms(
     const section: ITurnedSection | undefined = round
       ? polygonSection(profile)
       : undefined;
+    const baseMatter: ReturnType<typeof turnedMatter> | undefined = section
+      ? turnedMatter(section, { middle: { x: 1, y: 0 }, half })
+      : undefined;
+    const coords: readonly { readonly x: number; readonly y: number; readonly nonzero: boolean }[] =
+      profile.map((p: IAutoMovieVector2) => {
+        const px: number = p.x;
+        return { x: px, y: p.y, nonzero: px !== 0 };
+      });
+    // Place each unique meridian once and share it between neighbouring sectors.
+    const meridians: readonly (readonly IAutoMovieVector3[])[] = directions.map(
+      (d: IAutoMovieVector2): IAutoMovieVector3[] =>
+        coords.map((p): IAutoMovieVector3 => place(d, p.x, p.y)),
+    );
+    const centres: readonly IAutoMovieVector3[] = meridians.map(meanPoint);
     for (let i: number = 0; i < directions.length - (full ? 0 : 1); ++i) {
       const next: number = (i + 1) % directions.length;
+      const before: readonly IAutoMovieVector3[] = meridians[i]!;
+      const after: readonly IAutoMovieVector3[] = meridians[next]!;
       const points: IAutoMovieVector3[] = [];
-      const before: IAutoMovieVector3[] = [];
-      const after: IAutoMovieVector3[] = [];
-      for (const p of profile) {
-        const first: IAutoMovieVector3 = place(directions[i]!, p.x, p.y);
-        const second: IAutoMovieVector3 = place(directions[next]!, p.x, p.y);
-        points.push(first);
-        if (p.x) points.push(second);
-        before.push(first);
-        after.push(second);
+      for (let k: number = 0; k < coords.length; ++k) {
+        points.push(before[k]!);
+        if (coords[k]!.nonzero) points.push(after[k]!);
       }
-      keep(points, [
-        { centre: meanPoint(before), points: before },
-        { centre: meanPoint(after), points: after },
-      ], section && turnedMatter(section, { middle: middle(i), half }));
+      keep(
+        points,
+        [
+          { centre: centres[i]!, points: before },
+          { centre: centres[next]!, points: after },
+        ],
+        baseMatter && rotateTurnedMatter(baseMatter, middle(i)),
+      );
     }
+  }
+
+  /** Unit quaternion rotating `+X` to `(direction.x, 0, direction.y)` about `+Y`. */
+  function rotateAboutY(direction: IAutoMovieVector2): IAutoMovieQuaternion {
+    const { x: c, y: s } = direction;
+    if (c >= 0) {
+      const w: number = Math.sqrt((1 + c) / 2);
+      return { x: 0, y: -s / (2 * w), z: 0, w };
+    }
+    const mag: number = Math.sqrt((1 - c) / 2);
+    const qy: number = s >= 0 ? -mag : mag;
+    return { x: 0, y: qy, z: 0, w: -s / (2 * qy) };
+  }
+
+  /** Rotate a canonical `+X` sector's centroid and principal frame about `+Y`. */
+  function rotateTurnedMatter(
+    base: ReturnType<typeof turnedMatter>,
+    direction: IAutoMovieVector2,
+  ): ReturnType<typeof turnedMatter> {
+    const q: IAutoMovieQuaternion = rotateAboutY(direction);
+    return {
+      volume: base.volume,
+      centroid: rotateVector(q, base.centroid),
+      unit: base.unit,
+      inertiaRotation: multiply(q, base.inertiaRotation),
+    };
   }
 
   /** @param matter What a drawn cell stands for, where that is round. */

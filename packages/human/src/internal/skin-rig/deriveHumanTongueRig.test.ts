@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -23,6 +23,8 @@ import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { HUMAN_TONGUE_LAW } from "./HUMAN_TONGUE_LAW";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
+import { divideHumanTongue } from "./divideHumanTongue";
+import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { readHumanMouthWall } from "./readHumanMouthWall";
 import { stateSkinHelper } from "./stateSkinHelper";
@@ -140,14 +142,14 @@ function placeOf(skin: IAutoMovieSkinRig): (values?: IValues) => Map<string, IFr
     const frames: Map<string, IFrame> = framesOf(poser.place(values).bones);
     const jaw: IFrame = frames.get("jaw")!;
     const [x, y, z, w]: AutoMovieQuaternionTuple = jaw.rotation;
-    const back: AutoMovieQuaternionTuple = Q.multiply(still.rotation, [-x, -y, -z, w]);
+    const back: AutoMovieQuaternionTuple = AutoMovieGeometrySolidQuaternion.multiply(still.rotation, [-x, -y, -z, w]);
     return new Map([...frames].map(([bone, { position, rotation }]): [string, IFrame] => {
-      const arm: AutoMovieVector3Tuple = Q.rotate(back, [
+      const arm: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(back, [
         position[0] - jaw.position[0], position[1] - jaw.position[1], position[2] - jaw.position[2],
       ]);
       return [bone, {
         position: [still.position[0] + arm[0], still.position[1] + arm[1], still.position[2] + arm[2]],
-        rotation: Q.multiply(back, rotation),
+        rotation: AutoMovieGeometrySolidQuaternion.multiply(back, rotation),
       }];
     }));
   };
@@ -171,7 +173,7 @@ function tipAt(
     0,
   ];
   const posed: IFrame = place(read(tongue)).get("tongueTip")!;
-  const arm: AutoMovieVector3Tuple = Q.rotate(posed.rotation, offset);
+  const arm: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(posed.rotation, offset);
   return [
     (posed.position[0] + arm[0]) * 1000,
     (posed.position[1] + arm[1]) * 1000,
@@ -184,6 +186,81 @@ describe("deriveHumanTongueRig", (): void => {
   const skin: IAutoMovieSkinRig = stateTongue(rig, JAW);
   const place = placeOf(skin);
   const read = humanTonguePosePrepare(skin, rig.motions);
+
+  test.each([16, 32])("Group tongue motions and locate qualifying carrier stations without copies at %i joints", (n) => {
+    const work: number[] = [];
+    const chain = Array.from({ length: n }, (_, i) => ({
+      helper: "link" + i + "_", parent: i ? "link" + (i - 1) + "_" : "tongueBase",
+      basis: "section" as const, station: 1 - i / n, lateral: 0, vertical: 0,
+    }));
+    const margins = chain.map((joint, i) => ({
+      ...joint, parent: joint.helper, helper: "side" + i, lateral: -1,
+      station: joint.station - (i % 2 ? 0.5 : 0.25) / n,
+    }));
+    for (const angle of [180, 0, 180]) {
+      let reads = 0;
+      const result = divideHumanTongue({
+        ...HUMAN_TONGUE_LAW,
+        sag: 1,
+        joints: [...chain, ...margins],
+        motions: chain.map((joint) => ({
+          field: "curl" as const,
+          direction: 1 as const,
+          get helper() {
+            ++reads;
+            return joint.helper;
+          },
+          values: [angle, 0, 12, 1, 2, 3] as const,
+        })),
+      }, 8 * n);
+      work.push(reads);
+      // Sag is pi mm at 180 degrees. Two equal parts are sufficient.
+      const parts = angle ? 2 : 1;
+      assert.equal(result.joints.length, (parts + 1) * n);
+      assert.equal(result.motions.length, parts * n);
+      for (const [i, joint] of chain.entries()) {
+        const at = parts * i;
+        assert.equal(result.joints[at]!.helper, joint.helper);
+        assert.equal(result.joints[at]!.parent, i && angle ? joint.parent + "2" : joint.parent);
+        assert.equal(result.joints[n * parts + i]!.parent, angle && i % 2 ? joint.helper + "2" : joint.helper);
+        assert.deepEqual(result.motions[at]!.values, [angle / parts, 0, 12 / parts, 1, 2, 3]);
+        if (angle) {
+          assert.equal(result.joints[at + 1]!.parent, joint.helper);
+          assert.deepEqual(result.motions[at + 1]!.values, [90, 0, 6, 0, 0, 0]);
+        }
+      }
+    }
+    assert.deepEqual(work, [n, n, n]);
+  });
+
+  test.each([16, 32])("reuses only the width at each reconstructed ring of %i tongue points", (n) => {
+    const tongue = rest();
+    const length = tongue.tip - tongue.back;
+    const sections = humanTongueSections(tongue);
+    const { joints } = divideHumanTongue(HUMAN_TONGUE_LAW, length);
+    const expected = prepareHumanTongueWeights(tongue.back, length, sections, joints);
+    const reads = { half: 0, height: 0 };
+    const measured = sections.map((section) => new Proxy(section, {
+      get(target, key) {
+        if (key === "half") ++reads.half;
+        if (key === "centre" || key === "up" || key === "down") ++reads.height;
+        return Reflect.get(target, key);
+      },
+    }));
+    const weigh = prepareHumanTongueWeights(tongue.back, length, measured, joints);
+    const knot = sections[Math.floor(sections.length / 2)]!.share;
+    const rows = [1, knot, 0, knot + Number.EPSILON, 0.25, knot, 1];
+    for (const share of rows) {
+      const x = (tongue.back + length * share) / 1000;
+      for (let i = 0; i < n; ++i) {
+        const point = [x, 0.01, (i % 2 ? 1 : -1) * i / 2000];
+        assert.deepEqual([...weigh(point)], [...expected(point)]);
+      }
+    }
+    // One width per consecutive ring. Each interior interval needs
+    // both widths, even when its first point is on the midline.
+    assert.ok(reads.height === 0 && reads.half <= 2 * rows.length, JSON.stringify(reads));
+  });
 
   test("dorsal thickness alone does not change the chain's reach", (): void => {
     const thicker: IHumanTongueRig = deriveHumanTongueRig({ ...rest(), dorsum: 24 }, JAW);
@@ -344,7 +421,7 @@ describe("deriveHumanTongueRig", (): void => {
   test("rests where its tongue does whatever the jaw's frame", (): void => {
     const turned: IFrame = {
       position: [0.01, -0.04, 0],
-      rotation: Q.fromAxisAngle([0, 0, 1], 12),
+      rotation: AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, 0, 1], 12),
     };
     const a = place();
     const b = placeOf(stateTongue(deriveHumanTongueRig(rest(), turned), turned))();
@@ -399,7 +476,7 @@ describe("deriveHumanTongueRig", (): void => {
   test("no sum of the fields carries the tongue through the floor of its mouth", (): void => {
     const turned: IFrame = {
       position: [0.01, -0.04, 0],
-      rotation: Q.fromAxisAngle([0, 0, 1], 12),
+      rotation: AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, 0, 1], 12),
     };
     // Rounding of metres below one, in millimetres.
     const rounding: number = 1e-10;
@@ -414,7 +491,7 @@ describe("deriveHumanTongueRig", (): void => {
         const still = plain();
         const lowest = (frames: ReadonlyMap<string, IFrame>): number => {
           return 1000 * Math.min(...own.floor.points.map(({ position: p, links, weights }): number => {
-            const arm: AutoMovieVector3Tuple = Q.rotate(jaw.rotation, [p.x, p.y, p.z]);
+            const arm: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(jaw.rotation, [p.x, p.y, p.z]);
             const point: AutoMovieVector3Tuple = [
               jaw.position[0] + arm[0], jaw.position[1] + arm[1], jaw.position[2] + arm[2],
             ];
@@ -422,8 +499,8 @@ describe("deriveHumanTongueRig", (): void => {
               const from: IFrame = still.get(joint)!;
               const to: IFrame = frames.get(joint)!;
               const [x, y, z, w]: AutoMovieQuaternionTuple = from.rotation;
-              const moved: AutoMovieVector3Tuple = Q.rotate(
-                Q.multiply(to.rotation, [-x, -y, -z, w]),
+              const moved: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(
+                AutoMovieGeometrySolidQuaternion.multiply(to.rotation, [-x, -y, -z, w]),
                 [point[0] - from.position[0], point[1] - from.position[1], point[2] - from.position[2]],
               );
               return height + weights[k]! * (to.position[1] + moved[1]);
@@ -463,8 +540,8 @@ describe("deriveHumanTongueRig", (): void => {
         links.forEach((joint, k): void => {
           const [from, to] = [rested.get(joint)!, frames.get(joint)!];
           const [x, y, z, w]: AutoMovieQuaternionTuple = from.rotation;
-          const arm: AutoMovieVector3Tuple = Q.rotate(
-            Q.multiply(to.rotation, [-x, -y, -z, w]),
+          const arm: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(
+            AutoMovieGeometrySolidQuaternion.multiply(to.rotation, [-x, -y, -z, w]),
             [p.x + JAW.position[0] - from.position[0], p.y + JAW.position[1] - from.position[1], p.z - from.position[2]],
           );
           for (const a of [0, 1, 2] as const) sum[a] += 1000 * weights[k]! * (to.position[a] + arm[a]);
@@ -536,7 +613,7 @@ describe("deriveHumanTongueRig", (): void => {
 
   test("rolls the dorsum toward the person's left at roll 1", (): void => {
     const up = (tongue: IAutoMovieHumanTonguePose): AutoMovieVector3Tuple =>
-      Q.rotate(
+      AutoMovieGeometrySolidQuaternion.rotate(
         place(read(tongue)).get("tongueBlade")!.rotation,
         [0, 1, 0],
       );

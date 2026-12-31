@@ -27,7 +27,13 @@ export namespace AutoMovieGeometrySurfaceLayer {
     /** Unit direction against gravity when the matter begins to lie there. */
     readonly up: IAutoMovieVector3;
 
-    /** Steepest slope at which the matter stays, degrees. From 90 on it sticks to every face. */
+    /**
+     * Steepest slope at which the matter stays, degrees. From 90 on it sticks to every face.
+     *
+     * A patch bears only on faces that are no steeper than this against `up`. A lay stays on any face,
+     * because the surface can have turned since. The slope of a heap is measured from the surface below
+     * it, and a solid can cut the matter steeper.
+     */
     readonly repose: number;
 
     /** Rising seconds of the rows. Between two of them a depth changes evenly. */
@@ -54,19 +60,28 @@ export namespace AutoMovieGeometrySurfaceLayer {
     /** Metres along the normal. */
     readonly depth: number;
 
-    /** The round place that it covers, or `null` for the whole surface. */
+    /**
+     * The round place that it covers, or `null` for the whole surface. It rises from its rim at the
+     * repose, and less steeply where other round patches or lays share the slope with it.
+     */
     readonly within: { readonly place: IAutoMovieVector3; readonly radius: number } | null;
   }
 
   /** Matter that lands around the corner nearest to a place. */
   export interface ILay {
+    /** Index in the rising seconds of the first local place and volume. Defaults to zero. */
+    readonly offset?: number;
+
     /** The place at each second, or `null` while there is none. */
     readonly places: readonly (IAutoMovieVector3 | null)[];
 
     /** Cubic metres that land in each row, since the one before it. */
     readonly volumes: readonly number[];
 
-    /** How wide it lands, metres. */
+    /**
+     * Least radius over which each row spreads, metres. The whole track spreads wider where its heaps,
+     * together with other lays and round patches, would stand steeper than the repose.
+     */
     readonly radius: number;
   }
 
@@ -81,7 +96,9 @@ export namespace AutoMovieGeometrySurfaceLayer {
     /** Three corners for each triangle. */
     readonly indices: Uint32Array;
 
-    /** Read the depth over each corner at a second, metres. */
+    /**
+     * Read the depth over each corner at a second, metres.
+     */
     readonly read: (second: number) => Float32Array;
 
     /** Cubic metres that were laid down. Less than was asked where there was no place for it. */
@@ -95,7 +112,11 @@ export namespace AutoMovieGeometrySurfaceLayer {
    * Work out the matter over a surface for all seconds.
    *
    * @returns The matter. A solid without a face takes nothing off and is an error, and so is a
-   *   surface that would need more triangles than are drawn, whose matter is then coarser.
+   *   surface that would need more triangles than are drawn, whose matter is then coarser. Heaps are
+   *   laid for an even surface, so they are an error with the steepest slope where a border, a bend or
+   *   an uneven division leaves them more than half a degree above the repose along an edge between two
+   *   corners. The triangles of a round heap can stand somewhat steeper than its edges, most of all at
+   *   the tip of a patch, which is no error.
    */
   export function prepare(
     props: IProps,

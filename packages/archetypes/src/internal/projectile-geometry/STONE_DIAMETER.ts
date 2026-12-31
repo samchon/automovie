@@ -1,6 +1,6 @@
 import type { IAutoMovieModelLaw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
 import { solidBallDiameter } from "./solidBallDiameter";
 
 /** A stone's diameter by its mass and its specific gravity. */

@@ -1,31 +1,23 @@
-const MAP_SIZE = Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!;
-const SET_SIZE = Object.getOwnPropertyDescriptor(Set.prototype, "size")!.get!;
-const LENGTH = Object.getOwnPropertyDescriptor(
-  ArrayBuffer.prototype,
-  "byteLength",
-)!.get!;
-const SHARED = typeof SharedArrayBuffer === "undefined"
-  ? undefined
-  : Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength")!.get!;
+import type { IBrands } from "./IBrands";
+import { slotKind } from "./slotKind";
+
+type Kind = "map" | "set" | "buffer" | "shared" | null;
 
 /**
  * Read internal collection and buffer slots without host built-ins, even when a value has
- * no prototype or a shadowed field of its own.
+ * no prototype or a shadowed field of its own. Uses caller-injected brand checks when
+ * supplied so plain records need not throw intrinsic getters, and caches immutable slot
+ * classifications when no host brands are supplied.
+ *
+ * @param distinguishShared A declaration may copy an ordinary buffer but must refuse shared storage.
  */
-export function collectionKind(item: object): "map" | "set" | "buffer" | null {
-  if (accepts(MAP_SIZE, item)) return "map";
-  if (accepts(SET_SIZE, item)) return "set";
-  if (accepts(LENGTH, item) || (SHARED &&
-    accepts(SHARED, item)))
-    return "buffer";
-  return null;
-}
-
-function accepts(getter: () => unknown, item: object): boolean {
-  try {
-    getter.call(item);
-    return true;
-  } catch {
-    return false;
-  }
+export function collectionKind(
+  item: object,
+  brands?: IBrands,
+  distinguishShared = false,
+): Kind {
+  const { kind } = slotKind(item, brands, false, false);
+  if (kind === "none") return null;
+  if (kind === "shared") return distinguishShared ? "shared" : "buffer";
+  return kind;
 }

@@ -4,6 +4,7 @@ import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInsp
 import { takePart } from "../../fault/takePart";
 import type { IGltfStructure } from "../IGltfStructure";
 import { readAccessorFloat32 } from "../accessor/readAccessorFloat32";
+import { matchesGltfVertexCount } from "./matchesGltfVertexCount";
 import { readGltfSparseVec3 } from "./readGltfSparseVec3";
 
 /**
@@ -14,6 +15,7 @@ export function readGltfMorphTargets(
   structure: IGltfStructure,
   rawTargets: unknown,
   targetNames: readonly string[],
+  vertexCount: number,
   meshIndex: number,
   primitiveIndex: number,
   findings: IAutoMovieGltfInspection.IFinding[],
@@ -45,6 +47,19 @@ export function readGltfMorphTargets(
     if (typeof attrs.POSITION !== "number") {
       if (typeof attrs.NORMAL === "number") {
         const normAccessor: number = attrs.NORMAL;
+        if (
+          !matchesGltfVertexCount(
+            structure,
+            normAccessor,
+            vertexCount,
+            `${targetPath}.NORMAL`,
+            `Normals of morph target ${i} were left out.`,
+            findings,
+          )
+        ) {
+          targets.push(zeroMorphTarget(name));
+          continue;
+        }
         const normSparse = takePart(
           findings,
           () => readGltfSparseVec3(structure, normAccessor),
@@ -64,11 +79,11 @@ export function readGltfMorphTargets(
           });
           continue;
         }
-        const normals: Float32Array | null = takePart(
+        const normals: Float32Array | null = readMorphDenseVec3(
+          structure,
+          normAccessor,
+          vertexCount,
           findings,
-          (): Float32Array =>
-            readAccessorFloat32(structure.source, normAccessor),
-          null,
           `Normals of morph target ${i} were left out.`,
         );
         if (normals === null) {
@@ -92,6 +107,19 @@ export function readGltfMorphTargets(
       continue;
     }
     const posAccessor: number = attrs.POSITION;
+    if (
+      !matchesGltfVertexCount(
+        structure,
+        posAccessor,
+        vertexCount,
+        `${targetPath}.POSITION`,
+        `Morph target ${i} was left out.`,
+        findings,
+      )
+    ) {
+      targets.push(zeroMorphTarget(name));
+      continue;
+    }
 
     // Preserve pure sparse glTF morph accessors without expanding to dense arrays.
     const posSparse = takePart(
@@ -115,6 +143,24 @@ export function readGltfMorphTargets(
         continue;
       }
       const normAccessor: number = attrs.NORMAL;
+      if (
+        !matchesGltfVertexCount(
+          structure,
+          normAccessor,
+          vertexCount,
+          `${targetPath}.NORMAL`,
+          `Normals of morph target ${i} were left out.`,
+          findings,
+        )
+      ) {
+        targets.push({
+          name,
+          indices: posSparse.indices,
+          positions: posSparse.values,
+          normals: null,
+        });
+        continue;
+      }
       const normSparse = takePart(
         findings,
         () => readGltfSparseVec3(structure, normAccessor),
@@ -207,10 +253,11 @@ export function readGltfMorphTargets(
       }
     }
 
-    const positions: Float32Array | null = takePart(
+    const positions: Float32Array | null = readMorphDenseVec3(
+      structure,
+      posAccessor,
+      vertexCount,
       findings,
-      (): Float32Array => readAccessorFloat32(structure.source, posAccessor),
-      null,
       `Morph target ${i} was left out.`,
     );
     if (positions === null) {
@@ -220,12 +267,24 @@ export function readGltfMorphTargets(
     let normals: Float32Array | null = null;
     if (typeof attrs.NORMAL === "number") {
       const normAccessor: number = attrs.NORMAL;
-      normals = takePart(
-        findings,
-        (): Float32Array => readAccessorFloat32(structure.source, normAccessor),
-        null,
-        `Normals of morph target ${i} were left out.`,
-      );
+      if (
+        matchesGltfVertexCount(
+          structure,
+          normAccessor,
+          vertexCount,
+          `${targetPath}.NORMAL`,
+          `Normals of morph target ${i} were left out.`,
+          findings,
+        )
+      ) {
+        normals = readMorphDenseVec3(
+          structure,
+          normAccessor,
+          vertexCount,
+          findings,
+          `Normals of morph target ${i} were left out.`,
+        );
+      }
     }
     targets.push({
       name,
@@ -234,6 +293,35 @@ export function readGltfMorphTargets(
     });
   }
   return targets.length > 0 ? targets : undefined;
+}
+
+function readMorphDenseVec3(
+  structure: IGltfStructure,
+  accessorIndex: number,
+  vertexCount: number,
+  findings: IAutoMovieGltfInspection.IFinding[],
+  consequence: string,
+): Float32Array | null {
+  const raw: unknown = structure.source.accessors[accessorIndex];
+  if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) {
+    const accessor: Record<string, unknown> = raw as Record<string, unknown>;
+    if (
+      accessor.bufferView === undefined &&
+      accessor.sparse === undefined &&
+      accessor.type === "VEC3" &&
+      accessor.componentType === 5126 &&
+      accessor.normalized !== true &&
+      (accessor.byteOffset === undefined || accessor.byteOffset === 0) &&
+      accessor.count === vertexCount
+    )
+      return new Float32Array(vertexCount * 3);
+  }
+  return takePart(
+    findings,
+    (): Float32Array => readAccessorFloat32(structure.source, accessorIndex),
+    null,
+    consequence,
+  );
 }
 
 function zeroMorphTarget(name: string): IAutoMovieMeshMorphTarget {

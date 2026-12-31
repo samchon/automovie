@@ -23,7 +23,22 @@ export function placeRequest(
     };
   const { from, to }: AutoMovieFilmPresentation.IRequested = requested;
   const end: number = gridSecond(grid, grid.frameCount);
-  if (from >= end || (to !== null && to > end))
+  if (to !== null && to <= from)
+    return refuse(
+      "film.presentation",
+      "presentation",
+      ["requested"],
+      requested,
+      "An interval that ends after it starts",
+      `Review interval ends at ${to} s, not after its start at ${from} s`,
+      "Choose an end after the start.",
+    );
+  if (
+    !Number.isFinite(from) ||
+    from < 0 ||
+    from >= end ||
+    (to !== null && (!Number.isFinite(to) || to > end))
+  )
     return refuse(
       "film.presentation",
       "presentation",

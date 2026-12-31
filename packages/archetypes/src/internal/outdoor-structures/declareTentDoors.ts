@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -64,7 +64,7 @@ export function declareTentDoors(
               part: null,
               offset: seam,
               // A positive turn draws the flap across the door.
-              facing: { out: { x: 0, y: x * z, z: 0 }, along: { x: 0, y: 0, z: -z } },
+              facing: { out: { x: 0, y: x === z ? 1 : -1, z: 0 }, along: { x: 0, y: 0, z: z === 1 ? -1 : 1 } },
             },
             travel: 90,
             carries: [part],

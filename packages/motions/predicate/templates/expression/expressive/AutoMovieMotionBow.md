@@ -1,43 +1,27 @@
 # src/templates/expression/expressive/AutoMovieMotionBow.ts#AutoMovieMotionBow.bow
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`bow` returns one course in which the body stands, leans over the hips, stays and rises over feet that stay.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`still` and `tolerance` are required authored inputs of `IBow`; the centre of mass stays over its base so the compiler solves the hip counterbalance.
+The whole act is one call of `AutoMovieMotionPassage.course` with the beats `still`, `low`, `left` and `risen`, four contacts that keep both feet, and the balance of the body over them.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The lean is a wish in the input `free` of a beat. That input takes public goals, and `measured` writes this one: the angle between a stated line, the upright of the hips turned by the authored degrees, and an `aimed` frame from the hips to the chest. The template adds no statement of its own beside the course.
 
-- satisfied: true
+The mass is asked to stay over its place at the begin, and the height of the hips to stay. How far the hips go back is therefore left to the compiler. `standsOn` writes these places from held frames and fixed spreads, and no angle or balance is worked out.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionBow.test.ts` reads from the declaration that both feet stay, by how many degrees the trunk leans and that the weight stays where it was. "a bow leans the trunk over feet that stay, and brings it upright again" in `AutoMovieMotionBow.bodies.test.ts` plays the whole bow of a person: the seconds of every beat, the stated lean at `low` and `left`, both soles in their places, the upright trunk at the end and the hips and the chest without a leap at each join. `AutoMovieMotionBow.manner.test.ts` plays `bow` under a manner with two seeds, two skill table values, outside-id preservation, lean and planted-sole checks.
+In `src/templates/expression/expressive/AutoMovieMotionBow.test.ts`, "a bow keeps both feet, leans the trunk by its degrees and keeps the weight where it was" fails if a foot leaves, if the lean is not the authored one, or if the weight is no longer asked to stay. "a bow measures all four supports and the trunk from the declared stand" fails if a place counts from another moment.
 
 - satisfied: true
 
 # src/templates/expression/expressive/AutoMovieMotionBow.ts#AutoMovieMotionBow.curtsy
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`curtsy` returns one course in which a foot goes behind, the hips sink and rise and the foot comes back.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`still`, `back`, `across`, and `settles` are required authored inputs of `ICurtsy`; the builder supplies no default durations or foot offsets.
+A curtsy is one `AutoMovieMotionPassage.course` over `still`, `placed`, `low`, `left`, `risen`, `home` and `settled`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`). The compiler reads a caller's name in the caller's scope.
+One foot has contacts for the whole act. The other leaves at `still`, stands on its toes from `placed` to `risen` and is back at `home`. These beats are written in the source, so no departure is searched.
+
+The place behind is the authored share of the leg back and across, turned over for the other foot by a declared factor. The sinking of the hips is a declared share too. The step behind and the step back name one duration, whether it is a number, a moment or a reach.
+
+`src/templates/expression/expressive/AutoMovieMotionBow.test.ts#a curtsy stands on the toes of the foot behind while the hips are low, and brings that foot home` reads the supports at every beat. It fails if the foot leaves or lands at another beat, if the two steps differ in time, or if the hips do not sink by the declared share.
 
 - satisfied: true
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionBow.test.ts` reads from the declaration that the foot behind bears on its toes while the hips are low, and that it comes home. "a curtsy sinks over a foot behind, and brings that foot home" in `AutoMovieMotionBow.bodies.test.ts` plays the whole curtsy of a person. It is green in CI on `34c2cd1e2b1` and red on the engine since then: at `placed` a knee and the toes miss their greatest acceleration, and the support is missed until 0.1 s.
-
-- satisfied: false

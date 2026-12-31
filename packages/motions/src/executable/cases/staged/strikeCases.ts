@@ -17,7 +17,7 @@ import { AutoMovieMotionFight } from "../../../templates/activity/striking/AutoM
 import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
 import { fightWay } from "./fightWay";
@@ -49,7 +49,7 @@ const FIGHT_STANCE: AutoMovieMotionFight.IStance = {
   fist: { arrives: 0.35, out: 0.05, ahead: 0.28 },
 };
 const FIGHT_TIMING: AutoMovieMotionFight.ITiming = {
-  winds: 0.35, finish: 0.3, settles: 0.5, elbowSpread: 3, push: 0.107, sinks: 0.075,
+  winds: 0.35, finish: 0.3, settles: 0.5, elbowSpread: 3, lowers: 0.075,
   hopTimes: { hops: 0.12, swapped: 0.14 }, kickTimes: { bears: 0.3, draws: 0.28, lands: 0.3, stands: 0.3, drawLift: 0.321 },
 };
 
@@ -67,7 +67,7 @@ interface IStruck {
 
 /** One blow of `a` out of the guard on `b`. */
 function struck(name: string, { kind, lead = "left", on, distance = (BLOWS[kind].ends.z + 0.2) / limbs.inLegs(1) }: IStruck): IStagedCase {
-  const { kicks = false, faces: [, turned] = [0, 0], elbow, ...row }: IBlow = BLOWS[kind];
+  const { kicks, faces: [, turned], elbow, ...row }: IBlow = BLOWS[kind];
   const { side, end, along } = ownOf(kind, lead);
   const met: string = on ?? (lead === "left" ? row.on : row.on.replace(/^(left|right)/, (one) => otherOf(one as AutoMovieBodySide)));
   const low: boolean = /Foot/.test(met);
@@ -76,11 +76,11 @@ function struck(name: string, { kind, lead = "left", on, distance = (BLOWS[kind]
     does: () => [
       AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", blow: BLOWS[kind], timing: FIGHT_TIMING, stance: FIGHT_STANCE, lead, against: { body: "b", on: met }, speed: null, ground: GROUND_TOP }),
       // It comes the way its name says, and touches.
-      seen.moved(end, "strikes/turn", "strikes/contact", { least: limbs.metre(0.03) }, along), seen.apart(end, onPart("b", met), "strikes/contact", { most: low ? 0.12 : 0.05 }),
-      ...(elbow === undefined ? [] : [seen.bent(`${side}LowerArm`, "strikes/contact", ...ELBOWS[elbow]!)]),
-      ...(kicks && !low ? [liftedAt(side, "strikes/contact")] : []),
+      bodySeen.moved(end, "strikes/turn", "strikes/contact", { least: limbs.metre(0.03) }, along), bodySeen.apart(end, onPart("b", met), "strikes/contact", { most: low ? 0.12 : 0.05 }),
+      ...(elbow === undefined ? [] : [bodySeen.bent(`${side}LowerArm`, "strikes/contact", ...ELBOWS[elbow]!)]),
+      ...(kicks !== null && !low ? [liftedAt(side, "strikes/contact")] : []),
       // Half way round, the back looks at the partner.
-      ...(Math.abs(turned) > 200 ? [seen.past("upperBack", "sternum", AXES.ahead, "strikes/turn", { least: limbs.leg(0.054) }), seen.past("sternum", "upperBack", AXES.ahead, "strikes/goes/lands", { least: limbs.leg(0.054) })] : []),
+      ...(Math.abs(turned) > 200 ? [bodySeen.past("upperBack", "sternum", AXES.ahead, "strikes/turn", { least: limbs.leg(0.054) }), bodySeen.past("sternum", "upperBack", AXES.ahead, "strikes/goes/lands", { least: limbs.leg(0.054) })] : []),
     ],
   });
 }
@@ -102,13 +102,13 @@ function shadowed(kind: AutoMovieMotionFight.Kind, lead: AutoMovieBodySide): ISt
     seconds: 3.4, persons: [{ id: "a", moves: true }],
     does: () => [
       AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", blow: BLOWS[kind], timing: FIGHT_TIMING, stance: FIGHT_STANCE, lead, against: null, speed: null, ground: GROUND_TOP }),
-      seen.moved(end, "strikes/turn", "strikes/contact", { least: limbs.metre(0.03) }, along), seen.past(end, "hips", AXES.ahead, "strikes/contact", { least: limbs.metre(0.4) }),
+      bodySeen.moved(end, "strikes/turn", "strikes/contact", { least: limbs.metre(0.03) }, along), bodySeen.past(end, "hips", AXES.ahead, "strikes/contact", { least: limbs.metre(0.4) }),
     ],
   });
 }
 
 function liftedAt(side: AutoMovieBodySide, when: string): IAutoMovieStagingStatement {
-  return seen.past(`${side}Sole`, GROUND_TOP, AXES.up, when, { least: limbs.leg(0.054) });
+  return bodySeen.past(`${side}Sole`, GROUND_TOP, AXES.up, when, { least: limbs.leg(0.054) });
 }
 
 /** The partner is five metres away, so the fist stops where the arm ends and the report says so. */
@@ -118,7 +118,7 @@ function beyondReach(): IStagedCase {
     does: () => [
       fightWay({ lead: "left", drives: 0.14, faces: [-5, -14] }), ...fightAct.guards({ arrives: at("goes/guard"), lasts: { left: at("blow/begin") } }),
       ...fightAct.blows({ from: at("goes/guard"), end: fightAct.knuckles("left"), on: onPart("b", "sternum"), back: v(0.08, -0.06, -0.45), along: STRAIGHT, speed: null, preparation: at("goes/winds"), delivery: at("goes/drives"), returns: [fightAct.raised("left")], comes: null }),
-      seen.apart("leftPalm", onPart("b", "sternum"), "blow/contact", { least: 3 }),
+      bodySeen.apart("leftPalm", onPart("b", "sternum"), "blow/contact", { least: 3 }),
     ],
   });
 }
@@ -138,7 +138,7 @@ function chain(): IStagedCase {
           preparation: n === 1 ? first : each, delivery: each, finish: 0.1, returns: n > 2 ? [fightAct.raised(side)] : [],
         });
       }),
-      ...[2, 3, 4].map((n) => seen.past(fightAct.knuckles(n % 2 === 1 ? "left" : "right"), fightAct.knuckles(n % 2 === 1 ? "right" : "left"), AXES.ahead, `chain${n}/contact`, { least: limbs.metre(0.02) })),
+      ...[2, 3, 4].map((n) => bodySeen.past(fightAct.knuckles(n % 2 === 1 ? "left" : "right"), fightAct.knuckles(n % 2 === 1 ? "right" : "left"), AXES.ahead, `chain${n}/contact`, { least: limbs.metre(0.02) })),
     ],
   });
 }
@@ -149,7 +149,7 @@ function kneeInTheAir(): IStagedCase {
     seconds: 3.4, persons: [{ id: "a", moves: true }],
     does: () => [
       AutoMovieMotionFight.strike({ id: "strikes", location: here(), from: STAGE_START, body: "a", blow: BLOWS.rearKnee, timing: FIGHT_TIMING, stance: FIGHT_STANCE, lead: "left", against: { body: "ground", on: worldAt(v(0, 1.05, 0.85)) }, speed: { value: 5, tolerance: 0.5 }, ground: GROUND_TOP }),
-      liftedAt("right", "strikes/contact"), seen.past("rightKnee", "hips", AXES.up, "strikes/contact", { least: 0 }),
+      liftedAt("right", "strikes/contact"), bodySeen.past("rightKnee", "hips", AXES.up, "strikes/contact", { least: 0 }),
     ],
   });
 }

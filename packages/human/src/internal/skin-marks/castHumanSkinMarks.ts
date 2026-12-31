@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanPlacedSkinMark,
@@ -56,7 +56,7 @@ export function castHumanSkinMarks(
     }
     out.push({ triangle: first.triangle, weights: first.weights, diameterMm });
     if (mark.to === undefined) return;
-    const length: number = V.distance(first.point, last.point);
+    const length: number = AutoMovieGeometrySolidVector.distance(first.point, last.point);
     const steps: number = Math.min(MOST, Math.ceil((4000 * length) / diameterMm));
     for (let k: number = 1; k < steps; ++k) {
       const direction: AutoMovieVector3Tuple | null = unit(lerp(from.direction, until.direction, k / steps));
@@ -399,7 +399,7 @@ function lerp(
 }
 
 function unit([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple | null {
-  const length: number = V.norm([x, y, z]);
+  const length: number = AutoMovieGeometrySolidVector.norm([x, y, z]);
   return length > 0 && length < Infinity
     ? [x / length, y / length, z / length]
     : null;

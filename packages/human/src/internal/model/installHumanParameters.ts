@@ -36,41 +36,35 @@ import { settleHumanMeasures } from "./settleHumanMeasures";
 import { withHumanWarnings } from "./withHumanWarnings";
 
 export function installHumanParameters(
-  registry: IAutoMovieCompilerRegistry,
+  registry: IAutoMovieCompilerRegistry | undefined,
   body: (
     context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IBody>,
   ) => IResult<IAutoMovieModelProducts.IAnthropometry>,
   factories?: IAutoMovieHumanPartFactories,
 ): IQueries {
-  const stations = registry.register<
+  // A separate measurement or joint request may use the store. A surface
+  // starts at the stated measurements, even for a repeated person.
+  function read<Input, Value>(
+    name: string,
+    evaluate: (input: Input) => IResult<Value>,
+  ): (context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<Input>) => IResult<Value> {
+    return registry
+      ? registry.register<Input, Value, IAutoMovieModelReader.Finding>({
+          name, execute: (_context, key) => evaluate(key.input),
+        })
+      : (context, key) => context.service(name, evaluate, key.input);
+  }
+  const stations = read<
     { rows: readonly IAutoMovieHumanInput.IBone[]; posture: "T" | "bind" },
-    readonly IAutoMovieHumanInput.IObservation[], IAutoMovieModelReader.Finding
-  >({
-    name: "human.boneObservations",
-    execute: (_context, key) =>
-      humanBoneObservations(key.input.rows, key.input.posture),
-  });
-  const place = registry.register<
-    placeHumanRig.IInput, IHumanRigPlacement, IAutoMovieModelReader.Finding
-  >({
-    name: "human.rigPlacement",
-    execute: (_context, key) => placeHumanRig(key.input),
-  });
-  const generate = registry.register<
-    IHumanRigPlacement, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
-    IAutoMovieModelReader.Finding
-  >({
-    name: "human.parameterRig",
-    execute: (_context, key) => humanParameterRig(key.input),
-  });
-  const admittedParameters = registry.register<
-    IAdmitInput, IParameters, IAutoMovieModelReader.Finding
-  >({
-    name: "human.admittedParameters",
-    execute: (
-      _context,
-      { input: { body: bodyInput, anatomy, head, extremities, design, fixed } },
-    ) => {
+    readonly IAutoMovieHumanInput.IObservation[]
+  >("human.boneObservations", ({ rows, posture }) => humanBoneObservations(rows, posture));
+  const place = read<placeHumanRig.IInput, IHumanRigPlacement>("human.rigPlacement", placeHumanRig);
+  const generate = read<IHumanRigPlacement, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"]>(
+    "human.parameterRig", humanParameterRig,
+  );
+  const admittedParameters = read<IAdmitInput, IParameters>(
+    "human.admittedParameters",
+    ({ body: bodyInput, anatomy, head, extremities, design, fixed }) => {
       // The age, the posture and the ranges of the joints stay as they were stated.
       const known: IParameters["body"] = {
         ...bodyInput,
@@ -113,7 +107,7 @@ export function installHumanParameters(
           .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
       });
     },
-  });
+  );
   return {
     stations(context, member, posture) {
       const bones = member.child("bones");
@@ -132,8 +126,6 @@ export function installHumanParameters(
       return stations(context, { input: { posture, rows } });
     },
     generate(context, parameters) {
-      // The calibration is found again by all that it reads, so it runs anew for
-      // exactly the measures that move a joint or a section.
       // A profile selection affects the skin only. Give placement the
       // same inputs as the neutral shape when every dimension agrees.
       const placed: ReturnType<typeof placeHumanRig> = place(context, {

@@ -20,27 +20,41 @@ export function spreadHumanFaceChannels(
   has: (coordinate: IAutoMovieRigCoordinate) => boolean,
   past?: (channel: string, value: number, taken: number) => void,
 ): readonly IAutoMovieRigPose.IValue[] {
-  const kept: IAutoMovieRigPose.IValue[] = [];
-  const lacked: Map<string, number> = new Map();
-  for (const one of values) {
-    const { coordinate, value } = one;
-    const others = coordinate.axis === undefined && !has(coordinate)
-      ? readHumanFaceStandIn(coordinate.of)
-      : undefined;
-    if (others?.length) lacked.set(coordinate.of, value);
-    else kept.push(one);
+  let kept: IAutoMovieRigPose.IValue[] | undefined;
+  let lacked: Map<string, {
+    readonly value: number;
+    readonly others: NonNullable<ReturnType<typeof readHumanFaceStandIn>>;
+  }> | undefined;
+  for (let i = 0; i < values.length; ++i) {
+    const one = values[i]!;
+    const { coordinate } = one;
+    if (coordinate.axis === undefined && !has(coordinate)) {
+      const { of } = coordinate;
+      const others = readHumanFaceStandIn(of);
+      if (others?.length) {
+        kept ??= values.slice(0, i);
+        lacked ??= new Map();
+        lacked.set(of, { value: one.value, others });
+        continue;
+      }
+    }
+    kept?.push(one);
   }
-  if (lacked.size === 0) return values;
+  if (!kept || !lacked) return values;
   const shares: Map<string, number> = new Map();
-  for (const [channel, value] of lacked) {
+  for (const [channel, { value, others }] of lacked) {
     const weight: number = weigh(channel, value);
-    for (const [other, share] of readHumanFaceStandIn(channel)!)
+    for (const [other, share] of others)
       shares.set(other, (shares.get(other) ?? 0) + share * weight);
   }
-  // Of two values for one channel the last counts, so the sum goes behind what it holds.
+  // Only the last direct entry naming each destination takes part in its sum.
+  const direct: Map<string, IAutoMovieRigPose.IValue> = new Map();
+  for (const one of kept) {
+    const { of, axis } = one.coordinate;
+    if (axis === undefined && shares.has(of)) direct.set(of, one);
+  }
   for (const [of, share] of shares) {
-    const own: number = kept.filter(({ coordinate }) =>
-      coordinate.of === of && coordinate.axis === undefined).at(-1)?.value ?? 0;
+    const own: number = direct.get(of)?.value ?? 0;
     kept.push({
       coordinate: { of },
       value: Math.min(1, weigh(of, own) + share),

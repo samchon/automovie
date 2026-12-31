@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import type { AutoMovieArchetypeRitualProps } from "../models/props/household/AutoMovieArchetypeRitualProps";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
+import type { AutoMovieArchetypeCamera } from "../models/props/instrument/AutoMovieArchetypeCamera";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -44,16 +44,16 @@ export function declareCamera(
   const edge = scaled(-0.5, width);
   const barX = sum(edge, grip);
   const barrel = difference(quantity<Dimension>("depth"), thickness);
-  const barrelRadius = scaled(lens.diameter / 2, height);
+  const barrelRadius = scaled(scaled<never>(0.5, lens.diameter), height);
   const bore = scaled(lens.glass, barrelRadius);
   // The shutter key's well narrows to its floor under the key's stroke.
   const keyDepth = scaled(shutter.depth, thickness);
   const travel = scaled(shutter.travel, thickness);
-  const well = scaled(shutter.diameter / 2, thickness);
+  const well = scaled(scaled<never>(0.5, shutter.diameter), thickness);
   const mouth = difference(height, sum(keyDepth, scaled(shutter.room, travel)));
   const lensAt = {
     x: sum(grip, scaled(lens.x ?? 0, width)),
-    y: scaled(0.5 + (lens.y ?? 0), height),
+    y: scaled(sum<never>(0.5, lens.y ?? 0), height),
     z: grip,
   };
   const marks = [
@@ -63,7 +63,7 @@ export function declareCamera(
       "back",
       // A sheet on the back is seen from behind, so its `+X` is the model's `-X`.
       rectangleOutline(scaled(display.width, width), scaled(display.height, height), {
-        x: scaled(-(display.x ?? 0), width),
+        x: scaled(scaled<never>(-1, display.x ?? 0), width),
         y: scaled(display.y ?? 0, height),
       }),
       colors.display,
@@ -82,8 +82,8 @@ export function declareCamera(
               scaled(viewfinder.width, width),
               scaled(viewfinder.height, height),
               {
-                x: scaled(sign * viewfinder.x, width),
-                y: scaled(viewfinder.y - 0.5, height),
+                x: scaled(scaled<never>(sign, viewfinder.x), width),
+                y: scaled(difference<never>(viewfinder.y, 0.5), height),
               },
             ),
             colors.glass,
@@ -130,7 +130,7 @@ export function declareCamera(
       },
       roundPart("shutterKey", scaled(shutter.key, well), keyDepth, colors.key),
       roundPart("lens", barrelRadius, barrel, colors.barrel, bore),
-      roundPart("lensGlass", bore, scaled(1 - lens.set, barrel), colors.glass),
+      roundPart("lensGlass", bore, scaled(difference<never>(1, lens.set), barrel), colors.glass),
       ...marks.map(({ part }) => part),
     ],
     connections: [

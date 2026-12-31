@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigMass,
+} from "@automovie/interface";
 import { AutoMoviePhysicsImpact } from "@automovie/physics";
 
 /**
@@ -7,10 +10,14 @@ import { AutoMoviePhysicsImpact } from "@automovie/physics";
  *
  * What its vessels hold does not count, because it changes with the pose. A loose part without a
  * stated mass does not count either.
+ *
+ * @param masses The masses of its links, where the request has weighed them already.
  */
 export function massOfRig(
   { rig, mass }: Pick<IAutoMovieResolvedRig, "rig" | "mass">,
+  masses?: readonly IAutoMovieRigMass[],
 ): number {
   return mass ??
-    rig.links.reduce((sum, link) => sum + AutoMoviePhysicsImpact.weigh(link).mass, 0);
+    (masses ?? rig.links.map((link) => AutoMoviePhysicsImpact.weigh(link)))
+      .reduce((sum, one) => sum + one.mass, 0);
 }

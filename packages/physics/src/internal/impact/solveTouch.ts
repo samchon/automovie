@@ -4,13 +4,14 @@ import { STILL } from "./STILL";
 import { solveDiskFriction } from "./solveDiskFriction";
 
 /**
- * Dimensionless Newton/bisection iteration cap (`10`, Burden & Faires,
+ * Dimensionless Newton/bisection iteration cap (`32`, Burden & Faires,
  * *Numerical Analysis*, 9th ed., ch. 2) for a single sliding contact's normal
- * impulse root. If exhausted before `|Δp| <= STILL * p`, returns the last
- * iterate and records the relative residual in `residual` when provided.
- * Invariant under length, mass, and time unit rescaling.
+ * impulse root, matching the `2^-30` `STILL` binary64 bracket resolution even
+ * under fallback bisection. If exhausted before `|Δp| <= STILL * p`, returns
+ * the last iterate and records the relative residual in `residual` when
+ * provided. Invariant under length, mass, and time unit rescaling.
  */
-const STEPS: number = 10;
+const STEPS: number = 32;
 
 /**
  * Dimensionless mobility ratio floor (`2^-40`) below which tangential sticking
@@ -61,6 +62,10 @@ export function solveTouch(
   }
 
   if (fixed !== null) return write(fixed, rub(fixed).push);
+  if (coupling[0] === 0 && coupling[1] === 0) {
+    const push: number = -lack / normal;
+    return write(push, rub(push).push);
+  }
   if (values[1] > 0) {
     const given: readonly [number, number] = [
       coupling[0] / values[0],
@@ -96,16 +101,16 @@ export function solveTouch(
     const soft: readonly number[] = values.map((value) => (value + slip > 0
       ? 1 / (value + slip)
       : 0));
-    const turned: number = rubbed[0] * coupling[0] * soft[0] +
-      rubbed[1] * coupling[1] * soft[1];
-    const held: number = rubbed[0] * rubbed[0] * soft[0] +
-      rubbed[1] * rubbed[1] * soft[1];
-    const loosened: number = slip > 0
-      ? -(friction * friction * push + turned) / held
-      : 0;
+    // Differentiate in units of the normal impulse. Squaring the raw
+    // friction impulses would lose the derivative at extreme unit scales.
+    const x: number = slip > 0 ? rubbed[0] / push : 0;
+    const y: number = slip > 0 ? rubbed[1] / push : 0;
+    const turned: number = x * coupling[0] * soft[0] + y * coupling[1] * soft[1];
+    const held: number = x * x * soft[0] + y * y * soft[1];
+    const loosened: number = slip > 0 ? -(friction * friction + turned) / held : 0;
     const slope: number = normal
-      - coupling[0] * (coupling[0] + loosened * rubbed[0]) * soft[0]
-      - coupling[1] * (coupling[1] + loosened * rubbed[1]) * soft[1];
+      - coupling[0] * (coupling[0] + loosened * x) * soft[0]
+      - coupling[1] * (coupling[1] + loosened * y) * soft[1];
     let next: number = push - speed / slope;
     // The current push is a bracket endpoint. A root that rounds back to
     // that endpoint must not be replaced by a bisection or another doubling.

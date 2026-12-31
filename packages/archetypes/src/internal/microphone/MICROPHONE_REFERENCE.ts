@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
 import { DESK_STAND_REFERENCE } from "./DESK_STAND_REFERENCE";
 import { LAVALIER_REFERENCE } from "./LAVALIER_REFERENCE";
 

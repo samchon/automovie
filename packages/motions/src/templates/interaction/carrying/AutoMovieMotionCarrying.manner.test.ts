@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -7,6 +8,7 @@ import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -44,9 +46,10 @@ describe("Carrying under a manner", (): void => {
         cube(`load-${who}`, checkVaried.placed(who, { x: 0, y: TIP.y - 0.04, z: TIP.z })),
       ]),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { lasts }) => [
+      cut: ["begin", "end", "tip"],
+      act: (who, { lasts }, stop) => [
         AutoMovieMotionCarrying.slideOnSurface({
-          id: checkVaried.actOf(who), from: STAGE_START, lasts, stance: UNSTATED,
+          ...stop, id: checkVaried.actOf(who), from: STAGE_START, lasts, stance: UNSTATED,
           grips: [{ a: onPart(who, "tip"), b: onPart(`load-${who}`, "top"), hold: OPEN, lead: 0 }],
           surface: { a: onPart(`table-${who}`, "top"), b: onPart(`load-${who}`, "bottom"), hold: { x: { type: "open" }, z: { type: "open" } } },
           way: { points: [{ place: { x: 0.12, y: 0, z: -0.04 } }], attitude: { type: "free" }, pace: { type: "eased" } },
@@ -59,6 +62,9 @@ describe("Carrying under a manner", (): void => {
       numbers: { lasts: checkVaried.span(0.8, "begin", "end") },
       holds: (played, who) => {
         const end: number = checkVaried.secondOf(played, who, "end");
+        const release = [checkVaried.actOf(who) + "/end"];
+        assertActJoins(played, who, [null, "tip"], release);
+        assertActJoins(played, `load-${who}`, [null, "bottom", "top"], release);
         assertNear(distanceOf(played.frame(`load-${who}`, null, end, "left").position, checkVaried.placed(who, { x: 0.12, y: TIP.y - 0.04, z: TIP.z - 0.04 })), 0, `${who} load reaches end`);
         for (const second of [end / 2, end]) {
           const load = played.frame(`load-${who}`, null, second, "left").position;
@@ -77,7 +83,8 @@ describe("Carrying under a manner", (): void => {
         ...PAIR.map((who) => cube(`load-${who}`, checkVaried.placed(who, { x: 0, y: HEIGHT + 0.25, z: 0.2 }))),
       ],
       body: (who) => checkVaried.aside(who, placeWalker({ id: who, legs: 4, height: HEIGHT, speed: 0 })),
-      act: (who, { arrives }) => {
+      cut: ["begin", "end"],
+      act: (who, { arrives }, stop) => {
         const end = at(`${checkVaried.actOf(who)}/end`);
         const [firstPivot, ...otherPivots] = walkerHips(4).map(({ x, z }, leg) => ({
           a: offset("ground", "top", checkVaried.placed(who, { x, y: 0, z })), b: onPart(who, `foot${leg}`),
@@ -86,7 +93,7 @@ describe("Carrying under a manner", (): void => {
         const grip = { a: offset(who, undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart(`load-${who}`), lead: 1 };
         return [
           AutoMovieMotionCarrying.turn({
-            id: checkVaried.actOf(who), from: STAGE_START, arrives, balanced: [who, `load-${who}`],
+            ...stop, id: checkVaried.actOf(who), from: STAGE_START, arrives, balanced: [who, `load-${who}`],
             grips: [grip], pivots,
             faces: { frame: onPart(who), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
           }),
@@ -99,14 +106,18 @@ describe("Carrying under a manner", (): void => {
         const end: number = checkVaried.secondOf(played, who, "end");
         const load = played.frame(`load-${who}`, null, end, "left");
         const trunk = played.frame(who, null, end, "left");
-        assertNear((2 * Math.atan2(load.rotation.y, load.rotation.w) * 180) / Math.PI, 12, `${who} facing`, 0.51);
-        assertNear(Math.hypot(load.position.x - trunk.position.x, load.position.z - trunk.position.z), 0.2, `${who} distance`);
+        const settled = [checkVaried.actOf(who) + "/end"];
+        assertActJoins(played, who, [null, "foot0", "foot1", "foot2", "foot3"], settled);
+        assertActJoins(played, `load-${who}`, [null], settled);
+        assertNear((2 * AutoMovieGeometryMath.atan2(load.rotation.y, load.rotation.w) * 180) / Math.PI, 12, `${who} facing`, 0.5);
+        assertNear(AutoMovieGeometryMath.hypot(load.position.x - trunk.position.x, load.position.z - trunk.position.z), 0.2, `${who} distance`);
       },
     });
   });
 
-  test("carry varies when the load reaches its kept attitude under a manner while walking", (): void => {
+  test.each(["carry", "carryHang"] as const)("%s varies when the load reaches its kept attitude under a manner while walking", (act): void => {
     const speed: number = 0.24;
+    const arrival: string = act === "carry" ? "keeps/arrival" : "places0/arrival";
     const { steps, seconds } = walkerSteps({ legs: 4, height: HEIGHT, speed, passes: 1 });
     const start: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 };
     checkVaried({
@@ -116,7 +127,8 @@ describe("Carrying under a manner", (): void => {
         ...PAIR.map((who) => cube(`load-${who}`, checkVaried.placed(who, start), { x: 0, y: 0, z: speed })),
       ],
       body: (who) => checkVaried.aside(who, placeWalker({ id: who, legs: 4, height: HEIGHT, speed })),
-      act: (who, { keeps }) => {
+      cut: ["begin", `way/${arrival}`],
+      act: (who, { keeps }, stop) => {
         const shiftSpot = (a: (typeof steps.ends)[number]["contacts"][number]["a"]) =>
           a.type === "offset" ? { ...a, by: { ...a.by, position: checkVaried.placed(who, a.by.position) } } : a;
         const [first, ...others] = steps.ends.map((one) => {
@@ -137,24 +149,28 @@ describe("Carrying under a manner", (): void => {
           },
           balanced: [who, `load-${who}`],
         };
-        return [AutoMovieMotionCarrying.carry({
-          id: checkVaried.actOf(who), from: STAGE_START, steps: renamed, arrival: null,
-          grips: [{ a: offset(who, undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart(`load-${who}`, "top"), hold: OPEN, lead: 1 }],
-          keeps: {
-            end: onPart(`load-${who}`), target: { type: "world" }, arrives: keeps, stance: UNSTATED,
-            hold: { ...LEVEL, x: { type: "open" }, y: { type: "open" }, z: { type: "open" } },
-          },
-        })];
+        const base = { ...stop, id: checkVaried.actOf(who), from: STAGE_START };
+        const grip = { a: offset(who, undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart(`load-${who}`, "top"), hold: OPEN, lead: 1 };
+        const kept = {
+          end: onPart(`load-${who}`), target: { type: "world" as const }, arrives: keeps, stance: UNSTATED,
+          hold: { ...LEVEL, x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const } },
+        };
+        return [act === "carry"
+          ? AutoMovieMotionCarrying.carry({ ...base, steps: renamed, arrival: null, grips: [grip], keeps: kept })
+          : AutoMovieMotionCarrying.carryHang({ ...base, loads: [{ grip, place: kept, limb: null }], moves: { type: "walks", steps: renamed } })];
       },
-      numbers: { keeps: checkVaried.span(0.8, "begin", "way/keeps/arrival") },
+      numbers: { keeps: checkVaried.span(0.8, "begin", `way/${arrival}`) },
       holds: (played, who) => {
-        const arrives: number = checkVaried.secondOf(played, who, "way/keeps/arrival");
+        const arrives: number = checkVaried.secondOf(played, who, `way/${arrival}`);
         const end: number = checkVaried.secondOf(played, who, "end");
+        const kept = [`${checkVaried.actOf(who)}/way/${arrival}`];
+        assertActJoins(played, who, [null], kept);
+        assertActJoins(played, `load-${who}`, [null, "top"], kept);
         assertNear(end, seconds, `${who} steps end`);
         for (const second of [arrives, end]) {
           const { position, rotation } = played.frame(`load-${who}`, null, second, "left");
           assertNear(distanceOf(position, checkVaried.placed(who, { ...start, z: start.z + speed * second })), 0, `${who} load at ${second}`, 0.003);
-          assertNear(Math.abs(rotation.w), 1, `${who} level at ${second}`, 1e-4);
+          assertNear(AutoMovieGeometryQuaternion.angle(rotation, { x: 0, y: 0, z: 0, w: 1 }), 0, `${who} level at ${second}`, Math.PI / 360);
         }
       },
     });
@@ -191,6 +207,10 @@ describe("Carrying under a manner", (): void => {
         lasts: checkVaried.span(1.2, "begin", "end"),
       },
       holds: (played, who) => {
+        const id = checkVaried.actOf(who);
+        const joins = [id + "/way/places0/arrival", id + "/end"];
+        assertActJoins(played, who, [null, "tip"], joins);
+        assertActJoins(played, `kept-${who}`, [null, "top"], joins);
         const arrives: number = checkVaried.secondOf(played, who, "way/places0/arrival");
         const end: number = checkVaried.secondOf(played, who, "end");
         for (const second of [arrives, end]) {

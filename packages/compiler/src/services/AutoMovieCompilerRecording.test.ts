@@ -20,6 +20,23 @@ describe("Records of a session", (): void => {
     },
   });
 
+  test("a registered computation keeps its definition across hits and misses", () => {
+    const db = createDatabase();
+    try {
+      const runs: number[] = [];
+      const definition = { ...sum(runs) };
+      const add = AutoMovieCompilerRecording.create({ registry: db }).record(definition);
+      const ask = (a: number) => read(db, (context) => add(context, { a, b: 1 }));
+      assert.equal(ask(1).value, 2);
+      definition.compute = () => ({ success: true, value: -1 });
+      assert.equal(ask(1).value, 2);
+      assert.equal(ask(2).value, 3);
+      assert.deepEqual(runs, [1, 2]);
+    } finally {
+      db.close();
+    }
+  });
+
   test("an equal input is answered without a second run", (): void => {
     const db = createDatabase();
     const runs: number[] = [];
@@ -105,9 +122,58 @@ describe("Records of a session", (): void => {
       assert.ok(db.submit("", [box(value)]).success);
       assert.equal(read(db, (context) => ask(context, null)).value, value);
     }
-    assert.ok(runs.length >= 2);
-    assert.deepEqual(runs.slice(0, 2), [1, 2]);
+    assert.deepEqual(runs, [1, 2, 1]);
     db.close();
+  });
+
+  test("an equal answer switches dependencies and restores them across edits and eviction", () => {
+    function session(capacity?: number) {
+      const db = createDatabase({ capacity });
+      const records = AutoMovieCompilerRecording.create({ registry: db });
+      const runs: string[] = [];
+      const select = records.record<null, number, never>({
+        name: "test.select",
+        compute(context) {
+          const id = width(context) === 1 ? "left" : "right";
+          runs.push(id);
+          const value = context.member("model", id)?.child("parts")?.child(0)?.child("shape")?.child("width")?.value;
+          assert.ok(typeof value === "number");
+          return { success: true, value };
+        },
+      });
+      return {
+        runs,
+        close: () => db.close(),
+        answer(selector: number, left: number, right: number) {
+          assert.ok(db.submit("", [box(selector), { ...box(left), id: "left" }, { ...box(right), id: "right" }]).success);
+          return read(db, (context) => select(context, null));
+        },
+      };
+    }
+    const cached = session();
+    const evicted = session(0);
+    try {
+      for (const [selector, left, right, expected] of [
+        [1, 3, 3, 3], [2, 3, 3, 3], [2, 5, 3, 3], [2, 5, 7, 7],
+        [1, 5, 7, 5], [1, 5, 3, 5], [1, 3, 3, 3],
+      ] as const) {
+        const fresh = session();
+        try {
+          const answer = fresh.answer(selector, left, right);
+          assert.ok(answer.success && answer.value === expected);
+          assert.deepEqual(cached.answer(selector, left, right), answer);
+          assert.deepEqual(evicted.answer(selector, left, right), answer);
+          assert.deepEqual(fresh.runs, [selector === 1 ? "left" : "right"]);
+        } finally {
+          fresh.close();
+        }
+      }
+      assert.deepEqual(cached.runs, ["left", "right", "right", "left", "left"]);
+      assert.deepEqual(evicted.runs, ["left", "right", "right", "right", "left", "left", "left"]);
+    } finally {
+      cached.close();
+      evicted.close();
+    }
   });
 
   test("an equal new answer leaves its readers alone and a changed one reaches them", (): void => {

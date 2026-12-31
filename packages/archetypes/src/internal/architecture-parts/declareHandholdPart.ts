@@ -5,8 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandhold as Handhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeHandhold } from "../models/architecture/structure/AutoMovieArchetypeHandhold";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { HANDHOLD_BANDS } from "../building-access/HANDHOLD_BANDS";
 import { HANDHOLD_BUILD } from "../building-access/HANDHOLD_BUILD";
@@ -16,21 +16,21 @@ import { HANDHOLD_UNITS } from "../building-access/HANDHOLD_UNITS";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { catalogued } from "../part-templates/mechanism/catalogued";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { sized } from "../part-templates/mechanism/sized";
 import { roundRod } from "../part-templates/roundRod";
 import { strutBetween } from "../part-templates/strutBetween";
 import { dressOf } from "../sport-parts/dressOf";
+import { contactSite } from "./contactSite";
 import { gripSite } from "./gripSite";
 
-type Dimension = Handhold.Dimension;
+type Dimension = AutoMovieArchetypeHandhold.Dimension;
 type Measure = IStandingBodies.Measure;
 
 /** Declare a transit grab pole or hanging strap on an overhead rail as a reusable part. */
 export function declareHandholdPart(
-  params: Handhold.IPartParams = { kind: "pole" },
+  params: AutoMovieArchetypeHandhold.IPartParams = { kind: "pole" },
 ): IAutoMoviePartAssembly {
   const {
     kind = "pole",
@@ -51,7 +51,7 @@ export function declareHandholdPart(
           run: 0.4,
           tape: 0.02,
           ...(sizes === "published"
-            ? catalogued(HANDHOLD_STRAPS, strap).figures
+            ? HANDHOLD_STRAPS[strap ?? "625 mm, 150 g"].figures
             : {}),
         };
   const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
@@ -92,7 +92,7 @@ export function declareHandholdPart(
     },
     sized<Dimension>(defaults, stated),
     ({ height, diameter, length, run, tape, mass }) => {
-      const radius: Measure = M.times(0.5, diameter);
+      const radius: Measure = MEASURE.times(0.5, diameter);
       if (kind === "pole") {
         return declareStandingBodies({
           base: "body",
@@ -108,19 +108,19 @@ export function declareHandholdPart(
                 },
               },
               sites: {
-                pole: gripSite(height, radius, [0, M.times(0.5, height), 0], facing("+z", "+y")),
+                pole: gripSite(height, radius, [0, MEASURE.times(0.5, height), 0], facing("+z", "+y")),
               },
             },
           },
           totalKg: mass,
         });
       }
-      const strapSpan: Measure = M.less(length, build.loop);
-      const loopTopY: Measure = M.less(height, strapSpan);
-      const gripY: Measure = M.less(height, length);
-      const clampWidth: Measure = M.times(build.clampWidth, tape);
-      const halfOpen: number = 0.5 * build.opening;
-      const tapeRadius: Measure = M.times(0.5, tape);
+      const strapSpan: Measure = MEASURE.less(length, build.loop);
+      const loopTopY: Measure = MEASURE.less(height, strapSpan);
+      const gripY: Measure = MEASURE.less(height, length);
+      const clampWidth: Measure = MEASURE.times(build.clampWidth, tape);
+      const halfOpen = MEASURE.times(0.5, build.opening);
+      const tapeRadius: Measure = MEASURE.times(0.5, tape);
       return declareStandingBodies({
         base: "body",
         bodies: {
@@ -128,7 +128,7 @@ export function declareHandholdPart(
             solids: {
               rail: {
                 shape: roundRod(run, radius),
-                at: [M.times(-0.5, run), height, 0],
+                at: [MEASURE.times(-0.5, run), height, 0],
                 turn: facing("+x"),
                 material: "steel",
                 color: colors.rail,
@@ -143,8 +143,8 @@ export function declareHandholdPart(
           swing: {
             solids: {
               clamp: {
-                shape: roundRod(clampWidth, M.plus(radius, build.clamp), M.plus(radius, build.clamp), radius),
-                at: [M.times(-0.5, clampWidth), height, 0],
+                shape: roundRod(clampWidth, MEASURE.plus(radius, build.clamp), MEASURE.plus(radius, build.clamp), radius),
+                at: [MEASURE.times(-0.5, clampWidth), height, 0],
                 turn: facing("+x"),
                 material: "composite",
                 color: colors.strap,
@@ -153,7 +153,7 @@ export function declareHandholdPart(
               },
               strap: {
                 shape: { type: "box", width: tape, height: strapSpan, depth: tape },
-                at: [0, M.less(height, M.times(0.5, strapSpan)), 0],
+                at: [0, MEASURE.less(height, MEASURE.times(0.5, strapSpan)), 0],
                 material: "composite",
                 color: colors.strap,
                 weight: { type: "allocated" },
@@ -165,14 +165,14 @@ export function declareHandholdPart(
                 weight: { type: "allocated" },
               },
               "loop-right": {
-                ...strutBetween([0, loopTopY, 0], [-halfOpen, gripY, 0], tapeRadius),
+                ...strutBetween([0, loopTopY, 0], [MEASURE.times(-1, halfOpen), gripY, 0], tapeRadius),
                 material: "composite",
                 color: colors.strap,
                 weight: { type: "allocated" },
               },
               grip: {
                 shape: roundRod(build.opening, tapeRadius),
-                at: [-halfOpen, gripY, 0],
+                at: [MEASURE.times(-1, halfOpen), gripY, 0],
                 turn: facing("+x"),
                 material: "composite",
                 color: colors.strap,
@@ -181,12 +181,11 @@ export function declareHandholdPart(
               },
             },
             sites: {
-              strap: {
-                at: [0, gripY, 0],
-                turn: facing("+z", "+x"),
-                surface: { type: "span", length: build.opening, radius: tapeRadius },
-                width: build.opening,
-              },
+              strap: contactSite(
+                { type: "ledge", length: build.opening, thickness: tape },
+                [0, gripY, 0],
+                facing("+z", "+x"),
+              ),
             },
           },
         },
@@ -197,7 +196,7 @@ export function declareHandholdPart(
             child: "swing",
             at: [0, height, 0],
             turn: facing("-x", "-y"),
-            range: [-build.swing, build.swing],
+            range: [MEASURE.times(-1, build.swing), build.swing],
           },
         },
         totalKg: mass,

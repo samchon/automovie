@@ -17,12 +17,17 @@ export function prepareLoftNodeSlabs(
   nodes: Int32Array,
   bounds: Float64Array,
   dipoles: Float64Array,
+  precomputedAreas?: Float64Array,
 ): Float64Array | undefined {
   const count: number = nodes.length / 2;
   const slabs: Float64Array = new Float64Array(5 * count);
   const triStart: Int32Array = new Int32Array(count);
   const triEnd: Int32Array = new Int32Array(count);
-  const areaSum: Float64Array = new Float64Array(count);
+  const hasAreas: boolean =
+    precomputedAreas !== undefined && precomputedAreas.length >= count;
+  const areaSum: Float64Array = hasAreas
+    ? precomputedAreas!
+    : new Float64Array(count);
 
   // Children follow their parent in the hierarchy, so reverse order visits children first.
   for (let node: number = count - 1; node >= 0; --node) {
@@ -31,31 +36,36 @@ export function prepareLoftNodeSlabs(
     if (second > 0) {
       triStart[node] = Math.min(triStart[first]!, triStart[second]!);
       triEnd[node] = Math.max(triEnd[first]!, triEnd[second]!);
-      areaSum[node] = areaSum[first]! + areaSum[second]!;
+      if (!hasAreas) areaSum[node] = areaSum[first]! + areaSum[second]!;
     } else {
       const end: number = first - second;
       triStart[node] = first;
       triEnd[node] = end;
-      let total: number = 0;
-      for (let k: number = first; k < end; ++k) {
-        const a: number = 3 * triangles[3 * k]!;
-        const b: number = 3 * triangles[3 * k + 1]!;
-        const c: number = 3 * triangles[3 * k + 2]!;
-        const ux: number = positions[b]! - positions[a]!;
-        const uy: number = positions[b + 1]! - positions[a + 1]!;
-        const uz: number = positions[b + 2]! - positions[a + 2]!;
-        const vx: number = positions[c]! - positions[a]!;
-        const vy: number = positions[c + 1]! - positions[a + 1]!;
-        const vz: number = positions[c + 2]! - positions[a + 2]!;
-        const cx: number = (uy * vz - uz * vy) / 2;
-        const cy: number = (uz * vx - ux * vz) / 2;
-        const cz: number = (ux * vy - uy * vx) / 2;
-        total += hypotBinary64(cx, cy, cz);
+      if (!hasAreas) {
+        let total: number = 0;
+        for (let k: number = first; k < end; ++k) {
+          const a: number = 3 * triangles[3 * k]!;
+          const b: number = 3 * triangles[3 * k + 1]!;
+          const c: number = 3 * triangles[3 * k + 2]!;
+          const ux: number = positions[b]! - positions[a]!;
+          const uy: number = positions[b + 1]! - positions[a + 1]!;
+          const uz: number = positions[b + 2]! - positions[a + 2]!;
+          const vx: number = positions[c]! - positions[a]!;
+          const vy: number = positions[c + 1]! - positions[a + 1]!;
+          const vz: number = positions[c + 2]! - positions[a + 2]!;
+          const cx: number = (uy * vz - uz * vy) / 2;
+          const cy: number = (uz * vx - ux * vz) / 2;
+          const cz: number = (ux * vy - uy * vx) / 2;
+          total += hypotBinary64(cx, cy, cz);
+        }
+        areaSum[node] = total;
       }
-      areaSum[node] = total;
     }
   }
 
+  // A vertex has the same projection in every incident triangle of this node.
+  // Node numbers come from the signed child indices. Reserve zero for unseen.
+  const projected: Uint32Array = new Uint32Array(positions.length / 3);
   let useful: number = 0;
   for (let node: number = 0; node < count; ++node) {
     const s: number = 5 * node;
@@ -90,7 +100,10 @@ export function prepareLoftNodeSlabs(
       for (let k: number = start; k < end && hi - lo < thick; ++k) {
         const t: number = 3 * k;
         for (let corner: number = 0; corner < 3; ++corner) {
-          const v: number = 3 * triangles[t + corner]!;
+          const vertex: number = triangles[t + corner]!;
+          if (projected[vertex] === node + 1) continue;
+          projected[vertex] = node + 1;
+          const v: number = 3 * vertex;
           const px: number = ux * positions[v]!;
           const py: number = uy * positions[v + 1]!;
           const pz: number = uz * positions[v + 2]!;

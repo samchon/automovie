@@ -7,7 +7,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
+import type { AutoMovieArchetypeHandcuffs } from "../models/props/equipment/AutoMovieArchetypeHandcuffs";
+import { quotient } from "../authored-measures/quotient";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
@@ -90,7 +91,7 @@ export function createHandcuffsArchetype(
   const bore = {
     operator: "/",
     left: quantity<Dimension>("perimeter"),
-    right: 2 * Math.PI,
+    right: scaled<never>(2, Math.PI),
   } as const;
   const ring = sum<Dimension>(bore, strand);
   const pivot = sum<Dimension>(bore, ring);
@@ -102,7 +103,7 @@ export function createHandcuffsArchetype(
   const own = stated.mass !== undefined;
   /** A length from a lock box's far side out into its cuff. */
   const out = (sign: 1 | -1, length: Bind): Bind =>
-    scaled<Dimension>(-sign, length);
+    scaled<Dimension>(scaled<never>(-1, sign), length);
   const half = (
     name: string,
     radius: Bind,
@@ -128,8 +129,8 @@ export function createHandcuffsArchetype(
   });
   /** A lock box seen from the side, its slot open toward the cuff. */
   const lock = (sign: 1 | -1): { x: Bind; y: Bind }[] => {
-    const mouth = scaled<Dimension>(-0.5 * sign, boxLength);
-    const back = scaled<Dimension>(0.5 * sign, boxLength);
+    const mouth = scaled<Dimension>(scaled<never>(-0.5, sign), boxLength);
+    const back = scaled<Dimension>(scaled<never>(0.5, sign), boxLength);
     const floor = sum<Dimension>(mouth, scaled<Dimension>(sign, slotDepth));
     const low = scaled<Dimension>(-1, high);
     const under = scaled<Dimension>(-1, slot);
@@ -263,7 +264,7 @@ export function createHandcuffsArchetype(
         { box, double, under, single, sign, near, far },
       ): Node<IAutoMovieModelConnection>[] => [
         {
-          parent: { part: null, offset: { x: scaled<Dimension>(-0.5 * sign, chain) } },
+          parent: { part: null, offset: { x: scaled<Dimension>(scaled<never>(-0.5, sign), chain) } },
           child: { part: box, align: { x: near, y: "min" } },
         },
         ...(
@@ -392,7 +393,7 @@ export function createHandcuffsArchetype(
         // From the tightest place to the one where the toothed end leaves the slot.
         const held = {
           least: scaled<Dimension>(-1, quantity<Dimension>("tightening")),
-          most: scaled<Dimension>(180 / Math.PI, {
+          most: scaled<Dimension>(quotient<never>(180, Math.PI), {
             operator: "/",
             left: slotDepth,
             right: pivot,

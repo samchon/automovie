@@ -7,10 +7,10 @@ import { describe, test } from "vitest";
 
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
 import { prepareMp4File } from "../delivery/mp4/prepareMp4File";
-import { writeMp4Box as boxed } from "../test/mp4/writeMp4Box";
+import { writeMp4Box } from "../test/mp4/writeMp4Box";
 import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
 import { writeMp4Track } from "../test/mp4/writeMp4Track";
-import { writeMp4Words as words } from "../test/mp4/writeMp4Words";
+import { writeMp4Words } from "../test/mp4/writeMp4Words";
 import { auditAlphaSamples } from "./auditAlphaSamples";
 import { digestAlphaFile } from "./digestAlphaFile";
 
@@ -151,7 +151,7 @@ async function withMovie(
 
 /** A `ftyp`, an `mdat` of the chunks, then a `moov` that locates them. */
 function writeMovie(layout: IMovieLayout, frames: readonly Buffer[]): Buffer {
-  const fileType: Buffer = boxed("ftyp", Buffer.from("qt  "));
+  const fileType: Buffer = writeMp4Box("ftyp", Buffer.from("qt  "));
   const data: Buffer[] = layout.chunks.map((chunk: readonly number[]): Buffer =>
     Buffer.concat(chunk.map((index: number): Buffer => frames[index]!)),
   );
@@ -161,12 +161,12 @@ function writeMovie(layout: IMovieLayout, frames: readonly Buffer[]): Buffer {
     offsets.push(at);
     at += chunk.length;
   }
-  const media: Buffer = boxed("mdat", Buffer.concat(data));
+  const media: Buffer = writeMp4Box("mdat", Buffer.concat(data));
   const count: number = frames.length;
   const sizes: Buffer = layout.sharedSize
-    ? words(0, frames[0]!.length, count)
-    : words(0, 0, count, ...frames.map((frame: Buffer): number => frame.length));
-  const runs: Buffer = words(
+    ? writeMp4Words(0, frames[0]!.length, count)
+    : writeMp4Words(0, 0, count, ...frames.map((frame: Buffer): number => frame.length));
+  const runs: Buffer = writeMp4Words(
     0,
     layout.runs.length,
     ...layout.runs.flatMap(([first, perChunk]: readonly [number, number]): number[] => [first, perChunk, 1]),
@@ -175,10 +175,10 @@ function writeMovie(layout: IMovieLayout, frames: readonly Buffer[]): Buffer {
     ? []
     : layout.wide
       ? [
-          boxed(
+          writeMp4Box(
             "co64",
             Buffer.concat([
-              words(0, offsets.length),
+              writeMp4Words(0, offsets.length),
               ...offsets.map((offset: number): Buffer => {
                 const wide: Buffer = Buffer.alloc(8);
                 wide.writeBigUInt64BE(BigInt(offset));
@@ -187,18 +187,18 @@ function writeMovie(layout: IMovieLayout, frames: readonly Buffer[]): Buffer {
             ]),
           ),
         ]
-      : [boxed("stco", words(0, offsets.length, ...offsets))];
+      : [writeMp4Box("stco", writeMp4Words(0, offsets.length, ...offsets))];
   const tracks: Buffer[] = Array.from({ length: layout.videoTracks ?? 1 }, (): Buffer =>
     writeMp4Track({
       handler: "vide",
       timescale: 24,
       times: [[count, 1]],
-      table: [boxed("stsz", sizes), boxed("stsc", runs), ...chunkOffsets],
+      table: [writeMp4Box("stsz", sizes), writeMp4Box("stsc", runs), ...chunkOffsets],
     }),
   );
   if (layout.audio === true)
     tracks.push(writeMp4Track({ handler: "soun", timescale: 48_000, times: [[1, 1024]] }));
-  return Buffer.concat([fileType, media, boxed("moov", writeMp4Movie(24, ...tracks))]);
+  return Buffer.concat([fileType, media, writeMp4Box("moov", writeMp4Movie(24, ...tracks))]);
 }
 
 function sha256(bytes: Buffer): string {

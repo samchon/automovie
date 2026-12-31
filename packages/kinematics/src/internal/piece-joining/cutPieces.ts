@@ -23,10 +23,15 @@ export function cutPieces(
     return cutCurve(curve, start, end);
   };
   const still: Float64Array = pieces.still.slice();
-  pieces.coordinates.forEach((curve, coordinate): void => {
-    // Beside a curve this number is its first value, for whoever reads it alone.
-    if (curve !== null)
-      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, start, "right", still, null, coordinate);
+  const coordinates = pieces.coordinates.map(cut);
+  coordinates.forEach((curve, coordinate): void => {
+    if (curve === null) return;
+    // A positive cut starts at the right-hand polynomial. Preserve the reader's signed zero.
+    const value = curve.coefficients[0]!;
+    if (start < end && curve.times[0] === start && value !== 0) still[coordinate] = value;
+    else AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      pieces.coordinates[coordinate]!, start, "right", still, null, coordinate,
+    );
   });
   const { parted, ...rest } = pieces;
   return {
@@ -35,7 +40,7 @@ export function cutPieces(
     interval,
     place: cut(pieces.place),
     attitude: cut(pieces.attitude),
-    coordinates: pieces.coordinates.map(cut),
+    coordinates,
     still,
   };
 }

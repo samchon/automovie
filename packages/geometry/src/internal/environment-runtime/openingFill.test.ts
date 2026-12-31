@@ -14,7 +14,13 @@ import { digestTestContent } from "../test/model/digestTestContent";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IHostMatter } from "./IHostMatter";
+import { carrierEdge } from "./carrierEdge";
+import { cutHostOpening } from "./cutHostOpening";
+import { environmentFrame } from "./environmentFrame";
+import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
+import { measureSlabCuts } from "./measureSlabCuts";
 import { openingFill } from "./openingFill";
 import { placedModelPath } from "./placedModelPath";
 import { prepareModelBoxes } from "./prepareModelBoxes";
@@ -276,5 +282,1084 @@ describe("openingFill", () => {
     // One crate and two leaves of each copy, and then of one.
     assert.equal(resolved.value.staticParts.length, 6);
     assert.equal(staged.value.staticParts.length, 3);
+  });
+
+  it("reads a lying foot aperture site with stated height identically to an upright site and resolves control names", () => {
+    const uprightDoor = door(whole);
+    // Same door with a lying foot apertureSite (width + depth + height) and a frame deeper than the aperture.
+    const footDoor = {
+      ...uprightDoor,
+      scene: {
+        ...uprightDoor.scene,
+        parts: [
+          box("left", [0.1, 2, 1.4], [-0.5, 1, 0]),
+          box("right", [0.1, 2, 1.4], [0.5, 1, 0]),
+          box("head", [1.1, 0.1, 1.4], [0, 2.05, 0]),
+          ...uprightDoor.scene.parts.slice(3),
+        ],
+        affordances: [{
+          id: "way",
+          extent: null,
+          width: whole.width,
+          depth: 0.25,
+          height: 2,
+          frame: { translation: { x: whole.at, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+        }],
+      },
+    } as unknown as IEnvironmentInput.IModel;
+
+    const uprightResult = fill(uprightDoor, 90);
+    const footResult = fill(footDoor, 90);
+    assert.deepEqual(footResult.clear, uprightResult.clear);
+    assert.deepEqual(footResult.passage, uprightResult.passage);
+    near(footResult.width, uprightResult.width);
+    near(footResult.height, uprightResult.height);
+
+    // Foot area without `height` MUST still report "Missing or unmeasured aperture".
+    const noHeightDoor = {
+      ...footDoor,
+      scene: {
+        ...footDoor.scene,
+        affordances: [{
+          id: "way",
+          extent: null,
+          width: whole.width,
+          depth: 0.25,
+          frame: { translation: { x: whole.at, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+        }],
+      },
+    } as unknown as IEnvironmentInput.IModel;
+    const missingFaults: string[] = [];
+    const noHeightBuilder = {
+      ...prepareModelBoxes(),
+      lookup: () => noHeightDoor,
+      report: (fault: Error) => { missingFaults.push(fault.message); },
+    } as unknown as IEnvironmentBuilder;
+    const noHeightResult = openingFill(
+      noHeightBuilder,
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf: 90 } },
+      [],
+    );
+    assert.equal(noHeightResult.clear, null);
+    assert.deepEqual(missingFaults, ["Missing or unmeasured aperture"]);
+
+    // carrierEdge on a lying floor area preserves clear `site.height` and returns `null` when absent.
+    const boxBounds = { min: { x: -0.6, y: 0, z: -0.6 }, max: { x: 0.6, y: 2.2, z: 0.6 } };
+    const liftEdgeWithHeight = carrierEdge(footDoor, "way", boxBounds);
+    assert.ok(liftEdgeWithHeight);
+    near(liftEdgeWithHeight.height!, 2);
+    const liftEdgeNoHeight = carrierEdge(noHeightDoor, "way", boxBounds);
+    assert.ok(liftEdgeNoHeight);
+    assert.equal(liftEdgeNoHeight.height, null);
+
+    // Item 2: public / slot-mapped control name resolves to its underlying joint id; own joint id stays valid.
+    const mappedControlDoor: IEnvironmentInput.IModel = {
+      ...footDoor,
+      joints: [{ ...footDoor.joints[0]!, id: "panel/pin" }],
+      controls: { swing: "panel/pin" },
+    };
+    const byControl = openingFill(
+      placing(mappedControlDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["swing"], values: { swing: 90 } },
+      [],
+    );
+    const byJointId = openingFill(
+      placing(mappedControlDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["panel/pin"], values: { "panel/pin": 90 } },
+      [],
+    );
+    assert.deepEqual(byControl.clear, uprightResult.clear);
+    assert.deepEqual(byControl.passage, uprightResult.passage);
+    assert.deepEqual(byJointId.passage, uprightResult.passage);
+    assert.equal(byControl.leaves[0]!.id, "panel/pin");
+
+    // Public/mapped control `"open"` -> `"hinge"` MUST NOT be shadowed by a private joint also named `"open"`.
+    const shadowedDoor: IEnvironmentInput.IModel = {
+      ...footDoor,
+      scene: {
+        ...footDoor.scene,
+        parts: [...footDoor.scene.parts, box("latch", [0.05, 0.05, 0.05], [0, 1, 0.08])],
+      },
+      joints: [
+        { ...footDoor.joints[0]!, id: "open", parts: ["latch"] },
+        { ...footDoor.joints[0]!, id: "hinge", parts: ["panel", "bar"] },
+      ],
+      controls: Object.assign(Object.create(null) as Record<string, string>, { open: "hinge" }),
+    };
+    const shadowed = openingFill(
+      placing(shadowedDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["open"], values: { open: 90 } },
+      [],
+    );
+    assert.equal(shadowed.leaves[0]!.id, "hinge");
+    assert.deepEqual(shadowed.passage, uprightResult.passage);
+
+    // Undeclared `fill.values.hinge` is reported AND must NOT be applied when only `"open"` was declared!
+    const undeclaredFaults: string[] = [];
+    const undeclaredBuilder = {
+      ...prepareModelBoxes(),
+      lookup: () => shadowedDoor,
+      report: (fault: Error) => { undeclaredFaults.push(fault.message); },
+    } as unknown as IEnvironmentBuilder;
+    const undeclared = openingFill(
+      undeclaredBuilder,
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["open"], values: { hinge: 90 } },
+      [],
+    );
+    assert.deepEqual(undeclaredFaults, ["Duplicate or unknown panel drive"]);
+    // Leaf stays at home (0 deg = shut, passage === null), NOT opened to 90 deg by undeclared `values.hinge`!
+    assert.equal(undeclared.passage, null);
+
+    // Valid drive value alongside an unrelated invalid value still applies the valid drive.
+    const mixedFaults: string[] = [];
+    const mixedBuilder = {
+      ...prepareModelBoxes(),
+      lookup: () => shadowedDoor,
+      report: (fault: Error) => { mixedFaults.push(fault.message); },
+    } as unknown as IEnvironmentBuilder;
+    const mixed = openingFill(
+      mixedBuilder,
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["open"], values: { open: 90, bogus: 45 } },
+      [],
+    );
+    assert.deepEqual(mixedFaults, ["Duplicate or unknown panel drive"]);
+    assert.deepEqual(mixed.passage, uprightResult.passage);
+
+    // Alias collision: naming both `"open"` and `"hinge"` targeting the same joint reports duplicate drive.
+    const aliasFaults: string[] = [];
+    const aliasBuilder = {
+      ...prepareModelBoxes(),
+      lookup: () => shadowedDoor,
+      report: (fault: Error) => { aliasFaults.push(fault.message); },
+    } as unknown as IEnvironmentBuilder;
+    openingFill(
+      aliasBuilder,
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["open", "hinge"], values: { open: 90 } },
+      [],
+    );
+    assert.deepEqual(aliasFaults, ["Duplicate or unknown panel drive"]);
+
+    // Legal dictionary names (`__proto__`, `constructor`) preserved without prototype pollution.
+    const specialControls = Object.create(null) as Record<string, string>;
+    specialControls["__proto__"] = "panel/pin";
+    specialControls["constructor"] = "panel/pin";
+    const specialDoor: IEnvironmentInput.IModel = {
+      ...mappedControlDoor,
+      controls: specialControls,
+    };
+    const protoValues = Object.create(null) as Record<string, number>;
+    protoValues["__proto__"] = 90;
+    const byProto = openingFill(
+      placing(specialDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["__proto__"], values: protoValues },
+      [],
+    );
+    assert.deepEqual(byProto.passage, uprightResult.passage);
+    const byCtor = openingFill(
+      placing(specialDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["constructor"], values: { constructor: 90 } },
+      [],
+    );
+    assert.deepEqual(byCtor.passage, uprightResult.passage);
+  });
+
+  it("resolves public control hinge -> drawn:hinge consistently across fill, carrier, couplings, and ways", () => {
+    const baseDoor = door(whole);
+    const drawnDoor: IEnvironmentInput.IModel = {
+      ...baseDoor,
+      scene: {
+        ...baseDoor.scene,
+        affordances: [
+          ...baseDoor.scene.affordances!,
+          {
+            id: "deck",
+            extent: null,
+            width: 1.2,
+            depth: 1.2,
+            height: 2,
+            frame: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+          },
+          {
+            id: "end",
+            extent: null,
+            width: 1.2,
+            depth: 1.2,
+            height: 2,
+            frame: { translation: { x: 0, y: 0, z: 1 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+          },
+        ],
+      },
+      joints: [{ ...baseDoor.joints[0]!, id: "drawn:hinge" }],
+      controls: Object.assign(Object.create(null) as Record<string, string>, { hinge: "drawn:hinge" }),
+    };
+
+    // 1. Opening fill: stated value, no value (home = 0 -> shut), and value past travel (clamped at 180 -> clear).
+    const stated = openingFill(
+      placing(drawnDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["hinge"], values: { hinge: 90 } },
+      [],
+    );
+    assert.equal(stated.leaves[0]!.id, "drawn:hinge");
+    near(stated.passage!.x, 0.86);
+    const noValue = openingFill(
+      placing(drawnDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["hinge"] },
+      [],
+    );
+    assert.equal(noValue.passage, null);
+    const pastTravel = openingFill(
+      placing(drawnDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["hinge"], values: { hinge: 270 } },
+      [],
+    );
+    assert.equal(pastTravel.passage, pastTravel.clear);
+
+    // 2. Carrier car fixture, coupling, and object way in one full environmentLayout!
+    const models: IEnvironmentInput["models"] = { next: new Map() };
+    for (const owner of ["hoist", "gateA", "gateB"]) {
+      pathNode(models, placedModelPath(owner, DOOR)).value = drawnDoor;
+    }
+    const layoutFaults: { readonly segments: readonly (string | number)[]; readonly message: string; readonly feasible?: unknown }[] = [];
+    const state = environmentLayout(
+      {
+        scope: [],
+        models,
+        source: {
+          type: "environment",
+          id: "hall",
+          entries: [
+            {
+              type: "place",
+              id: "gateA",
+              place: { offset: { x: 0, y: 0, z: 0 } },
+              content: {
+                type: "object",
+                model: DOOR,
+                grounds: ["deck"],
+                ways: [{
+                  id: "pass",
+                  from: ["gateA", "deck"],
+                  to: ["gateA", "end"],
+                  points: ["deck", "end"],
+                  width: 0.9,
+                  joints: ["hinge"],
+                }],
+              },
+            },
+            {
+              type: "place",
+              id: "gateB",
+              place: { offset: { x: 4, y: 0, z: 0 } },
+              content: { type: "object", model: DOOR },
+            },
+            {
+              type: "place",
+              id: "hoist",
+              place: { offset: { x: 10, y: 0, z: 0 } },
+              content: {
+                type: "carrier",
+                way: { direction: { x: 0, y: 1, z: 0 } },
+                cars: [{ id: "cab", model: DOOR, rest: 0, joints: ["hinge"] }],
+                stops: [{ id: "s0", at: 0, site: "end", gap: 0.2, landing: { depth: 1, thickness: 0.1, finish: { color: "#888888" } } }],
+              },
+            },
+          ],
+          couplings: [{
+            type: "sum",
+            range: { least: 0, most: 0 },
+            terms: [
+              { coordinate: { thing: ["gateB"], joint: "hinge" }, factor: 1 },
+              { coordinate: { thing: ["gateA"], joint: "hinge" }, factor: -1 },
+            ],
+          }],
+        },
+      },
+      digestTestContent,
+      (f) => { layoutFaults.push(f); },
+    );
+    assert.deepEqual(layoutFaults, []);
+    // Object way fixture keeps own joint id `drawn:hinge`.
+    const wayFixture = state.fixtures.next.get("gateA")?.next.get("pass")?.value;
+    assert.deepEqual(wayFixture?.jointIds, ["drawn:hinge"]);
+    // Carrier car fixture keeps own joint id `drawn:hinge`.
+    const carFixture = state.fixtures.next.get("hoist")?.next.get("cab")?.value;
+    assert.deepEqual(carFixture?.jointIds, ["drawn:hinge"]);
+    // Coupling law references own qualified joint ids for gateB and gateA (alongside the carrier's stop law).
+    const couplingLaw = state.mechanism.laws.find((law) => law.id.endsWith("gateB/drawn:hinge"));
+    assert.ok(couplingLaw, `Expected coupling law for gateB/drawn:hinge in ${JSON.stringify(state.mechanism.laws.map((l) => l.id))}`);
+    assert.ok(couplingLaw.terms[0]!.id.endsWith("gateA/drawn:hinge"));
+
+    // Missing control name reports public control name `hinge` among alternatives.
+    const missingFaults: { readonly message: string; readonly feasible?: unknown }[] = [];
+    environmentLayout(
+      {
+        scope: [],
+        models,
+        source: {
+          type: "environment",
+          id: "hall",
+          entries: [
+            { type: "place", id: "gateA", content: { type: "object", model: DOOR } },
+            { type: "place", id: "gateB", content: { type: "object", model: DOOR } },
+          ],
+          couplings: [{
+            type: "sum",
+            range: { least: 0, most: 0 },
+            terms: [
+              { coordinate: { thing: ["gateB"], joint: "missing" }, factor: 1 },
+              { coordinate: { thing: ["gateA"], joint: "hinge" }, factor: -1 },
+            ],
+          }],
+        },
+      },
+      digestTestContent,
+      (f) => { missingFaults.push(f); },
+    );
+    assert.equal(missingFaults.length, 1);
+    assert.deepEqual(missingFaults[0]!.feasible, {
+      kind: "alternatives",
+      values: ["hinge", "drawn:hinge"],
+    });
+
+    // Invalid-target public control `x -> missing` shadows private joint `x` across
+    // fill, couplings, ways, and alternatives (none accept or advertise `x`).
+    const shadowedDoor: IEnvironmentInput.IModel = {
+      ...drawnDoor,
+      joints: [
+        drawnDoor.joints[0]!,
+        { ...drawnDoor.joints[0]!, id: "x" },
+      ],
+      controls: Object.assign(Object.create(null) as Record<string, string>, {
+        hinge: "drawn:hinge",
+        x: "missing",
+      }),
+    };
+    const fillShadowFaults: string[] = [];
+    openingFill(
+      { ...placing(shadowedDoor), report: (f) => { fillShadowFaults.push(f.message); } },
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["x"] },
+      [],
+    );
+    assert.deepEqual(fillShadowFaults, ["Missing panel joint"]);
+
+    const shadowModels: IEnvironmentInput["models"] = { next: new Map() };
+    for (const owner of ["gateA", "gateB"]) {
+      pathNode(shadowModels, placedModelPath(owner, DOOR)).value = shadowedDoor;
+    }
+    const shadowFaults: { readonly segments: readonly (string | number)[]; readonly feasible?: unknown }[] = [];
+    environmentLayout(
+      {
+        scope: [],
+        models: shadowModels,
+        source: {
+          type: "environment",
+          id: "hall",
+          entries: [
+            {
+              type: "place",
+              id: "gateA",
+              content: {
+                type: "object",
+                model: DOOR,
+                grounds: ["deck"],
+                ways: [{
+                  id: "pass",
+                  from: ["gateA", "deck"],
+                  to: ["gateA", "end"],
+                  points: ["deck", "end"],
+                  width: 0.9,
+                  joints: ["x"],
+                }],
+              },
+            },
+            { type: "place", id: "gateB", content: { type: "object", model: DOOR } },
+          ],
+          couplings: [{
+            type: "sum",
+            range: { least: 0, most: 0 },
+            terms: [
+              { coordinate: { thing: ["gateB"], joint: "x" }, factor: 1 },
+              { coordinate: { thing: ["gateA"], joint: "hinge" }, factor: -1 },
+            ],
+          }],
+        },
+      },
+      digestTestContent,
+      (f) => { shadowFaults.push(f); },
+    );
+    assert.equal(shadowFaults.length, 2);
+    for (const fault of shadowFaults) {
+      assert.deepEqual(fault.feasible, {
+        kind: "alternatives",
+        values: ["hinge", "drawn:hinge"],
+      });
+    }
+  });
+
+  it("fits one hatch in a wall, a deck and a tube", () => {
+    const hatchModel = door({ width: 0.9, at: 0 });
+    const faults: string[] = [];
+    const builder = {
+      ...prepareModelBoxes(),
+      lookup: () => hatchModel,
+      report: (f: { readonly message: string }) => {
+        faults.push(f.message);
+      },
+    } as unknown as IEnvironmentBuilder;
+
+    const slabOutline = [
+      { x: -3, y: -1 },
+      { x: 3, y: -1 },
+      { x: 3, y: 4 },
+      { x: -3, y: 4 },
+    ];
+    const slopeAngle = Math.PI / 6; // 30-degree sloping deck
+    const hosts: readonly IHostMatter[] = [
+      {
+        id: "wall-1",
+        type: "wall",
+        frame: environmentFrame({ x: 0, y: 0, z: 0 }),
+        thickness: 0.25,
+        outline: slabOutline,
+      },
+      {
+        id: "deck-1",
+        type: "slab",
+        frame: {
+          position: { x: 10, y: 0, z: 0 },
+          rotation: {
+            x: Math.sin(slopeAngle / 2),
+            y: 0,
+            z: 0,
+            w: Math.cos(slopeAngle / 2),
+          },
+        },
+        thickness: 0.2,
+        outline: slabOutline,
+      },
+      {
+        id: "deck-2",
+        type: "slab",
+        frame: environmentFrame({ x: 10, y: 3, z: 0 }),
+        thickness: 0.2,
+        outline: slabOutline,
+      },
+      {
+        id: "deck-3",
+        type: "slab",
+        frame: environmentFrame({ x: 10, y: 6, z: 0 }),
+        thickness: 0.2,
+        outline: slabOutline,
+      },
+      {
+        id: "tube-1",
+        type: "tube",
+        frame: environmentFrame({ x: 25, y: 0, z: 0 }),
+        thickness: 0.15,
+        radius: 2.5,
+      },
+    ];
+
+    const hatchFill = {
+      type: "model" as const,
+      model: DOOR,
+      aperture: "way",
+      joints: ["leaf"],
+      values: { leaf: 90 },
+    };
+    const inWall = cutHostOpening({
+      builder,
+      entryId: "hull",
+      hosts,
+      opening: {
+        id: "wall-hatch",
+        kind: "hatch",
+        hostId: "wall-1",
+        from: ["roomA"],
+        to: ["roomB"],
+        fill: hatchFill,
+      },
+    });
+    const inDeck = cutHostOpening({
+      builder,
+      entryId: "hull",
+      hosts,
+      opening: {
+        id: "deck-hatch",
+        kind: "hatch",
+        hostId: "deck-1",
+        from: ["lower"],
+        to: ["upper"],
+        fill: hatchFill,
+      },
+    });
+    const inTube = cutHostOpening({
+      builder,
+      entryId: "hull",
+      hosts,
+      opening: {
+        id: "tube-hatch",
+        kind: "hatch",
+        hostId: "tube-1",
+        from: ["inside"],
+        to: null,
+        fill: hatchFill,
+      },
+    });
+
+    assert.deepEqual(faults, []);
+    for (const res of [inWall, inDeck, inTube]) {
+      assert.equal(res.applied, true);
+      assert.deepEqual(res.faults, []);
+      assert.equal(res.openEdges, 0);
+      assert.equal(res.genusDelta, 1);
+      assert.ok(res.passage !== null);
+      assert.ok(res.sight !== null);
+    }
+    assert.deepEqual(inWall.clear, inDeck.clear);
+    assert.deepEqual(inWall.clear, inTube.clear);
+    assert.deepEqual(inWall.passage, inDeck.passage);
+    assert.deepEqual(inWall.passage, inTube.passage);
+
+    // Shaft names 2 of 3 decks: decks 1 and 2 are cut while deck 3 stays untouched/closed.
+    const shaftDecks = ["deck-1", "deck-2"].map((hostId) =>
+      cutHostOpening({
+        builder,
+        entryId: "shaft",
+        hosts,
+        opening: {
+          id: `shaft-${hostId}`,
+          kind: "hatch",
+          hostId,
+          from: ["lower"],
+          to: ["upper"],
+          fill: { type: "void", width: 1, height: 1 },
+        },
+      }),
+    );
+    assert.equal(shaftDecks.every((r) => r.applied && r.genusDelta === 1), true);
+    const deck3Untouched = measureSlabCuts(slabOutline, 0.2, []);
+    assert.equal(deck3Untouched.genusDelta, 0);
+    assert.equal(deck3Untouched.removedVolume, 0);
+
+    // Passage and sight answered separately: window admits sight without walkable passage.
+    const windowRes = cutHostOpening({
+      builder,
+      entryId: "hull",
+      hosts,
+      opening: {
+        id: "viewport",
+        kind: "window",
+        hostId: "wall-1",
+        from: ["roomA"],
+        to: null,
+        fill: { type: "void", width: 1.2, height: 0.8 },
+        sightOnly: true,
+      },
+    });
+    assert.equal(windowRes.applied, true);
+    assert.equal(windowRes.passage, null);
+    assert.deepEqual(windowRes.sight, { x: 1.2, y: 0.8, z: 0 });
+
+    // Incomplete cut reports missing depth and leaves matter whole.
+    const shallow = cutHostOpening({
+      builder,
+      entryId: "hull",
+      hosts,
+      opening: {
+        id: "blind-pocket",
+        kind: "hatch",
+        hostId: "wall-1",
+        from: ["roomA"],
+        to: ["roomB"],
+        fill: { type: "void", width: 1, height: 1 },
+        cutDepth: 0.1,
+      },
+    });
+    assert.equal(shallow.applied, false);
+    assert.ok(Math.abs(shallow.missingDepth - 0.15) < 1e-12);
+    assert.equal(shallow.genusDelta, 0);
+    assert.equal(shallow.removedVolume, 0);
+    assert.equal(shallow.openEdges, 0);
+    assert.equal(shallow.faults.length, 1);
+
+    // Work bound: matter tested for one cut does not grow with distant walls (N=8 vs 2N=16).
+    for (const n of [8, 16]) {
+      const manyHosts: IHostMatter[] = Array.from({ length: n }, (_, idx) => ({
+        id: `distant-${idx}`,
+        type: "wall" as const,
+        frame: environmentFrame({ x: idx * 20, y: 0, z: 0 }),
+        thickness: 0.2,
+        outline: slabOutline,
+      }));
+      const cut = cutHostOpening({
+        builder,
+        entryId: "hull",
+        hosts: manyHosts,
+        opening: {
+          id: "single-cut",
+          kind: "hatch",
+          hostId: "distant-0",
+          from: ["a"],
+          to: ["b"],
+          fill: { type: "void", width: 1, height: 1 },
+        },
+      });
+      assert.equal(cut.hostsTested, 1);
+      // Negative control: linear scan tests all n hosts.
+      assert.ok(n > cut.hostsTested);
+    }
+
+    // End-to-end production path: IAutoMovieEnvironmentDeclaration.openings and enclosed.openings
+    // resolve ID-only `hostId` references against real mass slabs, enclosed faces and building walls.
+    const envFaults: { readonly message: string }[] = [];
+    const envState = environmentLayout(
+      {
+        scope: [],
+        models: { next: new Map() },
+        source: {
+          type: "environment",
+          id: "vessel",
+          entries: [
+            {
+              type: "place",
+              id: "deck",
+              place: { offset: { x: 0, y: 0, z: 0 } },
+              content: {
+                type: "mass",
+                height: 0.2,
+                outline: { type: "rectangle", x: -3, z: -3, width: 6, depth: 6 },
+                finish: { color: "#888888", material: "steel" },
+              },
+            },
+            {
+              type: "place",
+              id: "hold",
+              place: {},
+              content: {
+                type: "enclosed",
+                extrude: {
+                  outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 6 },
+                  height: 3,
+                },
+                openings: [
+                  {
+                    id: "region-skylight",
+                    kind: "skylight",
+                    hostId: "hold/ceiling",
+                    from: ["hold"],
+                    to: null,
+                    fill: { type: "void", width: 1, height: 1 },
+                    sightOnly: true,
+                  },
+                ],
+              },
+            },
+            {
+              type: "place",
+              id: "house",
+              place: { offset: { x: 20, y: 0, z: 0 } },
+              content: {
+                type: "building",
+                wallThickness: 0.2,
+                slabThickness: 0.1,
+                finish: { color: "#cccccc", material: "stone" },
+                levels: [
+                  {
+                    id: "low",
+                    height: 3,
+                    rooms: [
+                      {
+                        id: "room",
+                        outline: { type: "rectangle", x: 0, z: 0, width: 5, depth: 5 },
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+          openings: [
+            {
+              id: "mass-hatch",
+              kind: "hatch",
+              hostId: "deck",
+              from: ["hold"],
+              to: null,
+              fill: { type: "void", width: 1, height: 1 },
+            },
+            {
+              id: "wall-pass",
+              kind: "hatch",
+              hostId: "house/low/walls/0",
+              from: ["house", "low", "room"],
+              to: null,
+              fill: { type: "void", width: 1, height: 1 },
+            },
+            {
+              id: "blind-cut",
+              kind: "hatch",
+              hostId: "deck",
+              from: ["hold"],
+              to: null,
+              fill: { type: "void", width: 1, height: 1 },
+              cutDepth: 0.05,
+            },
+          ],
+        },
+      },
+      digestTestContent,
+      (f) => {
+        envFaults.push(f);
+      },
+    );
+    assert.ok(!envState.portals.some((p) => p.id === "vessel/hold/openings/region-skylight"));
+    assert.ok(envState.portals.some((p) => p.id === "vessel/openings/mass-hatch"));
+    assert.ok(envState.portals.some((p) => p.id === "vessel/openings/wall-pass"));
+    assert.equal(envFaults.length, 1);
+    assert.ok(envFaults[0]!.message.includes("0.15 m"));
+  });
+
+  it("cuts the published host without a hollow", () => {
+    const read = (depth: number) => {
+      const faults: string[] = [];
+      const state = environmentLayout({
+        scope: [], models: { next: new Map() },
+        source: {
+          type: "environment", id: "set",
+          entries: ["deck", "other"].map((id) => ({
+            type: "place", id, content: {
+              type: "mass", height: 0.2, finish: { color: "#887766" },
+              outline: { type: "rectangle", x: -3, z: -3, width: 6, depth: 6 },
+            },
+          })),
+          openings: [{ id: "h", kind: "hatch", hostId: "deck", from: null, to: null,
+            fill: { type: "void", width: 1, height: 1 }, cutDepth: depth }],
+        },
+      }, digestTestContent, (fault) => faults.push(fault.message));
+      return { state, faults };
+    };
+    const whole = read(0.05);
+    assert.match(whole.faults.join(), /0\.15 m/);
+    const { state, faults } = read(0.2);
+    assert.deepEqual(faults, []);
+    const solids = state.collisions.filter((s) => s.entryId === "set/deck/facade");
+    const volume = solids.reduce((sum, { geometry }) => {
+      assert.equal(geometry.kind, "box");
+      const { x, y, z } = geometry.halfExtents;
+      return sum + 8 * x * y * z;
+    }, 0);
+    near(7.2 - volume, 0.2);
+    const hit = (x: number) => solids.some(({ bounds: { min, max } }) =>
+      min.x < x && max.x > x && min.z < 0.5 && max.z > 0.5);
+    assert.equal(hit(0), false);
+    assert.equal(hit(2), true);
+    const ground = environmentGround(state.patches, new Set(["set/deck"]));
+    assert.equal(ground({ spaceId: "set/deck", x: 0, z: 0.5 }), null);
+    near(ground({ spaceId: "set/deck", x: 2, z: 0.5 })!.height, 0.2);
+    const sibling = (s: typeof state) => s.collisions.filter((c) => c.entryId === "set/other/facade");
+    assert.deepEqual(sibling(state), sibling(whole.state));
+    assert.deepEqual(read(0.05).state.collisions, whole.state.collisions);
+  });
+
+  it("distinguishes root door passage from sight only", () => {
+    for (const [leaf, sightOnly] of [[0, false], [90, true], [90, false]] as const) {
+      const models: IEnvironmentInput["models"] = { next: new Map() };
+      pathNode(models, placedModelPath("set", DOOR)).value = door(whole);
+      const state = environmentLayout({ scope: [], models, source: {
+        type: "environment", id: "set",
+        entries: ["a", "b"].map((id, i) => ({ type: "place", id, content: {
+          type: "enclosed", extrude: {
+            height: 3, outline: { type: "rectangle", x: -2, z: (i - 1) * 4, width: 4, depth: 4 },
+          },
+        } })),
+        openings: [{ id: "door", kind: "door", from: ["a"], to: ["b"], sightOnly,
+          host: { type: "wall", frame: environmentFrame(), thickness: 0.2 },
+          fill: { type: "model", model: DOOR, joints: ["leaf"], values: { leaf }, aperture: "way" } }],
+      } }, digestTestContent, (f) => assert.fail(f.message));
+      assert.ok(state.drawings.some((d) => d.placement === "set/openings/door"));
+      assert.deepEqual(state.portals.map((p) => p.spaceId), leaf && !sightOnly ? ["set/a", "set/b"] : []);
+      assert.equal(state.links.length, leaf && !sightOnly ? 2 : 0);
+      if (state.links.length) near(state.portals[0]!.width!, 0.86);
+    }
+  });
+
+  it("resolves each opening id once per owner", () => {
+    for (const ids of [["a", "b"], ["b", "a"]]) {
+      const faults: (readonly (string | number)[])[] = [];
+      const state = environmentLayout({ scope: [], models: { next: new Map() }, source: {
+        type: "environment", id: "set",
+        entries: ["a", "b", "c"].map((id, i) => ({ type: "place", id,
+          place: { offset: { x: 10 * i, y: 0, z: 0 } }, content: {
+            type: "mass", height: 1, finish: { color: "#111111" },
+            outline: { type: "rectangle", x: -2, z: -2, width: 4, depth: 4 },
+          } })),
+        openings: [...ids, "c"].map((hostId, i) => ({
+          id: i < 2 ? "h" : "other", kind: "hatch", hostId, from: null, to: null,
+          fill: { type: "void", width: 1, height: 1 },
+        })),
+      } }, digestTestContent, (f) => faults.push(f.segments));
+      assert.deepEqual(faults, [["openings", 1, "id"]]);
+      assert.deepEqual(state.anchors.filter((a) => a.path[0] === "openings").map((a) => a.frame.position.x),
+        [ids[0] === "a" ? 0 : 10, 20]);
+    }
+  });
+
+  it("keeps host lookup stable when a second building repeats the wall key", () => {
+    for (const order of [["A", "B"], ["B", "A"]]) {
+      const faults: string[] = [];
+      const state = environmentLayout({ scope: [], models: { next: new Map() }, source: {
+        type: "environment", id: "set",
+        entries: order.map((id) => ({ type: "place", id, place: { offset: { x: id === "A" ? 0 : 10, y: 0, z: 0 } },
+          content: { type: "building", wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#aaaaaa" },
+            levels: [{ id: "low", height: 3, rooms: [{ id: "r", outline: {
+              type: "rectangle", x: 0, z: 0, width: 4, depth: 4,
+            } }] }] } })),
+        openings: ["low/walls/0", "B/low/walls/0"].map((hostId) => ({
+          id: hostId, hostId, kind: "door", from: null, to: null, fill: { type: "void", width: 1, height: 2 },
+        })),
+      } }, digestTestContent, (f) => faults.push(f.message));
+      assert.equal(faults.length, 1);
+      assert.match(faults[0]!, /A\/low\/walls\/0.*B\/low\/walls\/0/);
+      assert.equal(state.anchors.filter((a) => a.path[0] === "openings").length, 1);
+    }
+    for (const n of [8, 16]) {
+      const hosts = Array.from({ length: n }, (_, i): IHostMatter => ({
+        id: String(i), type: "slab", frame: environmentFrame(), thickness: 1,
+        outline: [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 2 }, { x: -1, y: 2 }],
+      }));
+      const cut = cutHostOpening({ builder: placing(door(whole)), entryId: "set", hosts,
+        opening: { id: "h", kind: "hole", hostId: "0", from: null, to: null,
+          fill: { type: "void", width: 1, height: 1 } } });
+      assert.equal(cut.hostsTested, 1);
+      assert.ok(n > cut.hostsTested);
+    }
+  });
+
+  it("counts the handles of two cuts", () => {
+    const slab = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 6 },
+      { x: 0, y: 6 },
+    ];
+    const thickness = 0.25;
+    const boxRing = (x0: number, y0: number, x1: number, y1: number) => [
+      { x: x0, y: y0 },
+      { x: x1, y: y0 },
+      { x: x1, y: y1 },
+      { x: x0, y: y1 },
+    ];
+
+    // Row 1: One through cut inside outline -> genus +1, 0 open edges, exact area * thickness removed.
+    const one = measureSlabCuts(slab, thickness, [
+      { id: "c1", ring: boxRing(1, 1, 3, 3) },
+    ]);
+    assert.equal(one.genusDelta, 1);
+    assert.equal(one.openEdges, 0);
+    assert.deepEqual(one.faults, []);
+    assert.ok(Math.abs(one.removedVolume - 4 * thickness) < 1e-12);
+
+    // Row 2: Two disjoint through cuts inside outline -> genus +2, 0 open edges.
+    const twoDisjoint = measureSlabCuts(slab, thickness, [
+      { id: "c1", ring: boxRing(1, 1, 3, 3) },
+      { id: "c2", ring: boxRing(5, 1, 7, 3) },
+    ]);
+    assert.equal(twoDisjoint.genusDelta, 2);
+    assert.equal(twoDisjoint.openEdges, 0);
+    assert.deepEqual(twoDisjoint.faults, []);
+    assert.ok(Math.abs(twoDisjoint.removedVolume - 8 * thickness) < 1e-12);
+
+    // Row 3: Two overlapping through cuts -> genus +1, 1 finding, both cuts kept, 0 open edges.
+    const twoOverlap = measureSlabCuts(slab, thickness, [
+      { id: "c1", ring: boxRing(1, 1, 4, 3) },
+      { id: "c2", ring: boxRing(3, 1, 6, 3) },
+    ]);
+    assert.equal(twoOverlap.genusDelta, 1);
+    assert.equal(twoOverlap.openEdges, 0);
+    assert.equal(twoOverlap.faults.length, 1);
+    assert.ok(Math.abs(twoOverlap.removedVolume - 10 * thickness) < 1e-12);
+
+    // Row 4: One cut crossing the outline (notch) -> genus unchanged (0), 0 open edges.
+    const notch = measureSlabCuts(slab, thickness, [
+      { id: "n1", ring: boxRing(-1, 2, 2, 4) },
+    ]);
+    assert.equal(notch.genusDelta, 0);
+    assert.equal(notch.openEdges, 0);
+    assert.deepEqual(notch.faults, []);
+    assert.ok(Math.abs(notch.removedVolume - 4 * thickness) < 1e-12);
+
+    // Row 5: One cut ending inside the slab -> genus unchanged (0), 0 open edges, slab stays whole, missing depth reported.
+    const blind = measureSlabCuts(slab, thickness, [
+      { id: "b1", ring: boxRing(1, 1, 3, 3), cutDepth: 0.1 },
+    ]);
+    assert.equal(blind.genusDelta, 0);
+    assert.equal(blind.openEdges, 0);
+    assert.equal(blind.removedVolume, 0);
+    assert.equal(blind.faults.length, 1);
+    assert.ok(blind.faults[0]!.message.includes("0.15 m"));
+  });
+
+  it("keeps literal host ids and rejects cuts outside the remaining material", () => {
+    const faults: string[] = [];
+    const state = environmentLayout({ scope: [], models: { next: new Map() }, source: {
+      type: "environment", id: "set",
+      entries: [{ type: "place", id: "house", content: {
+        type: "building", wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#dddddd" },
+        levels: [{ id: "low", height: 3, rooms: [{ id: "r",
+          outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } }] }],
+      } }, { type: "place", id: "low/walls/0", place: { offset: { x: 10, y: 0, z: 0 } },
+        content: { type: "mass", height: 1, finish: { color: "#bbbbbb" },
+          outline: { type: "rectangle", x: -2, z: -2, width: 4, depth: 4 } } }],
+      openings: [0, 0.5, 4].map((x) => ({
+        id: String(x), hostId: "low/walls/0", kind: "hatch", from: null, to: null,
+        fill: { type: "void", width: 1, height: 1 }, outline: [
+          { x, y: 0 }, { x: x + 1, y: 0 }, { x: x + 1, y: 1 }, { x, y: 1 },
+        ],
+      })),
+    } }, digestTestContent, (f) => faults.push(f.message));
+    assert.ok(faults.some((f) => f.includes("misses")));
+    assert.deepEqual(state.anchors.filter((a) => a.path[0] === "openings").map((a) => a.frame.position.x), [10.5, 11]);
+    const ground = environmentGround(state.patches, new Set(["set/low%2Fwalls%2F0"]));
+    const sample = (x: number) => ground({ spaceId: "set/low%2Fwalls%2F0", x, z: 0.5 });
+    assert.equal(sample(10.75), null);
+    assert.equal(sample(11.25), null);
+    assert.equal(sample(11.75)?.height, 1);
+  });
+
+  it("reuses cached rest extents for unmoved door leaves and defers genusDelta in cutHostOpening", () => {
+    // 1. Closed/unmoved door leaf reuses boxOf(part) without recomputing restExtent on part.geometry.
+    let geometryReads: number = 0;
+    const baseModel = door(whole);
+    const panel = baseModel.scene.parts.find((p) => p.id === "panel")!;
+    const rawGeom = panel.geometry;
+    const spiedPanel: IAutoMovieModelPart = {
+      ...panel,
+      get geometry() {
+        ++geometryReads;
+        return rawGeom;
+      },
+    };
+    const spiedModel: IEnvironmentInput.IModel = {
+      ...baseModel,
+      scene: {
+        ...baseModel.scene,
+        parts: baseModel.scene.parts.map((p) => (p.id === "panel" ? spiedPanel : p)),
+      },
+    };
+    const closedFill = openingFill(
+      placing(spiedModel),
+      "set",
+      { type: "model", model: DOOR, aperture: "way", joints: ["leaf"] },
+      ["fill"],
+    );
+    assert.equal(closedFill.passage, null);
+    // Unmoved leaf reads panel.geometry ONCE inside boxOf(part), zero extra restExtent reads!
+    assert.equal(geometryReads, 1);
+
+    // Opened leaf must still recompute transformed cover extent and admit passage.
+    geometryReads = 0;
+    const openFill = openingFill(
+      placing(spiedModel),
+      "set",
+      { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf: 90 } },
+      ["fill"],
+    );
+    assert.ok(openFill.passage !== null && openFill.passage.x > 0.7);
+    assert.equal(geometryReads, 2);
+
+    // 2. cutHostOpening defers measureSlabCuts until genusDelta is actually read.
+    let slabVertexReads: number = 0;
+    const slabOutline = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 6 },
+      { x: 0, y: 6 },
+    ].map(({ x, y }) => ({
+      get x() {
+        ++slabVertexReads;
+        return x;
+      },
+      y,
+    }));
+    const host: IHostMatter = {
+      id: "wall",
+      type: "wall",
+      frame: environmentFrame(),
+      thickness: 0.2,
+      outline: slabOutline,
+    };
+    const cutRes = cutHostOpening({
+      builder: placing(baseModel),
+      entryId: "set",
+      hosts: [host],
+      opening: {
+        id: "win",
+        hostId: "wall",
+        kind: "window",
+        from: null,
+        to: null,
+        fill: { type: "void", width: 1, height: 1 },
+        outline: [
+          { x: 2, y: 1 },
+          { x: 3, y: 1 },
+          { x: 3, y: 2 },
+          { x: 2, y: 2 },
+        ],
+      },
+    });
+    assert.equal(cutRes.applied, true);
+    const readsBeforeGenus = slabVertexReads;
+    assert.equal(cutRes.genusDelta, 1);
+    const readsAfterFirstGenus = slabVertexReads;
+    assert.ok(readsAfterFirstGenus > readsBeforeGenus, "expected lazy genusDelta computation on first read");
+    assert.equal(cutRes.genusDelta, 1);
+    assert.equal(slabVertexReads, readsAfterFirstGenus);
+
+    // 3. measureSlabCuts skips pairwise boolean intersections on disjoint cuts via AABB pre-rejection.
+    const counts: number[] = [];
+    for (const n of [8, 16]) {
+      let cutReads: number = 0;
+      const cuts = Array.from({ length: n }, (_, i) => ({
+        id: `c${i}`,
+        ring: [
+          { x: i * 3 + 0.5, y: 1 },
+          { x: i * 3 + 1.5, y: 1 },
+          { x: i * 3 + 1.5, y: 2 },
+          { x: i * 3 + 0.5, y: 2 },
+        ].map(({ x, y }) => ({
+          get x() {
+            ++cutReads;
+            return x;
+          },
+          y,
+        })),
+      }));
+      const slab = [
+        { x: 0, y: 0 },
+        { x: n * 3 + 2, y: 0 },
+        { x: n * 3 + 2, y: 4 },
+        { x: 0, y: 4 },
+      ];
+      const res = measureSlabCuts(slab, 0.2, cuts);
+      assert.equal(res.genusDelta, n);
+      assert.deepEqual(res.faults, []);
+      counts.push(cutReads);
+    }
+    // Linear growth O(N) vs quadratic O(N^2): doubling N from 8 to 16 must stay well below 2.5x reads.
+    assert.ok(counts[1]! <= counts[0]! * 2.5, `expected linear scaling on disjoint cuts, got N=8: ${counts[0]}, N=16: ${counts[1]}`);
   });
 });

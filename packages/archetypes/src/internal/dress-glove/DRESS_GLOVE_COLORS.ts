@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDressGlove } from "../../models/props/equipment/AutoMovieArchetypeDressGlove";
+import type { AutoMovieArchetypeDressGlove } from "../models/props/equipment/AutoMovieArchetypeDressGlove";
 
 /** The color of each glove where the author states none. Authored. */
 export const DRESS_GLOVE_COLORS: Readonly<

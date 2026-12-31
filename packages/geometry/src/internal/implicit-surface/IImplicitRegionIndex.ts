@@ -4,7 +4,7 @@ import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 /**
  * Pair-independent region queries shared across contact preparations of one
  * mesh: rest fields, watertight surface factories, rest-refit surfaces,
- * region-interior triangles, the 1 µm vertex weld and seam geodesics.
+ * region-interior triangles, the weld of seam copies and seam geodesics.
  *
  * Each query is a pure function of the constructor input, filled lazily on
  * first demand and once per region or ordered region pair, so sharing the
@@ -19,6 +19,12 @@ export interface IImplicitRegionIndex {
    * preparation derive the lists from the mesh labels.
    */
   membersOf?(r: number): Int32Array;
+
+  /** Original directed seam edges, borrowed across coordinate-only edits. */
+  seamEdgesOf?(key: number): readonly (readonly [number, number])[];
+
+  /** Borrow the triangles crossing region labels, in original order. */
+  seamTriangles?(): Int32Array;
 
   /** Rest-trilinear sampler of region `r`'s compact Hermite field. */
   gridOf(
@@ -44,6 +50,17 @@ export interface IImplicitRegionIndex {
    * Region-scoped welded multi-source Dijkstra geodesic distance of each
    * `selfR` member from the seam with `partnerR`, bounded by the pair's
    * reach, or null when the regions share no mesh seam.
+   *
+   * The way follows mesh edges, so it is never shorter than the way over the
+   * surface. Let `d` be the surface distance to the first triangle that touches
+   * the partner, over triangles of `selfR` alone, and `a` the least angle of the
+   * triangles it crosses. The edges from one crossed corner to the next then add
+   * up to at most `2 d / sin(a)`, because each stretch within a triangle bounds
+   * the part of an edge at either of its ends. One edge across the seam comes on top.
+   *
+   * The projection takes the least of this distance and the depths of the field
+   * and the surface, so a distance that is too long never moves a vertex farther
+   * than those ask.
    */
   geodesicToPartner(
     selfR: number,

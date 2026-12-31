@@ -5,11 +5,15 @@ import type {
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
+import { findChannel } from "./findChannel";
+import { readFill } from "./readFill";
+import { spanFill } from "./spanFill";
+
 /**
- * Share of the rest link mass below which a residual after removing rest contents is
- * floating-point cancellation noise. Removing and re-adding one room's two linearly
- * interpolated rows accumulates up to ~8 binary64 multiply-add roundings, bounded
- * conservatively by 16 ulps.
+ * Share of the rest link mass, for each room that changed, below which a residual after
+ * removing rest contents is floating-point cancellation noise. Removing and re-adding one
+ * room's two linearly interpolated rows accumulates up to ~8 binary64 multiply-add
+ * roundings, bounded conservatively by 16 ulps.
  */
 const ROUNDING: number = 16 * Number.EPSILON;
 
@@ -27,72 +31,55 @@ const ROUNDING: number = 16 * Number.EPSILON;
  * @param link The link as its rig declares it.
  * @param whole Its mass at rest, stated or assumed.
  * @param read The value of a coordinate by its number.
- * @returns `whole` itself where the link holds nothing.
+ * @returns `whole` itself where the link holds nothing, or what it holds at rest.
  */
 export function fillLink(
   rig: Pick<IAutoMovieResolvedRig, "coordinates">,
   { mass, contents }: Pick<IAutoMovieRigLink, "mass" | "contents">,
   whole: IAutoMovieRigMass,
   read: (coordinate: number) => number,
+  channel: (id: string) => number | undefined = findChannel(rig),
+  load: Float64Array = new Float64Array(10),
 ): IAutoMovieRigMass {
   if (!contents?.length) return whole;
-  const channelsById: Map<string, number> = new Map();
-  for (let i: number = 0; i < rig.coordinates.length; ++i) {
-    const { of, axis } = rig.coordinates[i]!;
-    if (axis === null && !channelsById.has(of)) channelsById.set(of, i);
-  }
-  const load: Float64Array = new Float64Array(10);
-  addMass(load, whole, 1);
+  let changed: number = 0;
+  const shareOf = (room: IAutoMovieRigContents, value: (coordinate: number) => number): number =>
+    readFill(room, (id) => {
+      const coordinate: number | undefined = channel(id);
+      return coordinate === undefined ? 0 : value(coordinate);
+    });
+  const atRest = (coordinate: number): number => rig.coordinates[coordinate].rest;
   for (const room of contents) {
-    if (mass !== null)
-      addRoom(load, room, shareOf(channelsById, room, (coordinate) => rig.coordinates[coordinate].rest), -1);
-    addRoom(load, room, shareOf(channelsById, room, read), 1);
+    const rested: number | null = mass === null ? null : shareOf(room, atRest);
+    const share: number = shareOf(room, read);
+    if (rested === share) continue;
+    const from: ISpan = rested === null ? null : spanFill(room.rows, rested);
+    const to: ISpan = spanFill(room.rows, share);
+    // Two shares beyond the same end row hold the same contents.
+    if (to === null || (from !== null && from.every((value, at) => value === to[at]))) continue;
+    if (changed === 0) {
+      load.fill(0);
+      addMass(load, whole, 1);
+    }
+    ++changed;
+    if (from !== null) addRoom(load, room, from, -1);
+    addRoom(load, room, to, 1);
   }
-  return massOf(load, whole.mass);
+  return changed > 0 ? massOf(load, changed * whole.mass) : whole;
 }
 
-/** The share of a room that is full. A channel that the rig does not have adds nothing. */
-function shareOf(
-  channelsById: ReadonlyMap<string, number>,
-  { share, channels }: IAutoMovieRigContents,
-  read: (coordinate: number) => number,
-): number {
-  return channels.reduce((sum, { id, factor }) => {
-    const coordinate: number | undefined = channelsById.get(id);
-    return coordinate === undefined ? sum : sum + factor * read(coordinate);
-  }, share);
-}
+/** The rows that a room mixes, or `null` when it has none. */
+type ISpan = ReturnType<typeof spanFill>;
 
-/** Add what a room holds at a share, a mixture of the two rows beside it. */
+/** Add what a room holds, a mixture of two of its rows. */
 function addRoom(
   load: Float64Array,
   { rows }: IAutoMovieRigContents,
-  share: number,
+  [below, above, way]: NonNullable<ISpan>,
   factor: number,
 ): void {
-  const count: number = rows.length;
-  if (count === 0) return;
-  if (share < rows[0]!.share) {
-    addMass(load, rows[0]!.mass, factor);
-    return;
-  }
-  if (share >= rows[count - 1]!.share) {
-    addMass(load, rows[count - 1]!.mass, factor);
-    return;
-  }
-  // Binary search for the first row with `row.share > share`.
-  let lo: number = 0;
-  let hi: number = count - 1;
-  while (lo < hi) {
-    const mid: number = (lo + hi) >> 1;
-    if (rows[mid]!.share > share) hi = mid;
-    else lo = mid + 1;
-  }
-  const below = rows[lo - 1]!;
-  const above = rows[lo]!;
-  const way: number = (share - below.share) / (above.share - below.share);
-  addMass(load, below.mass, factor * (1 - way));
-  addMass(load, above.mass, factor * way);
+  addMass(load, rows[below]!.mass, factor * (1 - way));
+  if (above !== below) addMass(load, rows[above]!.mass, factor * way);
 }
 
 /** Add a mass as its kilograms, its first moment and its inertia `xx yy zz yz zx xy` about the origin. */
@@ -114,7 +101,11 @@ function addMass(
   load[9] += factor * products.z - fm * x * y;
 }
 
-/** Read a mass back about its own centre. */
+/**
+ * Read a mass back about its own centre.
+ *
+ * @param whole Mass at rest times the number of rooms that changed, the scale of the cancellation.
+ */
 function massOf(load: Float64Array, whole: number): IAutoMovieRigMass {
   const [mass, mx, my, mz, xx, yy, zz, yz, zx, xy] = load as unknown as Row;
   if (mass <= ROUNDING * whole) {

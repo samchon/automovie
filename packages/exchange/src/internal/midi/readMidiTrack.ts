@@ -67,11 +67,11 @@ export function readMidiTrack(
       const type: number = bytes[at++]!;
       const length: number = variable("the length of a meta event");
       need(length, "a meta event");
-      const data: Uint8Array = bytes.subarray(at, at + length);
+      const start: number = at;
       at += length;
       if (type === 0x2f) return false;
-      if (type === 0x51) addTempo(data);
-      else if (type === 0x58) addMeter(data);
+      if (type === 0x51) addTempo(bytes.subarray(start, at));
+      else if (type === 0x58) addMeter(bytes.subarray(start, at));
       return true;
     }
     if (first === 0xf0 || first === 0xf7) {

@@ -56,6 +56,13 @@ export function proveGroup(
     slack,
   );
   let placed: number = 0;
+  // The proof asks about the centre and both halves of each axis between
+  // excluding a box and measuring its whole extent. Keep only that box.
+  let current = spread;
+  const bounds = (from: Float64Array, to: Float64Array): ICoordinateSpread =>
+    box.parameters.every((axis, i) => current.low[axis] === from[i] && current.high[axis] === to[i])
+      ? current
+      : spreadCoordinates(box, from, to);
   /** Poses that one point needs until all loops are closed. */
   const closing: number = CLOSING_ROUNDS + 1;
   const proof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove> = AutoMoviePhysicsClearanceProof.prove({
@@ -63,11 +70,15 @@ export function proveGroup(
     pairs: pairs.map(askedOf),
     domain: box.domain,
     place,
-    vary: (from, to, out) => varyLinks(box, from, to, out),
-    empty: (from, to) => emptyBox(box, from, to),
+    vary: (from, to, out) => varyLinks(box, bounds(from, to), out),
+    empty: (from, to) => {
+      const part = bounds(from, to);
+      if (from !== to) current = part;
+      return emptyBox(box, part);
+    },
     closed: loops.map((
       { a, b, ballA, ballB, read },
-    ): AutoMoviePhysicsClearanceProof.IMeasured => ({ type: "measured", a, b, gap: 0, ballA, ballB, read })),
+    ): AutoMoviePhysicsClearanceProof.IMeasured => ({ type: "measured", a, b, gap: 0, ballA, ballB, read, relative: true })),
     // Once the poses are used up a point stays where it is.
     close: (at, open) => placed + closing > most ? at : closeLoops(loops, box, (
       point,
@@ -91,7 +102,7 @@ export function proveGroup(
   return { findings, placed };
 
   function askedOf({ type, a, b, gap, measure }: IRelationPair): Asked {
-    if (type === "measured") return { ...measure!, type, gap };
+    if (type === "measured") return { ...measure!, type, gap, relative: true };
     return { type, a: numbers.get(a)!, b: numbers.get(b)!, gap };
   }
 

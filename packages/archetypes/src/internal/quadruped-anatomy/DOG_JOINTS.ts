@@ -1,24 +1,27 @@
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMovieModelJointLimit,
-  IAutoMovieRigRange,
 } from "@automovie/interface";
 
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { CANINE_JOINT_ANGLES } from "./CANINE_JOINT_ANGLES";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import type { IQuadrupedJointRanges } from "./IQuadrupedJointRanges";
 import { QUADRUPED_TAIL } from "./QUADRUPED_TAIL";
 import type { QuadrupedChainOffsets } from "./QuadrupedChainOffsets";
 import type { QuadrupedJoints } from "./QuadrupedJoints";
-import { includedQuadrupedRange as included } from "./includedQuadrupedRange";
+import { includedQuadrupedRange } from "./includedQuadrupedRange";
 
 /** A stated range of degrees. */
-const range = (least: number, most: number): IAutoMovieRigRange => ({
+type Range = IQuadrupedJointRanges["abduction"];
+const range = (least: Range["least"], most: Range["most"]): Range => ({
   least,
   most,
 });
 
 /** An axis that nobody measured, held at rest since the bones hold it near there. */
-const LOCKED: IAutoMovieRigRange = range(0, 0);
+const LOCKED: Range = range(0, 0);
 
 /** A joint that bends in one plane. */
 const hinge = (
@@ -27,22 +30,22 @@ const hinge = (
 
 /** A range that a rig states about its own rest, where that rig swings the bar against the trunk. */
 const about = (
-  { least, most }: IAutoMovieRigRange,
+  { least, most }: Range,
   { ahead, down }: QuadrupedChainOffsets[number],
-): IAutoMovieModelJointLimit => ({
-  from: { x: 0, y: -down, z: ahead },
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelJointLimit, never> => ({
+  from: { x: 0, y: scaled<never>(-1, down), z: ahead },
   least,
   most,
 });
 
 /** A range that a rig states about its own rest, at which a bar stands `rest` degrees from the bar above. */
 const past = (
-  { least, most }: IAutoMovieRigRange,
+  { least, most }: Range,
   rest: number,
-): IAutoMovieModelJointLimit => ({
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelJointLimit, never> => ({
   from: "above",
-  least: least + rest,
-  most: most + rest,
+  least: sum(least, rest),
+  most: sum(most, rest),
 });
 
 const { scapula, hind } = DOG_LIMB_SEGMENTS;
@@ -142,8 +145,8 @@ export const DOG_JOINTS: QuadrupedJoints = {
   },
   tail: {
     flexion: range(
-      (-15 * 11) / QUADRUPED_TAIL.length,
-      (15 * 11) / QUADRUPED_TAIL.length,
+      { operator: "/", left: scaled(-15, 11), right: QUADRUPED_TAIL.length },
+      { operator: "/", left: scaled(15, 11), right: QUADRUPED_TAIL.length },
     ),
     abduction: range(-50, 50),
     twist: LOCKED,
@@ -158,8 +161,8 @@ export const DOG_JOINTS: QuadrupedJoints = {
     abduction: range(-30, 15),
     twist: LOCKED,
   },
-  elbow: hinge(included(CANINE_JOINT_ANGLES.elbow)),
-  carpus: hinge(included(CANINE_JOINT_ANGLES.carpus)),
+  elbow: hinge(includedQuadrupedRange(CANINE_JOINT_ANGLES.elbow)),
+  carpus: hinge(includedQuadrupedRange(CANINE_JOINT_ANGLES.carpus)),
   foreFetlock: hinge(past(range(-15, 100), RESTS.forePastern)),
   hip: {
     flexion: about(range(-130, 60), hind.offsets[0]),
@@ -167,10 +170,10 @@ export const DOG_JOINTS: QuadrupedJoints = {
     twist: range(-20, 20),
   },
   stifle: {
-    flexion: included(CANINE_JOINT_ANGLES.stifle),
-    abduction: range(-(6 + 2 * 2.7), 0),
-    twist: range(0, 13 + 2 * 3.7),
+    flexion: includedQuadrupedRange(CANINE_JOINT_ANGLES.stifle),
+    abduction: range(scaled(-1, sum(6, scaled(2, 2.7))), 0),
+    twist: range(0, sum(13, scaled(2, 3.7))),
   },
-  tarsus: hinge(included(CANINE_JOINT_ANGLES.tarsus)),
+  tarsus: hinge(includedQuadrupedRange(CANINE_JOINT_ANGLES.tarsus)),
   hindFetlock: hinge(past(range(-15, 70), RESTS.hindPastern)),
 };

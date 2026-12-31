@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
+import type { AutoMovieArchetypeScenicBasket } from "../models/props/container/AutoMovieArchetypeScenicBasket";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { SCENIC_BASKET_BUILDS } from "../container-geometry/SCENIC_BASKET_BUILDS";
@@ -132,7 +132,7 @@ function declareCoilBasket(
     ],
     held: 1,
     wall,
-    floor: scaled<string>(build.floor * build.foot, height),
+    floor: scaled<string>(scaled<never>(build.floor, build.foot), height),
     matter: "wood",
   });
   const lid = piece === "whole" ? lidOf(rim, height, { on: "lid" }) : undefined;
@@ -152,6 +152,9 @@ function declareCoilBasket(
               range: [0, scaled<string>(build.lift, height)],
             },
           },
+    ...(lid === undefined ? {} : {
+      rig: { loose: [{ type: "joints", id: "looseLid", joints: ["lid"] }] },
+    }),
     sites: { ...vessel.sites, ...lid?.sites },
   });
 }

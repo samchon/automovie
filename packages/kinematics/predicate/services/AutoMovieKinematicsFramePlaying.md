@@ -1,27 +1,29 @@
 # src/services/AutoMovieKinematicsFramePlaying.ts#AutoMovieKinematicsFramePlaying.prepare
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the frames that are asked (declaration), the rigs and the curves of the motion. The call path has 793 declarations in 461 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+Prepares a playback reader (`read`, `batch`) that evaluates arbitrary staging frame references (body links, sites, offsets, between, aimed, held, mass, loose cloth/cord sites) and their world velocities directly from a compiled `IAutoMovieStagedMotion` without evaluating unrequested bodies or whole skeletons (`src/internal/staged-motion/prepareFrames.ts`). General across unrelated rigs and stagings, delegating rig layout lookups to `@automovie/geometry` (`AutoMovieGeometryRigReadingOperations`) and frame tracking to `followFrames` with zero pose solves.
 
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-Every frame rule cites its published method via `@reference`: rigid SE(3) transport (`frame-reading/placeCarried.ts`, `placeAligned.ts` in `2c5dbc15ba`), weighted translation/rotation averaging, aiming, projection, center-of-mass, nearest rotation, and ray-surface BVH (`packages/geometry/src/internal/frame-rule/{placeBetween,placeAimed,placeProjected,placeMass}.ts`, `rotation/nearestRotation.ts`, `surface-line/prepareSurfaceLine.ts` in `a89d772a9c`).
+The lengths along a held cord come from Geometry in [followGrip](../../src/internal/staged-motion/followGrip.ts).
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
+- Demand: reviewed and applied. Lazily builds `layoutRig` only for bodies referenced by `props.frames`, deduplicates identical frame references during preparation, and `followFrames` computes only ancestor chains above the asked frames.
+- Direct calculation: reviewed and applied. Resolves all frame references, body indices, and moment seconds once during `prepare`, then evaluates curves and ancestor chain sweeps directly on `read`.
+- Solving: reviewed and not applicable. Performs zero pose solves or physics simulations during preparation or playback.
+- Decomposition: reviewed and applied. Separates reference validation/resolution (`settleFrame`, `resolveFrame`), moment indexing (`StagedMoments`), and runtime evaluation (`followFrames`); faulty frames yield `null` with localized findings without breaking sibling frames.
+- Bounds: reviewed and applied. Clamps out-of-range query seconds to motion endpoints and rejects out-of-range moment offsets or `between` shares at prepare time.
+- Simplification: reviewed and applied. `src/internal/staged-motion/prepareFrames.ts` fast-paths `!props.frames.length` returning `{ read: () => [], batch: (requests) => requests.map(() => []) }` without calling `wholeMotion` or `followFrames`, skips allocating `known` and calling `JSON.stringify` when `props.frames.length <= 1`, and `followFrames.ts` hoists `baseKept` and `lateEntries`.
+- Approximation: reviewed and not applicable. The reader evaluates the compiled cubics and their frame velocities directly.
 
-The prepared playback reader runs searches and an iteration at each read: lines are cast onto surfaces (packages/geometry castRayHierarchy through holdLines) and rotations are projected by Jacobi sweeps (packages/geometry/src/internal/rotation/nearestRotation.ts). Repair: prepare these once, or move them out of the reader.
+- satisfied: true
 
-- satisfied: false
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+Prepares frame resolution, moment seconds, and `followFrames` once in `prepare()` before playback with no module-level cache or `WeakMap`, traces every `read(t)` and `batch(requests)` directly to that prepared structure with zero preparations/rebuilds/solves from the first read, zero rig reads on unasked bodies, order independence, batch equivalence, and edit/restore parity.
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsFramePlaying.test.ts` (14 cases). They vary six unlike rigs of other sizes, tilted frames, a cut cloth and seconds in any order; an unknown site and an unanswerable frame are told. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+[followFrames](../../src/internal/staged-motion/followFrames.ts) weighs each rig at most once for a whole preparation, also where several centres of mass and bodies share it. What the rig assumes of its masses is still told at each body.
 
 - satisfied: true

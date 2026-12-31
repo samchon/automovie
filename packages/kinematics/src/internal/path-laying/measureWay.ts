@@ -1,60 +1,177 @@
 import {
-  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryCurve,
+  AutoMovieGeometryMath,
   AutoMovieGeometryPolynomialRootsOperations,
 } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieCurveLengthMeasurement64,
+  IAutoMovieStagedCurve,
+  IAutoMovieWorkObserver,
+} from "@automovie/interface";
 
-import { GAUSS_LEGENDRE_10 } from "../motion-path/geometry/GAUSS_LEGENDRE_10";
+import { collinearPivot } from "../path-timing/collinearPivot";
+import type { IWayMetres } from "./IWayMetres";
 
 /**
- * The metres of a way from its begin at each of its knots.
+ * Half units by which rounding can move the length of one piece, relative to the sum of its
+ * terms.
  *
- * The length of a cubic has no closed form. It is summed over ten places of each piece,
- * exactly up to degree nineteen.
+ * Moving the controls of a Bezier piece moves its length by at most the sum of the changes of
+ * their steps, which is below 24. The mean rates of a single axis stay below 60, and a straight
+ * piece below 8.
+ */
+const OPERATIONS = 64;
+
+/**
+ * The metres of a way from its begin at each of its knots, with a bound of their error.
+ *
+ * A straight piece, a piece whose slopes keep one line between its reversals and a piece whose
+ * squared speed is exactly a square have a closed form. Any other piece is one Bezier span, whose length Geometry integrates to a proven bound. Each such
+ * piece may add an equal share of the tolerance that the pieces before it left.
+ *
+ * @param tolerance Metres by which the length may be off.
+ * @param work Charged the numbers of the way before they are read, and each part that is integrated.
  */
 export function measureWay(
   { times, coefficients }: IAutoMovieStagedCurve,
-): Float64Array {
+  tolerance: number,
+  work?: IAutoMovieWorkObserver,
+): IWayMetres {
+  work?.debit("operations", coefficients.length);
   const metres: Float64Array = new Float64Array(times.length);
-  for (let piece: number = 0; piece < times.length - 1; ++piece) {
-    const span = times[piece + 1]! - times[piece]!;
-    // At a reversal speed has a cusp. Every nonconstant component of
-    // position has zero derivative there, so one quadratic suffices.
-    const cuts = [0, span];
-    for (let c = 0; c < 3; ++c) {
-      const at = 4 * (3 * piece + c);
-      const a = 3 * coefficients[at + 3]!;
-      const b = 2 * coefficients[at + 2]!;
-      const d = coefficients[at + 1]!;
+  const pieces: number = times.length - 1;
+  let differenceMm: number = 0;
+  for (let piece: number = 0; piece < pieces; ++piece) {
+    const span: number = times[piece + 1]! - times[piece]!;
+    let moving: number = 0;
+    let linear: boolean = true;
+    const ones: AutoMovieVector3Tuple = [0, 0, 0];
+    const twos: AutoMovieVector3Tuple = [0, 0, 0];
+    const threes: AutoMovieVector3Tuple = [0, 0, 0];
+    // The absolute terms bound the length of the piece and the size of its controls.
+    let terms: number = 0;
+    let along: AutoMovieVector3Tuple = [0, 0, 0];
+    const first: AutoMovieVector3Tuple = [0, 0, 0];
+    const second: AutoMovieVector3Tuple = [0, 0, 0];
+    const third: AutoMovieVector3Tuple = [0, 0, 0];
+    for (let c: number = 0; c < 3; ++c) {
+      const at: number = 4 * (3 * piece + c);
+      const d: number = coefficients[at + 1]!;
+      const b: number = coefficients[at + 2]!;
+      const a: number = coefficients[at + 3]!;
       if (a === 0 && b === 0 && d === 0) continue;
-      for (
-        const root of
-        AutoMovieGeometryPolynomialRootsOperations.quadraticRoots(a, b, d)
-      )
-        if (0 < root && root < span) cuts.push(root);
-      break;
+      ++moving;
+      if (a !== 0 || b !== 0) linear = false;
+      const one: number = d * span;
+      ones[c] = one;
+      const two: number = b * span * span;
+      const three: number = a * span * span * span;
+      twos[c] = two;
+      threes[c] = three;
+      terms += Math.abs(one) + Math.abs(two) + Math.abs(three);
+      along = [one, two, three];
+      first[c] = (1000 * one) / 3;
+      second[c] = (1000 * (2 * one + two)) / 3;
+      third[c] = 1000 * (one + two + three);
     }
-    cuts.sort((a, b) => a - b);
-    let length = metres[piece]!;
-    for (let i = 1; i < cuts.length; ++i) {
-      const from = cuts[i - 1]!;
-      const half = (cuts[i]! - from) / 2;
-      let sum = 0;
-      for (const [node, weight] of GAUSS_LEGENDRE_10) {
-        let speed = 0;
-        for (let c = 0; c < 3; ++c) {
-          const rate = AutoMovieGeometryCubicPieceOperations.cubicRate(
-            coefficients,
-            4 * (3 * piece + c),
-            from + half + half * node,
-          );
-          speed += rate * rate;
-        }
-        sum += weight * Math.sqrt(speed);
-      }
-      length += sum * half;
+    if (moving === 0) {
+      metres[piece + 1] = metres[piece]!;
+      continue;
     }
-    metres[piece + 1] = length;
+    const roundingMm: number = ((OPERATIONS * Number.EPSILON) / 2) * 1000 * terms;
+
+    let length: number;
+    let line: ReturnType<typeof collinearPivot>;
+    let root: ReturnType<typeof rootOfSpeed>;
+    if (AutoMovieGeometryMath.overflowsBinary64(4000 * terms)) length = Infinity;
+    else if (linear) length = Math.hypot(ones[0], ones[1], ones[2]);
+    else if (moving === 1) length = travelAlong(along);
+    // Slopes on one line are one polynomial speed along it, summed between its reversals.
+    else if ((line = collinearPivot([ones, twos, threes])) !== null)
+      length =
+        (AutoMovieGeometryMath.hypot(line.carrier[0]!, line.carrier[1]!, line.carrier[2]!) /
+          Math.abs(line.carrier[line.axis]!)) *
+        travelAlong([ones[line.axis]!, twos[line.axis]!, threes[line.axis]!]);
+    // A speed whose square is exactly the square of a quadratic is that quadratic.
+    else if ((root = rootOfSpeed(ones, twos, threes)) !== null)
+      length = travelAlong([root[0], root[1] / 2, root[2] / 3]);
+    else {
+      const share: number = (1000 * tolerance - differenceMm) / (pieces - piece);
+      const measured: IAutoMovieCurveLengthMeasurement64 =
+        AutoMovieGeometryCurve.measureCubicCurveLength64(
+          {
+            type: "cubicBezier",
+            name: "way",
+            closed: false,
+            unit: "mm",
+            phaseUnit: "normalized",
+            phaseIntervals: [1],
+            spans: [[[0, 0, 0], first, second, third]],
+          },
+          Math.max(Number.MIN_VALUE, share - roundingMm),
+          work,
+        );
+      length = measured.lengthMm / 1000;
+      differenceMm += measured.differenceMm;
+    }
+    metres[piece + 1] = metres[piece]! + length;
+    // No later knot can be nearer to the begin than one whose metres overflow.
+    if (metres[piece + 1] === Infinity) {
+      metres.fill(Infinity, piece + 1);
+      return { metres, difference: Infinity };
+    }
+    // The running sum rounds once for each piece.
+    differenceMm += roundingMm + (Number.EPSILON / 2) * 1000 * metres[piece + 1]!;
   }
-  return metres;
+  return { metres, difference: differenceMm / 1000 };
+}
+
+/**
+ * The quadratic whose square is exactly the squared speed of `one s + two s^2 + three s^3`,
+ * or `null`. Each of its five coefficients has to agree bit for bit, so a speed that is only
+ * near a square is measured by quadrature.
+ */
+function rootOfSpeed(
+  one: Readonly<AutoMovieVector3Tuple>,
+  two: Readonly<AutoMovieVector3Tuple>,
+  three: Readonly<AutoMovieVector3Tuple>,
+): Readonly<AutoMovieVector3Tuple> | null {
+  const dot = (a: Readonly<AutoMovieVector3Tuple>, b: Readonly<AutoMovieVector3Tuple>): number =>
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const q0: number = dot(one, one);
+  const q1: number = 4 * dot(one, two);
+  const q2: number = 4 * dot(two, two) + 6 * dot(one, three);
+  const q3: number = 12 * dot(two, three);
+  const q4: number = 9 * dot(three, three);
+  const a: number = Math.sqrt(q0);
+  const b: number = a > 0 ? q1 / (2 * a) : Math.sqrt(q2);
+  const c: number = a > 0 ? (q2 - b * b) / (2 * a) : b > 0 ? q3 / (2 * b) : Math.sqrt(q4);
+  return a * a === q0 && 2 * a * b === q1 && b * b + 2 * a * c === q2 &&
+    2 * b * c === q3 && c * c === q4 && q4 < Infinity
+    ? [a, b, c]
+    : null;
+}
+
+/** The metres of `one s + two s^2 + three s^3`, forth and back, for `s` from 0 to 1. */
+function travelAlong([one, two, three]: Readonly<AutoMovieVector3Tuple>): number {
+  const cuts: number[] = [0, 1];
+  for (
+    const root of AutoMovieGeometryPolynomialRootsOperations.quadraticRoots(
+      3 * three,
+      2 * two,
+      one,
+    )
+  )
+    if (0 < root && root < 1) cuts.push(root);
+  cuts.sort((a, b) => a - b);
+  let length: number = 0;
+  for (let i: number = 1; i < cuts.length; ++i) {
+    const width: number = cuts[i]! - cuts[i - 1]!;
+    const middle: number = cuts[i - 1]! + width / 2;
+    const rate: number = (3 * three * middle + 2 * two) * middle + one;
+    // The mean of a quadratic rate differs from its midpoint by rate'' * width^2 / 24.
+    length += width * Math.abs(rate + (three * width * width) / 4);
+  }
+  return length;
 }

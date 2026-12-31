@@ -12,4 +12,8 @@ export interface IStagePoleBladePropBlade {
    * First of the two sections defining the main edge mark.
    */
   edge: number;
+  /** Edge across the tip after ascending the right side of the outline. */
+  tip: number;
+  /** Corresponding edge on the descending left side of the outline. */
+  rear: number;
 }

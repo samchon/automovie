@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeSeat } from "../../templates/furniture/AutoMovieArchetypeSeat";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
@@ -6,6 +6,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { siteOnTop } from "./internal/siteOnTop";
 import { siteSpans } from "./internal/siteSpans";
 import { standsOnFloor } from "./internal/standsOnFloor";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The base stays on the floor under every turn of the seat. */
 const STANDS: readonly IArchetypePromise[] = [
@@ -101,13 +102,11 @@ const CORNERS: readonly IArchetypePromise[] = [
 export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
   "seat-office-rest": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     promises: [
       ...STANDS,
       {
@@ -144,14 +143,12 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "seat-office-swivel": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
           backHeight: 0.45,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     state: { swivel: 90 },
     promises: [
       ...STANDS,
@@ -191,14 +188,12 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "seat-office-recline-end": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
           backHeight: 0.45,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     state: { recline: 25 },
     promises: [
       ...STANDS,
@@ -232,14 +227,12 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "seat-office-swivel-recline": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
           backHeight: 0.45,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     state: { swivel: -180, recline: 25 },
     promises: [
       ...STANDS,
@@ -260,48 +253,40 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "seat-office-recline-past-stop": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     state: { recline: 26 },
     faults: true,
   },
   "seat-office-recline-forward": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     state: { recline: -1 },
     faults: true,
   },
   "seat-sofa-corners": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "sofa",
           ...FURNITURE_INPUTS.seat.sofa,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     promises: [RESTING_PROMISE, ...CORNERS],
   },
   "seat-armchair-corners": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "armchair",
           ...FURNITURE_INPUTS.seat.armchair,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     promises: [RESTING_PROMISE, ...CORNERS],
   },
 };

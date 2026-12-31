@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
+import type { AutoMovieArchetypeSafe } from "../models/furniture/AutoMovieArchetypeSafe";
 
 /** Authored colors of a safe, which its author may replace. */
 export const SAFE_COLORS: Readonly<

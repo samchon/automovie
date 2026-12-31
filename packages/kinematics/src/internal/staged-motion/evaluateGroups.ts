@@ -10,8 +10,8 @@ import type { ITimeGroup } from "./ITimeGroup";
  * counts there too: the end is inside from the left and the begin from the right. A
  * later pass has the pieces of the first one and what was gained since.
  *
- * Uses an optional call-local finger cursor and the group's uniform time-bucket index
- * for O(1) piece lookup.
+ * Adjacent seeks use the batch cursor. Longer seeks search the bucket's
+ * bracket, which can contain every knot on an uneven clock.
  *
  * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): O(1) bucketed and finger-cached curve evaluation.
  */
@@ -26,6 +26,8 @@ export function evaluateGroups(
   const isLeft: boolean = side === "left";
   for (let g: number = 0; g < groups.length; ++g) {
     const {
+      clock = g,
+      columns,
       at,
       times,
       passes,
@@ -69,7 +71,7 @@ export function evaluateGroups(
       // 1. Check call-local finger cursor first (O(1) on sequential/batch reads).
       let found: number = -1;
       if (cursor !== undefined) {
-        const c: number = cursor[g]!;
+        const c: number = cursor[clock]!;
         if (c >= 0 && c < last) {
           const cStart: number = times[c]! + shift;
           const cEnd: number = times[c + 1]! + shift;
@@ -77,7 +79,10 @@ export function evaluateGroups(
             isLeft ? cStart < second && second <= cEnd : cStart <= second && second < cEnd
           )
             found = c;
-          else if (c + 1 < last) {
+          else if (c > 0 && (isLeft ? second <= cStart : second < cStart)) {
+            const previous: number = times[c - 1]! + shift;
+            if (isLeft ? previous < second : previous <= second) found = c - 1;
+          } else if (c + 1 < last) {
             const nEnd: number = times[c + 2]! + shift;
             if (
               isLeft ? cEnd < second && second <= nEnd : cEnd <= second && second < nEnd
@@ -119,13 +124,15 @@ export function evaluateGroups(
         }
         piece = low;
       }
-      if (cursor !== undefined) cursor[g] = piece;
+      if (cursor !== undefined) cursor[clock] = piece;
       const pieceStart: number = times[piece]! + shift;
       seconds = second > pieceStart ? second - pieceStart : 0;
     }
 
     const base: number = 4 * width * piece;
-    for (let component: number = 0; component < width; ++component) {
+    const count: number = columns?.length ?? width;
+    for (let index: number = 0; index < count; ++index) {
+      const component: number = columns ? columns[index]! : index;
       const first: number = base + 4 * component;
       const k0: number = coefficients[first]!;
       const k1: number = coefficients[first + 1]!;

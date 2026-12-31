@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest,
   IAutoMovieSequence,
   IAutoMovieSequenceClipKey,
   IAutoMovieSequenceDisplay,
@@ -36,13 +37,12 @@ export function layoutLayers(
   layers: NonNullable<IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence>["layers"]>,
   sources: ReadonlyMap<string, ISourceRange | null>,
   edit: Omit<IEdit, "layers">,
+  ids: Set<string>,
+  debit?: IAutoMovieCompilerRequest["debit"],
 ): IFilmResult<ILayerSpan[], ILayerSpan[]> {
   const found: IFindings = { errors: [], warnings: [] };
   const spans: ILayerSpan[] = [];
   const names: Set<string> = new Set();
-  const ids: Set<string> = new Set(
-    edit.spans.map(({ entry }): string => entry.entryId),
-  );
   const film: IRatio = edit.spans.at(-1)!.end;
   function fault(
     segments: readonly (string | number)[],
@@ -68,6 +68,7 @@ export function layoutLayers(
     names.add(layer.id);
     let previous: IRatio | null = null;
     for (const [j, clip] of layer.clips.entries()) {
+      debit?.("operations");
       const segments: readonly (string | number)[] = ["layers", i, "clips", j];
       const { id, playbackRate, start: at } = clip;
       if (ids.has(id)) {
@@ -108,7 +109,9 @@ export function layoutLayers(
         fault([...segments, "trim"], clip.trim, range.reason, "Select increasing bounds inside the shot.");
       const speed: IRatio = exactSeconds(playbackRate > 0 ? playbackRate : 1);
       let { offset, limit }: ReturnType<typeof centralRange> = range;
-      let start: IRatio = editInstant(edit, Math.max(0, at));
+      let start: IRatio = previous && displayTime(previous) === at
+        ? previous
+        : editInstant(edit, Math.max(0, at));
       if (previous && orderTime(start, previous) < 0n) {
         fault(
           [...segments, "start"],
@@ -137,6 +140,7 @@ export function layoutLayers(
       const opening: number = displayTime(start);
       const closing: number = displayTime(end);
       if (opening >= closing) continue;
+      debit?.("occurrences");
       previous = end;
       const central: IAutoMovieSequenceDisplay.IRange = {
         start: displayTime(offset),

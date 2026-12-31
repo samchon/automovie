@@ -10,12 +10,36 @@ import { prepareMovementGround } from "./prepareMovementGround";
  *
  * The services stay the ones that are handed over, so whoever counts or records them still does. Only the
  * staging that was asked last is kept, because whoever changes a statement goes on with the changed ones.
+ *
+ * When `seen` supplies clearance looks from an earlier edition keyed by play place (matching `bindChecks`),
+ * keep the matching search available even when this play has tried another movement since.
  */
 export function bindClearances(
   { measureClearances, readClearances }: Pick<IPasses, "measureClearances" | "readClearances">,
-): Pick<IPasses, "measureClearances" | "readClearances"> {
+  seen?: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast> | AutoMovieKinematicsClearanceMeasuring.ILast,
+): Pick<IPasses, "measureClearances" | "readClearances"> & {
+  readonly clearances: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast>;
+  readonly enterClearance: (name: string) => void;
+} {
   let known: { readonly ground: IMovementGround; readonly rules: Movement["prepared"]["rules"] } | null = null;
   let search: AutoMovieKinematicsClearanceMeasuring.ILast | undefined;
+  let place: string = "";
+  let order: number = 0;
+  const clearances: Map<string, AutoMovieKinematicsClearanceMeasuring.ILast> = new Map();
+  const seenMap: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast> | undefined =
+    seen !== undefined && !("measured" in seen) ? seen : undefined;
+  const singleSeen: AutoMovieKinematicsClearanceMeasuring.ILast | undefined =
+    seen !== undefined && "measured" in seen && !seen.findings && seen.measured.searches?.size
+      ? seen
+      : undefined;
+  const lastSeen: AutoMovieKinematicsClearanceMeasuring.ILast | undefined = (() => {
+    if (singleSeen !== undefined) return singleSeen;
+    if (seenMap === undefined) return undefined;
+    let tail: AutoMovieKinematicsClearanceMeasuring.ILast | undefined;
+    for (const one of seenMap.values())
+      if (!one.findings && one.measured.searches?.size) tail = one;
+    return tail;
+  })();
   const on = <Props extends Movement>(props: Props): Props => {
     if (props.ground !== undefined) return props;
     const { prepared, schedule, staging } = props;
@@ -46,19 +70,56 @@ export function bindClearances(
       : readClearances(on(props), need);
   }
   return {
+    clearances,
+    enterClearance: (name: string) => {
+      place = name;
+      order = 0;
+    },
     measureClearances: (unit, props) => {
       const input = on(props);
       const { staging, schedule, pieces, moving, later, last } = input;
       // A caller supplying its own ground also owns its replay history.
       if (props.ground !== undefined) return measureClearances(unit, input);
+      const name: string = `${place}/${order++}`;
       if (search && (search.staging !== staging || search.schedule !== schedule || last?.findings))
         search = undefined;
-      const result = measureClearances(unit, search && search.measured !== last?.measured
-        ? { ...input, lastSearch: search }
-        : input);
+      const namedSeen = seenMap?.get(name);
+      const usableNamed =
+        namedSeen && !namedSeen.findings && namedSeen.measured.searches?.size
+          ? namedSeen
+          : undefined;
+      const pick = (
+        entry: AutoMovieKinematicsClearanceMeasuring.ILast | undefined,
+      ): AutoMovieKinematicsClearanceMeasuring.ILast | undefined =>
+        entry && !last?.findings && entry.measured !== last?.measured
+          ? entry.staging === staging
+            ? entry
+            : { ...entry, staging: undefined }
+          : undefined;
+      const local = pick(search);
+      const beside = pick(usableNamed);
+      const candidate = local ?? beside ?? pick(lastSeen);
+      const result = measureClearances(
+        unit,
+        candidate ? {
+          ...input,
+          lastSearch: candidate,
+          ...(beside && beside.measured !== candidate.measured && { besideSearch: beside }),
+        } : input,
+      );
       if (!result.success || result.warnings?.length) search = undefined;
-      else if (result.value.searches?.size)
-        search = { staging, schedule, pieces, moving, later, measured: result.value };
+      else if (result.value.searches?.size) {
+        const entry: AutoMovieKinematicsClearanceMeasuring.ILast = {
+          staging,
+          schedule,
+          pieces,
+          moving,
+          later,
+          measured: result.value,
+        };
+        search = entry;
+        clearances.set(name, entry);
+      }
       return result;
     },
     readClearances: read,

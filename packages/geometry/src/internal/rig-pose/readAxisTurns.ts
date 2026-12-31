@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import {
   acosBinary64,
   atan2Binary64,
@@ -52,16 +52,16 @@ export function readAxisTurns(
     return [nearTurn(first, one), nearTurn(second, twistOf(b, left))];
   }
   const c: IAutoMovieVector3 = third.direction;
-  const constant: number = V.dot(a, b) * V.dot(b, c);
-  const cosine: number = V.dot(a, c) - constant;
-  const sine: number = V.dot(a, V.cross(b, c));
+  const constant: number = AutoMovieGeometryVector3.dot(a, b) * AutoMovieGeometryVector3.dot(b, c);
+  const cosine: number = AutoMovieGeometryVector3.dot(a, c) - constant;
+  const sine: number = AutoMovieGeometryVector3.dot(a, AutoMovieGeometryVector3.cross(b, c));
   const size: number = hypotBinary64(cosine, sine);
   // Two axes along one direction, or the middle one along another one, leave its angle open.
   const middle: readonly number[] = size < SMALL
     ? [second.rest]
     : ((): readonly number[] => {
         const peak: number = atan2Binary64(sine, cosine);
-        const share: number = (V.dot(a, rotateVector(turn, c)) - constant) / size;
+        const share: number = (AutoMovieGeometryVector3.dot(a, rotateVector(turn, c)) - constant) / size;
         const half: number = acosBinary64(Math.min(1, Math.max(-1, share)));
         return [(peak + half) * RAD2DEG, (peak - half) * RAD2DEG];
       })();
@@ -126,10 +126,10 @@ function angleAbout(
   to: IAutoMovieVector3,
 ): number | null {
   const [start, end]: readonly IAutoMovieVector3[] = [from, to].map((one) =>
-    V.addScaled(one, axis, -V.dot(one, axis)),
+    AutoMovieGeometryVector3.addScaled(one, axis, -AutoMovieGeometryVector3.dot(one, axis)),
   ) as [IAutoMovieVector3, IAutoMovieVector3];
-  if (V.length(start!) < SMALL || V.length(end!) < SMALL) return null;
-  return atan2Binary64(V.dot(axis, V.cross(start!, end!)), V.dot(start!, end!)) *
+  if (AutoMovieGeometryVector3.length(start!) < SMALL || AutoMovieGeometryVector3.length(end!) < SMALL) return null;
+  return atan2Binary64(AutoMovieGeometryVector3.dot(axis, AutoMovieGeometryVector3.cross(start!, end!)), AutoMovieGeometryVector3.dot(start!, end!)) *
     RAD2DEG;
 }
 

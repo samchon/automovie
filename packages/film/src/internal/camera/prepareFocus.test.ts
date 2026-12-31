@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedCamera, IAutoMovieShotEasing } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -5,9 +6,15 @@ import { test } from "vitest";
 import type { frameInputs } from "./frameInputs";
 import { prepareFocus } from "./prepareFocus";
 import { prepareShotEasing } from "./prepareShotEasing";
+import { prepareShotEasingWith } from "./prepareShotEasingWith";
 
 const camera: IAutoMovieResolvedCamera = { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-const inputs: ReturnType<typeof frameInputs> = { paths: new Map(), regions: new Map(), frames: new Map() };
+const inputs: ReturnType<typeof frameInputs> = {
+  paths: new Map(),
+  regions: new Map(),
+  environmentTargets: new Map(),
+  frames: new Map(),
+};
 const still = { filmSecond: 0, place: () => null };
 
 test("focus goes from a distance to a point as a depth, by the easing of the key it leaves", (): void => {
@@ -106,10 +113,76 @@ test("closed-form cubic Bezier easing matches exact parametric inverse across Ca
       const share: number = evalAxis(u, curve.x1, curve.x2);
       const actual: number = ease(share);
       const expected: number = evalAxis(u, curve.y1, curve.y2);
+      // Policy bound: <= 1e-3 easing share guarantees <= 0.1% position/focus/size
+      // traverse (inside 0.5%) and <= 0.18 deg over a full 180 deg rotation (inside 0.5 deg).
+      const shareErr: number = Math.abs(actual - expected);
       assert.ok(
-        Math.abs(actual - expected) < 1e-12,
-        `curve=${JSON.stringify(curve)} u=${u} share=${share} actual=${actual} expected=${expected}`,
+        shareErr <= 1e-3,
+        `curve=${JSON.stringify(curve)} u=${u} share=${share} actual=${actual} expected=${expected} err=${shareErr}`,
       );
+      assert.ok(shareErr * 100 <= 0.5, `traverse error ${shareErr * 100}% > 0.5%`);
+      assert.ok(shareErr * 180 <= 0.5, `180 deg turn error ${shareErr * 180} deg > 0.5 deg`);
+    }
+  }
+
+  // Certified polish skip & priority-order 1-cos Viète work-count controls (#8653):
+  // 1. Near-quadratic curve skips Newton polish (0 polish steps) with tiny nonzero error (~5e-9 <= 1e-3).
+  {
+    const nearQuad = { x1: 0.5, y1: 0.1, x2: 0.5 + 1 / 3 + 1e-8, y2: 0.9 };
+    let polishSteps: number = 0;
+    const ease = prepareShotEasingWith(nearQuad, {
+      ...AutoMovieGeometryMath,
+      onPolish: () => {
+        ++polishSteps;
+      },
+    })!;
+    const share: number = evalAxis(0.5, nearQuad.x1, nearQuad.x2);
+    const actual: number = ease(share);
+    const expected: number = evalAxis(0.5, nearQuad.y1, nearQuad.y2);
+    const err: number = Math.abs(actual - expected);
+    assert.equal(polishSteps, 0, `near-quadratic should skip Newton polish, got ${polishSteps}`);
+    assert.ok(err > 0 && err <= 1e-3, `near-quadratic nonzero certified error=${err}`);
+  }
+
+  // 2. Three-real-root Viète curve evaluates 1 cos per sample (vs 3 cos in un-prioritized evaluation)
+  //    and 0 polish steps at N=8 and 2N=16 samples.
+  for (const sampleCount of [8, 16]) {
+    let cosCalls: number = 0;
+    let polishSteps: number = 0;
+    const vieteCurve = { x1: 0, y1: 0.8, x2: 1, y2: 0.2 };
+    const ease = prepareShotEasingWith(vieteCurve, {
+      acos: AutoMovieGeometryMath.acos,
+      cos(x: number): number {
+        ++cosCalls;
+        return AutoMovieGeometryMath.cos(x);
+      },
+      pow: AutoMovieGeometryMath.pow,
+      clamp: AutoMovieGeometryMath.clamp,
+      onPolish: () => {
+        ++polishSteps;
+      },
+    })!;
+    for (let i: number = 1; i <= sampleCount; ++i) {
+      const u: number = i / (sampleCount + 1);
+      const actual: number = ease(evalAxis(u, vieteCurve.x1, vieteCurve.x2));
+      const expected: number = evalAxis(u, vieteCurve.y1, vieteCurve.y2);
+      assert.ok(Math.abs(actual - expected) <= 1e-3);
+    }
+    assert.equal(cosCalls, sampleCount, `expected 1 cos/sample (${sampleCount}), got ${cosCalls} (old 3-cos=${3 * sampleCount})`);
+    assert.equal(polishSteps, 0, `expected 0 polish steps on Viète branch, got ${polishSteps}`);
+  }
+
+  // 3. Flat inflection (1, 0) near u=0.5 where B_x'(0.5)=0 stays within 0.5% / 0.5 deg across the cusp.
+  {
+    const flatCurve = { x1: 1, y1: 0, x2: 0, y2: 1 };
+    const ease = prepareShotEasing(flatCurve)!;
+    for (const du of [-0.05, -0.01, -1e-4, 0, 1e-4, 0.01, 0.05]) {
+      const u: number = 0.5 + du;
+      const actual: number = ease(evalAxis(u, flatCurve.x1, flatCurve.x2));
+      const expected: number = evalAxis(u, flatCurve.y1, flatCurve.y2);
+      const err: number = Math.abs(actual - expected);
+      assert.ok(err * 100 <= 0.5, `flat inflection du=${du} err=${err}`);
+      assert.ok(err * 180 <= 0.5, `flat inflection du=${du} rotErr=${err * 180} deg`);
     }
   }
 

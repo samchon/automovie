@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
 import path from "node:path";
 import { createFileSystem } from "typescript/fs";
 import { API, type Project, type Snapshot } from "typescript/sync";
 import { describe, it } from "vitest";
 
+import { installedConsumerErrors } from "../../sdk/installedConsumerErrors.ts";
+import { findWorkspaceRoot } from "../workspace/findWorkspaceRoot.ts";
 import type { ISdkInventory } from "./ISdkInventory";
+import type { ISdkManifest } from "./ISdkManifest";
 import { crossPackageImports } from "./crossPackageImports.ts";
 import { inspectSdk } from "./inspectSdk.ts";
 
@@ -52,6 +56,42 @@ function fixture(
 }
 
 describe("SDK boundaries", () => {
+  it("Verify ownership through installed consumers and reject invalid part spans", () => {
+    const root = findWorkspaceRoot(process.cwd());
+    const read = (file: string): string => fs.readFileSync(path.join(root, "packages", file), "utf8");
+    const skills = "cli/scaffold/instructions/.agents/skills/production/";
+    const source = read("cli/scaffold/production/evidence.config.ts");
+    const evidence = {
+      source, installed: source, guide: read(skills + "SKILL.md"), citations: read(skills + "citations.md"),
+    };
+    const members = ["cli", "host", "compiler", "exchange", "render", "evidence", "archetypes", "environments"].map((folder) => {
+      const manifest: ISdkManifest & { dependencies?: Record<string, string> } =
+        JSON.parse(read(folder + "/package.json"));
+      const installed = { name: manifest.name, ...manifest.publishConfig };
+      const resolved: Record<string, string> = {};
+      for (const [key, entry] of Object.entries(installed.exports)) {
+        if (typeof entry === "string") continue;
+        const specifier = manifest.name + key.slice(1);
+        resolved[specifier] = entry.default!.slice(2);
+        resolved[specifier + "#types"] = entry.types!.slice(2);
+      }
+      if (installed.bin?.automovie) resolved["bin"] = installed.bin.automovie;
+      const expected = Object.keys(manifest.dependencies ?? {}).filter((name) => name.startsWith("@automovie/"));
+      return { source: manifest, installed, resolved, expected, dependencies: [...expected] };
+    });
+    assert.deepEqual(installedConsumerErrors(members, evidence), []);
+    const [cli, host, compiler, , render] = members;
+    delete cli!.resolved["bin"];
+    delete host!.resolved["@automovie/host/executable"];
+    delete compiler!.resolved["@automovie/compiler#types"];
+    render!.dependencies.push("@automovie/host");
+    compiler!.dependencies.push("@automovie/render");
+    const errors = installedConsumerErrors(members, { ...evidence, installed: "", guide: "" });
+    for (const fault of ["launcher", "Host executable", "declaration @automovie/compiler",
+      "Host publication", "Compiler sessions", "evidence.config.ts", "citation link"])
+      assert.ok(errors.some((error) => error.includes(fault)), fault);
+  });
+
   it("reports an excluded barrel behind a barrel that the entry reaches", () => {
     fixture({
       "src/index.ts": 'export * from "./making";',
@@ -218,6 +258,20 @@ describe("SDK boundaries", () => {
         'export * from "../../b/src/private";',
         'const description = "../../b/src/file";',
       ].join("\n"),
+      "packages/environments/src/opening.test.ts": [
+        'import type { Part } from "@automovie/interface";',
+        'export * from "@automovie/archetypes";',
+        'type Car = import("@automovie/archetypes/vehicles").Car;',
+      ].join("\n"),
+      "packages/host/src/consumer.ts": [
+        'import type { Model } from "@automovie/interface";',
+        'import "./local.ts";',
+        'type Local = import("../lib/local").Value;',
+        'import type { Model } from "../../interface/src/Model.ts";',
+        'export type { Model } from "../../interface/lib/Model";',
+        'type Private = import("@automovie/interface/src/Model").Model;',
+        'void import("automovie/lib/private");',
+      ].join("\n"),
       "test/src/consumer.ts": [
         'import type { A } from "@automovie/a";',
         'type B = import("../../packages/b/src").B;',
@@ -229,6 +283,12 @@ describe("SDK boundaries", () => {
       );
       assert.deepEqual(errors.sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0), [
         "packages/a/src/example.test.ts:2 imports ../../b/src/private",
+        "packages/environments/src/opening.test.ts:2 imports @automovie/archetypes",
+        "packages/environments/src/opening.test.ts:3 imports @automovie/archetypes/vehicles",
+        "packages/host/src/consumer.ts:4 imports ../../interface/src/Model.ts",
+        "packages/host/src/consumer.ts:5 imports ../../interface/lib/Model",
+        "packages/host/src/consumer.ts:6 imports @automovie/interface/src/Model",
+        "packages/host/src/consumer.ts:7 imports automovie/lib/private",
         "test/src/consumer.ts:2 imports ../../packages/b/src",
         "test/src/consumer.ts:3 imports ../../packages/a/src/operation",
       ]);

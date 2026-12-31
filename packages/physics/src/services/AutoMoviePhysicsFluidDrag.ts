@@ -1,4 +1,6 @@
 import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
   IAutoMovieRigFlow,
   IAutoMovieRigLink,
   IAutoMovieRigidTransform,
@@ -51,6 +53,12 @@ export namespace AutoMoviePhysicsFluidDrag {
 
   /** Inputs for normalizing a whole-body measured drag onto link `flow` fields. */
   export interface INormalizeProps {
+    /**
+     * Receive why a stated drag is not laid on the links: an error for what the
+     * measurement could not read, and a warning for every other reason.
+     */
+    readonly report?: (finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>) => void;
+
     /** Measured whole-body drag, or `null` when none is stated. */
     readonly drag: IMeasuredDrag | null;
 
@@ -66,6 +74,11 @@ export namespace AutoMoviePhysicsFluidDrag {
    * under an inviscid stream approaching from `out`, using the same fluid law
    * that simulations evaluate.
    *
+   * The area of each solid is an ellipsoid through what its faces show along its own axes. The outline
+   * of the links is never greater than `√3` times the sum. A ball is exact, and so is a convex solid along
+   * its own axes. Hollows, solids in the shade of others and thin sheets across their own axes can count for
+   * more than they show, and nothing bounds by what factor.
+   *
    * There is an area for every request. A direction without a length shows 0, and so does
    * a link without a frame. Both are errors. A drag that nobody stated is assumed with a warning.
    */
@@ -79,8 +92,10 @@ export namespace AutoMoviePhysicsFluidDrag {
    * Assign each solid-bearing link a normalized drag multiplier
    * `(drag.coefficient * drag.area) / shown` so the body's resting drag along
    * the measured stream direction matches `drag.coefficient * drag.area`.
-   * Returns `links` unchanged when `drag === null`, when no stream direction
-   * applies, or when the solids present zero projected area.
+   *
+   * @returns The links with that multiplier. They are `links` itself when `drag === null`,
+   *   and when the stated drag has no meaning, misses its direction, meets no projected area
+   *   or needs a multiplier that no number holds. `report` receives each of these reasons.
    */
   export function normalizeLinks(
     props: INormalizeProps,

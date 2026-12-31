@@ -11,7 +11,6 @@
     "test": "vitest run",
     "prepare": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/prepare.ts",
     "build": "rimraf lib && pnpm run prepare && ttsc",
-    "evidence": "evidence check && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/satisfied.ts",
     "prepack": "node ../../scripts/copy-package-files.ts README.md",
     "start": "ttsx src/bin.ts"
   },
@@ -83,6 +82,7 @@
     "@automovie/archetypes": "workspace:^",
     "@automovie/compiler": "workspace:^",
     "@automovie/config": "workspace:^",
+    "@automovie/environments": "workspace:^",
     "@automovie/evidence": "workspace:^",
     "@automovie/film": "workspace:^",
     "@automovie/host": "workspace:^",

@@ -1,14 +1,10 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
-import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
-import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
-import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanBack } from "./layHumanBack";
-import { layHumanTrunk } from "./layHumanTrunk";
 
 /** An upright spine, so that a place is a height. */
 const HEIGHT: number = 500;
@@ -32,9 +28,66 @@ const course = (back: (place: number) => number | undefined): AutoMovieVector3Tu
 });
 
 const lengthOf = (points: readonly AutoMovieVector3Tuple[]): number =>
-  points.slice(1).reduce((sum, point, i) => sum + V.norm(V.sub(point, points[i]!)), 0);
+  points.slice(1).reduce((sum, point, i) => sum + AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, points[i]!)), 0);
 
 describe("layHumanBack", (): void => {
+  test("a back below its rise needs no length trial and an unbracketed tape reads both ends once", () => {
+    for (const tape of [0, NAPE[1] - WAIST, 1e6]) {
+      let calls = 0;
+      const arc = layHumanBack.solve(WAIST, NAPE, { sex: "male", backNeckToWaist: tape }, () => {
+        ++calls;
+      });
+      const beyond = tape > NAPE[1] - WAIST;
+      assert.equal(arc.deep, beyond ? (NAPE[1] - WAIST) / 2 : 0);
+      assert.equal(calls, beyond ? 2 : 0);
+    }
+  });
+
+  test("the same solved back serves random cuts in both directions from its three parabolas", () => {
+    for (const count of [32, 64]) {
+      const body = { sex: "male" as const, backNeckToWaist: TAPE, waistHeight: WAIST };
+      const solved = layHumanBack.solve(WAIST, NAPE, body);
+      const reads = vi.spyOn(solved, "at");
+      try {
+        const places = Array.from({ length: count + 1 }, (_, i) => (WAIST + (NAPE[1] - WAIST) * ((17 * i) % (count + 1)) / count) / HEIGHT);
+        const expected = places.map(lay(TAPE));
+        const neck = layHumanBack(frame, WAIST, NAPE, body, solved);
+        const trunk = layHumanBack(frame, WAIST, NAPE, body, solved);
+        assert.deepEqual(places.map(neck), expected);
+        assert.deepEqual(places.slice().reverse().map(trunk).reverse(), expected);
+        // Four endpoints and three midpoints suffice for both readers.
+        // Only the final intersection can require another arc evaluation.
+        assert.ok(reads.mock.calls.length <= 7 + 2 * (count - 1), String(reads.mock.calls.length));
+        assert.ok(expected.every((v) => v !== undefined));
+      } finally {
+        reads.mockRestore();
+      }
+    }
+  });
+
+  test("a change of tape, waist height or form invalidates the shared back without moving its endpoints", () => {
+    const body = { sex: "male" as const, backNeckToWaist: TAPE, waistHeight: WAIST };
+    const solved = layHumanBack.solve(WAIST, NAPE, body);
+    const places = [0.2, 0.35, 0.5, 0.8, 0.96];
+    const first = places.map(layHumanBack(frame, WAIST, NAPE, body, solved));
+    const moving: AutoMovieVector3Tuple = [...NAPE];
+    const measured = layHumanBack.solve(WAIST, moving, body);
+    const original = measured.at(0.5);
+    moving[2] += 12;
+    assert.deepEqual(measured.at(0.5), original);
+    assert.deepEqual(
+      places.map(layHumanBack(frame, WAIST, moving, body, measured)),
+      places.map(layHumanBack(frame, WAIST, moving, body)),
+    );
+    for (const change of [{ backNeckToWaist: TAPE + 14 }, { waistHeight: 110 }, { sex: "female" as const }]) {
+      const edited = { ...body, ...change };
+      const fresh = places.map(layHumanBack(frame, WAIST, NAPE, edited));
+      assert.notDeepEqual(fresh, first);
+      assert.deepEqual(places.map(layHumanBack(frame, WAIST, NAPE, edited, solved)), fresh);
+      assert.deepEqual(places.map(layHumanBack(frame, WAIST, NAPE, body, solved)), first);
+    }
+  });
+
   test("runs from the waist to cervicale over the length of the person's tape", (): void => {
     const length: number = lengthOf([...course(lay(TAPE)), NAPE]);
     assert.ok(Math.abs(length - TAPE) <= READ, `${length} for ${TAPE}`);
@@ -141,22 +194,5 @@ describe("layHumanBack", (): void => {
     // Closed-form quadratic intersection calls frame(place) once per queried place (4 reads), vs Illinois root (20+ reads).
     assert.equal(frameReads, 4);
     assert.ok(samples.every((z) => z < 0 && z > -200), `${samples.join(", ")}`);
-  });
-
-  test("solves the back arc once per trunk across neck laying and trunk guidance", (): void => {
-    const base: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(HUMAN_TEST_PEOPLE.averageMan.params);
-    const joints = humanCanonicalJointsOf(HUMAN_TEST_PEOPLE.averageMan.params);
-    let backReads: number = 0;
-    const counted: IAutoMovieHumanBodyMeasures = {
-      ...base,
-      get backNeckToWaist(): number {
-        ++backReads;
-        return base.backNeckToWaist;
-      },
-    };
-    const trunk = layHumanTrunk(joints, counted);
-    assert.ok(trunk.tube.at(2, -90)[2] < 0);
-    // Solving the back arc once in layHumanTrunk and sharing it across layHumanNeckBase and guideHumanTrunk reads backNeckToWaist once.
-    assert.equal(backReads, 1);
   });
 });

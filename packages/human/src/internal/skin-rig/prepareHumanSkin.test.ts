@@ -4,12 +4,13 @@ import { deserialize, serialize } from "node:v8";
 import { describe, test } from "vitest";
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshInspectionOperations as Mesh,
-  AutoMovieGeometryModelValidationOperations as Validation,
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryModelValidationOperations,
   AutoMovieGeometrySkinKeys,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
@@ -29,6 +30,7 @@ import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMes
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
+import { bindHumanSkinPiece } from "./bindHumanSkinPiece";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { prepareHumanTargetShape } from "./prepareHumanTargetShape";
 import { smoothSkinNormals } from "./smoothSkinNormals";
@@ -71,6 +73,55 @@ function syntheticMesh(
     owners,
   };
 }
+
+test("Retain isolated and joined head and toe defects across grid changes", () => {
+  // A continuous strip with two separate reversed triangles at toe height
+  // and one at lip height. Keep the eye patch sound on both grids.
+  for (const across of [8, 16]) {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let row = 0; row <= 32; ++row) {
+      for (let column = 0; column <= across; ++column) {
+        const v = positions.length / 3;
+        positions.push(column / across, row / 20, 0);
+        if (row && column) indices.push(v - across - 2, v - across - 1, v, v - across - 2, v, v - 1);
+      }
+    }
+    const inspect = (start: number, end: number) => {
+      const strip = indices.slice(6 * across * start, 6 * across * end);
+      let reads = 0;
+      const defects = AutoMovieGeometryMeshInspectionOperations.measureMeshDefects({
+        positions,
+        indices: new Proxy(strip, { get(data, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(data, key);
+        } }),
+      });
+      assert.equal(reads, strip.length + 2 * defects.length);
+      return defects.filter(({ kind }) => kind === "inconsistent").map(({ vertices }) => {
+        const y = Math.max(...vertices.map((v) => positions[3 * v + 1]!));
+        return { vertices, region: y < 0.2 ? "toe" : y <= 1.5 ? "lip" : "eye" };
+      });
+    };
+    const flip = () => {
+      for (const [row, column] of [[1, 1], [1, 4], [29, 3]] as const) {
+        const i = 6 * (row * across + column);
+        [indices[i], indices[i + 1]] = [indices[i + 1]!, indices[i]!];
+      }
+    };
+    assert.deepEqual(inspect(0, 32), []);
+    flip();
+    const toes = inspect(0, 4);
+    const head = inspect(28, 32);
+    assert.deepEqual(toes.map(({ region }) => region), Array(6).fill("toe"));
+    assert.deepEqual(head.map(({ region }) => region), Array(3).fill("lip"));
+    const joined = inspect(0, 32);
+    assert.deepEqual(joined, [...toes, ...head]);
+    assert.deepEqual(inspect(0, 32), joined);
+    flip();
+    assert.deepEqual(inspect(0, 32), []);
+  }
+});
 
 describe("prepareHumanSkin universal anatomical invariants", (): void => {
   /** The small registered body under the tube with the two patches of the lips. */
@@ -148,6 +199,21 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(events[0]!.stage, "skeleton");
     assert.equal(events.at(-1)!.stage, "model");
     for (const event of events) assert.notEqual(event.stage, "contact");
+  });
+
+  test("standalone assembly reports a duplicate material and retains the weighted skin", () => {
+    const first = prepareWithoutContact();
+    const material = first.model.materials.find(({ id }) => id === "human.skin")!;
+    const prepared = AutoMovieHumanPreparedSkin.prepare(synthetic({ contact: false, materials: [material] }));
+    assert.deepEqual(prepared.model.materials, first.model.materials);
+    assert.ok(prepared.constructionDiagnostics.some(({ detail }) =>
+      detail.includes("materials.") && detail.includes("Duplicate material")));
+    const body = prepared.model.parts.find(({ id }) => id === "body");
+    assert.ok(body?.geometry.type === "mesh");
+    assert.equal(body.geometry.mesh.positions, prepared.bodyMesh.positions);
+    assert.equal(body.geometry.mesh.skin!.weights, prepared.bodyMesh.skin!.weights);
+    assert.deepEqual(prepared.model.rig, first.model.rig);
+    assert.equal(AutoMovieHumanPreparedSkin.dress(prepared, {}).model, prepared.model);
   });
 
   test("prepares a single right globe without a left piece", (): void => {
@@ -285,7 +351,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(bodyTargets.size, prepared.bodyMesh.targets?.length, "two targets share a name");
 
     // Passes full engine model validation (including skin weights, correctives and driven targets).
-    const validation = Validation.validateModel({
+    const validation = AutoMovieGeometryModelValidationOperations.validateModel({
       model: prepared.model,
     });
     assert.equal(
@@ -293,6 +359,35 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       true,
       `model validation failed: ${JSON.stringify(validation)}`,
     );
+  });
+
+  test("five successive poses keep the bound rows and corrective targets independent of query order", (): void => {
+    const prepared = prepareWithoutContact();
+    const mesh = prepared.bodyMesh;
+    const weights = Array.from(mesh.skin!.weights);
+    const targets = mesh.targets!.map(({ name }) => name);
+    const instance = prepared.instantiate();
+    try {
+      for (const bend of [0, 45, 95, 45, 0]) {
+        const pose = { root: null, values: stateHumanValues({ leftLowerArm: { flexion: bend, twist: bend / 2 } }) };
+        const fresh = prepared.instantiate();
+        try {
+          assert.deepEqual(instance.applyPose(pose).warnings, fresh.applyPose(pose).warnings);
+          const actual = instance.positions().slice();
+          const expected = fresh.morphWeights();
+          assert.equal(expected.length, targets.length);
+          assert.deepEqual(actual, fresh.positions());
+          assert.deepEqual(instance.morphWeights(), expected);
+          assert.deepEqual(instance.missed(), fresh.missed());
+        } finally {
+          fresh.dispose();
+        }
+      }
+      assert.deepEqual(Array.from(mesh.skin!.weights), weights);
+      assert.deepEqual(mesh.targets!.map(({ name }) => name), targets);
+    } finally {
+      instance.dispose();
+    }
   });
 
   test("zero pose reproduces exact rest mesh and mirrored poses preserve exact bilateral symmetry", (): void => {
@@ -305,13 +400,14 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       { ...prepared, bodyMesh: { ...prepared.bodyMesh, skin: plain } },
       undefined,
     );
-    const restOut: Float64Array = Float64Array.from(inst.positions());
-    for (const rest of [restOut, prepared.instantiate().positions()])
-      for (let i: number = 0; i < rest.length; ++i)
-        assert.ok(
-          Math.abs(rest[i]! - prepared.bodyMesh.positions[i]!) < 1e-12,
-          `zero pose drift at scalar ${i}`,
-        );
+    const expectRest = (rest: ArrayLike<number>): void => {
+      const original = prepared.bodyMesh.positions;
+      assert.equal(rest.length, original.length);
+      for (let i = 0; i < original.length; ++i)
+        assert.ok(Object.is(rest[i], original[i]), "zero pose drift at scalar " + i);
+    };
+    expectRest(inst.positions());
+    expectRest(prepared.instantiate().positions());
 
     // Apply symmetric bilateral pose across arms, elbows, hips, knees, ankles and fingers.
     const symPose: IAutoMovieRigPose = {
@@ -361,10 +457,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       inst.applyPose({ root: null, values: [] }).success,
       true,
     );
-    const restored = inst.positions();
-    for (let i: number = 0; i < restored.length; ++i) {
-      assert.ok(Math.abs(restored[i]! - prepared.bodyMesh.positions[i]!) < 1e-12);
-    }
+    expectRest(inst.positions());
   });
 
   test("a gaze channel turns its eye and weighs a shape of its name", (): void => {
@@ -608,12 +701,39 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
           });
           return { direct, posed, placed, turned };
         }
-        const fresh = sample(Mesh.prepareMorphTargetShape(mesh));
+        const fresh = sample(AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(mesh));
         if (moved.length) assert.ok(fresh.placed > 0 && fresh.turned > 0);
         assert.deepEqual(sample(shared), fresh);
         assert.deepEqual(builds, [mesh.indices.length]);
       }
     }
+  });
+
+  test("fresh and kept hinge contacts report measured and unknown intervals once per side", () => {
+    let kept: Buffer | undefined;
+    let contacts = 0;
+    const prepare = () => AutoMovieHumanPreparedSkin.prepare(synthetic({
+      keep: <I, O>(stage: string, run: (input: I) => O, input: I): O => {
+        if (stage !== "contact") return run(input);
+        if (kept) return deserialize(kept) as O;
+        ++contacts;
+        const answer = run(input);
+        const sample = { from: 10, to: 20, tolerance: 0.00025 };
+        const result = { ...answer, missed: [
+          { ...sample, bone: "leftLowerArm", distance: 0.00125 },
+          { ...sample, bone: "rightLowerArm", distance: Infinity },
+        ] };
+        kept = serialize(result);
+        return result;
+      },
+    })).constructionDiagnostics.filter(({ contract }) => contract.includes("baked contact"));
+    const fresh = prepare();
+    assert.equal(fresh.length, 2);
+    assert.match(fresh[0]!.detail, /10 and 20 degrees.*leftLowerArm.*sampled or estimated.*1\.25 mm.*0\.25 mm/u);
+    assert.match(fresh[0]!.detail, /error at other angles is unknown/u);
+    assert.match(fresh[1]!.detail, /rightLowerArm.*no angle was sampled.*unknown.*0\.25 mm/u);
+    assert.deepEqual(prepare(), fresh);
+    assert.equal(contacts, 1);
   });
 
   test("a preparation that finds its stages kept gives the same archive", (): void => {
@@ -800,3 +920,44 @@ test("preparation and archive preserve a person whose sides differ and tell thei
       assert.ok(AutoMovieGeometryVector3.distance(placeOf(skin, name), at) < 1e-12, name);
     }
 });
+
+for (const count of [16, 32])
+  test(`A rigid globe needs no discarded skin or joint scans for ${count} vertices`, (): void => {
+    let scans: number = 0;
+    class Palette extends Map<string, number> {
+      public override keys(): MapIterator<string> {
+        ++scans;
+        return super.keys();
+      }
+    }
+    const palette = new Palette([["rightEye", 0], ["head", 1]]);
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const positions = Array.from({ length: count }, (_, i) => [i % 2, i >> 1, -0]).flat();
+    const indices = Array.from({ length: count - 2 }, (_, i) =>
+      i % 2 ? [i, i + 2, i + 1] : [i, i + 1, i + 2]).flat();
+    const piece = { name: "globe", joint: "rightEye" as const, positions, indices };
+    const mesh = bindHumanSkinPiece.globe(piece, palette, notes);
+    assert.ok(mesh);
+    assert.deepEqual(mesh.positions, positions);
+    assert.deepEqual(mesh.indices, indices);
+    assert.notEqual(mesh.positions, positions);
+    assert.notEqual(mesh.indices, indices);
+    assert.deepEqual(mesh.normals, smoothSkinNormals(positions, indices));
+    assert.ok(mesh.normals?.every((x, i) => x === (i % 3 === 2 ? 1 : 0)));
+    assert.deepEqual(notes, []);
+    palette.delete("rightEye");
+    assert.equal(bindHumanSkinPiece.globe(piece, palette, notes), undefined);
+    assert.deepEqual(notes, [{
+      node: "globe", contract: "a piece hangs from a link of the skin",
+      detail: "The skin has no link rightEye, so globe is left out.",
+    }]);
+    palette.set("rightEye", 2);
+    mesh.positions[0] = 5;
+    mesh.indices![0] = 2;
+    const again = bindHumanSkinPiece.globe(piece, palette, notes);
+    assert.deepEqual(again?.positions, positions);
+    assert.deepEqual(again?.indices, indices);
+    assert.equal(notes.length, 1);
+    const slots = (mesh.skin?.boneIndices.length ?? 0) + (mesh.skin?.weights.length ?? 0);
+    assert.deepEqual({ scans, slots }, { scans: 0, slots: 0 });
+  });

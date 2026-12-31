@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
+import type { AutoMovieArchetypeTightrope } from "../models/gym/AutoMovieArchetypeTightrope";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { TIGHTROPE_UNITS } from "./TIGHTROPE_UNITS";
 import { declareTightrope } from "./declareTightrope";

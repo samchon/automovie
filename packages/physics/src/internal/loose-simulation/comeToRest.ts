@@ -44,6 +44,11 @@ export function comeToRest(
   const histX: Float64Array[] = [];
   const histG: Float64Array[] = [];
   let prevResidual: number = Infinity;
+  let preExtrapolate: {
+    readonly state: ILooseState;
+    readonly span: ILooseSpan;
+    readonly residual: number;
+  } | null = null;
   const totalFrames: number = Math.ceil(60 * longest);
   for (let frame: number = 0; frame < totalFrames; ++frame) {
     const frameStart: number = start + frame / 60;
@@ -65,16 +70,33 @@ export function comeToRest(
     }
     const { start: begin, end, fault } = read;
     frames.push({ start: begin, end, fault });
-    ({ span: holds, state } = read);
-    lastProjected = state;
-    const markDelta: number = measureApart(one, state, mark);
-    // Only the accelerator needs the previous frame. After a reset the mark
-    // already is that frame, unless an extrapolation supplied the next start.
+    const nextHolds: ILooseSpan = read.span;
+    const nextState: ILooseState = read.state;
+    // Safeguard Anderson extrapolation by verifying the projected physical residual
+    // actually improved over the pre-extrapolation iterate; otherwise reject and revert (#8153).
     const stepDelta: number = !accelerates
       ? 0
       : mark === beforeStep
-        ? markDelta
-        : measureApart(one, state, beforeStep);
+        ? measureApart(one, nextState, mark)
+        : measureApart(one, nextState, beforeStep);
+    if (preExtrapolate !== null) {
+      const pending = preExtrapolate;
+      preExtrapolate = null;
+      const isCloser: boolean = stepDelta < pending.residual;
+      if (!isCloser) {
+        holds = pending.span;
+        state = pending.state;
+        lastProjected = pending.state;
+        histX.length = 0;
+        histG.length = 0;
+        prevResidual = pending.residual;
+        continue;
+      }
+    }
+    holds = nextHolds;
+    state = nextState;
+    lastProjected = state;
+    const markDelta: number = measureApart(one, state, mark);
     if (markDelta > way) {
       [mark, since] = [state, stop];
     } else if (
@@ -111,13 +133,12 @@ export function comeToRest(
           state.places,
         );
         if (candidate !== null) {
-          // Only accept extrapolation when displacement stays within one frame's safe bound.
+          // Only accept an extrapolation whose farthest way did not overflow and is within one frame's safe bound.
           let jump: number = 0;
-          for (let k: number = 3 * one.strung; k < candidate.length; ++k) {
-            const d: number = Math.abs(candidate[k]! - state.places[k]!);
-            if (d > jump) jump = d;
-          }
-          if (jump > 0 && jump <= 2 * stepDelta) {
+          for (let k: number = 3 * one.strung; k < candidate.length; ++k)
+            jump = Math.max(jump, Math.abs(candidate[k]! - state.places[k]!));
+          if (jump > 0 && jump < Infinity && jump <= 2 * stepDelta) {
+            preExtrapolate = { state, span: holds, residual: stepDelta };
             state = { ...state, places: candidate, before: candidate };
             histX.length = 0;
             histG.length = 0;

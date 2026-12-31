@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import type { AutoMovieArchetypeStageBayonet } from "../models/weapons/AutoMovieArchetypeStageBayonet";
 
 /** Authored colors of a socket bayonet, which its author may replace. */
 export const STAGE_BAYONET_COLORS: Readonly<

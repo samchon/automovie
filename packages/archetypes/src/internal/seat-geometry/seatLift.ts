@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 
 /**
  * Where two people take a seat to carry it, or undefined for one that a person

@@ -16,6 +16,10 @@ export interface IClipTouch {
   /** What bears it there. */
   readonly support: IClipSpot;
 
+  /** Admitted indices retained when the contact came from a mapping. */
+  readonly siteIndex?: number;
+  readonly endIndex?: number;
+
   /** Id of the site that touches on the rig. */
   readonly site: string;
 

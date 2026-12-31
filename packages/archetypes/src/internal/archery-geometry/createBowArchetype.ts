@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeBow } from "../models/weapons/AutoMovieArchetypeBow";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { figureOptions } from "../authored-measures/figureOptions";
 import { limitWithin } from "../authored-measures/limitWithin";
@@ -187,14 +187,14 @@ function palmSwell() {
   const section = (at: number, breadth: number) => {
     const side = scaled(breadth, depth);
     const front = scaled(0.5, depth);
-    return Sketch.section<AutoMovieArchetypeBow.Dimension>(scaled(at, depth), [
+    return AutoMovieArchetypeSketch.section<AutoMovieArchetypeBow.Dimension>(scaled(at, depth), [
       { point: [side, 0] },
       { point: [0, front] },
       { point: [scaled(-1, side), 0] },
       { point: [0, scaled(-1, front)] },
     ]);
   };
-  return Sketch.loft([
+  return AutoMovieArchetypeSketch.loft([
     section(-1.5, 0.58),
     section(-0.65, 0.68),
     section(0.5, 0.62),

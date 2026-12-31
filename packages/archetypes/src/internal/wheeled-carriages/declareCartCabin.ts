@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -200,7 +200,7 @@ export function declareCartCabin(
         // Two irons from the hind axle carry the body's back under the bench's ends.
         ...declareBars<Dimension>(
           CART_SIDES.map(({ side, sign }): Bind<IBarRow> => {
-            const x = scaled<Dimension>(sign / 2, bench);
+            const x = scaled<Dimension>(scaled<never>(0.5, sign), bench);
             return {
               id: `hind-iron-${side}`,
               radius: scaled(0.5, quantity<Dimension>("ironDiameter")),
@@ -285,6 +285,7 @@ export function declareCartCabin(
           child: { part: `door-${side}-pane`, align: { y: "min" } as const },
         },
       ]),
+      pairs: [["leftDoor", "rightDoor"], ["leftAperture", "rightAperture"]],
       joints: CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Door`,
         kind: "hinge",
@@ -372,6 +373,7 @@ export function declareCartCabin(
         ]),
       ],
       connections,
+      pairs: [["leftLineGrip", "rightLineGrip"]],
       sites: [
         sitting({
           id: "box",
@@ -385,7 +387,7 @@ export function declareCartCabin(
           symmetry: "round" as const,
           at: {
             ...placeCart(
-              scaled(sign / 2, quantity<Dimension>("lineGripSpacing")),
+              scaled(scaled<never>(0.5, sign), quantity<Dimension>("lineGripSpacing")),
               quantity<Dimension>("lineGripHeight"),
               sum(wheelbase, quantity<Dimension>("lineGripAhead")),
             ),

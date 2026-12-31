@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
+import type { AutoMovieArchetypeSquashCourt } from "../models/sport/court/AutoMovieArchetypeSquashCourt";
 
 /**
  * What a squash court measures where its author says nothing, metres: the World

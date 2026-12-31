@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPose,
   IAutoMovieStagingAimFrame,
@@ -14,10 +13,10 @@ import type {
 
 import { frameMotion } from "../frame-moving/frameMotion";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
-import { framesBelow } from "../frame-owners/framesBelow";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMissingTurns } from "./IMissingTurns";
+import { turnFrames } from "./turnFrames";
 
 /**
  * Count the whole turns that a goal states and a pose does not have.
@@ -40,9 +39,9 @@ export function missingTurns(
   from: IAutoMovieResolvedPose,
   pose: IAutoMovieResolvedPose,
   { axis: stated, count }: IAutoMovieStagingAimFrame.ITurns,
+  { within, bearing, borne } = turnFrames(timed, statement, second),
 ): IAutoMovieStagingResult<IMissingTurns> {
   const { passes, staging } = timed;
-  const [within, wanted] = staging.statements[statement]!.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
   const placed =
     within.type === "fixed"
       ? placeFramesIn({
@@ -62,10 +61,6 @@ export function missingTurns(
     AutoMovieGeometryMath.radians(staging.staging.tolerance.angle),
   );
 
-  const [bearing, borne] = [
-    framesBelow(timed, within, second),
-    framesBelow(timed, wanted, second),
-  ];
   const givers: IMissingTurns.IGiver[] = [];
   for (const body of new Set(
     [...bearing, ...borne].map((frame) => frame.body),

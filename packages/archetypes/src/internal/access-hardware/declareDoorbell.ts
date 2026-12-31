@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
+import type { AutoMovieArchetypeAccessHardware } from "../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { PRESSED } from "../contact-surfaces/PRESSED";
@@ -42,10 +42,10 @@ export function declareDoorbell(
       ),
       roundPart(
         "collar",
-        scaled(0.5 * build.collarOuter, buttonDiameter),
+        scaled(build.collarOuter, scaled(0.5, buttonDiameter)),
         scaled(build.collarHeight, buttonDepth),
         colors.collar,
-        scaled(0.5 * build.collarInner, buttonDiameter),
+        scaled(build.collarInner, scaled(0.5, buttonDiameter)),
       ),
       roundPart(
         "buttonCap",

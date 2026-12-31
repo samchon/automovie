@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
+import type { AutoMovieArchetypeDeskTools } from "../models/props/household/AutoMovieArchetypeDeskTools";
 
 /** Authored colors of the desk tools; none was matched to a product. */
 export const DESK_TOOLS_COLORS: Readonly<AutoMovieArchetypeDeskTools.IColors> = {

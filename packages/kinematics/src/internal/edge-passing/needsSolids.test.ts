@@ -40,6 +40,33 @@ function makeStaging(more: Partial<IAutoMovieStaging> = {}): IAutoMovieStaging {
 }
 
 describe("needsSolids", (): void => {
+  test.each([8, 16])("no clearance question needs the shapes of %i links", (count) => {
+    const rig = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    const timed = timeStaging(makeStaging({
+      bodies: Array.from({ length: count }, (_, index) => placeBody("box" + index, rig)),
+      statements: [momentAt("begin", 0), momentAt("end", 2)],
+    }));
+    let reads = 0;
+    const bodies = timed.staging.bodies.map((body) => ({
+      ...body, rig: { ...body.rig, rig: {
+        ...body.rig.rig,
+        links: body.rig.rig.links.map((link) => ({
+          ...link, get solids() { ++reads; return link.solids.slice(0, 0); },
+        })),
+      } },
+    }));
+    const staging = { ...timed.staging, bodies };
+    const watched = { ...timed, staging };
+    assert.equal(needsSolids(staging, "prepare"), false);
+    const at = solidsAt(watched, [], []);
+    assert.equal(at(1, "right", [{ body: 0, root: true, coordinates: new Int32Array() }]), null);
+    assert.deepEqual(measureClearance(watched, { pieces: [] }, null, null).value.measured, []);
+    assert.equal(reads, 0);
+    // A request for a margin has to rule out the last link as well.
+    assert.equal(needsSolids({ ...staging, staging: { ...staging.staging, clearance: { margin: 0.01 } } }), false);
+    assert.equal(reads, count);
+  });
+
   test("returns false when clearance is null and no meeting or rig relation exists, and true with clearance or meeting", (): void => {
     assert.equal(needsSolids(timeStaging(makeStaging()).staging), false);
     assert.equal(needsSolids(timeStaging(makeStaging({ clearance: { margin: 0.05 } })).staging), true);

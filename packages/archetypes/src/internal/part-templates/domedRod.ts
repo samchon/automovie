@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "./IStandingBodies";
 
 /**
@@ -24,8 +24,8 @@ export function domedRod(
       { y: 0, outer: radius },
       ...(length === 0 ? [] : [{ y: length, outer: radius }]),
       ...RINGS.map(([height, share]) => ({
-        y: M.plus(length, M.times(height, dome)),
-        outer: M.times(share, radius),
+        y: MEASURE.plus(length, MEASURE.times(height, dome)),
+        outer: MEASURE.times(share, radius),
       })),
     ],
   };

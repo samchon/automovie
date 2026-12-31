@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
+import type { AutoMovieArchetypeHammer } from "../models/props/tool/AutoMovieArchetypeHammer";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -11,8 +11,8 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { splitMass } from "../object-parts/splitMass";
 import { taperedDrawing } from "../object-parts/taperedDrawing";
+import { weighedPieces } from "../object-parts/weighedPieces";
 import { buttHandle } from "./buttHandle";
 
 type Measure = IObjectPart.Measure;
@@ -66,21 +66,19 @@ export function declareHammerPart(
     atButt: true,
     ...(params.gripLength !== undefined ? { gripLength: params.gripLength } : {}),
   });
+  const striking = weighedPieces("striking", head.kg, {
+    head: boxPiece([headWidth, headHeight, block], {
+      matter: "steel",
+      at: [0, middle, scaled<string>(0.5, difference<string>(headSpan, block))],
+      bevel: scaled<string>(0.12, headHeight),
+    }),
+    ...(peen === "claw" ? clawOf(params, size, back, middle) : {}),
+    ...(peen === "ball" ? ballOf(params.neckDiameter, headHeight, back, middle, end) : {}),
+  });
   return declareObjectPart({
     kg,
-    pieces: {
-      ...splitMass(head.kg, {
-        head: boxPiece([headWidth, headHeight, block], {
-          matter: "steel",
-          at: [0, middle, scaled<string>(0.5, difference<string>(headSpan, block))],
-          bevel: scaled<string>(0.12, headHeight),
-        }),
-        ...(peen === "claw" ? clawOf(params, size, back, middle) : {}),
-        ...(peen === "ball" ? ballOf(params.neckDiameter, headHeight, back, middle, end) : {}),
-      }),
-      ...handle.pieces,
-    },
-    components: handle.components,
+    pieces: { ...striking.pieces, ...handle.pieces },
+    components: { ...striking.components, ...handle.components },
     sites: {
       face: {
         at: [0, middle, scaled<string>(0.5, headSpan)],
@@ -105,7 +103,7 @@ function clawOf(
   const thin: Measure = params.clawThickness ?? scaled<string>(PEEN.thickness, headHeight);
   const drop: Measure = params.clawDrop ?? scaled<string>(PEEN.drop, headHeight);
   const depthAt = (along: number): Measure =>
-    sum<string>(scaled<string>(1 - along, headHeight), scaled<string>(along, thin));
+    sum<string>(scaled<string>(difference<string>(1, along), headHeight), scaled<string>(along, thin));
   const arm = (sign: 1 | -1): IObjectPart.IPiece => ({
     // The box stands for the arm half way along it. The arm runs along its `+Y`, its top to `+Z`.
     ...boxPiece(
@@ -113,7 +111,7 @@ function clawOf(
       {
         matter: "steel",
         at: [
-          scaled<string>(0.25 * sign, sum<string>(headWidth, scaled<string>(0.5, gap))),
+          scaled<string>(scaled<string>(0.25, sign), sum<string>(headWidth, scaled<string>(0.5, gap))),
           difference<string>(middle, scaled<string>(0.25, drop)),
           scaled<string>(-0.5, difference<string>(headSpan, back)),
         ],
@@ -121,13 +119,23 @@ function clawOf(
       },
     ),
     drawing: taperedDrawing(
-      [0, 0.25, 0.5, 0.75, 1].map((along) => ({
-        y: scaled<string>(along - 0.5, back),
-        width: scaled<string>(0.5, difference<string>(headWidth, scaled<string>(along, gap))),
-        depth: depthAt(along),
-        x: scaled<string>(0.25 * sign * (along - 0.5), gap),
-        z: scaled<string>(0.25 - along * along, drop),
-      })),
+      [
+        {
+          y: scaled<string>(-0.5, back),
+          width: scaled<string>(0.5, headWidth),
+          depth: headHeight,
+          x: scaled<string>(scaled<string>(-0.125, sign), gap),
+          z: scaled<string>(0.25, drop),
+          curve: { segments: 4, bow: [0, scaled<string>(0.25, drop)] },
+        },
+        {
+          y: scaled<string>(0.5, back),
+          width: scaled<string>(0.5, difference<string>(headWidth, gap)),
+          depth: thin,
+          x: scaled<string>(scaled<string>(0.125, sign), gap),
+          z: scaled<string>(-0.75, drop),
+        },
+      ],
     ),
   });
   return { clawLeft: arm(1), clawRight: arm(-1) };

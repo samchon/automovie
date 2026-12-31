@@ -5,7 +5,7 @@
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanCaptureFill.ts`
  * from packages/human. No picture is drawn.
  */
-import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance, IAutoMovieResolvedBone, IAutoMovieRigPose } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -20,8 +20,8 @@ import { bindHumanTube } from "./bindHumanTube";
 const DISTANCE: number = humanCaptureSphereDistance(0.5);
 
 const { skin }: { readonly skin: IAutoMovieHumanPreparedSkin } = bindHumanTube(false, 0.55);
-const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(skin.model.rig!);
-const links = (frames: RigPose.IPosedRig["frames"]): readonly IAutoMovieResolvedBone[] => RigPose.linkBones(poser.rig, frames);
+const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(skin.model.rig!);
+const links = (frames: AutoMovieGeometryRigPoseOperations.IPosedRig["frames"]): readonly IAutoMovieResolvedBone[] => AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, frames);
 const place = ({ worldPosition: p, worldRotation: q }: IAutoMovieResolvedBone): THREE.Matrix4 =>
   new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion(q.x, q.y, q.z, q.w), new THREE.Vector3(1, 1, 1));
 const rest: readonly IAutoMovieResolvedBone[] = links(poser.rest.frames);

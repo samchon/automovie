@@ -4,24 +4,30 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { publishedSize } from "../../authored-measures/publishedSize";
+import type { PartMeasure } from "./PartMeasure";
+import { least } from "./least";
+import { plus } from "./plus";
+import { times } from "./times";
+
 /** A published size, or the middle of a published range or observation set. */
-export function middling(figure: IAutoMovieModelBand | IAutoMovieModelValue): number;
+export function middling(figure: IAutoMovieModelBand | IAutoMovieModelValue): PartMeasure;
 export function middling<Name extends string>(
   figure: IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<Name>,
-): number | undefined;
+): PartMeasure | undefined;
 export function middling<Name extends string>(
   figure: IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<Name>,
-): number | undefined {
-  if ("value" in figure) return figure.value;
-  if ("minimum" in figure) return 0.5 * (figure.minimum + figure.maximum);
-  const values: number[] = [];
+): PartMeasure | undefined {
+  if (!("rows" in figure)) return publishedSize(figure);
+  let low: PartMeasure | undefined = figure.least;
+  let high: PartMeasure | undefined = figure.most;
   for (const row of Object.values(figure.rows)) {
-    const value: number | undefined = row?.[figure.dimension];
-    if (typeof value === "number") values.push(value);
+    const value = row?.[figure.dimension];
+    if (value === undefined) continue;
+    if (figure.least === undefined)
+      low = low === undefined ? value : least(low, value);
+    if (figure.most === undefined)
+      high = high === undefined ? value : { operator: "max", left: high, right: value };
   }
-  const least: number | undefined =
-    figure.least ?? (values.length > 0 ? Math.min(...values) : undefined);
-  const most: number | undefined =
-    figure.most ?? (values.length > 0 ? Math.max(...values) : undefined);
-  return least !== undefined && most !== undefined ? 0.5 * (least + most) : undefined;
+  return low === undefined || high === undefined ? undefined : times(0.5, plus(low, high));
 }

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryRigRoomOperations as Room,
+  AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
@@ -100,7 +100,7 @@ export function readBox(
     const surround = (
       one: number,
       other: number,
-      { x: first, y: second }: Room.ISwingBounds,
+      { x: first, y: second }: AutoMovieGeometryRigRoomOperations.ISwingBounds,
       x: number,
       y: number,
       named: IAutoMovieStagingOpponentLimit,
@@ -120,7 +120,7 @@ export function readBox(
     const touch = (
       one: number,
       other: number,
-      { share, slopes, dent }: Pick<Room.ISwingShare, "share" | "slopes" | "dent">,
+      { share, slopes, dent }: Pick<AutoMovieGeometryRigRoomOperations.ISwingShare, "share" | "slopes" | "dent">,
       named: IAutoMovieStagingOpponentLimit,
     ): void => {
       const sides: readonly IPoseBox.ILine[] = slopes
@@ -140,9 +140,9 @@ export function readBox(
     const swing = (coordinate: number): void => {
       const [one, other] = [columns[coordinate]!, columns[coordinate + 1]!];
       const [x, y] = [values[coordinate]!, values[coordinate + 1]!];
-      const bounds: Room.ISwingBounds = {
-        x: Room.roomOf(rig, coordinate, values),
-        y: Room.roomOf(rig, coordinate + 1, values),
+      const bounds: AutoMovieGeometryRigRoomOperations.ISwingBounds = {
+        x: AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values),
+        y: AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate + 1, values),
       };
       const ball: IAutoMovieRigJointBall = ballOfSwing(rig, coordinate);
       const named: IAutoMovieStagingOpponentLimit = limit(
@@ -151,7 +151,7 @@ export function readBox(
         1,
         "share",
       );
-      const at: Room.ISwingShare = Room.swingOf(ball, bounds, x, y);
+      const at: AutoMovieGeometryRigRoomOperations.ISwingShare = AutoMovieGeometryRigRoomOperations.swingOf(ball, bounds, x, y);
       if (ball.border === undefined) {
         surround(one, other, bounds, x, y, named);
         if (at.share > TOWARD_BORDER) touch(one, other, at, named);
@@ -171,8 +171,8 @@ export function readBox(
       const { scale } = freedoms[unknown]!;
       const name: string = nameCoordinate(rig, coordinate);
       const at: number = values[coordinate]!;
-      const present: Room.IRigRoom = Room.roomOf(rig, coordinate, values);
-      const moving: readonly Room.IRigRoom["slopes"][number][] = present.slopes.filter((
+      const present: AutoMovieGeometryRigRoomOperations.IRigRoom = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values);
+      const moving: readonly AutoMovieGeometryRigRoomOperations.IRigRoom["slopes"][number][] = present.slopes.filter((
         slope,
       ) => columns[slope.coordinate]! >= 0);
       const range: IAutoMovieRigRange = moving.length > 0 ? whole : present;

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import type { AutoMovieArchetypeFlower } from "../models/nature/AutoMovieArchetypeFlower";
 
 /** Authored colors of an oxeye daisy: white rays round a yellow disc. */
 export const FLOWER_COLORS: Readonly<

@@ -11,11 +11,17 @@ import { add, scale, subtract } from "../vectors/vector3";
 import type { ICoursePath } from "./ICoursePath";
 import { coursePath } from "./coursePath";
 import { courseShare } from "./courseShare";
+import { fillLine } from "./fillLine";
+import { sharedCourseLinks } from "./sharedCourseLinks";
+import { wholeAboveSteps } from "./wholeAboveSteps";
 
 /** Prepare copy numbers and spacing without visiting any part. Resolve the course's frame on first use. */
 export function modelCourse(spec: IAutoMovieModelRepeat): {
   count: number;
+  readonly copyLengths?: readonly number[];
   closed: boolean;
+  /** Every frame is a uniform translation from the preceding one. */
+  linear: boolean;
   /** The straights and arcs on which the copies stand, if the course is made of them. */
   path: ICoursePath | null;
   /** Metres from one copy to the next along `path`, 0 without one. */
@@ -31,27 +37,63 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
     resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
   ): IAutoMovieTransform;
 } {
-  const { course, spacing, numbers, pattern } = spec;
+  const { course, numbers, pattern, cross } = spec;
+  let { spacing } = spec;
+  if (course.type === "path" && course.sharedEnds) {
+    if (spec.count === undefined || (spacing !== undefined && spacing !== course.link))
+      throw new RangeError("Shared ends require a count and spacing equal to the link length");
+    spacing = course.link;
+  }
   let count: number | undefined = spec.count;
   const path: ICoursePath | null =
     course.type === "oval" || course.type === "path"
       ? coursePath(course)
       : null;
   const closed: boolean = course.type === "circle" || !!path?.closed;
-  if (
-    spacing !== undefined &&
-    (typeof spacing === "number" ? spacing : "most" in spacing ? spacing.most : spacing.least) <= 0
-  )
-    throw new RangeError("A repeat needs a positive spacing");
+  if (spacing !== undefined) {
+    const size = typeof spacing === "number" ? spacing : "most" in spacing ? spacing.most : spacing.least;
+    // Spacing must be strictly positive and bounded.
+    if (size > 0 && size < Infinity) {
+      // Valid positive spacing.
+    } else
+      throw new RangeError("A repeat needs a positive spacing");
+  }
   let step: number = 0;
-  if (path) {
+  let filled: ReturnType<typeof fillLine> | undefined;
+  if (spec.fill) {
+    if (course.type !== "line" || (course.space !== undefined && course.space !== "start") ||
+        (course.space === "start" && spec.fill.length !== undefined) || course.length === undefined ||
+        course.length <= 0 || course.length === Infinity || spec.count !== undefined || pattern ||
+        (spacing !== undefined && (typeof spacing === "number" || !("most" in spacing))))
+      throw new RangeError("A filled repeat needs a positive line length and at most a maximum spacing");
+    const excludes: (readonly [number, number])[] = [];
+    for (const [low, high] of spec.fill.exclude ?? []) {
+      if (low > high || low === -Infinity || high === Infinity)
+        throw new RangeError("An excluded interval needs ordered finite ends");
+      if (low < high) excludes.push([low, high]);
+    }
+    const selection = spec.fill.intervals;
+    const mode = selection ? selection.only ? "only" : "except" : undefined;
+    const selected = selection && new Set(selection.only ?? selection.except);
+    if (selected)
+      for (const index of selected)
+        if (index < 0 || !Number.isSafeInteger(index))
+          throw new RangeError("An interval index must be a nonnegative safe integer");
+    filled = fillLine(course.length, course.align, excludes, mode, selected, spacing?.most, course.space === "start");
+    count = filled.centers.length;
+  } else if (path) {
     const { length } = path;
     if (typeof spacing === "number") {
-      const steps: number = length / spacing;
       if (path.closed && count !== undefined)
         throw new RangeError("A distance gives the number of copies on a closed path");
-      count ??= path.closed ? wholeAbove(steps) : wholeBelow(steps) + 1;
-      if (!path.closed && count - 1 > wholeBelow(steps))
+      count ??= path.closed
+        ? wholeAboveSteps(length, spacing)
+        : wholeBelowSteps(length, spacing) + 1;
+      // Shared pins consume a full rigid pitch. Even the last fraction
+      // cannot be rounded up, since the remainder is the travel range.
+      if (!path.closed && (path.chain
+        ? (count - 1) * spacing > length
+        : count - 1 > wholeBelowSteps(length, spacing)))
         throw new RangeError(`${count} copies do not fit on a path of ${length} m`);
       step = spacing;
     } else {
@@ -61,28 +103,35 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
       const steps: number = spacing === undefined
         ? count! - open
         : "most" in spacing
-          ? wholeAbove(length / spacing.most)
-          : Math.max(1, wholeBelow(length / spacing.least));
+          ? wholeAboveSteps(length, spacing.most)
+          : Math.max(1, wholeBelowSteps(length, spacing.least));
       count = steps + open;
       // One copy on an open path has no step.
       step = steps > 0 ? length / steps : length;
     }
   } else if (course.type === "line") {
     const { length, space = "between" } = course;
-    if (length !== undefined && length <= 0)
-      throw new RangeError("Nonpositive line length");
+    if (length !== undefined) {
+      // Line length must be strictly positive and bounded.
+      if (length > 0 && length < Infinity) {
+        // Valid line length.
+      } else
+        throw new RangeError("Nonpositive line length");
+    }
     if (length !== undefined && count === undefined && spacing !== undefined) {
       if (typeof spacing === "number") {
         if (space !== "start" && course.space)
           throw new RangeError("Only start spacing accepts a fixed step");
         count =
-          space === "start" ? Math.ceil(length / spacing) : Math.floor(length / spacing) + 1;
+          space === "start"
+            ? wholeAboveSteps(length, spacing)
+            : wholeBelowSteps(length, spacing) + 1;
       } else {
         if (typeof space === "object")
           throw new RangeError("An octave requires a fixed count");
         const steps = "most" in spacing
-          ? Math.ceil(length / spacing.most)
-          : Math.floor(length / spacing.least);
+          ? wholeAboveSteps(length, spacing.most)
+          : wholeBelowSteps(length, spacing.least);
         count = steps + (space === "between" ? 1 : space === "evenly" ? -1 : 0);
       }
     } else if (
@@ -101,54 +150,97 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   if (
     count === undefined ||
     !Number.isSafeInteger(count) ||
-    count < 1
+    count < (filled ? 0 : 1) || count > 0xffff_ffff
   )
-    throw new RangeError("A repeat needs a whole number of copies, one at least");
+    throw new RangeError("A repeat needs a whole number of copies, one at least and at most 4294967295");
   const size = count;
+  if (cross) {
+    if (course.type !== "line" || spec.count === undefined || cross.along === course.along)
+      throw new RangeError("A cross repeat needs a counted line and a different axis");
+    if (!Number.isSafeInteger(cross.count) || cross.count < 1 || cross.count > 0xffff_ffff / size)
+      throw new RangeError("A cross repeat needs a positive whole count and at most 4294967295 copies in total");
+    const first = cross.first ?? 0;
+    if (!Number.isSafeInteger(first) || first < 0 || first > 0xffff_ffff ||
+        cross.spacing <= 0 || cross.spacing === Infinity || (cross.count - 1) * cross.spacing === Infinity)
+      throw new RangeError("A cross repeat needs a nonnegative first number and positive, finite spacing and extent");
+  }
+  const total = size * (cross?.count ?? 1);
+  // Line pattern weights must be positive and bounded.
   if (pattern && (course.type !== "line" || !spec.count || typeof spacing !== "number" ||
-    !pattern.length || pattern.some((k) => k <= 0))) throw new RangeError("Invalid line pattern");
+    !pattern.length || !pattern.every((k: number): boolean => k > 0 && k < Infinity)))
+    throw new RangeError("Invalid line pattern");
   if (numbers && (numbers.length !== size || new Set(numbers).size !== size ||
     spec.first !== undefined || spec.step !== undefined)) throw new RangeError("Invalid copy numbers");
-  const distances: number[] = [0];
-  if (course.type === "line" && typeof spacing === "number")
-    for (let i = 0; i < size; ++i)
-      distances.push(distances[i]! + spacing * (pattern?.[i % pattern.length] ?? 1));
+  let cyclePrefix: readonly number[] | null = null;
+  let cycleSpan: number = 0;
+  if (course.type === "line" && typeof spacing === "number" && pattern) {
+    const prefix: number[] = [0];
+    for (let i: number = 0; i < pattern.length; ++i)
+      prefix.push(prefix[i]! + spacing * pattern[i]!);
+    cyclePrefix = prefix;
+    cycleSpan = prefix[pattern.length]!;
+  }
+  const lineDistance = (index: number): number => {
+    const fixedStep: number = spacing as number;
+    if (!cyclePrefix || !pattern) return index * fixedStep;
+    const cycles: number = Math.floor(index / pattern.length);
+    return cycles * cycleSpan + cyclePrefix[index - cycles * pattern.length]!;
+  };
   const turn = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const cache: Map<number, IAutoMovieTransform> = new Map();
+  let links: readonly IAutoMovieTransform[] | undefined;
+  let lastResolve: ((at: IAutoMovieModelAnchor) => IAutoMovieTransform) | undefined;
   let base: IAutoMovieTransform | undefined;
   let end: IAutoMovieTransform | undefined;
   let active: boolean = false;
-  return { count: size, closed, path, step, suffix, frame, frameAt };
+  const linear = course.type === "line" && !cross && !filled && !pattern && typeof course.space !== "object";
+  return { count: total, closed, linear, path, step, suffix, frame, frameAt,
+    ...(filled && { copyLengths: filled.copyLengths }) };
+
+  function syncResolve(
+    resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  ): void {
+    if (lastResolve === resolve) return;
+    lastResolve = resolve;
+    base = undefined;
+    end = undefined;
+    cache.clear();
+  }
 
   function frameAt(
     way: number,
     resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
   ): IAutoMovieTransform {
+    syncResolve(resolve);
     base ??= spec.at ? resolve(spec.at) : identity();
     return compose(base, path!.at(way));
   }
 
   function suffix(index: number): string {
-    const number = numbers?.[index] ??
+    const primary = cross ? index % size : index;
+    const number = numbers?.[primary] ??
       (spec.first ??
-      0) + index * (spec.step ??
+      0) + primary * (spec.step ??
       1);
     if (!Number.isSafeInteger(number) || number < 0 || (spec.step ??
       1) <= 0)
       throw new RangeError("Invalid copy number");
-    return String(number);
+    return cross
+      ? String((cross.first ?? 0) + Math.floor(index / size)) + (spec.separator ?? "-") + number
+      : String(number);
   }
 
   function frame(
     index: number,
     resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
   ): IAutoMovieTransform {
+    syncResolve(resolve);
     const known = cache.get(index);
     if (known) return known;
     if (active) throw new RangeError("Cyclic repeat placement");
     if (course.type === "places" && index >= course.places.length)
       throw new RangeError("No place beyond the last one");
-    if (index === size && (course.type === "span" ||
+    if (index === total && (course.type === "span" ||
       (course.type === "line" &&
       course.length !== undefined)) &&
       course.space !== "start") throw new RangeError("No step beyond the last copy");
@@ -170,12 +262,22 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
           cache.set(index, result);
           return result;
         case "line": {
+          // Keep the counted line intact. Each succeeding line starts
+          // one cross step farther away in the same anchor frame.
+          const primary = cross ? index % size : index;
+          if (cross) local.translation[cross.along] = Math.floor(index / size) * cross.spacing;
+          if (filled) {
+            local.translation[course.along] = index < size
+              ? filled.centers[index]!
+              : filled.ends![index - size]!;
+            break;
+          }
           const span = typeof spacing === "number"
-            ? distances[size - 1]!
+            ? lineDistance(size - 1)
             : course.length!;
           const distance = typeof spacing === "number"
-            ? distances[index]!
-            : span * courseShare(index, size, course.space);
+            ? lineDistance(primary)
+            : span * courseShare(primary, size, course.space);
           local.translation[course.along] =
             distance - span * (course.align === "max" ? 1 : course.align === "center" ? 0.5 : 0);
           break;
@@ -200,7 +302,8 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
           const way: number = index * step;
           if (!closed && way > length + weldDistance(length))
             throw new RangeError("No step beyond the end of the path");
-          result = compose(base, path!.at(closed ? way % length : way));
+          if (path!.chain) links ??= sharedCourseLinks(path!.chain.pins(0, size));
+          result = compose(base, links?.[index] ?? path!.at(closed ? way % length : way));
           cache.set(index, result);
           return result;
         }
@@ -214,12 +317,17 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   }
 }
 
-/** The whole number of steps at or below a number that rounding can keep from being whole. */
-function wholeBelow(steps: number): number {
-  return Math.floor(steps + weldDistance(steps));
+/**
+ * Whole steps at or below `length / pitch`, deciding near-integers by the bounded
+ * residual in metres rather than a count-proportional quotient tolerance.
+ */
+function wholeBelowSteps(length: number, pitch: number): number {
+  const raw: number = length / pitch;
+  const lo: number = Math.floor(raw);
+  const hi: number = lo + 1;
+  const covered: number = hi * pitch;
+  if (covered === Infinity) return lo;
+  const bound: number = 4 * Number.EPSILON * Math.max(length, covered);
+  return covered - length <= bound ? hi : lo;
 }
 
-/** The whole number of steps at or above such a number. */
-function wholeAbove(steps: number): number {
-  return Math.ceil(steps - weldDistance(steps));
-}

@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { IMember } from "../records/inputs/IMember";
@@ -19,13 +20,20 @@ export function advance(
   segments: readonly (string | number)[],
   selection: ISelection,
   iteration?: number,
+  sourcePath: readonly (string | number)[] = segments,
+  work?: IAutoMovieWorkObserver,
 ): ICursor {
   let { root, data, scope }: ICursor = from;
+  let ordinal: number | undefined;
   const sources: IAutoMovieCompilerLocation[] = [...from.sources];
-  for (const segment of segments) {
+  for (const segment of sourcePath) {
+    work?.debit("operations");
+    ordinal = typeof segment === "string" && data !== null && typeof data === "object"
+      ? root?.orders?.get(data)?.get(segment)
+      : undefined;
     // Named rows keep their authored path even if the array was reordered.
     const key = Array.isArray(data) && typeof segment === "string"
-      ? selectChild(data, { id: segment }, selection)
+      ? selectChild(data, { id: segment }, selection, work)
       : segment;
     data = key !== undefined && data !== null && data !== undefined && Object.hasOwn(data, key)
       ? (data as Record<PropertyKey, unknown>)[key] : undefined;
@@ -40,6 +48,7 @@ export function advance(
       data as IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>;
     let home: readonly IAutoMovieCompilerOwner[] = ref.scope ?? scope;
     for (;;) {
+      work?.debit("dependencies");
       const member: IMember | undefined = forest.collections.get(collectionKey(ref.target, home))?.members.get(
         ref.id,
       );
@@ -71,6 +80,7 @@ export function advance(
     scope,
     sources,
     segments: [...from.segments, ...segments],
+    ...(ordinal !== undefined && { ordinal }),
     iterations: iteration === undefined
       ? from.iterations
       : [...from.iterations, iteration],

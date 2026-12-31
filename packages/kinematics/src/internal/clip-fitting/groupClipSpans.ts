@@ -11,6 +11,7 @@ export function groupClipSpans(
   touches: readonly IClipTouch[],
   spans: readonly IClipSpan[],
 ): readonly (readonly number[])[] {
+  const intervals = spans.map(({ during: { start, end } }) => ({ start, end }));
   const onSupport: Map<string, number[]> = new Map();
   const ofTouch: (number[] | undefined)[] = [];
   spans.forEach(({ contact }, index) => {
@@ -34,16 +35,19 @@ export function groupClipSpans(
   // A gap separates groups even if the declarations were out of order.
   const groups: number[][] = [];
   for (const list of onSupport.values()) {
-    list.sort((a, b) => spans[a]!.during.start - spans[b]!.during.start);
+    list.sort((a, b) => intervals[a]!.start - intervals[b]!.start);
     let last = -Infinity;
+    let discontinuous: boolean = false;
     let group: number[] = [];
     for (const index of list) {
-      const { start, end } = spans[index]!.during;
-      if (start > last) {
+      const { start, end } = intervals[index]!;
+      if (start > last || (start === last && discontinuous)) {
         group = [];
         groups.push(group);
       }
       group.push(index);
+      if (end > last) discontinuous = spans[index]!.cutAfter === true;
+      else if (end === last && spans[index]!.cutAfter) discontinuous = true;
       last = Math.max(last, end);
     }
   }
@@ -52,19 +56,27 @@ export function groupClipSpans(
   // discovery within it, including ties, for every sum over the samples.
   for (const group of groups) {
     if (group.length < 2) continue;
-    group.sort((a, b) => a - b);
-    const open = new Set(group);
-    open.delete(group[0]!);
-    group.length = 1;
+    const byStart = group.slice();
+    const byEnd = group.slice().sort((a, b) => intervals[b]!.end - intervals[a]!.end);
+    const first = group.reduce((a, b) => Math.min(a, b));
+    const origin = intervals[first]!;
+    group.length = 0;
+    group.push(first);
+    // The visited intervals form one connected union. After the first
+    // interval, all unseen neighbours lie beyond one of its two ends.
+    let left = 0;
+    let right = 0;
+    while (left < byEnd.length && intervals[byEnd[left]!]!.end >= origin.start) ++left;
     for (const one of group) {
-      if (!open.size) break;
-      const a = spans[one]!.during;
-      for (const other of open) {
-        const b = spans[other]!.during;
-        if (a.start > b.end || b.start > a.end) continue;
-        group.push(other);
-        open.delete(other);
+      const { start, end } = intervals[one]!;
+      const next: number[] = [];
+      while (right < byStart.length && intervals[byStart[right]!]!.start <= end) {
+        const i = byStart[right++]!;
+        if (i !== first && intervals[i]!.end >= origin.start) next.push(i);
       }
+      while (left < byEnd.length && intervals[byEnd[left]!]!.end >= start)
+        next.push(byEnd[left++]!);
+      for (const i of next.sort((a, b) => a - b)) group.push(i);
     }
   }
   return groups.sort((a, b) => a[0]! - b[0]!);

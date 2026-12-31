@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
+import type { AutoMovieArchetypeBarrel } from "../models/furniture/AutoMovieArchetypeBarrel";
 
 /** What each kind of barrel is called, and its colour where the author states none: authored. */
 export const BARREL_LOOKS: Readonly<

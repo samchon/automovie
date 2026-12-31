@@ -35,3 +35,26 @@ test("a nail on a round digit uses one back point for both sides of its span", (
   assert.ok(sides > 2 && sides <= 14, `${sides}`);
   assert.equal(backs, 1);
 });
+
+test.each([8, 16])("each of %d turns beyond the nail edge shares its row's dorsal chord", (turns): void => {
+  const form = HUMAN_TOE_FORMS.bigtoe!;
+  let reads = 0;
+  const nail = layHumanNail(form, {
+    reach: form.skin.reach,
+    frame: (place) => ({ origin: [0, 20 * place, 0], side: [1, 0, 0], front: [0, 0, 1], along: [0, 1, 0] }),
+    at(place, direction) {
+      ++reads;
+      const turn = direction * Math.PI / 180;
+      return [8 * AutoMovieGeometryMath.cos(turn), 20 * place, 8 * AutoMovieGeometryMath.sin(turn)];
+    },
+  });
+  const before = reads;
+  for (const share of [1.01, 1.02, 1.01]) {
+    const distance = 1 + (20 * Math.min(form.skin.reach.to, nail.placeAt(share)) - 20 * nail.placeAt(1)) / nail.wide;
+    for (let i = 0; i < turns; ++i) {
+      assert.equal(nail.far(share), distance);
+      assert.ok(nail.distance(share, i / turns) >= distance - 1e-12);
+    }
+  }
+  assert.equal(reads - before, 3);
+});

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieGeometryKeyframeSearch as Search } from "../../../math/optimization/AutoMovieGeometryKeyframeSearch";
+import { AutoMovieGeometryKeyframeSearch } from "../../../math/optimization/AutoMovieGeometryKeyframeSearch";
 
 test("a sweep reads no more keys until it crosses a cut", (): void => {
   const keys: number[] = [0, 1, 3];
   let reads: number = 0;
-  const sweep: (t: number) => number = Search.prepareSegmentSweep(
+  const sweep: (t: number) => number = AutoMovieGeometryKeyframeSearch.prepareSegmentSweep(
     keys.length,
     (index: number): number => {
       ++reads;
@@ -30,7 +30,7 @@ for (const tie of ["next", "previous"] as const)
   test(`a ${tie} sweep preserves key ownership across jumps and reversals`, (): void => {
     const keys: number[] = Array.from({ length: 257 }, (_, i: number): number => i * i);
     let reads: number = 0;
-    const sweep: (t: number) => number = Search.prepareSegmentSweep(
+    const sweep: (t: number) => number = AutoMovieGeometryKeyframeSearch.prepareSegmentSweep(
       keys.length,
       (index: number): number => {
         ++reads;

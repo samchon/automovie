@@ -127,7 +127,7 @@ describe("numeric assertion edits", () => {
     ].join("\n");
     const next: string = base.replace("1e-12) && y === 0", "0.001)");
     assert.deepEqual(changed(base, next, "@@ -3 +3 @@"), [
-      "-3 1e-12 0", "+3 0.001",
+      "-3 1e-12 0", "+3 0.001", "-3 ===",
     ]);
   });
 

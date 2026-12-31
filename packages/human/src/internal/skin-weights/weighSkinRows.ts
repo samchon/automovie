@@ -30,7 +30,7 @@ import { skinJointThickness } from "./skinJointThickness";
  *   no bone and takes its heat from the nearest ones.
  */
 export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
-  const { positions, indices, palette, rest, parents, helpers, given, ends, branches, held, rings, plates } =
+  const { positions, indices, palette, rest, parents, helpers, given, ends, branches, deriveBranches, held, rings, plates } =
     input;
   const meshPositions: number[] | Float32Array =
     Array.isArray(positions) || positions instanceof Float32Array
@@ -49,21 +49,35 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
   });
   const rayOrigin: [number, number, number] = [0, 0, 0];
   const rayDir: [number, number, number] = [0, 0, 0];
+  const depth = (
+    from: IAutoMovieVector3,
+    way: IAutoMovieVector3,
+  ): number | null => {
+    rayOrigin[0] = from.x;
+    rayOrigin[1] = from.y;
+    rayOrigin[2] = from.z;
+    rayDir[0] = way.x;
+    rayDir[1] = way.y;
+    rayDir[2] = way.z;
+    return caster.nearest(rayOrigin, rayDir, Infinity);
+  };
+  let mergedBranches: IInput["branches"] = branches;
+  if (deriveBranches !== undefined) {
+    const derived = deriveBranches(depth);
+    if (derived.size > 0) {
+      const combined = new Map(branches ?? []);
+      for (const [bone, struts] of derived)
+        if (!combined.has(bone)) combined.set(bone, struts);
+      mergedBranches = combined;
+    }
+  }
   const body: Parameters<typeof skinBoneBars>[0] = {
     rest,
     parents,
     given,
     ends,
-    ...(branches && { branches }),
-    depth: (from, way): number | null => {
-      rayOrigin[0] = from.x;
-      rayOrigin[1] = from.y;
-      rayOrigin[2] = from.z;
-      rayDir[0] = way.x;
-      rayDir[1] = way.y;
-      rayDir[2] = way.z;
-      return caster.nearest(rayOrigin, rayDir, Infinity);
-    },
+    ...(mergedBranches && { branches: mergedBranches }),
+    depth,
   };
   const bars: ReturnType<typeof skinBoneBars> = skinBoneBars(body);
   const pieces = palette.map((joint) => bars.get(joint) ?? []);
@@ -103,6 +117,7 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
   const twists: ReturnType<typeof prepareTwistShares> = prepareTwistShares(
     rest,
     helpers,
+    slotOf,
   );
   const readers = palette.map((joint) => twists.get(joint));
   const rigid: ReadonlyMap<number, number> = plateSlots();
@@ -168,8 +183,7 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
             vertexPlace.z = positions[v3 + 2]!;
             placed = true;
           }
-          for (const part of share(vertexPlace))
-            add(slotOf.get(part.bone)!, weight * part.share);
+          share.distribute(vertexPlace, weight, add);
         }
       }
     }
@@ -243,6 +257,14 @@ interface IInput {
 
   /** Additional straight pieces of a bone's own skeleton, such as ribs, metres. */
   readonly branches?: ReadonlyMap<
+    string,
+    readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[]
+  >;
+
+  /** Optional ray-clamped branch deriver reusing the mesh ray caster built here. */
+  readonly deriveBranches?: (
+    depth: (from: IAutoMovieVector3, way: IAutoMovieVector3) => number | null,
+  ) => ReadonlyMap<
     string,
     readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[]
   >;

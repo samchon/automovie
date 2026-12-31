@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
@@ -19,7 +19,7 @@ export function prepareCubicPassages(
   order: 0 | 1 | 2 = 0,
 ): NonNullable<IMeasureSource["passes"]> {
   const known: Map<string, ICubicPassages> = new Map();
-  const stationary: Map<string, readonly Polynomial.IGridRoot[]> = new Map();
+  const stationary: Map<string, readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[]> = new Map();
   const key = (value: number): string => Object.is(value, -0) ? "-0" : String(value);
   return (start, end, bound, difference) => {
     const curve: Float64Array | IMeasureOpen = cubic(start, end);
@@ -48,15 +48,15 @@ export function prepareCubicPassages(
     });
     const terms: Float64Array = split ? curve.slice() : coefficients;
     const other: Float64Array | undefined = split ? bound.slice() : undefined;
-    const roots: Polynomial.ICubicRoots = Polynomial.encloseCubicLevel(terms, seconds, difference, 0, 0, other, order);
+    const roots: AutoMovieGeometryExactPolynomialsOperations.ICubicRoots = AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(terms, seconds, difference, 0, 0, other, order);
     const answer: ICubicPassages = {
       type: roots.type,
       roots,
       turns: () => {
         if (answer.type !== "polynomial") return [];
-        const kept: readonly Polynomial.IGridRoot[] | undefined = stationary.get(piece);
+        const kept: readonly AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] | undefined = stationary.get(piece);
         if (kept) return kept;
-        const { interior } = Polynomial.encloseCubicLevel(terms, seconds, 0, 0, 1, other, order);
+        const { interior } = AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(terms, seconds, 0, 0, 1, other, order);
         stationary.set(piece, interior);
         return interior;
       },

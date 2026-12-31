@@ -3,7 +3,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { stroked } from "../rig-ties/stroked";
 import type { ILongGunLockSizesBreech } from "../stage-mechanisms/ILongGunLockSizesBreech";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
@@ -40,7 +42,7 @@ export function declareBreechBlock(
         shape: {
           type: "strut",
           radius,
-          from: { ...breech, offset: { z: -port - body } },
+          from: { ...breech, offset: { z: difference<AutoMovieArchetypeLongGun.Dimension>(scaled<never>(-1, port), body) } },
           to: breech,
         },
       },

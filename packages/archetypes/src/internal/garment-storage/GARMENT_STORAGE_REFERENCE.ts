@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import type { AutoMovieArchetypeGarmentStorage } from "../models/furniture/AutoMovieArchetypeGarmentStorage";
 
 /**
  * One piece of garment storage of each kind. The sizes are estimates that an

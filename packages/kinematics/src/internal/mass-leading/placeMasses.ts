@@ -8,8 +8,10 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { prepareCentreRank } from "./prepareCentreRank";
 import { readMass } from "./readMass";
-import { supportsAt } from "./supportsAt";
+import { activeSupports } from "./activeSupports";
+import { type supportsAt } from "./supportsAt";
 
 /**
  * Tell a solve at one second where each common mass has to be.
@@ -26,51 +28,57 @@ import { supportsAt } from "./supportsAt";
  *
  * @param isRootOpen Whether the solve still finds the roots that their mass carries. Then it is told
  *   their places too, because no root has taken the way of its mass yet.
+ * @param rank The priority of a centre after the wishes of this declaration.
+ * @param measured All support readings already made for the same movement and second, including
+ *   both sides of a handover. An empty result also settles the question.
  */
 export function placeMasses(
   timed: ITimed,
   { pieces, masses }: Pick<IMovement, "pieces" | "masses">,
   second: number,
   isRootOpen: boolean = false,
-): IAutoMovieStagingResult<readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> {
-  const now: readonly IMovement.IMass[] = masses.filter(
+  rank?: ReturnType<typeof prepareCentreRank>,
+  measured?: ReturnType<typeof supportsAt>,
+  now: readonly IMovement.IMass[] = masses.filter(
     ({ interval: { start, end } }) => start <= second && second <= end,
-  );
+  ),
+): IAutoMovieStagingResult<readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> {
   if (now.length === 0) return { success: true, value: [] };
 
+  const latest = new Map<number, number>();
+  let loaded = false;
+  for (const record of now) {
+    if (record.load !== null && record.bearing.length) loaded = true;
+    for (const body of record.bodies)
+      latest.set(body, Math.max(latest.get(body) ?? -Infinity, record.interval.start));
+  }
+  const heard = (record: IMovement.IMass): boolean =>
+    (isRootOpen || !record.leads) && record.bodies.every((body) => latest.get(body)! <= record.interval.start);
+  const centres = now.some(heard);
+  if (!loaded && !centres) return { success: true, value: [] };
   const { staging } = timed;
   const { tolerance } = staging.staging;
   const balance: AutoMovieStagingRank = AutoMovieKinematicsStagingReading.defaultRank(
     { of: "balance" },
   );
-  const weakest: AutoMovieStagingRank = 1 +
-    Math.max(balance, ...staging.statements.map((
-    { rank },
-  ) => rank ?? 0));
-  const supports: ReturnType<typeof supportsAt> = supportsAt(
-    timed,
-    { pieces, masses: now },
-    second,
-  );
+  const weakest: AutoMovieStagingRank = centres
+    ? (rank ?? prepareCentreRank(timed))(balance)
+    : balance;
+  const readings = measured ?? (loaded ? activeSupports(timed, pieces, now, second) : []);
+  const supports = new Map(readings.map((one) => [one.record, one] as const));
   const placed: AutoMovieKinematicsPoseSolve.IMassPlace[] = [];
   for (const record of now) {
     const { bodies } = record;
-    const isCarried: boolean = !isRootOpen && record.leads === true;
+    const reading = supports.get(record);
     // Of two records that meet, the later one tells the place.
-    if (
-      !isCarried &&
-      !now.some((one) => one.interval.start > record.interval.start && one.bodies.some((
-      body,
-    ) => bodies.includes(body)))
-    ) {
-      const side: AutoMovieCompilerSide = second < record.interval.end
-        ? "right"
-        : "left";
-      const { value: { x, y, z }, rate: velocity } = readMass(record, second, side);
+    if (centres && heard(record)) {
+      const side: AutoMovieCompilerSide = second === record.interval.end &&
+        record.interval.start < second ? "left" : "right";
+      const { value: { x, y, z }, rate: velocity } = reading?.centre ?? readMass(record, second, side);
       placed.push({ bodies, centre: [x, y, z], velocity, edges: [], rank: weakest });
     }
 
-    const support = supports.find((one) => one.record === record)?.support;
+    const support = reading?.support;
     if (
       support !== undefined &&
       support.edges.length > 0 &&

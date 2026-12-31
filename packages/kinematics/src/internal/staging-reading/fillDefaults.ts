@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieRigMaterial,
@@ -21,7 +21,7 @@ import { pairFriction } from "./pairFriction";
  */
 export function fillDefaults(
   reading: IReading,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   statement: PlainStatement,
   { frames }: INamedParts,
 ): PlainStatement {
@@ -39,7 +39,7 @@ export function fillDefaults(
     measuredFriction(a, b) === undefined &&
     (a?.friction === undefined) !== (b?.friction === undefined)
   )
-    Reading.addFinding(reading.report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(reading.report, {
       warning: true, kind: "missing", segments: [...segments, "friction"], value: friction, expected: "A friction of both sides",
       reason: `Only one side of "${full.id}" states a friction. Its ${friction} is assumed for the pair.`,
       fix: "State the friction of the material on the other side, or that of this relation.",
@@ -58,7 +58,7 @@ export function fillDefaults(
     const materials: readonly IAutoMovieRigMaterial[] | undefined =
       reading.rigs[frame.body]!.rig.materials;
     if (materials === undefined) return undefined;
-    const layout: Reading.IRigLayout | null = bodyLayout(reading, frame.body);
+    const layout: AutoMovieGeometryRigReadingOperations.IRigLayout | null = bodyLayout(reading, frame.body);
     const index: number | undefined = layout?.names.materials.get(material);
     return index === undefined ? undefined : materials[index];
   }

@@ -6,12 +6,12 @@ import { prototypeWorldMatrix } from "../surface-overlay/prototypeWorldMatrix";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
-import type { ISurfaceOutlinePoint } from "./ISurfaceOutlinePoint";
+import type { ISurfaceClip } from "./ISurfaceClip";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
-import { cutSurfaceOutline } from "./cutSurfaceOutline";
+import { prepareSurfaceClip } from "./prepareSurfaceClip";
 import { signedTriangleArea2 } from "./signedTriangleArea2";
 
 /**
@@ -40,12 +40,12 @@ export function readSurfaceRelief(
   root: THREE.Object3D,
   width: number,
   depth: number,
-  outline?: readonly ISurfaceOutlinePoint[],
+  outline?: ISurfaceClip,
   report?: {
     readonly unread?: (reason: string) => void;
-    readonly batches?: (readonly ISurfaceOutlineCell[])[];
+    readonly batches?: ISurfaceClip[];
   },
-): readonly ISurfaceOutlineCell[] | undefined {
+): ISurfaceClip | undefined {
   root.updateWorldMatrix(true, false);
   if (root.matrixWorld.determinant() === 0) return undefined;
   const reading: THREE.Matrix4 = root.matrixWorld.clone().invert();
@@ -73,8 +73,7 @@ export function readSurfaceRelief(
   }
   visit(source);
 
-  const parts: readonly ISurfaceOutlineCell[] | undefined =
-    outline === undefined ? undefined : cutSurfaceOutline(outline);
+  const parts: readonly ISurfaceOutlineCell[] | undefined = outline?.cells;
   const middle: THREE.Vector2 =
     parts?.[0] === undefined
       ? new THREE.Vector2()
@@ -84,21 +83,21 @@ export function readSurfaceRelief(
           .add(parts[0].c)
           .divideScalar(3);
 
-  const matched: readonly ISurfaceOutlineCell[] | undefined =
+  const matched: ISurfaceClip | undefined =
     plain.length > 0
-      ? matchSurface(plain, reading, width, depth, weld, parts, middle)
+      ? matchSurface(plain, reading, width, depth, weld, outline, middle)
       : undefined;
   if (matched !== undefined) return matched;
 
-  let first: readonly ISurfaceOutlineCell[] | undefined;
+  let first: ISurfaceClip | undefined;
   for (const batch of instanced) {
-    const surface: readonly ISurfaceOutlineCell[] | undefined = matchSurface(
+    const surface: ISurfaceClip | undefined = matchSurface(
       [batch],
       reading,
       width,
       depth,
       weld,
-      parts,
+      outline,
       middle,
     );
     if (surface === undefined) continue;
@@ -115,9 +114,9 @@ function matchSurface(
   width: number,
   depth: number,
   weld: number,
-  parts: readonly ISurfaceOutlineCell[] | undefined,
+  parts: ISurfaceClip | undefined,
   middle: THREE.Vector2,
-): readonly ISurfaceOutlineCell[] | undefined {
+): ISurfaceClip | undefined {
   const cells: ISurfaceOutlineCell[] = [];
   /** The cells on both sides of each edge, by the places of its ends. */
   const edges: Map<string, number[]> = new Map();
@@ -261,9 +260,9 @@ function matchSurface(
   for (const index of reached)
     for (const border of keys[index]!)
       for (const next of edges.get(border)!) reached.add(next);
-  const surface: readonly ISurfaceOutlineCell[] = [...reached].map(
+  const surface: ISurfaceClip = prepareSurfaceClip([...reached].map(
     (index: number): ISurfaceOutlineCell => cells[index]!,
-  );
+  ));
 
   let drawable: THREE.BufferGeometry = createSurfaceGraphicQuad(
     width,

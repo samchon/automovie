@@ -82,6 +82,7 @@ export namespace IAutoMovieModelReader {
    */
   export type Finding =
     | AutoMovieCompilerFindingKind
+    | "stale"
     | "service" | "uncertain" | "closure" | "contact" | "stretch"
     | "missed" | "undecided" | "conflict" | "missing";
 

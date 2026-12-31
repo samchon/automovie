@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
+import { uniteRollingWindows } from "./uniteRollingWindows";
 
 /**
  * The seconds at which a freedom is no longer led by any touch that rolls.
@@ -17,40 +18,32 @@ export function rollingEnds(
   freedom: "root" | number,
 ): readonly number[] {
   if (rolling.layers.length === 0) return [];
-  const own: IAutoMovieMotionInterval[] = [];
-  for (let i: number = 0; i < rolling.layers.length; ++i) {
-    const layer = rolling.layers[i]!;
-    if (layer.body !== body) continue;
-    for (let j: number = 0; j < layer.leads.length; ++j) {
-      const lead = layer.leads[j]!;
-      if (
-        freedom === "root"
-          ? lead.shifts || lead.turns
-          : lead.coordinates.includes(freedom)
-      )
-        own.push(lead.interval);
+  // Touching leads share a single end. The longer written interval also
+  // contains coasting, so its end cannot stand for the release.
+  let windows: readonly IAutoMovieMotionInterval[];
+  if (freedom !== "root" && rolling.index) {
+    windows = rolling.index.leads.get(body)?.get(freedom) ?? [];
+  } else {
+    const own: IAutoMovieMotionInterval[] = [];
+    for (const layer of rolling.layers) {
+      if (layer.body !== body) continue;
+      for (const lead of layer.leads)
+        if (freedom === "root" ? lead.shifts || lead.turns : lead.coordinates.includes(freedom))
+          own.push(lead.interval);
     }
+    if (own.length > 1) uniteRollingWindows(own, true);
+    windows = own;
   }
-  if (own.length === 0) return [];
-  const ends: number[] = [];
-  for (let i: number = 0; i < own.length; ++i) {
-    const second: number = own[i]!.end;
-    let covered: boolean = false;
-    for (let j: number = 0; j < own.length; ++j) {
-      const { start, end } = own[j]!;
-      if (start <= second && second < end) {
-        covered = true;
-        break;
-      }
-    }
-    if (!covered) ends.push(second);
-  }
-  if (rates.length === 0) return ends;
+  const ends = windows.map(({ end }) => end);
+  if (!ends.length || rates.length === 0 || freedom === "root") return ends;
   const runs: ITimed["rates"] = rates
     .filter((one) => one.body === body && one.coordinate === freedom)
     .sort((a, b) => a.interval.start - b.interval.start);
+  const reached = new Set(ends);
   for (const { interval: { start, end } } of runs)
-    if (start < end && ends.includes(start) && !ends.includes(end))
+    if (start < end && reached.has(start) && !reached.has(end)) {
       ends.push(end);
+      reached.add(end);
+    }
   return ends;
 }

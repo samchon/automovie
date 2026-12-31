@@ -68,7 +68,7 @@ export function buildFilmMediumUniforms(
       scattering[i] = item.scattering;
       extinction[i] = item.scattering + item.absorption;
       anisotropy[i] = item.anisotropy;
-      placed[i] = item.within ? 1 : 0;
+      placed[i] = item.within ? 1 : item.layer ? 2 : 0;
       toPlace(item, toPlaceList[i]!);
     }
     uniforms.uShift!.value = shift;
@@ -85,7 +85,7 @@ export function buildFilmMediumUniforms(
       scattering[i] = item.scattering;
       extinction[i] = item.scattering + item.absorption;
       anisotropy[i] = item.anisotropy;
-      placed[i] = item.within ? 1 : 0;
+      placed[i] = item.within ? 1 : item.layer ? 2 : 0;
       toPlaceList[i] = toPlace(item, new THREE.Matrix4());
     }
     uniforms = {
@@ -142,8 +142,14 @@ function writeUniform(
   else uniforms[name] = { value };
 }
 
-/** From the scene to the frame where the place of a medium is the unit sphere. */
-function toPlace({ within }: IAutoMovieMedium, matrix: THREE.Matrix4): THREE.Matrix4 {
+/** From the scene to the frame where an ellipsoid is the unit sphere, or layer parameters for height layers. */
+function toPlace({ within, layer }: IAutoMovieMedium, matrix: THREE.Matrix4): THREE.Matrix4 {
+  if (layer !== undefined) {
+    matrix.identity();
+    matrix.elements[0] = layer.baseHeight;
+    matrix.elements[5] = layer.scaleHeight;
+    return matrix;
+  }
   if (within === undefined) return matrix.identity();
   return matrix
     .compose(

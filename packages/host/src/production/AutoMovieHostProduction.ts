@@ -88,6 +88,9 @@ export namespace AutoMovieHostProduction {
     /** Whether this check can run; every check can when absent. */
     admits?(check: Check): boolean;
 
+    /** A defect in the declaration alone, before reading inputs or keeping a result. */
+    criterion?(check: Check): ICheckOutcome | null;
+
     /** The named digests, besides the check itself, that decide the result. */
     inputs(
       check: Check,

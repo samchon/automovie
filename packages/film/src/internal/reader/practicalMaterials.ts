@@ -10,6 +10,7 @@ import type { IFindings } from "../diagnostics/IFindings";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { surfaceKey } from "./surfaceKey";
+import { uniqueTargets } from "./uniqueTargets";
 
 /**
  * Bind the materials that a shot changes over time.
@@ -24,19 +25,20 @@ export function practicalMaterials(
   type ITrack = NonNullable<typeof shot.practicalSurfaces>[number];
   const found: IFindings = { errors: [], warnings: [] };
   const tracks: ITrack[] = [];
+  type IDraw = IAutoMovieCompilerEnvironment.IDraw;
+  const drawing = uniqueTargets<IDraw>((item) => item.placement);
+  const part = uniqueTargets<IDraw["model"]["parts"][number]>((item) => item.id);
+  const material = uniqueTargets<IDraw["model"]["materials"][number]>((item) => item.id);
   // Undefined stands for the only material of a part, so no slot may join it.
   const targets: Map<string, Map<string, Set<number | undefined>>> = new Map();
   for (const [i, track] of (shot.practicalSurfaces ?? []).entries()) {
-    const selected: IAutoMovieCompilerEnvironment.IDraw[] = draws.filter(
-      (item): boolean => item.placement === track.node,
-    );
+    const selected = drawing(draws, track.node);
     const parts: Map<string, Set<number | undefined>> = targets.get(track.node) ??
       new Map();
     const slots: Set<number | undefined> = parts.get(track.part) ?? new Set();
     const taken: boolean = slots.has(track.slot) || slots.has(undefined) ||
       (track.slot === undefined && slots.size !== 0);
-    if (selected.length !== 1 || taken ||
-      selected[0]!.model.parts.filter((item): boolean => item.id === track.part).length !== 1) {
+    if (!selected || taken || !part(selected.model.parts, track.part)) {
       found.errors.push(
         filmFinding(
           "film.material",
@@ -56,7 +58,7 @@ export function practicalMaterials(
     const keys: ITrack["keys"][number][] = [];
     for (const [j, key] of track.keys.entries())
       if (key.time >= 0 && key.time > previous && key.time < duration &&
-        selected[0]!.model.materials.filter((item): boolean => item.id === key.material).length === 1) {
+        material(selected.model.materials, key.material)) {
         previous = key.time;
         keys.push(key);
       } else found.errors.push(filmFinding("film.material", "presentation", ["practicalSurfaces", i, "keys", j], key.material,

@@ -1,7 +1,8 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePram as Pram } from "../../../models/vehicles/land/AutoMovieArchetypePram";
+import { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
 import { PRAM_REFERENCE } from "../../vehicle-structures/PRAM_REFERENCE";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -25,6 +26,7 @@ import { pointContact } from "../mechanism/pointContact";
 import { prefixed } from "../mechanism/prefixed";
 import { rollingWheel } from "../mechanism/rollingWheel";
 import { sized } from "../mechanism/sized";
+import { spokeCount } from "../mechanism/spokeCount";
 import { times } from "../mechanism/times";
 import { foldingHood } from "./foldingHood";
 
@@ -40,12 +42,12 @@ const GORE = 0.05;
 const SIDES = [["Left", 1], ["Right", -1]] as const;
 
 /** Declare a pram on its four wheels, pushed toward `+Z` by the bar at its back. */
-export function declarePramPart(params: Pram.IPartParams = {}): IAutoMoviePartAssembly {
+export function declarePramPart(params: AutoMovieArchetypePram.IPartParams = {}): IAutoMoviePartAssembly {
   const { frontWheels = "swivel", hood, brake, build, spokes = 8, drawings, ...stated } = params;
-  const form: Pram.IBuild = { ...Pram.BUILD, ...build };
+  const form: AutoMovieArchetypePram.IBuild = { ...AutoMovieArchetypePram.BUILD, ...build };
   const free: boolean = frontWheels === "swivel";
-  const size = sized<Pram.Dimension>(
-    { ...PRAM_REFERENCE, ...middled(Pram.BANDS), ...Pram.REFERENCE },
+  const size = sized<AutoMovieArchetypePram.Dimension>(
+    { ...PRAM_REFERENCE, ...middled(AutoMovieArchetypePram.BANDS), ...AutoMovieArchetypePram.REFERENCE },
     stated,
   );
   const { width, depth, floor, reach, grip, wall, wheelWidth, handleHeight } = size;
@@ -59,7 +61,7 @@ export function declarePramPart(params: Pram.IPartParams = {}): IAutoMoviePartAs
   const back: PartMeasure = times(-0.5, bed);
   // The bassinet is as wide as between the wheels, and the rods of the push bar narrower.
   const across: PartMeasure = minus(width, times(2, wheelWidth));
-  const rods: PartMeasure = minus(across, grip, 2 * form.beside);
+  const rods: PartMeasure = minus(across, grip, times(2, form.beside));
   const middle: PartMeasure = times(0.5, minus(width, wheelWidth));
   const under: PartMeasure = plus(size.rearWheelDiameter, size.clearance);
   const bedded: PartMeasure = plus(under, floor);
@@ -116,7 +118,7 @@ export function declarePramPart(params: Pram.IPartParams = {}): IAutoMoviePartAs
   };
   const members: Record<string, IPartMember> = {};
   for (const [name, sign] of SIDES) {
-    const inside: PartMeasure = times(0.5 * sign, rods);
+    const inside: PartMeasure = product(times(0.5, sign), rods);
     const over: PartMeasure = times(sign, middle);
     const corner: PartMeasure = times(sign, minus(side, wall));
     solids[`pushRod${name}`] = rod([corner, rim, back], [inside, handleHeight, minus(back, reach)]);
@@ -157,7 +159,7 @@ export function declarePramPart(params: Pram.IPartParams = {}): IAutoMoviePartAs
     // Beside the middle, where the pedal of a brake stands.
     axleStep: pointContact([times(0.25, rods), plus(rearRadius, tube), back], upward),
   };
-  const couplings: IAutoMovieModelCoupling[] = [];
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
   if (hood !== undefined) {
     const line: PartPoint = [0, rim, minus(front, hood.radius)];
     const folding = foldingHood(hood, line, across, "+z", GORE);
@@ -168,7 +170,7 @@ export function declarePramPart(params: Pram.IPartParams = {}): IAutoMoviePartAs
   if (brake !== undefined) {
     const { travel, pedalLength, pedalWidth } = brake;
     // The pedal reaches back from the middle of the rear axle, and its free end goes down.
-    const pedalled: PartMeasure = minus(back, tube, 0.5 * pedalLength);
+    const pedalled: PartMeasure = minus(back, tube, times(0.5, pedalLength));
     members.brake = {
       joint: {
         type: "hinge",
@@ -188,13 +190,13 @@ export function declarePramPart(params: Pram.IPartParams = {}): IAutoMoviePartAs
       sites: {
         brakePedal: padContact(
           [pedalWidth, pedalLength],
-          [0, plus(rearRadius, 0.5 * form.pedal), pedalled],
+          [0, plus(rearRadius, times(0.5, form.pedal)), pedalled],
           upward,
         ),
       },
     };
     for (const spin of ["backLeftSpin", "backRightSpin"])
-      couplings.push(braking(spin, "brake", form.hold * travel));
+      couplings.push(braking(spin, "brake", product(form.hold, travel)));
   }
   return declareMechanismPart({
     members: { body: { solids, sites }, ...members },
@@ -205,6 +207,7 @@ export function declarePramPart(params: Pram.IPartParams = {}): IAutoMoviePartAs
       ...(free ? ([["frontLeftSwivel", "frontRightSwivel"]] as const) : []),
     ],
     opposed: free ? ["frontLeftSwivel", "frontRightSwivel"] : [],
+    counts: { spokes: spokeCount(spokes) },
     totalKg: size.mass,
     drawings,
   });

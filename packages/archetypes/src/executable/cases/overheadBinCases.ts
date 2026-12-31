@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
+import { AutoMovieArchetypeOverheadBin } from "../../templates/architecture/AutoMovieArchetypeOverheadBin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -9,7 +9,7 @@ const bin = (
     Record<AutoMovieArchetypeOverheadBin.AuthoredDimension, number>
   > = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeOverheadBin.create({
+  AutoMovieArchetypeOverheadBin.part({
     ...REFERENCE,
     ...change,
   });

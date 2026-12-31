@@ -20,7 +20,8 @@ export function addMomentSpan(
   )
     return null;
   let joined: IMomentSpan = span;
-  for (let index: number = 0; index < spans.length; ) {
+  let kept = 0;
+  for (let index = 0; index < spans.length; ) {
     const one: IMomentSpan = spans[index]!;
     const from: number | null = isBefore(one.from, joined.from)
       ? one.from
@@ -38,13 +39,23 @@ export function addMomentSpan(
       !isBefore(one.from, joined.to) ||
       !isBefore(joined.from, one.to)
     ) {
+      spans[kept++] = one;
       ++index;
       continue;
     }
+    ++index;
+    // Absorbing a contained span cannot change any earlier comparison. Only a
+    // new endpoint can make a previously uncertain overlap provable.
+    if (from === joined.from && to === joined.to) continue;
     joined = { from, to };
-    spans.splice(index, 1);
-    index = 0;
+    if (kept !== 0) {
+      spans.copyWithin(kept, index);
+      spans.length -= index - kept;
+      index = 0;
+      kept = 0;
+    }
   }
+  spans.length = kept;
   spans.push(joined);
   return joined;
 }

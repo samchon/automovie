@@ -46,12 +46,12 @@ export function proveSpan(
   const [one, other] = [first.value, second.value];
   const { distance, subtract, component, length } = AutoMovieGeometryVector3;
   const apart: number = distance(one.anchor, other.anchor);
-  let least: number = Math.max(
-    0,
-    apart - one.most - other.most,
-    one.least - apart - other.most,
-    other.least - apart - one.most,
-  );
+  const fromOne: number = one.least - apart - other.most;
+  const fromOther: number = other.least - apart - one.most;
+  let least: number = Math.max(0, apart - one.most - other.most, fromOne, fromOther);
+  // A gap between disjoint reaches uses both maxima. When one reach
+  // surrounds the other, its minimum radius keeps the two apart.
+  let inner = least === fromOne ? one : least === fromOther ? other : null;
   let most: number = apart + one.most + other.most;
   let from: number;
   let to: number;
@@ -68,6 +68,7 @@ export function proveSpan(
       turned = rotation;
       point = rotateVector(inverse(rotation), subtract(other.anchor, position));
       [least, most] = [other.least, other.most];
+      inner = other;
     }
     let farthest: number = 0;
     const [x, y, z] = places.map((bounds, axis: number): number => {
@@ -81,20 +82,25 @@ export function proveSpan(
     if (turned !== null && from > 0) toward = rotateVector(turned, nearest);
   }
   const lacks: number = Math.max(from - most, least - to);
-  const against: readonly IAutoMovieStagingOpponentLimit[] = [one.limit, other.limit].flatMap(
-    (limit) => (limit === null ? [] : [limit]),
-  );
-  if (lacks <= tolerance || against.length === 0)
+  if (lacks <= tolerance || (one.limit === null && other.limit === null))
     return { success: true, value: null };
+  const nearer: boolean = least - to > from - most;
+  const against: IAutoMovieStagingOpponentLimit[] = [];
+  for (const frame of [one, other]) {
+    if (frame.limit === null) continue;
+    against.push(nearer && frame === inner
+      ? { ...frame.limit, limit: { value: frame.least, unit: "m" } }
+      : frame.limit);
+  }
   return {
     success: true,
     value: {
       remains: { value: lacks, unit: "m" },
       ...(toward === null ? {} : { toward }),
       against,
-      reason: from - most >= least - to
-        ? "The wanted place is farther than all joints together can reach."
-        : "The wanted place is nearer than the joints can fold.",
+      reason: nearer
+        ? "The wanted place is nearer than the joints can fold."
+        : "The wanted place is farther than all joints together can reach.",
     },
   };
 }

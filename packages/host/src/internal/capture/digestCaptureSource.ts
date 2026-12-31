@@ -3,6 +3,7 @@ import { execFile } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import { hashBytes } from "../file/hashBytes";
 import { hashPresentFile } from "../file/hashPresentFile";
 import { hashText } from "../file/hashText";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
@@ -52,9 +53,13 @@ export async function digestCaptureSource(
   } catch {
     return null;
   }
+  const file: string | null = props.props === null ? null : path.resolve(root, props.props);
+  const bytes: Buffer | null = file === null ? null : props.propsBytes ?? await fs.readFile(file);
   const files: [string, string | null][] = await hashCaptureFiles(
     changed,
-    (name) => hashPresentFile(path.join(root, name)),
+    (name) => bytes !== null && path.resolve(root, name) === file
+      ? Promise.resolve(hashBytes(bytes))
+      : hashPresentFile(path.join(root, name)),
   );
   return hashText(
     JSON.stringify([
@@ -62,9 +67,7 @@ export async function digestCaptureSource(
         .relative(root, path.resolve(root, props.module))
         .split(path.sep)
         .join("/"),
-      props.props === null
-        ? null
-        : await fs.readFile(path.resolve(root, props.props), "utf8"),
+      bytes?.toString("utf8") ?? null,
       props.backend,
       files,
       await (props.sdkIdentity?.() ?? readProductionSdkIdentity(root, "process")),
@@ -83,7 +86,7 @@ function git(root: string, args: string[]): Promise<string[]> {
         maxBuffer: Number.POSITIVE_INFINITY,
         windowsHide: true,
       },
-      (error, stdout): void => {
+      (error: Error | null, stdout: string): void => {
         if (error !== null) reject(error);
         else
           resolve(

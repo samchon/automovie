@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
+import type { AutoMovieArchetypeFireHydrant } from "../models/architecture/structure/AutoMovieArchetypeFireHydrant";
 import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 
 /** Where an outlet of a hydrant points and which sizes it reads. */

@@ -185,6 +185,7 @@ export function listStagedMarks({
     const perspective: boolean = isPerspectiveCamera(camera);
     if (full && perspective) camera.updateWorldMatrix(true, false);
     const height: number = 2 / Math.abs(camera.projectionMatrix.elements[5]);
+    let label: string | undefined;
     for (const [index, load, size] of selected) {
       const relation: IAutoMovieStagedRelation = motion.relations[index]!;
       const { path, parent } = ownerOf(relation);
@@ -204,7 +205,8 @@ export function listStagedMarks({
         ? Math.abs(at.clone().applyMatrix4(camera.matrixWorldInverse).z)
         : 1;
       const { x, y, z } = load.force;
-      marks.push(mark("force", path, `force, longest arrow ${full.toPrecision(3)} N`, 0xff8c00, {
+      label ??= `force, longest arrow ${full.toPrecision(3)} N`;
+      marks.push(mark("force", path, label, 0xff8c00, {
         type: "arrows",
         origins: at.toArray(),
         // Scale first so transforming a direction never squares raw newtons.

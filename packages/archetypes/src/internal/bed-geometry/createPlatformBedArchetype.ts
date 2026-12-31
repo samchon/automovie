@@ -4,8 +4,9 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
+import type { AutoMovieArchetypePlatformBed } from "../models/furniture/AutoMovieArchetypePlatformBed";
 import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
@@ -115,7 +116,7 @@ export function createPlatformBedArchetype(
               rearRightGrip: "side-board-right",
             },
             along: "z",
-            x: build.sideBoard / 2,
+            x: scaled<never>(0.5, build.sideBoard),
             z: build.gripInset,
             aperture: build.sideBoard,
           })
@@ -165,7 +166,7 @@ function declareUnderframe(
         const top = {
           part: "base",
           align: { x: edge, y: "min", z: end },
-          offset: { x: inward * build.footInset, z: back * build.footInset },
+          offset: { x: scaled<never>(inward, build.footInset), z: scaled<never>(back, build.footInset) },
         } as const;
         return {
           id: `foot-${edge}-${end}`,

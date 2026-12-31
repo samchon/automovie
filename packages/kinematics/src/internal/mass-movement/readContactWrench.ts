@@ -1,5 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IContactWrench } from "./IContactWrench";
@@ -21,25 +21,44 @@ export function readContactWrench(
     "mass" | "gravity" | "acceleration" | "turning" | "force" | "moment"
   >,
 ): IContactWrench {
-  const zero: Vector = { x: 0, y: 0, z: 0 };
-  const all: Vector = V.subtract(
-    V.scale(V.subtract(acceleration, gravity), mass),
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const all: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(acceleration, gravity), mass),
     force,
   );
-  const terms: number = mass * (V.length(acceleration) +
-    V.length(gravity)) +
-    V.length(force);
-  const length: number = V.length(all);
-  const turned: Vector = V.subtract(turning, moment);
-  const about: Vector = V.length(turned) <= ROUNDING * (V.length(turning) + V.length(moment))
+  const length: number = AutoMovieGeometryVector3.length(all);
+  // Scale the summands before addition. Two finite terms may have an
+  // unrepresentable sum even though the residual is well resolved.
+  const forceNoise = mass * (ROUNDING * AutoMovieGeometryVector3.length(acceleration) +
+    ROUNDING * AutoMovieGeometryVector3.length(gravity)) + ROUNDING * AutoMovieGeometryVector3.length(force);
+  const turned: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(turning, moment);
+  const about: IAutoMovieVector3 = AutoMovieGeometryVector3.length(turned) <= ROUNDING * AutoMovieGeometryVector3.length(turning) + ROUNDING * AutoMovieGeometryVector3.length(moment)
     ? zero
     : turned;
-  if (length <= ROUNDING * terms)
+  if (length < Infinity && length <= forceNoise)
     return { force: zero, moment: about, shift: zero, twist: 0 };
+  if (about === zero) return { force: all, moment: about, shift: zero, twist: 0 };
+  // Preserve the ordinary arithmetic where both the squared length and
+  // the three products are representable. Otherwise separate direction
+  // and magnitude so scaling the wrench cannot erase its lever arm.
+  const square = length * length;
+  const scale = Math.max(Math.abs(about.x), Math.abs(about.y), Math.abs(about.z));
+  const normal = Number.MIN_VALUE / Number.EPSILON;
+  if (square < normal || square === Infinity || length * scale < normal ||
+      scale > Number.MAX_VALUE / 3 / length) {
+    const axis = AutoMovieGeometryVector3.normalize(all);
+    const unit = { x: about.x / scale, y: about.y / scale, z: about.z / scale };
+    const arm = AutoMovieGeometryVector3.cross(axis, unit);
+    const ratio = scale / length;
+    const shift = ratio === Infinity
+      ? { x: arm.x * scale / length, y: arm.y * scale / length, z: arm.z * scale / length }
+      : AutoMovieGeometryVector3.scale(arm, ratio);
+    return { force: all, moment: about, shift, twist: AutoMovieGeometryVector3.dot(axis, unit) * scale };
+  }
   return {
     force: all,
     moment: about,
-    shift: V.scale(V.cross(all, about), 1 / (length * length)),
-    twist: V.dot(all, about) / length,
+    shift: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(all, about), 1 / square),
+    twist: AutoMovieGeometryVector3.dot(all, about) / length,
   };
 }

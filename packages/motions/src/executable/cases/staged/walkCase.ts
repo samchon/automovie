@@ -8,9 +8,10 @@ import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoM
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { handCase } from "./handCase";
+import { inTurn } from "./inTurn";
 import { playRows } from "./playRows";
 
 /**
@@ -27,7 +28,7 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
   const last: number = walkCase.landsAt(style, steps) + SETTLE;
   const footed = (index: number): AutoMovieBodySide => ((index % 2 === 1) === (first === "left") ? "left" : "right");
   // The last foot closes up. Feet that go sideways do not cross, so there the second one of a pair does.
-  const footfalls = Array.from({ length: steps }, (_, before): AutoMovieMotionWalk.IStep => {
+  const footfalls = Array.from({ length: steps }, (_, before): Omit<AutoMovieMotionWalk.IStep, "until"> => {
     const [side, far] = [footed(before + 1), (way === "left" ? Math.ceil((before + 1) / 2) : Math.min(before + 1, steps - 1)) * step];
     const [left, ahead] = strays[before] ?? [0, 0];
     return { side, x: far * along.x + left + outOf(side) * wide, z: far * along.z + ahead };
@@ -41,14 +42,14 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
     back: null,
     // Both feet bear before the first step for as long as before each other one.
     stands: () => [AutoMovieMotionWalk.walk({
-      ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", steps: footfalls, shared, bobs,
+      ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", ...inTurn(footfalls), shared, bobs,
       lifts: walk.lifts ?? 0.055, still: walkCase.BEGIN, loads: LOAD + shared * seconds, settles: SETTLE, arms: null, trunk,
       on: balls ? BALLS : AutoMovieMotionWalk.ROLLS,
     })],
     strokes: [strokes[0]!, ...strokes.slice(1), { arrives: SETTLE, hands: Object.fromEntries(SIDES.map((side) => [side, { arm: [0, 12] }])) }],
     also: [
       ...(Object.keys(wears).length === 0 ? [] : [playRows.once("carries", walkCase.BEGIN, wears, [CARRIED, last - walkCase.BEGIN - 2 * CARRIED, CARRIED])]),
-      seen.moved(onPart("a"), "walk/land1", "walk/land3", { least: 0.7 * step }, along),
+      bodySeen.moved(onPart("a"), "walk/land1", "walk/land3", { least: 0.7 * step }, along),
       ...also,
     ],
   });

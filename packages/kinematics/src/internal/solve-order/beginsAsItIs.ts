@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStatement,
@@ -16,7 +16,7 @@ export function beginsAsItIs(
 ): boolean {
   if (statement.type !== "relation" || statement.meet !== "frames")
     return false;
-  return Reading.DIRECTION_NAMES.every((name): boolean => {
+  return AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.every((name): boolean => {
     const type: string | undefined = statement.hold?.[name]?.type;
     if (type !== "kept") return type === "open";
     return values.some(

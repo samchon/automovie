@@ -9,6 +9,7 @@ import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieK
 import type { IMovementGround } from "../clearance-measuring/IMovementGround";
 import type { IMovementPlan } from "../movement-plan/IMovementPlan";
 import type { ITieGround } from "../stated-ties/ITieGround";
+import type { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IRigRequirement } from "./IRigRequirement";
 import type { prepareParts } from "./prepareParts";
 
@@ -32,6 +33,9 @@ export interface IPreparedCheck extends Pick<
   /** What the pairs have to keep, opened only when the staging asks for a distance. */
   readonly distances: () => IMovementGround;
 
+  /** Weighs the links of each rig once, for all looks that share this preparation. */
+  readonly weigh: ReturnType<typeof prepareWeights>;
+
   /** Gives what connects the unknowns of the staging. It is made when the first miss asks for it. */
   readonly graph: () => IPreparedCheck.IGraph;
 }
@@ -46,6 +50,9 @@ export namespace IPreparedCheck {
 
     /** What it asks. */
     readonly requirement: IRigRequirement;
+
+    /** Its test has no schedule of its own and can follow a changed interval. */
+    readonly independentOfSchedule?: true;
   }
 
   /** What a statement brings along, whatever the movement is. */

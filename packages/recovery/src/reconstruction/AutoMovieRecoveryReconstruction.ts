@@ -42,9 +42,7 @@ import {
 import {
   describeRecoveryNamedDomains,
 } from "../internal/artifact-reconstruction/describeRecoveryNamedDomains";
-import {
-  reconstructRecovery as reconstructRecoveryImplementation,
-} from "../internal/artifact-reconstruction/reconstructRecovery";
+import * as reconstructRecoveryModule from "../internal/artifact-reconstruction/reconstructRecovery";
 import {
   reconstructRecoveryModel,
 } from "../internal/artifact-reconstruction/reconstructRecoveryModel";
@@ -67,8 +65,8 @@ import {
 import {
   realizeRecoveryTensorFamilies,
 } from "../internal/atlas-compilation/realizeRecoveryTensorFamilies";
-import { compareMetaballs as compareFields } from "../internal/metaball-fitting/compareMetaballs";
-import { reconstructMetaballs as replayFields } from "../internal/metaball-fitting/reconstructMetaballs";
+import * as compareMetaballsModule from "../internal/metaball-fitting/compareMetaballs";
+import * as reconstructMetaballsModule from "../internal/metaball-fitting/reconstructMetaballs";
 
 /**
  * Compiles coefficient charts and reconstructs saved recovery records.
@@ -80,12 +78,13 @@ export namespace AutoMovieRecoveryReconstruction {
    * Replay version-one JSON in metres. Spacing and budgets apply per part.
    * Cancellation is polled before each extraction. Saved partial coverage
    * and cancellation remain visible alongside new extraction diagnostics.
+   * Each field is extracted once, so nothing is kept for a later extraction.
    */
   export function reconstructMetaballs(
     json: string,
-    options: AutoMovieGeometryMetaball.IOptions & Pick<IAutoMovieRecoveryOptions, "cancelled">,
+    options: Omit<AutoMovieGeometryMetaball.IOptions, "retain"> & Pick<IAutoMovieRecoveryOptions, "cancelled">,
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball.IReplay> {
-    return replayFields(json, options);
+    return reconstructMetaballsModule.reconstructMetaballs(json, options);
   }
 
   /**
@@ -101,7 +100,7 @@ export namespace AutoMovieRecoveryReconstruction {
     replay: IAutoMovieRecoveryMetaball.IReplay,
     toleranceMm: number,
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball.IComparison[]> {
-    return compareFields(source, replay, toleranceMm);
+    return compareMetaballsModule.compareMetaballs(source, replay, toleranceMm);
   }
 
   /**
@@ -268,6 +267,6 @@ export namespace AutoMovieRecoveryReconstruction {
     bundle: IAutoMovieRecoveryTensorFamiliesInput,
     options: IAutoMovieReconstructRecovery.IOptions = undefined!,
   ): IAutoMovieRecoveryReconstruction {
-    return reconstructRecoveryImplementation(bundle, options);
+    return reconstructRecoveryModule.reconstructRecovery(bundle, options);
   }
 }

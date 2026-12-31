@@ -97,8 +97,8 @@ export function markGarment() {
       `Already marked ${file}`,
     );
     files.add(file);
-    return `import { channel as garmentChannel } from "node:diagnostics_channel";
-const garmentMarks = garmentChannel("${GARMENT_CHANNEL}");\n${text}`;
+    return `import * as garmentChannel from "node:diagnostics_channel";
+const garmentMarks = garmentChannel.channel("${GARMENT_CHANNEL}");\n${text}`;
   }
   return {
     instrument,

@@ -1,99 +1,61 @@
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.show
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the joint values that are the act, when they are reached, how long they are shown and how they come there (`AutoMovieMotionPosture.ts:64-76`). The way of the joints is left to the compiler.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Each bend becomes one valued wish over the authored window; nothing is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares joint values that a body comes to and keeps, such as a raised brow or a bent arm. Each bend of the author becomes one public goal on its coordinate through `valued`, with equal lower and upper bounds, the authored spread and the authored rank. The compiler decides how the joint comes there and which wish wins.
 
-- satisfied: true
+`meets` names `arrival` after `begin` and `end` after `arrival`. `keeping` gives a moment for a literal stay of zero and an interval otherwise. The interval of a deferred stay carries the rule for coincident ends.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+The approach starts at `begin` unless the author names another start. One approach serves all bends, so `sharedApproach` names each deferred field of it. Its loops copy the listed parts and evaluate none. A value outside the range of a joint is declared as given.
 
-`AutoMovieMotionPosture.test.ts` and `AutoMovieMotionPosture.playing.test.ts` play `show` through the public SDK covering arrival, showing duration, spread, `approach`, `lasts: null`, a second body kind (excavator), an out-of-range value reporting a finding beside the clamped nearest motion, and a manner verifying seed repeat, distinct seeds, required events and outside-`of` preservation.
+`Gesture`, `Handling`, `Social`, `Touch`, `Shooting` and other templates state their joint wishes with it. The spread, the miss at a joint limit and a stay that resolves to zero are cases in `AutoMovieMotionPosture.playing.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.play
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the postures in order with their times, the body, the pace, the symmetry, the tolerance and the rank (`AutoMovieMotionPosture.ts:118-139`). The run between the keys is left to the compiler.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The key instants chain the authored times; nothing is computed from the body. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares joint keys that a body goes through once. The author gives the body, the values of each key, the time from the key before, the pace and the optional symmetry, tolerance and rank. The result is one public `keys` statement whose times are named instants.
 
-- satisfied: true
+`key0` counts from `begin` and every later key from the one before through `comes`. `end` is at the last key. The statement refers to these names, so a key moved by the compiler takes its values along. The function holds no curve, slope or value between keys.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionPosture.test.ts` and `AutoMovieMotionPosture.playing.test.ts` play `play` through the public SDK covering keyed sequences, unnamed joint continuity, `symmetry`, `tolerance`, `rank` precedence, an out-of-range value reporting a finding, and a manner verifying seed repeat, distinct seeds, required events and outside-`of` preservation.
+A symmetry is passed on as data, and the compiler mirrors the values. `Expression`, `Pistol`, `Reaction`, `Sign` and `Animal` use it. The keys, their pace and the mirrored values are cases in `AutoMovieMotionPosture.test.ts` and `AutoMovieMotionPosture.playing.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.groove
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the voices with their keys, pace and ramp, the period and the count inside one declared cycle below other statements (`AutoMovieMotionPosture.ts:219-262`). What wins over it is left to the compiler.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Shares become instants between the edges of the pass; nothing is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares joints that repeat a figure in every pass. Each voice is a member of one public `cycle` with its own phase and symmetries, and its keys form a `base` over the pass. The author gives the shares, the values, the pace, the period and the number of passes.
 
-- satisfied: true
+`shareOf` states a key as a `between` reference on the edges of `pass`. An authored total `of` stays on the reference even for a share of zero, so an invalid total is found by the compiler. A deferred share or total is named by the order of its key and drawn once per pass.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionPosture.test.ts` and `AutoMovieMotionPosture.playing.test.ts` play `groove` through the public SDK covering repetition, period, `symmetries`, multiple voices with different phases, a mismatched-seam finding, a contact winning over the rhythm, and a manner verifying seed repeat, distinct seeds, required events and outside-`of` preservation.
+`end` refers to the end of the cycle. No pass is unrolled and no phase is added to a share here. `Expression` and the staged grooves in `grooves.ts`, `careCases.ts` and `oculomotorCases.ts` use it. The mirrored seam, the voice out of range and the total of a first key, valid and invalid, are cases in `AutoMovieMotionPosture.playing.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.layOver
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States what the movement lies on, its law, size, what it follows, its ramp and its duration (`AutoMovieMotionPosture.ts:281-299`). The overlaying is left to the compiler.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-One declared addition with the authored values; nothing is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a movement that is added to whatever else a body does, such as breathing, a tremor or a wave of the tail. The author gives the targets with their factors and delays, the law, its size, the ramp and anything it follows. They become the fields of one public `addition` from `begin` to `end`.
 
-- satisfied: true
+The law is data: a wave, a noise or keys with their parameters. The function does not evaluate it at any time, and it does not add its value to a pose. `lasts` names the end or leaves the interval open.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionPosture.test.ts` and `AutoMovieMotionPosture.playing.test.ts` play `layOver` through the public SDK covering wave overlays, ramp, end timing, `follows` modulation, frame targets, preservation of an active contact, out-of-range clamping with `report: ["removed"]`, and a manner verifying seed repeat, distinct seeds, required events and outside-`of` preservation.
+`Aquatic`, `Striking`, `Gesture`, `Exchange`, `Trail`, `Touch`, `Face`, `Animal` and `Travel.go` lay their rhythms over other motion with it. `AutoMovieMotionPosture.test.ts` covers the laws, the ramps and the delays. It has not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.follow
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the couplings of the place, the member of each joint and the duration, and leaves the following to the compiler (`AutoMovieMotionPosture.ts:339-353`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The builder passes `couplings` and `members` into the group's `bindings` (`AutoMovieMotionPosture.ts:335-345`); the compiler resolves them and reports a joint missing from `members`. Nothing is computed from the bodies. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares joints that follow others by the couplings of a place, such as a rod that goes with a wheel. The author passes the couplings and says which body and coordinate each of their joints means. Both lists stand unchanged in the public `bindings` of the group, with the interval from `begin` to `end`.
 
-- satisfied: true
+The compiler reads the coupling tables and finds a joint that has no member. This function writes no statement of its own beside the clock. It neither checks the names nor evaluates a table.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionPosture.bindings.test.ts` checks bound table couplings, findings for joints missing from `members`, playback of a coupled follower and an impossible range finding. `AutoMovieMotionPosture.playing.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`conveyanceCases.ts` drives the linked parts of its vehicles with it. The table coupling, the missing member and the value out of range are cases in `AutoMovieMotionPosture.bindings.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true

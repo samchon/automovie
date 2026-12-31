@@ -1,10 +1,10 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { BORNE } from "./BORNE";
@@ -13,6 +13,7 @@ import type { IMassLaid } from "./IMassLaid";
 import type { IMassLed } from "./IMassLed";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
+import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
 import { readInnerRate } from "./readInnerRate";
 import { sortSeconds } from "./sortSeconds";
@@ -35,14 +36,45 @@ const ADDED: readonly (readonly [way: number, rate: number, change: number])[] =
   [0, 0, 0],
 ];
 
+/**
+ * A rising push cut short where one third remains falls as 1 - 2v/3
+ * going back from release. The usual correction peaks at 6/5 of the
+ * original push as the leg extends. Split that peak instead.
+ *
+ * Matching impulse and displacement gives sum(r[i]) = 19/6 and
+ * sum(i*r[i]) = 37/6 for the four interior reactions. Thus
+ * 2r[1] + r[2] = 10/3 + r[4]. The least possible maximum is 10/9,
+ * reached by [10/9, 10/9, 17/18, 0]. Zero at the fourth knot would
+ * unload the contact early. Keep the peak at the second knot, where
+ * the leg is still bent. Return to the original reaction at one eighth
+ * of the rise. Matching the same moments gives [479/576, 19/192] at
+ * the other two knots. Integrate the difference twice.
+ */
+const LIMITED: typeof ADDED = [
+  [0, 0, 1],
+  [1 / 192, 1 / 16, 0],
+  [91416 / 5184000, 1824 / 172800, -17 / 45],
+  [68244 / 5184000, -8706 / 172800, -8004 / 34560],
+  [12708 / 5184000, -6354 / 172800, 12708 / 34560],
+  [0, 0, 0],
+];
+
 /** Pieces of an eased time. */
 const PIECES: number = ADDED.length - 1;
+
+function shareAt(profile: typeof ADDED, index: number): number {
+  return profile === LIMITED && index === 1 ? 1 / 8 : index / PIECES;
+}
 
 /** Part of the speed of a landing below which the mass counts as at rest. */
 const STILL: number = 1e-6;
 
-/** The greatest way among them, where its rate is nothing. */
+/** Greatest displacement of the usual correction, where its rate is zero. */
 const FARTHEST: number = 4 / 225;
+
+// The limited correction still rises at the second knot. Its acceleration
+// stays at least as negative as that of the third knot until it turns.
+const LIMITED_REACH: number = LIMITED[2]![0] - LIMITED[2]![1] * LIMITED[2]![1] / (2 * LIMITED[3]![2]);
 
 /**
  * Let the load on the contacts set in from nothing at a landing and run out to nothing at a leave.
@@ -62,6 +94,7 @@ const FARTHEST: number = 4 / 225;
  *
  * @param leads What contacts without a joint to the root settle, by stretch.
  * @param leans Whether the level way over a stretch follows its load, by stretch.
+ * @param verticalSeconds Boundaries of the height cubics, including any rise carried by the joints.
  *
  * @reference A. W. Winkler, C. D. Bellicoso, M. Hutter, J. Buchli, "Gait and Trajectory Optimization for Legged Systems Through Phase-Based End-Effector Parameterization", IEEE Robotics and Automation Letters 3(3), 2018, https://doi.org/10.1109/LRA.2018.2798285: the force of a foot is a smooth curve over its stance and is zero at both ends of it. Departure: nothing is optimized, one force of straight pieces at each end corrects a way that is known.
  */
@@ -71,8 +104,12 @@ export function easeLoads(
   leads: readonly (readonly IMassLed[])[],
   { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
   leans: readonly boolean[],
-): Pick<IMassLaid, "seconds" | "read" | "landings"> {
-  if (base || !(fall > 0)) return { seconds, read };
+  verticalSeconds: readonly number[] = seconds,
+): IMassTrack & {
+  /** Fit the shear once the clock of the recorded mass is known. */
+  readonly atCuts?: (cuts: readonly number[]) => IMassTrack["read"];
+} {
+  if (base || fall <= 0) return { seconds, read };
   const isBorne = (index: number): boolean => {
     const one: IMassStretch | undefined = stretches[index];
     return one !== undefined &&
@@ -85,6 +122,7 @@ export function easeLoads(
   const goesOn = (index: number): boolean => stretches[index]!.pushes.length === 0 &&
     stretches[index]!.joins.length === 0;
 
+  let sortedStopKeys: readonly number[] | undefined;
   const eased: readonly IEased[] = stretches.flatMap((
     { law, begin, end },
     index,
@@ -99,25 +137,92 @@ export function easeLoads(
   if (eased.length === 0) return { seconds, read };
   return {
     landings: new Set(eased.flatMap(({ edge, landing }) => landing ? [edge] : [])),
+    releases: new Set(eased.flatMap(({ edge, sign }) => sign < 0 ? [edge] : [])),
     seconds: [
       ...seconds,
-      ...eased.flatMap(({ edge, sign, length }) => Array.from({ length: PIECES }, (
+      ...eased.flatMap(({ edge, sign, length, profile }) => Array.from({ length: PIECES }, (
         _,
         index,
-      ) => edge + (sign * length * (index + 1)) / PIECES)),
+      ) => edge + sign * length * shareAt(profile, index + 1))),
     ],
-    read: (second, side) => {
-      let { place, rate }: IMassPoint = read(second, side);
-      for (const { edge, sign, length, lack } of eased) {
+    read: along(eased),
+    ...(eased.some(({ fit }) => fit) && {
+      atCuts: (cuts: readonly number[]) => along(eased.map((one) => {
+        if (!one.fit) return one;
+        const { edge, sign } = one;
+        let low = 0;
+        let high = cuts.length;
+        while (low < high) {
+          const mid = (low + high) >>> 1;
+          if (cuts[mid]! < edge) low = mid + 1;
+          else high = mid;
+        }
+        const next = cuts[low + sign];
+        if (cuts[low] !== edge || next === undefined) return one;
+        const lack = one.fit(sign * (next - edge));
+        return lack === one.lack ? one : { ...one, lack };
+      })),
+    }),
+  };
+
+  function along(edges: readonly IEased[]): IMassTrack["read"] {
+    if (edges.length <= 4) {
+      return (second, side, bearer) => {
+        let { place, rate }: IMassPoint = read(second, side, bearer);
+        for (let i: number = 0; i < edges.length; ++i) {
+          const { edge, sign, length, lack, profile } = edges[i]!;
+          const v: number = (sign * (second - edge)) / length;
+          if (v <= 0 || v >= 1) continue;
+          const [way, pace]: readonly [number, number] = addedAt(v, profile);
+          place = AutoMovieGeometryVector3.addScaled(place, lack, length * length * way);
+          rate = AutoMovieGeometryVector3.addScaled(rate, lack, sign * length * pace);
+        }
+        return { place, rate };
+      };
+    }
+    const ordered = edges
+      .map((item, order) => ({
+        item,
+        order,
+        start: item.sign > 0 ? item.edge : item.edge - item.length,
+        end: item.sign > 0 ? item.edge + item.length : item.edge,
+      }))
+      .sort((a, b) => a.start - b.start || a.order - b.order);
+    const maxEnd: Float64Array = new Float64Array(ordered.length);
+    let furthest: number = -Infinity;
+    for (let i: number = 0; i < ordered.length; ++i) {
+      const end: number = ordered[i]!.end;
+      if (end > furthest) furthest = end;
+      maxEnd[i] = furthest;
+    }
+    return (second, side, bearer) => {
+      let { place, rate }: IMassPoint = read(second, side, bearer);
+      let lo: number = 0;
+      let hi: number = ordered.length;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (ordered[mid]!.start < second) lo = mid + 1;
+        else hi = mid;
+      }
+      if (lo === 0 || maxEnd[lo - 1]! <= second) return { place, rate };
+      // Collect matching spans in original declaration order for bit-identical sums.
+      const hits: typeof ordered = [];
+      for (let i: number = lo - 1; i >= 0 && maxEnd[i]! > second; --i) {
+        const entry = ordered[i]!;
+        if (second < entry.end) hits.push(entry);
+      }
+      if (hits.length > 1) hits.sort((a, b) => a.order - b.order);
+      for (let i: number = 0; i < hits.length; ++i) {
+        const { edge, sign, length, lack, profile } = hits[i]!.item;
         const v: number = (sign * (second - edge)) / length;
         if (v <= 0 || v >= 1) continue;
-        const [way, pace]: readonly [number, number] = addedAt(v);
-        place = V.addScaled(place, lack, length * length * way);
-        rate = V.addScaled(rate, lack, sign * length * pace);
+        const [way, pace]: readonly [number, number] = addedAt(v, profile);
+        place = AutoMovieGeometryVector3.addScaled(place, lack, length * length * way);
+        rate = AutoMovieGeometryVector3.addScaled(rate, lack, sign * length * pace);
       }
       return { place, rate };
-    },
-  };
+    };
+  }
 
   /**
    * What is added on one side of an edge.
@@ -144,14 +249,14 @@ export function easeLoads(
       room,
       sign > 0 ? stopBehind(edge, Math.abs(rate.y)) / 2 : Infinity,
     );
-    if (!(span > near)) return [];
-    const changeOver = (dt: number, side: AutoMovieCompilerSide): Vector =>
-      V.scale(
-        V.subtract(read(edge + dt, side).rate, read(edge, side).rate),
+    if (span <= near) return [];
+    const changeOver = (dt: number, side: AutoMovieCompilerSide): IAutoMovieVector3 =>
+      AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.subtract(read(edge + dt, side).rate, read(edge, side).rate),
         1 / dt,
       );
-    const flying: Vector = changeOver(-sign * BESIDE * flight, free!);
-    const change: Vector = V.subtract(
+    const flying: IAutoMovieVector3 = changeOver(-sign * BESIDE * flight, free!);
+    const change: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       flying,
       changeOver(sign * BESIDE * span, borne!),
     );
@@ -167,28 +272,30 @@ export function easeLoads(
       !wants.some(({ second }) => second - edge > near);
     const desired: number = braking ? change.y + fall * BORNE : change.y;
     if (desired >= 0) return [];
-    const [length, y, closing] = braking
+    const [length, y, closing, profile = ADDED] = braking
       ? [span, desired, undefined] as const
       // Another force on the borne mass holds a part of the weight, so a release then lacks no more than its flight tells.
       : roomForPush(edge, span, sign < 0 && stretches[index]!.source.applied.length ? -desired : Infinity, sign);
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
-    if (y >= 0 || !(length > near)) return [];
+    if (y >= 0 || length <= near) return [];
     const adjusted = !braking && y !== change.y && !leans[index]
-      ? V.scale(change, y / change.y)
+      ? AutoMovieGeometryVector3.scale(change, y / change.y)
       : change;
     if (
-      (leans[index] ? -y : V.length(adjusted)) * length * length * FARTHEST <=
+      (leans[index] ? -y : AutoMovieGeometryVector3.length(adjusted)) * length * length *
+        (profile === LIMITED ? LIMITED_REACH : FARTHEST) <=
       tolerance
     )
       return [];
-    const lack: Vector = leans[index]
+    let fit: IEased["fit"];
+    const lack: IAutoMovieVector3 = leans[index]
       ? beside()
       : closing && !stretches[index]!.source.applied.length
         ? closing
         : braking
-          ? V.scale(change, y / change.y)
+          ? AutoMovieGeometryVector3.scale(change, y / change.y)
           : adjusted;
-    return [{ edge, sign, length, lack, landing: sign > 0 && !braking }];
+    return [{ edge, sign, length, lack, profile, landing: sign > 0 && !braking, ...(fit && { fit }) }];
 
     /**
      * Keep the reaction parallel at both ends of the first cubic over a leaning support.
@@ -196,42 +303,56 @@ export function easeLoads(
      * A lean is no cubic, so `closing` misses its acceleration by the change of its jerk. With no
      * normal force left at the edge, even that small shear would lie outside every friction cone.
      */
-    function beside(): Vector {
+    function beside(): IAutoMovieVector3 {
       const { inner, applied } = stretches[index]!.source;
       // A separate push can require a change of direction unrelated to lift.
       if (applied.length) return { x: 0, y, z: 0 };
-      const plain: Vector = closing ?? { x: 0, y, z: 0 };
+      const plain: IAutoMovieVector3 = closing ?? { x: 0, y, z: 0 };
       // So can a turn, but not where the reaction is nothing at the edge.
-      if (!closing && V.length(readInnerRate(inner, edge, borne!)) > 0)
+      if (!closing && AutoMovieGeometryVector3.length(readInnerRate(inner, edge, borne!)) > 0)
         return plain;
-      let step: number = length / PIECES;
-      for (const second of seconds) {
-        const distance: number = sign * (second - edge);
-        if (distance > near && distance < step) step = distance;
+      let step: number = length * shareAt(profile, 1);
+      // The written Hermite piece ends at the first cut of either way.
+      // A joint can divide it before the lean has another key.
+      for (const knots of [seconds, verticalSeconds]) {
+        for (const second of knots) {
+          const distance: number = sign * (second - edge);
+          if (distance > near && distance < step) step = distance;
+        }
+        if (seconds === verticalSeconds) break;
       }
+      // A calculated knot can merge into the edge. Keep the original
+      // height partition for the interior impulse and use only the
+      // retained neighbour for the shear of the written Hermite cubic.
+      const initial = shear(step, plain);
+      fit = (span) => Math.abs(span - step) <= near ? initial : shear(span, plain);
+      return initial;
+    }
+
+    function shear(step: number, plain: IAutoMovieVector3): IAutoMovieVector3 {
       const dt: number = sign * step;
       if (edge + dt === edge) return plain;
       const next: IMassPoint = read(edge + dt, free!);
       // The two accelerations of the Hermite piece, relative to free flight. The
       // change in velocity gives their mean, the displacement gives their difference.
-      const mean: Vector = V.subtract(
-        V.scale(V.subtract(next.rate, rate), 1 / dt),
+      const mean: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+        AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(next.rate, rate), 1 / dt),
         flying,
       );
-      const bend: Vector = V.scale(
-        V.subtract(
-          V.scale(V.subtract(next.place, start.place), 1 / dt),
-          V.scale(V.add(rate, next.rate), 0.5),
+      const bend: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.subtract(
+          AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(next.place, start.place), 1 / dt),
+          AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(rate, next.rate), 0.5),
         ),
         6 / dt,
       );
-      const a: Vector = V.add(mean, bend);
-      const b: Vector = V.subtract(mean, bend);
+      const a: IAutoMovieVector3 = AutoMovieGeometryVector3.add(mean, bend);
+      const b: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(mean, bend);
       // The correction D acts in full at the edge and by a fraction f at the next
       // knot. Solve (a + D) × (b + f D) = 0 with its vertical component already set.
-      const fraction: number = 1 + (ADDED[1]![2] - 1) * PIECES * step / length;
+      const fraction: number = 1 + (profile[1]![2] - 1) * step / (shareAt(profile, 1) * length);
       const over: number = b.y - fraction * a.y;
-      if (!(over > 0 && b.y + fraction * y > 0))
+      if (over <= 0 || b.y + fraction * y <= 0)
         return closing ? { x: -a.x, y, z: -a.z } : plain;
       const along = (axis: "x" | "z"): number =>
         ((a.y + y) * b[axis] - (b.y + fraction * y) * a[axis]) / over;
@@ -262,12 +383,13 @@ export function easeLoads(
     span: number,
     most: number,
     sign: 1 | -1,
-  ): readonly [length: number, change: number, closing?: Vector] {
+  ): readonly [length: number, change: number, closing?: IAutoMovieVector3, profile?: typeof ADDED] {
     let push: number = most;
-    let closing: Vector | undefined;
+    let closing: IAutoMovieVector3 | undefined;
     let length: number = span;
+    let steepest: number = 0;
     const start: number = edge + sign * span;
-    const cuts = sortSeconds([start, ...seconds.filter((second) =>
+    const cuts = sortSeconds([start, ...verticalSeconds.filter((second) =>
       sign * (second - edge) > near && sign * (start - second) > 0)], near);
     // Work towards the edge in each local cubic. A negative half
     // reverses both the rate difference and the time at a landing.
@@ -298,7 +420,7 @@ export function easeLoads(
         };
         closing = { x: cancel("x"), y: -last, z: cancel("z") };
       }
-      if (!(push > 0)) return [0, 0];
+      if (push <= 0) return [0, 0];
       const needed: number = push * ADDED[PIECES - 1]![2];
       // On one cubic the only interior minimum that can go below zero
       // lies one fifth from the start. Keep an already sound push intact.
@@ -315,8 +437,12 @@ export function easeLoads(
       }
       limitAt(end, last);
       if (first < needed) {
-        length =
-          Math.min(length, sign * (end - edge + (begin - end) * (last - needed) / (last - first)));
+        const crossing = sign * (end - edge + (begin - end) * (last - needed) / (last - first));
+        // The straight lower bound must hold on both sides of every
+        // intervening knot. Two endpoint checks suffice on each cubic.
+        if (sign < 0 && most === Infinity && crossing <= length)
+          return [Math.min(crossing, (push - needed) / steepest), -push, closing, LIMITED];
+        length = Math.min(length, crossing);
         break;
       }
       limitAt(begin, first);
@@ -329,6 +455,7 @@ export function easeLoads(
     // of a key separately because only the rate has to be continuous there.
     function limitAt(second: number, available: number): void {
       if (available >= push) return;
+      steepest = Math.max(steepest, (push - available) / (sign * (second - edge)));
       const slope: number = (1 - ADDED[1]![2]) * PIECES;
       length =
         Math.min(length, sign * (second - edge) * slope * push / (push - available));
@@ -342,11 +469,30 @@ export function easeLoads(
   function stopBehind(edge: number, speed: number): number {
     const threshold: number = -STILL * speed;
     const sinks = (second: number): boolean => read(second, "left").rate.y < threshold;
-    const keys: readonly number[] = [...seconds, ...stretches.map(({ end }) => end)]
-      .filter((second) => second > edge + near).sort((a, b) => a - b);
-    const index: number = keys.findIndex((second) => !sinks(second));
-    if (index < 0) return Infinity;
-    let [from, to]: [number, number] = [keys[index - 1] ?? edge, keys[index]!];
+    if (sortedStopKeys === undefined) {
+      const combined: number[] = [...verticalSeconds];
+      for (let i: number = 0; i < stretches.length; ++i)
+        combined.push(stretches[i]!.end);
+      combined.sort((a, b) => a - b);
+      sortedStopKeys = combined;
+    }
+    const cutoff: number = edge + near;
+    let lo: number = 0;
+    let hi: number = sortedStopKeys.length;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >>> 1;
+      if (sortedStopKeys[mid]! <= cutoff) lo = mid + 1;
+      else hi = mid;
+    }
+    let found: number = -1;
+    for (let i: number = lo; i < sortedStopKeys.length; ++i) {
+      if (!sinks(sortedStopKeys[i]!)) {
+        found = i;
+        break;
+      }
+    }
+    if (found < 0) return Infinity;
+    let [from, to]: [number, number] = [found === lo ? edge : sortedStopKeys[found - 1]!, sortedStopKeys[found]!];
     const span: number = to - from;
     if (span <= near) return to - edge;
     const r0: number = read(from, "right").rate.y - threshold;
@@ -403,12 +549,12 @@ export function easeLoads(
  *
  * They lie on the cubics that are written, so whoever reads the force that lifts the mass reads the one that is played.
  */
-function addedAt(v: number): readonly [way: number, rate: number] {
-  const piece: number = Math.min(PIECES - 1, Math.floor(v * PIECES));
-  const [[way, rate, change], [, , next]] = [ADDED[piece]!, ADDED[piece + 1]!];
+function addedAt(v: number, profile: typeof ADDED): readonly [way: number, rate: number] {
+  const piece: number = v < shareAt(profile, 1) ? 0 : Math.max(1, Math.min(PIECES - 1, Math.floor(v * PIECES)));
+  const [[way, rate, change], [, , next]] = [profile[piece]!, profile[piece + 1]!];
   const [t, bend]: readonly [number, number] = [
-    v - piece / PIECES,
-    (next - change) * PIECES,
+    v - shareAt(profile, piece),
+    (next - change) / (shareAt(profile, piece + 1) - shareAt(profile, piece)),
   ];
   return [
     way + t * (rate + t * (change / 2 + (t * bend) / 6)),
@@ -418,6 +564,10 @@ function addedAt(v: number): readonly [way: number, rate: number] {
 
 /** What is added beside one edge of a flight. */
 interface IEased {
+  /** Refit the edge acceleration to the duration of its recorded cubic. */
+  readonly fit?: (step: number) => IAutoMovieVector3;
+
+  readonly profile: typeof ADDED;
   /** The edge has zero initial reaction, with no reserved braking load. */
   readonly landing: boolean;
 
@@ -431,5 +581,5 @@ interface IEased {
   readonly length: number;
 
   /** The acceleration of the flight less the one that the way has at the edge, metres per second squared. */
-  readonly lack: Vector;
+  readonly lack: IAutoMovieVector3;
 }

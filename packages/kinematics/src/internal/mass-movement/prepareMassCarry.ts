@@ -1,11 +1,11 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieStagedCurve,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMassCourse } from "./IMassCourse";
@@ -21,7 +21,7 @@ import { placeStretchContacts } from "./placeStretchContacts";
 import { prepareContactCarry } from "./prepareContactCarry";
 import { readMassBase } from "./readMassBase";
 
-const NONE: Vector = { x: 0, y: 0, z: 0 };
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const REST: IMassPoint = { place: NONE, rate: NONE };
 
 /**
@@ -45,7 +45,7 @@ export function prepareMassCarry(
   leans: readonly (IMassLean | null)[],
   leaders: readonly (IMassLaid | undefined)[],
   leads: readonly (readonly IMassLed[])[],
-): (stretch: number, second: number, side: AutoMovieCompilerSide) => IMassPoint {
+): (stretch: number, second: number, side: AutoMovieCompilerSide, bearer?: IMassTrack.Bearer) => IMassPoint {
   if (base) return (index, second, side) => {
     const lean: IMassLean | null = level ? null : leans[index]!;
     return lean
@@ -53,6 +53,8 @@ export function prepareMassCarry(
       : readMassBase(base, frame, second, side);
   };
 
+  const risePlace: Float64Array = new Float64Array(3);
+  const riseRate: Float64Array = new Float64Array(3);
   const own = stretches.map((stretch, index) => {
     const lean: IMassLean | null = level ? null : leans[index]!;
     if (lean) return carryLeant(lean, stretch);
@@ -64,27 +66,27 @@ export function prepareMassCarry(
     ) => upright)
     )
       return alone;
-    const from: Vector = readRise(rise, begin, "right").place;
-    return (second: number, side: AutoMovieCompilerSide): IMassPoint => {
+    const from: IAutoMovieVector3 = readRise(rise, begin, "right").place;
+    return (second: number, side: AutoMovieCompilerSide, bearer?: IMassTrack.Bearer): IMassPoint => {
       const [{ place, rate }, risen]: readonly IMassPoint[] = [
-        alone(second, side),
+        alone(second, side, bearer),
         readRise(rise, second, side),
       ];
       return {
-        place: V.add(place!, V.subtract(risen!.place, from)),
-        rate: V.add(rate!, risen!.rate),
+        place: AutoMovieGeometryVector3.add(place!, AutoMovieGeometryVector3.subtract(risen!.place, from)),
+        rate: AutoMovieGeometryVector3.add(rate!, risen!.rate),
       };
     };
   });
-  const before: Vector[] = [];
-  let sum: Vector = NONE;
+  const before: IAutoMovieVector3[] = [];
+  let sum: IAutoMovieVector3 = NONE;
   for (const [index, { end }] of stretches.entries()) {
     before.push(sum);
-    sum = V.add(sum, own[index]!(end, "left").place);
+    sum = AutoMovieGeometryVector3.add(sum, own[index]!(end, "left").place);
   }
-  return (index, second, side) => {
-    const { place, rate }: IMassPoint = own[index]!(second, side);
-    return { place: V.add(before[index]!, place), rate };
+  return (index, second, side, bearer) => {
+    const { place, rate }: IMassPoint = own[index]!(second, side, bearer);
+    return { place: AutoMovieGeometryVector3.add(before[index]!, place), rate };
   };
 
   /** How the joints place the mass over its root. */
@@ -93,14 +95,16 @@ export function prepareMassCarry(
     second: number,
     side: AutoMovieCompilerSide,
   ): IMassPoint {
-    const [place, rate]: readonly [Float64Array, Float64Array] = [
-      new Float64Array(3),
-      new Float64Array(3),
-    ];
-    Cubic.readStagedCurve(rise, second, side, place, rate);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      rise,
+      second,
+      side,
+      risePlace,
+      riseRate,
+    );
     return {
-      place: frame.enter({ x: place[0]!, y: place[1]!, z: place[2]! }),
-      rate: frame.enter({ x: rate[0]!, y: rate[1]!, z: rate[2]! }),
+      place: frame.enter({ x: risePlace[0]!, y: risePlace[1]!, z: risePlace[2]! }),
+      rate: frame.enter({ x: riseRate[0]!, y: riseRate[1]!, z: riseRate[2]! }),
     };
   }
 
@@ -108,10 +112,10 @@ export function prepareMassCarry(
     { read }: IMassLean,
     { begin }: IMassStretch,
   ): (second: number, side: AutoMovieCompilerSide) => IMassPoint {
-    const from: Vector = read(begin, "right").place;
+    const from: IAutoMovieVector3 = read(begin, "right").place;
     return (second, side) => {
       const { place, rate }: IMassPoint = read(second, side);
-      return { place: V.subtract(place, from), rate };
+      return { place: AutoMovieGeometryVector3.subtract(place, from), rate };
     };
   }
 
@@ -119,32 +123,32 @@ export function prepareMassCarry(
   function carryLed(
     { begin }: IMassStretch,
     own: readonly IMassLed[],
-    alone: (second: number, side: AutoMovieCompilerSide) => IMassPoint,
-  ): (second: number, side: AutoMovieCompilerSide) => IMassPoint {
+    alone: IMassTrack["read"],
+  ): IMassTrack["read"] {
     if (own.length === 0) return alone;
-    const since = (read: IMassLed["read"]): IMassLed["read"] => {
-      const from: Vector = read(begin, "right").place;
-      return (second, side) => {
-        const { place, rate }: IMassPoint = read(second, side);
-        return { place: V.subtract(place, from), rate };
+    const since = (read: IMassTrack["read"]): IMassTrack["read"] => {
+      const from: IAutoMovieVector3 = read(begin, "right").place;
+      return (second, side, bearer) => {
+        const { place, rate }: IMassPoint = read(second, side, bearer);
+        return { place: AutoMovieGeometryVector3.subtract(place, from), rate };
       };
     };
     const ways: readonly IMassLed["read"][] = own.map(({ read }) =>
       since(read),
     );
-    const beside: IMassLed["read"] | null = level && since(level.read);
-    return (second, side) => followMassLeads(
+    const beside: IMassTrack["read"] | null = level && since(level.read);
+    return (second, side, bearer) => followMassLeads(
       own,
-      alone(second, side),
+      alone(second, side, bearer),
       ways.map((read) => read(second, side)),
-      beside && beside(second, side),
+      beside && beside(second, side, bearer),
     );
   }
 
   /** What one stretch adds since its begin. */
   function carryAlone(
     stretch: IMassStretch,
-  ): (second: number, side: AutoMovieCompilerSide) => IMassPoint {
+  ): IMassTrack["read"] {
     const { law, begin, holders, source: { contacts } } = stretch;
     if (law === "free") return () => REST;
     if (law === "borne") {
@@ -152,27 +156,27 @@ export function prepareMassCarry(
       const known: readonly IMassLaid[] = holders.flatMap(
         (holder) => leaders[holder] ?? [],
       );
-      const from: readonly Vector[] = known.map(
+      const from: readonly IAutoMovieVector3[] = known.map(
         (one) => one.read(begin, "right").place,
       );
-      return (second, side) => known.reduce<IMassPoint>((total, one, index) => {
-        const { place, rate }: IMassPoint = one.read(second, side);
+      return (second, side, bearer) => known.reduce<IMassPoint>((total, one, index) => {
+        const { place, rate }: IMassPoint = bearer ? bearer(one, second, side) : one.read(second, side);
         return {
-          place: V.addScaled(
+          place: AutoMovieGeometryVector3.addScaled(
             total.place,
-            V.subtract(place, from[index]!),
+            AutoMovieGeometryVector3.subtract(place, from[index]!),
             1 / known.length,
           ),
-          rate: V.addScaled(total.rate, rate, 1 / known.length),
+          rate: AutoMovieGeometryVector3.addScaled(total.rate, rate, 1 / known.length),
         };
       }, REST);
     }
     if (!level) return () => REST;
-    const from: Vector = level.read(begin, "right").place;
+    const from: IAutoMovieVector3 = level.read(begin, "right").place;
     const placed = placeStretchContacts(stretch, begin, "right");
     if (!placed.length) return () => REST;
     if (law === "swings") {
-      const pivot: Vector = V.mean(
+      const pivot: IAutoMovieVector3 = AutoMovieGeometryVector3.mean(
         placed.flatMap(({ corners }) => corners.map(frame.enter)),
       );
       const [x, z]: readonly [number, number] = [
@@ -195,16 +199,16 @@ export function prepareMassCarry(
         };
       };
     }
-    const normal: Vector = V.mean(
+    const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.mean(
       placed.map((one) => (one.normal ? frame.enter(one.normal) : NONE)),
     );
-    const rise = (way: Vector): number => (Math.abs(normal.y) > WALL
+    const rise = (way: IAutoMovieVector3): number => (Math.abs(normal.y) > WALL
       ? -(normal.x * way.x + normal.z * way.z) / normal.y
       : 0);
     return (second, side) => {
       const { place, rate }: IMassPoint = level.read(second, side);
       return {
-        place: { x: 0, y: rise(V.subtract(place, from)), z: 0 },
+        place: { x: 0, y: rise(AutoMovieGeometryVector3.subtract(place, from)), z: 0 },
         rate: { x: 0, y: rise(rate), z: 0 },
       };
     };

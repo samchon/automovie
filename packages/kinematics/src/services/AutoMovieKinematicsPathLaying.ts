@@ -1,5 +1,7 @@
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieEnvironmentGroundGeometry,
+  IAutoMovieMotionInterval,
   IAutoMovieRigSolid,
   IAutoMovieRigSurface,
   IAutoMovieRigidTransform,
@@ -9,8 +11,11 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
+import type { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 
+import { admitLinkWindow } from "../internal/path-laying/admitLinkWindow";
 import { layWay } from "../internal/path-laying/layWay";
 
 /** Lay a way in space before time runs along it. */
@@ -33,7 +38,9 @@ export namespace AutoMovieKinematicsPathLaying {
     readonly type: "course";
 
     /** The course. A coordinate at a rate has no way in space. */
-    readonly course: Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>;
+    readonly course: AutoMovieResolvedNumbers<
+      Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>
+    >;
 
     /** The frame that follows it as it is at the begin, in the course's frame. */
     readonly start: IEnd;
@@ -61,6 +68,12 @@ export namespace AutoMovieKinematicsPathLaying {
      * @exclusiveMinimum 0
      */
     readonly duration?: number;
+
+    /**
+     * For a timed point course, use absolute seconds for points, attitude keys and
+     * resulting parameters. Absent, the parameter is a share from zero to one.
+     */
+    readonly clock?: IAutoMovieMotionInterval;
 
     /** Surface that it lies on, in the course's frame, or `null`. */
     readonly surface: IAutoMovieRigSurface | null;
@@ -93,11 +106,12 @@ export namespace AutoMovieKinematicsPathLaying {
   export interface IHeights {
     /**
      * The grounds, such as a road beside a field. Where two of them lie over each other,
-     * the earlier one is met.
-     *
-     * @minItems 1
+     * the earlier one is met. The list can be empty beside `decks`.
      */
     readonly grounds: readonly IAutoMovieEnvironmentGroundGeometry[];
+
+    /** Hanging decks, which are met after the grounds. Absent, none. */
+    readonly decks?: readonly IDeck[];
 
     /**
      * Metres along the way on which the body stands, between its outermost contacts. It
@@ -106,6 +120,28 @@ export namespace AutoMovieKinematicsPathLaying {
      * @exclusiveMinimum 0
      */
     readonly span: number;
+  }
+
+  /**
+   * A cord between two still holds that the body on the way loads alone, such as a rope bridge. The way
+   * meets it as it hangs at rest while the whole body stands on one point there.
+   */
+  export interface IDeck {
+    /** Id of the body, for the findings. */
+    readonly id: string;
+
+    /** The cord in the world with what lies on it, as Physics asks for it. */
+    readonly cord: AutoMoviePhysicsCordMechanics.ISpanProps;
+
+    /**
+     * Metres across it on which something can stand.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+
+    /** Kilograms of the body on the way, or `null` where they are not known. */
+    readonly mass: number | null;
   }
 
   /** The way of a free end from one place to another. */
@@ -217,15 +253,43 @@ export namespace AutoMovieKinematicsPathLaying {
    *   of a border is passed all the same, and the first ground goes on by its own rule where none is.
    * - A tolerance of 0 becomes that of the engine, and one that asks for too much is
    *   met as nearly as the most pieces allow.
+   * - When an interval is too short to store a point spline's cubic, quadratic
+   *   pieces can preserve its endpoint velocities within the distance tolerance.
+   *   A warning names the possible change of bend. An unrepresentable curve
+   *   gives an error and no way.
    * - A course on which nothing leads away from the begin is a way that stands: its length
    *   is 0 and all points are passed at 1.
    *
    * The cost grows with the points and the pieces, and over a ground with the length of the
    * way over that of the body.
+   *
+   * @param work Optional observer of this way alone, charged before each spline, reading and rest of a
+   *   deck. It is not kept and changes no answer. One that throws leaves no answer.
    */
   export function lay(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<ILaid, ILaid | null> {
-    return layWay(props);
+    return layWay(props, work);
+  }
+
+  /** Inputs for continuous link crossing admissibility (#8813). */
+  export type ILinkAdmissionProps = admitLinkWindow.IProps;
+
+  /** Three-valued continuous link crossing verdict (`"open"`, `"undecided"`, or `"refused"`). */
+  export type LinkAdmissionVerdict = admitLinkWindow.Verdict;
+
+  /** Continuous crossing admission result retaining longest certain and possible spans (#8813). */
+  export type ILinkAdmissionResult = admitLinkWindow.IResult;
+
+  /**
+   * Compute continuous three-valued crossing admissibility (`"open"`, `"undecided"`, or `"refused"`)
+   * inside a domain after intersecting reach/control spans and complementing proven blocked and
+   * undecided bracket spans, retaining longest certain and possible spans before duration filtering (#8813).
+   */
+  export function admitLink(
+    props: ILinkAdmissionProps,
+  ): ILinkAdmissionResult {
+    return admitLinkWindow(props);
   }
 }

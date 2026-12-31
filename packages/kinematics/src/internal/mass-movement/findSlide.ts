@@ -7,8 +7,8 @@ export function findSlide(
   slid: readonly AutoMovieKinematicsMassMovement.ISlide[],
   { begin, end, side }: IMassSpan,
 ): AutoMovieKinematicsMassMovement.ISlide | undefined {
-  if (begin === end && side !== undefined)
-    return slid.find(({ interval }) => holdsAt(interval, begin, side));
+  if (begin === end)
+    return slid.find(({ interval }) => holdsAt(interval, begin, side ?? "right"));
   const middle: number = begin + (end - begin) / 2;
   if (begin < end && (middle === begin || middle === end))
     return slid.find(({ interval }) => holdsAt(interval, middle, middle === end ? "left" : "right"));

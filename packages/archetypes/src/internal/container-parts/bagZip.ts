@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -32,9 +32,9 @@ export function bagZip(
     ? size.height
     : opening === "open"
       ? sum<string>(pocketTop, zip.radius)
-      : difference<string>(size.height, wall + zip.radius);
+      : difference<string>(size.height, sum<never>(wall, zip.radius));
   const z: Measure = over
-    ? difference<string>(scaled<string>(build.seam - 0.5, size.depth), zip.radius)
+    ? difference<string>(scaled<string>(difference<never>(build.seam, 0.5), size.depth), zip.radius)
     : opening === "open"
       ? sum<string>(face, zip.radius)
       : face;
@@ -46,14 +46,14 @@ export function bagZip(
   // The tab lies toward the front on a top, and hangs down a front.
   const lay = over ? "x+y" : "x+z";
   const pull: IObjectPart.Point = over
-    ? [start, sum<string>(y, 2 * zip.radius), sum<string>(z, 0.5 * pullLength)]
-    : [start, difference<string>(y, 0.5 * pullLength), sum<string>(z, 2 * zip.radius)];
+    ? [start, sum<string>(y, scaled<never>(2, zip.radius)), sum<string>(z, scaled<never>(0.5, pullLength))]
+    : [start, difference<string>(y, scaled<never>(0.5, pullLength)), sum<string>(z, scaled<never>(2, zip.radius))];
   const tall: Measure = scaled<string>(pocket.height, size.height);
   return {
     pieces: {
       ...(opening === "open"
         ? {
-            pocket: boxPiece([length, tall, 2 * zip.radius], {
+            pocket: boxPiece([length, tall, scaled<never>(2, zip.radius)], {
               matter,
               at: [0, difference<string>(pocketTop, scaled<string>(0.5, tall)), z],
             }),
@@ -66,8 +66,8 @@ export function bagZip(
       }),
       zipTab: boxPiece(
         over
-          ? [2 * zip.radius, 2 * zip.radius, pullLength]
-          : [2 * zip.radius, pullLength, 2 * zip.radius],
+          ? [scaled<never>(2, zip.radius), scaled<never>(2, zip.radius), pullLength]
+          : [scaled<never>(2, zip.radius), pullLength, scaled<never>(2, zip.radius)],
         { matter: "steel", on: "zipSlide", at: pull },
       ),
     },
@@ -86,7 +86,7 @@ export function bagZip(
         at: pull,
         // Along the tab to its free end.
         turn: over ? BAR_LAYS["z+y"].site : OBJECT_TURNS.DOWN_FACING_POS_Z,
-        surface: { type: "rectangle", width: pullLength, depth: 2 * zip.radius },
+        surface: { type: "rectangle", width: pullLength, depth: scaled<never>(2, zip.radius) },
         matter: "steel",
       },
     },

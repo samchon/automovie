@@ -1,6 +1,7 @@
 import type { AutoMovieGeometrySparseQuadratic } from "../../math/optimization/AutoMovieGeometrySparseQuadratic";
 import type { IQuadraticData } from "./IQuadraticData";
 import type { IQuadraticEdge } from "./IQuadraticEdge";
+import { prepareKktFactor } from "./prepareKktFactor";
 import { solveQuadraticInterior } from "./quadraticProgram/solveQuadraticInterior";
 import { refuseSparseQuadratic } from "./refuseSparseQuadratic";
 import type { ISparseQuadraticConic } from "./sparseQuadratic/ISparseQuadraticConic";
@@ -19,12 +20,13 @@ import { sameSparseQuadraticValues } from "./sparseQuadratic/sameSparseQuadratic
  * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the cones and
  * the update of their data
  * @param pattern The Hessian's and the constraints' patterns.
- * @returns A solver that reuses the elimination tree while the conic row
- * pattern agrees and the initial factor across consecutive right-hand-side
- * updates.
+ * @param prepareFactor Order the graph and prepare a numeric binder for its slots.
+ * @returns A solver that reuses the elimination tree while the conic slots
+ * agree and the initial factor across consecutive right-hand-side updates.
  */
 export function prepareSparseQuadratic(
   pattern: AutoMovieGeometrySparseQuadratic.IPattern,
+  prepareFactor: typeof prepareKktFactor = prepareKktFactor,
 ): AutoMovieGeometrySparseQuadratic.IPrepared {
   const hessian: AutoMovieGeometrySparseQuadratic.IMatrix =
     bindSparseQuadraticMatrix(pattern.hessian, true);
@@ -54,6 +56,20 @@ export function prepareSparseQuadratic(
   );
   const active: Uint8Array = new Uint8Array(count);
   let latest: ISparseQuadraticConic | undefined;
+
+  function factorFor(data: IQuadraticData): ISparseQuadraticConic["factor"] {
+    // The variable count and Hessian slots belong to this preparation.
+    // A different finite side or source row can still give the same KKT
+    // layout. Rebind its signed coefficients and cone diagonal independently.
+    if (!latest || latest.data.m !== data.m || latest.data.rows.length !== data.rows.length)
+      return prepareFactor(data);
+    const prior: IQuadraticData = latest.data;
+    for (let i = 0; i < data.columns.length; ++i)
+      if (prior.columns[i] !== data.columns[i]) return prepareFactor(data);
+    for (let i = 0; i < data.rows.length; ++i)
+      if (prior.rows[i] !== data.rows[i]) return prepareFactor(data);
+    return latest.factor;
+  }
 
   return {
     solve(
@@ -121,6 +137,7 @@ export function prepareSparseQuadratic(
             active.slice(),
             m,
             equalities,
+            factorFor,
           ));
       const b: Float64Array = conic.data.b;
       let equality: number = 0;
@@ -186,8 +203,10 @@ export function prepareSparseQuadratic(
         );
         conic.numeric = numeric;
       }
-      const stateBuffer: Float64Array = (conic.stateBuffer ??=
-        new Float64Array(n + 2 * m));
+      conic.stateBuffer ??=
+        new Float64Array(n + 2 * m);
+      const stateBuffer: Float64Array = conic.stateBuffer;
+
       stateBuffer.fill(0);
       const result: ReturnType<typeof solveQuadraticInterior> = solveQuadraticInterior(
         numeric.scaled,

@@ -6,7 +6,7 @@ Use established methods and published values when available. Never invent laws o
 
 ## Licenses
 
-Check each file's license before copying. Code licenses do not cover models, checkpoints, datasets or captures.
+Check each file's license before copying. Require separate license coverage for models, checkpoints, datasets and captures.
 
 - Copy or port works under MIT, BSD, Apache-2.0, zlib, ISC, Boost, CC0 or in the public domain.
 - For MPL, LGPL, GPL, AGPL and EPL, take only principles. Never copy source or port it line by line.
@@ -14,12 +14,4 @@ Check each file's license before copying. Code licenses do not cover models, che
 
 ## References
 
-Name and link every source, including papers, standards and datasets. Summarize what you used.
-
-```ts
-/** @reference [three.js](https://github.com/mrdoob/three.js): the softened step of its toon shading */
-```
-
-Put the tag on the code using the work in `src/internal/`, never a public declaration or caller. Move such code out of public declarations into `src/internal/`.
-
-Open the source itself before you cite it. Delete a reference when its code goes.
+Open each source before citing it. In the implementing code's JSDoc in `src/internal/`, use `@reference` to name and link each paper, standard, dataset or source implementation and summarize what the code uses. Move referenced code out of public declarations, never tag a caller or cite a skill as a source, and remove the reference with the code that uses it.

@@ -20,29 +20,33 @@ export function prepareLocalPopulationPoint(
   layout: IAutoMoviePopulationLayout,
   block?: Pick<IAutoMoviePopulationBlock, "offset" | "facing">,
   prepared?: IPopulationPreparedLayouts,
+  planOnly: boolean = false,
 ): PopulationPointReader {
   const point: PopulationPointReader = prepareLayoutPoint(
     population,
     layout,
     prepared,
   );
-  const height =
-    layout.kind === "scatter" && layout.ground !== undefined
-      ? AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround({
-          height: layout.ground,
-        })
-      : undefined;
+  const rule = !planOnly && layout.kind === "scatter" ? layout.ground : undefined;
+  const height = rule === undefined
+    ? undefined
+    : prepared?.height(rule) ??
+      AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround({ height: rule });
   if (block === undefined && height === undefined) return point;
   const { world: inPopulation } = preparePopulationFrame({
     anchor: { x: block?.offset?.x ?? 0, y: 0, z: block?.offset?.z ?? 0 },
     facingDeg: block?.facing ?? 0,
   });
-  const { world: inWorld } = preparePopulationFrame(population);
+  if (height === undefined)
+    return (slot, ratios): IAutoMovieVector3 | null => {
+      const own: IAutoMovieVector3 | null = point(slot, ratios);
+      return own === null ? null : inPopulation(own);
+    };
+  const { world: inWorld } = prepared?.frame ?? preparePopulationFrame(population);
   return (slot, ratios): IAutoMovieVector3 | null => {
     const own: IAutoMovieVector3 | null = point(slot, ratios);
     if (own === null) return null;
     const at: IAutoMovieVector3 = inPopulation(own);
-    if (height === undefined) return at;
     const { x, z } = inWorld(at);
     return { ...at, y: at.y + height(x, z) };
   };

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
+import type { AutoMovieArchetypePoloMallet } from "../models/sport/equipment/AutoMovieArchetypePoloMallet";
 
 /**
  * What a polo mallet measures where its author says nothing: a level head, and

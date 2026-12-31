@@ -57,26 +57,59 @@ export function readWindBlades(
   for (const vertices of pieces.values()) {
     let low: number = Infinity;
     let high: number = -Infinity;
+    let lowX: number = 0;
+    let lowY: number = 0;
+    let lowZ: number = 0;
+    let lowCount: number = 0;
+    let highX: number = 0;
+    let highY: number = 0;
+    let highZ: number = 0;
+    let highCount: number = 0;
     for (const i of vertices) {
-      low = Math.min(low, uv.getY(i));
-      high = Math.max(high, uv.getY(i));
+      const v: number = uv.getY(i);
+      const hitsLow: boolean = v <= low;
+      const hitsHigh: boolean = v >= high;
+      if (!hitsLow && !hitsHigh) continue;
+      const px: number = position.getX(i);
+      const py: number = position.getY(i);
+      const pz: number = position.getZ(i);
+      if (v < low) {
+        low = v;
+        lowX = px;
+        lowY = py;
+        lowZ = pz;
+        lowCount = 1;
+      } else if (v === low) {
+        lowX += px;
+        lowY += py;
+        lowZ += pz;
+        ++lowCount;
+      }
+      if (v > high) {
+        high = v;
+        highX = px;
+        highY = py;
+        highZ = pz;
+        highCount = 1;
+      } else if (v === high) {
+        highX += px;
+        highY += py;
+        highZ += pz;
+        ++highCount;
+      }
     }
     if (high <= low)
       return `the texture v of a piece of ${vertices.length} vertices does not rise from its anchor to its tip`;
-    const at = (v: number): [number, number, number] => {
-      const sum: [number, number, number] = [0, 0, 0];
-      let n: number = 0;
-      for (const i of vertices)
-        if (uv.getY(i) === v) {
-          sum[0] += position.getX(i);
-          sum[1] += position.getY(i);
-          sum[2] += position.getZ(i);
-          ++n;
-        }
-      return [sum[0] / n, sum[1] / n, sum[2] / n];
-    };
-    const from: [number, number, number] = at(low);
-    const to: [number, number, number] = at(high);
+    const from: [number, number, number] = [
+      lowX / lowCount,
+      lowY / lowCount,
+      lowZ / lowCount,
+    ];
+    const to: [number, number, number] = [
+      highX / highCount,
+      highY / highCount,
+      highZ / highCount,
+    ];
     for (const i of vertices) {
       base.set(from, 3 * i);
       tip.set(to, 3 * i);

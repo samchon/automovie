@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
+import type { AutoMovieArchetypeMixer } from "../models/architecture/interior/AutoMovieArchetypeMixer";
 import { mixerTap } from "./interior/mixerTap";
 import { times } from "./mechanism/times";
 
@@ -12,6 +12,7 @@ export function declareMixerPart(
   params: AutoMovieArchetypeMixer.IParams = {},
 ): IAutoMoviePartAssembly {
   const { leverTurn = 45, material = "brass", mass = 1.5, stream, bodyDrawing } = params;
+  const cold: boolean = params.leverOrigin === "cold";
   return mixerTap(
     {
       height: params.bodyHeight ?? 0.16,
@@ -25,13 +26,13 @@ export function declareMixerPart(
       lift: params.leverLift ?? 30,
     },
     {
-      turn: "tap",
-      grip: "grip",
-      range: [times(-1, leverTurn), leverTurn],
+      turn: cold ? "lever" : "tap",
+      grip: cold ? "leverGrip" : "grip",
+      range: [cold ? 0 : times(-1, leverTurn), leverTurn],
       material,
       mass,
       stream,
-      drawings: bodyDrawing === undefined ? undefined : { "body-body": bodyDrawing },
+      drawings: bodyDrawing === undefined ? params.drawings : { ...params.drawings, "body-body": bodyDrawing },
     },
   );
 }

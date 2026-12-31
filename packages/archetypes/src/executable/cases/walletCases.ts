@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
+import { AutoMovieArchetypeWallet } from "../../templates/props/AutoMovieArchetypeWallet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -16,9 +16,10 @@ type Changes = Partial<
 >;
 
 const wallet = (changes: Changes = {}) =>
-  AutoMovieArchetypeWallet.create({
+  AutoMovieArchetypeWallet.part({
     ...W,
     ...changes,
+    kg: changes.mass ?? W.mass,
   });
 
 /** A thicker wallet of an author's sizes that opens flat; not measured. */
@@ -104,7 +105,10 @@ export const walletCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("upperCardMouth", "z", 0),
       facingPromise("spine", "x", 180),
       facingPromise("rightFlap", "x", 0),
-      partReaches("spineHide", "x", "min", -W.width / 2),
+      // The 110 mm span ends at the straight edges. The closed back bows another 3.6 mm.
+      partReaches("spineHide", "x", "min", -0.0586),
+      ...placedAt("spine", { x: -0.0586, y: 0.009 }),
+      partReaches("spineHide", "x", "max", -0.055 + LEATHER),
       partReaches("lowerLeaf", "x", "max", W.width / 2),
       partReaches("upperLeaf", "y", "max", W.thickness),
       ...openedTo(0),

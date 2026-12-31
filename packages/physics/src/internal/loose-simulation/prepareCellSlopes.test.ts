@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { keepSlopes } from "./keepSlopes";
 import { prepareCellSlopes } from "./prepareCellSlopes";
+import { withLooseWorkspace } from "./withLooseWorkspace";
 
 test("a sweep transforms each active tetrahedron once until the wear or mesh changes", (): void => {
   const identity: number[] = [1, 0, -0, 0, 1, 0, 0, 0, 1];
@@ -21,6 +22,23 @@ test("a sweep transforms each active tetrahedron once until the wear or mesh cha
       for (const cell of repeated ? [1, 0, 1, 0, 0] : [1, 0])
         assert.deepEqual(at(cell), keepSlopes(source, wear, cell));
       assert.equal(reads, 72);
+
+      let work = 0, live = 0;
+      withLooseWorkspace({
+        debit(resource, n = 1) {
+          if (resource === "operations") work += n;
+        },
+        reserve(bytes) {
+          live += bytes;
+          return () => { live -= bytes; };
+        },
+      }, (workspace) => {
+        const observed = prepareCellSlopes(source, wear, repeated, workspace);
+        for (const cell of [1, 0, 1, 0, 0]) assert.deepEqual(observed(cell), keepSlopes(source, wear, cell));
+        assert.equal(work, repeated ? 2 : 5);
+        assert.equal(live, work * 12 * Float64Array.BYTES_PER_ELEMENT);
+      });
+      assert.equal(live, 0);
     }
   }
 });

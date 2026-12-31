@@ -10,6 +10,7 @@ import { both, passing, rest } from "../../../scaffold/production/src/examples/p
 import { type ILine, speaks } from "../../../scaffold/production/src/examples/speaks";
 import { START } from "../../../scaffold/production/src/examples/stage";
 import { walks } from "../../../scaffold/production/src/examples/walks";
+import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
 
 /** The shipped folder of examples. */
 const EXAMPLES: string = resolve(
@@ -43,9 +44,10 @@ function inside<Type extends IAutoMovieStagingStatement["type"]>(group: IAutoMov
 }
 
 describe("the examples of a new production", (): void => {
-  test("each example declares a scene with an opening-pose suite or helps the others", (): void => {
+  test("each example declares a tested scene or place or helps the others", (): void => {
     assert.deepStrictEqual(
-      [...HELPERS, ...SCENES.map(([name]: readonly [string, string]): string => name)].sort(),
+      [...HELPERS, "teaRoom", ...SCENES.map(([name]: readonly [string, string]): string => name)]
+        .sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
       readdirSync(EXAMPLES).map((file: string): string => basename(file, ".ts")).sort(),
     );
     for (const [name, suite] of SCENES)
@@ -125,7 +127,7 @@ describe("the helpers of the examples", (): void => {
     ],
   };
 
-  test("the mouth takes the shape of each sound for its share of the word", (): void => {
+  test("dialogue cue gives each sound its share of the word", (): void => {
     const act: IAutoMovieStagingGroup = speaks(line);
     const { tracks } = act;
     assert.ok(tracks?.source.type === "intervals");
@@ -140,14 +142,25 @@ describe("the helpers of the examples", (): void => {
     assert.equal(tracks.end, "end");
   });
 
-  test("a letter that is no sound is told and passed over, and a line without a sound is refused", (): void => {
+  test("dialogue cue refuses an empty recording by name before reading its timing", (): void => {
+    const files = AutoMovieCliScaffold.create({ kind: "production", name: "speech", title: "Speech" });
+    for (const name of ["speaks", "dialogueShot"])
+      assert.equal(files[`src/examples/${name}.ts`], readFileSync(resolve(EXAMPLES, `${name}.ts`), "utf8").replace(/\r\n/gu, "\n"));
+    assert.throws(() => speaks({ ...line, words: [] }), /"greets" has no words/u);
+  });
+
+  test("dialogue cue keeps the readable sounds and reports a line without a sound", (): void => {
     const warn = vi.spyOn(console, "warn").mockImplementation((): void => {});
     try {
       const { tracks } = speaks({ ...line, words: [{ ...line.words[0]!, phonemes: "7a" }] });
       assert.ok(tracks?.source.type === "intervals");
       assert.deepEqual(tracks.source.cues.map(({ shape, begin, end }): unknown => [shape, begin, end]), [["aa", 0, 0.5]]);
       assert.match(String(warn.mock.calls[0]?.[0]), /^greets: .*"7"/u);
+      assert.equal(warn.mock.calls.length, 1);
       assert.throws((): void => void speaks({ ...line, words: [{ ...line.words[0]!, phonemes: "7" }] }), /"greets" has no sounds/u);
+      assert.match(String(warn.mock.calls[1]?.[0]), /error \$input\.chunks\[0\]\.phonemes/u);
+      assert.match(String(warn.mock.calls[2]?.[0]), /warning \$input\.visemes/u);
+      assert.equal(warn.mock.calls.length, 3);
     } finally {
       warn.mockRestore();
     }

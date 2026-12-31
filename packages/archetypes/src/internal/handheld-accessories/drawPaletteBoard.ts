@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypePalette } from "../models/props/equipment/AutoMovieArchetypePalette";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -36,7 +36,7 @@ export function drawPaletteBoard(
           { center: { x: 0, y: 0 }, radii: { x: width, y: depth }, from: -112.5, to: 180 },
           ...HOLLOW.map(([across, down]) => ({
             x: scaled<Dimension>(across, width),
-            y: sum(scaled<Dimension>(-down, depth), scaled<Dimension>(down - 1, hole)),
+            y: sum(scaled<Dimension>(scaled<never>(-1, down), depth), scaled<Dimension>(difference<never>(down, 1), hole)),
           })),
         ],
         quantity("thickness"),

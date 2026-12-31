@@ -1,6 +1,7 @@
 /**
- * Two groups keep a distance, for example a wheel from its guard, or a boom from
- * what carries it.
+ * Two groups keep a distance, or distinct copies of one repeated use keep a
+ * distance from one another when that repeated use appears in both {@link a}
+ * and {@link b}.
  */
 export interface IAutoMovieRigRelationApart {
   /** The variant. */
@@ -27,9 +28,9 @@ export interface IAutoMovieRigRelationApart {
   readonly gap: number;
 
   /**
-   * Metres by which it may be missed and still counts.
+   * Permitted shortfall in metres. Omit to use the compiler's placement accuracy.
    *
    * @exclusiveMinimum 0
    */
-  readonly tolerance: number;
+  readonly tolerance?: number;
 }

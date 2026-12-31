@@ -2,6 +2,7 @@ import type { IAutoMovieModelRepeat } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelInput } from "./IModelInput";
 import { ModelIssues } from "./ModelIssues";
 import { expandModel } from "./expandModel";
@@ -13,6 +14,90 @@ const BASE: IModelInput = {
 };
 const POST = { id: "post", shape: { type: "box", width: 1, height: 1, depth: 1 } } as const;
 const ACROSS = { x: 1, y: 0, z: 0 };
+
+test("a crossed line uses two copy numbers and cycles colors independently of the stride", () => {
+  const repeat: IAutoMovieModelRepeat = {
+    parts: ["post"], course: { type: "line", along: "y", align: "min" },
+    count: 3, first: 1, spacing: 2,
+    cross: { along: "x", count: 2, first: 1, spacing: 4 },
+    colors: { post: ["#110000", "#220000", "#330000"] },
+    sites: [{ id: "top", at: { part: "post" } }],
+  };
+  const expanded = expandModel({ ...BASE, parts: [POST], repeats: [repeat] }, none());
+  const rows = expanded.model.parts.map((part) => {
+    const { x, y } = expanded.frame(part, identity)!.translation;
+    return [part.id, x, y, part.color];
+  });
+  assert.deepEqual(rows, [
+    ["post-1-1", 0, 0, "#110000"], ["post-1-2", 0, 2, "#220000"], ["post-1-3", 0, 4, "#330000"],
+    ["post-2-1", 4, 0, "#220000"], ["post-2-2", 4, 2, "#330000"], ["post-2-3", 4, 4, "#110000"],
+  ]);
+  assert.deepEqual(expanded.model.sites.map(({ at }) => at.part), rows.map(([id]) => id));
+});
+
+test("fills the ordered complement of overlapping cuts and ends a cell at its own opening", () => {
+  const course = { type: "line", length: 8, along: "x", align: "center" } as const;
+  const exclude = [[1, 3], [-2, 1.5], [-6, -3], [3.25, 3.25]] as const;
+  const base = { ...BASE, parts: [POST] };
+  const { model, frame } = expandModel({ ...base, repeats: [
+    { parts: ["post"], course, fill: { length: "width", exclude } },
+  ] }, none());
+  assert.deepEqual(model.parts.map((part) => [
+    frame(part, identity)!.translation.x, part.shape.type === "box" && part.shape.width,
+  ]), [[-2.5, 1], [3.5, 1]]);
+  const posts = expandModel({ ...base, repeats: [{
+    parts: ["post"], course: { ...course, space: "start" },
+    spacing: { most: 0.5 }, fill: { exclude },
+    sites: [{ id: "end", at: { part: null, copy: "next" } }],
+  }] }, none());
+  assert.deepEqual(posts.model.parts.map((part) => posts.frame(part, identity)!.translation.x), [-3, -2.5, 3, 3.5]);
+  assert.deepEqual(posts.model.sites.map((site) => posts.frame(site.at, identity)!.translation.x), [-2.5, -2, 3.5, 4]);
+  for (const part of posts.model.parts) assert.deepEqual(part.shape, POST.shape);
+  const empty = expandModel({ ...base, repeats: [
+    { parts: ["post"], course, fill: { length: "width", exclude, intervals: { only: [] } } },
+  ] }, none());
+  assert.deepEqual(empty.model.parts, []);
+});
+
+test("a contact fit requires explicit names across courses and produces no pair for an empty course", () => {
+  const course = { type: "line", length: 8, along: "x", align: "center" } as const;
+  const parts = [POST, { ...POST, id: "rail" }];
+  const fit = { parts: ["post", "rail"], contact: ACROSS };
+  const empty = expandModel({
+    ...BASE, parts, fits: [fit],
+    repeats: [{ parts: ["post"], course, fill: { length: "width", intervals: { only: [] } } }],
+  }, none());
+  assert.deepEqual(empty.model.fits, []);
+  const issues = new ModelIssues();
+  const { model, path } = expandModel({
+    ...BASE, parts,
+    fits: [fit, { ...fit, parts: ["post", "rail-1"] }, { ...fit, parts: ["rail-0", "post-1"] }],
+    repeats: parts.map(({ id }) => ({ parts: [id], count: 2, course })),
+  }, issues);
+  assert.deepEqual(issues.errors.map(({ segments }) => segments), [["fits", 0, "parts"]]);
+  assert.deepEqual(model.fits!.map((pair) => [pair.parts, path(pair)]), [
+    [["post-0", "rail-1"], ["fits", 1]],
+    [["post-1", "rail-1"], ["fits", 1]],
+    [["rail-0", "post-1"], ["fits", 2]],
+  ]);
+});
+
+test("distributes each channel to the repeated targets without dividing its factor again", () => {
+  const output = { channel: "flow", factor: 0.125, to: { type: "stream", part: "post", speed: 3, falls: 2 } } as const;
+  const fixed = { channel: "width", factor: 2, to: { type: "scale", part: "base", axis: "x" } } as const;
+  const { model, path } = expandModel({
+    ...BASE,
+    parts: [POST, { ...POST, id: "base" }],
+    repeats: [{ parts: ["post"], count: 3, course: { type: "circle" } }],
+    outputs: [output, fixed],
+  }, none());
+  assert.deepEqual(model.outputs, [
+    ...["post-0", "post-1", "post-2"].map((part) => ({ ...output, to: { ...output.to, part } })),
+    fixed,
+  ]);
+  assert.deepEqual(model.outputs!.map(path), [["outputs", 0], ["outputs", 0], ["outputs", 0], ["outputs", 1]]);
+  assert.equal(output.to.part, "post");
+});
 
 /** Issues of a model in which nothing may differ from its declaration. */
 function none(): ModelIssues {

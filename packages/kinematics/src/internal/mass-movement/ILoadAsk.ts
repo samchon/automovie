@@ -5,10 +5,13 @@ export interface ILoadAsk {
   readonly z: number;
 
   /** How far the mass goes along with each node, for a way of 1. */
-  readonly gains: readonly number[];
+  readonly gains: readonly number[] | ReadonlyMap<number, number>;
 
   /** How far it still has to go, metres. */
   readonly miss: number;
+
+  /** Permitted change along this direction in a constrained pressure fit, metres. */
+  readonly within?: readonly [least: number, most: number];
 
   /** Metres, above 0, by which it may be missed beyond the least miss that the supports allow. */
   readonly spare: number;

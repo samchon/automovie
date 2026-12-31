@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import type { AutoMoviePhysicsWaySearch } from "@automovie/physics";
 
-import type { AutoMovieKinematicsClearanceMeasuring as Clearance } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import type { IBreach } from "./IBreach";
@@ -13,8 +13,8 @@ import type { IBreach } from "./IBreach";
  */
 export function departureStages(
   first: Int32Array,
-  measured: readonly Clearance.IMeasured[],
-  stages: readonly Clearance.IStage[],
+  measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
+  stages: readonly AutoMovieKinematicsClearanceMeasuring.IStage[],
   moved: ReadonlySet<number>,
   interval: IAutoMovieMotionInterval,
   own: readonly IBreach[],

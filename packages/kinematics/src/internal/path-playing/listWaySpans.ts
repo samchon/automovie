@@ -105,13 +105,20 @@ function passZero(
   tolerance: number,
 ): number {
   if (third === 0) {
-    const size: number = Math.sqrt(
-      Math.max(0, first * first - 4 * second * value),
-    );
+    // In fractions of the interval, both terms are lengths. Scaling
+    // them together keeps even a very fast clock's discriminant in range.
+    const linear = first * high;
+    const quadratic = second * high * high;
+    const scale = Math.max(Math.abs(linear), Math.abs(quadratic), Math.abs(value));
+    if (scale === 0) return low;
+    const a = quadratic / scale;
+    const b = linear / scale;
+    const c = value / scale;
+    const size: number = Math.sqrt(Math.max(0, b * b - 4 * a * c));
     const rate: number = reverse ? -size : size;
-    const at: number = first * rate >= 0 && first + rate !== 0
-      ? (-2 * value) / (first + rate)
-      : (rate - first) / (2 * second);
+    const at: number = b * rate >= 0 && b + rate !== 0
+      ? (-2 * c) / (b + rate) * high
+      : (rate - b) / (2 * a) * high;
     return Math.min(high, Math.max(low, at));
   }
   const read = (u: number): number => ((third * u +

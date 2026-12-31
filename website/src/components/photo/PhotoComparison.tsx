@@ -3,8 +3,9 @@ import type { IPhotoComparison, IPhotoMarks } from "@automovie/recovery/photo";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
+import { describeFindings, previewFindings } from "../../stage/previewFindings";
 import { LABELS } from "./photoMarks";
-import type { IPhotoSurfaceRequest, PhotoSurfaceResult } from "./photoSurface.worker";
+import type { PhotoSurface, PhotoSurfaceResult } from "./PhotoSurface";
 import type { IPreview } from "./resolvePhotoParameters";
 
 interface IProps {
@@ -15,49 +16,48 @@ interface IProps {
 
 /** Reuse one surface reader across edits and discard any outstanding obsolete request. */
 export function PhotoComparison({ views, preview, stature }: IProps): ReactElement | null {
-  const worker = useRef<Worker | null>(null);
-  const pending = useRef(false);
+  const reader = useRef<PhotoSurface | null>(null);
+  const pending = useRef<AbortController | null>(null);
   const [surface, setSurface] = useState<PhotoSurfaceResult | null>();
   function stop(): void {
-    worker.current?.terminate();
-    worker.current = null;
-    pending.current = false;
+    pending.current?.abort();
+    pending.current = null;
+    reader.current?.close();
+    reader.current = null;
   }
   useEffect(() => stop, []);
   useEffect(() => {
     setSurface(undefined);
     return () => { if (pending.current) stop(); };
   }, [preview, views, stature]);
-  function measure(): void {
+  async function measure(): Promise<void> {
     if (!preview || pending.current) return;
+    const task = new AbortController();
+    pending.current = task;
     setSurface(null);
-    pending.current = true;
     try {
-      const active = worker.current ?? new Worker(new URL("./photoSurface.worker.ts", import.meta.url), { type: "module" });
-      worker.current = active;
-      function finish(value: PhotoSurfaceResult): void {
-        if (worker.current !== active) return;
-        pending.current = false;
-        if (typeof value === "string") stop();
-        setSurface(value);
-      }
-      active.onmessage = (event: MessageEvent<PhotoSurfaceResult>) => finish(event.data);
-      active.onerror = () => finish("The browser could not complete the surface check.");
-      active.onmessageerror = () => finish("The browser could not read the surface check.");
-      active.postMessage({
+      const { PhotoSurface } = await import("./PhotoSurface");
+      if (task.signal.aborted) return;
+      reader.current ??= new PhotoSurface();
+      const result = await reader.current.compare({
         parameters: preview.parameters,
         views: views.map(({ type, marks }) => ({ type, marks })),
         stature,
-      } satisfies IPhotoSurfaceRequest);
-    } catch {
+      }, task.signal);
+      if (task.signal.aborted) return;
+      pending.current = null;
+      if (typeof result === "string") stop();
+      setSurface(result);
+    } catch (error) {
+      if (task.signal.aborted) return;
       stop();
-      setSurface("The browser could not start the surface check.");
+      setSurface(error instanceof Error ? error.message : "The browser could not complete the surface check.");
     }
   }
   if (!preview) return null;
   const result = compareMarks(views, preview.measures, stature);
-  const problem = !result.success &&
-    <p role="alert">{result.errors.map((error) => error.fix).join(" ")}</p>;
+  const { text } = describeFindings(previewFindings(result));
+  const problem = text && <p role="alert">{text}</p>;
   if (!result.value?.length) return problem || null;
   const compared = typeof surface === "object" ? surface : null;
   return <details open>

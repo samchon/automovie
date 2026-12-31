@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { FRAME } from "./FRAME";
@@ -48,18 +48,19 @@ export function readTieWay(
   }
   const value: Float64Array = new Float64Array(1);
   const change: Float64Array = new Float64Array(1);
-  Cubic.readStagedCurve(stated, second, "right", value, change);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(stated, second, "right", value, change);
   const [own] = value;
   const excess: number = way - own;
   const strain: number = excess / own;
   const speed: number = (rate * own - way * change[0]) / (own * own);
+  const tension: number = stretch * strain + damping * speed;
   return {
     points,
     shares,
     directions,
     excess,
-    pull: excess > 0
-      ? Math.max(0, stretch * strain + damping * speed) * readSize(size, second)
-      : 0,
+    strain,
+    tension,
+    pull: excess > 0 ? Math.max(0, tension) * readSize(size, second) : 0,
   };
 }

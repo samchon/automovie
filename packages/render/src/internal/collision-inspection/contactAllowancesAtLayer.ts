@@ -1,7 +1,7 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
-import { isPairAllowance } from "./isPairAllowance";
+import { collisionPairKey } from "./collisionPairKey";
 
 /**
  * Bring film-clock role permissions onto a layer's clock at a placed sample
@@ -17,12 +17,15 @@ export function contactAllowancesAtLayer(
 ): readonly IAutoMovieSceneCollision.IAllowance[] {
   const authored: readonly IAutoMovieSceneCollision.IAllowance[] = local ?? [];
   if (!film?.length) return authored;
+  const active: Set<string> = new Set();
+  for (const named of authored)
+    if (named.startSeconds <= lastSecond && beforeAllowanceEnd(named, firstSecond))
+      active.add(collisionPairKey(named.first, named.second));
   return [
     ...authored,
-    ...film.filter((role) => !authored.some((named) =>
-      named.startSeconds <= lastSecond && beforeAllowanceEnd(named, firstSecond) &&
-      isPairAllowance(role, named.first, named.second),
-    )).map((role) =>
+    ...film.filter(({ first, second }) =>
+      !active.has(collisionPairKey(first, second)),
+    ).map((role) =>
       offset === 0 ? role : {
         ...role,
         startSeconds: role.startSeconds + offset,

@@ -1,12 +1,12 @@
-import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import { refuseFrame } from "./refuseFrame";
 
 /** Give a frame that a rule placed, and tell which place or attitude is assumed where the rule names no single one. */
 export function tellRuled(
-  { value, doubt }: Rule.IRuledFrame,
-): IAutoMovieStagingResult<Rule.IFramePlace> {
+  { value, doubt }: AutoMovieGeometryFrameRuleOperations.IRuledFrame,
+): IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> {
   if (doubt === null) return { success: true, value };
   const { errors } = refuseFrame("missing", null, ...WORDS[doubt]);
   return {
@@ -18,7 +18,7 @@ export function tellRuled(
 
 /** What each doubt lacks, what is assumed for it, and what settles it. */
 const WORDS: Readonly<
-  Record<Rule.FrameDoubt, readonly [expected: string, reason: string, fix: string]>
+  Record<AutoMovieGeometryFrameRuleOperations.FrameDoubt, readonly [expected: string, reason: string, fix: string]>
 > = {
   "attitudes-apart": [
     "Weights and attitudes with one nearest rotation",

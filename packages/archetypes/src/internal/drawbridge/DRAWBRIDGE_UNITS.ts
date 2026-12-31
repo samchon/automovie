@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+import type { AutoMovieArchetypeDrawbridge } from "../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 
 /** Metres, and degrees for how far the leaf goes up. */
 export const DRAWBRIDGE_UNITS: Readonly<
@@ -11,6 +11,7 @@ export const DRAWBRIDGE_UNITS: Readonly<
   plank: "m",
   beam: "m",
   beamDepth: "m",
+  joint: "m",
   pin: "m",
   raise: "degrees",
 };

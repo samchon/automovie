@@ -24,8 +24,8 @@ export function standingCase(
 ): IStagedCase {
   return {
     name,
-    stage: (person) => {
-      const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
+    stage: (person, lead) => {
+      const placed: IPlacedModel = lead ?? placePerson({ id: "a", person, at: ORIGIN });
       const others: readonly IPlacedModel[] = beside(person);
       return {
         ...(seconds === null ? {} : { seconds }), bodies: [GROUND, placed.body, ...others.map(({ body }) => body)], declarations: [placed.declaration, ...others.map(({ declaration }) => declaration)],

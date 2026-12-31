@@ -1,7 +1,5 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import type { AutoMovieArchetypeDetail } from "../../../models/core/AutoMovieArchetypeDetail";
 import { assertDetailSelection } from "./assertDetailSelection";
 
 /**
@@ -10,12 +8,12 @@ import { assertDetailSelection } from "./assertDetailSelection";
  *
  * @param limit The farthest that a side of the part may move, metres.
  */
-export function assertDetailReach<Id extends string, D extends string>(
-  create: (options: AutoMovieArchetypeDetail.IOptions) => IAutoMovieModelDeclaration<Id, D>,
+export function assertDetailReach(
+  make: Parameters<typeof assertDetailSelection>[0],
   part: string,
   limit: number,
 ): void {
-  const { base, detailed } = assertDetailSelection(create, part, []).extent(part);
+  const { base, detailed } = assertDetailSelection(make, part, []).extent(part);
   for (const [side, low] of base.entries())
     assert.ok(Math.abs(detailed[side]! - low) <= limit, `${part} side ${side}: ${detailed[side]} vs ${low}`);
 }

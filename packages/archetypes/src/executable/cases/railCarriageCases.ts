@@ -1,6 +1,7 @@
-import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
-import { AutoMovieArchetypeRailPlatform } from "../../models/vehicles/rail/AutoMovieArchetypeRailPlatform";
+import { AutoMovieArchetypeRailCarriage } from "../../templates/vehicles/AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypeRailPlatform } from "../../templates/vehicles/AutoMovieArchetypeRailPlatform";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
@@ -8,7 +9,7 @@ import { travelEndState } from "./internal/travelEndState";
 const tram = (
   build: Partial<AutoMovieArchetypeRailCarriage.IBuild> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeRailCarriage.create({
+  AutoMovieArchetypeRailCarriage.part({
     sizes: "specimen",
     seatHeight: 0.4,
     build: {
@@ -67,10 +68,7 @@ const tram = (
 export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-carriage-seat-height": {
     create: () =>
-      AutoMovieArchetypeRailCarriage.create(
-        { seatHeight: 0.44 },
-        31,
-      ),
+      asPartCase("railCarriage", AutoMovieArchetypeRailCarriage.part({ seatHeight: 0.44 }), { seed: 31 }),
     promises: [
       {
         name: "the seat stands at the authored height above the aisle",
@@ -87,7 +85,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "rail-carriage-turned-trucks": {
     create: () =>
-      AutoMovieArchetypeRailCarriage.create({
+      AutoMovieArchetypeRailCarriage.part({
         seatHeight: 0.44,
       }),
     state: travelEndState({ frontTruck: "travel", rearTruck: "reverse" }),
@@ -99,7 +97,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["frontTruck-frame"], align: { y: "max" } },
-          to: { parts: ["cabin-floor"], align: { y: "min" } },
+          to: { parts: ["body-floor"], align: { y: "min" } },
           along: "y",
         },
         least: 0,
@@ -113,7 +111,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "it is 15 m over its couplers",
         read: {
           type: "extent",
-          parts: ["coupler--1", "coupler-1"],
+          parts: ["body-rearCoupler", "body-frontCoupler"],
           along: "z",
         },
         equals: 15,
@@ -121,7 +119,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "it is 2.65 m wide",
-        read: { type: "extent", parts: ["roof"], along: "x" },
+        read: { type: "extent", parts: ["body-roof"], along: "x" },
         equals: 2.65,
         within: 1e-9,
       },
@@ -130,7 +128,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["roof"], align: { y: "max" } },
+          to: { parts: ["body-roof"], align: { y: "max" } },
           along: "y",
         },
         equals: 3.4,
@@ -141,7 +139,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["frontTruck-wheel-1-1"] },
+          to: { parts: ["frontTruckFrontAxle-wheelLeft"] },
           along: "y",
         },
         equals: 0.33,
@@ -195,8 +193,8 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "its axles lie from the rear truck's to the front truck's",
         read: {
           type: "distance",
-          from: { parts: ["rearTruck-axle-0"] },
-          to: { parts: ["frontTruck-axle-1"] },
+          from: { parts: ["rearTruckRearAxle-axle"] },
+          to: { parts: ["frontTruckFrontAxle-axle"] },
           along: "z",
         },
         equals: 11.8,
@@ -221,7 +219,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the side without doorways is one wall",
-        read: { type: "extent", parts: ["sill-far-0"], along: "z" },
+        read: { type: "extent", parts: ["body-farSill0"], along: "z" },
         equals: 14.4,
         within: 1e-9,
       },
@@ -252,7 +250,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["frontTruck-axle-1"] },
+          to: { parts: ["frontTruckMiddleAxle1-axle"] },
           along: "z",
         },
         equals: 4.1,
@@ -260,7 +258,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the wheels of neighbouring axles do not meet",
-        read: { type: "gap", from: ["frontTruck-wheel-1-1"], to: ["frontTruck-wheel-2-1"] },
+        read: { type: "gap", from: ["frontTruckMiddleAxle1-wheelLeft"], to: ["frontTruckFrontAxle-wheelLeft"] },
         equals: 0.14,
         within: 1e-6,
       },
@@ -274,7 +272,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
           { id: "frontTruck", station: 4, axles: [-0.5, 0, 0.5] },
         ],
       }),
-    faults: "frontTruck-wheel",
+    faults: "frontTruckMiddleAxle1-wheelLeft",
   },
   "rail-carriage-of-crossed-doors": {
     create: () =>
@@ -291,15 +289,13 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "rail-platform-of-an-author": {
     create: () =>
-      AutoMovieArchetypeRailPlatform.create({
-        build: {
-          vehicleWidth: 2.65,
-          gap: 0.05,
-          height: 0.9,
-          length: 30,
-          depth: 4,
-          strip: 0.6,
-        },
+      AutoMovieArchetypeRailPlatform.part({
+        vehicleWidth: 2.65,
+        gap: 0.05,
+        height: 0.9,
+        length: 30,
+        depth: 4,
+        strip: 0.6,
       }),
     promises: [
       {
@@ -328,7 +324,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "strip and deck are 4 m deep",
         read: {
           type: "extent",
-          parts: ["platform-edge-strip", "platform-deck"],
+          parts: ["strip", "deck"],
           along: "x",
         },
         equals: 4,
@@ -338,15 +334,15 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "rail-carriage-specimen-without-a-seat-height": {
     create: () =>
-      AutoMovieArchetypeRailCarriage.create({
+      AutoMovieArchetypeRailCarriage.part({
         sizes: "specimen",
       }),
     faults: "The specimen has a seatHeight.",
   },
   "rail-platform-zero-length-faulty": {
     create: () =>
-      AutoMovieArchetypeRailPlatform.create({
-        build: { length: 0 },
+      AutoMovieArchetypeRailPlatform.part({
+        length: 0,
       }),
     faults: true,
   },

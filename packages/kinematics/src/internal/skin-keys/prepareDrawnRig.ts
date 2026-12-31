@@ -8,7 +8,9 @@ import type {
 import { sweepTree } from "../tree-sweep/sweepTree";
 import type { IDrawnRig } from "./IDrawnRig";
 
-const { linkPlace, linkTurn, prepareRigFollowing, prepareRigPoser, prepareWholeRig } = AutoMovieGeometryRigPoseOperations;
+const {
+  linkPlace, linkTurn, prepareRigFollowing, prepareRigFollowingDemand, prepareRigPoser, prepareWholeRig,
+} = AutoMovieGeometryRigPoseOperations;
 
 /**
  * Let the rig of a model follow the rig that a staging moves.
@@ -50,15 +52,19 @@ export function prepareDrawnRig(
       }).value!.frames,
     };
   };
-  const resting: Float64Array = Float64Array.from(
-    staged.coordinates,
-    ({ of, axis, rest }) => {
-      const same: number = coordinates.findIndex(
-        (one) => one.of === of && one.axis === axis,
-      );
-      return same < 0 ? rest : still[same]!;
-    },
-  );
+  const indices = new Map<string, Map<string | null, number>>();
+  coordinates.forEach(({ of, axis }, index) => {
+    let row = indices.get(of);
+    if (!row) {
+      row = new Map();
+      indices.set(of, row);
+    }
+    if (!row.has(axis)) row.set(axis, index);
+  });
+  const resting = Float64Array.from(staged.coordinates, ({ of, axis, rest }) => {
+    const same = indices.get(of)?.get(axis);
+    return same === undefined ? rest : still[same]!;
+  });
   const rest: AutoMovieGeometryRigPoseOperations.IPosedRig = lay(resting);
   const lead: IDrawnRig["follow"] = prepareRigFollowing(poser, {
     rig: whole.rig,
@@ -73,12 +79,24 @@ export function prepareDrawnRig(
   links.forEach(({ id, parent }, link): void => {
     carriers[link] = numbers.get(id) ?? (parent < 0 ? 0 : carriers[parent]!);
   });
+  /** Number of the first coordinate that was left out of the staged rig. */
+  const added: number = staged.whole?.first.coordinate ?? Infinity;
+  // Only a skin that is held asks for it, so whoever just draws the rig never prepares it.
+  let demand: ReturnType<typeof prepareRigFollowingDemand> | undefined;
   return {
     poser,
     root,
     rest,
     carriers,
     pose: (values) => lead(lay(values)),
+    movers: (read) => {
+      demand ??= prepareRigFollowingDemand(poser, { rig: whole.rig }, skin);
+      // One that was left out takes its value from leaders alone. All of them count for each.
+      const found: ReadonlySet<number> = new Set(
+        demand(read).flatMap((one) => one < added ? [one] : whole.leaders),
+      );
+      return [...found].sort((a, b) => a - b);
+    },
     follow: (posed) => lead(whole.read(posed)),
   };
 }

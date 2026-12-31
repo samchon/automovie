@@ -1,13 +1,12 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { MINIMUM_NORMAL_BINARY64 } from "../../binary64/MINIMUM_NORMAL_BINARY64";
 import { at } from "./at";
 import { contains } from "./contains";
-import { dividesBinary64 } from "./dividesBinary64";
 import { inverseJet } from "./inverseJet";
 import { jet } from "./jet";
-import { jetRepresentable } from "./jetRepresentable";
 import { parameterJetTerms } from "./parameterJetTerms";
+import { resolveParameterTransfer } from "./resolveParameterTransfer";
 import { sameParameter } from "./sameParameter";
 import { transferSharedAngleJet } from "./transferSharedAngleJet";
 
@@ -48,12 +47,10 @@ export function transferJet(
     if (other <= 0) return null;
     const root: number = Math.sqrt(other);
     const coordinate: number = at(target, station);
-    if (
-      !dividesBinary64(2, root) ||
-      !dividesBinary64(2 * coordinate, other * root)
-    )
-      return null;
-    return [2 / root, (2 * coordinate) / other / root];
+    // Both divisions grow or both shrink. Forming other * root first
+    // could lose the finite zero-curvature limit at a shared pole.
+    const second: number = (2 * coordinate) / other / root;
+    return Math.abs(second) === Infinity ? null : [2 / root, second];
   }
   if (source.type === "angle" && target?.type === "angle") {
     if (source.bottom === target.bottom)
@@ -78,22 +75,24 @@ export function transferJet(
     station,
   );
   const forward: [number, number] | null = jet(source, station, terms);
-  if (
-    forward === null ||
-    !jetRepresentable(source, station, terms) ||
-    !AutoMovieGeometryMath.fitsBinary64Product(forward[0], inverse[0]) ||
-    !AutoMovieGeometryMath.fitsBinary64Product(inverse[0], inverse[0]) ||
-    !AutoMovieGeometryMath.fitsBinary64Product(
-      forward[1],
-      inverse[0] * inverse[0],
-    ) ||
-    !AutoMovieGeometryMath.fitsBinary64Product(forward[0], inverse[1]) ||
-    Math.abs(forward[1] * inverse[0] * inverse[0]) >
-      Number.MAX_VALUE - Math.abs(forward[0] * inverse[1])
-  )
-    return null;
-  return [
-    forward[0] * inverse[0],
-    forward[1] * inverse[0] * inverse[0] + forward[0] * inverse[1],
-  ];
+  if (forward === null) return null;
+  // The station identity cannot restore a lost exponent.
+  if (target === undefined)
+    return Math.max(Math.abs(forward[0]), Math.abs(forward[1])) === Infinity ? null : forward;
+  // A small target speed can bring even an overflowing source curvature
+  // back into range. A large speed can restore an underflowed derivative.
+  if (forward[0] >= MINIMUM_NORMAL_BINARY64 && forward[0] < Infinity &&
+      Math.abs(forward[1]) >= MINIMUM_NORMAL_BINARY64 && Math.abs(forward[1]) < Infinity) {
+    const first: number = forward[0] * inverse[0];
+    const bent: number = forward[1] * inverse[0] * inverse[0];
+    const drift: number = forward[0] * inverse[1];
+    const scale: number = Math.max(Math.abs(bent), Math.abs(drift));
+    // Opposing products must cancel before either overflows or loses its low bits.
+    if (scale < Infinity && first < Infinity) {
+      const second: number = bent + drift;
+      if (Math.abs(second) < Infinity && Math.abs(second) >= scale / 2 &&
+          Math.abs(second) >= MINIMUM_NORMAL_BINARY64) return [first, second];
+    }
+  }
+  return resolveParameterTransfer(source, target, station);
 }

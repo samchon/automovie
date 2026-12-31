@@ -1,21 +1,13 @@
 # src/templates/interaction/grappling/AutoMovieMotionGrappling.ts#AutoMovieMotionGrappling.hold
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`hold` returns one act: the holds arrive, close, last, let go and the ends come back, with `lasts: null` keeping them to the end of the staging.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Holds, times, stance and returns are inputs; the function adds no number and no policy of its own.
+Several ends take hold together. `gripped` calls `AutoMovieMotionContact.hold` for each of them and `AutoMovieMotionClosing.close` for the members that close behind it. Returns are `AutoMovieMotionReach.bring`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+All ends arrive at `contact`, and all members have closed at `closed`. Both moments count authored durations, so one drawn time serves every end.
 
-- satisfied: true
+With `lasts` as `null` the grips stay open, and neither `leaves` nor `end` nor a return exists. The author states which end takes which part of a person or a load. Resistance and leverage are not worked out here.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionGrappling.test.ts` plays `hold` covering sequence, `lasts` by seconds, instant, and `null`, non-null `closes`, `stance` with bearings, `lead: 0` and `lead: 1`, and returns through the SDK. `AutoMovieMotionGrappling.manner.test.ts` plays `hold` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required grips and return met.
+In `src/templates/interaction/grappling/AutoMovieMotionGrappling.test.ts`, "a hold leaves the partner where it is and lets go" fails if a grip outlasts `leaves`, "a hold lasts until the partner has been drawn to a place and kept there" fails if it ends early, "an open-ended hold cannot start its return at another act's leaves" fails if an open hold publishes or borrows that moment, and "the holder keeps its bearing as its jaw takes the cube" fails if the closing members move the stance.
 
 - satisfied: true

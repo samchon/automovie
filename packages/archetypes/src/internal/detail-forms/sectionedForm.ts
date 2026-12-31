@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import type { IDetailForm } from "./IDetailForm";
@@ -23,7 +23,7 @@ export function sectionedForm<D extends string>(
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ISweep, D> {
   const low = rows[0]!.y;
   const high = rows.at(-1)!.y;
-  return Sketch.sweep<D>({
+  return AutoMovieArchetypeSketch.sweep<D>({
     correspondence: "parameter",
     spine: {
       points: [low, high].map((y) => ({ x: 0, y, z: 0 })),

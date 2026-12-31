@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
@@ -8,7 +8,7 @@ import { findEntry } from "./findEntry";
 export function findStatements(
   reading: IReading,
   { scope }: Pick<IReadingEntry, "scope">,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   id: string,
 ): readonly number[] {
   const found: IReadingEntry | undefined = findEntry(

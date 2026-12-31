@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRobotArm } from "../../models/architecture/interior/AutoMovieArchetypeRobotArm";
+import type { AutoMovieArchetypeRobotArm } from "../models/architecture/interior/AutoMovieArchetypeRobotArm";
 
 /** The colours of an arm, all estimates. */
 export const ROBOT_ARM_COLORS: Readonly<

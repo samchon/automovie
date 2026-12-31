@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypePalette.ts#AutoMovieArchetypePalette.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypePalette.part` delegates once to `src/internal/templates/props-equipment/table-prop-parts/declarePalettePart.ts` with `params`. `declarePalettePart` selects `kind` (`"palette"` default), merges `params.form` over `handheld-accessories/PALETTE_FORMS[kind]`, reads `PALETTE_SIZES[kind]`, and resolves `ownSizes` (tracking `thumbHole` only when `form.hole` is true, and `params.form`). Using only symbolic `MEASURE`, `difference` and `scaled` expressions, the `form.hole` branch emits a rectangular `extrusion` board with a circular `hole` and high-detail `detail-forms/outlineForm` over the `HOLLOW` coefficient table; the non-hole branch emits a `boxPiece` with `APPARATUS_DRESSES.sheetY` and attaches `yields: { type: "sheet", along: "x", ...params.sheet }` only when `params.sheet !== undefined`. Both publish `grip` and `face` via `declareObjectPart`. All helpers belong to `src/internal/templates/props-equipment/`, `@automovie/interface`, public primitives and public templates without cycles or cross-builder private imports. Inactive branch geometry and optional sheet yield are omitted; no local domain calculation, solver, tolerance, random draw or store executes. Faulty inputs pass unchanged to the compiler and engine owners, which evaluate geometry, outline detail, mass, drape and clearance.
+
+- satisfied: true

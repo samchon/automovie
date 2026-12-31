@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
+import type { AutoMovieArchetypeVendingMachine } from "../models/architecture/interior/AutoMovieArchetypeVendingMachine";
 
 /**
  * The build of a snack vending machine, an estimate: the maker's brochure gives

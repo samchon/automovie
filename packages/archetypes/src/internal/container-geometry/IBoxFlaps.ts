@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import type { AutoMovieArchetypeBox } from "../models/props/container/AutoMovieArchetypeBox";
 
 /** A carton's four top flaps, hinged along its wall tops. */
 export interface IBoxFlaps {

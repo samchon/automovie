@@ -172,14 +172,26 @@ export namespace AutoMovieKinematicsSurfaceRolling {
      */
     readonly state: "holds" | "rolls" | "slides";
 
-    /** The place of touch in the world, metres. */
+    /**
+     * The place of touch in the world, metres. On a loose part it is the point of that part which lies nearest to the
+     * origin of the other side, and that origin leads the place.
+     */
     readonly point: IAutoMovieVector3;
 
     /** How fast the sides pass each other there, metres per second. */
     readonly slip: number;
 
-    /** How fast the place of touch travels over each side, metres per second. */
-    readonly along: readonly [a: number, b: number];
+    /**
+     * How fast the place of touch travels over each side, metres per second, or `null` for a slide at a place where
+     * no single speed exists, such as at an edge that both surfaces end at.
+     */
+    readonly along: readonly [a: number, b: number] | null;
+
+    /**
+     * Metres per second by which each speed in {@link along} may be off at most, 0 where they follow exactly from
+     * the movement or are not given.
+     */
+    readonly error: number;
   }
 
   /**
@@ -206,7 +218,18 @@ export namespace AutoMovieKinematicsSurfaceRolling {
    * It names no kind of body: they differ in their surfaces and joints alone. Where one turn
    * serves several touches each counts by its lever, and what they exclude is left as slip.
    * Behind its last touch a turn goes on with the rate that it had until a statement takes it
-   * over. The cost is two sweeps of the body for each thirtieth of a second.
+   * over.
+   *
+   * A coaxial wheel travelling along a fixed tangent on a stationary plane takes its signed
+   * travel directly from the cubic path. Other movements use adaptive steps. The folded curves
+   * are checked against each relation's distance over its continuous contact. This checks slip,
+   * not the heading of a trailer. A finer walk may reduce the slip.
+   *
+   * An `undecided` warning names an unresolved contact. Its value is an upper bound in metres
+   * when available and null otherwise. In particular, a turning projection axis, a curved
+   * support other than a ball under a ball, or persistent changes of the lowest point can
+   * prevent a bound. The corrections remain available. An unresolved step at clock precision
+   * instead returns an error with no correction.
    */
   export function roll(props: ILed): IAutoMovieStagingResult<IRolled, IRolled> {
     return rollBody(props);
@@ -225,9 +248,13 @@ export namespace AutoMovieKinematicsSurfaceRolling {
    * motion, and how fast, as a sound needs it.
    *
    * Their surfaces are prepared here. What is given back takes the state of all bodies at a second,
-   * read with rates. It costs one or two readings of the touch and is asked only where something is
-   * to be heard. The force between both is that of the relation in the motion. There is no value where
-   * a body does not exist, the sample has no rates, or no link and no loose part carries a side.
+   * read with rates. It costs one reading of the touch and is asked only where something is to be
+   * heard. The force between both is that of the relation in the motion. There is no value where a
+   * body does not exist, the sample has no rates, or no link and no loose part carries a side.
+   *
+   * A slide is told by the slip alone. Without one, the place of touch follows from the curvature of
+   * both surfaces there. The finding `undecided` says that no single speed belongs to it, as where a
+   * smooth piece of a surface ends, or that its error leaves open whether it passes `still`.
    */
   export function prepareTouch(
     props: ITouch,

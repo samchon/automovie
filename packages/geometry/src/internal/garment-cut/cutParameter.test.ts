@@ -45,6 +45,22 @@ function independentArcLength(
 }
 
 describe("cutParameter", () => {
+  it("keeps the specified distance between two length stations at each scale", () => {
+    // The speed varies but the quadratic's arc length is exactly 0.21 * scale * t².
+    for (const scale of [0.001, 1, 1000]) {
+      const control = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0.21 * scale, y: 0 }];
+      const stations = [0.05, 0.07, 0.09].map((amount) => {
+        const run = countSqrtCalls(() => cutParameter(control, "length", amount * scale));
+        assert.ok(run.value !== undefined);
+        assert.ok(run.calls <= 220);
+        return 0.21 * run.value * run.value;
+      });
+      for (let i = 1; i < stations.length; ++i)
+        assert.ok(Math.abs(stations[i]! - stations[i - 1]! - 0.02) <= 1e-12,
+          JSON.stringify(stations));
+    }
+  });
+
   it("resolves arc-length stations on smooth and cusped cubics within 1e-5 garment tolerance using incremental quadrature", () => {
     // Smooth arch Bezier in metres (1 m span).
     const arch: readonly IAutoMovieVector2[] = [

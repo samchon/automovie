@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
+import { traceMotionDemand } from "../least-work/traceMotionDemand";
+import type { planLegOperations } from "./planLegOperations";
 
 /**
  * Normalize a data-only `IAutoMovieStagingDemand` into horizon, tolerance
@@ -15,7 +17,21 @@ import { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinemat
 export function resolveDemand(
   demand?: IAutoMovieStagingDemand,
 ): resolveDemand.IResolved {
-  const horizon: number = Math.max(0, demand?.horizon ?? Infinity);
+  const point: IAutoMovieStagingDemand.IPoint | null =
+    demand?.point === undefined
+      ? null
+      : {
+          second: Math.max(0, demand.point.second),
+          ...(demand.point.side === undefined ? {} : { side: demand.point.side }),
+        };
+  const horizon: number =
+    demand?.horizon !== undefined
+      ? Math.max(0, demand.horizon, point?.second ?? 0)
+      : point !== null
+        ? point.second
+        : Infinity;
+  const pointOnly: boolean =
+    point !== null && demand?.horizon === undefined && demand?.report !== true;
 
   function applyToStaging(staging: IAutoMovieStaging): IAutoMovieStaging {
     const requested: Partial<IAutoMovieTolerance> | undefined = demand?.tolerance;
@@ -23,19 +39,18 @@ export function resolveDemand(
     const base: IAutoMovieTolerance = staging.tolerance;
     const distance: number = relax(base.distance, requested.distance);
     const angle: number = relax(base.angle, requested.angle);
-    const time: number = relax(base.time, requested.time);
-    if (
-      distance === base.distance &&
-      angle === base.angle &&
-      time === base.time
-    )
-      return staging;
-    return { ...staging, tolerance: { distance, angle, time } };
+    // The declared clock also sets minimum gaps between keys and decides which moments coincide.
+    if (distance === base.distance && angle === base.angle) return staging;
+    return { ...staging, tolerance: { distance, angle, time: base.time } };
   }
 
   function trace(
     staging: IAutoMovieResolvedStaging,
     reads: IAutoMovieResolvedReads,
+    separated?: readonly (readonly number[])[],
+    falling?: ReadonlySet<number>,
+    plan?: ReturnType<typeof planLegOperations>,
+    decisions?: AutoMovieKinematicsMotionDemand.IDemand,
   ): AutoMovieKinematicsMotionDemand.IDemand | null {
     const asked: readonly IAutoMovieStagingDemand.IOutput[] | undefined = demand?.outputs;
     if (asked === undefined) return null;
@@ -92,6 +107,8 @@ export function resolveDemand(
         to: body.to,
       });
     }
+    if (plan || separated || falling || decisions)
+      return traceMotionDemand({ staging, reads, outputs }, separated, falling, plan, decisions);
     return AutoMovieKinematicsMotionDemand.trace({
       staging,
       reads,
@@ -99,7 +116,7 @@ export function resolveDemand(
     }).value;
   }
 
-  return { horizon, applyToStaging, trace };
+  return { horizon, point, pointOnly, applyToStaging, trace };
 }
 
 /** The result of {@link resolveDemand}. */
@@ -109,13 +126,28 @@ export declare namespace resolveDemand {
     /** The second up to which it is read. */
     readonly horizon: number;
 
-    /** Take the coarser tolerances over into the staging. */
+    /** Single sided point demand when requested, or `null`. */
+    readonly point: IAutoMovieStagingDemand.IPoint | null;
+
+    /** True when only a single sided point (without prefix horizon or report) is demanded. */
+    readonly pointOnly: boolean;
+
+    /** Take coarser spatial tolerances into the staging, preserving its declared clock. */
     readonly applyToStaging: (staging: IAutoMovieStaging) => IAutoMovieStaging;
 
-    /** Trace the outputs through one reading. `null`, everything is asked. */
+    /**
+     * Trace the outputs through one reading. `null`, everything is asked.
+     *
+     * What the clock has told can be named: the groups of bodies whose solids exist together, and the
+     * bodies with solids that follow their own mechanics.
+     */
     readonly trace: (
       staging: IAutoMovieResolvedStaging,
       reads: IAutoMovieResolvedReads,
+      separated?: readonly (readonly number[])[],
+      falling?: ReadonlySet<number>,
+      plan?: ReturnType<typeof planLegOperations>,
+      decisions?: AutoMovieKinematicsMotionDemand.IDemand,
     ) => AutoMovieKinematicsMotionDemand.IDemand | null;
   }
 }

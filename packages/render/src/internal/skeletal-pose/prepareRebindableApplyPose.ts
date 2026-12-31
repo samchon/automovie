@@ -36,9 +36,10 @@ export function prepareRebindableApplyPose(
   target: IAutoMovieRenderModelObject,
   rig: IAutoMovieSkinRig,
   own?: (resource: IOwnedResource) => void,
+  prepared?: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser,
 ): IRebindableApplyPose {
-  let poser: AutoMovieGeometryRigPoseOperations.IRigPoser =
-    AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig);
+  let poser: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser =
+    prepared ?? AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig);
   let back: IAutoMovieRigidTransform = backOf(rig);
   const { object, bones } = target;
   const nodes: readonly (THREE.Object3D | undefined)[] = poser.rig.links.map(
@@ -50,6 +51,7 @@ export function prepareRebindableApplyPose(
     target,
     {
       rig: poser.rig,
+      numberOf: poser.numberOf,
       // Another shape brings other readings under the same names.
       valueOf: (coordinate) => {
         let by: typeof poser = poser;
@@ -67,8 +69,11 @@ export function prepareRebindableApplyPose(
   );
   return {
     apply: (pose, onContact): ReturnType<IRebindableApplyPose["apply"]> => {
+      // A world root belongs to the outer object. Only when that root is
+      // absent does the inspected request also give the local placement.
+      const inspected = pose.root === null ? poser.inspect(pose) : undefined;
       const posed: AutoMovieGeometryRigPoseOperations.IPosedRig =
-        poser.pose({ root: null, values: pose.values });
+        inspected?.place() ?? poser.pose({ root: null, values: pose.values });
       put(object, pose.root ? AutoMovieGeometryRigidTransform.prepareCompose(pose.root)(back) : ORIGIN);
       for (
         const [link, local] of
@@ -81,10 +86,11 @@ export function prepareRebindableApplyPose(
       skins?.pose(posed, onContact);
       // Culling, shadows and picking follow the new pose.
       invalidate();
-      return AutoMovieGeometryRigPoseOperations.checkRigPose(poser.rig, pose);
+      return inspected?.faults ??
+        AutoMovieGeometryRigPoseOperations.checkRigPose(poser.rig, pose, poser.numberOf);
     },
-    rebind: (next): void => {
-      poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(next);
+    rebind: (next, replacement): void => {
+      poser = replacement;
       back = backOf(next);
     },
   };

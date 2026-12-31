@@ -4,4 +4,5 @@ export const DEFAULT_LAYOUT = {
   records: "docs/acceptance",
   subjects: "src/subjects.ts",
   checks: "src/executable/check.ts",
+  assets: "src/assets.ts",
 } as const;

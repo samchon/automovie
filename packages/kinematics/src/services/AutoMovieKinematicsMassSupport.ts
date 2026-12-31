@@ -145,8 +145,8 @@ export namespace AutoMovieKinematicsMassSupport {
    *
    * A stated share, force or limit is that of the whole contact, whatever outlines it,
    * and a pull too. Where contacts with one of them push against each other, a pyramid of
-   * 16 edges inside each friction cone bounds the region. It has up to 1.9 % less
-   * friction, so the reserve is never told too large. Borders or loads that a search could
+   * 16 edges inside each friction cone bounds the region. It loses less than
+   * 1.93% of the available tangential force between adjacent rays. Borders or loads that a search could
    * not find are `undecided`.
    *
    * It reads one moment and nothing before it. The cost grows with the corners

@@ -1,11 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeMovingWalkway } from "../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { MOVING_WALKWAY_BANDS } from "../passenger-conveyance/MOVING_WALKWAY_BANDS";
@@ -14,37 +13,12 @@ import { MOVING_WALKWAY_COLORS } from "../passenger-conveyance/MOVING_WALKWAY_CO
 import { MOVING_WALKWAY_SIDES } from "../passenger-conveyance/MOVING_WALKWAY_SIDES";
 import { MOVING_WALKWAY_UNITS } from "../passenger-conveyance/MOVING_WALKWAY_UNITS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareMovingWalkwayPartParams } from "./IDeclareMovingWalkwayPartParams";
+import { declarePassengerBand } from "./declarePassengerBand";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeMovingWalkway.Dimension;
-
-/** Parameters for declaring a horizontal moving walkway as a reusable part. */
-export interface IDeclareMovingWalkwayPartParams
-  extends Partial<Record<Dimension, PartMeasure>> {
-  /** Landing plate thickness in metres. Default `0.05`. */
-  readonly plate?: number;
-
-  /** Entry/exit landing depth along Z in metres. Default `1`. */
-  readonly landing?: number;
-
-  /** Lateral offset from pallet edge to handrail centre in metres. Default `0.1`. */
-  readonly railOffset?: number;
-
-  /** Handrail diameter in metres. Default `0.08`. */
-  readonly railDiameter?: number;
-
-  /** Pallet pitch and return radius overrides over {@link MOVING_WALKWAY_BUILD}. */
-  readonly pallets?: Partial<AutoMovieArchetypeMovingWalkway.IPallets>;
-
-  /** Skirt and balustrade overrides over {@link MOVING_WALKWAY_SIDES}. */
-  readonly sides?: Partial<AutoMovieArchetypeMovingWalkway.ISides>;
-
-  /** Color overrides over {@link MOVING_WALKWAY_COLORS}. */
-  readonly colors?: Readonly<
-    Partial<Record<AutoMovieArchetypeMovingWalkway.Colored, string>>
-  >;
-}
 
 /**
  * Declare a horizontal moving walkway (autowalk) with entry/exit landings,
@@ -67,7 +41,7 @@ export function declareMovingWalkwayPart(
     },
   };
   const colors = { ...MOVING_WALKWAY_COLORS, ...params.colors };
-  const drop: number = 2 * turn;
+  const drop = MEASURE.times(2, turn);
 
   return declareDrawnPart<Dimension>(
     {
@@ -104,17 +78,17 @@ export function declareMovingWalkwayPart(
       mass: params.mass ?? 7500,
     },
     ({ length, width, handrail, mass }) => {
-      const across = M.plus(width, 2 * railOffset);
-      const halfW = M.times(0.5, width);
-      const railX = M.plus(halfW, railOffset);
-      const halfLen = M.times(0.5, length);
+      const across = MEASURE.plus(width, MEASURE.times(2, railOffset));
+      const halfW = MEASURE.times(0.5, width);
+      const railX = MEASURE.plus(halfW, railOffset);
+      const halfLen = MEASURE.times(0.5, length);
       const sheetDress = (name: string) => dressOf(FIXTURE_DETAILS.conveyance, name);
       const railDress = dressOf(FIXTURE_DETAILS.conveyance, "leftRail");
 
       const solids: Record<string, IStandingBodies.Solid> = {
         entryLanding: {
           shape: { type: "box", width: across, height: plate, depth: landing },
-          at: [0, -plate / 2, -landing / 2],
+          at: [0, MEASURE.times(-0.5, plate), MEASURE.times(-0.5, landing)],
           material: "steel",
           color: colors.landings,
           share: 2,
@@ -122,27 +96,20 @@ export function declareMovingWalkwayPart(
         },
         exitLanding: {
           shape: { type: "box", width: across, height: plate, depth: landing },
-          at: [0, -plate / 2, M.plus(length, landing / 2)],
+          at: [0, MEASURE.times(-0.5, plate), MEASURE.plus(length, MEASURE.times(0.5, landing))],
           material: "steel",
           color: colors.landings,
           share: 2,
           drawing: sheetDress("exitLanding"),
-        },
-        pallets: {
-          shape: { type: "box", width, height: plate, depth: length },
-          at: [0, -plate / 2, halfLen],
-          material: "steel",
-          color: colors.pallets,
-          share: 6,
         },
         soffit: {
           shape: {
             type: "box",
             width: across,
             height: skirt.thickness,
-            depth: M.plus(length, 2 * landing),
+            depth: MEASURE.plus(length, MEASURE.times(2, landing)),
           },
-          at: [0, -(drop + skirt.thickness / 2), halfLen],
+          at: [0, MEASURE.less(MEASURE.times(-1, drop), MEASURE.times(0.5, skirt.thickness)), halfLen],
           material: "steel",
           color: colors.skirts,
           share: 3,
@@ -150,46 +117,27 @@ export function declareMovingWalkwayPart(
       };
 
       const sites: Record<string, IStandingBodies.ISite> = {
-        entryLanding: padSite([width, landing], [0, 0, -landing / 2]),
-        exitLanding: padSite([width, landing], [0, 0, M.plus(length, landing / 2)]),
+        entryLanding: padSite([width, landing], [0, 0, MEASURE.times(-0.5, landing)]),
+        exitLanding: padSite([width, landing], [0, 0, MEASURE.plus(length, MEASURE.times(0.5, landing))]),
         band: padSite([width, length], [0, 0, halfLen]),
       };
-
-      const lengthNum: number = typeof params.length === "number" ? params.length : 12;
-      const palletSamples: number = Math.max(4, Math.min(24, Math.round(lengthNum / pitch)));
-      for (let i = 0; i < palletSamples; i += 1) {
-        const z = M.times((i + 0.5) / palletSamples, length);
-        sites[`pallet${i}`] = padSite([width, pitch], [0, 0, z]);
-        sites[`leftGrip${i}`] = gripSite(
-          pitch,
-          railDiameter / 2,
-          [railX, handrail, z],
-          facing("+y", "+z"),
-        );
-        sites[`rightGrip${i}`] = gripSite(
-          pitch,
-          railDiameter / 2,
-          [M.times(-1, railX), handrail, z],
-          facing("+y", "+z"),
-        );
-      }
 
       for (const [sideName, sign] of [
         ["left", 1 as const],
         ["right", -1 as const],
       ] as const) {
-        const sx = M.times(sign, railX);
-        const skirtX = M.times(sign, M.plus(halfW, skirt.gap + skirt.thickness / 2));
-        const panelX = M.times(sign, M.less(railX, balustrade.thickness / 2));
-        const panelH = M.less(handrail, skirt.above);
+        const sx = MEASURE.times(sign, railX);
+        const skirtX = MEASURE.times(sign, MEASURE.plus(halfW, MEASURE.plus(skirt.gap, MEASURE.times(0.5, skirt.thickness))));
+        const panelX = MEASURE.times(sign, MEASURE.less(railX, MEASURE.times(0.5, balustrade.thickness)));
+        const panelH = MEASURE.less(handrail, skirt.above);
         solids[`${sideName}Skirt`] = {
           shape: {
             type: "box",
             width: skirt.thickness,
-            height: drop + skirt.above,
+            height: MEASURE.plus(drop, skirt.above),
             depth: length,
           },
-          at: [skirtX, (skirt.above - drop) / 2, halfLen],
+          at: [skirtX, MEASURE.times(0.5, MEASURE.less(skirt.above, drop)), halfLen],
           material: "steel",
           color: colors.skirts,
           share: 1.5,
@@ -201,15 +149,16 @@ export function declareMovingWalkwayPart(
             height: panelH,
             depth: length,
           },
-          at: [panelX, M.plus(skirt.above, M.times(0.5, panelH)), halfLen],
+          at: [panelX, MEASURE.plus(skirt.above, MEASURE.times(0.5, panelH)), halfLen],
           material: "glass",
           color: colors.panels,
+          opacity: balustrade.opacity,
           share: 1,
         };
         solids[`${sideName}Rail`] = {
           shape: {
             type: "strut",
-            radius: railDiameter / 2,
+            radius: MEASURE.times(0.5, railDiameter),
             from: { part: null, offset: { x: sx, y: handrail, z: 0 } },
             to: { part: null, offset: { x: sx, y: handrail, z: length } },
           },
@@ -220,7 +169,7 @@ export function declareMovingWalkwayPart(
         };
         sites[`${sideName}Handrail`] = gripSite(
           length,
-          railDiameter / 2,
+          MEASURE.times(0.5, railDiameter),
           [sx, handrail, halfLen],
           facing("+y", "+z"),
         );
@@ -235,14 +184,21 @@ export function declareMovingWalkwayPart(
             sites,
           },
         },
-        exports: {
-          controls: {
-            run: { channel: "run" },
+        ...declarePassengerBand({
+          name: "pallet", pitch, width, rail: railX, handrail, railDiameter,
+          shape: {
+            type: "path", closed: true, link: pitch,
+            pieces: [
+              { length }, { radius: turn, turn: 180 },
+              { length }, { radius: turn, turn: 180 },
+            ],
           },
-        },
-        rig: {
-          channels: [{ id: "run", unit: "m", range: null, rest: 0 }],
-        },
+          solid: {
+            shape: { type: "box", width: plate, height: width, depth: pitch },
+            at: [MEASURE.times(0.5, plate), 0, 0],
+            material: "steel", color: colors.pallets, share: 0.4,
+          },
+        }),
       });
     },
   );

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import type { AutoMovieArchetypeDoubleScull } from "../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 
 /** The making of a double scull. The sizes are estimates that an author can state over. */
 export const DOUBLE_SCULL_BUILD: AutoMovieArchetypeDoubleScull.IBuild = {

@@ -11,7 +11,7 @@ export function siteThickness(
   frame: IAutoMovieTransform,
   piece: IModelPlacement,
 ): number {
-  const intervals: [number, number][] = [];
+  const intervals: [number, number, number, number][] = [];
   for (const form of piece.forms) {
     if (!form.solid)
       throw new RangeError("Through thickness requires solid geometry");
@@ -27,14 +27,18 @@ export function siteThickness(
       local.position,
       rotateVector(local.rotation, { x: 0, y: 1, z: 0 }),
     );
-    if (hit) intervals.push([Math.max(0, hit.enter), hit.exit]);
+    if (hit) intervals.push([Math.max(0, hit.enter), hit.enter < 0 ? 0 : hit.enterTail, hit.exit, hit.exitTail]);
   }
   let last: number = 0;
+  let tail = 0;
   let total: number = 0;
-  for (const [a, b] of intervals.sort(([a], [b]) => a - b)) {
-    if (b <= last) continue;
-    total += b - Math.max(last, a);
+  for (const [a, low, b, high] of intervals.sort(([a, x], [b, y]) => a - b || x - y)) {
+    if (b < last || (b === last && high <= tail)) continue;
+    total += a > last || (a === last && low > tail)
+      ? (b - a) + (high - low)
+      : (b - last) + (high - tail);
     last = b;
+    tail = high;
   }
   // Sum of ray intervals can overflow to Infinity.
   if (total <= 0 || total === Infinity)

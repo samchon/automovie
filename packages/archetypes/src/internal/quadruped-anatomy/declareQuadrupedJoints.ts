@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMovieModelJoint,
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import { QUADRUPED_BONE_JOINTS } from "./QUADRUPED_BONE_JOINTS";
 import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
@@ -20,9 +22,9 @@ export function declareQuadrupedJoints({
   ranges: stated,
   carried,
   ears,
-}: IDeclareQuadrupedBodyProps): readonly IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>[] {
+}: IDeclareQuadrupedBodyProps): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>, string>[] {
   // An ear that points level or down hangs, however it is stated.
-  const ear = (body.head.ears?.direction.y ?? 0) > 0 ? "ear" : "hangingEar";
+  const upright = { operator: ">", left: body.head.ears?.direction.y ?? 0, right: 0 } as const;
   const eared: boolean = ears === true || body.head.ears !== undefined;
   const face: Readonly<Partial<
     Record<AutoMovieArchetypeQuadrupedBody.Bone, boolean>>
@@ -35,31 +37,35 @@ export function declareQuadrupedJoints({
   return QUADRUPED_SKELETON_BONES.flatMap(
     (
       bone: AutoMovieArchetypeQuadrupedBody.Bone,
-    ): IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>[] => {
+    ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>, string>[] => {
       const parent: AutoMovieArchetypeQuadrupedBody.Bone | null =
         QUADRUPED_SKELETON_PARENTS[bone];
       if (bone === "trunk" || face[bone] === false) return [];
       const [joint, across] = QUADRUPED_BONE_JOINTS[bone];
-      const { flexion, abduction, twist } = joints[joint === "ear" ? ear : joint];
-      return [
-        {
-          flexion,
-          abduction: across < 0 ? mirrored(abduction) : abduction,
-          twist: across < 0 ? mirrored(twist) : twist,
-          ...stated?.[bone],
-          id: bone,
-          kind: "ball",
-          at: { part: bone, align: { y: "min" } },
-          lateral: { x: 1, y: 0, z: 0 },
-          carries: [bone, ...(carried?.[bone] ?? [])],
-          rides: parent === "trunk" ? null : parent,
-        },
-      ];
+      const declare = (
+        { flexion, abduction, twist }: (typeof joints)[typeof joint],
+        enabled?: IAutoMovieModelDeclaration.IExpression<string>,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>, string> => ({
+        ...(enabled === undefined ? {} : { enabled }),
+        flexion,
+        abduction: across < 0 ? mirrored(abduction) : abduction,
+        twist: across < 0 ? mirrored(twist) : twist,
+        ...stated?.[bone],
+        id: bone,
+        kind: "ball",
+        at: { part: bone, align: { y: "min" } },
+        lateral: { x: 1, y: 0, z: 0 },
+        carries: [bone, ...(carried?.[bone] ?? [])],
+        rides: parent === "trunk" ? null : parent,
+      });
+      return joint === "ear"
+        ? [declare(joints.ear, upright), declare(joints.hangingEar, MEASURE.less(1, upright))]
+        : [declare(joints[joint])];
     },
   );
 }
 
 /** The range of the joint on the other side of the body. */
-function mirrored({ least, most }: IAutoMovieRigRange): IAutoMovieRigRange {
-  return { least: 0 - most, most: 0 - least };
+function mirrored({ least, most }: IAutoMovieModelDeclaration.IBind<IAutoMovieRigRange, never>): IAutoMovieModelDeclaration.IBind<IAutoMovieRigRange, string> {
+  return { least: MEASURE.times(-1, most), most: MEASURE.times(-1, least) };
 }

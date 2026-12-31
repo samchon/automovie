@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -11,14 +11,14 @@ const POINTS: number = 49;
 function hair(kind: "bend" | "corner" | "curl" | "straight"): { way: number[]; arc: number[]; take: () => number } {
   const at = (t: number): number[] => {
     if (kind === "straight") return [0, -0.2 * t, 0];
-    if (kind === "bend") return [0.1 * (1 - M.cos(2 * t)), -0.1 * M.sin(2 * t), 0.01 * t];
-    if (kind === "curl") return [0.008 * M.cos(19 * t), -0.13 * t, 0.008 * M.sin(19 * t)];
+    if (kind === "bend") return [0.1 * (1 - AutoMovieGeometryMath.cos(2 * t)), -0.1 * AutoMovieGeometryMath.sin(2 * t), 0.01 * t];
+    if (kind === "curl") return [0.008 * AutoMovieGeometryMath.cos(19 * t), -0.13 * t, 0.008 * AutoMovieGeometryMath.sin(19 * t)];
     return [Math.max(0, t - 0.5) * 0.2, -0.2 * Math.min(0.5, t), 0];
   };
   const way: number[] = Array.from({ length: POINTS }, (_, k): number[] => at(k / (POINTS - 1))).flat();
   const arc: number[] = [0];
   for (let k: number = 1; k < POINTS; ++k)
-    arc.push(arc[k - 1]! + M.hypot(...[0, 1, 2].map((axis) => way[3 * k + axis]! - way[3 * k - 3 + axis]!) as [number, number, number]));
+    arc.push(arc[k - 1]! + AutoMovieGeometryMath.hypot(...[0, 1, 2].map((axis) => way[3 * k + axis]! - way[3 * k - 3 + axis]!) as [number, number, number]));
   let reads: number = 0;
   return {
     arc,
@@ -59,7 +59,7 @@ function split(way: readonly number[], arc: readonly number[], nodes: readonly n
 /** Distance of a station from its place on the line between two others. */
 function distance(way: readonly number[], arc: readonly number[], a: number, b: number, m: number): number {
   const t: number = (arc[m]! - arc[a]!) / (arc[b]! - arc[a]!);
-  return M.hypot(...[0, 1, 2].map((axis) =>
+  return AutoMovieGeometryMath.hypot(...[0, 1, 2].map((axis) =>
     way[3 * a + axis]! + t * (way[3 * b + axis]! - way[3 * a + axis]!) - way[3 * m + axis]!) as [number, number, number]);
 }
 

@@ -1,87 +1,55 @@
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.slideOnSurface
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`slideOnSurface` returns one act that slides the load along the authored way while the grips hold it.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Surface, way, duration and stance are inputs; turning the load's site to face the surface is fixed assembly of the authored site.
+The thing goes along its surface by `AutoMovieMotionContact.slide`, and every hand on it holds by `AutoMovieMotionContact.hold` until the slide is over.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The way over the surface, its time and the directions that stay closed are authored. `AutoMovieMotionFrame.facing` turns the site of the thing to the surface. The hands get no way of their own and follow through their holds.
 
-- satisfied: true
+No friction and no push is worked out. `end` is the end of the slide.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionCarrying.test.ts` plays `slideOnSurface` with two holders and with `load`, `friction`, stated `stance`, and empty `grips` through the SDK. `AutoMovieMotionCarrying.manner.test.ts` plays `slideOnSurface` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required surface contact and grip met.
+In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, "a load slides along the surface and takes both holders along" fails if a hand lets go or stays behind during the slide, and the "slideOnSurface covers load, friction …" cases fail if a stated friction, stance or empty list of grips is lost.
 
 - satisfied: true
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.turn
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`turn` returns one act of the turn on the bearing ends with the grips held to its end.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Facing, pivots, time and grips are inputs and the function computes nothing from them.
+Turning on the spot with a load is `AutoMovieMotionPassage.turn` beside one `AutoMovieMotionContact.hold` for each grip.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The steps, their number and the angle belong to the input of the turn and pass through whole. The begin of the act replaces a start in that input, and the cut belongs to the act.
 
-- satisfied: true
+The grips last until the turn ends. The act states nothing about where the load swings.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionCarrying.test.ts` plays `turn` observing mid-turn motion, target facing, single holder, empty `grips`, and a second holder through the SDK. `AutoMovieMotionCarrying.manner.test.ts` plays `turn` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required facing and load grip met.
+In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, "a load turns with the body that holds it" fails if the load does not go round with its holder, and "turn covers in-between motion, empty grips, and a second holder" fails if a second grip or a turn without a grip changes the turn.
 
 - satisfied: true
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.carry
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`carry` returns one act of the steps with the grips, the kept frame and the arrival.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Steps, grips, `keeps` and `arrival` are the author's; `null` omits the statement and supplies no other value.
+Walking with a load is `AutoMovieMotionPassage.steps`, an `AutoMovieMotionContact.hold` for each grip, and `AutoMovieMotionReach.bring` once for how the load is kept and once for where it arrives.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The footfalls and their supports are authored in `steps`. The arrival of the load names the end of the walk, so it is there with the last step and needs no estimate of the way.
 
-- satisfied: true
+`keeps` and `arrival` may be `null`. The load is then led by the grips alone, and no place is put in for it.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionCarrying.test.ts` plays `carry` with `arrival: null` and stated `arrival`, `keeps` and `keeps: null`, and one or several holders through the SDK (verified passing locally on HEAD including `"carry covers stated arrival, keeps: null, and several holders"`). `AutoMovieMotionCarrying.manner.test.ts` plays `carry` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required load grip and kept attitude met.
+In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, the "a load that hangs from a walker goes along and stays level" cases fail if the load falls behind the steps or loses its kept bearing, and "carry covers stated arrival, keeps: null, and several holders" fails if the arrival misses the end of the walk or a grip of several is lost.
 
 - satisfied: true
 
 # src/templates/interaction/carrying/AutoMovieMotionCarrying.ts#AutoMovieMotionCarrying.carryHang
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`carryHang` returns one act of standing or walking with each load's grip, place and limb.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Every grip, place, limb and movement is an input; a `null` omits its statement.
+A body with hanging loads stands by `AutoMovieMotionContact.bear` or walks by `AutoMovieMotionPassage.steps`, as the authored type says. Each load has a hold, a kept place by `AutoMovieMotionReach.bring` and a limb by `AutoMovieMotionPosture.show`, or any of them.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+All three last until the standing or walking ends. A part that is `null` states nothing.
 
-- satisfied: true
+How the load swings follows from its joints and its weight in the compiler. This function has no pendulum and reads no speed of the walk.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionCarrying.test.ts` plays `carryHang` with both `moves` variants, places, limbs, and `grip: null` (externally held load) through the SDK. `AutoMovieMotionCarrying.manner.test.ts` plays `carryHang` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required load placement and grip met.
+In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, the "a load that hangs from a walker goes along and stays level" cases fail if a walking load loses its hold, "one load is kept at its place and another one hangs from a stated limb" fails if a load is given the part of the other one, and "carryHang covers grip: null held by an external statement" fails if a `null` grip states a hold.
 
 - satisfied: true

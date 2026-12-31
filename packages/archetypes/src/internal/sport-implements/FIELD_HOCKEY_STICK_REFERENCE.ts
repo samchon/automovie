@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
+import type { AutoMovieArchetypeFieldHockeyStick } from "../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
 
 /**
  * What a field hockey stick measures where its author says nothing.

@@ -3,10 +3,107 @@ import { describe, it } from "vitest";
 import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 
 import { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
+import type { IWindSpectrum } from "./IWindSpectrum";
 import { prepareWindField } from "./prepareWindField";
 import { windSpectrum } from "./windSpectrum";
 
 describe("prepareWindField", () => {
+  it("allocates no mode buffers for still air, steady flow or zero intensity", () => {
+    const Original = Float64Array;
+    let buffers = 0;
+    try {
+      globalThis.Float64Array = new Proxy(Original, {
+        construct(target, args) {
+          ++buffers;
+          return Reflect.construct(target, args);
+        },
+      });
+      for (const wind of [{ mean: ZERO, gusts: GUSTS }, { mean: MEAN },
+        { mean: MEAN, gusts: { ...GUSTS, intensity: 0 } }]) {
+        const field = prepareWindField(wind);
+        assert.deepEqual(field.at(POINT, -0), field.at(POINT, 0));
+        assert.equal(buffers, 0);
+      }
+      prepareWindField({ mean: MEAN, gusts: GUSTS });
+      assert.ok(buffers > 0);
+    } finally {
+      globalThis.Float64Array = Original;
+    }
+  });
+
+  it.each([8, 16])("shares one gust table across %i spatial readings", (count) => {
+    const field = prepareWindField({ mean: MEAN, shear: SHEAR, gusts: GUSTS });
+    const spectrum = field[windSpectrum];
+    assert.ok(spectrum);
+    const tables = new Set<ArrayLike<number>>();
+    for (let i: number = 0; i < count; ++i) {
+      const sample: IWindSpectrum = spectrum({ ...POINT, x: i, y: 2 * i * i });
+      assert.equal(sample.mean.x, MEAN.x * i);
+      assert.ok(sample.harmonics.length > 0);
+      tables.add(sample.harmonics);
+    }
+    assert.equal(tables.size, 1);
+  });
+
+  it.each([8, 16])("writes one phase per mode for %i points at each new time", (count) => {
+    const wind = { mean: MEAN, shear: SHEAR, gusts: GUSTS };
+    const Original = Float64Array;
+    let writes = 0;
+    const field = (() => {
+      try {
+        globalThis.Float64Array = new Proxy(Original, {
+          construct(target, args) {
+            const values: Float64Array = Reflect.construct(target, args);
+            return new Proxy(values, {
+              get: (array, key) => Reflect.get(array, key, array),
+              set(array, key, value) {
+                ++writes;
+                return Reflect.set(array, key, value);
+              },
+            });
+          },
+        });
+        return prepareWindField(wind);
+      } finally {
+        globalThis.Float64Array = Original;
+      }
+    })();
+    const spectrum = field[windSpectrum];
+    assert.ok(spectrum);
+    const modes = spectrum(POINT).harmonics.length / 4;
+    assert.ok(modes > 0);
+    for (const t of [0, 1.25, 0]) {
+      const fresh = prepareWindField(wind);
+      writes = 0;
+      for (let i = 0; i < count; ++i) {
+        const point = { ...POINT, x: i };
+        assert.deepEqual(field.at(point, t), fresh.at(point, t));
+      }
+      assert.equal(writes, modes);
+    }
+    // No gust is summed where shear leaves no wind, or the new second would write its phases.
+    writes = 0;
+    assert.deepEqual(field.at({ ...POINT, y: 0 }, 7), ZERO);
+    assert.equal(writes, 0);
+  });
+
+  it("does not borrow another second's phases through a nested point read", () => {
+    const stated = { mean: MEAN, shear: SHEAR, gusts: GUSTS };
+    const field = prepare(stated);
+    const point = {
+      ...POINT,
+      get x(): number {
+        field.at(POINT, 9);
+        return POINT.x;
+      },
+    };
+    for (const t of [0, 3, 3, 0]) {
+      const expected = prepare(stated).at(POINT, t);
+      assert.deepEqual(field.at(point, t), expected);
+      assert.deepEqual(field.at(POINT, t), expected);
+    }
+  });
+
   it("owns a steady mean and returns fresh velocities in any read order", () => {
     const mean = { x: 3, y: 0, z: -4 };
     const field = prepare({ mean, gusts: { ...GUSTS, intensity: 0 } });

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
+import type { AutoMovieArchetypeTableTennisTable } from "../models/sport/court/AutoMovieArchetypeTableTennisTable";
 
 /** Each table tennis table dimension's unit. */
 export const TABLE_TENNIS_TABLE_UNITS: Readonly<

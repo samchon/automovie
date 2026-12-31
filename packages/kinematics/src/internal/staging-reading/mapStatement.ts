@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 import type { IStatementAtom } from "./IStatementAtom";
 import { MEASURE_FIELDS } from "./MEASURE_FIELDS";
@@ -8,7 +8,7 @@ import type { StatementField } from "./StatementField";
 import type { StatementFields } from "./StatementFields";
 import { isMoment } from "./isMoment";
 
-const EMPTY_PATH: Reading.ReadingPath = [];
+const EMPTY_PATH: AutoMovieGeometryRigReadingOperations.ReadingPath = [];
 const SCALAR_FIELD: StatementField = { type: "scalar", bounds: {} };
 const BOUNDS_FIELDS: StatementFields = { least: SCALAR_FIELD, most: SCALAR_FIELD };
 const MOMENT_FIELD: StatementField = { type: "moment" };
@@ -47,9 +47,9 @@ const REACH_FIELDS: StatementFields = {
  */
 export function mapStatement<Statement extends { readonly type: string }>(
   statement: Statement,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   read: (atom: IStatementAtom) => unknown,
-  refuse?: (segments: Reading.ReadingPath) => void,
+  refuse?: (segments: AutoMovieGeometryRigReadingOperations.ReadingPath) => void,
 ): Statement {
   const place: (string | number)[] = [...segments];
   const owners: Fields[] = [];
@@ -62,6 +62,7 @@ export function mapStatement<Statement extends { readonly type: string }>(
     owners.push(value);
     let copy: Record<string, unknown> | null = null;
     for (const name in fields) {
+      if (!Object.hasOwn(fields, name)) continue;
       const prev: unknown = value[name];
       if (prev === undefined) continue;
       place.push(name);
@@ -75,6 +76,7 @@ export function mapStatement<Statement extends { readonly type: string }>(
     if (refuse !== undefined) {
       for (const name in value)
         if (
+          Object.hasOwn(value, name) &&
           name !== "type" &&
           fields[name] === undefined &&
           value[name] !== undefined
@@ -159,7 +161,7 @@ export namespace mapStatement {
    */
   export function walk(
     statement: { readonly type: string },
-    segments: Reading.ReadingPath | null,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath | null,
     visit: (atom: IStatementAtom) => void,
   ): void {
     const place: (string | number)[] | null = segments === null ? null : [...segments];
@@ -169,6 +171,7 @@ export namespace mapStatement {
     function walkRecord(fields: StatementFields, value: Fields): void {
       owners.push(value);
       for (const name in fields) {
+        if (!Object.hasOwn(fields, name)) continue;
         const entry: unknown = value[name];
         if (entry === undefined) continue;
         if (place !== null) place.push(name);

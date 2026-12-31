@@ -16,4 +16,13 @@ export interface IAutoMovieStagingValue {
    * neighbouring values.
    */
   readonly rate?: IAutoMovieStagingNumber;
+
+  /**
+   * Value and rate per second just before a keyed change. The ordinary fields
+   * apply from the key on. Absent, the value joins continuously.
+   */
+  readonly incoming?: {
+    readonly value: number;
+    readonly rate: number;
+  };
 }

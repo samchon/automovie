@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ICurveTerm } from "./ICurveTerm";
@@ -13,10 +14,10 @@ import { placeEarlyStep } from "./placeEarlyStep";
 import { placeRate } from "./placeRate";
 import { placeRunOut } from "./placeRunOut";
 import { placeStep } from "./placeStep";
+import { prepareTermSum } from "./prepareTermSum";
 import { shareForWay } from "./shareForWay";
 import { solveSizes } from "./solveSizes";
 import { stepProduct } from "./stepProduct";
-import { sumTerms } from "./sumTerms";
 import { tellApproach } from "./tellApproach";
 import { writeSum } from "./writeSum";
 
@@ -45,6 +46,7 @@ const ROUNDING = AutoMovieGeometryMath.pow(2, -40);
  *
  * @param track One with a target at least.
  * @param held Targets at which the next movement waits until this one is over, by their place in the track.
+ * @param work Charged an attempt before the track is laid, also when it is laid again, and each of its parts before it is calculated.
  *
  * @reference E. A. Henis, T. Flash, "A Computational Mechanism to Account for Averaged Modified Hand Trajectories", NIPS 4, 1991, https://papers.neurips.cc/paper_files/paper/1991/file/7d04bbbe5494ae9d2f5a76aa1c00fa2f-Paper.pdf, section 2.1: two point-to-point movements that begin at different seconds are added, and the first runs to its intended end. Departure: any number of them, each a step of three cubics, whose sizes are solved so that every target is met at its second.
  */
@@ -52,7 +54,9 @@ export function layTrack(
   track: ITrack,
   held: ReadonlySet<number>,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): ILaidTrack {
+  work?.debit("attempts");
   const { start } = track;
   const targets: ITrack.ITarget[] = [...track.targets];
   const width: number = track.value.length;
@@ -70,9 +74,9 @@ export function layTrack(
   if (track.rate.some((rate) => rate !== 0)) {
     known.push(placeRunOut(start, targets[0]!.second - start, track.rate));
   }
-  const met = targets.map((target) =>
-    sumTerms(known, width, target.second, "left"),
-  );
+  const readKnown = prepareTermSum(known, width, work);
+  const initial = readKnown(start, "right").values;
+  const met = targets.map((target) => readKnown(target.second, "left"));
   const apart = (
     minus: (k: number) => Float64Array,
     first: Float64Array,
@@ -84,20 +88,16 @@ export function layTrack(
     );
   const ways: readonly Float64Array[] = apart(
     (k) => met[k]!.values,
-    sumTerms(known, width, start, "right").values,
-  );
-  const running = targets.map((target) =>
-    sumTerms(track.over, width, target.second, "left"),
-  );
-  const plain: readonly Float64Array[] = apart(
-    (k) => running[k]!.values,
-    sumTerms(track.over, width, start, "right").values,
+    initial,
   );
 
   // A plain rest cannot give any of its distance to a later step. Keep later
   // starts behind it too. A stated rate, passage or running term may require motion.
+  // A target that states a rest ends its movement as well. A step that began
+  // before it would have to be undone there first.
   let wait = start;
   const begins: number[] = targets.map((target, k) => {
+    if (targets[k - 1]?.rate?.every((rate) => rate === 0)) wait = targets[k - 1]!.second;
     const begin = Math.max(wait, target.time.begin);
     if (known.length === 0 && target.through.length === 0 &&
         !target.rate?.some((rate) => rate !== 0) &&
@@ -106,18 +106,25 @@ export function layTrack(
       wait = target.second;
     return begin;
   });
+  // A rate relative to a moving bearer can require a reversal even on
+  // a forward approach in the world. Its chord cannot bound that rate.
+  // With no additions or initial run-out, ways already excludes exactly
+  // the running curves. Only a stated world rate can need another sum.
+  let plain: readonly Float64Array[] | undefined = known.length === track.over.length ? ways : undefined;
   for (const k of every) {
+    if (track.in === "bearer") break;
     const { number, rate, second } = targets[k]!;
-    const along: number = rate
-      ? dot(
-          rate.map((value, c) => value - met[k]!.rates[c]!),
-          plain[k]!,
-        )
-      : 0;
+    if (rate === null) continue;
+    if (plain === undefined) {
+      const readOver = prepareTermSum(track.over, width, work);
+      const first = readOver(start, "right").values;
+      const running = targets.map((target) => readOver(target.second, "left").values);
+      plain = apart((i) => running[i]!, first);
+    }
+    const along: number = dot(rate.map((value, c) => value - met[k]!.rates[c]!), plain[k]!);
     const length: number = dot(plain[k]!, plain[k]!);
     const seconds: number = second - begins[k]!;
     if (
-      rate === null ||
       length <= track.tolerance * track.tolerance ||
       along * seconds < MOST_SPEED * length
     )
@@ -147,10 +154,36 @@ export function layTrack(
     1] =
     Math.max(begins[k + 1]!, targets[k]!.second);
   const turning = new Set(turns);
+  const occupied = new Set<number>();
+  if (turns.length && known.length > track.over.length) {
+    const over = new Set(track.over);
+    const additions = known.slice(track.over.length).filter((term) => !over.has(term))
+      .sort((a, b) => a.times[0]! - b.times[0]!);
+    let next = 0;
+    let end = -Infinity;
+    for (const k of turns) {
+      const second = targets[k]!.second;
+      while (next < additions.length && additions[next]!.times[0]! < second)
+        end = Math.max(end, additions[next++]!.times.at(-1)!);
+      if (end > second) occupied.add(k);
+    }
+  }
   const shares: number[] = targets.map((target) => target.time.share ?? 1);
   const asked: (Float64Array | null)[] = targets.map(
     (target, k) => target.rate && target.rate.map((value, c) => value - met[k]!.rates[c]!),
   );
+  /**
+   * Seconds from a target to the next one, where all that belongs to the first has to be over by then.
+   * That is so at a turn and before a target at which the coordinate comes to rest. One with a rate of its
+   * own, or one that the next movement passes, is solved with whatever still runs there.
+   */
+  const roomBehind = (k: number): number => {
+    const next = targets[k + 1];
+    if (next === undefined) return Infinity;
+    const rests: boolean = asked[k + 1] === null && (next.time.share ?? 1) === 1 &&
+      (k + 2 >= targets.length || begins[k + 2]! >= next.second);
+    return turning.has(k) || rests ? next.second - targets[k]!.second : Infinity;
+  };
   let sizes: readonly Float64Array[] = ways;
   let extra: (Float64Array | null)[] = every.map(() => null);
   let terms: ICurveTerm[] = [];
@@ -161,14 +194,13 @@ export function layTrack(
     ? 1
     : ROUNDS;
   for (let round: number = 0; round < rounds; ++round) {
+    work?.debit("operations", targets.length * width);
     for (const k of every) {
       const { second, step, time } = targets[k]!;
       const seconds: number = second - begins[k]!;
       const next = targets[k + 1];
       if (turning.has(k)) {
-        const busy: boolean = known.some(
-          (term) => !track.over.includes(term) && term.times[0]! < second && term.times.at(-1)! > second,
-        );
+        const busy: boolean = occupied.has(k);
         if (!busy) {
           const unit: number = Math.sqrt(dot(ways[k]!, ways[k]!));
           const { share, lead } = meetTurn(
@@ -196,7 +228,8 @@ export function layTrack(
           round === 0
             ? asked[k]!.map((rate) => rate * seconds)
             : sizes[k]!.map((size, c) => size * stepProduct(step, shares[k]!) + (extra[k]?.[c] ?? 0)),
-          time.least,
+          // A smaller share runs on for longer.
+          Math.max(time.least ?? step.low, seconds / (seconds + roomBehind(k))),
         );
       if (next && leads[k]! > 0) {
         const square = dot(ways[k]!, ways[k]!);
@@ -219,16 +252,15 @@ export function layTrack(
         rate: false,
         parts: [place(step, begins[k]!, second - begins[k]!, shares[k]!, one)],
       };
-      return asked[k]
-        ? [
-            move,
-            {
-              k,
-              rate: true,
-              parts: placeRate(step, begins[k]!, second - begins[k]!, one),
-            },
-          ]
-        : [move];
+      if (!asked[k]) return [move];
+      // The adjustment that gives a target its rate lasts as long
+      // after it as before it. End it by the next target so that it
+      // cannot move an otherwise resting joint through that target.
+      // Its unit stays the rate times the seconds of the movement.
+      const span = second - begins[k]!;
+      const room = Math.min(span, roomBehind(k));
+      const parts = placeRate(step, second - room, room, Float64Array.of(room / span));
+      return [move, { k, rate: true, parts }];
     });
     const { rows, right, band, index } = buildStepSystem(
       targets,
@@ -236,8 +268,9 @@ export function layTrack(
       begins,
       ways,
       asked,
+      work,
     );
-    const solved = solveSizes(rows, right, band);
+    const solved = solveSizes(rows, right, band, work);
     if (typeof solved === "number") {
       const { number, second } = targets[columns[solved]!.k]!;
       // Movements that follow one another always decide their sizes, at the latest without a speed.
@@ -259,6 +292,7 @@ export function layTrack(
           : track,
         waits,
         findings,
+        work,
       );
     }
     extra = every.map(() => null);
@@ -281,30 +315,50 @@ export function layTrack(
   }
 
   const anchors = [{ second: start, value: track.value }, ...targets];
+  let readPassage: ReturnType<typeof prepareTermSum> | undefined;
   for (const k of every) {
     const { bows, through, number, step, time, second, value } = targets[k]!;
-    if (bows)
+    if (bows) {
+      // A spline fitted across a wait can turn before the chord moves.
+      // A running curve or an overlapping step can start the turn earlier.
+      const anchor = anchors[k]!.second;
+      work?.debit("operations", terms.length);
+      let begin = Math.max(anchor, begins[k]!);
+      for (const term of terms) {
+        if (begin === anchor) break;
+        const { times } = term;
+        if (times[0]! >= begin || times.at(-1)! <= anchor || !term.sizes.some((size) => size !== 0))
+          continue;
+        const { coefficients } = term;
+        for (let i = 0; i + 1 < times.length && times[i]! < begin; ++i) {
+          if (times[i + 1]! <= anchor) continue;
+          const at = 4 * i;
+          if (coefficients[at + 1] || coefficients[at + 2] || coefficients[at + 3]) {
+            begin = Math.max(anchor, times[i]!);
+            break;
+          }
+        }
+      }
       terms.push(
         ...bowTurn(
           terms,
-          anchors[k]!.second,
+          begin,
           second,
           unitOf(anchors[k]!.value),
           value,
           track.tolerance,
+          work,
         ),
       );
+    }
     if (through.length === 0) continue;
     const from: number = Math.max(anchors[k]!.second, time.begin);
     const whole: number = (second - time.begin) / (time.share ?? 1);
-    const base: Float64Array = sumTerms(
-      terms,
-      width,
-      anchors[k]!.second,
-      "right",
-    ).values;
+    readPassage ??= prepareTermSum(terms, width, work);
+    const read = readPassage;
+    const base: Float64Array = read(anchors[k]!.second, "right").values;
     const missing = through.map((one) => {
-      const now: Float64Array = sumTerms(terms, width, one.second, "right").values;
+      const now: Float64Array = read(one.second, "right").values;
       return {
         second: one.second,
         value: one.value.map(
@@ -332,6 +386,7 @@ export function layTrack(
       second,
       [time.begin + whole * step.times[1]!, time.begin + whole * step.times[2]!],
       passed.map((one) => one.value),
+      work,
     );
     if (spline.length !== 0) terms.push(...spline);
     else findings.push(tellApproach({
@@ -347,7 +402,7 @@ export function layTrack(
   );
   return {
     curve: moving || track.kind !== "scalar"
-      ? writeSum(track.kind, anchors, terms, targets.at(-1)!.time.stop)
+      ? writeSum(track.kind, anchors, terms, targets.at(-1)!.time.stop, work)
       : null,
     turns,
   };

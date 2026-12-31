@@ -37,6 +37,10 @@ test("what loose matter states has a size that matter can have", (): void => {
     rest: Float64Array.of(0, 0, 0, 2, 0, 0, 2, 0, 3, 0, 0, 3), triangles: Uint32Array.of(0, 1, 2, 0, 2, 3),
   };
   const of = (loose: IAutoMovieRigLoose): readonly unknown[] => faults({ ...drawRig([-1]), materials: [{ id: "stuff" }], loose: [loose] });
+  const panel = (friction: number) => of({ ...sheet, panels: [{ from: 0, count: 1, friction }] });
+  assert.deepEqual(panel(0), []);
+  assert.deepEqual(panel(0.5), []);
+  assert.deepEqual(panel(-0.1), [["range", "panels.0.friction"]]);
   assert.deepEqual(of({ ...cord, begin: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 2, 0), lag: 0.3 }), []);
   assert.deepEqual(of({ ...cord, begin: Float64Array.of(0, 0, 0) }), [["range", "begin"]]);
   assert.deepEqual(of({ ...cord, lag: 0 }), [["range", "lag"]]);

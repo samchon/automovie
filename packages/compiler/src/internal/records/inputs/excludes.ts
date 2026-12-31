@@ -9,7 +9,14 @@ export function excludes(
 ): boolean {
   for (const [variable, values] of left) {
     const others: ReadonlySet<unknown> | undefined = right.get(variable);
-    if (others && ![...values].some((value) => others.has(value))) return true;
+    if (!others) continue;
+    let common: boolean = false;
+    for (const value of values)
+      if (others.has(value)) {
+        common = true;
+        break;
+      }
+    if (!common) return true;
   }
   return false;
 }

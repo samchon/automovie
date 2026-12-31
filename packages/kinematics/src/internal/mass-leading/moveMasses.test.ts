@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRig,
   IAutoMovieRigLink,
@@ -236,3 +237,81 @@ interface IStanding {
   /** Degrees by which the frame on the ground is turned, so that both sites face each other. */
   readonly yaw: number;
 }
+
+test("moveMasses keeps a mass-led root continuous into a trailing simulated free phase so ending holds solve at the true height", (): void => {
+  // Two-legged rig drops out of a brief flight [0, 0.2] onto landing holds [0.2, 0.7] (where landing
+  // absorption lowers the hips below the initial 0.95 m height) followed by an unsupported trailing
+  // simulated free phase [0.7, 1.0]. Without carrying the settled root across the unsimulated tail,
+  // 0.7 left sits at the absorbed height while 0.7 right stays at 0.95 m, so solveSecond at 0.7 reads
+  // 0.95 m and leaves both soles floating/sunk at 0.7 left.
+  const rig = supportRig({ bounds: true });
+  const height = 0.95;
+  const bent: readonly IAutoMovieStagingValue[] = ["left", "right"].flatMap((side) => [
+    { of: `${side}Thigh`, axis: "x", value: -22.6 },
+    { of: `${side}Shank`, axis: "x", value: 39.35 },
+    { of: `${side}Foot`, axis: "x", value: -16.75 },
+  ]);
+  const build = (simulatedTail: boolean) => {
+    const endHold = simulatedTail ? atMoment("release") : atMoment("end");
+    return timeStaging({
+      ...TRIAL_SETTING,
+      id: simulatedTail ? "mass-to-simulated-tail" : "mass-to-held-tail",
+      end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("a", rig, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: height, z: 0 } }, values: bent }),
+        placeBody("b", rig, { place: { ...TRIAL_ORIGIN, position: { x: 0.8, y: height, z: 0 } }, values: bent }),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("land", 0.2),
+        momentAt("release", 0.7),
+        momentAt("end", 1.0),
+        goalOnPlace("starts", atMoment("begin"), onBody("a"), { x: 0, y: height, z: 0 }),
+        ...([["leftSole", 0.125, 0], ["rightSole", -0.125, 0]] as const).map(([site, x, z]) =>
+          meetAt(`bears-${site}`, spanOf(atMoment("land"), endHold), offsetFrom(onBody("ground", "floor"), { x, y: 0, z }), onBody("a", site)),
+        ),
+        ...([["leftSole", 0.925, 0], ["rightSole", 0.675, 0]] as const).map(([site, x, z]) =>
+          meetAt(`b-${site}`, spanOf(atMoment("begin"), endHold), offsetFrom(onBody("ground", "floor"), { x, y: 0, z }), onBody("b", site)),
+        ),
+        ...(simulatedTail
+          ? [{
+              type: "meeting" as const,
+              id: "apart",
+              during: spanOf(atMoment("begin"), atMoment("end")),
+              a: { bodies: ["a"] },
+              b: { bodies: ["b"] },
+              law: { type: "solid" as const, depth: 0 },
+            }]
+          : []),
+      ],
+    });
+  };
+  const timed = build(true);
+  const played = playSteps(timed, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
+  assert.ok(played.type === "played");
+  assert.ok(played.movement.runs.length > 0, "expected trailing free phase to run through loose simulation");
+  const soleMisses = played.checked.violations.filter(
+    ({ statement }) => statement >= 0 && timed.staging.statements[statement]!.statement.id.startsWith("bears-"),
+  );
+  assert.deepEqual(soleMisses, [], JSON.stringify(soleMisses));
+  const statedA = played.movement.stated.find(({ body }) => body === 1)!;
+  const readAt = (side: "left" | "right"): Float64Array => {
+    const value = new Float64Array(3);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(statedA.place!, 0.7, side, value, new Float64Array(3));
+    return value;
+  };
+  const left = readAt("left");
+  const right = readAt("right");
+  assert.ok(left[1]! < height - 0.01, `expected absorbed height below ${height}, got ${left[1]}`);
+  assert.ok(Math.abs(left[1]! - right[1]!) < 1e-4, `stated root jumped across release into simulated tail: left=${left[1]}, right=${right[1]}`);
+
+  // Control: when holds continue to end (no simulated tail), both soles remain met through 1.0 s.
+  const heldTimed = build(false);
+  const heldPlayed = playSteps(heldTimed, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
+  assert.ok(heldPlayed.type === "played");
+  assert.deepEqual(
+    heldPlayed.checked.violations.filter(({ statement }) => statement >= 0 && heldTimed.staging.statements[statement]!.statement.id.startsWith("bears-")),
+    [],
+  );
+});

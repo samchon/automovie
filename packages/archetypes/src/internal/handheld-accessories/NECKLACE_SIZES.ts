@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import type { AutoMovieArchetypeNecklace } from "../models/props/equipment/AutoMovieArchetypeNecklace";
 
 /**
  * The estimated sizes of each kind where its author states none, metres and

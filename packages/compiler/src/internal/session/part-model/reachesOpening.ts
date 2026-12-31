@@ -19,10 +19,18 @@ export function reachesOpening(
   >,
 ): (item: IBoundedSolid<IAutoMoviePhysicalShape>) => boolean {
   const toWall = AutoMovieGeometryRigidTransform.inverse(rigidFrame(worldFrame));
-  const across: readonly number[] = cut.map(([x]) => x);
-  const up: readonly number[] = cut.map(([, y]) => y);
-  const [left, right] = [Math.min(...across), Math.max(...across)];
-  const [bottom, top] = [Math.min(...up), Math.max(...up)];
+  let left: number = Infinity;
+  let right: number = -Infinity;
+  let bottom: number = Infinity;
+  let top: number = -Infinity;
+  for (let i: number = 0; i < cut.length; ++i) {
+    const [x, y] = cut[i]!;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < bottom) bottom = y;
+    if (y > top) top = y;
+  }
+  const half: number = wallThickness / 2;
   return ({ bounds }) => {
     const { min, max } = bounds(toWall);
     return (
@@ -30,8 +38,8 @@ export function reachesOpening(
       max.x > left &&
       min.y < top &&
       max.y > bottom &&
-      min.z < wallThickness / 2 &&
-      max.z > -wallThickness / 2
+      min.z < half &&
+      max.z > -half
     );
   };
 }

@@ -1,7 +1,9 @@
+import type { IAutoMovieCompilerJobRequest } from "../../session";
 import type { IBasis } from "./IBasis";
-import type { IEdge } from "./IEdge";
 import type { IRead } from "./IRead";
 import type { IRecord } from "./IRecord";
+import type { IRoot } from "./inputs/IRoot";
+import { pathKey } from "./pathKey";
 
 /**
  * List everything in the declarations that an answer rests on, each place once.
@@ -22,65 +24,103 @@ import type { IRecord } from "./IRecord";
 export function collectInputs(
   record: IRecord,
   known: Map<IRecord, IBasis>,
+  trial?: IAutoMovieCompilerJobRequest.ITrial,
 ): readonly IRead[] | null {
-  const { isOpen, reads }: IBasis = basisOf(record);
-  return isOpen ? null : [...reads.values()];
-
-  function basisOf(from: IRecord): IBasis {
-    const found: IBasis | undefined = known.get(from);
-    if (found !== undefined && found.edges === from.edges) return found;
-    const made: IBasis = join(from.edges);
-    known.set(from, made);
-    return made;
+  // Flattening removes the inline declaration and the finding that belongs to it.
+  if (record.inlineAdmissions) return null;
+  const result = new Map<string, IRead>();
+  const pending: {
+    readonly next: ReturnType<IBasis["reads"]["entries"]>;
+    readonly hidden: ReadonlySet<string>;
+  }[] = [];
+  const seen = new Map<ReadonlySet<string>, Set<IRecord>>();
+  let scopes: Map<string, ReadonlySet<string>> | undefined;
+  let exclusions: Map<readonly IRoot[], ReadonlySet<string>> | undefined;
+  enter(record, new Set());
+  while (pending.length) {
+    const { next, hidden } = pending[pending.length - 1]!;
+    const step = next.next();
+    if (step.done) {
+      trial?.debit("dependencies");
+      pending.pop();
+      continue;
+    }
+    const [key, read] = step.value;
+    trial?.debit("dependencies");
+    if (read === null) return null;
+    if ("record" in read) {
+      if (!read.roots.length || read.roots.every((root) => hidden.has(root))) {
+        enter(read.record, hidden);
+        continue;
+      }
+      // Two calls can hide the same roots in different orders. The graph
+      // below them then contributes exactly the same declaration reads.
+      scopes ??= new Map();
+      const roots = hidden.size === 0 && read.roots.length === 1
+        ? read.roots
+        : [...new Set([...hidden, ...read.roots])].sort((a, b) => a === b ? 0 : a < b ? -1 : 1);
+      const key = JSON.stringify(roots);
+      let scope = scopes.get(key);
+      if (!scope) scopes.set(key, (scope = new Set(roots)));
+      enter(read.record, scope);
+      continue;
+    }
+    if (read.mode === "index" && hidden.size) return null;
+    if (read.root !== undefined && hidden.has(read.root)) continue;
+    if (typeof key === "string" && !result.has(key)) {
+      trial?.debit("dependencies");
+      result.set(key, read);
+    }
   }
+  return [...result.values()];
 
-  function join(edges: readonly IEdge[]): IBasis {
-    // A record that adds nothing to what it read hands on the same map.
-    let reads: ReadonlyMap<string, IRead> = NOTHING;
-    let own: Map<string, IRead> | undefined;
-    let isIndexed: boolean = false;
-    for (const edge of edges) {
-      const isLaid: boolean = edge.inner.length > 0;
-      const isInside = (root: string | undefined): boolean =>
-        isLaid && root !== undefined && edge.inner.some(({ key }) => key === root);
-      if (edge.type === "record") {
-        const below: IBasis = basisOf(edge.record);
-        if (below.isOpen || (isLaid && below.isIndexed))
-          return { edges, reads: NOTHING, isIndexed: true, isOpen: true };
-        isIndexed ||= below.isIndexed;
-        if (below.reads === reads) continue;
-        if (reads.size === 0 && !isLaid) {
-          reads = below.reads;
+  function enter(from: IRecord, hidden: ReadonlySet<string>): void {
+    let walked = seen.get(hidden);
+    if (!walked) seen.set(hidden, (walked = new Set()));
+    if (walked.has(from)) return;
+    walked.add(from);
+    let basis = known.get(from);
+    if (basis === undefined || basis.edges !== from.edges) {
+      const reads = new Map<string | number, IRead | null | { record: IRecord; roots: readonly string[] }>();
+      // Flattened reads cannot distinguish an embedded dependency from
+      // its child value or represent a refusal on a retained input.
+      if (from.observesTrace || from.retry) reads.set(reads.size, null);
+      for (const edge of from.edges) {
+        trial?.debit("dependencies");
+        const inner = edge.inner;
+        if (edge.type === "record") {
+          // No flattened set of current leaves can stand for a version of
+          // a child that the parent did not consume.
+          if (edge.record.released || edge.record.version !== edge.version ||
+              edge.record.serial !== edge.serial) {
+            reads.set(reads.size, null);
+            break;
+          }
+          reads.set(reads.size, { record: edge.record, roots: inner.map(({ key }) => key) });
           continue;
         }
-        for (const [place, read] of below.reads)
-          if (!reads.has(place) && !isInside(read.root)) add(place, read);
-      } else if (edge.mode === "index" && isLaid) {
-        return { edges, reads: NOTHING, isIndexed: true, isOpen: true };
-      } else {
-        isIndexed ||= edge.mode === "index";
-        if (isInside(edge.root)) continue;
-        const { collection, root, id, path, mode, digest }: IRead = edge;
-        const place: string = JSON.stringify([
-          collection,
-          id ?? null,
-          path,
-          mode,
-        ]);
-        if (!reads.has(place))
-          add(place, { collection, root, id, path, mode, digest });
+        const { collection, root, id, path, mode } = edge;
+        if (mode === "index" && inner.length) {
+          // A collection under an inline root cannot be reconstructed from the entry.
+          reads.set(reads.size, null);
+          break;
+        }
+        if (root !== undefined && inner.length) {
+          if (inner.length === 1) {
+            if (inner[0]!.key === root) continue;
+          } else {
+            exclusions ??= new Map();
+            let hidden = exclusions.get(inner);
+            if (!hidden) exclusions.set(inner, (hidden = new Set(inner.map((one) => one.key))));
+            if (hidden.has(root)) continue;
+          }
+        }
+        const key = JSON.stringify([collection, root, id, pathKey(path), mode]);
+        if (!reads.has(key)) reads.set(key, { collection, root, id, path, mode, digest: edge.digest });
       }
+      basis = { edges: from.edges, reads };
+      known.set(from, basis);
     }
-    return { edges, reads, isIndexed, isOpen: false };
-
-    function add(place: string, read: IRead): void {
-      if (own === undefined) {
-        own = new Map(reads);
-        reads = own;
-      }
-      own.set(place, read);
-    }
+    pending.push({ next: basis.reads.entries(), hidden });
   }
 }
-
-const NOTHING: ReadonlyMap<string, IRead> = new Map();

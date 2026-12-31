@@ -4,6 +4,7 @@ import type {
 
 import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
 import { hypotBinary64 } from "../binary64/binary64Operations";
+import type { IMeshGapSurface } from "../mesh-separation/IMeshGapSurface";
 import { prepareMeshGapSurface } from "../mesh-separation/prepareMeshGapSurface";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import type { IBoundsResult } from "./IBoundsResult";
@@ -22,34 +23,40 @@ export function surveyed(
   const indices: ArrayLike<number> = contactIndices(mesh, label);
   const p: ArrayLike<number> = mesh.positions;
   const { low, high }: IBoundsResult = bounds(mesh);
-  const centroids: number[][] = [];
-  const areas: number[] = [];
+  const triCount: number = indices.length / 3;
+  const centroids: number[][] = new Array<number[]>(triCount);
+  const areas: number[] = new Array<number>(triCount);
   let area: number = 0;
-  for (let at: number = 0; at < indices.length; at += 3) {
+  for (let t: number = 0, at: number = 0; t < triCount; ++t, at += 3) {
     const a: number = indices[at]! * 3;
     const b: number = indices[at + 1]! * 3;
     const c: number = indices[at + 2]! * 3;
-    centroids.push(
-      [0, 1, 2].map(
-        (axis: number): number =>
-          (p[a + axis]! + p[b + axis]! + p[c + axis]!) / 3,
-      ),
-    );
-    const ab: number[] = [0, 1, 2].map(
-      (axis: number): number => p[b + axis]! - p[a + axis]!,
-    );
-    const ac: number[] = [0, 1, 2].map(
-      (axis: number): number => p[c + axis]! - p[a + axis]!,
-    );
+    const ax: number = p[a]!;
+    const ay: number = p[a + 1]!;
+    const az: number = p[a + 2]!;
+    const bx: number = p[b]!;
+    const by: number = p[b + 1]!;
+    const bz: number = p[b + 2]!;
+    const cx: number = p[c]!;
+    const cy: number = p[c + 1]!;
+    const cz: number = p[c + 2]!;
+    centroids[t] = [(ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3];
+    const abx: number = bx - ax;
+    const aby: number = by - ay;
+    const abz: number = bz - az;
+    const acx: number = cx - ax;
+    const acy: number = cy - ay;
+    const acz: number = cz - az;
     const size: number =
       hypotBinary64(
-        ab[1]! * ac[2]! - ab[2]! * ac[1]!,
-        ab[2]! * ac[0]! - ab[0]! * ac[2]!,
-        ab[0]! * ac[1]! - ab[1]! * ac[0]!,
+        aby * acz - abz * acy,
+        abz * acx - abx * acz,
+        abx * acy - aby * acx,
       ) / 2;
-    areas.push(size);
+    areas[t] = size;
     area += size;
   }
+  let surfaceCache: IMeshGapSurface | undefined;
   let query: IPlacedContactPart["winding"] | undefined;
   let crossing: AutoMovieGeometryMeshCrossingQuery | undefined;
   return {
@@ -60,7 +67,9 @@ export function surveyed(
     centroids,
     areas,
     area,
-    surface: prepareMeshGapSurface(mesh, label),
+    get surface(): IMeshGapSurface {
+      return (surfaceCache ??= prepareMeshGapSurface(mesh, label));
+    },
     crossing: (): AutoMovieGeometryMeshCrossingQuery =>
       (crossing ??= AutoMovieGeometryMeshCrossingQuery.prepare(mesh)),
     winding: (

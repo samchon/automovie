@@ -19,6 +19,7 @@ export const MESH_MEMBERS: {
   colors: "stream",
   reliefWeights: "stream",
   indices: "stream",
+  faceRanges: "structure",
   skin: "structure",
   targets: "structure",
   contact: "structure",

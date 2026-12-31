@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
+import type { AutoMovieArchetypeBoard } from "../models/architecture/structure/AutoMovieArchetypeBoard";
 
 /** The form of each named board. */
 export const BOARD_FORMS: Readonly<

@@ -3,13 +3,12 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieRigCoordinate,
   IAutoMovieStagingAssumed,
-  IAutoMovieStagingReportCorrection,
 } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { askedTime } from "./askedTime";
 import { assumedBearing } from "./assumedBearing";
-import { assumedGrowth } from "./assumedGrowth";
+import type { prepareGrowth } from "./prepareGrowth";
 import { assumedPlace } from "./assumedPlace";
 import { assumedPose } from "./assumedPose";
 import { assumedRest } from "./assumedRest";
@@ -42,7 +41,7 @@ export function reportAssumed(
   context: IMeasureContext,
   number: number,
   reads: IAutoMovieResolvedReads,
-  corrections: readonly IAutoMovieStagingReportCorrection[],
+  growth: ReturnType<typeof prepareGrowth>,
   handed: readonly IAutoMovieStagingAssumed[],
   statementsAt: ReturnType<typeof prepareStatementsAt>,
 ): readonly IAutoMovieStagingAssumed[] {
@@ -54,7 +53,7 @@ export function reportAssumed(
     ...handed,
     ...assumedPose(context, number, reads, time, statementsAt),
     ...assumedRest(context, number, statementsAt),
-    ...assumedGrowth(context, number, reads, corrections),
+    ...growth(number),
     ...assumedPlace(context, number, time, statementsAt),
     ...assumedBearing(context, number, reads, time, statementsAt),
   ];

@@ -371,7 +371,9 @@ export namespace AutoMovieRecoveryHumanPhoto {
    * the height that Human expects of such a person, `assumed` names it, and
    * `author` keeps only what the photos told.
    * Human reports findings in admission order, and what it still admits comes
-   * with them. The value is null only where Human admits nothing.
+   * with them. Errors found without a height stay. A warning found at the assumed
+   * height replaces the one found at the same site without it. The value is null
+   * only where Human admits nothing.
    */
   export function resolve<Estimate>(
     input: IResolution | string,

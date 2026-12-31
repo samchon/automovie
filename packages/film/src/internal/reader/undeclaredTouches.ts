@@ -3,8 +3,8 @@ import type {
   IAutoMovieStagedEvent,
 } from "@automovie/interface";
 
-import type { IBinding } from "../binding/IBinding";
 import { isTouch } from "../staged/isTouch";
+import { prepareTouchWindow } from "../staged/prepareTouchWindow";
 import { touchKey } from "../staged/touchKey";
 import type { IShotReader } from "./IShotReader";
 import { claimedTouch } from "./claimedTouch";
@@ -19,21 +19,33 @@ import { isDeclaredEvent } from "./isDeclaredEvent";
  * from the first second of the motion on has met before it and makes no sound.
  *
  * @param events The events of the play, in their order.
+ * @param claims The result of each declared contact for the later sound pass.
  */
 export function undeclaredTouches(
-  reader: Pick<IShotReader, "binding" | "staged">, events: readonly IAutoMovieCompilerFilm.IEvent[],
+  reader: Pick<IShotReader, "binding" | "staged" | "eventDeclarations">,
+  events: readonly IAutoMovieCompilerFilm.IEvent[],
+  claims?: Map<IAutoMovieCompilerFilm.IEvent, IAutoMovieStagedEvent | string>,
 ): readonly IAutoMovieCompilerFilm.IEvent[] {
   const known: Set<string> = new Set();
+  let declarations = reader.eventDeclarations;
+  let window: ReturnType<typeof prepareTouchWindow> | undefined;
   for (const event of events) {
     if (!isDeclaredEvent(event)) continue;
-    const declaration: NonNullable<IBinding["shot"]["events"]>[number] | undefined =
-      reader.binding.shot.events?.find((item): boolean => item.id === event.id);
+    if (!declarations) {
+      const first = new Map<string, NonNullable<typeof reader.binding.shot.events>[number]>();
+      for (const item of reader.binding.shot.events ?? [])
+        if (!first.has(item.id)) first.set(item.id, item);
+      declarations = first;
+    }
+    const declaration = declarations.get(event.id);
     if (declaration?.kind !== "contact") continue;
     const touch: IAutoMovieStagedEvent | string = claimedTouch(
       reader,
       event,
       declaration,
+      window ??= prepareTouchWindow(reader.staged.motion.events),
     );
+    claims?.set(event, touch);
     if (typeof touch !== "string") known.add(touchKey(touch));
   }
   const { start } = reader.staged.motion.interval;

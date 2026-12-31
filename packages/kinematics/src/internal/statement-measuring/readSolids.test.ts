@@ -8,6 +8,8 @@ import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import { poseRow } from "../pose-solve/poseRow";
+import { rowError } from "../pose-solve/rowError";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -17,11 +19,160 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { IMeasuringScene } from "./IMeasuringScene";
+import { bodyOfSolid } from "./bodyOfSolid";
+import { prepareSolidOwners } from "./prepareSolidOwners";
+import { boundSolids } from "./boundSolids";
+import { createGroundReuse } from "./createGroundReuse";
 import { prepareGround } from "./prepareGround";
 import { prepareSolidReader } from "./prepareSolidReader";
 import { projectGap } from "./projectGap";
 import { readSolids } from "./readSolids";
 import { sweepScene } from "./sweepScene";
+
+test("packed solid owners skip absent bodies and preserve link numbers after body reordering", () => {
+  const rig = makeSolidLinksRig("many", [0, 1, 2]);
+  const { staging } = timeStaging({
+    ...TRIAL_SETTING, id: "owners", end: atMoment("end"),
+    bodies: [placeBody("first", rig), placeBody("last", rig)],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const { bodies, first } = AutoMovieKinematicsClearanceMeasuring.prepare({
+    rigs: staging.bodies.map((body) => body.rig),
+  }).value;
+  assert.ok(first[1]! > 0);
+  for (const count of [8, 16]) {
+    const offsets = new Int32Array(count).fill(-1);
+    offsets[1] = first[1]!;
+    offsets[count - 1] = first[0]!;
+    let reads = 0;
+    const observed = new Proxy(offsets, {
+      get(target, key) {
+        if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const owner = prepareSolidOwners({ bodies, first: observed, slack: 0, pairs: [] });
+    assert.deepEqual(owner.placed, [1, count - 1]);
+    for (let pass = 0; pass < 2; ++pass)
+      for (let i = 0; i < bodies.links.length; ++i)
+        assert.equal(owner(i), bodyOfSolid(offsets, i));
+    assert.equal(reads, count);
+  }
+});
+
+test.each([-1, 1])("pose rows retain a signed gap below one rounding step (side %i)", (sign) => {
+  const x = sign * 2 ** -54;
+  const rig: IAutoMovieRig = {
+    ...makeSolidLinksRig("ball", [0]),
+    links: [{ id: "ball", mass: null, solids: [
+      { kind: "sphere", id: "shell", material: "surface", radius: 0.5, transform: TRIAL_ORIGIN },
+    ] }],
+  };
+  const roots = [[x, 0], [2, 0], [x, 2]].map(([x, y]) => ({
+    ...TRIAL_ORIGIN, position: { x: x!, y: y!, z: 0 },
+  }));
+  const { staging, schedule } = timeStaging({
+    ...TRIAL_SETTING, id: "signed", end: atMoment("end"),
+    bodies: roots.map((place, i) => placeBody(`ball${i}`, rig, { place }, false)),
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const { bodies, first } = AutoMovieKinematicsClearanceMeasuring.prepare({
+    rigs: staging.bodies.map((body) => body.rig),
+  }).value;
+  const solids = {
+    bodies, first, slack: 0,
+    pairs: [1, 2].map((b) => ({
+      statement: 0, rank: 0 as const, pair: { type: "apart" as const, a: 0, b, gap: 0 },
+    })),
+  };
+  const ground = prepareGround({
+    staging, seconds: schedule.seconds, second: 0, side: "right", kept: [], ways: [], moved: [], solids, bases: null,
+  }, []);
+  const scene = sweepScene(ground, {
+    bodies: roots.map((root, body) => ({ body, root, values: new Float64Array(), velocity: null, rates: null })),
+  }, [{ body: 0, root: true, coordinates: new Int32Array() }]);
+  const tolerance = 2 ** -56;
+  const asked = { least: sign > 0 ? 1 : -Infinity, most: sign > 0 ? Infinity : 1, leastRate: 0, mostRate: 0 };
+  const rows = (numbers: number[]) => boundSolids(
+    readSolids({ ...scene, upperOnlySolids: new Set([0]) }, solids, numbers, null, []),
+    () => 0, asked, 0, tolerance,
+  );
+  const row = rows([0])[0]!;
+  assert.equal(row.value, 1);
+  assert.equal(rowError(poseRow([], row, { statement: 0 })), -sign * 4);
+  for (const side of [1, 0, -1]) {
+    const value = -sign * side * 2 ** -65;
+    const tolerance = 2 ** -10;
+    const posed = poseRow([], {
+      ...row, value, tolerance,
+      reading: { ...row.reading!, distance: value, near: value, far: value, residual: { near: 0, far: 0 } },
+      asked: { ...asked, least: sign > 0 ? tolerance : -Infinity, most: sign < 0 ? -tolerance : Infinity },
+    }, { statement: 0 });
+    assert.equal(-sign * rowError(posed) > 1, side === 1);
+  }
+  for (const width of [0, Number.EPSILON]) {
+    const narrowed = poseRow([], {
+      ...row,
+      reading: { ...row.reading!, near: 1 - 3 * Number.EPSILON, far: 1 + 4 * Number.EPSILON,
+        residual: { near: -3 * Number.EPSILON, far: 4 * Number.EPSILON } },
+      asked: { ...asked, least: 1, most: 1 + width },
+      tolerance: Number.EPSILON,
+    }, { statement: 0 });
+    assert.equal(narrowed.lower, narrowed.upper);
+    assert.equal(narrowed.lower, width === 0 ? -0.5 : 0);
+    assert.equal(Math.abs(rowError(narrowed)), width === 0 ? 4 : 3);
+  }
+  if (sign < 0) {
+    for (const order of [[0, 1], [1, 0]]) {
+      const both = rows(order);
+      const winner = both.find((one) => one.asked.most === 1)!;
+      assert.equal(winner.pair, 1);
+      assert.equal(Math.abs(winner.change[1]!), 1);
+      assert.ok(both.find((one) => one.pair === 0)!.change.every((n) => n === 0));
+    }
+  }
+});
+
+test("touching residual bounds still select the strictly nearer sphere and its derivative", () => {
+  const d = 2 ** -54;
+  const roots = [[0, 0], [2, 0], [0, 2]].map(([x, y]) => ({
+    ...TRIAL_ORIGIN, position: { x: x!, y: y!, z: 0 },
+  }));
+  const { staging, schedule } = timeStaging({
+    ...TRIAL_SETTING, id: "overlap", end: atMoment("end"),
+    bodies: roots.map((place, i) => placeBody(`ball${i}`, {
+      ...makeSolidLinksRig("ball", [0]),
+      links: [{ id: "ball", mass: null, solids: [{
+        kind: "sphere", id: "shell", material: "surface", radius: 0.5,
+        transform: { ...TRIAL_ORIGIN, position: { x: i === 1 ? d : 0, y: i === 1 ? d / 2 : i === 2 ? d : 0, z: 0 } },
+      }] }],
+    }, { place }, false)),
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const { bodies, first } = AutoMovieKinematicsClearanceMeasuring.prepare({
+    rigs: staging.bodies.map((body) => body.rig),
+  }).value;
+  const solids = {
+    bodies, first, slack: 0,
+    pairs: [1, 2].map((b) => ({
+      statement: 0, rank: 0 as const, pair: { type: "apart" as const, a: 0, b, gap: 0 },
+    })),
+  };
+  const ground = prepareGround({
+    staging, seconds: schedule.seconds, second: 0, side: "right", kept: [], ways: [], moved: [], solids, bases: null,
+  }, []);
+  const scene = sweepScene(ground, {
+    bodies: roots.map((root, body) => ({ body, root, values: new Float64Array(), velocity: null, rates: null })),
+  }, [{ body: 0, root: true, coordinates: new Int32Array() }]);
+  for (const order of [[0, 1], [1, 0]]) {
+    const gaps = readSolids({ ...scene, upperOnlySolids: new Set([0]) }, solids, order, null, []);
+    const rows = boundSolids(gaps, () => 0, { least: -Infinity, most: 1, leastRate: 0, mostRate: 0 }, 0, d);
+    const winner = rows.find((one) => one.asked.most === 1)!;
+    assert.equal(winner.pair, 1);
+    assert.equal(Math.abs(winner.change[1]!), 1);
+    assert.ok(rows.find((one) => one.pair === 0)!.change.every((n) => n === 0));
+  }
+});
 
 test("two links sharing one prepared subset keep their own placements in both directions", () => {
   const link = { parent: -1, line: null, solids: [{
@@ -142,6 +293,84 @@ function makeSolidLinksRig(id: string, xs: readonly number[]): IAutoMovieRig {
     })),
   };
 }
+
+test("Locate both missing social landing poses before evaluating clearance", () => {
+  const rig = makeSolidLinksRig("landing", Array(10).fill(0));
+  const { staging, schedule } = timeStaging({
+    ...TRIAL_SETTING, id: "landing", end: atMoment("end"),
+    bodies: [placeBody("left", rig), placeBody("right", rig)],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) });
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const first = new Proxy(prepared.value.first, {
+      get(target, key) {
+        if (key === "0" || key === "1") ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const solids: AutoMovieKinematicsStatementMeasuring.ISolids = {
+      bodies: prepared.value.bodies, first, slack: 0,
+      pairs: Array.from({ length: count }, (_, i) => ({
+        pair: { type: "apart", a: i % 2 ? 19 : 9, b: i % 2 ? 9 : 19, gap: 0.12 },
+        statement: null, rank: 0,
+      })),
+    };
+    const ground = prepareGround({
+      staging, second: 0, side: "right", seconds: schedule.seconds,
+      kept: [], ways: [], moved: [], solids, bases: null,
+    }, []);
+    const reuse = createGroundReuse();
+    const prepare = (selected: typeof solids) => prepareGround({
+      staging, second: 0, side: "right", seconds: schedule.seconds,
+      kept: [], ways: [], moved: [], solids: selected, bases: null,
+    }, [], "solve", reuse);
+    const shared = prepare(solids);
+    const reader = shared.clearance!.reader();
+    const next = prepare({ ...solids });
+    assert.equal(next.clearance!.owner, shared.clearance!.owner);
+    assert.equal(next.clearance!.reader(), reader);
+    const reversed = prepare({ ...solids, pairs: [...solids.pairs].reverse() });
+    assert.notEqual(reversed.clearance!.reader(), reader);
+    assert.deepEqual(reversed.clearance!.reader().distinct, [...reader.distinct].reverse());
+    const scene = sweepScene(ground, { bodies: [0, 1].map((body) => ({
+      body, root: { ...TRIAL_ORIGIN, position: { x: 0.32 * body, y: 0, z: 0 } },
+      values: new Float64Array(9), velocity: null, rates: null,
+    })) }, []);
+    const numbers = solids.pairs.map((_, i) => i);
+    for (const absent of [0, 1]) {
+      const partial = sweepScene(ground, { bodies: scene.pose.bodies.filter(({ body }) => body !== absent) }, []);
+      const findings: StagedFinding[] = [];
+      reads = 0;
+      assert.deepEqual(readSolids(partial, solids, numbers, null, findings), []);
+      assert.deepEqual(findings.map(({ kind, value, segments }) => [kind, value, segments]),
+        numbers.map((number) => ["missing", 10 * absent + 9, ["solids", "pairs", number]]));
+      assert.ok(reads <= 16, String(reads));
+    }
+    for (const absent of [0, 1, -1]) {
+      const placing = { ...scene.placing, links: scene.placing.links.map((link, i) =>
+        i !== absent ? link : { ...link!, frames: link!.frames.subarray(0, 7 * 9) }) };
+      const findings: StagedFinding[] = [];
+      reads = 0;
+      const gaps = readSolids({ ...scene, placing }, solids, numbers, null, findings);
+      if (absent >= 0) {
+        assert.deepEqual(gaps, []);
+        assert.equal(findings.length, count);
+        for (const finding of findings) {
+          assert.equal(finding.kind, "missing");
+          assert.deepEqual(finding.segments, ["solids", "bodies", "links", 10 * absent + 9]);
+        }
+      } else {
+        assert.deepEqual(findings, []);
+        assert.deepEqual(gaps.map(({ pair }) => pair), numbers);
+        for (const gap of gaps) assert.ok(Math.abs(gap.distance - 0.12) < 1e-10);
+      }
+      assert.ok(reads <= 16, String(reads));
+    }
+  }
+});
 
 describe("readSolids zero-alloc and upper-only nearest-pair deferral", (): void => {
   test("different gaps on the same directed links take a linear number of gap reads", () => {

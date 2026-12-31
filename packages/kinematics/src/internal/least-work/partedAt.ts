@@ -4,7 +4,6 @@ import type {
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
 
-import type { IPlaceState } from "./IPlaceState";
 import { readPlace } from "./readPlace";
 
 /**
@@ -17,6 +16,7 @@ export function partedAt(
   own: IAutoMovieResolvedPieces | undefined,
   second: number,
   side: AutoMovieCompilerSide,
+  speeds = true,
 ): readonly IAutoMovieResolvedParted[] | string {
   const parted: IAutoMovieResolvedParted[] = [];
   for (const { link, place, attitude } of own?.parted ?? []) {
@@ -26,7 +26,7 @@ export function partedAt(
       (begin === second && side === "left" && begin > own!.interval.start)
     )
       continue;
-    const read: IPlaceState | string = readPlace(place, attitude, second, side);
+    const read = readPlace(place, attitude, second, side, speeds);
     if (typeof read === "string") return read;
     parted.push({ link, frame: read.at, velocity: read.velocity });
   }

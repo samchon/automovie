@@ -1,8 +1,9 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigRoomOperations as Room,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigRoomOperations,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -11,22 +12,25 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
+import { solveAxisAngles } from "../clip-fitting/solveAxisAngles";
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import { placeFrame } from "../frame-reading/placeFrame";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseProblem } from "./IPoseProblem";
 import { SMALL } from "./SMALL";
+import { findBlocked } from "./findBlocked";
 import { hingeTurn } from "./hingeTurn";
 import { holdTarget } from "./holdTarget";
 import { movePose } from "./movePose";
 import { softminReach } from "./softminReach";
+import { swivelAway } from "./swivelAway";
 
-const ORIGIN: Vector = { x: 0, y: 0, z: 0 };
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const DEG_PER_RAD: number = 180 / Math.PI;
 const RAD_PER_DEG: number = Math.PI / 180;
@@ -41,21 +45,26 @@ const RAD_PER_DEG: number = Math.PI / 180;
  * A link that stays in the world is a target like a stated one. An addition states the place of a root that it moves, so
  * the chains fold below that place. The other frame of a closed loop moves along, so its chains are no targets.
  *
+ * A fold that leaves a limb inside a solid which it is kept apart from is turned around the line of its ends, where its
+ * first joint turns every way, being a ball or three perpendicular hinges, and that clears it. Where it cannot turn so,
+ * or the turn does not clear it, the chain bends to its other side where the range of the bend allows that.
+ *
  * @reference [ajian-motion](https://github.com/Ajian-Motion/ajian-motion): smooth reach-ceiling clamping.
  */
 export function warmPose(
   problem: IPoseProblem,
   pose: IAutoMovieResolvedPose,
+  measured?: IMeasuringScene,
 ): IAutoMovieResolvedPose | null {
   const { ground, statements, additions, joints, bodies, freedoms } = problem;
   const wishes: readonly number[] = [...statements, ...additions];
   if (bodies.length === 0 || wishes.length === 0) return null;
 
-  let swept: IMeasuringScene | null = null;
+  let swept: IMeasuringScene | null = measured?.pose === pose ? measured : null;
   /** The pose as it stands, swept once a place is asked. */
   const standing = (): IMeasuringScene => (swept ??=
     sweepScene(ground, pose, []));
-  const rootShifts: Map<number, Vector> = new Map();
+  const rootShifts: Map<number, IAutoMovieVector3> = new Map();
   const holders: Map<number, Set<number>> = new Map();
   /** Bodies whose root an addition moves, so that its place is stated and the chains have to follow. */
   const added: Set<number> = new Set();
@@ -103,7 +112,7 @@ export function warmPose(
     if (!asks) continue;
     for (const ask of asks) {
       let frame: IAutoMovieResolvedFrameFixed;
-      let targetWorld: Vector;
+      let targetWorld: IAutoMovieVector3;
       let attitude: IAutoMovieQuaternion | null = null;
       if (
         ask.type === "place" &&
@@ -116,9 +125,9 @@ export function warmPose(
         const placedIn = placeFrame(standing().placing, ask.in);
         if (!placedIn.success) continue;
         frame = ask.frame;
-        targetWorld = V.add(
+        targetWorld = AutoMovieGeometryVector3.add(
           placedIn.value.at.position,
-          Q.rotateVector(placedIn.value.at.rotation, ask.at.position),
+          AutoMovieGeometryQuaternion.rotateVector(placedIn.value.at.rotation, ask.at.position),
         );
       } else if (ask.type === "hold") {
         const aMoves: boolean = ask.a.type === "fixed" && frameMoves(ask.a);
@@ -159,7 +168,7 @@ export function warmPose(
         if (placed.success && !rootShifts.has(bodyPlace)) {
           rootShifts.set(
             bodyPlace,
-            V.subtract(targetWorld, placed.value.at.position),
+            AutoMovieGeometryVector3.subtract(targetWorld, placed.value.at.position),
           );
           if (additions.includes(number)) added.add(bodyPlace);
         }
@@ -204,7 +213,7 @@ export function warmPose(
     const shift = rootShifts.get(index);
     if (hands.size < 2 || !shift || added.has(index) ||
         problem.speeds.length > 0 || problem.masses.length > 0) continue;
-    if (V.length(shift) === 0) continue;
+    if (AutoMovieGeometryVector3.length(shift) === 0) continue;
     const { first } = bodies[index]!;
     if (freedoms[first]!.habit && freedoms[first + 1]!.habit && freedoms[first + 2]!.habit)
       targetsByBody.set(index, []);
@@ -225,14 +234,14 @@ export function warmPose(
       freedoms[own.first]!.habit &&
       freedoms[own.first + 1]!.habit &&
       freedoms[own.first + 2]!.habit;
-    const requested: Vector = rootShifts.get(bodyPlace) ?? ORIGIN;
+    const requested: IAutoMovieVector3 = rootShifts.get(bodyPlace) ?? ORIGIN;
     if (
       (added.has(bodyPlace) ||
       (rootShiftHabit &&
       !targets.some((
       { declared },
     ) => declared))) &&
-      V.length(requested) > 0
+      AutoMovieGeometryVector3.length(requested) > 0
     ) {
       [
         step[own.first],
@@ -270,12 +279,13 @@ export function warmPose(
       if (bound === null) continue;
       const maxReach: number = bound.most;
       // Ignore degenerate chains shorter than 1e-6 m (numerical floor well below any physical rig segment).
-      if (!(maxReach > 1e-6 && maxReach < Infinity)) continue;
-      const diff: Vector = V.subtract(
+      // A chain with an unlimited slide has no greatest reach.
+      if (maxReach <= 1e-6 || maxReach === Infinity) continue;
+      const diff: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         world,
-        V.add(baseFrame.position, requested),
+        AutoMovieGeometryVector3.add(baseFrame.position, requested),
       );
-      const dist: number = V.length(diff);
+      const dist: number = AutoMovieGeometryVector3.length(diff);
       if (dist <= maxReach || dist === Infinity) continue;
       const allowed: number = softminReach(dist, maxReach);
       // Warm-start root pull activates only when reach excess exceeds 1e-4 m (scaled well below meter-scale reach) and dist > 1e-9 m avoids 0/0 normalization.
@@ -291,7 +301,7 @@ export function warmPose(
     step[own.first] = requested.x + shiftX / divisor;
     step[own.first + 1] = requested.y + shiftY / divisor;
     step[own.first + 2] = requested.z + shiftZ / divisor;
-    if (excessCount > 0 || V.length(requested) > 0) changed = true;
+    if (excessCount > 0 || AutoMovieGeometryVector3.length(requested) > 0) changed = true;
   }
 
   const currentPose: IAutoMovieResolvedPose = changed || moved
@@ -324,7 +334,70 @@ export function warmPose(
     }
   }
   if (!changed && !ikChanged) return null;
-  return ikChanged ? movePose(problem, currentPose, ikStep) : currentPose;
+  return ikChanged ? swivelClear(movePose(problem, currentPose, ikStep)) : currentPose;
+
+  /**
+   * A fold that keeps the swing of the chain can put it into a solid that a statement keeps it apart
+   * from. With both ends held the bend runs on a circle, so the chain is turned around that line to the
+   * far side of the solid. A chain whose first joint cannot turn so has two places of that circle left,
+   * on the two sides of the line, and tries the other one. A seed is kept only where the limb then stands
+   * less deep and its end stays as near its place. Otherwise, also where a distance cannot be read, the
+   * search starts from the plain fold and corrects all of it.
+   */
+  function swivelClear(folded: IAutoMovieResolvedPose): IAutoMovieResolvedPose {
+    const solids = problem.props.solids;
+    if (solids === null) return folded;
+    let kept: IAutoMovieResolvedPose = folded;
+    let step: Float64Array = ikStep;
+    let scene: IMeasuringScene = sweepScene(ground, folded, []);
+    for (const [bodyPlace, targets] of targetsByBody) {
+      const own: IPoseProblem.IBody = bodies[bodyPlace]!;
+      const bodyPose = currentPose.bodies.find((one) => one.body === own.body);
+      if (!bodyPose) continue;
+      for (const target of targets) {
+        const { links, bend, frame, world, tolerance } = target;
+        if (links.length < 2) continue;
+        const hinge: number = bend >= 0 ? bend : links[1]!;
+        const upper: number = own.rig.links[hinge]!.parent;
+        if (upper <= 0) continue;
+        const blocked = findBlocked(solids, scene, own.body, upper);
+        if (blocked === null || blocked.from === null) continue;
+        const before: Float64Array = scene.placing.links[own.body]!.frames;
+        const angle: number | null = swivelAway(
+          frameOfLink(before, upper).position,
+          frameOfLink(before, hinge).position,
+          world,
+          blocked.from,
+        );
+        const off = (frames: Float64Array): number => {
+          const { position, rotation } = frameOfLink(frames, frame.link);
+          return AutoMovieGeometryVector3.distance(
+            AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, frame.transform.position)),
+            world,
+          );
+        };
+        // The turn about the line comes first, because it keeps the side of the bend.
+        const seeds: (readonly [swivel: number, mirrored: boolean])[] = angle === null
+          ? [[0, true]]
+          : [[angle, false], [0, true]];
+        for (const [swivel, mirrored] of seeds) {
+          const turned: Float64Array = step.slice();
+          if (!solveTwoLinkChain(own, freedoms, target, afterRootScene.placing.links[own.body]!.frames, bodyPose.values, turned, swivel, mirrored))
+            continue;
+          const candidate: IAutoMovieResolvedPose = movePose(problem, currentPose, turned);
+          const after: IMeasuringScene = sweepScene(ground, candidate, []);
+          const still = findBlocked(solids, after, own.body, upper);
+          if (still === null || still.depth >= blocked.depth) continue;
+          if (off(after.placing.links[own.body]!.frames) > off(before) + tolerance) continue;
+          kept = candidate;
+          step = turned;
+          scene = after;
+          break;
+        }
+      }
+    }
+    return kept;
+  }
 }
 
 const PARALLEL_DOT: number = 0.99;
@@ -332,7 +405,7 @@ const PARALLEL_DOT: number = 0.99;
 interface ITurn {
   readonly coord: number;
   readonly unknown: number;
-  readonly direction: Vector;
+  readonly direction: IAutoMovieVector3;
 }
 
 interface IChainTarget {
@@ -346,7 +419,7 @@ interface IChainTarget {
   readonly declared: boolean;
 
   readonly frame: IAutoMovieResolvedFrameFixed;
-  readonly world: Vector;
+  readonly world: IAutoMovieVector3;
 
   /** The attitude that the frame has to have in the world, or `null` where some of it is open. */
   readonly attitude: IAutoMovieQuaternion | null;
@@ -372,6 +445,10 @@ function solveTwoLinkChain(
   frames: Float64Array,
   values: Float64Array,
   outStep: Float64Array,
+  /** Radians by which the folded chain turns about the line to its place, where its first joint turns every way. */
+  swivel: number = 0,
+  /** Whether the joint bends to the other side than the plain fold. */
+  mirrored: boolean = false,
 ): boolean {
   const { rig, columns } = own;
   if (links.length < 2) return false;
@@ -389,6 +466,14 @@ function solveTwoLinkChain(
     upperJoint !== undefined &&
     upperJoint.motion.type === "ball" &&
     upperInfo.parent >= 0;
+  // A point alone leaves the bend plane free. Keep its declared direction
+  // instead of choosing an axial twist from the shortest rotation to the point,
+  // unless a turn about the line to the point is asked to clear a solid.
+  const axesUpper: IOrthoAxes | null =
+    (attitude !== null || swivel !== 0) && !isBallUpper && upperInfo.parent >= 0
+      ? orthoAxesOf(rig, upperLink, columns, 3)
+      : null;
+  const isSphericalUpper: boolean = isBallUpper || axesUpper !== null;
 
   // Behind the bend one more joint keeps the attitude of the end. A longer chain folds in more than one way.
   if (
@@ -402,7 +487,11 @@ function solveTwoLinkChain(
 
   // With a parallel turn beyond the bend, solve to its pivot and undo the net
   // rotation there. Every point carried farther down then translates together.
+  // For a 3-orthogonal-axis upper joint with a requested attitude and an orthogonal
+  // distal joint directly below the bend, also solve to the distal pivot and align
+  // the distal joint analytically.
   let distal: number = -1;
+  let distalAxes: IOrthoAxes | null = null;
   if (!isBallUpper) {
     for (
       let link: number = frame.link;
@@ -410,18 +499,31 @@ function solveTwoLinkChain(
       link = rig.links[link]!.parent
     )
       distal = link;
-    if (distal >= 0 && rig.links[distal]!.parent !== hingeLink) return false;
+    if (axesUpper !== null) {
+      if (
+        distal >= 0 &&
+        attitude !== null &&
+        rig.links[distal]!.parent === hingeLink
+      ) {
+        distalAxes = orthoAxesOf(rig, distal, columns, 1);
+        if (distalAxes === null) distal = -1;
+      } else {
+        distal = -1;
+      }
+    } else if (distal >= 0 && rig.links[distal]!.parent !== hingeLink) {
+      return false;
+    }
   }
 
   const upperWorld = frameOfLink(frames, upperLink);
   const hingeWorld = frameOfLink(frames, hingeLink);
   const siteWorld = frameOfLink(frames, frame.link);
-  const at: Vector = V.add(
+  const at: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     siteWorld.position,
-    Q.rotateVector(siteWorld.rotation, frame.transform.position),
+    AutoMovieGeometryQuaternion.rotateVector(siteWorld.rotation, frame.transform.position),
   );
-  if (V.distance(at, targetWorld) <= tolerance) return false;
-  const sitePos: Vector = distal < 0
+  if (AutoMovieGeometryVector3.distance(at, targetWorld) <= tolerance) return false;
+  const sitePos: IAutoMovieVector3 = distal < 0
     ? at
     : frameOfLink(frames, distal).position;
   // A chain of a stated posture that is bent already stays on its side, and its end takes the attitude that is asked.
@@ -433,24 +535,25 @@ function solveTwoLinkChain(
     ) => unknown >= 0);
     return own.length > 0 && own.every((unknown) => !freedoms[unknown]!.habit);
   });
-  const back: IAutoMovieQuaternion = !isPosed || distal < 0 || attitude === null
-    ? IDENTITY
-    : Q.multiply(
-        attitude,
-        Q.inverse(Q.multiply(siteWorld.rotation, frame.transform.rotation)),
-      );
-  const wanted: Vector = distal < 0
+  const back: IAutoMovieQuaternion =
+    distal < 0 || attitude === null || (!isPosed && axesUpper === null)
+      ? IDENTITY
+      : AutoMovieGeometryQuaternion.multiply(
+          attitude,
+          AutoMovieGeometryQuaternion.inverse(AutoMovieGeometryQuaternion.multiply(siteWorld.rotation, frame.transform.rotation)),
+        );
+  const wanted: IAutoMovieVector3 = distal < 0
     ? targetWorld
-    : V.add(targetWorld, Q.rotateVector(back, V.subtract(sitePos, at)));
-  const upperVec: Vector = V.subtract(hingeWorld.position, upperWorld.position);
-  const lowerVec: Vector = V.subtract(sitePos, hingeWorld.position);
-  const l1: number = V.length(upperVec);
-  const l2: number = V.length(lowerVec);
+    : AutoMovieGeometryVector3.add(targetWorld, AutoMovieGeometryQuaternion.rotateVector(back, AutoMovieGeometryVector3.subtract(sitePos, at)));
+  const upperVec: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(hingeWorld.position, upperWorld.position);
+  const lowerVec: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(sitePos, hingeWorld.position);
+  const l1: number = AutoMovieGeometryVector3.length(upperVec);
+  const l2: number = AutoMovieGeometryVector3.length(lowerVec);
   if (l1 === 0 || l2 === 0) return false;
-  const toTarget: Vector = V.subtract(wanted, upperWorld.position);
-  const rawDist: number = V.length(toTarget);
+  const toTarget: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(wanted, upperWorld.position);
+  const rawDist: number = AutoMovieGeometryVector3.length(toTarget);
   const maxReach: number = l1 + l2;
-  const curDist: number = V.distance(sitePos, upperWorld.position);
+  const curDist: number = AutoMovieGeometryVector3.distance(sitePos, upperWorld.position);
   // At its full length no slope shows a chain how it gets shorter.
   const stretched: boolean = maxReach - curDist <= tolerance &&
     rawDist < curDist;
@@ -464,7 +567,7 @@ function solveTwoLinkChain(
     if (info.joint < 0) return [];
     const joint: IAutoMovieRigJoint = rig.rig.joints![info.joint]!;
     if (joint.motion.type !== "axes") return [];
-    let rotation: IAutoMovieQuaternion = Q.multiply(
+    let rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
       frameOfLink(frames, info.parent).rotation,
       joint.frame.rotation,
     );
@@ -474,20 +577,20 @@ function solveTwoLinkChain(
       const coord: number = info.first + index;
       const unknown: number = columns[coord]!;
       if (unknown >= 0 && (stretched || isBent || freedoms[unknown]!.habit))
-        turns.push({ coord, unknown, direction: Q.rotateVector(rotation, axis.direction) });
-      rotation = Q.multiply(rotation, Q.fromAxisAngleVector(
-        V.scale(axis.direction, values[coord]! * RAD_PER_DEG),
+        turns.push({ coord, unknown, direction: AutoMovieGeometryQuaternion.rotateVector(rotation, axis.direction) });
+      rotation = AutoMovieGeometryQuaternion.multiply(rotation, AutoMovieGeometryQuaternion.fromAxisAngleVector(
+        AutoMovieGeometryVector3.scale(axis.direction, values[coord]! * RAD_PER_DEG),
       ));
     }
     return turns;
   };
-  const turnOf = (link: number, parallel: Vector | null): ITurn | null => {
+  const turnOf = (link: number, parallel: IAutoMovieVector3 | null): ITurn | null => {
     let best: ITurn | null = null;
     let leverage: number = 0;
     for (const one of turnsOf(link)) {
       const arm: number = parallel === null
-        ? V.length(V.cross(one.direction, lowerVec))
-        : Math.abs(V.dot(one.direction, parallel));
+        ? AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(one.direction, lowerVec))
+        : Math.abs(AutoMovieGeometryVector3.dot(one.direction, parallel));
       if (arm > leverage && (parallel === null || arm >= PARALLEL_DOT)) {
         best = one;
         leverage = arm;
@@ -498,17 +601,16 @@ function solveTwoLinkChain(
   const hinge: ITurn | null = turnOf(hingeLink, null);
   if (hinge === null) return false;
   const { coord: hingeCoord, unknown: hingeUnknown, direction: hingeAxisWorld } = hinge;
-  const upper: ITurn | null = isBallUpper
+  const upper: ITurn | null = isSphericalUpper
     ? null
     : turnOf(upperLink, hingeAxisWorld);
-  const counter: ITurn | null = distal < 0
-    ? null
-    : turnOf(distal, hingeAxisWorld);
-  if (!isBallUpper && (upper === null || (distal >= 0 && counter === null)))
+  const counter: ITurn | null =
+    distal < 0 || axesUpper !== null ? null : turnOf(distal, hingeAxisWorld);
+  if (!isSphericalUpper && (upper === null || (distal >= 0 && counter === null)))
     return false;
   if (upper !== null) {
-    const outOfPlane: number = V.dot(
-      V.subtract(wanted, sitePos),
+    const outOfPlane: number = AutoMovieGeometryVector3.dot(
+      AutoMovieGeometryVector3.subtract(wanted, sitePos),
       upper.direction,
     );
     // A swing out of the plane changes no length. So a stretched chain folds as well where another turn of its
@@ -516,7 +618,7 @@ function solveTwoLinkChain(
     if (
       Math.abs(outOfPlane) > tolerance &&
       !(stretched && turnsOf(upperLink).some(({ direction }) =>
-        Math.abs(V.dot(V.cross(direction, V.subtract(sitePos, upperWorld.position)), upper.direction)) >= Math.abs(outOfPlane)))
+        Math.abs(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(direction, AutoMovieGeometryVector3.subtract(sitePos, upperWorld.position)), upper.direction)) >= Math.abs(outOfPlane)))
     )
       return false;
     // Away from extension the bend already has leverage. Let the ranked solve
@@ -525,8 +627,9 @@ function solveTwoLinkChain(
   }
   // A turn of the end out of the plane of the chain is none of its three turns.
   const spin: number = 2 *
-    M.atan2((back.w < 0 ? -1 : 1) * V.dot(back, hingeAxisWorld), Math.abs(back.w));
-  if (V.length(V.cross(back, hingeAxisWorld)) > 1 - PARALLEL_DOT) return false;
+    AutoMovieGeometryMath.atan2((back.w < 0 ? -1 : 1) * AutoMovieGeometryVector3.dot(back, hingeAxisWorld), Math.abs(back.w));
+  if (!isSphericalUpper && AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(back, hingeAxisWorld)) > 1 - PARALLEL_DOT)
+    return false;
   // Keep an interior request exact, especially when another rank already pins the end.
   const targetDist: number = isBent
     ? rawDist
@@ -534,12 +637,12 @@ function solveTwoLinkChain(
       ? Math.max(Math.abs(l1 - l2), rawDist)
       : softminReach(rawDist, maxReach);
 
-  const room = Room.roomOf(rig, hingeCoord, values);
+  const room = AutoMovieGeometryRigRoomOperations.roomOf(rig, hingeCoord, values);
   const current: number = values[hingeCoord]!;
   // The lower radius is fixed at a rigid end or a counterturn's pivot.
   // An open distal joint can change it in the same step as the bend.
   let rigid: boolean = true;
-  if (counter === null) {
+  if (counter === null && distalAxes === null) {
     for (
       let link: number = frame.link;
       link > hingeLink;
@@ -590,14 +693,14 @@ function solveTwoLinkChain(
       (2 *
       l1 *
       l2);
-    const interior: number = V.dot(
-      V.scale(upperVec, -1 / l1),
-      V.scale(lowerVec, 1 / l2),
+    const interior: number = AutoMovieGeometryVector3.dot(
+      AutoMovieGeometryVector3.scale(upperVec, -1 / l1),
+      AutoMovieGeometryVector3.scale(lowerVec, 1 / l2),
     );
-    const delta: number = M.acos(Math.min(1, Math.max(-1, interior))) -
-      M.acos(Math.min(1, Math.max(-1, cosine)));
+    const delta: number = AutoMovieGeometryMath.acos(Math.min(1, Math.max(-1, interior))) -
+      AutoMovieGeometryMath.acos(Math.min(1, Math.max(-1, cosine)));
     const slope: number = 2 *
-      V.dot(V.add(upperVec, lowerVec), V.cross(hingeAxisWorld, lowerVec));
+      AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.add(upperVec, lowerVec), AutoMovieGeometryVector3.cross(hingeAxisWorld, lowerVec));
     // A room open at either end has no midpoint. Keep the positive tie
     // direction there, even when the pose has already turned several times.
     const forward: boolean = room.least === -Infinity || room.most === Infinity ||
@@ -616,20 +719,27 @@ function solveTwoLinkChain(
     );
     appliedHingeRad = (desired - current) / DEG_PER_RAD;
   }
+  if (mirrored) {
+    // The other side lies as far beyond the straight angle. A stated posture keeps its side.
+    const straight: number = hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, maxReach, -Math.PI, Math.PI, 0);
+    const other: number = 2 * straight - appliedHingeRad;
+    if (posed || Math.abs(other - appliedHingeRad) <= 1e-5 || other < least || other > most) return false;
+    appliedHingeRad = other;
+  }
   outStep[hingeUnknown] = appliedHingeRad;
 
   let movedRoot: boolean = false;
-  const hingeRotation: IAutoMovieQuaternion = Q.fromAxisAngleVector(
-    V.scale(hingeAxisWorld, appliedHingeRad),
+  const hingeRotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.fromAxisAngleVector(
+    AutoMovieGeometryVector3.scale(hingeAxisWorld, appliedHingeRad),
   );
-  const newEndVec: Vector = V.add(
+  const newEndVec: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     upperVec,
-    Q.rotateVector(hingeRotation, lowerVec),
+    AutoMovieGeometryQuaternion.rotateVector(hingeRotation, lowerVec),
   );
 
   if (upper !== null) {
     const turn = (axis: ITurn, angle: number): number => {
-      const bounds = Room.roomOf(rig, axis.coord, values);
+      const bounds = AutoMovieGeometryRigRoomOperations.roomOf(rig, axis.coord, values);
       const current: number = values[axis.coord]!;
       const desired: number = Math.min(
         bounds.most,
@@ -639,22 +749,209 @@ function solveTwoLinkChain(
       outStep[axis.unknown] = step;
       return step;
     };
-    const normal: Vector = upper.direction;
-    const inPlane = (v: Vector): Vector => V.subtract(
+    const normal: IAutoMovieVector3 = upper.direction;
+    const inPlane = (v: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryVector3.subtract(
       v,
-      V.scale(normal, V.dot(v, normal)),
+      AutoMovieGeometryVector3.scale(normal, AutoMovieGeometryVector3.dot(v, normal)),
     );
-    const a: Vector = inPlane(newEndVec);
-    const b: Vector = inPlane(toTarget);
-    const angle: number = M.atan2(V.dot(normal, V.cross(a, b)), V.dot(a, b));
+    const a: IAutoMovieVector3 = inPlane(newEndVec);
+    const b: IAutoMovieVector3 = inPlane(toTarget);
+    const angle: number = AutoMovieGeometryMath.atan2(AutoMovieGeometryVector3.dot(normal, AutoMovieGeometryVector3.cross(a, b)), AutoMovieGeometryVector3.dot(a, b));
     const applied: number = turn(upper, angle);
     movedRoot = applied !== 0;
     if (counter !== null) {
-      const rotation: Vector = V.add(
-        V.scale(normal, applied),
-        V.scale(hingeAxisWorld, appliedHingeRad - spin),
+      const rotation: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+        AutoMovieGeometryVector3.scale(normal, applied),
+        AutoMovieGeometryVector3.scale(hingeAxisWorld, appliedHingeRad - spin),
       );
-      turn(counter, -V.dot(rotation, counter.direction));
+      turn(counter, -AutoMovieGeometryVector3.dot(rotation, counter.direction));
+    }
+  } else if (
+    axesUpper !== null &&
+    upperJoint !== undefined &&
+    upperInfo.parent >= 0
+  ) {
+    const canMoveUpper: boolean = axesUpper.unknowns.every(
+      (u) => stretched || isBent || freedoms[u]!.habit,
+    );
+    if (canMoveUpper) {
+      let deltaWorld: IAutoMovieQuaternion | null = alignRotation(
+        newEndVec,
+        toTarget,
+        hingeAxisWorld,
+      );
+      if (deltaWorld !== null) {
+        const parentRot: IAutoMovieQuaternion = frameOfLink(
+          frames,
+          upperInfo.parent,
+        ).rotation;
+        const baseRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+          parentRot,
+          upperJoint.frame.rotation,
+        );
+        // When a 2-axis distal joint has a full attitude target, its missing 3rd axis
+        // is controlled by twisting the 3-DOF upper joint around the upper-to-distal line.
+        // Solve the exact pole twist psi so distal axis 0 is perpendicular to wanted axis 1.
+        if (
+          distalAxes !== null &&
+          distalAxes.coords.length === 2 &&
+          distal >= 0 &&
+          attitude !== null &&
+          rawDist > 1e-6
+        ) {
+          const distalJoint: IAutoMovieRigJoint =
+            rig.rig.joints![rig.links[distal]!.joint]!;
+          const upperInv0: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(upperWorld.rotation);
+          const hingeRel0: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+            upperInv0,
+            hingeWorld.rotation,
+          );
+          const hingeAxisInUpper0: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+            upperInv0,
+            hingeAxisWorld,
+          );
+          const upperRot0: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
+            AutoMovieGeometryQuaternion.multiply(deltaWorld, upperWorld.rotation),
+          );
+          const hingeRot0: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
+            AutoMovieGeometryQuaternion.multiply(
+              upperRot0,
+              AutoMovieGeometryQuaternion.multiply(
+                AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(hingeAxisInUpper0, appliedHingeRad)),
+                hingeRel0,
+              ),
+            ),
+          );
+          const distalWorld0 = frameOfLink(frames, distal);
+          const siteInDistal0: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+            AutoMovieGeometryQuaternion.inverse(distalWorld0.rotation),
+            AutoMovieGeometryQuaternion.multiply(siteWorld.rotation, frame.transform.rotation),
+          );
+          const wantedDistal0: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+            attitude,
+            AutoMovieGeometryQuaternion.inverse(siteInDistal0),
+          );
+          const aWorld: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+            AutoMovieGeometryQuaternion.multiply(hingeRot0, distalJoint.frame.rotation),
+            distalAxes.axes[0]!,
+          );
+          const bWorld: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+            wantedDistal0,
+            distalAxes.axes[1]!,
+          );
+          const poleAxis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(toTarget, 1 / rawDist);
+          const aPar: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(poleAxis, AutoMovieGeometryVector3.dot(poleAxis, aWorld));
+          const aPerp: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(aWorld, aPar);
+          const cTerm: number = AutoMovieGeometryVector3.dot(aPar, bWorld);
+          const aTerm: number = AutoMovieGeometryVector3.dot(aPerp, bWorld);
+          const bTerm: number = AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(poleAxis, aPerp), bWorld);
+          const radius: number = AutoMovieGeometryMath.hypot(aTerm, bTerm);
+          if (radius > 1e-9) {
+            const phi: number = AutoMovieGeometryMath.atan2(bTerm, aTerm);
+            const delta: number = AutoMovieGeometryMath.acos(
+              Math.min(1, Math.max(-1, -cTerm / radius)),
+            );
+            const wrapRad = (r: number): number =>
+              ((((r + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+            const psi1: number = wrapRad(phi + delta);
+            const psi2: number = wrapRad(phi - delta);
+            const psi: number = Math.abs(psi1) <= Math.abs(psi2) ? psi1 : psi2;
+            deltaWorld = AutoMovieGeometryQuaternion.normalize(
+              AutoMovieGeometryQuaternion.multiply(
+                AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(poleAxis, psi)),
+                deltaWorld,
+              ),
+            );
+          }
+        }
+        const localRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
+          AutoMovieGeometryQuaternion.multiply(
+            AutoMovieGeometryQuaternion.inverse(baseRot),
+            AutoMovieGeometryQuaternion.multiply(swivelled(deltaWorld), upperWorld.rotation),
+          ),
+        );
+        const solvedDeg: readonly number[] = turnsNear(
+          rig,
+          axesUpper,
+          localRot,
+          values,
+        );
+        for (let k: number = 0; k < axesUpper.coords.length; ++k) {
+          const coord: number = axesUpper.coords[k]!;
+          const unknown: number = axesUpper.unknowns[k]!;
+          const deltaRad: number = (solvedDeg[k]! - values[coord]!) * RAD_PER_DEG;
+          outStep[unknown] = deltaRad;
+          if (Math.abs(deltaRad) > 1e-5) movedRoot = true;
+        }
+        if (
+          distalAxes !== null &&
+          distal >= 0 &&
+          attitude !== null &&
+          distalAxes.unknowns.every(
+            (u) => stretched || isBent || freedoms[u]!.habit,
+          )
+        ) {
+          const distalJoint: IAutoMovieRigJoint =
+            rig.rig.joints![rig.links[distal]!.joint]!;
+          let newUpperRot: IAutoMovieQuaternion = baseRot;
+          for (let k: number = 0; k < axesUpper.axes.length; ++k) {
+            newUpperRot = AutoMovieGeometryQuaternion.multiply(
+              newUpperRot,
+              AutoMovieGeometryQuaternion.fromAxisAngleVector(
+                AutoMovieGeometryVector3.scale(axesUpper.axes[k]!, solvedDeg[k]! * RAD_PER_DEG),
+              ),
+            );
+          }
+          newUpperRot = AutoMovieGeometryQuaternion.normalize(newUpperRot);
+          const upperInv: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(upperWorld.rotation);
+          const hingeRel: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+            upperInv,
+            hingeWorld.rotation,
+          );
+          const hingeAxisInUpper: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+            upperInv,
+            hingeAxisWorld,
+          );
+          const newHingeRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
+            AutoMovieGeometryQuaternion.multiply(
+              newUpperRot,
+              AutoMovieGeometryQuaternion.multiply(
+                AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(hingeAxisInUpper, appliedHingeRad)),
+                hingeRel,
+              ),
+            ),
+          );
+          const distalWorld = frameOfLink(frames, distal);
+          const siteInDistal: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+            AutoMovieGeometryQuaternion.inverse(distalWorld.rotation),
+            AutoMovieGeometryQuaternion.multiply(siteWorld.rotation, frame.transform.rotation),
+          );
+          const wantedDistalWorld: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+            attitude,
+            AutoMovieGeometryQuaternion.inverse(siteInDistal),
+          );
+          const distalBaseRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+            newHingeRot,
+            distalJoint.frame.rotation,
+          );
+          const distalLocalRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
+            AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(distalBaseRot), wantedDistalWorld),
+          );
+          const distalDeg: readonly number[] = turnsNear(
+            rig,
+            distalAxes,
+            distalLocalRot,
+            values,
+          );
+          for (let k: number = 0; k < distalAxes.coords.length; ++k) {
+            const coord: number = distalAxes.coords[k]!;
+            const unknown: number = distalAxes.unknowns[k]!;
+            const deltaRad: number = (distalDeg[k]! - values[coord]!) * RAD_PER_DEG;
+            outStep[unknown] = deltaRad;
+            if (Math.abs(deltaRad) > 1e-5) movedRoot = true;
+          }
+        }
+      }
     }
   } else if (
     upperJoint !== undefined &&
@@ -672,116 +969,47 @@ function solveTwoLinkChain(
       yUnknown >= 0 &&
       (stretched || (freedoms[xUnknown]!.habit && freedoms[yUnknown]!.habit))
     ) {
-      const lenA: number = V.length(newEndVec);
-      const lenB: number = V.length(toTarget);
-      // Require segment and target vectors > 1e-6 m before unit-direction normalization.
-      if (lenA > 1e-6 && lenB > 1e-6) {
-        const dirA: Vector = V.scale(newEndVec, 1 / lenA);
-        const dirB: Vector = V.scale(toTarget, 1 / lenB);
-        const dot: number = Math.min(1, Math.max(-1, V.dot(dirA, dirB)));
-        const cross: Vector = V.cross(dirA, dirB);
-        const crossLen: number = V.length(cross);
-        let deltaWorld: IAutoMovieQuaternion = IDENTITY;
-        // Dimensionless sine floor (1e-9 rad) separating general axis-angle rotation from collinear/antiparallel case.
-        if (crossLen > 1e-9) {
-          deltaWorld = Q.fromAxisAngleVector(
-            V.scale(cross, M.atan2(crossLen, dot) / crossLen),
-          );
-        } else if (dot < 0) {
-          const perp: Vector = V.subtract(
-            hingeAxisWorld,
-            V.scale(dirA, V.dot(hingeAxisWorld, dirA)),
-          );
-          const perpLen: number = V.length(perp);
-          // Dimensionless unit-vector perpendicularity floor (1e-6) for 180-deg flip axis normalization.
-          if (perpLen > 1e-6)
-            deltaWorld =
-              Q.fromAxisAngleVector(V.scale(perp, Math.PI / perpLen));
-        }
+      const deltaWorld: IAutoMovieQuaternion | null = alignRotation(
+        newEndVec,
+        toTarget,
+        hingeAxisWorld,
+      );
+      if (deltaWorld !== null) {
         const parentRot: IAutoMovieQuaternion = frameOfLink(
           frames,
           upperInfo.parent,
         ).rotation;
-        const baseRot: IAutoMovieQuaternion = Q.multiply(
+        const baseRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
           parentRot,
           upperJoint.frame.rotation,
         );
-        let localRot: IAutoMovieQuaternion = Q.normalize(
-          Q.multiply(
-            { x: -baseRot.x, y: -baseRot.y, z: -baseRot.z, w: baseRot.w },
-            Q.multiply(deltaWorld, upperWorld.rotation),
-          ),
-        );
-        if (localRot.w < 0)
-          localRot = {
-            x: -localRot.x,
-            y: -localRot.y,
-            z: -localRot.z,
-            w: -localRot.w,
-          };
         const ball: IAutoMovieRigJointBall = upperJoint.motion;
         const { axis, side } = ball;
-        const across: Vector = V.cross(axis, side);
-        const proj: number = V.dot(
-          { x: localRot.x, y: localRot.y, z: localRot.z },
-          axis,
+        const across: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(axis, side);
+        const { swing, twist } = AutoMovieGeometryRotationOperations.prepareSplitSwingTwist(axis)(
+          AutoMovieGeometryQuaternion.normalize(
+            AutoMovieGeometryQuaternion.multiply(
+              AutoMovieGeometryQuaternion.inverse(baseRot),
+              AutoMovieGeometryQuaternion.multiply(swivelled(deltaWorld), upperWorld.rotation),
+            ),
+          ),
         );
-        const tLen: number = Math.sqrt(proj * proj + localRot.w * localRot.w);
-        // Dimensionless swing-twist quaternion normalization floor (1e-9) guarding degenerate 180-deg twist.
-        let twistQuat: IAutoMovieQuaternion =
-          tLen > 1e-9
-            ? {
-                x: (axis.x * proj) / tLen,
-                y: (axis.y * proj) / tLen,
-                z: (axis.z * proj) / tLen,
-                w: localRot.w / tLen,
-              }
-            : IDENTITY;
-        if (twistQuat.w < 0)
-          twistQuat = {
-            x: -twistQuat.x,
-            y: -twistQuat.y,
-            z: -twistQuat.z,
-            w: -twistQuat.w,
-          };
-        let swingQuat: IAutoMovieQuaternion = Q.multiply(localRot, {
-          x: -twistQuat.x,
-          y: -twistQuat.y,
-          z: -twistQuat.z,
-          w: twistQuat.w,
-        });
-        if (swingQuat.w < 0)
-          swingQuat = {
-            x: -swingQuat.x,
-            y: -swingQuat.y,
-            z: -swingQuat.z,
-            w: -swingQuat.w,
-          };
-        const swingPart: Vector = {
-          x: swingQuat.x,
-          y: swingQuat.y,
-          z: swingQuat.z,
-        };
-        const sinHalf: number = V.length(swingPart);
-        // Dimensionless half-angle sine floor (1e-9 rad) avoiding 0/0 in quaternion logarithm.
-        const swingVec: Vector =
-          sinHalf > 1e-9
-            ? V.scale(swingPart, (2 * M.atan2(sinHalf, swingQuat.w)) / sinHalf)
-            : ORIGIN;
-        const roomX = Room.roomOf(rig, xCoord, values);
-        const roomY = Room.roomOf(rig, yCoord, values);
+        // Both signs of a quaternion give the same shortest vector.
+        const swingVec: IAutoMovieVector3 = AutoMovieGeometryRotationOperations.rotationVectorLog(swing);
+        const roomX = AutoMovieGeometryRigRoomOperations.roomOf(rig, xCoord, values);
+        const roomY = AutoMovieGeometryRigRoomOperations.roomOf(rig, yCoord, values);
         let newXDeg: number = Math.min(
           roomX.most,
-          Math.max(roomX.least, V.dot(swingVec, side) * DEG_PER_RAD),
+          Math.max(roomX.least, AutoMovieGeometryVector3.dot(swingVec, side) * DEG_PER_RAD),
         );
         let newYDeg: number = Math.min(
           roomY.most,
-          Math.max(roomY.least, V.dot(swingVec, across) * DEG_PER_RAD),
+          Math.max(roomY.least, AutoMovieGeometryVector3.dot(swingVec, across) * DEG_PER_RAD),
         );
-        const swingBounds: Room.ISwingBounds = { x: roomX, y: roomY };
+        const swingBounds: AutoMovieGeometryRigRoomOperations.ISwingBounds = { x: roomX, y: roomY };
         for (let pass: number = 0; pass < 2; ++pass) {
-          const at = Room.swingOf(ball, swingBounds, newXDeg, newYDeg);
-          if (!(at.share > 1)) break;
+          const at = AutoMovieGeometryRigRoomOperations.swingOf(ball, swingBounds, newXDeg, newYDeg);
+          if (at.share <= 1) break;
           newXDeg /= at.share;
           newYDeg /= at.share;
         }
@@ -792,13 +1020,8 @@ function solveTwoLinkChain(
         // 1e-5 rad (~0.0006 deg) minimum angular step threshold to report a warm-start move.
         movedRoot = Math.abs(xStep) > 1e-5 || Math.abs(yStep) > 1e-5;
         if (twistUnknown >= 0 && (stretched || freedoms[twistUnknown]!.habit)) {
-          const twistRad: number =
-            2 *
-            M.atan2(
-              V.dot({ x: twistQuat.x, y: twistQuat.y, z: twistQuat.z }, axis),
-              twistQuat.w,
-            );
-          const roomT = Room.roomOf(rig, twistCoord, values);
+          const twistRad: number = AutoMovieGeometryVector3.dot(AutoMovieGeometryRotationOperations.rotationVectorLog(twist), axis);
+          const roomT = AutoMovieGeometryRigRoomOperations.roomOf(rig, twistCoord, values);
           const newTwistDeg: number = Math.min(
             roomT.most,
             Math.max(roomT.least, twistRad * DEG_PER_RAD),
@@ -815,4 +1038,125 @@ function solveTwoLinkChain(
   }
   // 1e-5 rad minimum hinge step threshold.
   return Math.abs(appliedHingeRad) > 1e-5 || movedRoot;
+
+  /** The turn that lines the chain up, followed by the swivel about that line. */
+  function swivelled(aligned: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    if (swivel === 0 || rawDist === 0) return aligned;
+    return AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(toTarget, swivel / rawDist)),
+      aligned,
+    );
+  }
+}
+
+interface IOrthoAxes {
+  readonly coords: readonly number[];
+  readonly unknowns: readonly number[];
+  readonly axes: readonly IAutoMovieVector3[];
+}
+
+/**
+ * Detect a joint whose motion is 1..3 mutually orthogonal pure turn axes, all
+ * belonging to this pose solve's unknowns, with at least `minAxes` axes.
+ */
+function orthoAxesOf(
+  rig: IAutoMovieResolvedRig,
+  link: number,
+  columns: Int32Array,
+  minAxes: number,
+): IOrthoAxes | null {
+  const info = rig.links[link]!;
+  if (info.joint < 0) return null;
+  const joint: IAutoMovieRigJoint = rig.rig.joints![info.joint]!;
+  if (joint.motion.type !== "axes") return null;
+  const { axes } = joint.motion;
+  if (axes.length < minAxes || axes.length > 3) return null;
+  const coords: number[] = [];
+  const unknowns: number[] = [];
+  const dirs: IAutoMovieVector3[] = [];
+  for (let k: number = 0; k < axes.length; ++k) {
+    const axis = axes[k]!;
+    if (axis.motion !== "turn") return null;
+    const coord: number = info.first + k;
+    const unknown: number = columns[coord]!;
+    if (unknown < 0) return null;
+    const len: number = AutoMovieGeometryVector3.length(axis.direction);
+    if (len < 0.999 || len > 1.001) return null;
+    coords.push(coord);
+    unknowns.push(unknown);
+    dirs.push(AutoMovieGeometryVector3.scale(axis.direction, 1 / len));
+  }
+  for (let i: number = 0; i < dirs.length; ++i)
+    for (let j: number = i + 1; j < dirs.length; ++j)
+      if (Math.abs(AutoMovieGeometryVector3.dot(dirs[i]!, dirs[j]!)) > 1e-4) return null;
+  return { coords, unknowns, axes: dirs };
+}
+
+/**
+ * Minimum-angle world rotation taking `from` direction to `to` direction, or `null` where one is
+ * shorter than 1e-6 m and has no direction. Opposite directions turn about `fallbackAxis`.
+ */
+function alignRotation(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  fallbackAxis: IAutoMovieVector3,
+): IAutoMovieQuaternion | null {
+  const lenA: number = AutoMovieGeometryVector3.length(from);
+  const lenB: number = AutoMovieGeometryVector3.length(to);
+  if (lenA <= 1e-6 || lenB <= 1e-6) return null;
+  const dirA: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(from, 1 / lenA);
+  const dirB: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(to, 1 / lenB);
+  const dot: number = Math.min(1, Math.max(-1, AutoMovieGeometryVector3.dot(dirA, dirB)));
+  const cross: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(dirA, dirB);
+  const crossLen: number = AutoMovieGeometryVector3.length(cross);
+  if (crossLen > 1e-9) {
+    return AutoMovieGeometryQuaternion.fromAxisAngleVector(
+      AutoMovieGeometryVector3.scale(cross, AutoMovieGeometryMath.atan2(crossLen, dot) / crossLen),
+    );
+  }
+  if (dot < 0) {
+    const perp: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      fallbackAxis,
+      AutoMovieGeometryVector3.scale(dirA, AutoMovieGeometryVector3.dot(fallbackAxis, dirA)),
+    );
+    const perpLen: number = AutoMovieGeometryVector3.length(perp);
+    if (perpLen > 1e-6)
+      return AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(perp, Math.PI / perpLen));
+  }
+  return IDENTITY;
+}
+
+/**
+ * The degrees of a joint whose attitude is nearest to a wanted one, cut at their rooms.
+ *
+ * Of two solutions, take the one nearest to the present values.
+ */
+function turnsNear(
+  rig: IAutoMovieResolvedRig,
+  { coords, axes }: IOrthoAxes,
+  localRot: IAutoMovieQuaternion,
+  values: Float64Array,
+): readonly number[] {
+  let best: readonly number[] = [];
+  let bestCost: number = Infinity;
+  const before: readonly number[] = coords.map((coord) => values[coord]! * RAD_PER_DEG);
+  for (const { angles } of solveAxisAngles(localRot, axes, before)) {
+    const degs: number[] = [];
+    let cost: number = 0;
+    for (const [k, coord] of coords.entries()) {
+      const room: AutoMovieGeometryRigRoomOperations.IRigRoom = AutoMovieGeometryRigRoomOperations.roomOf(rig, coord, values);
+      const cur: number = values[coord]!;
+      // The whole turn nearest to the present value.
+      const deg: number = cur + (((angles[k]! * DEG_PER_RAD - cur) % 360 + 540) % 360) - 180;
+      const clamped: number = Math.min(room.most, Math.max(room.least, deg));
+      degs.push(clamped);
+      const diff: number = clamped - cur;
+      cost += diff * diff;
+    }
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = degs;
+    }
+  }
+  return best;
 }

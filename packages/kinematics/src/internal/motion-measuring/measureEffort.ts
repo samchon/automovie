@@ -229,11 +229,13 @@ export function measureEffort(
     if ("type" in together) return together;
     if (influence !== null) return open(influence);
     if (direct?.borne) {
-      const share: number = directEffort(
+      const share: number | null = directEffort(
         direct.loads,
         { alone, together, ties },
         transfers,
       );
+      if (share === null)
+        return open(`share of the strengths of ${resolved.id} within the range of its numbers`);
       // The ties leave a part of the load to one that states nothing.
       const weak: ICoordinateStrength | undefined = share === Infinity
         ? together.find(({ coordinate }) => statedOf(coordinate) === undefined)

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieDirections,
@@ -20,29 +20,36 @@ import { keptFrames } from "../frame-moving/keptFrames";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
 import { relationsRead } from "../frame-moving/relationsRead";
+import { bodiesRead } from "../frame-owners/bodiesRead";
 import type { IStated } from "../joint-keeping/IStated";
 import { openTied } from "../joint-keeping/openTied";
 import { statedBy } from "../joint-keeping/statedBy";
 import { statedUntil } from "../joint-keeping/statedUntil";
+import { findLed } from "../mass-leading/findLed";
 import { basesAt } from "../root-carrying/basesAt";
 import { rootGiver } from "../root-carrying/rootGiver";
 import { rootSections } from "../root-carrying/rootSections";
+import { heldFrames } from "../solve-order/heldFrames";
+import { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { nearTarget } from "../target-solving/nearTarget";
 import { solveSecond } from "../target-solving/solveSecond";
+import { wishesAt } from "../target-solving/wishesAt";
 import type { IMovement } from "./IMovement";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 import { orderKept } from "./orderKept";
 
 /**
- * Put a number in place of every value that a statement keeps from a later moment.
+ * Put a number in place of each later value that needs a preview.
  *
  * The movement up to that moment is worked out first and would find nothing there. So the pose of
  * the moment is solved alone, near the movement as it is laid, with the statements that decide the
  * value and the values that these need themselves. What is kept from a moment that comes no later than
  * the statement is read from the movement when it is finished until then, and stays as it is.
+ * A goal that reads a free target finished by an earlier step also reads the movement,
+ * as does a later reader of the goal's result.
  *
  * A moment that never comes gives no value. Then the one at the begin of the statement counts, and a
  * finding says so.
@@ -77,6 +84,76 @@ export function settleKept(
       statement.type === "relation" ||
       statement.type === "path" ||
       statement.type === "keys";
+  // The base of a free body still stands at its start. Only its completed
+  // movement has the displacement due to its speed and the forces on it.
+  let led: ReturnType<typeof findLed> | undefined;
+  const deferred = new Set<Value>();
+  const waiting = new Set<number>();
+  type Span = { step: number; start: number; end: number };
+  let stretchesByBody: Map<number, Span[]> | undefined;
+  let runsByBody: Map<number, Span[]> | undefined;
+  // A free root that can meet a solid is written by a run instead of
+  // findLed. A run is laid *after* its own step, possibly in several pieces.
+  const runAt = (body: number, at: number): Span | undefined => {
+    if (!timed.requests.length) return undefined;
+    if (!runsByBody) {
+      runsByBody = new Map();
+      for (const [step, { runs }] of timed.steps.entries())
+        for (const { request, from, to } of runs)
+          for (const member of timed.requests[request]!.members) {
+            if (member.part.loose !== null) continue;
+            const start = Math.max(seconds[from]!, seconds[member.from]!);
+            const end = Math.min(seconds[to]!, seconds[member.to]!);
+            if (start >= end) continue;
+            const list = runsByBody.get(member.part.body) ?? [];
+            list.push({ step, start, end });
+            runsByBody.set(member.part.body, list);
+          }
+    }
+    return runsByBody.get(body)?.find((one) => one.start < at && at <= one.end);
+  };
+  const fromMovement = (number: number, { moment, of }: Value, deciding: Int32Array): boolean => {
+    const { statement, frames } = staging.statements[number]!;
+    const at: number = seconds[moment]!;
+    if (statement.type !== "goal" || of.type !== "frame" || at === Infinity) return false;
+    const bodies = heldFrames(frames[of.frame]!, moment).flatMap((frame) => bodiesRead(staging, frame));
+    if (bodies.length === 0) return false;
+    // The value order puts each writer before its readers. A writer that
+    // needs the completed movement cannot be previewed from the base either.
+    if (!deciding.some((index) => waiting.has(index))) {
+      if (bodies.every((body) => staging.bodies[body]!.fixed) ||
+        deciding.some((index) => reads.statements[index]!.may.some(({ body }) => bodies.includes(body))))
+        return false;
+      if (!bodies.some((body) => runAt(body, at))) {
+        led ??= findLed(timed);
+        if (!led.some(({ body, interval }) => bodies.includes(body) && interval.start < at && at <= interval.end))
+          return false;
+      }
+    }
+    const start = startOf(number);
+    const { may } = reads.statements[number]!;
+    // Follow only the stretches of the writer and reader in a chain.
+    if (!stretchesByBody) {
+      stretchesByBody = new Map();
+      for (const [step, { stretches }] of timed.steps.entries())
+        for (const { body, from, to } of stretches) {
+          const list = stretchesByBody.get(body) ?? [];
+          list.push({ step, start: seconds[from]!, end: seconds[to]! });
+          stretchesByBody.set(body, list);
+        }
+    }
+    const ordered = stretchesByBody;
+    let reader = timed.steps.length;
+    for (const { body } of may) {
+      const first = ordered.get(body)?.find((one) => one.start <= start && start <= one.end);
+      if (first) reader = Math.min(reader, first.step);
+    }
+    return reader > 0 && reader < timed.steps.length && bodies.every((body) => {
+      const run = runAt(body, at);
+      return run ? run.step < reader :
+        ordered.get(body)?.some((one) => one.step < reader && one.start < at && at <= one.end);
+    });
+  };
   /** The values of a statement that no finished movement will hold when the statement needs them. */
   const open: ReadonlyMap<number, readonly Value[]> = new Map(
     staging.statements.flatMap(
@@ -92,6 +169,14 @@ export function settleKept(
   );
   if (open.size === 0) return timed;
 
+  // Keep every originally named frame. If all reads can wait for the
+  // completed movement, no preview needs the component index at all.
+  let selected: Int32Array | undefined | null = null;
+  const participants = (): Int32Array | undefined => {
+    if (selected === null) selected = timed.targetBodies?.(timed, new Set<number>(), open.keys());
+    return selected;
+  };
+  let plan: ReturnType<typeof prepareSolvePlan> | undefined;
   const solved: ISolvedKnot[] = [];
   const solvedBySecond: Map<number, ISolvedKnot> = new Map();
   const poseAt = (
@@ -104,7 +189,7 @@ export function settleKept(
       passes,
       staging,
       pieces,
-      bodies: staging.bodies.keys(),
+      bodies: participants() ?? staging.bodies.keys(),
       second,
       side: second === seconds[0] ? "right" : side,
     });
@@ -142,10 +227,20 @@ export function settleKept(
     }), start);
   }
   const known: ITimed = withValues(timed, never);
+  // Every preview uses the same clock, holders, ways and substituted values.
+  let sections: ReturnType<typeof rootSections> | undefined;
 
   const order: ReturnType<typeof orderKept> = orderKept(known);
   findingsOf(order).forEach((finding) => passes.tell(finding));
   const steps: ReturnType<typeof orderKept>["value"] = order.value;
+  for (const step of steps)
+    for (const { statement, value } of step.for) {
+      const own = known.reads.statements[statement]!.values[value]!;
+      if (isLater(statement, own) && fromMovement(statement, own, step.statements)) {
+        deferred.add(own);
+        waiting.add(statement);
+      }
+    }
   const needed: Set<number> = new Set();
   const neededStatements: Set<number> = new Set();
   // Each step stands behind those that it needs, so one way back finds them all.
@@ -154,8 +249,8 @@ export function settleKept(
     const isOpen: boolean = step.for.some(({ statement, value }) =>
       isLater(statement, known.reads.statements[statement]!.values[value]!),
     );
-    const isRead: boolean = !isOpen && step.for.some(({ statement }) =>
-      neededStatements.has(statement),
+    const isRead: boolean = !isOpen && step.for.some(({ statement, value }) =>
+      neededStatements.has(statement) && !deferred.has(known.reads.statements[statement]!.values[value]!),
     );
     if (isOpen || isRead) {
       needed.add(index);
@@ -216,10 +311,10 @@ export function settleKept(
   }
   return withValues(timed, laid);
 
-  function isLater(statement: number, { moment }: Value): boolean {
-    return isSolved(staging.statements[statement]!) &&
-      seconds[moment]! > startOf(statement) &&
-      seconds[moment]! > begin;
+  function isLater(statement: number, value: Value): boolean {
+    return isSolved(staging.statements[statement]!) && !deferred.has(value) &&
+      seconds[value.moment]! > startOf(statement) &&
+      seconds[value.moment]! > begin;
   }
 
   /** Solve the pose of one second for the statements that decide a value there. */
@@ -236,15 +331,11 @@ export function settleKept(
       staging,
       basesAt(staging, seconds, second),
     );
-    const sections: ReturnType<typeof rootSections> = rootSections(
-      silent,
-      true,
-    );
     /** A root that a base or a way leads is not looked for, and neither is one that stands for good. */
     const isLoose = (body: number): boolean => {
       const by: ReturnType<typeof rootGiver> = rootGiver(
         silent,
-        sections,
+        sections ??= rootSections(silent, true),
         body,
         second,
       );
@@ -277,6 +368,9 @@ export function settleKept(
       stated,
     );
     const until: IStated = statedUntil(silent, second);
+    plan ??= prepareSolvePlan((asked) => passes.orderSolve(asked), passes.weighRig);
+    const activity = plan.activity(silent.staging, seconds);
+    const present = activity.at(second);
     const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = nearTarget(
       silent,
       pieces,
@@ -289,15 +383,24 @@ export function settleKept(
       stated,
       until,
       solved,
+      pieces,
+      {
+        read: () => poseAt(second, "left"),
+        wishes: wishesAt(silent.staging, seconds, second, activity, present),
+      },
     );
     if (!near.success) return near;
     return solveSecond(silent, {
+      participants: participants(),
+      plan,
+      present,
       unit: `${staging.staging.id}/${nameSecond(timed, second)}/kept`,
       second,
       pieces,
       open: unknowns,
       stated: until,
       solved,
+      solvedAt: (at) => solvedBySecond.get(at),
       needed: statements,
       near: near.value,
     });
@@ -343,7 +446,7 @@ export function settleKept(
       });
       if (!pair.success) return pair;
       directions[of.direction] =
-        directionsBetween(pair.value[0]!.at, pair.value[1]!.at)[Reading.DIRECTION_NAMES.indexOf(of.direction)]!;
+        directionsBetween(pair.value[0]!.at, pair.value[1]!.at)[AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.indexOf(of.direction)]!;
     }
     return {
       success: true,

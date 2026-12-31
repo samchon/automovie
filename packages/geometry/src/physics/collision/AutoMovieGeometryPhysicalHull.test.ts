@@ -464,3 +464,126 @@ test("places scaled hulls from two live origins and keeps the supplied face owne
     ), (error: unknown) => error === thrown);
   }
 });
+
+test("hull readers follow in-place point edits and undo without changing retained distances", () => {
+  const factory = AutoMovieGeometryPhysicalHull.createShapeFactory();
+  const still = { position: { x: 0, y: 0, z: 0 }, rotation: factory.rotation };
+  const probe = { x: 4, y: 0, z: 0 };
+  for (const n of [8, 16]) {
+    for (const supplied of [false, true]) {
+      const points = Array.from({ length: n }, (_, i) => ({
+        x: i & 1 ? 1 : -1,
+        y: i & 2 ? 1 : -1,
+        z: i < 8 ? (i & 4 ? 1 : -1) : (i & 4 ? 0.5 : -0.5),
+      }));
+      const initial = supplied ? AutoMovieGeometryPhysicalHullFaces.build(points) : undefined;
+      const shape = factory.shape("box", "wood", still.position, points, initial);
+      assert.equal(shape.kind, "hull");
+      const retained = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape)(still);
+      const a = { x: 2, y: 4, z: 0 };
+      const b = { x: 5, y: 1, z: 0 };
+      const beforeEdit = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape)(still)(a, b);
+      const original = shape.hull!;
+      if (initial) assert.equal(original, initial);
+      let previous = original;
+      let builds = 0;
+      for (const scale of [1, 2, 1]) {
+        for (const point of points) point.x = Math.sign(point.x) * scale;
+        const current: IAutoMoviePhysicalHullFaces.IHull = shape.hull!;
+        if (current !== previous) ++builds;
+        previous = current;
+        assert.equal(shape.points, points);
+        const next = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape)(still);
+        const fresh = AutoMovieGeometryPhysicalHull.prepareNearest(points, false);
+        assert.equal(next(probe, probe), fresh(probe));
+        assert.equal(current.radius, Math.sqrt(scale * scale + 2));
+        assert.equal(retained(probe, probe), 3);
+        if (scale === 2) assert.equal(retained(a, b), beforeEdit);
+        for (let i = 0; i < n; ++i) {
+          assert.equal(next(probe, probe), 4 - scale);
+          assert.equal(shape.hull, current);
+        }
+      }
+      assert.equal(builds, 2);
+      points.splice(1, 1, { x: 3, y: -1, z: -1 });
+      const replaced: IAutoMoviePhysicalHullFaces.IHull = shape.hull!;
+      assert.notEqual(replaced, previous);
+      assert.equal(AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape)(still)(
+        { x: 3, y: -1, z: -1 }, { x: 3, y: -1, z: -1 },
+      ), 0);
+      points.pop();
+      assert.notEqual(shape.hull, replaced);
+      assert.equal(retained(probe, probe), 3);
+    }
+  }
+});
+
+test("hull readers check each coordinate once per preparation and never during probes", () => {
+  for (const n of [8, 16]) {
+    let reads = 0;
+    const points = Array.from({ length: n }, (_, i) => ({
+      get x(): number { ++reads; return i & 1 ? 1 : -1; },
+      get y(): number { ++reads; return i & 2 ? 1 : -1; },
+      get z(): number { ++reads; return (i & 4 ? 1 : -1) * (i < 8 ? 1 : 0.5); },
+    }));
+    const factory = AutoMovieGeometryPhysicalHull.createShapeFactory();
+    const still = { position: { x: 0, y: 0, z: 0 }, rotation: factory.rotation };
+    const shape = factory.shape("box", "wood", still.position, points);
+    assert.equal(reads, 0);
+    const prepare = () => AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape)(still);
+    const probe = { x: 2, y: 0, z: 0 };
+    for (let pass = 0; pass < 2; ++pass) {
+      reads = 0;
+      const query = prepare();
+      const setup = reads;
+      for (let i = 0; i < n; ++i) assert.equal(query(probe, probe), 1);
+      assert.equal(reads, setup);
+      assert.ok(setup <= 3 * n, `${setup} coordinate reads for ${n} points`);
+    }
+    reads = 0;
+    AutoMovieGeometryPhysicalHullFaces.build(points);
+    assert.ok(reads > 3 * n);
+  }
+});
+
+test("nearest freezes face, edge and corner distances across point edits without rereading coordinates", () => {
+  const factory = AutoMovieGeometryPhysicalHull.createShapeFactory();
+  for (const n of [8, 16]) {
+    let extent = 1, reads = 0, calls = 0;
+    const points = Array.from({ length: n }, (_, i) => ({
+      get x() { ++reads; return i & 1 ? extent : -extent; },
+      get y() { ++reads; return i & 2 ? 1 : -1; },
+      get z() { ++reads; return (i & 4 ? 1 : -1) * (i < 8 ? 1 : 0.5); },
+    }));
+    const position = factory.offset(() => { ++calls; return points[7]!; }, () => { ++calls; return points[0]!; });
+    assert.deepEqual(position, { x: 2, y: 2, z: 2 });
+    assert.equal(calls, 2);
+    const shape = factory.shape("sample", "wood", position, points);
+    assert.equal(shape.kind, "hull");
+    const retained = AutoMovieGeometryPhysicalHull.prepareNearest(points);
+    for (extent of [1, 2, 1]) {
+      const initial: NonNullable<typeof shape.hull> = shape.hull!;
+      assert.equal(shape.hull, initial);
+      const scalar = AutoMovieGeometryPhysicalHull.prepareNearest(points, false);
+      const full = AutoMovieGeometryPhysicalHull.prepareNearest(points);
+      const setup = reads;
+      for (const [y, z, expected] of [[0, 0, 1], [2, 0, Math.SQRT2], [2, 2, Math.sqrt(3)]] as const) {
+        const p = { x: extent + 1, y, z };
+        const hit = full(p);
+        assert.equal(hit.distance, scalar(p));
+        assert.ok(Math.abs(hit.distance - expected) < ROUNDING);
+        assert.deepEqual(hit.point, { x: extent, y: Math.min(y, 1), z: Math.min(z, 1) });
+      }
+      for (const dx of [-2 * Number.EPSILON, 0, 2 * Number.EPSILON]) {
+        const p = { x: extent + dx, y: 0, z: 0 };
+        assert.equal(full(p).distance, dx);
+        assert.equal(scalar(p), dx);
+      }
+      assert.equal(retained({ x: 3, y: 0, z: 0 }).distance, 2);
+      assert.equal(reads, setup);
+      for (let i = 0; i < n; ++i)
+        assert.equal(AutoMovieGeometryPhysicalHull.prepareNearest(points, false)({ x: 3, y: 0, z: 0 }), 3 - extent);
+      assert.ok(reads - setup >= 3 * n * n);
+    }
+  }
+});

@@ -6,6 +6,7 @@ import type {
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
 import { checkFriction } from "./checkFriction";
+import { checkSheetAccuracy } from "./checkSheetAccuracy";
 import { isCordMatter } from "./isCordMatter";
 
 /**
@@ -144,15 +145,15 @@ function checkYield(
     const slow: boolean = damping !== undefined && damping < 0;
     if (slow)
       tell("range", ["fabric", "damping"], "Expected zero or more seconds.", damping);
-    if (!give.held.length)
-      tell("reference", ["held"], "A sheet hangs from at least one site.");
     const held: string[] = sited(give.held);
     const { carries, open, ...sheet } = give;
     const isMesh: boolean = open !== undefined && open >= 0 && open < 1;
     if (open !== undefined && !isMesh)
       tell("range", ["open"], "Expected a share from 0 to below 1.", open);
-    // Without a stiffness of its own or a place to hang from, the part stays rigid.
-    if (!held.length || bent === undefined) return undefined;
+    if (give.accuracy !== undefined && !checkSheetAccuracy(give.accuracy, path, issues))
+      return undefined;
+    // Never turn missing named supports into a request for free fall.
+    if ((give.held.length > 0 && !held.length) || bent === undefined) return undefined;
     return {
       ...sheet,
       held,

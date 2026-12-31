@@ -1,15 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSnorkel } from "../../models/props/equipment/AutoMovieArchetypeSnorkel";
+import type { AutoMovieArchetypeSnorkel } from "../models/props/equipment/AutoMovieArchetypeSnorkel";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { SNORKEL_BUILD } from "./SNORKEL_BUILD";
 import { SNORKEL_COLORS } from "./SNORKEL_COLORS";
@@ -17,7 +15,7 @@ import { SNORKEL_DRESS } from "./SNORKEL_DRESS";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, arctangent } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 const TUBE_DEFAULTS = {
   diameter: 0.022,
@@ -45,17 +43,17 @@ export function declareSnorkelPart(
   const footX: Measure = times(way.x, reach);
   const footY: Measure = times(way.y, reach);
   const footZ: Measure = times(way.z, reach);
-  const floorY: Measure = times(2 * way.y, reach);
-  const chamberH: Measure = times(-2 * way.y, reach);
-  const chamberYaw: Measure =
-    way.x < 0
-      ? arctangent(way.z / -way.x)
-      : way.x > 0
-        ? plus(way.z >= 0 ? 180 : -180, arctangent(way.z / -way.x))
-        : way.z >= 0
-          ? 90
-          : -90;
+  const floorY: Measure = times(2, footY);
+  const chamberH: Measure = times(-2, footY);
 
+  // The coupling, keeper and guard fit over the airway without reducing its bore.
+  const band = (from: number, to: number, build: number): IObjectPart.IPiece =>
+    rodPiece(plus(outer, times(build, wall)), times(less(to, from), length), {
+      bore: outer,
+      matter: "plastic",
+      color: colors.barrel,
+      at: [footX, times(times(0.5, plus(from, to)), length), footZ],
+    });
   return declareObjectPart({
     kg,
     pieces: dressPieces(
@@ -66,6 +64,9 @@ export function declareSnorkelPart(
           color: colors.barrel,
           at: [footX, times(0.5, length), footZ],
         }),
+        coupling: band(0, 0.08, 1.2),
+        keeper: band(0.42, 0.475, 0.9),
+        guard: band(0.88, 1, 1.4),
         chamber: {
           shape: {
             type: "tube",
@@ -76,14 +77,10 @@ export function declareSnorkelPart(
             ],
           },
           matter: "rubber",
-          volume: product<string>(
-            0.75 * Math.PI,
-            less(times(outer, outer), times(inner, inner)),
-            chamberH,
-          ),
           color: colors.rubber,
           at: [footX, floorY, footZ],
-          turn: tilted("y", chamberYaw),
+          // The opening faces back toward the mouthpiece, in the horizontal plane.
+          facing: { out: [0, 1, 0], along: [times(-1, way.x), 0, times(-1, way.z)] },
         },
         drain: rodPiece(outer, wall, {
           matter: "rubber",
@@ -101,7 +98,7 @@ export function declareSnorkelPart(
           },
         ),
       },
-      SNORKEL_DRESS,
+      SNORKEL_DRESS.assembly,
     ),
     sites: {
       wear: {

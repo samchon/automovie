@@ -43,14 +43,14 @@ import { prepareMaterialNumbers } from "./prepareMaterialNumbers";
  */
 export function prepareRigOutputs(
   model: Pick<IAutoMovieRenderModelObject, "object" | "parts" | "outputs" | "materials" | "lights" | "expressionTargets">,
-  poser: Pick<AutoMovieGeometryRigPoseOperations.IRigPoser, "rig" | "valueOf">,
+  poser: Pick<AutoMovieGeometryRigPoseOperations.IRigPoser, "rig" | "valueOf"> &
+    Partial<Pick<AutoMovieGeometryRigPoseOperations.IPreparedRigPoser, "numberOf">>,
   own?: (resource: IOwnedResource) => void,
 ): IRigOutputs {
   const { object, expressionTargets = [], outputs: stated = [] }: typeof model = model;
   const { coordinates }: AutoMovieGeometryRigPoseOperations.INumberedRig = poser.rig;
-  const coordinateOf = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(
-    coordinates,
-  );
+  const coordinateOf = poser.numberOf ??
+    AutoMovieGeometryRigPoseOperations.prepareRigNumbers(coordinates);
   const channels: readonly (readonly [id: string, number: number])[] = coordinates.flatMap(
     ({ of, motion }, i) => motion === "channel" ? [[of, i] as const] : [],
   );
@@ -83,11 +83,22 @@ export function prepareRigOutputs(
     }
   }
 
+  const sharesOf: ReturnType<typeof AutoMovieGeometrySkinKeys.prepareShares> =
+    AutoMovieGeometrySkinKeys.prepareShares(poser.rig, stated);
+  const byTarget: Map<string, IAutoMovieModelOutput[]> = new Map();
+  for (const output of stated) {
+    const name: string | null = targetOf(output.to);
+    if (name === null) continue;
+    const group: IAutoMovieModelOutput[] | undefined = byTarget.get(name);
+    if (group === undefined) byTarget.set(name, [output]);
+    else group.push(output);
+  }
   /** Distinct morph targets weighed once per pose and scattered to every mesh that carries them. */
   const uniqueTargets: {
     readonly name: string;
     readonly weight: IAutoMovieMeshMorphTarget["weight"];
   }[] = [];
+  const uniqueShares: (readonly AutoMovieGeometrySkinKeys.IShare[])[] = [];
   const targetSlots: Map<string, number> = new Map();
   const shapeWrites: {
     readonly influences: number[];
@@ -106,44 +117,47 @@ export function prepareRigOutputs(
     );
     const names: readonly string[] = Object.keys(dictionary);
     const shares: readonly (readonly AutoMovieGeometrySkinKeys.IShare[])[] =
-      AutoMovieGeometrySkinKeys.listShares(names, poser.rig, stated);
+      sharesOf(names);
     const entries: { readonly source: number; readonly index: number }[] = [];
     for (const [at, name] of names.entries()) {
       const index: number = dictionary[name]!;
       const weight: IAutoMovieMeshMorphTarget["weight"] = weighed.get(name);
-      if (!weight && shares[at]!.length === 0) {
+      const contributions: readonly AutoMovieGeometrySkinKeys.IShare[] = shares[at]!;
+      if (!weight && contributions.length === 0) {
         idle.push({ influences, index });
         continue;
       }
+      // An exact spelling on this mesh can suppress a fallback on this mesh alone.
       const key: string = weight === undefined
-        ? `c:${name}`
-        : `w:${name}:${JSON.stringify(weight)}`;
+        ? `c:${JSON.stringify([name, contributions])}`
+        : `w:${JSON.stringify([name, weight])}`;
       let source: number | undefined = targetSlots.get(key);
       if (source === undefined) {
         source = uniqueTargets.length;
         targetSlots.set(key, source);
         uniqueTargets.push({ name, weight });
+        uniqueShares.push(contributions);
+        if (weight)
+          for (const { coordinate } of weight.factors) {
+            const number: number = coordinateOf(coordinate);
+            if (coordinates[number]?.motion === "channel") shown.add(number);
+          }
+        else {
+          for (const { channel } of contributions) shown.add(channel);
+          bind(byTarget.get(name) ?? []);
+        }
       }
       entries.push({ source, index });
-      if (weight)
-        for (const { coordinate } of weight.factors) {
-          const number: number = coordinateOf(coordinate);
-          if (coordinates[number]?.motion === "channel") shown.add(number);
-        }
-      else {
-        for (const { channel } of shares[at]!) shown.add(channel);
-        bind(stated.filter(({ to }): boolean => targetOf(to) === name));
-      }
     }
     if (entries.length > 0) shapeWrites.push({ influences, entries });
   });
   const weighAll:
     | ((posed: AutoMovieGeometryRigPoseOperations.IPosedRig) => number[])
     | undefined = uniqueTargets.length > 0
-      ? AutoMovieGeometryRigPoseOperations.prepareShapeWeights(
+      ? AutoMovieGeometryRigPoseOperations.prepareSharedWeights(
           uniqueTargets,
-          poser,
-          stated,
+          poser.valueOf,
+          uniqueShares,
         )
       : undefined;
 
@@ -153,14 +167,17 @@ export function prepareRigOutputs(
   for (const output of stated) {
     if (output.to.type === "morph" || !numbers.has(output.channel)) continue;
     const key: string = JSON.stringify(output.to);
-    written.set(key, [...(written.get(key) ?? []), output]);
+    let list: IAutoMovieModelOutput[] | undefined = written.get(key);
+    if (list === undefined) {
+      list = [];
+      written.set(key, list);
+    }
+    list.push(output);
   }
-  const numberOf: ReturnType<typeof prepareNumbers> = prepareNumbers(
-    model,
-    own,
-  );
+  const numberOf: ReturnType<typeof prepareNumbers> | undefined =
+    written.size > 0 ? prepareNumbers(model, own) : undefined;
   for (const those of written.values()) {
-    const number: IDrivenNumber | null = numberOf(those[0]!.to);
+    const number: IDrivenNumber | null = numberOf!(those[0]!.to);
     if (!number) continue;
     const rest: number | undefined = those.find(
       (one): boolean => one.rest !== undefined,
@@ -240,20 +257,40 @@ function prepareNumbers(
   { parts, materials, lights = [] }: Pick<IAutoMovieRenderModelObject, "parts" | "materials" | "lights">,
   own?: (resource: IOwnedResource) => void,
 ): (to: IAutoMovieModelOutput["to"]) => IDrivenNumber | null {
-  // Two numbers of one material or light are drawn together.
-  const surfaces: ReadonlyMap<string, ReturnType<typeof prepareMaterialNumbers>> = new Map(
-    [...(materials ?? [])].map(([id, material]) => [
-      id,
-      prepareMaterialNumbers(material),
-    ]),
-  );
-  const lamps: ReadonlyMap<string, ReturnType<typeof prepareLightNumbers>> = new Map(
-    lights.map((light) => [light.stated.id, prepareLightNumbers(light)]),
-  );
+  // Two numbers of one material or light share one lazily prepared state.
+  const surfaces: Map<string, ReturnType<typeof prepareMaterialNumbers> | null> =
+    new Map();
+  const lamps: Map<string, ReturnType<typeof prepareLightNumbers> | null> =
+    new Map();
+  let lightsById: Map<string, IAutoMovieRenderModelObject.ILight> | undefined;
+  function surfaceOf(
+    id: string,
+  ): ReturnType<typeof prepareMaterialNumbers> | null {
+    if (surfaces.has(id)) return surfaces.get(id)!;
+    const material: IAutoMovieRenderModelObject.IMaterial | undefined =
+      materials?.get(id);
+    const prepared: ReturnType<typeof prepareMaterialNumbers> | null =
+      material === undefined ? null : prepareMaterialNumbers(material);
+    surfaces.set(id, prepared);
+    return prepared;
+  }
+  function lampOf(id: string): ReturnType<typeof prepareLightNumbers> | null {
+    if (lamps.has(id)) return lamps.get(id)!;
+    if (lightsById === undefined) {
+      lightsById = new Map();
+      for (const light of lights) lightsById.set(light.stated.id, light);
+    }
+    const light: IAutoMovieRenderModelObject.ILight | undefined =
+      lightsById.get(id);
+    const prepared: ReturnType<typeof prepareLightNumbers> | null =
+      light === undefined ? null : prepareLightNumbers(light);
+    lamps.set(id, prepared);
+    return prepared;
+  }
   return (to): IDrivenNumber | null => {
     if (to.type === "material")
-      return surfaces.get(to.material)?.(to.property) ?? null;
-    if (to.type === "light") return lamps.get(to.light)?.(to.property) ?? null;
+      return surfaceOf(to.material)?.(to.property) ?? null;
+    if (to.type === "light") return lampOf(to.light)?.(to.property) ?? null;
     if (to.type === "morph") return null;
     const part: THREE.Object3D | undefined = parts.get(to.part);
     if (!part || (isMesh(part) && isAutoMovieSkinnedMesh(part))) return null;

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IRecoveryColumnElimination } from "./IRecoveryColumnElimination";
 import type { IRecoveryColumnRank } from "./IRecoveryColumnRank";
 import { orderRecoveryColumns } from "./orderRecoveryColumns";
@@ -260,7 +262,7 @@ export function createRecoveryColumnRank(
       if (hasRow[at] === 0) {
         // One general combination of all directions without a pivot meets every
         // column that takes part in any of them.
-        phase = (phase + GOLDEN) % 1;
+        phase = AutoMovieGeometryMath.addPositiveModulo(phase, GOLDEN, 1);
         direction[at] = 1 + phase;
         weak.push(0);
         // A unit row holds this column while the other directions are measured.

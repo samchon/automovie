@@ -25,9 +25,12 @@ export async function mixInspectorSound(
       instance.durationSeconds,
       rate.value,
     );
-  if (!count.success) throw refusal(count.errors);
+  if (!count.success)
+    throw refusal([...(rate.warnings ?? []), ...count.errors]);
+  const mixFilmPcm: typeof AutoMovieRenderAudio.mixFilmPcm =
+    props.mix ?? AutoMovieRenderAudio.mixFilmPcm;
   const mixed: Awaited<ReturnType<typeof AutoMovieRenderAudio.mixFilmPcm>> =
-    await AutoMovieRenderAudio.mixFilmPcm({
+    await mixFilmPcm({
       sound: instance.sound ?? { lines: [], cues: [], speakers: [] },
       frameRate: rate.value,
       totalFrames: count.value,
@@ -40,16 +43,37 @@ export async function mixInspectorSound(
             ),
           )),
       loudness: instance.delivery?.loudness,
+      ...(instance.production === undefined
+        ? {}
+        : { production: instance.production }),
       ...(instance.prepareSoundEvents !== undefined
         ? { eventPreparation: instance.prepareSoundEvents() }
         : { events: instance.soundEvents?.() }),
     });
+  const notices: string[] = [];
+  const seenNotices: Set<string> = new Set();
+  for (const finding of [
+    ...(rate.warnings ?? []),
+    ...(count.warnings ?? []),
+    ...(mixed.success ? [] : mixed.errors),
+    ...(mixed.warnings ?? []),
+  ]) {
+    const key: string = JSON.stringify([
+      finding.severity,
+      finding.path,
+      finding.reason,
+    ]);
+    if (!seenNotices.has(key)) {
+      seenNotices.add(key);
+      notices.push(finding.reason);
+    }
+  }
   return {
     pcm: mixed.value.pcm,
     sampleRate: mixed.value.sampleRate,
     channels: mixed.value.channels,
     sha256: "pcm:soundtrack",
-    notice: mixed.success ? null : refusal(mixed.errors).message,
+    notice: notices.length === 0 ? null : notices.join("\n"),
   };
 }
 
@@ -68,12 +92,16 @@ interface IMixInspectorSoundProps {
     | "soundEvents"
     | "prepareSoundEvents"
     | "delivery"
+    | "production"
     | "fps"
     | "durationSeconds"
   >;
 
   /** Reads one file the sound list names. */
   readonly read?: ((path: string) => Promise<Uint8Array>) | undefined;
+
+  /** Optional mixer seam for testing warning and error notice propagation. */
+  readonly mix?: typeof AutoMovieRenderAudio.mixFilmPcm | undefined;
 }
 
 interface IMixInspectorSoundResult {

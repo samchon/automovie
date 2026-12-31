@@ -1,0 +1,7 @@
+# src/primitives/shapes/AutoMovieArchetypeStone.ts#AutoMovieArchetypeStone.part
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/primitives/stone/declareStonePart.ts#declareStonePart`. The helper imports only the interface and the public Stone namespace type. It maps the authored diameter, optional height/breadth/corners and seed unchanged into the Interface `stone` shape, builds one leaf with the authored matter/drawing and a static `base` port at the flat bottom, and performs no measurement, random draw, rounding, validation or correction. Geometry owns seeded stone corners, hull construction, bounds and mass through `stoneForm`; the compiler owns binding and reports faulty values at their authored paths.
+
+- satisfied: true

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDeskBoomMic } from "../../models/music/AutoMovieArchetypeDeskBoomMic";
+import type { AutoMovieArchetypeDeskBoomMic } from "../models/music/AutoMovieArchetypeDeskBoomMic";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -13,6 +13,7 @@ import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { BOOM_MIC_BUILD } from "./BOOM_MIC_BUILD";
 import { BOOM_MIC_COLORS } from "./BOOM_MIC_COLORS";
+import { BOOM_MIC_LAWS } from "./BOOM_MIC_LAWS";
 import { BOOM_MIC_UNITS } from "./BOOM_MIC_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskBoomMic.Dimension;
@@ -82,14 +83,7 @@ export function createDeskBoomMicArchetype(
     z: sum(elbow.z, upperReach),
   };
   /** The lower arm's whole length. */
-  const lowerArm: IAutoMovieModelDeclaration.IBind<number, Dimension> = {
-    function: "sqrt",
-    of: {
-      operator: "+",
-      left: { operator: "*", left: lowerRise, right: lowerRise },
-      right: { operator: "*", left: lowerReach, right: lowerReach },
-    },
-  };
+  const lowerArm = quantity<Dimension>("lowerLength");
   const micY = difference(head.y, scaled(ring.radius, micDiameter));
   const micBack = difference(head.z, scaled(0.5, micLength));
   const popZ = sum(sum(head.z, scaled(0.5, micLength)), popGap);
@@ -143,11 +137,11 @@ export function createDeskBoomMicArchetype(
         reason: "The arm's end stays above the shoulder.",
       },
       {
-        terms: { clampDepth: 1, armDiameter: -post },
+        terms: { clampDepth: 1, armDiameter: scaled<never>(-1, post) },
         minimum: 0,
         reason: "The post stands on the upper jaw.",
       },
-    ]),
+    ], undefined, BOOM_MIC_LAWS),
     parts: [
       bevelledBlock(
         "topJaw",
@@ -171,7 +165,7 @@ export function createDeskBoomMicArchetype(
         bevel,
         colors.body,
       ),
-      roundPart("post", scaled(post / 2, armDiameter), postHeight, colors.post),
+      roundPart("post", scaled(post, armRadius), postHeight, colors.post),
       rodPart("lowerArm", armRadius, shoulder, elbow, colors.body, true),
       rodPart("upperArm", armRadius, elbow, head, colors.body, true),
       ...SIDES.flatMap(({ side, x }) => [
@@ -192,13 +186,13 @@ export function createDeskBoomMicArchetype(
           id,
           scaled(ring.cord, micDiameter),
           {
-            x: scaled(0.5 * x, micDiameter),
-            y: sum(micY, scaled(0.5 * y, micDiameter)),
+            x: scaled(x, scaled(0.5, micDiameter)),
+            y: sum(micY, scaled(y, scaled(0.5, micDiameter))),
             z: head.z,
           },
           {
-            x: scaled(ring.radius * x, micDiameter),
-            y: sum(micY, scaled(ring.radius * y, micDiameter)),
+            x: scaled(x, scaled(ring.radius, micDiameter)),
+            y: sum(micY, scaled(y, scaled(ring.radius, micDiameter))),
             z: head.z,
           },
           colors.cord,
@@ -219,7 +213,7 @@ export function createDeskBoomMicArchetype(
       ),
       rodPart(
         "popArm",
-        scaled(popArm / 2, armDiameter),
+        scaled(popArm, armRadius),
         { y: head.y, z: head.z },
         { y: sum(micY, scaled(0.5, popDiameter)), z: popZ },
         colors.popArm,
@@ -251,9 +245,9 @@ export function createDeskBoomMicArchetype(
       { parts: ["upperArm", "popArm"], depth: armRadius },
       {
         parts: ["shockRing", "popArm"],
-        depth: sum(scaled(popArm / 2, armDiameter), scaled(ring.tube, micDiameter)),
+        depth: sum(scaled(popArm, armRadius), scaled(ring.tube, micDiameter)),
       },
-      { parts: ["popFilter", "popArm"], depth: scaled(popArm / 2, armDiameter) },
+      { parts: ["popFilter", "popArm"], depth: scaled(popArm, armRadius) },
       {
         parts: ["shockRing", ...CORDS.map(({ id }) => id)],
         depth: scaled(ring.tube, micDiameter),
@@ -329,7 +323,7 @@ export function createDeskBoomMicArchetype(
         symmetry: "round",
         at: {
           part: "lowerArm",
-          align: { y: { share: springs.lower.from / 2 } },
+          align: { y: { share: scaled<never>(0.5, springs.lower.from) } },
           facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
         },
         rides: "lowerPitch",

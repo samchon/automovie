@@ -6,5 +6,5 @@ import { encodeUtf8Bytes } from "./encodeUtf8Bytes";
  * so the same text digests as `createHash("sha256")` does on the capture side.
  */
 export function digestRenderText(text: string): string {
-  return digestSha256Bytes(Uint8Array.from(encodeUtf8Bytes(text)));
+  return digestSha256Bytes(encodeUtf8Bytes(text));
 }

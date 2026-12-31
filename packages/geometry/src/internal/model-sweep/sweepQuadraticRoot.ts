@@ -1,8 +1,8 @@
 import {
   integerMotionKeyCoefficients,
   makeMotionKeyFraction,
-  scaleMotionKeyFraction as scale,
-  type IMotionKeyFraction as F,
+  scaleMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { integerSqrt } from "../exact-polynomials/motionKeyFraction/integerSqrt";
 import type { IGridRoot } from "../exact-polynomials/solveUnitPolynomialRoots/IGridRoot";
@@ -18,13 +18,13 @@ import { SWEEP_SCALE } from "./SWEEP_SCALE";
  * @reference [FCL](https://github.com/flexible-collision-library/fcl): the roots of a quadratic
  */
 export function sweepQuadraticRoot(
-  p: readonly [F, F, F],
+  p: readonly [IMotionKeyFraction, IMotionKeyFraction, IMotionKeyFraction],
   root: IGridRoot,
 ): ISweepRoot {
   const positive: boolean = p[2].numerator > 0n;
   const coefficients: bigint[] = primitive(
     integerMotionKeyCoefficients(
-      positive ? p : p.map((x: F): F => scale(x, -1n)),
+      positive ? p : p.map((x: IMotionKeyFraction): IMotionKeyFraction => scaleMotionKeyFraction(x, -1n)),
     ),
   );
   const a: bigint = coefficients[2]!;
@@ -37,11 +37,11 @@ export function sweepQuadraticRoot(
   const exact: boolean = radical * radical === scaled;
   const base: bigint = -b * SWEEP_SCALE + (upper ? radical : -radical);
   const denominator: bigint = 2n * a * SWEEP_SCALE;
-  const lower: F = makeMotionKeyFraction(
+  const lower: IMotionKeyFraction = makeMotionKeyFraction(
     base - (!upper && !exact ? 1n : 0n),
     denominator,
   );
-  const higher: F = makeMotionKeyFraction(
+  const higher: IMotionKeyFraction = makeMotionKeyFraction(
     base + (upper && !exact ? 1n : 0n),
     denominator,
   );

@@ -27,6 +27,13 @@ const OPEN_ONCE_END: number = Number.MAX_VALUE / 2;
  */
 export function createAudioSource(
   request: AutoMovieViewerAudio.ISourceRequest,
+  options?: {
+    readonly createOfflineContext?: (
+      channels: number,
+      length: number,
+      sampleRate: number,
+    ) => OfflineAudioContext;
+  },
 ): Required<AutoMovieViewerTransport.IAudio> {
   const { context, decoded, cues } = request;
   let generation: number = 0;
@@ -112,6 +119,17 @@ export function createAudioSource(
     await context.resume();
     if (own !== generation || disposed) return;
     if (loop !== undefined) {
+      if (
+        cues.length === 0 &&
+        loop.end > loop.start &&
+        rate > 0 &&
+        seconds >= loop.start &&
+        seconds < loop.end
+      ) {
+        origin = context.currentTime;
+        started = true;
+        return;
+      }
       const direct: INativeLoop | null = nativeLoop(
         cues,
         decoded,
@@ -150,6 +168,7 @@ export function createAudioSource(
             buffer: renderAudioLoop({
               ...{ decoded, cues, rate, loop, clock: request.clock },
               sampleRate: context.sampleRate,
+              createOfflineContext: options?.createOfflineContext,
               report: (
                 items: readonly AutoMovieViewerAudio.IFinding[],
               ): void => {
@@ -187,6 +206,8 @@ export function createAudioSource(
     const playing: ReturnType<typeof playAudioCues> = playAudioCues({
       ...{ context, decoded, cues },
       at: origin,
+      lookahead: request.lookahead,
+      schedule: request.schedule,
       clock: {
         clock: request.clock ?? cues[0]!.clock,
         interval: [Math.min(0, seconds), OPEN_ONCE_END],

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeDeskBoomMic } from "../../models/music/AutoMovieArchetypeDeskBoomMic";
+import { AutoMovieArchetypeDeskBoomMic } from "../../templates/music/AutoMovieArchetypeDeskBoomMic";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { facingPromise } from "./internal/facingPromise";
@@ -11,9 +11,10 @@ const R = AutoMovieArchetypeDeskBoomMic.REFERENCE;
 type Changes = Partial<Record<AutoMovieArchetypeDeskBoomMic.Dimension, number>>;
 
 const boom = (changes: Changes = {}) =>
-  AutoMovieArchetypeDeskBoomMic.create({
+  AutoMovieArchetypeDeskBoomMic.part({
     ...R,
     ...changes,
+    kg: changes.mass ?? R.mass,
   });
 
 const fault = (changes: Changes, reason: string): IArchetypeCase => ({
@@ -122,7 +123,7 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "deskBoomMic-long": {
     create: () =>
-      AutoMovieArchetypeDeskBoomMic.create({
+      AutoMovieArchetypeDeskBoomMic.part({
         ...R,
         clampDepth: 0.08,
         tableThickness: 0.045,
@@ -134,7 +135,7 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
         micDiameter: 0.06,
         micLength: 0.2,
         popGap: 0.06,
-        mass: 2.4,
+        kg: 2.4,
         build: { ring: { radius: 1.2, tube: 0.1, cord: 0.02 } },
       }),
     promises: [

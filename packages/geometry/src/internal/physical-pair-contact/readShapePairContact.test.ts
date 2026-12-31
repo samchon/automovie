@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareContactShape } from "./prepareContactShape";
+import { createContactGjkWorkspace } from "./createContactGjkWorkspace";
 import { readShapePairContact } from "./readShapePairContact";
 
 const ORIGIN: IAutoMovieRigidTransform = {
@@ -15,6 +16,33 @@ const ORIGIN: IAutoMovieRigidTransform = {
 };
 
 describe("readShapePairContact", () => {
+  it("certifies separated points on the centre axis in one support pair through slow motion", () => {
+    const counts = [4, 8].map((count) => {
+      const shape = prepareContactShape({
+        kind: "box", id: "block", material: "solid", transform: ORIGIN,
+        halfExtents: point(1, 1, 1),
+      }, true);
+      let calls = 0;
+      const core = shape.convexCore!;
+      assert.equal(core.kind, "box");
+      const counted = {
+        ...shape, convexCore: { ...core, get hx() { ++calls; return 1; } },
+      };
+      const workspace = createContactGjkWorkspace();
+      for (let i = 0; i < count; ++i) {
+        const x = 3 + i / 1024;
+        const pose = { ...ORIGIN, position: point(x) };
+        const answer = readShapePairContact(counted, shape, ORIGIN, pose, undefined, workspace);
+        assert.deepEqual(answer, readShapePairContact(shape, shape, ORIGIN, pose));
+        assert.equal(answer.distance, x - 2);
+        vector(answer.normal, point(1));
+        vector(subtract(answer.pointB, answer.pointA), point(x - 2));
+      }
+      return calls;
+    });
+    assert.deepEqual(counts, [4, 8]);
+  });
+
   it("keeps the overlap and its witnesses in metres across extreme coordinate scales", () => {
     for (const unit of [1e-120, 1e-80, 1, 1e80, 1e120]) {
       const box = prepareContactShape({

@@ -11,7 +11,10 @@ export interface IAutoMovieMeshSkinCorrectives {
   /** The vertices that a fold can move, strictly increasing. */
   moved: number[] | Uint32Array;
 
-  /** The folds. A vertex inside several follows the one that works it most in the pose. */
+  /**
+   * The folds. In each pass, a vertex inside several follows the one that works it most in
+   * the pose among those that have passes left.
+   */
   folds: IAutoMovieMeshSkinCorrectives.IFold[];
 }
 export namespace IAutoMovieMeshSkinCorrectives {

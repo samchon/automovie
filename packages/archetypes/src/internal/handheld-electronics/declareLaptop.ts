@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
+import type { AutoMovieArchetypeLaptop } from "../models/props/instrument/AutoMovieArchetypeLaptop";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -73,10 +73,8 @@ export function declareLaptop(
       // A cap stands half a gap behind the strip, and the trackpad keeps to it.
       declarePalmRest(
         palmRest,
-        field.keys.filter(({ row }) => row === (field.depth - 1) / 2).map((
-          { name },
-        ) => `${name}Cap`),
-        (build.gap / 2) * build.pitch,
+        field.keys.map(({ name }) => `${name}Cap`),
+        scaled<never>(scaled<never>(0.5, build.gap), build.pitch),
         colors.trackpad,
       );
   const picture = paintedMark<Dimension>(
@@ -193,12 +191,12 @@ type Dimension = AutoMovieArchetypeLaptop.Dimension;
 /**
  * The left palm rest and the centred trackpad on the strip before the keys.
  *
- * @param front The caps of the row next to the strip.
+ * @param caps Every cap that must clear the strip.
  */
 function declarePalmRest(
   palmRest: AutoMovieArchetypeLaptop.IPalmRest,
-  front: readonly string[],
-  clear: number,
+  caps: readonly string[],
+  clear: IAutoMovieModelDeclaration.IExpression<never>,
   color: string,
 ) {
   const { trackpadWidth, trackpadDepth } = palmRest;
@@ -207,7 +205,7 @@ function declarePalmRest(
   const margin = quantity<Dimension>("margin");
   const z = difference<Dimension>(
     scaled(0.5, quantity<Dimension>("depth")),
-    sum(margin, palmRest.depth / 2),
+    sum(margin, scaled<never>(0.5, palmRest.depth)),
   );
   // Each palm has what the side margin and the trackpad leave of a half.
   const palm = difference<Dimension>(
@@ -225,7 +223,7 @@ function declarePalmRest(
     ),
     relations: [
       { type: "on", things: ["trackpad"], of: "base" },
-      { type: "apart", things: ["trackpad"], from: front, distance: clear },
+      { type: "apart", things: ["trackpad"], from: caps, distance: clear },
     ],
     sites: [
       {

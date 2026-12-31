@@ -1,3 +1,5 @@
+import type { IAutoMovieRigRange } from "@automovie/interface";
+
 /**
  * A number of a table that is linear between its rows and constant beyond them.
  *
@@ -10,7 +12,15 @@ export function readClipRow(
   stride: number,
   at: number,
   column: number,
-): number {
+): number;
+/** Intersect both columns of a dependent range using one bracket. */
+export function readClipRow(rows: Float64Array, stride: number, at: number, column: IAutoMovieRigRange): IAutoMovieRigRange;
+export function readClipRow(
+  rows: Float64Array,
+  stride: number,
+  at: number,
+  column: number | IAutoMovieRigRange,
+): number | IAutoMovieRigRange {
   const count: number = rows.length / stride;
   let low: number = 0;
   let high: number = count;
@@ -19,16 +29,18 @@ export function readClipRow(
     if (rows[mid * stride]! < at) low = mid + 1;
     else high = mid;
   }
-  const row: number = low;
-  if (row === 0) return rows[column]!;
-  const below: number = (row - 1) * stride;
-  if (row === count) return rows[below + column]!;
-  const above: number = row * stride;
-  const share: number = (at - rows[below]!) / (rows[above]! - rows[below]!);
-  return rows[below +
-    column]! +
-    share * (rows[above +
-    column]! -
-    rows[below +
-    column]!);
+  const below = (low - 1) * stride;
+  const above = low * stride;
+  const outside = low === 0 || low === count;
+  const left = outside ? 0 : rows[below]!;
+  const share = outside ? 0 : (at - left) / (rows[above]! - left);
+  const read = (i: number) => {
+    if (low === 0) return rows[i]!;
+    const a = rows[below + i]!;
+    return low === count ? a : a + share * (rows[above + i]! - a);
+  };
+  return typeof column === "number" ? read(column) : {
+    least: Math.max(column.least, read(1)),
+    most: Math.min(column.most, read(2)),
+  };
 }

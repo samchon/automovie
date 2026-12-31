@@ -1,5 +1,6 @@
 import type { IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
 
+import { describeFindings, previewFindings } from "../../stage/previewFindings";
 import type { IPhotoSheet } from "./photoMarks";
 
 interface IMeasured {
@@ -15,8 +16,9 @@ export async function readMeasurements(
 ): Promise<IMeasured> {
   const { measureMarks } = await import("@automovie/recovery/photo");
   const result = measureMarks(photos, stature);
-  if (!result.success) return { measurement: result.value, problem: result.errors.map((error) =>
-    error.path.replace(/^\$input\.views\[(\d+)\]/, (_, i: string) => "Photo " + (Number(i) + 1)) +
-    " · " + error.fix).join(" ") };
-  return { measurement: result.value };
+  const { text } = describeFindings(previewFindings(result).map((finding) => ({
+    ...finding,
+    path: finding.path.replace(/^\$input\.views\[(\d+)\]/, (_, i: string) => "Photo " + (Number(i) + 1)),
+  })));
+  return text ? { measurement: result.value, problem: text } : { measurement: result.value };
 }

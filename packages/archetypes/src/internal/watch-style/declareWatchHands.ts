@@ -6,8 +6,9 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import type { AutoMovieArchetypeWatch } from "../models/props/instrument/AutoMovieArchetypeWatch";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { geared } from "../rig-ties/geared";
 
@@ -80,6 +81,6 @@ export function declareWatchHands(color: string): {
         carries: ["hourPointer"],
       },
     ],
-    couplings: [geared<Dimension>("hourHand", "minuteHand", 1 / 12)],
+    couplings: [geared<Dimension>("hourHand", "minuteHand", quotient<never>(1, 12))],
   };
 }

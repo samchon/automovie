@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import type { AutoMovieArchetypeBicycle } from "../models/vehicles/land/AutoMovieArchetypeBicycle";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BICYCLE_UNITS: Readonly<
@@ -38,5 +38,8 @@ export const BICYCLE_UNITS: Readonly<
   frontHub: "m",
   rearHub: "m",
   chainLine: "m",
+  chainStep: "m",
+  chainRun: "m",
+  chainLean: "degrees",
   steeringLock: "degrees",
 };

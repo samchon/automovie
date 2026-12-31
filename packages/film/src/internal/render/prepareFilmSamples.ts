@@ -69,8 +69,9 @@ export function prepareFilmSamples(
 
   const timeOffsets: Float64Array | null =
     shutter === undefined ? null : new Float64Array(count);
-  const points: Int32Array | null =
-    lens === undefined ? null : new Int32Array(count);
+  // A lens alone visits k directly. A shutter permutes the full unsigned range.
+  const points: Uint32Array | null =
+    lens === undefined || shutter === undefined ? null : new Uint32Array(count);
   const eyeX: Float64Array | null =
     lens === undefined ? null : new Float64Array(count);
   const eyeY: Float64Array | null =
@@ -95,12 +96,13 @@ export function prepareFilmSamples(
               [360, props.fps, count],
             );
     }
-    if (points !== null && eyeX !== null && eyeY !== null) {
+    if (eyeX !== null && eyeY !== null) {
       let point: number;
-      if (shutter === undefined) {
+      if (points === null) {
         point = k;
       } else {
         point = currentPoint;
+        points[k] = point;
         const next: number = currentPoint + stride;
         currentPoint = next >= count ? next - count : next;
       }
@@ -108,7 +110,6 @@ export function prepareFilmSamples(
         point / count,
         radicalInverse(point),
       );
-      points[k] = point;
       eyeX[k] = x * radius;
       eyeY[k] = y * radius;
     }
@@ -120,12 +121,12 @@ export function prepareFilmSamples(
       const sampleSeconds: number =
         timeOffsets === null ? seconds : seconds - timeOffsets[k]!;
       out[k] =
-        points === null
+        eyeX === null || eyeY === null
           ? { seconds: sampleSeconds, point: null, eye: null }
           : {
               seconds: sampleSeconds,
-              point: points[k]!,
-              eye: { x: eyeX![k]!, y: eyeY![k]! },
+              point: points?.[k] ?? k,
+              eye: { x: eyeX[k]!, y: eyeY[k]! },
             };
     }
     return out;

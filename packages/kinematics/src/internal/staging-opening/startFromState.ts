@@ -17,7 +17,9 @@ export function startFromState(
     place: frameOfLink(sample.frames, 0),
     values: sample.values,
     rates: sample.rates ?? new Float64Array(rig.coordinates.length),
-    velocity: velocityOfLink(sample.velocities ?? new Float64Array(6), 0),
+    velocity: sample.velocities
+      ? velocityOfLink(sample.velocities, 0)
+      : { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
   };
 }
 export namespace startFromState {

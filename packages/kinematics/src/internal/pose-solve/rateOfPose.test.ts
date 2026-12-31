@@ -11,10 +11,40 @@ import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
 import { wishFrame } from "../test/wishFrame";
+import { holdMissed } from "./holdMissed";
 import { holdPose } from "./holdPose";
 import { rateOfPose } from "./rateOfPose";
 import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
+
+test("a missed wish needs a reaction only when the caller asks for rates", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const stated = stateBodies({
+    bodies: [{ rig: drawChain("arm", [{ length: 1 }]), fixed: true }],
+    statements: [wishFrame({ id: "high", of: { type: "body", body: "arm", frame: "tip" }, hold: { y: 3 } })],
+  });
+  for (const moving of [false, true]) {
+    const near = { bodies: stated.pose.bodies.map((body) => ({
+      ...body,
+      velocity: moving ? { linear: zero, angular: zero } : null,
+      rates: moving ? Float64Array.of(0) : null,
+    })) };
+    const problem = stateProblem(askPose(stated, { near }));
+    const state = readState(problem, near);
+    const standing = holdPose(problem, state);
+    let reads = 0;
+    const observed = { ...state, get misses() { ++reads; return state.misses; } };
+    const answer = rateOfPose(problem, observed, standing, false);
+    assert.equal(reads, moving ? 1 : 0);
+    assert.equal(answer.pose.bodies[0]!.rates !== null, moving);
+    assert.deepEqual(answer.pose.bodies[0]!.values, near.bodies[0]!.values);
+    reads = 0;
+    const eager = holdMissed(problem, observed);
+    assert.ok(eager);
+    assert.equal(reads, 1);
+    assert.deepEqual(answer, rateOfPose(problem, state, eager, false));
+  }
+});
 
 test("a hinge may arrive at a stop from inside and leave it only toward the inside", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -126,6 +156,40 @@ test("bounds of rates change nothing while the rates keep them, and else another
   // The tip still rises with one metre per second.
   const rise: number = (slow! * (y + far) + quick! * far) * Math.PI / 180;
   assert.ok(Math.abs(rise - 1) <= 1e-6, `${rise} m/s`);
+});
+
+test("temporary neighbour limits preserve a contact pair for the joint curve fit", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const rig = drawChain("arm", [
+    { length: 1, freedom: { acceleration: 40 } },
+    { length: 1, freedom: { acceleration: 40 } },
+  ]);
+  const stated = stateBodies({
+    bodies: [{ fixed: true, rig }],
+    statements: [wishFrame({
+      id: "planted", of: { type: "body", body: "arm", frame: "tip" },
+      hold: { z: 0 }, when: LASTING,
+    })],
+  });
+  const near = { bodies: stated.pose.bodies.map((one) => ({
+    ...one, velocity: { linear: zero, angular: zero }, rates: Float64Array.of(0, 0),
+  })) };
+  const reach = {
+    jointsOnly: true, from: near, over: 0.5, direction: 1,
+    other: { from: near, over: 0.5, direction: -1 },
+  } as const;
+  const solve = (rates: AutoMovieKinematicsPoseSolve.IRates | null) =>
+    acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated, { near, reach, rates })));
+  const together = solve(null);
+  assert.equal(together.freeRates, undefined);
+  const [row] = together.rateTies ?? [];
+  assert.ok(row);
+  assert.deepEqual(row.map(([column]) => column), [0, 1]);
+  // At full extension the shoulder has twice the lever of the elbow.
+  assert.ok(Math.abs(row[0]![1] / row[1]![1] - 2) < 1e-12);
+  const fixed = solve({ least: Float64Array.of(0, -Infinity), most: Float64Array.of(0, Infinity) });
+  assert.equal(fixed.rateTies, undefined);
+  assert.deepEqual(fixed.pose, together.pose);
 });
 
 test("a short lever in a weaker wish cannot loosen the planted tip", (): void => {

@@ -1,6 +1,6 @@
-import { ELEVATOR_REFERENCE } from "../../internal/passenger-conveyance/ELEVATOR_REFERENCE";
-import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeElevator } from "../../templates/architecture/AutoMovieArchetypeElevator";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 import { facingPromise } from "./internal/facingPromise";
 import { faultyCases } from "./internal/faultyCases";
 
@@ -14,7 +14,7 @@ const PLACED: number = 1e-6;
 function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
   return {
     [`elevator-ada-seed-${seed}`]: {
-      create: () => AutoMovieArchetypeElevator.create({ mass: 750, wall: 0.05, leaf: 0.03 }, seed),
+      create: () => asPartCase("case", AutoMovieArchetypeElevator.part({ mass: 750, wall: 0.05, leaf: 0.03 }), { seed }),
       promises: [
         {
           name: "the inside plan is 80 in wide",
@@ -24,7 +24,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             to: { parts: ["side-left"], align: { x: "min" } },
             along: "x",
           },
-          equals: ELEVATOR_REFERENCE.width!,
+          equals: AutoMovieArchetypeElevator.REFERENCE.width,
           within: PLACED,
         },
         {
@@ -35,7 +35,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             to: { parts: ["leftDoor-leaf"], align: { z: "min" } },
             along: "z",
           },
-          equals: ELEVATOR_REFERENCE.depth!,
+          equals: AutoMovieArchetypeElevator.REFERENCE.depth,
           within: PLACED,
         },
         {
@@ -46,7 +46,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             to: { parts: ["return-left"], align: { z: "min" } },
             along: "z",
           },
-          equals: ELEVATOR_REFERENCE.returnDepth!,
+          equals: AutoMovieArchetypeElevator.REFERENCE.returnDepth,
           within: PLACED,
         },
         {
@@ -90,7 +90,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
 const HOME = {
   mass: 400, wall: 0.04, leaf: 0.025,
   width: 1.1, depth: 1.4, returnDepth: 1.32, door: 0.8, callHeight: 1.3,
-  heights: { car: 2.05, door: 1.95 },
+  height: 2.05, doorHeight: 1.95,
 } as const;
 
 /** The call button stands on the landing's wall beside the +X leaf. */
@@ -99,7 +99,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
   ...car(8),
   ...car(21),
   "elevator-call-button": {
-    create: () => AutoMovieArchetypeElevator.create({ mass: 750, wall: 0.05, leaf: 0.03 }, 4),
+    create: () => asPartCase("case", AutoMovieArchetypeElevator.part({ mass: 750, wall: 0.05, leaf: 0.03 }), { seed: 4 }),
     promises: [
       {
         name: "the call button stands outside the entrance's half width",
@@ -135,24 +135,24 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "elevator-called-and-open": {
-    create: () => AutoMovieArchetypeElevator.create({ mass: 750, wall: 0.05, leaf: 0.03 }, 4),
+    create: () => asPartCase("case", AutoMovieArchetypeElevator.part({ mass: 750, wall: 0.05, leaf: 0.03 }), { seed: 4 }),
     state: { call: 0.003, leftDoor: 0.52, rightDoor: 0.52 },
     promises: [
       {
         name: "the call button goes in until it meets the wall",
-        read: { type: "gap", from: ["call-key"], to: ["landing-left"] },
+        read: { type: "gap", from: ["call"], to: ["landing-left"] },
         most: PLACED,
       },
       {
         name: "the open leaf stays behind the wall that carries the call button",
         read: { type: "gap", from: ["leftDoor-leaf"], to: ["landing-left"] },
-        equals: ELEVATOR_REFERENCE.leafGap!,
+        equals: AutoMovieArchetypeElevator.REFERENCE.leafGap,
         within: PLACED,
       },
     ],
   },
   "elevator-home": {
-    create: () => AutoMovieArchetypeElevator.create(HOME),
+    create: () => AutoMovieArchetypeElevator.part(HOME),
     promises: [
       {
         name: "a small car has its author's width",
@@ -187,7 +187,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   // Two halves that overtake each other to one side of a door that stands aside.
   "elevator-side-opening": {
-    create: () => AutoMovieArchetypeElevator.create({ ...HOME, width: 1.5, aside: -0.25, leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }] }),
+    create: () => AutoMovieArchetypeElevator.part({ ...HOME, width: 1.5, aside: -0.25, leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }] }),
     state: { leftDoor: 0.4, leftDoor2: 0.8 },
     promises: [
       {
@@ -205,7 +205,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "elevator-doors-at-both-ends": {
-    create: () => AutoMovieArchetypeElevator.create({ ...HOME, rear: true }),
+    create: () => AutoMovieArchetypeElevator.part({ ...HOME, rear: true }),
     promises: [
       facingPromise("rearEntrance", "z", 180),
       {
@@ -216,9 +216,9 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...faultyCases((change: Partial<AutoMovieArchetypeElevator.IParams>) => AutoMovieArchetypeElevator.create({ ...HOME, ...change }), {
+  ...faultyCases((change: Partial<AutoMovieArchetypeElevator.IPartParams>) => AutoMovieArchetypeElevator.part({ ...HOME, ...change }), {
     "elevator-door-as-high-as-its-car": [
-      { heights: { car: 2, door: 2 } },
+      { height: 2, doorHeight: 2 },
       "A header closes the car over the door.",
     ],
     "elevator-door-beyond-its-return": [
@@ -231,10 +231,10 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "elevator-floor-buttons": {
-    create: () => AutoMovieArchetypeElevator.create({
+    create: () => asPartCase("case", AutoMovieArchetypeElevator.part({
       mass: 750, wall: 0.05, leaf: 0.03,
       panel: { floors: 5, lowest: 0.9, pitch: 0.06, button: 0.035, travel: 0.003 },
-    }, 4),
+    }), { seed: 4 }),
     promises: [
       facingPromise("floorButton5", "z", 180),
       {
@@ -244,12 +244,34 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "elevator-landing-doors-in-their-frame": {
+    create: () => {
+      const model = AutoMovieArchetypeElevator.lift({ ...HOME, frame: 0.07 }).entrances.front.doors.model;
+      if ("part" in model && "type" in model.part && model.part.type !== "reference") return model.part;
+      if ("type" in model && model.type === "model") return model;
+      throw new Error("Expected inline landing doors declaration.");
+    },
+    promises: [
+      {
+        name: "the frame stands its author's width beyond both sides of the door",
+        read: { type: "extent", along: "x" },
+        equals: HOME.door + 2 * 0.07,
+        within: PLACED,
+      },
+      {
+        name: "the frame closes its author's width above the door",
+        read: { type: "extent", along: "y" },
+        equals: HOME.doorHeight + 0.07,
+        within: PLACED,
+      },
+    ],
+  },
   "elevator-doorway": {
-    create: () => AutoMovieArchetypeElevator.create({
+    create: () => asPartCase("case", AutoMovieArchetypeElevator.part({
       mass: 750, wall: 0.05, leaf: 0.03,
-      car: "2400",
-      doorway: "2200",
-    }, 4),
+      height: 2.4,
+      doorHeight: 2.2,
+    }), { seed: 4 }),
     promises: [
       {
         name: "the chosen doorway sets the entrance's clear height",

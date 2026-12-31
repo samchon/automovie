@@ -14,4 +14,11 @@ export interface IPhotoPartTurn {
 
   /** Larger angle of the part's left and upright axes to the picture, degrees. */
   readonly tilt: number;
+
+  /**
+   * Relative radial magnification variation across the visible depth span,
+   * estimated by linear regression of affine residuals against camera-axis depth.
+   * Zero for orthographic projections and pure crops.
+   */
+  readonly perspectiveDistortion: number;
 }

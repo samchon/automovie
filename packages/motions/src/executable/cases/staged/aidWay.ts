@@ -56,14 +56,13 @@ export namespace aidWay {
 
   /** Set the tip down on its places: `contact0`, `leave0` and so on. */
   export function sets({ id, thing, walk, stops, moves, rest, clear = 0.04, hold = propAct.nearly(35) }: ISets): IAutoMovieStagingGroup {
-    const leaves: readonly number[] = [...stops.map(([before]) => stoodAt(walk, before)), walkWay.lasts(walk) + rest];
+    const leaves: number[] = [];
+    const end = walkWay.lasts(walk, (step, second) => {
+      while (stops[leaves.length]?.[0] === step) leaves.push(second);
+    });
+    leaves.push(end + rest);
     const [first, ...others] = stops.map(([, place], index): propAct.IPressed => [worldAt(place), moves, leaves[index + 1]! - leaves[index]! - moves]);
     return propAct.presses(id, at(STAGE_START.id, leaves[0]!), onPart(thing, "tip"), [first!, ...others], { clear, hold });
-  }
-
-  /** Seconds from the begin at which both feet stand before a step, counted from 0. */
-  export function stoodAt({ steps, seconds, still = 0.3 }: ISets["walk"], before: number): number {
-    return before === 0 ? still : walkWay.lasts({ steps: steps.slice(0, before), seconds, still });
   }
 
   /** Seconds from the begin at which the hands hold what they came to. */

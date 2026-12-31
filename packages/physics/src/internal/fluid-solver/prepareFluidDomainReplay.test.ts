@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareFluidDomainReplay } from "./prepareFluidDomainReplay";
+import { simulateFluidDomain } from "./simulateFluidDomain";
 
 /** Unit cells and gravity times step equal to one give exact first-step fluxes. */
 const basin: IAutoMovieFluidDomain = {
@@ -265,4 +266,34 @@ test("sparse puddle visits cells independent of grid size, rests after source en
   assert.equal(wakeState.sourceVolume, 0.375);
   assert.equal(wakeState.depth[0], 0.375);
   assert.ok(waking.updates() <= 10, `expected <= 10 steps with idle jump + late wake, got ${waking.updates()}`);
+});
+
+test("#8336: simulateFluidDomain matches replay without duplicating initial depth buffer or checkpoint store", () => {
+  let depthReads: number = 0;
+  const countedBasin: IAutoMovieFluidDomain = {
+    ...basin,
+    depth: new Proxy(basin.depth, {
+      get(target, prop) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++depthReads;
+        return Reflect.get(target, prop);
+      },
+    }),
+  };
+  const direct = simulateFluidDomain(countedBasin, 5);
+  const replayed = prepareFluidDomainReplay(basin)(5);
+  assert.deepStrictEqual(direct, replayed);
+  // Single pass over domain.depth (4 cells) with zero redundant initial-buffer duplication.
+  assert.equal(depthReads, basin.depth.length);
+
+  // Overflow fallback parity: stands at the last finite step (step 6).
+  const overflowDomain: IAutoMovieFluidDomain = {
+    ...basin,
+    sources: [
+      ...basin.sources,
+      ...Array.from({ length: 9 }, (_, index) => ({
+        id: `surge-${index}`, column: 1, row: 1, flowRate: Number.MAX_VALUE, start: 0.75, end: null,
+      })),
+    ],
+  };
+  assert.deepStrictEqual(simulateFluidDomain(overflowDomain, 9), fresh(6));
 });

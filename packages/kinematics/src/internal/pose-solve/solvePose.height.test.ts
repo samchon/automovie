@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryRigidTransform as T } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -30,7 +30,7 @@ test("the radial height limit is attainable for a straight two-bar leg", () => {
   for (const y of [0.872, 0.829, limit]) {
     const rig = drawChain("leg", [{ length: length / 2 }, { length: length / 2 }]);
     const stated = stateBodies({
-      bodies: [{ rig, fixed: true, values: [{ of: "joint-1", value: M.degrees(M.atan2(ACROSS, y)) }] }],
+      bodies: [{ rig, fixed: true, values: [{ of: "joint-1", value: AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(ACROSS, y)) }] }],
       statements: [wishFrame({ id: "reach", of: onBody("leg", "tip"), hold: { y, z: ACROSS } })],
     });
     const solved = acceptStaged(solvePose(askPose(stated)));
@@ -39,11 +39,11 @@ test("the radial height limit is attainable for a straight two-bar leg", () => {
     // within the original millimetre. At 872 mm neither condition holds.
     for (const answer of solved.answers) assert.equal(answer.outcome.type === "met", y !== 0.872);
     const [hip, knee] = solved.pose.bodies[0]!.values;
-    const a = M.radians(hip!);
-    const b = M.radians(hip! + knee!);
-    const dy = y - length * (M.cos(a) + M.cos(b)) / 2;
-    const dz = ACROSS - length * (M.sin(a) + M.sin(b)) / 2;
-    assert.ok(Math.abs(M.hypot(dy, dz) - (M.hypot(y, ACROSS) - length)) < 1e-6);
+    const a = AutoMovieGeometryMath.radians(hip!);
+    const b = AutoMovieGeometryMath.radians(hip! + knee!);
+    const dy = y - length * (AutoMovieGeometryMath.cos(a) + AutoMovieGeometryMath.cos(b)) / 2;
+    const dz = ACROSS - length * (AutoMovieGeometryMath.sin(a) + AutoMovieGeometryMath.sin(b)) / 2;
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(dy, dz) - (AutoMovieGeometryMath.hypot(y, ACROSS) - length)) < 1e-6);
   }
 });
 
@@ -52,8 +52,8 @@ test("a flat forefoot at the ball limit leaves less reach than the sum of the ba
   const rig = createPersonRig(h, 70);
   const foot = 0.152 * h;
   const lift = 80;
-  const c = M.cos(M.radians(lift));
-  const s = M.sin(M.radians(lift));
+  const c = AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(lift));
+  const s = AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(lift));
   // The toe patch stays level. Subtract its height and rotate the
   // ankle-to-ball offset back to find the ankle the leg has to reach.
   const drop = (height: number) => height - 0.012 * h - 0.027 * h * c - 0.48 * foot * s;
@@ -63,16 +63,16 @@ test("a flat forefoot at the ball limit leaves less reach than the sum of the ba
   const toe = rig.sites!.find(({ id }) => id === "rightToes")!;
   assert.equal(toe.on.type, "link");
   for (const height of [0.872, 0.829]) {
-    const radial = M.hypot(drop(height), ahead(0)) - length;
+    const radial = AutoMovieGeometryMath.hypot(drop(height), ahead(0)) - length;
     assert.ok(radial > 0.018);
     // The hip extends backwards at negative x. At its limit, aim the
     // shank from that knee at the ankle. This is a reachable upper bound
     // on the remaining distance, not a starting pose given to the solve.
-    const down = drop(height) - 0.245 * h * M.cos(M.radians(30));
-    const back = -ahead(0) - 0.245 * h * M.sin(M.radians(30));
-    const knee = M.degrees(M.atan2(back, down)) - 30;
+    const down = drop(height) - 0.245 * h * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(30));
+    const back = -ahead(0) - 0.245 * h * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(30));
+    const knee = AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(back, down)) - 30;
     assert.ok(knee > 0 && knee <= 150 && knee + 30 - lift >= -50 && knee + 30 - lift <= 39);
-    const upper = M.hypot(down, back) - 0.246 * h;
+    const upper = AutoMovieGeometryMath.hypot(down, back) - 0.246 * h;
     const stated = stateBodies({
       bodies: [{
         rig, fixed: true,
@@ -101,8 +101,8 @@ test("a flat forefoot at the ball limit leaves less reach than the sum of the ba
     const values = solved.pose.bodies[0]!.values;
     const frames = sweepScene(stateProblem(props).ground, solved.pose, []).placing.links[0]!.frames;
     const forefoot = resolved.links.findIndex(({ id }) => id === "rightForefoot");
-    const point = T.preparePoint(frameOfLink(frames, forefoot))(toe.on.frame.position);
-    const residual = M.hypot(point.y, point.z);
+    const point = AutoMovieGeometryRigidTransform.preparePoint(frameOfLink(frames, forefoot))(toe.on.frame.position);
+    const residual = AutoMovieGeometryMath.hypot(point.y, point.z);
     const detail = JSON.stringify({ height, residual, point, hip: values[hip], knee: values[bend], ankle: values[ankle], answers: solved.answers });
     assert.equal(values[ball], lift, detail);
     assert.ok(values[hip]! >= -30 && values[hip]! <= -29.9 && values[bend]! >= 0 && values[bend]! <= 150, detail);

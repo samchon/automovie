@@ -1,3 +1,4 @@
+import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -43,7 +44,7 @@ export function cutShell(
     const point = (index: 0 | 1 | 2 | 3, end: 1 | -1): readonly [Measure, Measure] => {
       const [size, back, share] = steps[index];
       const away: Measure = less(times(sign, less(size[axis], times(share, back))), place);
-      const along: Measure = times(end, less(size[axis === 0 ? 1 : 0], times(1 - share, back)));
+      const along: Measure = times(end, less(size[axis === 0 ? 1 : 0], times(difference<never>(1, share), back)));
       // A section across Y has Z first.
       return axis === 0 ? [along, away] : [away, along];
     };

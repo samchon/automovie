@@ -25,6 +25,7 @@ import { createCaptureSdkReader } from "../production/imports/createCaptureSdkRe
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { readStorageLimit } from "../production/readStorageLimit";
 import type { IRenderCheckpointTrim } from "./IRenderCheckpointTrim";
+import type { IRenderInputs } from "./IRenderInputs";
 import { createRenderIdentityReader } from "./createRenderIdentityReader";
 import { finishRender } from "./finishRender";
 import { readDeliveryProfile } from "./readDeliveryProfile";
@@ -44,12 +45,6 @@ export async function renderProduction(
   const options: AutoMovieHostRender.IOptions = props.options;
 
   const { request, passes = [] }: AutoMovieHostRender.IOptions = options;
-  const delivery: AutoMovieHostRender.IDeliveryProfile = readDeliveryProfile(
-    root,
-    options.delivery ??
-      (options.background === "transparent" ? "layer" : "film"),
-    render.AutoMovieRenderVideo.DELIVERY_FORMATS,
-  );
   // Both are recorded beside the control channels. Without a channel the film is
   // rendered alone.
   const hasPasses: boolean = passes.length !== 0;
@@ -94,44 +89,74 @@ export async function renderProduction(
     });
     return { type: "draft", result: draft };
   }
-  const sdkIdentity = createCaptureSdkReader(root);
-  const asked: AutoMovieHostRender.ICheckpointRequest | null =
-    options.checkpoint;
-  const readIdentity: (() => Promise<string>) | undefined =
-    asked === null
+  const delivery: AutoMovieHostRender.IDeliveryProfile = readDeliveryProfile(
+    root,
+    options.delivery ??
+      (options.background === "transparent" ? "layer" : "film"),
+    render.AutoMovieRenderVideo.DELIVERY_FORMATS,
+  );
+  let sdkIdentity = createCaptureSdkReader(root);
+  const requested = options.checkpoint?.directory;
+  const readIdentity: (() => Promise<IRenderInputs>) | undefined =
+    requested === undefined
       ? undefined
       : createRenderIdentityReader({
           root,
+          includeSdk: true,
           env: props.env,
           outputs: [
-            asked.directory,
+            requested,
             ...(options.out === null ? [] : [options.out]),
           ],
         });
   let checkpoint: AutoMovieHostRender.ICheckpoint | undefined;
+  let inputs: IRenderInputs | undefined;
   // Read before the drawing, so that a wrong setting costs no frame.
   const limit: IStorageLimit = readStorageLimit(root, "checkpoints", {
     maximumBytes: null,
     maximumDays: null,
   });
-  if (asked !== null && readIdentity !== undefined) {
+  if (requested !== undefined && readIdentity !== undefined) {
+    const initial = await readIdentity();
+    const sdk = initial.sdk!;
+    // Launch the capture host under the identity measured at admission.
+    // Re-read both file generations together when certifying the candidate.
+    sdkIdentity = async () => sdk;
     const rendererIdentity: string = hashText(
       JSON.stringify([
         options.module,
         options.backend,
         options.supersample ?? null,
         props.env.CHROME_PATH ?? null,
-        await sdkIdentity(),
+        sdk,
       ]),
     );
-    const identity: string = await readIdentity();
+    const { identity } = initial;
+    let changed = false;
+    inputs = {
+      ...initial,
+      current: async () => {
+        if (changed) return false;
+        try {
+          const latest = await readIdentity();
+          if (latest.identity !== identity ||
+            latest.generation !== initial.generation ||
+            latest.sdk !== sdk)
+            changed = true;
+          return !changed;
+        } catch (cause) {
+          changed = true;
+          throw cause;
+        }
+      },
+    };
     checkpoint = {
       identity,
       rendererIdentity,
       // Each set of inputs keeps its own frames, so an edit starts a new
       // folder and the frames of the former inputs stay whole.
       directory: path.join(
-        asked.directory,
+        requested,
         hashText(
           JSON.stringify([
             identity,
@@ -203,38 +228,19 @@ export async function renderProduction(
       ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(props.observe === undefined ? {} : { observe: props.observe }),
       signal: props.signal,
-    }, undefined, slot), [
+    }, undefined, slot, inputs), [
       {
         path: "delivery.host.close",
         release: async (): Promise<void> => {
           if (owner.host !== undefined) await closeCaptureHost(owner.host);
         },
       },
-      {
-        path: "delivery.checkpoint.remove",
-        // The page reads assets while it draws. An input edited meanwhile may show
-        // in some of the kept frames, so none of them may be used again.
-        release: async (): Promise<void> => {
-          if (
-            checkpoint === undefined ||
-            readIdentity === undefined ||
-            owner.host === undefined ||
-            (await readIdentity()) === checkpoint.identity
-          )
-            return;
-          const kept: string = path.resolve(root, checkpoint.directory);
-          await fs.rm(kept, { recursive: true, force: true });
-          console.error(
-            `A file of the production changed while its frames were drawn. The film may show both states, and the kept frames in ${kept} were removed.`,
-          );
-        },
-      },
     ]);
     return { type: "video", result, passes };
   } finally {
-    if (checkpoint !== undefined && readIdentity !== undefined)
+    if (checkpoint !== undefined && readIdentity !== undefined && inputs?.environment !== null)
       await tellCheckpointTrim(
-        path.resolve(root, asked!.directory),
+        path.resolve(root, requested!),
         path.resolve(root, checkpoint.directory),
         limit,
       );

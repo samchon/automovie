@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { STYLUS_TRAVEL_SOURCE } from "./STYLUS_TRAVEL_SOURCE";
 
 /** The measured range a seed draws from, whichever pen it is. */

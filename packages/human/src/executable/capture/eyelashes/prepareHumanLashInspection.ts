@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshRayQueryOperations as Ray,
+  AutoMovieGeometryMeshRayQueryOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -300,7 +300,7 @@ function caster(
     }
     faces.push(slot);
   }
-  return Ray.createMeshRayCaster(
+  return AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(
     { positions: corners, indices: faces, normals: null, uvs: null, skin: null },
     "indexed",
   );

@@ -174,4 +174,61 @@ test("lengthTable and placeAtLength stop subdividing and iterating at a caller l
   const actual: number = 0.5 * (place * root + AutoMovieGeometryMath.log(place + root));
   assert.ok(Math.abs(actual - 0.6) <= 1e-4, `residual ${actual - 0.6}`);
   assert.ok(visits <= 20, `expected <= 20 slope reads at 1e-4 tolerance, got ${visits}`);
+
+  // #7794: lengthPieces threads a common call-wide placeTolerance into placeAtLength,
+  // preserving seam continuity across unequal adjacent cells (including small h) and finite jerk
+  // while strictly reducing inverse quadrature reads on the same prebuilt table.
+  const total: number = coarse.lengths.at(-1)!;
+  const midLen: number = 0.9 * total;
+  const h1: number = 0.95;
+  const h2: number = 0.05;
+  const rateMid: number = (total - midLen) / h2;
+  const c1 = new Float64Array(4);
+  const c2 = new Float64Array(4);
+  const writeHermite = (out: Float64Array, h: number, y0: number, v0: number, y1: number, v1: number): void => {
+    const dy = y1 - y0;
+    out[0] = y0;
+    out[1] = v0;
+    out[2] = (3 * dy - h * (2 * v0 + v1)) / (h * h);
+    out[3] = (h * (v0 + v1) - 2 * dy) / (h * h * h);
+  };
+  writeHermite(c1, h1, 0, 0, midLen, rateMid);
+  writeHermite(c2, h2, midLen, rateMid, total, 0);
+  const law = {
+    times: [0, h1, h1 + h2],
+    coefficients: [...c1, ...c2],
+  };
+  const limits = {
+    speed: 4 * total,
+    gain: 80 * total,
+    braking: 80 * total,
+    jerk: 5000 * total,
+    speedTrack: 0,
+    gainTrack: 0,
+    brakingTrack: 0,
+    jerkTrack: 0,
+  };
+  visits = 0;
+  const exact = lengthPieces(track, coarse, limits, law, 0);
+  const exactVisits = visits;
+  visits = 0;
+  const budgeted = lengthPieces(track, coarse, limits, law, 1e-3);
+  const budgetedVisits = visits;
+  assert.equal(exact.success, true);
+  assert.equal(budgeted.success, true);
+  assert.ok(
+    budgetedVisits < exactVisits,
+    `expected budgeted lengthPieces (${budgetedVisits}) to use fewer inverse reads than exact (${exactVisits})`,
+  );
+  assert.ok(Math.abs(budgeted.value.times.at(-1)! - 1) <= 1e-12);
+  // Smooth seam across the unequal-duration boundary at h1 = 0.95: left value/rate match right value/rate.
+  const seamIndex = budgeted.value.times.findIndex((t) => Math.abs(t - h1) <= 1e-9);
+  assert.ok(seamIndex > 0 && seamIndex + 1 < budgeted.value.times.length, "expected seam knot at h1");
+  const leftSpan = budgeted.value.times[seamIndex]! - budgeted.value.times[seamIndex - 1]!;
+  const lb = 4 * (seamIndex - 1);
+  const rb = 4 * seamIndex;
+  const leftVal = budgeted.value.coefficients[lb]! + leftSpan * (budgeted.value.coefficients[lb + 1]! + leftSpan * (budgeted.value.coefficients[lb + 2]! + leftSpan * budgeted.value.coefficients[lb + 3]!));
+  const leftRate = budgeted.value.coefficients[lb + 1]! + leftSpan * (2 * budgeted.value.coefficients[lb + 2]! + 3 * leftSpan * budgeted.value.coefficients[lb + 3]!);
+  assert.ok(Math.abs(leftVal - budgeted.value.coefficients[rb]!) <= 1e-12, "seam value continuity");
+  assert.ok(Math.abs(leftRate - budgeted.value.coefficients[rb + 1]!) <= 1e-9, "seam rate continuity");
 });

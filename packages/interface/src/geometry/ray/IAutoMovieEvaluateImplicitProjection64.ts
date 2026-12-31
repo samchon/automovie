@@ -12,11 +12,12 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
    * Seed and target first derivatives use the caller's same parameter domain;
    * optional second derivatives are propagated analytically for curve consumers.
    * With `maxCurvature` the search is proven: a thin wall between two reads is not
-   * passed, and a refusal means that no crossing exists within the search
-   * distance. Without it the bound is estimated from the field's own second
-   * derivatives and the result says so. A level that is missing or only touched
-   * throws with sixteen intervals of ray samples; the seed is never returned as
-   * replacement geometry.
+   * passed, and a level reported as missing has no crossing within the search
+   * distance. Without it the bound is estimated from the field's own reads and
+   * the result says so. A level that is missing or only touched throws with
+   * sixteen intervals of ray samples; the seed is never returned as replacement
+   * geometry. A touched level can hide two crossings that lie closer together
+   * than the rounding or a thousand-millionth of the search distance.
    */
   export interface IProps {
     /**
@@ -98,11 +99,12 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
    * Seed and target first derivatives use the caller's same parameter domain;
    * optional second derivatives are propagated analytically for curve consumers.
    * With `maxCurvature` the search is proven: a thin wall between two reads is not
-   * passed, and a refusal means that no crossing exists within the search
-   * distance. Without it the bound is estimated from the field's own second
-   * derivatives and the result says so. A level that is missing or only touched
-   * throws with sixteen intervals of ray samples; the seed is never returned as
-   * replacement geometry.
+   * passed, and a level reported as missing has no crossing within the search
+   * distance. Without it the bound is estimated from the field's own reads and
+   * the result says so. A level that is missing or only touched throws with
+   * sixteen intervals of ray samples; the seed is never returned as replacement
+   * geometry. A touched level can hide two crossings that lie closer together
+   * than the rounding or a thousand-millionth of the search distance.
    */
   export interface IResult {
     /**
@@ -147,11 +149,20 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
     /**
      * Scalar field value at the supplied point, in the same unit as
      * target.value.
+     *
+     * The search allows for an error of 64 machine epsilons of this value or of
+     * the target level, whichever is larger. A field with a larger error can
+     * hide a crossing even where `maxCurvature` is stated.
      */
     value: number;
     /**
      * Cartesian first derivatives of the scalar field, field units per
      * millimetre, in the seed frame.
+     *
+     * The returned partials are only as exact as this gradient. The proof of the
+     * nearest crossing takes from it only how far the rounding of a point's
+     * coordinates moves the value. It holds while the true gradient there is at
+     * most four times as long as this one.
      */
     gradient: AutoMovieVector3Tuple;
     /**

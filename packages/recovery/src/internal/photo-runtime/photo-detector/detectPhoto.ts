@@ -11,6 +11,7 @@ import { selectPhotoFace } from "../photo-instance/selectPhotoFace";
 import { selectPhotoPerson } from "../photo-instance/selectPhotoPerson";
 import type { IPhotoDetectorDetectRequest } from "./IPhotoDetectorDetectRequest";
 import type { IPhotoDetectors } from "./IPhotoDetectors";
+import { yieldPhotoTask } from "./yieldPhotoTask";
 
 /**
  * Run every open detector on one photo.
@@ -23,11 +24,13 @@ import type { IPhotoDetectors } from "./IPhotoDetectors";
  *
  * @param detectors The open detectors.
  * @param request The photo and its limits.
+ * @param signal Cancels further inference for this subject.
  * @returns The detection, or why it was refused or failed.
  */
 export async function detectPhoto(
   detectors: IPhotoDetectors,
   request: IPhotoDetectorDetectRequest,
+  signal: AbortSignal,
 ): Promise<IPhotoDetectorResult<IPhotoDetection>> {
   const image: Blob = request.image;
   const budget: IPhotoDetectorBudget = request.budget;
@@ -49,6 +52,7 @@ export async function detectPhoto(
     };
   }
   try {
+    signal.throwIfAborted();
     const { width, height }: ImageBitmap = bitmap;
     for (const region of request.regions)
       if (
@@ -67,6 +71,7 @@ export async function detectPhoto(
     const instances: IPhotoInstance[] = [];
     for (const { spec, session } of detectors.open)
       for (const region of spec.reads === "photo" ? [whole] : request.regions) {
+        await yieldPhotoTask(signal);
         const size: IPhotoSize = fitPhotoWorkingSize(
           region.width,
           region.height,
@@ -82,6 +87,7 @@ export async function detectPhoto(
         if (!found.success) return found;
         instances.push(...found.value);
       }
+    await yieldPhotoTask(signal);
     return {
       success: true,
       value: {

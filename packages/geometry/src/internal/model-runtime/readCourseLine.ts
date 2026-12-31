@@ -2,17 +2,17 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import {
-  asinBinary64,
-  atan2Binary64,
-  hypotBinary64,
-} from "../binary64/binary64Operations";
+import { asinBinary64, hypotBinary64 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { of } from "../rigid-transforms/transform";
 import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMinimum";
 import { findIllinoisRoot } from "../numeric-search/findIllinoisRoot";
 import { prepareAxisAngle } from "../rotation/quaternion";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { heading } from "../vectors/vector3/heading";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { ICoursePath } from "./ICoursePath";
+import { courseSeat } from "./courseSeat";
 import type { prepareCourseLine } from "./prepareCourseLine";
 
 /** Place a point or a link by the distance of its middle along the pitch line. */
@@ -35,18 +35,19 @@ export function readCourseLine(
         return of({ x: on.x, y: 0, z: on.z }, about(turns ? on.heading : 0));
       },
     };
-  if (!(link > 0 && link < way))
+  if (link <= 0 || link >= way)
     throw new RangeError(`A copy on a path of ${way} m is longer than 0 and shorter than the path`);
   const chordLength: number = link;
   const half: number = chordLength / 2;
   const wrap = (at: number): number => closed
-    ? ((at % way) + way) % way
+    ? positiveModulo(at, way)
     : Math.min(way, Math.max(0, at));
   const fineStep: number = Math.max(
     chordLength / 64,
     minRadius < Infinity ? Math.min(half, minRadius * 0.25) : half,
   );
-  const chordTolerance: number = 1e-12 * Math.max(1, chordLength);
+  // Each end of a placed link lies off the pitch line by half of this at most.
+  const chordTolerance: number = courseSeat(chordLength);
   return {
     length: way,
     closed,
@@ -61,7 +62,7 @@ export function readCourseLine(
       return of(
         { x: (back.x + front.x) / 2, y: 0, z: (back.z + front.z) / 2 },
         // Where the path crosses itself at both ends, the link lies along it.
-        about(!turns ? 0 : hypotBinary64(dx, dz) > weldDistance(way) ? (atan2Binary64(dx, dz) * 180) / Math.PI : placeAt(at).heading),
+        about(!turns ? 0 : hypotBinary64(dx, dz) > weldDistance(way) ? heading({ x: dx, z: dz }) : placeAt(at).heading),
       );
     },
   };
@@ -87,19 +88,20 @@ export function readCourseLine(
       return {
         back,
         front,
-        distance: hypotBinary64(front.x - back.x, front.z - back.z),
+        distance: horizontalDistance(front, back),
       };
     };
     const middle: number = closed ? wrap(at) : at;
     const { radius, way: from, length } = pieceAt(middle);
-    if (radius > half) {
-      const delta: number = radius * asinBinary64(half / radius);
+    if (radius >= half) {
+      const delta: number = radius === half
+        ? radius * (Math.PI / 2)
+        : radius * asinBinary64(half / radius);
       if (middle - delta >= from && middle + delta <= from + length)
         return pair(delta);
     }
     const initial = pair(half);
-    if (Math.abs(initial.distance - chordLength) <= chordTolerance)
-      return initial;
+    if (Math.abs(initial.distance - chordLength) <= chordTolerance) return initial;
     const limit: number = closed
       ? way / 2
       : Math.max(way, Math.abs(at)) + chordLength;
@@ -108,13 +110,15 @@ export function readCourseLine(
     let near = initial;
     let reach: number = half;
     for (let round: number = 0; round < NEWTON_ROUNDS; ++round) {
-      const { back, front, distance } = near;
-      // How fast the chord grows as both ends go on along the path.
-      const growth: number = ((front.x - back.x) * (back.sine + front.sine) +
-        (front.z - back.z) * (back.cosine + front.cosine)) / distance;
-      if (!(growth > 0)) break;
-      reach += (chordLength - distance) / growth;
-      if (!(reach >= half && reach <= half + fineStep)) break;
+      const growth: number =
+        near.distance > 0
+          ? ((near.front.x - near.back.x) * (near.back.sine + near.front.sine) +
+              (near.front.z - near.back.z) * (near.back.cosine + near.front.cosine)) /
+            near.distance
+          : 0;
+      if (growth <= 0) break;
+      reach += (chordLength - near.distance) / growth;
+      if (reach < half || reach > half + fineStep) break;
       near = pair(reach);
       if (Math.abs(near.distance - chordLength) <= chordTolerance) return near;
     }
@@ -145,6 +149,7 @@ export function readCourseLine(
 
     /** The ends where the chord comes to its length between a shorter and a longer one. */
     function cross(short: IChordAt, long: IChordAt): IChordAt {
+      if (Math.abs(long.distance - chordLength) <= chordTolerance) return long;
       let read: IChordAt = long;
       const at: number | null = findIllinoisRoot(
         (delta) => {

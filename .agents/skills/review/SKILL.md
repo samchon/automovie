@@ -7,14 +7,20 @@ description: Reviews AutoMovie changes, including self-reviews.
 
 ## Review rules
 
-Each round, read the entire declared scope in the current checkout, including completed features. Trace consumers, tests and generated output. For document- or skill-only changes, review only the diff.
+For document- or skill-only edits, limit the writing review to the diff. Require independent verification of any package compliance claim against the implementation and its proof, even when only a Markdown status changed.
 
-- Judge calculations, exact parity and deterministic [work-count guards](../development/testing/unit.md#work-count-guards) under [measurement](../optimization/measurement.md#judge-the-change). Reject calculations serving neither picture nor check, wall-clock timing tests, raised timeouts and weakened tolerances.
+For other changes, read the entire declared scope in the current checkout each round, including completed features. Trace consumers, tests and generated output.
+
+- For covered operations, check every required clause, consumer fix and final proof under [evidence](../../../config/.agents/skills/tooling/evidence.md). For independent review, require a non-author reviewer to trace each clause through the full public call path and inspect assertions and run results firsthand.
+- Trace [demand](../optimization/work.md#demand) and [judge each optimization](../optimization/measurement.md#judge-the-change), rejecting unjustified tolerances and checking any threshold correction against the [independent expectation](../development/testing/unit.md#expectations).
 - Check package layering, public entry-point imports, single-export files, generality and determinism under [conventions](../development/convention.md) and [implementation](../development/implementation.md).
-- Trace derived values through helpers to the deciding operation. Check what its package's `AGENTS.md` and skills allow it to compute. Reject physical acceptance verdicts or widened penetration allowances driven by display or GPU rounding or by mesh-vs-solid draw excess.
-- For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes. Discard unsupported preferences.
+- Trace derived values through helpers to the deciding operation and check what its package's `AGENTS.md` and skills allow it to compute.
+- Reject physical acceptance decisions or increases in allowed penetration based on display rounding, GPU rounding or how far the drawn mesh extends beyond the solid.
+- For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes and discard unsupported preferences.
 
-Include pre-existing defects in scope. Report those outside it. Fix findings under the [workflow](../development/workflow.md#rounds) until a round finds none. Give reviewers the decisions settled in prior rounds.
+Include pre-existing defects within scope and report defects outside it. Share decisions from prior rounds only as permitted by the reviewer's brief at each stage.
+
+For inspection only, report findings and missing proof without editing the work or its records. When repairs are in scope, collect the whole round's findings before fixing in-scope defects by cause under the [workflow](../development/workflow.md#rounds), repeating until a round finds none.
 
 ## Overall self-review
 

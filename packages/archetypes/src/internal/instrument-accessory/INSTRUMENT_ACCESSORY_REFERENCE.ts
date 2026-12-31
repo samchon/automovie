@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import type { AutoMovieArchetypeInstrumentAccessory } from "../models/music/AutoMovieArchetypeInstrumentAccessory";
 
 /** One layout of each accessory. The sizes are estimates that an author can state over. */
 export const INSTRUMENT_ACCESSORY_REFERENCE: Readonly<{

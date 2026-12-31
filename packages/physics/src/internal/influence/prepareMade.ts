@@ -1,10 +1,11 @@
-import { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
 import type { IFrameRule } from "./IFrameRule";
 import type { IFrameShares } from "./IFrameShares";
+import { createFramePlace } from "./createFramePlace";
 import { placeFrame } from "./placeFrame";
 import { prepareFrameRule } from "./prepareFrameRule";
 import { writeStillFrame } from "./writeStillFrame";
@@ -33,18 +34,24 @@ export function prepareMade(
     readers.push(reader);
   }
   const own: Float64Array = new Float64Array(FRAME);
+  // Each member needs its own place until the rule has consumed all of them.
+  const places = readers.map(() => createFramePlace());
+  const leaves = members.every(({ frame }) => frame.type !== "made")
+    ? new Array<null>(readers.length).fill(null)
+    : null;
   return {
     members,
     read: (second, links, out) => {
-      const inner: (IFrameShares | null)[] = [];
-      const { value, shares, doubt }: Rule.IRuledFrame = placing.place(
-        readers.map((read) => {
-          inner.push(read(second, links, own));
-          return placeFrame(own);
-        }),
-      );
+      // Nested shares can outlive the placement. Only the all-null leaf list is constant.
+      const inner: (IFrameShares | null)[] = leaves ?? new Array(readers.length);
+      for (let i = 0; i < readers.length; ++i) {
+        const shares = readers[i]!(second, links, own);
+        if (!leaves) inner[i] = shares;
+        placeFrame(own, places[i]!);
+      }
+      const { value, shares, doubt }: AutoMovieGeometryFrameRuleOperations.IRuledFrame = placing.place(places);
       if (doubt !== null) undecided?.(second, doubt);
-      const laid: Rule.IFramePlace = Rule.fixFrame(value, at);
+      const laid: AutoMovieGeometryFrameRuleOperations.IFramePlace = AutoMovieGeometryFrameRuleOperations.fixFrame(value, at);
       writeStillFrame(laid.at, out, 0);
       out.set(laid.given!, 12);
       return { shares, members: inner };

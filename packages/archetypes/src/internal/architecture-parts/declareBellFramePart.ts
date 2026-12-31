@@ -1,11 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeBellFrame } from "../models/architecture/structure/AutoMovieArchetypeBellFrame";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { projected } from "../authored-measures/projected";
 import { BELL_FRAME_UNITS } from "../mounted-fixtures/BELL_FRAME_UNITS";
 import { BELL_PROFILE } from "../mounted-fixtures/BELL_PROFILE";
+import { BELL_FRAME_REFERENCE } from "../mounted-fixtures/BELL_FRAME_REFERENCE";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -14,38 +15,10 @@ import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
+import type { IDeclareBellFramePartParams } from "./IDeclareBellFramePartParams";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeBellFrame.Dimension;
-
-const REF = {
-  width: 1.55,
-  depth: 1.3,
-  height: 2.75,
-  postWidth: 0.14,
-  roofRise: 0.4,
-  plinthHeight: 0.22,
-  stepDepth: 0.38,
-  bellDiameter: 0.81,
-  bellHeight: 0.65,
-  bellWall: 0.02,
-  bellTravel: 40,
-  clapperLength: 0.714,
-  clapperTravel: 28,
-  mass: 155,
-} as const;
-
-/** Parameters for declaring a swinging civic bell in an open timber frame as a part. */
-export interface IDeclareBellFramePartParams
-  extends Partial<Record<Exclude<Dimension, "clapperDrop">, PartMeasure>> {
-  /** Bell profile and ironwork proportion overrides over {@link BELL_PROFILE}. */
-  readonly bell?: Partial<AutoMovieArchetypeBellFrame.IBellForm>;
-
-  /** Color overrides over {@link FIXTURE_COLORS.bellFrame}. */
-  readonly colors?: Readonly<
-    Partial<Record<"plinth" | "timber" | "canopy" | "bell" | "lip" | "iron", string>>
-  >;
-}
 
 /**
  * Declare a swinging civic bell in an open timber frame on a stepped plinth,
@@ -93,13 +66,13 @@ export function declareBellFramePart(
           reason: "The side beams run from post to post.",
         },
         {
-          terms: { bellDiameter: 0.5 * crown, bellWall: -1 },
+          terms: { bellDiameter: { operator: "*", left: 0.5, right: crown }, bellWall: -1 },
           minimum: 0,
           open: "minimum",
           reason: "The bell is hollow up to its crown.",
         },
         {
-          terms: { bellHeight: 1 - flareHeight - lipHeight, bellWall: -1 },
+          terms: { bellHeight: { operator: "-", left: { operator: "-", left: 1, right: flareHeight }, right: lipHeight }, bellWall: -1 },
           minimum: 0,
           open: "minimum",
           reason: "The bell's shoulder rises over its flare.",
@@ -112,21 +85,21 @@ export function declareBellFramePart(
       ],
     },
     {
-      width: params.width ?? REF.width,
-      depth: params.depth ?? REF.depth,
-      height: params.height ?? REF.height,
-      postWidth: params.postWidth ?? REF.postWidth,
-      roofRise: params.roofRise ?? REF.roofRise,
-      plinthHeight: params.plinthHeight ?? REF.plinthHeight,
-      stepDepth: params.stepDepth ?? REF.stepDepth,
-      bellDiameter: params.bellDiameter ?? REF.bellDiameter,
-      bellHeight: params.bellHeight ?? REF.bellHeight,
-      bellWall: params.bellWall ?? REF.bellWall,
-      bellTravel: params.bellTravel ?? REF.bellTravel,
-      clapperLength: params.clapperLength ?? REF.clapperLength,
-      clapperTravel: params.clapperTravel ?? REF.clapperTravel,
+      width: params.width ?? BELL_FRAME_REFERENCE.width,
+      depth: params.depth ?? BELL_FRAME_REFERENCE.depth,
+      height: params.height ?? BELL_FRAME_REFERENCE.height,
+      postWidth: params.postWidth ?? BELL_FRAME_REFERENCE.postWidth,
+      roofRise: params.roofRise ?? BELL_FRAME_REFERENCE.roofRise,
+      plinthHeight: params.plinthHeight ?? BELL_FRAME_REFERENCE.plinthHeight,
+      stepDepth: params.stepDepth ?? BELL_FRAME_REFERENCE.stepDepth,
+      bellDiameter: params.bellDiameter ?? BELL_FRAME_REFERENCE.bellDiameter,
+      bellHeight: params.bellHeight ?? BELL_FRAME_REFERENCE.bellHeight,
+      bellWall: params.bellWall ?? BELL_FRAME_REFERENCE.bellWall,
+      bellTravel: params.bellTravel ?? BELL_FRAME_REFERENCE.bellTravel,
+      clapperLength: params.clapperLength ?? BELL_FRAME_REFERENCE.clapperLength,
+      clapperTravel: params.clapperTravel ?? BELL_FRAME_REFERENCE.clapperTravel,
       eaves: params.eaves,
-      mass: params.mass ?? REF.mass,
+      mass: params.mass ?? BELL_FRAME_REFERENCE.mass,
     },
     (q) => {
       const {
@@ -146,47 +119,47 @@ export function declareBellFramePart(
         eaves,
         mass,
       } = q;
-      const eave = M.less(height, roofRise);
-      const postH = M.less(eave, plinth);
-      const inner = M.less(width, M.times(2, post));
-      const overhang = M.plus(M.times(0.5, width), eaves);
-      const mouthR = M.times(0.5, bellDiameter);
-      const waist = M.times(form.waist, mouthR);
-      const crownR = M.times(form.crown, mouthR);
-      const ironR = M.times(form.iron, mouthR);
-      const flareH = M.times(form.flareHeight, bellHeight);
-      const lipH = M.times(form.lipHeight, bellHeight);
-      const shoulderH = M.less(M.less(M.less(bellHeight, flareH), lipH), wall);
-      const crossMinY = M.less(eave, post);
-      const axleY = M.less(crossMinY, M.times(form.drop, mouthR));
-      const crownTopY = M.less(crossMinY, M.times(form.drop + form.yoke, mouthR));
-      const crownBotY = M.less(crownTopY, wall);
-      const shoulderBotY = M.less(crownBotY, shoulderH);
-      const flareBotY = M.less(shoulderBotY, flareH);
-      const lipBotY = M.less(flareBotY, lipH);
-      const lipMidY = M.plus(lipBotY, M.times(0.5, lipH));
-      const reach = M.times(form.hanger + form.iron, mouthR);
+      const eave = MEASURE.less(height, roofRise);
+      const postH = MEASURE.less(eave, plinth);
+      const inner = MEASURE.less(width, MEASURE.times(2, post));
+      const overhang = MEASURE.plus(MEASURE.times(0.5, width), eaves);
+      const mouthR = MEASURE.times(0.5, bellDiameter);
+      const waist = MEASURE.times(form.waist, mouthR);
+      const crownR = MEASURE.times(form.crown, mouthR);
+      const ironR = MEASURE.times(form.iron, mouthR);
+      const flareH = MEASURE.times(form.flareHeight, bellHeight);
+      const lipH = MEASURE.times(form.lipHeight, bellHeight);
+      const shoulderH = MEASURE.less(MEASURE.less(MEASURE.less(bellHeight, flareH), lipH), wall);
+      const crossMinY = MEASURE.less(eave, post);
+      const axleY = MEASURE.less(crossMinY, MEASURE.times(form.drop, mouthR));
+      const crownTopY = MEASURE.less(crossMinY, MEASURE.times(MEASURE.plus(form.drop, form.yoke), mouthR));
+      const crownBotY = MEASURE.less(crownTopY, wall);
+      const shoulderBotY = MEASURE.less(crownBotY, shoulderH);
+      const flareBotY = MEASURE.less(shoulderBotY, flareH);
+      const lipBotY = MEASURE.less(flareBotY, lipH);
+      const lipMidY = MEASURE.plus(lipBotY, MEASURE.times(0.5, lipH));
+      const reach = MEASURE.times(MEASURE.plus(form.hanger, form.iron), mouthR);
       const boardDress = dressOf(FITTING_DETAILS.bellFrame, "crossbeam");
       const axleDress = dressOf(FITTING_DETAILS.bellFrame, "axle");
       const crownDress = dressOf(FITTING_DETAILS.bellFrame, "bell-crown");
       const lipDress = dressOf(FITTING_DETAILS.bellFrame, "bell-lip");
 
-      const plinthDepth = M.plus(depth, step);
-      const plinthCenterZ = M.times(0.5, step);
-      const postOffsetX = M.less(M.times(0.5, width), M.times(0.5, post));
-      const postOffsetZ = M.less(M.times(0.5, depth), M.times(0.5, post));
+      const plinthDepth = MEASURE.plus(depth, step);
+      const plinthCenterZ = MEASURE.times(0.5, step);
+      const postOffsetX = MEASURE.less(MEASURE.times(0.5, width), MEASURE.times(0.5, post));
+      const postOffsetZ = MEASURE.less(MEASURE.times(0.5, depth), MEASURE.times(0.5, post));
 
       const frameSolids: Record<string, IStandingBodies.Solid> = {
         plinth: {
           shape: { type: "box", width, height: plinth, depth: plinthDepth },
-          at: [0, M.times(0.5, plinth), plinthCenterZ],
+          at: [0, MEASURE.times(0.5, plinth), plinthCenterZ],
           material: "concrete",
           color: colors.plinth,
           share: 4,
         },
         crossbeam: {
           shape: { type: "box", width: inner, height: post, depth: post },
-          at: [0, M.less(eave, M.times(0.5, post)), 0],
+          at: [0, MEASURE.less(eave, MEASURE.times(0.5, post)), 0],
           material: "wood",
           color: colors.timber,
           share: 1,
@@ -196,11 +169,11 @@ export function declareBellFramePart(
           shape: {
             type: "extrusion",
             outer: [
-              { x: M.times(-1, overhang), y: 0 },
+              { x: MEASURE.times(-1, overhang), y: 0 },
               { x: overhang, y: 0 },
               { x: 0, y: roofRise },
             ],
-            depth: M.plus(depth, M.times(2, eaves)),
+            depth: MEASURE.plus(depth, MEASURE.times(2, eaves)),
           },
           at: [0, eave, 0],
           material: "wood",
@@ -208,7 +181,7 @@ export function declareBellFramePart(
           share: 2.5,
         },
         axle: {
-          shape: { type: "cylinder", radius: ironR, height: M.times(2, reach) },
+          shape: { type: "cylinder", radius: ironR, height: MEASURE.times(2, reach) },
           at: [0, axleY, 0],
           turn: facing("+x", "+y"),
           material: "steel",
@@ -219,11 +192,11 @@ export function declareBellFramePart(
       };
 
       for (const side of [-1, 1] as const) {
-        const px = M.times(side, postOffsetX);
+        const px = MEASURE.times(side, postOffsetX);
         for (const end of [-1, 1] as const) {
           frameSolids[`post-${side}-${end}`] = {
             shape: { type: "box", width: post, height: postH, depth: post },
-            at: [px, M.plus(plinth, M.times(0.5, postH)), M.times(end, postOffsetZ)],
+            at: [px, MEASURE.plus(plinth, MEASURE.times(0.5, postH)), MEASURE.times(end, postOffsetZ)],
             material: "wood",
             color: colors.timber,
             share: 1.2,
@@ -235,29 +208,29 @@ export function declareBellFramePart(
             type: "box",
             width: post,
             height: post,
-            depth: M.less(depth, M.times(2, post)),
+            depth: MEASURE.less(depth, MEASURE.times(2, post)),
           },
-          at: [px, M.less(eave, M.times(0.5, post)), 0],
+          at: [px, MEASURE.less(eave, MEASURE.times(0.5, post)), 0],
           material: "wood",
           color: colors.timber,
           share: 1,
           drawing: boardDress,
         };
-        const hx = M.times(side * form.hanger, mouthR);
+        const hx = MEASURE.times(MEASURE.times(side, form.hanger), mouthR);
         frameSolids[`hanger-${side}`] = {
           shape: {
             type: "cylinder",
             radius: ironR,
-            height: M.times(form.drop, mouthR),
+            height: MEASURE.times(form.drop, mouthR),
           },
-          at: [hx, M.times(0.5, M.plus(crossMinY, axleY)), 0],
+          at: [hx, MEASURE.times(0.5, MEASURE.plus(crossMinY, axleY)), 0],
           material: "steel",
           color: colors.iron,
           share: 0.2,
         };
       }
 
-      const inside = (outer: PartMeasure): PartMeasure => M.less(outer, wall);
+      const inside = (outer: PartMeasure): PartMeasure => MEASURE.less(outer, wall);
 
       return declareStandingBodies({
         base: "frame",
@@ -268,7 +241,7 @@ export function declareBellFramePart(
             sites: {
               step: padSite(
                 [width, step],
-                [0, plinth, M.plus(M.times(0.5, depth), M.times(0.5, step))],
+                [0, plinth, MEASURE.plus(MEASURE.times(0.5, depth), MEASURE.times(0.5, step))],
               ),
             },
           },
@@ -278,16 +251,16 @@ export function declareBellFramePart(
                 shape: {
                   type: "cylinder",
                   radius: ironR,
-                  height: M.times(form.yoke, mouthR),
+                  height: MEASURE.times(form.yoke, mouthR),
                 },
-                at: [0, M.times(0.5, M.plus(axleY, crownTopY)), 0],
+                at: [0, MEASURE.times(0.5, MEASURE.plus(axleY, crownTopY)), 0],
                 material: "steel",
                 color: colors.iron,
                 share: 0.3,
               },
               "bell-crown": {
                 shape: { type: "cylinder", radius: crownR, height: wall },
-                at: [0, M.less(crownTopY, M.times(0.5, wall)), 0],
+                at: [0, MEASURE.less(crownTopY, MEASURE.times(0.5, wall)), 0],
                 material: "brass",
                 color: colors.bell,
                 share: 0.8,
@@ -323,8 +296,8 @@ export function declareBellFramePart(
                 shape: {
                   type: "tube",
                   stations: [
-                    { y: 0, outer: M.times(form.lip, mouthR), inner: inside(mouthR) },
-                    { y: lipH, outer: M.times(form.lip, mouthR), inner: inside(mouthR) },
+                    { y: 0, outer: MEASURE.times(form.lip, mouthR), inner: inside(mouthR) },
+                    { y: lipH, outer: MEASURE.times(form.lip, mouthR), inner: inside(mouthR) },
                   ],
                 },
                 at: [0, lipBotY, 0],
@@ -337,7 +310,7 @@ export function declareBellFramePart(
             sites: {
               lip: padSite(
                 [lipH, lipH],
-                [0, lipMidY, M.times(form.lip, mouthR)],
+                [0, lipMidY, MEASURE.times(form.lip, mouthR)],
                 facing("+z", "+x"),
               ),
             },
@@ -347,17 +320,17 @@ export function declareBellFramePart(
               "clapper-rod": {
                 shape: {
                   type: "cylinder",
-                  radius: M.times(form.rod, mouthR),
+                  radius: MEASURE.times(form.rod, mouthR),
                   height: clapperLength,
                 },
-                at: [0, M.less(crownBotY, M.times(0.5, clapperLength)), 0],
+                at: [0, MEASURE.less(crownBotY, MEASURE.times(0.5, clapperLength)), 0],
                 material: "steel",
                 color: colors.iron,
                 share: 0.25,
               },
               clapper: {
-                shape: { type: "sphere", radius: M.times(form.ball, mouthR) },
-                at: [0, M.less(crownBotY, clapperLength), 0],
+                shape: { type: "sphere", radius: MEASURE.times(form.ball, mouthR) },
+                at: [0, MEASURE.less(crownBotY, clapperLength), 0],
                 material: "brass",
                 color: colors.lip,
                 share: 0.5,
@@ -372,7 +345,7 @@ export function declareBellFramePart(
             child: "bell",
             at: [0, axleY, 0],
             turn: facing("+x", "+z"),
-            range: [M.times(-1, bellTravel), bellTravel],
+            range: [MEASURE.times(-1, bellTravel), bellTravel],
           },
           clapper: {
             type: "hinge",
@@ -380,10 +353,10 @@ export function declareBellFramePart(
             child: "clapper",
             at: [0, crownBotY, 0],
             turn: facing("+x", "+z"),
-            range: [M.times(-1, clapperTravel), clapperTravel],
+            range: [MEASURE.times(-1, clapperTravel), clapperTravel],
           },
         },
-      });
+      }, "growth");
     },
   );
 }

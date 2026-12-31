@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageSpongeRammer } from "../../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
+import type { AutoMovieArchetypeStageSpongeRammer } from "../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { FIELD_IMPLEMENTS_ASH } from "../hand-tool-geometry/FIELD_IMPLEMENTS_ASH";
 import { FIELD_IMPLEMENTS_HEAD_WOODS } from "../hand-tool-geometry/FIELD_IMPLEMENTS_HEAD_WOODS";
@@ -54,7 +54,7 @@ export function declareStageSpongeRammerPart(
     woolMass,
   } = size;
 
-  const rammerBody: Measure = times(1 - build.neck, rammerLength);
+  const rammerBody: Measure = times(less(1, build.neck), rammerLength);
   const neckLen: Measure = times(build.neck, rammerLength);
   const staffLen: Measure = less(length, plus(rammerLength, spongeLength));
   const spongeR: Measure = plus(times(0.5, spongeDiameter), loops);
@@ -85,6 +85,7 @@ export function declareStageSpongeRammerPart(
         sponge: rodPiece(spongeR, spongeLength, {
           matter: "fabric",
           kg: woolMass,
+          yields: params.squeeze,
           color: colors.sponge,
           at: [0, less(length, times(0.5, spongeLength)), 0],
         }),

@@ -33,3 +33,5 @@ export type * from "./IAutoMovieStagingReportPair";
 export type * from "./IAutoMovieStagingReportRound";
 export type * from "./IAutoMovieStagingReportStatement";
 export type * from "./IAutoMovieStagingResult";
+export type * from "./IAutoMovieStagingSample";
+export type * from "./IAutoMovieStagingSampling";

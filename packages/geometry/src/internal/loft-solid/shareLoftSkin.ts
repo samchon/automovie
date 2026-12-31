@@ -9,12 +9,14 @@ import type { ILoftWays } from "./ILoftWays";
 import { SAME_SKIN } from "./SAME_SKIN";
 import { isSameLoftFrame } from "./isSameLoftFrame";
 import { leaveLoftFrame } from "./leaveLoftFrame";
+import { createFoldScratch } from "./createFoldScratch";
 import { measureLoftFold } from "./measureLoftFold";
 import { measureLoftWays } from "./measureLoftWays";
-import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
+import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { placeBeyondLoft } from "./placeBeyondLoft";
 import { readLoftBeside } from "./readLoftBeside";
 import { reflectLoftFrame } from "./reflectLoftFrame";
+import { turnLoftFrame } from "./turnLoftFrame";
 
 /**
  * Sines of the angles at which two skins begin to cross and at which they only
@@ -45,11 +47,13 @@ const CROSSING = { from: 0.17, to: 0.34 } as const;
  * laid over a body again, to cover what was cut from it, joins as wide as it did before.
  *
  * @param symmetric The composition is its own reflection across x = 0.
+ * @param demand A point reader needs shares only for parts reached by a search.
  * @reference [Implicit Blending Revisited](https://webhome.cs.uvic.ca/~blob/publications/ibr.pdf): the reach of a blend from the radius of the small details beside it
  */
 export function shareLoftSkin(
   tree: ILoftComposition,
   symmetric: boolean = false,
+  demand: "all" | "reading" = "all",
 ): ILoftComposition {
   const leaves: ILeaf[] = [];
   const spans: Map<ILoftComposition.IBlend, readonly ISpan[]> = new Map();
@@ -74,6 +78,32 @@ export function shareLoftSkin(
 
   /** Parts of a symmetric body that are settled, by their solid. */
   const known: Map<ILoftSolid, { readonly part: ILoftComposition.IPart; readonly settled: ISettled }[]> = new Map();
+  /** Settled records with exact inputs for certified reflection reuse when `symmetric` is false (#8605). */
+  const certified: Map<ILoftSolid, ICertifiedSettlement[]> = new Map();
+  /** Per-invocation solid adjacency graph reuse across repeated/paired occurrences. */
+  const linksBySolid: Map<ILoftSolid, ILoftLinks> = new Map();
+  const linksOf = (solid: ILoftSolid): ILoftLinks => {
+    let found: ILoftLinks | undefined = linksBySolid.get(solid);
+    if (found === undefined) {
+      found = linkVertices(solid);
+      linksBySolid.set(solid, found);
+    }
+    return found;
+  };
+  /** Per-invocation mirror symmetry certification across `x = 0` for midline peers (#8605). */
+  const selfMirroredCache: Map<ILoftSolid, { readonly frame: ILoftFrame | null; readonly mirrored: boolean }[]> = new Map();
+  const isSelfMirroredX = (part: ILoftComposition.IPart): boolean => {
+    const entries = selfMirroredCache.get(part.solid);
+    if (entries !== undefined) {
+      for (let i: number = 0; i < entries.length; ++i) {
+        if (isSameLoftFrame(entries[i]!.frame, part.frame)) return entries[i]!.mirrored;
+      }
+    }
+    const mirrored: boolean = certifySelfMirroredX(part);
+    if (entries !== undefined) entries.push({ frame: part.frame, mirrored });
+    else selfMirroredCache.set(part.solid, [{ frame: part.frame, mirrored }]);
+    return mirrored;
+  };
   const middles: Map<ILoftSolid, IMiddle> = new Map();
   const middleOf = (solid: ILoftSolid): IMiddle => {
     const found: IMiddle | undefined = middles.get(solid);
@@ -82,35 +112,95 @@ export function shareLoftSkin(
     middles.set(solid, middle);
     return middle;
   };
-  let next: number = 0;
-  const share = (node: ILoftComposition, radius: number, beside: readonly ISpan[]): ILoftComposition => {
-    if (node.type !== "part") {
-      const parted: readonly ISpan[] | undefined = spans.get(node);
-      return {
-        ...node, children: node.children.map((child, i) => {
-          if (!parted) return i > 0 ? child : share(child, node.radius, beside);
-          return share(child, node.radius, [...beside, ...parted.filter((_, k) => k !== i)]);
-        }),
-      };
-    }
-    const own: ILeaf = leaves[next++]!;
+  const settle = (own: ILeaf, radius: number, beside: ILevel | null): ISettled => {
+    const node: ILoftComposition.IPart = own.part;
     // A part and its reflection in a symmetric body stand in the same surroundings.
     const twin: ILoftFrame | null = symmetric
       ? reflectLoftFrame(node.frame)
       : null;
     const same = known.get(node.solid);
     const settled: ISettled = same?.find(({ part }) => isSameLoftFrame(part.frame, twin))?.settled
-      ?? settleSkin(own, joinsOf(leaves, beside), radius, middleOf);
+      ?? settleSkin(
+        own,
+        joinsOf(leaves, beside),
+        radius,
+        middleOf,
+        linksOf,
+        linksBySolid,
+        symmetric ? null : certified,
+        isSelfMirroredX,
+      );
     if (same) same.push({ part: node, settled });
     else if (symmetric) known.set(node.solid, [{ part: node, settled }]);
-    return { ...node, ...settled };
+    return settled;
   };
-  return share(tree, 0, []);
+  // The reflected choice can depend on earlier occurrences of this solid alone.
+  // Run those in order even if the first probe reaches the opposite side.
+  const pending: Map<ILoftSolid, IQueue> | undefined = demand === "reading" ? new Map() : undefined;
+  let next: number = 0;
+  const share = (node: ILoftComposition, radius: number, beside: ILevel | null): ILoftComposition => {
+    if (node.type !== "part") {
+      const parted: readonly ISpan[] | undefined = spans.get(node);
+      return {
+        ...node, children: node.children.map((child, i) => {
+          if (!parted) return i > 0 ? child : share(child, node.radius, beside);
+          return share(child, node.radius, { parent: beside, spans: parted, own: i });
+        }),
+      };
+    }
+    const own: ILeaf = leaves[next++]!;
+    if (!pending) return { ...node, ...settle(own, radius, beside) };
+    const queue: IQueue = pending.get(node.solid) ?? { jobs: [], next: 0 };
+    if (!queue.jobs.length) pending.set(node.solid, queue);
+    let value: ISettled | undefined;
+    const end: number = queue.jobs.push(() => { value = settle(own, radius, beside); });
+    const read = (): ISettled => {
+      if (value) return value;
+      while (queue.next < end) {
+        queue.jobs[queue.next]!();
+        queue.jobs[queue.next++] = undefined;
+      }
+      if (queue.next === queue.jobs.length) {
+        linksBySolid.delete(node.solid);
+        known.delete(node.solid);
+        certified.delete(node.solid);
+        pending.delete(node.solid);
+      }
+      return value!;
+    };
+    return {
+      ...node,
+      get holds() { return read().holds; },
+      get folds() { return read().folds; },
+    };
+  };
+  return share(tree, 0, null);
+}
+
+interface IQueue {
+  readonly jobs: Array<(() => void) | undefined>;
+  next: number;
+}
+
+/** A link to the surrounding union keeps its siblings shared between pending parts. */
+interface ILevel {
+  readonly parent: ILevel | null;
+  readonly spans: readonly ISpan[];
+  readonly own: number;
 }
 
 type ISettled = Required<Pick<ILoftComposition.IPart, "holds" | "folds">>;
 
 type IMiddle = NonNullable<ILoftComposition.IPart["middle"]>;
+
+interface ICertifiedSettlement {
+  readonly part: ILoftComposition.IPart;
+  readonly radius: number;
+  readonly baseOpen: ILoftBeside;
+  readonly cutters: readonly ILoftComposition[];
+  readonly nearJoins: readonly Parameters<typeof readLoftBeside>[0]["joins"][number][];
+  readonly settled: ISettled;
+}
 
 /** A part that adds to the body. */
 interface ILeaf {
@@ -143,10 +233,18 @@ interface IJoin {
 }
 
 /** What a part joins, from the outer unions to the inner ones. The innermost counts where a part stands in several. */
-function joinsOf(leaves: readonly ILeaf[], beside: readonly ISpan[]): IJoin[] {
+function joinsOf(leaves: readonly ILeaf[], beside: ILevel | null): IJoin[] {
   const joins: Map<ILoftComposition.IPart, IJoin> = new Map();
-  for (const { from, to, cut, width } of beside)
-    for (let k: number = from; k < to; ++k) joins.set(leaves[k]!.part, { leaf: leaves[k]!, width, cut });
+  const levels: ILevel[] = [];
+  for (let level: ILevel | null = beside; level; level = level.parent) levels.push(level);
+  for (let i: number = levels.length - 1; i >= 0; --i) {
+    const { spans, own } = levels[i]!;
+    for (let j: number = 0; j < spans.length; ++j) {
+      if (j === own) continue;
+      const { from, to, cut, width } = spans[j]!;
+      for (let k: number = from; k < to; ++k) joins.set(leaves[k]!.part, { leaf: leaves[k]!, width, cut });
+    }
+  }
   return [...joins.values()];
 }
 
@@ -179,7 +277,14 @@ function worldBoxOf(
 }
 
 function settleSkin(
-  { part, cutters, box: selfBox }: ILeaf, joins: IJoin[], radius: number, middleOf: (solid: ILoftSolid) => IMiddle,
+  { part, cutters, box: selfBox }: ILeaf,
+  joins: IJoin[],
+  radius: number,
+  middleOf: (solid: ILoftSolid) => IMiddle,
+  linksOf: (solid: ILoftSolid) => ILoftLinks,
+  linksBySolid: ReadonlyMap<ILoftSolid, ILoftLinks>,
+  certified: Map<ILoftSolid, ICertifiedSettlement[]> | null,
+  isSelfMirroredX: (part: ILoftComposition.IPart) => boolean,
 ): ISettled {
   const { solid } = part;
   const { positions, normals, charts, period } = solid;
@@ -219,8 +324,33 @@ function settleSkin(
       folds: new Float64Array(count),
     };
   }
+  if (certified !== null) {
+    const candidates: ICertifiedSettlement[] | undefined = certified.get(solid);
+    if (candidates !== undefined) {
+      const mirroredFrame: ILoftFrame = reflectLoftFrame(part.frame);
+      for (let i: number = 0; i < candidates.length; ++i) {
+        const prev: ICertifiedSettlement = candidates[i]!;
+        if (
+          prev.radius === radius &&
+          prev.baseOpen.far === baseOpen.far &&
+          prev.baseOpen.cell === baseOpen.cell &&
+          prev.nearJoins.length === nearJoins.length &&
+          isSameLoftFrame(prev.part.frame, mirroredFrame) &&
+          areCutterListsMirrored(prev.cutters, cutters, isSelfMirroredX) &&
+          areNearJoinsMirrored(prev.nearJoins, nearJoins, isSelfMirroredX)
+        ) {
+          return prev.settled;
+        }
+      }
+    }
+  }
+  // A sharp difference guarded by the part itself (`difference(0, outer, ..., part)`)
+  // has distance `max(d_outer, -0) >= 0` at every vertex of `part` and can never cut it.
+  const ownCutters: readonly ILoftComposition[] = cutters.length === 0
+    ? cutters
+    : cutters.filter((cut) => !isSelfGuardedCut(cut, part));
   const { others, depth }: ReturnType<typeof readLoftBeside> =
-    readLoftBeside({ part, joins: nearJoins, cutters, open: baseOpen });
+    readLoftBeside({ part, joins: nearJoins, cutters: ownCutters, open: baseOpen });
   // The points that close the ends are the first and the last vertex.
   const last: number = charts[2 * (count - 1)]! - 1;
   const [start, end] = [
@@ -236,10 +366,17 @@ function settleSkin(
     if (anyBuried && anyFold) break;
   }
   if (!start && !end && !anyBuried && !anyFold) {
-    return {
+    const plain: ISettled = {
       holds: new Float64Array(count).fill(1),
       folds: new Float64Array(count),
     };
+    if (certified !== null) {
+      const record: ICertifiedSettlement = { part, radius, baseOpen, cutters, nearJoins, settled: plain };
+      const list = certified.get(solid);
+      if (list !== undefined) list.push(record);
+      else certified.set(solid, [record]);
+    }
+    return plain;
   }
   const anyClosing: boolean = start || end;
   const closing: Uint8Array = new Uint8Array(count);
@@ -260,67 +397,72 @@ function settleSkin(
   // The radius of a fold grows along the skin no faster than the way, so the width of a join has no step.
   let foldRadii: Float64Array | null = null;
   if (anyFold) {
+    // Map each vertex once to an incident triangle of `solid`. On convex/flat vertices,
+    // `c = p + lim * n` lies at distance `<= lim` from any triangle containing `p`,
+    // collapsing `nearestLoftTriangle`'s initial ceiling from `(lim + rise)^2`
+    // straight down to `lim^2` before descending the BVH (bit-exact witness & ties).
+    const { triangles } = solid;
+    const vertexTri: Int32Array = new Int32Array(count).fill(-1);
+    const triCount: number = triangles.length / 3;
+    for (let t: number = 0; t < triCount; ++t) {
+      const t3: number = 3 * t;
+      const a: number = triangles[t3]!;
+      const b: number = triangles[t3 + 1]!;
+      const c: number = triangles[t3 + 2]!;
+      if (vertexTri[a] === -1) vertexTri[a] = t;
+      if (vertexTri[b] === -1) vertexTri[b] = t;
+      if (vertexTri[c] === -1) vertexTri[c] = t;
+    }
     const foldHint: Int32Array = new Int32Array(1).fill(-1);
-    const FOLD_PACKET: number = 8;
-    const fVerts: Int32Array = new Int32Array(FOLD_PACKET);
-    const fX: Float64Array = new Float64Array(FOLD_PACKET);
-    const fY: Float64Array = new Float64Array(FOLD_PACKET);
-    const fZ: Float64Array = new Float64Array(FOLD_PACKET);
-    const fLimit: Float64Array = new Float64Array(FOLD_PACKET);
-    const fNearest: Int32Array = new Int32Array(FOLD_PACKET);
-    const fBest: Float64Array = new Float64Array(FOLD_PACKET);
-    const fS1: Float64Array = new Float64Array(FOLD_PACKET);
-    const fS2: Float64Array = new Float64Array(FOLD_PACKET);
+    const foldScratch = createFoldScratch();
+    const foldHit: Float64Array = foldScratch.hitScratch;
     const foldPart: { readonly solid: ILoftSolid; readonly root: number; hint?: number } = {
       solid,
       root: 0,
     };
-    let fCount: number = 0;
-    const flushFoldPacket = (): void => {
-      if (fCount === 0) return;
-      if (foldHint[0]! >= 0) foldPart.hint = foldHint[0]!;
-      nearestLoftTrianglePacket(
-        foldPart,
-        fX,
-        fY,
-        fZ,
-        fLimit,
-        fCount,
-        fNearest,
-        fBest,
-        fS1,
-        fS2,
-      );
-      for (let i: number = 0; i < fCount; ++i) {
-        const v: number = fVerts[i]!;
-        const lim: number = fLimit[i]!;
-        const r: number = measureLoftFold(solid, v, lim, foldHint, {
-          nearest: fNearest[i]!,
-          best: fBest[i]!,
-          s1: fS1[i]!,
-          s2: fS2[i]!,
-        });
-        if (r < lim) {
-          foldRadii ??= new Float64Array(count).fill(Infinity);
-          foldRadii[v] = r;
-        }
-      }
-      fCount = 0;
+    const step0: { nearest: number; best: number; s1: number; s2: number } = {
+      nearest: -1,
+      best: 0,
+      s1: 0,
+      s2: 0,
     };
     for (let v: number = 0; v < count; ++v) {
       const { fold } = others[v]!;
-      if (closing[v] !== 0 || !(fold > 0)) continue;
+      if (closing[v] !== 0 || fold <= 0) continue;
       const lim: number = 2 * fold;
       const o: number = 3 * v;
-      fVerts[fCount] = v;
-      fX[fCount] = positions[o]! + lim * normals[o]!;
-      fY[fCount] = positions[o + 1]! + lim * normals[o + 1]!;
-      fZ[fCount] = positions[o + 2]! + lim * normals[o + 2]!;
-      fLimit[fCount] = lim;
-      ++fCount;
-      if (fCount === FOLD_PACKET) flushFoldPacket();
+      const px: number = positions[o]!;
+      const py: number = positions[o + 1]!;
+      const pz: number = positions[o + 2]!;
+      const nx: number = normals[o]!;
+      const ny: number = normals[o + 1]!;
+      const nz: number = normals[o + 2]!;
+      const cx: number = px + lim * nx;
+      const cy: number = py + lim * ny;
+      const cz: number = pz + lim * nz;
+      const incident: number = vertexTri[v]!;
+      foldPart.hint = incident >= 0 ? incident : undefined;
+      const nearest: number = nearestLoftTriangle(
+        foldPart,
+        cx,
+        cy,
+        cz,
+        lim,
+        foldHit,
+        solid,
+        foldScratch.nearest,
+        foldHint[0]!,
+      );
+      step0.nearest = nearest;
+      step0.best = foldHit[0]!;
+      step0.s1 = foldHit[1]!;
+      step0.s2 = foldHit[2]!;
+      const r: number = measureLoftFold(solid, v, lim, foldHint, step0, foldScratch);
+      if (r < lim) {
+        foldRadii ??= new Float64Array(count).fill(Infinity);
+        foldRadii[v] = r;
+      }
     }
-    flushFoldPacket();
   }
 
   // Only run the Dijkstra waves whose results can influence `holds` or `folds`.
@@ -337,7 +479,7 @@ function settleSkin(
     needEndsDijkstra ||
     needRooms;
 
-  const links: ILoftLinks | null = needGraph ? linkVertices(solid) : null;
+  const links: ILoftLinks | null = needGraph ? linksOf(solid) : null;
   const isClear = (v: number): boolean => closing[v] === 0 &&
     others[v]!.far > SAME_SKIN * others[v]!.cell;
   const isBuried = (v: number): boolean => others[v]!.far <
@@ -360,14 +502,15 @@ function settleSkin(
   const ends: ILoftWays | null = needEndsDijkstra
     ? measureLoftWays(links!, (v) => (closing[v] !== 0 ? 0 : Infinity), {
         most: 2 * radius,
+        trackFrom: false,
       })
     : null;
   // Preserve welded closing membership at `radius === 0` without running Dijkstra.
   let closedZero: Uint8Array | null = null;
-  if (anyClosing && !(radius > 0)) {
+  if (anyClosing && radius <= 0) {
     const same: Int32Array = links !== null
       ? links.same
-      : weldVertices(positions);
+      : linksBySolid.get(solid)?.same ?? weldVertices(positions);
     const closedGroup: Uint8Array = new Uint8Array(count);
     for (let v: number = 0; v < count; ++v) {
       if (closing[v] !== 0) closedGroup[same[v]!] = 1;
@@ -378,7 +521,7 @@ function settleSkin(
   }
   // Keep `rooms` unbounded: fold radius interpolation precedes radius limiting.
   const rooms: Float64Array | null = radii
-    ? measureLoftWays(links!, (v) => radii[v]!).ways
+    ? measureLoftWays(links!, (v) => radii[v]!, { trackFrom: false }).ways
     : null;
 
   // A round narrower than one cell is an edge to the mesh.
@@ -392,6 +535,73 @@ function settleSkin(
     : t <= 0
       ? 0
       : t * t * (3 - 2 * t));
+  const steep = (sine: number): number =>
+    ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from));
+  // Identify buried-rim representatives directly adjacent to unburied vertices so a skin
+  // that entered a neighbor tangentially cannot reactivate its crossing hold deeper inside
+  // that same neighbor solely because the buried dome curves steeply underground.
+  let rim: ILoftWays | null = null;
+  if (clear !== null && buried !== null && links !== null) {
+    const { same, offsets, neighbors } = links;
+    const rimMask: Uint8Array = new Uint8Array(count);
+    let anyRim: boolean = false;
+    let anyDeepBuried: boolean = false;
+    for (let v: number = 0; v < count; ++v) {
+      if (same[v] !== v) continue;
+      if (buried.ways[v] !== 0 || clear.ways[v] === Infinity) continue;
+      const end: number = offsets[v + 1]!;
+      let touchesUnburied: boolean = false;
+      for (let k: number = offsets[v]!; k < end; ++k) {
+        if (buried.ways[neighbors[k]!]! > 0) {
+          touchesUnburied = true;
+          break;
+        }
+      }
+      if (touchesUnburied) {
+        rimMask[v] = 1;
+        anyRim = true;
+      } else {
+        anyDeepBuried = true;
+      }
+    }
+    if (anyRim && anyDeepBuried) {
+      rim = measureLoftWays(
+        links,
+        (v) => (rimMask[same[v]!] !== 0 ? 0 : Infinity),
+        {
+          wanted: (v) =>
+            buried.ways[v] === 0 &&
+            clear.ways[v] !== Infinity &&
+            rimMask[same[v]!] === 0,
+          enough: 0,
+        },
+      );
+    }
+  }
+  const baseCrossingOf = (vertex: number): number => {
+    const vOut: number = clear !== null ? clear.ways[vertex]! : Infinity;
+    const vInside: number = buried !== null ? buried.ways[vertex]! : Infinity;
+    if (vOut === 0 || vInside === Infinity || vOut === Infinity) return 0;
+    const vBand: number = vOut + vInside;
+    const vWidth: number = Math.min(others[vertex]!.width, 1 / folds[vertex]!);
+    const vScale: number = Math.max(vWidth, others[vertex]!.cell);
+    const vBeside: number = 1 - ease(vBand / vScale - 1);
+    const vBv: number = buried!.from[vertex]!;
+    const vAcross: number =
+      vWidth && vBeside
+        ? (others[clear!.from[vertex]!]!.far +
+            depth(vBv, CROSSING.to * vBand)) /
+          (vBand || 1)
+        : 0;
+    const vCosine: number = others[vertex]!.cosine ?? 1;
+    const vLocal: number =
+      vWidth && vBeside < 1
+        ? Math.sqrt(Math.max(0, 1 - vCosine * vCosine))
+        : 0;
+    return vBeside * steep(vAcross) + (1 - vBeside) * steep(vLocal);
+  };
+  const rimCrossingCache: Float64Array | null =
+    rim !== null ? new Float64Array(count).fill(-1) : null;
   const holds: Float64Array = Float64Array.from({ length: count }, (_, v) => {
     const out: number = clear !== null ? clear.ways[v]! : Infinity;
     const inside: number = buried !== null ? buried.ways[v]! : Infinity;
@@ -404,21 +614,307 @@ function settleSkin(
     // Skins that cross at an angle join by their round, and near it both keep
     // their shares. A skin that sinks slowly passes over into the other one.
     const band: number = out + inside;
-    const width: number = Math.min(others[v]!.width, 1 / folds[v]!);
-    const scale: number = Math.max(width, others[v]!.cell);
-    const beside: number = 1 - ease(band / scale - 1);
-    // A straight side can span the whole join in one edge. As the two samples leave
-    // the join their distances cease to tell its slope. Read the angle of the two
-    // gradients there instead (Gourmel et al., A Gradient-Based Implicit Blend, 2013).
-    const across: number = width && beside &&
-      (others[clear!.from[v]!]!.far + depth(buried!.from[v]!, CROSSING.to * band)) / (band || 1);
-    const cosine: number = others[v]!.cosine ?? 1;
-    const local: number = width && beside < 1 ? Math.sqrt(Math.max(0, 1 - cosine * cosine)) : 0;
-    const steep = (sine: number): number => ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from));
-    const crossing: number = beside * steep(across) + (1 - beside) * steep(local);
+    const bv: number = buried!.from[v]!;
+    const baseCrossing: number = baseCrossingOf(v);
+    let effectiveBase: number = baseCrossing;
+    // A buried continuation inside the same neighbor cannot reactivate a steeper
+    // crossing hold than the exposed crossing rim where it went underground.
+    if (inside === 0 && rim !== null && rim.ways[v]! > 0 && !others[v]!.bare) {
+      const rv: number = rim.from[v]!;
+      const ownOrder: number | undefined = others[v]!.order;
+      const rimOrder: number | undefined = others[rv]!.order;
+      if (
+        ownOrder !== undefined &&
+        rimOrder !== undefined &&
+        ownOrder === rimOrder
+      ) {
+        let rc: number = rimCrossingCache![rv]!;
+        if (rc < 0) {
+          rc = baseCrossingOf(rv);
+          rimCrossingCache![rv] = rc;
+        }
+        if (rc < effectiveBase) effectiveBase = rc;
+      }
+    }
+    // For unburied transition vertices (`inside > 0`), a steep third wall burying
+    // the skin at `bv` keeps the exposed surface held even when an overlapping
+    // parallel apron occupies `others[v]` or widens `band`. Require `bv` to belong
+    // to a different neighbor than `others[v]` so a same-neighbor tangent handoff
+    // whose buried dome curves steeply underground cannot jump `hold` up to 1.
+    let buriedSteep: number = 0;
+    if (inside > 0 && !others[v]!.bare) {
+      if (others[bv]!.far === -Infinity && others[bv]!.width > 0)
+        depth(bv, Infinity);
+      const buriedEntry: ILoftBeside = others[bv]!;
+      const ownOrder: number | undefined = others[v]!.order;
+      const buriedOrder: number | undefined = buriedEntry.order;
+      if (
+        ownOrder !== undefined &&
+        buriedOrder !== undefined &&
+        buriedOrder !== ownOrder
+      ) {
+        const buriedWidth: number = Math.min(buriedEntry.width, 1 / folds[bv]!);
+        if (buriedWidth > 0 && buriedEntry.cosine !== undefined) {
+          const bc: number = buriedEntry.cosine;
+          buriedSteep = steep(Math.sqrt(Math.max(0, 1 - bc * bc)));
+        }
+      }
+    }
+    const crossing: number = Math.max(effectiveBase, buriedSteep);
     return whole * (crossing + (1 - crossing) * ease(inside / (band || 1)));
   });
-  return { holds, folds };
+  const settled: ISettled = { holds, folds };
+  if (certified !== null) {
+    const record: ICertifiedSettlement = { part, radius, baseOpen, cutters, nearJoins, settled };
+    const list = certified.get(solid);
+    if (list !== undefined) list.push(record);
+    else certified.set(solid, [record]);
+  }
+  return settled;
+}
+
+function arePartsMirrored(
+  a: ILoftComposition.IPart,
+  b: ILoftComposition.IPart,
+  isSelfMirroredX: (part: ILoftComposition.IPart) => boolean,
+): boolean {
+  if (a.solid !== b.solid) return false;
+  if (isSameLoftFrame(a.frame, reflectLoftFrame(b.frame))) return true;
+  return isSameLoftFrame(a.frame, b.frame) && isSelfMirroredX(a);
+}
+
+function areCutterTreesMirrored(
+  a: ILoftComposition,
+  b: ILoftComposition,
+  isSelfMirroredX: (part: ILoftComposition.IPart) => boolean,
+): boolean {
+  if (a.type !== b.type) return false;
+  if (a.type === "part") {
+    return arePartsMirrored(a, b as ILoftComposition.IPart, isSelfMirroredX);
+  }
+  const blendB = b as ILoftComposition.IBlend;
+  if (
+    a.radius !== blendB.radius ||
+    a.detail !== blendB.detail ||
+    a.children.length !== blendB.children.length
+  )
+    return false;
+  let exactOrder: boolean = true;
+  for (let i: number = 0; i < a.children.length; ++i) {
+    if (!areCutterTreesMirrored(a.children[i]!, blendB.children[i]!, isSelfMirroredX)) {
+      exactOrder = false;
+      break;
+    }
+  }
+  if (exactOrder) return true;
+  if (a.type === "union" && a.children.length === 2) {
+    return (
+      areCutterTreesMirrored(a.children[0]!, blendB.children[1]!, isSelfMirroredX) &&
+      areCutterTreesMirrored(a.children[1]!, blendB.children[0]!, isSelfMirroredX)
+    );
+  }
+  return false;
+}
+
+function areCutterListsMirrored(
+  a: readonly ILoftComposition[],
+  b: readonly ILoftComposition[],
+  isSelfMirroredX: (part: ILoftComposition.IPart) => boolean,
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    if (!areCutterTreesMirrored(a[i]!, b[i]!, isSelfMirroredX)) return false;
+  }
+  return true;
+}
+
+function areNearJoinsMirrored(
+  a: readonly Parameters<typeof readLoftBeside>[0]["joins"][number][],
+  b: readonly Parameters<typeof readLoftBeside>[0]["joins"][number][],
+  isSelfMirroredX: (part: ILoftComposition.IPart) => boolean,
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    const ja = a[i]!;
+    const jb = b[i]!;
+    if (
+      ja.width !== jb.width ||
+      ja.cell !== jb.cell ||
+      !arePartsMirrored(ja.part, jb.part, isSelfMirroredX) ||
+      !areCutterListsMirrored(ja.cuts, jb.cuts, isSelfMirroredX)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Certify that a placed solid is its own mirror image across `x = 0`
+ * (every vertex `(x, y, z)` and normal `(nx, ny, nz)` matches `(-x, y, z)` / `(-nx, ny, nz)`
+ * and every triangle `(a, b, c)` has a reversed mirror triangle `(a', c', b')`).
+ */
+function certifySelfMirroredX(part: ILoftComposition.IPart): boolean {
+  const box = worldBoxOf(part);
+  const scale: number = Math.max(
+    1,
+    Math.abs(box[0]),
+    Math.abs(box[1]),
+    Math.abs(box[2]),
+    Math.abs(box[3]),
+    Math.abs(box[4]),
+    Math.abs(box[5]),
+  );
+  if (Math.abs(box[0] + box[3]) > 1e-9 * scale) return false;
+  const { solid: { positions, normals, triangles }, frame } = part;
+  const vertexCount: number = positions.length / 3;
+  if (vertexCount === 0) return true;
+  const posTol: number = 1e-10 * scale;
+  const normTol: number = 1e-9;
+  const cell: number = 1e-5 * scale;
+  const invCell: number = 1 / cell;
+  const wx: Float64Array = new Float64Array(vertexCount);
+  const wy: Float64Array = new Float64Array(vertexCount);
+  const wz: Float64Array = new Float64Array(vertexCount);
+  const wnx: Float64Array = new Float64Array(vertexCount);
+  const wny: Float64Array = new Float64Array(vertexCount);
+  const wnz: Float64Array = new Float64Array(vertexCount);
+  const buckets: Map<string, number[]> = new Map();
+  const canon: Int32Array = new Int32Array(vertexCount);
+  let nextCanon: number = 0;
+
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const o: number = 3 * v;
+    const [px, py, pz] = frame === null
+      ? [positions[o]!, positions[o + 1]!, positions[o + 2]!]
+      : leaveLoftFrame(frame, positions[o]!, positions[o + 1]!, positions[o + 2]!);
+    const [nx, ny, nz] = frame === null
+      ? [normals[o]!, normals[o + 1]!, normals[o + 2]!]
+      : turnLoftFrame(frame, normals[o]!, normals[o + 1]!, normals[o + 2]!);
+    wx[v] = px;
+    wy[v] = py;
+    wz[v] = pz;
+    wnx[v] = nx;
+    wny[v] = ny;
+    wnz[v] = nz;
+    const bx: number = Math.floor(px * invCell);
+    const by: number = Math.floor(py * invCell);
+    const bz: number = Math.floor(pz * invCell);
+    // Assign canonical ID shared by coincident position+normal vertices.
+    let matched: number = -1;
+    for (let dx: number = -1; dx <= 1 && matched === -1; ++dx) {
+      if (dx === -1 && px - bx * cell > posTol) continue;
+      if (dx === 1 && (bx + 1) * cell - px > posTol) continue;
+      for (let dy: number = -1; dy <= 1 && matched === -1; ++dy) {
+        if (dy === -1 && py - by * cell > posTol) continue;
+        if (dy === 1 && (by + 1) * cell - py > posTol) continue;
+        for (let dz: number = -1; dz <= 1 && matched === -1; ++dz) {
+          if (dz === -1 && pz - bz * cell > posTol) continue;
+          if (dz === 1 && (bz + 1) * cell - pz > posTol) continue;
+          const list = buckets.get(`${bx + dx},${by + dy},${bz + dz}`);
+          if (list === undefined) continue;
+          for (let k: number = 0; k < list.length; ++k) {
+            const u: number = list[k]!;
+            if (
+              Math.abs(wx[u]! - px) <= posTol &&
+              Math.abs(wy[u]! - py) <= posTol &&
+              Math.abs(wz[u]! - pz) <= posTol &&
+              Math.abs(wnx[u]! - nx) <= normTol &&
+              Math.abs(wny[u]! - ny) <= normTol &&
+              Math.abs(wnz[u]! - nz) <= normTol
+            ) {
+              matched = canon[u]!;
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (matched !== -1) {
+      canon[v] = matched;
+    } else {
+      canon[v] = nextCanon++;
+      const key: string = `${bx},${by},${bz}`;
+      const list = buckets.get(key);
+      if (list !== undefined) list.push(v);
+      else buckets.set(key, [v]);
+    }
+  }
+
+  const mirrorCanon: Int32Array = new Int32Array(nextCanon).fill(-1);
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const c: number = canon[v]!;
+    if (mirrorCanon[c] !== -1) continue;
+    const mx: number = -wx[v]!;
+    const my: number = wy[v]!;
+    const mz: number = wz[v]!;
+    const mnx: number = -wnx[v]!;
+    const mny: number = wny[v]!;
+    const mnz: number = wnz[v]!;
+    const bx: number = Math.floor(mx * invCell);
+    const by: number = Math.floor(my * invCell);
+    const bz: number = Math.floor(mz * invCell);
+    let found: number = -1;
+    for (let dx: number = -1; dx <= 1 && found === -1; ++dx) {
+      if (dx === -1 && mx - bx * cell > posTol) continue;
+      if (dx === 1 && (bx + 1) * cell - mx > posTol) continue;
+      for (let dy: number = -1; dy <= 1 && found === -1; ++dy) {
+        if (dy === -1 && my - by * cell > posTol) continue;
+        if (dy === 1 && (by + 1) * cell - my > posTol) continue;
+        for (let dz: number = -1; dz <= 1 && found === -1; ++dz) {
+          if (dz === -1 && mz - bz * cell > posTol) continue;
+          if (dz === 1 && (bz + 1) * cell - mz > posTol) continue;
+          const list = buckets.get(`${bx + dx},${by + dy},${bz + dz}`);
+          if (list === undefined) continue;
+          for (let k: number = 0; k < list.length; ++k) {
+            const u: number = list[k]!;
+            if (
+              Math.abs(wx[u]! - mx) <= posTol &&
+              Math.abs(wy[u]! - my) <= posTol &&
+              Math.abs(wz[u]! - mz) <= posTol &&
+              Math.abs(wnx[u]! - mnx) <= normTol &&
+              Math.abs(wny[u]! - mny) <= normTol &&
+              Math.abs(wnz[u]! - mnz) <= normTol
+            ) {
+              found = canon[u]!;
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (found === -1) return false;
+    mirrorCanon[c] = found;
+    mirrorCanon[found] = c;
+  }
+
+  // Verify 1-to-1 reversed mirror triangle multiset using canonical cyclic keys.
+  const triKey = (a: number, b: number, c: number): string =>
+    a <= b && a <= c
+      ? `${a},${b},${c}`
+      : b <= c
+        ? `${b},${c},${a}`
+        : `${c},${a},${b}`;
+  const triCounts: Map<string, number> = new Map();
+  for (let i: number = 0; i < triangles.length; i += 3) {
+    const k: string = triKey(
+      canon[triangles[i]!]!,
+      canon[triangles[i + 1]!]!,
+      canon[triangles[i + 2]!]!,
+    );
+    triCounts.set(k, (triCounts.get(k) ?? 0) + 1);
+  }
+  for (let i: number = 0; i < triangles.length; i += 3) {
+    const k: string = triKey(
+      mirrorCanon[canon[triangles[i]!]!]!,
+      mirrorCanon[canon[triangles[i + 2]!]!]!,
+      mirrorCanon[canon[triangles[i + 1]!]!]!,
+    );
+    const left: number = (triCounts.get(k) ?? 0) - 1;
+    if (left < 0) return false;
+    triCounts.set(k, left);
+  }
+  return true;
 }
 
 /** Maximum hash-table bucket count (`2^28`), preventing signed 32-bit shift overflow. */
@@ -429,8 +925,8 @@ const MAX_WELD_CHAIN: number = 16;
 
 /**
  * Exact O(N log N) lexicographic fallback when a hash bucket chain exceeds
- * {@link MAX_WELD_CHAIN}, preserving exact IEEE-754 equality (`-0 === +0`,
- * `NaN` unmerged) and first-index representative selection.
+ * {@link MAX_WELD_CHAIN}, preserving exact IEEE-754 equality (`-0 === +0`)
+ * and first-index representative selection.
  */
 function weldVerticesSorted(positions: Float64Array): Int32Array {
   const vertexCount: number = positions.length / 3;
@@ -612,4 +1108,38 @@ function linkVertices({ positions, triangles }: ILoftSolid): ILoftLinks {
     neighbors: rawTo.subarray(0, write),
     weights: rawWeights.subarray(0, write),
   };
+}
+
+function isSelfGuardedCut(
+  cut: ILoftComposition,
+  part: ILoftComposition.IPart,
+): boolean {
+  if (cut.type !== "difference" || cut.radius !== 0) return false;
+  for (let i: number = 1; i < cut.children.length; ++i) {
+    if (containsGuardingPart(cut.children[i]!, part)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * True when `node` is guaranteed to satisfy `d(node) <= 0` on every vertex of `part`:
+ * either `part` itself (where `d = 0`), or any `union` containing such a child
+ * (since `d(union(r, A, B)) <= min(d(A), d(B)) <= 0` for all `r >= 0`, covering
+ * symmetric paired guards such as `difference(0, pair(earHollow), pair(ear))`).
+ */
+function containsGuardingPart(
+  node: ILoftComposition,
+  part: ILoftComposition.IPart,
+): boolean {
+  if (node.type === "part") {
+    return node.solid === part.solid && isSameLoftFrame(node.frame, part.frame);
+  }
+  if (node.type === "union") {
+    for (let i: number = 0; i < node.children.length; ++i) {
+      if (containsGuardingPart(node.children[i]!, part)) return true;
+    }
+  }
+  return false;
 }

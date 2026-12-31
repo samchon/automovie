@@ -7,7 +7,7 @@
  * from packages/human. The digest names an archive under `node_modules/.cache/automovie/archive/skin`. The hinge is
  * `leftLowerArm` and its lower bone ends at `leftHand` without the last two words. No picture is drawn.
  */
-import { AutoMovieGeometryMath, AutoMovieGeometrySkinning, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySkinning, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import { readFileSync } from "node:fs";
 
@@ -80,7 +80,7 @@ function main([digest, person = "averageMan", hinge = "leftLowerArm", end = "lef
       if (Math.sign(normals![3 * v]!) !== ahead) continue;
       const [seen, own]: IAutoMovieVector3[] = [pointOf(drawn, places.get(v)!), pointOf(real, v)];
       for (const [list, { x, y, z }] of [[ups, seen!], [truths, own!]] as const) list.push(AutoMovieGeometryMath.atan2(y, AutoMovieGeometryMath.hypot(x, z)) * DEGREES);
-      apart.push(AutoMovieGeometryMath.acos(Math.min(1, V.dot(seen!, own!))) * DEGREES);
+      apart.push(AutoMovieGeometryMath.acos(Math.min(1, AutoMovieGeometryVector3.dot(seen!, own!))) * DEGREES);
     }
     return ups.length ? `${mean(ups).toFixed(1)} for ${mean(truths).toFixed(1)}, ${Math.max(...apart).toFixed(1)} apart` : "-";
   };
@@ -114,10 +114,10 @@ function drawNormals(
   const wide: number = own + Math.max(...Array.from(vertices, (v) => ranges[2 * v + 1]!));
   const [places, boneIndices, weights]: [number[], number[], number[]] = [[], [], []];
   for (const v of vertices) {
-    const up: IAutoMovieVector3 = V.normalize(pointOf(added, v));
-    const across: IAutoMovieVector3 = V.normalize(V.cross(Math.abs(up.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 }, up));
-    for (const way of [{ x: 0, y: 0, z: 0 }, across, V.cross(up, across)]) {
-      const { x, y, z }: IAutoMovieVector3 = V.addScaled(pointOf(positions, v), way, BESIDE);
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(pointOf(added, v));
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(Math.abs(up.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 }, up));
+    for (const way of [{ x: 0, y: 0, z: 0 }, across, AutoMovieGeometryVector3.cross(up, across)]) {
+      const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(pointOf(positions, v), way, BESIDE);
       places.push(x, y, z);
       for (let k: number = 0; k < own; ++k) {
         boneIndices.push(skin!.boneIndices[own * v + k]!);
@@ -127,7 +127,7 @@ function drawNormals(
         const at: number = 4 * (ranges[2 * v]! + k);
         const held: boolean = k < ranges[2 * v + 1]!;
         boneIndices.push(held ? slopes[at + 3]! : 0);
-        weights.push(held ? BESIDE * V.dot(pointOf(slopes.subarray(at), 0), way) : 0);
+        weights.push(held ? BESIDE * AutoMovieGeometryVector3.dot(pointOf(slopes.subarray(at), 0), way) : 0);
       }
     }
   }
@@ -136,7 +136,7 @@ function drawNormals(
   }, restBones)(bones, new Float64Array(places.length));
   return Float64Array.from(Array.from(vertices, (_, k) => {
     const [at, a, b]: IAutoMovieVector3[] = [0, 1, 2].map((i) => pointOf(beside, 3 * k + i));
-    const { x, y, z }: IAutoMovieVector3 = V.normalize(V.cross(V.subtract(a!, at!), V.subtract(b!, at!)));
+    const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(a!, at!), AutoMovieGeometryVector3.subtract(b!, at!)));
     return [x, y, z];
   }).flat());
 }
@@ -151,9 +151,9 @@ const pointOf = (list: ArrayLike<number>, v: number): IAutoMovieVector3 => ({ x:
 function offOf(point: IAutoMovieVector3, joints: readonly IAutoMovieVector3[]): number {
   return Math.min(...joints.slice(1).map((to, i) => {
     const from: IAutoMovieVector3 = joints[i]!;
-    const along: IAutoMovieVector3 = V.subtract(to, from);
-    const share: number = Math.min(1, Math.max(0, V.dot(V.subtract(point, from), along) / V.dot(along, along)));
-    return V.length(V.subtract(point, V.addScaled(from, along, share)));
+    const along: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
+    const share: number = Math.min(1, Math.max(0, AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(point, from), along) / AutoMovieGeometryVector3.dot(along, along)));
+    return AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(point, AutoMovieGeometryVector3.addScaled(from, along, share)));
   }));
 }
 

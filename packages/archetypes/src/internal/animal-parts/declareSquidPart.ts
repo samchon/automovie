@@ -1,18 +1,25 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartAxis,
-  IAutoMoviePartFixed,
   IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
+  IAutoMoviePartRef,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeSquid } from "../models/animals/aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
-import { turnedForm } from "../detail-forms/turnedForm";
+import { bearingPoint } from "../part-templates/bearingPoint";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { SQUID_BUILD } from "../squid-geometry/SQUID_BUILD";
 import { SQUID_COLORS } from "../squid-geometry/SQUID_COLORS";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeOutline } from "../../primitives/shapes/AutoMovieArchetypeOutline";
+import { AutoMovieArchetypePlate } from "../../primitives/shapes/AutoMovieArchetypePlate";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
@@ -23,27 +30,18 @@ import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
  * Declares all structural joins directly without computing interpenetration overlap depths
  * (remediating legacy H4).
  */
-export function declareSquidPart(input: {
-  readonly mantleLength?: PartMeasure;
-  readonly mantleDiameter?: PartMeasure;
-  readonly finSpan?: PartMeasure;
-  readonly armLength?: PartMeasure;
-  readonly tentacleLength?: PartMeasure;
-  readonly arms?: number;
-  readonly finBeat?: PartMeasure;
-  readonly massKg?: number;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+export function declareSquidPart(
+  input: AutoMovieArchetypeSquid.IPartParams = {},
+): IAutoMoviePartAssembly {
   const mantleLength = input.mantleLength ?? 0.3;
   const mantleDiameter = input.mantleDiameter ?? 0.08;
   const finSpan = input.finSpan ?? 0.14;
   const armLength = input.armLength ?? 0.18;
   const tentacleLength = input.tentacleLength ?? 0.32;
-  const armCount: number = Math.max(0, input.arms ?? 8);
   const finBeat = input.finBeat ?? 35;
-  const massKg: number = input.massKg ?? 0.45;
+  const massKg = input.massKg ?? 0.45;
   const material: string = input.material ?? "skin";
+  const colors = { ...SQUID_COLORS, ...input.colors };
 
   const mantleR = scaled(0.5, mantleDiameter);
   const headR = scaled(0.45, mantleDiameter);
@@ -52,152 +50,185 @@ export function declareSquidPart(input: {
   const finThick = scaled(0.08, mantleDiameter);
   const negBeat = scaled(-1, finBeat);
 
-  const root = A.frame({
+  const root = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     mantleAxis: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
     headMount: partPort([0, 0, scaled(-0.5, headR)], "support", PART_FRAMES.IDENTITY),
   });
 
-  const mantle: IAutoMoviePartLeaf = A.leaf({
-    element: {
-      shape: {
-        type: "tube",
-        stations: [
-          { y: 0, outer: mantleR, inner: scaled(0.8, mantleR) },
-          { y: scaled(0.5, mantleLength), outer: mantleR, inner: 0 },
-          { y: mantleLength, outer: scaled(0.15, mantleR), inner: 0 },
-        ],
-      },
+  const closedR = MEASURE.times(MEASURE.less(1, SQUID_BUILD.jet), mantleR);
+  const mantleLeaf = (radius: PartMeasure): IAutoMoviePartLeaf => AutoMovieArchetypeTurned.vessel({
+    stations: [
+      { y: 0, radius },
+      { y: scaled(0.5, mantleLength), radius },
+      { y: mantleLength, radius: scaled(0.15, radius) },
+    ],
+    wall: scaled(0.2, radius),
+    floor: scaled(0.1, mantleLength),
+    matter: {
       material,
-      color: SQUID_COLORS.body,
+      color: colors.body,
       weight: { type: "allocated", share: 0.5 },
     },
-    ports: {
-      opening: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-      leftFinRoot: partPort([mantleR, scaled(0.75, mantleLength), 0], "support", PART_FRAMES.IDENTITY),
-      rightFinRoot: partPort([scaled(-1, mantleR), scaled(0.75, mantleLength), 0], "support", PART_FRAMES.Y_TO_NEG_Y),
-    },
-    drawing:
-      input.drawing ??
-      turnedForm([
-        [0.86, 0],
-        [1, 0.25],
-        [0.95, 0.55],
-        [0.65, 0.82],
-        [0.15, 1],
-      ]),
+    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
   });
-
-  const headPorts: Record<string, ReturnType<typeof partPort>> = {
-    front: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-    leftTentacleRoot: partPort([scaled(0.45, headR), 0, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_NEG_Z),
-    rightTentacleRoot: partPort([scaled(-0.45, headR), 0, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_NEG_Z),
+  const mantleRest = mantleLeaf(mantleR);
+  const mantle: IAutoMoviePartLeaf = {
+    ...mantleRest,
+    ports: {
+      ...mantleRest.ports,
+      opening: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+      margin: partPort([mantleR, 0, 0], "support"),
+      // The two half-spans meet along the mantle axis. Rotate the right fin about
+      // the normal to its face so both its reach and its hinge change direction.
+      leftFinRoot: partPort([0, scaled(0.75, mantleLength), 0], "support"),
+      rightFinRoot: partPort([0, scaled(0.75, mantleLength), 0], "support", [0, 0, 1, 0]),
+    },
+    form: {
+      control: "contraction",
+      follows: { solid: true, ports: true, mass: "kept" },
+      rows: [
+        { at: 0 },
+        { at: 1, shape: mantleLeaf(closedR).element.shape, ports: { margin: [closedR, 0, 0] } },
+      ],
+    },
   };
-  const armRing: readonly (readonly [number, number])[] = [
-    [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5],
-    [0.35, 0.35], [-0.35, 0.35], [0.35, -0.35], [-0.35, -0.35],
-  ];
-  for (let i: number = 0; i < armCount; i += 1) {
-    const [ox, oy] = armRing[i % armRing.length]!;
-    headPorts[`arm${i + 1}Root`] = partPort(
-      [scaled(ox, headR), scaled(oy, headR), scaled(-1, headR)],
-      "support",
-      PART_FRAMES.Y_TO_NEG_Z,
-    );
-  }
 
-  const head: IAutoMoviePartLeaf = A.leaf({
-    element: {
-      shape: { type: "sphere", radius: headR },
+  const headCore = AutoMovieArchetypeTurned.ball({
+    radius: headR,
+    matter: {
       material,
-      color: SQUID_COLORS.body,
+      color: colors.body,
       weight: { type: "allocated", share: 0.16 },
     },
-    ports: headPorts,
   });
+  const headPorts: Record<string, ReturnType<typeof partPort>> = {
+    ...headCore.ports,
+    front: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+    leftTentacleRoot: partPort([scaled(0.45, headR), 0, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_POS_X),
+    rightTentacleRoot: partPort([scaled(-0.45, headR), 0, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_POS_X),
+  };
+  const head: IAutoMoviePartLeaf = { ...headCore, ports: headPorts };
 
-  const makeFin = (): IAutoMoviePartLeaf =>
-    A.leaf({
-      element: {
-        shape: { type: "box", width: finWidth, height: finLen, depth: finThick },
+  const finOutline = AutoMovieArchetypeOutline.rectangle({ width: finWidth, height: finLen });
+  const makeFin = (): IAutoMoviePartLeaf => {
+    const plate = AutoMovieArchetypePlate.part({
+      outline: finOutline,
+      thickness: finThick,
+      matter: {
         material,
-        color: SQUID_COLORS.body,
+        color: colors.body,
         weight: { type: "allocated", share: 0.05 },
-      },
-      ports: {
-        root: partPort([scaled(-0.5, finWidth), 0, 0], "base", PART_FRAMES.IDENTITY),
       },
       drawing: APPARATUS_DRESSES.sheetZ,
     });
+    return {
+      ...plate,
+      ports: {
+        ...plate.ports,
+        root: partPort([scaled(-0.5, finWidth), 0, 0], "base"),
+        tip: partPort([scaled(0.5, finWidth), 0, 0], "support"),
+      },
+    };
+  };
 
-  const makeLimb = (len: PartMeasure, radius: PartMeasure, share: number): IAutoMoviePartLeaf =>
-    A.leaf({
-      element: {
-        shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: radius, inner: 0 },
-            { y: len, outer: scaled(0.4, radius), inner: 0 },
-          ],
-        },
+  const makeLimb = (len: PartMeasure, radius: PartMeasure, share: PartMeasure): IAutoMoviePartLeaf => {
+    const turned = AutoMovieArchetypeTurned.solid({
+      stations: [
+        { y: 0, radius },
+        { y: len, radius: scaled(0.4, radius) },
+      ],
+      matter: {
         material,
-        color: SQUID_COLORS.limbs,
+        color: colors.limbs,
         weight: { type: "allocated", share },
       },
-      ports: {
-        root: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-      },
     });
-
-  const uses: Record<string, IAutoMoviePartUse> = {
-    root: A.use(root),
-    mantle: A.use(mantle),
-    head: A.use(head),
-    leftFin: A.use(makeFin()),
-    rightFin: A.use(makeFin()),
-    leftTentacle: A.use(makeLimb(tentacleLength, scaled(0.12, mantleDiameter), 0.04)),
-    rightTentacle: A.use(makeLimb(tentacleLength, scaled(0.12, mantleDiameter), 0.04)),
-  };
-  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
-    mantleMount: A.fixed(A.ref("root", "mantleAxis"), A.ref("mantle", "opening")),
-    headMount: A.fixed(A.ref("root", "headMount"), A.ref("head", "front")),
-    leftFin: A.hinge(A.ref("mantle", "leftFinRoot"), A.ref("leftFin", "root"), [negBeat, finBeat]),
-    rightFin: A.hinge(A.ref("mantle", "rightFinRoot"), A.ref("rightFin", "root"), [negBeat, finBeat]),
-    leftTentacle: A.hinge(A.ref("head", "leftTentacleRoot"), A.ref("leftTentacle", "root"), "endless"),
-    rightTentacle: A.hinge(A.ref("head", "rightTentacleRoot"), A.ref("rightTentacle", "root"), "endless"),
-  };
-  const controls: Record<string, IAutoMoviePartAssembly.Control> = {
-    contraction: { channel: "contraction" },
-    leftFin: { joint: "leftFin" },
-    rightFin: { joint: "rightFin" },
-    leftTentacle: { joint: "leftTentacle" },
-    rightTentacle: { joint: "rightTentacle" },
+    return {
+      ...turned,
+      ports: {
+        ...turned.ports,
+        root: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_X_ROLL),
+        tip: partPort([0, len, 0], "support"),
+      },
+    };
   };
 
-  for (let i: number = 1; i <= armCount; i += 1) {
-    const key: string = `arm${i}`;
-    uses[key] = A.use(makeLimb(armLength, scaled(0.14, mantleDiameter), 0.16 / Math.max(1, armCount)));
-    joins[key] = A.hinge(A.ref("head", `${key}Root`), A.ref(key, "root"), "endless");
-    controls[key] = { joint: key };
-  }
-
-  return A.assemble({
-    base: "root",
-    uses,
-    joins,
-    ports: { base: A.ref("root", "base") },
-    controls,
-    totalKg: massKg,
-    rig: {
-      channels: [
-        { id: "contraction", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
-      ],
-      symmetries: [
-        declareMirrorSymmetry([
-          ["leftFin", "rightFin"],
-          ["leftTentacle", "rightTentacle"],
-        ]),
-      ],
+  const limb = (name: string, length: PartMeasure, radius: PartMeasure, share: PartMeasure): IAutoMovieArchetypeMounted => ({
+    part: makeLimb(length, radius, share), at: AutoMovieArchetypePart.ref("head", name + "Root"),
+    demand: { mount: "root" }, joint: { type: "hinge", range: "endless" },
+  });
+  const branches: Record<string, IAutoMovieArchetypeMounted> = {
+    mantle: {
+      part: mantle, at: AutoMovieArchetypePart.ref("root", "mantleAxis"),
+      demand: { mount: "opening" }, joinName: "mantleMount",
     },
+    head: {
+      part: head, at: AutoMovieArchetypePart.ref("root", "headMount"),
+      demand: { mount: "front" }, joinName: "headMount",
+    },
+    leftFin: {
+      part: makeFin(), at: AutoMovieArchetypePart.ref("mantle", "leftFinRoot"),
+      demand: { mount: "root" }, joint: { type: "hinge", range: [negBeat, finBeat] },
+    },
+    rightFin: {
+      part: makeFin(), at: AutoMovieArchetypePart.ref("mantle", "rightFinRoot"),
+      demand: { mount: "root" }, joint: { type: "hinge", range: [negBeat, finBeat] },
+    },
+    leftTentacle: limb("leftTentacle", tentacleLength, scaled(0.12, mantleDiameter), 0.04),
+    rightTentacle: limb("rightTentacle", tentacleLength, scaled(0.12, mantleDiameter), 0.04),
+  };
+
+  const ports: Record<string, IAutoMoviePartRef> = {
+    base: AutoMovieArchetypePart.ref("root", "base"),
+    margin: AutoMovieArchetypePart.ref("mantle", "margin"),
+    leftFinTip: AutoMovieArchetypePart.ref("leftFin", "tip"),
+    rightFinTip: AutoMovieArchetypePart.ref("rightFin", "tip"),
+    leftTentacleTip: AutoMovieArchetypePart.ref("leftTentacle", "tip"),
+    rightTentacleTip: AutoMovieArchetypePart.ref("rightTentacle", "tip"),
+  };
+  const pairs: [string, string][] = [
+    ["leftFin", "rightFin"],
+    ["leftTentacle", "rightTentacle"],
+  ];
+  const growth = AutoMovieArchetypeChain.growth({ base: "root", body: root }, branches);
+  const key = "arm{arm}";
+  const count = { dimension: "{arm.count}" };
+  const bearing = MEASURE.less(90, scaled(360, MEASURE.over({ dimension: "{arm.previous}" }, count)));
+  const [x, , y] = bearingPoint(bearing, scaled(0.5, headR), 0);
+  return AutoMovieArchetypePart.assemble({
+    ...growth,
+    ports,
+    controls: { contraction: AutoMovieArchetypePart.ref("mantle", "contraction"), ...growth.controls },
+    totalKg: massKg,
+    groups: [{
+      count: {
+        name: "arms", value: input.arms ?? 8, least: 0, most: MOST_COPIES,
+        reason: "The tentacles remain without arms.",
+      },
+      index: "arm",
+      first: 1,
+      each: {
+        childPorts: {
+          head: {
+            [key + "Root"]: partPort([x, y, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_POS_X),
+          },
+        },
+        uses: {
+          [key]: AutoMovieArchetypePart.use(
+            makeLimb(armLength, scaled(0.14, mantleDiameter), MEASURE.over(0.16, count)),
+            { slot: { demand: { mount: "root" } } },
+          ),
+        },
+        joins: { [key]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("head", key + "Root"), AutoMovieArchetypePart.ref(key, "root"), "endless") },
+        controls: { [key]: { joint: key } },
+        ports: { [key + "Tip"]: AutoMovieArchetypePart.ref(key, "tip") },
+      },
+      // Starting at +X, a half turn must span a whole number of arms for an X mirror.
+      evenCount: { rig: { symmetries: [declareMirrorSymmetry(pairs)] } },
+      whenReflected: {
+        symmetries: { mirror: { parts: [{ from: key, to: "arm{arm.reflected}" }] } },
+      },
+    }],
   });
 }

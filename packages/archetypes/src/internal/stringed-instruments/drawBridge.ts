@@ -3,9 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 
@@ -55,18 +56,18 @@ export function drawBridge<D extends string>(
     side: 1 | -1,
   ) => {
     const mix = (
-      share: number,
+      share: IDetailForm.Length<D>,
       a: IDetailForm.Length<D>,
       b: IDetailForm.Length<D>,
     ) =>
       sum(a, scaled(share, difference(b, a)));
-    return Sketch.loft<D>(edge.map(([up, inner, outer]) => {
-      const half = mix(Math.min(up, 1), from.half, to.half);
-      const near = mix(Math.min(up, 1), from.near, to.near);
-      const far = mix(Math.min(up, 1), from.far, to.far);
-      const edges = [scaled(side * inner, half), scaled(side * outer, half)] as const;
+    return AutoMovieArchetypeSketch.loft<D>(edge.map(([up, inner, outer]) => {
+      const half = mix(smaller<D>(up, 1), from.half, to.half);
+      const near = mix(smaller<D>(up, 1), from.near, to.near);
+      const far = mix(smaller<D>(up, 1), from.far, to.far);
+      const edges = [scaled(scaled<D>(side, inner), half), scaled(scaled<D>(side, outer), half)] as const;
       const [left, right] = side === 1 ? edges : [edges[1], edges[0]];
-      return Sketch.section<D>(mix(up, from.at, to.at), [
+      return AutoMovieArchetypeSketch.section<D>(mix(up, from.at, to.at), [
         { point: [near, left], corner: true }, { point: [far, left], corner: true },
         { point: [far, right], corner: true }, { point: [near, right], corner: true },
       ]);
@@ -75,7 +76,7 @@ export function drawBridge<D extends string>(
       type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 },
     });
   };
-  return Sketch.group<D>(
+  return AutoMovieArchetypeSketch.group<D>(
     ([1, -1] as const).flatMap((side) => [
       { form: wall(foot, waist, LEG, side) },
       { form: wall(waist, crown, CROWN, side) },

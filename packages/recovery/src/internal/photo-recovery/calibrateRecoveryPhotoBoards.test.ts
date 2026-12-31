@@ -6,8 +6,8 @@ import type { IAutoMovieRecoveryCameraMapBudget } from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
-import { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
+import { AutoMovieRecoveryHumanPhoto } from "../../photo/AutoMovieRecoveryHumanPhoto";
+import { AutoMovieRecoveryPhotoCalibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { recoveryStereoChart } from "../test/recovery/recoveryStereoChart";
 import type { IRecoveryPhotoBoard } from "./IRecoveryPhotoBoard";
@@ -197,11 +197,11 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
   });
 
   test("corrects an independent subject point without assigning it a scale or a sensor uncertainty", (): void => {
-    const input: Calibration.IInput = {
+    const input: AutoMovieRecoveryPhotoCalibration.IInput = {
       mode: "board-native", width: 1280, height: 960, boards: sequence(lens.distortion), budget,
       policy: { ...policy, model: "brown" }, tolerancePx: 1e-9, maxIterations: 32,
     };
-    const prepared: Calibration.IPrepared = requireRecoveryValue(Calibration.prepare(input));
+    const prepared: AutoMovieRecoveryPhotoCalibration.IPrepared = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.prepare(input));
     assert.equal(prepared.camera.uncertaintyPx, null);
     assert.ok(!prepared.correct(input, [0, 0]).success);
     assert.ok(!prepared.correct(input, [-1, 400]).success);
@@ -214,7 +214,7 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     const pixel: AutoMovieVector2Tuple = requireRecoveryValue(prepared.correct(input, [1200 * u + 3 * v + 645, 1110 * v + 473]));
     assert.ok(Math.hypot(pixel[0] - 764.85, pixel[1] - 417.5) < policy.tolerancePx);
     for (const scale of [1, 1000]) {
-      const score: Photo.IProjection = requireRecoveryValue(Photo.project({
+      const score: AutoMovieRecoveryHumanPhoto.IProjection = requireRecoveryValue(AutoMovieRecoveryHumanPhoto.project({
         width: prepared.width, height: prepared.height, camera: prepared.camera,
         pose: { rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [0, 0, 2 * scale] },
         visible: new Map([["site", { pixel, confidence: null }]]),
@@ -222,13 +222,13 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
       assert.ok(score.rmsPx !== null && score.rmsPx < policy.tolerancePx);
     }
     // Without an inverse the lens still comes back and claims no corrected pixel.
-    const forward: ReturnType<typeof Calibration.prepare> = Calibration.prepare({ ...input, tolerancePx: Number.MIN_VALUE });
+    const forward: ReturnType<typeof AutoMovieRecoveryPhotoCalibration.prepare> = AutoMovieRecoveryPhotoCalibration.prepare({ ...input, tolerancePx: Number.MIN_VALUE });
     assert.ok(!forward.success && forward.value !== null && forward.errors[0]!.path === "$input.boards");
     assert.deepEqual(forward.value.camera, prepared.camera);
     assert.ok(!forward.value.correct(input, [645, 473]).success);
     const excluded: Uint8Array = requireRecoveryValue(forward.value.mask(input, new Uint8Array(input.width * input.height)));
     assert.ok(excluded.every((label: number): boolean => label === 255));
-    const assumed: ReturnType<typeof Calibration.prepare> = Calibration.prepare({
+    const assumed: ReturnType<typeof AutoMovieRecoveryPhotoCalibration.prepare> = AutoMovieRecoveryPhotoCalibration.prepare({
       ...input, maxIterations: 0, budget: { ...budget, maxObservations: 0 }, policy: { ...input.policy, lossPx: 0 },
     });
     assert.ok(!assumed.success && assumed.value !== null);
@@ -238,7 +238,7 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     );
     assert.deepEqual(assumed.value.camera, prepared.camera);
     assert.ok(assumed.value.correct(input, [645, 473]).success);
-    const unchecked: ReturnType<typeof Calibration.prepare> = Calibration.prepare({ ...input, boards: input.boards.slice(0, 4) });
+    const unchecked: ReturnType<typeof AutoMovieRecoveryPhotoCalibration.prepare> = AutoMovieRecoveryPhotoCalibration.prepare({ ...input, boards: input.boards.slice(0, 4) });
     assert.ok(!unchecked.success && unchecked.value?.evidence.heldOutErrorPx === null);
     // At (945,473) the normalized ray is (0.25,0). The Brown model
     // moves the horizontal pixel 0.895 px left. Pull from column 944.
@@ -246,7 +246,7 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     const mid: number = 473 * input.width;
     labels[mid + 944] = 1;
     labels[mid + 645] = 255;
-    const observed: Photo.IProjectionView = requireRecoveryValue(Calibration.observe(prepared, {
+    const observed: AutoMovieRecoveryHumanPhoto.IProjectionView = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.observe(prepared, {
       capture: input, mask: labels,
       visible: new Map([["eye", { pixel: [1200 * u + 3 * v + 645, 1110 * v + 473], confidence: 0.4 }]]),
       pose: { rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [0, 0, 2] },
@@ -259,9 +259,9 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     // A site outside the capture and an unknown label leave the others as they are.
     const strange: Uint8Array = labels.slice();
     strange[mid + 644] = 7;
-    const partial: ReturnType<typeof Calibration.observe> = Calibration.observe(prepared, {
+    const partial: ReturnType<typeof AutoMovieRecoveryPhotoCalibration.observe> = AutoMovieRecoveryPhotoCalibration.observe(prepared, {
       capture: input, mask: strange, pose: observed.pose,
-      visible: new Map<string, Photo.IVisibleSite>([
+      visible: new Map<string, AutoMovieRecoveryHumanPhoto.IVisibleSite>([
         ["eye", { pixel: [1200 * u + 3 * v + 645, 1110 * v + 473], confidence: 0.4 }],
         ["ear", { pixel: [-9, 0], confidence: null }],
       ]),
@@ -274,7 +274,7 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     assert.ok(!prepared.mask({ ...input, mode: "resized" }, labels).success);
     labels.fill(0);
     labels[mid + 945] = 1;
-    const score: Photo.IProjection = requireRecoveryValue(Photo.project(observed, {
+    const score: AutoMovieRecoveryHumanPhoto.IProjection = requireRecoveryValue(AutoMovieRecoveryHumanPhoto.project(observed, {
       visible: new Map([["eye", [0.2, -0.1, 0] as const]]), mask: labels,
     }));
     assert.equal(score.iou, 1);

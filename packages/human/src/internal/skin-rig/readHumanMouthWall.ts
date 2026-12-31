@@ -23,14 +23,15 @@ import { HUMAN_MOUTH_PRIOR_LIP_THICKNESS } from "../head/mouth-prior/HUMAN_MOUTH
  * @param jaw The jaw whose side is read.
  * @returns The height of the wall at a place in the figure's frame, the greatest
  *   for the lower jaw and the least for the upper one. It is null where neither
- *   a crown nor the lip stands.
+ *   a crown nor the lip stands. Grid sampling can read the lip and each
+ *   present crown separately within their projected bounds.
  */
 export function readHumanMouthWall(
   mouth: Pick<
     IAutoMovieHumanOralAnatomy, "teeth" | "stomion" | "front" | "width" | "upper" | "lower" | "vermilion"
   >,
   jaw: IAutoMovieHumanToothPlacement["jaw"],
-): (x: number, z: number) => number | null {
+) {
   const side: 1 | -1 = jaw === "lower" ? 1 : -1;
   const crowns: IAutoMovieHumanToothPlacement[] = mouth.teeth.filter(
     (tooth) => tooth.jaw === jaw && !tooth.crown.missing,
@@ -92,7 +93,7 @@ export function readHumanMouthWall(
       low) * Math.sqrt(1 - ((x - seam) / (front - seam)) * ((x - seam) / (front - seam)));
   }
 
-  return (x: number, z: number): number | null => {
+  function read(x: number, z: number): number | null {
     let wall: number | null = lip(x, z);
     for (const tooth of crowns) {
       const height: number | null = crown(tooth, x, z);
@@ -102,5 +103,6 @@ export function readHumanMouthWall(
         wall = height;
     }
     return wall;
-  };
+  }
+  return Object.assign(read, { lip, crown, crowns });
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
@@ -14,8 +14,8 @@ import type {
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainStatement } from "./PlainStatement";
+import { alignUnkeyedDraws } from "./alignUnkeyedDraws";
 import { filledReader } from "./filledReader";
-import { isSameUnkeyedDraw } from "./isSameUnkeyedDraw";
 import { mapStatement } from "./mapStatement";
 import { orientRotation } from "./orientRotation";
 import { readFrame } from "./readFrame";
@@ -37,21 +37,23 @@ export function readNumbers(
       switch (field.type) {
         case "number": {
           const owner = owners[owners.length - 1];
-          const aligned: IAutoMovieStagingNumber =
-            segments[segments.length - 1] === "most" &&
-            owner !== undefined &&
-            isSameUnkeyedDraw(owner["least"], value)
-              ? {
-                  ...value,
-                  key: [...segments.slice(entry.segments.length, -1), "least"].join("."),
-                }
-              : (value as IAutoMovieStagingNumber);
+          const aligned =
+            segments[segments.length - 1] === "most" && owner?.["least"] !== undefined
+              ? alignUnkeyedDraws(
+                  reading,
+                  owner["least"],
+                  value as IAutoMovieStagingNumber,
+                  segments.length,
+                  [...segments.slice(entry.segments.length, -1), "least"],
+                )
+              : undefined;
           return readNumber(
             reading,
             entry,
             segments,
-            aligned,
+            value as IAutoMovieStagingNumber,
             field.bounds,
+            aligned,
           );
         }
         case "vector": {
@@ -60,7 +62,7 @@ export function readNumbers(
             segments,
             read,
           );
-          if (field.unit) Reading.checkDirection(report, segments, vector);
+          if (field.unit) AutoMovieGeometryRigReadingOperations.checkDirection(report, segments, vector);
           return vector;
         }
         case "rotation": {
@@ -70,11 +72,11 @@ export function readNumbers(
             value as IAutoMovieStagingRotation,
             read,
           );
-          Reading.checkRotation(report, segments, rotation);
+          AutoMovieGeometryRigReadingOperations.checkRotation(report, segments, rotation);
           return rotation;
         }
         case "transform":
-          Reading.checkRotation(
+          AutoMovieGeometryRigReadingOperations.checkRotation(
             report,
             [...segments, "rotation"],
             (value as { readonly rotation: IAutoMovieQuaternion }).rotation,
@@ -106,13 +108,27 @@ export function readNumbers(
         case "window":
         case "interval": {
           const window = value as IAutoMovieStagingWindow;
-          return window.type === "moment"
-            ? { ...window, at: readMoment(window.at, [...segments, "at"], read) }
-            : {
-                ...window,
-                from: readMoment(window.from, [...segments, "from"], read),
-                to: window.to && readMoment(window.to, [...segments, "to"], read),
-              };
+          if (window.type === "moment") {
+            if (
+              window.side !== undefined &&
+              window.side !== "left" &&
+              window.side !== "right"
+            )
+              AutoMovieGeometryRigReadingOperations.addFinding(report, {
+                kind: "range",
+                segments: [...segments, "side"],
+                value: window.side,
+                expected: '"left" or "right"',
+                reason: `A moment side must be "left" or "right", not "${String(window.side)}".`,
+                fix: 'Use "left" before a jump or "right" after it, or omit side.',
+              });
+            return { ...window, at: readMoment(window.at, [...segments, "at"], read) };
+          }
+          return {
+            ...window,
+            from: readMoment(window.from, [...segments, "from"], read),
+            to: window.to && readMoment(window.to, [...segments, "to"], read),
+          };
         }
         case "body":
         case "bounds":
@@ -133,8 +149,8 @@ export function readNumbers(
           return value;
       }
     },
-    (segments: Reading.ReadingPath): void =>
-      Reading.addFinding(report, {
+    (segments: AutoMovieGeometryRigReadingOperations.ReadingPath): void =>
+      AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "unsupported",
         segments,
         value: `${segments[segments.length - 1]}`,

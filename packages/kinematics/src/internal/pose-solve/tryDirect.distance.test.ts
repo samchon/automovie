@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -19,6 +20,7 @@ import { beginPose } from "./beginPose";
 import { heldShift } from "./heldShift";
 import { holdPose } from "./holdPose";
 import { holdVelocity } from "./holdVelocity";
+import { keepsPins } from "./keepsPins";
 import { rateRows } from "./rateRows";
 import { readState } from "./readState";
 import { searchPose } from "./searchPose";
@@ -50,6 +52,278 @@ function linear(distance: number, offset: number, stated: boolean, measure: bool
 }
 
 describe("A projected translation and the local trust region", (): void => {
+  test.each([0, 1e-6, -1e-6])("position pins reverse a baseline with offset %s radians", (offset) => {
+    const sites = [
+      { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0.3, z: 0 }, { x: 0, y: 0, z: 0.25 },
+    ].map((position, i) => ({ id: "point" + i, frame: { ...TRIAL_ORIGIN, position } }));
+    const rig = createBlockRig({ id: "moving", half, mass: 1, sites });
+    const c = Math.cos(offset);
+    const s = Math.sin(offset);
+    const given = stateBodies({
+      bodies: [{ rig }],
+      statements: sites.map(({ id, frame: { position: { x, y, z } } }) =>
+        wishFrame({ id: "pin-" + id, of: onBody("moving", id), hold: {
+          x: -c * x + s * y, y: -s * x - c * y, z,
+        } })),
+    });
+    const result = AutoMovieKinematicsPoseSolve.solve(askPose(given, { rounds: 1 }));
+    assert.ok(result.success);
+    assert.equal(result.value.rounds, 0);
+    assert.equal(result.value.answers.length, 3 * sites.length);
+    assert.ok(result.value.answers.every(({ outcome }) => outcome.type === "met"));
+    const { rotation } = result.value.pose.bodies[0]!.root;
+    assert.ok(Math.abs(Math.abs(rotation.z) - Math.cos(offset / 2)) < 1e-12);
+    assert.ok(Math.abs(rotation.w * Math.sign(rotation.z) + Math.sin(offset / 2)) < 1e-12);
+  });
+
+  test.each([8, 16])("%i position pins determine a proper root turn in one placement", (count) => {
+    const sites = Array.from({ length: count }, (_, i) => ({
+      id: "point" + i,
+      frame: { ...TRIAL_ORIGIN, position: { x: (i % 2) / 10, y: ((i >> 1) % 2) / 10, z: i / (10 * count) } },
+    }));
+    const rig = createBlockRig({ id: "moving", half, mass: 1, sites });
+    for (const reflect of [false, true]) {
+      const given = stateBodies({
+        bodies: [{ rig }],
+        statements: sites.map(({ id, frame: { position: { x, y, z } } }) =>
+          wishFrame({ id: "pin-" + id, of: onBody("moving", id), hold: {
+            x: 1 - y, y: 2 + x, z: 3 + (reflect ? -z : z),
+          } })),
+      });
+      const result = AutoMovieKinematicsPoseSolve.solve(askPose(given, { rounds: 1 }));
+      assert.ok(result.success);
+      if (reflect) {
+        assert.ok(result.value.answers.some(({ outcome }) => outcome.type !== "met"));
+        continue;
+      }
+      assert.equal(result.value.rounds, 0);
+      assert.equal(result.value.answers.length, 3 * count);
+      assert.ok(result.value.answers.every(({ outcome }) => outcome.type === "met"));
+      const { position, rotation } = result.value.pose.bodies[0]!.root;
+      assert.ok(Math.abs(position.x - 1) + Math.abs(position.y - 2) + Math.abs(position.z - 3) < 1e-12);
+      assert.ok(Math.abs(rotation.z - Math.SQRT1_2) < 1e-12);
+      assert.ok(Math.abs(rotation.w - Math.SQRT1_2) < 1e-12);
+    }
+  });
+
+  test.each([8, 16])("%i projected hinge targets take the admissible root even across a forbidden arc", (count) => {
+    const tip = onBody("lever", "tip");
+    for (let i = 0; i < count; ++i) {
+      const sign = i % 2 === 0 ? 1 : -1;
+      const tangent = i % 4 >= 2;
+      const degrees = tangent ? 90 : 150;
+      const range = { least: -360 * count, most: 360 * count };
+      const given = stateBodies({
+        bodies: [{ rig: drawChain("lever", [{ length: 1, freedom: { range } }]), fixed: true }],
+        statements: [
+          wishFrame({ id: "across", of: tip, hold: { z: sign * (tangent ? 1 : 0.5) } }),
+          wishFrame({ id: "behind", of: tip, hold: { y: { type: "bounded", most: tangent ? 0.1 : -0.25 } } }),
+        ],
+      });
+      const result = AutoMovieKinematicsPoseSolve.solve(askPose(given, { rounds: 1 }));
+      assert.ok(result.success);
+      assert.equal(result.value.rounds, 0);
+      assert.ok(result.value.answers.every(({ outcome }) => outcome.type === "met"));
+      assert.ok(Math.abs(result.value.pose.bodies[0]!.values[0]! - sign * degrees) < 1e-9);
+    }
+  });
+
+  test("a distance sphere and a stop admit only the negative hinge branch", () => {
+    const given = stateBodies({
+      bodies: [
+        { rig: drawChain("lever", [{ length: 1, freedom: { range: { least: -170, most: 20 } } }]), fixed: true },
+        { rig: createBlockRig({ id: "point", half, mass: null, sites: [] }), fixed: true,
+          place: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } },
+      ],
+      statements: [{
+        type: "goal", id: "distance", when: { type: "moment", at: atMoment("start") },
+        aim: {
+          type: "measure", measure: { type: "distance", from: onBody("point"), to: onBody("lever", "tip") },
+          within: { least: 1, most: 1 },
+        },
+      }],
+    });
+    const solved = AutoMovieKinematicsPoseSolve.solve(askPose(given, { rounds: 1 }));
+    assert.ok(solved.success);
+    assert.equal(solved.value.rounds, 0);
+    assert.ok(Math.abs(solved.value.pose.bodies[0]!.values[0]! + 60) < 1e-9);
+  });
+
+  test.each([-125, 125])("an orientation alone pivots by %d degrees without moving a free root", (degrees) => {
+    const position = { x: 0.3, y: -0.4, z: 0.2 };
+    const given = stateBodies({
+      bodies: [{ rig: station(0.1), place: { ...TRIAL_ORIGIN, position } }],
+      statements: [wishFrame({
+        id: "turn", of: onBody("moving", "corner"), hold: { turnX: 0, turnY: 0, turnZ: degrees },
+      })],
+    });
+    const result = AutoMovieKinematicsPoseSolve.solve(askPose(given, { rounds: 1 }));
+    assert.ok(result.success);
+    assert.deepEqual(result.warnings ?? [], []);
+    assert.equal(result.value.rounds, 0);
+    assert.deepEqual(result.value.answers.map(({ outcome }) => outcome.type), ["met", "met", "met"]);
+    const root = result.value.pose.bodies[0]!.root;
+    assert.deepEqual(root.position, position);
+    const wanted = turnBy("z", degrees);
+    for (const name of ["x", "y", "z", "w"] as const)
+      assert.ok(Math.abs(root.rotation[name] - wanted[name]) < 1e-12);
+  });
+
+  test.each([-125, 125])("an on-axis site fixes a hinge at %d degrees from either side of a hold", (degrees) => {
+    for (const reverse of [false, true]) {
+      const tip = onBody("pivot", "tip");
+      const anchor = onBody("stand");
+      const given = stateBodies({
+        bodies: [
+          { rig: drawChain("pivot", [{ length: 0.4, direction: { x: 0, y: 1, z: 0 } }]), fixed: true },
+          { rig: createBlockRig({ id: "stand", half, mass: null, sites: [] }), fixed: true },
+        ],
+        statements: [wishFrame({
+          id: "turn", around: reverse ? tip : anchor, of: reverse ? anchor : tip,
+          hold: { turnX: 0, turnY: reverse ? -degrees : degrees, turnZ: 0 },
+        })],
+      });
+      const result = AutoMovieKinematicsPoseSolve.solve(askPose(given, { rounds: 1 }));
+      assert.ok(result.success);
+      assert.deepEqual(result.warnings ?? [], []);
+      assert.equal(result.value.rounds, 0);
+      assert.deepEqual(result.value.answers.map(({ outcome }) => outcome.type), ["met", "met", "met"]);
+      assert.ok(Math.abs(result.value.pose.bodies[0]!.values[0]! - degrees) < 1e-12);
+    }
+  });
+
+  test("the orientation of a hinge cannot excuse a missed position on the same frame", () => {
+    const given = stateBodies({
+      bodies: [{ rig: drawChain("lever", [{ length: 0.4 }]), fixed: true }],
+      statements: [wishFrame({
+        id: "turn", of: onBody("lever", "tip"),
+        hold: { x: 0.1, y: 0, z: 0.4, turnX: 90, turnY: 0, turnZ: 0 },
+      })],
+    });
+    const result = AutoMovieKinematicsPoseSolve.solve(askPose(given, { rounds: 1 }));
+    assert.ok(result.success);
+    assert.ok(result.value.answers.some(({ outcome }) => outcome.type !== "met"));
+  });
+
+  test("an exact relative turn places an offset site in either direction without a search round", () => {
+    for (const reverse of [false, true]) {
+      const anchor = onBody("stand");
+      const corner = onBody("moving", "corner");
+      const held = (value: number) => ({ type: "held" as const, value });
+      const given = stateBodies({
+        bodies: [
+          { rig: station(0.1) },
+          { rig: createBlockRig({ id: "stand", half, mass: null, sites: [] }),
+            fixed: true, place: { rotation: turnBy("z", 90), position: { x: 1, y: 0, z: 0 } } },
+        ],
+        statements: [{
+          type: "relation", id: "offset", meet: "frames",
+          a: reverse ? corner : anchor, b: reverse ? anchor : corner,
+          during: { type: "interval", from: atMoment("start"), to: null },
+          hold: { x: held(0.2), y: held(0), z: held(0), turnX: held(90), turnY: held(0), turnZ: held(0) },
+        }],
+      });
+      const result = AutoMovieKinematicsPoseSolve.solve(askPose(given, { rounds: 1 }));
+      assert.ok(result.success);
+      assert.equal(result.value.rounds, 0);
+      assert.deepEqual(result.warnings ?? [], []);
+      assert.deepEqual(result.value.answers.map(({ outcome }) => outcome.type), Array(6).fill("met"));
+      const { position, rotation } = result.value.pose.bodies[0]!.root;
+      // The stand's X points up. The corner is 0.1 m along local -Y,
+      // which the two opposite quarter turns take to opposite Z axes.
+      const sign = reverse ? -1 : 1;
+      assert.ok(Math.abs(position.x - 1) < 1e-12);
+      assert.ok(Math.abs(position.y - sign * 0.2) < 1e-12);
+      assert.ok(Math.abs(position.z - sign * 0.1) < 1e-12);
+      assert.ok(Math.abs(rotation.w - 0.5) < 1e-12);
+      assert.ok(Math.abs(rotation.x - sign * 0.5) < 1e-12);
+      assert.ok(Math.abs(rotation.y - sign * 0.5) < 1e-12);
+      assert.ok(Math.abs(rotation.z - 0.5) < 1e-12);
+    }
+  });
+
+  test("a kept frame restores a free root from its earlier offset site, including its nonzero turn", () => {
+    const kept = { type: "kept", at: atMoment("start") } as const;
+    const given = stateBodies({
+      bodies: [{ rig: station(0.1) }],
+      statements: [wishFrame({
+        id: "return", of: onBody("moving", "corner"),
+        when: { type: "moment", at: atMoment("last") },
+        hold: { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept },
+      })],
+    });
+    const moment = given.staging.moments.findIndex(({ statement }) => statement?.path.at(-1) === "start");
+    assert.ok(moment >= 0);
+    for (const x of [0.4, -0.2, 0.4]) {
+      const earlier = { position: { x, y: 0.8, z: -0.3 }, rotation: turnBy("x", 90) };
+      const pose = { bodies: [{ ...given.pose.bodies[0]!, root: earlier }] };
+      const result = AutoMovieKinematicsPoseSolve.solve(askPose(given, {
+        second: 1, side: "left", rounds: 1, kept: [{ moment, pose }],
+      }));
+      assert.ok(result.success);
+      assert.equal(result.value.rounds, 0);
+      assert.deepEqual(result.warnings ?? [], []);
+      assert.deepEqual(result.value.answers.map(({ outcome }) => outcome.type), Array(6).fill("met"));
+      const { position, rotation } = result.value.pose.bodies[0]!.root;
+      for (const axis of ["x", "y", "z"] as const)
+        assert.ok(Math.abs(position[axis] - earlier.position[axis]) < 1e-12);
+      for (const axis of ["x", "y", "z", "w"] as const)
+        assert.ok(Math.abs(rotation[axis] - earlier.rotation[axis]) < 1e-12);
+    }
+  });
+
+  test("a stationary local reference determines one free hinge and leaves the other coordinate fixed", () => {
+    for (const length of [0.25, 1]) {
+      const given = stateBodies({
+        bodies: [
+          { rig: drawChain("lever", [{ length }, { length }]), fixed: true },
+          { rig: createBlockRig({ id: "table", half, mass: null, sites: [] }), fixed: true,
+            place: { rotation: turnBy("x", 90), position: { x: 0, y: length, z: 0 } } },
+        ],
+        statements: [wishFrame({ id: "lock", around: onBody("table"), of: onBody("lever", "tip"),
+          hold: { x: 0, y: length, z: 0 } })],
+      });
+      const props = askPose({ ...given, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(1) }] });
+      const result = AutoMovieKinematicsPoseSolve.solve({ ...props, rounds: 1 });
+      assert.ok(result.success);
+      assert.deepEqual(result.warnings ?? [], []);
+      assert.equal(result.value.rounds, 0);
+      assert.deepEqual(result.value.answers.map(({ outcome }) => outcome.type), ["met", "met", "met"]);
+      const values = result.value.pose.bodies[0]!.values;
+      assert.equal(values[0], 0);
+      assert.ok(Math.abs(values[1]! - 90) < 1e-12);
+      const coupled = AutoMovieKinematicsPoseSolve.solve(askPose(given));
+      assert.ok(coupled.success && coupled.value.rounds > 0);
+      assert.ok(coupled.value.answers.every(({ outcome }) => outcome.type === "met"));
+    }
+  });
+
+  test("a half turn brings an offset site to its pin from either side of the hold", () => {
+    for (const reverse of [false, true]) {
+      const pin = onBody("base");
+      const site = onBody("moving", "corner");
+      const given = stateBodies({
+        bodies: [
+          { rig: station(0.1) },
+          { rig: createBlockRig({ id: "base", half, mass: null, sites: [] }),
+            fixed: true, place: { rotation: turnBy("x", 180), position: { x: 0, y: 0.5, z: 0 } } },
+        ],
+        statements: [{
+          type: "relation", id: "pin", meet: "frames",
+          a: reverse ? site : pin, b: reverse ? pin : site,
+          during: { type: "interval", from: atMoment("start"), to: null }, hold: {},
+        }],
+      });
+      const found = AutoMovieKinematicsPoseSolve.solve(askPose(given, { rounds: 1 }));
+      assert.ok(found.success);
+      assert.deepEqual(found.warnings ?? [], []);
+      assert.ok(found.value.answers.length && found.value.answers.every(({ outcome }) => outcome.type === "met"));
+      const { position, rotation } = found.value.pose.bodies[0]!.root;
+      assert.ok(Math.abs(position.y - 0.4) < 1e-12);
+      assert.ok(Math.abs(rotation.w) < 1e-12);
+    }
+  });
+
   test("a pin closes the full displacement on turned axes without spending another round", () => {
     const rotation = turnBy("z", 90);
     const given = stateBodies({
@@ -76,8 +350,30 @@ describe("A projected translation and the local trust region", (): void => {
     const found = AutoMovieKinematicsPoseSolve.solve(props);
     assert.ok(found.success && found.value.rounds <= 1);
     const { x, y, z } = found.value.pose.bodies[0]!.root.position;
-    assert.ok(Math.hypot(x, y, z) <= given.staging.staging.tolerance.distance);
+    assert.ok(AutoMovieGeometryMath.hypot(x, y, z) <= given.staging.staging.tolerance.distance);
     assert.ok(found.value.answers.length >= 3 && found.value.answers.every(({ outcome }) => outcome.type === "met"));
+  });
+
+  test("a pin correction cannot trade a held turn for a smaller translation", () => {
+    for (const axis of ["x", "y", "z"] as const) {
+      const given = stateBodies({
+        bodies: [{ rig: station(0.1) }],
+        statements: [{
+          type: "relation", id: "pin", a: TRIAL_WORLD, b: onBody("moving"), meet: "frames",
+          during: { type: "interval", from: atMoment("start"), to: null }, hold: {},
+        }],
+      });
+      const problem = stateProblem(askPose(given));
+      const at = (x: number, angle: number) => readState(problem, { bodies: [{
+        ...given.pose.bodies[0]!, root: { position: { x, y: 0, z: 0 }, rotation: turnBy(axis, angle) },
+      }] });
+      const { distance, angle } = given.staging.staging.tolerance;
+      const before = at(3 * distance, 0);
+      const closer = at(0, 2 * angle);
+      assert.equal(keepsPins(before, closer), false);
+      assert.equal(keepsPins(closer, before), false);
+      assert.equal(keepsPins(before, at(0.9 * distance, 0.9 * angle)), true);
+    }
   });
 
   test("two pins share their translation and velocity without moving an already held pin outside", () => {
@@ -476,6 +772,17 @@ describe("A projected translation and the local trust region", (): void => {
       const z = current.pose.bodies[0]!.root.position.z;
       assert.ok(Math.abs(z - sign * 0.3) <= 0.001, JSON.stringify({ z, sign, misses: current.misses }));
       assert.ok(current.misses[1]!.most <= 1 && current.misses[2]!.most > 1);
+      assert.deepEqual([...problem.findings, ...current.findings], []);
+      const solved = AutoMovieKinematicsPoseSolve.solve(problem.props);
+      assert.ok(solved.success);
+      assert.deepEqual(solved.warnings ?? [], []);
+      assert.equal(solved.value.pose.bodies[0]!.root.position.z, z);
+      const outcome = (id: string) => solved.value.answers.find(
+        ({ statement }) => statement === request.numbers.get(id),
+      )?.outcome.type;
+      assert.equal(outcome("touch"), "met");
+      assert.ok(solved.value.answers.some(({ statement, outcome }) =>
+        statement === request.numbers.get("move") && outcome.type !== "met"));
     }
   });
 

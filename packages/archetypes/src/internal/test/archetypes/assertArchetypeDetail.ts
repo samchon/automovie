@@ -12,8 +12,8 @@ import { isDeepStrictEqual } from "node:util";
 import { assertDetailSurface } from "./assertDetailSurface";
 import { prepareArchetype } from "./prepareArchetype";
 import { drawnPoints } from "./drawnPoints";
+import { readDrawingOccurrences } from "./readDrawingOccurrences";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
-import { showsPart } from "./showsPart";
 
 /**
  * Compare one pair of declarations made with the same dimensions and seed.
@@ -29,6 +29,7 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
   /** Published part names whose visible geometry changed. */
   drawn: ReadonlySet<string>;
   names: readonly string[];
+  shows: ReturnType<typeof readDrawingOccurrences>["shows"];
   before: ReturnType<typeof drawnPoints>;
   after: ReturnType<typeof drawnPoints>;
   dimensions: IAutoMovieModelPublication.IRest["dimensions"];
@@ -69,17 +70,12 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
     };
     assert.deepEqual(pose(detail.reader), pose(base.reader));
   }
-  const enabled = ({ when }: IAutoMovieModelDeclaration.IOccurrence): boolean =>
-    !when || ("axis" in when ? [when] : when).every(({ axis, option }) => {
-      const selected = detail.model.provenance.models[axis];
-      return typeof option === "string" ? option === selected : selected !== undefined && option.includes(selected);
-    });
-  const active = (high.drawings ?? []).filter(enabled);
+  const { parts: stated, drawings: active, mirrors, shows } = readDrawingOccurrences(high, detail.model);
   const names = active.map(({ part }) => typeof part === "string" ? part : part.path[0]!);
   const images = new Map<string, string>();
-  for (const { pairs } of (high.mirrors ?? []).filter(enabled))
+  for (const { pairs } of mirrors)
     for (const [from, to] of Object.entries(pairs)) {
-      if (!names.includes(from) || high.parts.some((part) => part.id === to && enabled(part))) continue;
+      if (!names.includes(from) || stated.some((part) => part.id === to)) continue;
       names.push(to);
       images.set(to, images.get(from) ?? from);
     }
@@ -96,12 +92,12 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
     const grouped = active.some(({ part, form }, j) => {
       if (form.type !== "group" && !(form.type === "finish" && several(form))) return false;
       const target = names[j]!;
-      if (!showsPart(high, target, name, base.model.dimensions) && !names.some((alias) =>
-        images.get(alias) === target && showsPart(high, alias, name, base.model.dimensions))) return false;
+      if (!shows(target, name) && !names.some((alias) =>
+        images.get(alias) === target && shows(alias, name))) return false;
       if (typeof part === "string" || part.feature === undefined) return true;
       if (typeof part.feature === "number") return part.feature === ordinal;
       return typeof part.feature === "string" &&
-        high.parts.find(({ id }) => id === target)?.features?.[part.feature] === ordinal;
+        stated.find(({ id }) => id === target)?.features?.[part.feature] === ordinal;
     });
     assertDetailSurface(geometry.mesh, id, grouped);
     const read = (reader: IAutoMovieModelReader): IAutoMovieMesh => {
@@ -153,9 +149,9 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
     return { base: read(base.reader, original), detailed: read(detail.reader, parts) };
   };
   for (const image of images.keys())
-    assert.ok([...drawn].some((id) => showsPart(high, image, id, base.model.dimensions)), image);
-  return { base: original, detailed: parts, drawn, names,
-    before: drawnPoints(low, base), after: drawnPoints(high, detail), dimensions: base.model.dimensions, extent };
+    assert.ok([...drawn].some((id) => shows(image, id)), image);
+  return { base: original, detailed: parts, drawn, names, shows,
+    before: drawnPoints(low, base, shows), after: drawnPoints(high, detail, shows), dimensions: base.model.dimensions, extent };
 }
 
 /** The volume in a closed surface. */

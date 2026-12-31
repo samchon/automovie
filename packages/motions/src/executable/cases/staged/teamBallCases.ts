@@ -23,7 +23,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { dribbles } from "./dribbles";
@@ -77,9 +77,9 @@ function spiked(side: AutoMovieBodySide): IStagedCase {
   return companyCase(named("volleyballSpike", side), {
     seconds: 3.2, persons: [{ id: "a", moves: true }], things: () => [ballAct.ball("volleyball")],
     does: () => [
-      jumpWay({ flight: 0.5 }),
+      jumpWay({ flight: 0.5, ahead: 0 }),
       ...overhead(side, { meets: place(0.2, 2.3, 0.42), toward: v(0, -0.45, 0.89), leaves: 15, through: place(0.02, 1.55, 0.55), waits: true, preparation: at("goes/takeoff"), delivery: at("goes/air") }),
-      seen.moved(onPart("a"), "goes/still", "hit/contact", { least: limbs.leg(0.216) }, AXES.up), seen.moved(`${side}Palm`, "hit/contact", "hit/finish", { most: limbs.arm(-0.345) }, AXES.up), ballAct.LANDS,
+      bodySeen.moved(onPart("a"), "goes/still", "hit/contact", { least: limbs.leg(0.216) }, AXES.up), bodySeen.moved(`${side}Palm`, "hit/contact", "hit/finish", { most: limbs.arm(-0.345) }, AXES.up), ballAct.LANDS,
     ],
   });
 }
@@ -94,7 +94,7 @@ function overhead(side: AutoMovieBodySide, { meets, toward, leaves, through, ...
       chest: [turned(-40), turned(5), turned(25)], returns: [ballAct.hangs("a", side, 0)],
     }),
     bodyWish.looks("the palm looks ahead", "a", palm, { at: at("hit/contact"), from: at("hit/turn") }, toward),
-    seen.past(palm, "crown", AXES.up, "hit/contact", { least: limbs.metre(0.05) }), seen.past(palm, `${side}UpperArm`, AXES.ahead, "hit/contact", { least: 0 }), seen.past(`${other}UpperArm`, `${side}UpperArm`, AXES.ahead, "hit/turn", { least: limbs.leg(0.054) }),
+    bodySeen.past(palm, "crown", AXES.up, "hit/contact", { least: limbs.metre(0.05) }), bodySeen.past(palm, `${side}UpperArm`, AXES.ahead, "hit/contact", { least: 0 }), bodySeen.past(`${other}UpperArm`, `${side}UpperArm`, AXES.ahead, "hit/turn", { least: limbs.leg(0.054) }),
   ];
 }
 
@@ -109,7 +109,7 @@ function thrownAtGoal(side: AutoMovieBodySide): IStagedCase {
       ...ballAct.throws({
         kind: "handball", hands: [{ side, lies: place(-0.05, -0.3, -1) }], release: place(0.25, 1.8, 0.72), back: place(-0.12, -0.12, -0.74), leaves: { target: worldAt(goal), arrives: 0.5 }, preparation: at("goes/plants"), delivery: 0.22, chest: [turned(-45), turned(12)], returns: 0.35,
       }),
-      seen.past(`${side}Hand`, `${side}UpperArm`, AXES.ahead, "throw/turn", { most: 0 }), seen.past(`${other}UpperArm`, `${side}UpperArm`, AXES.ahead, "throw/turn", { least: limbs.leg(0.054) }), ballAct.LANDS,
+      bodySeen.past(`${side}Hand`, `${side}UpperArm`, AXES.ahead, "throw/turn", { most: 0 }), bodySeen.past(`${other}UpperArm`, `${side}UpperArm`, AXES.ahead, "throw/turn", { least: limbs.leg(0.054) }), ballAct.LANDS,
     ],
   });
 }
@@ -119,7 +119,7 @@ function block(): IStagedCase {
   return companyCase("sport-ball-volleyballBlock", {
     seconds: 3.2, persons: [{ id: "a", moves: true }],
     does: () => [
-      jumpWay({ flight: 0.5 }),
+      jumpWay({ flight: 0.5, ahead: 0 }),
       ...SIDES.flatMap((side) => {
         const { place } = sidedOf(side);
         const palm = `${side}Palm`;
@@ -127,7 +127,7 @@ function block(): IStagedCase {
           propAct.shapes(`the ${side} fingers spread`, at("goes/still"), side, FINGERS.five, 0.5, null),
           bodyWish.goes(`the ${side} hand waits`, "a", palm, { at: at("goes/low"), from: at("goes/still") }, { ...place(0.25, 1.3, 0.35) }), bodyWish.goes(`the ${side} hand is over the net`, "a", palm, { at: at("goes/air"), from: at("goes/low") }, place(0.16, 2.27, 0.3)),
           bodyWish.looks(`the ${side} palm looks ahead`, "a", palm, { at: at("goes/air"), from: at("goes/low") }, v(0, -0.3, 0.95)), propAct.passes(`the ${side} hand hangs`, at("goes/land"), [ballAct.hangs("a", side, 0, 0.7)]),
-          seen.past(palm, "crown", AXES.up, "goes/air", { least: limbs.metre(0.15) }), seen.past(palm, `${side}UpperArm`, AXES.ahead, "goes/air", { least: 0 }),
+          bodySeen.past(palm, "crown", AXES.up, "goes/air", { least: limbs.metre(0.15) }), bodySeen.past(palm, `${side}UpperArm`, AXES.ahead, "goes/air", { least: 0 }),
         ];
       }),
     ],
@@ -144,7 +144,7 @@ function authored(): IStagedCase {
       { name: "home", arrives: 0.6, ...setCase.STANDS },
     ],
     contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
-    also: SIDES.flatMap((side) => [seen.past(`${side}Hand`, "crown", AXES.up, "set/stroke", { least: 0 }), seen.past(`${side}Hand`, `${side}UpperArm`, AXES.ahead, "set/stroke", { least: 0 })]),
+    also: SIDES.flatMap((side) => [bodySeen.past(`${side}Hand`, "crown", AXES.up, "set/stroke", { least: 0 }), bodySeen.past(`${side}Hand`, `${side}UpperArm`, AXES.ahead, "set/stroke", { least: 0 })]),
   });
 }
 
@@ -163,9 +163,9 @@ function dug(name: string): IStagedCase {
       ...SIDES.flatMap((side) => [
         bodyWish.bends(`the ${side} arm is long`, "a", `${side}LowerArm`, { at: contact, from: at("hit/turn") }, 5),
         // The forearms fall ahead by 10 to 60 degrees.
-        seen.leans(`${side}LowerArm`, `${side}Hand`, v(0, -1, 0), "hit/contact", { least: 30, most: 80 }), seen.moved(`${side}Hand`, "hit/turn", "hit/contact", { least: limbs.arm(0.087) }, AXES.up),
+        bodySeen.leans(`${side}LowerArm`, `${side}Hand`, v(0, -1, 0), "hit/contact", { least: 30, most: 80 }), bodySeen.moved(`${side}Hand`, "hit/turn", "hit/contact", { least: limbs.arm(0.087) }, AXES.up),
       ]),
-      seen.apart("leftPalm", "rightPalm", "hit/contact", { most: limbs.arm(0.103) }), ballAct.LANDS,
+      bodySeen.apart("leftPalm", "rightPalm", "hit/contact", { most: limbs.arm(0.103) }), ballAct.LANDS,
     ],
   });
 }
@@ -181,14 +181,14 @@ function set(name: string): IStagedCase {
         end: middleOf(["leftPalm", "rightPalm"]), striker: { bodies: ["a"] }, struck: { body: "ball", frame: BALL, radius: r * Math.sqrt(1 - far * far) }, meets, normal: v(0, 0.8, 0.6), toward: v(0, 0.95, 0.31), waits: false,
         back: v(0, 1.7, 0.16), through: v(0, 1.98, 0.32), leaves: 5.5, preparation: 0.6, delivery: COMES - 0.9, finish: 0.25, returns: SIDES.map((side) => ballAct.hangs("a", side, 0)),
       }),
-      ...sinks(-0.1, -0.05), seen.apart("leftPalm", "rightPalm", "hit/contact", { least: limbs.arm(0.173), most: limbs.arm(0.379) }),
+      ...sinks(-0.1, -0.05), bodySeen.apart("leftPalm", "rightPalm", "hit/contact", { least: limbs.arm(0.173), most: limbs.arm(0.379) }),
       ...SIDES.flatMap((side) => {
         const { out, place } = sidedOf(side);
         const palm = `${side}Palm`;
         return [
           propAct.shapes(`the ${side} fingers round`, BEGIN, side, FINGERS.cupped, 0.4, null), bodyWish.looks(`the ${side} palm looks at the ball`, "a", palm, { at: at("hit/contact"), from: at("hit/turn") }, place(-far, 0.6, 0.46)),
           bodyWish.goes(`the ${side} hand lies at its side`, "a", palm, { at: at("hit/contact"), from: at("hit/turn") }, { x: out * far * r }),
-          seen.past(palm, "crown", AXES.up, "hit/contact", { least: 0 }), seen.past(`${side}MiddleTip`, `${side}Hand`, AXES.up, "hit/contact", { least: 0 }), seen.past(palm, `${side}UpperArm`, AXES.ahead, "hit/contact", { least: 0 }),
+          bodySeen.past(palm, "crown", AXES.up, "hit/contact", { least: 0 }), bodySeen.past(`${side}MiddleTip`, `${side}Hand`, AXES.up, "hit/contact", { least: 0 }), bodySeen.past(palm, `${side}UpperArm`, AXES.ahead, "hit/contact", { least: 0 }),
         ];
       }),
       ballAct.LANDS,
@@ -203,8 +203,8 @@ function threwIn(name: string, leaves: ballAct.IThrow["leaves"], degrees: number
     does: () => [
       ...ballAct.throws({ kind: "football", hands: [{ side: "left", lies: v(0.85, -0.1, -0.7) }, { side: "right", lies: v(-0.85, -0.1, -0.7) }], release: v(0, 2, 0.28), back: v(0, -0.26, -0.46), leaves, preparation: 0.7, delivery: 0.26, finish: 0.3 }),
       bodyWish.goes("the trunk goes back", "a", "chest", { at: at("throw/turn"), from: BEGIN }, { z: -0.1 }), bodyWish.goes("the trunk comes", "a", "chest", { at: at("throw/release"), from: at("throw/turn") }, { z: 0.1 }),
-      seen.moved("head", "throw/turn", "throw/release", { least: limbs.leg(0.108) }, AXES.ahead), ...ballAct.rises("throw", degrees),
-      ...SIDES.flatMap((side) => [seen.past(`${side}Hand`, "head", AXES.ahead, "throw/turn", { most: 0 }), seen.past(`${side}Hand`, "crown", AXES.up, "throw/release", { least: 0 })]), ballAct.LANDS,
+      bodySeen.moved("head", "throw/turn", "throw/release", { least: limbs.leg(0.108) }, AXES.ahead), ...ballAct.rises("throw", degrees),
+      ...SIDES.flatMap((side) => [bodySeen.past(`${side}Hand`, "head", AXES.ahead, "throw/turn", { most: 0 }), bodySeen.past(`${side}Hand`, "crown", AXES.up, "throw/release", { least: 0 })]), ballAct.LANDS,
     ],
   });
 }
@@ -217,7 +217,7 @@ function bouncePass(): IStagedCase {
       ...ballAct.throws({
         kind: "basketball", hands: ballAct.PUSHES, release: v(0, 1.05, 0.5), back: v(0, 0.1, -0.26), leaves: { target: worldAt(v(0, ballAct.RADIUS.basketball, 2.5)), arrives: 0.45 }, preparation: 0.55, delivery: 0.2, finish: 0.3,
       }),
-      { ...after("up again", at("throw/arrival"), 0.2), location: here() }, seen.moved(BALL, "throw/turn", "throw/release", { least: limbs.metre(0.1) }, AXES.ahead), seen.moved(BALL, "throw/arrival", "up again", { least: limbs.metre(0.1) }, AXES.up), ballAct.LANDS,
+      { ...after("up again", at("throw/arrival"), 0.2), location: here() }, bodySeen.moved(BALL, "throw/turn", "throw/release", { least: limbs.metre(0.1) }, AXES.ahead), bodySeen.moved(BALL, "throw/arrival", "up again", { least: limbs.metre(0.1) }, AXES.up), ballAct.LANDS,
     ],
   });
 }
@@ -232,7 +232,7 @@ function setShot(): IStagedCase {
         preparation: 0.7, delivery: 0.3,
       }),
       bodyWish.goes("the hips sink", "a", undefined, { at: at("throw/turn"), from: BEGIN }, { y: 0.8, z: -0.09 }), bodyWish.goes("the hips rise", "a", undefined, { at: at("throw/release"), from: at("throw/turn") }, { y: limbs.HIPS, z: 0.01 }),
-      seen.moved("hips", STAGE_START.id, "throw/turn", { most: limbs.leg(-0.087) }, AXES.up), seen.past("rightHand", "crown", AXES.up, "throw/release", { least: 0 }), ballAct.LANDS,
+      bodySeen.moved("hips", STAGE_START.id, "throw/turn", { most: limbs.leg(-0.087) }, AXES.up), bodySeen.past("rightHand", "crown", AXES.up, "throw/release", { least: 0 }), ballAct.LANDS,
     ],
   });
 }
@@ -241,7 +241,7 @@ function setShot(): IStagedCase {
 function sinks(y: number, z: number): readonly IAutoMovieStagingStatement[] {
   return [
     bodyWish.goes("the hips sink", "a", undefined, { at: at("hit/turn"), from: BEGIN }, { y: limbs.HIPS + y, z }), bodyWish.goes("the hips rise", "a", undefined, { at: at("hit/contact"), from: at("hit/turn") }, { y: limbs.HIPS + y / 2, z: z / 2 }),
-    bodyWish.goes("the hips are up", "a", undefined, { at: at("hit/end"), from: at("hit/contact") }, { y: limbs.HIPS, z: 0 }), seen.moved("hips", STAGE_START.id, "hit/turn", { most: limbs.metre(y + 0.04) }, AXES.up),
+    bodyWish.goes("the hips are up", "a", undefined, { at: at("hit/end"), from: at("hit/contact") }, { y: limbs.HIPS, z: 0 }), bodySeen.moved("hips", STAGE_START.id, "hit/turn", { most: limbs.metre(y + 0.04) }, AXES.up),
   ];
 }
 

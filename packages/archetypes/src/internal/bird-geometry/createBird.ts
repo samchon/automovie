@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import type { AutoMovieArchetypeBird } from "../models/animals/wildlife/AutoMovieArchetypeBird";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BIRD_BANDS } from "./BIRD_BANDS";
 import { BIRD_UNITS } from "./BIRD_UNITS";

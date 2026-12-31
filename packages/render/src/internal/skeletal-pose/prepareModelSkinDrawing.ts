@@ -60,15 +60,21 @@ export function prepareModelSkinDrawing(
       for (const { weigh, write, rest } of skins.values())
         if (!weigh) write(rest, NO_VERTICES, []);
       if (!solves) return;
-      for (const { part, reach, draw } of solversOf().skins) {
+      for (const { part, reach, draw, depends } of solversOf().skins) {
         const skin: ISkin | undefined = skins.get(part);
         if (!skin?.weigh) continue;
         const start: number = onContact ? performance.now() : 0;
         const weights: readonly number[] = skin.weigh();
         if (
-          !skin.laid || !same(skin.laid.frames, posed.frames) || !same(skin.laid.weights, weights)
+          !skin.laid ||
+          !sameDependency(skin.laid.frames, posed, depends) ||
+          !same(skin.laid.weights, weights)
         )
-          skin.laid = { frames: posed.frames.slice(), weights, surface: draw(posed, weights) };
+          skin.laid = {
+            frames: copyDependency(posed, depends),
+            weights,
+            surface: draw(posed, weights),
+          };
         const { surface } = skin.laid;
         skin.write(skin.rest, reach, [{ surface, weight: 1 }]);
         nameSkinMiss(skin.mesh, surface.missed);
@@ -174,8 +180,50 @@ function solvesSkin({ mesh: { contact, skin } }: IDrawnSkin): boolean {
 
 /** Whether two rows of one length hold equal numbers. */
 function same(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+  if (a.length !== b.length) return false;
   for (let i: number = 0; i < a.length; ++i) if (a[i] !== b[i]) return false;
   return true;
+}
+
+/** Whether a pose matches the stored link frames and coordinates that one skin depends on. */
+function sameDependency(
+  stored: Float64Array,
+  posed: Parameters<AutoMovieGeometrySkinKeys.ISkin["draw"]>[0],
+  depends: AutoMovieGeometrySkinKeys.ISkin["depends"],
+): boolean {
+  if (depends === undefined) return same(stored, posed.frames);
+  const { links, coordinates } = depends;
+  if (stored.length !== 7 * links.length + coordinates.length) return false;
+  let cursor: number = 0;
+  for (let i: number = 0; i < links.length; ++i) {
+    const base: number = 7 * links[i]!;
+    for (let k: number = 0; k < 7; ++k)
+      if (stored[cursor++] !== posed.frames[base + k]) return false;
+  }
+  for (let i: number = 0; i < coordinates.length; ++i)
+    if (stored[cursor++] !== posed.values[coordinates[i]!]) return false;
+  return true;
+}
+
+/** Copy only the link frames and coordinates that one skin depends on. */
+function copyDependency(
+  posed: Parameters<AutoMovieGeometrySkinKeys.ISkin["draw"]>[0],
+  depends: AutoMovieGeometrySkinKeys.ISkin["depends"],
+): Float64Array {
+  if (depends === undefined) return posed.frames.slice();
+  const { links, coordinates } = depends;
+  const copied: Float64Array = new Float64Array(
+    7 * links.length + coordinates.length,
+  );
+  let cursor: number = 0;
+  for (let i: number = 0; i < links.length; ++i) {
+    const base: number = 7 * links[i]!;
+    for (let k: number = 0; k < 7; ++k)
+      copied[cursor++] = posed.frames[base + k]!;
+  }
+  for (let i: number = 0; i < coordinates.length; ++i)
+    copied[cursor++] = posed.values[coordinates[i]!]!;
+  return copied;
 }
 
 /**

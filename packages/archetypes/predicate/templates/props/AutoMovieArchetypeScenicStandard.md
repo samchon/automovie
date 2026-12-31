@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeScenicStandard.ts#AutoMovieArchetypeScenicStandard.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeScenicStandard.part` delegates once to `src/internal/templates/props-equipment/hand-prop-parts/declareScenicStandardPart.ts` with `params` and `REFERENCE`. `declareScenicStandardPart` selects `kind` (`"banner"` default or `"roundel"`), resolves `ownSizes` over `reference` (tracking `params.crossbarDiameter` only when not `"roundel"`), merges `params.colors` over `SCENIC_STANDARD_COLORS[kind]`, and expresses shaft, head and seam offsets strictly through symbolic `MEASURE` operations. It emits `shaft` (`rodPiece`), and for `"banner"` emits `crossbar` (`rodPiece`), a `panel` `boxPiece` with `face` and optional `yields: { type: "sheet", along: "y", ...sheet }`, and the `seam` site; for `"roundel"` it omits `crossbar`, `sheet` and `seam` and emits a `rodPiece` disc with `ROUND_DRESSES.rimmedDisc` and `face`. Pieces are dressed via `dressPieces` with `SCENIC_POLE_DRESS`, and `grip` is published through `declareObjectPart`. All helpers reside inside `src/internal/templates/props-equipment/`, `@automovie/interface`, public primitives and public templates without cycles or cross-builder private imports. Inactive branch geometry and optional sheet yields are omitted; no local solver, tolerance, random draw or store executes. Faulty inputs pass unchanged to the compiler and engine owners, which evaluate geometry, mass, drape and clearance.
+
+- satisfied: true

@@ -40,7 +40,8 @@ export function releaseLocks(
     const coordinates: (IAutoMovieStagedCurve | null)[] = [...entry.coordinates];
     /** What runs out in one stretch of time, for all joints that are let go together. */
     const fades: IFade[] = [];
-    for (const { coordinate, interval, value } of own) {
+    const byStart = new Map<number, Map<number, IFade>>();
+    for (const { coordinate, interval, value, next } of own) {
       const life: IAutoMovieMotionInterval = entry.interval;
       const time: IAutoMovieMotionInterval = {
         start: Math.max(life.start, interval.start),
@@ -58,9 +59,7 @@ export function releaseLocks(
         entry,
         coordinate,
         time.end,
-        own
-          .filter((one) => one.coordinate === coordinate)
-          .map((one) => one.interval.start),
+        next === undefined ? [] : [next],
       );
       const [goes, rate]: readonly [Float64Array, Float64Array] = [
         new Float64Array(1),
@@ -83,9 +82,14 @@ export function releaseLocks(
         until,
       );
       if (run === null) continue;
-      let fade: IFade | undefined = fades.find((one) => one.interval.start === time.end && one.interval.end === until);
-      if (fade === undefined)
-        fades.push(fade = { interval: { start: time.end, end: until }, coordinates: entry.coordinates.map(() => null) });
+      let ends = byStart.get(time.end);
+      if (!ends) byStart.set(time.end, (ends = new Map()));
+      let fade = ends.get(until);
+      if (fade === undefined) {
+        fade = { interval: { start: time.end, end: until }, coordinates: entry.coordinates.map(() => null) };
+        ends.set(until, fade);
+        fades.push(fade);
+      }
       fade.coordinates[coordinate] = run;
     }
     for (const fade of fades)
@@ -107,7 +111,8 @@ export function releaseLocks(
 /** A time in which one coordinate stands, with the locks that follow each other in it as one. */
 interface IStand {
   readonly coordinate: number;
-  readonly interval: IAutoMovieMotionInterval;
+  interval: IAutoMovieMotionInterval;
+  next?: number;
   readonly value: number;
 }
 
@@ -122,21 +127,26 @@ function joinStands(
   locked: readonly ILocked[],
 ): ReadonlyMap<number, readonly IStand[]> {
   const stands: Map<number, IStand[]> = new Map();
+  const last = new Map<number, Map<number, IStand>>();
   for (
     const { body, coordinate, interval, value } of
     [...locked].sort((a, b) => a.interval.start - b.interval.start)
   ) {
     let own: IStand[] | undefined = stands.get(body);
     if (own === undefined) stands.set(body, (own = []));
-    const before: number = own.findIndex(
-      (one) => one.coordinate === coordinate && interval.start <= one.interval.end,
-    );
-    if (before === -1) own.push({ coordinate, interval, value });
-    else {
-      const old: IStand = own[before]!;
-      own[before] =
-        { ...old, interval: { start: old.interval.start, end: Math.max(old.interval.end, interval.end) } };
+    let joints = last.get(body);
+    if (!joints) last.set(body, (joints = new Map()));
+    const previous = joints.get(coordinate);
+    if (previous && interval.start <= previous.interval.end) {
+      if (interval.end > previous.interval.end)
+        previous.interval = { start: previous.interval.start, end: interval.end };
+      continue;
     }
+    // Only the first later start can bound a fade, since the locks arrive in time order.
+    if (previous) previous.next = interval.start;
+    const stand: IStand = { coordinate, interval, value };
+    joints.set(coordinate, stand);
+    own.push(stand);
   }
   return stands;
 }

@@ -52,12 +52,14 @@ export function prepareJumpReasons(
   const none: ReadonlySet<number> = new Set();
   let lastBlows: AutoMovieKinematicsBaseChecking.IProps["blows"] | undefined;
   let blowsBySecond: Map<number, number[]> | undefined;
+  let blowKnown: Map<number, ReadonlySet<number>> | undefined;
   return (second, blows) => {
     let hit: readonly number[] | undefined;
     if (blows !== undefined && blows.length > 0) {
       if (blows !== lastBlows) {
         lastBlows = blows;
         blowsBySecond = new Map();
+        blowKnown = new Map();
         for (let i: number = 0; i < blows.length; ++i) {
           const one = blows[i]!;
           let list: number[] | undefined = blowsBySecond.get(one.second);
@@ -71,7 +73,14 @@ export function prepareJumpReasons(
       }
       hit = blowsBySecond!.get(second);
     }
-    if (hit !== undefined && hit.length > 0) return strike(second, hit);
+    if (hit !== undefined && hit.length > 0) {
+      let cached: ReadonlySet<number> | undefined = blowKnown!.get(second);
+      if (cached === undefined) {
+        cached = strike(second, hit);
+        blowKnown!.set(second, cached);
+      }
+      return cached;
+    }
     // Whatever else strikes does it at an edge of its time.
     if (!edges.has(second)) return none;
     let struck: ReadonlySet<number> | undefined = known.get(second);
@@ -139,6 +148,7 @@ function jumpingBodies(
     case "manner":
     case "meeting":
     case "path":
+    case "set":
       return [];
   }
 }

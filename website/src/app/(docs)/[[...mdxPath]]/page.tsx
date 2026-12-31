@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { generateStaticParamsFor, importPage } from "nextra/pages";
 import type { ReactElement } from "react";
 
-import { useMDXComponents as getMDXComponents } from "../../../../mdx-components";
+import { useMDXComponents } from "../../../../mdx-components";
 
 /** What Next passes a page of this route. */
 interface IPageProps {
@@ -30,8 +30,8 @@ export async function generateMetadata(props: IPageProps): Promise<Metadata> {
 }
 
 /** The docs theme's wrapper around a page's content. */
-const Wrapper: NonNullable<ReturnType<typeof getMDXComponents>["wrapper"]> =
-  getMDXComponents().wrapper!;
+const Wrapper: NonNullable<ReturnType<typeof useMDXComponents>["wrapper"]> =
+  useMDXComponents().wrapper!;
 
 /**
  * One MDX page of `src/content`, in the docs theme's wrapper.

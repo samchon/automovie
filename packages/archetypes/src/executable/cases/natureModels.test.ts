@@ -3,12 +3,12 @@ import { describe, test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
-import { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
-import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
-import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeFlower } from "../../templates/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeGrass } from "../../templates/nature/AutoMovieArchetypeGrass";
+import { AutoMovieArchetypeRock } from "../../templates/nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetypeShrub } from "../../templates/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeTree } from "../../templates/nature/AutoMovieArchetypeTree";
 
 describe("a plant drawn within its species' bands", (): void => {
   test("admits band middles, preserves mass, and hinges stems within limits", (): void => {
@@ -121,11 +121,11 @@ describe("a cobble and a boulder", (): void => {
         const mass = fixture.weigh(key).mass;
         if (isBall) {
           assertNear(fixture.port(key, "top").at[1], extent.max.y, `${key} top`);
-          assertNear(mass, (2650 * Math.PI * diameter ** 3) / 6, `${key} ball mass`);
+          assertNear(mass, (2650 * Math.PI * diameter * diameter * diameter) / 6, `${key} ball mass`);
         } else {
           assert.ok(extent.max.y > 0, `${key} irregular height`);
           assertNear(fixture.port(key, "top").at[1], 0.7 * diameter, `${key} top`);
-          assert.ok(mass > 0 && mass < 2650 * diameter ** 3, `${key} irregular mass`);
+          assert.ok(mass > 0 && mass < 2650 * diameter * diameter * diameter, `${key} irregular mass`);
         }
       }
 

@@ -9,6 +9,7 @@ import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import type {
   AutoMoviePhysicsClearancePreparing,
@@ -49,6 +50,12 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
      * several of them. Absent, it is found for this one.
      */
     readonly ground?: IMovementGround;
+
+    /**
+     * Original meeting numbers in order when the only other statements are
+     * resolved instants and measure goals. Absent for a general staging.
+     */
+    readonly meetings?: readonly number[];
   }
 
   /** What follows from the rigs of all bodies alone. */
@@ -114,6 +121,12 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
      * never individual bounds or a subset of its observations.
      */
     readonly lastSearch?: ILast;
+
+    /**
+     * Complete search at this same point of the previous edition when a
+     * different local search is also available. Its rows stay together.
+     */
+    readonly besideSearch?: ILast;
   }
 
   /** A time of one body. */
@@ -257,10 +270,14 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
      */
     readonly at: (props: IAt) => IReading;
 
-    /** List the pairs of links with their gaps over a time, cut where these change. */
+    /**
+     * List the pairs of links with their gaps over a time, cut where these change.
+     */
     readonly during: (interval: IAutoMovieMotionInterval) => readonly IStage[];
 
-    /** List curve and law changes, reversals, span midpoints and drawn frames for a way search. */
+    /**
+     * List curve and law changes, reversals, span midpoints and drawn frames for a way search.
+     */
     readonly seconds: (interval: IAutoMovieMotionInterval) => readonly number[];
   }
 
@@ -327,14 +344,20 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
    * falls below. One that does not has an entry for each time in which it is too near, whose
    * begin and end are known within the time of the staging's tolerance. A time that no proof
    * covers is `untested` and says why.
+   *
+   * @param work Optional observer of this measuring alone, charged before each lookup, bound and placement. It
+   *   is not kept and changes no answer. One that throws leaves no answer.
    */
   export function measure(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<IMeasurements, IMeasurements> {
-    return measureClearances(props);
+    return measureClearances(props, work);
   }
 
-  /** Prepare only the laws and observation schedule used in a way search. */
+  /**
+   * Prepare only the laws and observation schedule used in a way search.
+   */
   export function read(
     props: IMovement,
     need: "stages",

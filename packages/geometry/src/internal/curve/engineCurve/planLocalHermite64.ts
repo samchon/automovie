@@ -9,12 +9,15 @@ import {
 
 import { AutoMovieGeometryLocalHermiteField64 } from "../../../geometry/curve/AutoMovieGeometryLocalHermiteField64";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";
+import { prepareBicubicRounding64 } from "./prepareBicubicRounding64";
 import { splitBicubicGridHalf64 } from "./splitBicubicGridHalf64";
 
 /**
  * Prepare a physical-station Hermite field and its interval planner.
  *
- * The field borrows the given millimetre paths; keep them unchanged.
+ * The field keeps its own station spacings, phases and controls. Only the
+ * planner reads the input again, for its name, number of paths, tolerance and
+ * cell budget.
  */
 export function planLocalHermite64(
   input: IAutoMovieLocalHermiteStream64.IInput,
@@ -46,6 +49,8 @@ export function planLocalHermite64(
       const cells: IAutoMovieLocalHermiteField64.ICell[] =
           field.interval(interval),
         leaves: IAutoMoviePlanLocalHermite64Leaf[] = [];
+      if (cells.length > input.maxCellsPerInterval)
+        return { cells: [], leaves: [], reason: "resource-unprocessed: maxCellsPerInterval" };
       const stack: IAutoMoviePlanLocalHermite64Leaf[] = new Array(cells.length);
       for (let k: number = 0; k < cells.length; ++k) {
         const cell: IAutoMovieLocalHermiteField64.ICell = cells[k]!;
@@ -59,18 +64,23 @@ export function planLocalHermite64(
           patch: `${input.name}.interval.${interval}.cell.${k}`,
         };
       }
+      // Halvings behind each pending leaf, in the order of the stack.
+      const halvings: number[] = new Array<number>(cells.length).fill(0);
+      const rounding: (halvings: number) => number = prepareBicubicRounding64(
+        cells.map(
+          (cell: IAutoMovieLocalHermiteField64.ICell): AutoMovieBernsteinGrid64 =>
+            cell.grid,
+        ),
+      );
       while (stack.length) {
-        if (stack.length + leaves.length > input.maxCellsPerInterval)
-          return {
-            cells: [],
-            leaves: [],
-            reason: "resource-unprocessed: maxCellsPerInterval",
-          };
         const cell: IAutoMoviePlanLocalHermite64Leaf = stack.pop()!,
+          halved: number = halvings.pop()!,
           b: [number, number, number] = boundBicubicSecondDerivatives64(
             cell.grid,
           );
-        cell.error = b[0] + b[1] + b[2];
+        const curvature: number = b[0] + b[1] + b[2];
+        cell.error =
+          curvature === 0 && halved === 0 ? 0 : curvature + rounding(halved);
         if (cell.error <= input.toleranceMm) {
           leaves.push(cell);
           continue;
@@ -87,8 +97,17 @@ export function planLocalHermite64(
           throw new Error(
             "collapsed-subdivision: unresolvable subdivision chart",
           );
+        // Each split replaces one pending leaf by two. Neither child can
+        // reduce the final count, even if it qualifies immediately.
+        if (stack.length + leaves.length + 2 > input.maxCellsPerInterval)
+          return {
+            cells: [],
+            leaves: [],
+            reason: "resource-unprocessed: maxCellsPerInterval",
+          };
         const [a, z]: [AutoMovieBernsteinGrid64, AutoMovieBernsteinGrid64] =
           splitBicubicGridHalf64(cell.grid, alongU);
+        halvings.push(halved + 1, halved + 1);
         if (alongU) {
           stack.push(
             {

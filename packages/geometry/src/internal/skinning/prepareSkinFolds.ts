@@ -2,17 +2,15 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
   IAutoMovieMeshSkinCorrectives,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { inverse, multiply, rotateVector } from "../rotation/quaternion";
-import { smoothstep } from "../unit-step/smoothstep";
 import type { ISkinFoldTopology } from "./ISkinFoldTopology";
+import { foldBell } from "./foldBell";
+import { pickWorkingFold } from "./pickWorkingFold";
+import type { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareSkinBlend } from "./prepareSkinBlend";
+import { prepareSkinFoldGains } from "./prepareSkinFoldGains";
 import { restoreSkinOffset } from "./restoreSkinOffset";
 import { skinFoldIndices } from "./skinFoldIndices";
 
@@ -22,8 +20,8 @@ import { skinFoldIndices } from "./skinFoldIndices";
  * A fold's share is the product of one bell per axis, whole up to the
  * plateau of its radius. Each pass is a Jacobi step of the umbrella operator on the mesh
  * joined at physical points, so a texture seam stays closed. A place inside several
- * folds follows the one that works it most in the pose, for the passes of that
- * one.
+ * folds follows, in each pass, the one that works it most in the pose among those with
+ * passes left.
  *
  * The skin is blended by its joints after its rest displacements, so the
  * change of a posed vertex goes back through its own blend into them.
@@ -32,12 +30,42 @@ import { skinFoldIndices } from "./skinFoldIndices";
  * @param topology Optional precomputed immutable rest seam groups and directed
  *   neighbors for a compatible mesh/patch, reused without rescanning indices.
  * @returns The evaluator. It adds the fairing at one pose to displacements that
- *   are zero.
+ *   are zero, and returns the greatest distance by which a posed vertex stays short of it, as
+ *   `restoreSkinOffset` limits the way back. Given `requested` source vertices, it
+ *   writes the same displacements for them alone, relaxes only the points they
+ *   depend on through the passes and returns the greatest shortfall among them.
  * @reference [Humanoit](https://github.com/azakhary/humanoit): crease fairing bells,
  *   overlapping fold weighting, and angular onset passes (applied here with bend onset
  *   so the rest skin keeps its own shape)
  */
 export function prepareSkinFolds(
+  mesh: IAutoMovieMesh,
+  correctives: IAutoMovieMeshSkinCorrectives,
+  rest: readonly IAutoMovieResolvedBone[],
+  groups: Int32Array,
+  topology?: ISkinFoldTopology,
+): (
+  posed: readonly IAutoMovieResolvedBone[],
+  offsets: Float64Array,
+  written?: number[],
+  transforms?: ReturnType<typeof prepareJointTransforms>,
+  requested?: ArrayLike<number>,
+) => number {
+  const readGains: ReturnType<typeof prepareSkinFoldGains> = prepareSkinFoldGains(correctives.folds, rest);
+  let fair: ReturnType<typeof prepareFairing> | undefined;
+  const gains: Float64Array = new Float64Array(correctives.folds.length);
+
+  return (posed, offsets, written, transforms, requested): number => {
+    const activeFoldCount: number = readGains(posed, gains);
+    if (activeFoldCount === 0) return 0;
+    // A pose below onset never reads moved vertices or builds their graph.
+    fair ??= prepareFairing(mesh, correctives, rest, groups, topology);
+    return fair(posed, offsets, gains, activeFoldCount, written, transforms, requested);
+  };
+}
+
+/** Build once on the first working pose. Only the gains change after that. */
+function prepareFairing(
   mesh: IAutoMovieMesh,
   { folds, moved }: IAutoMovieMeshSkinCorrectives,
   rest: readonly IAutoMovieResolvedBone[],
@@ -46,28 +74,12 @@ export function prepareSkinFolds(
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   offsets: Float64Array,
-) => void {
-  const restIndexByName: ReadonlyMap<string, number> = new Map(
-    rest.map((entry, index): readonly [string, number] => [entry.bone, index]),
-  );
-  const indexedSwings: readonly (readonly IIndexedSwing[])[] = folds.map(
-    (
-      { swings }: IAutoMovieMeshSkinCorrectives.IFold,
-    ): readonly IIndexedSwing[] =>
-      swings.map((swing): IIndexedSwing => {
-        const boneIndex: number | undefined = restIndexByName.get(swing.bone);
-        if (boneIndex === undefined)
-          throw new Error(`A skin's folds read "${swing.bone}", which the pose lacks.`);
-        const parentIndex: number | undefined = restIndexByName.get(swing.parent);
-        if (parentIndex === undefined)
-          throw new Error(`A skin's folds read "${swing.parent}", which the pose lacks.`);
-        const restDirection: IAutoMovieVector3 = rotateVector(
-          multiply(inverse(rest[parentIndex]!.worldRotation), rest[boneIndex]!.worldRotation),
-          swing.axis,
-        );
-        return { swing, boneIndex, parentIndex, restDirection };
-      }),
-  );
+  gains: Float64Array,
+  activeFoldCount: number,
+  written?: number[],
+  transforms?: ReturnType<typeof prepareJointTransforms>,
+  requested?: ArrayLike<number>,
+) => number {
   const positions: ArrayLike<number> = mesh.positions;
   const skin: IAutoMovieMeshSkin = mesh.skin!;
   const vertexCount: number = positions.length / 3;
@@ -88,9 +100,9 @@ export function prepareSkinFolds(
       const { center, radius, plateau, share: whole } = folds[k]!;
       const s: number =
         whole *
-        bell((px - center.x) / radius.x, plateau) *
-        bell((py - center.y) / radius.y, plateau) *
-        bell((pz - center.z) / radius.z, plateau);
+        foldBell((px - center.x) / radius.x, plateau) *
+        foldBell((py - center.y) / radius.y, plateau) *
+        foldBell((pz - center.z) / radius.z, plateau);
       if (s <= 0) continue;
       if (own === null) own = [];
       own.push([k, s]);
@@ -111,7 +123,8 @@ export function prepareSkinFolds(
     topology !== undefined &&
     topology.vertexCount === vertexCount &&
     topology.indexCount === indices.length &&
-    groups.every((group: number, v: number): boolean => topology.groupOf[v] === group)
+    (groups === topology.groupOf ||
+      groups.every((group, v) => topology.groupOf[v] === group))
   ) {
     const {
       groupOffsets,
@@ -266,13 +279,31 @@ export function prepareSkinFolds(
     folds,
     (fold) => fold.passes,
   );
+  const foldNodeCounts: Int32Array = new Int32Array(foldCount);
   let workWrite: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const own: [number, number][] = within.get(nodes[i]![0]!)!;
     for (let j: number = 0; j < own.length; ++j) {
-      workFold[workWrite] = own[j]![0];
+      const foldIndex: number = own[j]![0];
+      workFold[workWrite] = foldIndex;
       workShare[workWrite] = own[j]![1];
+      ++foldNodeCounts[foldIndex]!;
       ++workWrite;
+    }
+  }
+  // Pre-index active nodes per fold in ascending node order so poses only touch folds with positive gain.
+  const foldNodeStarts: Int32Array = new Int32Array(foldCount + 1);
+  for (let k: number = 0; k < foldCount; ++k)
+    foldNodeStarts[k + 1] = foldNodeStarts[k]! + foldNodeCounts[k]!;
+  const foldNodeIds: Int32Array = new Int32Array(foldNodeStarts[foldCount]!);
+  const foldNodeWrite: Int32Array = foldNodeStarts.slice(0, foldCount);
+  for (let i: number = 0; i < count; ++i) {
+    const wEnd: number = workStarts[i + 1]!;
+    for (let w: number = workStarts[i]!; w < wEnd; ++w) {
+      const foldIndex: number = workFold[w]!;
+      const slot: number = foldNodeWrite[foldIndex]!;
+      foldNodeWrite[foldIndex] = slot + 1;
+      foldNodeIds[slot] = i;
     }
   }
 
@@ -313,106 +344,229 @@ export function prepareSkinFolds(
   const points: Float64Array = new Float64Array(blended.length);
   const next: Float64Array = new Float64Array(3 * count);
   const matrices: Float64Array = new Float64Array(9 * count);
-  /** What each node takes of the way in the pose, and for how many passes. */
+  /** What each node takes of the way in its next pass, and the pass at which that ends. */
   const shares: Float64Array = new Float64Array(count);
   const turns: Uint32Array = new Uint32Array(count);
   const activeNodes: Int32Array = new Int32Array(count);
-  const gains: Float64Array = new Float64Array(foldCount);
+  // Active rows come first, followed by their stationary neighbours.
+  // Jacobi passes update only active rows, so one ring suffices at every pass.
+  const selected: Int32Array = new Int32Array(sourceCount);
+  const selectedMark: Uint8Array = new Uint8Array(sourceCount);
+  const candidateNodes: Int32Array = new Int32Array(count);
+  const candidateStamp: Uint32Array = new Uint32Array(count);
+  let currentStamp: number = 0;
+  /** What a read of some vertices needs, prepared on the first one. */
+  let support: ReturnType<typeof prepareSupport> | undefined;
 
-  return (posed, offsets): void => {
-    let posedByName: Map<string, IAutoMovieResolvedBone> | null = null;
-    const resolveRotation = (
-      name: string,
-      hintIndex: number,
-    ): IAutoMovieQuaternion => {
-      const direct: IAutoMovieResolvedBone | undefined = posed[hintIndex];
-      if (direct !== undefined && direct.bone === name)
-        return direct.worldRotation;
-      if (posedByName === null) {
-        posedByName = new Map();
-        for (let b: number = 0; b < posed.length; ++b) {
-          const entry: IAutoMovieResolvedBone = posed[b]!;
-          if (!posedByName.has(entry.bone)) posedByName.set(entry.bone, entry);
+  return (posed, offsets, gains, activeFoldCount, written, transforms, requested): number => {
+    if (requested !== undefined) {
+      support ??= prepareSupport();
+      return fairRequested(support, requested, posed, offsets, gains, written, transforms);
+    }
+    // Collect only nodes touched by folds with positive gain, preserving exact winner tie order.
+    let candidateCount: number = 0;
+    if (activeFoldCount === foldCount) {
+      candidateCount = count;
+    } else {
+      ++currentStamp;
+      if (currentStamp === 0xffffffff) {
+        candidateStamp.fill(0);
+        currentStamp = 1;
+      }
+      for (let k: number = 0; k < foldCount; ++k) {
+        if (gains[k] === 0) continue;
+        const end: number = foldNodeStarts[k + 1]!;
+        for (let p: number = foldNodeStarts[k]!; p < end; ++p) {
+          const i: number = foldNodeIds[p]!;
+          if (candidateStamp[i] !== currentStamp) {
+            candidateStamp[i] = currentStamp;
+            candidateNodes[candidateCount++] = i;
+          }
         }
       }
-      const found: IAutoMovieResolvedBone | undefined = posedByName.get(name);
-      if (found === undefined)
-        throw new Error(`A skin's folds read "${name}", which the pose lacks.`);
-      return found.worldRotation;
-    };
-
-    let anyGain: boolean = false;
-    for (let k: number = 0; k < foldCount; ++k) {
-      const fold: IAutoMovieMeshSkinCorrectives.IFold = folds[k]!;
-      const swings: readonly IIndexedSwing[] = indexedSwings[k]!;
-      let maxBend: number = -Infinity;
-      for (let s: number = 0; s < swings.length; ++s) {
-        const entry: IIndexedSwing = swings[s]!;
-        const now: IAutoMovieVector3 = rotateVector(
-          multiply(
-            inverse(resolveRotation(entry.swing.parent, entry.parentIndex)),
-            resolveRotation(entry.swing.bone, entry.boneIndex),
-          ),
-          entry.swing.axis,
-        );
-        const bend: number = bendOf(
-          now,
-          entry.restDirection,
-          entry.swing.toward,
-        );
-        if (bend > maxBend) maxBend = bend;
-      }
-      const gain: number = smoothstep(
-        Math.min(1, Math.max(0, (maxBend - fold.from) / (fold.to - fold.from))),
-      );
-      gains[k] = gain;
-      if (gain !== 0) anyGain = true;
     }
-    if (!anyGain) return;
 
-    let most: number = 0;
     let activeCount: number = 0;
-    for (let i: number = 0; i < count; ++i) {
-      let best: number = 0;
-      let passCount: number = 0;
-      const wEnd: number = workStarts[i + 1]!;
-      for (let w: number = workStarts[i]!; w < wEnd; ++w) {
-        const k: number = workFold[w]!;
-        const weighted: number = gains[k]! * workShare[w]!;
-        if (weighted <= best) continue;
-        best = weighted;
-        passCount = foldPasses[k]!;
-      }
-      shares[i] = best;
-      turns[i] = passCount;
-      if (passCount > 0) {
-        activeNodes[activeCount++] = i;
-        if (passCount > most) most = passCount;
+    for (let c: number = 0; c < candidateCount; ++c) {
+      const i: number = activeFoldCount === foldCount ? c : candidateNodes[c]!;
+      if (!schedule(i, gains, 0)) continue;
+      activeNodes[activeCount] = i;
+      selected[activeCount] = i;
+      selectedMark[i] = 1;
+      ++activeCount;
+    }
+    if (activeCount === 0) return 0;
+
+    let size: number = activeCount;
+    for (let a: number = 0; a < activeCount; ++a) {
+      const i: number = selected[a]!;
+      for (let k: number = starts[i]!; k < starts[i + 1]!; ++k) {
+        const j: number = columns[k]!;
+        if (selectedMark[j]) continue;
+        selectedMark[j] = 1;
+        selected[size++] = j;
       }
     }
-    if (activeCount === 0) return;
-
-    // The folds' nodes come first, so the matrices end with them.
-    evaluate(posed)(undefined, matrices, blended);
-    points.set(blended);
-    for (let pass: number = 0; pass < most; ++pass) {
-      for (let a: number = 0; a < activeCount; ++a) {
+    for (let a: number = 0; a < size; ++a) selectedMark[selected[a]!] = 0;
+    evaluate(posed, undefined, undefined, transforms)(selected.subarray(0, size), matrices.subarray(0, 9 * activeCount), blended);
+    for (let a: number = 0; a < size; ++a) {
+      const o: number = 3 * selected[a]!;
+      points[o] = blended[o]!;
+      points[o + 1] = blended[o + 1]!;
+      points[o + 2] = blended[o + 2]!;
+    }
+    // Compact the active relaxation schedule after each Jacobi barrier so expired nodes are never revisited.
+    let scheduledCount: number = activeCount;
+    for (let pass: number = 0; scheduledCount > 0; ++pass) {
+      for (let a: number = 0; a < scheduledCount; ++a) relax(activeNodes[a]!);
+      let nextScheduled: number = 0;
+      const nextPass: number = pass + 1;
+      for (let a: number = 0; a < scheduledCount; ++a) {
         const i: number = activeNodes[a]!;
-        if (turns[i]! > pass) relax(i);
+        const o: number = 3 * i;
+        points[o] = next[o]!;
+        points[o + 1] = next[o + 1]!;
+        points[o + 2] = next[o + 2]!;
+        if (turns[i]! > nextPass || schedule(i, gains, nextPass))
+          activeNodes[nextScheduled++] = i;
       }
-      for (let a: number = 0; a < activeCount; ++a) {
-        const i: number = activeNodes[a]!;
-        if (turns[i]! > pass) {
-          const o: number = 3 * i;
-          points[o] = next[o]!;
-          points[o + 1] = next[o + 1]!;
-          points[o + 2] = next[o + 2]!;
+      scheduledCount = nextScheduled;
+    }
+    let short: number = 0;
+    for (let a: number = 0; a < activeCount; ++a)
+      short = Math.max(short, restore(selected[a]!, 9 * a, offsets, written));
+    return short;
+  };
+
+  /** The working node of each vertex and the storage of the dependency walk. */
+  function prepareSupport(): {
+    readonly nodeOf: Int32Array;
+    /** Passes of a node whose values some requested vertex depends on. */
+    readonly depth: Uint32Array;
+    /** Passes after which nothing works a node in this pose, or zero. */
+    readonly passes: Uint32Array;
+  } {
+    const nodeOf: Int32Array = new Int32Array(vertexCount).fill(-1);
+    for (let i: number = 0; i < count; ++i)
+      for (const v of nodes[i]!) nodeOf[v] = i;
+    return { nodeOf, depth: new Uint32Array(count), passes: new Uint32Array(count) };
+  }
+
+  /**
+   * Fair the requested vertices alone. A Jacobi pass reads each neighbor at the
+   * pass before, so the dependencies of a value are walked back through the
+   * passes and every relaxed value is the one the whole fold takes.
+   */
+  function fairRequested(
+    { nodeOf, depth, passes }: ReturnType<typeof prepareSupport>,
+    requested: ArrayLike<number>,
+    posed: readonly IAutoMovieResolvedBone[],
+    offsets: Float64Array,
+    gains: Float64Array,
+    written: number[] | undefined,
+    transforms: ReturnType<typeof prepareJointTransforms> | undefined,
+  ): number {
+    const reach: number[] = [];
+    const levels: number[][] = [];
+    function need(i: number, want: number): void {
+      if (depth[i] === 0) {
+        if (want === 0) return;
+        reach.push(i);
+      }
+      if (want <= depth[i]!) return;
+      depth[i] = want;
+      (levels[want] ??= []).push(i);
+    }
+    function total(i: number): number {
+      let most: number = 0;
+      for (let w: number = workStarts[i]!; w < workStarts[i + 1]!; ++w) {
+        const fold: number = workFold[w]!;
+        if (gains[fold]! * workShare[w]! > 0 && foldPasses[fold]! > most)
+          most = foldPasses[fold]!;
+      }
+      return most;
+    }
+    for (let at: number = 0; at < requested.length; ++at) {
+      const i: number = nodeOf[requested[at]!]!;
+      if (i < 0 || depth[i] !== 0) continue;
+      passes[i] = total(i);
+      need(i, passes[i]!);
+    }
+    // The requested nodes come first, because only their blends are restored.
+    const targets: number = reach.length;
+    if (targets === 0) return 0;
+
+    // A value moves only to a lower level, so each level is complete when read.
+    for (let level: number = levels.length - 1; level > 1; --level)
+      for (const i of levels[level] ?? []) {
+        if (depth[i] !== level) continue;
+        for (let k: number = starts[i]!; k < starts[i + 1]!; ++k) {
+          const j: number = columns[k]!;
+          if (j >= count) continue;
+          if (depth[j] === 0) passes[j] = total(j);
+          need(j, Math.min(level - 1, passes[j]!));
         }
       }
+
+    let size: number = 0;
+    for (const i of reach) {
+      selected[size++] = i;
+      selectedMark[i] = 1;
     }
-    for (let a: number = 0; a < activeCount; ++a)
-      restore(activeNodes[a]!, offsets);
-  };
+    for (let a: number = 0; a < reach.length; ++a) {
+      const i: number = selected[a]!;
+      for (let k: number = starts[i]!; k < starts[i + 1]!; ++k) {
+        const j: number = columns[k]!;
+        if (selectedMark[j]) continue;
+        selectedMark[j] = 1;
+        selected[size++] = j;
+      }
+    }
+    for (let a: number = 0; a < size; ++a) selectedMark[selected[a]!] = 0;
+    evaluate(posed, undefined, undefined, transforms)(selected.subarray(0, size), matrices.subarray(0, 9 * targets), blended);
+    for (let a: number = 0; a < size; ++a) {
+      const o: number = 3 * selected[a]!;
+      points[o] = blended[o]!;
+      points[o + 1] = blended[o + 1]!;
+      points[o + 2] = blended[o + 2]!;
+    }
+
+    let scheduledCount: number = 0;
+    for (const i of reach)
+      if (schedule(i, gains, 0)) activeNodes[scheduledCount++] = i;
+    for (let pass: number = 0; scheduledCount > 0; ++pass) {
+      for (let a: number = 0; a < scheduledCount; ++a) relax(activeNodes[a]!);
+      let nextScheduled: number = 0;
+      const nextPass: number = pass + 1;
+      for (let a: number = 0; a < scheduledCount; ++a) {
+        const i: number = activeNodes[a]!;
+        const o: number = 3 * i;
+        points[o] = next[o]!;
+        points[o + 1] = next[o + 1]!;
+        points[o + 2] = next[o + 2]!;
+        if (depth[i]! > nextPass && (turns[i]! > nextPass || schedule(i, gains, nextPass)))
+          activeNodes[nextScheduled++] = i;
+      }
+      scheduledCount = nextScheduled;
+    }
+    let short: number = 0;
+    for (let a: number = 0; a < targets; ++a)
+      short = Math.max(short, restore(selected[a]!, 9 * a, offsets, written));
+    for (const i of reach) depth[i] = 0;
+    return short;
+  }
+
+  /** Set what works a node after the passes that are spent. Returns whether anything does. */
+  function schedule(i: number, gains: Float64Array, spent: number): boolean {
+    const at: number = pickWorkingFold(
+      gains, foldPasses, workFold, workShare, workStarts[i]!, workStarts[i + 1]!, spent,
+    );
+    if (at < 0) return false;
+    const fold: number = workFold[at]!;
+    shares[i] = gains[fold]! * workShare[at]!;
+    turns[i] = foldPasses[fold]!;
+    return true;
+  }
 
   /** One pass over a node, into `next`. */
   function relax(i: number): void {
@@ -435,51 +589,24 @@ export function prepareSkinFolds(
     next[o + 2] = (1 - s) * points[o + 2]! + each * z;
   }
 
-  /** Add a node's posed change, taken back through its blend, to its copies. */
-  function restore(i: number, offsets: Float64Array): void {
+  /** Add a node's posed change, taken back through its blend, to its copies. Returns what is short of it. */
+  function restore(
+    i: number,
+    matrix: number,
+    offsets: Float64Array,
+    written?: number[],
+  ): number {
     const o: number = 3 * i;
     const x: number = points[o]! - blended[o]!;
     const y: number = points[o + 1]! - blended[o + 1]!;
     const z: number = points[o + 2]! - blended[o + 2]!;
     const copies: number[] = nodes[i]!;
-    for (let c: number = 0; c < copies.length; ++c)
-      restoreSkinOffset(matrices, 9 * i, x, y, z, offsets, 3 * copies[c]!);
+    let short: number = 0;
+    for (const v of copies) {
+      written?.push(v);
+      short = restoreSkinOffset(matrices, matrix, x, y, z, offsets, 3 * v);
+    }
+    // All copies share the matrix and the way.
+    return short;
   }
-}
-
-interface IIndexedSwing {
-  readonly swing: IAutoMovieMeshSkinCorrectives.ISwing;
-  readonly boneIndex: number;
-  readonly parentIndex: number;
-  readonly restDirection: IAutoMovieVector3;
-}
-
-/** The share at a relative distance from a fold's middle, whole up to the plateau. */
-function bell(distance: number, plateau: number): number {
-  return smoothstep(
-    Math.min(1, Math.max(0, (1 - Math.abs(distance)) / (1 - plateau))),
-  );
-}
-
-/** How far a direction has bent from its rest towards one side, radians. */
-function bendOf(
-  now: IAutoMovieVector3,
-  rest: IAutoMovieVector3,
-  toward: IAutoMovieVector3,
-): number {
-  const angle: number =
-    2 *
-    atan2Binary64(
-      hypotBinary64(now.x - rest.x, now.y - rest.y, now.z - rest.z),
-      hypotBinary64(now.x + rest.x, now.y + rest.y, now.z + rest.z),
-    );
-  const along: number = now.x * rest.x + now.y * rest.y + now.z * rest.z;
-  const x: number = now.x - along * rest.x;
-  const y: number = now.y - along * rest.y;
-  const z: number = now.z - along * rest.z;
-  const across: number = hypotBinary64(x, y, z);
-  return across === 0
-    ? 0
-    : (angle * Math.max(0, x * toward.x + y * toward.y + z * toward.z)) /
-      across;
 }

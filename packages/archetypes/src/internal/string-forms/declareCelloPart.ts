@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { CELLO_BUILD } from "../cello/CELLO_BUILD";
@@ -32,9 +32,9 @@ export function declareCelloPart(
   const build: AutoMovieArchetypeCello.IBuild = { ...CELLO_BUILD, ...params.build };
   const { bodyLength, upperBout, bodyDepth, neckLength, neckWidth } = size;
   const { bridgeHeight, stringSpacing, endpinLength: pinLength } = size;
-  const share = (value: number): Measure => times(value, bodyLength);
-  const up = (value: number): Measure => plus(pinLength, share(value));
-  const spaces = (value: number): Measure => times(value, stringSpacing);
+  const share = (value: Measure): Measure => times(value, bodyLength);
+  const up = (value: Measure): Measure => plus(pinLength, share(value));
+  const spaces = (value: Measure): Measure => times(value, stringSpacing);
   const bowed = bowedPieces({
     lay: layInstrument("upright", [0, pinLength, 0]),
     form: build,
@@ -71,12 +71,12 @@ export function declareCelloPart(
     },
   });
   const { screw } = build.endpin;
-  const screwRadius: Measure = spaces(screw.thick / 2);
-  const screwEnd: Measure = spaces(-build.endButton[1] - screw.reach);
-  const screwAt: Measure = up(-build.endButton[0] / 2);
-  const wing: Measure = spaces(screw.wing / 2);
+  const screwRadius: Measure = spaces(times(0.5, screw.thick));
+  const screwEnd: Measure = spaces(less(times(-1, build.endButton[1]), screw.reach));
+  const screwAt: Measure = up(times(-0.5, build.endButton[0]));
+  const wing: Measure = spaces(times(0.5, screw.wing));
   const knee = (side: 1 | -1): IObjectPart.ISite => ({
-    at: [times(0.5 * side, upperBout), up(1 - build.outline.upper), 0],
+    at: [times(times(0.5, side), upperBout), up(less(1, build.outline.upper)), 0],
     turn: BAR_LAYS[side === 1 ? "y+x" : "y-x"].site,
     surface: { type: "rectangle", width: share(build.kneeContact), depth: bodyDepth },
     matter: "wood",
@@ -85,21 +85,23 @@ export function declareCelloPart(
   const halfway: Measure = plus(up(1), times(0.5, neckLength));
   return declareObjectPart({
     kg,
+    panels: bowed.panels,
+    groups: bowed.groups,
     pieces: {
       ...bowed.pieces,
-      endpin: rodBetween(spaces(build.endpin.thick / 2), [0, 0, 0], [0, up(build.endpinTuck), 0], {
+      endpin: rodBetween(spaces(times(0.5, build.endpin.thick)), [0, 0, 0], [0, up(build.endpinTuck), 0], {
         matter: "steel",
         on: "endpinDraw",
       }),
       endButton: rodPiece(spaces(build.endButton[1]), share(build.endButton[0]), {
         matter: "wood",
         kgPerM3: MATERIAL_DENSITIES.ebony,
-        bore: spaces((build.endButtonBore / 2) * build.endpin.thick),
+        bore: spaces(times(times(0.5, build.endButtonBore), build.endpin.thick)),
         at: [0, screwAt, 0],
       }),
       endpinScrew: rodBetween(
         screwRadius,
-        [spaces(-build.endButton[1]), screwAt, 0],
+        [spaces(times(-1, build.endButton[1])), screwAt, 0],
         [screwEnd, screwAt, 0],
         { matter: "steel", on: "endpinScrew" },
       ),
@@ -156,7 +158,7 @@ export function declareCelloPart(
         [0, halfway, bowed.neckZ(times(0.5, neckLength))],
         "y-z",
         times(build.neckContact[1], neckLength),
-        times(build.neckContact[0] / 2, neckWidth),
+        times(times(0.5, build.neckContact[0]), neckWidth),
         { matter: "wood" },
       ),
       fingerboard: {

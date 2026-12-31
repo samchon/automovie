@@ -14,7 +14,7 @@ import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
@@ -48,14 +48,16 @@ function cheers(): readonly IStagedCase[] {
   const up = fists({ ...limbs.reach(0.414, 0.879, 0.121), fingers: AXES.up, palm: { x: -0.5, y: 0, z: 1 } });
   const down = fists({ ...limbs.reach(0.466, 0.517, 0.207), fingers: AXES.up, palm: { x: -0.5, y: 0, z: 1 } });
   const wears: playRows.IShown = { ...FACES.grin, "chest.flexion": -6, "head.flexion": -8 };
-  const over = (moment: string) => SIDES.map((side) => seen.past(`${side}Palm`, "head", AXES.up, `gesture/${moment}`, { least: limbs.arm(0.259) }));
-  const flies: number = hopping.airtime(0.08);
+  const over = (moment: string) => SIDES.map((side) => bodySeen.past(`${side}Palm`, "head", AXES.up, `gesture/${moment}`, { least: limbs.arm(0.259) }));
+  const flies = 0.25542;
   return [
     signCase("gesture-cheer-bouncing", "cheer", { also: [dips([[0.7, 0], [0.19, 0.05], [0.19, 0], [0.19, 0.05], [0.19, 0]]), ...over("shown")] }),
     seated(signCase("gesture-cheer-seated", "cheer", { also: over("shown") })),
     // The first drop is the crouch that it hops from, and the fists stay up through the hop.
     handCase("gesture-cheer-hopping", {
-      wears, stands: () => hopping({ still: 0.8, sinks: 0.25, dips: 0.1, pushes: 0.2, apex: 0.08 }), also: over("stroke0"),
+      wears, stands: () => hopping({
+        still: 0.8, sinks: 0.25, low: { hips: { y: -0.1, z: -0.08 }, chest: { z: 0.08 } }, pushes: 0.2, flight: flies, apex: 0.08,
+      }), also: over("stroke0"),
       strokes: [
         { arrives: 0.5, hands: up }, { arrives: 0.25, hands: down }, { arrives: 0.2, lasts: flies + 0.35, hands: up }, { arrives: 0.25, hands: down }, { arrives: 0.2, lasts: 0.5, hands: up },
       ],
@@ -82,7 +84,7 @@ function rubs(): readonly IStagedCase[] {
   const rubbed = (name: string, side: AutoMovieBodySide, place: Partial<AutoMovieMotionSign.ISign.IPlace>, passes: number, cycle: number, face: playRows.IShown): IStagedCase => {
     const at_ = (pose: AutoMovieMotionSign.ISign.IPose): AutoMovieMotionSign.ISign.IPose => ({ ...pose, other: { ...pose.other, at: { ...near.other!.at!, ...place } } });
     return signCase(`gesture-rub-hands-${name}`, { ...rub, near: at_(near), far: at_(far), times: { ...rub.times, passes, cycle }, face }, {
-      side, also: [seen.past("rightPalm", "leftPalm", AXES.up, ["gesture/shown", "gesture/leaves"], { least: limbs.arm(-0.034), most: limbs.arm(0.034) })],
+      side, also: [bodySeen.past("rightPalm", "leftPalm", AXES.up, ["gesture/shown", "gesture/leaves"], { least: limbs.arm(-0.034), most: limbs.arm(0.034) })],
     });
   };
   return [

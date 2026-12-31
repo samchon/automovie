@@ -1,5 +1,5 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IMetaballProbe } from "./IMetaballProbe";
 import type { IMetaballSampling } from "./IMetaballSampling";
@@ -30,9 +30,9 @@ export function sampleMetaballSurface(
       stratum = end;
       if (!weight) continue;
     }
-    const centroid: Point = face.centroid;
-    const normal: Point = face.normal;
-    const inward: Point = V.scale(normal, -1);
+    const centroid: AutoMovieVector3Tuple = face.centroid;
+    const normal: AutoMovieVector3Tuple = face.normal;
+    const inward: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(normal, -1);
     const thickness: number = surface.ray(face, inward);
     // Ray query returns Infinity when no opposite surface hit exists.
     if (thickness === Infinity) {
@@ -45,13 +45,13 @@ export function sampleMetaballSurface(
       normal,
       weight,
       thickness,
-      inside: V.add(
+      inside: AutoMovieGeometrySolidVector.add(
         centroid,
-        V.scale(inward, Math.min(tolerance, thickness / 2)),
+        AutoMovieGeometrySolidVector.scale(inward, Math.min(tolerance, thickness / 2)),
       ),
-      outside: V.add(
+      outside: AutoMovieGeometrySolidVector.add(
         centroid,
-        V.scale(normal, Math.min(tolerance, clearance / 2)),
+        AutoMovieGeometrySolidVector.scale(normal, Math.min(tolerance, clearance / 2)),
       ),
     });
   }

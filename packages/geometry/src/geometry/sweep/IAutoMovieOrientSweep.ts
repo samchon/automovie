@@ -13,9 +13,10 @@ export namespace IAutoMovieOrientSweep {
   export interface IProps {
     /**
      * Borrowed frame-bearing transport retained by the orientation. Update it
-     * before refreshing station turns.
+     * before refreshing station turns. A fixed orientation reads only its frame
+     * at 0 and its points.
      */
-    transport: Pick<IAutoMovieSweepTransport, "frame">;
+    transport: Pick<IAutoMovieSweepTransport, "point" | "frame">;
 
     /**
      * Borrowed nonempty finite increasing normalized station buffer. Its length

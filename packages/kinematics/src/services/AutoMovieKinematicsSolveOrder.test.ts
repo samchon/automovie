@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion, AutoMovieGeometryRandom, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRandom, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieRandom,
   IAutoMovieResolvedFrame,
@@ -21,12 +21,16 @@ import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { askPose } from "../internal/test/askPose";
+import { drawChain } from "../internal/test/drawChain";
+import { stateBodies } from "../internal/test/stateBodies";
 import { drawRig } from "../internal/test/drawRig";
 import { measureApart } from "../internal/test/measureApart";
 import { placeFrame } from "../internal/test/placeFrame";
 import { readStaged } from "../internal/test/readStaged";
 import { relateBodies } from "../internal/test/relateBodies";
 import { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
+import { AutoMovieKinematicsPoseSolve } from "./AutoMovieKinematicsPoseSolve";
 import { AutoMovieKinematicsSolveOrder } from "./AutoMovieKinematicsSolveOrder";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 
@@ -42,6 +46,57 @@ describe("Order of solving", (): void => {
   /** What each body has without its root, as if a movement of the mass had placed it. */
   const joints = (staging: IAutoMovieResolvedStaging): readonly IAutoMovieResolvedPart.IUnknown[] =>
     staging.bodies.map((body, index) => ({ body: index, root: false, coordinates: Int32Array.from(body.rig.coordinates, (_, number) => number) }));
+
+  test.each([8, 16])("one requested hinge among %i independent limbs keeps only its live rows", (count) => {
+    const siblings = Array.from({ length: count }, (_, i) => i + 1);
+    for (const mode of ["single", "coupled", "required", "whole", "single"]) {
+      const chain = drawChain("panel", siblings.map(() => ({ length: 0.1 })));
+      const rig: IAutoMovieRig = {
+        ...chain,
+        joints: chain.joints!.map((joint) => ({ ...joint, parent: "base" })),
+        couplings: mode !== "coupled" ? [] : [{
+          type: "sum", id: "geared", range: { least: 0, most: 0 },
+          terms: [{ coordinate: { of: "joint-1" }, factor: 1 }, { coordinate: { of: "joint-2" }, factor: -1 }],
+        }],
+      };
+      const scene = stateBodies({
+        bodies: [{ rig, fixed: true }],
+        statements: siblings.map((i) => ({
+          type: "goal", id: "set-" + i, when: { type: "moment", at: { type: "instant", id: "start" } },
+          ...(mode === "required" && i === 2 ? { required: true } : {}),
+          aim: {
+            type: "measure", within: { least: 15, most: 15 },
+            measure: { type: "coordinate", coordinate: { body: "panel", of: "joint-" + i } },
+          },
+        })),
+      });
+      const { staging } = scene;
+      const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+      const link = staging.bodies[0]!.rig.links.findIndex(({ id }) => id === "link-1");
+      const demand = acceptStaged(AutoMovieKinematicsMotionDemand.trace({
+        staging, reads,
+        outputs: [{ body: 0, links: mode === "whole" ? null : Int32Array.of(link), channels: null, from: 0, to: 1 }],
+      }));
+      const active = numbers(staging, siblings.map((i) => "set-" + i));
+      const selected = order(staging, { reads, active, demand });
+      const rows = selected.parts.flatMap(({ statements }) => Array.from(statements)).sort((a, b) => a - b);
+      const wanted = mode === "whole" ? count : mode === "single" ? 1 : 2;
+      assert.deepEqual([...demand.statements].filter((i) => active.includes(i)), [...active.slice(0, wanted)], mode);
+      assert.deepEqual(rows, [...active.slice(0, wanted)], mode);
+      assert.equal(selected.parts.length, mode === "coupled" ? 1 : wanted);
+      let columns = 0;
+      for (const part of selected.parts) {
+        const unknowns = part.unknowns.flatMap((one) => [...one.coordinates]);
+        columns += unknowns.length;
+        const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(scene, { part })));
+        assert.equal(solved.stopped, "settled");
+        assert.ok(solved.answers.every(({ outcome }) => outcome.type === "met"));
+        for (const coordinate of unknowns)
+          assert.ok(Math.abs(solved.pose.bodies[0]!.values[coordinate]! - 15) < 1e-8);
+      }
+      assert.equal(columns, wanted);
+    }
+  });
 
   test("a body that is held whole follows without a solve, unless it has to share a miss", (): void => {
     const declared: IAutoMovieStaging = {
@@ -372,7 +427,7 @@ describe("Order of solving", (): void => {
     const pick = drawing("parts");
     const float = (size: number): number => (pick(2001) / 1000 - 1) * size;
     const vector = (size: number): IAutoMovieVector3 => ({ x: float(size), y: float(size), z: float(size) });
-    const place = (): IAutoMovieRigidTransform => ({ position: vector(1), rotation: Quaternion.fromAxisAngleVector(vector(2)) });
+    const place = (): IAutoMovieRigidTransform => ({ position: vector(1), rotation: AutoMovieGeometryQuaternion.fromAxisAngleVector(vector(2)) });
     const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
     const count = { carried: 0, after: 0 };
     for (let round: number = 0; round < 200; ++round) {
@@ -414,11 +469,11 @@ describe("Order of solving", (): void => {
             const [a, b] = staging.statements[statement]!.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
             const [held, holder] = b.type === "fixed" && b.body === body ? [b, a] : [a, b];
             const local: IAutoMovieRigidTransform = placeFrame(staging, sizes.map(() => still), values, held);
-            placed[body] = Rigid.prepareCompose(placeFrame(staging, placed, values, holder))(Rigid.prepareRelative(local)(still));
+            placed[body] = AutoMovieGeometryRigidTransform.prepareCompose(placeFrame(staging, placed, values, holder))(AutoMovieGeometryRigidTransform.prepareRelative(local)(still));
           }
           return staging.statements.map(({ frames }) => {
             const [first, second] = frames.map((one) => placeFrame(staging, placed, values, one));
-            return Rigid.prepareRelative(first!)(second!);
+            return AutoMovieGeometryRigidTransform.prepareRelative(first!)(second!);
           });
         };
         const roots: readonly IAutoMovieRigidTransform[] = sizes.map(place);
@@ -442,6 +497,38 @@ describe("Order of solving", (): void => {
       }
     }
     assert.ok(count.carried > 0 && count.after > 0);
+  });
+
+  test("one-shot order skips cache-key formatting and preserves edit/restore/fresh parity", (): void => {
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(PERSON_LIFTS_STAGING));
+    const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+    const active = relations(staging);
+    let joinCalls: number = 0;
+    const wrapInt32 = (arr: Int32Array): Int32Array =>
+      new Proxy(arr, {
+        get(target, prop) {
+          if (prop === "join") ++joinCalls;
+          const value = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    const countedActive = wrapInt32(active);
+    const countedRows = wrapInt32(new Int32Array());
+    const initial = acceptStaged(AutoMovieKinematicsSolveOrder.order({
+      staging, reads, active: countedActive, open: null, rows: countedRows,
+    }));
+    // One-shot public order must not format discarded cache keys via active.join()/rows.join().
+    assert.equal(joinCalls, 0);
+
+    // Edit open freedoms (fix roots) -> check fresh parity -> restore to null -> check initial parity.
+    const edited = acceptStaged(AutoMovieKinematicsSolveOrder.order({
+      staging, reads, active, open: joints(staging), rows: new Int32Array(),
+    }));
+    assert.ok(edited.parts.length >= initial.parts.length);
+    const restored = acceptStaged(AutoMovieKinematicsSolveOrder.order({
+      staging, reads, active, open: null, rows: new Int32Array(),
+    }));
+    assert.deepEqual(restored, initial);
   });
 
   /** A frame in the middle of a link, or that of the world for body -1. */

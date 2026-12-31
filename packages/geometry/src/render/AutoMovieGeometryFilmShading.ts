@@ -7,29 +7,40 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { irradianceGrid as irradianceGridInternal } from "../internal/film-shading/irradianceGrid";
-import { irradianceOf as irradianceOfInternal } from "../internal/film-shading/irradianceOf";
-import { projectIrradianceProbe as projectIrradianceProbeInternal } from "../internal/film-shading/projectIrradianceProbe";
-import { sampleIrradianceVolume as sampleIrradianceVolumeInternal } from "../internal/film-shading/sampleIrradianceVolume";
-import { sliceVisibility as sliceVisibilityInternal } from "../internal/film-shading/sliceVisibility";
-import { sphericalBasis as sphericalBasisInternal } from "../internal/film-shading/sphericalBasis";
+import { irradianceGrid } from "../internal/film-shading/irradianceGrid";
+import { irradianceOf } from "../internal/film-shading/irradianceOf";
+import * as prepareIrradianceProjectionModule from "../internal/film-shading/prepareIrradianceProjection";
+import { projectIrradianceProbe } from "../internal/film-shading/projectIrradianceProbe";
+import { sampleIrradianceVolume } from "../internal/film-shading/sampleIrradianceVolume";
+import { sliceVisibility } from "../internal/film-shading/sliceVisibility";
+import { sphericalBasis } from "../internal/film-shading/sphericalBasis";
 
-/** Public operations for Auto Movie Engine Film Shading. */
+/** Headless probe measurements and reference integrals for film shading. */
 export namespace AutoMovieGeometryFilmShading {
   /**
-   * The probe grid a film's `probes` box asks for: probes from `min` at
-   * `spacing`, `floor((max − min) / spacing + 1e-9) + 1` along each axis, so a
-   * box whose sides are whole multiples of the spacing has probes on both faces
-   * despite rounding.
+   * Lay out a probe grid from the lower corner at the requested spacing.
+   *
+   * Each axis spans `steps = (max − min) / spacing` pitches. The count is
+   * `floor(steps + 1e-12 × steps) + 1`, including a final whole step within
+   * the relative coordinate tolerance used by the renderer.
+   * A grid needs representable positions within 0.5% of its pitch in world
+   * space, including when its origin is large compared with the spacing.
    *
    * @param probes The admitted probes request.
+   * @param maxPositions Available positions. Widen the pitch until the grid
+   *   fits this positive integer limit, even if the initial count overflows.
+   *   Omit it to keep the requested pitch.
    * @returns The grid's origin, pitch and counts, and every probe position in the
    *   volume's order (X fastest, then Y, then Z), world metres.
+   * @throws {RangeError} For reversed bounds, nonpositive pitch, invalid
+   *   capacity, an unrepresentable pitch, coordinate or count, or a grid too
+   *   long for the position array.
    */
   export function autoMovieIrradianceGrid(
     probes: IAutoMovieFilmShading.IProbes,
+    maxPositions: number = Infinity,
   ): IIrradianceGrid {
-    return irradianceGridInternal(probes);
+    return irradianceGrid(probes, maxPositions);
   }
 
   /** An irradiance volume's grid and its probe positions. */
@@ -43,22 +54,23 @@ export namespace AutoMovieGeometryFilmShading {
 
   /**
    * The irradiance in lux, per RGB channel, that a probe's coefficients give a
-   * receiver facing a world direction: `Σ c_lm Y_lm(n)` over the nine bands.
+   * receiver facing a world direction, `Σ c_lm Y_lm(n)` over nine terms in three bands.
    *
    * The order-2 series can dip slightly below zero for a receiver facing away
    * from a bright half-space; the value is returned as computed, as the
    * renderer's shader computes it.
    *
    * @param probe The baked probe.
-   * @param normal The receiver's direction; normalized here, so any finite
-   *   nonzero length works.
-   * @returns `[r, g, b]` irradiance in lux.
+   * @param normal Receiver direction, normalized here at any finite scale.
+   * @returns `[r, g, b]` irradiance in lux, or black for a zero direction.
+   * @throws {RangeError} When a nonzero normalized component vanishes or a
+   *   channel exceeds the binary64 range.
    */
   export function autoMovieIrradianceOf(
     probe: Pick<IAutoMovieIrradianceProbe, "coefficients">,
     normal: IAutoMovieVector3,
   ): [number, number, number] {
-    return irradianceOfInternal(probe, normal);
+    return irradianceOf(probe, normal);
   }
 
   /**
@@ -92,7 +104,7 @@ export namespace AutoMovieGeometryFilmShading {
     low: number,
     high: number,
   ): number {
-    return sliceVisibilityInternal(normal, length, low, high);
+    return sliceVisibility(normal, length, low, high);
   }
 
   /**
@@ -110,7 +122,7 @@ export namespace AutoMovieGeometryFilmShading {
     y: number,
     z: number,
   ): number[] {
-    return sphericalBasisInternal(x, y, z);
+    return sphericalBasis(x, y, z);
   }
 
   /**
@@ -130,18 +142,49 @@ export namespace AutoMovieGeometryFilmShading {
    * under 3 %), and a sharp half-space boundary such as a floor's horizon reaches
    * about 10 % at worst.
    *
-   * Inside a closed solid every direction meets the back of a face, and outside
-   * none does. The probe is invalid when more than half of all directions, by
-   * solid angle, meet one: it then stands on the inner side of the surfaces
-   * around it, whether they close or not.
+   * The probe is invalid exactly when back-facing texels cover more than 2π
+   * steradians in total. A tie is valid. This uses solid angles because texels
+   * at a face corner cover less of the sphere than those near its centre.
    *
    * @throws When `size` is not a positive safe integer, there are not six faces,
-   *   or a face's arrays are shorter than `size²` texels.
+   *   a face's arrays are shorter than `size²` texels, a buffer offset is
+   *   unsafe or a convolved coefficient exceeds binary64 range.
    */
   export function projectAutoMovieIrradianceProbe(
     props: IAutoMovieProjectIrradianceProbe.IProps,
   ): IAutoMovieIrradianceProbe {
-    return projectIrradianceProbeInternal(props);
+    return projectIrradianceProbe(props);
+  }
+
+  /** World axes of a square cube face, in readback order. */
+  export type IProbeFrame = Pick<
+    IAutoMovieProjectIrradianceProbe.IFace,
+    "forward" | "right" | "up"
+  >;
+
+  /** Radiance and back-face mask of one face in the prepared frame. */
+  export type IProbePixels = Pick<
+    IAutoMovieProjectIrradianceProbe.IFace,
+    "radiance" | "backFaces"
+  >;
+
+  /**
+   * Prepare one projection for a sequence of cubes with the same six frames.
+   *
+   * Supply the positive side length in texels and the ordered camera axes.
+   * Prepare again if the side, axes or their order change. Each call reads
+   * the current buffers in that order and returns independent coefficients.
+   * Both projection paths use the same strict back-face limit of 2π steradians.
+   * For a single cube use `projectAutoMovieIrradianceProbe` to stream weights.
+   *
+   * @throws For an invalid side or face count, a short pixel buffer, unsafe
+   *   offsets or a convolved coefficient beyond binary64 range.
+   */
+  export function prepareIrradianceProjection(
+    size: number,
+    frames: readonly IProbeFrame[],
+  ): (faces: readonly IProbePixels[]) => IAutoMovieIrradianceProbe {
+    return prepareIrradianceProjectionModule.prepareIrradianceProjection(size, frames);
   }
 
   /**
@@ -157,10 +200,12 @@ export namespace AutoMovieGeometryFilmShading {
    * zero.
    *
    * @returns `[r, g, b]` irradiance in lux.
+   * @throws {RangeError} When a nonzero normalized component vanishes or a
+   *   contributing irradiance exceeds binary64 range.
    */
   export function sampleAutoMovieIrradianceVolume(
     props: IAutoMovieSampleIrradianceVolume.IProps,
   ): [number, number, number] {
-    return sampleIrradianceVolumeInternal(props);
+    return sampleIrradianceVolume(props);
   }
 }

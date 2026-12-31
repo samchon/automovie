@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -5,13 +6,13 @@ import { cutCurveNumbers } from "./cutCurveNumbers";
 import { followMassLeads } from "./followMassLeads";
 import { listSwingKnots } from "./listSwingKnots";
 import { measureMassSupport } from "./measureMassSupport";
-import { nearestOnSegments } from "./nearestOnSegments";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { shiftLoads } from "./shiftLoads";
 import { stepBeside } from "./stepBeside";
 import { stepMassDrive } from "./stepMassDrive";
 
+const { closestPointsBetweenSegments } = AutoMovieGeometryMath;
 const zero = { x: 0, y: 0, z: 0 };
 const up = { ...zero, y: 1 };
 const gravity = { ...zero, y: -10 };
@@ -59,9 +60,10 @@ test("a shallow crossing is interior in either order, even beside a parallel pai
   for (const z of [0.005, -0.005]) {
     const c = { ...a, z };
     const d = { ...b, z: -z };
-    for (const pair of [nearestOnSegments([a, b], [c, d]), nearestOnSegments([d, c], [b, a])])
-      for (const p of pair) assert.ok(Math.abs(p.x) + Math.abs(p.z) < 1e-10);
-    assert.deepEqual(nearestOnSegments([a, b], [c, { ...b, z }]), [a, c]);
+    for (const { pointA, pointB } of [closestPointsBetweenSegments(a, b, c, d), closestPointsBetweenSegments(d, c, b, a)])
+      for (const p of [pointA, pointB]) assert.ok(Math.abs(p.x) + Math.abs(p.z) < 1e-10);
+    const { pointA, pointB } = closestPointsBetweenSegments(a, b, c, { ...b, z });
+    assert.deepEqual([pointA, pointB], [a, c]);
   }
 });
 

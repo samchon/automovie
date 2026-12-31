@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ILoosePose } from "./ILoosePose";
 
@@ -14,7 +14,7 @@ export function readPose(
 ): Float64Array {
   const values: Float64Array = still.slice();
   for (const { coordinate, curve } of led)
-    Cubic.readStagedCurve(curve, second, "right", values, null, coordinate);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", values, null, coordinate);
   for (const [coordinate, number] of numbers.entries())
     if (number >= 0) values[coordinate] = turns[number] / units[coordinate];
   return values;

@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigSymmetry,
@@ -14,7 +14,7 @@ export interface IMirror {
   readonly body: number;
 
   /** The numbered names of its rig. */
-  readonly layout: Reading.IRigLayout;
+  readonly layout: AutoMovieGeometryRigReadingOperations.IRigLayout;
 
   /** The symmetry as it was declared. */
   readonly declared: IAutoMovieRigSymmetry;

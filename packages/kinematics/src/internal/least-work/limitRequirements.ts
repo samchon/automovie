@@ -17,8 +17,9 @@ import { coordinateName } from "./coordinateName";
 import { coordinateTolerance } from "./coordinateTolerance";
 import { cubicDerivative } from "./cubicDerivative";
 import { cubicFaults } from "./cubicFaults";
+import { isInsideTable } from "./isInsideTable";
 import { limitOf } from "./limitOf";
-import { prepareRateAllowance } from "./prepareRateAllowance";
+import type { prepareRateAllowance } from "./prepareRateAllowance";
 import { tableFaults } from "./tableFaults";
 import { testJoints } from "./testJoints";
 
@@ -32,26 +33,15 @@ import { testJoints } from "./testJoints";
  * way through the same poses passes, which tells whether more time or another knot mends it.
  */
 export function limitRequirements(
-  { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
+  staging: AutoMovieKinematicsBaseChecking.IProps["staging"],
   body: number,
   interval: IAutoMovieMotionInterval,
-  shared?: {
+  shared: () => {
     readonly allowance: ReturnType<typeof prepareRateAllowance>;
     readonly rateCuts: ReadonlySet<number>;
   },
 ): IRigRequirement[] {
   const { id, rig } = staging.bodies[body]!;
-  const allowance =
-    shared?.allowance ??
-    prepareRateAllowance(schedule.phases, staging.staging.tolerance.time);
-  // Keep rate-limit faults separate across phase and scheduled-moment boundaries so a
-  // certain excess in a short handoff phase never bleeds into an adjacent movement phase.
-  const rateCuts: ReadonlySet<number> =
-    shared?.rateCuts ??
-    new Set([
-      ...schedule.phases.flatMap(({ interval: { start, end } }) => [start, end]),
-      ...schedule.seconds.filter((second) => second < Infinity),
-    ]);
   return rig.coordinates.flatMap((
     { least, most, unit, by },
     number,
@@ -68,8 +58,10 @@ export function limitRequirements(
       order: 0 | 1 | 2,
       per: AutoMovieStagingUnit,
     ): void => {
+      const rates = order === 0 ? undefined : shared();
       list.push({
         of: limitOf(id, coordinateName(rig, number), field, limit, per),
+        ...(rates && { readsRates: true as const }),
         statement: -1,
         bodies: [body],
         reads: [{ body, root: false, coordinates: Int32Array.of(number) }],
@@ -87,7 +79,7 @@ export function limitRequirements(
           };
           if (order === 0) stretch.position = range;
           const allowed: number = order === 0 ? past
-            : allowance({ start, end: start + seconds }, high, order);
+            : rates!.allowance({ start, end: start + seconds }, high, order);
           const faults: IFault[] = cubicFaults(
             own, start, seconds,
             { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per },
@@ -96,7 +88,7 @@ export function limitRequirements(
           if (order === 0 || faults.length === 0) return { faults, range };
           const certain: number = certainExcess(own, seconds, order, high);
           return { range, faults: faults.map((fault: IFault): IFault => ({ ...fault, certain: certain > allowed ? certain : 0 })) };
-        }, order === 0 ? undefined : rateCuts),
+        }, rates?.rateCuts),
       });
     };
     if (least > -Infinity) add("range", least, [least, Infinity], 0, unit);
@@ -107,7 +99,14 @@ export function limitRequirements(
       add("acceleration", freedom.acceleration, [-freedom.acceleration, freedom.acceleration], 2, `${unit}/s2` as AutoMovieStagingUnit);
     if (by === null) return list;
 
-    for (const [side, field] of [[1, "least"], [2, "most"]] as const)
+    for (const [side, field] of [[1, "least"], [2, "most"]] as const) {
+      const bounds = {
+        least: side === 1 ? 0 : -Infinity,
+        most: side === 1 ? Infinity : 0,
+        tolerance: past,
+        scale: past || 1,
+        unit,
+      } as const;
       list.push({
         of: limitOf(id, coordinateName(rig, number), `rangeBy.${field}`, side === 1 ? least : most, unit),
         statement: -1,
@@ -118,17 +117,22 @@ export function limitRequirements(
         ) => a - b) }],
         interval,
         anchors: [],
-        test: ({ joints }, asked, kept) => testJoints(joints([number, by.coordinate], asked), kept, (
+        test: ({ joints, tableBorders }, asked, kept) => testJoints(joints([number, by.coordinate], asked), kept, (
           stretch,
-        ) =>
-          tableFaults(stretch, by.rows, 3, side, {
-            least: side === 1 ? 0 : -Infinity,
-            most: side === 1 ? Infinity : 0,
-            tolerance: past,
-            scale: past || 1,
-            unit,
-          })),
+        ) => {
+          if (isInsideTable(stretch, by.rows, 3, side, bounds)) return [];
+          return tableFaults(
+            stretch,
+            by.rows,
+            3,
+            side,
+            bounds,
+            false,
+            tableBorders?.(stretch.curves[1]!, stretch.seconds, by.rows, 3),
+          );
+        }),
       });
+    }
     return list;
   });
 }

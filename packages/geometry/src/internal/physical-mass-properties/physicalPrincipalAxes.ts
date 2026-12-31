@@ -6,6 +6,7 @@ import type {
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { SolverRefusal } from "../refusal/SolverRefusal";
 import { quaternionFromBasis } from "../rotation/rotationOperations";
 import { PAIRS } from "./PAIRS";
 
@@ -16,6 +17,7 @@ import { PAIRS } from "./PAIRS";
  * @returns The ascending principal moments in that unit, and the right-handed rotation
  *   whose columns are their axes.
  * @throws Error when every entry is zero.
+ * @throws SolverRefusal when the axes do not settle within the sweeps.
  */
 export function physicalPrincipalAxes(
   source: readonly (readonly number[])[],
@@ -36,7 +38,8 @@ export function physicalPrincipalAxes(
   ];
 
   // Symmetric Jacobi diagonalization, fixed pair order and bounded work.
-  for (let sweep: number = 0; sweep < 32; sweep++) {
+  let settled: boolean = false;
+  for (let sweep: number = 0; sweep < 32 && !settled; sweep++) {
     let changed: boolean = false;
     for (const [p, q] of PAIRS) {
       const off: number = tensor[p]![q]!;
@@ -77,8 +80,10 @@ export function physicalPrincipalAxes(
         vectors[k]![q] = s * vp + c * vq;
       }
     }
-    if (!changed) break;
+    settled = !changed;
   }
+  if (!settled)
+    throw new SolverRefusal("exhausted", "principal-axes: sweep budget exhausted");
   // Adjacent strict swaps preserve the original order of equal moments.
   let firstIndex: number = 0;
   let secondIndex: number = 1;

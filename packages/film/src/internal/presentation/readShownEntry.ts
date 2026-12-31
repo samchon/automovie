@@ -1,6 +1,5 @@
 import type {
   IAutoMovieFilmLayer,
-  IAutoMovieFilmStack,
   IAutoMovieFilmView,
   IAutoMovieProductionReader,
 } from "@automovie/interface";
@@ -16,9 +15,10 @@ export function readShownEntry(
   const frame: ReturnType<IAutoMovieProductionReader["present"]> =
     production.present(second, side);
   if (!frame.success) return frame;
-  const shown: IAutoMovieFilmLayer | undefined = layersOf(
+  const shown: IAutoMovieFilmLayer | undefined = findShownLayer(
     frame.value.picture,
-  ).find((layer: IAutoMovieFilmLayer): boolean => layer.entryId === entryId);
+    entryId,
+  );
   if (shown !== undefined)
     return {
       success: true,
@@ -36,20 +36,22 @@ export function readShownEntry(
   return warnings.length === 0 ? alone : { ...alone, warnings };
 }
 
-/** The plays of a picture. A gap has none. */
-function layersOf(
+/** Find a play in the shown picture without allocating temporary layer arrays. */
+function findShownLayer(
   picture: IAutoMovieProductionReader.IFrame["picture"],
-): readonly IAutoMovieFilmLayer[] {
+  entryId: string,
+): IAutoMovieFilmLayer | undefined {
   switch (picture.type) {
     case "play":
-      return [picture];
+      return picture.entryId === entryId ? picture : undefined;
     case "blend":
-      return [picture.outgoing, picture.incoming];
+      if (picture.outgoing.entryId === entryId) return picture.outgoing;
+      return picture.incoming.entryId === entryId ? picture.incoming : undefined;
     case "stack":
-      return picture.layers.map(
-        ({ layer }: IAutoMovieFilmStack.IShare): IAutoMovieFilmLayer => layer,
-      );
+      for (const { layer } of picture.layers)
+        if (layer.entryId === entryId) return layer;
+      return undefined;
     case "gap":
-      return [];
+      return undefined;
   }
 }

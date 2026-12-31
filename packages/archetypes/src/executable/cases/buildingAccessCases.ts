@@ -1,10 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { STAIRS_BUILD } from "../../internal/building-access/STAIRS_BUILD";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
-import { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
-import { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
-import { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeLadder } from "../../templates/architecture/AutoMovieArchetypeLadder";
+import { AutoMovieArchetypeRamp } from "../../templates/architecture/AutoMovieArchetypeRamp";
+import { AutoMovieArchetypeStairs } from "../../templates/architecture/AutoMovieArchetypeStairs";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 
 /**
  * Stairs, ramps and ladders. Each rises where its dimensions say it does, and a
@@ -13,13 +13,11 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "stairs-flight": {
     create: () =>
-      AutoMovieArchetypeStairs.create(
+      asPartCase("case", AutoMovieArchetypeStairs.part(
         {
           ...BUILDING_INPUTS.stairs,
           steps: 4,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "each nosing is one riser up from the last",
@@ -47,7 +45,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stairs-stated-flight": {
     create: () =>
-      AutoMovieArchetypeStairs.create({
+      AutoMovieArchetypeStairs.part({
         steps: 4,
         occupancy: "over50",
         riser: 0.15,
@@ -72,14 +70,14 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["post-high-left"] },
           along: "z",
         },
-        equals: STAIRS_BUILD.extension,
+        equals: AutoMovieArchetypeStairs.BUILD.extension,
         within: 1e-9,
       },
     ],
   },
   "stairs-of-its-own-width": {
     create: () =>
-      AutoMovieArchetypeStairs.create({
+      AutoMovieArchetypeStairs.part({
         steps: 4,
         width: 2.4,
         riser: 0.15,
@@ -98,7 +96,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stairs-with-a-deep-landing": {
     create: () =>
-      AutoMovieArchetypeStairs.create({
+      AutoMovieArchetypeStairs.part({
         steps: 7,
         occupancy: "under50",
         riser: 0.17,
@@ -150,24 +148,20 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   // states. ADA 405.2's slope of 1 in 12 binds no ramp whose author states another.
   "stairs-of-one-riser": {
     create: () =>
-      AutoMovieArchetypeStairs.create(
+      asPartCase("case", AutoMovieArchetypeStairs.part(
         {
           ...BUILDING_INPUTS.stairs,
           steps: 1,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     faults: "A flight has a step below its landing.",
   },
   "stairs-of-21-risers": {
     create: () =>
-      AutoMovieArchetypeStairs.create(
+      asPartCase("case", AutoMovieArchetypeStairs.part(
         {
           ...BUILDING_INPUTS.stairs,
           steps: 21,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the landing stands 21 risers high",
@@ -179,13 +173,11 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ladder-of-31-rungs": {
     create: () =>
-      AutoMovieArchetypeLadder.create(
+      asPartCase("case", AutoMovieArchetypeLadder.part(
         {
           ...BUILDING_INPUTS.ladder,
           rungs: 31,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "31 rungs stand a spacing apart",
@@ -197,24 +189,20 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ladder-of-half-a-rung": {
     create: () =>
-      AutoMovieArchetypeLadder.create(
+      asPartCase("case", AutoMovieArchetypeLadder.part(
         {
           ...BUILDING_INPUTS.ladder,
           rungs: 2.5,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     faults: "A ladder has rungs.",
   },
   "ramp-steeper-than-1-in-12": {
     create: () =>
-      AutoMovieArchetypeRamp.create(
+      asPartCase("case", AutoMovieArchetypeRamp.part(
         {
           ...BUILDING_INPUTS.ramp,
           slope: 1 / 10,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the incline's face is square to the slope of 1 in 10",
@@ -230,7 +218,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ramp-slope": {
     create: () =>
-      AutoMovieArchetypeRamp.create({
+      AutoMovieArchetypeRamp.part({
         slope: 1 / 12,
         rise: 0.6,
         width: 1,
@@ -300,7 +288,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ramp-with-one-rail": {
     create: () =>
-      AutoMovieArchetypeRamp.create({
+      AutoMovieArchetypeRamp.part({
         slope: 1 / 20,
         rise: 0.2,
         width: 1.4,
@@ -362,7 +350,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ladder-leaning-as-stated": {
     create: () =>
-      AutoMovieArchetypeLadder.create({
+      AutoMovieArchetypeLadder.part({
         kind: "leaning",
         lean: 0.5,
         rungs: 8,
@@ -382,7 +370,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ladder-leaning": {
     create: () =>
-      AutoMovieArchetypeLadder.create({
+      AutoMovieArchetypeLadder.part({
         kind: "leaning",
         rungs: 8,
         spacing: 0.3,
@@ -458,7 +446,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ladder-fixed": {
     create: () =>
-      AutoMovieArchetypeLadder.create({
+      AutoMovieArchetypeLadder.part({
         kind: "fixed",
         rungs: 4,
         spacing: 0.3,

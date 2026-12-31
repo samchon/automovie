@@ -1,3 +1,4 @@
+import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import type { IBegunLeg } from "./IBegunLeg";
@@ -7,6 +8,7 @@ import type { IKeptLeg } from "./IKeptLeg";
 import { cutFinished } from "./cutFinished";
 import { joinFinished } from "./joinFinished";
 import { numbersBetween } from "./numbersBetween";
+import { preparePlaces } from "./preparePlaces";
 import { renumberFinished } from "./renumberFinished";
 import { sameBodies } from "./sameBodies";
 
@@ -14,8 +16,10 @@ import { sameBodies } from "./sameBodies";
  * Tell which bodies begin anew in a leg when the same leg of another edition of the staging was played before.
  *
  * A body that both editions have moved in the same way up to the end of this leg takes what the leg gave it
- * there, with what was said of it. All others begin as if there had been no other edition. The
- * movement is tested as a whole, so what the test of the other one found is left out.
+ * there, with what was said of it. Findings attributed to kept bodies are relocated into the new declaration
+ * paths so warnings do not force unchanged bodies to re-solve; any finding that cannot be relocated cleanly
+ * reopens its bodies. All others begin as if there had been no other edition. The movement is tested as a
+ * whole, so what the test of the other one found is left out.
  *
  * @param before The leg of the other edition.
  * @param timed The plan of this edition, with its rigs as they are declared.
@@ -29,15 +33,45 @@ export function openEdition(
   alike: ReadonlySet<string> | null,
 ): IKeptLeg {
   const { staging, reads, schedule } = timed;
+  const numbers = numbersBetween(before.timed.staging, staging);
+  const beforePlaces = before.behind.told.length > 0
+    ? preparePlaces(before.timed.staging)
+    : undefined;
+  const relocated = new Map<AutoMovieKinematicsStepPlaying.ITold, AutoMovieKinematicsStepPlaying.ITold>();
+  const unmapped: string[] = [];
+  for (const item of before.behind.told) {
+    const nextSegments = relocateSegments(
+      item.finding.segments,
+      before.timed.staging,
+      staging,
+      numbers,
+      beforePlaces!,
+    );
+    if (nextSegments === null) {
+      unmapped.push(...item.bodies);
+    } else {
+      relocated.set(
+        item,
+        nextSegments === item.finding.segments
+          ? item
+          : { ...item, finding: { ...item.finding, segments: nextSegments } },
+      );
+    }
+  }
   const others: readonly string[] = staging.bodies.flatMap(({ id }, body) =>
     (alike === null || alike.has(id)) && opened.bodies.has(body) === before.begun.has(id)
       ? []
       : [id],
   );
-  const same: ReadonlySet<number> = sameBodies(before.timed, timed, [
-    ...before.open,
-    ...others,
-  ]);
+  const same: ReadonlySet<number> = sameBodies(
+    before.timed,
+    timed,
+    [...before.open, ...others, ...unmapped],
+    [
+      ...before.behind.told.map(({ bodies }) => bodies),
+      ...before.behind.rounds.map(({ bodies }) => bodies),
+    ],
+  );
   const now: ReadonlySet<string> = new Set(
     Array.from(same, (body) => staging.bodies[body]!.id),
   );
@@ -49,9 +83,15 @@ export function openEdition(
   const isKept = (statement: number): boolean => reads.statements[statement]!.changes.some(
     (body) => kept.has(body),
   );
+  const keptTold: readonly AutoMovieKinematicsStepPlaying.ITold[] =
+    before.behind.told.flatMap((item) =>
+      item.bodies.length > 0 && item.bodies.every((id) => now.has(id))
+        ? [relocated.get(item)!]
+        : [],
+    );
   const finished: IFinished = renumberFinished(
     before.behind,
-    numbersBetween(before.timed.staging, staging),
+    numbers,
     schedule.phases,
   );
   const behind: IFinished = cutFinished(
@@ -65,7 +105,7 @@ export function openEdition(
       loose: [],
       untested: [],
       violations: [],
-      told: [],
+      told: keptTold,
     },
     timed,
     new Set([...staging.bodies.keys()].filter((body) => !kept.has(body))),
@@ -110,4 +150,65 @@ export function openEdition(
     undone: [...before.undone].filter((id) => now.has(id)),
     alike: now,
   };
+}
+
+function relocateSegments(
+  segments: readonly (string | number)[],
+  beforeStaging: AutoMovieKinematicsStepPlaying.ITimed["staging"],
+  afterStaging: AutoMovieKinematicsStepPlaying.ITimed["staging"],
+  numbers: AutoMovieKinematicsStepPlaying.IReadingNumbers,
+  beforePlaces: ReturnType<typeof preparePlaces>,
+): readonly (string | number)[] | null {
+  if (segments[0] === "bodies" && typeof segments[1] === "number") {
+    const oldBody = beforeStaging.staging.bodies[segments[1]];
+    if (oldBody === undefined) return null;
+    const newIndex: number = afterStaging.staging.bodies.findIndex(
+      ({ id }) => id === oldBody.id,
+    );
+    if (newIndex < 0) return null;
+    return newIndex === segments[1]
+      ? segments
+      : ["bodies", newIndex, ...segments.slice(2)];
+  }
+  if (segments[0] === "statements") {
+    const spoken: readonly number[] = beforePlaces(segments);
+    let bestOld: number = -1;
+    let bestPrefix: readonly (string | number)[] = [];
+    for (let i: number = 0; i < spoken.length; ++i) {
+      const candidate: number = spoken[i]!;
+      const prefix = AutoMovieKinematicsFindingPlacing.locateStatement(
+        beforeStaging.staging.statements,
+        beforeStaging.statements[candidate]!.address,
+      );
+      if (prefix.length === bestPrefix.length && prefix.length > 0 &&
+        prefix.every((step, index) => segments[index] === step)) {
+        // Several passes of a cycle may share this source path. Defer the
+        // decision until the longest matching path is known.
+        bestOld = -1;
+        continue;
+      }
+      if (
+        prefix.length > bestPrefix.length &&
+        prefix.every((step, index) => segments[index] === step)
+      ) {
+        bestOld = candidate;
+        bestPrefix = prefix;
+      }
+    }
+    if (bestOld < 0) return null;
+    const newStatement: number = numbers.statements[bestOld] ?? -1;
+    if (newStatement < 0) return null;
+    const newPrefix = AutoMovieKinematicsFindingPlacing.locateStatement(
+      afterStaging.staging.statements,
+      afterStaging.statements[newStatement]!.address,
+    );
+    if (newPrefix.length === 0) return null;
+    if (
+      newPrefix.length === bestPrefix.length &&
+      newPrefix.every((step, index) => step === bestPrefix[index])
+    )
+      return segments;
+    return [...newPrefix, ...segments.slice(bestPrefix.length)];
+  }
+  return null;
 }

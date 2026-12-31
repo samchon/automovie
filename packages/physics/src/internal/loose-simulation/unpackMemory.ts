@@ -1,12 +1,13 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryRigRoomOperations as Room,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
 import { HELD } from "./HELD";
+import type { IJointSwing } from "./IJointSwing";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFresh } from "./ILooseFresh";
 import type { ILooseLap } from "./ILooseLap";
@@ -22,7 +23,7 @@ import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { namePart } from "./namePart";
 import { readHinge } from "./readHinge";
-import { readRootFrame } from "./readRootFrame";
+import { prepareRootReads } from "./prepareRootReads";
 import { readSpeed } from "./readSpeed";
 import { readStartBases } from "./readStartBases";
 import { unpackLaps } from "./unpackLaps";
@@ -53,11 +54,55 @@ export function unpackMemory(
     ...matters.map(({ part, count }) => ({ part, places: 3 * count, speeds: 3 * count })),
     ...groups.map(({ part, count }) => ({ part, places: 7 * count, speeds: 6 * count })),
   ];
+  const knownParts: Map<number, Map<number | null, Set<number | null>>> = new Map();
+  const markKnown = ({ body, loose, link }: AutoMoviePhysicsLooseSimulation.IPart): void => {
+    let byLoose = knownParts.get(body);
+    if (!byLoose) {
+      byLoose = new Map();
+      knownParts.set(body, byLoose);
+    }
+    let byLink = byLoose.get(loose);
+    if (!byLink) {
+      byLink = new Set();
+      byLoose.set(loose, byLink);
+    }
+    byLink.add(link);
+  };
+  const isKnown = ({ body, loose, link }: AutoMoviePhysicsLooseSimulation.IPart): boolean =>
+    knownParts.get(body)?.get(loose)?.has(link) ?? false;
+  for (let i: number = 0; i < asked.length; ++i) markKnown(asked[i]!.part);
+  for (let i: number = 0; i < one.carried.length; ++i) markKnown(one.carried[i]!.part);
+
+  // Single linear pass over supplied states: deterministic first-wins for duplicates,
+  // and collect unknown parts in declaration order without copying asked/carried arrays.
+  const byPart: Map<number, Map<number | null, Map<number | null, AutoMoviePhysicsLooseSimulation.IState>>> = new Map();
+  const unknownParts: AutoMoviePhysicsLooseSimulation.IPart[] = [];
+  for (let i: number = 0; i < states.length; ++i) {
+    const state: AutoMoviePhysicsLooseSimulation.IState = states[i]!;
+    const part: AutoMoviePhysicsLooseSimulation.IPart = state.part;
+    if (!isKnown(part)) {
+      unknownParts.push(part);
+      continue;
+    }
+    let byLoose = byPart.get(part.body);
+    if (!byLoose) {
+      byLoose = new Map();
+      byPart.set(part.body, byLoose);
+    }
+    let byLink = byLoose.get(part.loose);
+    if (!byLink) {
+      byLink = new Map();
+      byLoose.set(part.loose, byLink);
+    }
+    if (!byLink.has(part.link)) byLink.set(part.link, state);
+  }
+  const findState = ({ body, loose, link }: AutoMoviePhysicsLooseSimulation.IPart): AutoMoviePhysicsLooseSimulation.IState | undefined =>
+    byPart.get(body)?.get(loose)?.get(link);
+
+  let hasOpened: boolean = false;
   const given: readonly (AutoMoviePhysicsLooseSimulation.IState | null)[] = asked.map(
     ({ part, places, speeds }, number) => {
-      const own = states.find(
-        (state) => state.part.body === part.body && state.part.loose === part.loose && state.part.link === part.link,
-      );
+      const own = findState(part);
       const name: readonly number[] = part.loose === null
         ? [part.body]
         : [part.body, part.loose];
@@ -83,6 +128,7 @@ export function unpackMemory(
         );
         return null;
       }
+      if (own.opened !== undefined && own.opened.length > 0) hasOpened = true;
       if (own.rest && own.rest.length !== (part.loose === null ? 0 : places)) {
         report.tell(
           "range",
@@ -98,11 +144,8 @@ export function unpackMemory(
       return own;
     },
   );
-  for (const { part } of states) {
-    if (
-      [...asked, ...one.carried].some(({ part: own }) => own.body === part.body && own.loose === part.loose && own.link === part.link)
-    )
-      continue;
+  for (let i: number = 0; i < unknownParts.length; ++i) {
+    const part = unknownParts[i]!;
     report.tell(
       "reference",
       part.loose === null ? [part.body] : [part.body, part.loose],
@@ -113,7 +156,7 @@ export function unpackMemory(
   }
 
   const rigids: Float64Array = new Float64Array(STATE * bodies.length);
-  const radians: number = Math3.radians(1);
+  const radians: number = AutoMovieGeometryMath.radians(1);
   for (const [group, { first, count, part }] of groups.entries()) {
     const own: AutoMoviePhysicsLooseSimulation.IState | null = given[matters.length +
       group];
@@ -121,12 +164,27 @@ export function unpackMemory(
     for (let k: number = 0; k < count; ++k) {
       const root: Float64Array = new Float64Array(STATE);
       root.set(own.places.subarray(7 * k, 7 * k + 7), 0);
-      const size: number = Math.sqrt(
-        root[3] * root[3] + root[4] * root[4] + root[5] * root[5] + root[6] * root[6],
+      const qx: number = root[3]!;
+      const qy: number = root[4]!;
+      const qz: number = root[5]!;
+      const qw: number = root[6]!;
+      const maxQ: number = Math.max(
+        Math.abs(qx),
+        Math.abs(qy),
+        Math.abs(qz),
+        Math.abs(qw),
       );
-      if (size > 0)
-        for (let axis: number = 3; axis < 7; ++axis) root[axis] /= size;
-      else {
+      if (maxQ > 0 && maxQ < Infinity) {
+        const sx: number = qx / maxQ;
+        const sy: number = qy / maxQ;
+        const sz: number = qz / maxQ;
+        const sw: number = qw / maxQ;
+        const size: number = Math.sqrt(sx * sx + sy * sy + sz * sz + sw * sw);
+        root[3] = sx / size;
+        root[4] = sy / size;
+        root[5] = sz / size;
+        root[6] = sw / size;
+      } else {
         report.tell(
           "range",
           [part.body, k],
@@ -134,6 +192,9 @@ export function unpackMemory(
           `The state of ${namePart(part)} has an attitude whose four numbers are 0. It begins upright.`,
           "Give a unit quaternion behind each place.",
         );
+        root[3] = 0;
+        root[4] = 0;
+        root[5] = 0;
         root[6] = 1;
       }
       root.set(
@@ -180,22 +241,31 @@ export function unpackMemory(
       createState(one, { places, speeds, rigids, turns }, second, one.rest),
       second,
     );
+    const rootOf: (index: number) => Float64Array | null = prepareRootReads(one, rigids, second, "right");
     for (const [number, { index, first, count }] of matters.entries()) {
       if (given[number] !== null) continue;
-      const root: Float64Array | null = held.has(number)
-        ? null
-        : readRootFrame(one, index, rigids, second, "right");
+      const root: Float64Array | null = held.has(number) ? null : rootOf(index);
       for (let at: number = 3 * first; at < 3 * (first + count); at += 3)
         speeds.set(root ? readSpeed(root, places.subarray(at, at + 3)) : led.subarray(at, at + 3), at);
     }
   }
   /** Leave open the loops that opened before. */
   function open(state: ILooseState): ILooseState {
+    if (!hasOpened) return state;
+    const openedByBody: Map<number, Set<number>> = new Map();
+    for (let i: number = 0; i < given.length; ++i) {
+      const own = given[i];
+      if (!own || own.opened === undefined || own.opened.length === 0) continue;
+      let set = openedByBody.get(own.part.body);
+      if (!set) {
+        set = new Set();
+        openedByBody.set(own.part.body, set);
+      }
+      for (let j: number = 0; j < own.opened.length; ++j)
+        set.add(own.opened[j]!);
+    }
     for (const [hold, { loop }] of holds.entries())
-      if (
-        loop &&
-        given.some((own) => own?.opened?.includes(loop.coupling) && own.part.body === bodiesOf[loop.index].body)
-      )
+      if (loop && openedByBody.get(bodiesOf[loop.index]!.body)?.has(loop.coupling))
         state.parted[hold] = 1;
     return state;
   }
@@ -242,8 +312,13 @@ export function unpackMemory(
       "Give states as one request handed them out, or leave their memories empty.",
     );
   }
+  // A rejected continuation can still carry an approximated pose. Preserve
+  // the conflict and its fresh state, but never infer an unspent allowance.
+  const initial: ILooseState = open(fresh());
+  if (memories.some(({ length }) => length > 0) && joints.length)
+    initial.swingErrors = new Map(joints.map(({ child }) => [child, null] as const));
   return {
-    state: open(fresh()),
+    state: initial,
     begins: true,
     fresh: {
       matters: new Set(matters.map((_, index) => index)),
@@ -301,6 +376,7 @@ function readMemory(
   const joined: number = gives.length + HELD * holds.length;
   const loosed: Set<number> = new Set();
   const spots: ILooseSpot[] = [];
+  const swingErrors: Map<number, IJointSwing.IError | null> = new Map();
   const laps: ILooseLap[] = [];
   const readers: (IMemoryReader | null)[] = [];
   for (const [number, whole] of memories.entries()) {
@@ -338,11 +414,11 @@ function readMemory(
       const { rig } = one.poses[pose];
       if (ties.rig === rig) return ties;
       const all: Float64Array = take(TIE * rig.couplings.length);
-      const states: readonly Room.ITieState[] = rig.couplings.map((_, tie) => {
+      const states: readonly AutoMovieGeometryRigRoomOperations.ITieState[] = rig.couplings.map((_, tie) => {
         const [engaged, at, catches, caught] = all.subarray(TIE * tie, TIE * (tie + 1));
         return { engaged: engaged > 0, at, caught: catches > 0 ? caught : null };
       });
-      return { states, rig: Room.engageTies(rig, states) };
+      return { states, rig: AutoMovieGeometryRigRoomOperations.engageTies(rig, states) };
     });
 
     if (number < matters.length) {
@@ -361,6 +437,14 @@ function readMemory(
           return null;
         state.marks.set(slot, { mark, anchor: [x, y, z], sunk });
       }
+      if (one.guides.length > 0 && number < cords.length) {
+        if (take(1)[0] !== one.guides.length) return null;
+        for (const [slot, mark, x, y, z, sunk] of rows(MARK)) {
+          if (slot < 0 || slot >= (masses.length + gives.length) * one.guides.length)
+            return null;
+          state.guideMarks.set(slot, { mark, anchor: [x, y, z], sunk });
+        }
+      }
     } else {
       const { first, count, joint, joints: hinges, coordinate, coordinates: own } = groups[number -
         matters.length];
@@ -375,6 +459,19 @@ function readMemory(
       for (const [pair] of rows(1)) loosed.add(pair);
       for (const [a, b, id, kind, x, y, z, u, v, w, sunk, slides] of rows(SPOT))
         spots.push({ a, b, id, kind: SPOTS[kind], slip: [x, y, z], foot: [u, v, w], sunk, slides: slides > 0 });
+      // Older groups end after spots. A pair of zeroes means that an intervening
+      // stepped solve made the previous scalar bound unusable.
+      if (hinges && !reader.fits()) {
+        const errors: readonly Float64Array[] = rows(3);
+        if (!errors.length) return null;
+        for (const [offset, frequency, speed] of errors) {
+          if (!Number.isInteger(offset) || offset < 0 || offset >= count ||
+            swingErrors.has(first + offset) ||
+            !(frequency >= 0 && frequency < Infinity && speed >= 0 && speed < Infinity) ||
+            (frequency === 0 && speed !== 0)) return null;
+          swingErrors.set(first + offset, frequency === 0 ? null : { frequency, speed });
+        }
+      }
     }
     // Every memory holds the same of the holds and relations, so the last one counts.
     for (const [hold, { statement }] of holds.entries())
@@ -405,6 +502,7 @@ function readMemory(
     momentaBefore,
     turns: turnsNow,
     turnsBefore,
+    ...(swingErrors.size ? { swingErrors } : {}),
     grips,
     sides,
     loosed,

@@ -8,7 +8,10 @@ import type { IHumanSkinStageObserver } from "../skin-rig/IHumanSkinStageObserve
 import type { IHumanBodySkin } from "./IHumanBodySkin";
 import type { IHumanBodySkinInput } from "./IHumanBodySkinInput";
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
+import { canWeighAuthoredOwners } from "./canWeighAuthoredOwners";
+import { derivePelvisBranches } from "./derivePelvisBranches";
 import { packHumanBodySkinWeights } from "./packHumanBodySkinWeights";
+import { weighAuthoredSkinRows } from "./weighAuthoredSkinRows";
 import { weighSkinRows } from "./weighSkinRows";
 
 /**
@@ -18,78 +21,124 @@ import { weighSkinRows } from "./weighSkinRows";
  * rides what carries it, and the shares are then drawn by the bone. The toes of a foot and
  * the tines of a fork are weighed by the law of every other bone.
  *
- * Both follow from the person's own surface, joints and ranges (`weighSkinRows`,
- * `deriveSkinFolds`). The answer follows from the input alone, so a preparation may keep
- * it (`IHumanStageKeeper`). The observer sees the work and decides nothing.
+ * When authored anatomical-region correspondences (`owners`, `coordinates`) are supplied on
+ * a human skeleton, weights follow directly from each vertex's anatomical region, rest
+ * skeleton and seam-collar smoothing (`weighAuthoredSkinRows`), per `construction/rig.md`.
+ * Otherwise (e.g. synthetic non-human fixtures) binding falls back to `weighSkinRows`.
  */
 export function bindHumanBodySkin(
   input: IHumanBodySkinInput,
   { lap, onSubStage }: IHumanSkinStageObserver,
 ): IHumanBodySkin {
-  const { palette, restBones, bones, given, ends, pivots } = input;
+  const { palette, restBones, bones, given, ends, pivots, owners, coordinates, partners } = input;
   const start: number = onSubStage === undefined ? 0 : performance.now();
   const joints: readonly string[] = [
     ...palette,
     ...pivots.map(({ bone }) => bone),
   ];
-  const rows: IHumanBodyWeightDenseRows = weighSkinRows({
-    ...input,
-    palette: joints,
-    rest: [
-      ...restBones,
-      ...pivots.map(({ bone, carrier, parent, path }): IAutoMovieResolvedBone => ({
-        ...restBones.find((one) => one.bone === carrier)!,
-        bone,
-        parent,
-        worldPosition: path[0]!,
-      })),
-    ],
-    parents: new Map(
-      [...bones, ...pivots].map(({ bone, parent }): [string, string | null] => [bone, parent]),
-    ),
-    // What else the carrier would warm goes to the first of its pivots.
-    given: new Map([
-      ...given,
-      ...pivots.map(({ bone, carrier }): [string, string] => [carrier, bone]).reverse(),
-    ]),
-    ends: new Map([
-      ...ends,
-      ...pivots.map(({ bone, path }): [string, readonly IAutoMovieVector3[]] => [bone, path.slice(1)]),
-    ]),
-  });
-  const { boneIndices, weights } = packHumanBodySkinWeights({
-    palette: joints,
-    rows,
-    slots: 8,
-  });
-  const followed: Int16Array = new Int16Array(boneIndices.length).fill(-1);
+  const rest: readonly IAutoMovieResolvedBone[] = [
+    ...restBones,
+    ...pivots.map(({ bone, carrier, parent, path }): IAutoMovieResolvedBone => ({
+      ...restBones.find((one) => one.bone === carrier)!,
+      bone,
+      parent,
+      worldPosition: path[0]!,
+    })),
+  ];
+  const parents: ReadonlyMap<string, string | null> = new Map(
+    [...bones, ...pivots].map(({ bone, parent }): [string, string | null] => [bone, parent]),
+  );
+  // What else the carrier would warm goes to the first of its pivots.
+  const mergedGiven: ReadonlyMap<string, string> = new Map([
+    ...given,
+    ...pivots.map(({ bone, carrier }): [string, string] => [carrier, bone]).reverse(),
+  ]);
+  const mergedEnds: ReadonlyMap<string, readonly IAutoMovieVector3[]> = new Map([
+    ...ends,
+    ...pivots.map(({ bone, path }): [string, readonly IAutoMovieVector3[]] => [bone, path.slice(1)]),
+  ]);
+  const useAuthored: boolean =
+    owners !== undefined &&
+    coordinates !== undefined &&
+    canWeighAuthoredOwners(owners) &&
+    coordinates.length === input.positions.length &&
+    palette.includes("hips") &&
+    palette.includes("chest");
   const carriers: readonly number[] = pivots.map(({ carrier }) =>
     palette.indexOf(carrier),
   );
-  boneIndices.forEach((slot, k): void => {
-    const pivot: number = slot - palette.length;
-    if (pivot < 0) return;
-    followed[k] = pivot;
-    boneIndices[k] = carriers[pivot]!;
-  });
+  const paletteLen: number = palette.length;
+  let boneIndices: number[];
+  let weights: number[];
+  let followed: Int16Array;
+  let borrowed: readonly number[];
+  if (useAuthored) {
+    const direct = weighAuthoredSkinRows({
+      ...input,
+      palette: joints,
+      rest,
+      parents,
+      given: mergedGiven,
+      ends: mergedEnds,
+      owners: owners!,
+      coordinates: coordinates!,
+      partners,
+      basePaletteCount: paletteLen,
+      pivotCarriers: carriers,
+    });
+    boneIndices = direct.boneIndices;
+    weights = direct.weights;
+    followed = direct.pivots;
+    borrowed = direct.borrowed;
+  } else {
+    const rows: IHumanBodyWeightDenseRows = weighSkinRows({
+      ...input,
+      palette: joints,
+      rest,
+      parents,
+      given: mergedGiven,
+      ends: mergedEnds,
+      ...(input.branches?.has("hips")
+        ? {}
+        : {
+            deriveBranches: (depth) => derivePelvisBranches(restBones, depth),
+          }),
+    });
+    const packed = packHumanBodySkinWeights({
+      palette: joints,
+      rows,
+      slots: 8,
+    });
+    boneIndices = packed.boneIndices;
+    weights = packed.weights;
+    borrowed = rows.borrowed;
+    followed = new Int16Array(boneIndices.length).fill(-1);
+    for (let k: number = 0; k < boneIndices.length; ++k) {
+      const pivot: number = boneIndices[k]! - paletteLen;
+      if (pivot < 0) continue;
+      followed[k] = pivot;
+      boneIndices[k] = carriers[pivot]!;
+    }
+  }
   onSubStage?.({
     stage: "bodyWeights",
-    subStage: "heat",
+    subStage: useAuthored ? "authored" : "heat",
     milliseconds: performance.now() - start,
-    counts: { vertices: rows.starts.length, paletteJoints: palette.length },
+    counts: { vertices: input.positions.length / 3, paletteJoints: palette.length },
   });
   lap("bodyWeights");
   return {
     boneIndices,
     weights,
     pivots: followed,
-    borrowed: rows.borrowed,
+    borrowed,
     correctives: deriveSkinFolds(
       input,
       restBones,
       bones,
       { axes: input.jointAxes, rests: input.restFrames },
       given,
+      partners,
     ),
   };
 }

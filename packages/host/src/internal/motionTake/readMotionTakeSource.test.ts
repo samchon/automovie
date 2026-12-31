@@ -52,6 +52,28 @@ function reasons({ changes }: IMotionTakeSourceRecord): string[] {
 }
 
 describe("readMotionTakeSource", () => {
+  test("Digest each take asset once and group recorded importers by package", async () => {
+    await withProduction(async (root, loaded) => {
+      const cue = path.join(root, "media", "cue.json");
+      const digests = createMotionTakeDigests();
+      const seen: string[] = [];
+      const read = () => readMotionTakeSource(root, "src/take.mjs", loaded, undefined, {
+        ...digests,
+        file: async (file) => {
+          if (file === cue) seen.push(file);
+          return digests.file(file);
+        },
+      });
+      const first = await read();
+      await fs.writeFile(cue, "new");
+      const second = await read();
+      assert.notDeepEqual(first.provenance.files, second.provenance.files);
+      assert.deepEqual(seen, [cue, cue]);
+      await fs.unlink(cue);
+      await assert.rejects(read());
+    });
+  });
+
   test("measures the source graph, installed identities and assets, then imports the default export", async () => {
     await withProduction(async (root, loaded): Promise<void> => {
       const read: IMotionTakeSourceRecord = await readMotionTakeSource(

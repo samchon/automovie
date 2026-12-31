@@ -38,12 +38,12 @@ export function readMotionState(
   );
 
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  if (!(second >= start && second <= end))
+  if (second < start || second > end)
     errors.push(stagedFinding(PRODUCER, {
       kind: "range", segments: ["second"], value: second, expected: `A second from ${start} to ${end}`,
       reason: "The motion has no state there, so that of its nearest end is given.", fix: "Ask for a second inside the motion.",
     }));
-  const played = playMoment(playback, moment.second, moment.side, true);
+  const played = playMoment(playback, moment.second, facing, true);
   const { section } = played;
   const read = (number: number): Float64Array => {
     const curve = motion.curves[number]!;
@@ -51,13 +51,14 @@ export function readMotionState(
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(
       curve,
       played.second,
-      played.side,
+      curve.terminal ? facing : played.side,
       out,
     );
     return out;
   };
   // The values stay as they were played until the next moment is.
   const values: Float64Array = playback.scratch.values[0]!;
+  let playedSlots: Set<number> | undefined;
   /** Copy a curve from the values that were played, or read one that no computed body uses. */
   const take = (number: number): Float64Array => {
     const first: number = playback.curves[number]!;
@@ -69,7 +70,11 @@ export function readMotionState(
     let evaluated: boolean | undefined;
     for (let i: number = 0; i < out.length; ++i) {
       if (!Object.is(out[i], -0)) continue;
-      evaluated ??= playback.groups.some((group) => group.slots[0] === first);
+      if (!playedSlots) {
+        playedSlots = new Set();
+        for (const group of playback.groups) playedSlots.add(group.slots[0]!);
+      }
+      evaluated ??= playedSlots.has(first);
       if (evaluated) break;
       if (curve.repeats !== undefined && Object.is(curve.repeats.rise[i], -0))
         return read(number);
@@ -82,11 +87,17 @@ export function readMotionState(
   // numbers only the relations that hold on this side of the cut.
   const numbers = new Map<number, number>();
   section.relations.forEach((relation, index) => numbers.set(relation, index));
+  const partial = new Set<number>();
+  for (const { body, interval } of motion.unread ?? [])
+    if ((moment.second > interval.start || (moment.second === interval.start && moment.side === "right")) &&
+        (moment.second < interval.end || (moment.second === interval.end && moment.side === "left")))
+      partial.add(body);
   const state: IAutoMovieStagedState = {
     bodies: motion.bodies.map(({ id, rig, placements }, number) => {
+      const own = partial.has(number) ? { id, rig, partial: true as const } : { id, rig };
       const placement: IAutoMovieStagedPlacement | undefined = placements[section.placements[number]!];
       if (placement?.type !== "held")
-        return { id, rig, sample: samples[number]!, held: null };
+        return { ...own, sample: samples[number]!, held: null };
       const relation: number = numbers.get(placement.relation) ?? -1;
       if (relation < 0) {
         errors.push(
@@ -106,7 +117,7 @@ export function readMotionState(
             fix: "Compile the staging again, or load an undamaged file.",
           }),
         );
-        return { id, rig, sample: samples[number]!, held: null };
+        return { ...own, sample: samples[number]!, held: null };
       }
       const attitude: Float64Array = take(placement.attitude);
       const [x, y, z, w] = attitude;
@@ -114,8 +125,7 @@ export function readMotionState(
       // Dividing rounds once. A product with the inverse length rounds twice.
       for (let i: number = 0; i < 4; ++i) attitude[i] = attitude[i]! / length;
       return {
-        id,
-        rig,
+        ...own,
         sample: samples[number]!,
         held: {
           relation,

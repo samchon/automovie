@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
+import type { AutoMovieArchetypeHammerThrow } from "../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { HAMMER_THROW_SHAPE } from "./HAMMER_THROW_SHAPE";
 
 /**

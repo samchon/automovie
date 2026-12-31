@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { buildTestSeamStrip } from "../test/implicit-surface/buildTestSeamStrip";
 import type { IFittedContact } from "./IFittedContact";
 import { carryFittedContact } from "./carryFittedContact";
 import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
@@ -125,6 +126,43 @@ describe("carryFittedContact", (): void => {
     // The point that was at (1, 2, 3) is at (-2, 1, 3) now.
     near([carried.index.gridOf(0)(-2, 1, 3, gradient)], [1 + 2 * 2 + 3 * 3]);
     near(gradient, [-2, 1, 3]);
+  });
+
+  test("answers as a fresh index after an edit inside one region, and keeps what the other region reads alone", (): void => {
+    const strip = buildTestSeamStrip();
+    const contact: IAutoMovieMeshContact = {
+      regions: [0, 3].map((x): IAutoMovieImplicitRegion => ({
+        centres: [], alphas: [], betas: [], radius: 2, bounds: [x, 0, 0, x + 1, 1, 1],
+      })),
+      carriers: ["near", "far"], vertexRegions: strip.vertexRegions, pairs: [[0, 1]], clearance: 0,
+    };
+    const from: IFittedContact = {
+      contact, positions: strip.restPositions, normals: strip.restNormals, rest: REST,
+      index: prepareImplicitRegionIndex({ ...strip, regions: contact.regions }),
+    };
+    const before: IFittedContact["index"] = from.index;
+    const kept = [before.restSurfaceOf(1), before.regionRingsOf!(1)] as const;
+    assert.equal(before.geodesicToPartner(0, 1)!.get(1), 3);
+    // The upper end of the strip goes a quarter of a metre inward. The lower one still spans the box of the region.
+    const positions: number[] = strip.restPositions.slice();
+    positions[3] = 0.25;
+    const carried = carryFittedContact(from, {
+      mesh: { positions, normals: strip.restNormals, indices: strip.indices }, rest: REST,
+    });
+    const fresh = prepareImplicitRegionIndex({ ...strip, restPositions: positions, regions: contact.regions });
+    assert.equal(carried.contact, contact);
+    assert.equal(carried.index.geodesicToPartner(0, 1)!.get(1), 2.75);
+    for (const [self, partner] of [[0, 1], [1, 0]] as const) {
+      assert.deepEqual(carried.index.geodesicToPartner(self, partner), fresh.geodesicToPartner(self, partner));
+      assert.deepEqual(carried.index.regionRingsOf!(self), fresh.regionRingsOf!(self));
+      for (const [x, y, z] of [[0.1, 0.9, 0.2], [1.5, 0.5, -0.3], [3.5, 0.5, 0.4]] as const)
+        assert.equal(
+          carried.index.restSurfaceOf(self)!.signedDistance(x, y, z, positions),
+          fresh.restSurfaceOf(self)!.signedDistance(x, y, z, positions),
+        );
+    }
+    assert.equal(carried.index.restSurfaceOf(1), kept[0]);
+    assert.equal(carried.index.regionRingsOf!(1), kept[1]);
   });
 
   test("indexes rest bones once instead of scanning quadratically across many regions", (): void => {

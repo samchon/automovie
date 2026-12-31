@@ -1,8 +1,9 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import { gapToHumanSkin } from "./gapToHumanSkin";
 
 test("ray intersection stops at the derived skin tolerance in fewer probes than 1e-9", (): void => {
@@ -13,7 +14,7 @@ test("ray intersection stops at the derived skin tolerance in fewer probes than 
     placeOf: ([, y]: AutoMovieVector3Tuple): number | null => (y >= 0 && y <= 200 ? y / 200 : null),
     over: ([x, , z]: AutoMovieVector3Tuple): number => {
       ++calls;
-      return M.hypot(x, z) - radius;
+      return AutoMovieGeometryMath.hypot(x, z) - radius;
     },
   };
   // Ray from (80, 100, 30) along (-0.8, 0, -0.6) enters the cylinder along a secant chord.
@@ -36,5 +37,12 @@ test("ray intersection stops at the derived skin tolerance in fewer probes than 
   const tight = gapToHumanSkin(tube, start, way, 100, undefined, 1e-9);
   const tightCalls: number = calls;
   assert.ok(tight !== null);
-  assert.ok(tightCalls > derivedCalls, `expected tight (${tightCalls}) > derived (${derivedCalls})`);
+  assert.ok(Math.abs(tight - exact) < 1e-9);
+  assert.ok(tightCalls > 8, String(tightCalls));
+  assert.notEqual(derived, tight);
+  for (const distance of [derived, tight]) {
+    assert.ok(humanApproximation.size(distance, exact));
+    assert.ok(humanApproximation.position([80 + 0.8 * distance, 100, 30 + 0.6 * distance],
+      [80 + 0.8 * exact, 100, 30 + 0.6 * exact], radius));
+  }
 });

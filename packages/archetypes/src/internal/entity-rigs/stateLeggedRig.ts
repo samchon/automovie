@@ -5,6 +5,7 @@ import type {
 
 import type { ILeggedContact } from "./ILeggedContact";
 import type { ISidedJoint } from "./ISidedJoint";
+import type { IMidlineTurn } from "./IMidlineTurn";
 import { mirrorSides } from "./mirrorSides";
 
 /**
@@ -37,12 +38,12 @@ export function stateLeggedRig<Dimension extends string>({
   readonly root?: string;
   readonly contacts: readonly ILeggedContact<Dimension>[];
   readonly own?: IAutoMovieModelDeclaration.IBind<IAutoMovieModelRig, Dimension>;
-  readonly joints: readonly ISidedJoint[];
+  readonly joints: readonly ISidedJoint<Dimension>[];
   readonly sites: readonly Readonly<Record<"id", string>>[];
   readonly feet: readonly string[];
   readonly paired: readonly (readonly [left: string, right: string])[];
   readonly hangs: boolean;
-  readonly turned?: readonly string[];
+  readonly turned?: readonly (string | IMidlineTurn<Dimension>)[];
 }): IAutoMovieModelDeclaration.INode<IAutoMovieModelRig, Dimension> {
   const origins = new Map<string, string>();
   for (const { id, rides } of joints)

@@ -11,7 +11,7 @@ import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { airWay } from "./airWay";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { legSeen } from "./legSeen";
 import { limbs } from "./limbs";
@@ -25,8 +25,8 @@ import { partModel } from "./partModel";
  */
 export function aerialCases(): readonly IStagedCase[] {
   return [
-    jumps("jump-up", {}, seen.moved("hips", "goes/still", "goes/stood", { least: limbs.leg(-0.053), most: limbs.leg(0.053) }, AXES.ahead)), jumps("jump-to-spot", { ahead: SPOT }), deep(),
-    jumps("jump-arms", {}, ...SIDES.map((side) => seen.past(`${side}Palm`, "sternum", AXES.up, "goes/takeoff", { least: 0 }))),
+    jumps("jump-up", {}, bodySeen.moved("hips", "goes/still", "goes/stood", { least: limbs.leg(-0.053), most: limbs.leg(0.053) }, AXES.ahead)), jumps("jump-to-spot", { ahead: SPOT }), deep(),
+    jumps("jump-arms", {}, ...SIDES.map((side) => bodySeen.past(`${side}Palm`, "sternum", AXES.up, "goes/takeoff", { least: 0 }))),
     twists(), wheels(), ...SIDES.map(lands), sinks(), boards(),
   ];
 }
@@ -43,7 +43,7 @@ function jumps(name: string, flight: Partial<airWay.IFlight>, ...also: readonly 
 /** Both knees bend far, and the arms hang all the time. */
 function deep(): IStagedCase {
   return jumps("jump-deep-crouch", { dips: 0.39, sinks: 0.6, arms: null },
-    ...SIDES.flatMap((side) => [legSeen.bent(side, "goes/low", 90, 130), seen.past("sternum", `${side}Palm`, AXES.up, "goes/takeoff", { least: 0 })]));
+    ...SIDES.flatMap((side) => [legSeen.bent(side, "goes/low", 90, 130), bodySeen.past("sternum", `${side}Palm`, AXES.up, "goes/takeoff", { least: 0 })]));
 }
 
 /** Once round to the left with a straight body and the arms at the chest. */
@@ -70,13 +70,13 @@ function lands(side: AutoMovieBodySide): IStagedCase {
   const other: AutoMovieBodySide = otherOf(side);
   return jumps(`land-${side}-foot`, { feet: [side], gives: 0.17 },
     // The heel comes down after the ball of the foot.
-    seen.past(`${side}Heel`, GROUND_TOP, AXES.up, "goes/land", { least: limbs.leg(0.011) }), seen.past(`${side}Heel`, GROUND_TOP, AXES.up, "goes/stood", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
-    seen.past(`${other}Sole`, GROUND_TOP, AXES.up, ["goes/land", "goes/stood"], { least: limbs.leg(0.033) }));
+    bodySeen.past(`${side}Heel`, GROUND_TOP, AXES.up, "goes/land", { least: limbs.leg(0.011) }), bodySeen.past(`${side}Heel`, GROUND_TOP, AXES.up, "goes/stood", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
+    bodySeen.past(`${other}Sole`, GROUND_TOP, AXES.up, ["goes/land", "goes/stood"], { least: limbs.leg(0.033) }));
 }
 
 /** The hips go far down on both feet and come up again. */
 function sinks(): IStagedCase {
-  return jumps("land-deep", { gives: 0.37, settles: 1.4 }, seen.moved("hips", "goes/land", "goes/absorbed", { least: limbs.leg(0.22) }, AXES.down), ...SIDES.map((side) => legSeen.bent(side, "goes/absorbed", 80, 115)));
+  return jumps("land-deep", { gives: 0.37, settles: 1.4 }, bodySeen.moved("hips", "goes/land", "goes/absorbed", { least: limbs.leg(0.22) }, AXES.down), ...SIDES.map((side) => legSeen.bent(side, "goes/absorbed", 80, 115)));
 }
 
 /** Up onto a box, where both feet stay. */
@@ -86,6 +86,6 @@ function boards(): IStagedCase {
   return companyCase("aerial-land-on-box", {
     seconds: airWay.lasts(flight), persons: [{ id: "a", moves: true }],
     things: () => [placeModel({ declaration: partModel("box", AutoMovieArchetypePlyoBox.part({ height: box, width: 0.7, depth: 0.55, massKg: 19 })), at: { x: 0, y: 0, z: SPOT + 0.04 }, fixed: true })],
-    does: () => [...airWay.goes(flight), ...SIDES.map((side) => seen.past(`${side}Sole`, surface, AXES.up, ["goes/land", "goes/stood"], { least: -0.01, most: 0.01 }))],
+    does: () => [...airWay.goes(flight), ...SIDES.map((side) => bodySeen.past(`${side}Sole`, surface, AXES.up, ["goes/land", "goes/stood"], { least: -0.01, most: 0.01 }))],
   });
 }

@@ -4,11 +4,9 @@ import type {
   IAutoMoviePartBand,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWheelModule } from "../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { asPartUse } from "./asPartUse";
-import { declareTyrePart } from "./declareTyrePart";
-import { declareWheelHubPart } from "./declareWheelHubPart";
 
 /**
  * Compose a rotating wheel module by permanently mounting a wheel onto a rotating hub flange.
@@ -19,21 +17,17 @@ export function declareWheelModulePart(
   const hubUse =
     params.hub !== undefined
       ? asPartUse(params.hub)
-      : A.use(declareWheelHubPart());
+      : AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.hub());
   const baseWheelUse =
     params.wheel !== undefined
       ? asPartUse(params.wheel)
-      : A.use(declareTyrePart());
+      : AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.tyre());
   const wheelUse =
     params.wheelDetail !== undefined
       ? { ...baseWheelUse, detail: params.wheelDetail }
       : baseWheelUse;
 
-  const bandSpec: AutoMovieArchetypeWheelModule.IBandSpec | null =
-    params.band === undefined
-      ? { radius: 0.3, interval: [0.02, 0.18], material: "rubber" }
-      : params.band;
-
+  const bandSpec = params.band;
   const bands:
     | Readonly<
         Record<
@@ -46,31 +40,33 @@ export function declareWheelModulePart(
       ? undefined
       : {
           road: {
-            at: A.ref("wheel", "tread"),
-            axis: A.ref("hub", "spin"),
-            coaxialGap: bandSpec.coaxialGap ?? 0,
-            coaxialAngle: bandSpec.coaxialAngle ?? 0,
-            radius: bandSpec.radius,
-            interval: bandSpec.interval,
-            material: bandSpec.material ?? "rubber",
+            at: AutoMovieArchetypePart.ref("wheel", "tread"),
+            axis: AutoMovieArchetypePart.ref("hub", "spin"),
+            coaxialGap: bandSpec?.coaxialGap ?? 0,
+            coaxialAngle: bandSpec?.coaxialAngle ?? 0,
+            radius: bandSpec === undefined ? AutoMovieArchetypePart.ref("wheel", "mark") : bandSpec.radius,
+            interval: bandSpec === undefined
+              ? { middle: AutoMovieArchetypePart.ref("wheel", "mark"), fractions: [0.2, 1.8] }
+              : bandSpec.interval,
+            material: bandSpec?.material ?? "rubber",
           },
         };
 
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "hub",
     uses: {
       hub: hubUse,
       wheel: wheelUse,
     },
     joins: {
-      mount: A.fixed(A.ref("hub", "mount"), A.ref("wheel", "seat")),
+      mount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("hub", "mount"), AutoMovieArchetypePart.ref("wheel", "seat")),
     },
     ports: {
-      base: A.ref("hub", "base"),
-      mark: A.ref("wheel", "mark"),
+      base: AutoMovieArchetypePart.ref("hub", "base"),
+      mark: AutoMovieArchetypePart.ref("wheel", "mark"),
     },
     controls: {
-      spin: A.ref("hub", "spin"),
+      spin: AutoMovieArchetypePart.ref("hub", "spin"),
     },
     ...(bands !== undefined ? { bands } : {}),
     ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),

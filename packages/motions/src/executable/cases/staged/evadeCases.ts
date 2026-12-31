@@ -10,7 +10,7 @@ import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
@@ -45,7 +45,7 @@ const BACK: setCase.IPosition = { name: "upright", arrives: 0.5, ...setCase.STAN
 
 /** The head goes farther back than the hips. */
 function leaned(since: string) {
-  return [seen.moved("head", since, "set/leans", { most: limbs.leg(-0.13) }, AXES.ahead), seen.moved("hips", since, "set/leans", { least: limbs.leg(-0.096), most: limbs.leg(-0.033) }, AXES.ahead)];
+  return [bodySeen.moved("head", since, "set/leans", { most: limbs.leg(-0.13) }, AXES.ahead), bodySeen.moved("hips", since, "set/leans", { least: limbs.leg(-0.096), most: limbs.leg(-0.033) }, AXES.ahead)];
 }
 
 /** Both feet go a third of a leg to one side, one after the other. */
@@ -63,10 +63,10 @@ function dodge(name: string, side: AutoMovieBodySide, { turn = 0, guarded = fals
   return setCase(name, {
     positions: [...(guarded ? [{ name: "raises", arrives: 0.4, ...setCase.STANDS, hands: GUARD }] : []), ...before, ...way.positions], contacts: [...way.contacts, ...way.on(null)], balanced: way.balanced,
     also: [
-      seen.moved("hips", `set/${first}`, "set/stance", { least: limbs.leg(FAR - 0.053), most: limbs.leg(FAR + 0.053) }, { x: Math.sign(x), y: 0, z: 0 }), ...SIDES.map((foot) => seen.moved(`${foot}Sole`, `set/${first}`, "set/stance", { least: limbs.leg(FAR - 0.032), most: limbs.leg(FAR + 0.032) })),
-      ...(turn === 0 ? [] : [seen.turned("chest", { type: "world" }, "set/stance", { least: turn - 12, most: turn + 12 })]),
+      bodySeen.moved("hips", `set/${first}`, "set/stance", { least: limbs.leg(FAR - 0.053), most: limbs.leg(FAR + 0.053) }, { x: Math.sign(x), y: 0, z: 0 }), ...SIDES.map((foot) => bodySeen.moved(`${foot}Sole`, `set/${first}`, "set/stance", { least: limbs.leg(FAR - 0.032), most: limbs.leg(FAR + 0.032) })),
+      ...(turn === 0 ? [] : [bodySeen.turned("chest", { type: "world" }, "set/stance", { least: turn - 12, most: turn + 12 })]),
       // The fists stay before the chin all the way.
-      ...(guarded ? SIDES.map((hand) => seen.apart(`${hand}Palm`, "chin", ["set/raises", "set/stance"], { most: limbs.arm(0.568) })) : []), ...(before.length === 0 ? [] : leaned("set/again")),
+      ...(guarded ? SIDES.map((hand) => bodySeen.apart(`${hand}Palm`, "chin", ["set/raises", "set/stance"], { most: limbs.arm(0.568) })) : []), ...(before.length === 0 ? [] : leaned("set/again")),
     ],
   });
 }

@@ -5,6 +5,7 @@ import { placePoint } from "../clearance/placePoint";
 import { turnDirection } from "../clearance/turnDirection";
 import type { IWayRun } from "./IWayRun";
 import type { IWaySearch } from "./IWaySearch";
+import { placeDeclared } from "./placeDeclared";
 import { squareDirection } from "./squareDirection";
 
 /**
@@ -20,13 +21,13 @@ import { squareDirection } from "./squareDirection";
  * @param points The points of both links there, in the world.
  */
 export function listSides(
-  { ease, pairs, places, props, seconds }: IWaySearch,
+  search: IWaySearch,
   { deepest, from, to }: IWayRun,
   normal: Float64Array,
   points: readonly [IAutoMovieVector3, IAutoMovieVector3],
 ): readonly Float64Array[] {
+  const { pairs, places } = search;
   const { a, b } = pairs[deepest.index]!.pair;
-  const none: Float64Array = new Float64Array(ease.length);
   const [first, last] = ([[a.link, points[0]], [b.link, points[1]]] as const).map(
     ([link, { x, y, z }]) => {
       const local: Float64Array = new Float64Array(3);
@@ -69,7 +70,7 @@ export function listSides(
 
   /** From the point of A to that of B on the declared way. */
   function spread(at: number): Float64Array {
-    props.pose(seconds[at]!, none, places);
+    placeDeclared(search, at);
     const one: Float64Array = new Float64Array(3);
     const other: Float64Array = new Float64Array(3);
     placePoint(places, 7 * a.link, first!, 0, one);

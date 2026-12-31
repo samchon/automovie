@@ -1,3 +1,4 @@
+import { prepareHumanSkinPaint } from "./prepareHumanSkinPaint";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -77,5 +78,56 @@ test("a skin whose regions are unknown takes one ratio", (): void => {
     const { tints, most } = prepareHumanSkinMarkTints([{ ink: BROWN }], undefined, paint, never, new Float32Array(9), [0, 1, 2]);
     assert.equal(tints[0]!.local, null);
     assert.deepEqual(most[0], tints[0]!.ratio);
+  }
+});
+
+test("Skip cover and ratio buffers for empty painted layers while keeping diagnostics", (): void => {
+  for (const count of [16, 32]) {
+    let calls = 0;
+    const layers = Array.from({ length: count }, () => ({ ink: PALE, count: 0 }));
+    const draw = (rows: typeof layers) => prepareHumanSkinMarkTints(
+      rows, DARK, { base: [1, 1, 1], vertices: Uint32Array.of(0), factors: Float32Array.of(1, 1, 1) },
+      () => { ++calls; return { base: [1, 1, 1], factors: Float32Array.of(2, 1, 1) }; },
+      new Float32Array(9).fill(1), [0, 1, 2],
+    );
+    const empty = draw(layers);
+    const live = { ink: BROWN, count: 1 };
+    const mixed = draw([...layers, live]);
+    const single = draw([live]);
+    assert.deepEqual(mixed.most[count], single.most[0]);
+    assert.deepEqual(mixed.tints[count]!.local!.triangles, single.tints[0]!.local!.triangles);
+    const pixel = (tint: typeof mixed.tints[number]) => {
+      const out: [number, number, number] = [0, 0, 0];
+      tint.local!.read(0, [0.25, 0.25, 0.5], out);
+      return out;
+    };
+    assert.deepEqual(pixel(mixed.tints[count]!), pixel(single.tints[0]!));
+    const findings: Parameters<typeof prepareHumanSkinPaint>[4] = [];
+    let faces = 0;
+    const closed = new Proxy(new Uint8Array(count), {
+      get(values, key) {
+        if (key === "length") return values.length;
+        ++faces;
+        return values[Number(key)];
+      },
+    });
+    const shape = {
+      at: { owner: "face", station: 0.25, phase: 0.25 },
+      widthMm: 10, heightMm: 10, across: ["missing"],
+    };
+    const painted = prepareHumanSkinPaint({
+      patterns: [shape, { ...shape, repeat: { density: 0, seed: -1 }, reliefMm: 1 }],
+    }, {
+      owners: ["face"], closed, indices: Array.from({ length: count * 3 }, (_, i) => i % 3),
+      positions: [0, 0, 0, 0.01, 0, 0, 0, 0.01, 0], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      coordinates: [0, 0, 0, 0, 1, 0, 0, 0, 1], filterRadiusMm: new Float64Array(count),
+    }, { base: [1, 1, 1], factors: new Float32Array(9).fill(1) }, null, findings);
+    assert.deepEqual(painted, {});
+    assert.deepEqual(findings.map(({ path }) => path), [
+      "skin.paint.patterns[0]", "skin.paint.patterns[0].across[0]",
+      "skin.paint.patterns[1].across[0]", "skin.paint.patterns[1].repeat.seed",
+    ]);
+    assert.deepEqual([calls, faces, empty.tints.filter((tint) => tint.local).length], [2, 2, 0]);
+    assert.deepEqual(draw(layers), empty);
   }
 });

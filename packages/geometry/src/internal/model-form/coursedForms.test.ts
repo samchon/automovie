@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IModelForm } from "./IModelForm";
+import { coursedSections } from "./coursedSections";
 import { modelForms } from "./modelForms";
 import { readTrackAt } from "./readTrackAt";
 import { weighedExtrusion } from "./weighedExtrusion";
@@ -142,6 +143,24 @@ describe("an outline of an open size", () => {
     assert.ok(arc.radii.x > circle && arc.radii.x < 1.05 * circle, `${arc.radii.x}`);
   });
 
+  test("a small tapered section on a bend grows to the same size as the one stated in full", () => {
+    for (const size of [1, 2 ** -20]) {
+      const course = {
+        along: { pieces: [{ radius: 4 * size, turn: 90 }] }, segments: 6,
+        stations: [{ at: 0, scale: 1 }, { at: 1, scale: 0.5 }],
+      };
+      // Moving the square off the axis gives its volume a cubic term in its width.
+      const section = (side: number) => square(side).map(({ x, y }) => ({ x: x + side / 4, y }));
+      const stated = build({ type: "extrusion", outer: section(size), course });
+      const sized = weighedExtrusion({
+        type: "extrusion", outer: section(size / 2), course, weight,
+      }, volume(stated) * density);
+      const [a, b] = sized.outer as readonly IAutoMovieVector2[];
+      assert.ok(Math.abs(b!.x - a!.x - size) <= ulps(size, 64), `${b!.x - a!.x} against ${size}`);
+      assertVolume(build(sized), volume(stated));
+    }
+  });
+
   test("keeps the thickness of its wall", () => {
     const sized = assertMass({ outer: square(1), wall: { thickness: 0.002 }, depth: 1.5 });
     // The area between the squares is four times the thickness times the side less the thickness.
@@ -225,4 +244,211 @@ describe("a loft with a recess or an opening", () => {
     assert.ok(!thickWall.success && thickWall.value && thickWall.value.length > 0);
     assert.match(thickWall.errors[0]!.reason, /leaves no room/);
   });
+});
+
+test("Reduce weighed extrusion samples and reuse identical section outlines", () => {
+  const density: number = 700;
+  const weight = { density };
+  const targetMass: number = 0.9;
+  const targetVolume: number = targetMass / density;
+
+  const countBuilds = (
+    shape: Omit<IAutoMovieModelShapeExtrusion, "type" | "weight" | "course">,
+    makeCourse: (onPieceRead: () => void) => IAutoMovieModelShapeExtrusion.ICourse,
+  ): { readonly reads: number; readonly sized: IAutoMovieModelShapeExtrusion } => {
+    let reads: number = 0;
+    let active: boolean = true;
+    const course: IAutoMovieModelShapeExtrusion.ICourse = makeCourse(() => {
+      if (active) ++reads;
+    });
+    const sized: IAutoMovieModelShapeExtrusion = weighedExtrusion(
+      { type: "extrusion", ...shape, course, weight },
+      targetMass,
+    );
+    active = false;
+    const forms: readonly IModelForm[] = build(sized);
+    assert.ok(
+      Math.abs(volume(forms) - targetVolume) <= ulps(targetVolume, 512 * forms.length),
+      `${volume(forms)} vs ${targetVolume}`,
+    );
+    return { reads, sized };
+  };
+
+  for (const cuts of [8, 16] as const) {
+    // Straight polygon course without wall: 1 build (2 piece.length reads vs 16 previously).
+    const straight = countBuilds(
+      { outer: square(1) },
+      (hit) => ({
+        along: {
+          pieces: Array.from({ length: cuts }, (_, i) =>
+            i === 0
+              ? {
+                  get length(): number {
+                    hit();
+                    return 0.2;
+                  },
+                }
+              : { length: 0.2 },
+          ),
+        },
+      }),
+    );
+    assert.ok(straight.reads <= 4, `straight piece reads at ${cuts}: ${straight.reads}`);
+
+    // Tapered straight course without wall: still c3 = 0, 1 build (<= 4 piece reads vs 16).
+    const tapered = countBuilds(
+      { outer: square(1) },
+      (hit) => ({
+        along: {
+          pieces: Array.from({ length: cuts }, (_, i) =>
+            i === 0
+              ? {
+                  get length(): number {
+                    hit();
+                    return 0.2;
+                  },
+                }
+              : { length: 0.2 },
+          ),
+        },
+        stations: [
+          { at: 0, scale: 1 },
+          { at: cuts, scale: 0.5 },
+        ],
+      }),
+    );
+    assert.ok(tapered.reads <= 4, `tapered straight piece reads at ${cuts}: ${tapered.reads}`);
+
+    // Bent polygon course without wall (fixed segments): 2 builds (scales 1 and 2, vs 8 previously).
+    const aside: IAutoMovieVector2[] = square(1).map(({ x, y }) => ({ x: x + 0.3, y }));
+    const bent = countBuilds(
+      { outer: aside },
+      (hit) => ({
+        along: {
+          pieces: [
+            {
+              get radius(): number {
+                hit();
+                return 2;
+              },
+              turn: 30,
+            },
+          ],
+        },
+        segments: cuts,
+      }),
+    );
+    assert.ok(bent.reads <= 8, `bent piece reads at ${cuts}: ${bent.reads}`);
+
+    // Walled straight polygon keeps 4 samples in one sizeOf call (8 piece reads vs 16 previously).
+    const walled = countBuilds(
+      { outer: square(1), wall: { thickness: 0.002 } },
+      (hit) => ({
+        along: {
+          pieces: Array.from({ length: cuts }, (_, i) =>
+            i === 0
+              ? {
+                  get length(): number {
+                    hit();
+                    return 0.2;
+                  },
+                }
+              : { length: 0.2 },
+          ),
+        },
+      }),
+    );
+    assert.ok(walled.reads <= 8, `walled piece reads at ${cuts}: ${walled.reads}`);
+
+    // Arc outline still runs second sizeOf call (2 straight builds = 4 piece reads vs 16 previously).
+    const arced = countBuilds(
+      { outer: [{ center: { x: 0, y: 0 }, radii: { x: 1, y: 1 }, from: 0, to: 360 }] },
+      (hit) => ({
+        along: {
+          pieces: [
+            {
+              get length(): number {
+                hit();
+                return 1;
+              },
+            },
+          ],
+        },
+      }),
+    );
+    assert.ok(arced.reads <= 4, `straight arc piece reads at ${cuts}: ${arced.reads}`);
+  }
+
+  // Constant-size wall in coursedSections reuses identical section outlines (1 offset for N and 2N).
+  const octagon: IAutoMovieVector2[] = Array.from({ length: 8 }, (_, k) => {
+    const a: number = (2 * Math.PI * k) / 8;
+    return { x: Math.cos(a), y: Math.sin(a) };
+  });
+  const measureWallOffsets = (cuts: number, changed: boolean): number => {
+    let thicknessReads: number = 0;
+    const stations = changed
+      ? [
+          { at: 0, scale: 1 },
+          { at: cuts / 2, scale: 1 },
+          { at: cuts / 2 + 1, scale: 1.5 },
+          { at: cuts, scale: 1.5 },
+        ]
+      : [
+          { at: 0, scale: 1 },
+          { at: cuts, scale: 1 },
+        ];
+    const built = coursedSections(
+      {
+        outer: octagon,
+        wall: {
+          get thickness(): number {
+            ++thicknessReads;
+            return 0.05;
+          },
+        },
+      },
+      {
+        along: { pieces: Array.from({ length: cuts }, () => ({ length: 0.2 })) },
+        stations,
+      },
+    );
+    assert.equal(built.sections.length, cuts + 1);
+    return thicknessReads;
+  };
+  const const8: number = measureWallOffsets(8, false);
+  const const16: number = measureWallOffsets(16, false);
+  // 1 read in validation + 1 offsetOutline call at `most`, reused for all N and 2N sections (vs 11 and 19 before).
+  assert.equal(const8, 2, `constant wall thickness reads at 8: ${const8}`);
+  assert.equal(const16, 2, `constant wall thickness reads at 16: ${const16}`);
+  const changed8: number = measureWallOffsets(8, true);
+  // One step size change (1 -> 1.5) adds only the distinct sizes (1 at most=1.5, 1 at 1, 1 at 1.5 = 4 total).
+  assert.equal(changed8, 4, `changed wall thickness reads at 8: ${changed8}`);
+
+  // Small scale, refusal preservation, and cold/repeat/edit/undo parity.
+  const tiny = weighedExtrusion(
+    { type: "extrusion", outer: square(1), depth: 1, weight },
+    1e-6,
+  );
+  const tinyForms = build(tiny);
+  assert.ok(Math.abs(volume(tinyForms) * density - 1e-6) <= ulps(1e-6, 512));
+  assert.throws(
+    () =>
+      weighedExtrusion(
+        {
+          type: "extrusion",
+          outer: square(1).map(({ x, y }) => ({ x: x + 0.5, y })),
+          course: { along: { pieces: [{ radius: 0.1, turn: 90 }] }, segments: 8 },
+          weight,
+        },
+        1000,
+      ),
+    /No size of the outline/,
+  );
+  const cold = weighedExtrusion({ type: "extrusion", outer: square(1), depth: 1, weight }, targetMass);
+  const repeat = weighedExtrusion({ type: "extrusion", outer: square(1), depth: 1, weight }, targetMass);
+  const edited = weighedExtrusion({ type: "extrusion", outer: square(1), depth: 1, weight }, targetMass * 2);
+  const undone = weighedExtrusion({ type: "extrusion", outer: square(1), depth: 1, weight }, targetMass);
+  assert.deepEqual(cold, repeat);
+  assert.notDeepEqual(cold, edited);
+  assert.deepEqual(cold, undone);
 });

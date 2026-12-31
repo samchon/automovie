@@ -5,10 +5,10 @@ import type { IClosure } from "./IClosure";
  * distance that the loop keeps, and so could go either way.
  */
 export function restsDead(
-  { miss, met, probe }: Pick<IClosure, "miss" | "met" | "probe">,
+  { miss, met, probe: [drive, follow] }: Pick<IClosure, "miss" | "met" | "probe">,
 ): boolean {
-  const driven: number = Math.abs(miss(probe, 0) - miss(-probe, 0));
-  return Math.abs(miss(0, probe) - miss(0, -probe)) <=
+  const driven: number = Math.abs(miss(drive, 0) - miss(-drive, 0));
+  return Math.abs(miss(0, follow) - miss(0, -follow)) <=
     Math.max(driven * RANK, 2 * met);
 }
 

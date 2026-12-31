@@ -7,11 +7,11 @@ import { firstCorners } from "./firstCorners";
  * corner tells of all the others.
  *
  * @param vertices Nine numbers for each triangle.
+ * @param leads A writable copy of the first occurrence of each corner.
  * @returns The first number of each such corner, in rising order.
  */
-export function surfaceStarts(vertices: Float64Array): Int32Array {
+export function surfaceStarts(vertices: Float64Array, leads: Int32Array = firstCorners(vertices)): Int32Array {
   // The first corner of a place leads to an earlier one of its part, or to itself where none is.
-  const leads: Int32Array = firstCorners(vertices);
   for (let corner: number = 0; corner < leads.length; corner += 3) {
     join(corner, corner + 1);
     join(corner, corner + 2);

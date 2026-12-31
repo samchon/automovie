@@ -15,12 +15,12 @@ export function joinEnding(
   { staging, schedule: { seconds } }: Pick<ITimed, "staging" | "schedule">,
   solidsOf: ReturnType<typeof solidsAt>,
 ): ReturnType<typeof solidsAt> {
-  return (second, side, open, alternate, tell) => {
-    const found: IPoseSolids | null = solidsOf(second, side, open, alternate, tell);
+  return (second, side, open, alternate, tell, known) => {
+    const found: IPoseSolids | null = solidsOf(second, side, open, alternate, tell, known);
     const ends = ({ statement, from, to }: IAutoMovieResolvedStatement): boolean =>
       statement.type === "meeting" && seconds[to] === second && seconds[from]! < second;
     if (side === "left" || !staging.statements.some(ends)) return found;
-    const before: IPoseSolids | null = solidsOf(second, "left", open, alternate, tell);
+    const before: IPoseSolids | null = solidsOf(second, "left", open, alternate, tell, known);
     const ended: Pairs = before?.solids.pairs.filter(({ statement }) =>
       statement !== null && ends(staging.statements[statement]!)) ?? [];
     if (before === null || ended.length === 0) return found;

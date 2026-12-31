@@ -4,12 +4,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { hypotBinary64, powBinary64 } from "../binary64/binary64Operations";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { factorCholeskyBlock } from "../dense-linear-algebra/factorCholeskyBlock";
 import { preparePivotGate } from "../dense-linear-algebra/preparePivotGate";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { NESTED_COORDINATE_OPERATIONS } from "../scalar-arithmetic/NESTED_COORDINATE_OPERATIONS";
 import type { IScatteredField } from "./IScatteredField";
 import { scatteredBlocks } from "./scatteredBlocks";
+import { siteKernel } from "./siteKernel";
+import { sumSites } from "./sumSites";
 
 /**
  * Prepare the smooth fields that take scattered places by stated shifts and leave everything beyond
@@ -47,12 +50,6 @@ export function prepareScatteredField({
       { path: `$input.places[${odd}]`, value: places[odd] },
     );
 
-  /** Share of its strength that a place has at a point. */
-  function share(point: readonly number[], place: readonly number[]): number {
-    const d: number = measure(point, place) / reach;
-    return d >= 1 ? 0 : powBinary64(1 - d, 5) * (5 * d + 1);
-  }
-
   const points = places.map((place) => [...place]);
   type Solver = (right: readonly number[]) => number[];
   let last: { indices: number[]; solver: Solver } | undefined;
@@ -65,7 +62,8 @@ export function prepareScatteredField({
       const rows: number[][] = [];
       for (let i = start; i < end; ++i) {
         const row: number[] = [];
-        for (let j = start; j < i; ++j) row.push(share(named[i]!, named[j]!));
+        for (let j = start; j < i; ++j)
+          row.push(siteKernel(measure(named[i]!, named[j]!) / reach, true));
         row.push(1);
         rows.push(row);
       }
@@ -101,19 +99,54 @@ export function prepareScatteredField({
         { path: "$input.indices", value: indices },
       );
     if (last?.solver !== solver) last = { indices: [...indices], solver };
-    const strengths: readonly number[][] = [0, 1, 2].map(
-      (axis: number): number[] =>
-        solver(
-          shifts.map((shift: AutoMovieVector3Tuple): number => shift[axis]!),
-        ),
-    );
+    let matrixRounding: boolean = false;
+    const strengths: readonly number[][] = [0, 1, 2].map((axis: number): number[] => {
+      const right: number[] = shifts.map((shift: AutoMovieVector3Tuple): number => shift[axis]!);
+      const weights: number[] = solver(right);
+      if (!matrixRounding && weights.length > 1) {
+        // Bound amplification in this component before probing. Allow two
+        // units of roundoff for the general power, one for its product and
+        // one for the compensated kernel, with one spare for the bound.
+        // Keep their combined effect within the pivot gate's rounding scale.
+        let total: number = 0;
+        let largest: number = 0;
+        for (let i: number = 0; i < weights.length; ++i) {
+          total += Math.abs(weights[i]!);
+          largest = Math.max(largest, Math.abs(right[i]!));
+        }
+        // An overflowing sum cannot certify the change of rounding.
+        matrixRounding = total === Infinity ||
+          (largest > 0 && total / largest > (weights.length + NESTED_COORDINATE_OPERATIONS) / 5);
+      }
+      return weights;
+    });
+    const dimensions: number = named[0]?.length ?? 0;
+    if (dimensions === 3 || dimensions === 4) {
+      // Keep a site's coordinates and three strengths together in solve order.
+      const stride: number = dimensions + 3;
+      const sites: Float64Array = new Float64Array(stride * named.length);
+      for (let i: number = 0; i < named.length; ++i) {
+        const base: number = stride * i;
+        sites.set(named[i]!, base);
+        sites[base + dimensions] = strengths[0]![i]!;
+        sites[base + dimensions + 1] = strengths[1]![i]!;
+        sites[base + dimensions + 2] = strengths[2]![i]!;
+      }
+      return {
+        success: true,
+        value: {
+          at: (point: readonly number[]): AutoMovieVector3Tuple =>
+            sumSites(sites, dimensions, reach, point, matrixRounding),
+        },
+      };
+    }
     return {
       success: true,
       value: {
         at: (point: readonly number[]): AutoMovieVector3Tuple => {
           const shift: AutoMovieVector3Tuple = [0, 0, 0];
           for (let i: number = 0; i < named.length; ++i) {
-            const own: number = share(point, named[i]!);
+            const own: number = siteKernel(measure(point, named[i]!) / reach, matrixRounding);
             for (let k: number = 0; k < 3; ++k)
               shift[k]! += own * strengths[k]![i]!;
           }

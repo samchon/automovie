@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedRig,
   IAutoMovieRigAxis,
   IAutoMovieTolerance,
@@ -12,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { findSite } from "../motion-measuring/findSite";
+import type { PinnedFrame } from "../surface-touch/PinnedFrame";
 
 /**
  * Find the coordinate that turns a site about the axis about which it rolls, or -1 where no
@@ -23,12 +23,13 @@ import { findSite } from "../motion-measuring/findSite";
  */
 export function findSpin(
   rig: IAutoMovieResolvedRig,
-  { site, link }: IAutoMovieResolvedFrameFixed,
+  { site, link, pin }: PinnedFrame,
   { distance, angle }: IAutoMovieTolerance,
 ): number {
   const { on, rolls } = findSite(rig, site);
   const { joint, first, count } = rig.links[link]!;
-  if (rolls === undefined || on.type !== "link" || joint < 0 || count === 0)
+  const axle = on.type === "link" ? on.frame : pin;
+  if (rolls === undefined || !axle || joint < 0 || count === 0)
     return -1;
   const { motion } = rig.rig.joints![joint]!;
   if (motion.type !== "axes") return -1;
@@ -36,12 +37,12 @@ export function findSpin(
   if (axis.motion !== "turn") return -1;
   const { cross, length } = AutoMovieGeometryVector3;
   const own: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-    on.frame.rotation,
+    axle.rotation,
     rolls,
   );
   const isAslant: boolean = length(cross(axis.direction, own)) >
     AutoMovieGeometryMath.radians(angle);
-  return isAslant || length(cross(axis.direction, on.frame.position)) > distance
+  return isAslant || length(cross(axis.direction, axle.position)) > distance
     ? -1
     : first + count - 1;
 }

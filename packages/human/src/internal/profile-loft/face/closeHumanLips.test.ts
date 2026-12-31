@@ -3,7 +3,10 @@ import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie
 import type { IAutoMovieHumanHeadIdentity, IAutoMovieHumanMouth } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { humanMouthAccuracy } from "../../head/mouth/humanMouthAccuracy";
 import { humanMouthCreate } from "../../head/mouth/humanMouthCreate";
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
+import { HUMAN_LIP_STATIONS } from "./HUMAN_LIP_STATIONS";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 import { closeHumanLips } from "./closeHumanLips";
@@ -38,6 +41,145 @@ function bow(mouth: IHumanMouth): number[] {
 }
 
 describe("closeHumanLips", () => {
+  test.each([
+    { width: 46.25, commissureDrop: -0.6, tubercleHeight: 0.85 },
+    { width: 57.75, commissureDrop: 1.2, tubercleHeight: 0.45 },
+  ])("the skin and the slit follow the same contact between sections at $width mm", (input) => {
+    const mouth = close(input);
+    const skin = drawHumanLips({ front: HEAD.front, steep: () => 1 }, mouth);
+    const slit = drawHumanLipSlit(mouth);
+    const offset = (skin.rows.length - slit.rows.length) / 2;
+    const row = skin.rows[offset]!;
+    // Measure the contact's chart coordinate by the mean chords of
+    // the drawn outlines, independently of the spline evaluator.
+    const chords = row.map((_, j) => skin.rows.reduce((total, section) => {
+      const a = section[j]!;
+      const b = section[(j + 1) % row.length]!;
+      return total + Math.hypot(b[1] - a[1], b[2] - a[2]);
+    }, 0));
+    const length = chords.reduce((a, b) => a + b, 0);
+    const turns = [11, 12, 13].map((j) => chords.slice(0, j).reduce((a, b) => a + b, 0) / length);
+    const red: number[] = [];
+    const cut: number[] = [];
+    for (const [i, section] of slit.rows.entries()) {
+      const [x, y, front] = section[0]!;
+      const side = Math.abs(x) / mouth.half;
+      const contact = skin.rows[offset + i]![12]!;
+      assert.equal(contact[0], x);
+      assert.equal(contact[1], y);
+      assert.ok(contact[2] < front);
+      assert.ok(Math.abs(y - mouth.middle(side)) < 1e-9);
+      const parts = i === slit.rows.length - 1 ? 1 : 8;
+      for (let k = 0; k < parts; ++k) {
+        const station = i + k / 8;
+        cut.push(station, 0);
+        for (const turn of turns) red.push(offset + station, turn);
+      }
+    }
+    const drawn = AutoMovieGeometryLoftAssembly.sample(skin, Float64Array.from(red));
+    const cutter = AutoMovieGeometryLoftAssembly.sample(slit, Float64Array.from(cut));
+    // These two lofts need not use the same rate along their own
+    // chords. Compare them at physical abscissas on the contact.
+    let worst = 0;
+    for (let i = 0; i < cut.length / 2; ++i) {
+      const j = 9 * i + 3;
+      const x = drawn[j]!;
+      const cutX = cutter[3 * i]!;
+      worst = Math.max(worst,
+        Math.abs(drawn[j + 1]! - mouth.middle(Math.abs(x) / mouth.half)),
+        Math.abs(cutter[3 * i + 1]! - mouth.middle(Math.abs(cutX) / mouth.half)));
+      assert.ok(drawn[j - 2]! > drawn[j + 1]! && drawn[j + 1]! > drawn[j + 4]!);
+      if (!i) continue;
+      assert.ok(x > drawn[j - 9]! && cutX > cutter[3 * i - 3]!);
+      // Both diagonals of the projected strip must point forward.
+      const forward = (a: number, b: number, c: number) =>
+        (drawn[b]! - drawn[a]!) * (drawn[c + 1]! - drawn[a + 1]!) -
+        (drawn[c]! - drawn[a]!) * (drawn[b + 1]! - drawn[a + 1]!);
+      for (const b of [j, j + 3]) {
+        const a = b - 9;
+        assert.ok(forward(a, b, a - 3) > 0 && forward(b, b - 3, a - 3) > 0);
+        assert.ok(forward(a, b, b - 3) > 0 && forward(a, b - 3, a - 3) > 0);
+      }
+    }
+    assert.ok(worst < HUMAN_SKIN_ACCURACY * 1000, `contact deviation ${worst} mm`);
+  });
+
+  test("the omitted corner drop and tubercle each reach the contact, lip surface and slit independently", () => {
+    const draw = (input: Partial<IAutoMovieHumanMouth>) => {
+      const mouth = close(input);
+      return {
+        drop: below(mouth, 1),
+        inside: below(mouth, 0.4),
+        red: drawHumanLips({ front: HEAD.front, steep: () => 1 }, mouth),
+        slit: drawHumanLipSlit(mouth),
+      };
+    };
+    const original = draw({});
+    assert.ok(Math.abs(original.drop - 0.008 * WIDTH) < 1e-12);
+    assert.deepEqual(original, draw({ commissureDrop: 0.008 * WIDTH, tubercleHeight: 0.014 * WIDTH }));
+    for (const commissureDrop of [0.018 * WIDTH, 0]) {
+      const changed = draw({ commissureDrop });
+      assert.ok(Math.abs(changed.drop - commissureDrop) < 1e-12);
+      assert.notEqual(changed.inside, original.inside);
+      assert.notDeepEqual(changed.red, original.red);
+      assert.notDeepEqual(changed.slit, original.slit);
+    }
+    for (const tubercleHeight of [0.012 * WIDTH, 0]) {
+      const changed = draw({ tubercleHeight });
+      assert.equal(changed.drop, original.drop);
+      assert.notEqual(changed.inside, original.inside);
+      assert.notDeepEqual(changed.red, original.red);
+      assert.notDeepEqual(changed.slit, original.slit);
+    }
+    assert.deepEqual(draw({}), original);
+  });
+
+  test.each([2, 4])("Prepare lip rims on demand and skip depth reads on stationary sealed points — leaves the upper rim unsampled for %i registrations and lower queries", (count) => {
+    let heights = 0;
+    const upper = new Proxy(HEAD.landmarks.labraleSuperius, {
+      get(target, key, receiver) {
+        if (key === "1") ++heights;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const registrations: number[] = [];
+    for (let i = 0; i < count; ++i) {
+      const width = WIDTH + i % 2;
+      const reference = close({ width });
+      const start = heights;
+      const mouth = closeHumanLips({
+        ...HEAD, landmarks: { ...HEAD.landmarks, labraleSuperius: upper },
+      }, {
+        face: { mouth: { width, upperVermilionHeight: 8, lowerVermilionHeight: 10 } },
+      } as IAutoMovieHumanHeadIdentity);
+      assert.equal(mouth.middle(0.32), reference.middle(0.32));
+      assert.equal(mouth.beside(8, 1487), reference.beside(8, 1487));
+      registrations.push(heights - start);
+      const distance = mouth.beside(7, 1513);
+      const after = heights;
+      assert.equal(distance, reference.beside(7, 1513));
+      assert.equal(mouth.beside(7, 1513), distance);
+      assert.equal(heights, after);
+    }
+    assert.deepEqual(registrations, new Array<number>(count).fill(1));
+  });
+
+  test("a lower lip continues the slope above the chin and rounds into the seal over its full height", () => {
+    // With both ends at the same depth, the unique cubic in height is the
+    // sum of the two endpoint slopes times their Hermite basis functions.
+    // A supporting plane steeper than 0.42 exposed the flattened lower lip.
+    const slope = 0.7;
+    const front = (_x: number, y: number): number => 140 + slope * Math.min(0, y - 1490);
+    const { rows } = drawHumanLips({ front, steep: () => Math.hypot(1, slope) }, close());
+    const centre = rows.find((row) => row[0]![0] === 0)!;
+    const atSeal = 1 / Math.tan(50 * Math.PI / 180);
+    for (const [, y, z] of centre.slice(13, 19)) {
+      const t = (y - 1490) / 10;
+      const ahead = 10 * t * (1 - t) * (slope * (1 - t) + atSeal * t);
+      assert.ok(Math.abs(z - 140 - ahead) < 1e-9, `lower roll at ${y} mm projects ${z - 140} mm`);
+    }
+  });
+
   test("both reds leave the contact on the prescribed tangent", () => {
     const lips = close();
     const { rows } = drawHumanLips({ front: HEAD.front, steep: () => 1 }, lips);
@@ -195,6 +337,24 @@ describe("closeHumanLips", () => {
     assert.ok(Math.abs(below(flat, 0.5) - below(full, 0.5) - 2 * (1 - 0.25)) < 0.03);
   });
 
+  test("the lower border yields less than the contact to a raised tubercle and keeps both anchors", () => {
+    const accuracy = humanMouthAccuracy(HUMAN_SKIN_ACCURACY);
+    for (const commissureDrop of [-2, 0, 2]) {
+      const flat = close({ commissureDrop, tubercleHeight: 0 });
+      const raised = close({ commissureDrop, tubercleHeight: 2 });
+      for (const side of [0, 1]) {
+        const up = side ? HEAD.stomion - commissureDrop : HEAD.landmarks.labraleInferius[1];
+        assert.ok(Math.abs(raised.border(side, "lower")[0] - up) <= accuracy);
+      }
+      for (const side of [0.1, 0.2, 0.3, 0.5]) {
+        const contact = raised.middle(side) - flat.middle(side);
+        const border = raised.border(side, "lower")[0] - flat.border(side, "lower")[0];
+        assert.ok(border > accuracy && contact - border > accuracy,
+          JSON.stringify({ side, commissureDrop, contact, border }));
+      }
+    }
+  });
+
   test("raises the peaks of the bow over its middle by the height the person states", () => {
     for (const cupidsBowHeight of [0, 1, 3]) {
       const heights: number[] = bow(close({ cupidsBowHeight }));
@@ -240,6 +400,54 @@ describe("closeHumanLips", () => {
       assert.equal(mouth.border(0, "upper")[0], 1508);
       assert.equal(mouth.border(0, "lower")[0], 1490);
     }
+  });
+
+  test.each([8, 16])("contact and slit share the two border depths at each of %i lateral stations", (count) => {
+    const identity = {
+      face: { mouth: { width: WIDTH, upperVermilionHeight: 8, lowerVermilionHeight: 10 } },
+    } as IAutoMovieHumanHeadIdentity;
+    let reads = 0;
+    const depth = (x: number, y: number) => 140 - 0.01 * x * x + 0.02 * (y - HEAD.stomion);
+    const measured = closeHumanLips({
+      ...HEAD,
+      front: (x, y) => {
+        ++reads;
+        return depth(x, y);
+      },
+    }, identity);
+    const fresh = () => closeHumanLips({ ...HEAD, front: depth }, identity);
+    const other = closeHumanLips({ ...HEAD, front: (x, y) => depth(x, y) + 3 }, identity);
+    let repeated = 0;
+    // Beyond the philtrum each contact reads both borders. Interleave
+    // another head at the same place and query the borders again.
+    for (let i = 0; i < count; ++i) {
+      const side = 0.5 + 0.45 * i / count;
+      const before = reads;
+      assert.deepEqual(measured.contact(side), fresh().contact(side));
+      const sampled = reads;
+      assert.ok(sampled > before && sampled - before <= 2);
+      const front = fresh().slit.front(side);
+      assert.equal(other.slit.front(side), front + 3);
+      assert.equal(measured.slit.front(side), front);
+      for (const lip of ["upper", "lower"] as const) {
+        const [up, ahead] = measured.border(side, lip);
+        assert.equal(ahead, depth(side * measured.half, up));
+      }
+      repeated += reads - sampled;
+    }
+    const contacts = reads;
+    // Walk the shipped cutter too. The midline has its landmarks,
+    // the far tip reads both lips and the arch needs one extra anchor.
+    const slit = drawHumanLipSlit(measured);
+    const cutter = reads - contacts;
+    const cold = fresh();
+    assert.deepEqual(slit, drawHumanLipSlit({
+      ...cold,
+      contact: (side) => fresh().contact(side),
+      slit: { ...cold.slit, front: (side) => fresh().slit.front(side) },
+    }));
+    assert.ok(repeated === 0 && contacts > 0 && contacts <= 2 * count && cutter > 0 && cutter <= 2 * HUMAN_LIP_STATIONS.length + 1,
+      JSON.stringify({ count, contacts, repeated, cutter }));
   });
 
   test("caches the upper lateral arch anchor across repeated contact and lip-seal queries", () => {

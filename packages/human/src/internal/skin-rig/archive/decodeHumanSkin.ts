@@ -15,6 +15,7 @@ import type { IHumanSkinDecodeOptions } from "./IHumanSkinDecodeOptions";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import { admitStoredHumanJaw } from "./admitStoredHumanJaw";
 import { restoreHumanMesh } from "./restoreHumanMesh";
+import { restoreHumanSurfaceNet } from "./restoreHumanSurfaceNet";
 import { skinArchiveMetadata } from "./skinArchiveMetadata";
 
 /**
@@ -82,8 +83,10 @@ export function decodeHumanSkin(
   ];
   if (meshes.length !== stored.model.parts.length)
     throw new Error("Prepared skin part count differs from mesh count");
+  const { surfacePaths, ...data } = stored;
   return restoreHumanSkin({
-    ...stored,
+    ...data,
+    ...(surfacePaths && { surfaceNet: restoreHumanSurfaceNet(surfacePaths, positions.length / 3, stored.owners.length) }),
     bodyMesh,
     eyeMeshes,
     mouthMeshes,

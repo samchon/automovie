@@ -224,3 +224,203 @@ test("caches bone placement per distinct flexion (including -0 vs +0), skins onl
   pose(0, [[sparse, 0.5]], Int32Array.of(0));
   assert.equal(placeCalls, 3);
 });
+
+for (const remote of [64, 128])
+  test(`a fixed jaw rim reads ${remote} remote sparse indices only once across flexions`, (): void => {
+    const count: number = remote + 1;
+    const mesh: IAutoMovieMesh = {
+      positions: new Float32Array(3 * count),
+      indices: [0, 1, 2, 1, 3, 2],
+      normals: null,
+      uvs: null,
+      skin: {
+        joints: ["head", "jaw"],
+        method: "linear",
+        boneIndices: Array.from({ length: 4 * count }, (_, i) => +(i % 4 === 0)),
+        weights: Array.from({ length: 4 * count }, (_, i) => +(i % 4 === 0)),
+      },
+    };
+    const rig: ReturnType<typeof prepareHumanSkinPoser> = prepareHumanSkinPoser({
+      rig: {
+        type: "rig",
+        id: "head",
+        links: ["head", "jaw"].map((id) => ({ id, mass: null, solids: [] })),
+        joints: [{
+          id: "jaw",
+          parent: "head",
+          child: "jaw",
+          frame: { position: { x: 0, y: -0.02, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: -1 }, range: null, rest: 0 }],
+          },
+        }],
+      },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+    });
+    const pose: ReturnType<typeof prepareHumanJawPose> =
+      prepareHumanJawPose({ mesh, rig, vertices: [0] });
+    const subset: Int32Array = Int32Array.of(0);
+    const rows: number[] = Array.from({ length: count }, (_, i) => i);
+    const deltas: Float32Array = new Float32Array(3 * count);
+    deltas[10] = 0.004;
+    deltas[3 * remote] = -0.002;
+    let reads: number = 0;
+    const target: IAutoMovieMeshMorphTarget = {
+      name: "rim",
+      indices: new Proxy(rows, {
+        get(source, key): unknown {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(source, key);
+        },
+      }),
+      positions: deltas,
+      normals: null,
+    };
+    let denseReads: number = 0;
+    const dense: IAutoMovieMeshMorphTarget = {
+      name: "dense",
+      indices: null,
+      positions: new Proxy(Array.from({ length: count * 3 }, () => 0.001), {
+        get(source, key): unknown {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++denseReads;
+          return Reflect.get(source, key);
+        },
+      }),
+      normals: null,
+    };
+    const fixed = pose.prepare?.(subset) ??
+      ((angle, active) => pose(angle, active, subset));
+    // The unprepared path receives mutable inputs and must see a same-size
+    // change to the support, even when the target object stays the same.
+    const moved = { ...target, indices: [0], positions: [0.01, 0, 0] };
+    for (const vertex of [0, 1, 0]) {
+      moved.indices[0] = vertex;
+      const reference = pose(10, [[moved, 1], [dense, 0]]);
+      const direct = pose(10, [[moved, 1], [dense, 0]], subset);
+      assert.deepEqual(direct.skin.subarray(0, 3), reference.skin.subarray(0, 3));
+    }
+    fixed(0, [[target, 0], [dense, 0]]);
+    assert.equal(denseReads, 0);
+    assert.equal(reads, 0);
+    for (const angle of [10, 20, 30, 15, 25, 5, 0, 10]) {
+      deltas[0] = angle * 0.0001;
+      const weight: number = (angle + 1) / 31;
+      const full = pose(angle, [
+        [{ ...target, indices: rows }, weight],
+        [{ ...dense, positions: Array.from({ length: 3 * count }, () => 0.001) }, -weight],
+      ]);
+      const scoped = fixed(angle, [[target, weight], [dense, -weight]]);
+      assert.deepEqual(scoped.skin.subarray(0, 3), full.skin.subarray(0, 3));
+    }
+    assert.equal(denseReads, 8 * 3);
+    assert.ok(reads <= count, `${reads} index reads for ${count} sparse rows`);
+    denseReads = 0;
+    for (const angle of [10, 20, 30, 15, 25, 5, 0, 10])
+      pose(angle, [[dense, 1]], subset);
+    assert.equal(denseReads, 8 * 3);
+    const full = pose(10, [[{ ...target, indices: rows }, 1]]);
+    const scoped = fixed(10, [[target, 1]]);
+    scoped.ensure?.([0]);
+    assert.deepEqual(scoped.skin.subarray(0, 12), full.skin.subarray(0, 12));
+    const out: number[] = [];
+    scoped.at?.(remote, out);
+    assert.deepEqual(out, [...full.skin.subarray(3 * remote)]);
+    const changed: IAutoMovieMeshMorphTarget = {
+      ...target, indices: [1], positions: [0.01, 0, 0],
+    };
+    const restored: IAutoMovieMeshMorphTarget = { ...changed, indices: [0] };
+    for (const next of [changed, restored, changed])
+      assert.deepEqual(
+        fixed(10, [[next, 1]]).skin.subarray(0, 3),
+        pose(10, [[next, 1]]).skin.subarray(0, 3),
+      );
+  });
+
+test("skips building corrective fold offsets when jaw flexion leaves body folds at rest", (): void => {
+  let movedReads: number = 0;
+  const moved = new Proxy([0, 1], {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++movedReads;
+      return Reflect.get(target, key);
+    },
+  });
+  const mesh: IAutoMovieMesh = {
+    positions: [0.08, 0.01, 0, 0.08, -0.05, 0.01, 0.08, -0.02, -0.02],
+    indices: [0, 1, 2],
+    normals: null,
+    uvs: null,
+    skin: {
+      joints: ["head", "jaw", "leftUpperArm", "leftLowerArm"],
+      method: "dual-quaternion",
+      boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0],
+      weights: [1, 0, 0, 0, 1, 0, 0, 0, 0.4, 0.6, 0, 0],
+      correctives: {
+        moved,
+        folds: [{
+          center: { x: 0, y: -0.3, z: 0.2 },
+          radius: { x: 0.05, y: 0.05, z: 0.05 },
+          plateau: 0.5,
+          share: 0.5,
+          passes: 2,
+          from: 0.5,
+          to: 1.5,
+          swings: [{
+            bone: "leftLowerArm",
+            parent: "leftUpperArm",
+            axis: { x: 0, y: -1, z: 0 },
+            toward: { x: 1, y: 0, z: 0 },
+          }],
+        }],
+      },
+    },
+  };
+  const rig = prepareHumanSkinPoser({
+    rig: {
+      type: "rig",
+      id: "body",
+      links: ["head", "jaw", "leftUpperArm", "leftLowerArm"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [
+        {
+          id: "jaw",
+          parent: "head",
+          child: "jaw",
+          frame: { position: { x: 0, y: -0.02, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: -1 }, range: null, rest: 0 }],
+          },
+        },
+        {
+          id: "leftUpperArm",
+          parent: "head",
+          child: "leftUpperArm",
+          frame: { position: { x: 0, y: -0.2, z: 0.2 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }],
+          },
+        },
+        {
+          id: "leftLowerArm",
+          parent: "leftUpperArm",
+          child: "leftLowerArm",
+          frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }],
+          },
+        },
+      ],
+    },
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+  });
+  const pose = prepareHumanJawPose({ mesh, rig, vertices: [0, 1, 2] });
+  const posed = pose(30, [], Int32Array.of(0, 1, 2));
+  const reference = AutoMovieGeometrySkinning.prepareSkinMeshInto(
+    { ...mesh, skin: { ...mesh.skin!, correctives: undefined } },
+    rig.rest,
+  )(rig.place([{ coordinate: { of: "jaw", axis: "flexion" }, value: 30 }]).bones, new Float64Array(9));
+  assert.deepEqual(posed.skin, reference);
+  assert.equal(movedReads, 0);
+});

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import type { AutoMovieArchetypeHighJump } from "../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { noted } from "../authored-measures/noted";
 import { ruleLimit } from "../authored-measures/ruleLimit";

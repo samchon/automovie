@@ -1,11 +1,13 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
+import { LIPSTICK_CUTS } from "./LIPSTICK_CUTS";
 
 /** Units used consistently in applicable bands and complete model records. */
 export const GROOMING_PROP_DRAW_UNITS: Readonly<
   Record<GroomingPropDrawDimension, AutoMovieModelUnit>
 > = {
+  ...LIPSTICK_CUTS.units,
   length: "m",
   width: "m",
   thickness: "m",

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import type { AutoMovieArchetypeAccessoryWearable } from "../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 
 /** Authored colors of a belt, which its author may replace. */
 export const BELT_COLORS: Readonly<

@@ -1,4 +1,4 @@
-import type { IAutoMovieModelProducts } from "@automovie/interface";
+import type { IAutoMovieModelProducts, IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import type { IStandingBody } from "./IStandingBody";
@@ -8,9 +8,10 @@ import { standingBodies } from "./standingBodies";
 /** Prepare boxes that are asked for how deep they stand in each other, however they are turned. */
 export function carrierBoxes(
   extents: readonly IAutoMovieModelProducts.IExtent[],
+  rails: readonly IAutoMoviePhysicalShape[],
 ): IStandingBody[] {
   return standingBodies(
-    extents.map(({ min, max }) => [
+    [...extents.map(({ min, max }) => [
       prepareSeparationCore({
         id: "",
         material: "",
@@ -26,6 +27,6 @@ export function carrierBoxes(
           z: (max.z - min.z) / 2,
         },
       }),
-    ]),
+    ]), ...rails.map((shape) => [prepareSeparationCore(shape)])],
   );
 }

@@ -1,7 +1,6 @@
 import {
   AutoMovieArchetypeCableCar,
   AutoMovieArchetypeElevator,
-  AutoMovieArchetypeEnvironment,
   AutoMovieArchetypeHammock,
   AutoMovieArchetypePogoStick,
   AutoMovieArchetypeRailCarriage,
@@ -10,13 +9,16 @@ import {
   AutoMovieArchetypeSwing,
   AutoMovieArchetypeWallClock,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieEnvironmentLift } from "@automovie/environments";
+import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingBound, IAutoMovieStagingKeys, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
+import { sum } from "../../../internal/statement/sum";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -25,7 +27,6 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
-import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
 import { partModel } from "./partModel";
 import { promised } from "./promised";
@@ -37,7 +38,12 @@ import { thingMoves } from "./thingMoves";
  * degrees and seconds are chosen.
  */
 export function conveyanceCases(): readonly IStagedCase[] {
-  return [...Object.entries(MOVES).map(([name, row]) => movedCase(`conveyance-${name}`, [row])), landingsFollow()];
+  return [
+    ...Object.entries(MOVES).map(([name, row]) => "oscillation" in row
+      ? rockingCase(`conveyance-${name}`, row)
+      : movedCase(`conveyance-${name}`, [row])),
+    landingsFollow(),
+  ];
 }
 
 /**
@@ -49,20 +55,44 @@ function landingsFollow(): IStagedCase {
   return {
     name: "conveyance-lift-landings",
     stage: () => {
-      const { cars, stops: landings, couplings = [] } = AutoMovieArchetypeEnvironment.lift(undefined, {
-        stops, rest: { stop: "lobby", doors: "closed" }, gap, landingDepth: 1.5, car: { mass: 750, wall, leaf: 0.03 },
-      }, 1);
+      const { cars, stops: landings, couplings = [] } = AutoMovieEnvironmentLift.lift({
+        ...AutoMovieArchetypeElevator.lift({ mass: 750, wall, leaf: 0.03 }, 1),
+        stops, rest: { stop: "lobby", doors: "closed" }, gap, landingDepth: 1.5, unlocking: 0.35,
+        build: {
+          wall, slab: wall,
+          shaft: { color: "#9aa1a8", metallic: 0, roughness: 0.8 },
+          landing: { color: "#5d6166", metallic: 0, roughness: 0.8 },
+        },
+      });
       const [cab, fill] = [cars[0]?.model, landings?.[0]?.doors?.fill];
-      assure(cab?.type === "model" && fill?.type === "model" && fill.model.type === "model", "The lift declares its car and the doors of its first landing.");
+      assure(
+        cab !== undefined && !("part" in cab) && cab.type === "model" &&
+        fill?.type === "model" && !("part" in fill.model) && fill.model.type === "model",
+        "The lift declares its car and the doors of its first landing.",
+      );
       const leaves: IAutoMovieModelDeclaration = fill.model;
       const car: IPlacedModel = placed(cab);
       const doors = Object.entries(stops).map(([id, height]) => {
-        const { body, ...model }: IPlacedModel = placeModel({ declaration: leaves, at: { x: 0, y: height, z: gap + wall / 2 }, fixed: true });
-        return { ...model, body: { ...body, id }, shaft: { x: 0, y: height, z: 0 } };
+        const { body, ...model } = placeModel({
+          declaration: leaves, at: { x: 0, y: height, z: gap }, fixed: true,
+        });
+        const start = { ...body.start!, shift: { z: sum({ value: wall, factor: 0.5 }) } };
+        // Each guide measures the same shoe from its own landing and the car floor.
+        const offset = { y: sum({ value: wall, factor: -1 }), z: id === "lobby" ? -0.25 : -1.15 };
+        const shoe = shifted({ type: "world" }, offset);
+        const shaft = shifted(shifted({ type: "world" }, { y: height }), offset);
+        return { ...model, body: { ...body, id, start }, shoe, shaft };
       });
-      /** The upright frame at a place of the shaft that rides a thing. */
-      const riding = (thing: IPlacedModel, place: IAutoMovieVector3): IAutoMovieFrameReference => levelOf(thing, AutoMovieGeometryVector3.subtract(place, thing.body.start!.place.position));
-      const leaf = (id: string, seconds: readonly [number, number], within: { readonly least?: number; readonly most?: number }): IAutoMovieStagingStatement =>
+      /** Keep the guide in the carrier's original frame as the carrier moves. */
+      const riding = (thing: IPlacedModel, frame: IAutoMovieFrameReference): IAutoMovieFrameReference => {
+        const start = thing.body.start!;
+        return {
+          type: "carried", frame,
+          from: { type: "offset", from: start.in, by: start.place, shift: start.shift },
+          to: onPart(thing.body.id),
+        };
+      };
+      const leaf = (id: string, seconds: readonly [number, number], within: IAutoMovieStagingBound): IAutoMovieStagingStatement =>
         promised(`${id} from ${seconds.join(" to ")}`, here(), during(at(STAGE_START.id, seconds[0]), at(STAGE_START.id, seconds[1])), { type: "coordinate", coordinate: { body: id, of: "leftDoor" } }, within);
       const values: readonly (readonly [number, number])[] = [[0.3, 0], [1.3, open], [1.8, open], [2.8, 0], [6.2, 0], [7.2, open]];
       return {
@@ -72,7 +102,7 @@ function landingsFollow(): IStagedCase {
           // The rails of the shaft leave the car its way up and down.
           ...doors.map((door): IAutoMovieStagingStatement => ({
             type: "relation", id: `rails at ${door.body.id}`, location: here(), during: during(STAGE_START, null), meet: "frames",
-            a: riding(door, door.shaft), b: riding(car, ORIGIN), hold: { y: OPEN },
+            a: riding(door, door.shaft), b: riding(car, door.shoe), hold: { y: OPEN },
           })),
           AutoMovieMotionPosture.follow({
             id: "landings", location: here(), from: STAGE_START, lasts: null, couplings,
@@ -86,8 +116,8 @@ function landingsFollow(): IStagedCase {
               ]),
             ],
           }),
-          leaf("lobby", [1.4, 1.7], { least: open - 0.02 }), leaf("upper", [0, 6], { most: 0.01 }),
-          leaf("lobby", [3, 7.6], { most: 0.01 }), leaf("upper", [7.3, 7.6], { least: open - 0.02 }),
+          leaf("lobby", [1.4, 1.7], { least: sum(open, -0.02) }), leaf("upper", [0, 6], { most: 0.01 }),
+          leaf("lobby", [3, 7.6], { most: 0.01 }), leaf("upper", [7.3, 7.6], { least: sum(open, -0.02) }),
         ],
       };
     },
@@ -102,19 +132,45 @@ function standing(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel)
   return placeModel({ declaration, at: ORIGIN, fixed: true });
 }
 
-/** Eight values for each swing about a middle, whose angle shrinks by a share from one swing to the next. */
-function swinging(degrees: number, period: number, swings: number, keeps: number): readonly (readonly [number, number])[] {
-  return Array.from({ length: swings * 8 + 1 }, (_, index) => [(period * index) / 8, degrees * AutoMovieGeometryMath.pow(keeps, index / 8) * AutoMovieGeometryMath.cos((Math.PI * index) / 4)] as const);
+/** A fixed support, the first excursion and the required opposite turn. */
+interface IRocking {
+  readonly make: () => IPlacedModel;
+  readonly joint: string;
+  readonly degrees: number;
+  readonly oscillation: IAutoMovieStagingKeys.IOscillation;
+  readonly lasts: number;
+  readonly seconds: number;
+  readonly opposite: { readonly second: number; readonly least: number; readonly most: number };
 }
 
-/** A turn that begins fast and runs out evenly to rest. */
-function ending(degrees: number, seconds: number, count: number): readonly (readonly [number, number])[] {
-  return Array.from({ length: count + 1 }, (_, index) => [(seconds * index) / count, degrees * (index / count) * (2 - index / count)] as const);
-}
-
-/** Seconds and values of a joint that swings about its rest and comes to it slowly. */
-function dying(degrees: number, period: number, swings: number, keeps: number, from: number = 0): readonly (readonly [number, number])[] {
-  return Array.from({ length: swings * 2 + 1 }, (_, index) => [from + (period * index) / 2, index === swings * 2 ? 0 : degrees * AutoMovieGeometryMath.pow(keeps, index / 2) * (index % 2 === 0 ? 1 : -1)] as const);
+/** Kinematics supplies every reversal from the one authored key. */
+function rockingCase(name: string, row: IRocking): IStagedCase {
+  return {
+    name,
+    stage: () => {
+      const thing = row.make();
+      const body = thing.body.id;
+      const { joint, degrees, oscillation, lasts, opposite } = row;
+      return {
+        seconds: row.seconds,
+        bodies: [GROUND, thing.body],
+        declarations: [thing.declaration],
+        statements: [
+          ...thingMoves({ thing, marks: [{ at: 0 }], lasts }),
+          {
+            type: "keys", id: `${body} turns`, location: here(), body, pace: { type: "eased" },
+            keys: [{ at: STAGE_START, values: [{ of: joint, value: degrees }] }],
+            oscillation,
+          },
+          promised(
+            `${body} ${joint} reaches peak`, here(), at(STAGE_START.id, opposite.second),
+            { type: "coordinate", coordinate: { body, of: joint } },
+            { least: opposite.least, most: opposite.most },
+          ),
+        ],
+      };
+    },
+  };
 }
 
 const AXLES: readonly string[] = ["frontTruckFrontAxle", "frontTruckRearAxle", "rearTruckFrontAxle", "rearTruckRearAxle"];
@@ -131,7 +187,14 @@ const SEESAW = {
 } as const;
 const ROUNDABOUT = { height: 0.2, radius: 1.5, mass: 290, discMass: 235, spindleRadius: 0.06, deck: 0.03, inboard: 0.1, barHeight: 0.8, barDiameter: 0.03, gripLength: 0.2 } as const;
 
-const MOVES: Readonly<Record<string, movedCase.IRow>> = {
+/** The disc loses all its initial angular speed uniformly over the run. */
+const SPIN = { degreesPerSecond: 120, seconds: 9 } as const;
+const BRAKING = {
+  ...sum({ value: SPIN.degreesPerSecond, factor: -1 }),
+  by: [{ terms: [{ value: SPIN.seconds }], power: -1 }],
+} as const;
+
+const MOVES: Readonly<Record<string, movedCase.IRow | IRocking>> = {
   "lift-doors": { make: lift, marks: [{ at: 0 }], lasts: 6, keys: { leftDoor: [[0.5, 0], [2, 0.4], [4, 0.4], [5.6, 0]], rightDoor: [[0.5, 0], [2, 0.4], [4, 0.4], [5.6, 0]] } },
   "lift-rises": { make: lift, marks: [{ at: 0 }, { at: 1 }, { at: 2, y: 0.6 }, { at: 6, y: 5.4 }, { at: 7, y: 6 }, { at: 7.5, y: 6 }] },
   "train-leaves": { make: carriage, marks: [{ at: 0 }, { at: 2 }, { at: 6, z: 8 }, { at: 10, z: 32 }], rolls: AXLES, keys: { door: [[0.2, 0.6], [1.6, 0]] } },
@@ -139,14 +202,36 @@ const MOVES: Readonly<Record<string, movedCase.IRow>> = {
   "train-passes": { make: carriage, marks: [{ at: 0 }, { at: 4, z: 80 }], rolls: AXLES },
   // The cabin hangs behind as the rope starts and swings out while it goes on.
   "cable-car": { make: cabin, marks: [{ at: 0 }, { at: 2, y: 0.8, z: 4 }, { at: 8, y: 8, z: 40 }], keys: { hanger: [[0, 0], [1, 5], [3, -4], [5, 2], [7, -1], [8, 0]] } },
-  "hammock-swings": { make: () => standing(partModel("hammock", AutoMovieArchetypeHammock.part())), marks: [{ at: 0 }], lasts: 8, keys: { hanger: dying(25, 2, 4, 0.7) } },
+  "hammock-swings": {
+    make: () => standing(partModel("hammock", AutoMovieArchetypeHammock.part())),
+    joint: "hanger", degrees: 25, lasts: 8, seconds: 8.2,
+    oscillation: { period: 2, cycles: 4, retention: 0.7, settle: true },
+    opposite: { second: 1, least: -20.92, most: -20.91 },
+  },
   "pogo-stick": {
     make: () => placed(partModel("pogo", AutoMovieArchetypePogoStick.part())),
     marks: [0, 1, 2, 3].flatMap((hop) => [{ at: hop }, { at: hop + 0.25, y: -0.08 }, { at: hop + 0.4 }, { at: hop + 0.7, y: 0.25 }]).concat({ at: 4 }),
     keys: { tip: [0, 1, 2, 3].flatMap((hop): readonly (readonly [number, number])[] => [[hop, 0], [hop + 0.25, 0.08], [hop + 0.4, 0]]) },
   },
-  swing: { make: () => standing(partModel("swing", AutoMovieArchetypeSwing.part({ ...SWING }))), marks: [{ at: 0 }], lasts: 11.6, keys: { swing: swinging(40, 2.9, 4, 0.9) } },
-  seesaw: { make: () => standing(partModel("seesaw", AutoMovieArchetypeSeesaw.part({ ...SEESAW }))), marks: [{ at: 0 }], lasts: 7.2, keys: { beam: swinging(14, 2.4, 3, 1) } },
-  roundabout: { make: () => standing(partModel("roundabout", AutoMovieArchetypeRoundabout.part({ ...ROUNDABOUT }))), marks: [{ at: 0 }], lasts: 9, keys: { disc: ending(540, 9, 24) } },
+  swing: {
+    make: () => standing(partModel("swing", AutoMovieArchetypeSwing.part({ ...SWING }))),
+    joint: "swing", degrees: 40, lasts: 11.6, seconds: 11.8,
+    oscillation: { period: 2.9, cycles: 4, retention: 0.9 },
+    opposite: { second: 1.45, least: -37.95, most: -37.94 },
+  },
+  seesaw: {
+    make: () => standing(partModel("seesaw", AutoMovieArchetypeSeesaw.part({ ...SEESAW }))),
+    joint: "beam", degrees: 14, lasts: 7.2, seconds: 7.4,
+    oscillation: { period: 2.4, cycles: 3, retention: 1 },
+    opposite: { second: 1.2, least: -14.01, most: -13.99 },
+  },
+  roundabout: {
+    make: () => standing(partModel("roundabout", AutoMovieArchetypeRoundabout.part({ ...ROUNDABOUT }))),
+    marks: [{ at: 0 }], lasts: SPIN.seconds,
+    turns: { disc: { finish: 540, rate: { keys: [
+      { at: STAGE_START, value: SPIN.degreesPerSecond, rate: BRAKING },
+      { at: at(STAGE_START.id, SPIN.seconds), value: 0, rate: BRAKING },
+    ] } } },
+  },
   "clock-runs": { make: () => standing(partModel("clock", AutoMovieArchetypeWallClock.part())), marks: [{ at: 0 }], lasts: 5, turns: { secondHand: 6 } },
 };

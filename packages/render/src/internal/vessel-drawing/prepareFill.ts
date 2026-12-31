@@ -61,7 +61,6 @@ export function prepareFill(
 
   let drawnShare: number | undefined;
   let drawnUp: THREE.Vector3 | null = null;
-  let activeFloats: number = -1;
 
   return {
     rest: share,
@@ -78,10 +77,18 @@ export function prepareFill(
         surface === null ? EMPTY_CUT : room.cut(surface);
       const total: number = walls.length + lid.length;
       drawnShare = undefined;
+      // The buffers keep the largest cut so far, and the draw range shows this one.
       if (cornersBuffer.length < total) {
+        // Release the GPU buffers of the smaller attributes before replacing them.
+        geometry.dispose();
         cornersBuffer = new Float32Array(total);
         normalsBuffer = new Float32Array(total);
-        activeFloats = -1;
+        posAttr = new THREE.BufferAttribute(cornersBuffer, 3);
+        normAttr = new THREE.BufferAttribute(normalsBuffer, 3);
+        posAttr.setUsage(THREE.DynamicDrawUsage);
+        normAttr.setUsage(THREE.DynamicDrawUsage);
+        geometry.setAttribute("position", posAttr);
+        geometry.setAttribute("normal", normAttr);
       }
       if (walls.length > 0) {
         cornersBuffer.set(walls, 0);
@@ -97,22 +104,20 @@ export function prepareFill(
           normalsBuffer[at + 2] = z;
         }
       }
-      if (total !== activeFloats) {
-        // Release GPU VBOs owned by the prior attribute instances before replacing them.
-        geometry.dispose();
-        activeFloats = total;
-        posAttr = new THREE.BufferAttribute(cornersBuffer.subarray(0, total), 3);
-        normAttr = new THREE.BufferAttribute(normalsBuffer.subarray(0, total), 3);
-        posAttr.setUsage(THREE.DynamicDrawUsage);
-        normAttr.setUsage(THREE.DynamicDrawUsage);
-        geometry.setAttribute("position", posAttr);
-        geometry.setAttribute("normal", normAttr);
+      // The arrays may hold more than this cut. Count only its corners, so that bounds,
+      // picking and copies meet no earlier cut. The upload still takes the whole array.
+      Object.assign(posAttr, { count: total / 3 });
+      Object.assign(normAttr, { count: total / 3 });
+      posAttr.needsUpdate = true;
+      normAttr.needsUpdate = true;
+      geometry.setDrawRange(0, total / 3);
+      if (total === 0) {
+        geometry.boundingBox = new THREE.Box3();
+        geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), -1);
       } else {
-        posAttr.needsUpdate = true;
-        normAttr.needsUpdate = true;
+        geometry.boundingBox = null;
+        geometry.computeBoundingSphere();
       }
-      geometry.boundingBox = null;
-      geometry.computeBoundingSphere();
       drawnShare = full;
       drawnUp = up;
     },

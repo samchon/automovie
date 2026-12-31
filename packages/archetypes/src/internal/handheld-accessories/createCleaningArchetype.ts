@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
+import type { AutoMovieArchetypeCleaning } from "../models/props/household/AutoMovieArchetypeCleaning";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -42,11 +42,10 @@ export function createCleaningArchetype(
       },
     },
   };
-  const { kind, sheet, squeeze } = {
-    sheet: undefined,
-    squeeze: undefined,
-    ...params,
-  };
+  const { kind } = params;
+  const yielding = params.kind === "cloth"
+    ? sheetOf(params.sheet, "z", ["grip"])
+    : params.squeeze === undefined ? {} : { yields: params.squeeze };
   const form: AutoMovieArchetypeCleaning.IForm = {
     ...CLEANING_FORMS[kind],
     ...params.form,
@@ -65,9 +64,7 @@ export function createCleaningArchetype(
         id: kind,
         shape: { type: "box", width, height: thickness, depth: length },
         color: params.color ?? form.color,
-        ...(squeeze === undefined
-          ? sheetOf(sheet, "z", ["grip"])
-          : { yields: squeeze }),
+        ...yielding,
       },
     ],
     connections: [

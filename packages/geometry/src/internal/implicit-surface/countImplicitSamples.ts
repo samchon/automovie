@@ -1,5 +1,6 @@
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
+import { boundImplicitBend } from "./boundImplicitBend";
 import { measureHermiteBend } from "./measureHermiteBend";
 
 /**
@@ -14,14 +15,19 @@ import { measureHermiteBend } from "./measureHermiteBend";
  * the surface moves by d = e^2 / 8 (sqrt(3) |H| + 8 / (sqrt(27) r)) at most, and
  * the count follows from e in one step.
  *
- * H is read at the centres of the field, which lie on the surface.
+ * H is read at the centres of the field, which lie on the surface, for a slope of
+ * one. `boundImplicitBend` then raises the bend to what holds in the whole box, for
+ * the slope that the field has there. So the field between the samples differs
+ * from the fitted one by no more than that of a surface moved by the deviation.
+ * Where the fitted distance rises by g per metre, its surface moves by 1 / g of it.
  */
 export function countImplicitSamples(
   field: IAutoMovieImplicitRegion, deviation: number,
 ): [number, number, number] {
-  const bend: number = Math.sqrt(3) * measureHermiteBend(field) +
+  const estimate: number = Math.sqrt(3) * measureHermiteBend(field) +
     8 / (Math.sqrt(27) *
     field.radius);
+  const bend: number = boundImplicitBend(field, deviation, estimate);
   const width: number = Math.sqrt(8 * deviation / bend);
   const along = (axis: 0 | 1 | 2): number =>
     1 +

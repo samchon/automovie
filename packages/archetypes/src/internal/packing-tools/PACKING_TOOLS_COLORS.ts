@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import type { AutoMovieArchetypePackingTools } from "../models/props/tool/AutoMovieArchetypePackingTools";
 
 /** Authored colors of the packing tools; none was matched to a product. */
 export const PACKING_TOOLS_COLORS: Readonly<AutoMovieArchetypePackingTools.IColors> = {

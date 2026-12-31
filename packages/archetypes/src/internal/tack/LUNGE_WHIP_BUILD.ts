@@ -1,5 +1,4 @@
-import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeLungeWhip } from "../models/animals/equid/AutoMovieArchetypeLungeWhip";
 
 /**
  * A lunge whip's own sizes where the author states none.
@@ -9,9 +8,9 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  * thickness and the mass are estimates.
  */
 export const LUNGE_WHIP_BUILD: Readonly<AutoMovieArchetypeLungeWhip.IBuild> = {
-  shaft: 65 * AutoMovieArchetypeUnits.INCH,
-  lash: 67 * AutoMovieArchetypeUnits.INCH,
-  popper: 11 * AutoMovieArchetypeUnits.INCH,
+  shaft: 1.651,
+  lash: 1.7018,
+  popper: 0.2794,
   handle: 0.3,
   handleRadius: 0.013,
   stockRadius: 0.006,

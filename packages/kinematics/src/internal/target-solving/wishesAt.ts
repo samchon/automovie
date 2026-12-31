@@ -16,12 +16,13 @@ export function wishesAt(
   staging: IAutoMovieResolvedStaging,
   seconds: Float64Array,
   second: number,
+  activity: ReturnType<typeof prepareActivity> = prepareActivity(staging, seconds),
+  active: Int32Array = activity.at(second),
 ): {
   readonly ordered: readonly IAutoMovieResolvedStatement[];
   value(body: number, coordinate: number): number | null;
 } {
-  const activity: ReturnType<typeof prepareActivity> = prepareActivity(staging, seconds);
-  const ordered: readonly IAutoMovieResolvedStatement[] = [...activity.at(second)]
+  const ordered: readonly IAutoMovieResolvedStatement[] = [...active]
     .map((number) => staging.statements[number]!)
     .filter(({ statement }) => statement.type === "goal" || statement.type === "keys")
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
@@ -36,5 +37,27 @@ export function wishesAt(
     }
     return wanted;
   }
-  return { ordered, value: (body, coordinate) => wishedValue(ordered, read, body, coordinate) };
+  // Keep the original order even where a keyed row and a scalar goal
+  // compete. A row with no value at this second still falls through.
+  const byBody = new Map<number, Map<number, IAutoMovieResolvedStatement[]>>();
+  for (const wish of ordered) {
+    const { statement, coordinates } = wish;
+    if (statement.type !== "keys" &&
+      (statement.type !== "goal" || statement.aim.type !== "measure" ||
+        statement.aim.measure.type !== "coordinate")) continue;
+    for (const use of coordinates) {
+      if (use.coordinates.length !== 1) continue;
+      const axis = use.coordinates[0]!;
+      let axes = byBody.get(use.body);
+      if (!axes) {
+        axes = new Map();
+        byBody.set(use.body, axes);
+      }
+      const list = axes.get(axis);
+      if (!list) axes.set(axis, [wish]);
+      else if (list.at(-1) !== wish) list.push(wish);
+    }
+  }
+  return { ordered, value: (body, coordinate) =>
+    wishedValue(byBody.get(body)?.get(coordinate) ?? [], read, body, coordinate) };
 }

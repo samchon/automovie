@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedSampleBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 import { matterAt } from "./matterAt";
 
@@ -19,6 +20,7 @@ export function scrapingAt(
   sample: Pick<IAutoMovieStagedSample, "bodies">,
   side: IAutoMovieResolvedFrame,
   point: IAutoMovieVector3,
+  search?: AutoMovieKinematicsStagedSampling.SolidSearch,
 ): number | undefined {
   if (side.type === "derived" || side.body === -1) return undefined;
   const { rig } = motion.bodies[side.body]!;
@@ -27,5 +29,5 @@ export function scrapingAt(
     { scraping },
   ): boolean => scraping !== undefined)
     ? undefined
-    : matterAt(rig, state, side.site, point)?.scraping;
+    : matterAt(rig, state, side.site, point, search)?.scraping;
 }

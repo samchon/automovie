@@ -210,7 +210,7 @@ const MISSED: IAutoMovieCompilerFinding<"storage"> = {
   reason: "The ball does not reach it.", fix: "Give it more speed.", sources: [], iterations: [],
 };
 
-test("a staging is stored by its inputs, and the page loads its motion with the identity of the program", async (): Promise<void> => {
+test("Reuse held page loads across equal edits and limit directive discovery", async (): Promise<void> => {
   const root: string = await mkdtemp(path.join(tmpdir(), "motion-staging-"));
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
   /** A ball that leaves a height of 1 m and flies freely until `end`. */
@@ -235,8 +235,9 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
       statements: [{ type: "instant", id: "end", at: { type: "second", second: end } }],
     };
   }
-  const staged: Map<string, string> = new Map();
+  const staged: Parameters<typeof loadMotionArchive>[0]["staged"] = new Map();
   let probes: number = 0;
+  let starts: number = 0;
   /** @param differs Makes the answer one that is not as declared, with or without a motion. */
   async function load(
     end: number,
@@ -269,7 +270,7 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     };
     try {
       return await loadMotionArchive({
-        load: async () => source, program: "one", held, staged, entry: path.join(root, "ball.ts"),
+        load: async () => { ++starts; return source; }, program: "one", held, staged, entry: path.join(root, "ball.ts"),
         storage: {
           read: (address) => {
             if (address.startsWith("prepared-value:")) ++probes;
@@ -303,9 +304,18 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
 
     // A motion whose page file is still served is not written again.
     const held: ReadonlyMap<string, IMotionArchive> = new Map([[first.key, first]]);
-    const again: IMotionArchive = await load(2, "/* again */ ", [], undefined, held);
+    const told: string[] = [];
+    const again: IMotionArchive = await load(2, "/* again */ ", told, undefined, held);
     assert.equal(again.bytes, first.bytes);
     assert.deepEqual([again.key, again.cache, again.identity], [first.key, "hit", "one"]);
+
+    // The same text is answered from what is served, before the compiler loads, keeps or reports.
+    const started: number = starts;
+    const replayed: string[] = [];
+    const same: IMotionArchive = await load(2, "/* again */ ", replayed, undefined, held);
+    assert.equal(starts, started);
+    assert.equal(same.bytes, first.bytes);
+    assert.deepEqual(replayed, told);
 
     const third: IMotionArchive = await load(3, "", [], undefined, held);
     assert.equal(third.cache, "miss");
@@ -316,6 +326,15 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     const differing: IMotionArchive = await load(2, "", lines, "drawn");
     assert.deepEqual(differing.bytes, first.bytes);
     assert.ok(lines.includes(JSON.stringify(MISSED)));
+    const before = starts;
+    for (const count of [8, 16])
+      for (let i = 0; i < count; ++i) {
+        const printed: string[] = [];
+        const copy = await load(2, "", printed, "drawn", held);
+        assert.equal(copy.bytes, first.bytes);
+        assert.deepEqual(printed, lines);
+      }
+    assert.equal(starts, before);
     await assert.rejects(load(2, "", [], "empty"), { message: JSON.stringify([MISSED]) });
   } finally {
     await rm(root, { recursive: true });

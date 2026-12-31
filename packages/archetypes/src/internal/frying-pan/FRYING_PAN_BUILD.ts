@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
+import type { AutoMovieArchetypeFryingPan } from "../models/props/household/AutoMovieArchetypeFryingPan";
 
 /** Where a pan's handles are fixed where the author states nothing. The places are estimates. */
 export const FRYING_PAN_BUILD: Readonly<AutoMovieArchetypeFryingPan.IBuild> = {

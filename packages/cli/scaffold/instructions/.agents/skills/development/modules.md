@@ -2,23 +2,21 @@
 
 ## How the parts work together
 
-<!-- @reference Published @automovie/motions action design and @automovie/archetypes construction skills. AutoMovieCompiler.staging in @automovie/compiler. -->
-
-Compose scenes, films and catalog cases from SDK declarations. Simple arithmetic may relate authored dimensions of a model. Keep calculations out of motion declarations, including helpers and callbacks. The compiler tracks dependencies and reuses results. The engine performs the remaining calculations.
+Compose scenes, films and catalog cases from [SDK declarations](sdk.md#declarations). Declare arithmetic relations between authored dimensions for the compiler to evaluate.
 
 Define each subject or action once and vary it by parameters or seed. Use the same definition and parameters in catalog cases and scenes.
 
-Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion. Give external state an explicit owner. Continue passages via `continues` on `compiler.staging.compile`.
+Sample scheduled motion [by time](../motion/playback.md#sample-the-shot). Continue passages with `continues` on `compiler.staging.compile`. Assign an owner to each external state.
 
 ## Places
 
-Build places under [environments](../3d-modeling/environments.md). For pieces defined by appearance, you may use [found](../3d-modeling/sources.md) or [generated](../3d-modeling/diffusion/SKILL.md) assets. Cite named item frames for entrances, seats and targets.
+Select a place in `@automovie/environments` by object relations and build it under [environments](../3d-modeling/environments.md) with [installed models](../3d-modeling/archetypes.md), [found](../3d-modeling/sources.md) or [generated](../3d-modeling/diffusion/SKILL.md) assets. For custom places, follow the [package guide](sdk.md#declarations). Cite named item frames for entrances, seats and targets.
+
+When adapting `src/examples/teaRoom.ts`, supply a table as the focus and a seat for four keyed stations to `AutoMovieEnvironmentFocus.compose`. Keep the keys when changing furniture. For an empty room, omit the furniture.
 
 Merge published space views before the production's own so production views of the same name override them. Actors on overlapping floors or crossing supports must cite the bearing walkable surface at each moment.
 
 ## Shots and films
-
-<!-- @reference Production subject registration and the installed film, motion and render declarations. -->
 
 Declare each shot's stage, camera intent, frame rate, width and height. Compile through the [compiler](sdk.md#compiler)'s `film` facade. Play via the published camera and timeline.
 
@@ -29,8 +27,10 @@ Declare each shot's stage, camera intent, frame rate, width and height. Compile 
 
 ## Shared modules
 
-Move modules shared across workspace productions into `packages/<name>` with unit tests, passing production-specific facts as parameters cited from each production's [subject record](../story/settings.md#canon-records).
+Move modules shared across workspace productions into `packages/<name>` and migrate all production callers. Pass production-specific facts as parameters cited from each production's [subject record](../story/settings.md#canon-records). Move and complete the unit tests in the [test-writing step](workflow.md).
 
 ## Documenting source
 
-Beside each authored value and default you rely on, name the governing fact or decision. Reference that decision from dependent values. Explain staging choices affecting beat readability. Cite beat anchors, governing studies or fixed-text scene passages. Write doc comments under [writing rules](../prompting/documentation.md).
+Name the governing fact or decision beside each authored value and each default you rely on. Reference that decision from dependent values.
+
+Explain staging choices that affect how the audience reads a beat. Cite beat anchors, governing studies or fixed-text scene passages. Follow the [writing rules](../prompting/documentation.md) for doc comments.

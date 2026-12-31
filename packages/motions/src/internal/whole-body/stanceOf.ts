@@ -1,5 +1,8 @@
+import type { IAutoMovieStagingNumber } from "@automovie/interface";
+
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionPose } from "../../primitives/act/IAutoMovieMotionPose";
+import type { IShown } from "../expression/IShown";
 import { bendsOf } from "./bendsOf";
 import type { floorWays } from "./floorWays";
 import { standsOn } from "./standsOn";
@@ -16,10 +19,11 @@ export function stanceOf(
     ? hips
     : null, feet = [], bends = {} }: stanceOf.IPose,
   carries?: readonly string[],
+  standing = standsOn(who),
 ): stanceOf.IStance {
-  const { hipsAt, massOver, chestAt, trunkAt } = standsOn(who);
+  const { hipsAt, massOver, chestAt, trunkAt } = standing;
   // The centre of mass over what bears it carries an upright trunk, unless the position says another one.
-  const lean: number | null = leans !== undefined
+  const lean: IAutoMovieStagingNumber | null = leans !== undefined
     ? leans
     : bears === undefined || chest !== null
       ? null
@@ -38,7 +42,10 @@ export function stanceOf(
 }
 export namespace stanceOf {
   /** How the body is, whatever its arms and hands do. */
-  export type IPose = Omit<floorWays.IPosition, "name" | "arrives" | "arms" | "hands" | "sets">;
+  export interface IPose extends Omit<floorWays.IPosition, "name" | "arrives" | "arms" | "hands" | "sets" | "leans" | "bends"> {
+    readonly leans?: IAutoMovieStagingNumber | null;
+    readonly bends?: IShown<IAutoMovieStagingNumber>;
+  }
 
   /** What is wished then. Each joint gives way to the root and the frames, and to those before it. */
   export interface IStance extends Pick<

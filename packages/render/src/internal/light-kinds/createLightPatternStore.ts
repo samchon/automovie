@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieColor,
   IAutoMovieLightDistribution,
   IAutoMovieLightPattern,
   IAutoMovieLightPicture,
@@ -156,10 +157,16 @@ export function createLightPatternStore(): ILightPatternStore {
       else releaseForeignOrClone(light);
       return;
     }
+    const previous: IFilledSnapshot["distribution"] =
+      bound?.filled?.distribution ?? null;
     const gap: string | undefined =
       distribution === undefined
         ? undefined
-        : describeDistributionGap(distribution);
+        : previous !== null && previous.shares === distribution.shares &&
+            previous.polar.length === distribution.polar.length &&
+            (previous.azimuth?.length ?? 1) === (distribution.azimuth?.length ?? 1)
+          ? previous.gap
+          : describeDistributionGap(distribution);
     if (gap !== undefined)
       setDrawFault(light, {
         code: FAULT,
@@ -191,7 +198,7 @@ export function createLightPatternStore(): ILightPatternStore {
     if (borrowedStaging) stagingBusy = true;
     try {
       fillLightPattern(buffer, pattern, reach);
-      const nextSnapshot: IFilledSnapshot = captureSnapshot(pattern, reach);
+      const nextSnapshot: IFilledSnapshot = captureSnapshot(pattern, reach, gap);
       ensureStorage();
       bound = boundByLight.get(light);
       if (bound === undefined) {
@@ -265,14 +272,15 @@ export function createLightPatternStore(): ILightPatternStore {
 interface IFilledSnapshot {
   readonly reach: number;
   readonly distribution: null | {
-    readonly polar: Float64Array;
-    readonly azimuth: Float64Array | null;
-    readonly shares: readonly Float64Array[];
+    readonly polar: Samples;
+    readonly azimuth: Samples | null;
+    readonly shares: readonly Samples[];
+    readonly gap: string | undefined;
   };
   readonly picture: null | {
     readonly halfAngle: number;
     readonly columns: number;
-    readonly rgb: Float64Array;
+    readonly rgb: Float64Array | readonly IAutoMovieColor[];
   };
 }
 
@@ -298,25 +306,57 @@ function createPlaceholderTexture(): THREE.DataArrayTexture {
   return texture;
 }
 
+type Samples = Float64Array | readonly number[];
+
+// Frozen arrays can still have getters or inherit a missing element.
+// Only borrow a table when every sample is an immutable own value.
+function fixedTable<T>(table: readonly T[], fixed: (item: T) => boolean): boolean {
+  if (!Array.isArray(table) || !Object.isFrozen(table)) return false;
+  for (let i: number = 0; i < table.length; ++i) {
+    const cell: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(table, i);
+    if (cell === undefined || !("value" in cell) || !fixed(cell.value)) return false;
+  }
+  return true;
+}
+
+function fixedNumbers(table: readonly number[]): boolean {
+  return fixedTable(table, (value: number): boolean => typeof value === "number");
+}
+
+function fixedColor(color: IAutoMovieColor): boolean {
+  return Object.isFrozen(color) &&
+    typeof Object.getOwnPropertyDescriptor(color, "r")?.value === "number" &&
+    typeof Object.getOwnPropertyDescriptor(color, "g")?.value === "number" &&
+    typeof Object.getOwnPropertyDescriptor(color, "b")?.value === "number";
+}
+
+function captureNumbers(values: readonly number[]): Samples {
+  return fixedNumbers(values) ? values : Float64Array.from(values);
+}
+
+function captureDistribution(
+  { polar, azimuth, shares }: IAutoMovieLightDistribution,
+  gap: string | undefined,
+): IFilledSnapshot["distribution"] {
+  return {
+    polar: captureNumbers(polar),
+    azimuth: azimuth === undefined ? null : captureNumbers(azimuth),
+    shares: fixedTable(shares, fixedNumbers) ? shares : shares.map(captureNumbers),
+    gap,
+  };
+}
+
 function captureSnapshot(
   { distribution, picture }: IAutoMovieLightPattern,
   reach: number,
+  gap: string | undefined,
 ): IFilledSnapshot {
   return {
     reach,
     distribution:
       distribution === undefined
         ? null
-        : {
-            polar: Float64Array.from(distribution.polar),
-            azimuth:
-              distribution.azimuth === undefined
-                ? null
-                : Float64Array.from(distribution.azimuth),
-            shares: distribution.shares.map(
-              (row: readonly number[]): Float64Array => Float64Array.from(row),
-            ),
-          },
+        : captureDistribution(distribution, gap),
     picture:
       picture === undefined
         ? null
@@ -328,8 +368,9 @@ function captureSnapshot(
   };
 }
 
-function packPictureRgb(picture: IAutoMovieLightPicture): Float64Array {
+function packPictureRgb(picture: IAutoMovieLightPicture): Float64Array | readonly IAutoMovieColor[] {
   const { colors }: IAutoMovieLightPicture = picture;
+  if (fixedTable(colors, fixedColor)) return colors;
   const out: Float64Array = new Float64Array(colors.length * 3);
   for (let i: number = 0; i < colors.length; ++i) {
     const color = colors[i]!;
@@ -366,6 +407,7 @@ function matchesDistribution(
     )
       return false;
   }
+  if (saved.shares === current.shares) return true;
   if (saved.shares.length !== current.shares.length) return false;
   for (let i: number = 0; i < saved.shares.length; ++i)
     if (!sameNumbers(saved.shares[i]!, current.shares[i]!)) return false;
@@ -380,10 +422,20 @@ function matchesPicture(
   if (current === undefined) return false;
   if (
     !Object.is(saved.halfAngle, current.halfAngle) ||
-    !Object.is(saved.columns, current.columns) ||
-    saved.rgb.length !== current.colors.length * 3
+    !Object.is(saved.columns, current.columns)
   )
     return false;
+  if (saved.rgb === current.colors) return true;
+  if (!(saved.rgb instanceof Float64Array)) {
+    if (saved.rgb.length !== current.colors.length) return false;
+    for (let i: number = 0; i < current.colors.length; ++i) {
+      const a: IAutoMovieColor = saved.rgb[i]!;
+      const b: IAutoMovieColor = current.colors[i]!;
+      if (!Object.is(a.r, b.r) || !Object.is(a.g, b.g) || !Object.is(a.b, b.b)) return false;
+    }
+    return true;
+  }
+  if (saved.rgb.length !== current.colors.length * 3) return false;
   for (let i: number = 0; i < current.colors.length; ++i) {
     const color = current.colors[i]!;
     if (
@@ -396,7 +448,8 @@ function matchesPicture(
   return true;
 }
 
-function sameNumbers(a: Float64Array, b: readonly number[]): boolean {
+function sameNumbers(a: Samples, b: readonly number[]): boolean {
+  if (a === b) return true;
   if (a.length !== b.length) return false;
   for (let i: number = 0; i < a.length; ++i)
     if (!Object.is(a[i], b[i])) return false;

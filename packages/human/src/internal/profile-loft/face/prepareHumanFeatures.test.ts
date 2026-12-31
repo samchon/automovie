@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
@@ -14,7 +15,7 @@ import type {
 } from "@automovie/interface";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieHumanModel, AutoMovieHumanParameters, type IAutoMovieHumanPartFactories as Factories } from "../../../index";
+import { AutoMovieHumanModel, AutoMovieHumanParameters, type IAutoMovieHumanPartFactories } from "../../../index";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
@@ -23,7 +24,13 @@ import { resolveHumanDesign } from "../../parameter-resolution/resolveHumanDesig
 import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import { HumanQuadManifoldBuilder } from "../shared-topology/HumanQuadManifoldBuilder";
+import { buildHeadManifold } from "../shared-topology/buildHeadManifold";
+import { resolveHumanJoinWidths } from "../shared-topology/resolveHumanJoinWidths";
+import { sampleSketchInto } from "../shared-topology/sampleSketchInto";
 import type { IHumanHead } from "./IHumanHead";
+import { drawHumanHead } from "./drawHumanHead";
 import { drawHumanOpenings } from "./drawHumanOpenings";
 import { fitsHumanOpening } from "./fitsHumanOpening";
 import { layHumanFace } from "./layHumanFace";
@@ -59,13 +66,13 @@ test.each([0, 1, 2])("replaced lips and lids reject a missing common strip at %i
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const features = prepareHumanFeatures([choose("lids", "right"), choose("lips")], { features: {
     lids: {
-      region: "lids", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lids">) {
+      region: "lids", revision: "one", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"lids">) {
         const lid = anatomical();
         return { ...lid, under: scale * lid.lap };
       },
     },
     lips: {
-      region: "lips", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lips">) {
+      region: "lips", revision: "one", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"lips">) {
         const lip = anatomical();
         return { ...lip, under: scale * lip.lap };
       },
@@ -79,7 +86,7 @@ test.each([0, 1, 2])("replaced lips and lids reject a missing common strip at %i
   assert.deepEqual(mouth.contact(0.5), baseline.mouth.contact(0.5));
 });
 
-test("shared and independently drawn lids report only their own impossible pupil positions", () => {
+function openingFixture() {
   // A fitted carrier is sufficient here. Only the lips need its sagittal
   // landmarks. There is no dependence on trunk fitting or the ear plates.
   const fitted = {
@@ -96,6 +103,148 @@ test("shared and independently drawn lids report only their own impossible pupil
     },
   } as IAutoMovieHumanHeadIdentity;
   const body = { sex: "female" } as Parameters<typeof layHumanOpenings>[2];
+  return { fitted, eye, head, body };
+}
+
+test("a refused right lid preserves the independent left lid, measured margins and ordered findings", () => {
+  const { fitted, head, body } = openingFixture();
+  const joints: Parameters<typeof layHumanOpenings>[1] = {
+    leftEye: [31, 1600, 80], rightEye: [-31, 1600, 80],
+  };
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  let reads = 0;
+  const features = prepareHumanFeatures([choose("lids"), choose("lips")], { features: {
+    lids: {
+      region: "lids", revision: "one",
+      prepare({ anatomical, side, report }: IAutoMovieHumanPartFactories.IFeatureInput<"lids">) {
+        ++reads;
+        const original = anatomical();
+        if (side === "left") return { ...original, crease: { height: 4, depth: 0.5 } };
+        report({ node: "lids", contract: "margin", detail: "The supplied margin is inverted." });
+        throw new RangeError("The two canthi coincide.");
+      },
+    },
+  } }, joints, body, head, 0.25, notes);
+  const baseline = layHumanOpenings(fitted, joints, body, head);
+  const result = layHumanOpenings(fitted, joints, body, head, features, notes);
+  assert.equal(reads, 2);
+  assert.deepEqual(result.lids[0].crease, { height: 4, depth: 0.5 });
+  assert.deepEqual(result.right, baseline.right);
+  assert.deepEqual(result.vermilion, baseline.vermilion);
+  assert.deepEqual(notes.map(({ node, contract }) => [node, contract]), [
+    ["lids.right", "margin"], ["lids.right", "requested facial profile"], ["lips", "requested facial profile"],
+  ]);
+  assert.match(notes[1]!.detail, /lids@one.*canthi coincide/);
+  assert.match(notes[2]!.detail, /lips@one.*No matching builder/);
+});
+
+test.each([{ height: 6, depth: NaN }, { height: Infinity, depth: 1 }, { height: 4, depth: -1 }])(
+  "a malformed right crease keeps its measured lid and the selected left crease (%o)", (crease) => {
+    const { fitted, head, body, eye } = openingFixture();
+    const joints: Parameters<typeof layHumanOpenings>[1] = {
+      leftEye: [31, 1600, 80], rightEye: [-31, 1600, 80],
+    };
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const left = { height: 4, depth: 0.5 };
+    const features = prepareHumanFeatures([choose("lids")], { features: {
+      lids: {
+        region: "lids", revision: "one",
+        prepare({ anatomical, side }: IAutoMovieHumanPartFactories.IFeatureInput<"lids">) {
+          return { ...anatomical(), crease: side === "left" ? left : crease };
+        },
+      },
+    } }, joints, body, head, 0.25, notes);
+    const { lids } = layHumanOpenings(fitted, joints, body, head, features, notes);
+    assert.deepEqual(lids[0].crease, left);
+    assert.deepEqual(lids[1]!.crease, { height: eye.creaseHeight, depth: eye.creaseDepth });
+    assert.deepEqual(notes.map(({ node, contract }) => [node, contract]), [["lids.right", "compatible facial joins"]]);
+  },
+);
+
+test.each([16, 32])("inherited lid support follows %i crease edits without rebuilding the margins", (count) => {
+  const { fitted, eye, head, body } = openingFixture();
+  const joints: Parameters<typeof layHumanOpenings>[1] = {
+    leftEye: [31, 1600, 80], rightEye: [-31, 1600, 80],
+  };
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  let calls = 0;
+  let depth = eye.creaseDepth;
+  let height = eye.creaseHeight;
+  const features = prepareHumanFeatures([choose("lids", "right")], { features: {
+    lids: {
+      region: "lids", revision: "one", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"lids">) {
+        ++calls;
+        const own = anatomical();
+        assert.equal(own, anatomical());
+        return { ...own, crease: { height, depth } };
+      },
+    },
+  } }, joints, body, head, 0.25, notes);
+  const sample = (lid: IAutoMovieHumanPartFactories.IFeatureParts["lids"]) => [
+    lid.crease, lid.creaseSupport, lid.breadth(0, 1), lid.breadth(-1, 1),
+    lid.beside(0, 11), lid.beside(-6, 14), lid.margin(0.25, "upper"), lid.inner(0.75, "lower"),
+  ];
+  const variants = [0, 1e-6, 0.015, 1, 1].map((creaseDepth, i) => {
+    const creaseHeight = i === 3 ? 11 : eye.creaseHeight;
+    const right = { ...eye, creaseDepth, creaseHeight };
+    const face = { ...head.face, eyePair: { left: eye, right } };
+    const expected = layHumanOpenings(fitted, joints, body, { ...head, face }).lids;
+    return { creaseDepth, creaseHeight, right: sample(expected[1] ?? expected[0]) };
+  });
+  let measurements = 0;
+  const right = {
+    ...eye,
+    get palpebralFissureLength() {
+      ++measurements;
+      return eye.palpebralFissureLength;
+    },
+  };
+  const identity = { ...head, face: { ...head.face, eyePair: { left: eye, right } } };
+  const left = sample(layHumanOpenings(fitted, joints, body, head).lids[0]);
+  const wrong = new Set<number>();
+  for (let i = 0; i < count; ++i) {
+    const variant = variants[i % variants.length]!;
+    depth = variant.creaseDepth;
+    height = variant.creaseHeight;
+    const { lids } = layHumanOpenings(fitted, joints, body, identity, features, notes);
+    assert.deepEqual(sample(lids[0]), left);
+    if (!isDeepStrictEqual(sample(lids[1]!), variant.right)) wrong.add(i % variants.length);
+  }
+  assert.deepEqual(notes, []);
+  assert.equal(calls, count);
+  assert.deepEqual({ wrong: [...wrong], measurements }, { wrong: [], measurements: count });
+});
+
+test("a custom breadth still normalizes the inherited head recess after a fold edit", () => {
+  const { fitted, head, body } = openingFixture();
+  const joints: Parameters<typeof layHumanOpenings>[1] = {
+    leftEye: [31, 1600, 80], rightEye: [-31, 1600, 80],
+  };
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const plain = layHumanOpenings(fitted, joints, body, head).lids[0];
+  const width = (x: number, y: number) => 2 * plain.breadth(x, y);
+  let depth = plain.crease.depth;
+  const features = prepareHumanFeatures([choose("lids", "right")], { features: {
+    lids: {
+      region: "lids", revision: "one", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"lids">) {
+        return { ...anatomical(), breadth: width, crease: { height: 11, depth } };
+      },
+    },
+  } }, joints, body, head, 0.25, notes);
+  const probes = [[0, 11], [0, -10], [-6, 14]] as const;
+  const expected = probes.map(([x, y]) => plain.beside(x, y));
+  assert.ok(expected.every((distance) => distance > 0));
+  for (depth of [1, 1e-6, 0, 1]) {
+    const [left, right] = layHumanOpenings(fitted, joints, body, head, features, notes).lids;
+    assert.equal(right!.breadth, width);
+    assert.deepEqual(probes.map(([x, y]) => left.beside(x, y)), expected);
+    assert.deepEqual(probes.map(([x, y]) => right!.beside(x, y)), expected.map((value) => value / 2));
+  }
+  assert.deepEqual(notes, []);
+});
+
+test("shared and independently drawn lids report only their own impossible pupil positions", () => {
+  const { fitted, head, body } = openingFixture();
   for (const [left, right, custom, expected] of [
     [16, -16, false, ["lids"]], [31, -16, false, ["lids.right"]],
     [16, -16, true, ["lids", "lids.right"]], [31, -31, true, []],
@@ -106,7 +255,7 @@ test("shared and independently drawn lids report only their own impossible pupil
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const features = custom ? prepareHumanFeatures([choose("lids", "right")], { features: {
       lids: {
-        region: "lids", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lids">) {
+        region: "lids", revision: "one", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"lids">) {
           const lid = anatomical();
           return { ...lid, crease: { ...lid.crease, depth: 0 } };
         },
@@ -126,8 +275,8 @@ test("shared and independently drawn lids report only their own impossible pupil
 test("facial builders carry a rejected brow profile into the rig findings", (): void => {
   const { params, mass } = HUMAN_TEST_PEOPLE.smallWoman;
   const input: IAutoMovieGeneratorInputs["human"] = { type: "human", id: "actor", parameters: params, massKg: mass } as const;
-  const factories: Factories = { features: {
-    brow: { region: "brow", revision: "one", prepare: (): Factories.IFeatureParts["brow"] => ({}) },
+  const factories: IAutoMovieHumanPartFactories = { features: {
+    brow: { region: "brow", revision: "one", prepare: (): IAutoMovieHumanPartFactories.IFeatureParts["brow"] => ({}) },
   } };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({ modelFactories: { human: factories } });
   try {
@@ -190,10 +339,10 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
   const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, measures);
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const calls: string[] = [];
-  function relief<K extends "skull" | "face" | "brow" | "nose">(region: K, key: string): Factories.IFeatureBuilder<K> {
+  function relief<K extends "skull" | "face" | "brow" | "nose">(region: K, key: string): IAutoMovieHumanPartFactories.IFeatureBuilder<K> {
     return {
       region, revision: "one",
-      prepare({ anatomical, frame, measurements }: Factories.IFeatureInput<K>): Factories.IFeatureParts[K] {
+      prepare({ anatomical, frame, measurements }: IAutoMovieHumanPartFactories.IFeatureInput<K>): IAutoMovieHumanPartFactories.IFeatureParts[K] {
         assert.equal(frame.accuracyMm, 0.25);
         assert.equal(frame.joints, joints);
         assert.equal(measurements, measures);
@@ -203,20 +352,20 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
       },
     };
   }
-  const factories: Factories = { features: {
+  const factories: IAutoMovieHumanPartFactories = { features: {
     skull: relief("skull", "mastoid"),
     face: relief("face", "chin"),
     brow: relief("brow", "browRidge"),
     nose: relief("nose", "noseBridge"),
     lids: {
-      region: "lids", revision: "one", prepare({ anatomical, side }: Factories.IFeatureInput<"lids">): Factories.IFeatureParts["lids"] {
+      region: "lids", revision: "one", prepare({ anatomical, side }: IAutoMovieHumanPartFactories.IFeatureInput<"lids">): IAutoMovieHumanPartFactories.IFeatureParts["lids"] {
         calls.push("lids." + side);
         const own: ReturnType<typeof anatomical> = anatomical();
         return { ...own, crease: { ...own.crease, depth: 0 } };
       },
     },
     socket: {
-      region: "socket", revision: "one", prepare({ anatomical, side }: Factories.IFeatureInput<"socket">): Factories.IFeatureParts["socket"] {
+      region: "socket", revision: "one", prepare({ anatomical, side }: IAutoMovieHumanPartFactories.IFeatureInput<"socket">): IAutoMovieHumanPartFactories.IFeatureParts["socket"] {
         calls.push("socket." + side);
         const cut: ReturnType<typeof anatomical> = anatomical();
         const [x, y, z] = cut.start!;
@@ -224,7 +373,7 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
       },
     },
     nostril: {
-      region: "nostril", revision: "one", prepare({ anatomical, side }: Factories.IFeatureInput<"nostril">): Factories.IFeatureParts["nostril"] {
+      region: "nostril", revision: "one", prepare({ anatomical, side }: IAutoMovieHumanPartFactories.IFeatureInput<"nostril">): IAutoMovieHumanPartFactories.IFeatureParts["nostril"] {
         calls.push("nostril." + side);
         const cut: ReturnType<typeof anatomical> = anatomical();
         const [x, y, z] = cut.end!;
@@ -232,21 +381,21 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
       },
     },
     lips: {
-      region: "lips", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lips">): Factories.IFeatureParts["lips"] {
+      region: "lips", revision: "one", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"lips">): IAutoMovieHumanPartFactories.IFeatureParts["lips"] {
         calls.push("lips");
         const profile: ReturnType<typeof anatomical> = anatomical();
         return { ...profile, slit: { ...profile.slit, cut: profile.slit.cut * 1.1 } };
       },
     },
     tongue: {
-      region: "tongue", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"tongue">): Factories.IFeatureParts["tongue"] {
+      region: "tongue", revision: "one", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"tongue">): IAutoMovieHumanPartFactories.IFeatureParts["tongue"] {
         calls.push("tongue");
         const tongue: ReturnType<typeof anatomical> = anatomical();
         return { ...tongue, dorsum: tongue.dorsum + 0.25 };
       },
     },
     mouth: {
-      region: "mouth", revision: "one", prepare({ anatomical, sites }: Factories.IFeatureInput<"mouth">): Factories.IFeatureParts["mouth"] {
+      region: "mouth", revision: "one", prepare({ anatomical, sites }: IAutoMovieHumanPartFactories.IFeatureInput<"mouth">): IAutoMovieHumanPartFactories.IFeatureParts["mouth"] {
         calls.push("mouth");
         const lining: ReturnType<typeof anatomical> = anatomical();
         assert.equal(lining.cavity.at(-1)!.x, sites.tongue.back);
@@ -266,9 +415,7 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
 
     /** The plain face, and the one with these builders. */
     beforeAll((): void => {
-      const start = performance.now();
       const neck = layHumanTestNeck(joints, measures, head);
-      const fitted = performance.now();
       calls.length = 0;
       const features: ReturnType<typeof prepare> = prepare([choose("lids", "right"), choose("socket", "right"), choose("nostril", "right"),
         choose("lips"), choose("mouth"), choose("tongue")]);
@@ -280,20 +427,23 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
           return neck.at(place, turn);
         },
       }, notes);
-      const laid = performance.now();
-      const beforeEdit = sections;
+      assert.ok(sections > 0);
       const selected = layHumanOpenings(plain.head, joints, measures, head, features);
       assert.equal(selected.head, plain.head);
       baseline = drawHumanOpenings(carrier, plain, head, []);
-      const drawn = performance.now();
       edited = drawHumanOpenings(carrier, selected, head, notes, undefined, undefined, factories, 0.00025, features);
-      const changed = performance.now();
+      // Both mouth registrations read the measured teeth and the finished
+      // lip curves. Neither needs another neck section or a new opening.
+      // Compare the work on the same head before and after each call.
+      const drawn = sections;
+      const openings = ["lids.right", "lips", "socket.right", "nostril.right"];
+      assert.deepEqual(calls, openings);
       before = registerHumanSkinFace(plain, joints, measures.sex, 0.00025).mouth;
+      assert.equal(sections, drawn);
+      assert.deepEqual(calls, openings);
       after = registerHumanSkinFace(selected, joints, measures.sex, 0.00025, undefined, notes, features).mouth;
-      console.log("COUNT facial builders", name, JSON.stringify({
-        neckMs: fitted - start, layoutMs: laid - fitted, plainMs: drawn - laid, editedMs: changed - drawn,
-        registerMs: performance.now() - changed, beforeEdit, totalSections: sections, calls,
-      }));
+      assert.equal(sections, drawn);
+      assert.deepEqual(calls, [...openings, "tongue", "mouth"]);
     });
 
     test("each is asked once, in the order of the drawing, and joins what lies beside it", (): void => {
@@ -303,11 +453,14 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
 
     test("one of the right side leaves the left side and the ear", (): void => {
       assert.deepEqual(Object.keys(edited), [
-        "head", "ear", "earHollow", "lids", "globe", "lids.right", "globe.right",
-        "nose", "noseWing", "columella", "nostril", "nostril.right", "lips", "lipSlit",
+        "head", "ear", "earHollow", "concha", "helix", "helixGroove", "conchaBack", "earCanal", "lids", "globe", "lids.right", "globe.right",
+        "nose", "noseTip", "columella", "noseWing", "noseRim", "nostril", "nostril.right", "lips", "lipSlit",
       ]);
       assert.equal(edited.head, carrier);
-      for (const id of ["lids", "globe", "nostril", "ear", "earHollow", "nose", "noseWing", "columella"]) {
+      for (const id of [
+        "lids", "globe", "nostril", "ear", "earHollow", "concha", "helix", "helixGroove", "conchaBack", "earCanal",
+        "nose", "noseTip", "noseRim", "noseWing", "columella",
+      ]) {
         assert.ok(baseline[id]!.rows.length > 0, id);
         assert.deepEqual(edited[id], baseline[id], id);
       }
@@ -353,10 +506,10 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
 
     test.each(["contact", "upper", "lower"] as const)("rejects a lip drawing detached at the %s landmark", (shift) => {
       const findings: IAutoMovieConstructionDiagnostic[] = [];
-      const custom: Factories = { features: {
+      const custom: IAutoMovieHumanPartFactories = { features: {
         lips: {
           region: "lips", revision: "one",
-          prepare({ anatomical }: Factories.IFeatureInput<"lips">): Factories.IFeatureParts["lips"] {
+          prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"lips">): IAutoMovieHumanPartFactories.IFeatureParts["lips"] {
             const base = anatomical();
             return {
               ...base,
@@ -380,12 +533,207 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
         assert.deepEqual(profile.border(0, lip), plain.mouth.border(0, lip));
     });
 
+    test("a unilateral change to the opening follows the right wing through the retained head mesh", () => {
+      const findings: IAutoMovieConstructionDiagnostic[] = [];
+      const custom: IAutoMovieHumanPartFactories = { features: { nostril: {
+        region: "nostril", revision: "one",
+        prepare({ anatomical, sites }: IAutoMovieHumanPartFactories.IFeatureInput<"nostril">): IAutoMovieHumanPartFactories.IFeatureParts["nostril"] {
+          const cut = anatomical();
+          const axis = sites.nose.nostril.left;
+          return { ...cut, rows: cut.rows.map((row, i) => i !== 1 ? row : row.map(
+            ([x, y, z]): typeof row[number] => [axis + 0.92 * (x - axis), y, z],
+          )) };
+        },
+      } } };
+      const selection = prepareHumanFeatures([choose("nostril", "right")], custom, joints, measures, head, 0.25, findings);
+      const updated = drawHumanOpenings(carrier, plain, head, findings, undefined, undefined, custom, 0.00025, selection);
+      assert.deepEqual(findings.filter(({ node }) => node.startsWith("nostril")), []);
+      assert.notDeepEqual(updated["noseWing.right"]!.rows, baseline.noseWing!.rows);
+      assert.notDeepEqual(updated["noseRim.right"]!.rows, baseline.noseRim!.rows);
+      // Both passages share the septum. Only the right medial wall follows
+      // this opening, exactly as it does when both openings change.
+      const both = prepareHumanFeatures([choose("nostril", "left"), choose("nostril", "right")],
+        custom, joints, measures, head, 0.25, findings);
+      const paired = drawHumanOpenings(carrier, plain, head, findings, undefined, undefined, custom, 0.00025, both);
+      assert.deepEqual(findings.filter(({ node }) => node.startsWith("nostril")), []);
+      const septum = baseline.columella!;
+      const rows = septum.rows.map((row, i) => row.map(([x, y, z], k) =>
+        [x < 0 ? paired.columella!.rows[i]![k]![0] : x, y, z]));
+      assert.deepEqual(updated.columella, { ...septum, rows });
+      assert.notDeepEqual(updated.columella!.rows, septum.rows);
+      assert.deepEqual(updated.columella!.rows[0], septum.rows[0]);
+      assert.deepEqual(updated.columella!.rows.at(-1), septum.rows.at(-1));
+      for (const name of ["nose", "noseTip", "noseRim", "nostril", "noseWing", "lids", "lips", "ear"])
+        assert.deepEqual(updated[name], baseline[name], name);
+      const drawn = drawHumanHead(plain.head, plain.lids, plain.mouth);
+      const lining = sketchHumanOralLining(before, 0.00025);
+      const assemble = (openings: typeof baseline) => {
+        const sketches: Readonly<Record<string, IHumanSkinSketch>> = { ...openings, head: drawn, "mouth.sac": lining };
+        const names = ["head", "nose", "columella", "lips", "lipSlit", "mouth.sac", "noseTip"];
+        const central = names.length;
+        for (const name of ["ear", "earHollow", "concha", "helix", "helixGroove", "conchaBack", "earCanal", "lids", "globe", "noseWing", "noseRim", "nostril"])
+          names.push(name, name + ".right");
+        const builder = new HumanQuadManifoldBuilder();
+        const notes: IAutoMovieConstructionDiagnostic[] = [];
+        buildHeadManifold(builder, sketches, new Map(names.map((name, index) => [name, index])),
+          (i) => i < central ? i : central + ((i - central) ^ 1), new Set(), resolveHumanJoinWidths(sketches), undefined,
+          resolveHumanJoinWidths(sketches, "right"), undefined, notes);
+        assert.deepEqual(notes, []);
+        const { boundaries, positions, indices, owners, charts } = builder.finalize(names, notes, true, false);
+        // The two medial rails cross each septal section halfway
+        // between columns three and four on their respective sides.
+        for (const station of [3, 4]) {
+          const left = septum.rows[station]!;
+          const right = (openings === baseline ? septum : paired.columella!).rows[station]!;
+          const rail: number[] = [];
+          for (const [v, owner] of owners.entries())
+            if (names[owner] === "columella" && charts[2 * v] === station)
+              rail.push(1000 * positions[3 * v + 2]!);
+          rail.sort((a, b) => a - b);
+          assert.equal(rail.length, 3);
+          assert.ok(Math.abs(rail[0]! + (left[3]![0] + left[4]![0]) / 2) < 1e-9);
+          assert.ok(Math.abs(rail[1]!) < 1e-9);
+          assert.ok(Math.abs(rail[2]! - (right[3]![0] + right[4]![0]) / 2) < 1e-9);
+        }
+        // Read the outer blade on the head grid independently of the
+        // margin ring, which can move with the cut even on a fixed wing.
+        const blade = (name: "noseWing" | "noseWing.right") => {
+          const sketch = sketches[name] ?? sketches.noseWing!;
+          const share = 2 / sketch.rows[2]!.length;
+          const v = owners.findIndex((owner, i) => names[owner] === name &&
+            charts[2 * i] === 2 && charts[2 * i + 1] === share);
+          assert.ok(v >= 0, name);
+          const [x, y, z] = sketch.rows[2]![2]!;
+          const point = Array.from(positions.subarray(3 * v, 3 * v + 3));
+          assert.deepEqual(point, [0.001 * z, 0.001 * y, (name === "noseWing" ? -0.001 : 0.001) * x]);
+          return point;
+        };
+        const edges = new Set<number>();
+        const size = positions.length / 3;
+        for (let i = 0; i < indices.length; ++i) {
+          const a = indices[i]!;
+          const b = indices[i % 3 === 2 ? i - 2 : i + 1]!;
+          edges.add(a * size + b);
+        }
+        return (name: string, measured?: IHumanSkinSketch) => {
+          if (name === "noseWing" || name === "noseWing.right") return [blade(name)];
+          const row = boundaries![name]!;
+          assert.ok(row.length > 2 && new Set(row).size === row.length, name);
+          // The two lip sheets share their endpoints, all other boundaries are rings.
+          const count = name.startsWith("lip.") ? row.length - 1 : row.length;
+          for (let k = 0; k < count; ++k) {
+            const a = row[k]!;
+            const b = row[(k + 1) % row.length]!;
+            assert.ok(edges.has(a * size + b) && edges.has(b * size + a), `${name} edge ${k}`);
+          }
+          if (name !== "nostril.right")
+            return Array.from(row, (v) => Array.from(positions.subarray(3 * v, 3 * v + 3)));
+          // The edit applies only to the measured section. The assembled
+          // lining starts partway down each ray. Check its actual position
+          // before following that same ray back to the measurement plane.
+          const cut = sketches[name] ?? sketches.nostril!;
+          const section = new Float64Array(6);
+          const nominal = baseline["nostril.right"] ?? baseline.nostril!;
+          const axis = plain.head.nose.nostril.left;
+          return Array.from(row, (v) => {
+            assert.equal(names[owners[v]!], name);
+            const column = charts[2 * v + 1]! * cut.rows[0]!.length;
+            const station = charts[2 * v]!;
+            sampleSketchInto(nominal, station, column, false, section, 0);
+            sampleSketchInto(nominal, 1, column, false, section, 3);
+            // A single edited row has a linear weight on each adjacent
+            // span. Compute the predicted displacement from the unchanged
+            // drawing, independently of the replacement cutter.
+            const weight = Math.max(0, 1 - Math.abs(station - 1));
+            const shift = openings === baseline ? 0 : (0.92 - 1) * (section[3]! - axis);
+            const actual = Array.from(positions.subarray(3 * v, 3 * v + 3));
+            const xyz = [section[2]!, section[1]!, section[0]! + weight * shift];
+            for (const [axis, value] of actual.entries())
+              assert.ok(Math.abs(1000 * value - xyz[axis]!) < 1e-9);
+            if (!measured) return actual;
+            sampleSketchInto(cut, 1, column, false, section, 0);
+            assert.ok(Math.abs(section[0]! - section[3]! - shift) < 1e-9);
+            sampleSketchInto(measured, 1, column, false, section, 0);
+            return [section[2]! / 1000, section[1]! / 1000, section[0]! / 1000];
+          });
+        };
+      };
+      const original = assemble(baseline);
+      const changed = assemble(updated);
+      for (const name of ["nostril", "alar", "jaw", "throat", "lip.upper", "lip.lower", "lid.front", "lid.front.right",
+        "lid.crease", "lid.crease.right", "concha", "concha.right", "earCanal", "earCanal.right"])
+        assert.deepEqual(changed(name), original(name), name);
+      const width = (points: number[][]) => {
+        const lateral = points.map((p) => p[2]!);
+        assert.ok(lateral.every((x) => x > 0));
+        return Math.max(...lateral) - Math.min(...lateral);
+      };
+      // The basal bearings move along the source perimeter when the
+      // drop narrows. Compare both cuts at each set of material columns.
+      const measured = baseline["nostril.right"] ?? baseline.nostril!;
+      const replacement = updated["nostril.right"]!;
+      for (const read of [original, changed]) {
+        const initial = width(read("nostril.right", measured));
+        const narrowed = width(read("nostril.right", replacement));
+        assert.ok(Math.abs(narrowed / initial - 0.92) < 1e-9);
+      }
+      const full = (cut: IHumanSkinSketch) => width(cut.rows[1]!.map(([x, y, z]) => [z, y, x]));
+      assert.ok(Math.abs(full(replacement) / full(measured) - 0.92) < 1e-9);
+      assert.ok(width(changed("nostril.right")) < width(original("nostril.right")));
+      assert.notDeepEqual(changed("alar.right"), original("alar.right"));
+      assert.deepEqual(changed("noseWing"), original("noseWing"));
+      assert.notDeepEqual(changed("noseWing.right"), original("noseWing.right"));
+    });
+
+    test("a correctly placed passage cannot excuse a rim missing its declared centre", () => {
+      const { nostril: { left, ahead, tilt, rear }, out, place } = plain.head.nose;
+      const site = place(left, ahead, tilt * (ahead - rear));
+      const fits = (part: IHumanSkinSketch) => fitsHumanOpening(part, site, [0, -out[1], -out[2]], 1, tilt);
+      const part = baseline.nostril!;
+      const shift = (section: number) => ({ ...part, rows: part.rows.map((row, i) =>
+        i === section ? row.map(([x, y, z]): typeof row[number] => [left + 0.75 + 0.05 * (x - left), y, z]) : row,
+      ) });
+      assert.ok(fits(part));
+      assert.ok(fits(shift(2)));
+      assert.equal(fits(shift(1)), false);
+    });
+
+    test("in-place changes to rejected cuts leave both measured walls available", () => {
+      const findings: IAutoMovieConstructionDiagnostic[] = [];
+      const faulty: IAutoMovieHumanPartFactories = { features: {
+        socket: {
+          region: "socket", revision: "one", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"socket">) {
+            const cut = anatomical();
+            assert.equal(cut, anatomical());
+            Object.assign(cut.rows[1]![0]!, cut.rows[1]![1]!);
+            return cut;
+          },
+        },
+        nostril: {
+          region: "nostril", revision: "one", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"nostril">) {
+            const cut = anatomical();
+            Object.assign(cut.end!, { 0: -1 });
+            throw new RangeError("unavailable attachment");
+          },
+        },
+      } };
+      const selected = prepareHumanFeatures([choose("socket", "right"), choose("nostril", "right")],
+        faulty, joints, measures, head, 0.25, findings);
+      const drawn = drawHumanOpenings(carrier, plain, head, findings, undefined, undefined, faulty, 0.00025, selected);
+      assert.deepEqual(findings.map(({ node, contract }) => [node, contract]), [
+        ["socket.right", "compatible facial joins"], ["nostril.right", "requested facial profile"],
+      ]);
+      for (const [key, original] of Object.entries(baseline)) assert.deepEqual(drawn[key], original, key);
+      assert.deepEqual(drawn["globe.right"], baseline["globe.right"] ?? baseline.globe);
+      assert.deepEqual(drawn["nostril.right"], baseline.nostril);
+    });
+
     test("rejects a collapsed socket, a reversed nostril and an inconsistent lip away from the midline", () => {
       const findings: IAutoMovieConstructionDiagnostic[] = [];
       const requests: string[] = [];
-      const faulty: Factories = { features: {
+      const faulty: IAutoMovieHumanPartFactories = { features: {
         socket: {
-          region: "socket", revision: "one", prepare({ anatomical, side }: Factories.IFeatureInput<"socket">) {
+          region: "socket", revision: "one", prepare({ anatomical, side }: IAutoMovieHumanPartFactories.IFeatureInput<"socket">) {
             requests.push("socket." + side);
             const cut = anatomical();
             assert.equal(cut, anatomical());
@@ -393,14 +741,14 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
           },
         },
         nostril: {
-          region: "nostril", revision: "one", prepare({ anatomical, side }: Factories.IFeatureInput<"nostril">) {
+          region: "nostril", revision: "one", prepare({ anatomical, side }: IAutoMovieHumanPartFactories.IFeatureInput<"nostril">) {
             requests.push("nostril." + side);
             const cut = anatomical();
             return { ...cut, rows: cut.rows.map((row, i) => i === 1 ? [...row].reverse() : row) };
           },
         },
         lips: {
-          region: "lips", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lips">) {
+          region: "lips", revision: "one", prepare({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"lips">) {
             requests.push("lips");
             const part = anatomical();
             return { ...part, middle: (s: number) => part.middle(s) + s * (1 - s) };
@@ -413,6 +761,7 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
       const drawn = drawHumanOpenings(carrier, { ...plain, mouth }, head, findings, undefined, undefined, faulty, 0.00025, selected);
       assert.deepEqual(requests, ["lips", "socket.right", "nostril.right"]);
       assert.deepEqual(findings.filter((note) => note.contract === "compatible facial joins").map((note) => note.node), requests);
+      assert.match(findings.find(({ node }) => node === "lips")!.detail, /At share .* the contact is/u);
       for (const [key, original] of Object.entries(baseline)) assert.deepEqual(drawn[key], original, key);
       assert.deepEqual(drawn["globe.right"], baseline["globe.right"] ?? baseline.globe);
       assert.deepEqual(drawn["nostril.right"], baseline.nostril);
@@ -425,8 +774,30 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
       assert.equal(fitsHumanOpening({ ...cut, rows: [cut.rows[0]!, cut.rows[0]!] }, eye, [0, 0, 1], -1), false);
       assert.equal(fitsHumanOpening(cut, [eye[0] + 100, eye[1], eye[2]], [0, 0, 1], -1), false);
       assert.equal(fitsHumanOpening(cut, eye, [0, 0, 1], -1), true);
+      // A pole can stay behind the equator yet close back into its
+      // first ring. A pole on the closing edge collapses its fan.
+      for (const start of [cut.rows[0]![0]!, cut.rows[1]![0]!]) {
+        const reasons: string[] = [];
+        assert.equal(fitsHumanOpening({ ...cut, start }, eye, [0, 0, 1], -1, undefined, (reason) => {
+          reasons.push(reason);
+          return false;
+        }), false);
+        assert.match(reasons[0]!, /pole.*ring 0/);
+      }
+      assert.equal(fitsHumanOpening({ ...cut, rows: cut.rows.slice(0, 2) }, eye, [0, 0, 1], -1), false);
+      const reordered = (indices: readonly number[]) => ({
+        ...cut, rows: cut.rows.map((row) => [...indices.map((i) => row[i]!), ...row.slice(4)]),
+      });
+      assert.equal(fitsHumanOpening(reordered([0, 1, 2, 1, 2, 3]), eye, [0, 0, 1], -1), false);
+      assert.equal(fitsHumanOpening(reordered([0, 2, 1, 3]), eye, [0, 0, 1], -1), false);
       for (const invalid of [{ detail: 0 }, { detail: -cut.detail }, { start: eye }, { end: eye }])
         assert.equal(fitsHumanOpening({ ...cut, ...invalid }, eye, [0, 0, 1], -1), false);
+      assert.equal(fitsHumanOpening({ ...cut, detail: NaN }, eye, [0, 0, 1], -1), false);
+      assert.equal(fitsHumanOpening({ ...cut, end: [0, 0, Infinity] }, eye, [0, 0, 1], -1), false);
+      const broken = cut.rows.map((row, i) => i === 1 ? row.map(
+        ([x, y, z], j): typeof row[number] => [j === 0 ? NaN : x, y, z],
+      ) : row);
+      assert.equal(fitsHumanOpening({ ...cut, rows: broken }, eye, [0, 0, 1], -1), false);
     });
   });
 
@@ -448,12 +819,12 @@ test.each(["smallWoman", "largeMan"] as const)("facial builders place the jaw, c
   const prior: Parameters<typeof AutoMovieHumanParameters.resolve>[1] = { type: "mass", ageYears: 34, massKg: mass } as const;
   const features: IAutoMovieHumanParts.IFeature[] = [choose("globe", "right"), choose("teeth"), choose("jaw")];
   const parameters: IAutoMovieHumanParameters = { ...params, design: { parts: { features } } };
-  const factories: Factories = { features: {
-    globe: { region: "globe", revision: "one", prepare: (): Factories.IFeatureParts["globe"] => ({ diameter: 26 }) },
-    jaw: { region: "jaw", revision: "one", prepare: ({ anatomical }: Factories.IFeatureInput<"jaw">): Factories.IFeatureParts["jaw"] => ({
+  const factories: IAutoMovieHumanPartFactories = { features: {
+    globe: { region: "globe", revision: "one", prepare: (): IAutoMovieHumanPartFactories.IFeatureParts["globe"] => ({ diameter: 26 }) },
+    jaw: { region: "jaw", revision: "one", prepare: ({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"jaw">): IAutoMovieHumanPartFactories.IFeatureParts["jaw"] => ({
       ...anatomical(), jawAheadOfTragion: 15, jawBelowTragion: 27, intermolarWidth: 50,
     }) },
-    teeth: { region: "teeth", revision: "one", prepare: ({ anatomical }: Factories.IFeatureInput<"teeth">): Factories.IFeatureParts["teeth"] => ({
+    teeth: { region: "teeth", revision: "one", prepare: ({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"teeth">): IAutoMovieHumanPartFactories.IFeatureParts["teeth"] => ({
       ...anatomical(), missing: ["lower.right.canine"],
     }) },
   } };
@@ -484,11 +855,11 @@ describe("a facial builder that moves its part off the eye", (): void => {
   const { params } = HUMAN_TEST_PEOPLE.smallWoman;
   const features: IAutoMovieHumanParts.IFeature[] = [choose("lids", "right")];
   const parameters: IAutoMovieHumanParameters = { ...params, design: { parts: { features } } };
-  const lids: Factories.IFeatureBuilder<"lids"> = {
+  const lids: IAutoMovieHumanPartFactories.IFeatureBuilder<"lids"> = {
     revision: "one", region: "lids",
-    prepare: ({ anatomical }: Factories.IFeatureInput<"lids">): Factories.IFeatureParts["lids"] => ({ ...anatomical(), eye: [0, 0, 0] }),
+    prepare: ({ anatomical }: IAutoMovieHumanPartFactories.IFeatureInput<"lids">): IAutoMovieHumanPartFactories.IFeatureParts["lids"] => ({ ...anatomical(), eye: [0, 0, 0] }),
   };
-  const factories: Factories = { features: { lids } };
+  const factories: IAutoMovieHumanPartFactories = { features: { lids } };
 
   test("is named, and the plain part is drawn", (): void => {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
@@ -506,13 +877,13 @@ describe("a facial builder that moves its part off the eye", (): void => {
   });
 
   test.each(["two", undefined])("is not taken from an archive by a compiler that holds revision %s", (revision: string | undefined): void => {
-    const input: IAutoMovieGeneratorInputs["skin"] = {
+    const input = {
       type: "skin", id: "body", detail: "draw", human: { type: "human", id: "actor", parameters },
-    } as const;
-    const other: Factories | undefined = revision ? { features: { lids: { ...lids, revision } } } : undefined;
+    } as const satisfies IAutoMovieGeneratorInputs["skin"];
+    const other: IAutoMovieHumanPartFactories | undefined = revision ? { features: { lids: { ...lids, revision } } } : undefined;
     const shared: ReturnType<typeof AutoMovieCompiler.createSharedStore> = AutoMovieCompiler.createSharedStore({ version: "features" });
     const runs: string[] = [];
-    const session = (human: Factories | undefined): AutoMovieCompiler => new AutoMovieCompiler({
+    const session = (human: IAutoMovieHumanPartFactories | undefined): AutoMovieCompiler => new AutoMovieCompiler({
       shared, modelFactories: { human },
       observe: (event) => {
         if (event.name === "human.admittedParameters" && (event.type === "execute" || event.type === "reuse"))
@@ -533,6 +904,10 @@ describe("a facial builder that moves its part off the eye", (): void => {
       const read: ReturnType<typeof next.model.product<[typeof input, { type: "skinPreparation" }]>> =
         next.model.product(input, { type: "skinPreparation" });
       assert.ok(read.success);
+      for (const reader of [compiler, same, next]) {
+        const skeleton = reader.model.product(input.human, { type: "skeleton" });
+        assert.deepEqual(skeleton.value, saved.value.skeleton);
+      }
       assert.deepEqual(runs, ["execute", "reuse", "execute"]);
       assert.equal(read.value.parameters.design?.parts, undefined);
       assert.notEqual(read.value.identity, saved.value.identity);

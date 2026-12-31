@@ -9,6 +9,7 @@ import type {
   IAutoMovieRigSurface,
   IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -16,12 +17,20 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsPhaseCut } from "../../services/AutoMovieKinematicsPhaseCut";
+import { standCurve } from "../curve-writing/standCurve";
+import type { IMovement } from "../leg-solving/IMovement";
+import { supportAtRest } from "../mass-leading/supportAtRest";
+import { supportsAt } from "../mass-leading/supportsAt";
+import { bindPasses } from "../test/bindPasses";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { relateBodies } from "../test/relateBodies";
 import { atMoment } from "../test/trial/atMoment";
+import { limitsOfLoad } from "./limitsOfLoad";
 import { placeContactAt } from "./placeContactAt";
 import { placeStretchContacts } from "./placeStretchContacts";
 import { preparePhaseContacts } from "./preparePhaseContacts";
+import { prepareReserveReader } from "./prepareReserveReader";
 import { readContactAt } from "./readContactAt";
 
 const ORIGIN: IAutoMovieRigidTransform = {
@@ -148,7 +157,422 @@ const SITE = (body: number, site: number): IAutoMovieResolvedFrame => ({
   transform: ORIGIN,
 });
 
-test("sliding patches can lose and regain area across the edge of the bearer", () => {
+test.each([0.9996, 0.75])("preserve the load of active grip members before release from %s s", (last) => {
+  const related = relateBodies({
+    bodies: ["jaw", "brace", "stand", "crate"].map((id, i) => ({
+      rig: slab(id, { type: "point" }), fixed: i !== 3,
+    })),
+    relations: [
+      { id: "grip", a: SITE(0, 0), b: SITE(3, 0), to: 1 },
+      { id: "brace", a: SITE(1, 0), b: SITE(3, 0), from: 0.5, to: 1 },
+      { id: "land", a: SITE(2, 0), b: SITE(3, 0), from: 1, to: 2 },
+    ],
+    instants: { last, release: 1 }, end: 2,
+  });
+  const [grip, brace, land, preload, release] = related.staging.statements;
+  assert.ok(grip?.statement.type === "relation" && brace?.statement.type === "relation" &&
+    land?.statement.type === "relation" && preload && release);
+  const staging: IAutoMovieResolvedStaging = {
+    ...related.staging,
+    statements: [
+      {
+        ...grip, moments: Int32Array.of(grip.from, grip.to, preload.from, release.from),
+        statement: { ...grip.statement, load: { type: "force", normal: { keys: [
+          { at: atMoment("last"), value: 10 }, { at: atMoment("release"), value: 0 },
+        ] } } },
+      },
+      { ...brace, statement: { ...brace.statement, load: { type: "force", normal: 2 } } },
+      { ...land, statement: { ...land.statement, load: { type: "force", normal: 12 } } },
+      preload, release,
+    ],
+  };
+  const cut = AutoMovieKinematicsPhaseCut.cut({ staging, seconds: related.schedule.seconds, missed: [] });
+  assert.ok(cut.success, JSON.stringify(cut));
+  const pieces = staging.bodies.map((_, body) =>
+    makeSegmentedCurves(body, [0, 2], () => [0, 0, 0], () => [0, 0, 0]));
+  const readers = cut.value.phases.map((_, phase) =>
+    preparePhaseContacts({ staging, schedule: cut.value, pieces, bodies: Int32Array.of(3), phase }));
+  const sample = (phase: number, second: number, side: "left" | "right") => {
+    const instant = readers[phase]!.readInstant(second, side);
+    assert.ok(instant.success, JSON.stringify(instant));
+    return instant.value.map(({ relation, force }) => [relation, force]);
+  };
+  assert.equal(cut.value.phases[1]!.interval.end, 1);
+  assert.deepEqual(sample(2, 1, "right"), [[2, 12]]);
+  assert.deepEqual(sample(1, last, "right"), [[0, 10], [1, 2]]);
+  assert.deepEqual(sample(1, 1, "left"), [[0, 0], [1, 2]]);
+  assert.deepEqual(sample(0, 0.25, "right"), [[0, 10]]);
+  assert.deepEqual(sample(2, 1, "right"), [[2, 12]]);
+});
+
+test.each([
+  [-1, "frames", false], [1, "frames", false], [-1, "surfaces", false], [1, "surfaces", false],
+  [-1, "frames", true], [1, "frames", true], [-1, "surfaces", true], [1, "surfaces", true],
+] as const)(
+  "a pinned patch that pitches toward %i bears on its lower edge without sliding (%s, bounded=%s)", (sign, meet, bounded) => {
+  const speed = meet === "frames" ? 0.125 : 0;
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("base", square(1)), fixed: speed === 0 }, { rig: slab("top", square(0.1)) }],
+    relations: [{ id: "pitch", a: SITE(0, 0), b: SITE(1, 0), meet }],
+    end: 1,
+  });
+  const pieces = [
+    makeSegmentedCurves(0, [0, 1], (t) => [speed * t, 0, 0], () => [speed, 0, 0]),
+    makeSegmentedCurves(1, [0, 1], (t) => [(speed + 0.02) * t, 0, 0], () => [speed + 0.02, 0, 0],
+      (t) => [Math.cos(t * 0.08), 0, 0, -sign * Math.sin(t * 0.08)],
+      (t) => [-0.08 * Math.sin(t * 0.08), 0, 0, -sign * 0.08 * Math.cos(t * 0.08)]),
+  ];
+  const reader = preparePhaseContacts({
+    staging: {
+      ...staging,
+      statements: staging.statements.map((stmt) => stmt.statement.type === "relation"
+        ? { ...stmt, ...(meet === "surfaces" && { rests: [0, 0] as const }),
+          statement: {
+            ...stmt.statement,
+            ...(bounded && { tolerance: { distance: 0.002 } }),
+            hold: { turnX: bounded ? { type: "bounded" as const, least: -15, most: 15 } : { type: "open" as const } },
+          } }
+        : stmt),
+    },
+    schedule, pieces, bodies: Int32Array.of(1), phase: 0,
+  });
+  for (const begin of [0, 1]) {
+    const full = reader.readAt(begin);
+    assert.ok(full.success);
+    const contact = full.value[0]!;
+    assert.equal(contact.slides, undefined);
+    for (const second of bounded ? [1, 0.5, 0.1, 0.01, 0] : [1, 0.5, 0]) {
+      const side = second === 1 ? "left" : "right";
+      const actual = placeContactAt(contact, second, side)!;
+      const instant = reader.readInstant(second, side);
+      assert.ok(instant.success, JSON.stringify(instant));
+      const expected = instant.value[0]!;
+      assert.equal(expected.corners.length, second <= 0.01 ? 4 : 2);
+      assert.equal(actual.corners.length, expected.corners.length);
+      for (const { x, y, z } of actual.corners)
+        assert.ok(expected.corners.some((p) => Math.hypot(p.x - x, p.y - y, p.z - z) < 1e-5));
+    }
+  }
+});
+
+test("a pinned patch that pitches and rolls loses its resistance to twist at one corner", () => {
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("base", square(1)), fixed: true }, { rig: slab("top", square(0.1)) }],
+    relations: [{ id: "pin", a: SITE(0, 0), b: SITE(1, 0), meet: "frames" }],
+    end: 1,
+  });
+  const turn = { type: "bounded", least: -8, most: 8 } as const;
+  const reader = preparePhaseContacts({
+    staging: {
+      ...staging,
+      statements: staging.statements.map((one) => one.statement.type === "relation"
+        ? { ...one, statement: { ...one.statement, hold: { turnX: turn, turnZ: turn } } }
+        : one),
+    },
+    schedule, bodies: Int32Array.of(1), phase: 0,
+    pieces: [
+      makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+      // Rotation around the diagonal x = z leaves the opposite diagonal with one lowest corner.
+      makeSegmentedCurves(1, [0, 1], () => [0, 0, 0], () => [0, 0, 0],
+        (t) => [0.04 * t, 0, 0.04 * t, Math.sqrt(1 - 2 * (0.04 * t) ** 2)]),
+    ],
+  });
+  const prepared = reader.readAt(0);
+  assert.ok(prepared.success);
+  const load = { force: { x: 0, y: 100, z: 0 }, moment: { x: 0, y: 0.003, z: 0 } };
+  for (const second of [0, 0.5, 1]) {
+    const side = second === 1 ? "left" : "right";
+    const instant = reader.readInstant(second, side);
+    assert.ok(instant.success);
+    for (const face of [instant.value[0], placeContactAt(prepared.value[0]!, second, side)]) {
+      assert.ok(face);
+      assert.equal(face.corners.length, second === 0 ? 4 : 1);
+      const limits = limitsOfLoad(load, ORIGIN.position, [face], { body: "top", part: "slab" });
+      assert.deepEqual(limits.map(({ field, limit, asked }) => [field, limit.value, asked?.value]),
+        second === 0 ? [] : [["moment", 0, 0.003]]);
+    }
+  }
+});
+
+test.each([[-1, false], [1, false], [-1, true], [1, true]] as const)(
+  "a turn around an offset pin keeps the footprint across a placement cut (sign %i, reversed %s)",
+  (sign, reversed) => {
+    const pin: IAutoMovieResolvedFrame = {
+      type: "fixed", body: 1, link: 0, site: 0,
+      transform: { ...ORIGIN, position: { x: 0.04, y: 0, z: 0 } },
+    };
+    const base = SITE(0, 0);
+    const { staging, schedule } = relateBodies({
+      bodies: [{ rig: slab("deck", square(1)) }, { rig: slab("sole", square(0.1)) }],
+      relations: [{ id: "pivot", a: reversed ? pin : base, b: reversed ? base : pin, meet: "frames" }],
+      end: 1,
+    });
+    const cut = 0.85;
+    const deck = (t: number) => [0, 0, 0.04 * t] as const;
+    const leg = (begin: number, end: number) => makeSegmentedCurves(
+      1, [begin, end], (t) => [0.02 * t, 0, 0.04 * t], () => [0.02, 0, 0.04],
+      (t) => t === cut ? [0, sign * Math.SQRT1_2, 0, Math.SQRT1_2] : [0, 0, 0, 1],
+    );
+    const props = {
+      staging: {
+        ...staging,
+        statements: staging.statements.map((one) => one.statement.type === "relation"
+          ? { ...one, statement: { ...one.statement, hold: {
+              x: { type: "held" as const, value: 0.025 }, turnY: { type: "open" as const },
+            } } }
+          : one),
+      },
+      schedule, phase: 0, bodies: Int32Array.of(1), slips: false,
+      pieces: [makeSegmentedCurves(0, [0, 1], deck, () => [0, 0, 0.04]), leg(0, cut), leg(cut, 1)],
+    };
+    const read = AutoMovieKinematicsContactReading.prepare(props);
+    const instant = preparePhaseContacts(props);
+    for (const anchor of [0, 1, cut]) {
+      const full = read(anchor);
+      assert.ok(full.success, JSON.stringify(full));
+      assert.equal(full.value.length, 1);
+      for (const [second, side] of [
+        [cut, "left"], [cut + 1 / 120, "right"], [1, "left"],
+        [cut, "right"], [cut - 1 / 120, "left"], [0, "right"],
+      ] as const) {
+        const face = placeContactAt(full.value[0]!, second, side);
+        const direct = instant.readInstant(second, side);
+        assert.ok(face && direct.success);
+        assert.equal(face.relation, direct.value[0]!.relation);
+        assert.equal(face.corners.length, 4);
+        for (const { x, y, z } of face.corners)
+          assert.ok(direct.value[0]!.corners.some((p) =>
+            Math.hypot(x - p.x, y - p.y, z - p.z) <= staging.staging.tolerance.distance));
+        if (second !== cut) continue;
+        // At a quarter turn the sole centre lies behind the offset
+        // point in its local x direction. The reverse hold adds its arm.
+        const x = face.corners.reduce((sum, p) => sum + p.x, 0) / 4;
+        const z = face.corners.reduce((sum, p) => sum + p.z, 0) / 4;
+        assert.ok(Math.abs(x - (reversed ? 0 : 0.025)) < 1e-9);
+        assert.ok(Math.abs(z - 0.04 * cut - sign * (reversed ? 0.065 : 0.04)) < 1e-9);
+      }
+    }
+  },
+);
+
+test.each([[-1, false], [1, false], [-1, true], [1, true]] as const)(
+  "an offset pivot loses and recovers support on a small deck (sign %i, reversed %s)",
+  (sign, reversed) => {
+    const pin = (body: number, x: number, z: number): IAutoMovieResolvedFrame => ({
+      type: "fixed", body, link: 0, site: 0, transform: { ...ORIGIN, position: { x, y: 0, z } },
+    });
+    const deck = pin(0, 0, sign * 0.095);
+    const sole = pin(1, 0.04, 0);
+    const { staging, schedule } = relateBodies({
+      bodies: [{ rig: slab("deck", square(0.02)) }, { rig: slab("sole", square(0.1)) }],
+      relations: [{ id: "pivot", a: reversed ? sole : deck, b: reversed ? deck : sole, meet: "frames" }],
+      end: 1,
+    });
+    const cut = 0.85;
+    const travel = (t: number) => [0, 0, 0.04 * t] as const;
+    const speed = () => [0, 0, 0.04] as const;
+    const turn = (begin: number, end: number) => makeSegmentedCurves(
+      1, [begin, end], travel, speed,
+      (t) => t === cut ? [0, sign * Math.SQRT1_2, 0, Math.SQRT1_2] : [0, 0, 0, 1],
+    );
+    const props = {
+      staging: {
+        ...staging,
+        statements: staging.statements.map((one) => one.statement.type === "relation"
+          ? { ...one, statement: { ...one.statement, hold: {
+              x: { type: "held" as const, value: 0.025 }, turnY: { type: "open" as const },
+            } } }
+          : one),
+      },
+      schedule, phase: 0, bodies: Int32Array.of(1), slips: false,
+      pieces: [makeSegmentedCurves(0, [0, 1], travel, speed), turn(0, cut), turn(cut, 1)],
+    };
+    const reader = preparePhaseContacts(props);
+    const read = AutoMovieKinematicsContactReading.prepare(props);
+    const timed = { staging: props.staging, schedule, passes: bindPasses() };
+    const interval = schedule.phases[0]!.interval;
+    const record: IMovement.IMass = {
+      phase: 0, bodies: props.bodies, interval, mass: 2, centre: props.pieces[0]!.place!,
+      bearing: Int32Array.of(0),
+      load: {
+        force: standCurve("place", [0, 19.62, 0], interval),
+        moment: standCurve("place", [0, 0, 0], interval),
+      },
+    };
+    const initial = read(0);
+    assert.ok(initial.success);
+    const phase = { phase: 0, bodies: [1], interval, contacts: initial.value, burdens: [] };
+    for (const second of [0, cut, 1, cut, 0]) {
+      const loaded = supportsAt(timed, { pieces: props.pieces, masses: [record] }, second);
+      const rest = supportAtRest(timed, props.pieces, phase, second);
+      assert.ok(rest.success);
+      assert.equal(loaded.length, second === cut ? 0 : 1);
+      assert.equal(rest.value === null, second === cut);
+    }
+    for (const anchor of [0, 1]) {
+      const full = read(anchor);
+      assert.ok(full.success);
+      const reserve = prepareReserveReader({
+        ...props, contacts: full.value, applied: [], moved: true, tolerance: 1e-5,
+      });
+      assert.ok(reserve.success);
+      // The initial 95 mm offset leaves 5 mm of support past the centre.
+      // The quarter turn adds 40 or 65 mm, exceeding the combined 120 mm.
+      for (const [second, side] of [[0, "right"], [cut, "left"], [1, "left"], [cut, "right"], [0, "right"]] as const) {
+        const face = placeContactAt(full.value[0]!, second, side);
+        const instant = reader.readInstant(second, side);
+        const result: IAutoMovieStagingResult<number> = reserve.value.read(second, side);
+        assert.ok(result.success);
+        if (second === cut) {
+          assert.equal(face, null);
+          assert.ok(!instant.success);
+          assert.deepEqual(instant.value, []);
+          assert.ok(instant.errors.some(({ kind }) => kind === "conflict"));
+          assert.equal(result.value, -Infinity);
+          assert.deepEqual(reserve.value.limits(second, side, { body: "sole", part: "slab" }), []);
+        } else {
+          assert.ok(face && instant.success);
+          assert.equal(instant.value.length, 1);
+          assert.ok(Math.abs(result.value - 0.005) < 1e-5, String(result.value));
+        }
+      }
+    }
+  },
+);
+
+test.each([false, true])("a planted patch keeps its first place on a moving deck across a cut (bounded yaw %s)", (bounded) => {
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("deck", square(1)) }, { rig: slab("pad", square(0.1)) }],
+    relations: [{ id: "plant", a: SITE(0, 0), b: SITE(1, 0), meet: "surfaces" }],
+    end: 1,
+  });
+  const yaw = 0.12;
+  const reader = preparePhaseContacts({
+    staging: {
+      ...staging,
+      statements: staging.statements.map((one) => one.statement.type === "relation"
+        ? { ...one, statement: { ...one.statement, hold: {
+            turnY: bounded ? { type: "bounded" as const, least: -10, most: 10 } : { type: "held" as const, value: 0 },
+            turnX: { type: "open" as const },
+          } } }
+        : one),
+    },
+    schedule, phase: 0, bodies: Int32Array.of(1),
+    pieces: [
+      makeSegmentedCurves(0, [0, 1], (t) => [0.2 * t, 0, 0], () => [0.2, 0, 0]),
+      makeSegmentedCurves(1, [0, 0.5], (t) => [0.03 + 0.3 * t, 0, 0.04], () => [0.3, 0, 0],
+        (t) => [Math.cos(yaw * t), 0, -Math.sin(yaw * t), 0]),
+      makeSegmentedCurves(1, [0.5, 1], (t) => [0.08 + 0.2 * t, 0, 0.05], () => [0.2, 0, 0],
+        () => [Math.cos(0.08), 0, 0, -Math.sin(0.08)]),
+    ],
+  });
+  for (const anchor of [1, 0]) {
+    const full = reader.readAt(anchor);
+    assert.ok(full.success, JSON.stringify(full));
+    for (const side of ["left", "right"] as const) {
+      const direct = reader.readInstant(0.5, side);
+      assert.ok(direct.success);
+      for (const face of [placeContactAt(full.value[0]!, 0.5, side), direct.value[0]]) {
+        assert.ok(face);
+        assert.equal(face.corners.length, side === "left" ? 4 : 2);
+        const xs = face.corners.map(({ x }) => x);
+        const reach = bounded && side === "left" ? 0.1 * (Math.cos(yaw) + Math.sin(yaw)) : 0.1;
+        assert.ok(Math.abs(Math.min(...xs) - (0.13 - reach)) < 1e-9);
+        assert.ok(Math.abs(Math.max(...xs) - (0.13 + reach)) < 1e-9);
+        if (side === "left")
+          assert.ok(Math.abs(face.corners.reduce((sum, point) => sum + point.z, 0) / 4 - 0.04) < 1e-9);
+      }
+    }
+  }
+});
+
+test.each([false, true])("a pitching pin keeps the incoming translation on a moving bearer (reverse %s)", (reverse) => {
+  const deck = SITE(0, 0);
+  const pin = SITE(1, 0);
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("deck", square(1)) }, { rig: slab("pin", square(0.1)) }],
+    relations: [{ id: "plant", from: 0.5, a: reverse ? pin : deck, b: reverse ? deck : pin }],
+    instants: { transfer: 0.5 }, end: 1,
+  });
+  const [plant, transfer] = staging.statements;
+  assert.ok(plant?.statement.type === "relation" && transfer);
+  const props = {
+    staging: {
+      ...staging,
+      statements: [{
+        ...plant, moments: Int32Array.of(plant.from, plant.to, transfer.from),
+        statement: { ...plant.statement, hold: {
+          x: { type: "kept" as const, at: atMoment("transfer") },
+          turnX: { type: "bounded" as const, least: -15, most: 15 },
+        } },
+      }, transfer],
+    },
+    schedule, phase: 1, bodies: Int32Array.of(1),
+    pieces: [
+      makeSegmentedCurves(0, [0, 1], (t) => [0.2 * t, 0, 0], () => [0.2, 0, 0]),
+      makeSegmentedCurves(1, [0, 0.5], (t) => [0.03 + 0.2 * t, 0, 0], () => [0.2, 0, 0]),
+      // A missed pose on the outgoing side cannot relocate the pressure patch.
+      makeSegmentedCurves(1, [0.5, 1], (t) => [0.08 + 0.3 * t, 0, 0], () => [0.3, 0, 0],
+        (t) => [Math.sin((t - 0.5) * 0.1), 0, 0, Math.cos((t - 0.5) * 0.1)]),
+    ],
+  };
+  const full = AutoMovieKinematicsContactReading.prepare(props);
+  const instant = preparePhaseContacts(props);
+  for (const at of [1, 0.5, 0.75]) {
+    const read = full(at);
+    assert.ok(read.success, JSON.stringify(read));
+    const contact = read.value[0]!;
+    assert.equal(contact.slides, undefined);
+    for (const second of [0.5, 1, 0.75]) {
+      const side = second === 1 ? "left" : "right";
+      const direct = instant.readInstant(second, side);
+      assert.ok(direct.success, JSON.stringify(direct));
+      for (const face of [placeContactAt(contact, second, side), direct.value[0]]) {
+        assert.ok(face);
+        const x = face.corners.reduce((sum, p) => sum + p.x, 0) / face.corners.length;
+        assert.ok(Math.abs(x - (0.03 + second * 0.2)) < 1e-9, JSON.stringify({ at, second, x }));
+      }
+    }
+  }
+});
+
+test.each([-1, 1])("held roll drift of sign %i cannot remove pressure corners from a pitching pin", (sign) => {
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("base", square(1)), fixed: true }, { rig: slab("top", square(0.1)) }],
+    relations: [{ id: "pin", a: SITE(0, 0), b: SITE(1, 0), meet: "frames" }],
+    end: 1,
+  });
+  const pieces = [
+    makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+    makeSegmentedCurves(1, [0, 1], (t) => [0.02 * t, 0, 0], () => [0.02, 0, 0],
+      (t) => [0, 0, sign * Math.sin(t * 0.01), Math.cos(t * 0.01)],
+      (t) => [0, 0, sign * 0.01 * Math.cos(t * 0.01), -0.01 * Math.sin(t * 0.01)]),
+  ];
+  const reader = preparePhaseContacts({
+    staging: {
+      ...staging,
+      statements: staging.statements.map((one) => one.statement.type === "relation"
+        ? { ...one, statement: { ...one.statement, hold: { turnX: { type: "open" as const } } } }
+        : one),
+    },
+    schedule, pieces, bodies: Int32Array.of(1), phase: 0,
+  });
+  for (const anchor of [0, 1]) {
+    const result = reader.readAt(anchor);
+    assert.ok(result.success);
+    for (const second of [1, 0.5, 0]) {
+      const actual = placeContactAt(result.value[0]!, second, second === 1 ? "left" : "right");
+      assert.ok(actual);
+      assert.equal(actual.corners.length, 4);
+      for (const { x, z } of actual.corners) {
+        assert.ok(Math.abs(Math.abs(x) - 0.1) < 1e-8);
+        assert.ok(Math.abs(Math.abs(z) - 0.1) < 1e-8);
+      }
+    }
+  }
+});
+
+test.each([true, false])("sliding patches can lose and regain area across the edge of the bearer with slips=%s", (slips) => {
   const { staging, schedule } = relateBodies({
     bodies: [{ rig: slab("base", square(0.1)), fixed: true }, { rig: slab("top", square(0.1)) }],
     relations: [{ id: "slide", a: SITE(0, 0), b: SITE(1, 0), meet: "surfaces" }],
@@ -165,13 +589,14 @@ test("sliding patches can lose and regain area across the edge of the bearer", (
         ? { ...stmt, statement: { ...stmt.statement, hold: { x: { type: "open" as const } } } }
         : stmt),
     },
-    schedule, pieces, bodies: Int32Array.of(1), phase: 0,
+    schedule, pieces, bodies: Int32Array.of(1), phase: 0, slips,
   });
   for (const begin of [0, 0.25, 0.5]) {
     const full = reader.readAt(begin);
     assert.ok(full.success);
     const contact = full.value[0]!;
-    assert.ok(contact.slides?.length);
+    if (slips) assert.ok(contact.slides?.length);
+    else assert.equal(contact.slides, undefined);
     const sample = (second: number) => placeContactAt(contact, second, "right");
     for (const second of [0.25, 0]) {
       const found = sample(second);
@@ -182,6 +607,36 @@ test("sliding patches can lose and regain area across the edge of the bearer", (
       assert.ok(Math.abs(Math.max(...xs) - 0.1) < 1e-12);
     }
     assert.equal(sample(0.75), null);
+    assert.equal(sample(0.25)?.corners.length, 4);
+    assert.equal(sample(0.75), null);
+  }
+});
+
+test("a pressure face follows both placements of its bearer across a reversal", () => {
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("base", square(1)) }, { rig: slab("top", square(0.1)) }],
+    relations: [{ id: "pin", a: SITE(0, 0), b: SITE(1, 0), meet: "frames" }],
+    end: 1,
+  });
+  const pieces = [
+    makeSegmentedCurves(0, [0, 0.5], (t) => [t, 0, 0], () => [1, 0, 0]),
+    makeSegmentedCurves(0, [0.5, 1], (t) => [1 - t, 0, 0], () => [-1, 0, 0]),
+    makeSegmentedCurves(1, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+  ];
+  const props = { staging, schedule, pieces, bodies: Int32Array.of(1), phase: 0, slips: false };
+  const reader = AutoMovieKinematicsContactReading.prepare(props);
+  for (const anchor of [1, 0, 0.5, 0.75, 0]) {
+    const full = reader(anchor);
+    assert.ok(full.success, JSON.stringify(full));
+    for (const second of [1, 0.25, 0.5, 0.75, 0]) {
+      const contact = placeContactAt(full.value[0]!, second, second === 1 ? "left" : "right");
+      assert.ok(contact);
+      const left = Math.min(...contact.corners.map(({ x }) => x));
+      assert.ok(Math.abs(left - (Math.min(second, 1 - second) - 0.1)) < 1e-10);
+      const fresh = AutoMovieKinematicsContactReading.read({ ...props, second });
+      assert.ok(fresh.success);
+      assert.ok(Math.abs(left - Math.min(...fresh.value[0]!.at.corners.map(({ x }) => x))) < 1e-10);
+    }
   }
 });
 
@@ -1130,7 +1585,7 @@ test("a bearing plate translates even when its three turns cancel at every insta
       for (let i = 0; i <= 96; ++i) {
         const t = i / 96;
         const [x, y] = evaluateStagedCurve(contact.moves.place, t);
-        const shift = 0.2 * (Math.cos(2 * Math.PI * turns * t) - 1);
+        const shift = 0.2 * (AutoMovieGeometryMath.cos(2 * Math.PI * turns * t) - 1);
         assert.ok(Math.abs(x! - shift) <= 0.0001 && Math.abs(y!) <= 0.0001);
         for (const corner of contact.at.corners)
           assert.ok(Math.abs(corner.x + x! - (0.2 + shift)) <= 0.0201);
@@ -1340,6 +1795,56 @@ test("unstated site materials contribute no friction and require no search", ():
       assert.equal(found.value[0]!.slides?.friction ?? null, sliding);
     }
     assert.equal(unknown, 0);
+  }
+});
+
+test.each([0, 0.025, -0.2, 0.0138585, -0.0038014, 0.0059171])("a rigid link attachment transmits a couple at offset %d while a hinge does not", (z) => {
+  const link = (body: number): IAutoMovieResolvedFrame => ({
+    type: "fixed", body, link: 0, site: -1, transform: { ...ORIGIN, position: { x: 0, y: 0, z } },
+  });
+  const { staging, schedule } = relateBodies({
+    bodies: ["carrier", "load"].map((id) => ({ rig: slab(id, { type: "point" }) })),
+    relations: [{ id: "mount", a: link(0), b: link(1), lead: 1 }],
+    end: 1,
+  });
+  const pieces = [0, 1].map((body) =>
+    makeSegmentedCurves(body, [0, 1], (t) => [14 + 2 * t, 1, 2], () => [2, 0, 0]));
+  const zero = ORIGIN.position;
+  for (const joint of ["point", "hinge", "rigid"]) {
+    const statements = staging.statements.map((one) => {
+      if (one.statement.type !== "relation") return one;
+      if (joint === "point") return { ...one, frames: [SITE(0, 0), SITE(1, 0)] };
+      return joint === "hinge"
+        ? { ...one, statement: { ...one.statement, hold: { turnX: { type: "open" as const } } } }
+        : one;
+    });
+    const reader = preparePhaseContacts({
+      staging: { ...staging, statements }, schedule, pieces, phase: 0, bodies: Int32Array.of(1),
+    });
+    for (const t of [0, 0.5, 1]) {
+      const read = reader.readInstant(t);
+      assert.ok(read.success);
+      assert.equal(read.value.length, 1);
+      for (const arm of new Set([0, 0.025, z])) {
+        const question = AutoMovieKinematicsMassSupport.measure({
+          contacts: read.value, mass: 2, gravity: { x: 0, y: -9.81, z: 0 },
+          centre: { x: 14 + 2 * t, y: 1, z: 2 + (joint === "point" ? 0 : z) + arm },
+          acceleration: zero, turning: zero, force: zero, moment: zero, tolerance: 1e-5, loads: true,
+        });
+        assert.ok(question.success);
+        if (joint !== "rigid" && arm === 0.025) assert.ok(question.value.reserve < -0.024, String(question.value.reserve));
+        else if (joint !== "rigid" && arm !== 0)
+          assert.ok(question.value.reserve < -Math.abs(arm) + 1e-5, String(question.value.reserve));
+        else {
+          assert.ok(question.value.reserve >= 0 && question.value.loads !== null, JSON.stringify(question.value));
+          const [load] = question.value.loads;
+          assert.ok(load);
+          assert.ok(Math.abs(load.force.y - 19.62) < 1e-5);
+          const dz = load.point.z - (2 + (joint === "point" ? 0 : z) + arm);
+          assert.ok(Math.abs(load.moment.x - dz * load.force.y + (load.point.y - 1) * load.force.z) < 1e-5);
+        }
+      }
+    }
   }
 });
 

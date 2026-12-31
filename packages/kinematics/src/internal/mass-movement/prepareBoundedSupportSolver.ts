@@ -1,10 +1,10 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryDenseLinearAlgebraOperations as Dense,
-  AutoMovieGeometrySparseQuadratic as Quadratic,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryDenseLinearAlgebraOperations,
+  AutoMovieGeometrySparseQuadratic,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { FRICTION_EDGES } from "./FRICTION_EDGES";
 import type { IActiveProjectionState } from "./IActiveProjectionState";
@@ -16,13 +16,17 @@ import type { IBoundedValues } from "./IBoundedValues";
 import type { ILevelPoint } from "./ILevelPoint";
 import type { IMassSolution } from "./IMassSolution";
 import { certifyTwoPointSupport } from "./certifyTwoPointSupport";
+import { excludesRoundSupport } from "./excludesRoundSupport";
 import { extractActiveProjection } from "./extractActiveProjection";
 import { isLimitedContact } from "./isLimitedContact";
 import { measureSupportError } from "./measureSupportError";
+import { measureSupportRowSizes } from "./measureSupportRowSizes";
 import { measureSupportRows } from "./measureSupportRows";
 import { prepareBoundedProgram } from "./prepareBoundedProgram";
 import type { preparePyramidSeparation } from "./preparePyramidSeparation";
+import { sameSupportContacts } from "./sameSupportContacts";
 import { solveActiveProjection } from "./solveActiveProjection";
+import { supportExtent } from "./supportExtent";
 
 /** Inscribed circle factor of the regular friction pyramid (`cos(pi / FRICTION_EDGES)`). */
 const PYRAMID_INRADIUS: number = AutoMovieGeometryMath.cos(
@@ -42,26 +46,52 @@ const PYRAMID_INRADIUS: number = AutoMovieGeometryMath.cos(
  *   prepared directional symbolic pattern across consecutive loads with matching contact topology.
  */
 export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
-  const feasibility = prepareBoundedProgram(0);
-  const projection = prepareBoundedProgram(1);
-  const directional = prepareBoundedProgram(0);
+  let feasibility: ReturnType<typeof prepareBoundedProgram> | undefined;
+  let projection: ReturnType<typeof prepareBoundedProgram> | undefined;
+  let directional: ReturnType<typeof prepareBoundedProgram> | undefined;
   let prevFeasible: Float64Array | null = null;
+  let previous: {
+    readonly question: IBearingQuestion;
+    readonly line: ILevelPoint;
+    readonly feasible: boolean;
+  } | undefined;
   let active: IActiveProjectionState | null = null;
-  let activePattern: Quadratic.IPrepared | null = null;
+  let activePattern: AutoMovieGeometrySparseQuadratic.IPrepared | null = null;
 
   function testFeasible(
     question: IBearingQuestion,
     line: ILevelPoint,
     separate?: ReturnType<typeof preparePyramidSeparation>,
   ): boolean {
+    // Repeating the very same question needs neither a projection of
+    // the preceding witness nor another search for a separating plane.
+    // A negative answer concerns only the inscribed pyramid.
+    if (previous) {
+      const prior = previous.question;
+      if (Object.is(line.x, previous.line.x) && Object.is(line.z, previous.line.z) &&
+          Object.is(question.height, prior.height) && Object.is(question.twist, prior.twist) &&
+          Object.is(question.force.x, prior.force.x) && Object.is(question.force.y, prior.force.y) &&
+          Object.is(question.force.z, prior.force.z) && Object.is(question.near, prior.near) &&
+          Object.is(question.tolerance, prior.tolerance) && sameSupportContacts(question.contacts, prior.contacts))
+        return previous.feasible;
+    }
+    const feasible = solveFeasibility(question, line, separate);
+    previous = { question, line, feasible };
+    return feasible;
+  }
+
+  function solveFeasibility(
+    question: IBearingQuestion,
+    line: ILevelPoint,
+    separate?: ReturnType<typeof preparePyramidSeparation>,
+  ): boolean {
     const { contacts, height } = question;
-    const allCorners: readonly Vector[] = contacts.flatMap(
+    const allCorners: readonly IAutoMovieVector3[] = contacts.flatMap(
       (contact) => contact.corners,
     );
     if (allCorners.length === 0) return false;
-    const about: Vector = { x: line.x, y: height, z: line.z };
-    const length: number =
-      Math.max(...allCorners.map((corner) => V.distance(corner, about))) || 1;
+    const about: IAutoMovieVector3 = { x: line.x, y: height, z: line.z };
+    const length: number = supportExtent(allCorners, about);
     // Exact 0-LP closed-form witness for 2 distinct unrestricted point contacts.
     if (
       allCorners.length === 2 &&
@@ -69,7 +99,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     )
       return true;
     if (prevFeasible !== null) {
-      const warm: Float64Array | null = tryWarmFeasible(
+      const warm: Float64Array | null = trySixEquations(
         question,
         about,
         length,
@@ -80,6 +110,14 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
         return true;
       }
     }
+    // The six equations alone often answer inside every cone, which needs no program. Unlike the
+    // answer above this one has no history.
+    const direct: Float64Array | null = trySixEquations(question, about, length, null);
+    if (direct !== null) {
+      prevFeasible = direct;
+      return true;
+    }
+    feasibility ??= prepareBoundedProgram(0);
     const ready = feasibility(question, about, length, null);
     // A strict dual rules out only this pyramid. Clear the same chronological
     // seed as a failed cold solve and let the round cones decide the reserve.
@@ -89,7 +127,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     }
     const { system } = ready;
     ready.linear.fill(0);
-    const result: Quadratic.IResult = ready.prepared.solve({
+    const result: AutoMovieGeometrySparseQuadratic.IResult = ready.prepared.solve({
       hessian: ready.hessian,
       linear: ready.linear,
       constraints: ready.matrix,
@@ -97,6 +135,14 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       upper: system.upper,
     });
     if (!result.success) {
+      prevFeasible = null;
+      return false;
+    }
+    const rows = measureSupportRows(ready.matrix, result.value.x, system.lower, system.upper);
+    const error = rows === null ? null : measureSupportError(
+      question, about, length, system, result.value.x, 0, 0, rows,
+    );
+    if (error === null || error > (question.tolerance ?? question.near)) {
       prevFeasible = null;
       return false;
     }
@@ -109,23 +155,20 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     line: ILevelPoint,
   ): IBoundedProjection {
     const { contacts, height, near } = question;
-    const allCorners: readonly Vector[] = contacts.flatMap(
+    const allCorners: readonly IAutoMovieVector3[] = contacts.flatMap(
       (contact) => contact.corners,
     );
     if (allCorners.length === 0) return { type: "fallback" };
-    const about: Vector = { ...V.mean(allCorners), y: height };
-    const length: number =
-      Math.max(...allCorners.map((corner) => V.distance(corner, about))) || 1;
+    const about: IAutoMovieVector3 = { ...AutoMovieGeometryVector3.mean(allCorners), y: height };
+    const length: number = supportExtent(allCorners, about);
     const targetX: number = (line.x - about.x) / length;
     const targetZ: number = (line.z - about.z) / length;
-    if (
-      !(Math.abs(targetX) < MAX_TARGET) ||
-      !(Math.abs(targetZ) < MAX_TARGET)
-    )
+    if (Math.max(Math.abs(targetX), Math.abs(targetZ)) >= MAX_TARGET)
       return { type: "fallback" };
     // Solve unboxed (farthest = Infinity): the squared-distance objective is strictly convex
     // and coercive in `(x, z)`, so infeasibility certifies global emptiness over all of R^2
     // without artificial box cutoffs.
+    projection ??= prepareBoundedProgram(1);
     const ready = projection(question, about, length, Infinity);
     if (ready === null) return { type: "fallback" };
     const { system } = ready;
@@ -151,7 +194,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     ready.linear.fill(0);
     ready.linear[0] = -targetX;
     ready.linear[1] = -targetZ;
-    const result: Quadratic.IResult = ready.prepared.solve({
+    const result: AutoMovieGeometrySparseQuadratic.IResult = ready.prepared.solve({
       hessian: ready.hessian,
       linear: ready.linear,
       constraints: ready.matrix,
@@ -163,7 +206,9 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       const empty: boolean = result.errors.some(
         ({ quadraticStatus }) => quadraticStatus === "infeasible",
       );
-      return empty ? { type: "empty" } : { type: "fallback" };
+      return empty && excludesRoundSupport(question, about, length)
+        ? { type: "empty" }
+        : { type: "fallback" };
     }
     const raw: readonly number[] = result.value.x;
     const px: number = raw[0]! * length;
@@ -213,7 +258,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // If Clarabel stops slightly above `near` (within its ~1e-7 interior-point tolerance)
     // or with `posErr` exceeding `near - dist`, test exact feasibility at `(targetX, targetZ)`
     // via the 5-check interior equality projection (which also enforces `posErr <= near`).
-    if (dist + posErr <= near) {
+    if (dist + posErr <= Math.min(near, question.tolerance ?? Infinity)) {
       active = extractActiveProjection(
         ready.matrix,
         raw,
@@ -225,7 +270,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     }
     const scale: number = Math.max(
       length,
-      AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
+      AutoMovieGeometryVector3.horizontalDistance(line, about),
     );
     // Probe exact interior active-set feasibility whenever cold LP stops within declared `near`
     // or within 1e-7 * scale (dimensionless Clarabel interior-point stopping margin).
@@ -262,7 +307,8 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // Certify negative reserve directly only when outside max(near, 1e-5 * scale) (dimensionless
     // Clarabel separation margin) and induced positional error is <= 1e-4 of `dist` (0.01% relative).
     const clearOutside: number = Math.max(near, 1e-5 * scale);
-    if (dist > clearOutside && posErr <= 1e-4 * dist && dist - posErr > near) {
+    if (dist > clearOutside && posErr <= Math.min(1e-4 * dist, question.tolerance ?? Infinity) &&
+        dist - posErr > near) {
       active = extractActiveProjection(
         ready.matrix,
         raw,
@@ -270,6 +316,16 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
         system.upper,
         false,
       );
+      // The primal residual alone only bounds the error of the wrench.
+      // A metric query needs a lower bound on the nearest distance too.
+      // Use the same dual enclosure as a warm projection, or outline.
+      if (question.tolerance !== undefined) {
+        const hit = active && solveActiveProjection(
+          question, line, about, length, targetX, targetZ, system, ready.matrix, active,
+        );
+        active = hit?.nextState ?? null;
+        return hit?.result ?? { type: "fallback" };
+      }
       return { type: "certified", reserve: -dist };
     }
     active = null;
@@ -277,12 +333,13 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
   }
 
   function search(
-    question: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
-    about: Vector,
+    question: Pick<IBearingQuestion, "contacts" | "force" | "twist" | "tolerance">,
+    about: IAutoMovieVector3,
     length: number,
     farthest: number,
     witnesses: boolean = true,
   ): (x: number, z: number) => IBoundedReach {
+    directional ??= prepareBoundedProgram(0);
     const ready = directional(question, about, length, farthest);
     if (ready === null)
       return (): IBoundedReach => ({
@@ -291,14 +348,16 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       });
     const { system } = ready;
     const { units, lower, upper, corners, size } = system;
-    const count: number = system.columns;
     const linear: number[] = ready.linear;
     linear.fill(0);
-    const { contacts } = question;
+    // Each direction changes only the objective. Keep the row lengths
+    // and product buffer with this search, including across other searches.
+    const sizes = measureSupportRowSizes(ready.matrix);
+    const ax = new Float64Array(ready.matrix.rows);
     return (x: number, z: number): IBoundedReach => {
       linear[0] = -x;
       linear[1] = -z;
-      const result: Quadratic.IResult = ready.prepared.solve({
+      const result: AutoMovieGeometrySparseQuadratic.IResult = ready.prepared.solve({
         hessian: ready.hessian,
         linear,
         constraints: ready.matrix,
@@ -316,28 +375,25 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       const raw: readonly number[] = result.value.x;
       const xPos: number = raw[0]! * units[0]!;
       const zPos: number = raw[1]! * units[1]!;
-      if (!witnesses)
-        return { type: "solved", place: { x: xPos, z: zPos, bearers: [] } };
-      const values: Float64Array = new Float64Array(count);
-      for (let unknown: number = 0; unknown < count; ++unknown)
-        values[unknown] = raw[unknown]! * units[unknown]!;
-      const bearers: readonly number[] = contacts.flatMap((_, contact) =>
-        corners.some((one) => {
-          if (one.contact !== contact) return false;
-          const mag: number =
-            one.normal !== null
-              ? Math.abs(values[one.first]!) * V.length(one.normal)
-              : V.length({
-                  x: values[one.first]!,
-                  y: values[one.first + 1]!,
-                  z: values[one.first + 2]!,
-                });
-          return mag > LOADED * size;
-        })
-          ? [contact]
-          : [],
+      const violation = measureSupportRows(ready.matrix, raw, lower, upper, sizes, ax);
+      const error = violation === null ? null : measureSupportError(
+        question, about, length, system, raw, xPos, zPos, violation,
       );
-      return { type: "solved", place: { x: xPos, z: zPos, bearers } };
+      if (error === null || error > (question.tolerance ?? Infinity))
+        return { type: "stalled", place: { x: 0, z: 0, bearers: [] } };
+      if (!witnesses)
+        return { type: "solved", error, place: { x: xPos, z: zPos, bearers: [] } };
+      // Columns are grouped by contact. Stop reading its forces at the first witness.
+      const bearers: number[] = [];
+      const value = (column: number): number => raw[column]! * units[column]!;
+      for (const { contact, first, normal } of corners) {
+        if (bearers.at(-1) === contact) continue;
+        const magnitude: number = normal !== null
+          ? Math.abs(value(first)) * AutoMovieGeometryVector3.length(normal)
+          : AutoMovieGeometryVector3.length({ x: value(first), y: value(first + 1), z: value(first + 2) });
+        if (magnitude > LOADED * size) bearers.push(contact);
+      }
+      return { type: "solved", error, place: { x: xPos, z: zPos, bearers } };
     };
   }
 
@@ -374,18 +430,19 @@ function extractCornerForces(
 }
 
 /**
- * Attempt a chronological 0-LP minimum-norm 6x6 Gram projection of the previous feasible
- * 3D corner forces onto the new 6D wrench equilibrium, certifying exact unscaled 3D force,
- * moment, and per-corner round friction-cone laws with zero slack before skipping Clarabel.
+ * Attempt a 0-LP minimum-norm 6x6 Gram projection of corner forces onto the 6D wrench
+ * equilibrium, certifying exact unscaled 3D force, moment, and per-corner round friction-cone
+ * laws with zero slack before skipping Clarabel. It starts from the previous feasible forces,
+ * or without them from none, which gives the least forces that the six equations alone admit.
  */
-function tryWarmFeasible(
+function trySixEquations(
   question: IBearingQuestion,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
-  prevF: Float64Array,
+  previousForces: Float64Array | null,
 ): Float64Array | null {
   const { contacts, force, twist } = question;
-  const size: number = V.length(force);
+  const size: number = AutoMovieGeometryVector3.length(force);
   const fyAbs: number = Math.abs(force.y);
   if (size <= 0 || fyAbs === 0 || length <= 0) return null;
 
@@ -395,10 +452,11 @@ function tryWarmFeasible(
     if (isLimitedContact(contact)) return null;
     totalCorners += contact.corners.length;
   }
+  const prevF: Float64Array = previousForces ?? new Float64Array(3 * totalCorners);
   if (totalCorners === 0 || prevF.length !== 3 * totalCorners) return null;
 
-  const along: Vector = V.scale(force, 1 / size);
-  const targetM: Vector = V.scale(along, twist);
+  const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(force, 1 / size);
+  const targetM: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(along, twist);
   const invLen: number = 1 / length;
 
   // Stage 1: Project only strictly-loaded corners while keeping unloaded zero-eligible corners
@@ -423,7 +481,7 @@ function tryWarmFeasible(
       }
     }
   }
-  if (loadedCount > 0 && loadedCount < totalCorners) {
+  if (previousForces !== null && loadedCount > 0 && loadedCount < totalCorners) {
     const loadedHit: Float64Array | null = projectWarmFeasible(
       question,
       about,
@@ -454,12 +512,12 @@ function tryWarmFeasible(
 
 function projectWarmFeasible(
   question: IBearingQuestion,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
   invLen: number,
   size: number,
   fyAbs: number,
-  targetM: Vector,
+  targetM: IAutoMovieVector3,
   prevF: Float64Array,
   totalCorners: number,
   activeMask: Uint8Array | null,
@@ -489,7 +547,7 @@ function projectWarmFeasible(
         ++idx;
         continue;
       }
-      const corner: Vector = contact.corners[k]!;
+      const corner: IAutoMovieVector3 = contact.corners[k]!;
       const ax: number = (corner.x - about.x) * invLen;
       const ay: number = (corner.y - about.y) * invLen;
       const az: number = (corner.z - about.z) * invLen;
@@ -530,7 +588,7 @@ function projectWarmFeasible(
   for (let i: number = 0; i < 6; ++i)
     for (let j: number = i + 1; j < 6; ++j) gram[j]![i] = gram[i]![j]!;
 
-  const lambda: number[] | null = Dense.solveDenseSystem(gram, [
+  const lambda: number[] | null = AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem(gram, [
     r0,
     r1,
     r2,
@@ -603,7 +661,7 @@ function projectWarmFeasible(
       sumFx += fx;
       sumFy += fy;
       sumFz += fz;
-      const corner: Vector = contact.corners[k]!;
+      const corner: IAutoMovieVector3 = contact.corners[k]!;
       const rx: number = corner.x - about.x;
       const ry: number = corner.y - about.y;
       const rz: number = corner.z - about.z;
@@ -614,8 +672,8 @@ function projectWarmFeasible(
     }
   }
 
-  const forceErr: number = V.distance({ x: sumFx, y: sumFy, z: sumFz }, force);
-  const momentErr: number = V.distance(
+  const forceErr: number = AutoMovieGeometryVector3.distance({ x: sumFx, y: sumFy, z: sumFz }, force);
+  const momentErr: number = AutoMovieGeometryVector3.distance(
     { x: sumMx, y: sumMy, z: sumMz },
     targetM,
   );
@@ -623,5 +681,5 @@ function projectWarmFeasible(
   const balanced = forceErr <= 1e-11 * size &&
     momentErr <= 1e-11 * size * Math.max(1, length);
   const posErr: number = (momentErr + forceErr * length) / fyAbs;
-  return balanced && posErr >= 0 && posErr <= near ? nextF : null;
+  return balanced && posErr >= 0 && posErr <= Math.min(near, question.tolerance ?? Infinity) ? nextF : null;
 }

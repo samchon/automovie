@@ -16,6 +16,7 @@ export function prepareFormationSlotSegment(
   const offset = prepareFormationVectorBlend(cue.from.offset, cue.to.offset);
   const facing = prepareLerp(cue.from.facingOffsetDeg, cue.to.facingOffsetDeg);
   const tilt = prepareFormationTiltBlend(cue.from.tilt, cue.to.tilt);
+  const { present } = cue.from;
   return {
     start: cue.start,
     end: cue.end,
@@ -23,7 +24,7 @@ export function prepareFormationSlotSegment(
     read: (t: number): IAutoMovieFormationSlotState => {
       const progress = ratio(t);
       return {
-        present: cue.from.present,
+        present,
         offset: offset(progress),
         facingOffsetDeg: facing(progress),
         ...tilt(progress),

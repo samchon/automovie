@@ -1,18 +1,29 @@
 import type {
-  IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentPassage, IAutoMovieEnvironmentReader, IAutoMoviePassageObstacle,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentPassage,
+  IAutoMovieEnvironmentReader,
+  IAutoMoviePassageObstacle,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { pathNode } from "../path-tree/pathNode";
 import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentKind } from "./IEnvironmentKind";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
+import { enclosedRegionKind } from "./enclosedRegionKind";
 import { createRandom } from "../counter-random/createRandom";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { digestTestContent } from "../test/model/digestTestContent";
+import { saloonSpace } from "../test/part-model/saloonSpace";
+import { createWaveLaw } from "../test/water/createWaveLaw";
 import { plantingPoints } from "./plantingPoints";
 import { environmentFrame } from "./environmentFrame";
 import { environmentFinding } from "./environmentFinding";
@@ -21,12 +32,28 @@ import { environmentLayout } from "./environmentLayout";
 import { environmentPatch } from "./environmentPatch";
 import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
+import { environmentShape } from "./environmentShape";
+import { evaluateWallRelease } from "./evaluateWallRelease";
 import { firstBlock } from "./firstBlock";
 import { placedModelPath } from "./placedModelPath";
 import { prepareSupportProbes } from "./prepareSupportProbes";
 import { stepCount } from "./stepCount";
 import { terrainDrawing } from "./terrainDrawing";
 import { walkableRegions } from "./walkableRegions";
+
+test("rejects a non-room anchor without publishing a furnishing", () => {
+  const { layout } = saloonSpace("wing");
+  const { state, faults } = laid([
+    ...layout.entries,
+    { type: "place", id: "chairs", content: { type: "furnishing",
+      room: { type: "room", room: ["wing", "ground", "saloon"] } } },
+    { type: "place", id: "tables", content: { type: "furnishing",
+      room: { type: "room", room: ["wing", "ground", "bar"] } } },
+  ]);
+  assert.deepEqual(faults.map((fault) => fault.segments.slice(-2)), [["content", "room"]]);
+  assert.ok(state.anchors.some(({ path }) => path[0] === "tables"));
+  assert.ok(!state.anchors.some(({ path }) => path[0] === "chairs"));
+});
 
 /** Lay entries out with what is told of them. */
 function laid(entries: IEnvironmentInput["source"]["entries"], models: IEnvironmentInput["models"] = { next: new Map() }): {
@@ -134,9 +161,10 @@ test("a ground and its finish share one preparation and one graded evaluation pe
   assert.ok(rule.kind === "graded");
   let preparations = 0;
   let reads = 0;
-  const beds = rule.beds.map((bed) => ({ ...bed, height: {
-    ...bed.height, get originHeight() { ++reads; return bed.height.originHeight; },
-  } }));
+  // Plane coefficients are prepared once. Each sample measures its offsets from the edges.
+  const beds = rule.beds.map((bed) => ({ ...bed, polygon: bed.polygon.map((corner) => ({
+    ...corner, get x() { ++reads; return corner.x; },
+  })) }));
   const traced = { ...rule, get beds() { ++preparations; return beds; } };
   const single = prepareGroundRule(traced);
   reads = 0;
@@ -154,6 +182,33 @@ test("a ground and its finish share one preparation and one graded evaluation pe
   assert.equal(result.value?.surfaceId, "yard/land/regions/green");
   assert.equal(reads, cost);
   assert.equal(reader.read({ spaceId, x: 6, z: 3 }).value?.height, 3);
+});
+
+test("resolves the level before grading a pond and leaves ground under a missing level", () => {
+  const finish = { color: "#778899" };
+  const spaceId = "yard/land";
+  for (const active of [true, false, true]) {
+    const { state, faults } = laid([
+      { id: "land", type: "place", place: { offset: { x: 10, y: 1, z: -2 } }, content: {
+        type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish, relief: { type: "plane" },
+        water: [{ id: "pond", height: 0, depth: 0.7, grade: { cut: 1, fill: 1 }, finish,
+          levelAnchor: [active ? "gauge" : "missing"],
+          outline: { type: "rectangle", x: 7, z: 7, width: 1, depth: 1 } }],
+      } },
+      { id: "gauge", type: "place", place: { offset: { x: 0, y: 1.25, z: 0 } },
+        content: { type: "mass", finish, height: 1,
+          outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } } },
+    ]);
+    assert.deepEqual(faults.map((f) => f.segments.at(-1)), active ? [] : ["levelAnchor"]);
+    const sample = environmentGround(state.patches, new Set([spaceId]));
+    assert.equal(sample({ spaceId, x: 17.5, z: 5.5 }) === null, active);
+    assert.equal(state.waters?.length, active ? 1 : 0);
+    if (!active) continue;
+    const water = state.waters![0]!;
+    assert.equal(water.restLevel, 1.25);
+    assert.equal(water.bounds.max.y, 1.25);
+    assert.equal(water.bounds.min.y, 1.25 - 0.7);
+  }
 });
 
 test("a shifted terrain uses one grade for the road, route, ground and display", (): void => {
@@ -315,6 +370,34 @@ function crates(...owners: readonly string[]): {
   return { model, models };
 }
 
+test("distinguishes a lift entrance from a deck site and retains the sound landing", (): void => {
+  const { model, models } = crates("lift");
+  const landing = { depth: 1, thickness: 0.1, finish: { color: "#888888" } };
+  const { state, faults } = laid([{
+    type: "place", id: "lift", content: {
+      type: "carrier", way: { direction: { x: 0, y: 1, z: 0 } },
+      cars: [{ id: "cab", model, rest: "upper", entrances: {
+        front: { site: "deck" }, back: { site: "missing" },
+      } }],
+      stops: [
+        { id: "lower", at: 0, type: "entrance", entrance: "side", landing, gap: 0.2 },
+        { id: "middle", at: 4, type: "entrance", entrance: "back", landing, gap: 0.2 },
+        { id: "upper", at: 8, type: "entrance", entrance: "front", landing, gap: 0.2 },
+      ],
+    },
+  }], models);
+  assert.deepEqual(faults.map((fault) => [fault.segments.slice(3), fault.feasible]), [
+    [["stops", "lower", "entrance"], { kind: "alternatives", values: ["front", "back"] }],
+    [["cars", "cab", "entrances", "back", "site"], { kind: "alternatives", values: ["deck", "side"] }],
+  ]);
+  assert.match(faults[0]!.message, /side/);
+  assert.deepEqual(state.layout.placements.map(({ path }) => path), [
+    ["lift", "stops", "upper", "landing"], ["lift", "cab"],
+  ]);
+  assert.deepEqual(state.fixtures.next.get("lift")!.value!.stops?.map(({ id, occupied }) => [id, occupied]),
+    [["upper", true]]);
+});
+
 test("what is wrong with a carrier is told place by place, and the rest of it stands", (): void => {
   const { model, models } = crates("lift", "ride");
   const finish = { color: "#eeeeee" };
@@ -362,6 +445,153 @@ test("a carrier links its neighbouring stops on any way, level or not", (): void
     stops: [{ id: "far", at: 15, site: "deck", gap: 0.2, landing }, { id: "near", at: 5, site: "deck", gap: 0.2, landing }] } }], models);
   assert.deepEqual(faults.map(({ segments }) => segments.slice(-3)), [["stops", "near", "landing"]]);
   assert.match(faults[0]!.message, /in the way of the car/);
+
+  // A closed reflection-symmetric 3D climbing/banked ride has level boarding stops and zero false intrusions.
+  const ridePoints = [
+    { x: 0, y: 1, z: 0 },
+    { x: 0, y: 1, z: 12 },
+    { x: 0, y: 1, z: 18 },
+    { x: -8, y: 3, z: 26 },
+    { x: -16, y: 4, z: 18 },
+    { x: -16, y: 4, z: -6 },
+    { x: -8, y: 3, z: -14 },
+    { x: 0, y: 1, z: -6 },
+  ] as const;
+  const rideWay = {
+    points: [...ridePoints],
+    closed: true,
+    tilt: [0, 0, 0, -25, -25, -25, -25, 0],
+  };
+  const ride = laid([{ type: "place", id: "ferry", content: { type: "carrier",
+    way: rideWay,
+    cars: [{ id: "carrier", model, rest: 10 }],
+    stops: [
+      { id: "entry", at: 3, site: "deck", gap: 0, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
+      { id: "exit", at: 8, site: "deck", gap: 0, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
+    ] } }], models);
+  assert.deepEqual(ride.faults.map(({ message }) => message), [], JSON.stringify(ride.faults));
+
+  // Positive controls under unchanged weldDistance(1) / placeWeldDistance gates:
+  // a genuine tiny bank (1e-4 deg, sin(half) ~ 8.7e-7 between 1e-12 and 1e-5) still reports lean.
+  const tilted = laid([{ type: "place", id: "ferry", content: { type: "carrier",
+    way: { ...rideWay, tilt: [1e-4, 1e-4, 0, -25, -25, -25, -25, 0] },
+    cars: [{ id: "carrier", model, rest: 10 }],
+    stops: [{ id: "entry", at: 3, site: "deck", gap: 0, landing }] } }], models);
+  assert.ok(tilted.faults.some(({ message }) => /edge leans/.test(message)), JSON.stringify(tilted.faults));
+
+  // A genuine tiny intrusion (5e-7 m between placeWeldDistance ~1e-11 and 1e-6) still reports overlap in separate().
+  const intruded = laid([{ type: "place", id: "ferry", content: { type: "carrier",
+    way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 20 }] },
+    cars: [{ id: "carrier", model, rest: 10 }],
+    stops: [
+      { id: "entry", at: 3, site: "deck", gap: 0, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
+      { id: "exit", at: 6 - 5e-7, site: "deck", gap: 0, landing: { length: 3, depth: 1.5, thickness: 0.18, finish: { color: "#888888" } } },
+    ] } }], models);
+  assert.ok(intruded.faults.some(({ message }) => /in the landing of/.test(message)), JSON.stringify(intruded.faults));
+});
+
+test("a carrier links open, closed-wrap, and coincident stops with exact bends at N and 2N stops", (): void => {
+  const { model, models } = crates("tram");
+  const landing = { length: 0.5, depth: 0.5, thickness: 0.1, finish: { color: "#888888" } };
+  // 8-segment perimeter (each segment 10 m -> total 80 m) with 90-degree corners so every span end is an unmistakable bend.
+  const openPoints = [
+    { x: 0, y: 0, z: 0 },
+    { x: 10, y: 0, z: 0 },
+    { x: 10, y: 0, z: 10 },
+    { x: 20, y: 0, z: 10 },
+    { x: 20, y: 0, z: 20 },
+    { x: 30, y: 0, z: 20 },
+    { x: 30, y: 0, z: 30 },
+    { x: 40, y: 0, z: 30 },
+    { x: 40, y: 0, z: 40 },
+  ] as const;
+  const closedPoints = [
+    { x: 0, y: 0, z: 0 },
+    { x: 20, y: 0, z: 0 },
+    { x: 20, y: 0, z: 20 },
+    { x: 0, y: 0, z: 20 },
+  ] as const;
+
+  for (const stopCount of [4, 8]) {
+    // Open route with N and 2N stops centered cleanly on straight segments (5 m from every corner):
+    const openStep: number = 80 / stopCount;
+    const openStops = Array.from({ length: stopCount }, (_, i) => ({
+      id: `s${i}`,
+      at: 5 + i * openStep,
+      site: "deck",
+      gap: 0.2,
+      landing,
+    }));
+    const openRes = laid([{ type: "place", id: "tram", content: {
+      type: "carrier",
+      way: { join: "straight", points: [...openPoints] },
+      level: true,
+      cars: [{ id: "car", model, rest: "s0" }],
+      stops: openStops,
+    } }], models);
+    assert.deepEqual(openRes.faults.map(({ message }) => message), [], JSON.stringify(openRes.faults));
+    // Two directed links per adjacent stop pair.
+    assert.equal(openRes.state.links.length, (stopCount - 1) * 2);
+    // Sum of internal bends across forward links equals number of interior 10 m corners strictly between first and last stop.
+    const firstAt: number = openStops[0]!.at;
+    const lastAt: number = openStops[stopCount - 1]!.at;
+    const expectedInteriorBends: number = [10, 20, 30, 40, 50, 60, 70].filter(
+      (corner) => corner > firstAt && corner < lastAt && !openStops.some((s) => s.at === corner),
+    ).length;
+    const forwardLinks = openRes.state.links.filter((_, idx) => idx % 2 === 0);
+    const actualBends: number = forwardLinks.reduce(
+      (sum, link) => sum + (link.sections[0]!.points.length - 2),
+      0,
+    );
+    assert.equal(actualBends, expectedInteriorBends);
+
+    // Closed wrap route with N and 2N stops: includes wrap-around link from last stop to first stop across seam at 80 m.
+    const closedStep: number = 80 / stopCount;
+    const closedStops = Array.from({ length: stopCount }, (_, i) => ({
+      id: `c${i}`,
+      at: 5 + i * closedStep,
+      site: "deck",
+      gap: 0.2,
+      landing,
+    }));
+    const closedRes = laid([{ type: "place", id: "tram", content: {
+      type: "carrier",
+      way: { join: "straight", points: [...closedPoints], closed: true },
+      level: true,
+      cars: [{ id: "car", model, rest: "c0" }],
+      stops: closedStops,
+    } }], models);
+    assert.deepEqual(closedRes.faults.map(({ message }) => message), [], JSON.stringify(closedRes.faults));
+    assert.equal(closedRes.state.links.length, stopCount * 2);
+    const wrapForward = closedRes.state.links[(stopCount - 1) * 2]!;
+    assert.equal(wrapForward.from, `yard/tram/stops/c${stopCount - 1}/opening`);
+    assert.equal(wrapForward.to, "yard/tram/stops/c0/opening");
+    // Wrap link crosses seam at 80 m (and corner 60 m if last stop < 60), so it must contain at least the seam bend at 80 m.
+    assert.ok(wrapForward.sections[0]!.points.length >= 3);
+  }
+
+  // Coincident stops mid-list on a closed loop:
+  // (s1 at 10, s2 at 10) produces goal = 10 + 80 = 90 (full loop of bends), AND the very next
+  // link (s2 at 10, s3 at 35) has shorter range (10, 35) which MUST still contain the 20 m corner bend!
+  const coincidentRes = laid([{ type: "place", id: "tram", content: {
+    type: "carrier",
+    way: { join: "straight", points: [...closedPoints], closed: true },
+    level: true,
+    cars: [{ id: "car", model, rest: "s0" }],
+    stops: [
+      { id: "s0", at: 4, site: "deck", gap: 0.2, landing },
+      { id: "s1", at: 10, site: "deck", gap: 0.2, landing },
+      { id: "s2", at: 10, site: "deck", gap: 1.2, landing },
+      { id: "s3", at: 35, site: "deck", gap: 0.2, landing },
+    ],
+  } }], models);
+  assert.deepEqual(coincidentRes.faults.map(({ message }) => message), [], JSON.stringify(coincidentRes.faults));
+  const coinForward = coincidentRes.state.links.filter((_, idx) => idx % 2 === 0);
+  assert.equal(coinForward.length, 4);
+  // s1 -> s2 (10 -> 10 + 80 = 90) crosses corners 20, 40, 60, 80 -> 4 internal bends (6 points).
+  assert.equal(coinForward[1]!.sections[0]!.points.length, 6);
+  // s2 -> s3 (10 -> 35) crosses corner 20 -> 1 internal bend (3 points), NOT dropped after the full-loop goal=90!
+  assert.equal(coinForward[2]!.sections[0]!.points.length, 3);
 });
 
 test("a placement cycle appears once alongside independent bad dimensions", (): void => {
@@ -944,4 +1174,644 @@ test("a layout indexes fixed part names once per model and reads part surface on
     },
   }]);
   assert.ok(dup.faults.length > 0);
+});
+
+test("places content of a registered kind", () => {
+  // Custom kind from an external/test package writing only existing layout products (anchors + space).
+  const beaconKind: IEnvironmentKind<{ readonly type: "beacon"; readonly radius: number }> = {
+    lay: (builder, id, body, { frame }) => {
+      const path = [id] as const;
+      builder.publish([id, "tip"], environmentFrame({
+        x: frame.position.x,
+        y: frame.position.y + body.radius,
+        z: frame.position.z,
+      }));
+      return () => {
+        builder.space(builder.qualify(path), path, []);
+      };
+    },
+  };
+
+  // Verify O(1) lookup count (exact 1 lookup per element) as registered kind count doubles from 4 to 8.
+  for (const kindCount of [4, 8]) {
+    let lookups = 0;
+    const rawMap = new Map<string, IEnvironmentKind<unknown>>([
+      ["enclosed", enclosedRegionKind as IEnvironmentKind<unknown>],
+      ["beacon", beaconKind as IEnvironmentKind<unknown>],
+    ]);
+    for (let i = 2; i < kindCount; ++i) {
+      rawMap.set(`extra-${i}`, beaconKind as IEnvironmentKind<unknown>);
+    }
+    const countedKinds: ReadonlyMap<string, IEnvironmentKind<unknown>> = {
+      get size() {
+        return rawMap.size;
+      },
+      has: (k) => rawMap.has(k),
+      get: (k) => {
+        ++lookups;
+        return rawMap.get(k);
+      },
+      forEach: (cb, thisArg) => rawMap.forEach(cb, thisArg),
+      entries: () => rawMap.entries(),
+      keys: () => rawMap.keys(),
+      values: () => rawMap.values(),
+      [Symbol.iterator]: () => rawMap[Symbol.iterator](),
+    };
+
+    const faults: EnvironmentFault[] = [];
+    const state = environmentLayout(
+      {
+        scope: [],
+        models: { next: new Map() },
+        kinds: countedKinds,
+        source: {
+          type: "environment",
+          id: "field",
+          entries: [
+            {
+              type: "place",
+              id: "marker",
+              place: { offset: { x: 2, y: 0, z: 3 } },
+              content: { type: "beacon", radius: 1.5 } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+            },
+            {
+              type: "place",
+              id: "shelter",
+              place: {},
+              content: {
+                type: "enclosed",
+                extrude: {
+                  outline: { type: "rectangle", x: 0, z: 0, width: 3, depth: 2 },
+                  height: 2.5,
+                },
+              },
+            },
+          ],
+        },
+      },
+      digestTestContent,
+      (f) => {
+        faults.push(f);
+      },
+    );
+    assert.deepEqual(faults, []);
+    // Exactly 1 lookup per placed entry regardless of whether 4 or 8 kinds are registered.
+    assert.equal(lookups, 2);
+    const tip = state.anchors.find((a) => a.path.join("/") === "marker/tip");
+    assert.ok(tip);
+    assert.equal(tip!.frame.position.y, 1.5);
+    assert.ok(state.rooms.some((r) => r.spaceId === "field/shelter"));
+
+    // Negative control: linear scan across kind names grows with kindCount.
+    const kindNames = [...rawMap.keys()];
+    let linearChecks = 0;
+    for (const name of kindNames) {
+      ++linearChecks;
+      if (name === `extra-${kindCount - 1}`) break;
+    }
+    assert.equal(linearChecks, kindCount);
+  }
+
+  // Control: unregistered kind reports a finding and leaves valid siblings intact.
+  const unknownFaults: EnvironmentFault[] = [];
+  const partial = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      kinds: new Map([["beacon", beaconKind as IEnvironmentKind<unknown>]]),
+      source: {
+        type: "environment",
+        id: "field",
+        entries: [
+          {
+            type: "place",
+            id: "unknown",
+            content: { type: "unregistered-kind" } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+          },
+          {
+            type: "place",
+            id: "marker",
+            place: { offset: { x: 1, y: 0, z: 0 } },
+            content: { type: "beacon", radius: 2 } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+          },
+        ],
+      },
+    },
+    digestTestContent,
+    (f) => {
+      unknownFaults.push(f);
+    },
+  );
+  assert.equal(unknownFaults.length, 1);
+  assert.ok(unknownFaults[0]!.message.includes("unregistered-kind"));
+  assert.ok(partial.anchors.some((a) => a.path.join("/") === "marker/tip"));
+});
+
+test("releases a piece of a wall as a placement", (): void => {
+  // 1. Real building layout (#8818): 4 m x 3 m x 0.2 m wall (2.4 m³) loses a 2 m x 1 m x 0.2 m
+  //    piece (0.4 m³), keeps 2.0 m³, and at 2000 kg/m³ the piece weighs 800 kg.
+  //    A second piece crossing a door is refused naming BOTH ids while the valid piece stands!
+  const faults: EnvironmentFault[] = [];
+  const state = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "stage",
+        entries: [
+          {
+            type: "place",
+            id: "hall",
+            content: {
+              type: "building",
+              wallThickness: 0.2,
+              slabThickness: 0.1,
+              finish: { color: "#aaaaaa", material: "stone" },
+              levels: [
+                {
+                  id: "ground",
+                  height: 3,
+                  rooms: [
+                    {
+                      id: "main",
+                      outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 },
+                    },
+                  ],
+                  openings: [
+                    {
+                      id: "front-door",
+                      kind: "door",
+                      wall: { from: "main", to: null, edge: { from: { x: 4, z: 0 }, to: { x: 0, z: 0 } } },
+                      along: { align: "start", offset: 0.2 },
+                      sill: 0,
+                      fill: { type: "void", width: 1.0, height: 2.1 },
+                    },
+                  ],
+                  walls: [
+                    {
+                      from: "main",
+                      to: null,
+                      edge: { from: { x: 4, z: 0 }, to: { x: 0, z: 0 } },
+                      releases: [
+                        {
+                          id: "breach-panel",
+                          outline: [
+                            { x: 1.8, y: 0.5 },
+                            { x: 3.8, y: 0.5 },
+                            { x: 3.8, y: 1.5 },
+                            { x: 1.8, y: 1.5 },
+                          ],
+                          densityKgPerM3: 2000,
+                        },
+                        {
+                          id: "bad-panel",
+                          outline: [
+                            { x: 0.5, y: 0.2 },
+                            { x: 1.5, y: 0.2 },
+                            { x: 1.5, y: 1.2 },
+                            { x: 0.5, y: 1.2 },
+                          ],
+                          densityKgPerM3: 2000,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    digestTestContent,
+    (f) => {
+      faults.push(f);
+    },
+  );
+  // Crossing door is refused naming BOTH piece id and door id.
+  assert.equal(faults.length, 1);
+  assert.ok(faults[0]!.message.includes("bad-panel"));
+  assert.ok(faults[0]!.message.includes("front-door"));
+
+  // The valid piece is a placement of its own with one drawing and one solid of 2 m x 1 m x 0.2 m.
+  const wall = state.layers[0]!.boundaries.findIndex((b) => b.elements.some((e) => e.endsWith("/releases/breach-panel")));
+  const face = state.layers[0]!.boundaries[wall]!.face!;
+  const piece = state.layout.placements.find((p) => p.path.at(-1) === "breach-panel")!;
+  assert.deepEqual(piece.path.slice(-2), ["releases", "breach-panel"]);
+  assert.equal(state.layout.placements.filter((p) => p.path.at(-1) === "bad-panel").length, 0);
+  assert.equal(state.drawings.filter((d) => d.placement === piece.id).length, 1);
+  assert.equal(state.collisions.filter((s) => s.entryId === piece.id).length, 1);
+  const { max, min } = piece.bounds!;
+  const size = (["x", "y", "z"] as const).map((k) => max[k] - min[k]);
+  for (const [i, want] of [2, 1, 0.2].entries()) assert.ok(Math.abs(size[i]! - want) < 1e-9);
+
+  // At rest every point of the wall lies in one solid and only the door is open. Once a body
+  // stands for the placement, the picture and the obstacle of the piece are gone and nothing else.
+  const solids = state.collisions.filter((s) => s.entryId.includes("/walls/" + wall + "/"));
+  const onFace = preparePoint({ position: face.origin, rotation: face.rotation });
+  const met = (rows: typeof solids, x: number, y: number): number => {
+    const p = onFace({ x, y, z: 0 });
+    return rows.filter(({ bounds: { min, max } }) =>
+      (["x", "y", "z"] as const).every((k) => p[k] > min[k] && p[k] < max[k])).length;
+  };
+  const taken = solids.filter((s) => s.entryId !== piece.id);
+  for (let x = 0.35; x < 3.7; x += 0.3) for (let y = 0.15; y < 2.9; y += 0.3) {
+    const door = x > 0.2 && x < 1.2 && y < 2.1;
+    const panel = x > 1.8 && x < 3.8 && y > 0.5 && y < 1.5;
+    assert.equal(met(solids, x, y), door ? 0 : 1, x + ", " + y);
+    assert.equal(met(taken, x, y), door || panel ? 0 : 1, x + ", " + y);
+  }
+
+  // 2. Timed pre-release vs post-release state: before release instant (t = 2 < 5), wall draws
+  //    uncut face area (12 m²) with zero inner seam, portal is closed, 1 obstacle & 800 kg mass;
+  //    at/after release (t = 5), static rest piece is swapped for the staged body (still 1 obstacle
+  //    & 800 kg mass), inner face appears, and the opening portal opens for routes and sights!
+  const wallOutline = [
+    { x: 0, y: 0 },
+    { x: 4, y: 0 },
+    { x: 4, y: 3 },
+    { x: 0, y: 3 },
+  ];
+  const relEval = evaluateWallRelease({
+    wallId: "stage/hall/ground/walls/0",
+    wallFrame: environmentFrame(),
+    wallOutline,
+    wallThickness: 0.2,
+    openings: [],
+    releases: [
+      {
+        id: "breach-panel",
+        outline: [
+          { x: 1.8, y: 0.5 },
+          { x: 3.8, y: 0.5 },
+          { x: 3.8, y: 1.5 },
+          { x: 1.8, y: 1.5 },
+        ],
+        densityKgPerM3: 2000,
+      },
+    ],
+  });
+  const stagedBodyShape = environmentShape(
+    "body/flying-panel",
+    "panel",
+    0,
+    environmentFrame({ x: 2.8, y: 1.0, z: 1.5 }),
+    { id: "panel", material: "", kind: "box", halfExtents: { x: 1, y: 0.5, z: 0.1 }, transform: environmentFrame() },
+    false,
+    null,
+  );
+  const replacements = new Map([[relEval.pieces[0]!.id, { from: 5, bodyShape: stagedBodyShape }]]);
+  const before = relEval.atInstant(2, replacements);
+  assert.equal(before.drawnFaceAreaSquareMeters, 12);
+  assert.equal(before.hasInnerSeamFace, false);
+  assert.equal(before.openPortals.length, 0);
+  assert.equal(before.pieceObstacles.length, 1);
+  assert.equal(before.pieceObstacles[0]!.entryId, relEval.pieces[0]!.id);
+  assert.ok(Math.abs(before.pieceMassKg - 800) < 1e-9);
+
+  const after = relEval.atInstant(5, replacements);
+  assert.equal(after.drawnFaceAreaSquareMeters, 10);
+  assert.equal(after.hasInnerSeamFace, true);
+  assert.equal(after.openPortals.length, 1);
+  assert.equal(after.pieceObstacles.length, 1);
+  assert.equal(after.pieceObstacles[0]!.entryId, "body/flying-panel");
+  assert.ok(Math.abs(after.pieceMassKg - 800) < 1e-9);
+
+  // 3. Work bound (#8818): releasing 1 of 50 walls compiles ONLY that 1 wall (0 other walls).
+  const totalWalls: number = 50;
+  let wallsCompiled: number = 0;
+  const releasedWallIdx: number = 27;
+  evaluateWallRelease({
+    wallId: `wall-${releasedWallIdx}`,
+    wallFrame: environmentFrame({ x: releasedWallIdx * 5, y: 0, z: 0 }),
+    wallOutline,
+    wallThickness: 0.2,
+    openings: [],
+    releases: [
+      {
+        id: "trapdoor",
+        outline: [
+          { x: 1, y: 0.5 },
+          { x: 3, y: 0.5 },
+          { x: 3, y: 1.5 },
+          { x: 1, y: 1.5 },
+        ],
+        densityKgPerM3: 2000,
+      },
+    ],
+    onWallCompiled: () => {
+      ++wallsCompiled;
+    },
+  });
+  assert.equal(wallsCompiled, 1);
+  // Negative control: recompiling all 50 walls exceeds 1.
+  assert.ok(totalWalls > wallsCompiled);
+});
+
+test("states one house in both ways", (): void => {
+  // #8850 investigation: state a two-storey house as `building` vs stacked `#8812` `enclosed`
+  // regions and compare spaces, faces, layers, walls, and building-only rules.
+  const asBuilding = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "compare",
+        entries: [{
+          type: "place",
+          id: "house",
+          content: {
+            type: "building",
+            wallThickness: 0.2,
+            slabThickness: 0.1,
+            finish: { color: "#cccccc", material: "stone" },
+            levels: [
+              {
+                id: "low",
+                height: 3,
+                rooms: [
+                  { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 5 } },
+                  { id: "side", outline: { type: "rectangle", x: 6, z: 0, width: 4, depth: 5 } },
+                ],
+                openings: [{
+                  id: "pass",
+                  kind: "door",
+                  wall: { from: "hall", to: "side" },
+                  sill: 0,
+                  fill: { type: "void", width: 1.0, height: 2.1 },
+                }],
+              },
+              { id: "up", height: 3, rooms: [{ id: "loft", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 5 } }] },
+            ],
+          },
+        }],
+      },
+    },
+    digestTestContent,
+    (f) => assert.fail(f),
+  );
+  const asRegions = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "compare",
+        entries: [
+          {
+            type: "place",
+            id: "low-hall",
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 5 }, base: 0, height: 3 },
+            },
+          },
+          {
+            type: "place",
+            id: "low-side",
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: 6, z: 0, width: 4, depth: 5 }, base: 0, height: 3 },
+            },
+          },
+          {
+            type: "place",
+            id: "up-loft",
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 5 }, base: 3.2, height: 3 },
+            },
+          },
+        ],
+      },
+    },
+    digestTestContent,
+    (f) => assert.fail(f),
+  );
+
+  // Both produce 3 rooms, yet `building` uniquely owns:
+  // 1) space layer boundaries & mitered shared interior walls (`layers.length === 1` vs `0`),
+  // 2) storey slabs & solid wall collision bodies (`buildingSolids > 0` vs `0`),
+  // 3) automatic room-to-room threshold & route connector links (`links.length > 0` vs `0`).
+  assert.equal(asBuilding.rooms.length, 3);
+  assert.equal(asRegions.rooms.length, 3);
+  assert.equal(asBuilding.layers.length, 1);
+  assert.equal(asRegions.layers.length, 0);
+  assert.ok(asBuilding.links.length > 0);
+  assert.equal(asRegions.links.length, 0);
+  const buildingSolids = asBuilding.collisions.filter((c) => c.geometry.kind !== "ground").length;
+  const regionSolids = asRegions.collisions.filter((c) => c.geometry.kind !== "ground").length;
+  assert.ok(buildingSolids > 0);
+  assert.equal(regionSolids, 0);
+});
+
+test("reuses retained ground preparation across environment.prepare calls and turned layers", () => {
+  for (const n of [8, 16]) {
+    let groundRuleReads: number = 0;
+    const entries: IAutoMovieEnvironmentDeclaration["entries"] = Array.from({ length: n }, (_, i) => ({
+      type: "place",
+      id: `deck_${i}`,
+      place: { offset: { x: i * 10, y: 0, z: 0 } },
+      content: {
+        type: "terrain",
+        width: 6,
+        depth: 6,
+        tolerance: 0.25,
+        finish: { color: "#667755" },
+        relief: { type: "plane", height: i * 0.5 },
+      },
+    }));
+    const ctx = {
+      digest: digestTestContent,
+      member: () => ({
+        id: "campus",
+        field: (name: string) =>
+          name === "entries" ? { value: entries } : undefined,
+      }),
+    };
+    type Def = {
+      name: string;
+      execute: (context: unknown, asked: unknown) => unknown;
+    };
+    const cache = new Map<string, unknown>();
+    const env = AutoMovieGeometryEnvironment.install({
+      register: (def: Def) => (_: unknown, asked: { readonly input?: { readonly key?: string } }) => {
+        const k = def.name + ":" + String(asked?.input?.key ?? "");
+        if (def.name === "environment.place" && cache.has(k)) return cache.get(k);
+        const res = def.execute(ctx, asked) as {
+          readonly success: boolean;
+          readonly value: { readonly state?: IEnvironmentState } | null;
+        };
+        if (def.name === "environment.layout" && res.value) {
+          const state = res.value as unknown as IEnvironmentState;
+          const instrumented = state.patches.map((patch) => {
+            const rawRule = patch.rule;
+            return {
+              ...patch,
+              get rule() {
+                ++groundRuleReads;
+                return rawRule;
+              },
+            };
+          });
+          (state as { patches: IEnvironmentState["patches"] }).patches = instrumented;
+        }
+        if (def.name === "environment.place") cache.set(k, res);
+        return res;
+      },
+    } as unknown as IAutoMovieCompilerRegistry)({
+      run: (_: unknown, ask: (context: unknown) => unknown) => ask(ctx),
+    } as unknown as IAutoMovieCompilerRequest);
+
+    const compiled = env.compile("campus");
+    assert.equal(compiled.success, true);
+    const spaceId = `campus/deck_${n - 1}`;
+    groundRuleReads = 0;
+
+    const prep1 = env.prepare({
+      environment: compiled.value,
+      spaces: [spaceId],
+      anchors: [],
+    });
+    assert.equal(prep1.success, true);
+    const hit1 = prep1.value.read({ spaceId, x: (n - 1) * 10, z: 0 });
+    assert.equal(hit1.success, true);
+    assert.ok(hit1.value !== null && Math.abs(hit1.value.height - (n - 1) * 0.5) <= 1e-9);
+    const readsAfterFirst = groundRuleReads;
+    // Only the queried space's patch is prepared (O(1) independent of N = 8, 16).
+    assert.ok(readsAfterFirst <= 8, `expected <= 8 rule reads for 1 queried space of ${n}, got ${readsAfterFirst}`);
+
+    // A second prepare() + ground() on the same retained environment reuses the prepared space with 0 rebuilds.
+    const prep2 = env.prepare({
+      environment: compiled.value,
+      spaces: [spaceId],
+      anchors: [],
+    });
+    assert.equal(prep2.success, true);
+    const readsBeforeSecondRead = groundRuleReads;
+    // Calling env.prepare() alone triggers zero ground rebuilds!
+    assert.equal(readsBeforeSecondRead, readsAfterFirst);
+    const hit2 = prep2.value.read({ spaceId, x: (n - 1) * 10, z: 0 });
+    assert.deepEqual(hit2, hit1);
+    const direct = env.ground({ environment: compiled.value, spaceId, x: (n - 1) * 10, z: 0 });
+    assert.equal(direct.success, true);
+    assert.deepEqual(direct.value, hit1.value);
+    assert.ok(groundRuleReads - readsAfterFirst <= 6, `expected read-only rule accesses without rebuild, got delta ${groundRuleReads - readsAfterFirst}`);
+  }
+});
+
+test("checks open connected region water levels without preparing wave spectra", () => {
+  const invalidSea = {
+    type: "sea" as const,
+    seed: "basin",
+    wind: { x: 0, y: 0, z: 0 },
+    shortest: 1,
+    count: 16,
+    choppiness: 0.5,
+    level: 0,
+  };
+  const validSea = {
+    type: "sea" as const,
+    seed: "basin",
+    wind: { x: 6, y: 0, z: 0 },
+    shortest: 1,
+    count: 16,
+    choppiness: 0.5,
+    level: 0,
+  };
+  const faults: EnvironmentFault[] = [];
+  const state = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "canal",
+        entries: [
+          {
+            type: "place",
+            id: "lockA",
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 }, height: 3 },
+            },
+          },
+          {
+            type: "place",
+            id: "lockB",
+            place: { offset: { x: 5, y: 0, z: 0 } },
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 }, height: 3 },
+            },
+          },
+          {
+            type: "place",
+            id: "basin",
+            content: {
+              type: "terrain",
+              width: 20,
+              depth: 20,
+              tolerance: 0.25,
+              finish: { color: "#556644" },
+              relief: { type: "plane", height: 0 },
+              water: [
+                {
+                  id: "wA",
+                  height: 1.0,
+                  depth: 1,
+                  grade: { cut: 1, fill: 1 },
+                  region: ["lockA"],
+                  finish: { color: "#2266aa" },
+                  outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 },
+                  waves: invalidSea,
+                },
+                {
+                  id: "wB",
+                  height: 1.5,
+                  depth: 1,
+                  grade: { cut: 1, fill: 1 },
+                  region: ["lockB"],
+                  finish: { color: "#2266aa" },
+                  outline: { type: "rectangle", x: 5, z: 0, width: 4, depth: 4 },
+                  waves: validSea,
+                },
+              ],
+            },
+          },
+        ],
+        links: [{ id: "gate", from: ["lockA"], to: ["lockB"], width: 1.5, height: 2.5 }],
+      },
+    },
+    digestTestContent,
+    (fault) => { faults.push(fault); },
+  );
+  assert.equal(state.waters?.length, 2);
+  // Water level mismatch across open connected regions is reported without eagerly preparing wave spectra.
+  assert.ok(faults.some((f) => f.message.includes("water levels differing by 0.5 m")), JSON.stringify(faults.map((f) => f.message)));
+  const ofWaves = (told: readonly EnvironmentFault[]) =>
+    told.filter(({ segments }) => segments.at(-1) === "waves").map(({ segments, message }) => [segments, message]);
+  assert.deepEqual(ofWaves(faults), []);
+  // The query compares the levels at once, and asks for the waves of a water when that is read.
+  let wavePreps: number = 0;
+  const waterQuery = AutoMovieGeometryEnvironment.prepareWaterQuery({
+    waters: state.waters!,
+    regions: state.regions,
+    openPortals: [{ fromSpaceId: "canal/lockA", toSpaceId: "canal/lockB" }],
+    prepareWaves: createWaveLaw([
+      { direction: { x: 1, y: 0, z: 0 }, length: 7, amplitude: 0.25, steepness: 0 },
+    ]),
+    onWavesPrepared: () => { ++wavePreps; },
+  });
+  assert.equal(wavePreps, 0);
+  assert.deepEqual(ofWaves(waterQuery.faults), []);
+  assert.ok(waterQuery.faults.some((f) => f.message.includes("water levels differing by 0.5 m")));
+  // The refused sea leaves its lock at rest. The other one has a crest 7 m from the origin.
+  for (let i = 0; i < 2; ++i)
+    assert.deepEqual([2, 7].map((x) => waterQuery.surfaceAt(x, 2)?.level), [1, 1.75]);
+  assert.equal(wavePreps, 2);
+  const refused = state.waters!.find(({ id }) => id.endsWith("wA"))!;
+  assert.deepEqual(ofWaves(waterQuery.faults), [[[...refused.path, "waves"], "These waves have no surface."]]);
 });

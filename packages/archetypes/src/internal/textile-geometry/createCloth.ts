@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
+import type { AutoMovieArchetypeCloth } from "../models/props/household/AutoMovieArchetypeCloth";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { touching } from "../contact-surfaces/touching";
 import type { ITextilePanel } from "../yielding-parts/ITextilePanel";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 
 /** An iron piece on its wood. */
 const IRON = { tube: "#3f4246", wood: "#6b5a3e", iron: "#3f4246" } as const;

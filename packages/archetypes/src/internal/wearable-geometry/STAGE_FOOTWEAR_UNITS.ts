@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
+import type { AutoMovieArchetypeStageFootwear } from "../models/props/equipment/AutoMovieArchetypeStageFootwear";
 
 /** The unit of each size of a stage shoe or sock. */
 export const STAGE_FOOTWEAR_UNITS: Readonly<

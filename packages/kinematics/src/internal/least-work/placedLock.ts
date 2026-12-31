@@ -17,7 +17,7 @@ export function placedLock(
     const birth = seconds[from]!;
     const start = Math.max(interval.start, birth);
     const end = Math.min(interval.end, seconds[to]!);
-    if (!(start < end)) continue;
+    if (start >= end) continue;
     for (const axis of use.coordinates)
       add({
         unknown: roots[use.body]! + 1 + axis,

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
@@ -141,7 +141,7 @@ export function prepareHumanHairShell(
       if (y < base || length > 0.2 * scale || length < 1e-6) return;
       const horizontal: number = AutoMovieGeometryMath.hypot(x, z);
       const neck: number = y < throat && horizontal > 1e-4
-        ? U.smoothstepBetween(0.041, 0.067, -y / scale) * (1 - U.smoothstepBetween(0.3, 0.7, x / horizontal) * U.smoothstepBetween(-0.114, -0.084, y / scale))
+        ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.041, 0.067, -y / scale) * (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.3, 0.7, x / horizontal) * AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.114, -0.084, y / scale))
         : 0;
       const azimuth: number = AutoMovieGeometryMath.atan2(z, x);
       const latitude: number = AutoMovieGeometryMath.atan2(y, horizontal);
@@ -155,7 +155,7 @@ export function prepareHumanHairShell(
       const neckReach = neck === 0 ? 0 : Math.max(skin * COS_NECK, wrap(y, azimuth)) + margin;
       const side: number = neck === 0
         ? 0
-        : U.smoothstepBetween(base, base + 0.014 * scale, y) * Math.max(
+        : AutoMovieGeometryUnitStepOperations.smoothstepBetween(base, base + 0.014 * scale, y) * Math.max(
             Math.max(0, chord / horizontal - (1 + radial)),
             neck * Math.max(0, neckReach / horizontal - 1),
           );

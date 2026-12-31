@@ -4,11 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
 import type { IPairTable } from "../clearance-measuring/IPairTable";
 import { pairSearch } from "../clearance-measuring/pairSearch";
 import { preparePairTable } from "../clearance-measuring/preparePairTable";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { sameInput } from "../span-recalling/sameInput";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IAskedPair } from "./IAskedPair";
 import type { IPairFinding } from "./IPairFinding";
 import type { IPairMeeting } from "./IPairMeeting";
@@ -25,6 +27,8 @@ import { pairLaw } from "./pairLaw";
 import { placeUnits } from "./placeUnits";
 import { preparePairRecall } from "./preparePairRecall";
 import { readPairs } from "./readPairs";
+import { solidSlack } from "./solidSlack";
+import { sweepReportPairs } from "./sweepReportPairs";
 
 /**
  * Collect raw per-interval pair findings and passage findings prior to `joinPairs`.
@@ -39,8 +43,10 @@ export function collectPairFindings(
   context: IMeasureContext,
   near: boolean,
   measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
+  clearanceFindings?: StagedFinding[],
+  passages?: Parameters<typeof findPassages>[3],
 ): ICollectedPairs {
-  const { motion, staging } = context;
+  const { motion, staging, work } = context;
   const { clearance } = staging.staging;
   const bodyCount: number = staging.bodies.length;
   const rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[] =
@@ -49,17 +55,18 @@ export function collectPairFindings(
   const table: IPairTable = preparePairTable(context, rigs);
   const { all, meetings, shapes, times, touches } = table;
 
-  const unitsByBody: ISolidUnit[][] = Array.from(
+  const byBody: ISolidUnit[][] = Array.from(
     { length: bodyCount },
     () => [],
   );
   for (let i: number = 0; i < all.length; ++i) {
     const unit: ISolidUnit = all[i]!;
-    unitsByBody[unit.body]!.push(unit);
+    byBody[unit.body]!.push(unit);
   }
+  const timed = all.some(({ until }) => until !== undefined);
   const singleLinkBody: Uint8Array = new Uint8Array(bodyCount);
   for (let body: number = 0; body < bodyCount; ++body) {
-    const own: readonly ISolidUnit[] = unitsByBody[body]!;
+    const own: readonly ISolidUnit[] = byBody[body]!;
     if (own.length === 0) {
       singleLinkBody[body] = 1;
     } else {
@@ -87,6 +94,7 @@ export function collectPairFindings(
 
   let lawProbes: number = 0;
   const findings: IPairFinding[] = [];
+  let measure: ReturnType<typeof AutoMovieKinematicsMotionBounding.prepare> | undefined;
 
   for (let tIdx: number = 0; tIdx < times.length; ++tIdx) {
     const interval: IAutoMovieMotionInterval = times[tIdx]!;
@@ -97,6 +105,8 @@ export function collectPairFindings(
       iv.start <= second && until <= iv.end;
 
     const present: number[] = [];
+    const unitsByBody = timed ? byBody.map((row) => row.filter(({ until }) =>
+      until === undefined || second < until)) : byBody;
     const isPresent: Uint8Array = new Uint8Array(bodyCount);
     const bodyOffset: Int32Array = new Int32Array(bodyCount).fill(-1);
     const units: ISolidUnit[] = [];
@@ -112,6 +122,7 @@ export function collectPairFindings(
     // A lone body needs two units before its movement can affect any pair.
     if (present.length < 2 && units.length < 2) continue;
     const { moves } = table;
+    if (!present.some((body) => moves[body])) continue;
 
     const untested = (
       a: number,
@@ -138,22 +149,20 @@ export function collectPairFindings(
       missing.push(untested(a, b, null, missingText));
     };
 
-    // Empty-rig checks preserve exact body order (`[a, b].find(...)`).
+    // Only an empty first body needs the full suffix. Keep first-body
+    // precedence and the same order when both are empty.
+    const emptyBodies = present.filter((body) => byBody[body]!.length === 0);
+    let nextEmpty = 0;
     for (let i: number = 0; i < present.length; ++i) {
       const a: number = present[i]!;
-      for (let j: number = i + 1; j < present.length; ++j) {
-        const b: number = present[j]!;
+      const firstEmpty = byBody[a]!.length === 0;
+      if (firstEmpty) ++nextEmpty;
+      const suffix = firstEmpty ? present : emptyBodies;
+      for (let j = firstEmpty ? i + 1 : nextEmpty; j < suffix.length; ++j) {
+        const b: number = suffix[j]!;
         if (!moves[a] && !moves[b]) continue;
-        const empty: number | undefined =
-          unitsByBody[a]!.length === 0
-            ? a
-            : unitsByBody[b]!.length === 0
-              ? b
-              : undefined;
-        if (empty !== undefined)
-          missing.push(
-            untested(a, b, null, `solids of ${staging.bodies[empty]!.id}`),
-          );
+        const empty = firstEmpty ? a : b;
+        missing.push(untested(a, b, null, `solids of ${staging.bodies[empty]!.id}`));
       }
     }
 
@@ -179,25 +188,43 @@ export function collectPairFindings(
     };
 
     // Lazily bound links only if at least one eligible pair needs a distance check.
-    let distanceFn:
-      | ((a: number, linkA: number, b: number, linkB: number) => number)
-      | null = null;
-    const getDistance = (): ((
-      a: number,
-      linkA: number,
-      b: number,
-      linkB: number,
-    ) => number) => {
-      if (distanceFn === null)
-        distanceFn = boundLinks(motion, present, interval);
+    let distanceFn: ReturnType<typeof boundLinks> | undefined;
+    const getDistance = (): ReturnType<typeof boundLinks> => {
+      if (distanceFn === undefined) {
+        measure ??= AutoMovieKinematicsMotionBounding.prepare(motion);
+        distanceFn = boundLinks(motion, present, interval, measure);
+      }
       return distanceFn;
     };
 
     const asked: IAskedPair[] = [];
+    // Only a stated global clearance guarantees a law for every cross-body
+    // pair. A missing law still needs a finding, however far the boxes are.
+    let frontier = Infinity;
+    let sparse: ReturnType<typeof sweepReportPairs> = null;
+    if (clearance && units.length > 1 && units[0]!.body !== units.at(-1)!.body &&
+        units.some(({ body }) => moves[body])) {
+      let margin = clearance.margin;
+      for (const { law } of activeMeetings)
+        if (law.type === "clear" && law.margin !== undefined) margin = Math.max(margin, law.margin);
+      let extra = 0;
+      for (const { body, link } of units) extra = Math.max(extra, drawn[body]![link] ?? 0);
+      const gap = margin + (extra + extra);
+      frontier = Math.max(0, gap, near ? 2 * gap : gap,
+        2 * solidSlack(clearance.tolerance ?? staging.staging.tolerance.distance));
+      // A whole-body pass needs no bounds at all. Preserve the rule-first
+      // path where such a meeting could cover every pair.
+      if (!activeMeetings.some(({ law }) => law.type === "pass"))
+        sparse = sweepReportPairs(units, moves, getDistance(), frontier);
+    }
 
     const evaluatePair = (idxA: number, idxB: number): void => {
+      work?.debit("operations");
       const one: ISolidUnit = units[idxA]!;
       const other: ISolidUnit = units[idxB]!;
+      const gap = one.body !== other.body && frontier < Infinity
+        ? getDistance()(one.body, one.link, other.body, other.link) : undefined;
+      if (gap !== undefined && gap > frontier) return;
       ++lawProbes;
       const law = pairLaw(rules, one, other);
       if (typeof law === "string") {
@@ -206,8 +233,8 @@ export function collectPairFindings(
         const sep: number =
           law.type === "inside"
             ? 0
-            : getDistance()(one.body, one.link, other.body, other.link);
-        if (law.type === "inside" || !(sep > 0 && sep > listedGap(law, near))) {
+            : gap ?? getDistance()(one.body, one.link, other.body, other.link);
+        if (law.type === "inside" || sep <= 0 || sep <= listedGap(law, near)) {
           asked.push({ a: idxA, b: idxB, law });
         }
       }
@@ -224,18 +251,20 @@ export function collectPairFindings(
       const sideA: Map<number, readonly number[]> = matchSetByBody(
         meeting.a,
         meeting.bodiesA,
-        present,
+        isPresent,
         unitsByBody,
       );
       const sideB: Map<number, readonly number[]> = matchSetByBody(
         meeting.b,
         meeting.bodiesB,
-        present,
+        isPresent,
         unitsByBody,
       );
       const seenPairs: Set<number> = new Set();
       for (const bodyA of sideA.keys()) {
-        for (const bodyB of sideB.keys()) {
+        // With sparse candidates the full rules are read directly for each
+        // cross-body pair. Only self pairs need this index.
+        for (const bodyB of sparse ? (sideB.has(bodyA) ? [bodyA] : []) : sideB.keys()) {
           const lo: number = bodyA <= bodyB ? bodyA : bodyB;
           const hi: number = bodyA <= bodyB ? bodyB : bodyA;
           const pk: number = bodyPairKey(lo, hi);
@@ -281,7 +310,7 @@ export function collectPairFindings(
       );
       const seenPairs: Set<number> = new Set();
       for (const bodyA of linksA.keys()) {
-        for (const bodyB of linksB.keys()) {
+        for (const bodyB of clearance ? (linksB.has(bodyA) ? [bodyA] : []) : linksB.keys()) {
           const lo: number = bodyA <= bodyB ? bodyA : bodyB;
           const hi: number = bodyA <= bodyB ? bodyB : bodyA;
           const pk: number = bodyPairKey(lo, hi);
@@ -367,6 +396,10 @@ export function collectPairFindings(
       }
 
       // 2. Cross-body pairs (A < B).
+      if (sparse) {
+        for (const [a, b] of sparse.get(bodyA) ?? []) evaluatePair(a, b);
+        continue;
+      }
       for (let pj: number = pi + 1; pj < present.length; ++pj) {
         const bodyB: number = present[pj]!;
         if (!moves[bodyA] && !moves[bodyB]) continue;
@@ -532,6 +565,8 @@ export function collectPairFindings(
       interval,
       near,
       staging.staging.tolerance.time,
+      clearanceFindings,
+      work,
     );
     for (let i: number = 0; i < read.length; ++i) {
       const { pair, ...found } = read[i]!;
@@ -549,10 +584,16 @@ export function collectPairFindings(
     }
   }
 
+  const needsRigMoves: boolean = staging.bodies.some(
+    ({ rig }, body) =>
+      motion.bodies[body]!.exists.length > 0 &&
+      (rig.rig.relations?.some((relation) => relation.type !== "covered") ?? false),
+  );
   return {
     findings,
-    passages: findPassages(context, meetings),
+    passages: findPassages(context, meetings, clearanceFindings, passages),
     lawProbes,
+    ...(needsRigMoves ? { moves: table.moves } : {}),
   };
 }
 
@@ -575,15 +616,18 @@ function matchParts(
 function matchSetByBody(
   set: IAutoMovieResolvedSet,
   bodies: ReadonlySet<number>,
-  present: readonly number[],
+  isPresent: Uint8Array,
   unitsByBody: readonly (readonly ISolidUnit[])[],
 ): Map<number, readonly number[]> {
   const matched: Map<number, readonly number[]> = new Map();
-  for (let i: number = 0; i < present.length; ++i) {
-    const body: number = present[i]!;
+  const named = new Map<number, IAutoMovieResolvedSet.IPart>();
+  for (const part of set.parts)
+    if (!named.has(part.body)) named.set(part.body, part);
+  for (const body of bodies) {
+    if (isPresent[body] !== 1) continue;
     const ownUnits: readonly ISolidUnit[] = unitsByBody[body]!;
     if (ownUnits.length === 0) continue;
-    const part = set.parts.find((p) => p.body === body);
+    const part = named.get(body);
     if (part === undefined) {
       if (!bodies.has(body)) continue;
       matched.set(
@@ -686,4 +730,5 @@ interface ICollectedPairs {
   readonly findings: readonly IPairFinding[];
   readonly passages: readonly IPairFinding[];
   readonly lawProbes: number;
+  readonly moves?: readonly boolean[];
 }

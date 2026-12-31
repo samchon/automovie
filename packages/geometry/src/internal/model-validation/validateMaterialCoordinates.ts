@@ -11,8 +11,7 @@ export function validateMaterialCoordinates(
   for (const { reference } of materialTextureSlots(props.material))
     if (reference.texCoord > 0) sets.add(reference.texCoord);
   if (sets.size === 0) return;
-  props.parts.forEach((part: IAutoMovieModelPart, index: number): void => {
-    if (part.material !== props.material.id) return;
+  const checkPart = (part: IAutoMovieModelPart, index: number): void => {
     const { geometry }: IAutoMovieModelPart = part;
     for (const set of sets)
       if (geometry.type !== "mesh")
@@ -29,5 +28,18 @@ export function validateMaterialCoordinates(
           `material "${props.material.id}" reads coordinate set ${set}, so a part citing it needs a mesh that carries the set`,
           null,
         );
+  };
+  if (props.partsByMaterial !== undefined) {
+    const matching = props.partsByMaterial.get(props.material.id);
+    if (matching !== undefined)
+      for (let i: number = 0; i < matching.length; ++i) {
+        const entry = matching[i]!;
+        checkPart(entry.part, entry.index);
+      }
+    return;
+  }
+  props.parts.forEach((part: IAutoMovieModelPart, index: number): void => {
+    if (part.material !== props.material.id) return;
+    checkPart(part, index);
   });
 }

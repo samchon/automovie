@@ -19,6 +19,7 @@ import type {
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IPlaceState } from "./IPlaceState";
 import { carryingFrame } from "./carryingFrame";
+import type { movementIndex } from "./movementIndex";
 import { partedAt } from "./partedAt";
 import { readPlace } from "./readPlace";
 import { standingFrame } from "./standingFrame";
@@ -41,7 +42,7 @@ export function poseBody(
   side: AutoMovieCompilerSide,
   seen: Map<number, IBody>,
   asked?: ReadonlyMap<number, ReadonlySet<number>>,
-  byBody?: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
+  byBody?: PieceIndex,
   sweeps?: Map<number, Map<number, ISweptLink>>,
 ): IBody | string {
   const known: IBody | undefined = seen.get(body);
@@ -100,6 +101,7 @@ export function poseBody(
 }
 
 type IBody = IAutoMovieResolvedPose.IBody;
+type PieceIndex = ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> | ReturnType<typeof movementIndex>;
 
 interface ISweptLink {
   readonly position: IAutoMovieVector3;
@@ -113,11 +115,31 @@ function findCoveringPiece(
   body: number,
   second: number,
   side: AutoMovieCompilerSide,
-  byBody?: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
+  byBody?: PieceIndex,
 ): IAutoMovieResolvedPieces | undefined {
-  const list: readonly IAutoMovieResolvedPieces[] = byBody !== undefined
-    ? (byBody.get(body) ?? [])
-    : pieces;
+  const index = byBody && "ordered" in byBody ? byBody : undefined;
+  const map = byBody && "byBody" in byBody ? byBody.byBody : byBody;
+  const list = map === undefined ? pieces : map.get(body) ?? [];
+  // A laid base has just one piece per body. Both sides see the same
+  // closed interval, so repeated frame samples need no ordering lookup.
+  if (map && list.length === 1) {
+    const only = list[0]!;
+    return only.interval.start <= second && second <= only.interval.end ? only : undefined;
+  }
+  // With both borders rising, the first ending or last beginning decides the side,
+  // even where several pieces cover the same second. Check the other border for gaps.
+  if (index?.ordered.has(body)) {
+    let low = 0;
+    let high = list.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      const { start, end } = list[mid]!.interval;
+      if (side === "left" ? end < second : start <= second) low = mid + 1;
+      else high = mid;
+    }
+    const one = list[side === "left" ? low : low - 1];
+    return one && one.interval.start <= second && second <= one.interval.end ? one : undefined;
+  }
   if (side === "left") {
     for (let i: number = 0; i < list.length; ++i) {
       const one: IAutoMovieResolvedPieces = list[i]!;
@@ -151,7 +173,7 @@ function placeRoot(
   side: AutoMovieCompilerSide,
   seen: Map<number, IBody>,
   asked: ReadonlyMap<number, ReadonlySet<number>> | undefined,
-  byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> | undefined,
+  byBody: PieceIndex | undefined,
   sweeps: Map<number, Map<number, ISweptLink>> | undefined,
 ): Pick<IBody, "root" | "velocity"> | string {
   const nothing: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

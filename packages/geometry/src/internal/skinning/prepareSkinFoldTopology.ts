@@ -86,6 +86,11 @@ export function prepareSkinFoldTopology(
   neighborOffsets[groupCount] = write;
 
   return {
+    source: {
+      positions: mesh.positions,
+      indices: mesh.indices,
+      physicalVertices: mesh.physicalVertices,
+    },
     vertexCount,
     indexCount,
     groupOf,

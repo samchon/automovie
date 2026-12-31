@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -11,14 +11,17 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
  *
  * @param way Unit direction in which the skin is looked for, forth and back.
  * @param initial Signed height already measured at the start, in millimetres, or null beyond an end.
- * @param precision Required residual in millimetres for an inverse used inside another skin query.
+ * @param requested Required residual in millimetres for an inverse used inside another skin query.
  */
 export function gapToHumanSkin(
   tube: Pick<IHumanLimbTube, "placeOf" | "over">, point: AutoMovieVector3Tuple, way: AutoMovieVector3Tuple, reach: number,
-  initial?: number | null, precision: number = ON,
+  initial?: number | null, requested: number = ON,
 ): number | null {
+  // Keep the original seam accuracy for coarse requests. A finer
+  // drawing reserves one tenth of its error for this inner inverse.
+  const precision: number = Math.min(ON, requested);
   const over = (step: number): number | null => {
-    const at: AutoMovieVector3Tuple = V.add(point, V.scale(way, step));
+    const at: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(point, AutoMovieGeometrySolidVector.scale(way, step));
     const place: number | null = tube.placeOf(at);
     return place === null ? null : tube.over(at, place);
   };
@@ -66,31 +69,37 @@ export function gapToHumanSkin(
     }
     if (far === null) return null;
   }
-  if (start > 0 && far >= 0) {
-    // On a convex section a chord may enter and leave between two
-    // exterior ends. Bracket the entry against the low point, not the exit.
+  // A chord of a convex section can cross twice. Keep the half containing
+  // the minimum whenever the three heights order it. If the far end is
+  // already a zero, look before it for an interior point to rule out an exit.
+  for (let i = 0; start > 0 && far >= 0 && i < ROUNDS; ++i) {
+    if (low - high <= precision) break;
     const middle = (low + high) / 2;
     const depth = over(middle);
     if (depth === null) return null;
     if (depth <= 0) {
       high = middle;
       far = depth;
-    }
-    // A zero at the middle can be the exit. Search the part before it
-    // for an interior point, keeping that zero if it only grazes the skin.
-    if (depth >= 0) {
+    } else if (depth >= far) {
+      low = middle;
+      start = depth;
+    } else if (depth >= start) {
+      high = middle;
+      far = depth;
+    } else {
+      // Only a valley still above the skin needs a minimum search.
       const height = start;
       const least = AutoMovieGeometryMath.bracketedMinimum(
         (step) => step === middle ? depth : (over(step) ?? height),
         high,
         low,
         precision,
-        ROUNDS,
+        ROUNDS - i,
       );
-      if (least.value <= 0) {
-        high = least.at;
-        far = least.value;
-      } else if (far !== 0) return null;
+      if (least.value > 0) return null;
+      high = least.at;
+      far = least.value;
+      break;
     }
   }
   if (far === 0) return high;
@@ -101,8 +110,8 @@ export function gapToHumanSkin(
     const step: number = low + (high - low) * below / (below - above);
     const now: number | null = over(step);
     if (now === null) return null;
-    if (Math.abs(now) < precision || Math.abs(high - low) <= precision)
-      return step;
+    // A narrow bracket alone also occurs at a jump in the inverse.
+    if (Math.abs(now) < precision) return step;
     if (now * start > 0) {
       [low, below] = [step, now];
       if (held > 0) above /= 2;
@@ -115,7 +124,7 @@ export function gapToHumanSkin(
   }
   const middle = (low + high) / 2;
   const residual = over(middle);
-  return residual !== null && (Math.abs(residual) < precision || Math.abs(high - low) <= precision) ? middle : null;
+  return residual !== null && Math.abs(residual) < precision ? middle : null;
 }
 
 /**
@@ -123,4 +132,4 @@ export function gapToHumanSkin(
  * visible error without refining a ray below what the skin resolves.
  */
 const ON: number = 0.01;
-const ROUNDS: number = 24;
+const ROUNDS: number = 53;

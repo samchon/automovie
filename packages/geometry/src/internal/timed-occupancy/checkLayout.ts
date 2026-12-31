@@ -60,15 +60,16 @@ export function checkLayout(
       violations.push(
         violation("type", `${path}.b`, `An allowance must name two items, not "${allowance.a}" twice; it is left out`, allowance.b),
       );
-    if (allowance.start > allowance.end)
+    if (allowance.start <= allowance.end) {
+      if (violations.length !== before) return;
+      const key: string = pairKey(allowance.a, allowance.b);
+      const list: [number, number][] | undefined = allowed.get(key);
+      if (list) list.push([allowance.start, allowance.end]);
+      else allowed.set(key, [[allowance.start, allowance.end]]);
+    } else
       violations.push(
         violation("range", `${path}.end`, `An allowance must end at ${allowance.start} s or later, not at ${allowance.end} s; it is left out`, allowance.end),
       );
-    if (violations.length !== before) return;
-    const key: string = pairKey(allowance.a, allowance.b);
-    const list: [number, number][] = allowed.get(key) ?? [];
-    list.push([allowance.start, allowance.end]);
-    allowed.set(key, list);
   });
 
   const blocks: IAutoMovieLayoutCheck.IBlock[] = [];
@@ -81,15 +82,19 @@ export function checkLayout(
       ++frozen;
       continue;
     }
-    const spans: [number, number][] = uncovered(
-      pair.start,
-      pair.end,
-      (allowed.get(pairKey(pair.a, pair.b)) ?? []).slice().sort(
-        (x, y): number => x[0] - y[0] || x[1] - y[1],
-      ),
-    );
-    if (spans.length === 0) ++covered;
-    for (const [start, end] of spans)
+    const cover: [number, number][] | undefined =
+      allowed.size === 0 ? undefined : allowed.get(pairKey(pair.a, pair.b));
+    if (cover === undefined) {
+      block(pair.start, pair.end);
+      continue;
+    }
+    if (cover.length > 1)
+      cover.sort((x, y): number => x[0] - y[0] || x[1] - y[1]);
+    const before: number = blocks.length;
+    uncovered(pair.start, pair.end, cover, block);
+    if (blocks.length === before) ++covered;
+
+    function block(start: number, end: number): void {
       blocks.push({
         a: pair.a,
         b: pair.b,
@@ -97,6 +102,7 @@ export function checkLayout(
         end,
         reason: `${a.role} ${a.id} and ${b.role} ${b.id} occupy the same place from ${start} s to ${end} s`,
       });
+    }
   }
   const value: IAutoMovieLayoutCheck.IResult = {
     pass: blocks.length === 0,
@@ -111,7 +117,7 @@ export function checkLayout(
 
 /** The unordered key of two ids. */
 function pairKey(a: string, b: string): string {
-  return a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
+  return a < b ? `${a.length}:${a}${b}` : `${b.length}:${b}${a}`;
 }
 
 /**
@@ -123,18 +129,19 @@ function uncovered(
   start: number,
   end: number,
   cover: readonly [number, number][],
-): [number, number][] {
-  if (start === end)
-    return cover.some(([s, e]): boolean => s <= start && start <= e) ? [] : [[start, end]];
-  const spans: [number, number][] = [];
+  block: (from: number, to: number) => void,
+): void {
+  if (start === end) {
+    if (!cover.some(([s, e]): boolean => s <= start && start <= e)) block(start, end);
+    return;
+  }
   let cursor: number = start;
   for (const [s, e] of cover) {
     if (e < cursor) continue;
     if (s >= end) break;
-    if (s > cursor) spans.push([cursor, s]);
+    if (s > cursor) block(cursor, s);
     cursor = Math.max(cursor, e);
     if (cursor >= end) break;
   }
-  if (cursor < end) spans.push([cursor, end]);
-  return spans;
+  if (cursor < end) block(cursor, end);
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import type { IArmourShell } from "./IArmourShell";
 import { armourSleeve } from "./armourSleeve";
 
@@ -17,7 +17,7 @@ export function declareLimbGuard(
   color: string,
 ): IArmourShell {
   const height = { dimension: "height" } as const;
-  const half = (id: string, from: number): IArmourShell.Part => ({
+  const half = (id: string, from: number, to: number): IArmourShell.Part => ({
     id,
     color,
     surface: "steel",
@@ -28,11 +28,11 @@ export function declareLimbGuard(
       { dimension: "thickness" },
       build.facet,
       fitted,
-      { from, to: from + 180 },
+      { from, to },
     ),
   });
   return {
-    parts: [half("guard", 0), half("guard-back", 180)],
+    parts: [half("guard", 0, 180), half("guard-back", 180, 360)],
     connections: [
       {
         parent: {

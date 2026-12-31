@@ -1,95 +1,224 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IAutoMovieJointNaming } from "../../motion/IAutoMovieJointNaming";
 import type { IAutoMovieJointRig } from "../../motion/IAutoMovieJointRig";
-import { HUMANOID_RIG } from "../gltf/rig/HUMANOID_RIG";
 import { claimJoints } from "./claimJoints";
 
-/** A body as [name, parent name, expected bone]. */
-type Rig = readonly (readonly [string, string | null, string])[];
+type ChainJoint =
+  | "base"
+  | "mid1"
+  | "mid2"
+  | "mid3"
+  | "neck"
+  | "tip"
+  | "aux"
+  | "leftMount"
+  | "leftArm"
+  | "rightMount"
+  | "rightArm";
 
-function claim(rig: readonly (readonly [string, string | null, ...unknown[]])[]): Map<string, number[]> {
+/** A body as [name, parent name, expected joint]. */
+type Rig = readonly (readonly [string, string | null, ChainJoint])[];
+
+function canonicalKey(name: string): string {
+  return name.toLowerCase().replace(/[\s_.:-]+/gu, ".");
+}
+
+function table(
+  name: string,
+  entries: readonly (readonly [string, ChainJoint])[],
+  complete?: boolean,
+): IAutoMovieJointNaming<ChainJoint> {
+  const map: Map<string, ChainJoint> = new Map(
+    entries.map(([raw, joint]): [string, ChainJoint] => [canonicalKey(raw), joint]),
+  );
+  return {
+    name,
+    ...(complete === undefined ? {} : { complete }),
+    jointOf: (_raw: string, canonical: string): ChainJoint | undefined => map.get(canonical),
+  };
+}
+
+/** Caller-declared multi-convention rig with no Exchange-owned subject tables. */
+const CALLER_RIG: IAutoMovieJointRig<ChainJoint> = {
+  parents: {
+    base: null,
+    mid1: "base",
+    mid2: "mid1",
+    mid3: "mid2",
+    neck: "mid3",
+    tip: "neck",
+    aux: "tip",
+    leftMount: "mid3",
+    leftArm: "leftMount",
+    rightMount: "mid3",
+    rightArm: "rightMount",
+  },
+  main: new Set<ChainJoint>(["base", "mid1", "tip", "leftArm", "rightArm"]),
+  canonicalize: canonicalKey,
+  namings: [
+    table("Alpha", [
+      ["seg", "base"],
+      ["seg.001", "mid1"],
+      ["seg.002", "mid2"],
+      ["seg.003", "mid3"],
+      ["seg.004", "neck"],
+      ["seg.006", "tip"],
+      ["aux", "aux"],
+      ["mount.l", "leftMount"],
+      ["arm.l", "leftArm"],
+      ["mount.r", "rightMount"],
+      ["arm.r", "rightArm"],
+    ]),
+    table("Beta", [
+      ["B_Base", "base"],
+      ["B_Mid1", "mid1"],
+      ["B_Mid2", "mid2"],
+      ["B_Mid3", "mid3"],
+      ["B_Neck", "neck"],
+      ["B_Tip", "tip"],
+      ["B_Aux", "aux"],
+      ["B_L_Mount", "leftMount"],
+      ["B_L_Arm", "leftArm"],
+      ["B_R_Mount", "rightMount"],
+      ["B_R_Arm", "rightArm"],
+    ]),
+    table("Gamma", [
+      ["g:Base", "base"],
+      ["g:Pelvis", "base"],
+      ["g:Seg", "mid1"],
+      ["g:Mid2", "mid2"],
+      ["g:Mid3", "mid3"],
+      ["g:Neck", "neck"],
+      ["g:Tip", "tip"],
+      ["g:Aux", "aux"],
+      ["g:LeftMount", "leftMount"],
+      ["g:LeftArm", "leftArm"],
+      ["g:RightMount", "rightMount"],
+      ["g:RightArm", "rightArm"],
+    ]),
+    table(
+      "StrictComplete",
+      [
+        ["strict_base", "base"],
+        ["strict_mid1", "mid1"],
+        ["strict_tip", "tip"],
+        ["strict_left_arm", "leftArm"],
+        ["strict_right_arm", "rightArm"],
+      ],
+      true,
+    ),
+  ],
+};
+
+function claim(rig: readonly (readonly [string, string | null, ...unknown[]])[]): Map<ChainJoint, number[]> {
   const names: string[] = rig.map(([name]): string => name);
   return claimJoints(
     names,
     rig.map(([, parent]): number | undefined => (parent === null ? undefined : names.indexOf(parent))),
-    HUMANOID_RIG,
+    CALLER_RIG,
   );
 }
 
-/** Both legs and arms below the given torso names. */
-function limbs(
-  hips: string,
-  chest: string,
-  name: (part: "shoulder" | "upperArm" | "lowerArm" | "hand" | "upperLeg" | "lowerLeg" | "foot" | "toes", side: "left" | "right") => string,
-): Rig {
-  return (["left", "right"] as const).flatMap((side): Rig => [
-    [name("shoulder", side), chest, `${side}Shoulder`],
-    [name("upperArm", side), name("shoulder", side), `${side}UpperArm`],
-    [name("lowerArm", side), name("upperArm", side), `${side}LowerArm`],
-    [name("hand", side), name("lowerArm", side), `${side}Hand`],
-    [name("upperLeg", side), hips, `${side}UpperLeg`],
-    [name("lowerLeg", side), name("upperLeg", side), `${side}LowerLeg`],
-    [name("foot", side), name("lowerLeg", side), `${side}Foot`],
-    [name("toes", side), name("foot", side), `${side}Toes`],
-  ]);
-}
-
-// Joint names as each tool writes them, from the mapping files the tables port.
 const RIGS: Record<string, Rig> = {
-  Rigify: [
-    ["spine", null, "hips"], ["spine.001", "spine", "spine"], ["spine.002", "spine.001", "chest"],
-    ["spine.003", "spine.002", "upperChest"], ["spine.004", "spine.003", "neck"], ["spine.006", "spine.004", "head"],
-    ...limbs("spine", "spine.003", (part, side): string =>
-      `${{ shoulder: "shoulder", upperArm: "upper_arm", lowerArm: "forearm", hand: "hand", upperLeg: "thigh", lowerLeg: "shin", foot: "foot", toes: "toe" }[part]}.${side === "left" ? "L" : "R"}`),
+  Alpha: [
+    ["seg", null, "base"],
+    ["seg.001", "seg", "mid1"],
+    ["seg.002", "seg.001", "mid2"],
+    ["seg.003", "seg.002", "mid3"],
+    ["seg.004", "seg.003", "neck"],
+    ["seg.006", "seg.004", "tip"],
+    ["mount.L", "seg.003", "leftMount"],
+    ["arm.L", "mount.L", "leftArm"],
+    ["mount.R", "seg.003", "rightMount"],
+    ["arm.R", "mount.R", "rightArm"],
   ],
-  "Character Creator": [
-    ["CC_Base_Hip", null, "hips"], ["CC_Base_Waist", "CC_Base_Hip", "spine"], ["CC_Base_Spine01", "CC_Base_Waist", "chest"],
-    ["CC_Base_Spine02", "CC_Base_Spine01", "upperChest"], ["CC_Base_NeckTwist01", "CC_Base_Spine02", "neck"], ["CC_Base_Head", "CC_Base_NeckTwist01", "head"],
-    ...limbs("CC_Base_Hip", "CC_Base_Spine02", (part, side): string =>
-      `CC_Base_${side === "left" ? "L" : "R"}_${{ shoulder: "Clavicle", upperArm: "Upperarm", lowerArm: "Forearm", hand: "Hand", upperLeg: "Thigh", lowerLeg: "Calf", foot: "Foot", toes: "ToeBase" }[part]}`),
+  Beta: [
+    ["B_Base", null, "base"],
+    ["B_Mid1", "B_Base", "mid1"],
+    ["B_Mid2", "B_Mid1", "mid2"],
+    ["B_Mid3", "B_Mid2", "mid3"],
+    ["B_Neck", "B_Mid3", "neck"],
+    ["B_Tip", "B_Neck", "tip"],
+    ["B_L_Mount", "B_Mid3", "leftMount"],
+    ["B_L_Arm", "B_L_Mount", "leftArm"],
+    ["B_R_Mount", "B_Mid3", "rightMount"],
+    ["B_R_Arm", "B_R_Mount", "rightArm"],
   ],
-  Mixamo: [
-    ["mixamorig:Hips", null, "hips"], ["mixamorig:Spine", "mixamorig:Hips", "spine"], ["mixamorig:Spine1", "mixamorig:Spine", "chest"],
-    ["mixamorig:Spine2", "mixamorig:Spine1", "upperChest"], ["mixamorig:Neck", "mixamorig:Spine2", "neck"], ["mixamorig:Head", "mixamorig:Neck", "head"],
-    ...limbs("mixamorig:Hips", "mixamorig:Spine2", (part, side): string =>
-      `mixamorig:${side === "left" ? "Left" : "Right"}${{ shoulder: "Shoulder", upperArm: "Arm", lowerArm: "ForeArm", hand: "Hand", upperLeg: "UpLeg", lowerLeg: "Leg", foot: "Foot", toes: "ToeBase" }[part]}`),
+  Gamma: [
+    ["g:Base", null, "base"],
+    ["g:Seg", "g:Base", "mid1"],
+    ["g:Mid2", "g:Seg", "mid2"],
+    ["g:Mid3", "g:Mid2", "mid3"],
+    ["g:Neck", "g:Mid3", "neck"],
+    ["g:Tip", "g:Neck", "tip"],
+    ["g:LeftMount", "g:Mid3", "leftMount"],
+    ["g:LeftArm", "g:LeftMount", "leftArm"],
+    ["g:RightMount", "g:Mid3", "rightMount"],
+    ["g:RightArm", "g:RightMount", "rightArm"],
   ],
 };
 
 describe("claimJoints", (): void => {
   for (const [convention, rig] of Object.entries(RIGS))
-    test(`reads every bone of a ${convention} rig`, (): void => {
-      const claims: Map<string, number[]> = claim(rig);
-      for (const [place, [name, , bone]] of rig.entries())
-        assert.deepEqual(claims.get(bone), [place], name);
+    test(`reads every joint of caller convention ${convention}`, (): void => {
+      const claims: Map<ChainJoint, number[]> = claim(rig);
+      for (const [place, [name, , joint]] of rig.entries())
+        assert.deepEqual(claims.get(joint), [place], name);
       assert.equal(claims.size, rig.length);
     });
 
   test("lists every claimant of one slot in node order", (): void => {
     assert.deepEqual(
-      [...claim([["Hips", null], ["Spine", "Hips"], ["pelvis", null]])],
-      [["hips", [0, 2]], ["spine", [1]]],
+      [...claim([["g:Base", null], ["g:Seg", "g:Base"], ["g:Pelvis", null]])],
+      [["base", [0, 2]], ["mid1", [1]]],
     );
   });
 
-  test("a misplaced optional bone costs its convention no required point", (): void => {
-    // Rigify names the hips `spine` and the spine `spine.001`, which makes two
-    // required bones in order. Were the jaw between them allowed to hide the
-    // hips, Rigify would keep one point and lose to every convention that reads
-    // `spine` as the spine.
+  test("a misplaced optional joint costs its convention no main point", (): void => {
+    // Alpha names base `seg` and mid1 `seg.001` (two main joints in order).
+    // Even with optional `aux` placed between them, Alpha keeps both main points.
     assert.deepEqual(
-      [...claim([["spine", null], ["jaw", "spine"], ["spine.001", "jaw"]])],
-      [["hips", [0]], ["jaw", [1]], ["spine", [2]]],
+      [...claim([["seg", null], ["aux", "seg"], ["seg.001", "aux"]])],
+      [["base", [0]], ["aux", [1]], ["mid1", [2]]],
     );
   });
 
   test("reads a part of a body that has no main joint", (): void => {
     assert.deepEqual(
-      [...claim([["Chest", null], ["Neck", "Chest"], ["LeftShoulder", "Chest"]])],
-      [["chest", [0]], ["neck", [1]], ["leftShoulder", [2]]],
+      [...claim([["B_Mid2", null], ["B_Neck", "B_Mid2"], ["B_L_Mount", "B_Mid2"]])],
+      [["mid2", [0]], ["neck", [1]], ["leftMount", [2]]],
     );
-    assert.deepEqual([...claim([["Chest", null], ["Head", "Chest"]])], [["chest", [0]], ["head", [1]]]);
+    assert.deepEqual(
+      [...claim([["B_Mid2", null], ["B_Tip", "B_Mid2"]])],
+      [["mid2", [0]], ["tip", [1]]],
+    );
+  });
+
+  test("skips a complete convention when a main joint is missing and matches when all are present", (): void => {
+    assert.equal(
+      claim([["strict_base", null], ["strict_mid1", "strict_base"], ["strict_tip", "strict_mid1"]]).size,
+      0,
+    );
+    assert.deepEqual(
+      [
+        ...claim([
+          ["strict_base", null],
+          ["strict_mid1", "strict_base"],
+          ["strict_tip", "strict_mid1"],
+          ["strict_left_arm", "strict_mid1"],
+          ["strict_right_arm", "strict_mid1"],
+        ]),
+      ],
+      [
+        ["base", [0]],
+        ["mid1", [1]],
+        ["tip", [2]],
+        ["leftArm", [3]],
+        ["rightArm", [4]],
+      ],
+    );
   });
 
   test("reads any body by its own conventions, whatever their order", (): void => {
@@ -100,9 +229,9 @@ describe("claimJoints", (): void => {
       const horse: IAutoMovieJointRig = {
         parents: { back: null, withers: "back", cannon: "withers" },
         main: new Set(["cannon"]),
-        namings: tables.map((table: Record<string, string>): IAutoMovieJointRig["namings"][number] => ({
+        namings: tables.map((entries: Record<string, string>): IAutoMovieJointRig["namings"][number] => ({
           name: "table",
-          jointOf: (name: string): string | undefined => table[name],
+          jointOf: (name: string): string | undefined => entries[name],
         })),
       };
       // The clinic places three joints and the farm two.
@@ -112,8 +241,55 @@ describe("claimJoints", (): void => {
     }
   });
 
-  test("claims nothing for names no convention knows or nodes that cannot be bones", (): void => {
+  test("scores distinct joints rather than distinct input spellings", (): void => {
+    const rig: IAutoMovieJointRig<"A" | "B"> = {
+      parents: { A: null, B: null },
+      main: new Set<"A" | "B">(["A", "B"]),
+      namings: [
+        {
+          name: "duplicate-A",
+          jointOf: (name: string): "A" | "B" | undefined =>
+            name === "n0" || name === "n1" ? "A" : undefined,
+        },
+        {
+          name: "distinct-AB",
+          jointOf: (name: string): "A" | "B" | undefined =>
+            name === "n0" ? "A" : name === "n1" ? "B" : undefined,
+        },
+      ],
+    };
+    // [A, A] scores 1 distinct joint; [A, B] scores 2 and wins without losing B.
+    assert.deepEqual(
+      [...claimJoints(["n0", "n1"], [undefined, undefined], rig)],
+      [["A", [0]], ["B", [1]]],
+    );
+  });
+
+  test("claims nothing for names no convention knows, null nodes, or cyclic parents", (): void => {
     assert.equal(claim([["lamp", null], ["shade", "lamp"]]).size, 0);
-    assert.equal(claimJoints([null, null], [undefined, 0], HUMANOID_RIG).size, 0);
+    assert.equal(claimJoints([null, null], [undefined, 0], CALLER_RIG).size, 0);
+
+    // Explicit cycle policy: neither rig cycles nor node cycles ever score as valid roots.
+    const selfCycleRig: IAutoMovieJointRig<"a" | "b"> = {
+      parents: { a: "b", b: "a" },
+      main: new Set<"a" | "b">(["a"]),
+      namings: [{ name: "loop", jointOf: (name: string): "a" | "b" | undefined => (name === "a" ? "a" : undefined) }],
+    };
+    assert.deepEqual([...claimJoints(["x", "y", "a"], [1, 0, 1], selfCycleRig)], []);
+
+    const absentCycleRig: IAutoMovieJointRig<"a" | "b"> = {
+      parents: { a: "b", b: "b" },
+      main: new Set<"a" | "b">(["a"]),
+      namings: [{ name: "loop", jointOf: (name: string): "a" | "b" | undefined => (name === "a" ? "a" : undefined) }],
+    };
+    assert.deepEqual([...claimJoints(["x", "y", "a"], [undefined, 0, 1], absentCycleRig)], []);
+
+    // Node cycle above a valid root joint is also rejected rather than treated as root.
+    const validRootRig: IAutoMovieJointRig<"a"> = {
+      parents: { a: null },
+      main: new Set<"a">(["a"]),
+      namings: [{ name: "root", jointOf: (name: string): "a" | undefined => (name === "a" ? "a" : undefined) }],
+    };
+    assert.deepEqual([...claimJoints(["x", "y", "a"], [1, 0, 1], validRootRig)], []);
   });
 });

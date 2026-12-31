@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
+import type { AutoMovieArchetypeCableCar } from "../models/vehicles/rail/AutoMovieArchetypeCableCar";
 
 /** The sizes are estimates that an author can state over. */
 export const CABLE_CAR_REFERENCE: Readonly<

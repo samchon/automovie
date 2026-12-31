@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
@@ -43,9 +43,9 @@ export function weighHumanFaceTone(
 ): void {
   const v: number = 1000 * y;
   const height: number = face.eye[1] - face.mouthLine;
-  const bare: number = U.smoothstepBetween(-0.8, 0.1, facing) *
-    U.smoothstepBetween(face.menton - 0.35 * height, face.menton + 0.15 * height, v) *
-    U.smoothstepBetween(face.foreheadTop + 0.35 * height, face.foreheadTop - 0.1 * height, v);
+  const bare: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.8, 0.1, facing) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(face.menton - 0.35 * height, face.menton + 0.15 * height, v) *
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(face.foreheadTop + 0.35 * height, face.foreheadTop - 0.1 * height, v);
   if (bare === 0) {
     out[0] = 0;
     out[1] = 0;
@@ -71,7 +71,7 @@ export function weighHumanFaceTone(
     height);
   out[1] =
     bare * SHADE * (1 -
-    U.smoothstepBetween(0.5, 1.5, Math.abs(lid))) * AutoMovieGeometryMath.exp(-under * under);
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.5, 1.5, Math.abs(lid))) * AutoMovieGeometryMath.exp(-under * under);
 }
 
 function bell(a: number, b: number): number {

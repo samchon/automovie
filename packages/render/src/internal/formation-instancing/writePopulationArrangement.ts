@@ -27,17 +27,22 @@ export function writePopulationArrangement(
       // The levels share the matrices.
       const [mesh] = tiers.values();
       const array: THREE.TypedArray | undefined = mesh?.instanceMatrix.array;
-      for (const [index, { slot, positionAt }] of members.entries()) {
-        const designed: ReturnType<typeof positionAt> = positionAt(arrangement);
-        offset(designed, point);
+      for (const [index, member] of members.entries()) {
+        const { slot, place } = member;
+        const standing: typeof member.standing = place.stand(arrangement);
+        offset(standing.position, point);
         if (arrangement !== null) bounds.expandByPoint(point);
-        if (mesh === undefined || excepted?.has(slot.slot)) continue;
+        if (excepted?.has(slot.slot)) {
+          member.standing = standing;
+          continue;
+        }
+        if (mesh === undefined) continue;
         if (translateOnly && array !== undefined) {
           const base: number = index * 16;
           array[base + 12] = mirrored ? -point.x : point.x;
           array[base + 13] = point.y;
           array[base + 14] = point.z;
-        } else mesh.setMatrixAt(index, matrix(slot, designed, point, mirrored));
+        } else mesh.setMatrixAt(index, matrix(slot, standing.turn, point, mirrored));
       }
       if (mesh === undefined) continue;
       for (const tier of tiers.values()) {

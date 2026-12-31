@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 
 /** One layout of each prop. The sizes are estimates that an author can state over. */
 export const TABLETOP_SOCIAL_PROPS_REFERENCE: Readonly<{

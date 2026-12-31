@@ -1,8 +1,6 @@
-import fs from "node:fs";
 import path from "node:path";
 
-import type { IContractLocation } from "../IContractLocation";
-import { createContractDirectory } from "./createContractDirectory";
+import type { IStory } from "../manuscript/IStory";
 
 /**
  * Checks whether an optional checklist exists at its citation address.
@@ -11,10 +9,10 @@ import { createContractDirectory } from "./createContractDirectory";
  * Returns: Whether the current installation supplies the checklist.
  */
 export function hasStoryContract(
-  contracts: IContractLocation,
+  contracts: IStory,
   file: string,
 ): boolean {
-  return fs.existsSync(
-    path.join(createContractDirectory(contracts, "shared"), file),
+  return contracts.hasContract(
+    path.join(contracts.contractTree("shared").directory, file),
   );
 }

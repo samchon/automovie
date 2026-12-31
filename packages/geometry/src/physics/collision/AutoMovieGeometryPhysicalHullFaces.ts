@@ -77,7 +77,7 @@ export namespace AutoMovieGeometryPhysicalHullFaces {
    *
    * @param source The source hull record.
    * @param by The offset subtracted from every vertex and plane, metres.
-   * @returns The translated hull record with flat plane and edge tables.
+   * @returns The translated hull record with fresh lazy plane and edge tables.
    */
   export function shiftHull(
     source: IAutoMoviePhysicalHullFaces.IHull,
@@ -89,10 +89,11 @@ export namespace AutoMovieGeometryPhysicalHullFaces {
   /**
    * Derive the hull of reflected points from their source's hull.
    *
-   * Face order and tolerance stay the source's; normals reflect and loops are
-   * reordered on the reflected coordinates.
+   * Face order and tolerance stay the source's. Normals reflect, and loops run
+   * backwards from the corner at which `build` starts a loop of that normal. A
+   * corner without its reflected point raises a RangeError.
    *
-   * @param points The source's points reflected by `mirrorX`.
+   * @param points The source's points reflected by `mirrorX`, in their order.
    * @param source The hull of the source points.
    * @returns The hull of `points`.
    */

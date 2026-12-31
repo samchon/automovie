@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -26,15 +26,20 @@ export function detailForestAxe(): AutoMovieArchetypeDetail.ISelection<LongImple
     flat: number,
   ) => {
     const x = (share: number) => scaled(
-      0.5 * share,
+      scaled<LongImplementDrawDimension>(0.5, share),
       sum(scaled(ofThick, thick), scaled(ofBit, bit)),
     );
-    const z = (share: number) => scaled(0.5 * share * deep, edge);
+    const z = (share: number) =>
+      scaled(
+        scaled<LongImplementDrawDimension>(scaled<LongImplementDrawDimension>(0.5, share), deep),
+        edge,
+      );
+    const back = scaled(-1, z(flat));
     return {
       y: sum(scaled(ofCheek, cheek), scaled(ofLength, length)),
       corners: [
-        [x(-0.7), z(-1)], [x(0.7), z(-1)], [x(1), z(-flat)], [x(1), z(flat)],
-        [x(0.7), z(1)], [x(-0.7), z(1)], [x(-1), z(flat)], [x(-1), z(-flat)],
+        [x(-0.7), z(-1)], [x(0.7), z(-1)], [x(1), back], [x(1), z(flat)],
+        [x(0.7), z(1)], [x(-0.7), z(1)], [x(-1), z(flat)], [x(-1), back],
       ] as const,
     };
   };

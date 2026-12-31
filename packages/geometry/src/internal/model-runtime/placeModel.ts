@@ -16,29 +16,40 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
+import { admitBicubicAtlas } from "../bicubic-atlas/admitBicubicAtlas";
 import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import { familyFinding } from "../family/familyFinding";
+import { findingSegments } from "../family/findingSegments";
 import { modelClearance } from "../model-clearance/modelClearance";
 import { mountClearance } from "../model-clearance/mountClearance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { extrusionRings } from "../model-form/extrusionRings";
 import { mirrorOutline } from "../model-form/mirrorOutline";
+import { orderLoft } from "../model-form/orderLoft";
 import { sizingWeight } from "../model-form/sizingWeight";
 import { torusPlan } from "../model-form/torusPlan";
 import { weighedExtrusion } from "../model-form/weighedExtrusion";
 import { scatteredForm } from "../model-pattern/scatteredForm";
 import { movedSkin } from "../model-skin/movedSkin";
 import { skinForm } from "../model-skin/skinForm";
+import { validateExtents } from "../model-validation/validateExtents";
+import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 import type { TellWrap } from "../model-wrapping/TellWrap";
 import { drapeForms } from "../model-wrapping/drapeForms";
 import { overForms } from "../model-wrapping/overForms";
 import { strapForms } from "../model-wrapping/strapForms";
+import { linkPlace } from "../rig-pose/linkPlace";
+import { linkTurn } from "../rig-pose/linkTurn";
+import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
+import { of } from "../rigid-transforms/transform/of";
 import { solveUnknowns } from "../unknown-measures/solveUnknowns";
 import { add } from "../vectors/vector3";
 import type { IModelImages } from "./IModelImages";
 import type { IModelInput } from "./IModelInput";
+import type { IModelPartBinding } from "./IModelPartBinding";
 import type { IModelPlacement } from "./IModelPlacement";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
@@ -46,11 +57,7 @@ import { bendModel } from "./bendModel";
 import { checkModelClosure } from "./checkModelClosure";
 import { equationRows } from "./equationRows";
 import { expandModel } from "./expandModel";
-import { formedExtrusion } from "./formedExtrusion";
-import { formedForms } from "./formedForms";
-import { formingTarget } from "./formingTarget";
 import { invertFrame } from "./invertFrame";
-import { matchFormingShape } from "./matchFormingShape";
 import { mirrorAxis } from "./mirrorAxis";
 import { mirrorForm } from "./mirrorForm";
 import { mirrorFrame } from "./mirrorFrame";
@@ -62,6 +69,8 @@ import { movingParts } from "./movingParts";
 import { nestedForms } from "./nestedForms";
 import { placementExtent } from "./placementExtent";
 import { prepareSizingMass } from "./prepareSizingMass";
+import { reshapeModelForms } from "./reshapeModelForms";
+import { terminateSpan } from "./terminateSpan";
 
 /**
  * Place every part that can be placed. A part whose shape or place cannot be read is
@@ -79,6 +88,7 @@ export function placeModel(
   input: IModelInput;
   images: IModelImages;
   placed: Map<string, IModelPlacement>;
+  rootTransform?: IAutoMovieTransform;
   anchor: (
     a: IAutoMovieModelAnchor,
     measure?: (length: number, aperture: number) => void,
@@ -86,6 +96,7 @@ export function placeModel(
   /** The place in the declaration of an entry of one of its lists. */
   path: (node: object) => Path;
   partPath: (id: string) => Path;
+  courses?: ReturnType<typeof expandModel>["courses"];
 } {
   const expanded = expandModel(source, issues);
   const { frame: copy } = expanded;
@@ -250,13 +261,47 @@ export function placeModel(
   }
   const { mount, clear } = input;
   if (input.origin || input.stands || mount) {
+    const rigLinks: ReadonlySet<string> = new Set(
+      input.skinRig?.rig.links.map(({ id }) => id) ?? [],
+    );
     const origin: IAutoMovieVector3 = (input.origin &&
       issues.attempt("model.assembly", ["origin"], () => anchor(input.origin!).translation)) ?? { x: 0, y: 0, z: 0 };
     const support: readonly IModelPlacement[] = standing(input.stands);
+    let extentSupport: readonly IModelPlacement[] = support;
+    if (
+      input.skinRig &&
+      support.some(
+        (item) =>
+          item.binding?.attachedBone !== null &&
+          item.binding?.attachedBone !== undefined &&
+          rigLinks.has(item.binding.attachedBone),
+      )
+    ) {
+      try {
+        const posed = prepareRigPoser(input.skinRig);
+        const boneFrames: Map<string, IAutoMovieTransform> = new Map();
+        posed.rig.links.forEach(({ id }, idx) => {
+          boneFrames.set(
+            id,
+            of(linkPlace(posed.rest.frames, idx), linkTurn(posed.rest.frames, idx)),
+          );
+        });
+        extentSupport = support.map((item) => {
+          const bone: string | null | undefined = item.binding?.attachedBone;
+          const carrier: IAutoMovieTransform | undefined =
+            bone !== null && bone !== undefined ? boneFrames.get(bone) : undefined;
+          return carrier
+            ? { ...item, frame: compose(carrier, item.frame) }
+            : item;
+        });
+      } catch {
+        // Invalid rig is reported by rig validation; fall back to local frames.
+      }
+    }
     const shift: IAutoMovieVector3 = {
       x: -origin.x,
-      y: support.length
-        ? -placementExtent(support).min.y
+      y: extentSupport.length
+        ? -placementExtent(extentSupport).min.y
         : 0,
       z: -origin.z,
     };
@@ -268,21 +313,41 @@ export function placeModel(
     const transform: IAutoMovieTransform = moved
       ? { ...at, translation: add(at.translation, moved) }
       : at;
-    // Keep local frames available to dependent anchors. Move each final frame once.
-    for (const [name, item] of ordered)
-      ordered.set(name, item.element.shape.type === "skin"
-        ? { ...item, forms: item.forms.map((form) => movedSkin(form, transform)) }
-        : { ...item, frame: compose(transform, item.frame) });
+    // Keep local frames available to dependent anchors. Move each final frame once;
+    // parts rigidly attached to a rig bone keep their bone-local transform because
+    // the rig root itself moves by `transform`.
+    for (const [name, item] of ordered) {
+      if (item.element.shape.type === "skin") {
+        ordered.set(name, {
+          ...item,
+          forms: item.forms.map((form) => movedSkin(form, transform)),
+        });
+      } else if (
+        item.binding?.attachedBone !== null &&
+        item.binding?.attachedBone !== undefined &&
+        rigLinks.has(item.binding.attachedBone)
+      ) {
+        ordered.set(name, item);
+      } else {
+        ordered.set(name, {
+          ...item,
+          moved: true,
+          frame: compose(transform, item.frame),
+        });
+      }
+    }
     return {
       input: compiled,
       images: moveImages(images, transform),
       placed: ordered,
+      rootTransform: transform,
       anchor: (a, measure) => compose(transform, anchor(a, measure)),
       path,
       partPath,
+      courses: expanded.courses,
     };
   }
-  return { input: compiled, images, placed: ordered, anchor, path, partPath };
+  return { input: compiled, images, placed: ordered, anchor, path, partPath, courses: expanded.courses };
 
   /** The parts whose lowest point comes to the floor. Where no named one is there, all of them. */
   function standing(stands: IModelInput["stands"]): readonly IModelPlacement[] {
@@ -381,22 +446,24 @@ export function placeModel(
   function attempted(
     at: ReadonlyMap<string, number>, read: () => readonly number[],
   ): { rows: readonly number[] | null; reads: ReadonlySet<string> } {
-    const changed: readonly string[] = [...at.keys()].filter(
-      (id) => at.get(id) !== values.get(id),
-    );
-    // The solver goes on writing its own table.
-    values = new Map(at);
-    for (const [part, ids] of reads)
-      if (changed.some((id) => ids.has(id))) {
-        placed.delete(part);
-        reads.delete(part);
+    const changed: string[] = [];
+    for (const [id, val] of at)
+      if (val !== values.get(id)) changed.push(id);
+    if (changed.length > 0 || at.size !== values.size) {
+      // The solver goes on writing its own table.
+      values = new Map(at);
+      if (changed.length > 0) {
+        for (const [part, ids] of reads)
+          if (changed.some((id) => ids.has(id))) {
+            placed.delete(part);
+            reads.delete(part);
+          }
+        for (const [name, one] of named)
+          if (changed.some((id) => one.reads.has(id)))
+            named.delete(name);
+        weigh = prepareSizingMass(input, elements, place);
       }
-    for (const [name, one] of named)
-      if (
-      changed.some((id) => one.reads.has(id))
-    )
-      named.delete(name);
-    weigh = prepareSizingMass(input, elements, place);
+    }
     const errors: number = issues.errors.length;
     const warnings: number = issues.warnings.length;
     const blocked: ReadonlySet<string> = new Set(issues.blocked.keys());
@@ -548,9 +615,22 @@ export function placeModel(
       if (source.nested || source.bend || source.formed || source.element.shape.type === "skin" ||
         bends.has(name) || formings.has(name))
         throw new RangeError("A mirror image needs one rigid element.");
+      const mirroredBinding: IModelPartBinding | undefined =
+        source.binding === undefined
+          ? undefined
+          : {
+              ...source.binding,
+              ...(source.binding.attachedBone !== null &&
+                source.binding.attachedBone !== undefined && {
+                  attachedBone:
+                    image.mirror.contacts.get(source.binding.attachedBone) ??
+                    source.binding.attachedBone,
+                }),
+            };
       const item: IModelPlacement = {
         ...source,
         element: { ...source.element, id: name },
+        ...(mirroredBinding !== undefined && { binding: mirroredBinding }),
         frame: mirrorFrame(source.frame, image.mirror, "x"),
         forms: source.forms.map(mirrorForm),
         image,
@@ -558,8 +638,11 @@ export function placeModel(
       placed.set(name, item);
       return item;
     }
+    const binding: IModelPartBinding | undefined = input.partBindings?.[index];
     const link = connections.get(name);
     let shape: IAutoMovieModelShape = resolve(element.shape);
+    if ((shape.type === "strut" || shape.type === "path") && shape.surfaceEnds)
+      shape = terminateSpan(shape, place, { issues, path: [...partPath(name), "shape"] });
     const weight = sizingWeight(shape);
     if (weight) {
       const mass = weigh(weight);
@@ -604,8 +687,14 @@ export function placeModel(
       if (link) issues.tell("model.assembly", "unsupported", path(link),
         `Wrapped part ${name} already determines its placement`, name);
       const own: Path = ["parts", index, "shape"];
-      const tell: TellWrap = (kind, field, reason, value = null) =>
-        issues.tell("model.assembly", kind, [...own, field], reason, value);
+      const tell: TellWrap = (kind, field, reason, value, ordinal) =>
+        issues.tell(
+          "model.assembly",
+          kind,
+          ordinal === undefined ? [...own, field] : [...own, field, "anchors", ordinal],
+          reason,
+          value ?? null,
+        );
       let forms: readonly IModelForm[];
       if (shape.type === "drape")
         forms = drapeForms(shape, place, anchor, tell);
@@ -676,32 +765,66 @@ export function placeModel(
       const { clear: _clear, ...bar } = shape;
       shape = bar;
     }
-    const forms: readonly IModelForm[] = nested
-      ? nestedForms(nested, element.envelope, (reason) =>
-          issues.tell(
-            "model.assembly",
-            "unsupported",
-            ["parts", index, "shape", "model"],
-            reason,
-            name,
-          ),
-        )
-      : build(shape, !!input.physics && !element.drawn, index);
+    const forms: readonly IModelForm[] = binding?.geometry !== undefined
+      ? directForms(binding.geometry, index)
+      : nested
+        ? nestedForms(nested, element.envelope, (reason) =>
+            issues.tell(
+              "model.assembly",
+              "unsupported",
+              ["parts", index, "shape", "model"],
+              reason,
+              name,
+            ),
+          )
+        : build(shape, !!input.physics && !element.drawn, index);
     const stated = bends.get(name);
     const bend = stated &&
       issues.attempt("model.bend", path(stated), () => bendModel(stated, shape, forms));
     const forming = formings.get(name);
     const formed = forming &&
-      issues.attempt("model.assembly", [...path(forming), "rows"], () => reshaped(forming, shape, forms, index));
+      issues.attempt("model.assembly", [...path(forming), "rows"], () =>
+        reshapeModelForms(forming, shape, forms, path(forming), issues, resolve,
+          (other) => build(other, false, index)),
+      );
     if (stated || forming) tried.add(name);
+    let initialFrame: IAutoMovieTransform = identity();
+    if (binding?.transform) {
+      const collector: AutoMovieGeometryViolationCollector =
+        new AutoMovieGeometryViolationCollector();
+      validateTransformScalars({
+        transform: binding.transform,
+        path: "$input.transform",
+        label: "model part transform",
+        collector,
+      });
+      const check = collector.toValidation();
+      if (check.success) {
+        initialFrame = binding.transform;
+      } else {
+        for (const error of check.errors) {
+          issues.tell(
+            "model.assembly",
+            "range",
+            ["parts", index, ...findingSegments(error.path)],
+            error.reason,
+            typeof error.value === "number" || typeof error.value === "string"
+              ? error.value
+              : null,
+          );
+        }
+      }
+    }
+    let wasMoved: true | undefined;
     const item: IModelPlacement = {
       ...(bend && { bend }),
       ...(formed && { formed: true }),
       ...(nested && { nested }),
+      ...(binding !== undefined && { binding }),
       element: shape === element.shape ? element : { ...element, shape },
       ...(element.shape.type === "extrusion" && element.shape.wall && { wall: element.shape.wall.thickness }),
       forms: formed ?? forms,
-      frame: identity(),
+      frame: initialFrame,
     };
     if (link) {
       if (
@@ -726,14 +849,21 @@ export function placeModel(
         unknown,
       );
       item.frame = compose(target, invertFrame(own));
+      wasMoved = true;
     }
     if (!link && shape.type !== "strut" && shape.type !== "plate" && shape.type !== "oval" &&
-      shape.type !== "path" && shape.type !== "convex" && shape.type !== "loft")
-      item.frame = copy(element, anchor) ?? item.frame;
+      shape.type !== "path" && shape.type !== "convex" && shape.type !== "loft") {
+      const copiedFrame: IAutoMovieTransform | undefined = copy(element, anchor);
+      if (copiedFrame !== undefined) {
+        item.frame = copiedFrame;
+        wasMoved = true;
+      }
+    }
+    const finalItem: IModelPlacement = wasMoved ? { ...item, moved: true } : item;
     const members = moving.groups.get(name);
     if (!members || !clear) {
-      placed.set(name, item);
-      return item;
+      placed.set(name, finalItem);
+      return finalItem;
     }
     // Resolve obstacles outside the temporary frames of a hanging group. One that is
     // left out blocks nothing.
@@ -744,8 +874,8 @@ export function placeModel(
     );
     const kept = { ...clear, parts };
     if (issues.blocked.has(name)) throw issues.lost(name);
-    placed.set(name, item);
-    const group: IModelPlacement[] = [item];
+    placed.set(name, finalItem);
+    const group: IModelPlacement[] = [finalItem];
     for (const id of members) {
       try {
         group.push(place(id));
@@ -770,62 +900,72 @@ export function placeModel(
       // What was read of the group before stands where the group hung then.
       named.clear();
     }
-    return item;
+    return finalItem;
   }
 
-  /** The forms of a part with the targets of its other shapes, each read in the axes of its own. */
-  function reshaped(
-    forming: IAutoMovieModelForming,
-    own: IAutoMovieModelShape,
-    forms: readonly IModelForm[],
+  function directForms(
+    geometry: NonNullable<IModelPartBinding["geometry"]>,
     index: number,
   ): readonly IModelForm[] {
-    const resolved: {
-      readonly row: number;
-      readonly name: string;
-      readonly shape: IAutoMovieModelShape;
-    }[] = forming.rows.flatMap(({ shape }, k) => {
-      if (!shape) return [];
-      const at: Path = [...path(forming), "rows", k, "shape"];
-      const next = issues.attempt("model.assembly", at, () =>
-        matchFormingShape(resolve(shape), own),
-      );
-      return next
-        ? [{ row: k, name: formingTarget(forming.id, k), shape: next }]
-        : [];
-    });
-    const tell = (name: string, reason: string): void =>
-      issues.tell(
-        "model.assembly",
-        "unsupported",
-        [...path(forming), "rows"],
-        reason,
-        name,
-      );
-    if (own.type === "extrusion" && !own.course && own.depth !== undefined) {
-      const extruded: readonly IModelForm[] | null = formedExtrusion(
-        own,
-        forms,
-        resolved,
-        (row, run) =>
-          issues.attempt(
+    if (geometry.type === "primitive") {
+      const collector: AutoMovieGeometryViolationCollector =
+        new AutoMovieGeometryViolationCollector();
+      validateExtents(geometry.shape, "$input.shape", collector);
+      const report = collector.toValidation();
+      if (!report.success) {
+        for (const error of report.errors)
+          issues.tell(
             "model.assembly",
-            [...path(forming), "rows", row, "shape"],
-            run,
-          ),
-        tell,
-      );
-      if (extruded !== null) return extruded;
+            "range",
+            ["parts", index, "geometry", ...findingSegments(error.path)],
+            error.reason,
+            typeof error.value === "number" || typeof error.value === "string"
+              ? error.value
+              : null,
+          );
+        throw issues;
+      }
+    } else if (geometry.type === "bicubic-atlas") {
+      const admitted = admitBicubicAtlas(geometry);
+      for (const warning of admitted.warnings ?? [])
+        issues.warn(
+          "model.assembly",
+          "range",
+          ["parts", index, "geometry", ...findingSegments(warning.path)],
+          warning.reason,
+          typeof warning.value === "number" || typeof warning.value === "string"
+            ? warning.value
+            : null,
+          warning.fix,
+        );
+      if (!admitted.success) {
+        for (const error of admitted.errors)
+          issues.tell(
+            "model.assembly",
+            "range",
+            ["parts", index, "geometry", ...findingSegments(error.path)],
+            error.reason,
+            typeof error.value === "number" || typeof error.value === "string"
+              ? error.value
+              : null,
+          );
+        if (admitted.errors.some((error) => error.path === "$input"))
+          throw issues;
+      }
     }
-    const shapes = resolved.flatMap(({ row, name, shape }) => {
-      const at: Path = [...path(forming), "rows", row, "shape"];
-      const other = issues.attempt("model.assembly", at, () =>
-        build(shape, false, index),
-      );
-      return other ? [{ name, forms: other }] : [];
-    });
-    return formedForms(forms, shapes, tell);
+    const base: IAutoMovieTransform = identity();
+    return [
+      {
+        geometry,
+        frame: base,
+        volume: 0,
+        centroid: base.translation,
+        unit: { x: 0, y: 0, z: 0 },
+        inertiaRotation: base.rotation,
+      },
+    ];
   }
+
 
   function weighs(
     { mass, massPer, share, density }: IAutoMovieModelElement,
@@ -972,11 +1112,12 @@ export function placeModel(
           : laid({ ...shape, outer: ring(shape.outer), ...holes });
       }
       case "loft": {
+        const ordered = orderLoft(shape);
         return {
-          ...shape,
-          outer: shape.outer.map(section),
-          ...(shape.inner ? { inner: shape.inner.map(section) } : {}),
-          ...(shape.holes ? { holes: shape.holes.map((hole) => hole.map(section)) } : {}),
+          ...ordered,
+          outer: ordered.outer.map(section),
+          ...(ordered.inner ? { inner: ordered.inner.map(section) } : {}),
+          ...(ordered.holes ? { holes: ordered.holes.map((hole) => hole.map(section)) } : {}),
         };
       }
       case "assembly":

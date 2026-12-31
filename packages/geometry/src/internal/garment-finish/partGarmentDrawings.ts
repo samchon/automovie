@@ -1,28 +1,38 @@
 import { hypotBinary64 } from "../binary64/binary64Operations";
-import { buildFastWindingBvh } from "../fast-winding/buildFastWindingBvh";
-import { weldDistance } from "../mesh-topology/weldDistance";
-import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { closestPackedSegments } from "../segment-geometry/closestPackedSegments";
+import { upperSum } from "../shape-separation/upperSum";
 import type { IGarmentDrawing } from "./IGarmentDrawing";
+import { limitGarmentBends } from "./limitGarmentBends";
+import { prepareGarmentBoxes } from "./prepareGarmentBoxes";
+import { prepareGarmentWitness } from "./prepareGarmentWitness";
 
 /**
  * Keep bent cloths on the side of each other on which their solved cloths lie.
  *
  * Bending moves two cloths by different ways, and more than the gap between them where their
- * faces are large. The flat faces of solved cloths do not cross. So a point and a face
- * that lie near each other there state the side and the distance: along the way between
- * them, bending may bring them no nearer than half of both thicknesses, or than they were.
- * A pair that is too near moves its bent points alone, each by its share. The solved points
- * stay. Unbent cloths meet every such demand at once, and to part a pair is to go the shortest way to
- * its demand. So each step brings the moves nearer to those of unbent cloths, by no less than a share of
- * what the pair lacked, and the rounds end at a common answer (or at the best iterate within the
- * deterministic pass budget).
+ * faces are large. The flat faces of solved cloths do not cross. Two faces that do not cross are
+ * nearest to each other at a point of one or at an edge of each. So a point and a face, or two
+ * edges, that lie near each other there state the side and the distance: bending may bring them
+ * no nearer than half of both thicknesses, or than they were. A pair that is too near moves its
+ * bent points alone, each by its share. The solved points stay. The unbent cloth is feasible, and
+ * bent points of a pair that stays too near go back toward it.
+ *
+ * At a free edge all its plies count toward another cloth, because the lip reaches as deep as
+ * half of them. Toward its own cloth an edge keeps the thickness of one, as its plies are that
+ * cloth, turned in.
+ *
+ * Faces of one cloth that share a point meet there and have no distance to keep. A point beside
+ * them counts only where it is nearest to the inside of a face or lies farther than the
+ * thickness, and two edges that a third one joins only where they lie farther than it.
  *
  * @param cloths The cloths, each with the metres of its thickness.
  * @param tolerance Metres by which a pair may stay too near, beside the rounding of the moves.
  * @returns A function that moves the bent points of the placed cloths in place.
  */
 export function partGarmentDrawings(
-  cloths: readonly (Pick<IGarmentDrawing, "surface" | "solved"> & { readonly thickness: number })[],
+  cloths: readonly (Pick<IGarmentDrawing, "surface" | "solved" | "stacks"> & {
+    readonly thickness: number;
+  })[],
   tolerance: number,
 ): (
   placed: readonly { readonly flat: Float64Array; readonly bent: Float64Array }[],
@@ -38,307 +48,155 @@ export function partGarmentDrawings(
       indices.map((vertex) => starts[i]! + points[vertex]!),
     ),
   );
-  /** Half of the cloth at each point, cloth index, and whether bending moves it. */
+  /** Half of what lies at each point, its cloth, and whether bending moves it. */
   const halves: Float64Array = new Float64Array(count);
-  const free: Uint8Array = new Uint8Array(count);
   const clothOf: Int32Array = new Int32Array(count);
-  for (const [i, { surface, solved, thickness }] of cloths.entries()) {
+  const free: Uint8Array = new Uint8Array(count);
+  for (const [i, { surface, solved, stacks, thickness }] of cloths.entries()) {
     halves.fill(thickness / 2, starts[i]!, starts[i]! + surface.count);
-    free.fill(1, starts[i]! + solved, starts[i]! + surface.count);
+    for (const [point, plies] of stacks) halves[starts[i]! + point] = plies * thickness / 2;
     clothOf.fill(i, starts[i]!, starts[i]! + surface.count);
+    free.fill(1, starts[i]! + solved, starts[i]! + surface.count);
   }
+  /** The points that an edge joins to each point. */
   const incident: Set<number>[] = Array.from(
     { length: count },
     () => new Set(),
   );
-  for (let i: number = 0; i < faces.length; i += 3) {
-    const a: number = faces[i]!;
-    const b: number = faces[i + 1]!;
-    const c: number = faces[i + 2]!;
-    incident[a]!.add(b).add(c);
-    incident[b]!.add(a).add(c);
-    incident[c]!.add(a).add(b);
-  }
+  /** The two points of each edge, once for all faces beside it. */
+  const edges: number[] = [];
+  for (let i: number = 0; i < faces.length; i += 3)
+    for (let k: number = 0; k < 3; ++k) {
+      const a: number = faces[i + k]!;
+      const b: number = faces[i + (k + 1) % 3]!;
+      if (a === b || incident[a]!.has(b)) continue;
+      incident[a]!.add(b);
+      incident[b]!.add(a);
+      edges.push(a, b);
+    }
   const weights: Float64Array = new Float64Array(3);
-  let stack: Int32Array = new Int32Array(64);
-
-  function ensureStack(need: number): void {
-    if (need <= stack.length) return;
-    let nextLen: number = stack.length * 2;
-    while (nextLen < need) nextLen *= 2;
-    const next: Int32Array = new Int32Array(nextLen);
-    next.set(stack);
-    stack = next;
-  }
+  const normal: Float64Array = new Float64Array(3);
+  const measure: ReturnType<typeof prepareGarmentWitness> = prepareGarmentWitness(weights, normal);
+  const flat: Float64Array = new Float64Array(3 * count);
+  const moved: Float64Array = new Float64Array(3 * count);
+  const reach: Float64Array = new Float64Array(count);
+  const radii: Float64Array = new Float64Array(count);
+  const pairs: number[] = [];
+  const terms: number[] = [];
+  const found: number[] = [];
+  const query: Float64Array = new Float64Array(6);
+  let trees: Record<"points" | "edges", ReturnType<typeof prepareGarmentBoxes>> | undefined;
 
   return (placed) => {
     if (count === 0 || faces.length === 0) return;
-    const flat: Float64Array = new Float64Array(3 * count);
-    const moved: Float64Array = new Float64Array(3 * count);
     for (const [i, one] of placed.entries()) {
       flat.set(one.flat, 3 * starts[i]!);
       for (let k: number = 0; k < one.flat.length; ++k)
         moved[3 * starts[i]! + k] = one.bent[k]! - one.flat[k]!;
     }
     // How far bending moves each point, and the farthest of all.
-    const ways: Float64Array = new Float64Array(count);
     let farthest: number = 0;
-    let thickest: number = 0;
     for (let v: number = 0; v < count; ++v) {
-      ways[v] =
-        hypotBinary64(moved[3 * v]!, moved[3 * v + 1]!, moved[3 * v + 2]!);
-      if (ways[v]! > farthest) farthest = ways[v]!;
-      if (halves[v]! > thickest) thickest = halves[v]!;
+      const way: number = hypotBinary64(moved[3 * v]!, moved[3 * v + 1]!, moved[3 * v + 2]!);
+      reach[v] = way;
+      // Include rounding of the norm and a possible contraction to the same ball.
+      const margin: number = way === 0 ? 0 : 8 * (Number.EPSILON * way + Number.MIN_VALUE);
+      radii[v] = upperSum(halves[v]!, upperSum(way, margin));
+      if (way > farthest) farthest = way;
     }
     if (!farthest) return;
 
-    // Per-vertex expanded AABB BVH avoids cubic spatial-hash blowup when farthest >> edge.
-    const vertBounds: Float64Array = new Float64Array(6 * count);
-    for (let v: number = 0; v < count; ++v) {
-      const rv: number = halves[v]! + ways[v]!;
-      const vx: number = flat[3 * v]!;
-      const vy: number = flat[3 * v + 1]!;
-      const vz: number = flat[3 * v + 2]!;
-      const o: number = 6 * v;
-      vertBounds[o] = vx - rv;
-      vertBounds[o + 1] = vy - rv;
-      vertBounds[o + 2] = vz - rv;
-      vertBounds[o + 3] = vx + rv;
-      vertBounds[o + 4] = vy + rv;
-      vertBounds[o + 5] = vz + rv;
-    }
-    const bvh = buildFastWindingBvh(count, vertBounds);
-    const nodeBounds: Float64Array = new Float64Array(6 * bvh.nodeCount);
-    for (let i: number = bvh.nodeCount - 1; i >= 0; --i) {
-      const bo: number = 6 * i;
-      const c: number = bvh.count[i]!;
-      if (c > 0) {
-        let minX: number = Infinity;
-        let minY: number = Infinity;
-        let minZ: number = Infinity;
-        let maxX: number = -Infinity;
-        let maxY: number = -Infinity;
-        let maxZ: number = -Infinity;
-        const s: number = bvh.start[i]!;
-        for (let k: number = s; k < s + c; ++k) {
-          const o: number = 6 * bvh.order[k]!;
-          if (vertBounds[o]! < minX) minX = vertBounds[o]!;
-          if (vertBounds[o + 1]! < minY) minY = vertBounds[o + 1]!;
-          if (vertBounds[o + 2]! < minZ) minZ = vertBounds[o + 2]!;
-          if (vertBounds[o + 3]! > maxX) maxX = vertBounds[o + 3]!;
-          if (vertBounds[o + 4]! > maxY) maxY = vertBounds[o + 4]!;
-          if (vertBounds[o + 5]! > maxZ) maxZ = vertBounds[o + 5]!;
-        }
-        nodeBounds[bo] = minX;
-        nodeBounds[bo + 1] = minY;
-        nodeBounds[bo + 2] = minZ;
-        nodeBounds[bo + 3] = maxX;
-        nodeBounds[bo + 4] = maxY;
-        nodeBounds[bo + 5] = maxZ;
-      } else {
-        const lb: number = 6 * bvh.left[i]!;
-        const rb: number = 6 * bvh.right[i]!;
-        nodeBounds[bo] = Math.min(nodeBounds[lb]!, nodeBounds[rb]!);
-        nodeBounds[bo + 1] = Math.min(nodeBounds[lb + 1]!, nodeBounds[rb + 1]!);
-        nodeBounds[bo + 2] = Math.min(nodeBounds[lb + 2]!, nodeBounds[rb + 2]!);
-        nodeBounds[bo + 3] = Math.max(nodeBounds[lb + 3]!, nodeBounds[rb + 3]!);
-        nodeBounds[bo + 4] = Math.max(nodeBounds[lb + 4]!, nodeBounds[rb + 4]!);
-        nodeBounds[bo + 5] = Math.max(nodeBounds[lb + 5]!, nodeBounds[rb + 5]!);
-      }
-    }
+    trees ??= { points: prepareGarmentBoxes(count), edges: prepareGarmentBoxes(edges.length / 2) };
+    for (let v: number = 0; v < count; ++v) enclose(trees.points.boxes, 6 * v, v, v, v);
+    trees.points.fit();
+    for (let i: number = 0; i < edges.length; i += 2)
+      enclose(trees.edges.boxes, 3 * i, edges[i]!, edges[i + 1]!, edges[i + 1]!);
+    trees.edges.fit();
 
-    // Each pair: its point, its face, the shares of the corners, the way between them, and
-    // the least that the moves must leave along it.
-    const pairs: number[] = [];
-    const terms: number[] = [];
+    pairs.length = 0;
+    terms.length = 0;
     for (let i: number = 0; i < faces.length; i += 3) {
       const a: number = faces[i]!;
       const b: number = faces[i + 1]!;
       const c: number = faces[i + 2]!;
-      const ax: number = flat[3 * a]!;
-      const ay: number = flat[3 * a + 1]!;
-      const az: number = flat[3 * a + 2]!;
-      const bx: number = flat[3 * b]!;
-      const by: number = flat[3 * b + 1]!;
-      const bz: number = flat[3 * b + 2]!;
-      const cx: number = flat[3 * c]!;
-      const cy: number = flat[3 * c + 1]!;
-      const cz: number = flat[3 * c + 2]!;
-      const way: number = Math.max(ways[a]!, ways[b]!, ways[c]!);
-      const triExpand: number = halves[a]! + way;
-      const minX: number = Math.min(ax, bx, cx);
-      const minY: number = Math.min(ay, by, cy);
-      const minZ: number = Math.min(az, bz, cz);
-      const maxX: number = Math.max(ax, bx, cx);
-      const maxY: number = Math.max(ay, by, cy);
-      const maxZ: number = Math.max(az, bz, cz);
-      const qMinX: number = minX - triExpand;
-      const qMinY: number = minY - triExpand;
-      const qMinZ: number = minZ - triExpand;
-      const qMaxX: number = maxX + triExpand;
-      const qMaxY: number = maxY + triExpand;
-      const qMaxZ: number = maxZ + triExpand;
-
-      let sp: number = 0;
-      stack[sp++] = 0;
-      while (sp > 0) {
-        const node: number = stack[--sp]!;
-        const bo: number = 6 * node;
-        if (
-          nodeBounds[bo + 3]! < qMinX ||
-          nodeBounds[bo]! > qMaxX ||
-          nodeBounds[bo + 4]! < qMinY ||
-          nodeBounds[bo + 1]! > qMaxY ||
-          nodeBounds[bo + 5]! < qMinZ ||
-          nodeBounds[bo + 2]! > qMaxZ
-        ) {
+      enclose(query, 0, a, b, c);
+      trees.points.meet(query, found);
+      for (const v of found) {
+        if (v === a || v === b || v === c) continue;
+        if (!free[v] && !free[a] && !free[b] && !free[c]) continue;
+        const near: number = clothOf[a] === clothOf[v]
+          ? cloths[clothOf[a]!]!.thickness
+          : Math.max(halves[a]!, halves[b]!, halves[c]!) + halves[v]!;
+        const far: number = upperSum(Math.max(radii[a]!, radii[b]!, radii[c]!), radii[v]!);
+        const distance: number = measure(
+          flat, 3 * v, 3 * a, 3 * b, 3 * c, near, far, beside(v, a) || beside(v, b) || beside(v, c),
+        );
+        if (distance === 0) continue;
+        pairs.push(v, a, b, c);
+        terms.push(1, -weights[0]!, -weights[1]!, -weights[2]!);
+        state(distance, near);
+      }
+    }
+    const points: number = pairs.length;
+    for (let i: number = 0; i < edges.length; i += 2) {
+      const a: number = edges[i]!;
+      const b: number = edges[i + 1]!;
+      query.set(trees.edges.boxes.subarray(3 * i, 3 * i + 6));
+      trees.edges.meet(query, found);
+      for (const other of found) {
+        if (2 * other <= i) continue;
+        const c: number = edges[2 * other]!;
+        const d: number = edges[2 * other + 1]!;
+        if (a === c || a === d || b === c || b === d) continue;
+        if (!free[a] && !free[b] && !free[c] && !free[d]) continue;
+        const squared: number = closestPackedSegments(flat, 3 * a, 3 * b, flat, 3 * c, 3 * d, weights);
+        const far: number = upperSum(Math.max(radii[a]!, radii[b]!), Math.max(radii[c]!, radii[d]!));
+        // Edges that touch have no side.
+        if (squared === 0 || squared > far * far) continue;
+        const near: number = clothOf[a] === clothOf[c]
+          ? cloths[clothOf[a]!]!.thickness
+          : Math.max(halves[a]!, halves[b]!) + Math.max(halves[c]!, halves[d]!);
+        const distance: number = Math.sqrt(squared);
+        if (distance <= near && (beside(a, c) || beside(a, d) || beside(b, c) || beside(b, d)))
           continue;
+        const s: number = weights[0]!;
+        const t: number = weights[1]!;
+        for (let k: number = 0; k < 3; ++k) {
+          const [p, q]: [number, number] = [flat[3 * a + k]!, flat[3 * c + k]!];
+          normal[k] = (p - q + s * (flat[3 * b + k]! - p) - t * (flat[3 * d + k]! - q)) / distance;
         }
-        const leafCount: number = bvh.count[node]!;
-        if (leafCount > 0) {
-          const s: number = bvh.start[node]!;
-          for (let k: number = s; k < s + leafCount; ++k) {
-            const v: number = bvh.order[k]!;
-            if (v === a || v === b || v === c) continue;
-            const px: number = flat[3 * v]!;
-            const py: number = flat[3 * v + 1]!;
-            const pz: number = flat[3 * v + 2]!;
-            const near: number = halves[a]! + halves[v]!;
-            const far: number = near + way + ways[v]!;
-            if (
-              px < minX - far ||
-              px > maxX + far ||
-              py < minY - far ||
-              py > maxY + far ||
-              pz < minZ - far ||
-              pz > maxZ + far
-            ) {
-              continue;
-            }
-            const squared: number = closestPointOnTriangle(
-              px,
-              py,
-              pz,
-              ax,
-              ay,
-              az,
-              bx,
-              by,
-              bz,
-              cx,
-              cy,
-              cz,
-              weights,
-            );
-            if (squared >= far * far || !squared) continue;
-            const distance: number = Math.sqrt(squared);
-            const u: number = weights[0]!;
-            const w: number = weights[1]!;
-            const t: number = weights[2]!;
-            // Skip same-cloth edge-incident neighbors whose flat separation is already at or below thickness.
-            if (
-              clothOf[v] === clothOf[a] &&
-              distance <= near &&
-              (incident[v]!.has(a) ||
-                incident[v]!.has(b) ||
-                incident[v]!.has(c)) &&
-              (u === 0 || w === 0 || t === 0)
-            ) {
-              continue;
-            }
-            if (
-              !free[v] &&
-              !(u && free[a]) &&
-              !(w && free[b]) &&
-              !(t && free[c])
-            ) {
-              continue;
-            }
-            pairs.push(v, a, b, c);
-            terms.push(
-              u,
-              w,
-              t,
-              (px - u * ax - w * bx - t * cx) / distance,
-              (py - u * ay - w * by - t * cy) / distance,
-              (pz - u * az - w * bz - t * cz) / distance,
-              Math.min(distance, near) - distance,
-            );
-          }
-        } else {
-          ensureStack(sp + 2);
-          stack[sp++] = bvh.right[node]!;
-          stack[sp++] = bvh.left[node]!;
-        }
+        pairs.push(a, b, c, d);
+        terms.push(1 - s, s, t - 1, -t);
+        state(distance, near);
       }
     }
 
-    const enough: number = Math.max(
-      tolerance,
-      weldDistance(farthest + thickest),
-    );
-    const maxRounds: number = Math.max(
-      MIN_ROUNDS,
-      Math.min(MAX_ROUNDS, pairs.length),
-    );
-    let bestMost: number = Infinity;
-    let bestMoved: Float64Array | null = null;
-    for (
-      let round: number = 0, most: number = Infinity;
-      most > enough && round < maxRounds;
-      ++round
-    ) {
-      most = 0;
-      for (let i: number = 0, k: number = 0; i < pairs.length; i += 4, k += 7) {
-        const v: number = pairs[i]!;
-        const a: number = pairs[i + 1]!;
-        const b: number = pairs[i + 2]!;
-        const c: number = pairs[i + 3]!;
-        const u: number = terms[k]!;
-        const w: number = terms[k + 1]!;
-        const t: number = terms[k + 2]!;
-        let lack: number = terms[k + 6]!;
-        for (let axis: number = 0; axis < 3; ++axis)
-          lack -=
-            terms[k + 3 + axis]! *
-            (moved[3 * v + axis]! -
-              u * moved[3 * a + axis]! -
-              w * moved[3 * b + axis]! -
-              t * moved[3 * c + axis]!);
-        if (lack <= 0) continue;
-        if (lack > most) most = lack;
-        const fv: number = free[v]!;
-        const fa: number = u * free[a]!;
-        const fb: number = w * free[b]!;
-        const fc: number = t * free[c]!;
-        const push: number = lack / (fv + fa * u + fb * w + fc * t);
-        for (let axis: number = 0; axis < 3; ++axis) {
-          const step: number = push * terms[k + 3 + axis]!;
-          moved[3 * v + axis]! += fv * step;
-          moved[3 * a + axis]! -= fa * step;
-          moved[3 * b + axis]! -= fb * step;
-          moved[3 * c + axis]! -= fc * step;
-        }
-      }
-      if (round >= 32 && most < bestMost) {
-        bestMost = most;
-        if (bestMoved === null) bestMoved = new Float64Array(moved.length);
-        bestMoved.set(moved);
-      }
-      if (
-        round === maxRounds - 1 &&
-        most > enough &&
-        bestMoved !== null &&
-        bestMost < most
-      ) {
-        moved.set(bestMoved);
-      }
-    }
+    if (!pairs.length) return;
+    limitGarmentBends({ flat, moved, free, reach, pairs, faces: points, terms, farthest, tolerance });
     for (const [i, one] of placed.entries())
-      for (let k: number = 0; k < one.bent.length; ++k)
+      for (let k: number = 3 * cloths[i]!.solved; k < one.bent.length; ++k)
         one.bent[k] = one.flat[k]! + moved[3 * starts[i]! + k]!;
   };
-}
-const MIN_ROUNDS: number = 64;
 
-const MAX_ROUNDS: number = 2048;
+  function beside(v: number, w: number): boolean {
+    return incident[v]!.has(w);
+  }
+
+  /** Write the box of three points with all that bending and half of the cloth can reach. */
+  function enclose(boxes: Float64Array, at: number, a: number, b: number, c: number): void {
+    const radius: number = Math.max(radii[a]!, radii[b]!, radii[c]!);
+    for (let k: number = 0; k < 3; ++k) {
+      const x: number = flat[3 * a + k]!;
+      const y: number = flat[3 * b + k]!;
+      const z: number = flat[3 * c + k]!;
+      boxes[at + k] = -upperSum(-Math.min(x, y, z), radius);
+      boxes[at + 3 + k] = upperSum(Math.max(x, y, z), radius);
+    }
+  }
+
+  /** Complete the terms of a pair with its direction and the distance that it has to keep. */
+  function state(distance: number, near: number): void {
+    const kept: number = Math.min(distance, near);
+    terms.push(normal[0]!, normal[1]!, normal[2]!, kept - distance, kept);
+  }
+}

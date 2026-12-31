@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
+import type { AutoMovieArchetypeSpectacles } from "../models/props/equipment/AutoMovieArchetypeSpectacles";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import type { WornPropDrawDimension } from "./WornPropDrawDimension";

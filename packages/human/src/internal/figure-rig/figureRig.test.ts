@@ -2,9 +2,9 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanInput,
@@ -25,6 +25,7 @@ import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { humanSegmentLayout } from "../model/humanSegmentLayout";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
+import { ROW_MISS } from "./ROW_MISS";
 import { figurePalms } from "./figurePalms";
 import { figureWarnings } from "./figureWarnings";
 import { regionSites } from "./regionSites";
@@ -43,23 +44,61 @@ function rigOf(input: IAutoMovieHumanInput): Rig {
   return result.value;
 }
 
+test("Certify strict convex outlines with winding and exact orientation fallback", () => {
+  for (const n of [16, 32]) {
+    const outline = Array.from({ length: n }, (_, i) => ({
+      x: i / 1024, y: i * i / 32768,
+    }));
+    const draw = (order: typeof outline): {
+      links: string[][];
+      warnings: (string | number)[][];
+    } => {
+      const input: IAutoMovieHumanInput = {
+        ...person,
+        branches: [{
+          id: "fin", anchor: "leftUpperArm", pair: "oppositeFin",
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          sections: [{ at: 0, outline }, { at: 0.1, outline: order }],
+        }],
+      };
+      const result = compiler.model.product(input, { type: "rig" });
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      return {
+        links: result.value.joints!.filter(({ child }) => child.startsWith("branch/"))
+          .map(({ child, parent }) => [child, parent]),
+        warnings: (result.warnings ?? []).filter(({ segments }) => segments.includes("branches"))
+          .map(({ segments }) => segments.slice(-3)),
+      };
+    };
+    const valid = draw(outline);
+    assert.deepEqual(valid, {
+      links: [["branch/fin", "leftUpperArm"], ["branch/oppositeFin", "rightUpperArm"]],
+      warnings: [],
+    });
+    const rejected = { links: [], warnings: [["sections", 1, "outline"]] };
+    assert.deepEqual(draw([...outline].reverse()), rejected);
+    assert.deepEqual(draw(outline.map((_, i) => outline[3 * i % n]!)), rejected);
+    assert.deepEqual(draw([...outline]), valid);
+  }
+});
+
 /** Turn of a joint when its named coordinates have a value and all others are 0. */
 function turnOf({ motion }: IAutoMovieRigJoint, values: Readonly<Record<string, number>>): IAutoMovieQuaternion {
   if (motion.type === "axes")
     return motion.axes.reduce(
-      (turn, { id, direction }) => Q.multiply(turn, Q.prepareAxisAngle(direction)(values[id] ?? 0)), Q.identity());
+      (turn, { id, direction }) => AutoMovieGeometryQuaternion.multiply(turn, AutoMovieGeometryQuaternion.prepareAxisAngle(direction)(values[id] ?? 0)), AutoMovieGeometryQuaternion.identity());
   // The swing alone, as a rotation vector along `side` and along `axis` cross `side`.
   const { x = 0, y = 0 } = values;
-  const hinge: IAutoMovieVector3 = V.add(V.scale(motion.side, x), V.scale(V.cross(motion.axis, motion.side), y));
-  return V.length(hinge) === 0 ? Q.identity() : Q.prepareAxisAngle(V.normalize(hinge))(AutoMovieGeometryMath.hypot(x, y));
+  const hinge: IAutoMovieVector3 = AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(motion.side, x), AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(motion.axis, motion.side), y));
+  return AutoMovieGeometryVector3.length(hinge) === 0 ? AutoMovieGeometryQuaternion.identity() : AutoMovieGeometryQuaternion.prepareAxisAngle(AutoMovieGeometryVector3.normalize(hinge))(AutoMovieGeometryMath.hypot(x, y));
 }
 
 function framesOf(rig: Rig, pose: Readonly<Record<string, Readonly<Record<string, number>>>> = {}): ReadonlyMap<string, IAutoMovieRigidTransform> {
-  const frames: Map<string, IAutoMovieRigidTransform> = new Map([["hips", { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }]]);
+  const frames: Map<string, IAutoMovieRigidTransform> = new Map([["hips", { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() }]]);
   for (const joint of rig.joints!) {
     const { position, rotation } = joint.frame;
     frames.set(joint.child, AutoMovieGeometryRigidTransform.prepareCompose(frames.get(joint.parent)!)({
-      position, rotation: Q.multiply(rotation, turnOf(joint, pose[joint.id] ?? {})),
+      position, rotation: AutoMovieGeometryQuaternion.multiply(rotation, turnOf(joint, pose[joint.id] ?? {})),
     }));
   }
   return frames;
@@ -92,8 +131,8 @@ describe("The rig of a person", (): void => {
       return { x, y, z };
     };
     for (const bone of ["head", "leftLowerArm", "leftHand", "leftIndexDistal", "rightHand", "rightThumbDistal", "leftFoot", "rightLowerLeg"]) {
-      const expected: IAutoMovieVector3 = V.subtract(centre(bone), centre("hips"));
-      const gap: number = V.length(V.subtract(frames.get(bone)!.position, expected));
+      const expected: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(centre(bone), centre("hips"));
+      const gap: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(frames.get(bone)!.position, expected));
       assert.ok(gap < 0.001, `${bone} is ${gap} m away`);
     }
   });
@@ -117,9 +156,9 @@ describe("The rig of a person", (): void => {
         const frames = framesOf(rig, {
           [`${side}Shoulder`]: { abduction: turn }, [`${side}UpperArm`]: { y: -out * (raise - turn) },
         });
-        const arm: IAutoMovieVector3 = Q.rotateVector(frames.get(`${side}UpperArm`)!.rotation, { x: out, y: 0, z: 0 });
+        const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(frames.get(`${side}UpperArm`)!.rotation, { x: out, y: 0, z: 0 });
         const angle: number = (raise * Math.PI) / 180;
-        assert.ok(V.distance(arm, { x: out * AutoMovieGeometryMath.sin(angle), y: -AutoMovieGeometryMath.cos(angle), z: 0 }) < 0.001, `${side} ${raise}`);
+        assert.ok(AutoMovieGeometryVector3.distance(arm, { x: out * AutoMovieGeometryMath.sin(angle), y: -AutoMovieGeometryMath.cos(angle), z: 0 }) < 0.001, `${side} ${raise}`);
       }
     }
   });
@@ -150,7 +189,7 @@ describe("The rig of a person", (): void => {
   test("a shrug raises the shoulder without its arm, and a way ahead takes it ahead, on both sides alike", (): void => {
     for (const side of ["left", "right"]) {
       const at = (values: Readonly<Record<string, number>>): IAutoMovieVector3 =>
-        V.subtract(framesOf(rig, { [`${side}Shoulder`]: values }).get(`${side}UpperArm`)!.position, rest.get(`${side}UpperArm`)!.position);
+        AutoMovieGeometryVector3.subtract(framesOf(rig, { [`${side}Shoulder`]: values }).get(`${side}UpperArm`)!.position, rest.get(`${side}UpperArm`)!.position);
       assert.ok(at({ abduction: 20 }).y > 0.02 && at({ abduction: -10 }).y < 0);
       assert.ok(at({ flexion: 15 }).z > 0.02 && at({ flexion: -15 }).z < -0.02);
       const { motion } = rig.joints!.find(({ id }) => id === `${side}Shoulder`)!;
@@ -174,15 +213,15 @@ describe("The rig of a person", (): void => {
       const skin = prepareLimbReach({ axes: axes!, border: border!, reach: farthest });
       const follows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
       const reach = [...rows, { ...rows[0]!, at: 360 }].map(({ at, most }) => [at, most] as const);
-      const degrees = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => (V.angleBetween(a, b) * 180) / Math.PI;
+      const degrees = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => (AutoMovieGeometryVector3.angleBetween(a, b) * 180) / Math.PI;
       const beyond = (azimuth: number, angle: number): number => {
         const [a, r] = [(azimuth * Math.PI) / 180, (angle * Math.PI) / 180];
-        const outward: IAutoMovieVector3 = V.add(V.scale(from, AutoMovieGeometryMath.cos(a)), V.scale(V.cross(pole, from), AutoMovieGeometryMath.sin(a)));
-        const way: IAutoMovieVector3 = V.add(V.scale(pole, AutoMovieGeometryMath.cos(r)), V.scale(outward, AutoMovieGeometryMath.sin(r)));
+        const outward: IAutoMovieVector3 = AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(from, AutoMovieGeometryMath.cos(a)), AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(pole, from), AutoMovieGeometryMath.sin(a)));
+        const way: IAutoMovieVector3 = AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(pole, AutoMovieGeometryMath.cos(r)), AutoMovieGeometryVector3.scale(outward, AutoMovieGeometryMath.sin(r)));
         const turn: number = between(follows, degrees(coupling.from, way));
-        const swing: IAutoMovieQuaternion = Q.prepareAxisAngle(V.normalize(V.cross(axis, way)))(degrees(axis, way));
-        return skin.past(Q.rotateVector(
-          Q.multiply(Q.prepareAxisAngle(girdle.axes[0]!.direction)(turn), Q.multiply(frame.rotation, swing)), skin.along));
+        const swing: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle(AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(axis, way)))(degrees(axis, way));
+        return skin.past(AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.prepareAxisAngle(girdle.axes[0]!.direction)(turn), AutoMovieGeometryQuaternion.multiply(frame.rotation, swing)), skin.along));
       };
       for (let azimuth: number = 5; azimuth < 360; azimuth += 15) {
         const most: number = between(reach, azimuth);
@@ -208,9 +247,30 @@ describe("The rig of a person", (): void => {
     assert.ok(Math.abs(most(abductionFlexed!.flexion) - abductionFlexed!.max) < 0.1);
   });
 
+  test.each([16, 32])("Certify hip cone rows at the singular endpoint of each joint range over %d poses", (count): void => {
+    for (const side of ["leftUpperLeg", "rightUpperLeg"] as const) {
+      const { motion } = rig.joints!.find(({ id }) => id === side)!;
+      assert.ok(motion.type === "axes");
+      const { rows } = motion.axes.find(({ id }) => id === "abduction")!.rangeBy!;
+      const start = 360 / Math.PI * Math.acos(Math.cos(Math.PI / 3) / Math.cos(Math.PI / 12));
+      for (const key of ["least", "most"] as const) {
+        const samples = rows.map((row) => [row.at, row[key]] as const);
+        const sign = key === "least" ? -1 : 1;
+        for (let i = 1; i <= count; ++i) {
+          const bend = 120 - (120 - start) * 2 ** -i;
+          const limit = between(samples, bend);
+          const exact = 360 / Math.PI * Math.acos(Math.cos(Math.PI / 3) / Math.cos(bend * Math.PI / 360));
+          assert.ok(Math.abs(limit - sign * exact) <= ROW_MISS, JSON.stringify({ side, bend, limit, exact }));
+          const swing = 360 / Math.PI * Math.acos(Math.cos(bend * Math.PI / 360) * Math.cos(limit * Math.PI / 360));
+          assert.ok(swing <= 120 + 1e-10);
+        }
+      }
+    }
+  });
+
   test("a clinical value rises the way the clinic counts it, on both sides alike", (): void => {
     const moved = (joint: string, axis: string, part: string, way: IAutoMovieVector3): number =>
-      V.dot(V.subtract(framesOf(rig, { [joint]: { [axis]: 30 } }).get(part)!.position, rest.get(part)!.position), way);
+      AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(framesOf(rig, { [joint]: { [axis]: 30 } }).get(part)!.position, rest.get(part)!.position), way);
     const ahead: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
     assert.ok(moved("spine", "flexion", "head", ahead) > 0);
     for (const [side, out] of [["left", { x: 1, y: 0, z: 0 }], ["right", { x: -1, y: 0, z: 0 }]] as const) {
@@ -231,7 +291,7 @@ describe("The rig of a person", (): void => {
       if (motion === undefined) continue;
       assert.ok(motion.type === "axes");
       const { direction } = motion.axes.find(({ id }) => id === "flexion")!;
-      assert.ok(nclose(V.dot(direction, V.normalize(frame.position)), 0, 0.001), parent);
+      assert.ok(nclose(AutoMovieGeometryVector3.dot(direction, AutoMovieGeometryVector3.normalize(frame.position)), 0, 0.001), parent);
     }
     // The arms of the T-pose hold the palms down.
     const raised = { leftUpperArm: { y: -90 }, rightUpperArm: { y: 90 } };
@@ -240,7 +300,7 @@ describe("The rig of a person", (): void => {
     for (const { id } of digits.filter((joint) => joint.id.startsWith("left") && joint.id.endsWith("Distal"))) {
       const { x, y, z } = bent.get(id)!.position;
       const image: IAutoMovieVector3 = bent.get(id.replace("left", "right"))!.position;
-      assert.ok(V.length(V.subtract(image, { x: -x, y, z })) < 0.001, id);
+      assert.ok(AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(image, { x: -x, y, z })) < 0.001, id);
       if (!id.includes("Thumb")) assert.ok(y < open.get(id)!.position.y, id);
     }
   });
@@ -277,7 +337,7 @@ describe("The rig of a person", (): void => {
       // The hand has the axes of the T-pose, so the next joint stands where its frame says.
       const knuckle: IAutoMovieVector3 = rig.joints!.find(({ child }) => child === `${side}MiddleProximal`)!.frame.position;
       assert.ok(nclose(position.x, knuckle.x / 2, 0.001) && nclose(position.z, knuckle.z / 2, 0.001));
-      assert.ok(nclose(V.distance(Q.rotateVector(rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }), 0, 0.001));
+      assert.ok(nclose(AutoMovieGeometryVector3.distance(AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }), 0, 0.001));
       const heights: readonly number[] = rig.links.find(({ id }) => id === `${side}Hand`)!.solids.flatMap((solid) =>
         solid.kind === "hull" ? solid.points.map((point) => AutoMovieGeometryRigidTransform.preparePoint(solid.transform)(point).y) : []);
       assert.ok(position.y < 0 && position.y >= Math.min(...heights) - 0.001);
@@ -295,14 +355,14 @@ describe("The rig of a person", (): void => {
       const site = rig.sites!.find(({ id }) => id === name);
       assert.ok(site?.on.type === "link", name);
       const { position, rotation } = AutoMovieGeometryRigidTransform.prepareCompose(frames.get(site.on.id)!)(site.on.frame);
-      return { at: position, out: Q.rotateVector(rotation, { x: 0, y: 1, z: 0 }) };
+      return { at: position, out: AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }) };
     };
     const images: ReadonlyMap<string, string> = new Map(rig.symmetries![0]!.parts.map(({ from, to }) => [from, to]));
     for (const id of Object.values(FIGURE_REGIONS)) {
       const mine = placed(id);
       const image = placed(images.get(id) ?? id);
       for (const [here, there] of [[mine.at, image.at], [mine.out, image.out]] as const)
-        assert.ok(V.distance(here, { ...there, x: -there.x }) < 0.001, id);
+        assert.ok(AutoMovieGeometryVector3.distance(here, { ...there, x: -there.x }) < 0.001, id);
     }
     const looks: readonly (readonly [string, IAutoMovieVector3])[] = [
       ["nose", { x: 0, y: 0, z: 1 }], ["sternum", { x: 0, y: 0, z: 1 }], ["lowerBack", { x: 0, y: 0, z: -1 }],
@@ -310,7 +370,7 @@ describe("The rig of a person", (): void => {
       ["rightHip", { x: -1, y: 0, z: 0 }], ["leftKnee", { x: 0, y: 0, z: 1 }], ["leftIndexPad", { x: 0, y: -1, z: 0 }],
       ["leftUpperArmFront", { x: 0, y: 0, z: 1 }], ["leftUpperArmInner", { x: 0, y: -1, z: 0 }],
     ];
-    for (const [id, way] of looks) assert.ok(V.dot(placed(id).out, way) > 0.5, id);
+    for (const [id, way] of looks) assert.ok(AutoMovieGeometryVector3.dot(placed(id).out, way) > 0.5, id);
     assert.ok(placed("crown").at.y > placed("nose").at.y && placed("nose").at.y > placed("chin").at.y);
     assert.deepEqual(["leftCheek", "rightKnee", "liver", "seat"].map((id) => images.get(id)), ["rightCheek", "leftKnee", "spleen", undefined]);
     for (const [leftId, rightId] of [
@@ -320,8 +380,8 @@ describe("The rig of a person", (): void => {
       assert.equal(images.get(leftId), rightId);
       const mine = placed(leftId);
       const image = placed(rightId);
-      assert.ok(V.distance(mine.at, { ...image.at, x: -image.at.x }) < 0.001, leftId);
-      assert.ok(V.distance(mine.out, { ...image.out, x: -image.out.x }) < 0.001, leftId);
+      assert.ok(AutoMovieGeometryVector3.distance(mine.at, { ...image.at, x: -image.at.x }) < 0.001, leftId);
+      assert.ok(AutoMovieGeometryVector3.distance(mine.out, { ...image.out, x: -image.out.x }) < 0.001, leftId);
       assert.ok(mine.out.z > 0.5, leftId);
     }
     assert.ok(placed("leftEyelid").at.y > placed("leftLashLine").at.y);
@@ -376,8 +436,8 @@ describe("The rig of a person", (): void => {
     for (const { id, rest: { position, rotation } } of rig.ends!) {
       if (!id.startsWith("left")) continue;
       const image = rig.ends!.find((end) => end.id === mirror!.parts.find(({ from }) => from === id)!.to)!.rest;
-      const normal: IAutoMovieVector3 = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
-      const other: IAutoMovieVector3 = Q.rotateVector(image.rotation, { x: 0, y: 1, z: 0 });
+      const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+      const other: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(image.rotation, { x: 0, y: 1, z: 0 });
       // Both hands have the frame of the T-pose, so the mirror is the same in each.
       for (const [mine, theirs] of [[position, image.position], [normal, other]] as const)
         for (const axis of ["x", "y", "z"] as const)
@@ -402,11 +462,11 @@ describe("The rig of a person", (): void => {
         const frame: IAutoMovieRigidTransform = on?.type === "link"
           ? AutoMovieGeometryRigidTransform.prepareCompose(frames.get(on.id)!)(on.frame) : frames.get(place.joint)!;
         const at = AutoMovieGeometryRigidTransform.preparePoint(frame)(place.offset ?? { x: 0, y: 0, z: 0 });
-        return V.add(sum, V.scale(at, place.weight));
+        return AutoMovieGeometryVector3.add(sum, AutoMovieGeometryVector3.scale(at, place.weight));
       }, { x: 0, y: 0, z: 0 }),
     ])));
     const same = (id: string, expected: IAutoMovieVector3): void => {
-      const gap: number = V.length(V.subtract(whole!.get(id)!, expected));
+      const gap: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(whole!.get(id)!, expected));
       assert.ok(gap < 0.001, `${id} is ${gap} m away`);
     };
     same("body.4", measured("rightHand"));
@@ -415,7 +475,7 @@ describe("The rig of a person", (): void => {
     same("leftHand.1", measured("leftThumbMetacarpal"));
     same("leftHand.8", measured("leftIndexDistal", "tip"));
     same("rightHand.20", measured("rightLittleDistal", "tip"));
-    same("toe.0", V.scale(V.add(measured("leftHalluxDistal", "tip"), measured("leftToe5Distal", "tip")), 0.5));
+    same("toe.0", AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(measured("leftHalluxDistal", "tip"), measured("leftToe5Distal", "tip")), 0.5));
 
     const image = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: -x, y, z });
     for (const [right, left] of [[2, 5], [3, 6], [4, 7], [8, 11], [9, 12], [10, 13], [14, 15], [16, 17]] as const)
@@ -444,16 +504,16 @@ describe("The rig of a person", (): void => {
     assert.ok(humanoid.success);
     const looks = (pose: Parameters<typeof framesOf>[1]): readonly IAutoMovieVector3[] => {
       const frames = framesOf(rig, pose);
-      return ["leftEye", "rightEye"].map((eye) => Q.rotateVector(frames.get(eye)!.rotation, { x: 0, y: 0, z: 1 }));
+      return ["leftEye", "rightEye"].map((eye) => AutoMovieGeometryQuaternion.rotateVector(frames.get(eye)!.rotation, { x: 0, y: 0, z: 1 }));
     };
     const both = (values: Readonly<Record<string, number>>) => ({ leftEye: values, rightEye: values });
-    for (const sight of looks({})) assert.ok(nclose(V.distance(sight, { x: 0, y: 0, z: 1 }), 0, 0.001));
-    for (const sight of looks(both({ twist: 30 }))) assert.ok(nclose(V.distance(sight, { x: 0.5, y: 0, z: Math.sqrt(0.75) }), 0, 0.001));
-    for (const sight of looks(both({ flexion: 30 }))) assert.ok(nclose(V.distance(sight, { x: 0, y: -0.5, z: Math.sqrt(0.75) }), 0, 0.001));
+    for (const sight of looks({})) assert.ok(nclose(AutoMovieGeometryVector3.distance(sight, { x: 0, y: 0, z: 1 }), 0, 0.001));
+    for (const sight of looks(both({ twist: 30 }))) assert.ok(nclose(AutoMovieGeometryVector3.distance(sight, { x: 0.5, y: 0, z: Math.sqrt(0.75) }), 0, 0.001));
+    for (const sight of looks(both({ flexion: 30 }))) assert.ok(nclose(AutoMovieGeometryVector3.distance(sight, { x: 0, y: -0.5, z: Math.sqrt(0.75) }), 0, 0.001));
     for (const eye of ["leftEye", "rightEye"]) {
       const [x, y, z] = humanoid.value.joints.find(({ bone }) => bone === eye)!.position;
       const [hx, hy, hz] = humanoid.value.joints.find(({ bone }) => bone === "hips")!.position;
-      assert.ok(nclose(V.distance(rest.get(eye)!.position, { x: x - hx, y: y - hy, z: z - hz }), 0, 0.001));
+      assert.ok(nclose(AutoMovieGeometryVector3.distance(rest.get(eye)!.position, { x: x - hx, y: y - hy, z: z - hz }), 0, 0.001));
     }
   });
 
@@ -477,7 +537,7 @@ describe("The rig of a person", (): void => {
     const { position, rotation } = framesOf(rig, { jaw: { flexion: range.most } }).get("jaw")!;
     assert.deepEqual(position, rest.get("jaw")!.position);
     const chin: IAutoMovieVector3 = { x: 0, y: -0.06, z: 0.08 };
-    const opened: IAutoMovieVector3 = Q.rotateVector(rotation, chin);
+    const opened: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, chin);
     assert.ok(opened.y < chin.y && opened.z < chin.z);
     const tie = rig.couplings!.find((coupling) => coupling.type === "table" && coupling.follower.of === "jaw");
     assert.ok(tie?.type === "table");
@@ -491,7 +551,7 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(pairs, ["left", "right"].flatMap((side) => ["LowerArm", "Hand"].flatMap((bone) =>
       ["hips", "spine", "chest"].map((trunk) => `${side}${bone}/${trunk}`))).sort());
     for (const { a: [arm], b: [trunk], gap, tolerance } of apart) {
-      assert.ok(gap <= 0 && tolerance > 0, `${arm} ${trunk} ${gap}`);
+      assert.ok(gap <= 0 && tolerance !== undefined && tolerance > 0, `${arm} ${trunk} ${gap}`);
       const other = apart.find(({ a, b }) => a[0] === arm!.replace("left", "right") && b[0] === trunk)!;
       assert.ok(nclose(gap, other.gap, 0.001), `${arm} ${trunk}`);
     }

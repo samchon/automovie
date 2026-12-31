@@ -6,9 +6,9 @@ import {
 import type { IAutoMovieQuadraticConicProgram } from "../../../math/algebra/IAutoMovieQuadraticConicProgram";
 import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
 import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
-import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 import type { QuadraticData } from "./QuadraticData";
+import { admitQuadraticScalar } from "./admitQuadraticScalar";
 import { assembleQuadraticProgram } from "./assembleQuadraticProgram";
 import { createQuadraticConicProgram } from "./createQuadraticConicProgram";
 import { createQuadraticFactor } from "./createQuadraticFactor";
@@ -67,9 +67,7 @@ export function prepareEqualityQuadraticProgram(
     const b: Float64Array = new Float64Array(scaled.m);
     let normb: number = 0;
     for (let row: number = 0; row < scaled.m; row++) {
-      const value: number = bounds[row]!;
-      if (!(Math.abs(value) < QUADRATIC_INFINITY))
-        throw new Error("Quadratic coefficients must be smaller than 1e30.");
+      const value: number = admitQuadraticScalar(bounds[row]!);
       endpoints[row] = value;
       b[row] = value;
       normb = Math.max(normb, Math.abs(value));

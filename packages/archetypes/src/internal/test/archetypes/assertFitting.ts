@@ -1,25 +1,17 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
+import type { IAutoMovieModelReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import type { AutoMovieArchetypeDetail } from "../../../models/core/AutoMovieArchetypeDetail";
-import { assertArchetypeDetail } from "./assertArchetypeDetail";
+import { assertDetailSelection } from "./assertDetailSelection";
 
 /** Require the public builder to replace the named rigid surface, leaving its support in place. */
-export function assertFitting<Id extends string, Dimension extends string>(
-  create: (options: AutoMovieArchetypeDetail.IOptions) => IAutoMovieModelDeclaration<Id, Dimension>,
+export function assertFitting(
+  make: Parameters<typeof assertDetailSelection>[0],
   part: string,
   published: string = part,
   states: readonly IAutoMovieModelReader.IState[] = [],
-): ReturnType<typeof assertArchetypeDetail<Id, Dimension>> {
-  const plain = create({});
-  const low = create({ detail: "low" });
-  const high = create({ detail: "high" });
-  assert.deepEqual(low, plain);
-  assert.equal(low.drawings?.length ?? 0, 0);
-  const { drawings, ...physical } = high;
-  assert.deepEqual(physical, plain);
-  assert.ok(drawings?.some((drawing) => drawing.part === part), part);
-  const result = assertArchetypeDetail(low, high, states);
+): ReturnType<typeof assertDetailSelection> {
+  const result = assertDetailSelection(make, published, states);
+  assert.ok(result.detailed.some(({ name }) => result.shows(part, name)), part);
   assert.ok(result.drawn.has(published), published);
   const { base, detailed } = result.extent(published);
   // A fitting must stay on its support in all three directions, even

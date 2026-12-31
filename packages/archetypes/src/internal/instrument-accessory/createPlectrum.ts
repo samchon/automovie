@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import type { AutoMovieArchetypeInstrumentAccessory } from "../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { INSTRUMENT_ACCESSORY_BUILD } from "./INSTRUMENT_ACCESSORY_BUILD";
@@ -27,7 +27,7 @@ export function createPlectrum(
   const thickness = { dimension: "thickness" } as const;
   const corner = (side: 1 | -1) =>
     ({ out, up }: AutoMovieArchetypeInstrumentAccessory.IEdgePoint) => ({
-      x: scaled<Dimension>(side * out, width),
+      x: scaled<Dimension>(scaled<never>(side, out), width),
       y: scaled<Dimension>(up, length),
     });
   const middle = scaled<Dimension>(0.5, thickness);

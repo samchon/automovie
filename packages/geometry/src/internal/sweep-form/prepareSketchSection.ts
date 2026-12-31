@@ -1,9 +1,10 @@
 import type { IAutoMovieSweepSectionSketch } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { integrateCubicSpeed64 } from "../curve/engineCurve/integrateCubicSpeed64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
-import { GAUSS_LEGENDRE_FIVE } from "./GAUSS_LEGENDRE_FIVE";
+import { integrateConicSpeed } from "./integrateConicSpeed";
 
 /**
  * Admit a mixed-degree 2D sketch section and precompute its arc-length table.
@@ -11,10 +12,9 @@ import { GAUSS_LEGENDRE_FIVE } from "./GAUSS_LEGENDRE_FIVE";
  * Segment points are finite; conic weights are positive; consecutive endpoints
  * close within the distance a mesh of the section's size welds;
  * every segment has positive finite length; and their total length is positive
- * and finite. Arc lengths use five-point Gauss-Legendre quadrature of the exact
- * analytic derivative (`GAUSS_LEGENDRE_FIVE`, exact to polynomial degree
- * nine). Rational quadratic evaluation and its quotient derivative follow
- * Piegl and Tiller, *The NURBS Book* (1997) Ch. 1.4.
+ * and finite. All arc lengths together miss the true ones by no more than that
+ * distance, apart from rounding. Rational quadratic evaluation and its quotient
+ * derivative follow Piegl and Tiller, *The NURBS Book* (1997) Ch. 1.4.
  */
 export function prepareSketchSection(
   section: IAutoMovieSweepSectionSketch,
@@ -44,8 +44,8 @@ export function prepareSketchSection(
   section.segments.forEach(
     (segment: IAutoMovieSweepSectionSketch.ISegment, i: number): void => {
       const end: IAutoMovieSweepSectionSketch.IPoint = endOf(segment);
-      const conicWeight: number = segment.kind === "conic" ? segment.weight : 1;
-      if (segment.kind === "conic" && conicWeight <= 0)
+      const weight: number = segment.kind === "conic" ? segment.weight : 1;
+      if (weight <= 0)
         throw new Error(
           `sketch section segment ${i} conic weight must be positive`,
         );
@@ -54,12 +54,8 @@ export function prepareSketchSection(
         throw new Error(
           `sketch section segment ${i} sharpness must lie from 0 to 10 or Infinity`,
         );
-      let length: number = 0;
-      for (const [node, weight] of GAUSS_LEGENDRE_FIVE) {
-        const derivative = derivativeOf(segment, node, conicWeight);
-        length += weight * hypotBinary64(derivative.x, derivative.y);
-      }
-      // Own quadrature length can overflow binary64 on huge control polygons.
+      const length: number = measureSegment(segment, weight, closure / count);
+      // Own length can overflow binary64 on huge control polygons.
       if (length <= 0 || length === Infinity)
         throw new Error(
           `sketch section segment ${i} must have positive representable length`,
@@ -140,7 +136,7 @@ export function prepareSketchSection(
       };
     }
     const pt: IAutoMovieSweepSectionSketch.IPoint = pointOf(segment, local);
-    const derivative = derivativeOf(segment, local, 1);
+    const derivative = derivativeOf(segment, local);
     return {
       x: pt.x,
       y: pt.y,
@@ -231,37 +227,40 @@ function pointOf(
   };
 }
 
-function derivativeOf(
+/**
+ * Measure a segment in the unit of its points, off by at most `within` apart from rounding.
+ *
+ * Returns zero for a segment in one place and Infinity where a difference or the length overflows.
+ */
+function measureSegment(
   segment: IAutoMovieSweepSectionSketch.ISegment,
+  weight: number,
+  within: number,
+): number {
+  if (segment.kind === "line")
+    return hypotBinary64(segment.p1.x - segment.p0.x, segment.p1.y - segment.p0.y);
+  if (segment.kind === "conic")
+    return integrateConicSpeed(segment.p0, segment.p1, segment.p2, weight, within);
+  const { p0, p1, p2, p3 } = segment;
+  const overflows: boolean = [
+    p1.x - p0.x, p1.y - p0.y, p2.x - p1.x, p2.y - p1.y, p3.x - p2.x, p3.y - p2.y,
+  ].some((step: number): boolean => Math.abs(step) === Infinity);
+  if (overflows) return Infinity;
+  return integrateCubicSpeed64(
+    [[p0.x, p0.y, 0], [p1.x, p1.y, 0], [p2.x, p2.y, 0], [p3.x, p3.y, 0]],
+    within,
+  ).lengthMm;
+}
+
+function derivativeOf(
+  segment: IAutoMovieSweepSectionSketch.ILine | IAutoMovieSweepSectionSketch.ICubic,
   t: number,
-  conicWeight: number,
 ): IAutoMovieSweepSectionSketch.IPoint {
   if (segment.kind === "line")
     return {
       x: segment.p1.x - segment.p0.x,
       y: segment.p1.y - segment.p0.y,
     };
-  if (segment.kind === "conic") {
-    const r: number = 1 - t;
-    const a: number = r * r;
-    const b: number = 2 * r * t * conicWeight;
-    const c: number = t * t;
-    const denominator: number = a + b + c;
-    const px: number =
-      (a * segment.p0.x + b * segment.p1.x + c * segment.p2.x) / denominator;
-    const py: number =
-      (a * segment.p0.y + b * segment.p1.y + c * segment.p2.y) / denominator;
-    const wPrime: number = 2 * conicWeight * (1 - 2 * t);
-    const nx: number =
-      -2 * r * segment.p0.x + wPrime * segment.p1.x + 2 * t * segment.p2.x;
-    const ny: number =
-      -2 * r * segment.p0.y + wPrime * segment.p1.y + 2 * t * segment.p2.y;
-    const dx: number = -2 * r + wPrime + 2 * t;
-    return {
-      x: (nx - px * dx) / denominator,
-      y: (ny - py * dx) / denominator,
-    };
-  }
   const r: number = 1 - t;
   const a: number = 3 * r * r;
   const b: number = 6 * r * t;

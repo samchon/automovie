@@ -1,19 +1,19 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartCopy,
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeWheelModule } from "../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
-import { SPOKE_FRAMES } from "./SPOKE_FRAMES";
 import { contouredRing } from "./mechanism/contouredRing";
 import { partFrame } from "./partFrame";
 import { partPort } from "./partPort";
+import { turnedFrame } from "./turnedFrame";
 
 /**
  * Declare shared ring-and-spoke geometry with keyed spoke copies and no synthesized rolling band.
@@ -38,7 +38,7 @@ export function declareSpokedRingPart(
   // Placing `inner` at `-(hubRadius + spokeLength / 2)` seats the spoke from hub wall to rim inner wall.
   const spokeInnerX = scaled(-1, sum(hubRadius, scaled(0.5, spokeLength)));
 
-  const hubBoss: IAutoMoviePartLeaf = A.leaf({
+  const hubBoss: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "tube",
@@ -58,7 +58,7 @@ export function declareSpokedRingPart(
     drawing: contouredRing(0.3),
   });
 
-  const rim: IAutoMoviePartLeaf = A.leaf({
+  const rim: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "tube",
@@ -88,7 +88,7 @@ export function declareSpokedRingPart(
     drawing: params.rimDrawing ?? contouredRing(0.85),
   });
 
-  const spoke: IAutoMoviePartLeaf = A.leaf({
+  const spoke: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "box",
@@ -105,62 +105,60 @@ export function declareSpokedRingPart(
     drawing: JOINERY_DRESSES.board,
   });
 
-  const spokeOrientations = SPOKE_FRAMES[spokeCount];
-  // Structural copies omit `copy.frame` and are placed solely by explicit `fixed` joins.
-  const spokeCopies: readonly IAutoMoviePartCopy[] = spokeOrientations.map(
-    (_, index: number): IAutoMoviePartCopy => ({
-      key: `spoke-${index}`,
-    }),
-  );
+  // Keep the public radial keys on the anchor. Geometry turns each port about the axle.
+  const pitch = quotient<never>(360, spokeCount);
+  const key = "spoke-{spoke}";
+  const spokeAnchor = AutoMovieArchetypePart.frame({ center: partPort([0, 0, 0], "base") });
 
-  const spokeAnchor = A.frame({
-    center: partPort([0, 0, 0], "base"),
-    ...Object.fromEntries(
-      spokeOrientations.map((xyzw, index: number) => [
-        `spoke-${index}`,
-        partPort([0, 0, 0], "support", xyzw),
-      ]),
-    ),
-  });
-
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "hubBoss",
     uses: {
-      hubBoss: A.use(hubBoss),
-      rim: A.use(rim),
-      spokeRing: A.use(
-        A.assemble({
+      hubBoss: AutoMovieArchetypePart.use(hubBoss),
+      rim: AutoMovieArchetypePart.use(rim),
+      spokeRing: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.assemble({
           base: "anchor",
           uses: {
-            anchor: A.use(spokeAnchor),
-            spokes: A.repeat(A.use(spoke), spokeCopies),
+            anchor: AutoMovieArchetypePart.use(spokeAnchor),
+            spokes: AutoMovieArchetypePart.repeat(AutoMovieArchetypePart.use(spoke), []),
           },
-          joins: Object.fromEntries(
-            spokeCopies.map(({ key }) => [
-              key,
-              A.fixed(A.ref("anchor", key), A.ref("spokes", "inner", key)),
-            ]),
-          ),
+          joins: {},
+          groups: [{
+            index: "spoke",
+            count: {
+              name: "spokes", value: spokeCount, least: 4, most: 8, multipleOf: 2,
+              reason: "The wheel has four, six or eight spokes in opposite pairs.",
+            },
+            each: {
+              copies: { spokes: [{ key }] },
+              childPorts: {
+                anchor: {
+                  [key]: partPort([0, 0, 0], "support", turnedFrame("y", scaled<string>({ dimension: "{spoke}" }, pitch))),
+                },
+              },
+              joins: { [key]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("anchor", key), AutoMovieArchetypePart.ref("spokes", "inner", key)) },
+            },
+          }],
           ports: {
-            center: A.ref("anchor", "center"),
+            center: AutoMovieArchetypePart.ref("anchor", "center"),
           },
         }),
       ),
     },
     joins: {
-      rimJoin: A.fixed(A.ref("hubBoss", "center"), A.ref("rim", "center")),
-      spokesJoin: A.fixed(
-        A.ref("hubBoss", "center"),
-        A.ref("spokeRing", "center"),
+      rimJoin: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("hubBoss", "center"), AutoMovieArchetypePart.ref("rim", "center")),
+      spokesJoin: AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("hubBoss", "center"),
+        AutoMovieArchetypePart.ref("spokeRing", "center"),
       ),
     },
     ports: {
-      seat: A.ref("hubBoss", "seat"),
-      tread: A.ref("hubBoss", "tread"),
-      mark: A.ref("rim", "mark"),
+      seat: AutoMovieArchetypePart.ref("hubBoss", "seat"),
+      tread: AutoMovieArchetypePart.ref("hubBoss", "tread"),
+      mark: AutoMovieArchetypePart.ref("rim", "mark"),
     },
     sites: {
-      grip: A.ref("rim", "grip"),
+      grip: AutoMovieArchetypePart.ref("rim", "grip"),
     },
   });
 }

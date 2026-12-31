@@ -2,9 +2,11 @@ import type {
   IAutoMovieColor,
   IAutoMovieModelDeclaration,
   IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import type { MATERIAL_DENSITIES } from "../../authored-measures/MATERIAL_DENSITIES";
+import type { IPartContact } from "./IPartContact";
 import type { PartPoint } from "./PartPoint";
 import type { PartTurn } from "./PartTurn";
 
@@ -15,13 +17,29 @@ export interface IPartSolid {
   /** Origin of the shape: the middle of a box or a ball, the lower end of a tube's axis. */
   readonly at: PartPoint;
 
+  /** Direction of local +Y for a solid placed by its axis instead of a turn. */
+  readonly out?: PartPoint;
+
   /** Turn of the shape. Absent, it stands upright. */
   readonly turn?: PartTurn;
+
+  /** Point in the shape's own frame placed at `at`. Absent, its origin. */
+  readonly origin?: PartPoint;
+
+  /** Ports and public contacts in the shape's own frame. */
+  readonly ports?: IAutoMoviePartLeaf["ports"];
+  readonly sites?: Readonly<Record<string, IPartContact>>;
+
+  /** Repeat the solid in its own frame. Individual keyed placements use `copies` instead. */
+  readonly course?: IAutoMoviePartUse["course"];
 
   readonly material: keyof typeof MATERIAL_DENSITIES;
 
   /** What it is painted, `#rrggbb`. Absent, its bare material shows. */
   readonly color?: string;
+
+  /** Linear colour of a finish specified by its RGB components. */
+  readonly baseColor?: IAutoMovieColor;
 
   /** How much of what is behind it the solid hides, from 0 to 1. Absent, as its bare material does. */
   readonly opacity?: number;

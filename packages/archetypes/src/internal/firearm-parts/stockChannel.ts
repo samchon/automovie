@@ -28,7 +28,7 @@ export function stockChannel(stock: {
   const cheek = (side: 1 | -1): IObjectPart.IPiece =>
     boxPiece([less(half, clear), height, length], {
       matter: "wood",
-      at: [times(0.5 * side, plus(half, clear)), less(y, times(0.5, height)), z],
+      at: [times(times(0.5, side), plus(half, clear)), less(y, times(0.5, height)), z],
     });
   const between = (from: Measure, to: Measure): IObjectPart.IPiece =>
     boxPiece([times(2, clear), less(to, from), length], {

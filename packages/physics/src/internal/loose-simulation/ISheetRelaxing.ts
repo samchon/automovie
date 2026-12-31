@@ -39,6 +39,12 @@ export namespace ISheetRelaxing {
     /** Whether any share of the step gained enough to keep its places. */
     readonly accepted: boolean;
 
+    /** Accepted at the original coordinates with zero force and no gap equations. */
+    readonly balanced?: true;
+
+    /** Largest pending coordinate change in metres where no trial gained. */
+    readonly rejected?: number;
+
     /**
      * What the potential lost, as a share of what the slope and the stiffness promised. 0 where it could not go as far as
      * the least seemed to lie, also where it did not go at all, and 1 where all is rounded.
@@ -60,6 +66,9 @@ export namespace ISheetRelaxing {
   /** A distance between places, or of one mean of places from the origin. */
   export interface IGap {
     readonly nodes: readonly number[];
+
+    /** Number of nodes of the first feature for a two-feature contact. */
+    readonly own?: number;
 
     /** Share of each place. Their sum is 0 for a distance between places, and 1 from the origin. */
     readonly shares: readonly number[];

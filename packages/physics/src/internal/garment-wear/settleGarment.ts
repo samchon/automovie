@@ -32,7 +32,7 @@ import { writeGarmentSheet } from "./writeGarmentSheet";
  * @param topology The cloth. Its particles are the points of the sheet.
  * @param start World `XYZ` triples per particle.
  * @param solids Stationary obstacles raised for the clearance of this cloth.
- * @param stitches Pairs of particles that are drawn together.
+ * @param joins Stitches join copies of one seam point. Ties hold distinct plies in contact.
  * @param seconds How long it moves at most, or `undefined` to seek its rest.
  * @param extension The most that the cloth may give, as a share of its length.
  * @returns The places per particle, with everything that was found on the way, and whether they are known to be its rest.
@@ -44,7 +44,7 @@ export function settleGarment(
   start: Float64Array,
   solids: readonly IRaisedSolid[],
   levels: readonly IGarmentLevel[],
-  stitches: readonly (readonly [number, number])[],
+  joins: readonly (readonly [number, number])[] | { readonly ties: readonly (readonly [number, number])[] },
   gravity: IAutoMovieVector3,
   seconds: number | undefined,
   extension: number,
@@ -62,6 +62,10 @@ export function settleGarment(
     measured,
     panels,
   );
+  const stitches = "ties" in joins ? [] : joins;
+  const ties = "ties" in joins && joins.ties.length
+    ? Uint32Array.from(joins.ties.flat())
+    : undefined;
   const answer = seconds === undefined
     ? move(sheet.rest, 1, undefined)
     : moveFor(seconds);
@@ -104,6 +108,7 @@ export function settleGarment(
         {
           ...sheet,
           rest,
+          ...(ties && { ties }),
           density: times * sheet.density,
           ...(sheet.panels && { panels: sheet.panels.map((panel) => ({ ...panel, density: times * (panel.density ?? sheet.density) })) }),
         },
@@ -112,8 +117,10 @@ export function settleGarment(
         levels,
         stitches,
         { x: gravity.x / times, y: gravity.y / times, z: gravity.z / times },
+        fabric.friction,
         lasts,
       ),
+      ties ? "contact" : "rest",
     );
   }
 }

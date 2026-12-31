@@ -49,6 +49,7 @@ import { settleRecoverySettings } from "../operation-settings/settleRecoverySett
 import { tellRecoverySettings } from "../operation-settings/tellRecoverySettings";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { observeRecoverySection } from "./observeRecoverySection";
+import { prepareRecoverySlabEvents } from "./prepareRecoverySlabEvents";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 
 /**
@@ -388,10 +389,8 @@ function extract(
   const declaredEvents: IAutoMovieContourLoft64.IEvent[] = [];
   const unconsumedEvents: IAutoMovieRecoveryMeshSections["unconsumedEvents"] =
     [];
-  for (const vertex of plan.unresolved) {
-    const at: number = cuts.findIndex(
-      (cut: ICut): boolean => cut.heightMm >= vertex.level,
-    );
+  const events = prepareRecoverySlabEvents(cuts, plan);
+  for (const { vertex, at } of events.gaps) {
     const reason: string = `The faces around the vertex at ${vertex.level} mm form neither a closed nor an open fan`;
     diagnostics.push(reason);
     topologyGaps.push({
@@ -453,17 +452,9 @@ function extract(
       continue;
     }
     const defects: Set<number>[] = [...before.defects, ...after.defects];
-    for (const event of plan.unresolved)
-      if (event.level >= from.heightMm && event.level <= cut.heightMm)
-        defects.push(new Set(vertexFaces.get(event.vertex)));
-    // A cone opens above the lower cut or closes up to the upper one.
-    const tips: IAutoMovieMeshCriticalVertex[] = plan.tips.filter(
-      ({ level, lower, manifold }: IAutoMovieMeshCriticalVertex): boolean =>
-        manifold &&
-        (lower === 0
-          ? level >= from.heightMm && level < cut.heightMm
-          : level > from.heightMm && level <= cut.heightMm),
-    );
+    const { unresolved, tips } = events.read(i);
+    for (const event of unresolved)
+      defects.push(new Set(vertexFaces.get(event.vertex)));
     const observed: ReturnType<(typeof slab)["value"]> = slab.value({
       beforeMm: from.heightMm,
       afterMm: cut.heightMm,

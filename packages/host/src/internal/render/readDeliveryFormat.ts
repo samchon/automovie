@@ -84,24 +84,25 @@ const COUNT: Check = check(
   "a whole number of one or more",
   (value: unknown): boolean => Number.isSafeInteger(value) && Number(value) >= 1,
 );
+const OPTION: Check = check(
+  "a text or a number",
+  (value: unknown): boolean => typeof value === "string" || typeof value === "number",
+);
+const QUALITY: Check = record({ type: TEXT, crf: AMOUNT });
+const BIT_RATE: Check = record(
+  { type: TEXT, average: COUNT },
+  { maximum: COUNT, buffer: COUNT },
+);
 const OPTIONS: Check = (value: unknown, at: string): void => {
   OBJECT(value, at);
   for (const [name, option] of Object.entries(value as object))
-    check(
-      "a text or a number",
-      (given: unknown): boolean =>
-        typeof given === "string" || typeof given === "number",
-    )(option, `${at}.${name}`);
+    OPTION(option, `${at}.${name}`);
 };
 const RATE: Check = (value: unknown, at: string): void => {
   OBJECT(value, at);
   const type: unknown = (value as { type?: unknown }).type;
-  if (type === "quality") record({ type: TEXT, crf: AMOUNT })(value, at);
-  else if (type === "bit-rate")
-    record(
-      { type: TEXT, average: COUNT },
-      { maximum: COUNT, buffer: COUNT },
-    )(value, at);
+  if (type === "quality") QUALITY(value, at);
+  else if (type === "bit-rate") BIT_RATE(value, at);
   else throw new Error(`${at}.type must be quality or bit-rate.`);
 };
 const AUDIO: Check = record(

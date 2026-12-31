@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { IPasses } from "../leg-solving/IPasses";
 import { bodiesOfPose } from "./bodiesOfPose";
 
 /**
@@ -31,9 +32,7 @@ export function numberBodies(
   const isOwn: boolean = props.solids === null || props.solids.bodies.links.length ===
     solid.reduce((sum, body) => sum + staging.bodies[body]!.rig.links.length, 0);
   if (isOwn && bodies.length === staging.bodies.length)
-    return { props, widen: (
-    solved,
-  ) => solved };
+    return { props, widen: (solved) => solved, locate: (finding) => finding };
   const numbers: Int32Array = new Int32Array(staging.bodies.length).fill(-1);
   bodies.forEach((body, index) => {
     numbers[body] = index;
@@ -98,6 +97,12 @@ export function numberBodies(
       ...solved,
       pose: { bodies: solved.pose.bodies.map((one) => ({ ...one, body: bodies[one.body]! })) },
     }),
+    locate: (finding) => {
+      const [list, body, ...rest] = finding.segments;
+      return list === "bodies" && typeof body === "number"
+        ? { ...finding, segments: [list, bodies[body]!, ...rest] }
+        : finding;
+    },
   };
 
   /** The solids of the bodies that a pair names, and the pairs in the numbers of these links. */
@@ -136,4 +141,7 @@ interface INumbered {
   readonly widen: (
     solved: AutoMovieKinematicsPoseSolve.ISolved,
   ) => AutoMovieKinematicsPoseSolve.ISolved;
+
+  /** Lead a finding on a body of the question to that body in the staging. */
+  readonly locate: (finding: IPasses.IFinding) => IPasses.IFinding;
 }

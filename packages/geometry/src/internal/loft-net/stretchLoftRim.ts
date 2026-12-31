@@ -21,10 +21,10 @@ import { turnLoftRimStart } from "./turnLoftRimStart";
  * @param far Longest way between two lines that are looked at.
  * @returns The rim now, with its places in the order of the crossings, or null where a line does not come out, for then the rim does not go round.
  */
-export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same }: {
+export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same, between }: {
   readonly rim: Pick<ILoftSkinNet.IRim, "ways" | "closed">;
   readonly same?: (met: ILoftRimMeeting, i: number) => boolean;
-} & Pick<Parameters<typeof measureLoftRim>[0], "lines" | "leave" | "far">): {
+} & Pick<Parameters<typeof measureLoftRim>[0], "lines" | "leave" | "far" | "between">): {
   readonly still: boolean;
   readonly places: readonly ILoftRimMeeting[];
   /** The meetings beside a way along the rim before, and the share from the one to the other. */
@@ -34,7 +34,9 @@ export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same 
   /** How many times as long the rim is now. */
   readonly stretch: number;
 } | null {
-  const measured = measureLoftRim({ lines, closed, leave, far, same });
+  const direct = measureLoftRim({ lines, closed, leave, far, same });
+  const follow = !direct && closed ? between : undefined;
+  const measured = direct ?? (follow && measureLoftRim({ lines, closed, leave, far, same, between: follow }));
   if (!measured) return null;
   const { still, known, looked } = measured;
   // Where nothing moved, the crossings keep their ways and their neighbours the offsets.
@@ -88,11 +90,12 @@ export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same 
     (way) => {
       const { low, high, share, turn } = beside(way);
       const closer: ILoftRimLine = share < 0.5 ? low : high;
-      return share < SAME || share > 1 - SAME ? closer.met
-        : (leave(
-            closer.along, turn, closer.met.places[1].cell, shareLoftHolds(low, high, share),
-            [low.met.places[0], high.met.places[0]],
-          ) ?? closer.met);
+      if (share < SAME || share > 1 - SAME) return closer.met;
+      const holds = shareLoftHolds(low, high, share);
+      if (follow) return follow(low.met, high.met, holds, share) ?? closer.met;
+      return leave(
+        closer.along, turn, closer.met.places[1].cell, holds, [low.met.places[0], high.met.places[0]],
+      ) ?? closer.met;
     },
   );
   // The line through a crossing meets the actual curved rim. Its chord only

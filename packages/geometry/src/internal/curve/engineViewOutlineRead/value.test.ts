@@ -22,7 +22,7 @@ describe("value", () => {
   test("refuses a station outside the parameter domain", () => {
     assert.equal(
       readMissingGeometryRefusal(value(root, -1)),
-      "station -1 overflows inside the source parameter domain",
+      "station -1 lies past the bottom root pole 0",
     );
   });
 });

@@ -12,5 +12,5 @@ export interface IBoatSeat {
   readonly faces: "bow" | "stern";
 
   /** What the names of the oars end with that are pulled from it. Absent, none is. */
-  readonly works?: "" | number;
+  readonly works?: "" | "{bench}";
 }

@@ -64,7 +64,22 @@ test("a vertex beyond the faces around it goes back between its neighbors", () =
 test("a contour without a turned face stays as it is", () => {
   const contour = sheet();
   const before: number[] = contour.positions.slice();
-  unfold(contour);
+  let reads = 0;
+  const input = {
+    ...contour,
+    turned: findTurnedLoftFaces(contour),
+    positions: new Proxy(contour.positions, {
+      get(target, key, receiver): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
+    crossing: () => null,
+    land: () => () => undefined,
+    reflect: () => {},
+  };
+  unfoldLoftFaces(input);
+  assert.equal(reads, 0);
   assert.deepEqual(contour.positions, before);
 });
 

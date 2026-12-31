@@ -25,6 +25,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { placeContactAt } from "../internal/mass-movement/placeContactAt";
 import { viewPieces } from "../internal/motion-measuring/viewPieces";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
@@ -290,6 +291,27 @@ describe("Contacts of a phase", (): void => {
     assert.equal(slideBox([[0]]).slides, undefined);
   });
 
+  test("a box that whirls round within a moment may slide unseen, which is told, and one that does not turn may not", (): void => {
+    const stuff = (id: string): IAutoMovieRigMaterial => ({ id, friction: 0.6, sliding: 0.4 });
+    // Its middle creeps by 0.2 micrometres, so every reading is slower than a slip that counts.
+    const creeping: IAutoMovieResolvedPieces = curves(1, { position: ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } }, { x: 1e-7, y: 0, z: 0 });
+    // Face down and turned about the vertical by atan2(1e-4, 1 - t) twice, which goes round near 1 s at up to 2e4 rad/s.
+    const whirl: IAutoMovieStagedCurve = {
+      ...creeping.attitude!, coefficients: Float64Array.of(1, -1, 0, 0, 0, 0, 0, 0, 1e-4, 0, 0, 0, 0, 0, 0, 0),
+    };
+    const open = (attitude: IAutoMovieStagedCurve): number => {
+      const result = AutoMovieKinematicsContactReading.read(lay(
+        slab("table", square(1), stuff("oak")), slab("box", square(0.2), stuff("wool")), { x: { type: "open" } },
+        [curves(0, ORIGIN), { ...creeping, attitude }],
+      ));
+      assert.equal(acceptStaged(result)[0]!.slides, undefined);
+      return (result.warnings ?? []).filter(({ kind, reason }) =>
+        kind === "undecided" && reason.includes("a short slide between them is not ruled out")).length;
+    };
+    assert.equal(open(whirl), 1);
+    assert.equal(open(creeping.attitude!), 0);
+  });
+
   test("a box that slides over the edge leaves its contact where the table bears it", (): void => {
     const { moves, slides } = slideBox([[0.4, 0.2]], 0.5);
     assert.equal(slides?.length, 1);
@@ -423,6 +445,96 @@ describe("Contacts of a phase", (): void => {
     assert.ok(AutoMovieGeometryVector3.distance(contact!.at.normal!, up) < 1e-6);
   });
 
+  test.each([-1, 1])("the final displacement of a bearer stays relative to the contact anchor in direction %i", (sign) => {
+    const bearer = curves(0, ORIGIN);
+    const step = sign * 0.125;
+    const place = {
+      ...bearer.place!, times: Float64Array.of(0, 0.5),
+      repeats: { count: 2, rise: new Float64Array(3) },
+      terminal: Float64Array.of(step, 0, 0),
+    };
+    const props = {
+      ...lay(slab("floor", square(1)), slab("crate", square(0.25)), {}, [{ ...bearer, place }]),
+      slips: false,
+    };
+    const read = AutoMovieKinematicsContactReading.prepare(props);
+    for (const second of [1.5, 0, 1, 0.5, 1.5]) {
+      const prepared = read(second);
+      assert.deepEqual(prepared, AutoMovieKinematicsContactReading.read({ ...props, second }));
+      const { moves, at } = acceptStaged(prepared)[0]!;
+      assert.ok(moves?.place);
+      const anchor = second < 1 ? 0 : step;
+      same(at.corners, [[-0.25, -0.25], [-0.25, 0.25], [0.25, -0.25], [0.25, 0.25]], 1,
+        { ...ORIGIN, position: { x: anchor, y: 0, z: 0 } });
+      const offset = new Float64Array(3);
+      for (const [side, x] of [["left", 0], ["right", step]] as const) {
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(moves.place, 1, side, offset);
+        assert.equal(anchor + offset[0]!, x);
+      }
+    }
+  });
+
+  test.each([8, 16])("%i solid contact anchors keep their own poses across seeks and a shape edit", (count) => {
+    const deck = block("deck", { ...base, kind: "box", id: "top", halfExtents: { x: 0.5, y: 0.1, z: 0.5 } });
+    const props = (width: number) => lay(
+      deck,
+      block("crate", { ...base, kind: "box", id: "crate", halfExtents: { x: width, y: 0.2, z: 0.2 } }),
+      { y: { type: "held", value: 0.3 } },
+      [curves(0, ORIGIN, { x: 0.25, y: 0, z: 0 })],
+    );
+    const original = props(0.2);
+    const edit = props(0.125);
+    const read = AutoMovieKinematicsContactReading.prepare(original);
+    const changed = AutoMovieKinematicsContactReading.prepare(edit);
+    const first = read(0);
+    for (let i = 0; i < count; ++i) {
+      const second = i % 2 ? i / count : 2 - i / count;
+      for (const [reader, input, width] of [[read, original, 0.2], [changed, edit, 0.125]] as const) {
+        const result = reader(second);
+        assert.deepEqual(result, AutoMovieKinematicsContactReading.read({ ...input, second }));
+        assert.ok(result.success);
+        const x = second * 0.25;
+        same(result.value[0]!.at.corners, [
+          [x - width, -0.2], [x + width, -0.2], [x + width, 0.2], [x - width, 0.2],
+        ], 1, { ...ORIGIN, position: { x: 0, y: 0.1, z: 0 } });
+      }
+    }
+    assert.deepEqual(first, AutoMovieKinematicsContactReading.read(original));
+    assert.deepEqual(read(0), first);
+  });
+
+  test("a sliding patch loses pressure over a terrain hole and beyond its border", (): void => {
+    const ring = (half: number) => [
+      { x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half },
+    ];
+    const ground = block("ground", {
+      kind: "terrain", id: "earth", material: "stuff",
+      ground: {
+        kind: "ground", spaceId: "outside", surfaceId: "earth", key: "earth",
+        rule: { kind: "constant", value: 0 }, boundary: ring(1), holes: [ring(0.25).reverse()],
+      },
+    });
+    const pad = curves(1, {
+      position: { x: -0.75, y: 0, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 },
+    }, { x: 1, y: 0, z: 0 });
+    const read = AutoMovieKinematicsContactReading.prepare(lay(
+      ground, slab("pad", square(0.125)), { x: { type: "open" } }, [curves(0, ORIGIN), pad],
+    ));
+    for (const anchor of [0, 1.5]) {
+      const [contact] = acceptStaged(read(anchor));
+      assert.ok(contact);
+      for (const second of [0.75, 2]) {
+        assert.equal(placeContactAt(contact, second, second === 2 ? "left" : "right"), null);
+        assert.ok(refuseStaged(read(second)).some(({ kind }) => kind === "conflict"));
+      }
+      for (const [second, left, right] of [[0.5, -0.375, -0.25], [1, 0.25, 0.375], [1.75, 0.875, 1]] as const) {
+        const expected = [[left, -0.125], [right, -0.125], [right, 0.125], [left, 0.125]] as const;
+        same(placeContactAt(contact, second, "right")!.corners, expected, 1, ORIGIN);
+        same(acceptStaged(read(second))[0]!.at.corners, expected, 1, ORIGIN);
+      }
+    }
+  });
+
   test("a face stands on a ground that a height rule gives, and presses its highest places alone", (): void => {
     const ground = (rule: IAutoMovieHeightRule): IAutoMovieRig => block("ground", {
       kind: "terrain", id: "earth", material: "stuff",
@@ -471,5 +583,81 @@ describe("Contacts of a phase", (): void => {
     const read = AutoMovieKinematicsContactReading.read(lay(slab("table", square(0.5)), slab("box", square(0.2)), { x: { type: "held", value: 0.8 } }));
     assert.deepEqual(refuseStaged(read).map(({ kind }) => kind), ["conflict"]);
     same(read.value[0]!.at.corners, [[0.8, 0]], 1);
+  });
+
+  test("prepare lazily prepares one phase once across N=8/16 reads, skips slips when slips:false, and matches fresh across edit and restore", (): void => {
+    for (const count of [8, 16]) {
+      const asked = lay(slab("table", square(0.5)), slab("box", square(0.2)), { x: { type: "held", value: 0.1 } });
+      let scheduleReads = 0;
+      let phaseReads = 0;
+      const watchedSchedule = {
+        ...asked.schedule,
+        phases: asked.schedule.phases.map((p) => ({
+          ...p,
+          get relations(): Int32Array {
+            ++phaseReads;
+            return p.relations;
+          },
+        })),
+      };
+      const readAt = AutoMovieKinematicsContactReading.prepare({
+        ...asked,
+        get schedule() { ++scheduleReads; return watchedSchedule; },
+        slips: false,
+      });
+      assert.equal(scheduleReads, 0);
+      assert.equal(phaseReads, 0);
+      const first = acceptStaged(readAt(0));
+      assert.deepEqual(acceptStaged(readAt()), first);
+      const afterFirst = phaseReads;
+      assert.ok(afterFirst > 0);
+      for (let i = 0; i < count; ++i) {
+        const second = (i + 1) / (count + 1);
+        const actual = acceptStaged(readAt(second));
+        const expected = acceptStaged(AutoMovieKinematicsContactReading.read({ ...asked, second, slips: false }));
+        assert.deepEqual(actual, expected);
+        assert.equal(actual[0]!.slides, undefined);
+      }
+      assert.deepEqual(acceptStaged(readAt()), first);
+      assert.equal(phaseReads, afterFirst);
+      // Edit and restore parity against fresh read.
+      const edited = lay(slab("table", square(0.5)), slab("box", square(0.2)), { x: { type: "held", value: 0.25 } });
+      const editedOut = acceptStaged(AutoMovieKinematicsContactReading.prepare({ ...edited, slips: false })(0.5));
+      assert.notDeepEqual(editedOut, first);
+      const restoredOut = acceptStaged(AutoMovieKinematicsContactReading.prepare({ ...asked, slips: false })(0.5));
+      assert.deepEqual(restoredOut, acceptStaged(AutoMovieKinematicsContactReading.read({ ...asked, second: 0.5, slips: false })));
+    }
+  });
+
+  test("emits an undecided warning when a turning bearer exceeds time-tolerance angular resolution", (): void => {
+    const table: IAutoMovieRig = slab("table", square(1));
+    const hinged: IAutoMovieRig = {
+      ...table,
+      links: [{ ...table.links[0]!, id: "post" }, table.links[0]!],
+      joints: [{
+        id: "hinge", parent: "post", child: "slab", frame: ORIGIN,
+        motion: { type: "axes", axes: [{ id: "along", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] },
+      }],
+    };
+    // 720 deg/s spin over 2 s with time tolerance 0.5 s violates the 180 deg quarter-turn step bound at minSpan.
+    const fastSpin: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 2), coefficients: Float64Array.of(0, 720, 0, 0) };
+    const root: IAutoMovieResolvedPieces = { ...curves(0, LEANING), coordinates: [fastSpin], still: new Float64Array(1) };
+    const asked = lay(hinged, slab("box", square(0.2)), {}, [root]);
+    const [first] = asked.staging.statements;
+    const on: IAutoMovieResolvedFrame = { type: "fixed", body: 0, link: 1, site: 0, transform: ORIGIN };
+    const coarse = {
+      ...asked,
+      staging: {
+        ...asked.staging,
+        staging: {
+          ...asked.staging.staging,
+          tolerance: { ...asked.staging.staging.tolerance, time: 0.5 },
+        },
+        statements: [{ ...first!, frames: [on, FACE(1)] }],
+      },
+    };
+    const result = AutoMovieKinematicsContactReading.read(coarse);
+    assert.equal(result.success, true);
+    assert.ok((result.warnings ?? []).some((w) => w.kind === "undecided"));
   });
 });

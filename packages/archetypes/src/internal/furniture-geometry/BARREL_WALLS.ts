@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
+import type { AutoMovieArchetypeBarrel } from "../models/furniture/AutoMovieArchetypeBarrel";
 
 /**
  * Thickness of a barrel's wall and two heads where the author states none,

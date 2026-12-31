@@ -94,5 +94,15 @@ describe("environmentKey", (): void => {
       },
     }));
     assert.notEqual(d1, d2);
+    const keyedControl = (name: string): string => digestTestContent(environmentKey({
+      ...input,
+      models: {
+        next: new Map([["entry", {
+          value: { ...makeModel("cab", new Map()), controls: { open: name } },
+          next: new Map(),
+        }]]),
+      },
+    }));
+    assert.notEqual(keyedControl("left"), keyedControl("right"));
   });
 });

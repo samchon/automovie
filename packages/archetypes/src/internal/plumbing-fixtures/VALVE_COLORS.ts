@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeValve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
+import type { AutoMovieArchetypeValve } from "../models/architecture/structure/AutoMovieArchetypeValve";
 
 /** Authored colors of a valve, which its author may replace. */
 export const VALVE_COLORS: Readonly<

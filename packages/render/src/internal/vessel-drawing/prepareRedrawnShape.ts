@@ -23,16 +23,56 @@ export function prepareRedrawnShape(
     mesh.geometry.dispose();
     mesh.geometry = geometry;
   }
+  /** The geometry that `draw` writes into, and how many vertices and corners it can hold. */
+  let drawn: THREE.BufferGeometry | null = null;
+  let vertices: number = 0;
+  let corners: number = 0;
   return {
     rest,
     show,
     draw: (positions, normals, index): void => {
-      const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-      geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
-      if (index) geometry.setIndex([...index]);
-      geometry.computeBoundingSphere();
-      show(geometry);
+      const points: number = positions.length / 3;
+      const joins: number = index?.length ?? 0;
+      // A shape that fits is written into the buffers of the largest one before it.
+      if (
+        drawn !== mesh.geometry ||
+        points > vertices ||
+        joins > corners ||
+        (points !== 0 && (drawn.index === null) !== (index === undefined))
+      ) {
+        vertices = Math.max(vertices, points);
+        corners = Math.max(corners, joins);
+        drawn = new THREE.BufferGeometry();
+        for (const name of ["position", "normal"])
+          drawn.setAttribute(
+            name,
+            new THREE.BufferAttribute(new Float32Array(3 * vertices), 3)
+              .setUsage(THREE.DynamicDrawUsage),
+          );
+        if (index !== undefined && corners !== 0)
+          drawn.setIndex(
+            new THREE.BufferAttribute(
+              vertices > 65535 ? new Uint32Array(corners) : new Uint16Array(corners),
+              1,
+            ).setUsage(THREE.DynamicDrawUsage),
+          );
+        show(drawn);
+      }
+      const write = (
+        attribute: THREE.BufferAttribute,
+        values: ArrayLike<number>,
+      ): void => {
+        (attribute.array as Float32Array).set(values);
+        // Count only this shape, so that no reader meets an earlier one.
+        Object.assign(attribute, { count: values.length / attribute.itemSize });
+        attribute.needsUpdate = true;
+      };
+      write(drawn.getAttribute("position") as THREE.BufferAttribute, positions);
+      write(drawn.getAttribute("normal") as THREE.BufferAttribute, normals);
+      if (drawn.index !== null) write(drawn.index, index ?? []);
+      drawn.setDrawRange(0, drawn.index === null ? points : joins);
+      drawn.boundingBox = null;
+      drawn.computeBoundingSphere();
     },
   };
 }

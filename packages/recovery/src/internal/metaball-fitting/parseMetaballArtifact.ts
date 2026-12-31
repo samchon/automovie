@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieRecoveryMetaball,
   IAutoMovieRecoveryRegistration,
 } from "../contracts";
 
@@ -20,7 +20,7 @@ import { parseMetaballPart } from "./parseMetaballPart";
 export function parseMetaballArtifact(
   json: string,
   diagnostics: string[],
-): Artifact {
+): IAutoMovieRecoveryMetaball {
   function record(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
@@ -35,7 +35,7 @@ export function parseMetaballArtifact(
       Array.isArray(value.uncertainty) &&
       value.uncertainty.every((s: unknown): boolean => typeof s === "string");
   }
-  function fitPolicy(value: unknown): value is Artifact.IPolicy {
+  function fitPolicy(value: unknown): value is IAutoMovieRecoveryMetaball.IPolicy {
     return record(value) && typeof value.toleranceMm === "number" &&
       typeof value.maxElements === "number" && typeof value.maxIterations === "number" &&
       typeof value.maxSamples === "number" &&
@@ -54,18 +54,18 @@ export function parseMetaballArtifact(
       : saved;
   if (!registration(registered) || !fitPolicy(data.policy))
     throw new RangeError("Malformed registration or fit policy.");
-  const policy: Artifact.IPolicy = admitMetaballPolicy(
+  const policy: IAutoMovieRecoveryMetaball.IPolicy = admitMetaballPolicy(
     data.policy,
     diagnostics,
   );
-  const parts: Artifact.IPart[] = data.parts.map(
-    (part: unknown): Artifact.IPart =>
+  const parts: IAutoMovieRecoveryMetaball.IPart[] = data.parts.map(
+    (part: unknown): IAutoMovieRecoveryMetaball.IPart =>
       parseMetaballPart(part, policy.maxIterations),
   );
   const named: IMetaballRegistration = admitMetaballRegistration(
     data.source,
     registered,
-    parts.map((part: Artifact.IPart): string => part.id),
+    parts.map((part: IAutoMovieRecoveryMetaball.IPart): string => part.id),
   );
   diagnostics.push(...named.diagnostics);
   return {
@@ -74,7 +74,7 @@ export function parseMetaballArtifact(
     source: named.source,
     policy,
     parts: parts.map(
-      (part: Artifact.IPart, index: number): Artifact.IPart => ({
+      (part: IAutoMovieRecoveryMetaball.IPart, index: number): IAutoMovieRecoveryMetaball.IPart => ({
         ...part,
         id: named.ids[index]!,
       }),

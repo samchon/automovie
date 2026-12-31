@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
-import { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
+import { AutoMovieArchetypeCarryBasket } from "../models/props/container/AutoMovieArchetypeCarryBasket";
+import { AutoMovieArchetypeServingTray } from "../models/props/household/AutoMovieArchetypeServingTray";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 const WALLS = ["wallFront", "wallBack", "wallLeft", "wallRight"];

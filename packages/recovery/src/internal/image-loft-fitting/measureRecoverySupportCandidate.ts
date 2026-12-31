@@ -24,17 +24,29 @@ export function measureRecoverySupportCandidate(
   limitPx: number,
 ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
   const views: number = pitchesMm.length;
+  const candidateSpans: readonly IAutoMovieConvexSupportLoft["spans"][number][] =
+    loft.spans;
+  const lastSpan: number = candidateSpans.length - 1;
+  let spanCursor: number = 0;
+  let span: IAutoMovieConvexSupportLoft["spans"][number] = candidateSpans[0]!;
+  let lowerY: number = span.interval.lowerY;
+  let upperY: number = span.interval.upperY;
   let residual: number = 0;
   for (const { yMm, values } of samples) {
     const y: number = yMm * METRES_PER_MILLIMETRE;
-    const above: number = loft.spans.findIndex(
-      ({ interval }): boolean => y <= interval.upperY,
-    );
-    const span: IAutoMovieConvexSupportLoft["spans"][number] =
-      loft.spans[above < 0 ? loft.spans.length - 1 : above]!;
-    const t: number =
-      (y - span.interval.lowerY) /
-      (span.interval.upperY - span.interval.lowerY);
+    if (spanCursor > 0 && y <= lowerY) {
+      spanCursor = 0;
+      span = candidateSpans[0]!;
+      lowerY = span.interval.lowerY;
+      upperY = span.interval.upperY;
+    }
+    while (spanCursor < lastSpan && y > upperY) {
+      ++spanCursor;
+      span = candidateSpans[spanCursor]!;
+      lowerY = span.interval.lowerY;
+      upperY = span.interval.upperY;
+    }
+    const t: number = (y - lowerY) / (upperY - lowerY);
     const u: number = 1 - t;
     const w0: number = u * u * u,
       w1: number = 3 * t * u * u,

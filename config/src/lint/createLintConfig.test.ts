@@ -7,10 +7,61 @@ import { API } from "typescript/sync";
 import { onTestFinished, test, vi } from "vitest";
 
 import { buildLintConfig } from "../internal/lint/buildLintConfig.ts";
+import { crossPackageImports } from "../internal/surface/crossPackageImports.ts";
 import type { IWorkspaceMember } from "../internal/workspace/IWorkspaceMember";
+import { declarationPeer } from "../internal/workspace/declarationPeer.ts";
 import { createLintConfig } from "./createLintConfig.ts";
 
 const CONFIG: string = path.join(__dirname, "../..");
+
+test("keeps place and thing packages independent", () => {
+  const root = path.dirname(CONFIG);
+  const api = new API({ cwd: root });
+  try {
+    for (const member of ["archetypes", "environments"]) {
+      const folder = path.join(root, "packages", member);
+      const other = member === "archetypes" ? "environments" : "archetypes";
+      const name = "@automovie/" + other;
+      const restricted = restrictions(createLintConfig(folder));
+      assert.ok(restricted(name) && restricted(name + "/helpers"));
+      assert.ok(!restricted("@automovie/interface") && !restricted(name + "-example"));
+      const file = `packages/${member}/src/example.test.ts`;
+      const statements = [
+        `import { make } from "${name}";`,
+        `type Item = import("${name}").Item;`,
+        `export * from "${name}";`,
+        `import "../../${other}/src";`,
+        `import "../../${other}/src/internal/test/helper";`,
+        'import type { Item } from "@automovie/interface";',
+        'import "./helper";',
+      ];
+      const parsed = api.createSourceFile(path.join(root, file), statements.join("\n"));
+      try {
+        assert.deepEqual(crossPackageImports(root, parsed.sourceFile).sort(), [
+          `${file}:1 imports ${name}`,
+          `${file}:2 imports ${name}`,
+          `${file}:3 imports ${name}`,
+          `${file}:4 imports ../../${other}/src`,
+          `${file}:5 imports ../../${other}/src/internal/test/helper`,
+        ]);
+      } finally {
+        parsed.dispose();
+      }
+      const manifest = JSON.parse(fs.readFileSync(path.join(folder, "package.json"), "utf8"));
+      function dependencies(fields: Record<string, Record<string, string>>): string[] {
+        const peer = "@automovie/" + declarationPeer(member);
+        return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]
+          .filter((field) => Object.entries(fields[field] ?? {}).some(([key, value]) =>
+            key === peer || value.startsWith("npm:" + peer + "@")));
+      }
+      assert.deepEqual(dependencies(manifest), []);
+      assert.deepEqual(Object.keys(manifest.dependencies), ["@automovie/interface"]);
+      assert.deepEqual(dependencies({ devDependencies: { [name]: "workspace:^" } }), ["devDependencies"]);
+    }
+  } finally {
+    api.close();
+  }
+});
 
 test("import restrictions distinguish private paths from public or similarly named modules", (): void => {
   const restricted: (specifier: string) => boolean = restrictions(createLintConfig(CONFIG));
@@ -48,6 +99,27 @@ test("import restrictions distinguish private paths from public or similarly nam
     "another-package/lib",
   ])
     assert.ok(!restricted(specifier), specifier);
+});
+
+test("package boundaries admit exactly the source and declaration roots of Interface", (): void => {
+  const root: string = path.dirname(CONFIG);
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(root, "packages/interface/package.json"), "utf8"),
+  );
+  for (const config of [
+    createLintConfig(path.join(root, "test"), { documented: true }),
+    createLintConfig(path.join(root, "packages/host")),
+  ]) {
+    const [severity, { elements }] = config.rules!["boundaries/entry-point"] as
+      [string, { elements: IElement[] }];
+    assert.equal(severity, "error");
+    const packages = elements.find((element) => element.pattern === "packages/*/**");
+    assert.deepEqual(packages?.entry, [manifest.main, manifest.publishConfig.types]);
+    const restricted = restrictions(config);
+    assert.ok(!restricted(manifest.name));
+    assert.ok(restricted(`${manifest.name}/src/index`));
+    assert.ok(restricted(`${manifest.name}/lib/index`));
+  }
 });
 
 test("a published package reaches no private member by name or by path, and a private one may", (): void => {
@@ -144,6 +216,20 @@ test("omits empty alternation patterns when a workspace has no private members o
   assert.ok(!empty("../local/helper"));
 });
 
+test("named import aliases are errors with or without deterministicPow", (): void => {
+  const base = createLintConfig(CONFIG).rules!["no-restricted-syntax"];
+  const arithmetic = createLintConfig(CONFIG, { deterministicPow: true }).rules!["no-restricted-syntax"];
+  assert.deepEqual(base, [
+    "error",
+    {
+      selector: "ImportSpecifier:has(> :not(.id))",
+      message: "Use the original name of the named import without an alias.",
+    },
+  ]);
+  assert.ok(Array.isArray(arithmetic));
+  assert.deepEqual(arithmetic.slice(0, 2), base);
+});
+
 test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
   const rules: NonNullable<ReturnType<typeof createLintConfig>["rules"]> =
     createLintConfig(CONFIG, { deterministicPow: true }).rules!;
@@ -153,7 +239,6 @@ test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
   assert.ok(selectors.includes('AssignmentExpression[operator="**="]'));
   assert.ok(!selectors.includes('BinaryExpression[operator="**="]'));
   assert.equal((setting as unknown[])[0], "error");
-  assert.equal(createLintConfig(CONFIG).rules!["no-restricted-syntax"], undefined);
 
   // The lint host reads the operator of a TypeScript binary node for an
   // AssignmentExpression selector. Exercise the configured operator on parsed inputs.
@@ -224,6 +309,7 @@ interface IElementTypes {
 interface IElement {
   type: string;
   pattern: string;
+  entry?: string | readonly string[];
 }
 
 interface IImportRestrictions {

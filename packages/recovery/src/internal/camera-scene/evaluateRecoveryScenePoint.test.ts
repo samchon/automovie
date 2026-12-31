@@ -7,7 +7,7 @@ import type {
 } from "../contracts";
 
 import { createRecoveryMapInput } from "../test/recovery/createRecoveryMapInput";
-import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
+import { recoveryStereoChart } from "../test/recovery/recoveryStereoChart";
 import { evaluateRecoveryScenePoint } from "./evaluateRecoveryScenePoint";
 
 describe("evaluateRecoveryScenePoint", (): void => {
@@ -15,12 +15,12 @@ describe("evaluateRecoveryScenePoint", (): void => {
   // (-5, 5) in the quarter-turned second camera, whose centre is (0, 1, 0).
   // The rays (1, 2, 4) and (1, 1, 4) meet at atan2(√17, 19).
   const point: [number, number, number] = [1, 2, 4];
-  const poses = [chart.identity, chart.pose];
-  const charts = [chart.first, chart.second];
+  const poses = [recoveryStereoChart.identity, recoveryStereoChart.pose];
+  const charts = [recoveryStereoChart.first, recoveryStereoChart.second];
   const policy: IAutoMovieRecoveryCameraMapPolicy = createRecoveryMapInput(1, 1).policy;
-  function observations(second: [number, number] = chart.secondPixel): IAutoMovieRecoveryMapObservation[] {
+  function observations(second: [number, number] = recoveryStereoChart.secondPixel): IAutoMovieRecoveryMapObservation[] {
     return [
-      { viewIndex: 0, featureIndex: 0, pixel: chart.firstPixel },
+      { viewIndex: 0, featureIndex: 0, pixel: recoveryStereoChart.firstPixel },
       { viewIndex: 1, featureIndex: 0, pixel: second },
     ];
   }
@@ -52,7 +52,7 @@ describe("evaluateRecoveryScenePoint", (): void => {
   test("names every geometric deficiency of its observations", (): void => {
     const behind: IAutoMovieRecoveryScenePointEvaluation = evaluateRecoveryScenePoint([1, 2, -4], observations(), poses, charts, policy);
     assert.ok(behind.reasons.includes("nonpositive-depth") && behind.maximumReprojectionPx === null, behind.reasons.join());
-    const unregistered: IAutoMovieRecoveryScenePointEvaluation = evaluateRecoveryScenePoint(point, observations(), [chart.identity, null], charts, policy);
+    const unregistered: IAutoMovieRecoveryScenePointEvaluation = evaluateRecoveryScenePoint(point, observations(), [recoveryStereoChart.identity, null], charts, policy);
     assert.deepEqual(unregistered.reasons, ["unregistered-observation", "low-point-parallax"]);
     assert.deepEqual([unregistered.maximumReprojectionPx, unregistered.acuteParallaxRadians], [null, null]);
     const repeated: IAutoMovieRecoveryScenePointEvaluation = evaluateRecoveryScenePoint(

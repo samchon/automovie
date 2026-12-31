@@ -9,6 +9,7 @@ import type { AutoMovieGeometryPopulationFormation } from "../../populationRunti
 import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { prepareFormationCueRatio } from "./prepareFormationCueRatio";
+import { prepareFormationMotionVariation } from "./prepareFormationMotionVariation";
 import { prepareFormationTiltBlend } from "./prepareFormationTiltBlend";
 import { prepareFormationVectorBlend } from "./prepareFormationVectorBlend";
 import { prepareHeldFormationSegments } from "./prepareHeldFormationSegments";
@@ -30,10 +31,11 @@ export function prepareSampleFormationMotion(
     spacingScale: { lateral: 1, depth: 1 },
     reform: null,
   };
-  let retained: AutoMovieGeometryPopulationFormation.IFormationMotionSample = {
+  const initial: AutoMovieGeometryPopulationFormation.IFormationMotionSample = {
     motion: identity,
     arrangement: null,
   };
+  let retained: AutoMovieGeometryPopulationFormation.IFormationMotionSample = initial;
   const layouts: Pick<IAutoMovieFormationReform, "fromLayout" | "layout">[] = [];
   const segments = cues.map((cue) => {
     const ratio = prepareFormationCueRatio(cue);
@@ -43,22 +45,16 @@ export function prepareSampleFormationMotion(
     const lateral = prepareLerp(cue.from.spacingScale.lateral, cue.to.spacingScale.lateral);
     const depth = prepareLerp(cue.from.spacingScale.depth, cue.to.spacingScale.depth);
     const previous: IAutoMovieFormationReform | null = retained.motion.reform;
-    const reform = cue.layout === undefined
+    const { layout } = cue;
+    const reform: IAutoMovieFormationReform | null = layout === undefined
       ? previous
-      : {
-          ...(previous === null ? {} : { fromLayout: previous.layout }),
-          layout: cue.layout,
-          progress: 1,
-        };
-    const fixedArrangement: AutoMovieGeometryPopulationFormation.IFormationArrangementSample | null = cue.layout === undefined
-      ? retained.arrangement
-      : {
-          index: layouts.push({
-            ...(previous === null ? {} : { fromLayout: previous.layout }),
-            layout: cue.layout,
-          }) - 1,
-          progress: 1,
-        };
+      : previous === null
+        ? { layout, progress: 1 }
+        : { fromLayout: previous.layout, layout, progress: 1 };
+    const fixedArrangement: AutoMovieGeometryPopulationFormation.IFormationArrangementSample | null =
+      layout === undefined
+        ? retained.arrangement
+        : { index: layouts.push(reform!) - 1, progress: 1 };
     retained = { motion: { ...cue.to, reform }, arrangement: fixedArrangement };
     return {
       start: cue.start,
@@ -74,9 +70,9 @@ export function prepareSampleFormationMotion(
             facingOffsetDeg: facing(progress),
             ...tilt(progress),
             spacingScale: { lateral: lateral(progress), depth: depth(progress) },
-            reform: cue.layout === undefined ? reform : { ...reform!, progress },
+            reform: layout === undefined ? reform : { ...reform!, progress },
           },
-          arrangement: cue.layout === undefined
+          arrangement: layout === undefined
             ? fixedArrangement
             : { index: fixedArrangement!.index, progress },
         };
@@ -85,12 +81,13 @@ export function prepareSampleFormationMotion(
   });
   const sample = prepareHeldFormationSegments<AutoMovieGeometryPopulationFormation.IFormationMotionSample>(
     segments,
-    { motion: identity, arrangement: null },
+    initial,
   );
   return Object.assign(
     (t: number): IAutoMovieSampledFormationMotion => sample(t).motion,
     {
       sample,
+      variation: prepareFormationMotionVariation(cues, sample, identity),
       prepareSlots: (
         design: IAutoMoviePopulationPlacement,
       ): AutoMovieGeometryPopulationFormation.IFormationSlots =>

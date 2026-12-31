@@ -1,10 +1,12 @@
 import type {
   IAutoMovieCoordinateReference,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { labelled } from "../../../internal/statement/labelled";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
@@ -29,10 +31,10 @@ export namespace AutoMovieMotionTrail {
      *
      * @minimum 0
      */
-    readonly delay?: number;
+    readonly delay?: IAutoMovieStagingNumber;
 
     /** Share of the lag carried into this coordinate. Uses the chain's `factor` when absent. */
-    readonly factor?: number;
+    readonly factor?: IAutoMovieStagingNumber;
   }
 
   /** What trails along the chain, and for how long. */
@@ -50,17 +52,17 @@ export namespace AutoMovieMotionTrail {
      *
      * @minimum 0
      */
-    readonly delay: number;
+    readonly delay: IAutoMovieStagingNumber;
 
-    /** Share of the lag carried into each link when a link states none. 1 when absent. */
-    readonly factor?: number;
+    /** Share of the lag carried into each link when a link states none. 1, the whole lag. */
+    readonly factor: IAutoMovieStagingNumber;
 
     /**
-     * Seconds over which each lag grows at the begin and fades at the end. 0 when absent.
+     * Seconds over which each lag grows at the begin and fades at the end. 0, it is whole at once.
      *
      * @minimum 0
      */
-    readonly ramp?: number;
+    readonly ramp: IAutoMovieStagingNumber;
 
     /** How long it trails. `null`, to the end of the staging. */
     readonly lasts: AutoMovieMotionWhen | null;
@@ -69,37 +71,34 @@ export namespace AutoMovieMotionTrail {
   /**
    * Emit `type: "lag"` additions along an ordered chain of coordinates.
    *
-   * @returns The act with the moments `begin` and `end`.
+   * @returns The act with `begin` and, for a finite duration, `end`.
    */
   export function trail(props: ITrail): IAutoMovieStagingGroup {
     const { location } = props;
     return act(
       props,
-      ({ chain, delay, factor = 1, ramp = 0, lasts: stays }) => {
+      ({ chain: [leader, ...followers], delay: lag, factor: share, ramp: fade, lasts: stays }) => {
         const { moments, end } = lasts("begin", stays);
-        const links: readonly ILink[] = chain.map((entry): ILink => ("coordinate" in entry
-          ? entry
-          : { coordinate: entry }));
-        return {
-          moments,
-          way: links.slice(1).map((link, index): StatementDraft => {
-            return AutoMovieMotionPosture.layOver({
-              id: `lag${index}`,
-              location,
-              from: at("begin"),
-              lasts: end,
-              ramp,
-              law: { type: "lag", of: links[index]!.coordinate, delay: link.delay ?? delay },
-              on: [
-                {
-                  type: "coordinate",
-                  coordinate: link.coordinate,
-                  factor: link.factor ?? factor,
-                },
-              ],
-            });
-          }),
-        };
+        const delay = sharedNumber("@Trail/delay", lag);
+        const factor = sharedNumber("@Trail/factor", share);
+        const ramp = sharedNumber("@Trail/ramp", fade);
+        const way: StatementDraft[] = [];
+        let previous = leader;
+        for (const [index, entry] of followers.entries()) {
+          const link: ILink = "coordinate" in entry ? entry : { coordinate: entry };
+          const { coordinate, delay: seconds = delay, factor: amount = factor } = link;
+          way.push(AutoMovieMotionPosture.layOver({
+            id: `lag${index}`,
+            location,
+            from: at("begin"),
+            lasts: end,
+            ramp,
+            law: { type: "lag", of: previous, delay: seconds },
+            on: [{ type: "coordinate", coordinate, factor: amount }],
+          }));
+          previous = coordinate;
+        }
+        return { moments, way };
       },
     );
   }

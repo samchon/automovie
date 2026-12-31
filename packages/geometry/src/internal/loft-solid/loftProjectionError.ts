@@ -20,8 +20,9 @@ export function loftProjectionError(
 ): number {
   const a: number = pu - s * uu - t * uv;
   const b: number = pv - s * uv - t * vv;
-  const gap: number = Math.max(0, a, b) - s * a - t * b;
-  return 2 * Math.max(0, gap) +
+  const maxAB: number = a > 0 ? (b > a ? b : a) : (b > 0 ? b : 0);
+  const gap: number = maxAB - s * a - t * b;
+  return 2 * (gap > 0 ? gap : 0) +
     (256 * Number.EPSILON * scale +
     256 * Number.MIN_VALUE);
 }

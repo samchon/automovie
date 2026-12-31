@@ -1,5 +1,7 @@
+import type { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModel,
+  IAutoMoviePartReader,
   IAutoMovieRigPose,
   IAutoMovieWind,
 } from "@automovie/interface";
@@ -11,15 +13,18 @@ import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMo
 import type { IAutoMovieRenderBody } from "../../scene/mesh/IAutoMovieRenderBody";
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
+import type { IAutoMovieRenderLookUpdate } from "../../scene/mesh/IAutoMovieRenderLookUpdate";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderPreparedModelOptions } from "../../scene/mesh/IAutoMovieRenderPreparedModelOptions";
 import type { IAutoMovieRenderWindBendObject } from "../../scene/mesh/IAutoMovieRenderWindBendObject";
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IRebindableApplyPose } from "../skeletal-pose/IRebindableApplyPose";
+import { applyPartReaderWebs } from "../skeletal-pose/applyPartReaderWebs";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import { prepareRebindableApplyPose } from "../skeletal-pose/prepareRebindableApplyPose";
 import type { IModelTemplate } from "./IModelTemplate";
@@ -34,6 +39,7 @@ import { measureDetachedGpuBytes } from "./measureDetachedGpuBytes";
 import { measureMorphUploadStats } from "./measureMorphUploadStats";
 import { mountModelTemplate } from "./mountModelTemplate";
 import { mountModelWindBend } from "./mountModelWindBend";
+import { prepareApplyLook } from "./prepareApplyLook";
 import { prepareApplyShape } from "./prepareApplyShape";
 import { prepareModelRest } from "./prepareModelRest";
 
@@ -48,14 +54,20 @@ import { prepareModelRest } from "./prepareModelRest";
 export function prepareSceneModel(
   model: IAutoMovieModel,
   resolveTexture?: AutoMovieRenderTextureResolver,
+  options?: IAutoMovieRenderPreparedModelOptions,
 ): IAutoMovieRenderPreparedModel {
   const shared: IOwnedResource[] = [];
   const template: IModelTemplate = constructOwnedSceneResources(
     (own): IModelTemplate =>
-      buildModelTemplate(model, resolveTexture, (resource) => {
-        shared.push(resource);
-        return own(resource);
-      }),
+      buildModelTemplate(
+        model,
+        resolveTexture,
+        (resource) => {
+          shared.push(resource);
+          return own(resource);
+        },
+        options?.drawingGroups ?? model.drawingGroups,
+      ),
   );
   const { geometryFindings, morphBytes }: IModelTemplate = template;
 
@@ -105,6 +117,7 @@ export function prepareSceneModel(
         bones,
         skeletons,
         shapeParts,
+        drivenMaterials,
       }: IMountedModel = constructOwnedSceneResources((own): IMountedModel => {
         own({
           dispose: (): void => {
@@ -135,17 +148,22 @@ export function prepareSceneModel(
         ),
       ]);
 
-      const rest: ReturnType<typeof prepareModelRest> = prepareModelRest(built);
+      let currentRest: IModelTemplate["rest"] = template.rest;
+      let currentPoser: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser | undefined;
+      const rest: ReturnType<typeof prepareModelRest> = prepareModelRest(built, () => currentRest);
       /** A model that only a staging moves needs none. */
       let poseWriter: IRebindableApplyPose | null = null;
       const shapeRig: IPreparedShapeRig | null = model.rig
         ? {
             rig: model.rig,
+            rest: template.rest!,
             bones,
             skeletons,
-            rebind: (rig): void => {
+            rebind: (rig, poser, nextRest): void => {
               built.rig = rig;
-              poseWriter?.rebind(rig);
+              currentRest = nextRest;
+              currentPoser = poser;
+              poseWriter?.rebind(rig, poser);
             },
           }
         : null;
@@ -165,6 +183,8 @@ export function prepareSceneModel(
         );
 
       let instanceDisposed: boolean = false;
+      const ownedLookMaterials: Set<THREE.MeshStandardMaterial> = new Set();
+      let lookFn: ((update: IAutoMovieRenderLookUpdate) => void) | null = null;
       const ownedWindBends: Set<IAutoMovieRenderWindBendObject> = new Set();
       const instance: IAutoMovieRenderModelInstance = {
         get model(): IAutoMovieRenderModelObject {
@@ -199,6 +219,7 @@ export function prepareSceneModel(
             built,
             built.rig,
             (resource): void => void owned.push(resource),
+            currentPoser,
           );
           return poseWriter.apply(pose, onContact);
         },
@@ -217,22 +238,27 @@ export function prepareSceneModel(
           }
           clearDrawFaults(group, "rig-stale");
           rest();
-          const { object, bare, silent, write, prepare }: IAutoMovieRenderBodyBinding =
+          const { object, bare, silent, carrier, write, prepare }: IAutoMovieRenderBodyBinding =
             bindStagedBody(built, body, (resource): void => void owned.push(resource));
           return {
             object,
             bare,
             silent,
-            write: (sample): void => {
+            // Another shape can have put the nodes elsewhere in their links.
+            carrier: (node): string | null => shapeRevision === bound ? carrier(node) : null,
+            write:(sample): void => {
               admit();
               write(sample);
             },
-            prepare: (motion): IAutoMovieRenderBodyPlayer => {
+            prepare: (motion, skins): IAutoMovieRenderBodyPlayer => {
               admit();
-              const player: IAutoMovieRenderBodyPlayer = prepare(motion);
+              // A report can edit the shape before preparation returns.
               const solved: number = shapeRevision;
+              const player: IAutoMovieRenderBodyPlayer = prepare(motion, solved === bound ? skins : undefined);
               return {
                 ...player,
+                carrier: (node): string | null =>
+                  shapeRevision === bound && shapeRevision === solved ? player.carrier(node) : null,
                 write: (sample, second, side): void => {
                   admit();
                   // Surfaces of another shape are not laid on this one.
@@ -247,6 +273,35 @@ export function prepareSceneModel(
           if (instanceDisposed)
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           shapeFn(shape);
+        },
+        applyLook(update: IAutoMovieRenderLookUpdate): void {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          lookFn ??= prepareApplyLook(
+            model,
+            template,
+            built,
+            drivenMaterials,
+            resolveTexture,
+            ownedLookMaterials,
+          );
+          lookFn(update);
+        },
+        applyWebs(
+          reader: Pick<IAutoMoviePartReader, "webs">,
+          values: Readonly<Record<string, number>>,
+          onDiagnostics?: IAutoMovieRenderShapeUpdate["onDiagnostics"],
+        ) {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          return applyPartReaderWebs(
+            model.id,
+            built,
+            shapeFn,
+            reader,
+            values,
+            onDiagnostics,
+          );
         },
         windBend(wind: IAutoMovieWind): IAutoMovieRenderWindBendObject {
           if (instanceDisposed)
@@ -277,6 +332,7 @@ export function prepareSceneModel(
             (): void => void group.removeFromParent(),
             ...[
               ...ownedWindBends,
+              ...ownedLookMaterials,
               ...ownedMorphLayouts,
               ...ownedContactGeometries,
               ...owned,

@@ -1,12 +1,14 @@
 import { AutoMovieCompilerMotionLayout, AutoMovieCompilerMotionLoading } from "@automovie/compiler";
 import type { IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
-import * as fs from "node:fs/promises";
+import fsPromises, * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
+import { PHYSICS_COMMAND } from "./PHYSICS_COMMAND";
 import { writeStagedSimulation } from "./writeStagedSimulation";
 
 /** A ball that leaves a height of 1 m upward and flies freely for some seconds. */
@@ -45,6 +47,64 @@ async function write(
 }
 
 describe("The archive of a staging", () => {
+  test("keeps ramp warnings in the manifest with and without declaration errors", async () => {
+    const flight = fly(4);
+    const body = flight.bodies[0]!;
+    assert.ok("links" in body.rig);
+    const staging: IAutoMovieStaging = {
+      ...flight,
+      bodies: [{
+        ...body,
+        rig: { ...body.rig, channels: [{ id: "glow", unit: "1", range: null, rest: 7 }] },
+      }],
+      statements: [
+        { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+        ...flight.statements,
+        {
+          type: "path", id: "shine",
+          during: { type: "interval", from: { type: "instant", id: "begin" }, to: { type: "instant", id: "end" } },
+          pace: { type: "even", ramp: 1 },
+          course: { type: "rate", coordinate: { body: "ball", of: "glow" }, rate: 8 },
+        },
+      ],
+    };
+    const other = { ...flight, id: "other" };
+    for (const duplicate of [false, true]) {
+      const declarations = duplicate ? [other, other, staging] : [staging];
+      await write({ input: { declarations, staging: "flight" } }, async (result, output) => {
+        assert.equal(result.success, !duplicate);
+        assert.ok(typeof result.value === "string");
+        assert.equal(await fs.readFile(output + ".json", "utf8"), result.value);
+        const errors = result.success ? [] : result.errors;
+        assert.deepEqual(errors.map(({ kind }) => kind), duplicate ? ["duplicate"] : []);
+        assert.deepEqual(result.warnings?.map(({ kind }) => kind), ["missing"]);
+        assert.deepEqual(JSON.parse(result.value).findings, JSON.parse(JSON.stringify([...errors, ...result.warnings!])));
+        if (!duplicate) return;
+        const root = path.dirname(path.dirname(output));
+        await fs.writeFile(path.join(root, "package.json"), '{"name":"film","type":"module"}');
+        await fs.writeFile(path.join(root, "input.mjs"),
+          `export function createSimulation() { return ${JSON.stringify({ declarations, staging: "flight" })}; }`);
+        const stdout = vi.spyOn(console, "log").mockImplementation(() => {});
+        const stderr = vi.spyOn(console, "error").mockImplementation(() => {});
+        try {
+          const status = await PHYSICS_COMMAND.run({
+            root, args: ["input.mjs", "out/cli.amphys"],
+            executable: "automovie", signal: new AbortController().signal,
+          });
+          assert.equal(status, 1);
+          const manifest = await fs.readFile(path.join(root, "out/cli.amphys.json"), "utf8");
+          assert.deepEqual(stdout.mock.calls, [[manifest]]);
+          const [warning, refusal] = stderr.mock.calls.map(([text]) => JSON.parse(text));
+          assert.equal(warning.kind, "missing");
+          assert.deepEqual(JSON.parse(manifest).findings, [...refusal.errors, warning]);
+        } finally {
+          stdout.mockRestore();
+          stderr.mockRestore();
+        }
+      });
+    }
+  });
+
   test("its manifest tells what opens it", async () => {
     await write({}, async (result, output) => {
       assert.ok(result.success);
@@ -184,6 +244,13 @@ describe("The archive of a staging", () => {
 
       const manifestError: Error = new Error("Simulated manifest rename failure");
       const restoreError: Error = new Error("Simulated restore failure");
+      const rename = fsPromises.rename;
+      const spy = vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
+        if (to === `${output}.json`) throw manifestError;
+        if (String(from).endsWith(".previous") && to === output) throw restoreError;
+        await rename(from, to);
+      });
+      syncBuiltinESMExports();
       let rejected: unknown;
       try {
         await writeStagedSimulation({
@@ -191,21 +258,17 @@ describe("The archive of a staging", () => {
           program: "one",
           maximumBytes: 1e9,
           output,
-          renameFile: async (from, to): Promise<void> => {
-            const fromText = String(from);
-            const toText = String(to);
-            if (toText === `${output}.json`) throw manifestError;
-            if (fromText.endsWith(".previous") && toText === output)
-              throw restoreError;
-            await fs.rename(from, to);
-          },
         });
       } catch (error) {
         rejected = error;
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
       }
       assert.ok(rejected instanceof AggregateError);
       assert.equal(rejected.cause, manifestError);
       assert.deepEqual(rejected.errors, [manifestError, restoreError]);
+      await assert.rejects(fs.access(output), { code: "ENOENT" });
       const entries: string[] = await fs.readdir(outDir);
       const stagingName: string | undefined = entries.find((name) =>
         name.startsWith(".physics-"),

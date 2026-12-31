@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigCouplingSum,
   IAutoMovieRigRange,
@@ -21,7 +21,7 @@ export function mirrorTie(
   tie: Tie,
   imageOf: (
     member: Member,
-    path: Reading.ReadingPath,
+    path: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ) => IMirroredMember<Member>,
 ): Tie {
   const held = tie.while === undefined

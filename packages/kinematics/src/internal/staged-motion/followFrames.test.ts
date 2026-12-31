@@ -72,6 +72,39 @@ test("a delayed reversal reads the named second from both sides in all three rea
   });
   assert.equal(adjacent(0.3, ago), ago);
   assert.equal(adjacent(0.3, 0.1 + Number.EPSILON), 0.1 + Number.EPSILON);
+
+  // followFrames prepares delayClock only when a delayed frame is demanded, before the first read, with zero rebuilds.
+  let instantReads = 0;
+  let eventReads = 0;
+  const countedMotion: IAutoMovieStagedMotion = {
+    ...played.motion,
+    get instants() {
+      ++instantReads;
+      return played.motion.instants;
+    },
+    get events() {
+      ++eventReads;
+      return played.motion.events;
+    },
+  };
+  const plainRead = followFrames("frames", countedMotion, [link(0)], Array.from(played.schedule.seconds), [[0]], 0.001, []);
+  assert.equal(instantReads, 0);
+  assert.equal(eventReads, 0);
+  plainRead(0.3, "right");
+  plainRead(0.3, "left");
+  assert.equal(instantReads, 0);
+  assert.equal(eventReads, 0);
+
+  const delayedRead = followFrames("frames", countedMotion, frames, Array.from(played.schedule.seconds), [[0]], 0.001, []);
+  assert.equal(instantReads, 1);
+  assert.equal(eventReads, 1);
+  for (let i = 0; i < 8; ++i) {
+    const side = i % 2 === 0 ? "right" : "left";
+    const [out] = delayedRead(0.3, side);
+    assert.equal(out?.velocity.linear.x, side === "right" ? -1 : 1);
+  }
+  assert.equal(instantReads, 1);
+  assert.equal(eventReads, 1);
 });
 
 test("a group of held frames prepares its links once and leaves a missing neighbour alone", () => {

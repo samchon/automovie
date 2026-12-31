@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { ELEVATOR_ADA_SOURCE } from "./ELEVATOR_ADA_SOURCE";
 import { ELEVATOR_CALL_SOURCE } from "./ELEVATOR_CALL_SOURCE";

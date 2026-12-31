@@ -25,6 +25,21 @@ export namespace AutoMovieKinematicsMotionBounding {
   }
 
   /**
+   * Bound any number of intervals of the same compiled motion.
+   *
+   * The first question about a rig measures its solids. Later questions
+   * reuse those sizes, including the grounds, and compute fresh bounds and
+   * findings for the selected bodies and seconds. Prepare again for an
+   * edited motion. The returned function holds no results of earlier calls.
+   */
+  export function prepare(
+    motion: IAutoMovieStagedMotion,
+  ): (props: Omit<IProps, "motion">) => ReturnType<typeof bound> {
+    const measured: NonNullable<Parameters<typeof boundMotion>[3]> = new Map();
+    return (props) => boundMotion({ ...props, motion }, false, undefined, measured);
+  }
+
+  /**
    * Bound the places and speeds of bodies over an interval.
    *
    * No solid of a body and no point of its loose parts is outside its volume at

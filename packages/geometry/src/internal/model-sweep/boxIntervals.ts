@@ -1,16 +1,16 @@
 import {
   MOTION_KEY_ONE,
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  divideMotionKeyFractions as divide,
-  roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale,
-  subtractMotionKeyFractions as sub,
-  type IMotionKeyFraction as F,
+  addMotionKeyFractions,
+  divideMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  subtractMotionKeyFractions,
+  type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { encloseUnitPolynomialRoots } from "../exact-polynomials/solveUnitPolynomialRoots";
 import type { ISweepRoot } from "./ISweepRoot";
-import { compareSweepRoots as compare } from "./compareSweepRoots";
+import { compareSweepRoots } from "./compareSweepRoots";
 import { sweepQuadraticRoot } from "./sweepQuadraticRoot";
 
 // Closed intervals retain isolated tangencies. For each directed axis the
@@ -18,24 +18,27 @@ import { sweepQuadraticRoot } from "./sweepQuadraticRoot";
 // That sum is the maximum over the signed sums. Take the union for one
 // direction and intersect across directions, including the edge crosses.
 export function boxIntervals(
-  initial: F[][], next: F[][], opposite?: F[][],
+  initial: IMotionKeyFraction[][], next: IMotionKeyFraction[][], opposite?: IMotionKeyFraction[][], upperBound?: ISweepRoot,
 ): [ISweepRoot, ISweepRoot][] {
   type Span = [ISweepRoot, ISweepRoot];
-  type Polynomial = [F, F, F];
+  type Polynomial = [IMotionKeyFraction, IMotionKeyFraction, IMotionKeyFraction];
   const zero: ISweepRoot = { low: 0, high: 0, exact: MOTION_KEY_ZERO };
   const one: ISweepRoot = { low: 1, high: 1, exact: MOTION_KEY_ONE };
-  let feasible: Span[] = [[zero, one]];
+  const cap: ISweepRoot =
+    upperBound !== undefined && compareSweepRoots(upperBound, one) < 0 ? upperBound : one;
+  if (compareSweepRoots(cap, zero) < 0) return [];
+  let feasible: Span[] = [[zero, cap]];
   for (const [i, row] of initial.entries()) {
     // A rigid turn gives a + b cos(theta) + c sin(theta) even on a
     // cross axis: rotate both moving factors back in the scalar triple
     // product. Values at 0, 90, 180 degrees give a+b, a+c, a-b.
     // For t = tan(theta/2), multiply through by positive 1+t^2.
-    const terms: Polynomial[] = row.map((a: F, j: number): Polynomial => {
-      const b: F = next[i]![j]!;
-      const c: F | undefined = opposite?.[i]?.[j];
+    const terms: Polynomial[] = row.map((a: IMotionKeyFraction, j: number): Polynomial => {
+      const b: IMotionKeyFraction = next[i]![j]!;
+      const c: IMotionKeyFraction | undefined = opposite?.[i]?.[j];
       return c
-        ? [a, sub(sub(scale(b, 2n), a), c), c]
-        : [a, sub(b, a), MOTION_KEY_ZERO];
+        ? [a, subtractMotionKeyFractions(subtractMotionKeyFractions(scaleMotionKeyFraction(b, 2n), a), c), c]
+        : [a, subtractMotionKeyFractions(b, a), MOTION_KEY_ZERO];
     });
     const center: Polynomial = terms.shift()!;
     let radii: Polynomial[] = [
@@ -57,52 +60,52 @@ export function boxIntervals(
         for (let k: number = 0; k < radii.length; ++k) {
           const r: Polynomial = radii[k]!;
           radii[k] = [
-            p[0].numerator === 0n ? r[0] : add(r[0], p[0]),
-            p[1].numerator === 0n ? r[1] : add(r[1], p[1]),
-            p[2].numerator === 0n ? r[2] : add(r[2], p[2]),
+            p[0].numerator === 0n ? r[0] : addMotionKeyFractions(r[0], p[0]),
+            p[1].numerator === 0n ? r[1] : addMotionKeyFractions(r[1], p[1]),
+            p[2].numerator === 0n ? r[2] : addMotionKeyFractions(r[2], p[2]),
           ];
         }
       } else if (s0 <= 0n && s1 <= 0n && s2 <= 0n) {
-        const n0: F = scale(p[0], -1n);
-        const n1: F = scale(p[1], -1n);
-        const n2: F = scale(p[2], -1n);
+        const n0: IMotionKeyFraction = scaleMotionKeyFraction(p[0], -1n);
+        const n1: IMotionKeyFraction = scaleMotionKeyFraction(p[1], -1n);
+        const n2: IMotionKeyFraction = scaleMotionKeyFraction(p[2], -1n);
         for (let k: number = 0; k < radii.length; ++k) {
           const r: Polynomial = radii[k]!;
           radii[k] = [
-            n0.numerator === 0n ? r[0] : add(r[0], n0),
-            n1.numerator === 0n ? r[1] : add(r[1], n1),
-            n2.numerator === 0n ? r[2] : add(r[2], n2),
+            n0.numerator === 0n ? r[0] : addMotionKeyFractions(r[0], n0),
+            n1.numerator === 0n ? r[1] : addMotionKeyFractions(r[1], n1),
+            n2.numerator === 0n ? r[2] : addMotionKeyFractions(r[2], n2),
           ];
         }
       } else {
-        const n0: F = scale(p[0], -1n);
-        const n1: F = scale(p[1], -1n);
-        const n2: F = scale(p[2], -1n);
+        const n0: IMotionKeyFraction = scaleMotionKeyFraction(p[0], -1n);
+        const n1: IMotionKeyFraction = scaleMotionKeyFraction(p[1], -1n);
+        const n2: IMotionKeyFraction = scaleMotionKeyFraction(p[2], -1n);
         const nextRadii: Polynomial[] = new Array<Polynomial>(2 * radii.length);
         for (let k: number = 0; k < radii.length; ++k) {
           const r: Polynomial = radii[k]!;
           nextRadii[2 * k] = [
-            p[0].numerator === 0n ? r[0] : add(r[0], p[0]),
-            p[1].numerator === 0n ? r[1] : add(r[1], p[1]),
-            p[2].numerator === 0n ? r[2] : add(r[2], p[2]),
+            p[0].numerator === 0n ? r[0] : addMotionKeyFractions(r[0], p[0]),
+            p[1].numerator === 0n ? r[1] : addMotionKeyFractions(r[1], p[1]),
+            p[2].numerator === 0n ? r[2] : addMotionKeyFractions(r[2], p[2]),
           ];
           nextRadii[2 * k + 1] = [
-            n0.numerator === 0n ? r[0] : add(r[0], n0),
-            n1.numerator === 0n ? r[1] : add(r[1], n1),
-            n2.numerator === 0n ? r[2] : add(r[2], n2),
+            n0.numerator === 0n ? r[0] : addMotionKeyFractions(r[0], n0),
+            n1.numerator === 0n ? r[1] : addMotionKeyFractions(r[1], n1),
+            n2.numerator === 0n ? r[2] : addMotionKeyFractions(r[2], n2),
           ];
         }
         radii = nextRadii;
       }
     }
     for (const direction of [1n, -1n]) {
-      const c0: F = direction === 1n ? center[0] : scale(center[0], -1n);
-      const c1: F = direction === 1n ? center[1] : scale(center[1], -1n);
-      const c2: F = direction === 1n ? center[2] : scale(center[2], -1n);
+      const c0: IMotionKeyFraction = direction === 1n ? center[0] : scaleMotionKeyFraction(center[0], -1n);
+      const c1: IMotionKeyFraction = direction === 1n ? center[1] : scaleMotionKeyFraction(center[1], -1n);
+      const c2: IMotionKeyFraction = direction === 1n ? center[2] : scaleMotionKeyFraction(center[2], -1n);
       const allowed: Span[] = [];
       for (let k: number = 0; k < radii.length; ++k) {
         const r: Polynomial = radii[k]!;
-        const p: Polynomial = [sub(c0, r[0]), sub(c1, r[1]), sub(c2, r[2])];
+        const p: Polynomial = [subtractMotionKeyFractions(c0, r[0]), subtractMotionKeyFractions(c1, r[1]), subtractMotionKeyFractions(c2, r[2])];
         const s0: bigint = p[0].numerator;
         const s1: bigint = controlMid(p[0], p[1]);
         const s2: bigint = controlEnd(p[0], p[1], p[2]);
@@ -111,18 +114,32 @@ export function boxIntervals(
           allowed.push([zero, one]);
           break;
         }
-        if (!(s0 > 0n && s1 > 0n && s2 > 0n)) allowed.push(...nonpositive(p));
+        if (s0 <= 0n || s1 <= 0n || s2 <= 0n) allowed.push(...nonpositive(p));
       }
       if (!allowed.length) return [];
-      allowed.sort((a: Span, b: Span): number => compare(a[0], b[0]));
+      allowed.sort((a: Span, b: Span): number => compareSweepRoots(a[0], b[0]));
+      // Merge overlapping or adjacent sorted allowed spans once, then intersect linearly.
+      const merged: Span[] = [allowed[0]!];
+      for (let m: number = 1; m < allowed.length; ++m) {
+        const cur: Span = allowed[m]!;
+        const prev: Span = merged[merged.length - 1]!;
+        if (compareSweepRoots(prev[1], cur[0]) < 0) {
+          merged.push(cur);
+        } else if (compareSweepRoots(prev[1], cur[1]) < 0) {
+          prev[1] = cur[1];
+        }
+      }
       const clipped: Span[] = [];
-      for (const [a, b] of feasible) for (const [c, d] of allowed) {
-        const l: ISweepRoot = compare(a, c) < 0 ? c : a;
-        const h: ISweepRoot = compare(b, d) > 0 ? d : b;
-        if (compare(l, h) > 0) continue;
-        const last: Span | undefined = clipped.at(-1);
-        if (!last || compare(last[1], l) < 0) clipped.push([l, h]);
-        else if (compare(last[1], h) < 0) last[1] = h;
+      let fi: number = 0;
+      let ai: number = 0;
+      while (fi < feasible.length && ai < merged.length) {
+        const [a, b]: Span = feasible[fi]!;
+        const [c, d]: Span = merged[ai]!;
+        const l: ISweepRoot = compareSweepRoots(a, c) < 0 ? c : a;
+        const h: ISweepRoot = compareSweepRoots(b, d) > 0 ? d : b;
+        if (compareSweepRoots(l, h) <= 0) clipped.push([l, h]);
+        if (compareSweepRoots(b, d) < 0) ++fi;
+        else ++ai;
       }
       if (!clipped.length) return [];
       feasible = clipped;
@@ -131,14 +148,14 @@ export function boxIntervals(
   return feasible;
 
   // Exact signs of 2a + b and a + b + c for positive-denominator fractions without GCD reduction.
-  function controlMid(a: F, b: F): bigint {
+  function controlMid(a: IMotionKeyFraction, b: IMotionKeyFraction): bigint {
     if (a.numerator === 0n) return b.numerator;
     if (b.numerator === 0n) return a.numerator;
     if (a.denominator === b.denominator) return 2n * a.numerator + b.numerator;
     return 2n * a.numerator * b.denominator + b.numerator * a.denominator;
   }
 
-  function controlEnd(a: F, b: F, c: F): bigint {
+  function controlEnd(a: IMotionKeyFraction, b: IMotionKeyFraction, c: IMotionKeyFraction): bigint {
     if (c.numerator === 0n) {
       if (a.numerator === 0n) return b.numerator;
       if (b.numerator === 0n) return a.numerator;
@@ -168,10 +185,10 @@ export function boxIntervals(
 
   function nonpositive(p: Polynomial): Span[] {
     if (p[2].numerator === 0n) {
-      const exact: F = divide(scale(p[0], -1n), p[1]);
+      const exact: IMotionKeyFraction = divideMotionKeyFractions(scaleMotionKeyFraction(p[0], -1n), p[1]);
       const root: ISweepRoot = {
-        low: round(exact, -1),
-        high: round(exact, 1),
+        low: roundMotionKeyFraction(exact, -1),
+        high: roundMotionKeyFraction(exact, 1),
         exact,
       };
       return p[1].numerator > 0n ? [[zero, root]] : [[root, one]];
@@ -184,7 +201,9 @@ export function boxIntervals(
     let left: ISweepRoot = zero;
     let sign: number = roots.afterStart;
     if (roots.atStart === 0) spans.push([zero, zero]);
+    const maxHigh: number = feasible[feasible.length - 1]![1].high;
     for (const root of roots.interior) {
+      if (root.start > maxHigh) break;
       if (root.count !== 1)
         throw new RangeError(`Unresolved roots in [${root.start}, ${root.end}]`);
       const boundary: ISweepRoot = sweepQuadraticRoot(p, root);

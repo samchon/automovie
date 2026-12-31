@@ -24,7 +24,7 @@ import { BEGIN } from "./BEGIN";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { circled } from "./circled";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -115,7 +115,7 @@ function hoes(): IStagedCase {
       ...SIDES.map((side) => propAct.shapes(`${side} grips`, STAGE_START, side, barGrip.closed(radius), 0.8, null)),
     ],
     end: blade, first: place(0.15, 0.1), hold: propAct.within(12), stops: [[place(0.005, 0), 0.4], [place(0.005, -0.2), 0.6], [place(0.1, -0.22), 0.4]],
-    also: [seen.moved(blade, "works/arrival0", "works/arrival1", { most: -0.19 }, AXES.ahead)],
+    also: [bodySeen.moved(blade, "works/arrival0", "works/arrival1", { most: -0.19 }, AXES.ahead)],
   });
 }
 
@@ -129,7 +129,7 @@ function vacuums(): IStagedCase {
     does: () => [
       inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), propAct.shapes("grips", STAGE_START, "right", barGrip.closed(REFERENCE.handleDiameter / 2), 0.3, null),
       propAct.slides({ id: "goes", from: BEGIN, on: shifted(GROUND_TOP, { x: -0.2, z: 0.75 }), end: head, arrives: 0.4, tilt: 3, points: [[0, 0], [0, stroke, 0.9], [0, 0, 0.7]] }),
-      seen.moved(head, "goes/begin", "goes/end", { least: -0.02, most: 0.02 }, AXES.ahead),
+      bodySeen.moved(head, "goes/begin", "goes/end", { least: -0.02, most: 0.02 }, AXES.ahead),
     ],
   });
 }
@@ -161,8 +161,12 @@ function bandages(): IStagedCase {
       // The far end of the roll looks along the limb, and the hand has the near one.
       inHand.pinched("roll", { at: { x: 0, y: -0.03, z: 0 }, out: AXES.back, fingers: AXES.up }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
     ],
-    end: onPart("roll", "top"), first: round(-160), hold: propAct.nearly(20), stops: [[round(-80), 0.3], [round(0), 0.3], [round(80), 0.3], [round(160), 0.3]],
-    also: [seen.past(onPart("roll", "top"), shifted(forearm, { y: middle }), AXES.up, "works/arrival1", { least: 0.045 })],
+    // A straight leg of 80 degrees would come within 50 mm of the limb's axis, inside the 53 mm that the limb and the
+    // roll take. Legs of 40 degrees stay 61 mm from it.
+    end: onPart("roll", "top"), first: round(-160), hold: propAct.nearly(20),
+    stops: [[round(-120), 0.15], ...[-80, -40, 0, 40, 80, 120, 160].map((degrees): propAct.IStop => [round(degrees), 0.15])],
+    // The fourth arrival is over the top.
+    also: [bodySeen.past(onPart("roll", "top"), shifted(forearm, { y: middle }), AXES.up, "works/arrival3", { least: 0.045 })],
   });
 }
 
@@ -180,7 +184,7 @@ function sews(): IStagedCase {
   return lined("task-sew-stitch", {
     things: () => [craftTool("needle", "needle")], boxes: [hangs("thread")], holds: () => [...pinches("needle"), hung("thread", onPart("needle", "eye"))], end: onPart("needle", "tip"), first: on(0.02, 0), hold: propAct.nearly(35),
     stops: [[on(-0.003, 0.005), 0.3], [on(-0.006, 0.012), 0.3], [on(0, 0.02), 0.3], [on(0.06, 0.05), 0.4]],
-    also: [seen.moved(onPart("needle", "tip"), "works/arrival2", "works/arrival3", { least: 0.055 }, AXES.up)],
+    also: [bodySeen.moved(onPart("needle", "tip"), "works/arrival2", "works/arrival3", { least: 0.055 }, AXES.up)],
   });
 }
 
@@ -196,7 +200,7 @@ function knits(): IStagedCase {
     things: () => [craftTool("resting", "knittingNeedle"), craftTool("needle", "knittingNeedle")], boxes: [hangs("yarn")],
     holds: () => [hung("yarn", onPart("resting", "stitch")), ...pinches("resting", "left"), ...pinches("needle"), propAct.keeps("keeps", BEGIN, propAct.comes(rests, outAt(tip, AXES.up, resting), 0.6, propAct.SQUARE))],
     end: works, first: about(0.02, 0.03, -0.04), stops: [[about(0, 0.005, -0.02), 0.3], [about(0.008, 0.01, -0.018), 0.3], [about(0, 0.02, -0.03), 0.3], [about(0, 0.04, 0.01), 0.3]],
-    also: [seen.apart(works, rests, ["works/arrival0", "works/arrival1"], { most: 0.03 })],
+    also: [bodySeen.apart(works, rests, ["works/arrival0", "works/arrival1"], { most: 0.03 })],
   });
 }
 
@@ -214,7 +218,7 @@ function laysBrick(): IStagedCase {
     does: () => [
       inHand.pinched("brick", { at: { x: 0, y: half.y, z: 0 }, before: { y: 0.005, z: 0.03 } }, at("lays/leaves")), propAct.shapes("grips", STAGE_START, "right", FINGERS.cupped, 0.2, at("lays/leaves")),
       propAct.puts({ id: "lays", from: BEGIN, thing: "brick", base: "bottom", on: shifted(onPart("wall", "top"), { x: -0.2, z: -half.x }), arrives: 1.1, releases: 0.3, clear: 0.05 }),
-      seen.moved(onPart("brick"), "lays/leaves", "lays/end", { most: 0.002 }),
+      bodySeen.moved(onPart("brick"), "lays/leaves", "lays/end", { most: 0.002 }),
     ],
   });
 }
@@ -253,7 +257,7 @@ function worksBelow(): IStagedCase {
     does: () => [
       liesOnBack.stays("a"), propAct.shapes("opens", BEGIN, "right", FINGERS.flat, 0.4, at("pushes/end")),
       propAct.presses("pushes", BEGIN, "rightPalm", [[outAt({ x: -0.2, y: under, z: -0.45 }, AXES.down, AXES.ahead), 0.8, 0.6]], { hold: propAct.nearly(20), clear: 0.05 }), propAct.home(at("pushes/end"), "right", 0.8),
-      seen.past("rightPalm", "sternum", AXES.up, ["pushes/contact0", "pushes/leave0"], { least: limbs.arm(0.52) }),
+      bodySeen.past("rightPalm", "sternum", AXES.up, ["pushes/contact0", "pushes/leave0"], { least: limbs.arm(0.52) }),
     ],
   });
 }
@@ -267,7 +271,7 @@ function placesPalms(): IStagedCase {
       propAct.brings("places", from, [
         comesTo(onPart("a", "leftPalm"), outAt({ x: 0, y: 0.6, z: 0 }, AXES.down, AXES.ahead), 0.7), propAct.comes(onPart("a", "rightPalm"), facing(onPart("a", "leftHandBack")), 0.7, propAct.nearly(25)),
       ], 0.8),
-      seen.past("rightPalm", "leftPalm", AXES.up, ["places/brought", "places/end"], { least: limbs.arm(0.026) }),
+      bodySeen.past("rightPalm", "leftPalm", AXES.up, ["places/brought", "places/end"], { least: limbs.arm(0.026) }),
     ],
   });
 }

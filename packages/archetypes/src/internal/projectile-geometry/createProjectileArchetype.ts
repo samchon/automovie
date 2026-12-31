@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { PROJECTILE_MODELS } from "../stage-prop-geometry/PROJECTILE_MODELS";
 import { PROJECTILE_UNITS } from "../stage-prop-geometry/PROJECTILE_UNITS";
@@ -102,7 +102,7 @@ export function createProjectileArchetype(
       }
     : {};
   const fixed: Partial<Record<Dimension, number>> = { ...stated };
-  if (fletching !== undefined) {
+  if (shafted && fletching !== undefined) {
     fixed.featherLength = fletching.length;
     fixed.featherHeight = fletching.height;
     fixed.featherPlace = fletching.place;
@@ -112,10 +112,10 @@ export function createProjectileArchetype(
   const shaft: Limits = {
     pinch: within("Nocking pinch distance ahead of the nock."),
     dragCoefficient: OPTIONAL_DRAG,
-    ...(params.headMass === undefined
+    ...(!shafted?.headed || params.headMass === undefined
       ? {}
       : { headMass: { ...POSITIVE_MASS, source: "The head has a mass." } }),
-    ...(fletching === undefined
+    ...(!shafted || fletching === undefined
       ? {}
       : {
           featherLength: within("The feathers lie on the shaft's length."),
@@ -138,16 +138,18 @@ export function createProjectileArchetype(
             reason: "The length holds the body and the fuze on it.",
           }]
         : []),
-      {
-        terms: { featherPlace: 1, featherLength: 1, length: -1 },
-        maximum: 0,
-        reason: "The feathers lie on the shaft.",
-      },
-      {
-        terms: { featherPlace: 1, featherLength: 1, head: 1, length: -1 },
-        maximum: 0,
-        reason: "The feathers lie on the shaft behind its head.",
-      },
+      ...(shafted && fletching !== undefined
+        ? [{
+            terms: {
+              featherPlace: 1, featherLength: 1, length: -1,
+              ...(shafted.headed ? { head: 1 } : {}),
+            },
+            maximum: 0,
+            reason: shafted.headed
+              ? "The feathers lie on the shaft behind its head."
+              : "The feathers lie on the shaft.",
+          }]
+        : []),
     ],
     choices: {
       kind: {

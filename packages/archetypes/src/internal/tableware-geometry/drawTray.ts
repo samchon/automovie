@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
+import type { AutoMovieArchetypeServingTray } from "../models/props/household/AutoMovieArchetypeServingTray";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { TRAY_UNITS } from "./TRAY_UNITS";

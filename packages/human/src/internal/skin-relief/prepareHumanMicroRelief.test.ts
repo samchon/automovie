@@ -1,9 +1,11 @@
+import { projectHumanMicroRelief } from "./projectHumanMicroRelief";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { beforeAll, test } from "vitest";
 
 import type { IHumanMicroRelief } from "./IHumanMicroRelief";
+import { drawHumanSkinGrain } from "./drawHumanSkinGrain";
 import { prepareHumanMicroRelief } from "./prepareHumanMicroRelief";
 
 type IRelief = IHumanMicroRelief["height"];
@@ -97,6 +99,33 @@ test("zero grain leaves the neutral normal tile without sampling either field", 
   assert.ok(heightReads > 0 && reads > heightReads);
 });
 
+test("a colour edit filters only the cavity and a wrinkle edit only the height", (): void => {
+  const raw = drawHumanSkinGrain(912811);
+  let draws: number = 0;
+  let heights: number = 0;
+  let cavities: number = 0;
+  const read = (seed: number): ReturnType<typeof drawHumanSkinGrain> => {
+    assert.equal(seed, 912811);
+    ++draws;
+    return {
+      get height() { ++heights; return raw.height; },
+      get cavity() { ++cavities; return raw.cavity; },
+      mean: raw.mean,
+    };
+  };
+  const colour = prepareHumanMicroRelief(0.00016, 912811, read);
+  const wrinkles = prepareHumanMicroRelief(0.00016, 912811, read);
+  assert.equal(draws, 0);
+  const normal = [1, 0, 0];
+  const points = [[0, -0.00005, 0], [0, 0, 0], [0, 0.0512, 0], [0, 0.05125, 0]];
+  for (const point of points)
+    assert.equal(colour.cavity(point, normal), blurred(point, normal));
+  assert.deepEqual([draws, heights, cavities], [1, 0, 1]);
+  for (const point of points)
+    assert.equal(0.00000825 * wrinkles.height(point, normal), coarse(point, normal));
+  assert.deepEqual([draws, heights, cavities], [2, 1, 1]);
+});
+
 test("a coarser image takes a gentler slope", (): void => {
   // The source's tile holds a mean square slope of about 0.0087 in two axes.
   assert.ok(slope(fine) > 0.02 && slope(fine) < 0.2, String(slope(fine)));
@@ -138,5 +167,38 @@ test("turning the surface blends the projections without a jump", (): void => {
     const height: number = fine([0.1, 1.5, 0.02], [AutoMovieGeometryMath.cos(angle), 0, AutoMovieGeometryMath.sin(angle)]);
     if (last !== undefined) assert.ok(Math.abs(height - last) < 0.000002);
     last = height;
+  }
+});
+
+test("Read only contributing microrelief texels for axis normals", (): void => {
+  for (const size of [16, 32]) {
+    const tile = Float32Array.from({ length: size * size }, (_, i) => i / size - 2);
+    let reads: number = 0;
+    const field = new Proxy(tile, {
+      get(values, key): number { ++reads; return values[Number(key)]!; },
+    });
+    function sample(x: number, y: number): number {
+      const i = Math.floor(x);
+      const j = Math.floor(y);
+      let sum = 0;
+      for (const dx of [0, 1])
+        for (const dy of [0, 1])
+          sum += tile[(i + dx + size) % size + size * ((j + dy + size) % size)]! *
+            (1 - Math.abs(x - i - dx)) * (1 - Math.abs(y - j - dy));
+      return sum;
+    }
+    for (let i = 0; i < size; ++i) {
+      const [x, y, z] = [i - 0.3, size - 0.5, -0.25] as const;
+      const values = [sample(z, y), sample(z - 0.084 * size, x - 0.084 * size),
+        sample(x + 0.321 * size, y + 0.321 * size)];
+      for (const normal of [[1, -0, 0], [-0, -1, 0], [0, 0, 1], [1, -2, 3], [-1, 0, -0]]) {
+        reads = 0;
+        const weights = normal.map((w) => w * w * w * w);
+        const expected = weights.reduce((sum, w, k) => sum + w * values[k]!, 0) /
+          weights.reduce((sum, w) => sum + w, 0);
+        assert.ok(nclose(projectHumanMicroRelief(field, size, 1, [x, y, z], normal), expected, 1e-12));
+        assert.equal(reads, normal.filter(Boolean).length * 4);
+      }
+    }
   }
 });

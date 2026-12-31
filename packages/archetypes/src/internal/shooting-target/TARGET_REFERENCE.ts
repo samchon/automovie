@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import type { AutoMovieArchetypeTarget } from "../models/sport/field/AutoMovieArchetypeTarget";
 
 /**
  * What each target measures where its author says nothing. No source gives how
@@ -15,12 +15,7 @@ import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovi
  * @reference [Merlin Archery, Layered foam target](https://www.merlinarchery.co.uk/merlin-layered-foam-target.html):
  *   the 130 cm target is 130 cm wide, 30 cm deep and 145 cm tall
  */
-export const TARGET_REFERENCE: Readonly<
-  Record<
-    AutoMovieArchetypeTarget.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeTarget.Dimension, number>>>
-  >
-> = {
+export const TARGET_REFERENCE = {
   dartboard: {
     face: 0.34,
     width: 0.451,
@@ -38,4 +33,9 @@ export const TARGET_REFERENCE: Readonly<
     layer: 0.001,
     middle: 1.3,
   },
-};
+} as const satisfies Readonly<
+  Record<
+    AutoMovieArchetypeTarget.Kind,
+    Readonly<Partial<Record<AutoMovieArchetypeTarget.Dimension, number>>>
+  >
+>;

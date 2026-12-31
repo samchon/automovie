@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
+import type { AutoMovieArchetypeShowcase } from "../models/furniture/AutoMovieArchetypeShowcase";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { dressModel } from "../detail-forms/dressModel";

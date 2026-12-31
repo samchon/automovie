@@ -1,14 +1,21 @@
 /**
- * Physical curve length from quadrature on parts and on their halves.
+ * Physical curve length from quadrature with the error that its reader can state.
  *
- * View-section, cubic and arbitrary-piece readers return the finer integral and
- * its absolute difference from the coarser one, both in millimetres. The
- * difference is a numerical observation. Both rules can miss narrow features
- * and piece errors can cancel. The returned record owns two scalars.
+ * The reader of cubic curves knows the whole curve and bounds the error. The
+ * callback reader reports its interval proof separately from the estimate.
  */
 export interface IAutoMovieCurveLengthMeasurement64 {
-  /** Integral of the original physical speed on the finer parts, mm. */
+  /** Integral of the original physical speed, mm. */
   lengthMm: number;
-  /** Absolute difference from the coarser parts, mm; not a bound. */
+  /**
+   * Error of the length, mm.
+   *
+   * For a cubic curve this is an upper bound that includes rounding. It exceeds
+   * the permitted deviation only by what rounding leaves unresolved.
+   *
+   * For callback pieces this is an estimate: the sum of the differences between
+   * each part and its two halves, or the whole length of a part too narrow to
+   * halve. A feature between the nodes of both can escape it.
+   */
   differenceMm: number;
 }

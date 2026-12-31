@@ -1,8 +1,12 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
+import { frameOfLink } from "../frame-moving/frameOfLink";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { prepareMassWriters } from "../solve-order/prepareMassWriters";
 import { takeStaged } from "../staged-answers/takeStaged";
+import type { AskedDirection } from "../statement-measuring/AskedDirection";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import { approachOf } from "../target-solving/approachOf";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -11,16 +15,22 @@ import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
 import { MET } from "./MET";
 import { SETTLED } from "./SETTLED";
+import { SMALL } from "./SMALL";
+import { aimPins } from "./aimPins";
+import { aimTurn } from "./aimTurn";
 import { beginPose } from "./beginPose";
 import { comparePoses } from "./comparePoses";
 import { departPose } from "./departPose";
+import { foldPins } from "./foldPins";
 import { followBase } from "./followBase";
 import { heldShift } from "./heldShift";
+import { holdTarget } from "./holdTarget";
 import { keepPosture } from "./keepPosture";
 import { keepsPins } from "./keepsPins";
 import { leaveSaddle } from "./leaveSaddle";
 import { movePose } from "./movePose";
 import { placeOfAsk } from "./placeOfAsk";
+import { prepareBalance } from "./prepareBalance";
 import { proveMisses } from "./proveMisses";
 import { readState } from "./readState";
 import { rowError } from "./rowError";
@@ -64,8 +74,8 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
     return { state: start, rounds: 0, stopped: "settled", eased: true };
   const found: ISolvedSteps = searchFrom(problem, start);
   // A gathered step may give up a stronger wish while seeking a pose that meets them all.
-  // With no round left to restore it, judge both poses by the original ranks.
-  const kept = found.stopped === "rounds" && comparePoses(start, found.state, 0)
+  // A stalled search can leave that rank open just as exhaustion can.
+  const kept = found.stopped !== "settled" && comparePoses(start, found.state, 0)
     ? { ...found, state: start, eased: false }
     : found;
   // Individual components can meet their intervals while their frame
@@ -81,8 +91,29 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
       break;
     shifted = state;
   }
+  const neighbour = adjacentFold(problem, shifted);
+  if (neighbour) return { state: neighbour, rounds: kept.rounds, stopped: "settled", eased: false };
   if (shifted !== kept.state) return { ...kept, state: shifted, eased: false };
   return kept;
+}
+
+/**
+ * A travel limit can trap a chain on the wrong fold of a held point. At the
+ * end of a span there is one neighbouring fold to try. Take only its open
+ * joint values and require every rank to settle again at this second. Solid
+ * approaches need the sweep from their own opening in projectContacts.
+ */
+function adjacentFold(problem: IPoseProblem, state: IPoseState): IPoseState | null {
+  const { reach } = problem.props;
+  if (!reach?.jointsOnly || reach.other || reach.direction === undefined || problem.props.solids ||
+      !state.misses.some(({ most }) => most > 1) || state.findings.length || problem.findings.length ||
+      !state.box.limits.some((bound) => bound?.field === "acceleration" || bound?.field === "speed") ||
+      problem.bodies.some(({ body, root }) => root || !reach.from.bodies.some((one) => one.body === body))) return null;
+  const step = departPose(problem, reach.from, state.pose);
+  if (!step.some((value) => value !== 0)) return null;
+  const next = readState(problem, movePose(problem, state.pose, step), undefined, true);
+  return !next.findings.length && next.misses.every(({ most }) => most <= SETTLED) &&
+    comparePoses(next, state, 0) && keepsPins(state, next) ? next : null;
 }
 
 /**
@@ -99,20 +130,164 @@ function fixedMassMiss(problem: IPoseProblem, start: IPoseState): boolean {
     if (row.statement < 0 && row.limit?.field === "mass") {
       if (row.change.some((value) => value !== 0)) return false;
       if (error > 1) missed = true;
-    } else if (!(error <= SETTLED)) return false;
+    } else if (error > SETTLED) return false;
   }
   if (!missed) return false;
   const { staging, part, masses } = problem.props;
-  const writes = prepareMassWriters();
+  // The problem has weighed these bodies, and without a finding every mass is stated.
+  const weighed = new Map(masses.flatMap(({ bodies }) =>
+    Array.from(bodies, (body) => [staging.bodies[body]!.rig, problem.ground.masses!.get(body)!] as const)));
+  const writes = prepareMassWriters((rig) => ({ masses: weighed.get(rig)!, findings: [] }));
   return part.unknowns.every((unknown) =>
     !masses.some(({ bodies }) => bodies.includes(unknown.body)) ||
     !writes(staging.bodies[unknown.body]!.rig, unknown));
+}
+
+/** An exact value, whether declared directly or kept from another pose. */
+function fixedDirection(axis: AskedDirection): boolean {
+  return axis?.type === "kept" || (axis?.type === "range" && axis.least === axis.most);
+}
+
+/**
+ * A complete frame hold on a free root determines its pose. Remove the
+ * local frame after turning it, so even a half turn needs no small steps
+ * to find the translation. Keep the usual search for a moving reference,
+ * clearance or a limit on travel from another pose.
+ */
+function aimRoot(problem: IPoseProblem, start: IPoseState): IPoseState | null {
+  const { freedoms, bodies, statements, ground, props } = problem;
+  if (freedoms.length !== 6 || bodies.length !== 1 || !bodies[0]!.root ||
+      problem.additions.length || problem.joints.length ||
+      problem.masses.length || props.solids || (props.reach && !props.reach.jointsOnly) ||
+      problem.findings.length || start.findings.length) return null;
+  if (statements.length !== 1) return aimPins(problem, start, bodies[0]!.body);
+  const asks = ground.asks.get(statements[0]!)!;
+  const ask = asks[0];
+  if (asks.length !== 1 || ask?.type !== "hold" || ask.surfaces !== null) return null;
+  const attitude = ask.directions.slice(0, 3).every((axis) => axis === null);
+  if (attitude && start.ease.offsets.some((value) => value !== 0)) return null;
+  if (!ask.directions.every((axis, i) => (attitude && i < 3) || fixedDirection(axis))) return null;
+  const { body } = bodies[0]!;
+  const moving = ask.b.type === "fixed" && ask.b.body === body ? "b" : "a";
+  const frame = ask[moving];
+  if (frame.type !== "fixed" || frame.body !== body || frame.link !== 0 ||
+      bodiesOfFrame(moving === "b" ? ask.a : ask.b).includes(body)) return null;
+  const target = holdTarget(start.scene, ask, moving, attitude);
+  if (!target?.rotation) return null;
+  const rotation = AutoMovieGeometryQuaternion.multiply(target.rotation, AutoMovieGeometryQuaternion.inverse(frame.transform.rotation));
+  // Turning an offset site with its position open leaves the root in place.
+  const pose = { bodies: start.pose.bodies.map((one) => one.body === body
+    ? { ...one, root: {
+        position: attitude ? one.root.position : AutoMovieGeometryVector3.subtract(target.position, AutoMovieGeometryQuaternion.rotateVector(rotation, frame.transform.position)),
+        rotation,
+      } }
+    : one) };
+  const state = readState(problem, pose, undefined, true);
+  return !state.findings.length && state.misses.every(({ most }) => most <= SETTLED)
+    ? state
+    : null;
+}
+
+/**
+ * One hinge carries every point below it on a circle. With all three
+ * coordinates of a point fixed, its radial direction determines the turn
+ * uniquely in a range shorter than one revolution. A full attitude also
+ * determines it, even at a point on the axis. Check every original row.
+ */
+function aimHinge(problem: IPoseProblem, start: IPoseState): IPoseState | null {
+  const { freedoms, bodies, statements, ground } = problem;
+  if (freedoms.length !== 1 || freedoms[0]!.kind !== "turn" ||
+      problem.additions.length || problem.joints.length ||
+      problem.masses.length || problem.props.solids || problem.findings.length ||
+      start.findings.length) return null;
+  const { body, coordinate } = freedoms[0]!;
+  const own = bodies[body]!;
+  const link = own.linkOf?.[coordinate];
+  if (link === undefined || link <= 0 || own.rig.couplings.length || own.rig.shares.length)
+    return null;
+  const { joint, count, last } = own.rig.links[link]!;
+  if (count !== 1 || joint < 0) return null;
+  const { motion } = own.rig.rig.joints![joint]!;
+  if (motion.type !== "axes" || motion.axes[0]!.motion !== "turn") return null;
+  const arcs = () => aimTurn(problem, start, own.body, link, last, motion.axes[0]!.direction);
+  if (statements.length !== 1) return arcs();
+  const asks = ground.asks.get(statements[0]!)!;
+  const ask = asks[0];
+  if (ask?.type === "measure") return arcs();
+  if (asks.length !== 1 || ask?.type !== "hold" || ask.surfaces !== null ||
+      ask.a.type !== "fixed" || ask.b.type !== "fixed") return null;
+  const carriesA = ask.a.body === own.body && ask.a.link >= link && ask.a.link <= last;
+  const carriesB = ask.b.body === own.body && ask.b.link >= link && ask.b.link <= last;
+  if (carriesA === carriesB) return null;
+  const frame = carriesA ? ask.a : ask.b;
+  const attitude = ask.directions.slice(3).every(fixedDirection);
+  // A nonzero displacement stated in a turning reference moves with it.
+  // Without a full attitude only coincidence fixes a point on that side.
+  if (!attitude && !ask.directions.slice(0, 3).every((axis) => carriesA
+    ? axis?.type === "range" && axis.least === 0 && axis.most === 0
+    : fixedDirection(axis))) return arcs();
+  const least = start.box.least[0]!;
+  const most = start.box.most[0]!;
+  const period = 2 * Math.PI;
+  if (most - least >= period) return arcs();
+  const target = holdTarget(start.scene, ask, carriesA ? "a" : "b", attitude);
+  const swept = start.scene.placing.links[own.body];
+  if (!target || !swept) return null;
+  const pivot = frameOfLink(swept.frames, link);
+  const end = frameOfLink(swept.frames, frame.link);
+  const axis = AutoMovieGeometryQuaternion.rotateVector(pivot.rotation, motion.axes[0]!.direction);
+  let turn: number;
+  if (attitude) {
+    if (!target.rotation) return null;
+    const present = AutoMovieGeometryQuaternion.multiply(end.rotation, frame.transform.rotation);
+    const delta = AutoMovieGeometryQuaternion.multiply(target.rotation, AutoMovieGeometryQuaternion.inverse(present));
+    const sign = delta.w < 0 ? -1 : 1;
+    turn = 2 * AutoMovieGeometryMath.atan2(sign * AutoMovieGeometryVector3.dot(axis, delta), sign * delta.w);
+  } else {
+    const point = AutoMovieGeometryVector3.add(end.position, AutoMovieGeometryQuaternion.rotateVector(end.rotation, frame.transform.position));
+    const from = AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryVector3.subtract(point, pivot.position));
+    const to = AutoMovieGeometryVector3.cross(axis, AutoMovieGeometryVector3.subtract(target.position, pivot.position));
+    const radius = AutoMovieGeometryVector3.length(from);
+    if (radius <= ask.tolerance.distance ||
+        Math.abs(AutoMovieGeometryVector3.length(to) - radius) > ask.tolerance.distance) return null;
+    turn = AutoMovieGeometryMath.atan2(AutoMovieGeometryVector3.dot(axis, AutoMovieGeometryVector3.cross(from, to)), AutoMovieGeometryVector3.dot(from, to));
+  }
+  if (turn < least) turn += period;
+  else if (turn > most) turn -= period;
+  if (turn < least || turn > most || turn === 0) return null;
+  const pose = movePose(problem, start.pose, Float64Array.of(turn));
+  const state = readState(problem, pose, undefined, true);
+  return !state.findings.length && state.misses.every(({ most }) => most <= SETTLED)
+    ? state
+    : null;
+}
+
+/**
+ * Whether a pose is centred in all ranks and nothing beside it is easier.
+ *
+ * Without a departure that is plain. With one, the equations have to hold it in place: the easiest pose along
+ * their slopes is then this pose, as where a fold in closed form leaves no freedom. That takes one small matrix,
+ * and no other pose is read for it. A corner of a law and a bound that presses are left to the steps.
+ */
+function atRest(problem: IPoseProblem, state: IPoseState): boolean {
+  if (state.findings.length || state.misses.some(({ most }) => most > SETTLED)) return false;
+  const { offsets, weights } = state.ease;
+  if (offsets.every((offset) => offset === 0)) return true;
+  const held: IPoseRow[] = state.rows.flat().filter(({ lower, upper }) => lower === upper);
+  if (!held.length || held.some(({ along }) => along !== null)) return false;
+  const free: Uint8Array = new Uint8Array(offsets.length).fill(1);
+  const { load, pull } = prepareBalance(held.map(({ change }) => change), weights, free, undefined, problem.work);
+  const wanted: Float64Array = Float64Array.from(held, ({ change }) =>
+    change.reduce((sum, slope, unknown) => sum + slope * offsets[unknown]!, 0));
+  return pull(load(wanted)).every((change, unknown) =>
+    Math.abs(change - offsets[unknown]!) <= SMALL * problem.freedoms[unknown]!.width);
 }
 
 function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
   const { props, ranks } = problem;
   const { rounds: limit, solids } = props;
   let begun: IPoseState = start;
+  if (atRest(problem, start)) return { state: start, rounds: 0, stopped: "settled", eased: true };
 
   // A start that was led to the contacts, or a former answer, stands in them already.
   const from: IPoseState["misses"] | null = props.former === undefined
@@ -131,9 +306,12 @@ function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
     ({ ask: { a } }) => a.type !== "fixed" || a.body >= 0,
   );
   if (!isClosed && open >= 0) {
+    const aimed = aimHinge(problem, begun) ?? aimRoot(problem, begun);
+    if (aimed) return { state: aimed, rounds: 0, stopped: "settled", eased: true };
     const candidate: IAutoMovieResolvedPose | null = warmPose(
       problem,
       begun.pose,
+      begun.scene,
     );
     if (candidate !== null) {
       let warmed: IPoseState = readState(problem, candidate, undefined, true);
@@ -168,7 +346,8 @@ function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
       }
       // A pin follows a curved path in joint space. Judge its restored pose
       // here, as a straight interpolation of the angles would break the pin.
-      if (comparePoses(warmed, begun, gathered)) begun = warmed;
+      if (!warmed.findings.length && comparePoses(warmed, begun, gathered)) begun = warmed;
+      if (atRest(problem, begun)) return { state: begun, rounds: restored, stopped: "settled", eased: true };
     }
   }
 
@@ -232,6 +411,7 @@ function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
     return { state, rounds: spent, stopped: "settled", eased: true };
   // A pose that meets every wish is no lost way. The ranked steps ease it as far as the rounds allow.
   if (met !== undefined) {
+    if (atRest(problem, met)) return { state: met, rounds: spent, stopped: "settled", eased: true };
     const eased: ISolvedSteps = solveSteps(problem, met, limit - spent);
     return { ...eased, rounds: spent + eased.rounds };
   }
@@ -270,7 +450,7 @@ function findBeyond(
   );
   return new Map(
     misses
-      ? proveMisses(problem, state).flatMap(({ statement, toward }) =>
+      ? proveMisses(problem, state, "individual").flatMap(({ statement, toward }) =>
           placeOfAsk(ground.asks.get(statement)![0]!) === null
             ? []
             : [[statement, toward ?? null] as const],
@@ -285,6 +465,12 @@ function searchBeyond(
   begun: IPoseState,
   spent: number,
 ): ISolvedSteps {
+  if (problem.beyond?.size === 1 && problem.freedoms.length === 2 && spent < problem.props.rounds) {
+    const folded = foldPins(problem, begun, 1);
+    if (folded?.state)
+      return { state: folded.state, rounds: spent + folded.rounds, stopped: "settled", eased: false };
+    spent += folded?.rounds ?? 0;
+  }
   const solved: ISolvedSteps = solveSteps(
     problem,
     begun,
@@ -470,7 +656,7 @@ function searchOn(
     }
   }
   const second: ISolvedSteps = solveSteps(problem, seed, limit - first.rounds);
-  const best: ISolvedSteps = comparePoses(second.state, first.state, 0) &&
+  const best: ISolvedSteps = !second.state.findings.length && comparePoses(second.state, first.state, 0) &&
     clearSweep(problem, pose, second.state.pose, first.state)
     ? second
     : first;
@@ -481,7 +667,7 @@ function provenRows(
   problem: IPoseProblem,
   state: IPoseState,
 ): ReadonlySet<IPoseRow> | undefined {
-  const proofs = proveMisses(problem, state);
+  const proofs = proveMisses(problem, state, "individual");
   return proofs.length === 0
     ? undefined
     : new Set(proofs.flatMap(({ rows }) => rows));
@@ -555,6 +741,13 @@ function projectContacts(
     return -low > high ? low : high;
   });
   if (!folds) return first;
+  const reachable = (candidate: IPoseState): boolean =>
+    comparePoses(candidate, first.state, 0) &&
+    clearSweep(
+      problem,
+      movePose(problem, begun.pose, departPose(problem, opening, begun.pose)),
+      candidate.pose,
+    );
   let state = readState(
     problem,
     movePose(problem, begun.pose, delta),
@@ -562,6 +755,11 @@ function projectContacts(
     true,
   );
   let rounds = first.rounds;
+  // A fold at the end of a range can already meet every contact.
+  // Its nearly flat slopes can send a redundant correction to the
+  // opposite stop. Check the entire approach before accepting it.
+  if (!state.findings.length && state.misses.every(({ most }) => most <= MET) && reachable(state))
+    return { state, rounds, stopped: "settled", eased: false };
   while (rounds < props.rounds) {
     ++rounds;
     const correction = takeStaged(
@@ -575,16 +773,9 @@ function projectContacts(
       undefined,
       true,
     );
+    if (next.findings.length) break;
     if (restored(problem, next, hadProof)) {
-      const from = movePose(
-        problem,
-        begun.pose,
-        departPose(problem, opening, begun.pose),
-      );
-      if (
-        comparePoses(next, first.state, 0) &&
-        clearSweep(problem, from, next.pose)
-      )
+      if (reachable(next))
         return { state: next, rounds, stopped: "settled", eased: false };
       break;
     }

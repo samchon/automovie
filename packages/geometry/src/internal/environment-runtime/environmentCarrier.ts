@@ -5,7 +5,9 @@ import type {
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieEnvironmentTrack,
   IAutoMovieModelProducts,
+  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,10 +28,13 @@ import { rotateVector } from "../rotation/quaternion";
 import { dot } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { ICarrier } from "./ICarrier";
+import type { ICarrierEdge } from "./ICarrierEdge";
 import type { ICarrierHole } from "./ICarrierHole";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IStandingBody } from "./IStandingBody";
+import { carrierBends } from "./carrierBends";
 import { carrierBoxes } from "./carrierBoxes";
+import { carrierPairOutlines } from "./carrierPairOutlines";
 import { carrierRun } from "./carrierRun";
 import { carrierWalls } from "./carrierWalls";
 import { environmentDimension } from "./environmentDimension";
@@ -43,6 +48,8 @@ import { openingFill } from "./openingFill";
 import { placedJoints } from "./placedJoints";
 import { readCarrier } from "./readCarrier";
 import { renameCoupling } from "./renameCoupling";
+import { resolveEnvironmentCoupling } from "./resolveEnvironmentCoupling";
+import { resolveModelControls } from "./resolveModelControls";
 import { routeLink } from "./routeLink";
 import { uprightFrame } from "./uprightFrame";
 
@@ -69,6 +76,7 @@ export function environmentCarrier(
     readonly gap: number;
     /** From the car's edge to the outer face of the wall, or to the landing without one. */
     readonly face: number;
+    readonly centre: number;
     readonly width: number;
     readonly height: number | null;
   }
@@ -83,9 +91,34 @@ export function environmentCarrier(
   const stands: IStand[] = read.flatMap(
     (stop) => builder.attempt([...field, "stops", stop.stop.id], () => [prepareStop(stop)]) ?? [],
   );
+  const services = new Map(cars.map((row) => [row, [] as IStand[]]));
+  for (const stand of stands)
+    for (const row of stand.served.keys()) services.get(row)!.push(stand);
   const rests = new Map<ICarrier.ICar, { at: number; stop: IStand | null }>(
     cars.map((row) => [row, restOf(row)]),
   );
+  // Keep the declared rests for the track, travel limits and admission checks.
+  // A stop is occupied by the sampled coordinate, even on a self-crossing way.
+  const occupied = new Map<ICarrier.ICar, IStand | null>();
+  const drives = new Map<ICarrier.ICar, readonly string[]>();
+  const openDoors = new Set<IStand>();
+  const boarding = new Map<ICarrier.ICar, ReturnType<typeof passage>>();
+  for (const stand of stands)
+    if (stand.doors && landingOpen(stand)) openDoors.add(stand);
+  for (const row of cars) {
+    const rest = rests.get(row)!;
+    const slide = builder.postureAt?.([id, row.car.id])?.slide;
+    const stand = slide === undefined || slide === rest.at ? rest.stop :
+      services.get(row)!.find(({ at }) => slide === at ||
+        course.closed && Math.abs(slide - at) === course.length) ?? null;
+    occupied.set(row, stand);
+    const entrance = stand?.stop.entrance;
+    const names = entrance !== undefined && row.car.entrances && Object.hasOwn(row.car.entrances, entrance)
+      ? row.car.entrances[entrance]!.joints : row.car.joints;
+    drives.set(row, resolveModelControls(row.model, names).jointIds);
+    if (stand && (!stand.doors || openDoors.has(stand)) && carOpen(row))
+      boarding.set(row, passage(stand.served.get(row)!, stand.doors));
+  }
 
   const [starts, ends]: [number, number] = extent();
   const { path, table, start } = course.lay(starts, ends);
@@ -106,9 +139,10 @@ export function environmentCarrier(
   const fixed = new Map<ICarrier.ICar, IAutoMovieRigidTransform>();
   for (const row of cars) builder.attempt([...field, "cars", row.car.id], () => {
     const key: Path = [id, row.car.id];
-    const pose: IAutoMovieRigidTransform = world(poseOf(row, rests.get(row)!.at));
+    const rest = world(poseOf(row, rests.get(row)!.at));
+    const pose: IAutoMovieRigidTransform = builder.postureAt?.(key)?.frame ?? rest;
     const model = row.car.open ? row.opened : row.model;
-    fixed.set(row, pose);
+    fixed.set(row, rest);
     publish(key, pose);
     builder.sites(key, pose, model);
     emit.push(() => builder.place(key, pose, model, undefined, [], true));
@@ -117,35 +151,79 @@ export function environmentCarrier(
   const lead: ICarrier.ICar | undefined = cars.find((row) => fixed.has(row));
   if (lead)
     pathNode(state.fixtures, [id]).value =
-      { ...fixture([id, lead.car.id], fixed.get(lead)!, cars, lead), id: owner };
-  pathNode(state.tracks, [id]).value = {
+      { ...fixture([id, lead.car.id], builder.postureAt?.([id, lead.car.id])?.frame ?? fixed.get(lead)!, cars, lead),
+        id: owner };
+  // Ways are scoped by the unique carrier entry. Their first serving car publishes them.
+  const namedWays = new Set<IStand | null>();
+  for (const row of cars) if (fixed.has(row)) slide(row);
+  const owned = (
+    joint: IAutoMovieEnvironmentCoupling.IJoint,
+  ): IAutoMovieEnvironmentCoupling.IJoint =>
+    ({ thing: [id, ...joint.thing], joint: joint.joint });
+  const trackCouplings: IAutoMovieEnvironmentCoupling.IResolved[] = [];
+  for (const [i, coupling] of (body.couplings ?? []).entries()) {
+    const lowered = resolveEnvironmentCoupling(coupling);
+    if (!lowered.success) {
+      for (const err of lowered.errors) {
+        report(
+          new EnvironmentFault(
+            [...field, "couplings", i, ...couplingPathSegments(err.path)],
+            err.reason,
+          ),
+        );
+      }
+      continue;
+    }
+    trackCouplings.push(lowered.value);
+    builder.couplings.push({
+      coupling: renameCoupling(lowered.value, owned),
+      segments: [...field, "couplings", i],
+    });
+  }
+  const baseTrack: IAutoMovieEnvironmentTrack = {
     id: owner,
     frame,
     path,
     length,
     rest: Object.fromEntries(cars.map((row) => [row.car.id, along(rests.get(row)!.at)])),
     stops: Object.fromEntries(stands.map(({ stop, at }) => [stop.id, along(at)])),
+    ...(trackCouplings.length > 0 ? { couplings: trackCouplings } : {}),
   };
-  for (const row of cars) if (fixed.has(row)) slide(row);
-  const owned = (
-    joint: IAutoMovieEnvironmentCoupling.IJoint,
-  ): IAutoMovieEnvironmentCoupling.IJoint =>
-    ({ thing: [id, ...joint.thing], joint: joint.joint });
-  for (const [i, coupling] of (body.couplings ?? []).entries()) builder.couplings.push({
-    coupling: renameCoupling(coupling, owned), segments: [...field, "couplings", i] });
-  separate();
+  pathNode(state.tracks, [id]).value = baseTrack;
 
   return () => {
+    const rails: IAutoMoviePhysicalShape[] = [];
+    const trackSections: IAutoMovieEnvironmentTrack.ISection[] = [];
     for (const section of body.sections ??
       []) builder.attempt([...field, "sections", section.id], () => {
       if (!section.id.trim() || names.has(section.id))
         throw new RangeError("Repeated, blank or reserved id of a section");
       names.add(section.id);
+      const sectionId: string = section.id;
       const { segments } = section;
       const counted: boolean = segments === undefined || Number.isSafeInteger(segments) && segments > 0 && segments <= 0xffffffff;
       if (!counted)
-        report(new EnvironmentFault([...field, "sections", section.id, "segments"], "Expected a positive whole count"));
-      build([id, section.id], section.finish, section.outlines.flatMap((
+        report(new EnvironmentFault([...field, "sections", sectionId, "segments"], "Expected a positive whole count"));
+      if (section.pair !== undefined && section.outlines !== undefined) {
+        report(
+          new EnvironmentFault(
+            [...field, "sections", sectionId, "pair"],
+            "A carrier section cannot declare both outlines and pair.",
+          ),
+        );
+        return;
+      }
+      const sourceOutlines = section.pair !== undefined
+        ? carrierPairOutlines(section.pair, (key, reason) =>
+            report(new EnvironmentFault([...field, "sections", sectionId, "pair", key], reason)),
+          )
+        : (section.outlines ?? null);
+      if (sourceOutlines === null) {
+        if (section.pair === undefined)
+          report(new EnvironmentFault([...field, "sections", sectionId, "outlines"], "A carrier section must declare either outlines or pair."));
+        return;
+      }
+      const shapes = build([id, section.id], section.finish, sourceOutlines.flatMap((
         outline,
         i,
       ) =>
@@ -153,12 +231,22 @@ export function environmentCarrier(
           reason,
         ) =>
           fail(["sections", section.id, "outlines", i], reason))));
+      for (const shape of shapes) rails.push(shape);
+      if (shapes.length > 0)
+        trackSections.push({ id: section.id, outlines: sourceOutlines });
     });
+    if (trackSections.length > 0) {
+      pathNode(state.tracks, [id]).value = {
+        ...baseTrack,
+        sections: trackSections,
+      };
+    }
+    separate(rails);
     if (casing) builder.attempt([...field, "casing"], () =>
       build([id, "walls"], body.casing!.finish, carrierWalls(body.casing!, casing.inner, casing.holes, 0, length)
         .flatMap(({ outline, from, to }) => carrierRun(table, outline, from, to))));
     for (const action of emit) builder.attempt(field, action);
-    for (const portal of portals.values()) state.portals.push(portal);
+    for (const portal of portals.values()) if (portal.width > 0) state.portals.push(portal);
     link();
   };
 
@@ -168,10 +256,14 @@ export function environmentCarrier(
     const { car, offset } = row;
     const { at: rest } = rests.get(row)!;
     const [least, most]: [number, number] = [start, start + length];
-    const name = (thing: Path, from: number): string => {
+    const name = (stand: IStand | null): string => {
+      const thing: Path = stand ? [id, "stops", stand.stop.id] : [id];
+      const from: number = stand?.at ?? 0;
       const joint: string = qualify([...thing, car.id]);
-      if (!ways.some(({ path }) => qualify(path) === qualify(thing)))
+      if (!namedWays.has(stand)) {
+        namedWays.add(stand);
         ways.push({ path: thing });
+      }
       joints.push({
         id: joint,
         thing,
@@ -189,7 +281,7 @@ export function environmentCarrier(
       });
       return joint;
     };
-    const whole: string = name([id], 0);
+    const whole: string = name(null);
     const model = car.open ? row.opened : row.model;
     slides.push({
       id: whole,
@@ -204,8 +296,8 @@ export function environmentCarrier(
         ),
       ),
     });
-    for (const stand of stands) if (serves(stand, car.id))
-      laws.push({ id: name([id, "stops", stand.stop.id], stand.at), reversible: true, terms: [{ type: "table", id: whole,
+    for (const stand of services.get(row)!)
+      laws.push({ id: name(stand), reversible: true, terms: [{ type: "table", id: whole,
         table: [least, most].map((leader) => ({ leader, follower: leader - stand.at })) }] });
   }
 
@@ -221,8 +313,9 @@ export function environmentCarrier(
   function edgeOf(
     { carried }: ICarrier.IStop,
     at: number,
+    coming: boolean = false,
   ): IAutoMovieRigidTransform {
-    return prepareCompose(course.car(at))(carried);
+    return prepareCompose(course.car(at, coming))(carried);
   }
 
   /** The nearest place on the way. */
@@ -241,26 +334,13 @@ export function environmentCarrier(
   }
 
   function prepareStop(row: ICarrier.IStop): IStand {
-    const { stop, edge, served } = row;
+    const { stop, edge } = row;
     const where = ["stops", stop.id];
     const doors = stop.doors ? readDoors(stop.doors, where) : null;
     if ((stop.gap ?? 0) < 0) fail([...where, "gap"], "Negative gap");
     const gap: number = Math.max(0, stop.gap ?? 0);
     const front: number = doors ? gap - doors.behind : gap;
     const face: number = doors ? front + doors.wall / 2 : gap;
-    const inward = inverse(edge.frame);
-    const car: Extent = placedExtent(
-      served[0]!.box,
-      of(inward.position, inward.rotation),
-    );
-    const eps: number = placeWeldDistance([
-      edge.frame.position,
-      car.min,
-      car.max,
-    ]);
-    // A car that is boarded without a gap touches its landing.
-    if (car.max.z > gap + eps)
-      fail([...where, "gap"], "The car projects " + car.max.z + " m beyond its edge");
     if (stop.landing && (stop.landing.depth <= 0 || stop.landing.thickness <= 0 ||
       stop.landing.length !== undefined && stop.landing.length <= 0))
       throw new EnvironmentFault([...field, ...where, "landing"], "Expected positive sizes");
@@ -269,17 +349,20 @@ export function environmentCarrier(
     const at: number = typeof stop.at === "number"
       ? reach(stop.at, [...where, "at"])
       : anchored(row, stop.at, Math.max(gap + (stop.landing?.depth ?? 0), face));
-    const clear = doors?.fill.clear;
+    return { ...row, at, doors: doors && { ...doors, front }, gap, face, ...passage(edge, doors) };
+  }
+
+  function passage(edge: ICarrierEdge, doors: IStand["doors"]) {
+    if (!doors) return { centre: 0, width: edge.width, centred: edge.width, height: edge.height };
+    const clear = doors.fill.passage;
+    if (!clear) return { centre: 0, width: 0, centred: 0, height: edge.height };
+    const left: number = Math.max(-edge.width / 2, clear.z - clear.x / 2);
+    const right: number = Math.min(edge.width / 2, clear.z + clear.x / 2);
     return {
-      ...row,
-      at,
-      doors: doors && { ...doors, front },
-      gap,
-      face,
-      width: Math.min(edge.width, clear?.x ?? Infinity),
-      height: edge.height === null
-        ? (clear?.y ?? null)
-        : Math.min(edge.height, clear?.y ?? Infinity),
+      centre: (left + right) / 2,
+      width: Math.max(0, right - left),
+      centred: 2 * Math.max(0, Math.min(-left, right)),
+      height: Math.min(edge.height ?? Infinity, clear.y),
     };
   }
 
@@ -290,18 +373,22 @@ export function environmentCarrier(
     if (stated <= 0)
       fail([...where, "doors", "wall"], "Expected positive thickness");
     const wall: number = Math.max(0, stated);
+    const path: Path = [id, ...where, "doors"];
+    const poseKey: string = [...where, "doors"].join("/");
     const fill = openingFill(
       builder,
       id,
       declared,
       [...field, ...where, "doors", "fill"],
-      ({ poses }) => declared.values && poses?.get([...where, "doors"].join("/")),
+      (base) => builder.poseAt?.(path, base) ?? base.poses?.get(poseKey),
     );
     const model = fill.model!;
     if (!fill.clear)
       fail([...where, "doors", "fill", "aperture"], "Nothing passes these doors");
-    const opened = model.poses?.get([...where, "doors"].join("/")) ?? model;
-    const boxes: readonly Extent[] = (opened === model ? [model] : [model, opened])
+    // The declaration places the wall. A sampled leaf moves in its doorway and leaves the wall where it is.
+    const declaredOpen = model.poses?.get(poseKey) ?? model;
+    const opened = builder.poseAt?.(path, model) ?? declaredOpen;
+    const boxes: readonly Extent[] = (declaredOpen === model ? [model] : [model, declaredOpen])
       .map(builder.extent);
     return {
       fill,
@@ -334,7 +421,9 @@ export function environmentCarrier(
     return at;
   }
 
-  function restOf({ car }: ICarrier.ICar): { at: number; stop: IStand | null } {
+  function restOf(row: ICarrier.ICar): { at: number; stop: IStand | null } {
+    const { car } = row;
+    const served = services.get(row)!;
     const where = ["cars", car.id, "rest"];
     const { rest } = car;
     if (typeof rest === "number") {
@@ -343,28 +432,24 @@ export function environmentCarrier(
         course.closed && Math.abs(at - other) === course.length;
       return {
         at,
-        stop: stands.find((stand) => serves(stand, car.id) && same(stand.at)) ?? null,
+        stop: served.find((stand) => same(stand.at)) ?? null,
       };
     }
-    const stop: IStand | undefined = stands.find(
-      (stand) => stand.stop.id === rest && serves(stand, car.id),
+    const stop: IStand | undefined = served.find(
+      (stand) => stand.stop.id === rest,
     );
     if (!stop) {
       report(
         new EnvironmentFault([...field, ...where], "Name a stop of this car", {
           kind: "alternatives",
-          values: stands.filter((stand) => serves(stand, car.id)).map(
+          values: served.map(
             (stand) => stand.stop.id,
           ),
         }),
       );
-      return { at: stands[0]?.at ?? 0, stop: null };
+      return { at: served[0]?.at ?? 0, stop: null };
     }
     return { at: stop.at, stop };
-  }
-
-  function serves(stand: IStand, car: string): boolean {
-    return stand.stop.car === undefined || stand.stop.car === car;
   }
 
   /** How far the way goes. */
@@ -551,7 +636,8 @@ export function environmentCarrier(
         finish.material,
         ...ring.flatMap(({ x, y, z }) => [x, y, z]),
       ]);
-      spaceId = platform.value ??= spaceId;
+      platform.value ??= spaceId;
+      spaceId = platform.value;
       if (spaceId === qualify(key)) {
         slabs.push({
           name: stop.id,
@@ -561,7 +647,7 @@ export function environmentCarrier(
             max: { x: wide / 2, y: 0, z: gap + landing.depth },
           },
         });
-        const floors = ([["floor", face, outer, wide], ["sill", gap, face, width]] as const)
+        const floors = ([["floor", face, outer, wide], ["sill", gap, face, edge.width]] as const)
           .filter(([, from, to]) => to > from);
         emit.push(() => {
           const part: Path = [...key, "landing"];
@@ -586,17 +672,13 @@ export function environmentCarrier(
       spaceId,
       width,
       height,
-      frame: before(environmentFrame({ x: 0, y: 0, z: gap })),
+      frame: before(environmentFrame({ x: stand.centre, y: 0, z: gap })),
     });
     if (doors) {
       const { fill, front } = doors;
       const door = before(environmentFrame({ x: 0, y: 0, z: front }));
       const inside = prepareCompose(door);
-      const model = [...rests].some(
-        ([{ car }, rest]) => rest.stop === stand && car.open,
-      )
-        ? doors.opened
-        : doors.model;
+      const model = openDoors.has(stand) ? doors.opened : doors.model;
       const opening: Path = [...key, "opening"];
       builder.sites([...key, "doors"], door, model);
       publish(opening, door);
@@ -605,8 +687,12 @@ export function environmentCarrier(
         [["left", -fill.clear.x / 2, 0], ["right", fill.clear.x / 2, 0], ["head", 0, fill.clear.y]] as const
       )
         publish([...opening, "clear", name], inside(environmentFrame({ x: fill.clear.z + x, y, z: 0 })));
+      let passageWidth = 0;
+      for (const row of stand.served.keys())
+        if (occupied.get(row) === stand)
+          passageWidth = Math.max(passageWidth, boarding.get(row)?.centred ?? 0);
       pathNode(state.fixtures, opening).value = { id: qualify(opening), entryId: qualify([...key, "doors"]),
-        frame: door, jointIds: fill.leaves.map((leaf) => leaf.id), stops: null };
+        frame: door, passageWidth, jointIds: fill.leaves.map((leaf) => leaf.id), stops: null };
       emit.push(() => {
         builder.place([...key, "doors"], door, model);
         for (const leaf of leafSweeps(fill.leaves, inside))
@@ -633,6 +719,31 @@ export function environmentCarrier(
     });
   }
 
+  function landingOpen(stand: IStand): boolean {
+    if (!stand.doors) return true;
+    if (builder.postureAt?.([id, "stops", stand.stop.id, "doors"])) return stand.width > 0;
+    for (const row of stand.served.keys())
+      if (rests.get(row)!.stop === stand && row.car.open) return true;
+    return false;
+  }
+
+  function carOpen(row: ICarrier.ICar): boolean {
+    const ids = drives.get(row)!;
+    if (!ids.length) return true;
+    const state = builder.postureAt?.([id, row.car.id])?.sample.state;
+    if (!state) return !!row.car.open;
+    return ids.some((joint) => {
+      if (!Object.hasOwn(state, joint)) return false;
+      const values = state[joint];
+      return row.model.joints.find(({ id }) => id === joint)?.axes.some((axis, i) => {
+        const value = values?.[i];
+        if (value === undefined) return false;
+        const delta = value - (axis.home ?? 0);
+        return axis.unit === "deg" ? delta % 360 !== 0 : delta !== 0;
+      });
+    });
+  }
+
   function fixture(
     key: Path, pose: IAutoMovieRigidTransform, rows: readonly ICarrier.ICar[], car: ICarrier.ICar,
   ): IAutoMovieEnvironmentMechanism {
@@ -640,11 +751,11 @@ export function environmentCarrier(
       id: qualify(key),
       entryId: qualify(key),
       frame: pose,
-      jointIds: car.car.joints ?? [],
-      stops: stands.filter((stand) => portals.has(stand) && rows.some((row) => serves(stand, row.car.id))).map((
+      jointIds: drives.get(car)!,
+      stops: stands.filter((stand) => portals.has(stand) && rows.some((row) => stand.served.has(row))).map((
         stand,
       ) => {
-        const here = rows.filter((row) => rests.get(row)!.stop === stand);
+        const here = rows.filter((row) => occupied.get(row) === stand);
         return {
           id: stand.stop.id,
           portalId: portals.get(stand)!.id,
@@ -652,29 +763,14 @@ export function environmentCarrier(
           doorId: stand.doors ? "stops/" + stand.stop.id + "/opening" : null,
           occupied: here.length > 0,
           // Where nothing opens, a car that stands there is open.
-          open: here.some((row) => row.car.open || !row.car.joints?.length && !stand.doors),
+          open: here.some((row) => (boarding.get(row)?.width ?? 0) > 0),
         };
       }),
     };
   }
 
   /** Tell which cars meet at rest, and which landings stand in each other or in the way of a car. */
-  function separate(): void {
-    const outlines: readonly Extent[] = (body.sections ?? []).flatMap(
-      (section) =>
-        section.outlines.map((outline) => ({
-          min: {
-            x: Math.min(...outline.map(({ x }) => x)),
-            y: Math.min(...outline.map(({ y }) => y)),
-            z: 0,
-          },
-          max: {
-            x: Math.max(...outline.map(({ x }) => x)),
-            y: Math.max(...outline.map(({ y }) => y)),
-            z: 0,
-          },
-        })),
-    );
+  function separate(rails: readonly IAutoMoviePhysicalShape[]): void {
     const sides: readonly number[] = cars.flatMap(({ closed: { min, max } }) => [max.x - min.x, max.y - min.y, max.z - min.z])
       .filter((side) => side > 0);
     // Half the least side of a car is short enough that no two neighbouring boxes leave a hole.
@@ -683,8 +779,7 @@ export function environmentCarrier(
     const boxes: readonly IStandingBody[] = carrierBoxes([
       ...cars.map(({ closed }) => closed),
       ...slabs.map(({ box }) => box),
-      ...outlines.map(({ min, max }) => ({ min: { ...min, z: 0 }, max: { ...max, z: length / count } })),
-    ]);
+    ], slabs.length ? rails : []);
     const eps: number = placeWeldDistance(
       slabs.map((slab) => slab.frame.position).concat({ x: length, y: 0, z: 0 }),
     );
@@ -697,7 +792,7 @@ export function environmentCarrier(
       if (depth > eps)
         fail(["cars", row.car.id, "rest"], "It stands " + depth + ' m in "' + other.car.id + '"');
     }
-    const worst = slabs.map(() => ({ depth: 0, what: "", at: 0 }));
+    const worst = slabs.map(() => ({ depth: 0, what: "", at: null as number | null }));
     const meet = (
       at: number,
       stands_: IAutoMovieRigidTransform,
@@ -736,63 +831,66 @@ export function environmentCarrier(
       const at: number = least + (most - least) * step / count;
       for (const [i, row] of cars.entries())
         meet(at, world(poseOf(row, at)), boxes[i]!, 'the car "' + row.car.id + '"');
-      if (step < count) for (let i: number = 0; i < outlines.length; ++i)
-        meet(start + length * step / count, world(course.frame(start + length * step / count)),
-          boxes[cars.length + slabs.length + i]!, "what lies along the way");
+    }
+    // The same convex pieces are drawn and published as collision shapes.
+    for (const [j, rail] of rails.entries()) {
+      const box = boxes[cars.length + slabs.length + j]!;
+      for (const [i, slab] of slabs.entries()) {
+        const depth: number = box.depth(frame, boxes[cars.length + i]!, slab.frame);
+        if (depth > worst[i]!.depth)
+          worst[i] = { depth, what: 'the rail solid "' + rail.id + '"', at: null };
+      }
     }
     for (const [i, { depth, what, at }] of worst.entries()) if (depth > eps)
-      fail(["stops", slabs[i]!.name, "landing"], "It stands " + depth + " m in the way of " + what + " at " + along(at) + " m");
+      fail(["stops", slabs[i]!.name, "landing"], "It stands " + depth + " m in the way of " + what + (at === null ? "" : " at " + along(at) + " m"));
   }
 
   /** Join the neighbouring stops of each car. */
   function link(): void {
-    const groups: readonly (string | undefined)[] = [
-      ...new Set(stands.map(({ stop }) => stop.car)),
-    ];
-    for (const car of groups) {
-      const row: IStand[] = stands.filter((stand) => stand.stop.car === car && portals.has(stand)).sort(
-        (a, b) => a.at - b.at,
-      );
-      const key: Path = car === undefined ? [id] : [id, car];
-      for (
-        const [i, to] of
-        [...row.slice(1), ...(course.closed && row.length > 1 ? [row[0]!] : [])].entries()
-      ) {
-        const from: IStand = row[i]!;
-        const goal: number = to.at > from.at ? to.at : to.at + length;
-        const bends: IAutoMovieVector3[] = [...table.ends, ...table.ends.map((
-          end,
-        ) => end + length)]
-          .map((end) => end + start)
-          .filter((end) => end > from.at && end < goal)
-          .map((end) => world(edgeOf(from, end - start > length ? end - length : end)).position);
-        const [a, b]: [Portal, Portal] = [portals.get(from)!, portals.get(to)!];
-        const points: IAutoMovieVector3[] = [
-          a.frame.position,
-          ...bends,
-          b.frame.position,
-        ];
-        routeLink(
-          state,
-          qualify(key) + "/travel",
-          a,
-          b,
-          [
-            {
-              kind: "carried",
-              width: Math.min(a.width, b.width),
-              height: a.height === null || b.height === null
-                ? (a.height ?? b.height)
-                : Math.min(a.height, b.height),
-              availableStart: null,
-              points: [points[0]!, points[1]!, ...points.slice(2)],
-              spaceId: a.spaceId,
-              surfaceId: null,
-            },
-          ],
-          "both",
-          qualify(key),
-        );
+    // Stops were already published in declaration order. Only the two endpoints
+    // participate in each link, irrespective of the size of the installed graph.
+    const endpoints: Portal[] = [];
+    const graph = { ...state, portals: endpoints };
+    for (const [car, stops] of services) {
+      const row = stops.flatMap((stand) => {
+        const portal = portals.get(stand);
+        if (!portal) return [];
+        const opening = passage(stand.served.get(car)!, stand.doors);
+        if (opening.width <= 0) return [];
+        const point = opening.centre === stand.centre ? portal.frame.position :
+          prepareCompose(portal.frame)(environmentFrame({ x: opening.centre - stand.centre, y: 0, z: 0 })).position;
+        return [{ stand, portal, opening, point }];
+      }).sort((a, b) => a.stand.at - b.stand.at);
+      if (row.length < 2) continue;
+      const fixtureId: string = cars.length === 1 && row.every(({ stand }) => stand.stop.car === undefined)
+        ? owner : qualify([id, car.car.id]);
+      for (let i: number = 0; i < row.length - (course.closed ? 0 : 1); ++i) {
+        const from = row[i]!;
+        const to = row[(i + 1) % row.length]!;
+        const a = from.portal;
+        const b = to.portal;
+        const begin: number = along(from.stand.at);
+        const end: number = along(to.stand.at);
+        const bends = carrierBends(table, begin, end, from.stand.carried.position,
+          body.level === true, (at, coming) => world(edgeOf(from.stand, start + at, coming)).position,
+          (reason) => fail(["way"], reason));
+        const points: [IAutoMovieVector3, IAutoMovieVector3, ...IAutoMovieVector3[]] =
+          [from.point, bends[0] ?? to.point];
+        for (let k: number = 1; k < bends.length; ++k) points.push(bends[k]!);
+        if (bends.length) points.push(to.point);
+        endpoints[0] = a;
+        endpoints[1] = b;
+        const low = from.opening.height;
+        const high = to.opening.height;
+        routeLink(graph, fixtureId + "/travel", a, b, [{
+          kind: "carried",
+          width: Math.min(from.opening.width, to.opening.width),
+          height: low === null || high === null ? low ?? high : Math.min(low, high),
+          availableStart: null,
+          points,
+          spaceId: a.spaceId,
+          surfaceId: null,
+        }], "both", fixtureId);
       }
     }
   }
@@ -801,8 +899,8 @@ export function environmentCarrier(
     key: Path,
     finish: IAutoMovieEnvironmentFinish,
     forms: readonly IModelForm[],
-  ): void {
-    if (!forms.length) return;
+  ): IAutoMoviePhysicalShape[] {
+    if (!forms.length) return [];
     // The path of a line starts at its own first point.
     const { scene, shapes } = environmentSolid(
       qualify(key),
@@ -811,5 +909,17 @@ export function environmentCarrier(
       environmentFrame(),
     );
     builder.built(key, frame, scene, shapes, finish.material);
+    return shapes;
   }
+}
+
+function couplingPathSegments(path: string): (string | number)[] {
+  const out: (string | number)[] = [];
+  const trimmed: string = path.replace(/^\$input\.?/, "");
+  if (!trimmed) return out;
+  for (const match of trimmed.matchAll(/([^.[\]]+)|\[(\d+)\]/g)) {
+    if (match[1] !== undefined) out.push(match[1]);
+    else if (match[2] !== undefined) out.push(Number(match[2]));
+  }
+  return out;
 }

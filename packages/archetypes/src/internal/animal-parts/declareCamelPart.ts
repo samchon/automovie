@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeCamel } from "../models/animals/wildlife/AutoMovieArchetypeCamel";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { CAMEL_COLORS } from "../quadruped-anatomy/CAMEL_COLORS";
 import { CAMEL_HUMPS } from "../quadruped-anatomy/CAMEL_HUMPS";
@@ -10,6 +10,7 @@ import { declareCollarFitting } from "../tack-parts/declareCollarFitting";
 import { declarePackFrameFitting } from "../tack-parts/declarePackFrameFitting";
 import { ANIMAL_FLESH_DENSITY } from "./ANIMAL_FLESH_DENSITY";
 import { declareSpeciesPart } from "./declareSpeciesPart";
+import { unregisteredAnimalPart } from "./unregisteredAnimalPart";
 
 /** A camel of one measured cohort, with round humps on its back. */
 export function declareCamelPart(
@@ -21,6 +22,8 @@ export function declareCamelPart(
     equipment,
     lead,
   } = params;
+  if (!Object.keys(CAMEL_SPECIES.cohorts).includes(cohort))
+    return unregisteredAnimalPart(CAMEL_SPECIES.family, "cohort", cohort, Object.keys(CAMEL_SPECIES.cohorts));
   return declareSpeciesPart({
     row: CAMEL_SPECIES.cohorts[cohort],
     joints: CAMEL_SPECIES.joints,
@@ -38,11 +41,11 @@ export function declareCamelPart(
                   ({ radius, behind, rise = 0, color }, k): [string, IStandingBodies.Solid] => [
                     k === 0 ? "hump" : `hump${k + 1}`,
                     {
-                      shape: { type: "sphere", radius: M.times(radius, withers) },
+                      shape: { type: "sphere", radius: MEASURE.times(radius, withers) },
                       at: [
                         0,
-                        M.plus(figure.back, M.times(rise, withers)),
-                        M.times(-behind, figure.barrel.trunk),
+                        MEASURE.plus(figure.back, MEASURE.times(rise, withers)),
+                        MEASURE.times(MEASURE.times(-1, behind), figure.barrel.trunk),
                       ],
                       material: "skin",
                       color: color ?? params.colors?.coat ?? CAMEL_COLORS.coat,
@@ -60,12 +63,17 @@ export function declareCamelPart(
                 figure,
                 equipment.pack,
                 equipment.colors,
-                M.times(
-                  humps.reduce(
-                    (top, { radius, rise = 0 }) => Math.max(top, rise + radius),
-                    0,
-                  ),
-                  withers,
+                humps.reduce<IStandingBodies.Measure>(
+                  (top, { radius, rise = 0 }) => ({
+                    operator: "max",
+                    left: top,
+                    right: {
+                      operator: "*",
+                      left: { operator: "+", left: rise, right: radius },
+                      right: withers,
+                    },
+                  }),
+                  0,
                 ),
               ),
             ]

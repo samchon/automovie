@@ -30,6 +30,8 @@ import { sideOf } from "./sideOf";
  */
 export function carrySolution(
   { staging, spans, pieces, copy, corrections, span: number }: AutoMovieKinematicsWorkSharing.ICarryProps,
+  imageOf = prepareImages(),
+  piecesByBody = indexPiecesByBody(pieces),
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const { multiply, identity } = AutoMovieGeometryQuaternion;
   const nothing: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -39,27 +41,20 @@ export function carrySolution(
     spans[number]!.interval,
   ];
   // The first body that moves decides the mirror of the frames, as where the content was written.
-  const { of: first, symmetry: shown } = copy.bodies.find(({ of }): boolean =>
-    spans[copy.span]!.unknowns.some(({ body }): boolean => body === of),
-  )!;
+  const moving = new Set(spans[copy.span]!.unknowns.map(({ body }) => body));
+  const { of: first, symmetry: shown } = copy.bodies.find(({ of }) => moving.has(of))!;
   const side: IAutoMovieQuaternion = shown < 0
     ? identity()
     : sideOf(staging.bodies[first]!.rig.rig.symmetries![shown]!.map);
-  const imageOf = prepareImages();
-  const images: Map<number, IBodyImage | null> = new Map(
-    copy.bodies.map(({ of, symmetry }): [number, IBodyImage | null] => [
-      of,
-      imageOf(staging.bodies[of]!.rig, symmetry, hand, side),
-    ]),
-  );
+  const images = new Map<number, IBodyImage | null>();
+  const bodyMap = new Map<number, AutoMovieKinematicsWorkSharing.IImage>();
+  for (const entry of copy.bodies) {
+    bodyMap.set(entry.of, entry);
+    images.set(entry.of, imageOf(staging.bodies[entry.of]!.rig, entry.symmetry, hand, side));
+  }
   const world: IAutoMovieQuaternion = hand > 0
     ? copy.by.rotation
     : multiply(copy.by.rotation, REFLECTION);
-  const bodyMap: Map<number, AutoMovieKinematicsWorkSharing.IImage> = new Map(
-    copy.bodies.map((entry) => [entry.of, entry]),
-  );
-  const piecesByBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> =
-    indexPiecesByBody(pieces);
   const invPace: number = 1 / copy.pace;
   const paceScales: readonly [number, number, number, number] = [
     1,
@@ -68,6 +63,7 @@ export function carrySolution(
     invPace * invPace * invPace,
   ];
 
+  let exact = copy.pace > 0 && copy.pace < Infinity;
   const carried: IAutoMovieResolvedPieces[] = [];
   for (
     const { body, interval, holder, place, attitude, coordinates, still } of
@@ -78,19 +74,14 @@ export function carrySolution(
     if (named === undefined || image === null) return refuse(body);
     const count: number = staging.bodies[named.body]!.rig.coordinates.length;
     const values: Float64Array = new Float64Array(count);
-    const curves: (IAutoMovieStagedCurve | null)[] = Array.from(
-      { length: count },
-      () => null,
-    );
-    for (const [slot, from] of named.from.entries()) {
+    const curves: (IAutoMovieStagedCurve | null)[] = new Array<IAutoMovieStagedCurve | null>(count).fill(null);
+    for (let slot: number = 0; slot < named.from.length; ++slot) {
+      const from: number = named.from[slot]!;
       const to: number = named.to[slot]!;
       const factor: number = image.factors[from]!;
       const curve: IAutoMovieStagedCurve | null = coordinates[from]!;
-      values[to] = factor * still[from]!;
-      if (curve !== null)
-        curves[to] = later({ ...curve, coefficients: curve.coefficients.map((
-        one: number,
-      ): number => factor * one) });
+      values[to] = scale(still[from]!, factor);
+      if (curve !== null) curves[to] = later(curve, factor);
     }
     const time: IAutoMovieMotionInterval = {
       start: secondOf(interval.start),
@@ -100,6 +91,15 @@ export function carrySolution(
       ? world
       : turnIn(holder, body);
     if (left === null) return refuse(body);
+    const targetHolder = holder < 0 ? -1 : holderAt(named.body, time);
+    if (holder >= 0 && targetHolder < 0)
+      return refuseLeastWork("AutoMovieKinematicsWorkSharing.carry", {
+        kind: "reference",
+        value: staging.bodies[named.body]!.id,
+        expected: "One holding relation over the whole copied interval",
+        reason: "The correction would change its reference frame during the copy.",
+        fix: "Solve the receiving span in its own holding frames.",
+      });
     const map: IRootMap = {
       hand,
       left,
@@ -110,34 +110,69 @@ export function carrySolution(
     carried.push({
       body: named.body,
       interval: time,
-      holder: holder < 0 ? -1 : holderAt(named.body, time),
+      holder: targetHolder,
       coordinates: curves,
       still: values,
       place: place === null ? null : later(mapRootCurve(place, map)),
       attitude: attitude === null ? null : later(mapRootCurve(attitude, map)),
     });
   }
+  if (!exact)
+    return refuseLeastWork("AutoMovieKinematicsWorkSharing.carry", {
+      kind: "uncalculated",
+      value: copy.pace,
+      expected: "A reversible change of correction times and rates",
+      reason: "The span clock or a curve coefficient loses information under this change of pace.",
+      fix: "Solve the receiving span on its own clock.",
+    });
   return { success: true, value: carried };
 
   /** The ends of a span go onto the ends of the other to the last bit. */
   function secondOf(second: number): number {
-    if (second === before!.start) return after!.start;
-    return second === before!.end
-      ? after!.end
-      : after!.start + copy.pace * (second - before!.start);
+    if (Object.is(second, before!.start)) return after!.start;
+    if (Object.is(second, before!.end)) return after!.end;
+    const result = after!.start + copy.pace * (second - before!.start);
+    // An overflow does not come back to the second either.
+    if (!Object.is(before!.start + (result - after!.start) / copy.pace, second))
+      exact = false;
+    return result;
+  }
+
+  function scale(value: number, factor: number): number {
+    const result = value * factor;
+    if (!Object.is(result / factor, value)) exact = false;
+    return result;
   }
 
   /** A pass that lasts longer goes the same way with slopes that are less by as much. */
   function later(
-    { kind, width, times, coefficients }: IAutoMovieStagedCurve,
+    { kind, width, times, coefficients, terminal, repeats }: IAutoMovieStagedCurve,
+    factor: number = 1,
   ): IAutoMovieStagedCurve {
+    const outTimes: Float64Array = new Float64Array(times.length);
+    for (let i: number = 0; i < times.length; ++i)
+      outTimes[i] = secondOf(times[i]!);
+    const s0: number = factor * paceScales[0];
+    const s1: number = factor * paceScales[1];
+    const s2: number = factor * paceScales[2];
+    const s3: number = factor * paceScales[3];
+    const outCoeffs: Float64Array = new Float64Array(coefficients.length);
+    for (let i: number = 0; i < coefficients.length; i += 4) {
+      outCoeffs[i] = scale(coefficients[i]!, s0);
+      outCoeffs[i + 1] = scale(coefficients[i + 1]!, s1);
+      outCoeffs[i + 2] = scale(coefficients[i + 2]!, s2);
+      outCoeffs[i + 3] = scale(coefficients[i + 3]!, s3);
+    }
     return {
       kind,
       width,
-      times: times.map(secondOf),
-      coefficients: coefficients.map(
-        (one: number, slot: number): number => one * paceScales[slot & 3]!,
-      ),
+      times: outTimes,
+      coefficients: outCoeffs,
+      ...(terminal && { terminal: terminal.map((value) => scale(value, factor)) }),
+      ...(repeats && { repeats: {
+        count: repeats.count,
+        rise: repeats.rise.map((value) => scale(value, factor)),
+      } }),
     };
   }
 
@@ -162,7 +197,7 @@ export function carrySolution(
     if (list === undefined) return -1;
     for (let i: number = 0; i < list.length; ++i) {
       const one: IAutoMovieResolvedPieces = list[i]!;
-      if (one.interval.start < end && one.interval.end > start && one.holder >= 0)
+      if (one.interval.start <= start && one.interval.end >= end && one.holder >= 0)
         return one.holder;
     }
     return -1;

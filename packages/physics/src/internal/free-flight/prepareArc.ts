@@ -1,10 +1,13 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Quaternion,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import type { IFlightWay } from "./IFlightWay";
+import { boundArc } from "./boundArc";
 
 /**
  * Give the movement of a body under one constant pull and one constant change of its turning.
@@ -29,7 +32,7 @@ export function prepareArc({ state, start, end, pull, twist, sway = NONE, shift 
   readonly sway?: readonly [number, number, number];
   readonly shift?: readonly [number, number, number];
 }): IFlightWay {
-  const first: IAutoMovieQuaternion = Quaternion.normalize({
+  const first: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize({
     x: state[3]!,
     y: state[4]!,
     z: state[5]!,
@@ -69,16 +72,35 @@ export function prepareArc({ state, start, end, pull, twist, sway = NONE, shift 
     end,
     knots: [],
     step: Infinity,
+    cubicCentre: true,
+    pull: hasShift ? undefined : pull,
+    extraSpeed: hasShift || hasSway
+      ? (reach: number): number =>
+        1.5 * invDuration * Math.sqrt(fx * fx + fy * fy + fz * fz) +
+        2 * reach * Math.sqrt(sx * sx + sy * sy + sz * sz)
+      : undefined,
+    pace: (from, to) =>
+      boundArc(
+        {
+          speed: [vx, vy, vz],
+          pull: [px, py, pz],
+          turning: [innerX, innerY, innerZ],
+          twist: [tx, ty, tz],
+          sway: [sx, sy, sz],
+          shift: [fx, fy, fz],
+          duration,
+        },
+        Math.max(0, lowerSum(from, -start)),
+        upperSum(to, -start),
+      ),
     bound: (from, to, reach, out): void => {
       const t0: number = from - start;
       const t1: number = to - start;
-      const axes: readonly (readonly [number, number, number, number])[] = [
-        [ox, vx, px, fx],
-        [oy, vy, py, fy],
-        [oz, vz, pz, fz],
-      ];
       for (let axis: number = 0; axis < 3; ++axis) {
-        const [o, v, p, f] = axes[axis]!;
+        const o = axis === 0 ? ox : axis === 1 ? oy : oz;
+        const v = axis === 0 ? vx : axis === 1 ? vy : vz;
+        const p = axis === 0 ? px : axis === 1 ? py : pz;
+        const f = axis === 0 ? fx : axis === 1 ? fy : fz;
         const p0: number = o + t0 * (v + 0.5 * t0 * p);
         const p1: number = o + t1 * (v + 0.5 * t1 * p);
         let lo: number = Math.min(p0, p1);
@@ -93,11 +115,11 @@ export function prepareArc({ state, start, end, pull, twist, sway = NONE, shift 
         }
         if (hasShift) {
           // Ease `3s^2 - 2s^3` lies in `[0, 1]` on `[0, 1]`, so adding `[min(0, f), max(0, f)]` encloses it.
-          if (f < 0) lo += f;
-          else hi += f;
+          if (f < 0) lo = lowerSum(lo, f);
+          else hi = upperSum(hi, f);
         }
-        out[axis] = lo - reach;
-        out[axis + 3] = hi + reach;
+        out[axis] = lowerSum(lo, -reach);
+        out[axis + 3] = upperSum(hi, reach);
       }
     },
     read: (second, out): void => {

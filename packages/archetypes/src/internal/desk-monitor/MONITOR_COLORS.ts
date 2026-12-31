@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
+import type { AutoMovieArchetypeDeskMonitor } from "../models/props/instrument/AutoMovieArchetypeDeskMonitor";
 
 /** Authored colors of a monitor on its stand; none was matched to a product. */
 export const MONITOR_COLORS: Readonly<

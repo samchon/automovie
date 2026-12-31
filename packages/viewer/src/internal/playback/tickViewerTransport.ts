@@ -30,7 +30,8 @@ export function tickViewerTransport(state: IViewerTransportState): boolean {
       (now - state.anchor) / 1000,
     );
     const changed: boolean =
-      step.second !== state.requested.second &&
+      (step.second !== state.requested.second ||
+        step.side !== state.requested.side) &&
       placeViewerTransport(state, { second: step.second, side: step.side });
     clock.transport = step.next;
     state.anchor = now;

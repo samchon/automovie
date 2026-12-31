@@ -100,6 +100,7 @@ describe("AutoMovieCliLint.PRESET", (): void => {
     assert.equal("plugins" in AutoMovieCliLint.PRESET, false);
   });
 
+  const layouts = { production: shipped("production"), workspace: shipped("workspace") };
   for (const kind of ["production", "workspace"] as const)
     test(`the shipped ${kind} exports the preset of the installed package`, async (): Promise<void> => {
       await withFolder(async (root: string): Promise<void> => {
@@ -112,7 +113,7 @@ describe("AutoMovieCliLint.PRESET", (): void => {
           'export const AutoMovieCliLint = { PRESET: { rules: { "installed-rule": "error" } } };\n',
         );
         const file: string = path.join(root, "lint.config.mjs");
-        write(file, stripTypeScriptTypes(shipped(kind)["lint.config.ts"]!));
+        write(file, stripTypeScriptTypes(layouts[kind]["lint.config.ts"]!));
         const loaded: { default: unknown } = await import(pathToFileURL(file).href);
         assert.deepEqual(loaded.default, { rules: { "installed-rule": "error" } });
       });
@@ -120,18 +121,23 @@ describe("AutoMovieCliLint.PRESET", (): void => {
 
   test("a production is linted by its own configuration", (): void => {
     withFolder((root: string): void => {
-      const files: Record<string, string> = shipped("production");
+      const files = layouts.production;
       for (const name of ["tsconfig.json", "lint.config.ts"]) write(path.join(root, name), files[name]!);
       assert.equal(evaluated(root), path.join(root, "lint.config.ts"));
     });
   });
 
-  test("a member of a workspace is linted by the configuration of the workspace", (): void => {
+  test("a nested member uses its shipped lint configuration before the workspace fallback", (): void => {
     withFolder((root: string): void => {
-      const files: Record<string, string> = shipped("workspace");
+      const files = layouts.workspace;
       for (const name of ["tsconfig.json", "lint.config.ts"]) write(path.join(root, name), files[name]!);
       const member: string = path.join(root, "ads", "spring", "demo");
-      write(path.join(member, "tsconfig.json"), JSON.stringify({ extends: "../../../tsconfig.json" }));
+      const installed = AutoMovieCliScaffold.create({
+        kind: "workspace-production", member: "ads/spring/demo", name: "demo", title: "demo",
+      });
+      for (const name of ["tsconfig.json", "lint.config.ts"]) write(path.join(member, name), installed[name]!);
+      assert.equal(evaluated(member), path.join(member, "lint.config.ts"));
+      fs.unlinkSync(path.join(member, "lint.config.ts"));
       assert.equal(evaluated(member), path.join(root, "lint.config.ts"));
     });
   });

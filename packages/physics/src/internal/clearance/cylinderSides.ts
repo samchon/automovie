@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { cylinderSpread } from "./cylinderSpread";
 
@@ -17,7 +17,7 @@ export function cylinderSides(
   out: (sides: number) => number = (sides) => cylinderSpread(radius, sides),
 ): { readonly sides: number; readonly excess: number } {
   const evenFor = (room: number): number => {
-    const angle: number = 2 * Math3.atan2(Math.sqrt(room), Math.sqrt(2 * radius + room));
+    const angle: number = 2 * AutoMovieGeometryMath.atan2(Math.sqrt(room), Math.sqrt(2 * radius + room));
     return angle > 0
       ? Math.max(LEAST, 2 * Math.ceil(Math.PI / (2 * angle)))
       : LEAST;
@@ -44,5 +44,8 @@ export function cylinderSides(
 /** Fewest sides of a prism around a cylinder. */
 const LEAST: number = 4;
 
-/** Share of the radius by which rounding moves the excess of a prism, four units in the last place. No finer spread can be told. */
+/**
+ * Least share of the radius at which a spread is asked, four units in the last place. The allowance
+ * of the stored prism is larger, so the excess of the returned count can exceed a spread that small.
+ */
 const ROUNDING: number = 4 * Number.EPSILON;

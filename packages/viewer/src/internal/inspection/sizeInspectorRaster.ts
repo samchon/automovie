@@ -2,7 +2,10 @@ import type * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 import { fitDrawingBuffer } from "../display/fitDrawingBuffer";
+import { planDrawingSize } from "../display/planDrawingSize";
+import { readDrawingLimit } from "../display/readDrawingLimit";
 import type { IInspectorLive } from "./IInspectorLive";
+import { assertInspectorSupersample } from "./assertInspectorSupersample";
 
 /**
  * Give the canvas drawn on `asked` pixels per side of a pixel of the picture,
@@ -17,20 +20,50 @@ export function sizeInspectorRaster(
   asked: number,
 ): void {
   if (now.raster?.asked === asked) return;
+  assertInspectorSupersample(asked);
   const { css, pixelRatio } = now.drawing!;
-  for (let side: number = asked;; --side) {
-    const given: ReturnType<typeof fitDrawingBuffer> = fitDrawingBuffer(
-      { ...css, pixelRatio: pixelRatio * side },
-      now.compositor?.getContext() ?? null,
-      (width: number, height: number, ratio: number): void => {
-        now.renderer.setPixelRatio(ratio);
-        now.renderer.setSize(width, height, false);
-      },
-    );
-    if (side > 1 && (given === null || given.wanted !== null)) continue;
-    if (given !== null) now.raster = { asked, side, ...given.device };
-    return;
+  const context: WebGLRenderingContext | WebGL2RenderingContext | null = now.compositor?.getContext() ?? null;
+  now.raster = undefined;
+  function set(width: number, height: number, ratio: number): void {
+    now.renderer.setPixelRatio(ratio);
+    now.renderer.setSize(width, height, false);
   }
+  if (asked > 1) {
+    const limit: number = context === null ? Infinity : readDrawingLimit(context);
+    // Both floored dimensions increase monotonically. A reduced buffer rules
+    // out that side and every larger one, without trying them one by one.
+    let low: number = 1;
+    let high: number = asked;
+    let side: number = asked;
+    let applied: number = 0;
+    let best: ReturnType<typeof planDrawingSize> = null;
+    while (low < high) {
+      const size: ReturnType<typeof planDrawingSize> = planDrawingSize(
+        { ...css, pixelRatio: pixelRatio * side }, limit,
+      );
+      if (size !== null && size.wanted === null) {
+        set(css.width, css.height, size.pixelRatio);
+        applied = side;
+        if (context === null || (
+          context.drawingBufferWidth >= size.device.width &&
+          context.drawingBufferHeight >= size.device.height
+        )) {
+          low = side;
+          best = size;
+        }
+        else high = side - 1;
+      } else high = side - 1;
+      side = low + Math.ceil((high - low) / 2);
+    }
+    if (best !== null) {
+      if (applied !== low) set(css.width, css.height, best.pixelRatio);
+      now.raster = { asked, side: low, ...best.device };
+      return;
+    }
+  }
+  const given: ReturnType<typeof fitDrawingBuffer> = fitDrawingBuffer({ ...css, pixelRatio }, context, set);
+  if (given === null) throw new Error("The drawing buffer cannot hold a picture.");
+  now.raster = { asked, side: 1, ...given.device };
 }
 
 /** The part of a mount `sizeInspectorRaster` reads and keeps. */

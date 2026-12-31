@@ -42,11 +42,21 @@ export interface IBoneHeatInput {
   /**
    * The joints, each with the way from the axis of the segment that turns there to its skin,
    * metres. Without them the heat spreads as wide as the bones lie deep.
+   *
+   * At the distance `r` from a joint the heat spreads no wider than `radius + growth * r`.
    */
   readonly joints?: readonly {
     readonly at: IAutoMovieVector3;
 
     /** @exclusiveMinimum 0 */
     readonly radius: number;
+
+    /**
+     * How much wider the heat may spread for each metre from the joint. Without it the
+     * joint limits the whole surface to its radius.
+     *
+     * @minimum 0
+     */
+    readonly growth?: number;
   }[];
 }

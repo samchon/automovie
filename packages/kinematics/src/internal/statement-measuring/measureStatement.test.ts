@@ -5,7 +5,9 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { stateProblem } from "../pose-solve/stateProblem";
 import { acceptStaged } from "../test/acceptStaged";
+import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -17,6 +19,65 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { measureStatement } from "./measureStatement";
+import { createGroundReuse } from "./createGroundReuse";
+
+test("pose questions share a kept sweep only for the same pose and frame list", () => {
+  const start = atMoment("start");
+  const last = atMoment("last");
+  const during = spanOf(start, last);
+  const stated = stateBodies({
+    bodies: ["cart", "load"].map((id) => ({
+      rig: createBlockRig({ id, mass: 1, half: { x: 0.1, y: 0.2, z: 0.3 }, sites: [] }),
+    })),
+    statements: [
+      { type: "relation", id: "pin", during, a: TRIAL_WORLD, b: onBody("cart"), meet: "frames",
+        hold: { x: { type: "kept", at: start }, y: { type: "held", value: {
+          keys: [{ at: start, value: 0, rate: 1 }, { at: last, value: 1, rate: 1 }],
+        } } } },
+      { type: "relation", id: "carry", during, a: onBody("cart"), b: onBody("load"), meet: "frames", lead: 1 },
+    ],
+  });
+  const pin = stated.numbers.get("pin")!;
+  const carry = stated.numbers.get("carry")!;
+  const moment = stated.staging.statements[pin]!.from;
+  let reads = 0;
+  const counted = (): IAutoMovieResolvedPose => ({
+    get bodies() {
+      ++reads;
+      return stated.pose.bodies;
+    },
+  });
+  const reuse = createGroundReuse();
+  const request = askPose(stated);
+  const read = (pose: IAutoMovieResolvedPose, number: number, second: number, side: "left" | "right") => {
+    const props = {
+      ...request, second, side, kept: [{ moment, pose }],
+      part: { ...request.part, statements: Int32Array.of(number) },
+    };
+    const prepared = stateProblem(props, undefined, reuse);
+    const fresh = stateProblem({ ...props, kept: [{ moment, pose: stated.pose }] });
+    assert.deepEqual(prepared.ground.asks, fresh.ground.asks);
+    assert.deepEqual(prepared.ground.placing.relations, fresh.ground.placing.relations);
+    assert.deepEqual(prepared.findings, fresh.findings);
+    const links = prepared.ground.kept.get(moment)!.placing.links;
+    assert.deepEqual(links, fresh.ground.kept.get(moment)!.placing.links);
+    return links;
+  };
+  const pose = counted();
+  const links = read(pose, pin, 0, "right");
+  const once = reads;
+  assert.ok(once > 0);
+  assert.equal(read(pose, pin, 1, "left"), links);
+  assert.equal(read(pose, pin, 1, "right"), links);
+  assert.equal(reads, once);
+  assert.notEqual(read(counted(), pin, 1, "left"), links);
+  assert.ok(reads > once);
+  const before = reads;
+  const other = read(pose, carry, 0.5, "right");
+  assert.ok(reads > before);
+  assert.ok(other[1]);
+  assert.equal(links[1], null);
+});
 
 describe("measureStatement prepares only the requested poses and relations", (): void => {
   const read = (id: string, second: number, side: "left" | "right") => {
@@ -79,7 +140,8 @@ describe("measureStatement prepares only the requested poses and relations", ():
     const left = read("centre", 1, "left");
     near(right.rows[0]!.value, 4, 1e-12, "carried at the beginning");
     near(left.rows[0]!.value, 2, 1e-12, "alone before the beginning");
-    assert.deepEqual([right.work.relations, left.work.relations], [2, 2]);
+    // One declaration scan serves the current and the kept mass at each side.
+    assert.deepEqual([right.work.relations, left.work.relations], [1, 1]);
   });
 
   test("what nobody may move drifts as fast as its columns tell, and gets none of them", (): void => {

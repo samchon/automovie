@@ -24,6 +24,7 @@ import type { IFreeContact } from "../schedule-setting/IFreeContact";
 import { earliestContact } from "../schedule-setting/earliestContact";
 import { wantedReach } from "../schedule-setting/wantedReach";
 import { limitGoer } from "../way-playing/limitGoer";
+import { commonArrival } from "./commonArrival";
 import { measureGap } from "./measureGap";
 
 /**
@@ -82,7 +83,10 @@ export function meetGap(
     interval,
   );
   const origin = { x: 0, y: 0, z: 0 };
-  const findings: IPasses.IFinding[] = [];
+  const hardFindings: IPasses.IFinding[] = [];
+  const missedFindings: IPasses.IFinding[] = [];
+  const undecidedFindings: IPasses.IFinding[] = [];
+  const questions: AutoMovieKinematicsMeetingTime.IProps[] = [];
   let last: { readonly second: number; readonly limit: Limits["limit"] } | null = null;
   for (const unit of ["m", "deg"] as const) {
     const first: ReturnType<typeof gapAt> = gapAt(leaves, unit);
@@ -104,36 +108,39 @@ export function meetGap(
     const wants: AutoMovieKinematicsMeetingTime.IWanted | null = unit === "m" && sides.length === 1
       ? wantedReach(timed, contact)
       : null;
-    const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find(
-      {
-        interval,
-        step: AutoMovieGeometryMotionSampling.FRAME_STEP,
-        tolerance: tolerance.time,
-        target: (second) => {
-          const there: ReturnType<typeof gapAt> = gapAt(second, unit);
-          if (!there.success) return there;
-          return {
-            success: true,
-            value: {
-              at: { x: there.value?.left ?? 0, y: 0, z: 0 },
-              recedes: sides.length === 1
-                ? Math.max(0, there.value?.rate ?? 0)
-                : 0,
-            },
-          };
-        },
-        goers: bounds.map(({ speed, acceleration }) => ({
-          leaves,
-          at: origin,
-          start: 0,
-          speed,
-          acceleration,
-          braking: acceleration,
-          detour: 1,
-          wants,
-        })),
+    const question: AutoMovieKinematicsMeetingTime.IProps = {
+      interval,
+      standing: gapAt.standing,
+      certify: true,
+      cuts: seconds,
+      step: AutoMovieGeometryMotionSampling.FRAME_STEP,
+      tolerance: tolerance.time,
+      target: (second) => {
+        const there: ReturnType<typeof gapAt> = gapAt(second, unit);
+        if (!there.success) return there;
+        return {
+          success: true,
+          value: {
+            at: { x: there.value?.left ?? 0, y: 0, z: 0 },
+            recedes: sides.length === 1
+              ? Math.max(0, there.value?.rate ?? 0)
+              : 0,
+          },
+        };
       },
-    );
+      goers: bounds.map(({ speed, acceleration }) => ({
+        leaves,
+        at: origin,
+        start: 0,
+        speed,
+        acceleration,
+        braking: acceleration,
+        detour: 1,
+        wants,
+      })),
+    };
+    questions.push(question);
+    const found = AutoMovieKinematicsMeetingTime.find(question);
     const { value: met } = found;
     if (met === null) return { ...found, value: null };
     const { limit }: Limits = bounds.reduce(
@@ -143,11 +150,60 @@ export function meetGap(
     );
     if (last === null || met.second > last.second)
       last = { second: met.second, limit };
-    if (!found.success)
-      findings.push(...found.errors.map((error) =>
-        placeFinding(staging, statement, unit === "deg" && error.kind === "missed" ? missedTurn(met.second, typeof error.value === "number" ? error.value : null) : { ...error, segments: [] })));
+    if (!found.success) {
+      for (const error of found.errors) {
+        const placed = placeFinding(
+          staging,
+          statement,
+          unit === "deg" && error.kind === "missed"
+            ? missedTurn(met.second, typeof error.value === "number" ? error.value : null)
+            : { ...error, segments: [] },
+        );
+        if (error.kind === "missed") missedFindings.push(placed);
+        else if (error.kind === "undecided") undecidedFindings.push(placed);
+        else hardFindings.push(placed);
+      }
+    }
   }
   if (last === null) return { success: true, value: null };
+  const findings: IPasses.IFinding[] = [...hardFindings];
+  const exhausted: boolean = missedFindings.length > 0 || undecidedFindings.length > 0;
+  if (hardFindings.length === 0 && questions.length > 1) {
+    const startAt = exhausted ? interval.start : last.second;
+    const together = commonArrival(questions, startAt, seconds);
+    if (!together.success) return together;
+    if (together.value.type === "met")
+      last = { ...last, second: together.value.second };
+    else if (together.value.type === "missed") {
+      if (missedFindings.length > 0) findings.push(...missedFindings);
+      else
+        findings.push(placeFinding(staging, statement, stagingFinding({
+          kind: "missed",
+          segments: [],
+          value: last.second,
+          expected: "A single arrival satisfying both position and angle",
+          reason: "The separate arrivals do not coincide and both gaps cannot close together within this span.",
+          fix: "Allow more time for the two gaps to close together.",
+        })));
+    } else {
+      findings.push(placeFinding(staging, statement, stagingFinding({
+        kind: "undecided",
+        segments: [],
+        value: last.second,
+        expected: "A single arrival satisfying both position and angle",
+        reason: "The separate arrivals do not coincide and no common reading was verified, while a moving target may meet between readings.",
+        fix: "Allow more time or add a key where the gap closes.",
+      })));
+      // An unverified opaque sample supplies no proved lower bound for retiming.
+      return answerWith<IAskedDuration | null>(null, findings);
+    }
+  } else if (hardFindings.length === 0 && undecidedFindings.length > 0) {
+    findings.push(...undecidedFindings);
+    // An unverified opaque sample supplies no proved lower bound for retiming.
+    return answerWith<IAskedDuration | null>(null, findings);
+  } else {
+    findings.push(...missedFindings, ...undecidedFindings);
+  }
   return answerWith<IAskedDuration | null>(
     {
       statement,

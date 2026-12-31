@@ -6,13 +6,16 @@ import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { blendLoftReadings } from "./blendLoftReadings";
 import { cutLoftReading } from "./cutLoftReading";
+import { findActiveBlendDetail } from "./findActiveBlendDetail";
 import { measureLoftGap } from "./measureLoftGap";
 import { measureLoftRoom } from "./measureLoftRoom";
 import { prepareLoftGapSkin } from "./prepareLoftGapSkin";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { readLoftComposition } from "./readLoftComposition";
+import { resolveLoftBlendDetail } from "./resolveLoftBlendDetail";
 
 /** Radius of every ball. */
 const ROUND: number = 10;
@@ -50,6 +53,29 @@ const round = ([, cy, cz]: AutoMovieVector3Tuple, [, y, z]: AutoMovieVector3Tupl
 const onLid = (turn: number): AutoMovieVector3Tuple =>
   [0, LID![1] - ROUND * cosBinary64(turn), LID![2] - ROUND * sinBinary64(turn)];
 
+test("a nested solid getter cannot replace the outer winding evidence", () => {
+  const source = ball("body", BODY!);
+  const expected = new Map<ILoftComposition.IPart, ILoftWindingEvidence>();
+  const nested = new Map<ILoftComposition.IPart, ILoftWindingEvidence>();
+  const actual = new Map<ILoftComposition.IPart, ILoftWindingEvidence>();
+  const part: ILoftComposition.IPart = {
+    ...source,
+    get solid(): ILoftComposition.IPart["solid"] {
+      readLoftComposition(source, -12, 1, 2, Infinity, nested);
+      return source.solid;
+    },
+  };
+  const control = readLoftComposition(source, 7, 1, 2, Infinity, expected);
+  const reading = readLoftComposition(part, 7, 1, 2, Infinity, actual);
+  assert.ok(control && control.distance < 0);
+  assert.equal(reading?.distance, control.distance);
+  const inside = expected.get(source);
+  const outside = nested.get(source);
+  assert.ok(inside && outside);
+  assert.notEqual(inside.nearest, outside.nearest);
+  assert.deepEqual(actual.get(part), inside);
+});
+
 test("a part that is laid over the hollow of a cut without a round stays where it is over the wall", () => {
   // Skin of the lid that hangs in the hollow, as near to its wall as the join is wide.
   for (const turn of [0.35, 0.45, 0.55]) {
@@ -57,6 +83,49 @@ test("a part that is laid over the hollow of a cut without a round stays where i
     const wall: number = -round(CUT!, place);
     assert.ok(wall > 0 && wall < JOIN / 2 && wall - round(BODY!, place) > EDGE, `the wall lies ${wall} away`);
     assert.equal(read(covered, place), read(lid, place));
+  }
+});
+
+test("the final union comparison retains no gap entry or wrapper", () => {
+  const detail = 1.437501879;
+  const children = [[0, 11, 0], [0, -11, 0], [0, 100, 0]].map((point, i) => {
+    const part = ball(String(i), point as AutoMovieVector3Tuple);
+    return { ...part, solid: { ...part.solid, detail } };
+  });
+  const [a, b] = children.slice(0, 2).map((part) => readLoftComposition(part, 0, 0, 0)!);
+  const expected = blendLoftReadings(a!, b!, JOIN);
+  assert.ok(expected !== a && expected !== b);
+  const push = Array.prototype.push;
+  const min = Math.min;
+  for (const count of [8, 16]) {
+    for (const missing of [false, true]) {
+      const nodes = missing ? children : children.slice(0, 2);
+      const unions: ILoftComposition[] = Array.from({ length: count }, () =>
+        ({ type: "union", radius: JOIN, children: nodes }));
+      let appends = 0;
+      let cellMinima = 0;
+      let readings: (ILoftComposition.IReading | null)[];
+      try {
+        Array.prototype.push = function (this: unknown[], ...items: unknown[]): number {
+          const skin = items[0];
+          if (skin && typeof skin === "object" && "cell" in skin &&
+              "reading" in skin && "slope" in skin) ++appends;
+          return push.apply(this, items);
+        };
+        Math.min = (...values: number[]): number => {
+          if (values.length === 2 && values[0] === detail && values[1] === detail) ++cellMinima;
+          return min(...values);
+        };
+        readings = unions.map((tree) => readLoftComposition(tree, 0, 0, 0));
+      } finally {
+        Array.prototype.push = push;
+        Math.min = min;
+      }
+      // One cell minimum for the gap and one for the blend. A wrapper takes a third.
+      assert.equal(cellMinima, (missing ? 3 : 2) * count);
+      assert.equal(appends, missing ? count : 0);
+      for (const reading of readings) assert.deepEqual(reading, expected);
+    }
   }
 });
 
@@ -140,4 +209,200 @@ test("a distant cut returns the base reading without cloning its parts list", ()
   const out: ILoftComposition.IReading = cutLoftReading(guardedBase, farCut, 0.4);
   assert.equal(out, guardedBase);
   assert.equal(partMaps, 0);
+});
+
+test("blend detail locally scales cut gap fill without retessellating coarse solids and rejects non-positive detail (#9083)", () => {
+  // Two parallel planes facing across a 0.9 mm thin wall: base detail 0.8 mm, cutter detail 1.9 mm.
+  // Without local blend detail, 2 * LOFT_ROOM * 0.8 = 1.386 mm erodes the 0.9 mm wall.
+  // With local blend detail = 0.4 mm, 2 * LOFT_ROOM * 0.4 = 0.693 mm preserves the wall identically to a 0.4 mm solid.
+  const makeShell = (name: string, detail: number): ILoftComposition.IPart => {
+    const ring = (y: number): AutoMovieVector3Tuple[] =>
+      [[3, y, 0], [0, y, 3], [-3, y, 0], [0, y, -3]];
+    return {
+      type: "part",
+      name,
+      frame: null,
+      root: 0,
+      solid: prepareLoftSolid({
+        detail,
+        rows: [ring(0), ring(3), ring(6)],
+        start: [0, -1, 0],
+        end: [0, 7, 0],
+      }),
+    };
+  };
+  const coarseBase: ILoftComposition.IPart = makeShell("coarseBase", 0.8);
+  const fineBase: ILoftComposition.IPart = makeShell("fineBase", 0.4);
+  const cutter: ILoftComposition.IPart = makeShell("cutter", 1.9);
+  const makeReading = (
+    part: ILoftComposition.IPart,
+    distance: number,
+    normal: AutoMovieVector3Tuple,
+  ): ILoftComposition.IReading => ({
+    distance,
+    hold: 1,
+    fold: 0,
+    parts: [{ part, weight: 1, reading: { distance, normal, vertices: [0, 1, 2], shares: [1, 0, 0] } }],
+  });
+
+  // Inside base (-0.45 mm from outer wall) and outside cutter (+0.45 mm from cutter wall),
+  // parallel outward normals [1, 0, 0] => wall thickness = 0.90 mm.
+  const coarseWall: ILoftComposition.IReading = makeReading(coarseBase, -0.45, [1, 0, 0]);
+  const fineWall: ILoftComposition.IReading = makeReading(fineBase, -0.45, [1, 0, 0]);
+  const cutWall: ILoftComposition.IReading = makeReading(cutter, 0.45, [1, 0, 0]);
+
+  const unrefined = cutLoftReading(coarseWall, cutWall, 0.4);
+  const localRefined = cutLoftReading(coarseWall, cutWall, 0.4, 0.4);
+  const globalRefined = cutLoftReading(fineWall, cutWall, 0.4);
+
+  // Without local detail, LOFT_ROOM * 0.8 widens the cut past the midpoint (positive / outside!).
+  assert.ok(unrefined.distance > 0, `expected coarse gap fill to erode 0.9 mm wall, got ${unrefined.distance}`);
+  // With local detail = 0.4, the 0.9 mm wall stays intact (-0.45 mm) and matches global 0.4 mm retessellation exactly!
+  assert.equal(localRefined.distance, globalRefined.distance);
+  assert.equal(localRefined.distance, -0.45);
+
+  // Fast-path zero-clone check: at negDist = 0.20, cut = 0.70 (apart = 0.50 >= radius 0.40,
+  // sum = 0.90 >= 2 * LOFT_ROOM * 0.4 = 0.693 < 2 * LOFT_ROOM * 0.8 = 1.386), local detail = 0.4
+  // returns the base reading unchanged by reference without cloning parts.
+  const fastBase: ILoftComposition.IReading = makeReading(coarseBase, -0.2, [1, 0, 0]);
+  const fastCut: ILoftComposition.IReading = makeReading(cutter, 0.7, [1, 0, 0]);
+  assert.ok(cutLoftReading(fastBase, fastCut, 0.4).distance > -0.2);
+  assert.ok(cutLoftReading(fastBase, fastCut, 0.4, 0.4) === fastBase);
+
+  // Conservative 2-octave clamp: tiny detail clamps at 0.25 * cell (0.20 mm for 0.8 mm solid).
+  assert.equal(resolveLoftBlendDetail(1e-4, 0.8), 0.2);
+  assert.equal(resolveLoftBlendDetail(0.4, 0.8), 0.4);
+  assert.equal(resolveLoftBlendDetail(1.2, 0.8), 0.8);
+  assert.equal(resolveLoftBlendDetail(undefined, 0.8), 0.8);
+
+  // Domain refusals for invalid blend detail values.
+  for (const bad of [0, -0.4, Infinity]) {
+    assert.throws(
+      () =>
+        readLoftComposition(
+          { type: "difference", radius: 0.4, detail: bad, children: [coarseBase, cutter] },
+          0,
+          0,
+          0,
+        ),
+      RangeError,
+    );
+  }
+});
+
+test("findActiveBlendDetail evaluates base explicitly under measureLoftGap opposing walls and deduplicates repeated solids", () => {
+  // Reproduces the exact opposing-wall gap-fill counterexample:
+  // r = cell = 0.4, base = 0, cutter = 0.3, facing after negation = -0.99.
+  // `cutLoftReading` lifts `centre` to ~0.33954 (`centre + cutter > 1.5 * 0.4 = 0.6`),
+  // so reusing `centre` as `base` would falsely miss active refinement when `side = 0.42`.
+  const makeShell = (name: string, detail: number): ILoftComposition.IPart => {
+    const ring = (y: number): AutoMovieVector3Tuple[] =>
+      [[3, y, 0], [0, y, 3], [-3, y, 0], [0, y, -3]];
+    return {
+      type: "part",
+      name,
+      frame: null,
+      root: 0,
+      solid: prepareLoftSolid({
+        detail,
+        rows: [ring(0), ring(3), ring(6)],
+        start: [0, -1, 0],
+        end: [0, 7, 0],
+      }),
+    };
+  };
+  const basePart: ILoftComposition.IPart = makeShell("base", 0.8);
+  const cutPart: ILoftComposition.IPart = makeShell("cut", 0.8);
+  const diffNode: ILoftComposition.IBlend = {
+    type: "difference",
+    radius: 0.4,
+    detail: 0.4,
+    children: [basePart, cutPart],
+  };
+  const nx: number = 0.99;
+  const ny: number = Math.sqrt(1 - nx * nx);
+  const baseReading: ILoftComposition.IReading = {
+    distance: 0,
+    hold: 1,
+    fold: 0,
+    parts: [{ part: basePart, weight: 1, reading: { distance: 0, normal: [1, 0, 0], vertices: [0, 1, 2], shares: [1, 0, 0] } }],
+  };
+  const cutReading: ILoftComposition.IReading = {
+    distance: 0.3,
+    hold: 1,
+    fold: 0,
+    parts: [{ part: cutPart, weight: 1, reading: { distance: 0.3, normal: [nx, ny, 0], vertices: [0, 1, 2], shares: [1, 0, 0] } }],
+  };
+  const centre: ILoftComposition.IReading = cutLoftReading(baseReading, cutReading, 0.4, 0.4);
+  assert.ok(centre.distance > 0.3 && centre.distance + cutReading.distance > 0.6);
+
+  const side: number = 0.42;
+  const halfDiag: number = (Math.sqrt(3) / 2) * side;
+  const explicit = findActiveBlendDetail(
+    diffNode,
+    side,
+    halfDiag,
+    0.8,
+    1.4,
+    (sub) => (sub === basePart ? baseReading : sub === cutPart ? cutReading : centre),
+  );
+  assert.equal(explicit, 0.4);
+
+  // Call-local shared-solid dedup in `readLoftComposition`: evaluating
+  // `cut(0.4, union(6, body, lid), cut(0, cut, lid))` must read `lid`'s BVH once, not twice,
+  // while preserving bit-exact distance against an unshared copy of `lid`.
+  let lidSlabReads: number = 0;
+  const countedLid: ILoftComposition.IPart = {
+    ...lid,
+    solid: {
+      ...lid.solid,
+      get nodeSlabs(): Float64Array | undefined {
+        ++lidSlabReads;
+        return lid.solid.nodeSlabs;
+      },
+    },
+  };
+  const earCutShared: ILoftComposition = {
+    type: "difference",
+    radius: EDGE,
+    children: [
+      { type: "union", radius: JOIN, children: [ball("body", BODY!), countedLid] },
+      { type: "difference", radius: 0, children: [ball("cut", CUT!), countedLid] },
+    ],
+  };
+  const lidCopy: ILoftComposition.IPart = {
+    ...lid,
+    solid: { ...lid.solid },
+  };
+  const earCutSeparate: ILoftComposition = {
+    type: "difference",
+    radius: EDGE,
+    children: [
+      { type: "union", radius: JOIN, children: [ball("body", BODY!), lid] },
+      { type: "difference", radius: 0, children: [ball("cut", CUT!), lidCopy] },
+    ],
+  };
+  const probe: AutoMovieVector3Tuple = onLid(0.45);
+  const directReadsBefore: number = lidSlabReads;
+  const singleReading = readLoftComposition(countedLid, probe[0], probe[1], probe[2])!;
+  const singleReads: number = lidSlabReads - directReadsBefore;
+  lidSlabReads = 0;
+  const sharedReading = readLoftComposition(earCutShared, probe[0], probe[1], probe[2])!;
+  const sharedReads: number = lidSlabReads;
+  const separateReading = readLoftComposition(earCutSeparate, probe[0], probe[1], probe[2])!;
+  assert.equal(sharedReading.distance, separateReading.distance);
+  assert.equal(sharedReads, singleReads, `expected repeated solid to be read once (${sharedReads} vs ${singleReads})`);
+  assert.ok(Math.abs(singleReading.distance) < 0.05);
+});
+
+test("a separated union needs one triangle search beyond the root boxes", () => {
+  for (const count of [4, 8]) {
+    const children = Array.from({ length: count }, (_, i) => ball(String(i), [0, 0, 80 * i]));
+    const tree: ILoftComposition = { type: "union", radius: 0, children };
+    const searched = new Map<ILoftComposition.IPart, ILoftWindingEvidence>();
+    const read = readLoftComposition(tree, 0, 11, 0, Infinity, searched);
+    const exhaustive = children.map((part) => readLoftComposition(part, 0, 11, 0)!.distance);
+    assert.equal(read!.distance, Math.min(...exhaustive));
+    assert.deepEqual([...searched.keys()], [children[0]]);
+  }
 });

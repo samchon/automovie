@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedValues } from "./IBoundedValues";
@@ -13,8 +13,8 @@ import type { IBoundedValues } from "./IBoundedValues";
  * direct 6D wrench residuals with lever-amplified constraint violations.
  */
 export function measureSupportError(
-  { contacts, force, twist }: IBearingQuestion,
-  about: Vector,
+  { contacts, force, twist }: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
+  about: IAutoMovieVector3,
   length: number,
   system: IBoundedValues,
   x: ArrayLike<number>,
@@ -25,7 +25,7 @@ export function measureSupportError(
   const size = system.size;
   const fyAbs: number = Math.abs(force.y);
   if (size <= 0 || fyAbs === 0) return null;
-  const along: Vector = V.scale(force, 1 / size);
+  const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(force, 1 / size);
   let fx: number = 0;
   let fy: number = 0;
   let fz: number = 0;
@@ -37,7 +37,7 @@ export function measureSupportError(
     const contact = contacts[cIdx]!;
     for (let k: number = 0; k < contact.corners.length; ++k) {
       const meta = system.corners[cornerIdx]!;
-      const corner: Vector = contact.corners[k]!;
+      const corner: IAutoMovieVector3 = contact.corners[k]!;
       const ax: number = corner.x - about.x;
       const ay: number = corner.y - about.y;
       const az: number = corner.z - about.z;
@@ -67,10 +67,10 @@ export function measureSupportError(
       ++cornerIdx;
     }
   }
-  const forceErr: number = V.distance({ x: fx, y: fy, z: fz }, force);
-  const momentErr: number = V.distance(
+  const forceErr: number = AutoMovieGeometryVector3.distance({ x: fx, y: fy, z: fz }, force);
+  const momentErr: number = AutoMovieGeometryVector3.distance(
     { x: mx, y: my, z: mz },
-    V.scale(along, twist),
+    AutoMovieGeometryVector3.scale(along, twist),
   );
   const lever: number = Math.max(length, AutoMovieGeometryMath.hypot(px, pz));
   // Dimensionless 1e-6 relative 6D force and moment equilibrium ceiling against `size` and `lever`.

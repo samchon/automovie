@@ -1,13 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeBarbell } from "../models/gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeSleeve } from "../models/gym/AutoMovieArchetypeSleeve";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BARBELL_BANDS } from "../load-models/BARBELL_BANDS";
 import { BARBELL_RULE } from "../load-models/BARBELL_RULE";
 import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { barSleeves } from "./barSleeves";
-import { declareLoadedBarPart } from "./declareLoadedBarPart";
 
 /** What the shaft between the sleeves weighs: solid steel of its size, rounded. */
 const SHAFT_KG: Readonly<Record<AutoMovieArchetypeBarbell.Kind, number>> = {
@@ -20,7 +20,7 @@ export function declareBarbellPart(
   input: AutoMovieArchetypeBarbell.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeBarbell.Kind = input.kind ?? "mens";
-  const rule = (dimension: "length" | "diameter" | "mass"): number =>
+  const rule = (dimension: "length" | "diameter" | "mass"): ReturnType<typeof publishedSize> =>
     publishedSize(BARBELL_BANDS[kind][dimension]!);
   const {
     length = rule("length"),
@@ -34,7 +34,7 @@ export function declareBarbellPart(
     hand = 0.1,
   } = input;
   const colors = { ...LOAD_COLORS.barbell, ...input.colors };
-  return declareLoadedBarPart({
+  return AutoMovieArchetypeSleeve.bar({
     color: colors.shaft,
     between,
     shaftDiameter: diameter,
@@ -44,10 +44,10 @@ export function declareBarbellPart(
     ...barSleeves(
       {
         color: colors.sleeves,
-        length: M.times(0.5, M.less(length, between)),
+        length: MEASURE.times(0.5, MEASURE.less(length, between)),
         diameter: sleeve,
         collarWidth: shoulder,
-        kg: M.times(0.5, M.less(massKg, shaftKg)),
+        kg: MEASURE.times(0.5, MEASURE.less(massKg, shaftKg)),
       },
       input,
     ),

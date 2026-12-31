@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
+import { quotient } from "../authored-measures/quotient";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { quantity } from "../authored-measures/quantity";
@@ -142,7 +143,7 @@ export function drawStationery(
           },
           clipboard: {
             limits: clip,
-            laws: { clipKick: scaled(1 / 3, quantity("clipTail")) },
+            laws: { clipKick: scaled(quotient<never>(1, 3), quantity("clipTail")) },
             choices: {
               model: modelChoice<StationeryDrawDimension>(
                 model,

@@ -4,8 +4,7 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRecoveryCameraChartCreation } from "../contracts";
 
-import { measureRecoveryHomographyErrors } from "../image-calibration/measureRecoveryHomographyErrors";
-import { scoreRecoveryCameraResiduals } from "../image-calibration/scoreRecoveryCameraResiduals";
+import { measureRecoveryHomographyError } from "../image-calibration/measureRecoveryHomographyError";
 import { createRecoveryPixelRay } from "./createRecoveryPixelRay";
 import { fitRecoveryCameraTurn } from "./fitRecoveryCameraTurn";
 
@@ -44,8 +43,13 @@ export function countRecoveryTurnedPairs(
       charts[0].matrix,
       multiply(transpose(rotation), charts[1].inverse),
     );
-  return {
-    rotation,
-    count: scoreRecoveryCameraResiduals(measureRecoveryHomographyErrors({ matrix, inverse }, first, second), maximumTransferPx).indices.length,
-  };
+  if (first.length !== second.length)
+    throw new Error("camera-homography: paired transfer points required");
+  const model = { matrix, inverse };
+  let count: number = 0;
+  for (let at = 0; at < first.length; at++) {
+    const distance: number | null = measureRecoveryHomographyError(model, first[at]!, second[at]!);
+    if (distance !== null && distance <= maximumTransferPx) count++;
+  }
+  return { rotation, count };
 }

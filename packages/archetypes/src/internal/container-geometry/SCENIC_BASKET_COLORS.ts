@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
+import type { AutoMovieArchetypeScenicBasket } from "../models/props/container/AutoMovieArchetypeScenicBasket";
 
 /** Authored colors of each basket; no basket was matched. */
 export const SCENIC_BASKET_COLORS: AutoMovieArchetypeScenicBasket.IColors = {

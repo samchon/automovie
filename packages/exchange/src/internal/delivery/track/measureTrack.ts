@@ -36,11 +36,22 @@ export function measureTrack(
     };
   const { interpolation, times }: IAutoMovieFilmDeliveryPlan.IChannel = channels[0]!;
   const observed: Map<number, ArrayLike<number>> = new Map();
-  for (const [i, time] of take.instants.entries())
+  for (let i: number = 0; i < take.instants.length; ++i)
     if (take.segment.probes[i]!.side === undefined)
-      observed.set(time, take.rows[i]![slot]!);
+      observed.set(take.instants[i]!, take.rows[i]![slot]!);
   const width: number = take.rows[0]![slot]!.length;
   const cubic: boolean = interpolation === "CUBICSPLINE";
+  let rowLength: number = 0;
+  for (let c: number = 0; c < channels.length; ++c)
+    rowLength += channels[c]!.values[0]?.length ?? 0;
+  const data: Float32Array = new Float32Array(times.length * rowLength);
+  let cursor: number = 0;
+  for (let i: number = 0; i < times.length; ++i)
+    for (let c: number = 0; c < channels.length; ++c) {
+      const row: readonly number[] = channels[c]!.values[i]!;
+      for (let k: number = 0; k < row.length; ++k)
+        data[cursor++] = row[k]!;
+    }
   const track: IMeasuredTrack = {
     law: law.interpolation,
     interpolation,
@@ -51,9 +62,7 @@ export function measureTrack(
     keys: law.times.map((time): ArrayLike<number> => observed.get(time)!),
     observed,
     times: Float32Array.from(times),
-    data: Float32Array.from(
-      times.flatMap((_, i): number[] => channels.flatMap(({ values }) => values[i]!)),
-    ),
+    data,
     spline: cubic ? channels[0]! : null,
   };
   const sampled: boolean = law.interpolation === "sampled";
@@ -61,7 +70,8 @@ export function measureTrack(
   let drift: number = 0;
   let shift: number = start;
   let worst: ITrackWitness = { maximum: 0, second: start };
-  for (const [i, time] of law.times.entries()) {
+  for (let i: number = 0; i < law.times.length; ++i) {
+    const time: number = law.times[i]!;
     const change: number = Math.abs(track.times[i]! - (time - start));
     if (change > drift) {
       drift = change;

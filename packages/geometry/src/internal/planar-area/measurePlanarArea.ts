@@ -1,10 +1,10 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { measureDoubledPlanarArea } from "./measureDoubledPlanarArea";
+import { sumDoubledArea } from "./sumDoubledArea";
 
 /** Measure a ring in square metres. The last corner joins the first. */
 export function measurePlanarArea(
   points: readonly IAutoMovieVector2[],
 ): number {
-  return measureDoubledPlanarArea(points) / 2;
+  return sumDoubledArea(points, "x", "y", true);
 }

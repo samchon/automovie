@@ -208,3 +208,41 @@ test("uses the propagated arrival and gains and skips trimmed events before read
   }, (): never => assert.fail("a trimmed source has no onset"));
   assert.deepEqual([...pcm], heard);
 });
+
+test("skips source synthesis and absorption for provably silent events while keeping audible events identical (#8315)", (): void => {
+  let absorbCalls: number = 0;
+  const countedAbsorb = (samples: Float64Array): Float64Array => {
+    ++absorbCalls;
+    return samples;
+  };
+  const pcm: Float32Array = new Float32Array(20);
+  const contactEvent: IAutoMovieProductionSoundEvent = {
+    ...event,
+    kind: "contact",
+    contact: { participants: [participant("glass", 0.1)], impactSpeed: 2 },
+  };
+  // 1) Past buffer end (room === 0): 0 absorb calls.
+  mixEvent(pcm, RATE, contactEvent, () => 100, undefined, undefined, countedAbsorb);
+  // 2) Zero attenuation / distanceGain: 0 absorb calls.
+  mixEvent(pcm, RATE, { ...contactEvent, attenuation: 0 }, () => 0, undefined, undefined, countedAbsorb);
+  // 3) Zero densityGain: 0 absorb calls.
+  mixEvent(pcm, RATE, { ...contactEvent, densityGain: 0 }, () => 0, undefined, undefined, countedAbsorb);
+  // 4) Zero stage channel gains: 0 absorb calls.
+  const silentStage = {
+    channels: 2,
+    speakers: [],
+    everywhere: [0, 0],
+    place: (_dir: unknown, out: Float64Array): void => {
+      out[0] = 0;
+      out[1] = 0;
+    },
+  };
+  mixEvent(pcm, RATE, contactEvent, () => 0, silentStage, undefined, countedAbsorb);
+  assert.equal(absorbCalls, 0);
+  assert.ok(pcm.every((v) => v === 0));
+
+  // Control: audible event executes absorb once and writes non-zero PCM.
+  mixEvent(pcm, RATE, contactEvent, () => 0, undefined, Float64Array.of(0.5, 0.25), countedAbsorb);
+  assert.equal(absorbCalls, 1);
+  assert.ok(pcm.some((v) => v !== 0));
+});

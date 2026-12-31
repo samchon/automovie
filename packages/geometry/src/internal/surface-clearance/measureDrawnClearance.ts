@@ -51,7 +51,18 @@ export function measureDrawnClearance(params: {
     linkSolids(links);
   const skinned: ISkinClearance =
     bent.length > 0
-      ? skinDrawn(links, bent, skinRig, frames, solidsByLink)
+      ? skinDrawn(
+          links,
+          bent,
+          skinRig,
+          frames,
+          solidsByLink,
+          new Map(
+            [...partsByLink].flatMap(([link, parts]) =>
+              parts.map((part): [string, string] => [part, link]),
+            ),
+          ),
+        )
       : { far: new Map<string, number>(), lost: false };
   const lost: boolean =
     skinned.lost ||

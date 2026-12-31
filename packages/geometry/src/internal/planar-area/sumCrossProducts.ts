@@ -3,7 +3,7 @@ import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 /**
  * Sum a closed ring's cross products in a translated XY frame.
  *
- * Returns Infinity once a coordinate, product or partial sum overflows.
+ * Return Infinity when rounding can obscure the sign or exceed the range.
  */
 export function sumCrossProducts<
   X extends string | number,
@@ -26,25 +26,28 @@ export function sumCrossProducts<
   let fromX: number = firstX;
   let fromY: number = firstY;
   let total: number = 0;
+  let magnitude: number = 0;
   for (let index: number = 1; index <= points.length; ++index) {
     const point: Point | undefined = points[index];
     const toX: number = point === undefined ? firstX : point[x] - originX;
     const toY: number = point === undefined ? firstY : point[y] - originY;
+    // Reject an overflowing translation before multiplication by zero.
+    if (overflowsBinary64(toX) || overflowsBinary64(toY)) return Infinity;
     const forward: number = fromX * toY;
     const backward: number = toX * fromY;
+    magnitude += Math.abs(forward) + Math.abs(backward);
+    // The unsigned sum bounds both products before subtraction.
+    if (magnitude === Infinity) return Infinity;
     total += forward - backward;
-    // Detects overflow of this code's own translation, products and sum, not
-    // an invalid input, before opposite infinities can meet.
-    if (
-      overflowsBinary64(toX) ||
-      overflowsBinary64(toY) ||
-      overflowsBinary64(forward) ||
-      overflowsBinary64(backward) ||
-      overflowsBinary64(total)
-    )
-      return Infinity;
+    if (overflowsBinary64(total)) return Infinity;
     fromX = toX;
     fromY = toY;
   }
-  return total;
+  // Each product sees two translations, a multiply, a difference and at
+  // most n sums. Double that path length to enclose the rounded magnitude
+  // and allow one minimum step per operation for gradual underflow.
+  const steps: number = 2 * (points.length + 4);
+  const uncertainty: number =
+    steps * (Number.EPSILON * magnitude + Number.MIN_VALUE);
+  return Math.abs(total) > uncertainty ? total : Infinity;
 }

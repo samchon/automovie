@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPose,
@@ -8,6 +8,7 @@ import type {
 import { placeFrame } from "../frame-reading/placeFrame";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { IMovedFrame } from "./IMovedFrame";
+import { readTwist } from "./readTwist";
 
 const RADIAN: number = Math.PI / 180;
 
@@ -26,7 +27,7 @@ export function moveFrameColumns(
   frame: IAutoMovieResolvedFrame,
   readMoves?: (body: number, link: number) => Float64Array | undefined,
 ): IAutoMovieStagingResult<IMovedFrame> {
-  const placed: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
+  const placed: IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> = placeFrame(
     scene.placing,
     frame,
   );
@@ -249,26 +250,13 @@ export function moveFrameColumns(
         add(freedoms[index]!, 1, first + index);
     }
     if (velocity === null || rates === null) continue;
-    const mask: Uint8Array | undefined = own?.freeMask;
-    const ownFreedoms: Int32Array | undefined = own?.freedoms;
-    const isFree = (freedom: number): boolean => {
-      if (ownFreedoms === undefined) return false;
-      if (mask !== undefined) return mask[freedom] === 1;
-      for (let i: number = 0; i < ownFreedoms.length; ++i)
-        if (ownFreedoms[i] === freedom) return true;
-      return false;
-    };
-    const driftCol: number = scene.width;
-    const { linear, angular } = velocity;
-    if (linear.x !== 0 && !isFree(0)) add(0, linear.x, driftCol);
-    if (linear.y !== 0 && !isFree(1)) add(1, linear.y, driftCol);
-    if (linear.z !== 0 && !isFree(2)) add(2, linear.z, driftCol);
-    if (angular.x !== 0 && !isFree(3)) add(3, angular.x, driftCol);
-    if (angular.y !== 0 && !isFree(4)) add(4, angular.y, driftCol);
-    if (angular.z !== 0 && !isFree(5)) add(5, angular.z, driftCol);
-    for (let k: number = 0; k < rates.length; ++k) {
-      const rate: number = rates[k]!;
-      if (rate !== 0 && !isFree(6 + k)) add(6 + k, rate, driftCol);
+    const twist: Readonly<Float64Array> = readTwist(scene.twists, moves, rows, bodyPose!, own);
+    for (let row: number = 0; row < 6; ++row) {
+      const drift: number = count * row + scene.width;
+      for (let inner: number = 0; inner < rows; ++inner) {
+        const moved: number = twist[inner]!;
+        if (moved !== 0) columns[drift] = columns[drift]! + matrix[6 * row + inner]! * moved;
+      }
     }
   }
   return {

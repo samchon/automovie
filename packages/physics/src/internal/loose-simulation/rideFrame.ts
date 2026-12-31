@@ -1,10 +1,12 @@
 import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryQuaternion as Quaternion,
-  AutoMovieGeometryVector3 as Vector,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
+  IAutoMovieStagedCurve,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,16 +20,21 @@ import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseGap } from "./ILooseGap";
 import type { ILooseHit } from "./ILooseHit";
 import type { ILooseLoad } from "./ILooseLoad";
+import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseNear } from "./ILooseNear";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import { SETTLED } from "./SETTLED";
 import { WAY_SHARE } from "./WAY_SHARE";
+import { boundFlown } from "./boundFlown";
 import { countWayWork } from "./countWayWork";
 import { isSoft } from "./isSoft";
 import { listNearPairs } from "./listNearPairs";
+import { prepareNearing } from "./prepareNearing";
+import { prepareRideReads } from "./prepareRideReads";
 import { pressesWithin } from "./pressesWithin";
+import { reachesOthers } from "./reachesOthers";
 import { readMeets } from "./readMeets";
 import { readMomenta } from "./readMomenta";
 import { readMomentum } from "./readMomentum";
@@ -81,6 +88,7 @@ export function rideFrame(
     span.system.holds.some((node) => node >= 0) ||
     (start === span.start && span.pushes.length > 0) ||
     span.outside.some((outside) => outside !== null) ||
+    one.shifts.some(({ move }) => !standsWithin(move, start, end)) ||
     rigids.some(({ shape }) => !shape.stands(start, end))
   )
     return null;
@@ -109,15 +117,10 @@ export function rideFrame(
   )
     return null;
 
-  const { meets, poses } = listNearPairs(
-    one,
-    span,
-    from,
-    solids.map(({ rigid, shift }, solid) =>
-      (rigid < 0 ? leads[carriers[solid]] : readRigidFrame(one, from.rigids, rigid, start, shift))),
-    start,
-    end - start,
-  );
+  const frames: readonly Float64Array[] = solids.map(({ rigid, shift }, solid) =>
+    (rigid < 0 ? leads[carriers[solid]] : readRigidFrame(one, from.rigids, rigid, start, shift)));
+  const listed: ReturnType<typeof listNearPairs> = listNearPairs(one, span, from, frames, start, end - start);
+  const { meets, poses } = listed;
   const gaps: readonly ILooseGap[] = meets.filter(
     ({ meet: { rule } }) => rule.kind !== "passes" || rule.resists > 0,
   );
@@ -130,13 +133,17 @@ export function rideFrame(
   const near: readonly ILooseNear[] = poses
     ? readMeets(one, gaps, poses, from.spots)
     : [];
-  const seats: readonly (ISeat | null)[] = rigids.map((_, rigid) => {
-    const own: readonly ITouch[] = near.flatMap(({ meet, contacts }) => {
-      const kept = contacts.filter(({ depth }) => depth >= -SETTLED * distance);
-      return kept.length > 0 && (solids[meet.a].rigid === rigid || solids[meet.b].rigid === rigid)
-        ? [{ meet, contacts: kept }]
-        : [];
-    });
+  // One pass over what is near hands each touch to the bodies on its two sides, in order.
+  const touching: ITouch[][] = rigids.map(() => []);
+  for (const { meet, contacts } of near) {
+    const kept = contacts.filter(({ depth }) => depth >= -SETTLED * distance);
+    if (kept.length === 0) continue;
+    const [first, second]: readonly number[] = [solids[meet.a].rigid, solids[meet.b].rigid];
+    const touch: ITouch = { meet, contacts: kept };
+    if (first >= 0) touching[first].push(touch);
+    if (second >= 0 && second !== first) touching[second].push(touch);
+  }
+  const seats: readonly (ISeat | null)[] = touching.map((own, rigid) => {
     if (own.length === 0) return null;
     const [{ meet: first }] = own;
     const mover: number = carriers[first.b];
@@ -160,14 +167,12 @@ export function rideFrame(
       ? carriers[solid]
       : laid[solids[solid].rigid].mover;
   }
-  // What goes along with the body keeps its distance.
-  if (
-    near.some(({ meet: { a, b } }) => {
-      const [first, second]: readonly number[] = [moverOf(a), moverOf(b)];
-      return first !== second && !(still[first] && still[second]);
-    })
-  )
-    return null;
+  /** Whether both sides can come nearer. What goes along with the body keeps its distance. */
+  function isApart({ a, b }: ILooseMeet): boolean {
+    const [first, second]: readonly number[] = [moverOf(a), moverOf(b)];
+    return first !== second && !(still[first] && still[second]);
+  }
+  if (near.some(({ meet }) => isApart(meet))) return null;
 
   const ways: readonly IFlightWay[] = laid.map(({ mover }, rigid) =>
     keepPose(
@@ -178,6 +183,36 @@ export function rideFrame(
       end,
     ),
   );
+  // Check interior knots of each carrier curve for pose or velocity discontinuities.
+  // A rigid body carried by friction cannot follow an instantaneous jump across a knot.
+  for (let rigid: number = 0; rigid < laid.length; ++rigid) {
+    const way: IFlightWay = ways[rigid]!;
+    if (way.knots.length === 0) continue;
+    const { move } = movers[laid[rigid]!.mover]!;
+    const reach: number = rigids[rigid]!.reach;
+    if (
+      hasKnotJump(one, move.place, way.knots, SETTLED * distance, (SETTLED * distance) / Math.max(end - start, 1e-12)) ||
+      hasKnotJump(
+        one,
+        move.attitude,
+        way.knots,
+        SETTLED * angle,
+        (SETTLED * distance) / Math.max((end - start) * Math.max(reach, 1e-12), 1e-12),
+      )
+    )
+      return null;
+  }
+  // The speeds at the begin told what is near. A carrier that gains speed on the way may bring its load to something else.
+  if (meets.length < span.meets.length) {
+    const nearing: number = prepareNearing(one, from, start, end, { first: 0, last: 0, rigids: true })({
+      places: from.places,
+      speeds: null,
+      rigids: from.rigids,
+      flown: ways.map((way, rigid) => boundFlown([way], rigids[rigid]!.reach)),
+    });
+    const others: ILooseSpan = { ...span, meets: span.meets.filter(isApart) };
+    if (reachesOthers(one, others, from, frames, start, end - start, listed, nearing)) return null;
+  }
   const marks: readonly number[] = [
     ...new Set(ways.flatMap((way, rigid) =>
       cutWay(rigids[rigid].shape, way, WAY_SHARE * distance, WAY_SHARE * angle),
@@ -188,6 +223,7 @@ export function rideFrame(
     bearRide(one, rigid, touches, ways[rigid]),
   );
   for (let piece: number = 1; piece < marks.length; ++piece) {
+    one.work?.debit("operations", readers.length);
     const borne: readonly (IBorne | null)[] = readers.map((read) =>
       read(marks[piece - 1], marks[piece]),
     );
@@ -291,16 +327,59 @@ function keepPose(
   const way: IFlightWay = rideSolid(move, own, start, end);
   const turns: boolean = !standsWithin(move.attitude, start, end);
   const goes: boolean = turns || !standsWithin(move.place, start, end);
+  // Request-local sample cache shared across cutWay and bearRide on certified C1-continuous spans.
+  const cached: Map<number, Float64Array> = new Map();
   return {
     ...way,
     // Without a turn the pieces of the mover are cubics of the body as well.
     step: turns ? way.step : Infinity,
-    read: (second, out): void => {
-      way.read(second, out);
+    read: (second, out, side): void => {
+      if (side === undefined) {
+        const hit: Float64Array | undefined = cached.get(second);
+        if (hit) {
+          out.set(hit);
+          return;
+        }
+      }
+      way.read(second, out, side);
       if (!turns) out.set(own.subarray(3, 7), 3);
       if (!goes) out.set(own.subarray(0, 3), 0);
+      if (side === undefined) cached.set(second, out.slice());
     },
   };
+}
+
+/** Read the actual pass boundary, including the rise and terminal value of a repeated curve. */
+function hasKnotJump(
+  { work }: ILooseCase,
+  curve: IAutoMovieStagedCurve,
+  knots: readonly number[],
+  valueTol: number,
+  rateTol: number,
+): boolean {
+  const { width } = curve;
+  const release = work?.reserve(4 * width * Float64Array.BYTES_PER_ELEMENT);
+  try {
+    const left = new Float64Array(4 * width);
+    const before = left.subarray(width);
+    const right = left.subarray(2 * width);
+    const after = left.subarray(3 * width);
+    for (const second of knots) {
+      work?.debit("operations", 2);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "left", left, before);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", right, after);
+      let dot = 0;
+      if (width === 4)
+        for (let i = 0; i < width; ++i) dot += left[i] * right[i];
+      const sign = dot < 0 ? -1 : 1;
+      for (let i = 0; i < width; ++i)
+        if (Math.abs(sign * right[i] - left[i]) > valueTol || Math.abs(sign * after[i] - before[i]) > rateTol)
+          return true;
+    }
+    return false;
+  } finally {
+    release?.();
+  }
 }
 
 /**
@@ -324,16 +403,18 @@ function bearRide(
     way.read(second, out);
     return out;
   }
-  /** What the touches have to give at the begin, at the end and in the mean of a piece, from the momentum at three seconds. */
-  function ask(
+  /** What the touches have to give at the begin, at the end and in the mean of a piece, from three sampled states. */
+  function askWithMid(
     start: number,
     end: number,
+    first: Float64Array,
+    middleState: Float64Array,
     last: Float64Array,
   ): readonly IWrench[] {
     const seconds: number = end - start;
     const middle: number = (start + end) / 2;
     const rows: readonly (readonly number[])[] = [
-      [start, read(start)] as const, [middle, read(middle)] as const, [end, last] as const,
+      [start, first] as const, [middle, middleState] as const, [end, last] as const,
     ].map(([second, state]) => [
       ...state.subarray(7, 10).map((value) => mass * value),
       ...readMomentum(rigids[rigid], state, second).values,
@@ -355,27 +436,37 @@ function bearRide(
 
   const begun: Float64Array = read(way.start);
   const centre: IAutoMovieVector3 = { x: begun[0], y: begun[1], z: begun[2] };
-  const back: IAutoMovieQuaternion = Quaternion.inverse(turnOf(begun));
+  const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(turnOf(begun));
   const list = touches.flatMap(({ contacts, meet: { rule } }) =>
     contacts.map(({ place: [x, y, z], normal: [u, v, w] }) => ({
-      point: Vector.subtract({ x, y, z }, centre),
+      point: AutoMovieGeometryVector3.subtract({ x, y, z }, centre),
       normal: { x: -u, y: -v, z: -w },
       friction: rule.friction,
       pull: 0,
     })),
   );
   const stop: number = way.knots[0] ?? way.end;
-  const upright: IAutoMovieQuaternion = Math3.rotationBetween(
-    ask(way.start, stop, read(stop))[0].force,
+  const stopState: Float64Array = read(stop);
+  const stopMid: number = (way.start + stop) / 2;
+  const stopMidState: Float64Array = read(stopMid);
+  const stopWrenches: readonly IWrench[] = askWithMid(
+    way.start,
+    stop,
+    begun,
+    stopMidState,
+    stopState,
+  );
+  const upright: IAutoMovieQuaternion = AutoMovieGeometryMath.rotationBetween(
+    stopWrenches[0]!.force,
     UP,
   );
   const contacts = list.map((contact) => ({
     ...contact,
-    point: Quaternion.rotateVector(upright, contact.point),
-    normal: Quaternion.rotateVector(upright, contact.normal),
+    point: AutoMovieGeometryQuaternion.rotateVector(upright, contact.point),
+    normal: AutoMovieGeometryQuaternion.rotateVector(upright, contact.normal),
   }));
-  const middle: IAutoMovieVector3 = Vector.scale(
-    contacts.reduce((sum, { point }) => Vector.add(sum, point), {
+  const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    contacts.reduce((sum, { point }) => AutoMovieGeometryVector3.add(sum, point), {
       x: 0,
       y: 0,
       z: 0,
@@ -383,60 +474,75 @@ function bearRide(
     1 / contacts.length,
   );
   const facing: IAutoMovieVector3 = contacts.reduce(
-    (sum, { normal }) => Vector.add(sum, normal),
+    (sum, { normal }) => AutoMovieGeometryVector3.add(sum, normal),
     { x: 0, y: 0, z: 0 },
   );
+  // Prepare one 2D common-plane support hull when all contacts share a common normal,
+  // lie on one plane within tolerance, have zero pull, and span a non-degenerate polygon (#8097).
+  const commonPlane: ICommonPlaneSupport | null = prepareCommonPlaneSupport(
+    contacts,
+    SETTLED * distance,
+  );
   let region: ReturnType<typeof prepareSupportRegion> | null = null;
+  const sample = prepareRideReads(read, [[way.start, begun], [stop, stopState], [stopMid, stopMidState]]);
 
   return (start, end) => {
-    const state: Float64Array = read(end);
-    const [first, last, mean] = ask(start, end, state).map(
+    const { first: startState, last: state, middle: readMiddle } = sample(start, end);
+    const wrenches: readonly IWrench[] =
+      start === way.start && end === stop
+        ? stopWrenches
+        : askWithMid(start, end, startState, readMiddle(), state);
+    const [first, last, mean] = wrenches.map(
       ({ force, moment }, at): ILine => {
-        const turn: IAutoMovieQuaternion = Quaternion.multiply(
+        const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
           upright,
-          Quaternion.inverse(
-            Quaternion.multiply(turnOf(at === 0 ? read(start) : state), back),
+          AutoMovieGeometryQuaternion.inverse(
+            AutoMovieGeometryQuaternion.multiply(turnOf(at === 0 ? startState : state), back),
           ),
         );
         return lineOf(
           turn,
-          Quaternion.rotateVector(turn, force),
-          Quaternion.rotateVector(turn, moment),
+          AutoMovieGeometryQuaternion.rotateVector(turn, force),
+          AutoMovieGeometryQuaternion.rotateVector(turn, moment),
         );
       },
     );
     for (const { force, point, twist } of [first, last]) {
       if (force.y <= 0) return null;
-      if (pressesWithin(contacts, { force, point, twist }, SETTLED * distance))
+      if (
+        commonPlane !== null
+          ? commonPlaneContains(commonPlane, force, point, twist, SETTLED * distance)
+          : pressesWithin(contacts, { force, point, twist }, SETTLED * distance)
+      )
         continue;
       region ??= prepareSupportRegion({ contacts, tolerance: distance });
       const room = region(force, twist);
       if (
         !room.success ||
-        room.edges.some(({ normal, offset }) => Vector.dot(normal, point) > offset + SETTLED * distance)
+        room.edges.some(({ normal, offset }) => AutoMovieGeometryVector3.dot(normal, point) > offset + SETTLED * distance)
       )
         return null;
     }
     const { force, twist, turn } = mean;
-    const away: IAutoMovieQuaternion = Quaternion.inverse(turn);
-    const square: number = Vector.dot(force, force);
+    const away: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(turn);
+    const square: number = AutoMovieGeometryVector3.dot(force, force);
     // The force acts where its line meets the surface of the touch. Points that face each other have no
     // common surface, and the nearest place to all of them stands for it.
-    const across: IAutoMovieVector3 = Vector.dot(force, facing) > 0
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.dot(force, facing) > 0
       ? facing
       : force;
-    const spot: IAutoMovieVector3 = Quaternion.rotateVector(away, Vector.addScaled(
+    const spot: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(away, AutoMovieGeometryVector3.addScaled(
       mean.point,
       force,
-      Vector.dot(Vector.subtract(middle, mean.point), across) / Vector.dot(force, across),
+      AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(middle, mean.point), across) / AutoMovieGeometryVector3.dot(force, across),
     ));
     const place: readonly [number, number, number] = [
       state[0] + spot.x,
       state[1] + spot.y,
       state[2] + spot.z,
     ];
-    const push: IAutoMovieVector3 = Quaternion.rotateVector(away, force);
-    const spin: IAutoMovieVector3 = Vector.scale(
+    const push: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(away, force);
+    const spin: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
       push,
       twist / Math.sqrt(square),
     );
@@ -445,8 +551,8 @@ function bearRide(
       state,
       // All pairs belong to the same two parts, for which only their sum counts.
       hits: touches.map(({ meet, contacts: [{ id, normal }] }): ILooseHit => {
-        const { x, y, z } = Quaternion.rotateVector(
-          Quaternion.multiply(away, upright),
+        const { x, y, z } = AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.multiply(away, upright),
           { x: normal[0], y: normal[1], z: normal[2] },
         );
         return {
@@ -494,15 +600,95 @@ function lineOf(
   force: IAutoMovieVector3,
   moment: IAutoMovieVector3,
 ): ILine {
-  const square: number = Vector.dot(force, force) || 1;
+  const square: number = AutoMovieGeometryVector3.dot(force, force) || 1;
   return {
     turn,
     force,
-    point: Vector.scale(Vector.cross(force, moment), 1 / square),
-    twist: Vector.dot(force, moment) / Math.sqrt(square),
+    point: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(force, moment), 1 / square),
+    twist: AutoMovieGeometryVector3.dot(force, moment) / Math.sqrt(square),
   };
 }
 
 function turnOf([, , , x, y, z, w]: Float64Array): IAutoMovieQuaternion {
   return { x, y, z, w };
+}
+
+/** Precomputed 2D convex support hull for coplanar contacts sharing a unit normal and zero pull (#8097). */
+interface ICommonPlaneSupport {
+  readonly origin: IAutoMovieVector3;
+  readonly normal: IAutoMovieVector3;
+  readonly turn: IAutoMovieQuaternion;
+  readonly minFriction: number;
+  readonly hull: readonly IAutoMovieVector3[];
+}
+
+function prepareCommonPlaneSupport(
+  contacts: readonly {
+    readonly point: IAutoMovieVector3;
+    readonly normal: IAutoMovieVector3;
+    readonly friction: number;
+    readonly pull: number;
+  }[],
+  planeTolerance: number,
+): ICommonPlaneSupport | null {
+  if (contacts.length < 3) return null;
+  const first = contacts[0]!;
+  const n0: IAutoMovieVector3 = first.normal;
+  const n0LenSq: number = AutoMovieGeometryVector3.dot(n0, n0);
+  if (n0LenSq <= 0) return null;
+  const invN0: number = 1 / Math.sqrt(n0LenSq);
+  const unitNormal: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(n0, invN0);
+  const origin: IAutoMovieVector3 = first.point;
+  let minFriction: number = Infinity;
+  for (let i: number = 0; i < contacts.length; ++i) {
+    const c = contacts[i]!;
+    if (c.pull !== 0) return null;
+    const lenSq: number = AutoMovieGeometryVector3.dot(c.normal, c.normal);
+    if (lenSq <= 0) return null;
+    const cosAngle: number = AutoMovieGeometryVector3.dot(c.normal, unitNormal) / Math.sqrt(lenSq);
+    if (cosAngle < 1 - 1e-9) return null;
+    const heightDiff: number = Math.abs(
+      AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(c.point, origin), unitNormal),
+    );
+    if (heightDiff > planeTolerance) return null;
+    if (c.friction < minFriction) minFriction = c.friction;
+  }
+  const turn: IAutoMovieQuaternion = AutoMovieGeometryMath.rotationBetween(unitNormal, UP);
+  const hull: readonly IAutoMovieVector3[] = AutoMovieGeometryMath.prepareConvexHull2D()(
+    contacts.map((c) => AutoMovieGeometryQuaternion.rotateVector(turn, AutoMovieGeometryVector3.subtract(c.point, origin))),
+  );
+  if (hull.length < 3) return null;
+  return { origin, normal: unitNormal, turn, minFriction, hull };
+}
+
+function commonPlaneContains(
+  { origin, normal, turn, minFriction, hull }: ICommonPlaneSupport,
+  force: IAutoMovieVector3,
+  point: IAutoMovieVector3,
+  twist: number,
+  near: number,
+): boolean {
+  const square: number = AutoMovieGeometryVector3.dot(force, force);
+  if (square === 0 || twist * twist > near * near * square) return false;
+  const presses: number = AutoMovieGeometryVector3.dot(force, normal);
+  if (presses <= 0 || square > (1 + minFriction * minFriction) * presses * presses)
+    return false;
+  // Intersect the line of action `point + s * force` with the common contact plane.
+  const s: number = AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(origin, point), normal) / presses;
+  const hitLocal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    turn,
+    AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.addScaled(point, force, s), origin),
+  );
+  let least: number = Infinity;
+  let most: number = -Infinity;
+  for (let i: number = 0; i < hull.length; ++i) {
+    const corner: IAutoMovieVector3 = hull[i]!;
+    const next: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+    const side: number =
+      (next.x - corner.x) * (hitLocal.z - corner.z) -
+      (next.z - corner.z) * (hitLocal.x - corner.x);
+    if (side < least) least = side;
+    if (side > most) most = side;
+  }
+  return least > 0 || most < 0;
 }

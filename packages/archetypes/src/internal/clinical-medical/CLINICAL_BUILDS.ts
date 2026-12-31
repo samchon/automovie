@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import type { AutoMovieArchetypeClinicalMedical } from "../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 
 /** The builds of the equipment. The sizes are estimates that an author can state over. */
 export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {

@@ -8,10 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../../internal/binary64/binary64Operations";
-import { projectParallelSections as projectParallelSectionsInternal } from "../../internal/mesh-building/projectParallelSections";
-import { meshWeldDistance } from "../../internal/mesh-topology/meshWeldDistance";
-import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
-import { placeRingInRing } from "../../internal/planar-outline/placeRingInRing";
+import * as projectParallelSectionsModule from "../../internal/mesh-building/projectParallelSections";
+import { encloseSectionChains } from "../../internal/mesh-section/encloseSectionChains";
+import { prepareSectionTriangles } from "../../internal/mesh-section/prepareSectionTriangles";
+import { sectionCoordinate } from "../../internal/mesh-section/sectionCoordinate";
+import { wideSectionFraction } from "../../internal/mesh-section/wideSectionFraction";
+import { weldDistance } from "../../internal/mesh-topology/weldDistance";
+import { midpoint } from "../../internal/scalar-arithmetic/scalarArithmetic/midpoint";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieMeshSectionFrame } from "./IAutoMovieMeshSectionFrame";
 
@@ -49,7 +52,7 @@ export namespace AutoMovieGeometryMeshExtract {
     readonly firstAxis: IProjectedSectionInterval[][];
     readonly secondAxis: IProjectedSectionInterval[][];
   } {
-    return projectParallelSectionsInternal(vertices, faces, cuts, axis);
+    return projectParallelSectionsModule.projectParallelSections(vertices, faces, cuts, axis);
   }
 
   /** What a section reading takes besides its stations. */
@@ -94,6 +97,16 @@ export namespace AutoMovieGeometryMeshExtract {
     ): IAutoMovieMeshSectionCut;
   }
 
+  /** A captured mesh, which can restrict its sections to other owners. */
+  export interface IUprightCapture extends IUpright {
+    /**
+     * Read the same capture with another owner selection. Both readers share the
+     * coordinates, bounds and triangle index, so no vertex is projected again.
+     * Without owner charts every selection takes the whole mesh.
+     */
+    select(include: (owner: string) => boolean): IUprightCapture;
+  }
+
   /**
    * Capture an admitted Y-up triangle mesh in metres. The returned reader owns
    * its coordinates and indices. A restricted section includes only triangles
@@ -108,7 +121,7 @@ export namespace AutoMovieGeometryMeshExtract {
     mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     include?: (owner: string) => boolean,
-  ): IUpright {
+  ): IUprightCapture {
     return prepareAlong(
       mesh,
       [
@@ -135,21 +148,34 @@ export namespace AutoMovieGeometryMeshExtract {
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     axes: IAutoMovieMeshSectionFrame["axes"],
     include?: (owner: string) => boolean,
-  ): IUpright {
-    const positions = new Float64Array(mesh.positions.length);
-    for (let i = 0; i < positions.length; ++i)
-      positions[i] = mesh.positions[i]! * 1000;
-    const indices = Uint32Array.from(mesh.indices);
-    const selected = include === undefined
-      ? undefined
-      : mesh.owners?.map(include);
-    const mask = selected === undefined || mesh.coordinates === undefined
-      ? undefined
-      : new Uint8Array(positions.length / 3);
-    if (mask !== undefined)
-      for (let i = 0; i < mask.length; ++i)
-        mask[i] = selected![mesh.coordinates![3 * i]!] ? 1 : 0;
-    return upright(positions, indices, axes, mask);
+  ): IUprightCapture {
+    const positions: Float64Array = new Float64Array(mesh.positions.length);
+    const heights: Float64Array = new Float64Array(positions.length / 3);
+    const [nx, ny, nz] = axes[1];
+    const vertical: boolean = nx === 0 && ny === 1 && nz === 0;
+    for (let i: number = 0; i < heights.length; ++i) {
+      const offset: number = 3 * i;
+      const x: number = mesh.positions[offset]! * 1000;
+      const y: number = mesh.positions[offset + 1]! * 1000;
+      const z: number = mesh.positions[offset + 2]! * 1000;
+      positions[offset] = x;
+      positions[offset + 1] = y;
+      positions[offset + 2] = z;
+      // The dot product determines the sign of a zero projection.
+      heights[i] = vertical && y !== 0 ? y : x * nx + y * ny + z * nz;
+    }
+    const indices: Uint32Array = Uint32Array.from(mesh.indices);
+    const frameAxes: IAutoMovieMeshSectionFrame["axes"] = [
+      [...axes[0]], [nx, ny, nz], [...axes[2]],
+    ];
+    let chart: IOwnerChart | undefined;
+    if (mesh.coordinates !== undefined && mesh.owners !== undefined) {
+      const vertices: Float64Array = new Float64Array(heights.length);
+      for (let i: number = 0; i < vertices.length; ++i)
+        vertices[i] = mesh.coordinates[3 * i]!;
+      chart = { owners: [...mesh.owners], vertices };
+    }
+    return upright(positions, indices, heights, frameAxes, chart, include);
   }
 
   /**
@@ -181,7 +207,7 @@ export namespace AutoMovieGeometryMeshExtract {
     axis: 0 | 1 | 2,
     options: IOutlineOptions = {},
   ): IAutoMovieMeshSectionCut[] {
-    return prepareOutline(mesh, frame, axis)(stations, options);
+    return stations.length === 0 ? [] : prepareOutline(mesh, frame, axis)(stations, options);
   }
 
   /**
@@ -205,38 +231,57 @@ export namespace AutoMovieGeometryMeshExtract {
     options?: IOutlineOptions,
   ) => IAutoMovieMeshSectionCut[] {
     const n: AutoMovieVector3Tuple = frame.axes[axis];
-    const height: Float64Array = new Float64Array(mesh.positions.length / 3);
-    for (let v: number = 0; v < height.length; ++v)
-      height[v] = AutoMovieGeometrySolidVector.dot(
-        AutoMovieGeometrySolidVector.sub(at(mesh, v), frame.origin),
-        n,
-      );
+    const nx: number = n[0];
+    const ny: number = n[1];
+    const nz: number = n[2];
+    const ox: number = frame.origin[0];
+    const oy: number = frame.origin[1];
+    const oz: number = frame.origin[2];
+    const positions = mesh.positions;
+    const height: Float64Array = new Float64Array(positions.length / 3);
+    for (let v: number = 0; v < height.length; ++v) {
+      const o: number = 3 * v;
+      height[v] = (positions[o]! - ox) * nx + (positions[o + 1]! - oy) * ny +
+        (positions[o + 2]! - oz) * nz;
+    }
+    const triangles = sectionReader(mesh.indices, height);
     return (
       stations: readonly number[],
       options: IOutlineOptions = {},
     ): IAutoMovieMeshSectionCut[] =>
-      outlineWithHeights(mesh, frame, stations, axis, height, options);
+      stations.length === 0
+        ? []
+        : outlineWithHeights(mesh, frame, stations, axis, height, options, triangles(stations.length));
+  }
+
+  /** A single cut scans directly. Build the index once when a second cut is requested. */
+  function sectionReader(
+    indices: ArrayLike<number>,
+    height: Float64Array,
+  ): (count: number) => ((station: number) => number[]) | undefined {
+    let asked: boolean = false;
+    let query: ((station: number) => number[]) | undefined;
+    return (count: number): ((station: number) => number[]) | undefined => {
+      if (count === 0) return undefined;
+      if (asked || count > 1) query ??= prepareSectionTriangles(indices, height);
+      asked = true;
+      return query;
+    };
   }
 
   function upright(
     positions: Float64Array,
     indices: Uint32Array,
+    heights: Float64Array,
     axes: IAutoMovieMeshSectionFrame["axes"],
-    mask?: Uint8Array,
-  ): IUpright {
+    chart: IOwnerChart | undefined,
+    include: ((owner: string) => boolean) | undefined,
+  ): IUprightCapture {
     const [across, up, along] = axes;
-    /** Coordinate along the section axis, millimetres. */
-    function level(i: number): number {
-      return (
-        positions[3 * i]! * up[0] +
-        positions[3 * i + 1]! * up[1] +
-        positions[3 * i + 2]! * up[2]
-      );
-    }
     let floor: number = Infinity;
     let crown: number = -Infinity;
     for (const index of indices) {
-      const y: number = level(index);
+      const y: number = heights[index]!;
       if (y < floor) floor = y;
       if (y > crown) crown = y;
     }
@@ -244,52 +289,73 @@ export namespace AutoMovieGeometryMeshExtract {
       origin: scale(up, floor),
       axes: [across, up, along],
     };
-    let heights: Float64Array | undefined;
-    let subset: number[] | undefined;
-    const last: { cut: IAutoMovieMeshSectionCut; asked: string }[] = [];
-    function cut(
-      height: number,
-      selected: boolean,
-      directions: IOutlineOptions["directions"] = [],
-      bridge: number = 0,
-    ): IAutoMovieMeshSectionCut {
-      const slot: number = selected && mask !== undefined ? 1 : 0;
-      const prior: (typeof last)[number] | undefined = last[slot];
-      const asked: string = JSON.stringify([directions, bridge]);
-      if (
-        prior !== undefined &&
-        Object.is(height, prior.cut.station) &&
-        prior.asked === asked
-      )
-        return structuredClone(prior.cut);
-      if (heights === undefined) {
-        heights = new Float64Array(positions.length / 3);
-        for (let i = 0; i < heights.length; ++i) heights[i] = level(i) - floor;
+    for (let i: number = 0; i < heights.length; ++i) heights[i] = heights[i]! - floor;
+    const span: number = crown - floor;
+    const triangles = sectionReader(indices, heights);
+    return view(include);
+
+    /** Read the capture for one owner selection, with its own last cuts. */
+    function view(admit: ((owner: string) => boolean) | undefined): IUprightCapture {
+      let mask: Uint8Array | undefined;
+      if (admit !== undefined && chart !== undefined) {
+        const selected: boolean[] = chart.owners.map((owner: string): boolean => admit(owner));
+        mask = new Uint8Array(chart.vertices.length);
+        for (let i: number = 0; i < mask.length; ++i)
+          mask[i] = selected[chart.vertices[i]!] ? 1 : 0;
       }
-      if (selected && mask !== undefined && subset === undefined) {
-        subset = [];
-        for (let i = 0; i < indices.length; i += 3) {
-          const a: number = indices[i]!, b: number = indices[i +
-            1]!, c: number = indices[i +
-            2]!;
-          if (mask[a] && mask[b] && mask[c]) subset.push(a, b, c);
-        }
+      const last: {
+        cut: IAutoMovieMeshSectionCut;
+        directions: readonly (readonly [number, number])[];
+        bridge: number;
+      }[] = [];
+      function cut(
+        height: number,
+        selected: boolean,
+        directions: IOutlineOptions["directions"] = [],
+        bridge: number = 0,
+      ): IAutoMovieMeshSectionCut {
+        // A face crosses only when its minimum is below and its maximum at or above.
+        if (height <= 0 || height > span) return emptySection(height);
+        const slot: number = selected && mask !== undefined ? 1 : 0;
+        const prior: (typeof last)[number] | undefined = last[slot];
+        if (
+          prior !== undefined &&
+          Object.is(height, prior.cut.station) &&
+          Object.is(bridge, prior.bridge) &&
+          directions.length === prior.directions.length &&
+          directions.every(([x, y], i) =>
+            Object.is(x, prior.directions[i]![0]) && Object.is(y, prior.directions[i]![1])
+          )
+        )
+          return cloneSectionCut(prior.cut);
+        const result: IAutoMovieMeshSectionCut = outlineWithHeights(
+          { positions, indices },
+          frame,
+          [height],
+          1,
+          heights,
+          { directions, bridge },
+          triangles(1),
+          selected ? mask : undefined,
+        )[0]!;
+        last[slot] = {
+          cut: result, bridge,
+          directions: directions.map(([x, y]): [number, number] => [x, y]),
+        };
+        return cloneSectionCut(result);
       }
-      const result: IAutoMovieMeshSectionCut = outlineWithHeights(
-        {
-          positions,
-          indices: selected && subset !== undefined ? subset : indices,
-        },
-        frame,
-        [height],
-        1,
-        heights,
-        { directions, bridge },
-      )[0]!;
-      last[slot] = { cut: result, asked };
-      return structuredClone(result);
+      return { floor, crown, cut, select: view };
     }
-    return { floor, crown, cut };
+  }
+
+  /** The owner names of a captured mesh and the owner ordinal of each vertex. */
+  interface IOwnerChart {
+    readonly owners: readonly string[];
+    readonly vertices: Float64Array;
+  }
+
+  function emptySection(station: number): IAutoMovieMeshSectionCut {
+    return { station, count: 0, loops: [], outer: [], extremes: null, flags: [] };
   }
 
   /** Cut a station list using its frame's prepared vertex heights. */
@@ -300,13 +366,17 @@ export namespace AutoMovieGeometryMeshExtract {
     axis: 0 | 1 | 2,
     height: Float64Array,
     { directions: requested = [], jump: admitted, bridge = 0 }: IOutlineOptions,
+    triangles?: (station: number) => number[],
+    mask?: Uint8Array,
   ): IAutoMovieMeshSectionCut[] {
     const n: AutoMovieVector3Tuple = frame.axes[axis];
     const a: AutoMovieVector3Tuple = frame.axes[((axis + 1) % 3) as 0 | 1 | 2];
     const b: AutoMovieVector3Tuple = frame.axes[((axis + 2) % 3) as 0 | 1 | 2];
     const count: number = Math.floor(mesh.indices.length / 3);
-    // Crossings closer than the mesh's own weld are one point.
-    const near: number = meshWeldDistance(mesh.positions);
+    // Each vertex pair has one integer key. For very large meshes use
+    // nested numeric maps rather than rounding a product beyond 53 bits.
+    const stride: number = height.length;
+    const packed: boolean = stride * stride <= Number.MAX_SAFE_INTEGER;
     const directions: AutoMovieVector3Tuple[] = requested.map(
       ([x, y]): AutoMovieVector3Tuple =>
         AutoMovieGeometrySolidVector.add(scale(a, x), scale(b, y)),
@@ -314,79 +384,94 @@ export namespace AutoMovieGeometryMeshExtract {
     const sections: IAutoMovieMeshSectionCut[] = stations.map(
       (station: number): IAutoMovieMeshSectionCut => {
         // Crossing points by the edge they lie on, and each triangle's segment between two edges.
-        const point: Map<string, AutoMovieVector3Tuple> = new Map();
-        const segments: [string, string][] = [];
-        /** Whether a vertex is above the plane; on it counts as above. */
-        function above(v: number): boolean {
-          return height[v]! - station >= 0;
+        const point: Map<number, AutoMovieVector3Tuple> = new Map();
+        // Largest endpoint coordinate of a crossed edge.
+        let largest: number = 0;
+        const segments: [number, number][] = [];
+        const wide = packed ? undefined : new Map<number, Map<number, number>>();
+        function edge(i: number, j: number): number {
+          const lo: number = Math.min(i, j);
+          const hi: number = Math.max(i, j);
+          if (wide === undefined) return lo * stride + hi;
+          let row: Map<number, number> | undefined = wide.get(lo);
+          if (row === undefined) wide.set(lo, row = new Map());
+          const key: number = row.get(hi) ?? point.size;
+          row.set(hi, key);
+          return key;
         }
-        for (let t: number = 0; t < count; ++t) {
-          const ids: number[] = [
-            mesh.indices[3 * t]!,
-            mesh.indices[3 * t + 1]!,
-            mesh.indices[3 * t + 2]!,
-          ];
-          const nodes: string[] = [];
+
+        const hits: number[] | undefined = triangles?.(station);
+        const limit: number = hits?.length ?? count;
+        for (let index: number = 0; index < limit; ++index) {
+          const t: number = hits === undefined ? index : hits[index]!;
+          const first: number = mesh.indices[3 * t]!;
+          const second: number = mesh.indices[3 * t + 1]!;
+          const third: number = mesh.indices[3 * t + 2]!;
+          if (mask !== undefined && (!mask[first] || !mask[second] || !mask[third])) continue;
+          const firstAbove: boolean = height[first]! >= station;
+          const secondAbove: boolean = height[second]! >= station;
+          const thirdAbove: boolean = height[third]! >= station;
+          if (hits === undefined && firstAbove === secondAbove && firstAbove === thirdAbove)
+            continue;
+          const positions = mesh.positions;
+          let n0: number = -1;
+          let n1: number = -1;
+          let descending: boolean = false;
+          let nodeCount: number = 0;
           for (let k: number = 0; k < 3; ++k) {
-            const i: number = ids[k]!;
-            const j: number = ids[(k + 1) % 3]!;
-            if (above(i) === above(j)) continue;
-            const key: string = i < j ? `${i},${j}` : `${j},${i}`;
+            const i: number = k === 0 ? first : k === 1 ? second : third;
+            const j: number = k === 0 ? second : k === 1 ? third : first;
+            const fromAbove: boolean = k === 0 ? firstAbove : k === 1 ? secondAbove : thirdAbove;
+            const toAbove: boolean = k === 0 ? secondAbove : k === 1 ? thirdAbove : firstAbove;
+            if (fromAbove === toAbove) continue;
+            const key: number = edge(i, j);
             if (!point.has(key)) {
               const di: number = height[i]! - station;
               const dj: number = height[j]! - station;
-              const p: AutoMovieVector3Tuple = at(mesh, i);
-              const q: AutoMovieVector3Tuple = at(mesh, j);
-              const w: number = di / (di - dj);
+              const span: number = di - dj;
+              const w: number = Math.abs(span) === Infinity
+                ? wideSectionFraction(height[i]!, height[j]!, station)
+                : di / span;
+              const pi: number = 3 * i;
+              const pj: number = 3 * j;
+              const px: number = positions[pi]!;
+              const py: number = positions[pi + 1]!;
+              const pz: number = positions[pi + 2]!;
+              const qx: number = positions[pj]!;
+              const qy: number = positions[pj + 1]!;
+              const qz: number = positions[pj + 2]!;
+              largest = Math.max(
+                largest, Math.abs(px), Math.abs(py), Math.abs(pz),
+                Math.abs(qx), Math.abs(qy), Math.abs(qz),
+              );
               point.set(key, [
-                p[0] + w * (q[0] - p[0]),
-                p[1] + w * (q[1] - p[1]),
-                p[2] + w * (q[2] - p[2]),
+                sectionCoordinate(px, qx, w),
+                sectionCoordinate(py, qy, w),
+                sectionCoordinate(pz, qz, w),
               ]);
             }
-            nodes.push(key);
+            if (nodeCount === 0) {
+              n0 = key;
+              descending = fromAbove;
+            } else n1 = key;
+            ++nodeCount;
           }
-          // Under the perturbation a triangle crosses on zero or two edges. The
-          // segment runs along n x N (N the triangle's winding normal), so on a
-          // consistently wound closed surface every piece of the cut turns the
-          // same way round the solid and its ends meet tail to head.
-          if (nodes.length === 2) {
-            const winding: AutoMovieVector3Tuple =
-              AutoMovieGeometrySolidVector.cross(
-                AutoMovieGeometrySolidVector.sub(
-                  at(mesh, ids[1]!),
-                  at(mesh, ids[0]!),
-                ),
-                AutoMovieGeometrySolidVector.sub(
-                  at(mesh, ids[2]!),
-                  at(mesh, ids[0]!),
-                ),
-              );
-            const along: number = AutoMovieGeometrySolidVector.dot(
-              AutoMovieGeometrySolidVector.sub(
-                point.get(nodes[1]!)!,
-                point.get(nodes[0]!)!,
-              ),
-              AutoMovieGeometrySolidVector.cross(n, winding),
-            );
-            segments.push(
-              along >= 0 ? [nodes[0]!, nodes[1]!] : [nodes[1]!, nodes[0]!],
-            );
-          }
+          // The section follows the plane normal crossed with the face normal.
+          // In face order it starts on the descending edge and ends on the
+          // ascending one. The half-open side test already gives that order.
+          if (nodeCount === 2)
+            segments.push(descending ? [n0, n1] : [n1, n0]);
         }
-        if (point.size === 0)
-          return {
-            station,
-            count: 0,
-            loops: [],
-            outer: [],
-            extremes: null,
-            flags: [],
-          };
+        if (point.size === 0) return emptySection(station);
         const centre: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
           frame.origin,
           scale(n, station),
         );
+        // Places round at the size of the crossed edges and of the centre
+        // subtracted from them. Other parts of the mesh change neither.
+        const near: number = weldDistance(Math.max(
+          largest, Math.abs(centre[0]), Math.abs(centre[1]), Math.abs(centre[2]),
+        ));
         const extremes: IAutoMovieMeshExtract.IExtreme[] = [];
         for (const d of directions) {
           let best: IAutoMovieMeshExtract.IExtreme | null = null;
@@ -401,7 +486,7 @@ export namespace AutoMovieGeometryMeshExtract {
         }
         const { loops, dangling } = chain(
           segments,
-          (key: string): [number, number] => {
+          (key: number): [number, number] => {
             const p: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
               point.get(key)!,
               centre,
@@ -413,16 +498,13 @@ export namespace AutoMovieGeometryMeshExtract {
           },
           near,
         );
-        const broken: number = loops.filter(
-          (l: IAutoMovieMeshSectionChain): boolean => !l.closed,
-        ).length;
-        const envelope: IOutlineEnvelope = enclose(loops, bridge, near);
-        const flags: string[] =
-          dangling === 0
-            ? []
-            : [
-                `open: ${dangling} dangling crossings in ${broken} broken chains`,
-              ];
+        const envelope: IOutlineEnvelope = encloseSectionChains(loops, bridge, near);
+        const flags: string[] = [];
+        if (dangling !== 0) {
+          let broken: number = 0;
+          for (const loop of loops) if (!loop.closed) ++broken;
+          flags.push(`open: ${dangling} dangling crossings in ${broken} broken chains`);
+        }
         flags.push(...envelope.gaps);
         if (envelope.unclosed !== 0)
           flags.push(
@@ -438,7 +520,7 @@ export namespace AutoMovieGeometryMeshExtract {
         };
       },
     );
-    if (admitted === undefined) return sections;
+    if (admitted === undefined || requested.length === 0) return sections;
     for (let i: number = 1; i + 1 < sections.length; ++i) {
       const [p, c, q] = [
         sections[i - 1]!.extremes,
@@ -448,7 +530,7 @@ export namespace AutoMovieGeometryMeshExtract {
       if (p === null || c === null || q === null) continue;
       for (const [k, [x, y]] of requested.entries()) {
         const jump: number =
-          c[k]!.reach - (p[k]!.reach + q[k]!.reach) / 2;
+          c[k]!.reach - midpoint(p[k]!.reach, q[k]!.reach);
         if (Math.abs(jump) > admitted)
           sections[i]!.flags.push(`jump ${x},${y}: ${jump.toFixed(3)} mm`);
       }
@@ -463,11 +545,11 @@ export namespace AutoMovieGeometryMeshExtract {
    * then anywhere left (closed loops). Consecutive points within `near` merge.
    */
   function chain(
-    segments: readonly [string, string][],
-    place: (key: string) => [number, number],
+    segments: readonly [number, number][],
+    place: (key: number) => [number, number],
     near: number,
   ): IChainResult {
-    const incident: Map<string, number[]> = new Map();
+    const incident: Map<number, number[]> = new Map();
     for (let s: number = 0; s < segments.length; ++s)
       for (const key of segments[s]!) {
         const list: number[] | undefined = incident.get(key);
@@ -479,9 +561,9 @@ export namespace AutoMovieGeometryMeshExtract {
     const used: Uint8Array = new Uint8Array(segments.length);
     const loops: IAutoMovieMeshSectionChain[] = [];
     /** Walk one chain from a crossing, marking its segments used. */
-    function walk(start: string): void {
-      const keys: string[] = [start];
-      let node: string = start;
+    function walk(start: number): void {
+      const keys: number[] = [start];
+      let node: number = start;
       // Steps along and against the segments' winding direction.
       let along: number = 0;
       for (;;) {
@@ -529,127 +611,38 @@ export namespace AutoMovieGeometryMeshExtract {
     return { loops, dangling };
   }
 
-  /**
-   * Read a cut's outer boundaries, largest area first.
-   *
-   * Open chains join end to end, nearest ends first while the gap stays within
-   * `bridge`, or within `near`, where both ends are one point: tail to head
-   * first, then with a chain reversed. A chain whose tail meets its head closes.
-   * Pieces enclosed by another (even-odd at their first point) are dropped.
-   */
-  function enclose(
-    pieces: readonly IAutoMovieMeshSectionChain[],
-    bridge: number,
-    near: number,
-  ): IEncloseResult {
-    const closed: [number, number][][] = pieces
-      .filter((l: IAutoMovieMeshSectionChain): boolean => l.closed)
-      .map((l: IAutoMovieMeshSectionChain): [number, number][] => l.points);
-    const open: [number, number][][] = pieces
-      .filter(
-        (l: IAutoMovieMeshSectionChain): boolean =>
-          !l.closed && l.points.length >= 1,
-      )
-      .map((l: IAutoMovieMeshSectionChain): [number, number][] =>
-        l.points.slice(),
-      );
-    const gaps: string[] = [];
-    const reach: number = Math.max(bridge, near);
-    /** Measure the distance between two section points. */
-    function distance(
-      p: readonly [number, number],
-      q: readonly [number, number],
-    ): number {
-      return hypotBinary64(p[0] - q[0], p[1] - q[1]);
-    }
-    for (const reversible of [false, true]) {
-      for (;;) {
-        // The nearest joinable pair: i's tail to j's head, after reversing i or j when allowed.
-        let best: IEncloseBest | null = null;
-        for (let i: number = 0; i < open.length; ++i)
-          for (let j: number = 0; j < open.length; ++j) {
-            const a: [number, number][] = open[i]!;
-            const b: [number, number][] = open[j]!;
-            const options: [boolean, boolean][] =
-              i === j
-                ? a.length >= 3
-                  ? [[false, false]]
-                  : []
-                : reversible
-                  ? [
-                      [false, false],
-                      [false, true],
-                      [true, false],
-                    ]
-                  : [[false, false]];
-            for (const [flipI, flipJ] of options) {
-              const tail: [number, number] = flipI ? a[0]! : a.at(-1)!;
-              const head: [number, number] = flipJ ? b.at(-1)! : b[0]!;
-              const gap: number = distance(tail, head);
-              if (gap <= reach && (best === null || gap < best.gap))
-                best = { i, j, flipI, flipJ, gap };
-            }
-          }
-        if (best === null) break;
-        const a: [number, number][] = best.flipI
-          ? open[best.i]!.slice().reverse()
-          : open[best.i]!;
-        if (best.gap > near)
-          gaps.push(
-            `bridged: ${best.gap.toFixed(3)} mm${best.flipI || best.flipJ ? " (a chain reversed)" : ""}`,
-          );
-        if (best.i === best.j) {
-          closed.push(best.gap > near ? a : a.slice(0, -1));
-          open.splice(best.i, 1);
-          continue;
-        }
-        const b: [number, number][] = best.flipJ
-          ? open[best.j]!.slice().reverse()
-          : open[best.j]!;
-        const joined: [number, number][] =
-          best.gap > near ? a.concat(b) : a.concat(b.slice(1));
-        open[best.i] = joined;
-        open.splice(best.j, 1);
-      }
-    }
-    const loops: IEncloseLoop[] = closed
-      .filter((p: [number, number][]): boolean => p.length >= 3)
-      .map(
-        (
-          points: [number, number][],
-        ): { points: [number, number][]; area: number } => ({
-          points,
-          area: Math.abs(measureTuplePlanarArea(points)),
+  /** Copy a section cut so caller mutations never alter a retained slot. */
+  function cloneSectionCut(
+    cut: IAutoMovieMeshSectionCut,
+  ): IAutoMovieMeshSectionCut {
+    return {
+      station: cut.station,
+      count: cut.count,
+      loops: cut.loops.map(
+        (loop: IAutoMovieMeshSectionChain): IAutoMovieMeshSectionChain => ({
+          points: loop.points.map(([x, y]): [number, number] => [x, y]),
+          closed: loop.closed,
         }),
-      );
-    loops.sort(
-      (x: { area: number }, y: { area: number }): number => y.area - x.area,
-    );
-    const outer: IAutoMovieMeshSectionChain[] = [];
-    for (let k: number = 0; k < loops.length; ++k) {
-      let inside: boolean = false;
-      for (let m: number = 0; m < loops.length && !inside; ++m)
-        if (
-          m !== k &&
-          loops[m]!.area >= loops[k]!.area &&
-          placeRingInRing(loops[k]!.points, loops[m]!.points) > 0
-        )
-          inside = true;
-      if (!inside) outer.push({ points: loops[k]!.points, closed: true });
-    }
-    return { outer, gaps, unclosed: open.length };
-  }
-
-  /** Read a mesh vertex's position. */
-  function at(
-    mesh: IAutoMovieMillimeterMesh,
-    v: number,
-  ): AutoMovieVector3Tuple {
-    return [
-      mesh.positions[3 * v]!,
-      mesh.positions[3 * v + 1]!,
-      mesh.positions[3 * v + 2]!,
-    ];
+      ),
+      outer: cut.outer.map(
+        (loop: IAutoMovieMeshSectionChain): IAutoMovieMeshSectionChain => ({
+          points: loop.points.map(([x, y]): [number, number] => [x, y]),
+          closed: loop.closed,
+        }),
+      ),
+      extremes:
+        cut.extremes === null
+          ? null
+          : cut.extremes.map(
+              (
+                extreme: IAutoMovieMeshExtract.IExtreme,
+              ): IAutoMovieMeshExtract.IExtreme => ({
+                point: [extreme.point[0], extreme.point[1], extreme.point[2]],
+                reach: extreme.reach,
+              }),
+            ),
+      flags: cut.flags.slice(),
+    };
   }
 
   /** Scale a vector by a number. */
@@ -668,27 +661,5 @@ export namespace AutoMovieGeometryMeshExtract {
   interface IChainResult {
     loops: IAutoMovieMeshSectionChain[];
     dangling: number;
-  }
-
-  /** The outer boundaries `enclose` returns. */
-  interface IEncloseResult {
-    outer: IAutoMovieMeshSectionChain[];
-    gaps: string[];
-    unclosed: number;
-  }
-
-  /** The nearest joinable chain ends, with any reversal and their gap. */
-  interface IEncloseBest {
-    i: number;
-    j: number;
-    flipI: boolean;
-    flipJ: boolean;
-    gap: number;
-  }
-
-  /** A closed piece with its signed area. */
-  interface IEncloseLoop {
-    points: [number, number][];
-    area: number;
   }
 }

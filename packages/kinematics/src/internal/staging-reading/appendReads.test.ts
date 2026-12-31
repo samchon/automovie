@@ -6,6 +6,7 @@ import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { liftStage } from "../test/trial/liftStage";
 import { meetAt } from "../test/trial/meetAt";
@@ -14,6 +15,30 @@ import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { appendReads } from "./appendReads";
 import { findReads } from "./findReads";
+
+test("a column of meetings reads each rig's solid owners once", () => {
+  for (const count of [8, 16]) {
+    const rig = createBlockRig({ id: "block", half: { x: 1, y: 1, z: 1 }, mass: 1, sites: [] });
+    const { staging } = stateBodies({
+      bodies: [{ rig, id: "left" }, { rig, id: "right" }],
+      statements: Array.from({ length: count }, (_, i) => ({
+        type: "meeting", id: String(i), during: spanOf(atMoment("start"), atMoment("last")),
+        a: { bodies: ["left"], only: [{ body: "left", part: "blockSolid" }] },
+        b: { bodies: ["right"], only: [{ body: "right", part: "blockSolid" }] },
+        law: { type: "clear", margin: 0.1 },
+      })),
+    });
+    let visits = 0;
+    const admitted = staging.bodies[0]!.rig;
+    const shared = { ...admitted, links: admitted.links.map((link) => ({
+      ...link, get id() { ++visits; return link.id; },
+    })) };
+    const reads = findReads({ ...staging, bodies: staging.bodies.map((body) => ({ ...body, rig: shared })) });
+    assert.deepEqual(reads, findReads(staging));
+    assert.equal(reads.statements.at(-1)!.ends.length, 2);
+    assert.equal(visits, 1);
+  }
+});
 
 test("statements laid behind others are listed as if all were read at once", (): void => {
   const plain = liftStage({ way: 0, clear: 0, lands: false });

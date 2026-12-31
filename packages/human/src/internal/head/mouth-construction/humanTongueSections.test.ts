@@ -3,12 +3,15 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieHumanTongueRest } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_FACES } from "../../test/skin-rig/HUMAN_TEST_FACES";
+import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import type { IHumanTongueSection } from "./IHumanTongueSection";
 import { humanTongueSections } from "./humanTongueSections";
 import { readHumanTongueSection } from "./readHumanTongueSection";
+import { sketchHumanTongue } from "./sketchHumanTongue";
 
 /** The same tongue of another size. */
 function resize(tongue: IAutoMovieHumanTongueRest, size: number): IAutoMovieHumanTongueRest {
@@ -18,6 +21,75 @@ function resize(tongue: IAutoMovieHumanTongueRest, size: number): IAutoMovieHuma
     margin: tongue.margin.map(([x, half]): [number, number] => [size * x, size * half]),
   };
 }
+
+test.each([16, 32])("Read only tongue half width once per distinct floor share across %i spans", (n) => {
+  let widths = 0;
+  const rows: IHumanTongueSection[] = Array.from({ length: n + 1 }, (_, i) => ({
+    share: i / n,
+    get centre(): number { throw new Error("centre unused"); },
+    get up(): number { throw new Error("up unused"); },
+    get down(): number { throw new Error("down unused"); },
+    get half() {
+      ++widths;
+      return i === n ? 0 : i;
+    },
+  }));
+  for (const x of [0, n, 0.5, n - 0.5, n / 2, n - 1, n / 2, 0, n]) {
+    widths = 0;
+    const expected = x === n ? 0 : x === 0.5 ? Math.sqrt(0.75)
+      : x === n - 0.5 ? (n - 1) * Math.sqrt(0.75) : x;
+    assert.equal(readHumanTongueSection(rows, x / n, "half"), expected);
+    assert.equal(widths, x === 0 || x === n ? 1 : 2);
+  }
+});
+
+test("reads the enclosing interval on uneven tongue sections including both round ends", () => {
+  const knots = [0, 1, 2, 3, 7, 11, 15, 16];
+  const rows: IHumanTongueSection[] = knots.map((k, i) => {
+    const half = k === 0 || k === 16 ? 0 : i;
+    return { share: k / 16, centre: 3 * i, half, up: 2 * half, down: 4 * half };
+  });
+  for (const [i, row] of rows.entries()) {
+    assert.deepEqual(readHumanTongueSection(rows, row.share), row);
+    if (!i) continue;
+    const share = (row.share + rows[i - 1]!.share) / 2;
+    const half = i === 1 ? Math.sqrt(0.75) : i === rows.length - 1 ? 6 * Math.sqrt(0.75) : i - 0.5;
+    assert.deepEqual(readHumanTongueSection(rows, share), {
+      share, centre: 3 * (i - 0.5), half, up: 2 * half, down: 4 * half,
+    });
+  }
+  assert.deepEqual(readHumanTongueSection(rows, -1), { ...rows[0], share: -1 });
+  assert.deepEqual(readHumanTongueSection(rows, 2), { ...rows.at(-1), share: 2 });
+});
+
+test.each([16, 32])("locates a tongue point among %i uniform spans using its two bounding knots", (n) => {
+  const rows: IHumanTongueSection[] = Array.from({ length: n + 1 }, (_, i) => ({
+    share: i / n, centre: 2 * i, up: 3 * i, down: 2 * i, half: i === n ? 0 : i,
+  }));
+  let visits = 0;
+  const sections = new Proxy(rows, {
+    get(target, property, receiver) {
+      if (typeof property === "string" && /^\d+$/u.test(property)) ++visits;
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  const reads: number[] = [];
+  for (const x of [n - 1.5, n - 1, 0.5, n - 0.5, 1, n - 1.5]) {
+    visits = 0;
+    const share = x / n;
+    const got = readHumanTongueSection(sections, share);
+    const nearEnd = x < 1 || x > n - 1;
+    const base = x < 1 ? 1 : n - 1;
+    const scale = nearEnd ? Math.sqrt(0.75) * base : x;
+    assert.deepEqual(got, {
+      share, centre: 2 * x, up: nearEnd ? Math.sqrt(0.75) * (3 * base) : 3 * x,
+      down: 2 * scale, half: scale,
+    });
+    reads.push(visits);
+  }
+  assert.ok(reads.every((count) => count <= 2 + Math.ceil(Math.log2(n))), JSON.stringify(reads));
+  assert.ok(reads.every((count) => count <= 4), JSON.stringify(reads));
+});
 
 test.each([0.8, 1, 1.2])("a raised blade of size %s keeps its underside below the widest point", (size: number): void => {
   const tongue: IAutoMovieHumanTongueRest = resize({
@@ -79,6 +151,24 @@ test.each([0.8, 1, 1.2])("keeps a non-increasing anterior width scale when a mid
 
 describe.each(Object.entries(HUMAN_TEST_FACES))("the tongue of a %s face", (_name, face): void => {
   const tongue: IAutoMovieHumanTongueRest = face.mouth.tongue;
+
+  test("the median sulcus lies between two equal rises without changing the section's span", (): void => {
+    const sections = humanTongueSections(tongue).slice(1, -1);
+    const accuracy = humanMouthAccuracy(HUMAN_SKIN_ACCURACY);
+    const { rows } = sketchHumanTongue(tongue, accuracy);
+    assert.equal(rows.length, sections.length);
+    for (const [i, section] of sections.entries()) {
+      const row = rows[i]!;
+      const top: number = section.centre + section.up;
+      const peaks = row.filter(([, y]) => Math.abs(y - top) <= accuracy);
+      const middle = row.find(([, y, z]) => Math.abs(z) <= accuracy && y > section.centre);
+      assert.ok(middle && middle[1] < top - accuracy, JSON.stringify({ section, middle, peaks }));
+      assert.equal(peaks.length, 2);
+      assert.ok(peaks[0]![2] > 0 && Math.abs(peaks[0]![2] + peaks[1]![2]) <= accuracy);
+      assert.ok(Math.abs(Math.max(...row.map(([, , z]) => Math.abs(z))) - section.half) <= accuracy);
+      assert.ok(Math.abs(Math.min(...row.map(([, y]) => y)) - (section.centre - section.down)) <= accuracy);
+    }
+  });
 
   test("the free blade leaves the floor without a vertical step", (): void => {
     const { shares, bottom: bottoms, tip } = HUMAN_MOUTH_PRIOR_TONGUE;

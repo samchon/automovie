@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import type { AutoMovieArchetypeRitualProps } from "../models/props/household/AutoMovieArchetypeRitualProps";
 
 /** One layout of each prop. The sizes are estimates that an author can state over. */
 export const RITUAL_PROPS_REFERENCE: Readonly<{

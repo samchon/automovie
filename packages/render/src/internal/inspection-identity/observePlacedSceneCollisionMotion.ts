@@ -25,11 +25,15 @@ import type { ILayerState } from "./ILayerState";
 import type { IOpenPair } from "./IOpenPair";
 import type { IOutcome } from "./IOutcome";
 import type { MotionWayReader } from "./MotionWayReader";
+import type { StrayingReader } from "./StrayingReader";
 import { admitHeldMotionStart } from "./admitHeldMotionStart";
 import { candidates } from "./candidates";
 import { findMotionCandidatePairs } from "./findMotionCandidatePairs";
+import { findMotionGap } from "./findMotionGap";
+import { isHeldPartChanged } from "./isHeldPartChanged";
 import { isPosedAt } from "./isPosedAt";
 import { prepareMotionWayReader } from "./prepareMotionWayReader";
+import { prepareStrayingReader } from "./prepareStrayingReader";
 import { readInstant } from "./readInstant";
 import { readPairTravel } from "./readPairTravel";
 import { searchPairMeeting } from "./searchPairMeeting";
@@ -40,27 +44,31 @@ import { witnessAt } from "./witnessAt";
  * for crossings that neither placed frame shows.
  *
  * Both endpoints are placed through the subject's own synchronous placement.
- * A pair is examined when it is external, neither endpoint confirms it, a
- * part of it moves, and its conservative swept bounds overlap: each endpoint
- * box enlarged by half of the part's largest displacement, which covers a
- * rotation of up to half a turn. Physics bounds the time in which the pair can
- * meet, and the scene is placed within that time alone, until an instant
- * confirms the pair, every remaining span is proven free of a crossing, or a
- * work limit is reached. What a limit leaves unproven is
- * reported as not checked. The comparison budget covers broad pair visits as
- * well as their contact and witness queries.
- * No interval crossing a cut or a declared break is examined. The drawn
- * instant is placed again before returning, so every host keeps drawing it.
+ * A pair is examined when it is external, a part of it moves and the boxes
+ * around both endpoints, enlarged by the straying of each part, overlap.
+ * Physics bounds the time in which the pair can meet, and the scene is placed
+ * within that time alone, until an instant confirms the pair, every remaining
+ * span is proven free of a crossing, or a work limit is reached. An unknown
+ * straying only suggests where to look, so such a pair ends as a finding or as
+ * not checked. Every row that is not checked names its cause. A pair that meets
+ * at an endpoint is left to the check of that placed frame and told so. A
+ * checked layer row covers the parts of both endpoints.
+ *
+ * The comparison budget covers broad pair visits as well as their contact and
+ * witness queries. No interval crossing a cut or a declared break is examined.
+ * The drawn instant is placed again before returning, so every host keeps
+ * drawing it.
  *
  * Without a comparison limit, a start that `reuse` holds from an earlier drawn
  * second replaces the first placement. When `expired` ends the work, the layer
  * is reported as not checked. The held start keeps the outcomes, so the next
- * frame of the same instant goes on where this one stopped.
+ * frame of the same instant goes on where this one stopped. A pair starts anew
+ * when a part of it has another surface or another straying by then.
  *
  * @param props The span, its continuity, the placement and layer readers, the
- *   contact query and the work limits.
+ *   contact query, what is known of the motion and the work limits.
  * @returns Sub-frame findings with their bracketing span, and one coverage
- *   row per layer and per unresolved pair.
+ *   row per layer and per pair that is found, unresolved or excluded.
  */
 export function observePlacedSceneCollisionMotion(
   props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
@@ -154,6 +162,7 @@ function readPlacedSceneCollisionMotion(
       );
   const instants: Map<number, ICollisionMotionInstant> = new Map();
   const wayOf: MotionWayReader = prepareMotionWayReader();
+  const strays: StrayingReader = prepareStrayingReader(props.straying);
   let placed: ICollisionMotionInstant;
   let placedDirty: boolean = false;
   // The first pair of a frame that stands still is examined whatever it takes,
@@ -218,6 +227,18 @@ function readPlacedSceneCollisionMotion(
     instants.set(seconds, instant);
     return instant;
   }
+  /** Read the poses of these parts too at every instant between the ends from now on. */
+  function watch(parts: readonly string[]): void {
+    if (parts.length === 0) return;
+    activeMidpointIds ??= new Set<string>();
+    const watched: Set<string> = activeMidpointIds;
+    const { size } = watched;
+    for (const id of parts) watched.add(id);
+    if (watched.size === size) return;
+    // An instant that was read before for fewer parts has no pose of the new ones.
+    for (const seconds of [...instants.keys()])
+      if (seconds !== from && seconds !== to) instants.delete(seconds);
+  }
   // Without a limit there is no visit to charge, so the search uses its tree.
   const unboundedBudget: boolean = budget.comparisons === null;
   const span: { held?: IHeldMotionStart } = {};
@@ -231,13 +252,13 @@ function readPlacedSceneCollisionMotion(
     const kept: IHeldMotionStart | null =
       reuse?.heldStart === undefined
         ? null
-        : admitHeldMotionStart(reuse.heldStart, from, end);
+        : admitHeldMotionStart(reuse.heldStart, from, end, strays);
     if (kept === null) {
       patient = reuse?.still === true;
       const instant: ICollisionMotionInstant | "budget" = at(from);
       patient = false;
       if (instant === "budget") return instant;
-      span.held = { instant, end, outcomes: new Map(), open: new Map() };
+      span.held = { instant, end, strays, outcomes: new Map(), open: new Map() };
     } else {
       span.held = kept;
       instants.set(from, kept.instant);
@@ -296,13 +317,18 @@ function readPlacedSceneCollisionMotion(
       outcomes.set(keyOf(a, b), outcome);
       open.delete(keyOf(a, b));
     }
+    /** What a pair is that physics finds apart all the way, which an unknown straying leaves open. */
+    const apart = ([a, b]: readonly [string, string]): IOutcome =>
+      strays(first, last, a) === Infinity || strays(first, last, b) === Infinity
+        ? { kind: "limit", reason: "motion-unbounded" }
+        : { kind: "clear" };
     /** The time in which a pair may meet, `null` when it never does and `undefined` when unknown. */
     const boundMeeting = (
       pair: readonly [string, string],
       read: typeof readWholeSurface,
     ): AutoMoviePhysicsSurfaceGap.IMeeting | null | undefined => {
       const travel: AutoMoviePhysicsSurfaceGap.ITravel | null =
-        readPairTravel(first, last, pair, read, wayOf);
+        readPairTravel(first, last, pair, read, wayOf, strays);
       return travel === null ? undefined : AutoMoviePhysicsSurfaceGap.boundMeeting(travel);
     };
     const between = (
@@ -323,7 +349,7 @@ function readPlacedSceneCollisionMotion(
         if (!next()) return false;
         const meeting: AutoMoviePhysicsSurfaceGap.IMeeting | null | undefined =
           boundMeeting([a, b], placeRigidSurface);
-        if (meeting === null) outcomes.set(keyOf(a, b), { kind: "clear" });
+        if (meeting === null) outcomes.set(keyOf(a, b), apart([a, b]));
         else if (isWhole(a) && isWhole(b) && !(isRigid(a) && isRigid(b)))
           open.set(keyOf(a, b), { next: "deforming" });
         else open.set(keyOf(a, b), between(meeting));
@@ -344,13 +370,12 @@ function readPlacedSceneCollisionMotion(
           const [a, b] = pair;
           const meeting: AutoMoviePhysicsSurfaceGap.IMeeting | null | undefined =
             ready ? boundMeeting(pair, readWholeSurface) : undefined;
-          if (meeting === null) decide(a, b, { kind: "clear" });
+          if (meeting === null) decide(a, b, apart(pair));
           else open.set(keyOf(a, b), between(meeting));
         }
       }
       const rest: (readonly [string, string])[] = waiting("between");
-      if (rest.length > 0) activeMidpointIds ??= new Set();
-      for (const id of rest.flat()) activeMidpointIds!.add(id);
+      watch(rest.flat());
       for (const [a, b] of rest) {
         if (!next()) return false;
         const outcome: IOutcome = examine(first, last, a, b, open.get(keyOf(a, b))?.meeting);
@@ -382,10 +407,10 @@ function readPlacedSceneCollisionMotion(
       inspection,
     );
     // Contact at an instant itself is left to the check of the placed frame.
-    if (beginning.kind === "witness") return { kind: "clear" };
+    if (beginning.kind === "witness") return ENDPOINT_CONTACT;
     if (unboundedBudget) pose(last, a, b);
     const finish: IAtOutcome = witnessAt(last, a, b, budget, exact, inspection);
-    if (finish.kind === "witness") return { kind: "clear" };
+    if (finish.kind === "witness") return ENDPOINT_CONTACT;
     if (beginning.kind === "limit") return beginning;
     if (finish.kind === "limit") return finish;
     return searchPairMeeting(
@@ -396,6 +421,7 @@ function readPlacedSceneCollisionMotion(
         at,
         exact,
         way: wayOf,
+        strays,
         meeting,
         budget,
         depth: props.limits.depth,
@@ -409,7 +435,7 @@ function readPlacedSceneCollisionMotion(
   }
   const limited: Map<string, string> = new Map();
   try {
-    const end: ICollisionMotionInstant = (placed = readInstant(
+    const end: ICollisionMotionInstant = readInstant(
       to,
       endLayers,
       budget,
@@ -421,7 +447,8 @@ function readPlacedSceneCollisionMotion(
       reuse?.settledEnd,
       undefined,
       reuse?.previousInstant ?? reuse?.poses,
-    ));
+    );
+    placed = end;
     instants.set(to, end);
     reuse?.onEndInstant?.(end);
     const start: ICollisionMotionInstant | "budget" = begin(end);
@@ -429,9 +456,17 @@ function readPlacedSceneCollisionMotion(
       layerRow("deferred", timedOut ? "time-limit" : "motion-placement-limit");
       return { findings, coverage };
     }
+    for (const [id, first] of start.layers)
+      if (!end.layers.has(id)) {
+        required.set(id, first.required ?? false);
+        limited.set(id, "motion-layer-unavailable");
+      }
     for (const [id, last] of end.layers) {
       const first: ILayerState | undefined = start.layers.get(id);
-      if (first === undefined) continue;
+      if (first === undefined) {
+        limited.set(id, "motion-layer-unavailable");
+        continue;
+      }
       if (first.collected.truncated || last.collected.truncated) {
         limited.set(id, "motion-subdivision-limit");
         continue;
@@ -449,11 +484,22 @@ function readPlacedSceneCollisionMotion(
       ]);
       let pairs: (readonly [string, string])[] = [];
       if (unboundedBudget) {
-        pairs = [...findMotionCandidatePairs(first, last)];
+        pairs = [...findMotionCandidatePairs(first, last, strays)];
+        const earlier: IHeldMotionStart | undefined = reuse?.heldStart;
+        if (earlier !== undefined && earlier.outcomes === found.outcomes) {
+          const changed: ReadonlySet<string> = new Set([...last.parts.keys()].filter(
+            (part): boolean => isHeldPartChanged(earlier, last, strays, part),
+          ));
+          for (const [a, b] of pairs)
+            if (changed.has(a) || changed.has(b)) {
+              outcomes.delete(keyOf(a, b));
+              found.open.delete(keyOf(a, b));
+            }
+        }
         if (!settle(first, last, pairs, found, keyOf))
           limited.set(id, "time-limit");
       } else
-        for (const candidate of candidates(first, last, budget)) {
+        for (const candidate of candidates(first, last, budget, strays)) {
           if (candidate === "budget") {
             limited.set(id, "motion-comparison-limit");
             break;
@@ -476,6 +522,10 @@ function readPlacedSceneCollisionMotion(
           row(key, id, "deferred", outcome.reason, paths);
           continue;
         }
+        if (outcome.kind === "excluded") {
+          row(key, id, "excluded", outcome.reason, paths);
+          continue;
+        }
         row(key, id, "checked", "", paths);
         findings.push(
           createCollisionFinding(
@@ -493,6 +543,10 @@ function readPlacedSceneCollisionMotion(
           ),
         );
       }
+      const gap: string | null = limited.has(id)
+        ? null
+        : findMotionGap(first, last, strays);
+      if (gap !== null) limited.set(id, gap);
     }
   } finally {
     if (placedDirty) props.place(to);
@@ -510,3 +564,9 @@ function readPlacedSceneCollisionMotion(
   }
   return { findings, coverage };
 }
+
+/** The frame check reports a pair that meets where the span begins or ends. */
+const ENDPOINT_CONTACT: IOutcome = {
+  kind: "excluded",
+  reason: "motion-endpoint-contact",
+};

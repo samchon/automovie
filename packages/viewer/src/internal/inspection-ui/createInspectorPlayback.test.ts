@@ -28,6 +28,50 @@ describe("createInspectorPlayback", (): void => {
     };
   }
 
+  test("releases every frame listener if the second subscription fails", async (): Promise<void> => {
+    for (const size of [8, 16]) {
+      const { reports, playback } = open();
+      const refusal = new Error("error channel unavailable");
+      let live = 0;
+      Object.assign(reports, {
+        subscribe: (kind: { id: string }) => {
+          if (kind.id === INSPECTOR_REPORTS.error.id) throw refusal;
+          live++;
+          return () => { live--; };
+        },
+      });
+      for (let index = 0; index < size; index++) await assert.rejects(playback.ready, refusal);
+      assert.equal(live, 0);
+    }
+  });
+
+  test("needs no listener for a settled frame and releases both after a cleanup failure", async (): Promise<void> => {
+    for (const size of [8, 16]) {
+      const { reports, playback } = open();
+      let starts = 0;
+      let releases = 0;
+      const subscribe = reports.subscribe;
+      Object.assign(reports, {
+        subscribe: (kind: Parameters<typeof subscribe>[0], look: () => void) => {
+          starts++;
+          const release = subscribe(kind, look);
+          return () => {
+            releases++;
+            release();
+            if (kind.id === INSPECTOR_REPORTS.frame.id) throw new Error("release refused");
+          };
+        },
+      });
+      const waiting = [playback.ready, playback.ready];
+      reports.publish(INSPECTOR_REPORTS.frame, { mediaTime: 0, wallTime: 1 });
+      for (const ready of waiting) await assert.rejects(ready, /release refused/u);
+      assert.deepEqual([starts, releases], [4, 4]);
+      reports.publish(INSPECTOR_REPORTS.error, "ignored after the frame");
+      for (let index = 0; index < size; index++) await playback.ready;
+      assert.equal(starts, 4);
+    }
+  });
+
   test("plays, pauses and seeks the page's playhead", async (): Promise<void> => {
     const { playhead, playback } = open();
     playhead.setDuration(4);

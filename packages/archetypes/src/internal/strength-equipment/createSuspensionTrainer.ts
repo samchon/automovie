@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSuspensionTrainer } from "../../models/gym/AutoMovieArchetypeSuspensionTrainer";
+import type { AutoMovieArchetypeSuspensionTrainer } from "../models/gym/AutoMovieArchetypeSuspensionTrainer";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -67,7 +67,7 @@ export function createSuspensionTrainer(
     ({
       operator: "+",
       left: scaled(side, halfSpread),
-      right: scaled(0.5 * end, handleLength),
+      right: scaled(scaled<never>(0.5, end), handleLength),
     }) as const;
 
   return {

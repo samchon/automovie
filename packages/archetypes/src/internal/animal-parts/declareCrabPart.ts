@@ -7,30 +7,26 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeCrab } from "../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
+import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import { scaled } from "../authored-measures/scaled";
 import { CRAB_COLORS } from "../crab-geometry/CRAB_COLORS";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 import { declareLimbChainPart } from "./declareLimbChainPart";
+import { walkingLegPairs } from "./walkingLegPairs";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
-/**
- * Pure declarative shore-crab assembly with a carapace shell, four pairs of articulated
- * walking legs, two hinged pincers, and explicit left/right mirror symmetry.
- */
-export function declareCrabPart(input: {
-  readonly width?: PartMeasure;
-  readonly massKg?: number;
-  readonly legPairs?: number;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+/** A shell on paired walking legs with a separate arm, palm and finger on each side. */
+export function declareCrabPart(
+  input: AutoMovieArchetypeCrab.IPartParams = {},
+): IAutoMoviePartAssembly {
   const width = input.width ?? 0.08;
-  const massKg: number = input.massKg ?? 0.15;
-  const legPairs: number = input.legPairs ?? 4;
+  const massKg = input.massKg ?? 0.15;
   const material: string = input.material ?? "chitin";
 
   const shellDepth = scaled(0.76, width);
@@ -41,7 +37,7 @@ export function declareCrabPart(input: {
   const clawRadius = scaled(0.1, width);
   const standHeight = scaled(0.36, width);
 
-  const ground = A.frame({
+  const ground = AutoMovieArchetypePart.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     bodyOrigin: partPort([0, standHeight, 0], "support", PART_FRAMES.IDENTITY),
   });
@@ -51,54 +47,52 @@ export function declareCrabPart(input: {
     leftClawRoot: partPort([scaled(0.4, width), 0, scaled(0.35, width)], "support", PART_FRAMES.Y_TO_POS_Z),
     rightClawRoot: partPort([scaled(-0.4, width), 0, scaled(0.35, width)], "support", PART_FRAMES.Y_TO_POS_Z),
   };
-  for (let i: number = 1; i <= legPairs; i += 1) {
-    const zShare: number = 0.25 - ((i - 1) / Math.max(1, legPairs - 1)) * 0.5;
-    shellPorts[`leftLeg${i}Root`] = partPort(
-      [scaled(0.48, width), 0, scaled(zShare, width)],
-      "support",
-      PART_FRAMES.IDENTITY,
-    );
-    shellPorts[`rightLeg${i}Root`] = partPort(
-      [scaled(-0.48, width), 0, scaled(zShare, width)],
-      "support",
-      PART_FRAMES.IDENTITY,
-    );
-  }
 
-  const shell: IAutoMoviePartLeaf = A.leaf({
-    element: {
-      shape: { type: "box", width, height: shellHeight, depth: shellDepth },
+  const shellBlock = AutoMovieArchetypeBlock.part({
+    width,
+    height: shellHeight,
+    depth: shellDepth,
+    matter: {
       material,
       color: CRAB_COLORS.shell,
       weight: { type: "allocated", share: 0.55 },
     },
+    drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
+  });
+  const shell: IAutoMoviePartLeaf = {
+    ...shellBlock,
     ports: shellPorts,
     sites: {
       top: {
         frame: { xyz: [0, scaled(0.5, shellHeight), 0], xyzw: PART_FRAMES.IDENTITY },
         surface: { type: "rectangle", width, depth: shellDepth },
+        holds: {},
       },
     },
-    drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
-  });
+  };
 
-  const makeWalkingLeg = (side: "left" | "right", idx: number): IAutoMoviePartAssembly =>
+  const makeWalkingLeg = (side: "left" | "right"): IAutoMoviePartAssembly =>
     declareLimbChainPart({
+      height: standHeight,
       material,
       color: CRAB_COLORS.legs,
       bones: [
         {
           key: "upper",
-          jointName: `${side}Leg${idx}Joint1`,
+          jointName: `${side}Leg{pair}Joint1`,
           length: legLength,
+          drop: scaled(-0.06, width),
+          toward: side,
           radius: legRadius,
           range: [-45, 45],
           share: 0.025,
         },
         {
           key: "lower",
-          jointName: `${side}Leg${idx}Joint2`,
+          jointName: `${side}Leg{pair}Joint2`,
           length: legLength,
+          drop: "ground",
+          toward: side,
           radius: scaled(0.75, legRadius),
           range: [-85, 25],
           share: 0.02,
@@ -107,137 +101,156 @@ export function declareCrabPart(input: {
     });
 
   const makeClaw = (side: "left" | "right"): IAutoMoviePartAssembly => {
-    const arm = A.leaf({
-      element: {
-        shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: clawRadius, inner: 0 },
-            { y: clawLen, outer: scaled(1.15, clawRadius), inner: 0 },
-          ],
-        },
+    const armTurned = AutoMovieArchetypeTurned.solid({
+      stations: [
+        { y: 0, radius: clawRadius },
+        { y: clawLen, radius: scaled(1.15, clawRadius) },
+      ],
+      matter: {
         material,
         color: CRAB_COLORS.claws,
         weight: { type: "allocated", share: 0.06 },
       },
+    });
+    const arm: IAutoMoviePartLeaf = {
+      ...armTurned,
       ports: {
-        root: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+        root: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_X),
         elbow: partPort([0, clawLen, 0], "support", PART_FRAMES.Y_TO_POS_X),
       },
-    });
-    const palm = A.leaf({
-      element: {
-        shape: { type: "box", width: scaled(1.5, clawRadius), height: clawLen, depth: scaled(1.2, clawRadius) },
+    };
+    const width: PartMeasure = scaled(1.5, clawRadius);
+    const depth: PartMeasure = scaled(1.2, clawRadius);
+    const tip = partPort([0, scaled(0.5, clawLen), 0], "support");
+    const palmBlock = AutoMovieArchetypeBlock.part({
+      width,
+      height: clawLen,
+      depth,
+      matter: {
         material,
         color: CRAB_COLORS.claws,
         weight: { type: "allocated", share: 0.05 },
       },
+    });
+    const palm: IAutoMoviePartLeaf = {
+      ...palmBlock,
       ports: {
-        base: partPort([0, scaled(-0.5, clawLen), 0], "base", PART_FRAMES.IDENTITY),
-        pin: partPort([0, scaled(0.2, clawLen), 0], "support", PART_FRAMES.Y_TO_POS_X),
+        base: partPort([0, scaled(-0.5, clawLen), 0], "base", PART_FRAMES.Y_TO_POS_X),
+        tip,
+        pin: partPort([0, scaled(0.2, clawLen), scaled(0.9, clawRadius)], "support", PART_FRAMES.Y_TO_POS_X),
       },
       sites: {
         tip: {
-          frame: { xyz: [0, scaled(0.5, clawLen), 0], xyzw: PART_FRAMES.IDENTITY },
-          surface: { type: "round", radius: clawRadius },
+          frame: tip.frame,
+          surface: { type: "rectangle", width, depth },
+          holds: {},
         },
       },
-    });
-    const finger = A.leaf({
-      element: {
-        shape: { type: "box", width: scaled(0.6, clawRadius), height: scaled(0.7, clawLen), depth: scaled(0.6, clawRadius) },
+    };
+    const fingerBlock = AutoMovieArchetypeBlock.part({
+      width: scaled(0.6, clawRadius),
+      height: scaled(0.7, clawLen),
+      depth: scaled(0.6, clawRadius),
+      matter: {
         material,
         color: CRAB_COLORS.claws,
         weight: { type: "allocated", share: 0.02 },
       },
-      ports: {
-        base: partPort([0, scaled(-0.35, clawLen), 0], "base", PART_FRAMES.IDENTITY),
-      },
     });
+    const finger: IAutoMoviePartLeaf = {
+      ...fingerBlock,
+      ports: {
+        tip: partPort([0, scaled(0.35, clawLen), 0], "support"),
+        base: partPort([0, scaled(-0.35, clawLen), 0], "base", PART_FRAMES.Y_TO_POS_X),
+      },
+    };
     const j1: string = `${side}ClawJoint1`;
     const j2: string = `${side}ClawJoint2`;
     const j3: string = `${side}ClawJoint3`;
-    const rootFrame = A.frame({
+    const rootFrame = AutoMovieArchetypePart.frame({
       base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
       pivot: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
     });
-    return A.assemble({
+    return AutoMovieArchetypePart.assemble({
       base: "root",
       uses: {
-        root: A.use(rootFrame),
-        arm: A.use(arm),
-        palm: A.use(palm),
-        finger: A.use(finger),
+        root: AutoMovieArchetypePart.use(rootFrame),
+        arm: AutoMovieArchetypePart.use(arm),
+        palm: AutoMovieArchetypePart.use(palm),
+        finger: AutoMovieArchetypePart.use(finger),
       },
       joins: {
-        [j1]: A.hinge(A.ref("root", "pivot"), A.ref("arm", "root"), [-45, 45]),
-        [j2]: A.hinge(A.ref("arm", "elbow"), A.ref("palm", "base"), [-60, 60]),
-        [j3]: A.hinge(A.ref("palm", "pin"), A.ref("finger", "base"), [0, 50]),
+        [j1]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("root", "pivot"), AutoMovieArchetypePart.ref("arm", "root"), [-45, 45]),
+        [j2]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("arm", "elbow"), AutoMovieArchetypePart.ref("palm", "base"), [-60, 60]),
+        [j3]: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("palm", "pin"), AutoMovieArchetypePart.ref("finger", "base"), [0, 50]),
       },
-      ports: { base: A.ref("root", "base") },
+      ports: {
+        base: AutoMovieArchetypePart.ref("root", "base"),
+        tip: AutoMovieArchetypePart.ref("palm", "tip"),
+        fingerTip: AutoMovieArchetypePart.ref("finger", "tip"),
+      },
       controls: {
         [j1]: { joint: j1 },
         [j2]: { joint: j2 },
         [j3]: { joint: j3 },
       },
-      sites: { tip: A.ref("palm", "tip") },
+      sites: { tip: AutoMovieArchetypePart.ref("palm", "tip") },
     });
   };
 
   const uses: Record<string, IAutoMoviePartUse> = {
-    ground: A.use(ground),
-    shell: A.use(shell),
-    leftClaw: A.use(makeClaw("left")),
-    rightClaw: A.use(makeClaw("right")),
+    ground: AutoMovieArchetypePart.use(ground),
+    shell: AutoMovieArchetypePart.use(shell),
+    leftClaw: AutoMovieArchetypePart.use(makeClaw("left")),
+    rightClaw: AutoMovieArchetypePart.use(makeClaw("right")),
   };
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
-    shellMount: A.fixed(A.ref("ground", "bodyOrigin"), A.ref("shell", "center")),
-    leftClawMount: A.fixed(A.ref("shell", "leftClawRoot"), A.ref("leftClaw", "base")),
-    rightClawMount: A.fixed(A.ref("shell", "rightClawRoot"), A.ref("rightClaw", "base")),
+    shellMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("ground", "bodyOrigin"), AutoMovieArchetypePart.ref("shell", "center")),
+    leftClawMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("shell", "leftClawRoot"), AutoMovieArchetypePart.ref("leftClaw", "base")),
+    rightClawMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("shell", "rightClawRoot"), AutoMovieArchetypePart.ref("rightClaw", "base")),
   };
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {
-    leftClawJoint1: A.ref("leftClaw", "leftClawJoint1"),
-    leftClawJoint2: A.ref("leftClaw", "leftClawJoint2"),
-    leftClawJoint3: A.ref("leftClaw", "leftClawJoint3"),
-    rightClawJoint1: A.ref("rightClaw", "rightClawJoint1"),
-    rightClawJoint2: A.ref("rightClaw", "rightClawJoint2"),
-    rightClawJoint3: A.ref("rightClaw", "rightClawJoint3"),
+    leftClawJoint1: AutoMovieArchetypePart.ref("leftClaw", "leftClawJoint1"),
+    leftClawJoint2: AutoMovieArchetypePart.ref("leftClaw", "leftClawJoint2"),
+    leftClawJoint3: AutoMovieArchetypePart.ref("leftClaw", "leftClawJoint3"),
+    rightClawJoint1: AutoMovieArchetypePart.ref("rightClaw", "rightClawJoint1"),
+    rightClawJoint2: AutoMovieArchetypePart.ref("rightClaw", "rightClawJoint2"),
+    rightClawJoint3: AutoMovieArchetypePart.ref("rightClaw", "rightClawJoint3"),
+  };
+  const ports: Record<string, IAutoMoviePartRef> = {
+    base: AutoMovieArchetypePart.ref("ground", "base"),
+    leftClawTip: AutoMovieArchetypePart.ref("leftClaw", "tip"),
+    rightClawTip: AutoMovieArchetypePart.ref("rightClaw", "tip"),
+    leftFingerTip: AutoMovieArchetypePart.ref("leftClaw", "fingerTip"),
+    rightFingerTip: AutoMovieArchetypePart.ref("rightClaw", "fingerTip"),
   };
   const sites: Record<string, IAutoMoviePartRef> = {
-    top: A.ref("shell", "top"),
-    leftClawTip: A.ref("leftClaw", "tip"),
-    rightClawTip: A.ref("rightClaw", "tip"),
+    top: AutoMovieArchetypePart.ref("shell", "top"),
+    leftClawTip: AutoMovieArchetypePart.ref("leftClaw", "tip"),
+    rightClawTip: AutoMovieArchetypePart.ref("rightClaw", "tip"),
   };
   const pairs: [string, string][] = [
+    ["leftClawTip", "rightClawTip"],
     ["leftClawJoint1", "rightClawJoint1"],
     ["leftClawJoint2", "rightClawJoint2"],
     ["leftClawJoint3", "rightClawJoint3"],
   ];
 
-  for (let i: number = 1; i <= legPairs; i += 1) {
-    const lk: string = `leftLeg${i}`;
-    const rk: string = `rightLeg${i}`;
-    uses[lk] = A.use(makeWalkingLeg("left", i));
-    uses[rk] = A.use(makeWalkingLeg("right", i));
-    joins[`${lk}Mount`] = A.fixed(A.ref("shell", `${lk}Root`), A.ref(lk, "base"));
-    joins[`${rk}Mount`] = A.fixed(A.ref("shell", `${rk}Root`), A.ref(rk, "base"));
-    controls[`${lk}Joint1`] = A.ref(lk, `${lk}Joint1`);
-    controls[`${lk}Joint2`] = A.ref(lk, `${lk}Joint2`);
-    controls[`${rk}Joint1`] = A.ref(rk, `${rk}Joint1`);
-    controls[`${rk}Joint2`] = A.ref(rk, `${rk}Joint2`);
-    sites[lk] = A.ref(lk, "foot");
-    sites[rk] = A.ref(rk, "foot");
-    pairs.push([`${lk}Joint1`, `${rk}Joint1`], [`${lk}Joint2`, `${rk}Joint2`], [lk, rk]);
-  }
-
-  return A.assemble({
+  return AutoMovieArchetypePart.assemble({
     base: "ground",
     uses,
     joins,
-    ports: { base: A.ref("ground", "base") },
+    ports,
     controls,
     sites,
     totalKg: massKg,
     rig: { symmetries: [declareMirrorSymmetry(pairs)] },
+    groups: [
+      walkingLegPairs({
+        count: input.legPairs ?? 4, body: "shell", side: scaled(0.48, width),
+        height: 0, front: scaled(0.25, width),
+        left: makeWalkingLeg("left"), right: makeWalkingLeg("right"),
+      }),
+    ],
   });
 }

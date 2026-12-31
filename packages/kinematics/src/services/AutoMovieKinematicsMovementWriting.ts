@@ -1,7 +1,9 @@
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
+  IAutoMovieStagedBody,
   IAutoMovieStagedMotion,
+  IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -9,7 +11,7 @@ import type { IMovement } from "../internal/leg-solving/IMovement";
 import type { IPasses } from "../internal/leg-solving/IPasses";
 import type { ITimed } from "../internal/leg-solving/ITimed";
 import type { ILooseRun } from "../internal/loose-running/ILooseRun";
-import { measureStruts as theMeasureStruts } from "../internal/piece-joining/measureStruts";
+import * as measureStrutsModule from "../internal/piece-joining/measureStruts";
 import { standPieces } from "../internal/piece-joining/standPieces";
 import { writeMovement } from "../internal/piece-joining/writeMovement";
 
@@ -32,7 +34,13 @@ export namespace AutoMovieKinematicsMovementWriting {
   export function write(
     timed: ITimed,
     movement: Pick<IMovement, "pieces">,
-    props: { readonly name: string | null; readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[]; readonly end?: number },
+    props: {
+      readonly name: string | null;
+      readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[];
+      readonly end?: number;
+      readonly point?: IAutoMovieStagingDemand.IPoint;
+      readonly ties?: readonly (readonly IAutoMovieStagedBody.ITieChange[])[];
+    },
   ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {
     return writeMovement(timed, movement, props);
   }
@@ -59,14 +67,19 @@ export namespace AutoMovieKinematicsMovementWriting {
    *
    * Such ends are played as they are led, because a tie leads nothing. As long as something on its way moves by
    * itself the simulation holds the length, and that time is left out. The way is read at the moments of the
-   * staging and at the bends of the movement, and not between them.
+   * staging, at the bends of the movement, in the middle between them and at each picture, and the greatest miss
+   * is told. Where these readings show none, the curves of the motion have to prove the time between them.
+   * What they leave open is told as undecided, as the way over a loose part or a derived frame always is.
+   * A tie that nothing read depends on is not asked.
    *
    * @param movement The movement that is played.
+   * @param motion The motion that was written from it. Absent, a draft of it is written once some tie needs a proof.
    */
   export function measureStruts(
     timed: ITimed,
     movement: Pick<IMovement, "pieces" | "masses" | "runs">,
+    motion?: IAutoMovieStagedMotion,
   ): readonly IPasses.IFinding[] {
-    return theMeasureStruts(timed, movement);
+    return measureStrutsModule.measureStruts(timed, movement, motion);
   }
 }

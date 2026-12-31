@@ -45,6 +45,19 @@ function render(
   };
 }
 
+test("Skip draft only delivery setup and reuse parsed command decisions", async () => {
+  const fault = new Error("draft reached browser");
+  await withCaptureProduction({
+    closed: [],
+    newPage: async () => { throw fault; },
+    render: render(async () => assert.fail(), async () => assert.fail()),
+  }, async (production) => {
+    await fs.writeFile(path.join(production.root, "package.json"),
+      JSON.stringify({ automovie: { deliveries: false } }));
+    await assert.rejects(draft(production), /draft reached browser/u);
+  });
+});
+
 test("unwinds browser and server if the observer fails after launch", async () => {
   const fault = new Error("observer");
   const browser = new Error("browser");

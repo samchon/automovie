@@ -8,6 +8,7 @@ import type {
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import { velocityOfLink } from "../frame-moving/velocityOfLink";
+import { sameRigStructure } from "./sameRigStructure";
 
 const { matchRigs, pickRows, prepareWholeRig } = AutoMovieGeometryRigPoseOperations;
 
@@ -27,26 +28,24 @@ export function adoptState(
   rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>,
 ): IAutoMovieStagedState | null {
   if (state === null) return null;
-  const bodies: readonly IAutoMovieStagedState.IBody[] = state.bodies.map((
-    body,
-  ) => {
+  let bodies: IAutoMovieStagedState.IBody[] | undefined;
+  for (let index = 0; index < state.bodies.length; ++index) {
+    const body = state.bodies[index]!;
     const rig: IAutoMovieResolvedRig | null | undefined = rigs[body.id];
     if (
       !rig ||
+      body.partial ||
       body.sample.type !== "present" ||
       rig.digest === body.rig.digest ||
-      wholeDigest(rig) !== wholeDigest(body.rig)
-    )
-      return body;
-    return { ...body, rig, sample: renumber(body.rig, body.sample, rig) };
-  });
-  return bodies.every((body, index) => body === state.bodies[index])
-    ? state
-    : { ...state, bodies };
-}
-
-function wholeDigest({ digest, whole }: IAutoMovieResolvedRig): string {
-  return whole?.digest ?? digest;
+      !sameRigStructure(rig, body.rig)
+    ) {
+      if (bodies) bodies.push(body);
+      continue;
+    }
+    bodies ??= state.bodies.slice(0, index);
+    bodies.push({ ...body, rig, sample: renumber(body.rig, body.sample, rig) });
+  }
+  return bodies ? { ...state, bodies } : state;
 }
 
 function renumber(
@@ -62,13 +61,22 @@ function renumber(
   const rates: Float64Array | null = sample.rates &&
     whole.rates(values, sample.rates);
   const { links, coordinates } = matchRigs(rig, after);
-  const linkOf = (link: number): number => links.indexOf(link);
-  const couplingOf = (coupling: number): number =>
-    (after.rig.couplings ?? []).findIndex(
-      ({ id }) => id === before.rig.couplings![coupling]!.id,
-    );
+  const mapped = new Map<number, number>();
+  if (sample.parted?.length) links.forEach((link, index) => {
+    if (!mapped.has(link)) mapped.set(link, index);
+  });
+  const linkOf = (link: number): number => mapped.get(link) ?? -1;
+  const couplings = new Map<string, number>();
+  if (sample.opened?.length) after.rig.couplings?.forEach(({ id }, i) => couplings.set(id, i));
+  const couplingOf = (coupling: number): number => couplings.get(before.rig.couplings![coupling]!.id) ?? -1;
+  const remembered = sample.ties && new Map(sample.ties.map((state, index) =>
+    [before.rig.couplings![index]!.id, state]));
   return {
     ...sample,
+    ...(remembered && {
+      ties: (after.rig.couplings ?? []).map(({ id }) =>
+        remembered.get(id) ?? { engaged: true, at: 0, caught: null }),
+    }),
     values: pickRows(values, coordinates, 1),
     rates: rates && pickRows(rates, coordinates, 1),
     frames: pickRows(frames, links, 7),

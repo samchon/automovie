@@ -54,6 +54,25 @@ export interface IAutoMovieModelDraw<
   fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
 
   /**
+   * Independent sequences of distinct nonnegative integer labels.
+   *
+   * Check each sequence in order. Report an invalid label or each repetition
+   * after the first valid occurrence at its zero-based index. Findings leave
+   * the labels and the draw's measurements unchanged.
+   */
+  distinctLabels?: readonly IAutoMovieModelDraw.IDistinctLabels[];
+
+  /**
+   * Additional inputs and rows selected before choosing options.
+   *
+   * Apply enabled clauses in order after the shared fields. The first
+   * stated value and first limit win. Report conflicting values and
+   * duplicate limits at the later declaration. A shared fixed input that
+   * belongs only to inactive clauses is reported and left out.
+   */
+  clauses?: readonly IAutoMovieModelDraw.IClause<Dimension>[];
+
+  /**
    * Bind dimensions to measures of what carries the model by its `attachment`, by
    * the names that the carrier gives them. A model has its own dimensions and its
    * `mass`, and a person the fields of `IAutoMovieBodyMeasure`.
@@ -72,7 +91,12 @@ export interface IAutoMovieModelDraw<
    * An author value outside one is taken with a warning. It is an error only on the
    * wrong side of zero for the range, or where a count is no whole number.
    */
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<Dimension>>>>;
+  bands?: Readonly<Partial<Record<
+    Dimension,
+    | IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>
+    | IAutoMovieModelValue
+    | IAutoMovieModelFigures<Dimension>
+  >>>;
 
   /**
    * What an author value has to meet. A limit is never drawn from, and beside a band,
@@ -97,6 +121,7 @@ export interface IAutoMovieModelDraw<
     | IAutoMovieModelLaw<Dimension>
     | IAutoMovieModelDeclaration.IArithmetic<Dimension>
     | IAutoMovieModelDeclaration.IFunction<Dimension>
+    | IAutoMovieModelDeclaration.IOrdered<Dimension>
     | IAutoMovieModelDeclaration.IMeasure<Dimension>
   >>>;
 
@@ -107,4 +132,29 @@ export interface IAutoMovieModelDraw<
    * dimensions after resolution and tell a violation without redrawing.
    */
   constraints?: readonly IAutoMovieModelConstraint<Dimension>[];
+}
+
+export namespace IAutoMovieModelDraw {
+  /** Labels authored together at one input. */
+  export interface IDistinctLabels {
+    /** Input path relative to the draw, before the label index. */
+    readonly path: readonly (string | number)[];
+    /** Each label must be a nonnegative safe integer unique within this list. */
+    readonly values: readonly number[];
+  }
+
+  /** Measurements and constraints that apply together. */
+  export interface IClause<Dimension extends string = string> {
+    /**
+     * Unitless constant expression. One includes the clause and zero omits it.
+     * Any other result reports a finding and omits the clause.
+     */
+    readonly enabled: IAutoMovieModelDeclaration.IExpression<never>;
+    /** Values omitted without a finding when the clause is inactive. */
+    readonly fixed?: IAutoMovieModelDraw<Dimension>["fixed"];
+    /** Additional measurement limits, including required inputs. */
+    readonly limits?: IAutoMovieModelDraw<Dimension>["limits"];
+    /** Rows appended after the shared constraints. */
+    readonly constraints?: readonly IAutoMovieModelConstraint<Dimension>[];
+  }
 }

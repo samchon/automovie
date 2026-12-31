@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
-import type { IAutoMovieNumberSum } from "../number/IAutoMovieNumberSum";
 import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
@@ -68,16 +67,22 @@ export namespace IAutoMovieStagingAimFrame {
     readonly count: number | IWinding;
   }
 
-  /** A supplemental goal, omitted when the short arc alone reaches the heading. */
+  /**
+   * A supplemental goal, omitted when the short arc alone reaches the heading.
+   *
+   * Both angles are read where the goal stands, with its manners and shared names, before the
+   * turns are counted. Until then its id is taken, so no other statement in its scope may have
+   * it. An omitted goal cannot be named.
+   */
   export interface IWinding {
     /** The variant. */
     readonly type: "winding";
 
     /** Unwrapped starting angle in degrees. */
-    readonly from: number | IAutoMovieNumberSum;
+    readonly from: IAutoMovieStagingNumber;
 
-    /** Unwrapped final angle. Half turns stay in the short arc. */
-    readonly to: number | IAutoMovieNumberSum;
+    /** Unwrapped final angle in degrees. Half turns stay in the short arc. */
+    readonly to: IAutoMovieStagingNumber;
   }
 
   /** Turns that are made before the wanted attitude. */

@@ -1,8 +1,10 @@
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
+import { keepsForces } from "./keepsForces";
 import { prepareArc } from "./prepareArc";
 import { readPull } from "./readPull";
+import { tellStiff } from "./tellStiff";
 
 /** Share of a step below which what is left before a mark is taken along. */
 const REST: number = 1 / 1024;
@@ -11,35 +13,41 @@ const REST: number = 1 / 1024;
  * Move a body that meets nothing for one step.
  *
  * Under its weight alone the step is the whole time, as one parabola. Forces that depend on place, speed or time
- * are followed from picture to picture and up to each second at which they jump.
+ * are followed from picture to picture, or in the shorter steps that the case asks for, and up to each second at which
+ * they jump.
  *
  * @param state About the centre of mass at the begin.
  */
 export function stepFreely(
-  given: Pick<IFlightCase, "body" | "mass" | "gravity" | "outside" | "sway"> &
-    Partial<Pick<IFlightCase, "report">>,
+  given: Pick<IFlightCase, "body" | "mass" | "gravity" | "outside" | "sway" | "work"> &
+    Partial<Pick<IFlightCase, "report" | "fineness">>,
   state: Float64Array,
   start: number,
-  end: number,
+  room: number,
 ): IFlightWay {
-  const { outside, sway, report } = given;
-  const room: number = outside
-    ? Math.min(end, outside.jumps.find((jump) => jump > start) ?? end)
-    : end;
+  const { outside, sway, report, fineness = 1 } = given;
+  // fallFreely has already split the movement at every push.
+  const free = outside?.freeFrom !== undefined && start >= outside.freeFrom;
+  const duration = room - start;
+  const picture = fineness * PICTURE;
+  // An even field can remain after the last changing force. A load
+  // on only some links may still turn the body, so check its moment
+  // along the proposed arc before omitting the intermediate steps.
+  if (outside && !free && duration > picture && given.body.firm && outside.changes &&
+      (outside.even || (outside.evenFrom !== undefined && start >= outside.evenFrom))) {
+    const { pull, twist, stiffError } = readPull(given, state, start, duration, duration);
+    if (stiffError === 0 && twist.every((value) => value === 0)) {
+      const whole = prepareArc({ state, start, end: room, pull, twist, sway });
+      if (keepsForces(given, whole)) return whole;
+    }
+  }
   const { length, pull, twist, stiffError } = readPull(
-    given,
+    free ? { ...given, outside: null } : given,
     state,
     start,
-    outside ? Math.min(PICTURE, room - start) : room - start,
+    outside && !free ? Math.min(picture, duration) : duration,
   );
-  if (stiffError > 0 && report && report.once("stiff"))
-    report.tell(
-      "undecided",
-      stiffError,
-      "an external force whose spatial stiffness settles within the minimum flight step",
-      `At second ${start.toPrecision(4)}, the external force exceeded the stiffness step bound by ${stiffError.toPrecision(4)} m even at the minimum step (${length.toPrecision(4)} s); the step was accepted with that residual.`,
-      "Soften the external force gradient or simulate the body with AutoMoviePhysicsLooseSimulation.",
-    );
+  if (report) tellStiff(report, start, length, stiffError);
   return prepareArc({
     state,
     start,

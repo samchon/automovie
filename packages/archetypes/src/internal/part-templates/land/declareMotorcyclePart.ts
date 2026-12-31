@@ -1,10 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeMotorcycle as Motorcycle } from "../../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
-import { quotient } from "../../authored-measures/quotient";
+import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import { figureOptions } from "../../authored-measures/figureOptions";
+import { ellipsePoints } from "../../object-parts/ellipsePoints";
 import { MOTORCYCLE_FEET } from "../../vehicle-structures/MOTORCYCLE_FEET";
 import { MOTORCYCLE_MODELS } from "../../vehicle-structures/MOTORCYCLE_MODELS";
 import { MOTORCYCLE_REFERENCE } from "../../vehicle-structures/MOTORCYCLE_REFERENCE";
+import { MOTORCYCLE_UNITS } from "../../vehicle-structures/MOTORCYCLE_UNITS";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -13,7 +15,7 @@ import type { PartPoint } from "../mechanism/PartPoint";
 import { barSolid } from "../mechanism/barSolid";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { catalogued } from "../mechanism/catalogued";
+import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { gripContact } from "../mechanism/gripContact";
@@ -22,10 +24,11 @@ import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { plus } from "../mechanism/plus";
 import { pointContact } from "../mechanism/pointContact";
-import { product } from "../mechanism/product";
+import { passedOn } from "../mechanism/passedOn";
 import { rollingWheel } from "../mechanism/rollingWheel";
 import { seatContact } from "../mechanism/seatContact";
 import { sized } from "../mechanism/sized";
+import { spokeCount } from "../mechanism/spokeCount";
 import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
@@ -46,20 +49,42 @@ const SIDES = [["left", 1], ["right", -1]] as const;
  * Declare a motorcycle or a scooter on its wheels with its front toward `+Z` and the middle of its
  * wheelbase over the origin.
  */
-export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMoviePartAssembly {
+export function declareMotorcyclePart(params: AutoMovieArchetypeMotorcycle.IPartParams): IAutoMoviePartAssembly {
   const { kind, model, feet = MOTORCYCLE_FEET[kind], build, spokes = 10, drawings, ...stated } = params;
-  const form: Motorcycle.IBuild = { ...Motorcycle.BUILD, ...build };
+  const form: AutoMovieArchetypeMotorcycle.IBuild = { ...AutoMovieArchetypeMotorcycle.BUILD, ...build };
   const board: boolean = feet === "board";
-  const size = sized<Motorcycle.Dimension>(
+  const { lean: _lean, ...frame } = MOTORCYCLE_REFERENCE.both;
+  const { pegRadius, ...contacts } = AutoMovieArchetypeMotorcycle.REFERENCE.motorcycle;
+  return declareDrawnPart<AutoMovieArchetypeMotorcycle.Dimension>(
     {
-      ...MOTORCYCLE_REFERENCE.both,
-      ...MOTORCYCLE_REFERENCE[feet],
-      ...Motorcycle.REFERENCE.motorcycle,
-      footrestHeight: Motorcycle.REFERENCE[kind].footrestHeight,
-      ...catalogued<Partial<Record<Motorcycle.Dimension, number>>>(MOTORCYCLE_MODELS[kind], model),
+      family: "motorcycle",
+      units: MOTORCYCLE_UNITS,
+      choices: {
+        model: {
+          value: model ?? (kind === "scooter" ? "pcx125" : "cb500Hornet"),
+          options: figureOptions<AutoMovieArchetypeMotorcycle.Dimension>(MOTORCYCLE_MODELS[kind]),
+        },
+        feet: { value: feet, options: { pegs: {}, board: {} } },
+      },
     },
-    stated,
+    sized<AutoMovieArchetypeMotorcycle.Dimension>({
+      ...frame,
+      ...MOTORCYCLE_REFERENCE[feet],
+      ...contacts,
+      ...(board ? {} : { pegRadius }),
+      footrestHeight: AutoMovieArchetypeMotorcycle.REFERENCE[kind].footrestHeight,
+    }, stated),
+    (size) => machine(size, board, form, spokes, drawings),
   );
+}
+
+function machine(
+  size: Readonly<Record<AutoMovieArchetypeMotorcycle.Dimension, PartMeasure>>,
+  board: boolean,
+  form: AutoMovieArchetypeMotorcycle.IBuild,
+  spokes: number,
+  drawings: AutoMovieArchetypeMotorcycle.IPartParams["drawings"],
+): IAutoMoviePartAssembly {
   const { trail, rake, seatHeight, seatWidth, seatDepth, seatThickness, tyreGap } = size;
   const { bodyWidth, footrestHeight, gripLength, stemShown } = size;
   const frontRadius: PartMeasure = times(0.5, size.frontWheelDiameter);
@@ -74,20 +99,20 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
   const aside = (at: PartPoint, x: PartMeasure): PartPoint => [plus(at[0], x), at[1], at[2]];
 
   // The steering axis leans back from the ground, the trail ahead of the front tyre's contact.
-  const rise: PartMeasure = { function: "cos", of: rake };
-  const run: PartMeasure = { function: "sin", of: rake };
-  const upAlong = (from: PartPoint, distance: PartMeasure): PartPoint => [
-    from[0],
-    plus(from[1], product(distance, rise)),
-    minus(from[2], product(distance, run)),
-  ];
+  const fit = ellipsePoints("motorcycleFork");
+  const axis = ellipsePoints("motorcycleSteering");
+  const upAlong = (id: string, from: PartPoint, distance: PartMeasure): PartPoint => {
+    const { x, y } = axis.at(id, distance, distance, rake);
+    return [from[0], plus(from[1], x), minus(from[2], y)];
+  };
   const ground: PartPoint = [0, 0, plus(front, trail)];
-  /** A place on the steering axis, so far from the ground. */
-  const steerer = (distance: PartMeasure): PartPoint => upAlong(ground, distance);
+  const steerer = (id: string, distance: PartMeasure): PartPoint => upAlong(id, ground, distance);
   const bars: PartPoint = [0, plus(seatHeight, size.forkRise), minus(front, size.forkBack)];
-  // Where the plane of the handlebar and the front axle, both square to the axis, meet it.
-  const top: PartMeasure = plus(product(bars[1], rise), product(plus(size.forkBack, trail), run));
-  const low: PartMeasure = plus(product(frontRadius, rise), product(trail, run));
+  // Project the upright and rearward distances onto the steering axis.
+  const bar = fit.at("bar", bars[1], plus(size.forkBack, trail), rake);
+  const axle = fit.at("axle", frontRadius, trail, rake);
+  const top = plus(bar.x, bar.y);
+  const low = plus(axle.x, axle.y);
 
   const frontAxle: PartPoint = [0, frontRadius, front];
   const rearAxle: PartPoint = [0, rearRadius, rear];
@@ -100,14 +125,16 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
   const boardUnder: PartMeasure = minus(footrestHeight, size.boardThickness);
   // The legs of a fork end over the tyre where a shield stands behind it.
   const leg: PartMeasure = board ? plus(frontRadius, tyreGap, stay) : minus(top, low);
-  const crown: PartPoint = upAlong(frontAxle, leg);
+  const crown: PartPoint = upAlong("crown", frontAxle, leg);
   // The head tube begins where the axis comes free of the shield.
   const throat: PartMeasure = board
-    ? product(minus(plus(trail, frontRadius, tyreGap), size.shieldGap), quotient(1, run))
+    ? { dimension: "shieldLength" }
     : minus(top, stemShown, size.headTube);
   const collar: PartMeasure = minus(top, stemShown);
-  const headFoot: PartPoint = steerer(throat);
-  const headMiddle: PartPoint = steerer(times(0.5, plus(throat, collar)));
+  const headFoot = steerer("foot", throat);
+  const head = steerer("top", top);
+  const riser = steerer("riser", minus(top, times(0.5, stemShown)));
+  const headMiddle: PartPoint = steerer("middle", times(0.5, plus(throat, collar)));
   const shieldStation: PartMeasure = minus(frontEnd, times(0.5, size.shieldThickness));
 
   const rod = (
@@ -136,7 +163,7 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
     radius: PartMeasure,
     width: PartMeasure,
     rim: PartMeasure,
-    tyre: typeof BODY,
+    tyre: ReturnType<typeof heft<number>>,
   ) => ({
     centre,
     radius,
@@ -177,7 +204,7 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
       BY_VOLUME,
     ),
     rearAxle: crossing("aluminium", spindle, rearAxle, plus(rearLeg, stay)),
-    headTube: rod("steel", tube, headFoot, steerer(collar)),
+    headTube: rod("steel", tube, headFoot, steerer("collar", collar)),
     // Out of the body under the seat, or out of the shield.
     neck: board
       ? rod("steel", tube, [0, headFoot[1], shieldStation], headMiddle)
@@ -194,10 +221,10 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
       "steel",
       spindle,
       crown,
-      steerer(board ? plus(low, leg, stay) : minus(top, times(0.5, stemShown))),
+      board ? steerer("shoulder", plus(low, leg, stay)) : riser,
     ),
-    stem: rod("steel", spindle, headMiddle, steerer(top)),
-    riser: rod("steel", spindle, steerer(minus(top, times(0.5, stemShown))), bars),
+    stem: rod("steel", spindle, headMiddle, head),
+    riser: rod("steel", spindle, riser, bars),
     handlebar: crossing("steel", grip, bars, times(0.5, size.width)),
   };
   const grips: Record<string, IPartContact> = {};
@@ -217,7 +244,7 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
     grips[`${side}Grip`] = gripContact(
       gripLength,
       grip,
-      aside(bars, times(0.5 * sign, minus(size.width, gripLength))),
+      aside(bars, times(times(0.5, sign), minus(size.width, gripLength))),
       facing("+y", sign > 0 ? "+x" : "-x"),
     );
   }
@@ -240,24 +267,24 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
     );
     Object.assign(solids, lamps.front);
     // From the crown of the fork up into the head tube.
-    steered.lowerStem = rod("steel", spindle, steerer(plus(low, leg)), headMiddle);
+    steered.lowerStem = rod("steel", spindle, steerer("lowerStem", plus(low, leg)), headMiddle);
     const middle: PartPoint = [0, footrestHeight, times(0.5, plus(bodyFront, shieldBack))];
     sites.floorboard = padContact([boardWidth, depth], middle, upward);
     for (const [side, sign] of SIDES)
-      sites[`${side}Floorboard`] = pointContact(aside(middle, times(0.25 * sign, boardWidth)), upward);
+      sites[`${side}Floorboard`] = pointContact(aside(middle, times(times(0.25, sign), boardWidth)), upward);
   } else {
     const { pegRadius, pegLength } = size;
     const { clear, depth } = form.footrest;
     Object.assign(steered, lamps.front);
     for (const [side, sign] of SIDES) {
       const root: PartPoint = [
-        times(0.5 * sign, bodyWidth),
+        times(times(0.5, sign), bodyWidth),
         minus(footrestHeight, pegRadius),
         plus(seated, size.pegAhead),
       ];
       solids[`${side}Peg`] = rod("steel", pegRadius, root, aside(root, times(sign, pegLength)));
       sites[`${side}Footrest`] = padContact(
-        [minus(pegLength, 2 * clear), depth],
+        [minus(pegLength, times(2, clear)), depth],
         [
           plus(root[0], times(sign, plus(times(0.5, pegLength), clear))),
           footrestHeight,
@@ -266,21 +293,21 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
         upward,
       );
       sites[`${side}Flank`] = pointContact(
-        [times(0.5 * sign, seatWidth), minus(seatHeight, times(0.5, seatThickness)), seated],
+        [times(times(0.5, sign), seatWidth), minus(seatHeight, times(0.5, seatThickness)), seated],
         facing(sign > 0 ? "+x" : "-x", "+z"),
       );
     }
   }
 
   const lock: PartMeasure = size.steeringLock;
-  return declareMechanismPart({
+  const motorcycle = declareMechanismPart({
     members: {
       body: { solids, sites },
       // The fork in the head tube of the frame, to the left with a positive turn.
       steering: {
         joint: {
           type: "hinge",
-          at: steerer(top),
+          at: head,
           turn: tilted("x", times(-1, rake)),
           range: [times(-1, lock), lock],
           home: 0,
@@ -301,8 +328,10 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
     channels: lamps.channels,
     lights: lamps.lights,
     outputs: lamps.outputs,
+    opposed: ["steering"],
     pairs: [
       ["leftGrip", "rightGrip"],
+      ["indicatorLeft", "indicatorRight"],
       ...(board
         ? ([["leftFloorboard", "rightFloorboard"]] as const)
         : ([
@@ -310,7 +339,22 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
             ["leftFlank", "rightFlank"],
           ] as const)),
     ],
+    counts: { spokes: spokeCount(spokes) },
     totalKg: size.mass,
     drawings,
   });
+  const steeredPart = axis.bind(motorcycle);
+  return fit.bind(board ? passedOn(steeredPart, {
+    bindings: {
+      shieldRun: minus(plus(trail, frontRadius, tyreGap), size.shieldGap),
+      forkAngle: rake,
+    },
+    draw: {
+      family: "scooterShield",
+      units: { shieldRun: "m", forkAngle: "degrees", shieldLength: "m" },
+      laws: {
+        shieldLength: { type: "incline", projection: "shieldRun", angle: "forkAngle", axis: "across" },
+      },
+    },
+  }) : steeredPart);
 }

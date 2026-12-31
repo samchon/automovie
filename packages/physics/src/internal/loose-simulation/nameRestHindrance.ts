@@ -1,5 +1,6 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { isFixedCurve } from "../influence/isFixedCurve";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseRule } from "./ILooseRule";
@@ -24,6 +25,8 @@ export function nameRestHindrance(
   longest: number,
 ): string | null {
   if (props.changes.length) return "a change of the cloth";
+  if (props.supports?.some(({ during, closes = 0 }) =>
+    during.start + closes <= start && start < during.end)) return "a fitted sheet support";
   if (props.laws.length || laws.length || pushes.length)
     return "a law beside its weight";
   if (rigids.length) return "a body that is moved with it";
@@ -62,9 +65,7 @@ export function nameRestHindrance(
 }
 
 function still(curve: IAutoMovieStagedCurve | null): boolean {
-  return curve !== null &&
-    curve.times.length === 2 &&
-    curve.coefficients.every((value, k) => k % 4 === 0 || value === 0);
+  return curve !== null && isFixedCurve(curve);
 }
 
 function firm(rule: ILooseRule): boolean {

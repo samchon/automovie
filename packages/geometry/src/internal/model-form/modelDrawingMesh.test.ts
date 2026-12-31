@@ -1,9 +1,35 @@
-import type { IAutoMovieConstructionLoft } from "@automovie/interface";
+import type { IAutoMovieConstructionLoft, IAutoMovieModelDrawing } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { modelDrawingMesh } from "./modelDrawingMesh";
+
+test("lofts signed elliptic sections with marked corners and curves between stations", () => {
+  const form = (outline: IAutoMovieModelDrawing.ISection["outline"]): IAutoMovieModelDrawing.ILoft => ({
+    type: "loft", name: "crown", axis: { type: "level", origin: null },
+    loops: [{ name: "rim", sections: [
+      { station: 0, outline, curve: { quarter: "end", segments: 3 } },
+      { station: 0.1, outline },
+    ] }],
+  });
+  const base = { center: { x: 0, y: 0 }, radii: { x: 0.02, y: 0.01 }, from: 0 };
+  const start = { mark: "a", corner: true };
+  const end = { mark: "b", corner: true };
+  const half = form([
+    { ...base, to: -180, segments: 2, start, end },
+    { point: [-0.02, 0.02], corner: true }, { point: [0.02, 0.02], corner: true },
+  ]);
+  const explicit = form([
+    { point: [0.02, 0], ...start }, { point: [0, -0.01] }, { point: [-0.02, 0], ...end },
+    { point: [-0.02, 0.02], corner: true }, { point: [0.02, 0.02], corner: true },
+  ]);
+  assert.deepEqual(modelDrawingMesh(half), modelDrawingMesh(explicit));
+  const closed = modelDrawingMesh(form([{ ...base, to: 360, segments: 8 }]));
+  assert.ok(inspectMeshTopology(closed).watertight);
+  assert.throws(() => modelDrawingMesh(form([{ ...base, to: 360, end }])), /whole ellipse/);
+  assert.throws(() => modelDrawingMesh(form([{ ...base, to: 360, segments: 2 ** 31 }])), /budget/);
+});
 
 function loop(name: string, size: number): IAutoMovieConstructionLoft.ILoop {
   return {

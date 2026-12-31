@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
+import type { AutoMovieArchetypeRhythmicBall } from "../models/gym/AutoMovieArchetypeRhythmicBall";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { EXERCISE_BALL_DRESSES } from "../ball-equipment/EXERCISE_BALL_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -16,6 +16,7 @@ export function declareRhythmicBallPart({
   massKg = 0.41,
   material = "rubber",
   color = TRAINING_COLORS.rhythmicBall.ball,
+  drawing = dressOf(EXERCISE_BALL_DRESSES.air, "ball"),
   ...traits
 }: AutoMovieArchetypeRhythmicBall.IPartParams = {}): IAutoMoviePartAssembly {
   return declareRestingBall({
@@ -26,7 +27,7 @@ export function declareRhythmicBallPart({
     material,
     hollow: true,
     color,
-    drawing: dressOf(EXERCISE_BALL_DRESSES.air, "ball"),
+    drawing,
     sites: {
       push: { turn: PART_FRAMES.Y_TO_NEG_Y, surface: { type: "point" } },
     },

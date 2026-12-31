@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDart } from "../../models/sport/equipment/AutoMovieArchetypeDart";
+import type { AutoMovieArchetypeDart } from "../models/sport/equipment/AutoMovieArchetypeDart";
 
 /**
  * What a dart measures where its author says nothing: the middle of each range

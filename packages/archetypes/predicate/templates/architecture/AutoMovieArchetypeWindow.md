@@ -1,0 +1,9 @@
+# src/templates/architecture/AutoMovieArchetypeWindow.ts#AutoMovieArchetypeWindow.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeWindow.part` delegates once to `src/internal/templates/window/declareWindowPart.ts#declareWindowPart` and reads static tables from `src/internal/templates/window/WINDOW_CONSTANTS.ts` (single export `WINDOW_CONSTANTS`). The public template and its two-file helper folder import only `@automovie/interface` types, public primitives (`AutoMovieArchetypeContact`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeFinish`), and the sibling constants file, using `import type` for `AutoMovieArchetypeWindow` with zero runtime cycles, zero cross-template imports, zero legacy `part-templates/` wrappers, and no `Math.*`.
+
+`declareWindowPart` selects sash layout from `WINDOW_SASHES[kind]`, merges `build` (including `handle`) and `colors` over `WINDOW_BUILD` and `WINDOW_COLORS`, and emits `AutoMovieArchetypeDraw` declarations with `WINDOW_UNITS`, conditional `WINDOW_BANDS[kind]` (when walled), handle-height constraints, `stilesWidth`/`railsHeight` laws, and explicit limits. It declares `frame` solids (omitting the lower wall solid without `sillHeight` and fixed sash solids for `casement`), `sash` solids including glass pane, handle, and mounts with `AutoMovieArchetypeFinish` drawings, `mount`, `sillEdge`, `aperture`, and riding `grip` sites, and a `hinge` (`casement`) or `slide` (`hung` / `sliding`) joint. When `fractureEnergy` is provided, it attaches `flight.outcome.fracture` and the `shards` fragment targeting `sash/pane`. Geometry, fit, mass, travel, fracture splitting, and limit findings belong to the compiler and geometry/physics engines.
+
+- satisfied: true

@@ -4,6 +4,8 @@ import type {
   IAutoMovieRecoveryMeshSections,
 } from "../contracts";
 
+import { indexRecoveryCriticalHeights } from "./indexRecoveryCriticalHeights";
+
 /**
  * Put one cut below and one above each critical height, in millimetres.
  *
@@ -20,24 +22,24 @@ import type {
  *   are taken out.
  * @param diagnostics Receives one line for each unsupported vertex.
  * @param topologyGaps Receives the bracket of each unsupported vertex.
+ * @param bounds Extra heights of the current slab or seed, in millimetres.
  */
 export function prepareRecoveryCriticalBrackets(
   criticals: IAutoMovieMeshCriticalVertex[],
-  heights: readonly number[],
-  levels: Set<number>,
+  heights: readonly number[] | ReturnType<typeof indexRecoveryCriticalHeights>,
+  levels: Set<number> | null,
   diagnostics: string[],
   topologyGaps: IAutoMovieRecoveryMeshSections["topologyGaps"],
+  bounds: readonly number[] = [],
 ): IAutoMovieRecoveryCriticalBracketsPreparation.IResult {
   const unsupportedVertices: Set<number> = new Set();
   const bracketed: IAutoMovieRecoveryCriticalBracketsPreparation.IResult["bracketed"] = [];
-  const ends: number[] = [
-    ...new Set([...heights, ...criticals.map((
-      { level }: IAutoMovieMeshCriticalVertex,
-    ): number => level)]),
-  ].sort((a: number, b: number): number => a - b);
-  const places: Map<number, number> = new Map(
-    ends.map((height: number, i: number): [number, number] => [height, i]),
-  );
+  const { ends, places } = "places" in heights
+    ? heights
+    : indexRecoveryCriticalHeights([
+        ...heights,
+        ...criticals.map(({ level }: IAutoMovieMeshCriticalVertex): number => level),
+      ]);
   function refuse(
     event: IAutoMovieMeshCriticalVertex,
     before: number,
@@ -50,8 +52,14 @@ export function prepareRecoveryCriticalBrackets(
   }
   for (const event of criticals) {
     const at: number = places.get(event.level)!;
-    const lower: number | undefined = ends[at - 1],
+    let lower: number | undefined = ends[at - 1],
       upper: number | undefined = ends[at + 1];
+    for (const bound of bounds) {
+      if (bound < event.level && (lower === undefined || bound > lower))
+        lower = bound;
+      if (bound > event.level && (upper === undefined || bound < upper))
+        upper = bound;
+    }
     const below: number = lower === undefined
       ? upper! - event.level
       : event.level - lower,
@@ -72,16 +80,25 @@ export function prepareRecoveryCriticalBrackets(
       );
       continue;
     }
-    levels.add(before);
-    levels.add(after);
+    levels?.add(before);
+    levels?.add(after);
     bracketed.push({ event, before, after });
     if (!event.manifold && !event.border)
       refuse(event, before, after, `The faces around the vertex at ${event.level} mm form neither a closed nor an open fan`);
   }
   // Critical bracket cuts replace nominal stations inside their physical interval.
   // Their incident loop numbers therefore address the actual adjacent saved pair.
-  for (const bracket of bracketed)
-    for (const level of levels)
-      if (level > bracket.before && level < bracket.after) levels.delete(level);
+  if (levels && bracketed.length > 0) {
+    const ordered = bracketed.slice().sort((a, b): number => a.before - b.before);
+    let cursor: number = 0;
+    let through: number = -Infinity;
+    for (const level of [...levels].sort((a, b): number => a - b)) {
+      while (cursor < ordered.length && ordered[cursor]!.before < level) {
+        through = Math.max(through, ordered[cursor]!.after);
+        ++cursor;
+      }
+      if (level < through) levels.delete(level);
+    }
+  }
   return { unsupportedVertices, bracketed };
 }

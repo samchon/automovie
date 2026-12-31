@@ -1,26 +1,31 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
+import { AutoMovieArchetypeFryingPan } from "../../templates/props/AutoMovieArchetypeFryingPan";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { partReaches } from "./internal/partReaches";
 import { spanPromise } from "./internal/spanPromise";
 
-const { handleLength, handleRise } = AutoMovieArchetypeFryingPan.REFERENCE;
+const { handleLength, handleRise, diameter, floorDiameter, wallThickness } = AutoMovieArchetypeFryingPan.REFERENCE;
+const { root } = AutoMovieArchetypeFryingPan.BUILD;
 
 /** The angle the long handle climbs above the horizontal, degrees. */
 const HANDLE_LEAN: number =
-  (AutoMovieGeometryMath.atan2(handleRise, handleLength) * 180) / Math.PI;
+  (AutoMovieGeometryMath.atan2(
+    handleRise,
+    0.5 * diameter - wallThickness + handleLength - (0.5 * floorDiameter + wallThickness + root * (0.5 * diameter - 0.5 * floorDiameter - wallThickness) - 0.5 * wallThickness),
+  ) * 180) / Math.PI;
 
 /** What a cook needs of a sloped skillet. */
 export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
   "frying-pan-resting": {
-    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFryingPan.part({ ...AutoMovieArchetypeFryingPan.REFERENCE, kg: AutoMovieArchetypeFryingPan.REFERENCE.mass }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
-      spanPromise("x", "diameter", ["floor", "wall"]),
-      spanPromise("y", "depth", ["floor", "wall"]),
-      spanPromise("z", "diameter", ["floor", "wall"]),
+      spanPromise("x", "diameter", ["pan"]),
+      spanPromise("y", "depth", ["pan"]),
+      spanPromise("z", "diameter", ["pan"]),
       {
         name: "the pan weighs its mass",
         read: { type: "mass" },
@@ -39,7 +44,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the handle climbs handleRise over its handleLength run",
+        name: "the handle climbs handleRise over its run from the wall",
         read: { type: "angle", from: { site: "grip", axis: "x" }, to: "z" },
         equals: HANDLE_LEAN,
         within: 1e-6,
@@ -60,11 +65,11 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the cooking surface lies on the floor's top",
         read: {
           type: "distance",
-          from: { parts: ["floor"], align: { y: "max" } },
+          from: { at: {} },
           to: { site: "inside" },
           along: "y",
         },
-        equals: 0,
+        equals: { read: { type: "dimension", id: "wallThickness" } },
       },
       {
         name: "the cooking surface spans the flat floor",
@@ -85,7 +90,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the handle rises above the rim",
         read: {
           type: "distance",
-          from: { parts: ["wall"], align: { y: "max" } },
+          from: { parts: ["pan"], align: { y: "max" } },
           to: { parts: ["handle"], align: { y: "max" } },
           along: "y",
         },
@@ -104,22 +109,19 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "frying-pan-helper-handle": {
-    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: 0.08, width: 0.11, thickness: 0.01 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFryingPan.part({ ...AutoMovieArchetypeFryingPan.REFERENCE, kg: AutoMovieArchetypeFryingPan.REFERENCE.mass, helperHandle: { length: 0.08, width: 0.11, thickness: 0.01 } }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
-      spanPromise("x", "diameter", ["floor", "wall"]),
+      spanPromise("x", "diameter", ["pan"]),
       {
-        name: "the helper loop reaches its length from the wall, held inside the wall thickness",
+        name: "the helper loop reaches its outer length beyond the sloped wall",
         read: {
           type: "distance",
-          from: { site: "helperGrip" },
-          to: { parts: ["wall"], align: { z: "min" } },
+          from: { parts: ["helperBar"], align: { z: "min" } },
+          to: { at: { z: -(0.5 * floorDiameter + wallThickness + AutoMovieArchetypeFryingPan.BUILD.helper * (0.5 * diameter - 0.5 * floorDiameter - wallThickness)) } },
           along: "z",
         },
-        equals: {
-          read: { type: "dimension", id: "helperHandleLength" },
-          plus: { read: { type: "dimension", id: "wallThickness" }, times: -1 },
-        },
+        equals: { read: { type: "dimension", id: "helperHandleLength" } },
       },
       {
         name: "the helper handle site spans the loop's clear width",
@@ -129,45 +131,45 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "frying-pan-rim-inside-floor": {
-    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE, floorDiameter: 0.28 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFryingPan.part({ ...AutoMovieArchetypeFryingPan.REFERENCE, kg: AutoMovieArchetypeFryingPan.REFERENCE.mass, floorDiameter: 0.28 }), { seed: 1 }),
     faults: "The sloped wall widens from the floor's outer edge to the rim.",
   },
   "frying-pan-negative-diameter": {
-    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE, diameter: -0.1 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFryingPan.part({ ...AutoMovieArchetypeFryingPan.REFERENCE, kg: AutoMovieArchetypeFryingPan.REFERENCE.mass, diameter: -0.1 }), { seed: 1 }),
     faults: "The round rim is the widest part of the bowl.",
   },
   "frying-pan-helper-length-negative": {
-    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: -0.01, width: 0.11, thickness: 0.01 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFryingPan.part({ ...AutoMovieArchetypeFryingPan.REFERENCE, kg: AutoMovieArchetypeFryingPan.REFERENCE.mass, helperHandle: { length: -0.01, width: 0.11, thickness: 0.01 } }), { seed: 1 }),
     faults: "The helper loop reaches beyond the pan wall.",
   },
   "frying-pan-helper-shorter-than-its-end": {
-    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: 0.04, width: 0.11, thickness: 0.01 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFryingPan.part({ ...AutoMovieArchetypeFryingPan.REFERENCE, kg: AutoMovieArchetypeFryingPan.REFERENCE.mass, helperHandle: { length: 0.04, width: 0.11, thickness: 0.01 } }), { seed: 1 }),
     faults: "The helper loop reaches at least the radius of its rounded end.",
   },
   "frying-pan-bracket-below-floor": {
-    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE, wallThickness: 0.05 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFryingPan.part({ ...AutoMovieArchetypeFryingPan.REFERENCE, kg: AutoMovieArchetypeFryingPan.REFERENCE.mass, wallThickness: 0.05 }), { seed: 1 }),
     faults: true,
   },
   "frying-pan-handle-shorter-than-a-hand": {
-    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE, handleLength: 0.09, build: { hold: 0.1 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFryingPan.part({ ...AutoMovieArchetypeFryingPan.REFERENCE, kg: AutoMovieArchetypeFryingPan.REFERENCE.mass, handleLength: 0.09, build: { hold: 0.1 } }), { seed: 1 }),
     faults: "A whole hand fits on the handle beyond its tang.",
   },
   "frying-pan-helper-wider-than-pan": {
-    create: () => AutoMovieArchetypeFryingPan.create({ ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: 0.2, width: 0.3, thickness: 0.01 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFryingPan.part({ ...AutoMovieArchetypeFryingPan.REFERENCE, kg: AutoMovieArchetypeFryingPan.REFERENCE.mass, helperHandle: { length: 0.2, width: 0.3, thickness: 0.01 } }), { seed: 1 }),
     faults: true,
   },
   "frying-pan-small-egg-pan": {
-    create: () => AutoMovieArchetypeFryingPan.create({
+    create: () => asPartCase("case", AutoMovieArchetypeFryingPan.part({
       diameter: 0.14, depth: 0.03, floorDiameter: 0.11, wallThickness: 0.002, handleLength: 0.1, handleRise: 0.01,
-      handleWidth: 0.022, handleThickness: 0.01, mass: 0.3,
+      handleWidth: 0.022, handleThickness: 0.01, kg: 0.3,
       helperHandle: { length: 0.03, width: 0.04, thickness: 0.006 },
       build: { tang: 0.25, root: 0.5, bracket: { from: 0.3, to: 0.7 }, helper: 0.6, hold: 0.07 },
-    }, 1),
+    }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
-      spanPromise("x", "diameter", ["floor", "wall"]),
-      spanPromise("y", "depth", ["floor", "wall"]),
+      spanPromise("x", "diameter", ["pan"]),
+      spanPromise("y", "depth", ["pan"]),
       partReaches("helperGrip", "y", "center", 0.018),
       {
         name: "the hold is what the tang leaves of the handle",

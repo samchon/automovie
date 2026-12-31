@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import type { AutoMovieArchetypeWheelchair } from "../models/vehicles/land/AutoMovieArchetypeWheelchair";
 
 /** Authored colors of a chair's parts, which its author may replace. */
 export const WHEELCHAIR_COLORS: Readonly<Record<AutoMovieArchetypeWheelchair.Colored, string>> = {

@@ -6,8 +6,10 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
+import type { AutoMovieArchetypeHandkerchief } from "../models/props/household/AutoMovieArchetypeHandkerchief";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { quotient } from "../authored-measures/quotient";
+import { sum } from "../authored-measures/sum";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -281,7 +283,7 @@ function declareUnfolding(
   deep: Size,
 ): Pick<IAutoMovieModelDeclaration<Affordance, Dimension>, "joints" | "rig"> {
   const thickness = quantity<Dimension>("thickness");
-  const steps: number = 1 + Math.max(...FOLDS.map(({ step }) => step));
+  const steps = 3;
   return {
     joints: FOLDS.map(
       (
@@ -318,9 +320,9 @@ function declareUnfolding(
         follower: { of: id },
         rows: [
           ...(step > 0 ? [{ leader: 0, follower: 0 }] : []),
-          { leader: step / steps, follower: 0 },
-          { leader: (step + 1) / steps, follower: 180 },
-          ...(step + 1 < steps ? [{ leader: 1, follower: 180 }] : []),
+          { leader: quotient<never>(step, steps), follower: 0 },
+          { leader: quotient<never>(sum<never>(step, 1), steps), follower: 180 },
+          ...(step < 2 ? [{ leader: 1, follower: 180 }] : []),
         ],
       })),
     },

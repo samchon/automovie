@@ -10,6 +10,7 @@ import type {
 
 import { awayAt } from "../curve-writing/awayAt";
 import { fadeCurve } from "../curve-writing/fadeCurve";
+import { lineCurve } from "../curve-writing/lineCurve";
 import { overwriteCurve } from "../curve-writing/overwriteCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import type { IMoving } from "../frame-moving/IMoving";
@@ -25,6 +26,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IPieceChange } from "../piece-joining/IPieceChange";
 import { findPieceChanges } from "../piece-joining/findPieceChanges";
+import { groupPieces } from "../piece-joining/groupPieces";
 import { isMovedOtherwise } from "../piece-joining/isMovedOtherwise";
 import { linkFrame } from "../staging-reporting/linkFrame";
 import type { IRootSection } from "./IRootSection";
@@ -56,12 +58,14 @@ import { rootSections } from "./rootSections";
  *
  * @param led Times in which a root has places of its own although no base states them.
  * @param last What was made last with the same staging and times. Absent, nothing.
+ * @param masses The mass records identifying intervals of free flight.
  */
 export function keepHolders(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   led: readonly IMovement.ILed[],
   last?: IMadeMovement.IKept,
+  masses: readonly IMovement.IMass[] = [],
 ): IAutoMovieStagingResult<IMadeMovement.IKept> {
   const {
     passes,
@@ -72,12 +76,100 @@ export function keepHolders(
     schedule: { seconds },
   } = timed;
   const rawSections: readonly IRootSection[] = rootSections(timed, true);
-  const sections: readonly IRootSection[] = ledSections(rawSections, led);
+  const flights = new Map<number, Map<number, number>>();
+  for (const { leads, load, bodies, interval } of masses) {
+    if (!leads || load !== null || bodies.length !== 1) continue;
+    const body = bodies[0]!;
+    let own = flights.get(body);
+    if (!own) flights.set(body, own = new Map());
+    own.set(interval.start, interval.end);
+  }
+  const roots = ledSections(rawSections, led);
+  const sections: readonly IRootSection[] = flights.size === 0 ? roots : roots.map(
+    (section): IRootSection =>
+      section.holder === -1 && section.by === "base" && section.in === undefined &&
+      flights.get(section.body)?.get(section.interval.start) === section.interval.end
+        ? { ...section, flight: true }
+        : section,
+  );
+  const sectionsByBody: Map<number, IRootSection[]> = new Map();
+  for (let i: number = 0; i < sections.length; ++i) {
+    const sec: IRootSection = sections[i]!;
+    let list = sectionsByBody.get(sec.body);
+    if (list === undefined) {
+      list = [];
+      sectionsByBody.set(sec.body, list);
+    }
+    list.push(sec);
+  }
+  const rawSectionsByBody: Map<number, IRootSection[]> = new Map();
+  for (let i: number = 0; i < rawSections.length; ++i) {
+    const sec: IRootSection = rawSections[i]!;
+    let list = rawSectionsByBody.get(sec.body);
+    if (list === undefined) {
+      list = [];
+      rawSectionsByBody.set(sec.body, list);
+    }
+    list.push(sec);
+  }
+  const sectionSet: ReadonlySet<IRootSection> = new Set(sections);
+  const pieceEndsByBody: Map<number, Set<number>> = new Map();
+  for (let i: number = 0; i < pieces.length; ++i) {
+    const one: IAutoMovieResolvedPieces = pieces[i]!;
+    if (one.interval.start < one.interval.end) {
+      let ends = pieceEndsByBody.get(one.body);
+      if (ends === undefined) {
+        ends = new Set();
+        pieceEndsByBody.set(one.body, ends);
+      }
+      ends.add(one.interval.end);
+    }
+  }
+  const neededRoots: ReadonlySet<number> | null = (() => {
+    if (demand === undefined) return null;
+    const needed: Set<number> = new Set();
+    const stack: number[] = [];
+    for (const { unknown } of demand.unknowns) {
+      if (unknown.root && !needed.has(unknown.body)) {
+        needed.add(unknown.body);
+        stack.push(unknown.body);
+      }
+    }
+    while (stack.length > 0) {
+      const body: number = stack.pop()!;
+      const bodySections = sectionsByBody.get(body);
+      if (bodySections === undefined) continue;
+      for (let i: number = 0; i < bodySections.length; ++i) {
+        const sec: IRootSection = bodySections[i]!;
+        if (sec.holder === -1) continue;
+        const bearer: number = holderLink(staging, body, sec.holder)?.body ?? -1;
+        if (bearer >= 0 && !needed.has(bearer)) {
+          needed.add(bearer);
+          stack.push(bearer);
+        }
+      }
+    }
+    return needed;
+  })();
   const all: IAutoMovieResolvedPieces[] = [...pieces];
-  const givers: readonly (IRootSection | null)[] = pieces.map(giverOf);
-  const inner: readonly (readonly IRootSection[])[] = pieces.map(innerOf);
-  const changes: Map<number, IPieceChange[]> =
-    last === undefined ? new Map() : findPieceChanges(last.given, pieces);
+  // Meeting changes curves alone, so bodies, holders and intervals stay those of `pieces`.
+  const groups = groupPieces(last === undefined ? [] : pieces);
+  const givers: readonly (IRootSection | null)[] = pieces.map((entry) =>
+    neededRoots !== null && !neededRoots.has(entry.body) ? null : giverOf(entry),
+  );
+  const inner: readonly (readonly IRootSection[])[] = pieces.map((entry) =>
+    neededRoots !== null && !neededRoots.has(entry.body) ? [] : innerOf(entry),
+  );
+  const changes: Map<number, IPieceChange[]> = last === undefined
+    ? new Map()
+    : findPieceChanges(
+        neededRoots === null
+          ? last.given
+          : last.given.filter(({ body }) => neededRoots.has(body)),
+        neededRoots === null
+          ? pieces
+          : pieces.filter(({ body }) => neededRoots.has(body)),
+      );
   const order: readonly number[] = [...pieces.keys()].sort(
     (a, b) =>
       pieces[a]!.interval.start - pieces[b]!.interval.start ||
@@ -96,6 +188,7 @@ export function keepHolders(
   }
   for (const index of order) {
     const entry: IAutoMovieResolvedPieces = pieces[index]!;
+    if (neededRoots !== null && !neededRoots.has(entry.body)) continue;
     const old: number =
       last === undefined
         ? -1
@@ -134,14 +227,17 @@ export function keepHolders(
     body,
     interval: { start, end },
   }: IAutoMovieResolvedPieces): readonly IRootSection[] {
-    return sections
-      .filter(
-        (one) =>
-          one.body === body &&
-          start < one.interval.start &&
-          one.interval.start < end,
-      )
-      .sort((a, b) => a.interval.start - b.interval.start);
+    const own = sectionsByBody.get(body);
+    if (own === undefined) return [];
+    const inside: IRootSection[] = [];
+    for (let i: number = 0; i < own.length; ++i) {
+      const one = own[i]!;
+      if (start < one.interval.start && one.interval.start < end)
+        inside.push(one);
+    }
+    if (inside.length > 1)
+      inside.sort((a, b) => a.interval.start - b.interval.start);
+    return inside;
   }
 
   /** Bridge the entry's start seam and any internal section transitions within its holder. */
@@ -166,6 +262,19 @@ export function keepHolders(
     return current;
   }
 
+  /** A catch takes up the incoming speed inside its declared interval. */
+  function catchUntil(section: IRootSection, limit: number): number | null {
+    const index = typeof section.by === "number" ? section.by : section.holder;
+    if (index < 0 || section.flight) return null;
+    const { statement, from } = staging.statements[index]!;
+    const { start, end } = section.interval;
+    if (statement.type !== "relation" || seconds[from] !== start ||
+      timed.struck?.has(index)) return null;
+    const over = statement.begin?.over ?? 0;
+    const until = Math.min(start + over, end, limit);
+    return start < until ? until : null;
+  }
+
   /** Smoothly bridge an internal section start inside a single-holder entry. */
   function meetInner(
     entry: IAutoMovieResolvedPieces,
@@ -178,6 +287,8 @@ export function keepHolders(
     const { body } = entry;
     const second: number = section.interval.start;
     if (entry.place === null || entry.attitude === null) return same;
+    const catchEnd = catchUntil(section, entry.interval.end);
+    const catching = catchEnd !== null;
     // A correction can already be continuous at the handover yet fade
     // afterwards. A complete relative lock reads the corrected arrival,
     // even when the two sections share a single world-space curve.
@@ -195,39 +306,40 @@ export function keepHolders(
             time: { start: second, end }, life: entry.interval,
           });
         };
-        return { success: true, value: { ...entry, place: hold(entry.place), attitude: hold(entry.attitude) } };
+        entry = { ...entry, place: hold(entry.place), attitude: hold(entry.attitude) };
+        if (!catching) return { success: true, value: entry };
       }
     }
-    const place: IOffset = awayAt(entry.place, entry.place, second);
-    const attitude: IOffset = awayAt(entry.attitude, entry.attitude, second);
+    const place: IOffset = awayAt(entry.place!, entry.place!, second);
+    const attitude: IOffset = awayAt(entry.attitude!, entry.attitude!, second);
     if (
-      [place, attitude].every(({ values }) =>
-        values.every((value) => value === 0),
+      [place, attitude].every(({ values, rates }) =>
+        values.every((value) => value === 0) &&
+        (!catching || rates.every((rate) => rate === 0)),
       )
     )
-      return same;
+      return { success: true, value: entry };
     const isLedSection: boolean =
       section.by === "base" &&
-      rawSections.some(
+      (rawSectionsByBody.get(body)?.some(
         (one) =>
-          one.body === body &&
           one.by === "rest" &&
           one.interval.start <= second &&
           second < one.interval.end,
-      );
-    const missed: boolean = isMissed(
+      ) ?? false);
+    const missed: boolean = !catching && isMissed(
       timed,
       section,
       place.values,
       attitude.values,
     );
     if (missed && typeof section.by !== "number" && !isLedSection) return same;
-    const rest: boolean = section.by === "rest" || (missed && !isLedSection);
-    const until: number = Math.min(
+    const rest: boolean = !catching && (section.by === "rest" || (missed && !isLedSection));
+    const until: number = catchEnd ?? Math.min(
       entry.interval.end,
       rest ? section.interval.end : nextMoment(timed, section),
     );
-    if (!(second < until)) return same;
+    if (second >= until) return same;
     const added: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
       passes.foldMotion({
         pieces: [entry],
@@ -236,8 +348,8 @@ export function keepHolders(
             body,
             interval: { start: second, end: until },
             holder: entry.holder,
-            place: runOut("place", place, second, until, rest, false),
-            attitude: runOut("attitude", attitude, second, until, rest, false),
+            place: bridgePlace(section, place, second, until, rest, catching),
+            attitude: runOut("attitude", attitude, second, until, rest, catching),
             coordinates: entry.coordinates.map(() => null),
             still: new Float64Array(entry.still.length),
           },
@@ -254,9 +366,7 @@ export function keepHolders(
     holder,
     interval: { start, end },
   }: IAutoMovieResolvedPieces): IRootSection | null {
-    const own: readonly IRootSection[] = sections.filter(
-      (one) => one.body === body,
-    );
+    const own: readonly IRootSection[] = sectionsByBody.get(body) ?? [];
     const begun: IRootSection | undefined = own.find(
       ({ interval }) => interval.start === start,
     );
@@ -299,7 +409,7 @@ export function keepHolders(
         ...(bearer === -1 ? [] : [{ body: bearer, root: false }]),
       ].every(
         (one) =>
-          !isMovedOtherwise(staging, changes, all, {
+          !isMovedOtherwise(staging, changes, groups, {
             ...one,
             interval: { start, end: start },
           }),
@@ -318,9 +428,7 @@ export function keepHolders(
     };
     const { body } = entry;
     const second: number = entry.interval.start;
-    const earlier: boolean = all.some(
-      (one) => one.body === body && one.interval.end === second && one.interval.start < second,
-    );
+    const earlier: boolean = pieceEndsByBody.get(body)?.has(second) ?? false;
     if (section === null) return same;
     // At birth a stated root is the arrival for a partial grip. A complete
     // carrying relation places the body itself, and without a start a partial
@@ -362,15 +470,24 @@ export function keepHolders(
       initial === undefined ? "left" : "right",
     );
     if (!before.success) return before;
+    const catchEnd = earlier ? catchUntil(section, entry.interval.end) : null;
+    let bearer = before.value[0]!;
+    if (catchEnd !== null && link.body !== -1) {
+      // At a simultaneous change the new bearer can itself change speed.
+      const incoming = frameMotion(timed, all, [linkFrame(link.body, link.link)], second, "right");
+      if (!incoming.success) return incoming;
+      bearer = incoming.value[0]!;
+    }
     const there: ReturnType<typeof relativeMotion> = relativeMotion(
-      before.value[0]!,
+      bearer,
       initial === undefined ? before.value[1]! : initial,
     );
     const place: IOffset = offsetOf(entry.place, there.place);
     const attitude: IOffset = offsetOf(entry.attitude, there.attitude);
-    // Behind a release the body is let go no longer, and no hold has reached for it anew.
+    // A catch and the return behind a release each take up the incoming
+    // speed, even when the two places already coincide.
     const goesBack: boolean =
-      !sections.includes(section) && isReleasedUntil(timed, body, second);
+      catchEnd !== null || (!sectionSet.has(section) && isReleasedUntil(timed, body, second));
     if (
       [place, attitude].every(({ values, rates }) =>
         [...values, ...(goesBack ? rates : [])].every((value) => value === 0),
@@ -379,21 +496,20 @@ export function keepHolders(
       return same;
     const isLedSection: boolean =
       section.by === "base" &&
-      rawSections.some(
+      (rawSectionsByBody.get(body)?.some(
         (one) =>
-          one.body === body &&
           one.by === "rest" &&
           one.interval.start <= second &&
           second < one.interval.end,
-      );
+      ) ?? false);
     const missed: boolean =
       !goesBack && isMissed(timed, section, place.values, attitude.values);
     if (missed && typeof section.by !== "number" && !isLedSection) return same;
     const rest: boolean =
       !goesBack && (section.by === "rest" || (missed && !isLedSection));
-    const until: number = rest
+    const until: number = catchEnd ?? (rest
       ? entry.interval.end
-      : nextMoment(timed, section);
+      : nextMoment(timed, section));
     const added: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = passes.foldMotion(
       {
         pieces: [entry],
@@ -402,7 +518,7 @@ export function keepHolders(
             body,
             interval: { start: second, end: until },
             holder: entry.holder,
-            place: runOut("place", place, second, until, rest, goesBack),
+            place: bridgePlace(section, place, second, until, rest, goesBack),
             attitude: runOut(
               "attitude",
               attitude,
@@ -478,6 +594,24 @@ function isMissed(
   );
 }
 
+/**
+ * Between release and catch the force law already gives the acceleration.
+ * The unique correction that matches both positions without changing that
+ * acceleration is a line. A cubic fade would exert a force in midair.
+ */
+function bridgePlace(
+  section: IRootSection,
+  offset: IOffset,
+  start: number,
+  end: number,
+  stays: boolean,
+  goes: boolean,
+): IAutoMovieStagedCurve {
+  return section.flight && !stays && !goes && start < end && end === section.interval.end
+    ? lineCurve("place", start, end, offset.values, [0, 0, 0])
+    : runOut("place", offset, start, end, stays, goes);
+}
+
 /** The next second behind the begin of a section at which something reads the body. */
 function nextMoment(
   { staging, reads, schedule }: ITimed,
@@ -498,6 +632,10 @@ function nextMoment(
 /**
  * Let a difference run out, or let it stay.
  *
+ * When beginning from rest (`!goes`), use a C² two-piece fade with zero initial
+ * acceleration (`f''(start) === 0`) so bridging a holder-handover seam never injects
+ * a spurious acceleration step at an unloaded landing instant.
+ *
  * @param goes Whether it begins with the speed that is there. Else it begins from rest.
  */
 function runOut(
@@ -508,14 +646,52 @@ function runOut(
   stays: boolean,
   goes: boolean,
 ): IAutoMovieStagedCurve {
-  const fade: IAutoMovieStagedCurve | null = stays
-    ? null
-    : fadeCurve(
+  if (stays) return standCurve(kind, values, { start, end });
+  if (goes) {
+    return (
+      fadeCurve(kind, { values, rates }, start, end) ??
+      standCurve(kind, values, { start, end })
+    );
+  }
+  if (values.every((one) => one === 0))
+    return standCurve(kind, values, { start, end });
+  const mid: number = start + (end - start) / 2;
+  if (mid <= start || mid >= end) {
+    return (
+      fadeCurve(
         kind,
-        { values, rates: goes ? rates : new Float64Array(rates.length) },
+        { values, rates: new Float64Array(rates.length) },
         start,
         end,
-      );
-  // What runs out to nothing from nothing stands as well.
-  return fade ?? standCurve(kind, values, { start, end });
+      ) ?? standCurve(kind, values, { start, end })
+    );
+  }
+  const width: 3 | 4 = kind === "place" ? 3 : 4;
+  const h0: number = mid - start;
+  const h1: number = end - mid;
+  const h: number = h0 + h1;
+  const coefficients = new Float64Array(8 * width);
+  const secondOffset: number = 4 * width;
+  for (let c: number = 0; c < width; ++c) {
+    const v: number = values[c]!;
+    if (v === 0) continue;
+    const d0: number = -v / (h0 * h * h);
+    const d1: number = (-3 * d0 * h0 * (h0 + 2 * h1)) / (3 * h1 * h1);
+    const at0: number = 4 * c;
+    coefficients[at0] = v;
+    coefficients[at0 + 1] = 0;
+    coefficients[at0 + 2] = 0;
+    coefficients[at0 + 3] = d0;
+    const at1: number = secondOffset + at0;
+    coefficients[at1] = v + h0 * h0 * h0 * d0;
+    coefficients[at1 + 1] = 3 * h0 * h0 * d0;
+    coefficients[at1 + 2] = 3 * h0 * d0;
+    coefficients[at1 + 3] = d1;
+  }
+  return {
+    kind,
+    width,
+    times: Float64Array.of(start, mid, end),
+    coefficients,
+  };
 }

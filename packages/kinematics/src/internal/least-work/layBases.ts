@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseLaying } from "../../services/AutoMovieKinematicsBaseLaying";
+import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IKeyedCurves } from "./IKeyedCurves";
 import { layBody } from "./layBody";
 import { rootBodies } from "./rootBodies";
@@ -18,10 +20,21 @@ import { rootBodies } from "./rootBodies";
  * follow each other in a circle, the last body of it is laid first, without that frame.
  */
 export function layBases(
-  { staging, schedule, carried, tracks = [] }: AutoMovieKinematicsBaseLaying.IProps,
+  {
+    staging,
+    schedule,
+    carried,
+    tracks = [],
+    demand,
+    instants = [],
+  }: AutoMovieKinematicsBaseLaying.IProps & {
+    readonly demand?: AutoMovieKinematicsMotionDemand.IDemand | null;
+  },
   curves?: IKeyedCurves,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
   const findings: StagedFinding[] = [];
+  // Its owner recalls this pass by its input, so the pass weighs for itself and once for all roots.
+  const weigh: ReturnType<typeof prepareWeights> = prepareWeights();
   const bases: number[][] = staging.bodies.map((): number[] => []);
   for (const [number, { statement, bodies }] of staging.statements.entries())
     if (statement.type === "base") bases[bodies[0]!]!.push(number);
@@ -30,13 +43,63 @@ export function layBases(
   );
   for (const way of carried) ways[way.body]!.push(way);
 
-  // Every body reads what was laid before it, so the list grows while they go on.
+  // One piece per body. Each root reads only the pieces it waits for,
+  // including the holders of those bodies. When a demand is supplied, lay only
+  // the demanded bodies and their transitive root-frame dependencies.
   const count: number = staging.bodies.length;
-  const pieces: IAutoMovieResolvedPieces[] = [];
+  const pieces: IAutoMovieResolvedPieces[] = new Array(count);
+  const dependencies: (ReadonlySet<number> | undefined)[] = new Array(count);
   const inDegree: Int32Array = new Int32Array(count);
   const dependents: number[][] = Array.from({ length: count }, (): number[] => []);
   const remaining: Uint8Array = new Uint8Array(count);
   const ready: number[] = [];
+  const waitsOf = (body: number): ReadonlySet<number> => {
+    const existing = dependencies[body];
+    if (existing !== undefined) return existing;
+    const waits: ReadonlySet<number> = bases[body]!.length === 0
+      ? new Set<number>()
+      : rootBodies(staging, bases[body]!, ways, body);
+    dependencies[body] = waits;
+    return waits;
+  };
+  const secondOf = (moment: number): number => (schedule.seconds[moment]! < Infinity
+    ? schedule.seconds[moment]!
+    : schedule.seconds[1]!);
+
+  const needRoot: Uint8Array | null = demand ? new Uint8Array(count) : null;
+  // `undefined` = body skipped, `null` = all coordinates needed, `Set` = specific coordinates needed.
+  const needCoords: (Set<number> | null | undefined)[] | null = demand ? new Array(count) : null;
+  if (needRoot !== null && needCoords !== null) {
+    const rootStack: number[] = [];
+    for (const { unknown: { body, root, coordinates } } of demand!.unknowns) {
+      if (body < 0 || body >= count) continue;
+      if (root && needRoot[body] === 0) {
+        needRoot[body] = 1;
+        rootStack.push(body);
+      }
+      if (coordinates.length > 0 && needCoords[body] !== null) {
+        let own = needCoords[body];
+        if (own === undefined) {
+          own = new Set<number>();
+          needCoords[body] = own;
+        }
+        for (let i = 0; i < coordinates.length; ++i) own.add(coordinates[i]!);
+      }
+    }
+    while (rootStack.length > 0) {
+      const body: number = rootStack.pop()!;
+      for (const dep of waitsOf(body)) {
+        if (dep < 0 || dep >= count) continue;
+        // Upstream frame owners can expose any link frame, so lay both their root and coordinates.
+        needCoords[dep] = null;
+        if (needRoot[dep] === 0) {
+          needRoot[dep] = 1;
+          rootStack.push(dep);
+        }
+      }
+    }
+  }
+
   const pushHeap = (value: number): void => {
     ready.push(value);
     let idx: number = ready.length - 1;
@@ -71,9 +134,24 @@ export function layBases(
     }
     return top;
   };
+  let leftCount: number = 0;
   for (let body: number = 0; body < count; ++body) {
+    const wantsRoot = needRoot === null || needRoot[body] === 1;
+    const wantsCoords = needCoords === null ? null : needCoords[body];
+    if (!wantsRoot && wantsCoords === undefined) {
+      const entry = staging.bodies[body]!;
+      pieces[body] = skippedPiece(entry, body, secondOf(entry.from), secondOf(entry.to));
+      continue;
+    }
     remaining[body] = 1;
-    const waits: ReadonlySet<number> = rootBodies(staging, bases[body]!, ways, body);
+    ++leftCount;
+    if (!wantsRoot) {
+      // Coordinate-only demand never needs root-frame dependency ordering.
+      inDegree[body] = 0;
+      pushHeap(body);
+      continue;
+    }
+    const waits: ReadonlySet<number> = waitsOf(body);
     let deg: number = 0;
     for (const dep of waits) {
       if (dep < 0 || dep >= count) continue;
@@ -83,7 +161,6 @@ export function layBases(
     inDegree[body] = deg;
     if (deg === 0) pushHeap(body);
   }
-  let leftCount: number = count;
   while (leftCount > 0) {
     let body: number;
     if (ready.length > 0) {
@@ -117,19 +194,55 @@ export function layBases(
       inDegree[next] = updated;
       if (updated === 0) pushHeap(next);
     }
-    pieces.push(
-      layBody(
-        { staging, schedule, pieces, tracks },
-        body,
-        bases[body]!,
-        ways[body]![0] ?? null,
-        findings,
-        curves,
-      ),
+    const before: IAutoMovieResolvedPieces[] = [];
+    for (const parent of dependencies[body] ?? []) {
+      const piece = pieces[parent];
+      // A cycle leaves one root without the frame it named.
+      if (piece !== undefined) before.push(piece);
+    }
+    const only = needRoot === null
+      ? undefined
+      : {
+          root: needRoot[body] === 1,
+          coordinates: needCoords![body] === undefined ? new Set<number>() : needCoords![body]!,
+        };
+    pieces[body] = layBody(
+      { staging, schedule, pieces: before, tracks, weigh, instants },
+      body,
+      bases[body]!,
+      ways[body]![0] ?? null,
+      findings,
+      curves,
+      only,
     );
   }
-  return answerWith(
-    pieces.sort((a, b): number => a.body - b.body),
-    findings,
-  );
+  return answerWith(pieces, findings);
+}
+
+/** Keep an unread body in its slot. Only a reader of its rest row needs the rig. */
+function skippedPiece(
+  entry: AutoMovieKinematicsBaseLaying.IProps["staging"]["bodies"][number],
+  body: number,
+  startSecond: number,
+  endSecond: number,
+): IAutoMovieResolvedPieces {
+  let coordinates: null[] | undefined;
+  let still: Float64Array | undefined;
+  return {
+    body,
+    interval: { start: startSecond, end: endSecond },
+    holder: -1,
+    place: null,
+    attitude: null,
+    get coordinates() {
+      coordinates ??= new Array<null>(entry.rig.coordinates.length).fill(null);
+      return coordinates;
+    },
+    get still() {
+      still ??= entry.start
+        ? entry.start.values.slice()
+        : Float64Array.from(entry.rig.coordinates, ({ rest }) => rest);
+      return still;
+    },
+  };
 }

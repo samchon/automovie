@@ -67,4 +67,59 @@ describe("classifyDeliveryInterval", (): void => {
       ],
     );
   });
+
+  test("retains the two clocks that meet at one interior instant", (): void => {
+    const half: IAutoMovieDeliveryContentAudit.ITimestamp = { ticks: 1, timeBase: [1, 2] };
+    const other: IAutoMovieDeliveryContentAudit.ITimestamp = { ticks: 3, timeBase: [1, 6] };
+    assert.deepEqual(
+      classifyDeliveryInterval(span(0, 1),
+        [{ start: half, end: at(1) }], [{ start: other, end: at(1) }]),
+      [
+        { outcome: "unexpected", start: at(0), end: half },
+        { outcome: "intentional", start: other, end: at(1) },
+      ],
+    );
+  });
+
+  for (const count of [32, 64])
+    test(`visits the intersecting edges of ${count} delivery windows in order`, (): void => {
+      let reads: number = 0;
+      function windows(offset: number): IDeliveryInterval[] {
+        return Array.from({ length: count }, (_, i): IDeliveryInterval => {
+          const range = span(i * 4 + offset, i * 4 + offset + 2);
+          return {
+            get start() { ++reads; return range.start; },
+            get end() { ++reads; return range.end; },
+          };
+        });
+      }
+      const allowed = windows(0);
+      const drawn = windows(1);
+      const expected = Array.from({ length: count }, (_, i) => [
+        piece("unexpected", i === 0 ? 0 : 4 * i - 1, 4 * i + 1),
+        piece("intentional", 4 * i + 1, 4 * i + 2),
+        piece("drawn", 4 * i + 2, 4 * i + 3),
+      ]).flat();
+      expected.push(piece("unexpected", 4 * count - 1, 4 * count));
+      const whole = classifyDeliveryInterval(span(0, 4 * count), allowed, drawn);
+      assert.deepEqual(whole, expected);
+      const sweep: number = reads;
+      reads = 0;
+      const positions: [number, number] = [0, 0];
+      for (let i: number = 0; i < count; ++i)
+        assert.deepEqual(
+          classifyDeliveryInterval(span(4 * i + 1, 4 * i + 3), allowed, drawn, positions),
+          expected.slice(3 * i + 1, 3 * i + 3),
+        );
+      const forward: number = reads;
+      reads = 0;
+      for (let i: number = count - 1; i >= 0; --i)
+        assert.deepEqual(
+          classifyDeliveryInterval(span(4 * i + 1, 4 * i + 3), allowed, drawn, positions),
+          expected.slice(3 * i + 1, 3 * i + 3),
+        );
+      assert.ok(sweep <= 12 * count, `${sweep} sweep reads`);
+      assert.ok(forward <= 12 * count, `${forward} forward reads`);
+      assert.ok(reads <= count * (2 * Math.log2(count) + 12), `${reads} reverse seek reads`);
+    });
 });

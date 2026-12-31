@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMath as M,
-  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type { IAutoMovieTrack } from "@automovie/interface";
 
@@ -75,34 +75,53 @@ export function measureOmittedTrack(
     return most;
   }
   const fixed = rotation
-    ? Q.normalize({ x: rest[0]!, y: rest[1]!, z: rest[2]!, w: rest[3]! })
+    ? AutoMovieGeometryQuaternion.normalize({ x: rest[0]!, y: rest[1]!, z: rest[2]!, w: rest[3]! })
     : null;
   const basis = fixed && [fixed.x, fixed.y, fixed.z, fixed.w];
   function measure(row: readonly number[]): number {
-    if (!fixed) return M.hypot(row[0]!, row[1]!, row[2]!);
+    if (!fixed) return AutoMovieGeometryMath.hypot(row[0]!, row[1]!, row[2]!);
     const [x, y, z, w] = row;
-    return M.degrees(
-      Q.angle(Q.normalize({ x: x!, y: y!, z: z!, w: w! }), fixed),
+    return AutoMovieGeometryMath.degrees(
+      AutoMovieGeometryQuaternion.angle(AutoMovieGeometryQuaternion.normalize({ x: x!, y: y!, z: z!, w: w! }), fixed),
     );
   }
 
+  const mapped = used.size ? rest.map((_, i) => used.has(i)) : undefined;
   let previous: number[] = [];
   for (let k: number = 0; k < times.length; ++k) {
     const at: number = first + k * stride;
     const row: number[] = rest.map((base, i) => {
-      const value: number = used.has(i) ? base : values[at + i]!;
+      const value: number = mapped?.[i] ? base : values[at + i]!;
       return rotation ? value : value - base;
     });
     most = Math.max(most, measure(row));
     if (k && (cubic || (rotation && interpolation === "linear"))) {
       const flip: boolean = !cubic && dot(previous, row) < 0;
+      let span: number | undefined;
       const curves = row.map((value, i) => {
-        if (used.has(i)) return [value];
+        if (mapped?.[i]) return [value];
         const a: number = previous[i]!;
-        return cubic
-          ? segment(at + i, k, a, value)
-          : [a, (flip ? -value : value) - a];
+        if (!cubic) return [a, (flip ? -value : value) - a];
+        const left = values[at + i - stride + width]!;
+        const right = values[at + i - width]!;
+        if (a === value && left === 0 && right === 0) return [value];
+        const duration = left === 0 && right === 0 ? 1 : (span ??= times[k]! - times[k - 1]!);
+        const out: number = duration * left;
+        const incoming: number = duration * right;
+        return [
+          a,
+          out,
+          3 * (value - a) - 2 * out - incoming,
+          2 * (a - value) + out + incoming,
+        ];
       });
+      // With zero tangents each vector follows the chord at 3t^2 - 2t^3.
+      // Its norm is convex on that chord. Normalized rotations may still
+      // reach a half-turn inside the interval, so retain their root search.
+      if (cubic && span === undefined && (!rotation || curves.every((curve) => curve.length === 1))) {
+        previous = row;
+        continue;
+      }
       const square: number[] = [];
       for (const curve of curves) accumulate(square, curve, curve, 1);
       let candidates: number[];
@@ -116,8 +135,8 @@ export function measureOmittedTrack(
         accumulate(stationary, derivative(along), square, 2);
         accumulate(stationary, along, derivative(square), -1);
         candidates =
-          [...M.polynomialUnitRoots(along), ...M.polynomialUnitRoots(stationary)];
-      } else candidates = M.polynomialUnitRoots(derivative(square));
+          [...AutoMovieGeometryMath.polynomialUnitRoots(along), ...AutoMovieGeometryMath.polynomialUnitRoots(stationary)];
+      } else candidates = AutoMovieGeometryMath.polynomialUnitRoots(derivative(square));
       for (const t of candidates) {
         if (t <= 0 || t >= 1) continue;
         const point = curves.map((curve) => evaluate(curve, t));
@@ -128,18 +147,6 @@ export function measureOmittedTrack(
     previous = row;
   }
   return most;
-
-  function segment(at: number, k: number, a: number, b: number): number[] {
-    const span: number = times[k]! - times[k - 1]!;
-    const out: number = span * values[at - stride + width]!;
-    const incoming: number = span * values[at - width]!;
-    return [
-      a,
-      out,
-      3 * (b - a) - 2 * out - incoming,
-      2 * (a - b) + out + incoming,
-    ];
-  }
 }
 
 function dot(a: readonly number[], b: readonly number[]): number {

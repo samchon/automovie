@@ -5,6 +5,8 @@ import type {
   IAutoMovieRecoveryPhotoEstimate,
 } from "@automovie/interface";
 
+import { RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS } from "./RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS";
+
 /**
  * Give a body that no photo scales the likeliest height of its owner.
  *
@@ -24,19 +26,30 @@ export function assumePhotoStature(
     ...parameters.body.anatomy,
     stature,
   };
-  const fields: AutoMovieRecoveryHumanPhotoField[] = [];
+  const relativeByField: Map<
+    AutoMovieRecoveryHumanPhotoField,
+    readonly IAutoMovieRecoveryPhotoEstimate.IRatio<AutoMovieRecoveryHumanPhotoField>[]
+  > = new Map();
   for (const estimate of measurement.fields) {
     if (estimate.type !== "relative") continue;
-    const ratios: number[] = estimate.ratios.flatMap(
-      (
-        { to, ratio }: IAutoMovieRecoveryPhotoEstimate.IRatio<AutoMovieRecoveryHumanPhotoField>,
-      ): number[] =>
-        to === "stature" ? [ratio] : [],
-    );
+    relativeByField.set(estimate.field, estimate.ratios);
+  }
+  const fields: AutoMovieRecoveryHumanPhotoField[] = [];
+  for (const name of RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS) {
+    const field: AutoMovieRecoveryHumanPhotoField =
+      name as AutoMovieRecoveryHumanPhotoField;
+    const rawRatios = relativeByField.get(field);
+    if (rawRatios === undefined) continue;
+    const ratios: { readonly view: number; readonly ratio: number }[] = [];
+    for (const { view, to, ratio } of rawRatios)
+      if (to === "stature") ratios.push({ view, ratio });
     if (ratios.length === 0) continue;
-    anatomy[estimate.field] = (stature / ratios.length) *
-      ratios.reduce((sum: number, ratio: number): number => sum + ratio, 0);
-    fields.push(estimate.field);
+    // Order by view index so multi-view summation is invariant under reordered ratio lists.
+    ratios.sort((a, b): number => a.view - b.view);
+    let sum: number = 0;
+    for (const { ratio } of ratios) sum += ratio;
+    anatomy[field] = (stature / ratios.length) * sum;
+    fields.push(field);
   }
   return fields.length === 0
     ? null

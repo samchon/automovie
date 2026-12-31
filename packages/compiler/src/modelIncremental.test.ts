@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieColor,
@@ -6,12 +6,16 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerSharedStore,
   IAutoMovieConstructionLoft,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
   IAutoMoviePartModel,
   IAutoMoviePartPort,
   IAutoMoviePartPose,
+  IAutoMoviePartSpace,
   IAutoMoviePartUse,
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
@@ -23,12 +27,12 @@ import { createDatabase } from "./internal/records/createDatabase";
 import { freezePlain } from "./internal/records/freezePlain";
 import { collectionKey } from "./internal/records/inputs/collectionKey";
 import { rootKey } from "./internal/records/inputs/rootKey";
-import { DRAWN_READERS } from "./internal/rig-reading/DRAWN_READERS";
-import { RIG_READERS } from "./internal/rig-reading/RIG_READERS";
 import { createSession } from "./internal/session/createSession";
 import { productionServices } from "./internal/session/productionServices";
 import { box } from "./internal/test/box";
 import { read } from "./internal/test/read";
+import { rigBindings } from "./internal/test/rigBindings";
+import { SALOON, cubeModel, saloonModel, saloonRooms } from "./internal/test/saloonRooms";
 import { sequence } from "./internal/test/sequence";
 import { AutoMovieCompilerRecording } from "./services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "./services/AutoMovieCompilerRigReading";
@@ -273,6 +277,78 @@ function postPart(sewn: boolean): IAutoMoviePartModel {
 }
 
 describe("compiler.model incremental compilation and cache guards", (): void => {
+  test.each([8, 16])("editing one of %i named models leaves the first unrelated extent read local", (count) => {
+    const events: string[] = [];
+    const session = createSession({ observe({ type }) { events.push(type); } }, productionServices);
+    const db = session.database;
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const models = Array.from({ length: count }, (_, i) => ({ ...box(i + 1), id: "id" + i }));
+      assert.ok(db.submit("", models).success);
+      const view = session.open("");
+      const extent = (id: string) => view.model.product(id, { type: "restExtent" });
+      const initial = models.map(({ id }) => extent(id));
+      assert.ok(initial.every((result) => result.success));
+      const { records } = db.store;
+      const retained = records.size;
+      assert.ok(retained >= count);
+      let visits = 0;
+      let lookups = 0;
+      const get = records.get.bind(records);
+      Object.defineProperty(records, "get", { value(key: string) { ++lookups; return get(key); } });
+      for (const method of ["entries", "keys", "values", Symbol.iterator] as const) {
+        const iterate = records[method].bind(records);
+        Object.defineProperty(records, method, { *value() {
+          for (const item of iterate()) {
+            ++visits;
+            yield item;
+          }
+        } });
+      }
+      const resized = { ...box(1000), id: "id0" };
+      assert.ok(fresh.replace([resized, ...models.slice(1)]).success);
+      events.length = 0;
+      assert.ok(db.submit("", { update: [resized] }).success);
+      for (let i = 0; i < 2; ++i) {
+        const sibling = extent("id1");
+        assert.deepEqual(sibling, initial[1]);
+        assert.deepEqual(sibling, fresh.model.product("id1", { type: "restExtent" }));
+        assert.deepEqual(events.splice(0), ["reuse"]);
+        assert.equal(visits, 0, JSON.stringify({ count, retained, visits, lookups }));
+        assert.ok(lookups <= 6, JSON.stringify({ count, retained, visits, lookups }));
+        lookups = 0;
+      }
+      const changed = extent("id0");
+      assert.ok(changed.success);
+      assert.notDeepEqual(changed, initial[0]);
+      assert.deepEqual(changed, fresh.model.product("id0", { type: "restExtent" }));
+      assert.ok(events.filter((type) => type === "execute").length <= 6, JSON.stringify(events));
+      assert.ok(events.filter((type) => type === "verify").length <= 2, JSON.stringify(events));
+      assert.equal(visits, 0);
+
+      events.length = 0;
+      assert.equal(db.submit("", { update: [{ ...resized }] }).value, false);
+      assert.deepEqual(extent("id0"), changed);
+      assert.deepEqual(events.splice(0), ["reuse"]);
+      assert.equal(visits, 0);
+      const pin = session.pin("");
+      try {
+        assert.ok(db.submit("", { remove: [{ type: "model", id: "id0" }] }).success);
+        assert.ok(fresh.replace(models.slice(1)).success);
+        assert.deepEqual(extent("id0"), fresh.model.product("id0", { type: "restExtent" }));
+        assert.deepEqual(pin.model.product("id0", { type: "restExtent" }), changed);
+        assert.ok(db.submit("", [...models].reverse()).success);
+        assert.deepEqual(extent("id0"), initial[0]);
+        assert.deepEqual(extent("id1"), initial[1]);
+        assert.deepEqual(pin.model.product("id0", { type: "restExtent" }), changed);
+      } finally {
+        pin.release();
+      }
+    } finally {
+      db.close();
+    }
+  });
+
   test("defers top-level field and root digests on cold compile and sibling edits without redundant work", (): void => {
     const executed: string[] = [];
     const verified: string[] = [];
@@ -514,9 +590,9 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
 
       const first = read(db, (context) => probe(context, { input: 3 }));
       assert.ok(first.success && keptRef !== undefined);
-      assert.equal(first.value.digest1, Plain.digestPlainContent(keptRef));
+      assert.equal(first.value.digest1, AutoMovieGeometryPlainContentOperations.digestPlainContent(keptRef));
       assert.equal(first.value.digest2, first.value.digest1);
-      assert.equal(first.value.size1, Plain.encodePlainContent(keptRef).bytes.length);
+      assert.equal(first.value.size1, AutoMovieGeometryPlainContentOperations.encodePlainContent(keptRef).bytes.length);
       assert.equal(first.value.size2, first.value.size1);
 
       // Verify `context.digest` and `context.size` read the cached `IKept` getters directly.
@@ -721,7 +797,18 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       submit(cartPart("b", 2.4));
       look("b");
       assert.equal(compiled(), 1);
+      executes.splice(0);
       assert.deepEqual(look("a"), a);
+      // Warm prepare + pose + properties on untouched cart "a" do zero compile/form/drawing/appearance work.
+      assert.deepEqual(
+        executes.filter((name) =>
+          name === "partModel.compile" ||
+          name === "partModel.forms" ||
+          name === "partModel.drawing" ||
+          name === "partModel.appearance",
+        ),
+        [],
+      );
       assert.equal(compiled(), 0);
 
       // Both frames coincide while the tray rests, and only one of them goes with it.
@@ -730,6 +817,26 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       assert.equal(compiled(), 1);
       assert.deepEqual(rest, a[0]);
       near(height(moved!, "grip"), 0.6);
+      // Compare against an independent latest-only session that never saw earlier revisions.
+      const brandNew = new AutoMovieCompiler({ capacity: 0 });
+      try {
+        assert.ok(brandNew.parts.replace([wheelPart(0.3), cartPart("a", 1.2, "tray"), cartPart("b", 2.4)]).success);
+        const latestReader = brandNew.parts.prepare("a", { ports: ["grip", "rim"], controls: ["tray"] });
+        assert.ok(latestReader.success);
+        const latestPoses = [0, 0.5].map((tray) => {
+          const pose = latestReader.value.pose({ tray });
+          assert.ok(pose.success);
+          return pose.value;
+        });
+        latestReader.value.close();
+        assert.deepEqual([rest, moved], latestPoses);
+        assert.deepEqual(
+          compiler.model.product({ type: "reference", target: "part-model", id: "a" }, { type: "properties" }),
+          brandNew.model.product({ type: "reference", target: "part-model", id: "a" }, { type: "properties" }),
+        );
+      } finally {
+        brandNew.close();
+      }
       submit(cartPart("a", 1.2));
       assert.deepEqual(look("a"), a);
       assert.ok(compiled() <= 1);
@@ -749,6 +856,23 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
         assert.ok(session.parts.replace([wheelPart(0.3), ...carts]).success);
       }
       assert.deepEqual([look("a"), look("b")], [a, b]);
+      const recovered = new AutoMovieCompiler({ capacity: 0 });
+      try {
+        assert.ok(recovered.parts.replace([wheelPart(0.3), ...carts]).success);
+        for (const id of ["a", "b"]) {
+          const reader = recovered.parts.prepare(id, { ports: ["grip", "rim"], controls: ["tray"] });
+          assert.ok(reader.success);
+          const poses = [0, 0.5].map((tray) => {
+            const pose = reader.value.pose({ tray });
+            assert.ok(pose.success);
+            return pose.value;
+          });
+          reader.value.close();
+          assert.deepEqual(look(id), poses);
+        }
+      } finally {
+        recovered.close();
+      }
       compiled();
 
       // Twice the occurrences of one model are twice the places and no more models.
@@ -956,8 +1080,7 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
     const records = AutoMovieCompilerRecording.create({ registry: session.database });
     const readRig = AutoMovieCompilerRigReading.install({
       records,
-      readers: RIG_READERS,
-      drawn: DRAWN_READERS,
+      ...rigBindings(session.database),
     });
     const fresh = new AutoMovieCompiler({ capacity: 0 });
     const red: IAutoMovieColor = { r: 0.8, g: 0.1, b: 0.1, a: 1, hex: "#cc1a1a" };
@@ -1114,6 +1237,7 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
   test("an answer that a query promises to be settled gives the same at every read, and nobody writes into it", (): void => {
     const promised: Set<string> = new Set();
     const answered: Set<string> = new Set();
+    let assemblies = 0;
     const computed: IComputed[] = [];
     // What is frozen as soon as it is answered refuses every later write.
     const watch = (registry: IAutoMovieCompilerRegistry): IAutoMovieCompilerRegistry => ({
@@ -1126,6 +1250,7 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
           execute(context, key, before) {
             const answer = definition.execute(context, key, before);
             if (definition.settled) {
+              if (definition.name === "partModel.assembleUse") ++assemblies;
               answered.add(definition.name);
               noteComputed(answer, definition.name, computed);
               freezePlain(answer);
@@ -1138,11 +1263,60 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
     const session = createSession({}, {
       ...productionServices,
       model: (registry, host) => productionServices.model(watch(registry), host),
+      parts: (registry, host) => productionServices.parts(watch(registry), host),
     });
     const fresh = new AutoMovieCompiler({ capacity: 0 });
     try {
       const painted = paintedModel(2, { r: 0.2, g: 0.3, b: 0.4, a: 1, hex: null }, 0.5);
-      const parts = [wheelPart(0.3), cartPart("cart", 1.2), barPart("lower", "last"), barPart("upper", "first"), postPart(true)];
+      const vesselLeaf: IAutoMoviePartLeaf = {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+          weight: { type: "measured", kg: 1 },
+          color: "#808080",
+          roughness: 0.5,
+        },
+        ports: {
+          base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        },
+        sites: {
+          topFace: {
+            frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] },
+            surface: { type: "point" },
+          },
+        },
+      };
+      const tankAssembly: IAutoMoviePartAssembly = {
+        type: "assembly",
+        base: "vessel",
+        uses: { vessel: { part: vesselLeaf } },
+        joins: {},
+        rig: {
+          channels: [{ id: "level", unit: "share", range: { least: 0, most: 1 }, rest: 0.5 }],
+        },
+        outputs: [
+          {
+            channel: "level",
+            factor: 1,
+            to: { type: "fill", part: "vessel", share: 0.5, density: 1000 },
+          },
+        ],
+      };
+      const tank: IAutoMoviePartModel = {
+        type: "part-model",
+        id: "water-tank",
+        root: { part: tankAssembly },
+      };
+      const parts: readonly IAutoMoviePartModel[] = [
+        wheelPart(0.3),
+        cartPart("cart", 1.2),
+        barPart("lower", "last"),
+        barPart("upper", "first"),
+        postPart(true),
+        tank,
+        saloonModel(),
+        cubeModel("crate", 0.2),
+      ];
       assert.ok(fresh.replace([painted, ...parts]).success);
       const scene = fresh.model.product("painted", { type: "scene" });
       assert.ok(scene.success);
@@ -1158,22 +1332,173 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
         { target: "supplied-model", id: "given" },
         { target: "part-model", id: "cart" },
         { target: "part-model", id: "post" },
+        { target: "part-model", id: "water-tank" },
       ];
-      const requests: readonly IAutoMovieCompilerModel.IProduct[] = targets.flatMap(
-        (target): readonly IAutoMovieCompilerModel.IProduct[] =>
-          [[target, { type: "scene" }], [target, { type: "solids" }], [target, { type: "restExtent" }]],
-      );
+      const requests: readonly IAutoMovieCompilerModel.IProduct[] = [
+        ...targets.flatMap(
+          (target): readonly IAutoMovieCompilerModel.IProduct[] =>
+            [[target, { type: "scene" }], [target, { type: "solids" }], [target, { type: "restExtent" }]],
+        ),
+        [{ target: "part-model", id: "water-tank" }, { type: "fills" }],
+        [{ target: "part-model", id: "water-tank" }, { type: "freedoms" }],
+        [{ target: "part-model", id: "water-tank" }, { type: "sites" }],
+        [{ target: "part-model", id: "water-tank" }, { type: "masses" }],
+      ];
       for (const request of requests) {
         const made = view.model.product(...request);
         assert.ok(made.success, JSON.stringify(request));
         assert.deepEqual(made, fresh.model.product(...request));
       }
+      // Exercise settled `partModel.mass` through a staged part-model rig read.
+      const stagedRigInput = {
+        space: { type: "space" as const, id: "empty", places: [] },
+        bodies: [{
+          id: "crate",
+          rig: { type: "reference" as const, target: "part-model" as const, id: "crate" },
+          fixed: true,
+          start: {
+            in: { type: "world" as const },
+            place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+        }],
+        body: "crate",
+        seconds: 1,
+        request: { ports: ["middle"], controls: [] },
+        statements: [],
+        bindings: [],
+        attachments: [],
+      };
+      const stagedRig = view.parts.scene(stagedRigInput);
+      const freshStagedRig = fresh.parts.scene(stagedRigInput);
+      assert.ok(stagedRig.success, JSON.stringify(stagedRig.success ? null : stagedRig.errors));
+      assert.ok(freshStagedRig.success, JSON.stringify(freshStagedRig.success ? null : freshStagedRig.errors));
+      assert.deepEqual(stagedRig.value.world("crate", 0), freshStagedRig.value.world("crate", 0));
+      stagedRig.value.close();
+      freshStagedRig.value.close();
+      // Exercise settled space, spaceSolids and openingBlockers queries through an existing opening with a blocker.
+      const openingPath: readonly string[] = ["r1", ...SALOON];
+      const space: IAutoMoviePartSpace = saloonRooms({
+        places: [
+          {
+            name: "crate",
+            frame: { xyz: [4, 1, 2], xyzw: [0, 0, 0, 1] },
+            use: { part: { type: "reference", target: "part-model", id: "crate" } },
+          },
+        ],
+      });
+      const passage = view.parts.passage(space, openingPath, { left: 90, right: -90 });
+      const freshPassage = fresh.parts.passage(space, openingPath, { left: 90, right: -90 });
+      assert.ok(passage.success && freshPassage.success);
+      assert.deepEqual(passage, freshPassage);
+      assert.equal(assemblies, 0);
+      // Directly placed trees have their own settled assembly. Read the same
+      // opening and blocker without model references, including both copies.
+      const inline = saloonRooms({
+        use: saloonModel().root,
+        places: [{
+          name: "crate",
+          frame: { xyz: [4, 1, 2], xyzw: [0, 0, 0, 1] },
+          use: cubeModel("crate", 0.2).root,
+        }],
+      });
+      for (const room of ["r1", "r0"]) {
+        const path = [room, ...SALOON];
+        const state = { left: 90, right: -90 };
+        const opened = view.parts.passage(inline, path, state);
+        assert.ok(opened.success);
+        assert.deepEqual(opened.value, passage.value);
+        assert.deepEqual(opened, fresh.parts.passage(inline, path, state));
+        assert.equal(assemblies, 2);
+      }
+      assert.ok(answered.has("partModel.assembleUse"));
+      // Exercise settled `partModel.partUse` for both referenced and inline environment part uses.
+      const partUseEnv: IAutoMovieEnvironmentDeclaration = {
+        type: "environment",
+        id: "part-use-env",
+        entries: [
+          {
+            type: "place",
+            id: "refCrate",
+            place: { offset: { x: 0, y: 0, z: 0 } },
+            content: {
+              type: "object",
+              model: { part: { type: "reference", target: "part-model", id: "crate" } },
+            },
+          },
+          {
+            type: "place",
+            id: "inlineCrate",
+            place: { offset: { x: 3, y: 0, z: 0 } },
+            content: {
+              type: "object",
+              model: cubeModel("crate", 0.2).root,
+            },
+          },
+        ],
+      };
+      const compiledPartUseEnv = view.environment.compile(partUseEnv);
+      assert.ok(
+        compiledPartUseEnv.success,
+        JSON.stringify(compiledPartUseEnv.success ? null : compiledPartUseEnv.errors),
+      );
+      assert.deepEqual(compiledPartUseEnv, fresh.environment.compile(partUseEnv));
+      assert.ok(answered.has("partModel.partUse"));
+      assert.equal(assemblies, 2);
       assert.ok(promised.size > 0);
       assert.deepEqual([...answered].sort(), [...promised].sort());
+      // Only the referenced blocker and referenced environment part use change when their declaration changes.
+      const state = { left: 90, right: -90 };
+      const original = view.parts.passage(inline, openingPath, state);
+      for (const size of [0.3, 0.2]) {
+        const crate = cubeModel("crate", size);
+        assert.ok(session.database.submit("", { update: [crate] }).success);
+        assert.ok(fresh.update(crate).success);
+        const moved = view.parts.passage(space, openingPath, state);
+        assert.ok(moved.success);
+        assert.deepEqual(moved, fresh.parts.passage(space, openingPath, state));
+        if (size === 0.3) assert.notDeepEqual(moved.value, passage.value);
+        else assert.deepEqual(moved, passage);
+        const fixed = view.parts.passage(inline, openingPath, state);
+        assert.deepEqual(fixed, original);
+        assert.deepEqual(fixed, fresh.parts.passage(inline, openingPath, state));
+        const nextEnv = view.environment.compile(partUseEnv);
+        assert.ok(nextEnv.success);
+        assert.deepEqual(nextEnv, fresh.environment.compile(partUseEnv));
+        if (size === 0.3) assert.notDeepEqual(nextEnv.value, compiledPartUseEnv.value);
+        else assert.deepEqual(nextEnv, compiledPartUseEnv);
+        assert.equal(assemblies, 2);
+      }
       const wider = paintedModel(3, { r: 0.2, g: 0.3, b: 0.4, a: 1, hex: null }, 0.5);
       assert.ok(session.database.submit("", { update: [wider] }).success);
       assert.ok(fresh.update(wider).success);
       assert.deepEqual(view.model.product("painted", { type: "scene" }), fresh.model.product("painted", { type: "scene" }));
+      // Invalid edit followed by repair matches pre-edit success and fresh (capacity: 0) including ordered findings.
+      const initialFills = view.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" });
+      assert.ok(initialFills.success);
+      const brokenTank: IAutoMoviePartModel = {
+        ...tank,
+        root: {
+          part: {
+            ...tankAssembly,
+            outputs: [{ channel: "level", factor: 1, to: { type: "fill", part: "vessel", share: 0.5, density: -10 } }],
+          },
+        },
+      };
+      assert.ok(session.database.submit("", { update: [brokenTank] }).success);
+      assert.ok(fresh.update(brokenTank).success);
+      const brokenFills = view.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" });
+      assert.equal(brokenFills.success, false);
+      assert.ok(brokenFills.errors.some(({ kind }) => kind === "range"));
+      assert.deepEqual(brokenFills, fresh.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" }));
+      assert.ok(session.database.submit("", { update: [tank] }).success);
+      assert.ok(fresh.update(tank).success);
+      const repairedFills = view.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" });
+      assert.ok(repairedFills.success);
+      assert.deepEqual(repairedFills, initialFills);
+      assert.deepEqual(
+        repairedFills,
+        fresh.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" }),
+      );
       // The corner and edge tables of a hull are computed at their first read, and an edit changes none of them.
       assert.ok(computed.length > 0);
       for (const { holder, name, value, path } of computed)

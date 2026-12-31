@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryVector3,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
@@ -26,7 +26,8 @@ import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IStraightRun } from "./IStraightRun";
 import { OPEN_DIRECTIONS } from "./OPEN_DIRECTIONS";
-import { askFrames } from "./askFrames";
+import { prepareFrameQuestions } from "./prepareFrameQuestions";
+import { preparePeakShapes } from "./preparePeakShapes";
 import { solveSecond } from "./solveSecond";
 import { straightLine } from "./straightLine";
 
@@ -53,12 +54,15 @@ export function straightWays(
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
   lay: (passed: readonly IPassedPose[]) => IAutoMovieStagingResult<IMovement>,
+  shapeOf: ReturnType<typeof preparePeakShapes> = preparePeakShapes(timed.passes),
+  participants?: Int32Array,
 ): IAutoMovieStagingResult<IMovement> {
   const { passes, staging } = timed;
   const { tolerance } = staging.staging;
   const passed: IPassedPose[] = [];
   const runs = runsOf(timed, targets, plans);
   if (runs.length === 0) return { success: true, value: movement };
+  const ask = prepareFrameQuestions(timed);
   const knots = targets.map(({ knot }) => knot);
   const ways: readonly IDrawn[] = runs.flatMap(
     (run): readonly IDrawn[] => {
@@ -69,13 +73,14 @@ export function straightWays(
         movement.pieces,
         run,
         second,
+        shapeOf(run.time.peak),
       );
       if (!line.success) {
         tell(run, line);
         return [];
       }
       const { start, at, transverse } = line.value;
-      if (!(start < second)) return [];
+      if (start >= second) return [];
       const cuts = new Set<number>();
       for (const side of run.beside)
         if (start < side && side < second) cuts.add(side);
@@ -87,12 +92,19 @@ export function straightWays(
       if (initial === null) return [];
       const { parts, includeCuts } = initial;
       const open = openDuring(run.movers);
+      // Keep both ends of every declared change. A nearby extremum or
+      // uniform probe may share a pose with a declaration, never replace it.
+      const required = includeCuts
+        ? [...run.beside].filter((at) => start < at && at < second).sort((a, b) => a - b)
+        : [];
+      let next = 0;
       let previous = start;
       for (
         const one of
         between(start, second, parts, includeCuts ? cuts : new Set())
       ) {
-        if (one - previous < tolerance.time || second - one < tolerance.time)
+        if (one === required[next]) ++next;
+        else if (one - previous < tolerance.time || (required[next] ?? second) - one < tolerance.time)
           continue;
         const pose: IAutoMovieResolvedPose | null = poseAt(run, at, one, open(one));
         if (pose !== null)
@@ -154,8 +166,7 @@ export function straightWays(
     );
     // A materialized passage needs a pose per interior second. The
     // four comparisons per part must also have distinct representable times.
-    if (!(4 * parts <
-      0x100000000) || start + (end -
+    if (4 * parts >= 0x100000000 || start + (end -
       start) / (4 *
       parts) === start ||
       end - (end - start) / (4 * parts) === end) {
@@ -210,7 +221,7 @@ export function straightWays(
     });
     const part: string = `straight/${target}/${statement}`;
     const asked: number = staging.statements.length;
-    const wished: ITimed = askFrames(timed, second, [
+    const wished: ITimed = ask(second, [
       {
         statement,
         in: within!,
@@ -240,7 +251,7 @@ export function straightWays(
       passes,
       staging,
       pieces: movement.pieces,
-      bodies: staging.bodies.keys(),
+      bodies: participants ?? staging.bodies.keys(),
       second,
       side: "left",
     });
@@ -249,6 +260,7 @@ export function straightWays(
       return null;
     }
     const solved: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(wished, {
+      participants,
       unit: `${staging.staging.id}/${nameSecond(timed, second)}/${part}`,
       second,
       pieces: movement.pieces,
@@ -316,7 +328,7 @@ export function straightWays(
           3 * d - 2 * a - b,
           a + b - 2 * d,
         );
-        for (const u of Cubic.cubicTurns(polynomial, 0, 0, 1)) {
+        for (const u of AutoMovieGeometryCubicPieceOperations.cubicTurns(polynomial, 0, 0, 1)) {
           const second = from + gap * u;
           if (from < second && second < to) cuts.add(second);
         }

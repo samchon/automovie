@@ -26,7 +26,7 @@ import { bounded } from "../../../internal/statement/bounded";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -121,7 +121,7 @@ function carried(name: string, load: ILoad): IStagedCase {
         id: "walks", location: here(), from: at("lifts/end"), grips: [], steps: gaitOf(gait), arrival: null,
         keeps: comesTo(onPart("load"), shifted(onPart("a"), { y: 0.05, z: 0.42 }), 0.4),
       }),
-      seen.moved(onPart("load"), "walks/begin", "walks/end", { least: 1.3 }, AXES.back),
+      bodySeen.moved(onPart("load"), "walks/begin", "walks/end", { least: 1.3 }, AXES.back),
     ],
   });
 }
@@ -176,7 +176,7 @@ function turned(): IStagedCase {
         faces: { frame: onPart("a"), in: held(onPart("a"), STAGE_START), facing: 90, spread: { distance: 0.05, angle: 5 } },
         pivots: SIDES.map((side) => ({ a: facing(held(onPart("a", `${side}ToePads`), STAGE_START)), b: onPart("a", `${side}ToePads`), hold: {} })),
       }),
-      seen.past(onPart("load"), onPart("a"), AXES.left, "turns/end", { least: limbs.metre(0.3) }),
+      bodySeen.past(onPart("load"), onPart("a"), AXES.left, "turns/end", { least: limbs.metre(0.3) }),
     ],
   });
 }
@@ -295,7 +295,7 @@ function dropped(name: string, thing: string, grip: IAutoMovieMotionJoin, there:
         id: "lets", location: here(), from: at(STAGE_START.id, 0.4), grip: { ...grip, lead: 0 }, lets: 0.1,
         opens: { bends: digitBends("a", "right", "flat"), arrives: 0.12 }, after: 0.3, stance: UNSTATED,
       }),
-      seen.past(held(onPart(thing), at("lets/begin")), onPart(thing), AXES.up, "lets/end", { least: 0.2 }),
+      bodySeen.past(held(onPart(thing), at("lets/begin")), onPart(thing), AXES.up, "lets/end", { least: 0.2 }),
     ],
   });
 }

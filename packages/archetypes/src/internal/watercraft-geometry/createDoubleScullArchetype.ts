@@ -3,16 +3,18 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeDoubleScull } from "../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { BOAT_DRESS } from "../vehicle-detail/BOAT_DRESS";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { zeroOffset } from "../vehicle-structures/zeroOffset";
 import { DOUBLE_SCULL_BUILD } from "./DOUBLE_SCULL_BUILD";
 import { DOUBLE_SCULL_COLORS } from "./DOUBLE_SCULL_COLORS";
 import type { IHullSection } from "./IHullSection";
@@ -48,7 +50,7 @@ export function createDoubleScullArchetype(
     sign: 1 | -1,
     { along, half, keel }: AutoMovieArchetypeDoubleScull.IQuarter,
   ): ISection => ({
-    z: scaled(sign * along, length),
+    z: scaled(scaled<never>(sign, along), length),
     half: scaled(half, beam),
     keel: scaled(keel, bottom),
     chine: 0,
@@ -62,7 +64,7 @@ export function createDoubleScullArchetype(
   const aft: readonly ISection[] = [
     post(scaled(-0.5, length)),
     quarter(-1, form.aft),
-    middle(scaled(-cockpit, length)),
+    middle(scaled(scaled<never>(-1, cockpit), length)),
   ];
   const fore: readonly ISection[] = [
     middle(scaled(cockpit, length)),
@@ -78,7 +80,7 @@ export function createDoubleScullArchetype(
     {
       id: "fin",
       size: [form.fin, own("finDepth"), own("finLength")],
-      on: { part: null, offset: { y: bottom, z: scaled(-cockpit, length) } },
+      on: { part: null, offset: { y: bottom, z: scaled(scaled<never>(-1, cockpit), length) } },
       by: { y: "max", z: "min" },
       color: colors.carbon,
     },
@@ -94,9 +96,9 @@ export function createDoubleScullArchetype(
         [scaled(section.flat, half), keel],
       ],
       inner: [
-        [scaled(section.inner * section.rim, half), rim],
+        [scaled(scaled<never>(section.inner, section.rim), half), rim],
         [scaled(section.inner, half), sum(chine, wall)],
-        [scaled(section.inner * section.flat, half), sum(keel, wall)],
+        [scaled(scaled<never>(section.inner, section.flat), half), sum(keel, wall)],
       ],
     }),
   );
@@ -116,8 +118,8 @@ export function createDoubleScullArchetype(
     },
     ...ends.map(([end, list]) => ({
       part: `deck-${end}`,
-      form: Sketch.loft<Dimension>(
-        list.map(({ z, half }) => Sketch.section<Dimension>(z, [
+      form: AutoMovieArchetypeSketch.loft<Dimension>(
+        list.map(({ z, half }) => AutoMovieArchetypeSketch.section<Dimension>(z, [
           { point: [difference(rim, wall), scaled(-1, half)], corner: true },
           { point: [difference(rim, wall), half], corner: true },
           { point: [rim, half], corner: true },
@@ -167,6 +169,17 @@ export function createDoubleScullArchetype(
       ...stations.flatMap((station) => station.connections ?? []),
     ],
     joints: stations.flatMap((station) => station.joints ?? []),
+    rig: {
+      enabled: scaled<Dimension>(
+        zeroOffset<Dimension>(own("workStep")),
+        zeroOffset<Dimension>(own("handleStep")),
+      ),
+      symmetries: sidesAlike(["bow", "stroke"].flatMap((station) =>
+        ["Foot", "Sweep", "Dip", "Feather", "Grip", "Tip"].map(
+          (role) => [`${station}Left${role}`, `${station}Right${role}`] as const,
+        ),
+      )),
+    },
     relations: stations.flatMap((station) => station.relations ?? []),
     sites: touching(stations.flatMap((station) => station.sites ?? [])),
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },

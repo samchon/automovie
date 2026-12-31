@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDart } from "../../models/sport/equipment/AutoMovieArchetypeDart";
+import type { AutoMovieArchetypeDart } from "../models/sport/equipment/AutoMovieArchetypeDart";
 
 /** The build of a dart whose author states none; the sizes are estimates. */
 export const DART_BUILD: AutoMovieArchetypeDart.IBuild = {

@@ -5,21 +5,108 @@ import { test } from "vitest";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
+import { measureFaceArea3d } from "./measureFaceArea3d";
+import { planLinkRoute } from "./planLinkRoute";
 
 const HALL = { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } } as const;
 
 /** Two storeys of one room, three metres apart, with one flight of 16 steps. */
-function built(stair: Pick<IAutoMovieEnvironmentStair, "run"> & Partial<IAutoMovieEnvironmentStair>): { state: IEnvironmentState; faults: EnvironmentFault[] } {
+function built(stair: Pick<IAutoMovieEnvironmentStair, "run"> & Partial<IAutoMovieEnvironmentStair>,
+  hall = { ...HALL, outline: { ...HALL.outline, width: 6, depth: 4 } }, turned = false,
+): { state: IEnvironmentState; faults: EnvironmentFault[] } {
   const faults: EnvironmentFault[] = [];
-  const state = environmentLayout({ scope: [], models: { next: new Map() }, source: { type: "environment", id: "yard", entries: [
+  const state = environmentLayout({ scope: [], models: { next: new Map() }, source: { type: "environment", id: "yard",
+    ...(turned ? { frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } } } : {}), entries: [
     { type: "place", id: "house", place: {}, content: { type: "building", wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#ffffff" },
-      levels: [{ id: "low", height: 2.8, rooms: [HALL] }, { id: "high", height: 3, rooms: [HALL] }],
+      levels: [{ id: "low", height: 2.8, rooms: [hall] }, { id: "high", height: 3, rooms: [hall] }],
       stairs: [{ id: "rise", from: { level: "low", room: "hall" }, to: { level: "high", room: "hall" }, width: 0.8, steps: { count: 16 }, ...stair }] } }] } },
   digestTestContent, (fault) => { faults.push(fault); });
   return { state, faults };
 }
 const near = (measured: number, expected: number): boolean => Math.abs(measured - expected) <= 1e-9;
+
+const UPPER = "yard/house/high/hall";
+const LARGE = { ...HALL, outline: { ...HALL.outline, width: 8, depth: 7 } };
+const winding = (z: number): IAutoMovieEnvironmentStair["run"] => ({
+  type: "between", from: { x: 1, z: 1 }, to: { x: 5, z },
+  over: [{ x: 6, z: 1 }, { x: 6, z: 5 }, { x: 2, z: 5 }, { x: 2, z }],
+});
+
+test("rejects a stair ending outside its named floor", () => {
+  for (const x of [3, 5.6, 7, 3]) {
+    const { state, faults } = built({ run: { type: "between", from: { x, z: 1 }, to: { x, z: 3 } } });
+    assert.equal(state.links.length, x === 3 ? 2 : 0);
+    assert.equal(state.portals.length, x === 3 ? 2 : 0);
+    assert.equal(state.layers[0]!.elements.filter((e) => e.kind === "tread").length, 16);
+    if (x === 3) assert.deepEqual(faults, []);
+    else for (const side of ["from", "to"])
+      assert.ok(faults.some((f) => f.segments.at(-1) === side));
+  }
+});
+
+test("matches stair support to the cut in its layer", () => {
+  for (const turned of [false, true, false]) {
+    const { state, faults } = built({ headroom: 2, run: { type: "between", from: { x: 1, z: 1 }, to: { x: 5, z: 1 } } }, undefined, turned);
+    assert.deepEqual(faults, []);
+    const frames = new Map(state.layout.spaces.flatMap((s) => s.frame ? [[s.id, s.frame] as const] : []));
+    const ground = environmentGround(state.patches, new Set([UPPER]), frames);
+    assert.ok(ground({ spaceId: UPPER, x: 1.125, z: turned ? -1 : 1, below: turned ? -3 : 3 }));
+    assert.equal(ground({ spaceId: UPPER, x: 2.125, z: turned ? -1 : 1, below: turned ? -3 : 3 }), null);
+    assert.equal(state.links[0]!.sections.filter((s) => s.surfaceId !== null).length, 16);
+    assert.equal(state.patches.filter((p) => p.support.spaceId.endsWith("/stairs/rise")).length, 16);
+  }
+});
+
+test("checks the minimum going after splitting a flight", () => {
+  for (const [split, minimumGoing, bad] of [[1.3, 0.39, 2], [2.7, 0.39, 1], [2, 0.4, 0], [1.3, 2.7 / 7, 0]] as const) {
+    const { state, faults } = built({ steps: { count: 10, minimumGoing },
+      run: { type: "between", from: { x: 0.5, z: 1 }, over: [{ x: 0.5 + split, z: 1 }], to: { x: 4.5, z: 1 } } });
+    assert.equal(state.links.length, bad ? 0 : 2);
+    assert.equal(state.layers[0]!.elements.filter((e) => e.kind === "tread").length, 10);
+    if (bad) assert.match(faults[0]!.message, new RegExp("leg " + bad + ".*0.385.*short"));
+    else assert.deepEqual(faults, []);
+  }
+});
+
+test("keeps the slab island inside a winding stair", () => {
+  for (const z of [1.6, 2.1, 1.6]) {
+    const { state, faults } = built({ run: winding(z), thickness: 0.25 }, LARGE);
+    assert.deepEqual(faults, []);
+    const ground = environmentGround(state.patches, new Set([UPPER]));
+    assert.ok(ground({ spaceId: UPPER, x: 4, z: 3 }));
+    assert.equal(ground({ spaceId: UPPER, x: 5, z: 1 }), null);
+    const floor = state.rooms.find((r) => r.spaceId === UPPER)!.faces.find((f) => f.kind === "floor")!;
+    const removed = floor.openings.reduce((sum, o) => sum + measureFaceArea3d(o.outline, floor.normal), 0);
+    // The return's outer mitre is at x = 1.6. Its overlap extends to x = 5.
+    const overlap = (5 - 1.6) * Math.max(0, 1.4 - (z - 0.4));
+    assert.ok(near(removed, (5 + 4 + 4 + 5 - z + 3) * 0.8 - overlap), String(removed));
+  }
+});
+
+test("measures stair clearance at partially overlapping edges", () => {
+  for (const z of [1.6, 1.8, 2.1, 1.6]) {
+    const { state, faults } = built({ run: winding(z), headroom: 2.1, thickness: 0.25 }, LARGE);
+    const step = state.patches.find((p) => p.support.surfaceId.endsWith("/step4"))!;
+    assert.equal(state.links.length, 2);
+    for (const { from, to } of state.links) {
+      const route = planLinkRoute({ graph: { portals: state.portals, links: state.links }, from, to,
+        body: { shapes: [{ id: "load", kind: "box", material: "wood", halfExtents: { x: 0.4, y: 1.05, z: 0.4 },
+          transform: { position: { x: 0, y: 1.05, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+          contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] }, slope: 0.4, step: 0.2, gap: 0.2 } });
+      assert.equal(route.success, z !== 1.6, JSON.stringify(route));
+    }
+    if (z === 1.6) {
+      assert.equal(step.headroom, 1.8125);
+      assert.ok(faults.some((f) => f.message.includes("step4")));
+      for (const link of state.links) assert.ok(link.sections.some((s) => s.height! < 2.1));
+    } else {
+      assert.deepEqual(faults, []);
+      assert.ok(step.headroom! >= 2.1);
+    }
+  }
+});
 
 test("a flight winds round three bends in even steps", () => {
   const { state, faults } = built({ run: { type: "between", from: { x: 2, z: 1 }, to: { x: 2, z: 1.5 },

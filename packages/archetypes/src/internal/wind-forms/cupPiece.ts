@@ -12,7 +12,7 @@ import { drawFlare } from "../wind-instrument/drawFlare";
  */
 export function cupPiece(
   stations: Parameters<typeof turnedPiece>[0],
-  more: Omit<IObjectPart.IPiece, "shape" | "volume" | "drawing">,
+  more: Omit<IObjectPart.IPiece, "shape" | "drawing">,
 ): IObjectPart.IPiece {
   return {
     ...turnedPiece(stations, more),

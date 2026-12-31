@@ -2326,6 +2326,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
             [0, r, 0, 0, r + 1, 0],
             [r === 1, r === 0],
             40,
+            // Each field ends 5 cm before the hinge, so the two are apart at rest.
+            0.05,
           );
         assert.ok(field);
         return field;

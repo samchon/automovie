@@ -33,7 +33,6 @@ import type { IDrawPlacement } from "./IDrawPlacement";
 import type { ILoaded } from "./ILoaded";
 import { chooseDrawMovement } from "./chooseDrawMovement";
 import { createDrawDownsampler } from "./createDrawDownsampler";
-import { createDrawInspection } from "./createDrawInspection";
 import { createDrawPage } from "./createDrawPage";
 import { createDrawPlacement } from "./createDrawPlacement";
 import { describeDrawScene } from "./describeDrawScene";
@@ -183,7 +182,6 @@ export function installDraw<Props = unknown>(
           ...(allocations === undefined ? {} : { allocations }),
           rasterSize: new THREE.Vector2(),
           placement,
-          inspection: createDrawInspection(),
           beauty,
           port: bindDrawBeauty(beauty),
           resolveView: prepareInspectionCameraViewResolver(),

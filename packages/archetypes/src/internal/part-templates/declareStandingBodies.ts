@@ -7,11 +7,17 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
+import { AutoMovieArchetypeSkin } from "../../templates/mechanisms/AutoMovieArchetypeSkin";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { IMountedPart } from "../templates/IMountedPart";
+import { AutoMovieArchetypeLeaves } from "../../templates/mechanisms/AutoMovieArchetypeLeaves";
 import type { IStandingBodies } from "./IStandingBodies";
 import { asPartUse } from "./asPartUse";
 import { layBody } from "./layBody";
 import { placedPort } from "./placedPort";
+import { statedCounts } from "./statedCounts";
+import { travelVariants } from "./travelVariants";
 
 /**
  * Join bodies that are stated where they stand into one assembly.
@@ -23,77 +29,143 @@ import { placedPort } from "./placedPort";
  */
 export function declareStandingBodies(
   input: IStandingBodies,
+  layout?: "growth" | { readonly leaves: readonly string[] },
 ): IAutoMoviePartAssembly {
   const uses: Record<string, IAutoMoviePartUse> = {};
+  const groups: IAutoMoviePartAssembly.IGroup[] = [];
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
   const ports: Record<string, IAutoMoviePartRef> = {
-    base: A.ref(input.base, "base"),
+    base: AutoMovieArchetypePart.ref(input.base, "base"),
   };
   const sites: Record<string, IAutoMoviePartRef> = {};
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
 
-  for (const [name, body] of Object.entries(input.bodies)) {
-    const own: Record<string, IAutoMoviePartPort> = {};
-    if (name === input.base) own["base"] = placedPort({ accepts: "both" });
-    for (const [key, { at, turn, parent, child }] of Object.entries(input.joints ?? {})) {
-      if (parent === name) own[`joint/${key}`] = placedPort({ at, turn });
-      if (child === name)
-        own[`joint/${key}`] = placedPort({ at, turn, accepts: "base" });
+  const frames = new Map<string, Record<string, IAutoMoviePartPort>>();
+  const frame = (name: string): Record<string, IAutoMoviePartPort> => {
+    let own = frames.get(name);
+    if (own === undefined) {
+      own = {};
+      frames.set(name, own);
     }
-    for (const [key, mount] of Object.entries(input.mounts ?? {}))
-      if (mount.body === name) own[`mount/${key}`] = placedPort(mount);
-    // A surface tells each of its places from the model's own axes, which the body stands in.
-    if (Object.values(input.webs ?? {}).some(({ lines }) => lines.flat().some(({ on }) => on === name)))
-      own["web"] = placedPort({});
-    const laid = layBody(name, body, own);
+    return own;
+  };
+  frame(input.base)["base"] = placedPort({ accepts: "both" });
+
+  // Lay the ports before their bodies so each join can use its actual child.
+  const connections: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
+  const variants: IAutoMoviePartAssembly.IVariant[] = [];
+  const joints = Object.entries(input.joints ?? {}).map(([key, joint]) => {
+    const { parent, child, at, turn } = joint;
+    const port = `joint/${key}`;
+    frame(parent)[port] = placedPort({ at, turn });
+    frame(child)[port] = placedPort({ ...(joint.childPlace ?? { at, turn }), accepts: "base" });
+    const stops = joint.stops?.map(({ point, plane }, index) => {
+      const name = `stop/${key}/${index}`;
+      frame(child)[name] = placedPort({ at: point });
+      frame(parent)[name] = placedPort(plane);
+      return { point: AutoMovieArchetypePart.ref(child, name), plane: AutoMovieArchetypePart.ref(parent, name) };
+    });
+    return { key, joint, parent, child, port, stops };
+  });
+  const mounted: Record<string, IAutoMoviePartUse> = {};
+  for (const [key, mount] of Object.entries(input.mounts ?? {})) {
+    const { body } = mount;
+    const port = `mount/${key}`;
+    frame(body)[port] = placedPort(mount);
+    mounted[key] = asPartUse(mount.part);
+    connections[key] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(body, port), AutoMovieArchetypePart.ref(key, mount.port ?? "base"));
+  }
+  const lineAnchor = ({ on, at }: IStandingBodies.IAnchor) => {
+    frame(on)["line/anchor"] ??= placedPort({});
+    return { at: AutoMovieArchetypePart.ref(on, "line/anchor"), offset: at };
+  };
+  const lines = input.lines === undefined ? undefined : Object.fromEntries(
+    Object.entries(input.lines).map(([name, { from, to, ...line }]) => [
+      name, { ...line, from: lineAnchor(from), to: lineAnchor(to) },
+    ] as const),
+  );
+  const webs = input.webs === undefined ? undefined : Object.fromEntries(
+    Object.entries(input.webs).flatMap(([name, { lines, ...web }]) => {
+      const surface = AutoMovieArchetypeSkin.declare({
+        outcome: "drawn",
+        web: {
+          ...web,
+          lines: lines.map((line) => line.map(({ on, at }) => {
+            frame(on)["web"] ??= placedPort({});
+            return { at: AutoMovieArchetypePart.ref(on, "web"), offset: at };
+          })),
+        },
+      });
+      return surface.contact === "none" ? [[name, surface.web] as const] : [];
+    }),
+  );
+  for (const [name, body] of Object.entries(input.bodies)) {
+    const laid = layBody(name, body, frames.get(name) ?? {});
     Object.assign(uses, laid.uses);
+    groups.push(...laid.groups);
     Object.assign(joins, laid.joins);
     Object.assign(ports, laid.ports);
     Object.assign(sites, laid.sites);
   }
-
-  for (const [key, joint] of Object.entries(input.joints ?? {})) {
-    joins[key] = {
-      type: joint.type,
-      from: A.ref(joint.parent, `joint/${key}`),
-      to: A.ref(joint.child, `joint/${key}`),
-      range: joint.range,
-      ...(joint.home !== undefined ? { home: joint.home } : {}),
-      ...(joint.drive !== undefined ? { drive: joint.drive } : {}),
+  Object.assign(uses, mounted);
+  const branches: Record<string, IMountedPart> = {};
+  for (const { key, joint, parent, child, port, stops } of joints) {
+    const { type, range, home, drive, travel } = joint;
+    const from = AutoMovieArchetypePart.ref(parent, port);
+    const motion = {
+      type, range,
+      ...(stops === undefined ? {} : { stops }),
+      ...(home === undefined ? {} : { home }),
+      ...(drive === undefined ? {} : { drive }),
     };
-    controls[key] = { joint: key };
+    if (layout === "growth" && travel === undefined) {
+      branches[child] = {
+        part: uses[child]!, at: from, demand: { mount: port }, joinName: key, joint: motion,
+      };
+    } else if (layout !== "growth" && layout?.leaves.includes(child) && type === "hinge" && range !== "endless" &&
+      drive === undefined && travel === undefined && stops === undefined) {
+      const opening = AutoMovieArchetypeLeaves.part({
+        base: parent, body: uses[parent]!,
+        leaves: {
+          [child]: {
+            part: uses[child]!, at: from, demand: { mount: port }, joinName: key, swing: range, home,
+          },
+        },
+      });
+      Object.assign(uses, opening.uses);
+      Object.assign(joins, opening.joins);
+      Object.assign(controls, opening.controls);
+    } else {
+      const axis = { ...motion, from, to: AutoMovieArchetypePart.ref(child, port) };
+      if (travel === undefined) joins[key] = axis;
+      else variants.push(...travelVariants(key, axis, travel));
+      controls[key] = { joint: key };
+    }
   }
-  for (const [key, mount] of Object.entries(input.mounts ?? {})) {
-    uses[key] = asPartUse(mount.part);
-    joins[key] = A.fixed(
-      A.ref(mount.body, `mount/${key}`),
-      A.ref(key, mount.port ?? "base"),
-    );
+  if (layout === "growth") {
+    const tree = AutoMovieArchetypeChain.growth({ base: input.base, body: uses[input.base]! }, branches);
+    Object.assign(uses, tree.uses);
+    Object.assign(joins, tree.joins);
+    Object.assign(controls, tree.controls);
   }
+  Object.assign(joins, connections);
 
-  return A.assemble({
+  const assembly: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: input.base,
+    ...(groups.length ? { groups } : {}),
     uses,
     joins,
     ports: { ...ports, ...input.exports?.ports },
     sites: { ...sites, ...input.exports?.sites },
     controls: { ...controls, ...input.exports?.controls },
     ...(input.exports?.bands !== undefined ? { bands: input.exports.bands } : {}),
-    ...(input.webs !== undefined
-      ? {
-          webs: Object.fromEntries(
-            Object.entries(input.webs).map(([name, { lines, ...web }]) => [
-              name,
-              {
-                ...web,
-                lines: lines.map((line) =>
-                  line.map(({ on, at }) => ({ at: A.ref(on, "web"), offset: at }))),
-              },
-            ]),
-          ),
-        }
-      : {}),
+    ...(webs === undefined ? {} : { webs }),
+    ...(lines === undefined ? {} : { lines }),
+    ...(variants.length === 0 ? {} : { variants }),
     ...(input.totalKg !== undefined ? { totalKg: input.totalKg } : {}),
     ...(input.rig !== undefined ? { rig: input.rig } : {}),
   });
+  return input.counts === undefined
+    ? assembly
+    : statedCounts(assembly, input.base, input.counts);
 }

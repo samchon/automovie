@@ -4,15 +4,16 @@ import { REMOTE_BUILD } from "../../internal/handheld-electronics/REMOTE_BUILD";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
-import { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
-import { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
-import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
-import { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
-import { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
-import { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
+import { AutoMovieArchetypeChessBoard } from "../../templates/props/AutoMovieArchetypeChessBoard";
+import { AutoMovieArchetypeDie } from "../../templates/props/AutoMovieArchetypeDie";
+import { AutoMovieArchetypePlayingCard } from "../../templates/props/AutoMovieArchetypePlayingCard";
+import { AutoMovieArchetypeRadio } from "../../templates/props/AutoMovieArchetypeRadio";
+import { AutoMovieArchetypeRemote } from "../../templates/props/AutoMovieArchetypeRemote";
+import { AutoMovieArchetypeShovel } from "../../templates/props/tool/AutoMovieArchetypeShovel";
 import { faultyCases } from "./internal/faultyCases";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The model's lowest point is on the surface it is placed on. */
 const RESTING: IArchetypePromise = {
@@ -57,38 +58,38 @@ function stands(
 }
 
 /** A shovel of an author's own sizes throughout. */
-function ownShovel(change: Partial<AutoMovieArchetypeShovel.IParams>) {
-  return AutoMovieArchetypeShovel.create({ ...OWN_LONG_TOOL_INPUTS.shovel, ...change });
+function ownShovel(change: Partial<AutoMovieArchetypeShovel.IPartParams>) {
+  return AutoMovieArchetypeShovel.part({ ...OWN_LONG_TOOL_INPUTS.shovel, kg: OWN_LONG_TOOL_INPUTS.shovel.mass, ...change });
 }
 
 /** A bridge card of an author's size. */
-function ownCard(change: Partial<AutoMovieArchetypePlayingCard.IParams>) {
-  return AutoMovieArchetypePlayingCard.create({
+function ownCard(change: Partial<AutoMovieArchetypePlayingCard.IPartParams>) {
+  return AutoMovieArchetypePlayingCard.part({
     width: 0.057,
     length: 0.089,
     thickness: 0.00032,
-    mass: 0.0017,
+    kg: 0.0017,
     suit: "spades",
     ...change,
   });
 }
 
 /** A large die of an author's size. */
-function ownDie(change: Partial<AutoMovieArchetypeDie.IParams>) {
-  return AutoMovieArchetypeDie.create({
-    mass: 0.019,
-    fixed: { side: 0.025 },
+function ownDie(change: Partial<AutoMovieArchetypeDie.IPartParams>) {
+  return AutoMovieArchetypeDie.part({
+    kg: 0.019,
+    side: 0.025,
     ...change,
   });
 }
 
 /** A second board: smaller squares, a wider border and a thicker plate. */
-function ownBoard(change: Partial<AutoMovieArchetypeChessBoard.IParams>) {
-  return AutoMovieArchetypeChessBoard.create({
+function ownBoard(change: Partial<AutoMovieArchetypeChessBoard.IPartParams>) {
+  return AutoMovieArchetypeChessBoard.part({
     square: 0.05,
     border: 0.03,
     thickness: 0.02,
-    mass: 1.6,
+    kg: 1.6,
     ...change,
   });
 }
@@ -96,7 +97,7 @@ function ownBoard(change: Partial<AutoMovieArchetypeChessBoard.IParams>) {
 /** The facts that make each handheld or tabletop object right. */
 export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
   "handheld-die": {
-    create: () => AutoMovieArchetypeDie.create({ mass: 0.005 }),
+    create: () => AutoMovieArchetypeDie.part({ kg: 0.005 }),
     promises: [
       RESTING,
       spans("the die is 16 mm wide", "x", 0.016),
@@ -116,16 +117,16 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...faultyCases(ownDie, {
     "handheld-die-with-pips-over-the-edge-faulty": [
-      { fixed: { side: 0.025, pip: 0.006, pipSpacing: 0.01 } },
+      { side: 0.025, pip: 0.006, pipSpacing: 0.01 },
       "The pips lie on the flat of a face.",
     ],
     "handheld-die-with-merged-pips-faulty": [
-      { fixed: { side: 0.025, pip: 0.006, pipSpacing: 0.005 } },
+      { side: 0.025, pip: 0.006, pipSpacing: 0.005 },
       "Neighbouring pips stand apart.",
     ],
   }),
   "handheld-playing-card": {
-    create: () => AutoMovieArchetypePlayingCard.create({ ...TABLETOP_INPUTS.card }),
+    create: () => AutoMovieArchetypePlayingCard.part({ ...TABLETOP_INPUTS.card, kg: TABLETOP_INPUTS.card.mass }),
     promises: [
       RESTING,
       spans("the card is 63.5 mm wide", "x", 0.0635),
@@ -152,7 +153,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "handheld-chess-board": {
-    create: () => AutoMovieArchetypeChessBoard.create({ ...TABLETOP_INPUTS.board }),
+    create: () => AutoMovieArchetypeChessBoard.part({ ...TABLETOP_INPUTS.board, kg: TABLETOP_INPUTS.board.mass }),
     promises: [
       RESTING,
       // The facade states a 0.48 m square board, its playing surface 0.015 m up.
@@ -194,7 +195,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "handheld-radio": {
-    create: () => AutoMovieArchetypeRadio.create({ model: "nimh1400" }),
+    create: () => AutoMovieArchetypeRadio.part({ model: "nimh1400" }),
     promises: [
       RESTING,
       spans("the NiMH radio is 42 mm deep", "z", RADIO_MODELS.nimh1400.thickness),
@@ -212,11 +213,11 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-radio-light-battery": {
-    create: () => AutoMovieArchetypeRadio.create({ model: "liIon1600" }),
+    create: () => AutoMovieArchetypeRadio.part({ model: "liIon1600" }),
     promises: [spans("the 1600 mAh radio is 39 mm deep", "z", RADIO_MODELS.liIon1600.thickness)],
   },
   "handheld-remote": {
-    create: () => AutoMovieArchetypeRemote.create({ model: "siri" }),
+    create: () => AutoMovieArchetypeRemote.part({ model: "siri" }),
     promises: [
       RESTING,
       spans("the Siri remote is 13.6 cm high", "y", REMOTE_MODELS.siri.height),
@@ -234,7 +235,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-shovel": {
-    create: () => AutoMovieArchetypeShovel.create(LONG_TOOL_INPUTS.shovel, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeShovel.part({ ...LONG_TOOL_INPUTS.shovel, kg: LONG_TOOL_INPUTS.shovel.mass }), { seed: 1 }),
     promises: [
       RESTING,
       stands("the blade's cutting edge is at the origin", "face", "y", 0),
@@ -332,7 +333,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "handheld-shovel-negative-shaft-faulty": {
-    create: () => AutoMovieArchetypeShovel.create({ ...LONG_TOOL_INPUTS.shovel, shaftDiameter: -0.03 }),
+    create: () => AutoMovieArchetypeShovel.part({ ...LONG_TOOL_INPUTS.shovel, kg: LONG_TOOL_INPUTS.shovel.mass, shaftDiameter: -0.03 }),
     faults: "Value outside Measure this implement in metres.",
   },
 };

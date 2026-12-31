@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
@@ -26,8 +26,11 @@ export function prepareClipTouches(
   compared: IClipFrame,
   frames: Float64Array,
 ): readonly (IClipTouch | string)[] {
+  if (!map.contacts.length) return [];
+  const endOf = findRigEnd(rig);
+  const linkOf = findClipLink(links);
   return map.contacts.map((entry) => {
-    const end: number = findRigEnd(rig, entry.chain);
+    const end: number = endOf(entry.chain);
     const { site } = rig.ends[end]!;
     const { link, transform } = fixRigSite(rig, site);
     const face = (
@@ -35,25 +38,26 @@ export function prepareClipTouches(
     ): IAutoMovieRigidTransform => ({
       position,
       rotation: entry.meet === "surfaces"
-        ? Q.multiply(rotation, { x: 1, y: 0, z: 0, w: 0 })
+        ? AutoMovieGeometryQuaternion.multiply(rotation, { x: 1, y: 0, z: 0, w: 0 })
         : rotation,
     });
     const point = {
-      link: findClipLink(links, entry.point.link),
+      link: linkOf(entry.point.link),
       at: face(entry.point.at),
     };
     const ratio = clipChainRatio(
       measureRigChain(rig, frames, end),
-      measureSourceChain(links, compared, findClipLink(links, entry.carrier), point).length,
+      measureSourceChain(links, compared, linkOf(entry.carrier), point).length,
     );
     if (typeof ratio === "string") return ratio;
     return {
       entry,
       point,
       support: {
-        link: findClipLink(links, entry.support.link),
+        link: linkOf(entry.support.link),
         at: entry.support.at,
       },
+      siteIndex: site, endIndex: end,
       site: rig.sites[site]!.id,
       link,
       frame: face(transform),

@@ -47,11 +47,9 @@ export function ratesInReach(
       const high = rates?.most[index] ?? Infinity;
       let slowest = -Infinity;
       let fastest = Infinity;
-      let lowest = Infinity;
-      let highest = -Infinity;
       for (const { pose: other, over, direction } of neighbours) {
         const u = other?.rates?.[axis];
-        if (!other || u === undefined || direction === undefined || !(over > 0)) continue;
+        if (!other || u === undefined || direction === undefined || over <= 0) continue;
         const mean = direction * (here.values[axis]! - other.values[axis]!) / over;
         const half = acceleration * over / 2;
         const first = 3 * mean - 2 * u;
@@ -62,15 +60,20 @@ export function ratesInReach(
         if (below > above) [below, above] = [above, below];
         slowest = Math.max(slowest, below);
         fastest = Math.min(fastest, above);
-        lowest = Math.min(lowest, below);
-        highest = Math.max(highest, above);
       }
       // No neighbour has a rate.
-      if (lowest > highest) continue;
-      if (slowest > fastest) [slowest, fastest] = [lowest, highest];
-      const lower = Math.max(low, -speed, slowest);
-      const upper = Math.min(high, speed, fastest);
-      if (!(lower <= upper) || (lower === low && upper === high)) continue;
+      if (slowest === -Infinity && fastest === Infinity) continue;
+      // For disjoint ranges their nearest endpoints bound the compromise.
+      if (slowest > fastest) [slowest, fastest] = [fastest, slowest];
+      // The ramp can reach the speed cap before the knot. A single
+      // cubic then needs a tangent beyond the cap to keep its endpoint
+      // accelerations. Among legal rates the nearest end misses least.
+      const bottom = Math.max(low, -speed);
+      const top = Math.min(high, speed);
+      if (bottom > top) continue;
+      const lower = Math.min(top, Math.max(bottom, slowest));
+      const upper = Math.max(bottom, Math.min(top, fastest));
+      if (lower === low && upper === high) continue;
       result ??= {
         least: rates?.least.slice() ?? new Float64Array(freedoms.length).fill(-Infinity),
         most: rates?.most.slice() ?? new Float64Array(freedoms.length).fill(Infinity),

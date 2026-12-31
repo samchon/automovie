@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
+import type { AutoMovieArchetypeTurnstile } from "../models/architecture/interior/AutoMovieArchetypeTurnstile";
 
 /** The colours of a fare gate, all estimates. */
 export const TURNSTILE_COLORS: Readonly<

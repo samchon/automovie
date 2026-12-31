@@ -43,6 +43,7 @@ import type { IInspectorPicture } from "./IInspectorPicture";
 import type { IInspectorSound } from "./IInspectorSound";
 import type { IInspectorStages } from "./IInspectorStages";
 import { assertInspectorRaster } from "./assertInspectorRaster";
+import { assertInspectorSupersample } from "./assertInspectorSupersample";
 import { assertInspectorReports } from "./assertInspectorReports";
 import { chooseInspectorPass } from "./chooseInspectorPass";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
@@ -217,17 +218,56 @@ export function mountInspectorScene(
   let reportedSampling: boolean = false;
   let reportedPrecision: string | undefined;
   let reportedPictures: IAutoMovieViewerInspectorScene.IPictures | undefined;
+  const arrivalFailures: unknown[] = [];
+
+  /**
+   * Release held arrival resources and report the failure once, preserving
+   * both the triggering cause and any reporter or release failures for teardown.
+   */
+  function failArrival(
+    steps: readonly (() => void)[],
+    reportFailure: () => void,
+    cause: unknown,
+  ): void {
+    const failures: unknown[] = [];
+    for (const step of steps) {
+      try {
+        step();
+      } catch (releaseError) {
+        failures.push(releaseError);
+      }
+    }
+    if (!disposed) {
+      try {
+        reportFailure();
+      } catch (reportError) {
+        failures.push(cause, reportError);
+      }
+    }
+    if (failures.length > 0) arrivalFailures.push(...failures);
+  }
 
   // The instance arrives later; one that arrives after dispose is released at once.
-  props.subject
-    .create()
-    .then(async (instance: IAutoMovieRenderDrawScene): Promise<void> => {
-      if (disposed) instance.dispose();
-      else await arrive(instance);
-    })
-    .catch((error: unknown): void => {
-      if (!disposed) report.error(messageOfInspectorError(error));
-    });
+  void (async (): Promise<void> => {
+    let instance: IAutoMovieRenderDrawScene;
+    try {
+      instance = await props.subject.create();
+    } catch (error) {
+      if (!disposed) {
+        try {
+          report.error(messageOfInspectorError(error));
+        } catch (reportError) {
+          arrivalFailures.push(error, reportError);
+        }
+      }
+      return;
+    }
+    if (disposed) {
+      instance.dispose();
+      return;
+    }
+    await arrive(instance);
+  })();
 
   /**
    * Take an arrived instance into use once it is ready at its first second,
@@ -235,13 +275,11 @@ export function mountInspectorScene(
    */
   async function arrive(instance: IAutoMovieRenderDrawScene): Promise<void> {
     let seconds: number = 0;
+    let failedFirst: ReturnType<typeof firstSecond> | undefined;
     try {
       assertInspectorRaster(props.name, instance);
       assertInspectorReports(props.name, instance.reports);
-      if (supersample < 1 || supersample % 1 !== 0)
-        throw new RangeError(
-          `A pixel has a whole number of samples a side, 1 or more, but got ${supersample}`,
-        );
+      assertInspectorSupersample(supersample);
       playhead.setDuration(instance.durationSeconds);
       // Playback shows the frames delivery draws; a rate no encoder can carry
       // has no such frames, and its subject plays every instant.
@@ -260,12 +298,8 @@ export function mountInspectorScene(
           instance,
         );
         if (!first.success) {
-          report.error(
-            first.errors.map(({ reason }) => reason).join("\n"),
-            first.errors,
-          );
-          instance.dispose();
-          return;
+          failedFirst = first;
+          break;
         }
         followInspectorSampling(playhead, request);
         if (first.value === sought) continue;
@@ -275,8 +309,23 @@ export function mountInspectorScene(
         await instance.seek(seconds);
       } while (!disposed && wanted !== request);
     } catch (error) {
-      if (!disposed) report.error(messageOfInspectorError(error));
-      instance.dispose();
+      failArrival(
+        [(): void => instance.dispose()],
+        (): void => report.error(messageOfInspectorError(error)),
+        error,
+      );
+      return;
+    }
+
+    if (failedFirst !== undefined && !failedFirst.success) {
+      const errors: readonly IAutoMovieCaptureAdmissionError[] =
+        failedFirst.errors;
+      const message: string = errors.map(({ reason }) => reason).join("\n");
+      failArrival(
+        [(): void => instance.dispose()],
+        (): void => report.error(message, errors),
+        new Error(message),
+      );
       return;
     }
 
@@ -376,24 +425,31 @@ export function mountInspectorScene(
       };
       if (facts.sound && host.openAudio !== undefined) {
         const open: () => AudioContext = host.openAudio.bind(host);
-        sound = createInspectorSound({
+        const openedSound: IInspectorSound = createInspectorSound({
           playhead,
           open,
           mix: (): ReturnType<typeof mixInspectorSound> =>
             mixInspectorSound({ instance, read: props.readSound }),
           report: (state): void => report.sound?.(state),
         });
-        held.push((): void => sound?.dispose());
-        sound.turn(audible);
+        sound = openedSound;
+        held.push((): void => openedSound.dispose());
+        openedSound.turn(audible);
       }
       report.ready(facts);
       if (refusal !== null) report.refused(applied, refusal);
       report.legend([...inspection.legend]);
+      if (disposed || live === undefined) return;
       live.frame = host.requestFrame(frame);
     } catch (error) {
+      const stillHeld: boolean = !disposed;
       live = undefined;
-      report.error(messageOfInspectorError(error));
-      releaseInspectorSteps(held.reverse());
+      sound = undefined;
+      failArrival(
+        stillHeld ? held.reverse() : [],
+        (): void => report.error(messageOfInspectorError(error)),
+        error,
+      );
     }
   }
 
@@ -464,6 +520,7 @@ export function mountInspectorScene(
     const pass: IAutoMovieRenderPass | undefined = findInspectorPass(
       now.instance,
       cell.pass,
+      now.passes,
     );
     return pass !== undefined && AutoMovieRenderPass.traits(pass).samples;
   }
@@ -726,6 +783,26 @@ export function mountInspectorScene(
           report.labels({ labels: [], dropped: 0, droppedLabels: [] });
           now.labelled = false;
         }
+        // Reset active diagnostic episodes and replace stale packets on a gap.
+        if (diagnosticLog.previous !== undefined || unfinished) {
+          const gapFps: number =
+            instance.production !== undefined
+              ? instance.production.rate.numerator /
+                instance.production.rate.denominator
+              : instance.fps;
+          tellChecks(
+            {
+              scope: "gap",
+              time: {
+                filmTime: snapshot.seconds,
+                outputFrame: Math.round(snapshot.seconds * gapFps),
+              },
+              findings: [],
+              coverage: [],
+            },
+            snapshot,
+          );
+        }
         if (now.error !== null) {
           now.error = null;
           report.error(null);
@@ -751,12 +828,13 @@ export function mountInspectorScene(
               traced.trails,
               snapshot.seconds,
             );
-      // Only a standing picture is compared.
-      const found: string = snapshot.playing || fine
-        ? ""
-        : JSON.stringify(authoredDiagnostics?.findings ?? []);
       // Checks that found nothing new leave the picture on the canvas as it is.
-      if (checked !== undefined && checked.found === found) {
+      // Only a picture whose checks go on is compared.
+      if (
+        checked !== undefined &&
+        JSON.stringify(checked.findings) ===
+          JSON.stringify(authoredDiagnostics?.findings ?? [])
+      ) {
         if (now.lifted)
           installInspection(now, now.applied, snapshot.seconds, trailMarks, true);
         standing = checked;
@@ -908,6 +986,7 @@ export function mountInspectorScene(
         const pass: IAutoMovieRenderPass = findInspectorPass(
           instance,
           cell.pass,
+          now.passes,
         )!;
         const { beauty, composites, draw }: IInspectorPicture = cell.picture;
         function shown(): void {
@@ -968,14 +1047,17 @@ export function mountInspectorScene(
       function complete(
         checks: IAutoMovieInspectionDiagnostics | undefined,
       ): IAutoMovieInspectionDiagnostics | undefined {
+        // The checks this picture was painted with already carry its marks.
         const whole: IAutoMovieInspectionDiagnostics | undefined =
           drawing.report(
-            AutoMovieRenderDraw.reportMarkFindings(
-              checks,
-              props.name,
-              at,
-              drawnFindings,
-            ),
+            checks === authoredDiagnostics
+              ? diagnostics
+              : AutoMovieRenderDraw.reportMarkFindings(
+                  checks,
+                  props.name,
+                  at,
+                  drawnFindings,
+                ),
             props.name,
             at,
           );
@@ -997,7 +1079,10 @@ export function mountInspectorScene(
         { error },
       ): boolean => error === null)
       )
-        standing = { found, complete };
+        standing = {
+          findings: [...(authoredDiagnostics?.findings ?? [])],
+          complete,
+        };
       for (const cell of cells) if (cell.error !== null) cell.written = null;
       now.viewed = new Map(
         [...viewed].map(
@@ -1106,6 +1191,7 @@ export function mountInspectorScene(
       now.instance,
       now.applied.inspection,
       pass,
+      now.passes,
     );
     if (refusal !== null) throw new Error(refusal);
     now.inspected = undefined;
@@ -1331,7 +1417,11 @@ export function mountInspectorScene(
 
   /** Tell which drawing steps the picture lacks, once per change. */
   function tellUnprepared(steps: readonly string[]): void {
-    if (steps.join("\n") === reportedUnprepared.join("\n")) return;
+    if (
+      steps.length === reportedUnprepared.length &&
+      steps.every((id, index) => id === reportedUnprepared[index])
+    )
+      return;
     reportedUnprepared = steps;
     report.unprepared?.(steps);
   }
@@ -1480,24 +1570,35 @@ export function mountInspectorScene(
       disposed = true;
       const now: IInspectorLive | undefined = live;
       live = undefined;
-      if (now === undefined) return;
+      const activeSound: IInspectorSound | undefined = sound;
+      sound = undefined;
+      const pendingFailures: unknown[] = arrivalFailures.splice(0);
       resume();
       releaseInspectorSteps([
-        (): void => pendingDrawing?.dispose(),
-        (): void => clearTrails(playhead.getSnapshot().seconds),
-        (): void => {
-          if (now.frame !== undefined) host.cancelFrame(now.frame);
-          now.frame = undefined;
-        },
-        (): void => sound?.dispose(),
-        (): void => now.inspection.restore(),
-        ...now.cells.map(
-          ({ picture }: IInspectorCell) =>
-            (): void => picture.beauty?.dispose(),
+        ...pendingFailures.map(
+          (failure: unknown) => (): void => {
+            throw failure;
+          },
         ),
-        (): void => disposeInspectorStages(now.stages),
-        (): void => now.renderer.dispose(),
-        (): void => now.instance.dispose(),
+        ...(now === undefined
+          ? []
+          : [
+              (): void => pendingDrawing?.dispose(),
+              (): void => clearTrails(playhead.getSnapshot().seconds),
+              (): void => {
+                if (now.frame !== undefined) host.cancelFrame(now.frame);
+                now.frame = undefined;
+              },
+              (): void => activeSound?.dispose(),
+              (): void => now.inspection.restore(),
+              ...now.cells.map(
+                ({ picture }: IInspectorCell) =>
+                  (): void => picture.beauty?.dispose(),
+              ),
+              (): void => disposeInspectorStages(now.stages),
+              (): void => now.renderer.dispose(),
+              (): void => now.instance.dispose(),
+            ]),
         (): void => disposeInspectorDiagnosticLog(diagnosticLog),
         (): void => witnessCubes.dispose(),
       ]);
@@ -1511,7 +1612,7 @@ type IViewed = AutoMovieRenderInspectionCamera.IResolveViewResult;
 /** A picture on the canvas whose checks may go on without drawing it again. */
 interface IStandingPicture {
   /** The findings of the checks it was drawn with. */
-  readonly found: string;
+  readonly findings: readonly IAutoMovieInspectionDiagnostics.IFinding[];
 
   /** Add what its drawing told to the checks of its second. */
   readonly complete: (

@@ -8,6 +8,7 @@ import {
   type IAutoMovieViewerInspectorAction,
 } from "../index";
 import { createInspectorReportStore } from "../internal/inspection/createInspectorReportStore";
+import { createPageRecording } from "../internal/test/viewer/createPageRecording";
 import { InspectorMountRecording } from "../internal/test/viewer/InspectorMountRecording";
 
 describe("AutoMovieViewerInspector", (): void => {
@@ -278,5 +279,367 @@ describe("AutoMovieViewerInspector", (): void => {
     }
     assert.equal(active.disposed, 1);
     assert.equal(host.frames.size, 0);
+  });
+
+  test("createCanvasHost completes all cleanup and preserves single and aggregate errors on observer throw", (): void => {
+    const observerError: Error = new Error("public observer disconnect failed");
+    let observerDisconnects: number = 0;
+    let resizeRemoves: number = 0;
+    let allocationsListenerRemoves: number = 0;
+    let lostContextCalls: number = 0;
+    let contextCalls: number = 0;
+    let resizeListener: (() => void) | undefined;
+    let allocationsClearListener: (() => void) | undefined;
+
+    class ThrowingObserver {
+      public observe(): void {}
+      public disconnect(): void {
+        ++observerDisconnects;
+        throw observerError;
+      }
+    }
+
+    let nextCode: number = 2000;
+    const glBacking: Record<string, unknown> = {
+      getExtension: (name: string): object | null =>
+        name === "WEBGL_lose_context"
+          ? {
+              loseContext: (): void => {
+                ++lostContextCalls;
+              },
+            }
+          : null,
+    };
+    const glDouble: object = new Proxy(glBacking, {
+      get(target, key): unknown {
+        if (key in target) return target[key as string];
+        if (typeof key === "string") {
+          if (key === key.toUpperCase()) {
+            const code: number = nextCode++;
+            target[key] = code;
+            return code;
+          }
+          const stub = (): void => {};
+          target[key] = stub;
+          return stub;
+        }
+        return undefined;
+      },
+    });
+
+    const canvas = {
+      clientWidth: 640,
+      clientHeight: 360,
+      getContext: (): object => ({}),
+      ownerDocument: {
+        defaultView: {
+          devicePixelRatio: 2,
+          ResizeObserver: ThrowingObserver,
+          addEventListener: (event: string, listener: () => void): void => {
+            if (event === "resize") resizeListener = listener;
+          },
+          removeEventListener: (event: string, listener: () => void): void => {
+            if (event === "resize") {
+              assert.equal(listener, resizeListener);
+              ++resizeRemoves;
+            }
+          },
+          getComputedStyle: (): { lineHeight: string } => ({ lineHeight: "16px" }),
+        },
+        createElement: (): object => ({
+          addEventListener: (event: string, listener: () => void): void => {
+            if (event === "webglcontextlost" && allocationsClearListener === undefined)
+              allocationsClearListener = listener;
+          },
+          removeEventListener: (event: string, listener: () => void): void => {
+            if (event === "webglcontextlost" && listener === allocationsClearListener)
+              ++allocationsListenerRemoves;
+          },
+          getContext: (): object | null => {
+            ++contextCalls;
+            return contextCalls === 3 || contextCalls === 4 ? null : glDouble;
+          },
+        }),
+      },
+    } as unknown as HTMLCanvasElement;
+
+    const host = AutoMovieViewerInspector.createCanvasHost(canvas);
+    assert.deepEqual(host.size(), {
+      width: 640,
+      height: 360,
+      pixelRatio: 2,
+      caption: 16,
+    });
+    assert.throws(
+      (): unknown => host.createRenderer(true),
+      /Error creating WebGL context/u,
+    );
+    assert.ok(allocationsClearListener !== undefined);
+    assert.throws(
+      (): void => host.dispose!(),
+      (error: unknown): boolean => error === observerError,
+    );
+    assert.deepEqual(
+      [observerDisconnects, resizeRemoves, allocationsListenerRemoves, lostContextCalls],
+      [1, 1, 1, 1],
+    );
+    // Repeated dispose after a throwing dispose does not re-run cleared steps.
+    host.dispose!();
+    assert.deepEqual(
+      [observerDisconnects, resizeRemoves, allocationsListenerRemoves, lostContextCalls],
+      [1, 1, 1, 1],
+    );
+
+    // Multiple throws aggregate into AggregateError while still losing the WebGL context.
+    const resizeError: Error = new Error("public resize remove failed");
+    let multiLost: number = 0;
+    let multiContext: object | null = null;
+    const multiCanvas = {
+      clientWidth: 320,
+      clientHeight: 180,
+      getContext: (): object => ({}),
+      ownerDocument: {
+        defaultView: {
+          devicePixelRatio: 1,
+          ResizeObserver: ThrowingObserver,
+          addEventListener: (): void => {},
+          removeEventListener: (): void => {
+            throw resizeError;
+          },
+          getComputedStyle: (): { lineHeight: string } => ({ lineHeight: "0px" }),
+        },
+        createElement: (): object => ({
+          addEventListener: (): void => {},
+          removeEventListener: (): void => {},
+          getContext: (): object | null =>
+            multiContext && {
+              getExtension: (name: string): object | null =>
+                name === "WEBGL_lose_context"
+                  ? {
+                      loseContext: (): void => {
+                        ++multiLost;
+                      },
+                    }
+                  : null,
+            },
+        }),
+      },
+    } as unknown as HTMLCanvasElement;
+    const multiHost = AutoMovieViewerInspector.createCanvasHost(multiCanvas);
+    assert.throws((): unknown => multiHost.createRenderer(), /WebGL/u);
+    multiContext = {};
+    assert.throws(
+      (): void => multiHost.dispose!(),
+      (error: unknown): boolean =>
+        error instanceof AggregateError &&
+        error.errors.length === 2 &&
+        error.errors[0] === observerError &&
+        error.errors[1] === resizeError,
+    );
+    assert.equal(multiLost, 1);
+  });
+
+  test("mountScene resizes multi-view pictures cleanly and finishes all teardown when renderer disposal throws", async (): Promise<void> => {
+    const recording = createPageRecording();
+    const rendererError: Error = new Error("renderer dispose failed");
+    let rendererDisposed: number = 0;
+    const host = {
+      ...recording.host,
+      createRenderer: (): ReturnType<typeof recording.host.createRenderer> => {
+        const created = recording.host.createRenderer();
+        const originalDispose = created.renderer.dispose.bind(created.renderer);
+        created.renderer.dispose = (): void => {
+          ++rendererDisposed;
+          originalDispose();
+          throw rendererError;
+        };
+        return created;
+      },
+    };
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const request = AutoMovieViewerInspector.readAddress("views=front;left;top&at=0.25");
+    const subject = new InspectorMountRecording.Subject(2);
+    const report = new InspectorMountRecording.Report();
+    const mounted = AutoMovieViewerInspector.mountScene({
+      name: "multi-view",
+      subject,
+      request,
+      playhead,
+      host,
+      report,
+    });
+    await subject.arrive();
+    await recording.clock.run(0);
+    assert.equal(recording.placed.length, 3);
+
+    // Resizing replaces all three multi-view pictures cleanly through followInspectorSize.
+    recording.clock.width = 800;
+    await recording.clock.run(16);
+    assert.equal(recording.placed.length, 6);
+    assert.deepEqual(report.errors, []);
+
+    // Disposing still releases the subject and cancels pending frames even when renderer.dispose throws.
+    assert.throws(
+      (): void => mounted.dispose(),
+      (error: unknown): boolean => error === rendererError,
+    );
+    assert.equal(rendererDisposed, 1);
+    assert.equal(subject.disposed, 1);
+    assert.equal(recording.clock.frames.size, 0);
+  });
+
+  test("mountScene releases all held resources when requestFrame and report.error both throw and preserves both failures", async (): Promise<void> => {
+    const frameError: Error = new Error("requestFrame failed");
+    const reportError: Error = new Error("report.error failed");
+    const baseHost = new InspectorMountRecording.Host();
+    let frameAttempts: number = 0;
+    const host = {
+      createRenderer: () => baseHost.createRenderer(),
+      cancelFrame: (handle: number): void => baseHost.cancelFrame(handle),
+      size: () => baseHost.size(),
+      requestFrame: (): number => {
+        ++frameAttempts;
+        throw frameError;
+      },
+    };
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const request = AutoMovieViewerInspector.readAddress("at=0.25&shade=clay");
+    const subject = new InspectorMountRecording.Subject(2);
+    let errorCalls: number = 0;
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      error: (message: string | null): void => {
+        if (message !== null) {
+          ++errorCalls;
+          throw reportError;
+        }
+      },
+    });
+    const mounted = AutoMovieViewerInspector.mountScene({
+      name: "throwing-reporter-request-frame",
+      subject,
+      request,
+      playhead,
+      host,
+      report,
+    });
+    await subject.arrive();
+
+    // Every held resource was released despite report.error throwing, and report.error was called only once.
+    assert.equal(frameAttempts, 1);
+    assert.equal(errorCalls, 1);
+    assert.equal(baseHost.renderers.length, 1);
+    assert.equal(baseHost.renderers[0]!.disposed, 1);
+    assert.equal(subject.disposed, 1);
+    // Inspection override (clay MeshLambertMaterial) was restored back to the subject's original MeshBasicMaterial.
+    const hero = subject.instance!.scene.getObjectByName("hero") as {
+      material?: { type?: string };
+    };
+    assert.equal(hero.material?.type, "MeshBasicMaterial");
+
+    // Teardown surfaces both the triggering frameError and reportError without double-disposing held resources.
+    assert.throws(
+      (): void => mounted.dispose(),
+      (error: unknown): boolean =>
+        error instanceof AggregateError &&
+        error.errors.length === 2 &&
+        error.errors[0] === frameError &&
+        error.errors[1] === reportError,
+    );
+    assert.equal(baseHost.renderers[0]!.disposed, 1);
+    assert.equal(subject.disposed, 1);
+    // Second dispose is a clean no-op.
+    mounted.dispose();
+  });
+
+  test("mountScene disposes subject and preserves both errors when initial seek rejects and report.error throws", async (): Promise<void> => {
+    const seekError: Error = new Error("initial seek failed");
+    const reportError: Error = new Error("report.error failed on seek");
+    const host = new InspectorMountRecording.Host();
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const request = AutoMovieViewerInspector.readAddress("at=0.25");
+    const subject = new InspectorMountRecording.Subject(2);
+    const originalCreate = subject.create.bind(subject);
+    let errorCalls: number = 0;
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      error: (message: string | null): void => {
+        if (message !== null) {
+          ++errorCalls;
+          throw reportError;
+        }
+      },
+    });
+    const mounted = AutoMovieViewerInspector.mountScene({
+      name: "throwing-reporter-seek",
+      subject: {
+        create: async () => {
+          const instance = await originalCreate();
+          instance.seek = (): Promise<void> => Promise.reject(seekError);
+          return instance;
+        },
+      },
+      request,
+      playhead,
+      host,
+      report,
+    });
+    await subject.arrive();
+
+    assert.equal(errorCalls, 1);
+    assert.equal(subject.disposed, 1);
+    assert.equal(host.renderers.length, 0);
+    assert.throws(
+      (): void => mounted.dispose(),
+      (error: unknown): boolean =>
+        error instanceof AggregateError &&
+        error.errors.length === 2 &&
+        error.errors[0] === seekError &&
+        error.errors[1] === reportError,
+    );
+    assert.equal(subject.disposed, 1);
+    mounted.dispose();
+  });
+
+  test("mountScene recovers cleanly when a resize fails and then reverts to the prior size and request", async (): Promise<void> => {
+    const recording = createPageRecording();
+    let badRatio: boolean = false;
+    const host = {
+      ...recording.host,
+      size: () => ({
+        ...recording.host.size(),
+        pixelRatio: badRatio ? 0 : 1,
+      }),
+    };
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const reqA = AutoMovieViewerInspector.readAddress("views=front;left&at=0.25");
+    const subject = new InspectorMountRecording.Subject(2);
+    const report = new InspectorMountRecording.Report();
+    const mounted = AutoMovieViewerInspector.mountScene({
+      name: "revert-after-failure",
+      subject,
+      request: reqA,
+      playhead,
+      host,
+      report,
+    });
+    try {
+      await subject.arrive();
+      await recording.clock.run(0);
+      assert.equal(recording.placed.length, 2);
+      assert.deepEqual(report.errors, []);
+
+      // Failing resize reports the error without leaving the mount broken.
+      badRatio = true;
+      await recording.clock.run(16);
+      assert.equal(report.errors.length, 1);
+
+      // Reverting back to the original size and equivalent request paints cleanly.
+      badRatio = false;
+      mounted.apply(AutoMovieViewerInspector.readAddress("views=front;left&at=0.5"));
+      await recording.clock.run(32);
+      assert.equal(recording.placed.length, 4);
+    } finally {
+      mounted.dispose();
+    }
+    assert.equal(subject.disposed, 1);
   });
 });

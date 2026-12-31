@@ -5,6 +5,7 @@ import type {
 
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
+import { tableClosureFault } from "../articulated-rig/tableClosureFault";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { readPartLaw } from "./readPartLaw";
 
@@ -21,6 +22,7 @@ type Law = IAutoMovieGeometryPartCompiled.ILaw;
  *
  * @param couplings The couplings in the names of the whole model.
  * @param parentOf The link that carries the link or site of this id, or null for the root.
+ * @param balls The joints with three coordinates, whose id alone names none of them.
  * @returns The laws with every leader before its followers, the latches, and the couplings
  *   that the rig keeps.
  */
@@ -35,6 +37,7 @@ export function resolvePartCouplings(
   channels: ReadonlyMap<string, IAutoMovieGeometryPartCompiled.IChannel>,
   parentOf: (id: string) => string | null,
   issues: ModelIssues,
+  balls: ReadonlySet<string> = new Set(),
 ): {
   readonly laws: readonly Law[];
   readonly latches: readonly IAutoMovieGeometryPartCompiled.ILatch[];
@@ -50,12 +53,12 @@ export function resolvePartCouplings(
   const moved: Set<string> = new Set();
 
   const name = ({ of, axis }: IAutoMovieRigCoordinate): string | null =>
-    axis === undefined && (jointDrives.has(of) || channels.has(of)) ? of : null;
+    axis === undefined && !balls.has(of) && (jointDrives.has(of) || channels.has(of)) ? of : null;
 
   for (const { row, path } of couplings) {
     if (row.type === "latch") {
       const { least, most } = row.free;
-      if (!(least <= most)) {
+      if (least > most) {
         disordered(row.id, "free range", least, most, [...path, "free"]);
         continue;
       }
@@ -65,10 +68,52 @@ export function resolvePartCouplings(
       rigCouplings.push(row);
       continue;
     }
-    if (row.type === "sum" && !(row.range.least <= row.range.most)) {
-      const { least, most } = row.range;
-      disordered(row.id, "range", least, most, [...path, "range"]);
-      continue;
+    if (row.type === "sum") {
+      if (row.range.least > row.range.most) {
+        const { least, most } = row.range;
+        disordered(row.id, "range", least, most, [...path, "range"]);
+        continue;
+      }
+      let invalidCount: boolean = false;
+      for (const [i, term] of row.terms.entries()) {
+        if (term.count && !(Number.isSafeInteger(term.factor) && term.factor > 0)) {
+          issues.tell(
+            "model.assembly",
+            "range",
+            [...path, "terms", i, "factor"],
+            "A counted coupling factor must be a positive safe integer.",
+            term.factor,
+          );
+          invalidCount = true;
+        }
+      }
+      if (invalidCount) continue;
+      // With one untransformed term and zero slack the factor cancels.
+      // Preserve the closed engagement interval, including both bounds.
+      const term = row.terms[0];
+      const gate = row.while?.[0];
+      if (row.at === "engaged" && gate && row.while?.length === 1 &&
+          row.range.least === 0 && row.range.most === 0 && row.terms.length === 1 &&
+          term && term.factor !== 0 && !term.table && !term.times) {
+        const { least, most } = gate.range;
+        if (least > most) {
+          disordered(row.id, "engagement range", least, most, [...path, "while", 0, "range"]);
+          continue;
+        }
+        const locked = name(term.coordinate);
+        const by = name(gate.coordinate);
+        if (locked !== null && by !== null)
+          latches.push({ id: row.id, locked, by, engaged: [least, most] });
+      }
+    }
+    if (row.type === "table" && row.closed) {
+      const fault = tableClosureFault(row, path);
+      if (fault) {
+        issues.tell("model.assembly", fault.kind, fault.segments, fault.reason, fault.value);
+        // The follower has a declared driver. Its invalid table already explains the missing law.
+        moved.add(row.follower.of);
+        continue;
+      }
     }
     const law: Law | null = row.type === "sum" || row.type === "table"
       ? readPartLaw(row, name)
@@ -116,15 +161,27 @@ export function resolvePartCouplings(
   }
 
   for (const id of listCyclic()) laws.delete(id);
+
+  // Keep the coordinates in one dependency order, each leader before those that read it.
+  // A bound that agrees with the order needs no search, and another one searches only the
+  // coordinates between its two ends. A loop of bounds so costs no walk per bound.
+  const followersOf: Map<string, string[]> = new Map();
+  const rank: Map<string, number> = new Map();
+  /** The ranks in use are within these. */
+  let lowest: number = 0;
+  let highest: number = -1;
+  if (bounds.length > 0) rankCoordinates();
+
   // Two bounds may name each other, as those of two leaves that overlap do. A pose reads the first.
   for (const { law, row, path } of bounds) {
-    const seen: Set<string> = new Set();
-    if (lawLeaders(law).some((leader) => follows(leader, law.id, seen)))
+    const leaders: readonly string[] = lawLeaders(law);
+    if (leaders.some((leader) => reads(leader, law.id)))
       keepInRig(row, path);
     else {
       const list: Law[] | undefined = laws.get(law.id);
       if (list) list.push(law);
       else laws.set(law.id, [law]);
+      for (const leader of leaders) link(leader, law.id);
     }
   }
 
@@ -188,18 +245,98 @@ export function resolvePartCouplings(
     return found;
   }
 
+  /** Rank every coordinate of the acyclic laws after all of its leaders, once. */
+  function rankCoordinates(): void {
+    const seen: Set<string> = new Set();
+    for (const start of laws.keys()) {
+      if (seen.has(start)) continue;
+      seen.add(start);
+      const frames: { readonly id: string; readonly leaders: readonly string[]; next: number }[] = [
+        { id: start, leaders: collectLawLeaders(laws.get(start)), next: 0 },
+      ];
+      while (frames.length > 0) {
+        const top = frames[frames.length - 1]!;
+        if (top.next < top.leaders.length) {
+          const leader: string = top.leaders[top.next++]!;
+          append(leader, top.id);
+          if (seen.has(leader)) continue;
+          seen.add(leader);
+          frames.push({ id: leader, leaders: collectLawLeaders(laws.get(leader)), next: 0 });
+        } else {
+          frames.pop();
+          rank.set(top.id, ++highest);
+        }
+      }
+    }
+  }
+
+  function append(leader: string, follower: string): void {
+    const known: string[] | undefined = followersOf.get(leader);
+    if (known === undefined) followersOf.set(leader, [follower]);
+    else if (known[known.length - 1] !== follower) known.push(follower);
+  }
+
   /** Whether the value of a coordinate reads that of another one, or is the same one. */
-  function follows(
-    id: string,
-    leader: string,
-    seen: Set<string> = new Set(),
-  ): boolean {
+  function reads(id: string, leader: string): boolean {
     if (id === leader) return true;
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return (laws.get(id) ?? []).some((law) =>
-      lawLeaders(law).some((one) => follows(one, leader, seen)),
-    );
+    const from: number | undefined = rank.get(leader);
+    const to: number | undefined = rank.get(id);
+    // Every way from a leader to what reads it rises in rank.
+    if (from === undefined || to === undefined || to < from) return false;
+    if (!followersOf.has(leader)) return false;
+    const seen: Set<string> = new Set([leader]);
+    const stack: string[] = [leader];
+    while (stack.length > 0) {
+      for (const next of followersOf.get(stack.pop()!) ?? []) {
+        if (next === id) return true;
+        if (!seen.has(next) && rank.get(next)! < to) {
+          seen.add(next);
+          stack.push(next);
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Add that a follower reads a leader, and restore the order between their ranks.
+   *
+   * @reference [A dynamic topological sort algorithm for directed acyclic graphs](https://doi.org/10.1145/1187436.1210590)
+   */
+  function link(leader: string, follower: string): void {
+    // A coordinate new to the graph takes the end at which no other one limits it.
+    if (!rank.has(follower)) rank.set(follower, ++highest);
+    if (!rank.has(leader)) rank.set(leader, --lowest);
+    const low: number = rank.get(follower)!;
+    const high: number = rank.get(leader)!;
+    append(leader, follower);
+    if (high < low) return;
+    // What reads the follower, and what the leader reads, between the two ranks.
+    const after: string[] = reach(follower, (id) => followersOf.get(id) ?? [], (at) => at <= high);
+    const before: string[] = reach(leader, (id) => collectLawLeaders(laws.get(id)), (at) => at >= low);
+    const byRank = (a: string, b: string): number => rank.get(a)! - rank.get(b)!;
+    const moved: string[] = [...before.sort(byRank), ...after.sort(byRank)];
+    const slots: number[] = moved.map((id) => rank.get(id)!).sort((a, b) => a - b);
+    for (const [index, id] of moved.entries()) rank.set(id, slots[index]!);
+  }
+
+  function reach(
+    start: string,
+    neighbours: (id: string) => readonly string[],
+    within: (rank: number) => boolean,
+  ): string[] {
+    const found: Set<string> = new Set([start]);
+    const stack: string[] = [start];
+    while (stack.length > 0) {
+      for (const next of neighbours(stack.pop()!)) {
+        const at: number | undefined = rank.get(next);
+        if (at !== undefined && !found.has(next) && within(at)) {
+          found.add(next);
+          stack.push(next);
+        }
+      }
+    }
+    return [...found];
   }
 
   /** Tell each cycle of the coordinates that others set, and list its members. */
@@ -207,39 +344,72 @@ export function resolvePartCouplings(
     const state: Map<string, "visiting" | "done"> = new Map();
     const stack: string[] = [];
     const cyclic: Set<string> = new Set();
-    const visit = (id: string): void => {
-      const current = state.get(id);
-      if (current === "done") return;
-      if (current === "visiting") {
-        const ring: string[] = [...stack.slice(stack.indexOf(id)), id];
-        for (const member of ring) cyclic.add(member);
-        issues.tell(
-          "model.assembly",
-          "cycle",
-          lawPaths.get(id) ?? ["rig", "couplings"],
-          `Follower cycle through ${ring.join(" -> ")}.`,
-          id,
-        );
-        return;
+    const frames: { readonly id: string; readonly leaders: readonly string[]; next: number }[] = [];
+    for (const startId of laws.keys()) {
+      if (state.has(startId)) continue;
+      state.set(startId, "visiting");
+      stack.push(startId);
+      frames.push({ id: startId, leaders: collectLawLeaders(laws.get(startId)), next: 0 });
+      while (frames.length > 0) {
+        const top = frames[frames.length - 1]!;
+        if (top.next < top.leaders.length) {
+          const nextId: string = top.leaders[top.next++]!;
+          const nextState = state.get(nextId);
+          if (nextState === "done") continue;
+          if (nextState === "visiting") {
+            const ring: string[] = [...stack.slice(stack.indexOf(nextId)), nextId];
+            for (const member of ring) cyclic.add(member);
+            issues.tell(
+              "model.assembly",
+              "cycle",
+              lawPaths.get(nextId) ?? ["rig", "couplings"],
+              `Follower cycle through ${ring.join(" -> ")}.`,
+              nextId,
+            );
+            continue;
+          }
+          state.set(nextId, "visiting");
+          stack.push(nextId);
+          frames.push({ id: nextId, leaders: collectLawLeaders(laws.get(nextId)), next: 0 });
+        } else {
+          frames.pop();
+          stack.pop();
+          state.set(top.id, "done");
+        }
       }
-      state.set(id, "visiting");
-      stack.push(id);
-      for (const law of laws.get(id) ?? [])
-        for (const leader of lawLeaders(law)) visit(leader);
-      stack.pop();
-      state.set(id, "done");
-    };
-    for (const id of laws.keys()) visit(id);
+    }
     return cyclic;
   }
 
-  function order(id: string): void {
-    if (done.has(id)) return;
-    done.add(id);
-    const own: readonly Law[] = laws.get(id) ?? [];
-    for (const law of own) for (const leader of lawLeaders(law)) order(leader);
-    ordered.push(...own);
+  function order(startId: string): void {
+    if (done.has(startId)) return;
+    const frames: { readonly id: string; readonly leaders: readonly string[]; next: number }[] = [
+      { id: startId, leaders: collectLawLeaders(laws.get(startId)), next: 0 },
+    ];
+    done.add(startId);
+    while (frames.length > 0) {
+      const top = frames[frames.length - 1]!;
+      if (top.next < top.leaders.length) {
+        const leader: string = top.leaders[top.next++]!;
+        if (!done.has(leader)) {
+          done.add(leader);
+          frames.push({ id: leader, leaders: collectLawLeaders(laws.get(leader)), next: 0 });
+        }
+      } else {
+        frames.pop();
+        const own: readonly Law[] | undefined = laws.get(top.id);
+        if (own) ordered.push(...own);
+      }
+    }
   }
+}
+
+function collectLawLeaders(list: readonly Law[] | undefined): readonly string[] {
+  if (!list || list.length === 0) return [];
+  if (list.length === 1) return lawLeaders(list[0]!);
+  const out: string[] = [];
+  for (const law of list) out.push(...lawLeaders(law));
+  return out;
 }
 
 /** Whether a law sets its coordinate, and leaves it no room. */

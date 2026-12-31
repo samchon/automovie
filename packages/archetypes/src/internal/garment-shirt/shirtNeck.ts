@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { shirtBlock } from "./shirtBlock";
 
 /**
@@ -13,7 +13,7 @@ import { shirtBlock } from "./shirtBlock";
  * The points read the figures `<face>.slopeTurn`, the direction of the shoulder line,
  * and `<face>.neck`, the neckline's height, which `declareShirt` states.
  *
- * @param lap How far past the centre the neckline ends, at the front's edge.
+ * @param lap Signed chart coordinate of the front edge beyond the centre.
  * @param lapel The neckline runs straight, as the roll line of a lapel does that goes on
  *   from it.
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the steps of its body
@@ -22,10 +22,10 @@ import { shirtBlock } from "./shirtBlock";
  *   straight up to the neck
  */
 export function shirtNeck(
-  params: Shirt.IDraft,
+  params: AutoMovieArchetypeShirt.IDraft,
   shoulder: number,
   face: "front" | "back",
-  lap: number = 0,
+  lap: IAutoMovieGarmentDeclaration.Coordinate = 0,
   lapel: boolean = false,
 ): {
   points: readonly IAutoMovieGarmentDeclaration.Construction[];
@@ -68,7 +68,7 @@ export function shirtNeck(
         ],
       },
       // 186-187 and 197-202: square to the shoulder, down to the neck's depth.
-      { type: "point", id: "neckline", x: -lap, y: level },
+      { type: "point", id: "neckline", x: lap, y: level },
       {
         type: "rotate",
         id: "neckDown",

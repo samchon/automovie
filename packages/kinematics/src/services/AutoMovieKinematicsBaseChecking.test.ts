@@ -102,6 +102,47 @@ describe("What a movement does not meet", (): void => {
   const check = (highest: number, more: Partial<IProps> = {}): IChecked =>
     acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...unhurried(raiseBoom(highest)), ...more }));
 
+  test.each([8, 16])("only rate checks partition %i named seconds on the first declared stroke", (count) => {
+    for (const request of ["range", "speed", "acceleration", "miss", "range"]) {
+      const rig: IAutoMovieRig = {
+        ...EXCAVATOR_RIG,
+        joints: EXCAVATOR_RIG.joints!.map((joint) =>
+          joint.motion.type !== "axes" ? joint : {
+            ...joint, motion: {
+              ...joint.motion,
+              axes: joint.motion.axes.map(({ speed, acceleration, ...axis }) => ({
+                ...axis,
+                ...(request === "speed" ? { speed } : {}),
+                ...(request === "acceleration" ? { acceleration } : {}),
+              })),
+            },
+          }),
+      };
+      const stroke = raiseBoom(request === "miss" ? 60 : 15, count, rig);
+      const seconds = stroke.schedule.seconds.slice();
+      let partitions = 0;
+      let visits = 0;
+      Object.defineProperty(seconds, "filter", {
+        value(predicate: (second: number) => boolean) {
+          ++partitions;
+          return Float64Array.prototype.filter.call(seconds, (second) => {
+            ++visits;
+            return predicate(second);
+          });
+        },
+      });
+      const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+        ...stroke, schedule: { ...stroke.schedule, seconds },
+      }));
+      assert.ok(checked.answers.requirements.some(({ asked, parts, untested }) =>
+        asked!.name.endsWith("/boom/range") && parts!.length > 0 && untested.length === 0));
+      assert.equal(checked.violations.length, request === "miss" ? 1 : 0);
+      if (request === "miss") assert.ok(Math.abs(checked.violations[0]!.worst - 3) < 1e-3);
+      const expected = request === "speed" || request === "acceleration" ? 1 : 0;
+      assert.deepEqual([partitions, visits], [expected, expected * seconds.length], request);
+    }
+  });
+
   test("a movement within every range asks for no solve, and its ranges were tested", (): void => {
     const { violations, spans, answers } = acceptStaged(AutoMovieKinematicsBaseChecking.check(raiseBoom(15)));
     assert.equal(violations.length, 0);
@@ -184,6 +225,18 @@ describe("What a movement does not meet", (): void => {
     for (const highest of [46, 50, 90]) assert.deepEqual(open(highest), open(60));
   });
 
+  test("a tighter angle reveals a breach below one milliradian", (): void => {
+    const request = unhurried(raiseBoom(45.02));
+    const { staging } = request;
+    for (const angle of [0.03, 0.01, 0.03]) {
+      const declaration = { ...staging.staging, tolerance: { ...staging.staging.tolerance, angle } };
+      const result = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+        ...request, staging: { ...staging, staging: declaration },
+      }));
+      assert.equal(result.violations.length, angle < 0.02 ? 1 : 0);
+    }
+  });
+
   test("a range may be passed by 0.001 rad, and a fault of a few milliseconds beyond is found", (): void => {
     const within: IChecked = check(45 + 0.99 * PAST);
     assert.deepEqual([within.violations.length, within.spans.length], [0, 0]);
@@ -195,6 +248,15 @@ describe("What a movement does not meet", (): void => {
 
   test("behind another look the answer is that of a first one, and what did not move is not tested again", (): void => {
     const look = (highest: number, checked: IChecked): ILast => ({ ...unhurried(raiseBoom(highest)), checked });
+    const request = unhurried(raiseBoom(60));
+    const prepared = AutoMovieKinematicsBaseChecking.prepare(request);
+    const first = acceptStaged(AutoMovieKinematicsBaseChecking.check(request));
+    for (const highest of [60, 15, 60]) {
+      const now = { ...request, pieces: raiseBoom(highest).pieces };
+      assert.deepEqual(AutoMovieKinematicsBaseChecking.check({
+        ...now, prepared, beside: [{ ...request, checked: first }],
+      }), AutoMovieKinematicsBaseChecking.check(now));
+    }
     for (const [before, now] of [[15, 60], [60, 15], [60, 50]] as const)
       assert.deepEqual(check(now, { last: look(before, check(before)) }), check(now));
     // The answer of another movement is handed beside the curves of this one, so whoever keeps it shows that it did not test.
@@ -1250,5 +1312,95 @@ describe("What a ball bounds together", (): void => {
     const { violations: [found, ...others] } = swing([[across!, 80], [twist!, 60]], rig);
     assert.ok(found !== undefined && others.length === 0 && field(found) === "twistBySwing.most");
     assert.ok(Math.abs(found.worst - 30) < 1e-6 && Math.abs(found.remains.value - 5) < 1e-9);
+  });
+
+  test("prepare shares lazy checks across repeated looks, reuses static requirements via prior, and beside matches fresh across edits and undo", (): void => {
+    const keys = (peak: number) => [[20, 0], [30, peak], [40, 0]].map(([second, value]) =>
+      [second!, [{ of: "upper-arm", axis: "x", value: value!, rate: 0 }]] as const);
+    const stagedA = stageBases([TWO_LEGGED_RIG], [[]], [{ from: 0, to: 60, keys: keys(100) }], 60);
+    const stagedB = stageBases([TWO_LEGGED_RIG], [[]], [{ from: 0, to: 60, keys: keys(170) }], 60);
+    const piecesA = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...stagedA, carried: [] }));
+    const piecesB = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...stagedB, carried: [] }));
+
+    // Direct prepare() shares one IPrepared instance across repeated checks and reuses static requirements via prior.
+    const preparedA = AutoMovieKinematicsBaseChecking.prepare({
+      staging: stagedA.staging,
+      schedule: stagedA.schedule,
+      reads: stagedA.reads,
+    });
+    const preparedSameStage = AutoMovieKinematicsBaseChecking.prepare(
+      { staging: stagedA.staging, schedule: stagedA.schedule, reads: stagedA.reads },
+      preparedA,
+    );
+    const staticIdx = preparedA.rigs[0]!.findIndex((r) => r.independentOfSchedule === true);
+    assert.ok(staticIdx >= 0);
+    assert.equal(preparedSameStage.rigs[0]![staticIdx]!.requirement.test, preparedA.rigs[0]![staticIdx]!.requirement.test);
+    const firstStmt = preparedA.statements.findIndex((s) => s !== null);
+    assert.ok(firstStmt >= 0);
+    assert.equal(preparedSameStage.statements[firstStmt]!.bodies, preparedA.statements[firstStmt]!.bodies);
+
+    const reqA = {
+      ...stagedA,
+      prepared: preparedA,
+      pieces: piecesA,
+      masses: [],
+      clearances: [],
+      wanted: [],
+      interval: { start: 0, end: 60 },
+      last: null,
+    };
+    const checkedA = acceptStaged(AutoMovieKinematicsBaseChecking.check(reqA));
+    assert.equal(checkedA.violations.length, 0);
+
+    // Edit to breaching peak using `beside` matches fresh check bit-for-bit.
+    const priorLook: AutoMovieKinematicsBaseChecking.ILast = {
+      staging: stagedA.staging,
+      schedule: stagedA.schedule,
+      pieces: piecesA,
+      masses: [],
+      wanted: [],
+      interval: { start: 0, end: 60 },
+      checked: checkedA,
+      before: null,
+    };
+    const checkedBWithBeside = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+      ...stagedB,
+      pieces: piecesB,
+      masses: [],
+      clearances: [],
+      wanted: [],
+      interval: { start: 0, end: 60 },
+      last: null,
+      beside: [priorLook],
+    }));
+    const checkedBFresh = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+      ...stagedB,
+      pieces: piecesB,
+      masses: [],
+      clearances: [],
+      wanted: [],
+      interval: { start: 0, end: 60 },
+      last: null,
+    }));
+    assert.ok(checkedBFresh.violations.length > 0);
+    assert.deepEqual(checkedBWithBeside.violations, checkedBFresh.violations);
+    assert.deepEqual(checkedBWithBeside.spans, checkedBFresh.spans);
+
+    // Undo back to original with `preparedA` and `beside` reproduces initial result identically.
+    const restoredA = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+      ...reqA,
+      beside: [{
+        staging: stagedB.staging,
+        schedule: stagedB.schedule,
+        pieces: piecesB,
+        masses: [],
+        wanted: [],
+        interval: { start: 0, end: 60 },
+        checked: checkedBFresh,
+        before: null,
+      }],
+    }));
+    assert.deepEqual(restoredA.violations, checkedA.violations);
+    assert.deepEqual(restoredA.spans, checkedA.spans);
   });
 });

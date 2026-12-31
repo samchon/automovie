@@ -84,6 +84,62 @@ describe("buildSceneSoftProps", (): void => {
     assert.deepEqual([cloth.visible, cloth.userData.step, cloth.userData.status], [true, 2, "solved"]);
   });
 
+  test("reads each cord coordinate once per visible update and publishes the same fault until repair", (): void => {
+    const costs: number[] = [];
+    const refused: number[][] = [];
+    for (const n of [8, 16]) {
+      const scene = new THREE.Scene();
+      const props = AutoMovieRenderSceneLayout.buildSoftProps(scene);
+      try {
+        const raw = Array.from({ length: n }, (_, i) => [i, 0, 0]).flat();
+        let reads = 0;
+        const surface = rope(new Proxy(raw, {
+          get(target, key, receiver) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        }));
+        const line = frame("line", surface, 0.1);
+        let mounted: THREE.Mesh | undefined;
+        for (const broken of [false, false, true, true, false]) {
+          raw[0] = broken ? 1e39 : 0;
+          reads = 0;
+          props.update([line]);
+          const mesh = scene.children[0]!;
+          assert.ok(mesh instanceof THREE.Mesh);
+          mounted ??= mesh;
+          assert.equal(mesh, mounted);
+          assert.equal(mesh.visible, !broken);
+          assert.deepEqual([mesh.userData.domain, mesh.userData.step, mesh.userData.status], ["rope", 1, "solved"]);
+          const faults = readDrawFaults(mesh).filter(({ code }) => code === "cord-undrawn");
+          if (broken) {
+            refused.push([reads, mesh.geometry.getAttribute("position").count]);
+            assert.equal(faults.length, 1);
+            assert.match(faults[0]!.message, /beyond the range/u);
+            assert.equal(readBoundCollisionCapsules(mesh), undefined);
+          } else {
+            costs.push(reads);
+            assert.deepEqual(faults, []);
+            assert.deepEqual(readBoundCollisionCapsules(mesh), { radius: 0.1, points: raw });
+          }
+        }
+        props.update([frame("line", rope([0, 0, 0, 0, 0, 0]), 0.1)]);
+        assert.ok(mounted);
+        assert.equal(mounted.visible, false);
+        assert.equal(mounted.geometry.getAttribute("position").count, 2);
+        assert.equal(readDrawFaults(mounted).some(({ code }) => code === "cord-undrawn"), false);
+        props.update([frame("line", sheet, 0.1)]);
+        refused.push([Number(mounted.visible), mounted.geometry.getAttribute("position").count]);
+        assert.ok(readDrawFaults(mounted).some(({ code }) => code === "cord-undrawn"));
+      } finally {
+        props.dispose();
+      }
+      assert.deepEqual(scene.children, []);
+    }
+    assert.deepEqual(costs, [24, 24, 24, 48, 48, 48]);
+    assert.deepEqual(refused, [[1, 0], [1, 0], [0, 0], [1, 0], [1, 0], [0, 0]]);
+  });
+
   test("draws a cord as a tube and binds the particles it was drawn through for collision", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const props: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(scene);

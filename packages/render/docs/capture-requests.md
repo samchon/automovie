@@ -1,139 +1,154 @@
 # Capture requests
 
-The inspector URL and the CLI accept the same capture request keys. In a command, write a key as `--<key>`. Quote values with spaces, wildcards or semicolon-separated views in PowerShell.
+Use the same keys in the inspector URL and `capture --module`. For other commands, use only the keys for that mode. Write CLI keys as `--<key>`. In PowerShell, quote values containing spaces, wildcards or semicolon-separated views.
 
 ## Times and views
 
-| Key | What it selects |
+| Key | Instruction |
 | --- | --- |
-| `subject` | The film or other subject to draw |
-| `at` | One or more exact seconds, separated by commas |
-| `from`, `to` | The time range in seconds for even sampling or sampling by movement |
-| `rate` | Even samples snapped to source frames, five per second by default |
-| `movement` | Instead of `rate`, limit movement between frames to this fraction of the picture's height, 0.02 without a value. A still shot gets one frame every two seconds. |
-| `events`, `window` | Consecutive source frames around each event: a time such as `0.1s`, half of it on each side, or a number of frames on each side; `0.25s` by default, three frames on each side at 24 frames per second |
-| `cue`, `entry` | The exact id of a played source event with its native frames, and which play of it by the sequence entry from 0 when it plays more than once |
-| `threshold` | Video cut score for FFmpeg scene detection, 10 by default |
-| `views` | A semicolon-separated list of delivery, fixed or named cameras |
-| `passes` | Several passes drawn with the same camera |
+| `subject` | Select the film or other subject to draw. |
+| `at` | List exact seconds separated by commas. Omit `from`, `to`, `rate` and `movement`. Allow between-frame times and the exact end for drawn subjects. Require native frame times for files. |
+| `from`, `to` | Set a sampling interval in seconds with `0 <= from < to <= duration`. Default to the whole subject. |
+| `rate` | Sample evenly from `from` to just before `to`, five times per second by default. Snap each sample to the nearest available source frame, even if its timestamp falls outside the interval. |
+| `movement` | Replace `rate` with travel as a fraction of picture height, 0.02 without a value. Keep the frame nearest `from` and the last frame before `to` when later. Target a two-second gap for a still shot. For a file, fall back to ten samples per second and warn. |
+| `events`, `window` | Add consecutive native frames around each event second and detected file cut. Give a frame count per side or a duration, default `0.25s`. Round half the duration down to whole frames per side, three at 24 fps. |
+| `cue`, `entry` | Select a played source event by ID and, for repeated plays, zero-based sequence entry. Capture its exact pose and native window. Omit `at`, `from`, `to`, `rate`, `movement` and `events`. |
+| `threshold` | Set the FFmpeg cut score for video scene detection, default 10. |
+| `views` | Separate delivery, fixed or named cameras with semicolons. |
+| `passes` | Separate distinct [pass IDs](#passes) with commas. Use the same camera for each. |
 
-The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and target, with optional `@ortho=<metres per pixel>`, `@up=x,y,z` or `@clip=<near>,<far>` in metres. A named view such as `front` fits the drawn geometry. `az30-el-15` fits it from any angle, in degrees from `+Z` toward `+X` and above the horizon, and `-roll90` after it turns the camera. Add `@ortho` for an orthographic view, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to fit independently at each second. `scene/<name>` takes only the subject's own view of a name and `viewpoint/<name>` only the built-in one, for a name that both have; a subject's view named `film` is `scene/film`. A subject may also offer views of its own, such as a built set's `station/<building>/<space>/<station>` observation stations. Reuse a recorded cell's fixed camera text to repeat its framing.
+Include the nearest available frame and both endpoints in each event or cut window. Allow windows to extend outside the sampling interval. Clip only at source boundaries, merge duplicate frames and record clipped windows.
 
-`side@focus=crane@follow` fits the same right-profile camera as `right` to the selected object at each sampled second.
+- Default to `film`. For a fixed eye and target, use `x,y,z:tx,ty,tz`. Specify orthographic scale with `@ortho=<metres per pixel>`, up with `@up=x,y,z` and clipping in metres with `@clip=<near>,<far>`. Reuse the recorded fixed camera text to repeat a framing.
+- Fit a named direction such as `front` to drawn geometry. Use `az30-el-15` for an azimuth of 30 degrees from `+Z` toward `+X` and an elevation of −15 degrees from the horizon. Append `-roll90` for a 90-degree roll.
+- Add `@ortho` for orthographic projection, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to refit at every sample. Use `side@focus=crane@follow` to follow the crane in right profile.
+- Resolve name collisions with `scene/<name>` for the subject's view and `viewpoint/<name>` for the built-in view. Request a subject's own film view as `scene/film`. Select observation stations on sets that offer them with `station/<building>/<space>/<station>`.
 
 ## Drawn content
 
-| Key | What it selects |
+| Key | Instruction |
 | --- | --- |
-| `parts`, `hide` | Objects and marks by path pattern |
-| `shade`, `surface` | The [pass](#passes) to draw in, such as `clay` or `faces`, and whether to draw surfaces |
-| A pass's name | The settings of that [pass](#passes), such as `depth=inverse:0.5,20` |
-| `marks`, `sliver` | Marks by kind and optional `edge` overlay for triangle edges |
-| `section` | A world-space section for inspection |
-| `layers` | Path patterns that the `section` cuts into lines, one color for each pattern, with a flagged point where two of them cross |
-| `xray`, `stroke` | Whether marks draw through surfaces, and their width in pixels |
-| `label` | Names of matching objects and marks, with overlapping labels skipped |
-| `color` | `pattern=rrggbb` overrides for matching objects and mark kinds |
-| `trail`, `reach`, `ticks` | A path pattern, seconds on each side and samples per second |
-| `sweep`, `margin` | Each matched unit alone and with neighbours within the margin in metres |
-| `grid` | A metre grid on the floor rectangle `x0,z0,x1,z1`, with optional `@step=` and `@y=`, drawn as the `grid`, `grid/axis` and `grid/origin` mark kinds |
-| `underlay` | A reference image the subject supplies, as `name:x0,z0,x1,z1` from its top-left to its bottom-right floor corner at the image's own aspect ratio, or as `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`, two image pixels with the floor points they show; either with optional `@y=` and `@opacity=` |
-| `pick` | `u:v` points of the still, from its top-left corner, whose ordered surface hits the capture record lists, each with what is known of the object there: node, copy, bone, material and what the subject's `pickDescribers` tell |
-| `collisions` | Which drawn parts are tested against each other: `none`, `required` layers of the subject, all at each drawn `frame`, or also the `motion` since the frame before. A capture tests by `frame`, the viewer and the frames of a delivered film by `required` |
-| `stages` | Each stage of the subject's build-up, with absent parts hidden; `color` also shades parts by the stage they entered |
+| `parts`, `hide` | Select or hide objects and marks by path pattern. |
+| `shade`, `surface` | Choose a [pass](#passes) and whether to draw surfaces. |
+| Pass ID | Set the selected pass's options under its name. |
+| `marks`, `sliver` | Select marks by kind and add the optional `edge` overlay for triangle edges. |
+| `section` | Specify a section in world space. |
+| `layers` | Draw section lines for each path pattern. Give each pattern its own color and flag intersections between layers. |
+| `xray`, `stroke` | Set whether to draw marks through surfaces and their width in pixels. |
+| `label` | Label matching objects and marks by name. Skip overlapping labels. |
+| `color` | Override matching objects and mark kinds with `pattern=rrggbb`. |
+| `trail`, `reach`, `ticks` | Give a path pattern, seconds on each side and samples per second. |
+| `sweep`, `margin` | Draw each matched unit alone and with neighbors within the margin in metres. |
+| `grid` | Set the floor rectangle `x0,z0,x1,z1` in metres. Add `@step=` or `@y=` to change spacing or height. Select the `grid`, `grid/axis` and `grid/origin` mark kinds. |
+| `underlay` | Place a subject-supplied image by its top-left and bottom-right floor corners with `name:x0,z0,x1,z1`, or map two pixels to floor points with `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`. Allow `@y=` and `@opacity=` on either form. |
+| `pick` | Give `u:v` points from the still's top-left corner. Read ordered surface hits from the record, including available node, copy, bone, material and subject `pickDescribers` details. |
+| `collisions` | Choose `none` to skip checks, `required` for subject layers, `frame` for all drawn parts at each frame or `motion` to include motion since the preceding frame. Default to `frame` in capture and `required` in the viewer and delivered film. |
+| `stages` | Draw each build-up stage with absent parts hidden. Use `color` to shade parts by their entry stage. |
 
-In a pattern, `*` matches within one name and `**` across names. `!<path>` selects only what sits exactly at that path, and `!<path>/**` also everything beneath it. Write a character of a name that the grammar uses, such as `,`, `=`, `@`, `:`, `;`, `!`, `*`, `%` or a space, as its percent code: `!stage/lamp%2C%20left` selects the object named `lamp, left`.
+Use `*` within one name and `**` across names. Select an exact path with `!<path>` or include its descendants with `!<path>/**`. Percent-encode reserved characters in names, including `,`, `=`, `@`, `:`, `;`, `!`, `*`, `%` and spaces. Select `lamp, left` on the stage with `!stage/lamp%2C%20left`.
 
-`--grid=-4,-3,6,5 --marks=grid,grid/** --label=grid` draws every metre from x = -4 to 6 and z = -3 to 5 on the floor, each line labelled by its coordinate. Neither the grid nor the underlay is ever part of a delivered frame.
+Keep grids and underlays out of delivered frames. Use `--grid=-4,-3,6,5 --marks='grid,grid/**' --label=grid` for a labelled metre grid. For a scale bar spanning 400 pixels and 5 metres, use `--underlay=plan@pin=120,880,0,0@pin=520,880,5,0`. Check the resolved scale of 0.0125 m per pixel and rotation in the legend. Reject rectangles that stretch the image.
 
-`--underlay=plan@pin=120,880,0,0@pin=520,880,5,0` lays the image `plan` with its scale bar's ends, 400 pixels apart, on a 5 m span of the x axis, so the plan's scale is 0.0125 m per pixel. The legend names the resolved scale and turn. A corner rectangle that would stretch the image is refused.
-
-`--section=y:0.88 --layers=horse/**,soft:blanket --views=top` shows in one plane how far a blanket stands off the body and where it passes through it. A cut through a gearbox or a wall is asked for in the same way.
+Use `--section=y:0.88 --layers='horse/**,soft:blanket' --views=top` to inspect separation and crossings in a horizontal section.
 
 ## Passes
 
-`shade` names the pass a picture is drawn in, and `passes` several of them.
+| Mode | Pass selection |
+| --- | --- |
+| Inspector and `capture --module` | Give either `shade` for one pass or `passes` for a list. Default to `beauty`. |
+| `capture --file` | Decode existing pixels. Keep the default film view and beauty pass. Omit inspection options, sweeps and played cues. |
+| `render --draft` | Give one view and one `--shade`, defaulting to `clay`. Omit `--passes` and `--pick`. |
+| `render` without `--draft` | Keep the film's `beauty` pass. List only distinct additional guides in `--passes`. Allow only `--pose` as a pass setting and require the `pose` pass for it. |
 
-| Pass | Picture | Settings in order |
+| Built-in pass | Use | Settings in order |
 | --- | --- | --- |
-| `beauty` | The film's own picture | None |
-| `depth` | Distance from the camera as grey, near bright | The range `relative` (the default), `linear` or `inverse`. For the last two, give the distances in metres drawn white and black. A zero or omitted far distance uses the camera's far plane. A zero or omitted near distance uses the near plane for `inverse` and 0 m for `linear`. |
-| `mask` | One flat colour for each object | None |
-| `normal` | The direction each surface faces | None |
-| `position` | World x, y and z as red, green and blue, so a still surface keeps its colours while the camera moves | The metres after which the colours repeat, 1 by default |
-| `outline` | White lines on black | The width in pixels, 2 by default; then, each `1` or `0`, the lines around objects, at steps in depth and along folds, all on by default; then the angle in degrees from which a fold has a line, 30 by default |
-| `pose` | The skeletons of the scene | `bone-segments` (the default), or the name of the landmark set to draw of every body that has one, such as `coco18` of a person |
-| `albedo` | Each surface in its material's base colour | None |
-| `graphics` | Only the graphics on surfaces, over transparency | None |
-| `clay` | Every surface in one grey under the scene's lights | None |
-| `faces` | The front of every surface in one colour and its back in another | None |
+| `beauty` | Draw the film's own picture. | None |
+| `depth` | Draw camera distance in grey, near bright. | Choose `relative` by default, `linear` or `inverse`. For the last two, give the white and black distances in metres. For zero or omitted far, use the far plane. For zero or omitted near, use the near plane for `inverse` or 0 m for `linear`. |
+| `mask` | Give each object one flat color. | None |
+| `normal` | Show surface directions. | None |
+| `position` | Map world x, y and z to red, green and blue independently of the camera. | Give the repeat distance in metres, default 1. |
+| `outline` | Draw white lines on black. | Set width in pixels, default 2. Give `1` or `0` for object boundaries, depth steps and folds, all on by default. Set the fold threshold in degrees, default 30. |
+| `pose` | Draw skeletons or landmarks. | Use `bone-segments` by default or name a landmark set. |
+| `albedo` | Show each material's base color. | None |
+| `graphics` | Show only surface graphics over transparency. | None |
+| `clay` | Draw all surfaces in one grey under the scene's lights. | None |
+| `faces` | Distinguish front and back faces with two colors. | None |
 
-A pass takes its settings under its own name: the first, then after a colon the others separated by commas. `depth=inverse:0.5,20` draws inverse distance from 0.5 m to 20 m, and `outline=1` a thinner line. Settings left out at the end keep their defaults.
+Write the first setting under the pass ID and separate further settings with a colon followed by a comma-separated list. Use `depth=inverse:0.5,20` for inverse distance from 0.5 m to 20 m or `outline=1` for a one-pixel line. Omit trailing settings to keep their defaults.
 
-`linear` and `inverse` keep the grey of a distance from picture to picture. `relative` stretches inverse distance to each frame's own nearest and farthest surface, as the depth annotators of control adapters normalize. A landmark set says which points a body has, where each lies on its links and sites, and what is drawn between them. A rig states its sets in `landmarks`. That of a person has `coco18`, the COCO-18 keypoints with 21-keypoint hands as DWPose draws them, and `coco-wholebody`, which adds the toe keypoints Wan2.2-Animate draws. A subject gives a set to a body without a rig, or one with points on a skin, by `AutoMovieRenderPass.pose`. A moving body without the set is left out and listed by path. `bone-segments`, the default, draws a white line per bone connection of any skeleton.
+Use `linear` or `inverse` to keep the grey for each distance fixed across pictures. Use `relative` to normalize inverse distance between each frame's nearest and farthest surfaces.
 
-Inside a transition, `beauty`, `graphics` and `clay` mix the shots as the delivered film does. Every other pass shows the shot of the most weight alone, because the mean of two distances, directions or ids means nothing. So does a picture with a selection, marks, a trail, a colour, a label, an underlay or a cut, which are made on one shot. The inspector says when a picture shows one shot alone. The witnesses of findings are drawn over `beauty` and `clay`.
+For `bone-segments`, draw a white line per bone connection on any rig. Define landmark sets in the rig's `landmarks` with points on links and sites and the connections to draw. For human figures, choose `coco18` for COCO-18 points with 21-keypoint hands or `coco-wholebody` to include toe points. Supply sets for unrigged bodies or skin points through `AutoMovieRenderPass.pose`. Draw the requested set on every body that declares it. Omit moving bodies without the set and list their paths.
 
-A subject may add passes of its own through `passes` of its draw scene. A request names one by its id and gives its settings the same way, as `shade=speed` with `speed=12`. That key is known only in a request that draws the pass. The inspector lists every pass of the subject with a control for each setting, and a capture refuses a pass the subject lacks and lists those it has.
+During transitions, mix shots for `beauty`, `graphics` and `clay` when the subject can place them and inspection leaves the picture unchanged. For other built-in passes or pictures with selections, marks, trails, color overrides, labels, underlays or sections, show only the highest-weight shot. If the other shot cannot be placed, report the omission and show the live shot. Indicate single-shot pictures in the inspector. Overlay findings on `beauty` and `clay`.
+
+Register subject passes in the draw scene's `passes`. Select by ID and supply settings only when drawing that pass, as in `shade=speed` with `speed=12`. List all subject passes and setting controls in the inspector. Refuse unavailable passes in capture and list the available ones.
 
 ## Still sheets and comparison
 
-| Key | What it controls |
+| Key | Instruction |
 | --- | --- |
-| `reader` | Who reads the sheets: `model` by default (1568 pixels on the longest edge, 1,176,000 in area), `model-high` for a vision model with high resolution (2576 and 3,588,000), or `screen` for a person at a display (3840 and 8,294,400) |
-| `longest`, `smallest` | Another reader's longest edge and minimum cell edge; a named reader has 200 pixels as the minimum |
-| `pixels` | Another reader's largest sheet area in pixels, at least `smallest` squared |
-| `reduction` | Area or nearest-pixel reduction into cells |
-| `round`, `compare` | The new named round and the earlier round to compare against |
-| `tolerance` | Per-channel difference from 0 to 255 that counts as unchanged in a comparison |
+| `reader` | Choose a longest edge and area in pixels. Use `model` by default (1568 and 1,176,000), `model-high` for high-resolution models (2576 and 3,588,000) or `screen` for human viewing (3840 and 8,294,400). |
+| `longest`, `smallest` | Set a custom longest edge and minimum cell edge. Use a 200-pixel minimum for named readers. |
+| `pixels` | Set a custom maximum sheet area of at least `smallest` squared. |
+| `reduction` | Choose area or nearest-pixel reduction into cells. |
+| `round`, `compare` | Name the new round and the earlier round to compare against. |
+| `tolerance` | Set the per-channel difference counted as unchanged from 0 to 255. |
 
 ## Command options
 
-| Option | What it controls |
+| Option | Instruction |
 | --- | --- |
-| `--module` | Subject module for `capture`, `inspect`, `render` or a picked `review` mark |
-| `--props` | JSON file passed to the subject module |
-| `--pick` | `u:v` points a `review` mark at `--at` asks the current source what lies under |
-| `--file` | Encoded video for `capture` or file `review` |
-| `--out` | Destination for capture, render or review records and media |
-| `--backend` | `gpu` by default or `software` (SwiftShader on the CPU) for a drawn capture and render |
-| `--timeout-ms` | The longest silence of the page in a drawn capture and render, 120000 ms by default. Each report of the page starts it again |
-| `--port` | Inspector server port |
-| `--background` | `scene` by default or `transparent` for a straight-alpha render without audio |
-| `--url`, `--seconds` | Inspector URL and wall-clock duration for a playback recording |
-| `--at`, `--from`, `--to` | A film second or a half-open time range in file review |
-| `--mark` | A review receipt to reopen or bind to a new file position |
-| `--note` | The reviewer's observation at the selected position |
-| `--reviewer`, `--decision`, `--viewed` | The reviewer, decision and observation method for file review |
-| `--resume` | Reuse an interrupted drawn capture's proven stills |
-| `--world-root`, `--world` | Seal a drawn capture's root for a retained comparison, and name the frame it is measured in |
-| `--retained`, `--record-sha256` | A complete capture's record and its SHA-256 |
-| `--frames`, `--limit` | Retained native frames and the most one lookup returns |
-| `--view`, `--pass` | The recorded view and pass of retained stills |
-| `--projection-key`, `--video-sha256`, `--stream` | Which retained record |
-| `--review-rate`, `--review-frames`, `--decisive` | A native review plan |
-| `--checkpoint-dir` | Verified render frames |
-| `--supersample` | Beauty samples per side for `capture --module` and `render`, 1 or 2, 2 by default |
-| `--track` | Points that `render --passes` follows through the film |
-| `--flow` | Forward optical flow of each output frame for `render --passes`, not with `--draft` |
-| `--draft` | A bounded review clip from `render` |
-| `--fps` | Source samples per second for `render --draft`, the subject's own rate by default |
-| `--size` | Even pixel `<width>x<height>` for `render --draft`, the subject's own size by default |
-| `--slow-motion` | Playback speed above zero and at most one for `render --draft` |
-| `--overlay` | Diagnostic witness cubes for `render --draft` |
+| `--module` | Select a subject module for `capture`, `inspect`, `render` or a picked `review` mark. |
+| `--props` | Pass a JSON file to the subject module. |
+| `--pick` | Query current-source hits at `u:v` points for a review mark at `--at`. |
+| `--file` | Select an encoded video for `capture` or `review`. |
+| `--out` | Set the output destination for capture, render or review. |
+| `--backend` | Use `gpu` by default or `software` for SwiftShader on the CPU in drawn capture and render. |
+| `--timeout-ms` | Limit page silence in drawn capture and render to 120000 ms by default. Restart the timer on each page report. |
+| `--port` | Set the inspector server port. |
+| `--background` | Use `scene` by default or `transparent` for straight alpha without audio. |
+| `--delivery` | For a full render, select `film`, `layer` or a named `automovie.deliveries` entry. Omit `--background`. |
+| `--url`, `--seconds` | Give the inspector URL and wall-clock duration for a playback recording. |
+| `--at`, `--from`, `--to` | Specify a film second or half-open range for file review. |
+| `--mark` | Reopen a review receipt or bind it to a new file position. |
+| `--note` | Record the reviewer's observation at the selected position. |
+| `--reviewer`, `--decision`, `--viewed` | Record the reviewer, decision and observation method for file review. |
+| `--resume` | Reuse an interrupted drawn capture's proven stills. |
+| `--world-root`, `--world` | Seal a drawn capture's root for retained comparison and name its coordinate frame. |
+| `--retained`, `--record-sha256` | Identify a complete capture's record and SHA-256. |
+| `--frames`, `--limit` | Select native frames and cap the number returned per lookup. |
+| `--view`, `--pass` | Select the recorded view and pass. |
+| `--projection-key`, `--video-sha256`, `--stream` | Identify the retained projection or video stream. |
+| `--review-rate`, `--review-frames`, `--decisive` | Plan native frame review. |
+| `--checkpoint-dir` | Retain verified render frames. |
+| `--supersample` | Use 1 or 2 beauty samples per side for `capture --module` and `render`, default 2. |
+| `--track` | Specify points to follow through the film with `render --passes`. |
+| `--flow` | Request forward optical flow for each output frame with `render --passes`. Omit with `--draft`. |
+| `--draft` | Render a bounded review clip. |
+| `--fps` | Set draft source samples per second, defaulting to the subject's rate. |
+| `--size` | Set even draft pixel dimensions as `<width>x<height>`, defaulting to the subject's size. |
+| `--slow-motion` | Set draft playback speed above zero and at most one. |
+| `--overlay` | Show diagnostic witness cubes in the draft. |
 
-For capture, `--module` is required when no `--file` is supplied. Stills of a file keep the depth of its stream: 16 bits a sample when it has more than 8. A file in PQ or HLG gives each still as a view for a normal screen, captioned `SDR view`, and keeps the values as they are in `<still>.source.png`; the record names both and the curve. `review --file film.mp4 --at 2.5 --note <note> --pick 0.42:0.61 --module src/subjects.ts` draws one `film` cell of the subject at the marked frame into the mark's `pick/` folder and records the hits under each point with the cell's record and its SHA-256. The picks describe the production as it builds now, `current-source`, not proven to be the source of the delivered file. A rebind picks the earlier points again on the new file. The default output is `media/capture/<subject>/` for capture, `media/automovie/<subject>/videos/` for render and `media/automovie/review/` for playback review.
+Choose exactly one capture mode with `--module`, `--file`, `--retained` or `--review-rate`. Unless overridden, read capture output in `media/capture/<subject>/`, render output in `media/automovie/<subject>/videos/` and playback review in `media/automovie/review/`.
 
-`capture --module <file> --resume` reuses the stills an interrupted capture of the same plan and source proved, draws the rest and prints how many it reused. It needs the production in a git checkout, which proves the source each still was drawn from.
+For file stills, use 8 bits per sample for 8-bit streams and 16 for deeper streams. For PQ or HLG, provide an `SDR view`, preserve source values in `<still>.source.png` and record both outputs and the curve.
 
-`--world-root <role>=<path> --world <name>` seals a drawn capture's inputs so a later retained comparison can read the role's root at `path`; `trail` also selects it. The name stands for the coordinate frame of the set. Only takes that give the same name are compared, so give each set its own.
+Use `review --file film.mp4 --at 2.5 --note <note> --pick 0.42:0.61 --module src/subjects.ts` to draw one `film` cell at the marked frame into the mark's `pick/` folder. Record hits under each point with the cell's record and SHA-256. Treat picks as `current-source` only. Never infer from them which source produced the delivered file. On rebind, pick the earlier points again on the new file.
 
-`capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>` opens a complete capture's recorded native stills instead of capturing. The end frame is excluded, and one lookup returns at most `--limit` frames, 1 to 256 and 32 by default. `--view` and `--pass` name the recorded view and pass, `film` or `file` and `beauty` by default. A drawn record also needs its exact `--projection-key`, and a decoded one its `--video-sha256` and `--stream` index. It prints one JSON line with each frame's file and SHA-256, and exits 1 when a frame cannot be verified.
+Run `capture --module <file> --resume` in a production git checkout. Reuse only proven stills from the same plan and source, draw the rest and print the reuse count.
 
-`capture --review-rate <n>[/<d>] --review-frames <first>:<last>` prints the native review frames planned at that exact frame rate, both ends included. `--decisive <a>:<b>,...` lists intervals reviewed at every frame. Neither read mode opens a browser, a decoder or the capture folder.
+Use `--world-root <role>=<path> --world <name>` to seal the inputs for later comparison. Read the role's root at `path`. To trace that root, select it with `trail`. Give each set's coordinate frame a distinct name. Compare only takes with the same frame name.
 
-`render --checkpoint-dir <folder>` retains the native draw data of every completed frame, guide passes included, so a retry reuses each saved frame after checking its digest and the identity of its inputs. The host computes that identity from every file of the production except packages and outputs, the browser, the machine and the SDK, and keeps changed inputs in a folder of their own. A damaged frame is drawn again and set aside as `<name>.damaged`. The render report lists the reused and retained frame indices and names each file that was drawn again.
+Use `capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>` to read native stills from a complete capture. Include the first frame and exclude the end. Return the whole range unless a positive integer `--limit` caps the count. In the JSON line, give each verified file and SHA-256. Set `next` to the first omitted frame or `null` at the end. Exit with status 1 for an unverifiable frame.
 
-With `render --passes`, guide passes other than `beauty` are drawn at each frame into `controls/` beside the video. A transparent render writes `film.mov` under `media/automovie/<subject>/transparent/` by default. It draws only the beauty pass.
+Specify the recorded `--view` and `--pass`, defaulting to `film` or `file` and `beauty`. Require the exact `--projection-key` for drawn records and `--video-sha256` and `--stream` index for decoded records.
 
-`automovie --help` lists the commands, and `automovie <command> --help` lists the options of one.
+Use `capture --review-rate <n>[/<d>] --review-frames <first>:<last>` to print a native frame plan at that exact rate. Include both endpoints of the review range and each `--decisive <a>:<b>,...` interval. Keep decisive intervals inside the review range. Include every decisive frame. Elsewhere use the longest whole-frame stride within 0.1 seconds, or every frame at slower rates. Never infer frame availability or completed review from a plan.
+
+Use `render --checkpoint-dir <folder>` to retain native draw data for each completed frame, including guide passes. On retry, verify each saved frame's digest and input identity before reuse. Include the browser, machine, SDK and every production file outside packages and outputs in the identity. Use a separate folder for changed inputs. Set damaged frames aside as `<name>.damaged` and redraw them. Report reused and retained frame indices and name every redrawn file.
+
+With `render --passes`, write requested guides for every frame to `controls/` beside the video. For a transparent render, write the beauty layer as `film.mov` under `media/automovie/<subject>/transparent/` by default. Preserve coverage in the separate guides' alpha channels.
+
+Use `automovie --help` to list commands and `automovie <command> --help` to list options.

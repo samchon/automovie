@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKendoKote } from "../../models/sport/equipment/AutoMovieArchetypeKendoKote";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { AutoMovieArchetypeKendoKote } from "../models/sport/equipment/AutoMovieArchetypeKendoKote";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -24,36 +24,33 @@ export function declareKendoKotePart(
   const height: Measure = input.height ?? 0.3;
   const depth: Measure = input.depth ?? 0.1;
   const pad: Measure = input.padThickness ?? 0.015;
-  const cuffLength: Measure = input.cuffLength ?? M.times(0.5, height);
-  const cuffDiameter: Measure = input.cuffDiameter ?? M.times(1.1, depth);
-  const wristBend: Measure = input.wristBend ?? KENDO_KOTE_REFERENCE.wristBend!;
-  const wearReach: Measure = input.wearReach ?? M.times(1 / 6, height);
-  const strikeReach: Measure = input.strikeReach ?? M.times(0.15, height);
-  const thumbDiameter: Measure = input.thumbDiameter ?? M.times(0.55, depth);
-  const thumbLength: Measure = input.thumbLength ?? M.times(0.25, height);
-  const thumbGap: Measure = input.thumbGap ?? KENDO_KOTE_REFERENCE.thumbGap!;
-  const thumbSpread: Measure = input.thumbSpread ?? KENDO_KOTE_REFERENCE.thumbSpread!;
+  const cuffLength: Measure = input.cuffLength ?? MEASURE.times(0.5, height);
+  const cuffDiameter: Measure = input.cuffDiameter ?? MEASURE.times(1.1, depth);
+  const wristBend: Measure = input.wristBend ?? KENDO_KOTE_REFERENCE.wristBend;
+  const wearReach: Measure = input.wearReach ?? MEASURE.times(1 / 6, height);
+  const strikeReach: Measure = input.strikeReach ?? MEASURE.times(0.15, height);
+  const thumbDiameter: Measure = input.thumbDiameter ?? MEASURE.times(0.55, depth);
+  const thumbLength: Measure = input.thumbLength ?? MEASURE.times(0.25, height);
+  const thumbGap: Measure = input.thumbGap ?? KENDO_KOTE_REFERENCE.thumbGap;
+  const thumbSpread: Measure = input.thumbSpread ?? KENDO_KOTE_REFERENCE.thumbSpread;
   const massKg: Measure = input.massKg ?? 0.25;
   const side: 1 | -1 = input.hand === "left" ? -1 : 1;
   const colors = { ...SPORT_COLORS.kendoKote, ...input.colors };
 
-  const cuff: Measure = M.times(0.5, cuffDiameter);
-  const thumb: Measure = M.times(0.5, thumbDiameter);
-  const outer = { x: M.times(0.5, width), y: M.times(0.5, depth) };
-  const inner = { x: M.less(outer.x, pad), y: M.less(outer.y, pad) };
+  const cuff: Measure = MEASURE.times(0.5, cuffDiameter);
+  const thumb: Measure = MEASURE.times(0.5, thumbDiameter);
+  const outer = { x: MEASURE.times(0.5, width), y: MEASURE.times(0.5, depth) };
+  const inner = { x: MEASURE.less(outer.x, pad), y: MEASURE.less(outer.y, pad) };
   const start: number = side > 0 ? 0 : 180;
-  const gap: Measure = M.times(0.5, thumbGap);
-  const from: Measure = M.plus(start, gap);
-  const to: Measure = M.less(start + 360, gap);
+  const gap: Measure = MEASURE.times(0.5, thumbGap);
+  const from: Measure = MEASURE.plus(start, gap);
+  const to: Measure = MEASURE.less(MEASURE.plus(start, 360), gap);
   const opening: Measure = thumbDiameter;
-  const closed: Measure = M.less(M.less(height, pad), M.plus(cuffLength, opening));
-  const thumbBaseY: Measure = M.plus(cuffLength, M.times(0.5, opening));
-  const thumbBodyLen: Measure = M.less(thumbLength, pad);
-  const thumbAngle: Measure = M.times(-side, thumbSpread);
-  const thumbX: Measure = M.times(side, outer.x);
-  // Tip of the thumb along its tilted axis.
-  const tipX: Measure = M.less(thumbX, M.times(thumbBodyLen, M.sine(thumbAngle)));
-  const tipY: Measure = M.plus(thumbBaseY, M.times(thumbBodyLen, M.cosine(thumbAngle)));
+  const closed: Measure = MEASURE.less(MEASURE.less(height, pad), MEASURE.plus(cuffLength, opening));
+  const thumbBaseY: Measure = MEASURE.plus(cuffLength, MEASURE.times(0.5, opening));
+  const thumbBodyLen: Measure = MEASURE.less(thumbLength, pad);
+  const thumbAngle: Measure = MEASURE.times(-side, thumbSpread);
+  const thumbX: Measure = MEASURE.times(side, outer.x);
 
   return declareStandingBodies({
     base: "cuff",
@@ -67,8 +64,8 @@ export function declareKendoKotePart(
             shape: {
               type: "tube",
               stations: [
-                { y: 0, outer: cuff, inner: M.less(cuff, pad) },
-                { y: cuffLength, outer: cuff, inner: M.less(cuff, pad) },
+                { y: 0, outer: cuff, inner: MEASURE.less(cuff, pad) },
+                { y: cuffLength, outer: cuff, inner: MEASURE.less(cuff, pad) },
               ],
             },
             drawing: dressOf(SPORT_DRESSES.kendoKote, "cuff"),
@@ -76,7 +73,7 @@ export function declareKendoKotePart(
         },
         sites: {
           kote: {
-            at: [0, M.less(cuffLength, strikeReach), M.times(-1, cuff)],
+            at: [0, MEASURE.less(cuffLength, strikeReach), MEASURE.times(-1, cuff)],
             turn: PART_FRAMES.Y_TO_NEG_Z,
             surface: { type: "point" },
           },
@@ -109,7 +106,7 @@ export function declareKendoKotePart(
               holes: [[{ center: { x: 0, y: 0 }, radii: inner, from: 0, to: 360 }]],
               depth: closed,
             },
-            at: [0, M.plus(M.plus(cuffLength, opening), M.times(0.5, closed)), 0],
+            at: [0, MEASURE.plus(MEASURE.plus(cuffLength, opening), MEASURE.times(0.5, closed)), 0],
             turn: PART_FRAMES.Y_TO_POS_Z,
           },
           tip: {
@@ -121,7 +118,7 @@ export function declareKendoKotePart(
               outer: [{ center: { x: 0, y: 0 }, radii: outer, from: 0, to: 360 }],
               depth: pad,
             },
-            at: [0, M.less(height, M.times(0.5, pad)), 0],
+            at: [0, MEASURE.less(height, MEASURE.times(0.5, pad)), 0],
             turn: PART_FRAMES.Y_TO_POS_Z,
           },
           thumb: {
@@ -131,8 +128,8 @@ export function declareKendoKotePart(
             shape: {
               type: "tube",
               stations: [
-                { y: 0, outer: thumb, inner: M.less(thumb, pad) },
-                { y: thumbBodyLen, outer: thumb, inner: M.less(thumb, pad) },
+                { y: 0, outer: thumb, inner: MEASURE.less(thumb, pad) },
+                { y: thumbBodyLen, outer: thumb, inner: MEASURE.less(thumb, pad) },
               ],
             },
             at: [thumbX, thumbBaseY, 0],
@@ -149,14 +146,15 @@ export function declareKendoKotePart(
                 { y: pad, outer: thumb },
               ],
             },
-            at: [tipX, tipY, 0],
+            at: [thumbX, thumbBaseY, 0],
+            origin: [0, MEASURE.times(-1, thumbBodyLen), 0],
             turn: turnedFrame("z", thumbAngle),
             drawing: dressOf(SPORT_DRESSES.kendoKote, "thumbTip"),
           },
         },
         sites: {
           wear: {
-            at: [0, M.plus(cuffLength, wearReach), M.less(pad, M.times(0.5, depth))],
+            at: [0, MEASURE.plus(cuffLength, wearReach), MEASURE.less(pad, MEASURE.times(0.5, depth))],
             turn: PART_FRAMES.Y_TO_POS_Z,
             surface: { type: "point" },
           },
@@ -168,7 +166,7 @@ export function declareKendoKotePart(
         type: "hinge",
         parent: "cuff",
         child: "mitten",
-        at: [0, cuffLength, M.times(0.5, depth)],
+        at: [0, cuffLength, MEASURE.times(0.5, depth)],
         turn: PART_FRAMES.Y_TO_POS_X,
         range: [0, wristBend],
       },

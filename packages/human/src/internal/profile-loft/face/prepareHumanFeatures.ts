@@ -7,14 +7,14 @@ import type {
   IAutoMovieHumanParts,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanPartFactories as Factories } from "../../../model";
+import type { IAutoMovieHumanPartFactories } from "../../../model";
 import { HUMAN_FEATURES } from "./HUMAN_FEATURES";
 import { humanFeatureFactory } from "./humanFeatureFactory";
 
 /** Resolve drawing choices once for the bind frame, after joint placement. */
 export function prepareHumanFeatures(
   selections: IAutoMovieHumanParts["features"],
-  factories: Factories | undefined,
+  factories: IAutoMovieHumanPartFactories | undefined,
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
   measurements: IAutoMovieHumanBodyMeasures,
   identity: IAutoMovieHumanHeadIdentity,
@@ -40,68 +40,114 @@ export function prepareHumanFeatures(
     }
   }
   if (!choices.size) return undefined;
-  const frame: Factories.IFeatureFrame = { joints, accuracyMm };
+  const frame: IAutoMovieHumanPartFactories.IFeatureFrame = { joints, accuracyMm };
   function draw<K extends Region>(
+    destination: IAutoMovieConstructionDiagnostic[],
     region: K,
     side: AutoMovieBodySide | undefined,
-    sites: Factories.IFeatureInput<K>["sites"],
-    anatomical: () => Factories.IFeatureParts[K],
-    valid?: (part: Factories.IFeatureParts[K]) => boolean,
-  ): Factories.IFeatureParts[K] {
+    sites: IAutoMovieHumanPartFactories.IFeatureInput<K>["sites"],
+    anatomical: () => IAutoMovieHumanPartFactories.IFeatureParts[K],
+    valid?: (
+      part: IAutoMovieHumanPartFactories.IFeatureParts[K],
+      reject: (reason: string) => false,
+      report: (note: IAutoMovieConstructionDiagnostic) => void,
+    ) => boolean,
+  ): IAutoMovieHumanPartFactories.IFeatureParts[K] {
     const selection: IAutoMovieHumanParts.IFeature | undefined = choices.get(
       side ? region + "." + side : region,
     );
     if (!selection) return anatomical();
-    const builder: Factories.IFeatureBuilder<K> = humanFeatureFactory(
+    const builder: IAutoMovieHumanPartFactories.IFeatureBuilder<K> | undefined = humanFeatureFactory(
       region,
       selection.factory,
       factories,
-    )!;
+    );
     const node: string = side === "right" ? region + ".right" : region;
+    const source: string = `${selection.factory}@${selection.revision} on ${side ? side + " " : ""}${region}`;
     const report = (note: IAutoMovieConstructionDiagnostic): void => {
-      notes.push({ ...note, node });
+      destination.push({ ...note, node, detail: `${source}. ${note.detail}` });
     };
-    let original: Factories.IFeatureParts[K] | undefined;
-    const measured = (): Factories.IFeatureParts[K] => {
+    const unavailable = (reason: string): void => report({
+      node,
+      contract: "requested facial profile",
+      detail: `Could not draw the requested profile. ${reason} Kept the measured profile.`,
+    });
+    if (!builder || builder.revision !== selection.revision) {
+      unavailable(builder ? `The registered revision is ${builder.revision}.` : "No matching builder is registered.");
+      return anatomical();
+    }
+    let original: IAutoMovieHumanPartFactories.IFeatureParts[K] | undefined;
+    let measuring: boolean = false;
+    const measured = (): IAutoMovieHumanPartFactories.IFeatureParts[K] => {
+      measuring = true;
       original ??= anatomical();
+      measuring = false;
       return original;
     };
-    const result: Factories.IFeatureParts[K] = builder.prepare({
-      selection,
-      side,
-      measurements,
-      identity,
-      frame,
-      sites,
-      anatomical: measured,
-      report,
-    });
-    if (!valid || valid(result)) return result;
+    // The two opening cutters contain only sampled points and dimensions.
+    // A builder can edit its copy in place. Keep the measured wall intact
+    // for both the join comparison and a rejected attachment.
+    let editable: IAutoMovieHumanPartFactories.IFeatureParts[K] | undefined;
+    const supply = region === "socket" || region === "nostril"
+      ? () => {
+          editable ??= structuredClone(measured());
+          return editable;
+        }
+      : measured;
+    let operation: string = "preparing the profile";
+    let reason: string = "The profile did not preserve its anchors.";
+    const reject = (detail: string): false => {
+      reason = detail;
+      return false;
+    };
+    try {
+      const result: IAutoMovieHumanPartFactories.IFeatureParts[K] = builder.prepare({
+        selection, side, measurements, identity, frame, sites, anatomical: supply, report,
+      });
+      operation = "fitting the attachment";
+      if (!valid || valid(result, reject, report)) return result;
+    } catch (error) {
+      // A failure in the underlying anatomy belongs to the head fit.
+      // Only the selected feature can be omitted independently.
+      if (measuring || !(error instanceof RangeError)) throw error;
+      unavailable(`Failed while ${operation}. ${error.message}`);
+      return measured();
+    }
     report({
       node,
       contract: "compatible facial joins",
-      detail: selection.factory + " did not preserve the profile's anchors. Kept the measured profile.",
+      detail: `${reason} Kept the measured profile.`,
     });
     return measured();
   }
-  return {
-    draw,
-    has: (region: Region): boolean =>
-      HUMAN_FEATURES[region]
-        ? choices.has(region + ".left") || choices.has(region + ".right")
-        : choices.has(region),
-  };
+  const has = (region: Region): boolean => HUMAN_FEATURES[region]
+    ? choices.has(region + ".left") || choices.has(region + ".right")
+    : choices.has(region);
+  // A shared layout keeps only this binder. A later drawing can use
+  // the same choices without writing into an earlier result.
+  const reportTo = (destination: IAutoMovieConstructionDiagnostic[]): IFeatures => ({
+    has,
+    reportTo,
+    draw: (region, side, sites, anatomical, valid) =>
+      draw(destination, region, side, sites, anatomical, valid),
+  });
+  return reportTo(notes);
 }
 
 type Region = Exclude<IAutoMovieHumanParts.Feature, "jaw" | "globe" | "teeth">;
 
 interface IFeatures {
+  readonly reportTo: (notes: IAutoMovieConstructionDiagnostic[]) => IFeatures;
   readonly has: (region: Region) => boolean;
   readonly draw: <K extends Region>(
     region: K,
     side: AutoMovieBodySide | undefined,
-    sites: Factories.IFeatureInput<K>["sites"],
-    anatomical: () => Factories.IFeatureParts[K],
-    valid?: (part: Factories.IFeatureParts[K]) => boolean,
-  ) => Factories.IFeatureParts[K];
+    sites: IAutoMovieHumanPartFactories.IFeatureInput<K>["sites"],
+    anatomical: () => IAutoMovieHumanPartFactories.IFeatureParts[K],
+    valid?: (
+      part: IAutoMovieHumanPartFactories.IFeatureParts[K],
+      reject: (reason: string) => false,
+      report: (note: IAutoMovieConstructionDiagnostic) => void,
+    ) => boolean,
+  ) => IAutoMovieHumanPartFactories.IFeatureParts[K];
 }

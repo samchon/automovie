@@ -25,7 +25,8 @@ export function readPreparedValue(
   } catch {
     return null;
   }
-  if (!Array.isArray(head) || head[0] !== address) return null;
+  if (!Array.isArray(head) || head[0] !== address || !Array.isArray(head[1]) ||
+      head[1].some((line: unknown) => typeof line !== "string")) return null;
   return {
     address,
     lines: head[1] as readonly string[],

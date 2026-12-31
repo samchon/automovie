@@ -32,6 +32,7 @@ export function listChanged(
     switch (one.statement.type) {
       case "condition":
       case "instant":
+      case "set":
         return [];
       case "influence":
         return pushedBodies(one);

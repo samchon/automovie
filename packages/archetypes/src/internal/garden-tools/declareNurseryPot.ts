@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -109,7 +109,7 @@ export function declareNurseryPot(
         reason: "The pot's wall rises above its floor.",
       },
       {
-        terms: { potHeight: 1 - rim },
+        terms: { potHeight: difference<never>(1, rim) },
         minimum: 0,
         reason: "The rim band ends at the pot's top.",
       },

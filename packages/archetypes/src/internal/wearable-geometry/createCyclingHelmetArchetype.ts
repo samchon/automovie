@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelRoundSection,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
+import type { AutoMovieArchetypeCyclingHelmet } from "../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -130,7 +130,7 @@ export function createCyclingHelmetArchetype(
                     offset: {
                       x: {
                         operator: "*",
-                        left: scaled<Dimension>(sign / 2, domeShare),
+                        left: scaled<Dimension>(scaled<never>(0.5, sign), domeShare),
                         right: width,
                       },
                       y: dome,

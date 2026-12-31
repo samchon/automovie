@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 
 /** The colours of a lift, which are chosen and which an author can state over. */
 export const ELEVATOR_COLORS: Readonly<

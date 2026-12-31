@@ -1,10 +1,10 @@
 import { BIRD_BUILD } from "../../internal/bird-geometry/BIRD_BUILD";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { CHAIN_INPUTS } from "./internal/CHAIN_INPUTS";
-import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
-import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
+import { AutoMovieArchetypeBird } from "../../templates/animals/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeFish } from "../../templates/animals/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeInsect } from "../../templates/animals/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeSnake } from "../../templates/animals/AutoMovieArchetypeSnake";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -74,10 +74,10 @@ function leg(
 ): Readonly<Record<string, IArchetypeCase>> {
   const { flexion = 0, abduction = 0, twist = 0 } = turns;
   const create = () =>
-    AutoMovieArchetypeBird.create({
+    AutoMovieArchetypeBird.part({
       length: 0.33,
       span: 0.585,
-      mass: 0.3225,
+      massKg: 0.3225,
     });
   const state = { [joint]: [flexion, abduction, twist] };
   return {
@@ -105,10 +105,10 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
   ]),
   "bird-pigeon-stands-level": {
     create: () =>
-      AutoMovieArchetypeBird.create({
+      AutoMovieArchetypeBird.part({
         length: 0.33,
         span: 0.585,
-        mass: 0.3225,
+        massKg: 0.3225,
       }),
     promises: [
       {
@@ -136,11 +136,10 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bird-specimen": {
     create: () =>
-      AutoMovieArchetypeBird.create({
-        sizes: "specimen",
+      AutoMovieArchetypeBird.part({
         length: 0.2,
         span: 0.36,
-        mass: 0.09,
+        massKg: 0.09,
         build: { boneLength: 0.2, humerus: 0.03, ulna: 0.036, tibiotarsus: 0.04, tarsometatarsus: 0.025, middleToe: 0.02, tailRoot: 0.3, tibiaHidden: 0.4 },
       }),
     promises: [
@@ -189,11 +188,11 @@ function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> 
   const pigeon = {
     length: 0.33,
     span: 0.585,
-    mass: 0.3225,
+    massKg: 0.3225,
   } as const;
   return {
     [`bird-pigeon-${side}-wing-bones`]: {
-      create: () => AutoMovieArchetypeBird.create(pigeon),
+      create: () => AutoMovieArchetypeBird.part(pigeon),
       promises: [
         {
           name: `the ${side} arm wing spans Johnston's humerus and ulna, 45.4 and 54.9 mm`,
@@ -218,7 +217,7 @@ function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> 
       ],
     },
     [`bird-pigeon-${side}-wing-raised`]: {
-      create: () => AutoMovieArchetypeBird.create(pigeon),
+      create: () => AutoMovieArchetypeBird.part(pigeon),
       state: { [`${side}Shoulder`]: 40 },
       promises: [
         {
@@ -234,7 +233,7 @@ function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> 
       ],
     },
     [`bird-pigeon-${side}-hand-swept`]: {
-      create: () => AutoMovieArchetypeBird.create(pigeon),
+      create: () => AutoMovieArchetypeBird.part(pigeon),
       state: { [`${side}Wrist`]: 60 },
       promises: [
         {
@@ -260,7 +259,7 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   ...wing("right"),
   ...legs,
   "fish-rainbow-trout": {
-    create: () => AutoMovieArchetypeFish.create({ ...CHAIN_INPUTS.fish }),
+    create: () => AutoMovieArchetypeFish.part({ ...CHAIN_INPUTS.fish }),
     promises: [
       ...troutHinges(),
       {
@@ -273,10 +272,9 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "fish-specimen": {
     create: () =>
-      AutoMovieArchetypeFish.create({
-        sizes: "specimen",
+      AutoMovieArchetypeFish.part({
         length: 0.8,
-        mass: 4,
+        massKg: 4,
         peduncle: 0.7,
         sections: [
           { width: 0.03, depth: 0.05 },
@@ -289,7 +287,8 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
         dorsalHeight: 0.05,
         pectoralLength: 0.05,
         finThickness: 0.004,
-        build: { bend: 30, dorsal: 1 },
+        bend: 30,
+        dorsal: 1,
       }),
     promises: [
       {
@@ -313,15 +312,15 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "fish-dorsal-fin-off-body": {
     create: () =>
-      AutoMovieArchetypeFish.create({
+      AutoMovieArchetypeFish.part({
         ...CHAIN_INPUTS.fish,
-        build: { dorsal: 6 },
+        dorsal: 6,
       }),
     faults: "The dorsal fin stands on a link behind the head's.",
   },
   "fish-specimen-without-mass": {
     create: () =>
-      AutoMovieArchetypeFish.create({
+      AutoMovieArchetypeFish.part({
         ...CHAIN_INPUTS.fish,
         sizes: "specimen",
       }),
@@ -329,13 +328,12 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "snake-specimen": {
     create: () =>
-      AutoMovieArchetypeSnake.create({
-        sizes: "specimen",
+      AutoMovieArchetypeSnake.part({
         length: 4,
-        mass: 20,
+        massKg: 20,
         headRadius: 0.04,
         radii: Array.from({ length: 25 }, (_, index) => (index < 20 ? 0.05 : 0.02)),
-        build: { bend: 50 },
+        bend: 50,
       }),
     promises: [
       {
@@ -353,9 +351,9 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "insect-honey-bee-feet": {
     create: () =>
-      AutoMovieArchetypeInsect.create({
+      AutoMovieArchetypeInsect.part({
         length: 0.0125,
-        mass: 0.0001,
+        massKg: 0.0001,
       }),
     promises: [
       RESTING_PROMISE,
@@ -378,9 +376,9 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "insect-honey-bee-folded-clear": {
     create: () =>
-      AutoMovieArchetypeInsect.create({
+      AutoMovieArchetypeInsect.part({
         length: 0.0125,
-        mass: 0.0001,
+        massKg: 0.0001,
       }),
     state: { leftWing: 90 },
     promises: [
@@ -399,10 +397,9 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => {
       const [wing] = AutoMovieArchetypeInsect.BUILD.wings;
       const [fore, hind] = wing!.blades;
-      return AutoMovieArchetypeInsect.create({
-        sizes: "specimen",
+      return AutoMovieArchetypeInsect.part({
         length: 0.07,
-        mass: 0.001,
+        massKg: 0.001,
         build: {
           wings: [
             { ...wing!, id: "ForeWing", blades: [fore!], back: 20 },
@@ -428,18 +425,18 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "insect-knee-twisted": {
     create: () =>
-      AutoMovieArchetypeInsect.create({
+      AutoMovieArchetypeInsect.part({
         length: 0.0125,
-        mass: 0.0001,
+        massKg: 0.0001,
       }),
     state: { leftLeg1Joint2: [0, 0, 1] },
     faults: true,
   },
   "insect-honey-bee-wings": {
     create: () =>
-      AutoMovieArchetypeInsect.create({
+      AutoMovieArchetypeInsect.part({
         length: 0.0125,
-        mass: 0.0001,
+        massKg: 0.0001,
       }),
     promises: [
       {
@@ -482,9 +479,9 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
         `insect-honey-bee-${side}-wing-folded`,
         {
           create: () =>
-            AutoMovieArchetypeInsect.create({
+            AutoMovieArchetypeInsect.part({
               length: 0.0125,
-              mass: 0.0001,
+              massKg: 0.0001,
             }),
           state: { [`${side}Wing`]: 90 },
           promises: [
@@ -503,11 +500,11 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
     ),
   ),
   "snake-corn-snake": {
-    create: () => AutoMovieArchetypeSnake.create({ ...CHAIN_INPUTS.snake }),
+    create: () => AutoMovieArchetypeSnake.part({ ...CHAIN_INPUTS.snake, massKg: CHAIN_INPUTS.snake.mass }),
     promises: snakeHinges(),
   },
   "snake-corn-snake-bent-neck": {
-    create: () => AutoMovieArchetypeSnake.create({ ...CHAIN_INPUTS.snake }),
+    create: () => AutoMovieArchetypeSnake.part({ ...CHAIN_INPUTS.snake, massKg: CHAIN_INPUTS.snake.mass }),
     state: { segment1: 30 },
     promises: [
       {

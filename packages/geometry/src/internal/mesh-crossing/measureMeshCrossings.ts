@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { collectSpatialQueryCandidates } from "../mesh-query-hierarchy/collectSpatialQueryCandidates";
+import type { IMeshCrossingSnapshot } from "./IMeshCrossingSnapshot";
 import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
 import { coplanarTrianglesOverlap } from "./coplanarTrianglesOverlap";
 import { indexMeshCrossingTriangles } from "./indexMeshCrossingTriangles";
@@ -15,30 +16,42 @@ import { trianglesPierce } from "./trianglesPierce";
 
 /**
  * Walk the same candidates and predicates for a full census or one witness.
+ *
+ * @param cell Grid step ordering the candidates of each triangle. Omit it only
+ *   with `stopAtFirst` and no point classifier, where the order changes neither
+ *   the existence of a witness nor any call.
  */
 export function measureMeshCrossings(
   hierarchy:
     | IAutoMovieMeshQueryHierarchy<IMeshCrossingTriangle>
     | undefined,
-  cell: number,
+  cell: number | undefined,
   first: IAutoMovieMesh | undefined,
   options: IAutoMovieMeshCrossingOptions | undefined,
   stopAtFirst: boolean,
-  prepared?: readonly IMeshCrossingTriangle[],
+  prepared?: IMeshCrossingSnapshot,
 ): IAutoMovieMeshCrossing[] {
   const allPairs: boolean = options?.allPairs === true;
   const tolerance: number = options?.interiorTolerance ?? 0;
-  if (!(tolerance >= 0 && tolerance < 0.5))
+  if (tolerance < 0 || tolerance >= 0.5)
     throw new Error("Mesh crossing interior tolerance needs a [0, 0.5) value.");
   const ours: readonly IMeshCrossingTriangle[] =
-    prepared ?? indexMeshCrossingTriangles(first!);
+    prepared?.triangles ?? indexMeshCrossingTriangles(first!);
   if (ours.length === 0 || hierarchy === undefined) return [];
   const acceptTransverse: IAutoMovieMeshCrossingOptions["acceptTransversePoint"] =
     options?.acceptTransversePoint;
   const crossings: IAutoMovieMeshCrossing[] = [];
   let reach: number = reachOf(hierarchy);
-  for (const triangle of ours) reach = Math.max(reach, reachOf(triangle));
+  const subject = prepared?.hierarchy;
+  if (subject) reach = Math.max(reach, reachOf(subject));
+  else for (const triangle of ours) reach = Math.max(reach, reachOf(triangle));
   const rounding: number = placedCoordinateRounding(reach);
+  // Match the padded box test of the candidate walk, including touching faces.
+  if (subject) {
+    for (let axis = 0; axis < 3; ++axis)
+      if (hierarchy.high[axis]! + 2 * rounding < subject.low[axis]! ||
+          hierarchy.low[axis]! - 2 * rounding > subject.high[axis]!) return [];
+  }
   for (const triangle of ours) {
     const candidates: IMeshCrossingTriangle[] =
       collectSpatialQueryCandidates(

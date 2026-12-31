@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
+import type { AutoMovieArchetypeMedal } from "../models/props/equipment/AutoMovieArchetypeMedal";
 
 /** An estimated ribbon, disc and pinch where the author states none, metres. */
 export const MEDAL_REFERENCE: AutoMovieArchetypeMedal.IReference = {

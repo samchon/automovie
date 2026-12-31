@@ -1,5 +1,7 @@
 import { AutoMovieGeometrySurfaceTreeOperations } from "@automovie/geometry";
 
+import { upperProduct } from "../clearance/upperProduct";
+import { boundGapRounding } from "../surface-gap/boundGapRounding";
 import type { ICrossingForm } from "./ICrossingForm";
 import type { ICrossingPart } from "./ICrossingPart";
 import type { ICrossingSlot } from "./ICrossingSlot";
@@ -13,7 +15,10 @@ export function poseCrossingPart(slot: ICrossingSlot): ICrossingPart {
   slot.part = part;
   slot.posed = true;
   const { positions }: ICrossingPart = part;
-  for (let at: number = 0; at < positions.length; at += 3) {
+  const used: Uint32Array | null = slot.shape.usedVertices;
+  const count: number = used?.length ?? positions.length / 3;
+  for (let i: number = 0; i < count; ++i) {
+    const at: number = 3 * (used === null ? i : used[i]!);
     const x: number = local[at]!;
     const y: number = local[at + 1]!;
     const z: number = local[at + 2]!;
@@ -22,6 +27,9 @@ export function poseCrossingPart(slot: ICrossingSlot): ICrossingPart {
         place[axis]! * x + place[3 + axis]! * y + place[6 + axis]! * z + place[9 + axis]!;
   }
   AutoMovieGeometrySurfaceTreeOperations.poseRayHierarchy(part.tree, positions, part.indices);
+  // `placeOnCrossingEdge` rounds one share, two products and a sum of posed coordinates, which is
+  // no more than posing them did. So twice the bound holds for a place on an edge as well.
+  part.rounding = upperProduct(2, boundGapRounding(slot.extent, place));
   return part;
 }
 
@@ -38,6 +46,7 @@ function raise(slot: ICrossingSlot): ICrossingPart {
     tree,
     closed: slot.shape.stated.closed,
     error: slot.error,
+    rounding: Infinity,
     labels: slot.labels,
     positions: slot.part?.positions ?? new Float64Array(slot.local.length),
     nearest:

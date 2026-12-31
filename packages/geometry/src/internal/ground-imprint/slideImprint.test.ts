@@ -66,6 +66,32 @@ describe("slideImprint", () => {
     assert.ok(checks <= 10, `expected <= 10 held checks, got ${checks}`);
   });
 
+  test("each pass of a wide slide takes its least part from the squared heights, which bounds the passes", () => {
+    const deviation: number = 0.125;
+    for (const height of [16, 32]) {
+      const columns = createImprintColumns((): number => 0, 1);
+      const pillar: IImprintColumn = columns(0, 0);
+      pillar.height = height;
+      const field: IImprintColumn[] = [];
+      for (let x: number = -12; x <= 12; ++x)
+        for (let z: number = -12; z <= 12; ++z) field.push(columns(x, z));
+      // Heights change only between two passes, so each pass shows one sum.
+      const sums: number[] = [];
+      const read = (): boolean => {
+        const sum: number = field.reduce((all: number, column): number => all + column.height * column.height, 0);
+        if (sum !== sums.at(-1)) sums.push(sum);
+        return false;
+      };
+      const moved = slideImprint(columns, new Set([pillar]), read, 0.5, deviation);
+      assert.ok([...moved].every(({ x, z }) => Math.abs(x) < 12 && Math.abs(z) < 12));
+      const passes: number = sums.length - 1;
+      assert.ok(passes > 8, `${passes}`);
+      for (let i: number = 1; i < sums.length; ++i)
+        assert.ok(sums[i - 1]! - sums[i]! >= deviation * deviation / 8 - 1e-9, `${i}`);
+      assert.ok(passes <= 8 * height * height / (deviation * deviation), `${passes}`);
+    }
+  });
+
   test("checks held once per active neighbour pair and keeps held borders fixed (MX39)", () => {
     const columns = createImprintColumns((): number => 0, 1);
     const left: IImprintColumn = columns(0, 0);

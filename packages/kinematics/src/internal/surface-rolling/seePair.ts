@@ -4,7 +4,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
-  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedStaging,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,6 +13,7 @@ import { anchorFrame } from "../motion-measuring/anchorFrame";
 import { composePlaces } from "../motion-measuring/composePlaces";
 import { findSite } from "../motion-measuring/findSite";
 import { seeRound } from "../motion-measuring/seeRound";
+import type { PinnedFrame } from "../surface-touch/PinnedFrame";
 import type { IRollingPair } from "./IRollingPair";
 
 /**
@@ -32,7 +32,7 @@ export function seePair(
   if (seen === null) return null;
   if ("type" in seen) return `It needs a ${seen.missing}.`;
   const { surface, first, touch } = seen;
-  const [flat, round]: readonly (IAutoMovieResolvedFrameFixed | null)[] = [
+  const [flat, round]: readonly (PinnedFrame | null)[] = [
     anchorFrame(seen.flat),
     anchorFrame(seen.round),
   ];
@@ -41,15 +41,15 @@ export function seePair(
   const on = surface.rolls === null
     ? null
     : findSite(staging.bodies[round.body]!.rig, round.site).on;
-  if (on?.type === "loose")
-    return "It needs a round surface on a link. This one lies on a loose part, which has no axis of its own.";
+  const axle = on?.type === "link" ? on.frame : round.pin;
+  if (on && !axle) return "The rolling site needs a fixed origin and attitude on one link.";
   const { add, scale, subtract } = AutoMovieGeometryVector3;
   const { transform } = round;
-  const pivot: IAutoMovieVector3 = on === null
+  const pivot: IAutoMovieVector3 = !axle
     ? scale(surface.points.reduce(add), 1 / surface.points.length)
     : AutoMovieGeometryQuaternion.rotateVector(
         AutoMovieGeometryQuaternion.inverse(transform.rotation),
-        subtract(on.frame.position, transform.position),
+        subtract(axle.position, transform.position),
       );
   const moved: ISurfacePoints = {
     ...surface,

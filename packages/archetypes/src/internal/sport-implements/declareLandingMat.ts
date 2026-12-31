@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
+import type { AutoMovieArchetypeLandingMat } from "../models/sport/equipment/AutoMovieArchetypeLandingMat";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -71,7 +71,7 @@ export function declareLandingMat(
         parent: {
           part: null,
           offset: {
-            x: scaled(side * 0.25, sum(width, boxGap)),
+            x: scaled(scaled<Dimension>(side, 0.25), sum(width, boxGap)),
             z: scaled(-0.5, length),
           },
         },

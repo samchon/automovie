@@ -25,39 +25,24 @@ export function assertProductionContractLayout(
   location: string,
   skills?: string,
 ): void {
-  const moves: string[] = (["work", "language"] as const)
-    .filter((family: "work" | "language"): boolean =>
-      fs.existsSync(
-        path.join(
-          location,
-          ...SKILLS_ROOT.split("/"),
-          ...STORY_CONTRACTS.split("/"),
-          family,
-        ),
-      ),
-    )
-    .map(
-      (family: "work" | "language"): string =>
-        `${SKILLS_ROOT}/${STORY_CONTRACTS}/${family} -> ${PRODUCTION_CONTRACTS}/${family}`,
-    );
+  const moves: string[] = [];
+  const skillsRoot = path.join(location, SKILLS_ROOT);
+  const legacyStory = path.join(skillsRoot, STORY_CONTRACTS);
+  const hasStory = fs.existsSync(legacyStory);
+  if (hasStory)
+    for (const family of ["work", "language"])
+      if (fs.existsSync(path.join(legacyStory, family)))
+        moves.push(
+          `${SKILLS_ROOT}/${STORY_CONTRACTS}/${family} -> ${PRODUCTION_CONTRACTS}/${family}`,
+        );
   if (skills === undefined) {
-    const legacyDevelopment: string = path.join(
-      location,
-      ...SKILLS_ROOT.split("/"),
-      "contracts",
-      "development",
-    );
+    const legacyDevelopment = path.join(skillsRoot, "contracts", "development");
     if (fs.existsSync(legacyDevelopment))
       moves.push(
         `${SKILLS_ROOT}/contracts/development -> ${PRODUCTION_CONTRACTS}/development`,
       );
-    const legacyStory: string = path.join(
-      location,
-      ...SKILLS_ROOT.split("/"),
-      ...STORY_CONTRACTS.split("/"),
-    );
     if (
-      fs.existsSync(legacyStory) &&
+      hasStory &&
       fs
         .readdirSync(legacyStory)
         .some(

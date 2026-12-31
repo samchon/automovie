@@ -5,6 +5,29 @@ import { describe, test } from "vitest";
 import { AutoMovieGeometryIllinois } from "./AutoMovieGeometryIllinois";
 
 describe("AutoMovieGeometryIllinois", (): void => {
+  test("bounds function readings against bisection at the same residual", () => {
+    for (const scale of [1e-100, 1, 1e100]) {
+      const f = (x: number): number => (x / scale) ** 2 - 2;
+      const tolerance = 1e-12;
+      let lo = 0, hi = 2 * scale, bisections = 2;
+      for (; bisections < 64; ) {
+        const mid = (lo + hi) / 2;
+        const value = f(mid);
+        ++bisections;
+        if (Math.abs(value) <= tolerance) break;
+        if (value < 0) lo = mid;
+        else hi = mid;
+      }
+      let reads = 0;
+      const root = AutoMovieGeometryIllinois.root((x) => {
+        ++reads;
+        return f(x);
+      }, 0, 2 * scale, tolerance, 20);
+      assert.ok(root !== null && Math.abs(f(root)) <= tolerance);
+      assert.ok(bisections < 64 && reads < bisections && reads <= 22);
+    }
+  });
+
   test("finds roots across scales and reports bracket, evaluation and limit refusals", (): void => {
     for (const scale of [1e-2, 1, 1e2]) {
       const target: number = 0.7 * scale;

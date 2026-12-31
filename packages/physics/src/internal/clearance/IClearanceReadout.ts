@@ -6,6 +6,10 @@ export interface IClearanceReadout {
   near: number;
   /** And at most this. Both points and the direction belong to it. */
   far: number;
+  /** Metres by which rounding may leave the true distance below `near`, zero for a directed bound. */
+  under: number;
+  /** The same above `far`. */
+  over: number;
   /** Signed separation of the selected witnesses before rounding their world positions. */
   distance: number;
   /** World unit direction from A to B. Moving B along it adds to the distance. */

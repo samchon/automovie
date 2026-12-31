@@ -31,9 +31,13 @@ export function readPoseState(
   pose: IAutoMovieResolvedPose,
   second: number,
   told: StagedFinding[],
+  bodyAt: (pose: IAutoMovieResolvedPose, body: number) => IAutoMovieResolvedPose.IBody | undefined =
+    (one, body) => one.bodies.find((entry) => entry.body === body),
+  shared?: (pose: IAutoMovieResolvedPose, carrier: IAutoMovieResolvedPose.IBody, link: number) =>
+    { readonly frame: Float64Array; readonly velocity: Float64Array } | undefined,
 ): IPoseState | null {
   const id: string = staging.bodies[unknown.body]!.id;
-  const body = pose.bodies.find((one) => one.body === unknown.body);
+  const body = bodyAt(pose, unknown.body);
   if (!body) {
     told.push(tellJoin({
       kind: "missing",
@@ -69,8 +73,9 @@ export function readPoseState(
     let velocity: Float64Array = WORLD_VELOCITY;
     if (held) {
       const { body: number, link } = held;
-      const carrier = pose.bodies.find((one) => one.body === number);
-      const swept: AutoMovieKinematicsTreeSweep.ISweep | null = carrier
+      const carrier = bodyAt(pose, number);
+      const known = carrier && shared?.(pose, carrier, link);
+      const swept: AutoMovieKinematicsTreeSweep.ISweep | null = carrier && !known
         ? takeStaged(
             AutoMovieKinematicsTreeSweep.sweep({
               rig: staging.bodies[number]!.rig,
@@ -80,7 +85,13 @@ export function readPoseState(
             told,
           )
         : null;
-      if (!swept) {
+      if (known) {
+        frame = known.frame;
+        velocity = known.velocity;
+      } else if (swept) {
+        frame = swept.frames.subarray(7 * link, 7 * link + 7);
+        velocity = swept.velocities!.subarray(6 * link, 6 * link + 6);
+      } else {
         const name: string = staging.bodies[number]!.id;
         told.push(tellJoin({
           kind: "missing",
@@ -91,8 +102,6 @@ export function readPoseState(
         }, number));
         return null;
       }
-      frame = swept.frames.subarray(7 * link, 7 * link + 7);
-      velocity = swept.velocities!.subarray(6 * link, 6 * link + 6);
     }
     localizeRoot(
       body.root,

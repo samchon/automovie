@@ -11,6 +11,8 @@ export interface IMixFilmProps extends Pick<
   | "loudness"
   | "events"
   | "eventPreparation"
+  | "production"
+  | "sourcePreparation"
 > {
   /** What was read of each recording that `listFilmRecordings` names. */
   readonly recordings: IFilmRecordings;

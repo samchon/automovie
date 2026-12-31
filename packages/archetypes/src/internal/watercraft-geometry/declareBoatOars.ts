@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -15,7 +15,15 @@ import { declareOar } from "./declareOar";
 export function declareBoatOars(
   stations: readonly IBoatOarStation[],
   colors: Readonly<Record<OarColored, string>>,
-): BoatOars {
+): BoatOars;
+export function declareBoatOars(
+  stations: readonly IBoatOarStation<"{bench}">[],
+  colors: Readonly<Record<OarColored, string>>,
+): BoatOars<string, Dimension>;
+export function declareBoatOars(
+  stations: readonly IBoatOarStation<"{bench}">[],
+  colors: Readonly<Record<OarColored, string>>,
+): BoatOars<string, Dimension> {
   const oars = stations.flatMap(({ bench, at }) =>
     (
       [
@@ -25,7 +33,7 @@ export function declareBoatOars(
     ).map(([side, sign]) => {
       const lock = quantity<Dimension>("lock");
       const rise: Expr = sign > 0 ? sum(lock, quantity<Dimension>("lockStep")) : lock;
-      return declareOar<Affordance, Dimension>({
+      return declareOar<string, Dimension>({
         name: `${side}${bench === "" ? "" : `-${bench}`}`,
         sign,
         ids: {
@@ -83,7 +91,6 @@ export function declareBoatOars(
     sites: oars.flatMap(({ sites }) => sites),
   };
 }
-type Affordance = AutoMovieArchetypeBoat.Affordance;
-type Dimension = AutoMovieArchetypeBoat.Dimension;
+type Dimension = AutoMovieArchetypeBoat.Dimension | "{bench}";
 
 type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
@@ -53,8 +53,8 @@ export function declareLongGunPart(
     // The first gun's mass, read or estimated, belongs to that gun alone.
     ...(model !== first ? { mass: read?.[model ?? ""]?.mass } : {}),
     // A musket is aimed over the stud of its bayonet.
-    ...(kind === "musket" ? { sightHeight: build.barrelRadius + lock.stud.height } : {}),
-  } as Readonly<Record<Dimension, number>>;
+    ...(kind === "musket" ? { sightHeight: MEASURE.plus(build.barrelRadius, lock.stud.height) } : {}),
+  } as Readonly<Record<Dimension, IObjectPart.Measure>>;
   const { size, kg } = ownSizes(figures, params, [params.build, params.lock]);
   const object: IObjectPart = longGunPart(
     LONG_GUN_FORMS[kind],

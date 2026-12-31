@@ -17,9 +17,8 @@ import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometr
 export function inverse(
   frame: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
-    AutoMovieGeometryQuaternion.inverse(frame.rotation),
-  );
+  const rotation: IAutoMovieQuaternion =
+    AutoMovieGeometryQuaternion.inverse(frame.rotation);
   return {
     position: AutoMovieGeometryVector3.scale(
       AutoMovieGeometryQuaternion.rotateVector(rotation, frame.position),

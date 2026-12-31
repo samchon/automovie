@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import type { AutoMovieArchetypeWindInstrument } from "../models/music/AutoMovieArchetypeWindInstrument";
 
 /** Authored colors of the wind instruments; none was matched to a product. */
 export const WIND_COLORS: Readonly<AutoMovieArchetypeWindInstrument.IColors> = {

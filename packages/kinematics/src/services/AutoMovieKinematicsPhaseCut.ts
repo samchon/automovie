@@ -17,6 +17,9 @@ export namespace AutoMovieKinematicsPhaseCut {
     /** The second of each moment, `Infinity` for one that never comes. */
     readonly seconds: Float64Array;
 
+    /** Observe each new boundary before its insertion. A reused cut emits nothing. */
+    readonly onBoundary?: () => void;
+
     /** Preferred durations that gave way, which are handed on. */
     readonly missed: readonly IAutoMovieResolvedSchedule.IMiss[];
   }

@@ -9,7 +9,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
+import type { AutoMovieArchetypeCableMachine } from "../models/gym/AutoMovieArchetypeCableMachine";
 
 /** What one column, or the seat before it, adds to a cable machine. */
 export interface ICableMachineForm {

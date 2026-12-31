@@ -6,7 +6,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { limbs } from "./limbs";
 import { setCase } from "./setCase";
@@ -28,7 +28,7 @@ export function terrainCases(): readonly IStagedCase[] {
     through("sand", { count: 8, seconds: 0.68, lifts: 0.11, leans: 0.055 }),
     // A gale from straight ahead.
     through("wind", { count: 8, seconds: 0.65, leans: 0.17, lowers: -0.075 }, () => [
-      seen.past("chest", onPart("a"), AXES.ahead, "goes/land4", { least: limbs.leg(0.085) }),
+      bodySeen.past("chest", onPart("a"), AXES.ahead, "goes/land4", { least: limbs.leg(0.085) }),
     ]),
     climbs("up", {}), climbs("down", { down: true }), climbs("up-step-by-step", { each: true }), climbs("up-left-first", { first: "left" }), climbs("up-rail", {}, true),
     traverses(false), traverses(true), allFours(),
@@ -51,7 +51,7 @@ function climbs(name: string, way: stairWay.IClimb, railed: boolean = false): IS
   return wayCase(`terrain-climb-stairs-${name}`, {
     goes: wayCase.walks({ ...pace, steps, arms: railed ? null : { swings: 0.14 } }), things: () => [stairWay.flight(down)], ...(down ? { stands: stairWay.LANDING } : {}),
     also: () => [
-      ...(railed ? [...stairWay.rails("left", at(STAGE_START.id, 0.2), null), seen.moved("leftPalm", "goes/land1", "goes/land4", { least: 2 * stairWay.RISER }, AXES.up)] : []),
+      ...(railed ? [...stairWay.rails("left", at(STAGE_START.id, 0.2), null), bodySeen.moved("leftPalm", "goes/land1", "goes/land4", { least: 2 * stairWay.RISER }, AXES.up)] : []),
     ],
   });
 }
@@ -62,8 +62,8 @@ function traverses(glides: boolean): IStagedCase {
   return wayCase(`terrain-traverse-${glides ? "glide" : "level"}`, {
     goes: wayCase.walks({ steps, by: "leg", seconds: 0.6, lifts: 0.065 }),
     also: () => [
-      ...steps.map(({ side, z = 0 }, index) => seen.moved(`${side}Sole`, "goes/begin", `goes/land${index + 1}`, { least: limbs.leg(z - 0.03), most: limbs.leg(z + 0.03) }, AXES.ahead)),
-      seen.past("leftSole", GROUND_TOP, AXES.up, "goes/mid3", glides ? { most: 0.02 } : { least: limbs.leg(0.045), most: limbs.leg(0.085) }),
+      ...steps.map(({ side, z = 0 }, index) => bodySeen.moved(`${side}Sole`, "goes/begin", `goes/land${index + 1}`, { least: limbs.leg(z - 0.03), most: limbs.leg(z + 0.03) }, AXES.ahead)),
+      bodySeen.past("leftSole", GROUND_TOP, AXES.up, "goes/mid3", glides ? { most: 0.02 } : { least: limbs.leg(0.045), most: limbs.leg(0.085) }),
     ],
   });
 }
@@ -75,6 +75,6 @@ function allFours(): IStagedCase {
   return setCase("terrain-support-all-fours", {
     positions: [...down.positions, { ...floorWay.allFours(), name: "stays", arrives: 0.8 }],
     contacts: [...down.contacts, ...bearers.map((part) => down.on(part, null))], balanced: down.balanced,
-    also: [seen.moved(onPart("a"), "set/still", "set/stays", { most: limbs.leg(-0.32) }, AXES.up)],
+    also: [bodySeen.moved(onPart("a"), "set/still", "set/stays", { most: limbs.leg(-0.32) }, AXES.up)],
   });
 }

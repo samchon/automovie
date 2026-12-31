@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import type { IEnvironmentDrawGroups } from "../../internal/scene-assembly/IEnvironmentDrawGroups";
 import type { IAutoMovieRenderSceneSoftProps } from "./IAutoMovieRenderSceneSoftProps";
 
 /**
@@ -35,4 +36,10 @@ export interface IAutoMovieRenderSceneObject {
   readonly lightPatterns?: {
     readonly dispose: () => void;
   };
+
+  /**
+   * Shared prepared environment prototype and repeated rigid placement draw
+   * groups mounted into this scene when supplied to `buildScene`.
+   */
+  readonly environmentDrawGroups?: IEnvironmentDrawGroups;
 }

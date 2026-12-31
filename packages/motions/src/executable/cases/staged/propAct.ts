@@ -231,6 +231,9 @@ export namespace propAct {
     readonly arrives?: number;
     readonly values: readonly [IReached, ...IReached[]];
 
+    /** How to pass intermediate values. Absent, stop at each one. */
+    readonly pace?: AutoMovieMotionContact.IDrive["pace"];
+
     /** How long the end stays after the last value. */
     readonly lasts: AutoMovieMotionWhen;
   }
@@ -264,10 +267,10 @@ export namespace propAct {
   export type IReached = readonly [value: number, when: AutoMovieMotionWhen];
 
   /** Move a joint of a thing with an end that holds it: `contact`, `value0` and so on, `end`. */
-  export function drives({ id, from, join, joint: [body, of], arrives, values, lasts }: IDrives): IAutoMovieStagingGroup {
+  export function drives({ id, from, join, joint: [body, of], arrives, values, pace = { type: "eased" }, lasts }: IDrives): IAutoMovieStagingGroup {
     const [first, ...others] = values.map(([value, when]) => ({ value, when }));
     return AutoMovieMotionContact.drive({
-      ...join, id, location: here(), from, coordinate: { body, of }, values: [first!, ...others], pace: { type: "eased" }, lasts, stance: UNSTATED, ...(arrives === undefined ? {} : { arrives }),
+      ...join, id, location: here(), from, coordinate: { body, of }, values: [first!, ...others], pace, lasts, stance: UNSTATED, ...(arrives === undefined ? {} : { arrives }),
     });
   }
 
@@ -294,11 +297,14 @@ export namespace propAct {
 
   /** Draw an end over a surface: `contact` and `end`. */
   export function slides({ id, from, on, end, arrives, points, tilt = 25, attitude = { type: "free" } }: ISlides): IAutoMovieStagingGroup {
-    const total: number = points.reduce((sum, [, , when = 0]) => sum + when, 0);
-    const [first, second, ...others] = points.map(([x, z], index) => ({
-      place: { x, y: 0, z }, at: at(`${id}/contact`, points.slice(0, index + 1).reduce((sum, [, , when = 0]) => sum + when, 0)),
-      ...(index === 0 || index === points.length - 1 ? { velocity: ORIGIN } : {}),
-    }));
+    let total = 0;
+    const [first, second, ...others] = points.map(([x, z, when = 0], index) => {
+      total += when;
+      return {
+        place: { x, y: 0, z }, at: at(`${id}/contact`, total),
+        ...(index === 0 || index === points.length - 1 ? { velocity: ORIGIN } : {}),
+      };
+    });
     return AutoMovieMotionContact.slide({
       id, location: here(), from, a: on, b: facing(end), hold: { ...nearly(tilt), ...ON_FACE },
       way: { points: [first!, second!, ...others], attitude, pace: { type: "keyed" } }, lasts: total, stance: UNSTATED, ...(arrives === undefined ? {} : { arrives }),

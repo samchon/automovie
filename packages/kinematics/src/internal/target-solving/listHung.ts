@@ -22,18 +22,66 @@ export function listHung(
   solved: readonly Pick<ISolvedKnot, "second" | "pose">[],
 ): readonly IHung[] {
   const { staging } = timed;
-  return rootSections(timed, true).flatMap((section): readonly IHung[] => {
+  const sections = rootSections(timed, true);
+  const candidates: {
+    readonly body: number;
+    readonly start: number;
+    readonly on: IHung["on"];
+  }[] = [];
+  for (let i: number = 0; i < sections.length; ++i) {
+    const section = sections[i]!;
     const { body, interval: { start, end } } = section;
-    if (start >= second || second > end) return [];
+    if (start >= second || second > end) continue;
     const on: IHung["on"] | null = bearingLink(staging, section);
-    if (on === null) return [];
-    const last: Pick<ISolvedKnot, "second" | "pose"> | null = solved.reduce<Pick<ISolvedKnot, "second" | "pose"> | null>(
-      (found, one) => (start <= one.second && one.second < second && (found === null || found.second < one.second) &&
-        [body, on.body].every((number) => one.pose.bodies.some((other) => other.body === number))
-        ? one
-        : found),
-      null,
-    );
-    return [{ body, on, from: last?.pose ?? near }];
-  });
+    if (on !== null) candidates.push({ body, start, on });
+  }
+  if (candidates.length === 0) return [];
+
+  // Pre-filter and sort solved knots descending once so each hanging body stops at its most recent
+  // matching pose without rescanning older knots or allocating per-knot arrays.
+  const prior: Pick<ISolvedKnot, "second" | "pose">[] = [];
+  for (let i: number = 0; i < solved.length; ++i) {
+    const one = solved[i]!;
+    if (one.second < second) prior.push(one);
+  }
+  prior.sort((a, b) => b.second - a.second);
+
+  const bodySets: (ReadonlySet<number> | undefined)[] = new Array(prior.length);
+  const hasBoth = (index: number, a: number, b: number): boolean => {
+    let set: ReadonlySet<number> | undefined = bodySets[index];
+    if (set === undefined) {
+      const bodies = prior[index]!.pose.bodies;
+      if (bodies.length <= 2) {
+        let sawA: boolean = false;
+        let sawB: boolean = false;
+        for (let k: number = 0; k < bodies.length; ++k) {
+          const id: number = bodies[k]!.body;
+          if (id === a) sawA = true;
+          if (id === b) sawB = true;
+        }
+        return sawA && sawB;
+      }
+      const created: Set<number> = new Set();
+      for (let k: number = 0; k < bodies.length; ++k) created.add(bodies[k]!.body);
+      bodySets[index] = created;
+      set = created;
+    }
+    return set.has(a) && set.has(b);
+  };
+
+  const result: IHung[] = [];
+  for (let i: number = 0; i < candidates.length; ++i) {
+    const { body, start, on } = candidates[i]!;
+    let from: IAutoMovieResolvedPose = near;
+    for (let k: number = 0; k < prior.length; ++k) {
+      const one = prior[k]!;
+      if (one.second < start) break;
+      if (hasBoth(k, body, on.body)) {
+        from = one.pose;
+        break;
+      }
+    }
+    result.push({ body, on, from });
+  }
+  return result;
 }

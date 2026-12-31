@@ -1,10 +1,13 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeSpacecraft as Spacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeSpacecraft } from "../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import type { ICellDress } from "../detail-forms/ICellDress";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { block } from "../detail-forms/block";
 import { bodies } from "../detail-forms/bodies";
 import { dressModel } from "../detail-forms/dressModel";
@@ -24,8 +27,8 @@ import { WHEEL_DRESS } from "./WHEEL_DRESS";
  */
 export function dressSpacecraft(
   model: Model,
-  detail: Detail.TMode | undefined,
-  engine: Spacecraft.IBuild["engine"] | undefined,
+  detail: AutoMovieArchetypeDetail.TMode | undefined,
+  engine: AutoMovieArchetypeSpacecraft.IBuild["engine"] | undefined,
 ): Model {
   return dressModel(model, detail, ROWS, () => {
     if (engine === undefined) return [];
@@ -37,7 +40,7 @@ export function dressSpacecraft(
   });
 }
 
-type Model = IAutoMovieModelDeclaration<Spacecraft.Affordance, Spacecraft.Dimension>;
+type Model = IAutoMovieModelDeclaration<AutoMovieArchetypeSpacecraft.Affordance, AutoMovieArchetypeSpacecraft.Dimension>;
 
 const FULL = [-0.5, 0.5] as const;
 
@@ -45,7 +48,7 @@ const FULL = [-0.5, 0.5] as const;
 const plated: IDetailForm.Dress = bodies(
   block([FULL, [-0.5, 0.3], FULL], "z"),
   ...[-0.42, -0.25, -0.08, 0.08, 0.25, 0.42].map((z) =>
-    block([[-0.48, 0.48], [0, 0.5], [z - 0.07, z + 0.07]], "y", 0.3)),
+    block([[-0.48, 0.48], [0, 0.5], [difference<never>(z, 0.07), sum<never>(z, 0.07)]], "y", 0.3)),
 );
 
 /** A hatch leaf: a sunk field with a round light in it, two bars across and a hinge at its foot and head. */
@@ -92,13 +95,15 @@ const ROWS: readonly IDetailForm.Row[] = [
 
 /** An engine bell that opens fastest behind its throat, with three stiffening rings outside. */
 function bell(
-  { throat, mouth, length, wall }: Spacecraft.IBuild["engine"],
-): IDetailForm.Form<Spacecraft.Dimension> {
+  { throat, mouth, length, wall }: AutoMovieArchetypeSpacecraft.IBuild["engine"],
+): IDetailForm.Form<AutoMovieArchetypeSpacecraft.Dimension> {
+  const flare = difference<AutoMovieArchetypeSpacecraft.Dimension>(mouth, throat);
+  const radius = (open: number) => sum(throat, scaled(open, flare));
   const outside = BELL.map(([up, open, ring]) =>
-    ({ x: throat + open * (mouth - throat) + ring * mouth, y: up * length }));
+    ({ x: sum(radius(open), scaled<AutoMovieArchetypeSpacecraft.Dimension>(ring, mouth)), y: scaled<AutoMovieArchetypeSpacecraft.Dimension>(up, length) }));
   const inside = BELL.filter(([, , ring]) => ring === 0).map(([up, open]) =>
-    ({ x: throat + open * (mouth - throat) - wall, y: up * length }));
-  return Sketch.revolve<Spacecraft.Dimension>([
+    ({ x: difference(radius(open), wall), y: scaled<AutoMovieArchetypeSpacecraft.Dimension>(up, length) }));
+  return AutoMovieArchetypeSketch.revolve<AutoMovieArchetypeSpacecraft.Dimension>([
     ...outside,
     ...inside.reverse(),
     outside[0]!,

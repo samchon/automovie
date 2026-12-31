@@ -36,9 +36,8 @@ export function spatialFrame(
   }
   const cell: IArcCell = cells[left]!;
   const { span, low, high, start, end } = cell;
-  const t: number = d === end
-    ? high
-    : low + (high - low) * ((d - start) / (end - start));
+  const share: number = d === end ? 1 : (d - start) / (end - start);
+  const t: number = d === end ? high : low + (high - low) * share;
   const z: IAutoMovieVector3 = spanHeading(span, t);
   const y: IAutoMovieVector3 = transportNormal(cell.tangent, z, cell.normal);
   const bank: number = (1 - t) * span.tilt + t * span.endTilt;
@@ -49,7 +48,7 @@ export function spatialFrame(
       up,
       z,
       y,
-      bank * Q.DEG2RAD + closure * (d / length),
+      bank * Q.DEG2RAD + closure * (d / length) + cell.twist * share,
     ),
   };
 }

@@ -27,9 +27,7 @@ export function sitting(
         position: {
           x: 0,
           y: 0,
-          z: typeof depth === "number"
-            ? -0.5 * depth
-            : { operator: "*", left: -0.5, right: depth },
+          z: { operator: "*", left: -0.5, right: depth },
         },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
@@ -48,13 +46,8 @@ interface ISeat<Width, Depth> {
     width: Width;
     depth: Depth;
     frame: {
-      position: { x: 0; y: 0; z: Back<Depth> };
+      position: { x: 0; y: 0; z: { operator: "*"; left: -0.5; right: Depth } };
       rotation: { x: 0; y: 0; z: 0; w: 1 };
     };
   };
 }
-
-/** Half a depth behind the edge: a number for a number, else its expression. */
-type Back<Depth> = [Depth] extends [number]
-  ? number
-  : number | { operator: "*"; left: number; right: Exclude<Depth, number> };

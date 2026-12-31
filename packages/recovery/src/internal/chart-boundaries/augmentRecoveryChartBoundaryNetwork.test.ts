@@ -36,6 +36,43 @@ describe("augmentRecoveryChartBoundaryNetwork", (): void => {
     assert.deepEqual(context.charts.map((chart): number => chart.verticesMm.length), [4, 4]);
   });
 
+  test("reads only the private sides of each disconnected cut bank", (): void => {
+    const reads: number[] = [];
+    for (const size of [8, 16]) {
+      const charts: IAutoMovieRecoveryChartBoundaryNetwork.IInputChart[] = [];
+      for (let i = 0; i < size; i++)
+        charts.push({
+          ...left,
+          name: `square-${i}`,
+          physicalKeys: left.physicalKeys.map((key) => key + i),
+          insertions: [{
+            key: `p${i}`, edgeKeys: [`b${i}`, `c${i}`],
+            fractionFromFirst: 0.5, pointMm: [4, 2, 0],
+          }],
+        });
+      const input = network(charts);
+      const context = requireRecoveryValue(createRecoveryChartBoundaryNetworkRegistry(input));
+      let count = 0;
+      for (const chart of context.charts)
+        chart.physicalKeys = new Proxy(chart.physicalKeys, {
+          get(target, key, receiver) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) count++;
+            return Reflect.get(target, key, receiver);
+          },
+        });
+      assert.equal(requireRecoveryValue(augmentRecoveryChartBoundaryNetwork(input, context)), 0);
+      reads.push(count);
+      for (const [i, chart] of context.charts.entries()) {
+        assert.deepEqual(chart.sides[1].map((id) => chart.physicalKeys[id]), [`b${i}`, `p${i}`, `c${i}`]);
+        assert.equal(chart.triangles.length, 3);
+      }
+      assert.equal(context.diagnostics.filter((line) =>
+        line.includes(`for ${size - 1} base authorities`)).length, size);
+    }
+    // Four canonical keys and the two endpoints of each of four sides.
+    assert.deepEqual(reads, [12 * 8, 12 * 16]);
+  });
+
   test("inserts out-of-order cuts along opposite banks and retains every child face", (): void => {
     const input = network([{
       ...left,

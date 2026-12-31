@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryRandom,
 } from "@automovie/geometry";
-import type { IAutoMovieRandom } from "@automovie/interface";
+import type { IAutoMovieRandom, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneSlope } from "./IRoomToneSlope";
@@ -19,9 +19,6 @@ import { roomToneRunIn } from "./roomToneRunIn";
  * start, so the repeat has no edge.
  */
 export function createRoomToneLoop(props: {
-  /** Octave energy slope in dB per octave. */
-  tilt: number;
-
   /** Seed of the noise. */
   seed: number;
 
@@ -30,10 +27,12 @@ export function createRoomToneLoop(props: {
 
   /** Samples that the bed needs. */
   length: number;
-
-  /** Precomputed filter slope for `(tilt, rate)` when already prepared by the caller. */
-  slope?: readonly IRoomToneSlope[];
-}): Float64Array {
+} & (
+  /** Octave energy slope in dB per octave. */
+  | { tilt: number }
+  /** The prepared filter takes precedence over the declared tilt. */
+  | { slope: readonly IRoomToneSlope[]; tilt?: number }
+), work?: IAutoMovieWorkObserver, reserve?: (bytes: number) => void): Float64Array {
   const { rate } = props;
   const size: number = Math.min(
     props.length,
@@ -42,16 +41,22 @@ export function createRoomToneLoop(props: {
   const fade: number = size < props.length
     ? Math.round(AUTOMOVIE_ROOM_TONE.crossfadeSeconds * rate)
     : 0;
-  const slope: readonly IRoomToneSlope[] =
-    props.slope ??
-    prepareRoomToneSlope(props.tilt, rate, AUTOMOVIE_ROOM_TONE.bandsHz);
+  const slope: readonly IRoomToneSlope[] = "slope" in props
+    ? props.slope
+    : prepareRoomToneSlope(props.tilt, rate, AUTOMOVIE_ROOM_TONE.bandsHz);
   const runIn: number = roomToneRunIn(slope);
   const noise: IAutoMovieRandom = AutoMovieGeometryRandom.createRandom(
     AutoMovieGeometryRandom.deriveSeed(String(props.seed), "room-tone"),
   );
   const total: number = runIn + size + fade;
+  reserve?.(total * Float64Array.BYTES_PER_ELEMENT);
   const samples: Float64Array = new Float64Array(total);
   const sectionCount: number = slope.length;
+  if (work) {
+    const passes: number = Math.ceil(sectionCount / 4) + (sectionCount < 4 ? 1 : 0);
+    work.debit("operations", total * (1 + sectionCount));
+    work.debit("traversed", total * (2 * passes - 1) * Float64Array.BYTES_PER_ELEMENT);
+  }
   let sectionIndex: number = 0;
 
   // Fuse noise generation into the first register-held IIR pass (up to 4
@@ -163,7 +168,9 @@ export function createRoomToneLoop(props: {
     }
   }
 
-  const loop: Float64Array = samples.slice(runIn, runIn + size);
+  const loop: Float64Array = samples.subarray(runIn, runIn + size);
+  work?.debit("operations", fade + 2 * size);
+  work?.debit("traversed", 3 * (fade + size) * Float64Array.BYTES_PER_ELEMENT);
   if (fade > 0) {
     const stepAngle: number = Math.PI / (2 * fade);
     const stepCos: number = AutoMovieGeometryMath.cos(stepAngle);

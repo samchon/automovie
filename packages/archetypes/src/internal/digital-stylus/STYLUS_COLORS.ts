@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
+import type { AutoMovieArchetypeStylus } from "../models/props/instrument/AutoMovieArchetypeStylus";
 
 /** Authored colors of a stylus, which its author may replace. */
 export const STYLUS_COLORS: Readonly<

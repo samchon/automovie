@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
@@ -28,8 +28,8 @@ import { isWeighed } from "./isWeighed";
  * The times in which nothing gives the root of a weighed body its place, in order of time.
  *
  * It is so where a body has an open root and nothing gives its place. A thing without joints
- * rests on what bears it as long as something does, so only one that nothing touches is left
- * to its weight. A body that weighs nothing has no such movement and stays where it was.
+ * rests on what bears it unless a rolling contact leaves its travel open.
+ * A body that weighs nothing has no such movement and stays where it was.
  *
  * A relation can pin the root for only a part of a section in the same axes. That part, a rolling
  * lead, the movement of a loose body and the stated approach of a thing without joints all take
@@ -43,33 +43,52 @@ export function findOpenRoots(
   timed: ITimed,
   sections: readonly IRootSection[] = rootSections(timed, true),
 ): readonly IMovement.ILed[] {
+  if (sections.length === 0) return [];
   const { staging, schedule, rolling, requests, holders, reads } = timed;
-  const holdersByBody: Map<number, ITimed["holders"][number][]> = new Map();
-  for (const held of holders) {
-    let list: ITimed["holders"][number][] | undefined = holdersByBody.get(held.body);
-    if (list === undefined) {
-      list = [];
-      holdersByBody.set(held.body, list);
+  let holdersByBody: Map<number, ITimed["holders"][number][]> | undefined;
+  const holdersOf = (body: number): readonly ITimed["holders"][number][] => {
+    if (holdersByBody === undefined) {
+      holdersByBody = new Map();
+      for (const held of holders) {
+        const heldBody: number = held.body;
+        let list: ITimed["holders"][number][] | undefined = holdersByBody.get(
+          heldBody,
+        );
+        if (list === undefined) {
+          list = [];
+          holdersByBody.set(heldBody, list);
+        }
+        list.push(held);
+      }
     }
-    list.push(held);
-  }
-  const drivenByBody: Map<number, IMovement.ILed[]> = new Map();
-  const addDriven = (one: IMovement.ILed): void => {
-    let list: IMovement.ILed[] | undefined = drivenByBody.get(one.body);
-    if (list === undefined) {
-      list = [];
-      drivenByBody.set(one.body, list);
-    }
-    list.push(one);
+    return holdersByBody.get(body) ?? [];
   };
-  for (const one of rolling.led) addDriven(one);
-  for (const { members } of requests)
-    for (const { part, from, to } of members)
-      if (part.loose === null)
-        addDriven({
-          body: part.body,
-          interval: { start: schedule.seconds[from]!, end: schedule.seconds[to]! },
-        });
+  let drivenByBody: Map<number, IMovement.ILed[]> | undefined;
+  const drivenOf = (body: number): readonly IMovement.ILed[] => {
+    if (drivenByBody === undefined) {
+      drivenByBody = new Map();
+      const addDriven = (one: IMovement.ILed): void => {
+        let list: IMovement.ILed[] | undefined = drivenByBody!.get(one.body);
+        if (list === undefined) {
+          list = [];
+          drivenByBody!.set(one.body, list);
+        }
+        list.push(one);
+      };
+      for (const one of rolling.led) addDriven(one);
+      for (const { members } of requests)
+        for (const { part, from, to } of members)
+          if (part.loose === null)
+            addDriven({
+              body: part.body,
+              interval: {
+                start: schedule.seconds[from]!,
+                end: schedule.seconds[to]!,
+              },
+            });
+    }
+    return drivenByBody.get(body) ?? [];
+  };
   let approachCandidatesByBody: Map<number, number[]> | undefined;
   const approachCandidates = (body: number): readonly number[] => {
     if (approachCandidatesByBody === undefined) {
@@ -96,17 +115,19 @@ export function findOpenRoots(
   const foundByBodyEnd: Map<number, Map<number, number>> = new Map();
   for (const { body, interval, by } of sections) {
     const { fixed, rig } = staging.bodies[body]!;
-    if (by !== "rest" || fixed || !isWeighed(rig)) continue;
+    if (by !== "rest" || fixed) continue;
     const isJointed: boolean = rig.links.some(({ count }) => count > 0);
-    const free = unanchored(timed, holdersByBody.get(body) ?? [], interval, isJointed);
+    const free = unanchored(timed, holdersOf(body), interval, isJointed);
     if (free.length === 0) continue;
-    const baseDriven: readonly IMovement.ILed[] = drivenByBody.get(body) ?? [];
+    const baseDriven: readonly IMovement.ILed[] = drivenOf(body);
     const approaches: readonly IMovement.ILed[] = isJointed
       ? []
       : approachesOf(timed, body, interval.start, approachCandidates(body));
     let left: readonly IAutoMovieMotionInterval[] = free;
     for (const one of baseDriven) left = without(left, one);
     for (const one of approaches) left = without(left, one);
+    if (!left.length || !isWeighed(rig, rig.mass === null ? timed.passes.weighRig?.(rig).masses : undefined))
+      continue;
     for (const { start, end } of left) {
       let byEnd: Map<number, number> | undefined = foundByBodyEnd.get(body);
       const before: number | undefined = byEnd?.get(start);
@@ -147,6 +168,13 @@ function unanchored(
     if (end <= interval.start || interval.end <= start) continue;
     if (held.relations.length === 0) continue;
     if (isJointed && !isPinned(timed, held)) continue;
+    // The rolling layer turns a rigid root in response to its travel.
+    // Only a driven layer or another holder can prescribe that travel.
+    if (!isJointed && held.relations.length === 1 &&
+      timed.rolling.layers.some(({ body, leads }) => body === held.body &&
+        leads.some((lead) => lead.statement === held.relations[0] && lead.turns &&
+          !lead.shifts && lead.pivot === null && lead.interval.start <= start && end <= lead.interval.end)))
+      continue;
     if (from < start) free.push({ start: from, end: start });
     from = end;
   }
@@ -225,7 +253,7 @@ function turnsUpright(
   relation: number,
 ): boolean {
   const { gravity } = staging.staging;
-  const pull: number = V.length(gravity);
+  const pull: number = AutoMovieGeometryVector3.length(gravity);
   const other: IAutoMovieResolvedFrame | undefined = staging.statements[relation]!.frames
     .slice(0, 2)
     .find((frame) => frame.type === "fixed" && frame.body !== body);
@@ -244,7 +272,7 @@ function turnsUpright(
     stands.rotation,
     { x: Number(free[0] === "turnX"), y: Number(free[0] === "turnY"), z: Number(free[0] === "turnZ") },
   );
-  return V.length(V.cross(axis, gravity)) <= LEANING * pull;
+  return AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(axis, gravity)) <= LEANING * pull;
 }
 
 /** Sine of the angle by which an axis may lean and still count as upright. The weight then has a millionth of its moment about it. */

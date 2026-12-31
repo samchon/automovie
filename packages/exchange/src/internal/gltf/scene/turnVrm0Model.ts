@@ -7,7 +7,6 @@ import type {
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import { object } from "../properties/object";
 import { optionalObject } from "../properties/optionalObject";
-import { composeLocalTransform } from "../rig/composeLocalTransform";
 import { moveTranslationValues } from "../rig/moveTranslationValues";
 import { turnRotationValues } from "../rig/turnRotationValues";
 import type { ITurnedModel } from "./ITurnedModel";
@@ -78,7 +77,24 @@ export function turnVrm0Model(
         roots.has(node.id)
           ? {
               ...node,
-              transform: composeLocalTransform(TURN, node.transform),
+              transform: {
+                translation: {
+                  x: 0 - node.transform.translation.x,
+                  y: 0 + node.transform.translation.y,
+                  z: 0 - node.transform.translation.z,
+                },
+                rotation: {
+                  x: 0 + node.transform.rotation.z,
+                  y: 0 + node.transform.rotation.w,
+                  z: 0 - node.transform.rotation.x,
+                  w: 0 - node.transform.rotation.y,
+                },
+                scale: {
+                  x: node.transform.scale.x,
+                  y: node.transform.scale.y,
+                  z: node.transform.scale.z,
+                },
+              },
               // In column-major order the rows of X and Z hold the even entries.
               matrix:
                 node.matrix?.map((value: number, index: number): number =>

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
+import type { AutoMovieArchetypeScarf } from "../models/props/equipment/AutoMovieArchetypeScarf";
 
 /**
  * Degrees the cloth goes round the neck in each worn drape where the author

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRobotArm } from "../../models/architecture/interior/AutoMovieArchetypeRobotArm";
+import { AutoMovieArchetypeRobotArm } from "../../templates/architecture/AutoMovieArchetypeRobotArm";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -11,7 +11,7 @@ const REFERENCE = AutoMovieArchetypeRobotArm.REFERENCE;
 const robotArm = (
   changes: Partial<Record<AutoMovieArchetypeRobotArm.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypeRobotArm.create({
+  AutoMovieArchetypeRobotArm.part({
     ...REFERENCE,
     ...changes,
   });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AREA_QUADS } from "../../test/engine/AREA_QUADS";
 import { measureContourFace64 } from "./measureContourFace64";
 
 describe("measureContourFace64", () => {
@@ -15,5 +16,14 @@ describe("measureContourFace64", () => {
       millimetresSquared: 0,
       metresSquared: 0,
     });
+  });
+
+  test("is zero exactly for collinear corners, whatever the rounded products say", () => {
+    for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]] as const) {
+      const [flat, minute] = [AREA_QUADS.collinear, AREA_QUADS.minute].map((quad) => measureContourFace64(quad[i], quad[j], quad[k]));
+      assert.deepEqual(flat, { millimetresSquared: 0, metresSquared: 0 });
+      // Both areas are real and lie below the least positive number.
+      assert.deepEqual(minute, { millimetresSquared: Number.MIN_VALUE, metresSquared: Number.MIN_VALUE });
+    }
   });
 });

@@ -1,10 +1,8 @@
-import { AutoMovieGeometrySurfaceMarks } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigMaterial,
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
-  IAutoMovieStagedSample,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -17,15 +15,9 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IRedrawnShape } from "../vessel-drawing/IRedrawnShape";
 import { prepareRedrawnShape } from "../vessel-drawing/prepareRedrawnShape";
-import type { IMotionRow } from "./IMotionRow";
-import type { IPassingSolid } from "./IPassingSolid";
-import { frameOfLink } from "./frameOfLink";
-import { leastHalfOf } from "./leastHalfOf";
-import { listPassingSolids } from "./listPassingSolids";
 import { markShape } from "./markShape";
 import { prepareMotionRows } from "./prepareMotionRows";
-import { readStagedRows } from "./readStagedRows";
-import { transformOf } from "./transformOf";
+import { prepareSurfaceHistory } from "./prepareSurfaceHistory";
 
 /**
  * Prepare the dents that the other bodies of a motion press into this one, such as
@@ -44,72 +36,88 @@ export function prepareStagedMarks(
   rig: IAutoMovieResolvedRig,
   { motion, body, interval }: IAutoMovieRenderBodyMotion,
   own?: (resource: IOwnedResource) => void,
-  rows: ReturnType<typeof prepareMotionRows> = prepareMotionRows(motion),
+  rows?: ReturnType<typeof prepareMotionRows>,
 ): ((second: number) => void) | null {
-  const soft: readonly ISoft[] = rig.rig.links.flatMap((
-    link,
-  ): readonly ISoft[] =>
-    link.solids.flatMap((solid): readonly ISoft[] => {
-      const pressed: IAutoMovieRigMaterial.IPressed | undefined = rig.rig.materials?.find(
-        ({ id }): boolean => id === solid.material,
-      )?.pressed;
-      const mesh: THREE.Object3D | undefined = parts.get(solid.id);
-      return pressed && solid.kind !== "terrain" && mesh && isMesh(mesh) &&
-          !isAutoMovieSkinnedMesh(mesh) && !mesh.morphTargetInfluences?.length
-        ? [{ link: rig.links.findIndex(({ id }): boolean => id === link.id), solid, pressed, mesh }]
-        : [];
-    }));
   clearDrawFaults(object, "marks-coarse");
-  if (!soft.length) return null;
-  const read: IMotionRow | null = rows();
-  if (!read) return null;
+  clearDrawFaults(object, "marks-history");
+  const pressedMaterials: Map<string, IAutoMovieRigMaterial.IPressed> = new Map();
+  const seenMaterials: Set<string> = new Set();
+  for (const material of rig.rig.materials ?? []) {
+    const id: string = material.id;
+    if (seenMaterials.has(id)) continue;
+    seenMaterials.add(id);
+    if (material.pressed !== undefined)
+      pressedMaterials.set(id, material.pressed);
+  }
+  if (pressedMaterials.size === 0) return null;
 
-  const others: readonly IPassingSolid[] = listPassingSolids(
-    motion,
-    (number): boolean => number !== body,
-  );
-  // What was pressed before the seconds that are played is still seen in them.
-  const samples: readonly IAutoMovieStagedSample[] = readStagedRows(
-    read,
-    { start: motion.interval.start, end: interval.end },
-    others.reduce(
-      (least, { solid }): number => Math.min(least, leastHalfOf(solid)),
-      Infinity,
-    ),
-  );
-  const seconds: readonly number[] = samples.map(
-    ({ second }): number => second,
-  );
+  const linkIndex: Map<string, number> = new Map();
+  for (let i: number = 0; i < rig.links.length; ++i) {
+    const id: string = rig.links[i]!.id;
+    if (!linkIndex.has(id)) linkIndex.set(id, i);
+  }
+  const soft: ISoft[] = [];
+  for (const link of rig.rig.links) {
+    for (const solid of link.solids) {
+      const pressed: IAutoMovieRigMaterial.IPressed | undefined =
+        solid.material === undefined
+          ? undefined
+          : pressedMaterials.get(solid.material);
+      if (pressed === undefined || solid.kind === "terrain") continue;
+      const mesh: THREE.Object3D | undefined = parts.get(solid.id);
+      if (
+        mesh !== undefined &&
+        isMesh(mesh) &&
+        !isAutoMovieSkinnedMesh(mesh) &&
+        !mesh.morphTargetInfluences?.length
+      ) {
+        soft.push({
+          link: linkIndex.get(link.id) ?? -1,
+          solid,
+          pressed,
+          mesh,
+        });
+      }
+    }
+  }
+  if (soft.length === 0) return null;
+  const resolvedRows: ReturnType<typeof prepareMotionRows> =
+    rows ?? prepareMotionRows(motion);
+  let retained: ReturnType<typeof prepareSurfaceHistory> | undefined;
+  let current: ReturnType<typeof prepareSurfaceHistory> | undefined;
   const writes: readonly ((second: number) => void)[] = soft.map(
     ({ link, solid, pressed, mesh }): (second: number) => void => {
+      const keeps: number = pressed.keeps ?? 0;
+      const history = keeps > 0 && (motion.history || motion.carried)
+        ? (retained ??= prepareSurfaceHistory(motion, body, interval.end, resolvedRows, true))
+        : (current ??= prepareSurfaceHistory(motion, body, interval.end, resolvedRows, false));
+      if (!history) return (): void => undefined;
       const shape: IRedrawnShape = prepareRedrawnShape(mesh, own);
-      // The solid of a part stands where the part is drawn, so its axes are those of the mesh.
-      const inLink: THREE.Matrix4 = matrixOf(solid.transform);
-      const toMesh: readonly (THREE.Matrix4 | null)[] = samples.map((
-        sample,
-      ): THREE.Matrix4 | null =>
-        frameOfLink(sample, body, link)?.multiply(inLink).invert() ?? null);
-      const { draw, errors }: ReturnType<typeof markShape> = markShape(shape, {
-        seconds,
-        greatest: pressed.greatest,
-        keeps: pressed.keeps ?? 0,
-        presses: others.map((other): AutoMovieGeometrySurfaceMarks.IPress => ({
-          solid: other.solid,
-          places: samples.map((
-            sample,
-            row,
-          ): IAutoMovieRigidTransform | null => {
-            const frame: THREE.Matrix4 | null = frameOfLink(sample, other.body, other.link);
-            const back: THREE.Matrix4 | null = toMesh[row]!;
-            return frame && back ? transformOf(frame.premultiply(back)) : null;
-          }),
-        })),
+      const surface = history({
+        link,
+        inLink: matrixOf(solid.transform),
+        box: new THREE.Box3().setFromBufferAttribute(shape.rest.attributes.position as THREE.BufferAttribute),
       });
-      if (errors.length) setDrawFault(object, {
+      if (surface.missing) setDrawFault(object, {
+        code: "marks-history",
+        about: solid.id,
+        message: `Earlier motion is unavailable for "${solid.id}". Only dents from the available motions are drawn.`,
+      });
+      const { draw, errors }: ReturnType<typeof markShape> = markShape(shape, {
+        seconds: surface.seconds,
+        greatest: pressed.greatest,
+        keeps,
+        presses: surface.presses,
+      });
+      const coarse: readonly string[] = [
+        ...errors.map(({ reason }): string => reason),
+        ...(surface.whole ? [] : ["What presses it is too fast for its size, so its track has gaps."]),
+      ];
+      if (coarse.length) setDrawFault(object, {
         code: "marks-coarse",
         about: solid.id,
         category: "warning",
-        message: `The dents in "${solid.id}" are drawn less exactly: ${errors.map(({ reason }): string => reason).join(" ")}`,
+        message: `The dents in "${solid.id}" are drawn less exactly: ${coarse.join(" ")}`,
       });
       return draw;
     },

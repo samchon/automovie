@@ -1,10 +1,10 @@
-import type { IAutoMovieModelPlace, IAutoMovieRigJoint } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieModelProducts } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../templates/vehicles/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 
 const fixture = openPartFixture({
@@ -23,14 +23,13 @@ function affordancesOf(kind: "cart" | "wagon" | "trolley"): readonly IAutoMovieM
   );
 }
 
-function jointsOf(kind: "cart" | "wagon" | "trolley"): readonly IAutoMovieRigJoint[] {
-  const rig = requireArchetypeFixture(
+function jointsOf(kind: "cart" | "wagon" | "trolley"): readonly IAutoMovieModelProducts.IJoint[] {
+  return requireArchetypeFixture(
     fixture.compiler.model.product(
       { type: "reference", target: "part-model", id: kind },
-      { type: "statedRig" },
+      { type: "joints" },
     ),
   );
-  return rig?.joints ?? [];
 }
 
 function wheelOf(kind: "cart" | "wagon", spin: string): {
@@ -73,7 +72,7 @@ describe("a drawn cart's coupling and wheels", (): void => {
   });
 
   test("give a wagon a front axle that turns a wheelbase ahead of the rear one", (): void => {
-    const pivot = jointsOf("wagon").find((joint) => /frontAxle/.test(joint.id))?.frame.translation;
+    const pivot = jointsOf("wagon").find((joint) => /frontAxle/.test(joint.id))?.rest.translation;
     assert.ok(pivot !== undefined, "missing joint frontAxle");
     near(pivot.x, 0, "pivot across");
     assert.ok(pivot.z > 0, "pivot ahead of rear axle");

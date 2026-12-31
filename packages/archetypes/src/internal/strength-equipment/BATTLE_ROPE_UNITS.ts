@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBattleRope } from "../../models/gym/AutoMovieArchetypeBattleRope";
+import type { AutoMovieArchetypeBattleRope } from "../models/gym/AutoMovieArchetypeBattleRope";
 
 /** The unit of each dimension of a battle rope. */
 export const BATTLE_ROPE_UNITS: Readonly<
@@ -20,6 +20,9 @@ export const BATTLE_ROPE_UNITS: Readonly<
   aside: "m",
   fall: "m",
   taut: "m",
+  cord: "m",
+  transverse: "m",
+  extended: "m",
   pay: "m",
   gather: "m",
 };

@@ -14,17 +14,24 @@ import type { IHumanHairRandom } from "./IHumanHairRandom";
 export function createHumanHairRandom(seed: number): IHumanHairRandom {
   let state: number = Math.max(1, seed >>> 0);
 
-  function next(): number {
+  function step(): void {
     state ^= state << 13;
     state ^= state >>> 17;
     state ^= state << 5;
     state >>>= 0;
+  }
+
+  function next(): number {
+    step();
     return (state >>> 8) / 16_777_216;
   }
 
   return {
     next,
     signed: (): number => 2 * next() - 1,
+    advance(count: number): void {
+      for (let i = 0; i < count; ++i) step();
+    },
     key: (): number => state,
   };
 }

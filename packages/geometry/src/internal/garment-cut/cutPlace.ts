@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
+import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { planarCentroid } from "../planar-area/planarCentroid";
 import { planarCross } from "../planar-intersection/planarCross";
 import { placeInRing } from "../planar-outline/placeInRing";
@@ -122,7 +123,10 @@ function placeLine(
       weights: [shares[0]!, shares[1]!, shares[2]!],
     });
   }
-  const gap: number = Math.min(...found.map((row) => row.gap));
+  const gap: number = found.reduce(
+    (least, row) => Math.min(least, row.gap),
+    Infinity,
+  );
   const far: IAutoMovieVector2 = { x: point.x + along.x, y: point.y + along.y };
   /** How directly a face lies to the left of the line, or nothing without cloth there. */
   const lean = (face: number): number => {
@@ -164,7 +168,7 @@ function placeLine(
     ? `The centre of site ${id} has no cloth`
     : `The middle of site ${id} has no cloth to its left`);
   const [a, b, c] = corners(held.face);
-  const area: number = planarCross(a, b, c);
+  const area: number = measureDoubledPlanarArea([a, b, c]);
   return {
     weights: held.weights,
     particles: [0, 1, 2].map((k) => particles[indices[held.face + k]!]!) as [number, number, number],

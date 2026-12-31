@@ -1,26 +1,21 @@
-import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMeshFollow, AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSolver,
   IAutoMovieMeshQueryHierarchy,
 } from "@automovie/interface";
 
-import type { IGarmentPlace } from "./IGarmentPlace";
 import type { IGarmentRise } from "./IGarmentRise";
-import type { IGarmentSheet } from "./IGarmentSheet";
 import type { IGarmentTouch } from "./IGarmentTouch";
-import { boxGarmentSheet } from "./boxGarmentSheet";
-import { findGarmentPlace } from "./findGarmentPlace";
-import { measureGarmentFace } from "./measureGarmentFace";
 import { prepareGarmentRise } from "./prepareGarmentRise";
 
 const { refitMeshQueryHierarchy } = AutoMovieGeometryMeshQueryHierarchyOperations;
 
 /** Prepare a surface below a cloth, the skin or another garment, for the cloth to rest on. */
 export function prepareGarmentTouch(
-  sheet: IGarmentSheet,
+  sheet: AutoMovieGeometryMeshFollow.ISheet,
   neutral: ArrayLike<number>,
   thickness?: IAutoMovieGarmentSolver.IThickness,
-  root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
+  root: IAutoMovieMeshQueryHierarchy<AutoMovieGeometryMeshFollow.IEntry> = AutoMovieGeometryMeshFollow.box(
     sheet,
     neutral,
   ),
@@ -34,7 +29,7 @@ export function prepareGarmentTouch(
     : undefined;
   let extra: number = 0;
   if (offsets) for (const offset of offsets) extra = Math.max(extra, offset);
-  let boxes: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> | undefined;
+  let boxes: IAutoMovieMeshQueryHierarchy<AutoMovieGeometryMeshFollow.IEntry> | undefined;
   let positions: ArrayLike<number> = neutral;
   let snapshot: Float64Array | undefined;
   const normals: Float64Array = new Float64Array(neutral.length);
@@ -59,55 +54,111 @@ export function prepareGarmentTouch(
     return { positions, indices, offsets, boxes: hierarchy() };
   }
 
-  function hierarchy(): IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> {
+  function hierarchy(): IAutoMovieMeshQueryHierarchy<AutoMovieGeometryMeshFollow.IEntry> {
     boxes ??= refitMeshQueryHierarchy(root, (
-      { face }: boxGarmentSheet.IEntry,
-    ): boxGarmentSheet.IEntry =>
-      boxGarmentSheet.face(indices, positions, face));
+      { face }: AutoMovieGeometryMeshFollow.IEntry,
+    ): AutoMovieGeometryMeshFollow.IEntry =>
+      AutoMovieGeometryMeshFollow.box.face(indices, positions, face));
     return boxes;
   }
 
+  /** The local search and sparse normal replay each own one visit stamp. */
+  function beginVisit(): void {
+    if (++stamp > 0xffffffff) {
+      marks.fill(0);
+      stamp = 1;
+    }
+  }
+
   function pose(next: ArrayLike<number>): void {
+    positions = next;
     if (snapshot !== undefined && snapshot.length === next.length) {
-      let same: boolean = true;
+      let rows: Set<number> | undefined;
+      let work: number = 0;
+      let last: number = -1;
       for (let k: number = 0; k < next.length; ++k) {
-        if (!Object.is(snapshot[k], next[k])) {
-          same = false;
-          break;
+        const value: number = next[k]!;
+        if (Object.is(snapshot[k], value)) continue;
+        snapshot[k] = value;
+        if (work >= marks.length) continue;
+        const row: number = Math.floor(k / 3);
+        if (row === last) continue;
+        last = row;
+        rows ??= new Set();
+        // Moving one vertex changes the normal at all three corners of
+        // each incident face. Stop gathering once a full pass costs less.
+        for (let at: number = starts[row]!; at < starts[row + 1]!; ++at) {
+          const first: number = 3 * faces[at]!;
+          for (let i: number = first; i < first + 3; ++i) {
+            const corner: number = indices[i]!;
+            if (rows.has(corner)) continue;
+            rows.add(corner);
+            work += starts[corner + 1]! - starts[corner]!;
+          }
         }
       }
-      if (same) {
-        positions = next;
+      if (!rows || rows.size === 0) return;
+      boxes = undefined;
+      if (work < marks.length) {
+        // A face may contribute to all three changed rows. Visit it once,
+        // then replay only those corners, in the original summation order.
+        beginVisit();
+        const selected: number[] = [];
+        for (const row of rows) {
+          normals.fill(0, 3 * row, 3 * row + 3);
+          for (let at: number = starts[row]!; at < starts[row + 1]!; ++at) {
+            const face: number = faces[at]!;
+            if (marks[face] === stamp) continue;
+            marks[face] = stamp;
+            selected.push(face);
+          }
+        }
+        // For a broad edit, scanning the marks costs less than sorting.
+        if (selected.length * (32 - Math.clz32(selected.length - 1)) < marks.length) {
+          selected.sort((a, b) => a - b);
+          for (const face of selected) addFace(3 * face, rows);
+        } else {
+          for (let face: number = 0; face < marks.length; ++face)
+            if (marks[face] === stamp) addFace(3 * face, rows);
+        }
         return;
       }
-    }
-    if (snapshot === undefined || snapshot.length !== next.length)
+    } else {
       snapshot = Float64Array.from(next);
-    else snapshot.set(next);
-    [positions, boxes] = [next, undefined];
+      boxes = undefined;
+    }
     normals.fill(0);
-    for (let i: number = 0; i < indices.length; i += 3) {
-      const a: number = 3 * indices[i]!;
-      const b: number = 3 * indices[i + 1]!;
-      const c: number = 3 * indices[i + 2]!;
-      const ax: number = next[a]!;
-      const ay: number = next[a + 1]!;
-      const az: number = next[a + 2]!;
-      const ux: number = next[b]! - ax;
-      const uy: number = next[b + 1]! - ay;
-      const uz: number = next[b + 2]! - az;
-      const vx: number = next[c]! - ax;
-      const vy: number = next[c + 1]! - ay;
-      const vz: number = next[c + 2]! - az;
-      const x: number = uy * vz - uz * vy;
-      const y: number = uz * vx - ux * vz;
-      const z: number = ux * vy - uy * vx;
+    for (let i: number = 0; i < indices.length; i += 3) addFace(i);
+  }
+
+  /** Add a face's area normal to the affected corners, or all three on a full pass. */
+  function addFace(i: number, rows?: ReadonlySet<number>): void {
+    const a: number = 3 * indices[i]!;
+    const b: number = 3 * indices[i + 1]!;
+    const c: number = 3 * indices[i + 2]!;
+    const ax: number = positions[a]!;
+    const ay: number = positions[a + 1]!;
+    const az: number = positions[a + 2]!;
+    const ux: number = positions[b]! - ax;
+    const uy: number = positions[b + 1]! - ay;
+    const uz: number = positions[b + 2]! - az;
+    const vx: number = positions[c]! - ax;
+    const vy: number = positions[c + 1]! - ay;
+    const vz: number = positions[c + 2]! - az;
+    const x: number = uy * vz - uz * vy;
+    const y: number = uz * vx - ux * vz;
+    const z: number = ux * vy - uy * vx;
+    if (!rows || rows.has(indices[i]!)) {
       normals[a]! += x;
       normals[a + 1]! += y;
       normals[a + 2]! += z;
+    }
+    if (!rows || rows.has(indices[i + 1]!)) {
       normals[b]! += x;
       normals[b + 1]! += y;
       normals[b + 2]! += z;
+    }
+    if (!rows || rows.has(indices[i + 2]!)) {
       normals[c]! += x;
       normals[c + 1]! += y;
       normals[c + 2]! += z;
@@ -115,7 +166,7 @@ export function prepareGarmentTouch(
   }
 
   function own(x: number, y: number, z: number): number {
-    return findGarmentPlace(
+    return AutoMovieGeometryMeshFollow.find(
       root,
       indices,
       neutral,
@@ -135,13 +186,10 @@ export function prepareGarmentTouch(
   ): number {
     let [face, least] = [
       from,
-      measureGarmentFace(indices, positions, from, x, y, z, shares),
+      AutoMovieGeometryMeshFollow.measure(indices, positions, from, x, y, z, shares),
     ];
     let [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
-    if (++stamp > 0xffffffff) {
-      marks.fill(0);
-      stamp = 1;
-    }
+    beginVisit();
     marks[from] = stamp;
     for (let last: number = -1; last !== face;) {
       last = face;
@@ -151,7 +199,7 @@ export function prepareGarmentTouch(
           const next: number = faces[i]!;
           if (marks[next] === stamp) continue;
           marks[next] = stamp;
-          const distance: number = measureGarmentFace(
+          const distance: number = AutoMovieGeometryMeshFollow.measure(
             indices,
             positions,
             next,
@@ -180,7 +228,7 @@ export function prepareGarmentTouch(
     reach: number,
     place: Float64Array,
   ): number {
-    const found: IGarmentPlace | null = findGarmentPlace(
+    const found: AutoMovieGeometryMeshFollow.IPlace | null = AutoMovieGeometryMeshFollow.find(
       hierarchy(),
       indices,
       positions,

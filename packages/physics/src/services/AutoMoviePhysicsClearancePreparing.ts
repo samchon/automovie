@@ -7,6 +7,7 @@ import type {
 
 import { joinClearances } from "../internal/clearance/joinClearances";
 import { prepareClearance } from "../internal/clearance/prepareClearance";
+import { prepareClearanceSelections } from "../internal/clearance/prepareClearanceSelections";
 
 /** Prepare the solids of links once, so that many distances can be asked of them. */
 export namespace AutoMoviePhysicsClearancePreparing {
@@ -54,7 +55,9 @@ export namespace AutoMoviePhysicsClearancePreparing {
     /**
      * Search trees of the surfaces that are no simple solids, by link and then in
      * the order of its solids. That of a ground that is no plane stands in world metres.
-     * `null` where a solid needs none.
+     * Turned faces retain the original mesh indices, coordinates and rotation
+     * for exact projection. Keep the mesh buffers and the trees unchanged
+     * while using the preparation. `null` where a solid needs no tree.
      */
     readonly trees: readonly (readonly (Float64Array | null)[])[];
 
@@ -86,15 +89,15 @@ export namespace AutoMoviePhysicsClearancePreparing {
 
   /**
    * Prepare successive selections of one immutable collection. Valid solids share
-   * trees and convex forms by reference until the caller releases this function.
+   * trees and convex forms by reference. Repeated lists also share their bounds and
+   * the immutable list used by proofs until the caller releases this function.
    * List shapes made for just one pose in `temporary` to leave them out of storage.
    */
   export function prepareSelections(): (
     props: IProps,
     temporary?: ReadonlySet<IAutoMovieRigSolid>,
   ) => ReturnType<typeof prepare> {
-    const known: NonNullable<Parameters<typeof prepareClearance>[1]> = new Map();
-    return (props, temporary) => prepareClearance(props, known, temporary);
+    return prepareClearanceSelections();
   }
 
   /**

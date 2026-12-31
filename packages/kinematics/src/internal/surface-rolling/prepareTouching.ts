@@ -7,7 +7,6 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedFrameLoose,
-  IAutoMovieRigidTransform,
   IAutoMovieStagedSample,
   IAutoMovieStagedSampleBody,
   IAutoMovieStagingResult,
@@ -19,11 +18,18 @@ import type { IPlaceState } from "../least-work/IPlaceState";
 import { placeSeenFrom } from "../least-work/placeSeenFrom";
 import { anchorFrame } from "../motion-measuring/anchorFrame";
 import { refuseWay } from "../path-laying/refuseWay";
-import type { IRoundTouch } from "../surface-touch/IRoundTouch";
-import { meetRound } from "../surface-touch/meetRound";
+import { BOUND_ROUNDING } from "../staged-motion/BOUND_ROUNDING";
+import type { ITouchPair } from "../surface-touch/ITouchPair";
 import { pairSurfaces } from "../surface-touch/pairSurfaces";
+import { pinSurface } from "../surface-touch/pinSurface";
 import { standTouch } from "../surface-touch/standTouch";
+import type { IRoundDrift } from "./IRoundDrift";
 import { REST_VELOCITY } from "./REST_VELOCITY";
+import { driftBalls } from "./driftBalls";
+import { driftOnPlane } from "./driftOnPlane";
+import { driftRound } from "./driftRound";
+import { levelSpeed } from "./levelSpeed";
+import { materialSpeed } from "./materialSpeed";
 import { placeCarried } from "./placeCarried";
 import { sweptLink } from "./sweptLink";
 
@@ -31,10 +37,7 @@ type Vector = IAutoMovieVector3;
 type Touching = AutoMovieKinematicsSurfaceRolling.ITouching;
 type Props = AutoMovieKinematicsSurfaceRolling.ITouch;
 
-const { add, cross, dot, length, scale, subtract } = AutoMovieGeometryVector3;
-
-/** Seconds over which the place of touch is followed to read its speed. */
-const MOMENT: number = 1 / 1000;
+const { add, length, subtract } = AutoMovieGeometryVector3;
 
 /**
  * Prepare to read how two sides that touch pass each other at any second of a played motion.
@@ -45,12 +48,14 @@ const MOMENT: number = 1 / 1000;
  */
 export function prepareTouching({
   bodies,
-  a,
-  b,
+  a: left,
+  b: right,
   still,
 }: Props): (
   sample: IAutoMovieStagedSample,
 ) => IAutoMovieStagingResult<Touching, null> {
+  const a = pinSurface({ bodies }, left);
+  const b = pinSurface({ bodies }, right);
   const read: Reader =
     a.type === "loose"
       ? b.type === "loose"
@@ -58,7 +63,7 @@ export function prepareTouching({
         : overLoose(bodies, a, b, true)
       : b.type === "loose"
         ? overLoose(bodies, b, a, false)
-        : overLinks(bodies, a, b);
+        : overLinks(bodies, a, b, still);
   return (sample) => tellTouching(read(sample), still);
 }
 
@@ -78,21 +83,45 @@ function tellTouching(
       },
       [],
     );
-  const { point, slip, along } = seen;
+  const { point, slip } = seen;
+  // The slip tells a slide by itself, whatever the place of touch does.
+  if (slip > still)
+    return {
+      success: true,
+      value: {
+        state: "slides",
+        point,
+        slip,
+        along: seen.along,
+        error: seen.along === null ? 0 : seen.error,
+      },
+    };
+  if (seen.along === null) return undecided(seen.reason);
+  const { along, error } = seen;
+  const least: number = Math.min(...along);
+  if (Math.abs(least - still) <= error && error > 0)
+    return undecided(
+      `The place of touch travels at ${least} m/s give or take ${error} m/s, which leaves open whether it passes ${still} m/s.`,
+    );
   return {
     success: true,
-    value: {
-      state:
-        slip > still
-          ? "slides"
-          : Math.min(...along) > still
-            ? "rolls"
-            : "holds",
-      point,
-      slip,
-      along,
-    },
+    value: { state: least > still ? "rolls" : "holds", point, slip, along, error },
   };
+}
+
+/** Refuse to tell a roll from a hold. */
+function undecided(reason: string): IAutoMovieStagingResult<Touching, null> {
+  return refuseWay(
+    "AutoMovieKinematicsSurfaceRolling.prepareTouch",
+    {
+      kind: "undecided",
+      value: null,
+      expected: "One speed at which the place of touch travels over each surface, clearly above or below what counts as still",
+      reason,
+      fix: "Read a second at which the touch lies inside a smooth piece of both surfaces, or give a movement that keeps the shared length closed.",
+    },
+    [],
+  );
 }
 
 /** A frame that a link or the world carries, with its velocity, or what is missing. */
@@ -110,21 +139,11 @@ function placeIn(
     : placeCarried(sweptLink({ frames, velocities }, link), own);
 }
 
-/** Velocity of the point of a moving frame that lies somewhere. */
-function speedAt({ at, velocity }: IPlaceState, point: Vector): Vector {
-  return add(
-    velocity.linear,
-    cross(
-      scale(velocity.angular, AutoMovieGeometryMath.radians(1)),
-      subtract(point, at.position),
-    ),
-  );
-}
-
 function overLinks(
   bodies: Props["bodies"],
   a: IAutoMovieResolvedFrame,
   b: IAutoMovieResolvedFrame,
+  still: number,
 ): Reader {
   const [own, other] = [anchorFrame(a), anchorFrame(b)];
   if (own === null || other === null)
@@ -138,7 +157,7 @@ function overLinks(
   return (sample) => {
     const [low, high] = [placeIn(sample, own), placeIn(sample, other)];
     if (typeof low === "string") return low;
-    return typeof high === "string" ? high : passLinks(pair, low, high);
+    return typeof high === "string" ? high : passLinks(pair, low, high, still);
   };
 }
 
@@ -147,57 +166,56 @@ function passLinks(
   pair: ReturnType<typeof pairSurfaces>,
   low: IPlaceState,
   high: IPlaceState,
+  still: number,
 ): ISeen {
   if (pair.type !== "round") {
     // What lies flat takes its place of touch along, so that travels over the first side alone.
     const slip: number = length(
-      subtract(high.velocity.linear, speedAt(low, high.at.position)),
+      subtract(high.velocity.linear, materialSpeed(low, high.at.position)),
     );
-    return { point: high.at.position, slip, along: [slip, 0] };
+    return { point: high.at.position, slip, along: [slip, 0], error: 0 };
   }
   const { first, over } = pair;
   const [under, round]: readonly [IPlaceState, IPlaceState] = first
     ? [high, low]
     : [low, high];
-  const touch: Parameters<typeof meetRound>[0] =
+  const touch: ITouchPair | null =
     pair.touch && standTouch(pair.touch, under.at);
   const from: IPlaceState = placeSeenFrom(under, round);
-  const { arm, up }: IRoundTouch = meetRound(touch, over, from.at);
-  const place: Vector = add(from.at.position, arm);
-  // The place itself runs on while the round side moves for a moment as it does now.
-  const later: IAutoMovieRigidTransform = {
-    position: add(from.at.position, scale(from.velocity.linear, MOMENT)),
-    rotation: AutoMovieGeometryQuaternion.normalize(
-      AutoMovieGeometryQuaternion.multiply(
-        AutoMovieGeometryQuaternion.fromAxisAngleVector(
-          scale(
-            from.velocity.angular,
-            AutoMovieGeometryMath.radians(1) * MOMENT,
-          ),
-        ),
-        from.at.rotation,
-      ),
-    ),
-  };
-  const runs: Vector = scale(
-    subtract(add(later.position, meetRound(touch, over, later).arm), place),
-    1 / MOMENT,
-  );
-  const level = (speed: Vector): number =>
-    length(subtract(speed, scale(up, dot(speed, up))));
-  const passes: Vector = speedAt(from, place);
-  const [below, above]: readonly [number, number] = [
-    level(runs),
-    level(subtract(runs, passes)),
-  ];
-  return {
+  const seen: IRoundDrift = !touch
+    ? driftOnPlane(over, from, still)
+    : pair.underRadius !== undefined && over.points.length === 1 && !over.disc
+      ? driftBalls(touch, over, from, [pair.underRadius, over.radius])
+      : driftRound(touch, from, still);
+  const at = {
     point: add(
       under.at.position,
-      AutoMovieGeometryQuaternion.rotateVector(under.at.rotation, place),
+      AutoMovieGeometryQuaternion.rotateVector(under.at.rotation, seen.place),
     ),
-    slip: level(passes),
-    along: first ? [above, below] : [below, above],
+    slip: levelSpeed(seen.passes, seen.up),
   };
+  if (seen.along === null)
+    // What does not move leaves its place of touch where it is, whatever the surfaces are.
+    return isStill(under, round, from, seen.passes)
+      ? { ...at, along: [0, 0], error: 0 }
+      : { ...at, along: null, reason: seen.reason };
+  const [below, above] = seen.along;
+  return { ...at, along: first ? [above, below] : [below, above], error: seen.error };
+}
+
+/** Whether all that is left between two movements is the rounding of both. */
+function isStill(
+  under: IPlaceState,
+  round: IPlaceState,
+  from: IPlaceState,
+  passes: Vector,
+): boolean {
+  const turns: number = length(under.velocity.angular) + length(round.velocity.angular);
+  // The speed at the touch is the difference of what both carry there.
+  const speeds: number = length(under.velocity.linear) + length(round.velocity.linear) +
+    AutoMovieGeometryMath.radians(turns) * length(from.at.position);
+  return length(from.velocity.angular) <= BOUND_ROUNDING * turns &&
+    length(passes) <= BOUND_ROUNDING * speeds;
 }
 
 /** The nearest point of a loose part under the origin of a frame on a link. */
@@ -231,22 +249,25 @@ function passLoose(
   if (state.type === "absent") return "One of the bodies does not exist.";
   const [points, speeds] = [state.loose[part], state.looseSpeeds?.[part]];
   if (!points || !speeds) return "The sample has no speeds of a loose part.";
-  const read = (from: Float32Array, index: number): Vector => ({
-    x: from[3 * index]!,
-    y: from[3 * index + 1]!,
-    z: from[3 * index + 2]!,
-  });
-  let [near, least]: [number, number] = [0, Infinity];
-  for (let index: number = 0; 3 * index < points.length; ++index) {
-    const away: number = AutoMovieGeometryVector3.distance(
-      read(points, index),
-      there.at.position,
-    );
-    if (away < least) [near, least] = [index, away];
+  const tx: number = there.at.position.x;
+  const ty: number = there.at.position.y;
+  const tz: number = there.at.position.z;
+  let near: number = 0;
+  let leastSq: number = Infinity;
+  for (let index: number = 0, off: number = 0; off < points.length; ++index, off += 3) {
+    const dx: number = points[off]! - tx;
+    const dy: number = points[off + 1]! - ty;
+    const dz: number = points[off + 2]! - tz;
+    const distSq: number = dx * dx + dy * dy + dz * dz;
+    if (distSq < leastSq) {
+      near = index;
+      leastSq = distSq;
+    }
   }
-  const point: Vector = read(points, near);
-  const soft: Vector = read(speeds, near);
-  const hard: Vector = speedAt(there, point);
+  const nearOff: number = 3 * near;
+  const point: Vector = { x: points[nearOff]!, y: points[nearOff + 1]!, z: points[nearOff + 2]! };
+  const soft: Vector = { x: speeds[nearOff]!, y: speeds[nearOff + 1]!, z: speeds[nearOff + 2]! };
+  const hard: Vector = materialSpeed(there, point);
   // The place of touch stays under the middle of what lies on the loose part.
   const { linear } = there.velocity;
   const [below, above]: readonly [number, number] = [
@@ -257,11 +278,28 @@ function passLoose(
     point,
     slip: length(subtract(hard, soft)),
     along: first ? [below, above] : [above, below],
+    error: 0,
   };
 }
 
 /** Speeds at a place of touch. */
-type ISeen = Omit<Touching, "state">;
+type ISeen = Pick<Touching, "point" | "slip"> & (IRuns | IOpen);
+
+/** The place travels at one speed over each side. */
+interface IRuns {
+  readonly along: readonly [a: number, b: number];
+
+  /** Metres per second by which each may be off at most. */
+  readonly error: number;
+}
+
+/** No single speed belongs to the place. */
+interface IOpen {
+  readonly along: null;
+
+  /** Why. */
+  readonly reason: string;
+}
 
 /** Reads the speeds from the state of all bodies, or says what is missing. */
 type Reader = (sample: IAutoMovieStagedSample) => ISeen | string;

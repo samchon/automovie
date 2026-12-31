@@ -1,4 +1,6 @@
+import type { ILoftRingWorkspace } from "./ILoftRingWorkspace";
 import { THIN_FACE } from "./THIN_FACE";
+import { createLoftRingWorkspace } from "./createLoftRingWorkspace";
 import { faceLoftRing } from "./faceLoftRing";
 import type { prepareLoftGraph } from "./prepareLoftGraph";
 import { readLoftRing } from "./readLoftRing";
@@ -44,14 +46,14 @@ const STILL: number = 1e-3;
  * kept until one of its vertices moves.
  *
  * @param faces Vertices of the faces that are folded.
- * @param worst Least signed mean ratio round a vertex.
+ * @param formOf Signed mean ratio of a face at its current corners.
  * @param land Bring a vertex from a place onto the skin.
  * @param put Place a vertex, and its reflection.
  * @param observe Called when the faces round a vertex are faced, when a place of it is read with its slope or without, and when it has moved.
  * @returns How many times a vertex was brought onto the skin.
  * @reference [Garanzha et al. 2021](https://doi.org/10.1145/3450626.3459847): maps without folds by a bound that falls with the worst face
  */
-export function untangleLoftFaces({ indices, positions, normals, graph: { starts, incident }, count, faces, worst, land, put, observe }: {
+export function untangleLoftFaces({ indices, positions, normals, graph: { starts, incident }, count, faces, formOf, formCached = false, land, put, observe }: {
   readonly indices: Uint32Array;
   readonly positions: Float64Array;
   readonly normals: Float64Array;
@@ -59,7 +61,9 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
   /** Vertices that move. Any others are their reflections across x = 0, in the same order. */
   readonly count: number;
   readonly faces: Iterable<number>;
-  readonly worst: (id: number) => number;
+  readonly formOf: (face: number) => number;
+  /** True when the caller already caches `formOf` and invalidates on `put`, avoiding a redundant scan map (#8630). */
+  readonly formCached?: boolean;
   readonly land: (id: number, point: Vector) => ILanding;
   readonly put: (id: number, point: Vector, normal: Vector) => void;
   readonly observe?: (work: "face" | "slope" | "sum" | "move", id: number) => void;
@@ -106,7 +110,39 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     return faceLoftRing({ normals, vertex: id, sides: ringOf(id).sides });
   };
   const read = (from: Float64Array, id: number): Vector => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
-  const accepted: Map<number, ILanding> = new Map();
+  const total: number = positions.length / 3;
+  const accepted = new Map<number, { from: Vector; normal: Vector; landing: ILanding }>();
+  const initiallyTurned = new Set<number>();
+  // Persistent visited-face cache only when caller does not already cache `formOf` (#8630, G13).
+  let faceForms: Map<number, number> | null = null;
+  const readForm = (face: number): number => {
+    if (formCached) return formOf(face);
+    const known: number | undefined = faceForms?.get(face);
+    if (known !== undefined) return known;
+    const form: number = formOf(face);
+    (faceForms ??= new Map()).set(face, form);
+    return form;
+  };
+  const write = (id: number, point: Vector, normal: Vector): void => {
+    put(id, point, normal);
+    if (faceForms !== null) {
+      for (let v: number = id; v < total; v += count)
+        for (let k: number = starts[v]!; k < starts[v + 1]!; ++k)
+          faceForms.delete(incident[k]!);
+    }
+  };
+  const worst = (id: number, first: boolean): number => {
+    let least: number = 1;
+    for (let v: number = id; v < total; v += count)
+      for (let k: number = starts[v]!; k < starts[v + 1]!; ++k) {
+        const face: number = incident[k]!;
+        const form: number = readForm(face);
+        if (first && form <= 0) initiallyTurned.add(face);
+        least = Math.min(least, form);
+      }
+    return least;
+  };
+  let ringWork: ILoftRingWorkspace | null = null;
   let landings: number = 0;
 
   /** Move one vertex, and tell whether it has gone farther than a small share of the way to its neighbours. */
@@ -118,7 +154,7 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
       const [x, y, z] = [positions[p]! - positions[q]!, positions[p + 1]! - positions[q + 1]!, positions[p + 2]! - positions[q + 2]!];
       area += Math.sqrt(3) / 4 * (x * x + y * y + z * z);
     }
-    if (!(area > 0)) return false;
+    if (area <= 0) return false;
     area /= sides.length / 2;
     const reach: number = Math.sqrt(area);
     const round: number = area * Math.sqrt(CLOSE * CLOSE + FALL * least * least);
@@ -127,20 +163,26 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     const axes: readonly [Vector, Vector] = squareTo(normal);
     const facing: Float64Array = facings.get(id) ?? faceOf(id);
     facings.set(id, facing);
-    const ask = (at: Vector) => {
-      observe?.("slope", id);
-      return readLoftRing({ positions, facing, at, axes, sides, round });
-    };
+    ringWork ??= createLoftRingWorkspace();
+    const work: ILoftRingWorkspace = ringWork;
     const [[a, b, c], [d, e, f]] = axes;
-    let at: Vector = from;
-    let now = ask(at);
-    const start: number = now[0];
+    let posU: number = 0;
+    let posV: number = 0;
+    observe?.("slope", id);
+    let now: Float64Array = work.probeZero(positions, facing, from, axes, sides, round);
+    const start: number = now[0]!;
     for (let step: number = 0; step < STEPS; ++step) {
-      const [sum, g, h, p, q, r] = now;
+      const sum: number = now[0]!;
+      const g: number = now[1]!;
+      const h: number = now[2]!;
+      const p: number = now[3]!;
+      const q: number = now[4]!;
+      const r: number = now[5]!;
       // Newton's step where the sum bends upwards both ways, and the way down otherwise.
       const size: number = p * r - q * q;
       const slope: number = Math.sqrt(g * g + h * h);
       if (slope === 0) break;
+      work.prepare();
       let [u, v]: [number, number] = p > 0 && size > 0
         ? [(q * h - r * g) / size, (q * g - p * h) / size]
         : [-g * reach / slope, -h * reach / slope];
@@ -148,29 +190,41 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
       if (long > reach) [u, v] = [u * reach / long, v * reach / long];
       let closer: boolean = false;
       for (let halving: number = 0; halving < HALVINGS && !closer; ++halving) {
-        const next: Vector = [at[0] + u * a + v * d, at[1] + u * b + v * e, at[2] + u * c + v * f];
-        // Line-search halving only tests the scalar energy; defer gradient/Hessian until accepted and needed.
-        const energy: number = readLoftRing({ positions, facing, at: next, sides, round })[0];
-        if (energy < sum) [at, closer] = [next, true];
+        const nextU: number = posU + u;
+        const nextV: number = posV + v;
+        // Line-search halving only tests the scalar energy using precomputed ring invariants.
+        const energy: number = work.sum(nextU, nextV);
+        if (energy < sum) [posU, posV, closer] = [nextU, nextV, true];
         else [u, v] = [u / 2, v / 2];
       }
       if (!closer || u * u + v * v < STILL * STILL * area) break;
-      if (step + 1 < STEPS) now = ask(at);
+      if (step + 1 < STEPS) {
+        observe?.("slope", id);
+        now = work.full(posU, posV);
+      }
     }
-    const way: Vector = [at[0] - from[0], at[1] - from[1], at[2] - from[2]];
+    const way: Vector = [
+      posU * a + posV * d,
+      posU * b + posV * e,
+      posU * c + posV * f,
+    ];
     if (way[0] * way[0] + way[1] * way[1] + way[2] * way[2] < STILL * STILL * area) return false;
     // The skin bends away from the plane, and beyond a fold it faces elsewhere. So the sum is read again where the vertex has landed.
+    let dirty: boolean = false;
     for (let share: number = 1; share >= 0.25; share /= 2) {
       const landing: ILanding = land(id, [from[0] + share * way[0], from[1] + share * way[1], from[2] + share * way[2]]);
       ++landings;
       // A shorter step leads no farther away from a place that holds the vertex.
       if (landing.point.every((v, a) => v === from[a])) break;
       if (!landing.landed) continue;
-      put(id, landing.point, landing.normal);
+      dirty = true;
+      write(id, landing.point, landing.normal);
       const turned: Float64Array = faceOf(id);
       observe?.("sum", id);
       if (readLoftRing({ positions, facing: turned, at: landing.point, sides, round })[0] < start) {
-        accepted.set(id, landing);
+        const previous = accepted.get(id);
+        if (previous) previous.landing = landing;
+        else accepted.set(id, { from, normal, landing });
         for (const other of ringOf(id).beside) {
           facings.delete(other);
           forms.delete(other);
@@ -181,17 +235,21 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
         return true;
       }
     }
-    put(id, from, normal);
+    if (dirty) write(id, from, normal);
     return false;
   };
 
   widen(RINGS.first);
+  let open: boolean = false;
   for (let round: number = 0; round < ROUNDS.each * ROUNDS.times; ++round) {
     let least: number = 0;
-    let open: boolean = true;
+    open = true;
     for (const id of patch) {
-      const form: number = forms.get(id) ?? worst(id);
-      forms.set(id, form);
+      let form: number | undefined = forms.get(id);
+      if (form === undefined) {
+        form = worst(id, round === 0);
+        forms.set(id, form);
+      }
       least = Math.min(least, form);
       open &&= form >= THIN_FACE;
     }
@@ -209,7 +267,31 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     // Nothing moves, and no vertex is left that could make room.
     if (!moved && patch.size === size) break;
   }
-  for (const { accept } of accepted.values()) accept?.();
+  // A fold can cross a sound face while the rows move together. If it
+  // remains there, restore its moved corners before publishing any chart
+  // or residual. A restored corner can turn a neighbouring face in turn.
+  if (!open && accepted.size) {
+    const pending = new Set<number>();
+    const check = (id: number): void => {
+      for (let v: number = id; v < total; v += count)
+        for (let k: number = starts[v]!; k < starts[v + 1]!; ++k)
+          pending.add(incident[k]!);
+    };
+    for (const id of accepted.keys()) check(id);
+    for (const face of pending) {
+      pending.delete(face);
+      if (initiallyTurned.has(face) || readForm(face) > 0) continue;
+      for (let i: number = face; i < face + 3; ++i) {
+        const id: number = indices[i]! % count;
+        const moved = accepted.get(id);
+        if (!moved) continue;
+        accepted.delete(id);
+        write(id, moved.from, moved.normal);
+        check(id);
+      }
+    }
+  }
+  for (const { landing } of accepted.values()) landing.accept?.();
   return landings;
 }
 

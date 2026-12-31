@@ -1,4 +1,5 @@
 import type { IAutoMovieQuaternion } from "../primitive/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 import type { IAutoMovieSweepSection } from "./IAutoMovieSweepSection";
 import type { IAutoMovieSweepSpine } from "./IAutoMovieSweepSpine";
 
@@ -15,14 +16,25 @@ export interface IAutoMovieSweep {
   spine: IAutoMovieSweepSpine;
 
   /**
-   * Transported planes stand square to the spine and add no twist. Fixed planes keep
-   * the axes of the start. Omission selects transported.
+   * Base frame for the section planes before station rotations.
+   *
+   * By default the axes follow the spine without adding twist. With
+   * `"fixed"`, the origin still follows the spine but the axes keep their
+   * initial directions. Station rotations apply in either mode.
+   *
+   * With `"fixed"` or any station rotation, each step between two drawn rings must
+   * advance along the plane normal, X cross Y, of at least one of them. Otherwise the
+   * walls are flat or face inwards. The sweep mesh is then returned with an error that
+   * names the first such place on the spine, and a model form with that sweep returns no
+   * drawing. Only the drawn rings are compared, not the spine between them.
    */
   orientation?: "transported" | "fixed";
 
   /**
-   * Sections in increasing order, at least one. The first and the last one hold to
-   * the ends of the spine.
+   * Sections in strictly increasing order of `at`.
+   *
+   * Beyond the first and last stations, keep the nearest station's section
+   * and its rotation relative to the base frame.
    *
    * @minItems 1
    */
@@ -69,11 +81,25 @@ export namespace IAutoMovieSweep {
     holes?: IAutoMovieSweepSection[];
 
     /**
-     * Turn that takes the model's axes to those of this section plane. Between two
-     * stations the plane turns evenly from one to the other. A station without a turn
-     * keeps the plane of the spine.
+     * Orientation of this section plane in the model frame.
+     *
+     * Give a unit quaternion or the section's X and Y directions in order.
+     * The directions must be nonzero and noncollinear. Normalize X, remove
+     * the component of Y along X and normalize the remainder. X cross Y
+     * gives the plane normal.
+     *
+     * Express each station's rotation relative to its base frame. Omission
+     * leaves the frame unchanged and gives an identity offset.
+     *
+     * Between adjacent stations, negate the second offset quaternion only
+     * if the dot product is negative. Blend the components linearly by the
+     * fraction of the interval between the two `at` values, then normalize.
+     * Apply the result in the base frame at the requested point. Equal
+     * increments of `at` can produce different angles of rotation.
      */
-    rotation?: IAutoMovieQuaternion;
+    rotation?:
+      | IAutoMovieQuaternion
+      | { axes: readonly [x: IAutoMovieVector3, y: IAutoMovieVector3] };
   }
 
   /** A positive value at a share of the spine. */

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
+import type { AutoMovieArchetypeUmbrella } from "../models/props/household/AutoMovieArchetypeUmbrella";
 
 /** Authored colors of an umbrella; none was matched to a product. */
 export const UMBRELLA_COLORS: Readonly<

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IImpactSystem } from "./IImpactSystem";
@@ -29,9 +29,9 @@ export function readImpactTouch(
   );
   const mass: number = response ? 1 / mobility : 0;
   return {
-    impulse: V.addScaled(V.addScaled(V.scale(normal, push), first, x), second, y),
+    impulse: AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(normal, push), first, x), second, y),
     speed: closing,
-    slip: V.addScaled(V.scale(first, speeds[row + 1]), second, speeds[row + 2]),
+    slip: AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(first, speeds[row + 1]), second, speeds[row + 2]),
     kind: push > 0 ? (slides ? "slides" : "sticks") : "none",
     mass,
     // Half a swing of the mass on the spring of both materials.

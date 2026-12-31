@@ -13,10 +13,16 @@ import { createSurfaceGapWorkspace } from "../surface-gap/createSurfaceGapWorksp
 import { prepareSurfaceGap } from "../surface-gap/prepareSurfaceGap";
 import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
 import { boxCorners } from "../vectors/vector3";
+import { prepareWrapIndex } from "./prepareWrapIndex";
 
-/** How much nearer to the parts than `gap` the flat bars come with their edges, metres. */
+/**
+ * How much nearer to the parts than `gap` the flat bars come with their edges, metres.
+ *
+ * Inside a hollow part it is a way that was tried and frees the bar. A shorter one may exist.
+ */
 export function strapDepth(
   bars: readonly IModelForm[], width: number, thickness: number, bodies: readonly ISurfaceGapBody[], gap: number,
+  index: ReturnType<typeof prepareWrapIndex> = prepareWrapIndex(bodies),
 ): number {
   if (!bodies.length) return 0;
   const here = { position: { x: 0, y: 0, z: 0 }, rotation: identity() };
@@ -39,10 +45,20 @@ export function strapDepth(
   if (!flat.length) return 0;
   const work = createSurfaceGapWorkspace([...bodies, ...flat]);
   let depth: number = 0;
-  for (const bar of flat)
-    for (const body of bodies)
+  for (const bar of flat) {
+    const { nodes } = bar;
+    let cursor: number = 0;
+    for (;;) {
+      cursor = index.next(
+        cursor, nodes[0]!, nodes[1]!, nodes[2]!, nodes[3]!, nodes[4]!, nodes[5]!, gap,
+      );
+      if (cursor < 0) break;
+      const body: ISurfaceGapBody = bodies[index.body(cursor)]!;
+      ++cursor;
       if (readSurfaceGap(body, here, bar, here, gap, work, found))
         depth = Math.max(depth, gap - found.distance);
+    }
+  }
   return depth;
 
   function place(

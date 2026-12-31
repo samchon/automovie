@@ -1,6 +1,10 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { STATE } from "../free-flight/STATE";
+import { writeRoot } from "../free-flight/writeRoot";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseCross } from "./ILooseCross";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseSettling } from "./ILooseSettling";
 import type { ILooseSpan } from "./ILooseSpan";
@@ -16,9 +20,13 @@ import { layBases } from "./layBases";
 import { layStart } from "./layStart";
 import { leavesOf } from "./leavesOf";
 import { measureApart } from "./measureApart";
+import { namePart } from "./namePart";
+import { orderRestLayers } from "./orderRestLayers";
 import { prepareSpan } from "./prepareSpan";
 import { readBase } from "./readBase";
+import { readHinge } from "./readHinge";
 import { readMomenta } from "./readMomenta";
+import { readStartBases } from "./readStartBases";
 import { restoreLengths } from "./restoreLengths";
 import { solveCatenaryRest } from "./solveCatenaryRest";
 import { solveSheetRest } from "./solveSheetRest";
@@ -43,29 +51,68 @@ export function settleLoose(
   moving: ILooseCase,
   budget: { left: number },
   finalOnly: boolean = false,
+  initialStates?: readonly AutoMoviePhysicsLooseSimulation.IState[],
 ): ISettled {
   const { report, props } = moving;
   const { start } = props.interval;
   const one: ILooseCase = standStill(moving, start);
   // A part has the shapes that it got before, and stands in the one of this second.
-  const bases: Float64Array = layBases(moving, start);
+  const seeded =
+    initialStates !== undefined && initialStates.length > 0
+      ? layInitialStart(moving, one, start, initialStates)
+      : {
+          laidStart: layStart(one, start),
+          bases: layBases(moving, start),
+          openedStates: [] as readonly AutoMoviePhysicsLooseSimulation.IState[],
+        };
+  const { laidStart, bases, openedStates } = seeded;
   const laid: ILooseState = createState(
     one,
-    layStart(one, start),
+    laidStart,
     start,
     readBase(moving, bases, start),
   );
+  if (openedStates.length > 0) {
+    const bodiesOf = one.props.bodies;
+    for (const [hold, { loop }] of one.holds.entries())
+      if (
+        loop &&
+        openedStates.some(
+          (own) =>
+            own.opened?.includes(loop.coupling) &&
+            own.part.body === bodiesOf[loop.index]!.body,
+        )
+      )
+        laid.parted[hold] = 1;
+  }
+  // One inextensible strand hanging from one prescribed pin has
+  // no second target to fit. Its free legs need neither a
+  // contact layout nor a relaxation clock. A declared settling duration
+  // still asks for the evolution from the supplied initial state.
+  if (
+    props.settling === undefined && !initialStates?.length &&
+    one.cords.length === 1 && one.cords[0]!.strands.length === 1 &&
+    one.cords[0]!.cord.stretch === null && !one.cords[0]!.cord.closed &&
+    one.ties.length === 1 && !one.holds.length && !one.guides.length &&
+    !one.meshes && !one.rigids.length && !one.solids.length &&
+    !one.bends.length && !one.curls.length && !one.laws.length && !one.pushes.length &&
+    !props.contacts.length && !props.changes.length && !props.strands?.length &&
+    !props.supports?.length
+  ) {
+    const status = { exact: false };
+    const hanging = solveCatenaryRest(one, laid, status);
+    if (status.exact) return finish(hanging, true, laid.lengths);
+  }
   const size: number = readSize(one);
   const bound: ILooseSettling = boundRest(one, size);
   const { longest } = bound;
   const span: ILooseSpan = prepareSpan(one, start, start + longest, laid);
   const wide: Float64Array = fitReach(one, span, laid, [start]);
   const catenaryStatus: { exact: boolean } = { exact: false };
-  const warm: ILooseState = solveCatenaryRest(
-    one,
-    { ...laid, lengths: wide },
-    catenaryStatus,
-  );
+  const fitted: ILooseState = { ...laid, lengths: wide };
+  const warm: ILooseState = props.settling !== undefined || initialStates?.length
+    ? fitted
+    : solveCatenaryRest(one, fitted, catenaryStatus);
   // Do not report overlaps on the unsettled initial guess (e.g. free bodies laid at the origin before settling).
   const silent: ILooseCase = { ...one, report: one.report.open() };
   const initialMarks = turnMarks(silent, span, warm, start, true);
@@ -144,36 +191,42 @@ export function settleLoose(
     }
     const gone: boolean = moves !== null &&
       measureApart(one, found, layer === span ? laid : state) > size;
-    if (moves !== null)
+    if (sought?.missed !== undefined)
+      report.tell("undecided", sought.missed, "a cloth that keeps its held levels", `At second ${start} the cloth stops moving but misses a held level by ${sought.missed} metres. It begins ${gone ? "where it was laid" : "as it stands then"}.`, "Check that the held levels, ties and contacts can be met together.");
+    else if (moves !== null)
       report.tell("undecided", moves, sought ? "a cloth that comes to rest" : `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
     if (!gone) state = layer === span ? found : stopState(one, found, start);
     if (budget.left < 0) break;
   }
 
-  const { speeds, rigids } = carrySpeeds(moving, state, start);
-  const momenta: Float64Array = readMomenta(moving.rigids, rigids, start);
-  return {
-    rests,
-    state: {
-      ...state,
-      bases,
-      lengths: restoreLengths(state.lengths, laid.lengths, wide),
-      attitudesBefore: state.attitudes,
-      speeds,
-      before: state.places,
-      past: speeds,
-      rigids,
-      rigidsBefore: rigids,
-      momenta,
-      momentaBefore: momenta,
-      turnsBefore: state.turns,
-      step: 0,
-      jumped: false,
-      rest: state.places,
-      rigidsRest: rigids,
-      since: start,
-    },
-  };
+  return finish(state, rests, wide);
+
+  function finish(found: ILooseState, settled: boolean, fitted: Float64Array): ISettled {
+    const { speeds, rigids } = carrySpeeds(moving, found, start);
+    const momenta = readMomenta(moving.rigids, rigids, start);
+    return {
+      rests: settled,
+      state: {
+        ...found,
+        bases,
+        lengths: fitted === laid.lengths ? found.lengths : restoreLengths(found.lengths, laid.lengths, fitted),
+        attitudesBefore: found.attitudes,
+        speeds,
+        before: found.places,
+        past: speeds,
+        rigids,
+        rigidsBefore: rigids,
+        momenta,
+        momentaBefore: momenta,
+        turnsBefore: found.turns,
+        step: 0,
+        jumped: false,
+        rest: found.places,
+        rigidsRest: rigids,
+        since: start,
+      },
+    };
+  }
 }
 
 /** Where everything begins. */
@@ -197,39 +250,27 @@ function restLayers(one: ILooseCase, span: ILooseSpan): readonly ILooseSpan[] {
   if (!meshes || meshes.crosses.size === 0 || meshes.passes.size > 0 ||
     one.cords.length || one.rigids.length || one.holds.length || one.solids.length ||
     one.pushes.length || one.laws.length) return [span];
-  const below: Set<number>[] = one.matters.map(() => new Set<number>());
-  for (const { first, second, rule } of meshes.crosses.values()) {
-    if (first === second) continue;
-    if (rule.still === null) return [span];
-    if (rule.still === 0) below[second].add(first);
-    else below[first].add(second);
-  }
-  const waiting: Set<number> = new Set(one.matters.keys());
-  const layers: ILooseSpan[] = [];
-  while (waiting.size > 0) {
-    const active: Set<number> = new Set(
-      [...waiting].filter((matter) =>
-        [...below[matter]].every((lower) => !waiting.has(lower)),
-      ),
-    );
-    if (active.size === 0 || active.size === one.matters.length) return [span];
+  const order: ReturnType<typeof orderRestLayers> = orderRestLayers(one.matters.length, meshes.crosses.values());
+  if (order === null) return [span];
+  const layerOf: Int32Array = new Int32Array(one.matters.length);
+  for (const [layer, matters] of order.entries())
+    for (const matter of matters) layerOf[matter] = layer;
+  // Each pair moves with the part that lies over the other one, so one pass hands all of them out.
+  const crosses: Map<number, ILooseCross>[] = order.map(() => new Map());
+  for (const [key, cross] of meshes.crosses)
+    crosses[layerOf[cross.rule.still === 0 ? cross.second : cross.first]!]!.set(key, cross);
+  return order.map((_, layer): ILooseSpan => {
     const lightness: Float64Array = meshes.lightness.map((value, point) =>
-      active.has(one.owners[point]) ? value : 0,
+      layerOf[one.owners[point]!] === layer ? value : 0,
     );
     const own: ILooseMeshSpan = {
       ...meshes,
       lightness,
       led: Array.from(lightness, (value) => value === 0),
-      crosses: new Map(
-        [...meshes.crosses].filter(([, { first, second, rule }]) =>
-          active.has(rule.still === 0 ? second : first),
-        ),
-      ),
+      crosses: crosses[layer]!,
     };
-    layers.push({ ...span, meshes: own });
-    for (const matter of active) waiting.delete(matter);
-  }
-  return layers;
+    return { ...span, meshes: own };
+  });
 }
 
 /** Seconds that cords and bodies get to settle, however small they are, once all holds are shut and before the rest is watched. */
@@ -287,7 +328,7 @@ function readSize(
     let own: number;
     if (typeof law.length === "number") own = law.length;
     else {
-      Cubic.readStagedCurve(law.length, props.interval.start, "right", value);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(law.length, props.interval.start, "right", value);
       own = value[0]!;
     }
     if (own > 0 && own !== Infinity) tied += own;
@@ -307,4 +348,201 @@ function readSize(
     // Bodies on joints or ties may hang below each other.
     rigids.reduce((sum, { reach }) => sum + 2 * reach, 0) + tied,
   );
+}
+
+/**
+ * Lay the initial state for settling when authored initial states are supplied.
+ *
+ * Validates each supplied state against the request's parts, seeds known free rigid bodies
+ * before calling {@link layStart} (so supplied free bodies do not fall back to the origin or
+ * emit `"missing"` findings, while omitted free bodies still do), and overlays any supplied
+ * jointed-group or loose-part poses.
+ */
+function layInitialStart(
+  moving: ILooseCase,
+  one: ILooseCase,
+  second: number,
+  states: readonly AutoMoviePhysicsLooseSimulation.IState[],
+): {
+  readonly laidStart: Pick<ILooseState, "places" | "speeds" | "rigids" | "turns">;
+  readonly bases: Float64Array;
+  readonly openedStates: readonly AutoMoviePhysicsLooseSimulation.IState[];
+} {
+  const { report, matters, groups, rigids: bodies, joints } = one;
+  const partKey = (part: AutoMoviePhysicsLooseSimulation.IPart): string =>
+    `${part.body}/${part.loose ?? ""}/${part.link ?? ""}`;
+  const asked: readonly {
+    readonly part: AutoMoviePhysicsLooseSimulation.IPart;
+    readonly key: string;
+    readonly places: number;
+    readonly speeds: number;
+  }[] = [
+    ...matters.map(({ part, count }) => ({
+      part,
+      key: partKey(part),
+      places: 3 * count,
+      speeds: 3 * count,
+    })),
+    ...groups.map(({ part, count }) => ({
+      part,
+      key: partKey(part),
+      places: 7 * count,
+      speeds: 6 * count,
+    })),
+  ];
+  const knownParts: Set<string> = new Set();
+  for (const { key } of asked) knownParts.add(key);
+  for (const { part } of one.carried) knownParts.add(partKey(part));
+
+  // Single linear pass over supplied states: deterministic first-wins for duplicates,
+  // and collect unknown parts in declaration order without repeated array copies.
+  const byPart: Map<string, AutoMoviePhysicsLooseSimulation.IState> = new Map();
+  const unknownParts: AutoMoviePhysicsLooseSimulation.IPart[] = [];
+  for (let i: number = 0; i < states.length; ++i) {
+    const state: AutoMoviePhysicsLooseSimulation.IState = states[i]!;
+    const key: string = partKey(state.part);
+    if (!knownParts.has(key)) {
+      unknownParts.push(state.part);
+      continue;
+    }
+    if (!byPart.has(key)) byPart.set(key, state);
+  }
+
+  const given: readonly (AutoMoviePhysicsLooseSimulation.IState | null)[] = asked.map(
+    ({ part, key, places, speeds }) => {
+      const own: AutoMoviePhysicsLooseSimulation.IState | undefined = byPart.get(key);
+      if (!own) return null;
+      const name: readonly number[] =
+        part.loose === null ? [part.body] : [part.body, part.loose];
+      if (own.places.length !== places || own.speeds.length !== speeds) {
+        report.tell(
+          "range",
+          [own.places.length, own.speeds.length],
+          `${places} numbers for the places and ${speeds} for the speeds`,
+          `The state of ${namePart(part)} does not fit it. It begins as its rig lays it.`,
+          "Give three numbers for each point, or place, attitude and both speeds of each link.",
+        );
+        return null;
+      }
+      if (own.rest && own.rest.length !== (part.loose === null ? 0 : places)) {
+        report.tell(
+          "range",
+          [...name, own.rest.length],
+          part.loose === null ? "no rest shape for links" : `${places} coordinates`,
+          `The state of ${namePart(part)} brings a rest shape that does not fit it. It keeps that of its rig.`,
+          "Give three numbers for each point of a part, and none for links.",
+        );
+        return { ...own, rest: null };
+      }
+      return own;
+    },
+  );
+  for (const part of unknownParts) {
+    report.tell(
+      "reference",
+      part.loose === null ? [part.body] : [part.body, part.loose],
+      "a part of this request",
+      `The state of ${namePart(part)} belongs to nothing that is moved here. It is left out.`,
+      "Name a part that is listed.",
+    );
+  }
+
+  const begunRigids: Float64Array = new Float64Array(STATE * bodies.length);
+  const knownGroups: Set<number> = new Set();
+  for (const [group, { first, count, part }] of groups.entries()) {
+    const own: AutoMoviePhysicsLooseSimulation.IState | null =
+      given[matters.length + group]!;
+    if (!own) continue;
+    for (let k: number = 0; k < count; ++k) {
+      const root: Float64Array = new Float64Array(STATE);
+      root.set(own.places.subarray(7 * k, 7 * k + 7), 0);
+      const qx: number = root[3]!;
+      const qy: number = root[4]!;
+      const qz: number = root[5]!;
+      const qw: number = root[6]!;
+      // Scale by the largest component before squaring so very large or tiny quaternions
+      // neither overflow to Infinity nor underflow to 0.
+      const maxQ: number = Math.max(
+        Math.abs(qx),
+        Math.abs(qy),
+        Math.abs(qz),
+        Math.abs(qw),
+      );
+      if (maxQ > 0 && maxQ < Infinity) {
+        const sx: number = qx / maxQ;
+        const sy: number = qy / maxQ;
+        const sz: number = qz / maxQ;
+        const sw: number = qw / maxQ;
+        const size: number = Math.sqrt(sx * sx + sy * sy + sz * sz + sw * sw);
+        root[3] = sx / size;
+        root[4] = sy / size;
+        root[5] = sz / size;
+        root[6] = sw / size;
+      } else {
+        report.tell(
+          "range",
+          [part.body, k],
+          "an attitude",
+          `The state of ${namePart(part)} has an attitude whose four numbers are 0. It begins upright.`,
+          "Give a unit quaternion behind each place.",
+        );
+        root[3] = 0;
+        root[4] = 0;
+        root[5] = 0;
+        root[6] = 1;
+      }
+      begunRigids.set(
+        writeRoot(bodies[first + k]!.shape, second, root, -1),
+        STATE * (first + k),
+      );
+    }
+    knownGroups.add(group);
+  }
+
+  const laidStart = layStart(one, second, {
+    rigids: begunRigids,
+    isKnown: (group) => knownGroups.has(group),
+  });
+
+  // Overlay supplied loose-joint groups and update joint coordinates to match.
+  let hasJointedInput: boolean = false;
+  for (const [group, { first, count, joints: hinges }] of groups.entries()) {
+    if (hinges === 0 || !knownGroups.has(group)) continue;
+    laidStart.rigids.set(
+      begunRigids.subarray(STATE * first, STATE * (first + count)),
+      STATE * first,
+    );
+    hasJointedInput = true;
+  }
+  if (hasJointedInput) {
+    const read: readonly (readonly number[])[] = joints.map(
+      (joint) =>
+        joint.off?.values ??
+        readHinge(one, joint, laidStart.rigids, laidStart.turns, second, "right")
+          .reading.values,
+    );
+    for (const [joint, { first }] of joints.entries())
+      laidStart.turns.set(read[joint]!, first);
+  }
+
+  // Overlay supplied loose-part places and rest shapes.
+  let customShapes: Float64Array | null = null;
+  for (const [matter, { first }] of matters.entries()) {
+    const own: AutoMoviePhysicsLooseSimulation.IState | null = given[matter]!;
+    if (!own) continue;
+    laidStart.places.set(own.places, 3 * first);
+    if (own.rest) {
+      customShapes ??= one.rest.slice();
+      customShapes.set(own.rest, 3 * first);
+    }
+  }
+  const bases: Float64Array =
+    customShapes !== null
+      ? readStartBases(moving, customShapes, second)
+      : layBases(moving, second);
+  const openedStates: AutoMoviePhysicsLooseSimulation.IState[] = [];
+  for (const own of given)
+    if (own !== null && own.opened !== undefined && own.opened.length > 0)
+      openedStates.push(own);
+  return { laidStart, bases, openedStates };
 }

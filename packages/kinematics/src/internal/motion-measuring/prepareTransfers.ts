@@ -34,7 +34,7 @@ function basis(
   primal: ArrayLike<number>,
 ) {
   const count = primal.length;
-  if (!(primal[0]! > 0)) return null;
+  if (primal[0]! <= 0) return null;
   const active: number[] = [];
   // Raising and lowering are opposite constraints on the same transfer.
   // At a positive peak at most one can bind for a coordinate with strength.
@@ -93,7 +93,8 @@ function basis(
     const peak = solution.pop()!;
     solution.unshift(peak);
     const lower = -dual.reduce((sum, weight, i) => sum + weight * right[i]!, 0);
-    if (!(0 < peak && peak < Infinity && peak === lower)) return null;
+    // The back substitution can overflow.
+    if (peak <= 0 || peak === Infinity || peak !== lower) return null;
     let at = 0;
     for (let i = 1; i < next.length; ++i) {
       const row = next[i]!;
@@ -101,7 +102,7 @@ function basis(
       if (i === active[at]) {
         if (residual !== 0) return null;
         ++at;
-      } else if (!(residual < 0)) return null;
+      } else if (residual >= 0) return null;
     }
     return peak;
   };

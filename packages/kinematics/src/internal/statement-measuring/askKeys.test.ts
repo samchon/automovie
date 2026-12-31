@@ -5,6 +5,53 @@ import { stateBodies } from "../test/stateBodies";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
 import { askKeys } from "./askKeys";
+import { measureStatement } from "./measureStatement";
+
+test("a prepared statement reads each key once per clock across both sides and reverse seeks", () => {
+  for (const count of [8, 16]) {
+    const names = Array.from({ length: count }, (_, i) =>
+      i === 0 ? "start" : i === count - 1 ? "last" : "t" + i);
+    const { staging, seconds, pose, numbers, unknowns } = stateBodies({
+      bodies: [{ rig: createReachRig("arm", ["x", "y"], 1, 0), fixed: true }],
+      instants: Object.fromEntries(names.map((name, index) => [name, index])),
+      statements: [{
+        type: "keys", id: "row", body: "arm", rank: 0, pace: { type: "keyed" },
+        keys: names.map((name, index) => ({
+          at: atMoment(name), values: [{ of: "h0", value: index, rate: 1 }],
+        })),
+      }],
+    });
+    const statement = numbers.get("row")!;
+    const row = staging.statements[statement]!;
+    assert.ok(row.statement.type === "keys");
+    let visits = 0;
+    const keys = row.statement.keys.map(({ at, values }) => ({
+      at, get values() { ++visits; return values; },
+    }));
+    const counted = { ...row, statement: { ...row.statement, keys } };
+    const timed = {
+      ...staging, statements: staging.statements.map((one, n) => n === statement ? counted : one),
+    };
+    const read = measureStatement.prepare();
+    const edited = seconds.slice();
+    edited[row.moments[1]!] = 1.5;
+    for (const clock of [seconds, edited, seconds]) {
+      visits = 0;
+      for (const side of ["right", "left"] as const)
+        for (let i = 0; i < count; ++i) {
+          const second = side === "right" ? i : count - 1 - i;
+          const input = {
+            statement, seconds: clock, second, side, unknowns, pose,
+            kept: [], ways: [], moved: [], solids: null, bases: null,
+          };
+          const fresh = measureStatement({ ...input, staging });
+          assert.equal(fresh.success, true);
+          assert.deepEqual(read({ ...input, staging: timed }), fresh);
+        }
+      assert.equal(visits, count);
+    }
+  }
+});
 
 test("only the last value of each coordinate at a moment can ask for its rate", () => {
   for (const rate of [0, 0.5])

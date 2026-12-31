@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDrawingFinish,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeRacket } from "../models/sport/equipment/AutoMovieArchetypeRacket";
 import { dressModel } from "../detail-forms/dressModel";
 import { RACKET_SPORTS } from "./RACKET_SPORTS";
 import { RACQUET_DRESSES } from "./RACQUET_DRESSES";

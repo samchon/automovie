@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
-import { AutoMovieArchetypePendantLamp } from "../../models/props/household/AutoMovieArchetypePendantLamp";
+import { AutoMovieArchetypeCandle } from "../models/props/household/AutoMovieArchetypeCandle";
+import { AutoMovieArchetypePendantLamp } from "../models/props/household/AutoMovieArchetypePendantLamp";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 type Points = readonly IAutoMovieVector3[];

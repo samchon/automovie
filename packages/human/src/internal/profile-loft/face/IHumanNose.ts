@@ -15,6 +15,10 @@ export interface IHumanNose {
   readonly long: number;
   /** Half the thickness of the wing, by which its free rim is round. */
   readonly rim: number;
+  /** Half breadth of the septal support shared with the paired openings. */
+  readonly septum: number;
+  /** Cheek contacts from the inner orbit to the lower nasal bone, in millimetres out and left. */
+  readonly wall?: readonly AutoMovieVector2Tuple[];
   /** The tip and the root on the midline, ahead and out. */
   readonly tip: AutoMovieVector2Tuple;
   readonly root: AutoMovieVector2Tuple;
@@ -35,6 +39,10 @@ export interface IHumanNose {
 export namespace IHumanNose {
   /** A drop round its middle, in a plane that rises less than the underside. */
   export interface INostril {
+    /** Rotated basal outline relative to the opening centre, forward and lateral in millimetres. */
+    readonly profile: readonly AutoMovieVector2Tuple[];
+    /** Outermost point of the rotated opening, in millimetres from the midline. */
+    readonly outer: number;
     /** Way ahead of its rear end, where its plane meets the underside. */
     readonly rear: number;
     /** How far that plane falls out of the nose for each millimetre ahead. */

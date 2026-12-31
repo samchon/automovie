@@ -1,6 +1,7 @@
 import type { AutoMovieStagingUnit } from "@automovie/interface";
 
 import type { IAskedRange } from "./IAskedRange";
+import type { ISolidGap } from "./ISolidGap";
 import type { StatementAsk } from "./StatementAsk";
 
 /** One number of a statement on a pose, with what is asked of it. */
@@ -16,6 +17,12 @@ export interface IComparedRow {
 
   /** The value of the pose. */
   readonly value: number;
+
+  /** Geometric limits on the value when the volume law returns an enclosure. */
+  readonly volume?: readonly [number, number];
+
+  /** Signed gap enclosure for a distance row, including the rounding correction. */
+  readonly reading?: ISolidGap["reading"];
 
   /** Its unit. */
   readonly unit: AutoMovieStagingUnit;

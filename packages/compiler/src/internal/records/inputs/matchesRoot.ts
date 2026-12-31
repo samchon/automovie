@@ -1,13 +1,16 @@
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieCompilerOwner,
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
 import { comparePairs } from "../comparePairs";
+import type { IBrands } from "./IBrands";
 import type { IRoot } from "./IRoot";
+import type { InputKinds } from "./InputKinds";
 import { isMap } from "./isMap";
 import { isPlainShape } from "./isPlainShape";
-import { isSet } from "./isSet";
+import type { measureEdit } from "./measureEdit";
 import { sameBinary } from "./sameBinary";
 
 /**
@@ -24,29 +27,32 @@ import { sameBinary } from "./sameBinary";
 export function matchesRoot(
   existing: IRoot,
   candidate: IAutoMovieDeclaration,
+  brands?: IBrands,
+  known: InputKinds = new WeakMap(),
+  owner: IAutoMovieCompilerOwner = { type: candidate.type, id: candidate.id },
+  meter?: ReturnType<typeof measureEdit>,
 ): boolean {
   if (
     !existing.clean ||
-    existing.node.type !== candidate.type ||
-    existing.node.id !== candidate.id
+    existing.node.type !== owner.type ||
+    existing.node.id !== owner.id
   )
     return false;
   const { locations } = existing;
   const met = comparePairs();
 
   function match(raw: unknown, saved: unknown, isTop: boolean): boolean {
+    meter?.debit("operations");
     if (raw === null || typeof raw !== "object") return Object.is(raw, saved);
     if (saved === null || typeof saved !== "object") return false;
     return met(raw, saved, () => isSame(raw, saved, isTop));
   }
 
   function isSame(raw: object, saved: object, isTop: boolean): boolean {
-    // Nearly every pair is two lists or two records, so their shape is asked once for all brands.
-    if (!isPlainShape(raw) || !isPlainShape(saved)) {
-      const binary: boolean | null = sameBinary(raw, saved);
-      if (binary !== null) return binary;
-      if (isMap(raw) || isMap(saved)) return isSameMap(raw, saved);
-      if (isSet(raw)) return false;
+    // The canonical side already tells which slot the incoming value must have.
+    if (saved instanceof Map) return isSameMap(raw, saved);
+    if (ArrayBuffer.isView(saved) || saved instanceof ArrayBuffer) {
+      return sameBinary(raw, saved, brands, known, meter);
     }
     if (Array.isArray(raw) || Array.isArray(saved)) {
       if (
@@ -62,6 +68,7 @@ export function matchesRoot(
       }
       return true;
     }
+    if (!isPlainShape(raw, brands, known)) return false;
     const proto: unknown = Object.getPrototypeOf(raw);
     if (proto !== null && proto !== Object.prototype) return false;
     const rawRec = raw as Readonly<Record<string, unknown>>;
@@ -70,7 +77,9 @@ export function matchesRoot(
       saved,
     );
     const rawLoc: unknown = rawRec.location;
+    // A stored data field is distinct from a detached source position.
     const located: boolean =
+      !Object.hasOwn(savedRec, "location") &&
       rawLoc !== null &&
       typeof rawLoc === "object" &&
       "file" in rawLoc &&
@@ -90,17 +99,28 @@ export function matchesRoot(
     }
     const skipLocation: boolean = located || rawLoc === undefined || isTop;
     const rawKeys: readonly string[] = Object.keys(rawRec);
+    const order = existing.orders?.get(saved);
+    if (order && rawKeys.some((name, i) => order.get(name) !== i)) return false;
     let expectedCount: number = rawKeys.length;
     if (skipLocation && Object.hasOwn(rawRec, "location")) --expectedCount;
     if (expectedCount !== Object.keys(savedRec).length) return false;
     return rawKeys.every((key) =>
       (key === "location" && skipLocation) ||
-      (Object.hasOwn(savedRec, key) && match(rawRec[key], savedRec[key], false)));
+      (Object.hasOwn(savedRec, key) && match(
+        isTop && (key === "id" || key === "type") ? owner[key] : rawRec[key],
+        savedRec[key],
+        false,
+      )));
   }
 
-  function isSameMap(raw: object, saved: object): boolean {
-    if (!isMap(raw) || !isMap(saved) || existing.reorderedMap) return false;
-    const [itRaw, itSaved] = [ENTRIES.call(raw), ENTRIES.call(saved)];
+  function isSameMap(raw: object, saved: Map<unknown, unknown>): boolean {
+    if (existing.reorderedMap) return false;
+    const kind = known.get(raw);
+    if (kind === undefined) {
+      if (!isMap(raw, brands)) return false;
+      known.set(raw, "map");
+    } else if (kind !== "map") return false;
+    const [itRaw, itSaved] = [ENTRIES.call(raw as Map<unknown, unknown>), ENTRIES.call(saved)];
     for (;;) {
       const [nextRaw, nextSaved] = [itRaw.next(), itSaved.next()];
       if (nextRaw.done || nextSaved.done)

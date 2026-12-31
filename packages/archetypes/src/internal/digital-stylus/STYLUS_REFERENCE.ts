@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
+import type { AutoMovieArchetypeStylus } from "../models/props/instrument/AutoMovieArchetypeStylus";
 
 /**
  * One layout of the nose, the eraser and the side button. Its sizes are

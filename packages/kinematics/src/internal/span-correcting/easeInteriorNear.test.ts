@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieRig,
@@ -64,7 +64,7 @@ function armTimed(acceleration: number, end: number = 0.9): ITimed {
 
 function cubicPiece(t0: number, t1: number, q0: number, v0: number, q1: number, v1: number): IAutoMovieResolvedPieces {
   const coefficients: Float64Array = new Float64Array(4);
-  Cubic.writeCubicPiece(coefficients, 0, t1 - t0, q0, v0, q1, v1);
+  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 0, t1 - t0, q0, v0, q1, v1);
   return {
     body: 0,
     interval: { start: t0, end: t1 },
@@ -78,7 +78,7 @@ function cubicPiece(t0: number, t1: number, q0: number, v0: number, q1: number, 
 
 function peakA(h: number, q0: number, v0: number, q1: number, v1: number): number {
   const c: Float64Array = new Float64Array(4);
-  Cubic.writeCubicPiece(c, 0, h, q0, v0, q1, v1);
+  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(c, 0, h, q0, v0, q1, v1);
   return Math.max(Math.abs(2 * c[2]!), Math.abs(2 * c[2]! + 6 * c[3]! * h));
 }
 

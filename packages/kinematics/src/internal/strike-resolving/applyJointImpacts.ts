@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryRigRoomOperations,
 } from "@automovie/geometry";
 import type {
@@ -10,6 +10,7 @@ import type {
 
 import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
 import type { ITouch } from "../contact-resting/ITouch";
+import { isTouchPair } from "../contact-resting/isTouchPair";
 import { cutCurve } from "../curve-writing/cutCurve";
 import { fadeCurve } from "../curve-writing/fadeCurve";
 import { fadeSecond } from "../curve-writing/fadeSecond";
@@ -27,6 +28,7 @@ import { basesAt } from "../root-carrying/basesAt";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import { strikesOf } from "./strikesOf";
 
 /**
  * Give responding joints the outgoing speed at the impact, without moving the point of contact.
@@ -59,6 +61,7 @@ export function applyJointImpacts(
       countsOnSide(timed, number, second, "right"),
     ),
   );
+  const at = changed.size > 1 ? findPieces.reader(movement.pieces) : null;
   for (const [body, outgoing] of changed) {
     // A strike can be read in several steps. Only the one owning its right side writes it.
     const stretch: AutoMovieKinematicsStretchOrder.IStretch | undefined = steps[step]!.stretches.find(
@@ -66,17 +69,15 @@ export function applyJointImpacts(
         one.body === body && seconds[one.from]! <= second && second < seconds[one.to]!,
     );
     if (stretch === undefined) continue;
-    const piece: IAutoMovieResolvedPieces | null = findPieces(
-      movement.pieces,
-      body,
-      second,
-      "right",
-    );
+    const piece: IAutoMovieResolvedPieces | null = at
+      ? at(body, second, "right")
+      : findPieces(movement.pieces, body, second, "right");
     if (piece === null) continue;
     const rates: Float64Array = new Float64Array(piece.still.length);
     readJointValues(piece, second, "right", rates);
     const life: number = seconds[staging.bodies[body]!.to]!;
     const until: number = seconds[stretch.to]!;
+    const stop = until === life ? interruptedAt(body, outgoing, until) : null;
     const byEnd: Map<number, (IAutoMovieStagedCurve | null)[]> = new Map();
     for (const [coordinate, rate] of outgoing) {
       const delta: number = rate - rates[coordinate]!;
@@ -112,7 +113,7 @@ export function applyJointImpacts(
           end = target.second;
           joins = true;
         }
-      if (isLed && !joins) {
+      if (isLed && (!joins || (stop !== null && !hasLaterKey(body, coordinate, curve, until, stop.aim)))) {
         // After a base's last key, decay the total outgoing rate monotonically to rest
         // instead of adding a decaying offset onto a still-moving base that would re-accelerate
         // into the struck body or reverse once the base settles.
@@ -120,12 +121,12 @@ export function applyJointImpacts(
           curve === null ? null : cutCurve(curve, second, until);
         const movingEnd: number | null =
           baseCut === null ? null : lastMovingKnot(baseCut);
-        let coastEnd: number =
+        let coastEnd: number = stop?.end ?? (
           movingEnd === null
             ? end > second
               ? end
               : until
-            : Math.min(until, Math.max(keptUntil(body) ?? movingEnd, movingEnd));
+            : Math.min(until, Math.max(keptUntil(body) ?? movingEnd, movingEnd)));
         if (limit !== undefined && limit > 0 && rate !== 0)
           coastEnd = Math.min(
             until,
@@ -165,6 +166,41 @@ export function applyJointImpacts(
         corrections: [...movement.corrections, ...corrections],
       });
 
+  /**
+   * A solid can stop the last stroke before its world target. Returning to
+   * that key would drive the same links together again. Slow the outgoing
+   * joints together so the velocity tangent to the contact keeps its
+   * direction. The quadratic rate has peak acceleration 2 |rate| / time.
+   */
+  function interruptedAt(body: number, outgoing: ReadonlyMap<number, number>, until: number) {
+    const contact = timed.touches?.find((touch) =>
+      touch.second === second && touch.outside !== undefined &&
+      (touch.a.body === body || touch.b.body === body) &&
+      statementInterval(staging, seconds, touch.outside).end >= until);
+    if (!contact) return null;
+    let aim: number | undefined;
+    for (const target of targets) {
+      if (target.second <= second || !target.laid.some((part) => part.body === body &&
+        part.coordinates.some((coordinate) => outgoing.has(coordinate)))) continue;
+      for (const number of target.statements) {
+        if (number === contact.outside) continue;
+        if (!strikesOf(timed, number).some(({ a, b }) =>
+          a.body === body && b.frame === null && isTouchPair(contact, a, b))) return null;
+        if (aim !== undefined && aim !== target.second) return null;
+        aim = target.second;
+      }
+    }
+    if (aim === undefined) return null;
+    const { id, rig } = staging.bodies[body]!;
+    let duration = 0;
+    for (const [coordinate, rate] of outgoing) {
+      const limit = coordinateLimits(id, rig, coordinate).acceleration?.limit.value;
+      if (limit !== undefined && limit > 0)
+        duration = Math.max(duration, 2 * Math.abs(rate) / limit);
+    }
+    return { aim, end: duration > 0 ? Math.min(until, second + duration) : aim };
+  }
+
   /** The last second up to which a touch of now keeps a body outside of another one, or `null`. */
   function keptUntil(body: number): number | null {
     const ends: readonly number[] = (timed.touches ?? []).flatMap((
@@ -189,6 +225,7 @@ export function applyJointImpacts(
     coordinate: number,
     curve: IAutoMovieStagedCurve | null,
     until: number,
+    after: number = second,
   ): boolean {
     if (curve?.repeats !== undefined) return true;
     const { rig } = staging.bodies[body]!;
@@ -212,7 +249,7 @@ export function applyJointImpacts(
         for (let k: number = 0; k < key.values.length; ++k) {
           const use = resolved.coordinates[next++]!;
           if (
-            at > second &&
+            at > after &&
             at < Infinity &&
             use.coordinates.some((one: number): boolean => watched.has(one))
           )
@@ -304,9 +341,9 @@ function subtractBaseDisplacement(
   const targetLastTime: number = target.times[target.times.length - 1]!;
   const baseAtStart: number = base.coefficients[0]!;
   const baseEnd: Float64Array = new Float64Array(1);
-  Cubic.readStagedCurve(base, baseLastTime, "left", baseEnd);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(base, baseLastTime, "left", baseEnd);
   const targetEnd: Float64Array = new Float64Array(1);
-  Cubic.readStagedCurve(target, targetLastTime, "left", targetEnd);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(target, targetLastTime, "left", targetEnd);
   const pieces: number = merged.length - 1;
   const coefficients: Float64Array = new Float64Array(4 * pieces);
   const tc: Float64Array = new Float64Array(4);
@@ -319,8 +356,8 @@ function subtractBaseDisplacement(
       tc[2] = 0;
       tc[3] = 0;
     } else {
-      const tp: number = Cubic.locateCurvePiece(target.times, start, "right").piece;
-      Cubic.restartCubicPiece(
+      const tp: number = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(target.times, start, "right").piece;
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
         tc,
         0,
         target.coefficients,
@@ -339,8 +376,8 @@ function subtractBaseDisplacement(
       bc[2] = 0;
       bc[3] = 0;
     } else {
-      const bp: number = Cubic.locateCurvePiece(base.times, start, "right").piece;
-      Cubic.restartCubicPiece(
+      const bp: number = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(base.times, start, "right").piece;
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
         bc,
         0,
         base.coefficients,

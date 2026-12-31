@@ -22,5 +22,7 @@ export function boundGapRounding(
         Math.max(Math.abs(extent[from]!), Math.abs(extent[from + 3]!));
     largest = Math.max(largest, sum);
   }
-  return Math.sqrt(3) * 3 * Number.EPSILON * largest;
+  // A product that underflows to zero can still move a coordinate. Include
+  // the absolute rounding terms even when all relative terms vanish.
+  return Math.sqrt(3) * 3 * Number.EPSILON * largest + 16 * Number.MIN_VALUE;
 }

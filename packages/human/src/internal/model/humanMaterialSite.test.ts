@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieHumanInput, IAutoMovieVector3 } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -52,8 +52,8 @@ test("one hand supplies distinct local palm, back and grip frames without drives
     { ...observations[0]!, source: " " }, ...observations.slice(1),
   ])).success);
   for (const frame of [palm.value, back.value, grip.value]) {
-    assert.ok(Math.abs(V.length(frame.forward) - 1) < 1e-12);
-    assert.ok(Math.abs(V.dot(frame.forward, frame.normal)) < 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.length(frame.forward) - 1) < 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.dot(frame.forward, frame.normal)) < 1e-12);
   }
   assert.ok(!materialSiteMesh(materialSiteInput("palmLeft", observations)).success);
   assert.ok(!materialSiteMesh(materialSiteInput("palmRight", observations.slice(0, -1))).success);
@@ -79,13 +79,13 @@ test("a supporting palm clears the fixed thumb root on either side", () => {
     assert.ok(palm.success);
     const { point, normal, forward } = palm.value;
     const { origin, thumb, mesh: { positions } } = mesh.value;
-    const contact = V.add(origin, point);
-    assert.ok(Math.abs(V.dot(V.subtract(thumb.centre, contact), normal) + thumb.radius) < 1e-12);
+    const contact = AutoMovieGeometryVector3.add(origin, point);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(thumb.centre, contact), normal) + thumb.radius) < 1e-12);
     assert.ok(normal.y < 0 && forward.x * sign > 0);
-    assert.ok(Math.abs(V.dot(forward, normal)) < 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.dot(forward, normal)) < 1e-12);
     for (let i = 0; i < positions.length; i += 3) {
       const p = { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
-      assert.ok(V.dot(V.subtract(p, contact), normal) <= 1e-12);
+      assert.ok(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(p, contact), normal) <= 1e-12);
     }
   }
 });
@@ -97,9 +97,9 @@ test("the fist advances from the middle knuckle by its measured radius", (): voi
     const fist = humanMaterialSite("fistRight", materialSiteMesh(materialSiteInput("fistRight", rows)));
     assert.ok(fist.success);
     const knuckle = { x: -0.1, y: 0, z: 0.01 };
-    const normal = V.scale(knuckle, 1 / V.length(knuckle));
-    assert.ok(V.distance(fist.value.point, V.addScaled(knuckle, normal, radius / 1000)) < 1e-12);
-    assert.ok(V.distance(fist.value.normal, normal) < 1e-12);
+    const normal = AutoMovieGeometryVector3.scale(knuckle, 1 / AutoMovieGeometryVector3.length(knuckle));
+    assert.ok(AutoMovieGeometryVector3.distance(fist.value.point, AutoMovieGeometryVector3.addScaled(knuckle, normal, radius / 1000)) < 1e-12);
+    assert.ok(AutoMovieGeometryVector3.distance(fist.value.normal, normal) < 1e-12);
     assert.equal(fist.value.forward.y, -1);
   }
 });
@@ -121,7 +121,7 @@ test("a pitched grip exits at the measured knuckle cap on either hand", (): void
       assert.ok(hit.success, JSON.stringify({ sign, pitch, hit }));
       // The middle knuckle sets the tilted end plane. Moving down from the middle
       // knuckle immediately leaves the inclined polygon through its cap.
-      assert.ok(V.distance(hit.value.point, { x: sign * 0.10375, y: -pitch / 1000 - 0.025, z: 0.018 }) < 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(hit.value.point, { x: sign * 0.10375, y: -pitch / 1000 - 0.025, z: 0.018 }) < 1e-12);
     }
   }
 });
@@ -247,7 +247,7 @@ test("sternum uses the anterior chest exit in the carrier frame with mixed surve
   assert.ok(Math.abs(point.y - 0.105) < 1e-12);
   assert.ok(Math.abs(point.z - (0.10 - 0.04 * 0.085 / 0.14)) < 1e-12);
   assert.ok(normal.z > 0 && forward.y > 0);
-  assert.ok(Math.abs(V.dot(normal, forward)) < 1e-12);
+  assert.ok(Math.abs(AutoMovieGeometryVector3.dot(normal, forward)) < 1e-12);
   assert.ok(!read([chest, ...rest.slice(1)]).success);
   assert.ok(!read([chest, ...rest, chest]).success);
   assert.ok(!read([{ ...chest, posture: "bind" }, ...rest]).success);
@@ -275,7 +275,7 @@ test("the abdomen and lower back share a measured lumbar socket", (): void => {
     assert.equal(bone, "spine");
     assert.ok(Math.abs(point.y - 0.4 * 0.13) < 1e-12);
     assert.ok(point.z * (site === "abdomen" ? 1 : -1) > 0 && point.z * normal.z > 0);
-    assert.ok(Math.abs(V.dot(normal, forward)) < 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.dot(normal, forward)) < 1e-12);
   }
   assert.ok(!materialSiteMesh(materialSiteInput("abdomen", rows.slice(0, -1))).success);
 });
@@ -307,9 +307,9 @@ test("the seat follows the lower cap of the observed pelvis in the hips frame", 
   assert.equal(bone, "hips");
   // The support plane is at 870 mm, below the pivot and the hip caliper.
   // Allow binary64 roundoff in metres and unit directions.
-  assert.ok(V.distance(point, { x: 0, y: -0.07, z: 0 }) < 1e-12);
-  assert.ok(V.distance(normal, { x: 0, y: -1, z: 0 }) < 1e-12);
-  assert.ok(V.distance(forward, { x: 0, y: 0, z: 1 }) < 1e-12);
+  assert.ok(AutoMovieGeometryVector3.distance(point, { x: 0, y: -0.07, z: 0 }) < 1e-12);
+  assert.ok(AutoMovieGeometryVector3.distance(normal, { x: 0, y: -1, z: 0 }) < 1e-12);
+  assert.ok(AutoMovieGeometryVector3.distance(forward, { x: 0, y: 0, z: 1 }) < 1e-12);
   const changed: ReturnType<typeof read> = read(hips, waist, left, { ...right, radius: 95 });
   assert.ok(changed.success && Math.abs(changed.value.point.y + 0.08) < 1e-12);
   assert.ok(!read(hips, waist, left).success);
@@ -335,8 +335,8 @@ test("the elbow exits the posterior forearm at the shared hinge", (): void => {
     const { bone, point, normal, forward } = result.value;
     assert.equal(bone, `${side}LowerArm`);
     // The shared hinge takes the smaller adjoining radius, to metre roundoff.
-    assert.ok(V.distance(point, { x: 0, y: 0, z: sign > 0 ? -0.04 : -0.05 }) < 1e-12);
-    assert.ok(normal.z < 0 && forward.x * sign > 0 && Math.abs(V.dot(normal, forward)) < 1e-12);
+    assert.ok(AutoMovieGeometryVector3.distance(point, { x: 0, y: 0, z: sign > 0 ? -0.04 : -0.05 }) < 1e-12);
+    assert.ok(normal.z < 0 && forward.x * sign > 0 && Math.abs(AutoMovieGeometryVector3.dot(normal, forward)) < 1e-12);
     const forearm = materialSiteMesh(materialSiteInput(site, rows));
     for (const [station, share] of [
       [side === "left" ? "wristLeft" : "wristRight", 0.95],
@@ -348,7 +348,7 @@ test("the elbow exits the posterior forearm at the shared hinge", (): void => {
       assert.equal(hit.value.bone, bone);
       assert.ok(Math.abs(hit.value.point.x - sign * share * 0.25) < 1e-12);
       assert.ok(hit.value.point.y > 0 && hit.value.normal.y > 0);
-      assert.ok(Math.abs(V.dot(hit.value.forward, hit.value.normal)) < 1e-12);
+      assert.ok(Math.abs(AutoMovieGeometryVector3.dot(hit.value.forward, hit.value.normal)) < 1e-12);
     }
     assert.ok(!materialSiteMesh(materialSiteInput(site, rows.slice(1))).success);
     assert.ok(!materialSiteMesh(materialSiteInput(site, rows.slice(0, -1))).success);
@@ -370,8 +370,8 @@ test("the knee exits the anterior shank at its hinge using both adjoining radii"
     assert.ok(result.success);
     const { bone, point, normal, forward } = result.value;
     assert.equal(bone, `${side}LowerLeg`);
-    assert.ok(V.distance(point, { x: 0, y: 0, z: side === "left" ? 0.04 : 0.05 }) < 1e-12);
-    assert.ok(normal.z > 0 && forward.y < 0 && Math.abs(V.dot(normal, forward)) < 1e-12);
+    assert.ok(AutoMovieGeometryVector3.distance(point, { x: 0, y: 0, z: side === "left" ? 0.04 : 0.05 }) < 1e-12);
+    assert.ok(normal.z > 0 && forward.y < 0 && Math.abs(AutoMovieGeometryVector3.dot(normal, forward)) < 1e-12);
     assert.ok(!materialSiteMesh(materialSiteInput(site, rows.slice(0, -1))).success);
   }
   assert.ok(!materialSiteMesh(materialSiteInput("kneeLeft", rows.slice(1))).success);
@@ -420,18 +420,18 @@ test("each inner thigh uses its own tapered polygon and the outward facet at mid
       assert.ok(hit.success);
       const expected = name === "hip" ? { x: -Math.sign(x) * thigh.radius!, y: 0, z: 0 }
         : name === "thighFront" ? { x: 0, y: -0.2, z: Math.abs(x) } : { x: -x, y: -0.2, z: 0 };
-      assert.ok(V.distance(hit.value.point, expected) < 1e-12);
-      assert.ok(Math.abs(V.dot(hit.value.forward, hit.value.normal)) < 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(hit.value.point, expected) < 1e-12);
+      assert.ok(Math.abs(AutoMovieGeometryVector3.dot(hit.value.forward, hit.value.normal)) < 1e-12);
     }
-    assert.ok(V.distance(point, { x, y: -0.2, z: 0 }) < 1e-12);
+    assert.ok(AutoMovieGeometryVector3.distance(point, { x, y: -0.2, z: 0 }) < 1e-12);
     // Either incident facet contains the medial edge, which narrows by
     // 40 mm over 400 mm. Its outward normal also points toward the knee.
     const edge: IAutoMovieVector3 = { x: x < 0 ? 0.04 : -0.04, y: -0.4, z: 0 };
     assert.ok(normal.x * x > 0 && normal.y < 0 && forward.y < 0);
-    assert.ok(Math.abs(V.dot(normal, edge)) < 1e-12);
-    assert.ok(Math.abs(V.length(normal) - 1) < 1e-12);
-    assert.ok(Math.abs(V.length(forward) - 1) < 1e-12);
-    assert.ok(Math.abs(V.dot(normal, forward)) < 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.dot(normal, edge)) < 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.length(normal) - 1) < 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.length(forward) - 1) < 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.dot(normal, forward)) < 1e-12);
   }
   assert.ok(read("thighInnerLeft", left, knee, right, right).success);
   assert.ok(!read("thighInnerRight", left, knee, right).success);

@@ -1,43 +1,27 @@
 # src/templates/interaction/handling/AutoMovieMotionExchange.ts#AutoMovieMotionExchange.handOver
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`handOver` returns one act: the thing is offered, then taken, stopped short of or declined, and the ends return, with `offered` and `leaves` as shared moments.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Every place, time and member value is the author's; the choice between `dwell` of 0 and the moment `leaves` only keeps drawn seconds drawn once.
+The giver holds the thing out by `AutoMovieMotionReach.bring`. When the other one takes it, `AutoMovieMotionContact.handOver` changes the holder, with `AutoMovieMotionClosing.close` for the fingers that close and `AutoMovieMotionPosture.show` for those that open.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+The authored answer selects the branch. Somebody who declines leaves the thing with the giver by `AutoMovieMotionContact.hold`. Somebody who stops it does the same and raises a hand by `bring`.
 
-- satisfied: true
+The receiver arrives with the offer, because it names that arrival, and both hold the thing until `leaves`. A dwell of 0 is passed on as 0, so the change happens at one moment.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionExchange.test.ts` plays all three answers plus `grip: null`, non-null `closes`, finite `holds`, and `bearings`/`balanced` through the SDK (both `"a jaw takes the cube and holds it"` cases verified passing locally on HEAD after `5e9c4f5bf22`). `AutoMovieMotionExchange.manner.test.ts` plays `handOver` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required offer, transfer and return met.
+In `src/templates/interaction/handling/AutoMovieMotionExchange.test.ts`, "a thing that is taken goes with the partner, and the giver comes back, balanced %s" fails if either hand leaves the thing between the offer and `leaves`. "a balanced recipient takes over at the offer without a dwell" fails if a dwell of 0 opens a gap. "a thing that is not taken stays with the giver" fails if either refusal moves the thing or if a decliner moves.
 
 - satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionExchange.ts#AutoMovieMotionExchange.handshake
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`handshake` returns one act: the ends meet, clasp, shake, part and return, or the offered end waits and returns.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The phases are chained from authored durations; the wave law states the authored period and amplitude and starts along `along` as documented.
+Both hands meet by `AutoMovieMotionContact.hold`, and the fingers close by `AutoMovieMotionClosing.close`. An offered hand is `AutoMovieMotionReach.bring`, and the shake is `AutoMovieMotionPosture.layOver` with one sine.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+An offer that is shaken has two calls of `bring`, before `closed` and after it, so that the shake is not pulled back to the offered place. Both name the same end, target, hold and approach.
 
-- satisfied: true
+`contact`, `closed`, `shaken` and `leaves` count authored durations, and an answer without a shake lets `shaken` fall on `closed`. A refusal states the offer and its return alone. Amplitude, period and direction of the shake are authored.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionExchange.test.ts` plays a shake, a refusal, non-empty `closes`, `shake: null`, and `offers: null` through the SDK. `AutoMovieMotionExchange.manner.test.ts` plays `handshake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required clasp contacts met.
+In `src/templates/interaction/handling/AutoMovieMotionExchange.test.ts`, "two ends meet, stay together through the shake and part" fails if the hands separate during the shake or if its height differs from the authored wave. "two ends that nobody offers clasp and part without a shake while a jaw of one closes on the other" fails if an absent offer or shake is filled in. "an end that is refused stays offered for its time and goes back" fails if a refusal moves the partner.
 
 - satisfied: true

@@ -1,18 +1,28 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { ACCESSORY_INPUTS } from "../../executable/cases/internal/ACCESSORY_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCigarette } from "../../templates/props/AutoMovieArchetypeCigarette";
+import { readPartProducts } from "../test/part-changes/readPartProducts";
 
 test("reports a cigarette whose filter equals or exceeds its length", (): void => {
-  const faulty = compiler.model.compile(
-    AutoMovieArchetypeCigarette.create({
-      ...ACCESSORY_INPUTS.smoking.cigarette,
-      filter: ACCESSORY_INPUTS.smoking.cigarette.length,
-    }),
-  );
-  const faults = requireDrawnFaults(faulty);
-  assert.ok(faults.some(({ segments }) => segments.includes("filter")));
+  const compiler = new AutoMovieCompiler();
+  try {
+    const { mass: kg, ...cigarette } = ACCESSORY_INPUTS.smoking.cigarette;
+    const product = readPartProducts(
+      compiler,
+      AutoMovieArchetypePart.use(
+        AutoMovieArchetypeCigarette.part({
+          ...cigarette,
+          kg,
+          filter: cigarette.length,
+        }),
+      ),
+    );
+    assert.ok(product.errors.some(({ path }) => path.endsWith("filter")), JSON.stringify(product.errors));
+  } finally {
+    compiler.close();
+  }
 });

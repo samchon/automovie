@@ -25,6 +25,28 @@ const bar = (weight: IAutoMoviePartLeaf.Weight): IAutoMoviePartLeaf => ({
 
 const open = { type: "allocated" } as const;
 
+test("equal arms and exact endpoint balances meet the declared plane", () => {
+  for (const [name, offset, kg] of [
+    ["at", 0, 1.5], ["half", 0, 3], ["half", 0.5, 0],
+  ] as const) {
+    const made = make(stack({ low: [bar(open), ""], high: [bar(open), name] }, {
+      at: { use: "low", name: "at" }, offset, against: ["low"],
+    }));
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    holds(made, { "low:low": kg, "high:high": 3 - kg }, offset);
+    assert.deepEqual(made.value.unknownMass, []);
+  }
+});
+
+test("a total must be positive and representable before allocation", () => {
+  for (const total of [0, -1, Infinity]) {
+    const made = make(stack({ low: [bar(open), ""] }, null, total));
+    assert.ok(!made.success);
+    assert.deepEqual(made.errors.map(({ segments }) => segments), [["root", "totalKg"]]);
+    assert.deepEqual(made.value?.masses, {});
+  }
+});
+
 /** Parts that stand on the ports of the first one, `low`. */
 const stack = (
   parts: Readonly<Record<string, readonly [IAutoMoviePartUse["part"], string]>>,
@@ -50,6 +72,28 @@ const holds = (made: ReturnType<typeof make>, masses: Readonly<Record<string, nu
     assert.ok(nclose(model.masses[part] ?? 0, kg, 1e-12), `${part}: ${model.masses[part]} against ${kg}`);
   assert.ok(nclose(model.properties!.centerOfMass.y, height, 1e-12), `balances at ${model.properties!.centerOfMass.y}`);
 };
+
+test("a referenced open group reaches its enclosing budget and fails only as a standalone root", () => {
+  const part = stack({
+    low: [bar({ type: "allocated", share: 1 }), ""],
+    high: [bar({ type: "allocated", share: 3 }), "half"],
+  }, null, null);
+  const root = { part };
+  const standalone = AutoMovieGeometryModel.assemblePart({ id: "group", root });
+  assert.ok(!standalone.success);
+  assert.equal(standalone.errors.length, 2);
+  const inner = AutoMovieGeometryModel.assemblePart({ id: "group", root, reference: true, mass: "omit" });
+  assert.ok(inner.success, JSON.stringify(inner.success || inner.errors));
+  const outer = stack({
+    low: [bar(open), ""], barrel: [{ type: "reference", target: "part-model", id: "group" }, "half"],
+  }, { at: { use: "low", name: "at" }, offset: 0.35, against: ["barrel"] });
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "bat", root: { part: outer }, resolveCompiled: () => inner.value,
+  });
+  assert.ok(made.success, JSON.stringify(made.success || made.errors));
+  holds(made, { "low:low": 1.8, "barrel:low:low": 0.3, "barrel:high:high": 0.9 }, 0.35);
+  assert.deepEqual(made.value.unknownMass, []);
+});
 
 test("a stated balance divides what a total leaves by the law of the lever", (): void => {
   const two = { low: [bar(open), ""], high: [bar(open), "half"] } as const;

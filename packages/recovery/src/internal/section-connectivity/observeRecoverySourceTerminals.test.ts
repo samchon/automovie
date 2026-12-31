@@ -46,6 +46,49 @@ describe("observeRecoverySourceTerminals", (): void => {
     assert.deepEqual(terminal.diagnostics, []);
   });
 
+  for (const count of [8, 16])
+    test(`keeps ${count} terminal walks on their own components`, (): void => {
+      const points: AutoMovieVector3Tuple[] = [];
+      const faces: [number, number, number][] = [];
+      const seeds = Array.from({ length: count }, (_, i) => {
+        const base: number = points.length;
+        for (const [x, y, z] of vertices) points.push([x + 4 * i, y, z]);
+        for (const [a, b, c] of triangles) faces.push([a + base, b + base, c + base]);
+        return {
+          coordinateMm: 1, loopIndex: i, curveName: "tip",
+          faces: new Set([base + 1, base + 2, base + 3]),
+        };
+      });
+      let reads: number = 0;
+      const levels = new Proxy(points.map((point) => point[2]), {
+        get(target, key, receiver): unknown {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const axis: AutoMovieVector3Tuple = [0, 0, 1];
+      const source = {
+        prepared: prepareRecoveryMeshIncidence({ triangles: faces, exactCoordinateAliases: false }, points),
+        heights: levels,
+        axis,
+      };
+      const [first] = requireRecoveryValue(observeRecoverySourceTerminals({
+        ...source, seeds: seeds.slice(0, 1),
+      }));
+      const single: number = reads;
+      reads = 0;
+      const records = requireRecoveryValue(observeRecoverySourceTerminals({ ...source, seeds }));
+      assert.deepEqual(records[0], first);
+      assert.equal(records.length, count);
+      for (const [i, record] of records.entries()) {
+        assert.equal(record.singleTipQualified, true);
+        assert.deepEqual(record.extremum?.pointsMm, [[4 * i, 0, 3]]);
+        assert.deepEqual(record.coordinatesMm, [2, 3, 4]);
+      }
+      // Each additional walk touches just three distal faces and their corners.
+      assert.ok(reads - single <= 32 * (count - 1), `${reads - single} extra height reads`);
+    });
+
   /** The same solid upside down: its apex (0, 0, -3) is reached downward. */
   test("follows a loop toward lower heights to the same tip", (): void => {
     const [terminal] = requireRecoveryValue(observeRecoverySourceTerminals({

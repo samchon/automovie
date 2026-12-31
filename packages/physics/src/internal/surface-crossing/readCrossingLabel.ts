@@ -1,13 +1,13 @@
 import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 
-import type { ICrossingPart } from "./ICrossingPart";
+import type { ICrossingDirection } from "./ICrossingDirection";
 
 /**
  * The label of a surface at a point of it: that of the corner which counts most there, the first
  * one on a tie, or `null` where the surface has no labels.
  */
 export function readCrossingLabel(
-  { labels, indices }: ICrossingPart,
+  { heldLabels: labels, holder: { indices } }: Pick<ICrossingDirection, "heldLabels" | "holder">,
   {
     triangle,
     weights,

@@ -5,9 +5,15 @@ export interface ISheetFactor {
    *
    * @param blocks Nine numbers for each slot, row by row.
    * @param ties What ties places beside the slots.
+   * @param dirty Optional per-node mask (`1` = modified since last `lay`). Clean subtrees of the
+   *   elimination tree reuse their exact prior factors when the sparsity pattern is unchanged.
    * @returns How many blocks were multiplied.
    */
-  readonly lay: (blocks: Float64Array, ties: ISheetFactor.ITies) => number;
+  readonly lay: (
+    blocks: Float64Array,
+    ties: ISheetFactor.ITies,
+    dirty?: Uint8Array,
+  ) => number;
 
   /**
    * Turn three newtons for each place into the ways that ask for them.

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
+import type { AutoMovieArchetypeViolin } from "../models/music/AutoMovieArchetypeViolin";
 import { BOWED_FORM } from "./BOWED_FORM";
 
 /**

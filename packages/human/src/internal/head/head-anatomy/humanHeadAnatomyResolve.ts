@@ -54,21 +54,29 @@ export function humanHeadAnatomyResolve(
     Object.fromEntries(
       Object.entries(given).filter(([, value]) => value !== undefined),
     ) as Partial<IAutoMovieHumanHeadIdentity>;
-  const likely: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
-    { ...readHumanMeasures(params), stature: S },
-    body.sex,
-    params.body.ageYears,
-  );
-  const length: number = likely.headLength.value;
-  const cephalicIndex: number = given.cephalicIndex ??
-    (100 *
-    likely.headBreadth.value) / length;
+  // The joint survey is needed only for a missing observation.
+  // Use the same positive, finite domain as readHumanMeasures. A
+  // supplied head still goes through the facial consistency checks.
+  let survey: ReturnType<typeof estimateHumanMeasures> | undefined;
+  const likely = (name: "headLength" | "headBreadth" | "headCircumference" | "faceWidth"): number => {
+    survey ??= estimateHumanMeasures(
+      { ...readHumanMeasures(params), stature: S },
+      body.sex,
+      params.body.ageYears,
+    );
+    return survey[name].value;
+  };
+  const observed = (value: number | undefined, name: "headLength" | "headCircumference" | "faceWidth"): number =>
+    typeof value === "number" && value > 0 && value < Infinity ? value : likely(name);
+  const length = observed(given.length, "headLength");
+  const cephalicIndex: number = given.cephalicIndex ?? (100 * likely("headBreadth")) / length;
   const { headLength: [meanLength], headBreadth: [meanBreadth], faceWidth: [meanFace], stature: [meanStature] } = HUMAN_MEASURE_TABLE[body.sex];
-  const lack: number = 1 - S / meanStature!;
+  const profile = estimateHumanHeadProfile(given, params.body.ageYears, k, findings);
+  const jaw = given.mandibularWidth ?? profile.mandibularWidth;
   const { menton: [, meanHeight] }: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[k];
   const height: number = given.height ?? length * meanHeight / meanLength!;
   const sizes: Record<"length" | "breadth" | "height" | "face" | "jaw", number> = {
-    jaw: 1 - JAW.growth[k] * lack + JAW.own[k] * (likely.faceWidth.value / meanFace! - 1 + HUMAN_FACE_GROWTH[body.sex] * lack),
+    jaw: 1,
     length: length / meanLength!,
     breadth: length * cephalicIndex / 100 / meanBreadth!,
     height: height / meanHeight,
@@ -78,12 +86,11 @@ export function humanHeadAnatomyResolve(
     const { mean, along } = HUMAN_HEAD_ANATOMY_FACE[measure];
     return mean[k] * sizes[along];
   }
-  const profile = estimateHumanHeadProfile(
-    given,
-    params.body.ageYears,
-    k,
-    findings,
-  );
+  if (jaw === undefined) {
+    const lack = 1 - S / meanStature!;
+    const width = observed(given.faceWidth, "faceWidth");
+    sizes.jaw = 1 - JAW.growth[k] * lack + JAW.own[k] * (width / meanFace! - 1 + HUMAN_FACE_GROWTH[body.sex] * lack);
+  }
   const faceHeight: number = given.faceHeight ??
     profile.faceHeight ??
     of("faceHeight");
@@ -116,11 +123,11 @@ export function humanHeadAnatomyResolve(
     ...stated,
     length,
     cephalicIndex,
-    circumference: likely.headCircumference.value,
+    circumference: observed(given.circumference, "headCircumference"),
     height,
     faceHeight,
-    faceWidth: given.faceWidth ?? profile.faceWidth ?? likely.faceWidth.value,
-    mandibularWidth: given.mandibularWidth ?? profile.mandibularWidth ?? of("mandibularWidth"),
+    faceWidth: given.faceWidth ?? profile.faceWidth ?? likely("faceWidth"),
+    mandibularWidth: jaw ?? of("mandibularWidth"),
     minimumFrontalWidth:
       given.minimumFrontalWidth ?? profile.minimumFrontalWidth ?? of("minimumFrontalWidth"),
     // A maximum ruler separation is distinct from a lower incisor's displacement.

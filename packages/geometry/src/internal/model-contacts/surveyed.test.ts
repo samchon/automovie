@@ -27,11 +27,24 @@ describe("surveyed", () => {
   });
 
   test("prepares a closed shell once without copying its coordinates for winding moments", () => {
-    const first = (unbalanced: boolean): number => {
+    const first = (unbalanced: boolean): { readonly reads: number; readonly floats: number } => {
       const { mesh, reads } = windingShell(unbalanced);
       const part = surveyed("p", "boxes", mesh);
       const before = reads();
-      assert.deepEqual(part.winding([0.25, 0.625, 0]), { surface: true, inside: false });
+      const OriginalFloat64 = globalThis.Float64Array;
+      let floats: number = 0;
+      globalThis.Float64Array = new Proxy(OriginalFloat64, {
+        construct(target, args, newTarget) {
+          const built = Reflect.construct(target, args, newTarget) as Float64Array;
+          floats += built.length;
+          return built;
+        },
+      });
+      try {
+        assert.deepEqual(part.winding([0.25, 0.625, 0]), { surface: true, inside: false });
+      } finally {
+        globalThis.Float64Array = OriginalFloat64;
+      }
       const prepared = reads();
       assert.ok(prepared > before);
       if (!unbalanced) {
@@ -39,9 +52,32 @@ describe("surveyed", () => {
         assert.ok(!part.winding([2, 0.5, 0.5]).inside);
       }
       assert.equal(reads(), prepared);
-      return prepared - before;
+      return { reads: prepared - before, floats };
     };
-    assert.equal(first(true) - first(false), 3 * 8 * 3);
+    const open = first(true);
+    const closed = first(false);
+    // Both shells read mesh.positions once during preparation; only the open shell allocates FWN moment/position buffers.
+    assert.equal(open.reads, closed.reads);
+    assert.ok(open.floats - closed.floats >= 2 * 3 * 24, `open=${open.floats}, closed=${closed.floats}`);
+  });
+
+  test("defers gap surface preparation until .surface is accessed and caches it", () => {
+    let reads: number = 0;
+    const m: IAutoMovieMesh = mesh([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 2, 0], [0, 1, 2, 0, 4, 3]);
+    Object.defineProperty(m.positions, 0, {
+      get(): number {
+        ++reads;
+        return 0;
+      },
+    });
+    const part: IPlacedContactPart = surveyed("p", "part", m);
+    // 1 bounds read + 2 incident triangles in survey = 3 reads (0 gap-surface reads).
+    assert.equal(reads, 3);
+    const first = part.surface;
+    // Accessing .surface builds the gap hierarchy once (+2 reads for vertex 0 in 2 triangles).
+    assert.equal(reads, 5);
+    assert.strictEqual(part.surface, first);
+    assert.equal(reads, 5);
   });
 
   test("refuses a mesh without triangles by its label", () => {

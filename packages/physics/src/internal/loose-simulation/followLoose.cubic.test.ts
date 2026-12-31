@@ -1,8 +1,11 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigLooseCord, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigLooseCord, IAutoMovieStagedCurve, IAutoMovieWorkObserver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsLooseFollowing } from "../../services/AutoMoviePhysicsLooseFollowing";
+import { swingChain } from "../test/swingChain";
+import { prepareLagMover } from "./prepareLagMover";
+import { readMover } from "./readMover";
 
 type IProps = AutoMoviePhysicsLooseFollowing.IProps;
 
@@ -84,6 +87,81 @@ describe("Closed-form cubic followLoose and stationary span skipping", (): void 
     };
   }
 
+  test("a prepared carrier agrees with the original on both sides of knots and on a retry", (): void => {
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3,
+      times: Float64Array.of(0, 0.25, 1),
+      coefficients: Float64Array.of(0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, -2, 1, 0, 0, 2, 3, 4, 0, 0, 0, 0),
+      terminal: Float64Array.of(5, 4, 3),
+    };
+    const attitude = curve("attitude", [[0, 0.3], [0], [0, 0.9, -0.3], [1]]);
+    for (const path of [place, { ...place, repeats: { count: 2, rise: Float64Array.of(1, 0, 0) } }]) {
+      const mover = { body: 0, link: 0, move: { place: path, attitude } };
+      const read = prepareLagMover(mover, new Float64Array(32));
+      for (const t of [-1, 0, 0.25, 0.8, 0.1, 0.25, 1, 1.25, 2, 0.25])
+        for (const side of ["left", "right", "left"] as const) {
+          const found = readMover(read, null, t, side);
+          assert.deepEqual(found, readMover(mover, null, t, side));
+          found.fill(0);
+        }
+    }
+  });
+
+  test("observes lag comparisons, subdivisions and contact retries without changing the answer", (): void => {
+    const stationary = makeProps([[0], [0], [0]]);
+    const interval = { start: 0, end: 1 / 60 };
+    const moving = { ...makeProps([[0, 1], [0], [0]]), interval };
+    const across = (y: number): IProps => ({
+      ...stationary, interval,
+      led: [{
+        body: 9, link: 0, material: null,
+        solid: { kind: "sphere", id: "ball", material: "stone", radius: 0.1, transform: { position: zero, rotation: { ...zero, w: 1 } } },
+        move: { place: curve("place", [[-0.3, 36], [y], [0]]), attitude: curve("attitude", [[0], [0], [0], [1]]) },
+      }],
+    });
+    // One carrier frame, its seven values and rates, and seven error rows for five points.
+    const errorBytes: number = (18 + 14 + 7 * 5) * 8;
+    const stopped = new Error("stop in a clearance probe");
+    let live: number = 0;
+    let peak: number = 0;
+    let stop: boolean = false;
+    const charges: number[] = [];
+    const work: IAutoMovieWorkObserver = {
+      debit(resource, count = 1) {
+        assert.equal(resource, "operations");
+        charges.push(count);
+        if (stop && live > errorBytes) throw stopped;
+      },
+      reserve(bytes) {
+        live += bytes;
+        peak = Math.max(peak, live);
+        return () => {
+          live -= bytes;
+          assert.ok(live >= 0);
+        };
+      },
+    };
+    function observe(props: IProps): number {
+      charges.length = peak = 0;
+      const actual = AutoMoviePhysicsLooseFollowing.follow(props, work);
+      assert.deepEqual(actual, AutoMoviePhysicsLooseFollowing.follow(props));
+      assert.equal(live, 0);
+      return charges.reduce((sum, value) => sum + value, 0);
+    }
+    assert.equal(observe(stationary), 0);
+    assert.equal(peak, errorBytes);
+    // One comparison, then a whole step and two half steps, with four free points each.
+    assert.equal(observe(moving), 1 + 3 * (1 + 4));
+    assert.deepEqual(charges, [1, 1, 4, 1, 4, 1, 4]);
+    const clear: number = observe(across(2));
+    const crossing = across(-0.5);
+    assert.ok(observe(crossing) > clear);
+    assert.equal(peak, errorBytes + 3 * 5 * 8);
+    stop = true;
+    assert.throws(() => AutoMoviePhysicsLooseFollowing.follow(crossing, work), (error) => error === stopped);
+    assert.equal(live, 0);
+  });
+
   test("skips a stationary 5-second span in one step without 60 Hz polling", (): void => {
     const result = AutoMoviePhysicsLooseFollowing.follow(makeProps([[0], [0], [0]]));
     assert.ok(result.success);
@@ -135,6 +213,101 @@ describe("Closed-form cubic followLoose and stationary span skipping", (): void 
     const off: number = Math.max(...found.places.map((value, k) => Math.abs(value - exact.places[k]!)));
     assert.ok(off <= distance, `${off} m off`);
     assert.ok(found.reads <= most, `${found.reads} readings`);
+  });
+
+  test.each([1e-2, 1e-3, 1e-4])("a chain below a root that speeds up goes by its law to %d m with its distances, and no step stays open", (distance): void => {
+    // Two independent ways to the same law: the followed cord, and one equation for the angle of each link.
+    const lag: number = 0.4;
+    const rates: readonly number[] = [1, 2, 3, 4].map((k) => (2 / lag) * Math.sqrt(4 / k));
+    for (const end of [0.2, 0.7, 2]) {
+      const answer = AutoMoviePhysicsLooseFollowing.follow({
+        ...makeProps([[0, 0, 3, -1], [0, 0, -1, 0.5], [0]], { lag }, zero),
+        interval: { start: 0, end },
+        tolerance: { distance, angle: 0.1, time: 0.0001 },
+      });
+      assert.ok(answer.success, JSON.stringify(!answer.success && answer.errors));
+      assert.deepEqual((answer.warnings ?? []).filter(({ reason }) => reason.includes("of the lag")), []);
+      const { places } = answer.value.end[0]!;
+      const exact = swingChain(rates, 1 / 4, (second) => [6 - 6 * second, -2 + 3 * second], rates.flatMap(() => [0, 0]), 0, end);
+      const root: readonly number[] = [end * end * (3 - end), end * end * (end / 2 - 1), 0];
+      for (let point: number = 1; point <= 4; ++point) {
+        const [off, link]: readonly (readonly number[])[] = [
+          [0, 1, 2].map((axis) => places[3 * point + axis]! - root[axis]! - exact.places[3 * point + axis]!),
+          [0, 1, 2].map((axis) => places[3 * point + axis]! - places[3 * point - 3 + axis]!),
+        ];
+        assert.ok(Math.hypot(...off!) <= distance, `point ${point} is ${Math.hypot(...off!)} m off at second ${end}`);
+        assert.ok(Math.abs(Math.hypot(...link!) - 1 / 4) <= 1e-9, `link ${point} is ${Math.hypot(...link!)} m long at second ${end}`);
+      }
+    }
+  });
+
+  /** What the steps of a request are told to add up to. */
+  function sumOf(answer: ReturnType<typeof AutoMoviePhysicsLooseFollowing.follow>) {
+    return (answer.warnings ?? []).filter(({ expected }) => expected.startsWith("steps whose errors"));
+  }
+
+  test("what all steps add up to is told where it is not proved to stay within the tolerance, and encloses the error", (): void => {
+    const [lag, end]: readonly [number, number] = [0.4, 0.2];
+    const rates: readonly number[] = [1, 2, 3, 4].map((k) => (2 / lag) * Math.sqrt(4 / k));
+    // No step is proved to stay within a billionth of a metre, so all of them together are not either.
+    const answer = AutoMoviePhysicsLooseFollowing.follow({
+      ...makeProps([[0, 0, 3, -1], [0, 0, -1, 0.5], [0]], { lag }, zero),
+      interval: { start: 0, end },
+      tolerance: { distance: 1e-9, angle: 0.1, time: 0.01 },
+    });
+    const told = sumOf(answer);
+    assert.equal(told.length, 1);
+    const [{ kind, severity, value }] = told as [typeof told[number]];
+    assert.deepEqual([kind, severity], ["undecided", "warning"]);
+    assert.ok(Array.isArray(value) && value.length === 3 && value[0] === 0 && value[1] <= end);
+    const metres: number = value[2];
+    assert.ok(metres > 1e-9 && metres < Infinity);
+    const { places } = answer.value!.end[0]!;
+    const exact = swingChain(rates, 1 / 4, (second) => [6 - 6 * second, -2 + 3 * second], rates.flatMap(() => [0, 0]), 0, end);
+    const root: readonly number[] = [end * end * (3 - end), end * end * (end / 2 - 1), 0];
+    for (let point: number = 1; point <= 4; ++point) {
+      const off: number = Math.hypot(...[0, 1, 2].map((axis) => places[3 * point + axis]! - root[axis]! - exact.places[3 * point + axis]!));
+      assert.ok(off <= metres, `point ${point} is ${off} m off, and ${metres} m are told`);
+    }
+  });
+
+  test("a cord at rest tells nothing of a sum, and one that a solid pushes tells that nothing bounds it", (): void => {
+    assert.deepEqual(sumOf(AutoMoviePhysicsLooseFollowing.follow(makeProps([[0], [0], [0]]))), []);
+    // A ball goes through the middle of the hanging cord from second 0.5 on.
+    const props = { ...makeProps([[0], [0], [0]]), interval: { start: 0, end: 1.5 } };
+    const pushed = AutoMoviePhysicsLooseFollowing.follow({
+      ...props,
+      led: [{
+        body: 9, link: 0, material: null,
+        solid: { kind: "sphere", id: "ball", material: "stone", radius: 0.1, transform: { position: zero, rotation: { ...zero, w: 1 } } },
+        move: { place: curve("place", [[-0.6, 1], [-0.5], [0]]), attitude: curve("attitude", [[0], [0], [0], [1]]) },
+      }],
+    });
+    const told = sumOf(pushed);
+    assert.equal(told.length, 1);
+    assert.match(told[0]!.reason, /a solid changes the way of a point/);
+    const { value } = told[0]!;
+    // The ball reaches the cord with its own radius and half of the cord at second 0.496.
+    assert.ok(Array.isArray(value) && value.length === 2 && value[1] > 0.4 && value[1] < 0.6);
+  });
+
+  test("a cord that changes its length while it follows keeps the new distances, and its open error is told", (): void => {
+    const answer = AutoMoviePhysicsLooseFollowing.follow({
+      ...makeProps([[0, 0, 1], [0], [0]], { lag: 0.4 }, zero),
+      interval: { start: 0, end: 0.5 },
+      changes: [{
+        type: "shape", statement: 1, part: { body: 0, link: null, loose: 0 },
+        rest: Float64Array.from([0, 1, 2, 3, 4].flatMap((k) => [0, -k / 5, 0])), during: { start: 0.1, end: 0.4 },
+      }],
+    });
+    const open = (answer.warnings ?? []).filter(({ reason }) => reason.includes("of the lag"));
+    assert.equal(open.length, 1);
+    assert.match(open[0]!.reason, /only estimated/);
+    const { places } = answer.value.end[0]!;
+    for (let point: number = 1; point <= 4; ++point) {
+      const link: number = Math.hypot(...[0, 1, 2].map((axis) => places[3 * point + axis]! - places[3 * point - 3 + axis]!));
+      assert.ok(Math.abs(link - 1 / 5) <= 1e-9, `link ${point} is ${link} m long`);
+    }
   });
 
   test("does not skip a multi-piece curve whose endpoints and thirds return to zero", (): void => {

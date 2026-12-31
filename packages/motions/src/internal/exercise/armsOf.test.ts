@@ -19,7 +19,7 @@ const indexOf = (side: "left" | "right", poses: readonly IExerciseCourse.IPose[]
 
 const BODY = exerciseBody({
   body: "a", stood: STAGE_START, ground: onPart("floor", "top"), side: "right",
-  count: undefined, alternates: false, expanded: false, order: undefined, on: { site: onPart("floor", "top") },
+  count: 1, alternates: false, expanded: false, order: undefined, on: { site: onPart("floor", "top") },
 });
 
 describe("The hands of an exercise", (): void => {

@@ -5,6 +5,8 @@ import type { IFullFrame } from "../raster-processing/IFullFrame";
 import { createFullFrame } from "../raster-processing/createFullFrame";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import { collectSceneVisibilityOverrides } from "../visibility/collectSceneVisibilityOverrides";
+import { withScopedVisibility } from "../visibility/withScopedVisibility";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import type { IPanoramaFrame } from "./IPanoramaFrame";
 import { PANORAMA_FRAMES } from "./PANORAMA_FRAMES";
@@ -64,17 +66,24 @@ export function drawPanorama(
       renderer.autoClear = autoClear;
     },
   ];
+  const panoramaOverrides = collectSceneVisibilityOverrides(
+    scene,
+    camera,
+    "beauty",
+  );
   try {
-    for (const [index, { camera: view, turn }] of camera.views().entries()) {
-      renderer.autoClear = true;
-      renderer.setRenderTarget(target);
-      draw(view, width, height);
-      if (index === 0) release.push(keepShadows(scene));
-      full.quad.material.uniforms.uTurn!.value = turn;
-      renderer.setRenderTarget(prior);
-      renderer.autoClear = false;
-      renderer.render(full.frame, full.camera);
-    }
+    withScopedVisibility(panoramaOverrides, (): void => {
+      for (const [index, { camera: view, turn }] of camera.views().entries()) {
+        renderer.autoClear = true;
+        renderer.setRenderTarget(target);
+        draw(view, width, height);
+        if (index === 0) release.push(keepShadows(scene));
+        full.quad.material.uniforms.uTurn!.value = turn;
+        renderer.setRenderTarget(prior);
+        renderer.autoClear = false;
+        renderer.render(full.frame, full.camera);
+      }
+    });
   } catch (error) {
     // A renderer that failed may never draw again, so nothing is kept for it.
     release.push(() => disposePanoramaFrame(renderer));

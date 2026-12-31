@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
+import type { AutoMovieArchetypeWashingMachine } from "../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 
 /** Authored colors of a washing machine; none was matched to a product. */

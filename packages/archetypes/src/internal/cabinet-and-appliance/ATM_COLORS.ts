@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
+import type { AutoMovieArchetypeAtm } from "../models/architecture/structure/AutoMovieArchetypeAtm";
 
 /** Authored colors of a cash machine; none was matched to a product. */
 export const ATM_COLORS: Readonly<

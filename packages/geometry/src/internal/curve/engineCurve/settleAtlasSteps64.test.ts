@@ -79,12 +79,54 @@ describe("settleAtlasSteps64", (): void => {
     );
   });
 
-  test("refuses a chart that leaves the numbers", (): void => {
+  test("refuses a chart whose distance from its chord leaves binary64", (): void => {
+    // The middle lies twice the largest number away from both ends.
     const patch: Patch = {
       ...quarter({ deviationMm: 1 }, 1),
-      evaluate: () => ({ point: [NaN, 0, 0], du: [1, 0, 0], dv: [0, 1, 0] }),
+      evaluate: (u) => ({
+        point: [u === 0.5 ? Number.MAX_VALUE : -Number.MAX_VALUE, 0, 0],
+        du: [1, 0, 0],
+        dv: [0, 1, 0],
+      }),
     };
     assert.throws(() => settleAtlasSteps64(patch, 100), /finite/);
+  });
+
+  test("divides an S-shaped line that crosses its chord in the middle", (): void => {
+    const height: number = 100;
+    const deviationMm: number = 1;
+    // The line leaves its chord by up to height / (6 sqrt(3)), but not at the middle.
+    const rise = (u: number): number => height * u * (1 - u) * (1 - 2 * u);
+    const { u, kept } = settleAtlasSteps64({
+      ...quarter({ deviationMm }, 1),
+      evaluate: (s, v) => ({ point: [1000 * s, rise(s), 500 * v], du: [1000, 0, 0], dv: [0, 0, 500] }),
+    }, 100_000);
+    assert.equal(kept, true);
+    let farthest: number = 0;
+    for (let k: number = 0; k < u; ++k)
+      for (let i: number = 1; i < 32; ++i) {
+        const share: number = i / 32;
+        const chord: number = (1 - share) * rise(k / u) + share * rise((k + 1) / u);
+        farthest = Math.max(farthest, Math.abs(rise((k + share) / u) - chord));
+      }
+    assert.ok(farthest <= deviationMm, `${u} intervals leave ${farthest}`);
+  });
+
+  test("divides a saddle whose lattice lines are straight", (): void => {
+    const height: number = 100;
+    const deviationMm: number = 1.1;
+    const saddle = (stepsU: Patch["stepsU"], stepsV: Patch["stepsV"], maxVertices: number = 100_000) => {
+      const { u, v, kept } = settleAtlasSteps64({
+        ...quarter(stepsU, stepsV),
+        evaluate: (s, t) => ({ point: [1000 * s, height * s * t, 500 * t], du: [1000, 0, 0], dv: [0, 0, 500] }),
+      }, maxVertices);
+      return [u, v, kept];
+    };
+    // The diagonal of one cell lies height / (4 u v) away from the surface at its middle.
+    const cells: number = height / 4 / deviationMm;
+    assert.deepEqual(saddle({ deviationMm }, 1), [Math.ceil(cells), 1, true]);
+    assert.deepEqual(saddle({ deviationMm }, { deviationMm }), [Math.ceil(Math.sqrt(cells)), Math.ceil(Math.sqrt(cells)), true]);
+    assert.deepEqual(saddle({ deviationMm }, 1, 10), [1, 1, false]);
   });
 
   test("reads each chord endpoint coordinate once without per-point map(Math.abs) (NM69)", (): void => {

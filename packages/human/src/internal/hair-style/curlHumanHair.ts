@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
@@ -52,7 +52,7 @@ export function curlHumanHair(
       line[3 * k + 2]!,
     ];
     const turn: number = 2 * Math.PI * arcs[k]! / helix.pitch + phase;
-    const wide: number = helix.radius * U.smoothstepBetween(0, open, arcs[k]!);
+    const wide: number = helix.radius * AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, open, arcs[k]!);
     const room: number = y! > shell.base
       ? Math.max(
           0,

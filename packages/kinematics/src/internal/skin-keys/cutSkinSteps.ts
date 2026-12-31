@@ -23,7 +23,14 @@ export function cutSkinSteps({ motion, body, interval, longest }: {
   readonly longest: number;
 }): readonly ISkinSteps[] {
   const { exists: lives }: IAutoMovieStagedBody = motion.bodies[body]!;
-  return cut(interval, lives.flatMap(({ start, end }) => [start, end]))
+  // The outgoing value of a cut curve can change without a next cubic.
+  // Keep the two sides distinct even if every coefficient is constant.
+  const terminals: number[] = [];
+  for (const index of motion.bodies[body]!.coordinates) {
+    const curve = motion.curves[index];
+    if (curve?.terminal !== undefined) terminals.push(curve.times.at(-1)!);
+  }
+  return cut(interval, [...lives.flatMap(({ start, end }) => [start, end]), ...terminals])
     .filter(({ start, end }) => lives.some((life) => life.start <= start && life.end >= end))
     .flatMap((whole): readonly ISkinSteps[] => {
       const { jumps } = prepareTravel({

@@ -16,8 +16,8 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
    * cell's parameter polygon. Boundary owners supply positions; all conflicting
    * incident charts are omitted before emission, while distinct chart normal
    * fans remain separate. Callbacks and their input coefficients must remain
-   * immutable for the call's lifetime. This fixed lattice has no
-   * field-to-triangle error or G1/immersion certificate. A nonlinear
+   * immutable for the call's lifetime. Only charts with derivative bounds
+   * can certify field error. G1 and immersion remain open. A nonlinear
    * restriction declares both parameterize and localize. Their values are
    * checked on the finite schedule, not certified over the continuous domain.
    * Original local addresses are retained for a restriction's own requests, so
@@ -58,8 +58,8 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
    * cell's parameter polygon. Boundary owners supply positions; all conflicting
    * incident charts are omitted before emission, while distinct chart normal
    * fans remain separate. Callbacks and their input coefficients must remain
-   * immutable for the call's lifetime. This fixed lattice has no
-   * field-to-triangle error or G1/immersion certificate. A nonlinear
+   * immutable for the call's lifetime. Only charts with derivative bounds
+   * can certify field error. G1 and immersion remain open. A nonlinear
    * restriction declares both parameterize and localize. Their values are
    * checked on the finite schedule, not certified over the continuous domain.
    * Original local addresses are retained for a restriction's own requests, so
@@ -76,8 +76,7 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      */
     mesh: IAutoMovieMesh;
     /**
-     * Ordered omission, resource and normal qualifications, always including
-     * the unproved field-approximation and continuity limitations.
+     * Ordered omission, resource, approximation and normal qualifications.
      */
     diagnostics: string[];
     /**
@@ -85,11 +84,40 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      * rejected by canonical-boundary conflicts.
      */
     retainedPatches: string[];
+    /** One field-to-triangle verdict per retained chart in the same order. */
+    accuracy: IAccuracy[];
     /**
      * Actual emitted and omitted work counts; none is a proof of approximation
      * accuracy or surface embedding.
      */
     counts: IResultCounts;
+  }
+
+  /** Distance from the generating field to the published mesh at matching parameters. */
+  export interface IAccuracy {
+    /** Retained chart identity. */
+    id: string;
+    /**
+     * Proven meets every requested deviation. Bounded gives an enclosure for
+     * fixed counts without a target. Sampled means no bounds were supplied.
+     * Undecided covers a missing face, an unrepresentable bound or a bound
+     * above the target, which alone does not prove a violation.
+     */
+    type: "sampled" | "bounded" | "undecided" | "proven";
+    /** Upper bound in mm, or null without finite coverage of the whole chart. */
+    errorBoundMm: number | null;
+  }
+
+  /** Outward bounds in mm over the entire closed unit chart, including its edges. */
+  export interface IBounds {
+    /** Upper bound on the norm of the second u partial. @minimum 0 */
+    uu: number;
+    /** Upper bound on the norm of the mixed partial. @minimum 0 */
+    uv: number;
+    /** Upper bound on the norm of the second v partial. @minimum 0 */
+    vv: number;
+    /** Upper bound on Euclidean error of evaluate().point before boundary replacement. @minimum 0 */
+    pointErrorMm: number;
   }
 
   /** The counts object of {@link IResult}. */
@@ -103,7 +131,7 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      * vertices at shared physical points.
      */
     vertices: number;
-    /** Number of retained finite positive-area triangles. */
+    /** Number of retained triangles, whose published corners are not collinear. */
     triangles: number;
     /**
      * Samples whose chart partial cross product could not supply a finite
@@ -115,7 +143,7 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      * the published unit direction.
      */
     limitingNormals: number;
-    /** Proposed faces omitted for a zero or nonfinite cross-product magnitude. */
+    /** Proposed faces omitted because their published corners are exactly collinear. */
     zeroAreaTriangles: number;
   }
 
@@ -130,13 +158,14 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      */
     id: string;
     /**
-     * Intervals of the lattice along u: a whole count of at least 1 where the
-     * count is part of the design, or the deviation that the fewest intervals
-     * keep. `maxVertices` bounds the whole mesh.
+     * A positive integer count along u or a requested deviation from which
+     * to derive it. `maxVertices` bounds the whole mesh.
      */
     stepsU: number | IDeviation;
     /** Intervals of the lattice along v, stated like those along u. */
     stepsV: number | IDeviation;
+    /** Supply for a twice continuously differentiable field. Omit for sampling alone. */
+    bounds?: IBounds;
     /**
      * Read the same immutable chart at unit coordinates u and v; return finite
      * millimetre position and first partials. Callback failures omit the
@@ -156,8 +185,9 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
   /** The accuracy from which a count of intervals follows. */
   export interface IDeviation {
     /**
-     * Permitted distance between the chart and its cells, millimetres. It is
-     * read at the middle of each chord, half of it along each way.
+     * Permitted field error in mm. With bounds the smaller requested deviation
+     * governs the entire chart. Otherwise chord and twist samples can miss
+     * features between readings.
      *
      * @exclusiveMinimum 0
      */

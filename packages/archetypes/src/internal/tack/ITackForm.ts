@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import type { IDeclareQuadrupedBodyProps } from "../quadruped-anatomy/IDeclareQuadrupedBodyProps";
 
 /** What one piece of tack adds to an animal's declaration. */
@@ -26,4 +26,9 @@ export interface ITackForm<
   measures?: Readonly<
     Record<string, { readonly value: number; readonly limit: IAutoMovieModelLimit }>
   >;
+}
+
+export namespace ITackForm {
+  /** A fitting or size whose measures the compiler binds in the wearer's draw. */
+  export type Bound<T> = IAutoMovieModelDeclaration.IBind<T, string>;
 }

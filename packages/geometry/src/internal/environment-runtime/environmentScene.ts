@@ -1,6 +1,7 @@
 import type { IAutoMovieEnvironmentCollisionShape } from "@automovie/interface";
 
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { prepareEnvironmentScene } from "./prepareEnvironmentScene";
 
 /**
  * List what a body meets in an environment at a second: every solid, and the
@@ -13,19 +14,5 @@ export function environmentScene(
   { patches, grounds, collisions }: Pick<IEnvironmentState, "patches" | "grounds" | "collisions">, at: number,
   moved: ReadonlyMap<string, readonly IAutoMovieEnvironmentCollisionShape[]>,
 ): readonly IAutoMovieEnvironmentCollisionShape[] {
-  const keyOf = (spaceId: string, surfaceId: string): string => JSON.stringify([
-    spaceId,
-    surfaceId,
-  ]);
-  const open: ReadonlySet<string> = new Set([
-    ...patches
-      .filter(({ walkable, support }) => walkable && (support.availableStart === null || support.availableStart <= at))
-      .map(({ support }) => keyOf(support.spaceId, support.surfaceId)),
-    // Not every ground of a model lies in its place at rest.
-    ...grounds
-      .filter(({ walkable, surface: { availableStart } }) => walkable && (availableStart ?? -Infinity) <= at)
-      .map(({ entryId, spaceId, surface }) => keyOf(spaceId, entryId + "/" + surface.id)),
-  ]);
-  return [...collisions.filter(({ entryId }) => !moved.has(entryId)), ...[...moved.values()].flat()]
-    .filter(({ geometry }) => geometry.kind !== "ground" || open.has(keyOf(geometry.spaceId, geometry.surfaceId)));
+  return prepareEnvironmentScene({ patches, grounds, collisions })(at, moved);
 }

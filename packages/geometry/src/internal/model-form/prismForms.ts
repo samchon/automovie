@@ -15,11 +15,19 @@ const SIDES: readonly (readonly number[])[] = [
 /**
  * The convex cells of a prism, the corners of one end before those of the other: one where
  * its sides are flat, else its tetrahedra. A cell without a volume is left out.
+ *
+ * When a caller (such as `stretchForms`) has already built the prism's convex hull and
+ * decided side flatness at its tolerance, passing `known` reuses that hull and decision
+ * without rebuilding a duplicate hull.
  */
-export function prismForms(prism: readonly IAutoMovieVector3[]): IModelForm[] {
-  const cell: IModelForm | null = convexCell(prism);
+export function prismForms(
+  prism: readonly IAutoMovieVector3[],
+  known?: { readonly cell: IModelForm | null; readonly flat: boolean },
+): IModelForm[] {
+  const cell: IModelForm | null = known ? known.cell : convexCell(prism);
   if (cell === null) return [];
-  return flatSided(cell, prism, SIDES)
+  const flat: boolean = known ? known.flat : flatSided(cell, prism, SIDES);
+  return flat
     ? [cell]
     : PRISM_TETRAHEDRA.flatMap((corners): IModelForm[] => {
         const part: IModelForm | null = convexCell(

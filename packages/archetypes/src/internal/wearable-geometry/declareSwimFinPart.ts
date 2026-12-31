@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
+import type { AutoMovieArchetypeSwimFin } from "../models/props/equipment/AutoMovieArchetypeSwimFin";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -82,7 +82,15 @@ export function declareSwimFinPart(
         blade: boxPiece([width, bladeThickness, length], {
           matter: "rubber",
           color: colors.blade,
-          at: [0, times(0.5, bladeThickness), plus(soleFrontZ, times(0.5, length))],
+          at: [0, times(0.5, bladeThickness), soleFrontZ],
+          mount: [0, 0, times(-0.5, length)],
+          sites: {
+            blade: {
+              at: [0, times(0.5, bladeThickness), 0],
+              surface: { type: "rectangle", width, depth: length },
+              matter: "rubber",
+            },
+          },
           ...(params.sheet !== undefined
             ? { yields: { type: "sheet", along: "z", ...params.sheet } }
             : {}),
@@ -91,11 +99,6 @@ export function declareSwimFinPart(
       FITTING_DETAILS.swimFin,
     ),
     sites: {
-      blade: {
-        at: [0, bladeThickness, plus(soleFrontZ, times(0.5, length))],
-        surface: { type: "rectangle", width, depth: length },
-        matter: "rubber",
-      },
       root: {
         at: [0, times(0.5, bladeThickness), soleFrontZ],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,

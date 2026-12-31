@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { dressModel } from "../detail-forms/dressModel";
@@ -31,7 +31,7 @@ export function createHandgunArchetype(
   params: AutoMovieArchetypeHandgun.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const { detail, ...fixed } = params;
+  const { detail, load, ...fixed } = params;
   const { fullSize, compact, revolver, flintlock } = HANDGUN_MODELS;
   const g17 = HANDGUN_SIGHTS.g17!;
   const g19 = HANDGUN_SIGHTS.g19!;
@@ -116,7 +116,16 @@ export function createHandgunArchetype(
     family: "handgun",
     units: HANDGUN_UNITS,
     seed,
-    fixed,
+    fixed: { ...fixed, ...(params.loaded === true && { load }) },
+    ...(params.loaded === true && {
+      laws: { load: HANDGUN_AMMUNITION[params.frame] },
+      limits: {
+        load: {
+          unit: "kg", minimum: 0, maximum: null,
+          source: "A load cannot subtract weight from the empty frame.",
+        },
+      } as const,
+    }),
     choices: {
       frame: {
         value: params.frame,
@@ -249,10 +258,7 @@ export function createHandgunArchetype(
     },
   };
 
-  const rounds: number =
-    params.loaded === true
-      ? (params.load ?? HANDGUN_AMMUNITION[params.frame])
-      : 0;
+  const rounds = params.loaded === true ? { dimension: "load" } as const : undefined;
   const build = { ...HANDGUN_ACTIONS_SIZES, ...params.build };
   const colors = { ...HANDGUN_COLORS, ...params.colors };
   const model = params.frame === "revolver"

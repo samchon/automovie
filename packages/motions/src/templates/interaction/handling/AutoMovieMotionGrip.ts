@@ -11,6 +11,9 @@ export namespace AutoMovieMotionGrip {
   /** Which digits of whose hand close on what, how deep they press and when they open. */
   export type ICloses = grip.ICloses;
 
+  /** A cupped opening for the selected digits, with simultaneous closure and no thumb opposition. */
+  export const CUPPED = grip.CUPPED;
+
   /** A shape that a hand often takes. */
   export type Shape = grip.Shape;
 

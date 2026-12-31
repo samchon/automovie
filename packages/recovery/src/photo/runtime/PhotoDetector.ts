@@ -1,9 +1,8 @@
+import { loadPhotoSession } from "../../internal/photo-runtime/photo-detector/loadPhotoSession";
 import { openPhotoDetector } from "../../internal/photo-runtime/photo-detector/openPhotoDetector";
-import { openPhotoWorker } from "../../internal/photo-runtime/photo-detector/openPhotoWorker";
 import { PHOTO_MODEL_SET } from "../../internal/photo-runtime/photo-model/PHOTO_MODEL_SET";
-import { photoRuntimeUrl } from "../../internal/photo-runtime/photo-model/photoRuntimeUrl";
 import { findPhotoSegmenter } from "../../internal/photo-runtime/photo-segment/findPhotoSegmenter";
-import { runPhotoSegmentWorker } from "../../internal/photo-runtime/photo-segment/runPhotoSegmentWorker";
+import { runPhotoSegment } from "../../internal/photo-runtime/photo-segment/runPhotoSegment";
 import { selectPhotoHair } from "../../internal/photo-runtime/photo-segment/selectPhotoHair";
 import type { IPhotoDetectorResult } from "./structures/IPhotoDetectorResult";
 import type { IPhotoDetectorSession } from "./structures/IPhotoDetectorSession";
@@ -28,22 +27,10 @@ export namespace PhotoDetector {
     signal?: AbortSignal,
     set: IPhotoModelSet = PHOTO_MODEL_SET,
   ): Promise<IPhotoDetectorResult<IPhotoDetectorSession>> {
+    const submitted: IPhotoModelSet = structuredClone(set);
     return openPhotoDetector(
-      (stop: AbortSignal) => {
-        const url: URL = photoRuntimeUrl(models, "PhotoWorker.js");
-        return openPhotoWorker(
-          new Worker(url, { type: "module" }),
-          {
-            type: "open",
-            models: new URL(".", url).href,
-            backend,
-            set,
-          },
-          stop,
-        );
-      },
+      (stop: AbortSignal) => loadPhotoSession({ models, backend, set: submitted }, stop),
       signal,
-      backend,
     );
   }
 
@@ -51,12 +38,12 @@ export namespace PhotoDetector {
    * Give every pixel of a photo a class of one segmenter.
    *
    * The photo keeps its proportions whatever input the model has. Each call
-   * loads the model into a worker of its own and releases it afterwards.
+   * opens its own model and releases it after inference.
    *
    * @param id The segmenter's name in the set.
    * @param frame The photo, of any size.
    * @param models The directory the installer wrote, on the page's origin.
-   * @param signal Aborting ends the worker.
+   * @param signal Aborting cancels the request.
    * @param set The set that describes the segmenter, by default the packaged one.
    * @param backend The backend to run. The CPU settles equal values the same way
    *   on every device.
@@ -70,7 +57,7 @@ export namespace PhotoDetector {
     set: IPhotoModelSet = PHOTO_MODEL_SET,
     backend: PhotoDetectorBackend = "cpu",
   ): Promise<IPhotoSegmentation> {
-    return runPhotoSegmentWorker(
+    return runPhotoSegment(
       frame,
       models,
       findPhotoSegmenter(set, id),
@@ -86,7 +73,7 @@ export namespace PhotoDetector {
    *
    * @param frame The photo.
    * @param models The directory the installer wrote, on the page's origin.
-   * @param signal Aborting ends the worker.
+   * @param signal Aborting cancels the request.
    * @param set A set whose segmenter `hair` has a class `hair`.
    */
   export async function hair(

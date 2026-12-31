@@ -201,70 +201,82 @@ export function factorRecoveryMapSparseJointStep(
   function eliminateSparse(
     amount: number,
     collectDenseRows: boolean,
+    prior?: IEliminatedSparse,
   ): IEliminatedSparse {
     const sqrtAmount: number = amount > 0 ? Math.sqrt(amount) : 0;
-    const reuseDamped: boolean = amount > 0 && !collectDenseRows;
+    const reuseDamped: boolean = prior !== undefined;
     const triangular: Float64Array[] = reuseDamped
       ? dampedTriangularBuf
       : new Array<Float64Array>(blocks.length);
     const schur: Float64Array = reuseDamped
-      ? dampedSchurBuf.fill(0)
+      ? dampedSchurBuf
       : new Float64Array(cameraWidth * cameraWidth);
     const schurRhs: Float64Array = reuseDamped
-      ? dampedSchurRhsBuf.fill(0)
+      ? dampedSchurRhsBuf
       : new Float64Array(cameraWidth);
+    if (prior !== undefined) {
+      schur.set(prior.schur);
+      schurRhs.set(prior.schurRhs);
+    }
     const reducedRows: number[][] | null = collectDenseRows ? [] : null;
     const reducedRight: number[] | null = collectDenseRows ? [] : null;
 
     for (let bIdx: number = 0; bIdx < blocks.length; bIdx++) {
       const block: IRecoveryMapSparseBlock = blocks[bIdx]!;
       const activeCols: Int32Array = blockActiveCols[bIdx]!;
-      const obsLocalStarts: Int32Array = blockObsLocalStarts[bIdx]!;
       const m: number = activeCols.length;
       const localWidth: number = 3 + m + 1;
-      const obsCount: number = block.observationCount;
-      const rLen: number = obsCount * 2;
+      const rLen: number = reuseDamped ? 3 : block.observationCount * 2;
       const totalRows: number = amount > 0 ? rLen + 3 : rLen;
       const needed: number = totalRows * localWidth;
       if (elimWork.length < needed) elimWork = new Float64Array(needed);
       const work: Float64Array = elimWork;
-      work.fill(0, 0, needed);
+      // The previous residual rows have no point coefficients. Only the
+      // three pivot rows participate when we append the damping rows.
+      if (prior !== undefined) {
+        work.set(prior.triangular[bIdx]!);
+        work.fill(0, 3 * localWidth, needed);
+      } else {
+        const obsLocalStarts: Int32Array = blockObsLocalStarts[bIdx]!;
+        const obsCount: number = block.observationCount;
+        work.fill(0, 0, needed);
 
-      const pScales: Float64Array = pointScales[bIdx]!;
-      const invPs0: number = 1 / pScales[0]!;
-      const invPs1: number = 1 / pScales[1]!;
-      const invPs2: number = 1 / pScales[2]!;
-      const pRows: Float64Array = block.pointRows;
-      const camVals: Float64Array = block.cameraValues;
+        const pScales: Float64Array = pointScales[bIdx]!;
+        const invPs0: number = 1 / pScales[0]!;
+        const invPs1: number = 1 / pScales[1]!;
+        const invPs2: number = 1 / pScales[2]!;
+        const pRows: Float64Array = block.pointRows;
+        const camVals: Float64Array = block.cameraValues;
 
-      for (let o: number = 0; o < obsCount; o++) {
-        const r0: number = o * 2;
-        const r1: number = r0 + 1;
-        const off0: number = r0 * localWidth;
-        const off1: number = r1 * localWidth;
-        const pOff0: number = r0 * 3;
-        const pOff1: number = r1 * 3;
-        work[off0] = pRows[pOff0]! * invPs0;
-        work[off0 + 1] = pRows[pOff0 + 1]! * invPs1;
-        work[off0 + 2] = pRows[pOff0 + 2]! * invPs2;
-        work[off1] = pRows[pOff1]! * invPs0;
-        work[off1 + 1] = pRows[pOff1 + 1]! * invPs1;
-        work[off1 + 2] = pRows[pOff1 + 2]! * invPs2;
+        for (let o: number = 0; o < obsCount; o++) {
+          const r0: number = o * 2;
+          const r1: number = r0 + 1;
+          const off0: number = r0 * localWidth;
+          const off1: number = r1 * localWidth;
+          const pOff0: number = r0 * 3;
+          const pOff1: number = r1 * 3;
+          work[off0] = pRows[pOff0]! * invPs0;
+          work[off0 + 1] = pRows[pOff0 + 1]! * invPs1;
+          work[off0 + 2] = pRows[pOff0 + 2]! * invPs2;
+          work[off1] = pRows[pOff1]! * invPs0;
+          work[off1 + 1] = pRows[pOff1 + 1]! * invPs1;
+          work[off1 + 2] = pRows[pOff1 + 2]! * invPs2;
 
-        const camSize: number = block.cameraSizes[o]!;
-        if (camSize > 0) {
-          const camOffset: number = block.cameraOffsets[o]!;
-          const localStart: number = 3 + obsLocalStarts[o]!;
-          const valStart: number = block.cameraValueStarts[o]!;
-          for (let c: number = 0; c < camSize; c++) {
-            const invScale: number = 1 / cameraScales[camOffset + c]!;
-            work[off0 + localStart + c] = camVals[valStart + c]! * invScale;
-            work[off1 + localStart + c] =
-              camVals[valStart + camSize + c]! * invScale;
+          const camSize: number = block.cameraSizes[o]!;
+          if (camSize > 0) {
+            const camOffset: number = block.cameraOffsets[o]!;
+            const localStart: number = 3 + obsLocalStarts[o]!;
+            const valStart: number = block.cameraValueStarts[o]!;
+            for (let c: number = 0; c < camSize; c++) {
+              const invScale: number = 1 / cameraScales[camOffset + c]!;
+              work[off0 + localStart + c] = camVals[valStart + c]! * invScale;
+              work[off1 + localStart + c] =
+                camVals[valStart + camSize + c]! * invScale;
+            }
           }
+          work[off0 + 3 + m] = block.right[r0]!;
+          work[off1 + 3 + m] = block.right[r1]!;
         }
-        work[off0 + 3 + m] = block.right[r0]!;
-        work[off1 + 3 + m] = block.right[r1]!;
       }
 
       if (amount > 0) {
@@ -277,7 +289,7 @@ export function factorRecoveryMapSparseJointStep(
       // the 3 + m + 1 active columns using exact IEEE-754 Math.sqrt.
       for (let col: number = 0; col < 3; col++) {
         const pivotOff: number = col * localWidth;
-        for (let row: number = totalRows - 1; row > col; row--) {
+        for (let row: number = totalRows - 1; row > (reuseDamped ? 2 : col); row--) {
           const curOff: number = row * localWidth;
           const b: number = work[curOff + col]!;
           if (b === 0) continue;
@@ -449,8 +461,8 @@ export function factorRecoveryMapSparseJointStep(
   ): IRecoveryLeastSquaresStep<IAutoMovieRecoveryMapJointStep> {
     if (damping < 0)
       throw new Error("camera-map: nonnegative damping required");
-    const eliminated: IEliminatedSparse =
-      damping > 0 ? eliminateSparse(damping, false) : original;
+    let eliminated: IEliminatedSparse =
+      damping > 0 ? eliminateSparse(damping, false, original) : original;
 
     let cameras: readonly number[];
     if (cameraWidth === 0) {
@@ -519,9 +531,9 @@ export function factorRecoveryMapSparseJointStep(
       if (solvedDamped !== null) {
         cameras = solvedDamped;
       } else {
-        const exact: IEliminatedSparse = eliminateSparse(damping, true);
+        eliminated = eliminateSparse(damping, true);
         cameras = factorRecoveryDesignStep(
-          { rows: exact.reducedRows!, right: exact.reducedRight! },
+          { rows: eliminated.reducedRows!, right: eliminated.reducedRight! },
           0,
           budget,
         ).solve(0).step;

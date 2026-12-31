@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
+import type { AutoMovieArchetypePolearm } from "../models/weapons/AutoMovieArchetypePolearm";
 
 /**
  * What a head's shape measures where its author says nothing, metres and

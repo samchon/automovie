@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryMetaball } from "../../geometry/surface/AutoMovieGeometryMetaball";
-import { hypotBinary64 } from "../binary64/binary64Operations";
+import { unit } from "../vectors/tuple3/unit";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { evaluateMetaball } from "./evaluateMetaball";
 
@@ -14,13 +14,20 @@ export function sampleMetaball(
   point: Readonly<AutoMovieVector3Tuple>,
 ): AutoMovieGeometryMetaball.ISample {
   const gradient: AutoMovieVector3Tuple = [0, 0, 0];
-  const density: number = evaluateMetaball(root, point, gradient);
-  const [gx, gy, gz]: AutoMovieVector3Tuple = gradient;
-  const length: number = hypotBinary64(gx, gy, gz);
+  let direction: AutoMovieVector3Tuple = gradient;
+  const density: number = evaluateMetaball(root, point, gradient, undefined, (scaled): void => {
+    direction = scaled;
+  });
+  const normal: AutoMovieVector3Tuple | null = unit(direction);
+  if (normal !== null) {
+    normal[0] = -normal[0];
+    normal[1] = -normal[1];
+    normal[2] = -normal[2];
+  }
   return {
     density,
     gradient,
-    normal: length === 0 ? null : [-gx / length, -gy / length, -gz / length],
-    stationaryThreshold: length === 0 && density === 1,
+    normal,
+    stationaryThreshold: normal === null && density === 1,
   };
 }

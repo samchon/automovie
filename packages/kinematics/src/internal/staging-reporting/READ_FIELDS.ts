@@ -96,6 +96,7 @@ export const READ_FIELDS: Readonly<Record<IAutoMovieResolvedStatement["statement
   ],
   release: ["during", "body", "joints", "toward"],
   replace: ["at", "ends", "begins"],
+  set: ["occurrence", "axis", "to", "at"],
   lock: ["during", "coordinates", "while"],
   cut: ["during", "body", "loose", "along"],
   shape: ["during", "body", "loose", "rest"],

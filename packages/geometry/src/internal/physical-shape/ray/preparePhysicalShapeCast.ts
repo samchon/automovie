@@ -1,17 +1,14 @@
 import type {
   IAutoMoviePhysicalShape,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicalShapeRay } from "../../../physics/collision/AutoMovieGeometryPhysicalShapeRay";
-import { inverse } from "../../rotation/quaternion/inverse";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { normalize } from "../../vectors/vector3/normalize";
-import { subtract } from "../../vectors/vector3/subtract";
-import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
 import { preparePhysicalShapeSpan } from "./preparePhysicalShapeSpan";
+import { prepareRayFrame } from "./prepareRayFrame";
+import { rayPointCancels } from "./rayPointCancels";
 import { readRaySpan } from "./readRaySpan";
 
 /**
@@ -27,28 +24,36 @@ export function preparePhysicalShapeCast(
   const span: ReturnType<typeof preparePhysicalShapeSpan> = preparePhysicalShapeSpan(
     shape,
   );
-  const place = preparePhysicalShapeFrame(shape);
+  const local = snapshot(shape.transform);
   return (pose) => {
-    const { centre, rotation } = place(pose);
-    const back: IAutoMovieQuaternion = inverse(rotation);
+    const body = snapshot(pose);
+    const frame = prepareRayFrame(local, body);
     return (from, direction, reach) => {
-      const along: IAutoMovieVector3 = normalize(direction);
+      const along: IAutoMovieVector3 = { x: direction.x, y: direction.y, z: direction.z };
+      const origin: IAutoMovieVector3 = { x: from.x, y: from.y, z: from.z };
+      const { from: start, along: way, line } = frame(origin, along);
+      // The exact path retains the original direction. Compare reach in
+      // metres only after clipping the interval in that parameter.
+      const limit: number = line ? Infinity : reach;
+      let hit = span(start, way, limit, false, line);
+      if (hit && !hit.entry && hit.enter > 0 && rayPointCancels(origin, along, hit.enter))
+        hit = span(start, way, limit, true, line);
       const contact: AutoMovieGeometryPhysicalShapeRay.IContact | undefined =
-        readRaySpan(
-          span(
-            rotateVector(back, subtract(from, centre)),
-            rotateVector(back, along),
-          ),
-          from,
-          along,
-          reach,
-        );
+        readRaySpan(hit, origin, along, reach);
       return (
         contact && {
           ...contact,
-          normal: rotateVector(rotation, contact.normal),
+          normal: rotateVector(body.rotation, rotateVector(local.rotation, contact.normal)),
         }
       );
     };
+  };
+}
+
+/** Read inherited accessors as well as plain record fields. */
+function snapshot({ position: p, rotation: q }: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
+  return {
+    position: { x: p.x, y: p.y, z: p.z },
+    rotation: { x: q.x, y: q.y, z: q.z, w: q.w },
   };
 }

@@ -15,6 +15,19 @@ function admits(weights: readonly number[], slots: number): boolean {
 }
 
 describe("validateSkinInfluences", () => {
+  it("reports only failing weight lanes in order before vertex sums", () => {
+    const paths: string[] = [];
+    const sink: IViolationAppendRangeSink = {
+      range(path): void { paths.push(path); },
+      push(_, path): void { paths.push(path); },
+    };
+    validateSkinInfluences({
+      boneIndices: [0, 0, 0, 0, 0, 0, 0, 0],
+      weights: [0, 1, 0, 0, 1.1, 0, -0.2, 0],
+    }, 1, 2, "$", sink);
+    assert.deepEqual(paths, ["$.weights[4]", "$.weights[6]", "$.weights[4]"]);
+  });
+
   it("allows each stored weight the rounding of its storage and an empty slot none", () => {
     assert.ok(admits([1 - 1.9e-7], 4));
     assert.ok(!admits([1 - 2.1e-7], 4));

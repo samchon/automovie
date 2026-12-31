@@ -16,6 +16,7 @@ import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import { SKIN_STOCK_GEOMETRY_ATTRIBUTE } from "./SKIN_STOCK_GEOMETRY_ATTRIBUTE";
 import { blendSkinVertex } from "./blendSkinVertex";
 import { createSkinPose } from "./createSkinPose";
+import { drawsInHighPrecision } from "./drawsInHighPrecision";
 import { encloseSkinPose } from "./encloseSkinPose";
 import { evaluateSkinPose } from "./evaluateSkinPose";
 import { isDualQuaternionSkeleton } from "./isDualQuaternionSkeleton";
@@ -35,7 +36,9 @@ import { writeSkinJoint } from "./writeSkinJoint";
  * declares), then the skin's own method over the joint transforms `K_j =
  * bindMatrixInverse * boneWorld_j * boneInverse_j * bindMatrix` that the shader
  * blends, giving a point in the mesh's own frame. Moving an attached mesh
- * and its bones together cancels the world placement inside `K_j`.
+ * and its bones together cancels the world placement inside `K_j`. Only the
+ * rounding of the shader follows that place, so a world update that moves the
+ * mesh clears its bounds and keeps its pose.
  *
  * Each mesh owns one palette of `K_j` for the joints with a nonzero weight.
  * Bounds and posed positions share it. The posed positions are cached under
@@ -61,17 +64,24 @@ import { writeSkinJoint } from "./writeSkinJoint";
  * sparse GPU morph targets expand `r` conservatively by `sum_t |w_t| * R_t`
  * from cached per-target maxima `R_t = max_v ||delta_{t,v}||` in `O(T_active)`
  * time, keeping expressive/speech playback free of per-vertex CPU skinning.
- * Where rotations that one vertex blends can cancel, the sphere is infinite and
- * the mesh counts as in view. While an absolute stock morph is live, the
+ * Where rotations that one vertex blends can cancel, or a material draws below
+ * `highp`, the sphere is infinite and the mesh counts as in view. While an absolute stock morph is live, the
  * sphere is the exact one instead. Both tiers grow by {@link PosedSkinnedMesh.tolerance}'s
  * float32 bound, so culling and framing never cut a vertex the GPU draws.
  *
  * Precision: the CPU blend runs in double precision and agrees with the
  * engine's `skinMesh` to double rounding; the cache stores float32, which adds
  * at most 2^-24 of a coordinate. The GPU evaluates the same blend in float32
- * over float32 matrices, about sixty roundings per vertex, so its result lies
- * within 2^-18 of the largest local coordinate of the CPU one; every
- * influence beyond eight adds two roundings.
+ * over float32 matrices. `boundSkinRounding` counts its roundings from the
+ * precision that GLSL ES 3.00 states for each operation, in any order of work that
+ * it allows. An attached skin is blended
+ * in the world, so the bound grows with its distance from the origin.
+ *
+ * Where the rotations of a vertex cancel to the float32 rounding, it follows its
+ * heaviest joint, here as in the shader. Near that limit the shader may decide
+ * otherwise, and the engine takes the narrower limit of double precision. So
+ * {@link PosedSkinnedMesh.decides} tells whether the pose holds for the picture
+ * and for the body, and a reader reports a pose that does not as unread.
  *
  * It is a class because it subclasses {@link THREE.SkinnedMesh}: three's
  * renderer, culling, raycaster and `Object3D.clone` reach the posed queries
@@ -93,6 +103,9 @@ export class PosedSkinnedMesh<
    * The cached CPU pose: positions, extent and the joint-only sphere.
    */
   private readonly cpu: ISkinPose = createSkinPose(this);
+
+  /** Precision of the materials when the current culling sphere was written. */
+  private sphereHighPrecision: boolean = true;
 
   /** Lazily allocated per-mesh scratch for single-vertex skin queries and raycasts. */
   private queryWorkspace: ISkinQueryWorkspace | undefined;
@@ -123,13 +136,35 @@ export class PosedSkinnedMesh<
 
   /**
    * Largest distance by which the GPU's float32 skin may differ from this
-   * mesh's CPU result, metres in the mesh frame: 2^-18 of the largest absolute
-   * posed coordinate, from about sixty float32 roundings per vertex, and two
-   * more for each influence beyond eight. Zero for an empty mesh.
+   * mesh's CPU result, metres in the mesh frame: the worst case of the shader's
+   * roundings over the transforms of this pose. Zero for an empty mesh.
+   *
+   * It grows with the distance of the skin and its joints from the origin of the
+   * world. It is no bound where rotations nearly cancel, so ask
+   * {@link PosedSkinnedMesh.decides} before reading a place within it.
+   *
+   * @param of `body` asks for the distance along an axis to the engine's own
+   *   blend in double precision, which the shader does not touch.
    */
-  public tolerance(): number {
+  public tolerance(of: "picture" | "body" = "picture"): number {
     evaluateSkinPose(this.cpu, true);
-    return this.cpu.padding;
+    return of === "body" ? this.cpu.bodyError : this.cpu.padding;
+  }
+
+  /**
+   * Whether the posed vertices are those of the picture, as the shader draws
+   * them, or those of the body, as the engine blends them in double precision.
+   *
+   * It is false where rotations that one vertex blends nearly cancel. The picture
+   * is also undecided where the skin stands so far from the origin of the world
+   * that the rounding of the shader could be seen on its body, and where a material
+   * asks for a shader below `highp`, whose rounding nothing bounds. A reader
+   * then reports the skin as unread, because a bound that wide would pass any check.
+   */
+  public decides(of: "picture" | "body"): boolean {
+    if (of === "picture" && !drawsInHighPrecision(this.material)) return false;
+    evaluateSkinPose(this.cpu, true);
+    return this.cpu.certain[of];
   }
 
   /**
@@ -147,20 +182,55 @@ export class PosedSkinnedMesh<
   /**
    * Update world matrices as Three does. A part skin then invalidates only if
    * its bind, joint part transforms or followed morph weights actually changed.
+   * Any other skin drops its bounds if the mesh moved in the world.
    */
   public override updateMatrixWorld(force?: boolean): void {
     super.updateMatrixWorld(force);
-    if (readPartSkin(this)) this.invalidatePartSkinIfChanged();
+    this.refreshSkinBounds();
   }
 
-  /** Update world matrices as Three does, checking a part skin as above. */
+  private refreshSkinBounds(): void {
+    const bounds: INullableSkinnedBounds = this;
+    if (
+      bounds.boundingSphere !== null &&
+      this.sphereHighPrecision !== drawsInHighPrecision(this.material)
+    )
+      bounds.boundingSphere = null;
+    if (readPartSkin(this)) this.invalidatePartSkinIfChanged();
+    else this.clearMovedBounds();
+  }
+
+  /**
+   * Clear bounds that were padded for another place of the mesh in the world.
+   *
+   * A mesh that moves together with its bones keeps its pose, so its writer has
+   * nothing to invalidate, but the shader rounds by the distance from the origin
+   * of the world. The next reader makes the bounds again, the sphere from the
+   * joints alone. The comparison is with the matrix that the bounds were made
+   * from, because every query that makes bounds first brings it up to date.
+   */
+  private clearMovedBounds(): void {
+    const bounds: INullableSkinnedBounds = this;
+    if (bounds.boundingBox === null && bounds.boundingSphere === null) return;
+    if (!sameElements(this.cpu.matrices, 16, this.bindMatrixInverse.elements))
+      PosedSkinnedMesh.clearBounds(this);
+  }
+
+  /**
+   * Three updates the inverse bind only in `updateMatrixWorld`. A placement
+   * query can use this path alone before asking for the pose or its bounds.
+   */
   public override updateWorldMatrix(
     updateParents: boolean,
     updateChildren: boolean,
     force?: boolean,
   ): void {
     super.updateWorldMatrix(updateParents, updateChildren, force);
-    if (readPartSkin(this)) this.invalidatePartSkinIfChanged();
+    if (this.bindMode === THREE.AttachedBindMode)
+      this.bindMatrixInverse.copy(this.matrixWorld).invert();
+    else if (this.bindMode === THREE.DetachedBindMode)
+      this.bindMatrixInverse.copy(this.bindMatrix).invert();
+    this.refreshSkinBounds();
   }
 
   private invalidatePartSkinIfChanged(): void {
@@ -275,11 +345,11 @@ export class PosedSkinnedMesh<
       return undefined;
 
     evaluateSkinPose(mesh.cpu, true);
-    const { posed, padding }: ISkinPose = mesh.cpu;
+    const { posed, bodyError }: ISkinPose = mesh.cpu;
     return {
       read: (index: number, target: THREE.Vector3): THREE.Vector3 =>
         target.fromArray(posed, index * 3),
-      tolerance: padding,
+      tolerance: bodyError,
     };
   }
 
@@ -407,6 +477,9 @@ export class PosedSkinnedMesh<
         sphere.radius = this.cpu.radius + this.cpu.padding;
       }
     }
+    this.sphereHighPrecision = drawsInHighPrecision(this.material);
+    if (!sphere.isEmpty() && !this.sphereHighPrecision)
+      sphere.radius = Infinity;
     this.boundingSphere = sphere;
     return sphere;
   }

@@ -5,6 +5,12 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test, vi } from "vitest";
 
+import { AutoMovieRenderCapturePlanKeys } from "../../../../render";
+import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
+import { PACKAGE_ROOT } from "../PACKAGE_ROOT";
+import type { IProductionHost } from "../command/IProductionHost";
+import { instructionNavigation } from "../test/scaffold/instructionNavigation";
+import { withGuideExports } from "../test/scaffold/withGuideExports";
 import type { IInstructionInstallation } from "./IInstructionInstallation";
 import { INSTRUCTION_RECORD } from "./INSTRUCTION_RECORD";
 import { installInstructions } from "./installInstructions";
@@ -31,6 +37,94 @@ const LATER: Readonly<Record<string, string>> = {
 };
 
 describe("installInstructions", () => {
+  test("Distinguish source packages and converted subsets in installed asset guidance", () => {
+    const pages = installedPages(AutoMovieCliScaffold.create({
+      kind: "production", name: "assets", title: "Assets",
+    }));
+    const sources = pages[".agents/skills/3d-modeling/sources.md"]!;
+    const conversion = pages[".agents/skills/3d-modeling/conditioning.md"]!;
+    assert.match(sources, /installed model/u);
+    assert.match(sources, /subset/u);
+    assert.match(sources, /missing GLB/u);
+    assert.match(sources, /recorded CodePawl revision/u);
+    assert.match(sources, /pinned command/u);
+    assert.match(sources, /file hashes/u);
+    for (const item of ["references", "payloads", "textures", "metersPerUnit", "upAxis", "transforms"])
+      assert.ok(conversion.includes(item), item);
+  });
+
+  test("Validate every reachable installed guide and public command", async () => {
+    const files = AutoMovieCliScaffold.create({
+      kind: "production", name: "guides", title: "Guides",
+    });
+    const pages = installedPages(files);
+    const commands = await hostOptions();
+    const { scripts }: { scripts: Record<string, string> } = JSON.parse(files["package.json"]!);
+    withGuideExports(files, pages, (hasExport) => {
+      assert.ok(hasExport("IAutoMovieSequenceShot.continuity", "@automovie/interface"));
+      assert.ok(hasExport("IAutoMovieSequenceShot.IContinuity", "@automovie/interface"));
+      assert.equal(hasExport("IAutoMovieSequenceShot.missing", "@automovie/interface"), false);
+      const check = (code: string, sourceLine: string): string[] => {
+        const errors = commandErrors(code, sourceLine, scripts, commands);
+        const from = /(?:from|in) `(@automovie\/[a-z-]+)`/u.exec(sourceLine)?.[1];
+        for (const [name] of code.matchAll(/\bI?AutoMovie\w+(?:\.\w+)*/gu))
+          if (!hasExport(name, from))
+            errors.push(`${name} (missing public export${from ? " from " + from : ""})`);
+        return errors;
+      };
+      assert.deepEqual(instructionNavigation(pages, check), []);
+      for (const [page, original, broken] of [
+        ["AGENTS.md", "#intake", "#missing-heading"],
+        ["AGENTS.md", "production/director.md", "production/missing.md"],
+        [".agents/skills/3d-modeling/archetypes.md", "AutoMovieArchetypeMeasure.sum", "AutoMovieArchetypeMeasure.missing"],
+        [".agents/skills/production/assembly.md", "IAutoMovieSequenceShot.continuity", "IAutoMovieSequenceShot.missing"],
+        [".agents/skills/3d-modeling/conditioning.md", "AutoMovieIngestGltf.inspect", "AutoMovieIngestGltf.missing"],
+        [".agents/skills/3d-modeling/conditioning.md", "@automovie/exchange", "@automovie/film"],
+        [".agents/skills/production/checks.md", "--only", "--missing-option"],
+        [".agents/skills/production/checks.md", "--only", "--draft"],
+        [".agents/skills/motion/custom-actions.md", "@automovie/motions/AGENTS.md", "@automovie/missing/AGENTS.md"],
+        ["node_modules/@automovie/motions/AGENTS.md", "#recognize-a-hidden-calculation", "#missing-heading"],
+      ] as const) {
+        const changed = pages[page]!.replace(original, broken);
+        assert.notEqual(changed, pages[page], original);
+        const errors = instructionNavigation({ ...pages, [page]: changed }, check);
+        assert.ok(
+          errors.some((error) => error.includes(page) && error.includes(broken)),
+          JSON.stringify({ page, broken, errors }),
+        );
+      }
+      const orphan = ".agents/skills/orphan.md";
+      assert.deepEqual(instructionNavigation({ ...pages, [orphan]: "# Orphan" }, check),
+        [`Unreachable from AGENTS.md: ${orphan}`]);
+      const loop = ".agents/skills/loop.md";
+      assert.deepEqual(instructionNavigation({
+        "AGENTS.md": `[loop](${loop})`, [loop]: "[back](../../AGENTS.md)",
+      }, check), [`Cycle: AGENTS.md -> ${loop} -> AGENTS.md`]);
+    });
+  });
+
+  test("reinstalling identical pages writes neither the pages nor their record", () => {
+    for (const size of [8, 16]) {
+      withRoot((root) => {
+        const files = Object.fromEntries(Array.from({ length: size }, (_, i) =>
+          [`.agents/skills/${i}/SKILL.md`, `# Page ${i}\n`]));
+        const first = installInstructions(root, files);
+        const write = vi.spyOn(fs, "writeFileSync");
+        syncBuiltinESMExports();
+        try {
+          assert.deepEqual(installInstructions(root, files), first);
+          assert.equal(write.mock.calls.length, 0);
+          files[PAGE] = "Added\n";
+          installInstructions(root, files);
+          assert.deepEqual(write.mock.calls.map(([target]) => target),
+            [path.join(root, PAGE), path.join(root, INSTRUCTION_RECORD)]);
+        } finally {
+          write.mockRestore();
+          syncBuiltinESMExports();
+        }
+      });
+    }
+  });
   test("brings unchanged pages to the new version and removes those it drops", () => {
     withRoot((root: string): void => {
       assert.deepEqual(installInstructions(root, EARLIER), {
@@ -163,6 +257,77 @@ describe("installInstructions", () => {
     });
   });
 });
+
+/** Read Host's registry through the same help entry a production calls. */
+async function hostOptions(): Promise<Map<string, Set<string>>> {
+  const host: IProductionHost = require("@automovie/host/executable");
+  let output = "";
+  const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+    output += String(chunk);
+    return true;
+  });
+  async function help(...args: string[]): Promise<string> {
+    output = "";
+    const argv = ["node", "automovie", ...args, "--help"];
+    assert.equal(await host.run(argv, PACKAGE_ROOT, __filename), 0);
+    return output;
+  }
+  try {
+    const commands = new Map<string, Set<string>>();
+    for (const [, name] of (await help()).matchAll(/^  ([a-z-]+) +/gmu)) {
+      const text = await help(name!);
+      const options = new Set(
+        [...text.matchAll(/^  (--[\w-]+)/gmu)].map((match) => match[1]!),
+      );
+      if (text.includes("AutoMovieRenderCapturePlanKeys"))
+        for (const key of AutoMovieRenderCapturePlanKeys) options.add(`--${key}`);
+      commands.set(name!, options);
+    }
+    return commands;
+  } finally {
+    write.mockRestore();
+  }
+}
+
+/** Resolve script aliases before checking an option against its own command. */
+function commandErrors(
+  code: string,
+  sourceLine: string,
+  scripts: Record<string, string>,
+  commands: Map<string, Set<string>>,
+): string[] {
+  if (code.startsWith("--")) {
+    const invocation = /`((?:pnpm exec )?automovie [\w-]+|pnpm (?:run )?[\w:-]+)\b/u.exec(sourceLine)?.[1];
+    if (invocation) code = `${invocation} ${code}`;
+  }
+  const script = /^pnpm (?:run )?([\w:-]+)(?!\S)/u.exec(code)?.[1];
+  let line = code.replace(/^pnpm exec /u, "");
+  if (script && script !== "exec") {
+    if (!Object.hasOwn(scripts, script)) return [`${script} (missing script)`];
+    line = code.replace(/^pnpm (?:run )?[\w:-]+/u, scripts[script]!);
+  }
+  const name = /^automovie ([\w-]+)/u.exec(line)?.[1];
+  if (name && !commands.has(name)) return [`${name} (missing command)`];
+  if (!name && !line.startsWith("--")) return [];
+  const options = name ? [commands.get(name)!] : [...commands.values()];
+  const errors: string[] = [];
+  for (const [flag] of line.matchAll(/--[\w-]+/gu))
+    if (flag !== "--help" && !options.some((set) => set.has(flag)))
+      errors.push(`${line} (unknown option ${flag})`);
+  return errors;
+}
+
+function installedPages(files: Record<string, string>): Record<string, string> {
+  const pages: Record<string, string> = {};
+  withRoot((root) => {
+    const instructions = Object.fromEntries(
+      Object.entries(files).filter(([file]) => AutoMovieCliScaffold.isInstruction(file)),
+    );
+    installInstructions(root, instructions);
+    for (const file of Object.keys(instructions)) pages[file] = read(root, file);
+  });
+  return pages;
+}
 
 function read(root: string, relative: string): string {
   return fs.readFileSync(path.join(root, relative), "utf8");

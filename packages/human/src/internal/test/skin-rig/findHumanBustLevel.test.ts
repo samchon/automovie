@@ -48,10 +48,29 @@ test.each([false, true])("a separate section cannot extend the neck tape, revers
 });
 
 
+test.each([false, true])("the bust tape starts on the wider neck below a longer jaw, reversed %s", (reverse) => {
+  const skin = section(reverse, false);
+  const jaw = {
+    points: [[0, -21], [15, 0], [0, 42], [-15, 0]].map(([x, z]) => ({ x: x!, y: 100, z: z! })),
+    chords: [[0, 1], [1, 2], [2, 3], [3, 0]] as const,
+    faces: [0, 1, 2, 3],
+  };
+  const cut: Parameters<typeof findHumanBustLevel>[0]["cut"] = (point, normal) => {
+    const rings = skin.cut(point, normal);
+    if (point.y !== skin.neck.y || normal.y !== 1) return rings;
+    return reverse ? [...rings, jaw] : [jaw, ...rings];
+  };
+  const level = findHumanBustLevel({
+    ...skin, cut, stated: { bustPointWidth: 16, sideNeckToBustPoint: 52 },
+    record: (_height, _face, _length, side) => assert.deepEqual(side, { x: 20, y: 100, z: 0 }),
+  });
+  assert.ok(Math.abs(Math.sqrt(400 + (100 - level) * (100 - level)) - 52) <= 0.1);
+});
+
 test.each([false, true])("the bracket and accepted end use two pairs of cuts, reversed diagonal %s", (flip): void => {
   const skin = section(flip, false);
   let cuts: number = 0;
-  const cut: typeof skin.cut = (point, normal) => {
+  const cut: Parameters<typeof findHumanBustLevel>[0]["cut"] = (point, normal) => {
     ++cuts;
     return skin.cut(point, normal);
   };
@@ -70,6 +89,12 @@ test.each([false, true])("the bracket and accepted end use two pairs of cuts, re
   }), 52);
   assert.equal(cuts, 5);
   assert.equal(marks.length, 2);
+  cuts = 0;
+  assert.equal(findHumanBustLevel({
+    ...skin, cut, high: 52, support: { x: 20, y: 100, z: 0 },
+    stated: { ...stated, sideNeckToBustPoint: 52 },
+  }), 52);
+  assert.equal(cuts, 4);
   assert.equal(marks[0], 52);
   assert.ok(Math.abs(marks[1]! - 52) <= 0.1);
   cuts = 0;

@@ -1,4 +1,5 @@
 import type { IAutoMovieError } from "../errors/IAutoMovieError";
+import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMoviePartPose } from "./IAutoMoviePartPose";
 
@@ -25,6 +26,20 @@ export interface IAutoMoviePartReader {
     values: Readonly<Record<string, number>>,
     from?: Readonly<Record<string, number>>,
   ): IAutoMovieResult<IAutoMoviePartPose, IAutoMovieError, IAutoMoviePartPose | null>;
+
+  /**
+   * Evaluate compiled drawn-only webs at the given absolute control values, updating only
+   * strips whose anchor links changed since the previous call (#8841).
+   *
+   * Returns a stale error after `close()`.
+   */
+  webs?(
+    values: Readonly<Record<string, number>>,
+  ): IAutoMovieResult<
+    Readonly<Record<string, IAutoMovieMesh>>,
+    IAutoMovieError,
+    Readonly<Record<string, IAutoMovieMesh>> | null
+  >;
 
   /** Release this reader's pinned snapshot and any retained resources. */
   close(): void;

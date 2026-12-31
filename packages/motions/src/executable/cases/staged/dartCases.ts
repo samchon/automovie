@@ -19,7 +19,7 @@ import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
@@ -42,8 +42,8 @@ function thrown(side: AutoMovieBodySide): IStagedCase {
   return dart(side, side, {
     windup: { type: "place", release: bodyWish.spot("a", { ...RELEASE, x: RELEASE.x * out }), turn: limbs.metres({ x: -0.02 * out, y: 0.03, z: -0.28 }) },
     shows: [
-      seen.bent(`${side}LowerArm`, "throw/turn", 90, 150), seen.past(`${side}Hand`, `${side}UpperArm`, AXES.up, "throw/turn", { least: limbs.arm(0.138) }), seen.apart(`${side}Hand`, "head", "throw/turn", { most: limbs.arm(0.603) }),
-      seen.moved(`${side}Hand`, "throw/turn", "throw/release", { least: limbs.arm(0.173) }, AXES.ahead), seen.bent(`${side}LowerArm`, "throw/finish", -5, 50), seen.past(`${side}Hand`, `${side}UpperArm`, AXES.up, "throw/finish", { least: 0 }),
+      bodySeen.bent(`${side}LowerArm`, "throw/turn", 90, 150), bodySeen.past(`${side}Hand`, `${side}UpperArm`, AXES.up, "throw/turn", { least: limbs.arm(0.138) }), bodySeen.apart(`${side}Hand`, "head", "throw/turn", { most: limbs.arm(0.603) }),
+      bodySeen.moved(`${side}Hand`, "throw/turn", "throw/release", { least: limbs.arm(0.173) }, AXES.ahead), bodySeen.bent(`${side}LowerArm`, "throw/finish", -5, 50), bodySeen.past(`${side}Hand`, `${side}UpperArm`, AXES.up, "throw/finish", { least: 0 }),
     ],
   });
 }
@@ -53,7 +53,7 @@ function authored(): IStagedCase {
   const [shoulder, elbow] = [{ body: "a", of: "rightUpperArm", axis: "x" }, { body: "a", of: "rightLowerArm", axis: "flexion" }] as const;
   return dart("authored", "right", {
     windup: { type: "joints", joints: [{ coordinate: shoulder, begins: DELIVERY, turn: 60, at: 60, share: 1 }, { coordinate: elbow, begins: DELIVERY, turn: 100, at: 30, share: 0.7 }] },
-    shows: [seen.bent("rightLowerArm", "throw/turn", 95, 105), seen.bent("rightLowerArm", "throw/release", 25, 35), seen.bent("rightUpperArm", "throw/release", 55, 65, "x")],
+    shows: [bodySeen.bent("rightLowerArm", "throw/turn", 95, 105), bodySeen.bent("rightLowerArm", "throw/release", 25, 35), bodySeen.bent("rightUpperArm", "throw/release", 55, 65, "x")],
   });
 }
 
@@ -75,7 +75,7 @@ function dart(name: string, side: AutoMovieBodySide, { windup, shows }: { readon
       }),
       bodyWish.wish("the dart looks ahead at the turn", DART, bodyWish.spot("a", ORIGIN), { at: at("throw/turn"), from: BEGIN }, LEVEL), bodyWish.wish("the dart looks ahead at the release", DART, bodyWish.spot("a", ORIGIN), { at: at("throw/release"), from: at("throw/turn") }, LEVEL),
       // It sticks in the board near its middle.
-      metBy(["dart"], ["board"], { type: "stick" }), seen.apart(DART, worldAt({ ...BULL, z: BULL.z - LONG }), "throw/arrival", { most: 0.04 }), seen.apart(DART, `${side}Palm`, "throw/finish", { least: limbs.metre(0.3) }), ...shows,
+      metBy(["dart"], ["board"], { type: "stick" }), bodySeen.apart(DART, worldAt({ ...BULL, z: BULL.z - LONG }), "throw/arrival", { most: 0.04 }), bodySeen.apart(DART, `${side}Palm`, "throw/finish", { least: limbs.metre(0.3) }), ...shows,
     ],
   });
 }

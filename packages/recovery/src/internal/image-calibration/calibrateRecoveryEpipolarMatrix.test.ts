@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
+import { recoveryStereoChart } from "../test/recovery/recoveryStereoChart";
 import { calibrateRecoveryEpipolarMatrix } from "./calibrateRecoveryEpipolarMatrix";
 
 describe("calibrateRecoveryEpipolarMatrix", (): void => {
@@ -13,21 +13,21 @@ describe("calibrateRecoveryEpipolarMatrix", (): void => {
     const tolerance: number = 64 * Number.EPSILON;
     const projected = calibrateRecoveryEpipolarMatrix(
       [0, 0, 0, 0, 0, -2, 4, 0, -6],
-      chart.first,
-      chart.second,
-      chart.budget.maxSingularSweeps,
+      recoveryStereoChart.first,
+      recoveryStereoChart.second,
+      recoveryStereoChart.budget.maxSingularSweeps,
     );
     const sign: number = projected.fundamental[6]! >= 0 ? 1 : -1;
     const alternated: number[] = [0, -1, 0, -1, 0, 0, 0, 0, -1];
     assert.ok(
       projected.fundamental.every((value: number, index: number): boolean =>
-        nclose(value, (sign * chart.fundamental[index]!) / Math.sqrt(66), tolerance),
+        nclose(value, (sign * recoveryStereoChart.fundamental[index]!) / Math.sqrt(66), tolerance),
       ),
       "normalized pixel matrix",
     );
     assert.ok(nclose(projected.relativeProjectionDiscrepancy, Math.sqrt(1 / 10), tolerance), "projection discrepancy");
     assert.equal(projected.poses.length, 4, "four poses");
-    for (const rotation of [chart.pose.rotation, alternated])
+    for (const rotation of [recoveryStereoChart.pose.rotation, alternated])
       for (const side of [-1, 1])
         assert.ok(
           projected.poses.some(
@@ -43,7 +43,7 @@ describe("calibrateRecoveryEpipolarMatrix", (): void => {
 
   test("refuses a rank-one fundamental matrix", (): void => {
     assert.throws(
-      () => calibrateRecoveryEpipolarMatrix([1, 0, 0, 0, 0, 0, 0, 0, 0], chart.first, chart.second, chart.budget.maxSingularSweeps),
+      () => calibrateRecoveryEpipolarMatrix([1, 0, 0, 0, 0, 0, 0, 0, 0], recoveryStereoChart.first, recoveryStereoChart.second, recoveryStereoChart.budget.maxSingularSweeps),
       /two resolved directions required/u,
     );
   });

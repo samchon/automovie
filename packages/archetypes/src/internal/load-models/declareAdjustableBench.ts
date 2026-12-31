@@ -8,7 +8,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { LOAD_COLORS } from "./LOAD_COLORS";
@@ -105,7 +105,6 @@ export function declareAdjustableBench(
     { name: "axle-seat", z: ahead },
   ] as const;
   const held = params.rollerLength !== undefined;
-  const tilts = params.tilt !== 0;
   const gives = params.squeeze === undefined ? {} : { yields: params.squeeze };
   return {
     type: "model",
@@ -244,7 +243,7 @@ export function declareAdjustableBench(
           parent: {
             part: null,
             offset: {
-              x: { operator: "*", left: side * 0.5, right: { operator: "+", left: between, right: tube } },
+              x: { operator: "*", left: { operator: "*" as const, left: side, right: 0.5 }, right: { operator: "+", left: between, right: tube } },
               y: level,
               z: { operator: "+", left: ahead, right: halfTube },
             },
@@ -268,23 +267,20 @@ export function declareAdjustableBench(
         carries: ["back-pad"],
         rides: null,
       },
-      ...(tilts
-        ? [
-            {
-              // A positive turn raises the front edge.
-              id: "seatAngle",
-              kind: "hinge",
-              at: {
-                part: null,
-                offset: { y: level, z: ahead },
-                facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-              },
-              travel: { dimension: "tilt" },
-              carries: ["seat-pad"],
-              rides: null,
-            } satisfies Joint,
-          ]
-        : []),
+      {
+        // A positive turn raises the front edge. Zero tilt fixes the pad.
+        id: "seatAngle",
+        enabled: { operator: ">", left: { dimension: "tilt" }, right: 0 },
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { y: level, z: ahead },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: { dimension: "tilt" },
+        carries: ["seat-pad"],
+        rides: null,
+      } satisfies Joint,
     ],
     lines: [
       {
@@ -324,7 +320,7 @@ export function declareAdjustableBench(
         at: {
           part: "back-pad",
           align: { z: "min" },
-          offset: { x: { operator: "*", left: side * 0.25, right: width } },
+          offset: { x: { operator: "*", left: { operator: "*" as const, left: side, right: 0.25 }, right: width } },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: pad,

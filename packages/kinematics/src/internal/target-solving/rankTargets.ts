@@ -61,21 +61,33 @@ export function rankTargets(
   const ordered = [...groups.values()].sort(
     (a, b) => a.joints.size - b.joints.size,
   );
-  for (const outer of ordered) {
-    for (const inner of ordered) {
-      if (inner.joints.size >= outer.joints.size) break;
-      if (inner.joints.size === 0 || !belongs(inner.joints, outer.joints))
+  // Try the largest proper subsets first. Each pass adds at least one
+  // joint to a nonempty set, so a set of k joints can raise an outer
+  // reading to at most pass k. Stop only when every reading is that high.
+  let firstOfSize = 0;
+  for (const [index, outer] of ordered.entries()) {
+    if (index === 0 || ordered[index - 1]!.joints.size !== outer.joints.size)
+      firstOfSize = index;
+    let lowest = 0;
+    for (let i = firstOfSize - 1; i >= 0; --i) {
+      const inner = ordered[i]!;
+      if (inner.joints.size <= lowest) break;
+      if (inner.pass < lowest || !belongs(inner.joints, outer.joints))
         continue;
+      lowest = Infinity;
       for (const [second, pass] of outer.times) {
+        let next = pass;
         if (
+          pass <= inner.pass &&
           inner.first < second &&
-          (inner.last > second ||
-          inner.firstKey < second) &&
+          (inner.last > second || inner.firstKey < second) &&
           !inner.times.has(second)
         ) {
-          outer.times.set(second, Math.max(pass, inner.pass + 1));
-          outer.pass = Math.max(outer.pass, inner.pass + 1);
+          next = inner.pass + 1;
+          outer.times.set(second, next);
+          outer.pass = Math.max(outer.pass, next);
         }
+        lowest = Math.min(lowest, next);
       }
     }
   }

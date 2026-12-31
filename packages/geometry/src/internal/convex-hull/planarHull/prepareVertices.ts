@@ -1,3 +1,4 @@
+import { orient2d } from "../../binary64/orient2d";
 import { prepareSortedPlanarHull } from "../prepareSortedPlanarHull";
 
 /** Minimum point count before O(N) ring/star/Akl-Toussaint pre-filtering pays for itself. */
@@ -66,56 +67,24 @@ export function prepareVertices<
     y0: number,
   ): 1 | -1 | 0 {
     const n: number = points.length;
-    const dx0: number = x0 - cx;
-    const dy0: number = y0 - cy;
-    // Differences from a far-apart bounding box center can overflow binary64.
-    const startBounded: boolean =
-      Math.abs(dx0) < Infinity &&
-      Math.abs(dy0) < Infinity &&
-      (dx0 !== 0 || dy0 !== 0);
-    if (!startBounded) return 0;
-
-    let dx: number = dx0;
-    let dy: number = dy0;
-    let half: number = dy < 0 || (dy === 0 && dx < 0) ? 1 : 0;
+    let px = x0;
+    let py = y0;
+    let half = py < cy || (py === cy && px < cx);
     let dir: 1 | -1 | 0 = 0;
-    let crossings: number = 0;
-
-    for (let i: number = 0; i < n; ++i) {
-      let dxNext: number;
-      let dyNext: number;
-      if (i + 1 < n) {
-        const next: Point = points[i + 1]!;
-        dxNext = next[x] - cx;
-        dyNext = next[y] - cy;
-      } else {
-        dxNext = dx0;
-        dyNext = dy0;
-      }
-      const cross: number = dx * dyNext - dy * dxNext;
-      const margin: number =
-        SIGN_MARGIN *
-        (Math.abs(dx) * Math.abs(dyNext) + Math.abs(dy) * Math.abs(dxNext));
-      if (dir === 0) {
-        if (cross > margin && cross < Infinity) dir = 1;
-        else if (cross < -margin && cross > -Infinity) dir = -1;
-        else return 0;
-      } else {
-        const sameSign: boolean =
-          dir === 1
-            ? cross > margin && cross < Infinity
-            : cross < -margin && cross > -Infinity;
-        if (!sameSign) return 0;
-      }
-      const halfNext: number =
-        dyNext < 0 || (dyNext === 0 && dxNext < 0) ? 1 : 0;
-      if (dir === 1 ? half === 1 && halfNext === 0 : half === 0 && halfNext === 1) {
-        ++crossings;
-        if (crossings > 1) return 0;
-      }
-      dx = dxNext;
-      dy = dyNext;
-      half = halfNext;
+    let crossings = 0;
+    for (let i = 1; i <= n; ++i) {
+      const qx = i === n ? x0 : points[i]![x];
+      const qy = i === n ? y0 : points[i]![y];
+      const cross = orient2d(cx, cy, px, py, qx, qy);
+      if (cross === 0) return 0;
+      const sign = cross > 0 ? 1 : -1;
+      if (dir && sign !== dir) return 0;
+      dir = sign;
+      const next = qy < cy || (qy === cy && qx < cx);
+      if ((dir === 1 ? half && !next : !half && next) && ++crossings > 1) return 0;
+      px = qx;
+      py = qy;
+      half = next;
     }
     return crossings === 1 ? dir : 0;
   }
@@ -146,10 +115,7 @@ export function prepareVertices<
     }
 
     function crossIdx(o: number, a: number, b: number): number {
-      return (
-        (xs[a]! - xs[o]!) * (ys[b]! - ys[o]!) -
-        (ys[a]! - ys[o]!) * (xs[b]! - xs[o]!)
-      );
+      return orient2d(xs[o]!, ys[o]!, xs[a]!, ys[a]!, xs[b]!, ys[b]!);
     }
 
     function onSegmentBox(a: number, b: number, k: number): boolean {
@@ -167,10 +133,7 @@ export function prepareVertices<
       );
     }
 
-    const firstTurn: number = crossIdx(0, 1, 2);
-    // Extreme coordinates can overflow cross products.
-    const validFirst: boolean = firstTurn > 0 && firstTurn < Infinity;
-    if (!validFirst) return null;
+    if (crossIdx(0, 1, 2) <= 0) return null;
 
     const deque: Int32Array = new Int32Array(2 * n + 2);
     let bot: number = n;
@@ -207,10 +170,7 @@ export function prepareVertices<
       const prev: number = deque[bot + (j === 0 ? count - 1 : j - 1)]!;
       const curr: number = deque[bot + j]!;
       const next: number = deque[bot + (j + 1 < count ? j + 1 : 0)]!;
-      const c: number = crossIdx(prev, curr, next);
-      // Verify strict convexity and boundedness of every closing seam turn.
-      const strictTurn: boolean = c > 0 && c < Infinity;
-      if (!strictTurn) return null;
+      if (crossIdx(prev, curr, next) <= 0) return null;
       if (curr === 1) minPos = j;
     }
     if (minPos < 0) return null;
@@ -355,14 +315,9 @@ export function prepareVertices<
       if (allLeft || allRight) {
         const dx1: number = currX - prevX;
         const dy1: number = currY - prevY;
-        const dx2: number = nextX - prevX;
-        const dy2: number = nextY - prevY;
-        const cross: number = dx1 * dy2 - dy1 * dx2;
-        const margin: number =
-          SIGN_MARGIN *
-          (Math.abs(dx1) * Math.abs(dy2) + Math.abs(dy1) * Math.abs(dx2));
-        if (allLeft) allLeft = cross > margin && cross < Infinity;
-        if (allRight) allRight = cross < -margin && cross > -Infinity;
+        const cross = orient2d(prevX, prevY, currX, currY, nextX, nextY);
+        if (allLeft) allLeft = cross > 0;
+        if (allRight) allRight = cross < 0;
         if (allLeft || allRight) {
           const prevDir: number = dx1 > 0 || (dx1 === 0 && dy1 > 0) ? 1 : -1;
           const dxNext: number = nextX - currX;
@@ -476,11 +431,11 @@ export function prepareVertices<
               const dy: number = edy[j]!;
               const qx: number = px - ox[j]!;
               const qy: number = py - oy[j]!;
-              const cross: number = dx * qy - dy * qx;
-              const margin: number =
-                SIGN_MARGIN *
-                (Math.abs(dx) * Math.abs(qy) + Math.abs(dy) * Math.abs(qx));
-              if (cross > margin && cross < Infinity) continue;
+              const left = dx * qy;
+              const right = dy * qx;
+              const size = Math.abs(left) + Math.abs(right);
+              // Keep uncertain, subnormal and overflowing products for the exact walk.
+              if (size < Infinity && left - right > SIGN_MARGIN * size + 4 * Number.MIN_VALUE) continue;
               strictlyInside = false;
               break;
             }

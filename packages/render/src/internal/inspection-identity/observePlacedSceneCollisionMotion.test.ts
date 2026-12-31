@@ -26,6 +26,7 @@ import * as THREE from "three";
  * 4. Exhausted replay budget is deferred, and only the drawn pose is restored.
  * 5. Three boxes overlap along X and are separated along Y. The observer spends
  *    three pair visits to reject them all, and defers when fewer visits fit.
+ *    Without a bound on their straying the rejected pairs prove nothing.
  *
  */
 test("finds the first contact between two placed instants within its replay and pair budgets", async (): Promise<void> => {
@@ -119,7 +120,12 @@ test("finds the first contact between two placed instants within its replay and 
     separated.add(mesh);
   }
   separated.updateMatrixWorld(true);
-  for (const comparisons of [0, 2, 3]) {
+  for (const [comparisons, known, reason] of [
+    [0, true, "motion-comparison-limit"],
+    [2, true, "motion-comparison-limit"],
+    [3, true, null],
+    [3, false, "motion-unbounded"],
+  ] as const) {
     const limits: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = {
       placements: 1,
       depth: 0,
@@ -141,6 +147,8 @@ test("finds the first contact between two placed instants within its replay and 
         ],
         geometry,
         limits,
+        // The placement moves nothing, so every point stays where it is.
+        ...(known ? { straying: (): number => 0 } : {}),
         spent,
       });
     assert.deepEqual(result.findings, []);
@@ -150,14 +158,9 @@ test("finds the first contact between two placed instants within its replay and 
         check: "collision",
         key: '["separated","motion"]',
         required: true,
-        ...(comparisons === 3
+        ...(reason === null
           ? { success: true, basis: "swept" }
-          : {
-              success: false,
-              type: "deferred",
-              code: "motion-comparison-limit",
-              reason: "motion-comparison-limit",
-            }),
+          : { success: false, type: "deferred", code: reason, reason }),
       },
     ]);
   }
@@ -293,7 +296,10 @@ test("finds a needle that crosses a thin diagonal sheet by a small motion", (): 
 
 /**
  * Two bars cross two posts, each within one fiftieth of the span: from 0.8 to 0.82
- * and a little later. Physics tells these times from the ends alone.
+ * and a little later. Physics tells these times from the ends and the bound on the way between.
+ *
+ * Along X the bars go evenly. A lift of 16 s (1 - s) leaves its chord over a time T by
+ * 16 T^2 / 4 at most, half way, so that is the bound, and 1e-12 m cover the rounding.
  */
 test("places the scene only within the time in which a pair can meet, once for all pairs", (): void => {
   const root: THREE.Scene = new THREE.Scene();
@@ -312,6 +318,11 @@ test("places the scene only within the time in which a pair can meet, once for a
   const placed: number[] = [];
   /** How high the bars are lifted at a second between the ends. */
   let lift: (seconds: number) => number = () => 0;
+  /** Metres by which the lift leaves its chord over a time of one second. */
+  let bulge: number = 0;
+  type Way = AutoMovieRenderInspection.IPlacedSceneCollisionWay;
+  const straying = ({ object, from, to }: Way): number =>
+    movers.some((mover) => mover === object) ? bulge * (to - from) * (to - from) + 1e-12 : 0;
   function place(seconds: number): void {
     placed.push(seconds);
     for (const [i, mover] of movers.entries()) {
@@ -320,7 +331,7 @@ test("places the scene only within the time in which a pair can meet, once for a
     }
     root.updateMatrixWorld(true);
   }
-  function observe(): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
+  function observe(known: boolean): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
     place(1);
     placed.length = 0;
     return AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
@@ -337,9 +348,10 @@ test("places the scene only within the time in which a pair can meet, once for a
         posedVertices: null,
         surfaceTriangles: null,
       },
+      ...(known ? { straying } : {}),
     });
   }
-  const { findings } = observe();
+  const { findings } = observe(true);
   // Halving comes to 13/16 after 1/2, 3/4 and 7/8, at which neither bar touches its post.
   assert.deepEqual(
     findings.map(({ paths, witness: { time, interval } }) => [paths, time?.filmTime, interval]),
@@ -349,10 +361,20 @@ test("places the scene only within the time in which a pair can meet, once for a
 
   // They really go over the posts, which only the placed instants show.
   lift = (seconds: number): number => 4 * seconds * (1 - seconds) * 4;
-  const over = observe();
+  bulge = 4;
+  const over = observe(true);
   assert.deepEqual(over.findings, []);
   assert.ok(over.coverage.every(({ success }) => success));
-  assert.deepEqual(placed, [0, 0.8125, 1]);
+  // The bars keep 4.5 m apart and may each stray by 4 m, so they ask for the middle. A bar comes
+  // within 4 m of its post from 0.7208 to 0.8993, where halving comes to 3/4 first. On both sides
+  // of these instants the bounds are at most 2.25 m, and the bars keep more than that.
+  assert.deepEqual(placed, [0, 0.5, 0.75, 1]);
+
+  // Without the bound the same instants show no meeting and prove nothing between them.
+  const unknown = observe(false);
+  assert.deepEqual(unknown.findings, []);
+  const rows = unknown.coverage.map((row) => (row.success ? "checked" : row.reason));
+  assert.ok(rows.length > 0 && rows.every((row) => row === "motion-unbounded"), rows.join());
   for (const disposable of [material, post, bar]) disposable.dispose();
 });
 
@@ -391,11 +413,84 @@ test("proves a ball that slides on a floor without any instant between", (): voi
         posedVertices: null,
         surfaceTriangles: null,
       },
+      // The floor rests. The ball goes evenly, so only the rounding of 0.02 m takes it off its chord.
+      straying: ({ object }): number => (object === ball ? 1e-15 : 0),
     });
   assert.deepEqual(result.findings, []);
   assert.ok(result.coverage.every(({ success }) => success));
   assert.deepEqual(placed, [0, 1]);
   floor.geometry.dispose();
   ball.geometry.dispose();
+  material.dispose();
+});
+
+/**
+ * A box stands 3 m above another one at both instants and comes down between them by
+ * 4 d s (1 - s). That leaves the chord, which is one point, by d at most, and by d T^2 over a
+ * time T. The boxes meet where it comes down by 2.2 m.
+ */
+test("a part that stands alike at both instants is clear only with a bound on its way between", (): void => {
+  const root: THREE.Scene = new THREE.Scene();
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  const still: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
+  const mover: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), material);
+  still.name = "still";
+  mover.name = "mover";
+  root.add(still, mover);
+  function observe(down: number, known: boolean) {
+    const placed: number[] = [];
+    function place(seconds: number): void {
+      placed.push(seconds);
+      mover.position.set(0.3, 3 - 4 * down * seconds * (1 - seconds), 0);
+      root.updateMatrixWorld(true);
+    }
+    place(1);
+    placed.length = 0;
+    const { findings, coverage } = AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
+      time: { filmTime: 1 },
+      fromSeconds: 0,
+      continuous: true,
+      place,
+      layers: (localSeconds: number) => [{ id: "main", root, localSeconds }],
+      geometry: { contact: (): never => assert.fail("both are drawn surfaces") },
+      limits: {
+        placements: null,
+        depth: 2,
+        comparisons: null,
+        posedVertices: null,
+        surfaceTriangles: null,
+      },
+      ...(known
+        ? {
+            straying: ({ object, from, to }: AutoMovieRenderInspection.IPlacedSceneCollisionWay) =>
+              object === mover ? down * (to - from) * (to - from) + 1e-12 : 0,
+          }
+        : {}),
+    });
+    const layer = coverage.find(({ key }) => key === '["main","motion"]');
+    assert.ok(layer !== undefined);
+    return {
+      placed,
+      found: findings.map(({ paths, witness: { time, interval } }) => [
+        paths, time?.filmTime, interval,
+      ]),
+      layer: layer.success ? "checked" : layer.reason,
+    };
+  }
+  // It keeps 1.2 m at least, which a bound of 1 m proves without an instant between.
+  assert.deepEqual(observe(1, true), { placed: [0, 1], found: [], layer: "checked" });
+  // It goes into the other box half way.
+  assert.deepEqual(observe(3, true), {
+    placed: [0, 0.5, 1],
+    found: [[["mover", "still"], 0.5, { start: 0, end: 1 }]],
+    layer: "checked",
+  });
+  // Both look alike from the ends, so without a bound neither is told as clear.
+  for (const down of [1, 3])
+    assert.deepEqual(observe(down, false), {
+      placed: [0, 1], found: [], layer: "motion-unbounded",
+    });
+  still.geometry.dispose();
+  mover.geometry.dispose();
   material.dispose();
 });

@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -45,8 +46,8 @@ export function declareCelloBody(
   const endpinLength = quantity<Dimension>("endpinLength");
   const bridgeHeight = quantity<Dimension>("bridgeHeight");
   const stringSpacing = quantity<Dimension>("stringSpacing");
-  const share = (value: number) => scaled(value, bodyLength);
-  const up = (value: number) => sum(endpinLength, share(value));
+  const share = (value: IAutoMovieModelDeclaration.IExpression<Dimension>) => scaled(value, bodyLength);
+  const up = (value: IAutoMovieModelDeclaration.IExpression<Dimension>) => sum(endpinLength, share(value));
   const body = buildBowed<Dimension>({
     ...build,
     colors,
@@ -75,9 +76,9 @@ export function declareCelloBody(
   });
   const { face, bridgeTop, stringRadius } = body;
   const { screw } = build.endpin;
-  const screwRadius = scaled(screw.thick / 2, stringSpacing);
-  const screwEnd = scaled(-build.endButton[1] - screw.reach, stringSpacing);
-  const screwAt = up(-build.endButton[0] / 2);
+  const screwRadius = scaled(scaled<Dimension>(0.5, screw.thick), stringSpacing);
+  const screwEnd = scaled(difference<Dimension>(scaled<Dimension>(-1, build.endButton[1]), screw.reach), stringSpacing);
+  const screwAt = up(scaled<Dimension>(-0.5, build.endButton[0]));
   return {
     type: "model",
     location: params.location,
@@ -89,7 +90,7 @@ export function declareCelloBody(
       ...body.parts,
       rodPart(
         "endpin",
-        scaled(build.endpin.thick / 2, stringSpacing),
+        scaled(scaled<Dimension>(0.5, build.endpin.thick), stringSpacing),
         {},
         { y: up(build.endpinTuck) },
         colors.endpin,
@@ -100,12 +101,12 @@ export function declareCelloBody(
         scaled(build.endButton[1], stringSpacing),
         share(build.endButton[0]),
         colors.board,
-        scaled((build.endButtonBore / 2) * build.endpin.thick, stringSpacing),
+        scaled(scaled<Dimension>(0.5, scaled<Dimension>(build.endButtonBore, build.endpin.thick)), stringSpacing),
       ),
       rodPart(
         "endpinScrew",
         screwRadius,
-        { x: scaled(-build.endButton[1], stringSpacing), y: screwAt },
+        { x: scaled(scaled<Dimension>(-1, build.endButton[1]), stringSpacing), y: screwAt },
         { x: screwEnd, y: screwAt },
         colors.endpin,
         false,
@@ -113,15 +114,15 @@ export function declareCelloBody(
       rodPart(
         "endpinWing",
         screwRadius,
-        { x: screwEnd, y: sum(screwAt, scaled(-screw.wing / 2, stringSpacing)) },
-        { x: screwEnd, y: sum(screwAt, scaled(screw.wing / 2, stringSpacing)) },
+        { x: screwEnd, y: sum(screwAt, scaled(scaled<Dimension>(-0.5, screw.wing), stringSpacing)) },
+        { x: screwEnd, y: sum(screwAt, scaled(scaled<Dimension>(0.5, screw.wing), stringSpacing)) },
         colors.endpin,
         true,
       ),
     ],
     connections: [
       ...body.connections,
-      placeAt("endButton", { y: up(-build.endButton[0] / 2) }),
+      placeAt("endButton", { y: up(scaled<Dimension>(-0.5, build.endButton[0])) }),
     ],
     relations: [
       ...body.relations,
@@ -129,8 +130,8 @@ export function declareCelloBody(
     ],
     fits: [
       ...body.fits,
-      { parts: ["body", "endpin"], depth: scaled(build.endpin.thick / 2, stringSpacing) },
-      { parts: ["body", "endButton"], depth: share(build.endButton[0] / 2) },
+      { parts: ["body", "endpin"], depth: scaled(scaled<Dimension>(0.5, build.endpin.thick), stringSpacing) },
+      { parts: ["body", "endButton"], depth: share(scaled<Dimension>(0.5, build.endButton[0])) },
       { parts: ["endpinScrew", "endpinWing"], depth: screwRadius },
     ],
     joints: [
@@ -161,6 +162,7 @@ export function declareCelloBody(
         rides: null,
       },
     ],
+    groups: body.places,
     sites: touching([
       {
         id: "endpin",
@@ -180,7 +182,7 @@ export function declareCelloBody(
         id,
         at: {
           part: "body",
-          offset: { x: scaled(0.5 * side, upperBout), y: share(1 - outline.upper) },
+          offset: { x: scaled(scaled<Dimension>(0.5, side), upperBout), y: share(difference<Dimension>(1, outline.upper)) },
           facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         width: share(build.kneeContact),
@@ -243,7 +245,6 @@ export function declareCelloBody(
         aperture: scaled(2, stringRadius),
         length: { part: id },
       })),
-      ...body.places,
     ]),
     rig: {
       symmetries: sidesAlike([["leftUpperBout", "rightUpperBout"]]),

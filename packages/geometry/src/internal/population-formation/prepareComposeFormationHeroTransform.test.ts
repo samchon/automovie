@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieFormationMotionState, IAutoMovieTransform } from "@automovie/interface";
 
+import { watchMath } from "../test/watchMath";
 import { prepareComposeFormationHeroTransform } from "./prepareComposeFormationHeroTransform";
 
 const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-14;
@@ -50,5 +51,29 @@ describe("prepareComposeFormationHeroTransform", () => {
     assert.ok(close(placed.translation.x, 0) && close(placed.translation.z, -1), JSON.stringify(placed));
     assert.deepEqual(placed.scale, { x: 2, y: 2, z: 2 });
     assert.notEqual(placed.scale, source.scale);
+  });
+
+  test("turns its base back once for all states", () => {
+    // Above 45 degrees the frame reduces its angle once for both values, and the yaw reduces
+    // half of it for the sine and again for the cosine.
+    const STATE_TURNS: number = 3;
+    for (const states of [8, 16]) {
+      const motions = Array.from({ length: states }, (_, i) => motion(100 + i));
+      const anchor = { x: 1, y: 2, z: 3 };
+      const kept: IAutoMovieTransform[] = [];
+      const fresh: IAutoMovieTransform[] = [];
+      const reductions: number = watchMath("trunc", (): void => {
+        const read = prepareComposeFormationHeroTransform(base, anchor, 100);
+        for (const at of motions) kept.push(read(base, at));
+      }).length;
+      const control: number = watchMath("trunc", (): void => {
+        for (const at of motions)
+          fresh.push(prepareComposeFormationHeroTransform(base, anchor, 100)(base, at));
+      }).length;
+      const bound: number = STATE_TURNS * states + 1;
+      assert.ok(reductions > 0 && reductions <= bound, `${reductions} reductions`);
+      assert.ok(control > bound, `${control} reductions`);
+      assert.deepEqual(kept, fresh);
+    }
   });
 });

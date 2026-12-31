@@ -16,7 +16,8 @@ import { errorsOf } from "./errorsOf";
  * Give each hinge that turns an elastic beam the spring and the damping of that beam.
  *
  * Delegates tapered-beam elasticity, carried subtree inertia, and critical viscous damping
- * to `@automovie/physics`, propagating every finding beside the updated joints.
+ * to `@automovie/physics`, and reports each finding at the beam of its joint. A joint whose beam is refused keeps its
+ * declared motion and does not swing.
  */
 export function modelSprings(
   source: Pick<IModelSource, "affordances">,
@@ -31,30 +32,49 @@ export function modelSprings(
     ),
   );
   const sprung: string[] = [];
+  const axes: IAutoMovieRigAxis[] = [];
+  const bent: AutoMoviePhysicsBeamMechanics.IHingedBeam[] = [];
+  for (const joint of tree.joints) {
+    const beam: IAutoMovieMotionBranch | undefined = beams.get(joint.id);
+    const axis: IAutoMovieRigAxis | undefined = joint.motion.type === "axes"
+      ? joint.motion.axes[0]
+      : undefined;
+    if (beam === undefined || axis === undefined) continue;
+    sprung.push(joint.id);
+    axes.push(axis);
+    bent.push({
+      length: beam.length,
+      radius: beam.radius,
+      tip: beam.tip,
+      stiffness: beam.stiffness,
+      damping: beam.damping,
+      link: joint.child,
+      axis: axis.direction,
+    });
+  }
+  if (sprung.length === 0) return { joints: tree.joints, loose: [] };
+  const hinges = AutoMoviePhysicsBeamMechanics.beamHinges({
+    joints: tree.joints,
+    links,
+    beams: bent,
+  });
+  let next: number = 0;
+  const loose: string[] = [];
   const joints: readonly IAutoMovieRigJoint[] = tree.joints.map(
     (joint): IAutoMovieRigJoint => {
-      const beam: IAutoMovieMotionBranch | undefined = beams.get(joint.id);
-      const axis: IAutoMovieRigAxis | undefined = joint.motion.type === "axes"
-        ? joint.motion.axes[0]
-        : undefined;
-      if (beam === undefined || axis === undefined) return joint;
-      const solved = AutoMoviePhysicsBeamMechanics.beamHinge({
-        length: beam.length,
-        radius: beam.radius,
-        tip: beam.tip,
-        stiffness: beam.stiffness,
-        damping: beam.damping,
-        link: joint.child,
-        axis: axis.direction,
-        joints: tree.joints,
-        links,
-      });
+      if (joint.id !== sprung[next]) return joint;
+      const axis: IAutoMovieRigAxis = axes[next]!;
+      const solved = hinges[next++]!;
       for (const finding of [...errorsOf(solved), ...(solved.warnings ?? [])])
-        report.push(
-          finding.value === null ? { ...finding, value: joint.id } : finding,
-        );
-      sprung.push(joint.id);
+        report.push({
+          ...finding,
+          segments: ["joints", joint.id, "beam", ...finding.segments],
+          value: finding.value === null ? joint.id : finding.value,
+        });
       const { stiffness, damping, friction } = solved.value;
+      // Without a spring nothing would bring it back, so it stays a joint that is led.
+      if (stiffness === null) return joint;
+      loose.push(joint.id);
       return {
         ...joint,
         motion: {
@@ -73,9 +93,7 @@ export function modelSprings(
   );
   return {
     joints,
-    loose: sprung.length === 0
-      ? []
-      : [{ type: "joints", id: `${tree.root}#springs`, joints: sprung }],
+    loose: loose.length === 0 ? [] : [{ type: "joints", id: `${tree.root}#springs`, joints: loose }],
   };
 }
 

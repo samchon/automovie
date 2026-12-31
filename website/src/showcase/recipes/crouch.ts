@@ -7,7 +7,7 @@ export function crouch(): ISceneRecipe {
     actors: [{ id: "scout", x: 0, z: 0, facing: 0 }],
     statements: [
       AutoMovieMotionKneel.crouch({
-        id: "dip", body: "scout", from: START, ground: FLOOR, low: "deep", braced: false,
+        id: "dip", body: "scout", from: START, ground: FLOOR, low: "deep", braced: false, still: 0.3,
         seconds: { lowers: 1.25, holds: 0.85, rises: 1.1 },
       }),
     ],

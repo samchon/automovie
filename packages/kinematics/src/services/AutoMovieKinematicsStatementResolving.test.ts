@@ -27,6 +27,58 @@ describe("One more statement", (): void => {
     }
   });
 
+  test.each([8, 16])("one prepared reader reuses the staging across %i edited and restored questions", (count) => {
+    for (const declaration of [PERSON_LIFTS_STAGING, EXCAVATOR_DIGS_STAGING]) {
+      const staging = acceptStaged(readStaged(declaration));
+      let moments = 0;
+      let durations = 0;
+      const watched = {
+        ...staging,
+        get moments() { ++moments; return staging.moments; },
+        get durations() { ++durations; return staging.durations; },
+      };
+      const ask = AutoMovieKinematicsStatementResolving.prepare(watched);
+      assert.deepEqual([moments, durations], [0, 0]);
+      const good = declaration.statements.find((one) => one.type === "condition")!;
+      assert.ok(good);
+      const answer = ask(good);
+      assert.ok(answer.success);
+      const setup = [moments, durations];
+      assert.ok(moments > 0 && durations > 0);
+      const unknown: IAutoMovieStagingStatement = {
+        ...good, when: { type: "moment", at: { type: "instant", id: "absent" } },
+      };
+      for (let i = 0; i < count; ++i) {
+        const statement: IAutoMovieStagingStatement = i % 2 ? good : unknown;
+        const result = ask(statement);
+        assert.equal(result.success, i % 2 === 1);
+        assert.deepEqual(result, AutoMovieKinematicsStatementResolving.resolve({ staging, statement }));
+      }
+      assert.deepEqual(ask(good), answer);
+      assert.deepEqual([moments, durations], setup);
+    }
+  });
+
+  test.each([8, 16])("%i conditions on named instants need no derived edge owners", (count) => {
+    const source = EXCAVATOR_DIGS_STAGING;
+    const condition = source.statements.find((one) => one.type === "condition")!;
+    const conditions = Array.from({ length: count }, (_, i) => ({ ...condition, id: "load" + i }));
+    const staging = acceptStaged(readStaged({
+      ...source, statements: [...source.statements.filter((one) => one.type === "instant"), ...conditions],
+    }));
+    let cuts = 0;
+    const ask = AutoMovieKinematicsStatementResolving.prepare({
+      ...staging, statements: staging.statements.map((one) => ({
+        ...one, get cuts() { ++cuts; return one.cuts; },
+      })),
+    });
+    for (const i of [0, count - 1, 0])
+      assert.deepEqual(acceptStaged(ask(conditions[i]!)), staging.statements.find(
+        (one) => one.address.path.at(-1) === conditions[i]!.id,
+      ));
+    assert.equal(cuts, 0);
+  });
+
   test("a point of a cord and the end of what was called off are found again", (): void => {
     const { location } = EXCAVATOR_DIGS_STAGING;
     const at = (id: string): IAutoMovieInstantReference => ({ type: "instant", id });

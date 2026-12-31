@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
+import type { AutoMovieArchetypeSquashCourt } from "../models/sport/court/AutoMovieArchetypeSquashCourt";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -95,7 +95,7 @@ export function declareSquashCourt(
         ({ name, side }): Node<IAutoMovieModelConnection> => ({
           parent: {
             part: null,
-            offset: { x: scaled(0.5 * side, sum(width, thickness)) },
+            offset: { x: scaled(scaled<Dimension>(0.5, side), sum(width, thickness)) },
             turn: { y: -90 },
           },
           child: { part: name },

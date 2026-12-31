@@ -1,7 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -23,7 +23,7 @@ export function foldedHeight(
   reaches: readonly AutoMovieKinematicsMassMovement.IReach[] | undefined,
   second: number,
   side: AutoMovieCompilerSide,
-  place: Vector,
+  place: IAutoMovieVector3,
   { enter }: Pick<ILevelFrame, "enter">,
 ): number {
   let lowest: number = -Infinity;
@@ -36,7 +36,7 @@ export function foldedHeight(
       side,
       values,
     );
-    const { x, y, z }: Vector = enter({
+    const { x, y, z }: IAutoMovieVector3 = enter({
       x: values[0]!,
       y: values[1]!,
       z: values[2]!,

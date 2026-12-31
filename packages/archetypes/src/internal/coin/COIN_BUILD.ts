@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
+import type { AutoMovieArchetypeCoin } from "../models/props/equipment/AutoMovieArchetypeCoin";
 
 /** The build of a coin. The sizes are estimates that an author can state over. */
 export const COIN_BUILD: AutoMovieArchetypeCoin.IBuild = {

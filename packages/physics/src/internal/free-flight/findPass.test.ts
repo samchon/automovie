@@ -37,6 +37,18 @@ describe("findPass", (): void => {
     assert.ok(reads <= 24, `expected <= 24 reads on straight line, got ${reads}`);
   });
 
+  test("the first pass on a repeated target can lie just after a jump", () => {
+    const far = stillTarget(4, 0, 0);
+    const target = {
+      ...far, times: Float64Array.of(0, 0.111, 0.112, 1),
+      coefficients: Float64Array.of(...far.coefficients, ...stillTarget(2, 0, 0).coefficients, ...far.coefficients),
+      repeats: { count: 2, rise: Float64Array.of(-2, 0, 0) },
+    };
+    const { first, nearest } = findPass((_time, out) => out.fill(0), target, 0, 2, 0.001);
+    assert.ok(first && first.second > 1.111 && first.second < 1.112);
+    assert.equal(nearest.distance, 0);
+  });
+
   test("finds curved parabolic pass accurately with direct curvature splitting", (): void => {
     // Ball moving along x(t)=t, y(t)=2t - t^2 passes through (1, 1, 0) at t=1.
     const { first, nearest } = findPass(

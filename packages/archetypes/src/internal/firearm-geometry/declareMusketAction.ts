@@ -1,6 +1,12 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCountedGroup,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareFlintlock } from "./declareFlintlock";
@@ -23,7 +29,7 @@ export function declareMusketAction(
   const lock = declareFlintlock<Dimension>(
     flint,
     colors.steel,
-    build.release * build.triggerTravel,
+    scaled<Dimension>(build.release, build.triggerTravel),
   );
   const muzzle = {
     part: "barrel",
@@ -31,19 +37,8 @@ export function declareMusketAction(
     axes: "model",
     facing: { out: { x: 0, y: 0, z: 1 } },
   } as const;
-  const pipes: readonly number[] = Array.from(
-    { length: rod.pipes },
-    (_, k) => k,
-  );
   /** A pipe's rear end, from its place along the barrel. */
-  const along = (k: number): Quantity =>
-    k === 0
-      ? -ring - pipe
-      : {
-          operator: "-",
-          left: -ring - pipe,
-          right: { operator: "*", left: step, right: k },
-        };
+  const first = difference<Dimension>(scaled<never>(-1, ring), pipe);
   return {
     parts: [
       ...lock.parts,
@@ -65,21 +60,50 @@ export function declareMusketAction(
           radius,
           from: {
             ...muzzle,
-            offset: { y: -below, z: { operator: "*", left: barrel, right: -1 } },
+            offset: { y: scaled<Dimension>(-1, below), z: { operator: "*", left: barrel, right: -1 } },
           },
-          to: { ...muzzle, offset: { y: -below } },
+          to: { ...muzzle, offset: { y: scaled<Dimension>(-1, below) } },
         },
       },
-      ...pipes.map((k) =>
-        declareOpenBarrel<Dimension>(
-          `pipe-${k + 1}`,
-          colors.pipes,
-          band,
-          radius + play,
-          2 * ring,
-        ),
-      ),
     ],
+    pipes: {
+      index: "pipe",
+      count: { name: "pipes", value: rod.pipes, least: 1, reason: "A pipe holds the ramrod." },
+      each: {
+        parts: [
+          declareOpenBarrel<Dimension>(
+            "pipe-{pipe.next}",
+            colors.pipes,
+            band,
+            sum<Dimension>(radius, play),
+            scaled<Dimension>(2, ring),
+          ),
+        ],
+        connections: [{
+          parent: {
+            ...muzzle,
+            offset: {
+              y: scaled<Dimension>(-1, below),
+              z: difference<Scope>(first, scaled<Scope>({ dimension: "{pipe}" }, step)),
+            },
+          },
+          child: { part: "pipe-{pipe.next}" },
+        }],
+      },
+      atFirst: {
+        sites: [
+          {
+            id: "pipe",
+            at: {
+              part: "pipe-1",
+              align: { y: "max" },
+              axes: "model",
+              facing: { out: { x: 0, y: 0, z: 1 } },
+            },
+          },
+        ],
+      },
+    },
     fits: lock.fits,
     connections: [
       ...lock.connections,
@@ -89,15 +113,11 @@ export function declareMusketAction(
           part: "barrel",
           align: { y: "max", z: "min" },
           axes: "model",
-          offset: { z: -stud.back },
+          offset: { z: scaled<never>(-1, stud.back) },
           turn: {},
         },
         child: { part: "stud", align: { y: "min" } },
       },
-      ...pipes.map((k) => ({
-        parent: { ...muzzle, offset: { y: -below, z: along(k) } },
-        child: { part: `pipe-${k + 1}` },
-      })),
     ],
     joints: [
       ...lock.joints,
@@ -110,22 +130,13 @@ export function declareMusketAction(
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: { operator: "+", left: barrel, right: ring - pipe },
+        travel: { operator: "+", left: barrel, right: difference<Dimension>(ring, pipe) },
         carries: ["ramrod"],
         rides: null,
       },
     ],
     sites: [
       ...lock.sites,
-      {
-        id: "pipe",
-        at: {
-          part: "pipe-1",
-          align: { y: "max" },
-          axes: "model",
-          facing: { out: { x: 0, y: 0, z: 1 } },
-        },
-      },
       { id: "bayonet", at: muzzle },
       {
         // A socket bayonet starts here and slides straight back over the muzzle.
@@ -137,6 +148,7 @@ export function declareMusketAction(
   };
 }
 type Dimension = AutoMovieArchetypeLongGun.Dimension;
+type Scope = Dimension | IAutoMovieCountedGroup.Index<"pipe">;
 
 type Quantity =
   | number

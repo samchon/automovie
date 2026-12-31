@@ -1,3 +1,4 @@
+import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -22,7 +23,8 @@ export namespace AutoMoviePhysicsClearanceReading {
 
     /**
      * Metres beside the gap beyond which only a lower bound of the distance is
-     * needed. Absent, every distance is exact.
+     * needed. Omit this to request every distance. Check `exact` on the
+     * result when a cut or compound wall can leave only a bound.
      *
      * @minimum 0
      */
@@ -35,7 +37,26 @@ export namespace AutoMoviePhysicsClearanceReading {
     readonly distance: number;
 
     /**
-     * Whether it is the distance itself. Else it is a bound: below it because the pair is
+     * Lower and upper bounds on the signed clearance in metres, including rounding.
+     * A rejected ball and mesh can give a stronger lower bound than the cutoff
+     * from the boxes they skipped. The upper bound then remains infinite.
+     */
+    readonly near: number;
+    readonly far: number;
+
+    /** Bounds on the true clearance minus distance when an exact projection lies between floats. */
+    readonly residual?: { readonly near: number; readonly far: number };
+
+    /**
+     * Exact signed projection when the winning gap falls between floats.
+     * Compare overlapping residuals with Geometry's `compareSeparationGaps`.
+     * The projection survives later reads but is omitted by JSON and object spread.
+     */
+    readonly projection?: AutoMovieGeometrySeparationOperations.ISeparationGap;
+
+    /**
+     * Whether it is the distance itself, up to the rounding of binary64 arithmetic. A verdict on
+     * a gap comes from the proof, which allows for that rounding. Else it is a bound: below it because the pair is
      * far or because several solids of a wall hold `a` together, or a depth that is there
      * where `a` cuts a surface of triangles and may lie deeper. Over a ground that is drawn
      * in triangles it is off by the height between them and the rule at most.
@@ -60,9 +81,10 @@ export namespace AutoMoviePhysicsClearanceReading {
    * order of the pairs, and equal input gives equal output. Of several points at the
    * same distance the first in the order of the solids is taken.
    *
-   * A cylinder is read as the prism around it, so its distance may be too short by 0.12
-   * percent of its radius, and never too long. A ground is solid below its face and
-   * within its boundary.
+   * A cylindrical wall uses its axis and caps. Other cylinder queries use
+   * a circumscribed 64-sided prism. Its radial excess is about 0.121 percent
+   * of the radius. The proof carries the outward bound for each prism.
+   * A ground is solid below its face and within its boundary.
    *
    * A pair whose link has no solid is told as `missing`, and one without a distance as
    * `unsupported`: two grounds, or a ground or an open surface around something. Its place in

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 
@@ -28,19 +28,19 @@ export function readClosingGap(
       const placed = model.rig.links.find((item) => item.id === id)!;
       return placed.solids.map((shape) => {
         assert.ok(shape.kind !== "mesh" && shape.kind !== "terrain");
-        return { id, link, core: Separation.prepareSeparationCore(shape) };
+        return { id, link, core: AutoMovieGeometrySeparationOperations.prepareSeparationCore(shape) };
       });
     });
   };
   const a = cores(actor, links);
   const b = cores(other, motion.bodies[other]!.rig.links.map(({ id }) => id));
-  const work = Separation.createSeparationWorkspace([...a, ...b].map(({ core }) => core));
-  const out = Separation.createSeparation();
+  const work = AutoMovieGeometrySeparationOperations.createSeparationWorkspace([...a, ...b].map(({ core }) => core));
+  const out = AutoMovieGeometrySeparationOperations.createSeparation();
   const distance = (frames: Float64Array, to: Float64Array) => {
     let least = Infinity;
     let part = "";
     for (const one of a) for (const two of b) {
-      assert.ok(Separation.separateCores(one.core, frames, 7 * one.link, two.core, to, 7 * two.link, Infinity, work, out));
+      assert.ok(AutoMovieGeometrySeparationOperations.separateCores(one.core, frames, 7 * one.link, two.core, to, 7 * two.link, Infinity, work, out));
       if (out.distance < least) {
         least = out.distance;
         part = one.id;
@@ -83,7 +83,10 @@ export function readClosingGap(
       let linear = step === 0 || step === steps ? shown : undefined;
       return {
         second, shown,
-        get linear() { return linear ??= linearAt(step, sample(second, "right")); },
+        get linear() {
+          linear ??= linearAt(step, sample(second, "right"));
+          return linear;
+        },
       };
     };
     const rows = results.map(compare);

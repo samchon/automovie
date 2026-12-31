@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import type { AutoMovieArchetypeSquid } from "../models/animals/aquatic/AutoMovieArchetypeSquid";
 
 /** One layout. Its sizes are estimates that an author can state over. */
 export const SQUID_REFERENCE: Readonly<

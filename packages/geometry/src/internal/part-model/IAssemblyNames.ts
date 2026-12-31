@@ -8,6 +8,9 @@ export interface IAssemblyNames {
   /** The joint or channel of a join, a channel or a public control. */
   readonly coordinate: (name: string) => string | null;
 
+  /** The axis of a ball that a public control of this name drives, or undefined for any other. */
+  readonly axis?: (name: string) => string | undefined;
+
   /** The link that a join or the joint of a public control moves, or the root link. */
   readonly link: (name: string) => string | null;
 
@@ -46,6 +49,21 @@ export interface IAssemblyNames {
 
   /** Give a member of the assembly a name that no link, joint, channel or site has. */
   readonly add: (name: string) => string;
+
+  /**
+   * Keyed site ids published for a course-expanded public site prefix (`each: "copy"`), an
+   * empty array when the course built no copies, or `null` when `name` is not a course site.
+   */
+  readonly courseSites?: (name: string) => readonly string[] | null;
+
+  /** Whether `name` is a course-repeated child occurrence in this assembly. */
+  readonly isCourseUse?: (name: string) => boolean;
+
+  /**
+   * Whether `name` refers to an absent course occurrence, join, control or course-expanded
+   * site that produced no copies, so dependent rig statements are omitted silently.
+   */
+  readonly isAbsentMember?: (name: string) => boolean;
 }
 export namespace IAssemblyNames {
   /** A joint, which moves about or along the +Y of its own frame. */

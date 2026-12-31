@@ -10,6 +10,40 @@ const { positions, indices } = createHumanClosedGrid(SIZE);
 const at = (row: number, column: number): number => row * SIZE + column;
 const TURN: number = 2 * Math.PI;
 
+test.each([32, 64])("one index pass links the faces of %i closed patches in drawing order", (count) => {
+  const data: number[] = [];
+  const points: number[] = [];
+  const chart: number[] = [];
+  for (let i = 0; i < count; ++i) {
+    points.push(i, 0, 0, i + 1, 0, 0, i, 1, 0, i + 0.5, 0.25, 1);
+    for (const v of [0, 1, 2, 0, 3, 1, 2, 3, 0, 1, 3, 2]) data.push(4 * i + v);
+    chart.push(i, 2, 0, i, 3, 0.25, i, 4, 0, i, 1, 0);
+  }
+  let reads = 0;
+  const mesh = {
+    positions: points,
+    indices: new Proxy(data, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && key !== "length") ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
+    stations: "rows" as const,
+  };
+  const labels = new Int32Array(4 * count);
+  const coordinates = Float64Array.from(chart);
+  // Vertex 3 finds the unchanged face. At vertex 7 only two possible neighbours
+  // belong to its patch. The first face in drawing order offers vertex 4 first.
+  labels[6] = 1;
+  const alone = addressHumanSkinVertices(mesh, labels, new Set([3, 7]), coordinates);
+  assert.deepEqual(alone, [7]);
+  assert.deepEqual([...coordinates.slice(9, 12)], [0, 3, 0.125]);
+  assert.deepEqual([...coordinates.slice(21, 24)], [1, 2, 0]);
+  assert.deepEqual([...coordinates.slice(24)], chart.slice(24));
+  // In addition to linking the mesh, each search reads its four local faces once.
+  assert.ok(reads <= data.length + 24, String(reads));
+});
+
 test("each changed vertex projects on a whole face only once, in its owner's original rows", () => {
   for (const count of [1, 2]) {
     const points: number[] = [];

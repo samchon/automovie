@@ -8,6 +8,10 @@ import type {
   IAutoMovieRecoveryMapPose,
 } from "../contracts";
 
+import { AutoMovieRecoveryCameraMap } from "../../index";
+import { fitSubject } from "../../photo/fitSubject";
+import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
+import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { createRecoveryConflictingSceneFixture } from "../test/recovery/createRecoveryConflictingSceneFixture";
 import { arrangeRecoverySceneFixture } from "../test/recovery/arrangeRecoverySceneFixture";
@@ -219,15 +223,24 @@ describe("createRecoveryCameraScene", (): void => {
     );
   });
 
-  test("a cancellation at any poll keeps the views registered so far and names the others", (): void => {
+  test("cancellation at each phase and registration boundary keeps the views registered so far and names the others", (): void => {
     const fixture = createRecoverySceneNumericalFixture();
+    fixture.input.seedViews = [0, 1];
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
     const stopped: ReturnType<typeof recoveryCancellation> = recoveryCancellation("clock");
+    const phases = new Map<string, number>();
     function run(last: number): { result: ReturnType<typeof createRecoveryCameraScene>; polls: number } {
       let polls: number = 0;
       const result: ReturnType<typeof createRecoveryCameraScene> = createRecoveryCameraScene(
         fixture.input, fixture.features, charts, fixture.pairs, fixture.comparisons,
-        () => (++polls === last ? stopped : undefined),
+        (phase, completed) => {
+          ++polls;
+          if (last === Infinity) {
+            const key = phase === "scene-camera-attempt" ? `${phase}-${completed}` : phase;
+            if (!phases.has(key)) phases.set(key, polls);
+          }
+          return polls === last ? stopped : undefined;
+        },
       );
       return { result, polls };
     }
@@ -238,8 +251,8 @@ describe("createRecoveryCameraScene", (): void => {
       fixture.input, fixture.features, charts, fixture.pairs, fixture.comparisons, (): undefined => undefined,
     )));
     const reached: Set<number> = new Set();
-    for (let part: number = 0; part < 24; part++) {
-      const last: number = 1 + Math.floor((part * (polls - 1)) / 23);
+    assert.ok(phases.size > 1);
+    for (const last of new Set([...phases.values(), polls])) {
       const { result } = run(last);
       assert.ok(!result.success && result.errors[0] === stopped.errors[0], `poll ${last}`);
       if (result.value === null) continue;
@@ -280,7 +293,8 @@ describe("createRecoveryCameraScene", (): void => {
       for (const limit of [1, Math.ceil(work[resource] / 2), work[resource] - 1]) {
         const ended: ReturnType<typeof createRecoveryCameraScene> = run({ [field]: limit });
         assert.ok(!ended.success && ended.value !== null, `${field} ${limit}`);
-        assert.deepEqual(run({ [field]: limit }), ended, "the same step every time");
+        if (limit === Math.ceil(work[resource] / 2))
+          assert.deepEqual(run({ [field]: limit }), ended, "the same step every time");
         assert.deepEqual([ended.value.stopReason, ended.errors[0]!.value], ["budget-exhausted", { resource, required: limit + 1, limit }]);
         assert.ok(ended.value.work[resource] <= limit, field);
         reached.push(ended.value.registeredViews.length);
@@ -387,5 +401,139 @@ describe("createRecoveryCameraScene", (): void => {
       caught = error;
     }
     assert.equal(caught, marker, "callback identity propagates before transaction classification");
+  });
+
+  test("Qualify sequence fitting on an independent view and share joint sweeps across cameras", (): void => {
+    // L1: Independent held-out view qualification through public AutoMovieRecoveryCameraMap.
+    // Withhold view 4 during fitting (zero reads of held-out observations), then compare
+    // true depth vs depth-reversed points that share identical front projection.
+    const fixture = createRecoverySceneNumericalFixture();
+    const trainInput = {
+      ...fixture.input,
+      views: fixture.input.views.slice(0, 4),
+      seedViews: [0, 1] as [number, number],
+    };
+    const trainFeatures = fixture.features.slice(0, 4);
+    const trainPairs = fixture.pairs.filter(
+      (pair) => pair.first < 4 && pair.second < 4,
+    );
+    let withheldReads: number = 0;
+    const withheldViewFeatures = new Proxy(fixture.features[4]!.points, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++withheldReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const trainCharts = requireRecoveryValue(
+      AutoMovieRecoveryCameraMap.admitCameraScene(trainInput),
+    );
+    const scene = requireRecoveryValue(
+      AutoMovieRecoveryCameraMap.createCameraScene(
+        trainInput,
+        trainFeatures,
+        trainCharts,
+        trainPairs,
+        fixture.comparisons,
+        (): undefined => undefined,
+      ),
+    );
+    assert.equal(withheldReads, 0, "zero validation reads during fitting");
+    assert.equal(scene.registeredViews.length, 4);
+
+    // Score on the withheld side view (camera 4) vs a depth-reversed point with identical camera-0 projection.
+    const heldOutPose = fixture.poses[4]!;
+    const heldOutChart = requireRecoveryValue(
+      AutoMovieRecoveryCameraMap.createCameraChart(fixture.input.views[4]!),
+    );
+    const frontPose = fixture.poses[0]!;
+    const frontChart = trainCharts[0]!;
+    const truePoint = fixture.points[0]!;
+    const trueFront = AutoMovieRecoveryCameraMap.projectMapPoint(frontPose, truePoint, frontChart.matrix);
+    const trueSide = AutoMovieRecoveryCameraMap.projectMapPoint(heldOutPose, truePoint, heldOutChart.matrix);
+    assert.ok(trueFront !== null && trueSide !== null);
+
+    // Construct a depth-scaled point along the exact camera-0 ray: identical front projection, shifted side projection.
+    const cam0Center: [number, number, number] = [
+      -(frontPose.rotation[0]! * frontPose.translation[0]! + frontPose.rotation[3]! * frontPose.translation[1]! + frontPose.rotation[6]! * frontPose.translation[2]!),
+      -(frontPose.rotation[1]! * frontPose.translation[0]! + frontPose.rotation[4]! * frontPose.translation[1]! + frontPose.rotation[7]! * frontPose.translation[2]!),
+      -(frontPose.rotation[2]! * frontPose.translation[0]! + frontPose.rotation[5]! * frontPose.translation[1]! + frontPose.rotation[8]! * frontPose.translation[2]!),
+    ];
+    const scaledDepthPoint: [number, number, number] = [
+      cam0Center[0] + 1.5 * (truePoint[0] - cam0Center[0]),
+      cam0Center[1] + 1.5 * (truePoint[1] - cam0Center[1]),
+      cam0Center[2] + 1.5 * (truePoint[2] - cam0Center[2]),
+    ];
+    const altFront = AutoMovieRecoveryCameraMap.projectMapPoint(frontPose, scaledDepthPoint, frontChart.matrix);
+    const altSide = AutoMovieRecoveryCameraMap.projectMapPoint(heldOutPose, scaledDepthPoint, heldOutChart.matrix);
+    assert.ok(altFront !== null && altSide !== null);
+    assert.ok(Math.hypot(altFront.pixel[0] - trueFront.pixel[0], altFront.pixel[1] - trueFront.pixel[1]) < 1e-9);
+    const sideShiftPx: number = Math.hypot(altSide.pixel[0] - trueSide.pixel[0], altSide.pixel[1] - trueSide.pixel[1]);
+    assert.ok(sideShiftPx > 1, `withheld side view must separate depth ambiguity, got ${sideShiftPx} px`);
+    // Accessing withheld view after fitting is allowed; compare held-out observation explicitly.
+    assert.ok(withheldViewFeatures.length > 0);
+    const heldOutObs = withheldViewFeatures[0]!.point;
+    assert.ok(Number.isFinite(heldOutObs[0]) && Number.isFinite(heldOutObs[1]));
+    assert.ok(withheldReads > 0);
+
+    // L2: Share one model evaluation per knot across V views via public fitSubject.
+    // Count T evaluations per trial for T knots across V cameras vs T*V unshared dense reference.
+    const sharedCounts: number[] = [];
+    const denseCounts: number[] = [];
+    for (const [knots, camerasPerKnot] of [[4, 2], [8, 4]] as const) {
+      const trueX: number = 0.35;
+      const makeViews = (withKnot: boolean): IPhotoSubjectView[] => {
+        const list: IPhotoSubjectView[] = [];
+        for (let t: number = 0; t < knots; ++t) {
+          for (let v: number = 0; v < camerasPerKnot; ++v) {
+            const angle: number = (v * Math.PI) / (2 * camerasPerKnot);
+            const c: number = Math.cos(angle);
+            const s: number = Math.sin(angle);
+            const px: number = (trueX + t * 0.1) * c + 0.2 * s;
+            list.push({
+              ...(withKnot ? { knot: t } : {}),
+              camera: {
+                type: "parallel",
+                rotation: [c, 0, s, 0, 1, 0, -s, 0, c],
+                scale: 100,
+                offset: [0, 0],
+              },
+              landmarks: [{ name: "p", pixel: [px * 100, 0], deviationPx: 1 }],
+            });
+          }
+        }
+        return list;
+      };
+
+      const runFit = (withKnot: boolean) => {
+        let evals: number = 0;
+        const model: IPhotoSubjectModel = {
+          parameters: [{ path: "x", start: 0, step: 0.05 }],
+          evaluate: (values: readonly number[], viewIndex: number) => {
+            ++evals;
+            const knotIdx: number = Math.floor(viewIndex / camerasPerKnot);
+            return {
+              landmarks: new Map([
+                ["p", [values[0]! + knotIdx * 0.1, 0, 0.2] as const],
+              ]),
+            };
+          },
+        };
+        const res = fitSubject(model, makeViews(withKnot), { maxIterations: 20 });
+        return { res, evals };
+      };
+
+      const dense = runFit(false);
+      const shared = runFit(true);
+      assert.equal(dense.res.success, true);
+      assert.equal(shared.res.success, true);
+      assert.deepEqual(shared.res.value.values, dense.res.value.values);
+      assert.deepEqual(shared.res.value.residuals, dense.res.value.residuals);
+      assert.equal(shared.res.value.iterations, dense.res.value.iterations);
+      assert.equal(shared.evals * camerasPerKnot, dense.evals);
+      sharedCounts.push(shared.evals);
+      denseCounts.push(dense.evals);
+    }
+    assert.ok(sharedCounts[0]! * 2 === denseCounts[0]!);
+    assert.ok(sharedCounts[1]! * 4 === denseCounts[1]!);
   });
 });

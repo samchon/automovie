@@ -15,6 +15,7 @@ import { playMoment } from "../staged-motion/playMoment";
 import { prepareStagedMotion } from "../staged-motion/prepareStagedMotion";
 import { trackLoose } from "../staged-motion/trackLoose";
 import type { ILooseFollowed } from "./ILooseFollowed";
+import { boundLoose } from "./boundLoose";
 
 /**
  * Follow frames on loose parts through a finished movement, where the motion of it would play them.
@@ -31,7 +32,7 @@ export function followLoose(
   frames: readonly IAutoMovieResolvedFrameLoose[],
 ): IAutoMovieStagingResult<ILooseFollowed, ILooseFollowed | null> {
   if (frames.length === 0)
-    return { success: true, value: { bends: [], placeAt: () => [] } };
+    return { success: true, value: { bends: [], knots: () => [], placeAt: () => [], bound: () => null } };
   const written: IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> = assembleMovement(
     timed,
     movement,
@@ -62,6 +63,7 @@ export function followLoose(
         ]),
       ),
       placeAt: (second, side) => placeTracks(tracks, playMoment(playback, second, side, true)),
+      ...boundLoose(playback, tracks),
     },
   };
 }

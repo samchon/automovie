@@ -6,12 +6,17 @@ import type {
 import { findingsOf } from "../finding-placing/findingsOf";
 import { locateFindings } from "../finding-placing/locateFindings";
 import { layAdded } from "../frame-adding/layAdded";
+import { keepSums } from "../joint-keeping/keepSums";
 import { layRates } from "../joint-keeping/layRates";
+import { connectedCoordinates } from "../least-work/connectedCoordinates";
+import { rootBodies } from "../least-work/rootBodies";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { overlayAdded } from "../leg-solving/overlayAdded";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import { valueOrBefore } from "../leg-solving/valueOrBefore";
+import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import { sameInput } from "../span-recalling/sameInput";
 import type { ICarriedBases } from "./ICarriedBases";
 import { prepareCarriage } from "./prepareCarriage";
@@ -33,16 +38,22 @@ export function layStated(timed: ITimed): Pick<IMovement, "stated" | "added"> {
   // The ways to come hang on the seconds alone, so their number is known from the first answer on.
   const { rounds } = ways.value;
   for (let round: number = 0; round < rounds; ++round) {
+    const provisional: IPasses.IFinding[] = [];
     const below: Pick<IMovement, "stated" | "added"> = layOver(
       timed,
       `${id}/carried/${round}`,
       ways.value.carried,
-      null,
+      (finding) => provisional.push(finding),
     );
     const previous = ways.value.carried;
     ways = carry(overlayAdded(below.stated, below.added, timed));
-    // Further rounds have exactly the same inputs at a fixed point.
-    if (round + 1 < rounds && sameInput(previous, ways.value.carried)) break;
+    // The final lay would read exactly the same carriage. Publish only
+    // its findings, after those of the ways, in the ordinary pass order.
+    if (sameInput(previous, ways.value.carried)) {
+      findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
+      provisional.forEach((finding) => timed.passes.tell(finding));
+      return below;
+    }
   }
   // What an earlier answer has missed may be there in the last one.
   findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
@@ -54,36 +65,128 @@ export function layStated(timed: ITimed): Pick<IMovement, "stated" | "added"> {
 /**
  * Lay the bases over the ways of their roots, then what runs at a rate, and find what is added.
  *
- * @param tell Is given what the bases miss, or `null` when a later answer tells it.
+ * @param tell Collects the findings of this lay until its carriage is known.
  */
 function layOver(
   timed: ITimed,
   unit: string,
   carried: readonly IAutoMovieResolvedPieces[],
-  tell: ((finding: IPasses.IFinding) => void) | null,
+  tell: (finding: IPasses.IFinding) => void,
 ): Pick<IMovement, "stated" | "added"> {
-  const { passes, staging, schedule, tracks } = timed;
-  const based = passes.layBase(unit, { staging, schedule, carried, tracks });
-  if (tell)
-    findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
+  const { passes, staging, schedule, tracks, demand } = timed;
+  const instants: readonly number[] = requestedInstants(passes);
+  const based = passes.layBase(unit, {
+    staging,
+    schedule,
+    carried,
+    tracks,
+    ...(demand === undefined ? {} : { demand }),
+    ...(instants.length === 0 ? {} : { instants }),
+  });
+  findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
   const stated: IAutoMovieResolvedPieces[] = [];
+  const needCoords = demand === undefined || timed.rates.length === 0
+    ? null
+    : demandedRateCoordinates(staging, carried, demand);
+  const drivers = new Map<number, Set<number>>();
+  for (const { body, coordinate } of timed.rates) {
+    if (needCoords !== null) {
+      const want = needCoords[body];
+      if (want === undefined || (want !== null && !want.has(coordinate))) continue;
+    }
+    const group = drivers.get(body);
+    if (group) group.add(coordinate);
+    else drivers.set(body, new Set([coordinate]));
+  }
+  let named: Set<number>[] | undefined;
   for (const entry of based.value) {
     let own: IAutoMovieResolvedPieces = entry;
-    for (
-      const coordinate of
-      new Set(
-        timed.rates.filter(({ body }) => body === entry.body).map(
-          (one) => one.coordinate,
-        ),
-      )
-    )
+    const driven = drivers.get(entry.body);
+    if (!driven) {
+      stated.push(entry);
+      continue;
+    }
+    for (const coordinate of driven)
       own = valueOrBefore(
-        { tell: tell ?? (() => undefined) },
+        { tell },
         ["bodies", entry.body],
         layRates(timed, own, coordinate, -Infinity, tell),
         own,
       );
+    // With no target solve the base itself is the finished movement. Carry
+    // the driven term before a later way reads this body as its frame.
+    const { rig } = staging.bodies[entry.body]!;
+    if (rig.couplings.some((law) => law.type === "sum" && law.least === law.most)) {
+      if (!named) {
+        named = [];
+        for (const { statement, coordinates } of staging.statements) {
+          if (statement.type === "relation") continue;
+          for (const use of coordinates)
+            for (const coordinate of use.coordinates)
+              (named[use.body] ??= new Set()).add(coordinate);
+        }
+      }
+      const led = new Map(listLedCoordinates(rig).map((law) => [law.follower, law]));
+      const joints = { coordinates: [...own.coordinates], still: own.still.slice() };
+      keepSums(staging, own, joints, driven, named[entry.body] ?? driven, led);
+      own = { ...own, ...joints };
+    }
     stated.push(own);
   }
   return { stated, added: layAdded(timed, stated, null) };
+}
+
+/**
+ * Per-body demanded coordinates for stated rates: `undefined` skips the body, `null` lays all
+ * coordinates (upstream root-frame owners), and a `Set` lays only the demanded coordinates and
+ * their coupled connected components.
+ */
+function demandedRateCoordinates(
+  staging: ITimed["staging"],
+  carried: readonly IAutoMovieResolvedPieces[],
+  demand: NonNullable<ITimed["demand"]>,
+): readonly (ReadonlySet<number> | null | undefined)[] {
+  const count: number = staging.bodies.length;
+  const needRoot: Uint8Array = new Uint8Array(count);
+  const needCoords: (Set<number> | null | undefined)[] = new Array(count);
+  const rootStack: number[] = [];
+  for (const { unknown: { body, root, coordinates } } of demand.unknowns) {
+    if (body < 0 || body >= count) continue;
+    if (root && needRoot[body] === 0) {
+      needRoot[body] = 1;
+      rootStack.push(body);
+    }
+    if (coordinates.length > 0 && needCoords[body] !== null) {
+      let own = needCoords[body];
+      if (own === undefined) {
+        own = new Set<number>();
+        needCoords[body] = own;
+      }
+      for (let i: number = 0; i < coordinates.length; ++i) own.add(coordinates[i]!);
+    }
+  }
+  if (rootStack.length > 0) {
+    const bases: number[][] = staging.bodies.map((): number[] => []);
+    for (const [number, { statement, bodies }] of staging.statements.entries())
+      if (statement.type === "base") bases[bodies[0]!]!.push(number);
+    const ways: IAutoMovieResolvedPieces[][] = staging.bodies.map(
+      (): IAutoMovieResolvedPieces[] => [],
+    );
+    for (const way of carried) ways[way.body]!.push(way);
+    while (rootStack.length > 0) {
+      const body: number = rootStack.pop()!;
+      if (bases[body]!.length === 0) continue;
+      for (const dep of rootBodies(staging, bases[body]!, ways, body)) {
+        if (dep < 0 || dep >= count) continue;
+        needCoords[dep] = null;
+        if (needRoot[dep] === 0) {
+          needRoot[dep] = 1;
+          rootStack.push(dep);
+        }
+      }
+    }
+  }
+  return needCoords.map((own, body) =>
+    own ? connectedCoordinates(staging.bodies[body]!.rig, own) : own,
+  );
 }

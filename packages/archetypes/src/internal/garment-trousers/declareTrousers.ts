@@ -1,25 +1,23 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
-import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
+import { AutoMovieArchetypeGarmentClosure } from "../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { pocketMouth } from "../garment-pattern/pocketMouth";
 import { pocketMouths } from "../garment-pattern/pocketMouths";
-import { pocketPart } from "../garment-pattern/pocketPart";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { segmentsLimit } from "../garment-pattern/segmentsLimit";
-import { sewRuns } from "../garment-pattern/sewRuns";
-import { solidAt } from "../garment-pattern/solidAt";
 import { teethLimits } from "../garment-pattern/teethLimits";
 import { trouserBlock } from "./trouserBlock";
 import { trouserFigures } from "./trouserFigures";
+import { trouserPanels } from "./trouserPanels";
 import { trouserPocket } from "./trouserPocket";
 import { trouserPockets } from "./trouserPockets";
 import { trouserPoints } from "./trouserPoints";
@@ -58,17 +56,17 @@ const FACE = { front: "Front", back: "Back" } as const;
  *   trouser block, and the waist without a waistband
  */
 export function declareTrousers(
-  location: IAutoMovieCompilerLocation | undefined,
-  params: Trousers.IParams,
-  options?: Trousers.IBlockOptions,
-): IAutoMovieGarmentDeclaration {
+  params: AutoMovieArchetypeTrousers.IParams,
+  options?: AutoMovieArchetypeTrousers.IBlockOptions,
+): AutoMovieArchetypeGarment.IBlock {
   const attached: boolean = options?.attachedWaist ?? false;
   const waistY: IAutoMovieGarmentDeclaration.Formula | undefined = attached
     ? options?.waistY
     : undefined;
-  const { rise, depth, band } = params;
-  const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
-  const { button = GARMENT_FASTENERS.trouserButton, slider = GARMENT_FASTENERS.slider } = params;
+  const { rise, depth, band, pockets } = params;
+  const { clear, front, back } = pocketMouths(params.mouths);
+  const plies: AutoMovieArchetypeTrousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
+  const { button = AutoMovieArchetypeGarmentClosure.FASTENERS.trouserButton, slider } = params;
   // The fly's places on the left lip, each with the way down it.
   const lip = (
     id: string,
@@ -79,26 +77,53 @@ export function declareTrousers(
     id,
     at: { type: "line", piece: "leftFront", points: [from, to] },
   });
-  const tooth = (i: number): IAutoMovieGarmentSite.IMark =>
-    ({
-      type: "mark",
-      piece: "leftFront",
-      point: `fly.${i}`,
-      toward: "start.fit",
-    });
-  const fastened: readonly IAutoMovieGarmentSite[] = params.fly
-    ? [
-        ...(attached ? [] : [lip("waistButton", "waistIn.fit", "fly.band")]),
-        ...(slider === null
-          ? params.fly.map((_, i) => ({ type: "ledge" as const, id: `flyButton${i}`, at: tooth(i) }))
-          : [
-              {
-                ...lip("zipPull", "fly.0", "start.fit"),
-                stops: params.fly.map((_, i) => ({ closure: `fly.${i}`, at: tooth(i) })),
-              },
-            ]),
-      ]
-    : [];
+  const marks = (params.fly ?? []).map((_, i) => ({
+    point: `fly.${i}`,
+    toward: "start.fit",
+  }));
+  const waist = params.fly && !attached
+    ? AutoMovieArchetypeGarmentClosure.hardware({
+        site: lip("waistButton", "waistIn.fit", "fly.band"),
+        body: button,
+      })
+    : undefined;
+  const teeth = params.fly === undefined
+    ? undefined
+    : slider === null
+      ? AutoMovieArchetypeGarmentClosure.placket({
+          prefix: "flyButton",
+          piece: "leftFront",
+          marks,
+          body: button,
+        })
+      : AutoMovieArchetypeGarmentClosure.pull({
+          id: "zipPull",
+          piece: "leftFront",
+          closure: "fly",
+          rest: {
+            point: {
+              x: { at: 0, of: [
+                { measure: "x", from: { x: 0, y: 0 }, to: "fly.0", times: 1 / 2 },
+                { measure: "x", from: { x: 0, y: 0 }, to: "start.fit", times: 1 / 2 },
+              ] },
+              y: { at: 0, of: [
+                { measure: "y", from: { x: 0, y: 0 }, to: "fly.0", times: 1 / 2 },
+                { measure: "y", from: { x: 0, y: 0 }, to: "start.fit", times: 1 / 2 },
+              ] },
+            },
+            toward: "start.fit",
+          },
+          marks,
+          ...(slider === undefined ? {} : { body: slider }),
+        });
+  const fastened: readonly IAutoMovieGarmentSite[] = [
+    ...(waist?.sites ?? []),
+    ...(teeth?.sites ?? []),
+  ];
+  const solids = [
+    ...(waist?.solids ?? []),
+    ...(teeth?.solids ?? []),
+  ];
   const centre = ["rise", "crotch"];
   type Panel = IAutoMovieGarmentDeclaration.IPiece;
   const panels: Panel[] = SIDES.flatMap((side: Side): Panel[] =>
@@ -107,17 +132,33 @@ export function declareTrousers(
     ),
   );
   const bags = SIDES.flatMap((side) => FACES.map((face) => trouserPocket(params, side, face)))
-    .flatMap((pocket, i) => (pocket ? [pocketPart(panels[i]!, pocket)] : []));
-  return {
-    type: "garment",
-    location,
-    id: "trousers",
-    name: "trousers",
-    density: params.density,
-    fabric: params.fabric,
-    spacing: params.spacing,
+    .flatMap((pocket, i) => (pocket ? [AutoMovieArchetypeGarment.pocket({ panel: panels[i]!, pocket })] : []));
+  const cut: AutoMovieArchetypeGarment.IBlock = {
+    ports: trouserPanels(panels),
     figures: [
       ...trouserFigures(params),
+      ...(bags.length ? [{
+        id: "pocket.clear", value: { type: "most" as const, values: [params.allowance.seam, clear] },
+      }] : []),
+      ...(pockets.front === false ? [] : [{
+        id: "pocket.top", value: { type: "most" as const, values: [band, clear] },
+      }]),
+      ...(pockets.front === false ? [] : [{
+        id: "pocket.reach", value: {
+          type: "product" as const, values: [garmentDifference(1, front.side), front.bag],
+        },
+      }]),
+      ...(pockets.back === false ? [] : [{
+        id: "pocket.half", value: { type: "product" as const, values: [back.width, 0.5] },
+      }]),
+      ...(pockets.front === true ? [{
+        id: "pocket.frontDepth", value: { type: "sum" as const, values: [
+          rise, { type: "product" as const, values: [-0.5, { type: "sum" as const, values: [band, depth] }] },
+        ] },
+      }] : []),
+      ...(pockets.back === true ? [{
+        id: "pocket.backDepth", value: garmentDifference(depth, band),
+      }] : []),
       ...(waistY === undefined ? [] : [{ id: "waistLevel", value: waistY }]),
     ],
     pieces: [...panels, ...bags.flatMap(({ pieces }) => pieces)],
@@ -215,24 +256,29 @@ export function declareTrousers(
         ).map(([id, runs]) => {
           const first = runs(side, a!);
           const second = runs(side, b!);
-          const sewn = sewRuns(
-            `${side}.${id}`,
-            `${side}${FACE[a!]}`,
-            `${side}${FACE[b!]}`,
-            first.map(({ run }) => run),
-            second.map(({ run }) => run),
-          );
           // Each span is sewn while its run is drawn.
-          return {
-            ...sewn,
-            a: sewn.a.map((span, i) => ({ ...span, ...drawn(first[i]!) })),
-            b: sewn.b.map((span, i) => ({ ...span, ...drawn(second[i]!) })),
-          };
-        });
+          return AutoMovieArchetypeGarment.sew({
+            id: `${side}.${id}`,
+            a: `${side}${FACE[a!]}`,
+            b: `${side}${FACE[b!]}`,
+            runs: first,
+            others: second,
+          }).seams!;
+        }).flat();
       }),
       // It walks from the waist to the fork.
-      sewRuns("FrontRise", "leftFront", "rightFront", params.fly ? ["crotch"] : centre),
-      sewRuns("BackRise", "rightBack", "leftBack", centre),
+      ...AutoMovieArchetypeGarment.sew({
+        id: "FrontRise",
+        a: "leftFront",
+        b: "rightFront",
+        runs: params.fly ? ["crotch"] : centre,
+      }).seams!,
+      ...AutoMovieArchetypeGarment.sew({
+        id: "BackRise",
+        a: "rightBack",
+        b: "leftBack",
+        runs: centre,
+      }).seams!,
       ...bags.flatMap(({ seams }) => seams),
     ],
     overlays: bags.flatMap(({ overlays }) => overlays),
@@ -256,13 +302,14 @@ export function declareTrousers(
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
       girth: params[side].passage,
+      ...(params[side].passageFit && { fit: params[side].passageFit }),
     })),
     sites: [
       ...trouserSites(attached ? undefined : waistRuns(params, "left", "front").at(-1)!),
       ...bags.flatMap(({ sites }) => sites),
       ...fastened,
     ],
-    solids: fastened.map(({ id }) => solidAt(id, id === "zipPull" && slider !== null ? slider : button)),
+    solids,
     limits: [
       ...limits(params),
       ...SIDES.flatMap((side): IAutoMovieGarmentLimit[] => {
@@ -301,10 +348,11 @@ export function declareTrousers(
       },
     ],
   };
+  return options?.id === undefined ? cut : AutoMovieArchetypeGarment.block({ id: options.id, part: cut });
 }
 
 function piece(
-  params: Trousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams,
   side: Side,
   face: Face,
   attached: boolean,
@@ -317,7 +365,7 @@ function piece(
     : { allowance: waist, opening: "waist" };
   const shin = { figure: `${side}.shin`, positive: true };
   const short = { ...shin, positive: false };
-  const dart: Trousers.IDart | undefined = params.darts.find(
+  const dart: AutoMovieArchetypeTrousers.IDart | undefined = params.darts.find(
     (one) => one.quarter === quarters(side)[FACES.indexOf(face)],
   );
   // The front's top as it lies once its leg meets the back's.
@@ -356,7 +404,7 @@ function piece(
         { type: "toward" as const, id: "fly.band", from: top("waistIn"), to: top("start"), length: params.band },
       ] : []),
     ],
-    ...(pocket && { openings: [pocketMouth(pocket)] }),
+    ...(pocket && { openings: [AutoMovieArchetypeGarment.mouth(pocket)] }),
     runs: [
       // The handles of the waist stand square to both seams. A dart splits the waist as
       // FreeSewing's chinos draw it: two curves that leave the dart's mouth square to its
@@ -500,7 +548,7 @@ function mouthWidth(
 
 /** The runs that make up the waist of a piece: one, or two beside a dart. */
 function waistRuns(
-  params: Trousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams,
   side: Side,
   face: Face,
 ): readonly string[] {
@@ -513,7 +561,7 @@ function waistRuns(
 /** The front and the back quarter of one side. */
 function quarters(
   side: Side,
-): readonly [keyof Trousers.IQuarters, keyof Trousers.IQuarters] {
+): readonly [keyof AutoMovieArchetypeTrousers.IQuarters, keyof AutoMovieArchetypeTrousers.IQuarters] {
   return side === "left"
     ? ["frontLeft", "backLeft"]
     : ["frontRight", "backRight"];
@@ -539,7 +587,7 @@ function wideWaist(
  * seat. One curve over the whole hip has no length to state there, and keeps the average corner.
  */
 function corners(
-  params: Trousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams,
   side: Side,
   face: Face,
 ): readonly { when?: IAutoMovieGarmentDeclaration.IPresence; lengths: readonly IAutoMovieGarmentDeclaration.ILength[] }[] {
@@ -559,10 +607,6 @@ function corners(
 }
 
 /** A run's condition, when it has one. */
-function drawn({ when }: ISeamRun): Pick<ISeamRun, "when"> {
-  return when === undefined ? {} : { when };
-}
-
 /** The inseam's runs from the fork down. */
 function inseam(side: Side): readonly ISeamRun[] {
   return [
@@ -580,11 +624,14 @@ function outseam(side: Side, face: Face): readonly ISeamRun[] {
   ];
 }
 
-function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
+function limits(params: AutoMovieArchetypeTrousers.IParams): IAutoMovieGarmentLimit[] {
   const positive = { above: 0, reason: "a measure is positive" };
   return [
     ...garmentLimits("block", trouserBlock(params), ["leg"], { above: 0, below: 1, reason: "both faces share the leg" }),
-    ...(FACES.some((face) => params.pockets[face] !== false) ? pocketMouths(params.mouths).limits : []),
+    ...pocketMouths(params.mouths, {
+      front: params.pockets.front !== false,
+      back: params.pockets.back !== false,
+    }).limits,
     ...FACES.flatMap((face): IAutoMovieGarmentLimit[] => {
       const own: boolean | number = params.pockets[face];
       return typeof own === "number"
@@ -638,6 +685,12 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
         reason: "each level lies below the last and above the full seat",
       },
       ...sectionLimits(`levels[${i}].arcs`, level.arcs),
+      ...GARMENT_QUARTERS.map((quarter): IAutoMovieGarmentLimit => ({
+        path: `levels[${i}].ease.${quarter}`,
+        value: { at: 0, plus: { [`levels.${i}.${quarter}`]: 1 } },
+        above: 0,
+        reason: "the eased arc stays positive before selecting the widest quarter",
+      })),
     ]),
     ...params.darts.flatMap((dart, i) => [
       { path: `darts[${i}].intake`, value: dart.intake, ...positive },
@@ -661,13 +714,19 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
         reason: "a quarter has at most one dart",
       },
     ]),
-    ...SIDES.flatMap((side) =>
-      garmentLimits(
+    ...SIDES.flatMap((side) => [
+      ...garmentLimits(
         side,
         params[side],
-        ["thigh", "ease", "knee", "kneeGirth", "hem", "passage", "inseam"],
+        ["thigh", "knee", "kneeGirth", "hem", "passage", "inseam"],
         positive,
       ),
-    ),
+      {
+        path: `${side}.ease`,
+        value: { at: 0, plus: { [`${side}.thigh`]: 1 } },
+        above: 0,
+        reason: "the finished leg girth stays positive",
+      },
+    ]),
   ];
 }

@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { ILooseFabric } from "./ILooseFabric";
 import type { ILooseFacet } from "./ILooseFacet";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseThread } from "./ILooseThread";
@@ -16,10 +17,12 @@ const ALONG: number = 1 / 1024;
  * on in one way.
  *
  * @param threads Unit direction of the first thread in each triangle.
+ * @param fabrics In a mixed sheet, only the triangles solved along threads contribute edges to their chains.
  */
 export function listThreads(
   facets: readonly ILooseFacet[],
   threads: readonly AutoMovieVector3Tuple[],
+  fabrics?: readonly ILooseFabric[],
 ): Pick<ILooseSheet, "threads" | "single"> {
   const single: [number[], number[]] = [[], []];
   const rows: ILooseThread[] = [];
@@ -34,7 +37,7 @@ export function listThreads(
   for (const across of [false, true]) {
     const edges: Map<number, IEdge> = new Map();
     for (const [facet, one] of facets.entries()) {
-      if (one.area === 0) continue;
+      if (one.area === 0 || (fabrics && fabrics[facet]!.contraction !== null)) continue;
       let found: boolean = false;
       for (let corner: number = 0; corner < 3; ++corner) {
         const { way, inward, length } = readSide(one, corner);

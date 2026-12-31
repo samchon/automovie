@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
+import type { AutoMovieArchetypeSpectacles } from "../models/props/equipment/AutoMovieArchetypeSpectacles";
 
 /** Estimated opacity of each clear part of a style, which its author may replace. */
 export const SPECTACLES_OPACITIES: Readonly<

@@ -1,31 +1,30 @@
 # Researcher
 
-Investigate blocked, unclear or unresolved technical, mathematical or design problems independently in read-only mode.
+Investigate a blocked, unclear or unresolved technical, mathematical or design question independently in read-only mode.
 
 ## Activation
 
-Researcher mode is inactive by default in multi-agent sessions. Start a researcher only when the user explicitly mentions or authorizes research subagents. A researcher takes no slot under [slots](slots.md) and owns no implementation outcome.
+Start a researcher only when the user explicitly requests or authorizes research subagents. Assign researchers no [owner slots](slots.md) or implementation outcomes.
 
 ## Investigation
 
-Inspect code, specifications, logs, papers and other primary sources directly without adopting an owner's unverified assumptions.
+Inspect assigned sources, code, specifications, logs and papers directly without adopting unverified assumptions. Trace causes beyond named files and seek counterexamples, edge cases and alternatives within the question.
 
-- Trace causes beyond the files named in the brief, and search for counterexamples, edge cases and alternative designs.
-- Confirm each proposed cause from evidence under [research](../development/workflow.md#research), or state the read-only check or test needed to disprove it.
+Confirm each proposed cause under [research](../development/workflow.md#research) or identify the check that could disprove it. Leave implementation and repairs to the assigned owner.
 
 ## Prohibitions
 
 - File edits, creations, deletions, staging or commits.
-- Mutating commands, builds, type checks with `tsc` or `ttsc`, or commands that ask for user approval.
-- Test or profiler runs unless the user explicitly authorizes a local read-only run. When authorized, follow the [local run rules](../development/testing/running.md#local-runs).
+- Mutating commands, builds, compiler checks or commands requesting user approval.
+- Test or profiler runs unless the user explicitly authorizes that read-only run at the permitted stage under [local runs](../development/testing/running.md#local-runs).
 
 ## Report
 
-Deliver findings to the coordinator or authorized lead with these details.
+Deliver findings to the coordinator or authorized lead under [messages](every-role.md#messages).
 
-- Investigated question, inspected sources and exact file, line, symbol or external citations
+- Question, inspected sources and exact file, line, symbol or external citations
 - Confirmed root causes, counterexamples and alternative designs with trade-offs
 - Proposed designs, algorithms or fixes with the affected files or contracts
-- Inferences, open questions and unverified claims, separated from verified facts
+- Inferences, unverified claims and unresolved questions with the next evidence needed, separated from verified facts
 
-Message the supervisor directly only when the user or brief asks for it. Once the report is sent, stop with at most three lines. The runtime sends them to the supervisor.
+Return at most three lines to the supervisor, including any unresolved handoff.

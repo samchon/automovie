@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
@@ -12,8 +12,8 @@ export function placeMass(
   scene: IFrameScene,
   bodies: Int32Array,
   velocityOnly: boolean = false,
-): IAutoMovieStagingResult<Rule.IFramePlace> {
-  const centres: Rule.IFramePlace[] = [];
+): IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> {
+  const centres: AutoMovieGeometryFrameRuleOperations.IFramePlace[] = [];
   const masses: number[] = [];
   for (const body of massGroup(scene.relations, bodies)) {
     const swept: AutoMovieKinematicsTreeSweep.IMass | null = scene.links[body]?.mass ??
@@ -47,5 +47,5 @@ export function placeMass(
     });
     masses.push(swept.mass);
   }
-  return tellRuled(Rule.placeMass(centres, masses));
+  return tellRuled(AutoMovieGeometryFrameRuleOperations.placeMass(centres, masses));
 }

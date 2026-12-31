@@ -1,7 +1,7 @@
-import {
+﻿import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
-  AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigReadingOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -65,6 +65,46 @@ export function findEdgeLifts(
   let given: readonly IRootSection[] | undefined;
   const sections = (): readonly IRootSection[] => (given ??=
     rootSections(timed, true));
+  let stretchesByBody: Map<number, { readonly from: number; readonly to: number }[]> | undefined;
+  const stretchesOf = (body: number): readonly { readonly from: number; readonly to: number }[] => {
+    if (stretchesByBody === undefined) {
+      stretchesByBody = new Map();
+      const all = steps[step]!.stretches;
+      for (let i: number = 0; i < all.length; ++i) {
+        const one = all[i]!;
+        let list = stretchesByBody.get(one.body);
+        if (list === undefined) {
+          list = [];
+          stretchesByBody.set(one.body, list);
+        }
+        list.push(one);
+      }
+    }
+    return stretchesByBody.get(body) ?? EMPTY_STRETCHES;
+  };
+  let relationsByPair: Map<string, number[]> | undefined;
+  const pairKeyOf = (relation: number): string => {
+    const frames = staging.statements[relation]!.frames;
+    const a: number = bodyOf(frames[0]!);
+    const b: number = bodyOf(frames[1]!);
+    return a <= b ? `${a}:${b}` : `${b}:${a}`;
+  };
+  const samePairRelations = (relation: number): readonly number[] => {
+    if (relationsByPair === undefined) {
+      relationsByPair = new Map();
+      for (let number: number = 0; number < staging.statements.length; ++number) {
+        if (staging.statements[number]!.statement.type !== "relation") continue;
+        const key: string = pairKeyOf(number);
+        let list = relationsByPair.get(key);
+        if (list === undefined) {
+          list = [];
+          relationsByPair.set(key, list);
+        }
+        list.push(number);
+      }
+    }
+    return relationsByPair.get(pairKeyOf(relation)) ?? EMPTY_NUMBERS;
+  };
   for (const [number, { statement, frames }] of staging.statements.entries()) {
     if (statement.type !== "relation") continue;
     const during: IAutoMovieMotionInterval = statementInterval(
@@ -196,8 +236,7 @@ export function findEdgeLifts(
       { start: seconds[0]!, end: seconds[1]! },
     );
     if (life === null) return null;
-    const own: IAutoMovieMotionInterval | undefined = steps[step]!.stretches
-      .filter((one) => one.body === body)
+    const own: IAutoMovieMotionInterval | undefined = stretchesOf(body)
       .map(({ from, to }) => ({ start: Math.max(life.start, seconds[from]!), end: Math.min(life.end, seconds[to]!) }))
       .find(({ start, end }) => (edge === "end" ? start <= contact && contact < end : start < contact && contact <= end));
     if (own === undefined) return null;
@@ -230,15 +269,25 @@ export function findEdgeLifts(
     if (gap.start >= gap.end) return null;
     // Another relation of the same bodies that keeps the frame down leaves nothing to lift.
     const middle: number = (gap.start + gap.end) / 2;
-    const isHeld: boolean = staging.statements.some((other, number) => {
+    const candidates: readonly number[] = samePairRelations(relation);
+    let isHeld: boolean = false;
+    for (let i: number = 0; i < candidates.length; ++i) {
+      const number: number = candidates[i]!;
       if (
-        number === relation || other.statement.type !== "relation" || !sharesUnknown(timed.reads.statements[number]!.may, [last])
+        number === relation ||
+        !sharesUnknown(timed.reads.statements[number]!.may, [last])
       )
-        return false;
+        continue;
       const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
-      return start <= middle && middle <= end && holdsSame(number, relation) &&
-        keepsDown(number, relation, moving, [[contact, edge === "end" ? "right" : "left"], [riseIn(gap, edge), "left"]]);
-    });
+      if (
+        start <= middle &&
+        middle <= end &&
+        keepsDown(number, relation, moving, [[contact, edge === "end" ? "right" : "left"], [riseIn(gap, edge), "left"]])
+      ) {
+        isHeld = true;
+        break;
+      }
+    }
     return isHeld ? null : gap;
   }
 
@@ -256,11 +305,11 @@ export function findEdgeLifts(
     times: readonly (readonly [second: number, side: AutoMovieCompilerSide])[],
   ): boolean {
     const hold: ReturnType<typeof holdOf> = holdOf(staging, one);
-    const holds = (name: (typeof Reading.DIRECTION_NAMES)[number]): boolean => {
+    const holds = (name: (typeof AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES)[number]): boolean => {
       const type: string | undefined = hold[name]?.type;
       return type === undefined || type === "held" || type === "kept";
     };
-    if (Reading.DIRECTION_NAMES.every(holds)) return true;
+    if (AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.every(holds)) return true;
     if (!holds("y")) return false;
     const body: number = bodyOf(staging.statements[other]!.frames[moving]!);
     const [frames, theirs] = [one, other].map((number) =>
@@ -296,25 +345,15 @@ export function findEdgeLifts(
       return (AutoMovieGeometryVector3.angleBetween(mine!, asked!) * 180) / Math.PI <= staging.staging.tolerance.angle;
     });
   }
-
-  /** Whether two relations are between the same bodies. What holds a carried thing elsewhere may lift it. */
-  function holdsSame(one: number, other: number): boolean {
-    const bodiesOf = (relation: number): readonly number[] =>
-      staging.statements[relation]!.frames.slice(0, 2).map(bodyOf).sort(
-        (a, b) => a - b,
-      );
-    const [first, second]: readonly [readonly number[], readonly number[]] = [
-      bodiesOf(one),
-      bodiesOf(other),
-    ];
-    return first[0] === second[0] && first[1] === second[1];
-  }
 }
 
 /** Number of the body of a frame, -1 for the world and -2 for one that is made of others. */
 function bodyOf(frame: IAutoMovieResolvedFrame): number {
   return frame.type === "derived" ? -2 : frame.body;
 }
+
+const EMPTY_STRETCHES: readonly { readonly from: number; readonly to: number }[] = [];
+const EMPTY_NUMBERS: readonly number[] = [];
 
 /** The second at which a frame that leaves or comes in this time has its height. */
 function riseIn(

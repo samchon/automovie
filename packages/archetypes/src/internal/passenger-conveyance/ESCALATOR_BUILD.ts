@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetypeEscalator } from "../models/architecture/building/AutoMovieArchetypeEscalator";
 
 /**
  * What an escalator is made to where its author states nothing. All but the

@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
+import type { AutoMovieArchetypeControl } from "../models/architecture/interior/AutoMovieArchetypeControl";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { DIAL_BUILD } from "./DIAL_BUILD";
@@ -44,7 +45,7 @@ export function declareSelectorDial(
           type: "box",
           width: scaled(build.barWidth, head),
           height: scaled(build.barLength, head),
-          depth: scaled(1 - build.bezel, proud),
+          depth: difference(proud, bezel),
         },
       },
     ],

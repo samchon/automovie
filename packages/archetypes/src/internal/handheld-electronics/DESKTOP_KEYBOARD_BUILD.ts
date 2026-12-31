@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import type { AutoMovieArchetypeDesktopKeyboard } from "../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
 import { KEY_PITCH } from "./KEY_PITCH";
 
 /** The build of a desktop keyboard. All of it but the pitch is an estimate that an author can state over. */

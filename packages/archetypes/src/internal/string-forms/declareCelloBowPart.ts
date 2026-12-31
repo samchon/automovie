@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { CELLO_BOW_BUILD } from "../cello/CELLO_BOW_BUILD";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
@@ -35,7 +35,7 @@ export function declareCelloBowPart(
   const { size, kg } = ownSizes(reference, params, [params.build]);
   const build: AutoMovieArchetypeCello.IBowBuild = { ...CELLO_BOW_BUILD, ...params.build };
   const { length, stickDiameter, hairDrop, frogLength } = size;
-  const thick = (value: number): Measure => times(value, stickDiameter);
+  const thick = (value: Measure): Measure => times(value, stickDiameter);
   const front: Measure = times(0.5, length);
   const back: Measure = times(-0.5, length);
   const screw: Measure = times(build.screw.length, frogLength);
@@ -60,7 +60,7 @@ export function declareCelloBowPart(
         stick: turnedPiece(
           [
             { y: 0, radius: thick(0.5) },
-            { y: less(length, screw), radius: thick(build.taper / 2) },
+            { y: less(length, screw), radius: thick(times(0.5, build.taper)) },
           ],
           { ...BOW_MATTERS.stick, ...ALONG, at: [frogX, axis, 0] },
         ),
@@ -70,15 +70,15 @@ export function declareCelloBowPart(
           at: [plus(back, times(0.5, screw)), axis, 0],
           on: "screwTurn",
         }),
-        winding: rodPiece(thick(build.winding.thick / 2), winding, {
+        winding: rodPiece(thick(times(0.5, build.winding.thick)), winding, {
           ...BOW_MATTERS.metal,
           ...ALONG,
-          bore: thick(build.windingBore / 2),
+          bore: thick(times(0.5, build.windingBore)),
           at: [plus(hairX, times(0.5, winding)), axis, 0],
         }),
         hair: boxPiece([hairLength, thick(build.hair.thick), thick(build.hair.wide)], {
           ...HAIR,
-          at: [plus(hairX, times(0.5, hairLength)), thick(build.hair.thick / 2), 0],
+          at: [plus(hairX, times(0.5, hairLength)), thick(times(0.5, build.hair.thick)), 0],
         }),
         frog: boxPiece([frogLength, hairDrop, thick(build.frogWidth)], {
           ...BOW_MATTERS.frog,

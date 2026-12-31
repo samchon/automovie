@@ -1,5 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { IFirearmFlintlock } from "../stage-mechanisms/IFirearmFlintlock";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
@@ -29,7 +32,7 @@ export function declareFlintlock<Dimension extends string = string>(
     facing: { out: { x: 0, y: 1, z: 0 } },
   } as const;
   const head = { part: "cock", align: { y: "max" } } as const;
-  const pivot = { ...hole, offset: { x: -side, z: -cock } } as const;
+  const pivot = { ...hole, offset: { x: scaled<Dimension>(-1, side), z: scaled<Dimension>(-1, cock) } } as const;
   return {
     parts: [
       {
@@ -39,7 +42,7 @@ export function declareFlintlock<Dimension extends string = string>(
           type: "box",
           width: plate,
           height,
-          depth: cock + frizzen,
+          depth: sum<Dimension>(cock, frizzen),
         },
       },
       {
@@ -73,7 +76,7 @@ export function declareFlintlock<Dimension extends string = string>(
           to: {
             ...head,
             axes: "model",
-            offset: { y: spur.up, z: -spur.back },
+            offset: { y: spur.up, z: scaled<Dimension>(-1, spur.back) },
           },
         },
       },
@@ -83,16 +86,16 @@ export function declareFlintlock<Dimension extends string = string>(
       {
         parent: {
           ...hole,
-          offset: { x: -side - plate, z: -cock },
+          offset: { x: difference<Dimension>(scaled<Dimension>(-1, side), plate), z: scaled<Dimension>(-1, cock) },
         },
         child: { part: "lock-plate", align: { z: "min" } },
       },
       {
-        parent: { ...hole, offset: { x: -side, y: rise, z: pan } },
+        parent: { ...hole, offset: { x: scaled<Dimension>(-1, side), y: rise, z: pan } },
         child: { part: "pan" },
       },
       {
-        parent: { ...hole, offset: { x: -side, y: rise, z: frizzen } },
+        parent: { ...hole, offset: { x: scaled<Dimension>(-1, side), y: rise, z: frizzen } },
         child: { part: "frizzen", align: { y: "min" } },
       },
     ],
@@ -138,8 +141,8 @@ export function declareFlintlock<Dimension extends string = string>(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        aperture: 2 * jaw,
-        length: 2 * jaw,
+        aperture: scaled<Dimension>(2, jaw),
+        length: scaled<Dimension>(2, jaw),
       },
     ],
     rig: {

@@ -36,6 +36,7 @@ import { standBodies } from "../internal/test/standBodies";
 import { writeRest } from "../internal/test/writeRest";
 import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
+import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 /** A wheel of one hinge on an axle, or any other rig of one hinge. */
@@ -51,6 +52,29 @@ const WHEEL_RIG: IAutoMovieRig = {
 };
 
 describe("Playing a motion", (): void => {
+  test.each([4, 8])("the body selection is read once for each of %i readers and empty batches stay empty", (count) => {
+    const motion = carryMotion(3);
+    let selections = 0;
+    let mappings = 0;
+    const empty = new Proxy<never[]>([], {
+      get(target, name, receiver) {
+        if (name === "map") ++mappings;
+        return Reflect.get(target, name, receiver);
+      },
+    });
+    for (let i = 0; i < count; ++i) {
+      const reader = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({
+        motion, get bodies() { ++selections; return Int32Array.of(0); },
+      }));
+      const first = reader.batch(empty);
+      assert.deepEqual(first, []);
+      assert.notEqual(first, reader.batch(empty));
+      const request = { second: 0 };
+      assert.deepEqual(reader.batch([request]), [reader.read(request)]);
+    }
+    assert.deepEqual([selections, mappings], [count, 0]);
+  });
+
   const play = (motion: IAutoMovieStagedMotion, bodies?: Int32Array): IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> =>
     acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion, ...(bodies ? { bodies } : {}) }));
   const present = (sample: IAutoMovieStagedSample, body: number): IAutoMovieStagedSamplePresent => {
@@ -70,6 +94,154 @@ describe("Playing a motion", (): void => {
     kind, width: (rows.length / (times.length - 1)) as IAutoMovieStagedCurve["width"], times: Float64Array.from(times), coefficients: Float64Array.from(rows.flat()),
   });
   const upright = (end: number): IAutoMovieStagedCurve => curve("attitude", [0, end], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0]]);
+
+  test.each([16, 32])("reverse seeks use adjacent pieces and skip excluded rigs across %i intervals", (count) => {
+    const times: number[] = Array.from({ length: count + 1 }, (_, i) => i);
+    const rows = times.slice(0, -1).map((i) => [i, 1, 0, 0]);
+    const scalar = curve("scalar", times, rows);
+    const motion = alone(WHEEL_RIG, [
+      curve("place", [0, count], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]),
+      upright(count), scalar,
+    ]);
+    let reads: number = 0;
+    const clock = new Proxy(scalar.times, {
+      get(target, field) {
+        if (typeof field === "string" && /^\d+$/.test(field)) ++reads;
+        const value = Reflect.get(target, field, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const body = motion.bodies[0]!;
+    let other: number = 0;
+    let later: number = 0;
+    const exists = rows.map((_, i) => ({
+      get start() {
+        if (i > 0) ++later;
+        return i;
+      },
+      end: i + 1,
+    }));
+    const active = {
+      ...body, exists,
+      placements: rows.map((_, i) => ({ ...body.placements[0]!, interval: { start: i, end: i + 1 } })),
+      start: {
+        root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        values: Float64Array.of(-3),
+      },
+    };
+    const both: IAutoMovieStagedMotion = {
+      ...motion, curves: [...motion.curves.slice(0, 2), { ...scalar, times: clock }],
+      bodies: [active, { ...body, id: "other", get rig() { ++other; return body.rig; } }],
+      orders: [{ interval: motion.interval, bodies: Int32Array.of(0, 1) }],
+    };
+    const reader = play(both, Int32Array.of(0));
+    const requests = rows.map((_, i) => ({ second: count - i - 0.5, rates: true }));
+    reads = 0;
+    const batch = reader.batch(requests);
+    // Two ends, the current bracket, its predecessor and the time origin.
+    // The first seek also has to locate its starting piece.
+    const budget: number = 6 * count + 4 + Math.ceil(Math.log2(count));
+    assert.ok(reads <= budget, String(reads));
+    reads = 0;
+    const shuffled = requests.map((_, i) => (5 * i) % count);
+    assert.deepEqual(reader.batch(shuffled.map((i) => requests[i]!)), shuffled.map((i) => batch[i]));
+    assert.ok(reads > budget);
+    assert.deepEqual(batch, requests.map((request) => reader.read(request)));
+    for (const [i, sample] of batch.entries()) {
+      const own = present(sample, 0);
+      assert.equal(own.values[0], requests[i]!.second);
+      assert.equal(own.rates![0], 1);
+      assert.equal(sample.bodies[1]!.type, "absent");
+    }
+    for (const sample of reader.batch([
+      { second: 0, stated: true }, { second: 0, stated: true, side: "left" },
+    ])) assert.equal(present(sample, 0).values[0], -3);
+    assert.equal(later, 0);
+    assert.equal(other, 0);
+    assert.equal(present(play(both).read({ second: 0.5 }), 1).values[0], 0.5);
+    assert.ok(other > 0);
+  });
+
+  test("forward, backward and split reads preserve moving roots and signed rates across a short excursion", () => {
+    const start = 0.8533042422128285;
+    const stop = start + 0.008313;
+    const times = [0, 0.5, start, stop, 1, 1.25];
+    const speed = 57.66 / (stop - start);
+    const rates = [-72, 0, speed, 0, -24];
+    const angles = [36, 0, 0, 57.66, 57.66];
+    const motion = alone(WHEEL_RIG, [
+      curve("place", times, times.slice(0, -1).flatMap((second) =>
+        [[2 * second, 2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]])),
+      upright(1.25),
+      curve("scalar", times, angles.map((angle, k) => [angle, rates[k]!, 0, 0])),
+    ]);
+    const requests = [0.25, 0.5, start, (start + stop) / 2, stop, 1, 1.125]
+      .flatMap((second) => (["left", "right"] as const).map((side) => ({ second, side, rates: true })));
+    const expected = requests.map((request) => play(motion).read(request));
+    const reader = play(motion);
+    assert.deepEqual(reader.batch(requests), expected);
+    assert.deepEqual(reader.batch([...requests].reverse()), [...expected].reverse());
+    assert.deepEqual([...reader.batch(requests.slice(0, 5)), ...reader.batch(requests.slice(5))], expected);
+    for (const [index, { second, side }] of requests.entries()) {
+      const piece = times.findIndex((time) => side === "left" ? time >= second : time > second) - 1;
+      const own = present(expected[index]!, 0);
+      assert.equal(own.frames[0], 2 * second);
+      assert.equal(own.velocities![0], 2);
+      assert.equal(own.values[0], angles[piece]! + rates[piece]! * (second - times[piece]!));
+      assert.equal(own.rates![0], rates[piece]);
+    }
+  });
+
+  test("a root stays at its solved arrival through the final hold, edit and reverse reads", () => {
+    const end = 1.125;
+    const version = (distance: number) => {
+      const root = curve("place", [0, 1, end], [
+        [1.5, 0, 0, 0], [0, 0, 0, 0], [0, 0, 3 * distance, -2 * distance],
+        [1.5, 0, 0, 0], [0, 0, 0, 0], [distance, 0, 0, 0],
+      ]);
+      const motion = alone(WHEEL_RIG, [root, upright(end)]);
+      return { distance, motion, reader: play(motion) };
+    };
+    const old = version(1.25);
+    const edited = version(1.375);
+    const requests = [
+      { second: end, side: "left", rates: true },
+      { second: 1, side: "right", rates: true },
+      { second: 1, side: "left", rates: true },
+      { second: 0.5, side: "right", rates: true },
+      { second: end, side: "left", rates: true },
+    ] as const;
+    for (const { distance, motion, reader } of [old, edited, old, version(1.25)]) {
+      const samples = reader.batch(requests);
+      for (const [i, request] of requests.entries()) {
+        const body = present(samples[i]!, 0);
+        const passing = request.second < 1;
+        assert.deepEqual([...body.frames.subarray(0, 3)], [1.5, 0, passing ? distance / 2 : distance]);
+        assert.equal(body.velocities![2], passing ? 1.5 * distance : 0);
+        assert.deepEqual(reader.read(request), samples[i]);
+        const state = acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion, ...request }));
+        assert.deepEqual(state.bodies[0]!.sample, body);
+      }
+    }
+  });
+
+  test("rate-only edits preserve both sides of a pause and leave earlier readers intact", () => {
+    const version = (rate: number) => alone(WHEEL_RIG, [
+      curve("place", [0, 3], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]),
+      upright(3),
+      curve("scalar", [0, 1, 2, 3], [[0, 3, 0, 0], [3, 0, 0, 0], [3, rate, -3 - rate, 0]]),
+    ]);
+    const original = play(version(-3));
+    const edited = play(version(-1));
+    const rows = [[2, "right"], [1, "right"], [1, "left"], [2, "left"], [2, "right"]] as const;
+    const requests = rows.map(([second, side]) => ({ second, side, rates: true }));
+    for (const [reader, rate] of [[edited, -1], [original, -3], [play(version(-3)), -3]] as const) {
+      const batch = reader.batch(requests);
+      assert.deepEqual(batch, requests.map((request) => play(version(rate)).read(request)));
+      assert.deepEqual(batch.map((sample) => present(sample, 0).rates![0]), [rate, 0, 3, 0, rate]);
+      assert.ok(batch.every((sample) => present(sample, 0).values[0] === 3));
+    }
+  });
 
   test("each value and rate is that of its polynomial, from both sides of each knot and outside", (): void => {
     const motion: IAutoMovieStagedMotion = carryMotion(3);
@@ -478,5 +650,69 @@ describe("Playing a motion", (): void => {
     const loosed = AutoMovieKinematicsMotionPlaying.state({ motion: { ...motion, relations: motion.relations.map((one, index) => (index === 3 ? { ...one, interval: { start: 0, end: 1 } } : one)) }, second: 2.5, side: "right" });
     assert.deepEqual(refuseStaged(loosed).map(({ kind, segments }) => [kind, segments[2]]), [["damaged", 3]]);
     assert.deepEqual([loosed.value?.bodies[3]?.held, loosed.value?.bodies[3]?.sample.type], [null, "present"]);
+  });
+
+  test("state prepares only the queried phase without reading unrelated phase curves and preserves edit/restore parity", (): void => {
+    const phases: number = 16;
+    const targetPhase: number = 7;
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: WHEEL_RIG }));
+    let unrelatedCurveReads: number = 0;
+    const curves: IAutoMovieStagedCurve[] = [];
+    const placements: IAutoMovieStagedMotion["bodies"][number]["placements"][number][] = [];
+    const orders: IAutoMovieStagedMotion["orders"][number][] = [];
+    const wrapUnused = (c: IAutoMovieStagedCurve, phase: number): IAutoMovieStagedCurve => (
+      phase === targetPhase
+        ? c
+        : {
+            ...c,
+            coefficients: new Proxy(c.coefficients, {
+              get(target, prop) {
+                if (typeof prop === "string" && /^\d+$/.test(prop)) ++unrelatedCurveReads;
+                const v = Reflect.get(target, prop, target);
+                return typeof v === "function" ? v.bind(target) : v;
+              },
+            }),
+          }
+    );
+    for (let p: number = 0; p < phases; ++p) {
+      const placeIdx = curves.push(wrapUnused(curve("place", [p, p + 1], [[p, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]), p)) - 1;
+      const attIdx = curves.push(wrapUnused(curve("attitude", [p, p + 1], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0]]), p)) - 1;
+      placements.push({ type: "free", interval: { start: p, end: p + 1 }, place: placeIdx, attitude: attIdx });
+      orders.push({ interval: { start: p, end: p + 1 }, bodies: Int32Array.of(0) });
+    }
+    const baseMotion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "multi-phase",
+      digest: "d0",
+      interval: { start: 0, end: phases },
+      curves,
+      orders,
+      relations: [],
+      events: [],
+      instants: [],
+      bodies: [{
+        id: "wheel",
+        rig,
+        exists: [{ start: 0, end: phases }],
+        placements,
+        coordinates: new Int32Array(rig.coordinates.length).fill(-1),
+        still: Float64Array.from(rig.coordinates, (one) => one.rest),
+        loose: [],
+      }],
+    };
+    const initial = acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion: baseMotion, second: targetPhase + 0.5, side: "right" }));
+    assert.equal(unrelatedCurveReads, 0);
+    assert.equal(initial.bodies[0]!.sample.type, "present");
+    if (initial.bodies[0]!.sample.type === "present")
+      assert.ok(Math.abs(initial.bodies[0]!.sample.frames[0]! - (targetPhase + 0.5)) < 1e-12);
+
+    // Edit queried phase curve, verify change, then restore and verify exact parity.
+    const editedCurves = curves.slice();
+    editedCurves[2 * targetPhase] = curve("place", [targetPhase, targetPhase + 1], [[targetPhase + 5, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+    const edited = acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion: { ...baseMotion, curves: editedCurves }, second: targetPhase + 0.5, side: "right" }));
+    assert.notDeepEqual(edited, initial);
+    const restored = acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion: baseMotion, second: targetPhase + 0.5, side: "right" }));
+    assert.deepEqual(restored, initial);
+    assert.equal(unrelatedCurveReads, 0);
   });
 });

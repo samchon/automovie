@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieFluidDomain, IAutoMovieFluidEmitter, IAutoMovieFluidState } from "@automovie/interface";
 
+import { STEP_HISTORY_BYTES } from "../internal/step-history/STEP_HISTORY_BYTES";
 import { basinEnvironment } from "../internal/test/motions/basinEnvironment";
 import { flatBasin } from "../internal/test/motions/flatBasin";
 import { fluidDomain } from "../internal/test/motions/fluidDomain";
@@ -153,6 +154,48 @@ describe("AutoMoviePhysicsFluid.validateFeatures", () => {
 
 describe("AutoMoviePhysicsFluid.simulate", () => {
   // Two cells, dx = dz = 1, g = 8, dt = 1/8, walls, h = [1.5, 0.5] on a flat bed.
+  it("reads initial arrays directly and retains only the reachable clock without emitters", () => {
+    for (const columns of [8, 16]) {
+      const domain = flatBasin({ columns, rows: 1, depth: 0.5 });
+      const Original = Float64Array;
+      let buffers = 0;
+      try {
+        globalThis.Float64Array = new Proxy(Original, {
+          construct(target, args) {
+            ++buffers;
+            return Reflect.construct(target, args);
+          },
+        });
+        const initial = AutoMoviePhysicsFluid.initial(domain);
+        assert.equal(buffers, 0);
+        assert.notEqual(initial.depth, domain.depth);
+        assert.deepEqual(initial.depth, domain.depth);
+        const drops = AutoMoviePhysicsFluid.prepareDrops(domain);
+        assert.deepEqual(drops(0).value, { step: 0, time: 0, particles: [] });
+        assert.equal(buffers, 0);
+        const dt = domain.solver.fixedStepDuration;
+        const later = drops(2 * dt);
+        assert.ok(later.success);
+        assert.ok(buffers > 0);
+        const held = buffers;
+        assert.deepEqual(drops(dt).value, { step: 1, time: dt, particles: [] });
+        assert.deepEqual(drops(2 * dt), later);
+        assert.equal(buffers, held);
+        assert.ok(!drops(-dt).success);
+        assert.ok(!drops((domain.solver.maxSteps + 1) * dt).success);
+      } finally {
+        globalThis.Float64Array = Original;
+      }
+      const overflow = AutoMoviePhysicsFluid.prepareDrops({
+        ...domain, grid: { ...domain.grid, cellX: Number.MAX_VALUE, cellZ: 2 },
+      });
+      const stopped = overflow(domain.solver.fixedStepDuration);
+      assert.ok(!stopped.success);
+      assert.deepEqual(stopped.value, { step: 0, time: 0, particles: [] });
+      assert.equal(stopped.errors[0]!.kind, "range");
+    }
+  });
+
   it("starts from the authored state at rest", () => {
     const initial = AutoMoviePhysicsFluid.simulate(fluidDomain(), 0);
     assert.deepEqual(
@@ -182,6 +225,98 @@ describe("AutoMoviePhysicsFluid.simulate", () => {
 });
 
 describe("AutoMoviePhysicsFluid.initial and prepareDrops", () => {
+  it("restores the exact initial volume and resting faces around a solid cell after a seek", () => {
+    const basin = flatBasin({
+      columns: 3, rows: 1, depth: 1,
+      overrides: { solid: [false, false, true], depth: [1.5, 0.5, 0] },
+    });
+    const initial = AutoMoviePhysicsFluid.initial(basin);
+    assert.deepEqual(initial.depth, [1.5, 0.5, 0]);
+    assert.equal(initial.volume, 0.5);
+    assert.deepEqual(initial.velocityX, [0, 0, 0, 0]);
+    assert.deepEqual(initial.velocityZ, [0, 0, 0, 0, 0, 0]);
+    const replay = AutoMoviePhysicsFluid.replay(basin);
+    assert.notDeepEqual(replay(2).depth, initial.depth);
+    assert.deepEqual(replay(0), initial);
+  });
+
+  it.each([128, 256])("reuses evicted birth depth buffers for %i distinct emitter cells", (count) => {
+    const capacity = Math.floor(STEP_HISTORY_BYTES / (16 * (8 * count + 64)));
+    const dt = 1 / 64;
+    const emitters = Array.from({ length: count }, (_, column) => ({
+      ...emitter(String(column), column === 0 ? capacity * dt : dt),
+      column, rate: column === 0 ? 64 : 1 / 128,
+    }));
+    emitters.push({ ...emitters[1]!, id: "same-cell" });
+    const short = flatBasin({
+      columns: count + 1, rows: 1, depth: 0.5, overrides: { emitters },
+    });
+    // The depths of all steps of so long a clock exceed the bytes of a history.
+    const domain = {
+      ...short,
+      solver: { ...short.solver, maxSteps: STEP_HISTORY_BYTES / (Float64Array.BYTES_PER_ELEMENT * count) },
+    };
+    const sample = AutoMoviePhysicsFluid.prepareDrops(domain);
+    const Original = Float64Array;
+    let buffers = 0;
+    try {
+      globalThis.Float64Array = new Proxy(Original, {
+        construct(target, args) {
+          if (args[0] === count) ++buffers;
+          return Reflect.construct(target, args);
+        },
+      });
+      const first = sample(0);
+      assert.equal(first.value.particles.length, count + 1);
+      assert.equal(buffers, 1);
+      const full = sample((capacity - 1) * dt);
+      assert.equal(full.value.particles.length, capacity);
+      assert.equal(buffers, capacity);
+      assert.deepEqual(sample((capacity - 1) * dt), full);
+      assert.equal(buffers, capacity);
+      const next = sample(capacity * dt);
+      assert.equal(next.value.particles[0]!.index, 1);
+      assert.deepEqual(sample(0), first);
+      assert.deepEqual(sample(capacity * dt), next);
+      assert.equal(buffers, capacity);
+      // A clock whose depths fit keeps them in one table and gives the same drops.
+      buffers = 0;
+      const table = AutoMoviePhysicsFluid.prepareDrops(short);
+      assert.deepEqual(table(capacity * dt), next);
+      assert.deepEqual(table(0), first);
+      assert.equal(buffers, 0);
+    } finally {
+      globalThis.Float64Array = Original;
+    }
+  });
+
+  it("replays drops from their actual birth depths after seeks and domain edits", () => {
+    const depth = [1.5, 0.5];
+    const domain = fluidDomain({ depth, emitters: [emitter("jet", 1)] });
+    const original = AutoMoviePhysicsFluid.prepareDrops(domain)(0.25);
+    for (const first of [1.5, 1, 1.5]) {
+      depth[0] = first;
+      const sample = AutoMoviePhysicsFluid.prepareDrops(domain);
+      const fresh = { ...domain, depth: depth.slice() };
+      assert.deepEqual(AutoMoviePhysicsFluid.initial(domain), AutoMoviePhysicsFluid.simulate(fresh, 0));
+      for (const step of [2, 1, 0, 2]) {
+        const result = sample(step / 8);
+        assert.deepEqual(result, AutoMoviePhysicsFluid.prepareDrops(fresh)(step / 8));
+        for (const drop of result.value.particles) {
+          const age = (step - drop.index) / 8;
+          const height = AutoMoviePhysicsFluid.simulate(fresh, drop.index).depth[0]!;
+          assert.ok(nclose(drop.position.y, height + 2 * age - 4 * age * age, 1e-12));
+        }
+        if (first === 1.5 && step === 2) assert.deepEqual(result, original);
+      }
+    }
+    // A bound reader keeps the depths of its binding, also for steps that nobody has read yet.
+    const bound = AutoMoviePhysicsFluid.prepareDrops(domain);
+    bound(0);
+    depth[0] = 1;
+    assert.deepEqual(bound(0.25), original);
+  });
+
   it("reads step 0 across unrelated basins and rescales depths and volumes consistently", () => {
     const pond = AutoMoviePhysicsFluid.initial(fluidDomain());
     assert.deepEqual(

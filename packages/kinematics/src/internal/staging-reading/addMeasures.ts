@@ -13,6 +13,7 @@ import { addMassEnds } from "./addMassEnds";
 import { addSetEnds } from "./addSetEnds";
 import { coordinateUnknowns } from "./coordinateUnknowns";
 import { openSource } from "./openSource";
+import type { prepareSolidOwners } from "./prepareSolidOwners";
 
 /**
  * Add what the measures and the predicates among some fields read.
@@ -26,6 +27,7 @@ export function addMeasures(
   staging: IAutoMovieResolvedStaging,
   roots: Int32Array,
   sources: IStatementSources,
+  ownersOf: ReturnType<typeof prepareSolidOwners>,
   atoms: readonly ResolvedAtom[],
 ): void {
   const known: Map<object, IReadSource> = new Map<object, IReadSource>();
@@ -41,7 +43,7 @@ export function addMeasures(
         addFrameEnds(staging, sources, source, atom.frame);
         break;
       case "set":
-        addSetEnds(staging, sources.carried, source, atom.set);
+        addSetEnds(staging, sources.carried, source, atom.set, ownersOf);
         break;
       case "coordinate":
         source.unknowns.push(...coordinateUnknowns(staging, roots, atom.use));

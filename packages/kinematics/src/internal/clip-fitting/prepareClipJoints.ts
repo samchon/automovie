@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryRotationOperations,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
@@ -41,18 +41,17 @@ export function prepareClipJoints(
   frames: Float64Array,
 ): { readonly joints: readonly IClipJoint[]; readonly findings: readonly Finding[] } {
   const { rig, map } = props;
-  const find: (source: number, target: number) => readonly IClipTip[] = prepareTipFinder(
-    props,
-    links,
-    compared,
-    frames,
-  );
+  let find: ReturnType<typeof prepareTipFinder> | undefined;
   const findings: Finding[] = [];
   const joints: IClipJoint[] = [];
   const own = (link: number): IAutoMovieQuaternion => quaternionAt(
     frames,
     7 * link + 3,
   );
+  if (!map.pairs.length && !map.chains.length) {
+    const root = map.carrier === undefined ? 0 : links.findIndex(({ id }) => id === map.carrier);
+    return { joints: [{ link: 0, share: 1, rest: own(0), sources: [root, root] }], findings };
+  }
   const targetIndex = new Map(rig.links.map(({ id }, index) => [id, index]));
   const sourceIndex = new Map(links.map(({ id }, index) => [id, index]));
   const named = (id: string): number => targetIndex.get(id)!;
@@ -72,6 +71,13 @@ export function prepareClipJoints(
       named(to[0]!),
       named(to[1]!),
     )!;
+    if (align !== "direction" && targets.length === 1 && sources.length === 1) {
+      const link = targets[0]!;
+      const source = sources[0]!;
+      joints.push({ link, share: 1, rest: own(link), sources: [links[source]!.parent, source] });
+      continue;
+    }
+    find ??= prepareTipFinder(props, links, compared, frames, targetIndex, sourceIndex);
     const tips: readonly IClipTip[] = find(sources.at(-1)!, targets.at(-1)!);
     const tip: IClipTip | null = tips.length === 1 ? tips[0]! : null;
     const starts: readonly IAutoMovieVector3[] = [
@@ -85,9 +91,10 @@ export function prepareClipJoints(
     const shares: readonly number[] = shareClipLengths(starts, sources.length);
     const ends: readonly number[] = shareClipLengths(begins, targets.length);
 
+    let below = 0;
     targets.forEach((link, index) => {
       // Among links that end at one share the lowest one counts.
-      let below: number = shares.findIndex((share) => share >= ends[index]! - CLIP_DEGENERATE);
+      while (below + 1 < shares.length && shares[below]! < ends[index]! - CLIP_DEGENERATE) ++below;
       while (
         below + 1 < shares.length && shares[below + 1]! - shares[below]! <= CLIP_DEGENERATE
       )
@@ -96,8 +103,8 @@ export function prepareClipJoints(
       const share: number = shares[below]! - ends[index]! <= CLIP_DEGENERATE ? 1 : (ends[index]! - before) / (shares[below]! - before);
       let rest: IAutoMovieQuaternion = own(link);
       direction: if (align === "direction") {
-        const source: IAutoMovieVector3 | null = starts[below + 1] ? V.subtract(starts[below + 1]!, starts[below]!) : null;
-        const target: IAutoMovieVector3 | null = begins[index + 1] ? V.subtract(begins[index + 1]!, begins[index]!) : null;
+        const source: IAutoMovieVector3 | null = starts[below + 1] ? AutoMovieGeometryVector3.subtract(starts[below + 1]!, starts[below]!) : null;
+        const target: IAutoMovieVector3 | null = begins[index + 1] ? AutoMovieGeometryVector3.subtract(begins[index + 1]!, begins[index]!) : null;
         if (!source || !target) {
           findings.push(clipFinding("error", {
             kind: tips.length ? "ambiguous" : "missing", segments, value: tips.length,
@@ -109,10 +116,10 @@ export function prepareClipJoints(
           }));
           break direction;
         }
-        const turned: IAutoMovieVector3 = Q.rotateVector(map.place.turn, source);
-        const product: number = V.length(turned) * V.length(target);
+        const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(map.place.turn, source);
+        const product: number = AutoMovieGeometryVector3.length(turned) * AutoMovieGeometryVector3.length(target);
         if (
-          V.dot(turned, target) <= 0 && V.length(V.cross(turned, target)) <= CLIP_DEGENERATE * product
+          AutoMovieGeometryVector3.dot(turned, target) <= 0 && AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(turned, target)) <= CLIP_DEGENERATE * product
         ) {
           findings.push(clipFinding("error", {
             kind: "range", segments, value: product > 0 ? 180 : 0,
@@ -124,7 +131,7 @@ export function prepareClipJoints(
           }));
           break direction;
         }
-        rest = Q.multiply(Q.inverse(AutoMovieGeometryRotationOperations.shortestArcBetween(turned, target)), rest);
+        rest = AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(AutoMovieGeometryRotationOperations.shortestArcBetween(turned, target)), rest);
       }
       joints.push({ link, share, rest, sources: [below > 0 ? sources[below - 1]! : links[sources[0]!]!.parent, sources[below]!] });
     });

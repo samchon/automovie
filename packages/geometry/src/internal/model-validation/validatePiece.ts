@@ -20,11 +20,8 @@ export function validatePiece(
   collector.positive(`${at}.tile.v`, piece.tile.v, "piece tile v");
 
   // The sheet is reached through the piece mesh's UV0.
-  props.parts.forEach((part: IAutoMovieModelPart, index: number): void => {
-    if (
-      part.material === props.material.id &&
-      (part.geometry.type !== "mesh" || part.geometry.mesh.uvs === null)
-    )
+  const checkUv0 = (part: IAutoMovieModelPart, index: number): void => {
+    if (part.geometry.type !== "mesh" || part.geometry.mesh.uvs === null)
       collector.push(
         "type",
         part.geometry.type === "mesh"
@@ -33,5 +30,17 @@ export function validatePiece(
         `material "${props.material.id}" samples a pattern piece's sheet, so a part citing it needs a mesh with UV0`,
         part.geometry.type === "mesh" ? null : part.geometry.type,
       );
+  };
+  if (props.partsByMaterial !== undefined) {
+    const matching = props.partsByMaterial.get(props.material.id);
+    if (matching !== undefined)
+      for (let i: number = 0; i < matching.length; ++i) {
+        const entry = matching[i]!;
+        checkUv0(entry.part, entry.index);
+      }
+    return;
+  }
+  props.parts.forEach((part: IAutoMovieModelPart, index: number): void => {
+    if (part.material === props.material.id) checkUv0(part, index);
   });
 }

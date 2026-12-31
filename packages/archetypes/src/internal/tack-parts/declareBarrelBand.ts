@@ -1,10 +1,11 @@
 import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { measureBarrelBend } from "./measureBarrelBend";
 
 type Measure = IStandingBodies.Measure;
+type Band = NonNullable<IStandingBodies.IBody["solidGroups"]>[number];
 
 /**
  * A strap or a pad that lies on the barrel from the back down either side, drawn only.
@@ -13,48 +14,52 @@ type Measure = IStandingBodies.Measure;
  *
  * @param name What each piece's name begins with.
  * @param along The middle of its width ahead of the trunk's middle.
- * @param from Where it begins on each side, 0 on the back, 90 at the flank and 180 under the
- *   belly.
- * @param to Where it ends.
+ * @param course From back to flank, flank to belly, or a stated angle above the flank to the belly.
  */
 export function declareBarrelBand(
   figure: Pick<IQuadrupedFigure, "barrel">,
   {
     name,
     along,
-    from,
-    to,
+    course,
     width,
     thickness,
     material = "leather",
   }: {
     readonly name: string;
     readonly along: Measure;
-    readonly from: number;
-    readonly to: number;
+    readonly course: "back" | "belly" | { readonly aboveFlank: number };
     readonly width: Measure;
     readonly thickness: Measure;
     readonly material?: string;
   },
-): Readonly<Record<string, IStandingBodies.IWeighed>> {
-  const { axis } = figure.barrel;
+): readonly Band[] {
+  const { axis, deep, wide } = figure.barrel;
   const { beside, radius, upright, level } = measureBarrelBend(figure);
   const looks = { material, weight: { type: "drawing" } } as const;
-  const outer: Measure = M.plus(radius, thickness);
-  const middle: Measure = M.plus(radius, M.times(0.5, thickness));
-  const solids: Record<string, IStandingBodies.IWeighed> = {};
+  const outer: Measure = MEASURE.plus(radius, thickness);
+  const middle: Measure = MEASURE.plus(radius, MEASURE.times(0.5, thickness));
+  const groups: Band[] = [];
+  const add = (key: string, solid: IStandingBodies.IWeighed, enabled?: Band["enabled"]): void => {
+    groups.push({
+      count: { name, value: 1, least: 1, reason: "One band follows the barrel section." },
+      index: "band",
+      enabled,
+      solids: { [`${name}/${key}`]: solid },
+    });
+  };
   const bent = (
     key: string,
-    [least, most]: readonly [number, number],
+    [least, most]: readonly [Measure, Measure],
     x: Measure,
     y: Measure,
+    enabled?: Band["enabled"],
   ): void => {
-    if (least >= most) return;
-    solids[`${name}/${key}`] = {
+    add(key, {
       shape: {
         type: "tube",
         stations: [-0.5, 0.5].map((end) => ({
-          y: M.times(end, width),
+          y: MEASURE.times(end, width),
           outer,
           inner: radius,
         })),
@@ -64,30 +69,40 @@ export function declareBarrelBand(
       // The arc runs from the left over the belly to the right.
       turn: PART_FRAMES.Y_TO_POS_Z,
       ...looks,
-    };
+    }, enabled);
   };
-  const flat = (key: string, size: readonly [Measure, Measure], at: readonly [Measure, Measure]): void => {
-    solids[`${name}/${key}`] = {
+  const flat = (
+    key: string,
+    size: readonly [Measure, Measure],
+    at: readonly [Measure, Measure],
+    enabled: Band["enabled"],
+  ): void => {
+    add(key, {
       shape: { type: "box", width: size[0], height: size[1], depth: width },
       at: [at[0], at[1], along],
       ...looks,
-    };
+    }, enabled);
   };
-  const [high, low] = [Math.min(to, 90), Math.max(from, 90)];
+  const start = typeof course === "object" ? MEASURE.less(90, course.aboveFlank) : 90;
   for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
-    const x: Measure = M.times(sign, beside);
-    const arc = (least: number, most: number): readonly [number, number] =>
-      sign > 0 ? [least - 90, most - 90] : [270 - most, 270 - least];
-    bent(`${side}Upper`, arc(from, high), x, M.plus(axis, upright));
-    bent(`${side}Lower`, arc(low, to), x, M.less(axis, upright));
-    if (upright !== 0 && from <= 90 && to > 90)
-      flat(`${side}Flank`, [thickness, M.times(2, upright)], [M.times(sign, middle), axis]);
+    const x: Measure = MEASURE.times(sign, beside);
+    const arc = (least: Measure, most: Measure): readonly [Measure, Measure] =>
+      sign > 0
+        ? [MEASURE.less(least, 90), MEASURE.less(most, 90)]
+        : [MEASURE.less(270, most), MEASURE.less(270, least)];
+    if (course === "back") {
+      bent(`${side}Upper`, arc(0, 90), x, MEASURE.plus(axis, upright));
+    } else {
+      if (course !== "belly")
+        bent(`${side}Upper`, arc(start, 90), x, MEASURE.plus(axis, upright),
+          { operator: ">", left: course.aboveFlank, right: 0 });
+      bent(`${side}Lower`, arc(MEASURE.most(start, 90), 180), x, MEASURE.less(axis, upright));
+      flat(`${side}Flank`, [thickness, MEASURE.times(2, upright)], [MEASURE.times(sign, middle), axis], deep);
+    }
   }
-  if (level !== 0) {
-    if (from === 0)
-      flat("back", [M.times(2, level), thickness], [0, M.plus(axis, middle)]);
-    if (to === 180)
-      flat("belly", [M.times(2, level), thickness], [0, M.less(axis, middle)]);
-  }
-  return solids;
+  if (course === "back")
+    flat("back", [MEASURE.times(2, level), thickness], [0, MEASURE.plus(axis, middle)], wide);
+  else
+    flat("belly", [MEASURE.times(2, level), thickness], [0, MEASURE.less(axis, middle)], wide);
+  return groups;
 }

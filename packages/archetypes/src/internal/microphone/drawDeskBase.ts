@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -15,14 +15,14 @@ export function drawDeskBase<D extends string>(base: {
   readonly top: IDetailForm.Length<D>;
   readonly low: IDetailForm.Length<D>;
   readonly high: IDetailForm.Length<D>;
-}): ReturnType<typeof Sketch.revolve<D>> {
+}): ReturnType<typeof AutoMovieArchetypeSketch.revolve<D>> {
   const { foot, top, low } = base;
   const rise = difference<D>(base.high, low);
   const point = (toTop: number, share: number, up: number) => ({
-    x: scaled<D>(share, sum<D>(scaled<D>(1 - toTop, foot), scaled<D>(toTop, top))),
+    x: scaled<D>(share, sum<D>(scaled<D>(difference<D>(1, toTop), foot), scaled<D>(toTop, top))),
     y: sum<D>(low, scaled<D>(up, rise)),
   });
-  return Sketch.revolve<D>([
+  return AutoMovieArchetypeSketch.revolve<D>([
     point(0, 0.985, 0),
     point(0, 1, 0.06),
     point(0.1, 1, 0.12),

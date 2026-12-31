@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 
 import type { ClipFindingReport } from "./ClipFindingReport";
@@ -32,7 +32,8 @@ export function settleClipTracks(
     });
   }
   const known: Set<string> = new Set();
-  const tracks: readonly IAutoMovieTrack[] = clip.tracks.flatMap(
+  const tracks: IAutoMovieTrack[] = [];
+  clip.tracks.forEach(
     (track, index) => {
       const { channel } = track;
       const name: string = channel.kind === "node"
@@ -55,7 +56,7 @@ export function settleClipTracks(
           reason: `Two tracks move ${name}. The first one counts.`,
           fix: "Join them into one track.",
         });
-        return [];
+        return;
       }
       known.add(name);
       const settled: IAutoMovieTrack | null = settleTrack(
@@ -64,16 +65,17 @@ export function settleClipTracks(
         duration,
         add,
       );
-      return settled ? [settled] : [];
+      if (settled) tracks.push(settled);
     },
   );
-  return { ...clip, duration, tracks: [...tracks] };
+  return { ...clip, duration, tracks };
 }
 
-/** One key with all numbers that belong to it. */
+/** A complete source row, still identified by its original index. */
 interface IKey {
   readonly time: number;
-  readonly row: readonly number[];
+  readonly index: number;
+  readonly length: number;
 }
 
 function settleTrack(
@@ -111,68 +113,73 @@ function settleTrack(
       reason: `The track for ${name} has ${values.length} numbers for ${times.length} keys. The keys count whose numbers are all there.`, fix: "State every number of each key.",
     });
 
-  const all: readonly IKey[] = times.map((time, key) => ({
-    time,
-    row: values.slice(stride * key, stride * (key + 1)),
-  }));
-  const turned: number = 4 * (parts === 3 ? 1 : 0);
-  const lengthOf = ({ row }: IKey): number => M.hypot(
-    row[turned]!,
-    row[turned + 1]!,
-    row[turned + 2]!,
-    row[turned + 3]!,
-  );
-  const whole: readonly IKey[] = all.filter(({ row }) => row.length === stride);
-  const hasTurn = (key: IKey): boolean => {
-    const length = lengthOf(key);
-    // The length of four recorded components can overflow binary64.
-    return length !== 0 && length !== Infinity;
-  };
-  const none: IKey | undefined = path === "rotation"
-    ? whole.find((key) => !hasTurn(key))
-    : undefined;
-  if (none)
-    add("values", { kind: "range", value: all.indexOf(none), expected: "Quaternions of length 1", reason: `Key ${all.indexOf(none)} of ${name} is no attitude and is taken out.`, fix: "Write the attitude that was recorded." });
-  let keys: readonly IKey[] = none ? whole.filter(hasTurn) : whole;
-  // The tangents of a cubic track belong to its numbers as they are, and a reading brings those to unit length.
-  const long: IKey | undefined = path === "rotation" && parts === 1
-    ? keys.find((key) => Math.abs(lengthOf(key) - 1) > UNIT_TOLERANCE)
-    : undefined;
+  const keys: IKey[] = [];
+  const turned = parts === 3 ? 4 : 0;
+  let none = -1;
+  let long: IKey | undefined;
+  let late = -1;
+  let ordered = true;
+  let previous = -Infinity;
+  for (let index = 0; index < times.length; ++index) {
+    const time = times[index]!;
+    // Incomplete rows still contribute clock diagnostics.
+    if (late < 0 && (time < 0 || time > duration)) late = index;
+    if (time < previous) ordered = false;
+    previous = time;
+    if ((index + 1) * stride > values.length) continue;
+    let length = 1;
+    if (path === "rotation") {
+      const at = index * stride + turned;
+      length = AutoMovieGeometryMath.hypot(values[at]!, values[at + 1]!, values[at + 2]!, values[at + 3]!);
+      if (length === 0 || length === Infinity) {
+        if (none < 0) none = index;
+        continue;
+      }
+    }
+    const key = { index, time, length };
+    keys.push(key);
+    // The tangents of a cubic belong to its unnormalized values.
+    if (path === "rotation" && !long && parts === 1 && Math.abs(length - 1) > UNIT_TOLERANCE) long = key;
+  }
+  if (none >= 0)
+    add("values", { kind: "range", value: none, expected: "Quaternions of length 1", reason: `Key ${none} of ${name} is no attitude and is taken out.`, fix: "Write the attitude that was recorded." });
   if (long) {
     add(
       "values",
       {
         kind: "range",
-        value: all.indexOf(long),
+        value: long.index,
         expected: `Quaternions of length 1 within ${UNIT_TOLERANCE}`,
-        reason: `Key ${all.indexOf(long)} of ${name} has a length of ${lengthOf(long)}. It is brought to 1.`,
+        reason: `Key ${long.index} of ${name} has a length of ${long.length}. It is brought to 1.`,
         fix: "Bring each quaternion to unit length.",
       },
       "warning",
     );
-    keys = keys.map((key) => {
-      const length: number = lengthOf(key);
-      return { time: key.time, row: key.row.map((value) => value / length) };
-    });
   }
-
-  const late: number = times.findIndex((time) => time < 0 || time > duration);
   if (late >= 0)
     add("times", { kind: "range", value: times[late]!, expected: `Seconds from 0 to ${duration}`, reason: `Key ${late} of ${name} stands at ${times[late]!} s, where the recording is not played.`, fix: "State the true duration, or take the key out." });
-  if (times.some((time, key) => key > 0 && time < times[key - 1]!))
+  if (!ordered)
     add("times", { kind: "range", value: null, expected: "Rising seconds", reason: `The keys of ${name} are out of order. They are sorted.`, fix: "Sort the keys." }, "warning");
   // A sort keeps the order of equal seconds, so the first one written stays.
-  const sorted: readonly IKey[] = [...keys].sort(
-    (one, other) => one.time - other.time,
-  );
-  const twice: IKey | undefined = sorted.find(
-    ({ time }, key) => key > 0 && time === sorted[key - 1]!.time,
-  );
+  if (!ordered) keys.sort((one, other) => one.time - other.time);
+  const kept: number[] = [];
+  const packed: number[] = [];
+  let twice: IKey | undefined;
+  for (const [i, key] of keys.entries()) {
+    if (i && key.time <= keys[i - 1]!.time) {
+      if (key.time === keys[i - 1]!.time) twice ??= key;
+      continue;
+    }
+    kept.push(key.time);
+    const offset = stride * key.index;
+    if (long) {
+      for (let k = 0; k < stride; ++k) packed.push(values[offset + k]! / key.length);
+    } else {
+      for (let k = 0; k < stride; ++k) packed.push(values[offset + k]!);
+    }
+  }
   if (twice)
     add("times", { kind: "duplicate", value: twice.time, expected: "One key at a second", reason: `Two keys of ${name} stand at ${twice.time} s. The first one counts.`, fix: "Take one of them out." });
-  const kept: readonly IKey[] = sorted.filter(
-    ({ time }, key) => key === 0 || time > sorted[key - 1]!.time,
-  );
   if (!kept.length) {
     add("times", {
       kind: "missing",
@@ -185,7 +192,7 @@ function settleTrack(
   }
   return {
     ...track,
-    times: kept.map(({ time }) => time),
-    values: kept.flatMap(({ row }) => row),
+    times: kept,
+    values: packed,
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 
 import { ballOfSwing } from "../motion-measuring/ballOfSwing";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -19,7 +19,7 @@ export function settleValues(
 ): void {
   const { rig, columns } = body;
   const cut = (coordinate: number): void => {
-    let { least, most } = Room.roomOf(rig, coordinate, values);
+    let { least, most } = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values);
     const bound = body.travel?.get(coordinate);
     if (bound && bound.least <= most && bound.most >= least) {
       least = Math.max(least, bound.least);
@@ -31,7 +31,7 @@ export function settleValues(
   const dependent: number[] = [];
   columns.forEach((column: number, coordinate: number): void => {
     if (column < 0) return;
-    if (Room.roomOf(rig, coordinate, values).slopes.length > 0)
+    if (AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values).slopes.length > 0)
       dependent.push(coordinate);
     else cut(coordinate);
   });
@@ -40,11 +40,11 @@ export function settleValues(
       rig.coordinates[coordinate]!.motion !== "swing-x" || (column < 0 && columns[coordinate + 1]! < 0)
     )
       return;
-    const bounds: Room.ISwingBounds = {
-      x: Room.roomOf(rig, coordinate, values),
-      y: Room.roomOf(rig, coordinate + 1, values),
+    const bounds: AutoMovieGeometryRigRoomOperations.ISwingBounds = {
+      x: AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values),
+      y: AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate + 1, values),
     };
-    const [x, y] = Room.holdSwing(
+    const [x, y] = AutoMovieGeometryRigRoomOperations.holdSwing(
       ballOfSwing(rig, coordinate),
       bounds,
       values[coordinate]!,

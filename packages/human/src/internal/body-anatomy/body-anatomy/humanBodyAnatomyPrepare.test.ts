@@ -17,6 +17,24 @@ import { humanBodyAnatomyPrepare } from "./humanBodyAnatomyPrepare";
 
 const STATURE: number = 1750;
 
+test.each(["averageWoman", "averageMan", "unequalWoman", "heavyMan"] as const)(
+  "surface-only body measurements preserve %s calipers, asymmetric seat height and ordered findings",
+  (name) => {
+    const base = HUMAN_TEST_PEOPLE[name].params;
+    const { buttockHeight: _, ...anatomy } = base.body.anatomy;
+    const sparse = { ...base, body: { ...base.body, anatomy } };
+    const complete = humanBodyAnatomyPrepare(base).measures;
+    for (const person of [sparse, { ...base, body: { ...base.body, anatomy: complete } }, sparse]) {
+      const fullNotes: IAutoMovieConstructionDiagnostic[] = [];
+      const skinNotes: IAutoMovieConstructionDiagnostic[] = [];
+      const full = humanBodyAnatomyPrepare(person, fullNotes);
+      const measured = humanBodyAnatomyPrepare(person, skinNotes, "measures");
+      assert.deepEqual(measured, full.measures);
+      assert.deepEqual(skinNotes, fullNotes);
+    }
+  },
+);
+
 test.each(["female", "male"] as const)("the share of fat of a %s person gives the mass at the person's own age", (sex): void => {
   for (const mass of [55, 80, 120]) for (const age of [20, 40, 60]) {
     const read: IHumanBodyDefinition = prepare({ sex, stature: STATURE, bodyFatPercentage: fat(mass, age, sex) }, age);

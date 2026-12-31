@@ -6,4 +6,8 @@ export interface IHumanBreastBase {
   readonly fold: number;
   /** Up to where the breast leaves the chest. */
   readonly upper: number;
+  /** Percentage of peak projection halfway up the upper meridian. */
+  readonly fullness?: number;
+  /** Lower pole descent in millimetres at its maximum. */
+  readonly sag?: number;
 }

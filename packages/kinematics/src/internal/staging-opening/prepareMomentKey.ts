@@ -1,3 +1,4 @@
+import { AutoMovieGeometryTextDigest } from "@automovie/geometry";
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
 import { addressKey } from "../staging-reading/addressKey";
@@ -32,48 +33,37 @@ export function prepareMomentKey(
   function keyOf(moment: number): string {
     const known: string | undefined = keys[moment];
     if (known !== undefined) return known;
-    const key: string = write(moment);
-    keys[moment] = key;
-    return key;
-  }
-
-  function write(moment: number): string {
-    if (moments[moment]!.between === null && offsetOf(moment) === undefined)
-      return sideOf(moment);
-    // Number only the ancestors of this moment, in child order. Repeated
-    // subexpressions have one row even when the staging numbered them twice.
-    const rows = new Map<string, number>();
-    const local = new Map<number, number>();
+    // A child uses its parents' stable names, never their positions in this particular reading.
+    // Finish each reachable parent once, even when many shares use the same pair.
+    if (moments[moment]!.between === null && !offsets.has(moment)) {
+      const side = sideOf(moment);
+      keys[moment] = side;
+      return side;
+    }
     const stack = [moment];
     while (stack.length) {
       const at = stack.at(-1)!;
       const { between } = moments[at]!;
       const offset = between ? undefined : offsetOf(at);
       const from = between?.from ?? offset?.from;
-      if (from !== undefined && !local.has(from)) {
+      if (from !== undefined && keys[from] === undefined) {
         stack.push(from);
         continue;
       }
-      if (between && !local.has(between.to)) {
+      if (between && keys[between.to] === undefined) {
         stack.push(between.to);
         continue;
       }
-      const row = between
-        ? JSON.stringify([
-            "between",
-            local.get(between.from),
-            local.get(between.to),
-            between.share,
-          ])
-        : offset
-          ? JSON.stringify(["offset", local.get(offset.from), offset.seconds])
-          : sideOf(at);
-      const number = rows.get(row) ?? rows.size;
-      rows.set(row, number);
-      local.set(at, number);
+      if (!between && !offset) keys[at] = sideOf(at);
+      else {
+        const row = between
+          ? ["between", keys[between.from], keys[between.to], between.share]
+          : ["offset", keys[offset!.from], offset!.seconds];
+        keys[at] = "moments:" + AutoMovieGeometryTextDigest.sha256(JSON.stringify(row));
+      }
       stack.pop();
     }
-    return "moments:" + JSON.stringify([...rows.keys()]);
+    return keys[moment]!;
   }
 
   function offsetOf(moment: number): IOffset | undefined {

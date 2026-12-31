@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
+import type { AutoMovieArchetypeHammerThrow } from "../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -38,13 +38,13 @@ export function declareHammerThrowPart(
   const diameter: Measure =
     input.diameter ?? bandMiddle(HAMMER_THROW_BANDS[kind].diameter!);
   const colors = { ...SPORT_COLORS.hammerThrow, ...input.colors };
-  const radius: Measure = M.times(0.5, diameter);
-  const grip: Measure = M.times(0.5, handleDiameter);
-  const loop: IStandingBodies.Point = [0, M.less(length, handleDepth), 0];
+  const radius: Measure = MEASURE.times(0.5, diameter);
+  const grip: Measure = MEASURE.times(0.5, handleDiameter);
+  const loop: IStandingBodies.Point = [0, MEASURE.less(length, handleDepth), 0];
   /** One end of the grip, whose inside is the length's end. */
   const end = (side: 1 | -1): IStandingBodies.Point => [
-    M.times(side / 2, handleWidth),
-    M.plus(length, grip),
+    MEASURE.times(side, MEASURE.times(0.5, handleWidth)),
+    MEASURE.plus(length, grip),
     0,
   ];
   const steel = {
@@ -52,7 +52,7 @@ export function declareHammerThrowPart(
     weight: { type: "density", kgPerM3: MATERIAL_DENSITIES.steel },
   } as const;
   const brace = (side: 1 | -1): IStandingBodies.IWeighed => ({
-    ...strutBetween(loop, end(side), M.times(0.5, braceDiameter)),
+    ...strutBetween(loop, end(side), MEASURE.times(0.5, braceDiameter)),
     ...steel,
     color: colors.handle,
   });
@@ -70,7 +70,7 @@ export function declareHammerThrowPart(
             drawing: input.drawing ?? dressOf(SPORT_DRESSES.hammerThrow, "head"),
           },
           wire: {
-            ...strutBetween([0, diameter, 0], loop, M.times(0.5, wireDiameter)),
+            ...strutBetween([0, diameter, 0], loop, MEASURE.times(0.5, wireDiameter)),
             ...steel,
             color: colors.wire,
           },
@@ -85,7 +85,7 @@ export function declareHammerThrowPart(
         },
         sites: {
           grip: {
-            at: [0, M.plus(length, grip), 0],
+            at: [0, MEASURE.plus(length, grip), 0],
             surface: { type: "span", length: handleWidth, radius: grip },
             holds: { turnX: { type: "open" } },
           },

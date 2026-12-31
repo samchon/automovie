@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
+import type { AutoMovieArchetypeInfant } from "../models/props/equipment/AutoMovieArchetypeInfant";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -44,6 +44,7 @@ export function declareInfantPart(
       {
         bundle: boxPiece([width, body, depth], {
           matter: "fabric",
+          yields: params.squeeze,
           color: colors.bundle,
           kg: bundleKg,
           at: [0, times(0.5, body), 0],

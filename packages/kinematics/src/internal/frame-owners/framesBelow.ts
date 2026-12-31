@@ -5,7 +5,6 @@ import type {
 
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
-import { rootSections } from "../root-carrying/rootSections";
 import { holderLink } from "./holderLink";
 
 /**
@@ -19,8 +18,8 @@ export function framesBelow(
   timed: ITimed,
   frame: IAutoMovieResolvedFrame,
   second: number,
+  sections: readonly IRootSection[],
 ): readonly IAutoMovieResolvedFrameFixed[] {
-  const sections: readonly IRootSection[] = rootSections(timed, true);
   const found: IAutoMovieResolvedFrameFixed[] = [];
   let next: IAutoMovieResolvedFrameFixed | null = frame.type === "fixed"
     ? frame

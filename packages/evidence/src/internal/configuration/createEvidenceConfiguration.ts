@@ -30,7 +30,8 @@ import { createRouteStory } from "../manuscript/createRouteStory";
 import { isCitable } from "../manuscript/isCitable";
 import { locateLayer } from "../manuscript/locateLayer";
 import { resolveSkillsDirectory } from "../resolveSkillsDirectory";
-import { selectFiles } from "../selection/selectFiles";
+import { hasSelectedFile } from "../selection/hasSelectedFile";
+import { applyRequireSatisfied } from "./applyRequireSatisfied";
 import { collectStoryClaims } from "./collectStoryClaims";
 
 /** Assemble the selected native Evidence graph at a production location. */
@@ -55,41 +56,52 @@ export function createEvidenceConfiguration(
       (catalog === undefined && stages.composition === "evidence")) &&
     assertFilmCatalogLayout(props.location, catalog === "evidence");
 
+  const requireSatisfied: boolean = props.requireSatisfied === true;
+  const wrap = (list: readonly IEvidenceClaim[]): IEvidenceClaim[] =>
+    requireSatisfied ? applyRequireSatisfied(list) : [...list];
   const claims: IEvidenceClaim[] = [
-    ...((props.engineering ?? "evidence") === "evidence"
-      ? createEngineeringClaims(root)
-      : []),
+    ...wrap(
+      (props.engineering ?? "evidence") === "evidence"
+        ? createEngineeringClaims(root)
+        : [],
+    ),
     ...structuredClone(props.claims ?? []),
-    ...createDevelopmentContractClaims({
-      stages: { ...stages, catalog: cataloged ? "evidence" : "disabled" },
-      sources: resolveSources(story, sources ?? []),
-      root,
-      screenplay: resolveRealizedReference(props.location, narrative, story),
-      fixedScreenplay:
-        narrative?.mode === "none" && narrative.screenplay === "fixed",
-      instructions:
-        narrative?.mode === "none" &&
-        fs.existsSync(
-          path.join(props.location, PACKAGE_DOCS_ROOT, "instructions"),
-        ),
-    }),
-    ...(stages.entities === "evidence" || stages.composition === "evidence"
-      ? createSubjectClaims(story)
-      : []),
-    ...(props.research === "evidence" ||
-    (props.research === undefined &&
-      narrative?.mode === "short" &&
-      selectFiles(props.location, RESEARCH_FILES).length > 0)
-      ? createResearchClaims({
-          location: props.location,
-          skills: props.skills,
-        })
-      : []),
+    ...wrap(
+      createDevelopmentContractClaims({
+        stages: { ...stages, catalog: cataloged ? "evidence" : "disabled" },
+        sources: resolveSources(story, sources ?? []),
+        root,
+        screenplay: resolveRealizedReference(props.location, narrative, story),
+        fixedScreenplay:
+          narrative?.mode === "none" && narrative.screenplay === "fixed",
+        instructions:
+          narrative?.mode === "none" &&
+          fs.existsSync(
+            path.join(props.location, PACKAGE_DOCS_ROOT, "instructions"),
+          ),
+      }),
+    ),
+    ...wrap(
+      stages.entities === "evidence" || stages.composition === "evidence"
+        ? createSubjectClaims(story)
+        : [],
+    ),
+    ...wrap(
+      props.research === "evidence" ||
+        (props.research === undefined &&
+          narrative?.mode === "short" &&
+          hasSelectedFile(props.location, RESEARCH_FILES, story?.readDirectory))
+        ? createResearchClaims(story ?? {
+            location: props.location,
+            skills: props.skills,
+          })
+        : [],
+    ),
   ];
   const own: IEvidenceClaim[] = structuredClone(narrative?.claims ?? []);
   return story === undefined
     ? { severity: "error", claims: [...claims, ...own] }
-    : { claims: [...collectStoryClaims(story, own), ...claims] };
+    : { claims: [...collectStoryClaims(story, own, requireSatisfied), ...claims] };
 }
 
 /** Refuse unknown stage values on engineering, research and development. */
@@ -132,8 +144,7 @@ function resolveRealizedReference(
     )
   )
     return null;
-  return selectFiles(path.join(location, BODY_ROOT, "screenplay"), ["**/*.md"])
-    .length > 0
+  return hasSelectedFile(path.join(location, BODY_ROOT, "screenplay"), ["**/*.md"], story.readDirectory)
     ? undefined
     : null;
 }

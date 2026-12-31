@@ -1,11 +1,10 @@
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "./IHumanSkinContour";
-import { garmentWearerRows } from "./garmentWearerRows";
-import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
 
 /**
  * Cut the whole skin with planes and separate the connected contours.
@@ -14,21 +13,23 @@ import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
  * edge, and a union-find over the triangles that share them. The plane here has any normal,
  * as where it cuts a limb, and the copies of a physical seam point count as one.
  *
+ * @param rows Admitted seam representatives, or null when every row is distinct.
  * @returns Contours of at least three points through a point and across a
- *   normal, in the order of the skin's triangles.
+ *   normal, in the order of the skin's triangles. Visit the indexed skin
+ *   once per physical vertex for the shoulder landmarks.
  */
 export function prepareHumanSkinContours(
   wearer: Pick<IAutoMovieGarmentWearer, "positions" | "indices" | "physicalVertices">,
-): (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[] {
+  rows: Uint32Array | null = AutoMovieGeometryGarment.garmentWearerRows(wearer) ?? null,
+): IContours {
   const { positions, indices } = wearer;
   const count: number = positions.length / 3;
-  const rows: Uint32Array | undefined = garmentWearerRows(wearer);
   const corners: Uint32Array = Uint32Array.from(indices, (i) => rows?.[i] ?? i);
-  const near: ReturnType<typeof prepareGarmentSectionRanges> = prepareGarmentSectionRanges(
+  const near: ReturnType<typeof AutoMovieGeometryGarment.prepareGarmentSectionRanges> = AutoMovieGeometryGarment.prepareGarmentSectionRanges(
     positions,
     corners,
   );
-  return (point, normal) => {
+  function cut(point: IAutoMovieVector3, normal: IAutoMovieVector3): IHumanSkinContour[] {
     const height = (x: number, y: number, z: number): number => x * normal.x +
       y * normal.y +
       z * normal.z;
@@ -112,5 +113,24 @@ export function prepareHumanSkinContours(
       group.faces.push(face);
     }
     return [...groups.values()].filter((group) => group.points.length >= 3);
-  };
+  }
+
+  // The same row as a cut would see, once even where seam copies meet.
+  function visit(accept: (point: IAutoMovieVector3) => void): void {
+    const seen = new Uint8Array(Math.ceil(count / 8));
+    for (const row of corners) {
+      const slot = row >>> 3;
+      const bit = 1 << (row & 7);
+      if (seen[slot]! & bit) continue;
+      seen[slot]! |= bit;
+      const i = 3 * row;
+      accept({ x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! });
+    }
+  }
+  return Object.assign(cut, { visit });
+}
+
+interface IContours {
+  (point: IAutoMovieVector3, normal: IAutoMovieVector3): IHumanSkinContour[];
+  visit(accept: (point: IAutoMovieVector3) => void): void;
 }

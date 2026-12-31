@@ -12,22 +12,19 @@ import { resolveRenderMaterialCandidates } from "./resolveRenderMaterialCandidat
 export function resolveRenderMaterial(
   props: IAutoMovieResolveMaterial.IProps,
 ): IAutoMovieMaterial {
+  const candidates: IRenderMaterialCandidate[] = [];
+  for (let i: number = 0; i < props.models.length; ++i) {
+    const model: IAutoMovieModel = props.models[i]!;
+    const materials: readonly IAutoMovieMaterial[] = model.materials;
+    for (let j: number = 0; j < materials.length; ++j) {
+      const material: IAutoMovieMaterial = materials[j]!;
+      if (material.id === props.material)
+        candidates.push({ model: model.id, material });
+    }
+  }
   const resolution: IRenderMaterialResolution = resolveRenderMaterialCandidates(
     props.material,
-    props.models.flatMap(
-      (model: IAutoMovieModel): IRenderMaterialCandidate[] =>
-        model.materials
-          .filter(
-            (material: IAutoMovieMaterial): boolean =>
-              material.id === props.material,
-          )
-          .map(
-            (material: IAutoMovieMaterial): IRenderMaterialCandidate => ({
-              model: model.id,
-              material,
-            }),
-          ),
-    ),
+    candidates,
   );
   if (!resolution.success) throw new Error(resolution.message);
   return resolution.material;

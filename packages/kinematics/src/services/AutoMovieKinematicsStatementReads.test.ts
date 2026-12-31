@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRandom, AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRandom, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieRandom,
@@ -157,7 +157,7 @@ describe("What a statement reads", (): void => {
     const random: IAutoMovieRandom = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed("reads"));
     const float = (least: number, most: number): number => least + (most - least) * random.float(drawn++);
     const vector = (size: number): IAutoMovieVector3 => ({ x: float(-size, size), y: float(-size, size), z: float(-size, size) });
-    const place = (): IAutoMovieRigidTransform => ({ position: vector(1), rotation: Q.fromAxisAngleVector(vector(2)) });
+    const place = (): IAutoMovieRigidTransform => ({ position: vector(1), rotation: AutoMovieGeometryQuaternion.fromAxisAngleVector(vector(2)) });
     const index = (count: number): number => Math.floor(float(0, count));
     /** A random tree of joints with one to three freedoms, of which some have only one value. */
     const rig = (id: string, count: number): IAutoMovieRig => ({
@@ -168,7 +168,7 @@ describe("What a statement reads", (): void => {
         motion: {
           type: "axes" as const,
           axes: Array.from({ length: 1 + index(3) }, (_one, axis) => ({
-            id: `a${axis}`, motion: float(0, 1) < 0.5 ? "turn" as const : "slide" as const, direction: V.normalize(vector(1)), rest: 0,
+            id: `a${axis}`, motion: float(0, 1) < 0.5 ? "turn" as const : "slide" as const, direction: AutoMovieGeometryVector3.normalize(vector(1)), rest: 0,
             range: float(0, 1) < 0.1 ? { least: 0, most: 0 } : { least: -1, most: 1 },
           })),
         },
@@ -187,7 +187,7 @@ describe("What a statement reads", (): void => {
       const { unknowns } = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })).statements[0]!;
       const between = (roots: readonly IAutoMovieRigidTransform[], values: readonly Float64Array[]): IAutoMovieRigidTransform => {
         const [first, second] = frames.map((frame) => placeFrame(staging, roots, values, frame));
-        return Rigid.prepareRelative(first!)(second!);
+        return AutoMovieGeometryRigidTransform.prepareRelative(first!)(second!);
       };
       const effects: Map<string, number> = new Map();
       for (let pose: number = 0; pose < 3; ++pose) {
@@ -343,5 +343,36 @@ describe("What a statement reads", (): void => {
         assert.deepEqual([...(found.bodies[number]?.coordinates[coordinate] ?? [])], expected);
       }));
     }
+  });
+
+  test("scales linearly in statement count for N=8 and 2N=16 and keeps edit/restore parity", (): void => {
+    const measureCount = (count: number) => {
+      const rig: IAutoMovieRig = drawRig([-1, 0, 1]);
+      const site = (link: number) => ({
+        type: "fixed" as const, body: 0, link, site: -1,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      });
+      const { staging } = relateBodies({
+        bodies: [{ rig }],
+        end: 1,
+        relations: Array.from({ length: count }, (_, i) => ({
+          id: `rel-${i}`, a: { type: "fixed" as const, body: -1, link: -1, site: -1, transform: { position: { x: i, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }, b: site(2),
+        })),
+      });
+      let stmtReads = 0;
+      const watchedStatements = staging.statements.map((one) => ({
+        ...one,
+        get statement() { ++stmtReads; return one.statement; },
+      }));
+      const found = acceptStaged(AutoMovieKinematicsStatementReads.find({
+        staging: { ...staging, statements: watchedStatements },
+      }));
+      return { found, stmtReads };
+    };
+    const small = measureCount(8);
+    const large = measureCount(16);
+    assert.ok(small.stmtReads > 0);
+    assert.equal(large.stmtReads, 2 * small.stmtReads);
+    assert.deepEqual(measureCount(8).found, small.found);
   });
 });

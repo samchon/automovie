@@ -58,6 +58,31 @@ describe("createStableFileReader", () => {
   });
 });
 
+describe("createStableFileReader inspection", () => {
+  test("shows each status to the inspector, whose refusal reads nothing", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      const file: string = path.join(root, "record.json");
+      await fs.writeFile(file, "first");
+      const sizes: bigint[] = [];
+      let reads: number = 0;
+      const read: (file: string) => Promise<number> = createStableFileReader(
+        async (): Promise<number> => ++reads,
+        undefined,
+        (name, info): void => {
+          assert.equal(name, file);
+          sizes.push(info.size);
+          if (info.size === 0n) throw new Error("Refused an empty file");
+        },
+      );
+      assert.equal(await read(file), 1);
+      await fs.writeFile(file, "");
+      await assert.rejects(read(file), { message: "Refused an empty file" });
+      assert.equal(reads, 1);
+      assert.deepEqual(sizes, [5n, 0n]);
+    });
+  });
+});
+
 async function withRoot(run: (root: string) => Promise<void>): Promise<void> {
   const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-stable-file-"));
   try {

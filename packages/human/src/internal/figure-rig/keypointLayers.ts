@@ -14,6 +14,8 @@ const DISC_RADIUS: number = 4;
 const HAND_WIDTH: number = 2;
 
 const RED: IAutoMovieLandmarkSet.IColor = [1, 0, 0];
+const HAND_COLORS = Array.from({ length: 4 * FIGURE_DIGITS.length }, (_, edge) =>
+  hue(edge / (4 * FIGURE_DIGITS.length)));
 
 /**
  * What the picture of a person shows: each limb as an ellipse, then the discs that cap the
@@ -50,7 +52,7 @@ export function keypointLayers(toes: boolean): IAutoMovieLandmarkSet["layers"] {
           type: "line",
           // The first of the four edges of a digit begins at the wrist.
           from: `${side}Hand.${edge % 4 === 0 ? 0 : edge}`, to: `${side}Hand.${edge + 1}`,
-          width: HAND_WIDTH, color: hue(edge / count),
+          width: HAND_WIDTH, color: [...HAND_COLORS[edge]!],
         })),
         ...Array.from({ length: count + 1 }, (_, point) => disc(`${side}Hand.${point}`, RED)),
       ];

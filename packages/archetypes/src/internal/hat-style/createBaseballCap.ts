@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import type { AutoMovieArchetypeHat } from "../models/props/equipment/AutoMovieArchetypeHat";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -10,6 +10,7 @@ import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
 import { HAT_COLORS } from "./HAT_COLORS";
+import { visorPinch } from "./visorPinch";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
 import { hatStyleChoice } from "./hatStyleChoice";
@@ -34,16 +35,23 @@ export function createBaseballCap(
   // The visor's edge goes half the cloth into the crown.
   const seam = difference(rim, scaled(0.5, thickness));
   const sides = (sign: 1 | -1) =>
-    build.outline.map((station) => ({ ...station, turn: sign * station.turn }));
+    build.outline.map((station) => ({ ...station, turn: scaled<never>(sign, station.turn) }));
   const middle: AutoMovieArchetypeHat.IVisorStation = {
     turn: 0,
     reach: 1,
     rise: 1,
   };
-  const pinched: AutoMovieArchetypeHat.IVisorStation =
-    build.outline[build.pinch] ?? middle;
-  const climb = (rise: number) => scaled(build.arch * rise, visor);
+  const climb = (rise: number) => scaled(scaled<never>(build.arch, rise), visor);
   const edge = (reach: number) => sum(rim, scaled(reach, visor));
+  const contact = (
+    id: "grip" | "leftBrim" | "frontBrim",
+    { turn, reach, rise }: AutoMovieArchetypeHat.IVisorStation,
+  ) => hatPinch(id, {
+    part: null,
+    offset: { y: sum(climb(rise), scaled(0.5, thickness)) },
+    turn: { x: 90, z: scaled<never>(id === "grip" ? 1 : -1, turn) },
+    reach: { y: edge(reach) },
+  }, thickness);
   const round = (
     y: typeof height | typeof wall | 0,
     radius: typeof rim | typeof inside,
@@ -84,12 +92,12 @@ export function createBaseballCap(
           reason: "The crown wall leaves room for a head.",
         },
         {
-          terms: { height: build.side, visorLength: -build.arch, thickness: -1 },
+          terms: { height: build.side, visorLength: scaled<never>(-1, build.arch), thickness: -1 },
           minimum: 0,
           reason: "The crown rises above the visor.",
         },
         {
-          terms: { height: 1 - build.side, thickness: -1 },
+          terms: { height: difference<never>(1, build.side), thickness: -1 },
           minimum: 0,
           reason: "The dome closes over the crown's side.",
         },
@@ -142,26 +150,10 @@ export function createBaseballCap(
     connections: [
       { parent: { part: null, offset: { y: wall } }, child: { part: "crown" } },
     ],
-    sites: touching([
-      ...([
-        ["grip", { ...pinched, turn: -pinched.turn }],
-        ["leftBrim", pinched],
-        ["frontBrim", middle],
-      ] as const).map(([id, { turn, reach, rise }]) =>
-        hatPinch(
-          id,
-          {
-            part: null,
-            offset: { y: sum(climb(rise), scaled(0.5, thickness)) },
-            // `+Y` lies level and is then turned round the crown.
-            turn: { x: 90, z: -turn },
-            reach: { y: edge(reach) },
-          },
-          thickness,
-        ),
-      ),
-      ...hatSeat(inside, build.palm),
-    ]),
+    sites: touching([contact("frontBrim", middle), ...hatSeat(inside, build.palm)]),
+    groups: [visorPinch(build.pinch, build.outline.map((station) => ({
+      sites: touching([contact("grip", station), contact("leftBrim", station)]),
+    })))],
     physics: {
       mass: quantity("mass"),
       material: "fabric",

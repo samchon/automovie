@@ -1,31 +1,20 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelDeclaration,
   IAutoMovieModelJointBall,
 } from "@automovie/interface";
 
 /** Soft limbs spread evenly round the model's `Z` axis, such as tentacles. */
-export interface IRadialLimbs<D extends string, Id extends string> {
-  /**
-   * How many there are.
-   *
-   * @type uint32
-   */
-  count: number;
+export interface IRadialLimbs<D extends string> {
+  /** Raw counts of limbs and links. */
+  count: IAutoMovieCountedGroup.ICount;
+  links: IAutoMovieCountedGroup.ICount;
 
-  /**
-   * The straight links of one limb. Links of the length `s` leave a limb bent to
-   * the radius of curvature `r` by `s * s / (8 * r)`.
-   *
-   * @type uint32
-   * @minimum 1
-   */
-  links: number;
+  /** One indexed name pair or the names of a fixed cycle of limbs. */
+  names: readonly { part: string; joint: string; rides?: string }[];
 
-  /** The first link's part of the limb of an index from 0. */
-  part: (index: number) => string;
-
-  /** Its first joint. Link `k` from 2 adds `Link<k>` to both names. */
-  joint: (index: number) => Id;
+  /** Attachments stated once per limb, such as a moving rim. */
+  attachment?: IAutoMovieModelDeclaration.IGroupBody<D>;
 
   /** A limb's radius. */
   radius: IAutoMovieModelDeclaration.IBind<number, D>;
@@ -35,9 +24,6 @@ export interface IRadialLimbs<D extends string, Id extends string> {
 
   /** The middle of its tip. */
   tip: IRadialLimbs.IPlace<D>;
-
-  /** The joint that the limb's first one rides; the model's root when absent. */
-  rides?: (index: number) => Id;
 
   /** How far each joint turns; positive flexion spreads the limb outward. */
   limits: Pick<IAutoMovieModelJointBall, "flexion" | "abduction" | "twist">;

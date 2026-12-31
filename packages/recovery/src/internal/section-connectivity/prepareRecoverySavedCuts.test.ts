@@ -10,13 +10,13 @@ import type {
 
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { observeRecovery } from "../mesh-observations/observeRecovery";
-import { recoveryLevelSolids as solids } from "../test/recovery/recoveryLevelSolids";
+import { recoveryLevelSolids } from "../test/recovery/recoveryLevelSolids";
 import { prepareRecoverySavedCuts } from "./prepareRecoverySavedCuts";
 
 describe("prepareRecoverySavedCuts", (): void => {
   const frame: IAutoMoviePlaneFrame = { origin: [0, 0, 0], n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] };
   /** Sweep a solid and give every section with its records as a caller saves it. */
-  function save(solid: solids.ISolid): IAutoMovieRecoverySavedSection[] {
+  function save(solid: recoveryLevelSolids.ISolid): IAutoMovieRecoverySavedSection[] {
     const sourceLineage: IAutoMovieRecoverySourceLineage[] = [];
     const observed: ReturnType<typeof observeRecovery> = observeRecovery({
       verticesMm: solid.vertices,
@@ -43,7 +43,7 @@ describe("prepareRecoverySavedCuts", (): void => {
       sourceLineage: sourceLineage.filter((record: IAutoMovieRecoverySourceLineage): boolean => record.coordinateMm === coordinateMm),
     }));
   }
-  function recut(solid: solids.ISolid, ordered: boolean): ReturnType<typeof prepareRecoverySavedCuts> {
+  function recut(solid: recoveryLevelSolids.ISolid, ordered: boolean): ReturnType<typeof prepareRecoverySavedCuts> {
     return prepareRecoverySavedCuts(
       prepareRecoveryMeshIncidence({ triangles: solid.triangles, exactCoordinateAliases: false }, solid.vertices),
       solid.vertices.map(([, , z]): number => z),
@@ -52,10 +52,10 @@ describe("prepareRecoverySavedCuts", (): void => {
     );
   }
 
-  const arch: solids.ISolid = solids.grid([0, 20, 60, 80], [0, 20], [0, 60, 80], (i, _j, k) => k === 1 || i !== 1);
+  const arch: recoveryLevelSolids.ISolid = recoveryLevelSolids.grid([0, 20, 60, 80], [0, 20], [0, 60, 80], (i, _j, k) => k === 1 || i !== 1);
 
   test("finds every section of a sweep again, also both sides of a flat step", (): void => {
-    for (const solid of [arch, solids.fork(3, 12), solids.torus(24, 12, 40, 12)]) {
+    for (const solid of [arch, recoveryLevelSolids.fork(3, 12), recoveryLevelSolids.torus(24, 12, 40, 12)]) {
       const cut = recut(solid, true);
       for (const saved of save(solid)) {
         const { bound, contours } = cut(saved, (): undefined => undefined);

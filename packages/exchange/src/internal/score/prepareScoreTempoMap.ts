@@ -12,7 +12,7 @@ import type { IScoreTempoMap } from "./IScoreTempoMap";
  * @param division Ticks per quarter note.
  * @param changes The tempo changes in tick order; a later change at the same
  *   tick replaces an earlier one.
- * @returns The map, its reader of seconds at a tick (null before the first
+ * @returns The map, readers of tempo and seconds at a tick (null before the first
  *   tempo), and the report of a missing tempo at tick 0, if any.
  */
 export function prepareScoreTempoMap(
@@ -46,20 +46,34 @@ export function prepareScoreTempoMap(
             ? "the file sets no tempo, so no note has seconds"
             : `the first tempo is set at tick ${tempos[0]!.tick}, so notes before it have no seconds`,
         };
-  const seconds = (tick: number): number | null => {
-    let low: number = 0;
-    let high: number = tempos.length - 1;
-    if (high < 0 || tempos[0]!.tick > tick) return null;
+  // The segment the last read found. A score is read in order, so the next read
+  // is in it or in the one after; a rewind or a jump searches.
+  let cursor: number = 0;
+  const holds = (index: number, tick: number): boolean =>
+    index < tempos.length &&
+    tempos[index]!.tick <= tick &&
+    (index + 1 === tempos.length || tempos[index + 1]!.tick > tick);
+  const at = (tick: number): IAutoMovieDecodedScore.ITempo | null => {
+    if (tempos.length === 0 || tempos[0]!.tick > tick) return null;
+    if (holds(cursor, tick)) return tempos[cursor]!;
+    if (holds(cursor + 1, tick)) return tempos[++cursor]!;
+    let low: number = tempos[cursor]!.tick <= tick ? cursor : 0;
+    let high: number = tempos[cursor]!.tick <= tick ? tempos.length - 1 : cursor;
     while (low < high) {
       const mid: number = (low + high + 1) >> 1;
       if (tempos[mid]!.tick <= tick) low = mid;
       else high = mid - 1;
     }
-    const tempo: IAutoMovieDecodedScore.ITempo = tempos[low]!;
+    cursor = low;
+    return tempos[cursor]!;
+  };
+  const seconds = (tick: number): number | null => {
+    const tempo: IAutoMovieDecodedScore.ITempo | null = at(tick);
+    if (tempo === null) return null;
     return tempo.second +
       ((tick -
       tempo.tick) /
       division) * tempo.secondsPerQuarter;
   };
-  return { tempos, seconds, missing };
+  return { tempos, at, seconds, missing };
 }

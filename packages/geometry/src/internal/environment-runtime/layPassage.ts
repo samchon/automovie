@@ -2,18 +2,21 @@ import type {
   IAutoMovieEnvironmentPassage,
   IAutoMovieEnvironmentPlanPoint,
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieHeightRule,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
-import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { pathValue } from "../path-tree/pathValue";
+import { prepareCompose, prepareLocalPoint, prepareRelative } from "../rigid-transforms/rigidTransform";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
+import { planeHeight } from "../surface-ground/planeHeight";
 import { slopeBetween } from "../surface-ground/slopeBetween";
+import { heading } from "../vectors/vector3/heading";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -26,6 +29,7 @@ import { environmentPatch } from "./environmentPatch";
 import { environmentSlab } from "./environmentSlab";
 import { prepareWayLeg } from "./prepareWayLeg";
 import { routeLink } from "./routeLink";
+import { routeSites } from "./routeSites";
 import { stepCount } from "./stepCount";
 import { stepHeights } from "./stepHeights";
 import { wayTurn } from "./wayTurn";
@@ -47,10 +51,13 @@ export function layPassage(
   const headroom: number | undefined = body.headroom !== undefined && body.headroom <= 0
     ? undefined
     : body.headroom;
-  const { state, anchor, qualify } = builder;
+  const { state, anchor, qualify, layerFrame } = builder;
+  const local = layerFrame ? prepareLocalPoint(layerFrame) : (p: IAutoMovieVector3) => p;
+  const toWorld = layerFrame ? preparePoint(layerFrame) : (p: IAutoMovieVector3) => p;
+  const place = layerFrame ? prepareCompose(layerFrame) : (f: IAutoMovieRigidTransform) => f;
   const frame = anchor([id]);
-  const from = frame.position;
-  const to = anchor(body.to).position;
+  const from = local(frame.position);
+  const to = local(anchor(body.to).position);
   if (width <= 0) throw at(["width"], "Expected positive width");
   if (headroom !== body.headroom)
     builder.report(at(["headroom"], "Expected positive headroom"));
@@ -66,8 +73,9 @@ export function layPassage(
   const stations: IPassageStation[] = [
     { index: null, position: from, width, landing: 0 },
   ];
-  for (const [index, position] of stops.entries()) {
-    if (!position) continue;
+  for (const [index, point] of stops.entries()) {
+    if (!point) continue;
+    const position = local(point);
     if (repeats(index, position, stations.at(-1)!.position)) continue;
     const { width: own = width, landing = 0, radius } = over[index]!;
     if (own <= 0)
@@ -96,12 +104,15 @@ export function layPassage(
       run <= 0 || run === Infinity || Math.abs(position.y - from.y) === Infinity
     )
       throw ends;
-    return { dx, dz, run, x: dx / run, z: dz / run, own: { position: { ...start, y: from.y },
-      // The frame of the passage already looks along its first leg.
-      rotation: i ? environmentFrame(undefined, atan2Binary64(dx, dz) * 180 / Math.PI).rotation : frame.rotation } };
+    const own = i === 0 ? frame : place(environmentFrame(
+      { ...start, y: from.y }, heading({ x: dx, z: dz }),
+    ));
+    return { dx, dz, run, x: dx / run, z: dz / run, own };
   });
+  // Undoing the layer rotation can leave a rounding residual between coplanar anchors.
+  const tolerance: number = layerFrame ? placeWeldDistance(stations.map(({ position }) => position)) : 0;
   const heights: readonly number[] = stations.map(
-    ({ position }) => position.y - from.y,
+    ({ position }) => Math.abs(position.y - from.y) <= tolerance ? 0 : position.y - from.y,
   );
   const climbs: boolean = heights.some((height) => height !== 0);
   if (form.type === "stairs" && !climbs) throw ends;
@@ -143,7 +154,9 @@ export function layPassage(
   const { direction = "both" } = body;
   const patches: IEnvironmentState.IPatch[] = [];
   const sections: IAutoMovieEnvironmentRouteGraph.ISection[] = [];
-  const portals = [portal("from"), portal("to")] as const;
+  const fixtures: Partial<Record<"from" | "to", string>> = {};
+  const departure = portal("from");
+  const arrival = portal("to");
   let steps: number = 0;
   for (const [i, { run }] of legs.entries()) {
     const leg = prepareWayLeg(run, turns[i]!, turns[i + 1]!);
@@ -173,7 +186,29 @@ export function layPassage(
       piece(i, tread ? `step${++steps}` : names[part] + (count > 1 ? "-" + index : ""), near, far, tread);
   }
   builder.space(owner, [id], patches);
-  routeLink(state, owner, portals[0], portals[1], sections, direction);
+  if (body.support === "holds" && stations.length !== over.length + 2) return;
+  if (!departure || !arrival) return;
+  // Keep the authored deck. Only its terminal sections pass through the openings.
+  // A single section must clear both ends, including on the reverse trip.
+  fitSection(0, departure);
+  fitSection(sections.length - 1, arrival);
+  // Each directed arc identifies the moving fixture encountered first.
+  // Both terminal sections still constrain that trip.
+  const forward: string | null = fixtures.from ?? fixtures.to ?? null;
+  const backward: string | null = fixtures.to ?? fixtures.from ?? null;
+  if (direction === "both" && forward !== backward) {
+    routeLink(state, owner, departure, arrival, sections, "from-to", forward);
+    routeLink(state, owner, departure, arrival, sections, "to-from", backward);
+  } else routeLink(state, owner, departure, arrival, sections, direction, direction === "to-from" ? backward : forward);
+
+  function fitSection(index: number, end: IAutoMovieEnvironmentRouteGraph.IPortal): void {
+    const section = sections[index]!;
+    const width: number = Math.min(section.width, end.width);
+    const height: number | null = end.height === null ? section.height
+      : Math.min(section.height ?? end.height, end.height);
+    if (width !== section.width || height !== section.height)
+      sections[index] = { ...section, width, height };
+  }
 
   /** Whether a stated place lies over or under its neighbour, where it leads nowhere and is passed over. */
   function repeats(
@@ -228,7 +263,6 @@ export function layPassage(
   ): void {
     const { own, dx, dz } = legs[leg]!;
     const world = preparePoint(own);
-    const key: string = qualify([id, name]);
     const under = (y: number): number => thickness === undefined
       ? base
       : y - thickness;
@@ -238,118 +272,179 @@ export function layPassage(
       { ...near.left, y: near.y }, { ...near.right, y: near.y }, { ...far.right, y: far.y }, { ...far.left, y: far.y },
     ].filter((corner, k, all) => all.findIndex(({ x, z }) => x === corner.x && z === corner.z) === k);
     const level: boolean = near.y === far.y;
-    // A landing of a flight at its lowest height lies on the ground.
-    if (!level || near.y > bottom) {
-      const { scene, shapes } = level && near.left.z === near.right.z && far.left.z === far.right.z &&
-        near.left.x === far.left.x && near.right.x === far.right.x
-        ? environmentMass(key, {
-            type: "mass",
-            finish,
-            height: near.y - bottom,
-            outline: {
-              type: "rectangle",
-              x: near.left.x,
-              z: near.left.z,
-              width: near.right.x - near.left.x,
-              depth: far.left.z - near.left.z,
-            },
-          })
-        : environmentSlab(
-            key,
-            finish,
-            corners.map(({ x, y, z }) => ({
-              x,
-              z,
-              low: under(y) - bottom,
-              high: y - bottom,
-            })),
-          );
-      builder.built(
-        [id, name],
-        { position: world({ x: 0, y: bottom, z: 0 }), rotation: own.rotation },
-        scene,
-        shapes,
-        finish.material,
-      );
-    }
     const [a, b] = [near, far].map((
       { left, right },
     ): IAutoMovieEnvironmentPlanPoint =>
       ({ x: (left.x + right.x) / 2, z: (left.z + right.z) / 2 })) as [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint];
-    const patch = environmentPatch(
-      owner,
-      owner,
-      {
-        id: name,
-        kind: level ? "floor" : "ramp",
-        height: slopeBetween({ ...a, y: near.y }, { ...b, y: far.y }),
-        polygon: [...corners],
-        ...(finish.material ? { material: finish.material } : {}),
-      },
-      own,
-      true,
-    );
-    const onward: IAutoMovieEnvironmentPlanPoint | null = direction === "both"
-      ? null
-      : direction === "from-to"
-        ? { x: dx, z: dz }
-        : { x: -dx, z: -dz };
-    patches.push({
-      ...patch,
-      // Down to a level base a slope is less deep at its lower end, and its solid has the rest.
-      depth: Math.max(0, Math.min(near.y - under(near.y), far.y - under(far.y))),
-      ...(headroom === undefined ? {} : { headroom }),
-      ...(onward ? { onward } : {}),
-    });
-    const [first, last] = [
-      world({ ...a, y: tread ? tread[0] : near.y }),
-      world({ ...b, y: tread ? tread[1] : far.y }),
-    ];
-    sections.push({
-      kind: tread ? "tread" : level ? "level" : "grade",
-      width: 2 * Math.min(near.half, far.half),
-      height: headroom ?? null,
-      availableStart: null,
-      spaceId: owner,
-      surfaceId: patch.support.surfaceId,
-      points: tread
-        ? [first, world({ ...(tread[1] > tread[0] ? a : b), y: near.y }), last]
-        : [first, last],
-    });
+    const start = { ...a, y: tread ? tread[0] : near.y };
+    const end = { ...b, y: tread ? tread[1] : far.y };
+    // Two level cross sections that turn while rising cannot lie on one plane.
+    // Split the support, solid and centreline on the same diagonal.
+    if (!level && (near.left.z !== near.right.z || far.left.z !== far.right.z)) {
+      const [p, q, r, s] = corners as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+      const seam = { x: (p.x + r.x) / 2, y: (p.y + r.y) / 2, z: (p.z + r.z) / 2 };
+      facet(name, [p, q, r], start, seam, plane(p, q, r));
+      facet(name + "-out", [p, r, s], seam, end, plane(r, s, p));
+    } else facet(name, corners, start, end, slopeBetween({ ...a, y: near.y }, { ...b, y: far.y }));
+
+    function facet(
+      name: string, corners: readonly IAutoMovieVector3[], start: IAutoMovieVector3, end: IAutoMovieVector3,
+      height: IAutoMovieHeightRule.IPlane,
+    ): void {
+      const key: string = qualify([id, name]);
+      // A landing of a flight at its lowest height lies on the ground.
+      if (!level || near.y > bottom) {
+        const { scene, shapes } = level && near.left.z === near.right.z && far.left.z === far.right.z &&
+          near.left.x === far.left.x && near.right.x === far.right.x
+          ? environmentMass(key, {
+              type: "mass",
+              finish,
+              height: near.y - bottom,
+              outline: {
+                type: "rectangle",
+                x: near.left.x,
+                z: near.left.z,
+                width: near.right.x - near.left.x,
+                depth: far.left.z - near.left.z,
+              },
+            })
+          : environmentSlab(
+              key,
+              finish,
+              corners.map(({ x, y, z }) => ({
+                x,
+                z,
+                low: under(y) - bottom,
+                high: y - bottom,
+              })),
+            );
+        builder.built(
+          [id, name],
+          { position: world({ x: 0, y: bottom, z: 0 }), rotation: own.rotation },
+          scene,
+          shapes,
+          finish.material,
+        );
+      }
+      const patch = environmentPatch(
+        owner,
+        owner,
+        {
+          id: name,
+          kind: level ? "floor" : "ramp",
+          height,
+          polygon: [...corners],
+          ...(finish.material ? { material: finish.material } : {}),
+        },
+        own,
+        true,
+        false,
+        undefined,
+        layerFrame,
+      );
+      const onward: IAutoMovieEnvironmentPlanPoint | null = direction === "both"
+        ? null
+        : direction === "from-to"
+          ? { x: dx, z: dz }
+          : { x: -dx, z: -dz };
+      patches.push({
+        ...patch,
+        // Down to a level base a slope is less deep at its lower end, and its solid has the rest.
+        depth: Math.max(0, Math.min(near.y - under(near.y), far.y - under(far.y))),
+        ...(headroom === undefined ? {} : { headroom }),
+        ...(onward ? { onward } : {}),
+      });
+      if (body.support === "holds") {
+        // Tessellation and intermediate treads cannot shorten a reach between authored holds.
+        if (sections.length === leg) {
+          const start = stations[leg]!;
+          const end = stations[leg + 1]!;
+          const sites = routeSites(
+            start.index === null ? body.from : over[start.index]!.at,
+            end.index === null ? body.to : over[end.index]!.at,
+          );
+          sections.push({
+            kind: heights[leg] === heights[leg + 1] ? "level" : "grade",
+            support: body.support, width: Math.min(start.width, end.width),
+            spaceId: owner, surfaceId: null, height: headroom ?? null, availableStart: null,
+            points: [toWorld(start.position), toWorld(end.position)],
+            ...(sites.length > 0 && { sites }),
+          });
+        }
+        return;
+      }
+      const [first, last] = [
+        world(start),
+        world(end),
+      ];
+      sections.push({
+        kind: tread ? "tread" : level ? "level" : "grade",
+        ...(body.support !== undefined && { support: body.support }),
+        width: 2 * Math.min(near.half, far.half),
+        height: headroom ?? null,
+        availableStart: null,
+        spaceId: owner,
+        surfaceId: patch.support.surfaceId,
+        points: tread
+          ? [first, world({ ...(tread[1] > tread[0] ? a : b), y: near.y }), last]
+          : [first, last],
+      });
+    }
+  }
+
+  /** The gradient is normal to the horizontal edge from p to q. */
+  function plane(p: IAutoMovieVector3, q: IAutoMovieVector3, r: IAutoMovieVector3): IAutoMovieHeightRule.IPlane {
+    const x: number = p.z - q.z;
+    const z: number = q.x - p.x;
+    const scale: number = (r.y - p.y) / ((r.x - p.x) * x + (r.z - p.z) * z);
+    const slopeX: number = x * scale;
+    const slopeZ: number = z * scale;
+    return { kind: "plane", slopeX, slopeZ, originHeight: planeHeight(p.y, -slopeX, -slopeZ, p.x, p.z) };
   }
 
   function portal(
     side: "from" | "to",
-  ): IAutoMovieEnvironmentRouteGraph.IPortal {
+  ): IAutoMovieEnvironmentRouteGraph.IPortal | undefined {
     const path = body[side];
     const land: IAutoMovieRigidTransform = anchor(path);
     const key: string = qualify(path);
     // What opens and stays in its place is an opening.
-    const opens: boolean = pathValue(state.fixtures, path)?.stops === null;
-    const check = body.fit ? body.fit.includes(side) : opens;
+    const fixture = pathValue(state.fixtures, path);
+    const check: boolean = body.fit ? body.fit.includes(side) : fixture?.stops === null;
     const { dx, dz, run, own } = side === "from" ? legs[0]! : legs.at(-1)!;
-    if (check) builder.attempt(["entries", id, "content", side], () => {
-      if (!opens) throw at([side], "Expected a passage opening");
-      const across = rotateVector(land.rotation, { x: 1, y: 0, z: 0 });
+    const landing: string | undefined = builder.landings.get(key);
+    const clear = check ? builder.attempt(["entries", id, "content", side], () => {
+      if (fixture?.stops !== null) throw at([side], "Expected a passage opening");
+      const opening = layerFrame ? prepareRelative(layerFrame)(land) : land;
+      const across = rotateVector(opening.rotation, { x: 1, y: 0, z: 0 });
       const deviation: number = Math.abs(dx * across.x + dz * across.z);
       if (deviation > placeWeldDistance([from, to]))
         builder.report(at([side], `${asinBinary64(Math.min(1, deviation / run)) * 180 / Math.PI} degrees off square`));
-      const left = anchor([...path, "clear", "left"]).position;
-      const right = anchor([...path, "clear", "right"]).position;
-      const head = anchor([...path, "clear", "head"]).position;
-      const span: number = hypotBinary64(right.x - left.x, right.z - left.z);
+      const left = local(anchor([...path, "clear", "left"]).position);
+      const right = local(anchor([...path, "clear", "right"]).position);
+      const head = local(anchor([...path, "clear", "head"]).position);
+      // The deck centre stays on the anchor even when the aperture is offset.
+      const distance = (point: IAutoMovieVector3): number =>
+        (point.x - opening.position.x) * across.x + (point.z - opening.position.z) * across.z;
+      const span: number = 2 * Math.max(0, Math.min(-distance(left), distance(right)));
+      const height: number = head.y - opening.position.y;
       if (span + placeWeldDistance([left, right]) < width)
         builder.report(at(["width"], "Passage exceeds the " + side + " opening width"));
-      if (head.y - land.position.y < (headroom ?? 0))
+      if (height < (headroom ?? 0))
         builder.report(at(["headroom"], "Passage exceeds the " + side + " opening height"));
-    });
+      if (fixture.jointIds.length) fixtures[side] = fixture.id;
+      return {
+        width: Math.min(width, span, fixture.passageWidth ?? span),
+        height: Math.min(headroom ?? height, height),
+      };
+    }) : { width, height: headroom ?? null };
+    if (!clear || (clear.height !== null && clear.height <= 0)) return undefined;
     return {
       id: owner + "/" + side,
-      spaceId: builder.landings.get(key) ?? owner,
+      spaceId: landing ?? (!check && (body.support ?? "floor") === "floor" ? owner : key),
       kind: "landing",
       frame: { position: land.position, rotation: own.rotation },
-      width,
-      height: headroom ?? null,
+      ...clear,
     };
   }
 

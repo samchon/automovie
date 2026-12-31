@@ -122,8 +122,10 @@ export function fitRecoveryImageLoft(
       const squared: number = c * c;
       if (
         unique.every((other: number): boolean => Math.abs(other - squared) > policy.minimumDirectionRatio)
-      )
+      ) {
         unique.push(squared);
+        if (unique.length === 3) break;
+      }
     }
     if (unique.length < 3)
       diagnostics.push(
@@ -225,16 +227,13 @@ export function fitRecoveryImageLoft(
       ));
     const fitted: IAutoMovieRecoveryImageProfileSample<Values>[] =
       raiseRecoveryProfileSamples(samples);
-    function evaluate(loft: IAutoMovieEllipticLoft, yMm: number): Values {
-      const y: number = yMm * METRES_PER_MILLIMETRE;
-      const above: number = loft.spans.findIndex(
-        ({ interval }): boolean => y <= interval.upperY,
-      );
-      const span: IAutoMovieEllipticLoft["spans"][number] =
-        loft.spans[above < 0 ? loft.spans.length - 1 : above]!;
-      const t: number =
-        (y - span.interval.lowerY) /
-        (span.interval.upperY - span.interval.lowerY);
+    function evaluateAt(
+      span: IAutoMovieEllipticLoft["spans"][number],
+      y: number,
+      lowerY: number,
+      upperY: number,
+    ): Values {
+      const t: number = (y - lowerY) / (upperY - lowerY);
       const u: number = 1 - t;
       const w0: number = u * u * u;
       const w1: number = 3 * t * u * u;
@@ -279,9 +278,32 @@ export function fitRecoveryImageLoft(
         throw failure;
       }
       let residual: number = 0;
-      for (const [k, { yMm }] of samples.entries())
-        residual =
-          Math.max(residual, displacement(rows[k]!, evaluate(candidate.loft, yMm)));
+      const candidateSpans: readonly IAutoMovieEllipticLoft["spans"][number][] =
+        candidate.loft.spans;
+      const lastSpan: number = candidateSpans.length - 1;
+      let spanCursor: number = 0;
+      let currentSpan: IAutoMovieEllipticLoft["spans"][number] = candidateSpans[0]!;
+      let lowerY: number = currentSpan.interval.lowerY;
+      let upperY: number = currentSpan.interval.upperY;
+      for (const [k, { yMm }] of samples.entries()) {
+        const y: number = yMm * METRES_PER_MILLIMETRE;
+        if (spanCursor > 0 && y <= lowerY) {
+          spanCursor = 0;
+          currentSpan = candidateSpans[0]!;
+          lowerY = currentSpan.interval.lowerY;
+          upperY = currentSpan.interval.upperY;
+        }
+        while (spanCursor < lastSpan && y > upperY) {
+          ++spanCursor;
+          currentSpan = candidateSpans[spanCursor]!;
+          lowerY = currentSpan.interval.lowerY;
+          upperY = currentSpan.interval.upperY;
+        }
+        residual = Math.max(
+          residual,
+          displacement(rows[k]!, evaluateAt(currentSpan, y, lowerY, upperY)),
+        );
+      }
       if (best === null || residual < best.residual)
         best = { candidate, spans, residual };
       callback = true;

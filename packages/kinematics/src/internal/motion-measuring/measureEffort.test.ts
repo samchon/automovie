@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Trig } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMeasured, IAutoMovieRig, IAutoMovieRigCoupling, IAutoMovieRigJoint, IAutoMovieRigMass, IAutoMovieRigSite, IAutoMovieRigStrength } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -108,10 +108,10 @@ describe("The effort of coordinates that a coupling ties", (): void => {
     const coupling: IAutoMovieRigCoupling = { type: "rod", id: "rod", leader: { of: "drum" }, follower: { of: "tray" }, crank, rod };
     for (const degrees of [0, 40, 90, 200]) {
       const angle: number = (degrees * Math.PI) / 180;
-      const x = crank * Trig.sin(angle);
-      const y = crank * Trig.cos(angle);
+      const x = crank * AutoMovieGeometryMath.sin(angle);
+      const y = crank * AutoMovieGeometryMath.cos(angle);
       const height = Math.sqrt(rod * rod - x * x);
-      const arm = Math.abs(-x - (crank * crank * Trig.sin(angle) * Trig.cos(angle)) / height);
+      const arm = Math.abs(-x - (crank * crank * AutoMovieGeometryMath.sin(angle) * AutoMovieGeometryMath.cos(angle)) / height);
       near(shareOf(press({ load, coupling, drum }, "drum", { drum: degrees, tray: y + height - crank - rod })), (load * GRAVITY * arm) / drum);
     }
   });
@@ -137,10 +137,10 @@ describe("The effort of coordinates that a coupling ties", (): void => {
     };
     for (const degrees of [0, 40, 90, 200]) {
       const angle: number = (degrees * Math.PI) / 180;
-      const lean: number = Trig.asin((-crank * Trig.sin(angle)) / rod);
-      const values = { drum: degrees, wrist: ((lean - angle) * 180) / Math.PI, tray: crank * Trig.cos(angle) + rod * Trig.cos(lean) - crank - rod };
-      const lift: number = -crank * Trig.sin(angle) + crank * Trig.cos(angle) * Trig.tan(lean);
-      const wanted: number = (GRAVITY * Math.abs(load * lift - shank * crank * Trig.sin(angle))) / drum;
+      const lean: number = AutoMovieGeometryMath.asin((-crank * AutoMovieGeometryMath.sin(angle)) / rod);
+      const values = { drum: degrees, wrist: ((lean - angle) * 180) / Math.PI, tray: crank * AutoMovieGeometryMath.cos(angle) + rod * AutoMovieGeometryMath.cos(lean) - crank - rod };
+      const lift: number = -crank * AutoMovieGeometryMath.sin(angle) + crank * AutoMovieGeometryMath.cos(angle) * AutoMovieGeometryMath.tan(lean);
+      const wanted: number = (GRAVITY * Math.abs(load * lift - shank * crank * AutoMovieGeometryMath.sin(angle))) / drum;
       for (const asked of ["drum", "wrist"]) near(shareOf(effortOf(rig, asked, values)), wanted);
     }
   });
@@ -158,7 +158,7 @@ describe("The effort of coordinates that a coupling ties", (): void => {
       joints: [lean("one", "left", -0.6), lean("other", "right", 0.6)],
       sites: [tip("first", "left"), tip("second", "right")],
     };
-    const degrees: number = (Trig.asin(0.6) * 180) / Math.PI;
+    const degrees: number = (AutoMovieGeometryMath.asin(0.6) * 180) / Math.PI;
     const values = { one: -degrees, other: degrees };
     const pinned: IAutoMovieRig = { ...rig, couplings: [{ type: "loop", id: "pin", a: "first", b: "second", hold: { turnZ: { type: "open" } } }] };
     near(shareOf(effortOf(pinned, "one", values)), 0);

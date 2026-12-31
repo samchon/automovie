@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieStaging,
   IAutoMovieStagingBaseRoot,
@@ -68,7 +68,7 @@ export function createHorseWalk(withers: number, variant: TrialVariant): IAutoMo
       onBody("horse", `${side}${place}Hoof`), { hold: {} },
     );
   };
-  const bob = (share: number): number => -M.cos(4 * Math.PI * (share - lowest));
+  const bob = (share: number): number => -AutoMovieGeometryMath.cos(4 * Math.PI * (share - lowest));
   const beats: readonly number[] = [0, ...[0, 1, 2, 3, 4, 5].map((half) => lowest + half / 4), last].filter((share) => share <= last);
   const folds: readonly IAutoMovieStagingKeys.IKey[] = HORSE_WALK.landing.flatMap(({ side, place, share }) => {
     const swing: number = 1 - STANCE[place];
@@ -78,7 +78,7 @@ export function createHorseWalk(withers: number, variant: TrialVariant): IAutoMo
     });
     return [share - 1, share, share + 1].flatMap((landed) => {
       const lifted: number = landed - swing;
-      const inside = [0, last].filter((at) => at > lifted && at < landed).map((at) => key(at, (1 - M.cos((2 * Math.PI * (at - lifted)) / swing)) / 2));
+      const inside = [0, last].filter((at) => at > lifted && at < landed).map((at) => key(at, (1 - AutoMovieGeometryMath.cos((2 * Math.PI * (at - lifted)) / swing)) / 2));
       const whole = [{ at: lifted, size: 0 }, { at: lifted + swing / 2, size: 1 }, { at: landed, size: 0 }];
       return [...whole.filter(({ at }) => at >= 0 && at <= last).map(({ at, size }) => key(at, size)), ...inside];
     });

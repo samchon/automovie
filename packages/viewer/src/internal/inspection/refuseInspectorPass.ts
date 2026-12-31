@@ -16,10 +16,12 @@ export function refuseInspectorPass(
   instance: Pick<IAutoMovieRenderDrawScene, "passes">,
   inspection: Pick<IAutoMovieInspectionRequest, "settings">,
   id: string,
+  prepared?: ReadonlyMap<string, IAutoMovieRenderPass>,
 ): string | null {
   const pass: IAutoMovieRenderPass | undefined = findInspectorPass(
     instance,
     id,
+    prepared,
   );
   if (pass === undefined) return `The subject has no pass "${id}".`;
   try {

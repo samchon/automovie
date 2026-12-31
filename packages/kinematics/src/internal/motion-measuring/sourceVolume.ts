@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -8,6 +9,8 @@ import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureSource } from "./IMeasureSource";
 import type { ITrackEnd } from "./ITrackEnd";
+import { addVolume } from "./addVolume";
+import { boundDifference } from "./boundDifference";
 import { prepareTrack } from "./prepareTrack";
 import { prepareVolume } from "./prepareVolume";
 import { rangeOf } from "./rangeOf";
@@ -34,15 +37,26 @@ export function sourceVolume(
     unit: "m3",
     cuts: parts.flatMap(({ track }) => track.cuts),
     ...sampleSeen((second, side) => {
-      let [least, most]: [number, number] = [0, 0];
+      let sum: readonly [number, number] = [0, 0];
       for (const { track, below } of parts) {
         const end: ITrackEnd | IMeasureOpen = track.read(second, side);
         if ("type" in end) return end;
-        const one = below(end);
-        [least, most] = [least + one[0], most + one[1]];
+        sum = addVolume(sum, below(end));
       }
-      const value: number = (least + most) / 2;
-      return rangeOf({ least, most, first: value, last: value }, "proof");
+      const [least, most] = sum;
+      // A sum outside binary64 cannot decide the requested volume.
+      if (least <= most && most < Infinity) {
+        const value = AutoMovieGeometryMath.midpoint(least, most);
+        const range = rangeOf({ least, most, first: value, last: value }, "proof");
+        return least === most ? range : {
+          ...range,
+          offsets: [[
+            boundDifference(least, value, 0, false),
+            boundDifference(most, value, 0, true),
+          ] as const],
+        };
+      }
+      return { type: "open", missing: "a representable volume interval", halve: false };
     }),
   };
 }

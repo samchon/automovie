@@ -5,8 +5,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSwitch as Switch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { AutoMovieArchetypeSwitch } from "../models/architecture/structure/AutoMovieArchetypeSwitch";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { circleOutline } from "../device-parts/circleOutline";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -24,7 +24,7 @@ import { dressOf } from "../sport-parts/dressOf";
 import { padSite } from "./padSite";
 import { roundSite } from "./roundSite";
 
-type Dimension = Switch.AuthoredDimension;
+type Dimension = AutoMovieArchetypeSwitch.AuthoredDimension;
 type Measure = IStandingBodies.Measure;
 
 const UNITS = {
@@ -41,7 +41,7 @@ const UNITS = {
 
 /** Declare a wall-mounted rocker switch or round call button as a reusable part. */
 export function declareSwitchPart(
-  params: Switch.IPartParams = { kind: "rocker" },
+  params: AutoMovieArchetypeSwitch.IPartParams = { kind: "rocker" },
 ): IAutoMoviePartAssembly {
   const { kind = "rocker", colors: chosen, ...stated } = params;
   const colors = { ...FIXTURE_COLORS[kind], ...chosen };
@@ -74,12 +74,12 @@ export function declareSwitchPart(
             ]
           : [],
     },
-    sized<Dimension>(Switch.REFERENCE[kind], stated),
+    sized<Dimension>(AutoMovieArchetypeSwitch.REFERENCE[kind], stated),
     ({ height, size, width, travel, tilt, faceDepth, plateDepth, margin, mass }) => {
-      const beside: Measure = M.times(2, margin);
-      const plateWidth: Measure = M.plus(width, beside);
-      const plateHeight: Measure = M.plus(size, beside);
-      const frontZ: Measure = M.plus(plateDepth, faceDepth);
+      const beside: Measure = MEASURE.times(2, margin);
+      const plateWidth: Measure = MEASURE.plus(width, beside);
+      const plateHeight: Measure = MEASURE.plus(size, beside);
+      const frontZ: Measure = MEASURE.plus(plateDepth, faceDepth);
       const plateSolid = (
         opening: readonly (readonly IAutoMovieModelDeclaration.IBind<
           IAutoMovieModelOutlinePoint,
@@ -92,13 +92,13 @@ export function declareSwitchPart(
           holes: opening,
           depth: plateDepth,
         },
-        at: [0, height, M.times(0.5, plateDepth)],
+        at: [0, height, MEASURE.times(0.5, plateDepth)],
         material: "composite",
         color: colors.plate,
         weight: { type: "allocated" },
       });
       if (kind === "button") {
-        const radius: Measure = M.times(0.5, size);
+        const radius: Measure = MEASURE.times(0.5, size);
         return declareStandingBodies({
           base: "body",
           bodies: {
@@ -137,8 +137,8 @@ export function declareSwitchPart(
           totalKg: mass,
         });
       }
-      const quarter: Measure = M.times(0.25, size);
-      const halfSize: Measure = M.times(0.5, size);
+      const quarter: Measure = MEASURE.times(0.25, size);
+      const halfSize: Measure = MEASURE.times(0.5, size);
       return declareStandingBodies({
         base: "body",
         bodies: {
@@ -151,7 +151,7 @@ export function declareSwitchPart(
             solids: {
               face: {
                 shape: { type: "box", width, height: size, depth: faceDepth },
-                at: [0, height, M.plus(plateDepth, M.times(0.5, faceDepth))],
+                at: [0, height, MEASURE.plus(plateDepth, MEASURE.times(0.5, faceDepth))],
                 material: "composite",
                 color: colors.face,
                 weight: { type: "allocated" },
@@ -159,8 +159,8 @@ export function declareSwitchPart(
               },
             },
             sites: {
-              upper: padSite([width, halfSize], [0, M.plus(height, quarter), frontZ], facing("+z", "+x")),
-              lower: padSite([width, halfSize], [0, M.less(height, quarter), frontZ], facing("+z", "+x")),
+              upper: padSite([width, halfSize], [0, MEASURE.plus(height, quarter), frontZ], facing("+z", "+x")),
+              lower: padSite([width, halfSize], [0, MEASURE.less(height, quarter), frontZ], facing("+z", "+x")),
             },
           },
         },
@@ -171,7 +171,11 @@ export function declareSwitchPart(
             child: "press",
             at: [0, height, plateDepth],
             turn: facing("-x", "+y"),
-            range: [M.times(-1, tilt), tilt],
+            range: [MEASURE.times(-1, tilt), tilt],
+            stops: [
+              { point: [0, MEASURE.plus(height, halfSize), plateDepth], plane: { turn: facing("+z") } },
+              { point: [0, MEASURE.less(height, halfSize), plateDepth], plane: { turn: facing("+z") } },
+            ],
           },
         },
         totalKg: mass,

@@ -6,10 +6,10 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
-import { boundKeys } from "../motion-measuring/boundKeys";
+import type { IMeasureBound } from "../motion-measuring/IMeasureBound";
 import type { ILeadChange } from "../solve-order/ILeadChange";
 import type { IRelationShare } from "../solve-order/IRelationShare";
-import { listAtoms } from "../staging-reading/listAtoms";
+import { bindLead } from "./bindLead";
 import { holdValue } from "./holdValue";
 
 /**
@@ -27,29 +27,29 @@ export function writeLead(
   statement: IAutoMovieResolvedStatement,
   share: IRelationShare | null,
   phase: IAutoMovieMotionInterval,
+  prepared?: IMeasureBound | null,
 ): IAutoMovieStagedCurve | null {
   if (share === null || typeof share === "number")
     return holdValue("scalar", [share ?? 0], phase);
   if ("keys" in share) {
-    const moments: readonly number[] = listAtoms(statement).flatMap(
-      (atom) => (atom.type === "moment" && atom.path[0] === "lead"
-        ? [atom.moment]
-        : []),
-    );
-    const keys = share.keys.map(({ value, rate }, key: number) => ({
-      second: seconds[moments[key]!]!,
-      value,
-      rate: rate ?? null,
-    }));
-    if (keys.every(({ second }) => second === Infinity)) return null;
-    const { cuts, from } = boundKeys(keys);
+    const bound = prepared === undefined ? bindLead(statement, share, seconds) : prepared;
+    if (!bound) return null;
+    const { cuts, from } = bound;
     if (phase.start === phase.end)
       return holdValue("scalar", [from(phase.start)[0]!], phase);
-    const times: Float64Array = Float64Array.of(
-      phase.start,
-      ...cuts.filter((second) => second > phase.start && second < phase.end),
-      phase.end,
-    );
+    // Skip preceding keys without walking the whole declaration per phase.
+    let first = 0;
+    let after = cuts.length;
+    while (first < after) {
+      const middle = first + Math.floor((after - first) / 2);
+      if (cuts[middle]! <= phase.start) first = middle + 1;
+      else after = middle;
+    }
+    while (after < cuts.length && cuts[after]! < phase.end) ++after;
+    const times = new Float64Array(after - first + 2);
+    times[0] = phase.start;
+    for (let i = first; i < after; ++i) times[i - first + 1] = cuts[i]!;
+    times[times.length - 1] = phase.end;
     const pieces: readonly Float64Array[] = Array.from(
       times.subarray(0, -1),
       from,

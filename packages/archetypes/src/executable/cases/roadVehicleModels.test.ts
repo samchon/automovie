@@ -1,5 +1,4 @@
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { drawnPoints } from "../../internal/test/archetypes/drawnPoints";
 import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -11,12 +10,13 @@ import { afterAll, describe, test } from "vitest";
 
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
-import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
-import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
-import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeBicycle } from "../../templates/vehicles/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeCar } from "../../templates/vehicles/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeMotorcycle } from "../../templates/vehicles/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypeDoubleScull } from "../../templates/vehicles/AutoMovieArchetypeDoubleScull";
 import { explainArchetypeFaults } from "./internal/explainArchetypeFaults";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { asPartCase } from "./internal/asPartCase";
 
 const near = (actual: number, expected: number, label: string): void =>
   assert.ok(
@@ -45,12 +45,12 @@ describe("a car", (): void => {
     params: { kind: AutoMovieArchetypeCar.Kind; drive: "left" | "right" },
     seed = 7,
   ) => requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeCar.create({ ...CAR_INPUTS[params.kind], ...params }, seed),
+    asPartCase("case", AutoMovieArchetypeCar.part({ ...CAR_INPUTS[params.kind], ...params }), { seed }),
   ));
   test("reports a length and a width that belong to its model", (): void => {
-    const result = compiler.model.compile(AutoMovieArchetypeCar.create({
+    const result = compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part({
       ...CAR_INPUTS.hatchback, kind: "hatchback", model: "jazzElegance", length: 4.2, width: 2,
-    }, 3));
+    }), { seed: 3 }));
     const faults = requireDrawnFaults(result);
     assert.deepEqual(faults.map(({ segments }) => segments.at(-1)).sort(), [
       "length",
@@ -63,9 +63,9 @@ describe("a car", (): void => {
       length: 4.7, width: 1.8, height: 1.47, wheelbase: 2.75, mass: 1400, seatHeight: 0.42,
       doorSwing: 80,
     } as const;
-    const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+    const car = requireArchetypeFixture(compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part({
       ...CAR_INPUTS.sedan, kind: "sedan", model: "specimen", ...own,
-    }, 3)));
+    }), { seed: 3 })));
     const { dimensions } = car.model;
     for (const [dimension, size] of Object.entries(own))
       assert.equal(dimensions[dimension], size, dimension);
@@ -94,9 +94,9 @@ describe("a car", (): void => {
         bedLength: 2.4, bedWidth: 1.5, bedDepth: 0.5, bedFloor: 0.75,
       }, "tailgate"],
     ] as const) {
-      const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+      const car = requireArchetypeFixture(compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part({
         ...params,
-      }, 3)));
+      }), { seed: 3 })));
       const ids = new Set(car.model.affordances.map(({ id }) => id));
       for (const id of ["driverDoor", "passengerDoor", opens]) assert.ok(ids.has(id), `${params.name}: ${id}`);
       for (const id of ["rearLeftDoor", "rearSeat", "slidingDoor"]) assert.ok(!ids.has(id), `${params.name}: ${id}`);
@@ -127,7 +127,7 @@ describe("a car", (): void => {
     ],
   ] as const)
     test(`the body of a ${params.model} has its maker's sizes`, (): void => {
-      const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create(params, 7)));
+      const car = requireArchetypeFixture(compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part(params), { seed: 7 })));
       const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent"], sites: [] }));
       const measured: Readonly<Record<string, () => number>> = {
         length: () => archetypeExtent(reader, "z").size,
@@ -232,9 +232,9 @@ describe("a car", (): void => {
     const { sliding } = AutoMovieArchetypeCar.BUILD;
     /** The least clearances over the whole way of a leaf that is guided so. */
     const slide = (guide: Pick<typeof sliding, "release" | "arm">) => {
-      const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+      const car = requireArchetypeFixture(compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part({
         ...CAR_INPUTS.van, kind: "van", drive: "left", build: { sliding: { ...sliding, ...guide } },
-      }, 7)));
+      }), { seed: 7 })));
       const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent", "gap"], sites: [] }));
       const way: number = siteOf(car, "slidingDoor").travel!;
       const read = (part: string, axis: "x" | "z", at = 0) => archetypeExtent(reader, axis, [part], { slidingDoor: [at] });
@@ -269,18 +269,16 @@ describe("a car", (): void => {
 
   for (const detail of ["low", "high"] as const)
     test(`a right-hand-drive Transit keeps its ${detail} grips on the moving leaves`, () => {
-      const model = AutoMovieArchetypeCar.create({
-        ...CAR_INPUTS.van, kind: "van", drive: "right", model: "transitL1", tyre: "r16c", detail,
-      }, 7);
-      const built = prepareArchetype(model, { tables: ["mesh", "extent", "gap"] });
-      const { reader, publication } = built;
+      const car = requireArchetypeFixture(compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part({
+        ...CAR_INPUTS.van, kind: "van", drive: "right", model: "transitL1", tyre: "r16c",
+      }), { seed: 7, detail })));
+      const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["mesh", "extent", "gap"], sites: [] }));
       near(archetypeExtent(reader, "x").size, 2.032, "shut width");
-      const points = drawnPoints(model, built);
       for (const piece of ["door-handle-sliding", "door-skin-sliding"]) {
-        const outside = Math.max(...points(piece).map(({ x }) => x));
+        const outside = archetypeExtent(reader, "x", [piece]).high;
         near(outside, 1.016, piece);
       }
-      const way = siteOf(publication, "slidingDoor").travel!;
+      const way = siteOf(car, "slidingDoor").travel!;
       for (const travel of [0, way / 2, way]) {
         const state = { slidingDoor: [travel] };
         const grip = "door-handle-sliding";
@@ -316,10 +314,10 @@ describe("a car", (): void => {
     // The contrast to the stock doors. A square corner 60 mm deep swings 8.8 mm past an edge 0.2 m from the
     // hinge, over a shut line of 5 mm. A pocket 44 mm high leaves 12 mm on each side of a rod of 20 mm.
     const { door } = AutoMovieArchetypeCar.BUILD;
-    const { behind, finger } = doorsOf(requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+    const { behind, finger } = doorsOf(requireArchetypeFixture(compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part({
       ...CAR_INPUTS.hatchback, kind: "hatchback", drive: "left",
       build: { door: { ...door, rebate: 0, pocket: { depth: 0.025, height: 0.044 } } },
-    }, 7))));
+    }), { seed: 7 }))));
     assert.ok(SWING.some((angle) => behind("rear-left", angle) < 0.003));
     const { met, room } = finger("rear-left");
     assert.deepEqual(met.map(([skin]) => skin), [2, 2, 2, 0, 0, 0, 0, 0, 0, 2, 2, 2]);
@@ -330,22 +328,24 @@ describe("a car", (): void => {
     // The edge leans by 45 degrees, 0.3976 m from the arch's middle at the outer sheet and 0.4076 m at the
     // frame. Under the stock belt of 0.921 m the pocket's lower rear corner lies at 0.4217 m. A belt 10 mm
     // lower takes 7.1 mm from that and still leaves metal, one 41 mm lower takes 29 mm and leaves none.
-    const under = (beltHeight: number) => AutoMovieArchetypeCar.create({
+    const under = (beltHeight: number) => asPartCase("case", AutoMovieArchetypeCar.part({
       ...CAR_INPUTS.hatchback, kind: "hatchback", model: "civicSport", beltHeight,
-    }, 7);
+    }), { seed: 7 });
     requireArchetypeFixture(compiler.model.compile(under(0.911)));
-    const car = under(0.88);
-    const faults = requireDrawnFaults(compiler.model.compile(car));
-    assert.deepEqual(faults.map(({ segments: [, index, ...field] }) => {
-      const part = car.parts[Number(index)]!;
-      return ["id" in part && part.id, ...field];
-    }), ["left", "right"].flatMap((side) => ["skin", "frame"].map((sheet) =>
-      [`door-${sheet}-rear-${side}`, "shape", "holes"])));
+    const faults = requireDrawnFaults(compiler.model.compile(under(0.88)));
+    assert.deepEqual(
+      faults.map(({ segments }) => {
+        const doorId = [...segments].reverse().find((s): s is string => typeof s === "string" && s.startsWith("door-"));
+        return [doorId, ...segments.slice(-2)];
+      }),
+      ["left", "right"].flatMap((side) => ["skin", "frame"].map((sheet) =>
+        [`door-${sheet}-rear-${side}`, "shape", "holes"])),
+    );
   });
 
   test("lets no caller's change to a part list reach another pose", (): void => {
     const car = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeCar.create({ ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla" }, 42),
+      asPartCase("case", AutoMovieArchetypeCar.part({ ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla" }), { seed: 42 }),
     ));
     const reader = requireArchetypeFixture(compiler.model.prepare(car, {
       tables: ["pose"], sites: ["frontLeftWheel", "frontLeftSpin"],
@@ -478,9 +478,9 @@ describe("a car", (): void => {
       { kind: "pickup", model: "ranger4x4" },
     ] as const)
       for (const drive of ["left", "right"] as const) {
-        const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+        const car = requireArchetypeFixture(compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part({
           ...CAR_INPUTS[spec.kind], ...spec, drive, recline: 30,
-        }, 7)));
+        }), { seed: 7 })));
         const reader = requireArchetypeFixture(compiler.model.prepare(car, {
           tables: ["extent"], sites: [],
         }));
@@ -521,10 +521,10 @@ describe("a car", (): void => {
 
 describe("a bicycle's running gear", (): void => {
   const build = (
-    gears: AutoMovieArchetypeBicycle.IParams["gears"] = BICYCLE_INPUTS.gears,
+    gears: AutoMovieArchetypeBicycle.IPartParams["gears"] = BICYCLE_INPUTS.gears,
   ) =>
     requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, stem: 0.105, gears }),
+      asPartCase("case", AutoMovieArchetypeBicycle.part({ ...BICYCLE_INPUTS, stem: 0.105, gears })),
     ));
   test("is single-track, spanning its axles and raked by its head angle", (): void => {
     const bicycle = build();
@@ -564,7 +564,7 @@ describe("a bicycle's running gear", (): void => {
 
   test("the crank draws the chain on by one link for each tooth, on both runs and round both wheels", (): void => {
     const { reader } = prepareArchetype(
-      AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, stem: 0.105 }),
+      AutoMovieArchetypeBicycle.part({ ...BICYCLE_INPUTS, stem: 0.105 }),
       { tables: ["extent"], sites: [] },
     );
     const middle = (link: number, teeth: number) => (["y", "z"] as const).map((axis) => {
@@ -584,10 +584,10 @@ describe("a bicycle's running gear", (): void => {
 
 describe("a bicycle's frame", (): void => {
   const build = (
-    params: Partial<AutoMovieArchetypeBicycle.IParams>,
+    params: Partial<AutoMovieArchetypeBicycle.IPartParams>,
   ) =>
     requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, ...params }),
+      asPartCase("case", AutoMovieArchetypeBicycle.part({ ...BICYCLE_INPUTS, ...params })),
     ));
   const axle = (bicycle: ReturnType<typeof build>, id: "front" | "rear") =>
     bicycle.model.affordances.find((site) => site.id === `${id}Spin`)!.frame.translation;
@@ -630,7 +630,7 @@ describe("a bicycle's frame", (): void => {
 describe("a motorcycle's seating and models", (): void => {
   const build = (kind: AutoMovieArchetypeMotorcycle.Kind, seed: number) =>
     requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS[kind] }, seed),
+      asPartCase("case", AutoMovieArchetypeMotorcycle.part({ ...MOTORCYCLE_INPUTS[kind] }), { seed }),
     ));
   const span = (
     model: ReturnType<typeof build>,
@@ -723,7 +723,7 @@ describe("a motorcycle's seating and models", (): void => {
     [{ ...MOTORCYCLE_INPUTS.scooter, model: "pcx125" }, 0.763, 1.315, 0.74, tyreOf(110, 70, 14), tyreOf(130, 70, 13), 134],
   ] as const)
     test(`the body of a ${params.model} has its maker's sizes`, (): void => {
-      const bike = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeMotorcycle.create(params, 7)));
+      const bike = requireArchetypeFixture(compiler.model.compile(asPartCase("case", AutoMovieArchetypeMotorcycle.part(params), { seed: 7 })));
       const reader = requireArchetypeFixture(compiler.model.prepare(bike, { tables: ["extent"], sites: [] }));
       const front = archetypeExtent(reader, "z", ["wheel-front"]);
       const rear = archetypeExtent(reader, "z", ["wheel-rear"]);
@@ -744,7 +744,7 @@ describe("a car offered on one tyre", (): void => {
         : { ...CAR_INPUTS.hatchback, kind, model: "jazzElegance" as const };
       // Simulate an untyped caller supplying a tyre on a single-tyre model.
       Reflect.set(params, "tyre", "r16c");
-      const result = compiler.model.compile(AutoMovieArchetypeCar.create({ ...params }, 4));
+      const result = compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part({ ...params }), { seed: 4 }));
       const faults = requireDrawnFaults(result, `${kind}`);
       assert.deepEqual(faults.map(({ segments }) => segments.at(-1)), ["tyre"], kind);
     }
@@ -755,7 +755,7 @@ describe("a motorcycle's running gear", (): void => {
   test("centres its root between its axles and steers its fork at its rake", (): void => {
     for (const params of Object.values(MOTORCYCLE_INPUTS)) {
       const machine = requireArchetypeFixture(compiler.model.compile(
-        AutoMovieArchetypeMotorcycle.create({ ...params }, 42),
+        asPartCase("case", AutoMovieArchetypeMotorcycle.part({ ...params }), { seed: 42 }),
       ));
       const { dimensions } = machine.model;
       assert.equal(dimensions.lean, AutoMovieArchetypeMotorcycle.LEAN);
@@ -775,10 +775,8 @@ describe("a motorcycle's running gear", (): void => {
   test("builds each wheel with the stated spokes count", (): void => {
     const spoked = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeMotorcycle.create(
-          { ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", spokes: 12 },
-          31,
-        ),
+        asPartCase("case", AutoMovieArchetypeMotorcycle.part(
+          { ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", spokes: 12 }), { seed: 31 }),
       ),
     ).model;
     assert.equal(
@@ -794,10 +792,10 @@ describe("a motorcycle's running gear", (): void => {
 
 describe("a double scull", (): void => {
   test("reports a beam and an oar length of nothing together", (): void => {
-    const result = compiler.model.compile(AutoMovieArchetypeDoubleScull.create({
+    const result = compiler.model.compile(asPartCase("case", AutoMovieArchetypeDoubleScull.part({
       beam: 0,
       oarLength: 0,
-    }, 1));
+    }), { seed: 1 }));
     const faults = requireDrawnFaults(result).filter(
       ({ segments }) => segments[0] === "draw",
     );

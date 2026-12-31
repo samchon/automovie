@@ -35,21 +35,25 @@ export function showHumanHairDesign(
         aimHumanScalpPoint(point, 1),
       ),
   );
+  const tied: boolean = design.ties.length > 0;
+  const minimum: number = tied ? SPREAD : 0;
+  if (parts.length === 0)
+    return (root: number): number => {
+      if (!tied && roots.positions[3 * root]! <= centre[0]) return 0;
+      return Math.max(minimum, AutoMovieGeometryMath.exp(-Math.max(0, roots.edges[root]!) / FADE));
+    };
   return (root: number): number => {
-    const [x, y, z]: number[] = [0, 1, 2].map(
-      (axis: number): number => roots.positions[3 * root + axis]! - centre[axis]!,
-    );
-    const size: number = AutoMovieGeometryMath.hypot(x!, y!, z!);
-    let near: number = design.ties.length > 0 || x! > 0
-      ? Math.max(0, roots.edges[root]!)
-      : Infinity;
+    const start: number = 3 * root;
+    const x: number = roots.positions[start]! - centre[0];
+    let near: number = tied || x > 0 ? Math.max(0, roots.edges[root]!) : Infinity;
+    if (near === 0) return 1;
+    const y: number = roots.positions[start + 1]! - centre[1];
+    const z: number = roots.positions[start + 2]! - centre[2];
+    const size: number = AutoMovieGeometryMath.hypot(x, y, z);
+    const at: AutoMovieVector3Tuple = [x / size, y / size, z / size];
     for (const line of parts)
-      near =
-      Math.min(near, size * measureHumanHairPart(line, [x! / size, y! / size, z! / size]));
-    return Math.max(
-      design.ties.length > 0 ? SPREAD : 0,
-      AutoMovieGeometryMath.exp(-near / FADE),
-    );
+      near = Math.min(near, size * measureHumanHairPart(line, at));
+    return Math.max(minimum, AutoMovieGeometryMath.exp(-near / FADE));
   };
 }
 

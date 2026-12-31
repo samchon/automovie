@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
 
 /** Authored colors of a long gun, which its author may replace. */
 export const LONG_GUN_COLORS: Readonly<

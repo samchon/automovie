@@ -35,10 +35,12 @@ export function leastDistance(
     size,
     settled,
     factor,
+    work,
   } = state;
   let best: number = -1;
   let still: number = 0;
   while (state.changes < state.limit) {
+    work?.debit("operations");
     const { active, multipliers } = state;
     const singular: Float64Array | null = factor.singularDirection();
     if (singular) {
@@ -67,6 +69,12 @@ export function leastDistance(
       multipliers[position] = multiplier;
       const lo: number = Math.max(settled, rowFirst[rowIdx]!);
       const hi: number = rowLast[rowIdx]!;
+      if (work && hi >= lo) {
+        const count = hi - lo + 1;
+        work.debit("operations", count);
+        // Read the row and vector, then write the updated vector.
+        work.debit("traversed", count * 3 * Float64Array.BYTES_PER_ELEMENT);
+      }
       if (lo === hi) {
         vector[lo] = vector[lo]! - row[lo]! * multiplier;
       } else {
@@ -74,6 +82,10 @@ export function leastDistance(
           vector[column] = vector[column]! - row[column]! * multiplier;
       }
       if (soft[rowIdx]) distance += softness * multiplier * multiplier;
+    }
+    if (work && size > settled) {
+      work.debit("operations", size - settled);
+      work.debit("traversed", (size - settled) * Float64Array.BYTES_PER_ELEMENT);
     }
     for (let column: number = settled; column < size; ++column)
       distance += vector[column]! * vector[column]!;
@@ -87,10 +99,14 @@ export function leastDistance(
       let value: number = 0;
       if (entries === null) {
         const col: number = diagCol[row]!;
-        if (col >= settled) value = diagVal[row]! * vector[col]!;
+        if (col >= settled) {
+          if (work) measure(1);
+          value = diagVal[row]! * vector[col]!;
+        }
       } else {
         const lo: number = Math.max(settled, rowFirst[row]!);
         const hi: number = rowLast[row]!;
+        if (work && hi >= lo) measure(hi - lo + 1);
         if (lo === hi) {
           value = entries[lo]! * vector[lo]!;
         } else {
@@ -124,4 +140,10 @@ export function leastDistance(
     ++state.changes;
   }
   return "rounds";
+
+  /** Read only the entries in the unsettled interval, or the single implicit diagonal. */
+  function measure(count: number): void {
+    work!.debit("operations", count);
+    work!.debit("traversed", count * 2 * Float64Array.BYTES_PER_ELEMENT);
+  }
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 
 import { FRAME } from "../influence/FRAME";
 import { placeFrame } from "../influence/placeFrame";
@@ -32,19 +32,21 @@ export function readMade(
     places: Float64Array,
     states: Float64Array,
     second: number,
+    side: "left" | "right",
   ) => ILooseEndReading,
   one: ILooseReader,
   { made: { statement, members, rule }, own }: Pick<ILooseEnd, "own"> & { readonly made: ILooseEndMade },
   places: Float64Array,
   states: Float64Array,
   second: number,
+  side: "left" | "right" = "right",
 ): ILooseEndReading & { readonly parts: ILooseEndParts } {
   const inner: readonly ILooseEndReading[] = members.map(({ end }) =>
-    readMember(one, end, places, states, second),
+    readMember(one, end, places, states, second, side),
   );
-  const { value, shares, doubt }: Rule.IRuledFrame = rule.place(
+  const { value, shares, doubt }: AutoMovieGeometryFrameRuleOperations.IRuledFrame = rule.place(
     inner.map(({ place: [x, y, z], frame }, member) => {
-      const sources: Rule.IFramePlace["sources"] = [{ body: 0, link: member, matrix: SELF }];
+      const sources: AutoMovieGeometryFrameRuleOperations.IFramePlace["sources"] = [{ body: 0, link: member, matrix: SELF }];
       return frame
         ? { ...placeFrame(frame), sources }
         : {
@@ -59,7 +61,7 @@ export function readMade(
     }),
   );
   if (doubt !== null) tellDoubt(one.report, statement, second, doubt);
-  const laid: Rule.IFramePlace = Rule.fixFrame(value, placeFrame(own!).at);
+  const laid: AutoMovieGeometryFrameRuleOperations.IFramePlace = AutoMovieGeometryFrameRuleOperations.fixFrame(value, placeFrame(own!).at);
   const { x, y, z } = laid.at.position;
   const place: readonly [number, number, number] = [x, y, z];
   const beside: readonly number[] = place.map(

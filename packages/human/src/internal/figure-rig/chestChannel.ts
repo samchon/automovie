@@ -7,14 +7,21 @@ import type { IAutoMovieRigChannel } from "@automovie/interface";
  * who resuscitates.
  *
  * @param ahead How far each corner of the chest lies ahead, metres.
+ * @param stride Width of a row ending in the forward coordinate.
  */
-export function chestChannel(ahead: readonly number[]): IAutoMovieRigChannel {
+export function chestChannel(ahead: ArrayLike<number>, stride: 1 | 3 = 1): IAutoMovieRigChannel {
+  let least = Infinity;
+  let most = -Infinity;
+  for (let i = stride - 1; i < ahead.length; i += stride) {
+    least = Math.min(least, ahead[i]!);
+    most = Math.max(most, ahead[i]!);
+  }
   return {
     id: "compression",
     unit: "m",
     range: {
       least: 0,
-      most: PRESSED * (Math.max(...ahead) - Math.min(...ahead)),
+      most: PRESSED * (most - least),
     },
     rest: 0,
   };

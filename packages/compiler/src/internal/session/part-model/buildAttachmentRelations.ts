@@ -1,8 +1,13 @@
-import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigidTransform,
+  type IAutoMovieGeometryPartCompiled,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieFrameReference,
   IAutoMoviePartAttachment,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingBody,
   IAutoMovieStagingRelation,
 } from "@automovie/interface";
 
@@ -21,12 +26,15 @@ export function buildAttachmentRelations(
   attachments: readonly IAutoMoviePartAttachment[],
   compiledByBody: ReadonlyMap<string, IAutoMovieGeometryPartCompiled>,
   errors: IAutoMovieCompilerFinding[],
+  internalId: (stem: string) => string,
+  bodies?: readonly IAutoMovieStagingBody[],
 ): IBuiltAttachments {
   const relations: IAutoMovieStagingRelation[] = [];
   const metadataById: Map<
     string,
     { readonly support: string; readonly base: string }
   > = new Map();
+  let bodyById: Map<string, IAutoMovieStagingBody> | undefined;
 
   for (let i: number = 0; i < attachments.length; ++i) {
     const attachment: IAutoMoviePartAttachment = attachments[i]!;
@@ -49,7 +57,18 @@ export function buildAttachmentRelations(
     }
 
     const supportCompiled = compiledByBody.get(attachment.support.body);
-    if (supportCompiled === undefined) {
+    const mountSite: string | undefined = attachment.support.site;
+    // Part ports and sites are already indexed. Only a site on a separate
+    // rig needs the staged declaration, shared across all its mounts.
+    let supportBody: IAutoMovieStagingBody | undefined;
+    if (supportCompiled === undefined && mountSite !== undefined && bodies) {
+      if (!bodyById) {
+        bodyById = new Map();
+        for (const body of bodies) bodyById.set(body.id, body);
+      }
+      supportBody = bodyById.get(attachment.support.body);
+    }
+    if (supportCompiled === undefined && supportBody === undefined) {
       errors.push(
         finding(
           "reference",
@@ -79,39 +98,87 @@ export function buildAttachmentRelations(
       continue;
     }
 
-    const supportPort = Object.hasOwn(
-      supportCompiled.ports,
-      attachment.support.port,
-    )
-      ? supportCompiled.ports[attachment.support.port]
-      : undefined;
-    if (supportPort === undefined) {
+    const mountGap: number = attachment.mount?.gap ?? 0;
+    if (!Number.isFinite(mountGap) || mountGap < 0) {
       errors.push(
         finding(
-          "reference",
-          [...baseSegments, "support", "port"],
+          "range",
+          [...baseSegments, "mount", "gap"],
           sources,
-          attachment.support.port,
-          "A public port on the support body",
-          `Support body "${attachment.support.body}" has no public port "${attachment.support.port}".`,
-          "Select an exported support port on the support body.",
+          mountGap,
+          "A finite nonnegative clearance gap in metres",
+          `Mount gap ${mountGap} m must be finite and nonnegative.`,
+          "Specify a nonnegative gap in metres.",
         ),
       );
       continue;
     }
-    if (supportPort.accepts !== "support" && supportPort.accepts !== "both") {
-      errors.push(
-        finding(
-          "conflict",
-          [...baseSegments, "support", "port"],
-          sources,
-          supportPort.accepts,
-          "A port accepting outgoing support connections ('support' or 'both')",
-          `Port "${attachment.support.port}" on "${attachment.support.body}" only accepts "${supportPort.accepts}".`,
-          "Use a port with accepts 'support' or 'both' on the supporting body.",
-        ),
+
+    let supportRef: IAutoMovieFrameReference;
+    if (mountSite !== undefined) {
+      const resolvedSite = resolveSupportSiteFrame(
+        attachment.support.body,
+        mountSite,
+        supportCompiled,
+        supportBody,
+        mountGap,
       );
-      continue;
+      if (resolvedSite === undefined) {
+        errors.push(
+          finding(
+            "reference",
+            [...baseSegments, "support", "site"],
+            sources,
+            mountSite,
+            "A carrying site or joint declared on the support body",
+            `Support body "${attachment.support.body}" has no carrying site "${mountSite}".`,
+            "Declare the carrying site on the support body or name an existing site.",
+          ),
+        );
+        continue;
+      }
+      supportRef = resolvedSite;
+    } else {
+      const supportPort = Object.hasOwn(
+        supportCompiled!.ports,
+        attachment.support.port,
+      )
+        ? supportCompiled!.ports[attachment.support.port]
+        : undefined;
+      if (supportPort === undefined) {
+        errors.push(
+          finding(
+            "reference",
+            [...baseSegments, "support", "port"],
+            sources,
+            attachment.support.port,
+            "A public port on the support body",
+            `Support body "${attachment.support.body}" has no public port "${attachment.support.port}".`,
+            "Select an exported support port on the support body.",
+          ),
+        );
+        continue;
+      }
+      if (supportPort.accepts !== "support" && supportPort.accepts !== "both") {
+        errors.push(
+          finding(
+            "conflict",
+            [...baseSegments, "support", "port"],
+            sources,
+            supportPort.accepts,
+            "A port accepting outgoing support connections ('support' or 'both')",
+            `Port "${attachment.support.port}" on "${attachment.support.body}" only accepts "${supportPort.accepts}".`,
+            "Use a port with accepts 'support' or 'both' on the supporting body.",
+          ),
+        );
+        continue;
+      }
+      supportRef = portFrameReference(
+        attachment.support.body,
+        supportCompiled!,
+        supportPort,
+        mountGap,
+      );
     }
 
     const basePort = Object.hasOwn(baseCompiled.ports, attachment.base.port)
@@ -146,7 +213,19 @@ export function buildAttachmentRelations(
       continue;
     }
 
-    const relationId: string = `__part_attachment_${i}`;
+    // Name the attachment by what it joins and when, never by its place in the
+    // list: inserting or reordering another pair must not rename this one.
+    // A slash separates a group from its statement, so a name carries it as the
+    // JSON escape, which still tells one value from every other.
+    const identity: string = JSON.stringify([
+      attachment.support.body,
+      attachment.support.site ?? null,
+      attachment.support.port,
+      attachment.base.body,
+      attachment.base.port,
+      attachment.during,
+    ]).replaceAll("/", "\\u002f");
+    const relationId: string = internalId(`__part_attachment_${identity}`);
     metadataById.set(relationId, {
       support: attachment.support.body,
       base: attachment.base.body,
@@ -156,12 +235,8 @@ export function buildAttachmentRelations(
       id: relationId,
       ...(attachment.location ? { location: attachment.location } : {}),
       during: attachment.during,
-      a: portFrameReference(
-        attachment.support.body,
-        supportCompiled,
-        supportPort,
-      ),
-      b: portFrameReference(attachment.base.body, baseCompiled, basePort),
+      a: supportRef,
+      b: portFrameReference(attachment.base.body, baseCompiled, basePort, 0),
       meet: "frames",
       lead: 1,
     });
@@ -170,10 +245,74 @@ export function buildAttachmentRelations(
   return { relations, metadataById };
 }
 
+const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+function withGap(frame: IAutoMovieRigidTransform, gap: number): IAutoMovieRigidTransform {
+  if (gap === 0) return frame;
+  return AutoMovieGeometryRigidTransform.prepareCompose(frame)({
+    position: { x: 0, y: gap, z: 0 },
+    rotation: IDENTITY_ROTATION,
+  });
+}
+
+function resolveSupportSiteFrame(
+  body: string,
+  siteName: string,
+  compiled: IAutoMovieGeometryPartCompiled | undefined,
+  stagedBody: IAutoMovieStagingBody | undefined,
+  gap: number,
+): IAutoMovieFrameReference | undefined {
+  if (compiled !== undefined) {
+    if (Object.hasOwn(compiled.sites, siteName)) {
+      const site = compiled.sites[siteName]!;
+      const linkFrame: IAutoMovieFrameReference =
+        site.link === compiled.rootLink
+          ? { type: "body", body }
+          : { type: "body", body, frame: site.link };
+      const placed = withGap(
+        { position: site.frame.translation, rotation: site.frame.rotation },
+        gap,
+      );
+      return { type: "offset", from: linkFrame, by: placed };
+    }
+    if (Object.hasOwn(compiled.ports, siteName)) {
+      return portFrameReference(body, compiled, compiled.ports[siteName]!, gap);
+    }
+    return undefined;
+  }
+  if (stagedBody !== undefined && stagedBody.rig.type === "rig") {
+    const rig = stagedBody.rig;
+    const site = rig.sites?.find((s) => s.id === siteName);
+    if (site !== undefined) {
+      const from: IAutoMovieFrameReference = { type: "body", body, frame: site.id };
+      return gap === 0
+        ? from
+        : {
+            type: "offset",
+            from,
+            by: { position: { x: 0, y: gap, z: 0 }, rotation: IDENTITY_ROTATION },
+          };
+    }
+    const link = rig.links.find((l) => l.id === siteName);
+    if (link !== undefined) {
+      const from: IAutoMovieFrameReference = { type: "body", body, frame: link.id };
+      return gap === 0
+        ? from
+        : {
+            type: "offset",
+            from,
+            by: { position: { x: 0, y: gap, z: 0 }, rotation: IDENTITY_ROTATION },
+          };
+    }
+  }
+  return undefined;
+}
+
 function portFrameReference(
   body: string,
   compiled: IAutoMovieGeometryPartCompiled,
   port: IAutoMovieGeometryPartCompiled.IPort,
+  gap: number,
 ): IAutoMovieFrameReference {
   const linkFrame: IAutoMovieFrameReference =
     port.link === compiled.rootLink
@@ -182,9 +321,12 @@ function portFrameReference(
   return {
     type: "offset",
     from: linkFrame,
-    by: {
-      position: port.frame.translation,
-      rotation: port.frame.rotation,
-    },
+    by: withGap(
+      {
+        position: port.frame.translation,
+        rotation: port.frame.rotation,
+      },
+      gap,
+    ),
   };
 }

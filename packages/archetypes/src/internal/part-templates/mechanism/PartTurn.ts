@@ -1,4 +1,4 @@
-import type { PartMeasure } from "./PartMeasure";
+import type { IStandingBodies } from "../IStandingBodies";
 
-/** A right-handed unit quaternion `[x, y, z, w]` from a part's own axes to those of the model. */
-export type PartTurn = readonly [PartMeasure, PartMeasure, PartMeasure, PartMeasure];
+/** A mounting orientation stated as directions, a quaternion or a sequence of turns. */
+export type PartTurn = IStandingBodies.Turn | IStandingBodies.ITurns | IStandingBodies.IFacing;

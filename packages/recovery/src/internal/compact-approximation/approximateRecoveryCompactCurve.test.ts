@@ -86,6 +86,47 @@ describe("approximateRecoveryCompactCurve", (): void => {
       );
   });
 
+  test("fits two different cubics within two pieces at an off-center source knot", (): void => {
+    checkJoin(1, [1]);
+    checkJoin(2, [2]);
+  });
+
+  test("keeps a centered join with redundant knots on either side", (): void => {
+    checkJoin(1.5, [0.25, 1.5, 2, 2.25, 2.5]);
+    checkJoin(1.5, [0.5, 0.75, 1, 1.5, 2.75]);
+  });
+
+  function checkJoin(join: number, observations: number[]): void {
+    // The first span is a line. On the second, y = (t - join)³.
+    const source: IAutoMoviePiecewisePlanarCurveSource = {
+      ...cubic, domain: { start: 0, end: 3 }, knots: observations,
+      evaluate: (t: number): AutoMovieVector2Tuple => {
+        const u: number = Math.max(0, t - join);
+        return [t, u * u * u];
+      },
+      derivative: (t: number, order: 1 | 2 | 3 | 4 | 5, side?: "left" | "right"): AutoMovieVector2Tuple => {
+        const u: number = t - join;
+        return [
+          order === 1 ? 1 : 0,
+          u < 0 || (u === 0 && side === "left") ? 0 : [0, 3 * u * u, 6 * u, 6, 0, 0][order]!,
+        ];
+      },
+    };
+    const fit: IAutoMovieCompactCurveApproximation.IResult =
+      approximateRecoveryCompactCurve(source, { ...options, maximumPieces: 2, maximumDepth: 1 });
+    assert.equal(fit.status, "complete");
+    assert.ok(fit.errorBoundMm !== null && fit.errorBoundMm <= options.toleranceMm);
+    assert.equal(fit.pieces.length, 2);
+    assert.deepEqual(fit.pieces.map((piece) => piece.domain), [[0, join], [join, 3]]);
+    for (const piece of fit.pieces)
+      for (let i: number = 0; i <= 17; i++) {
+        const t: number = piece.domain[0] + (piece.domain[1] - piece.domain[0]) * (i / 17);
+        assert.ok(measureRecoveryConicDistance(
+          source.evaluate(t), evaluateRecoveryCompactCurve(piece, i / 17),
+        ) <= options.toleranceMm);
+      }
+  }
+
   test("fits a quintic in one piece only when the degree budget admits it", (): void => {
     const high: IAutoMovieCompactCurveApproximation.IResult = approximateRecoveryCompactCurve(quintic, { ...options, degree: 5 });
     assert.equal(high.status, "complete");

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
+import type { AutoMovieArchetypeCat } from "../models/animals/domestic/AutoMovieArchetypeCat";
 import { CAT_SPECIES } from "../quadruped-anatomy/CAT_SPECIES";
 import { declareSpeciesPart } from "./declareSpeciesPart";
 

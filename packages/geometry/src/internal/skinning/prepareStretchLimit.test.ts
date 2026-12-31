@@ -178,6 +178,36 @@ test("returns exact solver flags, exact single-edge projection, and clean reuse 
   assertIdenticalShift(s2, s1);
 });
 
+test("a face of three fixed corners over the limit is told and leaves the other faces limited", (): void => {
+  // The first face has no free corner. The second has one, three rest lengths above its fixed edge.
+  for (const [wide, over] of [[3, true], [1, false]] as const) {
+    const limit: ReturnType<ReturnType<typeof prepareStretchLimit>> = prepareStretchLimit(
+      new Int32Array([0, 1, 2, 3, 4, 5]),
+      new Float64Array([1, 0, 1, 1, 0, 1]),
+      new Float64Array([0.5, 0.5]),
+      new Int32Array([5]),
+      new Float64Array([0, 0, 0, 0, 0, 1]),
+      new Int32Array([0, 1, 2, 3, 4, 5]),
+      new Float64Array(6),
+      2,
+    )();
+    const positions: Float64Array = new Float64Array([
+      0, 0, 0, wide, 0, 0, 0, 1, 0,
+      10, 0, 0, 11, 0, 0, 10, 3, 0,
+    ]);
+    const shift: Float64Array = new Float64Array(positions.length);
+    assert.equal(limit(positions, shift, new Float64Array(positions.length)).stretched, over);
+    for (let i: number = 0; i < 15; ++i) assert.equal(shift[i], 0);
+    // The columns of the second face are (1, 0, 0) and the free edge. The larger singular value
+    // of a planar [[a, c], [b, d]] is half the sum of |(a + d, b - c)| and |(a - d, b + c)|.
+    const [c, d] = [shift[15]!, 3 + shift[16]!];
+    assert.equal(shift[17], 0);
+    const stretch: number = (Math.hypot(1 + d, -c) + Math.hypot(1 - d, c)) / 2;
+    assert.ok(stretch <= 2 * (1 + 64 * Number.EPSILON), `${stretch}`);
+    assert.ok(d > 2 - 4 * AXIAL_ERROR, `${d}`);
+  }
+});
+
 test("tells that the limit does not hold where two fixed corners lie too far apart", (): void => {
   const ids: Int32Array = new Int32Array([0, 1, 2]);
   const limit: ReturnType<ReturnType<typeof prepareStretchLimit>> =

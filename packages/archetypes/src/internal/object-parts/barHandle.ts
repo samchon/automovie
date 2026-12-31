@@ -33,12 +33,41 @@ export function barHandle(name: string, bar: IBarHandle): {
     scaled<string>(0.5, bar.length),
     bar.radius,
   );
-  const post = (side: 1 | -1): IObjectPart.IPiece =>
-    rodPiece(bar.radius, bar.stand, {
+  const post = (side: 1 | -1): IObjectPart.IPiece => {
+    const along = scaled<string>(side, apart);
+    const turn = POST_TURNS[bar.lay.charAt(2) as "x" | "y" | "z"];
+    if (bar.wall === undefined)
+      return rodPiece(bar.radius, bar.stand, {
+        ...carried,
+        at: place(along, scaled<string>(0.5, bar.stand)),
+        turn,
+      });
+    // Begin at the bar. The other end reaches one wall thickness inside the circle.
+    const length: IObjectPart.Measure = difference<string>(
+      { dimension: "reach" },
+      { dimension: "foot" },
+    );
+    const sign = bar.lay.charAt(1) === "+" ? 1 : -1;
+    return rodPiece({ dimension: "post" }, length, {
       ...carried,
-      at: place(scaled<string>(side, apart), scaled<string>(0.5, bar.stand)),
-      turn: POST_TURNS[bar.lay.charAt(2) as "x" | "y" | "z"],
+      at: place(along, bar.stand),
+      mount: [0, scaled<string>(scaled<string>(0.5, sign), length), 0],
+      turn,
+      sizing: {
+        draw: {
+          family: "barPost",
+          units: { reach: "m", apart: "m", radius: "m", post: "m", foot: "m" },
+          laws: { foot: { type: "offset", distance: "radius", perpendicular: "apart", sense: "positive" } },
+        },
+        bindings: {
+          reach: sum<string>(sum<string>(bar.wall.radius, bar.stand), bar.wall.thickness),
+          apart,
+          radius: bar.wall.radius,
+          post: bar.radius,
+        },
+      },
     });
+  };
   return {
     pieces: {
       [`${name}Bar`]: rodPiece(bar.radius, bar.length, {
@@ -73,6 +102,9 @@ interface IBarHandle extends Pick<IObjectPart.IPiece, "matter" | "on"> {
 
   /** From the face to the bar's axis. */
   readonly stand: IObjectPart.Measure;
+
+  /** Round wall whose tangent plane carries the bar. Absent for a flat face. */
+  readonly wall?: { readonly radius: IObjectPart.Measure; readonly thickness: IObjectPart.Measure };
 }
 
 const POST_TURNS = {
@@ -89,7 +121,8 @@ function offset(
   outShare: number,
   out: IObjectPart.Measure,
 ): IObjectPart.Measure {
-  const share: number = alongShare === 0 ? outShare : alongShare;
-  const way: IObjectPart.Measure = alongShare === 0 ? out : along;
-  return share === 0 ? from : sum<string>(from, scaled<string>(share, way));
+  return sum<string>(from, sum<string>(
+    scaled<string>(alongShare, along),
+    scaled<string>(outShare, out),
+  ));
 }

@@ -1,6 +1,6 @@
 import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
 import type { IAutoMovieRenderSceneObject } from "../../scene/assembly/IAutoMovieRenderSceneObject";
-import { buildScene as buildSceneImplementation } from "./buildScene";
+import { buildScene } from "./buildScene";
 
 /**
  * Build a `three.js` scene from a {@link IAutoMovieSceneDisplay}.
@@ -39,10 +39,11 @@ import { buildScene as buildSceneImplementation } from "./buildScene";
 export function buildRenderScene(
   props: AutoMovieRenderSceneLayout.IBuildSceneProps,
 ): IAutoMovieRenderSceneObject {
-  return buildSceneImplementation(
+  return buildScene(
     props.scene,
     props.getModelObject,
     props.environmentTexture,
     props.softFrame,
+    props.environmentDrawGroups,
   );
 }

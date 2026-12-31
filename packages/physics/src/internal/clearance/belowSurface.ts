@@ -11,17 +11,20 @@ export function belowSurface(
   x: number,
   y: number,
   z: number,
+  stack: number[] = [],
 ): boolean {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
-  const stack: number[] = [0];
-  while (stack.length > 0) {
-    const node: number = stack.pop()!;
+  let top: number = 1;
+  stack[0] = 0;
+  while (top > 0) {
+    const node: number = stack[--top]!;
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     if (tree[from + 4]! <= y || misses(from, 0, x) || misses(from, 2, z))
       continue;
     const count: number = tree[from + 7]!;
     if (count === 0) {
-      stack.push(tree[from + 6]!, node + 1);
+      stack[top++] = tree[from + 6]!;
+      stack[top++] = node + 1;
       continue;
     }
     const first: number = corners + 9 * tree[from + 6]!;

@@ -1,14 +1,22 @@
+import { AutoMovieGeometryMeshBuildingOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFilmView } from "@automovie/interface";
+import type { IAutoMovieFilmView, IAutoMovieMesh } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import type { IAutoMovieRenderFlamesObject } from "../../scene/lighting/IAutoMovieRenderFlamesObject";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/lighting/IAutoMovieRenderPrepareFlamesProps";
 import { AutoMovieRenderFlame } from "../../index";
-import { vertexColourMesh } from "../test/render/vertexColourMesh";
+import { createFilmIndirectStage } from "../film-compositing/createFilmIndirectStage";
+import { disposeFilmIndirectStage } from "../film-compositing/disposeFilmIndirectStage";
+import { occludeFilmIndirectStage } from "../film-compositing/occludeFilmIndirectStage";
 import { readDepthOffset } from "../render-order/readDepthOffset";
+import { NORMAL_PASS } from "../render-passes/NORMAL_PASS";
+import { applyRenderPass } from "../render-passes/applyRenderPass";
+import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
+import { vertexColourMesh } from "../test/render/vertexColourMesh";
 import { prepareFlameRendering } from "./prepareFlameRendering";
 
 const candle: IAutoMovieFilmView.IFlame = {
@@ -164,5 +172,467 @@ describe("prepareFlameRendering", (): void => {
     flames.dispose();
     flames.dispose();
     assert.deepEqual([prop.object.children.length, retired], [0, 1]);
+  });
+
+  test("preserves direct-division binary32 flame normals, through-shading bounds, and indirect/guide pass routing (#8725)", (): void => {
+    const RINGS: number = 24;
+    const CORNERS: number = 32;
+    const INNER_VERTICES_PER_TONGUE: number = (RINGS - 1) * CORNERS;
+    const VERTICES_PER_TONGUE: number = 2 + INNER_VERTICES_PER_TONGUE;
+    assert.equal(INNER_VERTICES_PER_TONGUE, 736);
+
+    function buildFlameMesh(
+      tongues: number,
+      sway: number,
+      scale: number = 1,
+    ): IAutoMovieMesh {
+      const positions: number[] = new Array<number>(
+        tongues * VERTICES_PER_TONGUE * 3,
+      );
+      const normals: number[] = new Array<number>(
+        tongues * VERTICES_PER_TONGUE * 3,
+      );
+      const indices: number[] =
+        AutoMovieGeometryMeshBuildingOperations.buildRevolvedSpineIndices(
+          tongues,
+          RINGS,
+          CORNERS,
+        );
+      for (let t: number = 0; t < tongues; ++t) {
+        const rx: Float64Array = new Float64Array(RINGS);
+        const ry: Float64Array = new Float64Array(RINGS);
+        const rz: Float64Array = new Float64Array(RINGS);
+        const rr: Float64Array = new Float64Array(RINGS);
+        const baseOffset: number = (t - (tongues - 1) / 2) * 0.08 * scale;
+        for (let r: number = 0; r < RINGS; ++r) {
+          const u: number = (r + 1) / RINGS;
+          rx[r] = baseOffset + sway * u * u * scale;
+          ry[r] = u * 0.4 * scale;
+          rz[r] = -0.5 * sway * u * u * scale;
+          rr[r] = r === RINGS - 1 ? 0 : Math.sin(u * Math.PI) * 0.09 * scale;
+        }
+        AutoMovieGeometryMeshBuildingOperations.writeRevolvedSpineSurface(
+          positions,
+          normals,
+          t * VERTICES_PER_TONGUE * 3,
+          baseOffset,
+          0,
+          0,
+          rx,
+          ry,
+          rz,
+          rr,
+          RINGS,
+          CORNERS,
+        );
+      }
+      return { positions, normals, indices, uvs: null, skin: null };
+    }
+
+    // 1. Real Geometry -> Render consumer mount & in-place updates for 1 still tongue (736 interior)
+    //    and 7 moving tongues (5,152 interior): exact Math.fround narrowing, separate tip normal,
+    //    zero redundant buffer writes on repeat, and bit-exact return after out-of-order seek.
+    const stillMesh: IAutoMovieMesh = buildFlameMesh(1, 0);
+    const propStill: IAutoMovieRenderModelObject = mounted();
+    const stillFlames: IAutoMovieRenderFlamesObject =
+      AutoMovieRenderFlame.prepare(
+        props([{ ...candle, mesh: stillMesh }], propStill),
+      );
+    const stillObj = flame(propStill);
+    const stillNormAttr = stillObj.geometry.getAttribute(
+      "normal",
+    ) as THREE.BufferAttribute;
+    assert.ok(stillNormAttr.array instanceof Float32Array);
+    assert.equal(stillNormAttr.count, VERTICES_PER_TONGUE);
+    for (let i: number = 0; i < stillMesh.normals!.length; ++i)
+      assert.ok(
+        Object.is(stillNormAttr.array[i], Math.fround(stillMesh.normals![i]!)),
+      );
+    // Tip normal points upward (+Y) and repeated apply with identical mesh writes nothing.
+    assert.ok(stillNormAttr.getY(VERTICES_PER_TONGUE - 1) > 0.99);
+    const stillVersion: number = stillNormAttr.version;
+    stillFlames.apply({ shotId: "test", flames: [{ ...candle, mesh: stillMesh }] });
+    assert.equal(stillNormAttr.version, stillVersion);
+    stillFlames.dispose();
+
+    const poseA: IAutoMovieMesh = buildFlameMesh(7, 0.05);
+    const poseB: IAutoMovieMesh = buildFlameMesh(7, -0.08);
+    assert.equal(poseA.normals!.length, 7 * VERTICES_PER_TONGUE * 3);
+    const propFire: IAutoMovieRenderModelObject = mounted();
+    const fireFlames: IAutoMovieRenderFlamesObject =
+      AutoMovieRenderFlame.prepare(
+        props([{ ...candle, mesh: poseA }], propFire),
+      );
+    const fireObj = flame(propFire);
+    const fireNormAttr = fireObj.geometry.getAttribute(
+      "normal",
+    ) as THREE.BufferAttribute;
+    const poseASnapshot: Float32Array = new Float32Array(
+      fireNormAttr.array as Float32Array,
+    );
+    fireFlames.apply({ shotId: "test", flames: [{ ...candle, mesh: poseB }] });
+    assert.strictEqual(fireObj.geometry.getAttribute("normal"), fireNormAttr);
+    for (let i: number = 0; i < poseB.normals!.length; ++i)
+      assert.ok(
+        Object.is(fireNormAttr.array[i], Math.fround(poseB.normals![i]!)),
+      );
+    // Out-of-order seek back to poseA reproduces bit-exact binary32 normals in place.
+    fireFlames.apply({ shotId: "test", flames: [{ ...candle, mesh: poseA }] });
+    assert.strictEqual(fireObj.geometry.getAttribute("normal"), fireNormAttr);
+    for (let i: number = 0; i < poseASnapshot.length; ++i)
+      assert.ok(Object.is(fireNormAttr.array[i], poseASnapshot[i]));
+    fireFlames.dispose();
+
+    // 2. Subnormal (1e-310), extreme finite (1e150, 1e-150), and degenerate zero/tip inputs:
+    //    subnormal denominators would overflow a naive 1/len reciprocal, while scaled norm + direct
+    //    division retains finite unit normals through Render's Float32Array normal attribute.
+    for (const scale of [1e150, 1e-150, 1e-310]) {
+      const extremeMesh: IAutoMovieMesh = buildFlameMesh(1, 0.02, scale);
+      const tol: number = scale < 1e-300 ? 1e-11 : 1e-12;
+      for (let v: number = 0; v < VERTICES_PER_TONGUE; ++v) {
+        const off: number = v * 3;
+        const len: number = Math.hypot(
+          extremeMesh.normals![off]!,
+          extremeMesh.normals![off + 1]!,
+          extremeMesh.normals![off + 2]!,
+        );
+        assert.ok(Math.abs(len - 1) <= tol, `scale=${scale} v=${v} len=${len}`);
+      }
+      // Mount the extreme-scale normals on unit-scale positions so Three's binary32
+      // bounding sphere stays finite while testing exact Float32Array normal narrowing.
+      const mountedExtreme: IAutoMovieMesh = {
+        ...stillMesh,
+        normals: extremeMesh.normals,
+      };
+      const propExtreme: IAutoMovieRenderModelObject = mounted();
+      const extremeFlames: IAutoMovieRenderFlamesObject =
+        AutoMovieRenderFlame.prepare(
+          props([{ ...candle, mesh: mountedExtreme }], propExtreme),
+        );
+      const normAttr = flame(propExtreme).geometry.getAttribute(
+        "normal",
+      ) as THREE.BufferAttribute;
+      for (let v: number = 0; v < normAttr.count; ++v) {
+        const len: number = Math.hypot(
+          normAttr.getX(v),
+          normAttr.getY(v),
+          normAttr.getZ(v),
+        );
+        assert.ok(Math.abs(len - 1) <= 1e-5, `scale=${scale} v=${v} len=${len}`);
+      }
+      extremeFlames.dispose();
+    }
+
+    // 2b. Area-only / extinguished frames skip mesh reads completely for both 1 and 7 tongues,
+    //     and mounted triangle winding matches mounted binary32 vertex normals across interior + tip.
+    for (const tongues of [1, 7]) {
+      const built: IAutoMovieMesh = buildFlameMesh(tongues, tongues === 1 ? 0 : 0.05);
+      let getterReads: number = 0;
+      const lazyCue = (visible: boolean): IAutoMovieFilmView.IFlame => ({
+        ...candle,
+        visible,
+        get mesh(): IAutoMovieMesh {
+          ++getterReads;
+          return built;
+        },
+      });
+      const propLazy: IAutoMovieRenderModelObject = mounted();
+      const lazyFlames: IAutoMovieRenderFlamesObject = AutoMovieRenderFlame.prepare(
+        props([lazyCue(false)], propLazy),
+      );
+      assert.equal(getterReads, 0, `area-only/off frame must trigger 0 mesh reads (${tongues} tongues)`);
+      lazyFlames.apply({ shotId: "test", flames: [lazyCue(false)] });
+      assert.equal(getterReads, 0);
+      lazyFlames.apply({ shotId: "test", flames: [lazyCue(true)] });
+      assert.equal(getterReads, 1);
+      // Verify outward triangle winding agrees with mounted binary32 normals across every non-degenerate face.
+      const geom = flame(propLazy).geometry;
+      const posAttr = geom.getAttribute("position") as THREE.BufferAttribute;
+      const normAttr = geom.getAttribute("normal") as THREE.BufferAttribute;
+      const idx = geom.getIndex()!;
+      const p0 = new THREE.Vector3();
+      const p1 = new THREE.Vector3();
+      const p2 = new THREE.Vector3();
+      const e1 = new THREE.Vector3();
+      const e2 = new THREE.Vector3();
+      const faceN = new THREE.Vector3();
+      const avgV = new THREE.Vector3();
+      let checkedFaces: number = 0;
+      for (let t: number = 0; t < idx.count; t += 3) {
+        const a: number = idx.getX(t);
+        const b: number = idx.getX(t + 1);
+        const c: number = idx.getX(t + 2);
+        p0.fromBufferAttribute(posAttr, a);
+        p1.fromBufferAttribute(posAttr, b);
+        p2.fromBufferAttribute(posAttr, c);
+        e1.subVectors(p1, p0);
+        e2.subVectors(p2, p0);
+        faceN.crossVectors(e1, e2);
+        if (faceN.lengthSq() <= 1e-12) continue;
+        avgV.set(
+          normAttr.getX(a) + normAttr.getX(b) + normAttr.getX(c),
+          normAttr.getY(a) + normAttr.getY(b) + normAttr.getY(c),
+          normAttr.getZ(a) + normAttr.getZ(b) + normAttr.getZ(c),
+        );
+        assert.ok(faceN.dot(avgV) > 0, `inward winding on face ${t / 3} (${tongues} tongues)`);
+        ++checkedFaces;
+      }
+      assert.ok(checkedFaces > 0);
+      // Closest-view (0.25 m camera distance) float32 transform, barycentric interpolation,
+      // renormalization, and additive glow factor stay finite and within [0, 0.5] across rest and motion.
+      const closeCam = new THREE.PerspectiveCamera(45, 1, 0.05, 10);
+      closeCam.position.set(0, 0.2, 0.25);
+      closeCam.lookAt(0, 0.2, 0);
+      closeCam.updateMatrixWorld(true);
+      const mv = new THREE.Matrix4().multiplyMatrices(closeCam.matrixWorldInverse, flame(propLazy).matrixWorld);
+      const nm = new THREE.Matrix3().getNormalMatrix(mv);
+      const vN = new THREE.Vector3();
+      const vP = new THREE.Vector3();
+      const vView = new THREE.Vector3();
+      for (let v: number = 0; v < Math.min(normAttr.count, 64); ++v) {
+        vN.fromBufferAttribute(normAttr, v).applyMatrix3(nm).normalize();
+        vP.fromBufferAttribute(posAttr, v).applyMatrix4(mv);
+        vView.copy(vP).negate().normalize();
+        const glow: number = Math.fround(0.5 * Math.abs(vN.dot(vView)));
+        assert.ok(Number.isFinite(glow) && glow >= 0 && glow <= 0.500001);
+      }
+      lazyFlames.dispose();
+    }
+    const degeneratePositions: number[] = new Array<number>((2 + 3) * 3);
+    const degenerateNormals: number[] = new Array<number>((2 + 3) * 3);
+    AutoMovieGeometryMeshBuildingOperations.writeRevolvedSpineSurface(
+      degeneratePositions,
+      degenerateNormals,
+      0,
+      0,
+      0,
+      0,
+      Float64Array.from([0, 0]),
+      Float64Array.from([0, 0]),
+      Float64Array.from([0, 0]),
+      Float64Array.from([0, 0]),
+      2,
+      3,
+    );
+    assert.ok(Object.is(degenerateNormals[3], NaN));
+    assert.ok(Object.is(degenerateNormals[degenerateNormals.length - 1], NaN));
+
+    // 3. Binary32 storage preserves the midpoint counterexample (render-independent-study.md #8725):
+    //    direct x / 49 narrows to the upper even binary32 while x * (1 / 49) narrows to the lower one.
+    const twoPowNeg25: number = 1 / 33_554_432;
+    const mid: number = 0.75 + 3 * twoPowNeg25;
+    const x: number = 49 * mid;
+    const directNx: number = x / 49;
+    const recipNx: number = x * (1 / 49);
+    const directNy: number = Math.sqrt(1 - directNx * directNx);
+    const recipNy: number = Math.sqrt(1 - recipNx * recipNx);
+    const directMesh: IAutoMovieMesh = {
+      ...vertexColourMesh(),
+      normals: [directNx, directNy, 0, directNx, directNy, 0, directNx, directNy, 0],
+    };
+    const recipMesh: IAutoMovieMesh = {
+      ...vertexColourMesh(),
+      normals: [recipNx, recipNy, 0, recipNx, recipNy, 0, recipNx, recipNy, 0],
+    };
+    const propMid: IAutoMovieRenderModelObject = mounted();
+    const midFlames: IAutoMovieRenderFlamesObject = AutoMovieRenderFlame.prepare(
+      props([{ ...candle, mesh: directMesh }], propMid),
+    );
+    const midAttr = flame(propMid).geometry.getAttribute(
+      "normal",
+    ) as THREE.BufferAttribute;
+    const mountedDirectX: number = midAttr.getX(0);
+    midFlames.apply({ shotId: "test", flames: [{ ...candle, mesh: recipMesh }] });
+    const mountedRecipX: number = midAttr.getX(0);
+    assert.equal(mountedDirectX, 0.75 + 4 * twoPowNeg25);
+    assert.equal(mountedRecipX, 0.75 + 2 * twoPowNeg25);
+    assert.ok(mountedDirectX > mountedRecipX);
+    midFlames.dispose();
+
+    // 4. Through-shading (createGlowMaterial) shader contract and analytical error bounds:
+    //    vertex error <= 2||A||e/a, fragment error <= 4||A||e/(ab), absolute glow error <= 2||A||e/(ab),
+    //    while relative glow error grows unbounded near grazing incidence.
+    const propGlow: IAutoMovieRenderModelObject = mounted();
+    const glowFlames: IAutoMovieRenderFlamesObject = AutoMovieRenderFlame.prepare(
+      props(
+        [
+          { ...candle, id: "gas", translucent: true },
+          { ...candle, id: "bed", translucent: false },
+        ],
+        propGlow,
+      ),
+    );
+    const gasMesh = propGlow.object.getObjectByName("flame:lamp/gas") as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshBasicMaterial
+    >;
+    const bedMesh = propGlow.object.getObjectByName("flame:lamp/bed") as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshBasicMaterial
+    >;
+    const gasShader = compileMaterialShaderSource(
+      gasMesh.material,
+      THREE.ShaderLib.basic,
+    );
+    assert.ok(
+      gasShader.vertexShader.includes(
+        "vGlowNormal = normalize( normalMatrix * normal );",
+      ),
+    );
+    assert.ok(
+      gasShader.vertexShader.includes(
+        "vGlowView = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : -mvPosition.xyz;",
+      ),
+    );
+    assert.ok(
+      gasShader.fragmentShader.includes(
+        "outgoingLight *= 0.5 * abs( dot( normalize( vGlowNormal ), normalize( vGlowView ) ) );",
+      ),
+    );
+    const bedShader = compileMaterialShaderSource(
+      bedMesh.material,
+      THREE.ShaderLib.basic,
+    );
+    assert.equal(bedShader.fragmentShader.includes("vGlowNormal"), false);
+
+    // Numerical bound verification through a non-uniform normal matrix A = diag(2, 0.5, 1)
+    // (||A||_2 = 2), two barycentrically interpolated vertices (weights 0.6, 0.4), and view vectors
+    // from head-on to grazing incidence.
+    const modelView: THREE.Matrix4 = new THREE.Matrix4().makeScale(0.5, 2, 1);
+    const normalMatrix: THREE.Matrix3 = new THREE.Matrix3().getNormalMatrix(
+      modelView,
+    );
+    const opNormA: number = 2;
+    const n0Direct: THREE.Vector3 = new THREE.Vector3(
+      mountedDirectX,
+      Math.fround(directNy),
+      0,
+    );
+    const n0Recip: THREE.Vector3 = new THREE.Vector3(
+      mountedRecipX,
+      Math.fround(recipNy),
+      0,
+    );
+    const n1: THREE.Vector3 = new THREE.Vector3(0.4, 0.8, Math.sqrt(1 - 0.8));
+    const inputErrorE: number = n0Direct.distanceTo(n0Recip);
+    assert.ok(inputErrorE > 0);
+    const an0Direct: THREE.Vector3 = n0Direct.clone().applyMatrix3(normalMatrix);
+    const an0Recip: THREE.Vector3 = n0Recip.clone().applyMatrix3(normalMatrix);
+    const an1: THREE.Vector3 = n1.clone().applyMatrix3(normalMatrix);
+    const minTransformedA: number = Math.min(
+      an0Direct.length(),
+      an0Recip.length(),
+      an1.length(),
+    );
+    const v0Direct: THREE.Vector3 = an0Direct.clone().normalize();
+    const v0Recip: THREE.Vector3 = an0Recip.clone().normalize();
+    const v1: THREE.Vector3 = an1.clone().normalize();
+    const vertexErr: number = v0Direct.distanceTo(v0Recip);
+    assert.ok(vertexErr <= (2 * opNormA * inputErrorE) / minTransformedA);
+
+    const interpDirect: THREE.Vector3 = v0Direct
+      .clone()
+      .multiplyScalar(0.6)
+      .addScaledVector(v1, 0.4);
+    const interpRecip: THREE.Vector3 = v0Recip
+      .clone()
+      .multiplyScalar(0.6)
+      .addScaledVector(v1, 0.4);
+    const minInterpB: number = Math.min(
+      interpDirect.length(),
+      interpRecip.length(),
+    );
+    const fragDirect: THREE.Vector3 = interpDirect.clone().normalize();
+    const fragRecip: THREE.Vector3 = interpRecip.clone().normalize();
+    const fragErr: number = fragDirect.distanceTo(fragRecip);
+    assert.ok(
+      fragErr <= (4 * opNormA * inputErrorE) / (minTransformedA * minInterpB),
+    );
+    const maxAbsGlowErr: number =
+      (2 * opNormA * inputErrorE) / (minTransformedA * minInterpB);
+    // Construct a grazing view nearly orthogonal to fragDirect to verify absolute bound holds
+    // even as relative glow error grows large near grazing incidence.
+    const tangent: THREE.Vector3 = new THREE.Vector3(
+      -fragDirect.y,
+      fragDirect.x,
+      0,
+    ).normalize();
+    const grazingView: THREE.Vector3 = tangent
+      .clone()
+      .addScaledVector(fragDirect, 1e-6)
+      .normalize();
+    for (const viewDir of [fragDirect.clone(), grazingView]) {
+      const glowDirect: number = 0.5 * Math.abs(fragDirect.dot(viewDir));
+      const glowRecip: number = 0.5 * Math.abs(fragRecip.dot(viewDir));
+      assert.ok(Math.abs(glowDirect - glowRecip) <= maxAbsGlowErr);
+    }
+    const grazingDirect: number = 0.5 * Math.abs(fragDirect.dot(grazingView));
+    const grazingRecip: number = 0.5 * Math.abs(fragRecip.dot(grazingView));
+    assert.ok(
+      Math.abs(grazingDirect - grazingRecip) / grazingDirect > 1e-3,
+      "relative glow error grows near grazing incidence",
+    );
+
+    // 5. Indirect normal prepass omits translucent gas flames while including opaque glowing beds;
+    //    guide NORMAL_PASS overrides mounted flame meshes to read their binary32 normals directly.
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(propGlow.object);
+    const stage = createFilmIndirectStage();
+    let target: THREE.WebGLRenderTarget | null = null;
+    let autoClear: boolean = true;
+    let gasVisibleInPrepass: boolean | undefined;
+    let bedMaterialInPrepass: THREE.Material | THREE.Material[] | undefined;
+    const fakeRenderer: IAutoMovieRenderFilmIndirectRenderer = {
+      toneMapping: THREE.NoToneMapping,
+      toneMappingExposure: 1,
+      shadowMap: { autoUpdate: true },
+      get autoClear(): boolean {
+        return autoClear;
+      },
+      set autoClear(value: boolean) {
+        autoClear = value;
+      },
+      getRenderTarget: (): THREE.WebGLRenderTarget | null => target,
+      setRenderTarget: (next: THREE.WebGLRenderTarget | null): void => {
+        target = next;
+      },
+      render: (root: THREE.Object3D): void => {
+        if (root !== scene) return;
+        gasVisibleInPrepass = (gasMesh.material as THREE.Material).visible;
+        bedMaterialInPrepass = bedMesh.material;
+      },
+    };
+    const originalGasMat: THREE.MeshBasicMaterial = gasMesh.material;
+    const originalBedMat: THREE.MeshBasicMaterial = bedMesh.material;
+    try {
+      occludeFilmIndirectStage(
+        stage,
+        fakeRenderer,
+        scene,
+        new THREE.PerspectiveCamera(),
+        { radius: 0.4 },
+        { width: 16, height: 16, sample: 0 },
+      );
+      assert.equal(gasVisibleInPrepass, false);
+      assert.strictEqual(bedMaterialInPrepass, stage.normal);
+      assert.strictEqual(gasMesh.material, originalGasMat);
+      assert.strictEqual(bedMesh.material, originalBedMat);
+
+      const guideHandle = applyRenderPass(scene, NORMAL_PASS, {});
+      try {
+        assert.ok(
+          (gasMesh.material as THREE.Material) instanceof
+            THREE.MeshNormalMaterial ||
+            scene.overrideMaterial instanceof THREE.MeshNormalMaterial,
+        );
+      } finally {
+        guideHandle.restore();
+      }
+      assert.strictEqual(gasMesh.material, originalGasMat);
+      assert.strictEqual(bedMesh.material, originalBedMat);
+    } finally {
+      disposeFilmIndirectStage(stage);
+      glowFlames.dispose();
+    }
   });
 });

@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
+  IAutoMovieRigSolid,
   IAutoMovieStagedCurve,
   IAutoMovieStaging,
   IAutoMovieStagingBase,
@@ -57,6 +58,48 @@ describe("Curves of a base", (): void => {
     const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds: seconds(staging), missed: [] }));
     return acceptStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, carried: [] }));
   };
+
+  test("revising a keyed lift shares unchanged curves and follows an edit and its undo", () => {
+    const request = (end: number) => {
+      const staging = acceptStaged(readStaged({
+        ...lift,
+        statements: lift.statements.map((one): IAutoMovieStagingStatement => one.type !== "base" ? one : {
+          ...one, keys: one.keys.map((key, i) => !i ? key : { ...key, values: [{ of: "boom", value: end, rate: 0 }] }),
+        }),
+      }));
+      const seconds = Float64Array.from(staging.moments, (moment, i) => !i ? 0 : moment.second ?? 6);
+      const schedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed: [] }));
+      return { staging, schedule, carried: [] };
+    };
+    const original = request(-50);
+    const first = acceptStaged(AutoMovieKinematicsBaseLaying.revise(original, undefined));
+    assert.ok(first.curves.length);
+    const same = acceptStaged(AutoMovieKinematicsBaseLaying.revise(original, first));
+    for (const [i, row] of same.curves.entries()) assert.equal(row.curve, first.curves[i]!.curve);
+    const edited = request(-40);
+    const changed = acceptStaged(AutoMovieKinematicsBaseLaying.revise(edited, same));
+    assert.deepEqual(changed.pieces, acceptStaged(AutoMovieKinematicsBaseLaying.lay(edited)));
+    assert.notDeepEqual(changed.pieces, first.pieces);
+    assert.deepEqual(acceptStaged(AutoMovieKinematicsBaseLaying.revise(original, changed)), first);
+
+    // Demand pruning skips unrequested bodies (body 1 curves stay null) and matches fresh lay across edit/restore.
+    const demanded = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
+      ...original,
+      demand: {
+        unknowns: [{ unknown: { body: 0, root: true, coordinates: new Int32Array(0) }, from: 0, to: 1 }],
+        statements: new Int32Array(0),
+        unread: new Int32Array(0),
+      },
+    }));
+    const skippedBody1 = demanded.find((one) => one.body === 1);
+    assert.ok(skippedBody1 !== undefined);
+    assert.ok(skippedBody1.coordinates.every((curve) => curve === null));
+    const laidOriginal = acceptStaged(AutoMovieKinematicsBaseLaying.lay(original));
+    const laidEdited = acceptStaged(AutoMovieKinematicsBaseLaying.lay(edited));
+    const laidRestored = acceptStaged(AutoMovieKinematicsBaseLaying.lay(original));
+    assert.notDeepEqual(laidEdited, laidOriginal);
+    assert.deepEqual(laidRestored, laidOriginal);
+  });
 
   test("a coordinate has the stated values at its keys and lies between them", (): void => {
     const pieces = lay(lift, (staging) => Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? 6)));
@@ -184,6 +227,49 @@ describe("One coordinate through its bases", (): void => {
       assert.ok(Math.abs(before[0] - after[0]) < 1e-9 && Math.abs(before[1] - after[1]) < 1e-9, `a jump at ${second} s`);
     }
   };
+
+  test.each([8, 16])("a keyed base keeps both sides of %i consecutive steps", (count) => {
+    each((value, lay) => {
+      let reads = 0;
+      const keys: IPlainBase["keys"] = Array.from({ length: count + 1 }, (_, second) => {
+        const after = value(second, 0)[0]!;
+        if (!second) return [second, [after]];
+        const key = {
+          ...after,
+          get incoming() {
+            ++reads;
+            return { value: second - 1, rate: 0 };
+          },
+        };
+        return [second, [key]];
+      });
+      const curve = only(lay(value(0, 0), [{ from: 0, to: count, keys }], count));
+      assert.equal(curve.times.length, count + 1);
+      for (let i = 1; i <= count; ++i) {
+        assert.deepEqual(at(curve, i - 0.0005), [i - 1, 0]);
+        assert.deepEqual(at(curve, i, "left"), [i - 1, 0]);
+        assert.deepEqual(at(curve, i), [i, 0]);
+      }
+      assert.deepEqual(at(curve, count + 1), [count, 0]);
+      assert.ok(reads >= count && reads <= 2 * count, String(reads));
+    });
+  });
+
+  test("a step carries independent tangents and holds its final outgoing value", () => {
+    each((value, lay) => {
+      const cut = { ...value(7, -2)[0]!, incoming: { value: 1, rate: 1 } };
+      const last = { ...value(9, 0)[0]!, incoming: { value: 5, rate: -2 } };
+      const curve = only(lay(value(0, 1), [{
+        from: 0, to: 2, keys: [[0, value(0, 1)], [1, [cut]], [2, [last]]],
+      }], 3));
+      assert.deepEqual(at(curve, 0.5), [0.5, 1]);
+      assert.deepEqual(at(curve, 1, "left"), [1, 1]);
+      assert.deepEqual(at(curve, 1), [7, -2]);
+      assert.deepEqual(at(curve, 1.5), [6, -2]);
+      assert.deepEqual(at(curve, 2, "left"), [5, -2]);
+      assert.deepEqual(at(curve, 2.5), [9, 0]);
+    });
+  });
 
   test("a rate that is left at the end runs out within the acceleration of the rig, or in the time of the last piece", (): void => {
     each((value, lay, { acceleration }) => {
@@ -351,6 +437,36 @@ describe("One coordinate through its bases", (): void => {
         assert.ok(Math.abs(at(curve, 0)[1] - start) < 1e-6 && Math.abs(evaluate(curve, 6) - 10) < 1e-9);
       }
     });
+    // Damped pace meets the explicit staging tolerance tightly and refuses incompatible end rates or tight unresolvable tolerances with a finding.
+    const tightStaging = stageBases(
+      [EXCAVATOR_RIG],
+      [[{ of: "boom", value: 0, rate: 4 }]],
+      [{ from: 0, to: 6, pace: { type: "damped", frequency: 0.5 }, keys: [[0, [{ of: "boom", value: 0 }]], [6, [{ of: "boom", value: 10 }]]] }],
+      7,
+    );
+    const angleTol: number = tightStaging.staging.staging.tolerance.angle;
+    const [tightPiece] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...tightStaging, carried: [] }));
+    const tightCurve = tightPiece!.coordinates.find((one) => one !== null)!;
+    const pull: number = Math.PI;
+    for (let step: number = 0; step <= 120; step += 1) {
+      const second: number = step / 20;
+      const wanted: number = 10 - (10 + (pull * 10 - 4) * second) * Math.exp(-pull * second);
+      assert.ok(
+        Math.abs(evaluate(tightCurve, second) - wanted) <= angleTol,
+        `err ${Math.abs(evaluate(tightCurve, second) - wanted)} > angleTol ${angleTol} at ${second} s`,
+      );
+    }
+    const refused = AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases(
+        [EXCAVATOR_RIG],
+        [[{ of: "boom", value: 0 }]],
+        [{ from: 0, to: 2, pace: { type: "damped", frequency: 2 }, keys: [[0, [{ of: "boom", value: 0 }]], [2, [{ of: "boom", value: 8, rate: 5 }]]] }],
+        3,
+      ),
+      carried: [],
+    });
+    assert.equal(refused.success, false);
+    assert.ok(refused.errors.length > 0);
   });
 
   test("a rate at a key is met by the paces that can end with one", (): void => {
@@ -424,6 +540,41 @@ describe("A root that a frame or a way carries", (): void => {
     const [last, before] = [read(pieces[1]?.place, 6), read(pieces[1]?.place, 5)];
     assert.ok(last.every((value, c) => Math.abs(value - before[c]!) < 1e-9));
     assert.ok(Math.hypot(last[0]! - 3 * Math.cos((80 * Math.PI) / 180), last[2]! + 3 * Math.sin((80 * Math.PI) / 180)) > 0.5);
+  });
+
+  test("a root on a surface without a bound is told once for its place and once for its attitude, and one on a box is not", (): void => {
+    const [HALF, HIGH]: readonly [number, number] = [4, 0.5];
+    const named = { id: "top", material: "wood", transform: { position: { x: 0, y: -HIGH, z: 0 }, rotation: LEVEL } };
+    const deckOf = (solid: IAutoMovieRigSolid): IAutoMovieRig => ({
+      type: "rig", id: "deck", materials: [{ id: "wood", friction: 0.5 }], links: [{ id: "deck", mass: null, solids: [solid] }],
+    });
+    const corners = [-HALF, HALF].flatMap((x) => [-HIGH, HIGH].flatMap((y) => [-HALF, HALF].map((z) => ({ x, y, z }))));
+    // It is read 2 m above the deck, 1 m beside its middle, and laid down onto its top at 0 m.
+    const onto: IAutoMovieResolvedFrame = {
+      type: "derived", rule: { type: "projected", from: { type: "body", body: "body-0" }, onto: ["body-0"] },
+      of: [{ type: "fixed", body: 0, link: 0, site: -1, transform: { position: { x: 1, y: 2, z: 0 }, rotation: LEVEL } }],
+      bodies: Int32Array.of(0), statements: new Int32Array(0), moment: -1,
+    };
+    const at = (x: number) => ({ position: { x, y: 0, z: 0 }, rotation: LEVEL });
+    const ride = (solid: IAutoMovieRigSolid) => {
+      const answer = AutoMovieKinematicsBaseLaying.lay({
+        ...stageBases([deckOf(solid), FOUR_LEGGED_RIG], [[], []], [
+          { body: 0, from: 0, to: 2, keys: [], root: [[0, at(0)], [2, at(1)]] },
+          { body: 1, from: 0, to: 2, keys: [], in: onto, root: [[0, at(2)], [2, at(2)]] },
+        ], 2), carried: [],
+      });
+      const [deck, rider] = acceptStaged(answer);
+      for (let step: number = 0; step <= 20; ++step) {
+        const [[x], [there, y, z]] = [read(deck?.place, step / 10), read(rider?.place, step / 10)];
+        assert.ok(Math.hypot(there! - x! - 3, y!, z!) < 0.001, `${there} beside ${x} at ${step / 10} s`);
+      }
+      return answer.warnings ?? [];
+    };
+    assert.deepEqual(ride({ ...named, kind: "box", halfExtents: { x: HALF, y: HIGH, z: HALF } }), []);
+    const told = ride({ ...named, kind: "hull", points: corners });
+    assert.deepEqual(told.map(({ kind, value }) => [kind, value]), [["undecided", "0 to 2 s"], ["undecided", "0 to 2 s"]]);
+    for (const track of ["the place of body-1", "the attitude of body-1"])
+      assert.equal(told.filter(({ reason }) => reason.includes(track)).length, 1, track);
   });
 
   test("roots that follow each other or themselves are told, and every body is laid", (): void => {

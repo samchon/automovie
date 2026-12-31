@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import {
-  type IRecoveryAhnSample,
-  solveRecoveryAhnWeight,
-} from "./solveRecoveryAhnWeight";
+import type { IRecoveryAhnSample } from "./IRecoveryAhnSample";
+import { solveRecoveryAhnWeight } from "./solveRecoveryAhnWeight";
 
 describe("solveRecoveryAhnWeight", (): void => {
   const makeSamples = (

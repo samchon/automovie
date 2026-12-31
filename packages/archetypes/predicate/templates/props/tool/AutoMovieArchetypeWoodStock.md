@@ -1,0 +1,7 @@
+# src/templates/props/tool/AutoMovieArchetypeWoodStock.ts#AutoMovieArchetypeWoodStock.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/woodStock/declareWoodStockPart.ts#declareWoodStockPart`. The public file imports only `@automovie/interface` and its own helper; the helper imports only `@automovie/interface` and public `AutoMovieArchetypeBar`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMatter`, `AutoMovieArchetypeMeasure` and `AutoMovieArchetypePart`. For `board`, it declares `board` and (when `cut` is stated) `offcut` box leaves separated by a zero-travel `cut` hinge listed under `rig.loose`, exposes `top`, `measureEnd`, `farEnd`, `edge`, optional `cutLine` kerf face and `grip`, gates `grip` between `cutFrame` and `root` via `groups` using `AutoMovieArchetypeMeasure.gt`, and attaches a `draw` with `length`, `cut` and `hold` limits on `uses.root` when `cut` or `hold` is present. For `sawhorse`, it declares the `beam` box, four leaning `AutoMovieArchetypeBar.between` legs with `rim: "from"`, two horizontal rungs anchored along the legs via `reach: { y: rise }`, and `top` and `beamGrip` sites. Derived coordinates and spans are symbolic `Measure` expressions and `totalKg` allocates mass via `AutoMovieArchetypeMatter.shared`; Geometry builds solids, anchors and sites while the compiler binds values, evaluates group conditions, checks limits and reports invalid dimensions.
+
+- satisfied: true

@@ -1,4 +1,3 @@
-import { scaled } from "../authored-measures/scaled";
 import type { IStandingBodies } from "./IStandingBodies";
 
 /**
@@ -11,19 +10,11 @@ import type { IStandingBodies } from "./IStandingBodies";
 export function leaningFrame(
   bearing: IStandingBodies.Measure,
   lean: IStandingBodies.Measure,
-): IStandingBodies.Turn {
-  const half = (
-    name: "sin" | "cos",
-    angle: IStandingBodies.Measure,
-  ): IStandingBodies.Measure => ({ function: name, of: scaled(0.5, angle) });
-  const times = (
-    left: IStandingBodies.Measure,
-    right: IStandingBodies.Measure,
-  ): IStandingBodies.Measure => ({ operator: "*", left, right });
-  return [
-    times(half("cos", bearing), half("sin", lean)),
-    times(half("sin", bearing), half("cos", lean)),
-    scaled(-1, times(half("sin", bearing), half("sin", lean))),
-    times(half("cos", bearing), half("cos", lean)),
-  ];
+): IStandingBodies.ITurns {
+  return {
+    turns: [
+      { axis: "y", degrees: bearing },
+      { axis: "x", degrees: lean },
+    ],
+  };
 }

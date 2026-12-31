@@ -32,15 +32,23 @@ export function addressHumanSkinVertices(
   const alone: number[] = [];
   if (!changed.size) return alone;
   const { positions, indices } = mesh;
-  const starts: Int32Array = new Int32Array(labels.length + 1);
-  for (let i = 0; i < indices.length; ++i) ++starts[indices[i]! + 1]!;
+  // Link corners from the end so that each search still sees incident faces
+  // in drawing order. Store one plus the corner index, leaving zero for the end.
+  const first: Uint32Array = new Uint32Array(labels.length);
+  const following: Uint32Array = new Uint32Array(indices.length);
+  for (let i = indices.length - 1; i >= 0; --i) {
+    const v: number = indices[i]!;
+    following[i] = first[v]!;
+    first[v] = i + 1;
+  }
   // A vertex that will be dropped or assigned to another part cannot
   // define either end of the remaining chart.
   const spans = mesh.stations === "rows"
     ? new Map<number, [number, number]>()
     : undefined;
-  for (let v = 0; v < labels.length; ++v) {
-    if (spans && starts[v + 1] && !changed.has(v)) {
+  if (spans) {
+    for (let v = 0; v < labels.length; ++v) {
+      if (!first[v] || changed.has(v)) continue;
       const owner: number = coordinates[3 * v]!;
       const row: number = coordinates[3 * v + 1]!;
       const span = spans.get(owner);
@@ -50,12 +58,7 @@ export function addressHumanSkinVertices(
         if (row > span[1]) span[1] = row;
       }
     }
-    starts[v + 1]! += starts[v]!;
   }
-  const ends: Int32Array = starts.slice(0, -1);
-  const incident: Int32Array = new Int32Array(indices.length);
-  for (let i = 0; i < indices.length; ++i)
-    incident[ends[indices[i]!]!++] = i - i % 3;
 
   for (const v of changed) {
     const seen: Set<number> = new Set([v]);
@@ -66,8 +69,9 @@ export function addressHumanSkinVertices(
     while (least === Infinity) {
       const next: number[] = [];
       for (const from of ring)
-        for (let k = starts[from]!; k < starts[from + 1]!; ++k) {
-          const t: number = incident[k]!;
+        for (let k = first[from]!; k; k = following[k - 1]!) {
+          const index: number = k - 1;
+          const t: number = index - index % 3;
           // The first visit already enqueues every eligible corner.
           if (faces.has(t)) continue;
           faces.add(t);

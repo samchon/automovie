@@ -9,8 +9,12 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionFrame } from "@automovie/motions";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, test } from "vitest";
 
+import * as livingBeat from "../../../scaffold/production/src/examples/livingBeat";
+import * as mugBeat from "../../../scaffold/production/src/examples/mugBeat";
 import { type IStaged, stage } from "../../../scaffold/production/src/examples/stage";
 import { compileShippedExample } from "../test/scaffold/compileShippedExample";
 
@@ -119,5 +123,30 @@ describe("what the example compiler rejects", (): void => {
     }
     meet("ben");
     assert.throws((): void => meet("missingPartner"), /missingPartner.*names no such part/u);
+  });
+});
+
+describe("shipped examples", (): void => {
+  test("compiles both shipped examples from public imports", (): void => {
+    const folder: string = resolve(
+      __dirname,
+      "../../../scaffold/production/src/examples",
+    );
+    for (const [name, mod, build] of [
+      ["livingBeat", livingBeat, livingBeat.livingBeat],
+      ["mugBeat", mugBeat, mugBeat.mugBeat],
+    ] as const) {
+      const source: string = readFileSync(resolve(folder, `${name}.ts`), "utf8");
+      assert.doesNotMatch(source, /@automovie\/[^"']+\/(src|lib)\b/u, `${name} uses public package roots`);
+      assert.doesNotMatch(source, /\bAutoMovieArchetype\w+\.create\(/u, `${name} uses part declarations`);
+      const made: IStaged = build();
+      const models = made.declarations.filter(
+        (item): boolean => item.type === "model" || item.type === "part-model",
+      );
+      assert.ok(models.length > 0, `${name} declares models`);
+      for (const model of models)
+        assert.equal(model.type, "part-model", `${name} declares ${model.id} as a part-model`);
+      compileShippedExample(name, mod);
+    }
   });
 });

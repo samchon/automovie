@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
+import type { AutoMovieArchetypeStageBladeProp } from "../models/props/equipment/AutoMovieArchetypeStageBladeProp";
 
 /** The unit of each size of a padded blade. */
 export const STAGE_BLADE_UNITS: Readonly<

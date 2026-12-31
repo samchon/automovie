@@ -988,4 +988,56 @@ describe("The pose of one moment", (): void => {
     assert.deepEqual(answer.value.pose, ask(sound).pose);
     assert.ok(meets(answer.value));
   });
+
+  test("bind({ kept: true }) reuses rig layout and settled pose for zero-round rate reads, invalidates on edits and matches plain solve", (): void => {
+    const stated = reachTo([0.45, 0.8]);
+    const baseProps = askPose(stated);
+    const bound = AutoMovieKinematicsPoseSolve.bind({ kept: true });
+
+    // Count rig.links reads via Proxy on the rig to verify preparePoseRig layout reuse across calls.
+    let linkReadsPlain: number = 0;
+    let linkReadsBound: number = 0;
+    const spyStaging = (counter: () => void): IAutoMovieResolvedStaging => ({
+      ...baseProps.staging,
+      bodies: baseProps.staging.bodies.map((b) => ({
+        ...b,
+        rig: new Proxy(b.rig, {
+          get(target, prop, receiver) {
+            if (prop === "couplings") counter();
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+      })),
+    });
+    const plainStaging = spyStaging(() => { ++linkReadsPlain; });
+    const boundStaging = spyStaging(() => { ++linkReadsBound; });
+
+    const plain1 = acceptStaged(AutoMovieKinematicsPoseSolve.solve({ ...baseProps, staging: plainStaging }));
+    const plain2 = acceptStaged(AutoMovieKinematicsPoseSolve.solve({
+      ...baseProps, staging: plainStaging, former: plain1.pose, rounds: 0,
+    }));
+    const bound1 = acceptStaged(bound({ ...baseProps, staging: boundStaging }));
+    const bound2 = acceptStaged(bound({
+      ...baseProps, staging: boundStaging, former: bound1.pose, rounds: 0,
+    }));
+    assert.deepEqual(bound1.pose, plain1.pose);
+    assert.deepEqual(bound2.pose, plain2.pose);
+    assert.equal(bound2.rounds, 0);
+    // Bound solver caches preparePoseRig per rig reference and reuses the settled state on rounds: 0.
+    assert.ok(linkReadsBound < linkReadsPlain, `bound ${linkReadsBound} < plain ${linkReadsPlain}`);
+
+    // Changing side, second, or costs invalidates the cached pose state and matches fresh plain solve.
+    for (const edit of [
+      { side: "left" as const },
+      { second: 0.5 },
+      { costs: Float64Array.of(2, 1, 1) },
+    ]) {
+      const editedBound = acceptStaged(bound({ ...baseProps, staging: boundStaging, ...edit }));
+      const editedPlain = acceptStaged(AutoMovieKinematicsPoseSolve.solve({ ...baseProps, staging: plainStaging, ...edit }));
+      assert.deepEqual(editedBound.pose, editedPlain.pose);
+    }
+    // Restoring original inputs matches initial plain solve.
+    const restored = acceptStaged(bound({ ...baseProps, staging: boundStaging }));
+    assert.deepEqual(restored.pose, plain1.pose);
+  });
 });

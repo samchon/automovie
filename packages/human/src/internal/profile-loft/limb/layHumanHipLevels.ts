@@ -22,19 +22,13 @@ export function layHumanHipLevels(
 ): IHumanLimbForm | null {
   const { hip } = form;
   if (!hip) return form;
-  const to: readonly (number | null)[] = [
-    ...LEVELS.map((name) => placeHumanHeight(way, heights[name])),
-    hip.end,
-  ];
-  return isRising(to)
-    ? carryHumanForm(form, [...LEVELS.map((name) => hip[name]), hip.end], to)
-    : null;
-}
-
-function isRising(
-  places: readonly (number | null)[],
-): places is readonly number[] {
-  return places.every(
-    (place, i) => place !== null && (i === 0 || places[i - 1]! < place),
-  );
+  const to: number[] = [];
+  for (const name of LEVELS) {
+    const place = placeHumanHeight(way, heights[name]);
+    if (place === null || (to.length && !(to[to.length - 1]! < place))) return null;
+    to.push(place);
+  }
+  if (!(to[to.length - 1]! < hip.end)) return null;
+  to.push(hip.end);
+  return carryHumanForm(form, [...LEVELS.map((name) => hip[name]), hip.end], to);
 }

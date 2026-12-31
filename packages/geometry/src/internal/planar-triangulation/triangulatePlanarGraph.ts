@@ -2,10 +2,9 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IPlanarGraphTriangles } from "./IPlanarGraphTriangles";
 import type { IPlanarMesh } from "./IPlanarMesh";
+import { PLANAR_EDGE_STRIDE } from "./PLANAR_EDGE_STRIDE";
 import { createPlanarMesh } from "./createPlanarMesh";
 import { drawPlanarEdge } from "./drawPlanarEdge";
-import { planarEdgeEnds } from "./planarEdgeEnds";
-import { planarEdgeKey } from "./planarEdgeKey";
 
 /**
  * Cut what closed borders enclose into the constrained Delaunay triangles of its points.
@@ -31,76 +30,104 @@ export function triangulatePlanarGraph(
     held: [],
     crossing: null,
   };
-  const [left, low]: readonly [number, number] = farthest(Math.min, Infinity);
-  const [right, high]: readonly [number, number] = farthest(
-    Math.max,
-    -Infinity,
+  const count: number = points.length;
+  if (count === 0) return result;
+  let left: number = Infinity;
+  let right: number = -Infinity;
+  let low: number = Infinity;
+  let high: number = -Infinity;
+  const places: Map<string, number> = new Map();
+  const same: Int32Array = new Int32Array(count);
+  const meshPoints: AutoMovieVector2Tuple[] = new Array<AutoMovieVector2Tuple>(
+    count + 3,
   );
+  for (let index: number = 0; index < count; ++index) {
+    const pt: Readonly<AutoMovieVector2Tuple> = points[index]!;
+    const x: number = pt[0];
+    const y: number = pt[1];
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < low) low = y;
+    if (y > high) high = y;
+    const place: string = `${x},${y}`;
+    let known: number | undefined = places.get(place);
+    if (known === undefined) {
+      known = index;
+      places.set(place, index);
+    }
+    same[index] = known;
+    meshPoints[index] = [x, y];
+  }
   const reach: number = Math.max(right - left, high - low);
   if (!(reach > 0)) return result;
 
-  const places: Map<string, number> = new Map();
-  const same: readonly number[] = points.map(([x, y], index): number => {
-    const place: string = `${x},${y}`;
-    if (!places.has(place)) places.set(place, index);
-    return places.get(place)!;
-  });
-  const [a, b, c] = [points.length, points.length + 1, points.length + 2];
-  const mesh: IPlanarMesh = createPlanarMesh([
-    ...points.map(([x, y]): AutoMovieVector2Tuple => [x, y]),
-    [left - 4 * reach, low - 4 * reach],
-    [left + 28 * reach, low - 4 * reach],
-    [left - 4 * reach, low + 28 * reach],
-  ]);
+  const a: number = count;
+  const b: number = count + 1;
+  const c: number = count + 2;
+  meshPoints[a] = [left - 4 * reach, low - 4 * reach];
+  meshPoints[b] = [left + 28 * reach, low - 4 * reach];
+  meshPoints[c] = [left - 4 * reach, low + 28 * reach];
+  const mesh: IPlanarMesh = createPlanarMesh(meshPoints);
   mesh.put(a, b, c);
   // From the last point on, so that points on one circle make a fan around it.
-  for (let vertex: number = points.length - 1; vertex >= 0; --vertex)
+  for (let vertex: number = count - 1; vertex >= 0; --vertex)
     if (same[vertex] === vertex) mesh.insert(vertex);
 
   /** Edges at which outside and inside meet, in both directions. One that is drawn twice parts nothing. */
   const parts: Set<number> = new Set();
-  for (const edge of border)
-    for (const [from, to] of draw(edge))
-      for (const key of [planarEdgeKey(from, to), planarEdgeKey(to, from)])
-        if (!parts.delete(key)) parts.add(key);
-  for (const edge of held) result.held.push(...draw(edge));
+  for (let e: number = 0; e < border.length; ++e) {
+    const drawn = draw(border[e]!);
+    for (let k: number = 0; k < drawn.length; ++k) {
+      const seg = drawn[k]!;
+      const forward: number = seg[0] * PLANAR_EDGE_STRIDE + seg[1];
+      const reverse: number = seg[1] * PLANAR_EDGE_STRIDE + seg[0];
+      if (!parts.delete(forward)) parts.add(forward);
+      if (!parts.delete(reverse)) parts.add(reverse);
+    }
+  }
+  for (let e: number = 0; e < held.length; ++e) {
+    const drawn = draw(held[e]!);
+    for (let k: number = 0; k < drawn.length; ++k) result.held.push(drawn[k]!);
+  }
 
-  const inside: Map<number, boolean> = new Map();
-  const queue: (readonly [edge: number, inside: boolean])[] = [
-    [planarEdgeKey(a, b), false],
-  ];
-  while (queue.length) {
-    const [edge, state] = queue.pop()!;
-    if (inside.has(edge)) continue;
-    const [from, to] = planarEdgeEnds(edge);
-    const tip: number = mesh.across.get(edge)!;
-    if (state) result.triangles.push(leastFirst(from, to, tip));
-    for (const [one, other] of [
-      [from, to],
-      [to, tip],
-      [tip, from],
-    ] as const) {
-      const [side, beyond] = [
-        planarEdgeKey(one, other),
-        planarEdgeKey(other, one),
-      ];
-      inside.set(side, state);
-      if (mesh.across.has(beyond))
-        queue.push([beyond, state !== parts.has(side)]);
+  const edgeQueue: number[] = [a * PLANAR_EDGE_STRIDE + b];
+  const stateQueue: number[] = [0];
+  // The mesh has no reader after the flood, so each triangle leaves it when it is reached.
+  const across: Map<number, number> = mesh.across;
+  while (edgeQueue.length > 0) {
+    const edge: number = edgeQueue.pop()!;
+    const state: number = stateQueue.pop()!;
+    const tip: number | undefined = across.get(edge);
+    if (tip === undefined) continue;
+    const from: number = Math.floor(edge / PLANAR_EDGE_STRIDE);
+    const to: number = edge - from * PLANAR_EDGE_STRIDE;
+    if (state !== 0) result.triangles.push(leastFirst(from, to, tip));
+
+    const s0: number = edge;
+    const s1: number = to * PLANAR_EDGE_STRIDE + tip;
+    const s2: number = tip * PLANAR_EDGE_STRIDE + from;
+    across.delete(s0);
+    across.delete(s1);
+    across.delete(s2);
+
+    const b0: number = to * PLANAR_EDGE_STRIDE + from;
+    if (across.has(b0)) {
+      edgeQueue.push(b0);
+      stateQueue.push(parts.has(s0) ? 1 - state : state);
+    }
+    const b1: number = tip * PLANAR_EDGE_STRIDE + to;
+    if (across.has(b1)) {
+      edgeQueue.push(b1);
+      stateQueue.push(parts.has(s1) ? 1 - state : state);
+    }
+    const b2: number = from * PLANAR_EDGE_STRIDE + tip;
+    if (across.has(b2)) {
+      edgeQueue.push(b2);
+      stateQueue.push(parts.has(s2) ? 1 - state : state);
     }
   }
   result.triangles.sort((one, other) => one[0] - other[0] || one[1] - other[1]);
   return result;
-
-  function farthest(
-    pick: (one: number, other: number) => number,
-    start: number,
-  ): readonly [number, number] {
-    return points.reduce<readonly [number, number]>(
-      ([u, v], [x, y]) => [pick(u, x), pick(v, y)],
-      [start, start],
-    );
-  }
 
   function draw(
     [from, to]: readonly [number, number],

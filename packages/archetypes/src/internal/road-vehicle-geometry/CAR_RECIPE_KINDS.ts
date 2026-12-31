@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../models/vehicles/land/AutoMovieArchetypeCar";
 import { kindsOf } from "../authored-measures/kindsOf";
 
 /** Car catalogue families admitted by the public producer. */

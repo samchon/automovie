@@ -28,23 +28,23 @@ import { applyInspectionSection } from "../../internal/inspection-identity/apply
 import { applyInspectionShade } from "../../internal/inspection-identity/applyInspectionShade";
 import { applyRenderInspection } from "../../internal/inspection-identity/applyRenderInspection";
 import { describeDroppedInspectionLabel } from "../../internal/inspection-identity/describeDroppedInspectionLabel";
-import { describeMissedFocus as describeMissedFocusImplementation } from "../../internal/inspection-identity/describeMissedFocus";
+import * as describeMissedFocusModule from "../../internal/inspection-identity/describeMissedFocus";
 import { focusRenderInspection } from "../../internal/inspection-identity/focusRenderInspection";
 import { markInspectionTrails } from "../../internal/inspection-identity/markInspectionTrails";
-import { observePlacedScene as observePlacedSceneImplementation } from "../../internal/inspection-identity/observePlacedScene";
-import { observePlacedSceneCollisionMotion as observePlacedSceneCollisionMotionImplementation } from "../../internal/inspection-identity/observePlacedSceneCollisionMotion";
-import { observePlacedSceneCollisions as observePlacedSceneCollisionsImplementation } from "../../internal/inspection-identity/observePlacedSceneCollisions";
-import { observeRendererFrame as observeCompletedRendererFrame } from "../../internal/inspection-identity/observeRendererFrame";
+import * as observePlacedSceneModule from "../../internal/inspection-identity/observePlacedScene";
+import * as observePlacedSceneCollisionMotionModule from "../../internal/inspection-identity/observePlacedSceneCollisionMotion";
+import * as observePlacedSceneCollisionsModule from "../../internal/inspection-identity/observePlacedSceneCollisions";
+import * as observeRendererFrameModule from "../../internal/inspection-identity/observeRendererFrame";
 import { pickRenderInspection } from "../../internal/inspection-identity/pickRenderInspection";
 import { placeInspectionLabels } from "../../internal/inspection-identity/placeInspectionLabels";
 import { planInspectionTrailTimes } from "../../internal/inspection-identity/planInspectionTrailTimes";
 import { readInspectionMaterialColor } from "../../internal/inspection-identity/readInspectionMaterialColor";
 import { readInspectionTextureMean } from "../../internal/inspection-identity/readInspectionTextureMean";
 import { readInspectionTrailSamples } from "../../internal/inspection-identity/readInspectionTrailSamples";
-import { selectPlacedChecks as selectPlacedChecksImplementation } from "../../internal/inspection-identity/selectPlacedChecks";
+import * as selectPlacedChecksModule from "../../internal/inspection-identity/selectPlacedChecks";
 import { readVisibleMaterial } from "../../internal/raster-processing/readVisibleMaterial";
 import { prepareShadeDrawImplementation } from "../../internal/render-modes/prepareShadeDrawImplementation";
-import { markSectionLayers as markSectionLayersImplementation } from "../../internal/section-layers/markSectionLayers";
+import * as markSectionLayersModule from "../../internal/section-layers/markSectionLayers";
 import type { IAutoMovieRenderObservePlacedSceneProps } from "../assembly/IAutoMovieRenderObservePlacedSceneProps";
 import type { IAutoMovieRenderObservePlacedSceneResult } from "../assembly/IAutoMovieRenderObservePlacedSceneResult";
 import type { IAutoMovieRenderPass } from "../viewer/IAutoMovieRenderPass";
@@ -95,7 +95,7 @@ export namespace AutoMovieRenderInspection {
   export function observeRendererFrame<Output>(
     props: IObserveRendererFrameProps<Output>,
   ): IAutoMovieObservedRenderResult<Output> {
-    return observeCompletedRendererFrame(props);
+    return observeRendererFrameModule.observeRendererFrame(props);
   }
   /** Named input contract for applying a clipping section to a scene. */
   /** Scene, renderer and clipping plane for the inspection section. */
@@ -205,7 +205,7 @@ export namespace AutoMovieRenderInspection {
   }
   /** Tell that a view with a focus on nothing frames all that is drawn. */
   export function describeMissedFocus(view: string): IAutoMovieConstraintError {
-    return describeMissedFocusImplementation(view);
+    return describeMissedFocusModule.describeMissedFocus(view);
   }
   /** Operations for production policy active on a placed scene. */
   /** Named inputs for checking collisions between consecutive placed frames. */
@@ -255,6 +255,25 @@ export namespace AutoMovieRenderInspection {
     parts?: number | null;
   }
 
+  /** A rigid drawn surface over the time between two placed instants. */
+  export interface IPlacedSceneCollisionWay {
+    /** The mesh or batch that draws it. */
+    readonly object: THREE.Object3D;
+    /**
+     * Which instance of a batch it is: the slot that its generator gave it, else its index.
+     * Absent for a mesh.
+     */
+    readonly slot?: number;
+    /** Box around its drawn vertices, in its own axes. */
+    readonly bounds: THREE.Box3;
+    /** World matrix of these axes at the earlier instant. */
+    readonly world: THREE.Matrix4;
+    /** Film seconds of the earlier instant. */
+    readonly from: number;
+    /** Film seconds of the later instant. */
+    readonly to: number;
+  }
+
   /** The span, placement, layers and limits of one motion observation. */
   export interface IPlacedSceneCollisionMotionProps {
     /** The drawn sample's clock. */
@@ -276,6 +295,17 @@ export namespace AutoMovieRenderInspection {
     >;
     /** Work the observation may spend. */
     readonly limits: IPlacedSceneCollisionMotionLimits;
+    /**
+     * Greatest metres, at any moment between two instants, between a point of a drawn surface
+     * and the straight line that joins its places at both, at the same share of the time.
+     *
+     * It may be too large and never too small, and it covers jumps. `Infinity` tells that nothing
+     * is known, also of whether the surface keeps its shape all the time. A surface that is hidden
+     * in between counts as if it stayed drawn. While its way stays the same the answer does too.
+     * Absent, nothing is known of any surface. A pair with an unknown one can still be found to
+     * meet, and is never told to be clear.
+     */
+    readonly straying?: (way: IPlacedSceneCollisionWay) => number;
     /**
      * Whether the time is used up, as in {@link IPlacedSceneCollisionProps}.
      * A layer with pairs left over is reported as not checked, with the reason
@@ -373,7 +403,7 @@ export namespace AutoMovieRenderInspection {
   export function selectPlacedChecks(
     props: IAutoMovieRenderSelectPlacedChecksProps,
   ): IAutoMovieRenderObservePlacedSceneCheck[] {
-    return selectPlacedChecksImplementation(props);
+    return selectPlacedChecksModule.selectPlacedChecks(props);
   }
   /**
    * Read the settled scene and run its source-selected checks.
@@ -386,7 +416,7 @@ export namespace AutoMovieRenderInspection {
   export function observePlacedScene(
     props: IAutoMovieRenderObservePlacedSceneProps,
   ): IAutoMovieRenderObservePlacedSceneResult {
-    return observePlacedSceneImplementation(props);
+    return observePlacedSceneModule.observePlacedScene(props);
   }
   /**
    * Observe one already placed scene frame for external contact and certified
@@ -400,34 +430,43 @@ export namespace AutoMovieRenderInspection {
   export function observePlacedSceneCollisions(
     props: AutoMovieRenderInspection.IPlacedSceneCollisionProps,
   ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
-    return observePlacedSceneCollisionsImplementation(props);
+    return observePlacedSceneCollisionsModule.observePlacedSceneCollisions(props);
   }
   /**
    * Check the motion between the preceding output instant and the placed one
    * for crossings that neither placed frame shows.
    *
    * Both endpoints are placed through the subject's own synchronous placement.
-   * A pair is examined when it is external, neither endpoint confirms it, a
-   * part of it moves, and its conservative swept bounds overlap: each endpoint
-   * box enlarged by half of the part's largest displacement, which covers a
-   * rotation of up to half a turn. Physics bounds the time in which the pair can
-   * meet, and the scene is placed within that time alone, until an instant
-   * confirms the pair, every remaining span is proven free of a crossing, or a
-   * work limit is reached. What a limit leaves unproven is
-   * reported as not checked. The comparison budget covers broad pair visits as
-   * well as their contact and witness queries.
-   * No interval crossing a cut or a declared break is examined. The drawn
-   * instant is placed again before returning, so every host keeps drawing it.
+   * A pair is examined when it is external, a part of it moves and the boxes
+   * around both endpoints, enlarged by the `straying` of each part, overlap.
+   * Physics bounds the time in which the pair can meet, and the scene is placed
+   * within that time alone, until an instant confirms the pair, every remaining
+   * span is proven free of a crossing, or a work limit is reached. Where the
+   * straying is unknown the boxes grow by half of the largest displacement and
+   * an even turn is assumed. This only says where to look, so such a pair ends
+   * as a finding or as not checked.
+   *
+   * Every row that is not checked names its cause: a work limit, `motion-unbounded`
+   * for an unknown straying, `motion-part-unavailable` for a part and
+   * `motion-layer-unavailable` for a layer that one of the instants lacks. A pair
+   * that meets at an endpoint is excluded as `motion-endpoint-contact`, because
+   * the check of that placed frame reports it. A checked layer row covers the
+   * parts of both endpoints. A part drawn only between them is not seen.
+   *
+   * The comparison budget covers broad pair visits as well as their contact and
+   * witness queries. No interval crossing a cut or a declared break is examined.
+   * The drawn instant is placed again before returning, so every host keeps
+   * drawing it.
    *
    * @param props The span, its continuity, the placement and layer readers, the
-   *   contact query and the work limits.
+   *   contact query, what is known of the motion and the work limits.
    * @returns Sub-frame findings with their bracketing span, and one coverage
-   *   row per layer and per unresolved pair.
+   *   row per layer and per pair that is found, unresolved or excluded.
    */
   export function observePlacedSceneCollisionMotion(
     props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
   ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
-    return observePlacedSceneCollisionMotionImplementation(props);
+    return observePlacedSceneCollisionMotionModule.observePlacedSceneCollisionMotion(props);
   }
   /**
    * Draw sampled trails as marks for one drawn second: each moving object's
@@ -486,7 +525,7 @@ export namespace AutoMovieRenderInspection {
   export function markSectionLayers(
     props: IMarkSectionLayersProps,
   ): IAutoMovieMark[] {
-    return markSectionLayersImplementation(props);
+    return markSectionLayersModule.markSectionLayers(props);
   }
 
   /**

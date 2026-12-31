@@ -59,6 +59,7 @@ import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 import { earliestShare } from "./earliestShare";
 import { hangWays } from "./hangWays";
 import { playSources } from "./playSources";
+import { preparePeakShapes } from "./preparePeakShapes";
 
 /** The movement with the ways between its targets. */
 interface ILaid {
@@ -116,6 +117,7 @@ export function layApproaches(
     readonly pieces: readonly IAutoMovieResolvedPieces[];
   },
   before?: IMovement,
+  shapeOf: ReturnType<typeof preparePeakShapes> = preparePeakShapes(timed.passes),
 ): IAutoMovieStagingResult<ILaid> {
   const { staging, schedule: { seconds } } = timed;
   const most: number = start.added.statements.filter(readsBelow).length;
@@ -158,6 +160,7 @@ export function layApproaches(
       passages,
       hung.value,
       laying === 0 ? "" : `/${laying}`,
+      shapeOf,
       preview,
       previous,
     );
@@ -274,6 +277,7 @@ function layOnce(
   passages: ReadonlyMap<string, readonly number[]>,
   hung: IHungWays,
   part: string,
+  shapeOf: ReturnType<typeof preparePeakShapes>,
   preview?: {
     readonly changed: ReadonlyMap<number, readonly number[]>;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
@@ -365,8 +369,11 @@ function layOnce(
       // Keep any later base key inserted between contacts as well.
       const last = Math.max(one.fadeFrom, curve.times.at(-2) ?? end);
       let cut = end;
+      // A new leg can start its approach at the first instant of the
+      // outgoing fade. The played left side already carries that offset.
       for (const second of begins)
-        if (from < second && last <= second && second < cut) cut = second;
+        if ((from < second || (from === resumed && second === from)) &&
+          last <= second && second < cut) cut = second;
       if (cut < end) {
         const key = `${body}/${cut}`;
         const axes = inherited.get(key) ?? new Set<"root" | number>();
@@ -386,6 +393,7 @@ function layOnce(
     // Joint corrections share knots but may be taken over at different seconds.
     const parts: IAutoMovieResolvedPieces[] = [];
     for (const cut of new Set(ends)) {
+      if (cut === from) continue;
       const coordinates = one.coordinates.map((curve, i) => ends[i] === cut ? curve : null);
       const still = one.still.map((value, i) => ends[i] === cut ? value : 0);
       if (
@@ -499,6 +507,7 @@ function layOnce(
       begin,
       stands,
       life,
+      stands && meets.length ? comingTo(targets[meets[0]!.target]!).bodies.find((one) => one.body === body) : undefined,
       own?.from.root,
     );
     if (!state.success) return state;
@@ -562,7 +571,15 @@ function layOnce(
           // Only a forward step can need a later begin. It still runs
           // toward the same stop as the original requested arrival rate.
           if (way > 0 && speed * (second - at) >= EASED_PRODUCT * way) {
-            const step = earliestShare(passes, meet.time.peak, way, delay.room, delay.near);
+            const step = earliestShare(
+              passes,
+              meet.time.peak,
+              way,
+              delay.room,
+              delay.near,
+              false,
+              shapeOf(meet.time.peak),
+            );
             if (!step.success) return step;
             const seconds = (step.value.product * way) / speed;
             if (seconds > 0) at = second - seconds;
@@ -648,6 +665,7 @@ function layOnce(
             {
               body,
               root: root !== undefined,
+              ...(own !== undefined && { in: "bearer" as const }),
               coordinates: Int32Array.from(coordinates),
               tolerances: Float64Array.from(coordinates, (coordinate) =>
                 AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance }),
@@ -982,6 +1000,7 @@ function layOnce(
     second: number,
     stands: boolean,
     life: IAutoMovieMotionInterval,
+    next: IAutoMovieResolvedPose.IBody | undefined,
     hangs?: IAutoMovieRigidTransform,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody> {
     const first: IPosedTarget | undefined = targetAt.get(second);
@@ -1108,8 +1127,13 @@ function layOnce(
           const curve = entry.coordinates[coordinate];
           if (!curve || carriedCoords.includes(coordinate)) continue;
           const { least, most } = staging.bodies[body]!.rig.coordinates[coordinate]!;
-          if ((value === least || value === most) &&
-            roundedArrival(curve, second, values[coordinate]!, value, value === most))
+          const incoming = values[coordinate]!;
+          // A hold may repeat an interior value too. A distinct target, even one
+          // rounding step away, still has its own movement.
+          const repeated = next !== undefined && Object.is(next.values[coordinate], value) &&
+            (next.rates?.[coordinate] ?? 0) === 0;
+          if ((repeated || value === least || value === most) &&
+            roundedArrival(curve, second, incoming, value, repeated ? incoming > value : value === most))
             values[coordinate] = value;
         }
       }
@@ -1209,7 +1233,8 @@ function buildPlayDependencies(
     if (consumer < 0 || consumer >= count || source < 0 || source >= count)
       return;
     if (consumer === source || all.has(consumer)) return;
-    const row = direct[consumer] ??= new Map<number, number>();
+    direct[consumer] ??= new Map<number, number>();
+    const row = direct[consumer];
     if (until > (row.get(source) ?? -Infinity)) row.set(source, until);
   };
   const maxHeldTime = (frame: IAutoMovieResolvedFrame): number => {

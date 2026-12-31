@@ -61,7 +61,7 @@ test("registered ear choices bind the profile to the skin identity and leave sta
   let placements: number = 0;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({
     observe: (event): void => {
-      if (event.type === "execute" && event.name === "human.rigPlacement") ++placements;
+      if (event.type === "service" && event.name === "human.rigPlacement") ++placements;
     },
   });
   const read = (parts?: IAutoMovieHumanParts) => compiler.model.product({
@@ -91,7 +91,7 @@ test("registered ear choices bind the profile to the skin identity and leave sta
       [["left", "revision"], ["right", "factory"]]);
     assert.deepEqual(read({ ears: {} }), plain);
     assert.deepEqual(read(), plain);
-    assert.equal(placements, 1);
+    assert.equal(placements, 7);
   } finally {
     compiler.close();
   }

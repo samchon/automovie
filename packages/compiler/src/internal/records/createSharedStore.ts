@@ -1,16 +1,20 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieCompilerSharedStore } from "@automovie/interface";
 
+import type { IAutoMovieCompilerJobRequest } from "../../session";
+import { GENERATOR_SOURCE } from "./GENERATOR_SOURCE";
 import type { IAnswer } from "./IAnswer";
+import type { ICharge } from "./ICharge";
 import type { ISharedStore } from "./ISharedStore";
 import { SHARED_STORE } from "./SHARED_STORE";
+import { generatorInstallation } from "./generatorInstallation";
+import { storageOf } from "./storageOf";
 
 /**
  * Default 256 MiB (`2^28` bytes) budget for a caller-owned shared invariant store:
  * one quarter of the `2^30`-byte default single-session capacity in `createStore`,
  * leaving room for active session heaps when multiple sessions share one store.
  */
-const DEFAULT_CAPACITY: number = AutoMovieGeometryMath.pow(2, 28);
+const DEFAULT_CAPACITY: number = 268_435_456;
 
 /**
  * Create a caller-owned bounded shared store for pure invariant compiler queries
@@ -34,26 +38,157 @@ export function createSharedStore(
   )
     throw new RangeError("Expected a nonnegative byte capacity");
   const version: string = props.version ?? "";
-  const entries: Map<string, IAnswer> = new Map();
+  const entries = new Map<string, { readonly answer: IAnswer; readonly loanTrace?: string | null }>();
   /** The objects that hold the bytes of the answers. One that several of them hold counts once. */
-  const charged: Set<object> = new Set();
+  const charged = new Map<object, number>();
+  /** Per-store identities for custom generator objects and model factory functions. */
+  let tokens: WeakMap<object, number> = new WeakMap();
+  let nextToken: number = 0;
   let bytes: number = 0;
   let closed: boolean = false;
+
+  function tokenOf(item: object): number {
+    let token: number | undefined = tokens.get(item);
+    if (token === undefined) {
+      token = ++nextToken;
+      tokens.set(item, token);
+    }
+    return token;
+  }
+
+  function encodeKind(item: unknown): string {
+    if ((item !== null && typeof item === "object") || typeof item === "function")
+      return `r:${tokenOf(item)}`;
+    return `p:${String(item)}`;
+  }
+
+  function encodeGenerator(item: unknown): string {
+    if (item !== null && typeof item === "object") {
+      const scope: string | undefined = generatorInstallation([item]);
+      if (scope !== undefined) return scope.slice(2);
+      const source = GENERATOR_SOURCE in item ? item[GENERATOR_SOURCE] : undefined;
+      return `r:${tokenOf(typeof source === "object" && source !== null ? source : item)}`;
+    }
+    if (typeof item === "function") return `r:${tokenOf(item)}`;
+    return `p:${String(item)}`;
+  }
+
+  function encodeFactory(value: unknown, active: Set<object>): string | undefined {
+    if (value === null) return "null";
+    switch (typeof value) {
+      case "undefined":
+        return undefined;
+      case "boolean":
+        return `b:${value}`;
+      case "number":
+        return Object.is(value, -0) ? "n:-0" : `n:${value}`;
+      case "bigint":
+        return `i:${value}`;
+      case "string":
+        return `s:${value.length}:${value}`;
+      case "function":
+        return `o:${tokenOf(value)}`;
+      case "symbol":
+        return `y:${String(value)}`;
+      case "object": {
+        if (active.has(value)) return `o:${tokenOf(value)}`;
+        if (Array.isArray(value)) {
+          const ownKeys: (string | symbol)[] = Reflect.ownKeys(value);
+          if (ownKeys.length > value.length + 1) return `o:${tokenOf(value)}`;
+          active.add(value);
+          const items: string[] = new Array<string>(value.length);
+          for (let i: number = 0; i < value.length; ++i) {
+            const desc: PropertyDescriptor | undefined =
+              Object.getOwnPropertyDescriptor(value, i);
+            if (desc !== undefined && (!desc.enumerable || !("value" in desc))) {
+              active.delete(value);
+              return `o:${tokenOf(value)}`;
+            }
+            items[i] = desc === undefined
+              ? "u"
+              : (encodeFactory(desc.value, active) ?? "u");
+          }
+          active.delete(value);
+          return `[${items.length}:${items.join(",")}]`;
+        }
+        const proto: unknown = Object.getPrototypeOf(value);
+        if (proto !== Object.prototype && proto !== null)
+          return `o:${tokenOf(value)}`;
+        const ownKeys: (string | symbol)[] = Reflect.ownKeys(value);
+        const keys: string[] = [];
+        const values: Map<string, unknown> = new Map();
+        for (let i: number = 0; i < ownKeys.length; ++i) {
+          const key: string | symbol = ownKeys[i]!;
+          if (typeof key === "symbol") return `o:${tokenOf(value)}`;
+          const desc: PropertyDescriptor | undefined =
+            Object.getOwnPropertyDescriptor(value, key);
+          if (desc === undefined || !desc.enumerable || !("value" in desc))
+            return `o:${tokenOf(value)}`;
+          keys.push(key);
+          values.set(key, desc.value);
+        }
+        keys.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+        active.add(value);
+        const entries: string[] = [];
+        for (let i: number = 0; i < keys.length; ++i) {
+          const key: string = keys[i]!;
+          const encoded: string | undefined = encodeFactory(values.get(key), active);
+          if (encoded !== undefined)
+            entries.push(`${key.length}:${key}=${encoded}`);
+        }
+        active.delete(value);
+        return entries.length === 0 ? undefined : `{${entries.join(",")}}`;
+      }
+    }
+  }
+
+  function identify(
+    generators?: readonly unknown[],
+    modelFactories?: object,
+    environmentKinds?: ReadonlyMap<string, unknown>,
+  ): string {
+    const hasGenerators: boolean = generators !== undefined && generators.length > 0;
+    const encodedFactories: string | undefined = modelFactories === undefined
+      ? undefined
+      : encodeFactory(modelFactories, new Set());
+    const hasKinds: boolean = environmentKinds !== undefined && environmentKinds.size > 0;
+    if (!hasGenerators && encodedFactories === undefined && !hasKinds) return "";
+    const parts: string[] = [];
+    if (hasGenerators)
+      parts.push(`g:${generators!.map(encodeGenerator).join(",")}`);
+    if (encodedFactories !== undefined)
+      parts.push(`f:${encodedFactories}`);
+    if (hasKinds) {
+      const kindKeys: string[] = [...environmentKinds!.keys()].sort((a, b) =>
+        a < b ? -1 : a > b ? 1 : 0,
+      );
+      parts.push(
+        `k:${kindKeys
+          .map((name) => `${name.length}:${name}=${encodeKind(environmentKinds!.get(name))}`)
+          .join(",")}`,
+      );
+    }
+    return parts.join("|");
+  }
 
   function compositeKey(
     name: string,
     codeVersion: string,
     inputVersion: string,
+    installation: string = "",
   ): string {
-    return `${name.length}:${name}|${version.length}:${version}|${codeVersion.length}:${codeVersion}|${inputVersion}`;
+    return `${name.length}:${name}|${version.length}:${version}|${codeVersion.length}:${codeVersion}|${installation.length}:${installation}|${inputVersion}`;
   }
 
   function read(
     name: string,
     codeVersion: string,
     inputVersion: string,
-  ): IAnswer | undefined {
-    return entries.get(compositeKey(name, codeVersion, inputVersion));
+    installation: string = "",
+  ): { readonly answer: IAnswer; readonly loanTrace?: string | null } | undefined {
+    return entries.get(
+      compositeKey(name, codeVersion, inputVersion, installation),
+    );
   }
 
   function write(
@@ -62,27 +197,56 @@ export function createSharedStore(
     inputVersion: string,
     answer: IAnswer,
     owners: ReadonlyMap<object, number>,
+    installation: string = "",
+    loanTrace?: string | null,
+    charges?: ReadonlyMap<object, ICharge>,
+    trial?: IAutoMovieCompilerJobRequest.ITrial,
+    onShare?: (owner: object, bytes: number) => void,
   ): void {
     if (closed || capacity === 0) return;
-    const key: string = compositeKey(name, codeVersion, inputVersion);
+    const key: string = compositeKey(
+      name,
+      codeVersion,
+      inputVersion,
+      installation,
+    );
+    trial?.debit("dependencies");
     if (entries.has(key)) return;
-    let owned: number = 0;
     let added: number = key.length > INLINE_KEY_LIMIT ? 2 * key.length : 0;
-    for (const [owner, size] of owners) {
-      owned += size;
-      if (!charged.has(owner)) added += size;
+    if (loanTrace) added += 2 * loanTrace.length;
+    const incoming = new Set<object>();
+    if (charges) {
+      for (const [, size] of storageOf(charges, owners, incoming, charged, trial)) {
+        added += size;
+        if (added > capacity - bytes) return;
+      }
+    } else for (const [owner, size] of owners) {
+      trial?.debit("dependencies");
+      if (!charged.has(owner)) {
+        incoming.add(owner);
+        added += size;
+        if (added > capacity - bytes) return;
+      }
     }
-    if (owned < MIN_ENTRY_BYTES) added += MIN_ENTRY_BYTES - owned;
-    if (bytes + added > capacity) return;
-    for (const owner of owners.keys()) charged.add(owner);
+    // Every new address needs a slot, even with entirely shared storage.
+    added = Math.max(MIN_ENTRY_BYTES, added);
+    if (added > capacity - bytes) return;
+    trial?.debit("operations", incoming.size);
+    for (const owner of incoming) {
+      const size = owners.get(owner) ?? charges?.get(owner)?.bytes ?? 0;
+      charged.set(owner, size);
+      onShare?.(owner, size);
+    }
     bytes += added;
-    entries.set(key, answer);
+    entries.set(key, { answer, loanTrace });
   }
 
   function close(): void {
     closed = true;
     entries.clear();
     charged.clear();
+    tokens = new WeakMap();
+    nextToken = 0;
     bytes = 0;
   }
 
@@ -101,6 +265,9 @@ export function createSharedStore(
     },
     close,
     [SHARED_STORE]: {
+      owner: Object.freeze({}),
+      sizeOf: (owner) => charged.get(owner) ?? 0,
+      identify,
       read,
       write,
     },

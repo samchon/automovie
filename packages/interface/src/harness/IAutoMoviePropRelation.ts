@@ -54,6 +54,14 @@ export interface IAutoMoviePropRelation {
   target: IAutoMoviePropRelationTarget;
 
   /**
+   * Resolve `target.prop` or `target.environment` as one literal entry id in
+   * the layout that declares this prop, separately for each occurrence.
+   * Child names within that target stay unchanged. A missing local entry
+   * cannot resolve to an object outside the layout. Omit for an absolute id.
+   */
+  local?: true;
+
+  /**
    * The prop's own affordance that meets the cited one, for `"attached"` and
    * `"suspended"` to another prop. An attached prop's frame coincides with the
    * cited frame but for {@link free}; a suspended prop's point lies on the cited

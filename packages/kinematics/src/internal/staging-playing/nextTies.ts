@@ -44,7 +44,7 @@ export function nextTies({ staging, timed, motion, leg, finished }: {
     // A body whose end never comes is there up to the end of the staging.
     const until: number = seconds[to]! < Infinity ? seconds[to]! : seconds[1]!;
     const end: number = Math.min(until, finished[number]!);
-    if (!(start < end)) continue;
+    if (start >= end) continue;
     const written: IAutoMovieStagedMotion | null = motion();
     if (written === null) continue;
     const next: AutoMovieGeometryRigRoomOperations.INextTieChange | null =

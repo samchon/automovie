@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import type { AutoMovieArchetypePresentationTools } from "../models/props/instrument/AutoMovieArchetypePresentationTools";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -58,7 +58,7 @@ export function declareWhiteboardMarker(
           stations: [
             { y: 0, outer: scaled(build.nibBase, radius) },
             {
-              y: scaled(1 - build.neck, tipLength),
+              y: scaled(difference<never>(1, build.neck), tipLength),
               outer: scaled(build.nibEnd, radius),
             },
           ],

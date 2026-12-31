@@ -1,15 +1,16 @@
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "./IDetailForm";
 import { edgedForm } from "./edgedForm";
 import { piecedForm } from "./piecedForm";
 import { ringForm } from "./ringForm";
 import { turnedForm } from "./turnedForm";
 
-/** A square tube with rolled corners and a plug set into either end. */
-const tubing = (
-  axis: IDetailForm.Axis,
-  across: IDetailForm.Axis,
-): IDetailForm.Dress =>
-  edgedForm(axis, across, 0.16, [
+/** Size the rolled corners and end plugs by the narrow side of a rectangular tube. */
+const tubing = (axis: IDetailForm.Axis): IDetailForm.Dress =>
+  edgedForm(axis, "shortest", 0.16, [
     [0, 0.12],
     [0, 0.05, 0.05],
     [0, 0.05, 0.07],
@@ -79,8 +80,8 @@ const treaded = (
 ): IDetailForm.Dress => {
   const count: number = 7;
   const flat = (
-    along: number,
-    thick: number,
+    along: IDetailForm.Length<never>,
+    thick: IDetailForm.Length<never>,
     wide: number,
   ): IDetailForm.IPiece["size"] => {
     const size = (direction: IDetailForm.Axis) => direction === axis
@@ -92,11 +93,15 @@ const treaded = (
   };
   const face = sheet(axis, unit);
   return piecedForm(
-    { dress: face, size: flat(1, 0.7, 1), at: flat(0, -0.15 * side, 0) },
+    { dress: face, size: flat(1, 0.7, 1), at: flat(0, scaled<never>(-0.15, side), 0) },
     ...Array.from({ length: count }, (_, bar): IDetailForm.IPiece => ({
       dress: face,
       size: flat(0.05, 0.4, 0.86),
-      at: flat((bar + 1) / (count + 1) - 0.5, 0.3 * side, 0),
+      at: flat(
+        difference<never>(quotient<never>(sum<never>(bar, 1), sum<never>(count, 1)), 0.5),
+        scaled<never>(0.3, side),
+        0,
+      ),
     })),
   );
 };
@@ -107,21 +112,19 @@ const rings = (
   to: number,
   count: number,
   floor: number,
-): IDetailForm.Meridian =>
-  Array.from({ length: count }, (_, ring): IDetailForm.Meridian => {
-    const pitch: number = (to - from) / count;
-    const start: number = from + ring * pitch;
-    return [
-      [1, start + 0.2 * pitch], [floor, start + 0.35 * pitch],
-      [floor, start + 0.65 * pitch], [1, start + 0.8 * pitch],
-    ];
+): IDetailForm.Meridian<IDetailForm.Length<never>> => {
+  const pitch = quotient<never>(difference<never>(to, from), count);
+  return Array.from({ length: count }, (_, ring) => {
+    const at = (share: number) => sum<never>(from, scaled<never>(sum<never>(ring, share), pitch));
+    return [[1, at(0.2)], [floor, at(0.35)], [floor, at(0.65)], [1, at(0.8)]] as const;
   }).flat();
+};
 
 /** Parts that gym and sports apparatus have in common. */
 export const APPARATUS_DRESSES = {
-  tubeX: tubing("x", "y"),
-  tubeY: tubing("y", "x"),
-  tubeZ: tubing("z", "x"),
+  tubeX: tubing("x"),
+  tubeY: tubing("y"),
+  tubeZ: tubing("z"),
 
   sheetX: sheet("x"),
   sheetY: sheet("y"),
@@ -135,7 +138,7 @@ export const APPARATUS_DRESSES = {
     ): IDetailForm.IPiece => ({
       dress: turnedForm([[1, 0], [1, 0.7], [0.8, 1]]),
       size: [0.12, 0.5, [0, 0.12]],
-      at: [0.37 * x, 0.25, 0.37 * z],
+      at: [scaled<never>(0.37, x), 0.25, scaled<never>(0.37, z)],
     })),
   ),
 

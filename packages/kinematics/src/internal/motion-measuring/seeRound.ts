@@ -3,11 +3,13 @@ import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 import { standingFrame } from "../least-work/standingFrame";
 import type { ITouchPair } from "../surface-touch/ITouchPair";
 import { pairSurfaces } from "../surface-touch/pairSurfaces";
+import { pinSurface } from "../surface-touch/pinSurface";
 import { standTouch } from "../surface-touch/standTouch";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { ISurfacePoints } from "./ISurfacePoints";
 import { anchorFrame } from "./anchorFrame";
+import { findSite } from "./findSite";
 import { pointSurface } from "./pointSurface";
 
 /**
@@ -17,10 +19,18 @@ import { pointSurface } from "./pointSurface";
  */
 export function seeRound(
   { staging }: Pick<IMeasureContext, "staging">,
-  a: IAutoMovieResolvedFrame,
-  b: IAutoMovieResolvedFrame,
+  left: IAutoMovieResolvedFrame,
+  right: IAutoMovieResolvedFrame,
+  prepared?: ReturnType<typeof pairSurfaces>,
 ): IRound | IMeasureOpen | null {
-  const pair: ReturnType<typeof pairSurfaces> = pairSurfaces(staging, a, b);
+  const a = pinSurface(staging, left);
+  const b = pinSurface(staging, right);
+  for (let frame of [a, b]) {
+    while (frame.type === "derived" && frame.rule.type === "offset") frame = frame.of[0]!;
+    if (frame.type === "loose" && findSite(staging.bodies[frame.body]!.rig, frame.site).rolls)
+      return { type: "open", missing: "rolling site whose origin and attitude stay fixed on one link", halve: false };
+  }
+  const pair = prepared ?? pairSurfaces(staging, a, b);
   if (pair.type === "flat") return null;
   if (pair.type === "grounds")
     return { type: "open", missing: "side of the relation that is no ground", halve: false };

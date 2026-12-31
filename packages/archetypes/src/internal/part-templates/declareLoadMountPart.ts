@@ -5,8 +5,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoadMount } from "../../models/animals/equid/AutoMovieArchetypeLoadMount";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeLoadMount } from "../models/animals/equid/AutoMovieArchetypeLoadMount";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
@@ -38,6 +38,7 @@ export function declareLoadMountPart(
     {
       pad: {
         frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY },
+        holds: {},
         surface: {
           type: "rectangle",
           width: scaled(2, halfSpan),

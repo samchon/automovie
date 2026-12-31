@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
 /**
  * Share of the redder fold that frames a nail, by the distance from its plate.
@@ -10,5 +10,5 @@ import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
  * @param distance Way to the nearest vertex of a nail, metres.
  */
 export function weighHumanNailFold(distance: number): number {
-  return 1 - U.smoothstepBetween(0.0006, 0.0028, distance);
+  return 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.0006, 0.0028, distance);
 }

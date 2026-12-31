@@ -7,7 +7,27 @@ import { sessionRequests } from "./sessionRequests.ts";
  * A skipped stage costs zero. A missing stage means the trial is incomplete,
  * even when the instrumented and clean bundles both omitted it.
  */
-export function sessionMeasurements(row: IMotionRow): string[] {
+export function sessionMeasurements(): (row: IMotionRow) => string[] {
+  const plans = new Map<string, Map<string, sessionRequests.IBatch>>();
+  return (row) => validate(row, lookup);
+
+  function lookup(scene: string, label: string) {
+    let pending = plans.get(scene);
+    if (!pending) {
+      pending = new Map();
+      for (const batch of sessionRequests(scene))
+        for (const request of batch.requests)
+          if (!pending.has(request.label)) pending.set(request.label, batch);
+      plans.set(scene, pending);
+    }
+    return pending.get(label);
+  }
+}
+
+function validate(
+  row: IMotionRow,
+  lookup: (scene: string, label: string) => sessionRequests.IBatch | undefined,
+): string[] {
   const faults: string[] = [];
   const scene = row.input.scene;
   if (!scene) return ["missing session scene"];
@@ -36,10 +56,10 @@ export function sessionMeasurements(row: IMotionRow): string[] {
     return faults;
   }
 
-  const batch = sessionRequests(scene).find(({ requests }) =>
-    requests.some(({ label }) => label === row.case));
+  const label = row.case;
+  const batch = label === undefined ? undefined : lookup(scene, label);
   if (!batch) return [...faults, "unknown session request"];
-  const state = batch.state === "cold" && batch.requests[0]!.label !== row.case
+  const state = batch.state === "cold" && batch.requests[0]!.label !== label
     ? "retained" : batch.state;
   if (row.storeState !== state) faults.push("expected session store state " + state);
   check(row, "", ["editInputMs", "observationMs", "sharedBytes", "sharedEntries"]);
@@ -49,7 +69,7 @@ export function sessionMeasurements(row: IMotionRow): string[] {
     "restoredReadMs", "retainedReadMs",
   ]);
   check(row.sessionHeapDelta, "sessionHeapDelta.", ["openBytes", "heldBytes", "closedBytes"], true);
-  if (batch.requests.at(-1)!.label === row.case) {
+  if (batch.requests.at(-1)!.label === label) {
     check(row, "", ["releaseMs", "closedReadMs", "throughReleaseMs"]);
     if (!(row.closed as { witness?: string } | undefined)?.witness)
       faults.push("missing closed session witness");

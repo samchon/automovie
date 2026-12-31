@@ -41,5 +41,35 @@ test("lists a package in one order and writes each file down once, however deep 
   }
 });
 
+test("counts a link as what it names, ends a ring of links and keeps a link that names nothing", async (): Promise<void> => {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-package-links-"));
+  /** A junction on Windows, which needs no privilege, and a plain link elsewhere. */
+  const link = (target: string, from: string): void =>
+    fs.symlinkSync(path.join(root, target), path.join(root, from), "junction");
+  try {
+    for (const file of ["pkg/index.js", "pkg/a/x.js", "pkg/b/y.js", "shared/util.js"]) {
+      fs.mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), file);
+    }
+    link("shared", "pkg/lib");
+    link("pkg", "shared/back"); // back to the folder that the walk left
+    link("pkg", "pkg/self"); // a folder that holds the link
+    link("pkg/b", "pkg/a/toB");
+    link("pkg/a", "pkg/b/toA");
+    link("removed", "pkg/gone.js");
+    assert.deepEqual(
+      await hashPackageFiles(root, "pkg", async (file): Promise<string | null> =>
+        fs.existsSync(file) ? MARK : null),
+      [
+        ["pkg/a/toB/y.js", MARK], ["pkg/a/x.js", MARK],
+        ["pkg/b/toA/x.js", MARK], ["pkg/b/y.js", MARK],
+        ["pkg/gone.js", null], ["pkg/index.js", MARK], ["pkg/lib/util.js", MARK],
+      ],
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true });
+  }
+});
+
 /** The digest that this test gives every file. */
 const MARK: string = "a digest of this test alone";

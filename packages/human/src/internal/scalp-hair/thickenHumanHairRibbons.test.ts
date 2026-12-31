@@ -37,6 +37,32 @@ function crowd(mesh: IAutoMovieMesh): number {
   return Math.max(...edges.values());
 }
 
+test("thickening reads each front attribute once for both sides", (): void => {
+  for (const count of [1, 2]) {
+    const mesh = emitHumanHairRibbons(
+      STRANDS, { tilts: new Float32Array(3 * POINTS * COUNT) }, [0, 0, 0],
+      new Float32Array(3 * POINTS * COUNT).fill(1), [0, 1].slice(0, count),
+    );
+    const expected = thickenHumanHairRibbons(mesh);
+    let reads: number = 0;
+    const watch = (data: number[] | Float32Array): number[] | Float32Array =>
+      new Proxy(data, {
+        get(target, property) {
+          if (typeof property === "string" && /^\d+$/u.test(property)) ++reads;
+          return Reflect.get(target, property);
+        },
+      });
+    assert.deepEqual(thickenHumanHairRibbons({
+      ...mesh,
+      positions: watch(mesh.positions),
+      normals: watch(mesh.normals!),
+      colors: watch(mesh.colors!),
+      uvs: watch(mesh.uvs!),
+    }), expected);
+    assert.equal(reads, 11 * 2 * count * POINTS);
+  }
+});
+
 test("backs of ribbons have corners of their own, half a hair behind the front", () => {
   const thin: IAutoMovieMesh = emitHumanHairRibbons(
     STRANDS, { tilts: new Float32Array(3 * POINTS * COUNT) }, [0, 0, 0],

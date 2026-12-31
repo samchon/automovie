@@ -1,5 +1,14 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedPieces,
+  IAutoMovieRig,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -12,9 +21,14 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBarLink } from "../test/trial/createBarLink";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
+import { spanOf } from "../test/trial/spanOf";
+import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import { rootUnderMass } from "./rootUnderMass";
 
@@ -33,6 +47,15 @@ test("a held root reads each pose once even when its mass path bends", (): void 
   assert.equal(flat.reads, flat.sweeps + 1);
   assert.equal(bent.reads, bent.sweeps + 1);
   checkBend(bent.place);
+});
+
+test.each([8, 16])("%i independently rounded bends cost one pose fit per instant under a mass", (count) => {
+  const bends = Array.from({ length: count }, (_, i) => 0.1 * (i + 1) / (count + 1));
+  const flat = carryBlock(true, false, bends);
+  const rounded = carryBlock(true, false, bends.flatMap((second) => [second, second + Number.EPSILON]));
+  assert.equal(rounded.sweeps, flat.sweeps);
+  assert.deepEqual(rounded.place, flat.place);
+  checkBend(rounded.place);
 });
 
 test("a held root keeps the mass path across a change of moving load", (): void => {
@@ -66,7 +89,7 @@ function checkBend(place: IAutoMovieStagedCurve, start: number = 0): void {
   near(positionAt(place, start + 0.05), 0.0005, 1e-12, "maximum excursion");
 }
 
-function carryBlock(bent: boolean, loaded: boolean = false): {
+function carryBlock(bent: boolean, loaded: boolean = false, bends: readonly number[] = []): {
   readonly place: IAutoMovieStagedCurve;
   readonly reads: number;
   readonly sweeps: number;
@@ -88,7 +111,7 @@ function carryBlock(bent: boolean, loaded: boolean = false): {
     const still = standCurve("place", [0, 1, 0], whole);
     const entry: IAutoMovieResolvedPieces = {
       interval: whole, holder: -1, body: 0, place: still,
-      attitude: upright, still: new Float64Array(),
+      attitude: splitCurve(upright, bends), still: new Float64Array(),
       get coordinates(): IAutoMovieResolvedPieces["coordinates"] {
         ++reads;
         return [];
@@ -248,4 +271,156 @@ test("resuming a spin carries both the length and tangent of the incoming quater
       }
     });
   }
+});
+
+test("fitted root attitude has near-zero contact torque at unloaded flight edges even under borne roll acceleration and flight spin", (): void => {
+  const [leave, land, end]: readonly number[] = [0.65, 1.05, 1.55];
+  const bar = (id: string, from: number, to: number) => createBarLink({
+    id, from: { x: 0, y: from, z: 0 }, to: { x: 0, y: to, z: 0 }, radius: 0.1, material: "surface", mass: 10, centre: 0.5, gyration: 0.3,
+  });
+  const rig: IAutoMovieRig = {
+    type: "rig", id: "jumper",
+    materials: [{ id: "surface", friction: 1, restitution: 0, compliance: 0, damping: 0 }],
+    links: [bar("trunk", 0, 0.5), bar("foot", -0.3, 0)],
+    joints: [{
+      id: "hip", parent: "trunk", child: "foot", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }] },
+    }],
+    sites: [{
+      id: "sole", material: "surface",
+      surface: { type: "patch", outline: [{ x: -0.1, z: -0.25 }, { x: 0.1, z: -0.25 }, { x: 0.1, z: 0.25 }, { x: -0.1, z: 0.25 }] },
+      on: { type: "link", id: "foot", frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: turnBy("x", 180) } },
+    }],
+  };
+  withTimed({
+    ...TRIAL_SETTING,
+    tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+    id: "jump-edge-torque",
+    end: atMoment("end"),
+    bodies: [placeGround(), placeBody("jumper", rig, { place: { position: { x: 0, y: 0.3, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } })],
+    statements: [
+      momentAt("begin", 0), momentAt("leave", leave), momentAt("land", land), momentAt("end", end),
+      meetAt("stands", spanOf(atMoment("begin"), atMoment("leave")), onBody("ground", "floor"), onBody("jumper", "sole")),
+      meetAt("lands", spanOf(atMoment("land"), atMoment("end")), onBody("ground", "floor"), onBody("jumper", "sole")),
+    ],
+  }, (timed: ITimed): void => {
+    const q0: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const qLeave: IAutoMovieQuaternion = turnBy("z", 3);
+    const qLand: IAutoMovieQuaternion = turnBy("z", -2);
+    const coeffs = new Float64Array(3 * 16);
+    const writeCubic = (piece: number, h: number, from: IAutoMovieQuaternion, to: IAutoMovieQuaternion): void => {
+      const f = [from.x, from.y, from.z, from.w];
+      const t = [to.x, to.y, to.z, to.w];
+      for (let c = 0; c < 4; ++c) {
+        const d = t[c]! - f[c]!;
+        coeffs[16 * piece + 4 * c] = f[c]!;
+        coeffs[16 * piece + 4 * c + 1] = 0;
+        coeffs[16 * piece + 4 * c + 2] = (3 * d) / (h * h);
+        coeffs[16 * piece + 4 * c + 3] = (-2 * d) / (h * h * h);
+      }
+    };
+    writeCubic(0, leave, q0, qLeave);
+    writeCubic(1, land - leave, qLeave, qLand);
+    writeCubic(2, end - land, qLand, q0);
+    const interval = { start: 0, end };
+    const centre = standCurve("place", [0, 0.4, 0], interval);
+    const entry: IAutoMovieResolvedPieces = {
+      body: 1, interval, holder: -1, place: centre,
+      attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, leave, land, end), coefficients: coeffs },
+      coordinates: [null], still: Float64Array.of(0),
+    };
+    const contactOf = (id: string) => ({
+      moves: null,
+      at: {
+        relation: timed.staging.statements.findIndex(({ statement }) => statement.id === id),
+        normal: { x: 0, y: 1, z: 0 }, friction: 1, most: null, share: null, force: null, habit: null, pull: null,
+        corners: [{ x: -0.1, y: 0, z: -0.25 }, { x: 0.1, y: 0, z: -0.25 }, { x: 0.1, y: 0, z: 0.25 }, { x: -0.1, y: 0, z: 0.25 }],
+      },
+    });
+    const phaseAt = (from: number, to: number, contact: string | null) => ({
+      phase: timed.schedule.phases.findIndex((one) => one.interval.start <= from && to <= one.interval.end),
+      interval: { start: from, end: to }, bodies: [1], burdens: [],
+      contacts: contact === null ? [] : [contactOf(contact)],
+    });
+    const phases = [phaseAt(0, leave, "stands"), phaseAt(leave, land, null), phaseAt(land, end, "lands")];
+    const fitted = rootUnderMass(
+      timed,
+      [entry],
+      { body: 1, isLed: true, isAhead: false, until: end, phases },
+      phases.map(({ phase, interval: span }) => ({
+        phase, interval: span, bodies: Int32Array.of(1), centre, load: null, mass: 20,
+      })),
+      () => false,
+    );
+    assert.ok(fitted.success, fitted.success ? "" : JSON.stringify(fitted.errors));
+    // Measure fitted cubic angular acceleration directly at leave left and land right (same formula as readJumpSupport).
+    const alphaZ = (curve: IAutoMovieStagedCurve, second: number, side: AutoMovieCompilerSide): number => {
+      const { piece, seconds: dt } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, second, side);
+      const read = (fn: typeof AutoMovieGeometryCubicPieceOperations.cubicValue): IAutoMovieQuaternion => ({
+        x: fn(curve.coefficients, 16 * piece + 0, dt),
+        y: fn(curve.coefficients, 16 * piece + 4, dt),
+        z: fn(curve.coefficients, 16 * piece + 8, dt),
+        w: fn(curve.coefficients, 16 * piece + 12, dt),
+      });
+      const q = read(AutoMovieGeometryCubicPieceOperations.cubicValue);
+      const r = read(AutoMovieGeometryCubicPieceOperations.cubicRate);
+      const a = read(AutoMovieGeometryCubicPieceOperations.cubicAcceleration);
+      const norm = AutoMovieGeometryQuaternion.dot(q, q);
+      const omegaZ = (2 / norm) * (r.z * q.w - q.z * r.w - (r.x * q.y - r.y * q.x));
+      const accZ = (2 / norm) * (a.z * q.w - q.z * a.w - (a.x * q.y - a.y * q.x));
+      return accZ - omegaZ * ((2 * AutoMovieGeometryQuaternion.dot(r, q)) / norm);
+    };
+    near(alphaZ(fitted.value.attitude, leave, "left"), 0, 1e-12, "fitted angular acceleration at 0.65 left");
+    near(alphaZ(fitted.value.attitude, land, "right"), 0, 1e-12, "fitted angular acceleration at 1.05 right");
+  });
+});
+
+test("rootUnderMass keeps exact zero acceleration across a same-body phase seam with root-origin mass", (): void => {
+  const rig = createBlockRig({ id: "block", mass: 20, half: { x: 0.1, y: 0.05, z: 0.3 }, sites: [] });
+  const whole = { start: 0, end: 1 };
+  const first = { start: 0, end: 0.5 };
+  const second = { start: 0.5, end: 1 };
+  withTimed({
+    ...TRIAL_SETTING,
+    id: "same-body-seam",
+    end: atMoment("end"),
+    bodies: [placeBody("block", rig)],
+    statements: [momentAt("begin", 0), momentAt("mid", 0.5), momentAt("end", 1)],
+  }, (timed: ITimed): void => {
+    const upright = standCurve("attitude", [0, 0, 0, 1], whole);
+    const place0 = lineCurve("place", 0, 0.5, [0, 0.52, 0], [0.02, 0.52, 0]);
+    // Introduce a tiny 1e-5 m pose discrepancy between phases for the same single body;
+    // seamBlends must only blend when carried body membership changes, not across same-body seams.
+    const place1 = lineCurve("place", 0.5, 1, [0.02 + 1e-5, 0.52, 0], [0.04, 0.52, 0]);
+    const mass0 = lineCurve("place", 0, 0.5, [0, 0.52, 0], [0.02, 0.52, 0]);
+    const mass1 = lineCurve("place", 0.5, 1, [0.02, 0.52, 0], [0.04, 0.52, 0]);
+    const entries: readonly IAutoMovieResolvedPieces[] = [
+      { interval: first, holder: -1, body: 0, place: place0, attitude: upright, coordinates: [], still: new Float64Array() },
+      { interval: second, holder: -1, body: 0, place: place1, attitude: upright, coordinates: [], still: new Float64Array() },
+    ];
+    const fitted = rootUnderMass(
+      timed,
+      entries,
+      {
+        body: 0, isLed: true, isAhead: false, until: 1,
+        phases: [
+          { phase: 0, interval: first, bodies: [0], contacts: [], burdens: [] },
+          { phase: 1, interval: second, bodies: [0], contacts: [], burdens: [] },
+        ],
+      },
+      [
+        { phase: 0, interval: first, bodies: Int32Array.of(0), centre: mass0, load: null, mass: 20 },
+        { phase: 1, interval: second, bodies: Int32Array.of(0), centre: mass1, load: null, mass: 20 },
+      ],
+      () => false,
+    );
+    assert.ok(fitted.success, fitted.success ? "" : JSON.stringify(fitted.errors));
+    const readRightAcc = (curve: IAutoMovieStagedCurve): number[] => {
+      const { piece, seconds: dt } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, 0.5, "right");
+      return [0, 1, 2].map((axis) =>
+        AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve.coefficients, 12 * piece + 4 * axis, dt),
+      );
+    };
+    assert.deepEqual(readRightAcc(fitted.value.place), readRightAcc(mass1), "no spurious seam-blend acceleration at same-body phase seam");
+  });
 });

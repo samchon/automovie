@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import type { IPaddleBladeBuild } from "./IPaddleBladeBuild";
@@ -25,8 +25,8 @@ export function drawPaddleBlade<D extends string>(
     ] as const
   ).flatMap(([side, sign]) => {
     const sections = stations.map(({ x, half, rise }) => {
-      const across = (share: number) => scaled(sign * share, half);
-      return Sketch.section<D>(x, [
+      const across = (share: number) => scaled(scaled<never>(sign, share), half);
+      return AutoMovieArchetypeSketch.section<D>(x, [
         { point: [0, rise], corner: true },
         { point: [across(0.5), difference(scaled(0.75, rise), scaled(0.15, thickness))] },
         { point: [across(1), scaled(-0.6, thickness)], corner: true },
@@ -40,7 +40,7 @@ export function drawPaddleBlade<D extends string>(
       return {
         part: { path: [`${id}-${side}`], feature },
         // The stations of a loft increase, whichever way the blade points.
-        form: Sketch.loft<D>(direction === 1 ? [inner, outer] : [outer, inner], {
+        form: AutoMovieArchetypeSketch.loft<D>(direction === 1 ? [inner, outer] : [outer, inner], {
           type: "straight",
           origin: { x: 0, y: 0, z: 0 },
           u: { x: 0, y: 0, z: 1 },

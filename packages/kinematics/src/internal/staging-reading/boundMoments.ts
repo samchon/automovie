@@ -54,6 +54,14 @@ export function boundMoments(
     if (body.from === 1) continue;
     const { from, to } = body;
     addDuration(reading, null, from, to, from === 0 && to === 1 ? 0 : reading.staging.tolerance.time);
+    for (const fit of body.fittings ?? []) {
+      const carrier = bodies[fit.carrier]!;
+      addDuration(reading, null, fit.from, fit.to, fit.closes ?? 0);
+      for (const owner of [body, carrier]) {
+        if (owner.from !== 0) addDuration(reading, null, owner.from, fit.from, 0);
+        if (owner.to !== 1) addDuration(reading, null, fit.to, owner.to, 0);
+      }
+    }
     const id: string = body.id;
     presentById.set(id, body);
     if (from !== 0 || to !== 1) limitedById.set(id, body);
@@ -68,6 +76,7 @@ export function boundMoments(
       number < 0 ||
       limitedById.size === 0 ||
       node.type === "replace" ||
+      node.type === "set" ||
       node.type === "manner"
     )
       continue;

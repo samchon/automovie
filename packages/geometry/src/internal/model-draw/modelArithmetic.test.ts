@@ -4,6 +4,52 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { drawModel } from "./drawModel";
+import { modelArithmetic } from "./modelArithmetic";
+
+test("the same quotient scales a measure or compares it with a literal in its own units", () => {
+  for (const unit of ["m", "kg", "degrees"] as const) {
+    const fixed = { dimension: "fixed" };
+    const half = { operator: "/", left: fixed, right: 2 } as const;
+    const result = drawModel({
+      family: "measure",
+      units: { fixed: unit, half: unit, count: "", inverse: "", index: "" },
+      fixed: { fixed: 9 },
+      laws: {
+        half,
+        count: half,
+        inverse: { operator: "/", left: 18, right: fixed },
+        index: { function: "floor", of: half },
+      },
+    });
+    assert.ok(result.success);
+    const { count, inverse, index, half: size } = result.value.dimensions;
+    assert.deepEqual([count, inverse, index, size], [4.5, 2, 4, 4.5]);
+    const measures = new Map<object, ReturnType<typeof modelArithmetic>>();
+    let reads: number = 0;
+    const read = () => {
+      ++reads;
+      return { value: 9, unit };
+    };
+    assert.equal(modelArithmetic(half, read, [], measures, "").unit, "");
+    assert.equal(modelArithmetic(half, read, [], measures, unit).unit, unit);
+    assert.equal(reads, 1);
+  }
+});
+
+test("ratios preserve named dimensions and report incompatible and zero divisors in order", () => {
+  const length = { dimension: "length" };
+  const result = drawModel({
+    family: "dimensions",
+    units: { length: "m", mass: "kg", mixed: "", zero: "" },
+    fixed: { length: 3, mass: 5 },
+    laws: {
+      mixed: { operator: "/", left: length, right: { dimension: "mass" } },
+      zero: { operator: "/", left: length, right: 0 },
+    },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [["laws", "mixed"], ["laws", "zero"]]);
+});
 
 test("a measured area and a product of lengths both determine a chord in metres", (): void => {
   const wing: IAutoMovieModelDraw = {

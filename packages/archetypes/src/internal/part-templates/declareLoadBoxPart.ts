@@ -1,7 +1,7 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoadMount } from "../../models/animals/equid/AutoMovieArchetypeLoadMount";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeLoadMount } from "../models/animals/equid/AutoMovieArchetypeLoadMount";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import { dressOf } from "../sport-parts/dressOf";
 import { TACK_DRESSES } from "../tack/TACK_DRESSES";
@@ -42,6 +42,7 @@ export function declareLoadBoxPart(
           xyz: [0, scaled(-0.5, params.thickness), 0],
           xyzw: PART_FRAMES.Y_TO_NEG_Y,
         },
+        holds: {},
         surface: { type: "rectangle", width: params.length, depth: params.height },
       },
       grip: {
@@ -49,6 +50,7 @@ export function declareLoadBoxPart(
           xyz: [0, halfThickness, 0],
           xyzw: PART_FRAMES.IDENTITY,
         },
+        holds: {},
         surface: { type: "rectangle", width: params.length, depth: params.height },
       },
     },

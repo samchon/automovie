@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import { AutoMovieArchetypeWalker } from "../../templates/props/AutoMovieArchetypeWalker";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -51,7 +51,7 @@ const rollator = (
     build?: Partial<AutoMovieArchetypeWalker.IRollatorBuild>;
   } = {},
 ) =>
-  AutoMovieArchetypeWalker.create({
+  AutoMovieArchetypeWalker.part({
     variant: "rollator",
     ...REFERENCE,
     ...change,

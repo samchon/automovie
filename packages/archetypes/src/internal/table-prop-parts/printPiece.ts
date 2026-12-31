@@ -37,7 +37,6 @@ export function printPiece(
     drawn: true,
     matter: "paper",
     color,
-    volume: 0,
     shape: { type: "extrusion", outer: outline, depth: PRINT },
     at,
     turn: SIDES[side],

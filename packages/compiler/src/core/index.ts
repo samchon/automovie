@@ -1,0 +1,1 @@
+export { AutoMovieCompilerCore } from "./AutoMovieCompilerCore";

@@ -45,6 +45,8 @@ export function placeHumanNails(
   const places: Float32Array = new Float32Array(count);
   const sides: Float32Array = new Float32Array(count);
   const roots: Float32Array = new Float32Array(count);
+  if (!plate.some((owned: number): boolean => owned === 1))
+    return { places, sides, roots };
   const nails: number[][] = Array.from(plate, (): number[] => []);
   for (let v: number = 0; v < count; ++v)
     if (plate[coordinates[3 * v]!] === 1) nails[coordinates[3 * v]!]!.push(v);

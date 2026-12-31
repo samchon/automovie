@@ -63,14 +63,18 @@ export function measureRecoveryCameraMotion(
     pose.medianParallaxRadians < policy.minimumParallaxRadians
   )
     reasons.push("low-parallax");
-  const supported: number[] = scoreRecoveryCameraResiduals(
-    errors.map(
-      (error: (typeof errors)[number]): number | null =>
-        error?.signedSampsonPx ?? null,
-    ),
-    policy.maximumSampsonErrorPx,
-  ).indices;
-  const supportKept: boolean = supported.join() === indices.join();
+  let next: number = 0;
+  for (let at = 0; at < errors.length; at++) {
+    const residual: number | undefined = errors[at]?.signedSampsonPx;
+    if (residual !== undefined && Math.abs(residual) <= policy.maximumSampsonErrorPx) {
+      if (indices[next] !== at) {
+        next = -1;
+        break;
+      }
+      next++;
+    }
+  }
+  const supportKept: boolean = next === indices.length;
   if (!supportKept) reasons.push("final-essential-support-changed");
   if (indices.some((at: number): boolean => errors[at] === null))
     reasons.push("undefined-final-epipolar-lines");

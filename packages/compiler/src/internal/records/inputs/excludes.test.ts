@@ -35,6 +35,21 @@ test.each([
   assert.equal(excludes(second!, first!), expected);
 });
 
+test("a test and every option must occupy an own slot", () => {
+  const inherited = (value: unknown) => {
+    const array = new Array<unknown>(1);
+    const prototype = Object.create(Array.prototype);
+    Object.defineProperty(prototype, 0, { get() { throw new Error("read inherited slot"); } });
+    Object.setPrototypeOf(array, prototype);
+    array.push(value);
+    return array;
+  };
+  const when = inherited({ axis: "size", option: inherited("small") });
+  assert.deepEqual([...choiceOf(OPTION, { when })], [["size", new Set(["small"])]]);
+  assert.equal(choiceOf(OPTION, { when: Object.create(small) }).size, 0);
+  assert.equal(choiceOf(OPTION, Object.create({ when: small })).size, 0);
+});
+
 test("tests of one variable admit what all of them admit", (): void => {
   const admitted = (when: unknown): readonly unknown[] => [...choiceOf(OPTION, { when }).get("size")!];
   assert.deepEqual(admitted([either, large]), ["large"]);

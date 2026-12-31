@@ -81,3 +81,85 @@ test("cuts phonemes to the free part of the sound", (): void => {
   ]);
   assert.deepEqual(findings!.map(({ path }): string => path), ["phonemeChunks[1]", "phonemeChunks[2]", "phonemeChunks[3]"]);
 });
+
+test("combines multi-field receipt faults, clipped source phoneme spans, bad origin and resampled 48 kHz output with separate sound findings", (): void => {
+  const result: AutoMovieIngestAudio.IRecording = AutoMovieIngestAudio.admitRecording({
+    line: { id: "hello", text: "Hello world." },
+    soundPath: "lines/hello.wav",
+    sound: SOUND,
+    sampleRate: 48_000,
+    matrix: [],
+    receiptPath: "lines/hello.json",
+    receipt: new TextEncoder().encode(
+      JSON.stringify({
+        line: "wrong-line",
+        text: "Wrong text.",
+        sourceSampleRate: 48_000,
+        sourceSamples: 8,
+        soundDigest: "sha256:" + "f".repeat(64),
+        phonemeChunks: [
+          { phonemes: "h", startSample: 0, endSample: 2 },
+          { phonemes: "e", startSample: 1, endSample: 3 },
+          { phonemes: "l", startSample: 2, endSample: 3 },
+          { phonemes: "o", startSample: 3, endSample: 9 },
+        ],
+        origin: "tape",
+      }),
+    ),
+  });
+  // 4 source frames at 24 kHz resampled to 48 kHz yield 8 output samples while source spans clip at 4.
+  assert.equal(result.sound.sampleRate, 48_000);
+  assert.equal(result.sound.format.sampleRate, 24_000);
+  assert.equal(result.sound.frames, 4);
+  assert.equal(result.sound.channels.length, 1);
+  assert.equal(result.sound.channels[0]!.length, 8);
+  assert.deepEqual(result.phonemeChunks, [
+    { phonemes: "h", startSample: 0, endSample: 2 },
+    { phonemes: "e", startSample: 2, endSample: 3 },
+    { phonemes: "o", startSample: 3, endSample: 4 },
+  ]);
+  assert.equal(result.origin, null);
+  assert.deepEqual(
+    [result.receipt.sourceSampleRate, result.receipt.sourceSamples, result.receipt.soundDigest],
+    [RECORD.sourceSampleRate, RECORD.sourceSamples, RECORD.soundDigest],
+  );
+  // Receipt findings follow deterministic field order; sound-level findings stay separate on sound.findings.
+  assert.deepEqual(
+    result.findings?.map(({ path }): string => path),
+    [
+      "line",
+      "text",
+      "sourceSampleRate",
+      "sourceSamples",
+      "soundDigest",
+      "phonemeChunks[1]",
+      "phonemeChunks[2]",
+      "phonemeChunks[3]",
+      "origin",
+    ],
+  );
+  assert.deepEqual(
+    result.sound.findings?.map(({ path }): string => path),
+    ["matrix"],
+  );
+});
+
+test("reports one receipt finding without field cascades on malformed JSON while retaining sound and measured receipt", (): void => {
+  const result: AutoMovieIngestAudio.IRecording = AutoMovieIngestAudio.admitRecording({
+    line: { id: "hello", text: "Hello world." },
+    soundPath: "lines/hello.wav",
+    sound: SOUND,
+    sampleRate: 48_000,
+    receiptPath: "lines/hello.json",
+    receipt: new TextEncoder().encode("{not valid json"),
+  });
+  assert.equal(result.findings?.length, 1);
+  assert.equal(result.findings?.[0]?.path, "json");
+  assert.equal(result.sound.channels[0]!.length, 8);
+  assert.deepEqual(
+    [result.receipt.line, result.receipt.text, result.receipt.sourceSampleRate, result.receipt.sourceSamples, result.receipt.soundDigest],
+    [RECORD.line, RECORD.text, RECORD.sourceSampleRate, RECORD.sourceSamples, RECORD.soundDigest],
+  );
+  assert.equal(result.phonemeChunks, null);
+  assert.equal(result.origin, null);
+});

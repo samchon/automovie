@@ -1,16 +1,14 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
+import type { AutoMovieArchetypePillow } from "../models/props/household/AutoMovieArchetypePillow";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { composedTurn } from "../object-parts/composedTurn";
 import { declareLoosePart } from "../object-parts/declareLoosePart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
-import { tilted } from "../object-parts/tilted";
 import { PILLOW_LOOKS } from "../pillow/PILLOW_LOOKS";
 
 type Measure = IObjectPart.Measure;
@@ -44,18 +42,17 @@ export function declarePillowPart(
   });
   // The filling gives way between the fingers, so they close on little more than the seam.
   const pinched = (side: 1 | -1): Omit<IObjectPart.ISite, "on"> => ({
-    at: [scaled<string>(side * corner, width), middle, scaled<string>(corner, length)],
-    turn: composedTurn(tilted("y", 45 * side), OBJECT_TURNS.Y_TO_POS_Z),
+    at: [scaled<string>(scaled<never>(side, corner), width), middle, scaled<string>(corner, length)],
+    turns: [{ axis: "y", degrees: scaled<string>(45, side) }, { axis: "x", degrees: 90 }],
     surface: {
       type: "span",
-      length: scaled<string>(0.5 - corner, sum<string>(width, length)),
+      length: scaled<string>(difference<never>(0.5, corner), sum<string>(width, length)),
       radius: scaled<string>(0.5, seam),
     },
     matter: "fabric",
   });
   return declareLoosePart({
     shape: swollen(size, swelling),
-    volume: product<string>(width, length, thickness),
     matter: "fabric",
     kgPerM3: FILLED[kind],
     ...(kg !== undefined ? { kg } : {}),
@@ -77,22 +74,23 @@ function swollen(
   { rows, side: kept }: AutoMovieArchetypePillow.ISwelling,
 ): IObjectPart.IPiece["shape"] {
   const { width, length, thickness, seam } = size;
-  const whole: readonly AutoMovieArchetypePillow.ISwellingRow[] = [
-    ...rows.slice(1).map(({ at, rise }) => ({ at: -at, rise })).reverse(),
+  type Row = { readonly at: IAutoMovieModelDeclaration.IExpression<never>; readonly rise: number };
+  const whole: readonly Row[] = [
+    ...rows.slice(1).map(({ at, rise }) => ({ at: scaled<never>(-1, at), rise })).reverse(),
     ...rows,
   ];
   return {
     type: "loft",
     outer: whole.map((across) => {
-      const full: number = kept + (1 - kept) * across.rise;
+      const full = sum<never>(kept, scaled<never>(difference<never>(1, kept), across.rise));
       const edge = (side: 1 | -1) =>
-        ({ at, rise }: AutoMovieArchetypePillow.ISwellingRow) => ({
-          x: scaled<string>(0.5 * across.at, width),
+        ({ at, rise }: Row) => ({
+          x: scaled<string>(scaled<never>(0.5, across.at), width),
           y: sum<string>(
-            scaled<string>(0.5 * (1 + side * full * rise), thickness),
-            scaled<string>(0.5 * side * (1 - full * rise), seam),
+            scaled<string>(scaled<never>(0.5, sum<never>(1, scaled<never>(scaled<never>(side, full), rise))), thickness),
+            scaled<string>(scaled<never>(scaled<never>(0.5, side), difference<never>(1, scaled<never>(full, rise))), seam),
           ),
-          z: scaled<string>(0.5 * at, length),
+          z: scaled<string>(scaled<never>(0.5, at), length),
         });
       return [...whole.map(edge(-1)), ...whole.map(edge(1)).reverse()];
     }),

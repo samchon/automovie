@@ -2,6 +2,7 @@ import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geome
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanSkinPoser } from "./IHumanSkinPoser";
+import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
 /** What the correctives of mixed expressions read (`prepareHumanMixTargets`). */
 export interface IHumanMixTargetInput {
@@ -37,4 +38,10 @@ export interface IHumanMixTargetInput {
   partners?: Int32Array;
 
   shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>;
+
+  /** Share of a posed change that the skin blend cannot reproduce at this row. */
+  onMiss?: (vertex: number, share: number) => void;
+
+  /** Optional sub-stage profiler for mix-target mirror reuse and solve counts. */
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }

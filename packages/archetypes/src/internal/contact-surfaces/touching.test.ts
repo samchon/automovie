@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelJointTravel,
@@ -6,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { sitting } from "./sitting";
 import { touching } from "./touching";
 
@@ -31,7 +33,7 @@ function pressed(joint: Joint): Joint {
 
 test("a handle touches along its length with half its thickness about it", (): void => {
   const grip = { id: "grip", symmetry: "none", at, length: 0.12 } as const;
-  assert.deepEqual(touched({ ...grip, aperture: 0.04 }).surface, { type: "span", length: 0.12, radius: 0.02 });
+  assert.deepEqual(touched({ ...grip, aperture: 0.04 }).surface, { type: "span", length: 0.12, radius: { operator: "*", left: 0.5, right: 0.04 } });
   assert.deepEqual(touched(grip).surface, { type: "span", length: 0.12 });
 });
 
@@ -54,14 +56,14 @@ test("a seat keeps its surface where its author lists it", (): void => {
   const { surface } = touched(sitting({ id: "bench", at, width, depth: 0.3 }));
   assert.deepEqual(surface, {
     type: "rectangle", width, depth: 0.3,
-    frame: { position: { x: 0, y: 0, z: -0.15 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    frame: { position: { x: 0, y: 0, z: { operator: "*", left: -0.5, right: 0.3 } }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   });
 });
 
 test("an opening stands on its lower edge, square to its way through", (): void => {
   const { surface } = touched({ id: "way", at, width: 1, height: 2 });
   assert.ok(surface?.type === "rectangle" && surface.frame !== undefined);
-  assert.deepEqual([surface.width, surface.depth, surface.frame.position], [1, 2, { x: 0, y: 1, z: 0 }]);
+  assert.deepEqual([surface.width, surface.depth, surface.frame.position], [1, 2, { x: 0, y: { operator: "*", left: 0.5, right: 2 }, z: 0 }]);
   // The outward normal, +Y of the surface, runs along the way through, +Z of the opening.
   const { x, y, z, w } = surface.frame.rotation;
   assert.ok(typeof x === "number" && typeof y === "number" && typeof z === "number" && typeof w === "number");
@@ -122,4 +124,34 @@ test("a size that only the compiler measures leaves the surface unstated", (): v
   for (const site of touching(sites)) assert.equal(site.surface, undefined, site.id);
   const plain: Joint = { ...moves, id: "press", kind: "slider", at };
   assert.deepEqual(pressed(plain), plain);
+});
+
+test("the compiled contacts retain the handle radius, opening centre and both seat offsets", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const { model } = requireArchetypeFixture(compiler.model.compile({
+      type: "model", id: "fixture", name: "fixture",
+      draw: { family: "fixture", units: {} },
+      parts: [{ id: "body", shape: { type: "box", width: 1, height: 2, depth: 0.3 }, surface: "wood" }],
+      connections: [{ parent: at, child: { part: "body" } }],
+      sites: touching<readonly Site[]>([
+        { id: "grip", at, symmetry: "none", length: 0.12, aperture: 0.04 },
+        { id: "way", at, width: 1, height: 2 },
+        sitting({ id: "short", at, width: 0.4, depth: 0.2 }),
+        sitting({ id: "deep", at, width: 0.4, depth: 0.3 }),
+      ]),
+      physics: null,
+    }));
+    const surface = (id: string) => model.affordances.find((site) => site.id === id)?.surface;
+    const grip = surface("grip");
+    assert.ok(grip?.type === "line");
+    assert.equal(grip.radius, 0.02);
+    for (const [id, y, z] of [["way", 1, 0], ["short", 0, -0.1], ["deep", 0, -0.15]] as const) {
+      const patch = surface(id);
+      assert.ok(patch?.type === "patch", id);
+      assert.deepEqual(patch.frame?.position, { x: 0, y, z }, id);
+    }
+  } finally {
+    compiler.close();
+  }
 });

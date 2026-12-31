@@ -1,6 +1,6 @@
 import type { IAutoMovieRig } from "@automovie/interface";
 
-import { AutoMovieGeometryDependency as Dependency } from "../../composition/AutoMovieGeometryDependency";
+import { AutoMovieGeometryDependency } from "../../composition/AutoMovieGeometryDependency";
 import { IDENTITY } from "./IDENTITY";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigNames } from "./IRigNames";
@@ -105,7 +105,7 @@ export function orderRigLinks(
     (joint: number): readonly number[] =>
       joint < 0 ? [] : [names.frames.get(rig.joints![joint]!.parent)!.index],
   );
-  const rings: readonly number[] = Dependency.couple(parents);
+  const rings: readonly number[] = AutoMovieGeometryDependency.couple(parents);
   const isRing = (link: number): boolean => rings[link] === link &&
     (parents[link]!.includes(link) ||
     rings.indexOf(link, link + 1) >= 0);

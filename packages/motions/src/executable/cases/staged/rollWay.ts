@@ -11,7 +11,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { beat } from "../../../internal/whole-body/beat";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
@@ -88,13 +88,13 @@ export namespace rollWay {
   }
 
   /** The trunk is level within some degrees. */
-  export function level(when: seen.IWhen, degrees: number = 20): IAutoMovieStagingStatement {
-    return seen.leans("hips", "neck", AXES.up, when, { least: 90 - degrees, most: 90 + degrees });
+  export function level(when: bodySeen.IWhen, degrees: number = 20): IAutoMovieStagingStatement {
+    return bodySeen.leans("hips", "neck", AXES.up, when, { least: 90 - degrees, most: 90 + degrees });
   }
 
   /** One shoulder lies under the other one. */
-  export function onSide(side: "left" | "right", when: seen.IWhen): IAutoMovieStagingStatement {
-    return seen.past(`${otherOf(side)}UpperArm`, `${side}UpperArm`, AXES.up, when, { least: limbs.metre(0.2) });
+  export function onSide(side: "left" | "right", when: bodySeen.IWhen): IAutoMovieStagingStatement {
+    return bodySeen.past(`${otherOf(side)}UpperArm`, `${side}UpperArm`, AXES.up, when, { least: limbs.metre(0.2) });
   }
 }
 

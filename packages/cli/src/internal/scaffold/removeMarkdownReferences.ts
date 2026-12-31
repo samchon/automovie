@@ -1,5 +1,5 @@
 /**
- * Remove one-line authored `@reference` comments outside Markdown fences,
+ * Remove one-line source notes outside Markdown fences,
  * without changing fenced Markdown samples.
  *
  * Follow CommonMark 0.31.2 §§2.1 and 4.5 for line endings and code fences.
@@ -26,7 +26,7 @@ export function removeMarkdownReferences(markdown: string): string {
       kept.push(line);
       continue;
     }
-    if (/^<!-- @reference (?:(?!-->)[^\r\n])+ -->[ \t]*$/u.test(content)) {
+    if (/^<!-- (?:Source:|@reference) (?:(?!-->)[^\r\n])+ -->[ \t]*$/u.test(content)) {
       dropBlank = previousBlank;
       continue;
     }

@@ -15,11 +15,12 @@ import { channel, type Channel } from "node:diagnostics_channel";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import { takeSequence } from "../test/takeSequence";
 import { takeStaging } from "../test/takeStaging";
+import { MOTION_TAKE_COMMAND } from "./MOTION_TAKE_COMMAND";
 import { openMotionTake } from "./openMotionTake";
 import { prepareMotionTake } from "./prepareMotionTake";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
@@ -103,6 +104,37 @@ async function refuses(
 }
 
 describe("prepareMotionTake", () => {
+  test("reports a retained cut without saving a refused selection", async () => {
+    await withProduction(async (root) => {
+      const output = vi.spyOn(console, "log").mockImplementation(() => {});
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const code = await MOTION_TAKE_COMMAND.run({
+          root, args: ["save", "src/take.mjs", "takes/no.json", "99"],
+          executable: "automovie", signal: new AbortController().signal,
+        });
+        assert.equal(code, 1);
+        assert.ok(errors.mock.calls.length > 0);
+        assert.deepEqual(await fs.readdir(path.join(root, "takes")), []);
+        assert.deepEqual(output.mock.calls.map(([line]) => JSON.parse(line)), [
+          { success: false, cut: { sequenceId: "film", duration: 4 } },
+        ]);
+        output.mockClear();
+        errors.mockClear();
+        assert.equal(await MOTION_TAKE_COMMAND.run({
+          root, args: ["branch", "src/take.mjs", "takes/no.json"],
+          executable: "automovie", signal: new AbortController().signal,
+        }), 1);
+        assert.equal(output.mock.calls.length, 0);
+        assert.equal(JSON.parse(errors.mock.calls[0]![0]).path, "$input.create.mode");
+        assert.deepEqual(await fs.readdir(path.join(root, "takes")), []);
+      } finally {
+        output.mockRestore();
+        errors.mockRestore();
+      }
+    });
+  });
+
   test("admits a take at the selected instant, then admits the same take from its published artifact", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const props: Input = {

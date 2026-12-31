@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { larger } from "../authored-measures/larger";
 import { sitting } from "../contact-surfaces/sitting";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
@@ -24,9 +25,9 @@ export function declareSurcingle(
   const { radius, segments, seatSize, ahead: z } = surcingle;
   const own = d.fit.surcingle;
   const quiet = { color: d.colors.surcingle, share: 0 } as const;
-  const foreGrip: number = grip / 2;
-  const aftGrip: number = -grip / 2;
-  const onTop = (x: number, y: number, ahead: number) =>
+  const foreGrip = MEASURE.times(0.5, grip);
+  const aftGrip = MEASURE.times(-0.5, grip);
+  const onTop = (x: ITackForm.Bound<number>, y: number, ahead: ITackForm.Bound<number>) =>
     ({
       part: "surcingle",
       align: { y: "max" },
@@ -70,9 +71,9 @@ export function declareSurcingle(
             },
           }) as const,
       ),
-      ...declareBars(
-        HARNESS_SIDES.flatMap(([side, sign]): IBarRow[] => {
-          const x: number = sign * surcingle.spread / 2;
+      ...declareBars<string>(
+        HARNESS_SIDES.flatMap(([side, sign]): ITackForm.Bound<IBarRow>[] => {
+          const x = MEASURE.times(sign, MEASURE.times(0.5, surcingle.spread));
           const aft = onTop(x, rise, aftGrip);
           const fore = onTop(x, rise, foreGrip);
           return [
@@ -135,7 +136,7 @@ export function declareSurcingle(
               axes: "model",
               facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
             },
-            aperture: 2 * own.grip,
+            aperture: MEASURE.times(2, own.grip),
             length: grip,
           }) as const,
       ),
@@ -150,7 +151,7 @@ export function declareSurcingle(
         at: {
           part: "pad",
           align: { y: "max", z: "max" },
-          offset: { z: -own.seat },
+          offset: { z: MEASURE.times(-1, own.seat) },
         },
         depth: seatSize,
         width,

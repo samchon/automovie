@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -48,8 +48,8 @@ for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
     const base = acceptStaged(layBase(timed));
     const middle: number = until / 2;
     const coefficients: Float64Array = new Float64Array(8);
-    Cubic.writeCubicPiece(coefficients, 0, middle, 0, 0, 0, SWINGS);
-    Cubic.writeCubicPiece(coefficients, 4, middle, 0, SWINGS, 0, 0);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 0, middle, 0, 0, 0, SWINGS);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4, middle, 0, SWINGS, 0, 0);
     const below: IMovement = acceptStaged(playMovement(timed, {
       ...base, led: [], corrections: [], masses: [],
       stated: base.stated.map((one) => ({
@@ -89,7 +89,7 @@ for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
         return (leaves ? -1 : 1) * length * over * (2 * SINKS - 3 * SLOWS * over);
       };
       const swings: Float64Array = new Float64Array(4);
-      Cubic.writeCubicPiece(swings, 0, END, 0, SWINGS, 0, SWINGS);
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(swings, 0, END, 0, SWINGS, 0, SWINGS);
       const timed = timeStaging({
         ...TRIAL_SETTING, id: "stretched", end: atMoment("end"),
         bodies: [placeBody("limb", createReachRig("limb", ["x", "x"], length, 0), {}, true)],
@@ -100,7 +100,7 @@ for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
       });
       const base = acceptStaged(layBase(timed));
       const coefficients: Float64Array = new Float64Array(12);
-      Cubic.writeCubicPiece(coefficients, 8, END, -highAt(0), -speedAt(0), -highAt(END), -speedAt(END));
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 8, END, -highAt(0), -speedAt(0), -highAt(END), -speedAt(END));
       const interval = { start: 0, end: END };
       const below: IMovement = acceptStaged(playMovement(timed, {
         ...base, led: [{ body: 0, interval }], corrections: [], masses: [],
@@ -157,7 +157,7 @@ for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
         const speedAt = (over: number): number => sign * sinks * (1 + 2 * gains * over) / (1 + gains) / until;
         const [first, last] = leaves ? [0, 1] : [1, 0];
         const coefficients: Float64Array = new Float64Array(12);
-        Cubic.writeCubicPiece(coefficients, 8, until, -highAt(first!), -speedAt(first!), -highAt(last!), -speedAt(last!));
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 8, until, -highAt(first!), -speedAt(first!), -highAt(last!), -speedAt(last!));
         const interval = { start: 0, end: until };
         const base = acceptStaged(layBase(timed));
         const below: IMovement = acceptStaged(playMovement(timed, {
@@ -203,7 +203,7 @@ test("a first split of a stretched limb reuses its prior endpoint join without r
   });
   const base = acceptStaged(layBase(timed));
   const coefficients: Float64Array = new Float64Array(12);
-  Cubic.writeCubicPiece(coefficients, 8, END, -highAt(0), -speedAt(0), -highAt(END), -speedAt(END));
+  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 8, END, -highAt(0), -speedAt(0), -highAt(END), -speedAt(END));
   const interval = { start: 0, end: END };
   const below: IMovement = acceptStaged(playMovement(timed, {
     ...base, led: [{ body: 0, interval }], corrections: [], masses: [],

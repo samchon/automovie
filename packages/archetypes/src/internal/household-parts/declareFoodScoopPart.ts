@@ -1,18 +1,29 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import type { AutoMovieArchetypePetBowl } from "../models/props/household/AutoMovieArchetypePetBowl";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { carvedForm } from "../detail-forms/carvedForm";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { vesselPiece } from "../object-parts/vesselPiece";
 import { PET_BOWL_COLORS } from "../pet-bowl/PET_BOWL_COLORS";
 
 type Measure = IObjectPart.Measure;
+
+/** Thin where the thumb lies before the cup, and round at its end. */
+const HANDLE = carvedForm("z", [
+  [0, 1, 1, 3],
+  [0.12, 0.7, 0.86, 3],
+  [0.36, 0.66, 0.9, 3],
+  [0.56, 1, 1, 3],
+  [0.88, 1, 1, 3],
+  [0.97, 0.8, 0.8, 2.6],
+  [1, 0.5, 0.44],
+]);
 
 /** A scoop on the floor of its cup, its flat handle level with the rim along `+Z`. */
 export function declareFoodScoopPart(
@@ -58,12 +69,7 @@ export function declareFoodScoopPart(
           to: { part: null, offset: { z: straight } },
           end: thick,
         },
-        volume: product<string>(
-          Math.PI,
-          across,
-          thick,
-          sum<string>(straight, scaled<string>(2 / 3, thick)),
-        ),
+        drawing: HANDLE,
       },
     },
     sites: {

@@ -154,9 +154,10 @@ export function prepareHumanAppearanceMount(
         browFindings = findings;
       }
       if (draw !== undefined) {
-        hairFindings = [...(settled?.findings ?? []), ...(draw?.crop.findings ?? [])];
         hair.show(draw);
-        shade.show(draw?.crop ?? null);
+        hairFindings = [
+          ...(settled?.findings ?? []), ...(draw?.crop.findings ?? []), ...shade.show(draw),
+        ];
       }
       hair.detail(distance);
       shownHair = scalp;

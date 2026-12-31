@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { ILevelPoint } from "./ILevelPoint";
 import type { ILevelRegion } from "./ILevelRegion";
 import type { IRegionReserve } from "./IRegionReserve";
@@ -10,10 +12,11 @@ import type { IRegionReserve } from "./IRegionReserve";
  *   border.
  */
 export function measureRegionReserve(
-  { sides, corners }: ILevelRegion,
+  region: ILevelRegion,
   place: ILevelPoint,
   rounding: number | (() => number),
 ): IRegionReserve {
+  const { sides } = region;
   let best: IRegionReserve = { reserve: Infinity, x: 1, z: 0, side: -1 };
   for (const [side, { x, z, most }] of sides.entries()) {
     const reserve: number = most - x * place.x - z * place.z;
@@ -28,31 +31,33 @@ export function measureRegionReserve(
   // The nearest place is the one square to a side, if the region reaches it, or a corner.
   let away: number = Infinity;
   let nearest: IRegionReserve = best;
+  const limiting = sides[best.side]!;
   for (const [side, { x, z, most }] of sides.entries()) {
     const distance: number = x * place.x + z * place.z - most;
-    const below: ILevelPoint = {
-      x: place.x - x * distance,
-      z: place.z - z * distance,
-    };
-    if (
-      distance <= 0 ||
-      distance >= away ||
-      sides.some((other) => other.x * below.x + other.z * below.z > other.most + near)
-    )
-      continue;
+    if (distance <= 0 || distance >= away) continue;
+    const px: number = place.x - x * distance;
+    const pz: number = place.z - z * distance;
+    // Every foot must satisfy the most violated side. Test it first,
+    // using exactly the same rounding allowance as for the other sides.
+    if (limiting.x * px + limiting.z * pz > limiting.most + near) continue;
+    let inside: boolean = true;
+    for (const other of sides)
+      if (other !== limiting && other.x * px + other.z * pz > other.most + near) {
+        inside = false;
+        break;
+      }
+    if (!inside) continue;
     away = distance;
     nearest = { reserve: -distance, x, z, side };
   }
-  for (const corner of corners) {
-    const [x, z]: readonly [number, number] = [
-      place.x - corner.x,
-      place.z - corner.z,
-    ];
-    const distance: number = Math.sqrt(x * x + z * z);
+  for (const corner of region.corners) {
+    const x: number = place.x - corner.x;
+    const z: number = place.z - corner.z;
+    const distance: number = AutoMovieGeometryMath.hypot(x, z);
     if (distance >= away) continue;
+    if (distance === 0) return { ...best, reserve: 0 };
     away = distance;
-    nearest =
-      { reserve: -distance, x: (place.x - corner.x) / distance, z: (place.z - corner.z) / distance, side: best.side };
+    nearest = { reserve: -distance, x: x / distance, z: z / distance, side: best.side };
   }
   return nearest;
 }

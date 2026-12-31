@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import type { AutoMovieArchetypeFaceMask } from "../models/props/equipment/AutoMovieArchetypeFaceMask";
 
 /** What each named mask is made as. */
 export const FACE_MASK_FORMS: Readonly<

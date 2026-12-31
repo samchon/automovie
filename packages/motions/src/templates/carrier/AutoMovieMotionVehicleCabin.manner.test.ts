@@ -35,7 +35,7 @@ const DESK: IAutoMovieRig = {
 };
 
 const deskOf = (who: Who): IAutoMovieStagingBody => ({
-  id: `desk of ${who}`, rig: DESK, fixed: true,
+  id: `desk of ${who}`, rig: { ...DESK, id: `desk of ${who}` }, fixed: true,
   start: { in: { type: "world" }, place: { position: placed(who, { x: 0, y: 0.9, z: 0.45 }), rotation: LEVEL }, values: [{ of: "barSlide", value: 0 }] },
 });
 const beat = (name: string, arrives: IAutoMovieStagingNumber) => ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [] });

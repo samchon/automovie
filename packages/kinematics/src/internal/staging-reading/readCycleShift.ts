@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
@@ -39,7 +39,7 @@ function read(
 ): ICycleShift | null {
   const { shift } = entry.node as IAutoMovieStagingCycle;
   if (shift === undefined) return null;
-  const segments: Reading.ReadingPath = [...entry.segments, "shift"];
+  const segments: AutoMovieGeometryRigReadingOperations.ReadingPath = [...entry.segments, "shift"];
   const held: IAutoMovieResolvedFrame | null = resolveFrame(
     entryFrameNames(reading, entry),
     reading.report,
@@ -47,7 +47,7 @@ function read(
     readFrame(reading, entry, [...segments, "in"], shift.in),
   );
   if (
-    Reading.checkRotation(reading.report, [...segments, "by", "rotation"], shift.by.rotation) === false ||
+    AutoMovieGeometryRigReadingOperations.checkRotation(reading.report, [...segments, "by", "rotation"], shift.by.rotation) === false ||
     held === null ||
     passes.length < 2
   )
@@ -62,18 +62,18 @@ function read(
         ),
       };
   const { root, offset } = splitFrame(held);
-  const steps: Map<number, ReturnType<typeof Rigid.prepareCompose>> = new Map();
+  const steps: Map<number, ReturnType<typeof AutoMovieGeometryRigidTransform.prepareCompose>> = new Map();
   return {
     root,
     move: (pass, own) => {
-      let step: ReturnType<typeof Rigid.prepareCompose> | undefined = steps.get(
+      let step: ReturnType<typeof AutoMovieGeometryRigidTransform.prepareCompose> | undefined = steps.get(
         pass,
       );
       if (step === undefined) {
-        const there: IAutoMovieRigidTransform = Rigid.prepareCompose(offset)(
+        const there: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(offset)(
           powerTransform(by, pass),
         );
-        step = Rigid.prepareCompose(Rigid.prepareCompose(there)(Rigid.inverse(offset)));
+        step = AutoMovieGeometryRigidTransform.prepareCompose(AutoMovieGeometryRigidTransform.prepareCompose(there)(AutoMovieGeometryRigidTransform.inverse(offset)));
         steps.set(pass, step);
       }
       return step(own);

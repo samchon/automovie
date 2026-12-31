@@ -15,7 +15,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { inclined } from "./inclined";
 import type { IStagedCase } from "./IStagedCase";
@@ -73,7 +73,7 @@ function walked(name: string, { walk = WALK, after = 0.4, things = () => [], doe
       // The hand is before the waist and gives way a little as the tip goes from side to side.
       propAct.keeps("hand stays ahead", BEGIN, propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), { x: -0.08, y: 0.05, z: 0.3 }), 0.5, NEARBY)),
       goesAlong({ id: "walks", from: at(STAGE_START.id, 0.3 + WALKS), ...walk }), does(walk),
-      ...STEPS.map((step) => seen.past(TIP, "sternum", outward(walk, step), `walks/land${step}`, { least: limbs.metre(0.15) })),
+      ...STEPS.map((step) => bodySeen.past(TIP, "sternum", outward(walk, step), `walks/land${step}`, { least: limbs.metre(0.15) })),
     ],
   });
 }

@@ -30,5 +30,8 @@ export function exportModel(
       clips,
       ...generation,
     }),
+    ...(props.jointMapping === undefined
+      ? {}
+      : { jointMappings: { [model.id]: props.jointMapping } }),
   };
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerFinding } from "../../errors/IAutoMovieCompilerFinding";
 import type { IAutoMoviePlaybackEvent } from "../../production/timeline/IAutoMoviePlaybackEvent";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
@@ -14,6 +15,9 @@ import type { IAutoMovieCaptureWindow } from "./IAutoMovieCaptureWindow";
 export interface IAutoMovieCaptureCompleteRecord {
   /** Written after the last file. */
   state: "complete";
+
+  /** Preparation and scheduling findings in edit order, once for the whole capture. */
+  readonly scheduleFindings?: readonly IAutoMovieCompilerFinding[];
 
   /** The subject's name, clock and raster. */
   subject: IAutoMovieCaptureSubject.IIdentity;

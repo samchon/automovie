@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import type { AutoMovieArchetypeStageWeaponProp } from "../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 
 const PLAIN = { color: "#55516d", axe: false, sideBlade: false } as const;
 

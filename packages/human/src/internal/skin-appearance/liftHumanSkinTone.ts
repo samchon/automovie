@@ -19,6 +19,7 @@ import { decodeHumanSrgb } from "./decodeHumanSrgb";
  * @param lift Largest ratio of the marks per channel, at least one.
  * @param wall Colour and triangles of the surface that carries one colour of its
  *   own, or null.
+ * @param lip Vermilion that exceeds ordinary skin in at least one channel.
  * @returns The new base, vertex colours, wall colour and the room for the image.
  */
 export function liftHumanSkinTone(
@@ -27,6 +28,7 @@ export function liftHumanSkinTone(
   corners: ArrayLike<number>,
   lift: readonly [number, number, number],
   wall: { readonly color: readonly number[]; readonly triangles: Uint8Array } | null,
+  lip: { readonly ratio: readonly number[]; readonly triangles: Uint8Array } | null = null,
 ): {
   readonly base: [number, number, number];
   readonly factors: Float32Array;
@@ -38,15 +40,29 @@ export function liftHumanSkinTone(
     snap(lift[1]),
     snap(lift[2]),
   ];
-  const own: Float32Array = new Float32Array(factors.length);
-  const risen: Float32Array = new Float32Array(factors.length);
+  // A lip may cross a triangle without touching its vertices. Give all three
+  // corners room and divide it out on their neighbouring triangles too.
+  const local: Uint8Array | null = lip && new Uint8Array(factors.length / 3);
+  const limit: readonly number[] = lip === null ? full : lift.map((rise, c) =>
+    snap(rise * Math.max(1, lip.ratio[c]!)),
+  );
+  if (lip && local)
+    for (let t: number = 0; t < lip.triangles.length; ++t)
+      if (lip.triangles[t])
+        for (let k: number = 0; k < 3; ++k) local[corners[3 * t + k]!] = 1;
+  const lipsOnly: boolean = local !== null && Math.max(...full) === 1;
   const raised: Float32Array = new Float32Array(factors.length);
-  const most: [number, number, number] = [0, 0, 0];
+  // For the lips alone, interpolate the two sets of vertex factors directly.
+  // Their bases are constant per channel and need no full-body copies.
+  const own: Float32Array = lipsOnly ? factors : new Float32Array(factors.length);
+  const risen: Float32Array = lipsOnly ? raised : new Float32Array(factors.length);
+  const most: [number, number, number] = lipsOnly ? [...base] : [0, 0, 0];
   for (let i: number = 0; i < factors.length; ++i) {
     const c: number = i % 3;
     const color: number = base[c]! * factors[i]!;
-    own[i] = color;
-    risen[i] = color * room(color, full[c]!);
+    if (!lipsOnly) own[i] = color;
+    const peak: number = local?.[(i / 3) | 0] ? limit[c]! : full[c]!;
+    risen[i] = color * room(color, peak);
     raised[i] = risen[i]!;
     most[c] = Math.max(most[c]!, raised[i]!);
   }
@@ -63,7 +79,9 @@ export function liftHumanSkinTone(
   for (let c: number = 0; c < 3; ++c) {
     most[c] = Math.min(1, Math.max(most[c]!, lifted?.[c] ?? 0));
     for (let i: number = c; i < raised.length; i += 3)
-      raised[i] = Math.min(1, raised[i]! / most[c]!);
+      raised[i] = lipsOnly && most[c] === base[c] && local?.[(i / 3) | 0] === 0
+        ? factors[i]!
+        : Math.min(1, raised[i]! / most[c]!);
   }
   return {
     base: most,
@@ -71,6 +89,10 @@ export function liftHumanSkinTone(
     wall: lifted,
     headroom: {
       full,
+      ...(lipsOnly && {
+        touches: (t: number): boolean =>
+          !!(local![corners[3 * t]!] || local![corners[3 * t + 1]!] || local![corners[3 * t + 2]!]),
+      }),
       read(triangle, weights, out): void {
         if (wall !== null && wall.triangles[triangle] === 1) {
           for (let c: number = 0; c < 3; ++c) out[c] = wallRise![c]!;
@@ -86,7 +108,8 @@ export function liftHumanSkinTone(
             high += weight * risen[at]!;
             low += weight * own[at]!;
           }
-          out[c] = Math.max(1, Math.min(full[c]!, high / low));
+          const rise: number = lipsOnly ? (high * most[c]!) / (low * base[c]!) : high / low;
+          out[c] = Math.max(1, Math.min(limit[c]!, rise));
         }
       },
     },

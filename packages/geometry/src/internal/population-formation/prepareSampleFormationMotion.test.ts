@@ -6,6 +6,7 @@ import type {
   IAutoMovieFormationMotionState,
 } from "@automovie/interface";
 
+import { watchMath } from "../test/watchMath";
 import { prepareSampleFormationMotion } from "./prepareSampleFormationMotion";
 
 function state(x: number, facingOffsetDeg: number, lateral: number): IAutoMovieFormationMotionState {
@@ -71,5 +72,49 @@ describe("prepareSampleFormationMotion", () => {
     assert.deepEqual(read(7).reform, { fromLayout: COLUMN, layout: ARC, progress: 0.5 });
     assert.deepEqual(read.sample(7).arrangement, { index: 1, progress: 0.5 });
     assert.equal(read.sample(0.5).arrangement, null);
+  });
+
+  test("holds each cue back until all before it have passed", () => {
+    const go = (
+      id: string, start: number, end: number, from: number, to: number, easing: IAutoMovieFormationMotion["easing"],
+    ): IAutoMovieFormationMotion => ({ id, formation: "unit", start, end, easing, from: state(from, 0, 1), to: state(to, 0, 1) });
+    // The step and the last cue start together, and the id puts the step first.
+    const x = prepareSampleFormationMotion(
+      [go("c", 2, 3, 8, 10, "easeIn"), go("b", 2, 4, 4, 8, "step"), go("a", 0, 2, 0, 4, "linear"), go("d", 6, 8, 10, 18, "easeIn")],
+      "unit",
+    );
+    for (const [t, want] of [
+      [-1, 0], [0, 0], [1, 2], [2, 4], [3, 4],
+      // The step ends, and the cue under it has already ended.
+      [4, 10], [6, 10], [7, 12], [8, 18], [9, 18],
+    ] as const)
+      assert.equal(x(t).translation.x, want, `at ${t}`);
+  });
+
+  test("answers the motion and the arrangement of a second with one search", () => {
+    const layouts: readonly IAutoMoviePopulationLayout[] = [COLUMN, ARC];
+    for (const count of [16, 32]) {
+      const motion = prepareSampleFormationMotion(
+        Array.from({ length: count }, (_, i) =>
+          cue(`c${String(i).padStart(2, "0")}`, 3 * i, state(i, 0, 1), state(i + 1, 0, 1), layouts[i % 2])),
+        "unit",
+      );
+      const bound: number = Math.log2(count) + 1;
+      for (const i of [0, count / 2, count - 1]) {
+        const t: number = 3 * i + 1;
+        let found: ReturnType<typeof motion.sample> | undefined;
+        const midpoints: number = watchMath("floor", (): void => void (found = motion.sample(t))).length;
+        assert.ok(midpoints > 0 && midpoints <= bound, `${midpoints} midpoints`);
+        assert.equal(found!.motion.translation.x, i + 0.5);
+        assert.deepEqual(found!.arrangement, { index: i, progress: 0.5 });
+        assert.equal(found!.motion.reform!.layout, layouts[i % 2]);
+        // The two asked apart search twice.
+        const apart: number = watchMath("floor", (): void => {
+          motion(t);
+          motion.sample(t);
+        }).length;
+        assert.ok(apart > bound, `${apart} midpoints`);
+      }
+    }
   });
 });

@@ -46,6 +46,24 @@ export async function checkPhotoEdits(page: Page, timeout: number): Promise<void
   await bound.getByText("1.00 px", { exact: true }).waitFor({ timeout });
   // The 75 px height from the floor at 124 falls one row above 50.
   await bound.getByText("-1.00 px", { exact: true }).waitFor({ timeout });
+  // Cancel as soon as the page offers the action, even if the compiler is still loading.
+  const surface = page.getByRole("button", { name: "Measure regenerated surface" });
+  await surface.evaluate((button) => {
+    const section = button.closest("details")!;
+    const changes = new MutationObserver(() => {
+      const cancel = Array.from(section.querySelectorAll("button"))
+        .find((item) => item.textContent === "Cancel surface check");
+      if (cancel) {
+        changes.disconnect();
+        cancel.click();
+        section.dataset.cancelled = "true";
+      }
+    });
+    changes.observe(section, { childList: true, subtree: true, characterData: true });
+  });
+  await surface.click({ timeout });
+  await page.locator('details[data-cancelled="true"]').getByRole("button", { name: "Measure regenerated surface" })
+    .waitFor({ timeout });
   await evidence.selectOption("surface");
   await measure.click();
   await waist.getByText(/280\.0 mm/).waitFor({ timeout });

@@ -19,7 +19,15 @@ export function groupPairs(
   errors: StagedFinding[],
 ): readonly IRelationGroup[] {
   const joined: Map<string, { readonly pairs: IRelationPair[]; readonly coordinates: IRelationCoordinates }> = new Map();
+  const byLinks = new Map<string, IRelationPair[]>();
   for (const pair of ask.pairs) {
+    const first = pair.a.link, last = pair.b.link;
+    const links = first <= last ? `${first}/${last}` : `${last}/${first}`;
+    const seen = byLinks.get(links);
+    if (seen) {
+      seen.push(pair);
+      continue;
+    }
     const coordinates: IRelationCoordinates = findRelationCoordinates(
       rig,
       pair.a.link,
@@ -30,8 +38,10 @@ export function groupPairs(
     const known: { readonly pairs: IRelationPair[] } | undefined = joined.get(
       key,
     );
-    if (known === undefined) joined.set(key, { pairs: [pair], coordinates });
-    else known.pairs.push(pair);
+    const pairs = known?.pairs ?? [];
+    if (known === undefined) joined.set(key, { pairs, coordinates });
+    pairs.push(pair);
+    byLinks.set(links, pairs);
   }
   return [...joined.values()].map(({ pairs, coordinates }): IRelationGroup => {
     const box: IRigBox | IRelationLack = prepareRigBox(

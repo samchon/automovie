@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Numerical data and contact blocks in column and row order. */
 export interface IBoundedValues {
@@ -17,6 +17,6 @@ export interface IBoundedValues {
   readonly corners: readonly {
     readonly first: number;
     readonly contact: number;
-    readonly normal: Vector | null;
+    readonly normal: IAutoMovieVector3 | null;
   }[];
 }

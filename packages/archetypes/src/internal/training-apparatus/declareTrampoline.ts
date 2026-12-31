@@ -2,10 +2,10 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLine,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import type { AutoMovieArchetypeTrampoline } from "../models/gym/AutoMovieArchetypeTrampoline";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
@@ -85,6 +85,7 @@ export function declareTrampoline(
   ] as const;
   const { cloth } = params;
   const { radius } = params.springs;
+  const index = { dimension: "{spring}" } as const;
   const springs = (
     [
       { name: "left", from: { x: "max", z: "min" }, to: { x: "max", z: "max" }, out: { x: 1, z: 0 }, count: params.springs.side },
@@ -92,42 +93,58 @@ export function declareTrampoline(
       { name: "front", from: { x: "min", z: "max" }, to: { x: "max", z: "max" }, out: { x: 0, z: 1 }, count: params.springs.end },
       { name: "back", from: { x: "min", z: "min" }, to: { x: "max", z: "min" }, out: { x: 0, z: -1 }, count: params.springs.end },
     ] as const
-  ).flatMap(({ name, from, to, out, count }) =>
-    Array.from({ length: count }, (
-      _,
-      index,
-    ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeTrampoline.Dimension> => ({
-      id: `spring-${name}-${index + 1}`,
-      color: colors.springs,
-      radius,
-      from: {
-        part: "bed",
-        align: { ...from, y: "max" },
-        spread: { to: { part: "bed", align: { ...to, y: "max" } }, index, count },
-        // Its hook holds the bed's hem, a coil's radius in from the edge.
-        offset: { x: -out.x * radius, z: -out.z * radius },
+  ).map(({ name, from, to, out, count }): IAutoMovieModelDeclaration.IGroup<AutoMovieArchetypeTrampoline.Dimension> => {
+    const side = name === "left" || name === "right";
+    return {
+      index: "spring",
+      count: {
+        name: side ? "sideSprings" : "endSprings",
+        value: count,
+        least: 2,
+        reason: "Each hem has a spring at both of its corners.",
+        budget: {
+          total: 0x7fff_ffff,
+          peer: { value: side ? params.springs.end : params.springs.side, least: 2 },
+        },
       },
-      // Straight out at rest, on the axis of the rail.
-      to: {
-        part: null,
-        spread: {
-          course: {
-            type: "line",
-            along: out.x === 0 ? "x" : "z",
-            align: "center",
-            length: out.x === 0 ? width : length,
+      each: {
+        lines: [{
+          id: `spring-${name}-{spring.next}`,
+          color: colors.springs,
+          radius,
+          from: {
+            part: "bed",
+            align: { ...from, y: "max" },
+            spread: { to: { part: "bed", align: { ...to, y: "max" } }, index, count },
+            // Its hook holds the bed's hem, a coil's radius in from the edge.
+            offset: {
+              x: scaled<AutoMovieArchetypeTrampoline.Dimension>(scaled<never>(-1, out.x), radius),
+              z: scaled<AutoMovieArchetypeTrampoline.Dimension>(scaled<never>(-1, out.z), radius),
+            },
           },
-          index,
-          count,
-        },
-        offset: {
-          x: { operator: "*", left: out.x, right: { operator: "+", left: half.x, right: inset } },
-          y: height,
-          z: { operator: "*", left: out.z, right: { operator: "+", left: half.z, right: inset } },
-        },
+          // Straight out at rest, on the axis of the rail.
+          to: {
+            part: null,
+            spread: {
+              course: {
+                type: "line",
+                along: out.x === 0 ? "x" : "z",
+                align: "center",
+                length: out.x === 0 ? width : length,
+              },
+              index,
+              count,
+            },
+            offset: {
+              x: { operator: "*", left: out.x, right: { operator: "+", left: half.x, right: inset } },
+              y: height,
+              z: { operator: "*", left: out.z, right: { operator: "+", left: half.z, right: inset } },
+            },
+          },
+        }],
       },
-    })),
-  );
+    };
+  });
   return {
     type: "model", location: params.location, id: params.id ?? "trampoline",
     name: "trampoline",
@@ -195,7 +212,7 @@ export function declareTrampoline(
       { parts: ["leg-3", "rail-left", "rail-back"], depth: railRadius },
       { parts: ["leg-4", "rail-right", "rail-back"], depth: railRadius },
     ],
-    lines: springs,
+    groups: springs,
     joints:
       cloth === undefined
         ? [
@@ -231,7 +248,7 @@ export function declareTrampoline(
           facing: { out: { x: 0, y: 1, z: 0 }, along },
         },
         width: run,
-        depth: 4 * radius,
+        depth: scaled<AutoMovieArchetypeTrampoline.Dimension>(4, radius),
       })),
     ]),
     physics: { mass, material: "steel" },

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
+import { AutoMovieArchetypeWoodStock } from "../../templates/props/tool/AutoMovieArchetypeWoodStock";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -11,7 +11,7 @@ const board = (
     Record<AutoMovieArchetypeWoodStock.BoardDimension, number>
   > = {},
 ) =>
-  AutoMovieArchetypeWoodStock.create({
+  AutoMovieArchetypeWoodStock.part({
     kind: "board",
     ...REFERENCE.board,
     ...changes,
@@ -22,7 +22,7 @@ const sawhorse = (
     Record<AutoMovieArchetypeWoodStock.SawhorseDimension, number>
   > = {},
 ) =>
-  AutoMovieArchetypeWoodStock.create({
+  AutoMovieArchetypeWoodStock.part({
     kind: "sawhorse",
     ...REFERENCE.sawhorse,
     ...changes,
@@ -132,12 +132,12 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
   "wood-stock-board-without-places": {
     create: () => {
       const { length, width, thickness, mass } = REFERENCE.board;
-      return AutoMovieArchetypeWoodStock.create({
+      return AutoMovieArchetypeWoodStock.part({
         kind: "board",
         length,
         width,
         thickness,
-        mass,
+        kg: mass,
       });
     },
     promises: [MASS_PROMISE, facingPromise("measureEnd", "x", 0)],

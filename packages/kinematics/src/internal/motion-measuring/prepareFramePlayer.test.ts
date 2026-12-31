@@ -20,6 +20,7 @@ import { playStated } from "../test/playStated";
 import { createContext } from "./createContext";
 import { laidFrame } from "./laidFrame";
 import { prepareFramePlayer } from "./prepareFramePlayer";
+import { prepareFrameReaders } from "./prepareFrameReaders";
 
 const BLOCK: IAutoMovieRig = {
   type: "rig",
@@ -30,6 +31,26 @@ const BLOCK: IAutoMovieRig = {
 };
 
 describe("prepareFramePlayer caching and bounded heldCache guards", (): void => {
+  test("a report emits sweeps only for the selected body with and without mass", () => {
+    for (const size of [8, 16]) {
+      const { motion } = playStated({
+        end: 1,
+        bodies: Array.from({ length: size }, (_, i) => ({ id: "box" + i, rig: BLOCK, place: [i, 0, 0] })),
+        statements: [],
+      });
+      const select = prepareFrameReaders(motion, null);
+      const last = size - 1;
+      for (const roots of [null, Int32Array.of(last)]) {
+        const read = select(motion, new Set([last]), roots);
+        for (const side of ["right", "left"] as const) {
+          const { sweeps } = read(0.5, side);
+          assert.equal(sweeps[last]!.frames[0], last);
+          assert.deepEqual(Object.keys(sweeps), [String(last)]);
+        }
+      }
+    }
+  });
+
   test("prepares once, reuses canonical held frame across N reads, skips out-of-range sweeps, and never caches non-canonical frames", (): void => {
     const played = playStated({
       end: 2,
@@ -351,4 +372,200 @@ test("one report can read a held body after a nested delay threw", () => {
   const answer = player.place(frames, 1.5, "right");
   assert.ok(!("type" in answer));
   assert.equal(answer[0]!.at.position.x, 0.75);
+});
+
+test("unread body root or carried holder returns open instead of silent placeholder pose", () => {
+  const source = partedLoad();
+  // Crate (body 1) moves on [0, 1] and is carried by floor/carrier (body 0) on [0, 0.5].
+  // Marking body 1's root unread on [0, 1] must return open on body 1's frame.
+  const crateFrame = [linkFrame(1, 0)];
+  const unreadRoot: IAutoMovieStagedMotion = {
+    ...source.motion,
+    unread: [{ body: 1, root: true, coordinates: new Int32Array(0), interval: { start: 0, end: 1 } }],
+  };
+  const rootBlocked = prepareFramePlayer(createContext({ ...source, motion: unreadRoot }, null), crateFrame)
+    .place(crateFrame, 0.25, "right");
+  assert.ok("type" in rootBlocked && rootBlocked.type === "open", "unread moving root must not clear frame placement");
+
+  // Positive control: unread only on [0.5, 1] still places cleanly on [0, 0.5) and blocks on [0.5, 1].
+  const partialUnread: IAutoMovieStagedMotion = {
+    ...source.motion,
+    unread: [{ body: 1, root: true, coordinates: new Int32Array(0), interval: { start: 0.5, end: 1 } }],
+  };
+  const partialPlayer = prepareFramePlayer(createContext({ ...source, motion: partialUnread }, null), crateFrame);
+  assert.ok(!("type" in partialPlayer.place(crateFrame, 0.25, "right")));
+  const blockedSecondHalf = partialPlayer.place(crateFrame, 0.75, "right");
+  assert.ok("type" in blockedSecondHalf && blockedSecondHalf.type === "open");
+
+  // Carrier unread check: when body 0 actively holds body 1 via relation 0 on [0, 0.5] and releases it
+  // to a free placement on [0.5, 1], marking body 0's root unread must block placing body 1 on [0, 0.5)
+  // while still allowing body 1 on [0.5, 1] once released.
+  const crateBody = source.motion.bodies[1]!;
+  const heldPlacements = [
+    { ...crateBody.placements[0]!, type: "held" as const, relation: 0, body: 0, link: 0 },
+    { ...crateBody.placements[1]!, type: "free" as const },
+  ];
+  const carrierUnread: IAutoMovieStagedMotion = {
+    ...source.motion,
+    bodies: [source.motion.bodies[0]!, { ...crateBody, placements: heldPlacements }],
+    unread: [{ body: 0, root: true, coordinates: new Int32Array(0), interval: { start: 0, end: 1 } }],
+  };
+  const carrierPlayer = prepareFramePlayer(createContext({ ...source, motion: carrierUnread }, null), crateFrame);
+  const heldBlocked = carrierPlayer.place(crateFrame, 0.25, "right");
+  assert.ok("type" in heldBlocked && heldBlocked.type === "open", "unread active carrier must block carried body placement");
+  // Positive control: after release at t=0.5, body 1 is no longer held by body 0.
+  assert.ok(!("type" in carrierPlayer.place(crateFrame, 0.75, "right")));
+
+  // Chain coordinate unread check: unread coordinate 0 on crate blocks distal link 2 while leaving root link 0 readable.
+  const coordUnread: IAutoMovieStagedMotion = {
+    ...source.motion,
+    unread: [{ body: 1, root: false, coordinates: Int32Array.of(0), interval: { start: 0, end: 1 } }],
+  };
+  const tipFrame = [linkFrame(1, 2)];
+  const coordBlocked = prepareFramePlayer(createContext({ ...source, motion: coordUnread }, null), tipFrame)
+    .place(tipFrame, 0.25, "right");
+  assert.ok("type" in coordBlocked && coordBlocked.type === "open", "unread ancestor joint coordinate must block distal link frame");
+  assert.ok(!("type" in prepareFramePlayer(createContext({ ...source, motion: coordUnread }, null), crateFrame)
+    .place(crateFrame, 0.25, "right")));
+});
+
+test("delayClock prepares its time index once before the first delayed read and skips prep when undemanded", (): void => {
+  const played = playStated({
+    end: 1,
+    instants: { turns: 0.1 },
+    statements: [],
+    bodies: [{
+      id: "cart",
+      rig: BLOCK,
+      place: {
+        kind: "place",
+        width: 3,
+        times: Float64Array.of(0, 0.1, 1),
+        coefficients: Float64Array.of(
+          0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          0.1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ),
+      },
+    }],
+  });
+  let instantReads = 0;
+  let eventReads = 0;
+  const motion: IAutoMovieStagedMotion = {
+    ...played.motion,
+    get instants() {
+      ++instantReads;
+      return played.motion.instants;
+    },
+    get events() {
+      ++eventReads;
+      return played.motion.events;
+    },
+  };
+  const plainFrames: readonly IAutoMovieResolvedFrame[] = [linkFrame(0, 0)];
+  const plainPlayer = prepareFramePlayer(createContext({ ...played, motion }, null), plainFrames);
+  assert.equal(instantReads, 0);
+  assert.equal(eventReads, 0);
+  for (let i = 0; i < 8; ++i) {
+    const placed = plainPlayer.place(plainFrames, i / 8, "right");
+    assert.ok(!("type" in placed));
+  }
+  assert.equal(instantReads, 0);
+  assert.equal(eventReads, 0);
+
+  const delayedFrames: readonly IAutoMovieResolvedFrame[] = [{
+    type: "derived",
+    rule: { type: "delayed", frame: { type: "body", body: "cart" }, seconds: 0.2 },
+    of: [linkFrame(0, 0)],
+    bodies: Int32Array.of(0),
+    statements: new Int32Array(0),
+    moment: -1,
+  }];
+  const delayedPlayer = prepareFramePlayer(createContext({ ...played, motion }, null), delayedFrames);
+  // Prepared once during prepareFramePlayer before the first read.
+  assert.equal(instantReads, 1);
+  assert.equal(eventReads, 1);
+  for (let i = 0; i < 16; ++i) {
+    const side = i % 2 === 0 ? "right" : "left";
+    const placed = delayedPlayer.place(delayedFrames, 0.3, side);
+    assert.ok(!("type" in placed));
+    assert.equal(placed[0]!.velocity!.linear.x, side === "right" ? -1 : 1);
+  }
+  // Zero rebuilds across all 16 reads.
+  assert.equal(instantReads, 1);
+  assert.equal(eventReads, 1);
+});
+
+test("prepareFramePlayer places simulated loose-site frames and reports open when unsimulated (#8048)", (): void => {
+  const cordRig: IAutoMovieRig = {
+    type: "rig",
+    id: "hanging-cord",
+    materials: [{ id: "hemp", friction: 0.5 }],
+    links: [{ id: "root", mass: null, solids: [] }],
+    loose: [{
+      type: "cord",
+      id: "cord",
+      closed: false,
+      rest: Float64Array.of(0, 0, 0, 0.2, 0, 0),
+      fixed: [{ link: "root", points: Uint32Array.of(0) }],
+      material: "hemp",
+      parts: ["cord"],
+      radius: 0.005,
+      density: 0.2,
+      stretch: 2000,
+      bend: 1e-4,
+      twist: 1e-4,
+      damping: 0.1,
+    }],
+    sites: [{
+      id: "tip",
+      on: { type: "loose", id: "cord", points: [{ index: 1, weight: 1 }], rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      surface: { type: "point" },
+    }],
+  };
+  const played = playStated({
+    end: 0.2,
+    bodies: [{ id: "rope", rig: cordRig, place: [0, 1, 0], fixed: true }],
+    statements: [],
+  });
+  const looseFrame: IAutoMovieResolvedFrame = {
+    type: "loose",
+    body: 0,
+    site: 0,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  // Positive control: simulated loose block on body 0 with tip sagging from y=0 to y=-0.05 in root frame (world y=0.95 < 0.999).
+  const simulatedMotion: IAutoMovieStagedMotion = {
+    ...played.motion,
+    bodies: [{
+      ...played.motion.bodies[0]!,
+      loose: [{
+        part: 0,
+        link: 0,
+        interval: { start: 0, end: 0.2 },
+        step: 0.1,
+        points: 2,
+        places: Float32Array.of(
+          0, 0, 0, 0.2, 0, 0,
+          0, 0, 0, 0.193, -0.05, 0,
+          0, 0, 0, 0.173, -0.1, 0,
+        ),
+        speeds: Float32Array.of(
+          0, 0, 0, 0, -0.5, 0,
+          0, 0, 0, -0.14, -0.5, 0,
+          0, 0, 0, -0.26, -0.5, 0,
+        ),
+        error: 0,
+        depth: 0,
+      }],
+    }],
+  };
+  const simPlayer = prepareFramePlayer(createContext({ ...played, motion: simulatedMotion }, null), [looseFrame]);
+  const placed = simPlayer.place([looseFrame], 0.1, "right");
+  assert.ok(!("type" in placed), "simulated loose site must place instead of returning open/untested");
+  assert.ok(placed[0]!.at.position.y < 0.999 && placed[0]!.at.position.y > 0.9, `expected sagging tip near 0.95, got ${placed[0]!.at.position.y}`);
+
+  // Negative control: unsimulated motion (no loose block) must still report open/missing loose points.
+  const unsimPlayer = prepareFramePlayer(createContext(played, null), [looseFrame]);
+  const missing = unsimPlayer.place([looseFrame], 0.1, "right");
+  assert.ok("type" in missing && missing.type === "open", "unsimulated loose site must remain open");
 });

@@ -15,6 +15,16 @@ import { timeStaging } from "../internal/test/trial/timeStaging";
 import { AutoMovieKinematicsStagingNaming } from "./AutoMovieKinematicsStagingNaming";
 
 describe("AutoMovieKinematicsStagingNaming", (): void => {
+  test("a relation names the cart and its crate in body order even with the crate first", () => {
+    const { staging } = timeStaging(createDrive([{
+      type: "relation", id: "rides", meet: "frames",
+      during: { type: "interval", from: atMoment("begin"), to: atMoment("end") },
+      a: onBody("crate", "under"), b: onBody("cart", "top"), hold: {},
+    }]));
+    const relation = staging.statements.find(({ statement }) => statement.id === "rides")!;
+    assert.deepEqual(AutoMovieKinematicsStagingNaming.bodiesOfStatement(staging.statements, relation), [0, 1]);
+  });
+
   test("names addresses, moments, durations, loose requests, statement bodies, and cycles deterministically across unrelated stagings", (): void => {
     for (const declared of [PERSON_LIFTS_STAGING, EXCAVATOR_DIGS_STAGING]) {
       const staging = acceptStaged(readStaged(declared));
@@ -29,11 +39,12 @@ describe("AutoMovieKinematicsStagingNaming", (): void => {
       assert.equal(new Set(durations).size, durations.length);
       assert.deepEqual(AutoMovieKinematicsStagingNaming.nameDurations(staging, moments), durations);
 
-      // nameAddress handles null and concrete statement addresses stably.
-      assert.equal(AutoMovieKinematicsStagingNaming.nameAddress(null), AutoMovieKinematicsStagingNaming.nameAddress(null));
+      // nameAddress handles null directly as "null" and concrete statement addresses stably across edit/restore.
+      assert.equal(AutoMovieKinematicsStagingNaming.nameAddress(null), "null");
       const firstAddr = staging.statements[0]!.address;
       const addrKey = AutoMovieKinematicsStagingNaming.nameAddress(firstAddr);
       assert.ok(addrKey.length > 0);
+      assert.notEqual(AutoMovieKinematicsStagingNaming.nameAddress({ ...firstAddr, passes: [1] }), addrKey);
       assert.equal(AutoMovieKinematicsStagingNaming.nameAddress(firstAddr), addrKey);
 
       // bodiesOfStatement returns unique ascending body numbers for every resolved statement.

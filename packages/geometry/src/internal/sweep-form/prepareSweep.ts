@@ -1,6 +1,7 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMeshSweep,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieSweepSection,
   IAutoMovieVector2,
@@ -8,9 +9,14 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { scaleByPowerOfTwo } from "../binary64/scaleByPowerOfTwo";
+import { shewchukCrossProduct } from "../binary64/shewchuk/shewchukCrossProduct";
+import { shewchukEstimate } from "../binary64/shewchuk/shewchukEstimate";
+import { uniformPredicateShift } from "../binary64/uniformPredicateShift";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { add, scale as scaleVector } from "../vectors/vector3";
+import { quaternionFromBasis } from "../rotation/rotationOperations/quaternionFromBasis";
+import * as vector3 from "../vectors/vector3";
 import type { IPreparedSweep } from "./IPreparedSweep";
 import type { ISweepPlace } from "./ISweepPlace";
 import { attemptSweep } from "./attemptSweep";
@@ -25,7 +31,8 @@ import { prepareSweepSpine } from "./prepareSweepSpine";
 export function prepareSweep(
   { sweep, columns, joints, deviation = DRAWN_DEVIATION }: Pick<IAutoMovieMeshSweep.IProps, "sweep" | "columns" | "joints" | "deviation">,
 ): IAutoMovieResult<IPreparedSweep, IAutoMovieGeometryError, null> {
-  const prepared = prepareSweepSpine(sweep.spine);
+  const fixed: boolean = sweep.orientation === "fixed";
+  const prepared = prepareSweepSpine(sweep.spine, fixed);
   if (!prepared.success) return prepared;
   const spine = prepared.value;
   const { stations } = sweep;
@@ -34,6 +41,8 @@ export function prepareSweep(
   if (columns !== undefined && (!Number.isSafeInteger(columns) || columns < 3))
     return refuseGeometry("mesh", "sweep mesh columns must be an integer of at least 3", { path: "$input.columns", value: columns });
   const holes: number = stations[0]!.holes?.length ?? 0;
+  let axes: Map<number, IAutoMovieQuaternion> | undefined;
+  let expansion: Float64Array | undefined;
   for (const [k, { at, holes: own = [], rotation }] of stations.entries()) {
     const path: string = `$input.sweep.stations[${k}]`;
     if (at < 0 || at > 1)
@@ -42,10 +51,18 @@ export function prepareSweep(
       return refuseGeometry("surface", `sweep station ${k} does not follow station ${k - 1}`, { path: `${path}.at`, value: at });
     if (own.length !== holes)
       return refuseGeometry("surface", `sweep station ${k} must declare the same ${holes} holes as station 0`, { path: `${path}.holes`, value: own });
-    if (
-      rotation &&
-      hypotBinary64(rotation.x, rotation.y, rotation.z, rotation.w) === 0
-    )
+    if (!rotation) continue;
+    if ("axes" in rotation) {
+      const a = scaleAxis(rotation.axes[0]);
+      const b = scaleAxis(rotation.axes[1]);
+      const z = a && b && stationNormal(a, b, expansion ??= new Float64Array(4));
+      if (!a || !z || (z.x === 0 && z.y === 0 && z.z === 0))
+        return refuseGeometry("surface", "sweep station axes must span a representable plane", {
+          path: `${path}.rotation.axes`, value: rotation.axes,
+        });
+      const x = vector3.normalize(a);
+      (axes ??= new Map()).set(k, quaternionFromBasis(x, vector3.cross(z, x), z));
+    } else if (hypotBinary64(rotation.x, rotation.y, rotation.z, rotation.w) === 0)
       return refuseGeometry("surface", "sweep station rotation must be a non-zero quaternion", { path: `${path}.rotation`, value: rotation });
   }
   const knots: number[] = stations.map(({ at }) => at);
@@ -87,10 +104,11 @@ export function prepareSweep(
   const orientation = orientSweep({
     transport: spine,
     knots: Float64Array.from(knots),
-    fixed: sweep.orientation === "fixed",
+    fixed,
   });
-  for (const [k, { rotation }] of stations.entries()) {
-    if (!rotation) continue;
+  for (const [k, { rotation: stated }] of stations.entries()) {
+    if (!stated) continue;
+    const rotation = "axes" in stated ? axes!.get(k)! : stated;
     orientation.given[k] = 1;
     const base: number = 4 * k;
     orientation.rotations[base] = rotation.x;
@@ -112,6 +130,11 @@ export function prepareSweep(
     y: row[at + 1]!,
     z: row[at + 2]!,
   });
+  // The direction in which the path arrives, whatever the turn of the section.
+  const arrival = (at: number): IAutoMovieVector3 => {
+    spine.frame(at, row, 0);
+    return vector(9);
+  };
   return {
     ...prepared,
     value: {
@@ -126,7 +149,9 @@ export function prepareSweep(
           y: vector(6),
           normal: vector(9),
         };
-        const next: IAutoMovieVector3 | null = spine.next(at);
+        // Both lengths beside a corner run through a fixed section as it stands.
+        const next: IAutoMovieVector3 | null = fixed ? null : spine.next(at);
+        const way: IAutoMovieVector3 | null = next && arrival(at);
         const size: number = scale(at);
         return {
           frame,
@@ -138,27 +163,47 @@ export function prepareSweep(
             return pts;
           }),
           lift: ({ x, y }): IAutoMovieVector3 => {
-            const flat: IAutoMovieVector3 = add(
-              scaleVector(frame.x, x),
-              scaleVector(frame.y, y),
+            const flat: IAutoMovieVector3 = vector3.add(
+              vector3.scale(frame.x, x),
+              vector3.scale(frame.y, y),
             );
-            return add(
+            return vector3.add(
               frame.origin,
-              next === null
+              next === null || way === null
                 ? flat
-                : add(
-                    flat,
-                    scaleVector(
-                      frame.normal,
-                      mitreSlide(flat, frame.normal, next),
-                    ),
-                  ),
+                : vector3.add(flat, vector3.scale(way, mitreSlide(flat, way, next))),
             );
           },
         };
       },
     },
   };
+}
+
+/** Scale both operands independently without rounding away their relative directions. */
+function scaleAxis(axis: IAutoMovieVector3): IAutoMovieVector3 | null {
+  const { x, y, z } = axis;
+  const largest = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  const shift = uniformPredicateShift(largest, largest, 0);
+  if (shift === null) return null;
+  if (shift === 0) return axis;
+  const scaled = {
+    x: scaleByPowerOfTwo(x, shift),
+    y: scaleByPowerOfTwo(y, shift),
+    z: scaleByPowerOfTwo(z, shift),
+  };
+  if ((x && !scaled.x) || (y && !scaled.y) || (z && !scaled.z)) return null;
+  return scaled;
+}
+
+/** Normalizing first can invent a turn for parallel axes or erase a small real one.
+ * Sum both products with their roundoff before normalizing the cross product. */
+function stationNormal(a: IAutoMovieVector3, b: IAutoMovieVector3, terms: Float64Array): IAutoMovieVector3 {
+  const minor = (i: "x" | "y" | "z", j: "x" | "y" | "z"): number => {
+    shewchukCrossProduct(a[i], a[j], b[i], b[j], terms);
+    return shewchukEstimate(4, terms);
+  };
+  return vector3.normalize({ x: minor("y", "z"), y: minor("z", "x"), z: minor("x", "y") });
 }
 
 /** Merge extra interior marks into sorted spine marks, skipping any within 1e-12 of an earlier kept mark. */

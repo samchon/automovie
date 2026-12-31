@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeLure.ts#AutoMovieArchetypeLure.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeLure.part` delegates once to `src/internal/templates/props-equipment/hand-prop-parts/declareLurePart.ts` with `params` and `REFERENCE`. `declareLurePart` resolves `ownSizes` over `reference` with `params.lip`, `params.hook`, `params.wire` and `params.build` tracked as mass changes, merges `params.build` over `handheld-accessories/LURE_BUILD` and `params.colors` over `LURE_COLORS`, and builds symbolic `MEASURE` expressions for `lip`, `hook`, `wire` and body profile stations. It emits `body` (`turnedPiece`), `lip` (`boxPiece`), `eye` site, and for both `frontHook` and `rearHook` emits a hinge move, shank `rodPiece`, `{frontHook,rearHook}Bend` site and a single counted group (`count: { name: "points", value: build.points, least: 1 }`) holding `turnedFrame` spoke frames and `rodBetween` hook points so repeated points are declared once for compiler expansion. Pieces are dressed via `dressPieces` with `LURE_DRESS` and passed to `declareObjectPart`. All helpers belong to `src/internal/templates/props-equipment/`, `@automovie/interface`, public primitives and public templates without cycles or cross-builder private imports. No local trig, solving, rounding of `build.points`, tolerances, random draws or stores execute; faulty values pass unchanged, and the compiler and engine owners evaluate geometry, group expansion, mass, swing limits and clearance.
+
+- satisfied: true

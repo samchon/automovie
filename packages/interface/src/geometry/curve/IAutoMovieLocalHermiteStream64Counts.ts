@@ -18,28 +18,28 @@ export interface IAutoMovieLocalHermiteStream64Counts {
   vertices: number;
 
   /**
-   * Accepted positive finite-area triangles appended to this chunk's index
-   * array.
+   * Triangles whose published corners are not collinear, appended to this
+   * chunk's index array.
    */
   triangles: number;
 
   /**
-   * Candidate triangles whose metre-space cross-product magnitude is exactly
-   * zero. Overflowing area stops interval emission and is reported as an
-   * arithmetic failure instead.
+   * Candidate triangles whose published metre corners are exactly collinear. A
+   * triangle with area is kept, even where that area leaves binary64.
    */
   omittedZeroAreaTriangles: number;
 
   /**
-   * Newly emitted vertices whose analytic cross-product normal has zero or
-   * nonfinite length; the published normal is [0,0,0].
+   * Newly emitted vertices whose analytic cross-product normal has a length of
+   * zero or one that overflows binary64; the published normal is [0,0,0].
    */
   unresolvedVertexNormals: number;
 
   /**
-   * Largest leaf Taylor estimate represented by a face range in this chunk, in
-   * millimetres; zero when no range was accumulated, not an outward-rounded
-   * certificate.
+   * Largest error bound of a leaf with a face range in this chunk, in
+   * millimetres; zero when no range was accumulated. The bound covers the
+   * distance between the leaf's surface and its faces, with the rounding of the
+   * published corners.
    */
   maxErrorBoundMm: number;
 }

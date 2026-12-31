@@ -4,8 +4,9 @@ import type { IAutoMovieModelDrawingFinish } from "@automovie/interface";
 export function readsPartShape(
   { unit, bodies }: IAutoMovieModelDrawingFinish,
 ): boolean {
-  return unit === "wall" || bodies.some(({ form }) => form.type === "finish" ? readsPartShape(form)
+  return unit === "wall" || bodies.some(({ enabled, form }) => enabled !== 0 &&
+    (form.type === "finish" ? readsPartShape(form)
     : form.unit === "wall" || form.type === "edge"
     || (form.type === "turned" && form.wall === true)
-    || (form.type === "drawn" && form.bored === true));
+    || (form.type === "drawn" && form.bored === true)));
 }

@@ -1,3 +1,5 @@
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { grooves } from "../detail-forms/grooves";
 import { slabForm } from "../detail-forms/slabForm";
@@ -39,14 +41,11 @@ export const HAIR_CLIP_DRESS: readonly IDetailForm.Row[] = [
         [0.75, 1],
         [1, 0.96],
       ],
-      [-0.5, 0, 0.5].map((v) => [
-        [-0.5, v - 0.09],
-        [0.4, v - 0.09],
-        [0.52, v],
-        [0.4, v + 0.09],
-        [-0.5, v + 0.09],
-        [-0.62, v],
-      ]),
+      [-0.5, 0, 0.5].map((v): IDetailForm.Cut => {
+        const low = difference<never>(v, 0.09);
+        const high = sum<never>(v, 0.09);
+        return [[-0.5, low], [0.4, low], [0.52, v], [0.4, high], [-0.5, high], [-0.62, v]];
+      }),
     ),
   ],
 ];

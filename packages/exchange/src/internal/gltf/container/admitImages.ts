@@ -6,19 +6,20 @@ import { decodeDataUri } from "./decodeDataUri";
 import { resourceUri } from "./resourceUri";
 
 /**
- * Tells every image without bytes. The program that draws decodes the others and
- * shows a material without the missing ones.
+ * Tells every image without bytes and returns the admitted URI image bytes by
+ * source index (`null` for `bufferView` or missing/failed entries) so downstream
+ * consumers reuse them without re-decoding inline data URIs or duplicating findings.
  */
 export function admitImages({
   images,
   bufferViews,
   resolveResource,
   findings,
-}: IAdmitImagesProps): void {
-  images.forEach((image: Record<string, unknown>, index: number): void =>
+}: IAdmitImagesProps): (Uint8Array | null)[] {
+  return images.map((image: Record<string, unknown>, index: number): Uint8Array | null =>
     takePart(
       findings,
-      (): void => {
+      (): Uint8Array | null => {
         const path: string = `images[${index}]`;
         if (image.uri === undefined) {
           integerIndex(
@@ -27,7 +28,7 @@ export function admitImages({
             `${path}.bufferView`,
             true,
           );
-          return;
+          return null;
         }
         const uri: string = resourceUri(image.uri, `${path}.uri`);
         const inline: boolean = uri.startsWith("data:");
@@ -39,8 +40,9 @@ export function admitImages({
             `${path}.uri`,
             inline ? "It holds no bytes." : `No bytes were supplied for "${uri}".`,
           );
+        return bytes;
       },
-      undefined,
+      null,
       "No picture is there to draw.",
     ),
   );

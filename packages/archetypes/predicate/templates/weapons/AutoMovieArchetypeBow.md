@@ -1,0 +1,7 @@
+# src/templates/weapons/AutoMovieArchetypeBow.ts#AutoMovieArchetypeBow.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates directly to `src/internal/templates/weapons/declareBowPart.ts#declareBowPart` (reading shared reference data from `src/internal/templates/weapons/BOW_CONSTANTS.ts` with no runtime cycle back to `src/templates/weapons/`). It composes `riser`, sliding `string` nock carriage (placed at `brace` along `+Z`), follower-driven `upperLimb` and `lowerLimb` hinges (`drive: "follower"`, `range: [0, limbFlex]`), tensioned `lines` (`upperString`, `lowerString`), coupled free limb bends (`turn: limbFlex`, `by: { coordinate: { of: "string" }, full: drawTravel }`, `longest`, `halvings: 3`), and for `kind: "crossbow"` the sliding `triggerLeaf`, `caughtUntil` sear coupling, `foreEnd`/`butt`/`rail`/`stirrup`/`triggerFace` sites, and optional endless-hinge `crankArm` with `crankGrip` and `pushedBy` coupling when `spanning !== "stirrup"`. Authored `kind`, `spanning`, `length`, `drawTravel`, `triggerTravel`, `limbFlex`, `brace`, `kg`, `partWeight`, `totalKg`, `material` and `colors` pass unchanged through `AutoMovieArchetypePart`, `AutoMovieArchetypeBlock`, `AutoMovieArchetypeLocalFrame` and `AutoMovieArchetypeMeasure`. Geometry, kinematics, bend evaluation, couplings, mass allocation and findings belong to Compiler, Geometry and Kinematics.
+
+- satisfied: true

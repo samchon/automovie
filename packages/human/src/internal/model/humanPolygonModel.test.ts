@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryMeshInspectionOperations,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as R,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryModel,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBranch,
@@ -26,6 +27,9 @@ import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { placePolygonPart } from "../test/polygon/placePolygonPart";
 import { facetHumanPolygon } from "./facetHumanPolygon";
 import { humanPolygonModel } from "./humanPolygonModel";
+import { humanPolygonModules } from "./humanPolygonModules";
+import { humanPolygon } from "./humanPolygon";
+import { humanRings } from "./humanRings";
 
 function outline(at: number, size: number): IAutoMovieHumanBranch.ISection {
   return { at, outline: [
@@ -34,13 +38,13 @@ function outline(at: number, size: number): IAutoMovieHumanBranch.ISection {
 }
 const wing: IAutoMovieHumanBranch = {
   id: "port", anchor: "chest",
-  frame: { position: { x: 0.1, y: 0.1, z: -0.08 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
+  frame: { position: { x: 0.1, y: 0.1, z: -0.08 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
   sections: [outline(0, 0.02), outline(0.3, 0.01)],
   membrane: { corner: 0, edge: [{ x: 0.13, y: 0 }, { x: 0.08, y: 0 }] },
 };
 const horn: IAutoMovieHumanBranch = {
   id: "crown", anchor: "head", decorative: true,
-  frame: { position: { x: 0, y: 0.08, z: 0 }, rotation: Q.identity() },
+  frame: { position: { x: 0, y: 0.08, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
   sections: [outline(0, 0.02), outline(0.1, 0.01)],
 };
 const person: IAutoMovieHumanInput = {
@@ -86,6 +90,36 @@ describe("the polygon man as a model of its own", () => {
     return result.value;
   }
 
+  test("an invalid ring, band or carrier leaves the other measured parts in order", () => {
+    const humanoid = compiler.model.product(person, { type: "humanoid" });
+    const bind = compiler.model.product(person, { type: "polygonBind" });
+    assert.ok(humanoid.success && bind.success);
+    const sections = humanRings(bind.value.map((row) =>
+      row.bone === "leftIndexDistal" ? { ...row, radius: 0 } : row));
+    assert.ok(!sections.success && sections.value);
+    assert.equal(sections.errors.length, 1);
+    const { modules: rings } = sections.value;
+    assert.ok(!rings.some(({ bone }) => bone === "leftIndexDistal"));
+    const bands = humanPolygon({
+      ...sections,
+      value: { ...sections.value, modules: rings.map((row) =>
+        row.bone === "leftMiddleDistal" ? { ...row, rings: row.rings.slice(0, 1) } : row) },
+    });
+    assert.ok(!bands.success && bands.value);
+    assert.equal(bands.errors.length, 2);
+    assert.deepEqual(bands.errors[0], sections.errors[0]);
+    assert.match(bands.errors[1]!.reason, /leftMiddleDistal/);
+    const { parts } = bands.value;
+    assert.deepEqual(parts.map(({ id }) => id),
+      rings.map(({ bone }) => bone).filter((bone) => bone !== "leftMiddleDistal"));
+    const kept = humanPolygonModules(humanoid.value, {
+      parts: [parts[0]!, { ...parts[0]!, id: "unknown" }, ...parts.slice(1)],
+    });
+    assert.ok(!kept.success && kept.value);
+    assert.deepEqual(kept.errors.map(({ segments }) => segments), [["parts", 1]]);
+    assert.deepEqual(kept.value.map(({ bone }) => bone), parts.map(({ id }) => id));
+  });
+
   test("every part rests with its triangles of the bind where the rig of the person holds its carrier", () => {
     assert.deepEqual(model.parts.map(({ id }) => id), modules.map(({ bone }) => bone));
     const profile = compiler.model.product(winged, { type: "rig" });
@@ -95,18 +129,18 @@ describe("the polygon man as a model of its own", () => {
     const bind: Map<string, IAutoMovieRigidTransform> = new Map();
     for (const { bone, parent, rest: { translation: position, rotation } } of humanoid.value.bones)
       bind.set(bone, parent === null ? { position, rotation }
-        : R.prepareCompose(bind.get(parent)!)({ position, rotation }));
+        : AutoMovieGeometryRigidTransform.prepareCompose(bind.get(parent)!)({ position, rotation }));
     const hung: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames(profile.value.joints!);
     for (const { bone, carrier, positions, indices } of modules) {
       const { part, mesh, corners } = placePolygonPart(model, bone);
       assert.equal(part.attachedBone, carrier);
       assert.equal(corners.length, indices.length, bone);
-      const local = R.prepareLocalPoint(bind.get(carrier)!);
+      const local = AutoMovieGeometryRigidTransform.prepareLocalPoint(bind.get(carrier)!);
       const frame: IAutoMovieRigidTransform | undefined = hung.get(carrier);
       assert.equal(frame === undefined, carrier === "hips", bone);
-      const place = R.preparePoint(frame ? R.prepareCompose(root)(frame) : root);
+      const place = AutoMovieGeometryRigidTransform.preparePoint(frame ? AutoMovieGeometryRigidTransform.prepareCompose(root)(frame) : root);
       for (const [i, index] of indices.entries())
-        assert.ok(V.distance(corners[i]!, place(local({
+        assert.ok(AutoMovieGeometryVector3.distance(corners[i]!, place(local({
           x: positions[3 * index]!, y: positions[3 * index + 1]!, z: positions[3 * index + 2]!,
         }))) < 1e-12, bone);
       const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(weld(mesh));
@@ -128,9 +162,9 @@ describe("the polygon man as a model of its own", () => {
         const [a, b, c] = [0, 1, 2].map((k) => at(mesh.positions, i + k)) as [
           IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3,
         ];
-        const normal: IAutoMovieVector3 = V.normalize(V.cross(V.subtract(b, a), V.subtract(c, a)));
+        const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(b, a), AutoMovieGeometryVector3.subtract(c, a)));
         for (const k of [0, 1, 2])
-          assert.ok(V.distance(at(mesh.normals!, i + k), normal) < 1e-12, id);
+          assert.ok(AutoMovieGeometryVector3.distance(at(mesh.normals!, i + k), normal) < 1e-12, id);
       }
     }
   });
@@ -286,12 +320,12 @@ describe("the polygon man as a model of its own", () => {
       const own: IAutoMovieRigJoint = drawn.rig!.rig.joints!.find(({ id }) => id === eye)!;
       const whole: IAutoMovieRigJoint = rig.value.joints!.find(({ id }) => id === eye)!;
       assert.deepEqual(own.motion, whole.motion);
-      assert.ok(V.distance(own.frame.position, whole.frame.position) < 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(own.frame.position, whole.frame.position) < 1e-12);
     }
     // The pupil stands ahead of the eye that it shows.
     const middle = (id: string): IAutoMovieVector3 => {
       const { corners } = placePolygonPart(drawn, id);
-      return V.scale(corners.reduce((sum, one) => V.add(sum, one), { x: 0, y: 0, z: 0 }), 1 / corners.length);
+      return AutoMovieGeometryVector3.scale(corners.reduce((sum, one) => AutoMovieGeometryVector3.add(sum, one), { x: 0, y: 0, z: 0 }), 1 / corners.length);
     };
     const joints = compiler.model.product(person, { type: "humanoid" });
     assert.ok(joints.success);
@@ -307,14 +341,18 @@ describe("the polygon man as a model of its own", () => {
 
   test("a body whose contacts are unknown states no fit but that of a drawn face", () => {
     const head = modules.find(({ bone }) => bone === "head")!;
-    const draw = (look: IAutoMovieHumanPolygonLook | undefined): IAutoMovieModel => humanPolygonModel({
-      bones: [{
-        bone: head.carrier, parent: null,
-        rest: { translation: { x: 0, y: 1, z: 0 }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } },
-      }],
-      modules: [head], attachments: [], figure: { pressed: "chest", head: "head" }, depth: 0.2, contacts: null,
-      eyeTurn: undefined, look,
-    }).value;
+    const draw = (look: IAutoMovieHumanPolygonLook | undefined): IAutoMovieModel => {
+      const model = AutoMovieGeometryModel.assembleModel(humanPolygonModel({
+        bones: [{
+          bone: head.carrier, parent: null,
+          rest: { translation: { x: 0, y: 1, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } },
+        }],
+        modules: [head], attachments: [], figure: { pressed: "chest", head: "head" }, depth: 0.2, contacts: null,
+        eyeTurn: undefined, look,
+      }).value);
+      if (!model.success) assert.fail(JSON.stringify(model.errors));
+      return model.value;
+    };
     const bare = draw(undefined);
     assert.deepEqual([bare.fits, bare.outputs, bare.rig!.rig.channels], [undefined, undefined, undefined]);
     assert.equal(bare.rig!.root.position.y, 1);

@@ -25,7 +25,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
 import { partModel } from "./partModel";
 import { promised } from "./promised";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { staysOn } from "./staysOn";
 
 /** A leap leaves one foot, rises to its height and lands with both on its mark. */
@@ -79,10 +79,10 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
               ...SIDES.map((side) => ({ a: mark(0.1 * outOf(side)), b: onPart("a", `${side}Sole`), from: "touchdown", to: null, sets: null })),
             ],
           }),
-          seen.past(`${free}Sole`, GROUND_TOP, AXES.up, { type: "between", from: at("jump/low"), to: at("jump/takeoff"), share: 0.95 }, { least: limbs.leg(0.006) }),
+          bodySeen.past(`${free}Sole`, GROUND_TOP, AXES.up, { type: "between", from: at("jump/low"), to: at("jump/takeoff"), share: 0.95 }, { least: limbs.leg(0.006) }),
           promised("it rises to its height", here(), at("jump/apex"), rises(at("jump/takeoff"), mass), { least: apex - 0.06, most: apex + 0.06 }),
-          ...SIDES.flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) => seen.past(part, GROUND_TOP, AXES.up, "jump/apex", { least: limbs.leg(0.022) })),
-          seen.past(onPart("a"), GROUND_TOP, AXES.up, "jump/end", { least: ground + 0.92 * placed.height }),
+          ...SIDES.flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) => bodySeen.past(part, GROUND_TOP, AXES.up, "jump/apex", { least: limbs.leg(0.022) })),
+          bodySeen.past(onPart("a"), GROUND_TOP, AXES.up, "jump/end", { least: ground + 0.92 * placed.height }),
         ],
       };
     },

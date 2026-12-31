@@ -68,6 +68,27 @@ function turnUpper(model: IAutoMovieModel): IAutoMovieModel {
 }
 
 describe("part skins", (): void => {
+  test("forwards a forced joint update and preserves bounds on repeated reads", (): void => {
+    const built: IAutoMovieRenderModelObject =
+      AutoMovieRenderSceneLayout.buildModel(createPartSkinnedTubeModel());
+    const tube: AutoMovieRenderSkinnedMesh = tubeOf(built);
+    const upper: THREE.Object3D = built.parts.get("upper")!;
+    const proxy: THREE.Bone = tube.skeleton.bones[1]!;
+    proxy.matrixAutoUpdate = false;
+    tube.computeBoundingSphere();
+    const sphere: THREE.Sphere = tube.boundingSphere;
+    upper.updateWorldMatrix(false, true, true);
+    assert.equal(tube.boundingSphere, sphere);
+    upper.quaternion.set(0, 0, Math.SQRT1_2, Math.SQRT1_2);
+    upper.updateWorldMatrix(false, true, true);
+    assert.equal(tube.boundingSphere, null);
+    assert(vclose(vertex(tube, TOP), TOP_TURNED, ulps(2, 4, "single")));
+    tube.computeBoundingSphere();
+    const turned: THREE.Sphere = tube.boundingSphere;
+    upper.updateWorldMatrix(false, true, true);
+    assert.equal(tube.boundingSphere, turned);
+  });
+
   /**
    * A part skin deforms over its model's own parts, however a writer moves
    * them.

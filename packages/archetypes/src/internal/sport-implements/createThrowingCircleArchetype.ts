@@ -1,19 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
+import type { AutoMovieArchetypeThrowingCircle } from "../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
-import { projected } from "../authored-measures/projected";
-import { quantity } from "../authored-measures/quantity";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { THROWING_CIRCLE_BANDS } from "./THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_EVENTS } from "./THROWING_CIRCLE_EVENTS";
 import { THROWING_CIRCLE_REFERENCE } from "./THROWING_CIRCLE_REFERENCE";
 import { THROWING_CIRCLE_UNITS } from "./THROWING_CIRCLE_UNITS";
 import { declareThrowingCircle } from "./declareThrowingCircle";
+import { throwingSector } from "./throwingSector";
 
 /**
  * Declare a throwing place: a circle with or without a stop board, or a runway with
@@ -36,7 +32,6 @@ export function createThrowingCircleArchetype(
     ...(runway ? track : circle),
     ...(stopBoard ? board : {}),
   };
-  const radius = scaled(0.5, quantity<Dimension>("diameter"));
   return declareThrowingCircle(
     withReference<Dimension>({
       family: "throwingCircle",
@@ -54,36 +49,7 @@ export function createThrowingCircleArchetype(
               sectorNear: "The sector's lines begin outside the circle.",
             }),
       }),
-      laws: {
-        ...(runway
-          ? {
-              // The sector's lines pass from the arc's centre through its ends.
-              halfSector: {
-                function: "asin",
-                of: {
-                  operator: "/",
-                  left: scaled(0.5, quantity<Dimension>("width")),
-                  right: quantity<Dimension>("radius"),
-                },
-              },
-              arcEnd: difference(90, quantity<Dimension>("halfSector")),
-              arcReach: projected("radius", "halfSector"),
-            }
-          : {
-              halfSector: scaled(0.5, quantity<Dimension>("sector")),
-              sectorNear: sum(
-                stopBoard ? sum(radius, quantity<Dimension>("stopWidth")) : radius,
-                SECTOR_ROOM,
-              ),
-            }),
-        ...(stopBoard
-          ? {
-              // The board's arc ends this far round from the circle's left and right.
-              stopEnd: difference(90, scaled(0.5, quantity<Dimension>("stopSpan"))),
-              stopChord: projected("diameter", "stopEnd"),
-            }
-          : {}),
-      },
+      laws: throwingSector(runway, stopBoard),
       choices: {
         parts: foreignSizes<Dimension>(THROWING_CIRCLE_UNITS, [
           ...(Object.keys(reference) as Dimension[]),
@@ -91,7 +57,7 @@ export function createThrowingCircleArchetype(
           "lineHeight",
           "halfSector",
           ...(runway
-            ? (["length", "arcEnd", "arcReach"] as const)
+            ? (["length", "halfWidth", "arcEnd", "arcReach"] as const)
             : (["diameter", "sectorNear"] as const)),
           ...(stopBoard ? (["stopEnd", "stopChord"] as const) : []),
         ]),
@@ -109,9 +75,3 @@ export function createThrowingCircleArchetype(
 }
 
 type Dimension = AutoMovieArchetypeThrowingCircle.Dimension;
-
-/**
- * Estimated room between a circle, or its stop board, and the sector's lines,
- * metres. An author who states `sectorNear` says where the lines begin instead.
- */
-const SECTOR_ROOM: number = 0.13;

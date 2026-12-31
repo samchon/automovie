@@ -1,6 +1,12 @@
 import type {
+  AutoMovieFilmFindingKind,
   IAutoMovieCompilerFilm,
+  IAutoMovieCompilerFinding,
+  IAutoMovieDeliveryCrop,
+  IAutoMovieFilmView,
+  IAutoMoviePoseKeypointActor,
   IAutoMovieProductionReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /**
@@ -22,6 +28,21 @@ export type IStatelessCompilerFilm = Pick<
   | "attention"
   | "sound"
 > & {
+  readonly screenClock: (
+    production: Pick<IAutoMovieProductionReader, "layerClock">,
+    entryId: string,
+    source: number,
+  ) => number | null | undefined;
+  readonly viewKeypoints: (
+    view: Pick<IAutoMovieFilmView, "camera" | "projection" | "staged">,
+    window?: IAutoMovieDeliveryCrop,
+    preparedCrop?: ReturnType<IAutoMovieCompilerFilm["crop"]>,
+  ) => IAutoMovieResult<
+    IAutoMoviePoseKeypointActor[],
+    IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>,
+    null
+  >;
+} & {
   [Read in "schedule" | "events"]: (
     production: IAutoMovieProductionReader,
   ) => ReturnType<IAutoMovieCompilerFilm[Read]>;

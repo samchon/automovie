@@ -4,8 +4,8 @@ import type { AutoMovieMotionWalk } from "../../templates/locomotion/walking/Aut
 
 /** Footfalls of a walk over a floor as an author of a case lays them out. */
 export namespace walkSteps {
-  /** A footfall whose times an author states outright, so that a case can count its own seconds. */
-  export interface IStep extends Omit<AutoMovieMotionWalk.IStep, "seconds" | "waits"> {
+  /** A footfall whose times an author states outright, so that a case can count its own seconds. Whoever walks the way states when each foot leaves again. */
+  export interface IStep extends Omit<AutoMovieMotionWalk.IStep, "seconds" | "until" | "waits"> {
     readonly seconds?: number;
     readonly waits?: number;
   }
@@ -61,9 +61,15 @@ export namespace walkSteps {
   export const SHARED: number = 0.22;
   export const STILL: number = 0.3;
 
-  /** Seconds from the begin to the last landing. */
-  export function lasts({ steps, seconds, still = STILL, loads = LOAD, shared = SHARED }: ITimes): number {
-    return steps.reduce((sum, { seconds: own = seconds, waits = 0 }, index) => sum + waits + (index === 0 ? loads + (1 - shared) * own : own), still);
+  /** Seconds from the begin to the last landing. Report intermediate landings only when needed. */
+  export function lasts({ steps, seconds, still = STILL, loads = LOAD, shared = SHARED }: ITimes, landed?: (before: number, second: number) => void): number {
+    let second = still;
+    landed?.(0, second);
+    steps.forEach(({ seconds: own = seconds, waits = 0 }, index) => {
+      second = second + waits + (index === 0 ? loads + (1 - shared) * own : own);
+      landed?.(index + 1, second);
+    });
+    return second;
   }
 
   /** Where the hips are at the end: over the middle of both feet. */

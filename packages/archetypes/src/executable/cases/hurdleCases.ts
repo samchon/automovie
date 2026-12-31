@@ -1,8 +1,9 @@
 import { HURDLE_REFERENCE } from "../../internal/track-apparatus/HURDLE_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
+import { AutoMovieArchetypeHurdle } from "../../templates/sport/field/AutoMovieArchetypeHurdle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { partReaches } from "./internal/partReaches";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
@@ -10,18 +11,17 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
 /** A low hurdle for training, every size its author's. */
-const TRAINING: AutoMovieArchetypeHurdle.IParams = {
+const TRAINING: AutoMovieArchetypeHurdle.IPartParams = {
   height: 0.5,
   width: 0.8,
-  mass: 3,
-  barDensity: 0.3,
+  massKg: 3,
   footLength: 0.4,
   postThickness: 0.025,
   barHeight: 0.04,
   barDepth: 0.016,
   barEdge: 0.005,
   railHeight: 0.2,
-  weight: 0.6,
+  weightKg: 0.6,
   weightLength: 0.08,
   weightHeight: 0.05,
   weightSetback: 0.25,
@@ -31,18 +31,21 @@ const TRAINING: AutoMovieArchetypeHurdle.IParams = {
  * The men's 110 m sprint hurdle: 1.067 m high, 1.2 m wide, its counterweights
  * set for that height.
  */
-const SPRINT: AutoMovieArchetypeHurdle.IParams = {
-  ...SPORT_INPUTS.hurdle,
+const SPRINT = {
   kind: "men110",
   height: 1.067,
   width: 1.2,
+  footLength: SPORT_INPUTS.hurdle.footLength,
+  postThickness: SPORT_INPUTS.hurdle.postThickness,
+  barDepth: SPORT_INPUTS.hurdle.barDepth,
+  massKg: SPORT_INPUTS.hurdle.mass,
   weightSetback: 0.5,
-};
+} satisfies AutoMovieArchetypeHurdle.IPartParams;
 
 /** The track hurdles, which stand across a lane. */
 export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
   "hurdle-men-110-m": {
-    create: () => AutoMovieArchetypeHurdle.create(SPRINT, 5),
+    create: () => asPartCase("case", AutoMovieArchetypeHurdle.part(SPRINT), { seed: 5 }),
     promises: [
       {
         name: "the top bar's top is the race's height above the track",
@@ -180,7 +183,7 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hurdle-training": {
-    create: () => AutoMovieArchetypeHurdle.create(TRAINING),
+    create: () => asPartCase("case", AutoMovieArchetypeHurdle.part(TRAINING), { seed: 1 }),
     promises: [
       MASS_PROMISE,
       spanPromise("x", "width", ["bar"]),
@@ -199,7 +202,7 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hurdle-weights-apart": {
-    create: () => AutoMovieArchetypeHurdle.create(TRAINING),
+    create: () => asPartCase("case", AutoMovieArchetypeHurdle.part(TRAINING), { seed: 1 }),
     state: travelEndState({ leftWeight: "travel", rightWeight: "reverse" }),
     promises: [
       travelPromise("leftWeight"),
@@ -209,8 +212,8 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(
-    (changes: Partial<AutoMovieArchetypeHurdle.IParams>) =>
-      AutoMovieArchetypeHurdle.create({ ...SPRINT, ...changes }),
+    (changes: Partial<AutoMovieArchetypeHurdle.IPartParams>) =>
+      asPartCase("case", AutoMovieArchetypeHurdle.part({ ...SPRINT, ...changes }), { seed: 1 }),
     {
       "hurdle-base-beyond-the-rule": [{ footLength: 0.8 }, "a base 0.70 m long at most"],
       "hurdle-bar-beyond-the-rule": [{ barHeight: 0.09 }, "the top bar 70 mm high, within 5 mm"],
@@ -227,11 +230,11 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
     },
   ),
   "hurdle-underweight": {
-    create: () => AutoMovieArchetypeHurdle.create({ ...SPRINT, mass: 9 }, 5),
+    create: () => asPartCase("case", AutoMovieArchetypeHurdle.part({ ...SPRINT, massKg: 9 }), { seed: 5 }),
     faults: "Value outside World Athletics TR22 hurdle minimum mass",
   },
   "hurdle-height-off-the-race": {
-    create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, kind: "men110", height: 1.0 }),
+    create: () => asPartCase("case", AutoMovieArchetypeHurdle.part({ ...SPRINT, kind: "men110", height: 1.0 }), { seed: 5 }),
     faults: "1.067 m, with a 3 mm tolerance above and below",
   },
 };

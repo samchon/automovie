@@ -212,8 +212,12 @@ export async function loadProductionCheckModule(
       if (prior.has(child)) digests.set(dependency, null);
     }
   }
+  // This load fixes both the edges and their digests. Keep only the last
+  // subtree for repeated checks without retaining every overlapping closure.
+  let previous: { file: string; sources: ReadonlyMap<string, string> } | undefined;
   function sources(file: string | undefined): ReadonlyMap<string, string> {
     const selected: string = file ?? entry;
+    if (previous?.file === selected) return previous.sources;
     const visited: Set<string> = new Set([selected]);
     const measured: Map<string, string> = new Map();
     for (const current of visited) {
@@ -230,11 +234,13 @@ export async function loadProductionCheckModule(
       measured.set(reference, hash);
       for (const child of edges.get(current)!) visited.add(child);
     }
-    return new Map(
+    const sorted = new Map(
       [...measured].sort(([left], [right]) =>
         AutoMovieGeometryText.compareCodeUnits(left, right),
       ),
     );
+    previous = { file: selected, sources: sorted };
+    return sorted;
   }
   await createProductionCheckInputScope(directory).verifySources(
     sources(undefined),

@@ -5,40 +5,43 @@ import type {
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
   IAutoMovieStagingNumber,
-  IAutoMovieVector3,
+  IAutoMovieStagingVector3,
 } from "@automovie/interface";
 
 import { grip } from "../../internal/handling/grip";
 import { pistolGrip } from "../../internal/shooting/pistolGrip";
 import { triggerDrawn } from "../../internal/shooting/triggerDrawn";
-import { attentionParts } from "../../internal/social/attentionParts";
 import { AHEAD } from "../../internal/statement/AHEAD";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { UP } from "../../internal/statement/UP";
 import { after } from "../../internal/statement/after";
 import { bounded } from "../../internal/statement/bounded";
-import { held } from "../../internal/statement/held";
+import { comes } from "../../internal/statement/comes";
 import { labelled } from "../../internal/statement/labelled";
-import { leaning } from "../../internal/statement/leaning";
-import { onPart } from "../../internal/statement/onPart";
-import { shifted } from "../../internal/statement/shifted";
+import { sharedFrame } from "../../internal/statement/sharedFrame";
+import { sharedMoment } from "../../internal/statement/sharedMoment";
+import { sharedNumber } from "../../internal/statement/sharedNumber";
 import { sum } from "../../internal/statement/sum";
 import { FINGERS } from "../../internal/whole-body/FINGERS";
 import type { IFingers } from "../../internal/whole-body/IFingers";
 import { limbsOf } from "../../internal/whole-body/limbsOf";
 import { otherOf } from "../../internal/whole-body/otherOf";
 import { outOf } from "../../internal/whole-body/outOf";
-import type { sized } from "../../internal/whole-body/sized";
+import { sized } from "../../internal/whole-body/sized";
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionClosing } from "../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionFrame } from "../AutoMovieMotionFrame";
 import type { IAutoMovieMotionBody } from "../IAutoMovieMotionBody";
+import { AutoMovieMotionGrip } from "../interaction/handling/AutoMovieMotionGrip";
+import { AutoMovieMotionAttention } from "../interaction/social/AutoMovieMotionAttention";
 import { AutoMovieMotionShooting } from "./AutoMovieMotionShooting";
 
+const { on: onPart, held, beside: shifted } = AutoMovieMotionFrame;
 const { act, at } = labelled("Pistol");
 
 /**
@@ -50,19 +53,19 @@ const { act, at } = labelled("Pistol");
  * is `AutoMovieMotionShooting`.
  *
  * The pistol is a body with the sites `grip`, whose `+X` runs up the grip and whose `+Y` looks back,
- * and `sight`, whose `+Z` runs along the barrel, and with the joint `trigger`.
+ * and `sight`, whose `+Z` runs along the barrel. The joint `trigger` moves the contact site `triggerFace`.
  */
 export namespace AutoMovieMotionPistol {
   /** Geometry of one hand on the grip of a pistol. */
   export interface IHandGrip {
     /** Metres from the middle line of the grip to the surface that this hand closes on. */
-    readonly radius: number;
+    readonly radius: IAutoMovieStagingNumber;
 
     /** Degrees about the length of the grip by which the hand approaches it. */
-    readonly round: number;
+    readonly round: IAutoMovieStagingNumber;
 
     /** Metres along the grip from its site to the hand. 0 when absent. */
-    readonly x?: number;
+    readonly x?: IAutoMovieStagingNumber;
   }
 
   /** When the hands close, the gaze arrives and the index takes its shape as a pistol is raised, and how near the digits come. */
@@ -70,20 +73,21 @@ export namespace AutoMovieMotionPistol {
     readonly handArrives: AutoMovieMotionWhen;
     readonly handCloses: AutoMovieMotionWhen;
     readonly supportCloses: AutoMovieMotionWhen;
+    /** When the head and both eyes reach the mark together. */
     readonly looksArrives: AutoMovieMotionWhen;
     readonly indexArrives: AutoMovieMotionWhen;
 
     /** Metres by which the digits of both hands may press into the grip, and from which they count as closed on it. */
-    readonly depth: number;
-    readonly spread: number;
+    readonly depth: IAutoMovieStagingNumber;
+    readonly spread: IAutoMovieStagingNumber;
   }
 
   /** A ready carriage of the rear sight from the hips, in legs and muzzle pitch degrees. */
   export interface IReadyCarriage {
-    readonly out: number;
-    readonly up: number;
-    readonly ahead: number;
-    readonly rise: number;
+    readonly out: IAutoMovieStagingNumber;
+    readonly up: IAutoMovieStagingNumber;
+    readonly ahead: IAutoMovieStagingNumber;
+    readonly rise: IAutoMovieStagingNumber;
   }
 
   /** Where the pistol is carried: aimed along the line of sight, or at an authored ready carriage. */
@@ -117,11 +121,11 @@ export namespace AutoMovieMotionPistol {
     /** Distance from the shooting eye to the rear sight along the line of aim. */
     readonly reach: sized.ILength;
 
-    /** When it is there, counted from the begin. */
+    /** When the sights arrive and the supporting palm takes the grip, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
 
     /** Angular tolerance on the rear sight hold, in degrees. */
-    readonly tolerance: number;
+    readonly tolerance: IAutoMovieStagingNumber;
 
     /** Authored hand-closing, look, and trigger-finger timings. */
     readonly closing: IClosing;
@@ -142,7 +146,7 @@ export namespace AutoMovieMotionPistol {
    *
    * The pistol is in the hand that shoots from the begin on.
    *
-   * @returns The act with the moments `begin`, `shown` and `end`, which come together.
+   * @returns The act with the moments `begin`, `shown` and `end`. The last two coincide at sight arrival.
    */
   export function carry(props: ICarry): IAutoMovieStagingGroup {
     const { location } = props;
@@ -152,7 +156,7 @@ export namespace AutoMovieMotionPistol {
         after("end", at("shown"), 0),
       ],
       way: [
-        ...raised({ ...given, location }, how, null),
+        ...raised({ ...given, location }, placeOf(given, how), null),
         shapes({ ...given, location }, "index", ALONG, null),
         AutoMovieMotionPosture.show({
           id: "trigger",
@@ -169,10 +173,10 @@ export namespace AutoMovieMotionPistol {
   /** How a pistol kicks after a shot. */
   export interface IKick {
     /** Metres by which the rear sight moves in its aimed axes. */
-    readonly move: IAutoMovieVector3;
+    readonly move: IAutoMovieStagingVector3;
 
     /** Degrees by which the pistol turns in its aimed axes. */
-    readonly turn: IAutoMovieVector3;
+    readonly turn: IAutoMovieStagingVector3;
 
     /** Until the kick peaks, and until it comes back. */
     readonly rises: AutoMovieMotionWhen;
@@ -216,7 +220,7 @@ export namespace AutoMovieMotionPistol {
    * What the pistol does by itself, such as its slide and the case that flies out, begins at `launch`
    * and is a statement of the author, since pistols differ in it.
    *
-   * @returns The act with the moments `begin`, `shown`, `break`, `launch` and `end`, at which the
+   * @returns The act with the moments `begin`, `shown`, `meets`, `break`, `launch` and `end`, at which the
    *   sights are back.
    */
   export function fire(props: IFire): IAutoMovieStagingGroup {
@@ -226,38 +230,34 @@ export namespace AutoMovieMotionPistol {
       (
         { travel, lock, breaks, recovers, stays, trigger, kick, shots, ...given },
       ) => {
-        const { body, gun, side, tolerance } = given;
-        const [begin, pulls]: readonly IAutoMovieInstantReference[] = [
-          at("begin"),
-          at("fires/way/pulls/contact"),
-        ];
-        const aimed: IAutoMovieFrameReference = placeOf(given, "aim");
-        const back = {
-          end: onPart(gun, "sight"),
-          target: aimed,
-          hold: within(tolerance),
-          stance: UNSTATED,
-        };
+        const { body, gun, side } = given;
+        const pulls = at("meets");
+        const sights = placeOf({
+          ...given,
+          reach: sharedNumber("@Pistol/reach", given.reach),
+        }, "aim");
+        const { back } = sights;
         const still = [{ of: "trigger", value: 0 }] as const;
         return {
           moments: [
             after("shown", at("way/sights/arrival"), 0),
+            comes("meets", at("shown"), trigger.meets),
             ...(["break", "launch", "end"] as const).map((
               name,
             ): StatementDraft => after(name, at(`way/fires/${name}`), 0)),
           ],
           way: [
-            ...raised({ ...given, location }, "aim", at("fires/launch")),
+            ...raised({ ...given, location }, sights, at("fires/launch")),
             shapes({ ...given, location }, "index", ALONG, at("fires/begin")),
             AutoMovieMotionPosture.play({
               id: "trigger",
               location,
-              from: begin!,
+              from: at("begin"),
               body: gun,
               pace: { type: "keyed" },
               keys: [
                 { when: 0, values: still },
-                { when: pulls!, values: still },
+                { when: pulls, values: still },
               ],
             }),
             AutoMovieMotionShooting.shoot({
@@ -270,7 +270,7 @@ export namespace AutoMovieMotionPistol {
                 travel,
                 body,
                 side,
-                meets: trigger.meets,
+                meets: pulls,
                 releases: trigger.releases,
               }),
               breaks,
@@ -282,8 +282,8 @@ export namespace AutoMovieMotionPistol {
                   on: [
                     {
                       type: "frame",
-                      frame: onPart(gun, "sight"),
-                      in: aimed,
+                      frame: back.end,
+                      in: back.target,
                       move: kick.move,
                       turn: kick.turn,
                     },
@@ -318,22 +318,29 @@ type IRaised = Omit<AutoMovieMotionPistol.IHeld, "id" | "from" | "until">;
 /** The pistol in the hand, the other hand at it, the sights at their place until a moment, and head and eyes on the mark when stated. */
 function raised(
   given: IRaised,
-  how: AutoMovieMotionPistol.Carriage,
+  { back, eye, toward }: ReturnType<typeof placeOf>,
   until: IAutoMovieInstantReference | null,
 ): readonly StatementDraft[] {
-  const { body, gun, grips, side, arrives, tolerance, closing, toward, location } = given;
+  const { body, gun, grips, side, arrives, closing, location } = given;
   const hands = { location, from: at("begin"), lasts: null, stance: UNSTATED };
+  const shown = at("sights/arrival");
   const other: AutoMovieBodySide = otherOf(side);
-  const touch = { depth: closing.depth, spread: closing.spread, parts: null };
+  // Both hands close on one grip, so they share how near their digits come.
+  const touch = {
+    ...AutoMovieMotionGrip.CUPPED,
+    depth: sharedNumber("@Pistol/depth", closing.depth),
+    spread: sharedNumber("@Pistol/spread", closing.spread),
+    parts: null,
+  };
   return [
     AutoMovieMotionContact.hold({
-      ...pistolGrip({ body, gun, side, ...grips.primary }),
+      ...pistolGrip({ body, gun, side, hand: side, ...grips.primary }),
       ...hands,
       id: "held",
       lead: 0,
     }),
     AutoMovieMotionClosing.close({
-      ...grip.closes({ body, side, on: gun, digits: GRIP_DIGITS, ...touch }),
+      ...AutoMovieMotionGrip.closes({ ...touch, body, side, on: gun, digits: GRIP_DIGITS }),
       id: "hand",
       location,
       from: at("begin"),
@@ -345,15 +352,15 @@ function raised(
       ...pistolGrip({ body, gun, side, hand: other, ...grips.support }),
       ...hands,
       id: "helped",
-      arrives,
+      arrives: shown,
       lead: 1,
     }),
     AutoMovieMotionClosing.close({
-      ...grip.closes({ body, side: other, on: gun, ...touch }),
+      ...AutoMovieMotionGrip.closes({ body, side: other, on: gun, ...touch }),
       id: "supportHand",
       location,
       from: at("begin"),
-      arrives,
+      arrives: shown,
       closes: closing.supportCloses,
       lasts: null,
     }),
@@ -361,17 +368,33 @@ function raised(
       id: "sights",
       location,
       from: at("begin"),
-      end: onPart(gun, "sight"),
-      target: placeOf(given, how),
-      hold: within(tolerance),
+      ...back,
       arrives,
       stays: until,
-      stance: UNSTATED,
     }),
-    ...(toward === undefined ? [] : attentionParts(body, toward).map((
-      look,
-      index,
-    ) => AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: closing.looksArrives, lasts: null }))),
+    // Looking at a mark turns the head but need not put the eye on the
+    // original line. Keep its place through recovery without locking its
+    // direction. Only the sights leave the line during recoil.
+    ...(eye === null ? [] : [AutoMovieMotionReach.bring({
+      id: "eyeLine",
+      location,
+      from: at("begin"),
+      end: eye.frame,
+      target: eye,
+      arrives: shown,
+      stays: null,
+      stance: UNSTATED,
+    })]),
+    ...(toward === undefined ? [] : [AutoMovieMotionAttention.attend({
+      id: "looks",
+      location,
+      from: at("begin"),
+      body,
+      toward,
+      arrives: closing.looksArrives,
+      follows: 0,
+      lasts: null,
+    })]),
   ];
 }
 
@@ -397,39 +420,46 @@ function shapes(
 function placeOf(
   given: IRaised,
   how: AutoMovieMotionPistol.Carriage,
-): IAutoMovieFrameReference {
-  const { body, side, stood = at("begin"), reach } = given;
+) {
+  const { body, gun, side, reach, tolerance } = given;
+  const toward = given.toward === undefined ? undefined : sharedFrame("@Pistol/mark", given.toward);
+  const stood = given.stood === undefined ? at("begin") : sharedMoment("@Pistol/stand", given.stood);
+  const end = onPart(gun, "sight");
+  const hold = within(sharedNumber("@Pistol/tolerance", tolerance));
   if (how === "aim") {
+    const place = held(onPart(body, `${side}Eye`), stood);
     const eye: IAutoMovieFrameReference = {
       type: "aligned",
-      place: held(onPart(body, `${side}Eye`), stood),
+      place,
       attitude: held(onPart(body), stood),
     };
-    const line: IAutoMovieFrameReference = given.toward === undefined
+    const line: IAutoMovieFrameReference = toward === undefined
       ? eye
       : {
           type: "aimed",
           from: eye,
           axis: AHEAD,
-          toward: given.toward,
+          toward,
           upright: { axis: UP, toward: UP },
         };
-    return shifted(line, { z: reach });
+    const target = shifted(line, { z: reach });
+    return { toward, eye: place, back: { end, target, hold, stance: UNSTATED } };
   }
   const { out, up, ahead, rise } = how;
-  return shifted(
+  const target = shifted(
     held(onPart(body), stood),
-    limbsOf(body).legs({
+    sized.place(limbsOf(body).legSpan, {
       x: sum({ value: out, factor: outOf(side) }),
       y: up,
       z: ahead,
     }),
-    leaning({ pitch: rise }),
+    AutoMovieMotionFrame.turned("x", sum({ value: rise, factor: -1 })),
   );
+  return { toward, eye: null, back: { end, target, hold, stance: UNSTATED } };
 }
 
 /** Every turn within some degrees. */
-function within(degrees: number): IAutoMovieDirections {
+function within(degrees: IAutoMovieStagingNumber): IAutoMovieDirections {
   const turn = bounded(degrees);
   return { turnX: turn, turnY: turn, turnZ: turn };
 }

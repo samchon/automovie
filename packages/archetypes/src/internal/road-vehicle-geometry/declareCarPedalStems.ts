@@ -25,7 +25,7 @@ export function declareCarPedalStems(
         shape: {
           type: "tube" as const,
           radii: "face" as const,
-          stations: [0, sum(travel, pedal.held + pedal.past)].map((y) => ({
+          stations: [0, sum(travel, sum<never>(pedal.held, pedal.past))].map((y) => ({
             y,
             outer: pedal.guide,
             inner: pedal.bore,
@@ -48,7 +48,7 @@ export function declareCarPedalStems(
             from: {
               part: `${pad}-guide`,
               axes: "model" as const,
-              offset: { y: -2 * pedal.stay },
+              offset: { y: scaled<never>(-2, pedal.stay) },
             },
             to: {
               part: null,
@@ -64,7 +64,7 @@ export function declareCarPedalStems(
       ),
     ],
     fits: pads.flatMap((pad) => [
-      { parts: [pad, `${pad}-stem`], depth: 0.5 * pedal.thickness },
+      { parts: [pad, `${pad}-stem`], depth: scaled<never>(0.5, pedal.thickness) },
       { parts: [`${pad}-guide`, `${pad}-stay`], depth: pedal.guide },
     ]),
     connections: pads.map((pad) => ({

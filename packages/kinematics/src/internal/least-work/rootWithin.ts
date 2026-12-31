@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -11,28 +11,32 @@ import type { ISampled } from "./ISampled";
 import { piecesDuring } from "./piecesDuring";
 
 /**
- * Prove a fixed translation window over one cubic in world axes. The first
- * reading supplies the constant offset of the named frame from its root.
- * Enclose all three errors together. If even one can reach the tolerance,
- * leave the original search to place the fault and its neighbouring cells.
+ * Prove a fixed translation window over an interval of one cubic in world axes. A
+ * reading at its begin or before it on the same cubic supplies the constant offset
+ * of the named frame from its root. Enclose all three errors together.
+ *
+ * @param first That reading.
+ * @returns `false` where the errors together can reach the tolerance, so that a shorter
+ *   interval may still hold. `null` where the form of the statement or of the motion
+ *   lets this proof tell nothing of any interval on the cubic.
  */
 export function rootWithin(
   { frames, statement }: IAutoMovieResolvedStatement,
   pieces: readonly IAutoMovieResolvedPieces[],
   part: IAutoMovieMotionInterval,
   first: ISampled,
-): boolean {
+): boolean | null {
   if (
     statement.type !== "goal" ||
     statement.aim.type !== "frame" ||
     hasCurve(statement.aim.hold)
   )
-    return false;
+    return null;
   // A direction kept from this instant has no row here, but can have one later.
   if (
     Object.values(statement.aim.hold ?? {}).some((direction) => direction?.type === "kept")
   )
-    return false;
+    return null;
   const [axes, target] = frames;
   if (
     axes?.type !== "fixed" ||
@@ -40,9 +44,9 @@ export function rootWithin(
     target?.type !== "fixed" ||
     target.link !== 0
   )
-    return false;
+    return null;
   const { x, y, z, w } = axes.transform.rotation;
-  if (x !== 0 || y !== 0 || z !== 0 || w !== 1) return false;
+  if (x !== 0 || y !== 0 || z !== 0 || w !== 1) return null;
   const own = piecesDuring(pieces, target.body, part);
   if (
     !own ||
@@ -51,18 +55,21 @@ export function rootWithin(
     !own.place ||
     !own.attitude
   )
-    return false;
+    return null;
   const angle = pieceOf(own.attitude);
   const index = pieceOf(own.place);
-  if (angle < 0 || index < 0) return false;
+  if (angle < 0 || index < 0) return null;
   for (let i = 0; i < 16; ++i)
-    if (i % 4 && own.attitude.coefficients[16 * angle + i] !== 0) return false;
+    if (i % 4 && own.attitude.coefficients[16 * angle + i] !== 0) return null;
   const { times, coefficients } = own.place;
+  const known = first.second - times[index]!;
+  // Another cubic can turn the body, and then the offset is another one.
+  if (known < 0 || first.second < own.attitude.times[angle]! || first.second > part.start) return null;
   const begin = part.start - times[index]!;
   const end = part.end - times[index]!;
   let squared = 0;
   for (const row of first.rows) {
-    if (row.leastRate !== 0 || row.mostRate !== 0) return false;
+    if (row.leastRate !== 0 || row.mostRate !== 0) return null;
     // The attitude is constant. The first reading has already checked the
     // entire rotation vector, including axes held at zero by default.
     if (
@@ -79,14 +86,14 @@ export function rootWithin(
         : row.part === "z"
           ? 2
           : -1;
-    if (axis < 0 || row.unit !== "m") return false;
+    if (axis < 0 || row.unit !== "m") return null;
     const at = 12 * index + 4 * axis;
-    const range = Cubic.cubicRange(coefficients, at, begin, end);
+    const range = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, at, begin, end);
     const a = coefficients[at]!, b = coefficients[at +
       1]!, c = coefficients[at +
       2]!, d = coefficients[at +
       3]!;
-    const offset = row.value - (a + begin * (b + begin * (c + begin * d)));
+    const offset = row.value - (a + known * (b + known * (c + known * d)));
     // Include cancellation at the frame origin and in both Horner evaluations.
     const scale = Math.abs(a) +
       end * (Math.abs(b) +

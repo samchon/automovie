@@ -35,7 +35,7 @@ export function breakFall(
   const [rate, last]: readonly [number, number] = isEnd ? [-comes, -leaves] : [leaves, comes];
   const beside: number = (isEnd ? -way : way) - rate * time + (fall * time * time) / 2;
   const gained: number = last - rate + fall * time;
-  if (!(beside > 0 && 3 * beside < gained * time)) return null;
+  if (beside <= 0 || 3 * beside >= gained * time) return null;
   const brake: number = (3 * beside) / gained;
   if ((2 * gained) / brake - fall > push) return null;
   const falls: number = time - brake;

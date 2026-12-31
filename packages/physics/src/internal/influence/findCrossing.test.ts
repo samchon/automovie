@@ -50,4 +50,24 @@ describe("findCrossing", (): void => {
     // 2 endpoint reads + <= 12 crossing reads at width=1/256 (pre-fix ignored width and refined to 2^-20 in 22+ reads).
     assert.ok(reads <= 14, `P1: findRise at width=1/256 took ${reads} reads`);
   });
+
+  test("findRise detects narrow one-turn peaks close to either interval endpoint", (): void => {
+    // Peak at 0.25004 with half-width 2e-5 (closer to 0.25 than the old fixed 1/8192 probe).
+    const nearLeft = (t: number): number => {
+      const u: number = (t - 0.25004) / 0.00002;
+      return 1 - u * u;
+    };
+    const riseLeft: number | null = findRise(nearLeft, [0.25, 0.5]);
+    assert.ok(riseLeft !== null, "expected rise near left endpoint");
+    assert.ok(Math.abs(riseLeft - 0.25002) <= 1e-8, `got ${riseLeft}`);
+
+    // Symmetric peak close to the right endpoint 0.5.
+    const nearRight = (t: number): number => {
+      const u: number = (t - 0.49996) / 0.00002;
+      return 1 - u * u;
+    };
+    const riseRight: number | null = findRise(nearRight, [0.25, 0.5]);
+    assert.ok(riseRight !== null, "expected rise near right endpoint");
+    assert.ok(Math.abs(riseRight - 0.49994) <= 1e-8, `got ${riseRight}`);
+  });
 });

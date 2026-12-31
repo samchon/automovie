@@ -16,7 +16,7 @@ import type { IHumanLashRow } from "../eyelashes/IHumanLashRow";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
 import { sampleHumanLashShafts } from "../eyelashes/sampleHumanLashShafts";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
-import { HUMAN_TEST_APPEARANCE as APPEARANCE } from "../test/appearance/HUMAN_TEST_APPEARANCE";
+import { HUMAN_TEST_APPEARANCE } from "../test/appearance/HUMAN_TEST_APPEARANCE";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
@@ -33,7 +33,7 @@ test("changing a dye leaves the follicles in place on a built-in cut", (): void 
       return source.coordinates;
     },
   };
-  const crop: IAutoMovieHumanScalpHair = { ...APPEARANCE.hair, density: 10, length: 10 };
+  const crop: IAutoMovieHumanScalpHair = { ...HUMAN_TEST_APPEARANCE.hair, density: 10, length: 10 };
   const grey: IAutoMovieHumanScalpHair = { ...crop, color: { eumelanin: 1, pheomelanin: 0, white: 0.3 } };
   const draw: ReturnType<typeof prepareHumanAppearanceModel> = prepareHumanAppearanceModel(skin);
   const plain: IHumanAppearanceModel = draw({ hair: crop });
@@ -42,6 +42,16 @@ test("changing a dye leaves the follicles in place on a built-in cut", (): void 
   const next: number = reads;
   assert.deepEqual(dyed, prepareHumanAppearanceModel(source)({ hair: grey }));
   assert.notDeepEqual(dyed.model.materials, plain.model.materials);
+  const ribbons = (result: IHumanAppearanceModel): IAutoMovieMesh => {
+    const part = result.model.parts.find(({ id }) => id === "hair")!;
+    assert.equal(part.geometry.type, "mesh");
+    return part.geometry.mesh;
+  };
+  assert.ok(ribbons(dyed).positions === ribbons(plain).positions);
+  assert.ok(ribbons(dyed).indices === ribbons(plain).indices);
+  assert.notDeepEqual(ribbons(dyed).colors, ribbons(plain).colors);
+  assert.deepEqual(draw({ hair: crop }), plain);
+  assert.equal(reads, next);
   draw({ hair: { ...grey, length: 12 } });
   assert.ok(reads > next && planted > 0);
   assert.equal(next, planted);
@@ -49,7 +59,7 @@ test("changing a dye leaves the follicles in place on a built-in cut", (): void 
 
 test("a custom cut sees changes of colour even when neither dye needs a blend", (): void => {
   const source: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
-  const crop: IAutoMovieHumanScalpHair = { ...APPEARANCE.hair, density: 10, length: 10 };
+  const crop: IAutoMovieHumanScalpHair = { ...HUMAN_TEST_APPEARANCE.hair, density: 10, length: 10 };
   const colors: IAutoMovieHumanScalpHair["color"][] = [];
   const custom = prepareHumanAppearanceModel(source, source, { attachments: { cut: {
     region: "scalp", revision: "one", prepare({ source: hair }: IAutoMovieHumanPartFactories.IAttachmentInput<"scalp">) {
@@ -84,7 +94,7 @@ test("each appearance reader fits the scalp once across changed cuts and stale r
       }),
   };
   const draw: ReturnType<typeof prepareHumanAppearanceModel> = prepareHumanAppearanceModel(skin);
-  const crop: IAutoMovieHumanScalpHair = { ...APPEARANCE.hair, density: 10 };
+  const crop: IAutoMovieHumanScalpHair = { ...HUMAN_TEST_APPEARANCE.hair, density: 10 };
   const short: IAutoMovieHumanScalpHair = { ...crop, length: 10 };
   const work: number[] = [];
   assert.equal(draw({}).model, skin.model);
@@ -166,7 +176,7 @@ test("brows and lashes of both sides are bound by one posing of each eye", (): v
     curve: { region: "lash", revision: "one", prepare: ({ side }) => ({ part: curves[side] }) },
   } });
   const input = {
-    browPair: APPEARANCE.browPair, lashPair: APPEARANCE.lashPair,
+    browPair: HUMAN_TEST_APPEARANCE.browPair, lashPair: HUMAN_TEST_APPEARANCE.lashPair,
     attachments: (["left", "right"] as const).flatMap((side) => [
       { region: "brow", side, factory: "arch", revision: "one" } as const,
       { region: "lash", side, factory: "curve", revision: "one" } as const,
@@ -252,7 +262,7 @@ test("attachment builders keep equal revisions on distinct heads separate", (): 
     supplied: { region: "scalp", revision: "one", prepare: () => ({ part: drafts[0]! }) },
   } };
   const selection = (factory: string): Parameters<ReturnType<typeof prepareHumanAppearanceModel>>[0] => ({
-    hair: { ...APPEARANCE.hair, length: 10, density: 10 },
+    hair: { ...HUMAN_TEST_APPEARANCE.hair, length: 10, density: 10 },
     attachments: [{ region: "scalp", factory, revision: "one" }],
   });
   const first: ReturnType<typeof prepareHumanAppearanceModel> = prepareHumanAppearanceModel(a, a, builders);
@@ -281,7 +291,7 @@ test.each(["smallWoman", "largeMan"] as const)("hair attachment selections survi
   const brow = { factory: "arch", revision: "one", region: "brow", side: "right" } as const;
   const scalp = { factory: "locks", revision: "one", region: "scalp" } as const;
   const lash = { factory: "curve", revision: "one", region: "lash", side: "left" } as const;
-  const appearance = { ...APPEARANCE, attachments: [scalp, brow, lash] };
+  const appearance = { ...HUMAN_TEST_APPEARANCE, attachments: [scalp, brow, lash] };
   const prepare = (): never => assert.fail("A parameter or bind read must not prepare hair.");
   const factories = { ears: {}, attachments: {
     arch: { region: "brow", revision: "one", prepare },
@@ -302,7 +312,7 @@ test.each(["smallWoman", "largeMan"] as const)("hair attachment selections survi
   assert.ok(!bad.success && bad.value);
   assert.deepEqual(bad.errors.map((issue) => issue.path),
     ["1.revision", "3.factory", "4.side", "5"].map((key) => "$.appearance.attachments." + key));
-  assert.deepEqual(bad.value.parameters.appearance, { ...APPEARANCE, attachments: [scalp, lash] });
+  assert.deepEqual(bad.value.parameters.appearance, { ...HUMAN_TEST_APPEARANCE, attachments: [scalp, lash] });
   const absent = AutoMovieHumanParameters.restore(entered.value.identity);
   assert.ok(!absent.success);
   const compiler = new AutoMovieCompiler({ modelFactories: { human: factories } });
@@ -313,7 +323,7 @@ test.each(["smallWoman", "largeMan"] as const)("hair attachment selections survi
     }, { type: "skinPreparation" });
     const selected = prepareBody({ ...params, appearance });
     assert.ok(selected.success);
-    assert.deepEqual(selected, prepareBody({ ...params, appearance: APPEARANCE }));
+    assert.deepEqual(selected, prepareBody({ ...params, appearance: HUMAN_TEST_APPEARANCE }));
   } finally {
     compiler.close();
   }
@@ -323,7 +333,7 @@ test.each([["female", 1540], ["male", 1860]] as const)(
   "a selected lash stays on the projected %s eye through survey replay", (sex, stature) => {
     const { parameters } = AutoMovieHumanParameters.fromRecord({ sex, measures: { stature } });
     const prior = { type: "mass", ageYears: 34, massKg: 68 } as const;
-    const appearance = { ...APPEARANCE, attachments: [
+    const appearance = { ...HUMAN_TEST_APPEARANCE, attachments: [
       { region: "lash", side: "left", factory: "curve", revision: "one" },
     ] } as const;
     const factories = { attachments: { curve: {

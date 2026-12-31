@@ -1,12 +1,13 @@
 import type { IAutoMovieGarmentFabric } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentFabric as F } from "../../models/garment/AutoMovieArchetypeGarmentFabric";
+import type { AutoMovieArchetypeGarmentFabric } from "../models/garment/AutoMovieArchetypeGarmentFabric";
 
 /**
- * ESTIMATE for thickness, warp, weft, shear, bending and damping in SDK units.
+ * ESTIMATE for thickness, warp, weft, shear, bending, damping and friction in SDK units.
+ * The contact coefficient retains the cloth-on-body and cloth-on-cloth estimate of 0.5.
  * @reference [Wang et al., Table 1](https://graphics.berkeley.edu/papers/Wang-DDE-2011-08/Wang-DDE-2011-08.pdf#page=7) for density alone, in kg/m².
  */
-export const FABRIC_PRESETS: Readonly<Record<F.Preset, IAutoMovieGarmentFabric>> = {
+export const FABRIC_PRESETS: Readonly<Record<AutoMovieArchetypeGarmentFabric.Preset, IAutoMovieGarmentFabric>> = {
   ribKnit: {
     id: "ribKnit",
     density: 0.276,
@@ -16,6 +17,7 @@ export const FABRIC_PRESETS: Readonly<Record<F.Preset, IAutoMovieGarmentFabric>>
     shear: 45,
     bending: 0.00003,
     damping: 0.02,
+    friction: 0.5,
   },
   interlock: {
     id: "interlock",
@@ -26,6 +28,7 @@ export const FABRIC_PRESETS: Readonly<Record<F.Preset, IAutoMovieGarmentFabric>>
     shear: 40,
     bending: 0.00002,
     damping: 0.02,
+    friction: 0.5,
   },
   blackDenim: {
     id: "blackDenim",
@@ -36,6 +39,7 @@ export const FABRIC_PRESETS: Readonly<Record<F.Preset, IAutoMovieGarmentFabric>>
     shear: 130,
     bending: 0.00015,
     damping: 0.03,
+    friction: 0.5,
   },
   swimKnit: {
     id: "swimKnit",
@@ -46,6 +50,7 @@ export const FABRIC_PRESETS: Readonly<Record<F.Preset, IAutoMovieGarmentFabric>>
     shear: 30,
     bending: 0.00001,
     damping: 0.02,
+    friction: 0.5,
   },
   ponteRoma: {
     id: "ponteRoma",
@@ -56,6 +61,7 @@ export const FABRIC_PRESETS: Readonly<Record<F.Preset, IAutoMovieGarmentFabric>>
     shear: 60,
     bending: 0.00006,
     damping: 0.025,
+    friction: 0.5,
   },
   lightweightPolyester: {
     id: "lightweightPolyester",
@@ -66,5 +72,6 @@ export const FABRIC_PRESETS: Readonly<Record<F.Preset, IAutoMovieGarmentFabric>>
     shear: 25,
     bending: 0.000008,
     damping: 0.015,
+    friction: 0.5,
   },
 };

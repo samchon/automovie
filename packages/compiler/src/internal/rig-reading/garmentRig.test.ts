@@ -43,7 +43,7 @@ function squares(count: number, sewn: Partial<Record<number, number>>, overlays?
 }
 
 describe("The rig of a garment that nobody wears", (): void => {
-  const hide: IAutoMovieGarmentFabric = { id: "hide", density: 0.8, thickness: 0.001, warp: 20000, weft: 15000, shear: 5000, bending: 0.001, damping: 0.05 };
+  const hide: IAutoMovieGarmentFabric = { id: "hide", density: 0.8, thickness: 0.001, warp: 20000, weft: 15000, shear: 5000, bending: 0.001, damping: 0.05, friction: 0 };
   let cut: IAutoMovieGarmentCut;
   let mixed: IAutoMovieGarmentCut;
   beforeAll((): void => {

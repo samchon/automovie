@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryGarment,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryGarmentPlacement,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentCut,
@@ -8,9 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IGarmentLevel } from "./IGarmentLevel";
-import type { IGarmentRing } from "./IGarmentRing";
 import { firstGarmentRow } from "./firstGarmentRow";
-import { frameGarmentPart } from "./frameGarmentPart";
 
 /**
  * List the particles the support holds, each with its level.
@@ -30,25 +29,25 @@ export function levelGarment(
   cut: Pick<IAutoMovieGarmentCut, "holds" | "pattern">,
   topology: IAutoMovieGarmentTopology,
   level: number,
-  around?: { readonly rings: ReadonlyMap<string, IGarmentRing>; readonly places: Float64Array },
+  around?: { readonly rings: ReadonlyMap<string, AutoMovieGeometryGarmentPlacement.IGarmentRing>; readonly places: Float64Array },
 ): IGarmentLevel[] {
-  const frames = new Map<IGarmentRing, IGarmentRing.IFrame>();
+  const frames = new Map<AutoMovieGeometryGarmentPlacement.IGarmentRing, AutoMovieGeometryGarmentPlacement.IGarmentRing.IFrame>();
   const row = firstGarmentRow(topology.particles);
   return AutoMovieGeometryGarment.heldParticles(cut, topology).flatMap(
     ({ particle, below, hold }): IGarmentLevel[] => {
       if (hold.around === undefined)
         return [{ particle, height: level - below }];
-      const ring: IGarmentRing | undefined = around?.rings.get(hold.around);
+      const ring: AutoMovieGeometryGarmentPlacement.IGarmentRing | undefined = around?.rings.get(hold.around);
       if (!ring) return [];
       let frame = frames.get(ring);
       if (!frame) {
-        frame = frameGarmentPart(ring);
+        frame = AutoMovieGeometryGarmentPlacement.frameGarmentPart(ring);
         frames.set(ring, frame);
       }
       const { origin, along: up } = frame;
-      const rim: number = V.dot(origin, up) + (hold.level ?? 0);
+      const rim: number = AutoMovieGeometryVector3.dot(origin, up) + (hold.level ?? 0);
       const first: number = 3 * row(particle);
-      const start: number = V.dot(
+      const start: number = AutoMovieGeometryVector3.dot(
         {
           x: around!.places[first]!,
           y: around!.places[first + 1]!,

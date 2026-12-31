@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelShape,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 import type { IBagFittings } from "./IBagFittings";
 
 /** A closed bag's shell and what fills it. */

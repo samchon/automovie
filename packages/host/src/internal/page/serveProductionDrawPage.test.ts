@@ -100,6 +100,66 @@ describe("serveProductionDrawPage", () => {
     return run(root).finally(() => fs.rmSync(root, { recursive: true }));
   }
 
+  test("serves only local footage bytes to a same-origin draw page", async () => {
+    await withRoot(async (root) => {
+      const { configs, vite } = recording();
+      const page = await serveProductionDrawPage({ root, module: "src/index.ts", vite });
+      const config = configs[0]!;
+      const server = http.createServer();
+      const plugin = config.plugins.find(({ name }) => name === "automovie-footage");
+      try {
+        plugin!.configureServer!({
+          middlewares: {
+            use(route, handler) {
+              assert.equal(route, "/__automovie/footage");
+              server.on("request", handler as http.RequestListener);
+            },
+          },
+        });
+        await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+        const port = (server.address() as net.AddressInfo).port;
+        const read = (asset: string, site = "same-origin") =>
+          new Promise<{ status: number; bytes: Buffer }>((resolve, reject) => {
+            http.get({
+              host: "127.0.0.1", port, path: "/?asset=" + encodeURIComponent(asset),
+              headers: { host: "127.0.0.1:" + config.server.port, "sec-fetch-site": site },
+            }, (response) => {
+              const chunks: Buffer[] = [];
+              response.on("data", (chunk: Buffer) => chunks.push(chunk));
+              response.on("error", reject);
+              response.on("end", () => resolve({
+                status: response.statusCode!, bytes: Buffer.concat(chunks),
+              }));
+            }).on("error", reject);
+          });
+        const file = "src/a & b.ppm";
+        const frame = Buffer.concat([Buffer.from("P6\n1 1\n255\n"), Buffer.of(0, 255, 25)]);
+        for (const bytes of [frame, Buffer.concat([frame, frame])]) {
+          fs.writeFileSync(path.join(root, file), bytes);
+          assert.deepEqual(await read(file), { status: 200, bytes });
+        }
+        const outside = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-external-"));
+        const link = path.join(root, "redirect");
+        try {
+          fs.writeFileSync(path.join(outside, "frame.ppm"), frame);
+          fs.symlinkSync(outside, link, "junction");
+          assert.equal((await read("redirect/frame.ppm")).status, 403);
+        } finally {
+          if (fs.existsSync(link)) fs.unlinkSync(link);
+          fs.rmSync(outside, { recursive: true });
+        }
+        assert.equal((await read("src/missing.ppm")).status, 404);
+        assert.equal((await read(file, "cross-site")).status, 403);
+        for (const refused of ["../escape.ppm", "src/index.ts", ".git/config", path.join(root, file)])
+          assert.deepEqual(await read(refused), { status: 403, bytes: Buffer.alloc(0) });
+      } finally {
+        server.closeAllConnections();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+        await page.close();
+      }
+    });
+  });
+
   test("serves this run's entry from the kind's folder without reloading once its graph is transformed, and removes the entry on close", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const { vite, calls, configs, routes } = recording();
@@ -151,6 +211,8 @@ describe("serveProductionDrawPage", () => {
       );
       assert.deepEqual(routes, [
         "/__automovie/archive",
+        "/__automovie/footage",
+        "/__automovie/asset",
         "/__automovie/motion",
         "/__automovie/frame",
       ]);

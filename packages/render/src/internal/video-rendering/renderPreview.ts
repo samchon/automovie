@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieDrawResult,
   IAutoMovieDrawnPicture,
   IAutoMovieDrawnVideoResult,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionView,
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
@@ -10,6 +12,7 @@ import type {
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderPreviewProps } from "../../draw/IAutoMovieRenderPreviewProps";
+import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import { readInspectionView } from "../inspection-identity/readInspectionView";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
@@ -83,6 +86,7 @@ export async function renderPreview(
   let path: string = "$input.streamEncode.begin";
   let filmTime: number | undefined;
   const frames: IAutoMovieDrawnVideoResult["frames"] = [];
+  const packets: IAutoMovieInspectionDiagnostics[] = [];
   try {
     encoder = await props.streamEncode.begin(plan.args, {
       width,
@@ -96,28 +100,36 @@ export async function renderPreview(
       kind = "draw";
       path = "$input.session.draw";
       filmTime = seconds;
-      const { picture }: Pick<IAutoMovieDrawnPicture, "picture"> = await props.session.draw(
-        {
-          seconds,
-          view: props.view,
-          request: props.request,
-          width,
-          height,
-          // One framing for the whole clip needs every instant it holds.
-          frame: !steadyFit ? [seconds] : index === 0 ? [...times] : [],
-          ...(steadyFit && {
-            framing: { type: index === 0 ? "prepare" : "reuse", clock },
-          }),
-          scale: 1,
-          ...(props.overlay
-            ? { drawInspectionDiagnostics: true, witnessWindow: {
-                start: index === 0 ? from : (times[index - 1]! + seconds) / 2,
-                end: index === plan.frameCount - 1 ? to : (seconds + times[index + 1]!) / 2,
-              } }
-            : { omitInspectionDiagnostics: true }),
-        },
-        `Preview frame ${index} at ${seconds} s`,
-      );
+      const {
+        picture,
+        result,
+      }: Pick<IAutoMovieDrawnPicture, "picture"> & {
+        readonly result?: Pick<IAutoMovieDrawResult, "diagnostics">;
+      } =
+        await props.session.draw(
+          {
+            seconds,
+            view: props.view,
+            request: props.request,
+            width,
+            height,
+            // One framing for the whole clip needs every instant it holds.
+            frame: !steadyFit ? [seconds] : index === 0 ? [...times] : [],
+            ...(steadyFit && {
+              framing: { type: index === 0 ? "prepare" : "reuse", clock },
+            }),
+            scale: 1,
+            ...(props.overlay
+              ? { drawInspectionDiagnostics: true, witnessWindow: {
+                  start: index === 0 ? from : (times[index - 1]! + seconds) / 2,
+                  end: index === plan.frameCount - 1 ? to : (seconds + times[index + 1]!) / 2,
+                } }
+              : { omitInspectionDiagnostics: true }),
+          },
+          `Preview frame ${index} at ${seconds} s`,
+        );
+      if (props.overlay && result?.diagnostics !== undefined)
+        packets.push(result.diagnostics);
       kind = "encode";
       path = "$input.streamEncode.writeFrame";
       await encoder.writeFrame({
@@ -150,6 +162,10 @@ export async function renderPreview(
     }
     return { success: false, value: null, errors };
   }
+  const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | undefined =
+    packets.length === 0
+      ? undefined
+      : reduceInspectionEpisodes(packets);
   return {
     success: true,
     value: {
@@ -157,6 +173,7 @@ export async function renderPreview(
       args: plan.args,
       frameRate: plan.frameRate,
       audio: plan.audio,
+      ...(diagnostics === undefined ? {} : { diagnostics }),
     },
   };
 }

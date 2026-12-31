@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
-import { difference as sub } from "../authored-measures/difference";
-import { scaled as mul } from "../authored-measures/scaled";
+import type { AutoMovieArchetypeBlanket } from "../models/props/household/AutoMovieArchetypeBlanket";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { ITextilePanel } from "../yielding-parts/ITextilePanel";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -32,8 +32,8 @@ export function createBlanketArchetype(
   // The rounded rim: the height from the middle layer and the inset from the
   // sides there, both as shares of the thickness.
   const rims = [
-    { up: 0.5 * build.edge, inset: 0 },
-    { up: 0.5 * build.shoulder.height, inset: build.shoulder.inset },
+    { up: scaled<never>(0.5, build.edge), inset: 0 },
+    { up: scaled<never>(0.5, build.shoulder.height), inset: build.shoulder.inset },
     { up: 0.5, inset: build.flat },
   ];
   const width = { dimension: "width" } as const;
@@ -41,7 +41,7 @@ export function createBlanketArchetype(
   const thickness = { dimension: "thickness" } as const;
   /** What lies flat of the top face, between its rounded rims. */
   const flat = (side: typeof width | typeof length) =>
-    sub<Dimension>(side, mul(2 * build.flat, thickness));
+    difference<Dimension>(side, scaled<Dimension>(scaled<never>(2, build.flat), thickness));
   const up = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 1, y: 0, z: 0 },
@@ -59,13 +59,13 @@ export function createBlanketArchetype(
       part: "panel",
       axes: "model",
       offset: {
-        x: mul(0.5 * x, width),
-        y: mul(0.5 * build.edge, thickness),
-        z: mul(0.5 * z, length),
+        x: scaled<Dimension>(scaled<never>(0.5, x), width),
+        y: scaled<Dimension>(scaled<never>(0.5, build.edge), thickness),
+        z: scaled<Dimension>(scaled<never>(0.5, z), length),
       },
       facing: up,
     },
-    aperture: mul(build.edge, thickness),
+    aperture: scaled(build.edge, thickness),
   });
   const panel: ITextilePanel<Dimension>["part"] = {
     id: "panel",
@@ -75,14 +75,14 @@ export function createBlanketArchetype(
         SIDES.flatMap((x) =>
           SIDES.flatMap((y) =>
             SIDES.map((z) => ({
-              x: mul(
+              x: scaled(
                 x,
-                sub(mul<Dimension>(0.5, width), mul(rim.inset, thickness)),
+                difference(scaled<Dimension>(0.5, width), scaled(rim.inset, thickness)),
               ),
-              y: mul<Dimension>(y * rim.up, thickness),
-              z: mul(
+              y: scaled<Dimension>(scaled<never>(y, rim.up), thickness),
+              z: scaled(
                 z,
-                sub(mul<Dimension>(0.5, length), mul(rim.inset, thickness)),
+                difference(scaled<Dimension>(0.5, length), scaled(rim.inset, thickness)),
               ),
             })),
           ),
@@ -130,15 +130,15 @@ export function createBlanketArchetype(
                 align: { x: "center", y: "max", z: "center" },
                 axes: "model",
                 offset: {
-                  z: sub(
+                  z: difference(
                     { dimension: "fold" },
-                    mul<Dimension>(0.5, length),
+                    scaled<Dimension>(0.5, length),
                   ),
                 },
                 facing: up,
               },
               width: flat(width),
-              depth: mul(build.foldBand, length),
+              depth: scaled(build.foldBand, length),
             } satisfies Node<IAutoMovieModelSite<Affordance>>,
           ]),
     ]),

@@ -100,6 +100,7 @@ export function touchRound(
     radius: body.radius,
     at,
     tangent(share) {
+      if (arc === 0) return normalize(subtract(to, from));
       // Differentiate the circular and axial portions by the same share.
       const angle: number = start + share * wrap.turn;
       const run: number = body.radius * wrap.turn;

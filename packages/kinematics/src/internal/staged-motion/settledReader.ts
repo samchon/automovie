@@ -1,12 +1,12 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCoordinateReference,
   IAutoMovieNumberSum,
   IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import type { ReadOperand } from "../staging-reading/ReadOperand";
 import { evaluateSum } from "../staging-reading/evaluateSum";
+import type { SettledRange } from "./SettledRange";
 
 /**
  * Read the numbers that have a value in a written motion: a plain one, a sum of such or a place in
@@ -16,14 +16,14 @@ import { evaluateSum } from "../staging-reading/evaluateSum";
  *   none, which it tells. Absent, a place in a range has no value either.
  */
 export function settledReader(
-  report: Reading.IReadingReport,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
   rangeOf?: SettledRange,
 ): ReadOperand {
   return read;
 
   function read(
     value: IAutoMovieStagingNumber,
-    segments: Reading.ReadingPath,
+    segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   ): number | null {
     if (typeof value === "number") return value;
     if (value.type === "sum")
@@ -41,7 +41,7 @@ export function settledReader(
       );
       return share === null ? null : range[0] + share * (range[1] - range[0]);
     }
-    Reading.addFinding(report, {
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "unsupported",
       segments,
       expected: "A number",
@@ -51,9 +51,3 @@ export function settledReader(
     return null;
   }
 }
-
-/** Gives the least and the greatest value of a coordinate. */
-export type SettledRange = (
-  coordinate: IAutoMovieCoordinateReference,
-  segments: Reading.ReadingPath,
-) => readonly [least: number, most: number] | null;

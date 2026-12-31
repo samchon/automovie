@@ -2,6 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
+import type { VisitSkinInfluences } from "../skeletal-pose/VisitSkinInfluences";
+import { prepareSkinInfluenceVisit } from "../skeletal-pose/prepareSkinInfluenceVisit";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { ISurfaceVertexAdapter } from "./ISurfaceVertexAdapter";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
@@ -50,19 +52,34 @@ export function createSurfaceVertexAdapter(
               (sum: number, weight: number): number => sum + Math.abs(weight),
               1,
             ));
+      // Vertices that follow one joint with full weight share its transform,
+      // so the pose held by this closure inverts it once.
+      const visit: VisitSkinInfluences | undefined =
+        skinned === null
+          ? undefined
+          : prepareSkinInfluenceVisit(skinned.geometry);
+      const rigid: Map<number, THREE.Matrix3> = new Map();
       return (index: number, value: IAutoMovieVector3): IAutoMovieVector3 => {
         point.set(value.x, value.y, value.z);
         if (skinned !== null) {
-          // Each fixed-weight skin is affine in its vertex position. These
-          // basis images reuse the mesh's canonical linear or DQ blend.
-          skinned.applyBoneTransform(index, origin.set(0, 0, 0));
-          skinned.applyBoneTransform(index, x.set(1, 0, 0)).sub(origin);
-          skinned.applyBoneTransform(index, y.set(0, 1, 0)).sub(origin);
-          skinned.applyBoneTransform(index, z.set(0, 0, 1)).sub(origin);
-          inverse.set(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
-          if (isSingularTransform(inverse))
-            throw new Error("Cannot compress a singular surface skin");
-          point.applyMatrix3(inverse.invert());
+          const joint: number | undefined =
+            visit === undefined ? undefined : readSoleJoint(visit, index);
+          let solved: THREE.Matrix3 | undefined =
+            joint === undefined ? undefined : rigid.get(joint);
+          if (solved === undefined) {
+            // Each fixed-weight skin is affine in its vertex position. These
+            // basis images reuse the mesh's canonical linear or DQ blend.
+            skinned.applyBoneTransform(index, origin.set(0, 0, 0));
+            skinned.applyBoneTransform(index, x.set(1, 0, 0)).sub(origin);
+            skinned.applyBoneTransform(index, y.set(0, 1, 0)).sub(origin);
+            skinned.applyBoneTransform(index, z.set(0, 0, 1)).sub(origin);
+            inverse.set(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
+            if (isSingularTransform(inverse))
+              throw new Error("Cannot compress a singular surface skin");
+            solved = inverse.invert();
+            if (joint !== undefined) rigid.set(joint, solved.clone());
+          }
+          point.applyMatrix3(solved);
         }
         if (zeroSourceInfluence)
           throw new Error(
@@ -72,4 +89,20 @@ export function createSurfaceVertexAdapter(
       };
     },
   };
+}
+
+/** The joint a vertex follows alone with full weight, if it does. */
+function readSoleJoint(
+  visit: VisitSkinInfluences,
+  vertex: number,
+): number | undefined {
+  let count: number = 0;
+  let sole: number = 0;
+  let full: boolean = false;
+  visit(vertex, (joint: number, weight: number): void => {
+    ++count;
+    sole = joint;
+    full = weight === 1;
+  });
+  return count === 1 && full ? sole : undefined;
 }

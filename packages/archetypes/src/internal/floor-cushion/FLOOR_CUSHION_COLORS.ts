@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import type { AutoMovieArchetypeFloorCushion } from "../models/furniture/AutoMovieArchetypeFloorCushion";
 
 /** The colors of each cushion where the author states none. Authored. */
 export const FLOOR_CUSHION_COLORS: Readonly<

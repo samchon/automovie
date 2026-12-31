@@ -1,25 +1,51 @@
+# src/kinematics/AutoMovieKinematicsMotion.ts#AutoMovieKinematicsMotion.create
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`src/internal/placed-continuity/measureContinuity.ts` inspects observed custody, placement and displacement. The earlier binding also owned cue compilation and particle trajectories. Now `../compiler/src/internal/session/statelessMotion.ts` supplies the operation table from `../compiler/src/internal/effect-runtime/presentation.ts`. Compiler admits each cue and preserves its findings. `../physics/src/services/AutoMoviePhysicsEffect.ts` and `AutoMoviePhysicsFluid.ts` prepare the respective physical readers. Kinematics receives the operations as an argument and never reads a recipe or a fluid domain.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. A cut, broken or unavailable step needs no endpoint lookup. A continuous step reads the supplied endpoints.
+- Direct calculation: reviewed and applied. The default step uses displacement and normalized quaternion angle on the supplied endpoints.
+- Solving: reviewed and inapplicable. No unknown pose or physical response remains in an observation.
+- Decomposition: reviewed and applied. Each binding owns its audit. The supplied operation table is independent of that audit.
+- Bounds: reviewed and applied. The step compares finite measurements with the supplied inclusive limits. An unavailable step returns unsupported before looking up a placement.
+- Simplification: reviewed and applied. For a mutable source only the three methods are bound once.
+- Approximation: reviewed and inapplicable. Construction forwards references. Observed endpoints are measured directly without interpolation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+The binding keeps its own inspection and shares the frozen operation table. A reader keeps the recipe snapshot used at its creation. Seeking within that reader does not compile the cues again.
+
+- satisfied: true
+
 # src/kinematics/AutoMovieKinematicsMotion.ts#AutoMovieKinematicsMotion.install
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Installation reads no declaration, rig or scene. It exposes inspection from the public Physics entry and the effect and fluid operations of `internal/effect-runtime/presentation.ts`. Only later calls supply the placed shapes, zones, streams or domains. Their identities never select a binding.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-Each installation binds the inspection object under `audit` and copies the presentation functions into `physics` once. The returned function gives the same family on every call. No operation runs during binding, so no numerical constant, time step, tolerance or iteration limit decides its result.
+`../compiler/src/internal/placed-continuity/installMotion.ts` installs the Compiler operation table once. The returned getter supplies that family alongside either the default placement checks or the caller's observer. Cue handling remains in Compiler and sampling remains in Physics.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-The closure retains only the frozen family and its frozen operation groups. `AutoMoviePhysicsInspection` is itself frozen. No session, prepared stream or sampling state is shared by the binding. A caller invokes each function directly and receives its own values and findings, including warnings beside a fluid sample beyond the step budget.
+- Demand: reviewed and applied. Installing and retrieving the family invokes zero inspections and zero readers.
+- Direct calculation: reviewed and applied. One call to `create` and one closure suffice. The getter returns a captured reference.
+- Solving: reviewed and inapplicable. Installation has no physical or geometric unknown.
+- Decomposition: reviewed and applied. The injected audit remains specific to its installation. Fluid domains and particle streams are supplied only to their separate operations.
+- Bounds: reviewed and inapplicable. Reference retrieval has no search or iteration.
+- Simplification: reviewed and applied. Repeated access returns the same installed family without another construction.
+- Approximation: reviewed and inapplicable. Retrieval preserves the exact family and every finding comes from the selected operation.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`src/kinematics/AutoMovieKinematicsMotion.test.ts` interleaves two installations over a two-cell channel along x and a five-cell channel along z with different cell lengths. Reading late, backward and late again preserves the step and the warning only on the exhausted channel. It also distinguishes displayed and proxy contact at the same depth and checks that replacing one caller's operations cannot redirect another request. Installation always supplies a family.
+Each installation captures one family. The getter returns it without rebuilding the operation table or retaining another installation's audit.
 
 - satisfied: true

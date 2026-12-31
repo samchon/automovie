@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import type { AutoMovieArchetypeDoubleScull } from "../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 
 /**
  * A racing double's sizes that the read shell and scull do not publish, metres,

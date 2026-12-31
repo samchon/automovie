@@ -4,7 +4,7 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 
 /** The seconds from a moment on, or none when the moment never comes. */
 export function afterTimes(
-  { schedule }: IMeasureContext,
+  { schedule }: Pick<IMeasureContext, "schedule">,
   moment: number,
 ): readonly IAutoMovieMotionInterval[] {
   const start: number | undefined = schedule.seconds[moment];

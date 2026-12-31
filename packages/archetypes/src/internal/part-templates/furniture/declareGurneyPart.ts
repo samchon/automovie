@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeGurney as Gurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
+import type { AutoMovieArchetypeRunner } from "../../../templates/mechanisms/AutoMovieArchetypeRunner";
+import { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
 import { BED_BANDS } from "../../bed-geometry/BED_BANDS";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { boxSolid } from "../mechanism/boxSolid";
@@ -17,13 +18,16 @@ import { bedContacts } from "./bedContacts";
 import { careRails } from "./careRails";
 import { careUndercarriage } from "./careUndercarriage";
 
-type Dimension = Exclude<Gurney.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeGurney.Dimension, "mass">;
 
 /** Declare a stretcher whose litter lifts, with siderails where its build has them. */
-export function declareGurneyPart(params: Gurney.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareGurneyPart(
+  params: AutoMovieArchetypeGurney.IPartParams = {},
+  runner?: typeof AutoMovieArchetypeRunner.part,
+): IAutoMoviePartAssembly {
   const { build: own, mass, drawings, ...stated } = params;
-  const build = { ...Gurney.BUILD, ...own };
-  const listed: Record<string, number> = {};
+  const build = { ...AutoMovieArchetypeGurney.BUILD, ...own };
+  const listed: Record<string, PartMeasure> = {};
   for (const [name, figure] of Object.entries(BED_BANDS.gurney)) listed[name] = middling(figure);
   const size = sized<Dimension>(listed, stated);
   const { width, length, litter, thickness } = size;
@@ -31,7 +35,7 @@ export function declareGurneyPart(params: Gurney.IPartParams = {}): IAutoMoviePa
     build,
     size,
     // The plates over the casters end where the frame does.
-    minus(times(0.5, size.overallWidth), 0.5 * build.casterWidth + 2 * build.casterArm),
+    minus(times(0.5, size.overallWidth), plus(times(0.5, build.casterWidth), times(2, build.casterArm))),
     build.deck,
   );
   const { siderail } = build;
@@ -46,7 +50,7 @@ export function declareGurneyPart(params: Gurney.IPartParams = {}): IAutoMoviePa
           base: boxSolid(
             "steel",
             [width, build.deck, size.overallLength],
-            [0, minus(litter, 0.5 * build.deck), 0],
+            [0, minus(litter, times(0.5, build.deck)), 0],
             heft(35),
           ),
           mattress: boxSolid(
@@ -84,16 +88,19 @@ export function declareGurneyPart(params: Gurney.IPartParams = {}): IAutoMoviePa
             catching("rightRailDrop", "rightRailRelease"),
           ]),
     ],
+    opposed: under.opposed,
     pairs: [
+      ...under.pairs,
       ["leftSide", "rightSide"],
       ...(siderail === null
         ? []
         : ([
             ["leftRailGrip", "rightRailGrip"],
             ["leftRailDrop", "rightRailDrop"],
+            ["leftRailRelease", "rightRailRelease"],
           ] as const)),
     ],
-    totalKg: mass ?? Gurney.REFERENCE.mass,
+    totalKg: mass ?? AutoMovieArchetypeGurney.REFERENCE.mass,
     drawings,
-  });
+  }, runner);
 }

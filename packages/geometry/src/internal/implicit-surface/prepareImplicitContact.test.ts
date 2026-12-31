@@ -4,6 +4,7 @@ import type {
   IAutoMovieImplicitRegion,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
@@ -236,6 +237,130 @@ function largest(projected: IProjected): number {
   return worst;
 }
 
+const NONE: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+const link = (at: readonly number[], turn: IAutoMovieQuaternion = NONE): IAutoMovieResolvedBone => ({
+  bone: "chassis", localRotation: turn, worldRotation: turn, worldPosition: { x: at[0]!, y: at[1]!, z: at[2]! },
+});
+function carry({ worldPosition: p, worldRotation: q }: IAutoMovieResolvedBone, from: IAutoMovieVector3, at: readonly number[]): number[] {
+  const [x, y, z] = rotate(q, [at[0]! - from.x, at[1]! - from.y, at[2]! - from.z]);
+  return [x + p.x, y + p.y, z + p.z];
+}
+
+interface IScene {
+  readonly positions: number[];
+  readonly normals: number[];
+  readonly indices: number[];
+  readonly regions: IAutoMovieImplicitRegion[];
+  readonly vertexRegions: number[];
+  readonly rest: IAutoMovieResolvedBone[];
+  /** Share of the second link at each vertex. */
+  readonly shares: number[];
+  readonly poses: IAutoMovieResolvedBone[][];
+}
+
+/** A surface of revolution about x, by its stations of position, radius and slope of the radius, moved by `lift` in z. */
+function revolve(stations: readonly (readonly [number, number, number])[], around: number, lift: number, into: IScene): number[] {
+  const base: number = into.positions.length / 3;
+  for (const [x, radius, slope] of stations)
+    for (let j: number = 0; j < around; ++j) {
+      const [c, s] = [Math.cos((2 * Math.PI * j) / around), Math.sin((2 * Math.PI * j) / around)];
+      const length: number = Math.hypot(1, slope);
+      into.positions.push(x, radius * c, radius * s + lift);
+      into.normals.push(-slope / length, c / length, s / length);
+    }
+  for (let i: number = 0; i + 1 < stations.length; ++i)
+    for (let j: number = 0; j < around; ++j) {
+      const a: number = base + i * around + j;
+      const b: number = base + i * around + ((j + 1) % around);
+      into.indices.push(a, b, a + around, b, b + around, a + around);
+    }
+  return Array.from({ length: stations.length * around }, (_, at): number => base + at);
+}
+
+const empty = (rest: IAutoMovieResolvedBone[], poses: IAutoMovieResolvedBone[][]): IScene => ({
+  positions: [], normals: [], indices: [], regions: [], vertexRegions: [], rest, shares: [], poses,
+});
+
+/** Two spheres of 0.04 m that press into each other by up to 0.03 m while one of them turns. */
+function spheres(): IScene {
+  const poses = Array.from({ length: 31 }, (_, k) => [link([0, 0, 0]), link([0, 0, 0.08 - k / 1000], turn([1, 0, 0], k / 60))]);
+  const scene: IScene = empty([link([0, 0, 0]), link([0, 0, 0.09])], poses);
+  const stations = Array.from({ length: 25 }, (_, i): [number, number, number] => {
+    const angle: number = ((i + 0.5) * Math.PI) / 25;
+    return [-0.04 * Math.cos(angle), 0.04 * Math.sin(angle), 1 / Math.tan(angle)];
+  });
+  for (const [region, lift] of [0, 0.09].entries()) {
+    const vertices: number[] = revolve(stations, 32, lift, scene);
+    scene.vertexRegions.push(...vertices.map(() => region));
+    scene.shares.push(...vertices.map(() => region));
+    scene.regions.push(fitImplicitRegion(scene.positions, scene.normals, vertices, null, [false, false], 50)!);
+  }
+  return scene;
+}
+
+/** A tube of 0.03 m that bends in its middle until its halves meet. */
+function tube(): IScene {
+  const poses = Array.from({ length: 31 }, (_, k) => [link([0, 0, 0]), link([0, 0, 0], turn([0, 1, 0], 2 + k / 50))]);
+  const scene: IScene = empty([link([0, 0, 0]), link([0, 0, 0])], poses);
+  const stations = Array.from({ length: 82 }, (_, i): [number, number, number] => [(i - 40.5) / 200, 0.03, 0]);
+  const vertices: number[] = revolve(stations, 32, 0, scene);
+  for (const vertex of vertices) {
+    const x: number = scene.positions[3 * vertex]!;
+    const at: number = Math.min(1, Math.max(0, x / 0.06 + 0.5));
+    scene.vertexRegions.push(x < 0 ? 0 : 1);
+    scene.shares.push(at * at * (3 - 2 * at));
+  }
+  for (const region of [0, 1])
+    scene.regions.push(fitImplicitRegion(
+      scene.positions, scene.normals, vertices.filter((vertex) => scene.vertexRegions[vertex] === region),
+      region ? [0, 0, 0, 0.2, 0, 0] : [-0.2, 0, 0, 0, 0, 0], [region === 1, region === 0], 50, 0.05,
+    )!);
+  return scene;
+}
+
+/** A tube of 0.03 m that sinks across one of 0.01 m until their axes meet. */
+function crossing(): IScene {
+  const poses = Array.from({ length: 31 }, (_, k) => [link([0, 0, 0]), link([0, 0, 0.04 * (1 - k / 30)], turn([0, 0, 1], 1.5))]);
+  const scene: IScene = empty([link([0, 0, 0]), link([0, 0, 0.07])], poses);
+  for (const [region, lift] of [0, 0.07].entries()) {
+    const stations = Array.from({ length: 41 }, (_, i): [number, number, number] => [(i - 20) / 200, region ? 0.03 : 0.01, 0]);
+    const vertices: number[] = revolve(stations, 32, lift, scene);
+    scene.vertexRegions.push(...vertices.map(() => region));
+    scene.shares.push(...vertices.map(() => region));
+    scene.regions.push(fitImplicitRegion(
+      scene.positions, scene.normals, vertices, [-0.1, 0, lift, 0.1, 0, lift], [false, false], 50,
+    )!);
+  }
+  return scene;
+}
+
+test.each([["spheres", spheres], ["tube", tube], ["crossing", crossing]] as const)(
+  "the contact hold preserves face orientation over %s",
+  (name, build) => {
+    const scene = build();
+    const { positions, indices, vertexRegions, rest, shares } = scene;
+    const project = prepareImplicitContact({
+      regions: scene.regions, carriers: [0, 1], restBones: rest, restPositions: positions, restNormals: scene.normals,
+      indices, vertexRegions, pairs: [[0, 1]], clearance: CLEARANCE,
+    });
+    let largestPush = 0;
+    for (const [step, posed] of scene.poses.entries()) {
+      const skin = Float64Array.from(shares.flatMap((share, v) => {
+        const at = positions.slice(3 * v, 3 * v + 3);
+        const first = carry(posed[0]!, rest[0]!.worldPosition, at);
+        const second = carry(posed[1]!, rest[1]!.worldPosition, at);
+        return first.map((value, d) => (1 - share) * value + share * second[d]!);
+      }));
+      const projection = project(posed, skin);
+      largestPush = Math.max(largestPush, largest(projection));
+      const after = apply(skin, projection);
+      assert.equal(turnedOver(skin, skin, after, indices), 0, `${name}, step ${step}`);
+    }
+    assert.ok(largestPush > CLEARANCE);
+  },
+);
+
 describe("prepareImplicitContact", () => {
   const apart = fixture(0.07);
 
@@ -411,6 +536,76 @@ describe("prepareImplicitContact", () => {
     for (const x of [0.125, 0.0625]) {
       assert.equal(deep.place([fixed, fixed]), true);
       assert.equal(deep.project([x, 0, 0]).vertices.length, 0);
+    }
+  });
+
+  test("a push that a face holds back states how far its vertices stay from the crease", (): void => {
+    // The fields of the case above. The whole push lays all three corners on the line x = 0.
+    const surface: IRegionSurfaceQuery = {
+      open: true,
+      refit: (): void => {},
+      signedDistance: (x: number): number => -x,
+      clears: (): boolean => false,
+    };
+    const index: IImplicitRegionIndex = {
+      gridOf: (r: number): ReturnType<IImplicitRegionIndex["gridOf"]> =>
+        (x: number, _y: number, _z: number, gradient?: Float64Array): number => {
+          gradient?.fill(0);
+          if (gradient !== undefined) gradient[0] = r;
+          return 0.5 + r * x;
+        },
+      surfaceFactoryOf: (): (() => IRegionSurfaceQuery) => (): IRegionSurfaceQuery => surface,
+      restSurfaceOf: (): IRegionSurfaceQuery => surface,
+      regionTrisOf: (): Int32Array => Int32Array.of(0, 1, 2),
+      geodesicToPartner: (): null => null,
+    };
+    const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([1, 0, 0], 0));
+    const field: IAutoMovieImplicitRegion = {
+      bounds: [-1, -1, -1, 1, 1, 1], radius: 1, centres: [0, 0, 0], alphas: [1], betas: [0, 0, 0],
+    };
+    const input: Parameters<typeof prepareImplicitContact>[0] = {
+      regions: [field, field],
+      carriers: [0, 1],
+      restBones: [fixed, fixed],
+      restPositions: [-0.4, 0, 0, -0.4, 1, 0, -0.3, 0.5, 0],
+      vertexRegions: [0, 0, 0],
+      indices: [0, 1, 2],
+      pairs: [[0, 1]],
+      clearance: 0,
+    };
+    const project = prepareImplicitContact(input, index);
+    // A corner outside the paired regions has no posed place. Neither index may ask for it.
+    const joined = {
+      ...input,
+      restPositions: [...Array.from(input.restPositions), -0.6, 0.5, 0],
+      vertexRegions: [0, 0, 0, -1],
+      indices: [0, 1, 2, 1, 0, 3],
+    };
+    const shared = prepareImplicitRegionIndex(joined);
+    const sparse = [index, { ...index, seamTriangles: shared.seamTriangles }]
+      .map((reader) => prepareImplicitContact(joined, reader));
+    // A face may not lose all of its depth. What a depth of 100 mm keeps shows, and what one of
+    // 4 mm keeps lies below the deviation of the fields. A face without depth keeps none.
+    for (const [depth, stated] of [[0.1, true], [0.004, false], [0, false], [0.1, true]] as const) {
+      const places: number[] = [0.1, 0, 0, 0.1, 1, 0, 0.1 + depth, 0.5, 0];
+      const { vertices, shifts, short } = project([fixed, fixed], places);
+      assert.deepEqual(vertices, Int32Array.of(0, 1, 2));
+      const partial = [...places, 0, 0, 0];
+      Object.defineProperty(partial, 9, { get() { throw new Error("read unposed vertex"); } });
+      for (const read of sparse) {
+        const got = read([fixed, fixed], partial);
+        assert.deepEqual(got.vertices, vertices);
+        assert.deepEqual(got.shifts, shifts);
+        assert.equal(got.short, short);
+      }
+      const left: number = Math.max(...[0, 1, 2].map((v: number): number => Math.abs(places[3 * v]! + shifts[3 * v]!)));
+      if (stated) {
+        assert.ok(left > DRAWN_DEVIATION, `${left}`);
+        assert.ok(Math.abs(short! - left) < 1e-12, `${short} against ${left}`);
+      } else {
+        assert.ok(left <= DRAWN_DEVIATION, `${left}`);
+        assert.equal(short, undefined);
+      }
     }
   });
 
@@ -741,6 +936,78 @@ describe("prepareImplicitContact", () => {
     }
   });
 
+  test("bakes of a hinge against a thousand even angles", () => {
+    const project = apart.prepare();
+    // The upper tube turns about its left end until its right end has passed the lower one.
+    const poseAt = (angle: number): IAutoMovieResolvedBone[] => {
+      const q: IAutoMovieQuaternion = turn([0, 1, 0], angle);
+      const arm: number[] = rotate(q, [HALF, 0, 0]);
+      return [apart.restBones[0]!, bone([arm[0]! - HALF, arm[1]!, 0.07 + arm[2]!], q)];
+    };
+    const sample = (angle: number): IProjected => {
+      const posed: IAutoMovieResolvedBone[] = poseAt(angle);
+      const { vertices, shifts } = project(posed, apart.skin(posed));
+      return { vertices, shifts };
+    };
+    const full = (one: IProjected): Float64Array => apply(new Float64Array(apart.restPositions.length), one);
+    const to: number = 0.3;
+    // These readings define a second, piecewise linear displacement. Its
+    // greatest speed follows from the largest secant, including absent vertices.
+    // They do not prove a speed for the original contact projector.
+    const rows: IProjected[] = Array.from({ length: 1001 }, (_, i) => sample(to * i / 1000));
+    let speed = 0;
+    let before = full(rows[0]!);
+    for (let i = 1; i < rows.length; ++i) {
+      const now = full(rows[i]!);
+      for (let o = 0; o < now.length; o += 3)
+        speed = Math.max(speed, Math.hypot(
+          now[o]! - before[o]!, now[o + 1]! - before[o + 1]!, now[o + 2]! - before[o + 2]!,
+        ) / (to * i / 1000 - to * (i - 1) / 1000));
+      before = now;
+    }
+    assert.ok(speed > 0);
+    const interpolate = (angle: number): IProjected => {
+      const at = Math.min(999, Math.floor(1000 * angle / to));
+      const share = (angle - to * at / 1000) / (to * (at + 1) / 1000 - to * at / 1000);
+      const left = full(rows[at]!);
+      const right = full(rows[at + 1]!);
+      return {
+        vertices: Int32Array.from({ length: left.length / 3 }, (_, v) => v),
+        shifts: left.map((value, k) => value + share * (right[k]! - value)),
+      };
+    };
+    for (const limit of [8, 64]) {
+      const reads = new Set<number>();
+      const kept = bakeImplicitInBetweens({
+        from: 0, to, tolerance: 1e-3, limit, speed,
+        sample: (angle) => {
+          assert.ok(!reads.has(angle));
+          reads.add(angle);
+          return interpolate(angle);
+        },
+      });
+      // Five initial reads, then four per split before the last one.
+      assert.ok(reads.size <= 5 + 4 * (limit - 3) && reads.size < rows.length);
+      assert.equal(kept.length, limit);
+      const ends: Float64Array[] = kept.map(full);
+      for (const [i, row] of rows.entries()) {
+        const angle = to * i / 1000;
+        const high = Math.max(1, kept.findIndex((one) => one.angle >= angle));
+        const low = kept[high - 1]!;
+        const share = (angle - low.angle) / (kept[high]!.angle - low.angle);
+        const now = full(row);
+        const bound = low.missed ?? 1e-3;
+        assert.ok(bound < Infinity);
+        let largest = 0;
+        for (let o = 0; o < now.length; o += 3) {
+          const error = (d: number) => now[d]! - (1 - share) * ends[high - 1]![d]! - share * ends[high]![d]!;
+          largest = Math.max(largest, Math.hypot(error(o), error(o + 1), error(o + 2)));
+        }
+        assert.ok(largest <= bound, `${limit} at ${angle}: ${largest} > ${bound}`);
+      }
+    }
+  });
+
   test("refuses a pair of one region and a negative clearance", () => {
     const input = {
       regions: apart.regions,
@@ -787,6 +1054,7 @@ describe("prepareImplicitContact", () => {
       [-HALF, 0, 0, HALF, 0, 0],
       [true, true],
       60,
+      0.05,
     );
     assert.ok(field !== null);
     const hermite = {
@@ -965,6 +1233,7 @@ describe("prepareImplicitContact", () => {
         seg,
         [r === 1, r === 0],
         40,
+        0.05,
       );
       assert.ok(field !== null);
       return field;

@@ -5,10 +5,12 @@ import type {
 } from "@automovie/interface";
 import { deflateSync } from "fflate/browser";
 
+import type { IHumanSurfaceNet } from "../../profile-loft/IHumanSurfaceNet";
 import type { IHumanSkinEncodeOptions } from "./IHumanSkinEncodeOptions";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import { skinArchiveMetadata } from "./skinArchiveMetadata";
 import { storeHumanMesh } from "./storeHumanMesh";
+import { storeHumanSurfaceNet } from "./storeHumanSurfaceNet";
 
 /**
  * Write a prepared skin as an archive of arrays. Every array returns bit for bit,
@@ -16,7 +18,7 @@ import { storeHumanMesh } from "./storeHumanMesh";
  * shares, and the padding of the influences.
  */
 export function encodeHumanSkin(
-  prepared: IAutoMovieHumanPreparedSkin,
+  prepared: IAutoMovieHumanPreparedSkin & { readonly surfaceNet?: IHumanSurfaceNet },
   identity: string,
   maximumBytes: number,
   options?: IHumanSkinEncodeOptions,
@@ -33,6 +35,7 @@ export function encodeHumanSkin(
     locate: _locate,
     instantiate: _instantiate,
     stages: _stages,
+    surfaceNet,
     bodyMesh,
     eyeMeshes,
     mouthMeshes,
@@ -43,6 +46,7 @@ export function encodeHumanSkin(
   forms.set(data.coordinates, { stride: 3 });
   const document: IHumanStoredSkin = {
     ...data,
+    ...(surfaceNet && { surfacePaths: storeHumanSurfaceNet(surfaceNet) }),
     ...(options?.includeCoordinates === false && {
       coordinates: new Float64Array(0),
     }),

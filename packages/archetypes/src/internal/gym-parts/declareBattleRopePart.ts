@@ -1,14 +1,16 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBattleRope } from "../../models/gym/AutoMovieArchetypeBattleRope";
+import type { AutoMovieArchetypeBattleRope } from "../models/gym/AutoMovieArchetypeBattleRope";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { strutBetween } from "../part-templates/strutBetween";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
+import { roundRod } from "../part-templates/roundRod";
 import { dressOf } from "../sport-parts/dressOf";
+import { BATTLE_ROPE_DRAW } from "../strength-equipment/BATTLE_ROPE_DRAW";
 import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../strength-equipment/STRENGTH_DRESSES";
 
@@ -37,25 +39,24 @@ export function declareBattleRopePart(
     hand = 0.19,
     handleDiameter = 0.042,
   } = input;
-  const colors = { ...STRENGTH_COLORS.battleRope, ...input.colors };
-  const dress = (piece: string) => dressOf(STRENGTH_DRESSES.battleRope, piece);
-
-  const half: Measure = M.times(0.5, length);
-  const ropeLen: Measure = M.less(half, hand);
-  const reach: Measure = M.less(ropeLen, slack);
-  const radius: Measure = M.times(0.5, diameter);
-  const level: Measure = M.times(0.5, handleDiameter);
-  const round: Measure = M.times(0.5, post);
-  const apart: Measure = M.times(0.5, spread);
-  const front: Measure = M.times(-1, reach);
-  const aside: Measure = M.less(apart, round);
-  const fall: Measure = M.less(height, level);
-  const taut: Measure = M.root(
-    M.plus(M.times(aside, aside), M.times(fall, fall), M.times(reach, reach)),
+  return declareDrawnPart<AutoMovieArchetypeBattleRope.Dimension>(
+    BATTLE_ROPE_DRAW,
+    { length, diameter, mass: massKg, height, post, spread, slack, hand, handleDiameter },
+    (size) => ropeOnPost(size, { ...STRENGTH_COLORS.battleRope, ...input.colors }),
   );
-  const pay: Measure = M.less(ropeLen, taut);
-  const gather: Measure = M.less(reach, hand);
+}
 
+function ropeOnPost(
+  { diameter, height, post, spread, hand, handleDiameter, reach, pay, gather, mass }:
+    Readonly<Record<AutoMovieArchetypeBattleRope.Dimension, Measure>>,
+  colors: Readonly<Record<keyof typeof STRENGTH_COLORS.battleRope, string>>,
+): IAutoMoviePartAssembly {
+  const dress = (piece: string) => dressOf(STRENGTH_DRESSES.battleRope, piece);
+  const radius: Measure = MEASURE.times(0.5, diameter);
+  const level: Measure = MEASURE.times(0.5, handleDiameter);
+  const round: Measure = MEASURE.times(0.5, post);
+  const apart: Measure = MEASURE.times(0.5, spread);
+  const front: Measure = MEASURE.times(-1, reach);
   const bodies: Record<string, IStandingBodies.IBody> = {
     anchor: {
       solids: {
@@ -63,7 +64,9 @@ export function declareBattleRopePart(
           material: "fabric",
           color: colors.rope,
           weight: { type: "allocated" },
-          ...strutBetween([M.times(-1, round), height, 0], [round, height, 0], radius),
+          shape: roundRod(MEASURE.times(2, round), radius),
+          at: [MEASURE.times(-1, round), height, 0],
+          turn: PART_FRAMES.Y_TO_POS_X,
           drawing: dress("bight"),
         },
       },
@@ -77,11 +80,11 @@ export function declareBattleRopePart(
     },
   };
   const joints: Record<string, IStandingBodies.IJoint> = {};
-  const webs: Record<string, IStandingBodies.IWeb> = {};
+  const lines: Record<string, IStandingBodies.ILine> = {};
 
   for (const { name, side } of SIDES) {
-    const anchorX: Measure = M.times(side, round);
-    const handleX: Measure = M.times(side, apart);
+    const anchorX: Measure = MEASURE.times(side, round);
+    const handleX: Measure = MEASURE.times(side, apart);
     const pivot: IStandingBodies.Point = [anchorX, height, 0];
 
     bodies[`${name}Swung`] = {};
@@ -93,17 +96,15 @@ export function declareBattleRopePart(
           material: "rubber",
           color: colors.handles,
           weight: { type: "allocated" },
-          ...strutBetween(
-            [handleX, level, front],
-            [handleX, level, M.less(front, hand)],
-            level,
-          ),
+          shape: roundRod(hand, level),
+          at: [handleX, level, front],
+          turn: PART_FRAMES.Y_TO_NEG_Z,
           drawing: dress(`handle-${name}`),
         },
       },
       sites: {
         [`${name}Grip`]: {
-          at: [handleX, level, M.less(front, M.times(0.5, hand))],
+          at: [handleX, level, MEASURE.less(front, MEASURE.times(0.5, hand))],
           turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
           surface: { type: "span", length: hand, radius: level },
           holds: { turnX: { type: "open" } },
@@ -117,7 +118,7 @@ export function declareBattleRopePart(
       child: `${name}Swung`,
       at: pivot,
       turn: PART_FRAMES.IDENTITY,
-      range: [-180, 180],
+      range: "endless",
     };
     joints[`${name}Aim`] = {
       type: "hinge",
@@ -125,7 +126,7 @@ export function declareBattleRopePart(
       child: `${name}Aimed`,
       at: pivot,
       turn: PART_FRAMES.Y_TO_POS_X,
-      range: [-180, 180],
+      range: "endless",
     };
     joints[`${name}Twist`] = {
       type: "hinge",
@@ -133,7 +134,7 @@ export function declareBattleRopePart(
       child: `${name}Twisted`,
       at: pivot,
       turn: PART_FRAMES.Y_TO_NEG_Z,
-      range: [-180, 180],
+      range: "endless",
     };
     joints[`${name}Draw`] = {
       type: "slide",
@@ -141,22 +142,16 @@ export function declareBattleRopePart(
       child: `${name}Handle`,
       at: [handleX, level, front],
       turn: PART_FRAMES.Y_TO_POS_Z,
-      range: [M.times(-1, pay), gather],
+      range: [MEASURE.times(-1, pay), gather],
     };
 
-    webs[`rope-${name}`] = {
+    lines[`rope-${name}`] = {
       material: "fabric",
       color: colors.rope,
-      lines: [
-        [
-          { on: "anchor", at: [M.less(anchorX, radius), height, 0] },
-          { on: `${name}Handle`, at: [M.less(handleX, radius), level, front] },
-        ],
-        [
-          { on: "anchor", at: [M.plus(anchorX, radius), height, 0] },
-          { on: `${name}Handle`, at: [M.plus(handleX, radius), level, front] },
-        ],
-      ],
+      density: 1,
+      radius,
+      from: { on: "anchor", at: [anchorX, height, 0] },
+      to: { on: `${name}Handle`, at: [handleX, level, front] },
     };
   }
 
@@ -164,8 +159,8 @@ export function declareBattleRopePart(
     base: "anchor",
     bodies,
     joints,
-    webs,
-    totalKg: massKg,
+    lines,
+    totalKg: mass,
     rig: {
       symmetries: [
         declareMirrorSymmetry(

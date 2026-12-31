@@ -22,12 +22,12 @@ async function opened(runtime: IPhotoDetectorSession): Promise<IPhotoDetectorSes
 }
 
 describe("openPhotoDetector", () => {
-  it("lets workers on their own threads progress while each keeps one active graph", async () => {
-    for (const [backend, apart] of [["cpu", true], ["webgl", false], ["invented", false]] as const) {
+  it("serializes all detector graphs sharing the page backend", async () => {
+    for (const backend of ["cpu", "webgl", "invented"]) {
       const events: number[] = [];
       let release!: () => void;
       const active = new Promise<void>((resolve) => { release = resolve; });
-      async function worker(): Promise<IPhotoDetectorSession> {
+      async function subject(): Promise<IPhotoDetectorSession> {
         const result = await openPhotoDetector(async () => ({
           success: true,
           value: {
@@ -38,12 +38,12 @@ describe("openPhotoDetector", () => {
               return { success: true, value: { width: 4, height: 3, backend, person: null, face: null } };
             },
           },
-        }), undefined, backend);
+        }));
         assert.ok(result.success);
         return result.value;
       }
-      const first = await worker();
-      const second = await worker();
+      const first = await subject();
+      const second = await subject();
       const reads = [first, first, second].map((session, index) =>
         session.detect(new Blob(["x".repeat(index + 1)]), BUDGET, null));
       await new Promise<void>((resolve) => { setImmediate(resolve); });
@@ -52,8 +52,8 @@ describe("openPhotoDetector", () => {
       await Promise.all(reads);
       first.close();
       second.close();
-      assert.deepEqual(started, apart ? [1, 3] : [1]);
-      assert.deepEqual(events, apart ? [1, 3, 2] : [1, 2, 3]);
+      assert.deepEqual(started, [1]);
+      assert.deepEqual(events, [1, 2, 3]);
     }
   });
 

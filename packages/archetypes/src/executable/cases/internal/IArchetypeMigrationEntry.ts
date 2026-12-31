@@ -26,6 +26,13 @@ export namespace IArchetypeMigrationEntry {
      */
     readonly specialMotion: readonly string[];
 
+    /**
+     * Package that owns what the call declares: `archetypes` for a thing,
+     * `environments` for a place. Its folder does not decide this, because a
+     * ride's car is a thing beside the track that is a place.
+     */
+    readonly package: "archetypes" | "environments";
+
     /** Issue that replaces the call. */
     readonly owner: ArchetypeMigrationOwner;
 
@@ -34,9 +41,11 @@ export namespace IArchetypeMigrationEntry {
 
     /**
      * Why `detail: "high"` draws the same surface as `detail: "low"`, when no
-     * finer geometric detail exists for this family.
+     * finer geometric detail exists for this family. Where that holds for some of
+     * its choices alone, the reason of each as `<input>=<value>`, and of the call
+     * that states no such input as `default`.
      */
-    readonly sameDetailReason?: string;
+    readonly sameDetailReason?: string | Readonly<Record<string, string>>;
   }
 
   /** A call whose variants and uses survive under a destination. */

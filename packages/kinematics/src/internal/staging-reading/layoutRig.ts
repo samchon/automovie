@@ -1,8 +1,8 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 /** Number the names of an admitted rig again, for whoever reads names in it. */
-export function layoutRig(resolved: IAutoMovieResolvedRig): Reading.IRigLayout {
+export function layoutRig(resolved: IAutoMovieResolvedRig): AutoMovieGeometryRigReadingOperations.IRigLayout {
   const { rig, links, coordinates } = resolved;
   const places: Map<string, number> = new Map(
     links.map(({ id }, link: number): [string, number] => [id, link]),
@@ -11,10 +11,10 @@ export function layoutRig(resolved: IAutoMovieResolvedRig): Reading.IRigLayout {
     rig,
     links,
     coordinates,
-    numbers: Reading.groupRigNumbers(coordinates),
+    numbers: AutoMovieGeometryRigReadingOperations.groupRigNumbers(coordinates),
     whole: true,
     freedoms: [],
-    names: Reading.numberRigNames(rig, Reading.openReport()),
+    names: AutoMovieGeometryRigReadingOperations.numberRigNames(rig, AutoMovieGeometryRigReadingOperations.openReport()),
     places: rig.links.map(({ id }): number => places.get(id)!),
   };
 }

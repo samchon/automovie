@@ -7,7 +7,7 @@ import { physicalMaterial } from "../physical-material/physicalMaterial";
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
 import { addSubstance } from "./addSubstance";
-import { checkFriction } from "./checkFriction";
+import { checkModelSubstance } from "./checkModelSubstance";
 
 /**
  * Resolve every material the model names, reporting an unknown identifier and a
@@ -35,37 +35,11 @@ export function checkModelMaterials(
     if (material === undefined || seen.has(material)) return;
     seen.add(material);
     try {
-      let found = physicalMaterial(material);
-      if (typeof material !== "string") {
-        const pairs = found.friction &&
-          checkFriction(found.friction, [...path, "friction"], issues);
-        if (pairs !== found.friction) found = { ...found, friction: pairs };
-        if (found.density && found.density.value <= 0) {
-          issues.tell(
-            "model.material",
-            "range",
-            [...path, "density", "value"],
-            "Expected a positive density.",
-            found.density.value,
-          );
-          const { density: _density, ...rest } = found;
-          found = rest;
-        }
-        if (found.scraping && !(found.scraping.power <= 0)) {
-          issues.tell(
-            "model.material",
-            "range",
-            [...path, "scraping", "power"],
-            "Expected a power of the frequency of at most 0.",
-            found.scraping.power,
-          );
-          const { scraping: _scraping, ...rest } = found;
-          found = rest;
-        }
-        known.set(material, found);
-        addSubstance(stated, found);
-      }
+      const found = typeof material === "string"
+        ? physicalMaterial(material)
+        : checkModelSubstance(material, path, issues);
       known.set(material, found);
+      if (typeof material !== "string") addSubstance(stated, found);
     } catch (error) {
       issues.collect(error, "model.material", path);
     }

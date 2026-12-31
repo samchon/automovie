@@ -3,7 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieFrameOffset } from "@automovie/interf
 import { facing } from "../../../internal/statement/facing";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { signCase } from "./signCase";
 import { shifted } from "../../../internal/statement/shifted";
 import { onPart } from "../../../internal/statement/onPart";
@@ -55,7 +55,7 @@ function holds(): readonly IStagedCase[] {
   return [
     // Each palm lies on the other arm, so the forearms cross over the chest.
     signCase("self-hug", "hugSelf", {
-      also: [seen.past("leftForearm", "sternum", AXES.ahead, ["gesture/shown", "gesture/leaves"], { least: 0 })],
+      also: [bodySeen.past("leftForearm", "sternum", AXES.ahead, ["gesture/shown", "gesture/leaves"], { least: 0 })],
     }),
     signCase("self-cover-ears", "coverEars"),
   ];
@@ -63,17 +63,22 @@ function holds(): readonly IStagedCase[] {
 
 /** The head goes over the front, the left and the right side, twice. */
 function neckRoll(): IStagedCase {
-  const [front, left, right] = [{ "neck.flexion": 15, "neck.abduction": 0 }, { "neck.flexion": -8, "neck.abduction": -12 }, { "neck.flexion": -8, "neck.abduction": 12 }];
+  // Four poses a quarter of a cycle apart, so that flexion turns round where
+  // abduction passes through, and the other way round.
+  const [front, left, back, right] = [
+    { "neck.flexion": 15, "neck.abduction": 0 }, { "neck.flexion": 0, "neck.abduction": -12 },
+    { "neck.flexion": -15, "neck.abduction": 0 }, { "neck.flexion": 0, "neck.abduction": 12 },
+  ];
   const none: playRows.IShown = { "neck.flexion": 0, "neck.abduction": 0 };
   return standingCase("self-neck-roll", 0.3 + 0.4 + 2 * 1.2 + 0.35 + 0.3, () => [
-    playRows("rolls", 0.3, [[0, none], [0.4, front], ...[0, 1].flatMap((): readonly playRows.IRow[] => [[0.4, left], [0.4, right], [0.4, front]]), [0.35, none]]),
+    playRows("rolls", 0.3, [[0, none], [0.4, front], ...[0, 1].flatMap((): readonly playRows.IRow[] => [[0.3, left], [0.3, back], [0.3, right], [0.3, front]]), [0.35, none]]),
   ]);
 }
 
 /** The arms go over the head and stay there, or a fist goes up as often as asked. */
 function raises(): readonly IStagedCase[] {
   const over = (side: AutoMovieBodySide, moment: string) =>
-    seen.past(`${side}Palm`, "crown", AXES.up, moment, { least: 0 });
+    bodySeen.past(`${side}Palm`, "crown", AXES.up, moment, { least: 0 });
   const pumped = (up: number): handCase.IHand => ({ fingers: FINGERS.fist, at: { ...limbs.reach(0.38, up, 0.42), fingers: { x: 0, y: 1, z: 0.15 }, palm: { x: -0.3, y: 0, z: -1 } } });
   return [
     handCase("self-stretch", {
@@ -88,7 +93,7 @@ function raises(): readonly IStagedCase[] {
     // The fist rises from beside the chest to the height of the face at every pump.
     handCase("self-fist-pump", {
       back: 0.35, strokes: [{ arrives: 0.45, hands: { right: pumped(0.63) } }, ...[0, 1].flatMap((): readonly handCase.IStroke[] => [{ arrives: 0.25, hands: { right: pumped(0.17) } }, { arrives: 0.25, hands: { right: pumped(0.63) } }]), { arrives: 0.25, hands: { right: pumped(0.17) } }],
-      also: [0, 2, 4].map((stroke) => seen.past("rightPalm", "sternum", AXES.up, `gesture/stroke${stroke}`, { least: limbs.arm(0.259) })),
+      also: [0, 2, 4].map((stroke) => bodySeen.past("rightPalm", "sternum", AXES.up, `gesture/stroke${stroke}`, { least: limbs.arm(0.259) })),
     }),
   ];
 }

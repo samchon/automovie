@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
+import type { AutoMovieArchetypeChopsticks } from "../models/props/household/AutoMovieArchetypeChopsticks";
 
 /**
  * One estimated pair of an adult's chopsticks, metres, degrees and kilograms;

@@ -2,20 +2,23 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingValue,
 } from "@automovie/interface";
 
-import type { IExpression as Expression } from "../../../internal/expression/IExpression";
-import type { IShown as Shown } from "../../../internal/expression/IShown";
+import type * as iExpression from "../../../internal/expression/IExpression";
+import type * as iShown from "../../../internal/expression/IShown";
 import type { IWorn } from "../../../internal/expression/IWorn";
 import { expressionHelpers } from "../../../internal/expression/expressionHelpers";
+import { expressionKeys } from "../../../internal/expression/expressionKeys";
 import { pair } from "../../../internal/expression/pair";
-import { still } from "../../../internal/expression/still";
 import { valuesOf } from "../../../internal/expression/valuesOf";
 import { after } from "../../../internal/statement/after";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { comes } from "../../../internal/statement/comes";
+import { isMoment } from "../../../internal/statement/isMoment";
 import { labelled } from "../../../internal/statement/labelled";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { sum } from "../../../internal/statement/sum";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -32,13 +35,23 @@ const { act, at } = labelled("Expression");
  */
 export namespace AutoMovieMotionExpression {
   /** Weights of channels from 0 to 1 by their ids, and degrees of joints by `joint.axis`. */
-  export type IShown = Shown;
+  export type IShown = iShown.IShown;
 
   /** A face with its times, what goes with it, what follows it and its blinks. */
-  export type IExpression = Expression;
+  export type IExpression = iExpression.IExpression;
 
   /** Lids that close and open some times. */
-  export type IBlinks = Expression.IBlinks;
+  export interface IBlinks<Duration extends IAutoMovieStagingNumber = number>
+    extends Pick<iExpression.IExpression.IBlinks, "count"> {
+    /** Seconds of closure, closed lids, opening and rest between blinks. */
+    readonly close: Duration;
+    readonly dwell: Duration;
+    readonly open: Duration;
+    readonly gap: Duration;
+
+    /** Seconds for a complete blink, including its gap. When stated, the four durations give the proportions of this period. */
+    readonly period?: IAutoMovieStagingNumber;
+  }
 
   /** A face that has a name. */
   export type Name = expressionHelpers.Name;
@@ -47,11 +60,19 @@ export namespace AutoMovieMotionExpression {
   export interface IShow extends IAutoMovieMotionStart {
     readonly body: IAutoMovieMotionBody;
 
-    /** Its name, or a face of the author's own. */
-    readonly face: Name | IExpression;
+    /** Its name, or a face of the author's own: its weights, the joints that go with it and what follows it. Its times and blinks are stated here. */
+    readonly face: Name | {
+      readonly shows: iShown.IShown<IAutoMovieStagingNumber>;
+      readonly turns?: iShown.IShown<IAutoMovieStagingNumber>;
+      readonly follow?: {
+        readonly lag: IAutoMovieStagingNumber;
+        readonly linger: IAutoMovieStagingNumber;
+        readonly shows: iShown.IShown<IAutoMovieStagingNumber>;
+      };
+    };
 
     /** Share of the weights that shows, from 0 to 1. */
-    readonly intensity: number;
+    readonly intensity: IAutoMovieStagingNumber;
 
     /** When it is there, how long it stays and when it is gone, each counted from the one before. */
     readonly rises: AutoMovieMotionWhen;
@@ -59,7 +80,10 @@ export namespace AutoMovieMotionExpression {
     readonly falls: AutoMovieMotionWhen;
 
     /** Blinks within the hold, with their start offset (seconds after `shown`) or instant. */
-    readonly blinks?: { readonly at: number | IAutoMovieInstantReference; readonly blinks: IBlinks };
+    readonly blinks?: {
+      readonly at: IAutoMovieStagingNumber | IAutoMovieInstantReference;
+      readonly blinks: IBlinks<IAutoMovieStagingNumber>;
+    };
 
     /** What the eyes are on while it is there. Absent, further statements or nobody say it. */
     readonly toward?: IAutoMovieFrameReference;
@@ -79,21 +103,24 @@ export namespace AutoMovieMotionExpression {
     return act(
       props,
       ({ body, face, intensity, rises, holds, falls, blinks, toward }) => {
-        const worn: IExpression = typeof face === "string"
+        const { shows, turns = {}, follow } = typeof face === "string"
           ? expressionHelpers.named(face)
           : face;
-        const { shows, turns = {}, follow } = worn;
-        const { lag, linger } = follow ?? { lag: 0, linger: 0 };
-        const sized = (weights: IShown): IWorn =>
+        const lag = sharedNumber("@Expression/lag", follow?.lag ?? 0);
+        const strength = sharedNumber("@Expression/intensity", intensity);
+        const channels = (
+          id: "face" | "turns" | "trail",
+          weights: iShown.IShown<IAutoMovieStagingNumber>,
+        ): IWorn =>
           Object.fromEntries(
-            Object.entries(weights).map(([key, weight]) => [
-              key,
-              sum({ value: weight, factor: intensity }),
-            ]),
+            Object.entries(weights).map(([key, weight], index) => {
+              const value = sharedNumber(`@Expression/${id}${index}`, weight);
+              return [key, id === "turns" ? value : sum({ value, factor: strength })];
+            }),
           );
         const envelope = (
           id: string,
-          waits: number,
+          waits: IAutoMovieStagingNumber,
           shown: IWorn,
           there: AutoMovieMotionWhen,
           gone: AutoMovieMotionWhen,
@@ -107,12 +134,7 @@ export namespace AutoMovieMotionExpression {
                   from: at("begin", waits),
                   body: bodyOf.id(body),
                   pace: { type: "keyed" },
-                  keys: [
-                    { when: 0, values: valuesOf(body, still(shown)) },
-                    { when: there, values: valuesOf(body, shown) },
-                    { when: at("leaves"), values: valuesOf(body, shown) },
-                    { when: gone, values: valuesOf(body, still(shown)) },
-                  ],
+                  keys: expressionKeys(body, shown, there, at("leaves"), gone),
                 }),
               ];
         return {
@@ -120,12 +142,12 @@ export namespace AutoMovieMotionExpression {
             comes("shown", at("begin"), rises),
             comes("leaves", at("shown"), holds),
             comes("gone", at("leaves"), falls),
-            after("end", at("gone"), linger),
+            after("end", at("gone"), sharedNumber("@Expression/linger", follow?.linger ?? 0)),
           ],
           way: [
-            ...envelope("face", 0, { ...sized(shows), ...turns }, at("shown"), at("gone")),
-            ...(follow === undefined ? [] : envelope("trail", lag, sized(follow.shows), at("shown", lag), at("gone", linger))),
-            ...(blinks === undefined ? [] : [blink({ id: "blinks", location, from: typeof blinks.at === "number" ? at("shown", blinks.at) : blinks.at, body, blinks: blinks.blinks })]),
+            ...envelope("face", 0, { ...channels("face", shows), ...channels("turns", turns) }, at("shown"), at("gone")),
+            ...(follow === undefined ? [] : envelope("trail", lag, channels("trail", follow.shows), at("shown", lag), at("end"))),
+            ...(blinks === undefined ? [] : [blink({ id: "blinks", location, from: isMoment(blinks.at) ? blinks.at : at("shown", blinks.at), body, blinks: blinks.blinks })]),
             ...(toward === undefined ? [] : [AutoMovieMotionAttention.eyes({ id: "eyes", location, from: at("begin"), body, toward, arrives: at("shown"), lasts: at("leaves") })]),
           ],
         };
@@ -179,7 +201,7 @@ export namespace AutoMovieMotionExpression {
     readonly body: IAutoMovieMotionBody;
 
     /** How often and how fast. */
-    readonly blinks: IBlinks;
+    readonly blinks: IBlinks<IAutoMovieStagingNumber>;
   }
 
   /**
@@ -188,15 +210,20 @@ export namespace AutoMovieMotionExpression {
    * @returns The act with the moments `begin` and `end`, at which the gap behind the last blink is over too.
    */
   export function blink(
-    { body, blinks: { count, gap, close, dwell, open }, ...start }: IBlink,
+    { body, blinks, ...start }: IBlink,
   ): IAutoMovieStagingGroup {
+    const { count, period } = blinks;
+    const close = sharedNumber("@Posture/blinkClose", blinks.close);
+    const dwell = sharedNumber("@Posture/blinkDwell", blinks.dwell);
+    const open = sharedNumber("@Posture/blinkOpen", blinks.open);
+    const gap = sharedNumber("@Posture/blinkGap", blinks.gap);
     const [shut, wide] = [
       valuesOf(body, pair({ eyeBlink: 1 })),
       valuesOf(body, pair({ eyeBlink: 0 })),
     ];
     const of = sum(close, dwell, open, gap);
     return AutoMovieMotionPosture.groove({
-      ...start, period: { prefers: of }, count,
+      ...start, period: { prefers: period ?? of }, count,
       voices: [{
         phase: 0, body: bodyOf.id(body), pace: { type: "keyed" },
         // The lids stay open from the last key through the gap.

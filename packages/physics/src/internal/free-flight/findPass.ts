@@ -1,9 +1,12 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryVectorsOperations,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { boundCurveMotion } from "../influence/boundCurveMotion";
+import { listFrameSeconds } from "../influence/listFrameSeconds";
 import type { IFlightPass } from "./IFlightPass";
 
 const { dot } = AutoMovieGeometryVectorsOperations;
@@ -19,6 +22,7 @@ const { dot } = AutoMovieGeometryVectorsOperations;
  *
  * @param read Write place and speed of what moves, six numbers.
  * @param near Metres that count as met.
+ * @param acceleration Greatest root acceleration on the interval when known.
  * @returns The first pass that counts as met after it was away, and the nearest one of all.
  */
 export function findPass(
@@ -27,6 +31,7 @@ export function findPass(
   from: number,
   to: number,
   near: number,
+  acceleration?: number,
 ): { readonly first: IFlightPass | null; readonly nearest: IFlightPass } {
   const own: Float64Array = new Float64Array(6);
   const [place, pace]: [Float64Array, Float64Array] = [
@@ -35,7 +40,7 @@ export function findPass(
   ];
   const measure = (second: number): IPassing => {
     read(second, own);
-    Cubic.readStagedCurve(wanted, second, "left", place, pace);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(wanted, second, "left", place, pace);
     const offset: IFlightPass["offset"] = [
       own[0] - place[0],
       own[1] - place[1],
@@ -57,9 +62,11 @@ export function findPass(
   const marks: number[] = [];
   for (let i: number = 1; i <= INITIAL_PARTS; ++i)
     marks.push(i === INITIAL_PARTS ? to : from + ((to - from) * i) / INITIAL_PARTS);
-  for (let i: number = 0; i < wanted.times.length; ++i) {
-    const t: number = wanted.times[i]!;
-    if (t > from && t < to) marks.push(t);
+  for (const knot of listFrameSeconds(wanted, from, to)) {
+    if (knot <= from || knot >= to) continue;
+    marks.push(knot);
+    const right = AutoMovieGeometryMath.adjacentFloat64(knot, true);
+    if (right < to) marks.push(right);
   }
   marks.sort((a, b) => a - b);
 
@@ -76,12 +83,17 @@ export function findPass(
     let second: number = square === 0
       ? best.second
       : left.second - ((right.second - left.second) * dot(left.offset, way)) / square;
-    for (let round: number = 0; round <= STEPS; ++round) {
-      const now: IPassing = measure(clamp(second));
+    // No point between adjacent seconds belongs to the curve. In
+    // particular the segment between the two sides of a jump does not.
+    const rounds = AutoMovieGeometryMath.adjacentFloat64(left.second, true) < right.second ? STEPS : -1;
+    for (let round: number = 0; round <= rounds; ++round) {
+      const at = clamp(second);
+      const now: IPassing = at === left.second ? left : at === right.second ? right : measure(at);
       if (now.distance < best.distance) best = now;
       const paceSq: number = dot(now.speed, now.speed);
       if (paceSq === 0) break;
       second = now.second - dot(now.offset, now.speed) / paceSq;
+      if (clamp(second) === at) break;
     }
     if (best.distance < nearest.distance) nearest = best;
     if (
@@ -100,6 +112,10 @@ export function findPass(
     initialLeft: IPassing,
     initialRight: IPassing,
   ): void => {
+    // Equal endpoint speeds do not exclude a whole turn between
+    // readings. Bound departure from the chord on this target piece.
+    const bend = acceleration === undefined ? 0 :
+      (acceleration + boundCurveMotion(wanted, initialLeft.second, initialRight.second).acceleration) / 8;
     const stack: { readonly left: IPassing; readonly right: IPassing; readonly depth: number }[] = [
       { left: initialLeft, right: initialRight, depth: 0 },
     ];
@@ -116,11 +132,12 @@ export function findPass(
           const err: number = Math.abs(chord - avgRate) + Math.abs(turn);
           bendSq += err * err;
         }
-        if (bendSq > near * near) {
+        const sag = Math.max(Math.sqrt(bendSq), bend * dt * dt);
+        if (sag > near) {
           // Deviation scales with `dt^2`; split directly into the predicted piece count while keeping total depth <= MAX_DEPTH.
           const remaining: number = MAX_DEPTH - depth;
           const maxParts: number = remaining >= 4 ? MAX_DIRECT_SPLIT : 1 << remaining;
-          const ratio: number = Math.sqrt(bendSq) / near;
+          const ratio: number = sag / near;
           const parts: number = Math.min(
             maxParts,
             Math.max(2, Math.ceil(Math.sqrt(ratio))),

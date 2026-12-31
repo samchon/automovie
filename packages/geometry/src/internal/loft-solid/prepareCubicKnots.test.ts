@@ -117,9 +117,75 @@ test("tridiagonal and cyclic solves satisfy M*X=R in O(n^2) operations across op
   const periodicOps: number = verifySystem(uneven, uneven[n - 1]! + 1.3, [], []);
   const brokenOps: number = verifySystem(uneven, uneven[n - 1]! + 1.3, [5, 29], [14, 38]);
   const periodic2Ops: number = verifySystem([0, 1.4], 3.1, [], []);
-  // O(n^2) elimination stays well under 4*n^2 (dense Gauss-Jordan needs > n^3 / 2 = 55,296).
-  assert.ok(openOps > 0 && openOps <= 4 * n * n, `openOps=${openOps}`);
-  assert.ok(periodicOps > 0 && periodicOps <= 4 * n * n, `periodicOps=${periodicOps}`);
-  assert.ok(brokenOps > 0 && brokenOps <= 4 * n * n, `brokenOps=${brokenOps}`);
+  // O(n) factorization stays well under 6*n (dense n×n elimination took ~n^2 and Gauss-Jordan > n^3 / 2).
+  assert.ok(openOps > 0 && openOps <= 6 * n, `openOps=${openOps}`);
+  assert.ok(periodicOps > 0 && periodicOps <= 8 * n, `periodicOps=${periodicOps}`);
+  assert.ok(brokenOps > 0 && brokenOps <= 6 * n, `brokenOps=${brokenOps}`);
   assert.ok(periodic2Ops > 0);
+});
+
+test("factored solve and O(1) span evaluation match dense weigh across open, periodic, corners, turns and tiny spacing in O(n) ops", () => {
+  const cases: readonly {
+    readonly name: string;
+    readonly knots: readonly number[];
+    readonly period: number | undefined;
+    readonly corners: readonly number[];
+    readonly turns: readonly number[];
+  }[] = [
+    { name: "open-32", knots: Array.from({ length: 32 }, (_, i) => i * 1.1 + 0.1 * ((i * 5) % 3)), period: undefined, corners: [], turns: [] },
+    { name: "open-64", knots: Array.from({ length: 64 }, (_, i) => i * 1.1 + 0.1 * ((i * 5) % 3)), period: undefined, corners: [], turns: [] },
+    { name: "periodic-32", knots: Array.from({ length: 32 }, (_, i) => i * 1.05), period: 32 * 1.05, corners: [], turns: [] },
+    { name: "periodic-64", knots: Array.from({ length: 64 }, (_, i) => i * 1.05), period: 64 * 1.05, corners: [], turns: [] },
+    { name: "corners-turns", knots: Array.from({ length: 24 }, (_, i) => i * 0.9 + (i === 10 ? 1e-5 : 0)), period: 24 * 0.9 + 1, corners: [4, 15], turns: [0, 9, 19] },
+    { name: "periodic-2", knots: [0, 1.3], period: 3.0, corners: [], turns: [] },
+  ];
+  const opsByName: Map<string, number> = new Map();
+  for (const c of cases) {
+    const n: number = c.knots.length;
+    let ops: number = 0;
+    const cubic: ICubicKnots = prepareCubicKnots(c.knots, c.period, c.corners, c.turns, (count) => {
+      ops = count;
+    });
+    opsByName.set(c.name, ops);
+    const values: Float64Array = new Float64Array(3 * n);
+    for (let i: number = 0; i < n; ++i) {
+      values[3 * i] = Math.sin(i * 0.37) + 0.2 * i;
+      values[3 * i + 1] = Math.cos(i * 0.29) - 0.1 * i;
+      values[3 * i + 2] = Math.sin(i * 0.19) * Math.cos(i * 0.11);
+    }
+    const places: [number, number][] = Array.from({ length: c.period === undefined ? n - 1 : n }, (_, i) => [
+      i,
+      0.37,
+    ]);
+    const solved = cubic.solve!(values, 3);
+    const outVal: Float64Array = new Float64Array(3 * places.length);
+    const outSlo: Float64Array = new Float64Array(3 * places.length);
+    cubic.evaluate!(values, solved.starts, solved.ends, 3, places, outVal, outSlo);
+
+    const dense = cubic.weigh(places, true);
+    for (let p: number = 0; p < places.length; ++p) {
+      const wVal: Float64Array = dense.value[p]!;
+      const wSlo: Float64Array = dense.slope[p]!;
+      for (let ch: number = 0; ch < 3; ++ch) {
+        let refVal: number = 0;
+        let refSlo: number = 0;
+        for (let k: number = 0; k < n; ++k) {
+          const vk: number = values[3 * k + ch]!;
+          refVal += wVal[k]! * vk;
+          refSlo += wSlo[k]! * vk;
+        }
+        assert.ok(
+          Math.abs(outVal[3 * p + ch]! - refVal) <= 1e-11 * (1 + Math.abs(refVal)),
+          `${c.name} val[${p},${ch}]: ${outVal[3 * p + ch]} vs ${refVal}`,
+        );
+        assert.ok(
+          Math.abs(outSlo[3 * p + ch]! - refSlo) <= 1e-10 * (1 + Math.abs(refSlo)),
+          `${c.name} slo[${p},${ch}]: ${outSlo[3 * p + ch]} vs ${refSlo}`,
+        );
+      }
+    }
+  }
+  // Factor ops scale linearly O(n) from 32 -> 64 (ratio ~2x, never quadratic ~4x).
+  assert.ok(opsByName.get("open-64")! <= 2.2 * opsByName.get("open-32")!);
+  assert.ok(opsByName.get("periodic-64")! <= 2.2 * opsByName.get("periodic-32")!);
 });

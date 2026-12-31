@@ -181,5 +181,8 @@ describe("What leads and what follows where something rolls", (): void => {
     assert.ok(rolling.layers.length > 0);
     assert.equal(calls, 1);
     assert.equal(GROUND, 0);
+    assert.deepEqual(rolling.layers.map(({ body }) => body), [CART]);
+    assert.deepEqual(rolling.written, [{ body: CART, coordinate: 0, interval: { start: 0, end: 4 } }]);
+    assert.ok(rolling.led.every(({ body }) => body !== GROUND));
   });
 });

@@ -1,9 +1,10 @@
 import type {
   IAutoMovieInstantReference,
-  IAutoMovieNumberSum,
+  IAutoMovieStagingBase,
+  IAutoMovieStagingGoal,
   IAutoMovieStagingGroup,
   IAutoMovieStagingInstant,
-  IAutoMovieStagingInterval,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
@@ -36,7 +37,7 @@ export interface ILabelled extends IOwnNames {
     name: string,
     stays: AutoMovieMotionWhen | null,
     end: IAutoMovieInstantReference | null,
-  ) => IAutoMovieInstantReference | IAutoMovieStagingInterval;
+  ) => IAutoMovieInstantReference | IAutoMovieStagingGoal.IInterval;
 
   readonly lasts: (
     after: string,
@@ -47,7 +48,7 @@ export interface ILabelled extends IOwnNames {
     name: string,
     arrives: AutoMovieMotionWhen | undefined,
     end: IAutoMovieInstantReference | null,
-  ) => IAutoMovieStagingInterval;
+  ) => IAutoMovieStagingBase["during"];
 
   readonly meets: (
     name: string,
@@ -57,9 +58,9 @@ export interface ILabelled extends IOwnNames {
 
   readonly shareOf: (
     cycle: string,
-    share: number | IAutoMovieNumberSum,
+    share: IAutoMovieStagingNumber,
     passed?: string | true,
-    of?: number | IAutoMovieNumberSum,
+    of?: IAutoMovieStagingNumber,
   ) => IAutoMovieInstantReference;
 
   readonly touchesOf: (

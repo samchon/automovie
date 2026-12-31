@@ -6,7 +6,7 @@ import type { IReading } from "./IReading";
  */
 export function tieMoments(
   { moments, named, durations }: Pick<IReading, "moments" | "named" | "durations">,
-): (first: number, other: number) => boolean {
+): ((first: number, other: number) => boolean) & { readonly representative: (moment: number) => number } {
   const parents: Int32Array = Int32Array.from(
     moments,
     (_, moment: number): number => moment,
@@ -21,7 +21,10 @@ export function tieMoments(
   });
   for (const { from, to, least, most } of durations)
     if (least === 0 && most === 0) unite(from, to);
-  return (first, other): boolean => find(first) === find(other);
+  return Object.assign(
+    (first: number, other: number): boolean => find(first) === find(other),
+    { representative: find },
+  );
 
   function find(moment: number): number {
     const parent: number = parents[moment]!;

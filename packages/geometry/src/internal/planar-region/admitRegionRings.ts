@@ -66,6 +66,7 @@ export function admitRegionRings(
         }),
       ),
   );
+  if (holes.length === 0) return { success: true, value: rings };
   const sides = loops.flatMap((loop, ring) =>
     loop.map((from, edge) => ({
       ring,
@@ -88,13 +89,99 @@ export function admitRegionRings(
       `${labels[one.ring]} and ${labels[other.ring]} touch or cross at edge ${one.edge} and edge ${other.edge}, and not in one corner alone`,
     );
   }
-  for (let hole: number = 1; hole < loops.length; ++hole) {
+  const loopCount: number = loops.length;
+  const minX: Float64Array = new Float64Array(loopCount);
+  const maxX: Float64Array = new Float64Array(loopCount);
+  const minY: Float64Array = new Float64Array(loopCount);
+  const maxY: Float64Array = new Float64Array(loopCount);
+  for (let r: number = 0; r < loopCount; ++r) {
+    const loop: readonly IAutoMovieVector2[] = loops[r]!;
+    let lx: number = Infinity;
+    let hx: number = -Infinity;
+    let ly: number = Infinity;
+    let hy: number = -Infinity;
+    for (let k: number = 0; k < loop.length; ++k) {
+      const p: IAutoMovieVector2 = loop[k]!;
+      if (p.x < lx) lx = p.x;
+      if (p.x > hx) hx = p.x;
+      if (p.y < ly) ly = p.y;
+      if (p.y > hy) hy = p.y;
+    }
+    minX[r] = lx;
+    maxX[r] = hx;
+    minY[r] = ly;
+    maxY[r] = hy;
+  }
+
+  // Sweep hole probes against hole bounding boxes in O(H log H + overlapping pairs)
+  // while preserving exact (hole, other) rejection order.
+  const candidatesByHole: (number[] | undefined)[] = new Array(loopCount);
+  if (holes.length > 1) {
+    const holeIndices: number[] = Array.from(
+      { length: holes.length },
+      (_, i: number): number => i + 1,
+    );
+    const probesByX: number[] = holeIndices
+      .slice()
+      .sort((a: number, b: number): number => loops[a]![0]!.x - loops[b]![0]!.x);
+    const boxesByMinX: number[] = holeIndices
+      .slice()
+      .sort((a: number, b: number): number => minX[a]! - minX[b]!);
+    const activeBoxes: number[] = [];
+    let boxCursor: number = 0;
+    for (let p: number = 0; p < probesByX.length; ++p) {
+      const hole: number = probesByX[p]!;
+      const probe: IAutoMovieVector2 = loops[hole]![0]!;
+      const px: number = probe.x;
+      const py: number = probe.y;
+      while (boxCursor < boxesByMinX.length && minX[boxesByMinX[boxCursor]!]! <= px) {
+        const boxHole: number = boxesByMinX[boxCursor++]!;
+        if (maxX[boxHole]! >= px) activeBoxes.push(boxHole);
+      }
+      let write: number = 0;
+      let list: number[] | undefined;
+      for (let a: number = 0; a < activeBoxes.length; ++a) {
+        const other: number = activeBoxes[a]!;
+        if (maxX[other]! < px) continue;
+        activeBoxes[write++] = other;
+        if (other !== hole && py >= minY[other]! && py <= maxY[other]!) {
+          list ??= [];
+          list.push(other);
+        }
+      }
+      activeBoxes.length = write;
+      if (list !== undefined) {
+        if (list.length > 1) list.sort((a: number, b: number): number => a - b);
+        candidatesByHole[hole] = list;
+      }
+    }
+  }
+
+  const outerMinX: number = minX[0]!;
+  const outerMaxX: number = maxX[0]!;
+  const outerMinY: number = minY[0]!;
+  const outerMaxY: number = maxY[0]!;
+  for (let hole: number = 1; hole < loopCount; ++hole) {
     const probe: IAutoMovieVector2 = loops[hole]![0]!;
-    if (placeInRing(probe, loops[0]!) < 0)
+    if (
+      probe.x < outerMinX ||
+      probe.x > outerMaxX ||
+      probe.y < outerMinY ||
+      probe.y > outerMaxY ||
+      placeInRing(probe, loops[0]!) < 0
+    )
       return reject(hole, `${labels[hole]} must lie inside ${labels[0]}`);
-    for (let other: number = 1; other < loops.length; ++other)
-      if (other !== hole && placeInRing(probe, loops[other]!) > 0)
-        return reject(hole, `${labels[hole]} must lie outside ${labels[other]}`);
+    const candidates: readonly number[] | undefined = candidatesByHole[hole];
+    if (candidates !== undefined) {
+      for (let c: number = 0; c < candidates.length; ++c) {
+        const other: number = candidates[c]!;
+        if (placeInRing(probe, loops[other]!) > 0)
+          return reject(
+            hole,
+            `${labels[hole]} must lie outside ${labels[other]}`,
+          );
+      }
+    }
   }
   return { success: true, value: rings };
 }

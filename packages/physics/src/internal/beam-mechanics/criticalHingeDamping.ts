@@ -14,6 +14,9 @@ export function criticalHingeDamping(
   props: AutoMoviePhysicsBeamMechanics.ICriticalDampingProps,
 ): IAutoMovieStagingResult<number> {
   const { stiffness, inertia, damping } = props;
+  const valid: boolean = stiffness > 0 && inertia > 0 && damping >= 0;
+  const value: number = valid ? dampingOf(stiffness, inertia, damping) : 0;
+  if (valid && (value > 0 || damping === 0) && value < Infinity) return { success: true, value };
   return measureProperty(
     "AutoMoviePhysicsBeamMechanics.criticalDamping",
     [
@@ -21,7 +24,8 @@ export function criticalHingeDamping(
       ["inertia", inertia, "kg·m²", "positive"],
       ["damping", damping, "ratio", "nonnegative"],
     ],
-    () => dampingOf(stiffness, inertia, damping),
+    () => value,
+    damping === 0 ? "nonnegative" : "positive",
   );
 }
 
@@ -32,6 +36,7 @@ function dampingOf(
 ): number {
   // Split √(k J) = √k · √J and multiply largest by smallest first so extreme
   // exponents (e.g. k = J = 1e200 or 1e-200) neither overflow nor underflow.
+  if (damping === 0) return 0;
   const rootStiffness: number = Math.sqrt(stiffness);
   const rootInertia: number = Math.sqrt(inertia);
   let lo: number = damping;

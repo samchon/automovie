@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
+import type { AutoMovieArchetypeIroningSet } from "../models/props/household/AutoMovieArchetypeIroningSet";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -143,7 +143,7 @@ export function createIroningBoard(
           reason: "The nose is part of the board's length.",
         },
         {
-          terms: { height: 1, boardThickness: -1, legDiameter: -(form.folded + 0.5) },
+          terms: { height: 1, boardThickness: -1, legDiameter: scaled<never>(-1, sum<never>(form.folded, 0.5)) },
           minimum: 0,
           reason: "The folded frames lie between floor and top.",
         },

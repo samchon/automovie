@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieResolvedRig,
@@ -87,7 +87,7 @@ describe("Reading without what cannot be read", (): void => {
     assert.deepEqual(errors.map(({ causes = [] }) => causes.map(({ segments }) => segments[1])), [[], [1], [2]]);
     assert.deepEqual(idsOf(value), ["start", "kept"]);
     assert.deepEqual(value.leftOut, [["statements", 1], ["statements", 2], ["statements", 3]]);
-    const place = (segments: Reading.ReadingPath): Reading.ReadingPath => AutoMovieKinematicsStagingReading.locate({ staging: value, segments });
+    const place = (segments: AutoMovieGeometryRigReadingOperations.ReadingPath): AutoMovieGeometryRigReadingOperations.ReadingPath => AutoMovieKinematicsStagingReading.locate({ staging: value, segments });
     assert.deepEqual(place(["statements", 0]), ["statements", 0]);
     assert.deepEqual(place(["statements", 1, "when"]), ["statements", 4, "when"]);
     assert.deepEqual(place(["bodies", 1]), ["bodies", 1]);
@@ -104,6 +104,10 @@ describe("Reading without what cannot be read", (): void => {
     assert.deepEqual(AutoMovieKinematicsStagingReading.locate({ staging: value, segments: ["statements", 0] }), ["statements", 0]);
     assert.deepEqual(AutoMovieKinematicsStagingReading.locate({ staging: value, segments: ["statements", 1, "statements", 0, "when"] }), ["statements", 2, "statements", 1, "when"]);
     assert.deepEqual(AutoMovieKinematicsStagingReading.locate({ staging: value, segments: ["statements", 2, "when"] }), ["statements", 3, "when"]);
+    const segments = ["statements", 1, "when"] as const;
+    assert.equal(AutoMovieKinematicsStagingReading.locate({
+      staging: { ...value, leftOut: [] }, segments,
+    }), segments);
     const rel = AutoMovieKinematicsStagingReading.defaultRank({ of: "relation" });
     const clr = AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" });
     const bal = AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
@@ -180,6 +184,23 @@ describe("Reading without what cannot be read", (): void => {
     }]));
     assert.deepEqual(errors.map(({ kind }) => kind), ["missing"]);
     assert.deepEqual(idsOf(value), ["start", "stop", "steps/down"]);
+  });
+
+  test.each([4, 8])("%i cycles one behind the other count the passes that the time of each can hold", (count): void => {
+    // Each stop lies at most i + 1 s behind the one before, and its cycle starts half a second after that one.
+    const statements = Array.from({ length: count }, (_, i): IAutoMovieStagingStatement[] => {
+      const from = i ? `stop${i - 1}` : "start";
+      return [
+        { type: "instant", id: `stop${i}`, bounds: [{ after: at(from), least: 1, most: i + 1 }] },
+        {
+          type: "cycle", id: `steps${i}`, from: at(from, 0.5), until: { type: "moment", at: at(`stop${i}`), pass: "cut" },
+          period: { least: 0.25 }, members: [{ phase: 0, statements: [{ type: "instant", id: "down" }] }],
+        },
+      ];
+    }).flat();
+    const { cycles } = acceptStaged(read(stageSixLegged([START, ...statements])));
+    // Four passes fit into each second.
+    assert.deepEqual(cycles.map(({ passes }) => passes), Array.from({ length: count }, (_, i) => 4 * (i + 0.5)));
   });
 
   test("a field that nothing reads is left out alone", (): void => {

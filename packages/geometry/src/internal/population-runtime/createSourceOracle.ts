@@ -13,13 +13,22 @@ import { preparePopulationSlot } from "./preparePopulationSlot";
 export function createSourceOracle(
   props: IAutoMovieCreateSourceOracle.IProps,
 ): IAutoMovieSourceOracle {
-  const ground: (point: IAutoMovieGroundQueryPoint) => number | null =
-    prepareReadGroundHeight(props.world.surfaces);
+  let surfaces = props.world.surfaces;
+  let count: number = surfaces.length;
+  let ground = prepareReadGroundHeight(surfaces);
   return {
     distance: (left: IAutoMovieVector3, right: IAutoMovieVector3): number =>
       hypotBinary64(left.x - right.x, left.y - right.y, left.z - right.z),
-    groundHeight: (point: IAutoMovieGroundQueryPoint): number =>
-      ground(point) ?? 0,
+    groundHeight: (point: IAutoMovieGroundQueryPoint): number => {
+      const current = props.world.surfaces;
+      if (current !== surfaces || current.length !== count) {
+        // Publish only a fully prepared replacement, including an empty world.
+        ground = prepareReadGroundHeight(current);
+        surfaces = current;
+        count = current.length;
+      }
+      return ground(point) ?? 0;
+    },
     populationSlot: (
       id: string,
     ): ((slot: number) => IAutoMoviePopulationSlot) => {

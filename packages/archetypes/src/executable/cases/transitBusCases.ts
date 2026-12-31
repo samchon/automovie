@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { AutoMovieArchetypeTransitBus } from "../../templates/vehicles/AutoMovieArchetypeTransitBus";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -24,7 +24,7 @@ const threeDoors = (rear: number): AutoMovieArchetypeTransitBus.IParams => ({
 export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-default": {
     create: () =>
-      AutoMovieArchetypeTransitBus.create({
+      AutoMovieArchetypeTransitBus.part({
         aisleWidth: 0.59,
       }),
     promises: [
@@ -71,7 +71,7 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "transit-bus-short-body": {
     create: () =>
-      AutoMovieArchetypeTransitBus.create({
+      AutoMovieArchetypeTransitBus.part({
         aisleWidth: 0.7,
         build: {
           length: 9.6,
@@ -133,7 +133,7 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "transit-bus-of-three-doors": {
-    create: () => AutoMovieArchetypeTransitBus.create(threeDoors(-2.2)),
+    create: () => AutoMovieArchetypeTransitBus.part(threeDoors(-2.2)),
     state: { middle1Door: 0.45 },
     promises: [
       {
@@ -169,12 +169,12 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "transit-bus-door-over-its-axle": {
-    create: () => AutoMovieArchetypeTransitBus.create(threeDoors(-3.7)),
+    create: () => AutoMovieArchetypeTransitBus.part(threeDoors(-3.7)),
     faults: "wheel-housing-rear",
   },
   "transit-bus-at-full-left-lock": {
     create: () =>
-      AutoMovieArchetypeTransitBus.create({
+      AutoMovieArchetypeTransitBus.part({
         aisleWidth: 0.59,
       }),
     state: travelEndState("wheel"),
@@ -203,7 +203,7 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "transit-bus-pedals-pressed": {
     create: () =>
-      AutoMovieArchetypeTransitBus.create({
+      AutoMovieArchetypeTransitBus.part({
         aisleWidth: 0.59,
       }),
     state: travelEndState({ accelerator: "travel", brake: "travel" }),
@@ -229,7 +229,7 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "transit-bus-steers-past-its-housing": {
     create: () =>
-      AutoMovieArchetypeTransitBus.create({
+      AutoMovieArchetypeTransitBus.part({
         aisleWidth: 0.59,
         cab: { lock: 60 },
       }),
@@ -237,7 +237,7 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "transit-bus-front-door-open": {
     create: () =>
-      AutoMovieArchetypeTransitBus.create({
+      AutoMovieArchetypeTransitBus.part({
         aisleWidth: 0.59,
       }),
     state: { frontDoor: 0.45 },
@@ -266,7 +266,7 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "transit-bus-rear-door-open": {
     create: () =>
-      AutoMovieArchetypeTransitBus.create({
+      AutoMovieArchetypeTransitBus.part({
         aisleWidth: 0.59,
       }),
     state: { rearDoor: 0.45 },

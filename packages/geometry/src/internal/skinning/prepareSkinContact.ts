@@ -1,7 +1,11 @@
-import { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
+import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
+import { prepareMeshContact } from "../implicit-surface/prepareMeshContact";
 import type { ILinkContactRequest } from "./ILinkContactRequest";
 import type { ISkinContactBinding } from "./ISkinContactBinding";
-import { prepareSkinOffsets } from "./prepareSkinOffsets";
+import type { ISkinMiss } from "./ISkinMiss";
+import { prepareFoldOffsets } from "./prepareFoldOffsets";
+import { prepareSkinPose } from "./prepareSkinPose";
+import { withSkinMiss } from "./withSkinMiss";
 
 /**
  * Prepare a pure-geometry implicit skin-contact and corrective displacement
@@ -15,9 +19,8 @@ export function prepareSkinContact(
     mesh.contact !== undefined || mesh.skin?.strain !== undefined;
   const hasCorrectives: boolean = mesh.skin?.correctives !== undefined;
 
-  let correctivesEvaluator:
-    | ReturnType<typeof prepareSkinOffsets>
-    | undefined;
+  const pose = prepareSkinPose(mesh, restBones);
+  let correctivesEvaluator: ReturnType<typeof prepareFoldOffsets> | undefined;
   let contactProjector:
     | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
     | undefined;
@@ -30,36 +33,39 @@ export function prepareSkinContact(
     evaluate(input) {
       const { bones, weights, outPositions, outNormals } = input;
       const basePositions: ArrayLike<number> = mesh.positions;
-      for (let i: number = 0; i < outPositions.length; ++i)
-        outPositions[i] = basePositions[i]!;
+      const length = basePositions.length;
+      if (outPositions.length < length || (outNormals && outNormals.length < length))
+        throw new RangeError("Skin contact needs one output vector per vertex.");
+      pose.begin();
+      outPositions.set(basePositions);
+      // The sparse projector writes only the current pose's affected normals.
+      outNormals?.fill(0, 0, length);
 
       let correctiveOffsets: Float64Array | undefined;
       if (hasCorrectives && mesh.skin?.correctives !== undefined) {
-        correctivesEvaluator ??= prepareSkinOffsets(mesh, restBones);
-        correctiveOffsets = correctivesEvaluator(bones);
-        for (let i: number = 0; i < outPositions.length; ++i)
-          outPositions[i] = outPositions[i]! + correctiveOffsets[i]!;
+        correctivesEvaluator ??= prepareFoldOffsets(mesh, restBones);
+        correctiveOffsets = correctivesEvaluator.evaluate(bones, pose.read);
+        for (const v of correctivesEvaluator.written)
+          for (let i: number = 3 * v; i < 3 * v + 3; ++i)
+            outPositions[i] = outPositions[i]! + correctiveOffsets[i]!;
       }
 
+      const short: number = correctivesEvaluator?.short ?? 0;
       if (!hasContact) {
+        const unmet: ISkinMiss | undefined = withSkinMiss(undefined, { short });
         return {
           regions: 0,
           displacedCount: hasCorrectives
             ? (mesh.skin?.correctives?.moved.length ?? 0)
             : 0,
+          ...(unmet && { missed: unmet }),
         };
       }
 
-      if (contactProjector === undefined) {
-        const factory = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
-          mesh,
-          restBones,
-        );
-        contactProjector = factory.instantiate();
-      }
+      contactProjector ??= prepareMeshContact(mesh, restBones, undefined, pose).instantiate();
 
-      if (outNormals !== undefined && normalsScratch === undefined)
-        normalsScratch = new Float64Array(outNormals.length);
+      if (outNormals && mesh.skin?.strain && !normalsScratch)
+        normalsScratch = new Float64Array(length);
 
       const result: AutoMovieGeometryImplicitSkinning.IDisplacement =
         contactProjector(
@@ -87,10 +93,11 @@ export function prepareSkinContact(
           outNormals[o + 2] = normalsScratch[o + 2]!;
         }
       }
+      const missed: ISkinMiss | undefined = withSkinMiss(result.missed, { short });
       return {
         regions: result.regions,
         displacedCount: result.vertices.length,
-        ...(result.missed && { missed: result.missed }),
+        ...(missed && { missed }),
       };
     },
   };

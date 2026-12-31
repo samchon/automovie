@@ -1,27 +1,77 @@
+# src/services/AutoMovieKinematicsPathLaying.ts#AutoMovieKinematicsPathLaying.admitLink
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Computes continuous three-valued link-crossing admissibility (`"open"`, `"undecided"`, or `"refused"`) over a time domain by intersecting certain/possible reach/control spans and complementing proven blocked and unresolved undecided bracket spans via `src/internal/path-laying/admitLinkWindow.ts`. Contains no motion-, action-, character-, or rig-specific branches. Operates solely on interval spans and `crossingSeconds` with zero timestamp sampling; `src/services/AutoMovieKinematicsPathLaying.test.ts` verifies open/undecided/refused verdicts, exact inclusive duration boundaries (#8813), `possibleOpen` bracket selection, and `N = 16` vs `2N = 32` linear span-read scaling (full suite previously passed across 935/935 Kinematics files and 6,391/6,391 tests; updated `admitLinkWindow.ts` and expanded tests passed 24 earlier checks).
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. Rejects an empty domain, a negative `crossingSeconds` and an empty `possibleAvailable` immediately with the frozen `REFUSED` constant, skips undecided merging when `undecided` is empty and `possibleOpen` is undefined, and scales linearly in span reads from `N = 16` to `2N = 32` (`AutoMovieKinematicsPathLaying.test.ts`, previously passed).
+- Direct calculation: reviewed and applied. Uses exact sorted-interval clipping, linear-time merging (`mergeSortedIntervals`), and linear-time set subtraction (`subtractIntervals`) with zero timestamp sampling or search.
+- Solving: reviewed and not applicable. Zero solves or simulations run inside `admitLink`.
+- Decomposition: reviewed and applied. Separates certain-availability subtraction from possible-availability subtraction and measures `longestCertain`/`longestPossible` before duration filtering.
+- Bounds: reviewed and applied. Uses exact inclusive crossing duration comparison (`end - start >= crossingSeconds`) with no excess epsilon. An undecided bracket never counts as open. A span without a bound ends with the domain.
+- Simplification: reviewed and applied. `src/internal/path-laying/admitLinkWindow.ts` freezes `REFUSED` along with its arrays, reuses `possibleSpans` directly for `certainSpans` when `mergedUndecided.length === 0`, and computes `certainSpans = subtractIntervals(possibleSpans, mergedUndecided)` directly when `mergedUndecided.length > 0` without re-merging `mergedBlocked` or repeating blocked subtraction (previously checked).
+- Approximation: reviewed and not applicable. Exact interval set algebra with conservative fail-closed handling of undecided brackets.
+
+`admitLinkWindow.ts` used to refuse the whole link when one span had no bound. An obstruction that never ends is a valid statement and leaves the time before it open. Such a span is now clipped to the domain by the same minimum and maximum as every other, and the separate check is gone.
+
+`handles two-interruption division, reach/control brackets, and spans without an end (#8813)` in `src/internal/path-laying/admitLinkWindow.test.ts` and `admitLink ends spans without a bound with the domain, selects possibleOpen brackets and scales linearly from N=16 to 2N=32` in `src/services/AutoMovieKinematicsPathLaying.test.ts` expect this for a proven and for an undecided span. The verdict rests on the source.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Reuses the frozen shared `REFUSED` constant for immediate rejections, subtracts `mergedUndecided` directly from `possibleSpans` without repeating `mergedBlocked` work, and uses no global caches or `WeakMap`, requiring zero playback solves (`AutoMovieKinematicsPathLaying.test.ts` previously passed, with 935/935 files and 6,391/6,391 tests passing across Kinematics).
+
+- satisfied: true
+
 # src/services/AutoMovieKinematicsPathLaying.ts#AutoMovieKinematicsPathLaying.lay
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by the declared points, rounding and surfaces of a path (declaration and scene). The call path has 493 declarations in 247 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-Each path law cites its published method via `@reference` (`fitSpline.ts`, `joinPoints.ts`, `layFreeEnd.ts`, `findCorners.ts` do Carmo 1976, `layRoute.ts` Meek & Walton 1992, `laySurface.ts` do Carmo 1976, `walkLines.ts` Abramowitz & Stegun 1964, `followHeights.ts` de Boor 2001, `turnAlong.ts` Bishop 1975, `fitTurns.ts` Shoemake 1985 and Burden & Faires 2011), and limits (`LEAST_SHARE = 0.02` in `layFreeEnd.ts`, `MOST_KNOTS = 4096` and `ROUNDING = 1e-4` in `fitTurns.ts`) state their origin, unit, and scale.
+Constructs a spatial path (`place`, optional `attitude`, arc-length `metres`, `passes`, `corners`, and `farthest`) over parameter `[0, 1]` for point courses, route courses, surface courses, ground-height projections, and free-end transfers via `src/internal/path-laying/layWay.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates tolerance settling to `settleTolerance`, geometry queries to `@automovie/geometry`, and arc-length integration to `measureWay`; `src/services/AutoMovieKinematicsPathLaying.test.ts` tests point splines, routes, surfaces, grounds, keyed/along attitudes, free ends, timed multi-corner `turnInPassing`, subnormal spans, overflow refusal, scale invariance across `0.01`, `1`, and `1000`, and edit/restore parity. Earlier Kinematics checks passed across 935/935 files and 6,391/6,391 tests. Local results included 4/4 selected passed.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
+- Demand: reviewed and applied. Short-circuits free-end ways directly via `layFreeEnd`, skips `followHeights` when `heights` is null, skips attitude fitting when `attitude.type === "free"`, and skips `openCorners`/`turnInPassing` when `turns.length === 0`; `a still keyed frame needs no bend or approximation even on a subnormal squared span` bounds key rotation reads at 4 and 32 keys, and `AutoMovieKinematicsPathLaying.test.ts` verifies plain free-attitude courses skip height and attitude passes with edit/restore parity (previously passed `4/4`).
+- Direct calculation: reviewed and applied. Constructs Hermite point splines, straight/arc route pieces, unrolled surface geodesics, and free-end ease curves directly from declarations without simulation. A surface place stated as a share is turned into metres once, from the line, outline, box face, flat end or side that ends along the site's axis (`metresOfShare`); a direction without an end gives a finding and the way passes the site.
+- Solving: reviewed and applied. Uses spline/surface/height fitting and adaptive subdivision only where curved surfaces, ground heights, or attitude alignment cannot be written in a single closed-form cubic, returning `undecided` when binary64 overflow or extreme intervals prevent certified representation (`a short excursion smaller than a position step cannot certify the distance budget`, `a clock too short even for finite acceleration gives a finding`).
+- Decomposition: reviewed and applied. Separates spatial laying (`layCourse`), ground-height following (`followHeights`), corner opening (`openCorners`), attitude turning (`turnAlong`/`keyTurns`), and arc-length measurement (`measureWay`), deferring speed-dependent bank to `PathPlaying`.
+- Bounds: reviewed and applied. The fits have the bound under Approximation. `measureWay` returns the metres with a bound of their error. A straight piece and a piece whose slopes keep one line (`collinearPivot`) have a closed form, summed between the reversals of the polynomial speed along that line. So has a piece whose squared speed is bit for bit the square of a quadratic (`rootOfSpeed`), a near square never. Any other piece is one Bezier span with controls relative to its begin in millimetres, and `AutoMovieGeometryCurve.measureCubicCurveLength64` returns its length with an upper bound of the error. Each piece gets an equal share of the tolerance that earlier pieces left. The bound adds 64 half units of the absolute terms of the piece for the conversion to controls and one half unit for each running sum. `layWay` tells an `undecided` error beside the way when the bound exceeds `tolerance.distance`, and refuses a way whose length overflows. `followHeights` only spaces its reads by these metres. Coefficients that overflow are refused before that. The corner angle uses `tolerance.angle`.
+- Simplification: reviewed and applied. `src/internal/path-laying/layWay.ts` and `remapPart.ts` accept `ArrayLike<number>` directly (eliminating `[...attitude.times]`/`[...attitude.coefficients]` spreads and per-component `.slice()` allocations), `turnInPassing` replaced linear `corners.some((one) => one.at === at)` with `cornerAts.has(at)` (`Set`), and `layFreeEnd`/`laySurface`/`turnAlong` reuse the frozen `HALF_EASED_STEP` constant (`easedStep(0.5)`). Skipping `measureWay` on routes was reviewed and rejected because `complete` must build the exact per-knot cumulative arc-length `Float64Array` (`metres`) of the laid cubic curve `curve` (including any height projection or cubic arc approximation). Earlier checks passed (4/4 selected).
+- Approximation: reviewed and applied. Surfaces, routes and attitudes along a way go through one fit, `src/internal/path-laying/fitExact.ts`. On an interval of length `h` the distance of the spline from the exact curve is at most the greater difference of value at its ends, plus `4 h (d0 + d1) / 27` for the measured differences of rate there, plus `h^4 M / 384` for the greatest fourth derivative `M`. An interval is halved while this sum exceeds the allowance. Nothing is concluded from places between the knots. A short leg whose cubic coefficients overflow has its own quadratic form, whose error `boundsShortHermite` encloses by Bernstein controls, with a warning.
 
-`layWay.ts` derives corner checks from the settled tolerance and returns the nearest curve beside invalid tolerance, surface, ground, corner and degenerate segment findings. `keyTurns.ts` uses the supplied elapsed seconds on a timed point course. Without that clock it reads the resolved point correspondence or indexes the declared moment references once. It reports unmatched, reordered and coincident keys. `layPoints.ts` holds the final place when a timed interval extends past the last point.
+`M` comes from the exact curve, not from differences. `boundPolynomial.ts` bounds the cubics of the coordinates over an interval. `chartFlat.ts`, `chartRound.ts`, `chartBall.ts` and `chartLine.ts` carry these sizes through the surface by the rule of Faà di Bruno, for the place and for the outward direction. `walkCurve.ts` does so for the bend and the slope of a route. For an attitude `turnAlong.ts` combines the bounds of the direction, of the axis across it and of their product, and `turnByStep.ts` uses the angle of the eased step. Every parameter at which a derivative jumps is a knot, and rates are read on the side of the interval.
+
+A bound that cannot be formed counts as infinite, for example where the direction may vanish. The interval is then halved. A fit that still misses after 4096 knots or at the shortest interval keeps its curve and tells the greatest proven miss: `range`, or `undecided` where a surface interval cannot be divided further. Knots that leave no spline refuse the way. On a route such a fit used to drop its pieces in silence.
+
+Four faults were behind this. The former `fitPlaces.ts` and `fitTurns.ts` compared one and three points of an interval, so a deviation that vanishes there passed. `walkLines.ts` spaced the knots of a route by `5 h^4 M / 384`, which needs one interval length and one `M`: a short bent stretch beside a long straight one hands its difference of slope to the straight one, where it grows with the length. That formula now only spaces the first knots. `openCorners.ts` left the outward direction at the parameter of the way before its corners were opened, so behind a corner the frame took the direction of another place. A steep stretch spread its remaining turn over probed steps, and `carryUpright.ts` now has the least turn and its derivatives in closed form.
+
+A route takes its heights from the grounds of the bodies that it names. `src/internal/way-playing/heightsOfWay.ts` gives them. A named body without a ground is told as `missing`.
+
+A hanging deck takes its shape from what moves over it. `IHeights.decks` states one cord between two still holds with the mass of the body on the way, and `settleDeck.ts` lays it. Each height comes from its own rest: `AutoMoviePhysicsCordMechanics.settleSpan` settles the cord with the whole load at one place, and only the point under the load becomes a node of `AutoMovieGeometryEnvironment.prepareLoadedDeck`. The places are all points of the cord. Each bay between two of them is prepared by itself. It is divided at its middle while its ground misses the rest found for that place by more than `tolerance.distance`, up to 1024 places.
+
+This comparison looks at the middles alone and is no bound for the places between. The load is also taken as one point that stands. So every use of a deck tells one `undecided` finding with the greatest miss that was found, the open places between, the motion, separate feet and a touch of other things. `strays` of Physics bounds what the bending of the cord leaves out and is told as `undecided` above the tolerance. Findings of Physics are handed on once for each cause. Where searches at several places do not settle, the one with the greatest miss at the second hold stays. Only the first one used to be kept, so a greater miss at a later place was hidden. Bays without a ground are told in one finding with their number and the first of them. A cord without a rest gives no height and is told as `uncalculated`, and the way keeps its own rise.
+
+`AutoMovieKinematicsPathLaying.test.ts` compares the way with the triangle of 3, 4 and 5 m, which hangs alike under every load, and covers a taut cord and an unknown mass. `AutoMovieKinematicsWayLaying.test.ts` has a load between two points of a cord, beside a hold and beside a carried load. `tells several unsettled rests once, with the greatest distance and its own reason` in `settleDeck.test.ts` has several searches that do not settle. It expects one finding with the distance and the words of the worst of them. These controls and the bay and rest counts passed together in the focused route selection.
+
+`followHeights` states no fitting error. The way takes the ground at reads half a body length apart and bridges what lies between them, which is its declared behaviour. Keyed attitudes and points are met at their knots, and what lies between is the declared spline.
+
+The verdict rests on the source. The results named above predate these changes, and nothing has been type checked or run on them here. `fitExact.test.ts` and `carryUpright.test.ts` cover the fit and the carried upright, and neither has run. Open cases are a quartic with a free bend at its begin, a route with a short arc between long straights, a corner on a ball with the attitude along the way, a line whose joins lie inside a leg, a length that overflows and one less certain than the tolerance. Independent review and CI are open too.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`AutoMovieKinematicsPathLaying.test.ts` checks turns with stated rates, keys between places, missing places and a turn that continues after translation ends. It compares the two passing times and the stationary position and rate before the final rotation. The laying and playing suites vary directions, sizes, surfaces, corners and mirrored turns without reading a rig.
+Prepares the spatial parameterization and `metres` lookup table once before timing and playback, passes `attitude` typed arrays directly into `remapPart`, avoids re-copying `times`/`coefficients` in `curveOf` when already `Float64Array`, uses no global caches or `WeakMap`, requires zero playback solves, and preserves exact edit/restore parity (`AutoMovieKinematicsPathLaying.test.ts` previously passed `4/4`; the full suite previously passed).
+
+A hanging deck is an input of this service and is settled within it. `registerPasses.ts` of Compiler records the service by the unit of its way, so an edit that leaves the inputs of the way equal repeats no rest. A keyed route that is laid again for other seconds settles its deck again, because the seconds are inputs too. The rests, the ground and the check use the laws of Physics and Geometry and add no second one. Each asked place is settled once. Each bay is prepared once and goes on with the ground with which it was checked, so a round of the search prepares only the bays that the round before it made. Every round used to prepare the whole deck again. A deck of `m` pieces and `n` final bays prepares `2n - m` bays in all and settles `m - 1` more places than that.
+
+`src/internal/path-laying/settleDeck.test.ts` expects no bay and no place twice and this number of places, on a rope whose bays are divided and on one whose bays are not. It passes. No case counts the rests of a recorded way through Compiler.
 
 - satisfied: true

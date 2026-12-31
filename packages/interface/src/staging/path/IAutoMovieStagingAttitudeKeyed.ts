@@ -1,3 +1,5 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 import type { IAutoMovieStagingRotation } from "../term/IAutoMovieStagingRotation";
 import type { IAutoMovieStagingVector3 } from "../term/IAutoMovieStagingVector3";
@@ -35,5 +37,14 @@ export namespace IAutoMovieStagingAttitudeKeyed {
      * follows from the neighbouring keys.
      */
     readonly rate?: IAutoMovieStagingVector3;
+
+    /**
+     * Attitude and angular velocity in degrees per second just before this key.
+     * The ordinary fields apply from the key on. Absent, the turn joins continuously.
+     */
+    readonly incoming?: {
+      readonly rotation: IAutoMovieQuaternion;
+      readonly rate: IAutoMovieVector3;
+    };
   }
 }

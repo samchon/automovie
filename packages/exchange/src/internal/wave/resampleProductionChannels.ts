@@ -1,4 +1,4 @@
-import { RESAMPLE_KERNEL } from "./RESAMPLE_KERNEL";
+import { resampledFrames } from "./resampledFrames";
 import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
 
 /**
@@ -12,6 +12,7 @@ import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
  * 1983, §3.3). Convolve one phase at a time across every channel while keeping
  * exact left-to-right accumulation and `sum * scale` rounding order.
  *
+ * @param kernel Samples from zero through the final zero crossing, uniformly spaced.
  * @reference [torchaudio](https://github.com/pytorch/audio): the convolution phase by
  * phase
  */
@@ -19,6 +20,7 @@ export function resampleProductionChannels(
   channels: readonly Float32Array[],
   from: number,
   to: number,
+  kernel: Float64Array,
 ): Float32Array[] {
   const channelCount: number = channels.length;
   if (channelCount === 0) return [];
@@ -27,16 +29,11 @@ export function resampleProductionChannels(
     if (channels[ch]!.length !== sourceLength)
       return channels.map(
         (channel: Float32Array): Float32Array =>
-          resampleProductionChannels([channel], from, to)[0]!,
+          resampleProductionChannels([channel], from, to, kernel)[0]!,
       );
   }
 
-  // A floating-point product can round up to a half frame before division.
-  // For positive rates, adding half the denominator rounds exact ties up.
-  const rate: bigint = BigInt(from);
-  const length: number = Number(
-    (BigInt(sourceLength) * BigInt(to) + rate / 2n) / rate,
-  );
+  const length: number = resampledFrames(sourceLength, from, to);
   const outputs: Float32Array[] = new Array<Float32Array>(channelCount);
   for (let ch: number = 0; ch < channelCount; ++ch)
     outputs[ch] = new Float32Array(length);
@@ -47,14 +44,14 @@ export function resampleProductionChannels(
   const scale: number = Math.min(1, to / from) * 0.9;
   const reach: number = Math.ceil(RESAMPLE_ZERO_CROSSINGS / scale);
   const density: number =
-    (RESAMPLE_KERNEL.length - 1) / RESAMPLE_ZERO_CROSSINGS;
+    (kernel.length - 1) / RESAMPLE_ZERO_CROSSINGS;
 
   /** Linearly interpolate within the windowed sinc's open support. */
   function kernelWeight(distance: number): number {
     const at: number = distance * density;
     const entry: number = Math.floor(at);
-    const left: number = RESAMPLE_KERNEL[entry]!;
-    return left + (at - entry) * (RESAMPLE_KERNEL[entry + 1]! - left);
+    const left: number = kernel[entry]!;
+    return left + (at - entry) * (kernel[entry + 1]! - left);
   }
 
   // Reduce the rate pair by Euclid's algorithm.
@@ -78,10 +75,48 @@ export function resampleProductionChannels(
       ? 2 * Math.min(reach, sourceLength - 1) + 1
       : 0,
   );
+  /**
+   * Populate `weights[0..count-1]` for one polyphase row, mirroring exact
+   * symmetric taps when `fraction === 0` (`k <-> -k`) or `fraction === 0.5`
+   * (`k <-> 1 - k`) while keeping identical weight order and summation order.
+   */
+  function fillWeights(
+    firstCandidate: number,
+    maximum: number,
+    fraction: number,
+    symmetricSum: number,
+  ): { readonly first: number; readonly count: number } {
+    let first: number = firstCandidate;
+    let count: number = 0;
+    if (symmetricSum < 0) {
+      for (let offset: number = firstCandidate; offset <= maximum; ++offset) {
+        const distance: number = Math.abs(fraction - offset) * scale;
+        if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
+        if (count === 0) first = offset;
+        weights[count++] = kernelWeight(distance);
+      }
+      return { first, count };
+    }
+    for (let offset: number = firstCandidate; offset <= maximum; ++offset) {
+      const distance: number = Math.abs(fraction - offset) * scale;
+      if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
+      if (count === 0) first = offset;
+      const mirror: number = symmetricSum - offset - first;
+      weights[count] =
+        mirror >= 0 && mirror < count
+          ? weights[mirror]!
+          : kernelWeight(distance);
+      ++count;
+    }
+    return { first, count };
+  }
+
   let centre: number = 0;
   let remainder: number = 0;
   for (let index: number = 0; index < distinct; ++index) {
     const fraction: number = remainder / phases;
+    const symmetricSum: number =
+      remainder === 0 ? 0 : remainder * 2 === phases ? 1 : -1;
     const maximum: number = Math.min(reach, sourceLength - 1 - centre);
     if (index + phases >= length) {
       if (channelCount === 1) {
@@ -99,14 +134,12 @@ export function resampleProductionChannels(
         }
         outputs[0]![index] = sum * scale;
       } else {
-        let first: number = Math.max(-reach, -centre);
-        let count: number = 0;
-        for (let offset: number = first; offset <= maximum; ++offset) {
-          const distance: number = Math.abs(fraction - offset) * scale;
-          if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
-          if (count === 0) first = offset;
-          weights[count++] = kernelWeight(distance);
-        }
+        const { first, count } = fillWeights(
+          Math.max(-reach, -centre),
+          maximum,
+          fraction,
+          symmetricSum,
+        );
         const head: number = centre + first;
         for (let ch: number = 0; ch < channelCount; ++ch) {
           const source: Float32Array = channels[ch]!;
@@ -120,14 +153,12 @@ export function resampleProductionChannels(
       // The first centre bounds the rightmost tap, the last the leftmost.
       const last: number =
         centre + Math.floor((length - 1 - index) / phases) * advance;
-      let first: number = Math.max(-reach, -last);
-      let count: number = 0;
-      for (let offset: number = first; offset <= maximum; ++offset) {
-        const distance: number = Math.abs(fraction - offset) * scale;
-        if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
-        if (count === 0) first = offset;
-        weights[count++] = kernelWeight(distance);
-      }
+      const { first, count } = fillWeights(
+        Math.max(-reach, -last),
+        maximum,
+        fraction,
+        symmetricSum,
+      );
       const startHead: number = centre + first;
       const limitHead: number = sourceLength - count;
       const count4: number = count - 3;

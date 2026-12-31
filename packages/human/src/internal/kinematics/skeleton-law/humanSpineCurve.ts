@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -41,15 +41,15 @@ export function humanSpineCurve(
   }
   const [endAlong, endAhead]: IPlanePoint = at(1);
   const size: number = endAlong * endAlong + endAhead * endAhead;
-  const way: AutoMovieVector3Tuple = V.sub(neck, pelvis);
+  const way: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(neck, pelvis);
   // Forward across the way, as long as the way.
-  const across: AutoMovieVector3Tuple = V.scale(
-    V.unit(V.combine([[V.dot(way, way), FORWARD], [-V.dot(FORWARD, way), way]])) ?? [0, 0, 0],
-    V.norm(way),
+  const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+    AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.combine([[AutoMovieGeometrySolidVector.dot(way, way), FORWARD], [-AutoMovieGeometrySolidVector.dot(FORWARD, way), way]])) ?? [0, 0, 0],
+    AutoMovieGeometrySolidVector.norm(way),
   );
   return (share) => {
     const [along, ahead]: IPlanePoint = at(share);
-    return V.combine([
+    return AutoMovieGeometrySolidVector.combine([
       [1, pelvis],
       [(along * endAlong + ahead * endAhead) / size, way],
       [(ahead * endAlong - along * endAhead) / size, across],

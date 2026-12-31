@@ -1,18 +1,17 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieArchetypeCane";
+import type { AutoMovieArchetypeCane } from "../models/props/equipment/AutoMovieArchetypeCane";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { CANE_BANDS } from "../mobility-aid-geometry/CANE_BANDS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { bodyGrip } from "../object-parts/bodyGrip";
-import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { fitHandle } from "../object-parts/fitHandle";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { AID_DRESSES } from "./AID_DRESSES";
+import { TUBE_BORE } from "./TUBE_BORE";
+import { aidHandle } from "./aidHandle";
+import { declareTubularAid } from "./declareTubularAid";
 import { rubberFoot } from "./rubberFoot";
 
 type Measure = IObjectPart.Measure;
@@ -39,35 +38,49 @@ export function declareCanePart(
     params,
     [params.tubeWall, params.handle],
   );
-  const { height, handleLength } = size;
+  const { height } = size;
   const tube: Measure = times(0.5, size.diameter);
-  const palm: Measure = times(0.5, size.handleDiameter);
-  const bar: Measure = less(height, palm);
+  // The shaft retains its original socket when the handle is replaced.
+  const bar: Measure = less(height, params.handle === undefined
+    ? times(0.5, size.handleDiameter)
+    : times(0.5, reference.handleDiameter));
   const foot = rubberFoot(tube, [0, 0, 0]);
-  // The handle's rear end is flush with the shaft's back.
-  const middle: IObjectPart.Point = [0, bar, less(times(0.5, handleLength), tube)];
-  const held = fitHandle(
-    params.handle,
-    { at: [0, bar, times(-1, tube)], turn: OBJECT_TURNS.Y_TO_POS_Z },
+  const held = aidHandle(params.handle, [0, bar, times(-1, tube)], size);
+  const tubeWall: Measure = params.tubeWall ?? WALL;
+  return declareTubularAid("cane", {
+    height,
+    footHeight: foot.height,
+    diameter: size.diameter,
+    tubeWall,
+    socketHeight: bar,
+    ...held.bindings,
+  }, [
+    TUBE_BORE,
     {
-      pieces: {
-        handle: rodPiece(palm, handleLength, {
-          matter: "plastic",
-          at: middle,
-          turn: OBJECT_TURNS.Y_TO_POS_Z,
-        }),
-      },
-      sites: { grip: bodyGrip(middle, "z+y", handleLength, palm, { matter: "plastic" }) },
+      terms: { socketHeight: 1, footHeight: -1 },
+      minimum: 0,
+      open: "minimum",
+      reason: "The handle socket stands above the lip of the rubber foot.",
     },
-  );
-  return declareObjectPart({
+    ...(params.handle === undefined ? [{
+      terms: { height: 1, handleDiameter: -1, footHeight: -1 },
+      minimum: 0,
+      open: "minimum" as const,
+      reason: "The stock grip clears the foot.",
+    }, {
+      terms: { handleLength: 1, diameter: -1 },
+      minimum: 0,
+      open: "minimum" as const,
+      reason: "The stock handle projects beyond the shaft.",
+    }] : []),
+  ], {
     kg,
     pieces: dressPieces(
       {
         foot: foot.piece,
         shaft: rodPiece(tube, less(bar, foot.seat), {
           matter: "aluminium",
-          bore: less(tube, params.tubeWall ?? WALL),
+          bore: less(tube, tubeWall),
           at: [0, times(0.5, plus(foot.seat, bar)), 0],
         }),
         ...held.pieces,

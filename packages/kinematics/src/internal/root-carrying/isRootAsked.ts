@@ -13,40 +13,55 @@ import { approachOf } from "../target-solving/approachOf";
  * or where a statement that lasts let the root go.
  *
  * @param except Number of a statement that does not count.
+ * @param reading Ordered declarations that may move this root when known by the caller.
  */
+function rootReadingsOf(
+  reads: ITimed["reads"],
+  body: number,
+): readonly number[] {
+  const list: number[] = [];
+  for (let number: number = 0; number < reads.statements.length; ++number) {
+    const { may } = reads.statements[number]!;
+    for (let i: number = 0; i < may.length; ++i) {
+      const one = may[i]!;
+      if (one.body === body && one.root) {
+        list.push(number);
+        break;
+      }
+    }
+  }
+  return list;
+}
+
 export function isRootAsked(
   { staging, reads, schedule: { seconds } }: ITimed,
   body: number,
   interval: IAutoMovieMotionInterval,
   except: number,
+  reading: readonly number[] = rootReadingsOf(reads, body),
 ): boolean {
-  const reading: readonly number[] = [...staging.statements.keys()].filter(
-    (number) =>
-      reads.statements[number]!.may.some((one) => one.body === body && one.root),
-  );
-  const lasting: readonly number[] = reading.flatMap((number) => {
+  if (reading.length === 0) return false;
+  const kept: number[] = [seconds[staging.bodies[body]!.from]!];
+  for (let i: number = 0; i < reading.length; ++i) {
     const { start, end }: IAutoMovieMotionInterval = statementInterval(
       staging,
       seconds,
-      number,
+      reading[i]!,
     );
-    return start < end ? [start, end] : [];
-  });
-  const kept: readonly number[] = [
-    seconds[staging.bodies[body]!.from]!,
-    ...lasting,
-  ];
-  return reading.some((number): boolean => {
+    if (start < end) kept.push(start, end);
+  }
+  for (let i: number = 0; i < reading.length; ++i) {
+    const number: number = reading[i]!;
     const { statement } = staging.statements[number]!;
     const { type } = statement;
-    if (number === except || (type !== "goal" && type !== "path")) return false;
+    if (number === except || (type !== "goal" && type !== "path")) continue;
     const own: IAutoMovieMotionInterval = statementInterval(
       staging,
       seconds,
       number,
     );
     if (own.start < own.end && overlapInTime(own, interval)) return true;
-    if (type === "path") return false;
+    if (type === "path") continue;
     // A departure velocity goal at the start of an interval leads the body's root across it.
     if (
       statement.aim.type === "frame" &&
@@ -56,9 +71,17 @@ export function isRootAsked(
     )
       return true;
     const from: number | null = approachOf(staging.statements[number]!)?.from ?? null;
-    const leaves: number = from === null
-      ? Math.max(...kept.filter((second) => second < own.start))
-      : seconds[from]!;
-    return leaves < interval.end && interval.start < own.start;
-  });
+    let leaves: number;
+    if (from === null) {
+      leaves = -Infinity;
+      for (let j: number = 0; j < kept.length; ++j) {
+        const second: number = kept[j]!;
+        if (second < own.start && second > leaves) leaves = second;
+      }
+    } else {
+      leaves = seconds[from]!;
+    }
+    if (leaves < interval.end && interval.start < own.start) return true;
+  }
+  return false;
 }

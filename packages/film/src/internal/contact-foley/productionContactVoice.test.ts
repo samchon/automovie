@@ -9,6 +9,10 @@ import type {
 
 import type { IProductionContactVoice } from "./IProductionContactVoice";
 import { productionContactVoice } from "./productionContactVoice";
+import { strikePulse } from "./strikePulse";
+import { noiseStream } from "../sound-rendering/noiseStream";
+import { prepareContactSampler } from "../sound-rendering/prepareContactSampler";
+import { renderEventSignal } from "../sound-rendering/renderEventSignal";
 
 /** The mix's Nyquist frequency at 48 kHz. */
 const NYQUIST: number = 24_000;
@@ -128,5 +132,243 @@ describe("productionContactVoice", (): void => {
       productionContactVoice(struck("soft", 2), NYQUIST).modes,
       productionContactVoice(struck("soft", 0.02), NYQUIST).modes,
     );
+  });
+
+  test("strikePulse rotation recurrence matches exact cosine pulse within 1e-13 and honours prefix limits", (): void => {
+    const rate: number = 48_000;
+    for (const count of [1, 2, 17, 1024, 2401]) {
+      const pulse: Float64Array = strikePulse(
+        { impulse: 1, seconds: count / rate },
+        rate,
+      );
+      assert.equal(pulse.length, count);
+      let sum: number = 0;
+      let maxErr: number = 0;
+      for (let i: number = 0; i < count; ++i) {
+        const expected: number =
+          count === 1
+            ? 1
+            : (1 - Math.cos((2 * Math.PI * (i + 0.5)) / count)) / count;
+        maxErr = Math.max(maxErr, Math.abs(pulse[i]! - expected));
+        sum += pulse[i]!;
+        assert.ok(Object.is(pulse[i], pulse[count - 1 - i]), `symmetry at ${i}`);
+      }
+      assert.ok(maxErr < 1e-13, `count=${count} maxErr=${maxErr}`);
+      assert.ok(Math.abs(sum - 1) < 1e-13, `count=${count} sum=${sum}`);
+
+      // Prefix lengths 0, 1, and half+3 match the full pulse bit-for-bit.
+      for (const prefixLen of [0, 1, Math.min(count, Math.ceil(count / 2) + 3)]) {
+        const prefix: Float64Array = strikePulse(
+          { impulse: 1, seconds: count / rate },
+          rate,
+          prefixLen,
+        );
+        assert.equal(prefix.length, prefixLen);
+        for (let i: number = 0; i < prefixLen; ++i)
+          assert.ok(Object.is(prefix[i], pulse[i]), `prefix ${prefixLen}[${i}]`);
+      }
+    }
+
+    // renderEventSignal with limit = 0 or limit < P matches full render prefix exactly.
+    const event: IAutoMovieProductionSoundEvent = {
+      id: "0:shot:hit",
+      shot: "shot",
+      event: "hit",
+      kind: "contact",
+      frame: 0,
+      timeSeconds: 0,
+      emitter: { x: 0, y: 0, z: 0 },
+      listener: { x: 0, y: 0, z: 0 },
+      distanceMeters: 1,
+      memberCount: 1,
+      spreadRadiusMeters: 0,
+      densityGain: 1,
+      pan: 0,
+      attenuation: 1,
+      seed: 7,
+      contact: {
+        ...struck("wood", 0.3, 2),
+        strike: { impulse: 1, seconds: 0.05 },
+      },
+    };
+    const full: Float64Array = renderEventSignal(event, rate, 4096);
+    // limit = 0 bypasses voice/pulse synthesis completely (0 participant reads).
+    let participantReads: number = 0;
+    const trackedParticipants = new Proxy(event.contact!.participants, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++participantReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    assert.equal(
+      renderEventSignal(
+        { ...event, contact: { ...event.contact!, participants: trackedParticipants } },
+        rate,
+        0,
+      ).length,
+      0,
+    );
+    assert.equal(participantReads, 0);
+    // limit = 8 and 16 on a long 2400-sample strike pulse:
+    // - single strike.seconds derivation (=== 1, catches duplicate derivation)
+    // - exact allocated backing buffer bytes (64 / 128 vs full 19200+ bytes)
+    // - tracked prepareContactSampler pulse reads and noise calls scale with limit, not full pulse.
+    for (const limit of [8, 16]) {
+      let strikeSecondsReads: number = 0;
+      const countedStrike = {
+        impulse: 1,
+        get seconds(): number {
+          ++strikeSecondsReads;
+          return 0.05;
+        },
+      };
+      const trackedEvent: IAutoMovieProductionSoundEvent = {
+        ...event,
+        contact: {
+          ...event.contact!,
+          strike: countedStrike,
+        },
+      };
+      const prefixOut: Float64Array = renderEventSignal(trackedEvent, rate, limit);
+      // Read once by productionContactVoice and once by renderEventSignal (never duplicated by strikePulse).
+      assert.equal(strikeSecondsReads, 2, `strike.seconds derived ${strikeSecondsReads} times at limit=${limit}`);
+      assert.equal(prefixOut.length, limit);
+      assert.equal(prefixOut.buffer.byteLength, limit * 8);
+      for (let i: number = 0; i < limit; ++i)
+        assert.ok(Object.is(prefixOut[i], full[i]), `prefixOut limit=${limit}[${i}]`);
+
+      const shortPulse: Float64Array = strikePulse(event.contact!.strike, rate, limit);
+      assert.equal(shortPulse.length, limit);
+      assert.equal(shortPulse.buffer.byteLength, limit * 8);
+      let pulseReads: number = 0;
+      const trackedPulse = new Proxy(shortPulse, {
+        get(target, prop): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++pulseReads;
+          const v = Reflect.get(target, prop, target);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      });
+      let noiseSteps: number = 0;
+      const baseStream = noiseStream(event.seed);
+      const trackedStream = {
+        ...baseStream,
+        float(index: number): number {
+          ++noiseSteps;
+          return baseStream.float(index);
+        },
+      };
+      const voice = productionContactVoice(event.contact!, rate / 2);
+      const sampler = prepareContactSampler(voice, rate, trackedStream, trackedPulse, {
+        count: 2400,
+        absSumLower: 1,
+        absSumUpper: 1 + 4 * 2400 * Number.EPSILON,
+      });
+      for (let i: number = 0; i < limit; ++i) sampler(i);
+      assert.equal(pulseReads, limit, `expected ${limit} pulse reads, got ${pulseReads}`);
+      assert.equal(noiseSteps, limit, `expected ${limit} noise steps, got ${noiseSteps}`);
+
+      // Failing-control check: un-hinted full-pulse synthesis reads all 2400 entries + limit
+      // and allocates 19200 bytes for the pulse alone, exceeding the prefix budget.
+      const fullPulse: Float64Array = strikePulse(event.contact!.strike, rate);
+      assert.equal(fullPulse.buffer.byteLength, 2400 * 8);
+      let fullPulseReads: number = 0;
+      const trackedFullPulse = new Proxy(fullPulse, {
+        get(target, prop): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++fullPulseReads;
+          const v = Reflect.get(target, prop, target);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      });
+      const fullSampler = prepareContactSampler(voice, rate, noiseStream(event.seed), trackedFullPulse);
+      for (let i: number = 0; i < limit; ++i) fullSampler(i);
+      assert.equal(fullPulseReads, 2400 + limit);
+    }
+
+    // Cancellation with near-tied retirement indices spanning an integer ceil boundary:
+    // two opposite-sign large modes plus a tiny third mode whose retirement index could flip
+    // under pulseAbsSum rounding must match the un-truncated full render bit-for-bit.
+    const retireThreshold: number = (1 / 131072) / 3;
+    const baseDecay: number = 500 / (rate * Math.log(1 / retireThreshold));
+    const cancelEvent: IAutoMovieProductionSoundEvent = {
+      ...event,
+      contact: {
+        ...struck(
+          {
+            type: "modes",
+            contactSeconds: 0.0005,
+            modes: [
+              { hz: 440, decaySeconds: baseDecay, gain: 1 },
+              { hz: 440, decaySeconds: baseDecay * (1 - 1e-13), gain: -1 },
+              { hz: 660, decaySeconds: baseDecay, gain: 1e-7 },
+            ],
+          },
+          0.2,
+          1,
+        ),
+        strike: { impulse: 1, seconds: 0.05 },
+      },
+    };
+    const fullCancel: Float64Array = renderEventSignal(cancelEvent, rate, 4096);
+    for (const limit of [8, 16, 512]) {
+      const prefixCancel: Float64Array = renderEventSignal(cancelEvent, rate, limit);
+      assert.equal(prefixCancel.length, limit);
+      for (let i: number = 0; i < limit; ++i)
+        assert.ok(Object.is(prefixCancel[i], fullCancel[i]), `cancel limit=${limit}[${i}]`);
+    }
+
+    for (const limit of [1, 16, 512]) {
+      const partial: Float64Array = renderEventSignal(event, rate, limit);
+      assert.equal(partial.length, limit);
+      for (let i: number = 0; i < limit; ++i)
+        assert.ok(Object.is(partial[i], full[i]), `limit=${limit}[${i}]`);
+    }
+
+    // Near-tied mode retirement indices and drive spanning the 1024 anchor at multiple rates
+    // match full rendering bit-for-bit, and interleaved independent samplers stay isolated.
+    for (const sr of [24_000, 48_000, 96_000]) {
+      const spanStrike = { impulse: 1, seconds: 1100 / sr };
+      const tiedEvent: IAutoMovieProductionSoundEvent = {
+        ...event,
+        contact: {
+          ...struck(
+            {
+              type: "modes",
+              contactSeconds: 0.001,
+              modes: [
+                { hz: 440, decaySeconds: 0.01, gain: 0.5 },
+                { hz: 880, decaySeconds: 0.01 + 1e-16, gain: 0.5 },
+              ],
+            },
+            0.2,
+            1,
+          ),
+          strike: spanStrike,
+        },
+      };
+      const fullSpan: Float64Array = renderEventSignal(tiedEvent, sr, 4096);
+      for (const limit of [1, 1023, 1025, 1200]) {
+        const prefix: Float64Array = renderEventSignal(tiedEvent, sr, limit);
+        assert.equal(prefix.length, limit);
+        for (let i: number = 0; i < limit; ++i)
+          assert.ok(Object.is(prefix[i], fullSpan[i]), `sr=${sr} limit=${limit}[${i}]`);
+      }
+      // Interleaved independent prepareContactSampler readers across 1023..1025 and retirement tail.
+      const voice = productionContactVoice(tiedEvent.contact!, sr / 2);
+      const pulse = strikePulse(spanStrike, sr);
+      const soloA = prepareContactSampler(voice, sr, noiseStream(7), pulse);
+      const soloB = prepareContactSampler(voice, sr, noiseStream(19), pulse);
+      const interA = prepareContactSampler(voice, sr, noiseStream(7), pulse);
+      const interB = prepareContactSampler(voice, sr, noiseStream(19), pulse);
+      const seqA: number[] = [];
+      const seqB: number[] = [];
+      for (let i: number = 0; i < 2048; ++i) {
+        seqA.push(soloA(i));
+        seqB.push(soloB(i));
+      }
+      for (let i: number = 0; i < 2048; ++i) {
+        assert.ok(Object.is(interA(i), seqA[i]), `interA[${i}] sr=${sr}`);
+        assert.ok(Object.is(interB(i), seqB[i]), `interB[${i}] sr=${sr}`);
+      }
+    }
   });
 });

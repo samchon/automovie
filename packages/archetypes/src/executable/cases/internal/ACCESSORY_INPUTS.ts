@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeChoppingBlock } from "../../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
-import type { AutoMovieArchetypeCigarette } from "../../../models/props/equipment/AutoMovieArchetypeCigarette";
-import type { AutoMovieArchetypeSnorkel } from "../../../models/props/equipment/AutoMovieArchetypeSnorkel";
-import type { AutoMovieArchetypeCleaning } from "../../../models/props/household/AutoMovieArchetypeCleaning";
-import type { AutoMovieArchetypeFood } from "../../../models/props/household/AutoMovieArchetypeFood";
-import type { AutoMovieArchetypeUmbrella } from "../../../models/props/household/AutoMovieArchetypeUmbrella";
+import type { AutoMovieArchetypeChoppingBlock } from "../../../templates/props/AutoMovieArchetypeChoppingBlock";
+import type { AutoMovieArchetypeCigarette } from "../../../templates/props/AutoMovieArchetypeCigarette";
+import type { AutoMovieArchetypeSnorkel } from "../../../templates/props/AutoMovieArchetypeSnorkel";
+import type { AutoMovieArchetypeCleaning } from "../../../templates/props/AutoMovieArchetypeCleaning";
+import type { AutoMovieArchetypeFood } from "../../../internal/models/props/household/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeUmbrella } from "../../../templates/props/household/AutoMovieArchetypeUmbrella";
 
 /** Synthetic authored measurements for handheld accessory inspection fixtures. */
 export const ACCESSORY_INPUTS = {

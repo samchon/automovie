@@ -5,10 +5,10 @@ import { turnGapAxes } from "./turnGapAxes";
 export function placeGapTurn(
   motion: Omit<IGapTurn, "off">,
   share: number,
+  frame: Float64Array = new Float64Array(12),
 ): Float64Array {
   const { middle, start, way, size }: Omit<IGapTurn, "off"> = motion;
-  const frame: Float64Array = new Float64Array(12);
-  const axes: Float64Array = turnGapAxes(motion, share);
+  const axes: Float64Array = turnGapAxes(motion, share, frame);
   for (let i: number = 0; i < 9; ++i) frame[i] = axes[i]! * size[Math.floor(i / 3)]!;
   for (let axis: number = 0; axis < 3; ++axis)
     frame[9 + axis] =

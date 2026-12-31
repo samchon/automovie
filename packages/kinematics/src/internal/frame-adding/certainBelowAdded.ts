@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -103,7 +103,7 @@ function prepareBound(
       if (piece.body !== body) continue;
       for (const second of piece.coordinates[coordinate]?.times ?? [])
         for (const { times, repeats } of repeated) {
-          const spot = Cubic.locateCurvePiece(
+          const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
             times,
             second,
             "right",

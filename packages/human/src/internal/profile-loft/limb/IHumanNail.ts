@@ -16,5 +16,9 @@ export interface IHumanNail {
   /** How far the plate has left the skin beside it at a share of its length: nothing at the root, wholly at the free edge. */
   free(share: number): number;
   /** Way out of the digit's skin. */
-  out(place: number, direction: number): AutoMovieVector3Tuple;
+  readonly out: {
+    (place: number, direction: number): AutoMovieVector3Tuple;
+    /** Sample the same normal stencil one section at a time. */
+    row?(place: number, turns: readonly number[]): AutoMovieVector3Tuple[];
+  };
 }

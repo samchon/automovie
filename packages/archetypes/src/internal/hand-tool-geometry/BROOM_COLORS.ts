@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBroom } from "../../models/props/tool/AutoMovieArchetypeBroom";
+import type { AutoMovieArchetypeBroom } from "../models/props/tool/AutoMovieArchetypeBroom";
 
 /** Authored colors of a broom, which its author may replace. */
 export const BROOM_COLORS: Readonly<

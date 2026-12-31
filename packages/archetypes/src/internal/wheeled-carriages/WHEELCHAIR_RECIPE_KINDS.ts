@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import type { AutoMovieArchetypeWheelchair } from "../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { kindsOf } from "../authored-measures/kindsOf";
 
 /*

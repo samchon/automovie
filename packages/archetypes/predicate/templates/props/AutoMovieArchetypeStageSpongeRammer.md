@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeStageSpongeRammer.ts#AutoMovieArchetypeStageSpongeRammer.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeStageSpongeRammer.part` delegates once to `src/internal/templates/props-equipment/stage-prop-parts/declareStageSpongeRammerPart.ts` with `params`. `declareStageSpongeRammerPart` resolves `ownSizes` over `FIELD_IMPLEMENTS_SPONGE_RAMMER` (tracking `params.build` as a mass change), merges `params.build` over `STAGE_SPONGE_RAMMER_BUILD` and `params.colors` over `STAGE_SPONGE_RAMMER_COLORS`, and derives `rammerBody`, `neckLen`, `staffLen`, `spongeR` and `staffMidY` purely with symbolic `MEASURE` expressions. It declares `rammer` and `neck` (`rodPiece` with `FIELD_IMPLEMENTS_HEAD_WOODS.rammer`), `staff` (`rodPiece` with `FIELD_IMPLEMENTS_ASH`), and `sponge` (`rodPiece` with `kg: woolMass` and optional `yields: params.squeeze`), dressed via `dressPieces` with `PROP_DETAILS.spongeRammer`, and publishes `face`, `rammer`, `grip`, `tip` and `sponge` sites through `declareObjectPart`. All helpers reside inside `src/internal/templates/props-equipment/`, `@automovie/interface`, public primitives and public templates without cycles or cross-builder private imports. No local solver, tolerance, random draw or store runs; faulty inputs pass unchanged to the compiler and engine owners, which evaluate geometry, mass, squeeze yield and clearance.
+
+- satisfied: true

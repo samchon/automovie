@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
+import type { AutoMovieArchetypeParallelBars } from "../models/gym/AutoMovieArchetypeParallelBars";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -68,7 +68,7 @@ export function declareParallelBars(
     }),
     parts: [
       ...sides.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => {
-        const x = scaled(side * 0.5, spacing);
+        const x = scaled(scaled<Dimension>(side, 0.5), spacing);
         return [
           {
             id: `bar-${name}`,
@@ -91,11 +91,11 @@ export function declareParallelBars(
             shape: {
               type: "strut",
               radius: quantity<Dimension>("upright"),
-              from: { part: null, offset: { x, y: girder, z: scaled(ahead * 0.5, posts) } },
+              from: { part: null, offset: { x, y: girder, z: scaled(scaled<Dimension>(ahead, 0.5), posts) } },
               to: {
                 part: `bar-${name}`,
                 axes: "model",
-                offset: { y: under, z: scaled(ahead * 0.5, posts) },
+                offset: { y: under, z: scaled(scaled<Dimension>(ahead, 0.5), posts) },
               },
             },
           })),
@@ -119,7 +119,7 @@ export function declareParallelBars(
     connections: [
       ...sides.flatMap(({ name, side }): Node<IAutoMovieModelConnection>[] => [
         {
-          parent: { part: null, offset: { x: scaled(side * 0.5, spacing) } },
+          parent: { part: null, offset: { x: scaled(scaled<Dimension>(side, 0.5), spacing) } },
           child: { part: `girder-${name}`, align: { y: "min" } },
         },
         ...(form.feet
@@ -127,7 +127,7 @@ export function declareParallelBars(
               parent: {
                 part: `girder-${name}`,
                 align: { x: side > 0 ? "max" : "min", y: "min" },
-                offset: { z: scaled(ahead * 0.5, posts) },
+                offset: { z: scaled(scaled<Dimension>(ahead, 0.5), posts) },
               },
               child: { part: `foot-${name}-${end}`, align: { x: side > 0 ? "min" : "max", y: "min" } },
             }))
@@ -136,7 +136,7 @@ export function declareParallelBars(
       ...(form.feet
         ? []
         : ends.map(({ name, ahead }): Node<IAutoMovieModelConnection> => ({
-            parent: { part: null, offset: { z: scaled(ahead * 0.5, sum(posts, girder)) } },
+            parent: { part: null, offset: { z: scaled(scaled<Dimension>(ahead, 0.5), sum(posts, girder)) } },
             child: { part: `crossbar-${name}`, align: { y: "min" } },
           }))),
     ],

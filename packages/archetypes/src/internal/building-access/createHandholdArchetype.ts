@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import type { AutoMovieArchetypeHandhold } from "../models/architecture/structure/AutoMovieArchetypeHandhold";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { HANDHOLD_BANDS } from "./HANDHOLD_BANDS";
 import { HANDHOLD_BUILD } from "./HANDHOLD_BUILD";

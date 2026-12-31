@@ -18,10 +18,18 @@ export function arcStation(
   )[arc];
   if (!source) throw new RangeError(`Missing path arc ${arc}`);
   const { center, from, to } = source;
-  const sign = Math.sign(to - from);
-  const delta = ((sign * (angle - from)) % 360 + 360) % 360;
-  if (delta > Math.abs(to - from))
-    throw new RangeError("The angle lies outside the selected arc");
+  const sign: number = Math.sign(to - from);
+  const span: number = Math.abs(to - from);
+  const signed: number = sign * (angle - from);
+  const raw: number = signed % 360;
+  let delta: number = raw < 0 ? raw + 360 : raw === 0 ? 0 : raw;
+  if (delta > span) {
+    const wrapped: boolean = raw < 0 || signed >= 360 || signed <= -360;
+    const wrapTol: number =
+      4 * Number.EPSILON * Math.max(360, Math.abs(angle), Math.abs(from));
+    if (wrapped && delta <= span + wrapTol) delta = span;
+    else throw new RangeError("The angle lies outside the selected arc");
+  }
   const radii = ellipseAxes(source);
   const { x, y } = radii;
   const radians = (angle % 360) * Math.PI / 180;

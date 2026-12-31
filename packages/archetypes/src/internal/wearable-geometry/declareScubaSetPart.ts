@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeScubaSet } from "../models/props/equipment/AutoMovieArchetypeScubaSet";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -8,7 +9,7 @@ import { ballPiece } from "../object-parts/ballPiece";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
+import { placedPort } from "../object-parts/placedPort";
 import { rodPiece } from "../object-parts/rodPiece";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -55,14 +56,16 @@ export function declareScubaSetPart(
   const mouthZ: Measure = times(-1, mouthReach);
   const hoseR: Measure = times(0.5, hoseDiameter);
 
-  return declareObjectPart({
+  const second: IObjectPart.Point = [mouthSide, mouthY, less(mouthZ, times(0.5, secondDepth))];
+  const set = declareObjectPart({
     kg,
     pieces: dressPieces(
       {
         jacket: boxPiece([jacketWidth, jacketHeight, jacketDepth], {
           matter: "fabric",
           color: colors.jacket,
-          at: [0, 0, times(-0.5, jacketDepth)],
+          mount: [0, 0, times(0.5, jacketDepth)],
+          yields: params.sheet && { type: "sheet", along: "y", ...params.sheet },
         }),
         plate: boxPiece([bandWidth, bandHeight, plateFull], {
           matter: "plastic",
@@ -87,7 +90,7 @@ export function declareScubaSetPart(
         "second-stage": rodPiece(times(0.5, secondDiameter), secondDepth, {
           matter: "plastic",
           color: colors.regulator,
-          at: [mouthSide, mouthY, less(mouthZ, times(0.5, secondDepth))],
+          at: second,
           turn: OBJECT_TURNS.Y_TO_POS_Z,
         }),
         hose: {
@@ -97,21 +100,22 @@ export function declareScubaSetPart(
               { x: 0, y: firstY, z: cylZ },
               { x: hoseSide, y: firstY, z: cylZ },
               { x: hoseSide, y: mouthY, z: mouthZ },
-              { x: mouthSide, y: mouthY, z: less(mouthZ, times(0.5, secondDepth)) },
+              { x: second[0], y: second[1], z: second[2] },
             ],
             radius: hoseR,
             round: true,
           },
           matter: "rubber",
-          volume: product<string>(
-            Math.PI,
-            hoseR,
-            hoseR,
-            plus(plus(hoseSide, hoseSide), plus(cylZ, mouthReach)),
-          ),
           color: colors.regulator,
           ...(params.hose !== undefined
-            ? { yields: { type: "cord", matter: params.hose } }
+            ? {
+                ports: {
+                  mouth: placedPort({ at: second, turn: OBJECT_TURNS.Y_TO_POS_Z }),
+                },
+                mount: [0, firstY, cylZ],
+                at: [0, firstY, cylZ],
+                yields: { type: "cord", matter: params.hose },
+              }
             : {}),
         },
       },
@@ -135,6 +139,14 @@ export function declareScubaSetPart(
         surface: { type: "point" },
         matter: "steel",
       },
+    },
+  });
+  if (!params.hose) return set;
+  return AutoMovieArchetypePart.assemble({
+    ...set,
+    joins: {
+      ...set.joins,
+      "second-stageMount": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("hose", "mouth"), AutoMovieArchetypePart.ref("second-stage", "base")),
     },
   });
 }

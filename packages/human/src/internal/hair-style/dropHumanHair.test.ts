@@ -5,6 +5,52 @@ import { test } from "vitest";
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairBody } from "./IHumanHairBody";
 import { dropHumanHair } from "./dropHumanHair";
+import { prepareHumanHairBody } from "./prepareHumanHairBody";
+
+test("only a fall within reach of the shoulders builds the body maps", (): void => {
+  for (const faces of [8, 16]) {
+    let reads: number = 0;
+    let probes: number = 0;
+    const indices: number[] = Array.from({ length: 3 * faces }, (_, i) => i % 3);
+    const surface: IHumanHairBody = prepareHumanHairBody({
+      bodyMesh: {
+        positions: [-0.04, TOP, 0, 0.04, TOP, 0, 0, TOP - 0.01, 0],
+        indices: new Proxy(indices, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+            return Reflect.get(target, key);
+          },
+        }),
+        skin: null, normals: null, uvs: null,
+      },
+    }, [0, 0, 0], TOP - 0.03);
+    const watched: IHumanHairShell = {
+      ...shell,
+      radius(): number { ++probes; return 0.05; },
+    };
+    function fall(y: number): Float64Array {
+      const path: Float64Array = new Float64Array(3 * faces);
+      path.set([0.1, y, 0, 0.1, y - 0.002, 0]);
+      dropHumanHair(path, 2, 0.002, Float64Array.of(0, -1, 0), watched, surface, 0, 0, 0);
+      return path;
+    }
+    const short: Float64Array = fall(0);
+    assert.ok(short[short.length - 2]! < -0.002);
+    assert.ok(probes > 0);
+    assert.equal(reads, 0);
+    probes = 0;
+    const low: Float64Array = fall(-0.2);
+    assert.equal(probes, 0);
+    assert.ok(reads > 0 && reads <= indices.length);
+    reads = 0;
+    assert.deepEqual(fall(-0.2), low);
+    assert.equal(reads, 0);
+    assert.equal(surface.side(-0.01, 0), -1);
+    const point: Float64Array = Float64Array.of(0, TOP, 0);
+    assert.ok(surface.clear(point, 0, 0, 1));
+    assert.equal(point[1], TOP + 0.008);
+  }
+});
 
 /** A head that is out of the way. */
 const shell: IHumanHairShell = { base: -0.13, radius: (): number => 0.05, clear: (): void => {} };
@@ -72,5 +118,25 @@ test("600 mm hair clears the shoulders and hangs close to the torso without jutt
     // rather than kicking it outward into a pointed plate.
     assert.ok(path[3 * count - 2]! < TOP - 0.4, `${x} hangs down to ${path[3 * count - 2]}`);
     assert.ok(furthest < 0.03, `${x} juts ${(1000 * furthest).toFixed(1)} mm off the torso wall`);
+  }
+});
+
+test("a settled fall stops projecting once the entire step repeats exactly", (): void => {
+  for (const count of [16, 32]) {
+    const step: number = 1 / 256;
+    const path: Float64Array = new Float64Array(3 * count);
+    path.set([0.125, 0, 0, 0.125, -step, 0]);
+    let clears: number = 0;
+    const free: IHumanHairShell = {
+      ...shell,
+      clear(): void { ++clears; },
+    };
+    assert.equal(dropHumanHair(
+      path, 2, step, Float64Array.of(0, -1, 0), free, body, 0, 0, 0,
+    ), 0);
+    for (let k: number = 1; k < count; ++k)
+      assert.deepEqual(path.slice(3 * k, 3 * k + 3), Float64Array.of(0.125, -k * step, 0));
+    // One projection and the independent clearance check for each new point.
+    assert.ok(clears <= 2 * (count - 2));
   }
 });

@@ -17,12 +17,18 @@ export function prepareBoundaryLength<
   return (points: readonly Readonly<Record<X | Y, number>>[]): number => {
     if (points.length < 2) return 0;
     let sum: number = 0;
+    let residual: number = 0;
     for (let index: number = 0; index < points.length; ++index) {
       const a: Readonly<Record<X | Y, number>> = points[index]!;
       const b: Readonly<Record<X | Y, number>> =
         points[(index + 1) % points.length]!;
-      sum += hypotBinary64(b[x] - a[x], b[y] - a[y]);
+      const edge = hypotBinary64(b[x] - a[x], b[y] - a[y]);
+      const next = sum + edge;
+      // An overflowing difference or sum already exceeds the representable perimeter.
+      if (next === Infinity) return Infinity;
+      residual += sum >= edge ? sum - next + edge : edge - next + sum;
+      sum = next;
     }
-    return sum;
+    return sum + residual;
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBranch,
   IAutoMovieRigSolidMesh,
@@ -73,7 +73,7 @@ export function buildFigureBranch(
       kind: "mesh",
       id: name,
       material: "branch",
-      transform: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
       positions: new Float64Array(3 * width * sections.length),
       indices,
       closed,

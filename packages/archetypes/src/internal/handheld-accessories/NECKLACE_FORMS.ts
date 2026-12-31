@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import type { AutoMovieArchetypeNecklace } from "../models/props/equipment/AutoMovieArchetypeNecklace";
 import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
 
 /** What each kind is built of where its author says nothing. */

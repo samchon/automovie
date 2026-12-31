@@ -4,7 +4,7 @@ import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 interface IAsking {
   readonly type?: string;
   readonly of?: unknown;
-  readonly measure?: { readonly type: string };
+  readonly measure?: IAsking;
 }
 
 /** Measures whose value follows from the masses, their movement and all that bears them. */
@@ -46,13 +46,15 @@ export function asksForForces(
     case "relation":
     case "release":
     case "replace":
+    case "set":
     case "shape":
       return false;
   }
 }
 
-function asks({ of, measure }: IAsking): boolean {
-  if (measure !== undefined) return FORCES.has(measure.type);
+function asks({ type, of, measure }: IAsking): boolean {
+  if (type !== undefined && FORCES.has(type)) return true;
+  if (measure !== undefined) return asks(measure);
   if (of === undefined || of === null || typeof of !== "object") return false;
   return (Array.isArray(of) ? (of as readonly IAsking[]) : [of as IAsking]).some(
     asks,

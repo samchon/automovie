@@ -38,7 +38,7 @@ export function restageTimed(
   // The seconds stay the same object, because what was laid for them is known by it.
   const phases: readonly IAutoMovieResolvedPhase[] = dividePhases(
     staging,
-    groupMoments(seconds, nearestCut(staging.staging.tolerance.time)),
+    groupMoments(seconds, nearestCut(staging.staging.tolerance.time), staging.statements, staging.bodies),
   );
   const schedule: IAutoMovieResolvedSchedule = { seconds, phases, missed };
   const holders: IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]> = passes.readHolders(

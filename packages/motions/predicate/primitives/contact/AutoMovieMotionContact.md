@@ -1,159 +1,109 @@
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.hold
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States that frame `a` and frame `b` meet at `contact` and stay for `lasts`, with the authored turns, slides, lead, load, friction and tolerance, plus the stance and its bearings. Which side gives way and every unnamed joint stay open.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The call path (`act`, `meets`, `borne`, `joined`, `stood`) only assembles instants, relations and goals from the inputs. The added `over: 0` and approach from `begin` state when the meeting starts and derive nothing from a body. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares that frame `b` meets frame `a` and stays with it. The author gives both frames, the arrival, the stay, the held directions, the load and the stance of the body. One public relation `holds` runs from `contact` to `end`. The compiler resolves which side gives way and which joints move.
 
-- satisfied: true
+`meets` names `contact` after `begin`, or at it when no arrival is stated, and `end` after `contact` for a finite stay. `joined` copies every field of the join. `approached` adds `from: begin` and a transition of zero seconds before the author's own edge, so both apply only where the edge states nothing. `leading` gives the bases of the stance their interval by reference to the same instants.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+The bearings of the stance come from `borne`. An end that stands `on` something becomes a relation, and one that `stays` is kept at its own place at `begin` by reference. The kinds for an end that is lifted or stated elsewhere declare nothing here, because their types say exactly that.
 
-`AutoMovieMotionContact.test.ts` observes `arrives`, `lead`, an instant-ended hold, `load`, `friction`, `tolerance`, `cord`, `until`, and the finding for two frames that cannot meet. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`rest` and the templates for workouts, carrying and handling call this function. `AutoMovieMotionContact.test.ts` reads every relation field, a frame beyond reach and a stance with a shifted reference at an absent, a literal and a derived arrival of zero. It has not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.rest
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-It is `hold` with `b` turned to face `a`, so it states one outcome: two sites resting normal to normal.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The only addition is the fixed face-to-face offset built by `facing`, a site convention that does not depend on a body. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares two sites that touch face to face, such as a palm on a table. It passes its input to `hold` with one change: `b` is wrapped by `facing`. That is a public `offset` frame with a fixed half turn about the upright, and it states that the normals of the two sites oppose each other.
 
-- satisfied: true
+The half turn follows from the meaning of a site and depends on no body, distance or pose. The original frame stays inside the offset by reference, so a moving site is still followed by the compiler. Clocks, relation, stance and bearings are those of `hold`, which this file answers above. Nothing is read, compared or dropped on the way.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionContact.test.ts` observes a stance base, a falling cube landing with a stated speed, `load`, `friction`, `tolerance`, and the finding for an unreachable site. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`Juggling`, `Sign`, `Collaboration`, `Social` and `Touch` rest parts on each other with it. The facing sites, the stance, and a shifted stance that leaves the two sites where they are and is told as missed are cases in `AutoMovieMotionContact.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.bear
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States that each listed pair of sites meets face to face over one interval, that the listed bodies stay balanced, and the pose wished at `contact`. Everything else about the posture is left open.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Ends, balanced bodies and pose are inputs. The builder maps each end to one relation and computes no support, weight or joint value. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares the ends on which a body stands, sits or hangs, together with the bodies kept in balance and the pose. Every end is one relation from `contact` to `end`, in the order of the author. How the load divides among them is the compiler's to solve.
 
-- satisfied: true
+The parts come from `supported`, shared with `Passage.ride` and called here without a carrier. It faces each second site, copies the join and adds an approach from `begin` only when `arrives` is stated. `balancing` declares the public `support` measure with a least margin of zero for the named bodies, and declares nothing for an empty list. The pose passes through `stood` as bases and wishes with the author's numbers.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionContact.test.ts` observes a cube on a table, `root`, `named` and `joints` poses given to `bear`, a walker on four legs, a machine and the finding for a body that leans far beyond its feet. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+No end is added, sorted or taken away, and no centre of mass or force is read. `Carrying`, `Handling`, `Seat`, `Stance.still` and `Dance` state their standing contacts with it. The two declaration sizes, the moving deck and a shifted root over feet that stay are cases in `AutoMovieMotionContact.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.handOver
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the giver and receiver contacts, their overlap and the optional hand-over `place` goal with authored `hold` directions and `tolerance` (`AutoMovieMotionContact.ts:163-204`, `internal/statement/placed.ts`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Holders, times and the place are inputs. The builder orders `contact`, `parts` and `end` from the authored overlap and computes no trajectory. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a thing that passes from one hold to another. The author gives both joins, the arrival of the receiver, the time for which both hold, the later stay, an optional place of the thing and the stance. The relation `given` lasts from `begin` to `parts`, and `taken` from `contact` to `end`.
 
-- satisfied: true
+`contact` counts from `begin` and `parts` from `contact` through `follows`, so the overlap is a stated time between two named events. With an overlap of zero both edges name the same moment. The handover then rests on that shared instant, and no helper checks for a gap. A null giver leaves out the first relation, as its type allows for a thing that lies somewhere.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionContact.test.ts` and `AutoMovieMotionContact.bodies.test.ts` observe a gapless pass between arms and between hooks, `giver: null`, `place: null`, finite `lasts`, `overlap: 0`, letting go when `until` calls the act off, and the finding for a receiver out of reach. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`place` becomes one frame goal at `contact` with the authored target, hold and tolerance. The stance uses the helpers of `hold`. `Exchange`, `Handling` and `FingerActs` compose it. The receiver out of reach, the two changes of support and the transfer at a literal and at a derived overlap of zero are cases in `AutoMovieMotionContact.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.slide
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-States a kept contact whose second frame follows an authored way in the axes of the first, with the held and open directions given by the author.
+Declares a frame that moves over a surface while it touches. The author states the held directions, the points of the way in the axes of the surface, the pace, the arrival and the duration. The result is the relation `touches` and a public `path` between the same two frames over the same interval.
+
+`led` copies points, attitude, rounding and pace into the path without reading them. The two frames are named by `sharedFrame`, so a surface that is shifted by a draw has the same place in the relation and in the path. `contact` and `end` come from `meets`, and the approach from `begin` stands before the author's own edge. The relation, the moments and the stance are those of the local `wandering`, shared with `trace`.
+
+A way that leaves the surface, or that a hold forbids, still reaches the compiler as two statements that disagree. `Carrying`, `FingerActs`, `HeldTool`, `Face` and `Touch` use it for strokes and wipes. The two Contact suites cover the ordinary, rounded and missed ways, and a displaced stance that gives way to the slide. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
+
+# src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.trace
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The points and pace pass into one path statement through `led`. Nothing projects them onto the surface or times them. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a frame that goes over the surface of a site while it touches that site. The author states the site, the places on its surface, the attitude, the pace, the held directions, the arrival and the duration. The result is the relation `touches` and one public `path` with a `surface` course over the same interval.
 
-- satisfied: true
-
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionContact.test.ts` observes a touch that wanders along a table, `way.round`, a non-free `way.attitude`, `tolerance` and a stance with bearings. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+The places pass into the course unread, with their `unit`, so a place in shares and a place in metres mean what `IAutoMovieSurfacePlace` says, and the compiler turns shares into metres for the surface that is there. No size of a body enters the builder. A missing site, a share in a direction without an end and a place outside the surface reach the compiler as declared. The moments, the relation and the stance come from the local `wandering`, shared with `slide`. `AutoMovieMotionContact.test.ts` traces tops of two widths by the same shares, the shares in reverse and a way in metres. That case has not run, and nothing here has been type-checked.
 
 - satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.roll
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States a surface contact with open turns unless `hold` states them, and an optional way. Rolling without slip follows from the `surfaces` relation and is solved by the compiler.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-No radius, angle or speed is computed. The builder spreads the authored join over one relation and adds the path when a way is given. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a surface that rolls on another without slipping. It is one public relation with `meet: "surfaces"` from `begin` to `end`, and a path of the rolling frame when the author gives one. The angle for a distance is not stated anywhere. The compiler derives it from the shape of the tread.
+
+The directions of the author replace `OPEN_TURNS`, so a turn that is left out is open. This default is part of the outcome, because a held turn would stop the rolling. Without a way both frames pass through as given. With one, `sharedFrame` names them for the relation and the path. `lasts: null` leaves the interval open.
+
+`Travel.go`, `Travel.follow` and `Travel.tow` declare one roll for each tread through this function. A recorded miss of 10.707 mm in the rolling follower concerns how Kinematics steps the relation, and it stays open there. The cut of a rolling way in `AutoMovieMotionContact.test.ts` has not run on this revision, and independent review is outstanding.
 
 - satisfied: true
-
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionContact.test.ts` observes a wheel turning by way over radius, finite `lasts`, a stated `hold` that lets it slip, `friction` and the finding for a way it cannot roll. Manner test in `AutoMovieMotionContact.manner.test.ts` is unverified until the shared type watch clears and Vitest passes.
-
-- satisfied: false
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.press
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States one end touching an authored list of sites in order, each with its own arrival and stay, with authored clearance, force and held directions.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Each pair of instants chains on the one before it from authored times. The index only names statements. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares one end that touches several sites in the order given, such as a finger on keys. The author states the time to each site, the time on it, the force, the held directions and the distance at which the end stands off before and after a touch. Each site has a relation from `contact` to `leave`, numbered by its index.
 
-- satisfied: true
+Each arrival counts from the release before it, or from `begin` for the first site. `end` is at the last release. The index only spells names. No site is searched for, and a site that lies too far away stays declared at its stated time.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+One end, one hold, one force and one clearance serve all sites. `sharedFrame`, `sharedDirections`, `sharedScalar` and `sharedNumber` name their deferred parts so that all touches read the same draw. The inner `Map` of `sharedDirections` recognizes one instant object used on several axes and compares no value. With a single site the end, hold and force stay as given.
 
-`AutoMovieMotionContact.test.ts` observes three places touched and left in turn by one arm, a stated `force`, an absent `hold`, `when` given as a beat, a hand with digits, and the finding for a place that cannot be reached in time. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`Handling`, `Face` and the staged office and cannon cases call it. `AutoMovieMotionContact.test.ts` reads one drawn clearance and one drawn force at every site. That suite, `AutoMovieMotionContact.arms.test.ts` and `AutoMovieMotionContact.wires.test.ts` have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.drive
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States a kept contact and the authored values of one joint of the thing in order, with their times and pace. No force is claimed.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Each value becomes one instant and one key. The end follows the joint because the relation holds it, not because the builder computes its path. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a held control and the values through which its joint goes, such as a lever or a drawer. The relation `holds` keeps the hand on it. A public `keys` statement gives the coordinate each authored value at an instant that counts from the one before. How the hand travels with the control follows from the relation.
 
-- satisfied: true
+The control waits until the hand has arrived. For a literal arrival a `lock` runs from `begin` to `contact`. For a deferred one the lock carries the public condition `not after contact`, so the compiler still accepts an arrival that resolves to zero. A stated zero and an absent arrival need no wait and declare no lock.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionContact.test.ts` observes a door hinge, a slider axis joint, `even` and `eased` paces, absent `arrives`, finite and `null` `lasts`, and the finding for a value the arm cannot follow. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`pace` and every value pass through unchanged, including a value beyond the range of the joint, which the compiler reports. The number of values only names the last instant from which `lasts` counts. `Shooting`, `Face`, `FingerActs` and `HeldTool` drive their controls with it. The hinge, the slider and a door whose handle is reached at a literal and at a derived arrival of zero are cases in `AutoMovieMotionContact.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true

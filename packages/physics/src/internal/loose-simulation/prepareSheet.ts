@@ -81,7 +81,7 @@ export function prepareSheet(
     slopes: slopeFacets(facets, threads),
     areas: Float64Array.from(facets, ({ area }) => area),
     ...(bends ? foldFacets(facets, threads, mates, lies, readRestFolds(report, matter, sheet)) : { folds: [], curvatures: facets.map(() => []) }),
-    ...listThreads(facets, threads),
+    ...listThreads(facets, threads, fabrics.some(({ contraction }) => contraction === null) ? fabrics : undefined),
   };
 }
 

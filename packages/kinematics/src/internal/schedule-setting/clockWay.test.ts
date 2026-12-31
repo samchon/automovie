@@ -1,9 +1,22 @@
-import type { IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieResolvedMoment,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import type { IMomentEdge } from "../moment-times/IMomentEdge";
+import type { IMomentRow } from "../moment-times/IMomentRow";
+import type { IMomentState } from "../moment-times/IMomentState";
+import { earliestMoments } from "../moment-times/earliestMoments";
+import { heldEdges } from "../moment-times/heldEdges";
+import { relaxMoments } from "../moment-times/relaxMoments";
+import { acceptStaged } from "../test/acceptStaged";
 import { bindPasses } from "../test/bindPasses";
+import { missStaged } from "../test/missStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -174,4 +187,177 @@ test("decidingSeconds queries only statements touching the asked unknowns", (): 
   const seconds = decidingSeconds(counted, [{ body: 0, root: false, coordinates: Int32Array.of(0) }]);
   assert.deepEqual(seconds, [2]);
   assert.ok(statementReads <= 2, `expected indexed reads <= 2, got ${statementReads}`);
+});
+
+test("final closure settles zigzag DAGs in linear O(V + E) topological work and preserves all cyclic, missing-zero, tie, and edit/undo invariants (#8136)", (): void => {
+  const mkMoment = (second: number | null = null): IAutoMovieResolvedMoment => ({
+    statement: null, side: "at", second, between: null, shift: 0,
+  });
+  const mkBound = (from: number, to: number, least: number, most: number = Infinity): IAutoMovieResolvedDuration => ({
+    from, to, least, most, prefers: null, statement: { path: [`${from}-${to}`], passes: [] }, limit: null,
+  });
+  // Zigzag order of V = 2N + 1 moments: 0, 2N, 2, 2N-1, 3, ..., N, N+1, 1.
+  const zigzagOrder = (n: number): readonly number[] => {
+    const order: number[] = [0, 2 * n];
+    for (let k: number = 2; k <= n; ++k) order.push(k, 2 * n - k + 1);
+    // The last pair already visited N and N + 1. Only the end is left.
+    order.push(1);
+    return order;
+  };
+  const runZigzag = (n: number, step: number = 1) => {
+    const v: number = 2 * n + 1;
+    const order: readonly number[] = zigzagOrder(n);
+    assert.equal(order.length, v);
+    const rankOf: number[] = new Array<number>(v);
+    for (let r: number = 0; r < v; ++r) rankOf[order[r]!] = r;
+    const moments: readonly IAutoMovieResolvedMoment[] = Array.from({ length: v }, (_, i) =>
+      mkMoment(i === 0 ? 0 : null),
+    );
+    const durations: readonly IAutoMovieResolvedDuration[] = Array.from({ length: v - 1 }, (_, r) =>
+      mkBound(order[r]!, order[r + 1]!, step, Infinity),
+    );
+    const solved = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+      moments, durations, tolerance: 1e-3, events: [], wanted: [], cuts: [],
+    }));
+    // Verify published seconds equal step * rank and satisfy every original duration bound.
+    for (let i: number = 0; i < v; ++i) {
+      assert.equal(solved.seconds[i], step * rankOf[i]!, `zigzag N=${n} moment ${i}`);
+    }
+    for (const d of durations) {
+      const diff: number = solved.seconds[d.to]! - solved.seconds[d.from]!;
+      assert.ok(diff >= d.least - 1e-12 && diff <= d.most + 1e-12);
+    }
+
+    // Measure actual final-closure work inside earliestMoments vs the permanent old relaxMoments control.
+    const rows: readonly IMomentRow[] = durations.map((d, i) => ({
+      duration: i, from: d.from, to: d.to, least: d.least, most: d.most,
+      own: false, layer: 0, wish: d.least, target: d.least, weight: 1,
+    }));
+    const state: IMomentState = {
+      set: Int32Array.from({ length: v }, (_, i) => i),
+      shift: new Float64Array(v),
+      times: Float64Array.from({ length: v }, (_, i) => step * rankOf[i]!),
+    };
+    const stats = { dag: false, visited: 0, relaxed: 0 };
+    const dagSeconds: Float64Array = earliestMoments(rows, state, 0, 1e-9, stats);
+    assert.equal(stats.dag, true);
+    assert.equal(stats.visited, v);
+    assert.equal(stats.relaxed, 2 * n);
+
+    // Permanent old-path control: run relaxMoments directly on the exact same held-edge adjacency
+    // and count double-sweep slot checks (2 * V * (N + 1) = 306 at N=8, 1122 at N=16).
+    const edges: readonly IMomentEdge[] = heldEdges(rows, [], 0, state);
+    let oldSlotReads: number = 0;
+    const rawLeaving: IMomentEdge[][] = Array.from({ length: v }, (): IMomentEdge[] => []);
+    for (const e of edges) rawLeaving[e.from]!.push(e);
+    const countedLeaving: readonly (readonly IMomentEdge[])[] = rawLeaving.map((list) =>
+      new Proxy(list, {
+        get(target, prop, receiver) {
+          if (prop === Symbol.iterator) ++oldSlotReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    );
+    const oldEarly: Float64Array = new Float64Array(v);
+    relaxMoments(countedLeaving, 0, oldEarly, 1e-9);
+    assert.deepEqual(dagSeconds, oldEarly);
+    assert.deepEqual(dagSeconds, solved.seconds);
+    return { v, dagRelaxed: stats.relaxed, dagVisited: stats.visited, oldSlotReads, seconds: solved.seconds };
+  };
+
+  const small = runZigzag(8, 1);
+  const large = runZigzag(16, 1);
+  assert.equal(small.dagRelaxed, 16);
+  assert.equal(large.dagRelaxed, 32);
+  assert.ok(small.oldSlotReads > small.dagVisited * 2, `old path quadratic control at N=8: ${small.oldSlotReads}`);
+  assert.ok(large.oldSlotReads > large.dagVisited * 4, `old path quadratic control at N=16: ${large.oldSlotReads}`);
+
+  // Cold / repeated / edited / undone parity through public MomentTimes.solve.
+  const repeat = runZigzag(8, 1);
+  assert.deepEqual(repeat.seconds, small.seconds);
+  const edited = runZigzag(8, 2);
+  assert.equal(edited.seconds[1], 32);
+  const undone = runZigzag(8, 1);
+  assert.deepEqual(undone.seconds, small.seconds);
+
+  // Edge-case controls required by #8136 study:
+  // 1. Disconnected diamond (two separate DAG components, one not touching owner 0).
+  const diamondMoments = [mkMoment(0), mkMoment(), mkMoment(), mkMoment(), mkMoment(), mkMoment()];
+  const diamondDurations = [
+    mkBound(0, 2, 1), mkBound(0, 3, 2), mkBound(2, 1, 3), mkBound(3, 1, 1),
+    mkBound(4, 5, 2.5),
+  ];
+  const diamond = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+    moments: diamondMoments, durations: diamondDurations, tolerance: 1e-3, events: [], wanted: [], cuts: [],
+  }));
+  assert.deepEqual([...diamond.seconds], [0, 4, 1, 2, 0, 2.5]);
+
+  // 2. Compact graph missing owner 0: active owners are {2, 3}, owner 0 is absent -> dense[0] === -1,
+  //    must NOT pin dense index 0 (owner 2) to 0 when floor = 5!
+  const missingZeroState: IMomentState = {
+    set: Int32Array.of(0, 0, 2, 3),
+    shift: Float64Array.of(0, 10, 0, 0),
+    times: Float64Array.of(0, 10, 5, 8),
+  };
+  const missingZeroRows: readonly IMomentRow[] = [
+    { duration: 0, from: 2, to: 3, least: 3, most: Infinity, own: false, layer: 0, wish: 3, target: 3, weight: 1 },
+  ];
+  const missingZeroStats = { dag: false, visited: 0, relaxed: 0 };
+  const missingZeroOut = earliestMoments(missingZeroRows, missingZeroState, 5, 1e-9, missingZeroStats);
+  assert.equal(missingZeroStats.dag, true);
+  assert.deepEqual([...missingZeroOut], [0, 10, 5, 8]);
+
+  // 3. Ties below slack (1e-12 step with slack 1e-9): strict DAG closure preserves distinct values.
+  const tightState: IMomentState = {
+    set: Int32Array.of(0, 1, 2),
+    shift: Float64Array.of(0, 0, 0),
+    times: Float64Array.of(0, 1e-12, 2e-12),
+  };
+  const tightRows: readonly IMomentRow[] = [
+    { duration: 0, from: 0, to: 1, least: 1e-12, most: Infinity, own: false, layer: 0, wish: 1e-12, target: 1e-12, weight: 1 },
+    { duration: 1, from: 1, to: 2, least: 1e-12, most: Infinity, own: false, layer: 0, wish: 1e-12, target: 1e-12, weight: 1 },
+  ];
+  const tightOut = earliestMoments(tightRows, tightState, 0, 1e-9);
+  assert.equal(tightOut[1], 1e-12);
+  assert.equal(tightOut[2], 2e-12);
+
+  // 4. Joined owners with member shifts + inactive moments.
+  const joinedState: IMomentState = {
+    set: Int32Array.of(0, 1, 1, 3, 4),
+    shift: Float64Array.of(0, 0, 0.5, 0, 0),
+    times: Float64Array.of(0, 2, 2.5, 5, 0),
+  };
+  const joinedRows: readonly IMomentRow[] = [
+    { duration: 0, from: 0, to: 1, least: 2, most: Infinity, own: false, layer: 0, wish: 2, target: 2, weight: 1 },
+    { duration: 1, from: 2, to: 3, least: 2.5, most: Infinity, own: false, layer: 0, wish: 2.5, target: 2.5, weight: 1 },
+  ];
+  const joinedOut = earliestMoments(joinedRows, joinedState, 0, 1e-9);
+  assert.deepEqual([...joinedOut], [0, 2, 2.5, 5, 0]);
+
+  // 5. Reversed numbering (high -> low indices) DAG.
+  const rev = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+    moments: [mkMoment(0), mkMoment(), mkMoment(), mkMoment()],
+    durations: [mkBound(0, 3, 1), mkBound(3, 2, 1.5), mkBound(2, 1, 2)],
+    tolerance: 1e-3, events: [], wanted: [], cuts: [],
+  }));
+  assert.deepEqual([...rev.seconds], [0, 4.5, 2.5, 1]);
+
+  // 6. Finite upper bound (paired reverse edges -> rejects DAG fast and falls back to relaxMoments).
+  const finite = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+    moments: [mkMoment(0), mkMoment(), mkMoment()],
+    durations: [mkBound(0, 2, 1, 2), mkBound(2, 1, 1, 2), mkBound(0, 1, 0, 3)],
+    tolerance: 1e-3, events: [], wanted: [], cuts: [],
+  }));
+  assert.deepEqual([...finite.seconds], [0, 2, 1]);
+
+  // 7. Positive ring (contradicting cycle -> falls back and preserves conflict finding & unmet index).
+  const ring = missStaged(AutoMovieKinematicsMomentTimes.solve({
+    moments: [mkMoment(0), mkMoment(), mkMoment()],
+    durations: [mkBound(0, 2, 2, Infinity), mkBound(2, 1, 2, Infinity), mkBound(0, 1, 0, 3)],
+    tolerance: 1e-3, events: [], wanted: [], cuts: [],
+  }));
+  assert.equal(ring.errors.length, 1);
+  assert.equal(ring.errors[0]!.kind, "conflict");
+  assert.deepEqual([...ring.value.unmet], [2]);
+  assert.deepEqual([...ring.value.seconds], [0, 4, 2]);
 });

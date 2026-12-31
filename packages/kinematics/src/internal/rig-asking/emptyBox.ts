@@ -10,7 +10,6 @@ import type {
 import { readClipRow } from "../clip-fitting/readClipRow";
 import type { ICoordinateSpread } from "./ICoordinateSpread";
 import type { IRigBox } from "./IRigBox";
-import { spreadCoordinates } from "./spreadCoordinates";
 
 /**
  * Tell that no pose of a part of a box is one that the rig can take.
@@ -23,11 +22,9 @@ import { spreadCoordinates } from "./spreadCoordinates";
  */
 export function emptyBox(
   box: IRigBox,
-  from: Float64Array,
-  to: Float64Array,
+  { low, high }: ICoordinateSpread,
 ): boolean {
   const { rig, coordinates, ranges } = box;
-  const { low, high }: ICoordinateSpread = spreadCoordinates(box, from, to);
   const inside: ReadonlySet<number> = new Set(coordinates.counted);
   if (
     coordinates.rules.some(({ coordinate }) => misses(low[coordinate]!, high[coordinate]!, ranges[coordinate]!))
@@ -104,7 +101,7 @@ export function emptyBox(
     const reach: number = AutoMovieGeometryMath.hypot(x.most - x.least, y.most - y.least) /
       2;
     // Beyond half a turn any direction is in reach.
-    if (!(reach < 180)) return false;
+    if (reach >= 180) return false;
     const { angle, most } = AutoMovieGeometryRigRoomOperations.borderAround(
       ball,
       (x.least + x.most) / 2,

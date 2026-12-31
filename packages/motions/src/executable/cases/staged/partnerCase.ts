@@ -25,26 +25,35 @@ import { ON_FACE } from "./ON_FACE";
  */
 export function partnerCase(name: string, { partner = {}, touches, wears, back = 0.5, also = () => [] }: partnerCase.IShown): IStagedCase {
   const [{ arrives: comes }] = touches;
-  const shown: number = touches.reduce((sum, touch) => sum + lastingOf(touch), 0);
   const { z = 0.5, facing: turned = 180, ...other } = partner;
-  return companyCase(name, {
+  return companyCase.using(name, () => {
+    let shown = 0;
+    const acts = touches.map(({ arrives, lasts, ends }, index) => {
+      const led = new Set<string>();
+      const backAfter = index === touches.length - 1 ? back : null;
+      let patsOnly = true;
+      const [first, ...others] = ends.map((end) => {
+        const part = partOf(end.end);
+        const key = `${end.who ?? "a"}/${part}`;
+        const leads = !led.has(key);
+        if (leads) led.add(key);
+        if (end.moves?.type !== "pats") patsOnly = false;
+        return endOf(end, { arrives, lasts, back: backAfter, part, leads });
+      });
+      // Pats have no approach of their own.
+      shown += patsOnly ? lasts : arrives + lasts;
+      return AutoMovieMotionTouch.touch({ id: `touch${index}`, location: here(), from: index === 0 ? at(STAGE_START.id, BEGIN) : at(`touch${index - 1}/leaves`), ends: [first!, ...others], arrives, lasts, stance: UNSTATED });
+    });
+    return { acts, shown };
+  }, ({ acts, shown }) => ({
     seconds: BEGIN + shown + back + 0.3,
     persons: [{ id: "a" }, { id: "b", ...(other.person === undefined ? {} : { person: other.person }), at: { x: other.x ?? 0, y: 0, z }, facing: turned }],
     does: () => [
-      ...touches.map((touch, index) => {
-        const { arrives, lasts, ends } = touch;
-        const last: boolean = index === touches.length - 1;
-        const [first, ...others] = ends.map((end, order) => endOf(end, {
-          arrives, lasts, back: last ? back : null,
-          // One end of a hand brings its fingers along and takes the hand back.
-          leads: ends.findIndex(({ end: site, who = "a" }) => who === (end.who ?? "a") && partOf(site) === partOf(end.end)) === order,
-        }));
-        return AutoMovieMotionTouch.touch({ id: `touch${index}`, location: here(), from: index === 0 ? at(STAGE_START.id, BEGIN) : at(`touch${index - 1}/leaves`), ends: [first!, ...others], arrives, lasts, stance: UNSTATED });
-      }),
+      ...acts,
       ...(wears === undefined ? [] : [playRows.once("wears", BEGIN, wears, [comes, shown - comes, back])]),
       ...also(),
     ],
-  });
+  }));
 }
 export namespace partnerCase {
   /** Who stands where, and what they touch. */
@@ -120,17 +129,16 @@ export namespace partnerCase {
 /** What one end of a touch does. */
 function endOf(
   { who = "a", end, on, shift, tilt = 40, fingers, moves }: partnerCase.IEnd,
-  { arrives, lasts, back, leads }: { readonly arrives: number; readonly lasts: number; readonly back: number | null; readonly leads: boolean },
+  { arrives, lasts, back, part, leads }: { readonly arrives: number; readonly lasts: number; readonly back: number | null; readonly part: AutoMovieBodySide | "head"; readonly leads: boolean },
 ): AutoMovieMotionTouch.IEnd {
   const [skin, place]: readonly [laidOn.ISkin, laidOn.ISkin] = [[who, end], [who === "a" ? "b" : "a", on]];
   const site = shifted(onPart(...place), shift);
   const comes = onPart(...skin);
   const hold = tilted(tilt);
-  const part: string = partOf(end);
-  const home = part === "head" ? onPart(who, part) : onPart(who, `${part}Palm`);
+  const home = back === null || !leads ? null : onPart(who, part === "head" ? part : `${part}Palm`);
   const beside: AutoMovieMotionTouch.IBeside = {
-    shape: fingers === undefined || !leads || part === "head" ? null : { bends: digitBends(who, part as AutoMovieBodySide, fingers), arrives },
-    returns: back === null || !leads ? null : { end: home, target: held(home, STAGE_START), arrives: back, stance: UNSTATED },
+    shape: fingers === undefined || !leads || part === "head" ? null : { bends: digitBends(who, part, fingers), arrives },
+    returns: home === null || back === null ? null : { end: home, target: held(home, STAGE_START), arrives: back, stance: UNSTATED },
   };
   switch (moves?.type) {
     case undefined: return { ...beside, type: "rests", touch: { a: site, b: comes, hold }, strokes: null };
@@ -152,11 +160,6 @@ function endOf(
 /** The hand to which a site belongs, or the head. */
 function partOf(site: string): AutoMovieBodySide | "head" {
   return /^left.*(Palm|Pad|Tip|HandBack)$/.test(site) ? "left" : /^right.*(Palm|Pad|Tip|HandBack)$/.test(site) ? "right" : "head";
-}
-
-/** Pats have no way of their own, so only their passes count. */
-function lastingOf({ arrives, lasts, ends }: partnerCase.ITouch): number {
-  return ends.every(({ moves }) => moves?.type === "pats") ? lasts : arrives + lasts;
 }
 
 /** Seconds of standing before the first touch sets out. */

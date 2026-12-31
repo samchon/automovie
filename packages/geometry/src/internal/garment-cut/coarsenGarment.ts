@@ -25,14 +25,15 @@ export function coarsenGarment(
   spacing: number,
 ): IAutoMovieResult<IAutoMovieGarmentControl, IAutoMovieGeometryError, null> {
   const full: IAutoMovieGarmentTopology | null = cut.topology;
-  if (!full)
+  if (!full || cut.density === null)
     return refuseGeometry("mesh", "A flat pattern has no sewn cloth to coarsen.", { path: "cut.topology" });
   let topology: IAutoMovieGarmentTopology;
   try {
     const panels: IAutoMovieGarmentPanel[] = cut.pattern.panels.map(
       ({ spacing: _, ...panel }) => panel,
     );
-    const sewn = sewPanels(
+    const near: number = cutNear(panels);
+    const sewn = sewPanels()(
       panels,
       cut.seams,
       cut.overlays,
@@ -41,8 +42,8 @@ export function coarsenGarment(
       full.finishes ?? [],
       cut.density,
       spacing,
+      near,
     ).topology!;
-    const near: number = cutNear(panels);
     const sites = cut.sites.map((site) => cutPlace(site, sewn, panels, near));
     topology = { ...sewn, ...(sites.length && { sites }) };
   } catch (error) {
@@ -56,22 +57,20 @@ export function coarsenGarment(
     return refuseGeometry("mesh", "The spacing leaves as many particles as the garment has.", { path: "spacing", value: spacing });
   const order = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
   const names = ({ rims }: IAutoMovieGarmentTopology): string[] =>
-    rims.map((rim) => [...new Set(rim.names)].sort(order).join(" ")).sort(
-      order,
-    );
+    rims.map((rim) => JSON.stringify([...new Set(rim.names)].sort(order))).sort(order);
   const [kept, before] = [names(topology), names(full)];
   if (kept.length !== before.length || kept.some((name, i) => name !== before[i]) ||
     topology.rims.some(({ particles }) => particles.length < AROUND))
     return refuseGeometry("mesh", "The spacing closes or joins an opening of the garment.", { path: "spacing", value: spacing });
-  return {
-    success: true,
-    value: {
-      spacing,
-      topology,
-      shown: placeGarmentParticles(full, topology),
-      taken: placeGarmentParticles(topology, full),
-    },
-  };
+  try {
+    return {
+      success: true,
+      value: { spacing, topology, ...placeGarmentParticles(full, topology) },
+    };
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return refuseGeometry("mesh", error.message, { path: "spacing", value: spacing });
+  }
 }
 
 /** Fewest particles around an opening. Two lie on one line and leave no opening. */

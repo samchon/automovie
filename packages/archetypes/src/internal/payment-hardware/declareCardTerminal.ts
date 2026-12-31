@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
+import type { AutoMovieArchetypePaymentHardware } from "../models/props/instrument/AutoMovieArchetypePaymentHardware";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -15,20 +15,11 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { pocketOutline } from "../device-parts/pocketOutline";
 import { PAYMENT_COLORS } from "./PAYMENT_COLORS";
+import { TERMINAL_KEYS } from "./TERMINAL_KEYS";
 
 type Dimension = AutoMovieArchetypePaymentHardware.Dimension;
 
-/** The digits from 1 up and then 0, by column and by row back from the front edge. */
-const DIGITS = [
-  ...[4, 3, 2].flatMap((back) => [-1, 0, 1].map((column) => ({ column, back }))),
-  { column: 0, back: 1 },
-];
-
-/** The two keys beside the 0. */
-const COMMANDS = [
-  { id: "pinCancel", column: -1, color: "cancel" },
-  { id: "pinEnter", column: 1, color: "enter" },
-] as const;
+const { digits: DIGITS, commands: COMMANDS } = TERMINAL_KEYS;
 
 /**
  * A card terminal lying on its back face, screen at the far end toward `-Z`
@@ -71,16 +62,16 @@ export function declareCardTerminal(
   } = build;
   const front = scaled(0.5, depth);
   const deckWidth = scaled(deck, width);
-  const deckX = scaled((deck - 1) / 2, width);
-  const deckBase = scaled(base + chipGap, height);
-  const deckHeight = scaled(1 - base - chipGap, height);
+  const deckX = scaled(scaled<never>(0.5, difference<never>(deck, 1)), width);
+  const deckBase = scaled(sum<never>(base, chipGap), height);
+  const deckHeight = scaled(difference<never>(difference<never>(1, base), chipGap), height);
   const bevel = scaled(build.bevel, height);
   const screenWidth = scaled(screen.width, width);
   const screenDepth = scaled(screen.height, depth);
   const keyHeight = scaled(build.keyHeight, travel);
   // The keys stand through a plate that a pressed key does not sink below.
   const plate = (keys: number) =>
-    sum(scaled(keys - 1, keyPitch), scaled(1 + 2 * build.keypadRim, keySize));
+    sum(scaled(difference<never>(keys, 1), keyPitch), scaled(sum<never>(1, scaled<never>(2, build.keypadRim)), keySize));
   const up = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 1, y: 0, z: 0 },
@@ -142,7 +133,7 @@ export function declareCardTerminal(
       ),
       bevelledBlock(
         "deck",
-        { x: deckWidth, y: deckHeight, z: scaled(1 - cover - paperGap, depth) },
+        { x: deckWidth, y: deckHeight, z: scaled(difference<never>(difference<never>(1, cover), paperGap), depth) },
         bevel,
         colors.deck,
       ),
@@ -154,14 +145,14 @@ export function declareCardTerminal(
       ),
       bevelledBlock(
         "swipeRail",
-        { x: scaled(1 - deck - swipeGap, width), y: scaled(rail, height), z: depth },
-        { operator: "min", left: bevel, right: scaled(0.2 * (1 - deck - swipeGap), width) },
+        { x: scaled(difference<never>(difference<never>(1, deck), swipeGap), width), y: scaled(rail, height), z: depth },
+        { operator: "min", left: bevel, right: scaled(scaled<never>(0.2, difference<never>(difference<never>(1, deck), swipeGap)), width) },
         colors.housing,
       ),
       bevelledBlock(
         "screen",
         { x: screenWidth, y: scaled(screenRise, height), z: screenDepth },
-        scaled(build.screenBevel * screenRise, height),
+        scaled(scaled<never>(build.screenBevel, screenRise), height),
         colors.screen,
       ),
       bevelledBlock(
@@ -171,7 +162,7 @@ export function declareCardTerminal(
           y: scaled(tearBar.height, height),
           z: scaled(tearBar.depth, height),
         },
-        scaled(tearBar.bevel * tearBar.depth, height),
+        scaled(scaled<never>(tearBar.bevel, tearBar.depth), height),
         colors.tearBar,
       ),
       {
@@ -186,7 +177,7 @@ export function declareCardTerminal(
       {
         parts: ["pin"],
         course: { type: "places", places: DIGITS.map(({ column, back }) => key(column, back)) },
-        numbers: DIGITS.map((_, index) => (index + 1) % DIGITS.length),
+        numbers: DIGITS.map(({ digit }) => digit),
         separator: "",
         tail: "Cap",
         joints: [{ id: "pin", ...pressed("pin") }],
@@ -194,7 +185,7 @@ export function declareCardTerminal(
     ],
     connections: [
       placeAt("base", {}, { y: "min" }),
-      placeAt("chipGuide", { y: scaled(base + chipGap / 2, height) }, undefined, { x: 90 }),
+      placeAt("chipGuide", { y: scaled(sum<never>(base, scaled<never>(0.5, chipGap)), height) }, undefined, { x: 90 }),
       placeAt(
         "deck",
         { x: deckX, y: deckBase, z: front },
@@ -213,14 +204,14 @@ export function declareCardTerminal(
       placeAt("screen", {
         x: sum(deckX, scaled(screen.x, width)),
         y: height,
-        z: scaled(-screen.y, depth),
+        z: scaled(scaled<never>(-1, screen.y), depth),
       }),
       placeAt(
         "tearBar",
         {
           x: deckX,
-          y: scaled(1 + tearBar.rise, height),
-          z: scaled(cover - 0.5, depth),
+          y: scaled(sum<never>(1, tearBar.rise), height),
+          z: scaled(difference<never>(cover, 0.5), depth),
         },
         { y: "max", z: "max" },
       ),
@@ -230,29 +221,31 @@ export function declareCardTerminal(
         { y: "min" },
       ),
       placeAt("pin", {}, { y: "min" }),
-      ...COMMANDS.map(({ id, column }) => ({
-        parent: key(column, 1),
+      ...COMMANDS.map(({ id, column, back }) => ({
+        parent: key(column, back),
         child: { part: `${id}Cap`, align: { y: "min" as const } },
       })),
     ],
     fits: [
       // The screen is half sunk into the deck's top face.
-      { parts: ["deck", "screen"], depth: scaled(0.5 * screenRise, height) },
-      // The tear bar is seated in the paper cover's upper edge.
-      ...(tearBar.height > tearBar.rise
-        ? [
-            {
-              parts: ["paperCover", "tearBar"],
-              depth: scaled(tearBar.height - tearBar.rise, height),
-            },
-          ]
-        : []),
+      { parts: ["deck", "screen"], depth: scaled(scaled<never>(0.5, screenRise), height) },
       // Each key cap rises through the solid keypad plate.
       {
         parts: ["keypad", "pin", ...COMMANDS.map(({ id }) => `${id}Cap`)],
         depth: scaled(0.5, travel),
       },
     ],
+    groups: [{
+      index: "seat",
+      enabled: { operator: ">", left: tearBar.height, right: tearBar.rise },
+      count: { name: "seat", value: 1, least: 1, reason: "The tear bar seats in the paper cover." },
+      atFirst: {
+        fits: [{
+          parts: ["paperCover", "tearBar"],
+          depth: scaled(difference<never>(tearBar.height, tearBar.rise), height),
+        }],
+      },
+    }],
     joints: COMMANDS.map(({ id }) => ({ id, ...pressed(`${id}Cap`) })),
     sites: touching([
       {
@@ -290,7 +283,7 @@ export function declareCardTerminal(
         id: "chipMouth",
         at: {
           part: null,
-          offset: { y: scaled(base + chipGap / 2, height), z: front },
+          offset: { y: scaled(sum<never>(base, scaled<never>(0.5, chipGap)), height), z: front },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
@@ -299,8 +292,8 @@ export function declareCardTerminal(
         at: {
           part: null,
           offset: {
-            x: scaled(deck - 0.5 + swipeGap / 2, width),
-            y: scaled(base + chipGap + rail, height),
+            x: scaled(sum<never>(difference<never>(deck, 0.5), scaled<never>(0.5, swipeGap)), width),
+            y: scaled(sum<never>(sum<never>(base, chipGap), rail), height),
           },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
@@ -314,7 +307,7 @@ export function declareCardTerminal(
           offset: {
             x: deckX,
             y: height,
-            z: scaled(cover + paperGap / 2 - 0.5, depth),
+            z: scaled(difference<never>(sum<never>(cover, scaled<never>(0.5, paperGap)), 0.5), depth),
           },
           facing: up,
         },

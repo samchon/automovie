@@ -15,6 +15,8 @@ export function partSurface(
 }
 
 function sized(size: IAutoMovieModelSite.Size): number {
-  if (typeof size === "number") return size;
-  throw new RangeError("A site of a part states each size of its surface in metres, never by another part.");
+  if (typeof size !== "number")
+    throw new RangeError("A site of a part states each size of its surface in metres, never by another part.");
+  if (size <= 0) throw new RangeError("A surface size must be positive.");
+  return size;
 }

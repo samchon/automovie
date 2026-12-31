@@ -24,6 +24,7 @@ import { relativeFile } from "./relativeFile.ts";
  */
 export function recordUnits(
   folder: string,
+  runner: string,
   testLimitMs: number = STEP_LIMIT_MS,
 ): NonNullable<ViteUserConfig["test"]> {
   const stepLimitMs: number = Math.max(STEP_LIMIT_MS, testLimitMs);
@@ -45,25 +46,27 @@ export function recordUnits(
             name: string,
             step: IUnitStep | undefined,
             replayed: boolean,
+            limit,
           ): void {
             const file: string = relativeFile(options.project.config.root, name);
-            const reason: string = `Stopped at its limit${step === undefined ? "" : ` in "${step.name}"`}${replayed ? ", and the file is played again without it" : ""}.`;
+            const reason: string = `Stopped at the ${limit.kind} limit of ${limit.limitMs} ms after ${limit.elapsedMs} ms${step === undefined ? "" : ` in "${step.name}"`}${replayed ? ", and the file is played again without it" : ""}.`;
             options.project.vitest.logger.error(
               `not finished: ${file}\n${reason}`,
             );
             if (replayed)
-              appendJsonLine(path.join(folder, "stopped.jsonl"), step!);
+              appendJsonLine(path.join(folder, "stopped.jsonl"), { ...step, stop: limit });
             appendJsonLine(path.join(folder, "units.jsonl"), {
               file,
               ...(replayed ? { id: step!.id, test: step!.name } : {}),
               state: "not finished",
+              stop: { ...limit, phase: step?.phase ?? "loading", enteredAt: step?.enteredAt },
               reason,
             });
           },
         }),
     },
-    runner: path.join(__dirname, "StepRunner.ts"),
-    reporters: ["default", "github-actions", createUnitLedger(folder)],
+    runner,
+    reporters: ["default", "github-actions", createUnitLedger(folder, process.env.GITHUB_OUTPUT)],
     execArgv: fatalReportFlags(folder),
   };
 }

@@ -1,8 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
 import { thirdBetween } from "../garment-pattern/thirdBetween";
-import { waistDart } from "../garment-pattern/waistDart";
 import { trouserBlock } from "./trouserBlock";
 
 /**
@@ -16,20 +16,17 @@ import { trouserBlock } from "./trouserBlock";
  *   trouser block. The front lies there as the mirror image of ours
  */
 export function trouserPoints(
-  params: Trousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams,
   side: "left" | "right",
   face: "front" | "back",
 ): readonly Construction[] {
   const { rise } = params;
   const quarter = (
     side === "left" ? `${face}Left` : `${face}Right`
-  ) as keyof Trousers.IQuarters;
-  const block: Trousers.IBlock = trouserBlock(params);
-  const seam: Trousers.ICentre = block.centre[face];
+  ) as keyof AutoMovieArchetypeTrousers.IQuarters;
+  const block: AutoMovieArchetypeTrousers.IBlock = trouserBlock(params);
+  const seam: AutoMovieArchetypeTrousers.ICentre = block.centre[face];
   const id: string = `${side}.${face}`;
-  const balance: number = (face === "front" ? block.leg : 1 - block.leg) / 2;
-  // The leg's axis, a share of the seat.
-  const axis: number = 1 - block.grainline * (1 + block.fork);
   const shin = { figure: `${side}.shin`, positive: true };
   const point = (id: string, x: Coordinate, y: Coordinate): Construction => ({
     type: "point",
@@ -44,8 +41,8 @@ export function trouserPoints(
   const seat = of({ [`${id}.seat`]: 1 });
   const across = (girth: string, sign: 1 | -1): Coordinate =>
     of({
-      [`${id}.seat`]: axis,
-      [`${side}.${girth}`]: sign * balance,
+      [`${id}.axis`]: 1,
+      [`${id}.${girth}`]: sign,
     });
   // The whole leg of the front moves to meet the back's.
   const height = (
@@ -135,19 +132,17 @@ export function trouserPoints(
       to: "corner",
       fraction: seam.bend,
     },
+    // The centre line can meet the fork line beyond the fork. Its distance
+    // sets the handle length, while the seam still rises at the stated angle.
     {
-      type: "toward",
-      id: "forkAim",
-      from: "fork",
-      to: "corner",
-      fraction: seam.bend,
-    },
-    {
-      type: "rotate",
+      type: "shift",
       id: "forkHandle",
-      point: "forkAim",
-      about: "fork",
+      from: "fork",
       degrees: seam.angle,
+      length: {
+        at: 0,
+        of: [{ measure: "distance", from: "fork", to: "corner", times: seam.bend }],
+      },
     },
     // Back 192, front 104.
     {
@@ -198,8 +193,8 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * curves takes handles of its own, `dartPoints`.
  */
 function waistHandles(
-  params: Trousers.IParams,
-  quarter: keyof Trousers.IQuarters,
+  params: AutoMovieArchetypeTrousers.IParams,
+  quarter: keyof AutoMovieArchetypeTrousers.IQuarters,
   id: string,
   fit: "" | ".fit",
 ): readonly Construction[] {
@@ -283,8 +278,8 @@ function handle(
  * the seams as above and a third of their own curve long.
  */
 function dartPoints(
-  params: Trousers.IParams,
-  quarter: keyof Trousers.IQuarters,
+  params: AutoMovieArchetypeTrousers.IParams,
+  quarter: keyof AutoMovieArchetypeTrousers.IQuarters,
   figures: string,
   fit: "" | ".fit",
 ): readonly Construction[] {
@@ -305,7 +300,7 @@ function dartPoints(
       "waistOutWhole",
       share(`${figures}.skinWaist`, 1 / 4),
     ),
-    ...waistDart({
+    ...AutoMovieArchetypeGarment.waistDart({
       name: (id) => `${id}${fit}`,
       turn: 1,
       curve: {

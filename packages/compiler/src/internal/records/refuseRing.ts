@@ -1,5 +1,3 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
-
 import { finding } from "../diagnostics/finding";
 import type { IRequest } from "./IRequest";
 
@@ -10,13 +8,42 @@ import type { IRequest } from "./IRequest";
  * entered.
  */
 export function refuseRing(request: IRequest, names: readonly string[]): never {
-  const turns: readonly (readonly string[])[] = names
-    .map((_, i): readonly string[] => [...names.slice(i), ...names.slice(0, i)])
-    .sort(Plain.comparePlainKeys);
-  const ring: readonly string[] = turns[0]!;
-  request.refusal = finding("cycle", [], [], [...ring, ring[0]!].join(" -> "),
+  const n = names.length;
+  const trial = request.store?.activeTrial;
+  let left = 0;
+  let right = 1;
+  let same = 0;
+  // At a mismatch, starting anywhere in the losing prefix also loses to
+  // the corresponding offset of the other candidate. Compare whole names.
+  while (left < n && right < n && same < n) {
+    trial?.debit("operations");
+    trial?.debit("traversed", 16);
+    const a = names[(left + same) % n]!;
+    const b = names[(right + same) % n]!;
+    if (a === b) {
+      ++same;
+      continue;
+    }
+    if (a > b) {
+      left += same + 1;
+      if (left === right) ++left;
+    } else {
+      right += same + 1;
+      if (right === left) ++right;
+    }
+    same = 0;
+  }
+  const first = Math.min(left, right);
+  trial?.debit("operations", n + 1);
+  trial?.debit("traversed", 8 * (n + 1));
+  const ring: string[] = [];
+  for (let i = 0; i < n; ++i) ring.push(names[(first + i) % n]!);
+  ring.push(ring[0]!);
+  const issue = finding("cycle", [], [], ring.join(" -> "),
     "Computations that do not wait for each other",
     "Each of these computations needs the answer of the next one, and the last one that of the first.",
     "Report it. The fault lies in the program and in no declaration.");
-  throw request.refusal;
+  const refusal = Object.assign(new Error(issue.reason), issue);
+  request.refusal = refusal;
+  throw refusal;
 }

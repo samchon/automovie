@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import type { AutoMovieArchetypeHandhold } from "../models/architecture/structure/AutoMovieArchetypeHandhold";
 
 /** Authored colors of a handhold; none was matched to a product. */
 export const HANDHOLD_COLORS: Readonly<

@@ -53,8 +53,9 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // depths, 0.333 and 0.36 of the girth, on the average woman and man. Own: with the marks of both muscles the middle of the section lies
     // where the lines to the front, the back and both sides run on from the armpit to the elbow, each with one belly at most.
     // The survey tapes half way from the acromion to the olecranon, which is half way down the bone within what its points tell.
-    { place: 1.5, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.965, sex: { female: 1, male: 1.235 }, square: -0.01, side: 0.02, front: -0.04 },
-    // An elbow is deeper than broad. `broadenHumanElbow` gives the breadth, and the tape the depth.
+    { place: 1.5, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.965, sex: { female: 1, male: 1.235 }, square: -0.01, side: 0.02, front: 0.03 },
+    // layHumanShoulder places a separate tape 50 mm above the epicondyles on the fitted humerus.
+    // At the joint `broadenHumanElbow` gives the breadth, and the olecranon tape the depth.
     // The middle of the section leaves the rounded line of the bones towards the olecranon and comes back over the first fifth of the forearm.
     // Own: a return within 3 cm turned the whole skin by 18 degrees from one row to the next, a ring round the arm. Now 5 cm share the bend.
     { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.03, front: -0.14, calipers: ["elbowSkinBreadth"] },
@@ -69,7 +70,7 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // The greatest girth of the forearm lies where both of its muscles are fullest, between the marks of the flexors and the extensors.
     // Derived: with them a third of the girth is breadth, seen with the palm to the thigh. The same scans have 0.345 with the palm turned back.
     { place: 2.21, girth: { forearmCircumference: 1 }, across: true, ratio: 1.105, square: -0.015, side: 0.05, front: 0, section: "forearm" },
-    // The tape and the calipers lie over the tip of the radius, 1.5 mm from the joint.
+    // layHumanShoulder takes this initial level to the actual tip of the radius.
     { place: 2.98, ...WRIST },
     // The arm goes on past the wrist with the same section, and the palm runs out of it (`leadHumanPalm`).
     { place: 3.12, ...WRIST },

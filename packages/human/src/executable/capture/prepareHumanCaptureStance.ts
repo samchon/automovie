@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type { IAutoMovieRigPose, IAutoMovieRigRange, IAutoMovieSkinRig } from "@automovie/interface";
 
 import type { HumanCaptureStance } from "./HumanCaptureStance";
@@ -19,8 +19,8 @@ import { listHumanClinicalJoints } from "./listHumanClinicalJoints";
 export function prepareHumanCaptureStance(
   skin: Pick<IAutoMovieSkinRig, "rig" | "readings">, stand: IHumanCaptureStand = { UpperArm: 0, UpperLeg: 0, Foot: 0 },
 ): (stance: HumanCaptureStance) => readonly IAutoMovieRigPose.IValue[] {
-  const rig: RigPose.INumberedRig = RigPose.numberRig(skin.rig);
-  const numberOf = RigPose.prepareRigNumbers(rig.coordinates);
+  const rig: AutoMovieGeometryRigPoseOperations.INumberedRig = AutoMovieGeometryRigPoseOperations.numberRig(skin.rig);
+  const numberOf = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(rig.coordinates);
   const joints: ReadonlyMap<string, IHumanClinicalJoint> = new Map(
     listHumanClinicalJoints(skin, rig, numberOf).map((joint) => [joint.bone, joint]),
   );

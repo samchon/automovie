@@ -77,7 +77,7 @@ export function prepareHumanHairMount(
     return bytes;
   }
 
-  function release(cut: IHumanHairCut | null): void {
+  function release(cut: Pick<IHumanHairCut, "geometry" | "layers"> | null): void {
     if (cut === null) return;
     const failures: unknown[] = [];
     try { cut.geometry.dispose(); } catch (error) { failures.push(error); }
@@ -104,8 +104,7 @@ export function prepareHumanHairMount(
   }
 
   /** Bring what draws the locks of a cut into buffers. */
-  function layer({ core, cards, strokes }: IHumanHairCover): { readonly layers: readonly IHumanHairLayer[]; readonly bytes: number } {
-    const layers: IHumanHairLayer[] = [];
+  function layer({ core, cards, strokes }: IHumanHairCover, layers: IHumanHairLayer[]): number {
     let bytes: number = 0;
     const pictures: readonly (readonly ["cards" | "core" | "strokes", IAutoMovieMesh, Pick<IHumanHairAtlas, "flow" | "shade" | "size">])[] = [
       ...(core === null ? [] : [["core", core.mesh, core.atlas] as const]),
@@ -119,7 +118,7 @@ export function prepareHumanHairMount(
       });
       bytes += atlas.shade.byteLength + atlas.flow.byteLength;
     });
-    return { layers, bytes: layers.reduce((sum: number, { geometry }: IHumanHairLayer): number => sum + weigh(geometry), bytes) };
+    return layers.reduce((sum: number, { geometry }: IHumanHairLayer): number => sum + weigh(geometry), bytes);
   }
 
   /** Draw the shown buffer at the current distance. A cut with locks keeps all of its hairs. */
@@ -142,21 +141,33 @@ export function prepareHumanHairMount(
         shown?.key === key ? shown : staged?.key === key ? staged : undefined;
       if (cut === undefined) {
         if (surface === null) surface = prepareHumanHairSurface(skin);
-        const crop: IHumanScalpHair = prepareHumanHeadHair(skin, hair, seed, surface)!;
+        const growth: string = AutoMovieGeometryCanonicalJson.canonicalize({
+          ...hair, color: null, seed: seed ?? null,
+        });
+        const crop: IHumanScalpHair = shown?.growth === growth ? shown.crop
+          : staged?.growth === growth ? staged.crop
+          : prepareHumanHeadHair(skin, hair, seed, surface)!;
         const cover: IHumanHairCover = crop.create(blend);
         const geometry: THREE.BufferGeometry = upload(cover.ribbons);
-        geometry.setAttribute(
-          AutoMovieRenderStrands.OFFSET, new THREE.BufferAttribute(widenHumanHair(cover.ribbons.positions), 3),
-        );
-        const { layers, bytes }: ReturnType<typeof layer> = layer(cover);
+        const layers: IHumanHairLayer[] = [];
+        try {
+          geometry.setAttribute(
+            AutoMovieRenderStrands.OFFSET, new THREE.BufferAttribute(widenHumanHair(cover.ribbons.positions), 3),
+          );
+          const bytes: number = layer(cover, layers);
+          cut = { key, growth, crop, geometry, layers, bytes: weigh(geometry) + bytes };
+        } catch (error) {
+          release({ geometry, layers });
+          throw error;
+        }
         ++cuts;
         const old = staged;
-        cut = { key, crop, geometry, layers, bytes: weigh(geometry) + bytes };
         staged = cut;
         release(old);
       }
       return {
         crop: cut.crop,
+        centre: surface!.centre,
         color: hair.color,
         geometry: cut.geometry,
         material: materials.strands(hair.color),
@@ -170,7 +181,8 @@ export function prepareHumanHairMount(
         return;
       }
       const cut: IHumanHairCut | null =
-        shown?.crop === draw.crop ? shown : staged?.crop === draw.crop ? staged : null;
+        shown?.geometry === draw.geometry && shown.crop === draw.crop ? shown :
+        staged?.geometry === draw.geometry && staged.crop === draw.crop ? staged : null;
       if (cut === null)
         throw new Error("The scalp draw is no longer held by its mount.");
       if (mesh === undefined) {

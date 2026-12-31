@@ -14,6 +14,7 @@ import { curveRows } from "./curveRows";
 import { linesToward } from "./linesToward";
 import { pullsOfMiss } from "./pullsOfMiss";
 import { rowError } from "./rowError";
+import { withPoseScratch } from "./withPoseScratch";
 
 /**
  * Ask the ranked program for one step from a pose.
@@ -33,8 +34,25 @@ export function stepRanks(
   radius: number,
   keep: ((row: IPoseRow, rank: number) => boolean) | null,
 ): IAutoMovieStagingResult<IRankedStep> {
+  if (keep === null)
+    return requestStep(problem, state, radius, keep, state.ease.weights, state.ease.offsets);
+  return withPoseScratch(problem.work, (allocate) => {
+    const weights = allocate(problem.freedoms.length);
+    for (let i = 0; i < weights.length; ++i) weights[i] = problem.freedoms[i]!.cost;
+    return requestStep(problem, state, radius, keep, weights, allocate(weights.length));
+  });
+}
+
+function requestStep(
+  problem: IPoseProblem,
+  state: IPoseState,
+  radius: number,
+  keep: ((row: IPoseRow, rank: number) => boolean) | null,
+  weights: Float64Array,
+  offsets: Float64Array,
+): IAutoMovieStagingResult<IRankedStep> {
   const { freedoms, ranks, beyond } = problem;
-  const { rows, ease, box } = state;
+  const { rows, box } = state;
   const size: number = freedoms.length;
   let curves: readonly (readonly Float64Array[])[] = rows.map((own) =>
     beyond === undefined
@@ -47,12 +65,6 @@ export function stepRanks(
             : [])),
         ),
   );
-  const weights: Float64Array =
-    keep === null
-      ? ease.weights
-      : Float64Array.from(freedoms, ({ cost }): number => cost);
-  const offsets: Float64Array =
-    keep === null ? ease.offsets : new Float64Array(size);
   const hasOffsets: boolean = keep === null;
   const about = (row: Float64Array): number => {
     if (!hasOffsets) return 0;
@@ -65,10 +77,13 @@ export function stepRanks(
   };
 
   /** Build the implicit-diagonal room rank for one sense without allocating a D x D matrix. */
-  const buildRoom = (lines: readonly IPoseBox.ILine[]): IStructuredRank => {
+  const buildRoom = (
+    lines: readonly IPoseBox.ILine[],
+    allocate: (size: number) => Float64Array,
+  ): IStructuredRank => {
     const count: number = size + lines.length;
-    const lower: Float64Array = new Float64Array(count).fill(-Infinity);
-    const upper: Float64Array = new Float64Array(count);
+    const lower: Float64Array = allocate(count).fill(-Infinity);
+    const upper: Float64Array = allocate(count);
     for (let unknown: number = 0; unknown < size; ++unknown) {
       const way: number = radius * freedoms[unknown]!.step;
       const off: number = offsets[unknown]!;
@@ -98,17 +113,23 @@ export function stepRanks(
   let sides: readonly (Int8Array | undefined)[] | undefined;
   const ask = (
     sense: Float64Array | null,
+  ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> =>
+    withPoseScratch(problem.work, (allocate) => measure(sense, allocate));
+  const measure = (
+    sense: Float64Array | null,
+    allocate: (size: number) => Float64Array,
   ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> => {
+    problem.work?.debit("operations");
     let contacts: { rank: number; index: number; change: Float64Array; bound: number }[] | undefined;
     const structuredRanks: IStructuredRank[] = [
-      buildRoom(linesToward(box, sense)),
+      buildRoom(linesToward(box, sense), allocate),
       ...rows.map((own: readonly IPoseRow[], rank: number): IStructuredRank => {
         const curve: readonly Float64Array[] = curves[rank]!;
         const count: number = own.length + curve.length;
         const changes: Float64Array[] = new Array<Float64Array>(count);
-        const lower: Float64Array = new Float64Array(count);
-        const upper: Float64Array = new Float64Array(count);
-        const rowWeights: Float64Array = new Float64Array(count);
+        const lower: Float64Array = allocate(count);
+        const upper: Float64Array = allocate(count);
+        const rowWeights: Float64Array = allocate(count);
         for (const [index, change] of curve.entries()) {
           const place: number = own.length + index;
           changes[place] = change;
@@ -165,6 +186,7 @@ export function stepRanks(
     });
     if (invalid !== null) return invalid;
     const value = solveStructuredRanks({
+      work: problem.work,
       size,
       weights,
       rounds: Math.max(200, 10 * (size + rows.flat().length + curves.flat().length)),
@@ -247,10 +269,19 @@ export function stepRanks(
   if (beyond === undefined) {
     const { missed, active } = answer.value;
     const step: Float64Array = stepOf(answer.value);
-    curves = rows.map((_, rank) =>
-      ranks[rank]!.phase > 2 || missed[rank + 1]!.every((miss) => Math.abs(miss) <= MET)
-        ? []
-        : curveRows(problem, state, pullsOfMiss(problem, state, { step, missed, active }, rank)));
+    const misses = rows.map((_, rank) =>
+      ranks[rank]!.phase <= 2 && missed[rank + 1]!.some((miss) => Math.abs(miss) > MET));
+    const last: number = misses.lastIndexOf(true);
+    // An angle bends across its way and never along it. A stronger angle that the step is still to close
+    // counts its own curve, or a weaker wish would lead the step aside, where the angle opens again.
+    curves = rows.map((own, rank) => {
+      if (rank > last) return [];
+      return curveRows(problem, state, misses[rank]
+        ? pullsOfMiss(problem, state, { step, missed, active }, rank)
+        : own.flatMap((row) => (row.ask?.type === "measure" && row.ask.reader.type === "angle"
+            ? [[row, row.weight * rowError(row)] as const]
+            : [])));
+    });
     if (curves.some(({ length }) => length > 0)) {
       answer = ask(turns ? sense : null);
       if (!answer.success) return answer;

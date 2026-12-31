@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import type { AutoMovieArchetypeLoad } from "../models/furniture/AutoMovieArchetypeLoad";
 
 /**
  * A crate's boards and grip holes where the author states none. The sizes are

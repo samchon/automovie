@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 
 import type { IFigureGirdle } from "./IFigureGirdle";
@@ -43,8 +43,8 @@ export function figureGirdle(
       parent,
       child: id,
       frame: {
-        position: V.subtract({ x, y, z }, origin),
-        rotation: Q.identity(),
+        position: AutoMovieGeometryVector3.subtract({ x, y, z }, origin),
+        rotation: AutoMovieGeometryQuaternion.identity(),
       },
       motion: { type: "axes", axes: law.axes },
     },

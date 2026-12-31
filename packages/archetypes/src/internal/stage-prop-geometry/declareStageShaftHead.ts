@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import type { AutoMovieArchetypeStageWeaponProp } from "../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -29,7 +29,7 @@ export function declareStageShaftHead(
   const side = (
     id: string,
     out: Bind,
-    outline: readonly (readonly [x: number, y: number])[],
+    outline: readonly (readonly [x: number, y: Bind])[],
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
     color,
@@ -62,17 +62,17 @@ export function declareStageShaftHead(
       ? [
           ornament,
           side("sideOrnament", reach, [
-            [0, -0.5 * axe.root],
+            [0, scaled<never>(-0.5, axe.root)],
             [axe.corner, -0.5],
-            [1, -0.5 * axe.edge],
-            [1, 0.5 * axe.edge],
+            [1, scaled<never>(-0.5, axe.edge)],
+            [1, scaled<never>(0.5, axe.edge)],
             [axe.corner, 0.5],
-            [0, 0.5 * axe.root],
+            [0, scaled<never>(0.5, axe.root)],
           ]),
           side("hook", scaled(-1, dim("hookReach")), [
-            [0, 0.5 * axe.hook],
-            [1, -axe.droop],
-            [0, -0.5 * axe.hook],
+            [0, scaled<never>(0.5, axe.hook)],
+            [1, scaled<never>(-1, axe.droop)],
+            [0, scaled<never>(-0.5, axe.hook)],
           ]),
         ]
       : [ornament],

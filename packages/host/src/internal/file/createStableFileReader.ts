@@ -11,14 +11,16 @@ import { readErrorCode } from "./readErrorCode";
  * @param read Reads a file.
  * @param changed Refuses a file that changed while it was read. Without it the
  *   value is returned and the next question reads the file again.
+ * @param inspect Checks the same status used for the identity before opening the file.
  */
 export function createStableFileReader<Value>(
   read: (file: string) => Promise<Value>,
   changed?: (file: string) => Error,
+  inspect?: (file: string, info: BigIntStats) => void,
 ): (file: string) => Promise<Value> {
   const kept: Map<string, IStableFile<Value>> = new Map();
   return async (file: string): Promise<Value> => {
-    const stamp: string | null = await readStamp(file);
+    const stamp: string | null = await readStamp(file, inspect);
     if (stamp === null) return read(file);
     const known: IStableFile<Value> | undefined = kept.get(file);
     if (known?.stamp === stamp) return known.value;
@@ -30,9 +32,13 @@ export function createStableFileReader<Value>(
 }
 
 /** The identity of a file, or `null` when it is missing. */
-async function readStamp(file: string): Promise<string | null> {
+async function readStamp(
+  file: string,
+  inspect?: (file: string, info: BigIntStats) => void,
+): Promise<string | null> {
   try {
     const info: BigIntStats = await fs.stat(file, { bigint: true });
+    inspect?.(file, info);
     return `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`;
   } catch (error) {
     if (readErrorCode(error) !== "ENOENT") throw error;

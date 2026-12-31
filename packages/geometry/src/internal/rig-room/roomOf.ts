@@ -6,6 +6,7 @@ import type {
 import type { IRigRoom } from "./IRigRoom";
 import type { IRigRow } from "./IRigRow";
 import { WIDEST_SWING } from "./WIDEST_SWING";
+import { firstRigRowAbove } from "./firstRigRowAbove";
 import { readRigRow } from "./readRigRow";
 import { twistRoom } from "./twistRoom";
 
@@ -81,8 +82,9 @@ export function roomOf(
   if (by !== null) {
     byCoord = by.coordinate;
     const at: number = values[byCoord]!;
-    const lowRow: IRigRow = readRigRow(by.rows, 3, at, 1);
-    const highRow: IRigRow = readRigRow(by.rows, 3, at, 2);
+    const above = firstRigRowAbove(by.rows, 3, at);
+    const lowRow: IRigRow = readRigRow(by.rows, 3, at, 1, above);
+    const highRow: IRigRow = readRigRow(by.rows, 3, at, 2, above);
     byLowSlope = (lowRow.falling + lowRow.growing) / 2;
     byHighSlope = (highRow.falling + highRow.growing) / 2;
     if (lowRow.value > leastVal) {

@@ -1,6 +1,6 @@
-import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
 import type { ISupportSectionCorner } from "./ISupportSectionCorner";
 import { directionTurn } from "./directionTurn";
+import { supportIncidenceSign } from "./supportIncidenceSign";
 import { tightestSupportPlanes } from "./tightestSupportPlanes";
 
 /**
@@ -29,11 +29,10 @@ export function sweepSupportSection(
   }
   /** Positive when the corner of a and b lies strictly inside c. */
   function room(a: number, b: number, c: number): number {
-    return determinantMatrix3(
-      [a, b, c].flatMap((group: number): number[] => {
-        const plane: number = planes[group]![0]!;
-        return [...normals[plane]!, offsets[plane]!];
-      }),
+    const i = planes[a]![0]!, j = planes[b]![0]!, k = planes[c]![0]!;
+    return supportIncidenceSign(
+      normals[i]!, normals[j]!, normals[k]!,
+      offsets[i]!, offsets[j]!, offsets[k]!,
     );
   }
   // Directions that leave a half turn free bound nothing.

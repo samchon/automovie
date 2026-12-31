@@ -1,3 +1,4 @@
+import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseThreadMatter } from "./ILooseThreadMatter";
@@ -11,7 +12,9 @@ import { readSheetGives } from "./readSheetGives";
 export function prepareSheetMatter(
   { fabrics }: Pick<ILooseMeshes.ISheet, "fabrics">,
   { areas, threads, single, first, folds, curvatures }: ILooseSheet,
+  work?: ILooseCase["work"],
 ): IPreparedSheetMatter {
+  work?.debit("operations", areas.length + threads.length);
   const singleMask: Uint8Array = new Uint8Array(areas.length);
   const single0: readonly number[] = single[0];
   for (let i: number = 0; i < single0.length; ++i)
@@ -28,6 +31,7 @@ export function prepareSheetMatter(
     const { across, facets } = threads[t]!;
     let hasOrthotropic: boolean = false;
     for (let e: number = 0; e < facets.length && !hasOrthotropic; ++e) {
+      work?.debit("operations");
       const own: readonly number[] = facets[e]!;
       for (let k: number = 0; k < own.length; ++k) {
         if (fabrics[own[k]!]!.contraction === null) {
@@ -46,6 +50,7 @@ export function prepareSheetMatter(
     const retardations: Float64Array = new Float64Array(edgeCount);
     const wholes: Float64Array = new Float64Array(edgeCount);
     const wear: Float64Array = new Float64Array(edgeCount);
+    work?.debit("operations", edgeCount);
     for (let edge: number = 0; edge < edgeCount; ++edge) {
       const own: readonly number[] = facets[edge]!;
       let stiffness: number = 0;
@@ -90,6 +95,7 @@ export function prepareSheetMatter(
     const points: number[] = [];
     const seats: number[] = new Array(4 * shares.length);
     let next: number = 0;
+    work?.debit("operations", shares.length);
     for (const { fold } of shares)
       for (const corner of folds[fold]!.points) {
         const point: number = first + corner;

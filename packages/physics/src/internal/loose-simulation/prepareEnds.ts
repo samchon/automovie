@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryLooseSiteOperations,
-  AutoMovieGeometryQuaternion as Quaternion,
+  AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
@@ -72,6 +72,7 @@ export function prepareEnds(
       if (!own.has(loose)) own.set(loose, matter);
     }
 
+  const beginFrames: Map<number, readonly Float64Array[]> = new Map();
   function place(
     body: number,
     link: number,
@@ -83,6 +84,7 @@ export function prepareEnds(
       seatOf,
       body,
       link,
+      beginFrames,
     );
     const own: Float64Array = new Float64Array(FRAME);
     carryFrame(frame, 0, at, 0, own, 0);
@@ -242,7 +244,7 @@ export function prepareEnds(
         site,
         points: read,
         offset: beside
-          ? Quaternion.rotateVector(Quaternion.inverse(rotation), position)
+          ? AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(rotation), position)
           : null,
         root: place(end.body, 0, at).end,
       },

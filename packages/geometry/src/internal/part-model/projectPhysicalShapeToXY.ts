@@ -14,8 +14,8 @@ import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add } from "../vectors/vector3";
 import type { IProjectedPhysicalShape } from "./IProjectedPhysicalShape";
 
-/** Sides of the polygon about a circle. It passes the circle by at most 0.87 % of the radius. */
-const CIRCLE_SIDES: number = 24;
+/** First whole n with sec(pi/n) - 1 below 0.005 of the radius. */
+const CIRCLE_SIDES: number = 32;
 
 /** Circumscribed regular polygon secant `1 / cos(pi / CIRCLE_SIDES)`. */
 const ROUND_SECANT: number = 1 / cosBinary64(Math.PI / CIRCLE_SIDES);
@@ -56,9 +56,10 @@ export function projectPhysicalShapeToXY(
     readonly top: number;
   },
 ): IProjectedPhysicalShape {
+  const { transform } = shape;
   const { translation, rotation }: IAutoMovieTransform = compose(
     toFrame,
-    of(shape.transform.position, shape.transform.rotation),
+    of(transform.position, transform.rotation),
   );
   const reach: number =
     shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
@@ -98,28 +99,32 @@ export function projectPhysicalShapeToXY(
     )
       return { ring: [], near, far, left, right, bottom, top };
   }
-  if (shape.kind === "sphere") {
-    if (!(reach > 0)) return { ring: [], near, far, left, right, bottom, top };
-    const cx: number = centers[0]!.x;
-    const cy: number = centers[0]!.y;
-    const ring: IAutoMovieVector2[] = new Array<IAutoMovieVector2>(
-      ROUND_UNIT_RING.length,
-    );
-    for (let i: number = 0; i < ROUND_UNIT_RING.length; ++i) {
-      const [ux, uy] = ROUND_UNIT_RING[i]!;
-      ring[i] = { x: cx + reach * ux, y: cy + reach * uy };
-    }
-    return { ring, near, far, left, right, bottom, top };
-  }
+  // A fixed blocker can miss the depth interval in every pose of a moving door.
+  let outline: IAutoMovieVector2[] | undefined;
   return {
-    ring: HULL_XY(reach === 0 ? centers.map(flat) : round()),
-    near,
-    far,
-    left,
-    right,
-    bottom,
-    top,
+    get ring() {
+      outline ??= project();
+      return outline;
+    },
+    near, far, left, right, bottom, top,
   };
+
+  function project(): IAutoMovieVector2[] {
+    if (shape.kind === "sphere") {
+      if (reach <= 0) return [];
+      const cx: number = centers[0]!.x;
+      const cy: number = centers[0]!.y;
+      const ring: IAutoMovieVector2[] = new Array<IAutoMovieVector2>(
+        ROUND_UNIT_RING.length,
+      );
+      for (let i: number = 0; i < ROUND_UNIT_RING.length; ++i) {
+        const [ux, uy] = ROUND_UNIT_RING[i]!;
+        ring[i] = { x: cx + reach * ux, y: cy + reach * uy };
+      }
+      return ring;
+    }
+    return HULL_XY(reach === 0 ? centers.map(flat) : round());
+  }
 
   function round(): IAutoMovieVector2[] {
     const points: IAutoMovieVector2[] = [];

@@ -1,194 +1,195 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
-import { MEASURE } from "../authored-measures/MEASURE";
-import { publishedSize } from "../authored-measures/publishedSize";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeInfusionStand } from "../models/props/equipment/AutoMovieArchetypeInfusionStand";
+import { roundGrip } from "../aid-parts/roundGrip";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { INFUSION_STAND } from "../mobility-aid-geometry/INFUSION_STAND";
 import { INFUSION_STAND_BANDS } from "../mobility-aid-geometry/INFUSION_STAND_BANDS";
 import { MOBILITY_AID_DRESSES } from "../mobility-aid-geometry/MOBILITY_AID_DRESSES";
+import { infusionStandFits } from "../mobility-aid-geometry/infusionStandFits";
+import { infusionStandMeasures } from "../mobility-aid-geometry/infusionStandMeasures";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
+import { placedPort } from "../object-parts/placedPort";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
-import { composedTurn } from "../part-templates/composedTurn";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
+const steel = { matter: "steel" } as const;
+const finishes = MOBILITY_AID_DRESSES.infusionStand;
 
-/**
- * Densities of the cast legs and of the tubes, kg/m³. With them the published stand has the
- * masses that its maker states of its base and of the whole.
- */
-const DENSITIES = { leg: 6658, tube: 2657 } as const;
+function each(use: string, name: string): IAutoMoviePartAssembly.ICourseRef {
+  return { use, name, each: "copy" };
+}
 
-/**
- * An infusion stand whose first leg points to `+Z`. Its castors swivel and roll, and the inner
- * tube slides between its lowest and highest height with the hooks on it.
- */
-export function declareInfusionStandPart(
-  params: AutoMovieArchetypeInfusionStand.IPartParams,
-): IAutoMoviePartAssembly {
+/** The first leg and hook face +Z. Each wheel rolls in its own swivelling fork. */
+export function declareInfusionStandPart(params: AutoMovieArchetypeInfusionStand.IPartParams): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(
-    {
-      diameter: publishedSize(INFUSION_STAND_BANDS.diameter),
-      width: publishedSize(INFUSION_STAND_BANDS.width),
-      mass: publishedSize(INFUSION_STAND_BANDS.mass),
-    },
+    { diameter: INFUSION_STAND_BANDS.diameter.value, width: INFUSION_STAND_BANDS.width.value, mass: INFUSION_STAND_BANDS.mass.value },
     params,
     [params.build],
   );
   const stand = { ...INFUSION_STAND, ...params.build };
-  const { castor, leg, outer, inner, wheel, hook, hooks, legs, lowest, highest } = stand;
-  // The inner tube keeps its length, so the height changes no mass.
-  const height: Measure = params.height ?? publishedSize(INFUSION_STAND_BANDS.height);
-  // The legs run over the castors.
-  const hub: number = castor + wheel.gap + leg / 2;
-  const fork: number = wheel.fork / 2;
-  const arm: number = (wheel.width + wheel.gap) / 2;
-  const yokeY: number = castor + wheel.gap / 2;
-  const axle: Measure = times(0.5, less(size.width, castor));
-  const swivel: Measure = less(axle, wheel.trail);
-  const tubeRadius: Measure = times(0.5, size.diameter);
-  const steel = { matter: "steel" } as const;
-  const pieces: Record<string, IObjectPart.IPiece> = {
-    outerTube: rodPiece(tubeRadius, outer, {
-      ...steel,
-      kgPerM3: DENSITIES.tube,
-      bore: inner / 2,
-      at: [0, hub + outer / 2, 0],
-    }),
-    innerTube: rodPiece(inner / 2, lowest - hub, {
-      ...steel,
-      kgPerM3: DENSITIES.tube,
-      at: [0, less(height, (lowest - hub) / 2), 0],
-      on: "extension",
-    }),
-  };
-  const moves: Record<string, IObjectPart.IMove> = {
-    extension: {
-      type: "slide",
-      range: [less(lowest, height), less(highest, height)],
-      at: [0, height, 0],
+  const { outer, wheel, hook, lowest, highest } = stand;
+  const height: Measure = params.height ?? scaled<string>(0.5, sum<string>(lowest, highest));
+  const {
+    hub, axle, swivel, arm, fork, yoke, wheelRadius, wheelHalf, legRadius,
+    tube, bore, held, gripDrop, hookRadius, hookY, hookZ,
+  } = infusionStandMeasures<string>(stand, size.width);
+  const tubeRadius: Measure = scaled(0.5, size.diameter);
+  const centre: Measure = sum(hub, scaled(0.5, outer));
+  const along = OBJECT_TURNS.Y_TO_POS_X_ROLL;
+  const forked = { ...steel, on: "castorSwivel" };
+  // The maker weighed this base separately. A resized base weighs by its stock.
+  const baseKg = params.width === undefined && params.kg === undefined &&
+    params.build?.legs === undefined && params.build?.leg === undefined &&
+    params.build?.castor === undefined && params.build?.wheel === undefined
+    ? stand.base
+    : undefined;
+  const spoke = declareObjectPart({
+    kg: baseKg === undefined && kg === undefined ? undefined : "allocated",
+    pieces: dressPieces({
+      leg: rodPiece(legRadius, axle, {
+        ...steel, at: [0, hub, scaled(0.5, axle)], turn: OBJECT_TURNS.Y_TO_POS_Z,
+      }),
+      castor: rodPiece(wheelRadius, wheel.width, {
+        matter: "plastic", bore: fork, at: [0, wheelRadius, axle], turn: along, on: "castorRoll",
+      }),
+      castorYoke: rodPiece(fork, arm, {
+        ...forked, at: [scaled(0.5, arm), yoke, swivel], turn: along,
+      }),
+      castorArm: rodBetween(fork, [arm, wheelRadius, axle], [arm, yoke, swivel], forked),
+      castorPin: rodPiece(fork, sum(arm, wheelHalf), {
+        ...forked, at: [scaled(0.5, difference(arm, wheelHalf)), wheelRadius, axle], turn: along,
+      }),
+    }, finishes),
+    moves: {
+      castorSwivel: { type: "hinge", range: "endless", at: [0, yoke, swivel] },
+      castorRoll: {
+        type: "hinge", range: "endless", at: [0, wheelRadius, axle],
+        turn: OBJECT_TURNS.Y_TO_POS_X, on: "castorSwivel",
+      },
     },
-  };
-  const bands: Record<string, IObjectPart.IBand> = {};
-  const held: number = lowest - hub - outer - hook.drop;
-  const sites: Record<string, IObjectPart.ISite> = {
-    grip: bodyGrip([0, hub + outer / 2, 0], "y-z", outer, tubeRadius, steel),
-    // What stands out of the outer tube under the hooks at the lowest height.
-    tubeGrip: {
-      ...bodyGrip([0, less(height, hook.drop + held / 2), 0], "y-z", held, inner / 2, steel),
-      on: "extension",
+    ports: {
+      swivel: { on: "castorSwivel", at: [0, yoke, swivel] },
+      axle: { on: "castorRoll", at: [0, wheelRadius, axle], turn: OBJECT_TURNS.Y_TO_POS_X },
     },
-    hook: { ...steel, at: [0, height, 0], surface: { type: "point" }, on: "extension" },
-    tip: { turn: OBJECT_TURNS.Y_TO_NEG_Y, surface: { type: "point" } },
-  };
-
-  for (let index: number = 0; index < legs; ++index) {
-    const { place, turned } = aroundUp(index, legs);
-    const [turning, rolling] = [`castorSwivel${index}`, `castorRoll${index}`];
-    const forked = { ...steel, on: turning } as const;
-    const along: IObjectPart.Turn = turned(OBJECT_TURNS.Y_TO_POS_X_ROLL);
-    pieces[`leg${index}`] = rodPiece(leg / 2, axle, {
-      ...steel,
-      kgPerM3: DENSITIES.leg,
-      at: place(0, hub, times(0.5, axle)),
-      turn: turned(OBJECT_TURNS.Y_TO_POS_Z),
-    });
-    pieces[`castor${index}`] = rodPiece(castor / 2, wheel.width, {
-      matter: "plastic",
-      bore: fork,
-      at: place(0, castor / 2, axle),
-      turn: along,
-      on: rolling,
-    });
-    pieces[`castorYoke${index}`] = rodPiece(fork, arm, {
-      ...forked,
-      at: place(arm / 2, yokeY, swivel),
-      turn: along,
-    });
-    pieces[`castorArm${index}`] = rodBetween(
-      fork,
-      place(arm, castor / 2, axle),
-      place(arm, yokeY, swivel),
-      forked,
-    );
-    pieces[`castorPin${index}`] = rodPiece(fork, arm + wheel.width / 2, {
-      ...forked,
-      at: place((arm - wheel.width / 2) / 2, castor / 2, axle),
-      turn: along,
-    });
-    moves[turning] = { type: "hinge", range: "endless", at: place(0, yokeY, swivel) };
-    moves[rolling] = {
-      type: "hinge",
-      range: "endless",
-      at: place(0, castor / 2, axle),
-      turn: turned(OBJECT_TURNS.Y_TO_POS_X),
-      on: turning,
-    };
-    bands[`castorRoad${index}`] = {
-      on: rolling,
-      radius: castor / 2,
-      interval: [-wheel.width / 2, wheel.width / 2],
-      matter: "plastic",
-    };
-  }
-  for (let index: number = 0; index < hooks; ++index) {
-    const { place, turned } = aroundUp(index, hooks);
-    const bent = { ...steel, on: "extension" } as const;
-    pieces[`hookArm${index}`] = rodPiece(hook.wire / 2, hook.reach, {
-      ...bent,
-      at: place(0, less(height, hook.drop), hook.reach / 2),
-      turn: turned(OBJECT_TURNS.Y_TO_POS_Z),
-    });
-    pieces[`hookTip${index}`] = rodPiece(hook.wire / 2, hook.drop, {
-      ...bent,
-      at: place(0, less(height, hook.drop / 2), hook.reach),
-    });
-    // In the corner of the bent wire, on top of its arm.
-    sites[`bagHook${index}`] = {
-      ...bent,
-      at: place(0, less(height, hook.drop - hook.wire / 2), hook.reach - hook.wire / 2),
-      turn: turned(OBJECT_TURNS.IDENTITY),
-      surface: { type: "point" },
-    };
-  }
-  return declareObjectPart({
-    kg,
-    pieces: dressPieces(
-      pieces,
-      // Each leg, castor and hook has a number after the name that its row knows.
-      MOBILITY_AID_DRESSES.infusionStand.map(([name, dress]) => [
-        new RegExp(name.source.replace("$", "\\d*$")),
-        dress,
-      ]),
-    ),
-    moves,
-    sites,
-    bands,
+    bands: {
+      castorRoad: {
+        on: "castorRoll", radius: wheelRadius, interval: [scaled(-1, wheelHalf), wheelHalf], matter: "plastic",
+      },
+    },
   });
-}
-
-/** One of several places evenly round the upright axis, the first at `+Z`, the next toward `+X`. */
-function aroundUp(index: number, count: number): {
-  readonly place: (x: Measure, y: Measure, z: Measure) => IObjectPart.Point;
-  readonly turned: (own: IObjectPart.Turn) => IObjectPart.Turn;
-} {
-  const degrees: number = (360 * index) / count;
-  const [s, c]: readonly [Measure, Measure] = [sine(degrees), cosine(degrees)];
-  const yaw: IObjectPart.Turn = tilted("y", degrees);
-  return {
-    place: (x, y, z) => [
-      plus(times(c, x), times(s, z)),
-      y,
-      less(times(c, z), times(s, x)),
-    ],
-    turned: (own) => composedTurn(yaw, own),
-  };
+  const base = AutoMovieArchetypePart.assemble({
+    base: "hub",
+    uses: {
+      hub: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: placedPort({}) })),
+      spoke: AutoMovieArchetypePart.use(spoke, { course: { shape: { type: "circle" }, count: stand.legs } }),
+    },
+    joins: {},
+    ports: {
+      base: AutoMovieArchetypePart.ref("hub", "base"),
+      swivel: each("spoke", "swivel"),
+      axle: each("spoke", "axle"),
+    },
+    controls: {
+      castorSwivel: each("spoke", "castorSwivel"),
+      castorRoll: each("spoke", "castorRoll"),
+    },
+    bands: { castorRoad: each("spoke", "castorRoad") },
+    ...(baseKg === undefined ? {} : { totalKg: baseKg }),
+  });
+  const bagHook: IObjectPart.IPort = { at: [0, hookY, hookZ] };
+  const wire = declareObjectPart({
+    kg: kg === undefined ? undefined : "allocated",
+    pieces: dressPieces({
+      hookArm: rodPiece(hookRadius, hook.reach, {
+        ...steel, at: [0, scaled(-1, hook.drop), scaled(0.5, hook.reach)], turn: OBJECT_TURNS.Y_TO_POS_Z,
+      }),
+      hookTip: rodPiece(hookRadius, hook.drop, {
+        ...steel, at: [0, scaled(-0.5, hook.drop), hook.reach],
+      }),
+    }, finishes),
+    ports: { bagHook },
+    sites: { bagHook: { ...steel, ...bagHook, surface: { type: "point" } } },
+  });
+  const crown = AutoMovieArchetypePart.assemble({
+    base: "top",
+    uses: {
+      top: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: placedPort({}) })),
+      hanger: AutoMovieArchetypePart.use(wire, { course: { shape: { type: "circle" }, count: stand.hooks, least: 0 } }),
+    },
+    joins: {},
+    ports: { base: AutoMovieArchetypePart.ref("top", "base"), bagHook: each("hanger", "bagHook") },
+    sites: { bagHook: each("hanger", "bagHook") },
+  });
+  const hookMount: IObjectPart.IPort = { at: [0, height, 0], on: "extension" };
+  const post = declareObjectPart({
+    kg,
+    pieces: dressPieces({
+      outerTube: rodPiece(tubeRadius, outer, { ...steel, bore, at: [0, centre, 0] }),
+      innerTube: rodPiece(bore, tube, {
+        ...steel, at: [0, difference(height, scaled(0.5, tube)), 0], on: "extension",
+      }),
+    }, finishes),
+    moves: {
+      extension: {
+        type: "slide", range: [difference(lowest, height), difference(highest, height)], at: [0, height, 0],
+      },
+    },
+    ports: { hook: hookMount },
+    sites: {
+      grip: roundGrip([0, centre, 0], "y-z", outer, tubeRadius, steel),
+      tubeGrip: roundGrip([0, difference(height, gripDrop), 0], "y-z", held, bore, { ...steel, on: "extension" }),
+      hook: { ...steel, ...hookMount, surface: { type: "point" } },
+      tip: { turn: OBJECT_TURNS.Y_TO_NEG_Y, surface: { type: "point" } },
+    },
+    components: {
+      feet: { part: base },
+      hooks: { part: crown, ...hookMount },
+    },
+  });
+  const units = { height: "m", diameter: "m", width: "m" } as const;
+  const root = post.uses[post.base]!;
+  return AutoMovieArchetypePart.assemble({
+    ...post,
+    uses: {
+      ...post.uses,
+      [post.base]: AutoMovieArchetypePart.use(root.part, {
+        ...root,
+        draw: {
+          family: "infusionStand",
+          units,
+          limits: authoredLimits(units, {
+            height: "The hooks stand above the floor.",
+            diameter: "The outer tube has a diameter.",
+            width: "The legs reach from the hub to the wheels.",
+          }),
+          constraints: infusionStandFits(stand, held),
+        },
+        bindings: { height, width: size.width, diameter: size.diameter },
+      }),
+    },
+    controls: {
+      ...post.controls,
+      castorSwivel: each("feet", "castorSwivel"),
+      castorRoll: each("feet", "castorRoll"),
+    },
+    sites: { ...post.sites, bagHook: each("hooks", "bagHook") },
+    ports: {
+      ...post.ports,
+      swivel: each("feet", "swivel"),
+      axle: each("feet", "axle"),
+      bagHook: each("hooks", "bagHook"),
+    },
+    bands: { castorRoad: each("feet", "castorRoad") },
+  });
 }

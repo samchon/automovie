@@ -5,11 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
-import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
 import type { IRoomFace } from "./IRoomFace";
 import type { IWallEnd } from "./IWallEnd";
+import { cutFace } from "./cutFace";
 import { faceRectangle } from "./faceRectangle";
 
 /**
@@ -27,7 +28,7 @@ export function roomWallFaces(
   runs: readonly IRun[],
 ): IRoomFace[] {
   const [p, q] = side;
-  const length: number = hypotBinary64(q.x - p.x, q.z - p.z);
+  const length: number = horizontalDistance(p, q);
   const x: number = (q.x - p.x) / length;
   const z: number = (q.z - p.z) / length;
   const along = (point: Pick<IAutoMovieVector3, "x" | "z">): number => (point.x -
@@ -50,7 +51,7 @@ export function roomWallFaces(
     if (low >= high) return [];
     const from: number = along(run.a);
     const way: number = Math.sign(along(run.b) - from);
-    const eps: number = placeWeldDistance([run.a, run.b]);
+    const eps: number = weldDistance(run.length);
     // The wall's own +Z looks away from the room that lies on its left.
     const lean: number = -way * run.lean * Math.PI / 180;
     const up: number = cosBinary64(lean);
@@ -86,12 +87,14 @@ export function roomWallFaces(
         material: run.material,
         behind: run.behind,
         openings: run.openings.flatMap(({ id, ring, to, placement }) => {
-          const { left, right } = faceRectangle(ring);
-          const near: number = Math.max(low, from + (way > 0 ? left : -right));
-          const far: number = Math.min(high, from + (way > 0 ? right : -left));
-          return near < far
-            ? [{ id, outline: lay(ring, false), to, placement }]
-            : [];
+          const { left, right, top, bottom } = faceRectangle(ring);
+          const near = way > 0 ? low - from : from - high;
+          const far = way > 0 ? high - from : from - low;
+          if (near >= right || far <= left) return [];
+          const pieces = near <= left && far >= right ? [ring] : cutFace([
+            { x: near, y: bottom }, { x: far, y: bottom }, { x: far, y: top }, { x: near, y: top },
+          ], ring);
+          return pieces.map((part) => ({ id, outline: lay(part, false), to, placement }));
         }),
       },
     ];

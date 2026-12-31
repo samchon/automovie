@@ -1,9 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
 import { difference } from "../authored-measures/difference";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -12,10 +11,9 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { taperedDrawing } from "../object-parts/taperedDrawing";
-import { tilted } from "../object-parts/tilted";
+import { shearTang } from "./shearTang";
 
 type Measure = IObjectPart.Measure;
 type Form = AutoMovieArchetypeGardenTool.IForms["pruningShears"];
@@ -34,7 +32,7 @@ export function declarePruningShearsPart(
   const middle: Measure = scaled<string>(0.5, handleThickness);
   const head: Measure = scaled<string>(form.boltHead, bladeThickness);
   const bolt = (side: 1 | -1): IObjectPart.IPiece =>
-    rodPiece(scaled<string>(0.5 * form.bolt, bladeWidth), head, {
+    rodPiece(scaled<string>(scaled<string>(0.5, form.bolt), bladeWidth), head, {
       matter: "steel",
       at: [
         0,
@@ -91,9 +89,9 @@ function halfOf(
   const half = side === 1 ? "lower" : "upper";
   const on: Pick<IObjectPart.IPlaced, "on"> = side === 1 ? {} : { on: "pivot" };
   const tang: Measure = difference<string>(size.handleLength, gripLength);
-  const y: Measure = difference<string>(middle, scaled<string>(0.5 * side, bladeThickness));
+  const y: Measure = difference<string>(middle, scaled<string>(scaled<string>(0.5, side), bladeThickness));
   const grip: IObjectPart.Point = [
-    scaled<string>(form.gripHold * side, handleSpread),
+    scaled<string>(scaled<string>(side, form.gripHold), handleSpread),
     middle,
     scaled<string>(-1, sum<string>(tang, scaled<string>(0.5, gripLength))),
   ];
@@ -101,14 +99,14 @@ function halfOf(
     side === 1
       ? form.hook
       : [...form.edge, { along: 1, across: form.tip }, ...form.spine];
-  const section = (up: number): Sketch.ISection =>
-    Sketch.section<string>(
+  const section = (up: number): AutoMovieArchetypeSketch.ISection =>
+    AutoMovieArchetypeSketch.section<string>(
       scaled<string>(up, bladeThickness),
       // Both outlines run from the pivot along the `-X` side to the tip and back.
       [...outline].reverse().map(({ along, across }) => ({
         point: [
           scaled<string>(across, bladeWidth),
-          scaled<string>(along - 0.5, bladeLength),
+          scaled<string>(difference<string>(along, 0.5), bladeLength),
         ],
         corner: true,
       })),
@@ -122,33 +120,17 @@ function halfOf(
           at: [0, y, scaled<string>(0.5, bladeLength)],
           ...on,
         }),
-        drawing: Sketch.loft<string>([section(-0.5), section(0.5)]),
+        drawing: AutoMovieArchetypeSketch.loft<string>([section(-0.5), section(0.5)]),
       },
-      [`${half}Tang`]: boxPiece(
-        [
-          scaled<string>(2 * form.tang, handleWidth),
+      [`${half}Tang`]: {
+        ...shearTang(
+          [scaled<string>(side, handleSpread), y, scaled<string>(-1, tang)],
+          scaled<string>(scaled<string>(2, form.tang), handleWidth),
           bladeThickness,
-          {
-            function: "sqrt",
-            of: sum<string>(
-              product<string>(handleSpread, handleSpread),
-              product<string>(tang, tang),
-            ),
-          },
-        ],
-        {
-          matter: "steel",
-          at: [scaled<string>(0.5 * side, handleSpread), y, scaled<string>(-0.5, tang)],
-          turn: tilted(
-            "y",
-            scaled<string>(-side, {
-              function: "atan",
-              of: quotient<string>(handleSpread, tang),
-            }),
-          ),
-          ...on,
-        },
-      ),
+          "steel",
+        ),
+        ...on,
+      },
       [`${half}Grip`]: {
         ...boxPiece([handleWidth, gripLength, size.handleThickness], {
           matter: "plastic",
@@ -158,10 +140,10 @@ function halfOf(
         }),
         drawing: taperedDrawing(
           form.grip.map(({ back, size: share, out }) => ({
-            y: scaled<string>(0.5 - back, gripLength),
+            y: scaled<string>(difference<string>(0.5, back), gripLength),
             width: scaled<string>(share, handleWidth),
             depth: scaled<string>(share, size.handleThickness),
-            x: scaled<string>(side * (out - form.gripHold), handleSpread),
+            x: scaled<string>(scaled<string>(side, difference<string>(out, form.gripHold)), handleSpread),
           })),
         ),
       },

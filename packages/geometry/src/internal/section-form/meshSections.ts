@@ -95,11 +95,14 @@ export function meshSections(
         for (let j: number = 0; j < ring.length; ++j) {
           const k: number = (j + 1) % ring.length;
           const [a, b, c, d] = [before[j]!, before[k]!, ring[j]!, ring[k]!];
-          for (
-            const face of
-            forward ? [[a, b, c], [b, d, c]] : [[a, c, b], [b, c, d]]
-          )
-            if (new Set(face).size === 3) indices.push(...face);
+          if (a !== b && b !== c && a !== c) {
+            if (forward) indices.push(a, b, c);
+            else indices.push(a, c, b);
+          }
+          if (b !== d && d !== c && b !== c) {
+            if (forward) indices.push(b, d, c);
+            else indices.push(b, c, d);
+          }
         }
       before = ring;
     }

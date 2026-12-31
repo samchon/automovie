@@ -34,6 +34,13 @@ export namespace AutoMovieKinematicsClipFitting {
     /** What stands for what. */
     readonly map: IAutoMovieClipMap;
 
+    /**
+     * Additional recording seconds to transfer from the source and keep as keys.
+     * The transfer reads both limits at an existing cut. A native carrier
+     * already supplies its original law throughout its domain.
+     */
+    readonly instants?: readonly number[];
+
     /** Greatest errors of the keys against the recording. */
     readonly tolerance: IAutoMovieTolerance;
   }
@@ -60,12 +67,20 @@ export namespace AutoMovieKinematicsClipFitting {
    * other numbers of links and links without a partner need no rule. Lengths are
    * scaled by the chains that bear the body. What touched in the recording becomes
    * a relation, whose place is the mean of the touch and whose correction the
-   * compilation finds. So a rig of another build does not slide, and nothing of the
-   * recorded movement is lost beyond the reported errors.
+   * compilation finds. So a rig of another build does not slide.
    *
    * The answer is ordinary statements: a base of the joints with the fewest keys that
-   * stay within the tolerance, a way of the root and the relations. An author can read, change and mix them with others, and nothing of
-   * the recording is needed later.
+   * stay within the tolerance, a way of the root and the relations. An author can read, change and mix them with others,
+   * and nothing of the recording is needed later.
+   *
+   * The fit bounds the difference between the recording and the cubics through the samples by
+   * how fast both can change. A solved pose can reveal a better fit. Only a lower bound on the
+   * unavoidable error can justify discounting it between samples. Each link inherits the
+   * angular reach of the joints above. The widest turn leaves its own axis unchanged, so
+   * the remaining turns alone limit the tilt of that axis. The fit
+   * charges the remaining difference against half the tolerance and leaves the rest for key
+   * removal. A missing lower bound or exhausted refinement keeps both keys and gives an
+   * `undecided` warning. At each of `instants` the keys still take the transferred recording.
    *
    * It always has an answer. An entry that names what does not exist, or moves a link that
    * another one moves, is left out with an error, and so is a damaged key or track. A

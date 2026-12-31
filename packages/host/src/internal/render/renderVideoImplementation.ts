@@ -55,14 +55,17 @@ import { readProductionRevision } from "../production/readProductionRevision";
 import type { IPublicationGuard } from "../publication/IPublicationGuard";
 import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
 import { preparePublicationGuard } from "../publication/preparePublicationGuard";
+import { readPublicationTargetStat } from "../publication/readPublicationTargetStat";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
+import type { IRenderInputs } from "./IRenderInputs";
 import type { IRenderReport } from "./IRenderReport";
 import { RENDER_REPORT_FORMAT } from "./RENDER_REPORT_FORMAT";
 import { auditAlphaSamples } from "./auditAlphaSamples";
 import { digestAlphaFile } from "./digestAlphaFile";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
+import { renderDeliveryFailure } from "./renderDeliveryFailure";
 import { prepareReferenceVideo } from "./prepareReferenceVideo";
 import { publishRenderAttempt } from "./publishRenderAttempt";
 import { releaseRenderOutput } from "./releaseRenderOutput";
@@ -111,6 +114,7 @@ export async function renderVideoImplementation(
   props: AutoMovieHostRender.IRenderVideoInput,
   execute: AutoMovieHostFfmpeg.IRun = runFfmpeg,
   slot?: IFrameBufferSlot,
+  inputs?: IRenderInputs,
 ): Promise<
   IAutoMovieResult<
     AutoMovieHostRender.IRenderVideoResult,
@@ -146,6 +150,7 @@ export async function renderVideoImplementation(
     if (activity.frameCount !== undefined)
       progress.frameCount = activity.frameCount;
     if (
+      activity.type === "requested" &&
       activity.stage === "draw-frame" &&
       activity.frame !== undefined &&
       activity.seconds !== undefined
@@ -170,6 +175,11 @@ export async function renderVideoImplementation(
           request.pass === receipt.pass,
       );
       if (index !== -1) waiting.splice(index, 1);
+      if (
+        receipt.seconds !== undefined &&
+        (receipt.stage === "draw-frame" || receipt.stage === "draw-pass" || receipt.stage === "draw-flow") &&
+        !waiting.some((item) => item.seconds === receipt.seconds)
+      ) frameAtSecond.delete(receipt.seconds);
       progress.acknowledged = receipt;
     }
     progress.requested = waiting[0] ?? latest;
@@ -191,21 +201,24 @@ export async function renderVideoImplementation(
   let session: AutoMovieHostRender.IRenderVideoSession | undefined;
   let mountFailure: unknown;
   let checkpoint: IOpenRenderCheckpointResult | undefined;
+  const { root, subject, props: data, passes, tracks, pose, flow } = props;
   function open(): Promise<AutoMovieHostRender.IRenderVideoSession> {
     return props.host.session({
-      subject: props.subject,
-      props: props.props,
+      subject,
+      props: data,
       observe,
     });
   }
   request("mount");
   try {
-    if (props.checkpoint !== undefined)
+    const requested = props.checkpoint;
+    if (requested !== undefined)
       checkpoint = await openRenderCheckpoint(
-        { ...props, background: delivery.background },
-        props.checkpoint,
+        { root, subject, props: data, passes, tracks, pose, flow, background: delivery.background, signal: props.signal },
+        requested,
         delivery.encoding,
         open,
+        inputs,
       );
     session = checkpoint?.session ?? (await open());
     acknowledge("mount");
@@ -223,7 +236,7 @@ export async function renderVideoImplementation(
         );
       });
   }
-  const name: string | null = session?.subject.name ?? props.subject;
+  const name: string | null = session?.subject.name ?? subject;
   const intent: IAutoMovieCaptureSubject["delivery"] =
     session?.subject.delivery;
   const transparent: boolean = delivery.background === "transparent";
@@ -237,7 +250,7 @@ export async function renderVideoImplementation(
   try {
     folder =
       props.out ??
-      readProductionLayout(props.root).film(
+      readProductionLayout(root).film(
         name ?? "",
         delivery.folder,
       );
@@ -257,7 +270,7 @@ export async function renderVideoImplementation(
     });
     return { success: false, value: null, errors };
   }
-  const out: string = path.resolve(props.root, folder);
+  const out: string = path.resolve(root, folder);
   const video: string = path.join(out, file);
   // Left by a version whose audits kept a film from being published.
   const blockedVideo: string = path.join(
@@ -279,9 +292,16 @@ export async function renderVideoImplementation(
     | IAutoMovieVideoEncodingError
     | IAutoMovieDeliveryDecodeError
   )[] = [];
-  let drawWarnings:
-    | readonly (IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError)[]
-    | undefined;
+  const warnings: (IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError)[] = [];
+  if (checkpoint?.refusal !== undefined) {
+    warnings.push({
+      ...renderDeliveryFailure("checkpoint", checkpoint.refusal),
+      severity: "warning",
+      expected: "Verified inputs for every retained frame.",
+      fix: "Use live drawing when the source cannot establish every input.",
+    });
+    checkpoint = undefined;
+  }
   async function renderAttempt(): Promise<
     IAutoMovieResult<
       AutoMovieHostRender.IRenderVideoResult,
@@ -289,15 +309,15 @@ export async function renderVideoImplementation(
       AutoMovieHostRender.IRenderFailureOutput | null
     >
   > {
-    await assertUnlinkedDirectory(out, { root: props.root, create: true });
+    await assertUnlinkedDirectory(out, { root, create: true });
     staging = await fs.mkdtemp(path.join(out, ".render-"));
     reservationTicket = await reserveRenderOutput(staging, reservation, out);
     const controlsDestination: string | null =
-      (props.passes ?? []).length === 0
+      (passes ?? []).length === 0
         ? null
         : path.join(out, PRODUCTION_FILES.controls);
     const publicationGuard: IPublicationGuard = await preparePublicationGuard({
-      root: props.root,
+      root,
       parent: out,
       targets: [
         video,
@@ -310,8 +330,11 @@ export async function renderVideoImplementation(
     const attempt: IRenderReport = {
       format: RENDER_REPORT_FORMAT,
       subject: name,
-      revision: readProductionRevision(props.root),
+      revision: readProductionRevision(root),
       backend: session?.backend ?? "unavailable",
+      ...(session?.subject.scheduleFindings?.length && {
+        scheduleFindings: structuredClone(session.subject.scheduleFindings),
+      }),
       status: "failed",
       progress,
       ...(checkpoint === undefined ? {} : { checkpoint: checkpoint.receipt }),
@@ -335,6 +358,7 @@ export async function renderVideoImplementation(
         : {}),
     };
     async function writeReport(): Promise<void> {
+      attempt.findings = warnings.map(({ reason }) => reason);
       progress.elapsedMilliseconds = performance.now() - started;
       await writeRenderReportJson(pendingReport, attempt);
     }
@@ -374,7 +398,7 @@ export async function renderVideoImplementation(
       let targetReport: string = report;
       try {
         await writeReport();
-        await assertUnlinkedDirectory(out, { root: props.root });
+        await assertUnlinkedDirectory(out, { root });
         // The prior film may still be in recovery, even on a later retry.
         if (await hasReport(report)) targetReport = failedReport;
         await fs.rename(pendingReport, targetReport);
@@ -393,19 +417,19 @@ export async function renderVideoImplementation(
       ? null
       : (intent?.audio?.path ?? null);
     const suppliedSound: string | null =
-      declaredSound === null ? null : path.resolve(props.root, declaredSound);
+      declaredSound === null ? null : path.resolve(root, declaredSound);
     try {
       if (session === undefined) throw mountFailure;
       phase = "draw";
       request("prepare-render");
-      const frameRoot: string = readProductionLayout(props.root).frames;
+      const frameRoot: string = readProductionLayout(root).frames;
       await fs.mkdir(frameRoot, { recursive: true });
       scratch = await fs.mkdtemp(path.join(frameRoot, "frames-"));
 
       // Control frames are staged beside the film and published with it,
       // inside the output folder whose publish lock this attempt holds.
       const controls: IStagedControls | null =
-        (props.passes ?? []).length === 0
+        (passes ?? []).length === 0
           ? null
           : {
               staged: path.join(staging, PRODUCTION_FILES.controls),
@@ -417,6 +441,7 @@ export async function renderVideoImplementation(
         intent?.thresholds ?? DELIVERY_THRESHOLDS;
       let written: Uint8Array | undefined;
       let streamed: IStreamedDelivery | undefined;
+      let referenceResult: IStreamedDelivery["reference"] | undefined;
 
       function recordDrawnBeforeEncode(
         args: readonly string[],
@@ -435,20 +460,15 @@ export async function renderVideoImplementation(
                 ...drawn.sound,
                 file: path.posix.basename(drawn.sound.file),
               };
-        attempt.frames = drawn.frames.map(
-          ({
-            index,
-            seconds,
-            hash,
-          }: IAutoMovieDrawnVideoResult["frames"][number]): Pick<
-            IAutoMovieDrawnVideoResult["frames"][number],
-            "index" | "seconds" | "hash"
-          > => ({
-            index,
-            seconds,
-            hash,
-          }),
-        );
+        // A partial writer may omit a receipt. Keep the ordered ones that
+        // agree with the finished draw and repair only missing or changed rows.
+        for (const [i, { index, seconds, hash }] of drawn.frames.entries()) {
+          const receipt = attempt.frames[i];
+          if (!receipt || receipt.index !== index ||
+            !Object.is(receipt.seconds, seconds) || receipt.hash !== hash)
+            attempt.frames[i] = { index, seconds, hash };
+        }
+        attempt.frames.length = drawn.frames.length;
         attempt.diagnostics = drawn.diagnostics ?? null;
         if (drawn.cut !== undefined) attempt.cut = drawn.cut;
       }
@@ -496,6 +516,7 @@ export async function renderVideoImplementation(
             writeFrame: async (
               drawnFrame: IAutoMovieRenderDrawnVideoProps.IStreamFrame,
             ): Promise<void> => {
+              props.signal?.throwIfAborted();
               const encoderBytes: Uint8Array = format.transparent
                 ? drawnFrame.png!
                 : drawnFrame.rgba;
@@ -507,7 +528,8 @@ export async function renderVideoImplementation(
                   encoder.write(encoderBytes),
                   writeReference,
                 ]);
-                if (slot !== undefined && released) written = drawnFrame.rgba;
+                if (!released) referenceResult = await reference.finish();
+                else if (slot !== undefined) written = drawnFrame.rgba;
               } catch (encodeError) {
                 await referencePipe.abort();
                 throw encodeError;
@@ -522,15 +544,16 @@ export async function renderVideoImplementation(
               recordDrawnBeforeEncode(args, drawn);
               phase = "encode";
               request("encode");
-              const referenceOutcome = reference.finish();
+              const referenceOutcome = referenceResult ?? reference.finish();
               try {
                 await encoder.finish();
               } catch (encodeError) {
                 await referencePipe.abort();
                 throw encodeError;
               }
+              referenceResult = await referenceOutcome;
+              streamed = { reference: referenceResult, alphaDigests };
               acknowledge("encode");
-              streamed = { reference: await referenceOutcome, alphaDigests };
             },
             abort: async (): Promise<void> => {
               await Promise.all([encoder.abort(), referencePipe.abort()]);
@@ -556,19 +579,19 @@ export async function renderVideoImplementation(
           ? {}
           : {
               controls: {
-                passes: props.passes ?? [],
+                passes: passes ?? [],
                 frameDir: controls.staged.split(path.sep).join("/"),
-                ...(props.tracks === undefined ? {} : { tracks: props.tracks }),
-                ...(props.pose === undefined ? {} : { pose: props.pose }),
-                ...(props.flow === true ? { flow: true } : {}),
+                ...(tracks === undefined ? {} : { tracks }),
+                ...(pose === undefined ? {} : { pose }),
+                ...(flow === true ? { flow: true } : {}),
               },
             }),
         audio: suppliedSound,
         ...(silent ? { silent } : {}),
         write: (filePath: string, data: Uint8Array): Promise<void> =>
           fs.writeFile(filePath, data),
-        read: async (filePath: string): Promise<Uint8Array> =>
-          fs.readFile(path.resolve(props.root, filePath)),
+        read: inputs?.read ?? (async (filePath: string): Promise<Uint8Array> =>
+          fs.readFile(path.resolve(root, filePath))),
         observe,
         frameWritten: ({
           index,
@@ -577,6 +600,7 @@ export async function renderVideoImplementation(
         }: IAutoMovieDrawnVideoResult["frames"][number]): void => {
           // Only the owned CLI page supplies a slot. The ordered receipt
           // follows both pipe callbacks and Render's final raster hash.
+          props.signal?.throwIfAborted();
           if (written !== undefined) slot?.release(written);
           written = undefined;
           attempt.frames.push({ index, seconds, hash });
@@ -588,16 +612,16 @@ export async function renderVideoImplementation(
         },
         streamEncode,
       });
-      // Its findings would tell only of the browser and encoder that it lost.
-      props.signal?.throwIfAborted();
-
-      const redrawn: readonly IAutoMovieVideoEncodingError[] = (
-        checkpoint?.receipt.redrawn ?? []
-      ).map(describeRedrawnFile);
-      drawWarnings = redrawn.length === 0
-        ? drawnResult.warnings
-        : [...(drawnResult.warnings ?? []), ...redrawn];
+      warnings.push(...(drawnResult.warnings ?? []));
+      for (const file of checkpoint?.receipt.redrawn ?? [])
+        warnings.push(describeRedrawnFile(file));
       const film: IAutoMovieDrawnVideoResult | null = drawnResult.value;
+      if (!drawnResult.success && film !== null && streamed !== undefined)
+        warnings.push(...drawnResult.errors);
+      if (referenceResult && !referenceResult.success)
+        for (const error of referenceResult.errors)
+          warnings.push({ ...error, severity: "warning" });
+      props.signal?.throwIfAborted();
       if (!drawnResult.success && (film === null || streamed === undefined)) {
         recordingRefusal = true;
         const value: AutoMovieHostRender.IRenderFailureOutput =
@@ -614,16 +638,11 @@ export async function renderVideoImplementation(
             },
             drawnResult.errors,
           );
-        return { ...drawnResult, value, warnings: drawWarnings };
+        return { ...drawnResult, value, warnings: warnings.length ? warnings : undefined };
       }
       if (film === null || streamed === undefined)
         throw new Error("The render ended without encoding its frames.");
       const result: IAutoMovieDrawnVideoResult = film;
-      // A film that is drawn to its end is delivered with what it lacks.
-      const lacks: readonly IAutoMovieVideoEncodingError[] = drawnResult.success
-        ? []
-        : drawnResult.errors;
-      if (lacks.length > 0) drawWarnings = [...(drawWarnings ?? []), ...lacks];
       const { reference: referenceVideo, alphaDigests }: IStreamedDelivery =
         streamed;
       const auditRate: IAutoMovieDeliveryContentAudit.Ratio = [
@@ -632,6 +651,10 @@ export async function renderVideoImplementation(
       ];
       phase = "audit";
       request("audit");
+      // Bind the digest and every decoder to the same encoded candidate.
+      // Recheck its identity with the destinations before any rename.
+      const encoded = await readPublicationTargetStat(candidate);
+      if (!encoded?.isFile) throw new Error(`Missing encoded film at ${candidate}.`);
       const boxes: () => Promise<IMp4File> = prepareMp4File(candidate);
       const alpha: Awaited<ReturnType<typeof digestAlphaFile>> | null =
         transparent ? await digestAlphaFile(candidate, boxes) : null;
@@ -837,27 +860,8 @@ export async function renderVideoImplementation(
               : [],
         ),
       ];
+      for (const reason of found) warnings.push(describeAuditFinding(reason));
       acknowledge("audit");
-      attempt.findings = [
-        ...[...redrawn, ...lacks].map((
-          { reason }: IAutoMovieVideoEncodingError,
-        ): string => reason),
-        ...found,
-      ];
-      const findings: (
-        | IAutoMovieVideoEncodingError
-        | IAutoMovieDeliveryDecodeError
-      )[] = [
-        ...(referenceVideo.success ? [] : referenceVideo.errors).map(
-          (
-            error: IAutoMovieDeliveryDecodeError,
-          ): IAutoMovieDeliveryDecodeError => ({
-            ...error,
-            severity: "warning",
-          }),
-        ),
-        ...found.map(describeAuditFinding),
-      ];
 
       phase = "publish";
       request("publish");
@@ -882,6 +886,8 @@ export async function renderVideoImplementation(
           channels: result.controls ?? [],
         });
       await checkInterruption(props.signal);
+      if (inputs?.current && !(await inputs.current()))
+        throw new Error("The production or its SDK changed during rendering. The candidate cannot be verified.");
       await publishRenderAttempt({
         candidate,
         video,
@@ -897,12 +903,13 @@ export async function renderVideoImplementation(
                 previous: path.join(staging, "previous-controls"),
               },
             }),
-      }, retained, publicationGuard);
+      }, retained, {
+        ...publicationGuard,
+        targets: [...publicationGuard.targets, { path: candidate, stat: encoded }],
+      }, props.signal);
       return {
         success: true,
-        ...(drawWarnings === undefined && findings.length === 0
-          ? {}
-          : { warnings: [...(drawWarnings ?? []), ...findings] }),
+        ...(warnings.length === 0 ? {} : { warnings }),
         value: {
           video,
           report,
@@ -927,7 +934,7 @@ export async function renderVideoImplementation(
         success: false,
         value,
         errors: [finding],
-        warnings: drawWarnings,
+        warnings: warnings.length ? warnings : undefined,
       };
     }
   }
@@ -943,7 +950,7 @@ export async function renderVideoImplementation(
       success: false,
       value: null,
       errors: [...priorFindings, renderDeliveryFailure(phase, cause)],
-      warnings: drawWarnings,
+      warnings: warnings.length ? warnings : undefined,
     };
   }
 
@@ -1034,23 +1041,6 @@ function describeRedrawnFile(
     value: file,
     expected: "Stored frames that read as they were written.",
     fix: "Nothing for the film, which was drawn again there. Delete the set-aside file, and check the disk when it happens often.",
-  };
-}
-
-/** Keep the phase that failed and its original host failure. */
-function renderDeliveryFailure(
-  phase: string,
-  cause: unknown,
-): IAutoMovieVideoEncodingError {
-  return {
-    domain: "video-encoding",
-    kind: "delivery",
-    severity: "error",
-    path: `delivery.${phase}`,
-    value: cause,
-    expected: "A completed render and a releasable delivery.",
-    reason: cause instanceof Error ? cause.message : String(cause),
-    fix: "Address the reported render or delivery failure before retrying.",
   };
 }
 

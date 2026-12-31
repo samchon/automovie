@@ -1,11 +1,142 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import type { IEvidenceClaim, IEvidenceConfig } from "@wrtnlabs/evidence";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, test, vi } from "vitest";
+import { EvidenceChecker, type IEvidenceClaim, type IEvidenceConfig } from "@wrtnlabs/evidence";
 
+import { AutoMovieEvidenceConfig } from "../../config/AutoMovieEvidenceConfig";
 import { ProductionWorkflowFixture } from "../test/evidence/ProductionWorkflowFixture";
 import { createEvidenceConfiguration } from "./createEvidenceConfiguration";
 
 describe("createEvidenceConfiguration", (): void => {
+  test("Select story stages from their declarations and isolate invalid configuration choices", () => {
+    ProductionWorkflowFixture.withRoot((location) => {
+      const write = ProductionWorkflowFixture.write;
+      write(location, "docs/body/screenplay/old.md", "# Old\n");
+      write(location, "docs/cuts/dawn.md", "# Dawn\n\n## Sky\n");
+      const config = AutoMovieEvidenceConfig.create({
+        location,
+        engineering: "disabled",
+        narrative: {
+          mode: "layers",
+          layers: [{ name: "panels", root: "docs/cuts", realized: true }],
+        },
+        development: {
+          composition: "evidence",
+          catalog: "disabled",
+          sources: [{
+            name: "panels",
+            files: ["src/panels/**/*.ts"],
+            cites: [{ layer: "panels", units: "file" }],
+          }],
+        },
+      });
+      for (const [name, symbol] of [
+        ["scenes", ["h2", "h3"]], ["films", "file"], ["panels", "file"],
+      ] as const) {
+        const references = config.claims.find((claim) => claim.name === name)?.reference;
+        assert.ok(Array.isArray(references));
+        assert.deepEqual(references.at(-1), {
+          type: "markdown",
+          files: ["docs/cuts/**/*.md", "!docs/cuts/**/index.md"],
+          symbol,
+        });
+      }
+    });
+  });
+
+  test("reports the unreferenced scene in the selected layer by its exact address", async () => {
+    const location = ProductionWorkflowFixture.create();
+    const write = ProductionWorkflowFixture.write;
+    try {
+      const scene = "docs/cuts/dawn.md";
+      const config = "evidence.config.json";
+      write(location, "docs/body/screenplay/old.md", "# Old\n");
+      write(location, scene, "# Dawn\n\n## Sky {#sky}\n");
+      write(location, config, JSON.stringify(AutoMovieEvidenceConfig.create({
+        location,
+        engineering: "disabled",
+        requireSatisfied: true,
+        narrative: {
+          mode: "layers",
+          layers: [{ name: "panels", root: "docs/cuts", realized: true }],
+        },
+        development: {
+          sources: [{
+            name: "cuts",
+            files: ["src/cuts/**/*.ts"],
+            cites: [{ layer: "panels", units: "file" }],
+          }],
+        },
+      })));
+      const checker = new EvidenceChecker(path.join(location, config));
+      const { dev, ino } = fs.statSync(path.join(location, scene), { bigint: true });
+      const unit = `markdown:file:${dev}:${ino}:file`;
+      const host = "src/cuts/dawn.ts";
+      for (const count of [8, 16]) {
+        const helpers = Array.from({ length: count }, (_, i) => `function helper${i}() {}`).join("\n");
+        const body = "export function dawn() {}\n" + helpers;
+        write(location, host, `/** @evidence ${scene} Opens the cut. (satisfied: true) */\n${body}`);
+        const baseline = await checker.check();
+        assert.deepEqual(baseline.diagnostics, []);
+        assert.equal(baseline.counts.coveredUnits, 1);
+        write(location, host, body);
+        const report = await checker.check();
+        assert.equal(report.exitCode, 1);
+        assert.equal(report.counts.missingUnits, 1);
+        assert.equal(report.diagnostics.length, 1);
+        const missing = report.diagnostics[0]!;
+        assert.deepEqual([missing.claim, missing.reference, missing.code, missing.unitId],
+          [0, 0, "graph-missing-acknowledgement", unit]);
+      }
+    } finally {
+      ProductionWorkflowFixture.remove(location);
+    }
+  });
+
+  test("asks for each optional shared or language checklist once per configuration", () => {
+    for (const size of [8, 16]) {
+      ProductionWorkflowFixture.withRoot((root) => {
+        const layers = Array.from({ length: size }, (_, i) => ({ name: `step${i}` }));
+        for (const present of [false, true]) {
+          const checklist = "docs/contracts/language/principles/common.md";
+          if (present) ProductionWorkflowFixture.write(root, checklist, "# Rules\n\n## Read\n");
+          const probe = vi.spyOn(fs, "existsSync");
+          try {
+            const config = createEvidenceConfiguration({
+              location: root,
+              narrative: { mode: "layers", layers },
+            });
+            const checks = probe.mock.calls.filter(([file]) => file === path.join(root, checklist));
+            assert.equal(checks.length, 1);
+            assert.equal(JSON.stringify(config.claims).includes("language/principles/common.md"), present);
+          } finally {
+            probe.mockRestore();
+          }
+        }
+      });
+    }
+  });
+
+  test("establishes screenplay presence without ordering file names", () => {
+    for (const size of [8, 16]) {
+      ProductionWorkflowFixture.withRoot((root) => {
+        for (let i = 0; i < size; ++i)
+          ProductionWorkflowFixture.write(root, `docs/body/screenplay/${i}-open.md`, "# Open\n");
+        const parse = vi.spyOn(globalThis, "BigInt");
+        try {
+          const config = createEvidenceConfiguration({
+            location: root,
+            narrative: { mode: "layers", layers: [{ name: "bible" }] },
+          });
+          assert.equal(parse.mock.calls.length, 0);
+          assert.ok(config.claims.length > 0);
+        } finally {
+          parse.mockRestore();
+        }
+      });
+    }
+  });
   function createProductionRoot(mode: "long" | "short"): string {
     const root: string = ProductionWorkflowFixture.create();
     ProductionWorkflowFixture.write(

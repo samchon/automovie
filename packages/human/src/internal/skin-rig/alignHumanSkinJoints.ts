@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as R,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -55,7 +55,7 @@ export function alignHumanSkinJoints(
     humanoid.bones.map((bone): [string, IHumanBone] => [bone.bone, bone]),
   );
   function frameOf(bone: string): IAutoMovieQuaternion {
-    return R.inverse(bindings.get(bone)!.inverseBind).rotation;
+    return AutoMovieGeometryRigidTransform.inverse(bindings.get(bone)!.inverseBind).rotation;
   }
   const worlds: Map<string, IAutoMovieQuaternion> = new Map();
   const done: Set<string> = new Set();
@@ -64,7 +64,7 @@ export function alignHumanSkinJoints(
   ): IHumanBone => {
     const { bone, parent, rest }: IHumanBone = entry;
     const world: IAutoMovieQuaternion = parent === null
-      ? rest.rotation : Q.multiply(worlds.get(parent)!, rest.rotation);
+      ? rest.rotation : AutoMovieGeometryQuaternion.multiply(worlds.get(parent)!, rest.rotation);
     worlds.set(bone, world);
     const place: IHumanBone | undefined = places.get(bone);
     if (place === undefined || place.parent === null || FACE.has(bone))
@@ -75,30 +75,30 @@ export function alignHumanSkinJoints(
     const frame: IHumanRestAngles = HUMANOID_REST_FRAMES[bone] ?? {};
     const [first, middle, last] = clinicalOrder(axes) as readonly [ClinicalAxis, ClinicalAxis, ClinicalAxis];
     const [u, v, w]: IAutoMovieVector3[] = [first, middle, last].map((name) =>
-      V.scale(V.normalize(axes[name]), frame[name]?.sign ?? 1));
+      AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.normalize(axes[name]), frame[name]?.sign ?? 1));
     const own: IAutoMovieQuaternion = frameOf(bone);
-    const bound: IAutoMovieQuaternion = Q.multiply(
-      Q.inverse(place.rest.rotation), Q.multiply(Q.inverse(frameOf(place.parent)), own),
+    const bound: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.inverse(place.rest.rotation), AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(frameOf(place.parent)), own),
     );
 
     // `bound` is a turn about u, then v, then w. It carries w off the first
     // two, and its inverse carries u off the last two.
-    const hand: number = V.dot(V.cross(u!, v!), w!);
-    const far: IAutoMovieVector3 = Q.rotateVector(bound, w!);
-    const near: IAutoMovieVector3 = Q.rotateVector(Q.inverse(bound), u!);
+    const hand: number = AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(u!, v!), w!);
+    const far: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(bound, w!);
+    const near: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(bound), u!);
     const angles: number[] = [
-      AutoMovieGeometryMath.atan2(-hand * V.dot(far, v!), V.dot(far, w!)),
-      AutoMovieGeometryMath.asin(Math.max(-1, Math.min(1, hand * V.dot(far, u!)))),
-      AutoMovieGeometryMath.atan2(-hand * V.dot(near, v!), V.dot(near, u!)),
+      AutoMovieGeometryMath.atan2(-hand * AutoMovieGeometryVector3.dot(far, v!), AutoMovieGeometryVector3.dot(far, w!)),
+      AutoMovieGeometryMath.asin(Math.max(-1, Math.min(1, hand * AutoMovieGeometryVector3.dot(far, u!)))),
+      AutoMovieGeometryMath.atan2(-hand * AutoMovieGeometryVector3.dot(near, v!), AutoMovieGeometryVector3.dot(near, u!)),
     ];
 
     // The axes in the skin bone's own frame.
-    const local: IAutoMovieQuaternion = Q.multiply(Q.inverse(world), own);
-    const turned: IAutoMovieQuaternion = Q.multiply(local, turnOf(w!, -angles[2]!));
+    const local: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(world), own);
+    const turned: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(local, turnOf(w!, -angles[2]!));
     const own3: readonly IAutoMovieVector3[] = [
-      Q.rotateVector(turned, Q.rotateVector(turnOf(v!, -angles[1]!), u!)),
-      Q.rotateVector(turned, v!),
-      Q.rotateVector(local, w!),
+      AutoMovieGeometryQuaternion.rotateVector(turned, AutoMovieGeometryQuaternion.rotateVector(turnOf(v!, -angles[1]!), u!)),
+      AutoMovieGeometryQuaternion.rotateVector(turned, v!),
+      AutoMovieGeometryQuaternion.rotateVector(local, w!),
     ];
 
     const aligned: IHumanJointAxes = { ...axes };
@@ -113,7 +113,7 @@ export function alignHumanSkinJoints(
         const mirrored: IAutoMovieVector3 = { x: -other[name].x, y: -other[name].y, z: other[name].z };
         const level: number = restFrames[paired]![name]!.neutral;
         if (
-          V.distance(mirrored, axis) < MIRROR && Math.abs(level - angle) < MIRROR
+          AutoMovieGeometryVector3.distance(mirrored, axis) < MIRROR && Math.abs(level - angle) < MIRROR
         ) {
           axis = mirrored;
           angle = level;

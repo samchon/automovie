@@ -57,6 +57,8 @@ describe("readMotionTakeInstalledLock", () => {
       await fs.mkdir(production);
       await fs.writeFile(path.join(root, "pnpm-workspace.yaml"), "");
       await fs.writeFile(path.join(root, "pnpm-lock.yaml"), "workspace\n");
+      await fs.writeFile(path.join(root, "yarn.lock"), "conflicting\n");
+      await fs.writeFile(path.join(root, "package-lock.json"), "{}\n");
       await fs.writeFile(path.join(production, "package-lock.json"), "stray\n");
       assert.equal(
         await readMotionTakeInstalledLock(production),

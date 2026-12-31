@@ -5,11 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PHYSICAL_HULL_COORDS } from "../convex-hull/physical-hull/PHYSICAL_HULL_COORDS";
-import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
 import { boundRotatedPhysicalBox } from "./boundRotatedPhysicalBox";
 import { boundTurnedPoints } from "./boundTurnedPoints";
+import { packSafeHullVertices } from "./packSafeHullVertices";
 import { prepareSphereBounds } from "./prepareSphereBounds";
 
 /**
@@ -56,13 +56,8 @@ export function preparePhysicalShapeBoundsFromFrame(
   if (shape.kind === "hull") {
     const { points } = shape;
     const pointCount: number = points.length;
-    const prepacked: Float64Array | undefined = (
-      shape.hull as
-        | (NonNullable<typeof shape.hull> & {
-            readonly [PHYSICAL_HULL_COORDS]?: Float64Array;
-          })
-        | undefined
-    )?.[PHYSICAL_HULL_COORDS];
+    const vertices = shape.hull?.vertices;
+    const prepacked = vertices && packSafeHullVertices(vertices);
     let pointCoords: Float64Array | undefined;
     let extremeCoords: Float64Array;
     let safe: boolean = true;
@@ -86,24 +81,11 @@ export function preparePhysicalShapeBoundsFromFrame(
           safe = false;
       }
       extremeCoords = pointCoords;
-      if (
-        safe &&
-        shape.hull !== undefined &&
-        shape.hull.vertices.length > 0 &&
-        shape.hull.vertices.length < pointCount
-      ) {
-        const vertices: readonly IAutoMovieVector3[] = shape.hull.vertices;
-        const vertexCount: number = vertices.length;
-        extremeCoords = new Float64Array(vertexCount * 3);
-        for (let i: number = 0, o: number = 0; i < vertexCount; ++i, o += 3) {
-          const p: IAutoMovieVector3 = vertices[i]!;
-          extremeCoords[o] = p.x;
-          extremeCoords[o + 1] = p.y;
-          extremeCoords[o + 2] = p.z;
-        }
-      }
     }
     if (!safe) {
+      const held: readonly IAutoMovieVector3[] = points.map(
+        ({ x, y, z }) => ({ x, y, z }),
+      );
       return (center, rotation, takeHullPoint) => {
         let minX: number = Infinity;
         let minY: number = Infinity;
@@ -112,9 +94,9 @@ export function preparePhysicalShapeBoundsFromFrame(
         let maxY: number = -Infinity;
         let maxZ: number = -Infinity;
         for (let i: number = 0; i < pointCount; ++i) {
-          const world: IAutoMovieVector3 = rotateVectorQuaternion(
+          const world: IAutoMovieVector3 = rotateVector(
             rotation,
-            points[i]!,
+            held[i]!,
           );
           if (world.x < minX) minX = world.x;
           if (world.y < minY) minY = world.y;

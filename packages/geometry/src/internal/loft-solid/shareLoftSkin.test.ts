@@ -298,6 +298,47 @@ test("parts share a skin alike in nested unions and in one, also where one of th
   assert.notDeepEqual(nested.get("one"), whole.get("one"));
 });
 
+test("point queries settle only reached solids and keep the first reflected placement even when read last", () => {
+  for (const count of [2, 4]) for (const symmetric of [true, false]) {
+    const remote: number[] = new Array<number>(count).fill(0);
+    const side: ILoftComposition.IPart = ball("side", [7, 3, 0], 6);
+    const tree: ILoftComposition = {
+      type: "union", radius: WIDTH, children: [
+        ball("body", [0, 0, 0], 10), side, { ...side, frame: reflectLoftFrame(null) },
+        ...remote.map((_, i): ILoftComposition.IPart => {
+          const far: ILoftComposition.IPart = ball("far", [0, 80 + 40 * i, 0], 5);
+          return { ...far, solid: { ...far.solid, get positions() { ++remote[i]!; return far.solid.positions; } } };
+        }),
+      ],
+    };
+    const eager = shareLoftSkin(tree, symmetric) as ILoftComposition.IBlend;
+    assert.ok(remote.every((n) => n > 0));
+    remote.fill(0);
+    const lazy = shareLoftSkin(tree, symmetric, "reading") as ILoftComposition.IBlend;
+    const sides = lazy.children.slice(1, 3) as ILoftComposition.IPart[];
+    const expected = eager.children.slice(1, 3) as ILoftComposition.IPart[];
+    assert.deepEqual(sides[1]!.folds, expected[1]!.folds);
+    assert.deepEqual(sides[1]!.holds, expected[1]!.holds);
+    assert.deepEqual(sides[0]!.holds, expected[0]!.holds);
+    assert.equal(sides[0]!.holds === sides[1]!.holds, symmetric);
+    for (const x of [-8, 8, -8]) {
+      const actual = readLoftComposition(lazy, x, 7, 0)!;
+      const reference = readLoftComposition(eager, x, 7, 0)!;
+      assert.deepEqual(actual, reference);
+    }
+    assert.deepEqual(remote, new Array<number>(count).fill(0));
+    const last = lazy.children.at(-1) as ILoftComposition.IPart;
+    const original = eager.children.at(-1) as ILoftComposition.IPart;
+    assert.deepEqual(last.holds, original.holds);
+    const work: number = remote[count - 1]!;
+    assert.ok(work > 0);
+    assert.deepEqual(last.folds, original.folds);
+    assert.deepEqual(last.holds, original.holds);
+    assert.equal(remote[count - 1], work);
+    assert.ok(remote.slice(0, -1).every((n) => n === 0));
+  }
+});
+
 test("a part takes over the share of its reflection in a symmetric body alone", () => {
   const side: ILoftComposition.IPart = ball("side", [7, 3, 0], 6);
   const tree: ILoftComposition = { type: "union", radius: WIDTH, children: [
@@ -480,96 +521,109 @@ test("skips unused waves, preserves welded closing membership at radius 0, bound
 });
 
 test("bounds hash collisions, avoids quadratic high-valence pole scans, and propagates radius-0 closing membership across shared poles", () => {
-  // 1. Adversarial collision pattern: 4,096 collinear points spaced by 65537 * 2^-52 plus
-  //    deliberate duplicates + signed zeros, sharing a high-valence fan pole of degree 2,048.
-  //    Bounded chain fallback + O(1) rawTwin pairing keeps this strictly O(N log N) + O(E).
-  const ringCount: number = 2048;
-  const extraCount: number = 2048;
-  const totalVerts: number = 2 + ringCount + extraCount;
-  const positions: Float64Array = new Float64Array(totalVerts * 3);
-  const normals: Float64Array = new Float64Array(totalVerts * 3);
-  const charts: Float64Array = new Float64Array(totalVerts * 2);
-  // Vertex 0: closing pole at (0, 0, 0); Vertex 1: coincident non-closing pole at (-0, 0, -0).
-  positions[0] = 0; positions[1] = 0; positions[2] = 0;
-  positions[3] = -0; positions[4] = 0; positions[5] = -0;
-  normals[1] = -1; normals[4] = -1;
-  charts[0] = 0; charts[1] = 0;
-  charts[2] = 0.5; charts[3] = 0; // non-closing chart station at identical coordinate
-  const ulpStep: number = 65537 * powBinary64(2, -52);
-  for (let i: number = 0; i < ringCount; ++i) {
-    const v: number = 2 + i;
-    const angle: number = (2 * Math.PI * i) / ringCount;
-    positions[3 * v] = 4 * cosBinary64(angle);
-    positions[3 * v + 1] = 10;
-    positions[3 * v + 2] = 4 * sinBinary64(angle);
-    normals[3 * v + 1] = 1;
-    charts[2 * v] = 0.5;
-    charts[2 * v + 1] = i / ringCount;
-  }
-  for (let i: number = 0; i < extraCount; ++i) {
-    const v: number = 2 + ringCount + i;
-    positions[3 * v] = 0;
-    positions[3 * v + 1] = 12;
-    positions[3 * v + 2] = 1 + ulpStep * i;
-    normals[3 * v + 1] = 1;
-    charts[2 * v] = 0.8;
-  }
-  const triList: number[] = [];
-  for (let i: number = 0; i < ringCount; ++i) {
-    const curr: number = 2 + i;
-    const next: number = 2 + ((i + 1) % ringCount);
-    triList.push(0, curr, next);
-  }
-  for (let i: number = 0; i + 1 < extraCount; ++i) {
-    triList.push(2 + ringCount + i, 2 + ringCount + i + 1, 2);
-  }
-  const { nodes, bounds, triangles } = sortTriangleHierarchy(positions, triList);
-  const fanSolid: ILoftSolid = {
-    positions,
-    normals,
-    triangles,
-    charts,
-    period: 0,
-    detail: 1,
-    rise: 0,
-    nodes,
-    bounds,
-    dipoles: new Float64Array((nodes.length / 2) * 16),
-  };
-  const fanPart: ILoftComposition.IPart = {
-    type: "part",
-    name: "fan",
-    frame: null,
-    root: 0,
-    solid: fanSolid,
-  };
-  // Partner ball enclosing the pole (0, 0, 0) while leaving y >= 10 far outside.
-  const capPartner: ILoftComposition.IPart = ball("cap", [0, 0, 0], 3);
+  const countReads = (ringCount: number): number => {
+    // 1. Adversarial collision pattern: two rows of points spaced by 65537 * 2^-52 plus
+    //    deliberate duplicates + signed zeros, sharing a high-valence fan pole.
+    //    Bounded chain fallback + O(1) rawTwin pairing keeps this strictly O(N log N) + O(E).
+    const extraCount = ringCount;
+    const totalVerts: number = 2 + ringCount + extraCount;
+    const positions: Float64Array = new Float64Array(totalVerts * 3);
+    const normals: Float64Array = new Float64Array(totalVerts * 3);
+    const charts: Float64Array = new Float64Array(totalVerts * 2);
+    // Vertex 0: closing pole at (0, 0, 0); Vertex 1: coincident non-closing pole at (-0, 0, -0).
+    positions[0] = 0; positions[1] = 0; positions[2] = 0;
+    positions[3] = -0; positions[4] = 0; positions[5] = -0;
+    normals[1] = -1; normals[4] = -1;
+    charts[0] = 0; charts[1] = 0;
+    charts[2] = 0.5; charts[3] = 0; // non-closing chart station at identical coordinate
+    const ulpStep: number = 65537 * powBinary64(2, -52);
+    for (let i: number = 0; i < ringCount; ++i) {
+      const v: number = 2 + i;
+      const angle: number = (2 * Math.PI * i) / ringCount;
+      positions[3 * v] = 4 * cosBinary64(angle);
+      positions[3 * v + 1] = 10;
+      positions[3 * v + 2] = 4 * sinBinary64(angle);
+      normals[3 * v + 1] = 1;
+      charts[2 * v] = 0.5;
+      charts[2 * v + 1] = i / ringCount;
+    }
+    for (let i: number = 0; i < extraCount; ++i) {
+      const v: number = 2 + ringCount + i;
+      positions[3 * v] = 0;
+      positions[3 * v + 1] = 12;
+      positions[3 * v + 2] = 1 + ulpStep * i;
+      normals[3 * v + 1] = 1;
+      charts[2 * v] = 0.8;
+    }
+    const triList: number[] = [];
+    for (let i: number = 0; i < ringCount; ++i) {
+      const curr: number = 2 + i;
+      const next: number = 2 + ((i + 1) % ringCount);
+      triList.push(0, curr, next);
+    }
+    for (let i: number = 0; i + 1 < extraCount; ++i) {
+      triList.push(2 + ringCount + i, 2 + ringCount + i + 1, 2);
+    }
+    const { nodes, bounds, triangles } = sortTriangleHierarchy(positions, triList);
+    let reads = 0;
+    const fanSolid: ILoftSolid = {
+      positions: new Proxy(positions, {
+        get(target, key): unknown {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key, target);
+        },
+      }),
+      normals,
+      triangles,
+      charts,
+      period: 0,
+      detail: 1,
+      rise: 0,
+      nodes,
+      bounds,
+      dipoles: new Float64Array((nodes.length / 2) * 16),
+    };
+    const fanPart: ILoftComposition.IPart = {
+      type: "part",
+      name: "fan",
+      frame: null,
+      root: 0,
+      solid: fanSolid,
+    };
+    // Partner ball enclosing the pole (0, 0, 0) while leaving y >= 10 far outside.
+    const capPartner: ILoftComposition.IPart = ball("cap", [0, 0, 0], 3);
 
-  // At radius === 0, closing pole (v = 0) AND its coincident non-closing duplicate (v = 1)
-  // must BOTH receive hold === 0 via welded `same[v]`, without building edge weights.
-  const zeroFan = shareLoftSkin({
-    type: "union",
-    radius: 0,
-    children: [capPartner, fanPart],
-  }) as ILoftComposition.IBlend;
-  const settledZero = zeroFan.children[1] as ILoftComposition.IPart;
-  assert.equal(settledZero.holds![0], 0);
-  assert.equal(settledZero.holds![1], 0);
-  assert.equal(settledZero.holds![2], 1);
+    // At radius === 0, closing pole (v = 0) AND its coincident non-closing duplicate (v = 1)
+    // must BOTH receive hold === 0 via welded `same[v]`, without building edge weights.
+    const zeroFan = shareLoftSkin({
+      type: "union",
+      radius: 0,
+      children: [capPartner, fanPart],
+    }) as ILoftComposition.IBlend;
+    const settledZero = zeroFan.children[1] as ILoftComposition.IPart;
+    assert.equal(settledZero.holds![0], 0);
+    assert.equal(settledZero.holds![1], 0);
+    assert.equal(settledZero.holds![2], 1);
 
-  // At positive radius, high-valence pole (degree 2048) + 2048 adversarial ulpStep points
-  // settle cleanly with identical welded holds at v = 0 and v = 1.
-  const posFan = shareLoftSkin({
-    type: "union",
-    radius: 2,
-    children: [capPartner, fanPart],
-  }) as ILoftComposition.IBlend;
-  const settledPos = posFan.children[1] as ILoftComposition.IPart;
-  assert.equal(settledPos.holds![0], 0);
-  assert.equal(settledPos.holds![1], 0);
-  assert.equal(settledPos.holds![2], 1);
-  assert.equal(settledPos.holds![2 + ringCount], 1);
+    // At positive radius, high-valence pole and adversarial ulpStep points
+    // settle cleanly with identical welded holds at v = 0 and v = 1.
+    const posFan = shareLoftSkin({
+      type: "union",
+      radius: 2,
+      children: [capPartner, fanPart],
+    }) as ILoftComposition.IBlend;
+    const settledPos = posFan.children[1] as ILoftComposition.IPart;
+    assert.equal(settledPos.holds![0], 0);
+    assert.equal(settledPos.holds![1], 0);
+    assert.equal(settledPos.holds![2], 1);
+    assert.equal(settledPos.holds![2 + ringCount], 1);
+    return reads;
+  };
+  const small = countReads(1024);
+  const large = countReads(2048);
+  // Doubling valence and the extra row leaves room for sorting, but
+  // scanning the whole ring for each spoke takes four times the work.
+  assert.ok(small > 0 && large <= 3 * small, `position reads: ${small}, ${large}`);
 });
 
 test("keeps folds and holds order-independent when a nearer narrow join precedes a wider active join on a concave patch", () => {
@@ -650,4 +704,500 @@ test("keeps folds and holds order-independent when a nearer narrow join precedes
     if (waistA.folds![i]! > maxFold) maxFold = waistA.folds![i]!;
   }
   assert.ok(maxFold > 0, `expected wider active join to discover concave fold, got ${maxFold}`);
+});
+
+test("parallel overlapping skins keep full hold beside a steep third crossing without carving the surface", () => {
+  // Two nearly-parallel overlapping balls (cheek + burying lid apron, ~0.05 mm apart on the
+  // +z face) meet a steep nasal ridge crossing at ~40 degrees with a 1 mm blend radius.
+  // Before fixing steep third-crossing burial, `others[v]` saw the parallel apron (`cosine ~ 1`)
+  // while `buried.from[v]` was buried in the nasal wall, collapsing both holds and carving a trench.
+  const head: ILoftComposition.IPart = ball("head", [0, 0, 0], 10);
+  const lid: ILoftComposition.IPart = ball("lid", [0, 0.8, 0.04], 9.96);
+  const nose: ILoftComposition.IPart = ball("nose", [-5.5, 0, 7.8], 4.2);
+
+  const tree: ILoftComposition = {
+    type: "union",
+    radius: 1.0,
+    children: [
+      { type: "union", radius: 0.5, children: [head, lid] },
+      nose,
+    ],
+  };
+  const settled: ILoftComposition = shareLoftSkin(tree);
+
+  // Sample points just inside the parallel cheek+lid overlap beside the steep nasal wall,
+  // where nose is outside (+0.15..+0.45 mm) and head/lid lie ~0.15 mm deep.
+  let checked: number = 0;
+  for (let deg: number = -12; deg <= 12; deg += 4) {
+    const rad: number = (deg * Math.PI) / 180;
+    const x: number = -1.6 + 0.25 * sinBinary64(rad);
+    const y: number = 0.4 + 1.5 * sinBinary64(rad);
+    const z: number = 9.75;
+    const dHead: number = readLoftComposition(head, x, y, z)!.distance;
+    const dLid: number = readLoftComposition(lid, x, y, z)!.distance;
+    const dNose: number = readLoftComposition(nose, x, y, z)!.distance;
+    if (!(dHead < -0.05 && dLid < -0.05 && dNose > 0.1 && dNose < 0.7)) continue;
+    const joined = readLoftComposition(settled, x, y, z)!;
+    // The cheek+lid composite must keep its full hold (~1) so nose does not lift the surface up toward 0.
+    assert.ok(
+      joined.hold > 0.95,
+      `expected hold > 0.95 beside steep third crossing at [${x},${y},${z}], got ${joined.hold} (dHead=${dHead}, dLid=${dLid}, dNose=${dNose})`,
+    );
+    assert.ok(
+      joined.distance <= Math.max(dHead, dLid) + 0.02,
+      `expected no comb lift at [${x},${y},${z}], got joined=${joined.distance} vs head=${dHead}, lid=${dLid}`,
+    );
+    ++checked;
+  }
+  assert.ok(checked > 0, "expected at least one cheek+lid overlap sample beside the steep nose wall");
+
+  // Negative control: without the steep nose wall, the gently burying lid still fades smoothly
+  // in the overlap strip (no regression on parallel handoff).
+  const withoutNose: ReturnType<typeof shares> = shares(
+    { type: "union", radius: 0.5, children: [head, lid] },
+    "lid",
+  );
+  const fading = withoutNose.filter(({ hold }) => hold > 0.05 && hold < 0.95);
+  assert.ok(fading.length > 0, "expected smooth parallel fade without steep third crossing");
+});
+
+test("certifies reflected loft settlements surviving a unilateral edit and reuses shared solid links (#8605)", () => {
+  const mirrorFrame = reflectLoftFrame(null);
+  const trunk: ILoftComposition.IPart = ball("trunk", [0, 0, 0], 10);
+  const makeBallSolidAt = (cx: number, cy: number, r: number): ILoftSolid =>
+    prepareLoftSolid({
+      detail: 1.5,
+      rows: Array.from({ length: 9 }, (_, i) => {
+        const level: number = (Math.PI * (i + 1)) / 10;
+        const wide: number = r * sinBinary64(level);
+        return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => [
+          cx + wide * cosBinary64((Math.PI * j) / 8),
+          cy - r * cosBinary64(level),
+          wide * sinBinary64((Math.PI * j) / 8),
+        ]);
+      }),
+      start: [cx, cy - r, 0],
+      end: [cx, cy + r, 0],
+    });
+  const trackSolid = (solid: ILoftSolid): { readonly solid: ILoftSolid; readonly counts: { triReads: number; posReads: number } } => {
+    const counts = { triReads: 0, posReads: 0 };
+    const tracked: ILoftSolid = {
+      ...solid,
+      get triangles() {
+        ++counts.triReads;
+        return solid.triangles;
+      },
+      get positions() {
+        ++counts.posReads;
+        return solid.positions;
+      },
+    };
+    return { solid: tracked, counts };
+  };
+  const cloneSolid = (solid: ILoftSolid): ILoftSolid => ({ ...solid });
+
+  // Build N and 2N distal reflected limb pairs (each pair joins reflected anchor/distal peers, clear of midline trunk)
+  // plus a unilateral right-side socket edit on trunk so global `symmetric = false` must certify each pair independently.
+  const measurePairs = (pairCount: number, unilateralCutter?: ILoftComposition.IPart) => {
+    const anchorTrackers = Array.from({ length: pairCount }, (_, i) =>
+      trackSolid(makeBallSolidAt(24, -6 + i * 14, 4)),
+    );
+    const distalTrackers = Array.from({ length: pairCount }, (_, i) =>
+      trackSolid(makeBallSolidAt(29, -6 + i * 14, 3.5)),
+    );
+    const limbChildren: ILoftComposition[] = anchorTrackers.flatMap((a, i) => {
+      const d = distalTrackers[i]!;
+      return [
+        { type: "part", name: `left-a-${i}`, solid: a.solid, frame: null, root: 0 },
+        { type: "part", name: `left-d-${i}`, solid: d.solid, frame: null, root: 0 },
+        { type: "part", name: `right-a-${i}`, solid: a.solid, frame: mirrorFrame, root: 0 },
+        { type: "part", name: `right-d-${i}`, solid: d.solid, frame: mirrorFrame, root: 0 },
+      ];
+    });
+    const asymmetricSocket: ILoftComposition.IPart = ball("right-socket", [-6, 12, 0], 3);
+    const baseTree: ILoftComposition = {
+      type: "union",
+      radius: 4,
+      children: [trunk, asymmetricSocket, ...limbChildren],
+    };
+    const tree: ILoftComposition = unilateralCutter
+      ? { type: "difference", radius: 0, children: [baseTree, unilateralCutter] }
+      : baseTree;
+    const settled = shareLoftSkin(tree, false);
+
+    // Cold independent baseline: every right limb uses a distinct cloned solid object so
+    // reflected reuse cannot match; holds and folds must match bit-for-bit.
+    const coldChildren: ILoftComposition[] = anchorTrackers.flatMap((a, i) => {
+      const d = distalTrackers[i]!;
+      return [
+        { type: "part", name: `left-a-${i}`, solid: cloneSolid(a.solid), frame: null, root: 0 },
+        { type: "part", name: `left-d-${i}`, solid: cloneSolid(d.solid), frame: null, root: 0 },
+        { type: "part", name: `right-a-${i}`, solid: cloneSolid(a.solid), frame: mirrorFrame, root: 0 },
+        { type: "part", name: `right-d-${i}`, solid: cloneSolid(d.solid), frame: mirrorFrame, root: 0 },
+      ];
+    });
+    const coldBase: ILoftComposition = {
+      type: "union",
+      radius: 4,
+      children: [trunk, asymmetricSocket, ...coldChildren],
+    };
+    const coldTree: ILoftComposition = unilateralCutter
+      ? { type: "difference", radius: 0, children: [coldBase, unilateralCutter] }
+      : coldBase;
+    const cold = shareLoftSkin(coldTree, false);
+
+    const collectParts = (node: ILoftComposition): Map<string, ILoftComposition.IPart> => {
+      const out: Map<string, ILoftComposition.IPart> = new Map();
+      const walk = (n: ILoftComposition): void => {
+        if (n.type === "part") out.set(n.name, n);
+        else n.children.forEach(walk);
+      };
+      walk(node);
+      return out;
+    };
+    const settledMap = collectParts(settled);
+    const coldMap = collectParts(cold);
+    for (let i: number = 0; i < pairCount; ++i) {
+      for (const prefix of ["a", "d"] as const) {
+        const sL = settledMap.get(`left-${prefix}-${i}`)!;
+        const sR = settledMap.get(`right-${prefix}-${i}`)!;
+        const cL = coldMap.get(`left-${prefix}-${i}`)!;
+        const cR = coldMap.get(`right-${prefix}-${i}`)!;
+        assert.deepEqual(sL.holds, cL.holds);
+        assert.deepEqual(sL.folds, cL.folds);
+        assert.deepEqual(sR.holds, cR.holds);
+        assert.deepEqual(sR.folds, cR.folds);
+      }
+    }
+    return {
+      settledMap,
+      coldMap,
+      triReads:
+        anchorTrackers.reduce((sum, t) => sum + t.counts.triReads, 0) +
+        distalTrackers.reduce((sum, t) => sum + t.counts.triReads, 0),
+    };
+  };
+
+  // Unilateral upper socket leaves all 2*pairCount distal limb solids certified:
+  // reflected twins reuse settled arrays directly with bit-for-bit cold parity and linear N/2N work.
+  const twoPairs = measurePairs(2);
+  const fourPairs = measurePairs(4);
+  for (let i: number = 0; i < 2; ++i) {
+    assert.equal(twoPairs.settledMap.get(`left-a-${i}`)!.holds, twoPairs.settledMap.get(`right-a-${i}`)!.holds);
+    assert.equal(twoPairs.settledMap.get(`left-a-${i}`)!.folds, twoPairs.settledMap.get(`right-a-${i}`)!.folds);
+    assert.equal(twoPairs.settledMap.get(`left-d-${i}`)!.holds, twoPairs.settledMap.get(`right-d-${i}`)!.holds);
+    assert.equal(twoPairs.settledMap.get(`left-d-${i}`)!.folds, twoPairs.settledMap.get(`right-d-${i}`)!.folds);
+  }
+  assert.ok(
+    fourPairs.triReads <= 2.2 * twoPairs.triReads,
+    `expected linear scaling across N/2N certified pairs: 2=${twoPairs.triReads}, 4=${fourPairs.triReads}`,
+  );
+
+  // Negative control 1: a unilateral cutter forces rejection of reflected settlement reuse
+  // while preserving bit-for-bit parity against independent cold construction.
+  const rightCutter: ILoftComposition.IPart = ball("right-cut", [-24, -6, 0], 2.5);
+  const withCut = measurePairs(2, rightCutter);
+  assert.notEqual(withCut.settledMap.get("left-a-0")!.holds, withCut.settledMap.get("right-a-0")!.holds);
+
+  // Negative control 2: perturbing a controlling width on a far join (which changes `baseOpen`
+  // before box rejection) forces rejection of reflected settlement reuse when asymmetric,
+  // while still reusing `linkVertices` once per shared solid.
+  const sharedA = trackSolid(makeBallSolidAt(24, 0, 4));
+  const sharedD = makeBallSolidAt(29, 0, 3.5);
+  const farLeft: ILoftComposition.IPart = ball("far-left", [90, 0, 0], 4);
+  const farRight: ILoftComposition.IPart = ball("far-right", [-90, 0, 0], 4);
+  const asymWidthTree: ILoftComposition = {
+    type: "union",
+    radius: 4,
+    children: [
+      {
+        type: "union",
+        radius: 12,
+        children: [
+          { type: "part", name: "left-w", solid: sharedA.solid, frame: null, root: 0 },
+          { type: "part", name: "left-dw", solid: sharedD, frame: null, root: 0 },
+          farLeft,
+        ],
+      },
+      {
+        type: "union",
+        radius: 18,
+        children: [
+          { type: "part", name: "right-w", solid: sharedA.solid, frame: mirrorFrame, root: 0 },
+          { type: "part", name: "right-dw", solid: sharedD, frame: mirrorFrame, root: 0 },
+          farRight,
+        ],
+      },
+    ],
+  };
+  const settledAsymWidth = shareLoftSkin(asymWidthTree, false);
+  const coldAsymWidth = shareLoftSkin({
+    ...asymWidthTree,
+    children: [
+      {
+        type: "union",
+        radius: 12,
+        children: [
+          { type: "part", name: "left-w", solid: cloneSolid(sharedA.solid), frame: null, root: 0 },
+          { type: "part", name: "left-dw", solid: cloneSolid(sharedD), frame: null, root: 0 },
+          farLeft,
+        ],
+      },
+      {
+        type: "union",
+        radius: 18,
+        children: [
+          { type: "part", name: "right-w", solid: cloneSolid(sharedA.solid), frame: mirrorFrame, root: 0 },
+          { type: "part", name: "right-dw", solid: cloneSolid(sharedD), frame: mirrorFrame, root: 0 },
+          farRight,
+        ],
+      },
+    ],
+  }, false);
+  const findPart = (node: ILoftComposition, name: string): ILoftComposition.IPart => {
+    if (node.type === "part") return node.name === name ? node : (undefined as never);
+    for (const c of node.children) {
+      const hit = findPart(c, name);
+      if (hit) return hit;
+    }
+    return undefined as never;
+  };
+  const lw = findPart(settledAsymWidth, "left-w");
+  const rw = findPart(settledAsymWidth, "right-w");
+  assert.notEqual(lw.holds, rw.holds);
+  assert.deepEqual(lw.holds, findPart(coldAsymWidth, "left-w").holds);
+  assert.deepEqual(rw.holds, findPart(coldAsymWidth, "right-w").holds);
+});
+
+test("suppresses same-neighbor buriedSteep cliffs and underground hold reactivation across tangent handoffs while preserving steep crossings at two spacings", () => {
+  const buildTube = (
+    name: string,
+    detail: number,
+    ys: readonly number[],
+    radiusAt: (y: number) => number,
+    startY: number,
+    endY: number,
+  ): ILoftComposition.IPart => ({
+    type: "part",
+    name,
+    frame: null,
+    root: 0,
+    solid: prepareLoftSolid({
+      detail,
+      rows: ys.map((y) => {
+        const r: number = radiusAt(y);
+        return Array.from({ length: 24 }, (_, j): AutoMovieVector3Tuple => {
+          const a: number = (Math.PI * j) / 12;
+          return [r * cosBinary64(a), y, r * sinBinary64(a)];
+        });
+      }),
+      start: [0, startY, 0],
+      end: [0, endY, 0],
+    }),
+  });
+
+  for (const detail of [1.0, 2.0]) {
+    // Carrier cylinder of constant radius 10 from y = -24..14.
+    const carrier: ILoftComposition.IPart = buildTube(
+      "carrier",
+      detail,
+      Array.from({ length: 20 }, (_, i) => -24 + 2 * i),
+      () => 10,
+      -26,
+      16,
+    );
+    // Tangent-with-diving-end loft: exposed above y = 0 (r > 10), tangent handoff around y = 0..-4
+    // (radius easing smoothly from 10.6 -> 10.0 -> 9.4), then diving steeply inward underground
+    // at y = -5..-12 (radius dropping rapidly from 9.4 -> 4.0) inside the same carrier.
+    const divingYs: number[] = Array.from({ length: 25 }, (_, i) => -12 + i);
+    const diving: ILoftComposition.IPart = buildTube(
+      "diving",
+      detail,
+      divingYs,
+      (y) => {
+        if (y >= 4) return 10.8;
+        if (y >= -3) {
+          const t: number = (4 - y) / 7;
+          return 10.8 - 1.3 * t;
+        }
+        const d: number = -3 - y;
+        return Math.max(3.5, 9.5 - 0.14 * d * d - 0.18 * d);
+      },
+      -13,
+      14,
+    );
+    const tangentTree: ILoftComposition = {
+      type: "union",
+      radius: 8,
+      children: [carrier, diving],
+    };
+    const settledTangent: ILoftComposition = shareLoftSkin(tangentTree);
+    const divingShares: ReturnType<typeof shares> = shares(tangentTree, "diving");
+
+    // 1. No vertical buriedSteep cliff on transition vertices (just before burying) and
+    //    no underground hold reactivation on the steeply diving buried dome (y in [-10, -5]).
+    const buriedDeep = divingShares.filter(({ at }) => at[1] <= -5 && at[1] >= -10);
+    assert.ok(buriedDeep.length > 0);
+    for (const { at, hold } of buriedDeep) {
+      assert.ok(
+        hold < 0.2,
+        `detail=${detail}: expected no underground hold reactivation on diving dome at y=${at[1]}, got hold=${hold}`,
+      );
+    }
+    // Outside the carrier cylinder beside the buried diving dome (x = 10.1, y = -8, z = 0),
+    // the blended surface must stay near the isolated carrier (distance ~0.1, no phantom cubic bulge < -0.15).
+    const outsideCarrier = readLoftComposition(settledTangent, 10.1, -8, 0)!;
+    assert.ok(
+      outsideCarrier.distance > -0.05,
+      `detail=${detail}: expected no phantom cubic bulge outside carrier at y=-8, got distance=${outsideCarrier.distance}`,
+    );
+
+    // 2. Negative control: genuine 90-degree crossing (radial spoke entering carrier cylinder)
+    //    preserves full hold and full cubic fillet at both spacings.
+    const spoke: ILoftComposition.IPart = {
+      type: "part",
+      name: "spoke",
+      frame: null,
+      root: 0,
+      solid: prepareLoftSolid({
+        detail,
+        rows: Array.from({ length: 13 }, (_, i) => {
+          const x: number = 4 + 1.5 * i;
+          return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+            const a: number = (Math.PI * j) / 8;
+            return [x, 4 * cosBinary64(a), 4 * sinBinary64(a)];
+          });
+        }),
+        start: [3, 0, 0],
+        end: [23, 0, 0],
+      }),
+    };
+    const steepTree: ILoftComposition = {
+      type: "union",
+      radius: 4,
+      children: [carrier, spoke],
+    };
+    const settledSteep: ILoftComposition = shareLoftSkin(steepTree);
+    const filletSample = readLoftComposition(settledSteep, 10.5, 4.5, 0)!;
+    assert.ok(
+      filletSample.distance < 0,
+      `detail=${detail}: expected genuine 90-degree crossing fillet preserved at (10.5, 4.5, 0), got distance=${filletSample.distance}`,
+    );
+  }
+});
+
+test("skips self-guarded sharp difference cutters on the guarded part while preserving cutter reads on sibling parts", () => {
+  const headPart: ILoftComposition.IPart = ball("head", [0, 0, 0], 14);
+  const earPart: ILoftComposition.IPart = ball("ear", [13, 0, 0], 5);
+  const hollowHeadBase: ILoftComposition.IPart = ball("hollow", [11, 0, 0], 4);
+  const hollowEarBase: ILoftComposition.IPart = ball("hollow", [10, 0, 0], 3.5);
+  let hollowReadsTotal: number = 0;
+  let hollowReadsDuringEar: number = 0;
+  const countedHeadHollow: ILoftComposition.IPart = {
+    ...hollowHeadBase,
+    solid: {
+      ...hollowHeadBase.solid,
+      get nodeSlabs(): Float64Array | undefined {
+        ++hollowReadsTotal;
+        return hollowHeadBase.solid.nodeSlabs;
+      },
+    },
+  };
+  const countedEarHollow: ILoftComposition.IPart = {
+    ...hollowEarBase,
+    solid: {
+      ...hollowEarBase.solid,
+      get nodeSlabs(): Float64Array | undefined {
+        ++hollowReadsDuringEar;
+        return hollowEarBase.solid.nodeSlabs;
+      },
+    },
+  };
+  const guardedTree: ILoftComposition = {
+    type: "difference",
+    radius: 0.4,
+    children: [
+      { type: "union", radius: 6, children: [headPart, earPart] },
+      { type: "difference", radius: 0, children: [countedHeadHollow, earPart] },
+    ],
+  };
+  const settledGuarded = shareLoftSkin(guardedTree);
+  const findPart = (node: ILoftComposition, name: string): ILoftComposition.IPart => {
+    if (node.type === "part") return node.name === name ? node : (undefined as never);
+    for (const child of node.children) {
+      const hit = findPart(child, name);
+      if (hit) return hit;
+    }
+    return undefined as never;
+  };
+  // `head` legitimately reads `hollow` to detect vertices carved by the ear hollow.
+  assert.ok(hollowReadsTotal > 0);
+  const earSettledGuarded = findPart(settledGuarded, "ear");
+  const headSettledGuarded = findPart(settledGuarded, "head");
+
+  // With `ear` joined to an overlapping peer at x = 19 (disjoint from `hollowEar` at x <= 13.5),
+  // `ear` enters `readLoftBeside` with buried vertices (`hold < 1`), yet its
+  // self-guarded cutter `difference(0, hollowEar, ear)` must cause ZERO reads of `countedEarHollow`.
+  hollowReadsDuringEar = 0;
+  const isolatedGuardTree: ILoftComposition = {
+    type: "difference",
+    radius: 0.4,
+    children: [
+      { type: "union", radius: 1, children: [earPart, ball("peer", [19, 0, 0], 5)] },
+      { type: "difference", radius: 0, children: [countedEarHollow, earPart] },
+    ],
+  };
+  const isolatedSettled = shareLoftSkin(isolatedGuardTree);
+  assert.equal(hollowReadsDuringEar, 0, `self-guarded cutter caused ${hollowReadsDuringEar} reads on hollow`);
+  const isolatedEar = findPart(isolatedSettled, "ear");
+  assert.ok(isolatedEar.holds!.some((h) => h < 1));
+  // Parity: removing the self-guarded cutter yields bit-identical holds and folds on `ear`.
+  const unguardedSettled = shareLoftSkin({
+    type: "union",
+    radius: 1,
+    children: [earPart, ball("peer", [19, 0, 0], 5)],
+  });
+  assert.deepEqual(isolatedEar.holds, findPart(unguardedSettled, "ear").holds);
+  assert.deepEqual(isolatedEar.folds, findPart(unguardedSettled, "ear").folds);
+  assert.ok(earSettledGuarded.holds!.length > 0 && headSettledGuarded.holds!.length > 0);
+
+  // Real symmetric paired-ear `union` guard (`difference(0, union(hollowL, hollowR), union(earL, earR))`):
+  // `earL` must ALSO skip `countedEarHollow` with ZERO reads and stay bit-identical to unguarded.
+  const reflected = reflectLoftFrame(null);
+  const earRight: ILoftComposition.IPart = { ...earPart, name: "ear.right", frame: reflected };
+  const hollowRight: ILoftComposition.IPart = { ...countedEarHollow, name: "hollow.right", frame: reflected };
+  const peerPart: ILoftComposition.IPart = ball("peer", [19, 0, 0], 5);
+  const peerRight: ILoftComposition.IPart = { ...peerPart, name: "peer.right", frame: reflected };
+  hollowReadsDuringEar = 0;
+  const pairedGuardTree: ILoftComposition = {
+    type: "difference",
+    radius: 0.4,
+    children: [
+      {
+        type: "union",
+        radius: 1,
+        children: [
+          { type: "union", radius: 0, children: [earPart, earRight] },
+          { type: "union", radius: 0, children: [peerPart, peerRight] },
+        ],
+      },
+      {
+        type: "difference",
+        radius: 0,
+        children: [
+          { type: "union", radius: 0, children: [countedEarHollow, hollowRight] },
+          { type: "union", radius: 0, children: [earPart, earRight] },
+        ],
+      },
+    ],
+  };
+  const pairedSettled = shareLoftSkin(pairedGuardTree, true);
+  assert.equal(
+    hollowReadsDuringEar,
+    0,
+    `paired union self-guarded cutter caused ${hollowReadsDuringEar} reads on hollow`,
+  );
+  const pairedEar = findPart(pairedSettled, "ear");
+  assert.deepEqual(pairedEar.holds, isolatedEar.holds);
+  assert.deepEqual(pairedEar.folds, isolatedEar.folds);
 });

@@ -8,7 +8,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
+import type { AutoMovieArchetypeCricketWicket } from "../models/sport/field/AutoMovieArchetypeCricketWicket";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -35,7 +35,7 @@ export function declareCricketWicket(
   const spigot = scaled(0.5, quantity<Dimension>("spigotDiameter"));
   // The outer stumps' places, to either side of the middle one.
   const offset = (side: number): Measure =>
-    scaled(side * 0.5, difference(quantity<Dimension>("width"), diameter));
+    scaled(scaled<Dimension>(side, 0.5), difference(quantity<Dimension>("width"), diameter));
   const stumps = [
     { name: "leftStump", x: offset(-1) },
     { name: "middleStump", x: 0 },
@@ -115,7 +115,7 @@ export function declareCricketWicket(
                 ] as const
               ).map(({ cut, ...round }) => ({
                 ...round,
-                arc: { from: sum(from, cut), to: difference(from + 180, cut) },
+                arc: { from: sum(from, cut), to: difference(sum<Dimension>(from, 180), cut) },
               })),
             },
           }),

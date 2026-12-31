@@ -12,6 +12,7 @@ import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../people/createRegisteredHumanSurvey";
 import { perturbHumanSurvey } from "../people/perturbHumanSurvey";
 import { drawHumanTestHips } from "./drawHumanTestHips";
+import { humanApproximation } from "./humanApproximation";
 import { readHumanSketchHip } from "./readHumanSketchHip";
 
 type Reading = ReturnType<typeof readHumanSketchHip>;
@@ -31,7 +32,7 @@ function survey(person: "child" | "averageWoman" | "largeMan") {
   const body = humanBodyAnatomyResolve(survey.parameters);
   const sketches = drawHumanTestHips(
     joints.value, body, humanHeadAnatomyResolve(survey.parameters, body),
-    survey.parameters.design?.parts, survey.construction.accuracy,
+    survey.parameters.design?.parts, survey.construction.accuracy, survey.parameters.extremities?.legs,
   );
   const measurements: readonly Reading[] = [false, true].flatMap((flip) => {
     const read = (trunk: "same" | "opposite" | "paired") =>
@@ -69,7 +70,7 @@ test.each(["child", "averageWoman", "largeMan"] as const)(
   (person): void => {
     const { measurements, apart, ...asked } = survey(person);
     const { girth, breadth, depth, thigh } = asked;
-    const within = (read: number, wanted: number): boolean => Math.abs(read - wanted) <= Math.max(2, 0.005 * wanted);
+    const within = humanApproximation.size;
     const failures: string[] = [];
     if (!within(thigh[1]!, thigh[0]!)) failures.push(`thigh ${thigh[1]! - thigh[0]!}`);
     for (const { both, station, widest, fold, withoutLeft, withoutRight } of measurements) {

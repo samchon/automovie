@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
+import type { AutoMovieArchetypeSpinningRod } from "../models/props/tool/AutoMovieArchetypeSpinningRod";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
@@ -9,7 +9,6 @@ import { sum } from "../authored-measures/sum";
 import { SPINNING_ROD_BUILD } from "../handheld-accessories/SPINNING_ROD_BUILD";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { bendingRod } from "../object-parts/bendingRod";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -31,14 +30,11 @@ export function declareSpinningRodPart(
   reference: typeof AutoMovieArchetypeSpinningRod.REFERENCE,
 ): IAutoMoviePartAssembly {
   const { length, mass, gripDiameter, crank } = reference;
-  const { spool: _spool, ...build } = SPINNING_ROD_BUILD;
-  const { size, kg } = ownSizes({ ...build, length, mass, gripDiameter, crank }, params, [
-    params.spool,
+  const { size, kg } = ownSizes({ ...SPINNING_ROD_BUILD, length, mass, gripDiameter, crank }, params, [
     params.guides,
     params.handle,
   ]);
-  const spoolDiameter: number = params.spool ?? SPINNING_ROD_BUILD.spool;
-  const spool: number = 0.5 * spoolDiameter;
+  const spool: Measure = scaled<string>(0.5, size.spool);
   const { gripLength, reelDrop, reelHeight, spoolLength } = size;
   const blank: Measure = scaled<string>(0.5, size.blankDiameter);
   const rod: Measure = scaled<string>(0.5, size.reelRod);
@@ -67,6 +63,7 @@ export function declareSpinningRodPart(
     blank,
   );
   return declareObjectPart({
+    groups: upper,
     kg,
     pieces: {
       reel: boxPiece([size.reelWidth, reelHeight, size.reelDepth], {
@@ -86,16 +83,14 @@ export function declareSpinningRodPart(
         at: [sum<string>(wire, spool), spooled[1], back],
       }),
       ...handling.pieces,
-      ...upper.pieces,
       ...handle.pieces,
     },
     components: handle.components,
     moves: {
       ...handling.moves,
       rotor: { type: "hinge", range: "endless", at: spooled, drive: "follower" },
-      ...upper.moves,
     },
-    sites: { ...handling.sites, ...upper.sites, ...handle.sites },
+    sites: { ...handling.sites, ...handle.sites },
     rig: {
       couplings: [
         {
@@ -106,12 +101,14 @@ export function declareSpinningRodPart(
             // One turn of the crank lays the retrieved line round the spool.
             {
               coordinate: { of: "crank" },
-              factor: -(params.retrieve ?? reference.retrieve) / (Math.PI * spoolDiameter),
+              factor: quotient<string>(
+                scaled<string>(-1, params.retrieve ?? reference.retrieve),
+                scaled<string>(Math.PI, size.spool),
+              ),
             },
           ],
           range: { least: 0, most: 0 },
         },
-        ...upper.couplings,
       ],
     },
   });
@@ -119,7 +116,7 @@ export function declareSpinningRodPart(
 
 type Sizes = Readonly<
   Record<
-    Exclude<AutoMovieArchetypeSpinningRod.BuildDimension, "spool"> | "length" | "crank",
+    AutoMovieArchetypeSpinningRod.BuildDimension | "length" | "crank",
     Measure
   >
 >;
@@ -174,21 +171,21 @@ function strung(
   size: Sizes,
   top: Measure,
   leaves: IObjectPart.Point,
-): Required<Pick<IObjectPart, "pieces" | "moves" | "sites">> & {
-  readonly couplings: ReturnType<typeof bendingRod>["couplings"];
-} {
+): readonly IObjectPart.IGroup[] {
   const { length, gripLength, blankDiameter, tipDiameter, guide, guideWire, line } = size;
-  const guides: number = params.guides ?? GUIDES;
+  const count = {
+    name: "guides", value: params.guides ?? GUIDES, least: 1,
+    reason: "The line passes through a guide at the tip.",
+  };
+  const guides = { dimension: "{guide.count}" };
   const blank: Measure = scaled<string>(0.5, blankDiameter);
   const tip: Measure = scaled<string>(0.5, tipDiameter);
   const under: Measure = sum<string>(blank, sum<string>(scaled<string>(0.5, guide), guideWire));
-  const spacing: Measure = scaled<string>(1 / guides, difference<string>(length, top));
+  const spacing: Measure = scaled<string>(quotient<string>(1, guides), difference<string>(length, top));
   const free: Measure = difference<string>(length, gripLength);
-  const heights: Measure[] = Array.from({ length: guides }, (_, index) =>
-    difference<string>(
-      difference<string>(length, scaled<string>(0.5, guideWire)),
-      scaled<string>(guides - 1 - index, spacing),
-    ),
+  const height = (index: Measure) => difference<string>(
+    difference<string>(length, scaled<string>(0.5, guideWire)),
+    scaled<string>(difference<string>(guides, sum<string>(1, index)), spacing),
   );
   const radiusAt = (y: Measure): Measure =>
     difference<string>(
@@ -198,55 +195,76 @@ function strung(
         quotient<string>(difference<string>(y, gripLength), free),
       ),
     );
-  // A link goes from guide to guide, so the line between two of them stays straight on it.
-  const rod = bendingRod("bow", {
-    stations: [
-      { y: gripLength, radius: blank },
-      ...heights.slice(0, -1).map((y) => ({ y, radius: radiusAt(y) })),
-      { y: length, radius: tip },
-    ],
-    ...(params.bow !== undefined ? { bend: { most: params.bow } } : {}),
-    held: true,
-    about: OBJECT_TURNS.Y_TO_NEG_X,
-    more: { matter: "plastic", kgPerM3: MATERIAL_DENSITIES.epoxyGlassFibre },
+  const index = { dimension: "{guide}" };
+  const previous = { dimension: "{guide.previous}" };
+  const y = height(index);
+  const prior = height(previous);
+  const at: IObjectPart.Point = [0, y, scaled<string>(-1, under)];
+  const wire = scaled<string>(0.5, guideWire);
+  const bore = scaled<string>(0.5, guide);
+  const outer = sum<string>(bore, guideWire);
+  const thread = scaled<string>(0.5, line);
+  const on = params.bow === undefined ? undefined : "bow{guide.previous}";
+  const fittings = (from: IObjectPart.Point, carrier?: string): IObjectPart.IGroupBody => ({
+    pieces: {
+      "guide{guide}": turnedPiece([
+        { y: scaled<string>(-1, wire), radius: outer, bore },
+        { y: wire, radius: outer, bore },
+      ], { matter: "steel", at, on: carrier }),
+      "foot{guide}": rodPiece(wire, blank, {
+        matter: "steel", on: carrier,
+        at: [0, y, scaled<string>(-0.5, blank)],
+        turn: OBJECT_TURNS.Y_TO_POS_Z,
+      }),
+      "line{guide}": rodBetween(thread, from, at, { matter: "plastic", on: carrier }),
+    },
   });
-  const pieces: Record<string, IObjectPart.IPiece> = { ...rod.pieces };
-  const thread: Measure = scaled<string>(0.5, line);
-  const ring: Measure = scaled<string>(0.5, guideWire);
-  let from: IObjectPart.Point = leaves;
-  for (const [index, y] of heights.entries()) {
-    const carrier: Pick<IObjectPart.IPlaced, "on"> = rod.carriers[index]!;
-    const at: IObjectPart.Point = [0, y, scaled<string>(-1, under)];
-    const bore: Measure = scaled<string>(0.5, guide);
-    const outer: Measure = sum<string>(bore, guideWire);
-    pieces[`guide${index}`] = turnedPiece(
-      [
-        { y: scaled<string>(-1, ring), radius: outer, bore },
-        { y: ring, radius: outer, bore },
-      ],
-      { matter: "steel", at, ...carrier },
-    );
-    // From the ring in to the blank's axis, wherever the blank has narrowed to.
-    pieces[`foot${index}`] = rodPiece(ring, blank, {
-      matter: "steel",
-      at: [0, y, scaled<string>(-0.5, blank)],
-      turn: OBJECT_TURNS.Y_TO_POS_Z,
-      ...carrier,
-    });
-    pieces[`line${index}`] = rodBetween(thread, from, at, { matter: "plastic", ...carrier });
-    from = at;
-  }
-  return {
-    pieces,
-    moves: rod.moves,
-    couplings: rod.couplings,
-    sites: {
-      tip: {
-        ...rod.carriers.at(-1),
-        at: [0, length, 0],
-        surface: { type: "point" },
-        matter: "plastic",
+  const link = (low: Measure, high: Measure, carrier?: string) => turnedPiece([
+    { y: low, radius: radiusAt(low) },
+    { y: high, radius: radiusAt(high) },
+  ], { on: carrier, matter: "plastic", kgPerM3: MATERIAL_DENSITIES.epoxyGlassFibre });
+  const end = (carrier?: string): IObjectPart.ISite => ({
+    on: carrier, at: [0, length, 0], surface: { type: "point" }, matter: "plastic",
+  });
+  // The first link stays in the grip. Each intermediate guide carries the next hinge.
+  const hinge = (most: Measure): IObjectPart.IMove => ({
+    type: "hinge", at: [0, y, 0], turn: OBJECT_TURNS.Y_TO_NEG_X, range: [0, most],
+  });
+  return [
+    {
+      index: "guide", count,
+      atFirst: fittings(leaves),
+      afterFirst: fittings([0, prior, scaled<string>(-1, under)], on),
+    },
+    {
+      index: "guide", count, extra: -1,
+      empty: { pieces: { bowLink0: link(gripLength, length) }, sites: { tip: end() } },
+      atFirst: {
+        pieces: { bowLink0: link(gripLength, y) },
+        ...(params.bow === undefined ? {} : {
+          moves: { bow0: { ...hinge(params.bow), control: "bow" } },
+        }),
+      },
+      afterFirst: {
+        pieces: { "bowLink{guide}": link(prior, y, on) },
+        ...(params.bow === undefined ? {} : {
+          moves: { "bow{guide}": { ...hinge(params.bow), drive: "follower", on } },
+          rig: {
+            couplings: [{
+              type: "sum", id: "bow{guide}Follows",
+              terms: [
+                { coordinate: { of: "bow{guide}" }, factor: 1 },
+                { coordinate: { of: "bow0" }, factor: -1 },
+              ],
+              range: { least: 0, most: 0 },
+            }],
+          },
+        }),
+      },
+      atLast: {
+        pieces: { "bowLink{guide.next}": link(y, length, params.bow === undefined ? undefined : "bow{guide}") },
+        sites: { tip: end(params.bow === undefined ? undefined : "bow{guide}") },
       },
     },
-  };
+  ];
 }

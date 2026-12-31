@@ -3,6 +3,7 @@ import type {
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionFrameRate,
+  IAutoMovieProductionReader,
   IAutoMovieRenderSpec,
   IAutoMovieTrackSeed,
 } from "@automovie/interface";
@@ -41,6 +42,13 @@ export interface IAutoMovieRenderDrawnVideoProps {
    * silent.
    */
   silent?: boolean;
+  /**
+   * Optional compiled production reader supplying live staged body poses, shot
+   * cameras across cuts, and environment sites for resolving sound sources when
+   * mixing in-process (`#8847`, `#9001`). When omitted, any browser-prepared
+   * `session.subject.soundSourcePreparation` is forwarded instead.
+   */
+  production?: IAutoMovieProductionReader | undefined;
   /**
    * Run FFmpeg on the written frame files with the arguments and completed draw
    * record. A host gives either this or `streamEncode`, which wins over it.

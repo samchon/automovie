@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -75,6 +75,7 @@ export function declareCartHarnessShafts(floor: string): ICartForm {
       // The bar joins the shafts' ends, and its stay the middle of the single tree.
       { parts: ["shaft-left", "shaft-right", "bar", "stay", "single-tree"], depth: radius },
     ],
+    pairs: [["leftTrace", "rightTrace"], ["leftLineGrip", "rightLineGrip"]],
     sites: [
       { id: "coupling", at: placeCart(0, tug, coupling) },
       {

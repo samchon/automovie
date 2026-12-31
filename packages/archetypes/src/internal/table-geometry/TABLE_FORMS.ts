@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 
 /** The parts of each table that has a name. */
 export const TABLE_FORMS: Readonly<

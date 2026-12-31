@@ -15,17 +15,15 @@ import { readFfmpegText } from "../ffmpeg/readFfmpegText";
  * @throws When the log lists no input stream or skips an index.
  */
 export function readDeliveryStreams(log: string): IDeliveryStream[] {
-  const lines: string[] = readFfmpegText(log).split(/\r?\n/u);
-  const first: number = lines.findIndex((line: string): boolean =>
-    line.startsWith("Input #0,"),
-  );
-  const rest: string[] = first === -1 ? [] : lines.slice(first);
-  const last: number = rest.findIndex(
-    (line: string): boolean =>
-      line === "Stream mapping:" || line.startsWith("Output #"),
-  );
   const streams: IDeliveryStream[] = [];
-  for (const line of last === -1 ? rest : rest.slice(0, last)) {
+  let input: boolean = false;
+  for (const [raw] of log.matchAll(/[^\r\n]+/gu)) {
+    const line: string = readFfmpegText(raw);
+    if (!input) {
+      input = line.startsWith("Input #0,");
+      continue;
+    }
+    if (line === "Stream mapping:" || line.startsWith("Output #")) break;
     const match: RegExpExecArray | null = STREAM.exec(line);
     if (match === null) continue;
     if (Number(match[1]) !== streams.length)
@@ -45,8 +43,27 @@ type IDeliveryStream = Omit<
 const STREAM: RegExp =
   /^\s+Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: ([A-Za-z]+): (.*)$/u;
 
-/** One fact of a listing: text up to a comma outside brackets. */
-const FACT: RegExp = /(?:\([^)]*\)|\[[^\]]*\]|[^,([])+/gu;
+/** Keep commas inside complete bracketed groups with their stream field. */
+function readFacts(detail: string): string[] {
+  const facts: string[] = [];
+  // An unmatched opener separates fields. Avoid searching the same suffix for each one.
+  const lastRound: number = detail.lastIndexOf(")");
+  const lastSquare: number = detail.lastIndexOf("]");
+  let start: number = 0;
+  for (let i: number = 0; i < detail.length; ++i) {
+    const character: string = detail[i]!;
+    if (character === "(" && i < lastRound) {
+      i = detail.indexOf(")", i + 1);
+    } else if (character === "[" && i < lastSquare) {
+      i = detail.indexOf("]", i + 1);
+    } else if (character === "," || character === "(" || character === "[") {
+      if (start < i) facts.push(detail.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  if (start < detail.length) facts.push(detail.slice(start).trim());
+  return facts;
+}
 
 /** Layouts whose name does not count the channels. */
 const NAMED_LAYOUTS: Readonly<Record<string, number>> = {
@@ -61,9 +78,7 @@ const NAMED_LAYOUTS: Readonly<Record<string, number>> = {
 };
 
 function readStream(kind: string, detail: string): IDeliveryStream {
-  const facts: string[] = (detail.match(FACT) ?? []).map(
-    (fact: string): string => fact.trim(),
-  );
+  const facts: string[] = readFacts(detail);
   const stream: IDeliveryStream = {
     codec_type: kind,
     codec_name: /^[^\s(]+/u.exec(facts[0] ?? "")?.[0] ?? "unknown",
@@ -72,13 +87,15 @@ function readStream(kind: string, detail: string): IDeliveryStream {
     const picture: RegExpExecArray | null = /^([^\s(]+)(?:\(([^)]*)\))?/u.exec(
       facts[1] ?? "",
     );
-    const size: RegExpExecArray | undefined = facts
-      .map((fact: string): RegExpExecArray | null => /^(\d+)x(\d+)(?=\s|$)/u.exec(fact))
-      .find((found: RegExpExecArray | null): found is RegExpExecArray => found !== null);
+    let size: RegExpExecArray | null = null;
+    for (const fact of facts) {
+      size = /^(\d+)x(\d+)(?=\s|$)/u.exec(fact);
+      if (size !== null) break;
+    }
     return {
       ...stream,
       ...(picture === null ? {} : { pix_fmt: picture[1]! }),
-      ...(size === undefined
+      ...(size === null
         ? {}
         : { width: Number(size[1]), height: Number(size[2]) }),
       ...readColour(picture?.[2]?.split(", ") ?? []),

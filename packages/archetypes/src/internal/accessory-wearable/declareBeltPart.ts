@@ -5,22 +5,27 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import type { AutoMovieArchetypeAccessoryWearable } from "../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { turnedForm } from "../detail-forms/turnedForm";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
+import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { BELT_BUCKLE } from "./BELT_BUCKLE";
 import { BELT_COLORS } from "./BELT_COLORS";
 import { BELT_DRESS } from "./BELT_DRESS";
 import { BELT_LOOP } from "./BELT_LOOP";
 import { BELT_TONGUE } from "./BELT_TONGUE";
+import { beltClosure } from "./beltClosure";
+import { beltDraw } from "./beltDraw";
 
 type Measure = IObjectPart.Measure;
 
@@ -51,18 +56,24 @@ export function declareBeltPart(
     params.buckle,
     params.loop,
     params.tongue,
+    params.waist,
   ]);
   const { bar, round } = { ...BELT_BUCKLE, ...params.buckle };
   const loop = { ...BELT_LOOP, ...params.loop };
   const tongue = { ...BELT_TONGUE, ...params.tongue };
   const colors = { ...BELT_COLORS, ...params.colors };
-  const { length, width, buckleWidth, thickness, pinTravel } = size;
+  const { waist } = params;
+  const length: Measure = { dimension: "length" };
+  const width: Measure = { dimension: "width" };
+  const buckleWidth: Measure = { dimension: "buckleWidth" };
+  const thickness: Measure = { dimension: "thickness" };
+  const pinTravel: Measure = { dimension: "pinTravel" };
 
   const halfW: Measure = times(0.5, width);
   const west: Measure = times(-0.5, length);
   const frame: Measure = times(0.5, length);
   const buckleX: Measure = less(frame, times(0.5, buckleWidth));
-  const east: Measure = plus(less(frame, buckleWidth), times(0.5 * bar, thickness));
+  const east: Measure = plus(less(frame, buckleWidth), times(scaled<never>(0.5, bar), thickness));
   const keeperX: Measure = less(east, times(loop.behind, buckleWidth));
   const side: Measure = plus(halfW, thickness);
   const lyingY: Measure = times(1.5, thickness);
@@ -80,7 +91,7 @@ export function declareBeltPart(
   ];
 
   const halfBuckle: Measure = times(0.5, buckleWidth);
-  const outerR: Measure = times(round + bar, thickness);
+  const outerR: Measure = times(sum<never>(round, bar), thickness);
   const innerR: Measure = times(round, thickness);
   const centre: Measure = less(halfBuckle, outerR);
   const ring = (
@@ -90,16 +101,18 @@ export function declareBeltPart(
       center: { x: times(x, centre), y: times(y, centre) },
       radii: { x: radius, y: radius },
       from,
-      to: from + 90,
+      to: sum<never>(from, 90),
       segments: 4,
     }));
 
-  const room =
-    typeof params.waist === "number"
-      ? { breadth: params.waist / Math.PI, depth: params.waist / Math.PI }
-      : params.waist;
-
-  return declareObjectPart({
+  const closure = waist !== undefined && params.sheet === undefined
+    ? beltClosure<string>(east, west, { dimension: "breadth" }, { dimension: "depth" }, thickness)
+    : undefined;
+  const belt = declareObjectPart({
+    ...(closure && {
+      bends: [{ form: "free", part: "strap", bend: closure.bend }],
+      rig: closure.rig,
+    }),
     kg,
     pieces: dressPieces(
       {
@@ -107,14 +120,23 @@ export function declareBeltPart(
           shape: {
             type: "loft",
             outer: [
-              across(west, times(0.5 * tongue.tip, width)),
+              across(west, times(scaled<never>(0.5, tongue.tip), width)),
               across(plus(west, times(tongue.taper, width)), halfW),
               across(east, halfW),
             ],
           },
           matter: "leather",
-          volume: product<string>(less(east, west), width, thickness),
           color: colors.leather,
+          at: [east, times(0.5, thickness), 0],
+          mount: [east, times(0.5, thickness), 0],
+          sites: {
+            tongueTip: {
+              at: [west, times(0.5, thickness), 0],
+              facing: { out: [-1, 0, 0], along: [0, 0, 1] },
+              surface: { type: "span", length: times(tongue.tip, width), radius: times(0.5, thickness) },
+              matter: "leather",
+            },
+          },
           ...(params.sheet !== undefined
             ? { yields: { type: "sheet", along: "x", ...params.sheet } }
             : {}),
@@ -127,7 +149,6 @@ export function declareBeltPart(
             depth: thickness,
           },
           matter: "steel",
-          volume: product<string>(4, buckleWidth, times(bar, thickness), thickness),
           color: colors.metal,
           at: [buckleX, times(0.5, thickness), 0],
           turn: tilted("x", 90),
@@ -162,14 +183,17 @@ export function declareBeltPart(
             depth: times(loop.width, thickness),
           },
           matter: "leather",
-          volume: product<string>(
-            times(2, plus(width, times(loop.height, thickness))),
-            thickness,
-            times(loop.width, thickness),
-          ),
           color: colors.leather,
           at: [keeperX, 0, 0],
           turn: tilted("y", 90),
+          sites: {
+            strapLoops: {
+              at: [0, times(scaled<never>(0.5, loop.height), thickness), 0],
+              facing: { out: [0, 0, -1], along: [-1, 0, 0] },
+              surface: { type: "point" },
+              matter: "leather",
+            },
+          },
         },
       },
       BELT_DRESS,
@@ -185,7 +209,7 @@ export function declareBeltPart(
     sites: {
       buckle: {
         at: [buckleX, times(0.5, thickness), 0],
-        turn: OBJECT_TURNS.Y_TO_POS_X,
+        turn: OBJECT_TURNS.UPRIGHT_FACING_POS_X,
         surface: { type: "span", length: buckleWidth, radius: times(0.5, buckleWidth) },
         matter: "steel",
       },
@@ -195,20 +219,8 @@ export function declareBeltPart(
         surface: { type: "span", length: thickness, radius: times(0.5, thickness) },
         matter: "steel",
       },
-      tongueTip: {
-        at: [west, times(0.5, thickness), 0],
-        turn: OBJECT_TURNS.Y_TO_NEG_X,
-        surface: { type: "span", length: width, radius: times(0.5, thickness) },
-        matter: "leather",
-      },
-      strapLoops: {
-        at: [keeperX, times(0.5 * loop.height, thickness), 0],
-        turn: OBJECT_TURNS.Y_TO_NEG_X,
-        surface: { type: "point" },
-        matter: "leather",
-      },
       wear:
-        room === undefined
+        waist === undefined
           ? {
               at: [0, 0, 0],
               turn: OBJECT_TURNS.Y_TO_NEG_Y,
@@ -216,11 +228,24 @@ export function declareBeltPart(
               matter: "leather",
             }
           : {
-              at: [east, -0.5 * room.depth, 0],
-              turn: OBJECT_TURNS.Y_TO_POS_Z,
+              at: [east, times(-0.5, { dimension: "depth" }), 0],
+              facing: { out: [0, 0, 1], along: [-1, 0, 0] },
               surface: { type: "rectangle", width, depth: width },
               matter: "leather",
             },
+    },
+  });
+  // The assembly owns its mass. The draw controls only the stock and fit.
+  const { mass: _mass, ...limits } = ACCESSORY_LIMITS;
+  return passedOn(belt, {
+    draw: { ...beltDraw(waist, bar, loop, tongue, params.lap), limits },
+    bindings: {
+      width: size.width,
+      thickness: size.thickness,
+      buckleWidth: size.buckleWidth,
+      pinTravel: size.pinTravel,
+      ...(waist === undefined || params.length !== undefined ? { length: size.length } : {}),
+      ...(typeof waist === "object" ? { breadth: waist.breadth, depth: waist.depth } : {}),
     },
   });
 }

@@ -18,6 +18,10 @@ export namespace IHumanSkinNode {
   export interface IRadius {
     readonly share: number;
     readonly of: readonly string[];
+    /** Allow local subdivision of the measuring part's cell at this join. */
+    readonly refine?: true;
+    /** Limit the palm join by the free shaft gaps in order, refining locally to retain the webs. */
+    readonly fingerWebs?: true;
   }
 
   export interface IPair {

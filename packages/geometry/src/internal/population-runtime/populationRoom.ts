@@ -6,10 +6,9 @@ import type {
 import type { IPopulationCourse } from "../population-formation/IPopulationCourse";
 import type { IPopulationPreparedLayouts } from "../population-formation/IPopulationPreparedLayouts";
 import { courseRoom } from "../population-formation/courseRoom";
-import { gridPlaces } from "../population-formation/gridPlaces";
 import { populationCourse } from "../population-formation/populationCourse";
-import { prepareScatter } from "../population-formation/prepareScatter";
-import { strewPlace } from "../population-formation/strewPlace";
+import { prepareGridMask } from "../population-formation/prepareGridMask";
+import { resolveScatterPlace } from "../population-formation/resolveScatterPlace";
 
 /**
  * For how many members a layout has a place of its own. A grid without an outline
@@ -20,44 +19,23 @@ export function populationRoom(
   layout: IAutoMoviePopulationLayout,
   routes: readonly IAutoMovieWorldRoute[],
   prepared?: IPopulationPreparedLayouts,
-  seed?: number,
 ): number {
   switch (layout.kind) {
     case "grid": {
-      let places: number[] | null;
-      if (prepared !== undefined && prepared.grids.has(layout)) {
-        places = prepared.grids.get(layout)!;
-      } else {
-        places = gridPlaces(layout);
-        prepared?.grids.set(layout, places);
-      }
       return (
-        places?.length ??
+        prepareGridMask(layout, prepared)?.count ??
         layout.rows * layout.columns * (layout.layers ?? 1)
       );
     }
     case "explicit":
       return layout.transforms.length;
     case "path": {
-      // The length is the same in every frame.
-      const course: IPopulationCourse | null = populationCourse(
-        layout.along,
-        routes,
-        ({ x, z }) => ({ x, y: 0, z }),
-      );
+      const course: IPopulationCourse | null = prepared?.course === undefined
+        ? populationCourse(layout.along, routes, ({ x, z }) => ({ x, y: 0, z }))
+        : prepared.course(layout.along);
       return course === null ? 0 : courseRoom(layout, course);
     }
-    case "scatter": {
-      if (prepared !== undefined && seed !== undefined) {
-        const cached = prepared.scatters.get(layout);
-        const scatter =
-          cached !== undefined && cached.seed === seed
-            ? cached.scatter
-            : prepareScatter(layout, seed);
-        if (cached === undefined) prepared.scatters.set(layout, { seed, scatter });
-        return scatter === null ? 0 : Infinity;
-      }
-      return strewPlace(layout.over) === null ? 0 : Infinity;
-    }
+    case "scatter":
+      return resolveScatterPlace(layout, prepared) === null ? 0 : Infinity;
   }
 }

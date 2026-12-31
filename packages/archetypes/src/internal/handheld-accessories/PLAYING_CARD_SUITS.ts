@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
+import type { AutoMovieArchetypePlayingCard } from "../models/props/equipment/AutoMovieArchetypePlayingCard";
 
 /** Each suit's sign about its middle, in its own heights, and its colour. */
 export const PLAYING_CARD_SUITS: Readonly<

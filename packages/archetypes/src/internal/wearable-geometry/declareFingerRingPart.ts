@@ -1,8 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
+import type { AutoMovieArchetypeFingerRing } from "../models/props/equipment/AutoMovieArchetypeFingerRing";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -32,7 +33,7 @@ export function declareFingerRingPart(
   const colors = { ...FINGER_RING_COLORS, ...params.colors };
   const { circumference, wire } = size;
   const tube: Measure = times(0.5, wire);
-  const radius: Measure = plus(times(1 / (2 * Math.PI), circumference), tube);
+  const radius: Measure = plus(MEASURE.over(circumference, times(2, Math.PI)), tube);
 
   return declareObjectPart({
     kg,
@@ -43,6 +44,9 @@ export function declareFingerRingPart(
         turn: tilted("x", 90),
         on: "spin",
       }),
+    },
+    rig: {
+      symmetries: sidesAlike([["leftGrip", "rightGrip"]], "x", [{ of: "spin" }]),
     },
     moves: {
       spin: {

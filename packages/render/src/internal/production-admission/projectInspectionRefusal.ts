@@ -1,17 +1,18 @@
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
 /**
- * Preserve every compiler finding and the caller path that requested it.
+ * Preserve every compiler or constraint finding and the caller path that requested it.
  *
  * @param given Whether the request gave a value all the same. Its findings then belong
  *   to the picture and do not stop a delivery.
  */
 export function projectInspectionRefusal(
   check: string,
-  errors: readonly IAutoMovieCompilerFinding[],
+  errors: readonly (IAutoMovieCompilerFinding | IAutoMovieConstraintError)[],
   given: boolean = false,
 ): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
   const findings = errors.map(

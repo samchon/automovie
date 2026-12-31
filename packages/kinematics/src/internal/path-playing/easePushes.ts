@@ -98,7 +98,7 @@ export function easePushes(
     stretches[0]!.from,
     last!.to,
   ];
-  const eases: readonly IEase[] = changes.flatMap((
+  const groups: readonly (readonly IEase[])[] = changes.map((
     { second, value, rate, spin, ahead },
     index,
   ) => {
@@ -123,12 +123,24 @@ export function easePushes(
           ]),
     ].filter(({ from, to, amount }) => to > from && amount.some((one) => one !== 0));
   });
+  // Each change uses at most a quarter of the distance to either
+  // neighbour. Only the value and rate within one group can overlap.
+  let group: number = 0;
   return {
     stretches: stretches.flatMap((stretch) => {
+      const { from, to } = stretch;
+      while (group < groups.length && groups[group]!.every((one) => one.to <= from)) ++group;
+      const eases: IEase[] = [];
+      for (let i = group; i < groups.length; ++i) {
+        const own = groups[i]!;
+        if (own.length && own.every((one) => one.from >= to)) break;
+        for (const one of own)
+          if (one.from < to && one.to > from) eases.push(one);
+      }
       const cuts: readonly number[] = Array.from(new Set([
-        stretch.from, ...eases.flatMap(({ from, to }) => [from, to]).filter((
+        from, ...eases.flatMap(({ from, to }) => [from, to]).filter((
           one,
-        ) => one > stretch.from && one < stretch.to), stretch.to,
+        ) => one > from && one < to), to,
       ])).sort((a, b) => a - b);
       return cuts.slice(1).map((to, index): IPushStretch => {
         const part: IPushStretch = { ...stretch, from: cuts[index]!, to };

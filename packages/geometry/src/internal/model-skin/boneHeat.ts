@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IQuadraticEdge } from "../quadratic-program/IQuadraticEdge";
 import type { IBoneHeat } from "./IBoneHeat";
 import type { IBoneHeatInput } from "./IBoneHeatInput";
+import { prepareHeatBounds } from "./prepareHeatBounds";
 import { solveCoverHeat } from "./solveCoverHeat";
 
 /**
@@ -22,8 +23,8 @@ import { solveCoverHeat } from "./solveCoverHeat";
  * the thickness of a limb. Where a thin limb leaves a thick body, the bones of the body lie
  * much deeper than the limb is thick, and `d` would carry the turn of the limb across the
  * whole body. So `d` counts at a joint no more than the segment that turns there is thick,
- * and may grow by a quarter of the way from the joint. Every vertex reads every joint, so
- * the heat has no step where the nearest bone changes.
+ * and may grow with the way from the joint by the share that the caller states for it. Every
+ * vertex reads every joint, so the heat has no step where the nearest bone changes.
  *
  * `Δ` is the cotangent Laplacian that the paper takes from Meyer et al. 2003. Every row is
  * multiplied by its vertex's area, which makes the system symmetric. The area is a third of
@@ -49,6 +50,20 @@ export function boneHeat(
   const joined: Int32Array = new Int32Array(count);
   for (let i: number = 0; i < count; ++i) joined[i] = i;
 
+  const sliverSq: number = 16 * Number.EPSILON * (16 * Number.EPSILON);
+  const addCotangentEdge = (a: number, b: number, flow: number): void => {
+    const row: number = a < b ? a : b;
+    const column: number = a < b ? b : a;
+    const edgeKey: number = row * count + column;
+    const edge = edges.get(edgeKey);
+    if (edge) edge.value -= flow;
+    else edges.set(edgeKey, { row, column, value: -flow });
+    const fa: number = first(a);
+    const fb: number = first(b);
+    if (fa < fb) joined[fb] = fa;
+    else if (fb < fa) joined[fa] = fb;
+  };
+
   for (let i: number = 0; i < triangles.length; i += 3) {
     const i0: number = triangles[i]!;
     const i1: number = triangles[i + 1]!;
@@ -56,43 +71,51 @@ export function boneHeat(
     const v0: IAutoMovieVector3 = vertices[i0]!;
     const v1: IAutoMovieVector3 = vertices[i1]!;
     const v2: IAutoMovieVector3 = vertices[i2]!;
-    for (let k: number = 0; k < 3; ++k) {
-      // The angle at one corner weighs the edge across from it.
-      const corner: number = k === 0 ? i0 : k === 1 ? i1 : i2;
-      const a: number = k === 0 ? i1 : k === 1 ? i2 : i0;
-      const b: number = k === 0 ? i2 : k === 1 ? i0 : i1;
-      const vc: IAutoMovieVector3 = k === 0 ? v0 : k === 1 ? v1 : v2;
-      const va: IAutoMovieVector3 = k === 0 ? v1 : k === 1 ? v2 : v0;
-      const vb: IAutoMovieVector3 = k === 0 ? v2 : k === 1 ? v0 : v1;
-      const ax: number = va.x -
-        vc.x, ay: number = va.y -
-        vc.y, az: number = va.z -
-        vc.z;
-      const bx: number = vb.x -
-        vc.x, by: number = vb.y -
-        vc.y, bz: number = vb.z -
-        vc.z;
-      const cx: number = ay * bz - az * by;
-      const cy: number = az * bx - ax * bz;
-      const cz: number = ax * by - ay * bx;
-      const twice: number = Math.sqrt(cx * cx + cy * cy + cz * cz);
-      const aa: number = ax * ax + ay * ay + az * az;
-      const bb: number = bx * bx + by * by + bz * bz;
-      // A collinear or zero-area triangle (cross product within binary64 rounding noise) carries no heat.
-      if (twice <= 16 * Number.EPSILON * Math.sqrt(aa * bb)) continue;
-      areas[corner]! += twice / 6;
-      const flow: number = (ax * bx + ay * by + az * bz) / twice / 2;
-      const row: number = a < b ? a : b;
-      const column: number = a < b ? b : a;
-      const edgeKey: number = row * count + column;
-      const edge = edges.get(edgeKey);
-      if (edge) edge.value -= flow;
-      else edges.set(edgeKey, { row, column, value: -flow });
-      const fa: number = first(a);
-      const fb: number = first(b);
-      if (fa < fb) joined[fb] = fa;
-      else if (fb < fa) joined[fa] = fb;
+    const v0x: number = v0.x;
+    const v0y: number = v0.y;
+    const v0z: number = v0.z;
+    const v1x: number = v1.x;
+    const v1y: number = v1.y;
+    const v1z: number = v1.z;
+    const v2x: number = v2.x;
+    const v2y: number = v2.y;
+    const v2z: number = v2.z;
+    const e01x: number = v1x - v0x;
+    const e01y: number = v1y - v0y;
+    const e01z: number = v1z - v0z;
+    const e02x: number = v2x - v0x;
+    const e02y: number = v2y - v0y;
+    const e02z: number = v2z - v0z;
+    const e12x: number = v2x - v1x;
+    const e12y: number = v2y - v1y;
+    const e12z: number = v2z - v1z;
+    const cx: number = e01y * e02z - e01z * e02y;
+    const cy: number = e01z * e02x - e01x * e02z;
+    const cz: number = e01x * e02y - e01y * e02x;
+    const twiceSq: number = cx * cx + cy * cy + cz * cz;
+    const s01: number = e01x * e01x + e01y * e01y + e01z * e01z;
+    const s02: number = e02x * e02x + e02y * e02y + e02z * e02z;
+    const s12: number = e12x * e12x + e12y * e12y + e12z * e12z;
+    const maxProd: number = Math.max(s01 * s02, s01 * s12, s02 * s12);
+    // A collinear or zero-area triangle (cross product within binary64 rounding noise) carries no heat.
+    if (twiceSq > sliverSq * maxProd && twiceSq < Infinity) {
+      // Valid non-degenerate triangle.
+    } else {
+      continue;
     }
+    // Compute triangle area norm once per face and reuse across all three opposite cotangents.
+    const twice: number = Math.sqrt(twiceSq);
+    const sixth: number = twice / 6;
+    const halfInvTwice: number = 0.5 / twice;
+    areas[i0]! += sixth;
+    areas[i1]! += sixth;
+    areas[i2]! += sixth;
+    const flow0: number = (e01x * e02x + e01y * e02y + e01z * e02z) * halfInvTwice;
+    const flow1: number = -(e12x * e01x + e12y * e01y + e12z * e01z) * halfInvTwice;
+    const flow2: number = (e02x * e12x + e02y * e12y + e02z * e12z) * halfInvTwice;
+    addCotangentEdge(i1, i2, flow0);
+    addCotangentEdge(i2, i0, flow1);
+    addCotangentEdge(i0, i1, flow2);
   }
 
   // Pack all bone segments and joints into contiguous typed buffers once.
@@ -132,13 +155,25 @@ export function boneHeat(
   const jointY: Float64Array = new Float64Array(jointCount);
   const jointZ: Float64Array = new Float64Array(jointCount);
   const jointR: Float64Array = new Float64Array(jointCount);
+  const jointGrowth: Float64Array = new Float64Array(jointCount);
   for (let j: number = 0; j < jointCount; ++j) {
     const joint = joints[j]!;
     jointX[j] = joint.at.x;
     jointY[j] = joint.at.y;
     jointZ[j] = joint.at.z;
     jointR[j] = joint.radius;
+    jointGrowth[j] = joint.growth ?? 0;
   }
+
+  const group = 8;
+  const many = count - held.size >= group;
+  const barBound = many && barCount >= 2 * group
+    ? prepareHeatBounds(barFromX, barFromY, barFromZ, { dx: barDx, dy: barDy, dz: barDz })
+    : undefined;
+  const jointBound = many && jointCount >= 2 * group
+    ? prepareHeatBounds(jointX, jointY, jointZ, { radius: jointR, growth: jointGrowth })
+    : undefined;
+  const projected = barBound && new Int32Array(barCount);
 
   /** The first vertex of each piece that has a heated or a held one. */
   const warm: Set<number> = new Set();
@@ -284,7 +319,13 @@ export function boneHeat(
     const vx: number = vertex.x, vy: number = vertex.y, vz: number = vertex.z;
     let minDistSq: number = Infinity;
     let minBar: number = 0;
-    for (let b: number = 0; b < barCount; ++b) {
+    ++stamp;
+    let projectedCount = 0;
+    function project(b: number): void {
+      if (projected) {
+        projected[b] = stamp;
+        wayOrder[projectedCount++] = b;
+      }
       const fx: number = barFromX[b]!, fy: number = barFromY[b]!, fz: number = barFromZ[b]!;
       const lenSq: number = barLenSq[b]!;
       let share: number = 0;
@@ -312,13 +353,19 @@ export function boneHeat(
       wayPx[b] = px;
       wayPy[b] = py;
       wayPz[b] = pz;
-      if (d2 < minDistSq) {
+      if (d2 < minDistSq || (d2 === minDistSq && b < minBar)) {
         minDistSq = d2;
         minBar = b;
       }
     }
 
-    ++stamp;
+    if (barBound)
+      barBound(vx, vy, vz, Infinity, (b) => {
+        project(b);
+        return Math.sqrt(minDistSq) + tolerance;
+      });
+    else for (let b = 0; b < barCount; ++b) project(b);
+
     seenCount = 0;
     let least: number = Infinity;
 
@@ -340,7 +387,12 @@ export function boneHeat(
       seenList[seenCount++] = firstBone;
       const cutoff: number = least + tolerance;
       const cutoffSq: number = cutoff * cutoff * (1 + 4 * Number.EPSILON);
-      for (let b: number = 0; b < barCount; ++b) {
+      // Spatial traversal preserves all inclusive ties, but visibility
+      // callbacks following a visible minimum run in declaration order.
+      const length = barBound ? projectedCount : barCount;
+      if (barBound) wayOrder.subarray(0, length).sort();
+      for (let k = 0; k < length; ++k) {
+        const b = barBound ? wayOrder[k]! : k;
         if (b === minBar) continue;
         const d2: number = wayDistSq[b]!;
         if (d2 > cutoffSq) continue;
@@ -356,6 +408,11 @@ export function boneHeat(
         }
       }
     } else {
+      // A hidden nearest bar supplies no visible cutoff. Restore every
+      // deferred projection before building the ordered visibility heap.
+      if (projected)
+        for (let b = 0; b < barCount; ++b)
+          if (projected[b] !== stamp) project(b);
       // Floyd O(B) bottom-up min-heap ordered by `(wayDistSq[b], b)` (stable tie order),
       // extracting only until the cutoff instead of sorting all B bars.
       let heapSize: number = 0;
@@ -428,14 +485,17 @@ export function boneHeat(
     distance: number,
   ): number {
     let spread: number = distance;
-    for (let j: number = 0; j < jointCount; ++j) {
+    function check(j: number): number {
       const dx: number = vx - jointX[j]!;
       const dy: number = vy - jointY[j]!;
       const dz: number = vz - jointZ[j]!;
       const candidate: number = jointR[j]! +
-        WIDENING * Math.sqrt(dx * dx + dy * dy + dz * dz);
+        jointGrowth[j]! * Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (candidate < spread) spread = candidate;
+      return spread;
     }
+    if (jointBound) jointBound(vx, vy, vz, spread, check);
+    else for (let j = 0; j < jointCount; ++j) check(j);
     // A vertex on no triangle has nobody else to follow, so its heat needs no measure.
     const clamped: number = spread > tolerance ? spread : tolerance;
     return (areas[i]! || 1) / (clamped * clamped);
@@ -485,9 +545,3 @@ function siftDown(
   }
   heap[i] = bar;
 }
-
-/**
- * How much the spread of heat may grow with the way from a joint. Own: at one quarter, the
- * share of a limb falls to a fifth of itself within twice the thickness of the limb.
- */
-const WIDENING: number = 0.25;

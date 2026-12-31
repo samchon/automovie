@@ -1,4 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelReader,
+  IAutoMoviePart,
+  IAutoMoviePartModel,
+} from "@automovie/interface";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -12,6 +17,7 @@ import { explainArchetypeFaults } from "./explainArchetypeFaults";
 import { listArchetypeFaults } from "./listArchetypeFaults";
 import { readArchetypeMeasure } from "./readArchetypeMeasure";
 import { readCaseState } from "./readCaseState";
+import { asPartCase } from "./asPartCase";
 
 /**
  * Compile one case, inspect the model and read its promises. A faulty case is
@@ -23,7 +29,8 @@ export function checkArchetypeCase(
   one: IArchetypeCase,
   compiler: Pick<AutoMovieCompiler, "model"> = archetypeFamilyCompiler,
 ): string[] {
-  const declaration: IAutoMovieModelDeclaration = one.create();
+  const declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel =
+    declaredCase(one.create());
   const built = compiler.model.compile(declaration);
   const publication =
     one.faults === undefined ? requireArchetypeFixture(built) : built.value;
@@ -75,7 +82,7 @@ function compareFaults(
     readonly reason: string;
     readonly segments: readonly (string | number)[];
   }[],
-  declaration: IAutoMovieModelDeclaration,
+  declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel,
 ): string[] {
   if (found.length === 0) return ["the model names no fault"];
   if (expected === true) return [];
@@ -100,7 +107,7 @@ function compareFaults(
 
 /** The ids of the declared entries a finding's path runs through. */
 function listPassedIds(
-  declaration: IAutoMovieModelDeclaration,
+  declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel,
   segments: readonly (string | number)[],
 ): string[] {
   const ids: string[] = [];
@@ -165,6 +172,22 @@ function requestedTables(
         break;
     }
   }
+}
+
+function declaredCase(
+  built: IAutoMovieModelDeclaration | IAutoMoviePartModel | IAutoMoviePart,
+): IAutoMovieModelDeclaration | IAutoMoviePartModel {
+  if (
+    typeof built === "object" &&
+    built !== null &&
+    "type" in built &&
+    (built.type === "leaf" ||
+      built.type === "frame" ||
+      built.type === "import" ||
+      built.type === "assembly")
+  )
+    return asPartCase("case", built);
+  return built;
 }
 
 function keep(

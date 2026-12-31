@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
 import type { IAutoMoviePartSeamPolicy } from "./IAutoMoviePartSeamPolicy";
 
@@ -16,4 +17,7 @@ export interface IAutoMoviePartSeam {
 
   /** Continuity order and tolerances governing the join. */
   readonly policy: IAutoMoviePartSeamPolicy;
+
+  /** Draw choice conditions gating whether this seam applies. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }

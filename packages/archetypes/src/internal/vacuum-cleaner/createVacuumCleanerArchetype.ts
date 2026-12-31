@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVacuumCleaner } from "../../models/props/household/AutoMovieArchetypeVacuumCleaner";
+import type { AutoMovieArchetypeVacuumCleaner } from "../models/props/household/AutoMovieArchetypeVacuumCleaner";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
@@ -60,16 +60,16 @@ export function createVacuumCleanerArchetype(
   const inset = scaled(form.bevel, headHeight);
   const corner = scaled(form.corner, headHeight);
   const narrowed = difference<Dimension>(halfWidth, inset);
-  const neck = scaled(-form.neckBack, headDepth);
+  const neck = scaled(scaled<never>(-1, form.neckBack), headDepth);
   const axis = sum<Dimension>(headHeight, wandRadius);
   const top = sum<Dimension>(axis, wandLength);
   const rear = difference<Dimension>(neck, reach);
   const crown = sum<Dimension>(top, reach);
   const wheelX = sum<Dimension>(
     halfWidth,
-    scaled(0.5 + form.wheelGap, wheelWidth),
+    scaled(sum<never>(0.5, form.wheelGap), wheelWidth),
   );
-  const knuckle = scaled(form.knuckle / 2, wandDiameter);
+  const knuckle = scaled(scaled<never>(0.5, form.knuckle), wandDiameter);
   const canisterFoot = sum<Dimension>(
     headHeight,
     scaled(form.canisterLift, wandDiameter),
@@ -84,7 +84,7 @@ export function createVacuumCleanerArchetype(
   const housingTop = difference<Dimension>(crown, scaled(0.5, radius));
   const triggerFoot = difference<Dimension>(
     under,
-    scaled(1 + form.triggerHeight, travel),
+    scaled(sum<never>(1, form.triggerHeight), travel),
   );
   const sideParts: Node<IAutoMovieModelElement>[] = SIDES.flatMap(
     ({ name, sign }): Node<IAutoMovieModelElement>[] => [
@@ -104,7 +104,7 @@ export function createVacuumCleanerArchetype(
               inner: scaled(form.wheelBore, wheelRadius),
             },
             {
-              y: scaled(1 - form.wheelBevel, wheelWidth),
+              y: scaled(difference<never>(1, form.wheelBevel), wheelWidth),
               outer: wheelRadius,
               inner: scaled(form.wheelBore, wheelRadius),
             },
@@ -126,7 +126,7 @@ export function createVacuumCleanerArchetype(
           from: {
             part: null,
             offset: {
-              x: scaled(form.axleRoot * sign, halfWidth),
+              x: scaled(scaled<never>(form.axleRoot, sign), halfWidth),
               y: wheelRadius,
               z: neck,
             },
@@ -136,7 +136,7 @@ export function createVacuumCleanerArchetype(
             offset: {
               x: scaled(
                 sign,
-                sum<Dimension>(halfWidth, scaled(1 + form.wheelGap, wheelWidth)),
+                sum<Dimension>(halfWidth, scaled(sum<never>(1, form.wheelGap), wheelWidth)),
               ),
               y: wheelRadius,
               z: neck,
@@ -195,7 +195,7 @@ export function createVacuumCleanerArchetype(
           part: null,
           offset: {
             x: scaled(
-              (form.triggerWidth / 2 + form.triggerGap) * sign,
+              scaled<never>(sum<never>(scaled<never>(0.5, form.triggerWidth), form.triggerGap), sign),
               diameter,
             ),
             y: housingFoot,
@@ -238,22 +238,22 @@ export function createVacuumCleanerArchetype(
         {
           terms: {
             headWidth: 1,
-            headHeight: -2 * (form.bevel + form.corner),
+            headHeight: scaled<never>(-2, sum<never>(form.bevel, form.corner)),
           },
           minimum: 0,
           reason: "The head's cut edges fit its width.",
         },
         {
           terms: {
-            headDepth: 0.5 - form.neckBack,
+            headDepth: difference<never>(0.5, form.neckBack),
             wandDiameter: -0.5,
-            headHeight: -form.bevel,
+            headHeight: scaled<never>(-1, form.bevel),
           },
           minimum: 0,
           reason: "The neck stands on the floor head.",
         },
         {
-          terms: { headHeight: 1, wheelDiameter: -(1 + form.axle) / 2 },
+          terms: { headHeight: 1, wheelDiameter: scaled<never>(-0.5, sum<never>(1, form.axle)) },
           minimum: 0,
           reason: "The axle runs through the head.",
         },
@@ -261,7 +261,7 @@ export function createVacuumCleanerArchetype(
           terms: {
             wandLength: 1,
             canisterHeight: -1,
-            wandDiameter: 0.5 - form.canisterLift,
+            wandDiameter: difference<never>(0.5, form.canisterLift),
           },
           minimum: 0,
           reason: "The canister hangs on the wand.",
@@ -305,7 +305,7 @@ export function createVacuumCleanerArchetype(
               headHeight,
               narrowed,
               difference(
-                scaled((1 + form.roofFront) / 2, halfDepth),
+                scaled(scaled<never>(0.5, sum<never>(1, form.roofFront)), halfDepth),
                 scaled(0.5, inset),
               ),
               corner,
@@ -313,7 +313,7 @@ export function createVacuumCleanerArchetype(
                 x: 0,
                 other: difference(
                   scaled(0.5, inset),
-                  scaled((1 - form.roofFront) / 2, halfDepth),
+                  scaled(scaled<never>(0.5, difference<never>(1, form.roofFront)), halfDepth),
                 ),
               },
             ),
@@ -355,7 +355,7 @@ export function createVacuumCleanerArchetype(
           stations: [
             { y: 0, outer: scaled(form.canisterEdge, canisterRadius) },
             { y: scaled(form.canisterBevel, canisterHeight), outer: canisterRadius },
-            { y: scaled(1 - form.canisterBevel, canisterHeight), outer: canisterRadius },
+            { y: scaled(difference<never>(1, form.canisterBevel), canisterHeight), outer: canisterRadius },
             { y: canisterHeight, outer: scaled(form.canisterEdge, canisterRadius) },
           ],
         },
@@ -437,7 +437,7 @@ export function createVacuumCleanerArchetype(
       // Each rear wheel axle is rooted inside the floor head.
       {
         parts: ["floorHead", "axleLeft", "axleRight"],
-        depth: scaled(1 - form.axleRoot, halfWidth),
+        depth: scaled(difference<never>(1, form.axleRoot), halfWidth),
       },
       // The wand starts on the knuckle axis and carries the canister mount.
       { parts: ["knuckle", "wand", "canisterMount"], depth: wandRadius },

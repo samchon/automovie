@@ -1,4 +1,6 @@
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
@@ -6,12 +8,11 @@ import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRoom } from "./ILooseRoom";
 import type { ILooseWall } from "./ILooseWall";
 import { boundLooseLinks } from "./boundLooseLinks";
-import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
+import { fitBoxTree } from "./fitBoxTree";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { readPairs } from "./readPairs";
 import { readRoom } from "./readRoom";
-import { refitBoxTree } from "./refitBoxTree";
 import { wallOf } from "./wallOf";
 
 /**
@@ -44,14 +45,8 @@ export function readWalls(
     placeLooseLinks(one, places, states, second);
   const solidBoxes: Float64Array =
     sharedSolidBoxes ??
-    boundLooseLinks(one, places, states, second).subarray(0, 6 * solids.length);
-  let solidTree: IBoxTree | null = sharedSolidTree ?? own.solidTreeCache.tree;
-  if (solidTree === null) {
-    solidTree = buildBoxTree(solidBoxes);
-    own.solidTreeCache.tree = solidTree;
-  } else if (sharedSolidTree === undefined) {
-    refitBoxTree(solidTree, solidBoxes);
-  }
+    boundLooseLinks(one, places, states, second, poses, solids.length);
+  const solidTree: IBoxTree = sharedSolidTree ?? fitBoxTree(own.solidTreeCache, solidBoxes);
   const here: Float64Array = new Float64Array(3);
   const box: Float64Array = new Float64Array(6);
   const close: ILoosePair[] = [];
@@ -60,23 +55,25 @@ export function readWalls(
   const walls = own.walls;
   const kinds = meshes.kinds;
   const sparse = room.points;
+  one.work?.debit("operations", activePoints.length);
   for (let i: number = 0; i < activePoints.length; ++i) {
     const point: number = activePoints[i]!;
     const px: number = places[3 * point]!;
     const py: number = places[3 * point + 1]!;
     const pz: number = places[3 * point + 2]!;
-    const reach: number = radii[point]! + near;
-    box[0] = px - reach;
-    box[1] = py - reach;
-    box[2] = pz - reach;
-    box[3] = px + reach;
-    box[4] = py + reach;
-    box[5] = pz + reach;
+    const reach = upperSum(radii[point]!, near);
+    box[0] = lowerSum(px, -reach);
+    box[1] = lowerSum(py, -reach);
+    box[2] = lowerSum(pz, -reach);
+    box[3] = upperSum(px, reach);
+    box[4] = upperSum(py, reach);
+    box[5] = upperSum(pz, reach);
     const matter: number = owners[point]!;
     const matterBase: number = matter * solidCount;
     const pointBase: number = point * solidCount;
     const kind: number = kinds[point]!;
     for (const solid of findBoxes(solidTree, solidBoxes, box, 0)) {
+      one.work?.debit("operations");
       const whole: ILooseWall | undefined = walls.get(matterBase + solid);
       if (whole === undefined) continue;
       const slot: number = pointBase + solid;
@@ -116,11 +113,11 @@ export function readWalls(
     near,
     poses,
   );
+  one.work?.debit("operations", close.length);
   for (let index: number = 0; index < close.length; ++index) {
     const slot: number = close[index]!.slot;
-    const { distance, exact } = readings[index]!;
-    // One that is only bounded may be nearer than it says.
-    const nextGap: number = exact || distance >= near ? distance : -Infinity;
+    // Only the lower endpoint can justify skipping another measurement.
+    const nextGap = readings[index]!.near;
     if (sparse !== undefined) {
       const entry: Float64Array | undefined = sparse.get(slot);
       if (entry !== undefined) entry[0] = nextGap;

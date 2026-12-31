@@ -5,10 +5,10 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
-import { difference as sub } from "../authored-measures/difference";
-import { scaled as mul } from "../authored-measures/scaled";
-import { sum as add } from "../authored-measures/sum";
+import type { AutoMovieArchetypeGarmentStorage } from "../models/furniture/AutoMovieArchetypeGarmentStorage";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { CLOTHES_HANGER_BUILD } from "./CLOTHES_HANGER_BUILD";
@@ -20,26 +20,19 @@ export function createClothesHangerArchetype(
   params: AutoMovieArchetypeGarmentStorage.IClothesHangerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { arm: rows, flat } = { ...CLOTHES_HANGER_BUILD, ...params.build };
+  const { arm: rows, flat, support } = { ...CLOTHES_HANGER_BUILD, ...params.build };
   const painted = { ...GARMENT_STORAGE_COLORS, ...params.colors };
   /** Corners of an arm's section, as shares of its half sizes. */
   const round = [
-    { y: -1, z: -flat.across },
+    { y: -1, z: scaled<Dimension>(-1, flat.across) },
     { y: -1, z: flat.across },
-    { y: -flat.up, z: 1 },
+    { y: scaled<Dimension>(-1, flat.up), z: 1 },
     { y: flat.up, z: 1 },
     { y: 1, z: flat.across },
-    { y: 1, z: -flat.across },
+    { y: 1, z: scaled<Dimension>(-1, flat.across) },
     { y: flat.up, z: -1 },
-    { y: -flat.up, z: -1 },
+    { y: scaled<Dimension>(-1, flat.up), z: -1 },
   ];
-  /** The place on an arm's sections halfway out to its tip. */
-  const next: number = rows.findIndex(({ out }) => out >= 0.5);
-  const before = rows[next - 1];
-  const halfway: number =
-    before === undefined
-      ? 0
-      : next - 1 + (0.5 - before.out) / (rows[next]!.out - before.out);
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -47,17 +40,17 @@ export function createClothesHangerArchetype(
   const hookHeight = { dimension: "hookHeight" } as const;
   const hookWire = { dimension: "hookWire" } as const;
   const hookRadius = { dimension: "hookRadius" } as const;
-  const halfWidth = mul(0.5, width);
-  const barY = mul(0.5, stock);
-  const wireRadius = mul(0.5, hookWire);
-  const jointY = sub(height, hookHeight);
+  const halfWidth = scaled(0.5, width);
+  const barY = scaled(0.5, stock);
+  const wireRadius = scaled(0.5, hookWire);
+  const jointY = difference(height, hookHeight);
   // The neck rises above the joint, bends out to the curl's side and rises into
   // the curl, whose highest point stands over the neck. Each arc ends one step of 15
   // degrees before the next one begins, on whose first point it would end.
-  const curlY = sub(sub(height, hookRadius), wireRadius);
-  const neckY = add(jointY, mul(0.5, hookRadius));
-  const bend = mul(0.5, hookRadius);
-  const rise = mul(0.5, sub(curlY, neckY));
+  const curlY = difference(difference(height, hookRadius), wireRadius);
+  const neckY = sum(jointY, scaled(0.5, hookRadius));
+  const bend = scaled(0.5, hookRadius);
+  const rise = scaled(0.5, difference(curlY, neckY));
 
   const arm = (
     id: string,
@@ -68,15 +61,15 @@ export function createClothesHangerArchetype(
       type: "loft",
       outer: rows.map(({ out, fall, joint, tip }): readonly Point[] =>
         round.map(({ y, z }) => ({
-          x: mul(side * out, halfWidth),
-          y: add(
-            sub(jointY, mul(fall, sub(jointY, barY))),
-            mul(
-              0.5 * y,
-              add(mul(joint, { dimension: "shoulderStock" }), mul(tip, stock)),
+          x: scaled<Dimension>(scaled<Dimension>(side, out), halfWidth),
+          y: sum(
+            difference(jointY, scaled(fall, difference(jointY, barY))),
+            scaled(
+              scaled<Dimension>(0.5, y),
+              sum(scaled(joint, { dimension: "shoulderStock" }), scaled(tip, stock)),
             ),
           ),
-          z: mul(0.5 * z, thickness),
+          z: scaled<Dimension>(scaled<Dimension>(0.5, z), thickness),
         })),
       ),
     },
@@ -90,7 +83,7 @@ export function createClothesHangerArchetype(
     at: {
       part,
       station: {
-        section: halfway,
+        section: sum<Dimension>(support, 0.5),
         angle: 0,
         axes: [
           { x: 0, y: 1, z: 0 },
@@ -118,8 +111,8 @@ export function createClothesHangerArchetype(
         shape: {
           type: "strut",
           radius: barY,
-          from: { part: null, offset: { x: sub(stock, halfWidth), y: barY } },
-          to: { part: null, offset: { x: sub(halfWidth, stock), y: barY } },
+          from: { part: null, offset: { x: difference(stock, halfWidth), y: barY } },
+          to: { part: null, offset: { x: difference(halfWidth, stock), y: barY } },
         },
         color: painted.hanger,
       },
@@ -165,7 +158,7 @@ export function createClothesHangerArchetype(
           part: "hook",
           station: { arc: 2, angle: 90 },
           axes: "model",
-          offset: { y: mul(-1, wireRadius) },
+          offset: { y: scaled(-1, wireRadius) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
@@ -180,7 +173,7 @@ export function createClothesHangerArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         radius: barY,
-        length: sub(width, mul(4, stock)),
+        length: difference(width, scaled(4, stock)),
       },
     ]),
     rig: {

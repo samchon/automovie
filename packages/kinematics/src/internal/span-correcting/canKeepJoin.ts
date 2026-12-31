@@ -51,8 +51,9 @@ export function canKeepJoin(
   const h = pair.end - pair.start;
   const middle = pair.start + h / 2;
   const a = 4 * (to - from - u * h) / (h * h);
-  if (!(h > 0) || !(Math.abs(a) > 0 && Math.abs(a) < Infinity) ||
-      !(pair.start < middle && middle < pair.end) || !known.has(middle)) return false;
+  // Over a very short time the acceleration can pass the range of a number.
+  if (h <= 0 || a === 0 || Math.abs(a) === Infinity ||
+      middle <= pair.start || middle >= pair.end || !known.has(middle)) return false;
   return work.knots.every((knot) => {
     if (known.get(knot.second) !== knot || knot.yields !== undefined || knot.before !== undefined) return false;
     const pose = at(knot);

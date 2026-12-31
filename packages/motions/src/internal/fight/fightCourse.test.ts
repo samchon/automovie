@@ -11,7 +11,7 @@ import { fightCourse } from "./fightCourse";
 const GROUND = onPart("ground", "top");
 const STANCE: fightCourse.IStance = { still: 0.2, loads: 0.25, passes: 0.1, guard: 0.15, length: 0.4, passLift: 0.06, hipsDrop: 0.05 };
 const SWING: Omit<fightCourse.IStruck, "drives" | "faces"> = {
-  winds: 0.3, push: 0.1, sinks: 0.12, lowers: 0.08, settles: 0.4,
+  winds: 0.3, push: 0.1, sinks: 0.12, lowers: 0.08, settles: 0.4, kicks: null,
   hopTimes: { hops: 0.1, swapped: 0.15 }, kickTimes: { bears: 0.3, draws: 0.25, lands: 0.35, stands: 0.2, drawLift: 0.3 },
 };
 type IBlow = Partial<fightCourse.IStruck> & Pick<fightCourse.IStruck, "drives" | "faces">;
@@ -30,7 +30,7 @@ describe("Fighting course", (): void => {
     assert.deepEqual(loads.named[0]?.in, facing(onPart("a", "rightSole")));
     assert.deepEqual(loads.named[0]?.place, { x: 0, z: 0 });
 
-    const kick = courseFor({ drives: 0.18, faces: [-65, -85], kicks: "left" });
+    const kick = courseFor({ drives: 0.18, faces: [-65, -85], kicks: { foot: "left", bears: -30, draws: null } });
     for (const beatName of ["bears", "winds", "drives", "draws"] as const) {
       const beat = kick.beats.find(({ name }) => name === beatName);
       assert.ok(beat !== undefined, `missing ${beatName}`);
@@ -47,10 +47,12 @@ describe("Fighting course", (): void => {
     assert.deepEqual(headings({ drives: 0.15, faces: [180, -240] }), [
       ["winds", "guard", 0, 180], ["drives", "winds", 180, -240], ["settles", "drives", -240, 0],
     ]);
-    const half = sum({ value: -150, factor: 0.5 });
-    assert.deepEqual(headings({ drives: 0.15, faces: [-150, -540], draws: -320, kicks: "right" }), [
-      ["bears", "guard", 0, half], ["winds", "bears", half, -150], ["drives", "winds", -150, -540], ["draws", "drives", -540, -320],
+    const kicks = { foot: "right", bears: -40, draws: -320 } as const;
+    assert.deepEqual(headings({ drives: 0.15, faces: [-150, -540], kicks }), [
+      ["bears", "guard", 0, -40], ["winds", "bears", -40, -150], ["drives", "winds", -150, -540], ["draws", "drives", -540, -320],
     ]);
+    // Without a stated heading the hips are open while the foot is drawn back.
+    assert.deepEqual(headings({ drives: 0.15, faces: [-150, -540], kicks: { ...kicks, draws: null } }).map(([name]) => name), ["bears", "winds", "drives"]);
   });
 
   test("the hips are as low as the stance and the blow state in each beat", (): void => {
@@ -58,7 +60,7 @@ describe("Fighting course", (): void => {
     const depths = (blow: IBlow) => courseFor(blow).beats.flatMap(({ name, root }) => root?.place?.y === undefined ? [] : [[name, root.place.y]]);
     const [guarded, sunk, low] = [STANCE.hipsDrop, SWING.sinks, SWING.lowers].map((value) => leg(sum({ value, factor: -1 })));
     assert.deepEqual(depths({ drives: 0.15, faces: [-5, -14] }), [["guard", guarded], ["winds", sunk], ["drives", low], ["settles", guarded]]);
-    assert.deepEqual(depths({ drives: 0.15, faces: [-15, -65], kicks: "right", switches: true }), [
+    assert.deepEqual(depths({ drives: 0.15, faces: [-15, -65], kicks: { foot: "right", bears: -7.5, draws: null }, switches: true }), [
       ["guard", guarded], ["hops", low], ["swapped", low], ["bears", sunk], ["winds", sunk], ["drives", sunk], ["lands", guarded],
     ]);
   });

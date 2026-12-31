@@ -1,83 +1,105 @@
 import type {
-  IAutoMovieClosestSegmentPoints,
   IAutoMoviePhysicalShapePairContact,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { weldDistance } from "../mesh-topology/weldDistance";
-import type {
-  IPhysicalShapeFrame,
-} from "../physical-shape/frame/IPhysicalShapeFrame";
-import { rotateVector } from "../rotation/quaternion";
-import { closestPointsBetweenSegments } from "../segment-geometry/segmentDistanceOperations";
-import {
-  addScaled,
-  cross,
-  dot,
-  length,
-  scale,
-  subtract,
-} from "../vectors/vector3";
+import type { ISphereSeparationGrid } from "../shape-separation/ISphereSeparationGrid";
+import { boundSphereSeparation } from "../shape-separation/boundSphereSeparation";
+import { roundSeparationGrid } from "../shape-separation/roundSeparationGrid";
+import { sphereSeparationGrid } from "../shape-separation/sphereSeparationGrid";
+import { projectTriangleGrid } from "../triangle-geometry/projectTriangleGrid";
 import type { IRoundContact } from "./IRoundContact";
 
-/**
- * The closed-form contact of two round shapes.
- *
- * Where the cores meet, no direction is nearest: crossing axes take their common
- * perpendicular, turned from the first centre toward the second, and otherwise the
- * first capsule's local X axis, or the first sphere's, which is perpendicular to
- * every capsule axis it lies along.
- */
+const ZERO = new Float64Array(3);
+
+/** Project the round cores before the world translation can round their endpoints together. */
 export function readRoundPair(
   shapeA: IRoundContact,
   shapeB: IRoundContact,
   poseA: IAutoMovieRigidTransform,
   poseB: IAutoMovieRigidTransform,
+  bounds?: { near: number; far: number; distance: number },
 ): IAutoMoviePhysicalShapePairContact {
-  const turned: boolean = shapeA.kind === "sphere" && shapeB.kind === "capsule";
-  const a: IPhysicalShapeFrame = shapeA.frame(poseA);
-  const b: IPhysicalShapeFrame = shapeB.frame(poseB);
-  const [a0, a1]: [IAutoMovieVector3, IAutoMovieVector3] = shapeA.axis(a);
-  const [b0, b1]: [IAutoMovieVector3, IAutoMovieVector3] = shapeB.axis(b);
-  const closest: IAutoMovieClosestSegmentPoints =
-    closestPointsBetweenSegments(a0, a1, b0, b1);
-  let normal: IAutoMovieVector3;
-  // Axes that meet within the rounding of their ends give no direction.
-  const reach: number = Math.max(
-    length(a0),
-    length(a1),
-    length(b0),
-    length(b1),
-  );
-  if (closest.distance > weldDistance(reach))
-    normal = scale(
-      subtract(closest.pointB, closest.pointA),
-      1 / closest.distance,
+  const gap = bounds ?? { near: 0, far: 0, distance: 0 };
+  const witness = new Float64Array(10);
+  const midpoint = { x: 0, y: 0, z: 0 };
+  const a = pack(poseA), b = pack(poseB);
+  const spheres = shapeA.kind === "sphere" && shapeB.kind === "sphere";
+  if (spheres)
+    boundSphereSeparation(
+      a, 0, b, 0, shapeA.offset, 0, shapeB.offset, 0,
+      shapeA.radius, shapeB.radius, gap, undefined, witness,
+      undefined, undefined, Infinity, undefined, undefined, midpoint,
     );
-  else {
-    const spanA: IAutoMovieVector3 = subtract(a1, a0);
-    const spanB: IAutoMovieVector3 = subtract(b1, b0);
-    const common: IAutoMovieVector3 = cross(spanA, spanB);
-    const sine: number = length(common);
-    if (
-      sine > weldDistance(length(spanA) * length(spanB))
-    ) {
-      const toward: number = dot(common, subtract(b.centre, a.centre));
-      normal = scale(
-        common,
-        (toward < 0 ? -1 : 1) / sine,
-      );
-    } else
-      normal = rotateVector(
-        turned ? b.rotation : a.rotation,
-        { x: 1, y: 0, z: 0 },
-      );
+  // Coincident spheres use the first local X axis, including when a
+  // sub-tick offset moves a surface point across a rounding midpoint.
+  if (!spheres || witness[3] === 0) {
+    const placed = sphereSeparationGrid(
+      a, 0, b, 0, ZERO, 0, ZERO, 0, shapeA.radius, shapeB.radius, false,
+      shapeA.offset, shapeB.offset, shapeA.axis, undefined, undefined,
+      shapeA.turns, shapeB.turns, shapeB.axis,
+    );
+    roundSeparationGrid(projectAxes(placed), gap, Infinity, witness, midpoint);
   }
   return {
-    distance: closest.distance - shapeA.radius - shapeB.radius,
-    normal,
-    pointA: addScaled(closest.pointA, normal, shapeA.radius),
-    pointB: addScaled(closest.pointB, normal, -shapeB.radius),
+    distance: gap.distance,
+    midpoint,
+    normal: { x: witness[0]!, y: witness[1]!, z: witness[2]! },
+    pointA: { x: witness[4]!, y: witness[5]!, z: witness[6]! },
+    pointB: { x: witness[7]!, y: witness[8]!, z: witness[9]! },
   };
+}
+
+/** The differences of two segments fill a parallelogram, possibly a segment or a point. */
+function projectAxes(placed: ISphereSeparationGrid): ISphereSeparationGrid {
+  const { grid, scale, radius } = placed;
+  const start = grid.length - 12;
+  const u: bigint[] = [], v: bigint[] = [], query: bigint[] = [];
+  for (let k = 0; k < 3; ++k) {
+    const a = grid[start + k]! - grid[3 + k]!;
+    const b = grid[start + 6 + k]! - grid[6 + k]!;
+    u.push(-2n * a);
+    v.push(2n * b);
+    query.push(grid[3 + k]! - a - grid[6 + k]! + b);
+  }
+  let { s, t, divisor, residual } = projectTriangleGrid([...query, ...u, ...v, 1n]);
+  const first = u.some((x) => x !== 0n);
+  const second = v.some((x) => x !== 0n);
+  if (first && second && residual !== 0n) {
+    const opposite = query.map((x, k) => u[k]! + v[k]! - x);
+    const other = projectTriangleGrid([...opposite, ...u, ...v, 1n]);
+    if (other.residual * divisor < residual * other.divisor) {
+      divisor = other.divisor;
+      residual = other.residual;
+      s = divisor - other.s;
+      t = divisor - other.t;
+    }
+  }
+  const result = { grid, scale, squared: residual * divisor, denominator: divisor, radius: radius * divisor };
+  let direction: bigint[] | undefined;
+  if (residual === 0n) {
+    // Cross the axes in declaration order. A parallel pair takes the
+    // capsule's local X, or the first sphere's X for two points.
+    direction = [
+      u[2]! * v[1]! - u[1]! * v[2]!,
+      u[0]! * v[2]! - u[2]! * v[0]!,
+      u[1]! * v[0]! - u[0]! * v[1]!,
+    ];
+    if (direction.every((x) => x === 0n)) {
+      const useB = !first && second;
+      direction = query.map((_, k) =>
+        grid[start + (useB ? 9 : 3) + k]! - grid[(useB ? 6 : 3) + k]!);
+    }
+  }
+  for (let k = 0; k < 3; ++k) {
+    grid[3 + k] = (grid[3 + k]! + u[k]! / 2n) * divisor - s * u[k]!;
+    grid[6 + k] = (grid[6 + k]! - v[k]! / 2n) * divisor + t * v[k]!;
+  }
+  grid[1] = grid[1]! * divisor;
+  grid[2] = grid[2]! * divisor;
+  return direction ? { ...result, direction } : result;
+}
+
+function pack({ position: p, rotation: q }: IAutoMovieRigidTransform): Float64Array {
+  return Float64Array.of(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
 }

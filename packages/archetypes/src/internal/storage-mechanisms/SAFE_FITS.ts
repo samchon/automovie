@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
+import type { AutoMovieArchetypeSafe } from "../models/furniture/AutoMovieArchetypeSafe";
 
 /** How the door, its frame and the hollow behind it fit in the safe. */
 export const SAFE_FITS: readonly IAutoMovieModelConstraint<AutoMovieArchetypeSafe.Dimension>[] =

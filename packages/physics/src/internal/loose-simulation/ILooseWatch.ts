@@ -14,6 +14,17 @@ export interface ILooseWatch {
   /** Numbers of two edges without a common point, one after the other. */
   readonly edges: Uint32Array;
 
+  /** Lower bounds in metres after full thickness, one per corner or edge pair when reusable. */
+  readonly cornerGaps?: Float64Array;
+  readonly edgeGaps?: Float64Array;
+
+  /** Strict distance rejections in search order, corners before edges. */
+  readonly apart?: {
+    readonly words: readonly number[];
+    readonly way: number;
+    readonly radii: Float64Array;
+  };
+
   /** How far points were from the solids. */
   readonly room: ILooseRoom;
 }

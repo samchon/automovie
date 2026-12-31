@@ -93,6 +93,8 @@ test("a folded polygon skin projects its driven rings independently and clears o
           [0, r, 0, 0, r + 1, 0],
           [r === 1, r === 0],
           40,
+          // Each field ends 5 cm before the hinge, so the two are apart at rest.
+          0.05,
         );
       assert.ok(field);
       return field;
@@ -204,7 +206,7 @@ test("a folded polygon skin projects its driven rings independently and clears o
   }
 });
 
-test("refreshes contact projector on morphDeltas, bone-local rigid transport and radial scaling without HRBF rebake (#5154)", (): void => {
+test("refreshes contact projector on morphDeltas, bone-local rigid transport and radial scaling (#5154)", (): void => {
   function buildContactTubeModel(
     smileShift: number,
     visemeShift: number,
@@ -263,6 +265,8 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
             [0, y0, 0, 0, y0 + 1, 0],
             [r === 1, r === 0],
             40,
+            // Each field ends 5 cm short of the joined end of its segment.
+            0.05,
           );
         assert.ok(field);
         return field;
@@ -397,7 +401,7 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
     morphRef.applyPose(bent);
     compareInstances(liveMorph, morphRef, 1e-6, "contact-morph-deltas");
 
-    // 2. Bone-local rigid transport of spine + region 1 without HRBF re-bake.
+    // 2. Bone-local rigid transport of spine + region 1.
     const rigidGeo: IAutoMovieGeometry = rigidRefModel.parts[0]!.geometry;
     assert.equal(rigidGeo.type, "mesh");
     liveRigid.applyShape({
@@ -417,7 +421,7 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
     rigidRef.applyPose(bent);
     compareInstances(liveRigid, rigidRef, 1e-6, "contact-rigid-transport");
 
-    // 3. Bone-local radial widening + lift without HRBF re-bake: neutral skips
+    // 3. Bone-local radial widening + lift. The neutral pose skips
     //    overlapping work cleanly, bent projects active contact, and neutral
     //    restores the widened shape cleanly.
     const baseGeo: IAutoMovieGeometry = baseModel.parts[0]!.geometry;
@@ -597,6 +601,8 @@ test("keeps a resting skin as it is, and solves it for a morph, strain, a moved 
             [0, r, 0, 0, r + 1, 0],
             [r === 1, r === 0],
             40,
+            // Each field ends 5 cm before the hinge, so the two are apart at rest.
+            0.05,
           );
         assert.ok(field);
         return field;

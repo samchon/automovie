@@ -160,3 +160,55 @@ describe("AutoMovieGeometryPhysicalHullFaces", (): void => {
     }
   });
 });
+
+test("copies and shifts reuse incidence and read each prepared table at most once", () => {
+  const Faces = AutoMovieGeometryPhysicalHullFaces;
+  const by = { x: 1, y: 2, z: 3 };
+  for (const n of [8, 16]) {
+    const points = unitCube(1, by);
+    while (points.length < n) points.push({ ...by });
+    let visits = 0;
+    const source = points.map((p) => ({
+      get x() { ++visits; return p.x; }, get y() { ++visits; return p.y; }, get z() { ++visits; return p.z; },
+    }));
+    for (const extent of [1, 2, 1]) {
+      for (let i = 0; i < 8; ++i) points[i]!.x = by.x + (i < 4 ? -extent : extent);
+      visits = 0;
+      const mirrored = Faces.mirrorX(source);
+      const moved = Faces.shift(source, by);
+      assert.equal(visits, 6 * n);
+      assert.deepEqual(Faces.mirrorX(mirrored), points);
+      const hull = Faces.build(source);
+      const expected = Faces.build(points);
+      assert.equal(hull.vertices.length, 8);
+      let flat = 0, edges = 0;
+      const tracked = new Proxy(hull, { get(target, key, receiver) {
+        if (key === "flat") ++flat;
+        if (key === "edges") ++edges;
+        return Reflect.get(target, key, receiver);
+      } });
+      visits = 0;
+      const copy = Faces.copyHull(tracked);
+      assert.equal(visits, 3 * hull.vertices.length);
+      assert.deepEqual(copy, expected);
+      assert.deepEqual([flat, edges], [0, 0]);
+      visits = 0;
+      const shifted = Faces.shiftHull(tracked, by);
+      assert.ok(flat <= 1 && edges <= 1, JSON.stringify({ flat, edges }));
+      const fresh = Faces.build(moved);
+      assert.deepEqual(shifted.vertices, fresh.vertices);
+      assert.deepEqual(shifted.faces, fresh.faces);
+      assert.deepEqual(shifted.flat, fresh.flat);
+      assert.deepEqual(shifted.edges, fresh.edges);
+      const setup = visits;
+      for (let i = 0; i < n; ++i) {
+        assert.equal(copy.flat, copy.flat);
+        assert.equal(shifted.edges, shifted.edges);
+      }
+      assert.equal(visits, setup);
+      visits = 0;
+      Faces.build(source);
+      assert.ok(visits > 3 * hull.vertices.length);
+    }
+  }
+});

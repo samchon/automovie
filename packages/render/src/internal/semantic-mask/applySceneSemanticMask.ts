@@ -14,11 +14,14 @@ import { keepGuideMaterials } from "../render-modes/keepGuideMaterials";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import type { ISymbolSlot } from "../scene-assembly/ISymbolSlot";
+import { createSymbolSlot } from "../scene-assembly/createSymbolSlot";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IInstanceColorSnapshot } from "./IInstanceColorSnapshot";
 import { maskRoots } from "./maskRoots";
 import { nearestSemanticMaskRoot } from "./nearestSemanticMaskRoot";
+import { readMaskIndex } from "./readMaskIndex";
 import { unresolvedOf } from "./unresolvedOf";
 
 interface ICachedMaskColors {
@@ -31,10 +34,10 @@ interface ICachedMaskColors {
   readonly release: () => void;
 }
 
-const MASK_INSTANCE_COLORS: WeakMap<
+const MASK_INSTANCE_COLORS: ISymbolSlot<
   THREE.Scene,
   Map<THREE.InstancedMesh, ICachedMaskColors>
-> = new WeakMap();
+> = createSymbolSlot("maskInstanceColors");
 
 /**
  * Paint a built scene with its stable semantic palette.
@@ -56,17 +59,7 @@ export function applySceneSemanticMask(
     maskRoots(props);
   const unresolved: string[] = unresolvedOf(mask, roots);
   // The members of each set by slot, under the id of the entry that owns them.
-  const members: Map<string, Map<number, IAutoMovieSemanticMaskEntry>> = new Map<
-    string,
-    Map<number, IAutoMovieSemanticMaskEntry>
-  >();
-  for (const entry of mask.entries) {
-    if (entry.slot === null || entry.owner === null) continue;
-    const slots: Map<number, IAutoMovieSemanticMaskEntry> = members.get(entry.owner) ??
-      new Map();
-    slots.set(entry.slot.index, entry);
-    members.set(entry.owner, slots);
-  }
+  const { members } = readMaskIndex(mask);
 
   // Fog, image lighting/background and visible helpers can overwrite a palette identity. Suspend their borrowed fields during installation and restore their actual original state for both direct and outer-pass callers.
   const fog: THREE.Scene["fog"] = scene.fog;
@@ -136,7 +129,8 @@ export function applySceneSemanticMask(
         return;
       }
       ++painted;
-      const owned: Map<number, IAutoMovieSemanticMaskEntry> | undefined = members.get(entry.id);
+      const owned: ReadonlyMap<number, IAutoMovieSemanticMaskEntry> | undefined =
+        members.get(entry.id);
       if (owned === undefined || !isInstancedMesh(mesh)) {
         mesh.material = materialOf(mesh, entry.color);
         return;

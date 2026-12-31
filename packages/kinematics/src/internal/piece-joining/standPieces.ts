@@ -31,6 +31,10 @@ export function standPieces(
     staging,
   });
   findingsOf(starts).forEach((finding) => passes.tell(finding));
+  const byBody = new Map<number, IAutoMovieResolvedPose.IBody>();
+  if (starts.success)
+    for (const one of starts.value.bodies)
+      if (!byBody.has(one.body)) byBody.set(one.body, one);
   return standParted(staging, staging.bodies.flatMap(
     ({ from, to, start }, body): readonly IAutoMovieResolvedPieces[] => {
       if (from === to) return [];
@@ -38,9 +42,7 @@ export function standPieces(
         start: seconds[from]!,
         end: seconds[to]!,
       };
-      const placed: IAutoMovieResolvedPose.IBody | undefined = starts.success
-        ? starts.value.bodies.find((one) => one.body === body)
-        : undefined;
+      const placed = byBody.get(body);
       const { root, values } =
         placed ??
         (start === null

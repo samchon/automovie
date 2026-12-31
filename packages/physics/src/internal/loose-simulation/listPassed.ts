@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ILooseEndAlong } from "./ILooseEndAlong";
 import { solveCubicBetween } from "./solveCubicBetween";
@@ -9,43 +9,68 @@ import { solveCubicBetween } from "./solveCubicBetween";
  */
 export function listPassed(
   { at: { times, coefficients, repeats }, reaches }: ILooseEndAlong,
+  start: number = -Infinity,
+  end: number = Infinity,
 ): readonly number[] {
-  const stops: readonly number[] = reaches.slice(1).map(({ from }) => from);
+  if (reaches.length < 2) return [];
+  const count = repeats?.count ?? 1;
+  const rise = repeats?.rise[0] ?? 0;
+  const low = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, start, "left", count);
+  const high = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, end, "right", count);
   const found: number[] = [];
-  for (let pass: number = 0; pass < (repeats?.count ?? 1); ++pass)
-    for (let piece: number = 0; piece + 1 < times.length; ++piece) {
-      const from: number = Cubic.curveKnotSecond(times, piece, pass);
-      const length: number = times[piece + 1]! - times[piece]!;
-      const rise: number = pass * (repeats?.rise[0] ?? 0);
-      const base: number = 4 * piece;
-      const c0: number = coefficients[base]!;
-      const c1: number = coefficients[base + 1]!;
-      const c2: number = coefficients[base + 2]!;
-      const c3: number = coefficients[base + 3]!;
-      const within: number = Math.max(SHARE_TOLERANCE * length, Number.EPSILON * Math.max(1, Math.abs(from), length));
-      const turns: readonly number[] = [
-        0,
-        ...Cubic.cubicTurns(coefficients, base, 0, length),
-        length,
-      ];
-      for (const [k, begin] of turns.slice(0, -1).entries()) {
-        const end: number = turns[k + 1]!;
-        const first: number = rise + c0 + begin * (c1 + begin * (c2 + begin * c3));
-        const last: number = rise + c0 + end * (c1 + end * (c2 + end * c3));
-        for (const stop of stops) {
-          if (!((first - stop) * (last - stop) <= 0) || first === last)
-            continue;
-          const root: number = solveCubicBetween(
-            [rise + c0 - stop, c1, c2, c3],
-            begin,
-            end,
-            within,
-          );
-          found.push(from + root);
+  // A repeated piece has the same turns every time. Its values at a turn are monotone
+  // in the pass number, so only the passes straddling a cord point need a root.
+  const single = low.pass === high.pass;
+  for (let piece = single ? low.piece : 0; piece <= (single ? high.piece : times.length - 2); ++piece) {
+    const first = low.pass + (piece < low.piece ? 1 : 0);
+    const last = high.pass - (piece > high.piece ? 1 : 0);
+    if (first > last) continue;
+    const length = times[piece + 1]! - times[piece]!;
+    const base = 4 * piece;
+    const c0 = coefficients[base]!;
+    const c1 = coefficients[base + 1]!;
+    const c2 = coefficients[base + 2]!;
+    const c3 = coefficients[base + 3]!;
+    const turns = [0, ...AutoMovieGeometryCubicPieceOperations.cubicTurns(coefficients, base, 0, length), length];
+    const change = (t: number): number => t * (c1 + t * (c2 + t * c3));
+    for (let k = 1; k < turns.length; ++k) {
+      const begin = turns[k - 1]!;
+      const finish = turns[k]!;
+      const a = change(begin);
+      const b = change(finish);
+      if (a === b) continue;
+      const least = (pass: number): number => pass * rise + c0 + Math.min(a, b);
+      const most = (pass: number): number => pass * rise + c0 + Math.max(a, b);
+      const minimum = least(rise < 0 ? last : first);
+      const maximum = most(rise < 0 ? first : last);
+      const from = lower(1, reaches.length, (i) => reaches[i]!.from >= minimum);
+      for (let i = from; i < reaches.length && reaches[i]!.from <= maximum; ++i) {
+        const stop = reaches[i]!.from;
+        const initial = rise === 0 ? first :
+          lower(first, last + 1, (p) => rise < 0 ? least(p) <= stop : most(p) >= stop);
+        for (let pass = initial; pass <= last; ++pass) {
+          const bottom = least(pass);
+          const top = most(pass);
+          if (bottom > stop || top < stop) break;
+          if (bottom === top) continue;
+          const origin = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, piece, pass);
+          const within = Math.max(SHARE_TOLERANCE * length, Number.EPSILON * Math.max(1, Math.abs(origin), length));
+          const second = origin + solveCubicBetween([pass * rise + c0 - stop, c1, c2, c3], begin, finish, within);
+          if (second >= start && second <= end) found.push(second);
         }
       }
     }
+  }
   return found;
+
+  function lower(left: number, right: number, reached: (index: number) => boolean): number {
+    while (left < right) {
+      const mid = left + Math.floor((right - left) / 2);
+      if (reached(mid)) right = mid;
+      else left = mid + 1;
+    }
+    return left;
+  }
 }
 
 /** Dimensionless piece-length tolerance for safeguarded Newton on each monotone sub-span. */

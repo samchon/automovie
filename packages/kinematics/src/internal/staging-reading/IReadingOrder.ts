@@ -6,12 +6,17 @@ export interface IReadingOrder {
   readonly reading: IReading;
 
   /** The least seconds from a moment to every other one, for each moment that was asked about. */
-  readonly distances: Map<number, Float64Array>;
+  readonly distances: Map<number, {
+    readonly values: Float64Array;
+    readonly extra: number[];
+    readonly settled: boolean;
+    durationCount: number;
+  }>;
 
   /** Cached prepared SCC graph for `(moments.length, durations.length)`. */
   prepared?: {
     readonly momentCount: number;
     readonly durationCount: number;
-    readonly run: (source: number) => Float64Array;
+    readonly run: (source: number, unsettled: () => void) => Float64Array;
   };
 }

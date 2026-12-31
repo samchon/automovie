@@ -14,7 +14,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { bounded } from "../../../internal/statement/bounded";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
@@ -62,7 +62,7 @@ function partnerCoat(): IStagedCase {
         id: "puts", from: BEGIN, thing: "jacket", on: collar("b"), arrives: 0.6, clear: 0.05, releases: 0.6, returns: { arrives: 0.6 },
         through: [propAct.comes(onPart("jacket"), collar("b", { y: 0.06, z: -0.12 }), 0.8, propAct.within(15))],
       }),
-      seen.apart(onPart("jacket", "wear"), onPart("b", "chest"), ["puts/contact", "puts/end"], { most: 0.17 }),
+      bodySeen.apart(onPart("jacket", "wear"), onPart("b", "chest"), ["puts/contact", "puts/end"], { most: 0.17 }),
     ],
   });
 }
@@ -86,7 +86,7 @@ function drapes(): IStagedCase {
         through: [propAct.comes(onPart("jacket"), collar("b", { y: 0.12, z: -0.12 }), 0.9, propAct.within(15))],
       }),
       ...SIDES.flatMap((side) => [pats(side), propAct.home(at(`${side} pats/end`), side, 0.6)]),
-      seen.apart(onPart("jacket", "wear"), onPart("b", "chest"), ["puts/contact", "puts/leaves"], { most: 0.17 }),
+      bodySeen.apart(onPart("jacket", "wear"), onPart("b", "chest"), ["puts/contact", "puts/leaves"], { most: 0.17 }),
     ],
   });
 }
@@ -101,7 +101,7 @@ function zips(way: "close" | "open"): IStagedCase {
       // The length of both places runs up, and their last axis to the left.
       propAct.drives({ id: "draws", from: BEGIN, join: propAct.worked(gripOf({ on: onPart("jacket", "zip"), fingers: { x: 0.6, y: 0, z: 0.8 } })), joint: ["jacket", "zip"], arrives: 0.8, values: [[to, 0.9]], lasts: 0.1 }),
       ...propAct.steadies("holds the edge", "left", BEGIN, propAct.worked(gripOf({ side: "left", on: onPart("jacket", "frontLeftEdge"), at: { x: -0.12, y: 0, z: 0 }, fingers: { x: 0.6, y: 0, z: -0.8 } })), 0.8, "draws/end"), propAct.home(at("draws/end"), "right", 0.6),
-      seen.moved(onPart("jacket", "zip"), "draws/contact", "draws/value0", way === "close" ? { least: 0.9 * ZIP } : { most: -0.9 * ZIP }, AXES.up),
+      bodySeen.moved(onPart("jacket", "zip"), "draws/contact", "draws/value0", way === "close" ? { least: 0.9 * ZIP } : { most: -0.9 * ZIP }, AXES.up),
     ],
   });
 }
@@ -115,7 +115,7 @@ function pinched(name: string, left: number): IStagedCase {
       // The place at the collar looks ahead, so the fingers point to the left across it.
       propAct.takes({ id: "takes", from: BEGIN, thing: "jacket", grip: gripOf({ on: onPart("jacket", "grip"), fingers: AXES.left }), lies: null, arrives: 0.4, loads: 0.4 }),
       propAct.keeps("draws", at("takes/lifts"), propAct.comes(onPart("jacket"), collar("a", { x: left }), 0.5, propAct.SQUARE)),
-      seen.moved(onPart("jacket", "grip"), "takes/contact", "draws/arrival", left > 0 ? { least: 0.01 } : { most: -0.01 }, AXES.left),
+      bodySeen.moved(onPart("jacket", "grip"), "takes/contact", "draws/arrival", left > 0 ? { least: 0.01 } : { most: -0.01 }, AXES.left),
     ],
   });
 }
@@ -142,8 +142,8 @@ function sleevesIn(): IStagedCase {
         through: [propAct.comes(onPart("jacket"), collar("a", { y: 0.12, z: -0.04 }), 0.8, propAct.within(25))],
       }),
       threads("right arm", at("puts/end"), "right", "in"), propAct.home(at("right arm/arrival1"), "right", 0.4), threads("left arm", at("right arm/arrival1", 0.4), "left", "in"), propAct.home(at("left arm/arrival1"), "left", 0.4),
-      seen.apart(onPart("jacket", "wear"), onPart("a", "chest"), ["puts/contact", "left arm/arrival1"], { most: 0.17 }),
-      ...SIDES.map((side) => seen.moved(`${side}Palm`, `${side} arm/arrival0`, `${side} arm/arrival1`, { most: limbs.arm(-0.518) }, AXES.up)),
+      bodySeen.apart(onPart("jacket", "wear"), onPart("a", "chest"), ["puts/contact", "left arm/arrival1"], { most: 0.17 }),
+      ...SIDES.map((side) => bodySeen.moved(`${side}Palm`, `${side} arm/arrival0`, `${side} arm/arrival1`, { most: limbs.arm(-0.518) }, AXES.up)),
     ],
   });
 }
@@ -154,7 +154,7 @@ function sleeveOut(): IStagedCase {
     seconds: 3.8, things: () => [inHand.loose(stageJacket())],
     does: () => [
       worn(), threads("goes in", BEGIN, "right", "in"), threads("comes out", at("goes in/arrival1", 0.4), "right", "out"), propAct.home(at("comes out/arrival1"), "right", 0.6),
-      seen.moved("rightPalm", "comes out/arrival0", "comes out/arrival1", { least: limbs.arm(0.518) }, AXES.up),
+      bodySeen.moved("rightPalm", "comes out/arrival0", "comes out/arrival1", { least: limbs.arm(0.518) }, AXES.up),
     ],
   });
 }
@@ -185,7 +185,7 @@ function drawn({ thing, side, from, start, way, grip, seconds: [reach, draw, bac
       // Half way it is on the straight line too.
       through: [propAct.comes(onPart(thing), placed(0.5), draw / 2, propAct.SQUARE)],
     }),
-    seen.moved(onPart(thing), `${takes}/end`, `${puts}/contact`, { least: AutoMovieGeometryMath.hypot(way.x, way.y, way.z) - 0.002 }),
+    bodySeen.moved(onPart(thing), `${takes}/end`, `${puts}/contact`, { least: AutoMovieGeometryMath.hypot(way.x, way.y, way.z) - 0.002 }),
   ];
 }
 

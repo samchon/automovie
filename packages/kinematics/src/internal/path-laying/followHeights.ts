@@ -3,10 +3,12 @@ import {
   AutoMovieGeometryPlanarGeometry,
   AutoMovieGeometrySurfaceGroundOperations,
 } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieStagedCurve, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
+import { withPoseScratch } from "../pose-solve/withPoseScratch";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IWayMetres } from "./IWayMetres";
 import type { IWayPart } from "./IWayPart";
 import { fitSpline } from "./fitSpline";
 import { measureWay } from "./measureWay";
@@ -23,14 +25,30 @@ import { tellWay } from "./tellWay";
  *
  * @param corners Parameters at which the direction may jump. A height bends there as well.
  * @param findings Gets where the way leaves every ground.
+ * @param work Charged the outlines at each place before its height is read, and each spline.
  *
  * @reference [C. de Boor, A Practical Guide to Splines (Springer, rev. ed., 2001), Ch. 4]: piecewise cubic spline interpolation through sampled ground-surface elevation knots.
  */
 export function followHeights(
   place: IWayPart,
+  heights: AutoMovieKinematicsPathLaying.IHeights,
+  corners: readonly number[],
+  findings: StagedFinding[],
+  tolerance: number,
+  work?: IAutoMovieWorkObserver,
+): IWayPart {
+  return withPoseScratch(work, (allocate) =>
+    liftPlace(place, heights, corners, findings, tolerance, work, allocate));
+}
+
+function liftPlace(
+  place: IWayPart,
   { grounds, span }: AutoMovieKinematicsPathLaying.IHeights,
   corners: readonly number[],
   findings: StagedFinding[],
+  tolerance: number,
+  work: IAutoMovieWorkObserver | undefined,
+  allocate: (size: number) => Float64Array,
 ): IWayPart {
   const fields = grounds.map(({ rule, boundary, holes }) => ({
     read: AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround({
@@ -40,19 +58,29 @@ export function followHeights(
       ring.map(({ x, z }) => ({ x, y: z })),
     ),
   }));
+  /** Edges of all outlines, which one place can be compared with. */
+  const edges: number = fields.reduce(
+    (sum, { rings }) => rings.reduce((count, ring) => count + ring.length, sum),
+    0,
+  );
+  const own: Float64Array = allocate(place.coefficients.length);
+  own.set(place.coefficients);
+  const level: Float64Array = allocate(own.length);
+  for (let index: number = 0; index < own.length; ++index)
+    level[index] = Math.floor(index / 4) % 3 === 1 ? 0 : own[index]!;
   const curve: IAutoMovieStagedCurve = {
     kind: "place",
     width: 3,
     times: Float64Array.from(place.times),
-    coefficients: Float64Array.from(place.coefficients, (value, index) =>
-      Math.floor(index / 4) % 3 === 1 ? 0 : value,
-    ),
+    coefficients: level,
   };
-  const metres: Float64Array = measureWay(curve);
-  const own: Float64Array = Float64Array.from(place.coefficients);
+  // The metres only space the reads, so two of them can lie farther apart than asked by no more than
+  // the error of the length. Where the length overflows, the lifted way is refused as well.
+  const { metres }: IWayMetres = measureWay(curve, tolerance, work);
   const spots: ISpot[] = [];
   let left: number | null = null;
   const pass = (piece: number, at: number): void => {
+    work?.debit("operations", 1 + edges);
     const [x, z]: readonly number[] = [0, 2].map((c) =>
       AutoMovieGeometryCubicPieceOperations.cubicValue(
         own,
@@ -110,12 +138,16 @@ export function followHeights(
           bend: null,
           hard: false,
         })),
+        undefined,
+        work,
       ).coefficients,
     );
 
   // Every knot of the level way is one of the heights, so each of its pieces is only cut.
   const { restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
-  const coefficients: Float64Array = new Float64Array(12 * (spots.length - 1));
+  const size: number = 12 * (spots.length - 1);
+  work?.debit("operations", size);
+  const coefficients: Float64Array = allocate(size);
   let piece: number = 0;
   for (let part: number = 0; part < spots.length - 1; ++part) {
     const { at } = spots[part]!;

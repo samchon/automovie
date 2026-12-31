@@ -1,5 +1,7 @@
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieRouteManner } from "./IAutoMovieRouteManner";
 
 /** Shared directed route topology connecting portals across spaces. */
 export interface IAutoMovieEnvironmentRouteGraph {
@@ -47,11 +49,27 @@ export namespace IAutoMovieEnvironmentRouteGraph {
     /** Traversal length in metres, including changes of height. */
     readonly length: number;
 
+    /**
+     * Nominal uninterrupted crossing time for the whole directed link, in
+     * finite, nonnegative seconds on the motion clock. A request overrides
+     * its opening binding, which overrides this value. When all three omit
+     * the duration, the crossing uses the requested interval's length.
+     *
+     * @minimum 0
+     */
+    readonly duration?: number;
+
     /** Directed world centreline with ordered support and clearance changes. */
     readonly sections: readonly IAutoMovieEnvironmentRouteGraph.ISection[];
 
     /** Moving fixture controlling passage, null for an unconditional link. */
     readonly fixtureId: string | null;
+
+    /**
+     * Unit rotation from the departure layer's `+Y` up frame to the arrival
+     * layer's `+Y` up frame. Absent, both layers share the same up direction.
+     */
+    readonly upTurn?: IAutoMovieQuaternion;
   }
 
   export interface ISection {
@@ -65,5 +83,19 @@ export namespace IAutoMovieEnvironmentRouteGraph {
     readonly height: number | null;
     /** Film seconds. Null indicates no static departure gate. */
     readonly availableStart: number | null;
+    /**
+     * Physical support carried along this section (`"floor"`, `"holds"`,
+     * `"fluid"`, `"carrier"`, or `"none"`). Absent defaults to `"carrier"` for
+     * `kind: "carried"` and `"floor"` otherwise.
+     */
+    readonly support?: IAutoMovieRouteManner.Support;
+    /**
+     * Contact sites to resolve on a holds section. Omission or an empty list keeps the fixed points.
+     *
+     * Either every site names a distinct point index or none does. Indexed sites
+     * replace only those points in the direction of travel. Unindexed sites
+     * replace the entire sequence in list order.
+     */
+    readonly sites?: readonly IAutoMovieRouteManner.ISiteRef[];
   }
 }

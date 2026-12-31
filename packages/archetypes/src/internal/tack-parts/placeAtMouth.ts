@@ -1,5 +1,5 @@
 import { pointAgainst } from "../animal-parts/pointAgainst";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import type { ITackBearer } from "./ITackBearer";
 import { placeOnBone } from "./placeOnBone";
@@ -14,11 +14,11 @@ export function placeAtMouth(
   { figure, body }: Pick<ITackBearer, "figure" | "body">,
   aside: IStandingBodies.Measure,
 ): Readonly<Record<"model" | "head", IStandingBodies.Point>> {
-  const mouth: IStandingBodies.Measure = M.times(body.head.mouth, figure.withers);
-  const offset: IStandingBodies.Point = [aside, mouth, M.times(-1, mouth)];
+  const mouth: IStandingBodies.Measure = MEASURE.times(body.head.mouth, figure.withers);
+  const offset: IStandingBodies.Point = [aside, mouth, MEASURE.times(-1, mouth)];
   const [x, y, z] = pointAgainst(figure.head.lean, offset);
   return {
     model: placeOnBone(figure, "head", offset),
-    head: [x, M.plus(figure.head.length, y), z],
+    head: [x, MEASURE.plus(figure.head.length, y), z],
   };
 }

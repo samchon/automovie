@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
+import type { AutoMovieArchetypeDeskTools } from "../models/props/household/AutoMovieArchetypeDeskTools";
 
 /** One desk tool of each kind. The sizes are estimates that an author can state over. */
 export const DESK_TOOLS_REFERENCE: AutoMovieArchetypeDeskTools.IReference = {

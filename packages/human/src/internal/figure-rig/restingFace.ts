@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryPlanarGeometry,
   AutoMovieGeometryRotationOperations,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -26,9 +26,9 @@ export function restingFace(
   ahead: IAutoMovieVector3,
 ): IRestingFace {
   const side: readonly IAutoMovieVector3[] = points.map((point) => ({
-    x: V.dot(point, ahead),
+    x: AutoMovieGeometryVector3.dot(point, ahead),
     y: 0,
-    z: -V.dot(point, down),
+    z: -AutoMovieGeometryVector3.dot(point, down),
   }));
   const outline: readonly IAutoMovieVector3[] = AutoMovieGeometryMath.prepareConvexHull2D()(
     side,
@@ -38,11 +38,11 @@ export function restingFace(
   let start: IAutoMovieVector3 | null = null;
   outline.forEach((from, index): void => {
     // The outline runs counter-clockwise, so its lower edges are those that run ahead.
-    const way: IAutoMovieVector3 = V.subtract(outline[(index + 1) % outline.length]!, from);
-    const length: number = V.length(way);
+    const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(outline[(index + 1) % outline.length]!, from);
+    const length: number = AutoMovieGeometryVector3.length(way);
     if (way.x <= 0 || length <= longest) return;
     longest = length;
-    along = V.scale(way, 1 / length);
+    along = AutoMovieGeometryVector3.scale(way, 1 / length);
     start = from;
   });
   if (along === null || start === null)
@@ -59,22 +59,22 @@ export function restingFace(
   );
   const [least, most] = [Math.min(...touched), Math.max(...touched)];
 
-  const normal: IAutoMovieVector3 = V.add(
-    V.scale(down, forth),
-    V.scale(ahead, rise),
+  const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+    AutoMovieGeometryVector3.scale(down, forth),
+    AutoMovieGeometryVector3.scale(ahead, rise),
   );
-  const front: IAutoMovieVector3 = V.subtract(
-    V.scale(ahead, forth),
-    V.scale(down, rise),
+  const front: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    AutoMovieGeometryVector3.scale(ahead, forth),
+    AutoMovieGeometryVector3.scale(down, rise),
   );
-  const across: IAutoMovieVector3 = V.cross(normal, front);
-  const widths: readonly number[] = points.map((point) => V.dot(point, across));
+  const across: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(normal, front);
+  const widths: readonly number[] = points.map((point) => AutoMovieGeometryVector3.dot(point, across));
   const [left, right] = [Math.min(...widths), Math.max(...widths)];
   return {
     frame: {
-      position: V.add(
-        V.add(V.scale(normal, outward), V.scale(front, (least + most) / 2)),
-        V.scale(across, (left + right) / 2),
+      position: AutoMovieGeometryVector3.add(
+        AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(normal, outward), AutoMovieGeometryVector3.scale(front, (least + most) / 2)),
+        AutoMovieGeometryVector3.scale(across, (left + right) / 2),
       ),
       rotation: AutoMovieGeometryRotationOperations.aimPlane(
         { x: 0, y: 1, z: 0 },

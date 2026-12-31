@@ -6,9 +6,9 @@ import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import type { IPropPieces } from "../stage-prop-parts/IPropPieces";
-import { caughtBy } from "../stage-prop-parts/caughtBy";
+import { caughtUntil } from "../rig-ties/caughtUntil";
 
-const { plus } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /** The density of a cap's copper, kg/m³. */
 const COPPER: number = 8960;
@@ -28,41 +28,41 @@ export function percussionLockPieces(
   lock: Readonly<IPercussionLockSizes>,
   breech: IObjectPart.Measure,
   capped: boolean,
-  freed: number,
+  freed: IObjectPart.Measure,
 ): IPropPieces {
   const { side, nippleHeight, cap } = lock;
-  const at = (x: number, y: number, z: number): IObjectPart.Point => [x, y, plus(breech, z)];
-  const pivot: IObjectPart.Point = at(-side, -lock.pivotDrop, -lock.pivotBack);
-  const head: IObjectPart.Point = at(-side, lock.head, -lock.headBack);
+  const at = (x: IObjectPart.Measure, y: IObjectPart.Measure, z: IObjectPart.Measure): IObjectPart.Point => [x, y, plus(breech, z)];
+  const pivot: IObjectPart.Point = at(times(-1, side), times(-1, lock.pivotDrop), times(-1, lock.pivotBack));
+  const head: IObjectPart.Point = at(times(-1, side), lock.head, times(-1, lock.headBack));
   const spur: IObjectPart.Point = at(
-    -side,
-    lock.head + lock.spurRise,
-    -lock.headBack - lock.spurBack,
+    times(-1, side),
+    plus(lock.head, lock.spurRise),
+    less(times(-1, lock.headBack), lock.spurBack),
   );
-  const top: number = lock.nippleFoot + nippleHeight;
+  const top = plus(lock.nippleFoot, nippleHeight);
   // A cap's closed end stands over the nipple, and the hammer rests on it.
-  const crown: number = capped ? 2 * cap : 0;
-  const bore: number = lock.nipple + 0.5 * cap;
+  const crown = capped ? times(2, cap) : 0;
+  const bore = plus(lock.nipple, times(0.5, cap));
   const steel = { matter: "steel", on: "cock" } as const;
   return {
     pieces: {
       nipple: rodPiece(lock.nipple, nippleHeight, {
         matter: "steel",
-        at: at(-lock.nippleSide, lock.nippleFoot + 0.5 * nippleHeight, lock.nippleAhead),
+        at: at(times(-1, lock.nippleSide), plus(lock.nippleFoot, times(0.5, nippleHeight)), lock.nippleAhead),
       }),
       ...(capped
         ? {
             cap: turnedPiece(
               [
-                { y: -0.5 * nippleHeight, radius: bore + cap, bore },
-                { y: 0, radius: bore + cap, bore },
-                { y: cap, radius: bore + cap },
-                { y: crown, radius: bore + cap },
+                { y: times(-0.5, nippleHeight), radius: plus(bore, cap), bore },
+                { y: 0, radius: plus(bore, cap), bore },
+                { y: cap, radius: plus(bore, cap) },
+                { y: crown, radius: plus(bore, cap) },
               ],
               {
                 matter: "steel",
                 kgPerM3: COPPER,
-                at: at(-lock.nippleSide, top, lock.nippleAhead),
+                at: at(times(-1, lock.nippleSide), top, lock.nippleAhead),
               },
             ),
           }
@@ -70,7 +70,7 @@ export function percussionLockPieces(
       hammer: rodBetween(lock.hammer, pivot, head, steel),
       "hammer-nose": rodBetween(
         lock.hammer,
-        at(-lock.nippleSide, top + crown, lock.nippleAhead),
+        at(times(-1, lock.nippleSide), plus(top, crown), lock.nippleAhead),
         head,
         steel,
       ),
@@ -86,7 +86,7 @@ export function percussionLockPieces(
     },
     sites: {
       nipple: {
-        at: at(-lock.nippleSide, top, lock.nippleAhead),
+        at: at(times(-1, lock.nippleSide), top, lock.nippleAhead),
         surface: { type: "round", radius: lock.nipple },
         matter: "steel",
       },
@@ -94,9 +94,9 @@ export function percussionLockPieces(
       hammer: {
         ...steel,
         at: spur,
-        surface: { type: "span", length: 2 * lock.spur, radius: lock.spur },
+        surface: { type: "span", length: times(2, lock.spur), radius: lock.spur },
       },
     },
-    couplings: [caughtBy("cock", "trigger", freed, [lock.cock])],
+    couplings: [caughtUntil<string>("cock", "trigger", freed, [lock.cock])],
   };
 }

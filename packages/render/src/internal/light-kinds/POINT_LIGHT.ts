@@ -29,10 +29,10 @@ export const POINT_LIGHT: ILightKind<IAutoMoviePointLight, THREE.PointLight> = {
     patterns?: ILightPatternStore,
   ): void => {
     light.distance = declared.range;
-    writeLightPatternSpec(light, declared, Math.PI);
+    const pattern = writeLightPatternSpec(light, declared, Math.PI);
     const store: ILightPatternStore | undefined =
       patterns ?? readSceneLightPatterns(light);
-    if (store !== undefined) bindLightPattern(store, light, declared, Math.PI);
+    if (store !== undefined) bindLightPattern(store, light, pattern, Math.PI);
   },
   caster: (light: THREE.PointLight): THREE.PointLight => light,
   frameShadow: (): boolean => false,

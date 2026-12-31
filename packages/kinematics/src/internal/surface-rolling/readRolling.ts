@@ -18,21 +18,24 @@ export function readRolling({
   if (roller === null) return { success: true, value: null };
   if (typeof roller === "string")
     return refuseWay("AutoMovieKinematicsSurfaceRolling.read", {
-      kind: "unsupported", value: null, expected: "Two surfaces on links, one of which can roll", reason: roller, fix: "Name sites on links on both sides.",
+      kind: "unsupported", value: null, expected: "Two carried surfaces, one of which can roll", reason: roller,
+      fix: "Name sites on links or pin the points that determine the rolling site's position and orientation to one link.",
     }, ["statements", statement]);
   const { pair: { flat, round }, spin, steer, trail, heads, tumbles } = roller;
   if (round.body < 0)
     return { success: true, value: { body: -1, flat: flat.body, coordinates: new Int32Array(0), driven: false, steers: false, heads, tumbles } };
-  const taken: ReadonlySet<number> = new Set(
-    stated.filter((one): boolean => one.body === round.body).map(
-      ({ coordinate }): number => coordinate,
-    ),
-  );
+  const taken = new Set<number>();
+  for (const one of stated) if (one.body === round.body) taken.add(one.coordinate);
+  const asked: number[] = [];
+  if (spin >= 0) asked.push(spin);
+  if (steer >= 0) asked.push(steer);
   const coordinates: readonly number[] = openCoordinates(
     staging.bodies[round.body]!.rig,
-    [spin, steer].filter((one: number): boolean => one >= 0),
+    asked,
     taken,
   );
+  const has = (axis: number): boolean =>
+    axis >= 0 && (coordinates[0] === axis || coordinates[1] === axis);
   return {
     success: true,
     value: {
@@ -41,8 +44,8 @@ export function readRolling({
       coordinates: Int32Array.from(coordinates),
       heads,
       tumbles,
-      driven: spin >= 0 && !coordinates.includes(spin),
-      steers: coordinates.includes(steer) && trail <= staging.staging.tolerance.distance,
+      driven: spin >= 0 && !has(spin),
+      steers: has(steer) && trail <= roller.tolerance.distance,
     },
   };
 }

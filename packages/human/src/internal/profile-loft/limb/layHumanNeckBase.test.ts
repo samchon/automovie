@@ -16,6 +16,18 @@ import { sinkHumanLimb } from "./sinkHumanLimb";
 import { tapeHumanNeckBase } from "./tapeHumanNeckBase";
 import { tapeHumanPlane } from "./tapeHumanPlane";
 
+test("a pinned base preserves the selected throat residual for the whole trunk", () => {
+  const residuals: number[][] = [];
+  layHumanNeckBase(HUMAN_TRUNK_FORM, WAY,
+    { ...BODY, neckBaseCircumference: 0.8 * BODY.neckCircumference },
+    undefined, undefined, undefined, undefined, undefined,
+    (neck, base) => residuals.push([neck, base]),
+  );
+  assert.equal(residuals.length, 1);
+  const [neck, base] = residuals[0]!;
+  assert.ok(neck! <= 1 && base! > 1);
+});
+
 test("a chin clear of the same throat still changes the height of its tape", () => {
   const height = (slope: number) => placeHumanNeckTape(
     { end: [0, 100, 10], way: [0, -slope, -1] },
@@ -33,6 +45,22 @@ const BODY: IAutoMovieHumanBodyMeasures = {
   ...humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS),
   cervicaleHeight: 1405, sideNeckPointHeight: 1395, suprasternaleHeight: 1330, cervicaleForward: -55,
 };
+
+test("the sternum supplies the missing support for the same calipers on either trunk", () => {
+  // A deep front caliper makes the three-point curve turn too sharply.
+  // With the fitted pair removed, the same depth needs the same fold.
+  const { breast, ...bare } = HUMAN_TRUNK_FORM;
+  assert.ok(breast);
+  const fold = (form: IHumanLimbForm, sex: IAutoMovieHumanBodyMeasures["sex"]) =>
+    layHumanNeckBase(form, WAY, { ...BODY, sex, chestDepth: 340 }).swellings.sternalFurrow!;
+  const own = fold(HUMAN_TRUNK_FORM, "female");
+  assert.equal(own.height, HUMAN_TRUNK_FORM.swellings.sternalFurrow!.height);
+  const projected = fold(bare, "male");
+  assert.ok(projected.height > own.height);
+  assert.deepEqual(fold(bare, "female"), projected);
+  assert.deepEqual(fold(HUMAN_TRUNK_FORM, "female"), own);
+});
+
 /** The final skin's budget for a length, in millimetres. */
 const BUDGET: number = 2;
 /** A calliper reads a tenth of a millimetre. */
@@ -78,7 +106,10 @@ const between = (from: number, to: number): number[] =>
 
 describe("layHumanNeckBase", (): void => {
   let fixture: ILaid | undefined;
-  const original = (): ILaid => fixture ??= lay();
+  const original = (): ILaid => {
+    fixture ??= lay();
+    return fixture;
+  };
   afterAll((): void => {
     fixture = undefined;
   });
@@ -282,6 +313,21 @@ describe("layHumanNeckBase", (): void => {
       }));
       assert.ok(Math.abs(girth - body.neckCircumference) <= 0.5, `${girth} for ${body.neckCircumference} at ${height}`);
     }
+  });
+
+  test.each([315, 316, 317, 318, 319, 320])("a narrow collar of %i mm uses the depth left below the chin", (neckBaseCircumference) => {
+    const body = { ...BODY, neckBaseCircumference };
+    const floor = { end: [0, 1430, 98], way: [0, -0.5, -1] } satisfies Parameters<typeof layHumanNeckBase>[4];
+    const told: string[] = [];
+    const form = layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, (measure) => told.push(measure), floor);
+    const tube = prepareHumanLimbTube(form, WAY, AHEAD, body, undefined, undefined, true);
+    assert.deepEqual(told, []);
+    const length = tapeOf({ body, form, tube, told });
+    assert.ok(Math.abs(length - neckBaseCircumference) <= 0.5, String(length));
+    const at = neckOf(form);
+    const side = placeOf(form, "sideNeck");
+    assert.ok(tube.at(at, 0)[0] <= tube.at(side, 0)[0]);
+    assert.ok(tube.at(at, 90)[2] < floor.end[2]);
   });
 
   test("tells of a tape that no breadth reaches and draws the nearest one", (): void => {

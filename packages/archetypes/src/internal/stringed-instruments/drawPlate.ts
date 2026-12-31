@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -106,11 +106,11 @@ export function drawPlate<D extends string>(
     const long = sum(difference(first!.center.y, y), first!.radii.y);
     const side = index === 0 ? 1 : -1;
     const points = F_HOLE.map(([across, up]) =>
-      centred({ x: sum(x, scaled(side * across, wide)), y: sum(y, scaled(up, long)) }));
+      centred({ x: sum(x, scaled(scaled<D>(side, across), wide)), y: sum(y, scaled(up, long)) }));
     return side === 1 ? points : points.reverse();
   });
-  const thickness = raised ? scaled<D>(4 / 3, depth) : depth;
-  return Sketch.group<D>([
+  const thickness = raised ? scaled<D>({ operator: "/", left: 4, right: 3 }, depth) : depth;
+  return AutoMovieArchetypeSketch.group<D>([
     {
       form: outlineForm<D>(
         outer.map(centred),
@@ -118,7 +118,7 @@ export function drawPlate<D extends string>(
         raised ? RAISED : FLAT,
         cuts,
       ),
-      offset: { x: 0, y: middle, z: raised ? scaled(1 / 6, depth) : 0 },
+      offset: { x: 0, y: middle, z: raised ? scaled<D>({ operator: "/", left: 1, right: 6 }, depth) : 0 },
     },
   ]);
 }

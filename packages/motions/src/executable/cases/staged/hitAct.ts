@@ -14,7 +14,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionSport } from "../../../templates/activity/sport/AutoMovieMotionSport";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { limbs } from "./limbs";
 import { propAct } from "./propAct";
@@ -100,9 +100,10 @@ export namespace hitAct {
     const moments = [{ at: turn, from }, { at: contact, from: turn }, { at: over, from: contact }] as const;
     const soon = `${id} soon`;
     return [
-      ...(waits ? [AutoMovieMotionContact.hold({ id: `${struck.body} waits`, location: here(), from: STAGE_START, a: bodyWish.aimed(person, meets, toward), b: struck.frame, lasts: contact, stance: UNSTATED }), seen.moved(struck.frame, STAGE_START.id, `${id}/contact`, { most: 0.01 })] : []),
+      ...(waits ? [AutoMovieMotionContact.hold({ id: `${struck.body} waits`, location: here(), from: STAGE_START, a: bodyWish.aimed(person, meets, toward), b: struck.frame, lasts: contact, stance: UNSTATED }), bodySeen.moved(struck.frame, STAGE_START.id, `${id}/contact`, { most: 0.01 })] : []),
       AutoMovieMotionSport.implementHit({
-        id, location: here(), from, end, target: shifted(bodyWish.spot(person, meets), outside), windup: { type: "place", turn: limbs.metres(subtract(subtract(back, meets), outside), person) }, between: { a: striker, b: { bodies: [struck.body] } }, law: { type: "solid" },
+        // Where the end goes on to gives it its speed.
+        id, location: here(), from, end, target: shifted(bodyWish.spot(person, meets), outside), speed: null, windup: { type: "place", turn: limbs.metres(subtract(subtract(back, meets), outside), person) }, between: { a: striker, b: { bodies: [struck.body] } }, law: { type: "solid" },
         struck: struck.frame, leaves: typeof leaves === "number" ? { type: "speed", in: bodyWish.spot(person, meets), velocity: { linear: scale(toward, leaves) }, speedTolerance: 0.05 * leaves + 0.1 } : { type: "place", ...leaves },
         preparation, delivery, finish, grips, holds: null, goes: null, raises: [], returns, bearings: [], balanced: [], root: null, named: [], free: [],
       }),
@@ -110,8 +111,8 @@ export namespace hitAct {
       ...(stands === undefined ? [] : stands.turns.map((rotation, index) => bodyWish.wish(`${id} stands ${WHEN[index]!}`, stands.part, bodyWish.spot(person, meets, rotation), moments[index]!, NEARLY))),
       ...(chest === undefined ? [] : chest.map((degrees, index) => bodyWish.turns(`${id} chest ${WHEN[index]!}`, person, "chest", moments[index]!, degrees))),
       // It touches at the contact, and goes its way after it.
-      seen.apart(end, struck.frame, `${id}/contact`, { least: struck.radius - 0.02, most: struck.radius + 0.02 }), { ...after(soon, contact, 0.1), location: here() },
-      ...(typeof leaves === "number" ? [seen.moved(struck.frame, `${id}/contact`, soon, { least: 0.08 * leaves - 0.05, most: 0.11 * leaves + 0.06 })] : []),
+      bodySeen.apart(end, struck.frame, `${id}/contact`, { least: struck.radius - 0.02, most: struck.radius + 0.02 }), { ...after(soon, contact, 0.1), location: here() },
+      ...(typeof leaves === "number" ? [bodySeen.moved(struck.frame, `${id}/contact`, soon, { least: 0.08 * leaves - 0.05, most: 0.11 * leaves + 0.06 })] : []),
     ];
   }
 

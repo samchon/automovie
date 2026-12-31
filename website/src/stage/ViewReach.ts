@@ -100,8 +100,12 @@ export namespace ViewReach {
    * @returns The side, metres.
    */
   export function cell(radius: number): number {
-    // The nudge keeps a radius of exactly one power on it.
-    return 10 ** Math.floor(Math.log10(radius) + 1e-9);
+    // A logarithm can round up to the next integer just before a boundary.
+    if (!(radius > 0) || !Number.isFinite(radius)) return radius < 0 ? NaN : radius;
+    const exponent = Math.round(Math.log10(radius));
+    const nearest = Number("1e" + exponent);
+    const cell = nearest <= radius ? nearest : Number("1e" + (exponent - 1));
+    return cell || Number.MIN_VALUE;
   }
 
   /**

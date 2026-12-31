@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
@@ -9,10 +9,13 @@ import type {
 
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
+import { channelOf } from "../joint-keeping/channelOf";
 import type { ICubicEvidence } from "../least-work/ICubicEvidence";
+import { coordinateFreedom } from "../least-work/coordinateFreedom";
 import { cubicAllowance } from "../least-work/cubicAllowance";
 import { cubicDerivative } from "../least-work/cubicDerivative";
 import { looseCoordinates } from "../least-work/looseCoordinates";
+import { rateAllowance } from "../least-work/rateAllowance";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
@@ -42,6 +45,7 @@ type IChoice = IProof | IRefinement;
 /** The checked one-sided limits at a pair of required positions. */
 interface ISegment {
   readonly maximum: number;
+  readonly speed: number;
   readonly from: number;
   readonly leaves: number;
   readonly to: number;
@@ -52,6 +56,7 @@ interface IPolynomial {
   readonly row: ICubicEvidence;
   readonly coefficients: Float64Array;
   readonly maximum: number;
+  readonly speed: number;
 }
 
 // For any future affine acceleration whose endpoint magnitudes are at
@@ -96,6 +101,8 @@ export function prepareAcceleration(
   const refinements: IRefinement[] = [];
   const time: number = staging.staging.tolerance.time;
   const allowance = prepareAccelerationAllowance(schedule.phases, limit.limit.value, time);
+  const speedLimit: number | undefined =
+    coordinateFreedom(rig, coordinate)?.speed ?? channelOf(rig, coordinate)?.speed;
   const additions = movement.added.parts.filter((part) => part.body === body && part.coordinate === coordinate);
   let polynomial: IPolynomial | undefined;
   // Several independent pins can lie within one checked polynomial.
@@ -107,14 +114,34 @@ export function prepareAcceleration(
     const nominal = limit.limit.value + allowed;
     const future = nominal === 0 || nominal === Infinity ? nominal
       : AutoMovieGeometryMath.adjacentFloat64(nominal, true) / (1 - AFFINE_ROUNDING);
+    let speedBound: number = Infinity;
+    if (speedLimit !== undefined) {
+      const speedAllowed: number = rateAllowance(
+        schedule.phases,
+        { start, end: start + seconds },
+        speedLimit,
+        1,
+        time,
+      );
+      const speedNominal: number = speedLimit + speedAllowed;
+      const speedFuture: number = speedNominal === 0 || speedNominal === Infinity
+        ? speedNominal
+        : AutoMovieGeometryMath.adjacentFloat64(speedNominal, true) / (1 - AFFINE_ROUNDING);
+      speedBound = Math.max(
+        speedFuture,
+        speedLimit + cubicAllowance(cubicDerivative(coefficients, 1), seconds, speedAllowed),
+      );
+    }
     polynomial = {
       row, coefficients,
       maximum: Math.max(future, limit.limit.value + cubicAllowance(cubicDerivative(coefficients, 2), seconds, allowed)),
+      speed: speedBound,
     };
     return polynomial;
   };
   let rated: IAccelerationKey | undefined = keys[0]!.rate === null ? undefined : keys[0];
   let across: number = 0;
+  let acrossSpeed: number = 0;
   let previous: ISegment | null = null;
   for (let index: number = 1; index < keys.length; ++index) {
     const right: IAccelerationKey = keys[index]!;
@@ -131,7 +158,7 @@ export function prepareAcceleration(
       (cut < cuts.length && cuts[cut]! <= end) || !own || own.start > start || own.end < end
       ? null
       : continuousMaximum(stretches, stretch, read, left, right);
-    if (fixed && segment !== null) prove(left, right, segment.maximum);
+    if (fixed && segment !== null) prove(left, right, segment.maximum, undefined, true, segment.speed);
     else if ((left.key !== null || right.key !== null || keys.length >= 3) && start < end)
       refinements.push({ type: "refine", start, end, midpoint: false });
 
@@ -140,12 +167,16 @@ export function prepareAcceleration(
     const continuous: boolean = previous !== null && segment !== null &&
       previous.to === segment.from && previous.arrives === segment.leaves;
     if (segment === null || (rated !== left && !continuous)) rated = undefined;
-    else if (rated !== undefined) across = Math.max(across, segment.maximum);
+    else if (rated !== undefined) {
+      across = Math.max(across, segment.maximum);
+      acrossSpeed = Math.max(acrossSpeed, segment.speed);
+    }
     if (right.rate !== null) {
       // A pin between two prescribed rates cannot remove their integral constraint.
-      if (rated !== undefined && rated !== left) prove(rated, right, across, undefined, false);
+      if (rated !== undefined && rated !== left) prove(rated, right, across, undefined, false, acrossSpeed);
       rated = right;
       across = 0;
+      acrossSpeed = 0;
     }
     if (continuous) prove(keys[index - 2]!, right, Math.max(previous!.maximum, segment!.maximum), left);
     previous = segment;
@@ -160,7 +191,7 @@ export function prepareAcceleration(
 
   function prove(
     left: IAccelerationKey, right: IAccelerationKey, maximum: number,
-    middle?: IAccelerationKey, adjacent = true,
+    middle?: IAccelerationKey, adjacent = true, speedMax?: number,
   ): void {
     const start: number = left.second;
     const end: number = right.second;
@@ -168,7 +199,7 @@ export function prepareAcceleration(
       if (middle === undefined && adjacent)
         refinements.push({ type: "refine", start, end, midpoint });
     };
-    const conflict = accelerationConflict(left, right, maximum, middle);
+    const conflict = accelerationConflict(left, right, maximum, middle, speedMax);
     if (conflict === null) {
       if (middle !== undefined) return;
       // Equal end rates put the switch of the least-peak profile at the
@@ -265,6 +296,7 @@ function continuousMaximum(
   right: IAccelerationKey,
 ): ISegment | null {
   let maximum: number = 0;
+  let speedMaximum: number = 0;
   let next: number = left.second;
   let fromValue: number = left.value;
   let leaves: number = 0;
@@ -282,7 +314,7 @@ function continuousMaximum(
     if (next !== from || seconds <= 0) return null;
     const polynomial: IPolynomial = read(row);
     const { coefficients } = polynomial;
-    Cubic.restartCubicPiece(at, 0, coefficients, 0, from - start);
+    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(at, 0, coefficients, 0, from - start);
     if (value === undefined) {
       if (!matches(left, at)) return null;
       fromValue = at[0]!;
@@ -294,7 +326,7 @@ function continuousMaximum(
       return null;
     next = Math.min(end, right.second);
     const h: number = next - start;
-    Cubic.restartCubicPiece(at, 0, coefficients, 0, h);
+    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(at, 0, coefficients, 0, h);
     value = at[0]!;
     rate = at[1]!;
     const c0: number = Math.abs(coefficients[0]!);
@@ -306,12 +338,16 @@ function continuousMaximum(
     valueBound = 16 * Number.EPSILON * (c0 + c1 * h + c2 * h2 + c3 * h2 * h);
     rateBound = 16 * Number.EPSILON * (c1 + 2 * c2 * h + 3 * c3 * h2);
     maximum = Math.max(maximum, polynomial.maximum);
+    speedMaximum = Math.max(speedMaximum, polynomial.speed);
     if (next === right.second) {
       if (!matches(right, at)) return null;
       // A stretch too short for the allowance to fit in binary64 supplies no bound.
       if (maximum === Infinity) return null;
       return {
         maximum: maximum === 0 ? 0 : AutoMovieGeometryMath.adjacentFloat64(maximum, true),
+        speed: speedMaximum === 0 || speedMaximum === Infinity
+          ? speedMaximum
+          : AutoMovieGeometryMath.adjacentFloat64(speedMaximum, true),
         from: fromValue, leaves, to: value, arrives: rate,
       };
     }

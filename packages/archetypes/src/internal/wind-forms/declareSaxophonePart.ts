@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import type { AutoMovieArchetypeWindInstrument } from "../models/music/AutoMovieArchetypeWindInstrument";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -10,18 +10,16 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
-import { composedTurn } from "../part-templates/composedTurn";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { torusPiece } from "../stand-forms/torusPiece";
-import { turnAlong } from "../string-forms/turnAlong";
 import { WIND_BUILD } from "../wind-instrument/WIND_BUILD";
 import { WIND_DRESS } from "../wind-instrument/WIND_DRESS";
 import { drawFlare } from "../wind-instrument/drawFlare";
 import type { IRodFrame } from "./IRodFrame";
-import { axisTurn } from "./axisTurn";
 import { bellPiece } from "./bellPiece";
 import { bowPiece } from "./bowPiece";
 import { hungKey } from "./hungKey";
+import { keyOpening } from "./keyOpening";
 import { mergedKeys } from "./mergedKeys";
 
 type Measure = IObjectPart.Measure;
@@ -91,8 +89,8 @@ export function declareSaxophonePart(
     ...WIND_BUILD.saxophone,
     ...params.build,
   };
-  const necks = (share: number): Measure => times(share, neckDiameter);
-  const pads = (share: number): Measure => times(share, keyDiameter);
+  const necks = (share: Measure): Measure => times(share, neckDiameter);
+  const pads = (share: Measure): Measure => times(share, keyDiameter);
 
   const bowRadius: Measure = times(0.25, plus(bodyDiameter, bellDiameter));
   const bellZ: Measure = times(2, bowRadius);
@@ -119,14 +117,12 @@ export function declareSaxophonePart(
   };
   /** The frame of a rod up (1) or down (-1) one side of the body. */
   const rodFrame = ([x, z]: Side, way: 1 | -1): IRodFrame => {
-    const lean = turnAlong([times(-x, taper), 1, times(-z, taper)]).turn;
     const unit = (value: Measure): Measure => over(value, slant);
     return {
       out: [unit(x), unit(taper), unit(z)],
-      along: [unit(times(-x * way, taper)), unit(way), unit(times(-z * way, taper))],
+      along: [unit(times(times(-1, times(x, way)), taper)), unit(way), unit(times(times(-1, times(z, way)), taper))],
       // Upright crossed with a side of the body.
-      across: [-z * way, 0, x * way],
-      turn: composedTurn(lean, axisTurn([x, 0, z], [0, way, 0])),
+      across: [times(-1, times(z, way)), 0, times(x, way)],
     };
   };
 
@@ -134,11 +130,11 @@ export function declareSaxophonePart(
     build: key,
     diameter: keyDiameter,
     thickness: pads(pad.thickness),
-    travel: keyTravel,
     drop: pads(pad.drop),
     matter: BRASS,
     contact: "toRod",
   } as const;
+  const fingersOpen = keyOpening("fingerPads", keyDiameter, key.reach, hung.drop, keyTravel);
   const rodOut: Measure = pads(pad.out);
   const frontRod = (share: number): IObjectPart.Point => wall(share, FRONT, rodOut, pads(key.reach));
   const front = Object.fromEntries(
@@ -146,6 +142,7 @@ export function declareSaxophonePart(
       id,
       hungKey({
         ...hung,
+        swing: fingersOpen,
         id,
         rod: rodFrame(FRONT, 1),
         at: frontRod(keys[id]),
@@ -159,6 +156,7 @@ export function declareSaxophonePart(
       row.map((id) =>
         hungKey({
           ...hung,
+          swing: fingersOpen,
           id,
           rod: rodFrame(side, way),
           at: wall(sideKeys[id], side, rodOut),
@@ -167,11 +165,11 @@ export function declareSaxophonePart(
     ),
   ]);
 
-  const rodRadius: Measure = pads(key.rod / 2);
+  const rodRadius: Measure = pads(times(0.5, key.rod));
   /** What is rooted in the wall ends half as deep as it is thick at its thinnest. */
-  const rooted: Measure = necks(-0.25 * (1 - bore));
+  const rooted: Measure = necks(times(-0.25, less(1, bore)));
   const post = (share: number, side: Side, to: IObjectPart.Point): IObjectPart.IPiece =>
-    rodBetween(pads(posts.width / 2), wall(share, side, rooted), to, BRASS);
+    rodBetween(pads(times(0.5, posts.width)), wall(share, side, rooted), to, BRASS);
   const rods: Record<string, IObjectPart.IPiece> = {
     keyRod: rodBetween(rodRadius, frontRod(posts.at[0]), frontRod(posts.at[2]), BRASS),
   };
@@ -185,13 +183,13 @@ export function declareSaxophonePart(
   }
 
   const bodyWall = [
-    { y: 0, radius: times(0.5, bodyDiameter), bore: times(0.5 * bore, bodyDiameter) },
-    { y: bodyLength, radius: necks(0.5), bore: necks(0.5 * bore) },
+    { y: 0, radius: times(0.5, bodyDiameter), bore: times(times(0.5, bore), bodyDiameter) },
+    { y: bodyLength, radius: necks(0.5), bore: necks(times(0.5, bore)) },
   ] as const;
   const braceUp: Measure = times(brace.at, bellLength);
   const collar: Measure = necks(neck.collar.length);
   const straight: Measure = less(neckLength, bend);
-  const lips: Measure = times(-(1 + mouthpiece.length), neckLength);
+  const lips: Measure = times(less(-1, mouthpiece.length), neckLength);
   const ring: IObjectPart.Point = wall(strap.at, BACK, necks(strap.radius));
   /** The open keys of a hand, as one row under three fingers. */
   const fingers = (middle: keyof typeof front, first: number, last: number): IObjectPart.ISite => ({
@@ -200,11 +198,11 @@ export function declareSaxophonePart(
     surface: {
       type: "rectangle",
       width: keyDiameter,
-      depth: plus(times(Math.abs(first - last), bodyLength), keyDiameter),
+      depth: plus(times(MEASURE.most(less(first, last), less(last, first)), bodyLength), keyDiameter),
     },
     matter: "steel",
   });
-  return declareObjectPart({
+  const instrument = declareObjectPart({
     kg,
     pieces: dressPieces(
       {
@@ -218,45 +216,45 @@ export function declareSaxophonePart(
         bow: bowPiece(
           // An even count of straight lengths puts one corner at the lowest place, on the floor.
           { radius: bowRadius, tube: times(0.5, bodyDiameter), bore, half: true, segments: 12 },
-          { ...BRASS, at: [0, bodyY, 0], turn: axisTurn([0, 0, 1], [-1, 0, 0]) },
+          { ...BRASS, at: [0, bodyY, 0], facing: { out: [-1, 0, 0], along: [0, 0, 1] } },
         ),
         bell: bellPiece(
           {
             foot: times(0.5, bodyDiameter),
             rim: times(0.5, bellDiameter),
             length: bellLength,
-            wall: times(0.5 * (1 - bore), bodyDiameter),
+            wall: times(times(0.5, less(1, bore)), bodyDiameter),
             flare: bell,
           },
           { ...BRASS, at: [0, bodyY, bellZ], rim: "band", banded: true },
         ),
         // From the body's wall to the middle of the bell's.
         bellBrace: rodBetween(
-          necks(brace.width / 2),
+          necks(times(0.5, brace.width)),
           wall(over(braceUp, bodyLength), FRONT, rooted),
-          [0, plus(bodyY, braceUp), less(bellZ, times(0.25 * (1 + bore), bodyDiameter))],
+          [0, plus(bodyY, braceUp), less(bellZ, times(times(0.25, plus(1, bore)), bodyDiameter))],
           BRASS,
         ),
-        neckCollar: rodPiece(necks(neck.collar.width / 2), collar, {
+        neckCollar: rodPiece(necks(times(0.5, neck.collar.width)), collar, {
           ...BRASS,
           bore: necks(0.5),
-          at: [0, plus(up(1), necks(-neck.collar.over), times(0.5, collar)), 0],
+          at: [0, plus(up(1), necks(times(-1, neck.collar.over)), times(0.5, collar)), 0],
         }),
         neckBend: bowPiece(
           { radius: bend, tube: necks(0.5), bore, half: false },
-          { ...BRASS, at: [0, up(1), 0], turn: axisTurn([0, 0, -1], [-1, 0, 0]) },
+          { ...BRASS, at: [0, up(1), 0], facing: { out: [-1, 0, 0], along: [0, 0, -1] } },
         ),
         neck: rodPiece(necks(0.5), straight, {
           ...BRASS,
-          bore: necks(0.5 * bore),
+          bore: necks(times(0.5, bore)),
           at: [0, neckTop, times(-1, plus(bend, times(0.5, straight)))],
           turn: OBJECT_TURNS.Y_TO_NEG_Z,
         }),
         mouthpiece: turnedPiece(
           [
-            { y: 0, radius: necks(mouthpiece.width / 2) },
-            { y: times(mouthpiece.shoulder, neckLength), radius: necks(mouthpiece.width / 2) },
-            { y: times(mouthpiece.length, neckLength), radius: necks(mouthpiece.tip / 2) },
+            { y: 0, radius: necks(times(0.5, mouthpiece.width)) },
+            { y: times(mouthpiece.shoulder, neckLength), radius: necks(times(0.5, mouthpiece.width)) },
+            { y: times(mouthpiece.length, neckLength), radius: necks(times(0.5, mouthpiece.tip)) },
           ],
           { ...EBONITE, at: [0, neckTop, times(-1, neckLength)], turn: OBJECT_TURNS.Y_TO_NEG_Z },
         ),
@@ -294,6 +292,7 @@ export function declareSaxophonePart(
       },
     },
   });
+  return fingersOpen.bind(instrument);
 }
 
 /** A way out of the body along `X` and `Z`, one long. */

@@ -20,6 +20,7 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
+import { prepareRecoveryHullBlock } from "./prepareRecoveryHullBlock";
 import { readRecoveryCoverage } from "./readRecoveryCoverage";
 
 /**
@@ -65,7 +66,7 @@ export function carveRecoveryHull(
       ),
     );
   }
-  if (!extent.every((size: number): boolean => size > 0))
+  if (!extent.every((size: number): boolean => size > 0 && size < Infinity))
     record("$input.maximumMm", high, "A corner above the lower one on every axis.", "The box holds no space.");
   if (errors.length > 0)
     return { success: false, value: null, operator, type: "refused", errors };
@@ -119,22 +120,30 @@ export function carveRecoveryHull(
 
   // The outermost points lie half a step outside the box, so the body closes.
   function divide(step: number): number[] {
-    return extent.map((size: number): number => Math.ceil(size / step));
+    return extent.map((size: number): number => Math.max(1, Math.ceil(size / step)));
   }
   function count(cells: readonly number[]): number {
     return cells.reduce((all: number, n: number): number => all * (n + 2), 1);
   }
+  // One inner sample and two padding points per axis require at least 27.
+  if (input.maxSamples < 27) {
+    record("$input.maxSamples", input.maxSamples, "Room for one padded cell.",
+      "The hull requires at least 27 samples.");
+    return { success: false, value: null, operator, type: "refused", errors };
+  }
+  const longest: number = Math.max(...extent);
   let step: number = input.spacingMm;
   let cells: number[] = divide(step);
-  while (
-    count(cells) > input.maxSamples &&
-    cells.some((n: number): boolean => n > 1)
-  ) {
-    step *= Math.max(
-      1.01,
-      AutoMovieGeometryMath.pow(count(cells) / input.maxSamples, 1 / 3),
-    );
+  let total: number = count(cells);
+  while (total > input.maxSamples) {
+    // Even the longest axis has at most budget / 9 - 2 inner points.
+    // Recover a finite lower bound before taking a cube root of the excess.
+    const wider: number = total === Infinity
+      ? longest / (Math.floor(input.maxSamples / 9) - 2)
+      : step * Math.max(1.01, AutoMovieGeometryMath.pow(total / input.maxSamples, 1 / 3));
+    step = Math.min(longest, Math.max(step + Number.MIN_VALUE, wider));
     cells = divide(step);
+    total = count(cells);
   }
   if (step > input.spacingMm)
     record(
@@ -149,16 +158,67 @@ export function carveRecoveryHull(
     extent[2]! / cells[2]!,
   ];
   const [nx, ny, nz]: number[] = cells.map((n: number): number => n + 2);
+  const low0: number = low[0];
+  const low1: number = low[1];
+  const low2: number = low[2];
+  const high0: number = high[0];
+  const high1: number = high[1];
+  const high2: number = high[2];
+  const sx: number = spacing[0];
+  const sy: number = spacing[1];
+  const sz: number = spacing[2];
+  // Precompute nominal diagonal cube edge lengths once from `spacing` and flag
+  // any diagonal near a power-of-two multiple of `toleranceMm` so ambiguous
+  // halving boundaries resolve from actual endpoint coordinates.
+  const edgeLengths: Float64Array = Float64Array.of(
+    0,
+    sx,
+    sy,
+    AutoMovieGeometryMath.hypot(sx, sy),
+    sz,
+    AutoMovieGeometryMath.hypot(sx, sz),
+    AutoMovieGeometryMath.hypot(sy, sz),
+    AutoMovieGeometryMath.hypot(sx, sy, sz),
+  );
+  const coordScale: number = Math.max(
+    Math.abs(low0),
+    Math.abs(high0),
+    Math.abs(low1),
+    Math.abs(high1),
+    Math.abs(low2),
+    Math.abs(high2),
+  );
+  const edgeAmbiguous: Uint8Array = new Uint8Array(8);
+  for (const mask of [3, 5, 6, 7]) {
+    const nominal: number = edgeLengths[mask]!;
+    const tol: number = input.toleranceMm;
+    // Account for worst-case translated-grid cancellation error in (tx - fx, ty - fy, tz - fz).
+    const errorMargin: number =
+      32 * Number.EPSILON * Math.max(coordScale, nominal, tol);
+    if (nominal <= tol) {
+      if (tol - nominal <= errorMargin) edgeAmbiguous[mask] = 1;
+    } else {
+      let scaled: number = tol;
+      while (scaled * 2 < nominal) scaled *= 2;
+      if (
+        Math.abs(nominal - scaled) <= errorMargin ||
+        Math.abs(nominal - scaled * 2) <= errorMargin
+      )
+        edgeAmbiguous[mask] = 1;
+    }
+  }
   function place(i: number, j: number, k: number): AutoMovieVector3Tuple {
     return [
-      low[0] + (i - 0.5) * spacing[0],
-      low[1] + (j - 0.5) * spacing[1],
-      low[2] + (k - 0.5) * spacing[2],
+      low0 + (i - 0.5) * sx,
+      low1 + (j - 0.5) * sy,
+      low2 + (k - 0.5) * sz,
     ];
   }
   function holds(point: Readonly<AutoMovieVector3Tuple>): boolean {
     if (
-      point.some((x: number, axis: number): boolean => x < low[axis]! || x > high[axis]!)
+      point[0] < low0 || point[0] > high0 ||
+      point[1] < low1 || point[1] > high1 ||
+      point[2] < low2 || point[2] > high2
     )
       return false;
     let seen: boolean = false;
@@ -170,6 +230,7 @@ export function carveRecoveryHull(
     }
     return seen;
   }
+  const probe: AutoMovieVector3Tuple = [0, 0, 0];
   const cancellation: IRecoveryCancellation = {
     probe: options.cancelled,
     requested: false,
@@ -177,23 +238,86 @@ export function carveRecoveryHull(
   };
   const filled: Uint8Array = new Uint8Array(nx! * ny! * nz!);
   let bounded: boolean = true;
+  const points: number = (nx! - 2) * (ny! - 2) * (nz! - 2);
+  const blocks: ReturnType<typeof prepareRecoveryHullBlock>[] = views.some(
+    (view: IAutoMovieRecoveryHullView): boolean => view.coverage.length <= points,
+  )
+    ? views.map((view: IAutoMovieRecoveryHullView) =>
+        prepareRecoveryHullBlock(view, points),
+      )
+    : [];
+  function touchesBox(
+    left: number,
+    right: number,
+    top: number,
+    bottom: number,
+    k: number,
+  ): boolean {
+    return (
+      left === 1 || top === 1 || k === 1 ||
+      right === nx! - 2 || bottom === ny! - 2 || k === nz! - 2
+    );
+  }
+  function carve(
+    left: number,
+    right: number,
+    top: number,
+    bottom: number,
+    k: number,
+  ): void {
+    // Two extrema per row already cost two point projections. At the
+    // last split, sample the remaining points directly.
+    if (
+      blocks.length > 0 &&
+      (right - left + 1) * (bottom - top + 1) > 4
+    ) {
+      const from: AutoMovieVector3Tuple = place(left, top, k);
+      const to: AutoMovieVector3Tuple = place(right, bottom, k);
+      let seen: boolean = false;
+      let mixed: boolean = false;
+      for (const classify of blocks) {
+        const vote = classify(from, to);
+        if (vote === "outside") return;
+        if (vote === "inside") seen = true;
+        if (vote === "mixed") mixed = true;
+      }
+      if (!mixed) {
+        if (!seen) return;
+        for (let j: number = top; j <= bottom; ++j) {
+          const row: number = nx! * (j + ny! * k);
+          filled.fill(1, row + left, row + right + 1);
+        }
+        if (touchesBox(left, right, top, bottom, k)) bounded = false;
+        return;
+      }
+      if (right - left >= bottom - top) {
+        const middle: number = Math.floor((left + right) / 2);
+        carve(left, middle, top, bottom, k);
+        carve(middle + 1, right, top, bottom, k);
+      } else {
+        const middle: number = Math.floor((top + bottom) / 2);
+        carve(left, right, top, middle, k);
+        carve(left, right, middle + 1, bottom, k);
+      }
+      return;
+    }
+    const pz: number = low2 + (k - 0.5) * sz;
+    probe[2] = pz;
+    for (let j: number = top; j <= bottom; ++j) {
+      probe[1] = low1 + (j - 0.5) * sy;
+      const row: number = nx! * (j + ny! * k);
+      for (let i: number = left; i <= right; ++i) {
+        probe[0] = low0 + (i - 0.5) * sx;
+        if (!holds(probe)) continue;
+        filled[row + i] = 1;
+        if (touchesBox(i, i, j, j, k)) bounded = false;
+      }
+    }
+  }
   for (let k: number = 1; k < nz! - 1; ++k) {
     if (pollRecoveryCancellation(cancellation))
       return terminateRecovery(operator, "cancelled", ["Cancelled while carving"]);
-    for (let j: number = 1; j < ny! - 1; ++j)
-      for (let i: number = 1; i < nx! - 1; ++i) {
-        if (!holds(place(i, j, k))) continue;
-        filled[i + nx! * (j + ny! * k)] = 1;
-        if (
-          i === 1 ||
-          j === 1 ||
-          k === 1 ||
-          i === nx! - 2 ||
-          j === ny! - 2 ||
-          k === nz! - 2
-        )
-          bounded = false;
-      }
+    carve(1, nx! - 2, 1, ny! - 2, k);
     options.onProgress?.("silhouette-hull", k, nz! - 2);
   }
 
@@ -220,39 +344,57 @@ export function carveRecoveryHull(
         ny! * (k +
         (start >>
         2)));
-    const key: number = 8 * at + (inner ^ outer);
+    const mask: number = inner ^ outer;
+    const key: number = 8 * at + mask;
     const old: number | undefined = known.get(key);
     if (old !== undefined) return old;
-    function corner(bits: number): AutoMovieVector3Tuple {
-      return place(i + (bits & 1), j + ((bits >> 1) & 1), k + (bits >> 2));
-    }
-    let from: AutoMovieVector3Tuple = corner(inner);
-    let to: AutoMovieVector3Tuple = corner(outer);
-    function halve(): AutoMovieVector3Tuple {
-      return [
-        (from[0] + to[0]) / 2,
-        (from[1] + to[1]) / 2,
-        (from[2] + to[2]) / 2,
-      ];
-    }
-    let point: AutoMovieVector3Tuple = halve();
-    let length: number = AutoMovieGeometryMath.hypot(
-      to[0] - from[0],
-      to[1] - from[1],
-      to[2] - from[2],
-    );
+    let fx: number = low0 + (i + (inner & 1) - 0.5) * sx;
+    let fy: number = low1 + (j + ((inner >> 1) & 1) - 0.5) * sy;
+    let fz: number = low2 + (k + (inner >> 2) - 0.5) * sz;
+    let tx: number = low0 + (i + (outer & 1) - 0.5) * sx;
+    let ty: number = low1 + (j + ((outer >> 1) & 1) - 0.5) * sy;
+    let tz: number = low2 + (k + (outer >> 2) - 0.5) * sz;
+    let mx: number = (fx + tx) / 2;
+    let my: number = (fy + ty) / 2;
+    let mz: number = (fz + tz) / 2;
+    const point: AutoMovieVector3Tuple = [mx, my, mz];
+    let length: number =
+      mask === 1
+        ? Math.abs(tx - fx)
+        : mask === 2
+          ? Math.abs(ty - fy)
+          : mask === 4
+            ? Math.abs(tz - fz)
+            : edgeAmbiguous[mask] === 1
+              ? AutoMovieGeometryMath.hypot(tx - fx, ty - fy, tz - fz)
+              : edgeLengths[mask]!;
     while (
       length > input.toleranceMm &&
-      point.some((x: number, axis: number): boolean => x !== from[axis] && x !== to[axis])
+      ((mx !== fx && mx !== tx) ||
+        (my !== fy && my !== ty) ||
+        (mz !== fz && mz !== tz))
     ) {
-      if (holds(point)) from = point;
-      else to = point;
-      point = halve();
+      if (holds(point)) {
+        fx = mx;
+        fy = my;
+        fz = mz;
+      } else {
+        tx = mx;
+        ty = my;
+        tz = mz;
+      }
+      mx = (fx + tx) / 2;
+      my = (fy + ty) / 2;
+      mz = (fz + tz) / 2;
+      point[0] = mx;
+      point[1] = my;
+      point[2] = mz;
       length /= 2;
     }
     known.set(key, vertices.length);
     return vertices.push(point) - 1;
   }
+  const inside: boolean[] = new Array<boolean>(8);
   for (let k: number = 0; k < nz! - 1; ++k) {
     if (pollRecoveryCancellation(cancellation))
       return terminateRecovery(operator, "cancelled", ["Cancelled while closing the surface"]);
@@ -274,10 +416,8 @@ export function carveRecoveryHull(
           )
             mask |= 1 << bits;
         if (mask === 0 || mask === 255) continue;
-        const inside: boolean[] = Array.from(
-          { length: 8 },
-          (_, bit) => (mask & (1 << bit)) !== 0,
-        );
+        for (let bit: number = 0; bit < 8; ++bit)
+          inside[bit] = (mask & (1 << bit)) !== 0;
         AutoMovieGeometryMeshBuildingOperations.cutTetrahedralCell(
           inside,
           (a, b, c): void => {

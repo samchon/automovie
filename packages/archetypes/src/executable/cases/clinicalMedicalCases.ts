@@ -1,9 +1,12 @@
-import { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import * as equipmentModels from "../../internal/models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { AutoMovieArchetypeClinicalMedical } from "../../templates/props/AutoMovieArchetypeClinicalMedical";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
+import { pairedPartCases } from "./internal/pairedPartCases";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { padPromises } from "./internal/padPromises";
@@ -24,12 +27,17 @@ type Changes = Partial<
   Record<AutoMovieArchetypeClinicalMedical.Dimension, number>
 >;
 
+const reference = {
+  stethoscope: { kind: "stethoscope", ...S },
+  syringe: { kind: "syringe", ...Y },
+  needleCap: { kind: "needleCap", ...N },
+  medicalThermometer: { kind: "medicalThermometer", ...T },
+  bandageRoll: { kind: "bandageRoll", ...B },
+  stretcher: { kind: "stretcher", ...C },
+} satisfies { [K in Kind]: { kind: K } & Changes };
+
 const equipment = (kind: Kind, changes: Changes = {}) =>
-  AutoMovieArchetypeClinicalMedical.create({
-    kind,
-    ...AutoMovieArchetypeClinicalMedical.REFERENCE[kind],
-    ...changes,
-  });
+  equipmentModels.AutoMovieArchetypeClinicalMedical.create({ ...reference[kind], ...changes });
 
 const fault = (
   kind: Kind,
@@ -61,6 +69,51 @@ const GRIP = C.length / 2 + 0.55 * C.handleLength;
 
 /** What a clinician needs of the equipment. */
 export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
+  ...pairedPartCases("clinicalMedical-syringe-rack", () => AutoMovieArchetypePart.assemble({
+    base: "rack",
+    uses: {
+      rack: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+        rail0: {
+          frame: { xyz: [0, 0, 0], xyzw: [0, 0, Math.SQRT1_2, Math.SQRT1_2] },
+          accepts: "support",
+        },
+        rail1: {
+          frame: { xyz: [0, 0, 0.08], xyzw: [0, 0, Math.SQRT1_2, Math.SQRT1_2] },
+          accepts: "support",
+        },
+      })),
+    },
+    joins: {},
+    groups: [{
+      index: "slot",
+      count: { name: "syringes", value: 2, least: 1, reason: "Each rail holds a syringe." },
+      each: {
+        uses: {
+          "pump{slot}": AutoMovieArchetypePart.use(AutoMovieArchetypeClinicalMedical.part({ kind: "syringe" })),
+        },
+        joins: {
+          "carriage{slot}": AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("rack", "rail{slot}"), AutoMovieArchetypePart.ref("pump{slot}", "base"), [0, 0.1]),
+        },
+        controls: {
+          "shift{slot}": { joint: "carriage{slot}" },
+          "draw{slot}": AutoMovieArchetypePart.ref("pump{slot}", "plunger"),
+        },
+        ports: { "seat{slot}": AutoMovieArchetypePart.ref("pump{slot}", "base") },
+        sites: {
+          "pad{slot}": AutoMovieArchetypePart.ref("pump{slot}", "plungerPad"),
+          "tip{slot}": AutoMovieArchetypePart.ref("pump{slot}", "needleTip"),
+        },
+      },
+    }],
+  }), {
+    promises: [
+      { name: "the rack carries two 11 g syringes", read: { type: "mass" }, equals: 0.022 },
+      ...placedAt("pad0", { x: -0.015, y: -0.0422, z: 0 }),
+      ...placedAt("tip0", { x: -0.015, y: 0.0704, z: 0 }),
+      ...placedAt("pad1", { x: -0.015, y: -0.0422, z: 0.08 }),
+      ...placedAt("tip1", { x: -0.015, y: 0.0704, z: 0.08 }),
+    ],
+  }),
   "clinicalMedical-stethoscope": {
     create: () => equipment("stethoscope"),
     promises: [
@@ -238,6 +291,11 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       ...placedAt("chestpiece", { x: 0, y: 0, z: OTHER.stethoscope.stemLength }),
+      ...placedAt("chestGrip", { x: 0, y: 0.0132, z: 0.6 }),
+      ...placedAt("tubeRoot", { x: 0, y: 0.0045, z: 0 }),
+      ...placedAt("neckDrape", { x: 0, y: 0.0045, z: 0.2825 }),
+      ...placedAt("leftEarpiece", { x: 0.06, y: 0.006, z: -0.226 }),
+      ...placedAt("rightEarpiece", { x: -0.06, y: 0.006, z: -0.226 }),
       partReaches("chest", "y", "max", OTHER.stethoscope.chestThickness),
     ],
   },
@@ -246,6 +304,10 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("plunger"),
     promises: [
       RESTING_PROMISE,
+      ...placedAt("flange", { x: -0.0306375, y: 0.01, z: 0 }),
+      ...placedAt("needleTip", { x: 0.048525, y: 0.01, z: 0 }),
+      ...placedAt("capSeat", { x: 0.0317, y: 0.01, z: 0 }),
+      ...placedAt("plungerPad", { x: -0.078825, y: 0.01, z: 0 }),
       ...padPromises("plungerPad", "thumbRest", "x", "min"),
       partReaches(
         "seal",
@@ -259,7 +321,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => equipment("needleCap", OTHER.needleCap),
     promises: [
       RESTING_PROMISE,
-      ...placedAt("seat", { x: -OTHER.needleCap.capLength / 2 }),
+      ...placedAt("seat", { x: -OTHER.needleCap.capLength / 2, y: 0.0019125, z: 0 }),
     ],
   },
   "clinicalMedical-thermometer-other": {
@@ -269,7 +331,11 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       ...placedAt("probeTip", {
         x: OTHER.medicalThermometer.length / 2 + OTHER.medicalThermometer.probeLength,
+        y: 0.00504,
+        z: 0,
       }),
+      ...placedAt("buttonPad", { x: -0.0325, y: 0.0125, z: 0 }),
+      ...placedAt("face", { x: 0.013, y: 0.0102, z: 0 }),
       ...padPromises("buttonPad", "key", "y", "max"),
       siteOnTop("face", "screen"),
       liesOn("key", "body"),
@@ -296,6 +362,32 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "clinicalMedical-bandage-last-turn": {
+    create: () => equipment("bandageRoll", OTHER.bandageRoll),
+    state: { unwound: 1 },
+    promises: [
+      ...placedAt("rollCore", { y: 0.006675 }),
+      ...placedAt("tailEnd", { y: 0.0004, z: 0.04325 }),
+    ],
+  },
+  "clinicalMedical-bandage-built": {
+    create: () => AutoMovieArchetypeClinicalMedical.part({
+      kind: "bandageRoll", ...B, kg: B.mass, build: { under: 0.25 },
+    }),
+    promises: [
+      ...placedAt("tailEnd", { z: 0.065 }),
+      partReaches("tail", "z", "min", -0.015),
+    ],
+  },
+  "clinicalMedical-stretcher-half-loaded": {
+    create: () => equipment("stretcher", { sag: 0.04 }),
+    state: { load: 0.5 },
+    promises: [
+      ...placedAt("top", { y: 0.101 }),
+      ...placedAt("leftHeadGrip", { y: POLE_HEIGHT }),
+      ...placedAt("rightFootGrip", { y: POLE_HEIGHT }),
+    ],
+  },
   "clinicalMedical-stretcher-other": {
     create: () => equipment("stretcher", OTHER.stretcher),
     promises: [
@@ -305,23 +397,29 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
         y: OTHER.stretcher.footHeight + OTHER.stretcher.poleDiameter + OTHER.stretcher.thickness,
         z: 0,
       }),
+      ...placedAt("leftHeadGrip", { x: 0.29, y: 0.116, z: -1.0825 }),
+      ...placedAt("rightHeadGrip", { x: -0.29, y: 0.116, z: -1.0825 }),
+      ...placedAt("leftFootGrip", { x: 0.29, y: 0.116, z: 1.0825 }),
+      ...placedAt("rightFootGrip", { x: -0.29, y: 0.116, z: 1.0825 }),
       liesOn("canvas", "leftPole"),
     ],
   },
   "clinicalMedical-stethoscope-built": {
     create: () =>
-      AutoMovieArchetypeClinicalMedical.create({
+      AutoMovieArchetypeClinicalMedical.part({
         kind: "stethoscope",
         ...S,
+        kg: S.mass,
         build: { yoke: { width: 3, length: 2, bevel: 0.3, arms: 0.8 } },
       }),
     promises: [partReaches("yoke", "x", "max", 0.015)],
   },
   "clinicalMedical-syringe-built": {
     create: () =>
-      AutoMovieArchetypeClinicalMedical.create({
+      AutoMovieArchetypeClinicalMedical.part({
         kind: "syringe",
         ...Y,
+        kg: Y.mass,
         build: { hub: { width: 0.35, length: 0.75 }, marks: [0, 0.3] },
       }),
     promises: [
@@ -333,18 +431,20 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clinicalMedical-needle-cap-built": {
     create: () =>
-      AutoMovieArchetypeClinicalMedical.create({
+      AutoMovieArchetypeClinicalMedical.part({
         kind: "needleCap",
         ...N,
+        kg: N.mass,
         build: { width: 0.55, bore: 0.42 },
       }),
     promises: [partReaches("wall", "z", "max", 0.55 * BARREL_RADIUS, 1e-4)],
   },
   "clinicalMedical-thermometer-built": {
     create: () =>
-      AutoMovieArchetypeClinicalMedical.create({
+      AutoMovieArchetypeClinicalMedical.part({
         kind: "medicalThermometer",
         ...T,
+        kg: T.mass,
         build: {
           key: -0.35,
           window: { along: 0.05, length: 0.4, width: 0.6, corner: 0.05 },
@@ -357,9 +457,10 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clinicalMedical-stretcher-built": {
     create: () =>
-      AutoMovieArchetypeClinicalMedical.create({
+      AutoMovieArchetypeClinicalMedical.part({
         kind: "stretcher",
         ...C,
+        kg: C.mass,
         build: { spreaders: 0.4 },
       }),
     promises: [
@@ -382,10 +483,11 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     { capLength: 0.01 },
     "The cap covers the needle and its hub.",
   ),
-  "clinicalMedical-long-stroke": {
-    create: () => equipment("syringe", { stroke: 0.069 }),
-    faults: true,
-  },
+  "clinicalMedical-long-stroke": fault(
+    "syringe",
+    { stroke: 0.069 },
+    "The seal stays inside the barrel at full stroke.",
+  ),
   "clinicalMedical-narrow-flange": fault(
     "syringe",
     { flangeDiameter: 0.015 },

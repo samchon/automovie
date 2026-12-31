@@ -12,7 +12,7 @@ import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { handCase } from "./handCase";
@@ -38,9 +38,9 @@ function braces(kind: "push" | "impact"): IStagedCase {
     // The hands are there with the foot.
     back: null, strokes: [{ arrives: 0.95, lasts: 1.5, hands }],
     stands: () => [AutoMovieMotionStance.into({
-      id: "set", location: here(), from: STAGE_START, body: "a", still: 0.3, right: limbs.legs({ x: -0.05, z: -0.42 }), hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: kind === "push" ? 0 : -0.07 }),
+      id: "set", location: here(), from: STAGE_START, body: "a", still: 0.3, first: "right", lift: 0.054, seconds: { loads: 0.35, crosses: 0.7, lifts: 0.3, lands: 0.3, settles: 0.35 }, right: limbs.legs({ x: -0.05, z: -0.42 }), hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: kind === "push" ? 0 : -0.07 }),
     })],
-    also: [seen.moved("rightSole", "gesture/begin", "set/stance", { least: limbs.leg(0.33) }), seen.moved(onPart("a"), "gesture/begin", "set/stance", { most: limbs.leg(-0.044) }, AXES.up)],
+    also: [bodySeen.moved("rightSole", "gesture/begin", "set/stance", { least: limbs.leg(0.33) }), bodySeen.moved(onPart("a"), "gesture/begin", "set/stance", { most: limbs.leg(-0.044) }, AXES.up)],
   });
 }
 
@@ -65,7 +65,7 @@ function stepsOver(lead: AutoMovieBodySide): IStagedCase {
       footing(`${trail}Heel`, {}, { from: "begin", to: "leadContact", sets: null }), footing(`${trail}ToePads`, {}, { from: "begin", to: "trailToeOff", sets: null }), ...stood(trail, far, "trailContact", null),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "leadToeOff" }, { bodies: ["a"], from: "settled", to: null }],
-    also: [lead, trail].flatMap((side, index) => FOOT_PARTS.map((part) => seen.past(`${side}${part}`, onPart("kerb", "top"), AXES.up, `set/${index === 0 ? "lead" : "trail"} over`, { least: 0.03 }))),
+    also: [lead, trail].flatMap((side, index) => FOOT_PARTS.map((part) => bodySeen.past(`${side}${part}`, onPart("kerb", "top"), AXES.up, `set/${index === 0 ? "lead" : "trail"} over`, { least: 0.03 }))),
   });
 }
 

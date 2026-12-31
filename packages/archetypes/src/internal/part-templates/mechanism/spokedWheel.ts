@@ -3,17 +3,19 @@ import type { ISpokedWheelForm } from "./ISpokedWheelForm";
 import type { PartFinish } from "./PartFinish";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
+import { barSolid } from "./barSolid";
 import { facing } from "./facing";
 import { minus } from "./minus";
 import { plus } from "./plus";
-import { product } from "./product";
-import { tilted } from "./tilted";
+import { spokeCount } from "./spokeCount";
 import { times } from "./times";
 import { tubeSolid } from "./tubeSolid";
 
 /**
  * The solids of a wheel that one can look through: a tyre, its rim, a bored hub, and spokes at
  * equal turns between the hub and the rim, the first one upright.
+ *
+ * The caller states the number of spokes by `spokeCount` among its own counts.
  *
  * @param axis The axis of the model along which the axle lies: `x` for a wheel that rolls ahead.
  * @param wheel Its place, its sizes and what it is made of.
@@ -41,25 +43,15 @@ export function spokedWheel(
     const at: PartPoint = axis === "x" ? [plus(x, back), y, z] : [x, y, plus(z, back)];
     return tubeSolid(materials[of], [outer, inner], length, at, { ...finish(of), turn });
   };
-  const spoke = (order: number): IPartSolid => {
-    const angle: number = (360 * order) / build.spokes;
-    const up: PartMeasure = plus(y, product(build.hub, { function: "cos", of: angle }));
-    // About `x` a spoke leans ahead, and about `z` toward `-x`.
-    const aside: PartMeasure = product(build.hub, { function: "sin", of: angle });
-    return tubeSolid(
-      materials.spoke,
-      [build.spoke, 0],
-      minus(well, build.hub),
-      axis === "x" ? [x, up, plus(z, aside)] : [minus(x, aside), up, z],
-      { ...finish("spoke"), turn: tilted(axis, angle) },
-    );
-  };
   return {
     tyre: ring("tyre", radius, seat, build.width),
     rim: ring("rim", seat, well, build.width),
     hub: ring("rim", build.hub, build.axle, build.hubLength),
-    ...Object.fromEntries(
-      Array.from({ length: build.spokes }, (_, order) => [`spoke${order}`, spoke(order)]),
-    ),
+    spoke: {
+      ...barSolid(materials.spoke, [build.spoke, 0], [build.hub, 0, 0], [well, 0, 0], finish("spoke")),
+      at: centre,
+      turn: facing(axis === "x" ? "+x" : "+z", "+y"),
+      course: { shape: { type: "circle" }, count: build.spokes, least: spokeCount(build.spokes).least, first: 0 },
+    },
   };
 }

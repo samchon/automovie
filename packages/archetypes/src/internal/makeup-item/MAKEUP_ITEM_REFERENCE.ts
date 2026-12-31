@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import type { AutoMovieArchetypeMakeupItem } from "../models/props/household/AutoMovieArchetypeMakeupItem";
 
 /**
  * One layout of each kind for display and for callers without a measured
@@ -17,7 +17,6 @@ import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/
  *   18 mm in diameter and 107.5 mm high; `tubeLength` and `capLength` add up to it.
  */
 export const MAKEUP_ITEM_REFERENCE: AutoMovieArchetypeMakeupItem.IReference = {
-  compactMirror: { diameter: 0.082, thickness: 0.0228, mass: 0.09 },
   makeupBrush: {
     handleLength: 0.133,
     handleDiameter: 0.012,

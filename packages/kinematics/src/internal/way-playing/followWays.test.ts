@@ -5,7 +5,9 @@ import { test } from "vitest";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { groundMovement } from "../root-carrying/groundMovement";
+import { setTimes } from "../schedule-setting/setTimes";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { weighRig } from "../target-solving/weighRig";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -18,6 +20,7 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { followWays } from "./followWays";
+import { wayTracks } from "./wayTracks";
 
 const cube = (id: string) => createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
 
@@ -40,6 +43,63 @@ function stage(within: "world" | "carrier"): IAutoMovieStaging {
     ],
   };
 }
+
+/** Count site enumerations on rigs no unknown refers to. */
+function withBystanders(
+  count: number,
+  work: (timed: ITimed, watched: ITimed["staging"]["bodies"], reads: () => number) => void,
+): void {
+  const input = stage("world");
+  const bodies = Array.from({ length: count }, (_, i) => {
+    const id = `aside${i}`;
+    return placeBody(id, cube(id), { place: TRIAL_ORIGIN });
+  });
+  withTimed({ ...input, bodies: [input.bodies[0]!, ...bodies] }, (timed) => {
+    let reads = 0;
+    const watched = timed.staging.bodies.map((one, i) => i === 0 ? one : {
+      ...one,
+      rig: {
+        ...one.rig,
+        get sites() {
+          ++reads;
+          return one.rig.sites;
+        },
+      },
+    });
+    work(timed, watched, () => reads);
+  });
+}
+
+test.each([4, 8])("joint costs skip %i bystanders while fitting a way", (count) => {
+  withBystanders(count, (timed, watched, reads) => {
+    const { way } = timed.ways[0]!;
+    assert.ok(way.laid);
+    const props = { ...timed, way, laid: way.laid, body: 0, before: [] };
+    const expected = acceptStaged(wayTracks(props));
+    const actual = acceptStaged(wayTracks({
+      ...props, staging: { ...timed.staging, bodies: watched },
+    }));
+    assert.deepEqual(actual, expected);
+    assert.equal(reads(), 0);
+  });
+});
+
+test.each([4, 8])("scheduling %i rigs only weighs a requested rig once", (count) => {
+  withBystanders(count, (timed, watched, reads) => {
+    const result = acceptStaged(setTimes({
+      ...timed, staging: { ...timed.staging, bodies: watched },
+      ways: timed.ways.map(({ way }) => way),
+      state: { durations: [], limits: new Map(), wanted: [] },
+    }));
+    assert.deepEqual(result.schedule, timed.schedule);
+    assert.equal(reads(), 0);
+    assert.ok(result.weights);
+    const expected = weighRig(timed.staging.bodies[1]!.rig);
+    for (let i = 0; i < count; ++i)
+      assert.deepEqual(result.weights.get(watched[1]!.rig), expected);
+    assert.equal(reads(), 1);
+  });
+});
 
 /** Stand one body aside, with every other one as it was. */
 const aside = (pieces: readonly IAutoMovieResolvedPieces[], moved: number): readonly IAutoMovieResolvedPieces[] =>

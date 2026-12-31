@@ -44,15 +44,10 @@ export function checkSeconds(
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   for (let moment: number = 0; moment < moments.length; ++moment) {
     const second: number = seconds[moment]!;
-    if (!(second < Infinity)) continue;
-    if (
-      !(
-        begin - second >= nearest ||
-        (second - end >= nearest &&
-          (moments[moment]!.side !== "begin" || isUsed(moment)))
-      )
-    )
-      continue;
+    if (second === Infinity) continue;
+    const isLate: boolean = second - end >= nearest &&
+      (moments[moment]!.side !== "begin" || isUsed(moment));
+    if (begin - second < nearest && !isLate) continue;
     errors.push(
       cutFinding({
         kind: "conflict",

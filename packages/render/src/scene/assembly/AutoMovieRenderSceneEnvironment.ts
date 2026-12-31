@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { applySceneEnvironment as applySceneEnvironmentInternal } from "../../internal/environment-lighting/applySceneEnvironment";
-import { applySceneFog as applySceneFogInternal } from "../../internal/environment-lighting/applySceneFog";
+import * as applySceneEnvironmentModule from "../../internal/environment-lighting/applySceneEnvironment";
+import * as applySceneFogModule from "../../internal/environment-lighting/applySceneFog";
 
 /** Film lighting, background and atmosphere on a Three scene. */
 export namespace AutoMovieRenderSceneEnvironment {
@@ -21,7 +21,7 @@ export namespace AutoMovieRenderSceneEnvironment {
     environment: IAutoMovieSceneEnvironment | null | undefined,
     texture?: THREE.Texture,
   ): void {
-    applySceneEnvironmentInternal(scene, environment, texture);
+    applySceneEnvironmentModule.applySceneEnvironment(scene, environment, texture);
   }
 
   /**
@@ -32,6 +32,6 @@ export namespace AutoMovieRenderSceneEnvironment {
     scene: THREE.Scene,
     fog: IAutoMovieFog | null | undefined,
   ): void {
-    applySceneFogInternal(scene, fog);
+    applySceneFogModule.applySceneFog(scene, fog);
   }
 }

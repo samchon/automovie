@@ -5,6 +5,9 @@ export interface IFrameLoad {
   /** Numbers of these links, each once. Empty when no link of the body carries it. */
   readonly links: readonly number[];
 
+  /** Each way by which one of them carries the frame, with the greatest share of it. */
+  readonly ways: readonly IFrameLoad.IWay[];
+
   /**
    * Add a force at a place that goes with the frame, and a moment, to these links.
    *
@@ -21,4 +24,17 @@ export interface IFrameLoad {
     moment: ArrayLike<number>,
     out: Float64Array,
   ) => void;
+}
+export namespace IFrameLoad {
+  /** A link that carries a frame. */
+  export interface IWay {
+    /** Number of the link. */
+    readonly link: number;
+
+    /** Greatest share of a push that it gets. No share changes over time but where a frame is laid on solids. */
+    readonly share: number;
+
+    /** Metres from the origin of the link to the frame, or `null` where the frame is not fixed in it. */
+    readonly arm: number | null;
+  }
 }

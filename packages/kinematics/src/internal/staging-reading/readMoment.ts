@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieInstantReference,
@@ -15,7 +15,7 @@ import type { ReadOperand } from "./ReadOperand";
  */
 export function readMoment(
   reference: IAutoMovieInstantReference,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   read: ReadOperand,
 ): AutoMovieResolvedNumbers<IAutoMovieInstantReference> | null {
   const origin: IDrawOrigin = { moment: reference, depth: segments.length };

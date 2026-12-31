@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
+import type { AutoMovieArchetypeHammerThrow } from "../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -37,7 +37,7 @@ export function declareHammerThrow(
   /** One end of the grip, whose inside is the length's end. */
   const end = (side: number): Node<IAutoMovieModelAnchor> => ({
     part: null,
-    offset: { x: scaled(side / 2, width), y: sum(length, scaled(0.5, grip)) },
+    offset: { x: scaled(scaled<Dimension>(side, 0.5), width), y: sum(length, scaled(0.5, grip)) },
   });
   return {
     type: "model",

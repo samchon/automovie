@@ -22,6 +22,9 @@ export function bandMesh(
   const layer: number = rest.length * (STEPS + 1);
   const positions: number[] = pointsOf(rest, 0);
   const indices: number[] = [];
+  const changes = keys.length > 1
+    ? new Map<readonly IFaceColumn[], { ahead: number; values: number[] }>()
+    : undefined;
   for (let column: number = 0; column + 1 < rest.length; ++column)
     for (let step: number = 0; step < STEPS; ++step) {
       const [a, b, c, d]: readonly [number, number, number, number] = [
@@ -46,7 +49,7 @@ export function bandMesh(
     positions, indices, normals: null, uvs: null, skin: null,
     targets: keys.map(({ name, columns, ahead, factors }): IAutoMovieMeshMorphTarget => ({
       name,
-      positions: pointsOf(columns, ahead ?? 0).map((value, i) => value - positions[i]!),
+      positions: delta(columns, ahead ?? 0),
       normals: null,
       weight: { factors },
     })),
@@ -56,18 +59,48 @@ export function bandMesh(
     return column * (STEPS + 1) + step;
   }
 
-  /** The points of the face and behind them those of the back. */
+  /** Make the two surfaces from the same unrounded points. */
   function pointsOf(columns: readonly IFaceColumn[], ahead: number): number[] {
-    return [height + ahead, height + ahead - depth].flatMap((z) =>
-      columns.flatMap(({ low, high }) =>
-        Array.from({ length: STEPS + 1 }, (_, step): readonly number[] => {
-          const share: number = step / STEPS;
-          return [
-            low[0] + (high[0] - low[0]) * share,
-            low[1] + (high[1] - low[1]) * share,
-            z,
-          ];
-        }).flat()));
+    const front = height + ahead;
+    const back = front - depth;
+    const stride = 3 * (STEPS + 1) * columns.length;
+    const result: number[] = new Array(2 * stride);
+    let i = 0;
+    for (const { low, high } of columns) {
+      const [x, y] = low;
+      const dx = high[0] - x;
+      const dy = high[1] - y;
+      for (let step = 0; step <= STEPS; ++step) {
+        const share = step / STEPS;
+        result[i] = x + dx * share;
+        result[i + 1] = y + dy * share;
+        result[i + 2] = front;
+        result[i + stride] = result[i]!;
+        result[i + stride + 1] = result[i + 1]!;
+        result[i + stride + 2] = back;
+        i += 3;
+      }
+    }
+    return result;
+  }
+
+  /** Several lid drivers use the same stroke. Keep each output mutable. */
+  function delta(columns: readonly IFaceColumn[], ahead: number): number[] {
+    const known = changes?.get(columns);
+    if (known) {
+      const copy = known.values.slice();
+      if (known.ahead !== ahead) {
+        const front = height + ahead;
+        const back = front - depth;
+        for (let i = 2; i < copy.length; i += 3)
+          copy[i] = (i < 3 * layer ? front : back) - positions[i]!;
+      }
+      return copy;
+    }
+    const values = pointsOf(columns, ahead);
+    for (let i = 0; i < values.length; ++i) values[i]! -= positions[i]!;
+    changes?.set(columns, { ahead, values });
+    return values;
   }
 }
 

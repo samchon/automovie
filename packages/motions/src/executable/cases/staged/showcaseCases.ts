@@ -21,7 +21,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
@@ -56,22 +56,22 @@ export function showcaseCases(): readonly IStagedCase[] {
     posed("model-editorial", {
       turn: 45, back: 0.183, hips: limbs.legs({ x: 0.054, y: -0.022, z: -0.108 }), wears: { ...FACES.smirk, "head.flexion": 3 }, meets: [onHip("left")],
       also: [
-        seen.past("rightShoulderTop", "leftShoulderTop", AXES.ahead, "set/posed", { least: limbs.leg(0.108) }), seen.past("rightSole", "leftSole", AXES.ahead, "set/posed", { least: limbs.leg(0.13) }),
-        seen.apart("leftPalm", "leftHip", "set/posed", { most: limbs.arm(0.103) }),
+        bodySeen.past("rightShoulderTop", "leftShoulderTop", AXES.ahead, "set/posed", { least: limbs.leg(0.108) }), bodySeen.past("rightSole", "leftSole", AXES.ahead, "set/posed", { least: limbs.leg(0.13) }),
+        bodySeen.apart("leftPalm", "leftHip", "set/posed", { most: limbs.arm(0.103) }),
       ],
     }),
     lapel("model-lapel"),
     // The hand is at the collar of what the model wears.
     withThings("showcase-model-jacket", lapel("model-jacket"), () => [jacket()], () => [
       inHand.holds("jacket", { a: onPart("jacket", "wear"), b: shifted(onPart("a", "chest"), { y: 0.16 }) }),
-      seen.past(onPart("jacket", "leftShoulderSeam"), onPart("jacket", "rightShoulderSeam"), AXES.ahead, "set/posed", { least: 0.05 }), seen.apart("leftMiddleTip", onPart("jacket", "leftLapel"), "set/posed", { most: 0.2 }),
+      bodySeen.past(onPart("jacket", "leftShoulderSeam"), onPart("jacket", "rightShoulderSeam"), AXES.ahead, "set/posed", { least: 0.05 }), bodySeen.apart("leftMiddleTip", onPart("jacket", "leftLapel"), "set/posed", { most: 0.2 }),
     ]),
     turned("turnaround", [90, 180, 270, 360], [
-      seen.past("sternum", "upperBack", AXES.left, "turns/land2", { least: limbs.leg(0.108) }), seen.past("sternum", "upperBack", AXES.back, "turns/land4", { least: limbs.leg(0.108) }), seen.past("sternum", "upperBack", AXES.right, "turns/land6", { least: limbs.leg(0.108) }),
+      bodySeen.past("sternum", "upperBack", AXES.left, "turns/land2", { least: limbs.leg(0.108) }), bodySeen.past("sternum", "upperBack", AXES.back, "turns/land4", { least: limbs.leg(0.108) }), bodySeen.past("sternum", "upperBack", AXES.right, "turns/land6", { least: limbs.leg(0.108) }),
       ...looks(at("turns/land7")), smiles(at("turns/land7")),
     ]),
     // It ends with the back half to the lens and the face at rest.
-    turned("turn-away", [-70, -130], [seen.past("sternum", "upperBack", AXES.right, "turns/closed", { least: limbs.leg(0.087) }), seen.past("sternum", "upperBack", AXES.back, "turns/closed", { least: limbs.leg(0.054) })]),
+    turned("turn-away", [-70, -130], [bodySeen.past("sternum", "upperBack", AXES.right, "turns/closed", { least: limbs.leg(0.087) }), bodySeen.past("sternum", "upperBack", AXES.back, "turns/closed", { least: limbs.leg(0.054) })]),
     beforeStand(), withPhone(), onStick(),
   ];
 }
@@ -135,7 +135,7 @@ function lapel(name: string): IStagedCase {
   const collar: handAt.IPlace = { ...limbs.reach(0.052, 0.172, 0.276), fingers: { x: -0.4, y: 0.9, z: 0 }, palm: AXES.back };
   return posed(name, {
     turn: -30, back: 0, hips: limbs.legs({ x: -0.032 }), wears: { ...FACES.smirk, "head.flexion": 5 }, hands: { left: { at: collar, fingers: FINGERS.pinched } },
-    also: [seen.past("leftShoulderTop", "rightShoulderTop", AXES.ahead, "set/posed", { least: limbs.leg(0.054) }), seen.past("leftPalm", "abdomen", AXES.up, "set/posed", { least: limbs.arm(0.087) })],
+    also: [bodySeen.past("leftShoulderTop", "rightShoulderTop", AXES.ahead, "set/posed", { least: limbs.leg(0.054) }), bodySeen.past("leftPalm", "abdomen", AXES.up, "set/posed", { least: limbs.arm(0.087) })],
   });
 }
 
@@ -166,7 +166,7 @@ function plays(side: AutoMovieBodySide, place: handAt.IPlace, shape: keyof typeo
 
 function beforeStand(): IStagedCase {
   return companyCase("showcase-selfie-stand", {
-    seconds: 3.9, does: () => [...looks(BEGIN), ...plays("right", VICTORY, "victory", { ...WINK, "head.abduction": -12 }), seen.past("rightPalm", "rightCheek", AXES.right, "shows/brought", { least: limbs.arm(0.069) })],
+    seconds: 3.9, does: () => [...looks(BEGIN), ...plays("right", VICTORY, "victory", { ...WINK, "head.abduction": -12 }), bodySeen.past("rightPalm", "rightCheek", AXES.right, "shows/brought", { least: limbs.arm(0.069) })],
   });
 }
 
@@ -191,7 +191,7 @@ function withPhone(): IStagedCase {
       inHand.holds("phone", barGrip.join("right", { on: onPart("phone", "selfiePinch"), radius: 0.004, hold: "firm" })), handShown({ shape: "cupped", from: STAGE_START, lasts: null }),
       shown({ x: -0.2, y: 1.68, z: 0.5 }, 0.7, 12), propAct.home(at("holds up/end"), "right", 0.6), ...looks(BEGIN, onPart("phone", "lens")), ...plays("left", open, "five", { ...FACES.grin, "head.abduction": 6 }),
       playRows("waves", 1, [wave(0, 0), ...[1, 2, 3].flatMap(() => [wave(degrees, cycle / 4), wave(-degrees, cycle / 2), wave(0, cycle / 4)])]),
-      seen.apart(onPart("phone", "face"), "nose", ["holds up/brought", "holds up/end"], { least: limbs.metre(0.3) }),
+      bodySeen.apart(onPart("phone", "face"), "nose", ["holds up/brought", "holds up/end"], { least: limbs.metre(0.3) }),
     ],
   });
 }
@@ -206,7 +206,7 @@ function onStick(): IStagedCase {
       ...inHand.grips("left", "stick", "grip", 0.014, { turn: 180 }), jointKept("stick", "extension", 0.5), jointKept("stick", "clampPitch", 90),
       inHand.holds("phone", { a: onPart("phone"), b: shifted(onPart("stick", "phoneMount"), undefined, turnedBy("y", -90)) }),
       shown({ x: 0.2, y: 1.9, z: 0.95 }, 0.9, 15), propAct.home(at("holds up/end"), "left", 0.7), ...looks(BEGIN, screen), ...plays("right", VICTORY, "victory", { ...WINK, "head.abduction": -12 }),
-      seen.apart(screen, "nose", ["holds up/brought", "holds up/end"], { least: 0.8 }), seen.past(screen, onPart("stick", "grip"), AXES.ahead, "holds up/brought", { least: 0.4 }), seen.past("rightPalm", "rightCheek", AXES.right, "shows/brought", { least: limbs.arm(0.069) }),
+      bodySeen.apart(screen, "nose", ["holds up/brought", "holds up/end"], { least: 0.8 }), bodySeen.past(screen, onPart("stick", "grip"), AXES.ahead, "holds up/brought", { least: 0.4 }), bodySeen.past("rightPalm", "rightCheek", AXES.right, "shows/brought", { least: limbs.arm(0.069) }),
     ],
   });
 }

@@ -1,13 +1,13 @@
-import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
-import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
-import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
-import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
-import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
-import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
-import { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
+import { AutoMovieArchetypeAshtray } from "../../templates/props/AutoMovieArchetypeAshtray";
+import { AutoMovieArchetypeBowl } from "../../templates/props/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypeCleaning } from "../../templates/props/AutoMovieArchetypeCleaning";
+import { AutoMovieArchetypeFoodPortion } from "../../templates/props/AutoMovieArchetypeFoodPortion";
+import { AutoMovieArchetypePaper } from "../../templates/props/AutoMovieArchetypePaper";
+import { AutoMovieArchetypePen } from "../../templates/props/AutoMovieArchetypePen";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The model's lowest point is on the surface it is placed on. */
 const RESTING: IArchetypePromise = {
@@ -48,21 +48,18 @@ function stands(
   };
 }
 
-/** A wiping thing: its stated size, its hold at the middle and its underside. */
+/** A wiping thing: its stated size, its hold on top and its underside. */
 function wiper(
-  params: AutoMovieArchetypeCleaning.IParams,
+  params: AutoMovieArchetypeCleaning.IPartParams,
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCleaning.create(params, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeCleaning.part(params), { seed: 1 }),
     promises: [
       RESTING,
       measures("x", "width"),
       measures("y", "thickness"),
       measures("z", "length"),
-      stands("grip", {
-        read: { type: "dimension", id: "thickness" },
-        times: 0.5,
-      }),
+      stands("grip", { read: { type: "dimension", id: "thickness" } }),
       stands("face", 0),
     ],
   };
@@ -71,17 +68,13 @@ function wiper(
 /** A plated portion: a slab a fork and knife meet on its upper face. */
 function portion(
   kind: AutoMovieArchetypeFoodPortion.Kind,
-  fixed?: AutoMovieArchetypeFoodPortion.IParams["fixed"],
+  fixed?: Partial<Record<"width" | "height" | "depth" | "kg", number>>,
 ): IArchetypeCase {
   const height: IArchetypePromise.Bound = {
     read: { type: "dimension", id: "height" },
   };
   return {
-    create: () =>
-      AutoMovieArchetypeFoodPortion.create({
-        kind,
-        fixed,
-      }),
+    create: () => asPartCase("case", AutoMovieArchetypeFoodPortion.part({ kind, ...fixed })),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -128,64 +121,60 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
     width: 0.3,
     length: 0.2,
     thickness: 0.006,
-    mass: 0.03,
+    kg: 0.03,
   }),
   "dish-cleaning-sponge-of-an-own-size": wiper({
     kind: "sponge",
     width: 0.1,
     length: 0.16,
     thickness: 0.05,
-    mass: 0.02,
+    kg: 0.02,
   }),
   "dish-cleaning-cloth-without-width-faulty": {
-    create: () =>
-      AutoMovieArchetypeCleaning.create({
-        kind: "cloth",
-        width: 0,
-      }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeCleaning.part({ kind: "cloth", width: 0 }), { seed: 1 }),
     faults: "Expected a positive width.",
   },
   "dish-cleaning-sponge": wiper({
-    ...ACCESSORY_INPUTS.cleaning.sponge,
+    kind: "sponge",
     thickness: 0.017,
   }),
   "dish-portion-of-an-own-size": portion("steak", {
     width: 0.2,
     height: 0.035,
     depth: 0.12,
-    mass: 0.6,
+    kg: 0.6,
   }),
   "dish-portion-steak": portion("steak"),
   "dish-portion-piece": portion("piece"),
   "dish-portion-morsel": portion("morsel"),
   "dish-portion-zero-width-faulty": {
-    create: () => AutoMovieArchetypeFoodPortion.create({ kind: "steak", fixed: { width: 0 } }),
+    create: () => asPartCase("case", AutoMovieArchetypeFoodPortion.part({ kind: "steak", width: 0 })),
     faults: "Expected a positive width.",
   },
   "dish-vessel-ashtray": dish(
-    () => AutoMovieArchetypeAshtray.create({ model: "harris" }),
+    () => AutoMovieArchetypeAshtray.part({ model: "harris" }),
     AutoMovieArchetypeAshtray.MODELS.harris,
     AutoMovieArchetypeAshtray.BUILD.floor,
   ),
   "dish-vessel-ashtray-zero-diameter-faulty": {
-    create: () => AutoMovieArchetypeAshtray.create({ model: "harris", diameter: 0 }),
+    create: () => AutoMovieArchetypeAshtray.part({ model: "harris", diameter: 0 }),
     faults: "Expected a positive radius.",
   },
   "dish-vessel-bowl": dish(
-    () => AutoMovieArchetypeBowl.create({ model: "sunnyDay18" }),
+    () => AutoMovieArchetypeBowl.part({ model: "sunnyDay18" }),
     AutoMovieArchetypeBowl.MODELS.sunnyDay18,
     AutoMovieArchetypeBowl.BUILD.floor,
   ),
   "dish-vessel-bowl-zero-diameter-faulty": {
-    create: () => AutoMovieArchetypeBowl.create({ model: "sunnyDay18", diameter: 0 }),
+    create: () => AutoMovieArchetypeBowl.part({ model: "sunnyDay18", diameter: 0 }),
     faults: "Expected a positive radius.",
   },
   "dish-stationery-paper": {
-    create: () => AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.paper, format: "sheet" }),
+    create: () => AutoMovieArchetypePaper.part({ ...STATIONERY_INPUTS.paper, kg: STATIONERY_INPUTS.paper.mass, format: "sheet" }),
     promises: [RESTING, measures("x", "width"), measures("z", "length")],
   },
   "dish-stationery-pen": {
-    create: () => AutoMovieArchetypePen.create({ ...STATIONERY_INPUTS.pen }),
+    create: () => AutoMovieArchetypePen.part({ ...STATIONERY_INPUTS.pen, kg: STATIONERY_INPUTS.pen.mass }),
     promises: [RESTING, measures("z", "length")],
   },
 };

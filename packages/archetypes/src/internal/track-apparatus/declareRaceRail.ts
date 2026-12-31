@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import type { AutoMovieArchetypeRaceRail } from "../models/sport/field/AutoMovieArchetypeRaceRail";
 import { touching } from "../contact-surfaces/touching";
 import { TRACK_COLORS } from "./TRACK_COLORS";
 

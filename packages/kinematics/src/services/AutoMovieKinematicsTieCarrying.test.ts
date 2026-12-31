@@ -80,6 +80,12 @@ describe("AutoMovieKinematicsTieCarrying", (): void => {
       assert.equal(state1.length, 1);
       const state2 = AutoMovieKinematicsTieCarrying.carry({ rig: resolved }, state1, Float64Array.of(12, 15, scale), tolerance);
       assert.equal(state2.length, 1);
+      // The follower is now 3 degrees ahead. Crossing the first 5-degree tooth
+      // and then backing up must retain that tooth, never the earlier one.
+      const passed = AutoMovieKinematicsTieCarrying.carry({ rig: resolved }, state2, Float64Array.of(9, 15, scale), tolerance);
+      const backed = AutoMovieKinematicsTieCarrying.carry({ rig: resolved }, passed, Float64Array.of(10, 15, scale), tolerance);
+      assert.deepEqual([state0, state1, state2, passed, backed].map(([state]) => state),
+        [0, 0, 0, 5, 5].map((caught) => ({ engaged: true, at: 0, caught })));
 
       // valuesAt reads coordinate curves and still fallback values from both sides.
       const motion: Pick<IAutoMovieStagedMotion, "bodies" | "curves"> = {
@@ -104,6 +110,48 @@ describe("AutoMovieKinematicsTieCarrying", (): void => {
       assert.ok(Math.abs(atMid[0]! - 10) < 1e-9);
       assert.ok(Math.abs(atMid[1]! - 7) < 1e-9);
       assert.ok(Math.abs(atMid[2]! - 2 * scale) < 1e-9 * scale);
+      const split = { ...motion, curves: [{
+        ...motion.curves[0]!, times: Float64Array.of(0, 1, 2),
+        coefficients: Float64Array.of(0, 10, 0, 0, 16, -4, 0, 0),
+      }] };
+      assert.deepEqual(AutoMovieKinematicsTieCarrying.valuesAt(split, 0, 1, "left"), atMid);
+      assert.deepEqual(AutoMovieKinematicsTieCarrying.valuesAt(split, 0, 1, "right"), Float64Array.of(16, 7, 2 * scale));
+
+      // Still coordinates never read motion.curves, and uncoupled rigs skip values reads in carry.
+      let unusedCurveReads = 0;
+      const guardedCurves = [
+        motion.curves[0]!,
+        {
+          ...motion.curves[0]!,
+          get coefficients() {
+            ++unusedCurveReads;
+            return motion.curves[0]!.coefficients;
+          },
+        },
+      ];
+      const sampled = AutoMovieKinematicsTieCarrying.valuesAt({ ...motion, curves: guardedCurves }, 0, 1, "right");
+      assert.equal(unusedCurveReads, 0);
+      assert.deepEqual(sampled, atMid);
+
+      const uncoupled = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+        rig: { ...rig, id: `plain-${scale}`, couplings: [] },
+      }));
+      let valueReads = 0;
+      const watchedValues = new Proxy(Float64Array.of(0, 0, 0), {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++valueReads;
+          const v = Reflect.get(target, prop, target);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      });
+      assert.deepEqual(AutoMovieKinematicsTieCarrying.carry({ rig: uncoupled }, null, watchedValues, tolerance), []);
+      assert.equal(valueReads, 0);
+
+      // Edit and restore parity for missesOf, carry, and valuesAt.
+      const missesEdited = AutoMovieKinematicsTieCarrying.missesOf(resolved, { ...tolerance, distance: tolerance.distance * 2 });
+      const missesRestored = AutoMovieKinematicsTieCarrying.missesOf(resolved, tolerance);
+      assert.notDeepEqual(missesEdited, misses);
+      assert.deepEqual(missesRestored, misses);
     }
   });
 });

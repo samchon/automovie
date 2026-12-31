@@ -13,17 +13,17 @@ import { soleSphere } from "./soleSphere";
  * Nothing of it is dropped in silence, because a motion that needs it would then be wrong
  * without a sign. A part that the model states as a loose part of its rig is carried
  * there and is not named. A limp part and a line name their own losses where they are laid
- * out.
+ * out, and Physics names a measured drag that it cannot lay on the links.
  *
  * What drives, slows and springs a wheel is stated for its coordinate in the `rig` of the
  * declaration, and what turns together by the couplings there.
  *
- * @param links The links of the rig, with what they state about a stream.
+ * @param links The links of the rig. A single ball carries its rolling, so that is not lost.
  */
 export function modelLosses(
   source: Pick<
     IModelSource,
-    "affordances" | "beams" | "drag" | "entity" | "joints" | "outcome" | "solids" | "statedRig" | "yields"
+    "affordances" | "beams" | "entity" | "joints" | "outcome" | "solids" | "statedRig" | "yields"
   >,
   links: readonly IAutoMovieRigLink[],
 ): readonly IRigFinding[] {
@@ -57,13 +57,11 @@ export function modelLosses(
       "A grip that fits after half a turn as well is held one way, because its surface lies beside the line about which it turns.",
     ),
     rigLoss(rigid(Object.keys(source.beams)), "Blades that bend in the wind do so in the drawing only."),
-    rigLoss(rigid(hollow), "A filled part without a solid has no surface to press."),
     rigLoss(
-      source.drag === null || round || links.some((link) => link.flow !== undefined) ? [] : ["drag"],
-      source.drag?.out === undefined
-        ? "The measured drag belongs to one side of the body, and the model does not say to which."
-        : "The body shows nothing to the side on which its drag was measured. It is pushed as a body without a measurement.",
+      source.affordances.filter(({ beam }) => beam !== undefined).map(({ id }) => id),
+      "A limb weighs what its parts weigh. The density of its beam is not compared with that, so twigs that it adds have no weight.",
     ),
+    rigLoss(rigid(hollow), "A filled part without a solid has no surface to press."),
     rigLoss(struck, "What an impact does to the body is stated by the staging and not by the rig."),
   ].filter((finding) => finding !== null);
 }

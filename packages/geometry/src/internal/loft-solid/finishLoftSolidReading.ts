@@ -1,11 +1,10 @@
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
+import type { createNearestScratch } from "./createNearestScratch";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { projectLoftTriangleExact } from "./projectLoftTriangleExact";
 import { windLoftSolid } from "./windLoftSolid";
-
-const retryHitScratch: Float64Array = new Float64Array(3);
 
 /**
  * Finish a `readLoftSolid` reading given an already-evaluated nearest-triangle
@@ -13,7 +12,7 @@ const retryHitScratch: Float64Array = new Float64Array(3);
  * and tangent-plane curvature lift identically to `readLoftSolid`.
  */
 export function finishLoftSolidReading(
-  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "leaves" | "reach" | "hint">,
+  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "middleClear" | "leaves" | "reach" | "hint">,
   x: number,
   y: number,
   z: number,
@@ -24,14 +23,19 @@ export function finishLoftSolidReading(
   knownTurns?: number,
   windingOut?: Float64Array,
   skipDeepInside: boolean = false,
+  scratch?: ReturnType<typeof createNearestScratch>,
 ): ILoftSolidReading | null {
   if (nearestInput === -2) return null;
+  // With no hit and no inside retry, only a caller collecting winding
+  // evidence can use the winding of this point.
+  if (nearestInput < 0 && skipDeepInside && windingOut === undefined) return null;
   const { solid, middle } = part;
   let nearest: number = nearestInput;
   let best: number = bestInput;
   let s1: number = s1Input;
   let s2: number = s2Input;
-  // No passage lies between the point and a middle closer than every triangle.
+  // No passage lies between the point and a middle when the union of their
+  // open empty balls `B(middle, clear) U B(p, sqrt(best))` covers segment `[middle, p]`.
   // Inside/no-hit retries carry the already-evaluated winding at this exact (x, y, z).
   let turns: number;
   if (knownTurns !== undefined) {
@@ -40,26 +44,53 @@ export function finishLoftSolidReading(
     const mx: number = middle.x - x;
     const my: number = middle.y - y;
     const mz: number = middle.z - z;
-    turns =
-      mx * mx + my * my + mz * mz < best * (1 - 1e-12)
-        ? middle.turns
-        : windLoftSolid(part, x, y, z);
+    const d2: number = mx * mx + my * my + mz * mz;
+    let sameBall: boolean = d2 < best * (1 - 1e-12);
+    if (!sameBall) {
+      const mc: number = part.middleClear ?? 0;
+      if (mc > 0) {
+        const mc2: number = mc * mc;
+        if (mc2 < Infinity && d2 < mc2 * (1 - 1e-12)) {
+          sameBall = true;
+        } else if (best > 0 && best < Infinity) {
+          const rSum: number = mc + Math.sqrt(best);
+          const rSum2: number = rSum * rSum;
+          if (rSum2 < Infinity && d2 < rSum2 * (1 - 1e-11)) sameBall = true;
+        }
+      }
+    }
+    turns = sameBall ? middle.turns : windLoftSolid(part, x, y, z);
   } else {
     turns = windLoftSolid(part, x, y, z);
   }
   if (windingOut !== undefined && knownTurns === undefined) {
     windingOut[0] = turns;
     if (windingOut.length > 1) windingOut[1] = nearest;
+    if (windingOut.length > 2) {
+      windingOut[2] =
+        best >= MINIMUM_NORMAL_BINARY64 && best < Infinity
+          ? Math.sqrt(best) * (1 - 1e-12)
+          : 0;
+    }
   }
   if (nearest < 0) {
     const inside: boolean = turns > 0;
     if (!inside || skipDeepInside) return null;
-    nearest =
-      nearestLoftTriangle({ solid, root: 0, middle }, x, y, z, Infinity, retryHitScratch);
+    const retryHit: Float64Array = new Float64Array(3);
+    nearest = nearestLoftTriangle(
+      { solid, root: 0, middle },
+      x,
+      y,
+      z,
+      Infinity,
+      retryHit,
+      solid,
+      scratch,
+    );
     if (nearest < 0) return null;
-    best = retryHitScratch[0]!;
-    s1 = retryHitScratch[1]!;
-    s2 = retryHitScratch[2]!;
+    best = retryHit[0]!;
+    s1 = retryHit[1]!;
+    s2 = retryHit[2]!;
   }
   const { positions, normals, triangles } = solid;
   const v0: number = triangles[3 * nearest]!;
@@ -87,22 +118,31 @@ export function finishLoftSolidReading(
   const x2: number = positions[p2]!;
   const y2: number = positions[p2 + 1]!;
   const z2: number = positions[p2 + 2]!;
-  const nx: number = w0 * n0x + s1 * n1x + s2 * n2x;
-  const ny: number = w0 * n0y + s1 * n1y + s2 * n2y;
-  const nz: number = w0 * n0z + s1 * n1z + s2 * n2z;
+  const wn0x: number = w0 * n0x;
+  const wn0y: number = w0 * n0y;
+  const wn0z: number = w0 * n0z;
+  const wn1x: number = s1 * n1x;
+  const wn1y: number = s1 * n1y;
+  const wn1z: number = s1 * n1z;
+  const wn2x: number = s2 * n2x;
+  const wn2y: number = s2 * n2y;
+  const wn2z: number = s2 * n2z;
+  const nx: number = wn0x + wn1x + wn2x;
+  const ny: number = wn0y + wn1y + wn2y;
+  const nz: number = wn0z + wn1z + wn2z;
   const fx: number = w0 * x0 + s1 * x1 + s2 * x2;
   const fy: number = w0 * y0 + s1 * y1 + s2 * y2;
   const fz: number = w0 * z0 + s1 * z1 + s2 * z2;
   let heights: number = 0;
-  heights += w0 * n0x * x0;
-  heights += w0 * n0y * y0;
-  heights += w0 * n0z * z0;
-  heights += s1 * n1x * x1;
-  heights += s1 * n1y * y1;
-  heights += s1 * n1z * z1;
-  heights += s2 * n2x * x2;
-  heights += s2 * n2y * y2;
-  heights += s2 * n2z * z2;
+  heights += wn0x * x0;
+  heights += wn0y * y0;
+  heights += wn0z * z0;
+  heights += wn1x * x1;
+  heights += wn1y * y1;
+  heights += wn1z * z1;
+  heights += wn2x * x2;
+  heights += wn2y * y2;
+  heights += wn2z * z2;
   // Half the mean depth under the corners' tangent planes is how far the curved
   // surface rises over the flat triangle.
   const rise: number = (heights - nx * fx - ny * fy - nz * fz) / 2;

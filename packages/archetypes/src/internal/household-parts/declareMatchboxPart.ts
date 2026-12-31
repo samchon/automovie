@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { quotient } from "../authored-measures/quotient";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -13,7 +14,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "../tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
 import { matchPieces } from "./matchPieces";
 
@@ -29,7 +29,7 @@ export function declareMatchboxPart(
   const { size, kg } = ownSizes(weighed, params, [params.matches, params.head]);
   const { width, height, length, wall, play, strikeLength, strikeThickness } = size;
   const colors = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...params.colors };
-  const matches: number = params.matches ?? whole;
+  const stated: number = params.matches ?? whole;
   const half: Measure = scaled<string>(0.5, width);
   const bore: Measure = difference<string>(half, wall);
   const roof: Measure = difference<string>(height, wall);
@@ -61,7 +61,7 @@ export function declareMatchboxPart(
       at: [
         0,
         sum<string>(wall, scaled<string>(0.5, deep)),
-        scaled<string>(0.5 * side, difference<string>(length, wall)),
+        scaled<string>(scaled<never>(0.5, side), difference<string>(length, wall)),
       ],
     }),
     drawing: JOINERY_DRESSES.board,
@@ -79,8 +79,31 @@ export function declareMatchboxPart(
     }),
     drawing: JOINERY_DRESSES.board,
   });
+  const inside = (layer: Measure): IObjectPart.ISite => ({
+    on,
+    at: [0, layer, 0],
+    surface: { type: "rectangle", width: scaled<string>(2, inner), depth: between },
+    height: difference<string>(top, layer),
+  });
+  const { stick, head } = matchPieces(
+    size,
+    params.head ?? stock,
+    params.colors,
+    [
+      scaled<string>(difference<string>(quotient<string>(sum<string>(scaled<string>(2, { dimension: "{match}" }), 1), stated), 1), inner),
+      sum<string>(floor, scaled<string>(0.5, size.headDiameter)),
+    ],
+    on,
+  );
   return declareObjectPart({
     kg,
+    groups: [{
+      count: { name: "matches", value: stated, least: 0, reason: "A box can be empty." },
+      index: "match",
+      each: { pieces: { "match{match}": stick, "matchHead{match}": head } },
+      atFirst: { sites: { trayInside: inside(layer) } },
+      empty: { sites: { trayInside: inside(floor) } },
+    }],
     pieces: {
       sleeve: {
         matter: "paper",
@@ -92,13 +115,6 @@ export function declareMatchboxPart(
           holes: [rectangle(bore, wall, roof)],
           depth: length,
         },
-        volume: product<string>(
-          length,
-          difference<string>(
-            product<string>(width, height),
-            product<string>(2, bore, difference<string>(roof, wall)),
-          ),
-        ),
       },
       trayBody: {
         ...card,
@@ -116,31 +132,11 @@ export function declareMatchboxPart(
           ],
           depth: between,
         },
-        volume: product<string>(
-          scaled<string>(2, between),
-          wall,
-          sum<string>(inner, deep),
-        ),
       },
       trayFront: end(1),
       trayBack: end(-1),
       strikeStrip: strike(1),
       strikeStripFar: strike(-1),
-      ...Object.fromEntries(
-        Array.from({ length: matches }, (_, index) => {
-          const { stick, head } = matchPieces(
-            size,
-            params.head ?? stock,
-            params.colors,
-            [
-              scaled<string>((2 * index + 1) / matches - 1, inner),
-              sum<string>(floor, scaled<string>(0.5, size.headDiameter)),
-            ],
-            on,
-          );
-          return [[`match${index}`, stick], [`matchHead${index}`, head]] as const;
-        }).flat(),
-      ),
     },
     moves: {
       tray: {
@@ -158,12 +154,6 @@ export function declareMatchboxPart(
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "rectangle", width: scaled<string>(2, outer), depth: deep },
         matter: "paper",
-      },
-      trayInside: {
-        on,
-        at: [0, layer, 0],
-        surface: { type: "rectangle", width: scaled<string>(2, inner), depth: between },
-        height: difference<string>(top, layer),
       },
       strikeStrip: {
         at: [sum<string>(half, strikeThickness), middle, 0],

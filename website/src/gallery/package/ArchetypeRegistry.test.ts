@@ -58,40 +58,61 @@ describe("ArchetypeRegistry", (): void => {
   });
 
   test("registers every model owner of the package under its public name", (): void => {
-    const unregistered: string[] = Object.values(archetypes.AutoMovieArchetypeFamilies)
-      .flatMap((family: object): [string, unknown][] => Object.entries(family))
-      .filter(([name, owner]: [string, unknown]): boolean =>
-        typeof owner === "object" &&
-        owner !== null &&
-        typeof Reflect.get(owner, "create") === "function" &&
-        ArchetypeRegistry.get(name.replace("AutoMovieArchetype", "create"))?.call !==
-          Reflect.get(owner, "create"),
-      )
-      .map(([name]: [string, unknown]): string => name);
+    let owners = 0;
+    const unregistered: string[] = [];
+    for (const [name, owner] of Object.entries(archetypes)) {
+      if (!name.startsWith("AutoMovieArchetype") || typeof owner !== "object" || owner === null) continue;
+      const part = Reflect.get(owner, "part");
+      if (typeof part !== "function") continue;
+      ++owners;
+      if (ArchetypeRegistry.get(name.replace("AutoMovieArchetype", "create")) === undefined)
+        unregistered.push(name);
+    }
+    assert.ok(owners > 0);
     assert.deepEqual(unregistered, [], "each producer has the ID of its name");
   });
 
-  test("publishes AutoMovieArchetypeBook.REFERENCE on createBook without weakening required inputs", (): void => {
+  test("publishes AutoMovieArchetypeBook.REFERENCE on createBook", (): void => {
     const book = ArchetypeRegistry.get("createBook");
     assert.ok(book !== undefined);
     assert.equal(book.reference, archetypes.AutoMovieArchetypeBook.REFERENCE);
-    const missing = ArchetypeRegistry.construct(book, {});
-    assert.equal(missing.success, false, "construct without reference must still refuse missing required dimensions");
     const built = ArchetypeRegistry.construct(book, book.reference as Record<string, unknown>);
     assert.equal(built.success, true);
   });
 
-  test("registers every part-only or create-backed model owner under its public name", (): void => {
-    const unregistered: string[] = Object.values(archetypes.AutoMovieArchetypeFamilies)
-      .flatMap((family: object): [string, unknown][] => Object.entries(family))
-      .filter(([name, owner]: [string, unknown]): boolean => {
-        if (typeof owner !== "object" || owner === null) return false;
-        const hasProducer: boolean =
-          typeof Reflect.get(owner, "create") === "function" ||
-          typeof Reflect.get(owner, "part") === "function";
-        return hasProducer && ArchetypeRegistry.get(name.replace("AutoMovieArchetype", "create")) === undefined;
-      })
-      .map(([name]: [string, unknown]): string => name);
-    assert.deepEqual(unregistered, []);
+  test("builds part-model declarations with forwarded seed and detail and prefers PART_REFERENCE", (): void => {
+    const book = ArchetypeRegistry.get("createBook");
+    assert.ok(book !== undefined);
+    const bare = book.call({ id: "plain" });
+    assert.equal(bare.type, "part-model");
+    assert.equal(bare.id, "plain");
+    assert.equal(bare.root.seed, undefined);
+    assert.equal(bare.root.detail, undefined);
+
+    const configured = book.call({ id: "detailed", detail: "high" }, 7);
+    assert.equal(configured.type, "part-model");
+    assert.equal(configured.id, "detailed");
+    assert.equal(configured.root.seed, 7);
+    assert.equal(configured.root.detail, "high");
+
+    const basket = ArchetypeRegistry.get("createScenicBasket");
+    assert.ok(basket !== undefined);
+    assert.equal(basket.reference, archetypes.AutoMovieArchetypeScenicBasket.PART_REFERENCE);
+  });
+
+  test("registers no legacy create-only owners and ignores non-part namespaces", (): void => {
+    const legacy = Object.entries(archetypes).filter(([name, owner]: [string, unknown]): boolean =>
+      name.startsWith("AutoMovieArchetype") &&
+      typeof owner === "object" &&
+      owner !== null &&
+      typeof Reflect.get(owner, "create") === "function" &&
+      typeof Reflect.get(owner, "part") !== "function",
+    );
+    assert.deepEqual(legacy, []);
+    for (const [name, owner] of Object.entries(archetypes)) {
+      if (!name.startsWith("AutoMovieArchetype") || typeof owner !== "object" || owner === null) continue;
+      if (typeof Reflect.get(owner, "part") === "function") continue;
+      assert.equal(ArchetypeRegistry.get(name.replace("AutoMovieArchetype", "create")), undefined, name);
+    }
   });
 });

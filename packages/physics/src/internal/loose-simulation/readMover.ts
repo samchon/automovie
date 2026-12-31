@@ -10,13 +10,14 @@ import type { ILooseMover } from "./ILooseMover";
  * @param side Whose rates count at a knot.
  */
 export function readMover(
-  { move }: ILooseMover,
+  { move, readFrame }: ILooseMover,
   own: Float64Array | null,
   second: number,
   side: "left" | "right",
 ): Float64Array {
   const link: Float64Array = new Float64Array(FRAME);
-  readMoveFrame(move, second, link, 0, side);
+  if (readFrame) readFrame(second, side, link);
+  else readMoveFrame(move, second, link, 0, side);
   if (!own) return link;
   const out: Float64Array = new Float64Array(FRAME);
   carryFrame(link, 0, own, 0, out, 0);

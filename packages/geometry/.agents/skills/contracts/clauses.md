@@ -1,17 +1,38 @@
-# Geometry services
+# Geometry contracts
 
-## No subject knowledge
+## Ownership and demand
 
-The entire call path, with every helper, type, table, branch, constant and name, knows no action, body, body part or kind of object. The same unchanged code serves a person, a horse and a machine. Read lengths, axes, limits and masses from the input. Name the inputs that decide the result and where each comes from: the rig, the declaration or the scene.
+Trace each [Geometry operation](../mission/SKILL.md) to the caller's inputs and requested result. Identify the binary64 math, shape construction, model or space assembly, static query or headless record the caller needs.
 
-Code that grows with the number of motions, bodies or kinds of object shows a wrong design. The work is complete only when a declaration written after it plays on the unchanged code.
+Trace how the same implementation handles different valid inputs, including unrelated shapes and hierarchies where applicable. Derive thresholds and exceptions from geometric properties. Reject rules tailored to one caller, model, body part or mesh.
 
-Delete a part that breaks this clause whole and write it new, whatever its size, users, tests or cost.
+Keep static measurements and support loads in Geometry. Leave motion compilation to Kinematics and continuous clearance, contact mechanics and simulation to Physics.
 
-## Named method
+## Calculation, accuracy and efficiency
 
-Name the published method and the [work](../../../../../.agents/skills/development/foreign-source.md#method) it comes from. For each constant, tolerance and limit, state its origin, its unit and the sizes it holds for. State what the function returns when a limit ends its work.
+Give one list item per [optimization](../../../../../.agents/skills/optimization/SKILL.md) category below. Write the category title followed by a colon and your answer.
 
-## Promise on unrelated rigs
+State whether you reviewed and applied each optimization. Explain both decisions, including skipped reviews, rejections and inapplicable cases. Cite the production paths and symbols that establish each conclusion. Identify gaps and their causes.
 
-Test the promise through the public SDK on unrelated rigs, or on unrelated shapes, sizes and axes when the function reads no rig. Name the tests and what they vary. For each result without a value, show why there is nothing to give.
+Derive results, invariants and ordered findings from the implementation and compare them with the governing law. For each saving, derive the total work and error bounds of both methods on identical inputs at equal accuracy. Give an input-derived work bound the optimized operation meets and the unoptimized method exceeds.
+
+- [ ] Requested properties: Derive shape build and mass aggregation counts from demand. Show zero work exclusive to a skipped property and positive work for a required calculation unless a valid result is reused.
+- [ ] Shape construction: Count evaluations and faces saved by simpler formulas or representations. Check the final shape against its generating law. Trace faces through joins and trims.
+- [ ] Spatial queries: Justify pruning with outward-rounded bounds. Count node visits and primitive comparisons. Trace tie order and show why each witness lies on its surface.
+- [ ] Coupling: Use dependencies to justify which direct calculations and solves to couple or separate. Identify unknowns left by stated dimensions and closed forms. Derive stopping bounds from output tolerance.
+- [ ] Numerical decisions: Count exact predicates. Derive why certified signs agree with exact arithmetic near degeneracies.
+- [ ] Approximation: Bound interpolation and fitting error at the consumer. Check fallback to the generating law outside the fit or when the bound leaves a decision open.
+
+## Reuse and preparation
+
+Trace assembled parts, surface footprints and other shared results from the owning operation through callers, helpers and fallbacks. Reject duplicate calculations.
+
+Justify direct evaluation or preparation from the probe count and storage cost. For spatial, loft, winding and skin queries, count builds per required index or prepared query in each request. Require one build if new or invalidated and zero if retained and valid. Verify that the first and later probes reuse it without rebuilding.
+
+Trace invalidation to the inputs each result reads. Show why edits and undo leave unaffected retained results intact and produce the same results and ordered findings as a fresh calculation.
+
+Require zero geometry builds when only appearance changes and zero rebuilds of mass-independent shapes when only mass changes.
+
+For coordinate changes alone, verify that writable mesh hierarchies refit in place and retain source triangle ordinals.
+
+Keep Geometry stateless across requests. Reject global and hidden caches, including caches in `WeakMap` instances, on inputs or passed as arguments. Never let cache hits conceal repeated preparation or rebuilds.

@@ -1,0 +1,9 @@
+# src/templates/architecture/AutoMovieArchetypeRamp.ts#AutoMovieArchetypeRamp.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeRamp.part` delegates once to `src/internal/templates/ramp/declareRampPart.ts#declareRampPart`. The public module and its helper import only `@automovie/interface`, public primitives (`AutoMovieArchetypeDraw`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeFinish`) and `AutoMovieArchetypeRamp` itself, without cycles or other builders' internals.
+
+The helper names the inclined concrete loft, level landing box, optional `left`/`right`/`both` handrail posts, level extensions and `slopeRailPart` mount frame, exposing `base`, `slope`, `top`, `landing` and active `leftHandrail`/`rightHandrail` ports and sites via `AutoMovieArchetypeContact.of` and `AutoMovieArchetypeLocalFrame.facing`. Derived run, length, offsets and surface normals are symbolic `AutoMovieArchetypeMeasure` expressions; `draw` passes authored numeric inputs unchanged alongside `units`, ADA `bands` (omitting rail bands when `rail === "none"`), `limits` (`width`, `mass`) and `laws` (`run`, `length`). When `rail === "both"`, `rig.symmetries` declares `mirrorSides` across `x` once. The compiler and Geometry evaluate expressions, draw bands, loft/tube/box solids, contact frames, mass shares and findings; high-detail eased concrete and turned rail/post drawings are declared on the leaves without altering physics. No geometry, mass, placement, fit or clearance is calculated, rounded, clamped or repaired locally, and no random draws or stores exist. Static tables live in `src/internal/templates/ramp/RAMP_CONSTANTS.ts` (single exported object, imported with `import type` for the public namespace so no runtime import cycle exists).
+
+- satisfied: true

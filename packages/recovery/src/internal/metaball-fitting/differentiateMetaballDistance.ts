@@ -1,10 +1,10 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMetaball,
-  AutoMovieVector3Tuple as Point,
+  AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
 import type { IMetaballDistance } from "./IMetaballDistance";
@@ -32,14 +32,14 @@ export function differentiateMetaballDistance(
   distance: IMetaballDistance,
   index: number,
   ball: IAutoMovieMetaball.IBall,
-  point: Point,
+  point: AutoMovieVector3Tuple,
 ): number[] | null {
   if (distance.type === "bound") return null;
   const { center, radius, strength }: IAutoMovieMetaball.IBall = ball;
-  const v: Point = V.sub(point, center);
+  const v: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(point, center);
   if (distance.type === "ball") {
     if (distance.ball !== index) return null;
-    const length: number = V.norm(v);
+    const length: number = AutoMovieGeometrySolidVector.norm(v);
     return [
       -v[0] / length,
       -v[1] / length,
@@ -49,12 +49,12 @@ export function differentiateMetaballDistance(
     ];
   }
   const curvature: number = 1 / (radius * radius);
-  const square: number = V.dot(v, v) * curvature;
+  const square: number = AutoMovieGeometrySolidVector.dot(v, v) * curvature;
   const q: number = 1 - square;
   if (q <= 0) return null;
   const { sample, slope, cubeRoot } = distance;
-  const normal: Point = V.scale(sample.gradient, -1 / slope);
-  const across: number = V.dot(normal, v);
+  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(sample.gradient, -1 / slope);
+  const across: number = AutoMovieGeometrySolidVector.dot(normal, v);
   const ratio: number = distance.value / slope;
   const densitySlope: number = (2 / cubeRoot - 3) / slope;
   const pull: number = 6 * strength * q * q * curvature;

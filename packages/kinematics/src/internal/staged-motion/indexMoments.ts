@@ -17,7 +17,7 @@ export function indexMoments(motion: IAutoMovieStagedMotion) {
   const end: Times = new Map();
   const last = new Map<string, number>();
   const owners = new Map<string, string | null>();
-  // What holds a group without a pass is itself no cycle. A legacy motion
+  // What holds a group without a pass is itself no cycle. A motion
   // without group timings has only its paths.
   const outside = new Set<string>();
   for (const { statement: { path, passes } } of motion.groups ?? [])

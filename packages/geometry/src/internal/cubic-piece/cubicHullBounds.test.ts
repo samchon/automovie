@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "../../index";
+import { AutoMovieGeometryCubicPieceOperations } from "../../index";
 
 describe("cubicHullBounds", (): void => {
   test("cubicHullBounds conservatively encloses exact cubicRange and velocity magnitude", (): void => {
     const c: Float64Array = Float64Array.of(1, -2, 3, -1);
     const seconds: number = 2;
-    const hull = Cubic.cubicHullBounds(c, 0, seconds);
-    const exact = Cubic.cubicRange(c, 0, 0, seconds, 0);
-    const exactRate = Cubic.cubicRange(c, 0, 0, seconds, 1);
+    const hull = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(c, 0, seconds);
+    const exact = AutoMovieGeometryCubicPieceOperations.cubicRange(c, 0, 0, seconds, 0);
+    const exactRate = AutoMovieGeometryCubicPieceOperations.cubicRange(c, 0, 0, seconds, 1);
     assert.ok(hull.min <= exact.least);
     assert.ok(hull.max >= exact.greatest);
     assert.ok(
@@ -45,20 +45,20 @@ describe("cubicHullBounds", (): void => {
         return pos[3]!;
       },
     };
-    const hullPos = Cubic.cubicHullBounds(tracked, 0, 1);
+    const hullPos = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(tracked, 0, 1);
     assert.equal(reads, 4);
-    const valPos: number = Cubic.cubicValue(pos, 0, 1);
+    const valPos: number = AutoMovieGeometryCubicPieceOperations.cubicValue(pos, 0, 1);
     assert.equal(valPos, 1 + 2 ** -52);
     assert.ok(hullPos.max >= valPos, `expected max >= ${valPos}, got ${hullPos.max}`);
     assert.ok(hullPos.min <= pos[0]!);
-    assert.ok(hullPos.maxAbsRate >= Math.abs(Cubic.cubicRate(pos, 0, 1)));
+    assert.ok(hullPos.maxAbsRate >= Math.abs(AutoMovieGeometryCubicPieceOperations.cubicRate(pos, 0, 1)));
 
     const neg: Float64Array = Float64Array.of(-1, -halfUlp, -halfUlp, 0);
-    const hullNeg = Cubic.cubicHullBounds(neg, 0, 1);
-    const valNeg: number = Cubic.cubicValue(neg, 0, 1);
+    const hullNeg = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(neg, 0, 1);
+    const valNeg: number = AutoMovieGeometryCubicPieceOperations.cubicValue(neg, 0, 1);
     assert.equal(valNeg, -(1 + 2 ** -52));
     assert.ok(hullNeg.min <= valNeg, `expected min <= ${valNeg}, got ${hullNeg.min}`);
     assert.ok(hullNeg.max >= neg[0]!);
-    assert.ok(hullNeg.maxAbsRate >= Math.abs(Cubic.cubicRate(neg, 0, 1)));
+    assert.ok(hullNeg.maxAbsRate >= Math.abs(AutoMovieGeometryCubicPieceOperations.cubicRate(neg, 0, 1)));
   });
 });

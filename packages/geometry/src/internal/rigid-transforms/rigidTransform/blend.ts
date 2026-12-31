@@ -27,6 +27,7 @@ export function blend(
   for (let i: number = 1; i < frames.length; ++i)
     if (weights[i]! > weights[heaviest]!) heaviest = i;
   const side: IAutoMovieQuaternion = frames[heaviest]!.rotation;
+  const maximum: number = weights[heaviest]!;
   let rx: number = 0;
   let ry: number = 0;
   let rz: number = 0;
@@ -36,12 +37,14 @@ export function blend(
   let dz: number = 0;
   let dw: number = 0;
   for (let i: number = 0; i < frames.length; ++i) {
+    const share: number = weights[i]! / maximum;
+    if (share === 0) continue;
     const { rotation: q, position: t }: IAutoMovieRigidTransform = frames[i]!;
     const dot: number = q.x * side.x +
       q.y * side.y +
       q.z * side.z +
       q.w * side.w;
-    const w: number = dot < 0 ? -weights[i]! : weights[i]!;
+    const w: number = dot < 0 ? -share : share;
     rx += w * q.x;
     ry += w * q.y;
     rz += w * q.z;

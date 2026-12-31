@@ -41,15 +41,16 @@ import { contactsOfLoose } from "./contactsOfLoose";
 import { drivesOfLoose } from "./drivesOfLoose";
 import { endsOfLoose } from "./endsOfLoose";
 import { expressRunRoots } from "./expressRunRoots";
+import { fittedSupports } from "./fittedSupports";
 import { holdsOfLoose } from "./holdsOfLoose";
 import { ledOfLoose } from "./ledOfLoose";
 import { locksOfLoose } from "./locksOfLoose";
 import { loopsOpened } from "./loopsOpened";
 import { looseCoordinates } from "./looseCoordinates";
-import { moverOfLoose } from "./moverOfLoose";
 import { movesOfLoose } from "./movesOfLoose";
 import { placeBegun } from "./placeBegun";
 import { releaseWindows } from "./releaseWindows";
+import { simulatedFrom } from "./simulatedFrom";
 import { strandsOfLoose } from "./strandsOfLoose";
 
 type IContact = AutoMoviePhysicsLooseSimulation.IContact;
@@ -64,11 +65,12 @@ const FRAME_LENGTH: number = 1 / 60;
  * Run the loose things of one request up to a second.
  *
  * It is cut only where something comes free, where something is led again, where a
- * relation begins that keeps a place, and where a common mass that holds something
- * gets other bodies. These follow from the whole life of the request and never from
+ * relation begins that keeps a place, where a common mass that holds something
+ * gets other bodies, and where something first needs forces. These follow from the whole life of the request and never from
  * the asked seconds, so a run in several parts gives what one gives.
  *
- * A part that only follows by its lag gets one pass for each sixtieth of a second and no simulation.
+ * As long as nothing needs forces, by `simulatedFrom`, the parts only follow by their lag. That takes one pass for each
+ * sixtieth of a second and no simulation. The simulation then goes on from where they are and how they move.
  *
  * A part begins in the shape in which its rig lays it, at what holds it. Everything comes to rest before the
  * first second only where a body asks for it, unless something is on its way then: a free body, a loose joint that
@@ -104,9 +106,7 @@ export function simulateLoose(
     end: seconds[request.to]!,
   };
   const isStill: boolean = life.start === life.end;
-  const lags: boolean = request.members.every(
-    ({ part }) => moverOfLoose(timed, part) === "lag",
-  );
+  const forced: number = request.forced ?? simulatedFrom(timed, request.members);
   // Retiming a release can put it before the cut. Without an earlier run, take the
   // state at the handoff instead of simulating over the finished leg.
   const begin: number = before?.interval.end ?? Math.max(life.start, from);
@@ -122,6 +122,9 @@ export function simulateLoose(
   const allEvents: ILooseRun["events"][number][] = [];
   const allOpened: NonNullable<ILooseRun["opened"]>[number][] = [];
   const allParted: Set<string> = new Set(before?.parted ?? []);
+  const supports = request.members.some(({ part }) => staging.bodies[part.body]!.fittings?.length)
+    ? fittedSupports(timed, pieces, request.members, interval, tell)
+    : [];
   let endStates: ILooseRun["end"] = before?.end ?? [];
   let fits: string = before?.fits ?? "";
   let kept: ILooseRun["kept"] = before?.kept ?? [];
@@ -129,6 +132,7 @@ export function simulateLoose(
     ? [life.start, life.end]
     : secondsWithin(life, [
         ...bordersOf(timed, request),
+        forced,
         ...releaseWindows(timed, request.members, life).slice(1).map((
           { start },
         ) => start),
@@ -145,6 +149,7 @@ export function simulateLoose(
       ({ from, to }) => seconds[from]! <= stage.start && stage.end <= seconds[to]!,
     );
     if (members.length === 0) continue;
+    const lags: boolean = stage.start < forced;
     const heard: ITimed = {
       ...timed,
       passes,
@@ -234,11 +239,18 @@ export function simulateLoose(
     const settling: readonly number[] = lags
       ? []
       : own.filter(
-          (body) => rigs[body]!.settles === true && members.some(({ part }) => part.body === body && isLaid(part)),
+          (body) =>
+            rigs[body]!.settles === true &&
+            members.some(
+              ({ part }) =>
+                part.body === body && (isLaid(part) || part.loose === null),
+            ),
         );
-    const settles: boolean = settling.length > 0 &&
+    const settles: boolean =
+      settling.length > 0 &&
       known.length === 0 &&
-      freeSet.size === 0 &&
+      (freeSet.size === 0 ||
+        [...freeSet].every((body) => rigs[body]!.settles === true)) &&
       !startsMoved(timed, members);
     if (!settles)
       for (const body of settling)
@@ -290,6 +302,8 @@ export function simulateLoose(
       parts: members.map(({ part: { body, loose } }) => `${body}/${loose}`),
       // A made frame is named by its place among them, whatever the staging counts.
       solids: led.map(({ body, link, solid }) => `${isMade(body) ? `made ${body - staging.bodies.length}` : body}/${link}/${solid?.id ?? ""}`),
+      // A simulation goes on from the places and the speeds of what followed, and from nothing else of it.
+      ...(lags && { follows: true }),
     };
     const fitsOf = (holds: readonly string[]): string => JSON.stringify(
       { ...names, holds } satisfies IFits,
@@ -342,26 +356,26 @@ export function simulateLoose(
     const name: string = asked.start === stage.start
       ? unit
       : `${unit}/on/${behind}`;
+    const handedStart = (): readonly IState[] =>
+      given.map((state) => {
+        if (goesOn || !knownSet.has(state)) return state;
+        const handed: IAutoMovieStagingResult<IState, IState> = AutoMoviePhysicsLooseHanding.hand({ state, continues: true });
+        for (const finding of findingsOf(handed))
+          tell(rebaseLooseFinding(finding, ["bodies", state.part.body]));
+        return handed.value;
+      });
     const common = {
       led,
       contacts: contacts.map((one) => ({ ...one, during: last(one.during) })),
       gravity,
       tolerance,
       interval: asked,
-      // What follows by its lag hangs beside its carrier at once, which takes no search.
-      start: settles || (lags && given.length === 0)
-        ? "settled" as const
-        : given.map((state) => {
-            if (goesOn || !knownSet.has(state)) return state;
-            const handed: IAutoMovieStagingResult<IState, IState> = AutoMoviePhysicsLooseHanding.hand({ state, continues: true });
-            for (const finding of findingsOf(handed))
-              tell({ ...finding, segments: ["bodies", state.part.body] });
-            return handed.value;
-          }),
     };
     const answer: ReturnType<IPasses["simulateLoose"]> = lags
       ? heard.passes.followLoose(name, {
           ...common,
+          // What follows by its lag hangs beside its carrier at once, which takes no search.
+          start: given.length === 0 ? ("settled" as const) : handedStart(),
           bodies: bodies.flatMap(
             ({ body, rig, loose, pieces: carrier }) => (carrier === null
               ? []
@@ -376,6 +390,14 @@ export function simulateLoose(
         })
       : heard.passes.simulateLoose(name, {
           ...common,
+          ...(supports.length > 0 && { supports: supports.filter(({ during, body, part }) =>
+            during.start < asked.end && during.end > asked.start &&
+            members.some((one) => one.part.body === body && one.part.loose === part)) }),
+          start: settles
+            ? given.length === 0
+              ? ("settled" as const)
+              : { type: "settled" as const, states: given }
+            : handedStart(),
           bodies,
           holds: held.holds.flatMap(({ key, hold }) => (holdsSet.has(key)
             ? [{ ...hold, during: last(hold.during) }]
@@ -398,7 +420,7 @@ export function simulateLoose(
           most: OPERATIONS * Math.max(1, stage.end - stage.start),
         });
     for (const finding of findingsOf(answer))
-      tell({ ...finding, segments: own.length === 1 ? ["bodies", own[0]!] : ["bodies"] });
+      tell(rebaseLooseFinding(finding, own.length === 1 ? ["bodies", own[0]!] : ["bodies"]));
 
     const { value } = answer;
     if (!lags)
@@ -488,11 +510,26 @@ export function simulateLoose(
 /** Operations for each second of film after which a run stops, which is told. A guess of what nobody waits longer for. */
 const OPERATIONS: number = 1_099_511_627_776;
 
+/** Rebase a physics loose finding onto staging body paths while keeping its original path and producer as a cause. */
+function rebaseLooseFinding(
+  finding: IPasses.IFinding,
+  segments: readonly (string | number)[],
+): IPasses.IFinding {
+  return {
+    ...finding,
+    segments,
+    causes: [finding],
+  };
+}
+
 /** What the memory of a state belongs to. */
 interface IFits {
   readonly parts: readonly string[];
   readonly holds: readonly string[];
   readonly solids: readonly string[];
+
+  /** Whether the parts followed by their lag. Absent, they were simulated. */
+  readonly follows?: boolean;
 }
 
 /**
@@ -505,34 +542,42 @@ function bordersOf(
 ): readonly number[] {
   const { staging, schedule: { seconds } } = timed;
   const moves: (part: IPart) => boolean = movesIn(staging, members);
-  return [
-    ...members.flatMap(({ from, to }) => [seconds[from]!, seconds[to]!]),
-    ...staging.statements.flatMap(({ statement, frames }, number) => {
-      const isHold: boolean = statement.type === "relation" && statement.meet === "frames";
-      const isWay: boolean = statement.type === "influence" && statement.law.type === "tie" && statement.law.stretch === null;
-      if (!isHold && !isWay) return [];
-      const ends = isWay ? frames : frames.slice(0, 2);
-      const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
-      if (
-        !(during.start <= during.end) || !ends.some((frame) => movesFrame(staging, frame, moves))
-      )
-        return [];
-      const keeps: boolean = isHold && Object.values(holdOf(staging, number)).some((
-        direction,
-      ) => direction?.type === "kept" || direction?.type === "rested");
-      const partsAtEnd: boolean =
-        isHold &&
-        statement.type === "relation" &&
-        statement.end?.speed !== undefined &&
-        statement.end.speed > 0;
-      return [
-        ...(keeps ? [during.start] : []),
-        ...(partsAtEnd ? [during.end] : []),
-        ...ends.flatMap(massesOfFrame).flatMap((named) =>
-          groupsOfMass(timed, named, during).slice(1).map((group) => group.during.start)),
-      ];
-    }),
-  ];
+  const result: number[] = [];
+  for (const { from, to } of members)
+    result.push(seconds[from]!, seconds[to]!);
+  for (let number: number = 0; number < staging.statements.length; ++number) {
+    const { statement, frames } = staging.statements[number]!;
+    const isHold: boolean =
+      statement.type === "relation" && statement.meet === "frames";
+    const isWay: boolean =
+      statement.type === "influence" &&
+      statement.law.type === "tie" &&
+      statement.law.stretch === null;
+    if (!isHold && !isWay) continue;
+    const ends = isWay ? frames : frames.slice(0, 2);
+    const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+    if (
+      during.start > during.end || !ends.some((frame) => movesFrame(staging, frame, moves))
+    )
+      continue;
+    const keeps: boolean = isHold && Object.values(holdOf(staging, number)).some((
+      direction,
+    ) => direction?.type === "kept" || direction?.type === "rested");
+    const partsAtEnd: boolean =
+      isHold &&
+      statement.type === "relation" &&
+      statement.end?.speed !== undefined &&
+      statement.end.speed > 0;
+    if (keeps) result.push(during.start);
+    if (partsAtEnd) result.push(during.end);
+    for (const frame of ends)
+      for (const named of massesOfFrame(frame)) {
+        const groups = groupsOfMass(timed, named, during);
+        for (let i: number = 1; i < groups.length; ++i)
+          result.push(groups[i]!.during.start);
+      }
+  }
+  return result;
 }
 
 /**

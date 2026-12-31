@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import type { AutoMovieArchetypeWindowCovering } from "../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 
 /** Units of the window covering measurements. */
 export const WINDOW_COVERING_UNITS: Readonly<
@@ -23,6 +23,7 @@ export const WINDOW_COVERING_UNITS: Readonly<
   headHeight: "m",
   headDepth: "m",
   slatCount: "",
+  spacings: "",
   slatDepth: "m",
   slatThickness: "m",
   stackPitch: "m",

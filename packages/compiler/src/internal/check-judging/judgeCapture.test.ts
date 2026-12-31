@@ -104,6 +104,39 @@ describe("a capture check", () => {
     ]);
   });
 
+  test("prepares one observation across digest changes, absence and restoration", () => {
+    const request = { check: interval, record: adjacent };
+    const variants = [
+      digests,
+      new Map([["one.png", one], ["two.png", one]]),
+      new Map([["one.png", one]]),
+      new Map([["one.png", one], ["two.png", null]]),
+      digests,
+    ];
+    const direct = variants.map((present) =>
+      AutoMovieCompilerCheckJudging.capture({ ...request, digests: present }));
+    assert.deepEqual(direct.map(({ state }) => state),
+      ["passed", "unobserved", "unobserved", "unobserved", "passed"]);
+    let observations = 0;
+    const subject = { get name() { ++observations; return "walk"; } };
+    const prepared = AutoMovieCompilerCheckJudging.prepareCapture({
+      check: interval, record: { ...adjacent, subject },
+    });
+    assert.deepEqual(prepared.stills, ["one.png", "two.png"]);
+    assert.deepEqual(variants.map((present) => prepared.judge(present)), direct);
+    assert.equal(observations, 1);
+    const stopped = AutoMovieCompilerCheckJudging.prepareCapture({
+      check: still,
+      record: { ...single, subject, rows: [{ ...firstRow, success: false }] },
+    });
+    assert.deepEqual(stopped.stills, []);
+    const absent = new Map<string, string | null>();
+    absent.get = () => assert.fail("A failed draw needs no digest.");
+    assert.equal(stopped.judge(absent).state, "failed");
+    assert.equal(stopped.judge(absent).state, "failed");
+    assert.equal(observations, 2);
+  });
+
   test("needs unchanged bytes and checked coverage for every frame of an interval", () => {
     const partial: string =
       "Only 1/2 requested samples have checked coverage and matching stills. Recapture the requested samples.";
@@ -192,4 +225,255 @@ describe("a capture check", () => {
     assert.equal(judge(interval, unmatched([{ start: 0.5, end: 1 }]))[0], "unobserved");
     assert.equal(judge(interval, unmatched([{ start: 1, end: 2 }]))[0], "passed");
   });
+
+  test("handles framed and frameless coverage modes with covering failure dominance", () => {
+    const framelessRow = {
+      view: "front",
+      pass: "beauty",
+      success: true,
+      file: "one.png",
+      fileSha256: one,
+      time: { seconds: 0, frame: null },
+    };
+    // Frameless cell covered by a frame-indexed singleton range at filmTime=0 passes.
+    assert.deepEqual(
+      judge(still, { ...single, rows: [framelessRow], diagnostics: { episodes: [], coverage: [checked] } }),
+      ["passed", "1 requested sample checked."],
+    );
+    // Frameless cell covered by both passing and failing singleton ranges fails coverage (failure dominates).
+    const failedCoverage = {
+      ...checked.coverage,
+      success: false as const,
+      type: "deferred" as const,
+      reason: "Deferred due to work budget.",
+    };
+    const failedSingleton = {
+      ...checked,
+      first: { filmTime: 0 },
+      last: { filmTime: 0 },
+      coverage: failedCoverage,
+    };
+    assert.match(
+      judge(still, {
+        ...single,
+        rows: [framelessRow],
+        diagnostics: { episodes: [], coverage: [checked, failedSingleton] },
+      })[1]!,
+      /^Only 0\/1 /u,
+    );
+    // Framed cell covered by passing contiguous frame span AND failing frameless singleton is excluded.
+    assert.match(
+      judge(interval, {
+        ...adjacent,
+        diagnostics: {
+          episodes: [],
+          coverage: [{ ...checked, last, samples: 2 }, failedSingleton],
+        },
+      })[1]!,
+      /^Only 1\/2 /u,
+    );
+    // Framed cell covered by passing frameless singleton AND failing contiguous frame span is excluded.
+    const passingFrameless = {
+      ...checked,
+      first: { filmTime: 0 },
+      last: { filmTime: 0 },
+      coverage: { ...checked.coverage, success: true },
+    };
+    const failingFrameSpan = {
+      ...checked,
+      last,
+      samples: 2,
+      coverage: failedCoverage,
+    };
+    assert.match(
+      judge(still, {
+        ...single,
+        diagnostics: {
+          episodes: [],
+          coverage: [passingFrameless, failingFrameSpan],
+        },
+      })[1]!,
+      /^Only 0\/1 /u,
+    );
+  });
+
+  test.each([64, 128])(
+    "preserves coverage and the first confirmed failure across %i spans",
+    (n) => {
+      const check: IAutoMovieProductionCheckCapture = {
+        ...still,
+        at: { type: "frames", fromFrame: 0, endFrame: n },
+      };
+      const rows = Array.from({ length: n }, (_, i) => ({
+        view: "front",
+        pass: "beauty",
+        success: true,
+        file: `f${i}.png`,
+        fileSha256: one,
+        time: { seconds: i / 24, frame: i },
+      }));
+      const map = new Map<string, string | null>(rows.map((r) => [r.file, one]));
+      const rawCoverage = Array.from({ length: n }, (_, i) => ({
+        scope: "shot/0",
+        first: { filmTime: i / 24, outputFrame: i },
+        last: { filmTime: i / 24, outputFrame: i },
+        samples: 1,
+        coverage: { check: "support", key: "foot", success: true, required: true },
+      }));
+      const baseRecord = {
+        revision: "a".repeat(40),
+        state: "complete",
+        subject: { name: "walk" },
+        rows,
+        diagnostics: { episodes: [] as unknown[], coverage: rawCoverage },
+      };
+      assert.deepEqual(judge(check, baseRecord, map), ["passed", `${n} requested samples checked.`]);
+
+      // Edge cases: reversed and noncontiguous ranges do not cover; shuffled overlapping pass/fail
+      // spans (failure dominates), equal-time mixed framed/frameless endpoints, wrong scope ignored,
+      // and digest mismatch.
+      const half: number = n >> 1;
+      const failCov = {
+        check: "support",
+        key: "foot",
+        success: false,
+        required: true,
+        type: "deferred",
+        reason: "deferred",
+      };
+      const reversedRange = {
+        scope: "shot/0",
+        first: { filmTime: 10 / 24, outputFrame: 10 },
+        last: { filmTime: 2 / 24, outputFrame: 2 },
+        samples: 9,
+        coverage: { check: "support", key: "foot", success: true, required: true },
+      };
+      assert.match(
+        judge(check, { ...baseRecord, diagnostics: { episodes: [], coverage: [reversedRange] } }, map)[1]!,
+        new RegExp(`^Only 0/${n} `, "u"),
+      );
+      const noncontiguousRange = {
+        scope: "shot/0",
+        first: { filmTime: 0, outputFrame: 0 },
+        last: { filmTime: 5 / 24, outputFrame: 5 },
+        samples: 3,
+        coverage: { check: "support", key: "foot", success: true, required: true },
+      };
+      assert.match(
+        judge(check, { ...baseRecord, diagnostics: { episodes: [], coverage: [noncontiguousRange] } }, map)[1]!,
+        new RegExp(`^Only 0/${n} `, "u"),
+      );
+      const shuffledMixed = [
+        // Wrong scope failure must be ignored.
+        {
+          scope: "shot/other",
+          first: { filmTime: 0, outputFrame: 0 },
+          last: { filmTime: (n - 1) / 24, outputFrame: n - 1 },
+          samples: n,
+          coverage: failCov,
+        },
+        reversedRange,
+        noncontiguousRange,
+        // Shuffled upper and lower contiguous pass spans covering 0..n-1.
+        {
+          scope: "shot/0",
+          first: { filmTime: half / 24, outputFrame: half },
+          last: { filmTime: (n - 1) / 24, outputFrame: n - 1 },
+          samples: n - half,
+          coverage: { check: "support", key: "foot", success: true, required: true },
+        },
+        {
+          scope: "shot/0",
+          first: { filmTime: 0, outputFrame: 0 },
+          last: { filmTime: half / 24, outputFrame: half },
+          samples: half + 1,
+          coverage: { check: "support", key: "foot", success: true, required: true },
+        },
+      ];
+      assert.deepEqual(
+        judge(check, { ...baseRecord, diagnostics: { episodes: [], coverage: shuffledMixed } }, map),
+        ["passed", `${n} requested samples checked.`],
+      );
+      // Adding a single overlapping failure span at the midpoint dominates the passing spans.
+      const withOverlapFail = [
+        ...shuffledMixed,
+        {
+          scope: "shot/0",
+          first: { filmTime: half / 24, outputFrame: half },
+          last: { filmTime: half / 24, outputFrame: half },
+          samples: 1,
+          coverage: failCov,
+        },
+      ];
+      assert.match(
+        judge(check, { ...baseRecord, diagnostics: { episodes: [], coverage: withOverlapFail } }, map)[1]!,
+        new RegExp(`^Only ${n - 1}/${n} `, "u"),
+      );
+      // Equal-time mixed framed/frameless endpoint: frameless failure at frame 0 dominates framed pass.
+      const withMixedFramelessFail = [
+        ...shuffledMixed,
+        {
+          scope: "shot/0",
+          first: { filmTime: 0, outputFrame: 0 },
+          last: { filmTime: 0 },
+          samples: 1,
+          coverage: failCov,
+        },
+      ];
+      assert.match(
+        judge(check, { ...baseRecord, diagnostics: { episodes: [], coverage: withMixedFramelessFail } }, map)[1]!,
+        new RegExp(`^Only ${n - 1}/${n} `, "u"),
+      );
+      // Digest mismatch drops the tampered cell.
+      const tampered = new Map(map);
+      tampered.set("f0.png", "f".repeat(64));
+      assert.match(
+        judge(check, baseRecord, tampered)[1]!,
+        new RegExp(`^Only ${n - 1}/${n} `, "u"),
+      );
+
+      // Streaming episodes: stops immediately at the first confirmed chosen error (index 1)
+      // even after a candidate overlap at index 0, leaving the remaining n-element suffix untouched.
+      const confirmedError = {
+        scope: "shot/0",
+        first: {
+          time: { filmTime: 0, outputFrame: 0 },
+          finding: {
+            check: "support", key: "foot", code: "unsupported-foot", paths: ["foot"],
+            category: "error", confidence: "confirmed", message: "Early confirmed failure.", witness: {},
+          },
+        },
+        worst: {
+          time: { filmTime: 0, outputFrame: 0 },
+          finding: {
+            check: "support", key: "foot", code: "unsupported-foot", paths: ["foot"],
+            category: "error", confidence: "confirmed", message: "Early confirmed failure.", witness: {},
+          },
+        },
+        last: { filmTime: 0, outputFrame: 0 },
+        samples: 1,
+      };
+      const candidateEpisode = {
+        ...confirmedError,
+        first: { ...confirmedError.first, finding: { ...confirmedError.first.finding, confidence: "candidate", message: "Candidate." } },
+        worst: { ...confirmedError.worst, finding: { ...confirmedError.worst.finding, confidence: "candidate", message: "Candidate." } },
+      };
+      const rawEpisodes = [candidateEpisode, confirmedError, ...Array.from({ length: n }, () => candidateEpisode)];
+      const verdict = AutoMovieCompilerCheckJudging.capture({
+        check,
+        record: { ...baseRecord, diagnostics: { episodes: rawEpisodes, coverage: rawCoverage } },
+        digests: map,
+      });
+      assert.equal(verdict.state, "failed");
+      assert.equal(verdict.message, "Early confirmed failure.");
+
+      // Positive control: candidate overlap with no confirmed error still returns "unobserved".
+      const candidateOnly = judge(
+        check,
+        { ...baseRecord, diagnostics: { episodes: [candidateEpisode], coverage: rawCoverage } },
+        map,
+      );
+      assert.equal(candidateOnly[0], "unobserved");
+    },
+  );
 });

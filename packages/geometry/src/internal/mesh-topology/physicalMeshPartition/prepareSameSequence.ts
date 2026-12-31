@@ -5,8 +5,8 @@
  */
 export function prepareSameSequence<T>(
   expected: readonly T[],
-): (actual: readonly T[]) => boolean {
-  return (actual: readonly T[]): boolean => {
+): (actual: ArrayLike<T>) => boolean {
+  return (actual: ArrayLike<T>): boolean => {
     let equal: boolean = expected.length === actual.length;
     for (let index: number = 0; equal && index < expected.length; index++)
       equal = expected[index] === actual[index];

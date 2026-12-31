@@ -2,12 +2,13 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelSite,
+  IAutoMovieCountedGroup,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import type { AutoMovieArchetypeWeaponRack } from "../models/weapons/AutoMovieArchetypeWeaponRack";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { UPRIGHT } from "./UPRIGHT";
@@ -42,12 +43,20 @@ export function declareWeaponRack(
     left: width,
     right: { operator: "*", left: 2, right: post },
   } as const;
+  type Dimension = AutoMovieArchetypeWeaponRack.Dimension;
+  type Scope = Dimension | IAutoMovieCountedGroup.Index<"slot">;
+  const index = { dimension: "{slot}" } as const;
+  const middle = scaled<Dimension>(0.5, difference<Dimension>(slots, 1));
   const bay = {
     operator: "/",
     left: between,
     right: slots,
   } as const;
   const { seat, notch } = { ...WEAPON_RACK_BUILD, ...params.build };
+  const spread = {
+    index, count: slots,
+    course: { type: "line", along: "x", align: "center", length: between, space: "around" },
+  } as const;
   const color: string = params.color ?? WEAPON_RACK_COLOR;
   const stem = difference(difference(height, base), post);
   const postRadius = { operator: "*", left: 0.5, right: post } as const;
@@ -82,13 +91,6 @@ export function declareWeaponRack(
         shape: {
           type: "extrusion",
           outer: rectangleOutline(width, depth),
-          holes: Array.from({ length: slots }, (_, slot) =>
-            rectangleOutline<AutoMovieArchetypeWeaponRack.Dimension>(
-              seat.width,
-              seat.depth,
-              { x: scaled(slot - 0.5 * (slots - 1), bay), y: 0 },
-            ),
-          ),
           depth: seat.recess,
         },
       },
@@ -118,24 +120,6 @@ export function declareWeaponRack(
           depth: difference(post, notch.depth),
         },
       },
-      {
-        id: "tooth",
-        color,
-        shape: {
-          type: "box",
-          width: difference(bay, notch.width),
-          height: post,
-          depth: notch.depth,
-        },
-      },
-    ],
-    repeats: [
-      {
-        parts: ["tooth"],
-        at: { part: "rail", align: { z: "max" } },
-        course: { type: "line", along: "x", align: "center", length: between },
-        count: slots + 1,
-      },
     ],
     relations: [{ type: "apart", things: ["leftPost"], from: ["rightPost"] }],
     connections: [
@@ -143,7 +127,6 @@ export function declareWeaponRack(
         parent: { part: "base", align: { y: "max" } },
         child: { part: "seats", align: { z: "min" }, turn: UPRIGHT },
       },
-      { parent: { part: null }, child: { part: "tooth", align: { z: "min" } } },
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
       ...posts.map((side) => ({
         parent: {
@@ -158,43 +141,57 @@ export function declareWeaponRack(
         child: { part: "rail", align: { y: "max", z: "min" } },
       },
     ],
-    sites: touching(Array.from({ length: slots }, (_, index) => index).flatMap(
-      (
-        index,
-      ): IAutoMovieModelDeclaration.INode<
-        IAutoMovieModelSite<AutoMovieArchetypeWeaponRack.Affordance>,
-        AutoMovieArchetypeWeaponRack.Dimension
-      >[] => {
-        const spread = {
-          index,
-          count: slots,
-          course: {
-            type: "line",
-            along: "x",
-            align: "center",
-            length: between,
-            space: "around",
-          },
-        } as const;
-        return [
+    groups: [{
+      count: { name: "slots", value: slots, least: 1, reason: "Each weapon has its slot." },
+      index: "slot",
+      atFirst: {
+        parts: [
           {
-            id: `slot${index + 1}`,
+            id: "tooth",
+            color,
+            shape: {
+              type: "box",
+              width: difference(bay, notch.width),
+              height: post,
+              depth: notch.depth,
+            },
+          },
+        ],
+        repeats: [
+          {
+            parts: ["tooth"],
+            at: { part: "rail", align: { z: "max" } },
+            course: { type: "line", along: "x", align: "center", length: between },
+            count: sum<Dimension>(slots, 1),
+          },
+        ],
+        connections: [
+          { parent: { part: null }, child: { part: "tooth", align: { z: "min" } } },
+        ],
+      },
+      each: {
+        holes: {
+          seats: [rectangleOutline<Scope>(seat.width, seat.depth, {
+            x: scaled<Scope>(difference<Scope>(index, middle), bay), y: 0,
+          })],
+        },
+        sites: touching([
+          {
+            id: "slot{slot.next}",
             at: { part: "base", align: { y: "max" }, spread },
             width: seat.width,
             depth: seat.depth,
           },
           {
-            id: `rail${index + 1}`,
+            id: "rail{slot.next}",
             at: {
-              part: "rail",
-              align: { z: "max" },
-              spread,
+              part: "rail", align: { z: "max" }, spread,
               facing: { out: { x: 0, y: 0, z: 1 } },
             },
           },
-        ];
+        ]),
       },
-    )),
+    }],
     physics: { mass, material: "wood" },
   };
 }

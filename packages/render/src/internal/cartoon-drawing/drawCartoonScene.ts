@@ -54,7 +54,7 @@ function draw(
   try {
     for (const unit of units) {
       const form: ICartoonUnit["form"]["form"] = unit.form.form;
-      const smoothed: boolean = prepareCartoonNormals(unit);
+      const smoothed: boolean = prepareCartoonNormals(unit, report);
       for (const mesh of unit.pieces) {
         if (DIRECT_FAULTS.has(mesh)) DIRECT_FAULTS.delete(mesh);
         if (form === "omit") {

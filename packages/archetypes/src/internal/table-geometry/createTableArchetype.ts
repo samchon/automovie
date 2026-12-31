@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 import { dressModel } from "../detail-forms/dressModel";
 import { TABLE_FORMS } from "./TABLE_FORMS";
 import { addTableContacts } from "./addTableContacts";

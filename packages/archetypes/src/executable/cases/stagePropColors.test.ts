@@ -2,11 +2,11 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
-import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
-import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
-import { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import { AutoMovieArchetypeStageWeaponProp } from "../../internal/models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import { AutoMovieArchetypeHolster } from "../../internal/models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypePracticeBaton } from "../../internal/models/weapons/AutoMovieArchetypePracticeBaton";
+import { AutoMovieArchetypeProjectile } from "../../internal/models/weapons/AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeShield } from "../../internal/models/weapons/AutoMovieArchetypeShield";
 import { BLADE_PROP_INPUTS } from "./internal/BLADE_PROP_INPUTS";
 import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
 import { PROJECTILE_INPUTS } from "./internal/PROJECTILE_INPUTS";

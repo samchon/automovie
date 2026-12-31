@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import { createLayoutSample } from "./createLayoutSample";
 
@@ -11,5 +11,5 @@ import { createLayoutSample } from "./createLayoutSample";
  * is kept.
  */
 export function describeLayout(): string {
-  return Plain.digestPlainContent(createLayoutSample());
+  return AutoMovieGeometryPlainContentOperations.digestPlainContent(createLayoutSample());
 }

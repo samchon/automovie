@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { larger } from "../authored-measures/larger";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -30,10 +31,12 @@ export function declarePackSaddle(
 ): ITackForm {
   const { strap: radius, segments, along, across: span, thickness, padMass, croupClearance } = pack;
   const color: string = d.colors.pack;
-  const last: number = segments - 1;
-  const run: number = span / 2;
-  const chest: number = segments + 2;
-  const croup: IAutoMovieModelAnchor = {
+  const last = MEASURE.less(segments, 1);
+  const run = MEASURE.times(0.5, span);
+  const chest = MEASURE.plus(segments, 2);
+  const halfway = MEASURE.times(0.5, segments);
+  const middle = { function: "floor", of: halfway } as const;
+  const croup: ITackForm.Bound<IAutoMovieModelAnchor> = {
     part: "tail",
     align: { y: "min" },
     axes: "model",
@@ -42,7 +45,7 @@ export function declarePackSaddle(
   // The pads carry the rigged weight, so the straps add none.
   const strap = { color, radius, share: 0 } as const;
   // The plane across the barrel at the saddle's middle.
-  const across: IAutoMovieModelAnchor = {
+  const across: ITackForm.Bound<IAutoMovieModelAnchor> = {
     ...placeTackAxis(d.saddleBehind),
     facing: { out: { x: 0, y: 0, z: 1 } },
   };
@@ -56,7 +59,7 @@ export function declarePackSaddle(
     }),
     parts: [
       ...HARNESS_SIDES.map(
-        ([side, sign]): IAutoMovieModelElement => ({
+        ([side, sign]): ITackForm.Bound<IAutoMovieModelElement> => ({
           id: `pad-${side}`,
           color,
           mass: padMass,
@@ -124,15 +127,15 @@ export function declarePackSaddle(
           segments,
         },
       },
-      ...declareBars(
-        HARNESS_SIDES.flatMap(([side, sign]): IBarRow[] => {
+      ...declareBars<string>(
+        HARNESS_SIDES.flatMap(([side, sign]): ITackForm.Bound<IBarRow>[] => {
           const end = { y: sign > 0 ? "min" : "max" } as const;
           return [
             {
               id: `breast-${side}`,
               ...strap,
               from: {
-                part: { path: ["breast"], feature: sign > 0 ? 0 : chest - 1 },
+                part: { path: ["breast"], feature: sign > 0 ? 0 : MEASURE.less(chest, 1) },
                 align: end,
               },
               to: {
@@ -183,8 +186,8 @@ export function declarePackSaddle(
             // The middle of the pad's outer face, `+X` forward along the back.
             at: {
               // An even count has an edge in the middle, an odd one a facet.
-              part: { path: [`pad-${side}`], feature: Math.floor(segments / 2) },
-              align: { x: segments % 2 === 0 ? "min" : "center", y: "max" },
+              part: { path: [`pad-${side}`], feature: middle },
+              align: { x: { share: MEASURE.less(halfway, middle) }, y: "max" },
               facing: {
                 out: { x: 0, y: 1, z: 0 },
                 along: { x: 0, y: 0, z: sign },
@@ -199,7 +202,7 @@ export function declarePackSaddle(
         symmetry: "round",
         at: placeTackBack({
           y: radius,
-          z: -along / 2,
+          z: MEASURE.times(-0.5, along),
         }),
       },
     ],

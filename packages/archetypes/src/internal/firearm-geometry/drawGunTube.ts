@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -35,47 +35,31 @@ const MOULDINGS: readonly (readonly [at: number, proud: number])[] = [
 
 /** Turn a gun's tube along local Y from the breech at zero, with its rings and the swell of its muzzle. */
 export function drawGunTube<D extends string>(
-  { span: [from, to] = [
-    0, 1,
-  ], length, breech, muzzle, bore, bottom }: IGunTube<D>,
+  { span, length, breech, muzzle, bore, bottom }: IGunTube<D>,
 ): IDetailForm.Form<D> {
-  const place = (at: number): number => (at - from) / (to - from);
-  /** The proud share where the tube is cut. */
-  const proud = (at: number): number => {
-    const upper: number = MOULDINGS.findIndex(
-      ([station], index) => index > 0 && station >= at,
-    );
-    const [[left, low], [right, high]] = [
-      MOULDINGS[upper - 1]!,
-      MOULDINGS[upper]!,
-    ];
-    return low + ((at - left) / (right - left)) * (high - low);
-  };
-  const stations = [
-    [from, proud(from)] as const,
-    ...MOULDINGS.filter(([at]) => at > from && at < to),
-    [to, proud(to)] as const,
-  ];
-  const outside = stations.map(([at, share]) => ({
-    x: scaled(
-      share,
-      sum(scaled(1 - place(at), breech), scaled(place(at), muzzle)),
-    ),
-    y: scaled(place(at), length),
-  }));
-  if (bottom === undefined) {
-    const inside = [
-      { x: bore, y: length },
-      { x: bore, y: 0 },
-    ];
-    return Sketch.revolve<D>([...outside, ...inside, outside[0]!]);
-  }
-  return Sketch.revolve<D>([
+  const wall = {
+    samples: MOULDINGS,
+    span: span ?? ([0, 1] as const),
+    length,
+    radii: [breech, muzzle],
+  } as const;
+  if (bottom === undefined)
+    return {
+      ...AutoMovieArchetypeSketch.revolve<D>([wall, { x: bore, y: length }, { x: bore, y: 0 }]),
+      closed: true,
+    };
+  // A cut at the trunnions meets the chase at bore radius. Only the muzzle has a bevel.
+  const lip = span === undefined
+    ? [
+        { x: scaled(1.08, bore), y: length },
+        { x: bore, y: difference(length, scaled(0.08, bore)) },
+      ]
+    : [{ x: bore, y: length }];
+  return AutoMovieArchetypeSketch.revolve<D>([
     { x: 0, y: 0 },
-    ...outside,
-    { x: scaled(1.08, bore), y: length },
-    { x: bore, y: difference(length, scaled(0.08, bore)) },
-    { x: bore, y: sum(bottom, scaled(2 * BORE_CONE, bore)) },
+    wall,
+    ...lip,
+    { x: bore, y: sum(bottom, scaled(BORE_CONE, scaled(2, bore))) },
     { x: 0, y: bottom },
   ]);
 }
@@ -83,7 +67,7 @@ export function drawGunTube<D extends string>(
 /** The tube of a gun, whole or from one of its places along the tube to another. */
 interface IGunTube<D extends string> {
   /** Shares of the whole length between which this piece lies. */
-  readonly span?: readonly [from: number, to: number];
+  readonly span?: readonly [from: IDetailForm.Length<D>, to: IDetailForm.Length<D>];
 
   /** Length of the piece and its outside radii at both of its ends. */
   readonly length: IDetailForm.Length<D>;

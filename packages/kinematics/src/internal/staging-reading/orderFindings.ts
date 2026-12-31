@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 /**
  * Put findings in the order of the declaration and tell each once: all passes of a cycle read
@@ -11,17 +11,17 @@ import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovi
  * @param first Fields of the declaration itself that come before its others.
  */
 export function orderFindings(
-  findings: readonly Reading.IReadingFinding[],
+  findings: readonly AutoMovieGeometryRigReadingOperations.IReadingFinding[],
   declared: object,
   first: readonly string[],
-): Reading.IReadingFinding[] {
+): AutoMovieGeometryRigReadingOperations.IReadingFinding[] {
   const seen: Set<string> = new Set<string>();
   const met: Map<string | number, number> = new Map<string | number, number>();
   const orders: Map<object, { readonly map: Map<string, number>; readonly count: number }> = new Map();
   let rootOrder: { readonly map: Map<string, number>; readonly count: number } | undefined;
-  const ranked: { readonly finding: Reading.IReadingFinding; readonly ranks: readonly number[] }[] = [];
+  const ranked: { readonly finding: AutoMovieGeometryRigReadingOperations.IReadingFinding; readonly ranks: readonly number[] }[] = [];
   for (let i: number = 0; i < findings.length; ++i) {
-    const finding: Reading.IReadingFinding = findings[i]!;
+    const finding: AutoMovieGeometryRigReadingOperations.IReadingFinding = findings[i]!;
     const { kind, segments, reason } = finding;
     const key: string = findingKey(kind, segments, reason);
     if (seen.has(key)) continue;
@@ -38,7 +38,7 @@ export function orderFindings(
       if ((a[index]!) !== (b[index]!))
         return a[index]! - b[index]!;
     return a.length - b.length;
-  }).map(({ finding }): Reading.IReadingFinding => finding);
+  }).map(({ finding }): AutoMovieGeometryRigReadingOperations.IReadingFinding => finding);
 
   function orderOf(
     holder: object,
@@ -71,7 +71,7 @@ export function orderFindings(
     return cached;
   }
 
-  function ranksOf(segments: Reading.ReadingPath): readonly number[] {
+  function ranksOf(segments: AutoMovieGeometryRigReadingOperations.ReadingPath): readonly number[] {
     let holder: unknown = declared;
     const ranks: number[] = new Array<number>(segments.length);
     for (let depth: number = 0; depth < segments.length; ++depth) {
@@ -106,7 +106,7 @@ export function orderFindings(
 /** Collision-free key for a finding without JSON serialization. */
 function findingKey(
   kind: string,
-  segments: Reading.ReadingPath,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   reason: string,
 ): string {
   let key: string = `${kind.length}:${kind}|${segments.length}:`;

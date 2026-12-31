@@ -14,7 +14,8 @@ import { assertFolderName } from "./assertFolderName";
  * - `media`: films, layers, previews, reviews and stills;
  * - `cache`: everything the host can make again;
  * - `records`: acceptance records;
- * - `subjects` and `checks`: the modules commands load by default.
+ * - `subjects` and `checks`: the modules commands load by default;
+ * - `assets`: the module whose records a page server gives files by.
  *
  * Each is a path from the production's root that stays inside it, links
  * included. Without `cache`, frames and check receipts lie under `.cache`,
@@ -38,6 +39,9 @@ export function readProductionLayout(root: string): IProductionLayout {
     checks: given.checks === undefined
       ? DEFAULT_LAYOUT.checks
       : admit(root, "checks", given.checks),
+    assets: given.assets === undefined
+      ? DEFAULT_LAYOUT.assets
+      : admit(root, "assets", given.assets),
   };
   const cache: string | null =
     given.cache === undefined
@@ -96,11 +100,12 @@ export function readProductionLayout(root: string): IProductionLayout {
     receipts: path.join(kept, "check"),
     subjects: fields.subjects,
     checks: fields.checks,
+    assets: fields.assets,
   };
 }
 
 /** The layout fields with a fixed default. */
-type Field = "media" | "records" | "subjects" | "checks";
+type Field = "media" | "records" | "subjects" | "checks" | "assets";
 
 /** The layout as written, with the names of its fields checked. */
 function readFields(root: string): Readonly<Record<string, unknown>> {

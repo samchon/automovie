@@ -7,6 +7,7 @@ import type {
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { ILateTail } from "./ILateTail";
 import { acousticResponseFinding } from "./acousticResponseFinding";
+import { applyTransmissionBands } from "./applyTransmissionBands";
 import { meanFreeSeconds } from "./meanFreeSeconds";
 import { prepareLateTail } from "./prepareLateTail";
 
@@ -40,11 +41,29 @@ export function applyInteriorAcousticResponse(
   );
   if (fault)
     return { success: false, value: samples.slice(), errors: [fault], ...advice };
-  const { path, transmissionGain, reverberationTimeSeconds, directToDiffuseRatio, room, bands } = response.value;
+  const {
+    path,
+    transmissionGain,
+    transmissionBands,
+    reverberationTimeSeconds,
+    directToDiffuseRatio,
+    room,
+    bands,
+  } = response.value;
   if (path === "outdoor")
     return { success: true, value: samples.slice(), ...advice };
-  if (path === "different-room")
-    return { success: true, value: samples.map((sample): number => sample * transmissionGain!), ...advice };
+  if (path === "different-room") {
+    const transmitted: Float32Array =
+      transmissionBands !== undefined && transmissionBands.length > 0
+        ? applyTransmissionBands(
+            samples instanceof Float32Array ? samples : Float32Array.from(samples),
+            channels,
+            sampleRate,
+            transmissionBands,
+          )
+        : samples.map((sample): number => sample * transmissionGain!);
+    return { success: true, value: transmitted, ...advice };
+  }
 
   const seconds: number = reverberationTimeSeconds!;
   const tail: ILateTail = prepareLateTail(

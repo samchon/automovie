@@ -37,7 +37,13 @@ export function moveCurve(
         moved[4 * (width * piece + component) + order] = value;
       });
     }
-  return { ...curve, coefficients: moved };
+  const end = curve.terminal;
+  if (!end) return { ...curve, coefficients: moved };
+  const point = { x: end[0]!, y: end[1]!, z: end[2]! };
+  const terminal = Float64Array.from(curve.kind === "attitude"
+    ? turn(frame.rotation, { ...point, w: end[3]! })
+    : shift(frame, point, true));
+  return { ...curve, coefficients: moved, terminal };
 }
 
 function turn(

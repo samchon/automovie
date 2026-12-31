@@ -1,28 +1,22 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
-} from "@automovie/interface";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IBodyPlacing } from "./IBodyPlacing";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
 
-const AXIS_X: Vector = { x: 1, y: 0, z: 0 };
-const AXIS_Y: Vector = { x: 0, y: 1, z: 0 };
-const AXIS_Z: Vector = { x: 0, y: 0, z: 1 };
+const RAD2DEG: number = AutoMovieGeometryRotationOperations.RAD2DEG;
 
 /**
  * Read the centres and axes of the parts of a mass with their rates at one second.
  *
  * Hoists `placing.now(body)` lookups once per distinct body in first-use order and writes
- * directly into flat output arrays without per-part subarrays, closures, or tuple allocations,
- * preserving exact IEEE-754 arithmetic and first-failure order.
+ * directly into flat output arrays using inline quaternion products and basis rotations
+ * with exact IEEE-754 operation order and zero per-part object allocations.
  *
  * @param placing Bodies that were prepared with their speeds.
  */
@@ -33,17 +27,9 @@ export function readMassParts(
   const count: number = parts.length;
   const values: Float64Array = new Float64Array(12 * count);
   const rates: Float64Array = new Float64Array(12 * count);
-  const sweptByBody: Map<number, AutoMovieKinematicsTreeSweep.ISweep> =
-    new Map();
+  let sweptByBody: Map<number, AutoMovieKinematicsTreeSweep.ISweep> | undefined;
   let lastBody: number = -1;
   let lastSweep: AutoMovieKinematicsTreeSweep.ISweep | undefined;
-  const frameRot: { x: number; y: number; z: number; w: number } = {
-    x: 0,
-    y: 0,
-    z: 0,
-    w: 1,
-  };
-  const rotOut: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
 
   for (let index: number = 0; index < count; ++index) {
     const partSpec: IMassPart = parts[index]!;
@@ -52,13 +38,16 @@ export function readMassParts(
     if (body === lastBody && lastSweep !== undefined) {
       sweep = lastSweep;
     } else {
-      sweep = sweptByBody.get(body);
+      sweep = sweptByBody?.get(body);
       if (sweep === undefined) {
         const placed: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> =
           placing.now(body);
         if (!placed.success) return placed;
         sweep = placed.value;
-        sweptByBody.set(body, sweep);
+        if (lastSweep !== undefined) {
+          sweptByBody ??= new Map([[lastBody, lastSweep]]);
+          sweptByBody.set(body, sweep);
+        }
       }
       lastBody = body;
       lastSweep = sweep;
@@ -75,22 +64,27 @@ export function readMassParts(
     const fx: number = frames[fOff]!;
     const fy: number = frames[fOff + 1]!;
     const fz: number = frames[fOff + 2]!;
-    frameRot.x = frames[fOff + 3]!;
-    frameRot.y = frames[fOff + 4]!;
-    frameRot.z = frames[fOff + 5]!;
-    frameRot.w = frames[fOff + 6]!;
+    const fqx: number = frames[fOff + 3]!;
+    const fqy: number = frames[fOff + 4]!;
+    const fqz: number = frames[fOff + 5]!;
+    const fqw: number = frames[fOff + 6]!;
 
     const vx: number = velocities[vOff]!;
     const vy: number = velocities[vOff + 1]!;
     const vz: number = velocities[vOff + 2]!;
-    const tx: number = velocities[vOff + 3]! / Rotation.RAD2DEG;
-    const ty: number = velocities[vOff + 4]! / Rotation.RAD2DEG;
-    const tz: number = velocities[vOff + 5]! / Rotation.RAD2DEG;
+    const tx: number = velocities[vOff + 3]! / RAD2DEG;
+    const ty: number = velocities[vOff + 4]! / RAD2DEG;
+    const tz: number = velocities[vOff + 5]! / RAD2DEG;
 
-    Q.rotateVectorInto(frameRot, at.position, rotOut);
-    const px: number = fx + rotOut.x;
-    const py: number = fy + rotOut.y;
-    const pz: number = fz + rotOut.z;
+    const apx: number = at.position.x;
+    const apy: number = at.position.y;
+    const apz: number = at.position.z;
+    const rtx: number = 2 * (fqy * apz - fqz * apy);
+    const rty: number = 2 * (fqz * apx - fqx * apz);
+    const rtz: number = 2 * (fqx * apy - fqy * apx);
+    const px: number = fx + (apx + fqw * rtx + (fqy * rtz - fqz * rty));
+    const py: number = fy + (apy + fqw * rty + (fqz * rtx - fqx * rtz));
+    const pz: number = fz + (apz + fqw * rtz + (fqx * rty - fqy * rtx));
     const armX: number = px - fx;
     const armY: number = py - fy;
     const armZ: number = pz - fz;
@@ -102,14 +96,37 @@ export function readMassParts(
     rates[outOff + 1] = vy + (tz * armX - tx * armZ);
     rates[outOff + 2] = vz + (tx * armY - ty * armX);
 
-    const partRot: IAutoMovieQuaternion = Q.normalize(
-      Q.multiply(frameRot, at.rotation),
-    );
+    const arx: number = at.rotation.x;
+    const ary: number = at.rotation.y;
+    const arz: number = at.rotation.z;
+    const arw: number = at.rotation.w;
+    let pqx: number = fqw * arx + fqx * arw + fqy * arz - fqz * ary;
+    let pqy: number = fqw * ary - fqx * arz + fqy * arw + fqz * arx;
+    let pqz: number = fqw * arz + fqx * ary - fqy * arx + fqz * arw;
+    let pqw: number = fqw * arw - fqx * arx - fqy * ary - fqz * arz;
+    const squared: number = pqx * pqx + pqy * pqy + pqz * pqz + pqw * pqw;
+    if (squared >= 1e-200 && squared <= 1e200) {
+      const invNorm: number = 1 / Math.sqrt(squared);
+      pqx *= invNorm;
+      pqy *= invNorm;
+      pqz *= invNorm;
+      pqw *= invNorm;
+    } else {
+      const normalized = AutoMovieGeometryQuaternion.normalize({ x: pqx, y: pqy, z: pqz, w: pqw });
+      pqx = normalized.x;
+      pqy = normalized.y;
+      pqz = normalized.z;
+      pqw = normalized.w;
+    }
 
-    Q.rotateVectorInto(partRot, AXIS_X, rotOut);
-    const xdx: number = rotOut.x;
-    const xdy: number = rotOut.y;
-    const xdz: number = rotOut.z;
+    const twoX: number = 2 * pqx;
+    const twoY: number = 2 * pqy;
+    const twoZ: number = 2 * pqz;
+
+    // Exact IEEE-754 equivalent of readRotatedVectorScalars(partRot, AXIS_X/Y/Z):
+    const xdx: number = 1 + (pqy * -twoY - pqz * twoZ);
+    const xdy: number = pqw * twoZ + (0 - pqx * -twoY);
+    const xdz: number = pqw * -twoY + (pqx * twoZ - 0);
     values[outOff + 3] = xdx;
     values[outOff + 4] = xdy;
     values[outOff + 5] = xdz;
@@ -117,10 +134,9 @@ export function readMassParts(
     rates[outOff + 4] = tz * xdx - tx * xdz;
     rates[outOff + 5] = tx * xdy - ty * xdx;
 
-    Q.rotateVectorInto(partRot, AXIS_Y, rotOut);
-    const ydx: number = rotOut.x;
-    const ydy: number = rotOut.y;
-    const ydz: number = rotOut.z;
+    const ydx: number = pqw * -twoZ + (pqy * twoX - 0);
+    const ydy: number = 1 + (pqz * -twoZ - pqx * twoX);
+    const ydz: number = pqw * twoX + (0 - pqy * -twoZ);
     values[outOff + 6] = ydx;
     values[outOff + 7] = ydy;
     values[outOff + 8] = ydz;
@@ -128,10 +144,9 @@ export function readMassParts(
     rates[outOff + 7] = tz * ydx - tx * ydz;
     rates[outOff + 8] = tx * ydy - ty * ydx;
 
-    Q.rotateVectorInto(partRot, AXIS_Z, rotOut);
-    const zdx: number = rotOut.x;
-    const zdy: number = rotOut.y;
-    const zdz: number = rotOut.z;
+    const zdx: number = pqw * twoY + (0 - pqz * -twoX);
+    const zdy: number = pqw * -twoX + (pqz * twoY - 0);
+    const zdz: number = 1 + (pqx * -twoX - pqy * twoY);
     values[outOff + 9] = zdx;
     values[outOff + 10] = zdy;
     values[outOff + 11] = zdz;

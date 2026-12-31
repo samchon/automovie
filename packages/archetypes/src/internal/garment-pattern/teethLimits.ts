@@ -11,11 +11,20 @@ export function teethLimits(
   teeth: readonly number[] | undefined,
   between: string,
 ): readonly IAutoMovieGarmentLimit[] {
-  return (teeth ?? []).map((share, i, all) => ({
-    path: `${path}[${i}]`,
-    value: share,
-    above: all[i - 1] ?? 0,
-    below: 1,
-    reason: `each tooth lies above the last, between ${between}`,
-  }));
+  if (teeth === undefined) return [];
+  return [
+    {
+      path,
+      value: teeth.length,
+      minimum: 1,
+      reason: "a fastening needs at least one station",
+    },
+    ...teeth.map((share, i, all) => ({
+      path: `${path}[${i}]`,
+      value: share,
+      above: all[i - 1] ?? 0,
+      below: 1,
+      reason: `each tooth lies above the last, between ${between}`,
+    })),
+  ];
 }

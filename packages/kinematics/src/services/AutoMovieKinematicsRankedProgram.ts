@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieStagingResult, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import { checkRanks } from "../internal/ranked-program/checkRanks";
 import { solveRanks } from "../internal/ranked-program/solveRanks";
@@ -98,7 +98,7 @@ export namespace AutoMovieKinematicsRankedProgram {
    * The cost grows with the cube of the unknowns that the rows touch, once for
    * the first round and with their square for each further one.
    */
-  export function solve(props: IProps): IAutoMovieStagingResult<IStep> {
-    return checkRanks(props) ?? { success: true, value: solveRanks(props) };
+  export function solve(props: IProps, work?: IAutoMovieWorkObserver): IAutoMovieStagingResult<IStep> {
+    return checkRanks(props) ?? { success: true, value: solveRanks(props, work) };
   }
 }

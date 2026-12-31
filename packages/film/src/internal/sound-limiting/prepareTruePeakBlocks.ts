@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import { TRUE_PEAK_L1_BOUND } from "./TRUE_PEAK_L1_BOUND";
 import { TRUE_PEAK_TAP_COUNT } from "./TRUE_PEAK_TAP_COUNT";
 import { readPaddedTruePeakWindow } from "./readPaddedTruePeakWindow";
@@ -15,6 +17,7 @@ export function prepareTruePeakBlocks(
   pcm: Float32Array,
   frames: number,
   channels: number,
+  reserve?: (bytes: number) => void,
 ): {
   /** How many blocks there are, in the order of their frames. */
   readonly count: number;
@@ -23,14 +26,15 @@ export function prepareTruePeakBlocks(
    * What no peak of a block exceeds: its largest sample with those of its windows, by the
    * absolute sum of the taps. Zero for silence and infinite at both ends.
    */
-  readonly bound: (block: number) => number;
+  readonly bound: (block: number, work?: IAutoMovieWorkObserver) => number;
 
   /** Write the peak of each frame of a block and return the largest. */
-  readonly measure: (block: number, peaks: Float32Array) => number;
+  readonly measure: (block: number, peaks: Float32Array, work?: IAutoMovieWorkObserver) => number;
 
   /** Write zero as the peak of each frame of a block. */
-  readonly clear: (block: number, peaks: Float32Array) => void;
+  readonly clear: (block: number, peaks: Float32Array, work?: IAutoMovieWorkObserver) => void;
 } {
+  reserve?.(TRUE_PEAK_TAP_COUNT * Float64Array.BYTES_PER_ELEMENT);
   const edge: Float64Array = new Float64Array(TRUE_PEAK_TAP_COUNT);
   const halfLead: number = TRUE_PEAK_TAP_COUNT / 2 - 1;
   const tailTaps: number = TRUE_PEAK_TAP_COUNT - halfLead;
@@ -50,21 +54,29 @@ export function prepareTruePeakBlocks(
   }
   return {
     count,
-    bound: (block): number => {
+    bound: (block, work): number => {
       if (atEnd(block)) return Infinity;
+      const first: number = (start(block) - halfLead) * channels;
       const last: number = (end(block) - 1 + tailTaps) * channels;
+      work?.debit("operations", last - first);
+      work?.debit("traversed", (last - first) * pcm.BYTES_PER_ELEMENT);
       let largest: number = 0;
-      for (let at: number = (start(block) - halfLead) * channels; at < last; ++at) {
+      for (let at: number = first; at < last; ++at) {
         const level: number = Math.abs(pcm[at]!);
         if (level > largest) largest = level;
       }
       return largest * TRUE_PEAK_L1_BOUND;
     },
-    measure: (block, peaks): number => {
+    measure: (block, peaks, work): number => {
       const padded: boolean = atEnd(block);
+      const first: number = start(block);
       const until: number = end(block);
+      work?.debit("operations", (until - first) * channels);
+      work?.debit("traversed", (until - first) * (
+        peaks.BYTES_PER_ELEMENT + channels * pcm.BYTES_PER_ELEMENT
+      ));
       let largest: number = 0;
-      for (let frame: number = start(block); frame < until; ++frame) {
+      for (let frame: number = first; frame < until; ++frame) {
         let peak: number = 0;
         for (let channel: number = 0; channel < channels; ++channel)
           peak = Math.max(
@@ -79,7 +91,12 @@ export function prepareTruePeakBlocks(
       }
       return largest;
     },
-    clear: (block, peaks): void => void peaks.fill(0, start(block), end(block)),
+    clear: (block, peaks, work): void => {
+      const first: number = start(block);
+      const until: number = end(block);
+      work?.debit("traversed", (until - first) * peaks.BYTES_PER_ELEMENT);
+      peaks.fill(0, first, until);
+    },
   };
 }
 

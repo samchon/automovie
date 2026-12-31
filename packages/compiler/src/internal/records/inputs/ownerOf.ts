@@ -11,13 +11,15 @@ import type { IDeclarationRows } from "./IDeclarationRows";
 export function ownerOf(
   kinds: DeclarationKinds,
   data: Readonly<Record<string, unknown>>,
+  id: unknown,
+  type: unknown,
   row: IDeclarationRows | undefined,
-  tell?: (field: "id" | "type", expected: string) => void,
+  tell?: (field: string, expected: string) => void,
 ): IAutoMovieCompilerOwner | undefined {
-  const { id, type }: Readonly<Record<string, unknown>> = data;
+  const name = row?.nameField ?? "id";
   if (type === "reference") return undefined;
   if (row && typeof id !== "string") {
-    tell?.("id", "A string that names the row");
+    tell?.(name, "A string that names the row");
     return undefined;
   }
   if (Object.hasOwn(data, "id") && kinds.has(type as string))

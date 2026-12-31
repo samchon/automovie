@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
+import type { AutoMovieArchetypePlyoBox } from "../models/gym/AutoMovieArchetypePlyoBox";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { PLYO_BOX_UNITS } from "./PLYO_BOX_UNITS";
 import { declarePlyoBox } from "./declarePlyoBox";

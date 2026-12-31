@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import type { AutoMovieArchetypeFloorHazardPatch } from "../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
@@ -57,9 +57,9 @@ export function declareWetFloorSign(
   const height = quantity<Dimension>("height");
   const panel = quantity<Dimension>("panel");
   const spread = quantity<Dimension>("spread");
-  const capTop: Value = difference(height, rise + rod);
+  const capTop: Value = difference(height, sum<Dimension>(rise, rod));
   const upperEdge: Value = difference(capTop, cap);
-  const end = (side: number): number => side * (0.5 * bar);
+  const end = (side: number): Value => scaled<Dimension>(side, scaled<Dimension>(0.5, bar));
   /** Points of the warning, stated in widths of the panel. */
   const drawn = (
     points: readonly AutoMovieArchetypeFloorHazardPatch.IMark[],
@@ -86,7 +86,7 @@ export function declareWetFloorSign(
       constraints: [
         {
           terms: { height: 1 },
-          minimum: rise + rod + cap,
+          minimum: sum<never>(sum<never>(rise, rod), cap),
           reason: "The cap stays over the floor.",
         },
       ],
@@ -115,7 +115,7 @@ export function declareWetFloorSign(
         // The panel's inner face, from its foot on the floor to where both meet.
         const foot = {
           part: null,
-          offset: { z: scaled(0.5 * side, difference(spread, panel)) },
+          offset: { z: scaled(scaled<never>(0.5, side), difference(spread, panel)) },
         } as const;
         const top = { part: null, offset: { y: upperEdge } } as const;
         const out = { x: 0, y: 0, z: side };
@@ -199,7 +199,7 @@ export function declareWetFloorSign(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: sum(upperEdge, 0.5 * cap) } },
+        parent: { part: null, offset: { y: sum(upperEdge, scaled<Dimension>(0.5, cap)) } },
         child: { part: "cap" },
       },
       ...PANELS.map(
@@ -217,7 +217,7 @@ export function declareWetFloorSign(
       // Both handle posts root at the cap's centre and meet the carrying bar's axis.
       {
         parts: ["cap", "handle-post-left", "handle-post-right"],
-        depth: larger(0.5 * cap, rod),
+        depth: larger<Dimension>(scaled<Dimension>(0.5, cap), rod),
       },
       {
         parts: ["handle", "handle-post-left", "handle-post-right"],
@@ -260,8 +260,8 @@ export function declareWetFloorSign(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        aperture: 2 * rod,
-        length: bar - 2 * rod,
+        aperture: scaled<Dimension>(2, rod),
+        length: difference<Dimension>(bar, scaled<Dimension>(2, rod)),
       },
     ]),
     rig: { couplings: [geared<Dimension>("backFold", "frontFold")] },

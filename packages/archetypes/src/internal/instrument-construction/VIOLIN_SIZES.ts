@@ -1,6 +1,6 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
 import { INSTRUMENT_VIOLIN_SIZES_SOURCE } from "./INSTRUMENT_VIOLIN_SIZES_SOURCE";
 import type { InstrumentDimension } from "./InstrumentDimension";

@@ -12,8 +12,14 @@ export function describeHumanShape({ positions, owners, indices, parts }: Pick<
   // edge or repeats the direction. No further incidence can close it.
   type Edge = 1 | -1 | "closed" | "repeated" | "multiple";
   const edges: Map<number, Edge> = new Map();
+  const used = new Uint8Array(owners.length);
+  let vertices = 0;
   for (let i: number = 0; i < indices.length; ++i) {
     const a: number = indices[i]!;
+    if (!used[a]) {
+      used[a] = 1;
+      ++vertices;
+    }
     const b: number = indices[i % 3 === 2 ? i - 2 : i + 1]!;
     const key: number = Math.min(a, b) * owners.length + Math.max(a, b);
     const prior: Edge | undefined = edges.get(key);
@@ -30,8 +36,8 @@ export function describeHumanShape({ positions, owners, indices, parts }: Pick<
     else if (edge === "repeated") ++repeated;
     else if (edge === "multiple") ++multiple;
   }
-  const euler: number = owners.length - edges.size + indices.length / 3;
-  const result: string = `${owners.length} vertices, ${open} open edges, ${repeated} same direction, ${multiple} non-manifold edges, Euler ${euler}`;
+  const euler: number = vertices - edges.size + indices.length / 3;
+  const result: string = `${vertices} vertices, ${open} open edges, ${repeated} same direction, ${multiple} non-manifold edges, Euler ${euler}, ${owners.length - vertices} unused points`;
   const edge = longestHumanShapeEdge(positions, indices);
   if (!edge) return result;
   const end = (v: number): string =>

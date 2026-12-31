@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
+import { difference } from "../authored-measures/difference";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
-import { slabForm } from "../detail-forms/slabForm";
 import { turnedForm } from "../detail-forms/turnedForm";
+import { FEATHER } from "./FEATHER";
 
 /** The lower half of a ball at every ten degrees, below the seam of its mould. */
 const BOWL: IDetailForm.Meridian = [
@@ -20,35 +21,9 @@ const BOWL: IDetailForm.Meridian = [
   [1.014, 0.49],
 ];
 
-const LID: IDetailForm.Meridian = [...BOWL].reverse().map(
-  ([radius, height]) => [radius, 1 - height],
+const LID: IDetailForm.Meridian<IDetailForm.Length<never>> = [...BOWL].reverse().map(
+  ([radius, height]) => [radius, difference<never>(1, height)],
 );
-
-/** Two vanes and more are cut alike: high behind, low where they leave the shaft. */
-const FEATHER: IDetailForm.Row = [
-  /^vane\d*$/,
-  slabForm(
-    "x",
-    [
-      [-1, -1],
-      [1, -1],
-      [0.92, -0.86],
-      [0.7, -0.4],
-      [0.35, 0.15],
-      [-0.1, 0.62],
-      [-0.5, 0.92],
-      [-0.72, 1],
-      [-0.88, 0.8],
-      [-0.97, 0.35],
-    ],
-    [
-      [0, 0.98],
-      [0.3, 1],
-      [0.7, 1],
-      [1, 0.98],
-    ],
-  ),
-];
 
 const SHAFT_END: IDetailForm.Meridian = [
   [1, 1, -0.12],

@@ -108,6 +108,12 @@ export function chainSections(
           ...(start && i === 0 && k === 0 && before?.within ? { normal: direction } : {}),
           across: joint.across * (1 - t) + section.across * t,
           along: joint.along * (1 - t) + section.along * t,
+          ...((joint.middle || section.middle) && {
+            middle: [
+              (joint.middle?.[0] ?? 0) * (1 - t) + (section.middle?.[0] ?? 0) * t,
+              (joint.middle?.[1] ?? 0) * (1 - t) + (section.middle?.[1] ?? 0) * t,
+            ] as const,
+          }),
           influences: weight
             ? [
                 { part: bar.part, weight: 1 - weight },

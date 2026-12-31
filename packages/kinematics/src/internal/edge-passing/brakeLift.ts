@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
@@ -44,7 +44,7 @@ export function brakeLift(
   const h = end - second;
   const begin = second - h;
   const middle = begin + h / 2;
-  if (!(start < begin && begin < middle && middle < second && second < end)) return null;
+  if (begin <= start || middle <= begin || second <= middle || end <= second) return null;
   const { body, coordinates } = moved;
   const { rig, id } = staging.bodies[body]!;
   const original = below.bodies.find((one) => one.body === body);
@@ -65,31 +65,31 @@ export function brakeLift(
     if (unit !== "deg" || most - least >= 360 || !curve || curve.repeats) return null;
     const limits = coordinateLimits(id, rig, axis);
     if (limits.speed || limits.acceleration) return null;
-    const left = Cubic.locateCurvePiece(curve.times, second, "left");
-    const right = Cubic.locateCurvePiece(curve.times, second, "right");
+    const left = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, second, "left");
+    const right = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, second, "right");
     if (left.outside || right.outside || curve.times[right.piece + 1]! < end) return null;
     const [to, stop] = readTerm(curve, end, "left");
     const at = lifted.values[axis]!;
     const mean = (to - at) / h;
     const rate = lifted.rates[axis]!;
     const [from] = readTerm(curve, start, "right");
-    if (!(rate * mean > 0) || Math.abs(stop) > Math.abs(mean) ||
+    if (rate * mean <= 0 || Math.abs(stop) > Math.abs(mean) ||
       Math.abs(stop * h) > AutoMovieGeometryMath.pow(2, -40) * Math.abs(to - from)) return null;
     const lift = at - original.values[axis]!;
     const change = rate - original.rates[axis]!;
-    Cubic.writeCubicPiece(added, 0, span, 0, 0, lift, change);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(added, 0, span, 0, 0, lift, change);
     for (const [time, pose] of [[begin, first], [middle, next]] as const) {
       const [value, speed] = readTerm(curve, time, "right");
-      pose.values[axis] = value + Cubic.cubicValue(added, 0, time - start);
-      pose.rates[axis] = speed + Cubic.cubicRate(added, 0, time - start);
+      pose.values[axis] = value + AutoMovieGeometryCubicPieceOperations.cubicValue(added, 0, time - start);
+      pose.rates[axis] = speed + AutoMovieGeometryCubicPieceOperations.cubicRate(added, 0, time - start);
     }
     const enters = first.rates[axis]! / mean;
-    if (!(enters > 0)) return null;
+    if (enters <= 0) return null;
     if (rate / mean < 1.5) needed = true;
     const v = Math.sign(mean) * Math.max(Math.abs((3 * mean - stop) / 2),
       Math.min(Math.abs(2 * mean - stop), Math.abs(first.rates[axis]!)));
-    const before = Cubic.cubicAcceleration(curve.coefficients, 4 * left.piece, left.seconds) +
-      Cubic.cubicAcceleration(added, 0, span);
+    const before = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve.coefficients, 4 * left.piece, left.seconds) +
+      AutoMovieGeometryCubicPieceOperations.cubicAcceleration(added, 0, span);
     const after = (6 * mean - 4 * v - 2 * stop) / h;
     const delta = v - rate;
     // The two added cubics have zero values at their outer ends and
@@ -102,7 +102,7 @@ export function brakeLift(
     next.values[axis] = next.values[axis]! + offset;
     next.rates[axis] = next.rates[axis]! + 1.5 * offset * (b - a) / (a * b) - delta * share / 2;
     last.rates[axis] = v;
-    if (!(least <= next.values[axis]! && next.values[axis]! <= most)) return null;
+    if (next.values[axis]! < least || next.values[axis]! > most) return null;
     if (!advances(curve, axis, mean, begin, first, middle, next) ||
         !advances(curve, axis, mean, middle, next, second, last)) return null;
   }
@@ -130,27 +130,28 @@ function advances(
   const [a, u] = readTerm(curve, start, "right");
   const [b, v] = readTerm(curve, end, "left");
   const delta = new Float64Array(4);
-  Cubic.writeCubicPiece(delta, 0, end - start,
+  AutoMovieGeometryCubicPieceOperations.writeCubicPiece(delta, 0, end - start,
     from.values[axis]! - a, from.rates![axis]! - u, to.values[axis]! - b, to.rates![axis]! - v);
-  const first = Cubic.locateCurvePiece(curve.times, start, "right");
+  const first = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, start, "right");
   if (first.outside) return false;
   for (let i = first.piece; curve.times[i]! < end; ++i) {
     const begin = curve.times[i]!;
     const left = Math.max(start, begin);
     const right = Math.min(end, curve.times[i + 1]!);
-    if (!(left < right)) return false;
-    const rate = (at: number) => Cubic.cubicRate(curve.coefficients, i * 4, at - begin) +
-      Cubic.cubicRate(delta, 0, at - start);
+    if (left >= right) return false;
+    const rate = (at: number) => AutoMovieGeometryCubicPieceOperations.cubicRate(curve.coefficients, i * 4, at - begin) +
+      AutoMovieGeometryCubicPieceOperations.cubicRate(delta, 0, at - start);
     const initial = rate(left);
-    if (!(initial * mean > 0 && rate(right) * mean > 0)) return false;
+    const keepsOn: boolean = initial * mean > 0 && rate(right) * mean > 0;
+    if (!keepsOn) return false;
     if (left > start && curve.coefficients[i * 4] !==
-      Cubic.cubicValue(curve.coefficients, (i - 1) * 4, left - curve.times[i - 1]!)) return false;
-    const slope = Cubic.cubicAcceleration(curve.coefficients, i * 4, left - begin) +
-      Cubic.cubicAcceleration(delta, 0, left - start);
+      AutoMovieGeometryCubicPieceOperations.cubicValue(curve.coefficients, (i - 1) * 4, left - curve.times[i - 1]!)) return false;
+    const slope = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve.coefficients, i * 4, left - begin) +
+      AutoMovieGeometryCubicPieceOperations.cubicAcceleration(delta, 0, left - start);
     const jerk = 6 * (curve.coefficients[i * 4 + 3]! + delta[3]!);
     if (jerk * mean > 0) {
       const dt = -slope / jerk;
-      if (0 < dt && dt < right - left && !((initial + dt * (slope + dt * jerk / 2)) * mean > 0)) return false;
+      if (0 < dt && dt < right - left && (initial + dt * (slope + dt * jerk / 2)) * mean <= 0) return false;
     }
   }
   return true;

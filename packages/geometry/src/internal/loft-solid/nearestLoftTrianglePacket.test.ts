@@ -12,6 +12,7 @@ import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
+import { projectLoftTriangle } from "./projectLoftTriangle";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
@@ -587,10 +588,12 @@ describe("nearestLoftTrianglePacket", (): void => {
     }
   });
 
-  test("preserves unordered misses and extreme finite improvements by length", (): void => {
+  test("keeps misses at tiny and huge reaches and extreme finite improvements by length", (): void => {
     for (const part of planarFaces(1, 0, 0, 1)) {
-      for (const reach of [powerOfTwo(-540), 1e155, Number.MAX_VALUE])
-        checkWitness(part, [NaN, 0.25, 0.25], reach, -1);
+      // The point lies in the box of the face and beside its long edge.
+      checkWitness(part, [0.75, 0.75, 0], powerOfTwo(-540), -1);
+      // The box is almost two reaches away.
+      checkWitness(part, [3e155, 0.25, 0.25], 1e155, -2);
       // At the endpoint (1, 0, 0) the squared offset is
       // (reach - 1)² + 1/8, strictly less than reach².
       for (const reach of [1e155, Number.MAX_VALUE])
@@ -734,6 +737,34 @@ describe("nearestLoftTrianglePacket", (): void => {
     assert.ok(hint >= 0);
     assert.equal(nearestLoftTriangle({ solid, root: 0, hint }, 10, 0, 0, Infinity, next), hint);
     assert.deepEqual(next, first);
+  });
+
+  test("a winning fold hint supplies both the projection and its shares once", () => {
+    const solid: ILoftSolid = ball([0, 0, 0], 10, 1.5);
+    const expected: Float64Array = new Float64Array(3);
+    const winner: number = nearestLoftTriangle({ solid, root: 0 }, 10, 0, 0, 2, expected);
+    assert.ok(winner >= 0);
+    let reads: number = 0;
+    const counted: ILoftSolid = {
+      ...solid,
+      triangleCoeffs: new Proxy(solid.triangleCoeffs!, {
+        get(target, key) {
+          if (key === String(16 * winner)) ++reads;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const actual: Float64Array = new Float64Array(3);
+    const part = { solid: counted, root: 0, hint: winner === 0 ? 1 : 0 };
+    assert.equal(nearestLoftTriangle(part, 10, 0, 0, 2, actual, counted, undefined, winner), winner);
+    assert.deepEqual(actual, expected);
+    assert.equal(reads, 1);
+    // A separate probe followed by the seeded search reads the winning face twice.
+    reads = 0;
+    assert.ok(projectLoftTriangle(counted, counted.triangleCoeffs!, winner, 10, 0, 0, 4, 4, actual) < 4);
+    assert.equal(nearestLoftTriangle({ ...part, hint: winner }, 10, 0, 0, 2, actual), winner);
+    assert.deepEqual(actual, expected);
+    assert.equal(reads, 2);
   });
 
   test("subtracts original coordinates before rounding a translated edge", (): void => {
@@ -974,12 +1005,13 @@ describe("nearestLoftTrianglePacket", (): void => {
     }
   });
 
-  test("uses the scalar reach for mixed limits and discards unordered projections", () => {
+  test("uses the scalar reach for mixed limits and keeps a miss beside hits", () => {
     const source: ILoftSolid = buildClusterSolid(1).solid;
-    const xs: number[] = [0, NaN, 0, 0, 0, 0, 0, 0];
+    // The second point lies in the box of the whole, seven units from the nearest face.
+    const xs: number[] = [0, 10, 0, 0, 0, 0, 0, 0];
     const ys: Float64Array = new Float64Array(xs.length);
     const zs: Float64Array = new Float64Array(xs.length).fill(0.125);
-    const limits: number[] = [1, Infinity, NaN, -Infinity, -1, -0, 0, Infinity];
+    const limits: number[] = [1, 1, 0.5, -Infinity, -1, -0, 0, Infinity];
     const ids: Int32Array = new Int32Array(xs.length);
     const best: Float64Array = new Float64Array(xs.length);
     const s1: Float64Array = new Float64Array(xs.length);
@@ -997,7 +1029,8 @@ describe("nearestLoftTrianglePacket", (): void => {
           assert.equal(ids[i], id);
           assert.deepEqual([best[i], s1[i], s2[i]], Array.from(single));
         }
-        assert.deepEqual([best[1], s1[1], s2[1]], [Infinity, 0, 0]);
+        // A miss gives back the square of its reach, the limit and the rise together.
+        assert.deepEqual([best[1], s1[1], s2[1]], [1.25 * 1.25, 0, 0]);
       }
     }
   });

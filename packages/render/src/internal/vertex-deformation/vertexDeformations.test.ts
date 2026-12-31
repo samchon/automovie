@@ -124,12 +124,25 @@ describe("vertex deformations", (): void => {
       near: 1,
       far: 10,
     });
-    applyGuideCoverage(
-      new THREE.MeshStandardMaterial({ alphaTest: 0.5, map: new THREE.Texture() }),
-      target,
-    );
+    const map = new THREE.Texture();
+    const source = new THREE.MeshStandardMaterial({ alphaTest: 0.5, map });
+    applyGuideCoverage(source, target);
     for (const chunk of ["uv_pars_vertex", "uv_vertex"])
       assert.equal(target.vertexShader.split(`#include <${chunk}>`).length, 2, chunk);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(), target);
+    map.offset.x = 0.25;
+    target.onBeforeRender(
+      {} as THREE.WebGLRenderer, new THREE.Scene(), new THREE.PerspectiveCamera(),
+      mesh.geometry, mesh, new THREE.Group(),
+    );
+    assert.equal(target.uniforms.mapTransform!.value.elements[6], 0.25);
+    // The inverse depth line must still map one metre to white and ten to black.
+    assert.equal(target.uniforms.depthScale!.value, 1 / (1 - 1 / 10));
+    assert.equal(target.uniforms.depthOffset!.value, -(1 / 10) / (1 - 1 / 10));
+    assert.equal(target.uniformsNeedUpdate, true);
+    mesh.geometry.dispose();
+    map.dispose();
+    source.dispose();
     target.dispose();
   });
 });

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -17,6 +17,7 @@ import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { barHandle } from "../object-parts/barHandle";
+import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { joinObjects } from "../object-parts/joinObjects";
 import { ownSizes } from "../object-parts/ownSizes";
@@ -26,6 +27,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 import type { IBagPartBuild } from "./IBagPartBuild";
 import { bagShell } from "./bagShell";
 import { bagStraps } from "./bagStraps";
+import { bagWebbing } from "./bagWebbing";
 import { bagWheels } from "./bagWheels";
 import { bagZip } from "./bagZip";
 
@@ -57,6 +59,8 @@ export function declareBagPart(
     size,
     build: BAG_BUILDS[kind],
     matter,
+    sheet: params.sheet,
+    cord: params.cord,
     bar: scaled<string>(0.5, size.handleDiameter),
   };
   const handles = HANDLES[kind];
@@ -134,7 +138,7 @@ const BAG_DRESS: readonly IDetailForm.Row[] = [
 /** A loop over the top with the places of its hold and its two feet. */
 function carry(
   name: "handle" | "strap",
-  { size, bar }: IBagPartBuild,
+  { size, bar, cord }: IBagPartBuild,
   loop: {
     readonly site: string;
     readonly foot: string;
@@ -148,43 +152,69 @@ function carry(
 ): Fragment {
   const on: Pick<IObjectPart.IPlaced, "on"> =
     loop.on !== undefined ? { on: loop.on } : {};
+  const stand: Measure = sum<string>(loop.clearance, bar);
+  const foot = (at: IObjectPart.Point): IObjectPart.ISite => ({
+    ...on,
+    at,
+    surface: { type: "round", radius: bar },
+    matter: "fabric",
+  });
+  const left: Measure = scaled<string>(0.5, loop.length);
+  const right: Measure = scaled<string>(-0.5, loop.length);
+  const start: IObjectPart.Point = [left, size.height, loop.z];
+  const end: IObjectPart.Point = [right, size.height, loop.z];
+  const feet = { [`left${loop.foot}`]: foot(start), [`right${loop.foot}`]: foot(end) };
+  if (cord !== undefined) {
+    const top: Measure = sum<string>(size.height, stand);
+    const grip = bodyGrip([0, top, loop.z], "x+y", difference<string>(loop.length, size.handleDiameter),
+      bar, { ...on, matter: "fabric" });
+    return {
+      pieces: {
+        [name]: bagWebbing(cord, bar, [start, [left, top, loop.z], [right, top, loop.z], end], loop.site, grip),
+      },
+      sites: feet,
+    };
+  }
   const { pieces, site } = barHandle(name, {
     ...on,
     lay: "x+y",
     at: [0, size.height, loop.z],
     length: sum<string>(loop.length, size.handleDiameter),
     radius: bar,
-    stand: sum<string>(loop.clearance, bar),
+    stand,
     matter: "fabric",
   });
-  const foot = (sign: 1 | -1): IObjectPart.ISite => ({
-    ...on,
-    at: [scaled<string>(0.5 * sign, loop.length), size.height, loop.z],
-    surface: { type: "round", radius: bar },
-    matter: "fabric",
-  });
-  return {
-    pieces,
-    sites: {
-      [loop.site]: site,
-      [`left${loop.foot}`]: foot(1),
-      [`right${loop.foot}`]: foot(-1),
-    },
-  };
+  return { pieces, sites: { [loop.site]: site, ...feet } };
 }
 
 /** A second handle on the left side, by which and the top one two hands lift the bag. */
 function hoist(
-  { size, bar }: IBagPartBuild,
+  { size, bar, cord }: IBagPartBuild,
   length: Measure,
   clearance: Measure,
 ): Fragment {
+  const x: Measure = scaled<string>(0.5, size.width);
+  const middle: Measure = scaled<string>(0.5, size.height);
+  const stand: Measure = sum<string>(clearance, bar);
+  if (cord !== undefined) {
+    const out: Measure = sum<string>(x, stand);
+    const half: Measure = scaled<string>(0.5, length);
+    const low: Measure = difference<string>(middle, half);
+    const high: Measure = sum<string>(middle, half);
+    const grip = bodyGrip([out, middle, 0], "y+x", difference<string>(length, size.handleDiameter),
+      bar, { matter: "fabric" });
+    return {
+      pieces: {
+        side: bagWebbing(cord, bar, [[x, low, 0], [out, low, 0], [out, high, 0], [x, high, 0]], "supportGrip", grip),
+      },
+    };
+  }
   const { pieces, site } = barHandle("side", {
     lay: "y+x",
-    at: [scaled<string>(0.5, size.width), scaled<string>(0.5, size.height), 0],
+    at: [x, middle, 0],
     length: sum<string>(length, size.handleDiameter),
     radius: bar,
-    stand: sum<string>(clearance, bar),
+    stand,
     matter: "fabric",
   });
   return { pieces, sites: { supportGrip: site } };

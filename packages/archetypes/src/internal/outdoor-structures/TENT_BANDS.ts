@@ -1,14 +1,19 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { scaled } from "../authored-measures/scaled";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 import { noted } from "../authored-measures/noted";
 import { TENT_DRAWING } from "./TENT_DRAWING";
 import { TENT_UNHCR } from "./TENT_UNHCR";
 
 /** A drawn size within the specification's tolerance of 3 % either way. */
-const drawn = (size: number): IAutoMovieModelBand =>
-  AutoMovieArchetypeBand.metres(0.97 * size, 1.03 * size, TENT_DRAWING);
+const drawn = (size: number): IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>> => ({
+  unit: "m",
+  minimum: scaled<never>(0.97, size),
+  maximum: scaled<never>(1.03, size),
+  source: TENT_DRAWING,
+});
 
 /** The band of each size that the drawing states, by kind. */
 export const TENT_BANDS: Readonly<
@@ -16,8 +21,8 @@ export const TENT_BANDS: Readonly<
     AutoMovieArchetypeTent.Kind,
     Readonly<
       Record<
-        Exclude<AutoMovieArchetypeTent.Dimension, "canvas">,
-        IAutoMovieModelBand
+        Exclude<AutoMovieArchetypeTent.Size, "canvas">,
+        IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>
       >
     >
   >
@@ -36,14 +41,15 @@ export const TENT_BANDS: Readonly<
     cabinCentre: drawn(2.1),
     cabinWall: drawn(1.15),
     innerWidth: drawn(1),
-    innerHeight: AutoMovieArchetypeBand.metres(
-      0.97 * 1.75,
-      1.75,
-      noted(
+    innerHeight: {
+      unit: "m",
+      minimum: scaled<never>(0.97, 1.75),
+      maximum: 1.75,
+      source: noted(
         TENT_DRAWING,
         "the upper half of the tolerance is left out, where the doorway would cut the inner roof of a tent at its least height",
       ),
-    ),
+    },
     mass: AutoMovieArchetypeBand.of("kg", 49, 53, TENT_UNHCR),
   },
 };

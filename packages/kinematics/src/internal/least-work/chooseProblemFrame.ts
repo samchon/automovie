@@ -18,6 +18,7 @@ import type { AutoMovieKinematicsWorkSharing } from "../../services/AutoMovieKin
 import type { ISpanProblem } from "./ISpanProblem";
 import { coordinatesOnWay } from "./coordinatesOnWay";
 import { linkFrame } from "./linkFrame";
+import type { movementIndex } from "./movementIndex";
 import { poseBody } from "./poseBody";
 import { standingFrame } from "./standingFrame";
 import { wayToLink } from "./wayToLink";
@@ -33,6 +34,7 @@ import { wayToLink } from "./wayToLink";
 export function chooseProblemFrame(
   { staging, pieces }: AutoMovieKinematicsWorkSharing.IProps,
   { span, statements, bodies, upright }: ISpanProblem,
+  index: ReturnType<typeof movementIndex>,
 ): IAutoMovieRigidTransform | null {
   const { start } = span.interval;
   const moving: ReadonlySet<number> = new Set(
@@ -88,7 +90,8 @@ export function chooseProblemFrame(
       new Map(),
       coordinatesOnWay(staging, pieces, [
         { body: rooted.body, root: true, coordinates: new Int32Array() },
-      ]),
+      ], undefined, index.holders),
+      index,
     );
     return typeof pose === "string" ? null : pose.root;
   }
@@ -105,7 +108,8 @@ export function chooseProblemFrame(
       start,
       "right",
       new Map(),
-      coordinatesOnWay(staging, pieces, [wayToLink(staging, body, link)]),
+      coordinatesOnWay(staging, pieces, [wayToLink(staging, body, link)], undefined, index.holders),
+      index,
     );
     if (typeof pose === "string") return null;
     const swept = AutoMovieKinematicsTreeSweep.sweep({

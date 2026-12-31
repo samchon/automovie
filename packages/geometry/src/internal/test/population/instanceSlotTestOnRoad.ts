@@ -1,6 +1,6 @@
 import type { IAutoMoviePopulationMembers } from "@automovie/interface";
-import { INSTANCE_SLOT_TEST_ROAD as road } from "./INSTANCE_SLOT_TEST_ROAD";
-import { instanceSlotTestPlacement as placement } from "./instanceSlotTestPlacement";
+import { INSTANCE_SLOT_TEST_ROAD } from "./INSTANCE_SLOT_TEST_ROAD";
+import { instanceSlotTestPlacement } from "./instanceSlotTestPlacement";
 
 /**
  * Preserve the existing four-member route placement and caller overrides.
@@ -8,10 +8,10 @@ import { instanceSlotTestPlacement as placement } from "./instanceSlotTestPlacem
 export function instanceSlotTestOnRoad(
   overrides: Partial<IAutoMoviePopulationMembers> = {},
 ): IAutoMoviePopulationMembers {
-  return placement({
+  return instanceSlotTestPlacement({
     count: 4,
     layout: { kind: "path", along: { route: "road" } },
-    routes: [road],
+    routes: [INSTANCE_SLOT_TEST_ROAD],
     anchor: { x: 0, y: 2, z: 0 },
     ...overrides,
   });

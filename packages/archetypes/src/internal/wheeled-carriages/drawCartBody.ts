@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { quantity } from "../authored-measures/quantity";
 import { CART_HARNESS_CONSTRAINTS } from "./CART_HARNESS_CONSTRAINTS";
 import type { ICartBody } from "./ICartBody";

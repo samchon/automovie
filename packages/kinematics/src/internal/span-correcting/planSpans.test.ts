@@ -15,6 +15,19 @@ import { planSpans } from "./planSpans";
 import { uniteSpans } from "./uniteSpans";
 
 describe("Choosing the next solves of one step", (): void => {
+  test("a new mandatory boundary replaces a previously rejected contact split", () => {
+    const prior = { ...solvedOf(spanAt(0, 1)), between: [0.5], unjoined: [0.5] };
+    const next = planSpans([prior], [{ ...spanAt(0, 1, 0), seconds: Float64Array.of(0, 0.5, 1) }],
+      checkedAt(0.5), true, IDS);
+    assert.ok(next.works && next.works.length === 1);
+    const work = next.works[0]!;
+    assert.deepEqual([...work.span.seconds], [0, 0.5, 1]);
+    assert.deepEqual(work.between, []);
+    assert.equal(work.unjoined, undefined);
+    assert.equal(work.under, null);
+    assert.deepEqual(next.ended, []);
+  });
+
   test("one correction accumulates each reported index once in first-seen order", () => {
     for (const count of [32, 64]) {
       const known = solvedOf(spanAt(0, 1));
@@ -203,6 +216,48 @@ describe("Choosing the next solves of one step", (): void => {
       planSpans(works, [missing(1, 1.206, 2, 0)], checkedAt(1.206), true, IDS, [], targets).works?.map(({ span }) => [...span.seconds]);
     assert.deepEqual(secondsOf([known], []), [[1.199, 1.206]]);
     assert.deepEqual(secondsOf([known], [{ second: 1.199, statements: [0] }]), [[1.199, 1.206]]);
+  });
+
+  test("a united span remembers the worst seconds that its members had, apart from its own", (): void => {
+    const missing = (start: number, worst: number, end: number, ...violations: readonly number[]): IAutoMovieResolvedSpan =>
+      ({ ...spanAt(start, end, ...violations), worst, seconds: Float64Array.of(worst) });
+    const known: ISpanWork = { ...solvedOf(missing(1.19, 1.199, 1.21)), spared: [1.195] };
+    const plan = planSpans([known], [missing(1, 1.206, 2, 0)], checkedAt(1.206), true, IDS);
+    assert.deepEqual([...plan.works![0]!.span.seconds], [1.199, 1.206]);
+    // The older spared second is no longer one of the seconds, and the newest worst one is solved in any case.
+    assert.deepEqual(plan.works![0]!.spared, [1.199]);
+    assert.equal(planSpans([], [spanAt(0, 1, 0)], checkedAt(0.4), false, IDS).works![0]!.spared, undefined);
+  });
+
+  test("a miss at a second that the last solve left out asks for its pose", (): void => {
+    const solved: ISpanWork = solvedOf({ ...spanAt(0, 1), seconds: Float64Array.of(0, 0.4, 1) });
+    const found = { ...spanAt(0, 1, 0), worst: 0.4, seconds: Float64Array.of(0, 0.4, 1) };
+    assert.equal(planSpans([solved], [found], checkedAt(0.4), false, IDS).works, null);
+    const left: ISpanWork = { ...solved, knots: [solved.knots[0]!, solved.knots[2]!], spared: [0.4], omitted: [0.4] };
+    const plan = planSpans([left], [found], checkedAt(0.4), false, IDS, [], [{ second: 0.4, statements: [0] }]);
+    assert.deepEqual([plan.works![0]!.spared, plan.works![0]!.omitted], [[], []]);
+  });
+
+  test("a wider fade leaves a covered miss eligible for subdivision after growth ends", () => {
+    const known = solvedOf(spanAt(0, 1));
+    const found = {
+      ...spanAt(0, 1.1, 0), worst: 0.4, violated: { start: 0.3, end: 0.6 }, seconds: Float64Array.of(0.4),
+    };
+    const plan = planSpans([known], [found], checkedAt(0.4), false, IDS);
+    assert.equal(plan.grown, false);
+    assert.deepEqual(plan.ended, []);
+    assert.equal(plan.works?.[0]!.span, known.span);
+    assert.deepEqual(plan.works?.[0]!.between, [0.4]);
+    for (const wider of [
+      { ...found, seconds: Float64Array.of(0.4, 1.05) },
+      { ...found, violated: { start: 0.3, end: 1.05 } },
+      { ...found, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }] },
+      { ...found, statements: Int32Array.of(0, 1) },
+    ]) {
+      const blocked = planSpans([known], [wider], checkedAt(0.4), false, IDS);
+      assert.equal(blocked.works, null);
+      assert.equal(blocked.ended.length, 1);
+    }
   });
 
   test("when no growth is left it is told, and other spans are still halved", (): void => {

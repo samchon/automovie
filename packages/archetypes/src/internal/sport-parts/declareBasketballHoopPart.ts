@@ -1,17 +1,20 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
+import type { AutoMovieArchetypeBasketballHoop } from "../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { BASKETBALL_HOOP_BANDS } from "../field-and-court/BASKETBALL_HOOP_BANDS";
 import { BASKETBALL_HOOP_BASKET } from "../field-and-court/BASKETBALL_HOOP_BASKET";
 import { COURT_COLORS } from "../field-and-court/COURT_COLORS";
 import { COURT_DRESSES } from "../field-and-court/COURT_DRESSES";
+import { ellipsePoints } from "../object-parts/ellipsePoints";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
+import { splayedFrame } from "../part-templates/splayedFrame";
 import { strutBetween } from "../part-templates/strutBetween";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressOf } from "./dressOf";
@@ -29,7 +32,7 @@ const DEFAULT_HOLD: number = 45;
 export function declareBasketballHoopPart(
   input: AutoMovieArchetypeBasketballHoop.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const bandOf = (key: keyof typeof BASKETBALL_HOOP_BANDS): number => {
+  const bandOf = (key: keyof typeof BASKETBALL_HOOP_BANDS): IStandingBodies.Measure => {
     const b = BASKETBALL_HOOP_BANDS[key]!;
     return "value" in b ? b.value : bandMiddle(b);
   };
@@ -50,15 +53,15 @@ export function declareBasketballHoopPart(
   const colors = { ...COURT_COLORS.basketballHoop, ...input.colors };
   const dress = (piece: string) => dressOf(COURT_DRESSES.basketballHoop, piece);
 
-  const rod: Measure = M.times(0.5, bar);
-  const opening: Measure = M.times(0.5, ring);
-  const around: Measure = M.plus(opening, rod);
-  const level: Measure = M.less(height, rod);
-  const reach: Measure = M.plus(offset, opening);
-  const foot: Measure = M.less(height, drop);
-  const middle: Measure = M.plus(foot, M.times(0.5, board));
-  const under: Measure = M.less(height, bar);
-  const rodLen: Measure = M.times(2, M.times(M.sine(180 / RING_RODS), around));
+  const rod: Measure = MEASURE.times(0.5, bar);
+  const opening: Measure = MEASURE.times(0.5, ring);
+  const around: Measure = MEASURE.plus(opening, rod);
+  const level: Measure = MEASURE.less(height, rod);
+  const reach: Measure = MEASURE.plus(offset, opening);
+  const foot: Measure = MEASURE.less(height, drop);
+  const middle: Measure = MEASURE.plus(foot, MEASURE.times(0.5, board));
+  const under: Measure = MEASURE.less(height, bar);
+  const rim = ellipsePoints("basketballRim");
 
   const solids: Record<string, IStandingBodies.Solid> = {
     backboard: {
@@ -66,7 +69,7 @@ export function declareBasketballHoopPart(
       color: colors.board,
       weight: { type: "allocated" },
       shape: { type: "box", width, height: board, depth: thickness },
-      at: [0, middle, M.times(-0.5, thickness)],
+      at: [0, middle, MEASURE.times(-0.5, thickness)],
       drawing: dress("backboard"),
     },
     bracket: {
@@ -85,16 +88,41 @@ export function declareBasketballHoopPart(
         radius: around,
         tube: rod,
         segments: RING_RODS,
-        arc: { from: 90 - 180 / RING_RODS, to: 450 - 180 / RING_RODS },
+        arc: { from: MEASURE.less(90, MEASURE.over(180, RING_RODS)), to: MEASURE.less(450, MEASURE.over(180, RING_RODS)) },
         radii: "face",
       },
       at: [0, level, reach],
     },
   };
 
+  const net: Record<string, IStandingBodies.Solid> = {};
   if (basket !== null) {
-    const mouthR: Measure = M.times(0.5, basket.mouth);
-    solids["net"] = {
+    const mouthR: Measure = MEASURE.times(0.5, basket.mouth);
+    net["strings"] = {
+      material: "fabric",
+      color: colors.net,
+      weight: { type: "drawing" },
+      shape: {
+        type: "pattern",
+        rule: {
+          type: "strings", width: basket.twine, depth: basket.twine,
+          panel: {
+            closed: true,
+            sections: [
+              { y: MEASURE.times(-1, basket.length), radius: mouthR, segments: basket.loops },
+              { y: 0, radius: around, segments: basket.loops },
+            ],
+          },
+          families: [
+            { along: { x: 0, y: 1 }, pitch: basket.pitch },
+            { along: { x: 1, y: 0 }, pitch: basket.pitch },
+          ],
+        },
+      },
+      at: [0, under, reach],
+    };
+    net["net"] = {
+      opacity: 0,
       material: "fabric",
       color: colors.net,
       weight: { type: "allocated" },
@@ -102,13 +130,13 @@ export function declareBasketballHoopPart(
         type: "tube",
         stations: [
           {
-            y: M.times(-1, basket.length),
-            inner: M.less(mouthR, basket.twine),
+            y: MEASURE.times(-1, basket.length),
+            inner: MEASURE.less(mouthR, basket.twine),
             outer: mouthR,
           },
           {
             y: 0,
-            inner: M.less(around, basket.twine),
+            inner: MEASURE.less(around, basket.twine),
             outer: around,
           },
         ],
@@ -119,7 +147,7 @@ export function declareBasketballHoopPart(
 
   if (input.pole !== undefined) {
     const pole = input.pole;
-    const poleZ: Measure = M.times(-1, pole.behind);
+    const poleZ: Measure = MEASURE.times(-1, pole.behind);
     solids["pole"] = {
       material: "steel",
       color: colors.pole,
@@ -132,20 +160,19 @@ export function declareBasketballHoopPart(
       material: "steel",
       color: colors.pole,
       weight: { type: "allocated" },
-      ...strutBetween([0, middle, poleZ], [0, middle, M.times(-1, thickness)], pole.radius),
+      ...strutBetween([0, middle, poleZ], [0, middle, MEASURE.times(-1, thickness)], pole.radius),
     };
   }
 
-  const gripSite = (angle: Measure): IStandingBodies.ISite => ({
-    at: [
-      M.times(around, M.sine(angle)),
-      level,
-      M.plus(reach, M.times(around, M.cosine(angle))),
-    ],
-    turn: PART_FRAMES.Y_TO_POS_Z,
-    surface: { type: "span", length: rodLen, radius: rod },
-    holds: { turnX: { type: "open" } },
-  });
+  const gripSite = (name: string, angle: Measure): IStandingBodies.ISite => {
+    const { x: forward, y: left } = rim.at(name, around, around, angle);
+    return {
+      at: [left, level, MEASURE.plus(reach, forward)],
+      turn: splayedFrame(90, MEASURE.times(-1, angle)),
+      surface: { type: "span", length: MEASURE.times(2, { dimension: "halfBar" }), radius: rod },
+      holds: { turnX: { type: "open" } },
+    };
+  };
 
   const sites: Record<string, IStandingBodies.ISite> = {
     board: {
@@ -157,35 +184,58 @@ export function declareBasketballHoopPart(
       at: [0, level, reach],
       surface: { type: "round", radius: opening },
     },
-    rimGrip: gripSite(0),
-    leftRimGrip: gripSite(hold),
-    rightRimGrip: gripSite(M.times(-1, hold)),
+    rimGrip: gripSite("front", 0),
+    leftRimGrip: gripSite("left", hold),
+    rightRimGrip: gripSite("right", MEASURE.times(-1, hold)),
   };
 
-  if (input.hemLoops === true && basket !== null) {
-    const count: number = basket.loops;
-    for (let i: number = 0; i < count; i += 1) {
-      const deg: number = (360 * i) / count;
-      sites[`loop${i}`] = {
-        at: [
-          M.times(around, M.sine(deg)),
-          under,
-          M.plus(reach, M.times(around, M.cosine(deg))),
-        ],
-        turn: turnedFrame("y", deg),
-        surface: { type: "point" },
-      };
-    }
-  }
+  const deg = MEASURE.times(360, MEASURE.over({ dimension: "{loop}" }, { dimension: "{loop.count}" }));
+  const loop: IStandingBodies.ISite = {
+    at: [MEASURE.times(around, MEASURE.sine(deg)), under, MEASURE.plus(reach, MEASURE.times(around, MEASURE.cosine(deg)))],
+    turn: turnedFrame("y", deg),
+    surface: { type: "point" },
+  };
 
-  return declareStandingBodies({
+  const part = declareStandingBodies({
+    ...(basket === null ? {
+      counts: {
+        hemLoops: {
+          count: Number(input.hemLoops ?? false), least: 0, most: 0,
+          reason: "Hem loops require a basket.",
+        },
+      },
+    } : {}),
     base: "hoop",
     bodies: {
-      hoop: { solids, sites },
+      hoop: {
+        solids,
+        sites,
+        solidGroups: basket === null ? [] : [{
+          index: "loop",
+          count: {
+            name: "loops", value: basket.loops, least: 3,
+            reason: "At least three loops hold the basket.",
+          },
+          atFirst: net,
+          ...(input.hemLoops ? { sites: { "loop{loop}": loop } } : {}),
+        }],
+      },
     },
     totalKg: massKg,
     rig: {
       symmetries: [declareMirrorSymmetry([["leftRimGrip", "rightRimGrip"]])],
+    },
+  });
+  // The torus radius ends at the middle of a flat face. The corners lie farther out.
+  return passedOn(rim.bind(part), {
+    bindings: { faceRadius: around, halfSector: MEASURE.over(180, RING_RODS) },
+    draw: {
+      family: "basketballRing",
+      units: { faceRadius: "m", halfSector: "degrees", cornerRadius: "m", halfBar: "m" },
+      laws: {
+        cornerRadius: { type: "incline", projection: "faceRadius", angle: "halfSector", axis: "along" },
+        halfBar: { type: "projection", length: "cornerRadius", angle: "halfSector", axis: "across" },
+      },
     },
   });
 }

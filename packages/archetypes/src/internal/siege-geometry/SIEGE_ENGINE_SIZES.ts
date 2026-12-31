@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 import { SIEGE_ENGINE_REFERENCE } from "./SIEGE_ENGINE_REFERENCE";
 
 /** What both reference engines measure, with what an author states of any other one. */

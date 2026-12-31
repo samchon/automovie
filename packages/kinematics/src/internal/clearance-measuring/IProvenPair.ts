@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPairBreach } from "./IPairBreach";
 
@@ -15,6 +16,9 @@ export interface IProvenPair {
 
   /** The parts of the time of which nothing is known, rising. */
   readonly open: readonly IOpen[];
+
+  /** Typed findings emitted for this pair during proof or knot refinement. */
+  readonly findings?: readonly StagedFinding[];
 }
 
 /** A part of the time of which nothing is known. */

@@ -1,3 +1,7 @@
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
+import { upperFrameProduct } from "./upperFrameProduct";
+
 /**
  * Write the box that holds a box of another frame.
  *
@@ -12,23 +16,20 @@ export function boxInGapFrame(
   box: Float64Array,
   at: number,
   out: Float64Array,
+  outOffset: number = 0,
 ): void {
   for (let axis: number = 0; axis < 3; ++axis) {
     let low: number = frame[9 + axis]!;
     let high: number = low;
     for (let from: number = 0; from < 3; ++from) {
       const share: number = frame[3 * from + axis]!;
-      const one: number = share * box[at + from]!;
-      const other: number = share * box[at + from + 3]!;
-      if (one < other) {
-        low += one;
-        high += other;
-      } else {
-        low += other;
-        high += one;
-      }
+      if (share === 0) continue;
+      const min = box[at + from + (share < 0 ? 3 : 0)]!;
+      const max = box[at + from + (share < 0 ? 0 : 3)]!;
+      low = lowerSum(low, -upperFrameProduct(-share, min));
+      high = upperSum(high, upperFrameProduct(share, max));
     }
-    out[axis] = low;
-    out[axis + 3] = high;
+    out[outOffset + axis] = low;
+    out[outOffset + axis + 3] = high;
   }
 }

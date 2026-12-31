@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
+import type { AutoMovieGeometrySparseQuadratic } from "@automovie/geometry";
 
 import type { IBoundedValues } from "./IBoundedValues";
 
@@ -13,23 +13,95 @@ import type { IBoundedValues } from "./IBoundedValues";
  */
 export function projectContactBlocks(
   system: IBoundedValues,
-  matrix: Quadratic.IMatrix,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   base: Float64Array,
   targetX: number,
   targetZ: number,
   active: Int8Array,
   fixed: Uint8Array | null,
+  previous?: IBasis,
 ): IProjection {
-  const { rows, columns, start, index, value } = matrix;
-  const equations: (IEquation | undefined)[] = new Array(rows);
-  const local: IBasisRow[] = [];
-  const wrench: IBasisRow[] = [];
+  const { columns } = matrix;
+  const basis = previous && matches(previous, system, active, fixed)
+    ? previous
+    : prepareBasis(system, matrix, active, fixed);
+  const { local, wrench, directions } = basis;
   const x: Float64Array = base.slice();
   if (fixed) {
     x[0] = targetX;
     x[1] = targetZ;
     for (let j: number = 2; j < columns; ++j) if (fixed[j]) x[j] = 0;
   }
+
+  // The second sweep refines the residual using the same triangular factors.
+  for (let pass: number = 0; pass < 2; ++pass) {
+    correct(local, x, system);
+    correct(wrench, x, system);
+  }
+  const result: IProjection = { basis, x, rows: [], sides: [], bounds: [], dual: [] };
+  if (!directions) return result;
+  minimizePlace(x, directions, targetX, targetZ);
+
+  const gradient: Float64Array = new Float64Array(columns);
+  gradient[0] = x[0]! - targetX;
+  gradient[1] = x[1]! - targetZ;
+  for (const group of [wrench, local])
+    for (let i: number = group.length - 1; i >= 0; --i) {
+      const eq: IBasisRow = group[i]!;
+      const y: number = -dot(eq.q, gradient, eq.first) / eq.pivot;
+      add(gradient, eq.first, eq.coefficients, y);
+      result.rows.push(eq.row);
+      result.sides.push(eq.side);
+      result.bounds.push(boundOf(system, eq));
+      result.dual.push(y);
+    }
+  return result;
+}
+
+interface IBasis {
+  readonly blocks: IBoundedValues["blocks"];
+  readonly sides: Int8Array;
+  readonly fixed: Uint8Array | null;
+  readonly local: readonly IBasisRow[];
+  readonly wrench: readonly IBasisRow[];
+  readonly directions: IDirections | null;
+}
+
+/** The caller has already checked the ordered matrix and every coefficient. */
+function matches(
+  basis: IBasis,
+  system: IBoundedValues,
+  active: Int8Array,
+  fixed: Uint8Array | null,
+): boolean {
+  if (basis.blocks.length !== system.blocks.length) return false;
+  for (let i = 0; i < system.blocks.length; ++i) {
+    const { first, end, row, limit } = system.blocks[i]!;
+    const block = basis.blocks[i]!;
+    if (first !== block.first || end !== block.end ||
+        row !== block.row || limit !== block.limit) return false;
+  }
+  if ((fixed === null) !== (basis.fixed === null)) return false;
+  if (fixed && basis.fixed)
+    for (let j = 2; j < fixed.length; ++j)
+      if (fixed[j] !== basis.fixed[j]) return false;
+  for (let r = 0; r < active.length; ++r)
+    if (basis.sides[r] !== (system.lower[r] === system.upper[r] ? 2 : active[r]))
+      return false;
+  return true;
+}
+
+function prepareBasis(
+  system: IBoundedValues,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
+  active: Int8Array,
+  fixed: Uint8Array | null,
+): IBasis {
+  const { rows, columns, start, index, value } = matrix;
+  const equations: (IEquation | undefined)[] = new Array(rows);
+  const local: IBasisRow[] = [];
+  const wrench: IBasisRow[] = [];
+  const sides = new Int8Array(active);
 
   function collect(
     row: number,
@@ -42,8 +114,9 @@ export function projectContactBlocks(
       const hi: number = system.upper[r]!;
       const side: -1 | 0 | 1 = lo === hi ? 0 : active[r] === 1 ? 1 : -1;
       if (lo !== hi && !active[r]) continue;
+      if (lo === hi) sides[r] = 2;
       equations[r] = {
-        row: r, side, bound: side === 1 ? hi : lo,
+        row: r, side,
         first, coefficients: new Float64Array(end - first),
       };
     }
@@ -74,35 +147,19 @@ export function projectContactBlocks(
   for (let r: number = rows - 6; r < rows; ++r)
     extend(equations[r]!, wrench, local, fixed !== null);
 
-  // The second sweep refines the residual using the same triangular factors.
-  for (let pass: number = 0; pass < 2; ++pass) {
-    correct(local, x);
-    correct(wrench, x);
-  }
-  const result: IProjection = { x, rows: [], sides: [], bounds: [], dual: [] };
-  if (fixed) return result;
-  minimizePlace(x, wrench, targetX, targetZ);
-
-  const gradient: Float64Array = new Float64Array(columns);
-  gradient[0] = x[0]! - targetX;
-  gradient[1] = x[1]! - targetZ;
-  for (const basis of [wrench, local])
-    for (let i: number = basis.length - 1; i >= 0; --i) {
-      const eq: IBasisRow = basis[i]!;
-      const y: number = -dot(eq.q, gradient, eq.first) / eq.pivot;
-      add(gradient, eq.first, eq.coefficients, y);
-      result.rows.push(eq.row);
-      result.sides.push(eq.side);
-      result.bounds.push(eq.bound);
-      result.dual.push(y);
-    }
-  return result;
+  return {
+    blocks: system.blocks,
+    sides,
+    fixed: fixed && new Uint8Array(fixed),
+    local,
+    wrench,
+    directions: fixed ? null : placeDirections(columns, wrench),
+  };
 }
 
 interface IEquation {
   readonly row: number;
   readonly side: -1 | 0 | 1;
-  readonly bound: number;
   readonly first: number;
   readonly coefficients: Float64Array;
 }
@@ -113,6 +170,7 @@ interface IBasisRow extends IEquation {
 }
 
 interface IProjection {
+  readonly basis: IBasis;
   readonly x: Float64Array;
   readonly rows: number[];
   readonly sides: (-1 | 0 | 1)[];
@@ -120,9 +178,18 @@ interface IProjection {
   readonly dual: number[];
 }
 
-function correct(basis: readonly IBasisRow[], x: Float64Array): void {
-  for (const { first, coefficients, q, pivot, bound } of basis) {
-    const error: number = bound - dot(coefficients, x, first);
+function boundOf(system: IBoundedValues, eq: IEquation): number {
+  return (eq.side === 1 ? system.upper : system.lower)[eq.row]!;
+}
+
+function correct(
+  basis: readonly IBasisRow[],
+  x: Float64Array,
+  system: IBoundedValues,
+): void {
+  for (const eq of basis) {
+    const { first, coefficients, q, pivot } = eq;
+    const error: number = boundOf(system, eq) - dot(coefficients, x, first);
     add(x, first, q, error / pivot);
   }
 }
@@ -185,14 +252,14 @@ function add(
     x[offset + j] = x[offset + j]! + scale * q[j]!;
 }
 
-/** Minimize distance in the two place directions left by the reduced wrench. */
-function minimizePlace(
-  x: Float64Array,
-  wrench: readonly IBasisRow[],
-  targetX: number,
-  targetZ: number,
-): void {
-  const n: number = x.length;
+interface IDirections {
+  readonly u0: Float64Array;
+  readonly u1: Float64Array;
+  readonly det: number;
+}
+
+/** Columns of the linear response to the two place coordinates on this face. */
+function placeDirections(n: number, wrench: readonly IBasisRow[]): IDirections {
   const u0: Float64Array = new Float64Array(n);
   const u1: Float64Array = new Float64Array(n);
   u0[0] = 1;
@@ -204,7 +271,20 @@ function minimizePlace(
   const u00: number = u0[0]!;
   const u01: number = u0[1]!;
   const u11: number = u1[1]!;
-  const det: number = u00 * u11 - u01 * u01;
+  return { u0, u1, det: u00 * u11 - u01 * u01 };
+}
+
+/** Apply the current residual without changing the previous force nullspace. */
+function minimizePlace(
+  x: Float64Array,
+  { u0, u1, det }: IDirections,
+  targetX: number,
+  targetZ: number,
+): void {
+  const n: number = x.length;
+  const u00: number = u0[0]!;
+  const u01: number = u0[1]!;
+  const u11: number = u1[1]!;
   const rx: number = targetX - x[0]!;
   const rz: number = targetZ - x[1]!;
   // Dimensionless Gram determinant floor (1e-12 on unit-norm projected basis `u0, u1`) separating rank-2 faces from rank-1/0 edges/vertices.

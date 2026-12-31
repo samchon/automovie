@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
+import type { AutoMovieArchetypePlankCoffer } from "../models/props/container/AutoMovieArchetypePlankCoffer";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -32,7 +32,7 @@ export function declarePlankCofferPart(
     left: width,
     right: depth,
   });
-  const rim: Measure = scaled<string>(1 - build.lid, height);
+  const rim: Measure = scaled<string>(difference<never>(1, build.lid), height);
   const box = {
     width: scaled<string>(build.bodyWidth, width),
     height: rim,

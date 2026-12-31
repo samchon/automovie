@@ -1,6 +1,6 @@
 import type { IAutoMovieModelLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
+import type { AutoMovieArchetypeDeck } from "../models/vehicles/water/AutoMovieArchetypeDeck";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { DECK_ISO_5480_SOURCE } from "../watercraft-geometry/DECK_ISO_5480_SOURCE";
 

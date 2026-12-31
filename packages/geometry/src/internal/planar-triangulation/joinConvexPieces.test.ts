@@ -42,4 +42,23 @@ describe("joinConvexPieces", (): void => {
     assert.equal(measure(points, pieces), 16);
     assert.ok(pieces.flat().includes(1));
   });
+
+  test("decomposes large non-convex rings into strictly convex area-preserving pieces", (): void => {
+    for (const teeth of [16, 32]) {
+      const points: AutoMovieVector2Tuple[] = Array.from({ length: teeth * 2 }, (_, i): AutoMovieVector2Tuple => {
+        const angle: number = (2 * Math.PI * i) / (teeth * 2);
+        const r: number = i % 2 === 0 ? 5 : 3;
+        return [r * Math.cos(angle), r * Math.sin(angle)];
+      });
+      const pieces: number[][] = piecesOf(points);
+      assert.ok(pieces.length > 0 && pieces.length <= teeth * 2);
+      let expectedArea: number = 0;
+      for (let i: number = 0; i < points.length; ++i) {
+        const a = points[i]!;
+        const b = points[(i + 1) % points.length]!;
+        expectedArea += (a[0] * b[1] - a[1] * b[0]) / 2;
+      }
+      assert.ok(Math.abs(measure(points, pieces) - expectedArea) <= 1e-9);
+    }
+  });
 });

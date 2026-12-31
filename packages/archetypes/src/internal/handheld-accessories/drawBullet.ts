@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { quantity } from "../authored-measures/quantity";
-import { scaled } from "../authored-measures/scaled";
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import { bulletForm } from "./bulletForm";
 
@@ -15,7 +14,7 @@ export function drawBullet(): readonly IAutoMovieModelDeclaration.INode<IAutoMov
   return [
     {
       part: "bullet",
-      form: bulletForm<Dimension>(scaled(0.5, quantity("tipDiameter")), quantity("exposure")),
+      form: bulletForm(quantity("exposure")),
     },
   ];
 }

@@ -1,16 +1,11 @@
 import type {
   IAutoMovieModelOutputFill,
   IAutoMovieModelPart,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { tessellateToMesh } from "../primitive-meshing/tessellateToMesh";
-import { identity } from "../rigid-transforms/transform/identity";
-import { inverse, rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
-import { fillVessel } from "../vessel-contents/fillVessel";
-import { isClosedOrientedMesh } from "../vessel-contents/isClosedOrientedMesh";
 import type { ModelIssues } from "./ModelIssues";
+import { checkFillAmount } from "./checkFillAmount";
+import { prepareFillRoom } from "./prepareFillRoom";
 
 /**
  * Resolve a declared `fill` output against its built room part into a compiled
@@ -22,8 +17,10 @@ export function resolveFillOutput(
   to: IAutoMovieModelOutputFill | IAutoMovieModelOutputFill.IByDepth,
   path: readonly (string | number)[],
   issues: ModelIssues,
+  rooms?: Map<IAutoMovieModelPart, ReturnType<typeof prepareFillRoom>>,
 ): IAutoMovieModelOutputFill | null {
   const { repose, density, mass } = to;
+  const before: number = issues.errors.length;
   if (repose !== undefined && (repose < 0 || repose > 90)) {
     issues.tell(
       "model.output",
@@ -32,7 +29,6 @@ export function resolveFillOutput(
       `What lies in ${part.id} needs an angle of repose between 0 and 90 degrees.`,
       repose,
     );
-    return null;
   }
   if (density !== undefined && mass !== undefined) {
     issues.tell(
@@ -42,7 +38,6 @@ export function resolveFillOutput(
       `What lies in ${part.id} cannot state both density and mass.`,
       mass,
     );
-    return null;
   }
   const depth: number | undefined = "depth" in to ? to.depth : undefined;
   const shareInput: number | undefined = to.share;
@@ -54,7 +49,6 @@ export function resolveFillOutput(
       `What lies in ${part.id} cannot state both share and depth.`,
       depth,
     );
-    return null;
   }
   if (depth === undefined && shareInput === undefined) {
     issues.tell(
@@ -64,38 +58,32 @@ export function resolveFillOutput(
       `What lies in ${part.id} needs either share or depth.`,
       null,
     );
+  }
+  if (depth !== undefined && depth < 0)
+    issues.tell("model.output", "range", [...path, "to", "depth"],
+      `What lies in ${part.id} needs a depth of at least 0.`, depth);
+  if (shareInput !== undefined && (shareInput < 0 || shareInput > 1))
+    issues.tell("model.output", "range", [...path, "to", "share"],
+      `What lies in ${part.id} needs a resting share between 0 and 1.`, shareInput);
+
+  // Only retained outputs reach modelFills. Check an omitted output's
+  // independent weight fields here, without preparing a room for it.
+  function omit(): null {
+    if (density !== undefined) checkFillAmount("density", density, part.id, path, issues);
+    if (mass !== undefined) checkFillAmount("mass", mass, part.id, path, issues);
     return null;
   }
+  if (issues.errors.length !== before) return omit();
   let share: number;
   if (depth !== undefined) {
-    if (depth < 0) {
-      issues.tell(
-        "model.output",
-        "range",
-        [...path, "to", "depth"],
-        `What lies in ${part.id} needs a depth of at least 0.`,
-        depth,
-      );
-      return null;
+    let prepared: ReturnType<typeof prepareFillRoom>;
+    if (rooms !== undefined && rooms.has(part)) {
+      prepared = rooms.get(part)!;
+    } else {
+      prepared = prepareFillRoom(part);
+      rooms?.set(part, prepared);
     }
-    const { geometry, transform } = part;
-    const mesh = geometry.type === "primitive"
-      ? tessellateToMesh(geometry.shape)
-      : geometry.type === "mesh"
-        ? geometry.mesh
-        : null;
-    const indices = mesh
-      ? (mesh.indices ??
-        Uint32Array.from({ length: mesh.positions.length / 3 }, (_, point) => point))
-      : null;
-    const closed: boolean =
-      mesh !== null &&
-        indices !== null &&
-        isClosedOrientedMesh(mesh.positions, indices);
-    const room = closed
-      ? fillVessel({ positions: mesh!.positions, indices: indices! })
-      : null;
-    if (!room || room.volume <= 0 || room.volume === Infinity) {
+    if (!prepared) {
       issues.tell(
         "model.output",
         "range",
@@ -103,35 +91,10 @@ export function resolveFillOutput(
         `What lies in ${part.id} needs a closed room to measure a depth.`,
         depth,
       );
-      return null;
+      return omit();
     }
-    const { rotation } = transform ?? identity();
-    const up: IAutoMovieVector3 = rotateVector(inverse(rotation), {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
-    let low: number = Infinity;
-    for (let i: number = 0; i < indices!.length; ++i) {
-      const point: number = indices![i]!;
-      const height: number =
-        up.x * mesh!.positions[3 * point]! +
-        up.y * mesh!.positions[3 * point + 1]! +
-        up.z * mesh!.positions[3 * point + 2]!;
-      if (height < low) low = height;
-    }
-    share = low === Infinity ? 0 : room.holds(up, scale(up, low + depth));
+    share = prepared.shareAtDepth(depth);
   } else {
-    if (shareInput! < 0 || shareInput! > 1) {
-      issues.tell(
-        "model.output",
-        "range",
-        [...path, "to", "share"],
-        `What lies in ${part.id} needs a resting share between 0 and 1.`,
-        shareInput ?? null,
-      );
-      return null;
-    }
     share = shareInput!;
   }
   return {

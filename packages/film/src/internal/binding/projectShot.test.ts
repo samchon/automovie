@@ -58,6 +58,45 @@ test("any non-structural model reference target projects without a film-owned fa
   ]);
 });
 
+test("registered subjects named like inherited Object.prototype properties project in full mode and stay skipped in clock mode (#8752)", (): void => {
+  for (const kind of ["orchard", "toString", "constructor"] as const) {
+    const customStaging = {
+      type: "staging",
+      id: "work",
+      tolerance,
+      bodies: [
+        { id: "subject", rig: { type: "reference", target: kind, id: "grove" } },
+      ],
+    };
+    const members = [shot, staged, customStaging, { type: "environment", id: "court" }];
+    let bodyReads: number = 0;
+    const context = {
+      index: () => [],
+      member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+        const found = scope.length ? undefined : members.find((item) => item.type === target && item.id === id);
+        return found && {
+          field: (name: string) => {
+            if (target === "staging" && name === "bodies") ++bodyReads;
+            return { value: (found as unknown as Record<string, unknown>)[name] };
+          },
+        };
+      },
+    } as unknown as IAutoMovieCompilerQueryContext;
+    const full = projectShot(context, { target: "shot", id: "wide" }, "full");
+    assert.ok(full.success);
+    assert.deepEqual(full.value.models, [
+      { id: "subject", selection: { target: kind, id: "grove", scope: [] } },
+    ]);
+    assert.equal(bodyReads, 1);
+
+    bodyReads = 0;
+    const clock = projectShot(context, { target: "shot", id: "wide" }, "clock");
+    assert.ok(clock.success);
+    assert.deepEqual(clock.value.models, []);
+    assert.equal(bodyReads, 0);
+  }
+});
+
 /** A scene with the staging `work` that goes on from another one after a second. */
 function after(id: string, earlier: string): { type: string; id: string } {
   return { ...staged, id, environment: null, continues: {

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_LENGTH_LIMIT } from "./CART_LENGTH_LIMIT";
 
 /** What a read model's source leaves open, which its author measures. */

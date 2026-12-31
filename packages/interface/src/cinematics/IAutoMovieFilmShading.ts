@@ -106,8 +106,8 @@ export namespace IAutoMovieFilmShading {
    * brings to every material, is not counted twice. Each cube is projected onto
    * order-2 spherical harmonics and convolved with the clamped cosine
    * (Ramamoorthi and Hanrahan 2001, "An efficient representation for irradiance
-   * environment maps", SIGGRAPH). A probe more than a quarter of whose cube
-   * sees back faces sits inside a solid and is invalid.
+   * environment maps", SIGGRAPH). A probe is invalid when back faces cover
+   * more than 2π steradians. Exactly half the sphere remains valid.
    *
    * Every lit material then adds the irradiance interpolated trilinearly from
    * the eight surrounding valid probes, weights renormalized over the valid
@@ -125,9 +125,10 @@ export namespace IAutoMovieFilmShading {
     max: IAutoMovieVector3;
 
     /**
-     * Probe pitch in metres, finite and above zero; each axis holds `floor((max
-     * − min) / spacing) + 1` probes. How many a grid may hold in all is a
-     * limit of the renderer, which refuses a larger one before it bakes.
+     * Requested probe pitch in metres, finite and above zero. Geometry widens
+     * the pitch as needed to fit the renderer's capacity. For each axis, with
+     * `steps = (max − min) / pitch`, the count is
+     * `floor(steps + 1e-12 * steps) + 1` at the resulting pitch.
      *
      * @exclusiveMinimum 0
      */

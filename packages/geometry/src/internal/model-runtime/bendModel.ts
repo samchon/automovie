@@ -15,7 +15,7 @@ import type { IModelForm } from "../model-form/IModelForm";
 import { facing } from "../rigid-transforms/transform/facing";
 import { identity } from "../rotation/quaternion/identity";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { cross, length as norm, normalize, subtract } from "../vectors/vector3";
+import * as vector3 from "../vectors/vector3";
 import type { IBentPart } from "./IBentPart";
 import type { ICellCourse } from "./ICellCourse";
 import { bendRate } from "./bendRate";
@@ -35,8 +35,9 @@ export function bendModel(
   spec: IAutoMovieModelBend,
   shape: IAutoMovieModelShape,
   cells: readonly IModelForm[],
+  division?: { readonly links?: number; readonly turnPerLink?: boolean },
 ): IBentPart {
-  const { id, start: begin = 0, longest, halvings, shortest, turn, sag, wrap, by } = spec;
+  const { id, start: begin = 0, longest, halvings, shortest, stop, sag, wrap, by } = spec;
   if (!cells.length) throw new RangeError("A bend requires at least one cell");
   const courses: readonly ICellCourse[] = cells.map((cell) =>
     cellCourse(cell, shape.type),
@@ -61,10 +62,15 @@ export function bendModel(
     halvings < 0 || halvings > 0xffffffff || !Number.isInteger(halvings))
     throw new RangeError("Invalid bending length or subdivision");
   if (
-    [shortest, turn, sag, wrap].filter((measure) => measure !== undefined).length !==
+    [shortest, spec.turn, sag, stop, wrap].filter((measure) => measure !== undefined).length !==
     1
   )
-    throw new RangeError("A bend states one of its shortest span, its whole turn, its sag and its wrap");
+    throw new RangeError("A bend states one of its shortest span, whole turn, sag, stop or wrap");
+  if (stop && (!by || spec.held === "both"))
+    throw new RangeError("A bend with a stop needs one held place and a driving coordinate");
+  // As for sag, search up to one whole turn. Attachment to the moving link
+  // becomes known only after placement, where the stop sets the final scale.
+  const turn = stop ? 360 : spec.turn;
   if ((shortest !== undefined && (shortest <= 0 || shortest >= 1)) ||
     (turn !== undefined && turn <= 0) || (sag !== undefined && sag <= 0))
     throw new RangeError("Invalid bending shortening, turn or sag");
@@ -78,14 +84,20 @@ export function bendModel(
   const base: IAutoMovieQuaternion = shape.type === "strut"
     ? cells[0]!.frame.rotation
     : identity();
-  const axis: IAutoMovieVector3 = normalize(rotateVector(base, spec.about));
+  const axis: IAutoMovieVector3 = vector3.normalize(rotateVector(base, spec.about));
   // Own bend axis norm can overflow binary64 on huge components.
-  if (!(norm(axis) > 0) ||
-    !courses.some(({ from, to }) => norm(cross(axis, normalize(subtract(to, from)))) > weldDistance(1)))
+  if (vector3.length(axis) <= 0 ||
+    !courses.some(({ from, to }) => vector3.length(vector3.cross(axis, vector3.normalize(vector3.subtract(to, from)))) > weldDistance(1)))
     throw new RangeError("The bend axis must be independent of the bar");
 
-  let count: number = 1;
-  for (let i: number = 0; i < halvings && length / count > longest; ++i) {
+  const fixed: number | undefined = division?.links ??
+    (division?.turnPerLink ? Math.ceil(length / longest) : undefined);
+  if (fixed !== undefined && (!Number.isInteger(fixed) || fixed < 2 || fixed > 0xffffffff))
+    throw new RangeError("A divided bend needs at least two links within array capacity");
+  if (division?.turnPerLink && (spec.turn === undefined || spec.form !== undefined))
+    throw new RangeError("A turn per link needs an even bend with a stated turn");
+  let count: number = fixed ?? 1;
+  for (let i: number = 0; fixed === undefined && i < halvings && length / count > longest; ++i) {
     count *= 2;
     if (count > 0xffffffff)
       throw new RangeError("Bending links exceed array capacity");
@@ -238,10 +250,16 @@ export function bendModel(
         : share(link.start / length) * (links[i - 1]!.bends + link.bends) / 2,
     );
     // Turning angle is integrated curvature. Each pin stands for the length around it.
+    const totalWeight: number =
+      turn !== undefined
+        ? weights.reduce((sum, weight) => sum + Math.abs(weight), 0)
+        : 0;
     const rate: number = shortest !== undefined
       ? pinnedElasticaCurvature(preparePinnedElasticaParameter()(shortest), length) * (180 / Math.PI)
       : turn !== undefined
-        ? turn / weights.reduce((sum, weight) => sum + Math.abs(weight), 0)
+        ? totalWeight > 0
+          ? turn / totalWeight
+          : Infinity
         : bendRate(
             points,
             weights.map((weight) => 0 - weight),
@@ -250,9 +268,11 @@ export function bendModel(
             sag!,
           );
     // Own curvature integration product can overflow binary64.
-    if (links.length > 1 && !(rate > 0 && rate < Infinity))
+    if (links.length > 1 && (rate <= 0 || rate === Infinity))
       throw new RangeError("Unrepresentable hinge travel");
-    angles = weights.map((weight) => weight * rate);
+    angles = division?.turnPerLink
+      ? weights.map((_, i) => i === 0 ? 0 : spec.turn! / count)
+      : weights.map((weight) => weight * rate);
   }
 
   if (both && !by)
@@ -315,8 +335,8 @@ export function bendModel(
     rows: readonly IBentPart.IRow[],
   ): IBentPart.IHinge {
     const { from, to } = links[index]!;
-    const along: IAutoMovieVector3 = subtract(to, from);
-    const frame: IAutoMovieTransform = norm(cross(axis, normalize(along))) > weldDistance(1)
+    const along: IAutoMovieVector3 = vector3.subtract(to, from);
+    const frame: IAutoMovieTransform = vector3.length(vector3.cross(axis, vector3.normalize(along))) > weldDistance(1)
       ? facing(from, axis, along)
       : facing(from, axis);
     return {

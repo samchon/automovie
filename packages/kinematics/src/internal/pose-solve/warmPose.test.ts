@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieRig,
@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import { sweepScene } from "../statement-measuring/sweepScene";
@@ -20,9 +21,12 @@ import { goalOnValue } from "../test/trial/goalOnValue";
 import { wishFrame } from "../test/wishFrame";
 import type { IPoseProblem } from "./IPoseProblem";
 import { beginPose } from "./beginPose";
+import { findBlocked } from "./findBlocked";
 import { readState } from "./readState";
+import { searchPose } from "./searchPose";
 import { solvePose } from "./solvePose";
 import { stateProblem } from "./stateProblem";
+import { tryDirect } from "./tryDirect";
 import { warmPose } from "./warmPose";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -309,8 +313,8 @@ describe("warmPose", (): void => {
       const swept = sweepScene(problem.ground, pose, []).placing.links[0]!.frames;
       const effectorWorld = frameOfLink(swept, effectorLink);
       const anchor = frameOfLink(swept, referenceLink);
-      const targetWorld = V.add(anchor.position, Q.rotateVector(anchor.rotation, reference.frame.position));
-      return V.distance(effectorWorld.position, targetWorld);
+      const targetWorld = AutoMovieGeometryVector3.add(anchor.position, AutoMovieGeometryQuaternion.rotateVector(anchor.rotation, reference.frame.position));
+      return AutoMovieGeometryVector3.distance(effectorWorld.position, targetWorld);
     };
     assert.ok(
       distOf(warmed) < distOf(begun) - 0.3,
@@ -378,7 +382,7 @@ describe("warmPose", (): void => {
       if (!folds) assert.equal(warmed, null);
       else {
         // The ankle goes to 0.3 m aside and 0.85 m up, which is as far as two bars of half a metre with this bend reach.
-        const bend: number = 2 * AutoMovieGeometryMath.acos(Math.hypot(0.3, 0.85)) * 180 / Math.PI;
+        const bend: number = 2 * AutoMovieGeometryMath.acos(AutoMovieGeometryMath.hypot(0.3, 0.85)) * 180 / Math.PI;
         assert.ok(warmed);
         assert.ok(Math.abs(warmed.bodies[0]!.values[axes.length]! - bend) <= 1e-6, warmed.bodies[0]!.values.join());
       }
@@ -419,6 +423,326 @@ describe("warmPose", (): void => {
     const begun: IAutoMovieResolvedPose = beginPose(problem);
     assert.equal(warmPose(problem, begun), null);
   });
+
+  test.each([false, true])("a leg with three hip axes takes a direct turn only for a stated sole attitude (%s)", (turned): void => {
+    const legRig: IAutoMovieRig = {
+      type: "rig",
+      id: "axes-leg",
+      links: ["hips", "thigh", "shin", "foot"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [
+        {
+          id: "hip",
+          parent: "hips",
+          child: "thigh",
+          frame: { position: { x: 0.1, y: 0, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [
+              { id: "flex", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -120, most: 120 }, rest: 0 },
+              { id: "abd", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -60, most: 60 }, rest: 0 },
+              { id: "rot", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -60, most: 60 }, rest: 0 },
+            ],
+          },
+        },
+        {
+          id: "knee",
+          parent: "thigh",
+          child: "shin",
+          frame: { position: { x: 0, y: -0.45, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [
+              { id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 145 }, rest: 0 },
+            ],
+          },
+        },
+        {
+          id: "ankle",
+          parent: "shin",
+          child: "foot",
+          frame: { position: { x: 0, y: -0.45, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [
+              { id: "flex", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -60, most: 60 }, rest: 0 },
+              { id: "inv", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -40, most: 40 }, rest: 0 },
+            ],
+          },
+        },
+      ],
+      sites: [
+        {
+          id: "sole",
+          surface: { type: "point" },
+          on: { type: "link", id: "foot", frame: { position: { x: 0, y: -0.06, z: 0.05 }, rotation: STILL } },
+        },
+      ],
+      ends: [
+        {
+          id: "leg",
+          from: "hips",
+          site: "sole",
+          rest: { position: { x: 0.1, y: -0.96, z: 0.05 }, rotation: STILL },
+          bend: { type: "toward", joint: "knee", direction: { x: 0, y: 0, z: 1 } },
+        },
+      ],
+    };
+    const stated: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: legRig, fixed: true, place: { position: { x: 0, y: 0.85, z: 0 }, rotation: STILL } }],
+      statements: [
+        wishFrame({
+          id: "step",
+          of: { type: "body", body: "axes-leg", frame: "sole" },
+          hold: {
+            x: 0.22, y: 0.04, z: 0.28,
+            ...(turned && { turnX: 0, turnY: 0, turnZ: 0 }),
+          },
+          rank: 1,
+        }),
+      ],
+    });
+    const poseProps = askPose(stated);
+    const request: AutoMovieKinematicsPoseSolve.IProps = {
+      ...poseProps,
+      habits: Int32Array.from(poseProps.costs.keys()),
+    };
+    const problem: IPoseProblem = stateProblem(request);
+    const begun: IAutoMovieResolvedPose = beginPose(problem);
+    const warmed: IAutoMovieResolvedPose | null = warmPose(problem, begun);
+    if (!turned) {
+      // A point leaves the bend plane to the declared knee direction.
+      const values = (warmed ?? begun).bodies[0]!.values;
+      assert.equal(values[2], begun.bodies[0]!.values[2]);
+      return;
+    }
+    assert.ok(warmed !== null, "3-orthogonal-axis upper leg must warm-start analytically in 3D");
+    const state = readState(problem, warmed);
+    assert.ok(
+      state.misses[1]!.most <= 1,
+      `expected analytic warm start to meet 3D sole target directly, got misses=${JSON.stringify(state.misses)}`,
+    );
+  });
+});
+
+test("a fold that puts the upper link into a solid turns about the line to its place and keeps its end there", (): void => {
+  const swing = { range: { least: -170, most: 170 }, rest: 0 };
+  const box = (half: number, y: number) => ({
+    kind: "box" as const, id: "box", material: "surface", halfExtents: { x: half, y: half, z: half },
+    transform: { position: { x: 0, y, z: 0 }, rotation: STILL },
+  });
+  // Two links of 0.3 m hang from a ball joint, and the upper one has a small box short of the elbow.
+  const arm: IAutoMovieRig = {
+    type: "rig",
+    id: "arm",
+    materials: [{ id: "surface" }],
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "upper", mass: null, solids: [box(0.03, -0.27)] },
+      { id: "fore", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "shoulder", parent: "base", child: "upper", frame: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+        motion: { type: "ball", axis: { x: 0, y: -1, z: 0 }, side: { x: -1, y: 0, z: 0 }, x: swing, y: swing, twist: swing },
+      },
+      {
+        id: "elbow", parent: "upper", child: "fore", frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: STILL },
+        motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 150 }, rest: 0 }] },
+      },
+    ],
+    sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "fore", frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: STILL } } }],
+    ends: [{
+      id: "reach", site: "tip", from: "base", rest: { position: { x: 0, y: -0.6, z: 0 }, rotation: STILL },
+      bend: { type: "toward", joint: "elbow", direction: { x: 0, y: 0, z: 1 } },
+    }],
+  };
+  const pin = wishFrame({ id: "pin", of: { type: "body", body: "arm", frame: "tip" }, hold: { x: 0, y: -0.45, z: 0 }, rank: 1 });
+  const alone = stateProblem(askPose(stateBodies({ bodies: [{ rig: arm, fixed: true }], statements: [pin] })));
+  const elbowOf = (pose: IAutoMovieResolvedPose) => frameOfLink(sweepScene(alone.ground, pose, []).placing.links[0]!.frames, 2).position;
+  const elbow = elbowOf(warmPose(alone, beginPose(alone))!);
+
+  // A box of 0.2 m stands beside the elbow of that fold and reaches 16 mm into the box of the upper link.
+  const rock: IAutoMovieRig = { type: "rig", id: "rock", materials: [{ id: "surface" }], links: [{ id: "body", mass: null, solids: [box(0.1, 0)] }] };
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [
+      { rig: arm, fixed: true },
+      { rig: rock, fixed: true, place: { position: { x: elbow.x + 0.114, y: elbow.y, z: elbow.z }, rotation: STILL } },
+    ],
+    statements: [pin, {
+      type: "goal", id: "gap", when: { type: "moment", at: { type: "instant", id: "start" } },
+      aim: { type: "measure", measure: { type: "clearance", a: { bodies: ["arm"] }, b: { bodies: ["rock"] } }, within: { least: 0 }, tolerance: 0.005 },
+    }],
+  });
+  const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: stated.staging.bodies.map(({ rig }) => rig) }).value;
+  const solids = {
+    bodies: prepared.bodies,
+    first: prepared.first,
+    slack: 0.0025,
+    pairs: [{
+      pair: { type: "apart" as const, a: prepared.first[0]! + 1, b: prepared.first[1]!, gap: 0 },
+      statement: stated.numbers.get("gap")!,
+      rank: 1000,
+    }],
+  };
+  const problem: IPoseProblem = stateProblem(askPose(stated, { solids }));
+  const depthOf = (pose: IAutoMovieResolvedPose): number => findBlocked(solids, sweepScene(problem.ground, pose, []), 0, 1)!.depth;
+
+  const plain = warmPose({ ...problem, props: { ...problem.props, solids: null } }, beginPose(problem))!;
+  assert.ok(depthOf(plain) > 0.01, `${depthOf(plain)}`);
+  const turned = warmPose(problem, beginPose(problem))!;
+  assert.equal(depthOf(turned), 0);
+  const fore = frameOfLink(sweepScene(problem.ground, turned, []).placing.links[0]!.frames, 2);
+  const tip = AutoMovieGeometryVector3.add(fore.position, AutoMovieGeometryQuaternion.rotateVector(fore.rotation, { x: 0, y: -0.3, z: 0 }));
+  assert.ok(AutoMovieGeometryVector3.distance(tip, { x: 0, y: -0.45, z: 0 }) <= 1e-6, `${tip.x}, ${tip.y}, ${tip.z}`);
+});
+
+const turnAxis = (id: string, direction: { x: number; y: number; z: number }, least: number = -170) =>
+  ({ id, motion: "turn" as const, direction, range: { least, most: 170 }, rest: 0 });
+
+// The same arm on a shoulder that is no ball joint. Three perpendicular hinges turn the bend about the line to the
+// place as a ball does, also where only a point is asked. One hinge cannot, so the elbow bends to its other side.
+test.each([
+  ["three perpendicular hinges", [turnAxis("flex", { x: 1, y: 0, z: 0 }), turnAxis("abduct", { x: 0, y: 0, z: 1 }), turnAxis("twist", { x: 0, y: 1, z: 0 })]],
+  ["one hinge parallel to the elbow", [turnAxis("flex", { x: 1, y: 0, z: 0 })]],
+] as const)("a fold into a solid is cleared on a shoulder of %s and keeps its end there", (_name, axes): void => {
+  const box = (half: number, y: number) => ({
+    kind: "box" as const, id: "box", material: "surface", halfExtents: { x: half, y: half, z: half },
+    transform: { position: { x: 0, y, z: 0 }, rotation: STILL },
+  });
+  const arm: IAutoMovieRig = {
+    type: "rig",
+    id: "arm",
+    materials: [{ id: "surface" }],
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "upper", mass: null, solids: [box(0.03, -0.27)] },
+      { id: "fore", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "shoulder", parent: "base", child: "upper", frame: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+        motion: { type: "axes", axes: [...axes] },
+      },
+      {
+        id: "elbow", parent: "upper", child: "fore", frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: STILL },
+        motion: { type: "axes", axes: [turnAxis("bend", { x: 1, y: 0, z: 0 }, -150)] },
+      },
+    ],
+    sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "fore", frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: STILL } } }],
+    ends: [{
+      id: "reach", site: "tip", from: "base", rest: { position: { x: 0, y: -0.6, z: 0 }, rotation: STILL },
+      bend: { type: "toward", joint: "elbow", direction: { x: 0, y: 0, z: 1 } },
+    }],
+  };
+  const pin = wishFrame({ id: "pin", of: { type: "body", body: "arm", frame: "tip" }, hold: { x: 0, y: -0.45, z: 0 }, rank: 1 });
+  const alone = stateProblem(askPose(stateBodies({ bodies: [{ rig: arm, fixed: true }], statements: [pin] })));
+  const elbow = frameOfLink(sweepScene(alone.ground, warmPose(alone, beginPose(alone))!, []).placing.links[0]!.frames, 2).position;
+  const rock: IAutoMovieRig = { type: "rig", id: "rock", materials: [{ id: "surface" }], links: [{ id: "body", mass: null, solids: [box(0.1, 0)] }] };
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [
+      { rig: arm, fixed: true },
+      { rig: rock, fixed: true, place: { position: { x: elbow.x + 0.114, y: elbow.y, z: elbow.z }, rotation: STILL } },
+    ],
+    statements: [pin, {
+      type: "goal", id: "gap", when: { type: "moment", at: { type: "instant", id: "start" } },
+      aim: { type: "measure", measure: { type: "clearance", a: { bodies: ["arm"] }, b: { bodies: ["rock"] } }, within: { least: 0 }, tolerance: 0.005 },
+    }],
+  });
+  const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: stated.staging.bodies.map(({ rig }) => rig) }).value;
+  const solids = {
+    bodies: prepared.bodies,
+    first: prepared.first,
+    slack: 0.0025,
+    pairs: [{
+      pair: { type: "apart" as const, a: prepared.first[0]! + 1, b: prepared.first[1]!, gap: 0 },
+      statement: stated.numbers.get("gap")!,
+      rank: 1000,
+    }],
+  };
+  const problem: IPoseProblem = stateProblem(askPose(stated, { solids }));
+  const depthOf = (pose: IAutoMovieResolvedPose): number => findBlocked(solids, sweepScene(problem.ground, pose, []), 0, 1)!.depth;
+
+  const plain = warmPose({ ...problem, props: { ...problem.props, solids: null } }, beginPose(problem))!;
+  assert.ok(depthOf(plain) > 0.01, `${depthOf(plain)}`);
+  const cleared = warmPose(problem, beginPose(problem))!;
+  assert.equal(depthOf(cleared), 0);
+  const fore = frameOfLink(sweepScene(problem.ground, cleared, []).placing.links[0]!.frames, 2);
+  const tip = AutoMovieGeometryVector3.add(fore.position, AutoMovieGeometryQuaternion.rotateVector(fore.rotation, { x: 0, y: -0.3, z: 0 }));
+  assert.ok(AutoMovieGeometryVector3.distance(tip, { x: 0, y: -0.45, z: 0 }) <= 1e-6, `${tip.x}, ${tip.y}, ${tip.z}`);
+});
+
+test("one free hinge reaches past fixed links from the first sweep", (): void => {
+  const at = { type: "instant", id: "start" } as const;
+  const tip = { type: "body", body: "arm", frame: "tip" } as const;
+  for (const count of [4, 8]) {
+    const half = count / 2;
+    const rig = drawChain("arm", Array.from({ length: count }, () => ({ length: 1 / count })));
+    const stated = stateBodies({
+      bodies: [{ rig, fixed: true }],
+      statements: [goalOnPlace("place", at, tip, { x: 0, y: 0.9, z: 0.3 })],
+    });
+    const question = askPose({
+      ...stated, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(half) }],
+    });
+    const original = stateProblem(question);
+    let sweeps = 0;
+    const ground = { ...original.ground, get sweepPlan() {
+      ++sweeps;
+      return original.ground.sweepPlan!;
+    } };
+    const problem = { ...original, ground };
+    const start = readState(problem, beginPose(problem), undefined, true);
+    const control = tryDirect(problem, start, question.rounds);
+    assert.ok(control.state);
+    const cold = sweeps;
+    sweeps = 0;
+    const solved = searchPose(problem);
+    const values = solved.state.pose.bodies[0]!.values;
+    assert.equal(solved.stopped, "settled");
+    assert.deepEqual(solved.state.findings, []);
+    assert.deepEqual(problem.findings, []);
+    assert.ok(solved.state.misses.every(({ most }) => most <= 1));
+    for (const [axis, value] of values.entries()) {
+      if (axis !== half) assert.equal(value, 0);
+      else {
+        assert.ok(Math.abs(value - 36.86989765) < 0.001);
+        assert.ok(Math.abs(value - control.state.pose.bodies[0]!.values[axis]!) < 0.001);
+      }
+    }
+    assert.equal(solved.rounds, 0);
+    assert.ok(cold > 2);
+    assert.ok(sweeps <= 2, `${sweeps} sweeps, ${cold} without an analytic start`);
+  }
+});
+
+test("a point selects only an allowed hinge turn and all components still count", (): void => {
+  const place = (x: number, most: number, rest: number) => {
+    const stated = stateBodies({
+      bodies: [{ rig: drawChain("arm", [{
+        length: 0.5, freedom: { range: { least: -170, most }, rest },
+      }]), fixed: true }],
+      statements: [goalOnPlace("reach", { type: "instant", id: "start" },
+        { type: "body", body: "arm", frame: "tip" }, { x, y: 0, z: 0.5 })],
+    });
+    return acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated)));
+  };
+  // The shorter route from -150 degrees would cross the lower stop.
+  const full = place(0, 170, -150);
+  assert.equal(full.rounds, 0);
+  assert.ok(Math.abs(full.pose.bodies[0]!.values[0]! - 90) < 0.001);
+  assert.equal(full.answers.length, 3);
+  assert.ok(full.answers.every(({ outcome }) => outcome.type === "met"));
+  assert.deepEqual(full.limits, []);
+  const stopped = place(0, 45, 0);
+  assert.ok(stopped.rounds > 0);
+  assert.equal(stopped.pose.bodies[0]!.values[0], 45);
+  assert.ok(stopped.answers.some(({ outcome }) => outcome.type !== "met"));
+  assert.ok(stopped.limits.some(({ field }) => field === "range"));
+  // This target has the correct radial projection, but lies outside the plane.
+  const offset = place(0.02, 170, 0);
+  assert.ok(offset.answers.some(({ outcome }) =>
+    (outcome.type === "nearest" || outcome.type === "impossible") &&
+    Math.abs(outcome.remains.value - 0.02) < 1e-8));
 });
 
 test("a hinge angle alone needs no sweep and two requests for the tip share one", (): void => {
@@ -444,6 +768,10 @@ test("a hinge angle alone needs no sweep and two requests for the tip share one"
     const warmed = warmPose({ ...problem, ground }, begun);
     if (places === 0) assert.equal(warmed, null);
     assert.equal(sweeps, places === 0 ? 0 : 1);
+    const { scene } = readState(problem, begun);
+    const before = sweeps;
+    assert.deepEqual(warmPose({ ...problem, ground }, begun, scene), warmed);
+    assert.equal(sweeps, before);
     const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated)));
     assert.ok(Math.abs(solved.pose.bodies[0]!.values[0]! - 90) <= 0.1);
   }

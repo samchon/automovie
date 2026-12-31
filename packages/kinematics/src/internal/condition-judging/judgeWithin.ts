@@ -10,6 +10,7 @@ import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import type { IPredicateLeaf } from "../motion-measuring/IPredicateLeaf";
 import { measureUnit } from "../motion-measuring/measureUnit";
+import { meterSource } from "../motion-measuring/meterSource";
 import { sourceMeasure } from "../motion-measuring/sourceMeasure";
 import { sourceOpen } from "../motion-measuring/sourceOpen";
 import type { IJudgedLeaf } from "./IJudgedLeaf";
@@ -51,7 +52,7 @@ export function judgeWithin(
       ? sourceOpen(unit, "tolerance")
       : (sourceMeasure(context, reader, interval, question, resolution) ?? sourceOpen(unit, "a rate of this measure"));
   return judgeSource({
-    source,
+    source: meterSource(source, context.work),
     question,
     resolution,
     every,

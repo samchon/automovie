@@ -9,6 +9,9 @@ export interface IArchiveRow {
   /** Everything that it read in the declarations, each place once. */
   readonly reads: readonly IRead[];
 
+  /** Original query graph identity when the request also observed this answer. */
+  readonly dependency?: string;
+
   /** The answer with its findings, encoded by itself, so that only a right one is decoded. */
   readonly answer: Uint8Array;
 }

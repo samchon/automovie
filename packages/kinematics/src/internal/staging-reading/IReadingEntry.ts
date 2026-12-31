@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStagingAddress,
   IAutoMovieStagingCycle,
@@ -6,19 +6,23 @@ import type {
 } from "@automovie/interface";
 
 import type { IReadingCycle } from "./IReadingCycle";
+import type { IReadingExclusion } from "./IReadingExclusion";
 import type { IReadingPart } from "./IReadingPart";
 import type { IReadingScope } from "./IReadingScope";
 
 /** One occurrence of a declared statement. */
 export interface IReadingEntry {
-  /** The statement as it was declared. */
-  readonly node: IAutoMovieStagingStatement;
+  /** The declaration for this occurrence, with its whole turns counted and any conditional interval selected before binding. */
+  node: IAutoMovieStagingStatement;
 
   /** Its place in the staging. */
-  readonly segments: Reading.ReadingPath;
+  readonly segments: AutoMovieGeometryRigReadingOperations.ReadingPath;
 
   /** Its ids and passes. */
   readonly address: IAutoMovieStagingAddress;
+
+  /** Name of the shared input within its group or cycle member. */
+  readonly shared?: string;
 
   /** Where its names are looked up. */
   readonly scope: IReadingScope;
@@ -34,6 +38,9 @@ export interface IReadingEntry {
    * an earlier relation move it up before anything is read.
    */
   number: number;
+
+  /** The times in which its relation does not hold, one by one. Absent for a statement without `except`. */
+  exclusions?: readonly IReadingExclusion[];
 
   /** The part of a relation that it stands for. Absent for whatever no exclusion cuts. */
   part?: IReadingPart;

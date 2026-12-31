@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+﻿import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseJoining } from "../../services/AutoMovieKinematicsPoseJoining";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { curveStretch } from "../least-work/curveStretch";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
@@ -58,13 +59,80 @@ export function joinPoses(
     told,
   );
 
+  const below = base ? findPieces.prepare(base) : null;
   const joined: IAutoMovieResolvedPieces[] = [];
-  for (const unknown of unknowns) {
+  const indices = unknowns.length > 1
+    ? new Map<IAutoMovieResolvedPose, Map<number, IAutoMovieResolvedPose.IBody>>()
+    : null;
+  const bodyAt = (pose: IAutoMovieResolvedPose, body: number) => {
+    if (!indices) return pose.bodies.find((one) => one.body === body);
+    let index = indices.get(pose);
+    if (!index) {
+      index = new Map();
+      for (const one of pose.bodies) if (!index.has(one.body)) index.set(one.body, one);
+      indices.set(pose, index);
+    }
+    return index.get(body);
+  };
+  const supports = unknowns.map(({ root, body }) =>
+    root ? findPoseHolder(staging, body, holders[body]!) : null);
+  const carried = new Map<number, number[]>();
+  if (indices)
+    supports.forEach((holder, index) => {
+      if (!holder) return;
+      const group = carried.get(holder.body);
+      if (group) group.push(index);
+      else carried.set(holder.body, [index]);
+    });
+
+  // Group links only for the bodies present on this side of this knot.
+  // Retain the requested frames and velocities, not the entire rig per knot.
+  type Placed = { readonly frame: Float64Array; readonly velocity: Float64Array };
+  const placed = new Map<IAutoMovieResolvedPose, Map<number, Map<number, Placed>>>();
+  const sharedPlacement = (
+    pose: IAutoMovieResolvedPose,
+    carrier: IAutoMovieResolvedPose.IBody,
+    link: number,
+  ): Placed | undefined => {
+    const group = carried.get(carrier.body);
+    if (!group || group.length < 2) return undefined;
+    let bodies = placed.get(pose);
+    if (!bodies) {
+      bodies = new Map();
+      placed.set(pose, bodies);
+    }
+    const seen = bodies.get(carrier.body);
+    if (seen) return seen.get(link);
+    const values = new Map<number, Placed>();
+    bodies.set(carrier.body, values);
+    const links = new Set<number>();
+    let users = 0;
+    for (const index of group)
+      if (bodyAt(pose, unknowns[index]!.body)) {
+        links.add(supports[index]!.link);
+        ++users;
+      }
+    if (users < 2) return undefined;
+    const result = AutoMovieKinematicsTreeSweep.sweep({
+      rig: staging.bodies[carrier.body]!.rig,
+      pose: carrier,
+      want: { links: Int32Array.from(links), velocities: true },
+    });
+    // An individual request must receive its own findings in the original order.
+    if (!result.success || result.warnings?.length) return undefined;
+    const { frames, velocities } = result.value;
+    for (const at of links)
+      values.set(at, {
+        frame: frames.slice(7 * at, 7 * at + 7),
+        velocity: velocities!.slice(6 * at, 6 * at + 6),
+      });
+    return values.get(link);
+  };
+
+  for (const [index, unknown] of unknowns.entries()) {
     const { id, rig } = staging.bodies[unknown.body]!;
     let relation: number = holders[unknown.body]!;
-    let holder: IPoseHolder | null | undefined = unknown.root
-      ? findPoseHolder(staging, unknown.body, relation)
-      : null;
+    let holder: IPoseHolder | null | undefined = supports[index];
     if (holder === undefined) {
       told.push(tellJoin({
         kind: "unsupported",
@@ -76,13 +144,13 @@ export function joinPoses(
       [holder, relation] = [null, -1];
     }
 
-    const free: boolean = unknown.root && !hasAttitudeBelow(base, unknown.body);
+    const free: boolean = unknown.root && !hasAttitudeBelow(below?.byBody.get(unknown.body) ?? null, unknown.body);
     const states: IBodyKnot[] = [];
     let relative: Float64Array | undefined;
     let first: IAutoMovieResolvedPose.IBody | undefined;
     for (const knot of knots) {
       const read = (pose: IAutoMovieResolvedPose): IPoseState | null =>
-        readPoseState(props, unknown, holder!, pose, knot.second, told);
+        readPoseState(props, unknown, holder!, pose, knot.second, told, bodyAt, sharedPlacement);
       const count: number = told.length;
       const after: IPoseState | null = read(knot.after);
       // One pose has one holder sweep. The base and the sign of the attitude
@@ -95,6 +163,7 @@ export function joinPoses(
         ? subtractBase(
             after,
             props,
+            below,
             unknown,
             relation,
             knot.second,
@@ -104,7 +173,7 @@ export function joinPoses(
         : undefined;
       const left: IPoseState | null = shared ?? read(earlier);
       if (left)
-        subtractBase(left, props, unknown, relation, knot.second, "left", told, relative);
+        subtractBase(left, props, below, unknown, relation, knot.second, "left", told, relative);
       if (!after) continue;
       relative = start;
       const before: IPoseState = left ?? after;
@@ -114,9 +183,9 @@ export function joinPoses(
         if (earlier) faceAlike(before, earlier);
         faceAlike(after, before);
       }
-      const from = knot.after.bodies.find((one) => one.body === unknown.body);
+      const from = bodyAt(knot.after, unknown.body);
       first ??= from;
-      const to = earlier === knot.after ? from : earlier.bodies.find((one) => one.body === unknown.body);
+      const to = earlier === knot.after ? from : bodyAt(earlier, unknown.body);
       states.push({ second: knot.second, before, after, from, to });
     }
     if (states.length === 0) continue;
@@ -146,10 +215,11 @@ export function joinPoses(
 
     // One pose alone stands still, in one piece that reaches beyond it.
     const still: boolean = states.length === 1;
-    const seconds: readonly number[] = states.map(({ second }) => second);
-    const times: Float64Array = Float64Array.from(
-      still ? [seconds[0]!, seconds[0]! + 1] : seconds,
-    );
+    const times: Float64Array = still
+      ? Float64Array.of(states[0]!.second, states[0]!.second + 1)
+      : new Float64Array(states.length);
+    if (!still)
+      for (let i = 0; i < states.length; ++i) times[i] = states[i]!.second;
     const write = (
       kind: IAutoMovieStagedCurve["kind"],
       span: IAutoMovieStagedCurve["width"],
@@ -165,7 +235,7 @@ export function joinPoses(
           if (still) coefficients[at] = start.values[from + c]!;
           else {
             const end: IPoseState = states[piece + 1]!.before;
-            if (base && kind === "scalar") {
+            if (below && kind === "scalar") {
               const axis = unknown.coordinates[from - ahead]!;
               const { least, most } = rig.coordinates[axis]!;
               const left = states[piece]!.from;
@@ -173,7 +243,7 @@ export function joinPoses(
               const value = left?.values[axis];
               if ((value === least || value === most) && left?.rates?.[axis] === 0 &&
                 right?.rates?.[axis] === 0 && Object.is(right.values[axis], value) &&
-                cancelBelow(coefficients, at, base, unknown.body, axis, value,
+                cancelBelow(coefficients, at, below, unknown.body, axis, value,
                   times[0]!, times[piece]!, times[piece + 1]!)) continue;
             }
             AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
@@ -197,13 +267,13 @@ export function joinPoses(
     });
     joined.push({
       body: unknown.body,
-      interval: { start: seconds[0]!, end: seconds[seconds.length - 1]! },
+      interval: { start: states[0]!.second, end: states[states.length - 1]!.second },
       holder: relation,
       place: unknown.root ? write("place", 3, 0) : null,
       attitude: unknown.root ? write("attitude", 4, 3) : null,
       coordinates,
       still: base ? new Float64Array(coordinates.length) : first!.values.slice(),
-      ...(!base && holdParted(first!, seconds[0]!)),
+      ...(!base && holdParted(first!, states[0]!.second)),
     });
   }
   return answerWith(joined, told);
@@ -227,7 +297,7 @@ interface IBodyKnot {
 function cancelBelow(
   out: Float64Array,
   offset: number,
-  base: readonly IAutoMovieResolvedPieces[],
+  base: ReturnType<typeof findPieces.prepare>,
   body: number,
   axis: number,
   value: number,
@@ -235,10 +305,10 @@ function cancelBelow(
   start: number,
   end: number,
 ): boolean {
-  const part = findPieces(base, body, start, "right");
+  const part = base.at(body, start, "right");
   const curve = part?.coordinates[axis];
   if (!part || !curve || curve.repeats || end > part.interval.end ||
-    findPieces(base, body, end, "left") !== part ||
+    base.at(body, end, "left") !== part ||
     start < curve.times[0]! || end > curve.times.at(-1)!) return false;
   // Folding cuts the base at the start of the correction before translating
   // it to the knot. A second translation need not give the same coefficients.

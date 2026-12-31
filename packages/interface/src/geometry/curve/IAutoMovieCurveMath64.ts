@@ -34,14 +34,14 @@ export namespace IAutoMovieCurveMath64 {
     end: AutoMovieVector3Tuple;
 
     /**
-     * Fresh derivative per chart unit at the first endpoint, algebraically 3 ?
-     * (P1 ? P0) divided by chart width.
+     * Fresh derivative per chart unit at the first endpoint, algebraically
+     * `3 * (P1 - P0)` divided by the chart width.
      */
     startDerivative: AutoMovieVector3Tuple;
 
     /**
-     * Fresh derivative per chart unit at the last endpoint, algebraically 3 ?
-     * (P3 ? P2) divided by chart width.
+     * Fresh derivative per chart unit at the last endpoint, algebraically
+     * `3 * (P3 - P2)` divided by the chart width.
      */
     endDerivative: AutoMovieVector3Tuple;
   }

@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { indexPiecesByBody } from "../least-work/indexPiecesByBody";
 import type { IRelationSide } from "./IRelationSide";
 import { takeRelationSide } from "./takeRelationSide";
 
@@ -24,6 +25,7 @@ export function collectPhaseLinks(
   pieces: readonly IAutoMovieResolvedPieces[],
   interval: IAutoMovieMotionInterval,
   sidesList: readonly (readonly [IRelationSide, IRelationSide])[],
+  byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> = indexPiecesByBody(pieces),
 ): ReadonlyMap<number, Int32Array | null> | undefined {
   const bodyCount: number = staging.bodies.length;
   const needed: Map<number, Set<number>> = new Map();
@@ -122,10 +124,11 @@ export function collectPhaseLinks(
     const resolvedBody = staging.bodies[body]!;
     if (resolvedBody.start !== null)
       visitFrame(resolvedBody.start.in, new Set(), new Set());
-    for (let p: number = 0; p < pieces.length && !fullAll; ++p) {
-      const own: IAutoMovieResolvedPieces = pieces[p]!;
+    const bodyPieces: readonly IAutoMovieResolvedPieces[] =
+      byBody.get(body) ?? [];
+    for (let p: number = 0; p < bodyPieces.length && !fullAll; ++p) {
+      const own: IAutoMovieResolvedPieces = bodyPieces[p]!;
       if (
-        own.body !== body ||
         own.interval.end < interval.start ||
         own.interval.start > interval.end
       )

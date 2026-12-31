@@ -1,6 +1,6 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieCountedGroup, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
+import type { AutoMovieArchetypeRemote } from "../models/props/instrument/AutoMovieArchetypeRemote";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -12,6 +12,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { declareDeviceGrips } from "./declareDeviceGrips";
 import { deviceOutline } from "./deviceOutline";
+import { remoteKeyField } from "./remoteKeyField";
 
 /**
  * A case with a front plate whose round keys press into it: one large button and
@@ -35,19 +36,31 @@ export function declareRemote(
   const plate = scaled(build.face, thickness);
   // Room for the stroke is left between a cap and the case behind it.
   const cap = difference(plate, scaled(build.room, travel));
-  const round = [
-    { id: "button" as const, x: 0, y: button.y, row: 0, diameter: button.diameter, color: colors.button },
-    ...Array.from({ length: keys.columns * keys.rows }, (_, index) => ({
-      id: `key${index}` as const,
-      x: ((index % keys.columns) - (keys.columns - 1) / 2) * keys.across,
-      y: keys.y,
-      row: Math.floor(index / keys.columns),
-      diameter: keys.diameter,
-      color: colors.key,
-    })),
-  ];
-  const rise = ({ y, row }: { y: number; row: number }) =>
-    difference(scaled(y, height), scaled(row * keys.down, width));
+  type Scope = Dimension | IAutoMovieCountedGroup.Index;
+  const field = remoteKeyField<Dimension>(keys, width, height);
+  const buttonY = scaled<Dimension>(button.y, height);
+  const top = (id: string, diameter: number, color: string) =>
+    roundPart<Dimension>(
+      `${id}Cap`,
+      scaled(scaled<never>(0.5, scaled<never>(build.cap, diameter)), width),
+      cap,
+      color,
+    );
+  const press = <Id extends string>(id: Id) => ({
+    id,
+    kind: "slider" as const,
+    axis: PRESSED,
+    label: "button" as const,
+    at: {
+      part: `${id}Cap`,
+      align: { y: "max" as const },
+      axes: "model" as const,
+      facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+    },
+    travel,
+    carries: [`${id}Cap`],
+    rides: null,
+  });
   return {
     ...header,
     name: "remote control",
@@ -55,7 +68,7 @@ export function declareRemote(
       extrudedPart(
         "body",
         deviceOutline(build.corner),
-        scaled(1 - build.face, thickness),
+        scaled(difference<never>(1, build.face), thickness),
         colors.case,
       ),
       extrudedPart(
@@ -63,49 +76,40 @@ export function declareRemote(
         deviceOutline(build.corner),
         plate,
         colors.face,
-        round.map((key) =>
-          circleOutline(scaled(key.diameter / 2, width), {
-            x: scaled(key.x, width),
-            y: difference(rise(key), middle),
-          }),
-        ),
+        [circleOutline<Dimension>(scaled(scaled<never>(0.5, button.diameter), width), {
+          x: 0, y: difference(buttonY, middle),
+        })],
       ),
-      ...round.map(({ id, diameter, color }) =>
-        roundPart<Dimension>(
-          `${id}Cap`,
-          scaled((build.cap * diameter) / 2, width),
-          cap,
-          color,
-        ),
-      ),
+      top("button", button.diameter, colors.button),
     ],
     connections: [
       placeAt("body", { y: middle, z: scaled(-0.5, plate) }),
       placeAt("facePlate", { y: middle, z: difference(face, scaled(0.5, plate)) }),
-      ...round.map((key) =>
-        placeAt<Dimension>(
-          `${key.id}Cap`,
-          { x: scaled(key.x, width), y: rise(key), z: face },
-          { y: "max" },
-          { x: 90 },
-        ),
-      ),
+      placeAt<Dimension>("buttonCap", { x: 0, y: buttonY, z: face }, { y: "max" }, { x: 90 }),
     ],
-    joints: round.map(({ id }) => ({
-      id,
-      kind: "slider" as const,
-      axis: PRESSED,
-      label: "button",
-      at: {
-        part: `${id}Cap`,
-        align: { y: "max" as const },
-        axes: "model" as const,
-        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+    joints: [press("button")],
+    groups: [{
+      count: field.rows,
+      index: "row",
+      each: {
+        groups: [{
+          count: field.columns,
+          index: "column",
+          each: {
+            holes: {
+              facePlate: [circleOutline<Scope>(scaled(scaled<never>(0.5, keys.diameter), width), {
+                x: field.x, y: difference<Scope>(field.y, middle),
+              })],
+            },
+            parts: [top(field.id, keys.diameter, colors.key)],
+            connections: [placeAt<Scope>(
+              `${field.id}Cap`, { x: field.x, y: field.y, z: face }, { y: "max" }, { x: 90 },
+            )],
+            joints: [press(field.id)],
+          },
+        }],
       },
-      travel,
-      carries: [`${id}Cap`],
-      rides: null,
-    })),
+    }],
     sites: touching(declareDeviceGrips(build.hold)),
     physics: {
       mass: quantity<Dimension>("mass"),

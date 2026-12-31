@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieClipPoint,
   IAutoMovieVector3,
@@ -27,16 +27,17 @@ export function prepareTipFinder(
   links: readonly IClipLink[],
   compared: IClipFrame,
   frames: Float64Array,
+  targets: ReadonlyMap<string, number>,
+  sources: ReadonlyMap<string, number>,
 ): (source: number, target: number) => readonly IClipTip[] {
-  const targets = new Map(rig.links.map(({ id }, index) => [id, index]));
-  const sources = new Map(links.map(({ id }, index) => [id, index]));
   const named = (id: string): number => targets.get(id)!;
   const joints = [
     ...map.pairs.map(({ from, to }) => ({ source: sources.get(from)!, target: named(to) })),
     ...map.chains.map(({ from, to }) => ({ source: sources.get(from[0])!, target: named(to[0]) })),
   ];
+  const endOf = findRigEnd(rig);
   const point = (end: string, { link, at }: IAutoMovieClipPoint) => {
-    const { site } = rig.ends[findRigEnd(rig, end)]!;
+    const { site } = rig.ends[endOf(end)]!;
     const source: number = link === null ? -1 : (sources.get(link) ?? -1);
     return {
       source,
@@ -51,8 +52,6 @@ export function prepareTipFinder(
     ...map.contacts.map((contact) => point(contact.chain, contact.point)),
     ...map.ends.map(({ end, tip }) => point(end, tip)),
   ];
-  const carries = (above: number, below: number): boolean => below >= above &&
-    below <= rig.links[above]!.last;
   // The recording is parent-first but need not be in tree order.
   const children = Array.from({ length: links.length + 1 }, (): number[] => []);
   for (const [index, { parent }] of links.entries())
@@ -72,36 +71,49 @@ export function prepareTipFinder(
   }
   const follows = (above: number, below: number): boolean =>
     begin[above]! <= begin[below]! && begin[below]! < end[above]!;
-  const ordered = joints.slice().sort((a, b) => a.target - b.target);
-
-  return (source, target) => {
-    const chosen = new Set<number>();
-    let last = target;
-    for (const joint of ordered) {
-      if (
-        joint.target <= last ||
-        !carries(target, joint.target) ||
-        joint.source === source ||
-        !follows(source, joint.source)
-      )
-        continue;
-      chosen.add(joint.target);
-      last = rig.links[joint.target]!.last;
+  const byTarget = <T extends { target: number }>(items: readonly T[]) =>
+    items.map((item, order) => ({ ...item, order })).sort((a, b) => a.target - b.target);
+  const ordered = byTarget(joints);
+  const ends = byTarget(points);
+  const beginAt = (rows: readonly { target: number }[], target: number) => {
+    let low = 0;
+    let high = rows.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (rows[mid]!.target < target) low = mid + 1;
+      else high = mid;
     }
-    const nearest = joints.filter((joint) => chosen.has(joint.target));
+    return low;
+  };
+  return (source, target) => {
+    const limit = rig.links[target]!.last;
+    const nearest: typeof ordered = [];
+    for (let i = beginAt(ordered, target + 1); i < ordered.length;) {
+      const joint = ordered[i++]!;
+      if (joint.target > limit) break;
+      if (joint.source === source || !follows(source, joint.source)) continue;
+      nearest.push(joint);
+      const end = rig.links[joint.target]!.last;
+      if (end >= limit) break;
+      if (i < ordered.length && ordered[i]!.target <= end) i = beginAt(ordered, end + 1);
+    }
     if (nearest.length)
-      return nearest.map((joint) => ({ source: vectorAt(compared.places, 3 * joint.source), target: vectorAt(frames, 7 * joint.target) }));
+      return nearest.sort((a, b) => a.order - b.order).map((joint) => ({
+        source: vectorAt(compared.places, 3 * joint.source), target: vectorAt(frames, 7 * joint.target),
+      }));
+    if (!ends.length) return [];
     const tips: IClipTip[] = [];
     const origin = vectorAt(compared.places, 3 * source);
     const pivot = vectorAt(frames, 7 * target);
-    for (const { tip, source: from, target: to } of points) {
+    const candidates = ends.slice(beginAt(ends, target), beginAt(ends, limit + 1));
+    for (const { tip, source: from } of candidates.sort((a, b) => a.order - b.order)) {
       const same = (
         other: IAutoMovieVector3,
         own: IAutoMovieVector3,
         base: IAutoMovieVector3,
-      ): boolean => V.distance(other, own) <=
-        CLIP_DEGENERATE * (V.distance(other, base) + V.distance(own, base));
-      if (!carries(target, to) || !follows(source, from)) continue;
+      ): boolean => AutoMovieGeometryVector3.distance(other, own) <=
+        CLIP_DEGENERATE * (AutoMovieGeometryVector3.distance(other, base) + AutoMovieGeometryVector3.distance(own, base));
+      if (!follows(source, from)) continue;
       if (
         !tips.some((other) => same(other.source, tip.source, origin) && same(other.target, tip.target, pivot))
       )

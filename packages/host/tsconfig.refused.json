@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.boundaries.json",
+  "include": ["fixtures/boundaries/PrivateInputs.ts", "fixtures/boundaries/RenamedInputs.ts"]
+}

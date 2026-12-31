@@ -62,3 +62,77 @@ test("renderer changes keep other owners' textures on the shared canvas", () => 
   remount.finish()();
   assert.deepEqual([...held], [before, after]);
 });
+
+test("finishes removing listeners and deleting owned textures even when listener removal or deleteTexture throws", () => {
+  const removeError: Error = new Error("removeEventListener failed");
+  const deleteError: Error = new Error("deleteTexture failed");
+  const removedEvents: string[] = [];
+  const target = new EventTarget();
+  const throwingCanvas: EventTarget = {
+    addEventListener: target.addEventListener.bind(target),
+    dispatchEvent: target.dispatchEvent.bind(target),
+    removeEventListener: (
+      type: string,
+      listener: EventListenerOrEventListenerObject | null,
+      options?: boolean | EventListenerOptions,
+    ): void => {
+      removedEvents.push(type);
+      target.removeEventListener(type, listener, options);
+      if (type === "webglcontextlost") throw removeError;
+    },
+  };
+
+  const shared = {};
+  const ownedA = {};
+  const ownedB = {};
+  const held = new Set<object>([shared]);
+  const storage = {
+    clear: (): void => held.clear(),
+    list: () =>
+      [...held].map((handle) => ({
+        handle,
+        type: "texture" as const,
+        bytes: 4,
+        text: "one",
+      })),
+  };
+  const deleted: object[] = [];
+  const gl = {
+    deleteTexture(handle: WebGLTexture | null): void {
+      if (handle === null) return;
+      deleted.push(handle);
+      held.delete(handle);
+      if (handle === ownedA) throw deleteError;
+    },
+  };
+
+  const opening = ownOpeningTextures(gl, storage, throwingCanvas);
+  held.add(ownedA);
+  held.add(ownedB);
+  const release = opening.finish();
+
+  assert.throws(
+    (): void => release(),
+    (error: unknown): boolean =>
+      error instanceof AggregateError &&
+      error.errors.length === 2 &&
+      error.errors[0] === removeError &&
+      error.errors[1] === deleteError,
+  );
+  // Every listener removal ran and both owned textures were deleted while the shared texture stayed intact.
+  assert.deepEqual(removedEvents, [
+    "webglcontextlost",
+    "webglcontextrestored",
+    "webglcontextrestored",
+  ]);
+  assert.deepEqual(deleted, [ownedA, ownedB]);
+  assert.deepEqual([...held], [shared]);
+
+  // Repeated release does not delete any texture again.
+  deleted.length = 0;
+  assert.throws(
+    (): void => release(),
+    (error: unknown): boolean => error === removeError,
+  );
+  assert.deepEqual(deleted, []);
+});

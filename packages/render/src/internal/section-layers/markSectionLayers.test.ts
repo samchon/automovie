@@ -11,6 +11,7 @@ import {
   type IAutoMovieRenderSectionLayer,
 } from "../../index";
 import { InspectionScene } from "../test/render/InspectionScene";
+import { readSectionLayers } from "./readSectionLayers";
 
 function surface(layer: string, geometry: THREE.BufferGeometry, x: number = 0): IAutoMovieRenderSectionLayer {
   geometry.translate(x, 0, 0);
@@ -180,6 +181,83 @@ describe("the layers of a request", (): void => {
       }
     } finally {
       getVertexSpy.mockRestore();
+    }
+  });
+
+  test("Transform posed section vertices once across matching patterns", (): void => {
+    for (const patternCount of [8, 16]) {
+      const geo: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+      const vertexCount: number = geo.getAttribute("position").count;
+      const mesh: THREE.Mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial());
+      mesh.name = "shared-prop";
+      mesh.position.set(1, 0, -0.5);
+      const hidden: THREE.Mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial());
+      hidden.name = "hidden-prop";
+      hidden.visible = false;
+      const scene: THREE.Scene = InspectionScene.scene(mesh, hidden);
+      scene.updateMatrixWorld(true);
+
+      // Count world-matrix element[0] reads: each Vector3.applyMatrix4 reads m.elements[0] once.
+      let transformCalls: number = 0;
+      const origElements = mesh.matrixWorld.elements;
+      mesh.matrixWorld.elements = new Proxy(origElements, {
+        get(target, prop, receiver): unknown {
+          if (prop === "0") ++transformCalls;
+          return Reflect.get(target, prop, receiver);
+        },
+      }) as unknown as typeof origElements;
+
+      // Distinct wildcard patterns that all select `shared-prop`.
+      const patterns: Set<string> = new Set(
+        Array.from({ length: patternCount }, (_, i: number) =>
+          i === 0 ? "shared-prop" : `${"*".repeat(i)}shared-prop`),
+      );
+      try {
+        const layers = readSectionLayers(scene, patterns, () => false, level);
+        assert.equal(layers.length, patternCount);
+        // Exactly V transforms (plus 1 for boxCrossesPlane = V + 1), NOT patternCount * V.
+        assert.ok(
+          transformCalls <= vertexCount + 2,
+          `expected <= ${vertexCount + 2} transforms for ${patternCount} patterns, got ${transformCalls}`,
+        );
+        assert.ok(patternCount * vertexCount > transformCalls);
+
+        // Separate output arrays and exact agreement with an independent single-pattern read.
+        const single = readSectionLayers(scene, new Set(["shared-prop"]), () => false, level)[0]!;
+        for (const layer of layers) {
+          assert.deepEqual(layer.positions, single.positions);
+          assert.deepEqual(layer.indices, single.indices);
+        }
+        assert.notStrictEqual(layers[0]!.positions, layers[1]!.positions);
+        assert.notStrictEqual(layers[0]!.indices, layers[1]!.indices);
+
+        // Indexed drawRange is respected.
+        geo.setDrawRange(0, 6);
+        const ranged = readSectionLayers(scene, new Set(["shared-prop"]), () => false, level)[0]!;
+        assert.equal(ranged.indices.length, 6);
+        geo.setDrawRange(0, Infinity);
+
+        // Hidden mesh triggers layer-match error.
+        assert.throws(
+          () => readSectionLayers(scene, new Set(["hidden-prop"]), () => false, level),
+          /selects no drawn mesh/u,
+        );
+
+        // Posed exception propagates cleanly.
+        const origGetVertex = mesh.getVertexPosition.bind(mesh);
+        mesh.getVertexPosition = (): never => {
+          throw new Error("pose read failure");
+        };
+        assert.throws(
+          () => readSectionLayers(scene, new Set(["shared-prop"]), () => false, level),
+          /pose read failure/u,
+        );
+        mesh.getVertexPosition = origGetVertex;
+      } finally {
+        geo.dispose();
+        (mesh.material as THREE.Material).dispose();
+        (hidden.material as THREE.Material).dispose();
+      }
     }
   });
 });

@@ -36,6 +36,7 @@ import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { stateBodies } from "../internal/test/stateBodies";
 import { measureMotion } from "../internal/motion-measuring/measureMotion";
+import { measureStatement } from "../internal/statement-measuring/measureStatement";
 import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
@@ -516,16 +517,72 @@ describe("A statement on a pose", (): void => {
     assert.equal(acceptStaged(ask(keys("eased"), { second: 0.5 })).rows.length, 0);
   });
 
+  test.each([8, 16])("inactive keys skip the pose and %i measured axes share its index after retiming", (count) => {
+    const rig: IAutoMovieRig = drawChain("chain", Array.from({ length: count }, () => ({ length: 0.2 })));
+    const stated = stateBodies({
+      bodies: [{ rig, fixed: true }],
+      statements: [{
+        type: "keys", id: "asked", body: "chain", pace: { type: "eased" },
+        keys: ["start", "last"].map((id, index) => ({
+          at: at(id),
+          values: Array.from({ length: count }, (_, i) => ({ of: "joint-" + (i + 1), value: index * (i + 1) })),
+        })),
+      }],
+    });
+    const statement = stated.numbers.get("asked")!;
+    const row = stated.staging.statements[statement]!;
+    const changed = stated.seconds.slice();
+    changed[row.moments[1]!] = 0.5;
+    let visits: number = 0;
+    const pose = {
+      bodies: new Proxy(stated.pose.bodies, {
+        get(target, field, receiver) {
+          if (field === "0") ++visits;
+          return Reflect.get(target, field, receiver);
+        },
+      }),
+    };
+    const measure = measureStatement.prepare();
+    for (const seconds of [stated.seconds, changed, stated.seconds]) {
+      for (const side of ["right", "left"] as const) {
+        const props: AutoMovieKinematicsStatementMeasuring.IProps = {
+          staging: stated.staging, statement, pose, second: 0.5, seconds, side,
+          kept: [], ways: [], moved: [], solids: null, bases: null, unknowns: stated.unknowns,
+        };
+        visits = 0;
+        const result = measure(props);
+        const measured = acceptStaged(result);
+        const active: boolean = seconds === changed;
+        assert.ok(active ? visits > 0 && visits <= 2 : visits === 0, String(visits));
+        assert.deepEqual(result, ask(stated, { seconds, second: 0.5, side, unknowns: stated.unknowns }));
+        assert.deepEqual(measured.rows.map(({ least, most }) => [least, most]),
+          active ? Array.from({ length: count }, (_, i) => [i + 1, i + 1]) : []);
+        const derivative = new Float64Array(active ? count * count : 0);
+        if (active) for (let i = 0; i < count; ++i) derivative[i * (count + 1)] = 1;
+        assert.deepEqual(measured.derivative, derivative);
+      }
+    }
+  });
+
   test("two solids are as far apart as their nearest points", (): void => {
     const chain: IAutoMovieRig = drawChain("chain", [{
       length: 0.5, direction: Z, solids: [{ kind: "box", id: "post", material: "steel", halfExtents: { x: 0.05, y: 0.25, z: 0.05 }, transform: place(0, 0.25, 0) }],
     }]);
     const stated: stateBodies.IStated = stateBodies({
       bodies: [{ rig: chain }, { rig: BALL, place: place(0.4, 0.25, 0) }],
-      statements: [{ type: "meeting", id: "asked", during: from, a: { bodies: ["chain"] }, b: { bodies: ["ball"] }, law: { type: "clear" } }],
+      statements: [
+        { type: "meeting", id: "asked", during: from, a: { bodies: ["chain"] }, b: { bodies: ["ball"] }, law: { type: "clear" } },
+        { type: "keys", id: "drive", body: "chain", pace: { type: "keyed" },
+          keys: ["start", "last"].map((id, i) => ({ at: at(id), values: [{ of: "joint-1", value: i }] })) },
+      ],
     });
     const solids = prepareSolids(stated.staging, [{ a: ["chain", "link-1"], b: ["ball", "ball"], gap: 0.03, statement: stated.numbers.get("asked")! }, { a: ["chain", "link-1"], b: ["ball", "ball"], gap: 0.5 }], 0.01);
-    const { rows, derivative } = acceptStaged(ask(stated, { solids, unknowns: stated.unknowns }));
+    let visits: number = 0;
+    const counted = { ...solids, get pairs() { ++visits; return solids.pairs; } };
+    assert.deepEqual(ask(stated, { solids: counted }, "drive"), ask(stated, {}, "drive"));
+    assert.equal(visits, 0);
+    const { rows, derivative } = acceptStaged(ask(stated, { solids: counted, unknowns: stated.unknowns }));
+    assert.ok(visits > 0);
     assert.equal(rows.length, 1);
     const [row] = rows;
     near(row!.value, 0.2, 1e-9);
@@ -708,6 +765,9 @@ describe("A statement on a pose", (): void => {
     assert.deepEqual(refuseStaged(behind!).map(({ kind }) => kind), ["conflict"]);
     const [row] = behind!.value.rows;
     assert.ok(row!.least === row!.most && row!.least > 0.5);
+    // The lower bound is the rest-to-rest cubic 3t² - 2t³ on [0, 1].
+    near(row!.least, 0.972, 1e-12);
+    near(row!.rate, 0.54, 1e-12);
   });
 
   test("a pose of a motion has the values that the judge of the motion reads", (): void => {
@@ -742,5 +802,84 @@ describe("A statement on a pose", (): void => {
         }
       }
     }
+  });
+
+  test("measureStatement.prepare reuses kept-moment sweeps and sweep plans across repeated samples and invalidates on kept edits", (): void => {
+    const heldGoal: IAutoMovieStagingGoal = {
+      type: "goal",
+      id: "asked",
+      when: { type: "interval", from: at("start"), to: null },
+      aim: {
+        type: "frame",
+        in: { type: "held", frame: frame("horse", "fore-left-hoof"), at: at("start") },
+        frame: frame("horse", "fore-left-hoof"),
+        hold: { x: { type: "bounded", most: 0.1 }, y: { type: "bounded", most: 0.1 }, z: { type: "bounded", most: 0.1 } },
+      },
+    };
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
+      ...HORSE_TROTS_STAGING,
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "end", at: { type: "second", second: 2 } },
+        heldGoal,
+      ],
+      end: at("end"),
+    }));
+    const statement: number = staging.statements.findIndex((one) => one.address.path.at(-1) === "asked");
+    const startMoment: number = staging.statements[statement]!.from;
+    const seconds = Float64Array.from(staging.moments, (m, i) => (i === 0 ? 0 : m.second ?? 2));
+    const basePose: IAutoMovieResolvedPose = {
+      bodies: staging.bodies.map((body, index) => ({
+        body: index,
+        root: HORSE_TROTS_STAGING.bodies[index]?.start?.place ?? place(0, 0, 0),
+        values: Float64Array.from(body.rig.coordinates, (c) => c.rest),
+        velocity: null,
+        rates: null,
+      })),
+    };
+    const makeKept = (pose: IAutoMovieResolvedPose, counter: () => void): readonly AutoMovieKinematicsStatementMeasuring.IKept[] => [{
+      moment: startMoment,
+      pose: {
+        bodies: pose.bodies.map((b) => ({
+          ...b,
+          values: new Proxy(b.values, {
+            get(target, prop) {
+              if (typeof prop === "string" && /^\d+$/.test(prop)) counter();
+              const v = Reflect.get(target, prop, target);
+              return typeof v === "function" ? v.bind(target) : v;
+            },
+          }),
+        })),
+      },
+    }];
+    let preparedKeptReads: number = 0;
+    let plainKeptReads: number = 0;
+    const keptPrepared = makeKept(basePose, () => { ++preparedKeptReads; });
+    const keptPlain = makeKept(basePose, () => { ++plainKeptReads; });
+    const preparedMeasure = measureStatement.prepare();
+    for (const [second, side] of [[0, "right"], [0.5, "right"], [1.0, "left"], [1.5, "right"], [2.0, "left"]] as const) {
+      const movedPose: IAutoMovieResolvedPose = {
+        bodies: basePose.bodies.map((b) => (b.body === 1
+          ? { ...b, root: { ...b.root, position: { ...b.root.position, x: b.root.position.x + 0.02 * second } } }
+          : b)),
+      };
+      const shared = { staging, statement, pose: movedPose, second, side, seconds, ways: [], moved: [], solids: null, bases: null, unknowns: [] };
+      const gotPrepared = preparedMeasure({ ...shared, kept: keptPrepared });
+      const gotPlain = AutoMovieKinematicsStatementMeasuring.measure({ ...shared, kept: keptPlain });
+      assert.deepEqual(gotPrepared, gotPlain);
+    }
+    // Prepared measurer sweeps the kept moment pose once across all 5 samples (5x fewer kept value reads).
+    assert.ok(preparedKeptReads > 0 && preparedKeptReads * 4 <= plainKeptReads, `prepared=${preparedKeptReads} plain=${plainKeptReads}`);
+
+    // Editing kept invalidates the cached kept scene; restoring matches plain measure.
+    const shiftedBase: IAutoMovieResolvedPose = {
+      bodies: basePose.bodies.map((b) => (b.body === 1
+        ? { ...b, root: { ...b.root, position: { ...b.root.position, x: b.root.position.x + 0.5 } } }
+        : b)),
+    };
+    const editedKept = makeKept(shiftedBase, () => {});
+    const common = { staging, statement, pose: basePose, second: 1, side: "right" as const, seconds, ways: [], moved: [], solids: null, bases: null, unknowns: [] };
+    assert.deepEqual(preparedMeasure({ ...common, kept: editedKept }), AutoMovieKinematicsStatementMeasuring.measure({ ...common, kept: editedKept }));
+    assert.deepEqual(preparedMeasure({ ...common, kept: keptPrepared }), AutoMovieKinematicsStatementMeasuring.measure({ ...common, kept: keptPlain }));
   });
 });

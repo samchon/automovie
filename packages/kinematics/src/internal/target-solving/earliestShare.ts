@@ -31,8 +31,9 @@ export function earliestShare(
   room: number,
   near: number,
   gains: boolean = false,
+  prepared?: ReturnType<typeof prepareShape>,
 ): IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> {
-  const shape: ReturnType<typeof prepareShape> = prepareShape(passes, peak);
+  const shape: ReturnType<typeof prepareShape> = prepared ?? prepareShape(passes, peak);
   /** How far it goes on behind the target. */
   const beyondOf = ({ done }: AutoMovieKinematicsEasedStep.IStep): number => way / done -
     way;

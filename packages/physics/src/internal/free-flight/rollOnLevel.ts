@@ -1,15 +1,15 @@
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
-
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
+import { isFixedCurve } from "../influence/isFixedCurve";
 import { writeAttitude } from "../influence/writeAttitude";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
+import { SPARE } from "./SPARE";
 import { STATE } from "./STATE";
-import { holdRoot } from "./holdRoot";
 import { placeMove } from "./placeMove";
 import { prepareArc } from "./prepareArc";
+import { readConstantVelocity } from "./readConstantVelocity";
 import { readGap } from "./readGap";
 import { writeRoot } from "./writeRoot";
 
@@ -34,13 +34,25 @@ export function rollOnLevel(
   still: number,
   inertia: number,
   sliding: number,
-): { readonly kind: "slides" | "rolls"; readonly touch: IFlightTouch; readonly way: IFlightWay } | null {
+): { readonly kind: "slides" | "rolls"; readonly touch: IFlightTouch; readonly way: IFlightWay; readonly departs?: boolean } | null {
   const { body, gravity, mass, distance, angle } = given;
   const floor = given.solids[solid]!;
   const box = floor.solid;
   if (box.kind !== "box" || given.outside || given.sway?.some((rate) => rate !== 0) ||
-    !given.equal || given.meets.length !== 1 ||
-    !constant(floor.place) || !constant(floor.attitude)) return null;
+    !given.equal || !isFixedCurve(floor.attitude)) return null;
+  const fixedPlace: boolean = isFixedCurve(floor.place);
+  let beltVx: number = 0;
+  let beltVy: number = 0;
+  let beltVz: number = 0;
+  if (!fixedPlace) {
+    const linear = readConstantVelocity(floor.place, start, end);
+    if (!linear) return null;
+    ({ vx: beltVx, vy: beltVy, vz: beltVz } = linear);
+    if (beltVy !== 0) return null;
+  }
+  if (end - start <= PICTURE) return null;
+  // walkFlight sweeps the resulting arc against every other candidate
+  // and ends it at the first meeting.
   const frame = new Float64Array(7);
   placeMove(floor, start, frame, 0);
   const { rotation, position } = box.transform;
@@ -48,20 +60,20 @@ export function rollOnLevel(
   const { halfExtents } = box;
   const share = inertia / (mass * radius * radius);
 
-  // Fast exact path for an axis-aligned level face under vertical gravity.
+  // Fast exact path for an axis-aligned level face (stationary or uniformly translating) under vertical gravity.
   const isAxisAligned: boolean =
     frame[3] === 0 && frame[4] === 0 && frame[5] === 0 &&
     rotation.x === 0 && rotation.y === 0 && rotation.z === 0;
   if (isAxisAligned && gravity.x === 0 && gravity.z === 0) {
     if (state[8] !== 0 || state[11] !== 0) return null;
-    const onFace = (at: Float64Array): boolean =>
-      Math.abs(at[0]! - frame[0]! - position.x) + distance < halfExtents.x &&
-      Math.abs(at[2]! - frame[2]! - position.z) + distance < halfExtents.z &&
+    const onFace = (at: Float64Array, elapsed: number): boolean =>
+      Math.abs(at[0]! - (frame[0]! + beltVx * elapsed) - position.x) + distance < halfExtents.x &&
+      Math.abs(at[2]! - (frame[2]! + beltVz * elapsed) - position.z) + distance < halfExtents.z &&
       Math.abs(at[1]! - frame[1]! - position.y - halfExtents.y - radius) <= distance;
-    const vx = state[7]!;
-    const vz = state[9]!;
+    const vx = state[7]! - beltVx;
+    const vz = state[9]! - beltVz;
     const speed = Math.sqrt(vx * vx + vz * vz);
-    const supported = speed > still && gravity.y < 0 && onFace(state);
+    const supported = speed > still && gravity.y < 0 && onFace(state, 0);
     if (!supported) return null;
     const slides = state[10] === 0 && state[12] === 0;
     if (!slides) {
@@ -69,7 +81,7 @@ export function rollOnLevel(
       const sz = vz - radius * state[10]!;
       const slip = Math.sqrt(sx * sx + sz * sz);
       const rolls = slip <= still && slip * (end - start) <= radius * angle &&
-        vx * state[10]! + vz * state[12]! === 0;
+        (vx * state[10]! + vz * state[12]!) === 0;
       if (!rolls) return null;
     }
     const loss = -gravity.y *
@@ -84,6 +96,7 @@ export function rollOnLevel(
     const ax = -loss * (vx / speed);
     const az = -loss * (vz / speed);
     const turn = slides ? -1 / (share * radius) : 1 / radius;
+    given.work?.debit("operations");
     const way = prepareArc({
       state,
       start,
@@ -93,10 +106,27 @@ export function rollOnLevel(
     });
     const last = new Float64Array(STATE);
     way.read(to, last);
-    if (!onFace(last)) return null;
+    if (!onFace(last, to - start)) {
+      if (loss !== 0) return null;
+      // With no loss the relative way is straight. At the first edge, gravity cannot turn the ball
+      // around it when v_perp² > g r. The squared distance from the edge behind it is then
+      // r² + (v_perp² - g r) t² + g² t⁴ / 4 until the centre drops below the top of the box.
+      // By then its horizontal distance alone exceeds r. A corner can only add to the distance.
+      const crosses = (offset: number, half: number, rate: number): number =>
+        rate === 0 ? Infinity : (half - Math.sign(rate) * offset) / Math.abs(rate);
+      const x: number = crosses(state[0]! - frame[0]! - position.x, halfExtents.x, vx);
+      const z: number = crosses(state[2]! - frame[2]! - position.z, halfExtents.z, vz);
+      const edge: number = start + Math.min(x, z);
+      const across: number = x < z ? vx : vz;
+      if (edge <= start || edge >= to || across * across <= -gravity.y * radius * (1 + SPARE)) return null;
+      way.read(edge, last);
+      const touch = readGap(given, writeRoot(body, edge, last, 1), solid, edge);
+      if (Math.abs(touch.gap) > distance || touch.normal[1] < 1 - SPARE) return null;
+      return { kind: slides ? "slides" : "rolls", touch, way: { ...way, end: edge }, departs: true };
+    }
     const touch = readGap(
       given,
-      holdRoot(writeRoot(body, to, last, 1), to),
+      writeRoot(body, to, last, 1),
       solid,
       to,
     );
@@ -109,6 +139,7 @@ export function rollOnLevel(
       };
     return null;
   }
+  if (!fixedPlace) return null;
 
   // General stationary flat box face (tilted ramp or arbitrary constant gravity direction).
   const frameRot = new Float64Array(9);
@@ -287,6 +318,7 @@ export function rollOnLevel(
   const kax: number = ny * uz - nz * uy;
   const kay: number = nz * ux - nx * uz;
   const kaz: number = nx * uy - ny * ux;
+  given.work?.debit("operations");
   const way = prepareArc({
     state,
     start,
@@ -299,7 +331,7 @@ export function rollOnLevel(
   if (!onTiltedFace(last)) return null;
   const touch = readGap(
     given,
-    holdRoot(writeRoot(body, to, last, 1), to),
+    writeRoot(body, to, last, 1),
     solid,
     to,
   );
@@ -312,10 +344,4 @@ export function rollOnLevel(
       way: alphaMag === 0 ? way : { ...way, step: PICTURE },
     };
   return null;
-}
-
-/** A single stationary piece has no jump on either side of the end. */
-function constant(curve: IAutoMovieStagedCurve): boolean {
-  return curve.times.length === 2 && !curve.repeats &&
-    curve.coefficients.every((value, index) => index % 4 === 0 || value === 0);
 }

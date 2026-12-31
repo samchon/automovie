@@ -16,7 +16,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
 import { footRaised } from "./footRaised";
@@ -60,7 +60,7 @@ function squat(): IStagedCase {
         set: {
           period: { least: period, most: period }, count: passes.length,
           parts: [{
-            id: "body", phase: 0, contacts: [], joints: [],
+            id: "body", phase: 0, overlap: 0.2, contacts: [], joints: [],
             positions: [
               { ...hips(-0.37, -0.32), name: "low", share: reach / period, until: (reach + hold) / period, named: [setCase.chestAt(limbs.metres({ z: -0.1 }))] },
               { ...hips(0, 0), name: "high", share: 1, named: [setCase.chestAt({})] },
@@ -114,8 +114,8 @@ function quadStretch(side: AutoMovieBodySide): IStagedCase {
   }, {
     also: [
       legSeen.bent(side, "set/held", 130, 140),
-      seen.apart("seat", `${side}Heel`, "set/held", { most: limbs.leg(0.268) }),
-      seen.apart(instep, pad, ["set/held", "set/leaves"], { most: 0.03 }),
+      bodySeen.apart("seat", `${side}Heel`, "set/held", { most: limbs.leg(0.268) }),
+      bodySeen.apart(instep, pad, ["set/held", "set/leaves"], { most: 0.03 }),
     ],
   });
 }
@@ -134,8 +134,8 @@ function treePose(side: AutoMovieBodySide): IStagedCase {
   }, {
     stands: { a: shifted(onPart("a", `${other}ThighInner`), { z: -0.18 }), b: onPart("a", `${side}Sole`), hold: tilted(45) },
     also: [
-      seen.past(`${side}LowerLeg`, held(hip, STAGE_START), AXES[side], "set/held", { least: limbs.metre(0.1) }),
-      ...SIDES.map((hand) => seen.past(`${hand}Palm`, "head", AXES.up, "set/held", { least: limbs.arm(0.259) })),
+      bodySeen.past(`${side}LowerLeg`, held(hip, STAGE_START), AXES[side], "set/held", { least: limbs.metre(0.1) }),
+      ...SIDES.map((hand) => bodySeen.past(`${hand}Palm`, "head", AXES.up, "set/held", { least: limbs.arm(0.259) })),
     ],
   });
 }
@@ -176,7 +176,7 @@ function shoulderStretch(side: AutoMovieBodySide): IStagedCase {
     }],
     also: ["stroke0", "left0"].flatMap((moment) => [
       promised(`the arm is straight at ${moment}`, here(), at(`gesture/${moment}`), { type: "coordinate", coordinate: { body: "a", of: `${side}LowerArm`, axis: "flexion" } }, { most: 20 }),
-      seen.past(`${side}Palm`, "chest", AXES[otherOf(side)], `gesture/${moment}`, { least: limbs.arm(0.173) }),
+      bodySeen.past(`${side}Palm`, "chest", AXES[otherOf(side)], `gesture/${moment}`, { least: limbs.arm(0.173) }),
     ]),
   });
 }
@@ -191,8 +191,8 @@ function sideStretch(side: AutoMovieBodySide): IStagedCase {
   return handCase(`drill-sideStretch-${side}`, {
     wears: bent, back, strokes: [{ arrives: reach, lasts: hold, hands: { [side]: { fingers: FINGERS.flat, at: { ...limbs.reach(0.103, 1.31, 0.052), fingers: { x: -0.4, y: 1, z: 0 }, palm: handAt.INWARD } } } }],
     also: ["stroke0", "left0"].flatMap((moment) => [
-      seen.moved(head, STAGE_START.id, `gesture/${moment}`, { least: limbs.metre(0.1) }, AXES[otherOf(side)]),
-      seen.past(`${side}Palm`, head, AXES.up, `gesture/${moment}`, { least: limbs.metre(0.15) }),
+      bodySeen.moved(head, STAGE_START.id, `gesture/${moment}`, { least: limbs.metre(0.1) }, AXES[otherOf(side)]),
+      bodySeen.past(`${side}Palm`, head, AXES.up, `gesture/${moment}`, { least: limbs.metre(0.15) }),
     ]),
   });
 }
@@ -207,7 +207,7 @@ function neckStretch(side: AutoMovieBodySide): IStagedCase {
     playRows.once("bends", 0.3, bent, [reach, hold, back]),
     ...["key1", "key2"].flatMap((key) => [
       promised(`the head lies over at ${key}`, here(), at(`bends/${key}`), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: onPart("a", "head"), axisB: AXES.up }, { least: 28 }),
-      seen.moved(shoulder, STAGE_START.id, `bends/${key}`, { most: 0.02 }),
+      bodySeen.moved(shoulder, STAGE_START.id, `bends/${key}`, { most: 0.02 }),
     ]),
   ]);
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
+import type { AutoMovieArchetypeStageJacket } from "../models/props/equipment/AutoMovieArchetypeStageJacket";
 
 /** The unit of each size of a stage jacket. */
 export const STAGE_JACKET_UNITS: Readonly<

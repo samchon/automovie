@@ -1,13 +1,13 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 
 /**
  * Report a material that the rig does not declare. It is read as one that states no number, so
  * that what is made of it stays.
  */
 export function refuseMaterial(
-  { rig, names }: Reading.IRigLayout,
-  report: Reading.IReadingReport,
-  segments: Reading.ReadingPath,
+  { rig, names }: AutoMovieGeometryRigReadingOperations.IRigLayout,
+  report: AutoMovieGeometryRigReadingOperations.IReadingReport,
+  segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   name: string,
 ): void {
   const added: Map<string, number> = new Map<string, number>();
@@ -23,7 +23,7 @@ export function refuseMaterial(
       if (added.has(id) === false) added.set(id, added.size);
     }
   const known: number | undefined = added.get(name);
-  Reading.addFinding(report, {
+  AutoMovieGeometryRigReadingOperations.addFinding(report, {
     kind: "reference",
     segments,
     value: name,

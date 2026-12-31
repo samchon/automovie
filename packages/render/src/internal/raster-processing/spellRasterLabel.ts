@@ -18,6 +18,6 @@ export function spellRasterLabel(
   let spelled: string = "";
   for (const { segment } of GRAPHEMES.segment(text))
     spelled += readRasterGrapheme(segment, font) ??
-      `[${[...segment.toLowerCase()].map((point: string): string => point.codePointAt(0)!.toString(16)).join("-")}]`;
+      `[${Array.from(segment.toLowerCase(), (point: string): string => point.codePointAt(0)!.toString(16)).join("-")}]`;
   return spelled;
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStagingGoal } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -61,6 +62,6 @@ test("targets that are posed on one movement read its solids once", (): void => 
   }, first, step);
   assert.equal(targets.length, lows.length);
   for (const [index, { knot }] of targets.entries())
-    near(Math.sin(knot.pose.bodies[0]!.values[0]! * Math.PI / 180), lows[index]!, TRIAL_SETTING.tolerance.distance, `at ${knot.second} s`);
+    near(AutoMovieGeometryMath.sin(knot.pose.bodies[0]!.values[0]! * Math.PI / 180), lows[index]!, TRIAL_SETTING.tolerance.distance, `at ${knot.second} s`);
   assert.equal(readers, 1);
 });

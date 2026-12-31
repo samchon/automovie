@@ -1,10 +1,10 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { measureHumanLidTurn } from "../eye-rig/measureHumanLidTurn";
-import { turnHumanLidRay } from "../eye-rig/turnHumanLidRay";
 import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashShafts } from "./IHumanLashShafts";
+import { placeHumanLashShaft } from "./placeHumanLashShaft";
 import { readHumanLashSeat } from "./readHumanLashSeat";
 
 /**
@@ -31,18 +31,10 @@ export function sampleHumanLashShafts(
     for (const root of roots) {
       const { seat, path }: typeof root = root;
       const now: AutoMovieVector3Tuple = readHumanLashSeat(positions, root);
-      const [x, y, z]: AutoMovieVector3Tuple = measureHumanLidTurn(
-        V.sub(seat, eye),
-        V.sub(now, eye),
+      const turn: AutoMovieVector3Tuple = measureHumanLidTurn(
+        AutoMovieGeometrySolidVector.sub(seat, eye),
+        AutoMovieGeometrySolidVector.sub(now, eye),
       );
-      for (let k: number = 0; k < path.length; k += 3) {
-        const way: AutoMovieVector3Tuple = turnHumanLidRay(
-          [path[k]!, path[k + 1]!, path[k + 2]!],
-          x,
-          y,
-          z,
-        );
-        for (let c: number = 0; c < 3; ++c) points[at++] = now[c]! + way[c]!;
-      }
+      at = placeHumanLashShaft(path, turn, now, points, at);
     }
 }

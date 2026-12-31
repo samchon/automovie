@@ -4,13 +4,13 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
+import type { AutoMovieArchetypeCyclingHelmet } from "../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { CYCLING_HELMET_COLORS } from "./CYCLING_HELMET_COLORS";
@@ -52,7 +52,13 @@ export function declareCyclingHelmetPart(
   };
 
   const holdY: Measure = times(holdShare, height);
-  const gripX: Measure = times(0.5, times(browShare, width));
+  const grip = (sign: 1 | -1): NonNullable<IObjectPart.IPiece["sites"]>[string] => ({
+    at: [0, holdY, 0],
+    project: { type: "exit", toward: [sign, 0, 0] },
+    facing: { out: [sign, 0, 0], along: [0, 1, 0] },
+    surface: { type: "span", length: thickness, radius: times(0.5, thickness) },
+    matter: "plastic",
+  });
 
   return declareObjectPart({
     kg,
@@ -64,10 +70,10 @@ export function declareCyclingHelmetPart(
             outer: [ring(domeHeight, domeShare, false), ring(height, topShare, false)],
           },
           matter: "plastic",
-          volume: product<string>(Math.PI, 0.25, width, depth, less(height, domeHeight), 0.4),
           color: colors.shell,
         },
         "shell-wall": {
+          sites: { grip: grip(-1), supportGrip: grip(1) },
           shape: {
             type: "loft",
             outer: [
@@ -83,25 +89,13 @@ export function declareCyclingHelmetPart(
             closed: true,
           },
           matter: "plastic",
-          volume: product<string>(Math.PI, 0.5, width, thickness, domeHeight),
           color: colors.shell,
         },
       },
       FITTING_DETAILS.cyclingHelmet,
     ),
+    rig: { symmetries: sidesAlike([["supportGrip", "grip"]]) },
     sites: {
-      grip: {
-        at: [times(-1, gripX), holdY, 0],
-        turn: OBJECT_TURNS.Y_TO_NEG_X,
-        surface: { type: "span", length: thickness, radius: times(0.5, thickness) },
-        matter: "plastic",
-      },
-      supportGrip: {
-        at: [gripX, holdY, 0],
-        turn: OBJECT_TURNS.Y_TO_POS_X,
-        surface: { type: "span", length: thickness, radius: times(0.5, thickness) },
-        matter: "plastic",
-      },
       wear: {
         at: [0, domeHeight, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_Y,

@@ -8,7 +8,7 @@ import type {
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import type { LongImplementDrawDimension as Dimension } from "./LongImplementDrawDimension";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
  * The round shaft of a tool that stands on its working end, held in two hands
@@ -28,16 +28,16 @@ export function declareGroundTool(
   density: number,
   color: string,
 ): {
-  part: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-  face: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"face">, Dimension>;
+  part: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, LongImplementDrawDimension>;
+  face: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"face">, LongImplementDrawDimension>;
   hold: {
     readonly symmetry: "round";
-    readonly at: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+    readonly at: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, LongImplementDrawDimension>;
     readonly aperture: Bind;
     readonly length: Bind;
   };
 } {
-  const shaftDiameter = quantity<Dimension>("shaftDiameter");
+  const shaftDiameter = quantity<LongImplementDrawDimension>("shaftDiameter");
   return {
     part: {
       id: "shaft",
@@ -71,4 +71,4 @@ export function declareGroundTool(
   };
 }
 
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Bind = IAutoMovieModelDeclaration.IBind<number, LongImplementDrawDimension>;

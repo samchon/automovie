@@ -1,217 +1,242 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 
-import { AutoMovieArchetypeBellFrame as BellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
-import { AutoMovieArchetypeBin as Bin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
-import { AutoMovieArchetypeBook as Book } from "../../models/props/household/AutoMovieArchetypeBook";
-import { AutoMovieArchetypeCamera as Camera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
-import { AutoMovieArchetypeCargoPod as CargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
-import { AutoMovieArchetypeChopsticks as Chopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
-import { AutoMovieArchetypeClimbingHold as ClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
-import { AutoMovieArchetypeComb as Comb } from "../../models/props/household/AutoMovieArchetypeComb";
-import { AutoMovieArchetypeCrosstie as Crosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import { AutoMovieArchetypeCrowdBarrier as CrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import { AutoMovieArchetypeCyclingHelmet as CyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
-import { AutoMovieArchetypeDiveMask as DiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
-import { AutoMovieArchetypeDrawbridge as Drawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
-import { AutoMovieArchetypeHalter as Halter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
-import { AutoMovieArchetypeHammock as Hammock } from "../../models/props/household/AutoMovieArchetypeHammock";
-import { AutoMovieArchetypeHobble as Hobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
-import { AutoMovieArchetypeJellyfish as Jellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
-import { AutoMovieArchetypeLaceUpShoe as LaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
-import { AutoMovieArchetypeLighter as Lighter } from "../../models/props/household/AutoMovieArchetypeLighter";
-import { AutoMovieArchetypeLoadingTower as LoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
-import { AutoMovieArchetypeLungeWhip as LungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
-import { AutoMovieArchetypePhone as Phone } from "../../models/props/instrument/AutoMovieArchetypePhone";
-import { AutoMovieArchetypePlankCoffer as PlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
-import { AutoMovieArchetypePotteryWheel as PotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
-import { AutoMovieArchetypePourVessel as PourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
-import { AutoMovieArchetypeRadio as Radio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
-import { AutoMovieArchetypeRemote as Remote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
-import { AutoMovieArchetypeRobotArm as RobotArm } from "../../models/architecture/interior/AutoMovieArchetypeRobotArm";
-import { AutoMovieArchetypeRopeStanchions as RopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
-import { AutoMovieArchetypeRoundabout as Roundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
-import { AutoMovieArchetypeScenicBasket as ScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
-import { AutoMovieArchetypeScubaSet as ScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
-import { AutoMovieArchetypeSculptingStand as SculptingStand } from "../../models/props/household/AutoMovieArchetypeSculptingStand";
-import { AutoMovieArchetypeSectionalDoor as SectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
-import { AutoMovieArchetypeSeesaw as Seesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
-import { AutoMovieArchetypeSledgehammer as Sledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
-import { AutoMovieArchetypeSqueezeTube as SqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
-import { AutoMovieArchetypeStageBladeProp as StageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
-import { AutoMovieArchetypeStageFittedCarrier as StageFittedCarrier } from "../../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
-import { AutoMovieArchetypeStageFootwear as StageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
-import { AutoMovieArchetypeStageJacket as StageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
-import { AutoMovieArchetypeStageWeaponProp as StageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
-import { AutoMovieArchetypeSwimFin as SwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
-import { AutoMovieArchetypeSwing as Swing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
-import { AutoMovieArchetypeTablet as Tablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
-import { AutoMovieArchetypeTabletopSocialProps as TabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
-import { AutoMovieArchetypeTrafficCone as TrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
-import { AutoMovieArchetypeUmbrella as Umbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeValve as Valve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
-import { AutoMovieArchetypeWallClock as WallClock } from "../../models/props/household/AutoMovieArchetypeWallClock";
-import { AutoMovieArchetypeZipperPouch as ZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { JACKET_INPUTS } from "../cases/internal/JACKET_INPUTS";
 import { WEARABLE_INPUTS } from "../cases/internal/WEARABLE_INPUTS";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeHalter } from "../../templates/animals/AutoMovieArchetypeHalter";
+import { AutoMovieArchetypeHobble } from "../../templates/animals/AutoMovieArchetypeHobble";
+import { AutoMovieArchetypeJellyfish } from "../../templates/animals/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypeLungeWhip } from "../../templates/animals/AutoMovieArchetypeLungeWhip";
+import { AutoMovieArchetypeBellFrame } from "../../templates/architecture/AutoMovieArchetypeBellFrame";
+import { AutoMovieArchetypeBin } from "../../templates/architecture/AutoMovieArchetypeBin";
+import { AutoMovieArchetypeClimbingHold } from "../../templates/architecture/AutoMovieArchetypeClimbingHold";
+import { AutoMovieArchetypeCrosstie } from "../../templates/architecture/AutoMovieArchetypeCrosstie";
+import { AutoMovieArchetypeCrowdBarrier } from "../../templates/architecture/AutoMovieArchetypeCrowdBarrier";
+import { AutoMovieArchetypeDrawbridge } from "../../templates/architecture/AutoMovieArchetypeDrawbridge";
+import { AutoMovieArchetypeLoadingTower } from "../../templates/architecture/AutoMovieArchetypeLoadingTower";
+import { AutoMovieArchetypeRobotArm } from "../../templates/architecture/AutoMovieArchetypeRobotArm";
+import { AutoMovieArchetypeRopeStanchions } from "../../templates/architecture/AutoMovieArchetypeRopeStanchions";
+import { AutoMovieArchetypeRoundabout } from "../../templates/architecture/AutoMovieArchetypeRoundabout";
+import { AutoMovieArchetypeSectionalDoor } from "../../templates/architecture/AutoMovieArchetypeSectionalDoor";
+import { AutoMovieArchetypeSeesaw } from "../../templates/architecture/AutoMovieArchetypeSeesaw";
+import { AutoMovieArchetypeSwing } from "../../templates/architecture/AutoMovieArchetypeSwing";
+import { AutoMovieArchetypeTrafficCone } from "../../templates/architecture/AutoMovieArchetypeTrafficCone";
+import { AutoMovieArchetypeValve } from "../../templates/architecture/AutoMovieArchetypeValve";
+import { AutoMovieArchetypeBook } from "../../templates/props/AutoMovieArchetypeBook";
+import { AutoMovieArchetypeCamera } from "../../templates/props/AutoMovieArchetypeCamera";
+import { AutoMovieArchetypeCargoPod } from "../../templates/props/AutoMovieArchetypeCargoPod";
+import { AutoMovieArchetypeChopsticks } from "../../templates/props/AutoMovieArchetypeChopsticks";
+import { AutoMovieArchetypeComb } from "../../templates/props/AutoMovieArchetypeComb";
+import { AutoMovieArchetypeCyclingHelmet } from "../../templates/props/AutoMovieArchetypeCyclingHelmet";
+import { AutoMovieArchetypeDiveMask } from "../../templates/props/AutoMovieArchetypeDiveMask";
+import { AutoMovieArchetypeHammock } from "../../templates/props/AutoMovieArchetypeHammock";
+import { AutoMovieArchetypeLaceUpShoe } from "../../templates/props/AutoMovieArchetypeLaceUpShoe";
+import { AutoMovieArchetypeLighter } from "../../templates/props/AutoMovieArchetypeLighter";
+import { AutoMovieArchetypePhone } from "../../templates/props/AutoMovieArchetypePhone";
+import { AutoMovieArchetypePlankCoffer } from "../../templates/props/AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetypePotteryWheel } from "../../templates/props/AutoMovieArchetypePotteryWheel";
+import { AutoMovieArchetypePourVessel } from "../../templates/props/AutoMovieArchetypePourVessel";
+import { AutoMovieArchetypeRadio } from "../../templates/props/AutoMovieArchetypeRadio";
+import { AutoMovieArchetypeRemote } from "../../templates/props/AutoMovieArchetypeRemote";
+import { AutoMovieArchetypeScenicBasket } from "../../templates/props/AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeScubaSet } from "../../templates/props/AutoMovieArchetypeScubaSet";
+import { AutoMovieArchetypeSculptingStand } from "../../templates/props/AutoMovieArchetypeSculptingStand";
+import { AutoMovieArchetypeSledgehammer } from "../../templates/props/AutoMovieArchetypeSledgehammer";
+import { AutoMovieArchetypeSqueezeTube } from "../../templates/props/AutoMovieArchetypeSqueezeTube";
+import { AutoMovieArchetypeStageBladeProp } from "../../templates/props/AutoMovieArchetypeStageBladeProp";
+import { AutoMovieArchetypeStageFittedCarrier } from "../../templates/props/AutoMovieArchetypeStageFittedCarrier";
+import { AutoMovieArchetypeStageFootwear } from "../../templates/props/AutoMovieArchetypeStageFootwear";
+import { AutoMovieArchetypeStageJacket } from "../../templates/props/AutoMovieArchetypeStageJacket";
+import { AutoMovieArchetypeStageWeaponProp } from "../../templates/props/AutoMovieArchetypeStageWeaponProp";
+import { AutoMovieArchetypeSwimFin } from "../../templates/props/AutoMovieArchetypeSwimFin";
+import { AutoMovieArchetypeTablet } from "../../templates/props/AutoMovieArchetypeTablet";
+import { AutoMovieArchetypeTabletopSocialProps } from "../../templates/props/AutoMovieArchetypeTabletopSocialProps";
+import { AutoMovieArchetypeWallClock } from "../../templates/props/household/AutoMovieArchetypeWallClock";
+import { AutoMovieArchetypeUmbrella } from "../../templates/props/household/AutoMovieArchetypeUmbrella";
+import { AutoMovieArchetypeZipperPouch } from "../../templates/props/AutoMovieArchetypeZipperPouch";
+
+type DetailOptions = Pick<IAutoMoviePartUse, "detail">;
 
 /** Public creators without dimension bands need a concrete specimen for both views. */
 export function fittingCaptureDetails(): Readonly<Record<string, {
-  create: (options: AutoMovieArchetypeDetail.IOptions) => IAutoMovieModelDeclaration;
+  create: (options: DetailOptions) => IAutoMoviePartUse;
 }>> {
+  const withSeed = (part: Parameters<typeof AutoMovieArchetypePart.use>[0], options: DetailOptions, seed?: number): IAutoMoviePartUse =>
+    AutoMovieArchetypePart.use(part, seed === undefined ? { ...options } : { ...options, seed });
+  const { mass: helmetKg, ...helmet } = AutoMovieArchetypeCyclingHelmet.REFERENCE;
+  const { mass: diveMaskKg, ...diveMask } = AutoMovieArchetypeDiveMask.REFERENCE;
+  const { mass: shoeKg, ...shoe } = AutoMovieArchetypeLaceUpShoe.REFERENCE;
+  const { mass: scubaKg, ...scuba } = AutoMovieArchetypeScubaSet.REFERENCE;
+  const { mass: sledgeKg, ...sledge } = AutoMovieArchetypeSledgehammer.REFERENCE.sledgehammer;
+  const { mass: foilKg, ...foil } = AutoMovieArchetypeStageBladeProp.REFERENCE.foil;
+  const { mass: stageShoeKg, ...stageShoe } = WEARABLE_INPUTS.stageFootwear;
+  const { mass: jacketKg, ...jacket } = JACKET_INPUTS;
+  const { mass: maceKg, ...mace } = AutoMovieArchetypeStageWeaponProp.REFERENCE.mace;
+  const { mass: finKg, ...fin } = AutoMovieArchetypeSwimFin.REFERENCE;
+  const { mass: cargoKg, ...cargo } = AutoMovieArchetypeCargoPod.REFERENCE;
+  const { mass: cofferKg, ...coffer } = AutoMovieArchetypePlankCoffer.REFERENCE;
+  const { mass: basketKg, ...basket } = AutoMovieArchetypeScenicBasket.REFERENCE;
+  const { mass: tubeKg, ...tube } = AutoMovieArchetypeSqueezeTube.REFERENCE;
+  const { mass: bookKg, ...book } = AutoMovieArchetypeBook.REFERENCE;
+  const { mass: combKg, ...comb } = AutoMovieArchetypeComb.REFERENCE;
+  const { mass: hammockKg, ...hammock } = AutoMovieArchetypeHammock.REFERENCE;
+  const { mass: standKg, ...stand } = AutoMovieArchetypeSculptingStand.REFERENCE;
+  const { mass: clockKg, ...clock } = AutoMovieArchetypeTabletopSocialProps.REFERENCE.chessClock;
+  const { mass: wallClockKg, ...wallClock } = AutoMovieArchetypeWallClock.REFERENCE;
+
   return {
     AutoMovieArchetypeSectionalDoor: {
-      create: (options) => SectionalDoor.create({ ...SectionalDoor.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeSectionalDoor.part({ ...AutoMovieArchetypeSectionalDoor.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeRobotArm: {
-      create: (options) => RobotArm.create({ ...RobotArm.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeRobotArm.part({ ...AutoMovieArchetypeRobotArm.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeBellFrame: {
-      create: (options) => BellFrame.create({ ...BellFrame.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeBellFrame.part({ ...AutoMovieArchetypeBellFrame.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeBin: {
-      create: (options) => Bin.create({ kind: "wheelieBin", ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeBin.part({ kind: "wheelieBin" }), options, 1),
     },
     AutoMovieArchetypeClimbingHold: {
-      create: (options) => ClimbingHold.create({ ...ClimbingHold.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeClimbingHold.part({ ...AutoMovieArchetypeClimbingHold.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeCrosstie: {
-      create: (options) => Crosstie.create({ ...Crosstie.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeCrosstie.part({ ...AutoMovieArchetypeCrosstie.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeCrowdBarrier: {
-      create: (options) => CrowdBarrier.create({ ...CrowdBarrier.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeCrowdBarrier.part({ ...AutoMovieArchetypeCrowdBarrier.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeDrawbridge: {
-      create: (options) => Drawbridge.create({ ...Drawbridge.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeDrawbridge.part({ ...AutoMovieArchetypeDrawbridge.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeLoadingTower: {
-      create: (options) => LoadingTower.create({ ...LoadingTower.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeLoadingTower.part({ ...AutoMovieArchetypeLoadingTower.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeRopeStanchions: {
-      create: (options) => RopeStanchions.create({ ...RopeStanchions.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeRopeStanchions.part({ ...AutoMovieArchetypeRopeStanchions.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeRoundabout: {
-      create: (options) => Roundabout.create({ ...Roundabout.REFERENCE, ...options }),
+      create: (options) => withSeed(AutoMovieArchetypeRoundabout.part({ ...AutoMovieArchetypeRoundabout.REFERENCE }), options),
     },
     AutoMovieArchetypeSeesaw: {
-      create: (options) => Seesaw.create({ ...Seesaw.REFERENCE, ...options }),
+      create: (options) => withSeed(AutoMovieArchetypeSeesaw.part({ ...AutoMovieArchetypeSeesaw.REFERENCE }), options),
     },
     AutoMovieArchetypeSwing: {
-      create: (options) => Swing.create({ ...Swing.REFERENCE, ...options }),
+      create: (options) => withSeed(AutoMovieArchetypeSwing.part({ ...AutoMovieArchetypeSwing.REFERENCE }), options),
     },
     AutoMovieArchetypeTrafficCone: {
-      create: (options) => TrafficCone.create({ model: "cone 18 in", ...TrafficCone.REFERENCE["cone 18 in"], ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeTrafficCone.part({ model: "cone 18 in", ...AutoMovieArchetypeTrafficCone.REFERENCE["cone 18 in"] }), options, 1),
     },
     AutoMovieArchetypeValve: {
-      create: (options) => Valve.create({ model: "4in", ...Valve.REFERENCE["4in"], ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeValve.part({ model: "4in", ...AutoMovieArchetypeValve.REFERENCE["4in"] }), options, 1),
     },
     AutoMovieArchetypeCyclingHelmet: {
-      create: (options) => CyclingHelmet.create({ ...CyclingHelmet.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeCyclingHelmet.part({ ...helmet, kg: helmetKg }), options, 1),
     },
     AutoMovieArchetypeDiveMask: {
-      create: (options) => DiveMask.create({ ...DiveMask.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeDiveMask.part({ ...diveMask, kg: diveMaskKg }), options, 1),
     },
     AutoMovieArchetypeLaceUpShoe: {
-      create: (options) => LaceUpShoe.create({ ...LaceUpShoe.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeLaceUpShoe.part({ ...shoe, kg: shoeKg }), options, 1),
     },
     AutoMovieArchetypeScubaSet: {
-      create: (options) => ScubaSet.create({ ...ScubaSet.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeScubaSet.part({ ...scuba, kg: scubaKg }), options, 1),
     },
     AutoMovieArchetypeSledgehammer: {
-      create: (options) => Sledgehammer.create({ kind: "sledgehammer", ...Sledgehammer.REFERENCE.sledgehammer, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeSledgehammer.part({ kind: "sledgehammer", ...sledge, kg: sledgeKg }), options, 1),
     },
     AutoMovieArchetypeStageBladeProp: {
-      create: (options) => StageBladeProp.create({ kind: "foil", ...StageBladeProp.REFERENCE.foil, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeStageBladeProp.part({ kind: "foil", ...foil, kg: foilKg }), options, 1),
     },
     AutoMovieArchetypeStageFittedCarrier: {
-      create: (options) => StageFittedCarrier.create({ display: 1.16, mass: 0.25, ...options }),
+      create: (options) => withSeed(AutoMovieArchetypeStageFittedCarrier.part({ display: 1.16, kg: 0.25 }), options),
     },
     AutoMovieArchetypeStageFootwear: {
-      create: (options) => StageFootwear.create({ kind: "shoe", ...WEARABLE_INPUTS.stageFootwear, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeStageFootwear.part({ kind: "shoe", ...stageShoe, kg: stageShoeKg }), options, 1),
     },
     AutoMovieArchetypeStageJacket: {
-      create: (options) => StageJacket.create({ ...JACKET_INPUTS, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeStageJacket.part({ ...jacket, kg: jacketKg }), options, 1),
     },
     AutoMovieArchetypeStageWeaponProp: {
-      create: (options) => StageWeaponProp.create({ kind: "mace", ...StageWeaponProp.REFERENCE.mace, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeStageWeaponProp.part({ kind: "mace", ...mace, kg: maceKg }), options, 1),
     },
     AutoMovieArchetypeSwimFin: {
-      create: (options) => SwimFin.create({ ...SwimFin.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeSwimFin.part({ ...fin, kg: finKg }), options, 1),
     },
     AutoMovieArchetypeCamera: {
-      create: (options) => Camera.create({ ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeCamera.part({}), options, 1),
     },
     AutoMovieArchetypePhone: {
-      create: (options) => Phone.create({ ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypePhone.part({}), options, 1),
     },
     AutoMovieArchetypeRadio: {
-      create: (options) => Radio.create({ ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeRadio.part({}), options, 1),
     },
     AutoMovieArchetypeRemote: {
-      create: (options) => Remote.create({ ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeRemote.part({}), options, 1),
     },
     AutoMovieArchetypeTablet: {
-      create: (options) => Tablet.create({ ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeTablet.part({}), options, 1),
     },
     AutoMovieArchetypeCargoPod: {
-      create: (options) => CargoPod.create({ ...CargoPod.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeCargoPod.part({ ...cargo, kg: cargoKg }), options, 1),
     },
     AutoMovieArchetypePlankCoffer: {
-      create: (options) => PlankCoffer.create({ ...PlankCoffer.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypePlankCoffer.part({ ...coffer, kg: cofferKg }), options, 1),
     },
     AutoMovieArchetypePourVessel: {
-      create: (options) => PourVessel.create({ kind: "pitcher", ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypePourVessel.part({ kind: "pitcher" }), options, 1),
     },
     AutoMovieArchetypeScenicBasket: {
-      create: (options) => ScenicBasket.create({ kind: "coilBasket", ...ScenicBasket.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeScenicBasket.part({ kind: "coilBasket", ...basket, kg: basketKg }), options, 1),
     },
     AutoMovieArchetypeSqueezeTube: {
-      create: (options) => SqueezeTube.create({ ...SqueezeTube.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeSqueezeTube.part({ ...tube, kg: tubeKg }), options, 1),
     },
     AutoMovieArchetypeZipperPouch: {
-      create: (options) => ZipperPouch.create({ ...options }),
+      create: (options) => withSeed(AutoMovieArchetypeZipperPouch.part({}), options),
     },
     AutoMovieArchetypeBook: {
-      create: (options) => Book.create({ ...Book.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeBook.part({ ...book, kg: bookKg }), options, 1),
     },
     AutoMovieArchetypeChopsticks: {
-      create: (options) => Chopsticks.create({ ...options }),
+      create: (options) => withSeed(AutoMovieArchetypeChopsticks.part({}), options),
     },
     AutoMovieArchetypeComb: {
-      create: (options) => Comb.create({ ...Comb.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeComb.part({ ...comb, kg: combKg }), options, 1),
     },
     AutoMovieArchetypeHammock: {
-      create: (options) => Hammock.create({ ...Hammock.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeHammock.part({ ...hammock, kg: hammockKg }), options, 1),
     },
     AutoMovieArchetypeLighter: {
-      create: (options) => Lighter.create({ model: "J26", ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeLighter.part({ model: "J26" }), options, 1),
     },
     AutoMovieArchetypePotteryWheel: {
-      create: (options) => PotteryWheel.create({ ...options }),
+      create: (options) => withSeed(AutoMovieArchetypePotteryWheel.part({}), options),
     },
     AutoMovieArchetypeSculptingStand: {
-      create: (options) => SculptingStand.create({ ...SculptingStand.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeSculptingStand.part({ ...stand, kg: standKg }), options, 1),
     },
     AutoMovieArchetypeTabletopSocialProps: {
-      create: (options) => TabletopSocialProps.create({ kind: "chessClock", ...TabletopSocialProps.REFERENCE.chessClock, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeTabletopSocialProps.part({ kind: "chessClock", ...clock, kg: clockKg }), options, 1),
     },
     AutoMovieArchetypeUmbrella: {
-      create: (options) => Umbrella.create({ ...Umbrella.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeUmbrella.part({ ...AutoMovieArchetypeUmbrella.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeWallClock: {
-      create: (options) => WallClock.create({ ...WallClock.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeWallClock.part({ ...wallClock, kg: wallClockKg }), options, 1),
     },
     AutoMovieArchetypeJellyfish: {
-      create: (options) => Jellyfish.create({ ...Jellyfish.REFERENCE, ...options }, 1),
+      create: (options) => withSeed(AutoMovieArchetypeJellyfish.part({ ...AutoMovieArchetypeJellyfish.REFERENCE }), options, 1),
     },
     AutoMovieArchetypeHalter: {
-      create: (options) => Halter.create({ ...Halter.REFERENCE, ...options }),
+      create: (options) => withSeed(AutoMovieArchetypeHalter.part({ ...AutoMovieArchetypeHalter.REFERENCE }), options),
     },
     AutoMovieArchetypeHobble: {
-      create: (options) => Hobble.create({ ...Hobble.REFERENCE, ...options }),
+      create: (options) => withSeed(AutoMovieArchetypeHobble.part({ ...AutoMovieArchetypeHobble.REFERENCE }), options),
     },
     AutoMovieArchetypeLungeWhip: {
-      create: (options) => LungeWhip.create({ ...options }),
+      create: (options) => withSeed(AutoMovieArchetypeLungeWhip.part({}), options),
     },
   };
 }

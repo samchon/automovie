@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -38,7 +38,7 @@ export function placeClinicalBones(
       () => true,
     );
     const turned: IAutoMovieQuaternion = order.reduce(
-      (turn, name) => Q.multiply(turn, Q.prepareAxisAngle(directionOf(name))(at[name])),
+      (turn, name) => AutoMovieGeometryQuaternion.multiply(turn, AutoMovieGeometryQuaternion.prepareAxisAngle(directionOf(name))(at[name])),
       rotation,
     );
     return { ...entry, rest: { ...rest, rotation: turned } };

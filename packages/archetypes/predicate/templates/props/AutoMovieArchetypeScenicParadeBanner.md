@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeScenicParadeBanner.ts#AutoMovieArchetypeScenicParadeBanner.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeScenicParadeBanner.part` delegates once to `src/internal/templates/props-equipment/hand-prop-parts/declareScenicParadeBannerPart.ts` with `params` and `REFERENCE`. `declareScenicParadeBannerPart` resolves `ownSizes` over `reference`, merges `params.colors` over `SCENIC_PARADE_BANNER_COLORS`, and computes pole, panel and seam offsets solely via symbolic `MEASURE` expressions. It declares `leftPole`, `rightPole` (`rodPiece`), and `panel` (`boxPiece` with `face` site), dressed via `dressPieces` with `SCENIC_POLE_DRESS`, and publishes `leftGrip`, `rightGrip`, `leftSeam` and `rightSeam` through `declareObjectPart`. Only when `params.sheet !== undefined` (`limp`) does it attach `yields: { type: "sheet", along: "x", ...params.sheet }` and `pins.rightSeam` to `panel`, add the `poleGap` slide move, and mount `rightPole`, `rightGrip` and `rightSeam` on `poleGap`. All helpers belong to `src/internal/templates/props-equipment/`, `@automovie/interface`, public primitives and public templates without cycles or cross-builder private imports. Inactive limp-sheet move and pins are omitted when rigid; no local solver, tolerance, random draw or store runs. Faulty values pass unchanged to the compiler and engine owners, which evaluate geometry, mass, slide motion, drape and clearance.
+
+- satisfied: true

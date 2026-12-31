@@ -1,4 +1,5 @@
 import type * as Compiler from "@automovie/compiler";
+import { types } from "node:util";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 
@@ -12,9 +13,10 @@ export function withCompiler<Value>(
   work: (compiler: Compiler.AutoMovieCompiler) => Value,
   observe: IMotionWorkload.ITrial["observe"],
 ): Value {
-  const compiler: Compiler.AutoMovieCompiler = new source.AutoMovieCompiler(
-    observe && { observe },
-  );
+  const compiler: Compiler.AutoMovieCompiler = new source.AutoMovieCompiler({
+    brands: types,
+    ...(observe && { observe }),
+  });
   try {
     return work(compiler);
   } finally {

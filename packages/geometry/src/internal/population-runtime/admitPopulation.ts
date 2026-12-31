@@ -31,7 +31,7 @@ export function admitPopulation(
   const say: TellPopulation = tell ?? refusePopulation;
   const room = admitPopulationRoom(population, routes, say, tell, prepared);
   const { count } = room;
-  if (!(count >= 1)) throw new RangeError(`${name} has no member to place.`);
+  if (count < 1) throw new RangeError(`${name} has no member to place.`);
 
   const prototypes = population.prototypes?.map((prototype, index) => {
     if (prototype.weight >= 0 && prototype.weight < Infinity) return prototype;

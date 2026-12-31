@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
@@ -14,10 +14,10 @@ import { placeFrame } from "./placeFrame";
 export function placeFrames(
   props: AutoMovieKinematicsFrameReading.IProps,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> {
-  const known = new Map<IAutoMovieResolvedFrame, {
+  const known = props.frames.length > 1 ? new Map<IAutoMovieResolvedFrame, {
     readonly value: AutoMovieKinematicsFrameReading.IPlaced;
     readonly warnings: readonly StagedFinding[];
-  }>();
+  }>() : undefined;
   const placed: AutoMovieKinematicsFrameReading.IPlaced[] = [];
   const warnings: StagedFinding[] = [];
   for (const [index, frame] of props.frames.entries()) {
@@ -26,13 +26,13 @@ export function placeFrames(
       ...one,
       segments: ["frames", index, ...one.segments],
     });
-    const before = known.get(frame);
+    const before = known?.get(frame);
     if (before) {
       placed.push(before.value);
       for (const warning of before.warnings) warnings.push(within(warning));
       continue;
     }
-    const found: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
+    const found: IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace> = placeFrame(
       props,
       frame,
       true,
@@ -54,7 +54,7 @@ export function placeFrames(
       at: { position, rotation },
       velocity: moveFrame(props.links, found.value),
     };
-    known.set(frame, { value: one, warnings: found.warnings ?? [] });
+    known?.set(frame, { value: one, warnings: found.warnings ?? [] });
     placed.push(one);
   }
   return {

@@ -2,42 +2,70 @@
 
 ## Use an installed model
 
-<!-- @reference Published @automovie/archetypes guide and installed model, motion and rendering declarations. -->
-
 Search `@automovie/archetypes` in the [installed SDK](../development/sdk.md) for families whose contact sites and joint travel serve the action. Keep known dimensions and options fixed across shots. Seed only permitted variation.
 
 ## Choose model detail
 
-<!-- @reference IAutoMoviePartUse.detail and IAutoMoviePartLeaf.drawing in @automovie/interface, AutoMovieArchetypeDetail.IOptions, AutoMovieArchetypeDetail.apply and the published construction skill in @automovie/archetypes. -->
-
-Stage the original surfaces at the default `"low"` detail. For shots that need drawn surfaces, set `detail: "high"` on the use of a part, or on the family if it declares a whole model and supports it. Keep the seed and dimensions. State a custom drawing as the `drawing` of its solid. For a whole model, supply the full list to `AutoMovieArchetypeDetail.apply(model, { detail: "high", drawings })`.
+Stage the original surfaces at `"low"` detail. Choose `"high"` for shots that need drawn surfaces. Keep the same seed and dimensions across both. Follow the [package's construction skill](../development/sdk.md#declarations) for detail inheritance, drawings and seams.
 
 [Measure](inspection.md#measures) clearance and contact through the same joint travel in both modes. Compare seeks into holds and back with continuous playback.
 
 ## Combine coverings
 
-<!-- @reference AutoMovieArchetypeDressing.layer and AutoMovieArchetypeDressing.draft in @automovie/archetypes and the published garments skill. -->
+Include coverings that affect the action in coarse staging. Follow the [package's garments skill](../development/sdk.md#declarations) for cuts, layers, fastening, supports, clearance and combined coverage.
 
-Include coverings that affect the action in coarse staging. Give each independently worn item its own cut and layer id with `AutoMovieArchetypeDressing.layer`. A sling over a coat can use `AutoMovieArchetypeDrape.draft` as its cut. List each wearer's layers from the skin outward in `AutoMovieArchetypeDressing.draft`.
-
-Follow the garments skill in `node_modules/@automovie/archetypes/AGENTS.md` to declare supports, openings and clearance. Request combined coverage on the dressing, naming the layer ids that may conceal each region. Check the whole dressing in every pose and fastening state shown. Verify each intended reveal stays visible.
+Check the whole dressing in every pose and fastening state shown. Verify coverage and the visibility of every intended reveal.
 
 ## Write a model
 
-<!-- @reference Published @automovie/archetypes package guide, AutoMovieArchetypePart, AutoMovieArchetypeSketch.loft and AutoMovieArchetypeGarment.draft. -->
-
-When no combination of installed variants serves the scene, compose the unlisted object, garment or other covering in the production. Follow the construction or garments skill in `node_modules/@automovie/archetypes/AGENTS.md`.
+If no combination of installed variants fits, compose the object or covering in the production under the [package's construction or garments skill](../development/sdk.md#declarations).
 
 1. Take dimensions and required views from the subject record. Identify contact sites, moving parts and travel from staged actions.
 2. Select parts under [coarse forms](coarse-forms.md) and part [representations](crafting/construction.md#representation) for commissioned detail.
-3. Use public primitives such as `AutoMovieArchetypePart.assemble` for an object of joined parts, `AutoMovieArchetypeSketch.loft` for a curved drawing of a solid or `AutoMovieArchetypeGarment.draft` for a cut assembled from cloth pieces. Keep unrelated families separate even if they share a primitive.
-4. Declare connections, joints, materials, contact sites and physical inputs. Leave calculations to the compiler.
-5. Vary a dimension or placement to verify form, support and contacts in context. [Test](../development/testing.md) and [inspect](inspection.md) the result.
+3. Compose the model and its scene uses through the package's public builders.
+4. In [tests](../development/testing.md), vary a dimension or placement to verify form, support and contacts. [Inspect](inspection.md) the result in context.
+
+| Form | Primitive |
+| --- | --- |
+| Object with joined parts | `AutoMovieArchetypePart.assemble` |
+| Curved drawing of a solid | `AutoMovieArchetypeSketch.loft` |
+| Garment cut from cloth pieces | `AutoMovieArchetypeGarmentDraft.draft` |
+
+## Public primitives
+
+Write `Measure.sum` as `AutoMovieArchetypeMeasure.sum` and expand the other short names the same way.
+
+| Primitive | Operations |
+| --- | --- |
+| `Measure` | `Measure.sum`, `difference`, `product`, `ratio`, `least`, `greatest` |
+| `Draw` | `Draw.limitPositive`, `limitCount`, `limitAngle` |
+| `LocalFrame` | `LocalFrame.mirrorSides` |
+| `Coupling` | `Coupling.follow`, `stroke`, `screw`, `gear`, `crank`, `swing`, `cam`, `step`, `brake`, `pin`, `hold`, `notch`, `push`, `pawl`, `release`, `unwind`, `freewheel` |
+| `Contact`, `Fit` | `Contact.of`; `Fit.pair` |
+| `Matter`, `Finish` | `Matter.weighed`, `shared`; `Finish.turned`, `ring`, `eased`, `edged`, `cut`, `plate`, `ribbed` |
+| `Outline`, `Plate`, `Block`, `Case` | `Outline.rectangle`, `oval`, `polygon`, `bore`; `Plate.part`, `between`; `Block.part`; `Case.open`, `around`, `flared`, `oval` |
+| `Bar`, `Hoop`, `Pull` | `Bar.straight`, `between`, `bent`; `Hoop.whole`, `arc`; `Pull.part` |
+| `Turned`, `Taper`, `Blade` | `Turned.solid`, `vessel`, `ball`; `Taper.oval`, `square`; `Blade.single`, `double` |
+| `Cord`, `Sheet`, `Net`, `Cushion` | `Cord.round`, `flat`; `Sheet.part`; `Net.part`; `Cushion.part` |
+| `Lamp`, `Filling`, `Stream` | `Lamp.part`; `Filling.part`; `Stream.part` |
+
+A primitive declares one solid or relation and takes matter and look separately. Pass draw expressions unchanged; do not calculate their values in the production.
+
+## Public templates
+
+| Template | Operations |
+| --- | --- |
+| `Frame`, `Posed`, `Course` | `Frame.part`, `Posed.part`, `Course.part` |
+| `Shell`, `Leaves`, `Slides` | `Shell.part`, `Leaves.part`, `Slides.part` |
+| `Rotor`, `Runner`, `KeyField` | `Rotor.part`, `Runner.part`, `KeyField.part` |
+| `HeldTool`, `Chain` | `HeldTool.part`; `Chain.arm`, `growth`, `bodyPlan`, `link` |
+| `Tether`, `Flex` | `Tether.part`; `Flex.between`, `from` |
+| `Skin` | `Skin.declare` |
+
+Slots accept `follows` and `locks` where the template takes a moving slot. A failed mount or missing contact is reported at the slot while the other slots stay.
 
 Declare anything taking a time, phase, speed or clock as an [action](../motion/custom-actions.md).
 
 ## Missing capability
 
-<!-- @reference Published @automovie/archetypes package guide and declaration boundary. -->
-
-Leave installed packages unchanged. Send the package owner minimal failing settings for valid inputs or the smallest required form for a missing SDK operation.
+For an [SDK repair](../development/sdk.md#sdk-repairs), isolate the failing settings or the simplest form requiring the missing operation.

@@ -1,5 +1,8 @@
+import type { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type { IAutoMovieSkinRig } from "@automovie/interface";
 import type * as THREE from "three";
+
+import type { IRigRest } from "./IRigRest";
 
 /**
  * The rig-side inputs one instance's rest-shape update needs: its live bones
@@ -9,6 +12,7 @@ import type * as THREE from "three";
 export interface IPreparedShapeRig {
   /** The rig that the instance was built from. */
   readonly rig: IAutoMovieSkinRig;
+  readonly rest: IRigRest;
 
   /** The instance's live bones by the id of their link. */
   readonly bones: ReadonlyMap<string, THREE.Bone>;
@@ -21,5 +25,9 @@ export interface IPreparedShapeRig {
   readonly skeletons: readonly THREE.Skeleton[];
 
   /** Let the instance be posed by the rig of another shape from now on. */
-  rebind(rig: IAutoMovieSkinRig): void;
+  rebind(
+    rig: IAutoMovieSkinRig,
+    poser: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser,
+    rest: IRigRest,
+  ): void;
 }

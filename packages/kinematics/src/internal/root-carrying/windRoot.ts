@@ -6,32 +6,39 @@ import {
 
 import type { ITurn } from "./ITurn";
 import type { IWindup } from "./IWindup";
+import { windProfile } from "./windProfile";
 
 /**
- * Add what winds the turning of a flight up and lets it run out to how a root is turned at a second.
+ * Add what winds the turning of a flight up and lets it run out to how a root is turned at a second,
+ * and ease away any residual borne angular acceleration at the unloaded flight edge.
  *
- * Each turns about one axis by the quintic that is at rest where it was at its far end and has the lacking speed
- * at the edge, with no acceleration at either. So it goes back at first, at most by 16/81 of what that speed does in its
- * time, and leaves the attitude at both ends.
+ * Both profiles share five uniform C² cubic pieces on `[0, 1]`, keeping the exact `16/81` peak
+ * windup excursion at `u = 2/3` while allowing Hermite attitude fitting to match zero contact
+ * torque at the unloaded flight edge.
  */
 export function windRoot(
   windups: readonly IWindup[],
   second: number,
   turn: ITurn,
 ): ITurn {
+  const { fromAxisAngleVector, multiply, rotateVector } = AutoMovieGeometryQuaternion;
+  const { addScaled, length: vecLength, scale } = AutoMovieGeometryVector3;
+  const radPerDeg: number = AutoMovieGeometryMath.radians(1);
   let { rotation, angular } = turn;
-  for (const { edge, sign, length, lack } of windups) {
+  for (const { edge, sign, length, lack, accel } of windups) {
     const u: number = 1 - (sign * (second - edge)) / length;
     if (u <= 0 || u > 1) continue;
-    const u2: number = u * u;
-    const way: number = -sign * length * u2 * u * (-4 + 7 * u - 3 * u2);
-    const speed: number = u2 * (-12 + 28 * u - 15 * u2);
-    const by = AutoMovieGeometryQuaternion.fromAxisAngleVector(
-      AutoMovieGeometryVector3.scale(lack, AutoMovieGeometryMath.radians(way)),
-    );
-    rotation = AutoMovieGeometryQuaternion.multiply(by, rotation);
-    angular =
-      AutoMovieGeometryVector3.addScaled(AutoMovieGeometryQuaternion.rotateVector(by, angular), lack, speed);
+    const { way, speed, easeWay, easeSpeed } = windProfile(u);
+    if (vecLength(lack) > 0) {
+      const by = fromAxisAngleVector(scale(lack, -sign * length * way * radPerDeg));
+      rotation = multiply(by, rotation);
+      angular = addScaled(rotateVector(by, angular), lack, speed);
+    }
+    if (vecLength(accel) > 0) {
+      const by = fromAxisAngleVector(scale(accel, length * length * easeWay * radPerDeg));
+      rotation = multiply(by, rotation);
+      angular = addScaled(rotateVector(by, angular), accel, sign * length * easeSpeed);
+    }
   }
   return { rotation, angular };
 }

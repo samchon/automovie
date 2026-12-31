@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieStagingGroup, IAutoMovieStagingPath, IAutoMovieStagingRotation, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingPath, IAutoMovieStagingRotation, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { at } from "../../../internal/statement/at";
@@ -18,7 +18,6 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { goesWay } from "./goesWay";
 import type { grooves } from "./grooves";
-import type { playRows } from "./playRows";
 import { handAt } from "./handAt";
 import { propAct } from "./propAct";
 
@@ -49,7 +48,7 @@ export namespace swimWay {
 
   /** Where the hips are at a second: metres ahead and below the surface, and how the body then lies. */
   export interface IMark {
-    readonly at: number;
+    readonly at: number | IAutoMovieInstantReference;
     readonly z?: number;
     readonly deep: number;
     readonly roll?: number;
@@ -58,7 +57,7 @@ export namespace swimWay {
 
   /** The way of the hips. */
   export function goes(lying: ILying, marks: readonly [IMark, IMark, ...IMark[]]): IAutoMovieStagingPath {
-    const [first, second, ...others] = marks.map(({ at: seconds, z = 0, deep, roll, pitch }): goesWay.IMark => ({ at: seconds, place: { x: 0, y: WATER - deep, z }, turned: turned(lying, roll, pitch) }));
+    const [first, second, ...others] = marks.map(({ at: when, z = 0, deep, roll, pitch }): goesWay.Mark => ({ at: when, place: { x: 0, y: WATER - deep, z }, turned: turned(lying, roll, pitch) }));
     return goesWay("a", { type: "world" }, [first!, second!, ...others]);
   }
 
@@ -88,8 +87,8 @@ export namespace swimWay {
     /** The places of the palms. */
     readonly rows: readonly [IStroke, ...IStroke[]];
 
-    /** Share of a cycle by which the right hand comes later than the left one. */
-    readonly later?: number;
+    /** Right palm in stroke order when the arms take turns. Otherwise both use the same rows. */
+    readonly right?: readonly [IStroke, ...IStroke[]];
 
     /** Joints of the legs, the trunk and the head over a cycle. The person begins with those of its share 0. */
     readonly moves: readonly grooves.IVoice[];
@@ -101,11 +100,11 @@ export namespace swimWay {
   }
 
   /** The act `swims` of the shipped template, and the way of the hips before it. */
-  export function swims({ lying, marks: [stood, begun, next, ...others], begins, seconds, count, rows, later = 0, moves }: ISwims): readonly [IAutoMovieStagingPath, IAutoMovieStagingGroup] {
-    const { course, pace } = goes(lying, [begun, next, ...others]);
+  export function swims({ lying, marks: [stood, begun, next, ...others], begins, seconds, count, rows, right = rows, moves }: ISwims): readonly [IAutoMovieStagingPath, IAutoMovieStagingGroup] {
+    const { course, pace } = goes(lying, [{ ...begun, at: at("swims/begin") }, next, ...others]);
     const arm = (side: AutoMovieBodySide): AutoMovieMotionPassage.IRepeat.IPart => ({
-      id: `${side} arm`, phase: 0, joints: [], contacts: [],
-      positions: sided(rows, side, later).map(({ place, share }, index) => ({
+      id: `${side} arm`, phase: 0, overlap: 0.2, joints: [], contacts: [],
+      positions: (side === "left" ? rows : right).map(({ share, ...place }, index) => ({
         name: `${side}${index}`, share, root: null, bends: [], named: [{ frame: onPart("a", `${side}Palm`), in: handAt(side, place), place: ORIGIN, spread: { distance: 0.03, angle: 30 } }],
       })),
     });
@@ -116,7 +115,7 @@ export namespace swimWay {
         strokes: {
           period: { least: seconds, most: seconds }, count,
           parts: [arm("left"), arm("right"), {
-            id: "body", phase: 0, positions: [], contacts: [],
+            id: "body", phase: 0, overlap: 0, positions: [], contacts: [],
             joints: moves.map(([first, second, ...later]) => {
               const key = ([share, shown]: grooves.IKey) => ({ share, values: valuesOf("a", shown) });
               return { body: "a", pace: { type: "keyed" }, keys: [key(first), key(second), ...later.map(key)] };
@@ -127,22 +126,16 @@ export namespace swimWay {
     ];
   }
 
-  /** Values that come so many times in a cycle. */
-  export function beats(count: number, [first, second, ...others]: grooves.IVoice): grooves.IVoice {
-    const beat = (index: number) => ([share, shown]: grooves.IKey): readonly [number, playRows.IShown] => [(index + share) / count, shown];
-    return [beat(0)(first), beat(0)(second), ...others.map(beat(0)), ...Array.from({ length: count - 1 }, (_, index) => [second, ...others].map(beat(index + 1))).flat()];
-  }
-
-  function sided(rows: readonly IStroke[], side: AutoMovieBodySide, later: number) {
-    return rows.map(({ share, ...place }) => ({ place, share: side === "left" ? share : share + later > 1 ? share + later - 1 : share + later })).sort((a, b) => a.share - b.share);
+  /** A key of the hip path on the clock of the strokes. */
+  export function stroke({ count }: ICycles, cycle: number, share: number): IAutoMovieInstantReference {
+    return { type: "between", from: at("swims/begin"), to: at("swims/end"), share: sum(cycle, share), of: count };
   }
 
   /** Both palms go round their places beside another act: the acts `left strokes` and `right strokes`. */
   export function strokes(rows: readonly [IStroke, ...IStroke[]], { begins, seconds, count }: ICycles): readonly IAutoMovieStagingGroup[] {
     return SIDES.map((side) => {
-      const own = sided(rows, side, 0);
-      const last: number = own.at(-1)!.share;
-      const [first, ...others] = own.map(({ place, share }, index) => ({
+      const last: number = rows.at(-1)!.share;
+      const [first, ...others] = rows.map(({ share, ...place }, index) => ({
         end: onPart("a", `${side}Palm`), target: handAt(side, place), share, hold: propAct.nearly(30),
         // It comes on from where the cycle before left it.
         sets: index === 0 ? last : null,
@@ -151,7 +144,7 @@ export namespace swimWay {
     });
   }
 
-  /** The moment at a share of a cycle, the first one being cycle 0. */
+  /** Expected sample time for an independent waterline or joint check, counting cycles from zero. */
   export function moment({ begins, seconds }: ICycles, cycle: number, share: number) {
     return at(STAGE_START.id, begins + (cycle + share) * seconds);
   }

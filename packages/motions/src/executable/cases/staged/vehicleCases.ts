@@ -15,8 +15,8 @@ import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
-import { goesOn } from "./goesOn";
+import { bodySeen } from "./bodySeen";
+import { companyCase } from "./companyCase";
 import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
 import { partModel } from "./partModel";
@@ -29,7 +29,7 @@ import { withJoints } from "./withJoints";
  * The body of a car leans and noses down because its table says so, and each wheel turns with the
  * way unless it is locked or spins. Metres, degrees and seconds are chosen.
  */
-export function vehicleCases(): readonly IStagedCase[] {
+export function vehicleCases(model = partModel.from): readonly IStagedCase[] {
   return [
     ...Object.entries(DRIVES).map(([name, row]) => movedCase(`vehicle-${name}`, [{ make: () => car("car"), ...row }])),
     // Each car starts a little after the one ahead of it and keeps its distance.
@@ -38,7 +38,7 @@ export function vehicleCases(): readonly IStagedCase[] {
       { make: () => car("slow"), rolls: WHEELS, marks: [{ at: 0 }, { at: 6, z: 48 }] },
       { make: () => car("fast", 0, -12), rolls: WHEELS, faces: "along", marks: [{ at: 0 }, { at: 1.5, x: 1.6, z: 20 }, { at: 2.5, x: 3.3, z: 35 }, { at: 4, x: 3.3, z: 57 }, { at: 5, x: 1.6, z: 73 }, { at: 6, z: 88 }] },
     ]),
-    towed(),
+    towed(model),
     movedCase("vehicle-cart-rolls-off", [{
       make: () => placeModel({ declaration: partModel("cart", AutoMovieArchetypeCart.part({ kind: "trolley", castor: "mm125" })), at: ORIGIN }), marks: [{ at: 0 }, { at: 1.5, z: 1.6 }, { at: 3, z: 2.4 }, { at: 4, z: 2.5 }],
     }]),
@@ -47,24 +47,25 @@ export function vehicleCases(): readonly IStagedCase[] {
       // The pin is drawn, and the arm flies up, goes past and swings to rest. The windlass stays, for the ropes are off.
       keys: { pin: [[0, 0], [0.4, 0], [0.6, 0.12]], arm: [[0, COCKED], [0.6, COCKED], [1.5, 70], [2.5, 55], [3.5, 65], [4.7, 60]], winch: [[0, WOUND], [5, WOUND]] },
     }]),
-    digs(),
+    ...digs(),
   ];
 }
 
 /** Only the way of the car ahead is stated. A stiff bar draws the other one, whose wheels roll along. */
-function towed(): IStagedCase {
+function towed(model: typeof partModel.from): IStagedCase {
   const [apart, far, lasts] = [8, 22, 8] as const;
-  const [tug, drawn] = [() => car("tug"), () => car("towed", 0, -apart)];
-  const alone: IStagedCase = movedCase("vehicle-towed", [{ make: tug, rolls: WHEELS, marks: [{ at: 0 }, { at: 1 }, { at: 4, z: 6 }, { at: lasts, z: far }] }]);
-  return goesOn(alone.name, alone, {
-    seconds: 0, things: () => [drawn()],
+  return companyCase.using("vehicle-towed", () => ({
+    tug: car("tug", 0, 0, model), drawn: car("towed", 0, -apart, model),
+  }), ({ tug, drawn }) => ({
+    seconds: lasts + 0.2, persons: [], things: () => [tug, drawn],
     does: () => [
+      ...thingMoves({ thing: tug, rolls: WHEELS, marks: [{ at: 0 }, { at: 1 }, { at: 4, z: 6 }, { at: lasts, z: far }] }),
       AutoMovieMotionTravel.tow({
-        id: "bar draws", location: here(), from: STAGE_START, by: levelOf(tug(), { z: -apart }), at: levelOf(drawn()), rolls: { on: GROUND_TOP, treads: WHEELS.map((wheel) => onPart("towed", `${wheel}#tread`)) }, lasts: null,
+        id: "bar draws", location: here(), from: STAGE_START, by: levelOf(tug, { z: -apart }), at: levelOf(drawn), rolls: { on: GROUND_TOP, treads: WHEELS.map((wheel) => onPart("towed", `${wheel}#tread`)) }, lasts: null,
       }),
-      seen.moved(onPart("towed"), STAGE_START.id, at(STAGE_START.id, lasts), { least: far - 0.1, most: far + 0.1 }, AXES.ahead),
+      bodySeen.moved(onPart("towed"), STAGE_START.id, at(STAGE_START.id, lasts), { least: far - 0.1, most: far + 0.1 }, AXES.ahead),
     ],
-  });
+  }));
 }
 
 /** Degrees of the arm that is wound down to its catch, and of the windlass, which has turned fifteen times as far. */
@@ -76,13 +77,13 @@ function trebuchet(): IPlacedModel {
   return withJoints(placeModel({ declaration: partModel("siegeEngine", AutoMovieArchetypeSiegeEngine.part({ kind: "trebuchet", cocked: -COCKED, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, kg: 6000 })), at: ORIGIN, fixed: true }), [{ of: "arm", value: COCKED }, { of: "winch", value: WOUND }]);
 }
 
-function car(id: string, x: number = 0, z: number = 0): IPlacedModel {
+function car(id: string, x: number = 0, z: number = 0, model = partModel.from): IPlacedModel {
   return placeModel({
-    declaration: partModel(id, AutoMovieArchetypeCar.part({
+    declaration: model(id, AutoMovieArchetypeCar.part, {
       kind: "sedan", drive: "left", cockpit: { transmission: "automatic", start: "button", parkingBrake: "lever" },
       steeringDiameter: 0.37, steeringAngle: 22, pedalTravel: 0.05, bonnetSwing: 52, recline: 28, bumpTravel: 0.075, droopTravel: 0.08, seatHeight: 0.28, hipAboveSeat: 0.0975,
       pedalPlane: 60, seatAft: 0.85, frontOverhang: 0.9, steeringRatio: 16, lockTurns: 2.4, bootSwing: 90, wheelDiameter: 0.632,
-    })), at: { x, y: 0, z },
+    }), at: { x, y: 0, z },
   });
 }
 
@@ -115,19 +116,31 @@ const DRIVES: Readonly<Record<string, Omit<movedCase.IRow, "make">>> = {
 };
 
 /** The bucket reaches out, digs in toward the tracks, is lifted, carried aside and emptied. */
-function digs(): IStagedCase {
-  const poses = DIG.map(({ at, swing, teeth }) => ({ at, swing, ...excavatorPose(...teeth) }));
-  const column = (joint: "swing" | "boom" | "stick" | "bucket") => poses.map((pose) => [pose.at, pose[joint]] as const);
-  return {
-    name: "vehicle-excavator-digs",
+function digs(): readonly IStagedCase[] {
+  const poses = DIG.map(({ swing, teeth }) => ({ swing, ...excavatorPose(...teeth) }));
+  const shown = (name: string, times: readonly number[]): IStagedCase => ({
+    name,
     stage: () => {
       const body = placeExcavator({ id: "excavator", at: ORIGIN, start: DIG[0]!.teeth });
+      const column = (joint: keyof typeof poses[number]) => poses.map((pose, i) => [times[i]!, pose[joint]] as const);
+      const lasts = times.at(-1)!;
       return {
-        seconds: DIG.at(-1)!.at + 0.2, bodies: [GROUND, body], declarations: [],
-        statements: thingMoves({ thing: { body }, marks: [{ at: 0 }], lasts: DIG.at(-1)!.at, keys: { swing: column("swing"), boom: column("boom"), stick: column("stick"), bucket: column("bucket") } }),
+        seconds: lasts + 0.2, bodies: [GROUND, body], declarations: [],
+        statements: [
+          ...thingMoves({ thing: { body }, marks: [{ at: 0 }], lasts, keys: { swing: column("swing"), boom: column("boom"), stick: column("stick"), bucket: column("bucket") } }),
+          // Between entry and exit at grade the teeth take a 15 to 20 cm bite of soil.
+          bodySeen.past(onPart("excavator", "teeth"), GROUND_TOP, AXES.down,
+            at(STAGE_START.id, (times[1]! + times[2]!) / 2), { least: 0.15, most: 0.2 }),
+        ],
       };
     },
-  };
+  });
+  return [
+    shown("vehicle-excavator-digs", DIG.map(({ at }) => at)),
+    // Shortest whole milliseconds for each centred ease from rest to rest.
+    // Boom, stick, bucket and swing acceleration bind first, then bucket speed.
+    shown("vehicle-excavator-rated-dig", [0, 2.545, 6.624, 13.119, 16.964, 25.182]),
+  ];
 }
 
 /** Where the teeth are: metres from the axis of the swing and above the ground, and the pitch of the bucket. */

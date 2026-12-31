@@ -37,6 +37,35 @@ function strike(isStated: boolean, work: (props: {
 }
 
 describe("A strike that shall send its target somewhere", (): void => {
+  test.each([16, 32])("%i impact queries read no more declarations until an input changes", (count) => {
+    playBlow({ law: { type: "solid" }, leaves: [4, 0, 0], more: [LANDS] }, (timed) => {
+      let reads = 0;
+      const staging = {
+        ...timed.staging,
+        statements: timed.staging.statements.map((row) => ({
+          ...row,
+          get statement() {
+            ++reads;
+            return row.statement;
+          },
+        })),
+      };
+      const original = { ...timed, staging };
+      const first = strikesAt(original);
+      const hit = first.get(1)![0]!;
+      assert.ok(hit.b.frame);
+      assert.ok(reads > 0);
+      reads = 0;
+      for (let i = 0; i < count; ++i) assert.deepEqual(strikesAt(original), first);
+      assert.equal(reads, 0);
+      const world = restateAim(original, hit.statement, ({ aim }) => ({
+        aim, in: { type: "fixed", body: -1, link: -1, site: -1, transform: TRIAL_ORIGIN },
+      }));
+      assert.equal(strikesAt(world).get(1)![0]!.b.frame, null);
+      assert.deepEqual(strikesAt(original), first);
+    });
+  });
+
   test("a world target takes the normal of the surfaces and leaves the end free", (): void => {
     playBlow({ law: { type: "solid" }, leaves: [4, 0, 0], more: [LANDS] }, (timed, pieces) => {
       const { statement } = strikesAt(timed).get(1)![0]!;

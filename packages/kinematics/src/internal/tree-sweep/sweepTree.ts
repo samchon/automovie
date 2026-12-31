@@ -15,7 +15,6 @@ import { writeDerivative } from "./writeDerivative";
 
 const PRODUCER: string = "AutoMovieKinematicsTreeSweep.sweep";
 const DEGREE: number = 180 / Math.PI;
-
 /**
  * Answer one request of the sweep: the frames and what was wanted beside them.
  *
@@ -26,9 +25,9 @@ const DEGREE: number = 180 / Math.PI;
 export function sweepTree(
   { rig, pose: stated, want, masses: known }: AutoMovieKinematicsTreeSweep.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> {
-  const warnings: StagedFinding[] = [];
+  let warnings: StagedFinding[] | null = null;
   if (want.velocities && !(stated.velocity && stated.rates))
-    warnings.push({
+    (warnings ??= []).push({
       ...stagedFinding(PRODUCER, {
         kind: "missing",
         segments: ["bodies", stated.body],
@@ -40,10 +39,12 @@ export function sweepTree(
       severity: "warning",
     });
   const wantVelocities: boolean = want.velocities === true;
-  const wantMass: boolean = want.mass === true;
-  const needPoseRates: boolean = wantVelocities || wantMass;
+  const wantMass: boolean = !!want.mass;
+  const action: boolean = want.mass === "action" || want.mass === "actionInertia";
+  const movingJoints: boolean = action && stated.rates !== null &&
+    stated.rates.some((rate, index) => rate !== 0 && rig.coordinates[index]!.link >= 0);
   const pose: IAutoMovieResolvedPose.IBody =
-    !needPoseRates || (stated.velocity !== null && stated.rates !== null)
+    !wantVelocities || stated.velocity !== null
       ? stated
       : {
           ...stated,
@@ -51,18 +52,19 @@ export function sweepTree(
             linear: { x: 0, y: 0, z: 0 },
             angular: { x: 0, y: 0, z: 0 },
           },
-          rates: stated.rates ?? new Float64Array(rig.coordinates.length),
         };
   const weighed: ReturnType<typeof weighLinks> | null = wantMass
     ? known
       ? { masses: known, findings: [] }
       : weighLinks(rig)
     : null;
-  if (weighed) warnings.push(...weighed.findings);
+  if (weighed !== null && weighed.findings.length > 0)
+    (warnings ??= []).push(...weighed.findings);
 
+  const linkCount: number = rig.links.length;
   let skip: Uint8Array | null = null;
   if (want.links && !wantMass) {
-    skip = new Uint8Array(rig.links.length).fill(1);
+    skip = new Uint8Array(linkCount).fill(1);
     const wantedLinks: Int32Array = want.links;
     for (let i: number = 0; i < wantedLinks.length; ++i) {
       for (
@@ -92,16 +94,24 @@ export function sweepTree(
     pose,
     skip,
     wantVelocities,
-    wantDerivs || wantMass,
+    wantDerivs || want.mass === true || movingJoints,
   );
   const { frames, velocities } = swept;
   if (velocities !== null) {
-    const linkCount: number = rig.links.length;
-    for (let link: number = 0; link < linkCount; ++link) {
-      const base: number = 6 * link;
-      velocities[base + 3] = velocities[base + 3]! * DEGREE;
-      velocities[base + 4] = velocities[base + 4]! * DEGREE;
-      velocities[base + 5] = velocities[base + 5]! * DEGREE;
+    if (skip === null) {
+      for (let base: number = 3, end: number = 6 * linkCount; base < end; base += 6) {
+        velocities[base] = velocities[base]! * DEGREE;
+        velocities[base + 1] = velocities[base + 1]! * DEGREE;
+        velocities[base + 2] = velocities[base + 2]! * DEGREE;
+      }
+    } else {
+      for (let link: number = 0; link < linkCount; ++link) {
+        if (skip[link]) continue;
+        const base: number = 6 * link;
+        velocities[base + 3] = velocities[base + 3]! * DEGREE;
+        velocities[base + 4] = velocities[base + 4]! * DEGREE;
+        velocities[base + 5] = velocities[base + 5]! * DEGREE;
+      }
     }
   }
   let derivatives: Float64Array[] | null = null;
@@ -111,34 +121,22 @@ export function sweepTree(
     for (let i: number = 0; i < dLen; ++i)
       derivatives[i] = writeDerivative(rig, swept, want.derivatives[i]!);
   }
-  let massRates: Float64Array | null = null;
-  if (weighed !== null && velocities !== null) {
-    const { linear, angular } = pose.velocity!;
-    const pRates: Float64Array = pose.rates!;
-    massRates = new Float64Array(6 + pRates.length);
-    massRates[0] = linear.x;
-    massRates[1] = linear.y;
-    massRates[2] = linear.z;
-    massRates[3] = angular.x ?? 0;
-    massRates[4] = angular.y ?? 0;
-    massRates[5] = angular.z ?? 0;
-    massRates.set(pRates, 6);
-  }
-  return {
-    success: true,
-    value: {
-      frames,
-      velocities,
-      derivatives,
-      mass: weighed && sweepMass(
-        rig,
-        swept,
-        AutoMoviePhysicsContentsWeighing.weigh({
-          rig, masses: weighed.masses, read: (coordinate) => pose.values[coordinate]!,
-        }),
-        massRates,
-      ),
-    },
-    ...(warnings.length > 0 && { warnings }),
+  const value: AutoMovieKinematicsTreeSweep.ISweep = {
+    frames,
+    velocities,
+    derivatives,
+    ...(weighed && want.mass ? sweepMass(
+      rig,
+      swept,
+      AutoMoviePhysicsContentsWeighing.weigh({
+        rig, masses: weighed.masses, read: (coordinate) => pose.values[coordinate]!,
+      }),
+      want.mass,
+      action || (want.mass === true && wantVelocities) ? pose : null,
+      movingJoints || (want.mass === true && wantVelocities) ? pose.rates : null,
+    ) : { mass: null }),
   };
+  return warnings === null
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }

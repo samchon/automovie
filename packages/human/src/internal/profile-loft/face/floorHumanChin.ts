@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -21,10 +21,13 @@ import type { IHumanChinFloor } from "./IHumanChinFloor";
  * throat may not reach the chin.
  *
  * @param eye Middle of the left eyeball, in millimetres.
+ * @param right Opposite joint when fitting a whole head. A single calibrated
+ *   eye already supplied by the landmark fit needs no second correction.
  */
 export function floorHumanChin(
   eye: AutoMovieVector3Tuple, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
   skeleton?: IHumanSkeletonLaw.IHead, points?: IHumanHeadLandmarks,
+  right?: AutoMovieVector3Tuple,
 ): IHumanChinFloor {
   const midline: IHumanHeadMidline | undefined = !skeleton || !points
     ? humanHeadMidlineOf(measures, head)
@@ -34,11 +37,16 @@ export function floorHumanChin(
   const resolvedPoints: IHumanHeadLandmarks = points ??
     humanHeadLandmarksOf(measures, head, resolvedSkeleton, midline);
   const { eyes: { left: { centre } } } = resolvedSkeleton;
+  // Use the same datum as layHumanHead. Unequal axial lengths change
+  // the depth of the pair even when the corneas are level.
+  const level = right ? (eye[1] + right[1]) / 2 : eye[1];
+  const ahead = right ? (eye[2] + right[2]) / 2 : eye[2];
+  const depth = right ? (centre[0] + resolvedSkeleton.eyes.right.centre[0]) / 2 : centre[0];
   const fall: number = (head.submentalInclination ?? SUBMENTAL) * Math.PI / 180;
   const menton: AutoMovieVector3Tuple = [
     0,
-    eye[1] + resolvedPoints.menton[1] - centre[1],
-    eye[2] + resolvedPoints.menton[0] - centre[0],
+    level + resolvedPoints.menton[1] - centre[1],
+    ahead + resolvedPoints.menton[0] - depth,
   ];
   const way: AutoMovieVector3Tuple = [
     0,
@@ -46,7 +54,7 @@ export function floorHumanChin(
     -AutoMovieGeometryMath.cos(fall),
   ];
   const shortest: number = SHORTEST * (resolvedPoints.menton[0] - resolvedPoints.tragion[0]);
-  return { menton, way, shortest, end: V.add(menton, V.scale(way, shortest)) };
+  return { menton, way, shortest, end: AutoMovieGeometrySolidVector.add(menton, AutoMovieGeometrySolidVector.scale(way, shortest)) };
 }
 /**
  * Degrees by which the skin under the chin falls below the Frankfort plane where the person states none, as the contract declares it.

@@ -1,8 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
+import type { AutoMovieArchetypeChopsticks } from "../models/props/household/AutoMovieArchetypeChopsticks";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -18,11 +19,11 @@ const STICK = ["length", "diameter", "hold", "gripLength", "mass"] as const;
 const KINDS: Readonly<
   Record<
     Kind,
-    Readonly<{ name: string; sticks: 1 | 2; sizes: readonly Dimension[] }>
+    Readonly<{ name: string; sizes: readonly Dimension[] }>
   >
 > = {
-  pair: { name: "chopsticks", sticks: 2, sizes: [...STICK, "spread"] },
-  single: { name: "chopstick", sticks: 1, sizes: STICK },
+  pair: { name: "chopsticks", sizes: [...STICK, "spread"] },
+  single: { name: "chopstick", sizes: STICK },
 };
 
 /**
@@ -38,12 +39,10 @@ export function createChopsticksArchetype(
   const { spread: opening, mass, ...stick } = CHOPSTICKS_SIZE;
   const colors = { ...CHOPSTICKS_COLORS, ...params.colors };
   const kind: Kind = params.kind ?? "pair";
-  const { name, sticks } = KINDS[kind];
-  const pair: boolean = sticks > 1;
+  const { name } = KINDS[kind];
+  const pair: boolean = kind === "pair";
   const fixed: Partial<Record<Dimension, number>> = {
     ...stick,
-    // The estimated mass is that of two sticks.
-    mass: (sticks / 2) * mass,
     ...(pair ? { spread: opening } : {}),
     ...params.fixed,
   };
@@ -91,7 +90,11 @@ export function createChopsticksArchetype(
         },
       ],
       undefined,
-      { hold: scaled<Dimension>(1 / 3, length) },
+      {
+        hold: scaled<Dimension>(quotient<never>(1, 3), length),
+        // The estimate weighs both sticks. A stated mass belongs to the chosen kind.
+        ...(fixed.mass === undefined ? { mass: scaled<Dimension>(pair ? 1 : 0.5, mass) } : {}),
+      },
     ),
     parts: [
       {

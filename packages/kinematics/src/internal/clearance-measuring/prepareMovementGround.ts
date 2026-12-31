@@ -18,11 +18,17 @@ import { preparePairGround } from "./preparePairGround";
  * was made of them, and a movement that is looked at twice is opened once.
  */
 export function prepareMovementGround(
-  { prepared, schedule, staging }: Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "schedule" | "staging"> &
+  { prepared, schedule, staging, meetings }: Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "schedule" | "staging" | "meetings"> &
     Partial<Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "prepared">>,
 ): IMovementGround {
+  // The writer only needs the bodies and their intervals for an independent
+  // movement. Keep the resolved clock, including every cut, and the meetings
+  // for pair selection. The source staging still identifies the shared ground.
+  const source = meetings === undefined
+    ? staging
+    : { ...staging, statements: meetings.map((number) => staging.statements[number]!) };
   const base: IWritingBase = prepareWriting(
-    staging,
+    source,
     schedule,
     schedule.seconds[1]!,
   );
@@ -50,7 +56,7 @@ export function prepareMovementGround(
   const open = (pieces: Entries): IMeasureContext => {
     if (last === undefined || last.pieces !== pieces)
       last =
-        { pieces, context: openContext({ staging, schedule, pieces }, kept) };
+        { pieces, context: openContext({ staging: source, schedule, pieces }, kept) };
     return last.context;
   };
   return {
@@ -60,7 +66,7 @@ export function prepareMovementGround(
     get pairs() {
       pairs ??= preparePairGround(last?.context ?? open([]), prepared?.rules ?? staging.bodies.map((
         { rig },
-      ) => findRigRules(rig)));
+      ) => findRigRules(rig)), meetings);
       return pairs;
     },
   };

@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
+import type { AutoMovieArchetypeWaterPoloBall } from "../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import { touching } from "../contact-surfaces/touching";
 import { WATER_POLO_BALL_COLOR } from "./WATER_POLO_BALL_COLOR";
 

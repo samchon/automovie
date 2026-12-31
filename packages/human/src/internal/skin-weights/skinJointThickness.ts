@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -21,7 +21,8 @@ import type {
  * @param ends The points through which a bone runs from its joint to its end, metres.
  * @param depth The way from a point to the skin along a direction, or `null` where the
  *   direction meets none.
- * @returns The joints with their thickness. The root turns against nothing and has none.
+ * @returns The joints with their thickness and with how the blend may widen away from them. The
+ *   root turns against nothing and has none.
  */
 export function skinJointThickness({ rest, parents, given, ends, depth }: {
   readonly rest: readonly IAutoMovieResolvedBone[];
@@ -36,31 +37,37 @@ export function skinJointThickness({ rest, parents, given, ends, depth }: {
   const turning: readonly IAutoMovieResolvedBone[] = rest.filter(
     ({ bone }) => !given.has(bone),
   );
+  const children = new Map<string, IAutoMovieVector3[]>();
+  for (const { bone, worldPosition } of turning) {
+    const parent = parents.get(bone);
+    if (parent === undefined || parent === null) continue;
+    const group = children.get(parent);
+    if (group) group.push(worldPosition);
+    else children.set(parent, [worldPosition]);
+  }
   return turning.flatMap(({ bone, worldPosition: at }): IJoint[] => {
     if ((parents.get(bone) ?? null) === null) return [];
     const radius: number | null = thicknessOf(bone, at);
-    return radius === null ? [] : [{ at, radius }];
+    return radius === null ? [] : [{ at, radius, growth: GROWTH }];
   });
 
   /** The mean way from the middle of a bone's segment to the skin around it. */
   function thicknessOf(bone: string, at: IAutoMovieVector3): number | null {
     const end: IAutoMovieVector3 | undefined = ends.get(bone)?.at(-1);
     const far: readonly IAutoMovieVector3[] = [
-      ...turning
-        .filter((one) => parents.get(one.bone) === bone)
-        .map((one) => one.worldPosition),
+      ...(children.get(bone) ?? []),
       ...(end === undefined ? [] : [end]),
     ];
     if (far.length === 0) return null;
-    const line: IAutoMovieVector3 = V.subtract(V.mean(far), at);
-    if (V.length(line) <= 0) return null;
-    const middle: IAutoMovieVector3 = V.addScaled(at, line, 0.5);
-    const across: IAutoMovieVector3 = V.normalize(
-      V.cross(line, leastAlong(line)),
+    const line: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.mean(far), at);
+    if (AutoMovieGeometryVector3.length(line) <= 0) return null;
+    const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(at, line, 0.5);
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.cross(line, leastAlong(line)),
     );
-    const beside: IAutoMovieVector3 = V.normalize(V.cross(line, across));
+    const beside: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(line, across));
     const ways: readonly number[] = [across, beside]
-      .flatMap((way) => [depth(middle, way), depth(middle, V.scale(way, -1))])
+      .flatMap((way) => [depth(middle, way), depth(middle, AutoMovieGeometryVector3.scale(way, -1))])
       .filter((way): way is number => way !== null && way > 0);
     return ways.length === 0
       ? null
@@ -83,4 +90,11 @@ function leastAlong({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
 interface IJoint {
   readonly at: IAutoMovieVector3;
   readonly radius: number;
+  readonly growth: number;
 }
+
+/**
+ * How much wider the blend may get for each metre from a joint. Own: at one quarter, the share
+ * of a limb falls to a fifth of itself within twice the thickness of the limb.
+ */
+const GROWTH: number = 0.25;

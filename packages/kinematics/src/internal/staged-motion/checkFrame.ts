@@ -12,9 +12,10 @@ export function checkFrame(
   frame: IAutoMovieResolvedFrame,
   segments: readonly (string | number)[],
   report: ReportDamage,
-  ancestors: Set<IAutoMovieResolvedFrame> = new Set(),
+  ancestors?: Set<IAutoMovieResolvedFrame>,
 ): void {
   if (frame.type === "derived") {
+    ancestors ??= new Set();
     if (ancestors.has(frame)) {
       report(segments, frame.rule.type, "An acyclic derived frame reference");
       return;

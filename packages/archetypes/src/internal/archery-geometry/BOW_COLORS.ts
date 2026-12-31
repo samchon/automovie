@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import type { AutoMovieArchetypeBow } from "../models/weapons/AutoMovieArchetypeBow";
 
 /** Authored colors of the bows' parts, which its author may replace. */
 export const BOW_COLORS: Readonly<

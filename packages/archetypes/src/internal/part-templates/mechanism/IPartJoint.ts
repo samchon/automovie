@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAxis } from "@automovie/interface";
 
+import type { IPartTravel } from "../IPartTravel";
 import type { PartPoint } from "./PartPoint";
 import type { PartTurn } from "./PartTurn";
 
@@ -10,4 +11,7 @@ export interface IPartJoint extends Pick<IAutoMoviePartAxis, "type" | "range" | 
 
   /** Turns `+Y` into the axis: a hinge turns about it, and a slide goes along it. */
   readonly turn: PartTurn;
+
+  /** The choice that decides whether it moves. Absent, it always does. */
+  readonly travel?: IPartTravel;
 }

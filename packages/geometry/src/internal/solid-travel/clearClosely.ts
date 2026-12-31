@@ -5,15 +5,15 @@ import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { representableBinary64 } from "../binary64/representableBinary64";
 import {
   MOTION_KEY_ZERO,
-  addMotionKeyFractions as add,
-  compareMotionKeyFractions as compare,
-  makeMotionKeyFraction as ratio,
-  multiplyMotionKeyFractions as multiply,
-  roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale,
-  sqrtMotionKeyFraction as sqrt,
-  subtractMotionKeyFractions as subtract,
-  toMotionKeyFraction as fraction,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  makeMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  scaleMotionKeyFraction,
+  sqrtMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { integerSqrt } from "../exact-polynomials/motionKeyFraction/integerSqrt";
@@ -61,13 +61,13 @@ export function clearClosely(
   const a: IAutoMovieRigidTransform = first.place(from);
   const b: IAutoMovieRigidTransform = second.place(from);
   const apart: Vector = apartAt(from);
-  const [x, y, z]: number[] = apart.map((value) => round(value));
+  const [x, y, z]: number[] = apart.map((value) => roundMotionKeyFraction(value));
   if (![x!, y!, z!].every(representableBinary64)) return from;
   if (!readFacing(own, a.rotation, other, b.rotation, { x: x!, y: y!, z: z! }, work, out)) return from;
   const facing: number[] = [out.normal.x, out.normal.y, out.normal.z];
   if (!facing.every(representableBinary64)) return from;
-  const normal: Vector = facing.map(fraction);
-  const back: Vector = normal.map((value) => scale(value, -1n));
+  const normal: Vector = facing.map(toMotionKeyFraction);
+  const back: Vector = normal.map((value) => scaleMotionKeyFraction(value, -1n));
   const length: IMotionKeyFraction = rootAbove(dot(normal, normal));
   const endA: IEnd | null = endOf(own, a, normal);
   const endB: IEnd | null = endOf(other, b, back);
@@ -76,10 +76,10 @@ export function clearClosely(
   const around: IMotionKeyFraction = [
     own.body.cores?.[0]?.radius ?? 0, other.body.cores?.[0]?.radius ?? 0, own.body.spread, other.body.spread,
     arcError(a.rotation, own.reach), arcError(b.rotation, other.reach), margin,
-  ].reduce((sum, value) => add(sum, fraction(value)), MOTION_KEY_ZERO);
-  const discs: IMotionKeyFraction = add(discOf(own, endA), discOf(other, endB));
-  const spare: number = round(subtract(subtract(subtract(dot(normal, apart), endA.along), endB.along),
-    add(multiply(around, length), discs)), -1);
+  ].reduce((sum, value) => addMotionKeyFractions(sum, toMotionKeyFraction(value)), MOTION_KEY_ZERO);
+  const discs: IMotionKeyFraction = addMotionKeyFractions(discOf(own, endA), discOf(other, endB));
+  const spare: number = roundMotionKeyFraction(subtractMotionKeyFractions(subtractMotionKeyFractions(subtractMotionKeyFractions(dot(normal, apart), endA.along), endB.along),
+    addMotionKeyFractions(multiplyMotionKeyFractions(around, length), discs)), -1);
   if (!(spare > 0 && spare < Infinity)) return from;
   const [turnA, turnB]: readonly [Float64Array, Float64Array] = [new Float64Array(3), new Float64Array(3)];
   let best: number = from;
@@ -102,15 +102,25 @@ export function clearClosely(
     const thenA: IEnd | null = angleA === 0 ? nowA : endOf(own, a, turned(normal, turnA));
     const thenB: IEnd | null = angleB === 0 ? nowB : endOf(other, b, turned(back, turnB));
     if (!thenA || !thenB) return from;
-    const shift: IMotionKeyFraction = dot(normal, apartAt(until).map((value, i) => subtract(value, apart[i]!)));
-    const moved: number = round(subtract(subtract(shift, subtract(thenA.along, nowA.along)), subtract(thenB.along, nowB.along)), -1);
+    const shift: IMotionKeyFraction = dot(normal, apartAt(until).map((value, i) => subtractMotionKeyFractions(value, apart[i]!)));
+    const moved: number = roundMotionKeyFraction(subtractMotionKeyFractions(subtractMotionKeyFractions(shift, subtractMotionKeyFractions(thenA.along, nowA.along)), subtractMotionKeyFractions(thenB.along, nowB.along)), -1);
     const lost: number = growth(own, nowA, thenA) + growth(other, nowB, thenB) + 2 * (offA * sizeA + offB * sizeB);
     const change: number = moved - lost - SLACK * (Math.abs(moved) + Math.abs(lost));
     // The sphere around each corner grows with the square of the turn like the corner itself, and both lie within the size.
     const bend: number = (1 + SLACK) * (angleA * angleA * sizeA + angleB * angleB * sizeB) / 2;
     if (holds(1)) return until;
-    const root: number = Math.sqrt(change * change + 4 * bend * spare);
-    const share: number = change > 0 ? (change + root) / (2 * bend) : (2 * spare) / (root - change);
+    let share: number;
+    if (bend === 0) {
+      if (change >= 0) return from;
+      share = spare / -change;
+    } else {
+      const scale: number = Math.max(Math.abs(change), bend, spare);
+      const sc: number = change / scale;
+      const sb: number = bend / scale;
+      const ss: number = spare / scale;
+      const root: number = Math.sqrt(sc * sc + 4 * sb * ss);
+      share = sc > 0 ? (sc + root) / (2 * sb) : (2 * ss) / (root - sc);
+    }
     const reached: number = from + share * SHORT * (until - from);
     if (!(reached > from && reached < until)) return from;
     // Where the step is only some ticks long, rounding it up can pass the root.
@@ -133,7 +143,7 @@ export function clearClosely(
 
   function apartAt(time: number): Vector {
     const one: Vector = linearCentre(first, ORIGIN, time, time)![0];
-    return linearCentre(second, ORIGIN, time, time)![0].map((value, i) => subtract(value, one[i]!));
+    return linearCentre(second, ORIGIN, time, time)![0].map((value, i) => subtractMotionKeyFractions(value, one[i]!));
   }
 }
 
@@ -142,44 +152,44 @@ function endOf(solid: ITraveller.ISolid, { rotation }: IAutoMovieRigidTransform,
   let axes: Vector = rotateFractions(rotation, direction, true);
   if (solid.source.kind !== "terrain") {
     const { position, rotation: local } = solid.source.transform;
-    along = dot(axes, [position.x, position.y, position.z].map(fraction));
+    along = dot(axes, [position.x, position.y, position.z].map(toMotionKeyFraction));
     axes = rotateFractions(local, axes, true);
   }
   const { body } = solid;
   if (body.floor !== null && axes[1]!.numerator < 0n) return null;
-  const [x, y, z]: number[] = axes.map((value) => round(value));
+  const [x, y, z]: number[] = axes.map((value) => roundMotionKeyFraction(value));
   const near: number[] = [];
   const size: number = body.reach + Math.abs(body.centre[0]!) + Math.abs(body.centre[1]!) + Math.abs(body.centre[2]!);
   farthestCorner(body, x!, y!, z!, near, SLACK * size);
   const points: Float64Array = body.cores?.[0]?.vertices ?? body.corners;
   let most: IMotionKeyFraction | undefined;
   for (const at of near) {
-    const height: IMotionKeyFraction = dot(axes, [points[at]!, points[at + 1]!, points[at + 2]!].map(fraction));
-    if (!most || compare(height, most) > 0) most = height;
+    const height: IMotionKeyFraction = dot(axes, [points[at]!, points[at + 1]!, points[at + 2]!].map(toMotionKeyFraction));
+    if (!most || compareMotionKeyFractions(height, most) > 0) most = height;
   }
   return most ? {
-    along: add(along, most),
-    across: solid.source.kind === "cylinder" ? add(multiply(axes[0]!, axes[0]!), multiply(axes[2]!, axes[2]!)) : MOTION_KEY_ZERO,
+    along: addMotionKeyFractions(along, most),
+    across: solid.source.kind === "cylinder" ? addMotionKeyFractions(multiplyMotionKeyFractions(axes[0]!, axes[0]!), multiplyMotionKeyFractions(axes[2]!, axes[2]!)) : MOTION_KEY_ZERO,
   } : null;
 }
 
 function discOf({ source }: ITraveller.ISolid, { across }: IEnd): IMotionKeyFraction {
-  return source.kind === "cylinder" ? multiply(fraction(source.radius), rootAbove(across)) : MOTION_KEY_ZERO;
+  return source.kind === "cylinder" ? multiplyMotionKeyFractions(toMotionKeyFraction(source.radius), rootAbove(across)) : MOTION_KEY_ZERO;
 }
 
 /** Metres by which the end of a disc moves on. The difference of the squares is exact, so the root loses nothing. */
 function growth({ source }: ITraveller.ISolid, now: IEnd, then: IEnd): number {
   if (source.kind !== "cylinder") return 0;
-  const more: number = round(subtract(then.across, now.across), 1);
-  return more === 0 ? 0 : (source.radius * more) / (sqrt(then.across, 0) + sqrt(now.across, 0));
+  const more: number = roundMotionKeyFraction(subtractMotionKeyFractions(then.across, now.across), 1);
+  return more === 0 ? 0 : (source.radius * more) / (sqrtMotionKeyFraction(then.across, 0) + sqrtMotionKeyFraction(now.across, 0));
 }
 
 /** The direction n + n × w in which the far end of a turn is the end of the solid as it stands. */
 function turned(direction: Vector, turn: Float64Array): Vector {
-  const w: Vector = Array.from(turn, fraction);
+  const w: Vector = Array.from(turn, toMotionKeyFraction);
   return direction.map((value, i) => {
     const [j, k]: readonly [number, number] = [(i + 1) % 3, (i + 2) % 3];
-    return add(value, subtract(multiply(direction[j]!, w[k]!), multiply(direction[k]!, w[j]!)));
+    return addMotionKeyFractions(value, subtractMotionKeyFractions(multiplyMotionKeyFractions(direction[j]!, w[k]!), multiplyMotionKeyFractions(direction[k]!, w[j]!)));
   });
 }
 
@@ -189,7 +199,7 @@ function turned(direction: Vector, turn: Float64Array): Vector {
  */
 function rootAbove({ numerator, denominator }: IMotionKeyFraction): IMotionKeyFraction {
   return numerator === 0n ? MOTION_KEY_ZERO
-    : ratio(integerSqrt((numerator * denominator) << 256n) + 1n, denominator << 128n);
+    : makeMotionKeyFraction(integerSqrt((numerator * denominator) << 256n) + 1n, denominator << 128n);
 }
 
 function angleOf([x, y, z]: Float64Array): number {
@@ -197,7 +207,7 @@ function angleOf([x, y, z]: Float64Array): number {
 }
 
 function dot(a: Vector, b: Vector): IMotionKeyFraction {
-  return a.reduce((sum, value, i) => add(sum, multiply(value, b[i]!)), MOTION_KEY_ZERO);
+  return a.reduce((sum, value, i) => addMotionKeyFractions(sum, multiplyMotionKeyFractions(value, b[i]!)), MOTION_KEY_ZERO);
 }
 
 const ORIGIN = { x: 0, y: 0, z: 0 };

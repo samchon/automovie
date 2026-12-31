@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ImportFault } from "../../fault/ImportFault";
 import { readAccessor } from "./readAccessor";
 
 /** Opens one accessor over little-endian bytes, whose views the case declares. */
@@ -42,6 +43,49 @@ describe("readAccessor", (): void => {
         [{ buffer: 0, byteLength: 36, byteStride: 16 }],
       ),
       [1, 2, 3, 4],
+    );
+  });
+
+  test("decodes into the caller's array, allocated once at its full length", (): void => {
+    const lengths: number[] = [];
+    const values: Float32Array = readAccessor(
+      {
+        accessors: [{ bufferView: 0, componentType: 5121, count: 2, type: "VEC2" }],
+        bufferViews: [{ buffer: 0, byteLength: 4 }],
+        payloads: [new Uint8Array([1, 2, 3, 4])],
+      },
+      0,
+      (length: number): Float32Array => {
+        lengths.push(length);
+        return new Float32Array(length);
+      },
+    );
+    assert.deepEqual(values, Float32Array.of(1, 2, 3, 4));
+    assert.deepEqual(lengths, [4]);
+  });
+
+  test("names the accessor whose count no array can hold", (): void => {
+    assert.throws(
+      (): unknown => read(new Uint8Array(0), { componentType: 5126, count: 2 ** 40, type: "VEC3" }, []),
+      (error: unknown): boolean =>
+        error instanceof ImportFault &&
+        error.path === "accessors[0]" &&
+        error.reason === "Its 1099511627776 elements of 3 numbers do not fit in memory.",
+    );
+  });
+
+  test("passes on an allocation error that is not a matter of size", (): void => {
+    const broken: Error = new Error("broken allocator");
+    assert.throws(
+      (): unknown =>
+        readAccessor(
+          { accessors: [{ componentType: 5126, count: 1, type: "SCALAR" }], bufferViews: [], payloads: [] },
+          0,
+          (): Float32Array => {
+            throw broken;
+          },
+        ),
+      (error: unknown): boolean => error === broken,
     );
   });
 

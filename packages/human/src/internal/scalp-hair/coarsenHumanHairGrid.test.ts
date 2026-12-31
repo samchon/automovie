@@ -29,3 +29,49 @@ test("a wide patch fades at the border and sees nothing beyond it", (): void => 
   assert.equal(even(15.5, 7, 7, 4), 0);
   assert.equal(even(7, -3, 7, 1), 0);
 });
+
+test("empty interpolation cubes need no density reads after preparation", (): void => {
+  const data = fill((x, y, z) => x === 8 && y === 6 && z === 10 ? 1 : 0);
+  let reads: number = 0;
+  const sample = coarsenHumanHairGrid(new Proxy(data, {
+    get(target, property) {
+      if (typeof property === "string" && /^\d+$/u.test(property)) ++reads;
+      return Reflect.get(target, property);
+    },
+  }), SIZE);
+  assert.equal(reads, data.length);
+  reads = 0;
+  for (const x of [0, 1.5, 6.9, 9, 14.5]) assert.equal(sample(x, 6, 10, 0), 0);
+  assert.equal(reads, 0);
+  for (const x of [7.5, 8.5])
+    for (const y of [5.5, 6.5])
+      for (const z of [9.5, 10.5]) assert.equal(sample(x, y, z, 0), 0.125);
+  assert.ok(reads > 0);
+});
+
+test("narrow reads keep the prepared grid strides and the original corner order", (): void => {
+  let reads: number = 0;
+  const size = new Proxy(SIZE, {
+    get(target, property) {
+      if (property === "0" || property === "1" || property === "2") ++reads;
+      return Reflect.get(target, property);
+    },
+  });
+  const data = fill((x, y, z) => (x + 2 * y + 3 * z) % 7 / 7);
+  const sample = coarsenHumanHairGrid(data, size);
+  assert.ok(reads <= 3);
+  reads = 0;
+  for (const x of [-0.49, 0, 0.1, 5.2, 14.9, 15, 15.49]) {
+    const a: number = Math.min(15, Math.max(0, x + 0.5 - 0.5));
+    const i: number = Math.floor(a);
+    let expected: number = 0;
+    for (const k of [0, 1])
+      for (const j of [0, 1])
+        for (const h of [0, 1]) {
+          const share = (h ? a - i : 1 - a + i) * (j ? 0.25 : 0.75) * (k ? 0.75 : 0.25);
+          if (share > 0) expected += share * data[i + h + 16 * (j + 16 * k)]!;
+        }
+    assert.equal(sample(x, 0.25, 0.75, 0), expected);
+  }
+  assert.equal(reads, 0);
+});

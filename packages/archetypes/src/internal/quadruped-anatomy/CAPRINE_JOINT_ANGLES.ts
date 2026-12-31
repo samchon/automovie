@@ -1,3 +1,6 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
 
 /**
@@ -31,27 +34,27 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
 export const CAPRINE_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
   shoulder: {
     side: "caudal",
-    flexion: 62.5 - 2 * 8.54,
-    extension: 137 + 2 * 17.12,
+    flexion: difference<never>(62.5, scaled(2, 8.54)),
+    extension: sum<never>(137, scaled(2, 17.12)),
   },
   elbow: {
     side: "cranial",
-    flexion: 26.4 - 2 * 7.76,
-    extension: 148.07 + 2 * 14.59,
+    flexion: difference<never>(26.4, scaled(2, 7.76)),
+    extension: sum<never>(148.07, scaled(2, 14.59)),
   },
   carpus: {
     side: "caudal",
-    flexion: 21.43 - 2 * 3.67,
-    extension: 167.73 + 2 * 10.84,
+    flexion: difference<never>(21.43, scaled(2, 3.67)),
+    extension: sum<never>(167.73, scaled(2, 10.84)),
   },
   stifle: {
     side: "caudal",
-    flexion: 28.23 - 2 * 5.65,
-    extension: 149.07 + 2 * 18.46,
+    flexion: difference<never>(28.23, scaled(2, 5.65)),
+    extension: sum<never>(149.07, scaled(2, 18.46)),
   },
   tarsus: {
     side: "cranial",
-    flexion: 27.33 - 2 * 7.71,
-    extension: 162.27 + 2 * 11.87,
+    flexion: difference<never>(27.33, scaled(2, 7.71)),
+    extension: sum<never>(162.27, scaled(2, 11.87)),
   },
 };

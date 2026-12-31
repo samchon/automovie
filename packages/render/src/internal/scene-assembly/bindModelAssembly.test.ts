@@ -5,6 +5,7 @@ import * as THREE from "three";
 
 import { readCollisionAssemblyContacts } from "../collision-inspection/readCollisionAssemblyContacts";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { createCollisionPrismGeometry } from "../test/render/createCollisionPrismGeometry";
 import type { IModelAssembly } from "./IModelAssembly";
 import { bindModelAssembly } from "./bindModelAssembly";
 
@@ -100,6 +101,49 @@ test("another copy takes the contacts and the overlaps of the first without comp
     [[...second.parts.values()].map(({ uuid }) => uuid).sort().join("|")],
   );
   assert.deepEqual(readDrawFaults(second.group).map(({ code }) => code), ["parts-overlap"]);
+});
+
+test("parts that fill the same room are told although no edge of one goes into the other", (): void => {
+  const codes = (
+    first: THREE.BufferGeometry,
+    second: THREE.BufferGeometry,
+    x: number = 0,
+    away: number = 0,
+  ): string[] => {
+    const group: THREE.Group = new THREE.Group();
+    const parts: Map<string, THREE.Object3D> = new Map();
+    for (const [id, geometry, at] of [["left", first, 0], ["right", second, x]] as const) {
+      const part: THREE.Mesh = new THREE.Mesh(geometry);
+      part.position.x = away + at;
+      group.add(part);
+      parts.set(id, part);
+    }
+    const { contacts } = bindModelAssembly({ id: "pair", parts: [], materials: [], outputs: [] }, group, parts);
+    // A pair that touches as built stays exempt from later checks, however deep it is told to lie.
+    assert.equal(contacts.length, x > 2 ? 0 : 1);
+    return readDrawFaults(group).map(({ code }) => code);
+  };
+  const bar = createCollisionPrismGeometry;
+  const around: THREE.BufferGeometry = new THREE.BoxGeometry(2, 1, 1).translate(1, 0.5, 0.5);
+  for (const [first, second, x] of [
+    [around, around.clone(), 0],
+    [bar(0, 2), bar(0, 2), 0],
+    [bar(0, 2), bar(0, 2), 1],
+    [around, bar(0, 2), 0],
+  ] as const)
+    assert.deepEqual(codes(first, second, x), ["parts-overlap"]);
+  for (const [first, second, x] of [
+    [bar(0, 2), bar(0, 2, "above"), 0],
+    [bar(0, 2), bar(0, 2), 2],
+    [bar(0, 2), bar(0, 2), 2.5],
+    // A sheet holds no room, so it only touches the box on which it lies.
+    [around, new THREE.PlaneGeometry(1, 1).translate(1, 0.5, 1), 0],
+  ] as const)
+    assert.deepEqual(codes(first, second, x), []);
+  // Ten thousand kilometres away the numbers are too coarse to tell a touch from a room beyond the
+  // tolerance, and still tell one of decimetres.
+  assert.deepEqual(codes(bar(0, 2), bar(0, 2, "above"), 0, 1e7), ["parts-undecided"]);
+  assert.deepEqual(codes(bar(0, 2), bar(0, 2), 0, 1e7), ["parts-overlap"]);
 });
 
 test("a part that nobody sees overlaps nothing", (): void => {

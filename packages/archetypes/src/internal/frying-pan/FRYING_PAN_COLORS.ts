@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
+import type { AutoMovieArchetypeFryingPan } from "../models/props/household/AutoMovieArchetypeFryingPan";
 
 /** Authored colors of a pan; none was matched to a product. */
 export const FRYING_PAN_COLORS: Readonly<

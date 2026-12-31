@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactElement, useCallback, useEffect, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
 
 import { SITE_BASE } from "../SITE_BASE";
 import { GalleryDetails } from "../components/gallery/GalleryDetails";
@@ -8,7 +8,6 @@ import { GalleryViewport } from "../components/gallery/GalleryViewport";
 import { GalleryAddress } from "../gallery/GalleryAddress";
 import type { IGalleryAdapter } from "../gallery/IGalleryAdapter";
 import { loadGalleryAdapter } from "../gallery/loadGalleryAdapter";
-import type { IGalleryCatalogue } from "../gallery/structures/IGalleryCatalogue";
 import type { IGalleryRequest } from "../gallery/structures/IGalleryRequest";
 import type { IGalleryView } from "../gallery/structures/IGalleryView";
 
@@ -65,20 +64,15 @@ export default function GalleryMovie(): ReactElement {
     );
   }, [request]);
 
-  // The tab's title names the archetype shown.
+  const id = request?.subject;
+  const subject = useMemo(() =>
+    loaded.kind === "ready" && id !== undefined
+      ? GalleryAddress.findSubject(loaded.adapter.catalogue, id)
+      : undefined,
+  [loaded, id]);
   useEffect((): void => {
-    if (loaded.kind !== "ready" || request === null) return;
-    const shown: IGalleryCatalogue.ISubject | undefined =
-      loaded.adapter.catalogue.groups
-        .flatMap(
-          (group: IGalleryCatalogue.IGroup): IGalleryCatalogue.ISubject[] =>
-            group.subjects,
-        )
-        .find(
-          (s: IGalleryCatalogue.ISubject): boolean => s.id === request.subject,
-        );
-    if (shown !== undefined) document.title = `${shown.label} | AutoMovie`;
-  }, [loaded, request]);
+    if (subject !== undefined) document.title = `${subject.label} | AutoMovie`;
+  }, [subject]);
 
   const onView = useCallback(
     (next: IGalleryView | null): void => setView(next),
@@ -118,15 +112,6 @@ export default function GalleryMovie(): ReactElement {
         )}
       </main>
     );
-
-  const catalogue: IGalleryCatalogue = loaded.adapter.catalogue;
-  const subjects: IGalleryCatalogue.ISubject[] = catalogue.groups.flatMap(
-    (group: IGalleryCatalogue.IGroup): IGalleryCatalogue.ISubject[] =>
-      group.subjects,
-  );
-  const subject: IGalleryCatalogue.ISubject | undefined = subjects.find(
-    (s: IGalleryCatalogue.ISubject): boolean => s.id === request.subject,
-  );
 
   return (
     <main className="am-app">

@@ -19,48 +19,64 @@ export function openRings(
   bodies: readonly IAutoMovieStagedBody[],
   report: ReportFinding,
 ): IOpened {
-  let open: readonly IAutoMovieStagedBody[] = bodies;
-  for (;;) {
-    let found: { readonly part: IAutoMovieMotionInterval; readonly ring: readonly number[] } | undefined;
-    const holdings: IOpened["holdings"] = listHolders(interval, open);
-    for (const { part, holders } of holdings) {
-      const ring: readonly number[] | null = findRing(holders);
-      if (!ring) continue;
-      found = { part, ring };
-      break;
+  // Opening one ring only removes an edge. Other rings of this cut and all
+  // the following cuts therefore keep their original order and membership.
+  const released = new Map<number, IAutoMovieMotionInterval[]>();
+  const holdings = listHolders(interval, bodies).map(({ part, holders }) => {
+    const visited = new Set<number>();
+    let changed: number[] | undefined;
+    for (const number of holders.keys()) {
+      if (visited.has(number)) continue;
+      const chain: number[] = [];
+      let body = number;
+      while (body >= 0 && !visited.has(body)) {
+        visited.add(body);
+        chain.push(body);
+        body = holders[body]!;
+      }
+      if (body < 0) continue;
+      const first = chain.indexOf(body);
+      if (first < 0) continue;
+      const ring = chain.slice(first);
+      const last = ring[ring.length - 1]!;
+      report({
+        kind: "cycle",
+        segments: ["bodies", ring[0]!],
+        value: ring,
+        expected: "A body of the ring in the frame of the world",
+        reason: `From ${part.start} s on each of ${ring.map((body) => bodies[body]!.id).join(", ")} is placed by the next one, so ${bodies[last]!.id} is placed in the world.`,
+        fix: "State the root of one of them in the frame of the world there.",
+      });
+      (changed ??= [...holders])[last] = -1;
+      const cuts = released.get(last);
+      if (cuts) cuts.push(part);
+      else released.set(last, [part]);
     }
-    if (!found) return { bodies: open, holdings };
-    const { part, ring } = found;
-    const last: number = ring[ring.length - 1]!;
-    report({
-      kind: "cycle",
-      segments: ["bodies", ring[0]!],
-      value: ring,
-      expected: "A body of the ring in the frame of the world",
-      reason: `From ${part.start} s on each of ${ring.map((body) => bodies[body]!.id).join(", ")} is placed by the next one, so ${bodies[last]!.id} is placed in the world.`,
-      fix: "State the root of one of them in the frame of the world there.",
+    return { part, holders: changed ?? holders };
+  });
+  if (!released.size) return { bodies, holdings };
+  const open = bodies.map((body, number) => {
+    const cuts = released.get(number);
+    if (!cuts) return body;
+    let next = 0;
+    const placements = body.placements.flatMap((one) => {
+      if (next >= cuts.length || !overlaps(one.interval, cuts[next]!)) return [one];
+      const pieces: IAutoMovieStagedBody["placements"][number][] = [];
+      let start = one.interval.start;
+      while (next < cuts.length && overlaps(one.interval, cuts[next]!)) {
+        const part = cuts[next++]!;
+        if (start < part.start)
+          pieces.push({ ...one, interval: { start, end: part.start } });
+        pieces.push({ type: "free", interval: part, place: one.place, attitude: one.attitude });
+        start = part.end;
+      }
+      if (start < one.interval.end)
+        pieces.push({ ...one, interval: { start, end: one.interval.end } });
+      return pieces;
     });
-    open = open.map((body, number) => (number !== last ? body : {
-      ...body,
-      placements: body.placements.flatMap((one) => {
-        if (!overlaps(one.interval, part)) return [one];
-        const from: number = Math.max(one.interval.start, part.start);
-        const to: number = Math.min(one.interval.end, part.end);
-        const pieces: IAutoMovieStagedBody["placements"][number][] = [];
-        if (one.interval.start < from)
-          pieces.push({ ...one, interval: { start: one.interval.start, end: from } });
-        pieces.push({
-          type: "free",
-          interval: { start: from, end: to },
-          place: one.place,
-          attitude: one.attitude,
-        });
-        if (to < one.interval.end)
-          pieces.push({ ...one, interval: { start: to, end: one.interval.end } });
-        return pieces;
-      }),
-    }));
-  }
+    return { ...body, placements };
+  });
+  return { bodies: open, holdings };
 }
 
 /** Bodies none of which holds itself over others. */
@@ -69,19 +85,4 @@ interface IOpened {
 
   /** Which body holds each of them in each part of the time. */
   readonly holdings: ReturnType<typeof listHolders>;
-}
-
-/** The bodies of the first ring, each held by the next one and the last by the first. */
-function findRing(holders: readonly number[]): readonly number[] | null {
-  const visited: Set<number> = new Set();
-  for (const number of holders.keys()) {
-    const chain: number[] = [];
-    for (let body: number = number; body >= 0; body = holders[body]!) {
-      if (chain.includes(body)) return chain.slice(chain.indexOf(body));
-      if (visited.has(body)) break;
-      visited.add(body);
-      chain.push(body);
-    }
-  }
-  return null;
 }

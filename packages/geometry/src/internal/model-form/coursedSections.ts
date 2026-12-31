@@ -14,7 +14,7 @@ import { sectionLayout } from "./sectionLayout";
  * @param cuts Straight lengths of each piece; what the outline needs when absent.
  */
 export function coursedSections(
-  shape: Pick<IAutoMovieModelShapeExtrusion, "outer" | "holes" | "wall">,
+  shape: Parameters<typeof sectionLayout>[0],
   course: IAutoMovieModelShapeExtrusion.ICourse,
   cuts?: readonly number[],
   tell?: (field: string, reason: string) => void,
@@ -23,10 +23,10 @@ export function coursedSections(
   const { pieces } = line;
   const sizes: readonly ISize[] = (course.stations ?? [{ at: 0, scale: 1 }])
     .map(({ at, scale }): ISize => {
-      if (!(at >= 0 && at <= pieces.length))
+      if (at < 0 || at > pieces.length)
         throw new RangeError(`A station lies between 0 and ${pieces.length}`);
       const by: IAutoMovieVector2 = typeof scale === "number" ? { x: scale, y: scale } : scale;
-      if (!(by.x >= 0 && by.y >= 0))
+      if (by.x < 0 || by.y < 0)
         throw new RangeError("The scale of a station is 0 or more");
       const piece: number = Math.min(Math.floor(at), pieces.length - 1);
       const { start, end } = pieces[piece]!;
@@ -51,7 +51,22 @@ export function coursedSections(
     most,
     tell,
   );
-  const lengths: readonly number[] = cuts ?? line.cuts(layout.corners(most));
+  // Reuse the previous section's scaled/offset corners whenever the exact size repeats.
+  let lastSizeX: number | undefined;
+  let lastSizeY: number | undefined;
+  let lastCorners: readonly IAutoMovieVector2[] | undefined;
+  const cornersAt = (by: IAutoMovieVector2): readonly IAutoMovieVector2[] => {
+    const sx: number = by.x;
+    const sy: number = by.y;
+    if (lastCorners !== undefined && sx === lastSizeX && sy === lastSizeY)
+      return lastCorners;
+    const built: readonly IAutoMovieVector2[] = layout.corners({ x: sx, y: sy });
+    lastSizeX = sx;
+    lastSizeY = sy;
+    lastCorners = built;
+    return built;
+  };
+  const lengths: readonly number[] = cuts ?? line.cuts(cornersAt(most));
   const places: ICoursedSections.ISection[] = [];
   let wayCursor: number = 0;
   const sizeAtCursor = (way: number): IAutoMovieVector2 => {
@@ -73,7 +88,7 @@ export function coursedSections(
     places.push({
       way,
       centre,
-      points: layout.corners(sizeAtCursor(way)).map(locate),
+      points: cornersAt(sizeAtCursor(way)).map(locate),
       begins,
     });
   };
@@ -113,6 +128,7 @@ export function coursedSections(
   return {
     sections: places,
     faces: layout.faces,
+    ...(layout.bind && { bind: layout.bind }),
     line,
     cuts: lengths,
   };

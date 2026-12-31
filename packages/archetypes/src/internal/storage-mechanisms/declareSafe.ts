@@ -5,7 +5,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
+import type { AutoMovieArchetypeSafe } from "../models/furniture/AutoMovieArchetypeSafe";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -151,38 +152,32 @@ export function declareSafe(
         color: colors.fittings,
         surface: "steel",
       },
-      ...(shelves > 0
-        ? [
-            plate("shelf", [inner, quantity<Dimension>("shelfThickness"), hollow]),
-          ]
-        : []),
     ],
-    repeats:
-      shelves > 0
-        ? [
-            {
-              parts: ["shelf"],
-              // Between the bottom and the roof, each as far over the last.
-              at: { part: "bottom", align: { y: "max" } },
-              course: {
-                type: "line",
-                along: "y",
-                align: "min",
-                length: difference<Dimension>(height, scaled<Dimension>(2, wall)),
-                space: "evenly",
-              },
-              count: shelves,
-              first: 1,
-              sites: [
-                {
-                  id: "shelf",
-                  outline: "face",
-                  at: { part: "shelf", align: { y: "max" } },
-                },
-              ],
-            },
-          ]
-        : [],
+    groups: [{
+      index: "shelf",
+      count: { name: "shelves", value: shelves, least: 0, most: MOST_COPIES, reason: "A safe can be one space." },
+      atFirst: {
+        parts: [plate("shelf", [inner, quantity<Dimension>("shelfThickness"), hollow])],
+        repeats: [{
+          parts: ["shelf"],
+          at: { part: "bottom", align: { y: "max" } },
+          course: {
+            type: "line",
+            along: "y",
+            align: "min",
+            length: difference<Dimension>(height, scaled<Dimension>(2, wall)),
+            space: "evenly",
+          },
+          count: { dimension: "{shelf.count}" },
+          first: 1,
+          sites: [{
+            id: "shelf",
+            outline: "face",
+            at: { part: "shelf", align: { y: "max" } },
+          }],
+        }],
+      },
+    }],
     connections: [
       ...shell.connections,
       ...FRAME.map(

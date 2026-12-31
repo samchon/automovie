@@ -26,6 +26,7 @@ export function readBallDistance(
   atB: number,
   { point: from, way: to }: Pick<IClearanceWorkspace, "point" | "way">,
   out: IClearanceReadout,
+  needPoints: boolean = true,
 ): number {
   const { normal, pointA, pointB } = out;
   const radiusA: number = balls[4 * a +
@@ -45,21 +46,31 @@ export function readBallDistance(
     normal.z = 0;
     return out.near;
   }
-  turnDirection(places, atA, 1, balls[4 * a]!, balls[4 * a + 1]!, balls[4 * a + 2]!, from);
-  turnDirection(places, atB, 1, balls[4 * b]!, balls[4 * b + 1]!, balls[4 * b + 2]!, to);
-  const x = centreDifference(places[atA]!, places[atB]!, from[0]!, to[0]!);
-  const y = centreDifference(places[atA + 1]!, places[atB + 1]!, from[1]!, to[1]!);
-  const z = centreDifference(places[atA + 2]!, places[atB + 2]!, from[2]!, to[2]!);
+  const lax: number = balls[4 * a]!;
+  const lay: number = balls[4 * a + 1]!;
+  const laz: number = balls[4 * a + 2]!;
+  const lbx: number = balls[4 * b]!;
+  const lby: number = balls[4 * b + 1]!;
+  const lbz: number = balls[4 * b + 2]!;
+  turnDirection(places, atA, 1, lax, lay, laz, from);
+  turnDirection(places, atB, 1, lbx, lby, lbz, to);
+  const x: number = centreDifference(places[atA]!, places[atB]!, from[0]!, to[0]!);
+  const y: number = centreDifference(places[atA + 1]!, places[atB + 1]!, from[1]!, to[1]!);
+  const z: number = centreDifference(places[atA + 2]!, places[atB + 2]!, from[2]!, to[2]!);
   const between: number = AutoMovieGeometryMath.hypot(x, y, z);
-  out.near = AutoMovieGeometrySeparationOperations.ballSeparation(between, radiusA, radiusB);
-  out.distance = out.near;
+  out.distance = AutoMovieGeometrySeparationOperations.ballSeparation(between, radiusA, radiusB);
+  AutoMovieGeometrySeparationOperations.boundSphereSeparation(
+    places, atA, places, atB, balls, 4 * a, balls, 4 * b, radiusA, radiusB, out, between,
+  );
   if (between === 0) {
-    pointA.x = places[atA]! + from[0]!;
-    pointA.y = places[atA + 1]! + from[1]!;
-    pointA.z = places[atA + 2]! + from[2]!;
-    pointB.x = places[atB]! + to[0]!;
-    pointB.y = places[atB + 1]! + to[1]!;
-    pointB.z = places[atB + 2]! + to[2]!;
+    if (needPoints) {
+      pointA.x = places[atA]! + from[0]!;
+      pointA.y = places[atA + 1]! + from[1]!;
+      pointA.z = places[atA + 2]! + from[2]!;
+      pointB.x = places[atB]! + to[0]!;
+      pointB.y = places[atB + 1]! + to[1]!;
+      pointB.z = places[atB + 2]! + to[2]!;
+    }
     normal.x = 0;
     normal.y = 1;
     normal.z = 0;
@@ -69,11 +80,13 @@ export function readBallDistance(
   normal.y = y / between;
   normal.z = z / between;
   // World points are only for delivery, never for the distance cutoff.
-  pointA.x = places[atA]! + (from[0]! + radiusA * normal.x);
-  pointA.y = places[atA + 1]! + (from[1]! + radiusA * normal.y);
-  pointA.z = places[atA + 2]! + (from[2]! + radiusA * normal.z);
-  pointB.x = places[atB]! + (to[0]! - radiusB * normal.x);
-  pointB.y = places[atB + 1]! + (to[1]! - radiusB * normal.y);
-  pointB.z = places[atB + 2]! + (to[2]! - radiusB * normal.z);
+  if (needPoints) {
+    pointA.x = places[atA]! + (from[0]! + radiusA * normal.x);
+    pointA.y = places[atA + 1]! + (from[1]! + radiusA * normal.y);
+    pointA.z = places[atA + 2]! + (from[2]! + radiusA * normal.z);
+    pointB.x = places[atB]! + (to[0]! - radiusB * normal.x);
+    pointB.y = places[atB + 1]! + (to[1]! - radiusB * normal.y);
+    pointB.z = places[atB + 2]! + (to[2]! - radiusB * normal.z);
+  }
   return out.near;
 }

@@ -14,6 +14,9 @@ import { assumeLinkMass } from "../internal/influence/assumeLinkMass";
 export namespace AutoMoviePhysicsImpact {
   /** What is asked. */
   export interface IProps {
+    /** Optional simulation or film second of this impact, carried into diagnostics for timestamp provenance. */
+    readonly second?: number;
+
     /** The bodies that can answer the impact. */
     readonly bodies: readonly IBody[];
 
@@ -328,8 +331,8 @@ export namespace AutoMoviePhysicsImpact {
    * water, as every solve assumes it. A link without either weighs nothing.
    */
   export function weigh(
-    { mass, solids }: Pick<IAutoMovieRigLink, "mass" | "solids">,
+    link: Pick<IAutoMovieRigLink, "mass" | "solids">,
   ): IAutoMovieRigMass {
-    return mass ?? assumeLinkMass(solids);
+    return link.mass ?? assumeLinkMass(link.solids);
   }
 }

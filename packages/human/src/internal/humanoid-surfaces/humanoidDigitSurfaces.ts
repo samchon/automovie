@@ -32,6 +32,7 @@ export function humanoidDigitSurfaces(
   profile: IHumanoidSurfaceProfile,
   missing?: (region: string, error: unknown) => void,
   mirrored?: ReadonlySet<string>,
+  pairedRay?: (bone: string) => boolean,
 ): Partial<
   Record<string, IHumanoidSurfaceFrame>
 > {
@@ -96,7 +97,7 @@ export function humanoidDigitSurfaces(
         } else if (
           mirrored?.has(before) &&
           mirrored.has(distal) &&
-          mirrored.has(phalanx)
+          pairedRay?.(phalanx)
         ) {
           const leftTip = out[`${name}TipLeft`];
           const leftPad = out[`${name}PadLeft`];
@@ -105,9 +106,9 @@ export function humanoidDigitSurfaces(
             leftTip !== undefined &&
             leftPad !== undefined &&
             leftPalmar !== undefined &&
-            Math.abs(palmar.x + leftPalmar.x) <= 1e-6 &&
-            Math.abs(palmar.y - leftPalmar.y) <= 1e-6 &&
-            Math.abs(palmar.z - leftPalmar.z) <= 1e-6
+            palmar.x === -leftPalmar.x &&
+            palmar.y === leftPalmar.y &&
+            palmar.z === leftPalmar.z
           ) {
             out[tipName] = resolveHumanoidSurfaceMirrored(leftTip);
             out[padName] = resolveHumanoidSurfaceMirrored(leftPad);

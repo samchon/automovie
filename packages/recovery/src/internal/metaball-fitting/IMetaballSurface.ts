@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IMetaballFace } from "./IMetaballFace";
 
@@ -12,8 +12,8 @@ export interface IMetaballSurface {
   high: number[];
   area: number;
   diagnostics: string[];
-  distance(point: Point): number;
-  nearest(point: Point): Point;
-  ray(face: IMetaballFace, direction: Point): number;
-  inside(point: Point): boolean;
+  distance(point: AutoMovieVector3Tuple): number;
+  nearest(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple;
+  ray(face: IMetaballFace, direction: AutoMovieVector3Tuple): number;
+  inside(point: AutoMovieVector3Tuple): boolean;
 }

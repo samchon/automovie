@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
+import type { AutoMovieArchetypeStageAtlatl } from "../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { ATLATL_SPUR } from "../hand-tool-geometry/ATLATL_SPUR";
@@ -12,7 +12,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { tilted } from "../object-parts/tilted";
 import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -69,7 +68,6 @@ export function declareStageAtlatlPart(
             ],
           },
           matter: "wood",
-          volume: product<string>(spurRise, spurLength, spurWidth, 0.5),
           color: colors.spur,
           at: [0, spurY, halfT],
           turn: tilted("y", -90),

@@ -59,6 +59,8 @@ export function physicalShapePenetration(
   supportB: (direction: IAutoMovieVector3) => IAutoMovieVector3,
 ): IPhysicalShapePenetration | null {
   let unit = 1;
+  /** The greatest coordinate of the difference that any support has shown. */
+  let span = 0;
   const negDir: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function support(d: IAutoMovieVector3): IVertex {
     const a: IAutoMovieVector3 = supportA(d);
@@ -66,23 +68,36 @@ export function physicalShapePenetration(
     negDir.y = -d.y;
     negDir.z = -d.z;
     const b: IAutoMovieVector3 = supportB(negDir);
-    return {
-      p: { x: (a.x - b.x) / unit, y: (a.y - b.y) / unit, z: (a.z - b.z) / unit },
-      a,
-      b,
+    const p: IAutoMovieVector3 = {
+      x: (a.x - b.x) / unit,
+      y: (a.y - b.y) / unit,
+      z: (a.z - b.z) / unit,
     };
+    span = Math.max(span, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
+    return { p, a, b };
   }
-  const direction = { x: 1, y: 0, z: 0 };
-  const first = support(direction);
+  function search(first: IVertex): IPhysicalShapePenetration | null | undefined {
+    let result = expand(support, { x: 1, y: 0, z: 0 }, first);
+    // A degenerate tetrahedron or exhausted GJK search cannot certify
+    // separation. Try the other principal directions before reporting failure.
+    if (result === undefined)
+      for (const seed of OTHER_AXES) {
+        result = expand(support, { ...seed }, support(seed));
+        if (result !== undefined) break;
+      }
+    return result;
+  }
+  function leavesRange(): boolean {
+    return span < SMALL_SIMPLEX || span > LARGE_SIMPLEX;
+  }
+  const first = support({ x: 1, y: 0, z: 0 });
   if (first.p.x <= 0) return null;
-  let span = Math.max(first.p.x, Math.abs(first.p.y), Math.abs(first.p.z));
-  if (span < SMALL_SIMPLEX || span > LARGE_SIMPLEX) {
-    // A support close to the origin may be a grazing point on a large
-    // body. Read the whole box before choosing an exact binary unit.
-    for (const axis of OTHER_AXES) {
-      const { p } = support(axis);
-      span = Math.max(span, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
-    }
+  let result = leavesRange() ? undefined : search(first);
+  // The first support may be a grazing point on a large body, which only a
+  // later one shows. The products of that search may have overflowed. Read the
+  // whole box, choose an exact binary unit and search again.
+  if (leavesRange()) {
+    for (const axis of OTHER_AXES) support(axis);
     const { significand, exponent } = decomposeFiniteBinary64(span);
     unit = powBinary64(
       2,
@@ -91,18 +106,8 @@ export function physicalShapePenetration(
         Math.min(1023, exponent + significand.toString(2).length - 1),
       ),
     );
-    first.p.x /= unit;
-    first.p.y /= unit;
-    first.p.z /= unit;
+    result = search(support({ x: 1, y: 0, z: 0 }));
   }
-  let result = expand(support, direction, first);
-  // A degenerate tetrahedron or exhausted GJK search cannot certify
-  // separation. Try the other principal directions before reporting failure.
-  if (result === undefined)
-    for (const seed of OTHER_AXES) {
-      result = expand(support, { ...seed }, support(seed));
-      if (result !== undefined) break;
-    }
   if (result === undefined)
     throw new RangeError("Convex contact failed to establish separation or a converged penetration depth.");
   // Only the Minkowski difference was scaled. The witnesses stayed in metres.

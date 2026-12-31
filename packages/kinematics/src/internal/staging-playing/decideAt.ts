@@ -9,16 +9,18 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsConditionJudging } from "../../services/AutoMovieKinematicsConditionJudging";
 import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import { prepareConditionJudge } from "../condition-judging/prepareConditionJudge";
 
 /**
  * Decide the choices and the cycles whose moment has come.
  *
  * A choice reads the movement from the left. The events that come at the same second have come
- * for it, so what made its moment counts as true. Which of the groups that can be taken is
- * taken belongs to the reading. A choice of which one condition stays open takes none.
+ * for it, so what made its moment counts as true. Without a seed, groups are tested in
+ * declaration order and the first met group is taken without evaluating later groups; an earlier
+ * undecided condition leaves the choice undecided. With a seed, every group's condition is tested
+ * and any undecided condition leaves the choice undecided.
  *
  * A cycle runs as many passes as have begun before its end, and one that would begin there does
  * not run.
@@ -27,12 +29,15 @@ import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKin
  * @param props.motion The movement, finished at least up to the second of the decision.
  */
 export function decideAt(props: {
+  readonly debit?: AutoMovieKinematicsStepPlaying.IPasses["debit"];
   readonly staging: IAutoMovieResolvedStaging;
   readonly timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule"> & Partial<Pick<AutoMovieKinematicsStepPlaying.ITimed, "tracks">>;
   readonly motion: IAutoMovieStagedMotion;
   readonly decision: AutoMovieKinematicsStepPlaying.IDecision;
 }): IAutoMovieStagingResult<readonly IAutoMovieResolvedDecision[], readonly IAutoMovieResolvedDecision[]> {
   const { staging, timed, motion, decision } = props;
+  const judgeOn = prepareConditionJudge();
+  const tracks = timed.tracks ?? [];
   const { second } = decision;
   const errors: AutoMovieKinematicsStepPlaying.IFinding[] = [];
   const decisions = new Map<AutoMovieKinematicsStepPlaying.DecisionKind, Set<number>>();
@@ -68,8 +73,9 @@ export function decideAt(props: {
 
   /** Numbers of the groups that can be taken. */
   function groupsOf(
-    { address, when }: IAutoMovieResolvedChoice,
+    { address, choice, when }: IAutoMovieResolvedChoice,
   ): readonly number[] {
+    props.debit?.("operations");
     let place: readonly (string | number)[] | undefined;
     const segments = () => {
       place ??= AutoMovieKinematicsFindingPlacing.locateStatement(
@@ -79,11 +85,16 @@ export function decideAt(props: {
       return place;
     };
     const name: string = address.path.join("/");
+    const seeded: boolean = choice.seed !== undefined;
     const taken: number[] = [];
     let isOpen: boolean = false;
     for (const [group, condition] of when.entries()) {
       const outcome: string = condition === null ? "met" : outcomeOf(condition);
-      if (outcome === "met") taken.push(group);
+      if (outcome === "met") {
+        if (!seeded) return [group];
+        taken.push(group);
+        continue;
+      }
       if (outcome !== "undecided" && outcome !== "untested") continue;
       isOpen = true;
       errors.push(
@@ -96,6 +107,7 @@ export function decideAt(props: {
           fix: "State what the measure lacks there, or ask for something that the staging decides.",
         }),
       );
+      if (!seeded) return [];
     }
     if (isOpen) return [];
     if (taken.length === 0)
@@ -128,11 +140,11 @@ export function decideAt(props: {
         }),
       };
     }
-    const { windows } = AutoMovieKinematicsConditionJudging.judge({
+    const { windows } = judgeOn({
       staging: known,
       schedule,
       motion,
-      tracks: timed.tracks ?? [],
+      tracks,
       statement: condition,
       interval: { start: second, end: second },
       side: "left",

@@ -1,13 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeOverheadBin as OverheadBin } from "../../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
+import { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
 import { quotient } from "../../authored-measures/quotient";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { catching } from "../mechanism/catching";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
@@ -19,12 +19,9 @@ import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 
 type Dimension = Exclude<
-  OverheadBin.AuthoredDimension,
+  AutoMovieArchetypeOverheadBin.AuthoredDimension,
   "mass" | "cornerRadius" | "latchTravel"
 >;
-
-/** Shares of half the height of the door at which the boards that close its ends stop. */
-const STEPS = [0.6, 0.85] as const;
 
 /**
  * Declare a bin that opens toward `+Z`, whose bulging door hangs from its top edge until its latch
@@ -33,17 +30,17 @@ const STEPS = [0.6, 0.85] as const;
  * Seen from the end, the door is an arc of a circle through both edges of the opening.
  */
 export function declareOverheadBinPart(
-  params: OverheadBin.IPartParams = {},
+  params: AutoMovieArchetypeOverheadBin.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const {
-    mass = OverheadBin.REFERENCE.mass,
-    latchTravel = OverheadBin.REFERENCE.latchTravel,
+    mass = AutoMovieArchetypeOverheadBin.REFERENCE.mass,
+    latchTravel = AutoMovieArchetypeOverheadBin.REFERENCE.latchTravel,
     build,
     drawings,
     ...stated
   } = params;
-  const { release } = { ...OverheadBin.BUILD, ...build };
-  const size = sized<Dimension>(OverheadBin.REFERENCE, stated);
+  const { release } = { ...AutoMovieArchetypeOverheadBin.BUILD, ...build };
+  const size = sized<Dimension>(AutoMovieArchetypeOverheadBin.REFERENCE, stated);
   const { width, height, depth, wall, bulge, mountHeight, latchDepth } = size;
   const x: PartMeasure = times(0.5, width);
   const front: PartMeasure = times(0.5, depth);
@@ -61,25 +58,34 @@ export function declareOverheadBinPart(
   );
   const sunk: PartMeasure = minus(radius, bulge);
   const spread: PartMeasure = { function: "asin", of: quotient(half, radius) };
-  const cheeks: Record<string, IPartSolid> = {};
-  STEPS.forEach((step, index) => {
-    // The deepest board that lies within the arc over its height, from the lip of the shell.
-    const high: PartMeasure = times(step, half);
-    const reach: PartMeasure = plus(
-      minus({ function: "sqrt", of: minus(squared(minus(radius, wall)), squared(high)) }, sunk),
-      wall,
-    );
-    for (const [side, sign] of [
-      ["Left", 0.5],
-      ["Right", -0.5],
-    ] as const)
-      cheeks[`cheek${side}${index}`] = boxSolid(
-        "polycarbonate",
-        [wall, times(2, high), reach],
-        [times(sign, minus(width, wall)), middle, plus(lip, times(0.5, reach))],
-        heft(0.05),
-      );
-  });
+  const innerRadius: PartMeasure = minus(radius, wall);
+  const cheekShape = {
+    type: "extrusion" as const,
+    outer: [
+      {
+        center: { x: 0, y: 0 },
+        radii: { x: innerRadius, y: innerRadius },
+        from: times(-1, spread),
+        to: spread,
+      },
+    ],
+    depth: wall,
+  };
+  const cheeks: Record<string, IPartSolid> = Object.fromEntries(
+    ([
+      ["cheekLeft", 0.5],
+      ["cheekRight", -0.5],
+    ] as const).map(([id, sign]) => [
+      id,
+      {
+        material: "polycarbonate" as const,
+        at: [times(sign, minus(width, wall)), middle, minus(front, sunk)] as const,
+        turn: facing("+y", "+z"),
+        shape: cheekShape,
+        ...heft(0.1),
+      },
+    ]),
+  );
   const face: PartMeasure = plus(front, bulge);
   const latch: PartPoint = [0, middle, plus(face, latchDepth)];
   return declareMechanismPart({
@@ -169,7 +175,12 @@ export function declareOverheadBinPart(
         },
       },
     },
-    couplings: [catching("doorHinge", "latch", release * latchTravel)],
+    couplings: [
+      AutoMovieArchetypeCoupling.hold({
+        id: "doorHingeCatch", held: "doorHinge",
+        while: [{ by: "latch", from: 0, to: times(release, latchTravel) }],
+      }),
+    ],
     totalKg: mass,
     drawings,
   });

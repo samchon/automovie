@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
+import type { AutoMovieArchetypeCamera } from "../models/props/instrument/AutoMovieArchetypeCamera";
 
 /** The build of a compact camera. The sizes are estimates that an author can state over. */
 export const CAMERA_BUILD: AutoMovieArchetypeCamera.IBuild = {

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -86,16 +86,16 @@ export function holsterPart(
       ...object.pieces,
       strapTab: boxPiece([strap.leather, under, strap.breadth], {
         ...leather,
-        at: [plus(side, 0.5 * strap.leather), plus(mouth, times(0.5, under)), 0],
+        at: [plus(side, times(0.5, strap.leather)), plus(mouth, times(0.5, under)), 0],
       }),
       strapTop: boxPiece([plus(thickness, strap.leather), strap.leather, strap.breadth], {
         ...swung,
-        at: [plus(middle, 0.5 * strap.leather), less(plus(mouth, rise), 0.5 * strap.leather), 0],
+        at: [plus(middle, times(0.5, strap.leather)), less(plus(mouth, rise), times(0.5, strap.leather)), 0],
       }),
       strapFront: boxPiece([strap.leather, plus(under, strap.lap), strap.breadth], {
         ...swung,
         at: [
-          plus(front, 0.5 * strap.leather),
+          plus(front, times(0.5, strap.leather)),
           plus(mouth, times(0.5, less(under, strap.lap))),
           0,
         ],
@@ -113,7 +113,7 @@ export function holsterPart(
       ...object.sites,
       snap: {
         ...swung,
-        at: [plus(middle, 0.5 * strap.leather), plus(mouth, rise), 0],
+        at: [plus(middle, times(0.5, strap.leather)), plus(mouth, rise), 0],
         surface: {
           type: "rectangle",
           width: plus(thickness, strap.leather),

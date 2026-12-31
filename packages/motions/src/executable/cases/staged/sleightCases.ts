@@ -5,7 +5,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
 import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
@@ -43,7 +43,7 @@ function coin(name: string, strokes: handCase.IShown["strokes"], when: string): 
     strokes, back: 0.6, beside: () => [inHand.loose(partModel("coin", AutoMovieArchetypeCoin.part()))],
     also: [
       inHand.pinched("coin", { site: "edge", out: AXES.up, fingers: AXES.left }),
-      seen.apart(onPart("coin"), "rightPalm", when, { most: limbs.arm(0.26) }), seen.apart(onPart("coin"), "leftPalm", when, { least: limbs.arm(0.26) }),
+      bodySeen.apart(onPart("coin"), "rightPalm", when, { most: limbs.arm(0.26) }), bodySeen.apart(onPart("coin"), "leftPalm", when, { least: limbs.arm(0.26) }),
     ],
   });
 }

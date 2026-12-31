@@ -19,7 +19,10 @@ export function solidBallDiameter<D extends string>(
     operator: "/",
     left: {
       operator: "*",
-      left: { function: "cbrt", of: 6 / (Math.PI * 1000) },
+      left: {
+        function: "cbrt",
+        of: { operator: "/", left: 6, right: { operator: "*", left: Math.PI, right: 1000 } },
+      },
       right: { function: "cbrt", of: mass },
     },
     right: { function: "cbrt", of: gravity },

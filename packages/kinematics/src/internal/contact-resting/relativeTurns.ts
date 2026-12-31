@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieVector3,
@@ -22,7 +22,7 @@ export function relativeTurns(
   end: number,
   normal: IAutoMovieVector3,
 ): readonly number[] {
-  if (!(start < end)) return [];
+  if (start >= end) return [];
   const first = findPieces(pieces, a, start, "right");
   const last = findPieces(pieces, b, start, "right");
   if (
@@ -38,12 +38,12 @@ export function relativeTurns(
   const axes = [x, y, z];
   for (const [index, curve] of [first.place, last.place].entries()) {
     const { times, repeats, coefficients } = curve;
-    const spot = Cubic.locateCurvePiece(times, start, "right", repeats?.count);
+    const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, start, "right", repeats?.count);
     if (spot.outside) continue;
     for (let axis = 0; axis < 3; ++axis) {
       const weight = index === 0 ? -axes[axis]! : axes[axis]!;
       if (weight === 0) continue;
-      Cubic.restartCubicPiece(
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
         local,
         0,
         coefficients,
@@ -54,7 +54,7 @@ export function relativeTurns(
         difference[i] = difference[i]! + weight * local[i]!;
     }
   }
-  return Cubic.cubicTurns(difference, 0, 0, end - start)
+  return AutoMovieGeometryCubicPieceOperations.cubicTurns(difference, 0, 0, end - start)
     .map((offset) => start + offset)
     .filter((at) => start < at && at < end)
     .reverse();

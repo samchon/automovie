@@ -16,6 +16,23 @@ test("a circle takes the fewest quarter splits whose sides stay a millimetre off
   }
 });
 
+test("a hoop takes no more bars than its size and error need, where halving its quarters takes more", (): void => {
+  let taken: number = 0;
+  let halved: number = 0;
+  for (const radius of [0.5, 1, 2, 4]) {
+    const holds = (bars: number): boolean => radius * (1 - Math.cos(Math.PI / bars)) <= 0.001;
+    const built = modelForms({ shape: { type: "torus", radius, tube: 0.02 }, physical: true });
+    assert.ok(built.success && holds(built.value.length));
+    // The bend of the hoop gives the count at once, and quarters round it up.
+    assert.ok(built.value.length <= 4 * Math.ceil(Math.PI / (4 * Math.acos(1 - 0.001 / radius))));
+    taken += built.value.length;
+    let bars: number = 4;
+    while (!holds(bars)) bars *= 2;
+    halved += bars;
+  }
+  assert.ok(taken < halved, `${taken} against ${halved}`);
+});
+
 test("a part of a circle takes no more sides than its own angle needs", (): void => {
   assert.deepEqual([0, 20, 21, 60, 90].map((degrees) => roundSegments(0.01, degrees)), [1, 1, 2, 3, 5]);
   assert.equal(roundSegments(0, 0), 1);

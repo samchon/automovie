@@ -4,7 +4,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
+import type { AutoMovieArchetypeVaultingPole } from "../models/sport/equipment/AutoMovieArchetypeVaultingPole";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { SPORT_COLORS } from "./SPORT_COLORS";
 
@@ -25,33 +27,10 @@ export function declareVaultingPole(
   const hold = { dimension: "hold" } as const;
   const spacing = { dimension: "spacing" } as const;
   const mass = { dimension: "mass" } as const;
-  const top = ({
-    operator: "+",
-    left: length,
-    right: { operator: "*", left: hold, right: -1 },
-  } as const);
-  const upper = ({
-    operator: "+",
-    left: {
-      operator: "+",
-      left: length,
-      right: { operator: "*", left: hold, right: -1 },
-    },
-    right: -params.handLength / 2,
-  } as const);
-  const lower = ({
-    operator: "+",
-    left: {
-      operator: "+",
-      left: {
-        operator: "+",
-        left: length,
-        right: { operator: "*", left: hold, right: -1 },
-      },
-      right: { operator: "*", left: spacing, right: -1 },
-    },
-    right: -params.handLength / 2,
-  } as const);
+  type Dimension = AutoMovieArchetypeVaultingPole.Dimension;
+  const top = difference<Dimension>(length, hold);
+  const upper = difference<Dimension>(top, scaled<Dimension>(0.5, params.handLength));
+  const lower = difference<Dimension>(upper, spacing);
   const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   const grips = [
     { name: "topGrip", y: upper },

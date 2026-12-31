@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelService as WheelService } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
@@ -12,7 +12,7 @@ import { serviceSize } from "./serviceSize";
 
 /** Declare a stem, a clamping flange and a hexagonal head that turn together about `+X`. */
 export function declareServiceFastenerPart(
-  params: WheelService.IPartParams = {},
+  params: AutoMovieArchetypeWheelService.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { stemRadius, clampRadius, clampThickness, fastenerRadius, fastenerHead } =
     serviceSize(params);

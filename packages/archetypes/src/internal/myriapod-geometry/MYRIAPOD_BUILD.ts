@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
+import type { AutoMovieArchetypeMyriapod } from "../models/animals/wildlife/AutoMovieArchetypeMyriapod";
 
 /**
  * A centipede of few segments, every length a share of one. Every value is an

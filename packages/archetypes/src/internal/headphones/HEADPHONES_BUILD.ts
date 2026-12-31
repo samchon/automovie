@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
+import type { AutoMovieArchetypeHeadphones } from "../models/props/instrument/AutoMovieArchetypeHeadphones";
 
 /** The build of headphones. The sizes are estimates that an author can state over. */
 export const HEADPHONES_BUILD: AutoMovieArchetypeHeadphones.IBuild = {

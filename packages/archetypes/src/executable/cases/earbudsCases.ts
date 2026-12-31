@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
+import { AutoMovieArchetypeEarbuds } from "../../templates/props/AutoMovieArchetypeEarbuds";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -13,11 +13,12 @@ const bud = (
   side: "left" | "right",
   changes: Partial<typeof REFERENCE.earbud> = {},
 ) =>
-  AutoMovieArchetypeEarbuds.create({
+  AutoMovieArchetypeEarbuds.part({
     kind: "earbud",
     side,
     ...REFERENCE.earbud,
     ...changes,
+    kg: changes.mass ?? REFERENCE.earbud.mass,
   });
 
 const charging = (
@@ -25,10 +26,11 @@ const charging = (
     Record<AutoMovieArchetypeEarbuds.CaseDimension, number>
   > = {},
 ) =>
-  AutoMovieArchetypeEarbuds.create({
+  AutoMovieArchetypeEarbuds.part({
     kind: "chargingCase",
     ...REFERENCE.chargingCase,
     ...changes,
+    kg: changes.mass ?? REFERENCE.chargingCase.mass,
   });
 
 /** What the earbuds and their charging case promise. */
@@ -107,14 +109,14 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "earbuds-large": {
     create: () =>
-      AutoMovieArchetypeEarbuds.create({
+      AutoMovieArchetypeEarbuds.part({
         kind: "earbud",
         side: "left",
         headDiameter: 0.02,
         tipDiameter: 0.012,
         stemDiameter: 0.007,
         stemLength: 0.03,
-        mass: 0.008,
+        kg: 0.008,
         build: { tip: { depth: 1, seat: 0.5, density: 0.3 } },
       }),
     promises: [
@@ -131,7 +133,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "earbuds-chargingCase-large": {
     create: () =>
-      AutoMovieArchetypeEarbuds.create({
+      AutoMovieArchetypeEarbuds.part({
         kind: "chargingCase",
         caseWidth: 0.09,
         caseHeight: 0.06,
@@ -139,7 +141,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
         lidHeight: 0.02,
         slotDiameter: 0.02,
         lidAngle: 90,
-        mass: 0.06,
+        kg: 0.06,
         build: { corner: 0.4 },
       }),
     promises: [

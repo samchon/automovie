@@ -4,11 +4,10 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { declareBoredTube } from "./declareBoredTube";
@@ -34,13 +33,13 @@ export function declareMortar(
     ...own,
   };
   const length: Quantity = dim("length");
-  const outer: Quantity = scaled(0.5 * tube, dim("bore"));
+  const outer: Quantity = scaled(scaled<Dimension>(0.5, tube), dim("bore"));
   const bedWidth: Quantity = dim("bedWidth");
   const trunnions = {
     part: "bed",
     align: { y: "max" },
     offset: { y: scaled(mortar, bedWidth) },
-    turn: { x: 90 - laid },
+    turn: { x: difference<Dimension>(90, laid) },
   } as const;
   return {
     type: "model",
@@ -69,33 +68,8 @@ export function declareMortar(
         scaled(muzzle, outer),
       ),
     ],
-    // The breech lies in the bed as far as it reaches down from the trunnions.
-    // @todo Name the bed and the tube alone once the engine offers a fit whose depth is
-    // that at which a round breech, laid at the trunnions, rests in the part below it.
-    fits: [
-      {
-        parts: ["bed", "tube"],
-        depth: {
-          operator: "max",
-          left: 0,
-          right: difference(
-            sum(
-              {
-                operator: "*",
-                left: { function: "sin", of: laid },
-                right: scaled(0.5, length),
-              },
-              {
-                operator: "*",
-                left: { function: "cos", of: laid },
-                right: outer,
-              },
-            ),
-            scaled(mortar, bedWidth),
-          ),
-        },
-      },
-    ],
+    // Measure the seat of the laid tube along the bed's upward normal.
+    fits: [{ parts: ["bed", "tube"], contact: { x: 0, y: 1, z: 0 } }],
     connections: [
       { parent: { part: null }, child: { part: "bed", align: { y: "min" } } },
       { parent: trunnions, child: { part: "tube", align: { y: "center" } } },

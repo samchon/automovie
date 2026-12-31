@@ -7,16 +7,18 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { zeroOffset } from "../vehicle-structures/zeroOffset";
 import type { BoatOars } from "./BoatOars";
 import type { IBoatForm } from "./IBoatForm";
 import type { IBoatOarStation } from "./IBoatOarStation";
@@ -85,8 +87,8 @@ export function declareBoat({
     [quarter, port, gunwale],
     [bow, scaled(0.5, post), tip],
   ];
-  const thwarts: readonly IThwart[] = seating(rowing, count);
-  const oars: BoatOars = oared
+  const thwarts: readonly IThwart[] = seating(rowing);
+  const oars: BoatOars = oared && rowing !== "sweeps"
     ? declareBoatOars(
         thwarts.flatMap(({ works, edge }) =>
           works === undefined
@@ -137,12 +139,76 @@ export function declareBoat({
       },
     };
   }
+  // One crew station for each thwart, with the narrow edge toward the nearer end.
+  function station(narrows: "ahead" | "astern"): IAutoMovieModelDeclaration.IGroupBody<Dimension> {
+    type Scoped = Dimension | "{bench}";
+    const rooms = difference<Scoped>({ dimension: "{bench}" }, scaled<never>(0.5, difference<never>(count, 1)));
+    const board = quantity<Dimension>("thwartDepth");
+    const edge = difference<Scoped>(scaled<Scoped>(rooms, quantity<Dimension>("thwartRoom")), scaled(0.5, board));
+    const rear = sum<Scoped>(edge, board);
+    type Side = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Scoped>;
+    const walls = (z: IAutoMovieModelDeclaration.IArithmetic<Scoped>, y: Expr): [Side, Side] => {
+      const side = (part: string, x: number) => ({
+        part,
+        cast: { from: { part: null, offset: { y, z } }, toward: { x, y: 0, z: 0 } },
+      });
+      return [side("side-right", -1), side("side-left", 1)];
+    };
+    const gear: BoatOars<string, Scoped> = oared
+      ? declareBoatOars([{ bench: "{bench}", at: difference<Scoped>(edge, quantity<Dimension>("lockAft")) }], colors)
+      : { parts: [] };
+    return {
+      ...gear,
+      ...(oared && {
+        symmetries: { sides: { parts: sidesAlike(oarPairs("{bench}"))[0]!.parts } },
+      }),
+      parts: [
+        {
+          id: "seat-thwart{bench}",
+          shape: {
+            type: "convex",
+            points: [edge, rear].flatMap((z) =>
+              [height, difference(height, quantity<Dimension>("seatBoard"))].flatMap((y) => {
+                const [right, left] = walls(z, y);
+                return [left, right];
+              }),
+            ),
+          },
+          ...wood,
+          roughness: 0.8,
+        },
+        ...gear.parts.map((part) => ({ roughness: 0.8, ...part })),
+      ],
+      sites: touching([
+        sitting({
+          id: "thwart{bench}",
+          at: {
+            part: "seat-thwart{bench}",
+            align: { y: "max", z: "min" },
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
+          },
+          depth: board,
+          width: { between: walls(narrows === "astern" ? edge : rear, height) },
+        }),
+        ...(gear.sites ?? []),
+      ]),
+    };
+  }
   const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "boat",
     name,
     draw,
+    ...(rowing === "sweeps" && {
+      groups: [{
+        index: "bench",
+        count: { name: "thwarts", value: count, least: 1, reason: "The crew sits on thwarts." },
+        firstHalf: station("astern"),
+        atMiddle: station("ahead"),
+        lastHalf: station("ahead"),
+      }],
+    }),
     parts: [
       ...boxes.parts,
       {
@@ -264,6 +330,12 @@ export function declareBoat({
     ],
     connections: [...boxes.connections, ...(oars.connections ?? [])],
     joints: oars.joints ?? [],
+    ...(oared && {
+      rig: {
+        enabled: zeroOffset<Dimension>(quantity<Dimension>("lockStep")),
+        symmetries: sidesAlike(rowing === "sweeps" ? [] : oarPairs("")),
+      },
+    }),
     relations: oars.relations ?? [],
     sites: touching([
       {
@@ -356,11 +428,11 @@ export function declareBoat({
         { point: [up(0.25), across(0.95)] as const },
         { point: [keel, outside] as const, corner: true },
       ];
-      return Sketch.section<Dimension>(z, sign === 1 ? outline : outline.reverse());
+      return AutoMovieArchetypeSketch.section<Dimension>(z, sign === 1 ? outline : outline.reverse());
     });
     return sections.slice(1).map((section, feature) => ({
       part: { path: [`side-${side}`] as const, feature },
-      form: Sketch.loft<Dimension>([sections[feature]!, section], {
+      form: AutoMovieArchetypeSketch.loft<Dimension>([sections[feature]!, section], {
         type: "straight",
         origin: { x: 0, y: 0, z: 0 },
         u: { x: 0, y: 1, z: 0 },
@@ -368,7 +440,7 @@ export function declareBoat({
       }),
     }));
   });
-  return Detail.apply(model, { detail, drawings });
+  return AutoMovieArchetypeDetail.apply(model, { detail, drawings });
 }
 type Affordance = AutoMovieArchetypeBoat.Affordance;
 type Dimension = AutoMovieArchetypeBoat.Dimension;
@@ -398,7 +470,7 @@ interface IThwart {
 }
 
 /** What a boat is built of. */
-interface IBoat extends Detail.IOptions {
+interface IBoat extends AutoMovieArchetypeDetail.IOptions {
   form: IBoatForm;
   name: string;
 
@@ -440,11 +512,15 @@ function slab(
   ];
 }
 
+/** A station's two locks use opposed sweep and dip axes so both sides take the same command. */
+function oarPairs(bench: string): readonly (readonly [string, string])[] {
+  return ["Oarlock", "Oar", "Feather", "Grip", "Tip"].map(
+    (role) => [`left${role}${bench}`, `right${role}${bench}`] as const,
+  );
+}
+
 /** The crew's seats, those of sweeps by their count. */
-function seating(
-  rowing: IBoatForm["rowing"],
-  count: number,
-): readonly IThwart[] {
+function seating(rowing: IBoatForm["rowing"]): readonly IThwart[] {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   switch (rowing) {
     case "paddles":
@@ -463,20 +539,7 @@ function seating(
         },
       ];
     case "sweeps":
-      // The thwarts stand whole rooms apart, as many ahead of the middle as astern.
-      return Array.from({ length: count }, (_, bench): IThwart => {
-        const rooms: number = bench - (count - 1) / 2;
-        return {
-          id: `thwart${bench}`,
-          edge: difference(
-            scaled(rooms, own("thwartRoom")),
-            scaled(0.5, own("thwartDepth")),
-          ),
-          faces: "stern",
-          narrows: rooms < 0 ? "astern" : "ahead",
-          works: bench,
-        };
-      });
+      return [];
     case "sculls":
       return [
         {

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
+import type { AutoMovieArchetypeToothbrush } from "../models/props/equipment/AutoMovieArchetypeToothbrush";
 
 /** Three estimated rows of tufts, which stand apart; no brush was measured. */
 export const TOOTHBRUSH_BUILD: Readonly<AutoMovieArchetypeToothbrush.IBuild> = {

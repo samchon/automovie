@@ -12,4 +12,6 @@ import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 export interface IDynamicAabbTree {
   root: IDynamicAabbNode | null;
   leaves: number;
+  /** One update buffer, allocated only when an existing leaf moves. */
+  tight?: Pick<IDynamicAabbNode, "minX" | "minY" | "minZ" | "maxX" | "maxY" | "maxZ">;
 }

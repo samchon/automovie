@@ -1,11 +1,12 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IImpactBody } from "./IImpactBody";
 import type { IImpactShare } from "./IImpactShare";
 import type { IImpactSystem } from "./IImpactSystem";
 import { pushImpactRow } from "./pushImpactRow";
+import { solveSymmetric } from "./solveSymmetric";
 import { writeImpactShares } from "./writeImpactShares";
 
 /**
@@ -19,7 +20,7 @@ export function pushBodies(
   { bodies, pushes }: AutoMoviePhysicsImpact.IProps,
   prepared: readonly (IImpactBody | null)[],
   systems: readonly IImpactSystem[],
-  origin: Vector,
+  origin: IAutoMovieVector3,
 ): number {
   if (pushes.length === 0) return 0;
   // A body can be read by a system even if it answers only in another.
@@ -32,9 +33,9 @@ export function pushBodies(
         affected.get(body)?.push({ system, row, read });
   let work: number = 0;
   for (const { on, point, impulse, moment } of pushes) {
-    const turn: Vector = V.add(
-      V.cross(V.subtract(point, origin), impulse),
-      moment ?? V.create(),
+    const turn: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(point, origin), impulse),
+      moment ?? AutoMovieGeometryVector3.create(),
     );
     const sides: readonly IImpactShare[] = writeImpactShares(
       bodies,
@@ -43,17 +44,21 @@ export function pushBodies(
       turn,
       impulse,
       origin,
+      false,
     );
     work += pushImpactRow(prepared, sides, 1);
-    for (const { body, moved } of sides) {
-      if (!moved) continue;
+    for (const { body, read: pushRead, moved, answers } of sides) {
+      const one: IImpactBody | null = prepared[body];
+      if (!one || !(answers ?? moved !== null)) continue;
+      const readings: readonly IReading[] | undefined = affected.get(body);
+      if (!readings || readings.length === 0) continue;
+      const delta: Float64Array = moved ?? solveSymmetric(one.mass, pushRead);
       for (
         const { system: { speeds, scales }, row, read } of
-        affected.get(body) ??
-        []
+        readings
       )
         for (let at: number = 0; at < read.length; ++at) {
-          const term: number = read[at] * moved[at];
+          const term: number = read[at]! * delta[at]!;
           speeds[row] += term;
           scales[row] = Math.max(scales[row], Math.abs(term));
         }

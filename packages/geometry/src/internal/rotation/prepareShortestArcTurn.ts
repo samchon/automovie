@@ -19,17 +19,21 @@ import { prepareAxisAngle } from "./quaternion/prepareAxisAngle";
 export function prepareShortestArcTurn(
   from: IAutoMovieVector3,
 ): (to: IAutoMovieVector3) => IAutoMovieQuaternion {
-  const turnAbout: (angleDeg: number) => IAutoMovieQuaternion =
-    prepareAxisAngle(
-      Math.abs(from.x) < 0.9
-        ? cross(from, { x: 1, y: 0, z: 0 })
-        : cross(from, { x: 0, y: 1, z: 0 }),
-    );
+  const origin: IAutoMovieVector3 = { x: from.x, y: from.y, z: from.z };
+  let turnAbout: ((angleDeg: number) => IAutoMovieQuaternion) | undefined;
   return (to: IAutoMovieVector3): IAutoMovieQuaternion => {
-    const normal: IAutoMovieVector3 = cross(from, to);
+    const normal: IAutoMovieVector3 = cross(origin, to);
     const sin: number = length(normal);
-    const cos: number = dot(from, to);
-    if (sin === 0) return cos >= 0 ? identity() : turnAbout(180);
+    const cos: number = dot(origin, to);
+    if (sin === 0) {
+      if (cos >= 0) return identity();
+      turnAbout ??= prepareAxisAngle(
+        Math.abs(origin.x) < 0.9
+          ? cross(origin, { x: 1, y: 0, z: 0 })
+          : cross(origin, { x: 0, y: 1, z: 0 }),
+      );
+      return turnAbout(180);
+    }
     return prepareAxisAngle(normal)((atan2Binary64(sin, cos) * 180) / Math.PI);
   };
 }

@@ -7,7 +7,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import type { AutoMovieArchetypeRamp } from "../models/architecture/structure/AutoMovieArchetypeRamp";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -49,7 +50,7 @@ export function declareRamp(
   const color: string = colors.ramp;
   /** The wedge cut along the run at one of its sides. */
   const section = (side: 1 | -1) => {
-    const x = scaled(0.5 * side, width);
+    const x = scaled(scaled<never>(0.5, side), width);
     return [
       { x, y: 0, z: 0 },
       { x, y: 0, z: run },
@@ -68,8 +69,8 @@ export function declareRamp(
   for (const { side, sign } of SIDES) {
     if (rail !== "both" && rail !== side) continue;
     const x = sum<Dimension>(
-      scaled(0.5 * sign, width),
-      scaled(0.5 * sign, diameter),
+      scaled(scaled<never>(0.5, sign), width),
+      scaled(scaled<never>(0.5, sign), diameter),
     );
     /** Where the sloped axis passes the upright plane at a place of the run. */
     const over = (z: 0 | typeof run) => ({
@@ -95,7 +96,8 @@ export function declareRamp(
     });
     const low = over(0);
     const high = over(run);
-    const start = { ...low, offset: { z: -build.extension } };
+    const startZ = scaled<Dimension>(-1, build.extension);
+    const start = { ...low, offset: { z: startZ } };
     const end = { ...high, offset: { z: build.extension } };
     const foot = (
       z: IAutoMovieModelDeclaration.IBind<number, Dimension>,
@@ -107,7 +109,7 @@ export function declareRamp(
       ["rail-foot", start, low],
       ["rail", low, high],
       ["rail-top", high, end],
-      ["post-low", foot(-build.extension), start],
+      ["post-low", foot(startZ), start],
       ["post-high", foot(sum<Dimension>(run, build.extension)), end],
     ] as const)
       parts.push({
@@ -139,13 +141,6 @@ export function declareRamp(
       spacing: { most: build.posts },
     });
     sites.push(
-      {
-        id: `${side}Rail`,
-        symmetry: "round",
-        at: { part: `rail-${side}`, axes: "model", facing },
-        aperture: diameter,
-        length: { between: [low, high] },
-      },
       // The glide line of a hand along the sloped bar, foot to head.
       {
         id: `${side}Handrail`,
@@ -158,6 +153,7 @@ export function declareRamp(
   }
   return {
     type: "model",
+    ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftHandrail", "rightHandrail"]]) } } : {}),
     id,
     location,
     name: "ramp",

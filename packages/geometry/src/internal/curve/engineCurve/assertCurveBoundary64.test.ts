@@ -44,6 +44,9 @@ describe("assertCurveBoundary64", () => {
       { ...b.section, closed: false },
       { ...b.section, phaseUnit: "mm" as const },
       { ...b.section, phaseIntervals: [0.5, 0.25] },
+      // The representable sums on either side of one turn.
+      { ...b.section, phaseIntervals: [0.5, 0.5 - 2 ** -53] },
+      { ...b.section, phaseIntervals: [0.5, 0.5 + 2 ** -52] },
     ])
       assert.throws(
         () => assertCurveBoundary64({ ...b, section }),

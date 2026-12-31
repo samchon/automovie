@@ -1,8 +1,9 @@
-import { AutoMovieArchetypeDressGlove } from "../../models/props/equipment/AutoMovieArchetypeDressGlove";
+import { AutoMovieArchetypeDressGlove } from "../../templates/props/AutoMovieArchetypeDressGlove";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { facingPromise } from "./internal/facingPromise";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
@@ -13,13 +14,10 @@ const glove = (
   kind: AutoMovieArchetypeDressGlove.Kind,
   side: "left" | "right",
   changes: Partial<Record<AutoMovieArchetypeDressGlove.Dimension, number>> = {},
-) =>
-  AutoMovieArchetypeDressGlove.create({
-    kind,
-    side,
-    ...REFERENCE[kind],
-    ...changes,
-  });
+) => {
+  const { mass: kg, ...rest } = { ...REFERENCE[kind], ...changes };
+  return asPartCase("case", AutoMovieArchetypeDressGlove.part({ kind, side, ...rest, kg }));
+};
 
 /** The room for a hand: through the cuff, across the palm and up a finger. */
 const HOLLOW: readonly IArchetypePromise[] = [
@@ -74,7 +72,7 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dressGlove-small": {
     create: () =>
-      AutoMovieArchetypeDressGlove.create({
+      AutoMovieArchetypeDressGlove.part({
         kind: "leather",
         side: "right",
         handLength: 0.17,
@@ -82,7 +80,7 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
         palmDepth: 0.045,
         cuffLength: 0.04,
         thickness: 0.0012,
-        mass: 0.045,
+        kg: 0.045,
         build: { short: { index: 2, middle: 1, ring: 2, little: 4 } },
       }),
     promises: [

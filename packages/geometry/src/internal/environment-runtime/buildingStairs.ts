@@ -4,31 +4,35 @@ import type {
   IAutoMovieEnvironmentLevel,
   IAutoMovieEnvironmentPlanPoint,
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMoviePlanarRegion,
   IAutoMovieRigidTransform,
   IAutoMovieSpaceLayer,
-  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
-import { placeInRing } from "../planar-outline/placeInRing";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import {
   prepareCompose,
   preparePoint,
 } from "../rigid-transforms/rigidTransform";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { heading } from "../vectors/vector3/heading";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IPassageLine } from "./IPassageLine";
 import type { IWayTurn } from "./IWayTurn";
+import type { buildingFloor } from "./buildingFloor";
+import { collisionIndex } from "./collisionIndex";
 import { environmentFrame } from "./environmentFrame";
 import { environmentMass } from "./environmentMass";
 import { environmentPatch } from "./environmentPatch";
 import { environmentSlab } from "./environmentSlab";
+import { landingOnFloor } from "./landingOnFloor";
+import { planBounds } from "./planBounds";
+import { planOverlap } from "./planOverlap";
 import { prepareWayLeg } from "./prepareWayLeg";
 import { routeLink } from "./routeLink";
 import { stepCount } from "./stepCount";
@@ -43,16 +47,15 @@ import { wayTurn } from "./wayTurn";
  */
 export function buildingStairs(
   builder: IEnvironmentBuilder, entry: string, body: IAutoMovieEnvironmentBuilding, frame: IAutoMovieRigidTransform,
-  storeys: readonly { readonly level: IAutoMovieEnvironmentLevel; readonly y: number }[], layer: IAutoMovieSpaceLayer,
+  storeys: readonly { readonly level: IAutoMovieEnvironmentLevel; readonly y: number;
+    readonly floors: ReadonlyMap<string, ReturnType<typeof buildingFloor>> }[],
+  layer: IAutoMovieSpaceLayer, bears: boolean,
 ) {
   type Path = IAutoMovieEnvironmentAnchor["path"];
   type V = IAutoMovieVector3;
   type P = IAutoMovieEnvironmentPlanPoint;
   const END: IWayTurn = wayTurn(undefined, undefined, 0, {}, () => {});
   const world = prepareCompose(frame);
-  /** Whether the treads look up, as they do unless the building lies over. */
-  const bears: boolean = rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).y >
-    0;
   const { qualify, publish, report, state } = builder;
   const seen = new Set<string>();
   const place = (id: string): string[] => [
@@ -80,10 +83,11 @@ export function buildingStairs(
       ({ level }) => level.id === stair.from.level,
     );
     const lower = storeys[index]?.level;
-    const upper = storeys[index + 1]?.level;
-    if (!lower?.rooms.some((r) => r.id === stair.from.room) || !upper || upper.id !== stair.to.level ||
-      !upper.rooms.some((r) => r.id === stair.to.room) || !(width > 0))
-      throw new RangeError("A stair needs clear landings on neighbouring storeys");
+    const targetIndex = storeys.findIndex(({ level }) => level.id === stair.to.level);
+    const upper = storeys[targetIndex]?.level;
+    if (!lower?.rooms.some((r) => r.id === stair.from.room) || !upper || storeys[index]!.y >= storeys[targetIndex]!.y ||
+      !upper.rooms.some((r) => r.id === stair.to.room) || width <= 0)
+      throw new RangeError("A stair needs named landings with a positive rise");
     let { headroom } = stair;
     if (headroom !== undefined && (headroom <= 0 || headroom > upper.height)) {
       tell(`A headroom of ${headroom} m does not stand on the landing`);
@@ -97,7 +101,7 @@ export function buildingStairs(
       thickness = undefined;
     }
     const y: number = storeys[index]!.y;
-    const rise: number = storeys[index + 1]!.y - y;
+    const rise: number = storeys[targetIndex]!.y - y;
     // The count alone sizes the run here, and the one below tells of it.
     const way = run.type === "going"
       ? [{ from: run.from, angle: run.heading, run: run.going * stepCount(rise, steps, undefined, () => {}) }]
@@ -106,10 +110,26 @@ export function buildingStairs(
     const length: number = way.reduce((sum, { leg }) => sum + leg.climb, 0);
     const count: number = stepCount(rise, steps, length, tell);
     const heights: readonly number[] = stepHeights(rise, steps, count);
+    let connected = bears;
+    let before = 0;
+    let climbed = 0;
     const legs = way.map(({ from: start, angle, leg }, i) => {
       const local = environmentFrame({ ...start, y }, angle);
       const base = world(local);
-      const [low, high] = [climbed(i), climbed(i + 1)];
+      const low = climbed;
+      before += leg.climb;
+      climbed = i + 1 === way.length ? count : Math.round(count * before / length);
+      const high = climbed;
+      if (high > low && way.length > 1) {
+        const going = leg.climb / (high - low);
+        const short = (steps.minimumGoing ?? 0) - going;
+        const long = going - (steps.maximumGoing ?? Infinity);
+        if (short > 0 || long > 0) {
+          connected = false;
+          tell("Stair leg " + (i + 1) + " going " + going + " m is " +
+            (short > 0 ? short + " m short" : long + " m too long"));
+        }
+      }
       return { base, point: preparePoint(base), plan: preparePoint(local),
         pieces: leg.pieces({ near: width / 2, far: width / 2, low: heights[low]!, high: heights[high]!,
           steps: high > low ? heights.slice(low, high + 1) : null }).map((
@@ -131,7 +151,14 @@ export function buildingStairs(
         const target = stair[side];
         const spaceId = qualify([entry, target.level, target.room]);
         publish([...key, side], { position, rotation: frame.rotation });
-        builder.landings.set(owner + "/" + side, spaceId);
+        const first = side === "from";
+        const leg = first ? legs[0]! : head;
+        const line = first ? leg.pieces[0]!.near : head.pieces.at(-1)!.far;
+        const floor = storeys[first ? index : targetIndex]!.floors.get(target.room);
+        if (!floor || !landingOnFloor(leg.plan({ ...line.left, y: 0 }), leg.plan({ ...line.right, y: 0 }), floor.clear)) {
+          connected = false;
+          report(new EnvironmentFault([...field, side], "Stair landing extends outside " + spaceId));
+        }
         return {
           id: owner + "/" + side,
           spaceId,
@@ -145,7 +172,6 @@ export function buildingStairs(
         };
       },
     );
-    const full: V[] = footprint(0);
     let first: number = 0;
     if (headroom !== undefined)
       while (
@@ -158,57 +184,24 @@ export function buildingStairs(
       from,
       to,
       spaces: { from: ends[0]!.spaceId, to: ends[1]!.spaceId },
-      full,
-      cut: first ? footprint(first) : full,
+      cut: footprint(first),
       emit,
     };
 
-    /** Steps below one place of the way. Those of the whole flight share out over its legs by their length. */
-    function climbed(index: number): number {
-      const before: number = way.slice(0, index).reduce(
-        (sum, { leg }) => sum + leg.climb,
-        0,
-      );
-      return index === way.length ? count : Math.round(count * before / length);
-    }
-
-    /** What the flight covers on the plan from one of its steps on, along the clock from above. */
-    function footprint(start: number): V[] {
-      const rows = legs.flatMap(({ plan, pieces }) => pieces.filter((
-        { done },
-      ) => done > start || !start)
-        .map(({ near, far }) => corners(near, far, 0).map(plan)));
+    /** Union every tread and landing, preserving islands enclosed by a return. */
+    function footprint(start: number): IAutoMoviePlanarRegion[] {
+      const rows = legs.flatMap(({ plan, pieces }) => pieces.filter(
+        ({ done }) => done > start || !start,
+      ).map(({ near, far }) => corners(near, far, 0).map(plan)));
+      const flat = ({ x, z }: V) => ({ x, y: z });
       if (legs.length === 1) {
         const [[left, right], [, , end, last]] = [rows[0]!, rows.at(-1)!];
-        return [left!, right!, end!, last!];
+        return [{ outer: [left!, right!, end!, last!].map(flat) }];
       }
-      const joined = combinePlanarRegions(
-        rows.map((ring) => ({
-          outer: apart(ring).map(({ x, z }) => ({ x, y: z })),
-        })),
-        [],
-        "union",
-      );
-      if (joined.success)
-        return joined.value[0]!.outer.map((p) => ({ x: p.x, y, z: p.y }));
-      tell(
-        "The outline of the flight has no width at one place, so the slab is cut by its extent: " + joined.errors[0]!.reason,
-      );
-      const [xs, zs] = (["x", "z"] as const).map((axis) =>
-        rows.flat().map((p) => p[axis]),
-      ) as [number[], number[]];
-      const [x0, x1, z0, z1] = [
-        Math.min(...xs),
-        Math.max(...xs),
-        Math.min(...zs),
-        Math.max(...zs),
-      ];
-      return [
-        { x: x0, y, z: z0 },
-        { x: x1, y, z: z0 },
-        { x: x1, y, z: z1 },
-        { x: x0, y, z: z1 },
-      ];
+      const regions = rows.map((ring) => ({ outer: apart(ring).map(flat) }));
+      const joined = combinePlanarRegions(regions, [], "union");
+      if (!joined.success) tell(joined.errors[0]!.reason);
+      return joined.value ?? regions;
     }
 
     /** The legs of a flight over some places, as `layPassage` lays a way. */
@@ -233,7 +226,7 @@ export function buildingStairs(
         const run: number = hypotBinary64(dx, dz);
         return {
           from: { x: start.x, z: start.z },
-          angle: atan2Binary64(dx, dz) * 180 / Math.PI,
+          angle: heading({ x: dx, z: dz }),
           run,
           x: dx / run,
           z: dz / run,
@@ -277,16 +270,12 @@ export function buildingStairs(
       const parts = legs.flatMap(({ base, plan, point, pieces }) => pieces.map((
         { near, far, tread, done },
       ) =>
-        ({ base, point, near, far, tread, done, y: near.y, ring: apart(corners(near, far, 0)).map(plan).map((
-          { x, z },
-        ) => ({ x, y: z })) })));
-      const middle = (ring: readonly IAutoMovieVector2[]): IAutoMovieVector2 => ({
-        x: ring.reduce((sum, p) => sum + p.x, 0) / ring.length,
-        y: ring.reduce((sum, p) => sum + p.y, 0) / ring.length,
-      });
+        ({ base, point, near, far, tread, done, y: near.y, ring: apart(corners(near, far, 0)).map(plan) })));
+      const indexed = parts.map((part) => ({ ...part, bounds: planBounds(part.ring, 0) }));
+      const nearby = legs.length > 1 ? collisionIndex(indexed) : null;
       let landings: number = 0;
       let buried: boolean = false;
-      for (const { base, point, near, far, tread, done, y, ring } of parts) {
+      for (const { base, point, near, far, tread, done, y, ring, bounds } of indexed) {
         const name: string = tread === null
           ? "landing" + ++landings
           : "step" + tread;
@@ -300,6 +289,8 @@ export function buildingStairs(
             ? environmentMass(qualify(path), { type: "mass", finish, height: y,
                 outline: { type: "rectangle", x: near.left.x, z: near.left.z, width, depth: far.left.z - near.left.z } })
             : environmentSlab(qualify(path), finish, polygon.map(({ x, z }) => ({ x, z, low, high: y })));
+          if (finish === body.finish)
+            for (const material of scene.materials) builder.state.buildingFinish?.set(material.id, true);
           builder.built(path, base, scene, shapes, finish.material);
           const element = path.slice(1).join("/");
           elements.push(element);
@@ -321,23 +312,20 @@ export function buildingStairs(
                 polygon,
               },
               base,
-              true,
+              true, false, undefined, builder.layerFrame,
             )
           : null;
         // A flight that winds over itself is its own ceiling.
         let height: number = (done <= first ? lower!.height : rise + upper!.height) -
           y;
-        if (legs.length > 1) for (const other of parts) {
-          if (
-            other.y <= y ||
-            !(placeInRing(middle(ring), other.ring) > 0 ||
-            placeInRing(middle(other.ring), ring) > 0)
-          )
-            continue;
-          const clear: number = bottom(other.y) - y;
-          if (clear > 0) height = Math.min(height, clear);
-          else buried = true;
+        if (nearby) for (const other of nearby(bounds)) {
+          if (other.y <= y || planOverlap(ring, other.ring) <= weldDistance(width)) continue;
+          const clear = bottom(other.y) - y;
+          if (clear <= 0) buried = true;
+          height = Math.min(height, Math.max(0, clear));
         }
+        if (headroom !== undefined && height < headroom)
+          tell(name + " has " + height + " m headroom, " + (headroom - height) + " m short");
         if (patch) rows.push({ ...patch, headroom: height, depth: y - low });
         const [a, b] = [near, far].map(({ left, right }) => ({
           x: (left.x + right.x) / 2,
@@ -359,6 +347,8 @@ export function buildingStairs(
       if (buried)
         tell("The flight stands on its own lower steps. State a thickness that leaves room below it.");
       builder.space(owner, key, rows);
+      if (!connected) return;
+      for (const end of ends) builder.landings.set(end.id, end.spaceId);
       routeLink(state, owner, ends[0]!, ends[1]!, sections);
       layer.connectors.push({
         id: "stairs/" + id,

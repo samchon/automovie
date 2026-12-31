@@ -3,8 +3,8 @@ import type {
   IAutoMoviePartPort,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeWheelModule } from "../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { scaled } from "../authored-measures/scaled";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { contouredRing } from "./mechanism/contouredRing";
@@ -33,7 +33,7 @@ export function declareTyrePart(
         }
       : undefined;
 
-  return A.leaf({
+  return AutoMovieArchetypePart.leaf({
     element: {
       shape: {
         type: "tube",

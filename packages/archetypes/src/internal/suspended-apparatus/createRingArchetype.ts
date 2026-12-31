@@ -1,11 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
+import type { AutoMovieArchetypeRing } from "../models/gym/AutoMovieArchetypeRing";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { RING_GUIDE } from "./RING_GUIDE";
 import { RING_UNITS } from "./RING_UNITS";
 import { declareRing } from "./declareRing";
+import { declareRopeLevels } from "./declareRopeLevels";
 
 /** Declare a boxing or kickboxing ring. */
 export function createRingArchetype(
@@ -15,6 +16,7 @@ export function createRingArchetype(
   const { size, platform, postDiameter, mass, apron, postInset, rope, give } = params;
   const { levels: ropes, ...guide } = RING_GUIDE;
   const levels: readonly number[] = params.levels ?? ropes;
+  const { highest, grips } = declareRopeLevels(levels);
   return declareRing(
     withReference<Dimension>({
       family: "ring",
@@ -29,8 +31,9 @@ export function createRingArchetype(
         postInset,
         rope,
         give,
-        topRope: params.topRope ?? Math.max(...levels),
+        topRope: params.topRope,
       },
+      laws: { topRope: highest },
       limits: authoredLimits<Dimension>(RING_UNITS, {
         size: "The ropes close a square to fight in.",
         platform: "The canvas lies over the floor.",
@@ -52,6 +55,8 @@ export function createRingArchetype(
     }, guide),
     params,
     levels,
+    highest,
+    grips,
   );
 }
 

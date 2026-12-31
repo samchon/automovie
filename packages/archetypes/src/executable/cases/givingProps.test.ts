@@ -2,12 +2,11 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
-import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
-import { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
-import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
-import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { AutoMovieArchetypeLoad } from "../../internal/models/furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypeTightrope } from "../../internal/models/gym/AutoMovieArchetypeTightrope";
+import { AutoMovieArchetypeHammock } from "../../internal/models/props/household/AutoMovieArchetypeHammock";
+import { AutoMovieArchetypeCraftTool } from "../../internal/models/props/tool/AutoMovieArchetypeCraftTool";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
 /** Things that give by a stated way, and the channel that says how far. */
 const GIVING: Readonly<
@@ -38,22 +37,6 @@ const GIVING: Readonly<
     way: AutoMovieArchetypeHammock.REFERENCE.sag + 0.15,
     by: "load",
   },
-  "makeup brush": {
-    create: (give) =>
-      AutoMovieArchetypeMakeupItem.create({
-        kind: "makeupBrush", ...AutoMovieArchetypeMakeupItem.REFERENCE.makeupBrush, give,
-      }),
-    way: 0.01,
-    by: "lean",
-  },
-  "mascara wand": {
-    create: (give) =>
-      AutoMovieArchetypeMakeupItem.create({
-        kind: "mascaraWand", ...AutoMovieArchetypeMakeupItem.REFERENCE.mascaraWand, give,
-      }),
-    way: 0.004,
-    by: "lean",
-  },
   paintbrush: {
     create: (give) => AutoMovieArchetypeCraftTool.create({ kind: "paintbrush", give }),
     way: 0.004,
@@ -69,6 +52,6 @@ describe("things that give", () => {
       const giving = create(way);
       assert.deepEqual(giving.rig?.channels?.map(({ id }) => id), [by]);
       assert.equal([...(giving.bends ?? []), ...(giving.formings ?? [])].length, 1);
-      assert.ok(compiler.model.compile(giving).success);
+      assert.ok(archetypeFamilyCompiler.model.compile(giving).success);
     });
 });

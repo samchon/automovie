@@ -12,48 +12,70 @@ import type { IPageArchiveMemory } from "./IPageArchiveMemory";
 export function createPageArchiveMemory(
   maximumBytes: number = Math.floor(MEMORY_BUDGET_BYTES / 2),
 ): IPageArchiveMemory {
-  const entries: Map<string, Uint8Array> = new Map();
+  const entries: Map<string, IEntry> = new Map();
   let total: number = 0;
-  // A publication can race an open even when no entry was retained.
-  let generation: symbol = Symbol();
 
   function remove(key: string): void {
-    const existing: Uint8Array | undefined = entries.get(key);
+    const existing = entries.get(key);
     if (existing === undefined) return;
     entries.delete(key);
-    total -= existing.byteLength;
+    total -= existing.size;
   }
 
   function write(key: string, bytes: Uint8Array): void {
     remove(key);
     if (total + bytes.byteLength > maximumBytes) return;
-    entries.set(key, bytes);
+    entries.set(key, { size: bytes.byteLength, bytes });
     total += bytes.byteLength;
   }
 
   function clear(): void {
-    generation = Symbol();
     entries.clear();
     total = 0;
   }
 
-  function beginFill(key: string): (bytes: Uint8Array) => void {
-    const started: symbol = generation;
-    return (bytes: Uint8Array): void => {
-      if (started === generation) write(key, bytes);
-    };
+  function fits(key: string, size: number): boolean {
+    const existing = entries.get(key);
+    return existing ? existing.size === size : total + size <= maximumBytes;
   }
 
-  function invalidate(key: string): void {
-    generation = Symbol();
-    remove(key);
+  function fill(
+    key: string,
+    size: number,
+    load: () => Promise<Uint8Array | undefined>,
+  ): Promise<Uint8Array | undefined> | undefined {
+    if (!fits(key, size)) return undefined;
+    const existing = entries.get(key);
+    if (existing) return existing.pending ?? Promise.resolve(existing.bytes);
+    const entry: IEntry = { size };
+    total += size;
+    entries.set(key, entry);
+    entry.pending = Promise.resolve().then(load).then((bytes) => {
+      // A replacement can finish while the old file is still being read.
+      // Let a waiting writer open the new generation in that case.
+      if (entries.get(key) !== entry || bytes?.byteLength !== size) return undefined;
+      entry.bytes = bytes;
+      return bytes;
+    }).finally((): void => {
+      delete entry.pending;
+      // A replacement or clear may have detached this exact reservation.
+      if (entry.bytes === undefined && entries.get(key) === entry) remove(key);
+    });
+    return entry.pending;
   }
 
   return {
-    read: (key) => entries.get(key),
+    read: (key) => entries.get(key)?.bytes,
     write,
-    beginFill,
-    delete: invalidate,
+    fits,
+    fill,
+    delete: remove,
     clear,
   };
+}
+
+interface IEntry {
+  readonly size: number;
+  bytes?: Uint8Array;
+  pending?: Promise<Uint8Array | undefined>;
 }

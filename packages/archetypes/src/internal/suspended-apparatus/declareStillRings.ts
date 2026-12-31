@@ -8,7 +8,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
+import type { AutoMovieArchetypeStillRings } from "../models/gym/AutoMovieArchetypeStillRings";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -175,7 +177,7 @@ export function declareStillRings(
             sides: 8,
             segments: sections,
             // The first section lies level at the bottom, where a hand holds it.
-            arc: { from: 270 - 180 / sections, to: 630 - 180 / sections },
+            arc: { from: difference<never>(270, quotient<never>(180, sections)), to: difference<never>(630, quotient<never>(180, sections)) },
             radii: "face",
           },
         },
@@ -235,7 +237,7 @@ export function declareStillRings(
           from: { part: "beam", align: { x: end, y: "max" } },
           to: {
             part: null,
-            offset: { x: scaled(side * 0.5, quantity("guySpan")), y: guy, z: scaled(ahead * 0.5, guyDepth) },
+            offset: { x: scaled(scaled<AutoMovieArchetypeStillRings.Dimension>(side, 0.5), quantity("guySpan")), y: guy, z: scaled(scaled<AutoMovieArchetypeStillRings.Dimension>(ahead, 0.5), guyDepth) },
           },
         }),
       )),

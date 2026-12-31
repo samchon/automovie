@@ -1,11 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMovieModelShapeTube,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import type { AutoMovieArchetypeClayWorkpiece } from "../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { scaled } from "../authored-measures/scaled";
 import { CLAY_COLOR } from "../clay-workpiece/CLAY_COLOR";
 import { CLAY_WORKPIECE_PROFILES } from "../clay-workpiece/CLAY_WORKPIECE_PROFILES";
 import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
@@ -13,7 +16,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { geared } from "../rig-ties/geared";
 
 type Measure = IObjectPart.Measure;
@@ -43,28 +45,60 @@ export function declareClayWorkpiecePart(
   };
   const color: string = params.color ?? CLAY_COLOR;
   const stage = buildStage(size, ownProfile);
-  const later = (params.later ?? []).map((next) =>
-    buildStage(next, { ...CLAY_WORKPIECE_PROFILES[next.kind], ...next.profile }),
-  );
+  const units: Record<string, AutoMovieModelUnit> = {};
+  const bindings: Record<string, Measure> = {};
+  const laws: Record<string, IAutoMovieModelDeclaration.IMeasure> = {};
+  const drawStage = (start: Readonly<Record<SizeKey, Measure>>, height: Measure, name: string) => {
+    const before = name + "Before";
+    const after = name + "After";
+    const radial = { dimension: name + "RadiusRatio" };
+    units[before] = "m";
+    units[after] = "m";
+    units[radial.dimension] = "";
+    bindings[before] = start.height;
+    bindings[after] = height;
+    // The area changes by the square of the radius ratio. Its product with
+    // the new height must give the old height for each unit of original area.
+    const area = { operator: "/", left: { dimension: before }, right: { dimension: after } } as const;
+    laws[radial.dimension] = {
+      type: "solve",
+      measure: times(times(radial, radial), { dimension: after }),
+      value: { dimension: before },
+      minimum: 0,
+      maximum: { operator: "max", left: 1, right: area },
+    };
+    return stretch(start, height, radial);
+  };
+  let current: Readonly<Record<SizeKey, Measure>> = size;
+  let profile = ownProfile;
+  const later = (params.later ?? []).flatMap((next, index) => {
+    if ("stretchTo" in next) {
+      const mid = times(0.5, plus(current.height, next.stretchTo));
+      const half = drawStage(current, mid, `mid${index}`);
+      current = drawStage(current, next.stretchTo, `end${index}`);
+      return [
+        { at: plus(index, 0.5), ...buildStage(half, profile) },
+        { at: plus(index, 1), ...buildStage(current, profile) },
+      ];
+    }
+    current = next;
+    profile = { ...CLAY_WORKPIECE_PROFILES[next.kind], ...next.profile };
+    return [{ at: plus(index, 1), ...buildStage(current, profile) }];
+  });
   const baseRadius: Measure = times(0.5, size.baseDiameter);
-  const floorVolume: Measure = product<string>(Math.PI, baseRadius, baseRadius, size.floorThickness);
-  const wallOuter: Measure = times(0.5, size.bellyDiameter);
-  const wallVolume: Measure = product<string>(
-    Math.PI,
-    wallOuter,
-    wallOuter,
-    less(size.height, size.floorThickness),
-  );
-  const rimWidth: Measure = times(0.5 - ownProfile.round, less(size.rimDiameter, size.mouthDiameter));
+  const sizing = Object.keys(laws).length
+    ? { bindings, draw: { family: "clayWorkpiece", units, laws } }
+    : undefined;
+  const rimWidth: Measure = times(difference<never>(0.5, ownProfile.round), less(size.rimDiameter, size.mouthDiameter));
 
   return declareObjectPart({
     kg,
     pieces: {
       floor: {
+        sizing,
         shape: stage.floor,
         matter: "ceramic",
         kgPerM3: WET_CLAY,
-        volume: floorVolume,
         color,
         ...(later.length === 0 ? { drawing: FIXTURE_DRESSES.disc } : {}),
         sites: {
@@ -83,11 +117,12 @@ export function declareClayWorkpiecePart(
         ...(later.length > 0
           ? {
               form: {
+                follows: { solid: true, ports: true, mass: "kept" },
                 control: "floorWorked",
                 rows: [
                   { at: 0 },
-                  ...later.map((next, index) => ({
-                    at: index + 1,
+                  ...later.map((next) => ({
+                    at: next.at,
                     shape: next.floor,
                     sites: { inside: next.places.inside },
                   })),
@@ -97,10 +132,10 @@ export function declareClayWorkpiecePart(
           : {}),
       },
       wall: {
+        sizing,
         shape: stage.wall,
         matter: "ceramic",
         kgPerM3: WET_CLAY,
-        volume: wallVolume,
         color,
         sites: {
           leftOuterWall: {
@@ -130,11 +165,12 @@ export function declareClayWorkpiecePart(
         ...(later.length > 0
           ? {
               form: {
+                follows: { solid: true, ports: true, mass: "kept" },
                 control: "worked",
                 rows: [
                   { at: 0 },
-                  ...later.map((next, index) => ({
-                    at: index + 1,
+                  ...later.map((next) => ({
+                    at: next.at,
                     shape: next.wall,
                     sites: {
                       leftOuterWall: next.places.leftOuterWall,
@@ -155,6 +191,25 @@ export function declareClayWorkpiecePart(
   });
 }
 
+/** Axial stretch and two transverse contractions have a product of one. */
+function stretch(
+  start: Readonly<Record<SizeKey, Measure>>,
+  height: Measure,
+  radial: Measure,
+): Readonly<Record<SizeKey, Measure>> {
+  const axial = MEASURE.over(height, start.height);
+  return {
+    height,
+    floorThickness: times(axial, start.floorThickness),
+    baseDiameter: times(radial, start.baseDiameter),
+    floorDiameter: times(radial, start.floorDiameter),
+    bellyDiameter: times(radial, start.bellyDiameter),
+    hollowDiameter: times(radial, start.hollowDiameter),
+    rimDiameter: times(radial, start.rimDiameter),
+    mouthDiameter: times(radial, start.mouthDiameter),
+  };
+}
+
 function buildStage(
   size: Readonly<Record<SizeKey, Measure>>,
   { belly, shoulder, foot, round }: AutoMovieArchetypeClayWorkpiece.IProfile,
@@ -162,12 +217,12 @@ function buildStage(
   const { height, floorThickness: floor } = size;
   const base: Measure = times(0.5, size.baseDiameter);
   const lip: number = shoulder[3].up;
-  const up = (share: number): Measure => plus(times(1 - share, floor), times(share, height));
+  const up = (share: IAutoMovieModelDeclaration.IExpression<never>): Measure => plus(times(difference<never>(1, share), floor), times(share, height));
   const radius = (
     from: Extract<SizeKey, `${string}Diameter`>,
     to: Extract<SizeKey, `${string}Diameter`>,
-    into: number,
-  ): Measure => plus(times(0.5 * (1 - into), size[from]), times(0.5 * into, size[to]));
+    into: IAutoMovieModelDeclaration.IExpression<never>,
+  ): Measure => plus(times(scaled<never>(0.5, difference<never>(1, into)), size[from]), times(scaled<never>(0.5, into), size[to]));
 
   const floorShape: Tube = {
     type: "tube",
@@ -180,7 +235,7 @@ function buildStage(
     type: "tube",
     stations: [
       ...[{ up: 0, into: 0 }, ...foot, { up: 1, into: 1 }].map(({ up: of, into }) => ({
-        y: up(of * belly),
+        y: up(scaled<never>(of, belly)),
         outer: radius("baseDiameter", "bellyDiameter", into),
         inner: radius("floorDiameter", "hollowDiameter", into),
       })),
@@ -192,7 +247,7 @@ function buildStage(
       {
         y: height,
         outer: radius("rimDiameter", "mouthDiameter", round),
-        inner: radius("rimDiameter", "mouthDiameter", 1 - round),
+        inner: radius("rimDiameter", "mouthDiameter", difference<never>(1, round)),
       },
     ],
   };

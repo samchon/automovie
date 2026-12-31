@@ -27,8 +27,8 @@ export function rectangleOutline<D extends string>(
     right: 1 | -1,
     up: 1 | -1,
   ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, D> => {
-    const x = scaled(0.5 * right, width);
-    const y = scaled(0.5 * up, height);
+    const x = scaled(scaled<never>(0.5, right), width);
+    const y = scaled(scaled<never>(0.5, up), height);
     return centre === undefined
       ? { x, y }
       : { x: sum(centre.x, x), y: sum(centre.y, y) };

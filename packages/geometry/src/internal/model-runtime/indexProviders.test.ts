@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IModelSlot } from "./IModelSlot";
+import { bindProviders } from "./bindProviders";
 import { indexProviders } from "./indexProviders";
 
 const registry = {} as IAutoMovieCompilerRegistry;
@@ -34,9 +35,14 @@ describe("Providers of model products", (): void => {
     assert.deepEqual(heard, []);
     const [one, other]: readonly IAutoMovieCompilerRequest[] = [requestOf(), requestOf()];
     const [human, skin]: readonly (IModelSlot["view"])[] = ["human", "skin"].map((kind) => kinds.get(kind)!.view);
-    assert.equal(human!(one!), skin!(one!));
-    assert.equal(archives.get("skin")!(one!), human!(one!));
-    assert.notEqual(human!(other!), human!(one!));
+    const first = bindProviders(one!);
+    const second = bindProviders(Object.freeze(other!));
+    assert.equal(first(human!), first(skin!));
+    assert.equal(first(archives.get("skin")!), first(human!));
+    assert.notEqual(second(human!), first(human!));
+    assert.equal(second(skin!), second(human!));
+    assert.deepEqual(Reflect.ownKeys(one!), []);
+    assert.deepEqual(Reflect.ownKeys(other!), []);
     assert.deepEqual(heard, ["install person", "bind person", "bind person"]);
   });
 
@@ -46,5 +52,32 @@ describe("Providers of model products", (): void => {
     };
     assert.throws(() => twice({ products: { garment: ["cut"] } }), /Two model providers name "garment"/);
     assert.throws(() => twice({ products: {}, archives: ["skin"] }), /Two model providers name "skin"/);
+  });
+
+  test("forwards the shared model host to provider.install on first bind", (): void => {
+    let seenHost: IAutoMovieCompilerModelProvider.IHost | undefined;
+    const host: IAutoMovieCompilerModelProvider.IHost = {
+      assemble: () => ({ success: false, value: null, errors: [] }),
+    };
+    const { kinds } = indexProviders(
+      registry,
+      [
+        {
+          products: { human: ["scene"] },
+          install: (_reg, received) => {
+            seenHost = received;
+            return () => ({
+              product: () => {
+                throw new Error("unused");
+              },
+            });
+          },
+        },
+      ],
+      host,
+    );
+    assert.equal(seenHost, undefined);
+    kinds.get("human")!.view(requestOf());
+    assert.equal(seenHost, host);
   });
 });

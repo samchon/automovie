@@ -985,4 +985,156 @@ describe("A number that changes at a stated speed", (): void => {
       }
     }
   });
+
+  test("integrate scans sorted knots in one pass across N=16 and 2N=32 without filter copies and preserves edit/restore parity", (): void => {
+    for (const count of [16, 32]) {
+      const knotTimes = Float64Array.from({ length: count + 1 }, (_, i) => i);
+      const coeffs = new Float64Array(4 * count);
+      for (let p: number = 0; p < count; ++p) {
+        coeffs[4 * p] = 2 + (p % 3);
+        coeffs[4 * p + 1] = 0.5;
+      }
+      let filterCalls: number = 0;
+      const countedTimes = new Proxy(knotTimes, {
+        get(target, prop) {
+          if (prop === "filter") ++filterCalls;
+          const value = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      const rate: IAutoMovieStagedCurve = {
+        kind: "scalar",
+        width: 1,
+        times: countedTimes,
+        coefficients: coeffs,
+      };
+      const initial = AutoMovieKinematicsPathTiming.integrate({
+        rate,
+        interval: { start: 0, end: count },
+        ramp: 0,
+        value: 0,
+        speed: 0,
+        tolerance: 0,
+      });
+      assert.equal(filterCalls, 0);
+      assert.equal(initial.findings.length, 0);
+      assert.equal(initial.times.length, count + 1);
+
+      const editedCoeffs = coeffs.slice();
+      editedCoeffs[4] = 9;
+      const edited = AutoMovieKinematicsPathTiming.integrate({
+        rate: { ...rate, times: knotTimes, coefficients: editedCoeffs },
+        interval: { start: 0, end: count },
+        ramp: 0,
+        value: 0,
+        speed: 0,
+        tolerance: 0,
+      });
+      assert.notDeepEqual(edited.coefficients, initial.coefficients);
+      const restored = AutoMovieKinematicsPathTiming.integrate({
+        rate: { ...rate, times: knotTimes, coefficients: coeffs },
+        interval: { start: 0, end: count },
+        ramp: 0,
+        value: 0,
+        speed: 0,
+        tolerance: 0,
+      });
+      assert.deepEqual(restored, initial);
+    }
+  });
+
+  test("time skips cubicRange corner scans on smooth multi-piece curves and flags scalable rest-to-rest timings", (): void => {
+    const buildCurve = (pieces: number, corner: boolean): IAutoMovieStagedCurve => {
+      const knots = Array.from({ length: pieces + 1 }, (_, i) => i / pieces);
+      const coeffs = new Float64Array(4 * pieces);
+      for (let p: number = 0; p < pieces; ++p) {
+        const slope = corner && p >= pieces / 2 ? 2 : 1;
+        const startVal = corner && p >= pieces / 2
+          ? 0.5 + 2 * (p / pieces - 0.5)
+          : p / pieces;
+        coeffs[4 * p] = startVal;
+        coeffs[4 * p + 1] = slope;
+      }
+      return {
+        kind: "scalar",
+        width: 1,
+        times: Float64Array.from(knots),
+        coefficients: coeffs,
+      };
+    };
+    const countReads = (pieces: number, corner: boolean): { readonly reads: number; readonly scales: boolean | undefined; readonly duration: number; readonly progress: IAutoMovieStagedCurve } => {
+      const base = buildCurve(pieces, corner);
+      let reads: number = 0;
+      const curve = {
+        ...base,
+        coefficients: new Proxy(base.coefficients, {
+          get(target, prop) {
+            if (typeof prop === "string" && prop !== "length" && /^\d+$/.test(prop)) ++reads;
+            const value = Reflect.get(target, prop, target);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        }),
+      };
+      let alongMapCalls: number = 0;
+      const along = new Proxy(
+        [{ curve, speed: 1, acceleration: 2, braking: null, jerk: null, limit: null }],
+        {
+          get(target, prop, receiver) {
+            if (prop === "map") ++alongMapCalls;
+            return Reflect.get(target, prop, receiver);
+          },
+        },
+      );
+      const answer = AutoMovieKinematicsPathTiming.time({
+        along,
+        pace: { type: "eased" },
+        start: 0,
+        end: 0,
+        duration: null,
+        marks: [],
+        rests: [],
+        tolerance: 1e-4,
+      });
+      assert.equal(alongMapCalls, 0);
+      const timing = answer.success ? answer.value : answer.value!;
+      return { reads, scales: timing.scales, duration: timing.duration, progress: timing.progress };
+    };
+    const s16 = countReads(16, false);
+    const s32 = countReads(32, false);
+    const sharp16 = countReads(16, true);
+    const sharp32 = countReads(32, true);
+    assert.equal(s16.scales, true);
+    assert.equal(s32.scales, true);
+    assert.ok(s16.reads < sharp16.reads, `pieces=16: smooth ${s16.reads} < sharp ${sharp16.reads}`);
+    assert.ok(s32.reads < sharp32.reads, `pieces=32: smooth ${s32.reads} < sharp ${sharp32.reads}`);
+    // Smooth coefficient read count grows linearly from N=16 to 2N=32.
+    assert.ok(s32.reads <= s16.reads * 2.3, `s16=${s16.reads}, s32=${s32.reads}`);
+
+    // Scalable rest-to-rest timing scales proportionally to longer durations (2x duration) and matches edit/restore parity.
+    const baseCurve = buildCurve(16, false);
+    const scaled = acceptStaged(AutoMovieKinematicsPathTiming.time({
+      along: [{ curve: baseCurve, speed: 1, acceleration: 2, braking: null, jerk: null, limit: null }],
+      pace: { type: "eased" },
+      start: 0,
+      end: 0,
+      duration: 2 * s16.duration,
+      marks: [],
+      rests: [],
+      tolerance: 1e-4,
+    }));
+    close(scaled.duration, 2 * s16.duration, 1e-9);
+    for (const share of [0.1, 0.35, 0.5, 0.8])
+      close(at(scaled.progress, share * scaled.duration), at(s16.progress, share * s16.duration), 1e-9);
+    const restored = acceptStaged(AutoMovieKinematicsPathTiming.time({
+      along: [{ curve: baseCurve, speed: 1, acceleration: 2, braking: null, jerk: null, limit: null }],
+      pace: { type: "eased" },
+      start: 0,
+      end: 0,
+      duration: null,
+      marks: [],
+      rests: [],
+      tolerance: 1e-4,
+    }));
+    assert.deepEqual(restored.progress, s16.progress);
+  });
 });

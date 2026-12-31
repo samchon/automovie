@@ -6,6 +6,7 @@ import { compareSessions } from "./compareSessions.ts";
 import { compareTrials } from "./compareTrials.ts";
 import { digest } from "./digest.ts";
 import { groupCases } from "./groupCases.ts";
+import { sessionMeasurements } from "./sessionMeasurements.ts";
 import { sessionTrace } from "./sessionTrace.ts";
 
 const input = { scene: "limb" };
@@ -63,6 +64,90 @@ function trial(
     }),
   };
 }
+
+test("Compare like for like operation counts and reject absent observations", () => {
+  const plans = [{ input, labels: ["first", "last"] }];
+  const phase = { exact: true, required: () => ["outputHash"] };
+  for (const repeats of [8, 16]) {
+    const entries: groupCases.ITrial[] = [];
+    for (let repeat = 1; repeat <= repeats; ++repeat)
+      for (const version of ["head", "base"] as const)
+        entries.push({
+          version, repeat,
+          rows: ["first", "last"].map((label) => ({
+            workload: "query", case: label, input, outcome: "measured",
+            inputHash: "input", outputHash: label,
+            work: { visited: repeat, retained: version === "base" ? repeat : 0 },
+          })),
+        });
+    const compare = (rows: groupCases.ITrial[]) => compareTrials(phase,
+      groupCases("query", plans, rows, repeats, ["visited"]), undefined, false, read, true);
+    for (const result of compare(entries)) {
+      assert.equal(result.verdict.status, "equal");
+      assert.equal(result.ratios["work.retained"]?.median, 0);
+      assert.equal(result.columns["work.retained"]?.head?.samples, repeats);
+    }
+    for (const missing of ["base", "head", "both"]) {
+      const damaged = entries.map((entry) =>
+        entry.repeat === repeats && (missing === "both" || missing === entry.version)
+          ? { ...entry, rows: [entry.rows[0]!, { ...entry.rows[1]!, work: { retained: 0 } }] }
+          : entry);
+      const results = compare(damaged);
+      assert.equal(results[1]!.verdict.faults.filter((fault) => fault.includes("visited")).length,
+        missing === "both" ? 2 : 1);
+      for (const result of results) assert.deepEqual(result.ratios, {});
+    }
+    const reordered = groupCases("query", plans, entries, repeats, ["visited"]);
+    reordered[0]!.repeats.head.reverse();
+    const refusal = compareTrials(phase, reordered, undefined, false, read, true);
+    assert.equal(refusal[0]!.verdict.status, "fault");
+    assert.deepEqual(refusal[1]!.ratios, {});
+  }
+});
+
+test("first touch divides one complete search by its link visits without adding nested spans", () => {
+  const phase = { exact: true, required: () => ["search"] };
+  const row: IMotionRow = {
+    workload: "first-touch", input, inputHash: "input", outcome: "measured",
+    search: { wallMs: 1890, cpuMs: 1000 }, links: 8, nested: { wallMs: 100 },
+  };
+  function judge(next: IMotionRow, failed = false) {
+    const cases = groupCases("first-touch", [{ input, labels: [undefined] }], [
+      { version: "base", repeat: 1, rows: [row] },
+      { version: "head", repeat: 1, rows: [next] },
+    ], 1);
+    return compareTrials(phase, cases, undefined, failed, read)[0]!;
+  }
+  const { columns } = judge(row);
+  assert.equal(columns["search.wallMs"]?.head?.median, 1890);
+  assert.equal(columns["search.secondsPerCall"]?.head?.median, 0.23625);
+  for (const links of [undefined, 0, 1.5, 7])
+    assert.equal(judge({ ...row, links }).verdict.status, "fault");
+  for (const search of [{ lowerBoundMs: 72.03 }, { wallMs: undefined, cpuMs: undefined },
+    { wallMs: 72.03, cpuMs: 10, lowerBound: true }])
+    assert.equal(judge({ ...row, search }).verdict.status, "fault");
+  assert.deepEqual(judge({ ...row, search: { wallMs: 960000, cpuMs: 1000 } }, true).columns, {});
+});
+
+test("session accounting resolves one request label per measurement including unknown requests", () => {
+  const measurements = sessionMeasurements();
+  const row = trial("head", 1, false).rows[1]!;
+  for (const size of [8, 16]) {
+    let labels = 0;
+    for (let i = 0; i < size; ++i) {
+      const invalid = i === 0;
+      const problems = measurements({
+        ...row,
+        get case() {
+          ++labels;
+          return invalid ? "unlisted" : "undo";
+        },
+      });
+      assert.deepEqual(problems, invalid ? ["unknown session request"] : []);
+    }
+    assert.equal(labels, size);
+  }
+});
 
 test("session accounting requires all stage times even when both processes omit the same one", () => {
   for (const mode of ["head", "both", "clean"] as const) {

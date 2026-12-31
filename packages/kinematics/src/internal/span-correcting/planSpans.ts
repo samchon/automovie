@@ -36,6 +36,7 @@ import { uniteSpans } from "./uniteSpans";
  * @param tolerance What a place and a turn may miss, which tells how finely a time is divided.
  * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties.
  * @param apartOf The least time between two solved seconds of a span. Absent, there is none.
+ * @param releases The return to the free drive by generated contact goal.
  */
 export function planSpans(
   works: readonly ISpanWork[],
@@ -51,6 +52,7 @@ export function planSpans(
   cornersOf?: Parameters<typeof halveSpan>[4],
   splits?: Parameters<typeof halveSpan>[5],
   apartOf?: (span: IAutoMovieResolvedSpan) => number,
+  releases?: ReadonlyMap<number, number>,
 ): IPlan {
   const timeTolerance: number | undefined = tolerance?.time;
   const older: readonly IAutoMovieResolvedSpan[] = works.map(
@@ -62,16 +64,27 @@ export function planSpans(
   const ended: IAutoMovieStagingReportRound[] = [];
   let grown: boolean = false;
   for (const span of spans) {
-    const held: ISpanWork | undefined = works.find((work) =>
-      coversSpan(work.span, span),
-    );
+    let held: ISpanWork | undefined = works.find((work) => coversSpan(work.span, span));
+    if (!held && !mayGrow) {
+      // The fade outside the miss can change with the measured curve. When
+      // all required places still fit, subdivide the existing correction in
+      // its own window without widening it or spending another growth.
+      const inside = { ...span, interval: span.violated };
+      held = works.find(({ span: prior }) => {
+        const { start, end } = prior.interval;
+        return coversSpan(prior, inside) && span.seconds.every((at) => start <= at && at <= end) &&
+          !span.bends?.some(({ second }) => second < start || second > end);
+      });
+    }
     if (held !== undefined) {
       // The correction can already cover a contact whose boundary only
       // now enters the violated interval. Keep that second exactly. A lone
       // worst second without a target moves as the correction improves.
       for (const second of isUnstated(span, targets) ? [] : span.seconds) {
         const isKnown = (one: number): boolean => isOneSecond(one, second);
-        if (held.span.seconds.some(isKnown) || held.between.some(isKnown))
+        // A second that the last solve left out has no pose, so a miss there asks for one.
+        if ((held.span.seconds.some(isKnown) && !held.omitted?.some(isKnown)) ||
+          (held.between.some(isKnown) && !held.unjoined?.some(isKnown)))
           continue;
         const required = missing.get(held.span) ?? new Set<number>();
         required.add(second);
@@ -130,6 +143,7 @@ export function planSpans(
           cornersOf,
           splits,
           apartOf?.(work.span),
+          releases,
         ),
       );
       continue;
@@ -141,19 +155,44 @@ export function planSpans(
       ...work.span,
       seconds: Float64Array.from(distinctSeconds([...work.span.seconds, ...required])),
     };
-    const between: readonly number[] = timeTolerance !== undefined && work.between.length > 0
+    const between: readonly number[] = (timeTolerance !== undefined || work.unjoined?.length) && work.between.length > 0
       ? work.between.filter(
           (one) => !span.seconds.some((declared) => isOneSecond(one, declared, timeTolerance)),
         )
       : work.between;
-    prepared.set(span, { work: { ...work, span, between, under: null }, ended: [] });
+    // What is now required is no longer left to the other seconds.
+    const isOpen = (one: number): boolean => !Array.from(required).some((second) => isOneSecond(one, second));
+    prepared.set(span, {
+      work: {
+        ...work,
+        span,
+        between,
+        unjoined: undefined,
+        failedFolds: undefined,
+        under: null,
+        ...(work.spared && { spared: work.spared.filter(isOpen) }),
+        ...(work.omitted && { omitted: work.omitted.filter(isOpen) }),
+      },
+      ended: [],
+    });
   }
+  // A united span keeps every second of its members. Their worst seconds move with the correction.
+  const former: readonly number[] = [...new Set([
+    ...news.map(({ worst }) => worst),
+    ...works.flatMap(({ span, spared = [] }) => [span.worst, ...spared]),
+  ])];
   const next: readonly ISpanWork[] = uniteSpans([...news, ...prepared.keys()]).map((
     span,
   ): ISpanWork => {
     const halving: ReturnType<typeof halveSpan> | undefined = prepared.get(span);
-    if (halving === undefined)
-      return { span, between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null };
+    if (halving === undefined) {
+      const spared: readonly number[] = former.filter((second) =>
+        second !== span.worst && span.seconds.includes(second)).sort((a, b) => a - b);
+      return {
+        span, between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+        ...(spared.length > 0 && { spared }),
+      };
+    }
     ended.push(...halving.ended);
     return halving.work;
   });

@@ -48,7 +48,9 @@ export function extendContact(
   const { radius, axis } = body;
   const atStart: IProbe = probeTangency(point, normal, end, budget);
   if (atStart.outside) return undefined;
-  const delta: IAutoMovieVector3 = subtract(end, point);
+  // The far departure may move during the solve. An incoming arc fixes the
+  // great circle or the pitch of the helix, regardless of that motion.
+  const delta: IAutoMovieVector3 = prepared.contact.tangent ?? subtract(end, point);
   const rise: number = axis ? dot(delta, axis) : 0;
   const flat: IAutoMovieVector3 = axis ? addScaled(delta, axis, -rise) : delta;
   const toward: IAutoMovieVector3 = addScaled(flat, normal, -dot(flat, normal));
@@ -82,11 +84,18 @@ export function extendContact(
 
   let sideCount: number = 0;
   let lastSide: -1 | 0 | 1 = 0;
+  let width: number = Infinity;
   for (let i: number = 0; i < MAX_STEPS; ++i) {
     if ((high - low) * rate <= stopArc && (turn > 0 || high * rate <= stopArc))
       break;
+    // Three steps that did not halve the bracket are followed by one that does.
+    let stalled: boolean = false;
+    if (i % 3 === 0) {
+      stalled = high - low > width / 2;
+      width = high - low;
+    }
     let angle: number;
-    if (fLow !== null && fHigh !== null && fHigh > fLow) {
+    if (!stalled && fLow !== null && fHigh !== null && fHigh > fLow) {
       const weightLow: number = lastSide === 1 && sideCount >= 2 ? 0.5 : 1;
       const weightHigh: number = lastSide === -1 && sideCount >= 2 ? 0.5 : 1;
       const wLow: number = weightLow * fLow;
@@ -169,8 +178,8 @@ export function extendContact(
   }
 }
 
-/** Deterministic iteration cap on safeguarded Illinois root-finding. */
-const MAX_STEPS: number = 48;
+/** More steps than halving every sixth time takes to the last digit of an angle. */
+const MAX_STEPS: number = 512;
 
 interface IProbe {
   readonly valid: boolean;

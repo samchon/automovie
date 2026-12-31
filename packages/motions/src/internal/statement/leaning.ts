@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieNumberSum,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingRotation,
 } from "@automovie/interface";
 
@@ -11,7 +11,7 @@ export function leaning({
   pitch = 0,
   yaw = 0,
   roll = 0,
-}: leaning.IAngles<number | IAutoMovieNumberSum>): IAutoMovieStagingRotation {
+}: leaning.IAngles<IAutoMovieStagingNumber>): IAutoMovieStagingRotation {
   const turns: IAutoMovieStagingRotation.ITurn[] = [];
   if (yaw !== 0) turns.push({ axis: "y", degrees: yaw });
   if (pitch !== 0)
@@ -22,9 +22,9 @@ export function leaning({
 export namespace leaning {
   /** Degrees: nose up, to the left, and over to the right side. */
   export interface IAngles<
-    Angle extends number | IAutoMovieNumberSum = number,
+    Angle extends IAutoMovieStagingNumber = number,
   > {
-    readonly pitch?: number;
+    readonly pitch?: Angle;
     readonly yaw?: Angle;
     readonly roll?: Angle;
   }

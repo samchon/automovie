@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -8,18 +8,23 @@ import type { IGarmentObstacle } from "../garment-wear/IGarmentObstacle";
 import { raiseObstacles } from "../garment-wear/raiseObstacles";
 import { readGarmentNear } from "../garment-wear/readGarmentNear";
 import { requestGarment } from "../garment-wear/requestGarment";
+import { createCloseCollector } from "./createCloseCollector";
 import { createState } from "./createState";
 import { divideMesh } from "./divideMesh";
 import { layStart } from "./layStart";
+import { listClose } from "./listClose";
 import { listPierced } from "./listPierced";
 import { measurePair } from "./measurePair";
 import { prepareEnds } from "./prepareEnds";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
+import { readWalls } from "./readWalls";
 import { readYield } from "./readYield";
+import { searchMeshes } from "./searchMeshes";
 import { settleLoose } from "./settleLoose";
 import { settleLooseRest } from "./settleLooseRest";
 import { solveSheetRest } from "./solveSheetRest";
+import { visitMeshPairs } from "./visitMeshPairs";
 
 describe("solveSheetRest", (): void => {
   const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -61,7 +66,7 @@ describe("solveSheetRest", (): void => {
     const positions: number[] = [-half, half].flatMap((x: number): number[] =>
       Array.from({ length: sides }, (_: unknown, k: number): number[] => {
         const turn: number = (2 * Math.PI * k) / sides;
-        return [x, radius * Math3.cos(turn), radius * Math3.sin(turn)];
+        return [x, radius * AutoMovieGeometryMath.cos(turn), radius * AutoMovieGeometryMath.sin(turn)];
       }).flat());
     const indices: number[] = Array.from({ length: sides }, (_: unknown, k: number): number[] => {
       const next: number = (k + 1) % sides;
@@ -70,6 +75,99 @@ describe("solveSheetRest", (): void => {
     }).flat();
     return { positions, indices, clearance };
   }
+
+  test("streamed neighbours keep the flat separation and joined exclusions at the search limit", (): void => {
+    const side: number = 1 / 1024;
+    const thickness: number = 8 * side;
+    const slack: number = 2 * side;
+    const reach: number = thickness + readGarmentNear(thickness) + 2 * slack;
+    for (const joined of [false, true]) {
+      const cloth: IAutoMovieRigLooseSheet = grid(1, 1, [side, side], thickness, 0.2, (i, j) =>
+        i && j ? [0, 0, reach] : [i, j, 0]);
+      const props = requestGarment(cloth, thickness, [], [], joined ? [[0, 3]] : [], NONE, 0.5);
+      const one = prepareLoose(createFindingReport("fold"), props);
+      const state = createState(one, layStart(one, 0), 0, one.rest.slice());
+      const meshes = prepareSpan(one, 0, props.interval.end, state).meshes!;
+      for (const height of [reach - Number.EPSILON, reach, reach + Number.EPSILON]) {
+        const before: Float64Array = state.places.slice();
+        before[11] = height;
+        const given = { one, meshes, sweep: { before }, from: state, radii: one.radii, glues: [] };
+        const watch = searchMeshes(one, meshes, before, slack);
+        const collector = createCloseCollector(given, slack);
+        const count: number = visitMeshPairs(one, meshes, before, slack, collector);
+        assert.equal(count, (watch.corners.length + watch.edges.length) / 2);
+        assert.deepEqual(collector.close, listClose(given, watch, slack));
+        const corner = collector.close.find(({ own, points }) => own === 1 && points[0] === 3);
+        assert.equal(corner?.need, joined || height > reach ? undefined : Math.SQRT2 * side);
+      }
+    }
+  });
+
+  test("a free seam must pass the displacement check even on the last draw", (): void => {
+    const side: number = 0.03;
+    const ply: IAutoMovieRigLooseSheet = grid(1, 1, [side, side], 0.001, 0.2, (i, j) => [i * side, j * side, 0]);
+    // Each square has four sides and one diagonal. A stitch draws at most a quarter of their mean per step.
+    const draw: number = side * (4 + Math.SQRT2) / 20;
+    for (const steps of [479.5, 480, 481]) {
+      const gap: number = draw * steps;
+      const cloth: IAutoMovieRigLooseSheet = {
+        ...ply,
+        triangles: Uint32Array.from([...ply.triangles, ...ply.triangles.map((p) => p + 4)]),
+        flat: Float64Array.from([...ply.flat!, ...ply.flat!]),
+        rest: Float64Array.from([...ply.rest, ...ply.rest.map((v, k) => k % 3 === 0 ? v + side + gap : v)]),
+      };
+      const props = requestGarment(cloth, cloth.thickness, [], [], [[1, 4], [3, 6]], NONE, 0.5);
+      const report = createFindingReport("draw");
+      const { rests, state } = settleLoose(prepareLoose(report, props), { left: props.most }, true);
+      // Both panels move half the remaining gap. Only the half draw is short enough.
+      assert.equal(rests, steps < 480, String(steps));
+      assert.deepEqual(report.findings.map(({ kind }) => kind), rests ? [] : ["undecided"]);
+      for (const corner of [1, 3])
+        assert.equal(measurePair(state.places, corner, corner + 3) <= cloth.thickness, steps <= 480);
+    }
+  });
+
+  test("an unloaded six-sided sleeve settles against the edges of an octagonal bar", (): void => {
+    const radius: number = 0.05;
+    const thickness: number = 0.001;
+    const solid: IGarmentObstacle = bar(radius, 8, 0.3, thickness);
+    const inner: number = radius * AutoMovieGeometryMath.cos(Math.PI / 8) + thickness;
+    const side: number = 2 * inner * AutoMovieGeometryMath.sin(Math.PI / 6) / AutoMovieGeometryMath.cos(Math.PI / 6);
+    for (const fraction of [0.8, 0.9]) {
+      const cloth: IAutoMovieRigLooseSheet = grid(6, 1, [side * fraction, 0.03], thickness, 0.2, (i, j) => {
+        const turn: number = (i + 0.25) * Math.PI * 2 / 6;
+        return [j * 0.03, 1.6 * radius * AutoMovieGeometryMath.cos(turn), 1.6 * radius * AutoMovieGeometryMath.sin(turn) + (i === 6 ? 0.005 : 0)];
+      });
+      const stitches = [[0, 6], [7, 13]] as const;
+      const props = requestGarment(cloth, thickness, raiseObstacles([solid], thickness), [], stitches, NONE, 0.5);
+      const report = createFindingReport("sleeve");
+      // One frame of the request's half-second settling allowance and one playback frame.
+      const budget = { left: props.most / (1 + 0.5 / props.interval.end) };
+      const { rests, state: { places } } = settleLoose(prepareLoose(report, props), budget, true);
+      assert.deepEqual(report.findings, []);
+      assert.ok(rests && budget.left >= 0);
+      for (const [a, b] of stitches)
+        assert.ok(measurePair(places, a, b) <= thickness + readGarmentNear(thickness));
+      // Looking along the bar, a separating axis proves clearance for the whole triangle.
+      for (let i: number = 0; i < cloth.triangles.length; i += 3) {
+        const triangle: number[] = Array.from(cloth.triangles.subarray(i, i + 3), (p) => 3 * p);
+        let gap: number = -Infinity;
+        for (const [k, a] of triangle.entries()) {
+          const b: number = triangle[(k + 1) % 3]!;
+          const dy: number = places[b + 1]! - places[a + 1]!;
+          const dz: number = places[b + 2]! - places[a + 2]!;
+          const length: number = Math.sqrt(dy * dy + dz * dz);
+          if (length === 0) continue;
+          const project = (points: ArrayLike<number>, at: number): number =>
+            (points[at + 1]! * dz - points[at + 2]! * dy) / length;
+          const sheet: number[] = triangle.map((at) => project(places, at));
+          const rim: number[] = Array.from({ length: 8 }, (_, j) => project(solid.positions, 3 * j));
+          gap = Math.max(gap, Math.min(...sheet) - Math.max(...rim), Math.min(...rim) - Math.max(...sheet));
+        }
+        assert.ok(gap >= solid.clearance - readGarmentNear(thickness), String(gap));
+      }
+    }
+  });
 
   test("a heavy strip over a bar rests, though its contacts bear newtons", (): void => {
     const [cell, rows, radius, thickness]: [number, number, number, number] = [0.05, 8, 0.02, 0.001];
@@ -80,15 +178,15 @@ describe("solveSheetRest", (): void => {
       const over: number = Math.abs(along) - quarter;
       return over > 0
         ? [column * cell, -over, Math.sign(along) * reach]
-        : [column * cell, reach * Math3.cos(along / reach), reach * Math3.sin(along / reach)];
+        : [column * cell, reach * AutoMovieGeometryMath.cos(along / reach), reach * AutoMovieGeometryMath.sin(along / reach)];
     });
     // Nothing rubs, so the middle row is kept on the crest.
     const crest = [0, 1, 2].map((column) => ({ particle: 3 * (rows / 2) + column, height: 0, up: { x: 0, y: 0, z: 1 } }));
     const { rests, value } = settleLooseRest(requestGarment(
-      cloth, thickness, raiseObstacles([bar(radius, 16, 0.3, thickness)], thickness), crest, [], DOWN));
+      cloth, thickness, raiseObstacles([bar(radius, 16, 0.3, thickness)], thickness), crest, [], DOWN, 0.5));
     assert.equal(rests, true);
     // Its squares are wider than the bar, so it hangs over it like a roof. Both slopes bear on the bar, and do not give way into it.
-    const [flat, near]: [number, number] = [Math3.cos(Math.PI / 16), 2 * readGarmentNear(thickness)];
+    const [flat, near]: [number, number] = [AutoMovieGeometryMath.cos(Math.PI / 16), 2 * readGarmentNear(thickness)];
     for (const next of [-3, 3]) {
       const [a, b]: [number, number] = [3 * crest[1]!.particle, 3 * (crest[1]!.particle + next)];
       const [y, z]: [number, number] = [value[b + 1]! - value[a + 1]!, value[b + 2]! - value[a + 2]!];
@@ -108,9 +206,9 @@ describe("solveSheetRest", (): void => {
       const over: number = Math.abs(along) - quarter;
       return over > 0
         ? [2 * column * cell, -over, Math.sign(along) * reach]
-        : [2 * column * cell, reach * Math3.cos(along / reach), reach * Math3.sin(along / reach)];
+        : [2 * column * cell, reach * AutoMovieGeometryMath.cos(along / reach), reach * AutoMovieGeometryMath.sin(along / reach)];
     });
-    const request = requestGarment(cloth, thickness, raiseObstacles([bar(radius, 48, 0.2, thickness)], thickness), [], [], DOWN);
+    const request = requestGarment(cloth, thickness, raiseObstacles([bar(radius, 48, 0.2, thickness)], thickness), [], [], DOWN, 0.5);
     const [slides, stays] = [0.05, 0.7].map((friction) => {
       const { rests, value, ...told } = settleLooseRest({
         ...request, contacts: request.contacts.map((one) => ({ ...one, response: { type: "meets", friction, restitution: 0 } })),
@@ -128,14 +226,93 @@ describe("solveSheetRest", (): void => {
     assert.ok(stays!.rests && stays!.went < 0.002, JSON.stringify(stays));
   });
 
-  test("a strip above a bar falls on it and rests, and one beside it is given up at once", (): void => {
+  function fallingStrip(away: number) {
     const [cell, thickness, radius]: [number, number, number] = [0.02, 0.001, 0.06];
     const cloth: IAutoMovieRigLooseSheet = grid(1, 10, [cell, cell], thickness, 0.187, (column, row): Place =>
       [column * cell, 0.1, (row - 5) * cell]);
+    const solid: IGarmentObstacle = bar(radius, 48, 0.2, thickness);
+    const moved: IGarmentObstacle = { ...solid, positions: Array.from(solid.positions, (value, k) => (k % 3 === 0 ? value + away : value)) };
+    return requestGarment(cloth, thickness, raiseObstacles([moved], thickness), [], [], DOWN, 0.5);
+  }
+
+  test.each([8, 16])("only solids receive boxes when %i points test the wall", (count): void => {
+    const one = prepareLoose(createFindingReport("wall"), fallingStrip(0));
+    const state = createState(one, layStart(one, 0), 0, one.rest.slice());
+    const mesh = prepareSpan(one, 0, 1 / 60, state).meshes!;
+    const active = { ...mesh, activePoints: mesh.activePoints.slice(0, count) };
+    assert.equal(active.activePoints.length, count);
+    let placements = 0;
+    let boxes = 0;
+    const watched = {
+      ...one,
+      carriers: new Proxy(one.carriers, {
+        get(target, key, receiver) {
+          if (key === "0") ++placements;
+          return Reflect.get(target, key, receiver);
+        },
+      }),
+      links: { ...one.links!, faults: new Proxy(one.links!.faults, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++boxes;
+          return Reflect.get(target, key, receiver);
+        },
+      }) },
+    };
+    const read = (given: typeof one) => readWalls(
+      given, active, state.places, state.rigids, 0, 1,
+      { gaps: new Float64Array(0), spots: new Float64Array(0), points: new Map(), facets: new Map() },
+    );
+    const plain = read(one);
+    assert.equal(plain.readings.length, count);
+    assert.deepEqual(read(watched), plain);
+    assert.deepEqual({ placements, boxes }, { placements: 1, boxes: 1 });
+  });
+
+  test("a standing bar is placed once for all looks while the strip falls", (): void => {
+    const request = fallingStrip(0);
+    const one = prepareLoose(createFindingReport("rest"), request);
+    const state = createState(one, layStart(one, 0), 0, one.rest.slice());
+    const longest = 1 / 60;
+    const bounds = { shuts: 0, longest, way: one.distance, lasts: longest };
+    const span = prepareSpan(one, 0, longest, state);
+    let placements = 0;
+    const carriers = new Proxy(one.carriers, {
+      get(target, key, receiver) {
+        if (key === "0") ++placements;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const rest = solveSheetRest({ ...one, carriers }, span, state, bounds, { left: request.most });
+    assert.ok(typeof rest !== "string", String(rest));
+    assert.ok(rest.places[1] < state.places[1]);
+    // One velocity frame and one collision pose.
+    assert.equal(placements, 2);
+  });
+
+  test.each(["terminal", "rise"])("a changed support %s precludes static sheet rest", (kind): void => {
+    const request = fallingStrip(0);
+    const one = prepareLoose(createFindingReport("moves"), request);
+    const state = createState(one, layStart(one, 0), 0, one.rest.slice());
+    const longest = 1 / 60;
+    const bounds = { shuts: 0, longest, way: one.distance, lasts: longest };
+    const span = prepareSpan(one, 0, longest, state);
+    const movers = one.movers.map((item, index) => {
+      if (index !== one.carriers[0]) return item;
+      const place = {
+        ...item.move.place, times: Float64Array.of(0, longest / 2),
+        ...(kind === "terminal"
+          ? { terminal: Float64Array.of(0, 1, 0) }
+          : { repeats: { count: 2, rise: Float64Array.of(0, 1, 0) } }),
+      };
+      return { ...item, move: { ...item.move, place } };
+    });
+    const rest = solveSheetRest({ ...one, movers }, span, state, bounds, { left: request.most });
+    assert.equal(typeof rest === "string" ? rest : "accepted", "a body that moves");
+  });
+
+  test("a strip above a bar falls on it and rests, and one beside it is given up at once", (): void => {
     const [above, aside] = [0, 10].map((away) => {
-      const solid: IGarmentObstacle = bar(radius, 48, 0.2, thickness);
-      const moved: IGarmentObstacle = { ...solid, positions: Array.from(solid.positions, (value, k) => (k % 3 === 0 ? value + away : value)) };
-      const request = requestGarment(cloth, thickness, raiseObstacles([moved], thickness), [], [], DOWN);
+      const request = fallingStrip(away);
       const budget = { left: request.most };
       const { rests } = settleLoose(prepareLoose(createFindingReport("falls"), request), budget, true);
       return { rests, work: request.most - budget.left };
@@ -151,7 +328,7 @@ describe("solveSheetRest", (): void => {
       ...grid(1, 1, [1, 1], 0.02, 1, (x, y) => [2 * x, y, 0]), face: 2,
       panels: [{ from: 1, count: 1, thickness: 0.03, density: 2 }],
     };
-    const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE);
+    const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE, 0.5);
     const report = createFindingReport("panels");
     const one = prepareLoose(report, props);
     const { takes, faces } = readYield(one, 0);
@@ -172,7 +349,7 @@ describe("solveSheetRest", (): void => {
 
   test("an intact sheet supplies the same weighted end without reading neighbours until it needs axes", (): void => {
     const cloth = grid(1, 1, [1, 1], 0.001, 1, (x, y) => [x, y, 0]);
-    const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE);
+    const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE, 0.5);
     const report = createFindingReport("end");
     const one = prepareLoose(report, props);
     let reads: number = 0;
@@ -228,7 +405,7 @@ describe("solveSheetRest", (): void => {
     // together makes the length impossible. A further tie at the shared end must not hide it.
     for (const [together, sewn, coupled] of [[false, false, false], [true, false, false], [true, true, false], [true, true, true]] as const) {
       const sheet = coupled ? { ...cloth, ties: Uint32Array.of(0, 4, 4, 5) } : cloth;
-      const props = requestGarment(sheet, cloth.thickness, [], [], sewn ? [[0, 4]] : [], NONE);
+      const props = requestGarment(sheet, cloth.thickness, [], [], sewn ? [[0, 4]] : [], NONE, 0.5);
       const one = prepareLoose(createFindingReport("tie"), { ...props, contacts: [] });
       assert.deepEqual(one.holds.flatMap(({ gap }) => gap === undefined ? [] : [gap]), coupled ? [0.125, 1] : [0.125]);
       const longest = 1 / 60;
@@ -247,6 +424,48 @@ describe("solveSheetRest", (): void => {
     }
   });
 
+  test.each([1, -2])("a rest keeps the held levels after separating plies and setting tie lengths at scale %i", (scale): void => {
+    const side: number = Math.abs(scale);
+    const thickness: number = 0.001 * side;
+    const near: number = readGarmentNear(thickness);
+    const ply = grid(1, 1, [side, side], thickness, 1, (x, y) => [x * side, y * side, 0]);
+    const up = { x: 0, y: 0, z: Math.sign(scale) };
+    const answers = [];
+    for (const tied of [false, true]) {
+      const apart: number = tied ? 0.125 * side : near;
+      const cloth = {
+        ...ply,
+        triangles: Uint32Array.from([...ply.triangles, ...ply.triangles.map((p) => p + 4)]),
+        flat: Float64Array.from([...ply.flat!, ...ply.flat!]),
+        rest: Float64Array.from([...ply.rest, ...ply.rest.map((v, k) => k % 3 === 2 ? up.z * apart : v)]),
+        ...(tied && { ties: Uint32Array.of(0, 4, 1, 5, 2, 6, 3, 7) }),
+      };
+      // The lower ply can follow the upper one unless both are held. Then the levels leave
+      // too little room for the thickness, or more than the ties can span.
+      for (const both of [false, true]) {
+        const levels = (both ? [0, 1, 2, 3, 4, 5, 6, 7] : [4, 5, 6, 7]).map((particle) => ({
+          particle, up, height: particle < 4 ? 0 : tied ? apart + 8 * near : apart,
+        }));
+        const request = requestGarment(cloth, thickness, [], levels, [], NONE, 0.5);
+        const budget = { left: request.most };
+        const report = createFindingReport("levels");
+        const { rests, state: { places } } = settleLoose(prepareLoose(report, request), budget, true);
+        const missed = Math.max(...levels.map(({ particle, height }) => Math.abs(up.z * places[3 * particle + 2]! - height)));
+        const gaps = [0, 1, 2, 3].map((point) => measurePair(places, point, point + 4));
+        const clear = gaps.every((gap) => tied ? Math.abs(gap - apart) <= near : gap >= thickness);
+        const told = report.findings.some(({ kind, value }) => kind === "undecided" && value === missed);
+        answers.push({ tied, both, rests, missed, clear, told, work: request.most - budget.left });
+      }
+    }
+    for (const { tied, both, rests, missed, clear, told, work } of answers) {
+      assert.equal(rests, !both, JSON.stringify(answers));
+      assert.equal(told, both, JSON.stringify(answers));
+      assert.ok(clear && (both || missed <= near), JSON.stringify(answers));
+      // A stationary conflict should cost no more than following the free ply.
+      if (both) assert.ok(work <= answers.find((one) => one.tied === tied && !one.both)!.work, JSON.stringify(answers));
+    }
+  });
+
   test("two thick plies that one tie joins rest beside each other", (): void => {
     const [cell, thickness]: [number, number] = [0.05, 0.003];
     const [low, high]: readonly IAutoMovieRigLooseSheet[] = [0, 0.02].map((z) =>
@@ -257,7 +476,7 @@ describe("solveSheetRest", (): void => {
       flat: Float64Array.from([...low!.flat!, ...high!.flat!]),
       rest: Float64Array.from([...low!.rest, ...high!.rest]),
     };
-    const { rests, value } = settleLooseRest(requestGarment(both, thickness, [], [], [[4, 13]], NONE));
+    const { rests, value } = settleLooseRest(requestGarment(both, thickness, [], [], [[4, 13]], NONE, 0.5));
     assert.equal(rests, true);
     const apart: readonly number[] = [0, 1, 2].map((axis) => value[3 * 4 + axis]! - value[3 * 13 + axis]!);
     const gap: number = Math.sqrt(apart.reduce((sum, way) => sum + way * way, 0));
@@ -280,7 +499,7 @@ describe("solveSheetRest", (): void => {
       ...grid(2, rows, [cell, cell], thickness, density, (column, row): Place => [column * cell, -row * cell, 0]), across: stretch,
     };
     const top: readonly number[] = [0, 1, 2];
-    const request = requestGarment(cloth, thickness, [], [], [], DOWN);
+    const request = requestGarment(cloth, thickness, [], [], [], DOWN, 0.5);
     const always = { start: 0, end: Infinity };
     /** Hold a point by all its directions where it lies. */
     const pin = (point: number, statement: number) => ({
@@ -291,7 +510,7 @@ describe("solveSheetRest", (): void => {
       } },
       directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), turns: false, breaks: null,
     } as const);
-    const fixed = requestGarment({ ...cloth, fixed: [{ link: "root", points: Uint32Array.from(top) }] }, thickness, [], [], [], DOWN);
+    const fixed = requestGarment({ ...cloth, fixed: [{ link: "root", points: Uint32Array.from(top) }] }, thickness, [], [], [], DOWN, 0.5);
     for (const props of [{ ...request, holds: top.map((point) => pin(point, 10 + point)) }, fixed]) {
       const report = createFindingReport("hangs");
       const budget = { left: props.most };
@@ -329,7 +548,7 @@ describe("solveSheetRest", (): void => {
       rest: Float64Array.from([...left!.rest, ...right!.rest]),
       fixed: [{ link: "root", points: Uint32Array.of(0, 1) }],
     };
-    const { rests, value, ...told } = settleLooseRest(requestGarment(both, thickness, [], [], [[1, 8]], DOWN));
+    const { rests, value, ...told } = settleLooseRest(requestGarment(both, thickness, [], [], [[1, 8]], DOWN, 0.5));
     assert.equal(rests, true, JSON.stringify(told));
     for (let axis: number = 0; axis < 3; ++axis) {
       assert.equal(value[3 + axis], both.rest[3 + axis]! + 0);
@@ -354,11 +573,11 @@ describe("solveSheetRest", (): void => {
       const cloth: IAutoMovieRigLooseSheet = grid(wound + laps, rows, [long * cell, cell], thickness, 0.2, (column, row): Place => {
         const turn: number = (2 * Math.PI * column) / wound;
         const reach: number = wide * radius + (rise * column) / wound;
-        return [(row - rows / 2) * cell, reach * Math3.cos(turn), reach * Math3.sin(turn)];
+        return [(row - rows / 2) * cell, reach * AutoMovieGeometryMath.cos(turn), reach * AutoMovieGeometryMath.sin(turn)];
       });
       const tied: number = (wound + laps + 1) * (rows / 2) + 1;
       const one = prepareLoose(createFindingReport("wound"), requestGarment(
-        cloth, thickness, raiseObstacles([bar(radius, 24, 0.4, thickness)], thickness), [], [[tied, tied + wound]], NONE));
+        cloth, thickness, raiseObstacles([bar(radius, 24, 0.4, thickness)], thickness), [], [[tied, tied + wound]], NONE, 0.5));
       const { crosses } = prepareSpan(one, 0, 1 / 60, createState(one, layStart(one, 0), 0, one.rest.slice())).meshes!;
       const { rests, state: { places } } = settleLoose(one, { left: one.props.most }, true);
       assert.equal(rests, true);
@@ -369,13 +588,13 @@ describe("solveSheetRest", (): void => {
   test("a tube that is too narrow for the bar in it rests drawn around it", (): void => {
     const [radius, thickness, rows, high]: [number, number, number, number] = [0.05, 0.001, 4, 0.05];
     // The least square around a bar with eight sides lies on four of them.
-    const side: number = 2 * (radius * Math3.cos(Math.PI / 8) + thickness);
+    const side: number = 2 * (radius * AutoMovieGeometryMath.cos(Math.PI / 8) + thickness);
     const cloth: IAutoMovieRigLooseSheet = grid(4, rows, [0.87 * side, high], thickness, 0.2, (column, row): Place => {
       const turn: number = (Math.PI * (column + 1 / 4)) / 2;
-      return [row * high, 1.6 * radius * Math3.cos(turn), 1.6 * radius * Math3.sin(turn)];
+      return [row * high, 1.6 * radius * AutoMovieGeometryMath.cos(turn), 1.6 * radius * AutoMovieGeometryMath.sin(turn)];
     }, true);
     const { rests, value } = settleLooseRest(requestGarment(
-      cloth, thickness, raiseObstacles([bar(radius, 8, 0.4, thickness)], thickness), [], [], NONE));
+      cloth, thickness, raiseObstacles([bar(radius, 8, 0.4, thickness)], thickness), [], [], NONE, 0.5));
     assert.equal(rests, true);
     const round: number = [0, 1, 2, 3].reduce((sum, column) => {
       const [a, b]: [number, number] = [3 * (4 * (rows / 2) + column), 3 * (4 * (rows / 2) + ((column + 1) % 4))];

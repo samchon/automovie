@@ -1,22 +1,23 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDressGlove } from "../../models/props/equipment/AutoMovieArchetypeDressGlove";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeDressGlove } from "../models/props/equipment/AutoMovieArchetypeDressGlove";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
+import { placedPort } from "../object-parts/placedPort";
 import { tilted } from "../object-parts/tilted";
 import { DRESS_GLOVE_BUILD } from "./DRESS_GLOVE_BUILD";
 import { DRESS_GLOVE_COLORS } from "./DRESS_GLOVE_COLORS";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
-
-const FINGER: number = 1 / 8;
+const { plus, less, times } = MEASURE;
 
 const MATTER = {
   leather: "leather",
@@ -38,7 +39,7 @@ export function declareDressGlovePart(
   const { handLength, palmWidth, palmDepth, cuffLength, thickness } = size;
 
   const lateral: 1 | -1 = side === "left" ? -1 : 1;
-  const finger: Measure = times(FINGER, palmWidth);
+  const finger: Measure = times(quotient<never>(1, 8), palmWidth);
   const palmHalf: Measure = times(0.5, palmWidth);
   const depthHalf: Measure = times(0.5, palmDepth);
   const stall: Measure = less(finger, times(0.5, thickness));
@@ -52,6 +53,9 @@ export function declareDressGlovePart(
   const inner = (y: Measure) =>
     chamferedSection<string>("xz", y, less(palmHalf, thickness), less(depthHalf, thickness), corner);
 
+  const cloth = params.sheet === undefined
+    ? {}
+    : { yields: { type: "sheet" as const, along: "y" as const, ...params.sheet } };
   const wallPiece = (from: Measure, to: Measure): IObjectPart.IPiece => ({
     shape: {
       type: "loft",
@@ -60,7 +64,6 @@ export function declareDressGlovePart(
       inner: [inner(from), inner(to)],
     },
     matter,
-    volume: product<string>(2, plus(palmWidth, palmDepth), thickness, less(to, from)),
     color,
   });
 
@@ -71,13 +74,18 @@ export function declareDressGlovePart(
     { digit: 5, across: -3, lessBy: short.little },
   ].map(({ digit, across, lessBy }) => ({
     digit,
-    x: times(across * lateral, finger),
+    x: times(scaled<never>(across, lateral), finger),
     length: less(middle, times(lessBy, finger)),
   }));
 
   const pieces: Record<string, IObjectPart.IPiece> = {
     cuff: wallPiece(0, cuffLength),
-    palm: wallPiece(cuffLength, webBottom),
+    palm: {
+      ...wallPiece(cuffLength, webBottom),
+      ...cloth,
+      at: [0, cuffLength, 0],
+      mount: [0, cuffLength, 0],
+    },
     web: {
       shape: {
         type: "extrusion",
@@ -91,7 +99,6 @@ export function declareDressGlovePart(
         depth: thickness,
       },
       matter,
-      volume: product<string>(palmWidth, palmDepth, thickness, 0.5),
       color,
       at: [0, less(palmTop, times(0.5, thickness)), 0],
       turn: tilted("x", 90),
@@ -100,10 +107,10 @@ export function declareDressGlovePart(
 
   const thumbLen: Measure = times(thumb.length, handLength);
   const thumbTubeLen: Measure = less(thumbLen, stall);
-  const thumbDeg: number = -lateral * thumb.angle;
   const thumbRootX: Measure = times(lateral, less(palmHalf, stall));
   const thumbRootY: Measure = plus(cuffLength, times(thumb.root, handLength));
   pieces["digit1"] = {
+    ...cloth,
     shape: {
       type: "tube",
       stations: [
@@ -112,10 +119,10 @@ export function declareDressGlovePart(
       ],
     },
     matter,
-    volume: product<string>(2 * Math.PI, stall, thickness, thumbTubeLen),
     color,
     at: [thumbRootX, thumbRootY, 0],
-    turn: tilted("z", -lateral * thumb.angle),
+    turn: tilted("z", times(times(-1, lateral), thumb.angle)),
+    ports: { tip: placedPort({ at: [0, thumbTubeLen, 0] }) },
   };
   pieces["tip1"] = {
     shape: {
@@ -125,19 +132,14 @@ export function declareDressGlovePart(
       latitude: { from: 0, to: 90 },
     },
     matter,
-    volume: product<string>(2 * Math.PI, stall, stall, thickness),
     color,
-    at: [
-      plus(thumbRootX, times(times(-1, sine(thumbDeg)), thumbTubeLen)),
-      plus(thumbRootY, times(cosine(thumbDeg), thumbTubeLen)),
-      0,
-    ],
-    turn: tilted("z", -lateral * thumb.angle),
+    from: AutoMovieArchetypePart.ref("digit1", "tip"),
   };
 
   for (const { digit, x, length } of digits) {
     const tubeLen: Measure = less(length, stall);
     pieces[`digit${digit}`] = {
+      ...cloth,
       shape: {
         type: "tube",
         stations: [
@@ -146,9 +148,9 @@ export function declareDressGlovePart(
         ],
       },
       matter,
-      volume: product<string>(2 * Math.PI, stall, thickness, tubeLen),
       color,
       at: [x, palmTop, 0],
+      ports: { tip: placedPort({ at: [0, tubeLen, 0] }) },
     };
     pieces[`tip${digit}`] = {
       shape: {
@@ -158,14 +160,19 @@ export function declareDressGlovePart(
         latitude: { from: 0, to: 90 },
       },
       matter,
-      volume: product<string>(2 * Math.PI, stall, stall, thickness),
       color,
-      at: [x, plus(palmTop, tubeLen), 0],
+      from: AutoMovieArchetypePart.ref(`digit${digit}`, "tip"),
+      ...(digit === 2 || digit === 3 ? {
+        sites: {
+          [digit === 2 ? "indexTipPull" : "middleTipPull"]: {
+            at: [0, stall, 0],
+            surface: { type: "span", length: times(2, stall), radius: stall },
+            matter,
+          },
+        },
+      } : {}),
     };
   }
-
-  const indexDigit = digits[0]!;
-  const middleDigit = digits[1]!;
 
   return declareObjectPart({
     kg,
@@ -186,16 +193,6 @@ export function declareDressGlovePart(
         at: [0, 0, depthHalf],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         surface: { type: "span", length: palmHalf, radius: times(0.5, thickness) },
-        matter,
-      },
-      indexTipPull: {
-        at: [indexDigit.x, plus(palmTop, indexDigit.length), 0],
-        surface: { type: "span", length: times(2, stall), radius: stall },
-        matter,
-      },
-      middleTipPull: {
-        at: [middleDigit.x, plus(palmTop, middleDigit.length), 0],
-        surface: { type: "span", length: times(2, stall), radius: stall },
         matter,
       },
     },

@@ -21,13 +21,13 @@ export function placeRolling({
   statement,
   second,
   side,
-}: AutoMovieKinematicsSurfaceRolling.IPlace): IAutoMovieRigidTransform | null {
-  const { frames } = staging.statements[statement]!;
-  const pair: IRollingPair | string | null = seePair(
-    staging,
-    frames[0]!,
-    frames[1]!,
-  );
+}: AutoMovieKinematicsSurfaceRolling.IPlace, prepared?: Map<number, ReturnType<typeof seePair>>): IAutoMovieRigidTransform | null {
+  let pair: IRollingPair | string | null | undefined = prepared?.get(statement);
+  if (pair === undefined) {
+    const { frames } = staging.statements[statement]!;
+    pair = seePair(staging, frames[0]!, frames[1]!);
+    prepared?.set(statement, pair);
+  }
   if (pair === null || typeof pair === "string") return null;
   const seen: IPlaceState | string = placeRound(
     staging,
@@ -45,4 +45,19 @@ export function placeRolling({
     ),
     rotation,
   };
+}
+
+export namespace placeRolling {
+  /** One solve plan can visit a statement at many knots on the same staging. */
+  export function prepare(): typeof AutoMovieKinematicsSurfaceRolling.place {
+    let source: AutoMovieKinematicsSurfaceRolling.IPlace["staging"] | undefined;
+    const pairs = new Map<number, ReturnType<typeof seePair>>();
+    return (props) => {
+      if (source !== props.staging) {
+        source = props.staging;
+        pairs.clear();
+      }
+      return placeRolling(props, pairs);
+    };
+  }
 }

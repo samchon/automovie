@@ -15,7 +15,8 @@ import { add, scale, subtract } from "../vectors/vector3";
 
 /** Radius of the open disc in the site's XZ plane, measured against every rest solid. */
 export function siteAperture(
-  frame: IAutoMovieTransform, solids: Iterable<readonly IAutoMoviePhysicalShape[]>,
+  frame: IAutoMovieTransform,
+  solids: Iterable<readonly IAutoMoviePhysicalShape[]>,
 ): number {
   const local = prepareRelative({
     position: frame.translation,
@@ -95,26 +96,64 @@ export function siteAperture(
       high = Math.min(high, Math.max(a, b));
     } else if (Math.abs(p.y) > r) return Infinity;
     if (low > high) return Infinity;
-    let best = Math.min(read(low), read(high));
-    while (low < high) {
-      const t = (low + high) / 2;
-      if (t === low || t === high) break;
-      const c = add(p, scale(v, t));
-      const d = hypotBinary64(c.x, c.z);
-      const width = Math.sqrt(Math.max(0, (r - c.y) * (r + c.y)));
+    if (low === high) return read(low);
+    const horizontal2: number = v.x * v.x + v.z * v.z;
+    // Horizontal capsule (v.y === 0): cut disc radius is constant, so minimize XZ distance analytically.
+    if (!v.y) {
+      const tStar: number =
+        horizontal2 > 0
+          ? Math.max(low, Math.min(high, -(p.x * v.x + p.z * v.z) / horizontal2))
+          : low;
+      const c: IAutoMovieVector3 = add(p, scale(v, tStar));
+      const d: number = hypotBinary64(c.x, c.z);
       if (!d) return 0;
-      best = Math.min(best, d - width);
-      const slope = (c.x * v.x + c.z * v.z) * width + c.y * v.y * d;
-      if (slope === 0) break;
-      if (slope < 0) low = t;
+      return d - Math.sqrt(Math.max(0, (r - p.y) * (r + p.y)));
+    }
+    // Vertical capsule (v.x === 0 && v.z === 0): XZ distance is constant, so maximize cut disc radius
+    // by minimizing |p.y + t * v.y| analytically over [low, high].
+    if (horizontal2 === 0) {
+      const d: number = hypotBinary64(p.x, p.z);
+      if (!d) return 0;
+      const tStar: number = Math.max(low, Math.min(high, -p.y / v.y));
+      const cy: number = p.y + tStar * v.y;
+      return d - Math.sqrt(Math.max(0, (r - cy) * (r + cy)));
+    }
+    // General oblique capsule: check monotone slope at the interval endpoints before bisecting.
+    const lowEval = evalAt(low);
+    if (lowEval.d === 0) return 0;
+    if (lowEval.slope >= 0) return lowEval.val;
+    const highEval = evalAt(high);
+    if (highEval.d === 0) return 0;
+    if (highEval.slope <= 0) return highEval.val;
+    let best: number = Math.min(lowEval.val, highEval.val);
+    while (low < high) {
+      const t: number = (low + high) / 2;
+      if (t === low || t === high) break;
+      const mid = evalAt(t);
+      if (mid.d === 0) return 0;
+      best = Math.min(best, mid.val);
+      if (mid.slope === 0) break;
+      if (mid.slope < 0) low = t;
       else high = t;
     }
     return best;
 
+    function evalAt(
+      t: number,
+    ): { readonly d: number; readonly val: number; readonly slope: number } {
+      const c: IAutoMovieVector3 = add(p, scale(v, t));
+      const d: number = hypotBinary64(c.x, c.z);
+      if (!d) return { d: 0, val: 0, slope: 0 };
+      const width: number = Math.sqrt(Math.max(0, (r - c.y) * (r + c.y)));
+      const slope: number = (c.x * v.x + c.z * v.z) * width + c.y * v.y * d;
+      return { d, val: d - width, slope };
+    }
+
     function read(t: number): number {
-      const c = add(p, scale(v, t));
-      return hypotBinary64(c.x, c.z) -
-        Math.sqrt(Math.max(0, (r - c.y) * (r + c.y)));
+      const c: IAutoMovieVector3 = add(p, scale(v, t));
+      const d: number = hypotBinary64(c.x, c.z);
+      if (!d) return 0;
+      return d - Math.sqrt(Math.max(0, (r - c.y) * (r + c.y)));
     }
   }
 }

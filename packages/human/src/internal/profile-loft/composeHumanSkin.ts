@@ -1,36 +1,45 @@
-import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
+import { HUMAN_SKIN_MIDDLE } from "./HUMAN_SKIN_MIDDLE";
+import { HUMAN_SKIN_RIGHT } from "./HUMAN_SKIN_RIGHT";
 import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
-import { HUMAN_TRUNK_FORM } from "./limb/HUMAN_TRUNK_FORM";
+import { areReflectedSubtrees } from "./areReflectedSubtrees";
+import { isSelfSymmetricSketch } from "./isSelfSymmetricSketch";
+import { prepareHumanJoinWidths } from "./prepareHumanJoinWidths";
+import { resolveSketchPlaces } from "./shared-topology/resolveSketchPlaces";
 
-/** The plane between left and right, and the place of a left part on the right side. */
-const MIDDLE: AutoMovieGeometryLoftAssembly.IPlane = {
-  point: [0, 0, 0],
-  normal: [1, 0, 0],
-};
-const RIGHT: AutoMovieGeometryLoftAssembly.IPlace = AutoMovieGeometryLoftAssembly.reflection(
-  MIDDLE,
-);
-
-/** Common place on the form, in bones from the pelvis. */
-const NOTCH: number = HUMAN_TRUNK_FORM.stations.find(
-  ({ level }) => level === "suprasternale",
-)!.place;
+type Side = "left" | "right" | "both";
+type IMeasuredWidth = ReturnType<ReturnType<typeof prepareHumanJoinWidths>>;
 
 /**
  * Set the sketches of one person into the tree of their joins, with every width in millimetres.
  *
+ * Each unilateral join measures only its own side so a narrower right part cannot shift the
+ * physical left surface. When a central join meets an independent zero-radius pair whose sides
+ * have different breadths, it splits into left and right joins with each side's own width while
+ * keeping genuinely bilateral pair joins coupled. A measured round normally spans one
+ * cell, or a quarter cell with local refinement via `IBlend.detail`. Where a finger gap
+ * is narrower still, preserve the opening and report the unresolved sampling floor.
+ *
  * @param sketches Every part that the assembly names. A paired part is the left one, and
  *   its reflection is the right one unless a part of its name with `.right` stands beside it.
- * @returns The tree, the plane across which it is its own reflection if it is, and the names of the parts in it.
+ * @returns The tree, the plane across which it is its own reflection if it is, the names of the
+ *   parts in it, and any findings for joins narrower than their sampling grid.
  */
-export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>): {
+export function composeHumanSkin(
+  assembly: IHumanSkinNode,
+  sketches: Readonly<Record<string, IHumanSkinSketch>>,
+  measureWidth: ReturnType<typeof prepareHumanJoinWidths> = prepareHumanJoinWidths(sketches),
+): {
   readonly tree: AutoMovieGeometryLoftAssembly.INode;
   readonly mirror: AutoMovieGeometryLoftAssembly.IPlane | undefined;
   readonly used: ReadonlySet<string>;
+  readonly notes: readonly IAutoMovieConstructionDiagnostic[];
 } {
   const used: Set<string> = new Set();
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
   // Two occurrences of one sketch still share one solid after addressing its rows.
   const addressed: Map<IHumanSkinSketch, IHumanSkinSketch> = new Map();
   const find = (name: string): IHumanSkinSketch => {
@@ -44,23 +53,33 @@ export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Re
     return part;
   };
   const right = (name: string): string => `${name}.right`;
-  const widthOf = (radius: IHumanSkinNode.IBlend["radius"]): number => {
-    if (typeof radius === "number") return radius;
-    // The smaller part of both sides measures the joins of both.
-    return Math.min(...radius.of.flatMap((name) => [name, ...(sketches[right(name)] ? [right(name)] : [])]).map((
-      name,
-    ) => {
-      const { half, detail } = find(name);
-      if (half === undefined)
-        throw new RangeError(`A join is measured by a part without a breadth: ${name}`);
-      // A transition narrower than one cell breaks into teeth.
-      return Math.max(detail, radius.share * half);
-    }));
+  const independentPairChild = (
+    node: IHumanSkinNode,
+  ): { readonly left: IHumanSkinNode; readonly right: IHumanSkinNode } | null => {
+    if (typeof node === "string") return null;
+    if (node.type === "pair" && node.radius === 0)
+      return { left: node.child, right: node.child };
+    if (
+      node.type === "difference" &&
+      node.radius === 0 &&
+      node.children.length >= 2 &&
+      node.children.every((child) => typeof child !== "string" && child.type === "pair" && child.radius === 0)
+    ) {
+      // Split only the stock. Both pinnae still shield the head from
+      // each hollow, even for a displaced or asymmetric ear drawing.
+      const stock: IHumanSkinNode = (node.children[0] as IHumanSkinNode.IPair).child;
+      const branch: IHumanSkinNode = {
+        type: "difference", radius: 0, children: [stock, ...node.children.slice(1)],
+      };
+      return { left: branch, right: branch };
+    }
+    return null;
   };
   const compose = (
     node: IHumanSkinNode,
-    mirrored: boolean,
+    side: Side,
   ): AutoMovieGeometryLoftAssembly.INode => {
+    const mirrored: boolean = side === "right";
     if (typeof node === "string") {
       const own: string = mirrored && sketches[right(node)]
         ? right(node)
@@ -70,29 +89,97 @@ export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Re
         type: "part",
         name: mirrored ? right(node) : node,
         sketch: find(own),
-        places: mirrored ? [RIGHT] : [],
+        places: mirrored ? [HUMAN_SKIN_RIGHT] : [],
       };
     }
-    const radius: number = widthOf(node.radius);
-    if (node.type === "pair") return {
-      type: "union", radius, children: [compose(node.child, false), compose(node.child, true)],
-    };
+    if (node.type === "pair") {
+      const measured: IMeasuredWidth = measureWidth(node.radius, "both");
+      notes.push(...measured.notes);
+      return {
+        type: "union",
+        radius: measured.effective,
+        ...(measured.detail !== undefined && { detail: measured.detail }),
+        children: [compose(node.child, "left"), compose(node.child, "right")],
+      };
+    }
+    if (side === "both" && node.children.length === 2 && typeof node.radius !== "number") {
+      const split = independentPairChild(node.children[1]!);
+      if (split !== null) {
+        const leftWidth: IMeasuredWidth = measureWidth(node.radius, "left");
+        const rightWidth: IMeasuredWidth = measureWidth(node.radius, "right");
+        if (
+          leftWidth.effective !== rightWidth.effective ||
+          leftWidth.requested !== rightWidth.requested
+        ) {
+          notes.push(...leftWidth.notes, ...rightWidth.notes);
+          const leftNode: AutoMovieGeometryLoftAssembly.INode = {
+            type: node.type,
+            radius: leftWidth.effective,
+            ...(leftWidth.detail !== undefined && { detail: leftWidth.detail }),
+            children: [compose(node.children[0]!, "both"), compose(split.left, "left")],
+          };
+          return {
+            type: node.type,
+            radius: rightWidth.effective,
+            ...(rightWidth.detail !== undefined && { detail: rightWidth.detail }),
+            children: [leftNode, compose(split.right, "right")],
+          };
+        }
+        notes.push(...leftWidth.notes);
+        for (const note of rightWidth.notes)
+          if (!leftWidth.notes.some((left) => left.node === note.node && left.detail === note.detail)) notes.push(note);
+        // Refining one drawing cannot turn one paired union or cut into
+        // two successive rounds. Keep the finer sampling at equal widths.
+        const detail = Math.min(leftWidth.detail ?? Infinity, rightWidth.detail ?? Infinity);
+        return {
+          ...node,
+          radius: leftWidth.effective,
+          ...(detail !== Infinity && { detail }),
+          children: node.children.map((child) => compose(child, side)),
+        };
+      }
+    }
+    const measured: IMeasuredWidth = measureWidth(node.radius, side);
+    notes.push(...measured.notes);
     return {
       ...node,
-      radius,
-      children: node.children.map((child) => compose(child, mirrored)),
+      radius: measured.effective,
+      ...(measured.detail !== undefined && { detail: measured.detail }),
+      children: node.children.map((child) => compose(child, side)),
     };
   };
-  const tree: AutoMovieGeometryLoftAssembly.INode = compose(assembly, false);
+  const tree: AutoMovieGeometryLoftAssembly.INode = compose(assembly, "both");
+  const mirrorAllowed: boolean =
+    !Object.keys(sketches).some((name) => name.endsWith(".right")) &&
+    isMirrorSymmetricNode(tree);
   return {
     tree,
     used,
-    // An isolated carrier still follows its person's unequal sides. For
-    // example, the two sockets remain distinct when the lids are hidden.
-    mirror: Object.keys(sketches).some((name) => name.endsWith(".right"))
-      ? undefined
-      : MIDDLE,
+    notes,
+    // Emit the symmetry plane only when no `.right` override exists AND every
+    // node in the composed tree (including cutters, widths and unpaired leaves)
+    // is certified to be its own reflection across x = 0.
+    mirror: mirrorAllowed ? HUMAN_SKIN_MIDDLE : undefined,
   };
+}
+
+/**
+ * Certify that a composed loft tree is invariant under reflection across x = 0 (`HUMAN_SKIN_MIDDLE`),
+ * including cutters, blend widths, paired reflections and every unpaired central leaf.
+ */
+function isMirrorSymmetricNode(node: AutoMovieGeometryLoftAssembly.INode): boolean {
+  if (node.type === "part") {
+    return (node.places?.length ?? 0) === 0 && isSelfSymmetricSketch(node.sketch);
+  }
+  if (
+    node.type === "union" &&
+    node.children.length === 2 &&
+    (areReflectedSubtrees(node.children[0]!, node.children[1]!) ||
+      areReflectedSubtrees(node.children[1]!, node.children[0]!))
+  ) {
+    return true;
+  }
+  return node.children.every(isMirrorSymmetricNode);
 }
 
 /**
@@ -110,22 +197,7 @@ function addressNotch(
   if (!places || row < 0 || !turns?.some((turn) => turn.row === row &&
     (turn.landmark === undefined || turn.landmark === "suprasternale")))
     throw new RangeError("The sternal notch needs a turn at its measured section.");
-  const low: number = Math.floor(NOTCH);
-  const high: number = low + 1;
-  const common = (place: number): number => {
-    if (
-      notch <= low ||
-      notch >= high ||
-      notch === NOTCH ||
-      place <= low ||
-      place >= high
-    )
-      return place;
-    if (place === notch) return NOTCH;
-    const end: number = place < notch ? low : high;
-    return end + (place - end) / (notch - end) * (NOTCH - end);
-  };
-  const addresses: number[] = places.map(common);
+  const addresses: readonly number[] = resolveSketchPlaces(sketch);
   for (let i = 1; i < addresses.length; ++i)
     if (addresses[i]! <= addresses[i - 1]!)
       throw new RangeError("The sections on either side of the sternal notch must rise.");

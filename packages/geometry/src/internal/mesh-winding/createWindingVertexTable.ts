@@ -107,8 +107,18 @@ export function createWindingVertexTable(
     }
   }
 
+  function copyPositions(out: Float64Array): void {
+    for (let id: number = 0; id < count; ++id) {
+      const o: number = 3 * id;
+      out[o] = vertX[id]!;
+      out[o + 1] = vertY[id]!;
+      out[o + 2] = vertZ[id]!;
+    }
+  }
+
   return {
     intern,
+    copyPositions,
     get count(): number {
       return count;
     },
@@ -121,6 +131,7 @@ export function createWindingVertexTable(
 export namespace createWindingVertexTable {
   export interface ITable {
     intern(x: number, y: number, z: number): number;
+    copyPositions(out: Float64Array): void;
     readonly count: number;
     readonly probes: number;
   }

@@ -67,6 +67,54 @@ test("swapping the two clearances reflects the floor and leaves the central seam
   }
 });
 
+test.each([4, 8])("swapping %d pairs of descending thighs reflects the entire floor including the middle", (count) => {
+  const { draw, trunk, tube } = fixture();
+  let reads = 0;
+  const leg = (forward: number) => {
+    const thigh: IHumanLimbTube = {
+      ...tube, girdle: 35,
+      frame: (p) => ({ ...tube.frame(p), origin: [15, -100 * p, forward], along: [0, -1, 0] }),
+      at(p, turn) {
+        ++reads;
+        const angle = turn * Math.PI / 180;
+        return [15 - 35 * AutoMovieGeometryMath.cos(angle), -100 * p, forward + 35 * AutoMovieGeometryMath.sin(angle)];
+      },
+    };
+    return { tube: thigh, clear: 5, tapes: [] };
+  };
+  let largest = 0;
+  let expected = 0;
+  for (let i = 1; i <= count; ++i) {
+    const left = leg(i);
+    const right = leg(-i);
+    const a = draw.torso(trunk, left, right);
+    const b = draw.torso(trunk, right, left);
+    for (const [j, row] of a.rows.entries()) {
+      if (row[0]![1] < 0) expected += 4 * 43;
+      for (const [k, [x, y, z]] of row.entries()) {
+        const [u, v, w] = b.rows[j]![(row.length - k) % row.length]!;
+        assert.equal(x + u, 0);
+        assert.equal(y, v);
+        largest = Math.max(largest, Math.abs(z - w));
+      }
+    }
+    const middle = a.rows[0]![36]![2];
+    // At 20 mm below the seat both thighs are inside the front wall.
+    // The two sides must still take the wall in by different amounts.
+    assert.ok(middle < 50 && middle > 35 - i);
+    assert.ok(a.rows[0]![31]![2] > a.rows[0]![41]![2]);
+    // Two bearings lie inside both floor widths. The sides part
+    // gradually there, with less change per mm near the outer edge.
+    const row = a.rows[0]!;
+    const near = row[35]![2] - row[37]![2];
+    const far = row[34]![2] - row[38]![2];
+    assert.ok(near > 0 && near < far);
+    assert.ok(near / row[35]![0] > far / row[34]![0]);
+  }
+  assert.equal(reads, expected);
+  assert.equal(largest, 0);
+});
+
 test("a supplied high hip retains the fitted ring between two regular rows", () => {
   const { draw, trunk, tube, reads } = fixture();
   const place: number = 0.065;
@@ -92,7 +140,7 @@ test("both tape ends survive between regular rows and columns and the notch alon
     { ...station, place: 0.03, section: "chest" }, { ...station, place: 0.08, corner: "front", level: "suprasternale" },
     { ...station, place: 0.13, level: "sideNeck" },
   ] };
-  for (const turn of [42, 45, 46]) {
+  for (const turn of [42, 42.5, 43, 45, 46]) {
     const side = { place: 0.137, turn: -8 };
     const { rows, places, turns, suprasternale } = draw.torso({ ...trunk, form, bust: { turn, side } });
     assert.ok(places && places.includes(0.13));
@@ -106,6 +154,12 @@ test("both tape ends survive between regular rows and columns and the notch alon
       const at = row.findIndex(([left, , fore]) => left === x && fore === z);
       assert.deepEqual(row[at], [x, y, z]);
       assert.deepEqual(row[row.length - at], [-x, y, z]);
+      if (mark === side) continue;
+      // A ray on a grid line, either side of a midpoint, or exactly
+      // halfway between grid lines needs no extra columns to centre it.
+      assert.equal(row.length, turn === 42.5 ? 78 : 80);
+      assert.deepEqual(row[at - 1], tube.at(mark.place, turn - 5 / 3));
+      assert.deepEqual(row[at + 1], tube.at(mark.place, turn + 5 / 3));
     }
   }
 });

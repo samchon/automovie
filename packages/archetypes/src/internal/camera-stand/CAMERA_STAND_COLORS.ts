@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
+import type { AutoMovieArchetypeCameraStand } from "../models/props/equipment/AutoMovieArchetypeCameraStand";
 
 /** Authored colors of a stand; none was matched to a product. */
 export const CAMERA_STAND_COLORS: Readonly<

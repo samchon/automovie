@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
+import type { AutoMovieArchetypeSectionalDoor } from "../models/architecture/building/AutoMovieArchetypeSectionalDoor";
 
 /** One door for a car. The sizes are estimates that an author can state over. */
 export const SECTIONAL_DOOR_REFERENCE: Readonly<

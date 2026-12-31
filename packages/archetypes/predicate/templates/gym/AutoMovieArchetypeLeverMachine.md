@@ -1,0 +1,7 @@
+# src/templates/gym/AutoMovieArchetypeLeverMachine.ts#AutoMovieArchetypeLeverMachine.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/gym/gym-parts/declareLeverMachinePart.ts#declareLeverMachinePart`. That helper emits `frame`, `lever` and `stack` bodies through `declareStandingBodies` using `MEASURE` expressions, `STRENGTH_COLORS.leverMachine`, `STACK_GUIDE`, `APPARATUS_DRESSES`, `ROUND_DRESSES` and `layeredForm`: seat, skids, pillars, axles, uprights, guide rods, optional `back` (cast with `floorSupport`), optional `holds` (`leftSeatGrip`/`rightSeatGrip`), optional `lap` roller (`lapRest`), a mounted `restingStack` conditional use, a `lever` body with either a `roller` or paired `handles` (`leftGrip`/`rightGrip`) turned by `lever.start` and `lever.way` on the `lever` hinge, a lifted `stack` body weighted by `stack.selected` on the follower `stack` slide coupled via `followingJoint("stack", "lever", { operator: "/", left: stack.rise, right: lever.travel })`, a `cableStack` line, and optional `declareMirrorSymmetry` pairs. All inputs pass unchanged without local trig, mass, coupling or clearance solving; `@automovie/compiler`, `@automovie/geometry` and `@automovie/physics` evaluate cast supports, coupled motion, lines, sites and mass.
+
+- satisfied: true

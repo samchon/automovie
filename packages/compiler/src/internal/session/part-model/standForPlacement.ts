@@ -18,6 +18,7 @@ export function standForPlacement(
   bodies: readonly IAutoMovieStagingBody[],
   { occurrences, openings }: IAutoMovieGeometryPartSpaceCompiled,
   errors: IAutoMovieCompilerFinding[],
+  pathOf: (placement: IAutoMovieStagingBody.IPlacement) => readonly string[],
 ): readonly IAutoMovieStagingBody[] {
   const frames: ReadonlyMap<string, IAutoMovieTransform> = new Map([
     ...occurrences.map(({ path, worldFrame }) => [JSON.stringify(path), worldFrame] as const),
@@ -27,12 +28,15 @@ export function standForPlacement(
   return bodies.map((body, i) => {
     if (body.replaces === undefined) return body;
     const { path, iterations } = body.replaces;
-    const key: string = JSON.stringify(path);
-    const name: string = path.join("/");
+    const resolvedPath = pathOf(body.replaces);
+    const expandedRepeat: boolean =
+      iterations.length > 0 && resolvedPath.length > path.length;
+    const key: string = JSON.stringify(resolvedPath);
+    const name: string = resolvedPath.join("/");
     const sources = body.location ? [body.location] : [];
     const at: readonly (string | number)[] = ["bodies", i, "replaces", "path"];
     const frame: IAutoMovieTransform | undefined =
-      iterations.length === 0 ? frames.get(key) : undefined;
+      iterations.length === 0 || expandedRepeat ? frames.get(key) : undefined;
     if (frame === undefined) {
       errors.push({
         ...finding(

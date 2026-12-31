@@ -113,8 +113,11 @@ export function prepareSkinWriter(
     /** Find the numbers of a drawn vertex, and widen the span that is uploaded over them. */
     function placeOf(name: Name, drawn: number): ISpan {
       const number: number = piece[drawn]!;
-      const span: ISpan = (spans[name][number] ??=
-        spanOf(attributeOf(name, number)));
+      let span: ISpan | undefined = spans[name][number];
+      if (span === undefined) {
+        span = spanOf(attributeOf(name, number));
+        spans[name][number] = span;
+      }
       const at: number = 3 * (drawn - starts[number]!);
       if (at < span.low) span.low = at;
       if (at + 3 > span.high) span.high = at + 3;

@@ -10,6 +10,8 @@ export interface IClearanceFinding {
   done: boolean;
   /** Whether no bound of the motion exists somewhere. */
   unbound: boolean;
+  /** Why the pair could not be tested on a changing solid, or `null`. */
+  fault: string | null;
   /** Excess of the deepest breach, or 0. */
   deepest: number;
   readonly spans: AutoMoviePhysicsClearanceProof.ISpan[];

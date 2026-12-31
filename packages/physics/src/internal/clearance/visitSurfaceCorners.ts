@@ -11,14 +11,16 @@ export function visitSurfaceCorners(
   centre: Float64Array,
   radius: number,
   visit: (at: number) => void,
+  stack: number[] = [],
 ): void {
   const x: number = centre[0]!;
   const y: number = centre[1]!;
   const z: number = centre[2]!;
   const radiusSq: number = radius * radius;
-  const stack: number[] = [0];
-  while (stack.length > 0) {
-    const node: number = stack.pop()!;
+  let top: number = 1;
+  stack[0] = 0;
+  while (top > 0) {
+    const node: number = stack[--top]!;
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     const dx: number = Math.max(tree[from]! - x, 0, x - tree[from + 3]!);
     const dy: number = Math.max(tree[from + 1]! - y, 0, y - tree[from + 4]!);
@@ -29,6 +31,9 @@ export function visitSurfaceCorners(
     if (count > 0)
       for (let at: number = 9 * first; at < 9 * (first + count); at += 3)
         visit(at);
-    else if (first > node) stack.push(first, node + 1);
+    else if (first > node) {
+      stack[top++] = first;
+      stack[top++] = node + 1;
+    }
   }
 }

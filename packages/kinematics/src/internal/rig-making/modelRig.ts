@@ -20,6 +20,7 @@ import { layStated } from "./layStated";
 import { limpHolds } from "./limpHolds";
 import { linkParts } from "./linkParts";
 import { modelCords } from "./modelCords";
+import { modelLeaves } from "./modelLeaves";
 import { modelLinks } from "./modelLinks";
 import { modelLosses } from "./modelLosses";
 import { modelMaterials } from "./modelMaterials";
@@ -32,6 +33,7 @@ import { ownSurface } from "./ownSurface";
 import { partCords } from "./partCords";
 import { placeEnds } from "./placeEnds";
 import { rigAnswer } from "./rigAnswer";
+import { siteId } from "./siteId";
 import { withoutParts } from "./withoutParts";
 
 /**
@@ -48,17 +50,18 @@ export function modelRig(
     whole,
     coupledJoints(whole),
   );
-  const report: IRigFinding[] = [...assumedBorders(tree.joints)];
+  const report: IRigFinding[] = [];
   const contacts: readonly IAutoMovieRigSite[] = modelSites(
     whole,
     tree,
     report,
   );
-  const taken: ReadonlySet<string> = new Set([
-    ...tree.frames.keys(),
-    ...contacts.map((site) => site.id),
-    ...(whole.statedRig?.sites ?? []).map((site) => site.id),
-  ]);
+  const taken: Set<string> = new Set(tree.frames.keys());
+  for (let i: number = 0; i < contacts.length; ++i) taken.add(contacts[i]!.id);
+  const statedSites = whole.statedRig?.sites;
+  if (statedSites !== undefined) {
+    for (let i: number = 0; i < statedSites.length; ++i) taken.add(statedSites[i]!.id);
+  }
   const riding: ReadonlyMap<string, readonly string[]> = linkParts(whole, tree);
   const sheets = modelSheets(whole, tree, riding, contacts, taken, report);
   const ropes = partCords(whole, tree, sheets.sites, taken, report);
@@ -74,16 +77,20 @@ export function modelRig(
   );
   // From here on a link has only the parts that are rigid with it.
   const source: IModelSource = withoutParts(whole, tree, limp);
-  const bare: readonly IAutoMovieRigLink[] = AutoMoviePhysicsFluidDrag.normalizeLinks(
-    {
+  const bare: readonly IAutoMovieRigLink[] = modelLeaves(
+    source,
+    tree,
+    AutoMoviePhysicsFluidDrag.normalizeLinks({
       drag: source.drag,
+      report: (finding) => report.push(finding),
       links: modelLinks(
         source,
         tree,
         source === whole ? riding : linkParts(source, tree),
       ),
       frames: tree.frames,
-    },
+    }),
+    report,
   );
   report.push(...limpHolds(whole, limp), ...modelLosses(whole, bare));
   const wheels = modelWheels(source, tree, bare, report);
@@ -113,16 +120,25 @@ export function modelRig(
       report,
     ),
   );
-  const placed: IAutoMovieStagingResult<IMadeRig, IMadeRig> = placeEnds(rig);
-  return rigAnswer(
-    placed.value,
-    [
-      ...report.filter((finding) => finding.severity === "error"),
-      ...errorsOf(placed),
-    ],
-    [
-      ...report.filter((finding) => finding.severity === "warning"),
-      ...(placed.warnings ?? []),
-    ],
-  );
+  // The declaration can state a range that the joint itself has not.
+  report.push(...assumedBorders(rig.joints ?? []));
+  // A contact sharing its name with a link receives its own site id.
+  const placed: IAutoMovieStagingResult<IMadeRig, IMadeRig> = placeEnds(rig.restPairs ? {
+    ...rig,
+    restPairs: rig.restPairs.map(({ from, to }) => ({
+      from: siteId(tree, from), to: siteId(tree, to),
+    })),
+  } : rig);
+  const errors: IRigFinding[] = [];
+  const warnings: IRigFinding[] = [];
+  for (let i: number = 0; i < report.length; ++i) {
+    const finding: IRigFinding = report[i]!;
+    (finding.severity === "error" ? errors : warnings).push(finding);
+  }
+  const placedErrors = errorsOf(placed);
+  for (let i: number = 0; i < placedErrors.length; ++i) errors.push(placedErrors[i]!);
+  if (placed.warnings !== undefined) {
+    for (let i: number = 0; i < placed.warnings.length; ++i) warnings.push(placed.warnings[i]!);
+  }
+  return rigAnswer(placed.value, errors, warnings);
 }

@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
@@ -35,16 +36,16 @@ export function practiceBatonForm<D extends string>(
   const foot = sum<D>(sum<D>(hold, scaled<D>(-0.4, gripLength)), scaled<D>(-0.5, length));
   const end = (side: 1 | -1) =>
     END.map(([radius, rise]) => ({
-      x: scaled<D>(0.5 * radius, diameter),
-      y: sum<D>(scaled<D>(0.5 * side, length), scaled<D>(-0.5 * side * rise, diameter)),
+      x: scaled<D>(scaled<D>(0.5, radius), diameter),
+      y: sum<D>(scaled<D>(scaled<D>(0.5, side), length), scaled<D>(scaled<D>(scaled<D>(-0.5, side), rise), diameter)),
     }));
-  return Sketch.revolve<D>([
+  return AutoMovieArchetypeSketch.revolve<D>([
     ...end(-1),
     { x: scaled<D>(0.5, diameter), y: foot },
     ...Array.from({ length: RINGS }, (_, ring) =>
       RING.map(([radius, height]) => ({
-        x: scaled<D>(0.5 * radius, diameter),
-        y: sum<D>(foot, scaled<D>((0.8 * (ring + height)) / RINGS, gripLength)),
+        x: scaled<D>(scaled<D>(0.5, radius), diameter),
+        y: sum<D>(foot, scaled<D>(quotient<D>(scaled<D>(0.8, sum<D>(ring, height)), RINGS), gripLength)),
       })),
     ).flat(),
     { x: scaled<D>(0.5, diameter), y: sum<D>(foot, scaled<D>(0.8, gripLength)) },

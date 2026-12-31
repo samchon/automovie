@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
+import type { AutoMovieArchetypeWashingMachine } from "../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 
 /**
  * The build of a washing machine, an estimate but for the door's opening. A

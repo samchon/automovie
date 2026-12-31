@@ -1,4 +1,5 @@
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
+import type { IAutoMovieModelOvalSection } from "./IAutoMovieModelOvalSection";
 
 /**
  * A regular polygon or a part of one, as a level section of a loft: a cup's rim,
@@ -7,7 +8,7 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
  * Its corners run from `+X` toward `+Z` at equal steps. It gives `segments`
  * corners round the whole circle, else one more.
  */
-export interface IAutoMovieModelRoundSection {
+export interface IAutoMovieModelRoundSection extends Pick<IAutoMovieModelOvalSection, "middle"> {
   /** Height along local Y, metres. */
   y: number;
 

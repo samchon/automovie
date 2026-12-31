@@ -71,7 +71,8 @@ export function buildHumanCaptureHairMatrix(
         reference.position.copy(aim);
         scene.add(reference);
       }
-      root.visible = !grayCard;
+      if (input.showReference) input.showReference(grayCard ? reference : undefined);
+      else root.visible = !grayCard;
       if (reference !== undefined) reference.visible = !!grayCard;
       const restyled: boolean = applied === undefined || applied[0] !== choice || applied[1] !== detail;
       if (restyled) {
@@ -88,8 +89,11 @@ export function buildHumanCaptureHairMatrix(
       }
       const moved: boolean = placed !== action;
       if (moved) {
-        instance.applyPose(action.pose);
+        placed = undefined;
+        const faults: ReturnType<typeof instance.applyPose> = instance.applyPose(action.pose);
         root.updateMatrixWorld(true);
+        input.checkPlacement?.(action, faults);
+        input.follow?.();
         placed = action;
       }
       if (restyled || moved) appearance.update();

@@ -12,14 +12,14 @@ export namespace IAutoMovieGenerateSupportCurve64 {
    * positions use millimetres.
    *
    * The returned polynomial Hermite curve approximates that analytic equation.
-   * Its fourth-derivative remainder and positive-radius lower estimate are
-   * numerical evaluations of analytic inequalities, not outward-rounded
-   * binary64 certificates. The polynomial's own perimeter is not silently
-   * equated to the support integral. Refusal concerns this representation, not
-   * the source object. generateSupportCurve64 copies coefficient pairs
-   * synchronously. It rejects invalid harmonic/partition data, unresolved
-   * positive curvature and overflowing arithmetic rather than altering
-   * coefficients to force convexity.
+   * Its radius bound allows for the rounding of its evaluation. Its
+   * fourth-derivative remainder uses ordinary rounding. The polynomial's own
+   * perimeter is not silently equated to the support integral. Refusal concerns
+   * this representation, not the source object. generateSupportCurve64 copies
+   * coefficient pairs synchronously. It rejects invalid harmonic/partition
+   * data, a curvature radius that rounding leaves unresolved, a deviation below
+   * the rounding of the controls and overflowing arithmetic rather than
+   * altering coefficients to force convexity.
    */
   export interface IProps {
     /**
@@ -49,8 +49,13 @@ export namespace IAutoMovieGenerateSupportCurve64 {
   /** Accuracy asked of the polynomial instead of a number of spans. */
   export interface IDeviation {
     /**
-     * Largest permitted Hermite remainder between the polynomial and the
-     * analytic curve, millimetres.
+     * Largest permitted distance between the polynomial and the analytic curve,
+     * millimetres, including the rounding of the controls.
+     *
+     * The span count keeps `approximationErrorEstimate` within it. The remainder
+     * itself is at most that estimate over sqrt(2), which leaves 1 - 1/sqrt(2)
+     * of the deviation for rounding. A deviation whose share is smaller than
+     * the rounding bound of the controls is refused.
      *
      * @exclusiveMinimum 0
      */
@@ -64,15 +69,20 @@ export namespace IAutoMovieGenerateSupportCurve64 {
    * readonly storage.
    */
   export interface IResult {
-    /** Polynomial approximation in the authored or local plane, phase in turns. */
+    /**
+     * Polynomial approximation in the authored or local plane, phase in turns.
+     * All spans have equal phase widths except the last, which takes what
+     * rounding leaves of one turn.
+     */
     curve: IAutoMovieCubicBezierCurve64;
     /** Integral of the analytic convex support function, millimetres. */
     analyticPerimeter: number;
     /**
      * Positive lower bound of h+h'' over the whole turn, in millimetres. Each
-     * angular cell gives its middle value less what the bounded slope or second
-     * derivative can take from it, and a cell that stays unresolved is halved.
-     * This finite estimate is not outward rounded.
+     * angular cell gives its middle value less the rounding of its evaluation
+     * and what the bounded slope or second derivative can take from it. A cell
+     * that stays unresolved is halved. A middle value no larger than its
+     * rounding is refused.
      *
      * @exclusiveMinimum 0
      */
@@ -80,7 +90,8 @@ export namespace IAutoMovieGenerateSupportCurve64 {
     /**
      * Finite estimate in millimetres of the Hermite remainder `sqrt(2) * M4 *
      * (2 * pi / spans)^4 / 384`, where M4 bounds the Fourier fourth derivative.
-     * Binary64 evaluation uses ordinary rounding.
+     * Binary64 evaluation uses ordinary rounding. The estimate leaves out the
+     * rounding of the controls, which is checked only for a stated deviation.
      */
     approximationErrorEstimate: number;
   }

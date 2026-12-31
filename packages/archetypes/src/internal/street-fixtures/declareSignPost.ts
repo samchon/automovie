@@ -5,7 +5,8 @@ import type {
   IAutoMovieModelEllipticArc,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
+import type { AutoMovieArchetypeSignPost } from "../models/architecture/structure/AutoMovieArchetypeSignPost";
+import { declaredSpan } from "../authored-measures/declaredSpan";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -62,7 +63,7 @@ export function declareSignPost(
         shape: {
           type: "box",
           width: diameter,
-          height: sum(height, scaled(Math.max(...ups) - Math.min(...ups), head)),
+          height: sum<Dimension>(height, { operator: "*", left: declaredSpan(ups).length, right: head }),
           depth: diameter,
         },
       },

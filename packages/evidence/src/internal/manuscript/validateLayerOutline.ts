@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { compareReadingOrder } from "../selection/compareReadingOrder";
+import { leadingNumber } from "../selection/leadingNumber";
 import { selectFiles } from "../selection/selectFiles";
 import type { IMarkdownHeading } from "./IMarkdownHeading";
 import type { IStoryLayer } from "./IStoryLayer";
@@ -27,13 +27,14 @@ export function validateLayerOutline(
   location: string,
   layer: IStoryLayer,
   outline: string,
+  readDirectory?: (folder: string) => fs.Dirent[],
 ): void {
   const root: string = path.join(location, layer.root);
   const target: string = path.join(root, outline);
   if (!fs.existsSync(target))
     throw new Error(`${target}: ${layer.name} outline is required.`);
   const files: Map<string, string> = new Map();
-  for (const file of selectFiles(root, layer.files)) {
+  for (const file of selectFiles(root, layer.files, readDirectory)) {
     const anchor: string = layerEntryAnchor(file);
     const existing: string | undefined = files.get(anchor);
     if (existing !== undefined)
@@ -59,7 +60,7 @@ export function validateLayerOutline(
   const listedSet: ReadonlySet<string> = new Set(listed);
   let missing: string | undefined;
   for (const file of files.values())
-    if (!listedSet.has(file) && (file.includes("/") || NUMBERED_NAME.test(file))) {
+    if (!listedSet.has(file) && (file.includes("/") || leadingNumber(file) !== undefined)) {
       missing = file;
       break;
     }
@@ -112,14 +113,14 @@ function assertNumberOrder(target: string, listed: readonly string[]): void {
   for (const file of listed) {
     const names: string[] = file.split("/");
     names.forEach((name: string, depth: number): void => {
-      if (!NUMBERED_NAME.test(name)) return;
+      const order: bigint | undefined = leadingNumber(name);
+      if (order === undefined) return;
       const folder: string = names.slice(0, depth).join("/");
       const before: string | undefined = latest.get(folder);
       if (
         before !== undefined &&
         before !== name &&
-        (Number.parseInt(before, 10) === Number.parseInt(name, 10) ||
-          compareReadingOrder(before, name) > 0)
+        leadingNumber(before)! >= order
       )
         throw new Error(
           `${target}: ${before} comes before ${name} in ${folder === "" ? "the layer" : folder}. Numbered names need distinct numbers in ascending order.`,
@@ -128,5 +129,3 @@ function assertNumberOrder(target: string, listed: readonly string[]): void {
     });
   }
 }
-
-const NUMBERED_NAME: RegExp = /^\d+-/u;

@@ -10,12 +10,13 @@ import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovie
 import type { IPostStrainMorph } from "../skinning/IPostStrainMorph";
 import type { IPreparedSkinStrain } from "../skinning/IPreparedSkinStrain";
 import type { ISkinMiss } from "../skinning/ISkinMiss";
+import { prepareFoldOffsets } from "../skinning/prepareFoldOffsets";
 import { prepareSkinEvaluation } from "../skinning/prepareSkinEvaluation";
 import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
-import { prepareSkinNormalSupport } from "../skinning/prepareSkinNormalSupport";
-import { prepareSkinOffsets } from "../skinning/prepareSkinOffsets";
+import { prepareSkinPose } from "../skinning/prepareSkinPose";
 import { prepareSkinStrain } from "../skinning/prepareSkinStrain";
 import { pressFlatShift } from "../skinning/pressFlatShift";
+import { withSkinMiss } from "../skinning/withSkinMiss";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
@@ -48,14 +49,16 @@ export function prepareMeshContact(
      */
     index?: IImplicitRegionIndex;
     /**
-     * Skip scattering morph targets into the per-region pieces. Only valid
-     * when every driven morph weight is exactly zero through the poses this
-     * contact evaluates — the morph contribution is then identically zero
-     * either way (`prepareMorphedPositionsBuffer` skips zero weights), so
-     * the restriction stays bit-exact.
+     * Skip scattering morph targets into the per-region pieces, for poses that
+     * leave every target at rest. `prepareMorphedPositionsBuffer` skips zero
+     * weights, so the result stays bit-exact. A pose in contact with a nonzero
+     * target weight is refused with a `RangeError`.
      */
     skipTargets?: boolean;
+    /** Gives the strain of this mesh where the caller keeps it from an earlier preparation. */
+    strain?: () => IPreparedSkinStrain;
   },
+  sharedPose?: ReturnType<typeof prepareSkinPose>,
 ): AutoMovieGeometryImplicitSkinning.IMeshContact {
   const empty: AutoMovieGeometryImplicitSkinning.IDisplacement = {
     regions: 0,
@@ -64,8 +67,9 @@ export function prepareMeshContact(
     shifts: new Float64Array(0),
   };
   const contact: IAutoMovieMeshContact | undefined = mesh.contact;
-  const strain: ReturnType<typeof prepareSkinStrain> | undefined =
-    mesh.skin?.strain === undefined ? undefined : prepareSkinStrain(mesh);
+  const strain: IPreparedSkinStrain | undefined = mesh.skin?.strain === undefined
+    ? undefined
+    : (options?.strain?.() ?? prepareSkinStrain(mesh));
   if (contact === undefined && strain === undefined)
     throw new Error("Mesh contact needs a mesh with contact or strain.");
   if (mesh.skin === null) throw new Error("Mesh contact needs a skinned mesh.");
@@ -125,33 +129,43 @@ export function prepareMeshContact(
     };
   }
 
-  /** What a pose's correctives add to the rest shape, nothing without them. */
-  function prepareOffsets(): (
-    posed: readonly IAutoMovieResolvedBone[],
-  ) => Float64Array | undefined {
-    let correct: ReturnType<typeof prepareSkinOffsets> | undefined;
-    return (posed): Float64Array | undefined =>
-      mesh.skin!.correctives === undefined
-        ? undefined
-        : (correct ??= prepareSkinOffsets(mesh, rest))(posed);
+  /**
+   * What a pose's correctives add to the rest shape, nothing without them, and how far the
+   * last pose stays short of it.
+   */
+  function prepareOffsets(pose: ReturnType<typeof prepareSkinPose>): {
+    readonly of: (posed: readonly IAutoMovieResolvedBone[]) => Float64Array | undefined;
+    readonly short: number;
+  } {
+    let correct: ReturnType<typeof prepareFoldOffsets> | undefined;
+    return {
+      of: (posed): Float64Array | undefined =>
+        mesh.skin!.correctives === undefined
+          ? undefined
+          : (correct ??= prepareFoldOffsets(mesh, rest)).evaluate(posed, pose.read),
+      get short(): number {
+        return correct?.short ?? 0;
+      },
+    };
   }
 
-  function applyProjection(
-    projector: IImplicitProjector,
+  /** Move the surface out of its contacts, and answer how far a vertex stays short of that. */
+  function addProjection(
+    { vertices, shifts, short = 0 }: AutoMovieGeometryImplicitSkinning.IProjection,
     positions: Float64Array,
-  ): void {
-    const { vertices, shifts }: AutoMovieGeometryImplicitSkinning.IProjection =
-      projector.project(positions);
+  ): number {
     for (let i: number = 0; i < vertices.length; ++i)
       for (let k: number = 0; k < 3; ++k) {
         const offset: number = 3 * vertices[i]! + k;
         positions[offset] = positions[offset]! + shifts[3 * i + k]!;
       }
+    return short;
   }
 
   // Like ozz-animation 744eb9d9 SkinningJob::Run, select the output
   // domain up front. A caller reading points needs no inverse transform.
   function instantiatePositions(): AutoMovieGeometryImplicitSkinning.IMeshPlacement {
+    const pose = prepareSkinPose(mesh, rest);
     const projector: IImplicitProjector | undefined = prepared?.instantiate();
     const reconstruct: ReturnType<IPreparedSkinStrain["instantiate"]> | undefined =
       strain?.instantiate();
@@ -163,9 +177,9 @@ export function prepareMeshContact(
     ): ReturnType<ReturnType<typeof prepareSkinEvaluation>> => {
       if (placeCache === undefined)
         placeCache = prepareSkinEvaluation(mesh, rest);
-      return placeCache(posed, extra, offsets);
+      return placeCache(posed, extra, offsets, pose.read);
     };
-    const offsetsOf: ReturnType<typeof prepareOffsets> = prepareOffsets();
+    const folds: ReturnType<typeof prepareOffsets> = prepareOffsets(pose);
     const residual: ReturnType<typeof prepareResidual> | undefined =
       reconstruct && prepareResidual();
     const length: number = mesh.positions.length;
@@ -175,10 +189,12 @@ export function prepareMeshContact(
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,
       weights?: readonly (number | undefined)[],
-    ): void {
+    ): ISkinMiss | undefined {
       if (positions.length !== length)
         throw new RangeError("Expected one position per mesh vertex.");
-      place(posed)(undefined, undefined, positions, weights);
+      pose.begin();
+      place(posed, undefined, folds.of(posed))(undefined, undefined, positions, weights);
+      return withSkinMiss(undefined, folds);
     }
 
     function project(
@@ -195,9 +211,10 @@ export function prepareMeshContact(
         jacobians.length !== 3 * length)
       )
         throw new RangeError("Expected one position and, if requested, one Jacobian per mesh vertex.");
+      pose.begin();
       const extra: IPostStrainMorph | undefined = residual?.(driven, resolved);
       const offsets: Float64Array | undefined =
-        reconstruct && offsetsOf(posed);
+        folds.of(posed);
       const evaluate: ReturnType<typeof place> = place(posed, extra, offsets);
       if (reconstruct === undefined)
         evaluate(undefined, jacobians, positions, resolved);
@@ -226,13 +243,15 @@ export function prepareMeshContact(
           for (let k: number = 0; k < length; ++k)
             positions[k] = positions[k]! + extra.vectors[k]!;
       }
-      if (projector && projector.place(posed))
-        applyProjection(projector, positions);
-      return missed;
+      const short: number = projector && projector.place(posed)
+        ? addProjection(projector.project(positions), positions)
+        : 0;
+      return withSkinMiss(withSkinMiss(missed, folds), { short });
     }
   }
 
   function instantiate(): AutoMovieGeometryImplicitSkinning.IProjectMeshContact {
+    const pose = sharedPose ?? prepareSkinPose(mesh, rest);
     const projector: IImplicitProjector | undefined = prepared?.instantiate();
     const reconstruct: ReturnType<IPreparedSkinStrain["instantiate"]> | undefined =
       strain?.instantiate();
@@ -254,7 +273,7 @@ export function prepareMeshContact(
         restrictRegions(mesh, contact!, membersByRegion, options?.skipTargets ?? false);
       const piece: IAutoMovieMesh | null = pieceOf(r);
       return (skins[r] =
-        piece === null ? null : prepareSkinMeshInto(piece, rest));
+        piece === null ? null : prepareSkinMeshInto(piece, rest, pose.read));
     }
     if (reconstruct === undefined)
       size ??= membersByRegion.reduce(
@@ -276,13 +295,14 @@ export function prepareMeshContact(
         positionsBuffer = new Float64Array(mesh.positions.length);
       return positionsBuffer;
     }
-    const offsetsOf: ReturnType<typeof prepareOffsets> = prepareOffsets();
+    const folds: ReturnType<typeof prepareOffsets> = prepareOffsets(pose);
     // The pose's corrective offsets, gathered for one region at a time.
     let shared: Float64Array | undefined;
     let matrices: Float64Array = new Float64Array(0);
     let derivatives: Float64Array | undefined;
+    let flatWork: Float64Array | undefined;
     let slots: Int32Array | undefined;
-    let support: ReturnType<typeof prepareSkinNormalSupport> | undefined;
+    let support: ReturnType<IPreparedSkinStrain["normals"]> | undefined;
     const extra: ReturnType<typeof prepareResidual> | undefined =
       reconstruct && prepareResidual();
     return (
@@ -292,12 +312,14 @@ export function prepareMeshContact(
       readResolved?: () => readonly (number | undefined)[],
       corrected?: Float64Array,
     ): AutoMovieGeometryImplicitSkinning.IDisplacement => {
+      if (!sharedPose) pose.begin();
       const touching: boolean = projector?.place(posed) ?? false;
       const regions: number = touching ? projector!.needed.length : 0;
       let evaluate:
         | ReturnType<ReturnType<typeof prepareSkinEvaluation>>
         | undefined;
       let selected: Int32Array;
+      let contactRows: Int32Array | undefined;
       let missed: ISkinMiss | undefined;
       let extraCount: number = 0;
       const output: Float64Array | undefined =
@@ -308,8 +330,8 @@ export function prepareMeshContact(
       if (reconstruct !== undefined) {
         const positions: Float64Array = positionsOf();
         const moved: Float64Array | undefined =
-          corrected ?? offsetsOf(posed);
-        evaluate = placeOf()(posed, residual, moved);
+          corrected ?? folds.of(posed);
+        evaluate = placeOf()(posed, residual, moved, pose.read);
         missed = reconstruct(
           positions,
           (
@@ -324,16 +346,30 @@ export function prepareMeshContact(
               for (const r of projector!.needed)
                 for (const v of membersByRegion[r]!)
                   if (offsets[v] === -1) union[count++] = v;
-              selected = union.subarray(0, count);
+              if (count > vertices.length) {
+                selected = union.subarray(0, count);
+                contactRows = union.subarray(vertices.length, count);
+              }
             }
-            local.fill(0);
+            // Unselected seam copies receive the physical shift alone.
+            // Clear just those copies before the contact rows overwrite
+            // any of them that need a posed position as well.
+            for (const v of strain!.copies) {
+              local.fill(0, 3 * v, 3 * v + 3);
+              positions.fill(0, 3 * v, 3 * v + 3);
+            }
             evaluate!(selected, out, local, driven);
-            positions.set(local);
+            if (selected.length * 3 === local.length) positions.set(local);
+            else
+              for (const v of selected)
+                for (let k: number = 3 * v; k < 3 * v + 3; ++k) positions[k] = local[k]!;
             derivatives = out;
             slots = offsets;
           },
           moved,
         );
+        // Whoever hands in the offsets knows what they stay short of.
+        if (!corrected) missed = withSkinMiss(missed, folds);
         // Add the same posed expression to both surfaces. Only the strain
         // and contact correction belongs in the returned sparse target.
         if (residual)
@@ -344,29 +380,43 @@ export function prepareMeshContact(
               positions[k] = positions[k]! + delta;
               local[k] = local[k]! + delta;
             }
-        if (touching) applyProjection(projector!, positions);
-        // A vertex may have moved in both projections. Invert its total once.
+        const projection = touching ? projector!.project(positions) : undefined;
+        if (projection) {
+          missed = withSkinMiss(missed, { short: addProjection(projection, positions) });
+        }
+        // Merge both ordered supports. A point moved by both projections
+        // needs one inverse, and cancelling displacements need none.
+        const changed: Int32Array = strain!.shifted;
+        const pushed: Int32Array = projection?.vertices ?? empty.vertices;
         const displaced: number[] = [];
-        for (let i: number = 0; i < positions.length; i += 3)
+        let left: number = 0;
+        let right: number = 0;
+        while (left < changed.length || right < pushed.length) {
+          const v: number = Math.min(changed[left] ?? Infinity, pushed[right] ?? Infinity);
+          if (changed[left] === v) ++left;
+          if (pushed[right] === v) ++right;
+          const i: number = 3 * v;
           if (
             positions[i] !== local[i] ||
             positions[i + 1] !== local[i + 1] ||
             positions[i + 2] !== local[i + 2]
           )
-            displaced.push(i / 3);
+            displaced.push(v);
+        }
         if (!displaced.length)
           return { ...empty, regions, ...(missed && { missed }) };
-        const affected: Int32Array | undefined = output
-          ? (support ??= prepareSkinNormalSupport(strain!.vertex, strain!.faces))(
-              displaced,
-              selected!,
-              slots!,
-              readBoundary,
-              local,
-              positions,
-              output,
-            )
-          : undefined;
+        let affected: Int32Array | undefined;
+        if (output) {
+          support ??= strain!.normals();
+          affected = support(
+            displaced,
+            contactRows,
+            readBoundary,
+            local,
+            positions,
+            output,
+          );
+        }
         const delta: Float64Array = new Float64Array(3 * displaced.length);
         for (let i: number = 0; i < displaced.length; ++i)
           for (let d: number = 0; d < 3; ++d) {
@@ -376,9 +426,12 @@ export function prepareMeshContact(
         return invert(Int32Array.from(displaced), delta, affected);
       }
       if (!touching || projector === undefined) return empty;
+      if (options?.skipTargets && mesh.targets?.some((_, i): boolean => !!resolved?.[i]))
+        throw new RangeError("A contact that skips the targets needs them at rest.");
       const positions: Float64Array = positionsOf();
       const offsets: Float64Array | undefined =
-        corrected ?? offsetsOf(posed);
+        corrected ?? folds.of(posed);
+      if (!corrected) missed = withSkinMiss(missed, folds);
       for (const r of projector.needed) {
         const skin: ReturnType<typeof prepareSkinMeshInto> | null = skinOf(r);
         if (skin === null) continue;
@@ -389,7 +442,7 @@ export function prepareMeshContact(
             for (let k: number = 0; k < 3; ++k)
               shared[3 * i + k] = offsets[3 * members[i]! + k]!;
         }
-        skin(posed, local, resolved, undefined, shared);
+        skin(posed, local, resolved, undefined, offsets && shared);
         for (let i: number = 0; i < members.length; ++i) {
           const at: number = 3 * members[i]!;
           positions[at] = local[3 * i]!;
@@ -397,8 +450,9 @@ export function prepareMeshContact(
           positions[at + 2] = local[3 * i + 2]!;
         }
       }
-      const { vertices, shifts }: AutoMovieGeometryImplicitSkinning.IProjection =
+      const { vertices, shifts, short }: AutoMovieGeometryImplicitSkinning.IProjection =
         projector.project(positions);
+      missed = withSkinMiss(missed, { short });
       return invert(vertices, shifts);
 
       // Additional boundary points follow the same posed transforms.
@@ -439,7 +493,8 @@ export function prepareMeshContact(
         shifts: Float64Array,
         normalVertices?: Int32Array,
       ): AutoMovieGeometryImplicitSkinning.IDisplacement {
-        if (vertices.length === 0) return { ...empty, regions };
+        if (vertices.length === 0)
+          return { ...empty, regions, ...(missed && { missed }) };
         if (!output) {
           const missing: Int32Array = slots === undefined
             ? vertices
@@ -449,7 +504,7 @@ export function prepareMeshContact(
           extraCount = missing.length;
           if (matrices.length < 9 * extraCount)
             matrices = new Float64Array(9 * extraCount);
-          if (extraCount) (evaluate ?? placeOf()(posed))(missing, matrices);
+          if (extraCount) (evaluate ?? placeOf()(posed, undefined, undefined, pose.read))(missing, matrices);
         }
         const displacements: Float64Array = new Float64Array(shifts.length);
         // Source indices increase. Read the canonical normal of every
@@ -486,6 +541,74 @@ export function prepareMeshContact(
         };
       }
     };
+
+    /**
+     * Solve the 3 x 3 system at `m[base]` for `b[at]` by Cramer's rule.
+     *
+     * @returns Whether the system has a solution. The nearest one is written without it.
+     */
+    function solve(
+      m: Float64Array,
+      base: number,
+      b: Float64Array,
+      at: number,
+      out: Float64Array,
+      vertex: number,
+      source: number,
+      normals: Float64Array | undefined,
+    ): boolean {
+      const a00: number = m[base]!;
+      const a01: number = m[base + 1]!;
+      const a02: number = m[base + 2]!;
+      const a10: number = m[base + 3]!;
+      const a11: number = m[base + 4]!;
+      const a12: number = m[base + 5]!;
+      const a20: number = m[base + 6]!;
+      const a21: number = m[base + 7]!;
+      const a22: number = m[base + 8]!;
+      const c00: number = a11 * a22 - a12 * a21;
+      const c01: number = a12 * a20 - a10 * a22;
+      const c02: number = a10 * a21 - a11 * a20;
+      const determinant: number = a00 * c00 + a01 * c01 + a02 * c02;
+      const met: boolean = determinant !== 0 ||
+        at < 0 ||
+        pressFlatShift(
+          m, base, b[at]!, b[at + 1]!, b[at + 2]!, out, at,
+          flatWork ??= new Float64Array(33),
+        );
+      const c10: number = a02 * a21 - a01 * a22;
+      const c11: number = a00 * a22 - a02 * a20;
+      const c12: number = a01 * a20 - a00 * a21;
+      const c20: number = a01 * a12 - a02 * a11;
+      const c21: number = a02 * a10 - a00 * a12;
+      const c22: number = a00 * a11 - a01 * a10;
+      if (at >= 0 && determinant !== 0) {
+        const x: number = b[at]!;
+        const y: number = b[at + 1]!;
+        const z: number = b[at + 2]!;
+        out[at] = (c00 * x + c10 * y + c20 * z) / determinant;
+        out[at + 1] = (c01 * x + c11 * y + c21 * z) / determinant;
+        out[at + 2] = (c02 * x + c12 * y + c22 * z) / determinant;
+      }
+      if (!normals) return met;
+      const i: number = 3 * source;
+      const j: number = 3 * vertex;
+      const nx: number = normals[i]!;
+      const ny: number = normals[i + 1]!;
+      const nz: number = normals[i + 2]!;
+      // Undo the direction transform used by the shader, the blend itself.
+      if (determinant === 0) {
+        // The one that lies nearest, or none.
+        normals.fill(0, j, j + 3);
+        if (nx || ny || nz)
+          pressFlatShift(m, base, nx, ny, nz, normals, j, flatWork ??= new Float64Array(33));
+        return met;
+      }
+      normals[j] = (c00 * nx + c10 * ny + c20 * nz) / determinant;
+      normals[j + 1] = (c01 * nx + c11 * ny + c21 * nz) / determinant;
+      normals[j + 2] = (c02 * nx + c12 * ny + c22 * nz) / determinant;
+      return met;
+    }
   }
 
   /**
@@ -559,69 +682,5 @@ export function prepareMeshContact(
       }
       return out;
     }
-  }
-
-  /**
-   * Solve the 3 x 3 system at `m[base]` for `b[at]` by Cramer's rule.
-   *
-   * @returns Whether the system has a solution. The nearest one is written without it.
-   */
-  function solve(
-    m: Float64Array,
-    base: number,
-    b: Float64Array,
-    at: number,
-    out: Float64Array,
-    vertex: number,
-    source: number,
-    normals: Float64Array | undefined,
-  ): boolean {
-    const a00: number = m[base]!;
-    const a01: number = m[base + 1]!;
-    const a02: number = m[base + 2]!;
-    const a10: number = m[base + 3]!;
-    const a11: number = m[base + 4]!;
-    const a12: number = m[base + 5]!;
-    const a20: number = m[base + 6]!;
-    const a21: number = m[base + 7]!;
-    const a22: number = m[base + 8]!;
-    const c00: number = a11 * a22 - a12 * a21;
-    const c01: number = a12 * a20 - a10 * a22;
-    const c02: number = a10 * a21 - a11 * a20;
-    const determinant: number = a00 * c00 + a01 * c01 + a02 * c02;
-    const met: boolean = determinant !== 0 ||
-      at < 0 ||
-      pressFlatShift(m, base, b[at]!, b[at + 1]!, b[at + 2]!, out, at);
-    const c10: number = a02 * a21 - a01 * a22;
-    const c11: number = a00 * a22 - a02 * a20;
-    const c12: number = a01 * a20 - a00 * a21;
-    const c20: number = a01 * a12 - a02 * a11;
-    const c21: number = a02 * a10 - a00 * a12;
-    const c22: number = a00 * a11 - a01 * a10;
-    if (at >= 0 && determinant !== 0) {
-      const x: number = b[at]!;
-      const y: number = b[at + 1]!;
-      const z: number = b[at + 2]!;
-      out[at] = (c00 * x + c10 * y + c20 * z) / determinant;
-      out[at + 1] = (c01 * x + c11 * y + c21 * z) / determinant;
-      out[at + 2] = (c02 * x + c12 * y + c22 * z) / determinant;
-    }
-    if (!normals) return met;
-    const i: number = 3 * source;
-    const j: number = 3 * vertex;
-    const nx: number = normals[i]!;
-    const ny: number = normals[i + 1]!;
-    const nz: number = normals[i + 2]!;
-    // Undo the direction transform used by the shader, the blend itself.
-    if (determinant === 0) {
-      // The one that lies nearest, or none.
-      normals.fill(0, j, j + 3);
-      if (nx || ny || nz) pressFlatShift(m, base, nx, ny, nz, normals, j);
-      return met;
-    }
-    normals[j] = (c00 * nx + c10 * ny + c20 * nz) / determinant;
-    normals[j + 1] = (c01 * nx + c11 * ny + c21 * nz) / determinant;
-    normals[j + 2] = (c02 * nx + c12 * ny + c22 * nz) / determinant;
-    return met;
   }
 }

@@ -10,6 +10,7 @@ import { after } from "../../../internal/statement/after";
 import { brought } from "../../../internal/statement/brought";
 import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
+import { sharedMoment } from "../../../internal/statement/sharedMoment";
 import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -52,14 +53,24 @@ export namespace AutoMovieMotionFingerActs {
     const { location } = props;
     return act(props, ({ voices, stance, places, returns }) => {
       const back = returned(location, at("typed"), returns, own);
-      return { moments: [after("typed", at("way/taps/end"), 0), back.end], way: [
+      // The whole act bears the body, so its support outlasts the taps and a cut.
+      return { moments: [after("typed", at("way/taps/end"), 0), back.end], lasting: borne(stance, at("end")), way: [
+        // The supporting frames arrive before any voice touches, in either voice order.
+        ...(places.length === 0 ? [] : [{
+          type: "instant" as const,
+          id: "ready",
+          bounds: [
+            ...places.map((_, index: number) => ({ after: at(`places${index}/arrival`), least: 0 })),
+            ...voices.map(({ id }) => ({ after: at(`taps/way/${id}/contact0`), most: 0 })),
+          ],
+        }]),
         AutoMovieMotionHandling.play({
           id: "taps",
           location,
           from: at("begin"),
           voices,
           supports: [],
-          stance,
+          stance: standing(stance),
         }),
         ...places.map((
           place: AutoMovieMotionReach.IThrough.IPlace,
@@ -77,6 +88,9 @@ export namespace AutoMovieMotionFingerActs {
 
     /** The hinge of the leaf. */
     readonly hinge: IAutoMovieCoordinateReference;
+
+    /** Its value while the leaf still lies, degrees. The turn begins there as the edge is held. */
+    readonly lies: IAutoMovieStagingNumber;
 
     /** Its value when the leaf is turned, degrees. */
     readonly angle: IAutoMovieStagingNumber;
@@ -106,7 +120,7 @@ export namespace AutoMovieMotionFingerActs {
     const { location } = props;
     return act(
       props,
-      ({ grip, hinge, angle, arrives, turns, pace, stance, returns }) => ({
+      ({ grip, hinge, lies, angle, arrives, turns, pace, stance, returns }) => ({
         moments: [
           after("held", at("way/turns/contact"), 0),
           after("turned", at("way/turns/end"), 0),
@@ -127,7 +141,8 @@ export namespace AutoMovieMotionFingerActs {
             lasts: 0,
             stance: standing(stance),
             coordinate: hinge,
-            values: [{ value: angle, when: turns }],
+            // A pace runs only between two stated values, so the turn states where it begins.
+            values: [{ value: lies, when: 0 }, { value: angle, when: turns }],
             pace,
           }),
           ...(returns === null ? [] : [brought("returns", location, at("turns/end"), returns)]),
@@ -160,22 +175,26 @@ export namespace AutoMovieMotionFingerActs {
    * @returns The act with the moments `begin` and `end`, and `counted0` and so on for each
    *   piece.
    */
-  export function countMoney(props: ICountMoney): IAutoMovieStagingGroup {
+  export function countMoney({ until, ...props }: ICountMoney): IAutoMovieStagingGroup {
     const { location } = props;
+    // Each piece owns its interruptible motion and the supports that outlast it.
+    const cut = until === undefined ? {} : { until: sharedMoment("@FingerActs/cut", until) };
     return act(props, ({ pieces }) => ({
       moments: [
-        ...pieces.map((_: ICountMoney.IPiece, index: number): StatementDraft => after(`counted${index}`, at(`way/piece${index}/leaves`), 0)),
-        after("end", at(`way/piece${pieces.length - 1}/end`), 0),
+        ...pieces.map((_: ICountMoney.IPiece, index: number): StatementDraft => after(`counted${index}`, at(`piece${index}/leaves`), 0)),
+        after("end", at(`piece${pieces.length - 1}/end`), 0),
       ],
-      way: pieces.map(
+      lasting: pieces.map(
         (piece: ICountMoney.IPiece, index: number): StatementDraft =>
           AutoMovieMotionHandling.putDown({
             ...piece,
+            ...cut,
             id: `piece${index}`,
             location,
             from: index === 0 ? at("begin") : at(`piece${index - 1}/end`),
           }),
       ),
+      way: [],
     }));
   }
 

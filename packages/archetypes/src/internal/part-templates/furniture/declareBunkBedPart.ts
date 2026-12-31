@@ -1,11 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeBunkBed as BunkBed } from "../../../models/furniture/AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
 import { BED_BANDS } from "../../bed-geometry/BED_BANDS";
-import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
-import type { PartPoint } from "../mechanism/PartPoint";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { cornerCopies } from "../mechanism/cornerCopies";
@@ -18,23 +16,24 @@ import { middling } from "../mechanism/middling";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { plus } from "../mechanism/plus";
+import { rodRow } from "../mechanism/rodRow";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { bedContacts } from "./bedContacts";
 
-type Dimension = Exclude<BunkBed.Dimension, "mass">;
+type Dimension = Exclude<AutoMovieArchetypeBunkBed.Dimension, "mass">;
 
 /**
  * Declare two mattresses between four posts, with a guardrail along each side of the upper one.
  *
  * The rail on `+X` ends at the stile of the ladder, whose rungs reach to the post at the foot.
  */
-export function declareBunkBedPart(params: BunkBed.IPartParams = {}): IAutoMoviePartAssembly {
-  const { build: own, rungs = 4, mass, drawings, ...stated } = params;
-  const build = { ...BunkBed.BUILD, ...own };
-  const { mass: usual, thickness } = BunkBed.REFERENCE;
-  const listed: Record<string, number> = { thickness };
+export function declareBunkBedPart(params: AutoMovieArchetypeBunkBed.IPartParams = {}): IAutoMoviePartAssembly {
+  const { build: own, rungs, mass, drawings, ...stated } = params;
+  const build = { ...AutoMovieArchetypeBunkBed.BUILD, ...own };
+  const { mass: usual, thickness } = AutoMovieArchetypeBunkBed.REFERENCE;
+  const listed: Record<string, PartMeasure> = { thickness };
   for (const [name, figure] of Object.entries(BED_BANDS.bunk)) listed[name] = middling(figure);
   const size = sized<Dimension>(listed, stated);
   const { width, length, clearance, gap } = size;
@@ -44,25 +43,21 @@ export function declareBunkBedPart(params: BunkBed.IPartParams = {}): IAutoMovie
   const postX: PartMeasure = times(0.5, minus(size.overallWidth, post));
   const postZ: PartMeasure = times(0.5, minus(size.overallLength, post));
   const upper: PartMeasure = plus(clearance, gap);
-  const guard: PartMeasure = plus(upper, build.guardMattress + build.guardRise - 0.5 * bar);
+  const guard: PartMeasure = plus(upper, minus(plus(build.guardMattress, build.guardRise), times(0.5, bar)));
   const rail: PartMeasure = times(2, postZ);
   // The ladder is flush with the outer faces of the posts, clear of both bases.
-  const ladderX: PartMeasure = plus(postX, 0.5 * (post - rung));
+  const ladderX: PartMeasure = plus(postX, times(0.5, minus(post, rung)));
   const stileZ: PartMeasure = minus(postZ, build.guardGap);
-  const step: number = build.guardGap - 0.5 * post;
+  const step: PartMeasure = minus(build.guardGap, times(0.5, post));
 
-  const steps: Record<string, PartPoint> = {};
-  const holds: Record<string, IPartContact> = {};
-  for (let index = 0; index < rungs; ++index) {
-    const y: PartMeasure = times((index + 0.5) / rungs, upper);
-    steps[index] = [ladderX, y, stileZ];
-    holds[`rung${index}`] = gripContact(
-      step,
-      0.5 * rung,
-      [ladderX, y, plus(stileZ, 0.5 * step)],
-      facing("+x", "+z"),
-    );
-  }
+  const grips = { rung: { name: "rung", each: "copy" as const } };
+  const ladder = rodRow({
+    name: "rung", material: "pine", radius: times(0.5, rung), length: step,
+    span: upper, pitch: build.rungSpacing, count: rungs, space: "around",
+    ...heft(0.15),
+    drawing: drawings?.["body-rung"],
+    grip: gripContact(step, times(0.5, rung), [0, times(0.5, step), 0], facing("+z", "+y")),
+  });
   const board = (
     material: IPartSolid["material"],
     low: PartMeasure,
@@ -71,7 +66,7 @@ export function declareBunkBedPart(params: BunkBed.IPartParams = {}): IAutoMovie
   ): IPartSolid =>
     blockSolid(material, [times(-1, x), low, times(-1, z)], [x, high, z], heft(kg));
   const guardrail = (across: PartMeasure, long: PartMeasure): IPartSolid =>
-    tubeSolid("pine", [0.5 * bar, 0], long, [across, guard, times(-1, postZ)], {
+    tubeSolid("pine", [times(0.5, bar), 0], long, [across, guard, times(-1, postZ)], {
       turn: facing("+z"),
       ...heft(0.8),
     });
@@ -89,38 +84,40 @@ export function declareBunkBedPart(params: BunkBed.IPartParams = {}): IAutoMovie
           mattressUpper: board("polyurethaneFoam", upper, plus(upper, size.thickness), 11),
           guardLeft: guardrail(postX, minus(rail, build.guardGap)),
           guardRight: guardrail(times(-1, postX), rail),
-          ladder: tubeSolid("pine", [0.5 * rung, 0], guard, [ladderX, 0, stileZ], heft(0.5)),
-          rung: tubeSolid("pine", [0.5 * rung, 0], step, [0, 0, 0], {
-            turn: facing("+z"),
-            copies: steps,
-            ...heft(0.15),
-          }),
+          ladder: tubeSolid("pine", [times(0.5, rung), 0], guard, [ladderX, 0, stileZ], heft(0.5)),
         },
         sites: {
           ...bedContacts(width, length, plus(clearance, size.thickness)),
           upperTop: padContact([width, length], [0, plus(upper, size.thickness), 0], facing("+y")),
           guardGrip: gripContact(
             rail,
-            0.5 * bar,
+            times(0.5, bar),
             [times(-1, postX), guard, 0],
             facing("-x", "+z"),
           ),
           ladderGrip: gripContact(
             guard,
-            0.5 * rung,
+            times(0.5, rung),
             [ladderX, times(0.5, guard), stileZ],
             facing("+x", "+y"),
           ),
-          ...holds,
           ...cornerGrips(
             minus(x, build.gripSide),
             minus(z, build.gripEnd),
-            minus(clearance, 0.5 * build.base),
+            minus(clearance, times(0.5, build.base)),
             build.base,
             "z",
-            2 * build.gripEnd,
+            times(2, build.gripEnd),
           ),
         },
+      },
+    },
+    fixtures: {
+      rungs: {
+        part: ladder,
+        by: { at: [ladderX, 0, stileZ], turn: facing("+z", "+y") },
+        ports: grips,
+        sites: grips,
       },
     },
     pairs: [

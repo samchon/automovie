@@ -1,37 +1,38 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
-import { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
-import { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
-import { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
-import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
-import { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
-import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
-import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
-import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
-import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
-import { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
-import { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
-import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
-import { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
-import { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
-import { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
-import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
-import { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
-import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
-import { AutoMovieArchetypeTissueBox } from "../../models/props/household/AutoMovieArchetypeTissueBox";
-import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import { AutoMovieArchetypeBag } from "../../templates/props/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeZipperPouch } from "../../templates/props/AutoMovieArchetypeZipperPouch";
+import { AutoMovieArchetypeAccessoryWearable } from "../../templates/props/AutoMovieArchetypeAccessoryWearable";
+import { AutoMovieArchetypeBanknote } from "../../templates/props/AutoMovieArchetypeBanknote";
+import { AutoMovieArchetypeFaceMask } from "../../templates/props/AutoMovieArchetypeFaceMask";
+import { AutoMovieArchetypeMedal } from "../../templates/props/AutoMovieArchetypeMedal";
+import { AutoMovieArchetypeNecktie } from "../../templates/props/AutoMovieArchetypeNecktie";
+import { AutoMovieArchetypePalette } from "../../templates/props/AutoMovieArchetypePalette";
+import { AutoMovieArchetypePaper } from "../../templates/props/AutoMovieArchetypePaper";
+import { AutoMovieArchetypePlayingCard } from "../../templates/props/AutoMovieArchetypePlayingCard";
+import { AutoMovieArchetypeScarf } from "../../templates/props/AutoMovieArchetypeScarf";
+import { AutoMovieArchetypeScenicParadeBanner } from "../../templates/props/AutoMovieArchetypeScenicParadeBanner";
+import { AutoMovieArchetypeScenicStandard } from "../../templates/props/AutoMovieArchetypeScenicStandard";
+import { AutoMovieArchetypeSelfieStick } from "../../templates/props/AutoMovieArchetypeSelfieStick";
+import { AutoMovieArchetypeSwimFin } from "../../templates/props/AutoMovieArchetypeSwimFin";
+import { AutoMovieArchetypeBlanket } from "../../templates/props/AutoMovieArchetypeBlanket";
+import { AutoMovieArchetypeCleaning } from "../../templates/props/AutoMovieArchetypeCleaning";
+import { AutoMovieArchetypeHandkerchief } from "../../templates/props/AutoMovieArchetypeHandkerchief";
+import { AutoMovieArchetypeTissue } from "../../templates/props/household/AutoMovieArchetypeTissue";
+import { AutoMovieArchetypeTissueBox } from "../../templates/props/household/AutoMovieArchetypeTissueBox";
+import { AutoMovieArchetypeWatch } from "../../internal/models/props/instrument/AutoMovieArchetypeWatch";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
 import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { publishedParts } from "./internal/publishedParts";
+import { asPartCase } from "./internal/asPartCase";
 
 /** Authored values: no cloth was measured. */
 const SHEET = {
@@ -44,14 +45,14 @@ const WATCH = { depth: 0.22, thickness: 0.002, strapWidth: 0.018 } as const;
 
 type Sheet = typeof SHEET | undefined;
 
-const scarf = (sheet: Sheet): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeScarf.create({
+const scarf = (sheet: Sheet): IAutoMoviePartModel =>
+  asPartCase("case", AutoMovieArchetypeScarf.part({
     ...AutoMovieArchetypeScarf.REFERENCE.singleLoop,
     sheet,
-  });
+  }));
 
 interface ILimpProp {
-  create: (sheet: Sheet) => IAutoMovieModelDeclaration;
+  create: (sheet: Sheet) => IAutoMovieModelDeclaration | IAutoMoviePartModel;
   parts: readonly string[];
   along: "x" | "y" | "z";
   held: readonly string[];
@@ -66,75 +67,79 @@ interface ILimpProp {
 const PROPS: Readonly<Record<string, ILimpProp>> = {
   tote: {
     create: (sheet) =>
-      AutoMovieArchetypeBag.create({
+      asPartCase("case", AutoMovieArchetypeBag.part({
         ...CONTAINER_INPUTS.bag.tote,
+        kg: CONTAINER_INPUTS.bag.tote.mass,
         sheet,
-      }),
+      })),
     parts: ["wall-back", "wall-front", "wall-left", "wall-right"],
     along: "y",
     held: ["leftHandleFoot", "rightHandleFoot", "leftStrapFoot", "rightStrapFoot", "inside"],
   },
   necktie: {
     create: (sheet) =>
-      AutoMovieArchetypeNecktie.create({
+      asPartCase("case", AutoMovieArchetypeNecktie.part({
         kind: "necktie",
         ...AutoMovieArchetypeNecktie.REFERENCE.necktie,
+        kg: AutoMovieArchetypeNecktie.REFERENCE.necktie.mass,
         sheet,
-      }),
+      })),
     parts: ["tail", "wideBlade"],
     along: "y",
     held: ["knot"],
   },
   bowtie: {
     create: (sheet) =>
-      AutoMovieArchetypeNecktie.create({
+      asPartCase("case", AutoMovieArchetypeNecktie.part({
         kind: "bowtie",
         ...AutoMovieArchetypeNecktie.REFERENCE.bowtie,
+        kg: AutoMovieArchetypeNecktie.REFERENCE.bowtie.mass,
         sheet,
-      }),
+      })),
     parts: ["leftWing", "rightWing"],
     along: "x",
     held: ["knot"],
   },
   belt: {
     create: (sheet) =>
-      AutoMovieArchetypeAccessoryWearable.create({
+      asPartCase("case", AutoMovieArchetypeAccessoryWearable.part({
         ...AutoMovieArchetypeAccessoryWearable.REFERENCE,
+        kg: AutoMovieArchetypeAccessoryWearable.REFERENCE.mass,
         sheet,
-      }),
+      })),
     parts: ["strap"],
     along: "x",
     held: ["buckle"],
   },
   tissue: {
     create: (sheet) =>
-      AutoMovieArchetypeTissue.create({
+      asPartCase("case", AutoMovieArchetypeTissue.part({
         ...CARE_INPUTS.tissue,
+        kg: CARE_INPUTS.tissue.mass,
         sheet,
-      }),
+      })),
     parts: ["sheet"],
     along: "z",
     held: ["grip"],
   },
   "cleaning cloth": {
     create: (sheet) =>
-      AutoMovieArchetypeCleaning.create(
+      asPartCase("case", AutoMovieArchetypeCleaning.part(
         {
           kind: "cloth",
           sheet,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     parts: ["cloth"],
     along: "z",
     held: ["grip"],
   },
   "playing card": {
     create: (sheet) =>
-      AutoMovieArchetypePlayingCard.create({
+      asPartCase("case", AutoMovieArchetypePlayingCard.part({
         ...TABLETOP_INPUTS.card,
+        kg: TABLETOP_INPUTS.card.mass,
         sheet,
-      }),
+      })),
     parts: ["card"],
     along: "z",
     held: ["grip"],
@@ -144,10 +149,10 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
       `sewn ${kind}`,
       {
         create: (sheet) =>
-          AutoMovieArchetypePalette.create({
+          asPartCase("case", AutoMovieArchetypePalette.part({
             kind,
             sheet,
-          }),
+          })),
         parts: ["board"],
         along: "x",
         held: ["grip"],
@@ -156,73 +161,77 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   ),
   "zipper pouch": {
     create: (sheet) =>
-      AutoMovieArchetypeZipperPouch.create({
+      asPartCase("case", AutoMovieArchetypeZipperPouch.part({
         sheet,
-      }),
+      })),
     parts: ["wall--1", "end--1", "wall-1", "end-1"],
     along: "y",
     held: ["mouth--1", "mouth-1", "mouth-end--1", "mouth-end-1", "rest"],
   },
   "paper sheet": {
     create: (sheet) =>
-      AutoMovieArchetypePaper.create({
+      asPartCase("case", AutoMovieArchetypePaper.part({
         ...STATIONERY_INPUTS.paper,
+        kg: STATIONERY_INPUTS.paper.mass,
         format: "sheet",
         sheet,
-      }),
+      })),
     parts: ["sheet"],
     along: "z",
     held: ["grip"],
   },
   "parade banner": {
     create: (sheet) =>
-      AutoMovieArchetypeScenicParadeBanner.create({
+      asPartCase("case", AutoMovieArchetypeScenicParadeBanner.part({
         ...TEXTILE_INPUTS.parade,
+        kg: TEXTILE_INPUTS.parade.mass,
         sheet,
-      }),
+      })),
     parts: ["panel"],
     along: "x",
     held: ["leftSeam", "rightSeam"],
   },
   "blanket": {
     create: (sheet) =>
-      AutoMovieArchetypeBlanket.create({
+      asPartCase("case", AutoMovieArchetypeBlanket.part({
         ...AutoMovieArchetypeBlanket.REFERENCE.throw,
         kind: "throw",
         sheet,
-      }),
+      })),
     parts: ["panel"],
     along: "z",
     held: ["topEdge"],
   },
   "opened handkerchief": {
     create: (sheet) =>
-      AutoMovieArchetypeHandkerchief.create({
+      asPartCase("case", AutoMovieArchetypeHandkerchief.part({
         ...AutoMovieArchetypeHandkerchief.REFERENCE,
         sheet,
-      }),
+      })),
     parts: ["panel"],
     along: "z",
     held: ["middlePinch"],
   },
   "tissue out of its box": {
     create: (sheet) =>
-      AutoMovieArchetypeTissueBox.create({
+      asPartCase("case", AutoMovieArchetypeTissueBox.part({
         kind: "cube",
         ...AutoMovieArchetypeTissueBox.REFERENCE.cube,
+        kg: AutoMovieArchetypeTissueBox.REFERENCE.cube.mass,
         sheet,
-      }),
+      })),
     parts: ["tissueFan"],
     along: "y",
     held: ["tissueRoot"],
   },
   "standard's banner": {
     create: (sheet) =>
-      AutoMovieArchetypeScenicStandard.create({
+      asPartCase("case", AutoMovieArchetypeScenicStandard.part({
         ...TEXTILE_INPUTS.standard,
+        kg: TEXTILE_INPUTS.standard.mass,
         kind: "banner",
         sheet,
-      }),
+      })),
     parts: ["panel"],
     along: "y",
     held: ["seam"],
@@ -239,30 +248,29 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   },
   "medal ribbon": {
     create: (sheet) =>
-      AutoMovieArchetypeMedal.create(
-        { sheet },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeMedal.part(
+        { sheet }), { seed: 1 }),
     parts: ["ribbon"],
     along: "x",
     held: ["seam"],
   },
   "selfie stick's strap": {
     create: (sheet) =>
-      AutoMovieArchetypeSelfieStick.create({
+      asPartCase("case", AutoMovieArchetypeSelfieStick.part({
         ...AutoMovieArchetypeSelfieStick.REFERENCE,
+        kg: AutoMovieArchetypeSelfieStick.REFERENCE.mass,
         sheet,
-      }),
+      })),
     parts: ["wristStrap"],
     along: "x",
     held: ["strapSeam"],
   },
   "flat scarf": {
     create: (sheet) =>
-      AutoMovieArchetypeScarf.create({
+      asPartCase("case", AutoMovieArchetypeScarf.part({
         ...AutoMovieArchetypeScarf.REFERENCE.flat,
         sheet,
-      }),
+      })),
     parts: ["panel"],
     along: "z",
     held: ["wear"],
@@ -276,19 +284,20 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   },
   "swim fin": {
     create: (sheet) =>
-      AutoMovieArchetypeSwimFin.create({
+      asPartCase("case", AutoMovieArchetypeSwimFin.part({
         ...WEARABLE_INPUTS.swimFin,
+        kg: WEARABLE_INPUTS.swimFin.mass,
         sheet,
-      }),
+      })),
     parts: ["blade"],
     along: "z",
     held: ["root"],
   },
   banknote: {
     create: (sheet) =>
-      AutoMovieArchetypeBanknote.create({
+      asPartCase("case", AutoMovieArchetypeBanknote.part({
         sheet,
-      }),
+      })),
     parts: ["note"],
     along: "x",
     held: ["grip"],
@@ -299,11 +308,12 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
         kind,
         {
           create: (sheet) =>
-            AutoMovieArchetypeFaceMask.create({
+            asPartCase("case", AutoMovieArchetypeFaceMask.part({
               kind,
               ...AutoMovieArchetypeFaceMask.REFERENCE[kind],
+              kg: AutoMovieArchetypeFaceMask.REFERENCE[kind].mass,
               sheet,
-            }),
+            })),
           parts: ["shell"],
           along: "x",
           held: [
@@ -330,12 +340,12 @@ for (const [name, { create, parts, along, held, heldBy, carries }] of Object.ent
   test(`${name} hangs limp from its rigid parts only when its cloth is measured`, (): void => {
     const read = (sheet: Sheet) => {
       const publication = requireArchetypeFixture(
-        compiler.model.compile(create(sheet)),
+        archetypeFamilyCompiler.model.compile(create(sheet)),
       );
       return {
         publication,
         yields: requireArchetypeFixture(
-          compiler.model.product(publication, { type: "yields" }),
+          archetypeFamilyCompiler.model.product(publication, { type: "yields" }),
         ),
       };
     };
@@ -346,7 +356,7 @@ for (const [name, { create, parts, along, held, heldBy, carries }] of Object.ent
       yields,
       Object.fromEntries(
         parts.flatMap((part) =>
-          publishedParts({ compiler, publication }, part).map((id) => [
+          publishedParts({ compiler: archetypeFamilyCompiler, publication }, part).map((id) => [
             id,
             {
               type: "sheet",

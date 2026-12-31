@@ -1,12 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBowlingLane } from "../../models/sport/court/AutoMovieArchetypeBowlingLane";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBowlingLane } from "../models/sport/court/AutoMovieArchetypeBowlingLane";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { BOWLING_LANE_PINS } from "../sport-implements/BOWLING_LANE_PINS";
 import { BOWLING_LANE_REFERENCE } from "../sport-implements/BOWLING_LANE_REFERENCE";
@@ -17,7 +18,6 @@ import { dressOf } from "./dressOf";
 type Measure = IStandingBodies.Measure;
 
 const DEFAULT_LANE_WIDTH: number = 41.5 * AutoMovieArchetypeUnits.INCH;
-const ROW_STEP: number = Math.sqrt(3) / 2;
 
 /** (row, columnFromLeft) for pin1..pin10 in bowler's view (`+X` left, `+Z` down lane). */
 const PIN_GRID: readonly (readonly [row: number, colOffset: number])[] = [
@@ -57,12 +57,12 @@ export function declareBowlingLanePart(
   const colors = { ...SPORT_COLORS.bowlingLane, ...input.colors };
   const dress = (piece: string) => dressOf(SPORT_DRESSES.bowlingLane, piece);
 
-  const length: Measure = M.plus(headpin, pit);
-  const across: Measure = M.plus(width, M.times(2, gutter));
-  const halfSlab: Measure = M.times(0.5, slab);
-  const approachDepth: Measure = M.less(approach, foulLine);
-  const gutterX: Measure = M.plus(M.times(0.5, width), M.times(0.5, gutter));
-  const gutterTopY: Measure = M.times(-1, gutterDrop);
+  const length: Measure = MEASURE.plus(headpin, pit);
+  const across: Measure = MEASURE.plus(width, MEASURE.times(2, gutter));
+  const halfSlab: Measure = MEASURE.times(0.5, slab);
+  const approachDepth: Measure = MEASURE.less(approach, foulLine);
+  const gutterX: Measure = MEASURE.plus(MEASURE.times(0.5, width), MEASURE.times(0.5, gutter));
+  const gutterTopY: Measure = MEASURE.times(-1, gutterDrop);
 
   const solids: Record<string, IStandingBodies.Solid> = {
     foulLine: {
@@ -70,28 +70,28 @@ export function declareBowlingLanePart(
       color: colors.foulLine,
       weight: { type: "allocated" },
       shape: { type: "box", width: across, height: slab, depth: foulLine },
-      at: [0, M.times(-1, halfSlab), M.times(-0.5, foulLine)],
+      at: [0, MEASURE.times(-1, halfSlab), MEASURE.times(-0.5, foulLine)],
     },
     approach: {
       material: "wood",
       color: colors.approach,
       weight: { type: "allocated" },
       shape: { type: "box", width: across, height: slab, depth: approachDepth },
-      at: [0, M.times(-1, halfSlab), M.times(-1, M.plus(foulLine, M.times(0.5, approachDepth)))],
+      at: [0, MEASURE.times(-1, halfSlab), MEASURE.times(-1, MEASURE.plus(foulLine, MEASURE.times(0.5, approachDepth)))],
     },
     lane: {
       material: "wood",
       color: colors.lane,
       weight: { type: "allocated" },
       shape: { type: "box", width, height: slab, depth: length },
-      at: [0, M.times(-1, halfSlab), M.times(0.5, length)],
+      at: [0, MEASURE.times(-1, halfSlab), MEASURE.times(0.5, length)],
     },
     leftGutter: {
       material: "composite",
       color: colors.gutters,
       weight: { type: "allocated" },
       shape: { type: "box", width: gutter, height: slab, depth: length },
-      at: [gutterX, M.less(gutterTopY, halfSlab), M.times(0.5, length)],
+      at: [gutterX, MEASURE.less(gutterTopY, halfSlab), MEASURE.times(0.5, length)],
       drawing: dress("leftGutter"),
     },
     rightGutter: {
@@ -99,26 +99,26 @@ export function declareBowlingLanePart(
       color: colors.gutters,
       weight: { type: "allocated" },
       shape: { type: "box", width: gutter, height: slab, depth: length },
-      at: [M.times(-1, gutterX), M.less(gutterTopY, halfSlab), M.times(0.5, length)],
+      at: [MEASURE.times(-1, gutterX), MEASURE.less(gutterTopY, halfSlab), MEASURE.times(0.5, length)],
       drawing: dress("rightGutter"),
     },
   };
 
   const sites: Record<string, IStandingBodies.ISite> = {
     approach: {
-      at: [0, 0, M.times(-0.5, approach)],
+      at: [0, 0, MEASURE.times(-0.5, approach)],
       surface: { type: "rectangle", width: across, depth: approach },
     },
     lane: {
-      at: [0, 0, M.times(0.5, length)],
+      at: [0, 0, MEASURE.times(0.5, length)],
       surface: { type: "rectangle", width, depth: length },
     },
     leftGutter: {
-      at: [gutterX, gutterTopY, M.times(0.5, length)],
+      at: [gutterX, gutterTopY, MEASURE.times(0.5, length)],
       surface: { type: "rectangle", width: gutter, depth: length },
     },
     rightGutter: {
-      at: [M.times(-1, gutterX), gutterTopY, M.times(0.5, length)],
+      at: [MEASURE.times(-1, gutterX), gutterTopY, MEASURE.times(0.5, length)],
       surface: { type: "rectangle", width: gutter, depth: length },
     },
     foulLine: {
@@ -130,8 +130,8 @@ export function declareBowlingLanePart(
 
   PIN_GRID.forEach(([row, col], idx) => {
     const id = BOWLING_LANE_PINS[idx]!;
-    const px: Measure = M.times(col, spacing);
-    const pz: Measure = M.plus(headpin, M.times(row * ROW_STEP, spacing));
+    const px: Measure = MEASURE.times(col, spacing);
+    const pz: Measure = MEASURE.plus(headpin, MEASURE.times(row, { dimension: "rowPitch" }));
     solids[id] = {
       material: "wood",
       color: colors.pins,
@@ -145,7 +145,7 @@ export function declareBowlingLanePart(
     };
   });
 
-  return declareStandingBodies({
+  const lane = declareStandingBodies({
     base: "lane",
     bodies: {
       lane: { solids, sites },
@@ -161,6 +161,16 @@ export function declareBowlingLanePart(
           ["pin8", "pin9"],
         ]),
       ],
+    },
+  });
+  return passedOn(lane, {
+    bindings: { pinSpacing: spacing, bearing: 30 },
+    draw: {
+      family: "bowlingPinTriangle",
+      units: { pinSpacing: "m", bearing: "degrees", rowPitch: "m" },
+      laws: {
+        rowPitch: { type: "projection", length: "pinSpacing", angle: "bearing", axis: "along" },
+      },
     },
   });
 }

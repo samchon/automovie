@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderSkinReadback } from "../../scene/skeletal/IAutoMovieRenderSkinReadback";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
@@ -58,6 +59,17 @@ export function prepareSkinReadback(
     const alpha: number = renderer.getClearAlpha();
     renderer.getClearColor(clear);
     const auto: boolean = renderer.autoClear;
+    const restore: (() => void)[] = [
+      (): void => {
+        renderer.setRenderTarget(previous, face, level);
+      },
+      (): void => {
+        renderer.autoClear = auto;
+      },
+      (): void => {
+        renderer.setClearColor(clear, alpha);
+      },
+    ];
     try {
       renderer.setRenderTarget(target);
       renderer.autoClear = false;
@@ -97,11 +109,10 @@ export function prepareSkinReadback(
         }
         visit(part, mesh, positions);
       }
-    } finally {
-      renderer.setRenderTarget(previous, face, level);
-      renderer.autoClear = auto;
-      renderer.setClearColor(clear, alpha);
+    } catch (error) {
+      restoreRenderModeState(restore, { error });
     }
+    restoreRenderModeState(restore);
   }
 
   return {

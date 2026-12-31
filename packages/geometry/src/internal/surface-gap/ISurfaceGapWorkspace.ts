@@ -1,5 +1,7 @@
 import type { ISeparation } from "../shape-separation/ISeparation";
+import type { ISeparationGap } from "../shape-separation/ISeparationGap";
 import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
+import type { ISurfaceGap } from "./ISurfaceGap";
 import type { ISurfaceGapTriangle } from "./ISurfaceGapTriangle";
 
 /** Buffers that readings of gaps share one after another. */
@@ -7,6 +9,8 @@ export interface ISurfaceGapWorkspace {
   readonly separation: ISeparationWorkspace;
   /** Triangles as convex solids: one of A, then all of one leaf of B. */
   readonly triangles: readonly ISurfaceGapTriangle[];
+  /** Low components of the two link plus mesh translations, shared with the leaf triangles. */
+  readonly translationErrors: readonly [Float64Array, Float64Array];
   /** Place and unit quaternion of A, then those of B. */
   readonly placed: Float64Array;
   /** The rotation by rows and the translation that carry B's frame into A's. */
@@ -17,6 +21,10 @@ export interface ISurfaceGapWorkspace {
   mode: "nearest" | "gather" | "exits" | "advance";
   /** The walk leaves out what is not nearer than this. */
   limit: number;
+  /** Exact winning gap when its two binary64 bounds differ. */
+  exact?: ISeparationGap | undefined;
+  /** Packed face of the winning sphere against a triangle mesh. */
+  nearestFace?: number;
   /** A search for the nearest pair ends once it has one that is this near. */
   enough: number;
   /** Unit direction in the common frame along which A advances. */
@@ -32,13 +40,15 @@ export interface ISurfaceGapWorkspace {
   readonly trial: ISeparation;
   /** The nearest pair, and then the middle of all that are as near. */
   readonly best: ISeparation;
+  /** Penetration result kept private until the strict cutoff admits it. */
+  readonly staged: ISurfaceGap;
   /** Sum of the weighted places on A, then the weight. */
   readonly sum: Float64Array;
   /** Dimension of what is shared at those places. */
   dimension: number;
   /** Single places that were counted, three numbers each. */
   readonly spots: number[];
-  /** Whether as near a place has another normal. */
+  /** Whether as near a place, or as short a way out, has another normal, as far as the last reading looked. */
   several: boolean;
   /** Ways in which A may leave B, four numbers each: the metres after which it is out, then the unit direction. */
   readonly exits: number[];

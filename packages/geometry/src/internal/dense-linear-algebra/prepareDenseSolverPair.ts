@@ -20,9 +20,8 @@ export function prepareDenseSolverPair(rows: readonly (readonly number[])[]): {
   ]);
   const order: number[] = rows.map((_, index: number): number => index);
   if (!eliminateDenseRows(matrix, size, order)) return null;
-  const substitute: (right?: readonly number[]) => number[] = prepareBackSubstituteDense(
-    matrix,
-  );
+  const substitute: ReturnType<typeof prepareBackSubstituteDense> =
+    prepareBackSubstituteDense(matrix);
   return { solve, solveTransposed };
 
   /** Replays the row order and the factors, with arithmetic identical to an augmented solve. */
@@ -31,7 +30,7 @@ export function prepareDenseSolverPair(rows: readonly (readonly number[])[]): {
     for (let index: number = 0; index < size; ++index)
       for (let row: number = index + 1; row < size; ++row)
         column[row]! -= matrix[row]![index]! * column[index]!;
-    return substitute(column);
+    return substitute(column, column);
   }
 
   function solveTransposed(right: readonly number[]): number[] {

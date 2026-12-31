@@ -1,5 +1,6 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
-import type { IStructuredRank } from "./IStructuredRank";
 import { solveStructuredRanks } from "./solveStructuredRanks";
 
 /**
@@ -13,20 +14,13 @@ import { solveStructuredRanks } from "./solveStructuredRanks";
  */
 export function solveRanks(
   props: AutoMovieKinematicsRankedProgram.IProps,
+  work?: IAutoMovieWorkObserver,
 ): AutoMovieKinematicsRankedProgram.IStep {
   const { size, ranks, weights, rounds, tolerance } = props;
-  const structured: readonly IStructuredRank[] = ranks.map(
-    ({ matrix, lower, upper, weights: shares }): IStructuredRank => ({
-      kind: "dense",
-      matrix,
-      lower,
-      upper,
-      weights: shares,
-    }),
-  );
   return solveStructuredRanks({
+    ...(work && { work }),
     size,
-    ranks: structured,
+    ranks,
     weights,
     rounds,
     ...(props.start ? { start: props.start } : {}),

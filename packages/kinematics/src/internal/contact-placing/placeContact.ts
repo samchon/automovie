@@ -9,12 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
 import { refuseWay } from "../path-laying/refuseWay";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IContactSides } from "./IContactSides";
+import type { IContactSource } from "./IContactSource";
 import type { IContactSpan } from "./IContactSpan";
 import type { INearestPlace } from "./INearestPlace";
 import type { IPlaceShape } from "./IPlaceShape";
@@ -26,7 +26,7 @@ import type { IWantedPlace } from "./IWantedPlace";
 import type { RelationStatement } from "./RelationStatement";
 import { choosePlace } from "./choosePlace";
 import { directionShapes } from "./directionShapes";
-import { findContactSides } from "./findContactSides";
+import type { findContactSides } from "./findContactSides";
 import { findLastBearing } from "./findLastBearing";
 import { listTaken } from "./listTaken";
 import { placeOnGround } from "./placeOnGround";
@@ -54,12 +54,14 @@ const ANY: AutoMovieKinematicsReach.IReach = {
  * that the movement gives them in the middle, and the ground's own origin where it gives none.
  *
  * @param standing Where others stand while this relation holds. It gives way to them.
+ * @param found The sides of the relation, as `findContactSides` gives them.
  */
 export function placeContact(
-  props: AutoMovieKinematicsContactPlacing.IProps,
+  props: IContactSource,
   span: IContactSpan,
   standing: readonly IStandingContact[],
   findings: StagedFinding[],
+  found: ReturnType<typeof findContactSides>,
 ): ISettledContact {
   const { staging, schedule } = props;
   const resolved = staging.statements[span.statement]!;
@@ -149,7 +151,6 @@ export function placeContact(
     }), nothing);
   };
 
-  const found = findContactSides(staging, span.statement);
   if (!found.success) {
     findings.push(
       ...found.errors.map((one): StagedFinding => ({ ...one, severity: "warning" })),
@@ -276,12 +277,13 @@ export function placeContact(
     ? { x: 1, z: 0 }
     : { x: x / away, z: z / away };
   const place: INearestPlace = choosePlace(
-    staging, span.statement, sides, faces, { x: pose.position.x, z: pose.position.z }, yaw,
+    staging, span.statement, sides, faces, { x: pose.position.x, z: pose.position.z }, yaw, wanted.ground, height,
     // A ground that is an end itself comes to meet this one, so this chain alone need not reach it.
     reach
       ? wanted.spots.map((spot) => ({ ...spot, x: spot.x - beside.x, z: spot.z - beside.z, height: spot.height - height - beside.y }))
       : [], reach ?? ANY, limits, aside,
-    touchesGround(directions[1]!, tolerance.distance) ? listTaken(staging, sides, standing, tolerance) : [], tolerance.distance, findings,
+    touchesGround(directions[1]!, tolerance.distance) ? listTaken(staging, sides, standing, tolerance, props.outline) : [], tolerance.distance, findings,
+    props.outline,
   );
   const half: readonly [number, number] = [
     AutoMovieGeometryMath.sin(yaw / 2),

@@ -99,6 +99,74 @@ export function estimatePhotoPartPose(
   // Detects arithmetic overflow in the polar rotation rows.
   if ([...x, ...y, ...z].some(AutoMovieGeometryMath.overflowsBinary64))
     return null;
+
+  // Estimate depth-dependent radial perspective magnification orthogonal to the
+  // affine projection {1, q_i} using the already-factored Gram solver.
+  // Orthographic projections (including anisotropic width changes) have zero
+  // affine residual and yield 0; close-up pinhole views yield positive kappa * deltaZ.
+  let minDepth: number = Infinity;
+  let maxDepth: number = -Infinity;
+  let meanBx: number = 0;
+  let meanBy: number = 0;
+  const centeredQ: [number, number, number][] = new Array<[number, number, number]>(sites.length);
+  const residual2D: [number, number][] = new Array<[number, number]>(sites.length);
+  const basisB: [number, number][] = new Array<[number, number]>(sites.length);
+  for (let i: number = 0; i < sites.length; ++i) {
+    const [{ position, weight }, { x: px, y: py }] = sites[i]!;
+    const q0: number = position[0] - centre[0]!;
+    const q1: number = position[1] - centre[1]!;
+    const q2: number = position[2] - centre[2]!;
+    centeredQ[i] = [q0, q1, q2];
+    const hatX: number = u[0]! * q0 + u[1]! * q1 + u[2]! * q2;
+    const hatY: number = v[0]! * q0 + v[1]! * q1 + v[2]! * q2;
+    residual2D[i] = [px - around.x - hatX, -(py - around.y) - hatY];
+    const depth: number = z[0] * q0 + z[1] * q1 + z[2] * q2;
+    if (depth < minDepth) minDepth = depth;
+    if (depth > maxDepth) maxDepth = depth;
+    const bx: number = depth * hatX;
+    const by: number = depth * hatY;
+    basisB[i] = [bx, by];
+    meanBx += weight * bx;
+    meanBy += weight * by;
+  }
+  meanBx /= total;
+  meanBy /= total;
+  const rhsBx: number[] = [0, 0, 0];
+  const rhsBy: number[] = [0, 0, 0];
+  for (let i: number = 0; i < sites.length; ++i) {
+    const [{ weight }] = sites[i]!;
+    const [q0, q1, q2] = centeredQ[i]!;
+    const dbx: number = basisB[i]![0] - meanBx;
+    const dby: number = basisB[i]![1] - meanBy;
+    rhsBx[0]! += weight * dbx * q0;
+    rhsBx[1]! += weight * dbx * q1;
+    rhsBx[2]! += weight * dbx * q2;
+    rhsBy[0]! += weight * dby * q0;
+    rhsBy[1]! += weight * dby * q1;
+    rhsBy[2]! += weight * dby * q2;
+  }
+  const coefBx: number[] = solve(rhsBx);
+  const coefBy: number[] = solve(rhsBy);
+  let numKappa: number = 0;
+  let denKappa: number = 0;
+  for (let i: number = 0; i < sites.length; ++i) {
+    const [{ weight }] = sites[i]!;
+    const [q0, q1, q2] = centeredQ[i]!;
+    const [ex, ey] = residual2D[i]!;
+    const rx: number =
+      basisB[i]![0] - meanBx - (coefBx[0]! * q0 + coefBx[1]! * q1 + coefBx[2]! * q2);
+    const ry: number =
+      basisB[i]![1] - meanBy - (coefBy[0]! * q0 + coefBy[1]! * q1 + coefBy[2]! * q2);
+    numKappa += weight * (ex * rx + ey * ry);
+    denKappa += weight * (rx * rx + ry * ry);
+  }
+  const depthSpan: number = maxDepth - minDepth;
+  const rawKappa: number = denKappa > 1e-18 ? numKappa / denKappa : 0;
+  const perspectiveDistortion: number =
+    rawKappa > 0 && rawKappa < Infinity && depthSpan > 0
+      ? rawKappa * depthSpan
+      : 0;
+
   const degrees: number = 180 / Math.PI;
   function tilt(axis: number): number {
     return AutoMovieGeometryMath.asin(Math.min(1, Math.abs(axis))) * degrees;
@@ -113,5 +181,6 @@ export function estimatePhotoPartPose(
     },
     rotation: [x, y, z],
     tilt: Math.max(tilt(z[0]), tilt(z[1])),
+    perspectiveDistortion,
   };
 }

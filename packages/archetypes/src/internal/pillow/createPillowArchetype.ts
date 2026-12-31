@@ -3,9 +3,10 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
-import { scaled as mul } from "../authored-measures/scaled";
-import { sum as add } from "../authored-measures/sum";
+import type { AutoMovieArchetypePillow } from "../models/props/household/AutoMovieArchetypePillow";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
@@ -28,8 +29,8 @@ export function createPillowArchetype(
     id: "leftCornerGrip" | "rightCornerGrip",
     side: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => {
-    const x = mul<Dimension>(side * build.corner, width);
-    const z = mul<Dimension>(build.corner, length);
+    const x = scaled<Dimension>(scaled<never>(side, build.corner), width);
+    const z = scaled<Dimension>(build.corner, length);
     return {
       id,
       symmetry: "none",
@@ -39,11 +40,11 @@ export function createPillowArchetype(
         offset: { x, z },
         facing: {
           out: { x: side, y: 0, z: 1 },
-          along: { x: -side, y: 0, z: 1 },
+          along: { x: scaled<never>(-1, side), y: 0, z: 1 },
         },
       },
       aperture: thicknessAt<Dimension>("cushion", x, z),
-      length: mul(0.5 - build.corner, add<Dimension>(width, length)),
+      length: scaled(difference<never>(0.5, build.corner), sum<Dimension>(width, length)),
     };
   };
   const face = (
@@ -57,8 +58,8 @@ export function createPillowArchetype(
       axes: "model",
       facing: { out: { x: 0, y: side, z: 0 }, along: { x: 1, y: 0, z: 0 } },
     },
-    width: mul(0.5, width),
-    depth: mul(0.5, length),
+    width: scaled(0.5, width),
+    depth: scaled(0.5, length),
   });
   return {
     type: "model",

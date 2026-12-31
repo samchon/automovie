@@ -1,0 +1,18 @@
+export * as AutoMovieEnvironmentDefaults from "../internal/templates/placeDefaults";
+export type { IAutoMovieEnvironmentBuildingFootprint } from "./layout/IAutoMovieEnvironmentBuildingFootprint";
+export type { IAutoMovieEnvironmentBuildingPoint } from "./layout/IAutoMovieEnvironmentBuildingPoint";
+export * from "./focus/AutoMovieEnvironmentFocus";
+export * from "./focus/AutoMovieEnvironmentStations";
+export * from "./lift/AutoMovieEnvironmentLift";
+export * from "./room/AutoMovieEnvironmentRoom";
+export * from "./spine/AutoMovieEnvironmentSpine";
+export * from "./court/AutoMovieEnvironmentCourt";
+export * from "./tiers/AutoMovieEnvironmentTiers";
+export * from "./stack/AutoMovieEnvironmentStack";
+export * from "./network/AutoMovieEnvironmentNetwork";
+export * from "./gate/AutoMovieEnvironmentGate";
+export * from "./ground/AutoMovieEnvironmentGround";
+export * from "./work-line/AutoMovieEnvironmentWorkLine";
+export * from "./layout/AutoMovieEnvironmentLayout";
+export * from "./ride/AutoMovieEnvironmentRide";
+export * from "./structure/AutoMovieEnvironmentStructure";

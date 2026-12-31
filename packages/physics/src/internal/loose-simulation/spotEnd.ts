@@ -8,10 +8,10 @@ import { readAlongSite } from "./readAlongSite";
  * The place itself takes no part in the weights of the cord. So the cord runs through it as its length says, and
  * whatever pulls it is shared by both points. Its axes, where somebody asks for them, are told by the cord there.
  */
-export function spotEnd(end: ILooseEnd, second: number): ILooseEnd {
+export function spotEnd(end: ILooseEnd, second: number, side: "left" | "right" = "right"): ILooseEnd {
   const { along, ...own } = end;
   if (!along) return end;
-  const { reach, share } = readAlong(along, second);
+  const { reach, share } = readAlong(along, second, side);
   return {
     ...own,
     points: [reach.a, reach.b],

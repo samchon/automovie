@@ -170,14 +170,35 @@ export function approximateRecoveryCompactCurve(
     if (order === undefined) observations.set(t, p);
     return p;
   }
-  const source: IRecoveryCurveSpans = createRecoveryCurveSpans(observe, [
+  const support: number[] = [
     ...new Set([
       curve.domain.start,
       ...curve.knots,
       ...curve.breaks,
       curve.domain.end,
     ]),
-  ].sort((a: number, b: number): number => a - b), curve.degree);
+  ].sort((a: number, b: number): number => a - b);
+  const source: IRecoveryCurveSpans = createRecoveryCurveSpans(observe, support, curve.degree);
+
+  /**
+   * Split at the source knot nearest the middle of the interval.
+   *
+   * Uneven observation density must not displace a central join.
+   * Bisect within one polynomial or when its degree exceeds the fit budget.
+   */
+  function division(a: number, b: number): number {
+    const middle: number = a / 2 + b / 2;
+    if (curve.degree === undefined || curve.degree > highest) return middle;
+    let low: number = 0, high: number = support.length - 1;
+    while (high - low > 1) {
+      const index: number = Math.floor((low + high) / 2);
+      if (support[index]! <= middle) low = index;
+      else high = index;
+    }
+    const left: number = support[low]!, right: number = support[high]!;
+    if (left > a && (right >= b || middle - left <= right - middle)) return left;
+    return right < b ? right : middle;
+  }
 
   /** The unit direction of the source at one end, or null where it stands still. */
   function direct(
@@ -244,6 +265,7 @@ export function approximateRecoveryCompactCurve(
     while (pending.length !== 0) {
       const interval: Interval = pending.pop()!;
       const { a, b, depth } = interval;
+
       let accepted: IAutoMovieRegisteredPlanarCurvePiece | null = null;
       if (options.conics === true) {
         const conic: IAutoMovieConicApproximation.IResult =
@@ -315,13 +337,12 @@ export function approximateRecoveryCompactCurve(
         pieces.push(accepted);
         continue;
       }
-      const middle: number = (a + b) / 2;
-      if (
-        depth >= options.maximumDepth ||
-        leaves >= options.maximumPieces ||
-        middle === a ||
-        middle === b
-      ) {
+      if (depth >= options.maximumDepth || leaves >= options.maximumPieces) {
+        ++omitted;
+        continue;
+      }
+      const middle: number = division(a, b);
+      if (middle <= a || middle >= b) {
         ++omitted;
         continue;
       }

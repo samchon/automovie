@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { AutoMovieGeometryMath, type AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import type { IClippedCorner } from "./IClippedCorner";
@@ -39,30 +39,35 @@ const NEAR: number = 1 / 1_048_576;
  *   convex face against an opposing face to form contact points (all corners kept here)
  */
 export function listContacts(
-  a: Separation.ISeparationCore | null,
+  a: AutoMovieGeometrySeparationOperations.ISeparationCore | null,
   from: Float64Array,
-  b: Separation.ISeparationCore | null,
+  b: AutoMovieGeometrySeparationOperations.ISeparationCore | null,
   to: Float64Array,
   { distance, normal, pointA, pointB }: AutoMoviePhysicsClearanceReading.IReading,
   levels: readonly number[] | null,
 ): readonly ILooseContact[] {
   const way: readonly [number, number, number] = [normal.x, normal.y, normal.z];
-  const nearest: ILooseSunken = {
-    normal: way,
-    depth: -distance,
-    place: [
-      (pointA.x + pointB.x) / 2,
-      (pointA.y + pointB.y) / 2,
-      (pointA.z + pointB.z) / 2,
-    ],
-  };
-  const round: number = a && b
-    ? (a.radius * b.radius) / (a.radius + b.radius || 1)
-    : ((a ?? b)?.radius ?? 0);
-  const single: readonly ILooseContact[] = levels
-    ? numberPressed(pressLine([{ ...nearest, ends: true }], round))
-    : [{ ...nearest, id: -1, area: 0, growth: 0, part: 1, round }];
-  if (!a || !b) return single;
+  let singleCache: readonly ILooseContact[] | null = null;
+  function getSingle(): readonly ILooseContact[] {
+    if (singleCache !== null) return singleCache;
+    const nearest: ILooseSunken = {
+      normal: way,
+      depth: -distance,
+      place: [
+        AutoMovieGeometryMath.midpoint(pointA.x, pointB.x),
+        AutoMovieGeometryMath.midpoint(pointA.y, pointB.y),
+        AutoMovieGeometryMath.midpoint(pointA.z, pointB.z),
+      ],
+    };
+    const round: number = a && b
+      ? Math.min(a.radius, b.radius) / (1 + Math.min(a.radius, b.radius) / (Math.max(a.radius, b.radius) || 1))
+      : ((a ?? b)?.radius ?? 0);
+    singleCache = levels
+      ? numberPressed(pressLine([{ ...nearest, ends: true }], round))
+      : [{ ...nearest, id: -1, area: 0, growth: 0, part: 1, round }];
+    return singleCache;
+  }
+  if (!a || !b) return getSingle();
   const [first, second]: readonly IFaced[] = [
     findFace(a, from, way, 1),
     findFace(b, to, way, -1),
@@ -70,7 +75,7 @@ export function listContacts(
   const [base, top, side]: readonly [IFaced, IFaced, 1 | -1] = second.even >= 1 - FACE
     ? [second, first, -1]
     : [first, second, 1];
-  if (base.even < 1 - FACE) return single;
+  if (base.even < 1 - FACE) return getSingle();
 
   const face: readonly (readonly [number, number, number])[] = cornersOf(base).map(
     ({ place }) => place,
@@ -114,26 +119,31 @@ export function listContacts(
       pressed.push(
         ...pressLine(kept.map((one) => ({ ...one, ends: one.corner >= 0 })), top.core.radius),
       );
-    } else
+    } else {
+      // Transform base normal once into top's local frame instead of rotating every face normal.
+      const tf: Float64Array = top.frame;
+      const lnx: number = tf[3]! * nx + tf[6]! * ny + tf[9]! * nz;
+      const lny: number = tf[4]! * nx + tf[7]! * ny + tf[10]! * nz;
+      const lnz: number = tf[5]! * nx + tf[8]! * ny + tf[11]! * nz;
       for (
         let number: number = 0;
         number + 1 < top.core.starts.length;
         ++number
       ) {
-        const [x, y, z] = turn(
-          top.frame,
-          top.core.faces[4 * number],
-          top.core.faces[4 * number + 1],
-          top.core.faces[4 * number + 2],
-        );
-        if (x * nx + y * ny + z * nz >= -FACE) continue;
+        if (
+          top.core.faces[4 * number]! * lnx +
+          top.core.faces[4 * number + 1]! * lny +
+          top.core.faces[4 * number + 2]! * lnz >= -FACE
+        )
+          continue;
         const kept = clip({ ...top, face: number });
         deepest = Math.max(deepest, ...kept.map(({ depth }) => depth));
         pressed.push(...pressFace(kept, levels));
       }
+    }
     return deepest >= -distance - NEAR
       ? numberPressed(pressed)
-      : numberPressed([...pressed, ...single]);
+      : numberPressed([...pressed, ...getSingle()]);
   }
 
   const edges: number = cornersOf(top).length;
@@ -157,12 +167,12 @@ export function listContacts(
   );
   return found.some(({ depth }) => depth >= -distance - NEAR)
     ? found
-    : [...found, ...single];
+    : [...found, ...getSingle()];
 }
 
 /** The face of a solid that looks most in a direction. */
 interface IFaced {
-  readonly core: Separation.ISeparationCore;
+  readonly core: AutoMovieGeometrySeparationOperations.ISeparationCore;
   readonly frame: Float64Array;
 
   /** Its number, or 0 for a solid without faces. */
@@ -176,7 +186,7 @@ interface IFaced {
 }
 
 function findFace(
-  core: Separation.ISeparationCore,
+  core: AutoMovieGeometrySeparationOperations.ISeparationCore,
   frame: Float64Array,
   way: readonly number[],
   sign: number,
@@ -184,17 +194,23 @@ function findFace(
   const { starts, faces } = core;
   let best: number = -1;
   let even: number = -1;
-  for (let face: number = 0; face + 1 < starts.length; ++face) {
-    const x: number = faces[4 * face];
-    const y: number = faces[4 * face + 1];
-    const z: number = faces[4 * face + 2];
-    const own: number = sign *
-      ((frame[3] * x + frame[4] * y + frame[5] * z) * way[0] +
-      (frame[6] * x + frame[7] * y + frame[8] * z) * way[1] +
-      (frame[9] * x + frame[10] * y + frame[11] * z) * way[2]);
-    if (own > even) {
-      best = face;
-      even = own;
+  if (starts.length > 1) {
+    // Transform `sign * way` once into the solid's local frame (R^T * way).
+    const wx: number = way[0]!;
+    const wy: number = way[1]!;
+    const wz: number = way[2]!;
+    const lx: number = sign * (frame[3]! * wx + frame[6]! * wy + frame[9]! * wz);
+    const ly: number = sign * (frame[4]! * wx + frame[7]! * wy + frame[10]! * wz);
+    const lz: number = sign * (frame[5]! * wx + frame[8]! * wy + frame[11]! * wz);
+    for (let face: number = 0; face + 1 < starts.length; ++face) {
+      const own: number =
+        faces[4 * face]! * lx +
+        faces[4 * face + 1]! * ly +
+        faces[4 * face + 2]! * lz;
+      if (own > even) {
+        best = face;
+        even = own;
+      }
     }
   }
   return best < 0

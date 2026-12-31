@@ -7,11 +7,13 @@ import { courseOfLag } from "./courseOfLag";
 import { createState } from "./createState";
 import { hangThirds } from "./hangThirds";
 import { isHeld } from "./isHeld";
+import { keepPace } from "./keepPace";
 import { keepWays } from "./keepWays";
 import { layBases } from "./layBases";
 import { layStart } from "./layStart";
+import { measurePair } from "./measurePair";
+import { prepareRootReads } from "./prepareRootReads";
 import { readBase } from "./readBase";
-import { readRootFrame } from "./readRootFrame";
 import { unpackMemory } from "./unpackMemory";
 
 /**
@@ -26,10 +28,10 @@ import { unpackMemory } from "./unpackMemory";
 export function beginLag(
   one: ILooseCase,
   lag: ILooseLag,
-  start: "settled" | readonly AutoMoviePhysicsLooseSimulation.IState[],
+  start: AutoMoviePhysicsLooseSimulation.IProps["start"],
   length: number,
 ): { readonly state: ILooseState; readonly goesOn: boolean; readonly freshMatters: ReadonlySet<number> } {
-  if (start !== "settled") {
+  if (start !== "settled" && !("type" in start)) {
     const { state, begins, fresh } = unpackMemory(one, start);
     const bases: Float64Array = begins || fresh.matters.size > 0
       ? keepShapes(one, state, begins ? null : fresh.matters)
@@ -49,11 +51,17 @@ export function beginLag(
     second,
     bases,
   );
-  const { from: places, speeds } = courseOfLag(
+  const { from: places, speeds, leads } = courseOfLag(
     length,
     hangThirds(one, lag, base, second, second + length),
   );
-  keepWays(lag, places, base(second));
+  const [laid, later]: readonly [Float64Array, Float64Array] = [base(second), base(second + length)];
+  keepWays(lag, places, laid);
+  for (const { point } of one.ties) speeds.set(leads.subarray(3 * point, 3 * point + 3), 3 * point);
+  // From the points that hold outwards, so that no distance changes at once.
+  for (const { point, parent } of lag.points)
+    if (point !== parent)
+      keepPace(places, speeds, point, parent, laid === later ? 0 : (measurePair(later, point, parent) - measurePair(laid, point, parent)) / length);
   return {
     state: {
       ...state,
@@ -75,19 +83,14 @@ function keepShapes(
   only: ReadonlySet<number> | null,
 ): Float64Array {
   const kept: Float64Array = bases.slice();
+  const rootOf: (index: number) => Float64Array | null = prepareRootReads(one, rigids, one.props.interval.start, "right");
   for (
     const [number, { index, declared, first, count }] of
     one.matters.entries()
   ) {
     if (only !== null && !only.has(number)) continue;
     if (isHeld(declared)) continue;
-    const root: Float64Array | null = readRootFrame(
-      one,
-      index,
-      rigids,
-      one.props.interval.start,
-      "right",
-    );
+    const root: Float64Array | null = rootOf(index);
     if (root === null) continue;
     for (let at: number = 3 * first; at < 3 * (first + count); at += 3)
       kept.set(turnInto(root, 0, places[at] - root[0], places[at + 1] - root[1], places[at + 2] - root[2]), at);

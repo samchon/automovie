@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
+import type { AutoMovieArchetypeDrumKit } from "../models/music/AutoMovieArchetypeDrumKit";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { DRUM_KIT_BUILD } from "../drum-kit/DRUM_KIT_BUILD";
@@ -10,11 +10,13 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { ballPiece } from "../object-parts/ballPiece";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
+import { ellipsePoint } from "../object-parts/ellipsePoint";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { followingJoint } from "../part-templates/followingJoint";
+import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { drumPieces } from "./drumPieces";
 import { standLegs } from "./standLegs";
@@ -22,7 +24,7 @@ import { standLegs } from "./standLegs";
 type Measure = IObjectPart.Measure;
 type Pieces = Record<string, IObjectPart.IPiece>;
 
-const { plus, less, times, sine, cosine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /**
  * Estimated densities of a drum as it is declared: birch plies, films drawn far thicker than
@@ -49,7 +51,8 @@ export function declareDrumKitPart(
   params: AutoMovieArchetypeDrumKit.IPartParams,
   reference: typeof AutoMovieArchetypeDrumKit.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const { size, kg } = ownSizes(reference, params);
+  const fixed: Record<string, IObjectPart.IPlaced> = {};
+  const { size, kg } = ownSizes(reference, params, Object.values(params.build ?? {}));
   const { beater, cymbal, drum, pedal, legs, spurs, stand, feet, headings, seat }: AutoMovieArchetypeDrumKit.IBuild =
     { ...DRUM_KIT_BUILD, ...params.build };
   const { throneHeight, throneDiameter, bassDiameter, bassDepth } = size;
@@ -58,10 +61,7 @@ export function declareDrumKitPart(
   const { pedalLength, pedalHeight } = size;
   const { pedalTravel: travel, hiHatGap } = size;
   /** Way of the upper hi-hat for one degree of its pedal, so that the whole press shuts it. */
-  const press: Measure =
-    typeof hiHatGap === "number" && typeof travel === "number"
-      ? hiHatGap / travel
-      : { operator: "/", left: hiHatGap, right: travel };
+  const press: Measure = { operator: "/", left: hiHatGap, right: travel };
   const gap: Measure = times(press, travel);
 
   const pole: Measure = times(0.5, standDiameter);
@@ -91,7 +91,7 @@ export function declareDrumKitPart(
     inner?: Measure,
   ): Pieces => ({
     [name]: upright(pole, at, from, to, { ...TUBES, bore: inner }),
-    ...standLegs(name, { at, joint: reach, reach, radius: leg, headings: turns, tube: TUBES }),
+    ...standLegs(fixed, name, { at, joint: reach, reach, radius: leg, headings: turns, tube: TUBES }),
   });
 
   // The laid drum rests on its hoops, and each other drum hangs under its head's height.
@@ -101,7 +101,7 @@ export function declareDrumKitPart(
   const floorTomBottom: Measure = less(size.snareHeight, size.floorTomDepth);
   const tomBottom: Measure = less(size.tomHeight, size.tomDepth);
   const tomMiddle: Measure = plus(tomBottom, times(0.5, size.tomDepth));
-  const bassAxis: Measure = times(drum.hoop.wide / 2, bassDiameter);
+  const bassAxis: Measure = times(times(0.5, drum.hoop.wide), bassDiameter);
   const drums: Pieces = {
     ...drumPieces("bassDrum", { diameter: bassDiameter, depth: bassDepth }, [0, bassAxis, 0], true, drum, DRUM),
     ...drumPieces(
@@ -131,20 +131,19 @@ export function declareDrumKitPart(
   };
   for (const [index, turn] of headings.floorTom.entries()) {
     const reach: Measure = plus(times(legs.floorTom, floorTomDiameter), pole);
-    const at: Place = [
-      plus(floorTomAt[0], times(sine(turn), reach)),
-      plus(floorTomAt[1], times(cosine(turn), reach)),
-    ];
+    const on = `tomFloorBearing${index}`;
+    fixed[on] = { at: [floorTomAt[0], 0, floorTomAt[1]], ...turnedFrame("y", turn) };
     const top: Measure = plus(floorTomBottom, times(0.5, size.floorTomDepth));
-    drums[`tomFloorLeg${index}`] = upright(pole, at, pole, top, TUBES);
-    drums[`tomFloorFoot${index}`] = ballPiece(pole, { matter: "rubber", at: [at[0], pole, at[1]] });
+    drums[`tomFloorLeg${index}`] = upright(pole, [0, reach], pole, top, { ...TUBES, on });
+    drums[`tomFloorFoot${index}`] = ballPiece(pole, { matter: "rubber", at: [0, pole, reach], on });
   }
   // A spur leaves the bass drum's shell an eighth of a turn from its bottom.
+  const shellRadius: Measure = times(0.5, bassDiameter);
+  const root = ellipsePoint("bassSpur", shellRadius, shellRadius, 45);
   for (const [side, sign] of [["Left", 1], ["Right", -1]] as const) {
-    const eighth: Measure = times(0.5 * Math.SQRT1_2, bassDiameter);
     const z: Measure = times(spurs.along, bassDepth);
-    const foot: IObjectPart.Point = [times(sign * spurs.out, bassDiameter), leg, z];
-    drums[`spur${side}`] = rodBetween(leg, foot, [times(sign, eighth), less(bassAxis, eighth), z], TUBES);
+    const foot: IObjectPart.Point = [times(times(sign, spurs.out), bassDiameter), leg, z];
+    drums[`spur${side}`] = rodBetween(leg, foot, [times(sign, root.x), less(bassAxis, root.y), z], TUBES);
     drums[`spurFoot${side}`] = ballPiece(leg, { matter: "rubber", at: foot });
   }
 
@@ -158,17 +157,17 @@ export function declareDrumKitPart(
     on?: string,
   ): Pieces => {
     const turn = up === 1 ? OBJECT_TURNS.IDENTITY : OBJECT_TURNS.Y_TO_NEG_Y;
-    const at = (height: number): IObjectPart.Point => [x, plus(face, times(up * height, diameter)), z];
+    const at = (height: Measure): IObjectPart.Point => [x, plus(face, times(times(up, height), diameter)), z];
     const [first, next, ...rest] = cymbal.bell.map((row) => ({
       y: times(row.up, diameter),
-      radius: times(row.wide / 2, diameter),
+      radius: times(times(0.5, row.wide), diameter),
       bore,
     }));
     return {
       [name]: rodPiece(times(0.5, diameter), times(cymbal.bow, diameter), {
         ...BRONZE,
         bore,
-        at: at(cymbal.bow / 2),
+        at: at(times(0.5, cymbal.bow)),
         turn,
         on,
       }),
@@ -176,7 +175,7 @@ export function declareDrumKitPart(
     };
   };
   /** Height of a cymbal over the face away from its bell, of its diameter. */
-  const crown: number = cymbal.bow + cymbal.bell[cymbal.bell.length - 1]!.up;
+  const crown: Measure = plus(cymbal.bow, cymbal.bell.at(-1)!.up);
   const nut = ([x, z]: Place, y: Measure, on?: string): IObjectPart.IPiece => {
     const height: Measure = times(stand.nut.height, standDiameter);
     return rodPiece(times(stand.nut.width, pole), height, {
@@ -191,7 +190,7 @@ export function declareDrumKitPart(
     at: [
       x,
       plus(face, times(cymbal.bow, diameter)),
-      less(z, times((1 + cymbal.bell[0]!.wide) / 4, diameter)),
+      less(z, times(times(0.25, plus(1, cymbal.bell[0]!.wide)), diameter)),
     ],
     surface: {
       type: "rectangle",
@@ -220,7 +219,7 @@ export function declareDrumKitPart(
     hiHatRod: upright(
       spike,
       hiHatAt,
-      plus(pedalHeight, times(pedal.thickness / 2, pedalLength)),
+      plus(pedalHeight, times(times(0.5, pedal.thickness), pedalLength)),
       plus(hiHatHeight, times(stand.overHiHat, standDiameter)),
       { ...SOLID, on: "hiHatRod" },
     ),
@@ -263,18 +262,18 @@ export function declareDrumKitPart(
 
   // The beater's axle stands over the pedal's toe, a head's radius behind the skin, so that the
   // head touches it where the rod is upright.
-  const share = (value: number): Measure => times(value, pedalLength);
-  const ball: Measure = share(beater.head / 2);
+  const share = (value: Measure): Measure => times(value, pedalLength);
+  const ball: Measure = share(times(0.5, beater.head));
   const axle: IObjectPart.Point = [0, times(beater.axle, bassDiameter), times(-1, ball)];
-  const rail: Measure = share(pedal.rail / 2);
-  const post: Measure = share(pedal.frame / 2);
+  const rail: Measure = share(times(0.5, pedal.rail));
+  const post: Measure = share(times(0.5, pedal.frame));
   /** A pedal and its floor frame, its hinge over a place of the floor. */
   const pedalPieces = (name: string, [x, z]: Place): Pieces => {
-    const beam: Measure = share(pedal.behind + pedal.toe);
+    const beam: Measure = share(plus(pedal.behind, pedal.toe));
     const railed = (sign: 1 | -1): IObjectPart.IPiece =>
       rodPiece(rail, beam, {
         ...SOLID,
-        at: [plus(x, times(sign, post)), rail, plus(z, share((pedal.toe - pedal.behind) / 2))],
+        at: [plus(x, times(sign, post)), rail, plus(z, share(times(0.5, less(pedal.toe, pedal.behind))))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       });
     return {
@@ -284,9 +283,9 @@ export function declareDrumKitPart(
         at: [x, pedalHeight, plus(z, share(0.5))],
         on: name,
       }),
-      [`${name}Heel`]: boxPiece([share(pedal.frame + pedal.rail), pedalHeight, share(pedal.heel)], {
+      [`${name}Heel`]: boxPiece([share(plus(pedal.frame, pedal.rail)), pedalHeight, share(pedal.heel)], {
         matter: "aluminium",
-        at: [x, times(0.5, pedalHeight), less(z, share(pedal.behind + pedal.heel / 2))],
+        at: [x, times(0.5, pedalHeight), less(z, share(plus(pedal.behind, times(0.5, pedal.heel))))],
       }),
       [`${name}RailLeft`]: railed(1),
       [`${name}RailRight`]: railed(-1),
@@ -323,16 +322,16 @@ export function declareDrumKitPart(
 
   const throneAt: Place = [0, behind(size.throneBack)];
   const seatBottom: Measure = less(throneHeight, times(seat.height, throneDiameter));
-  const seated = (up: number, wide: number) => ({
+  const seated = (up: Measure, wide: Measure) => ({
     y: times(up, throneDiameter),
-    radius: times(wide / 2, throneDiameter),
+    radius: times(times(0.5, wide), throneDiameter),
   });
   const throne: Pieces = {
     throneSeat: turnedPiece(
       [
         seated(0, seat.edge),
         seated(seat.bevel, 1),
-        seated(seat.height - seat.bevel, 1),
+        seated(less(seat.height, seat.bevel), 1),
         seated(seat.height, seat.edge),
       ],
       { ...SEAT, at: [0, seatBottom, throneAt[1]] },
@@ -355,7 +354,7 @@ export function declareDrumKitPart(
     turn: OBJECT_TURNS.Y_TO_POS_X,
   });
   const sole = ([x, z]: Place, on: string): IObjectPart.ISite => ({
-    at: [x, plus(pedalHeight, share(pedal.thickness / 2)), plus(z, share(0.5))],
+    at: [x, plus(pedalHeight, share(times(0.5, pedal.thickness))), plus(z, share(0.5))],
     surface: { type: "rectangle", width: share(pedal.plate), depth: pedalLength },
     matter: "aluminium",
     on,
@@ -371,14 +370,15 @@ export function declareDrumKitPart(
     matter: "plastic",
   });
   const swing: Measure = times(beater.gearing, travel);
-  return declareObjectPart({
+  const kit = declareObjectPart({
     kg,
+    fixed,
     pieces: dressPieces(
       {
         ...throne,
         ...drums,
         snareStand: upright(pole, snareAt, times(feet.snare, snareDiameter), snareBottom, TUBES),
-        ...standLegs("snareStand", {
+        ...standLegs(fixed, "snareStand", {
           at: snareAt,
           joint: times(legs.snare, snareDiameter),
           reach: times(legs.snare, snareDiameter),
@@ -390,14 +390,14 @@ export function declareDrumKitPart(
         tomHighStand: upright(
           pole,
           [0, size.tomFront],
-          times((drum.hoop.wide + 1 - drum.shell) / 2, bassDiameter),
+          times(times(0.5, less(plus(drum.hoop.wide, 1), drum.shell)), bassDiameter),
           tomMiddle,
           TUBES,
         ),
-        tomHighArm: rodPiece(leg, less(size.tomSide, times((1 - drum.shell) / 2, tomDiameter)), {
+        tomHighArm: rodPiece(leg, less(size.tomSide, times(times(0.5, less(1, drum.shell)), tomDiameter)), {
           ...TUBES,
           at: [
-            times(0.5, less(size.tomSide, times((1 - drum.shell) / 2, tomDiameter))),
+            times(0.5, less(size.tomSide, times(times(0.5, less(1, drum.shell)), tomDiameter))),
             tomMiddle,
             size.tomFront,
           ],
@@ -434,7 +434,7 @@ export function declareDrumKitPart(
           tilt,
           {
             type: "hinge",
-            range: [-cymbal.tilt, cymbal.tilt],
+            range: [times(-1, cymbal.tilt), cymbal.tilt],
             at: [at[0], y, at[1]],
             turn: OBJECT_TURNS.Y_TO_NEG_X,
           },
@@ -474,6 +474,7 @@ export function declareDrumKitPart(
       ),
     },
   });
+  return root.bind(kit);
 }
 
 /** A place on the floor. */

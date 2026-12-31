@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import type { AutoMovieArchetypePen } from "../models/props/equipment/AutoMovieArchetypePen";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { PEN_COLORS } from "./PEN_COLORS";

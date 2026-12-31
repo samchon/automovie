@@ -2,6 +2,7 @@ import { findWidestLoftStep } from "../loft-solid/findWidestLoftStep";
 import { THIN_FACE } from "./THIN_FACE";
 import type { prepareLoftGraph } from "./prepareLoftGraph";
 import { rateLoftFace } from "./rateLoftFace";
+import { relieveLoftFaces } from "./relieveLoftFaces";
 import { untangleLoftFaces } from "./untangleLoftFaces";
 
 type Vector = readonly [number, number, number];
@@ -54,12 +55,14 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
   const own: ReadonlyMap<number, number> = new Map(
     Array.from(thin.faces, (face, i) => [3 * face, thin.forms[i]!]),
   );
+  /** Sentinel outside the mean-ratio range [-1, 1] marking an unrated face. */
+  const UNRATED: number = 2;
   /** What each face has been rated since one of its corners was last put anywhere. */
-  const forms: Float64Array = new Float64Array(indices.length / 3).fill(NaN);
+  const forms: Float64Array = new Float64Array(indices.length / 3).fill(UNRATED);
   /** Mean ratio of a face. One that is as thin in the net itself counts as open. */
   const formOf = (face: number): number => {
     const known: number = forms[face / 3]!;
-    if (!Number.isNaN(known)) return known;
+    if (known !== UNRATED) return known;
     const rated: number = rateLoftFace(indices, positions, normals, face);
     const form: number = rated > 0 && rated >= KEPT * (own.get(face) ?? Infinity) ? 1 : rated;
     forms[face / 3] = form;
@@ -101,7 +104,7 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
     positions.set(point, 3 * id);
     normals.set(normal, 3 * id);
     for (let v: number = id; v < total; v += count) for (const face of around(v)) {
-      forms[face / 3] = NaN;
+      forms[face / 3] = UNRATED;
       touched.add(face);
     }
     if (total === count) return;
@@ -169,6 +172,8 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
       read(normals, id),
     ];
     let best: Pick<Landing, "point" | "normal" | "accept"> = { point, normal };
+    let writtenPoint: Vector = point;
+    let writtenNormal: Vector = normal;
     let opened: boolean = false;
     let share: number = 1;
     for (let trial: number = 0; trial < TRIES; ++trial) {
@@ -177,8 +182,22 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
         point[1] + share * way[1],
         point[2] + share * way[2],
       ]);
-      put(id, landed.point, landed.normal);
-      const now: number = worstOf(id, turned);
+      const unchanged: boolean =
+        landed.point[0] === point[0] &&
+        landed.point[1] === point[1] &&
+        landed.point[2] === point[2] &&
+        landed.normal[0] === normal[0] &&
+        landed.normal[1] === normal[1] &&
+        landed.normal[2] === normal[2];
+      let now: number;
+      if (unchanged && writtenPoint === point && writtenNormal === normal) {
+        now = worst;
+      } else {
+        put(id, landed.point, landed.normal);
+        writtenPoint = landed.point;
+        writtenNormal = landed.normal;
+        now = worstOf(id, turned);
+      }
       observe?.(round, id, trial, way, share, worst, now, landed);
       // Off the skin a vertex could open any face, and the mesh would leave the body there.
       if (landed.landed && now > worst) [worst, best, opened] = [now, landed, true];
@@ -200,7 +219,9 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
       }
       share /= 2;
     }
-    put(id, best.point, best.normal);
+    if (writtenPoint !== best.point || writtenNormal !== best.normal) {
+      put(id, best.point, best.normal);
+    }
     best.accept?.();
     return opened;
   };
@@ -224,9 +245,29 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
   // What no vertex can open alone unfolds together, and the least open face of that is widened again.
   gather(left());
   if (rounds.size) {
-    untangleLoftFaces({ indices, positions, normals, graph, count, faces: rounds, worst: worstOf, land, put });
+    untangleLoftFaces({
+      indices,
+      positions,
+      normals,
+      graph,
+      count,
+      faces: rounds,
+      formOf,
+      formCached: true,
+      land,
+      put,
+    });
     gather(left());
     open();
+    for (let round = 0; round < ROUNDS; ++round) {
+      const faces = left();
+      if (!faces.length || !relieveLoftFaces({
+        indices, count, total, faces, around, formOf, land, put,
+        point: (id) => read(positions, id),
+        normal: (id) => read(normals, id),
+        minimum: (face) => Math.min(THIN_FACE, KEPT * (own.get(face) ?? Infinity)),
+      })) break;
+    }
   }
   return left().map((face) => indices[face]! % count);
 }

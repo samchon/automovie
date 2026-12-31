@@ -166,6 +166,19 @@ export function mountModelTemplate(
     mesh.name = tpl.part.name ?? tpl.part.id;
     if (mesh.name !== tpl.part.id)
       mesh.userData[INSPECTION_IDENTITY_KEY] = tpl.part.id;
+    if (tpl.drawingGroup !== undefined)
+      mesh.userData.automovieDrawingGroup = tpl.drawingGroup;
+    const partialFindings = template.geometryFindings.get(tpl.part.id);
+    if (partialFindings !== undefined && partialFindings.length !== 0) {
+      for (const finding of partialFindings) {
+        setDrawFault(mesh, {
+          code: "part-geometry",
+          about: finding.path,
+          message: finding.reason,
+          category: finding.severity === "warning" ? "warning" : "error",
+        });
+      }
+    }
     parts.set(tpl.part.id, mesh);
     if (tpl.driven.length !== 0)
       mesh.userData.automovieMorphTargetDrivers = tpl.driven;
@@ -278,7 +291,13 @@ export function mountModelTemplate(
   // one, its links and fits say which of its parts may lie in one another.
   if (template.body === undefined)
     template.assembly =
-      bindModelAssembly(model, group, parts, template.assembly);
+      bindModelAssembly(
+        model,
+        group,
+        parts,
+        template.assembly,
+        template.drawingGroups,
+      );
   else bindModelBody(template.body, group, parts);
   for (const fault of template.overlaps) setDrawFault(group, fault);
   group.userData.automovieMorphBytes = template.morphBytes;
@@ -299,6 +318,12 @@ export function mountModelTemplate(
     bones,
     skeletons: skeletons.map((entry): THREE.Skeleton => entry.skeleton),
     shapeParts,
+    drivenMaterials: new Map(
+      Array.from(
+        materials,
+        ([id, { drawn }]): [string, THREE.MeshStandardMaterial[]] => [id, drawn],
+      ),
+    ),
   };
 }
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
+import type { AutoMovieArchetypeHairTie } from "../models/props/equipment/AutoMovieArchetypeHairTie";
 
 /** What each kind is called and its color where its author says nothing. */
 export const HAIR_TIE_LOOKS: Readonly<

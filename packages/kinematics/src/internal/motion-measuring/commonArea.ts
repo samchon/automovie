@@ -1,25 +1,18 @@
-import {
-  AutoMovieGeometryPlanarAreaOperations,
-  AutoMovieGeometryPlanarIntersectionOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 /** The area that two groups of triangles have in common. The triangles of one group do not overlap. */
 export function commonArea(
   a: readonly (readonly AutoMovieVector2Tuple[])[],
   b: readonly (readonly AutoMovieVector2Tuple[])[],
+  contribute?: (triangle: number, gradient: readonly number[]) => void,
 ): number {
   let area: number = 0;
-  for (const one of a)
+  const gradient: number[] | undefined = contribute && [];
+  for (const [triangle, one] of a.entries())
     for (const other of b) {
-      const common = AutoMovieGeometryPlanarIntersectionOperations.intersectConvexPolygons(
-        one,
-        other,
-      );
-      if (!common.success) return Number.NaN;
-      if (common.value.length > 2)
-        area +=
-          Math.abs(AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea(common.value));
+      area += AutoMovieGeometryPhysics.projectedTriangleCover(one, other, gradient);
+      if (gradient) contribute!(triangle, gradient);
     }
   return area;
 }

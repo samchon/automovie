@@ -4,6 +4,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { bone } from "../rigid-transforms/rigidTransform/bone";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 
@@ -28,17 +29,30 @@ export function prepareRestingLinks(
   const own: readonly IAutoMovieRigidTransform[] = others.map((index) =>
     seen(bone(rest[index]!)),
   );
+  const restReach: number = reachOf(rest);
   return (posed) => {
     const read = prepareRelative(bone(posed[first]!));
+    // A difference of two places carries the rounding of both, which grows with their size.
+    const near: number = weldDistance(Math.max(restReach, reachOf(posed)));
     return others.every((index, k) => {
       const { position, rotation } = read(bone(posed[index]!));
       const at: IAutoMovieRigidTransform = own[k]!;
-      return Math.abs(position.x - at.position.x) <= ROUNDING &&
-        Math.abs(position.y - at.position.y) <= ROUNDING &&
-        Math.abs(position.z - at.position.z) <= ROUNDING &&
+      return Math.abs(position.x - at.position.x) <= near &&
+        Math.abs(position.y - at.position.y) <= near &&
+        Math.abs(position.z - at.position.z) <= near &&
         isSameTurn(rotation, at.rotation);
     });
   };
+
+  /** The largest coordinate of the links that count. */
+  function reachOf(links: readonly IAutoMovieResolvedBone[]): number {
+    let reach: number = 0;
+    for (const index of [first!, ...others]) {
+      const { x, y, z } = bone(links[index]!).position;
+      reach = Math.max(reach, Math.abs(x), Math.abs(y), Math.abs(z));
+    }
+    return reach;
+  }
 }
 
 /** Two quaternions of opposite sign are one turn. */
@@ -46,14 +60,11 @@ function isSameTurn(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {
   const sign: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0
     ? -1
     : 1;
-  return Math.abs(a.x - sign * b.x) <= ROUNDING &&
-    Math.abs(a.y - sign * b.y) <= ROUNDING &&
-    Math.abs(a.z - sign * b.z) <= ROUNDING &&
-    Math.abs(a.w - sign * b.w) <= ROUNDING;
+  return Math.abs(a.x - sign * b.x) <= SAME_TURN &&
+    Math.abs(a.y - sign * b.y) <= SAME_TURN &&
+    Math.abs(a.z - sign * b.z) <= SAME_TURN &&
+    Math.abs(a.w - sign * b.w) <= SAME_TURN;
 }
 
-/**
- * In metres and in the parts of a unit quaternion. A chain of many links some metres
- * from the origin rounds by less, and nothing that is drawn shows it.
- */
-const ROUNDING: number = 1e-12;
+/** The parts of a unit quaternion reach one at most. */
+const SAME_TURN: number = weldDistance(1);

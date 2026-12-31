@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
+import type { AutoMovieArchetypeHeadphones } from "../models/props/instrument/AutoMovieArchetypeHeadphones";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -76,7 +76,8 @@ export function createHeadphonesArchetype(
   const armX = sum(innerX, scaled(0.5, cupDepth));
   const archY = sum(cupDiameter, scaled(2, stretch));
   const top = sum(cupDiameter, bandHeight);
-  const arch = (from: number, to: number, segments: number) => ({
+  const halfCrown = scaled<never>(0.5, build.crown);
+  const arch = (from: IAutoMovieModelDeclaration.IExpression<never>, to: IAutoMovieModelDeclaration.IExpression<never>, segments: number) => ({
     center: { x: 0, y: archY },
     radii: { x: armX, y: difference(bandHeight, scaled(2, stretch)) },
     from,
@@ -94,7 +95,7 @@ export function createHeadphonesArchetype(
       shape: {
         type: "path",
         radius: crownPad,
-        points: [arch(90 - build.crown / 2, 90 + build.crown / 2, 8)],
+        points: [arch(difference<never>(90, halfCrown), sum<never>(90, halfCrown), 8)],
       },
       color: painted.pad,
       surface: "fabric",
@@ -167,7 +168,7 @@ export function createHeadphonesArchetype(
         parent: {
           part: null,
           offset: { x: scaled(sign, outerX), y: cupRadius },
-          turn: { z: 90 * sign },
+          turn: { z: scaled<never>(90, sign) },
         },
         child: { part: `cup${side}` },
       },
@@ -175,7 +176,7 @@ export function createHeadphonesArchetype(
         parent: {
           part: null,
           offset: { x: scaled(sign, padX), y: cupRadius },
-          turn: { z: 90 * sign },
+          turn: { z: scaled<never>(90, sign) },
         },
         child: { part: `cushion${side}` },
       },
@@ -219,7 +220,7 @@ export function createHeadphonesArchetype(
           part: null,
           offset: { x: scaled(sign, armX), y: cupDiameter },
           facing: {
-            out: { x: 0, y: -sign, z: 0 },
+            out: { x: 0, y: scaled<never>(-1, sign), z: 0 },
             along: { x: 0, y: 0, z: 1 },
           },
         },
@@ -285,9 +286,9 @@ export function createHeadphonesArchetype(
           at: {
             part: `cushion${side}`,
             axes: "model",
-            offset: { x: scaled(-sign, pad) },
+            offset: { x: scaled(scaled<never>(-1, sign), pad) },
             facing: {
-              out: { x: -sign, y: 0, z: 0 },
+              out: { x: scaled<never>(-1, sign), y: 0, z: 0 },
               along: { x: 0, y: 0, z: 1 },
             },
           },
@@ -299,7 +300,14 @@ export function createHeadphonesArchetype(
     name: "spread",
     part: "band",
     about: { x: 0, y: 0, z: 1 },
-    sag: spread,
+    stop: spread === undefined ? undefined : {
+      point: { part: "cushionLeft", axes: "model", offset: { x: scaled(-1, pad) } },
+      plane: {
+        part: null,
+        offset: { x: sum(scaled(0.5, width), spread) },
+        facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+      },
+    },
     length: scaled(2, bandHeight),
     held: 0.5,
     carries: ["crownPad", "sleeveLeft", "sleeveRight"],

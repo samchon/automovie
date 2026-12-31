@@ -52,13 +52,31 @@ describe("AutoMovieKinematicsLooseStopping", (): void => {
       assert.deepEqual(stiff[0]!.parts[0]!.interval, { start: 0, end });
       assert.equal(stiff[0]!.parts[0]!.points, CLOTHED_RIG.loose![0]!.type === "sheet" ? CLOTHED_RIG.loose![0]!.rest.length / 3 : 0);
 
-      // moverOf selects simulation for a whole body (loose === null) and follow/simulation for sheet/cord parts.
-      assert.equal(AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: 0, loose: null }), "simulation");
-      assert.equal(AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: null, loose: null }), "simulation");
+      // moverOf selects simulation for a whole body (loose === null) without scanning staging.statements.
+      let stmtReads = 0;
+      const watchedStaging = { ...staging, get statements() { ++stmtReads; return staging.statements; } };
+      assert.equal(AutoMovieKinematicsLooseStopping.moverOf({ staging: watchedStaging, schedule }, { body: 0, link: 0, loose: null }), "simulation");
+      assert.equal(AutoMovieKinematicsLooseStopping.moverOf({ staging: watchedStaging, schedule }, { body: 0, link: null, loose: null }), "simulation");
+      assert.equal(stmtReads, 0);
       const clothMover = AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: null, loose: 0 });
       const cordMover = AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: null, loose: 1 });
       assert.equal(clothMover, "lag");
       assert.equal(cordMover, "lag");
+      const held = acceptStaged(readStaged({
+        ...declared,
+        statements: [...declared.statements, {
+          type: "relation", id: "hold", meet: "frames",
+          a: { type: "world" }, b: { type: "body", body: "banner", frame: "spot" },
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+        }],
+      }));
+      const heldSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging: held, seconds: schedule.seconds, missed: [] }));
+      for (const loose of [0, 1])
+        assert.equal(AutoMovieKinematicsLooseStopping.moverOf(
+          { staging: held, schedule: heldSchedule }, { body: 0, link: null, loose },
+        ), loose === 0 ? "simulation" : "lag");
+      // Edit and restore parity back to unheld staging.
+      assert.equal(AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: null, loose: 0 }), clothMover);
       for (const part of stiff[0]!.parts) {
         const matter = CLOTHED_RIG.loose![part.part]!;
         assert.ok(matter.type !== "joints");
@@ -66,8 +84,30 @@ describe("AutoMovieKinematicsLooseStopping", (): void => {
         assert.deepEqual(part.speeds, new Float32Array(matter.rest.length));
       }
 
-      // stop with empty courses returns empty cleanly without re-simulating.
+      // stop reuses already-ended runs by identity without touching requests when no run crosses second.
       const pieces = AutoMovieKinematicsMovementWriting.stand(passes, staging, timed.schedule.seconds);
+      const run = {
+        interval: { start: 0, end }, pieces, loose: [], loads: [], events: [],
+        end: [], fits: "", parted: [], kept: [],
+      };
+      const course = {
+        bodies: Int32Array.of(0), leaders: new Int32Array(), members: "banner",
+        before: null, runs: [run], stopped: [],
+      };
+      let requestReads = 0;
+      const watchedRequests = new Proxy([] as readonly never[], {
+        get(target, prop, receiver) {
+          if (prop === Symbol.iterator) ++requestReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      for (const second of [0, end / 2, end]) {
+        const [result] = AutoMovieKinematicsLooseStopping.stop(timed, { pieces }, [course], second === end ? watchedRequests : [], second, null);
+        assert.deepEqual(result!.stopped, second === end ? [run] : []);
+        if (second === end) assert.equal(result!.stopped[0], run);
+        assert.deepEqual(course.stopped, []);
+      }
+      assert.equal(requestReads, 0);
       assert.deepEqual(
         AutoMovieKinematicsLooseStopping.stop(timed, { pieces }, [], [], end / 2, null),
         [],

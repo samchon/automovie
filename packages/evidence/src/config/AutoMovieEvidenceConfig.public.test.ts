@@ -41,6 +41,31 @@ function findClaim(
 }
 
 describe("AutoMovieEvidenceConfig public surface", (): void => {
+  test("selects the highest exact legacy round before switching to current reviews", (): void => {
+    withWorkspace((root: string): void => {
+      write(root, "docs/contracts/story/principles/review.md", "# Review\n\n## Scope\n");
+      const base: string = "docs/review/draft/atlas";
+      const rounds: string[] = ["0", "9007199254740992", "9007199254740993"];
+      for (const round of rounds)
+        write(root, `${base}/round-${round}/entry.md`, "# Entry\n");
+      function review(): IEvidenceClaim | undefined {
+        return findClaim(AutoMovieEvidenceConfig.create({
+          location: root,
+          engineering: "disabled",
+          narrative: { mode: "layers", layers: [{ name: "atlas" }] },
+        }), "atlas construction review H2 units keep a current review of their body H2");
+      }
+      assert.equal(review()?.root, `${base}/round-9007199254740993`);
+      rounds.push("09007199254740993");
+      write(root, `${base}/round-09007199254740993/entry.md`, "# Same round\n");
+      assert.equal(review()?.root, `${base}/round-09007199254740993`);
+      write(root, `${base}/entry.md`, "# Current\n");
+      const current: IEvidenceClaim | undefined = review();
+      assert.equal(current?.root, base);
+      for (const round of rounds) assert.ok(current?.files.includes(`!round-${round}/**`));
+    });
+  });
+
   test("refuses relative location and retired .agents/skills contract layouts, while allowing explicit skills", (): void => {
     for (const location of ["relative/dir", "./prod", ""])
       assert.throws(
@@ -981,6 +1006,112 @@ describe("AutoMovieEvidenceConfig public surface", (): void => {
           noEvidenceExclude: true,
         },
       );
+    });
+  });
+
+  test("enables requireSatisfied on all assembled story, screenplay, review, engineering, development and research references while preserving grouped symbols and custom claims", (): void => {
+    withWorkspace((root: string): void => {
+      write(root, "docs/instructions/001-tone.md", "# Tone\n\n## Voice {#voice}\n");
+      write(root, "docs/contracts/story/principles/index.md", "# P\n\n## Part {#p}\n");
+      write(root, "docs/contracts/story/obligations/index.md", "# O\n\n## Order {#o}\n");
+      write(root, "docs/contracts/story/principles/review.md", "# R\n\n## Check {#c}\n");
+      write(root, "docs/contracts/story/obligations/review.md", "# RV\n\n## Verdict {#v}\n");
+      write(root, "docs/body/settings/cast/mira.md", "# Mira\n\n## Trait {#t}\n");
+      write(
+        root,
+        "docs/body/settings/outline/index.md",
+        "# Outline\n\n## Cast {#c}\n\n### Mira {#cast--mira}\n",
+      );
+      write(root, "docs/body/treatments/001-open.md", "# Open\n\n## Beat {#b}\n");
+      write(root, "docs/body/scripts/001-opening/001-ep.md", "# Ep\n\n## Scene {#s}\n");
+      write(root, "docs/body/screenplay/001-opening/001-ep/001-s.md", "# S\n\n## Shot {#sh}\n");
+      write(root, "docs/review/draft/screenplay/001-opening/001-ep/001-s.md", "# Review\n");
+      write(root, "docs/research/001-study.md", "# Study\n\n## Fact {#f}\n");
+      write(root, "src/composition/scenes/catalog/mira.ts", "export function miraCase(): void {}\n");
+      write(root, "src/composition/films/catalog.ts", "export function catalogFilm(): void {}\n");
+      write(root, "docs/acceptance/catalog.md", "# Accepted\n");
+
+      const customClaim: IEvidenceClaim = {
+        name: "custom native",
+        type: "markdown",
+        files: ["docs/notes/**/*.md"],
+        symbol: "file",
+        reference: { type: "markdown", files: ["docs/spec.md"], symbol: "file" },
+      };
+      const narrativeCustomClaim: IEvidenceClaim = {
+        name: "narrative custom native",
+        type: "markdown",
+        files: ["docs/notes/**/*.md"],
+        symbol: "h2",
+        reference: {
+          type: "markdown",
+          files: ["docs/spec.md"],
+          symbol: "h2",
+          requireSatisfied: false,
+        },
+      };
+      const baseProps: IAutoMovieEvidenceConfigProps = {
+        location: root,
+        engineering: "evidence",
+        research: "evidence",
+        claims: [customClaim],
+        narrative: {
+          mode: "long",
+          construction: {
+            settings: "evidence",
+            treatments: "evidence",
+            scripts: "evidence",
+            screenplay: "evidence",
+          },
+          claims: [narrativeCustomClaim],
+        },
+        development: {
+          entities: "evidence",
+          behaviors: "evidence",
+          composition: "evidence",
+          catalog: "evidence",
+          sources: [
+            {
+              name: "custom source",
+              files: ["src/props/**/*.ts"],
+              checklists: ["contracts/development/props.md"],
+              cites: [{ layer: "screenplay", units: "file" }],
+            },
+          ],
+        },
+      };
+      const withoutFlag: IEvidenceConfig = AutoMovieEvidenceConfig.create(baseProps);
+      const withFlag: IEvidenceConfig = AutoMovieEvidenceConfig.create({
+        ...baseProps,
+        requireSatisfied: true,
+      });
+
+      assert.equal(withFlag.claims.length, withoutFlag.claims.length);
+      for (const [index, claim] of withFlag.claims.entries()) {
+        const baseline: IEvidenceClaim = withoutFlag.claims[index]!;
+        assert.equal(claim.name, baseline.name);
+        assert.deepEqual(claim.symbol, baseline.symbol);
+        const refs = Array.isArray(claim.reference)
+          ? claim.reference
+          : [claim.reference];
+        const baseRefs = Array.isArray(baseline.reference)
+          ? baseline.reference
+          : [baseline.reference];
+        assert.equal(refs.length, baseRefs.length, claim.name);
+        if (claim.name === "custom native" || claim.name === "narrative custom native") {
+          assert.deepEqual(claim, baseline);
+          continue;
+        }
+        for (const [refIndex, ref] of refs.entries()) {
+          assert.equal(baseRefs[refIndex]!.requireSatisfied, undefined, claim.name);
+          assert.equal(ref.requireSatisfied, true, claim.name);
+          assert.deepEqual(
+            { ...baseRefs[refIndex]!, requireSatisfied: true },
+            ref,
+            claim.name,
+          );
+        }
+      }
     });
   });
 });

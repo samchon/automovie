@@ -21,11 +21,14 @@ import { alongOf } from "./alongOf";
 import { brakeKnots } from "./brakeKnots";
 import { chainCurves } from "./chainCurves";
 import { fadeRate } from "./fadeRate";
+import { fadeVariation } from "./fadeVariation";
 import { fitCurve } from "./fitCurve";
 import { keyWay } from "./keyWay";
 import { knotCurve } from "./knotCurve";
 import { lengthOf } from "./lengthOf";
+import { openFit } from "./openFit";
 import { passSpeeds } from "./passSpeeds";
+import { pieceVariation } from "./pieceVariation";
 import { readKnot } from "./readKnot";
 
 type IPace = AutoMovieResolvedNumbers<IAutoMovieStagingPaceEven | IAutoMovieStagingPaceFastest | IAutoMovieStagingPaceDamped>;
@@ -62,7 +65,7 @@ const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
  * @returns `null` when the pace cannot lead from key to key, which is told.
  */
 export function timedWay(
-  { kind, limits, tolerance, time }: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">,
+  { kind, limits, tolerance, time, instants = [] }: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time" | "instants">,
   { name, keys }: Pick<IBaseUse, "name" | "keys">,
   pace: IPace,
   from: readonly number[],
@@ -262,6 +265,20 @@ export function timedWay(
         ),
       };
     };
+    const reach: number = lengthOf(beside);
+    const pulls: number | null = pace.type === "damped" ? 2 * Math.PI * pace.frequency : null;
+    /** The way follows its share, and what goes beside it takes the same share back. */
+    const rates = (from: number, to: number): Float64Array => {
+      const [since, until]: readonly [number, number] = [from - begin.second, to - begin.second];
+      const share: Float64Array = pieceVariation(progress, since, until);
+      const along: Float64Array = way.rates(share);
+      if (!moving) return along;
+      const gone: Float64Array = fadeVariation({ pull: pulls, fades }, since, until);
+      return along.map(
+        (rate: number, order: number): number =>
+          rate + reach * (gone[order]! + Math.abs(whole) * share[order]!),
+      );
+    };
     const breaks: number[] = moving && pace.type === "even"
       ? [fades / 2, fades]
       : [];
@@ -276,8 +293,12 @@ export function timedWay(
       )
         breaks.push(after);
     }
-    const inner: number[] = [...progress.times.subarray(1, -1), ...breaks]
-      .map((after: number): number => begin.second + after)
+    // Along a line the time is the only thing that bends, and it is made of cubics itself.
+    const isFitted: boolean = kind === "attitude" || (moving && pace.type === "damped");
+    const inner: number[] = [
+      ...[...progress.times.subarray(1, -1), ...breaks].map((after: number): number => begin.second + after),
+      ...(isFitted ? instants : []),
+    ]
       .filter((second: number): boolean => second > begin.second && second < key.second)
       .sort((a: number, b: number): number => a - b);
     const knots: readonly number[] = [
@@ -285,10 +306,14 @@ export function timedWay(
       ...inner.filter((second: number, index: number): boolean => second !== inner[index - 1]),
       key.second,
     ];
-    // Along a line the time is the only thing that bends, and it is made of cubics itself.
     const curve: IAutoMovieStagedCurve | string =
-      kind === "attitude" || (moving && pace.type === "damped")
-        ? fitCurve(kind, read, knots, tolerance, time)
+      isFitted
+        ? fitCurve(kind, read, knots, tolerance, time, false, {
+            rates,
+            open: (from: number, to: number): void => {
+              findings.push(openFit(name, tolerance, from, to));
+            },
+          })
         : knotCurve(
             kind,
             knots.map((second: number): ICurveKnot => read(second, "right")),

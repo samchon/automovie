@@ -1,11 +1,12 @@
 import type {
-  IAutoMovieModelCoupling,
   IAutoMovieModelRig,
+  IAutoMoviePartAssembly,
   IAutoMoviePartGuide,
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import type { IDetailForm } from "../../detail-forms/IDetailForm";
+import type { IStatedCount } from "../IStatedCount";
 import type { IPartFixture } from "./IPartFixture";
 import type { IPartLight } from "./IPartLight";
 import type { IPartLine } from "./IPartLine";
@@ -23,6 +24,9 @@ import type { PartMeasure } from "./PartMeasure";
 export interface IPartMechanism {
   /** The members by name. `body` carries the others and stands on `base`. */
   readonly members: Readonly<Record<string, IPartMember>> & Readonly<{ body: IPartMember }>;
+
+  /** Repeated members and attachments with their scoped keys resolved by the compiler. */
+  readonly groups?: IAutoMoviePartAssembly["groups"];
 
   /** Parts of their own that the members carry. */
   readonly fixtures?: Readonly<Record<string, IPartFixture>>;
@@ -46,13 +50,16 @@ export interface IPartMechanism {
   readonly outputs?: readonly IPartOutput[];
 
   /** What ties its coordinates to each other. */
-  readonly couplings?: readonly IAutoMovieModelCoupling[];
+  readonly couplings?: NonNullable<IAutoMoviePartAssembly["rig"]>["couplings"];
 
   /** Names of the left and the right of each mirrored pair of joints and sites. */
   readonly pairs?: readonly (readonly [string, string])[];
 
   /** Joints whose sense turns over in that mirror, since both sides measure them about one axis. */
   readonly opposed?: readonly string[];
+
+  /** Phase differences between paired motions in degrees or metres. */
+  readonly offsets?: Readonly<Record<string, number>>;
 
   readonly guides?: readonly IAutoMoviePartGuide[];
 
@@ -64,4 +71,9 @@ export interface IPartMechanism {
 
   /** Family-level high-detail finish rules matched against `<member>-<solid>` or `<solid>`. */
   readonly dress?: readonly IDetailForm.Row[];
+
+  /**
+   * Standalone counts by input name, checked by the compiler. A named group carries its own count.
+   */
+  readonly counts?: Readonly<Record<string, IStatedCount>>;
 }

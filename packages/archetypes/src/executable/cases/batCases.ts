@@ -1,6 +1,7 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBaseballBat } from "../../templates/sport/equipment/AutoMovieArchetypeBaseballBat";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 
 /**
@@ -27,10 +28,13 @@ export const batCases: Readonly<Record<string, IArchetypeCase>> =
         `bat-${model}`,
         {
           create: () =>
-            AutoMovieArchetypeBaseballBat.create({
-              model,
-              ...SPORT_INPUTS.baseballBat,
-            }),
+            asPartCase(
+              `bat-${model}`,
+              AutoMovieArchetypeBaseballBat.part({
+                model,
+                ...SPORT_INPUTS.baseballBat,
+              }),
+            ),
           promises: [
             {
               // The model's wood is even and its taper straight, and a measured

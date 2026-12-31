@@ -2,8 +2,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
-import { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCraftTool } from "../../templates/props/tool/AutoMovieArchetypeCraftTool";
+import { AutoMovieArchetypeFoldingKnife } from "../../templates/props/tool/AutoMovieArchetypeFoldingKnife";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 import { CRAFT_TOOL_SIZES } from "./CRAFT_TOOL_SIZES";
 import { FOLDING_KNIFE_SIZE } from "./FOLDING_KNIFE_SIZE";
@@ -19,7 +20,12 @@ const run = (points: Points, from: number, to: number): Points => points.filter(
 test("high detail turns the handle of a brush and crimps its ferrule", () => {
   const { radius, length, tipLength, ferrule } = CRAFT_TOOL_SIZES.paintbrush;
   const points = assertDetailNear(
-    (options) => AutoMovieArchetypeCraftTool.create({ kind: "paintbrush", ...options }), ["shaft", "ferrule"], 0.6 * radius!,
+    (options) => AutoMovieArchetypePart.use(
+      AutoMovieArchetypeCraftTool.part({ kind: "paintbrush" }),
+      { ...options, seed: 7 },
+    ),
+    ["shaft", "ferrule"],
+    0.6 * radius!,
   );
   const shaft = points("shaft");
   assert.ok(Math.abs(reach(run(shaft, 0, 0.12), "x") - 2 * radius!) <= 1e-9);
@@ -35,12 +41,22 @@ test("high detail turns the handle of a brush and crimps its ferrule", () => {
 test("high detail rounds the butt of a loop tool and the knob of a knitting needle", () => {
   const { radius } = CRAFT_TOOL_SIZES.loopTool;
   const shaft = assertDetailNear(
-    (options) => AutoMovieArchetypeCraftTool.create({ kind: "loopTool", ...options }), ["shaft"], 0.6 * radius!,
+    (options) => AutoMovieArchetypePart.use(
+      AutoMovieArchetypeCraftTool.part({ kind: "loopTool" }),
+      { ...options, seed: 7 },
+    ),
+    ["shaft"],
+    0.6 * radius!,
   )("shaft");
   assert.ok(reach(run(shaft, -1e-9, 1e-9), "x") <= 1e-9);
   const { knob, knobLength } = CRAFT_TOOL_SIZES.knittingNeedle;
   const stop = assertDetailNear(
-    (options) => AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle", ...options }), ["knob"], 0.6 * knob!,
+    (options) => AutoMovieArchetypePart.use(
+      AutoMovieArchetypeCraftTool.part({ kind: "knittingNeedle" }),
+      { ...options, seed: 7 },
+    ),
+    ["knob"],
+    0.6 * knob!,
   )("knob");
   assert.ok(Math.abs(reach(run(stop, 0.49 * knobLength!, 0.51 * knobLength!), "x") - 2 * knob!) <= 1e-9);
 });
@@ -50,7 +66,10 @@ for (const share of [0.7, 1.3])
     const { blade, handle, width, thickness, bladeThickness } = FOLDING_KNIFE_SIZE;
     const sizes = { blade: share * blade!, handle: share * handle! };
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeFoldingKnife.create({ ...sizes, ...options }),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeFoldingKnife.part({ ...sizes }),
+        { ...options, seed: 7 },
+      ),
       ["scaleLeft", "scaleRight", "blade", "pin", "stud"],
       0.4 * thickness!,
       [{ blade: [180] }],

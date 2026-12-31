@@ -35,6 +35,19 @@ const swing: IAutoMovieRigCoupling = { type: "swing", id: "swing", ball: "ball",
 const table = (low: number, high: number): Extract<IAutoMovieRigCoupling, { type: "table" }> => (
   { type: "table", id: "table", leader: { of: "wheel" }, follower: { of: "flap" }, rows: [{ leader: 0, follower: low }, { leader: 180, follower: high }, { leader: 360, follower: low }], repeats: true });
 
+test("a closed follower must return to its initial value even when engagement is conditional", () => {
+  const cycle = { ...table(12, 36), ...engaged, closed: true } as const;
+  assert.deepEqual(faults(cycle), []);
+  const rows = [...cycle.rows.slice(0, 2), { leader: 360, follower: 11 }];
+  const report = openReport();
+  const read = readRigLaws(rigOf(rod, { ...cycle, rows }), report);
+  assert.deepEqual(report.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+    ["range", ["couplings", 1, "rows", 2, "follower"], 11],
+  ]);
+  assert.deepEqual(read.couplings.map(({ type }) => type), ["rod"]);
+  assert.deepEqual(faults({ ...table(12, 36), ...engaged, rows }), []);
+});
+
 test("a law is read alike whether it always binds, for a while or one way", (): void => {
   for (const law of [rod, swing, table(0, 40)]) {
     assert.deepEqual(faults(law), []);
@@ -101,4 +114,38 @@ test("a follower that may run ahead of its law meets one that lies behind its ra
     (["greater", "smaller"] as const).map((toward) => faults({ ...law, oneWay: { toward } }).length);
   assert.deepEqual(ways(table(-40, -20)), [0, 1]);
   assert.deepEqual(ways(table(100, 120)), [1, 0]);
+});
+
+test("a short connecting rod names its follower and leader joints (#8840)", (): void => {
+  const shortRod: IAutoMovieRigCoupling = {
+    type: "rod",
+    id: "short-rod",
+    leader: { of: "wheel" },
+    follower: { of: "slide" },
+    crank: 0.04,
+    rod: 0.03,
+  };
+  const report = openReport();
+  const { couplings: read } = readRigLaws(rigOf(shortRod), report);
+  assert.equal(read.length, 0);
+  const finding = report.errors.find(
+    (err) => err.kind === "range" && err.segments.join(".") === "couplings.0.rod",
+  );
+  assert.ok(finding, JSON.stringify(report.errors));
+  assert.equal(finding.value, 0.03);
+  assert.ok(finding.reason.includes('"slide"'), finding.reason);
+  assert.ok(finding.reason.includes('"wheel"'), finding.reason);
+  assert.ok(finding.fix.includes('"slide"'), finding.fix);
+
+  // Offset adds to the required minimum rod length.
+  const offsetReport = openReport();
+  readRigLaws(
+    rigOf({ ...shortRod, id: "offset-rod", rod: 0.055, offset: 0.02 }),
+    offsetReport,
+  );
+  const offsetFinding = offsetReport.errors.find(
+    (err) => err.kind === "range" && err.segments.join(".") === "couplings.0.rod",
+  );
+  assert.ok(offsetFinding, JSON.stringify(offsetReport.errors));
+  assert.ok(offsetFinding.reason.includes('"slide"'), offsetFinding.reason);
 });

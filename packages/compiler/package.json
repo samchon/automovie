@@ -6,8 +6,7 @@
   "sideEffects": false,
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
-    "evidence": "evidence check && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/satisfied.ts",
+    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",
     "prepack": "node ../../scripts/copy-package-files.ts"
   },
   "keywords": [],
@@ -34,6 +33,11 @@
     "module": "lib/index.mjs",
     "exports": {
       ".": {
+        "automovie-core": {
+          "types": "./lib/core/index.d.ts",
+          "import": "./lib/core/index.mjs",
+          "default": "./lib/core/index.mjs"
+        },
         "types": "./lib/index.d.ts",
         "import": "./lib/index.mjs",
         "default": "./lib/index.mjs"
@@ -62,6 +66,9 @@
     "node": ">=22.23.2"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "automovie-core": "./src/core/index.ts",
+      "default": "./src/index.ts"
+    }
   }
 }

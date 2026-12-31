@@ -40,6 +40,11 @@ export function buildHumanDressedMatrix(
   mounts: IHumanDressedMounts,
   { appearance, pigmentation }: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
   required: boolean = false,
+  outfit?: (
+    dressed: IHumanCaptureFigure,
+    views: readonly IHumanCaptureShot[],
+    attachments: ReadonlyMap<THREE.Mesh, THREE.Object3D | null>,
+  ) => IHumanCaptureActionScene,
 ): IHumanCaptureActionScene {
   const { prepared, instance, root }: IHumanCaptureFigure = figure;
   root.visible = false;
@@ -99,13 +104,19 @@ export function buildHumanDressedMatrix(
       clipped === 0 ? "dress" : `dress: ${clipped} colours clipped`,
       { done: layers.length, total: layers.length + 1 },
     );
-    return buildHumanUnderwearMatrix(
-      {
-        ...figure,
-        dispose(): void {
-          releaseHumanOutfit([release, () => figure.dispose()]);
-        },
+    const dressed: IHumanCaptureFigure = {
+      ...figure,
+      dispose(): void {
+        releaseHumanOutfit([release, () => figure.dispose()]);
       },
+    };
+    function follow(): void {
+      finish.update();
+      checkFinish();
+    }
+    if (outfit) return outfit({ ...dressed, follow }, shots, attachments);
+    return buildHumanUnderwearMatrix(
+      dressed,
       shots,
       (skin, drawn, choice) => mounts.garment(skin, drawn, choice, readSource, undefined, required),
       appearance?.underwear ?? AutoMovieArchetypeUnderwear.SPORTS,
@@ -113,10 +124,7 @@ export function buildHumanDressedMatrix(
         mannequin: false,
         required,
         attachments,
-        follow(): void {
-          finish.update();
-          checkFinish();
-        },
+        follow,
       },
     );
   } catch (error) {

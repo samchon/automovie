@@ -8,11 +8,14 @@ import type {
 } from "../../compiler";
 import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieSweepSection } from "../../geometry/sweep/IAutoMovieSweepSection";
 import type { IAutoMovieImage } from "../../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../../material/IAutoMovieMaterial";
+import type { IAutoMovieRigSymmetry } from "../../rig/IAutoMovieRigSymmetry";
 import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
 import type { IAutoMovieModelFit } from "../IAutoMovieModelFit";
 import type { IAutoMovieModelOutput } from "../IAutoMovieModelOutput";
+import type { IAutoMovieCountedGroup } from "./IAutoMovieCountedGroup";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
@@ -31,6 +34,9 @@ import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
 import type { IAutoMovieModelRelation } from "./IAutoMovieModelRelation";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
 import type { IAutoMovieModelRig } from "./IAutoMovieModelRig";
+import type { IAutoMovieModelShapeExtrusion } from "./IAutoMovieModelShapeExtrusion";
+import type { IAutoMovieModelShapeLoft } from "./IAutoMovieModelShapeLoft";
+import type { IAutoMovieModelShapeSkin } from "./IAutoMovieModelShapeSkin";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
 import type { IAutoMovieModelSolve } from "./IAutoMovieModelSolve";
 import type { IAutoMovieModelUnknown } from "./IAutoMovieModelUnknown";
@@ -63,6 +69,19 @@ export interface IAutoMovieModelDeclaration<
 
   /** The parts, in the order the model lists them. */
   parts: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
+
+  /** Named members and their shared references, expanded before placing the parts. */
+  readonly groups?: readonly IAutoMovieModelDeclaration.IGroup<Dimension>[];
+
+  /**
+   * Appearance overrides by declared part id. A swatch sets only the color.
+   * Each copy of a repeated part inherits its coat. An omitted field keeps
+   * the part's own value. Coats leave the solids, mass and joints unchanged.
+   *
+   * The compiler reports each unknown id at `coats.<id>` and applies the
+   * remaining coats. An absent or empty map keeps every original appearance.
+   */
+  coats?: Readonly<Record<string, string | IAutoMovieModelDeclaration.ICoat>>;
 
   /** One visual replacement per rigid piece. Absent or empty keeps every part as drawn. */
   drawings?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>[];
@@ -112,7 +131,7 @@ export interface IAutoMovieModelDeclaration<
   connections?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
 
   /** Which parts lie in one another as built, and how deep. */
-  fits?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
+  fits?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelFit.IDeclared, Dimension>[];
 
   /** The measures that the model finds by itself. */
   unknowns?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelUnknown, Dimension>[];
@@ -123,6 +142,14 @@ export interface IAutoMovieModelDeclaration<
   /** The joints at rest. */
   joints?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Id>, Dimension>[];
 
+  /**
+   * Carrier names to resolve against the active joints after group expansion.
+   * Each missing joint gives a finding for the part that requested it. The
+   * declared attachments stay intact and an unattached part stays at the root.
+   * Omit when there are no additional names to check.
+   */
+  readonly jointReferences?: readonly IAutoMovieModelDeclaration.IJointReference[];
+
   /** The slender parts that bend as links on hinges. */
   bends?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelBend, Dimension>[];
 
@@ -132,7 +159,11 @@ export interface IAutoMovieModelDeclaration<
   /** The contact sites. */
   sites?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Id>, Dimension>[];
 
-  /** How far things keep apart, and what lies inside, on or above what. */
+  /**
+   * How far things keep apart, and what lies inside, on or above what.
+   * The minimum lengths of `things` and `from` apply after active groups
+   * append their part ids. An initial empty list takes all its ids from groups.
+   */
   relations?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelRelation<Id>, Dimension>[];
 
   /**
@@ -160,6 +191,146 @@ export interface IAutoMovieModelDeclaration<
 }
 
 export namespace IAutoMovieModelDeclaration {
+  /** A requested carrier. The joint's `carries` list determines the actual attachment. */
+  export interface IJointReference {
+    /** Rider name for findings. A rider may comprise several model elements. */
+    readonly part: string;
+
+    /** Requested joint name, preserved even when the selected model lacks it. */
+    readonly joint: string;
+  }
+
+  /** A counted sequence in this model's draw. */
+  export interface IGroup<Dimension extends string = string> extends IAutoMovieCountedGroup<IGroupBody<Dimension>> {
+    /** Select this group before checking its count. Omission selects it for all choices. */
+    readonly when?: IOccurrence["when"];
+
+    /**
+     * Unitless condition over constants and enclosing indices, evaluated before
+     * checking the count. Zero skips the group. One or omission includes it
+     * when the selected choices match.
+     */
+    readonly enabled?: IExpression<IAutoMovieCountedGroup.Index>;
+  }
+
+  /** Declarations appended together for one index, with the same scope as the model plus its indices. */
+  export interface IGroupBody<Dimension extends string = string>
+    extends Readonly<Partial<Pick<
+      IAutoMovieModelDeclaration<string, Dimension | IAutoMovieCountedGroup.Index>,
+      | "parts"
+      | "drawings"
+      | "repeats"
+      | "connections"
+      | "fits"
+      | "joints"
+      | "bends"
+      | "formings"
+      | "sites"
+      | "relations"
+      | "lines"
+      | "outputs"
+    >>> {
+    /** Inner sequences that can refer to this index. */
+    readonly groups?: readonly IGroup<Dimension>[];
+
+    /** Set the model's physics once, where the model would otherwise have none. */
+    readonly physics?: INode<IAutoMovieModelPhysics, Dimension | IAutoMovieCountedGroup.Index>;
+
+    /** Append rig entries. Only one declaration may supply the root. */
+    readonly rig?: IBind<
+      Pick<IAutoMovieModelRig, "root" | "channels" | "couplings" | "symmetries" | "ends" | "sites" | "restPairs" | "carriers">,
+      Dimension | IAutoMovieCountedGroup.Index
+    >;
+
+    /** Additional members of a symmetry, keyed by its id. */
+    readonly symmetries?: IAutoMovieCountedGroup.Symmetries<Dimension>;
+
+    /** Additional site ids fastening each yielding sheet, keyed by sheet part id. */
+    readonly held?: Readonly<Record<string, readonly string[]>>;
+
+    /** Additional part ids carried by each yielding sheet, keyed by sheet part id. */
+    readonly sheetCarries?: Readonly<Record<string, readonly string[]>>;
+
+    /** Additional carried parts, keyed by joint id. */
+    readonly carries?: Readonly<Record<string, readonly string[]>>;
+
+    /** Additional part ids carried by a bending member, keyed by bend id. */
+    readonly bendCarries?: Readonly<Record<string, readonly string[]>>;
+
+    /** Additional part names by zero-based index in the model's original fits. */
+    readonly fitParts?: Readonly<Record<number, readonly string[]>>;
+
+    /**
+     * Append part ids to `things` in group order, after the original entries.
+     * Indices start at zero in the model's own relations, before selection
+     * and excluding relations contributed by groups. A missing index gives a finding.
+     */
+    readonly relationThings?: Readonly<Record<number, readonly string[]>>;
+
+    /**
+     * Append part ids to `from` in the same order and at the same indices as
+     * `relationThings`. A missing index or a relation other than `apart` gives a finding.
+     */
+    readonly relationFrom?: Readonly<Record<number, readonly string[]>>;
+
+    /** Additional parts in each cover's clearance list, keyed by site id. */
+    readonly walls?: Readonly<Record<string, readonly string[]>>;
+
+    /** Additional anchors on a places course, keyed by the first part in the repeat. */
+    readonly places?: Readonly<Record<string, readonly IBind<
+      IAutoMovieModelAnchor,
+      Dimension | IAutoMovieCountedGroup.Index
+    >[]>>;
+
+    /** Outer boundary entries appended in order, keyed by extruded part id. */
+    readonly outlines?: Readonly<Record<string, IBind<
+      IAutoMovieModelShapeExtrusion["outer"],
+      Dimension | IAutoMovieCountedGroup.Index
+    >>>;
+
+    /** Bodies appended in order to a group drawing, keyed by the drawing's target part id. */
+    readonly drawingBodies?: Readonly<Record<string, IBind<
+      IAutoMovieModelDrawing.IGroup["bodies"],
+      Dimension | IAutoMovieCountedGroup.Index
+    >>>;
+
+    /** Corners appended to the polygon at a sweep drawing's first station, keyed by part id. */
+    readonly sweepOutlines?: Readonly<Record<string, readonly IBind<
+      IAutoMovieSweepSection.IPoint,
+      Dimension | IAutoMovieCountedGroup.Index
+    >[]>>;
+
+    /** Additional hole outlines, keyed by extruded part id. */
+    readonly holes?: IAutoMovieCountedGroup.Holes<Dimension>;
+
+    /**
+     * Append tubes in group order after the skin's original tubes, keyed by
+     * part id. The minimum tube count applies after expansion.
+     */
+    readonly skinTubes?: Readonly<Record<string, IBind<
+      IAutoMovieModelShapeSkin["tubes"],
+      Dimension | IAutoMovieCountedGroup.Index
+    >>>;
+
+    /**
+     * Append solid and bone ids in group order to a cover, keyed by skin part
+     * id and zero-based index in its original tubes. The minimum list lengths
+     * apply after expansion. A missing skin or non-cover target gives a finding.
+     */
+    readonly skinCovers?: Readonly<Record<string, Readonly<Record<
+      number, Readonly<Pick<IAutoMovieModelShapeSkin.ICover, "parts" | "bones">>
+    >>>>;
+
+    /** Additional sections in sequence, keyed by lofted part id. */
+    readonly lofts?: Readonly<Record<string, IBind<
+      Pick<IAutoMovieModelShapeLoft, "outer" | "inner">,
+      Dimension | IAutoMovieCountedGroup.Index
+    >>>;
+  }
+
+  /** The surface properties a coat can replace, in the same units as the part's. */
+  export type ICoat = Readonly<Pick<IAutoMovieModelElement, "color" | "roughness" | "opacity">>;
+
   export interface IMassBound {
     readonly type: "bound-mass";
     /**
@@ -218,7 +389,14 @@ export namespace IAutoMovieModelDeclaration {
 
   /** A declaration occurrence. The compiler expands only the selected option. */
   export type INode<Value, Dimension extends string> =
-    IAutoMovieModelDeclaration.IBind<Value, Dimension> & IAutoMovieModelDeclaration.IOccurrence;
+    IAutoMovieModelDeclaration.IBind<Value, Dimension> & IAutoMovieModelDeclaration.IOccurrence & {
+      /**
+       * Unitless condition evaluated after the draw choices. A comparison
+       * gives 1 to include this occurrence and 0 to omit it. Without this
+       * condition only the draw choices decide.
+       */
+      readonly enabled?: IAutoMovieModelDeclaration.IExpression<Dimension>;
+    };
 
   export interface IOccurrence {
     /** Inherit the nearest explicit source while keeping the full path and repeat ordinals. */
@@ -237,24 +415,82 @@ export namespace IAutoMovieModelDeclaration {
    * A value with a mismatched unit or an unresolved shared dimension is left out with a finding.
    */
   export type IBind<Value, Dimension extends string> =
-    Value extends (IAutoMovieCompilerNode & { readonly type: IAutoMovieDeclaration["type"] | "reference" }) | IAutoMovieMeshGeometry | IAutoMovieCompilerLocation | ArrayBufferView
+    Value extends
+      | (IAutoMovieCompilerNode & { readonly type: IAutoMovieDeclaration["type"] | "reference" })
+      | { readonly part: { readonly type: "leaf" | "frame" | "import" | "assembly" | "reference" } }
+      | IAutoMovieMeshGeometry
+      | IAutoMovieCompilerLocation
+      | ArrayBufferView
       ? Value
       : Value extends number
         ? number extends Value
           ? Value | Exclude<IAutoMovieModelDeclaration.IExpression<Dimension>, number>
           : Value
-        : Value extends object
-          ? { readonly [K in keyof Value]: IAutoMovieModelDeclaration.IBind<Value[K], Dimension> }
-          : Value;
+        : Value extends IAutoMovieRigSymmetry.IValue
+          ? IBoundFields<Value, Dimension> & {
+              /**
+               * Unitless condition read before the coordinate and its map.
+               * One or omission includes the value. Zero skips it.
+               */
+              readonly enabled?: IExpression<Dimension>;
+            }
+          : Value extends object
+            ? IBoundFields<Value, Dimension>
+            : Value;
+
+  /** An object whose fields accept draw bindings for numeric values. */
+  export type IBoundFields<Value, Dimension extends string> = {
+    readonly [K in keyof Value]: IBind<Value[K], Dimension>;
+  };
 
   /**
-   * A size that no formula of `IExpression` gives: one that is found from what a measure
-   * comes to, such as a width from the length once round, or a distance whose squares would
-   * overflow.
+   * A size given by a geometric relation, such as a width from the length
+   * once round or a signed offset from the length and slope of a line.
    */
   export type IMeasure<Dimension extends string = string> =
+    | ITriangle<Dimension>
     | IAutoMovieModelDistance<Dimension>
     | IAutoMovieModelSolve<Dimension>;
+
+  /**
+   * Named sides and angles of a right triangle. Sides share one unit,
+   * metres or ratios. The angle runs in degrees from the positive run
+   * towards the positive rise. An inverse with no unique answer is told.
+   */
+  export type ITriangle<D extends string = string> =
+    | {
+        /** Signed run (along) or rise (across) of a signed length. */
+        readonly type: "projection";
+        readonly length: D;
+        readonly angle: D;
+        readonly axis: "along" | "across";
+      }
+    | {
+        /** Signed length from its run (along) or rise (across). */
+        readonly type: "incline";
+        readonly projection: D;
+        readonly angle: D;
+        readonly axis: "along" | "across";
+      }
+    | {
+        /** Signed run at the stated rise and inclination. */
+        readonly type: "run";
+        readonly rise: D;
+        readonly angle: D;
+      }
+    | {
+        /** Angle in degrees from -180 to 180 of a nonzero displacement. */
+        readonly type: "inclination";
+        readonly rise: D;
+        readonly run: D;
+      }
+    | {
+        /** Signed offset at a nonnegative distance and a known perpendicular offset. */
+        readonly type: "offset";
+        readonly distance: D;
+        readonly perpendicular: D;
+        readonly sense: "positive" | "negative";
+      };
 
   /** A draw output, for example the car width shared by its landing doors. */
   export interface IQuantity<Dimension extends string = string> {
@@ -277,7 +513,33 @@ export namespace IAutoMovieModelDeclaration {
     | number
     | IAutoMovieModelDeclaration.IQuantity<Dimension>
     | IAutoMovieModelDeclaration.IArithmetic<Dimension>
-    | IAutoMovieModelDeclaration.IFunction<Dimension>;
+    | IAutoMovieModelDeclaration.IFunction<Dimension>
+    | IAutoMovieModelDeclaration.IOrdered<Dimension>;
+
+  /**
+   * Select a value by the ascending rank of its key.
+   *
+   * Equal keys retain declaration order. Both lists are read in full.
+   * Within each list, literals take the common unit of its other entries.
+   * The result has the unit of the values, independent of the keys.
+   */
+  export interface IOrdered<Dimension extends string> {
+    readonly function: "ordered";
+
+    /** @minItems 1 */
+    readonly by: readonly IExpression<Dimension>[];
+
+    /**
+     * One value per key, in the same order.
+     *
+     * @minItems 1
+     */
+    readonly values: readonly IExpression<Dimension>[];
+
+    /** Unitless whole rank from zero through the number of keys minus one. */
+    readonly index: IExpression<Dimension>;
+    readonly location?: IAutoMovieCompilerLocation;
+  }
 
   /**
    * Ordinary arithmetic over the same placement's chosen dimensions.
@@ -286,13 +548,19 @@ export namespace IAutoMovieModelDeclaration {
    * A literal in these operations takes the other operand's unit. A literal
    * factor is dimensionless beside a measure with a unit; beside a plain ratio
    * it may be a rate, such as 180 degrees for each half turn. Two lengths multiply to an area in `m2`, and
-   * an area and a length to a volume in `m3`. Division reverses both. A power `^`
+   * an area and a length to a volume in `m3`. Division reverses both.
+   * When a ratio is required, a bare literal on either side of division
+   * takes the other operand's unit. Otherwise a literal scales a measure
+   * or divides by it with the usual reciprocal unit. Named quantities
+   * always retain their declared units. A power `^`
    * takes a plain number as its exponent and multiplies the exponents of the unit by it.
+   * The comparison `>` takes operands of the same dimension and gives a plain number,
+   * 1 when the left is strictly greater than the right and 0 otherwise.
    * Both operands are read even when an extremum takes one. Incompatible units, a zero
    * divisor and a value that is not finite are told.
    */
   export interface IArithmetic<Dimension extends string> {
-    readonly operator: "+" | "-" | "*" | "/" | "^" | "min" | "max";
+    readonly operator: "+" | "-" | "*" | "/" | "^" | "min" | "max" | ">";
     readonly left: IAutoMovieModelDeclaration.IExpression<Dimension>;
     readonly right: IAutoMovieModelDeclaration.IExpression<Dimension>;
     readonly location?: IAutoMovieCompilerLocation;
@@ -303,11 +571,12 @@ export namespace IAutoMovieModelDeclaration {
    *
    * A root divides the exponents of the unit, so the square root of an area is a length.
    * `sin`, `cos` and `tan` read degrees and give a ratio, and `asin`, `acos` and `atan`
-   * read a ratio and give degrees. `exp` and `ln` read and give plain numbers. A value
-   * outside the domain of the function is told.
+   * read a ratio and give degrees. `exp`, `ln` and `floor` read and give unitless
+   * numbers. `floor` gives the greatest integer no larger than the input.
+   * A value outside the domain of the function is told.
    */
   export interface IFunction<Dimension extends string> {
-    readonly function: "sqrt" | "cbrt" | "exp" | "ln" | "sin" | "cos" | "tan" | "asin" | "acos" | "atan";
+    readonly function: "sqrt" | "cbrt" | "exp" | "ln" | "floor" | "sin" | "cos" | "tan" | "asin" | "acos" | "atan";
     readonly of: IAutoMovieModelDeclaration.IExpression<Dimension>;
     readonly location?: IAutoMovieCompilerLocation;
   }

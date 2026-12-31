@@ -13,7 +13,9 @@ import type {
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
+import type { IRecoveryBoundaryNode } from "./IRecoveryBoundaryNode";
 import type { IRecoveryChartPath } from "./IRecoveryChartPath";
+import { findRecoveryBoundaryNode } from "./findRecoveryBoundaryNode";
 import { fitRecoveryChartPath } from "./fitRecoveryChartPath";
 import { isReversedRecoveryWord } from "./isReversedRecoveryWord";
 
@@ -37,31 +39,8 @@ export function createRecoveryChartBoundary(
     knots: number[];
     canonicalIntervals: readonly number[];
   };
-  interface IBoundaryTrieNode {
-    readonly children: Map<string, IBoundaryTrieNode>;
-    value?: Value;
-  }
-  const root: IBoundaryTrieNode = { children: new Map() };
+  const root: IRecoveryBoundaryNode<Value> = { children: new Map() };
   let registrySize: number = 0;
-  function findBoundaryNode(
-    word: readonly string[],
-    reversed: boolean,
-    create: boolean,
-  ): IBoundaryTrieNode | undefined {
-    let node: IBoundaryTrieNode = root;
-    const last: number = word.length - 1;
-    for (let step: number = 0; step < word.length; ++step) {
-      const part: string = word[reversed ? last - step : step]!;
-      let next: IBoundaryTrieNode | undefined = node.children.get(part);
-      if (next === undefined) {
-        if (!create) return undefined;
-        next = { children: new Map() };
-        node.children.set(part, next);
-      }
-      node = next;
-    }
-    return node;
-  }
   const corners: Map<string, IRecoveryChartBoundaryCornersEntry> = new Map();
   const get: IAutoMovieRecoveryChartBoundary.IResult["get"] = (
     word: readonly string[],
@@ -118,7 +97,8 @@ export function createRecoveryChartBoundary(
       corners.set(id, corner);
       return corner.id;
     }
-    let value: Value | undefined = findBoundaryNode(
+    let value: Value | undefined = findRecoveryBoundaryNode(
+      root,
       word,
       reversed,
       false,
@@ -170,7 +150,7 @@ export function createRecoveryChartBoundary(
         .slice(1)
         .map((end: number, i: number): number => end - knots[i]!);
       value = { id, points, fit, parameters, knots, canonicalIntervals };
-      findBoundaryNode(word, reversed, true)!.value = value;
+      findRecoveryBoundaryNode(root, word, reversed, true)!.value = value;
       ++registrySize;
     }
     const knots: number[] = reversed

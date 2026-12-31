@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 import type { AutoMoviePhysicsImpact } from "@automovie/physics";
 
+import type { IPasses } from "../leg-solving/IPasses";
+
 /** A body at the second of an impact, with what leads its new speeds back to its coordinates. */
 export interface IImpactBody {
   /** The body as the impact takes it. */
@@ -17,6 +19,9 @@ export interface IImpactBody {
 
   /** The coordinate of each freedom, in the order of the freedoms. */
   readonly joints: readonly IImpactBody.IJoint[];
+
+  /** What is assumed of the masses that an impact can move, each finding at the body. */
+  readonly assumed: readonly IPasses.IFinding[];
 }
 export namespace IImpactBody {
   /** A link with its attitude. */

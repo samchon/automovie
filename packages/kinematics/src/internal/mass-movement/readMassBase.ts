@@ -1,8 +1,8 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieStagedCurve,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMassPoint } from "./IMassPoint";
@@ -14,17 +14,17 @@ export function readMassBase(
   { enter }: IMassWorld["frame"],
   second: number,
   side: AutoMovieCompilerSide,
-): IMassPoint & { readonly change: Vector } {
+): IMassPoint & { readonly change: IAutoMovieVector3 } {
   const { times, width, coefficients, repeats } = base;
   const [place, rate]: readonly [Float64Array, Float64Array] = [
     new Float64Array(3),
     new Float64Array(3),
   ];
-  Cubic.readStagedCurve(base, second, side, place, rate);
-  const spot = Cubic.locateCurvePiece(times, second, side, repeats?.count ?? 1);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(base, second, side, place, rate);
+  const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, side, repeats?.count ?? 1);
   const bend = (axis: number): number => (spot.outside
     ? 0
-    : Cubic.cubicAcceleration(
+    : AutoMovieGeometryCubicPieceOperations.cubicAcceleration(
         coefficients,
         4 * (width * spot.piece + axis),
         spot.seconds,

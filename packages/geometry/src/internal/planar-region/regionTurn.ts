@@ -21,7 +21,9 @@ export function regionTurn(
   point: IRegionPlace,
 ): number {
   if (point === from || point === to) return 0;
-  const [o, p, q] = [from.near, to.near, point.near];
+  const o = from.near;
+  const p = to.near;
+  const q = point.near;
   const ax: number = p.x - o.x;
   const ay: number = p.y - o.y;
   const bx: number = q.x - o.x;

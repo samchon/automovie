@@ -3,8 +3,8 @@ import type { IQuadraticProgress } from "./IQuadraticProgress";
 /**
  * Convergence threshold of an interior reading.
  *
- * Full and reduced thresholds keep feasible optima apart from certificates,
- * matching Clarabel 0.11.1 defaults (`1e-8` for full gap and feasibility).
+ * The public solver requires 1e-9 for full gap and feasibility. Certificates
+ * and reduced accuracy retain the Clarabel 0.11.1 thresholds.
  *
  * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the terms of
  * convergence
@@ -20,8 +20,8 @@ export function readQuadraticInteriorConvergence(
   reading: IQuadraticProgress,
   reduced: boolean,
 ): number {
-  const gap: number = reduced ? 5e-5 : 1e-8;
-  const feas: number = reduced ? 1e-4 : 1e-8;
+  const gap: number = reduced ? 5e-5 : 1e-9;
+  const feas: number = reduced ? 1e-4 : 1e-9;
   if (
     reading.ratio <= 1 &&
     (reading.gap < gap || reading.relativeGap < gap) &&

@@ -1,61 +1,43 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryMotionSampling,
-} from "@automovie/geometry";
-import type {
-  IAutoMovieMotionInterval,
-  IAutoMovieStagedSample,
-} from "@automovie/interface";
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 /**
- * Read a motion so often that no link goes farther than `move` between two readings, up to a
- * most. That is half the least side of what presses, so the marks of two readings overlap in
- * a track.
+ * Read a motion for each picture, and as much oftener as its marks need to join in a track.
+ *
+ * @param partsBetween Into how many even parts the time between two readings has to be divided.
+ * @returns The readings, and whether every movement got as many as it needs.
  */
-export function readStagedRows(
-  read: (second: number) => IAutoMovieStagedSample,
+export function readStagedRows<T>(
+  read: (second: number) => T,
   { start, end }: IAutoMovieMotionInterval,
-  move: number,
-): readonly IAutoMovieStagedSample[] {
+  partsBetween: (from: T, to: T) => number,
+): { readonly rows: readonly T[]; readonly whole: boolean } {
+  if (start === end) return { rows: [read(start)], whole: true };
   const count: number = Math.max(
     1,
     Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP),
   );
-  const out: IAutoMovieStagedSample[] = [read(start)];
+  const rows: T[] = [read(start)];
+  let whole: boolean = true;
+  let from: number = start;
   for (let step: number = 1; step <= count; ++step) {
-    const [from, to]: readonly [number, number] = [step - 1, step].map(
-      (one): number => start + ((end - start) * one) / count,
-    ) as [number, number];
-    const next: IAutoMovieStagedSample = read(to);
-    const parts: number = Math.min(
-      MOST,
-      Math.ceil(wayOf(out.at(-1)!, next) / move) || 1,
-    );
+    const to: number = step === count ? end : start + ((end - start) * step) / count;
+    const next: T = read(to);
+    const needed: number = partsBetween(rows.at(-1)!, next);
+    if (needed > MOST) whole = false;
+    const parts: number = Math.min(MOST, needed);
     for (let part: number = 1; part < parts; ++part)
-      out.push(read(from + ((to - from) * part) / parts));
-    out.push(next);
+      rows.push(read(from + ((to - from) * part) / parts));
+    rows.push(next);
+    from = to;
   }
-  return out;
+  return { rows, whole };
 }
 
-/** Most readings in one step, for a link that moves faster than its marks are seen. */
-const MOST: number = 8;
-
-/** The greatest way of a link between two samples, metres. */
-function wayOf(
-  { bodies }: IAutoMovieStagedSample,
-  next: IAutoMovieStagedSample,
-): number {
-  let way: number = 0;
-  for (const [number, a] of bodies.entries()) {
-    const b: IAutoMovieStagedSample["bodies"][number] = next.bodies[number]!;
-    if (a.type !== "present" || b.type !== "present") continue;
-    for (let at: number = 0; at < a.frames.length; at += 7)
-      way = Math.max(way, AutoMovieGeometryMath.hypot(
-        a.frames[at]! - b.frames[at]!,
-        a.frames[at + 1]! - b.frames[at + 1]!,
-        a.frames[at + 2]! - b.frames[at + 2]!,
-      ));
-  }
-  return way;
-}
+/**
+ * Most readings for one picture.
+ *
+ * A part is a sixth of the width of a solid, or half of a thin one, so this one goes at least ten times its own
+ * width within a picture. A faster one is told and its track shows gaps, because each reading poses all bodies.
+ */
+const MOST: number = 64;

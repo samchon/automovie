@@ -48,11 +48,20 @@ export function solidsAt(
   // A goal belongs to a single instant. Its selected links depend on this
   // schedule and its holders, never on the candidate pose at that instant.
   const strikes = new Map<number, ReturnType<typeof strikesOf>>();
+  // Once the clock is resolved an instant adds no shape, and measure goals
+  // name pairs here without establishing any frame contact or holder.
+  let meetings: number[] | undefined = [];
+  const relations: ITimed["staging"]["statements"][number][] = [];
   let hasSolid = false;
   for (let number: number = 0; number < staging.statements.length; ++number) {
     const { statement, sets } = staging.statements[number]!;
-    if (statement.type === "meeting" && statement.law.type === "solid")
-      hasSolid = true;
+    if (statement.type === "relation") relations.push(staging.statements[number]!);
+    if (statement.type === "meeting") {
+      meetings?.push(number);
+      if (statement.law.type === "solid") hasSolid = true;
+    } else if (statement.type !== "instant" &&
+      !(statement.type === "goal" && statement.aim.type === "measure"))
+      meetings = undefined;
     if (
       statement.type === "goal" &&
       statement.aim.type === "measure" &&
@@ -62,7 +71,7 @@ export function solidsAt(
     )
       explicitStatements.add(number);
   }
-  return (second, side, open, alternate, tell = passes.tell) => {
+  return (second, side, open, alternate, tell, known) => {
     const moves: ReadonlySet<number> = new Set(
       open.filter(({ root, coordinates }) => root || coordinates.length > 0).map(
         ({ body }) => body,
@@ -70,7 +79,9 @@ export function solidsAt(
     );
     if (moves.size === 0 && explicitStatements.size === 0) return null;
     const active: Int32Array = hasSolid || explicitStatements.size > 0
-      ? activeAt(staging, schedule.seconds, second)
+      ? known?.staging === staging && known.seconds === schedule.seconds && known.second === second
+        ? known.present
+        : activeAt(staging, schedule.seconds, second)
       : EMPTY;
     let hasExplicit: boolean = false;
     if (explicitStatements.size > 0) {
@@ -136,7 +147,8 @@ export function solidsAt(
       named,
       ...(alternate?.size && { alternate }),
     });
-    for (const finding of findings) tell(finding, second);
+    const report = tell ?? passes.tell;
+    for (const finding of findings) report(finding, second);
     // A touch that lasts states on which side the pair stays. Its shapes alone would part it on the nearer one.
     const kept: readonly (readonly [number, number])[] = (timed.touches ?? []).flatMap((
       { outside, a, b },
@@ -208,14 +220,17 @@ export function solidsAt(
     const isBare: boolean = prepared.bodies.links.every(
       ({ solids }) => solids.length === 0,
     );
-    const explicitPairs = prepareGoalPairs(timed, prepared);
+    const explicitPairs = prepareGoalPairs(timed, prepared, relations);
     return {
       first: prepared.first,
       bodies: prepared.bodies,
       explicitPairs,
       reader: isBare
         ? null
-        : passes.readClearances({ staging, schedule, pieces, prepared }),
+        : passes.readClearances({
+            staging, schedule, pieces, prepared,
+            ...(meetings !== undefined && { meetings }),
+          }),
     };
   }
 }
@@ -229,4 +244,11 @@ type SolidsAt = (
   open: readonly IAutoMovieResolvedPart.IUnknown[],
   alternate?: ReadonlySet<number>,
   tell?: ITimed["passes"]["tell"],
+  /** The unfiltered rows on this clock include both borders. Pair reads still have a side. */
+  known?: {
+    readonly staging: ITimed["staging"];
+    readonly seconds: Float64Array;
+    readonly second: number;
+    readonly present: Int32Array;
+  },
 ) => IPoseSolids | null;

@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelShapeTube,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import type { AutoMovieArchetypeClayWorkpiece } from "../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
@@ -24,12 +25,12 @@ export function clayForm(
   const lip = shoulder[3].up;
 
   /** The height a share of the way from the floor's top to the rim. */
-  const up = (share: number): Value =>
-    sum(scaled(1 - share, floor), scaled(share, height));
-  const radius = (from: Width, to: Width, into: number): Value =>
-    sum(scaled(0.5 * (1 - into), read(from)), scaled(0.5 * into, read(to)));
+  const up = (share: IAutoMovieModelDeclaration.IExpression<never>): Value =>
+    sum(scaled(difference<never>(1, share), floor), scaled(share, height));
+  const radius = (from: Width, to: Width, into: IAutoMovieModelDeclaration.IExpression<never>): Value =>
+    sum(scaled(scaled<never>(0.5, difference<never>(1, into)), read(from)), scaled(scaled<never>(0.5, into), read(to)));
   const side = (sign: 1 | -1) => ({
-    x: scaled(0.5 * sign, read("bellyDiameter")),
+    x: scaled(scaled<never>(0.5, sign), read("bellyDiameter")),
     y: up(belly),
   });
   const floorShape: Tube = {
@@ -45,7 +46,7 @@ export function clayForm(
       ...[{ up: 0, into: 0 }, ...foot, { up: 1, into: 1 }].map((
         { up: of, into },
       ) => ({
-        y: up(of * belly),
+        y: up(scaled<never>(of, belly)),
         outer: radius("baseDiameter", "bellyDiameter", into),
         inner: radius("floorDiameter", "hollowDiameter", into),
       })),
@@ -57,7 +58,7 @@ export function clayForm(
       {
         y: height,
         outer: radius("rimDiameter", "mouthDiameter", round),
-        inner: radius("rimDiameter", "mouthDiameter", 1 - round),
+        inner: radius("rimDiameter", "mouthDiameter", difference<never>(1, round)),
       },
     ],
   };

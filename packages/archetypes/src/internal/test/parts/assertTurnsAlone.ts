@@ -16,10 +16,16 @@ export function assertTurnsAlone(
   part: IAutoMoviePartAssembly,
   controls: readonly string[],
 ): void {
-  const endless: readonly string[] = Object.entries(part.joins).flatMap(([name, join]) =>
-    join.type === "hinge" && join.range === "endless" ? [name] : [],
-  );
-  assert.deepEqual([...endless].sort(), [...controls].sort());
+  // A draw may forward controls from a nested mechanism. Count even unexported hinges.
+  const endless = (assembly: IAutoMoviePartAssembly): string[] => [
+    ...Object.entries(assembly.joins).flatMap(([name, join]) =>
+      join.type === "hinge" && join.range === "endless" ? [name] : [],
+    ),
+    ...Object.values(assembly.uses).flatMap(({ part: child }) =>
+      child.type === "assembly" ? endless(child) : [],
+    ),
+  ];
+  assert.deepEqual(endless(part).sort(), [...controls].sort());
   readObjects({ object: part }, ({ port }) => {
     for (const control of controls)
       for (const other of controls) {

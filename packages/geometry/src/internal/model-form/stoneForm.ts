@@ -28,8 +28,7 @@ export function stoneForm(
     reason: string,
   ) => void,
 ): IModelForm {
-  if (!(diameter >
-    0))
+  if (diameter <= 0)
     throw new RangeError("A stone needs a positive diameter");
   const height: number | undefined = extent("height");
   const breadth: number | undefined = extent("breadth");
@@ -62,8 +61,7 @@ export function stoneForm(
       }
     }
   }
-  if (!(square >
-    0))
+  if (square <= 0)
     throw new RangeError("The corners of the stone lie in one upright line");
   // Turn the greatest level extent onto X, in units of itself. No corner reaches
   // beyond its two ends, since it would lie farther from one of them.

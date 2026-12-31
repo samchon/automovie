@@ -1,53 +1,60 @@
-import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
-import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeFireRing } from "../../templates/nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeFlower } from "../../templates/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeTent } from "../../templates/nature/AutoMovieArchetypeTent";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 /** A six-sided ring of its author's own sizes, its plates this thick. */
 const ownRing = (wall: number) =>
-  AutoMovieArchetypeFireRing.create({
-    kind: "campground",
-    source: "specimen",
-    plates: 6,
-    diameter: 1.2,
-    height: 0.35,
-    wall,
-    mass: 60,
-  });
+  asPartCase(
+    "case",
+    AutoMovieArchetypeFireRing.part({
+      kind: "campground",
+      plates: 6,
+      diameter: 1.2,
+      height: 0.35,
+      wall,
+      massKg: 60,
+    }),
+  );
 
 /** A smaller tent of its author's own sizes, with a change laid over them. */
 const ownTent = (
-  changes: Partial<Record<AutoMovieArchetypeTent.Dimension, number>>,
-) =>
-  AutoMovieArchetypeTent.create({
-    kind: "reliefFamily",
-    source: "specimen",
-    width: 3,
-    ridge: 2,
-    centre: 1.8,
-    wall: 0.9,
-    base: 4,
-    endWidth: 1.2,
-    door: 1,
-    doorWidth: 1,
-    cabinWidth: 2.7,
-    cabinLength: 1.9,
-    cabinCentre: 1.65,
-    cabinWall: 0.8,
-    innerWidth: 0.8,
-    innerHeight: 1.3,
-    canvas: 0.001,
-    mass: 15,
-    ...changes,
-  });
+  changes: Partial<Record<AutoMovieArchetypeTent.Size, number>>,
+) => {
+  const { mass: massKg, ...rest } = changes;
+  return asPartCase(
+    "case",
+    AutoMovieArchetypeTent.part({
+      kind: "reliefFamily",
+      width: 3,
+      ridge: 2,
+      centre: 1.8,
+      wall: 0.9,
+      base: 4,
+      endWidth: 1.2,
+      door: 1,
+      doorWidth: 1,
+      cabinWidth: 2.7,
+      cabinLength: 1.9,
+      cabinCentre: 1.65,
+      cabinWall: 0.8,
+      innerWidth: 0.8,
+      innerHeight: 1.3,
+      canvas: 0.001,
+      massKg: massKg ?? 15,
+      ...rest,
+    }),
+  );
+};
 
 /** Fire rings, tents and flowers. */
 export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   "fire-ring-campground": {
     create: () =>
-      AutoMovieArchetypeFireRing.create({
+      AutoMovieArchetypeFireRing.part({
         kind: "campground",
       }),
     promises: [
@@ -114,7 +121,7 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "fire-ring-published-in-own-size": {
     create: () =>
-      AutoMovieArchetypeFireRing.create({
+      AutoMovieArchetypeFireRing.part({
         kind: "campground",
         diameter: 1.2,
       }),
@@ -122,11 +129,12 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tent-relief-family-doors": {
     create: () =>
-      AutoMovieArchetypeTent.create(
-        {
+      asPartCase(
+        "case",
+        AutoMovieArchetypeTent.part({
           kind: "reliefFamily",
-        },
-        1,
+        }),
+        { seed: 1 },
       ),
     promises: [
       {
@@ -155,8 +163,8 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the inner wall stands as far inside as the two widths leave",
         read: {
           type: "gap",
-          from: ["innerWallLeft"],
-          to: ["wallLeft"],
+          from: ["tent/innerWallLeft"],
+          to: ["tent/wallLeft"],
         },
         equals: 0.149,
         within: 1e-6,
@@ -169,13 +177,13 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the shut flaps span the door behind its jambs",
-        read: { type: "extent", parts: ["flapFrontLeft", "flapFrontRight"], along: "x" },
+        read: { type: "extent", parts: ["frontLeftFlap/flap", "frontRightFlap/flap"], along: "x" },
         equals: 1,
         within: 1e-6,
       },
       {
         name: "the back door stays open",
-        read: { type: "gap", from: ["flapBackLeft"], to: ["flapBackRight"] },
+        read: { type: "gap", from: ["backLeftFlap/flap"], to: ["backRightFlap/flap"] },
         equals: 1,
         within: 1e-6,
       },
@@ -191,11 +199,12 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "flower-stem-bends": {
     create: () =>
-      AutoMovieArchetypeFlower.create(
-        {
-          mass: 0.00213,
-        },
-        1,
+      asPartCase(
+        "case",
+        AutoMovieArchetypeFlower.part({
+          massKg: 0.00213,
+        }),
+        { seed: 1 },
       ),
     state: { stem: 30 },
     promises: [

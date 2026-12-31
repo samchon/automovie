@@ -1,5 +1,6 @@
 import { orient2d } from "../binary64/orient2d";
 import { orient3d } from "../binary64/orient3d";
+import { prepareCrossingShare } from "./prepareCrossingShare";
 
 /**
  * Where the edges of two triangles go through the other one.
@@ -15,6 +16,10 @@ import { orient3d } from "../binary64/orient3d";
  * all corners of a triangle lie off that plane on one side, or both triangles lie in one plane,
  * nothing else is asked, so faces that rest on each other cost three signs for each pair.
  *
+ * A share is the exact one rounded once, however flat the edge meets the plane. The size that
+ * comes with a sign serves the sign alone and measures nothing. Whole numbers are worked on only
+ * for an edge that goes through with both ends off the plane, and without `out` for none.
+ *
  * @reference C. Ericson, "Real-Time Collision Detection", 2005, section 5.3.6, a segment
  *   against a triangle by scalar triple products
  * @reference T. Möller, "A Fast Triangle-Triangle Intersection Test", Journal of Graphics
@@ -25,7 +30,8 @@ import { orient3d } from "../binary64/orient3d";
  * @param out Takes two numbers for each of the three edges of the first triangle, from each
  *   corner to the next one, and then for those of the second one: the share of the way at which
  *   it goes through, or -1 where it does not, and 1 where it comes out in front, -1 where it
- *   goes in behind, or 0.
+ *   goes in behind, or 0. Without it no share is worked out, and the first edge that goes
+ *   through ends the question.
  * @returns Whether any of them goes through.
  */
 export function crossTriangles(
@@ -33,12 +39,13 @@ export function crossTriangles(
   at: number,
   other: ArrayLike<number>,
   bt: number,
-  out: Float64Array,
+  out?: Float64Array,
 ): boolean {
-  for (let edge: number = 0; edge < 6; ++edge) {
-    out[2 * edge] = -1;
-    out[2 * edge + 1] = 0;
-  }
+  if (out !== undefined)
+    for (let edge: number = 0; edge < 6; ++edge) {
+      out[2 * edge] = -1;
+      out[2 * edge + 1] = 0;
+    }
   const a: number = sideOf(other, bt, one, at);
   const b: number = sideOf(other, bt, one, at + 3);
   const c: number = sideOf(other, bt, one, at + 6);
@@ -50,23 +57,29 @@ export function crossTriangles(
   const f: number = sideOf(one, at, other, bt + 6);
   if (areStrictlyAlike(d, e, f)) return false;
   let any: boolean = false;
-  function pass(edge: number, start: number, end: number): void {
-    if (start > 0 === end > 0) return;
+  let shareOf: ReturnType<typeof prepareCrossingShare> | undefined;
+  /** Note an edge that goes through, and tell whether that answers the whole question. */
+  function pass(edge: number, start: number, end: number): boolean {
+    if (start > 0 === end > 0) return false;
     const second: boolean = edge > 2;
     const points: ArrayLike<number> = second ? other : one;
     const from: number = (second ? bt : at) + 3 * (edge % 3);
     const to: number = (second ? bt : at) + 3 * ((edge + 1) % 3);
-    if (!goesBetween(points, from, to, second ? one : other, second ? at : bt)) return;
-    out[2 * edge] = Math.abs(start) / (Math.abs(start) + Math.abs(end));
+    if (!goesBetween(points, from, to, second ? one : other, second ? at : bt)) return false;
+    if (out === undefined) return true;
+    // An end in the plane is the place itself.
+    if (start === 0) out[2 * edge] = 0;
+    else if (end === 0) out[2 * edge] = 1;
+    else out[2 * edge] = (shareOf ??= prepareCrossingShare(one, at, other, bt))(edge);
     out[2 * edge + 1] = start > 0 ? 1 : -1;
     any = true;
+    return false;
   }
-  pass(0, a, b);
-  pass(1, b, c);
-  pass(2, c, a);
-  pass(3, d, e);
-  pass(4, e, f);
-  pass(5, f, d);
+  if (
+    pass(0, a, b) || pass(1, b, c) || pass(2, c, a) ||
+    pass(3, d, e) || pass(4, e, f) || pass(5, f, d)
+  )
+    return true;
   return any;
 }
 

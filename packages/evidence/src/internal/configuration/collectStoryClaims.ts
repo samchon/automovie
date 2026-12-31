@@ -10,6 +10,7 @@ import { BODY_ROOT } from "../manuscript/BODY_ROOT";
 import type { IStory } from "../manuscript/IStory";
 import type { IStoryLayer } from "../manuscript/IStoryLayer";
 import { createEvidenceFiles } from "../manuscript/createEvidenceFiles";
+import { applyRequireSatisfied } from "./applyRequireSatisfied";
 
 /**
  * Composes every claim of a story.
@@ -25,26 +26,33 @@ import { createEvidenceFiles } from "../manuscript/createEvidenceFiles";
 export function collectStoryClaims(
   story: IStory,
   own: readonly IEvidenceClaim[],
+  requireSatisfied: boolean = false,
 ): IEvidenceClaim[] {
+  const wrap = (list: readonly IEvidenceClaim[]): IEvidenceClaim[] =>
+    requireSatisfied ? applyRequireSatisfied(list) : [...list];
   const claims: IEvidenceClaim[] = [
-    ...story.layers
-      .flatMap((layer: IStoryLayer): IEvidenceClaim[] => [
-        ...createLayerClaims(story, layer),
-        ...createPopulationObligationClaims(story, layer),
-        createDiscoveryClaim(story, layer),
-      ])
-      .filter((claim: IEvidenceClaim): boolean =>
-        Array.isArray(claim.reference) ? claim.reference.length > 0 : true,
+    ...wrap([
+      ...story.layers
+        .flatMap((layer: IStoryLayer): IEvidenceClaim[] => [
+          ...createLayerClaims(story, layer),
+          ...createPopulationObligationClaims(story, layer),
+          createDiscoveryClaim(story, layer),
+        ])
+        .filter((claim: IEvidenceClaim): boolean =>
+          Array.isArray(claim.reference) ? claim.reference.length > 0 : true,
+        ),
+      ...story.layers
+        .map((layer: IStoryLayer) => createInstructionCoverageClaim(story, layer))
+        .filter((claim) => claim !== undefined),
+      ...story.layers.flatMap((layer: IStoryLayer): IEvidenceClaim[] =>
+        createOutlineClaims(story, layer),
       ),
-    ...story.layers
-      .map((layer: IStoryLayer) => createInstructionCoverageClaim(story, layer))
-      .filter((claim) => claim !== undefined),
-    ...story.layers.flatMap((layer: IStoryLayer): IEvidenceClaim[] =>
-      createOutlineClaims(story, layer),
-    ),
+    ]),
     ...own,
-    ...story.layers.flatMap((layer: IStoryLayer): IEvidenceClaim[] =>
-      createReviewClaims(story, layer),
+    ...wrap(
+      story.layers.flatMap((layer: IStoryLayer): IEvidenceClaim[] =>
+        createReviewClaims(story, layer),
+      ),
     ),
   ];
   return story.detached

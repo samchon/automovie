@@ -55,6 +55,27 @@ function draw(prepared: IAutoMovieResult<ISectionForm, IAutoMovieGeometryError, 
 }
 
 describe("meshSections", () => {
+  test("Prove crack free local surface refinement across a moving boundary", () => {
+    for (const count of [8, 16]) {
+      const at = (phase: number) => {
+        const radius = 0.1 * (1 + 4 * phase * (1 - phase));
+        const outline = round(count, () => radius, true);
+        const result = draw(prepareLoftForm(loft([[0, outline], [1, outline]]), DEVIATION));
+        assert.equal(result.points.length, 4 * count);
+        const area = count * radius * radius * Math.sin(2 * Math.PI / count) / 2;
+        assert.ok(Math.abs(result.volume - area) < 1e-12);
+        return result;
+      };
+      const open = at(0);
+      const closed = at(1);
+      const middle = at(0.5);
+      assert.deepEqual(open, closed);
+      assert.ok(middle.volume > 3 * Math.max(open.volume, closed.volume));
+      assert.deepEqual(at(0), open);
+      assert.deepEqual(at(0.5), middle);
+    }
+  });
+
   test("draws a beam of three flat sides and a star-shaped stem", () => {
     for (const [outline, area] of [
       [round(3, () => 0.1, true), (3 * Math.sqrt(3) * 0.1 ** 2) / 4],

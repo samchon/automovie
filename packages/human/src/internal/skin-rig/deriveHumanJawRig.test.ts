@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometrySolidQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -46,7 +46,7 @@ describe("deriveHumanJawRig", (): void => {
     assert.ok(Math.abs(1000 * channel(rig, "jawForward").incisorShift[0] - 7) < 1e-9);
     // The condyle of the near side keeps its place.
     const condyle: AutoMovieVector3Tuple = [0, 0.03, -0.049];
-    const moved: AutoMovieVector3Tuple = Q.rotate(left.rotation, condyle);
+    const moved: AutoMovieVector3Tuple = AutoMovieGeometrySolidQuaternion.rotate(left.rotation, condyle);
     close(moved.map((value, k): number => value + left.residual[k]!), condyle, 1e-12, "condyle");
   });
 
@@ -57,7 +57,7 @@ describe("deriveHumanJawRig", (): void => {
       const row = channel(one, sign < 0 ? "jawLeft" : "jawRight");
       assert.ok(Math.abs(1000 * row.incisorShift[2] - sign * 9) < 1e-9);
       const pivot: AutoMovieVector3Tuple = [0, 0, sign * 0.049];
-      close(Q.rotate(row.rotation, pivot).map((v, i) => v + row.residual[i]!), pivot, 1e-12, "fixed condyle");
+      close(AutoMovieGeometrySolidQuaternion.rotate(row.rotation, pivot).map((v, i) => v + row.residual[i]!), pivot, 1e-12, "fixed condyle");
     }
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const limited = deriveHumanJawRig({ ...mouth, teeth }, { ...LIMITS, mandibularLaterotrusion: 400 }, undefined, notes);
@@ -68,9 +68,9 @@ describe("deriveHumanJawRig", (): void => {
 
   test("splits each turn into the jaw's angles in the engine's order", (): void => {
     for (const { flexion, abduction, twist, rotation, channel: name } of rig.channels) {
-      const q: AutoMovieQuaternionTuple = Q.multiply(
-        Q.multiply(Q.fromAxisAngle([1, 0, 0], twist), Q.fromAxisAngle([0, -1, 0], abduction)),
-        Q.fromAxisAngle([0, 0, -1], flexion),
+      const q: AutoMovieQuaternionTuple = AutoMovieGeometrySolidQuaternion.multiply(
+        AutoMovieGeometrySolidQuaternion.multiply(AutoMovieGeometrySolidQuaternion.fromAxisAngle([1, 0, 0], twist), AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, -1, 0], abduction)),
+        AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, 0, -1], flexion),
       );
       const sign: number = q[3] * rotation[3] < 0 ? -1 : 1;
       close(q.map((x: number): number => sign * x), rotation, 1e-12, name);
@@ -94,7 +94,7 @@ describe("deriveHumanJawRig", (): void => {
     ] as const) {
       const jaw = deriveHumanJawRig(bare, LIMITS, [...pivot]);
       close(jaw.pivot, pivot, 0, "hinge");
-      close([Q.rotate(Q.fromAxisAngle([0, 0, -1], jaw.flexionLimit), [1, 0, 0])[0]], [cosine], 1e-9, "cosine");
+      close([AutoMovieGeometrySolidQuaternion.rotate(AutoMovieGeometrySolidQuaternion.fromAxisAngle([0, 0, -1], jaw.flexionLimit), [1, 0, 0])[0]], [cosine], 1e-9, "cosine");
     }
   });
 

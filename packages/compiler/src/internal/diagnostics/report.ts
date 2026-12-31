@@ -9,6 +9,7 @@ import type { IMember } from "../records/inputs/IMember";
 import type { ISelection } from "../records/inputs/ISelection";
 import { collectionKey } from "../records/inputs/collectionKey";
 import { rootKey } from "../records/inputs/rootKey";
+import type { publicationCopies } from "../records/publicationCopies";
 import type { ICursor } from "./ICursor";
 import type { IDeclared } from "./IDeclared";
 import { advance } from "./advance";
@@ -25,16 +26,19 @@ export function report<Value, Kind extends string, Fallback>(
   forest: IDeclared,
   site: IAutoMovieCompilerRequest.ISite,
   result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>,
+  admitted?: Pick<IMember, "type" | "id"> | null,
+  publication?: ReturnType<typeof publicationCopies>,
 ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind>, Fallback> {
   if (result.success && !result.warnings) return result;
   const selection: ISelection = {};
+  const local = admitted === undefined ? site.local : admitted;
   const address: IAutoMovieCompilerRequest.ISite["selection"] = site.selection
-    ?? (site.local && { target: site.local.type, id: site.local.id });
+    ?? (local ? { target: local.type, id: local.id } : undefined);
   const member: IMember | undefined = address && forest.collections
     .get(collectionKey(address.target, address.scope))?.members.get(address.id);
   const root: ICursor["root"] = member &&
     forest.roots.get(rootKey(forest.kinds, member.scope[0] ?? member));
-  const origin: ICursor = {
+  const selected: ICursor = {
     root,
     data: member?.data,
     scope: member ? [...member.scope, { type: member.type, id: member.id }] : [],
@@ -42,17 +46,25 @@ export function report<Value, Kind extends string, Fallback>(
     segments: site.segments ?? [],
     iterations: site.iterations ?? [],
   };
+  const origin: ICursor = site.sourcePath?.length
+    ? advance(forest, selected, [], selection, undefined, site.sourcePath, publication?.trial)
+    : selected;
+  // Ordinals only affect publication. Keep the public path and cached finding unchanged.
+  let ordered: Map<IAutoMovieCompilerFinding, IAutoMovieCompilerFinding> | undefined;
+  function compare(a: IAutoMovieCompilerFinding, b: IAutoMovieCompilerFinding): number {
+    publication?.trial.debit("operations");
+    return orderFindings(ordered?.get(a) ?? a, ordered?.get(b) ?? b);
+  }
   function locate<K extends string>(
     input: IAutoMovieCompilerRegistry.IRelative<K>, parent: ICursor,
   ): IAutoMovieCompilerFinding<K> {
+    publication?.trial.debit("operations");
     const { via, causes, ...relative } = input;
     let cursor: ICursor = parent;
-    for (const hop of via ??
-      [])
-      cursor =
-      advance(forest, cursor, hop.segments, selection, hop.iteration);
-    const at: ICursor = advance(forest, cursor, input.segments, selection);
-    return {
+    for (const hop of via ?? [])
+      cursor = advance(forest, cursor, hop.segments, selection, hop.iteration, hop.sourcePath, publication?.trial);
+    const at: ICursor = advance(forest, cursor, input.segments, selection, undefined, input.segments, publication?.trial);
+    const result: IAutoMovieCompilerFinding<K> = {
       ...relative,
       path: renderPath(at.segments),
       segments: at.segments,
@@ -61,15 +73,19 @@ export function report<Value, Kind extends string, Fallback>(
       value: input.value === null && input.segments.length && at.data !== undefined
         ? at.data
         : input.value,
-      ...(causes && { causes: causes.map((cause) => locate(cause, cursor)).sort(orderFindings) }),
+      ...(causes && { causes: causes.map((cause) => locate(cause, cursor)).sort(compare) }),
     };
+    if (at.ordinal !== undefined)
+      (ordered ??= new Map()).set(result, {
+        ...result, segments: [...at.segments.slice(0, -1), at.ordinal],
+      });
+    return result;
   }
   function publish(
     items: readonly IAutoMovieCompilerRegistry.IRelative<Kind>[],
   ): IAutoMovieCompilerFinding<Kind>[] {
-    return structuredClone(
-      items.map((item) => locate(item, origin)).sort(orderFindings),
-    );
+    const located = items.map((item) => locate(item, origin)).sort(compare);
+    return publication ? publication.clone(located) : structuredClone(located);
   }
   const warnings: readonly IAutoMovieCompilerFinding<Kind>[] | undefined = result.warnings &&
     publish(result.warnings);

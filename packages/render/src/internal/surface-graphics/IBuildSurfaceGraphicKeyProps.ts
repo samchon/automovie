@@ -2,13 +2,15 @@ import type {
   IAutoMovieFont,
   IAutoMovieSurfaceGraphic,
   IAutoMovieSurfaceGraphicLayerFeed,
+  IAutoMovieSurfaceGraphicLayerFootage,
+  IAutoMovieSurfaceGraphicLayerShot,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
 import type { ISurfaceGraphicSheet } from "./ISurfaceGraphicSheet";
-import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
-import type { ISurfaceOutlinePoint } from "./ISurfaceOutlinePoint";
+import type { ISurfaceClip } from "./ISurfaceClip";
+import type { shareText } from "./shareText";
 
 /** What one surface graphic key is built from and where its meshes go. */
 export interface IBuildSurfaceGraphicKeyProps {
@@ -34,13 +36,13 @@ export interface IBuildSurfaceGraphicKeyProps {
    * The surface's outline in the frame's XZ plane, metres; absent, the whole
    * face rectangle.
    */
-  outline?: readonly ISurfaceOutlinePoint[];
+  outline?: ISurfaceClip;
 
   /** The drawn surface under the face; absent, the face is a plane of its own. */
-  relief?: readonly ISurfaceOutlineCell[];
+  relief?: ISurfaceClip;
 
   /** Additional matching crowd batches carrying the same face. */
-  extraReliefs?: readonly (readonly ISurfaceOutlineCell[])[];
+  extraReliefs?: readonly ISurfaceClip[];
 
   /** World matrix of the graphic root at rest, for GPU-carried overlays. */
   rootWorld?: THREE.Matrix4;
@@ -64,6 +66,9 @@ export interface IBuildSurfaceGraphicKeyProps {
    */
   families?: ReadonlyMap<string, string>;
 
+  /** The text that the keys of a mount share; absent, each layer prepares its own. */
+  text?: ReturnType<typeof shareText>;
+
   /**
    * The colour texture of a feed layer's own render target.
    */
@@ -74,6 +79,33 @@ export interface IBuildSurfaceGraphicKeyProps {
    * in layer order.
    */
   feeds?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][];
+
+  /**
+   * The colour texture of a shot screen layer's own render target.
+   */
+  shot?: (
+    layer: IAutoMovieSurfaceGraphicLayerShot,
+    layerIndex: number,
+  ) => THREE.Texture;
+
+  /**
+   * Receives each shot screen layer's mounted meshes, in layer order.
+   */
+  shots?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][];
+
+  /**
+   * Initial texture (usually null before first visible frame decode) for a
+   * moving-footage screen layer.
+   */
+  footage?: (
+    layer: IAutoMovieSurfaceGraphicLayerFootage,
+    layerIndex: number,
+  ) => THREE.Texture | null;
+
+  /**
+   * Receives each moving-footage screen layer's mounted meshes, in layer order.
+   */
+  footages?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][];
 
   /**
    * Receives every geometry, material and text picture made.

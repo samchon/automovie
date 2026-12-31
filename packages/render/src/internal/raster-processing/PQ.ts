@@ -15,16 +15,28 @@ const C3: number = (2392 / 4096) * 32;
  */
 export const PQ: Readonly<{
   /** Light of a value. */
-  decode: (value: number) => number;
+  decode: (
+    value: number,
+    pow?: (base: number, exp: number) => number,
+  ) => number;
   /** Value of a light. */
-  encode: (light: number) => number;
+  encode: (
+    light: number,
+    pow?: (base: number, exp: number) => number,
+  ) => number;
 }> = {
-  decode: (value: number): number => {
-    const root: number = AutoMovieGeometryMath.pow(value, 1 / M2);
-    return 10_000 * AutoMovieGeometryMath.pow(Math.max(root - C1, 0) / (C2 - C3 * root), 1 / M1);
+  decode: (
+    value: number,
+    pow: (base: number, exp: number) => number = AutoMovieGeometryMath.pow,
+  ): number => {
+    const root: number = pow(value, 1 / M2);
+    return 10_000 * pow(Math.max(root - C1, 0) / (C2 - C3 * root), 1 / M1);
   },
-  encode: (light: number): number => {
-    const power: number = AutoMovieGeometryMath.pow(light / 10_000, M1);
-    return AutoMovieGeometryMath.pow((C1 + C2 * power) / (1 + C3 * power), M2);
+  encode: (
+    light: number,
+    pow: (base: number, exp: number) => number = AutoMovieGeometryMath.pow,
+  ): number => {
+    const power: number = pow(light / 10_000, M1);
+    return pow((C1 + C2 * power) / (1 + C3 * power), M2);
   },
 };

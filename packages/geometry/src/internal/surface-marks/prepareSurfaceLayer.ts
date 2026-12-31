@@ -6,33 +6,34 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySurfaceLayer } from "../../space/AutoMovieGeometrySurfaceLayer";
-import {
-  cosBinary64,
-  powBinary64,
-  tanBinary64,
-} from "../binary64/binary64Operations";
+import { atanBinary64, cosBinary64, tanBinary64 } from "../binary64/binary64Operations";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { addScaled } from "../vectors/vector3/addScaled";
+import { searchSorted } from "../sorted-search/searchSorted";
 import { distance } from "../vectors/vector3/distance";
 import { dot } from "../vectors/vector3/dot";
 import { subtract } from "../vectors/vector3/subtract";
+import { VISUAL_APPROXIMATION_POLICY } from "../visual-tolerance/VISUAL_APPROXIMATION_POLICY";
 import { EDGES_ACROSS } from "./EDGES_ACROSS";
 import type { ICorners } from "./ICorners";
 import type { INearSolid } from "./INearSolid";
 import type { ISpan } from "./ISpan";
-import { depthAlong } from "./depthAlong";
+import { clearAlong } from "./clearAlong";
 import { divideNear } from "./divideNear";
 import { holdsPoint } from "./holdsPoint";
 import { joinSpans } from "./joinSpans";
 import { listNearSolids } from "./listNearSolids";
 import { measureCorners } from "./measureCorners";
+import { prepareSteepness } from "./prepareSteepness";
+import { prepareSurfaceClock } from "./prepareSurfaceClock";
 import { prepareCorners } from "./prepareCorners";
 import { readCorner } from "./readCorner";
 import { spanPoints } from "./spanPoints";
+import { spreadMatter } from "./spreadMatter";
 import { weldSurface } from "./weldSurface";
 
 /** Work out the depth of the matter over each corner row by row. */
@@ -51,6 +52,20 @@ export function prepareSurfaceLayer({
   IAutoMovieGeometryError,
   AutoMovieGeometrySurfaceLayer.IPrepared
 > {
+  // With nothing to lay or press there are no affected faces. Keep the
+  // ordinary path for presses, whose invalid solids still require findings.
+  if (patches.length === 0 && lays.length === 0 && presses.length === 0)
+    return {
+      success: true,
+      value: {
+        positions: new Float64Array(0),
+        normals: new Float64Array(0),
+        indices: new Uint32Array(0),
+        read: () => new Float32Array(0),
+        laid: 0,
+        taken: 0,
+      },
+    };
   const errors: IAutoMovieGeometryError[] = [];
   const welded: ReturnType<typeof weldSurface> = weldSurface(
     positions,
@@ -60,7 +75,25 @@ export function prepareSurfaceLayer({
     ? tanBinary64(repose * DEG2RAD)
     : Infinity;
   const least: number = cosBinary64(repose * DEG2RAD);
-  const spreads: readonly number[] = lays.map((lay) => spreadOf(lay, slope));
+  let nearest: ReturnType<typeof prepareNearestSurfacePoint> | undefined;
+  /** The point of the surface that receives what comes from a place, which can be above it. */
+  function receiving(place: IAutoMovieVector3): IAutoMovieVector3 {
+    nearest ??= prepareNearestSurfacePoint(welded.positions, welded.indices);
+    const hit = nearest([place.x, place.y, place.z]);
+    return hit
+      ? { x: hit.point[0]!, y: hit.point[1]!, z: hit.point[2]! }
+      : place;
+  }
+  const covered: readonly ({ readonly place: IAutoMovieVector3; readonly radius: number } | null)[] =
+    patches.map(({ within }) => within && { place: receiving(within.place), radius: within.radius });
+  const landings: readonly (readonly (IAutoMovieVector3 | null)[])[] = lays.map(({ places, volumes }) =>
+    places.map((place, row) => (place && volumes[row]! > 0 ? receiving(place) : null)));
+  // The rims of the patches and the widths of the tracks share one repose.
+  const { rims, radii: spreads }: ReturnType<typeof spreadMatter> = spreadMatter({
+    slope,
+    patches: covered.map((round, i) => (patches[i]!.depth > 0 ? round : null)),
+    lays: lays.map(({ volumes, radius }, i) => ({ places: landings[i]!, volumes, radius })),
+  });
 
   // Matter stands above the surface, so what passes over it is looked for that much farther out.
   const whole: ISpan = spanPoints(welded.positions);
@@ -72,33 +105,26 @@ export function prepareSurfaceLayer({
       least: whole.least.map((value) => value - reach),
       most: whole.most.map((value) => value + reach),
     },
+    reach,
     (error) => void errors.push(error),
   );
   // Refine the receiving surface even when the source is above it.
-  const nearest = lays.length || patches.some(({ within }) => within)
-    ? prepareNearestSurfacePoint(welded.positions, welded.indices)
-    : undefined;
-  function receiving(place: IAutoMovieVector3): IAutoMovieVector3 {
-    const hit = nearest?.([place.x, place.y, place.z]);
-    return hit
-      ? { x: hit.point[0]!, y: hit.point[1]!, z: hit.point[2]! }
-      : place;
-  }
-  const divided: ReturnType<typeof divideNear> = divideNear(
-    welded.positions,
-    welded.indices,
-    joinSpans([
-      ...near.map(({ span, size }) => ({
-        span: { least: span.least.map((value) => value - reach), most: span.most.map((
-          value,
-        ) => value + reach) },
-        size,
-      })),
-      ...patches.flatMap(({ within }) => (within ? [around(receiving(within.place), within.radius)] : [])),
-      ...lays.flatMap(({ places, volumes }, i) =>
-        places.flatMap((place, row) => (place && volumes[row]! > 0 ? [around(receiving(place), spreads[i]!)] : []))),
-    ]),
-  );
+  const spans = joinSpans([
+    ...near.map(({ span, size, thin }) => ({
+      span: {
+        least: span.least.map((value) => value - reach),
+        most: span.most.map((value) => value + reach),
+      },
+      size,
+      thin,
+    })),
+    ...covered.flatMap((round) => (round ? [around(round.place, round.radius)] : [])),
+    ...landings.flatMap((places, i) =>
+      places.flatMap((place) => (place ? [around(place, spreads[i]!)] : []))),
+  ]);
+  const divided = spans.length === 0
+    ? { ...welded, whole: true }
+    : divideNear(welded.positions, welded.indices, spans);
   if (!divided.whole)
     errors.push(missGeometry("surface", "The surface has too many triangles, so the matter over it is drawn coarser than what passes.", {
       path: "$input.presses", value: divided.indices.length / 3, expected: "Fewer places at which matter is laid or taken off",
@@ -116,75 +142,141 @@ export function prepareSurfaceLayer({
   const outward: readonly IAutoMovieVector3[] = at.map((_, corner) =>
     readCorner(normals, corner),
   );
-  const found: ICorners = prepareCorners(divided.positions);
+  let index: ICorners | undefined;
+  function cornersNear(): ICorners {
+    if (index === undefined) index = prepareCorners(divided.positions);
+    return index;
+  }
 
+  /** Depth over each corner before the share that left by itself since, metres. */
   const depths: Float64Array = new Float64Array(count);
+  /** The share of `depths` that has not left by itself. */
+  let stays: number = 1;
+  /** Corners at which the matter ends in a step, because a solid cut it or because the face bears none. */
+  const broken: Uint8Array = new Uint8Array(count);
   let laid: number = 0;
   let taken: number = 0;
-  for (const { depth, within } of patches) {
+  for (const [i, { depth, within }] of patches.entries()) {
     if (!within) {
-      for (let corner: number = 0; corner < count; ++corner) {
-        if (slope < Infinity && dot(outward[corner]!, up) < least) continue;
-        depths[corner] = depths[corner]! + depth;
-      }
+      for (let corner: number = 0; corner < count; ++corner)
+        if (bears(corner)) depths[corner] = depths[corner]! + depth;
       continue;
     }
     if (count === 0) continue;
     const middle: number = nearestTo(within.place);
     // Bounded circular patches only affect corners within `within.radius` of `at[middle]`.
-    found.within(pointSpan(at[middle]!), within.radius, (corner) => {
-      if (slope < Infinity && dot(outward[corner]!, up) < least) return;
+    cornersNear().within(pointSpan(at[middle]!), within.radius, (corner) => {
+      if (!bears(corner)) return;
       const inside: number = within.radius - awayFrom(middle, corner);
       if (inside > 0)
-        depths[corner] = depths[corner]! + Math.min(depth, inside * slope);
+        depths[corner] = depths[corner]! + Math.min(depth, inside * rims[i]!);
     });
   }
 
-  const rows: INearSolid[][] = seconds.map(() => []);
-  for (const one of near) rows[one.row]?.push(one);
+  interface IRow {
+    readonly solids: INearSolid[];
+    readonly deposits: [IAutoMovieVector3, number, number][];
+  }
+  const rows: Map<number, IRow> = new Map();
+  function rowAt(row: number): IRow | undefined {
+    if (row < 0 || row >= seconds.length || !Number.isInteger(row)) return undefined;
+    let entry: IRow | undefined = rows.get(row);
+    if (entry === undefined) {
+      entry = { solids: [], deposits: [] };
+      rows.set(row, entry);
+    }
+    return entry;
+  }
+  if (patches.length > 0) rowAt(0);
+  for (const one of near) rowAt(one.row)?.solids.push(one);
+  for (const [i, { places, volumes, offset = 0 }] of lays.entries())
+    for (const [local, place] of places.entries()) {
+      const volume: number = volumes[local]!;
+      if (place && volume > 0)
+        rowAt(offset + local)?.deposits.push([place, volume, spreads[i]!]);
+    }
+  for (let row: number = 0; row < leaves.length && row < seconds.length; ++row)
+    if (leaves[row]! > 0) rowAt(row);
   /** The rows at which the depth over a corner is another one than before. */
   const tracks: (readonly [row: number, depth: number])[][] = at.map(() => []);
-  /** Corners whose depth may have changed since the last row. Those of the patches come first. */
+  /** Corners whose entry in `depths` may have changed since the last row. Those of the patches come first. */
   const changed: Set<number> = new Set();
-  /** No matter stood higher until now. */
+  /** No entry in `depths` was greater until now. */
   let highest: number = 0;
+  /** Cubic metres of all entries in `depths`. */
+  let total: number = 0;
   for (let corner: number = 0; corner < count; ++corner) {
     if (depths[corner] === 0) continue;
     changed.add(corner);
     highest = Math.max(highest, depths[corner]!);
+    total += depths[corner]! * areas[corner]!;
   }
-  for (const [row, solids] of rows.entries()) {
-    for (const [i, { places, volumes }] of lays.entries()) {
-      const place: IAutoMovieVector3 | null = places[row] ?? null;
-      if (place && volumes[row]! > 0 && count > 0)
-        lay(place, volumes[row]!, spreads[i]!);
+
+  /** The rows at which matter left by itself, and what stays of `depths` from each of them on. */
+  const thinRows: number[] = [];
+  const thinShares: number[] = [];
+  /** What is known below each solid that rests, by its box. */
+  const rests: Map<ISpan, IRest> = new Map();
+  for (const [i, { span }] of near.entries())
+    if (near[i + 1]?.span === span && !rests.has(span)) rests.set(span, { clear: new Map(), lays: -1 });
+  /** Number of deposits until now. Only they raise a depth. */
+  let deposited: number = 0;
+  const heaped: boolean = lays.length > 0 || patches.some(({ within }) => within !== null);
+  /** Rise over run that heaps may show along an edge. */
+  const allowed: number = heaped && repose + UNEVEN < STICKS
+    ? tanBinary64((repose + UNEVEN) * DEG2RAD)
+    : Infinity;
+  /** The square of what they do show. */
+  let steepest: number = 0;
+  let steepness: ReturnType<typeof prepareSteepness> | undefined;
+  for (const row of [...rows.keys()].sort((a, b) => a - b)) {
+    const { solids, deposits } = rows.get(row)!;
+    if (count > 0)
+      for (const [place, volume, spread] of deposits)
+        lay(place, volume, spread);
+    if (allowed < Infinity && changed.size > 0) {
+      steepness ??= prepareSteepness(divided.positions, divided.indices, broken);
+      steepest = Math.max(steepest, steepness(depths, changed) * stays * stays);
     }
     for (const { body, place, span } of solids) {
+      if (highest === 0) break;
+      const rest: IRest | undefined = rests.get(span);
+      // What a resting solid left stays clear of it until more is laid.
+      if (rest?.lays === deposited) continue;
       const back: IAutoMovieQuaternion = inverse(place.rotation);
-      found.within(span, highest, (corner, point) => {
-        const depth: number = depths[corner]!;
+      cornersNear().within(span, highest * stays, (corner, point) => {
+        const depth: number = depths[corner]! * stays;
         if (depth === 0 || !holdsPoint(span, point, depth)) return;
-        const off: number = depthAlong(
+        const normal: IAutoMovieVector3 = outward[corner]!;
+        const clear: number = rest?.clear.get(corner) ?? clearAlong(
           body,
-          rotateVector(
-            back,
-            subtract(addScaled(point, outward[corner]!, depth), place.position),
-          ),
-          rotateVector(back, outward[corner]!),
-          depth,
+          rotateVector(back, subtract(point, place.position)),
+          rotateVector(back, normal),
         );
-        if (off === 0) return;
-        depths[corner] = depth - off;
-        taken += off * areas[corner]!;
+        rest?.clear.set(corner, clear);
+        if (depth <= clear) return;
+        const off: number = (depth - clear) * areas[corner]!;
+        depths[corner] = clear / stays;
+        broken[corner] = 1;
+        taken += off;
+        total = Math.max(0, total - off / stays);
         changed.add(corner);
       });
+      if (rest !== undefined) rest.lays = deposited;
     }
-    if (leaves[row]! > 0) leave(leaves[row]!);
+    if (leaves[row]! > 0) leave(row, leaves[row]!);
     for (const corner of changed)
       if ((tracks[corner]!.at(-1)?.[1] ??
         0) !== depths[corner]!)
         tracks[corner]!.push([row, depths[corner]!]);
     changed.clear();
+  }
+  if (Math.sqrt(steepest) > allowed) {
+    const slopes: number = atanBinary64(Math.sqrt(steepest)) * RAD2DEG;
+    errors.push(missGeometry("surface", `The matter stands up to ${slopes.toFixed(1)} degrees steep between the corners of the surface, above its repose of ${repose} degrees.`, {
+      path: "$input.repose", value: slopes, expected: `At most ${UNEVEN} degrees above the repose`,
+      fix: "Divide the surface more evenly, or lay the matter farther from its border and from other matter.",
+    }));
   }
 
   // Only the triangles that ever bear matter are kept.
@@ -207,12 +299,13 @@ export function prepareSurfaceLayer({
     }
   }
 
-  // Split corners into static (constant depth from row 0 onward) and dynamic
-  // (changing across rows) so `read(second)` copies `base` and only updates dynamic corners.
+  // Split corners into static (one entry from row 0 onward) and dynamic (changing across rows), so
+  // `read(second)` takes `base` as it is and only searches the rows of dynamic corners.
   const cornerCount: number = corners.length;
-  const baseDepths: Float32Array = new Float32Array(cornerCount);
+  const baseDepths: Float64Array = new Float64Array(cornerCount);
+  const changes: Set<number> = new Set(thinRows);
   const dynamicSlots: number[] = [];
-  const dynamicRows: Int32Array[] = [];
+  const dynamicRows: Uint32Array[] = [];
   const dynamicValues: Float64Array[] = [];
   for (let slot: number = 0; slot < cornerCount; ++slot) {
     const track: readonly (readonly [number, number])[] = tracks[corners[slot]!]!;
@@ -222,41 +315,40 @@ export function prepareSurfaceLayer({
       continue;
     }
     dynamicSlots.push(slot);
-    const tRows: Int32Array = new Int32Array(track.length);
+    const tRows: Uint32Array = new Uint32Array(track.length);
     const tVals: Float64Array = new Float64Array(track.length);
     for (let k: number = 0; k < track.length; ++k) {
       tRows[k] = track[k]![0];
+      changes.add(tRows[k]!);
       tVals[k] = track[k]![1];
     }
     dynamicRows.push(tRows);
     dynamicValues.push(tVals);
   }
   const dynamicSlotArray: Int32Array = Int32Array.from(dynamicSlots);
-  const secondCount: number = seconds.length;
+  const clock = prepareSurfaceClock(seconds, changes, false);
 
   const value: AutoMovieGeometrySurfaceLayer.IPrepared = {
     positions: Float64Array.from(corners.flatMap((corner) => [at[corner]!.x, at[corner]!.y, at[corner]!.z])),
     normals: Float64Array.from(corners.flatMap((corner) => [outward[corner]!.x, outward[corner]!.y, outward[corner]!.z])),
     indices: Uint32Array.from(kept),
     read: (second) => {
-      const out: Float32Array = baseDepths.slice();
-      if (dynamicSlotArray.length === 0 || secondCount === 0) return out;
-      const next: number = upperBound(seconds, second);
-      const row: number = next >= secondCount ? secondCount - 1 : Math.max(0, next - 1);
-      const share: number =
-        next <= 0 || next >= secondCount
-          ? 0
-          : (second - seconds[row]!) / (seconds[next]! - seconds[row]!);
-      const oneMinusShare: number = 1 - share;
+      const out: Float32Array = new Float32Array(baseDepths);
+      if (changes.size === 0) return out;
+      const { row, share } = clock(second);
+      const before: number = staysAt(row);
+      const after: number = share > 0 ? staysAt(row + 1) : before;
+      const even: number = between(before, after, share);
+      if (even !== 1)
+        for (let slot: number = 0; slot < cornerCount; ++slot)
+          out[slot] = baseDepths[slot]! * even;
       for (let d: number = 0; d < dynamicSlotArray.length; ++d) {
-        const tRows: Int32Array = dynamicRows[d]!;
+        const tRows: Uint32Array = dynamicRows[d]!;
         const tVals: Float64Array = dynamicValues[d]!;
-        const last: number = lastAtTyped(tRows, row);
+        const last: number = searchSorted(tRows, row, "right") - 1;
         const now: number = last < 0 ? 0 : tVals[last]!;
-        out[dynamicSlotArray[d]!] =
-          share > 0 && last + 1 < tRows.length && tRows[last + 1] === row + 1
-            ? oneMinusShare * now + share * tVals[last + 1]!
-            : now;
+        const next: number = share > 0 && tRows[last + 1] === row + 1 ? tVals[last + 1]! : now;
+        out[dynamicSlotArray[d]!] = between(now * before, next * after, share);
       }
       return out;
     },
@@ -272,7 +364,7 @@ export function prepareSurfaceLayer({
     const middle: number = nearestTo(place);
     const weights: Map<number, number> = new Map();
     let held: number = 0;
-    found.within(pointSpan(at[middle]!), radius, (corner) => {
+    cornersNear().within(pointSpan(at[middle]!), radius, (corner) => {
       const share: number = awayFrom(middle, corner) / radius;
       const weight: number = 1 - share * share;
       if (!(weight > 0)) return;
@@ -281,31 +373,53 @@ export function prepareSurfaceLayer({
     });
     if (!(held > 0)) return;
     laid += volume;
+    ++deposited;
+    total += volume / stays;
     for (const [corner, weight] of weights) {
-      depths[corner] = depths[corner]! + (volume * weight) / held;
+      depths[corner] = depths[corner]! + (volume * weight) / held / stays;
       highest = Math.max(highest, depths[corner]!);
       changed.add(corner);
     }
   }
 
-  /** Thin the matter everywhere by the share that leaves. */
-  function leave(volume: number): void {
-    const held: number = depths.reduce(
-      (sum, depth, corner) => sum + depth * areas[corner]!,
-      0,
-    );
-    if (!(held > 0)) return;
+  /** Thin the matter everywhere by the share that leaves. One factor stands for all corners. */
+  function leave(row: number, volume: number): void {
+    const held: number = total * stays;
+    if (held === 0) return;
     const share: number = Math.min(1, volume / held);
     taken += share * held;
-    for (let corner: number = 0; corner < count; ++corner) {
-      if (depths[corner] === 0) continue;
-      depths[corner] = depths[corner]! * (1 - share);
-      changed.add(corner);
+    stays *= 1 - share;
+    if (stays < FAINT) {
+      // Later matter could not be stated before a share of nearly nothing, so the corners take it over.
+      for (let corner: number = 0; corner < count; ++corner) {
+        if (depths[corner] === 0) continue;
+        depths[corner] = depths[corner]! * stays;
+        changed.add(corner);
+      }
+      highest *= stays;
+      total *= stays;
+      stays = 1;
     }
+    thinRows.push(row);
+    thinShares.push(stays);
+  }
+
+  /** What stays of the entries in `depths` at a row. */
+  function staysAt(row: number): number {
+    const last: number = searchSorted(thinRows, row, "right") - 1;
+    return last < 0 ? 1 : thinShares[last]!;
+  }
+
+  /** Whether a face is level enough for a patch. The matter ends in a step where it is not. */
+  function bears(corner: number): boolean {
+    if (slope === Infinity || dot(outward[corner]!, up) >= least) return true;
+    broken[corner] = 1;
+    return false;
   }
 
   /** The corner nearest to a place, the first one of several. */
   function nearestTo(place: IAutoMovieVector3): number {
+    const found: ICorners = cornersNear();
     let best: number = 0;
     let least: number = Infinity;
     // The box doubles until it holds a corner that lies no farther than its sides.
@@ -330,64 +444,28 @@ export function prepareSurfaceLayer({
 const STICKS: number = 90;
 
 /**
- * How wide matter lies in a track, so that no heap in it is steeper than its repose.
+ * Degrees by which a heap may stand steeper along an edge, as any other turn may miss.
  *
- * A cap with the depth `peak * (1 - r^2 / R^2)` holds `peak * PI * R^2 / 2` and is steepest at its rim, with
- * the slope `2 * peak / R`. The fullest place of the track is what lands within one radius of it.
+ * The sum over the corners is the volume of the drawn cap. On right triangles whose longest edge is a third
+ * of its radius that is less than the true one by at most 1/81, which steepens a lone deposit by 0.36 degrees.
  */
-function spreadOf(
-  { places, volumes, radius }: AutoMovieGeometrySurfaceLayer.ILay,
-  slope: number,
-): number {
-  if (slope === Infinity) return radius;
-  const landed: readonly (readonly [IAutoMovieVector3, number])[] = places.flatMap((
-    place,
-    row,
-  ) =>
-    (place && volumes[row]! > 0 ? [[place, volumes[row]!] as const] : []));
-  let fullest: number = 0;
-  if (landed.length <= 16 || !(radius > 0)) {
-    for (let i: number = 0; i < landed.length; ++i) {
-      const middle: IAutoMovieVector3 = landed[i]![0];
-      let sum: number = 0;
-      for (let j: number = 0; j < landed.length; ++j) {
-        if (distance(landed[j]![0], middle) <= radius) sum += landed[j]![1];
-      }
-      if (sum > fullest) fullest = sum;
-    }
-  } else {
-    const cells: Map<string, (readonly [IAutoMovieVector3, number])[]> = new Map();
-    for (let i: number = 0; i < landed.length; ++i) {
-      const entry = landed[i]!;
-      const p: IAutoMovieVector3 = entry[0];
-      const key: string = `${Math.floor(p.x / radius)},${Math.floor(p.y / radius)},${Math.floor(p.z / radius)}`;
-      const bucket = cells.get(key);
-      if (bucket !== undefined) bucket.push(entry);
-      else cells.set(key, [entry]);
-    }
-    for (let i: number = 0; i < landed.length; ++i) {
-      const middle: IAutoMovieVector3 = landed[i]![0];
-      const cx: number = Math.floor(middle.x / radius);
-      const cy: number = Math.floor(middle.y / radius);
-      const cz: number = Math.floor(middle.z / radius);
-      let sum: number = 0;
-      for (let dx: number = -1; dx <= 1; ++dx)
-        for (let dy: number = -1; dy <= 1; ++dy)
-          for (let dz: number = -1; dz <= 1; ++dz) {
-            const bucket = cells.get(`${cx + dx},${cy + dy},${cz + dz}`);
-            if (bucket === undefined) continue;
-            for (let j: number = 0; j < bucket.length; ++j) {
-              if (distance(bucket[j]![0], middle) <= radius)
-                sum += bucket[j]![1];
-            }
-          }
-      if (sum > fullest) fullest = sum;
-    }
-  }
-  return Math.max(
-    radius,
-    powBinary64((4 * fullest) / (Math.PI * slope), 1 / 3),
-  );
+const UNEVEN: number = VISUAL_APPROXIMATION_POLICY.maxRotationDegrees;
+
+/** What stays below this share is written to the corners, far above the least normal number. */
+const FAINT: number = 1e-100;
+
+/** What a solid that rests leaves free. */
+interface IRest {
+  /** Greatest depth of each corner that stays clear of the solid, metres. */
+  readonly clear: Map<number, number>;
+
+  /** Number of deposits when it last took matter off. */
+  lays: number;
+}
+
+/** The number at a share of the way between two. */
+function between(from: number, to: number, share: number): number {
+  return from === to ? from : (1 - share) * from + share * to;
 }
 
 /** The depth in the middle of a round cap. */
@@ -416,28 +494,4 @@ function around(
     },
     size: 2 * radius / EDGES_ACROSS,
   };
-}
-
-/** First index in sorted `values` strictly greater than `target`, or `values.length`. */
-function upperBound(values: readonly number[], target: number): number {
-  let lo: number = 0;
-  let hi: number = values.length;
-  while (lo < hi) {
-    const mid: number = (lo + hi) >> 1;
-    if (values[mid]! <= target) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
-
-/** Number of the last entry of a sorted row array up to `row`, `-1` before the first one. */
-function lastAtTyped(rows: Int32Array, row: number): number {
-  let low: number = 0;
-  let high: number = rows.length;
-  while (low < high) {
-    const middle: number = (low + high) >> 1;
-    if (rows[middle]! <= row) low = middle + 1;
-    else high = middle;
-  }
-  return low - 1;
 }

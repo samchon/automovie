@@ -1,4 +1,4 @@
-import type { AutoMovieGeometrySpatialSearchOperations as Search } from "@automovie/geometry";
+import type { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 
 import type { ILooseSides } from "./ILooseSides";
 import { passesSheet } from "./passesSheet";
@@ -19,7 +19,7 @@ import { passesSheet } from "./passesSheet";
  * @param kept What the pair remembers, or `null`.
  */
 export function readSides(
-  sheet: Search.IRayHierarchy,
+  sheet: AutoMovieGeometrySpatialSearchOperations.IRayHierarchy,
   places: readonly (readonly [number, number, number])[],
   aways: readonly number[],
   kept: ILooseSides.IKept | null,

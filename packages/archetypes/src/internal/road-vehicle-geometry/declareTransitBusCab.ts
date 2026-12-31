@@ -7,7 +7,10 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import type { AutoMovieArchetypeTransitBus } from "../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { larger } from "../authored-measures/larger";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
@@ -28,18 +31,18 @@ export function declareTransitBusCab(
   bus: ITransitBusPlan,
   cab: AutoMovieArchetypeTransitBus.ICab,
 ): Readonly<{
-  parts: readonly IAutoMovieModelElement[];
+  parts: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never>[];
   fits: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, never>[];
-  connections: readonly IAutoMovieModelConnection[];
-  joints: readonly IAutoMovieModelJoint<Affordance>[];
-  sites: readonly IAutoMovieModelSite<Affordance>[];
+  connections: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, never>[];
+  joints: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, never>[];
+  sites: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Affordance>, never>[];
 }> {
   const { platform, wheel, seat, across, pedals } = cab;
   const { dark, driver: look } = bus;
-  const top: number = bus.floor + platform.height;
-  const behind: number = bus.axle.front + bus.arch.front;
-  const centre: number = bus.axle.front + wheel.ahead;
-  const radius: number = 0.5 * wheel.diameter;
+  const top = sum<never>(bus.floor, platform.height);
+  const behind = sum<never>(bus.axle.front, bus.arch.front);
+  const centre = sum<never>(bus.axle.front, wheel.ahead);
+  const radius = scaled<never>(0.5, wheel.diameter);
   const rim = { part: "steering-rim" } as const;
   // The driver's right is `-X`.
   const treadles = (["accelerator", "brake"] as const).map((id) => ({
@@ -47,16 +50,16 @@ export function declareTransitBusCab(
     part: `pedal-${id}`,
     heel: {
       part: null,
-      offset: { x: across - pedals[id], y: top, z: centre + pedals.ahead },
+      offset: { x: difference<never>(across, pedals[id]), y: top, z: sum<never>(centre, pedals.ahead) },
     },
   }));
-  const { parts, connections } = declareBoxes([
+  const { parts, connections } = declareBoxes<never>([
     {
       id: "cab-platform",
-      size: [platform.width, platform.height, bus.end - bus.endWall - behind],
+      size: [platform.width, platform.height, difference<never>(difference<never>(bus.end, bus.endWall), behind)],
       on: {
         part: null,
-        offset: { x: bus.half - bus.wall, y: bus.floor, z: behind },
+        offset: { x: difference<never>(bus.half, bus.wall), y: bus.floor, z: behind },
       },
       by: { x: "max", y: "min", z: "min" },
       ...dark,
@@ -65,12 +68,12 @@ export function declareTransitBusCab(
       id: "driver-pedestal",
       size: [
         seat.pedestal.width,
-        seat.height - seat.cushion,
+        difference<never>(seat.height, seat.cushion),
         seat.pedestal.depth,
       ],
       on: {
         part: null,
-        offset: { x: across, y: top, z: centre - seat.behind },
+        offset: { x: across, y: top, z: difference<never>(centre, seat.behind) },
       },
       by: { y: "min" },
       ...dark,
@@ -89,10 +92,10 @@ export function declareTransitBusCab(
       by: { y: "min", z: "max" },
       ...look,
     },
-    ...treadles.map(({ part, heel }): IBoxRow => ({
+    ...treadles.map(({ part, heel }): IAutoMovieModelDeclaration.IBind<IBoxRow, never> => ({
       id: part,
       size: [pedals.width, pedals.thickness, pedals.length],
-      on: { ...heel, turn: { x: -pedals.lean } },
+      on: { ...heel, turn: { x: scaled<never>(-1, pedals.lean) } },
       by: { y: "min", z: "min" },
       ...dark,
     })),
@@ -100,12 +103,12 @@ export function declareTransitBusCab(
   const grip = (
     id: "leftSteeringGrip" | "rightSteeringGrip",
     side: -1 | 1,
-  ): IAutoMovieModelSite<Affordance> => ({
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Affordance>, never> => ({
     id,
     symmetry: "round",
     at: {
       ...rim,
-      offset: { x: side * (radius - 0.5 * wheel.rim) },
+      offset: { x: scaled<never>(side, difference<never>(radius, scaled<never>(0.5, wheel.rim))) },
       facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
     aperture: wheel.rim,
@@ -118,29 +121,29 @@ export function declareTransitBusCab(
         shape: {
           type: "tube",
           stations: [-0.5, 0.5].map((end) => ({
-            y: end * wheel.rim,
+            y: scaled<never>(end, wheel.rim),
             outer: radius,
-            inner: radius - wheel.rim,
+            inner: difference<never>(radius, wheel.rim),
           })),
         },
         ...dark,
       },
-      ...declareBars([
+      ...declareBars<never>([
         {
           id: "steering-column",
-          radius: 0.5 * wheel.column,
+          radius: scaled<never>(0.5, wheel.column),
           from: {
             part: null,
-            offset: { x: across, y: top, z: centre + wheel.foot },
+            offset: { x: across, y: top, z: sum<never>(centre, wheel.foot) },
           },
           to: rim,
           ...dark,
         },
         {
           id: "steering-spoke",
-          radius: 0.5 * wheel.spoke,
-          from: { ...rim, offset: { x: 0.5 * wheel.rim - radius } },
-          to: { ...rim, offset: { x: radius - 0.5 * wheel.rim } },
+          radius: scaled<never>(0.5, wheel.spoke),
+          from: { ...rim, offset: { x: difference<never>(scaled<never>(0.5, wheel.rim), radius) } },
+          to: { ...rim, offset: { x: difference<never>(radius, scaled<never>(0.5, wheel.rim)) } },
           ...dark,
         },
       ]),
@@ -149,7 +152,7 @@ export function declareTransitBusCab(
     fits: [
       {
         parts: ["steering-column", "steering-spoke", "steering-rim"],
-        depth: larger(0.5 * wheel.rim, 0.5 * wheel.spoke),
+        depth: larger(scaled<never>(0.5, wheel.rim), scaled<never>(0.5, wheel.spoke)),
       },
     ],
     connections: [
@@ -157,10 +160,10 @@ export function declareTransitBusCab(
       {
         parent: {
           part: null,
-          offset: { x: across, y: top + wheel.height, z: centre },
+          offset: { x: across, y: sum<never>(top, wheel.height), z: centre },
           // Straight up the column from its foot.
           facing: {
-            out: { x: 0, y: wheel.height, z: -wheel.foot },
+            out: { x: 0, y: wheel.height, z: scaled<never>(-1, wheel.foot) },
             along: { x: 1, y: 0, z: 0 },
           },
         },
@@ -177,10 +180,10 @@ export function declareTransitBusCab(
         rides: null,
         aperture: wheel.rim,
         radius,
-        travel: cab.lock * cab.ratio,
-        reverse: cab.lock * cab.ratio,
+        travel: scaled<never>(cab.lock, cab.ratio),
+        reverse: scaled<never>(cab.lock, cab.ratio),
       },
-      ...treadles.map(({ id, part, heel }): IAutoMovieModelJoint<Affordance> => ({
+      ...treadles.map(({ id, part, heel }): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, never> => ({
         id,
         kind: "hinge",
         at: {
@@ -196,7 +199,7 @@ export function declareTransitBusCab(
       grip("leftSteeringGrip", 1),
       grip("rightSteeringGrip", -1),
       ...touching(
-        treadles.map(({ id, part }): IAutoMovieModelSite<Affordance> => ({
+        treadles.map(({ id, part }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Affordance>, never> => ({
           id: `${id}Pad`,
           at: { part, align: { y: "max" } },
           width: pedals.width,
@@ -204,8 +207,8 @@ export function declareTransitBusCab(
         })),
       ),
       sitting({
-        id: "driverSeat",
-        at: { part: "driver-cushion", align: { y: "max", z: "max" } },
+        id: "driverSeat" as const,
+        at: { part: "driver-cushion", align: { y: "max" as const, z: "max" as const } },
         width: seat.width,
         depth: seat.depth,
       }),

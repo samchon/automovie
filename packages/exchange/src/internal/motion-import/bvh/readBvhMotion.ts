@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
   IAutoMovieExternalMotionNodeInspection,
@@ -36,8 +36,11 @@ export function readBvhMotion(
 ): IAutoMovieMotionImport {
   const { metersPerUnit, maxValues, basis }: IAutoMovieMotionImport.IBvh = options;
   positiveInteger(maxValues, "BVH maxValues");
-  if (metersPerUnit <= 0)
+  if (metersPerUnit > 0 && metersPerUnit < Infinity) {
+    // Positive finite unit scale accepted.
+  } else {
     throw new Error("BVH metersPerUnit must be positive.");
+  }
   const findings: IAutoMovieMotionImport.IFinding[] = [];
   const turns: boolean =
     basis !== undefined &&
@@ -48,25 +51,31 @@ export function readBvhMotion(
       reason: "The quaternion names no rotation. The file's own axes were kept.",
     });
   const rotation: IAutoMovieQuaternion | undefined = turns
-    ? Quaternion.normalize(basis!)
+    ? AutoMovieGeometryQuaternion.normalize(basis!)
     : undefined;
   function convert(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return rotation === undefined ? v : Quaternion.rotateVector(rotation, v);
+    return rotation === undefined ? v : AutoMovieGeometryQuaternion.rotateVector(rotation, v);
   }
   function point(v: IAutoMovieVector3): IAutoMovieVector3 {
-    const p: IAutoMovieVector3 = convert({
-      x: v.x * metersPerUnit,
-      y: v.y * metersPerUnit,
-      z: v.z * metersPerUnit,
-    });
-    // Detect overflow of scaled BVH point coordinates.
+    const sx: number = v.x * metersPerUnit;
+    const sy: number = v.y * metersPerUnit;
+    const sz: number = v.z * metersPerUnit;
+    // Reject scaling overflow before basis rotation so opposite infinities cannot cancel into NaN.
     if (
-      Math.abs(p.x) === Infinity ||
-      Math.abs(p.y) === Infinity ||
-      Math.abs(p.z) === Infinity
-    )
-      throw new ImportFault("BVH point", "It exceeds the metre range.");
-    return p;
+      Math.abs(sx) < Infinity &&
+      Math.abs(sy) < Infinity &&
+      Math.abs(sz) < Infinity
+    ) {
+      const p: IAutoMovieVector3 = convert({ x: sx, y: sy, z: sz });
+      // Detect post-rotation coordinate overflow after basis conversion.
+      if (
+        Math.abs(p.x) < Infinity &&
+        Math.abs(p.y) < Infinity &&
+        Math.abs(p.z) < Infinity
+      )
+        return p;
+    }
+    throw new ImportFault("BVH point", "It exceeds the metre range.");
   }
   const input: IBvhInput = bvhInput(bytes, findings);
   const joints: IBvhJoint[] = readBvhJoints(input, point, findings);

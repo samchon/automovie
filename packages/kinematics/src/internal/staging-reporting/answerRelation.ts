@@ -93,7 +93,10 @@ export function answerRelation(
 
   const { whole } = time;
   const [over, out]: readonly [number, number] = [
-    statement.begin?.over ?? 0,
+    Math.max(
+      statement.begin?.over ?? 0,
+      resolved.frames.some((frame) => frame.type === "loose") ? statement.closes ?? 0 : 0,
+    ),
     statement.end?.over ?? 0,
   ];
   const start: number = Math.max(during.start, whole.start + over);
@@ -145,6 +148,7 @@ export function answerRelation(
             resolved.frames[0]!,
             resolved.frames[1]!,
             interval,
+            statement.cord ? resolved : undefined,
           ),
         );
   }

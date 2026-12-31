@@ -1,3 +1,5 @@
+import type { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
+
 /** The distance of one pair of solids at a pose, with its change. */
 export interface ISolidGap {
   /** Number of the pair in the solids. */
@@ -9,6 +11,9 @@ export interface ISolidGap {
   /** Metres between the surfaces, negative for a depth. */
   readonly distance: number;
 
+  /** Original bounds, kept through pair selection without evaluating the low part. */
+  readonly reading?: AutoMoviePhysicsClearanceReading.IReading;
+
   /** Whether it is the distance itself and no bound of it. */
   readonly exact: boolean;
 
@@ -17,4 +22,7 @@ export interface ISolidGap {
 
   /** Whether the last entry of `change` is known. */
   readonly drifts: boolean;
+
+  /** Set where `change` is zero because the reader said that nobody asks for it at this distance. */
+  readonly beyond?: true;
 }

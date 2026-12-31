@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -67,7 +67,7 @@ export function declareShipHouse(
         on: {
           part: null,
           offset: {
-            x: scaled<Dimension>(0.5 * sign, width),
+            x: scaled<Dimension>(scaled<never>(0.5, sign), width),
             y: deck,
             z: difference<Dimension>(own("helmAt"), scaled<Dimension>(0.5, length)),
           },

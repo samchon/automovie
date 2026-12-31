@@ -3,13 +3,14 @@ import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsClearanceMeasuring as Measuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
 import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { measureClearances } from "./measureClearances";
+import { prepareMovementGround } from "./prepareMovementGround";
 
 /** Seconds at which the moving pad passes directly below the other centre. */
 const MIDDLE = 0.6;
@@ -49,7 +50,7 @@ function pass(radius: number, margin: number, short: number, arm: number, sign: 
       },
     ],
   });
-  const prepared = acceptStaged(Measuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+  const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
   const pieces = viewPieces(staging, motion);
   const measure = (end: number, start: number = 0) => acceptStaged(measureClearances({
     staging, schedule, pieces, prepared, moving: [{ body: 1, interval: { start, end } }], later: [], last: null,
@@ -63,8 +64,46 @@ function pass(radius: number, margin: number, short: number, arm: number, sign: 
   const onset = short <= 0 ? null : MIDDLE - (arm
     ? AutoMovieGeometryMath.acos((arm * arm + y * y - contact * contact) / (2 * arm * y)) * 180 / Math.PI
     : Math.sqrt(contact * contact - y * y)) / Math.abs(rate);
-  return { measure, distance, onset };
+  return { measure, distance, onset, input: { staging, schedule, prepared, pieces } };
 }
+
+test.each([8, 16])("a swinging pad asks for exact proof only once across %i retained searches", (count) => {
+  for (const short of [-1, 0, 0.002]) {
+    const { input, distance } = pass(0.0398, 0, short, 0.1, 1, 0);
+    const base = prepareMovementGround(input);
+    base.open(input.pieces);
+    let proofs = 0;
+    const ground: ReturnType<typeof prepareMovementGround> = {
+      ...base, pairs: {
+        ...base.pairs, shapes: {
+          ...base.pairs.shapes,
+          proveOver: (bodies) => {
+            const prove = base.pairs.shapes.proveOver(bodies);
+            return (request) => {
+              ++proofs;
+              return prove(request);
+            };
+          },
+        },
+      },
+    };
+    const moving = [{ body: 1, interval: { start: 0, end: 2 * MIDDLE } }];
+    const props = { ...input, ground, moving, later: [], last: null };
+    const measured = acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure(props));
+    const expected = short < 0 ? 0 : 1;
+    assert.equal(proofs, expected);
+    assert.equal(measured.length, 1);
+    const { answer, least, worst } = measured[0]!.clearance;
+    assert.equal(answer, short > 0 ? "below" : "clear");
+    assert.ok(least !== null && least <= distance(MIDDLE) + 1e-6);
+    if (short >= 0) assert.ok(Math.abs(least - distance(MIDDLE)) <= 1e-6);
+    if (short > 0) assert.ok(worst !== null && Math.abs(least - distance(worst)) <= 1e-6);
+    const lastSearch = { ...props, measured };
+    for (let i = 0; i < count; ++i)
+      assert.deepEqual(acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({ ...props, lastSearch })), measured);
+    assert.equal(proofs, expected);
+  }
+});
 
 // The mount figures are shortfalls against 10 cm, not penetration depths.
 // These isolate the moving pair. They do not reproduce a whole rider or hand.

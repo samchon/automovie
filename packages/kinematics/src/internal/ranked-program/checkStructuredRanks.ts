@@ -94,7 +94,7 @@ export function checkStructuredRanks(props: {
           `${lower.length} numbers`,
           `Rank ${rank} has ${lower.length} rows and ${shares.length} weights.`,
         );
-      if (spec.kind === "dense") {
+      if (spec.kind !== "rows") {
         if (spec.matrix.length !== size * lower.length)
           return refuse(
             ["ranks", rank, "matrix"],

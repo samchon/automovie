@@ -26,14 +26,14 @@ const STILL: IAutoMovieRigidTransform = {
  * Resolve glTF joint nodes to target rig links and rest-pose world matrices.
  *
  * When `model.rig` is present, joints bind only through explicit caller
- * mappings (`jointMapping`) and format-declared mappings (`mappings`), never by
- * node name. Any skin joint node left unmapped is reported in `findings`.
+ * mappings (`jointMapping`), never by node name or silent format-declared role
+ * matching. Format-declared bone roles remain source data. Any skin joint node
+ * left unmapped is reported in `findings`.
  */
 export function resolveExternalRig(
   model: IAutoMovieModel,
   nodes: readonly IAutoMovieGltfInspection.INode[],
   skins: readonly IAutoMovieGltfInspection.ISkin[],
-  mappings: readonly IAutoMovieGltfInspection.IMapping[],
   parentByIndex: readonly (number | undefined)[],
   worldMatrices: ReadonlyMap<number, number[]>,
   findings: IAutoMovieGltfInspection.IFinding[],
@@ -89,12 +89,7 @@ export function resolveExternalRig(
           reason: `Mapping "${jointMapping.name}" entry "${from}" -> "${to}" repeated an earlier node or joint and was ignored.`,
         });
     }
-    // Format-declared mappings (e.g., VRM humanoid or skeleton vocabulary).
-    for (const mapping of mappings)
-      for (const { joint, node } of mapping.entries)
-        if (linkSet.has(joint) && !nodeToLink.has(node))
-          nodeToLink.set(node, joint);
-    // Report every skin joint node that neither caller nor format mapped.
+    // Report every skin joint node that the caller mapping left unmapped.
     for (let skinIndex: number = 0; skinIndex < skins.length; ++skinIndex) {
       const skin: IAutoMovieGltfInspection.ISkin = skins[skinIndex]!;
       for (let slot: number = 0; slot < skin.joints.length; ++slot) {
@@ -105,7 +100,7 @@ export function resolveExternalRig(
         const label: string = node?.name ?? node?.id ?? `node_${nodeIndex}`;
         findings.push({
           path: `skins[${skinIndex}].joints[${slot}]`,
-          reason: `Joint node ${nodeIndex} (${label}) has no declared or caller mapping to the target rig and was left unmapped.`,
+          reason: `Joint node ${nodeIndex} (${label}) has no caller mapping to the target rig and was left unmapped.`,
         });
       }
     }

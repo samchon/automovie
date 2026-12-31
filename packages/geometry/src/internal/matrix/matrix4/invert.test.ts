@@ -57,13 +57,13 @@ describe("matrix4 invert and normalMatrix", () => {
     // Singular and overflowing matrices return null.
     assert.equal(invert(new Array<number>(16).fill(0)), null);
     assert.equal(normalMatrix(new Array<number>(16).fill(0)), null);
-    const huge: number[] = [
-      1e200, 0, 0, 0,
-      0, 1e200, 0, 0,
-      0, 0, 1e200, 0,
+    const tiny = [
+      Number.MIN_VALUE, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
       0, 0, 0, 1,
     ];
-    assert.equal(invert(huge), null);
-    assert.equal(normalMatrix(huge), null);
+    assert.equal(invert(tiny), null);
+    assert.equal(normalMatrix(tiny), null);
   });
 });

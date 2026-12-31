@@ -1,6 +1,7 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
+import { AutoMovieArchetypeCoupling } from "../../primitives/physics/AutoMovieArchetypeCoupling";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { DESK_STAND_REFERENCE } from "../microphone/DESK_STAND_REFERENCE";
 import { MICROPHONE_BUILDS } from "../microphone/MICROPHONE_BUILDS";
@@ -12,12 +13,11 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
-import { followingJoint } from "../part-templates/followingJoint";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, root, sine, cosine } = MEASURE;
+const { plus, less, times, over, sine, cosine } = MEASURE;
 
 /** Links that follow the bend of the gooseneck; the first one stays with the base. */
 const LINKS: number = 8;
@@ -63,64 +63,44 @@ export function declareDeskStandPart(
   const button: Measure = times(0.5, size.muteDiameter);
   const neckTop: Measure = plus(baseHeight, neckRise);
 
-  /** The middle of the neck where one link ends and the next begins, 0 at the base. */
-  const joint = (index: number): IObjectPart.Point => {
-    const degrees: number = (index / LINKS) * 90;
-    return [
-      0,
-      plus(baseHeight, times(sine(degrees), neckRise)),
-      times(less(1, cosine(degrees)), neckReach),
-    ];
-  };
-  const names: readonly string[] = Array.from({ length: LINKS - 1 }, (_, index) =>
-    index === 0 ? "neck" : `neck${index}`,
-  );
-  const pieces: Record<string, IObjectPart.IPiece> = {};
-  const moves: Record<string, IObjectPart.IMove> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
-  for (let link = 0; link < LINKS; ++link) {
-    const [from, to] = [joint(link), joint(link + 1)];
-    const rise: Measure = less(to[1], from[1]);
-    const run: Measure = less(to[2], from[2]);
-    const name: string | undefined = names[link - 1];
-    if (name !== undefined) {
-      moves[name] = {
-        type: "hinge",
-        range: [-BEND / names.length, BEND / names.length],
-        at: from,
-        // Positive raises the head.
-        turn: OBJECT_TURNS.Y_TO_NEG_X,
-        ...(link > 1 ? { on: names[link - 2], drive: "follower" as const } : {}),
-      };
-      if (link > 1) couplings.push(followingJoint(name, "neck", 1));
-    }
-    pieces[`gooseneck${link}`] = {
-      ...HOSE,
-      // The arc's forward direction is the model's +Z.
-      turn: OBJECT_TURNS.X_TO_POS_Z,
-      on: name,
-      shape: {
-        type: "path",
-        radius: wire,
-        points: [
-          {
-            center: { x: neckReach, y: baseHeight },
-            radii: { x: neckReach, y: neckRise },
-            from: 180 - (90 * link) / LINKS,
-            to: 180 - (90 * (link + 1)) / LINKS,
-          },
-        ],
-      },
-      // The arc is hardly longer than its chord.
-      volume: times(
-        times(Math.PI, times(wire, wire)),
-        root(plus(times(rise, rise), times(run, run))),
-      ),
+  const bearing = (index: Measure): Measure => times(90, over(index, LINKS));
+  const limit: Measure = over(BEND, less(LINKS, 1));
+  const hinge = (index: Measure): IObjectPart.IMove => {
+    const angle: Measure = bearing(index);
+    return {
+      type: "hinge",
+      range: [times(-1, limit), limit],
+      at: [
+        0,
+        plus(baseHeight, times(neckRise, sine(angle))),
+        less(neckReach, times(neckReach, cosine(angle))),
+      ],
+      turn: OBJECT_TURNS.Y_TO_NEG_X,
     };
-  }
+  };
+  const link = (index: Measure, on?: string): IObjectPart.IPiece => ({
+    ...HOSE,
+    turn: OBJECT_TURNS.X_TO_POS_Z,
+    on,
+    shape: {
+      type: "path",
+      radius: wire,
+      points: [{
+        center: { x: neckReach, y: baseHeight },
+        radii: { x: neckReach, y: neckRise },
+        from: less(180, bearing(index)),
+        to: less(180, bearing(plus(index, 1))),
+      }],
+    },
+  });
+  const follower = "neck{joint}";
+  const ordinal = { dimension: "{joint.next}" };
+  const follows = (on: string): IObjectPart.IGroupBody => ({
+    moves: { [follower]: { ...hinge(ordinal), on, drive: "follower" } },
+  });
   const head = {
     turn: OBJECT_TURNS.Y_TO_POS_Z,
-    on: names[names.length - 1]!,
+    on: follower,
   } as const;
   const grilleZ: Measure = plus(neckReach, capsuleLength);
   const ring = (radius: Measure, length: Measure) => (place: AutoMovieArchetypeMicrophone.IRing) => ({
@@ -154,30 +134,8 @@ export function declareDeskStandPart(
             }),
           },
         ),
-        ...pieces,
-        capsule: turnedPiece(
-          [
-            { y: 0, radius: wire },
-            { y: less(can, wire), radius: can },
-            { y: capsuleLength, radius: can },
-          ],
-          { ...CAN, ...head, at: [0, neckTop, neckReach] },
-        ),
-        grille: turnedPiece([{ y: 0, radius: can }, grilled!, ...grilles], {
-          ...BASKET,
-          ...head,
-          at: [0, neckTop, grilleZ],
-        }),
-        grilleBand: {
-          ...BASKET,
-          ...head,
-          at: [0, neckTop, plus(grilleZ, times(build.bandPlace, grilleLength))],
-          shape: { type: "torus", radius: basket, tube: times(build.band, basket) },
-          volume: times(
-            2 * Math.PI * Math.PI * build.band * build.band,
-            times(basket, times(basket, basket)),
-          ),
-        },
+        gooseneck0: link(0),
+        gooseneck1: link(1, "neck"),
         muteButton: turnedPiece([pressed!, raised!, ...buttons], {
           matter: "plastic",
           at: [0, baseHeight, muteReach],
@@ -187,7 +145,7 @@ export function declareDeskStandPart(
       MICROPHONE_DRESS.deskStand,
     ),
     moves: {
-      ...moves,
+      neck: hinge(1),
       muteButton: {
         type: "slide",
         range: [0, size.muteTravel],
@@ -195,20 +153,55 @@ export function declareDeskStandPart(
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
       },
     },
-    rig: { couplings },
+    groups: [{
+      index: "joint",
+      first: 1,
+      count: { name: "links", value: LINKS, least: 3, reason: "A fixed link, a leader and a follower carry the head." },
+      extra: -2,
+      atFirst: follows("neck"),
+      afterFirst: follows("neck{joint.previous}"),
+      each: {
+        pieces: { "gooseneck{joint.next}": link(ordinal, follower) },
+        rig: { couplings: [AutoMovieArchetypeCoupling.follow({ id: `neck/${follower}`, leader: "neck", follower })] },
+      },
+      atLast: {
+        pieces: dressPieces({
+          capsule: turnedPiece(
+            [
+              { y: 0, radius: wire },
+              { y: less(can, wire), radius: can },
+              { y: capsuleLength, radius: can },
+            ],
+            { ...CAN, ...head, at: [0, neckTop, neckReach] },
+          ),
+          grille: turnedPiece([{ y: 0, radius: can }, grilled!, ...grilles], {
+            ...BASKET,
+            ...head,
+            at: [0, neckTop, grilleZ],
+          }),
+          grilleBand: {
+            ...BASKET,
+            ...head,
+            at: [0, neckTop, plus(grilleZ, times(build.bandPlace, grilleLength))],
+            shape: { type: "torus", radius: basket, tube: times(build.band, basket) },
+          },
+        }, MICROPHONE_DRESS.deskStand),
+        sites: {
+          head: {
+            ...head,
+            at: [0, neckTop, plus(grilleZ, grilleLength)],
+            surface: { type: "point" },
+            matter: "steel",
+          },
+        },
+      },
+    }],
     sites: {
       rest: {
         at: [0, 0, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
         surface: { type: "round", radius: foot },
         matter: "rubber",
-      },
-      // The working point, where the sound enters.
-      head: {
-        ...head,
-        at: [0, neckTop, plus(grilleZ, grilleLength)],
-        surface: { type: "point" },
-        matter: "steel",
       },
       muteButton: {
         at: [0, plus(baseHeight, muteHeight), muteReach],

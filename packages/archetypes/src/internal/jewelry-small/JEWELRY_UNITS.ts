@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
+import type { AutoMovieArchetypeJewelrySmall } from "../models/props/equipment/AutoMovieArchetypeJewelrySmall";
 
 /** Units of every small jewelry measurement. */
 export const JEWELRY_UNITS: Readonly<

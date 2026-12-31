@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IDiskFriction } from "./IDiskFriction";
 import { STILL } from "./STILL";
 
@@ -30,32 +32,33 @@ export function solveDiskFriction(
   const held: boolean = [0, 1].every(
     (side) => values[side] > 0 || speeds[side] === 0,
   );
-  if (radius === Infinity || (held && Math.sqrt(x * x + y * y) <= radius))
+  if (radius === Infinity || (held && AutoMovieGeometryMath.hypot(x, y) <= radius))
     return { push: [x, y], slip: 0 };
 
   const [first, second] = speeds;
+  /** A direction in which nothing moves takes no push, even where nothing answers in it either. */
+  const divide = (part: number, value: number): number => part === 0 ? 0 : part / value;
   /** The push that leaves this slip. */
   const rim = (slip: number): readonly [number, number] => [
-    first / (values[0] + slip),
-    second / (values[1] + slip),
+    divide(first, values[0] + slip),
+    divide(second, values[1] + slip),
   ];
   let slip: number = Math.max(
     0,
-    Math.sqrt(first * first + second * second) / radius - values[0],
+    AutoMovieGeometryMath.hypot(first, second) / radius - values[0],
     Math.abs(first) / radius - values[0],
     Math.abs(second) / radius - values[1],
   );
   for (let step: number = 0; step < STEPS; ++step) {
     const [a, b] = rim(slip);
-    const length: number = Math.sqrt(a * a + b * b);
-    const fall: number = (a *
-      a) / (values[0] +
-      slip) +
-      (b *
-      b) / (values[1] +
-      slip);
-    const next: number = slip +
-      (length * length * (length - radius)) / (radius * fall);
+    const length: number = AutoMovieGeometryMath.hypot(a, b);
+    if (length <= radius) return { push: [-a, -b], slip };
+    // Cancel the squared impulse length before it can overflow or vanish.
+    const ax: number = a / length;
+    const by: number = b / length;
+    const fall: number =
+      divide(ax * ax, values[0] + slip) + divide(by * by, values[1] + slip);
+    const next: number = slip + ((length - radius) / radius) / fall;
     const grows: boolean = next > slip;
     if (!grows) break;
     const settled: boolean = next <= slip * (1 + STILL);
@@ -63,7 +66,7 @@ export function solveDiskFriction(
     if (settled) break;
   }
   const [a, b] = rim(slip);
-  const share: number = Math.min(1, radius / Math.sqrt(a * a + b * b));
+  const share: number = Math.min(1, radius / AutoMovieGeometryMath.hypot(a, b));
   return { push: [-share * a, -share * b], slip };
 }
 

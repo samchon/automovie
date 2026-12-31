@@ -3,7 +3,6 @@ import type { IHumanHairAtlas } from "../scalp-hair/IHumanHairAtlas";
 import type { IHumanHairCard } from "../scalp-hair/IHumanHairCard";
 import type { IHumanHairPicture } from "../scalp-hair/IHumanHairPicture";
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
-import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
 import type { IHumanHairTile } from "../scalp-hair/IHumanHairTile";
 import { HUMAN_HAIR_ATLAS_GAP } from "../scalp-hair/HUMAN_HAIR_ATLAS_GAP";
 import { bakeHumanHairAtlas } from "../scalp-hair/bakeHumanHairAtlas";
@@ -49,32 +48,29 @@ export function coverHumanLashes(
     HUMAN_HAIR_ATLAS_GAP,
   );
   const { tiles }: ReturnType<typeof packHumanHairTiles> = layout;
-  let cachedStrands: { readonly strands: IHumanHairStrands; readonly thickest: number } | null = null;
+  type Raster = Parameters<typeof bakeHumanHairAtlas>[0];
+  let cachedStrands: { readonly strands: Raster; readonly thickest: number } | null = null;
   function draw(blend: IHumanHairBlend | null): IHumanHairAtlas {
     if (cachedStrands === null) {
       const random: IHumanHairRandom = createHumanHairRandom(DYES);
-      const strands: IHumanHairStrands = {
-        count,
-        points,
-        positions: Float64Array.from(lashes.flatMap((
-          { path }: IHumanLashRoot,
-        ): number[] => [...path])),
-        radii: Float32Array.from({ length: count * points }, (
-          _: unknown,
-          i: number,
-        ): number =>
-          lashes[Math.floor(i / points)]!.radius * taperHumanLash(i % points / segments)),
-        tones: new Float32Array(count).fill(1),
-        keys: Uint32Array.from({ length: count }, (): number => {
-          random.next();
-          return random.key();
-        }),
-      };
-      // Every lash is one hair, however thick.
-      const thickest: number = Math.max(
-        ...lashes.map(({ radius }: IHumanLashRoot): number => radius),
+      // The laid cards already hold the paths. A raster only needs
+      // one taper shared by all lashes, and one radius and key each.
+      // Round to float only after scaling by the individual radius.
+      const taper: Float64Array = Float64Array.from(
+        { length: points }, (_: unknown, k: number): number => taperHumanLash(k / segments),
       );
-      cachedStrands = { strands, thickest };
+      const radii: Float32Array = new Float32Array(count * points);
+      const keys: Uint32Array = new Uint32Array(count);
+      let thickest: number = 0;
+      for (let lash: number = 0; lash < count; ++lash) {
+        const radius: number = lashes[lash]!.radius;
+        thickest = Math.max(thickest, radius);
+        for (let k: number = 0; k < points; ++k)
+          radii[points * lash + k] = radius * taper[k]!;
+        random.next();
+        keys[lash] = random.key();
+      }
+      cachedStrands = { strands: { points, radii, keys }, thickest };
     }
     const { strands, thickest } = cachedStrands;
     const colours: Float32Array = new Float32Array(3 * count * points).fill(1);
@@ -98,8 +94,8 @@ export function coverHumanLashes(
   const uvs: number[] = [];
   const indices: number[] = [];
   const [above, below]: IHumanLashRoot[][] = [[], []];
-  laid.forEach(({ card, crossed }: typeof laid[number], lash: number): void => {
-    const root: IHumanLashRoot = lashes[lash]!;
+  laid.forEach(({ card, crossed, radius }: typeof laid[number], lash: number): void => {
+    const { side: eye, row, order, corners, weights, seat }: IHumanLashRoot = lashes[lash]!;
     const { x, y, width, height }: IHumanHairTile = tiles[lash]!;
     for (const strip of [card.rails, crossed])
       for (const side of [0, 1]) {
@@ -113,8 +109,8 @@ export function coverHumanLashes(
             vertex - 1, vertex, vertex - stations,
           );
         }
-        (root.row === "upper" ? above : below)!.push({
-          ...root,
+        (row === "upper" ? above : below)!.push({
+          side: eye, row, order, corners, weights, seat, radius, length: card.length,
           path: Float64Array.from(kept.flatMap((row: number): number[] =>
             [0, 1, 2].map((axis: number): number => strip[6 * row + 3 * side + axis]!))),
         });

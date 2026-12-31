@@ -66,7 +66,7 @@ export namespace IAutoMovieLayoutCheck {
     /** Every block, by `a`, then `b`, then `start`. */
     readonly blocks: readonly IBlock[];
 
-    /** The work the check took. */
+    /** How many pairs share a time, and what became of the overlapping ones. */
     readonly counts: ICounts;
   }
 
@@ -91,7 +91,7 @@ export namespace IAutoMovieLayoutCheck {
     readonly reason: string;
   }
 
-  /** The work a check took. */
+  /** The pairs of a check, counted by time and by why an overlap is no block. */
   export interface ICounts extends IAutoMovieTimedOccupancy.ICounts {
     /**
      * Overlapping pairs of two frozen items, not reported.

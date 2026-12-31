@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRigSite,
@@ -38,7 +38,7 @@ export function footSites(
     solids,
     `${side}Toes`,
   );
-  const joint: IAutoMovieVector3 = V.subtract(
+  const joint: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
     toes.carrier.origin,
     foot.carrier.origin,
   );
@@ -53,7 +53,7 @@ export function footSites(
   );
 
   const front: readonly IAutoMovieVector3[] = hullPoints(toes).map((point) =>
-    inSole(V.add(point, joint)),
+    inSole(AutoMovieGeometryVector3.add(point, joint)),
   );
   const tip: number = Math.max(...front.map(({ z }) => z));
   const heel: number = Math.min(...points.map((point) => inSole(point).z));
@@ -116,7 +116,7 @@ export function footSites(
       on: {
         type: "link",
         id: toes.carrier.bone,
-        frame: { ...pads, position: V.subtract(pads.position, joint) },
+        frame: { ...pads, position: AutoMovieGeometryVector3.subtract(pads.position, joint) },
       },
       surface: { type: "patch", outline: rectangle(right - left, -half, half) },
       habit: pressed(right - left, -half, last - middle),

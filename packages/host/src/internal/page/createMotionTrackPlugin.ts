@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerStorage } from "@automovie/compiler";
 import type * as Esbuild from "esbuild";
-import { readFile, realpath } from "node:fs/promises";
+import { open, realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import type { Plugin } from "vite";
@@ -44,6 +44,7 @@ export function createMotionTrackPlugin(
 ): Plugin {
   const folder: string = path.resolve(root);
   const archives: Map<string, IMotionArchive> = new Map();
+  const owners: Map<string, number> = new Map();
   const addresses: Map<string, readonly [number, string]> = new Map();
   const trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
     root,
@@ -54,13 +55,14 @@ export function createMotionTrackPlugin(
     trimmer,
   );
   const sources: Map<string, string> = new Map();
-  const staged: Map<string, string> = new Map();
+  const staged: Parameters<typeof loadMotionArchive>[0]["staged"] = new Map();
   const compiler: IMotionCompiler = createMotionCompiler({
     root,
     sdkIdentity,
     storage,
     production: (entry: string): string => sources.get(entry)!,
   });
+  let realRoot: Promise<string> | undefined;
   let closed: boolean = false;
   let revision: number = 0;
   let pending: Promise<undefined> = Promise.resolve(undefined);
@@ -100,6 +102,7 @@ export function createMotionTrackPlugin(
       staged.clear();
       archives.clear();
       addresses.clear();
+      owners.clear();
       await trimmer.close();
     },
     async load(id: string): Promise<string | null> {
@@ -111,10 +114,14 @@ export function createMotionTrackPlugin(
         return null;
       const requested: number = ++revision;
       const entry: string = await realpath(id);
+      realRoot ??= realpath(folder).catch((error: unknown): never => {
+        realRoot = undefined;
+        throw error;
+      });
       if (
-        !isProductionCheckPathWithin(await realpath(folder), entry) ||
+        !isProductionCheckPathWithin(await realRoot, entry) ||
         (path.basename(path.dirname(id)) !== "motion-tracks" &&
-          !asksPreparation(await readFile(entry, "utf8")))
+          !(await requestsPreparation(entry)))
       )
         return null;
       if (closed) throw new Error("The motion server has closed");
@@ -176,6 +183,7 @@ export function createMotionTrackPlugin(
           entry,
           requested,
           archive,
+          owners,
         );
         return writeMotionPageModule(archives.get(key)!);
       } finally {
@@ -183,4 +191,21 @@ export function createMotionTrackPlugin(
       }
     },
   };
+}
+
+/** Read beyond the head only if its directive prologue might continue. */
+async function requestsPreparation(entry: string): Promise<boolean> {
+  const file = await open(entry, "r");
+  try {
+    const head: Buffer = Buffer.alloc(4096);
+    const { bytesRead } = await file.read(head);
+    const source: string = head.toString("utf8", 0, bytesRead);
+    if (bytesRead === 0) return false;
+    const answer = asksPreparation(source, true);
+    if (answer !== undefined) return answer;
+    const rest: Buffer = await file.readFile();
+    return asksPreparation(Buffer.concat([head.subarray(0, bytesRead), rest]).toString("utf8"));
+  } finally {
+    await file.close();
+  }
 }

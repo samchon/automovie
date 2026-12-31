@@ -10,13 +10,10 @@ export function speakerDirection(
 ): IAutoMovieVector3 {
   const azimuth: number = (speaker.azimuthDegrees * Math.PI) / 180;
   const elevation: number = ((speaker.elevationDegrees ?? 0) * Math.PI) / 180;
+  const cosElevation: number = AutoMovieGeometryMath.cos(elevation);
   return {
-    x:
-      -AutoMovieGeometryMath.sin(azimuth) *
-      AutoMovieGeometryMath.cos(elevation),
+    x: -AutoMovieGeometryMath.sin(azimuth) * cosElevation,
     y: AutoMovieGeometryMath.sin(elevation),
-    z:
-      -AutoMovieGeometryMath.cos(azimuth) *
-      AutoMovieGeometryMath.cos(elevation),
+    z: -AutoMovieGeometryMath.cos(azimuth) * cosElevation,
   };
 }

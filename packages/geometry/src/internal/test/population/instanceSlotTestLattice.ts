@@ -1,11 +1,11 @@
 import type { IAutoMoviePopulationMembers } from "@automovie/interface";
-import { instanceSlotTestPlacement as placement } from "./instanceSlotTestPlacement";
+import { instanceSlotTestPlacement } from "./instanceSlotTestPlacement";
 
 /**
  * Preserve the original eight-member grid of two layers of two by two.
  */
 export function instanceSlotTestLattice(): IAutoMoviePopulationMembers {
-  return placement({
+  return instanceSlotTestPlacement({
     count: 8,
     facingDeg: 0,
     anchor: { x: 0, y: 0, z: 0 },

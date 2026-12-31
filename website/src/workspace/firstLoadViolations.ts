@@ -31,21 +31,28 @@ export interface IFirstLoads {
 export function firstLoadViolations(input: IFirstLoads): string[] {
   const { routes, modules, bundles, allowed, routeAllowed }: IFirstLoads = input;
   const violations: string[] = [];
+  const chunks = new Map<string, Set<string>>();
+  const names = new Map<string, string | undefined>();
   for (const [route, files] of Object.entries(routes)) {
-    const permitted: ReadonlySet<string> = new Set([
-      ...allowed,
-      ...(routeAllowed[route] ?? []),
-    ]);
+    const extra = routeAllowed[route];
     const found: Map<string, string> = new Map();
     for (const file of files) {
       if (!file.endsWith(".js")) continue;
-      const sources: readonly string[] | undefined = modules[file];
-      if (sources === undefined)
-        throw new Error(`The build recorded no sources for ${file} of ${route}`);
-      for (const source of sources) {
-        const loaded: string | undefined = specifierOf(source, bundles);
-        if (loaded !== undefined && !permitted.has(loaded)) found.set(loaded, file);
+      let loaded = chunks.get(file);
+      if (loaded === undefined) {
+        const sources = modules[file];
+        if (sources === undefined)
+          throw new Error(`The build recorded no sources for ${file} of ${route}`);
+        loaded = new Set();
+        for (const source of sources) {
+          if (!names.has(source)) names.set(source, specifierOf(source, bundles));
+          const name = names.get(source);
+          if (name !== undefined) loaded.add(name);
+        }
+        chunks.set(file, loaded);
       }
+      for (const name of loaded)
+        if (!allowed.has(name) && !extra?.includes(name)) found.set(name, file);
     }
     for (const [name, file] of found)
       violations.push(`${route}: ${file} carries ${name}`);

@@ -1,10 +1,31 @@
 import type { IHullSegmentWorkspace } from "../convex-hull/physical-hull/hullSegment/IHullSegmentWorkspace";
+import type { ISeparationGap } from "./ISeparationGap";
+import type { prepareFacetSupport } from "./prepareFacetSupport";
 
 /** Buffers that separation reads share one after another. */
 export interface ISeparationWorkspace {
+  /** Large fixed vertex sets first indexed when a pair needs many face projections. */
+  facetSupports?: WeakMap<Float64Array, ReturnType<typeof prepareFacetSupport>>;
+  /** Whether the current query supplied both directed bounds, even on rejection. */
+  certified: boolean;
+  /**
+   * Metres by which the true gap may lie below the one just written, zero for a certified query
+   * and infinite where nothing bounds it. A rejected query leaves no such bound.
+   */
+  under: number;
+  /** The same above it. */
+  over: number;
+  /** Whether a way out in another direction is as short as the one just written. */
+  several: boolean;
+  /** Stable comparison data for overlapping noncollapsed intervals. */
+  exact?: ISeparationGap;
+  /** Outward binary64 bounds and nearest signed gap of the current certified query. */
+  readonly sphere: { near: number; far: number; distance: number };
   readonly simplex: IHullSegmentWorkspace;
   /** The rotation by rows and the translation that carry B's frame into A's. */
   readonly relative: Float64Array;
+  /** Two placements relative to one common origin for widely translated cores. */
+  readonly rebased: Float64Array;
   /** The axis of B's capsule in A's frame. */
   readonly axis: Float64Array;
   /** Where the capsules of both cores come closest along their axes. */
@@ -16,7 +37,10 @@ export interface ISeparationWorkspace {
    * behind it in the other core's frame.
    */
   readonly behind: [Float64Array, Float64Array];
-  /** The normal, the distance and the point of A of the cores, in A's frame. */
+  /**
+   * Core normal, distance and point of A in A's frame. For two spheres,
+   * world normal, distinct-centres flag and both world surface points.
+   */
   readonly found: Float64Array;
   /** Supporting polygons in the plane of a contact, two numbers a corner. */
   readonly polygons: [Float64Array, Float64Array, Float64Array];

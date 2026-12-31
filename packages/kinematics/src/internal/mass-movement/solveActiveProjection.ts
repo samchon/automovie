@@ -1,8 +1,9 @@
 import {
   AutoMovieGeometryMath,
-  type AutoMovieGeometrySparseQuadratic as Quadratic,
+  type AutoMovieGeometrySparseQuadratic,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IActiveProjectionState } from "./IActiveProjectionState";
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -10,6 +11,7 @@ import type { IBoundedProjection } from "./IBoundedProjection";
 import type { IBoundedValues } from "./IBoundedValues";
 import type { ILevelPoint } from "./ILevelPoint";
 import { measureSupportError } from "./measureSupportError";
+import { measureSupportRowSizes } from "./measureSupportRowSizes";
 import { projectContactBlocks } from "./projectContactBlocks";
 
 /**
@@ -31,12 +33,12 @@ import { projectContactBlocks } from "./projectContactBlocks";
 export function solveActiveProjection(
   question: IBearingQuestion,
   line: ILevelPoint,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
   targetX: number,
   targetZ: number,
   system: IBoundedValues,
-  matrix: Quadratic.IMatrix,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
   state: IActiveProjectionState,
 ): {
   readonly result: IBoundedProjection;
@@ -45,9 +47,11 @@ export function solveActiveProjection(
   const { columns, rows, start, index } = matrix;
   if (columns < 2 || state.prevX.length !== columns) return null;
   const active: Int8Array = new Int8Array(rows);
-  const sizes: IRowSizes = measureRows(matrix);
+  const face = state.face && sameMatrix(state.face.matrix, matrix)
+    ? state.face : undefined;
+  const sizes = face?.sizes ?? measureSupportRowSizes(matrix);
   function attempt(base: Float64Array, fixed: Uint8Array | null) {
-    const { x, rows, sides, bounds, dual } = projectContactBlocks(
+    const { x, rows, sides, bounds, dual, basis } = projectContactBlocks(
       system,
       matrix,
       base,
@@ -55,6 +59,7 @@ export function solveActiveProjection(
       targetZ,
       active,
       fixed,
+      face?.basis,
     );
     const ax: Float64Array = multiply(matrix, x);
     const result: IBoundedProjection | null = verifyFiveChecks(
@@ -77,7 +82,18 @@ export function solveActiveProjection(
     return {
       x,
       ax,
-      hit: result && { result, nextState: { ...state, prevX: x } },
+      hit: result && {
+        result,
+        nextState: {
+          ...state,
+          prevX: x,
+          face: face?.basis === basis ? face : {
+            matrix: face?.matrix ?? { ...matrix, value: matrix.value.slice() },
+            sizes,
+            basis,
+          },
+        },
+      },
     };
   }
 
@@ -171,33 +187,17 @@ export function solveActiveProjection(
 }
 
 /** The greatest entry of each row, and its length. */
-interface IRowSizes {
-  readonly most: Float64Array;
-  readonly length: Float64Array;
-}
-
-/** Measure the rows of a matrix, which every attempt on it shares. */
-function measureRows(
-  { rows, columns, start, index, value }: Quadratic.IMatrix,
-): IRowSizes {
-  const most: Float64Array = new Float64Array(rows);
-  const end: number = start[columns]!;
-  for (let at: number = 0; at < end; ++at)
-    most[index[at]!] = Math.max(most[index[at]!]!, Math.abs(value[at]!));
-  const length: Float64Array = new Float64Array(rows);
-  for (let at: number = 0; at < end; ++at) {
-    const row: number = index[at]!;
-    if (most[row] === 0) continue;
-    const share: number = value[at]! / most[row]!;
-    length[row] = length[row]! + share * share;
-  }
-  for (let row: number = 0; row < rows; ++row)
-    length[row] = most[row]! * Math.sqrt(length[row]!);
-  return { most, length };
+/** The immutable CSC plan identifies the ordered slots, never their values. */
+function sameMatrix(a: AutoMovieGeometrySparseQuadratic.IMatrix, b: AutoMovieGeometrySparseQuadratic.IMatrix): boolean {
+  if (a.start !== b.start || a.index !== b.index || a.rows !== b.rows ||
+      a.columns !== b.columns || a.value.length !== b.value.length) return false;
+  for (let at = 0; at < a.value.length; ++at)
+    if (!Object.is(a.value[at], b.value[at])) return false;
+  return true;
 }
 
 function multiply(
-  { rows, columns, start, index, value }: Quadratic.IMatrix,
+  { rows, columns, start, index, value }: AutoMovieGeometrySparseQuadratic.IMatrix,
   x: Float64Array,
 ): Float64Array {
   const ax: Float64Array = new Float64Array(rows);
@@ -220,13 +220,13 @@ function multiply(
 function verifyFiveChecks(
   question: IBearingQuestion,
   line: ILevelPoint,
-  about: Vector,
+  about: IAutoMovieVector3,
   length: number,
   targetX: number,
   targetZ: number,
   system: IBoundedValues,
-  matrix: Quadratic.IMatrix,
-  sizes: IRowSizes,
+  matrix: AutoMovieGeometrySparseQuadratic.IMatrix,
+  sizes: ReturnType<typeof measureSupportRowSizes>,
   x: Float64Array,
   ax: Float64Array,
   basisRows: readonly number[],
@@ -390,7 +390,7 @@ function verifyFiveChecks(
 
   const scale: number = Math.max(
     length,
-    AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
+    AutoMovieGeometryVector3.horizontalDistance(line, about),
   );
   // Strictly preserve `question.near` AND bound induced positional error `posErr`
   // in metres so large-coordinate moment residuals (e.g. `x = ±65536`, `target = 2^-15`,
@@ -399,11 +399,12 @@ function verifyFiveChecks(
     question.near,
     DISTANCE_ENCLOSURE_SHARE * dHigh,
   );
-  const close = Math.abs(dHigh - dLow) <= distTol;
+  const gap = Math.abs(dHigh - dLow);
+  const close = gap <= distTol && gap + posErr <= (question.tolerance ?? Infinity);
   if (!close) return null;
 
   if (dHigh <= question.near) {
-    return dHigh + posErr <= question.near
+    return dHigh + posErr <= Math.min(question.near, question.tolerance ?? Infinity)
       ? { type: "certified", reserve: 0 }
       : null;
   }

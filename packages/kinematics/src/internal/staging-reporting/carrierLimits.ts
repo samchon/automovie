@@ -8,7 +8,6 @@ import type {
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import type { ITrack } from "../motion-measuring/ITrack";
-import type { prepareBearingMeasure } from "../motion-measuring/prepareBearingMeasure";
 import { prepareTrack } from "../motion-measuring/prepareTrack";
 import { sourceMeasure } from "../motion-measuring/sourceMeasure";
 import { sourcePower } from "../motion-measuring/sourcePower";
@@ -18,6 +17,7 @@ import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
 import { findSupports } from "./findSupports";
 import { linkFrame } from "./linkFrame";
+import { prepareLoads } from "./prepareLoads";
 import { shareSamples } from "./shareSamples";
 import { sourceLess } from "./sourceLess";
 import { sourceParts } from "./sourceParts";
@@ -36,20 +36,19 @@ const READ: number = 1 / 1000;
  *
  * @param stated Seconds in which the author stated what a meeting does, so that forces are not
  * asked.
- * @param measure Reads what the contacts bear.
+ * @param loads Reads what the contacts bear and when no load is applied.
  */
 export function carrierLimits(
-  { context, masses }: IReportBasis,
+  basis: IReportBasis,
   number: number,
   stated: readonly IAutoMovieMotionInterval[],
-  measure?: ReturnType<typeof prepareBearingMeasure>,
+  loads: ReturnType<typeof prepareLoads> = prepareLoads(basis.context),
 ): readonly IAskedLimit[] {
+  const { context } = basis;
   const { motion, staging } = context;
   const { rig } = staging.bodies[number]!;
   const shortest: number = staging.staging.tolerance.time;
-  const flights: readonly IAutoMovieMotionInterval[] = masses
-    .filter(({ bodies, load }) => load === null && bodies.includes(number))
-    .map(({ interval }) => interval);
+  let flights: readonly IAutoMovieMotionInterval[] | undefined;
   return rig.carriers.flatMap((carrier, index) => {
     const own = rig.rig.carriers![index]!;
     const link: IAutoMovieResolvedFrameFixed = linkFrame(number, carrier.link);
@@ -92,18 +91,17 @@ export function carrierLimits(
       unit: AutoMovieStagingUnit,
       [least, most]: readonly [number, number],
       read: (borne: IBorne, resolution: number) => IMeasureSource,
-    ): readonly IAskedLimit[] =>
-      limit === undefined
-        ? []
-        : [{
-            ...askLimit(own.link, field, limit, unit, (interval) => {
-              const source: IMeasureSource = sourceParts(
-                borneOver(interval).map((borne) => ({ interval: borne.interval, source: read(borne, READ * limit) })),
-              );
-              return [askWithin(source, least * limit, most * limit, 0, READ * limit)];
-            }),
-            without: flights,
-          }];
+    ): readonly IAskedLimit[] => {
+      if (limit === undefined) return [];
+      const asked = askLimit(own.link, field, limit, unit, (interval) => {
+        const source: IMeasureSource = sourceParts(
+          borneOver(interval).map((borne) => ({ interval: borne.interval, source: read(borne, READ * limit) })),
+        );
+        return [askWithin(source, least * limit, most * limit, 0, READ * limit)];
+      });
+      flights ??= loads.flightsOf(number, basis.masses);
+      return [{ ...asked, without: flights }];
+    };
     const travel = (of: "gain" | "roll") => (
       { seen }: IBorne,
     ): IMeasureSource =>
@@ -135,7 +133,7 @@ export function carrierLimits(
       ...ask("roll", roll, "deg/s", [-1, 1], travel("roll")),
       ...(power === undefined
         ? []
-        : [{ ...askLimit(own.link, "power", power, "W", (interval) => [askWithin(sourcePower(context, number, interval, measure), -Infinity, power, 0, READ * power)]), without: stated }]),
+        : [{ ...askLimit(own.link, "power", power, "W", (interval) => [askWithin(sourcePower(context, number, interval, loads.measure), -Infinity, power, 0, READ * power)]), without: stated }]),
     ];
   });
 }

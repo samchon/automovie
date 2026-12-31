@@ -1,7 +1,8 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import { comparePairs } from "../comparePairs";
-import { isMap } from "./isMap";
-import { isPlainShape } from "./isPlainShape";
-import { sameBinary } from "./sameBinary";
+import { equalBinaries } from "../equalBinaries";
+import { isDetached } from "./isDetached";
 
 /**
  * Exact structural equality over canonical plain compiler values.
@@ -14,8 +15,11 @@ import { sameBinary } from "./sameBinary";
 export function samePlainValue(
   a: unknown,
   b: unknown,
-  equal: ReturnType<typeof comparePairs> = comparePairs(),
+  equal?: ReturnType<typeof comparePairs>,
+  meter?: Pick<IAutoMovieWorkObserver, "debit">,
 ): boolean {
+  meter?.debit("operations");
+  meter?.debit("traversed", 16);
   if (Object.is(a, b)) return true;
   if (
     a === null ||
@@ -24,52 +28,64 @@ export function samePlainValue(
     typeof b !== "object"
   )
     return false;
-  return equal(a, b, () => isSame(a, b, equal));
+  const paired = equal ?? comparePairs();
+  return paired(a, b, () => isSame(a, b, paired, meter));
 }
 
 function isSame(
   a: object,
   b: object,
   equal: ReturnType<typeof comparePairs>,
+  meter: Pick<IAutoMovieWorkObserver, "debit"> | undefined,
 ): boolean {
-  // Nearly every pair is two lists or two records, so their shape is asked once for all brands.
-  if (!isPlainShape(a) || !isPlainShape(b)) {
-    const binary: boolean | null = sameBinary(a, b);
-    if (binary !== null) return binary;
-    if (isMap(a) || isMap(b)) return isSameMap(a, b, equal);
-  }
+  // snapshotRoot gives every kind its local prototype. Only raw inputs can disguise a collection.
+  const prototype: unknown = Object.getPrototypeOf(a);
+  if (prototype !== Object.getPrototypeOf(b)) return false;
+  // A transferred field may still carry the digest of its former bytes.
+  if (ArrayBuffer.isView(a) && ArrayBuffer.isView(b))
+    return !isDetached(a.buffer) && !isDetached(b.buffer) && equalBinaries(a, b, meter?.debit);
+  if (prototype === ArrayBuffer.prototype && a instanceof ArrayBuffer && b instanceof ArrayBuffer)
+    return !isDetached(a) && !isDetached(b) && equalBinaries(a, b, meter?.debit);
+  if (prototype === Map.prototype && a instanceof Map && b instanceof Map)
+    return a.size === b.size && isSameMap(a, b, equal, meter);
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
       return false;
     for (let i: number = 0; i < a.length; ++i) {
+      meter?.debit("operations");
       const hasA: boolean = Object.hasOwn(a, i);
       if (hasA !== Object.hasOwn(b, i)) return false;
-      if (hasA && !samePlainValue(a[i], b[i], equal)) return false;
+      if (hasA && !samePlainValue(a[i], b[i], equal, meter))
+        return false;
     }
     return true;
   }
   const keysA: readonly string[] = Object.keys(a);
-  if (keysA.length !== Object.keys(b).length) return false;
+  const count: number = Object.keys(b).length;
+  meter?.debit("operations", keysA.length + count);
+  if (keysA.length !== count) return false;
   const recA = a as Readonly<Record<string, unknown>>;
   const recB = b as Readonly<Record<string, unknown>>;
   return keysA.every(
-    (key) => Object.hasOwn(recB, key) && samePlainValue(recA[key], recB[key], equal),
+    (key) =>
+      Object.hasOwn(recB, key) &&
+      samePlainValue(recA[key], recB[key], equal, meter),
   );
 }
 
 function isSameMap(
-  a: object,
-  b: object,
+  a: Map<unknown, unknown>,
+  b: Map<unknown, unknown>,
   equal: ReturnType<typeof comparePairs>,
+  meter: Pick<IAutoMovieWorkObserver, "debit"> | undefined,
 ): boolean {
-  if (!isMap(a) || !isMap(b)) return false;
   const [itA, itB] = [ENTRIES.call(a), ENTRIES.call(b)];
   for (;;) {
     const [one, two] = [itA.next(), itB.next()];
     if (one.done || two.done) return one.done === two.done;
     if (
-      !samePlainValue(one.value[0], two.value[0], equal) ||
-      !samePlainValue(one.value[1], two.value[1], equal)
+      !samePlainValue(one.value[0], two.value[0], equal, meter) ||
+      !samePlainValue(one.value[1], two.value[1], equal, meter)
     )
       return false;
   }

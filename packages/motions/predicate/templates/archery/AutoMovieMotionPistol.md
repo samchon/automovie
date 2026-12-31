@@ -1,43 +1,27 @@
 # src/templates/archery/AutoMovieMotionPistol.ts#AutoMovieMotionPistol.carry
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`carry` returns one act that brings the pistol to its carriage in both hands and keeps it.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`side`, `how` (`"aim"` or authored `IReadyCarriage`), `reach`, `arrives`, `tolerance`, and `closing` timings are required authored inputs of `ICarry` (`AutoMovieMotionPistol.ts:69-137`); the builder chooses no default hand, carriage, reach, tolerance, or closing durations. `grip.closes` takes `depth` and `spread` from `closing`, reads no joint of the rig and has no default in metres (`src/internal/handling/grip.ts:167-256`).
+The firing hand and the supporting hand are two calls of `AutoMovieMotionContact.hold`, each with fingers by `AutoMovieMotionGrip.closes` and `AutoMovieMotionClosing.close`. The sights come to their place by `AutoMovieMotionReach.bring`, the gaze by `AutoMovieMotionAttention.attend`, and index finger and trigger by `AutoMovieMotionPosture.show`.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+`placeOf` writes where the sights shall be. For `aim` it is a frame at the eye that looks at the mark, moved forward by the authored reach. For a ready carriage it is an authored place in leg lengths with an authored rise. The direction to the mark exists only as the public `aimed` frame.
+
+`pistolGrip` states the palm on the grip by the authored radius and turn. Without a mark no gaze is stated, and a ready carriage states no place of the eye. `shown` and `end` are the arrival of the sights.
+
+In `src/templates/archery/AutoMovieMotionPistol.test.ts`, "is aimed over its sights by the eye of the %s hand that shoots, as far ahead as asked" fails if the place is not the authored reach on the public `aimed` frame, or if a gaze is stated without a mark. "is carried ready on the side of the hand that shoots, with the muzzle up or down" fails if a ready carriage states the eye. "both hands read one drawn grip, and the sights one drawn tolerance and reach" fails if a part draws a number of its own.
 
 - satisfied: true
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionPistol.test.ts` reads from the declaration, for either hand, the eye behind the sights, the reach, the side of a ready carriage, the muzzle up or down and how long both hands and the index stay. No small case plays it.
-
-- satisfied: false
 
 # src/templates/archery/AutoMovieMotionPistol.ts#AutoMovieMotionPistol.fire
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`fire` returns one act that brings the pistol up, breaks the trigger, kicks and comes back on the mark.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`breaks`, `recovers`, `stays`, `tolerance`, `shots`, and `trigger.{meets,releases}` are required authored inputs of `IFire` (`AutoMovieMotionPistol.ts:182-210`), alongside all required `IHeld` inputs; no hidden break, recovery, hold, or trigger timings remain. `grip.closes` takes `depth` and `spread` from `closing`, reads no joint of the rig and has no default in metres (`src/internal/handling/grip.ts:167-256`).
+The hold on the pistol is that of `carry`, from the same helper and the same primitives. The shot is one `AutoMovieMotionShooting.shoot` that begins when the sights are there. After it, `AutoMovieMotionReach.bring` keeps the sights on the line, and `AutoMovieMotionPosture.play` keeps the trigger at rest until the finger meets it.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+`triggerDrawn` puts the pad of the index finger on the face of the trigger and hands the authored travel and release to `shoot`. The kick is authored: a move, a turn, a rise and a return, stated for the sights in their own target frame.
+
+The sights stay until `launch`, which they read from the shot, and come back in the authored time. `meets`, `break`, `launch` and `end` are authored counts or names of the shot. No recoil is computed from a mass or a charge.
+
+In `src/templates/archery/AutoMovieMotionPistol.test.ts`, "is fired once the sights are there, taken by the kick and brought back on the same mark" fails if the sights are still held during the kick or come back to another place. "the shot takes its target or speed from launch without retiming the grip or recovery" fails if the way of the shot changes anything else in the act.
 
 - satisfied: true
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionPistol.test.ts` reads from the declaration that the trigger breaks once the sights are there, and that the pistol is taken by the kick and comes back on the same mark. No small case plays a shot.
-
-- satisfied: false

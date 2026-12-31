@@ -24,6 +24,7 @@ export type * from "./IAutoMovieRigCouplingTie";
 export type * from "./IAutoMovieRigEnd";
 export type * from "./IAutoMovieRigFactor";
 export type * from "./IAutoMovieRigFlow";
+export type * from "./IAutoMovieRigForm";
 export type * from "./IAutoMovieRigFreedom";
 export type * from "./IAutoMovieRigHabit";
 export type * from "./IAutoMovieRigJoint";

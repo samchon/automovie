@@ -3,17 +3,13 @@ import type {
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
-import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
+import { AutoMovieArchetypeGarmentClosure } from "../models/garment/AutoMovieArchetypeGarmentClosure";
+import type { AutoMovieArchetypeHoodie } from "../models/garment/AutoMovieArchetypeHoodie";
+import { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { solidAt } from "../garment-pattern/solidAt";
-import type { IShirtStyle } from "../garment-shirt/IShirtStyle";
-import { cuffSites } from "../garment-shirt/cuffSites";
 import { hemBandDepth } from "../garment-shirt/hemBandDepth";
 import { sideLevels } from "../garment-shirt/sideLevels";
-import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
-import { zipSite } from "../garment-shirt/zipSite";
 import { hoodieHood } from "./hoodieHood";
 import { hoodiePocket } from "./hoodiePocket";
 
@@ -24,21 +20,30 @@ const SIDES = [
 
 /** The hood, the kangaroo pocket and the places of a hoodie on the shirt's cut. */
 export function hoodieStyle(
-  params: Hoodie.IParams,
+  params: AutoMovieArchetypeHoodie.IParams,
   attachedWaist: boolean,
-): IShirtStyle {
-  const { pocket, stations, slider = GARMENT_FASTENERS.slider } = params;
+): AutoMovieArchetypeShirt.IStyle {
+  const { pocket, stations, slider } = params;
   const pull = stations === undefined
-    ? []
-    : zipSite("zip", stations, {
-        closure: "hood",
-        at: {
-          type: "run",
-          piece: "left.placket",
-          run: "front",
-          from: 0,
-          to: 0.01,
+    ? { sites: [], solids: [] }
+    : AutoMovieArchetypeGarmentClosure.pull({
+        id: "zip",
+        piece: "left.placket",
+        closure: "placket",
+        rest: {
+          point: { x: 0, y: (stations[0] ?? 0) / 2 },
+          toward: { x: 0, y: 0 },
         },
+        marks: stations.map((y) => ({
+          point: { x: 0, y },
+          toward: { x: 0, y: 0 },
+        })),
+        top: {
+          closure: "hood",
+          point: "neckline",
+          toward: { x: 0, y: 0 },
+        },
+        ...(slider === undefined ? {} : { body: slider }),
       });
   return {
     name: "hoodie",
@@ -51,38 +56,49 @@ export function hoodieStyle(
     ...(attachedWaist ? { attachedWaist: true } : {}),
     ...(stations === undefined ? { closed: true } : {}),
     sites: [
-      ...(attachedWaist ? [] : [wearSite(params.torso)]),
-      ...cuffSites(params, false),
+      ...(attachedWaist ? [] : [{
+        type: "socket" as const,
+        id: "wear",
+        depth: params.torso,
+        at: { type: "opening" as const, opening: "hem" },
+      }]),
+      ...AutoMovieArchetypeShirt.cuffs({
+        left: params.left,
+        ...(params.right === undefined ? {} : { right: params.right }),
+      }).sites!,
       // Each mouth leans in from the bottom to the top. Both hands meet in the
       // middle of the pocket.
       ...(pocket ? SIDES.map(
         ([side]): IAutoMovieGarmentSite => ({
           type: "socket",
           id: `${side}KangarooPocket`,
-          depth: pocket.top / 2,
+          depth: { at: 0, plus: { "pocket.top": 0.5 } },
           at: {
             type: "line",
             piece: `${side}.front`,
             points: [
-              { x: pocket.width / 2, y: pocket.level },
-              { x: pocket.top / 2, y: pocket.level + pocket.height },
+              { x: { at: 0, plus: { "pocket.width": 0.5 } }, y: pocket.level },
+              { x: { at: 0, plus: { "pocket.top": 0.5 } }, y: { at: 0, plus: { "pocket.level": 1 } } },
             ],
           },
         }),
       ) : []),
-      ...pull,
+      ...(pull.sites ?? []),
     ],
-    solids: pull.map(({ id }) => solidAt(id, slider)),
+    solids: pull.solids ?? [],
     limits: [
       ...(pocket ? pocketLimits(params, pocket) : []),
+      ...(pocket && attachedWaist ? garmentLimits("allowance", params.allowance, ["hem"], {
+        minimum: 0, reason: "the pocket mouths have a cut allowance",
+      }) : []),
       ...(stations === undefined ? [] : [zipLimit(stations)]),
     ],
   };
 }
 
 function pocketLimits(
-  params: Hoodie.IParams,
-  pocket: Hoodie.IPocket,
+  params: AutoMovieArchetypeHoodie.IParams,
+  pocket: AutoMovieArchetypeHoodie.IPocket,
 ): IAutoMovieGarmentLimit[] {
   return [
       ...garmentLimits("pocket", pocket, ["height"], {
@@ -92,19 +108,19 @@ function pocketLimits(
       {
         path: "pocket.top",
         value: pocket.top,
-        above: 2 * params.placket,
+        above: "pocket.facing",
         maximum: pocket.width,
         reason: "each mouth leans in toward the top, outside the facing",
       },
       {
         path: "pocket.level",
         value: pocket.level,
-        minimum: hemBandDepth(params),
+        minimum: hemBandDepth(params) ?? 0,
         reason: "the pocket lies between the hem and the armhole",
       },
       {
         path: "pocket.height",
-        value: pocket.level + pocket.height,
+        value: { at: 0, plus: { "pocket.level": 1 } },
         below: "underarm",
         reason: "the pocket lies between the hem and the armhole",
       },
@@ -112,7 +128,7 @@ function pocketLimits(
         sideLevels(params).map(
           (level): IAutoMovieGarmentLimit => ({
             path: "pocket.width",
-            value: pocket.width / 2,
+            value: { at: 0, plus: { "pocket.width": 0.5 } },
             below: `${side}.${level}.front`,
             reason: "the pocket ends before the side seam",
           }),

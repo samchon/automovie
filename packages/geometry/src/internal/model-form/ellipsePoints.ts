@@ -9,12 +9,13 @@ import { radialDirections } from "./radialDirections";
 
 export function ellipsePoints(
   arc: IAutoMovieModelEllipticArc,
+  radii: IAutoMovieVector2 = ellipseAxes(arc),
+  segments: number = arcSegments(arc, radii),
 ): IAutoMovieVector2[] {
   const { center, from, to } = arc;
-  const radii = ellipseAxes(arc);
   const forward: boolean = to > from;
   const points: IAutoMovieVector2[] = radialDirections(
-    arcSegments(arc, radii),
+    segments,
     forward ? { from, to } : { from: -from, to: -to },
     arc.touch,
   );

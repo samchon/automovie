@@ -10,9 +10,17 @@ export function joinKnots(
   rows: readonly Float64Array[],
   stated: Iterable<number>,
 ): Float64Array {
-  const fixed: ReadonlySet<number> = new Set(stated);
   let total: number = 0;
   for (let i: number = 0; i < rows.length; ++i) total += rows[i]!.length;
+  // A lone knot cannot be joined. Still consume a caller's custom iterator.
+  if (total < 2 && (
+    (Array.isArray(stated) && stated[Symbol.iterator] === Array.prototype[Symbol.iterator]) ||
+    (stated instanceof Float64Array && stated[Symbol.iterator] === Float64Array.prototype[Symbol.iterator])
+  )) {
+    if (total === 0) return new Float64Array(0);
+    return Float64Array.of(rows.find((row) => row.length === 1)![0]!);
+  }
+  const fixed: ReadonlySet<number> = new Set(stated);
   if (total === 0) return new Float64Array(0);
   const out: Float64Array = new Float64Array(total);
   let count: number = 0;

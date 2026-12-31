@@ -17,16 +17,22 @@ export function unitAxisDirection(
 
   // A component past half the largest double overflows the norm, which is
   // then measured on the scaled vector.
-  const magnitude: number = Math.max(...vector.map(Math.abs));
+  const magnitude: number = Math.max(
+    Math.abs(vector[0]),
+    Math.abs(vector[1]),
+    Math.abs(vector[2]),
+  );
   if (
     norm >= MINIMUM_NORMAL_BINARY64 &&
     magnitude <= Number.MAX_VALUE / 2
   )
     return AutoMovieGeometrySolidVector.scale(vector, 1 / norm);
   if (magnitude <= 0) return vector;
-  const scaled: AutoMovieVector3Tuple = vector.map(
-    (value: number): number => value / magnitude,
-  ) as AutoMovieVector3Tuple;
+  const scaled: AutoMovieVector3Tuple = [
+    vector[0] / magnitude,
+    vector[1] / magnitude,
+    vector[2] / magnitude,
+  ];
   return AutoMovieGeometrySolidVector.scale(
     scaled,
     1 / hypotBinary64(scaled[0], scaled[1], scaled[2]),

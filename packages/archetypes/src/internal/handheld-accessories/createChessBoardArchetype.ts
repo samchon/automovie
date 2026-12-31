@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
+import type { AutoMovieArchetypeChessBoard } from "../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -11,6 +11,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { CHESS_BOARD_COLORS } from "./CHESS_BOARD_COLORS";
+import { CHESS_BOARD_COURSES } from "./CHESS_BOARD_COURSES";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";
 
 /**
@@ -34,13 +35,13 @@ export function createChessBoardArchetype(
     align: { x: "max", y: "max", z: "min" },
     offset: {
       x: sum<Dimension>(scaled(-1, quantity("border")), scaled(-0.5, field)),
-      z: sum<Dimension>(quantity("border"), scaled(index + 0.5, field)),
+      z: sum<Dimension>(quantity("border"), scaled(sum<never>(index, 0.5), field)),
     },
   } as const);
   /** Where a file runs beside the first one. */
   const beside = (index: number) => ({
     part: null,
-    offset: { x: scaled<Dimension>(-index, field) },
+    offset: { x: scaled<Dimension>(scaled<never>(-1, index), field) },
   });
   const course = { type: "line", along: "z", align: "min" } as const;
   return {
@@ -88,15 +89,13 @@ export function createChessBoardArchetype(
     repeats: [
       // The first square of the first file is dark, and dark squares touch dark ones by
       // their corners only.
-      ...[0, 1].map((from) => ({
-        parts: CHESS_BOARD_FILES.filter((_, index) => index % 2 === from).map((
-          file,
-        ) => `dark-${file}`),
+      ...CHESS_BOARD_COURSES.map(({ from, first, files }) => ({
+        parts: files.map((file) => `dark-${file}`),
         at: rank(from),
         course,
         count: 4,
         spacing: scaled<Dimension>(2, field),
-        first: from + 1,
+        first,
         step: 2,
         separator: "",
       })),

@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryCaptureRecord } from "../../render/AutoMovieGeometryCaptureRecord";
-import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
+import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
-import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
+import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
+import { isSha256Digest } from "../capture-stills/isSha256Digest";
 import { isRatio } from "../film-shared/isRatio";
-import { isRawSha256 } from "../picture-encoding/isRawSha256";
 
 /**
  * Read an available decoder clock once and keep the exact native ticks.
@@ -17,12 +17,12 @@ import { isRawSha256 } from "../picture-encoding/isRawSha256";
 export function readRetainedVideoClock(
   video: unknown,
 ): AutoMovieGeometryCaptureRecord.IRetainedVideoClock {
-  const presentation: IFields | null = fieldsOf(fieldsOf(video)?.presentation);
+  const presentation: ICaptureRecordFields | null = readCaptureRecordFields(readCaptureRecordFields(video)?.presentation);
   if (presentation === null || presentation.success !== true)
     return unusable("missing", "$input.video.presentation", presentation);
-  const { fileSha256, streamIndex, timeBase, frames }: IFields = presentation;
+  const { fileSha256, streamIndex, timeBase, frames }: ICaptureRecordFields = presentation;
   if (
-    !isRawSha256(fileSha256) ||
+    !isSha256Digest(fileSha256) ||
     !isCount(streamIndex) ||
     !isRatio(timeBase) ||
     !Array.isArray(frames)
@@ -32,7 +32,7 @@ export function readRetainedVideoClock(
   const times: Map<number, IAutoMovieDeliveryContentAudit.ITimestamp> =
     new Map();
   for (const [index, frame] of frames.entries()) {
-    const point: IFields | null = fieldsOf(frame);
+    const point: ICaptureRecordFields | null = readCaptureRecordFields(frame);
     if (
       point === null ||
       !isCount(point.frame) ||

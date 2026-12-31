@@ -126,6 +126,53 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   assert.ok(measures.shoulderToShoulder > arc && measures.shoulderToShoulder < 1.05 * arc);
 });
 
+it("finds the shoulder where the ray crosses a face between widely spaced vertices", () => {
+  const positions = Array.from(FIGURE.positions);
+  // Slide the middle vertex along each straight shoulder edge, outside
+  // the 20 mm search radius. The edge still crosses the same ray.
+  for (let i = 0; i < positions.length; i += 3)
+    if (positions[i] === 0 && positions[i + 1] === 1.42 && Math.abs(positions[i + 2]!) === 0.29)
+      positions[i] = 0.03;
+  const before = measureGarmentWearer(FIGURE);
+  const after = measureGarmentWearer({ ...FIGURE, positions });
+  assert.ok(before.success);
+  assert.ok(after.success, after.success ? "" : JSON.stringify(after.errors));
+  for (const key of ["shoulderToShoulder", "shoulderSlope"] as const)
+    assert.ok(Math.abs(after.value.measures[key] - before.value.measures[key]) < 1e-10);
+});
+
+it("the shoulder tape follows only the indexed surface and breaks height ties by the acromion ray", () => {
+  const positions = Array.from(FIGURE.positions);
+  // Two points at the same height on the left shoulder, one on the ray
+  // and one 13 mm in front of it. Both lie in the 20 mm search radius.
+  for (let i = 0; i < positions.length; i += 3)
+    if (positions[i] === 0.08 && positions[i + 1] === 1.42 && positions[i + 2] === -0.29)
+      positions[i] = 0.013;
+  const reversed = positions.map((_, i) => positions[positions.length - 3 - 3 * Math.floor(i / 3) + i % 3]!);
+  const indices = Array.from(FIGURE.indices, (v) => positions.length / 3 - 1 - v);
+  const original = measureGarmentWearer(FIGURE);
+  assert.ok(original.success);
+  const { shoulderToShoulder, chest } = original.value.measures;
+  // A symmetric natural cubic through both tips and the back of the neck
+  // follows (3t - t^3)/2 of its rise from either tip to the centre.
+  // The neck joint is 10 mm below the 1.48 m row of the 60 mm taper.
+  const back = 0.06 + (0.08 - 0.06) / 6;
+  const arc = 2 * Array.from({ length: 1024 }, (_, i) => {
+    const t = (i + 0.5) / 1024;
+    return Math.hypot(0.29, 1.5 * (1 - t * t) * Math.hypot(0.05, back)) / 1024;
+  }).reduce((a, b) => a + b);
+  assert.ok(Math.abs(shoulderToShoulder - arc) < 0.0001);
+  for (const surface of [
+    { ...FIGURE, positions }, { ...FIGURE, positions: reversed, indices },
+    { ...FIGURE, positions: [...positions, 0, 1.439, -0.28] },
+  ]) {
+    const measured = measureGarmentWearer(surface);
+    assert.ok(measured.success);
+    assert.equal(measured.value.measures.shoulderToShoulder, shoulderToShoulder);
+    assert.equal(measured.value.measures.chest, chest);
+  }
+});
+
 it("takes the chest at the foremost skin even with a wider rib cage and a leaning spine", () => {
   const positions = Array.from(FIGURE.positions);
   // The trunk at the armpit measures 1.18 m around, still clear of the arms at 0.21 m.

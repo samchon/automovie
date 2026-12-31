@@ -119,3 +119,59 @@ test("a ground clears what stays above it, and proves nothing where it is turned
   // Below its height the ground goes on without an end, so nothing beside it is clear of a floor that sinks.
   assert.equal(passes({ x: 0, y: -3, z: 0 }, { x: 0, y: -4, z: 0 }), 0);
 });
+
+test("clearTravel handles huge pure-translation closing speed without quadratic overflow and skips redundant end reads", () => {
+  const far: number = 1e160;
+  const ballA: IAutoMovieRigSolid = {
+    id: "a",
+    material: "wood",
+    kind: "sphere",
+    radius: 1,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+  };
+  const ballB: IAutoMovieRigSolid = {
+    id: "b",
+    material: "wood",
+    kind: "sphere",
+    radius: 1,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+  };
+  const one = goes(ballA, [{ x: 0, y: 0, z: 0 }, STILL], [{ x: far, y: 0, z: 0 }, STILL]);
+  const two = goes(ballB, [{ x: far * 0.5, y: 0, z: 0 }, STILL], [{ x: far * 0.5, y: 0, z: 0 }, STILL]);
+  const [own, other] = [one.solids[0]!, two.solids[0]!];
+  const work = createSurfaceGapWorkspace([own.body, other.body]);
+  const out: ISurfaceGap = createSurfaceGap();
+  // Pure translation with change = -1e160 (bend === 0): old change*change overflowed to Infinity and returned 0.
+  const reached: number = clearTravel(one, own, two, other, 0, 1, MARGIN, work, out);
+  assert.ok(reached > 0.49 && reached <= 0.5, `expected reached in (0.49, 0.5], got ${reached}`);
+
+  // Non-rotating support reuse: track frame.position reads on a pure translation vs rotating control.
+  const countReads = (endRot: IAutoMovieQuaternion): readonly [number, number] => {
+    let posReads: number = 0;
+    const trackedFrame = {
+      get position(): IAutoMovieVector3 {
+        ++posReads;
+        return { x: 0, y: 0, z: 0 };
+      },
+      rotation: STILL,
+    };
+    const slowA = goes(ballA, [{ x: 0, y: 0, z: 0 }, STILL], [{ x: 10, y: 0, z: 0 }, endRot]);
+    const slowB = goes(ballB, [{ x: 5, y: 0, z: 0 }, STILL], [{ x: 5, y: 0, z: 0 }, STILL]);
+    const trackedOwn = { ...slowA.solids[0]!, frame: trackedFrame };
+    const slowWork = createSurfaceGapWorkspace([trackedOwn.body, slowB.solids[0]!.body]);
+    const slowReached: number = clearTravel(slowA, trackedOwn, slowB, slowB.solids[0]!, 0, 1, MARGIN, slowWork, out);
+    return [slowReached, posReads];
+  };
+  const [stillReached, stillReads] = countReads(STILL);
+  const [turnedReached, turnedReads] = countReads(normalize({ x: 0, y: 0, z: 0.001, w: 1 }));
+  assert.ok(stillReached > 0.29 && stillReached < 0.31, `expected ~0.3, got ${stillReached}`);
+  assert.ok(turnedReached > 0.29 && turnedReached < 0.31, `expected ~0.3, got ${turnedReached}`);
+  // Exact justified count on pure translation (`turnA === 0`): 1 `spot` + 3 `readFacing` + 4 `end` on `now`
+  // with 0 `then`-side `end` reads (8 total vs 12 without zero-turn reuse).
+  assert.equal(stillReads, 8, `expected exactly 8 zero-turn position reads, got ${stillReads}`);
+  // Restored-cost control: non-zero rotation must incur the extra `then`-side `end` reads.
+  assert.ok(
+    turnedReads >= stillReads + 4,
+    `expected rotating reads (${turnedReads}) >= zero-turn reads (${stillReads}) + 4`,
+  );
+});

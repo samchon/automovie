@@ -1,29 +1,36 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieResolvedPieces,
   IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { PROOF_LIMITS } from "../curve-writing/PROOF_LIMITS";
+import { declaredBody } from "../least-work/declaredBody";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { addWarnings } from "../staged-answers/addWarnings";
+import { boundAttitude } from "../staged-motion/boundAttitude";
+import { checkAttitude } from "../staged-motion/checkAttitude";
+import type { IContactMotion } from "./IContactMotion";
 import type { IMovementSource } from "./IMovementSource";
 import type { IRelationSide } from "./IRelationSide";
 import { changesDuring } from "./changesDuring";
-import { listMovementKnots } from "./listMovementKnots";
-import { listMovingPieces } from "./listMovingPieces";
+import { listContactSpans } from "./listContactSpans";
 import { placeRelationSide } from "./placeRelationSide";
-import { prepareBodyPlacing } from "./prepareBodyPlacing";
+import { prepareContactTransport } from "./prepareContactTransport";
+import { preparePhasePlacing } from "./preparePhasePlacing";
 import { refuseMass } from "./refuseMass";
 
 /**
@@ -37,46 +44,63 @@ import { refuseMass } from "./refuseMass";
  *
  * The attitude is `q(t) q(from)*`, and the place is what that turn about the origin of the
  * world leaves over. So a corner at `x` goes to `attitude * x + place`.
+ * The fitted coefficients supply the scheduling knots and a cubic representation.
+ * Pressure and carry use the retained frame law even between accepted probes.
  *
  * @reference [R. L. Burden and J. D. Faires, Numerical Analysis (Brooks/Cole, 9th ed., 2011), Ch. 3.4]: cubic Hermite interpolation error bound governing adaptive bisection.
  * @param turns Whether the contact turns with the frame, or only shifts with its origin.
+ * @param radius Longest arm of a transported point about the displacement origin, metres.
  */
 export function fitContactWay(
   producer: string,
   source: IMovementSource,
   interval: IAutoMovieMotionInterval,
   second: number,
-  { body, bodies, frame, link }: IRelationSide,
+  target: IRelationSide,
   turns: boolean = true,
-): IAutoMovieStagingResult<IAutoMovieResolvedPieces | null> {
+  anchor?: AutoMovieCompilerSide,
+  radius?: () => number,
+): IAutoMovieStagingResult<IContactMotion | null> {
   const { staging, pieces } = source;
-  const { tolerance } = staging.staging;
+  const { body, frame } = target;
+  const tolerance = source.tolerance ?? staging.staging.tolerance;
   const distTol: number = 0.1 * tolerance.distance;
-  const angleTol: number = 0.05 *
-    AutoMovieGeometryMath.radians(tolerance.angle);
+  // The distance between aligned unit quaternions for a turn a is 2 sin(a / 4).
+  const angle: number = AutoMovieGeometryMath.radians(Math.min(180, tolerance.angle));
+  const angleTol: number = turns ? 2 * AutoMovieGeometryMath.sin(angle / 40) : 0;
+  const reach: number = turns ? radius?.() ?? 0 : 0;
   // First-order unit-quaternion norm-squared drift `|q|^2 - 1 ≈ 2(|q| - 1)` scaled to `angleTol`.
   const normSqTol: number = Math.max(64 * Number.EPSILON, 2 * angleTol);
   const minSpan: number = Math.max(0, tolerance.time);
 
+  // The anchor and each one-sided sample must select their own placement,
+  // including both limits of a change of holder inside this phase.
+  const placingAt = source.placingAt ?? preparePhasePlacing(producer, staging, pieces, true);
   const read = (
     stretch: IAutoMovieMotionInterval,
     at: number,
+    side?: AutoMovieCompilerSide,
   ): IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> =>
     placeRelationSide(
       producer,
       source,
       frame,
-      prepareBodyPlacing(producer, staging, pieces, stretch, at, true).now,
+      placingAt(stretch, at, true, side).now,
       at,
+      side ?? (at < stretch.end ? "right" : "left"),
     );
 
   const from: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> = read(
     interval,
     second,
+    anchor,
   );
   if (!from.success) return from;
+  const warnings: StagedFinding[] = [...(from.warnings ?? [])];
+  const fromSide: AutoMovieCompilerSide = anchor ?? (second < interval.end ? "right" : "left");
   const { position: origin, rotation }: IAutoMovieRigidTransform = from.value.at;
-  const back: IAutoMovieQuaternion = Q.inverse(rotation);
+  const originArm: number = turns ? AutoMovieGeometryVector3.length(origin) : 0;
+  const back: IAutoMovieQuaternion | null = turns ? AutoMovieGeometryQuaternion.inverse(rotation) : null;
 
   type ISample = {
     readonly vals: readonly number[];
@@ -87,27 +111,30 @@ export function fitContactWay(
     stretch: IAutoMovieMotionInterval,
     at: number,
   ): IAutoMovieStagingResult<ISample> => {
-    const placed: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> = read(
-      stretch,
-      at,
-    );
+    const side: AutoMovieCompilerSide = at < stretch.end ? "right" : "left";
+    const placed = Object.is(at, second) && side === fromSide ? from : read(stretch, at, side);
     if (!placed.success) return placed;
+    if (placed !== from && placed.warnings) warnings.push(...placed.warnings);
     if (!placed.value.velocity)
       return refuseMass(producer, "missing", null, "The velocity of what bears", `What bears the bodies${body < 0 ? "" : ` on ${staging.bodies[body]!.id}`} has no velocity at ${at} s.`, "Give the movement of every body that places it.");
     const { at: { position, rotation: turned }, velocity: { linear, angular } } = placed.value;
-    const turn: IAutoMovieQuaternion = turns
-      ? Q.multiply(turned, back)
-      : Q.identity();
-    const speed: Vector = turns
-      ? V.scale(angular, 1 / Rotation.RAD2DEG)
-      : { x: 0, y: 0, z: 0 };
-    const change: IAutoMovieQuaternion = Q.multiply(
+    if (!back)
+      return {
+        success: true,
+        value: {
+          vals: [position.x - origin.x, position.y - origin.y, position.z - origin.z],
+          rates: [linear.x, linear.y, linear.z],
+        },
+      };
+    const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(turned, back);
+    const speed: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(angular, 1 / AutoMovieGeometryRotationOperations.RAD2DEG);
+    const change: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
       { x: speed.x / 2, y: speed.y / 2, z: speed.z / 2, w: 0 },
       turn,
     );
-    const arm: Vector = Q.rotateVector(turn, origin);
-    const place: Vector = V.subtract(position, arm);
-    const pace: Vector = V.subtract(linear, V.cross(speed, arm));
+    const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turn, origin);
+    const place: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(position, arm);
+    const pace: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(linear, AutoMovieGeometryVector3.cross(speed, arm));
     return {
       success: true,
       value: {
@@ -147,6 +174,13 @@ export function fitContactWay(
     };
   };
 
+  // A split discards its parent polynomial. An accepted piece copies
+  // its coefficients before the next fit. No sample retains this scratch.
+  const width: number = turns ? WIDTH : 3;
+  const candidate = new Float64Array(4 * width);
+  const value = new Float64Array(width);
+  const rate = new Float64Array(width);
+
   /** How far a piece lies from a sample, the rates over the whole length of the piece. */
   const measure = (
     piece: Float64Array,
@@ -154,9 +188,7 @@ export function fitContactWay(
     dt: number,
     raw: ISample,
   ): IMiss => {
-    const value: Float64Array = new Float64Array(WIDTH);
-    const rate: Float64Array = new Float64Array(WIDTH);
-    for (let row: number = 0; row < WIDTH; ++row) {
+    for (let row: number = 0; row < width; ++row) {
       const o: number = 4 * row;
       const c1: number = piece[o + 1]!;
       const c2: number = piece[o + 2]!;
@@ -178,13 +210,28 @@ export function fitContactWay(
       }
       return Math.sqrt(sum);
     };
+    const place: number = far(value, sample.vals, 0, 3);
+    const pace: number = span * far(rate, sample.rates, 0, 3);
+    if (!turns) return { place, pace, turn: 0, change: 0, unit: true };
     let normSq: number = 0;
     for (let row: number = 3; row < WIDTH; ++row)
       normSq += value[row]! * value[row]!;
+    // The consumer normalizes the fitted quaternion. For unit p and q,
+    // |p x p* - q x q*| <= 2 |x| |p - q| by the triangle inequality.
+    if (normSq > 0 && normSq !== 1) {
+      const inverse: number = 1 / Math.sqrt(normSq);
+      let radial: number = 0;
+      for (let row = 3; row < WIDTH; ++row) radial += value[row]! * rate[row]!;
+      for (let row = 3; row < WIDTH; ++row) {
+        rate[row] = (rate[row]! - value[row]! * (radial / normSq)) * inverse;
+        value[row] = value[row]! * inverse;
+      }
+    }
+    const turn: number = far(value, sample.vals, 3, WIDTH);
     return {
-      place: far(value, sample.vals, 0, 3),
-      pace: span * far(rate, sample.rates, 0, 3),
-      turn: far(value, sample.vals, 3, WIDTH),
+      place: place + 2 * reach * turn,
+      pace,
+      turn,
       change: span * far(rate, sample.rates, 3, WIDTH),
       unit: Math.abs(normSq - 1) <= normSqTol,
     };
@@ -203,61 +250,21 @@ export function fitContactWay(
   };
 
   const times: number[] = [interval.start];
-  const rows: number[] = [];
+  const positions: number[] = [];
+  const attitudes: number[] = [];
   const undecided: StagedFinding[] = [];
+  let openPieces: number = 0;
   let lastVals: readonly number[] = [0, 0, 0, 0, 0, 0, 1];
-  const knots: readonly number[] = listMovementKnots(
-    staging,
-    pieces,
-    Int32Array.from(bodies),
-    [],
-    interval,
-  );
-
-  // The frame may come back to its starting place and velocity at every
-  // look. Keep the unwrapped angles of joints above it and of its holders.
-  const joints: { interval: IAutoMovieMotionInterval; curve: IAutoMovieStagedCurve }[] = [];
-  for (const own of listMovingPieces(
-    staging,
-    pieces,
-    Int32Array.from(bodies),
-  )) {
-    const rig = staging.bodies[own.body]!.rig;
-    const above: Set<number> = new Set();
-    if (own.body === body)
-      for (let i = link; i >= 0; i = rig.links[i]!.parent) above.add(i);
-    for (const [i, curve] of own.coordinates.entries()) {
-      if (!curve) continue;
-      const axis = rig.coordinates[i]!;
-      if (
-        axis.motion === "slide" ||
-        axis.motion === "channel" ||
-        (above.size &&
-        !above.has(axis.link))
-      )
-        continue;
-      joints.push({ interval: own.interval, curve });
-    }
-  }
-  joints.sort((a, b) => a.interval.start - b.interval.start);
-  const active = new Set<(typeof joints)[number]>();
-  let next: number = 0;
-  for (const [index, end] of knots.slice(1).entries()) {
-    const stretch: IAutoMovieMotionInterval = { start: knots[index]!, end };
-    while (next < joints.length && joints[next]!.interval.start < end)
-      active.add(joints[next++]!);
-    let speed: number = 0;
-    for (const joint of active) {
-      if (joint.interval.end <= stretch.start) active.delete(joint);
-      else speed += jointSpeed(joint.curve, stretch);
-    }
+  const spans = source.spansOf?.(target) ?? listContactSpans(staging, pieces, interval, target);
+  for (const { stretch, speed, remainder } of spans) {
+    const { end } = stretch;
     const startRead: IAutoMovieStagingResult<ISample> = sampleAt(
       stretch,
       stretch.start,
     );
-    if (!startRead.success) return startRead;
+    if (!startRead.success) return addWarnings<IAutoMovieResolvedPieces | null>(startRead, [{ warnings }]);
     const endRead: IAutoMovieStagingResult<ISample> = sampleAt(stretch, end);
-    if (!endRead.success) return endRead;
+    if (!endRead.success) return addWarnings<IAutoMovieResolvedPieces | null>(endRead, [{ warnings }]);
 
     const emit = (
       t0: number,
@@ -266,12 +273,13 @@ export function fitContactWay(
       rawS1: ISample,
       depth: number,
       half: ISample | null,
+      proving: number = 0,
     ): IAutoMovieStagingResult<ISample> => {
       const s1: ISample = alignTo(s0.vals, rawS1);
       const span: number = t1 - t0;
-      const piece: Float64Array = new Float64Array(4 * WIDTH);
-      for (let row: number = 0; row < WIDTH; ++row)
-        Cubic.writeCubicPiece(
+      const piece = candidate;
+      for (let row: number = 0; row < width; ++row)
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
           piece,
           4 * row,
           span,
@@ -281,15 +289,113 @@ export function fitContactWay(
           s1.rates[row]!,
         );
       const mid: number = t0 + span / 2;
-      const keep = (): IAutoMovieStagingResult<ISample> => {
+      const keep = (uncertain: boolean): IAutoMovieStagingResult<ISample> => {
+        if (uncertain && !undecided.length)
+          undecided.push({
+            ...refuseMass(
+              producer,
+              "undecided",
+              mid,
+              "A bearer of a contact that moves without a jump",
+              `The movement of what bears the bodies${body < 0 ? "" : ` on ${staging.bodies[body]!.id}`} could not be fitted near ${mid} s. Pressure uses the original frame.`,
+              "Give the movement of what bears there more time.",
+            ).errors[0]!,
+            severity: "warning",
+          });
         times.push(t1);
-        rows.push(...piece);
+        for (let column = 0; column < 12; ++column) positions.push(piece[column]!);
+        if (turns)
+          for (let column = 12; column < piece.length; ++column) attitudes.push(piece[column]!);
         return { success: true, value: s1 };
       };
+      // On adjacent seconds, even finite endpoints can require a cubic
+      // coefficient outside binary64. Keep a finite scheduling curve and
+      // the original frame, without sending an infinity to the norm proof.
+      const chord = (first: number): void => {
+        let representable = span > 0;
+        for (let row = first; row < width; ++row) {
+          const slope = (s1.vals[row]! - s0.vals[row]!) / span;
+          representable &&= Math.abs(slope) < Infinity;
+          piece[4 * row + 1] = slope;
+          piece[4 * row + 2] = 0;
+          piece[4 * row + 3] = 0;
+        }
+        // All four quaternion components must use the same interpolation.
+        if (!representable)
+          for (let row = first; row < width; ++row) piece[4 * row + 1] = 0;
+      };
+      const inRange = (v: number): boolean => Math.abs(v) < Infinity;
+      if (!piece.every(inRange)) {
+        if (!s0.vals.every(inRange) || !s1.vals.every(inRange))
+          return refuseMass(
+            producer,
+            "undecided",
+            mid,
+            "A representable displacement of the bearer",
+            "The displacement from the contact anchor exceeds the range of a motion curve.",
+            "Place the contact and the motion nearer the world origin.",
+          );
+        chord(0);
+        return keep(true);
+      }
       // No joint combination may sweep more than a quarter turn between
       // samples before the midpoint test can declare the frame settled.
       const resolved: boolean = speed * span <= 180;
+      const safe = (): boolean =>
+        !turns || boundAttitude(piece, 12, span, checkAttitude.MIDDLE) === "safe";
+      // For each scalar projection the two repeated Hermite nodes give
+      // |error| <= max |f''''| h^4 / 384, and Birkhoff & Priver (1967) give
+      // h |rate error| <= sqrt(3) / 216 * max |f''''| h^4. Before using the
+      // same quaternion lift at both ends, rule out a half turn over the interval.
+      let ratesCached: ReturnType<NonNullable<typeof remainder>> | undefined;
+      let ratesLoaded: boolean = false;
+      const getRates = (): ReturnType<NonNullable<typeof remainder>> | undefined => {
+        if (!ratesLoaded) {
+          ratesLoaded = true;
+          ratesCached = remainder?.(t0, t1);
+        }
+        return ratesCached;
+      };
+      const within = (
+        distance: number,
+        chord: number,
+        factorScale: number = 1,
+      ): boolean => {
+        const rates = getRates();
+        if (!rates || (turns && rates.turn[1]! * span >= Math.PI)) return false;
+        const square = span * span;
+        const factor = factorScale * square * square / 384;
+        const turnError = turns ? rates.turn[4]! * factor : 0;
+        // Normalizing can add at most the raw error again. The translation
+        // also subtracts the rotated world origin of the anchor frame.
+        const turn = turns ? 2 * (turnError + rounding(3, 7)) : 0;
+        return turn <= chord &&
+          rates.place[4]! * factor + originArm * turnError + rounding(0, 3) +
+            2 * reach * turn <= distance;
+      };
+      // Coefficients may round when the span is very short. The two end
+      // values have Hermite weights at most one, and the derivatives have
+      // weights at most h. Include roundoff of the Horner evaluations.
+      function rounding(first: number, last: number): number {
+        let error = 0;
+        for (let row = first; row < last; ++row) {
+          const offset = 4 * row;
+          const a = piece[offset]!;
+          const b = span * piece[offset + 1]!;
+          const c = span * (span * piece[offset + 2]!);
+          const d = span * (span * (span * piece[offset + 3]!));
+          error += Math.abs(a - s0.vals[row]!) + Math.abs(b - span * s0.rates[row]!) +
+            Math.abs(a + b + c + d - s1.vals[row]!) +
+            Math.abs(b + 2 * c + 3 * d - span * s1.rates[row]!) +
+            32 * Number.EPSILON * (Math.abs(a) + Math.abs(b) + Math.abs(c) + Math.abs(d));
+        }
+        return error;
+      }
+      // When the fourth-derivative bound certifies both value and rate errors
+      // (and attitude safety) across the whole span, accept without interior reads.
       const canSplit: boolean = mid > t0 && mid < t1;
+      if (canSplit && resolved && remainder && safe() && within(distTol, angleTol, RATE_SCALE))
+        return keep(false);
       const midRead: IAutoMovieStagingResult<ISample> = !canSplit
         ? { success: true, value: mid === t0 ? s0 : s1 }
         : half
@@ -298,41 +404,52 @@ export function fitContactWay(
       if (!midRead.success) return midRead;
       const miss: IMiss = measure(piece, span, mid - t0, midRead.value);
       if (!canSplit || span <= minSpan || depth >= MAX_DEPTH) {
-        if (
-          !undecided.length &&
-          (!resolved || Math.max(miss.place, miss.pace) > tolerance.distance ||
-            (turns &&
-              (!miss.unit ||
-              Math.max(miss.turn, miss.change) > AutoMovieGeometryMath.radians(tolerance.angle) / 2)))
-        )
-          undecided.push({
-            ...refuseMass(
-              producer,
-              "undecided",
-              mid,
-              "A bearer of a contact that moves without a jump",
-              `The movement of what bears the bodies${body < 0 ? "" : ` on ${staging.bodies[body]!.id}`} could not be followed near ${mid} s. The nearest curve counts.`,
-              "Give the movement of what bears there more time.",
-            ).errors[0]!,
-            severity: "warning",
-          });
-        return keep();
+        const usable: boolean = safe();
+        // The chord between sign-aligned unit endpoints has squared length
+        // at least 1/2. Keep it normalizable even when the fit is undecided.
+        if (!usable) chord(3);
+        const limit = turns ? 2 * AutoMovieGeometryMath.sin(angle / 4) : 0;
+        return keep(!usable || !resolved || !within(tolerance.distance, limit) ||
+          Math.max(miss.place, miss.pace) > tolerance.distance ||
+          (turns && (!miss.unit || Math.max(miss.turn, miss.change) > limit)));
       }
-      // The quarters are the middles of the halves, so a split reads neither again.
+      // Compute each quarter on its child's clock. On a late clock adding
+      // a quarter of the parent span can round to a different second.
       const quarters: (ISample | null)[] = [null, null];
       let isMet: boolean = resolved && fits(miss);
       if (isMet && !settles(miss) && (depth === 0 || span > 2 * minSpan))
         for (let quarter: number = 0; isMet && quarter < 2; ++quarter) {
-          const share: number = 0.25 + 0.5 * quarter;
+          const left: number = quarter === 0 ? t0 : mid;
+          const right: number = quarter === 0 ? mid : t1;
+          const at: number = left + (right - left) / 2;
+          if (at === left || at === right) continue;
           const one: IAutoMovieStagingResult<ISample> = sampleAt(
             stretch,
-            t0 + share * span,
+            at,
           );
           if (!one.success) return one;
           quarters[quarter] = one.value;
-          isMet = fits(measure(piece, span, share * span, one.value));
+          isMet = fits(measure(piece, span, at - t0, one.value));
         }
-      if (isMet) return keep();
+      let nextProving: number = 0;
+      if (isMet && safe()) {
+        if (!remainder || within(distTol, angleTol)) return keep(!remainder);
+        if (proving >= PROOF_LIMITS.halvings || openPieces >= PROOF_LIMITS.unmet) {
+          const off: number = t0 + OFF_GRID_SHARE * span;
+          let offFits: boolean = true;
+          if (off > t0 && off < t1) {
+            const extra: IAutoMovieStagingResult<ISample> = sampleAt(stretch, off);
+            if (!extra.success) return extra;
+            offFits = fits(measure(piece, span, off - t0, extra.value));
+          }
+          if (offFits) {
+            ++openPieces;
+            return keep(true);
+          }
+        } else {
+          nextProving = proving + 1;
+        }
+      }
       const left: IAutoMovieStagingResult<ISample> = emit(
         t0,
         s0,
@@ -340,9 +457,10 @@ export function fitContactWay(
         midRead.value,
         depth + 1,
         quarters[0]!,
+        nextProving,
       );
       if (!left.success) return left;
-      return emit(mid, left.value, t1, rawS1, depth + 1, quarters[1]!);
+      return emit(mid, left.value, t1, rawS1, depth + 1, quarters[1]!, nextProving);
     };
 
     const done: IAutoMovieStagingResult<ISample> = emit(
@@ -353,41 +471,45 @@ export function fitContactWay(
       0,
       null,
     );
-    if (!done.success) return done;
+    if (!done.success) return addWarnings<IAutoMovieResolvedPieces | null>(done, [{ warnings }]);
     lastVals = done.value.vals;
   }
 
   const seconds: Float64Array = Float64Array.from(times);
-  const take = (
-    kind: "place" | "attitude",
-    width: 3 | 4,
-    first: number,
-  ): IAutoMovieStagedCurve => ({
-    kind,
-    width,
-    times: seconds,
-    coefficients: Float64Array.from(
-      rows.filter((_, index) => {
-        const row: number = Math.floor(index / 4) % WIDTH;
-        return row >= first && row < first + width;
-      }),
-    ),
+  const place: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: seconds, coefficients: Float64Array.from(positions),
+  };
+  const attitude: IAutoMovieStagedCurve | null = turns
+    ? { kind: "attitude", width: 4, times: seconds, coefficients: Float64Array.from(attitudes) }
+    : null;
+  // At a change of holder the anchor can belong to the other phase.
+  // Even a constant rotation then changes the contact's orientation.
+  const outside = (second === interval.start && fromSide === "left") ||
+    (second === interval.end && fromSide === "right");
+  if (undecided.length) warnings.push(...undecided);
+  const beside = warnings.length === 0 ? {} : { warnings };
+  // A sampled fit alone cannot certify a composed frame between its knots.
+  // Keep the inputs as data. The local accelerator can be discarded on copy.
+  const transport: IContactMotion.ITransport = {
+    staging: source.declared?.() ?? { ...staging, bodies: staging.bodies.map(declaredBody) },
+    schedule: source.schedule, pieces, phase: source.phase,
+    tolerance, frame, from: from.value.at, turns,
+  };
+  Object.defineProperty(transport, "prepared", {
+    value: prepareContactTransport(transport, interval, { ...source, placingAt }),
+    enumerable: false,
   });
-  const attitude: IAutoMovieStagedCurve = take("attitude", 4, 3);
-  const place: IAutoMovieStagedCurve = take("place", 3, 0);
-  const beside = undecided.length === 0 ? {} : { warnings: undecided };
-  if (!turns && !changesDuring(place, interval))
-    return { success: true, value: null, ...beside };
   return {
     success: true,
     value: {
       body,
       interval,
+      transport,
       holder: -1,
       coordinates: [],
       still: new Float64Array(),
       place,
-      attitude: turns && changesDuring(attitude, interval) ? attitude : null,
+      attitude: attitude && (outside || changesDuring(attitude, interval)) ? attitude : null,
     },
     ...beside,
   };
@@ -426,30 +548,12 @@ const SEEN: number = 0.25;
 /** Three numbers of the place and four of the attitude, against the second at which a contact was read. */
 const WIDTH: number = 7;
 
+/** Ratio of Hermite cubic derivative error `(sqrt(3)/216)` to value error `(1/384)`. */
+const RATE_SCALE: number = (16 * Math.sqrt(3)) / 9;
+
+/** Check away from the quarters before stopping proof-only bisection. */
+const OFF_GRID_SHARE: number = Math.SQRT2 / 4;
+
 /** Maximum adaptive bisection depth (2^16 sub-intervals per knot span, matching `fitCurve` and `fitTurning`). */
 const MAX_DEPTH: number = 16;
 
-/** Bound degrees per second by the three Bernstein coefficients of the quadratic rate. */
-function jointSpeed(
-  curve: IAutoMovieStagedCurve,
-  stretch: IAutoMovieMotionInterval,
-): number {
-  const { times, coefficients, repeats } = curve;
-  const { piece, seconds, outside } = Cubic.locateCurvePiece(
-    times,
-    stretch.start,
-    "right",
-    repeats?.count ?? 1,
-  );
-  if (outside) return 0;
-  const offset: number = 4 * piece;
-  const length: number = stretch.end - stretch.start;
-  const first: number = Cubic.cubicRate(coefficients, offset, seconds);
-  const control: number = first +
-    length * (coefficients[offset +
-    2]! +
-    3 * seconds * coefficients[offset +
-    3]!);
-  const last: number = Cubic.cubicRate(coefficients, offset, seconds + length);
-  return Math.max(Math.abs(first), Math.abs(control), Math.abs(last));
-}

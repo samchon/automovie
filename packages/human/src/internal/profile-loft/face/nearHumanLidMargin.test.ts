@@ -11,11 +11,11 @@ import { openHumanLids } from "./openHumanLids";
 const POINTS: number = 24;
 
 /** The margin of an eye once round, by the ellipse angle of its points. */
-function chordsOf(length: number, height: number, canthalTilt: number, centre: number): IHumanLidChord[] {
+function chordsOf(length: number, height: number, canthalTilt: number, centre: number, points: number = POINTS): IHumanLidChord[] {
   const eye = { palpebralFissureLength: length, palpebralFissureHeight: height, canthalTilt };
   const { margin } = openHumanLids([centre, 1600, 80], "female", { face: { intercanthalWidth: 32, eyePair: { left: eye, right: eye } } });
-  const rim = (["upper", "lower"] as const).flatMap((lid) => Array.from({ length: POINTS }, (_, i): AutoMovieVector2Tuple => {
-    const share = (1 - AutoMovieGeometryMath.cos(Math.PI * i / POINTS)) / 2;
+  const rim = (["upper", "lower"] as const).flatMap((lid) => Array.from({ length: points }, (_, i): AutoMovieVector2Tuple => {
+    const share = (1 - AutoMovieGeometryMath.cos(Math.PI * i / points)) / 2;
     const [x, y] = margin(lid === "upper" ? share : 1 - share, lid);
     return [x, y];
   }));
@@ -69,6 +69,31 @@ test("a place beside the start reads a few chords of the margin and not all of t
       nearHumanLidMargin(counted, i, x + dx / 2 - far * dy / size, y + dy / 2 + far * dx / size);
       // The chord itself and one neighbour on each side. A reading of all takes 48.
       assert.equal(reads, 3, `chord ${i} at ${far} mm`);
+    }
+  }
+});
+
+test("tilted chords stay convex and their outward normals need only three reads on an off-centre pupil", () => {
+  for (const points of [POINTS, 2 * POINTS]) {
+    const chords = chordsOf(24, 9, 4, 33, points);
+    assert.ok(chords[0]!.x < 0 && chords[points]!.x > 0);
+    let reads = 0;
+    const counted = new Proxy(chords, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    for (const [i, { x, y, dx, dy, squared }] of chords.entries()) {
+      const next = chords[(i + 1) % chords.length]!;
+      assert.ok(dx * next.dy < dy * next.dx, JSON.stringify({ points, i, dx, dy, next }));
+      const scale = 12 / Math.sqrt(squared);
+      const left = x + dx / 2 - scale * dy;
+      const up = y + dy / 2 + scale * dx;
+      reads = 0;
+      const [a, b] = nearHumanLidMargin(counted, i, left, up);
+      assert.equal(reads, 3);
+      assert.equal(AutoMovieGeometryMath.hypot(a, b), nearest(chords, left, up));
     }
   }
 });

@@ -1,3 +1,7 @@
+import type { AutoMovieGeometrySparseQuadratic } from "@automovie/geometry";
+
+import type { projectContactBlocks } from "./projectContactBlocks";
+
 /**
  * Closure-local chronological active-basis state retained inside a single
  * `prepareBoundedSupportSolver` preparation across consecutive same-topology projections.
@@ -17,4 +21,11 @@ export interface IActiveProjectionState {
 
   /** Bound side for each entry in `activeRows`: `+1` for upper bound, `-1` for lower bound. */
   readonly activeSides: readonly (-1 | 1)[];
+
+  /** Last certified face, with the exact scaled coefficients that produced it. */
+  readonly face?: {
+    readonly matrix: AutoMovieGeometrySparseQuadratic.IMatrix;
+    readonly sizes: { readonly most: Float64Array; readonly length: Float64Array };
+    readonly basis: ReturnType<typeof projectContactBlocks>["basis"];
+  };
 }

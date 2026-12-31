@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
+import type { AutoMovieArchetypeMicrowave } from "../models/architecture/interior/AutoMovieArchetypeMicrowave";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 
 /** Authored colors of a microwave; none was matched to a product. */

@@ -1313,8 +1313,8 @@ describe("decodeExternalAppearance", (): void => {
     try {
       const prepared = await admitted.value.prepare(async (): Promise<Uint8Array> => bytes);
       assert.ok(prepared.success, prepared.success ? "" : JSON.stringify(prepared.errors));
-      // Once for the files that it names, and once for its content.
-      assert.equal(parse.mock.calls.filter(([text]): boolean => text.includes("shown_twice") && text.includes("bufferViews")).length, 2);
+      // Once total for both its referenced URIs and its content across all models sharing it.
+      assert.equal(parse.mock.calls.filter(([text]): boolean => text.includes("shown_twice") && text.includes("bufferViews")).length, 1);
       const written = prepared.value.write();
       assert.ok(written.success);
       const { nodes } = JSON.parse(new TextDecoder().decode(
@@ -1540,7 +1540,7 @@ describe("decodeExternalAppearance", (): void => {
     assert.equal(decoded!.selectedParts!.length, 1);
   });
 
-  test("binds external rig nodes only by format-declared or explicit caller mappings, never by node name, and reports unmapped skin joints", (): void => {
+  test("binds external rig nodes only by explicit caller mappings, never by node name or silent format roles, and reports unmapped skin joints", (): void => {
     const positions: Float32Array = new Float32Array([
       0, 0, 0,
       1, 0, 0,
@@ -1631,7 +1631,8 @@ describe("decodeExternalAppearance", (): void => {
       JSON.stringify(unmappedErrors),
     );
 
-    // Format-declared VRM humanoid mapping binds to the target rig link.
+    // Format-declared VRM humanoid roles stay source data and do NOT silently bind
+    // to model.rig links without an explicit caller jointMapping.
     const vrmGltf: Record<string, unknown> = {
       ...gltf,
       extensions: {
@@ -1641,11 +1642,17 @@ describe("decodeExternalAppearance", (): void => {
         },
       },
     };
+    const vrmAsset = readExternalAsset(toGltfBytes(vrmGltf), (): null => null);
+    assert.ok(typeof vrmAsset !== "string");
+    assert.equal(vrmAsset.mappings.length, 1);
+    assert.equal(vrmAsset.mappings[0]!.vocabulary, "vrm");
+    assert.deepEqual(vrmAsset.mappings[0]!.entries, [{ joint: "hips", node: 2 }]);
+
     const vrmErrors: IAutoMovieExportError[] = [];
     const vrmDecoded = decodeExternalAppearance(
       model,
       "declared-vrm.gltf",
-      readExternalAsset(toGltfBytes(vrmGltf), (): null => null),
+      vrmAsset,
       vrmErrors,
       "models[0]",
     );
@@ -1653,12 +1660,33 @@ describe("decodeExternalAppearance", (): void => {
     const vrmProp = vrmDecoded.selectedParts.find(
       (part: IAutoMovieModelPart): boolean => part.id.startsWith("same_name_prop"),
     );
-    const vrmSkinned = vrmDecoded.selectedParts.find(
-      (part: IAutoMovieModelPart): boolean => part.id.startsWith("skinned_body"),
+    assert.equal(vrmProp?.attachedBone, null);
+    assert.ok(
+      vrmErrors.some(
+        (error: IAutoMovieExportError): boolean =>
+          error.path === "models[0].skins[0].joints[0]" &&
+          error.reason.includes("unmapped"),
+      ),
+      JSON.stringify(vrmErrors),
     );
-    assert.equal(vrmProp?.attachedBone, "hips");
-    assert.ok(vrmSkinned?.geometry.type === "mesh" && vrmSkinned.geometry.mesh.skin !== null);
-    assert.deepEqual(vrmSkinned.geometry.mesh.skin.joints, ["hips"]);
+
+    // Inline data-URI image findings are emitted once (not duplicated by a second decode).
+    const badInlineGltf: Record<string, unknown> = {
+      ...gltf,
+      images: [{ uri: "data:image/png;base64,!!!invalid!!!" }],
+    };
+    const badInlineAsset = readExternalAsset(
+      toGltfBytes(badInlineGltf),
+      (): null => null,
+    );
+    assert.ok(typeof badInlineAsset !== "string");
+    assert.equal(
+      badInlineAsset.findings.filter(
+        ({ path }): boolean => path === "images[0].uri",
+      ).length,
+      1,
+      JSON.stringify(badInlineAsset.findings),
+    );
 
     // Explicit caller joint mapping binds an unrelated non-human rig cleanly.
     const craneGltf: Record<string, unknown> = {

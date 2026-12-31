@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
+import type { AutoMovieArchetypeTablet } from "../models/props/instrument/AutoMovieArchetypeTablet";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -37,7 +37,7 @@ export function createTabletArchetype(
   const face = scaled(0.5, thickness);
   const middle = scaled(0.5, height);
   const plate = scaled(build.glass, thickness);
-  const shell = scaled(1 - build.glass, thickness);
+  const shell = scaled(difference<never>(1, build.glass), thickness);
   const shellZ = scaled(-0.5, plate);
   const key = declareDeviceEdgeButton(
     "topKey",
@@ -70,9 +70,9 @@ export function createTabletArchetype(
       "body",
       "back",
       // A sheet on the back is seen from behind, so its `+X` is the model's `-X`.
-      circleOutline(scaled(lens.diameter / 2, width), {
-        x: scaled(-lens.x, width),
-        y: scaled(lens.y - 0.5, height),
+      circleOutline(scaled(scaled<never>(0.5, lens.diameter), width), {
+        x: scaled(scaled<never>(-1, lens.x), width),
+        y: scaled(difference<never>(lens.y, 0.5), height),
       }),
       colors.lens,
     ),

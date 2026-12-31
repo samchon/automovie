@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeHorseCart } from "../models/vehicles/land/AutoMovieArchetypeHorseCart";
 import { CART_BETWEEN_HUBS } from "./CART_BETWEEN_HUBS";
 import { CART_HARNESS_CONSTRAINTS } from "./CART_HARNESS_CONSTRAINTS";
 import type { ICartBody } from "./ICartBody";

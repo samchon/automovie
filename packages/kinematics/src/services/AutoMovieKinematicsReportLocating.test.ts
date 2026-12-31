@@ -15,6 +15,8 @@ import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING"
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { atMoment } from "../internal/test/trial/atMoment";
+import { meetAt } from "../internal/test/trial/meetAt";
+import { onBody } from "../internal/test/trial/onBody";
 import { spanOf } from "../internal/test/trial/spanOf";
 import { AutoMovieKinematicsReportLocating } from "./AutoMovieKinematicsReportLocating";
 
@@ -130,6 +132,25 @@ describe("The place of a statement in the source", (): void => {
     assert.deepEqual(others, before.statements.slice(2));
   });
 
+  test("a relation has as many parts as exclusions, and any number of them where one comes every pass", (): void => {
+    const location = { file: "set.ts", line: 4, column: 3 };
+    const lifted = { type: "interval", from: atMoment("lift"), to: atMoment("land") } as const;
+    const relation = (id: string, every?: string) => ({
+      ...meetAt(id, spanOf(atMoment("begin")), onBody("floor"), onBody("foot")),
+      location, except: [{ ...lifted, ...(every === undefined ? {} : { every }) }],
+    });
+    const staging: IAutoMovieStaging = { ...staged, statements: [relation("once"), relation("often", "steps")] };
+    const paths: readonly string[][] = [["once", "1"], ["often", "1"], ["often", "9"], ["once", "2"], ["often", "0"], ["often", "01"]];
+    const before: IAutoMovieStagingReport = {
+      ...report([]), statements: paths.map((path: string[]): IAutoMovieStagingReportStatement => ({
+        ...report(["once"]).statements[0]!, statement: { path, passes: [] },
+      })),
+    };
+    const result: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
+    assert.deepEqual(refuseStaged(result).map(({ segments }) => segments[2]), [3, 4, 5]);
+    assert.deepEqual(result.value.statements, before.statements.map((row, index) => (index < 3 ? { ...row, location } : row)));
+  });
+
   test("a moved line reaches the report and changes nothing else", (): void => {
     const moved: IAutoMovieStaging = {
       ...staged,
@@ -207,5 +228,49 @@ describe("The place of a statement in the source", (): void => {
     assert.match(refuseStaged(answer)[0]?.reason ?? "", /another/);
     assert.equal(answer.value.staging, "another");
     assert.deepEqual(answer.value.statements[0]?.location, statements[0]!.location);
+  });
+
+  test("locationOf skips unmatched entries, memoizes repeated statements, and returns report by identity when locations match", (): void => {
+    const id = statements[0]!.id;
+    const custom: IAutoMovieCompilerLocation = { file: "ext.ts", line: 77, column: 2 };
+    let calls: number = 0;
+    const before = report([id, id, "missing-stmt"]);
+    const located = AutoMovieKinematicsReportLocating.locate({
+      staging: staged,
+      report: before,
+      locationOf: () => {
+        ++calls;
+        return custom;
+      },
+    });
+    assert.equal(calls, 1);
+    assert.equal(located.success, false);
+    assert.equal(located.value.statements[0]?.location, custom);
+    assert.equal(located.value.statements[1]?.location, custom);
+    assert.equal(located.value.statements[2]?.location, before.statements[2]?.location);
+
+    // Unmatched-only report makes zero locationOf calls.
+    let missCalls: number = 0;
+    const missed = AutoMovieKinematicsReportLocating.locate({
+      staging: staged,
+      report: report(["only-missing"]),
+      locationOf: () => {
+        ++missCalls;
+        return custom;
+      },
+    });
+    assert.equal(missed.success, false);
+    assert.equal(missCalls, 0);
+
+    // Matching locations return the original report object unchanged by identity across edit and restore.
+    const clean = acceptStaged(AutoMovieKinematicsReportLocating.locate({
+      staging: staged,
+      report: report([id]),
+    }));
+    const same = acceptStaged(AutoMovieKinematicsReportLocating.locate({
+      staging: staged,
+      report: clean,
+    }));
+    assert.equal(same, clean);
   });
 });

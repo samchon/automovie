@@ -113,6 +113,71 @@ describe("What a movement misses, as whole numbers", (): void => {
     }
   });
 
+  /** Score rows beside another movement, and count how often the cells of each row are read. */
+  const beside = (against: IMovementScore | undefined, ...rows: readonly IMiss[]) => {
+    const reads: number[] = rows.map(() => 0);
+    const watched = rows.map((row, index): IMiss => ({
+      ...row,
+      get cells() { ++reads[index]!; return row.cells; },
+    }));
+    const found = scoreMovement(
+      { statements: STATEMENTS }, { answers: { requirements: [answerWith(...watched)], supports: [], clearances: [] } },
+      undefined, against,
+    );
+    return { found, reads };
+  };
+
+  test("a movement that already loses reads no cell behind the miss that decides it", (): void => {
+    const best = score(miss(0, 3, 2), miss(1, 5));
+    for (const count of [32, 64]) {
+      const weaker = Array.from({ length: count }, () => miss(1, 2));
+      // The second miss of the strongest rank is above the greatest one of the best movement.
+      const { found, reads } = beside(best, ...weaker, miss(0, 2), miss(0, 4), miss(0, 9));
+      assert.ok(compareScores(found, best) > 0);
+      assert.deepEqual(reads, [...weaker.map(() => 0), 1, 1, 0]);
+      // Alone the same rows are all read.
+      assert.deepEqual(beside(undefined, ...weaker, miss(0, 2), miss(0, 4), miss(0, 9)).reads, Array(count + 3).fill(1));
+    }
+    // One more of the same misses loses as well, but only the whole rank shows it.
+    const more = beside(best, miss(1, 2), miss(0, 3, 2), miss(0, 2));
+    assert.deepEqual([more.found, more.reads], [[{ rank: 100, misses: [3, 2, 2] }], [0, 1, 1]]);
+  });
+
+  test("a score beside another one is ordered like the whole score, and is whole where it is as good", (): void => {
+    const lasting = limit("support", Infinity);
+    const movements: readonly (readonly IMiss[])[] = [
+      [], [miss(0, 2)], [miss(0, 3)], [miss(0, 3, 2)], [miss(0, 3, 2), miss(1, 5)], [miss(0, 3, 2), miss(1, 4)],
+      [miss(0, 3, 2), lasting, miss(1, 4)], [miss(0, 3, 2), lasting, limit("speed", 2)], [lasting, lasting], [lasting],
+      [miss(1, 900)], [limit("most", 2)], [limit("most", 1), miss(0, 2)], [limit("speed", 2)], [limit("speed", 9)],
+    ];
+    for (const one of movements)
+      for (const other of movements) {
+        const whole = score(...one);
+        const best = score(...other);
+        const { found } = beside(best, ...one);
+        const order = compareScores(whole, best);
+        assert.equal(compareScores(found, best), order);
+        if (order <= 0) assert.deepEqual(found, whole);
+      }
+  });
+
+  test("a distance that was not read loses against every one that was, before weaker ranks are read", (): void => {
+    let reads: number = 0;
+    const weaker: IMiss = { ...miss(1, 2), get cells() { ++reads; return miss(1, 2).cells; } };
+    const of: IAutoMovieStagingOpponent = { type: "statement", statement: { path: ["meetings", "0"], passes: [] } };
+    const unread: IAnswer = {
+      violations: [], untested: [{ of, interval: { start: 1, end: 1.05 }, missing: "The distance was not read." }],
+    };
+    const answers = { requirements: [answerWith(weaker)], supports: [], clearances: [unread] };
+    const best = score(miss(3, 1000));
+    assert.ok(compareScores(scoreMovement({ statements: STATEMENTS }, { answers }, undefined, best), best) > 0);
+    assert.equal(reads, 0);
+    // Beside a movement that lost the same reading the weaker rank decides.
+    const lost = scoreMovement({ statements: STATEMENTS }, { answers: { ...answers, requirements: [] } });
+    assert.ok(compareScores(scoreMovement({ statements: STATEMENTS }, { answers }, undefined, lost), lost) > 0);
+    assert.equal(reads, 1);
+  });
+
   test("an addition counts nothing", (): void => {
     assert.deepEqual(score(miss(2, 50, 50)), []);
   });

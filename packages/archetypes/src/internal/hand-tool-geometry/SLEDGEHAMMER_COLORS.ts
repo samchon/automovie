@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
+import type { AutoMovieArchetypeSledgehammer } from "../models/props/equipment/AutoMovieArchetypeSledgehammer";
 
 /** Authored colors of a striking tool, which its author may replace. */
 export const SLEDGEHAMMER_COLORS: Readonly<

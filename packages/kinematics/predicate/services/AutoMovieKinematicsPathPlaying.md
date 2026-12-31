@@ -1,25 +1,27 @@
 # src/services/AutoMovieKinematicsPathPlaying.ts#AutoMovieKinematicsPathPlaying.play
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by a laid way, its timing and the frame axes that the declaration states. The call path has 347 declarations in 147 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The cubic knot-crossing root search (`packages/kinematics/src/internal/path-playing/listWaySpans.ts`) cites Burden & Faires (2011) via `@reference` and states the origin, unit, and scale of its `1e-15` relative duration bisection tolerance (~4.5 binary64 ULPs scaled by curve duration).
+Composes a spatial path (`place`, optional `attitude`) with a monotonic timing curve (`progress`) and optional `heading`, `bank` (stated or balanced), and support `balance` into directly playable cubics over staging seconds via `src/internal/path-playing/playWay.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates cubic range and evaluation to `@automovie/geometry`, tolerance settling to `settleTolerance`, and composition/turning to `composeWay`, `turnWay`, `leanWay`, and `balanceWay`; `src/services/AutoMovieKinematicsPathPlaying.test.ts` tests 60 randomized paths/attitudes/paces alongside heading, balanced/stated bank, support balance, half-turns, zero-crossing attitudes, extreme clock origins, and the null-attitude direct `composeWay` fast path with edit/restore parity. Earlier Kinematics checks passed across 935/935 files and 6,391/6,391 tests. Local results included 3/3 selected passed.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. It keeps nothing between calls, its results and findings follow the order of its inputs, and what it cannot use is told as a finding or refusal, as its own tests named in the promise section show.
+- Demand: reviewed and applied. Exits immediately with `stay(...)` when clock addition overflows or collapses (`!fits`), skips `turn()` when `attitude` is null, skips `findFrameAxes` when neither `heading` nor `bank` is set, uses `composeWay` directly instead of `turnWay` when `turns.length === 0 && !support`, and drops redundant balanced `bank` when whole-frame `balance` is present (`AutoMovieKinematicsPathPlaying.test.ts` verifies the null-attitude direct `composeWay` fast path with `times.length === 2` and `attitude`/`roll` null, previously passed `3/3`).
+- Direct calculation: reviewed and applied. Uses closed-form cubic composition, quaternion rotation, and exact derivative range checks (`cubicRange`) for `extent()` and `fastest()` roll speed without running any physics simulation.
+- Solving: reviewed and applied. Adaptively subdivides cubic compositions via `playFinest` until the proven spatial/angular error meets `tolerance` or reaches `MOST_PIECES`, reporting `range` findings and conservative error bounds when capped.
+- Decomposition: reviewed and applied. Splits `place` composition from `attitude` composition, splits angular error budget evenly across active attitude layers (`tolerance.angle / shares`), and isolates balanced lean (`leanWay`) and support balance (`balanceWay`) as separate pre-composed curves before `turnWay`.
+- Bounds: reviewed and applied. Computes exact bounding-box diagonal (`extent()`) via `cubicRange`, converts angular tolerance to half-angle sine bounds (`sineOf`), caps subdivision at `MOST_PIECES`, and verifies in `no second is off by more than the told error, and that is within the tolerance` that reported `error` bounds every sampled second (previously passed across 935/935 Kinematics files and 6,391/6,391 tests).
+- Simplification: reviewed and applied. `src/internal/path-playing/playWay.ts` hoists `turning`, `going`, and `position` `Float64Array` scratch buffers outside `directionOf` in `lean` and uses the direct `composeWay` fast path whenever attitude/turns are absent (earlier checks, 3/3 selected passed).
+- Approximation: reviewed and applied. Cubic composition of a cubic is degree 9, so `playWay` approximates it with piecewise cubics carrying a proven error bound (`error.distance`, `error.angle`), clamps out-of-range progress (`holdProgress`), removes quaternion zero-crossings (`clearTurns`), eases bend/acceleration jumps with explicit warnings/errors, and falls back to `stay(...)` with worst-case error bounds when `MOST_PIECES` cannot fit (previously passed).
+
+`holdProgress.ts` finds where progress leaves the way through `path-laying/rootsBetween.ts`, which now states directly when a value is rounding. Every number takes the same branch as before, so the verdict rests on the source. The results above predate this. A run of the public suite on the changed source, independent review and CI are open.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsPathPlaying.test.ts` (19 cases). They vary lengths a thousand times smaller and larger, turns, leans and speeds to 60 m/s; a missing tolerance and a progress past the end are told. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+Prepares directly playable curves over staging seconds once before playback so runtime seeks evaluate one cubic per channel with zero rig reads or secondary compositions, caches `extent()` locally in `diameter`, reuses scratch buffers in `directionOf`, uses no global caches or `WeakMap`, and preserves exact edit/restore parity (`AutoMovieKinematicsPathPlaying.test.ts` previously passed `3/3`; the full suite previously passed).
 
 - satisfied: true

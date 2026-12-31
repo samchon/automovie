@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -25,6 +25,8 @@ import { spanHumanBrow } from "./spanHumanBrow";
  * @param surface Rest skin.
  * @param boundaries Lid margins of that skin.
  * @param side The wearer's side.
+ * @param rows Optional index of chart offsets and heights shared by the two
+ *   eyes on this immutable skin.
  * @returns The line, or null without the eye's frame or corners. The source
  *   refuses a brow that does not stand over the eye. Here it is marked.
  */
@@ -33,6 +35,7 @@ export function fitHumanBrowLine(
   surface: Pick<IHumanBrowSurface, "positions">,
   boundaries: IHumanLidBoundaries,
   side: "left" | "right",
+  rows?: { head?: number[] },
 ): IHumanBrowLine | null {
   const sign: number = side === "right" ? 1 : -1;
   const eye: IAutoMovieResolvedBone | undefined = findJoint(
@@ -43,31 +46,38 @@ export function fitHumanBrowLine(
   const paths: [number[], number[]] | undefined = boundaries.margins.get(sign);
   if (eye === undefined || paths === undefined) return null;
   const centre: IAutoMovieVector3 = eye.worldPosition;
-  const margin: [number, number][] = paths.flat().map(
-    (vertex: number): [number, number] => [
-      sign * surface.positions[3 * vertex + 2]!,
-      surface.positions[3 * vertex + 1]!,
-    ],
-  );
-  function corner(direction: 1 | -1): [number, number] {
-    return margin.reduce(
-      (best: [number, number], point: [number, number]): [number, number] =>
-        direction * point[0] > direction * best[0] ? point : best,
-    );
-  }
-  const corners: [number, number][] = [corner(-1), corner(1)];
-  if (corners[0]![0] <= 0 || corners[0]![0] >= corners[1]![0]) return null;
+  // Strict comparisons retain the first point of either tied extreme.
+  let inner = Infinity;
+  let outer = -Infinity;
+  let innerY = 0;
+  let outerY = 0;
+  for (const path of paths)
+    for (const vertex of path) {
+      const sideway = sign * surface.positions[3 * vertex + 2]!;
+      if (sideway >= inner && sideway <= outer) continue;
+      const y = surface.positions[3 * vertex + 1]!;
+      if (sideway < inner) {
+        inner = sideway;
+        innerY = y;
+      }
+      if (sideway > outer) {
+        outer = sideway;
+        outerY = y;
+      }
+    }
+  if (inner <= 0 || inner >= outer) return null;
 
-  const eyeWidth: number = corners[1]![0] - corners[0]![0];
+  const eyeWidth: number = outer - inner;
   const fullness: number = measureBrowRobustness(
     skin,
     surface.positions,
     centre,
     eyeWidth,
+    rows,
   );
   const stations: [number, number][] = spanHumanBrow(
-    corners[0]!,
-    corners[1]!,
+    [inner, innerY],
+    [outer, outerY],
     fullness,
   );
 
@@ -99,27 +109,41 @@ function measureBrowRobustness(
   positions: ArrayLike<number>,
   eye: IAutoMovieVector3,
   eyeWidth: number,
+  rows?: { head?: number[] },
 ): number {
   const sexPrior: number | undefined =
     skin.sex === "male" ? 1 : skin.sex === "female" ? 0 : undefined;
   if (eyeWidth <= 0) return sexPrior ?? 0;
-  const charts = resolveHumanHeadCharts(skin.owners);
   let jawHalf: number = 0;
   const lowY: number = eye.y - 3.1 * eyeWidth;
   const highY: number = eye.y - 2.1 * eyeWidth;
   const backX: number = eye.x - 2.5 * eyeWidth;
   const frontX: number = eye.x - 0.5 * eyeWidth;
-  for (let i: number = 0; i < positions.length; i += 3) {
-    const y: number = positions[i + 1]!;
-    if (y < lowY || y > highY) continue;
-    const x: number = positions[i]!;
-    if (x < backX || x > frontX) continue;
-    if (!charts.has(skin.coordinates[i]!)) continue;
-    const z: number = Math.abs(positions[i + 2]!);
+  function visit(i: number, y: number): void {
+    if (y < lowY || y > highY) return;
+    const x = positions[i]!;
+    if (x < backX || x > frontX) return;
+    const z = Math.abs(positions[i + 2]!);
     if (z > jawHalf) jawHalf = z;
   }
+  if (rows?.head) {
+    const data = rows.head;
+    for (let k = 0; k < data.length; k += 2) visit(data[k]!, data[k + 1]!);
+  } else {
+    // The trunk shares its chart with the neck. Record its heights once,
+    // without assuming that the two eyes see the same mandibular band.
+    const charts = resolveHumanHeadCharts(skin.owners);
+    const data: number[] | undefined = rows && [];
+    for (let i = 0; i < positions.length; i += 3) {
+      if (!charts.has(skin.coordinates[i]!)) continue;
+      const y = positions[i + 1]!;
+      data?.push(i, y);
+      visit(i, y);
+    }
+    if (rows && data) rows.head = data;
+  }
   if (jawHalf <= 0) return sexPrior ?? 0;
-  const jawScore: number = U.smoothstepBetween(
+  const jawScore: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
     5.45,
     6.1,
     (2 * jawHalf) / eyeWidth,
@@ -159,12 +183,12 @@ function measureBrowRobustness(
         lArm.worldPosition.z - rArm.worldPosition.z,
       );
       const hipY: number = (lLeg.worldPosition.y + rLeg.worldPosition.y) / 2;
-      const maturity: number = U.smoothstepBetween(
+      const maturity: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
         20,
         27,
         (eye.y - hipY) / eyeWidth,
       );
-      const bodyScore: number = U.smoothstepBetween(
+      const bodyScore: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(
         1.88,
         2.12,
         shoulderWidth / hipWidth,

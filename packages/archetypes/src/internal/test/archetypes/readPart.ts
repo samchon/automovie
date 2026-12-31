@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import type { IPartFixture } from "./IPartFixture";
 import type { IPartReading } from "./IPartReading";
+import { assertMissingControls } from "./assertMissingControls";
 import { assertTriple } from "./assertTriple";
 import { openPartFixture } from "./openPartFixture";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
@@ -14,6 +15,36 @@ export function readPart(
   read: (thing: IPartReading) => void,
 ): void {
   const fixture: IPartFixture = openPartFixture({ thing: part });
+  type State = Readonly<Record<string, number>>;
+  const check = (kind: "range" | "unsupported" | "conflict", states: readonly State[], from?: State) => {
+    const names = new Set(from && Object.keys(from));
+    for (const state of states)
+      for (const name of Object.keys(state)) names.add(name);
+    const reader = requireArchetypeFixture(
+      fixture.compiler.parts.prepare("thing", { ports: [], controls: [...names] }),
+    );
+    try {
+      requireArchetypeFixture(reader.pose(from ?? {}));
+      for (const state of states) {
+        if (from) requireArchetypeFixture(reader.pose(state));
+        const result = reader.pose(state, from);
+        if (result.success) assert.fail(`${JSON.stringify(state)} is admitted`);
+        const matches = result.errors.some((error) => {
+          if (error.domain !== "compiler" || error.kind !== kind || error.producer !== "model.reader")
+            return false;
+          const [section, name] = error.segments;
+          return section === "values" && error.segments.length === 2 &&
+            typeof name === "string" && Object.hasOwn(state, name) &&
+            error.value === (kind === "unsupported" ? name : state[name]) &&
+            (kind !== "conflict" || error.reason.startsWith("Latch "));
+        });
+        if (!matches)
+          assert.fail(`Expected ${kind} for ${JSON.stringify(state)}: ${JSON.stringify(result.errors)}`);
+      }
+    } finally {
+      reader.close();
+    }
+  };
   try {
     read({
       port: (port, state) => fixture.port("thing", port, state),
@@ -38,21 +69,16 @@ export function readPart(
           reader.close();
         }
       },
-      refuses: (...states) => {
-        for (const state of states)
-          assert.throws(
-            () => fixture.port("thing", "base", state),
-            `${JSON.stringify(state)} is admitted`,
-          );
-      },
-      locks: (from, ...states) => {
-        for (const state of states) {
-          fixture.port("thing", "base", state);
-          assert.throws(
-            () => fixture.port("thing", "base", state, from),
-            `${JSON.stringify(from)} lets it go to ${JSON.stringify(state)}`,
-          );
+      refuses: (...states) => check("range", states),
+      rejectsDrive: (...states) => check("unsupported", states),
+      locks: (from, ...states) => check("conflict", states, from),
+      omits: (...controls) => {
+        const result = fixture.compiler.parts.prepare("thing", { ports: [], controls });
+        if (result.success) {
+          result.value.close();
+          assert.fail(`Unexpected controls: ${controls.join(", ")}`);
         }
+        assertMissingControls(controls, result.errors);
       },
       spans: (low, high) => {
         const { min, max } = fixture.extent("thing");

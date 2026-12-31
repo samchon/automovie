@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { placeGround } from "../trial/placeGround";
 import { TRIAL_ORIGIN } from "../trial/TRIAL_ORIGIN";
 import type { IClippedWalk } from "./IClippedWalk";
+import type { IClippedWalkLeg } from "./IClippedWalkLeg";
+import type { IClippedWalkStance } from "./IClippedWalkStance";
 
 const SECONDS: number = 3;
 const RATE: number = 60;
@@ -30,8 +32,8 @@ const TOLERANCE = { distance: 0.001, angle: 0.1, time: 0.001 } as const;
  * The rig stands on straight legs in the compared pose, so the first joint of a short leg
  * lies lower on its carrier.
  */
-export function createClippedWalk(legs: readonly IClippedWalk.ILeg[]): IClippedWalk {
-  const stances: readonly IClippedWalk.IStance[] = legs.flatMap(({ id, hip, phase }) =>
+export function createClippedWalk(legs: readonly IClippedWalkLeg[]): IClippedWalk {
+  const stances: readonly IClippedWalkStance[] = legs.flatMap(({ id, hip, phase }) =>
     Array.from({ length: Math.ceil(SECONDS / PERIOD) + 1 }, (_, pass) => (pass - 1 + phase) * PERIOD)
       .map((begin) => ({
         leg: id, start: Math.max(0, begin), end: Math.min(SECONDS, begin + DUTY * PERIOD),
@@ -100,12 +102,12 @@ export function createClippedWalk(legs: readonly IClippedWalk.ILeg[]): IClippedW
 }
 
 /** Height of the root over the ground when every leg is straight. */
-function tallest(legs: readonly IClippedWalk.ILeg[]): number {
+function tallest(legs: readonly IClippedWalkLeg[]): number {
   return Math.max(...legs.map(({ length }) => length));
 }
 
 /** Degrees of both joints of a recorded leg about +X, by the triangle of its links. */
-function bendLeg({ ahead, phase }: IClippedWalk.ILeg, second: number): readonly [upper: number, lower: number] {
+function bendLeg({ ahead, phase }: IClippedWalkLeg, second: number): readonly [upper: number, lower: number] {
   const passes: number = second / PERIOD - phase;
   const part: number = passes - Math.floor(passes);
   const share: number = (part - DUTY) / (1 - DUTY);
@@ -117,12 +119,12 @@ function bendLeg({ ahead, phase }: IClippedWalk.ILeg, second: number): readonly 
 }
 
 /** Hinged legs of two equal links under one carrier, each with a point at its lower end. */
-function createLeggedRig(legs: readonly IClippedWalk.ILeg[], factor: number): IAutoMovieRig {
+function createLeggedRig(legs: readonly IClippedWalkLeg[], factor: number): IAutoMovieRig {
   const joint = (id: string, parent: string, position: IAutoMovieVector3): IAutoMovieRigJoint => ({
     id, parent, child: id, frame: { position, rotation: TRIAL_ORIGIN.rotation },
     motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -170, most: 170 }, rest: 0 }] },
   });
-  const place = ({ hip, length }: IClippedWalk.ILeg): IAutoMovieVector3 => ({ x: factor * hip.x, y: length - tallest(legs), z: factor * hip.z });
+  const place = ({ hip, length }: IClippedWalkLeg): IAutoMovieVector3 => ({ x: factor * hip.x, y: length - tallest(legs), z: factor * hip.z });
   const under: IAutoMovieRigidTransform["rotation"] = { x: 1, y: 0, z: 0, w: 0 };
   return {
     type: "rig", id: "walker",

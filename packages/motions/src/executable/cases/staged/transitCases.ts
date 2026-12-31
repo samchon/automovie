@@ -21,7 +21,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -81,7 +81,7 @@ function train(): IStagedCase {
       { side: "left", to: floorOf("carriage", 0.1, 1.2), lift: 0.08 }, { side: "right", to: floorOf("carriage", -0.1, 1.2) },
     ],
   } as const satisfies Pick<stepsTo.IWay, "seconds" | "ground" | "steps">;
-  const place = { at: { x: 0, y: -AutoMovieArchetypeRailCarriage.REFERENCE.floor, z: 2.095 }, facing: 90, fixed: true } as const;
+  const place = { at: { x: 0, y: -AutoMovieArchetypeRailCarriage.BUILD.floor, z: 2.095 }, facing: 90, fixed: true } as const;
   const shown: IStagedCase = companyCase("transit-board-train", {
     seconds: 0.3 + stepsTo.lasts(way) + 0.5, persons: [{ id: "a", moves: true }],
     things: () => [
@@ -131,7 +131,7 @@ function lift(): IStagedCase {
       at: { x: 0, y: 0, z: 0.7 }, facing: 180, fixed: true,
       declaration: partModel("lift", AutoMovieArchetypeElevator.part({
         wall: 0.05, leaf: 0.03, mass: 900, door: 1.05, callHeight: 1.05,
-        car: "2200", doorway: "2100", panel: { floors: 5, lowest: 1, pitch: 0.07, button: 0.035, travel: 0.003 },
+        height: 2.2, doorHeight: 2.1, panel: { floors: 5, lowest: 1, pitch: 0.07, button: 0.035, travel: 0.003 },
       })),
     })],
     does: () => [
@@ -143,7 +143,7 @@ function lift(): IStagedCase {
       jointKept("lift", "leftDoor", 0, { from: at("doors/end") }), jointKept("lift", "rightDoor", 0, { from: at("doors/end") }),
       ...pressed("chooses", at("enters/end"), "left", "floorButton3"),
       // The passenger faces the door they came in by, so the right foot is where the left one was on the way in.
-      seen.past("rightSole", "leftSole", AXES.left, "enters/end", { least: limbs.metre(0.15) }),
+      bodySeen.past("rightSole", "leftSole", AXES.left, "enters/end", { least: limbs.metre(0.15) }),
     ],
   });
 }
@@ -189,7 +189,7 @@ function movingFloor(): IStagedCase {
     does: () => [
       standsUntil("a", at("steps on/begin")), stepsTo({ id: "steps on", from: BEGIN, seconds: 0.5, steps: [{ side: "right", to: pallet(-0.1), lift: 0.08 }, { side: "left", to: pallet(0.1), lift: 0.08 }] }),
       AutoMovieMotionPosture.play({ id: "band runs", location: here(), from: STAGE_START, body: "walkway", pace: { type: "keyed" }, keys: [{ when: 0, values: run(0) }, { when: seconds, values: run(seconds) }] }),
-      seen.moved(onPart("a"), "steps on/end", at(STAGE_START.id, seconds), { least: 0.5 }, AXES.ahead),
+      bodySeen.moved(onPart("a"), "steps on/end", at(STAGE_START.id, seconds), { least: 0.5 }, AXES.ahead),
     ],
   });
 }

@@ -1,16 +1,16 @@
-import { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
+import { AutoMovieArchetypeMyriapod } from "../../templates/animals/AutoMovieArchetypeMyriapod";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 
 const REFERENCE = AutoMovieArchetypeMyriapod.REFERENCE;
 const myriapod = (
-  changes: Partial<
-    Omit<AutoMovieArchetypeMyriapod.IParams, "location" | "id">
-  > = {},
+  changes: AutoMovieArchetypeMyriapod.IPartParams = {},
 ) =>
-  AutoMovieArchetypeMyriapod.create({
-    ...REFERENCE,
+  AutoMovieArchetypeMyriapod.part({
+    length: REFERENCE.length,
+    massKg: REFERENCE.mass,
+    build: AutoMovieArchetypeMyriapod.BUILD,
     ...changes,
   });
 
@@ -120,7 +120,7 @@ export const myriapodCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "myriapod-without-mass": {
-    create: () => myriapod({ mass: 0 }),
+    create: () => myriapod({ massKg: 0 }),
     faults: "The animal weighs something.",
   },
 };

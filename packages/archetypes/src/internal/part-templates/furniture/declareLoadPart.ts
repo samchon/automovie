@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeLoad as Load } from "../../../models/furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
 import { LOAD_SACK_BUILD } from "../../furniture-geometry/LOAD_SACK_BUILD";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -13,6 +13,7 @@ import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
 import { ledgeContact } from "../mechanism/ledgeContact";
+import { memberGroup } from "../mechanism/memberGroup";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { passedOn } from "../mechanism/passedOn";
@@ -24,14 +25,14 @@ import { tubeSolid } from "../mechanism/tubeSolid";
 type Size = Readonly<Record<"length" | "height" | "depth", PartMeasure>>;
 
 /** Declare an open crate with a hole through each end, or a filled sack taken by its ends. */
-export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareLoadPart(params: AutoMovieArchetypeLoad.IPartParams = {}): IAutoMoviePartAssembly {
   const { kind = "crate", build: own, edge, load = 0, mass, squeeze, drawings, ...stated } = params;
-  const { mass: usual, ...reference } = Load.REFERENCE[kind];
+  const { mass: usual, ...reference } = AutoMovieArchetypeLoad.REFERENCE[kind];
   const size: Size = sized<keyof Size>(reference, stated);
   const { length, height, depth } = size;
   const x: PartMeasure = times(0.5, length);
   const crate: boolean = kind === "crate";
-  const build = { ...Load.CRATE_BUILD, ...own };
+  const build = { ...AutoMovieArchetypeLoad.CRATE_BUILD, ...own };
   const { wall, hole } = build;
   const grip = (sign: 1 | -1) =>
     crate
@@ -39,7 +40,7 @@ export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAs
         ledgeContact(
           hole.width,
           wall,
-          [times(sign, minus(x, 0.5 * wall)), minus(height, hole.drop), 0],
+          [times(sign, minus(x, times(0.5, wall))), minus(height, hole.drop), 0],
           facing(sign === 1 ? "+x" : "-x", "+z"),
         )
       : ledgeContact(
@@ -51,28 +52,7 @@ export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAs
   const assembly: IAutoMoviePartAssembly = declareMechanismPart({
     members: {
       body: {
-        solids: crate
-          ? {
-              ...boards(size, build),
-              ...(load > 0
-                ? {
-                    // The contents end under the holes, so that fingers pass through.
-                    contents: {
-                      ...blockSolid(
-                        "pine",
-                        [plus(times(-1, x), wall), wall, plus(times(-0.5, depth), wall)],
-                        [
-                          minus(x, wall),
-                          minus(height, hole.drop + hole.height),
-                          minus(times(0.5, depth), wall),
-                        ],
-                      ),
-                      weight: { type: "measured", kg: load },
-                    },
-                  }
-                : {}),
-            }
-          : sack(size, edge ?? LOAD_SACK_BUILD.edge, squeeze),
+        solids: crate ? boards(size, build) : sack(size, edge ?? LOAD_SACK_BUILD.edge, squeeze),
         sites: {
           leftGrip: grip(1),
           rightGrip: grip(-1),
@@ -81,7 +61,34 @@ export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAs
       },
     },
     pairs: [["leftGrip", "rightGrip"]],
-    totalKg: (mass ?? usual) + (crate ? load : 0),
+    ...(crate && {
+      groups: [{
+        index: "payload",
+        enabled: { operator: ">", left: load, right: 0 },
+        count: { name: "payload", value: 1, least: 1, reason: "The weighed contents occupy one cavity." },
+        atFirst: memberGroup({
+          members: {
+            body: {
+              solids: {
+                contents: {
+                  ...blockSolid(
+                    "pine",
+                    [plus(times(-1, x), wall), wall, plus(times(-0.5, depth), wall)],
+                    [
+                      minus(x, wall),
+                      minus(height, plus(hole.drop, hole.height)),
+                      minus(times(0.5, depth), wall),
+                    ],
+                  ),
+                  weight: { type: "measured", kg: load },
+                },
+              },
+            },
+          },
+        }),
+      }],
+    }),
+    totalKg: crate ? plus(mass ?? usual, load) : mass ?? usual,
     drawings,
   });
   return passedOn(assembly, {
@@ -104,12 +111,12 @@ export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAs
 }
 
 /** A floor and two sides between two ends, each end of four boards round its hole. */
-function boards(size: Size, { wall, hole }: Load.ICrateBuild): Readonly<Record<string, IPartSolid>> {
+function boards(size: Size, { wall, hole }: AutoMovieArchetypeLoad.ICrateBuild): Readonly<Record<string, IPartSolid>> {
   const x: PartMeasure = times(0.5, size.length);
   const z: PartMeasure = times(0.5, size.depth);
   const lip: PartMeasure = minus(size.height, hole.drop);
   const sill: PartMeasure = minus(lip, hole.height);
-  const half: number = 0.5 * hole.width;
+  const half: PartMeasure = times(0.5, hole.width);
   const end = (side: "Left" | "Right"): Readonly<Record<string, IPartSolid>> => {
     const low: PartMeasure = side === "Left" ? minus(x, wall) : times(-1, x);
     const high: PartMeasure = side === "Left" ? x : plus(times(-1, x), wall);
@@ -123,7 +130,7 @@ function boards(size: Size, { wall, hole }: Load.ICrateBuild): Readonly<Record<s
       [`end${side}Sill`]: board([0, times(-1, z)], [sill, z], 3),
       [`end${side}Lip`]: board([lip, times(-1, z)], [size.height, z], 0.4),
       [`end${side}Fore`]: board([sill, half], [lip, z], 0.2),
-      [`end${side}Rear`]: board([sill, times(-1, z)], [lip, -half], 0.2),
+      [`end${side}Rear`]: board([sill, times(-1, z)], [lip, times(-1, half)], 0.2),
     };
   };
   return {

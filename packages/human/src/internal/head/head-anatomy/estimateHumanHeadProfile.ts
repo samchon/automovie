@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanParameterError } from "../../parameter-resolution/humanParameterError";
+import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
 
 type Feature = "faceWidth" | "mandibularWidth" | "minimumFrontalWidth" | "faceHeight";
 type Measure = "length" | "breadth" | Feature;
@@ -30,7 +31,7 @@ const SAMPLE: Readonly<Record<Measure, readonly [mean: Pair, deviation: Pair]>> 
     [7.8, 6.4],
   ],
   mandibularWidth: [
-    [106.0, 111.5],
+    HUMAN_HEAD_ANATOMY_FACE.mandibularWidth.mean,
     [5.7, 6.2],
   ],
   minimumFrontalWidth: [
@@ -75,7 +76,9 @@ const LINKS: readonly (readonly [target: Feature, source: Measure, women: number
 export function estimateHumanHeadProfile(
   given: IAutoMovieHumanHeadAnatomy.IInput, age: number | undefined, sex: 0 | 1, findings?: IAutoMovieHumanError[],
 ): Partial<Record<Feature, number>> {
-  if (age === undefined || age < 25 || age > 49) return {};
+  if (age === undefined || !(age >= 25 && age <= 49)) return {};
+  if (!findings && given.faceWidth !== undefined && given.mandibularWidth !== undefined &&
+      given.minimumFrontalWidth !== undefined && given.faceHeight !== undefined) return {};
   let breadth: number | undefined;
   if (
     given.length !== undefined &&
@@ -91,7 +94,7 @@ export function estimateHumanHeadProfile(
   const predicted: Partial<Record<Feature, number>> = {};
   for (const [target, source, women, men] of LINKS) {
     const r = sex === 0 ? women : men;
-    if (r === null || r <= (best[target] ?? 0)) continue;
+    if (r === null || r <= (best[target] ?? 0) || (!findings && given[target] !== undefined)) continue;
     const value = source === "breadth" ? breadth : given[source];
     if (value !== undefined && value > 0) {
       const [mean, spread] = SAMPLE[source];
@@ -106,6 +109,7 @@ export function estimateHumanHeadProfile(
       predicted[target] = estimate;
     }
   }
+  if (!findings) return predicted;
   for (const target of Object.keys(best) as Feature[]) {
     const value = given[target];
     if (value === undefined) continue;
@@ -113,7 +117,7 @@ export function estimateHumanHeadProfile(
     delete predicted[target];
     const r = best[target]!;
     const spread = SAMPLE[target][1][sex] * Math.sqrt(1 - r * r);
-    if (findings && value > 0 && Math.abs(value - expected) > 3 * spread)
+    if (value > 0 && Math.abs(value - expected) > 3 * spread)
       findings.push({
         ...humanParameterError("measurement", `$.head.${target}`, `within three residual standard deviations of ${expected} mm`,
           "The stated measure is unusual for the other observations in the Swedish adult sample. It is kept as given.", value),

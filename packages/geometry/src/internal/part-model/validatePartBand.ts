@@ -23,7 +23,10 @@ import { transformToPartFrame } from "./transformToPartFrame";
  * perpendicular separation and directed angular deviation within the declared tolerances.
  */
 export function validatePartBand(
-  band: IAutoMoviePartBand,
+  band: Omit<IAutoMoviePartBand, "radius" | "interval"> & {
+    readonly radius: number;
+    readonly interval: readonly [number, number];
+  },
   port: IAutoMovieGeometryPartCompiled.IPort,
   jointId: string,
   jointKind: "hinge" | "slide",
@@ -138,7 +141,6 @@ export function validatePartBand(
     hypotBinary64(endPoint.x, endPoint.z),
   );
   const reach: number = Math.max(
-    1,
     band.radius,
     Math.abs(low),
     Math.abs(high),

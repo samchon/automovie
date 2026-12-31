@@ -14,7 +14,9 @@ import type {
  * Two rooms of 4 m by 4 m that share the wall at `x = 4`, with two leaves of 0.45 m by 1.2 m
  * by 40 mm that swing in a hole of 0.9 m by 2 m, 0.4 m above the floor, and no fixed frame.
  */
-export function saloonSpace(id: string, options: ISaloonOptions = {}): IAutoMoviePartSpace {
+export function saloonSpace(
+  id: string, options: ISaloonOptions = {},
+): Omit<IAutoMoviePartSpace, "layout"> & { readonly layout: IAutoMovieEnvironmentDeclaration } {
   return {
     type: "space",
     id,

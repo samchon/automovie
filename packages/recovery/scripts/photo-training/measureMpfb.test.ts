@@ -64,6 +64,18 @@ describe("measureMpfb", () => {
     check(measureMpfb(vertices, belt, [0.25, 0.5, 0.75]), [0.5, 1, 0.5, 0.25, 0.5, 0.25]);
   });
 
+  it("checks both physical spans even when a midpoint crossing cancels", () => {
+    const overflow: Float64Array = column.slice();
+    overflow[1] = -Number.MAX_VALUE;
+    overflow[13] = Number.MAX_VALUE;
+    assert.throws(() => measureMpfb(overflow, faces, [0.5]), /section crossing/);
+    // A large span in a single view still has a finite width and ratio.
+    const wide: Float64Array = column.map((x: number, i: number): number =>
+      i % 3 === 1 ? x * (Number.MAX_VALUE / 2) : x);
+    const [width, depth] = measureMpfb(wide, faces, [0.5]);
+    check([width!, depth! / (Number.MAX_VALUE / 2)], [3 / 8, 3 / 8]);
+  });
+
   it("refuses missing sections, unusable heights and invalid indices", () => {
     assert.throws(() => measureMpfb(column, faces.slice(0, 2), [0.5]), /silhouette/);
     assert.throws(() => measureMpfb(column, [[0, 1, 8]], [0.5]), /Vertex index 8 out of bounds/);

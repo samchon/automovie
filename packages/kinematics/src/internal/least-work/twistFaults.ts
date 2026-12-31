@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
-  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
@@ -37,17 +37,17 @@ export function twistFaults(
     const swings: readonly Float64Array[] = [across!, along!];
     const x0: number = across![0]!;
     const y0: number = along![0]!;
-    const xHull = Cubic.cubicHullBounds(
+    const xHull = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(
       Float64Array.of(0, across![1]!, across![2]!, across![3]!),
       0,
       seconds,
     );
-    const yHull = Cubic.cubicHullBounds(
+    const yHull = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(
       Float64Array.of(0, along![1]!, along![2]!, along![3]!),
       0,
       seconds,
     );
-    const roots: Polynomial.IGridRoot[] = [];
+    const roots: AutoMovieGeometryExactPolynomialsOperations.IGridRoot[] = [];
     for (const { weights, value } of borders) {
       const wx: number = weights[0]!;
       const wy: number = weights[1]!;
@@ -64,14 +64,14 @@ export function twistFaults(
       )
         continue;
       const combined = sumCubics(swings, weights, 0);
-      const cHull = Cubic.cubicHullBounds(
+      const cHull = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(
         Float64Array.of(0, combined[1]!, combined[2]!, combined[3]!),
         0,
         seconds,
       );
       const cDiff: number = value - combined[0]!;
       if (cDiff < cHull.min || cDiff > cHull.max) continue;
-      roots.push(...Polynomial.encloseCubicLevel(combined, seconds, value).interior);
+      roots.push(...AutoMovieGeometryExactPolynomialsOperations.encloseCubicLevel(combined, seconds, value).interior);
     }
     return planeFaults(start, seconds, roots, (from, at) => {
       const local = swings.map((curve) => restartCubic(curve, from));

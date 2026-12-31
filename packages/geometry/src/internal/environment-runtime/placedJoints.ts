@@ -14,7 +14,8 @@ export function placedJoints(
     thing,
     joint: id,
     axes,
-    rest: model.state?.[id] ?? axes.map(({ home }) => home ?? 0),
+    rest: (model.state && Object.hasOwn(model.state, id) ? model.state[id] : undefined) ??
+      axes.map(({ home }) => home ?? 0),
     driven: driven.has(id),
   }));
 }

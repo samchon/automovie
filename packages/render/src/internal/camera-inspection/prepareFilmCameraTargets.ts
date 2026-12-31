@@ -9,6 +9,7 @@ import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRender
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { listMovingBodies } from "../production-scheduling/listMovingBodies";
+import type { listStagedPlays } from "../production-scheduling/listStagedPlays";
 import type { IRiggedObject } from "../skeletal-pose/IRiggedObject";
 import { RIG_PLACES } from "../skeletal-pose/RIG_PLACES";
 import { isDisplayed } from "./isDisplayed";
@@ -24,6 +25,7 @@ import { isDisplayed } from "./isDisplayed";
  */
 export function prepareFilmCameraTargets(
   production: IAutoMovieRenderFilmProduction,
+  staged: ReturnType<typeof listStagedPlays> | undefined,
 ): (
   sample: IAutoMovieRenderDrawScene.IPlacedSample,
   entryId: string | null,
@@ -45,9 +47,7 @@ export function prepareFilmCameraTargets(
       entryId,
     );
     if (subjects === undefined) {
-      const motion: IAutoMovieStagedMotion | undefined = production.playback?.production.staging(
-        entryId,
-      ).value?.motion;
+      const motion: IAutoMovieStagedMotion | undefined = staged?.get(entryId)?.value.motion;
       const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> =
         (motion && production.playback?.bodies?.(entryId)) ?? {};
       const moving: readonly IAutoMovieStagedBody[] = motion
@@ -71,15 +71,17 @@ export function prepareFilmCameraTargets(
     const subjects: readonly (readonly [string, Object3D | undefined])[] | null = entryId === null
       ? null
       : subjectsOf(entryId);
+    // Both staged and discovered subjects share the current placement's
+    // sibling names. A later placement may reorder or rename those children.
+    const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
     if (subjects)
       return subjects
         .filter(([, target]): boolean => !target || isDisplayed(scene, target))
         .map((
           [id, target],
         ): AutoMovieRenderInspectionCamera.IObservePlacedRequirement =>
-          ({ path: target ? readRenderInspectionEntityPath({ root: scene, object: target }) : id, target }));
+          ({ path: target ? readRenderInspectionEntityPath({ root: scene, object: target, frontiers }) : id, target }));
     const targets: AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] = [];
-    const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
     function visit(object: IRiggedObject): void {
       if (!object.visible) return;
       if (object[RIG_PLACES])

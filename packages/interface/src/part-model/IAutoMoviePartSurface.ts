@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelSite } from "../model/declaration/IAutoMovieModelSite";
 import type { IAutoMoviePartDeclaredFrame } from "./IAutoMoviePartDeclaredFrame";
 
@@ -23,4 +24,7 @@ export interface IAutoMoviePartSurface {
 
   /** Named surface material identifier when overriding the part material. */
   readonly material?: string;
+
+  /** Draw choice conditions gating whether this site is declared. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }

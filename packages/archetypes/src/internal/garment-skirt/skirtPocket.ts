@@ -1,14 +1,14 @@
+import type { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
-import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
 
 /** The pocket of one quarter between the points of `skirtPockets`, named as those of trousers. */
 export function skirtPocket(
   depth: number,
   allowance: number,
-  { gap, plies }: Pick<IGarmentPocket, "gap" | "plies">,
+  { gap, plies }: Pick<AutoMovieArchetypeGarment.IPocket, "gap" | "plies">,
   face: "front" | "back",
   side: "left" | "right",
-): IGarmentPocket & { readonly depth: number } {
+): AutoMovieArchetypeGarment.IPocket & { readonly depth: number } {
   const at = (id: string): string => `${side}.${id}`;
   const [outer, inner, ...corners]: readonly string[] = (
     face === "front"
@@ -23,7 +23,9 @@ export function skirtPocket(
     id: `${face}${side === "left" ? "Left" : "Right"}Pocket`,
     mouth: plus ? [outer!, inner!] : [inner!, outer!],
     corners: around,
-    sewn: around.map((corner) => corner.replace(/Low$/, "Sewn")),
+    sewn: around.map((corner) =>
+      corner.endsWith("Low") ? `${corner.slice(0, -3)}Sewn` : corner,
+    ),
     depth,
     allowance,
     gap,

@@ -1,21 +1,13 @@
 # src/templates/activity/exercise/AutoMovieMotionJuggling.ts#AutoMovieMotionJuggling.juggle
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
-
-`juggle` returns one act: the things wait in their ends, the pattern repeats and the last holds take them.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Holds, pattern, times and stance are inputs, and the flights follow from them in the compiler.
+Things rest in the hands by `AutoMovieMotionContact.rest` until `thrown`, the authored pattern runs by `AutoMovieMotionReach.repeat`, and the caught things rest again from `caught` on.
 
-`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+Which hand catches which thing at which share of the pass is the input `pattern`, passed on whole. The flight between two touches is left to the compiler. No throw height, siteswap or catch time is worked out here.
 
-- satisfied: true
+`thrown` counts the authored preparation, and `caught` is the end of the repetition. The stance goes through `borne` and `stood`, which write the public bearing, balance, base and wish statements of `IAutoMovieMotionStance`.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-`AutoMovieMotionJuggling.test.ts` plays `stance: UNSTATED` and stated stance, finite `lasts` and `lasts: null`, non-empty `after` and `after: []`, and ends of two bodies through the SDK. `AutoMovieMotionExercises.manner.test.ts` plays `juggle` under a manner with two seeds, two skill table values, outside-id preservation, and flight height checks.
+`src/templates/activity/exercise/AutoMovieMotionJuggling.test.ts#a thing flies from end to end and back in every pass, as high as its time in the air asks for` compares the height and speed of each flight with weight alone. It fails if the template states a height, a speed or a catch of its own. "one end takes two things together and lets only one run out its speed" fails if the authored `begin` of one catch reaches the other.
 
 - satisfied: true

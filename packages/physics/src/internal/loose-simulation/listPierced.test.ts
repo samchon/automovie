@@ -4,8 +4,10 @@ import { describe, test } from "vitest";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILoosePierced } from "./ILoosePierced";
-import { type IPiercedCache, listPierced } from "./listPierced";
-import { type ISunkenCache, listSunken } from "./listSunken";
+import type { IPiercedCache } from "./IPiercedCache";
+import type { ISunkenCache } from "./ISunkenCache";
+import { listPierced } from "./listPierced";
+import { listSunken } from "./listSunken";
 import { readLooseRule } from "./readLooseRule";
 
 describe("Where two loose parts lie in each other", (): void => {

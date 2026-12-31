@@ -5,7 +5,7 @@ description: Captures, compares and corrects pictures.
 
 # Visual debugging
 
-The subject skill defines what to inspect.
+Follow the subject skill to choose what to inspect.
 
 | Read | For |
 | --- | --- |

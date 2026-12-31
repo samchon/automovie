@@ -280,21 +280,23 @@ function solveJerkBrakeTime(
   if (wayAt(lo) < length) return fallback;
   if (wayAt(hi) >= length) return 0;
   const stop: number = Math.max(hiInit * Number.EPSILON * 16, 0.25 * tolerance);
-  let t: number = 0.5 * (lo + hi);
-  for (let i: number = 0; i < 24 && hi - lo > stop; ++i) {
+  let t: number = lo + (hi - lo) / 2;
+  while (hi - lo > stop) {
     const diff: number = wayAt(t) - length;
-    if (diff === 0) break;
+    if (diff === 0) {
+      lo = t;
+      break;
+    }
     if (diff > 0) lo = t;
     else hi = t;
     if (hi - lo <= stop) break;
     const slope: number = wayDeriv(t);
-    const next: number = slope < 0 ? t - diff / slope : 0.5 * (lo + hi);
-    if (next > lo && next < hi) t = next;
-    else {
-      const mid: number = 0.5 * (lo + hi);
-      if (mid === lo || mid === hi) break;
-      t = mid;
-    }
+    const mid: number = lo + (hi - lo) / 2;
+    if (mid === lo || mid === hi) break;
+    const next: number = slope < 0 ? t - diff / slope : mid;
+    // Every step discards at least a quarter of the interval.
+    const guard: number = (hi - lo) / 4;
+    t = next > lo + guard && next < hi - guard ? next : mid;
   }
   // Use lower braking time `lo` so the resulting end rate stays >= the exact least rate.
   return start + rampGain(hiInit - lo, gain) - rampGain(lo, braking);

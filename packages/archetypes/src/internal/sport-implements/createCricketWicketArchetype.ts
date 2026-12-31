@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
+import type { AutoMovieArchetypeCricketWicket } from "../models/sport/field/AutoMovieArchetypeCricketWicket";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { quantity } from "../authored-measures/quantity";
@@ -14,6 +14,7 @@ import { CRICKET_WICKET_REFERENCE } from "./CRICKET_WICKET_REFERENCE";
 import { CRICKET_WICKET_SIZES } from "./CRICKET_WICKET_SIZES";
 import { CRICKET_WICKET_SOURCE } from "./CRICKET_WICKET_SOURCE";
 import { CRICKET_WICKET_UNITS } from "./CRICKET_WICKET_UNITS";
+import { WICKET_GROOVE } from "./WICKET_GROOVE";
 import { declareCricketWicket } from "./declareCricketWicket";
 
 type Dimension = AutoMovieArchetypeCricketWicket.Dimension;
@@ -67,8 +68,7 @@ export function createCricketWicketArchetype(
         laws: {
           crown: scaled(0.8, quantity<Dimension>("diameter")),
           grooveWidth: scaled(0.34, quantity<Dimension>("diameter")),
-          grooveFoot: cutBy("diameter"),
-          grooveTop: cutBy("crown"),
+          ...WICKET_GROOVE,
         },
         constraints: [
           {
@@ -111,14 +111,3 @@ export function createCricketWicketArchetype(
     params,
   );
 }
-
-/** Degrees from X at which the groove cuts a round of the dome this wide. */
-const cutBy = (across: "diameter" | "crown") =>
-  ({
-    function: "asin",
-    of: {
-      operator: "/",
-      left: quantity<Dimension>("grooveWidth"),
-      right: quantity<Dimension>(across),
-    },
-  }) as const;

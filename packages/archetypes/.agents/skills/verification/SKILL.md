@@ -1,14 +1,13 @@
 ---
 name: verification
-description: Checks declarations and finished geometry.
+description: Checks compiled declarations, replacements and finished forms.
 ---
 
 # Verification
 
-- Trace each number to a parameter, an authored proportion or a relation that holds across the family, and apply the [bypass and motion rules](../construction/principle.md) to every helper and callback.
-- Recover dimensions independently from finished surfaces across contrasting proportions. Trace each changed dimension through the joints, sites and silhouette in both forms.
-- Compare both [detail modes](../construction/family.md#visual-detail) at the same seed, dimensions and joint poses. Verify the physical result is identical through the full travel. Check that the detailed silhouette follows the declared profiles at each size.
-- Measure separation after placement. Check each join for gaps and inset beyond the declared depth. Mark a pair undecided if its bounds straddle the minimum and unverified if skipped.
-- Exercise each advertised use through the full travel of its joints with the intended counterpart. Check the swept solids of crossing parts, including material beyond the contact sites.
-
-Then inspect and correct the form under the project's visual debugging instructions. Judge its proportions, construction, joins and travel against the real subject. Draw each moving part at both ends and the middle of its travel.
+| Task | Read |
+| --- | --- |
+| Vary inputs or compare sound and faulty declarations | [Declaration checks](declarations.md) |
+| Compare a replacement with its original | [Public comparison](comparison.md) |
+| Measure geometry, contact and joint travel | [Finished forms](geometry.md) |
+| Check a capture tool or inspect a production | [Inspection](inspection.md) |

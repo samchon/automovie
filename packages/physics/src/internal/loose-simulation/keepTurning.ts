@@ -26,7 +26,7 @@ export function keepTurning(
 ): Float64Array {
   const jumping: ReadonlySet<number> = new Set(
     shifts.flatMap(
-      ({ rigid, move }) => (listJumps(move).some(
+      ({ rigid, move }) => (listJumps(move, second - SAME, second + SAME).some(
         (jump) => Math.abs(jump - second) <= SAME,
       )
         ? [rigid]

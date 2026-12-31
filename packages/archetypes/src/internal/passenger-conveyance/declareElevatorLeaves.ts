@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -47,13 +47,13 @@ export function declareElevatorLeaves(
         on: {
           part: null,
           offset: {
-            x: sum(scaled(from, door), aside),
+            x: sum<Dimension>({ operator: "*", left: from, right: door }, aside),
             z: layer === 0
               ? face.z
               : sum(
                   face.z,
                   scaled(
-                    layer * face.into,
+                    scaled<Dimension>(layer, face.into),
                     sum(leaf, quantity<Dimension>("leafGap")),
                   ),
                 ),
@@ -77,7 +77,7 @@ export function declareElevatorLeaves(
       },
       carries: [`${id}-leaf`],
       rides: null,
-      travel: scaled(travel, door),
+      travel: { operator: "*" as const, left: travel, right: door },
     })),
   };
 }

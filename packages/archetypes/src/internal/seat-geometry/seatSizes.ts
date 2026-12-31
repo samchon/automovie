@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 
 /** The sizes of the parts one seat has. */
 export function seatSizes(form: AutoMovieArchetypeSeat.IForm): Dimension[] {

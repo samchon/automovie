@@ -24,13 +24,19 @@ vec4 hazeCrossing[HAZE_MEDIA];
 
 void hazeMeet(vec3 origin, vec3 ray) {
   for (int k = 0; k < HAZE_MEDIA; ++k) {
-    vec3 start = (${prefix}ToPlace[k] * vec4(origin, 1.0)).xyz;
-    vec3 way = mat3(${prefix}ToPlace[k]) * ray;
-    float fall = max(dot(way, way), 1e-24);
-    float foot = -dot(start, way) / fall;
-    vec3 closest = start + foot * way;
-    float core = 1.0 - dot(closest, closest);
-    hazeCrossing[k] = vec4(foot, sqrt(max(core, 0.0) / fall), core, fall);
+    if (${prefix}Placed[k] == 2) {
+      float baseH = ${prefix}ToPlace[k][0][0];
+      float scaleH = max(${prefix}ToPlace[k][1][1], 1e-6);
+      hazeCrossing[k] = vec4(origin.y - baseH, ray.y, scaleH, 0.0);
+    } else {
+      vec3 start = (${prefix}ToPlace[k] * vec4(origin, 1.0)).xyz;
+      vec3 way = mat3(${prefix}ToPlace[k]) * ray;
+      float fall = max(dot(way, way), 1e-24);
+      float foot = -dot(start, way) / fall;
+      vec3 closest = start + foot * way;
+      float core = 1.0 - dot(closest, closest);
+      hazeCrossing[k] = vec4(foot, sqrt(max(core, 0.0) / fall), core, fall);
+    }
   }
 }
 
@@ -39,11 +45,18 @@ float hazeArriving(float s) {
   float depth = 0.0;
   for (int k = 0; k < HAZE_MEDIA; ++k) {
     vec4 c = hazeCrossing[k];
-    float from = clamp(-c.x, -c.y, c.y);
-    float to = clamp(s - c.x, -c.y, c.y);
-    depth += ${prefix}Extinction[k] * (${prefix}Placed[k] == 1
-      ? c.z * (to - from) - c.w * (to * to * to - from * from * from) / 3.0
-      : s);
+    if (${prefix}Placed[k] == 2) {
+      float d0 = exp(-c.x / c.z);
+      depth += ${prefix}Extinction[k] * (abs(c.y) < 1e-6
+        ? d0 * s
+        : (c.z / c.y) * (d0 - exp(-(c.x + c.y * s) / c.z)));
+    } else {
+      float from = clamp(-c.x, -c.y, c.y);
+      float to = clamp(s - c.x, -c.y, c.y);
+      depth += ${prefix}Extinction[k] * (${prefix}Placed[k] == 1
+        ? c.z * (to - from) - c.w * (to * to * to - from * from * from) / 3.0
+        : s);
+    }
   }
   return exp(-depth);
 }

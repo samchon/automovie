@@ -21,7 +21,8 @@ import { positiveMoments } from "./positiveMoments";
  *   moments and unit principal rotations.
  * @returns The mass properties of all parts in that frame, the moments ascending.
  * @throws Error when there is no part, a part is not as above, or rounding leaves a
- *   principal moment that is not positive.
+ *   principal moment that is not positive. A RangeError when the sum of the masses
+ *   exceeds binary64.
  */
 export function combineMassProperties(
   parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
@@ -45,6 +46,8 @@ export function combineMassProperties(
   }
   let mass: number = 0;
   for (const part of parts) mass += part.mass;
+  // The own sum of the masses can overflow binary64.
+  if (mass === Infinity) throw new RangeError("Combined mass out of range");
 
   // Normalize positive weights before multiplying positions: a finite mean
   // need not have a representable unnormalized mass-times-position numerator.

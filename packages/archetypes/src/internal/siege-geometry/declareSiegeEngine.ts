@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import type { AutoMovieArchetypeSiegeEngine } from "../models/weapons/AutoMovieArchetypeSiegeEngine";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -47,7 +47,7 @@ export function declareSiegeEngine(
   AutoMovieArchetypeSiegeEngine.Affordance,
   Dimension
 > {
-  const { kind, boxed, slung, hasReverse, location, id } = props;
+  const { kind, boxed, slung, location, id } = props;
   const long: Quantity = dim("armLength");
   const short: Quantity = dim("shortArm");
   const axle: Quantity = dim("axleHeight");
@@ -75,7 +75,7 @@ export function declareSiegeEngine(
   const halfBeam: Quantity = scaled(0.5, beam);
   const rail: Quantity = difference(halfBeam, stock);
   /** The arm wound down to its catch, and the pin while its rod holds. */
-  const down: Quantity = hasReverse ? scaled(-1, cocked) : 0;
+  const down: Quantity = scaled(-1, cocked);
   const home = {
     coordinate: { of: "pin" },
     range: { least: 0, most: stock },
@@ -307,7 +307,7 @@ export function declareSiegeEngine(
             from: {
               part: "base",
               align: { z: "max" },
-              offset: { x: scaled(sign * 0.5, beam) },
+              offset: { x: scaled(scaled<Dimension>(sign, 0.5), beam) },
             },
             to: {
               part: `release-guide-${sign}`,
@@ -574,7 +574,7 @@ export function declareSiegeEngine(
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: reach,
-        ...(hasReverse ? { reverse: cocked } : {}),
+        reverse: cocked,
         carries: [
           "arm",
           "axle",

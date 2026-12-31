@@ -10,6 +10,7 @@ import { moveViewerClock } from "./moveViewerClock";
 import { placeViewerTransport } from "./placeViewerTransport";
 import { playViewerTransport } from "./playViewerTransport";
 import { publishViewerTransport } from "./publishViewerTransport";
+import { snapshotViewerClockChange } from "./snapshotViewerClockChange";
 import { tickViewerTransport } from "./tickViewerTransport";
 
 /**
@@ -30,26 +31,27 @@ export function setViewerTransport(
   change: ViewerClockChange,
 ): void {
   assertViewerTransport(state);
+  const snapshot: ViewerClockChange = snapshotViewerClockChange(change);
   if (
-    change.interval !== undefined &&
-    (change.interval[0] < state.available.start ||
-      change.interval[1] > state.available.end)
+    snapshot.interval !== undefined &&
+    (snapshot.interval[0] < state.available.start ||
+      snapshot.interval[1] > state.available.end)
   )
     throw new Error(
       `Review interval must remain inside [${state.available.start},${state.available.end}]`,
     );
+  const before: IAutoMovieCompilerFilm.ITransport = state.clock.transport;
   const validated: IAutoMovieCompilerFilm.ITransport = admitViewerClock(
     state.clock,
-    change,
+    snapshot,
   );
-  const beforeSecond: number = state.clock.transport.second;
   tickViewerTransport(state);
   const next: IAutoMovieCompilerFilm.ITransport =
-    state.clock.transport.second === beforeSecond
+    state.clock.transport === before
       ? validated
-      : { ...validated, second: state.clock.transport.second };
+      : admitViewerClock(state.clock, snapshot);
   const second: number =
-    change.interval === undefined
+    snapshot.interval === undefined
       ? next.second
       : clampViewerSecond(next.interval, next.second);
   if (second !== next.second) {

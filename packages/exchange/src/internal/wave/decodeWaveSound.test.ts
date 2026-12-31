@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
 import { resampleProductionAudio } from "./resampleProductionAudio";
@@ -77,6 +77,27 @@ function le(value: number, width: number): number[] {
 }
 
 describe("AutoMovieIngestAudio.decodeSound", (): void => {
+  test("routes unit rows without remixing and keeps repeated outputs independent", (): void => {
+    for (const size of [8, 16]) {
+      const bytes = wave({
+        tag: 1, bits: 8, channels: 2, data: Array.from({ length: size * 2 }, (_, i) => i % 2 ? 160 : 64),
+      });
+      const round = vi.spyOn(Math, "fround");
+      let sound: AutoMovieIngestAudio.ISound;
+      let rounds: number;
+      try {
+        sound = decode(bytes, { matrix: [[0, 1], [1, 0], [0, 1], [0, 0]] });
+        rounds = round.mock.calls.length;
+      } finally {
+        round.mockRestore();
+      }
+      assert.deepEqual(sound.channels, [0.25, -0.5, 0.25, 0].map((v) => new Float32Array(size).fill(v)));
+      sound.channels[0]![0] = 1;
+      assert.equal(sound.channels[2]![0], 0.25);
+      assert.equal(rounds, 0);
+    }
+  });
+
   test("scales every width of whole numbers to its own range", (): void => {
     const eight = decode(wave({ tag: 1, bits: 8, channels: 1, data: [0, 128, 255] }));
     assert.deepEqual(eight.channels, [Float32Array.of(-1, 0, 127 / 128)]);
@@ -230,6 +251,22 @@ describe("AutoMovieIngestAudio.decodeSound", (): void => {
         ({ path }): boolean => path === "data.channel[0].frame[1]",
       ),
     );
+  });
+
+  test("charges only the sample buffers live together during routing, mixing and resampling", (): void => {
+    const bytes: Uint8Array = wave({ tag: 1, bits: 16, channels: 2, data: [0, 0, 0, 0] });
+    for (const [change, held] of [
+      [{ matrix: [[0.5, 0.5]] }, 12],
+      [{ sampleRate: 16_000 }, 24],
+      [{ matrix: [[0.5, 0.5]], sampleRate: 16_000 }, 12],
+      [{ matrix: [[1, 0], [0, 1]] }, 8],
+      [{ matrix: [[1, 0], [1, 0]] }, 12],
+      [{ matrix: [[0, 0]] }, 12],
+      [{ sampleRate: 1 }, 8],
+    ] as const) {
+      assert.throws(() => decode(bytes, { ...change, maxBytes: held - 1 }), /\[maxBytes\]/u);
+      assert.equal(decode(bytes, { ...change, maxBytes: held }).frames, 1);
+    }
   });
 
   test("refuses samples past the budget and a file whose samples it cannot read", (): void => {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
   IAutoMovieResolvedFrameFixed,
@@ -32,7 +32,7 @@ export function loopLimits(
     site: -1,
     transform,
   });
-  return Reading.DIRECTION_NAMES.flatMap((direction) => {
+  return AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.flatMap((direction) => {
     const stated: IAutoMovieDirection | undefined = hold[direction];
     if (stated?.type === "open") return [];
     const reader: IMeasureReader = { type: "direction", from: frame(a), to: frame(b), direction, surfaces: -1 };

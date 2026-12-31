@@ -1,13 +1,15 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeNecklace } from "../models/props/equipment/AutoMovieArchetypeNecklace";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
+import { placedPort } from "../object-parts/placedPort";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -17,21 +19,7 @@ import { NECKLACE_SIZES } from "./NECKLACE_SIZES";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
-
-/** Solve semi-depth `b` of an ellipse with semi-breadth `a` and perimeter `p` (Ramanujan). */
-function solveSemiDepth(a: number, p: number): number {
-  let lo: number = 1e-4;
-  let hi: number = Math.max(lo, 0.25 * p);
-  for (let i: number = 0; i < 32; ++i) {
-    const mid: number = 0.5 * (lo + hi);
-    const h: number = ((a - mid) * (a - mid)) / ((a + mid) * (a + mid));
-    const perim: number = Math.PI * (a + mid) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
-    if (perim < p) lo = mid;
-    else hi = mid;
-  }
-  return 0.5 * (lo + hi);
-}
+const { plus, less, most, times } = MEASURE;
 
 /** An elliptical necklace lying in XZ with its back at the origin and pendant toward `+Z`. */
 export function declareNecklacePart(
@@ -53,22 +41,19 @@ export function declareNecklacePart(
       discThickness: sizes.discThickness!,
       claspLength: sizes.claspLength ?? 0.012,
     },
-    params,
+    form.clasp === null ? { ...params, claspLength: undefined } : params,
+    [params.form?.material, params.form?.clasp],
   );
   const loopColor: string = params.colors?.loop ?? form.color;
   const pendantColor: string = params.colors?.pendant ?? form.pendant;
   const matter = form.material === "fabric" ? "fabric" : "steel";
   const { length, breadth, disc, thread, hold, discThickness, claspLength } = size;
 
-  const semiBreadth: Measure = times(0.5, breadth);
-  const semiDepth: Measure =
-    typeof length === "number" && typeof breadth === "number"
-      ? solveSemiDepth(0.5 * breadth, length)
-      : less(times(1 / Math.PI, length), semiBreadth);
+  const semiBreadth: Measure = { dimension: "necklaceSemiBreadth" };
+  const semiDepth: Measure = { dimension: "necklaceSemiDepth" };
   const discR: Measure = times(0.5, disc);
-  const holdDeg: Measure = less(hold, 90);
-  const holdX: Measure = times(cosine(holdDeg), semiBreadth);
-  const holdZ: Measure = plus(semiDepth, times(sine(holdDeg), semiDepth));
+  const holdX: Measure = { dimension: "holdAcross" };
+  const holdY: Measure = times(-1, { dimension: "holdBack" });
 
   const pieces: Record<string, IObjectPart.IPiece> = {
     loop: {
@@ -87,33 +72,57 @@ export function declareNecklacePart(
         ],
       },
       matter,
-      volume: product<string>(Math.PI, thread, thread, length),
       color: loopColor,
-      at: [0, 0, semiDepth],
+      mount: [0, times(-1, semiDepth), 0],
+      ports: { pendant: placedPort({ at: [0, semiDepth, 0] }) },
+      sites: {
+        leftGrip: {
+          at: [holdX, holdY, 0],
+          turn: OBJECT_TURNS.Y_TO_NEG_Z,
+          surface: { type: "span", length: times(2, thread), radius: thread },
+          matter,
+        },
+        rightGrip: {
+          at: [times(-1, holdX), holdY, 0],
+          turn: OBJECT_TURNS.Y_TO_NEG_Z,
+          surface: { type: "span", length: times(2, thread), radius: thread },
+          matter,
+        },
+      },
       turn: tilted("x", 90),
       ...(params.matter !== undefined ? { yields: { type: "cord", matter: params.matter } } : {}),
     },
     pendant: rodPiece(discR, discThickness, {
       matter: "steel",
       color: pendantColor,
-      at: [0, 0, plus(times(2, semiDepth), discR)],
-      turn: OBJECT_TURNS.Y_TO_POS_Z,
+      from: AutoMovieArchetypePart.ref("loop", "pendant"),
+      mount: [0, times(-1, discR), 0],
+      sites: {
+        face: {
+          at: [0, 0, 0],
+          surface: { type: "round", radius: discR },
+          matter: "steel",
+        },
+      },
     }),
   };
 
+  const clasp: Record<string, IObjectPart.IPiece> = {};
   const moves: Record<string, IObjectPart.IMove> = {};
   const closing = form.clasp;
   if (closing !== null) {
     const bodyR: Measure = times(closing.body, claspLength);
     const gateR: Measure = times(closing.gate, claspLength);
-    const gateLen: Measure = times(Math.abs(closing.tip - closing.hinge), claspLength);
-    const gateMidX: Measure = times(0.5 * (closing.hinge + closing.tip), claspLength);
-    pieces["claspBody"] = rodPiece(bodyR, claspLength, {
+    const gateLen: Measure = times(
+      most(less(closing.tip, closing.hinge), less(closing.hinge, closing.tip)), claspLength,
+    );
+    const gateMidX: Measure = times(0.5, times(plus(closing.hinge, closing.tip), claspLength));
+    clasp["claspBody"] = rodPiece(bodyR, claspLength, {
       matter: "steel",
       color: loopColor,
       turn: OBJECT_TURNS.Y_TO_POS_X,
     });
-    pieces["claspGate"] = rodPiece(gateR, gateLen, {
+    clasp["claspGate"] = rodPiece(gateR, gateLen, {
       matter: "steel",
       color: loopColor,
       at: [gateMidX, bodyR, 0],
@@ -128,22 +137,15 @@ export function declareNecklacePart(
     };
   }
 
-  return declareObjectPart({
-    kg,
+  const inner: IAutoMoviePartAssembly = declareObjectPart({
+    kg: kg === undefined ? undefined : "allocated",
     pieces: dressPieces(pieces, NECKLACE_DRESS),
-    moves,
     sites: {
       wear: {
         at: [0, 0, 0],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         surface: { type: "point" },
         matter,
-      },
-      face: {
-        at: [0, 0, plus(times(2, semiDepth), discR)],
-        turn: OBJECT_TURNS.Y_TO_POS_Z,
-        surface: { type: "round", radius: discR },
-        matter: "steel",
       },
       mouth: {
         at: [0, 0, thread],
@@ -155,15 +157,78 @@ export function declareNecklacePart(
         },
         matter,
       },
-      leftGrip: {
-        at: [holdX, 0, holdZ],
-        surface: { type: "span", length: times(2, thread), radius: thread },
-        matter,
-      },
-      rightGrip: {
-        at: [times(-1, holdX), 0, holdZ],
-        surface: { type: "span", length: times(2, thread), radius: thread },
-        matter,
+    },
+  });
+
+  // Only the loop needs the ellipse solution. The clasp turns in the
+  // necklace's own frame and shares the measured mass with that loop.
+  return declareObjectPart({
+    kg,
+    pieces: dressPieces(clasp, NECKLACE_DRESS),
+    moves,
+    ...(closing === null ? {
+      rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) },
+    } : {}),
+    components: {
+      body: {
+        part: {
+          part: inner,
+          bindings: {
+            necklaceLength: length,
+            necklaceBreadth: breadth,
+            holdAngle: hold,
+          },
+          draw: {
+            family: kind === "chain" ? "necklace" : "neckMedal",
+            units: {
+              necklaceLength: "m",
+              necklaceBreadth: "m",
+              necklaceSemiBreadth: "m",
+              necklaceSemiDepth: "m",
+              holdAngle: "degrees",
+              holdAcross: "m",
+              holdBack: "m",
+            },
+            laws: {
+              holdAcross: {
+                type: "projection", length: "necklaceSemiBreadth", angle: "holdAngle", axis: "across",
+              },
+              holdBack: {
+                type: "projection", length: "necklaceSemiDepth", angle: "holdAngle", axis: "along",
+              },
+              necklaceSemiBreadth: {
+                operator: "*",
+                left: 0.5,
+                right: { dimension: "necklaceBreadth" },
+              },
+              necklaceSemiDepth: {
+                type: "solve",
+                measure: {
+                  outline: [
+                    {
+                      center: { x: 0, y: 0 },
+                      radii: {
+                        x: { dimension: "necklaceSemiBreadth" },
+                        y: { dimension: "necklaceSemiDepth" },
+                      },
+                      from: 0,
+                      to: 360,
+                    },
+                  ],
+                },
+                value: { dimension: "necklaceLength" },
+                // No ellipse is shorter than four times one of its semi-axes.
+                minimum: 0,
+                maximum: {
+                  operator: "*",
+                  left: 0.25,
+                  right: { dimension: "necklaceLength" },
+                },
+              },
+            },
+          },
+        },
+        sites: Object.fromEntries(Object.keys(inner.sites ?? {}).map((id) => [id, id])),
       },
     },
   });

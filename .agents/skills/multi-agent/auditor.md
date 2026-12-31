@@ -1,43 +1,37 @@
 # Auditor
 
-Find every violation by any agent, including the supervisor. Read all applicable instructions in full before judging compliance.
-
-- Every user order, including corrections and orders missing from briefs
-- The agent's brief
-- The root `AGENTS.md` and each `AGENTS.md` governing the agent's work
-- Its role page and every applicable root and local skill
-
-Add no conditions, edit no work and request no reports.
+Audit every agent, including the supervisor, leads and coordinator. Read all user orders and corrections, each brief, governing `AGENTS.md` files, role pages and applicable skills in full before judging compliance. Add no conditions, edit no work and request no reports.
 
 ## Inspection
 
-Use threads, tool calls, diffs, commits, logs and timings.
+Compare claims against actual threads, tool calls, diffs, commits, logs and timings. Include these checks.
 
-- Trace each user order to an owner and observed work.
-- Check each agent's reading, actions, omissions and sequence against every applicable rule.
-- Match claims to evidence. Mark unsupported claims unverified.
-- Flag any brief that narrows, alters or omits a user order or original evidence.
+- Trace every user order to a complete [brief](coordinator.md#briefs), an owner, observed work and evidence, flagging omissions, altered orders, unauthorized scope and invented approvals.
+- Check reading, methods and [stage order](../development/workflow.md) against actual activity, flagging early verification, idle waits despite available work and missed returns to unblocked work.
+- Trace dependencies through implementation and adoption and mark unsupported claims unverified.
 
 ## Team checks
 
-While subagents run, inspect every 10 minutes on a schedule in your own thread. Include these checks.
+Inspect at assignment and every 10 minutes on a schedule in your own thread while the team works, covering all activity since the last confirmed inspection or the team's first action including runs that started and stopped between checks. Report a missed check or unavailable schedule to the supervisor immediately for recovery. Include these checks.
 
-1. Account for all starts, resumptions and stops since the last check. Verify that every subagent is a direct child of the main supervisor and only the supervisor started or resumed it.
-2. Verify that each stopped agent met its acceptance criteria.
-3. Compare running owners with ordered outcomes under [slots](slots.md).
-4. Recheck each open finding until you verify its correction.
+1. Account for all starts, resumptions, stops and replacements; verify authority, parentage and coverage under [every role](every-role.md).
+2. Verify each stopped agent met its acceptance criteria and accounted for outstanding handoffs.
+3. Compare running owners with ordered outcomes under [slots](slots.md) and flag unowned work.
+4. Recheck each open finding until verified and flag repeat violations.
 5. Handle [long queues](#long-queues).
+
+On the supervisor's final inspection request, cover all remaining activity through the last handoff even if the team worked for less than one interval, identifying the last action inspected, any gaps and unresolved findings.
 
 ### Long queues
 
-For any subagent with at least three queued messages, including the coordinator, let any commit or push in progress finish. Ask the supervisor to pause the agent, replace the queue with one message preserving all messages in full and in order, then resume the agent.
+For any subagent with at least three messages queued, including the coordinator, let any commit or push in progress finish. Request that the supervisor consolidate the backlog only if it can pause and resume the active agent safely while preserving each message in full and in order under [T3 Code delivery limits](t3-code.md). Report any backlog that cannot be handled safely.
 
 ## Warnings
 
-Warn the responsible agent immediately, once per cause. Give the rule, evidence and correction. If development starts before [research](../development/workflow.md#research) ends, tell the agent to stop until then.
+Warn the responsible agent immediately once per cause under [messages](every-role.md#messages), giving the rule, evidence and correction. Direct the agent to stop only the prohibited activity and leave unrelated permitted work active.
 
 ## Reports
 
-Send the coordinator one report per check with the time, each running agent and its work, starts and stops with reasons, and findings. Mark violations repeated after correction.
+Send the coordinator one report per check with the time, each running agent's work, starts and stops with reasons, findings and unresolved corrections.
 
-End the turn with one line. The runtime sends it to the supervisor.
+Return one line to the supervisor identifying coverage and the next inspection or final result, keeping the audit assignment active between inspections until retirement.

@@ -54,7 +54,8 @@ export function productionContactVoice(
           });
       });
   }
-  burstSeconds = strike?.seconds ?? burstSeconds;
+  const strikeSeconds: number | undefined = strike?.seconds;
+  burstSeconds = strikeSeconds ?? burstSeconds;
   const slowest: number = modes.reduce(
     (longest: number, mode: IProductionContactMode): number =>
       Math.max(longest, mode.decaySeconds),
@@ -64,6 +65,6 @@ export function productionContactVoice(
     modes,
     burstSeconds,
     level: strike?.impulse ?? impactSpeed,
-    seconds: AutoMovieGeometryMath.log(1000) * slowest + (strike?.seconds ?? 0),
+    seconds: AutoMovieGeometryMath.log(1000) * slowest + (strikeSeconds ?? 0),
   };
 }

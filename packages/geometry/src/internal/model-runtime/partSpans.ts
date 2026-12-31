@@ -68,24 +68,30 @@ export function partSpans(
     switch (shape.type) {
       case "box":
       case "plane":
-        radius = (Math.abs(axis.x) * shape.width + Math.abs(axis.z) * shape.depth +
-          (shape.type === "box" ? Math.abs(axis.y) * shape.height : 0)) / 2;
+        radius = halfProduct(Math.abs(axis.x), shape.width) +
+          halfProduct(Math.abs(axis.z), shape.depth) +
+          (shape.type === "box" ? halfProduct(Math.abs(axis.y), shape.height) : 0);
         break;
       case "sphere":
       case "capsule":
         radius = shape.radius * hypotBinary64(axis.x, axis.y, axis.z) +
-          (shape.type === "capsule" ? Math.abs(axis.y) * shape.height / 2 : 0);
+          (shape.type === "capsule" ? halfProduct(Math.abs(axis.y), shape.height) : 0);
         break;
       case "cone": {
-        const y: number = axis.y * shape.height / 2;
+        const y: number = halfProduct(axis.y, shape.height);
         const base: number = shape.radius * hypotBinary64(axis.x, axis.z);
         return [origin + Math.min(-y, y - base), origin + Math.max(-y, y + base)];
       }
       case "cylinder":
         radius =
-          shape.radius * hypotBinary64(axis.x, axis.z) + Math.abs(axis.y) * shape.height / 2;
+          shape.radius * hypotBinary64(axis.x, axis.z) + halfProduct(Math.abs(axis.y), shape.height);
         break;
     }
     return [origin - radius, origin + radius];
   });
+}
+
+/** Halve the larger factor so a finite half-span survives a full-span overflow. */
+function halfProduct(axis: number, length: number): number {
+  return Math.abs(axis) > length ? (axis / 2) * length : axis * (length / 2);
 }

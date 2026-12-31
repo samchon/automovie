@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
+import type { AutoMovieArchetypeDiveMask } from "../models/props/equipment/AutoMovieArchetypeDiveMask";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -11,7 +11,7 @@ import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { DIVE_MASK_COLORS } from "./DIVE_MASK_COLORS";
 import { DIVE_MASK_REFERENCE } from "./DIVE_MASK_REFERENCE";
-import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
+import { DIVE_MASK_DRAW } from "./DIVE_MASK_DRAW";
 
 /**
  * A diving mask over the eyes and nose, its lens on the origin: a hollow skirt
@@ -45,43 +45,13 @@ export function createDiveMaskArchetype(
     id: id ?? "diveMask",
     name: "a diving mask",
     draw: {
-      family: "diveMask",
-      units: DIVE_MASK_UNITS,
+      ...DIVE_MASK_DRAW,
       seed,
       fixed: { ...DIVE_MASK_REFERENCE, ...stated },
       limits: {
-        width: authoredLimit("m", "Supply dive mask lens width in metres."),
-        height: authoredLimit("m", "Supply dive mask lens height in metres."),
+        ...DIVE_MASK_DRAW.limits,
         mass: authoredLimit("kg", "Supply dive mask mass in kilograms."),
-        lensDepth: authoredLimit("m", "The lens and its frame have a depth."),
-        skirtDepth: authoredLimit("m", "The skirt stands off the lens round the face."),
-        skirtThickness: authoredLimit("m", "The skirt has a thickness."),
-        strapReach: authoredLimit("m", "The strap goes behind a head."),
-        strapHeight: authoredLimit("m", "The strap has a height."),
-        strapThickness: authoredLimit("m", "The strap has a thickness."),
-        seatDepth: {
-          ...authoredLimit<Dimension>("m", "The face seats inside the skirt."),
-          maximum: "skirtDepth",
-        },
-        noseReach: authoredLimit("m", "The nose stands before the face."),
       },
-      constraints: [
-        {
-          terms: { height: 1, strapHeight: -1 },
-          minimum: 0,
-          reason: "The strap meets the skirt's sides.",
-        },
-        {
-          terms: { height: 0.5, skirtThickness: -1 },
-          minimum: 0,
-          reason: "The skirt is open to the face.",
-        },
-        {
-          terms: { width: 0.5, skirtThickness: -1 },
-          minimum: 0,
-          reason: "The skirt is open to the face from side to side.",
-        },
-      ],
     },
     parts: [
       {

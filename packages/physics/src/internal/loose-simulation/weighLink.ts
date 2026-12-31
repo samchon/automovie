@@ -25,6 +25,7 @@ export function weighLink(
   name: readonly [body: number, link: number],
   rig: IAutoMovieResolvedRig,
   values: readonly number[],
+  channel: (id: string) => number | undefined,
 ): IBodyMass {
   const taken: IAutoMovieRigMass = link.mass ?? assumeLinkMass(link.solids);
   const { mass: assumed } = taken;
@@ -35,6 +36,7 @@ export function weighLink(
     link,
     taken,
     (coordinate) => values[coordinate],
+    channel,
   );
   return {
     mass,

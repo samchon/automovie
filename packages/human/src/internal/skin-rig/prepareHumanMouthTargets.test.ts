@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieQuaternion,
@@ -74,6 +75,181 @@ describe("prepareHumanMouthTargets", (): void => {
     })
       .map((target: IAutoMovieMeshMorphTarget): [string, IAutoMovieMeshMorphTarget] => [target.name, target]),
   );
+
+  test.each([8, 16])("checks prepareHumanMouthTargets against an independent control with %i non-oral rows", (n) => {
+    const work = { remote: 0, shape: 0, separation: 0 };
+    const rest = [...SHEETS.positions];
+    const partners = Array.from(pairHumanSides(SHEETS.positions, []));
+    const indices = Array.from({ length: n }, (_, i) => SHEETS.count + i);
+    for (const i of indices) {
+      rest.push(0, i / 1000, 0);
+      partners.push(i);
+    }
+    function count(array: number[], key: "remote" | "shape", from: number) {
+      return new Proxy(array, {
+        get(target, property, receiver) {
+          if (typeof property === "string" && /^\d+$/u.test(property) && Number(property) >= from) ++work[key];
+          return Reflect.get(target, property, receiver);
+        },
+      });
+    }
+    const brow = {
+      name: "browInnerUp", indices, positions: count(indices.flatMap(() => [0, 0.001, 0]), "shape", 0),
+      normals: new Array<number>(3 * n).fill(0),
+    };
+    const expected = run([]).get("mouthClose")!;
+    const read = () => prepareHumanMouthTargets({
+      accuracy: HUMAN_SKIN_ACCURACY, shape, partners: Int32Array.from(partners),
+      positions: count(rest, "remote", SHEETS.positions.length), face: [brow],
+      seal: {
+        ...SEAL,
+        separation: (posed) => {
+          ++work.separation;
+          return SEAL.separation(posed);
+        },
+      },
+    });
+    for (const withEdit of [false, true]) {
+      if (withEdit) {
+        const oral = run([lift("mouthRollLower", -1, -0.002)]);
+        assert.ok(oral.has("mouthRollLower_mouthClose"));
+      }
+      const targets = read();
+      assert.equal(targets[0], brow);
+      assert.deepEqual(targets.slice(1), [expected]);
+      assert.ok(SEAL.separation(mix([targets[1], 1])) < HUMAN_SKIN_ACCURACY);
+    }
+    assert.deepEqual(work, { remote: 0, shape: 0, separation: 0 });
+  });
+
+  test.each([1, 2])("a closed midpoint does not hide a lip opening in %i off-centre spans", (count) => {
+    // Each span starts and ends closed and has no opening at its centre.
+    // One has a linear tent on the left and the next one on the right.
+    const fall = lift("fall", -1, -0.0001);
+    const height = (angle: number): number =>
+      Math.max(0, 1 - Math.abs(angle - 2) / 2, count === 2 ? 1 - Math.abs(angle - 14) / 2 : 0);
+    const probes: number[] = [];
+    const targets = run([], {
+      full: 24, limit: 24, corrective: { name: "jaw_open_corrective", positions: [], indices: [], normals: [] },
+      pose: (angle, active, subset) => {
+        if (subset?.length === SEAL.edges.length) probes.push(angle);
+        return {
+          skin: Float64Array.from(mix(...active, [fall, height(angle)])),
+          turnBack: (_, shift, out) => {
+            for (let i = 0; i < 3; ++i) out[i] = shift[i]!;
+          },
+        };
+      },
+    });
+    const steps = [...targets.values()].map((target) => {
+      const curve = target.weight?.factors.find(({ coordinate }) => coordinate.of === "jaw")?.curve;
+      return { target, at: curve ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(curve) : () => 1 };
+    });
+    let worst = 0;
+    for (let a = 0; a <= 24; a += 0.25) {
+      const posed = mix([fall, height(a)], ...steps.map(({ target, at }) => [target, at(a)] as const));
+      worst = Math.max(worst, SEAL.separation(posed));
+    }
+    assert.ok(worst < 0.000015, JSON.stringify({ worst, probes }));
+    assert.equal(new Set(probes).size, probes.length);
+  });
+
+  test("a peak between all jaw probes stays in an explicitly unresolved interval", () => {
+    const fall = lift("fall", -1, -0.0001);
+    const height = (angle: number): number => Math.max(0, 1 - Math.abs(angle - 1));
+    let uncovered = false;
+    prepareHumanMouthTargets({
+      accuracy: HUMAN_SKIN_ACCURACY, positions: SHEETS.positions, face: [], shape, seal: SEAL,
+      onUnresolvedClosure: (angles, tolerance) => {
+        assert.ok(SEAL.separation(mix([fall, height(1)])) > tolerance);
+        uncovered = angles.some((angle, i) => angle < 1 && angles[i + 1]! > 1);
+      },
+      jaw: {
+        full: 24, limit: 24, corrective: { name: "jaw_open_corrective", positions: [], indices: [], normals: [] },
+        pose: (angle, active) => ({
+          skin: Float64Array.from(mix(...active, [fall, height(angle)])),
+          turnBack: (_, shift, out) => {
+            for (let i = 0; i < 3; ++i) out[i] = shift[i]!;
+          },
+        }),
+      },
+    });
+    assert.ok(uncovered);
+  });
+
+  test.each([false, true])("a final jaw correction reports only a remaining excess, limited travel %s", (limited) => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const prepare: (input: IHumanMouthTargetInput, notes: IAutoMovieConstructionDiagnostic[]) =>
+      readonly IAutoMovieMeshMorphTarget[] = prepareHumanMouthTargets;
+    const fall = lift("fall", -1, -0.0001);
+    // Three broad tents can be closed in full. Only the final tent
+    // exceeds a seam restricted to 0.04 mm travel on either lip.
+    const height = (a: number): number => a >= 8 ? 0 : [8, 4, 2, 1].reduce((sum, span) =>
+      sum + (span === 1 ? 1 : 0.25) * (1 - Math.abs(2 * (a % span) / span - 1)), 0);
+    const targets = prepare({
+      accuracy: HUMAN_SKIN_ACCURACY, positions: SHEETS.positions, face: [], shape,
+      seal: {
+        ...SEAL,
+        close(posed, out) {
+          SEAL.close(posed, out);
+          if (limited && SEAL.separation(posed) < 0.0002)
+            for (let i = 0; i < out.length; ++i)
+              out[i] = Math.max(-0.00004, Math.min(0.00004, out[i]!));
+        },
+      },
+      jaw: {
+        full: 24, limit: 24, corrective: { name: "jaw_open_corrective", positions: [], indices: [], normals: [] },
+        pose: (a, active) => ({
+          skin: Float64Array.from(mix(...active, [fall, height(a)])),
+          turnBack: (_, shift, out) => {
+            for (let i = 0; i < 3; ++i) out[i] = shift[i]!;
+          },
+        }),
+      },
+    }, notes);
+    const posed = mix([fall, height(0.5)], ...targets.map((target) => {
+      const curve = target.weight?.factors.find(({ coordinate }) => coordinate.of === "jaw")?.curve;
+      return [target, curve ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(curve)(0.5) : 1] as const;
+    }));
+    assert.equal(open(posed) > 0.000015, limited);
+    assert.deepEqual(notes.map(({ node }) => node), limited ? ["jaw"] : []);
+    if (limited) assert.match(notes[0]!.detail, /0\.5 degrees/);
+  });
+
+  test.each([1, 2])("only poses refinable jaw intervals in %i curved spans", (count) => {
+    // On each active span the fall is the sum of four nested linear tents.
+    // Each midpoint contributes another 0.1 mm. The fifth level is linear.
+    const fall = lift("fall", -1, -0.0001);
+    const height = (a: number): number => {
+      if (a >= 8 * count) return 0;
+      let sum = 0;
+      for (const span of [8, 4, 2, 1]) sum += 1 - Math.abs(2 * (a % span) / span - 1);
+      return sum;
+    };
+    const leaves: number[] = [];
+    const targets = run([], {
+      full: 24, limit: 24, corrective: { name: "jaw_open_corrective", positions: [], indices: [], normals: [] },
+      pose: (a, active) => {
+        if (!Number.isInteger(2 * a)) leaves.push(a);
+        return {
+          skin: Float64Array.from(mix(...active, [fall, height(a)])),
+          turnBack: (_, shift, out) => {
+            for (let i = 0; i < 3; ++i) out[i] = shift[i]!;
+          },
+        };
+      },
+    });
+    const steps = [...targets.values()].map((target) => {
+      const curve = target.weight?.factors.find(({ coordinate }) => coordinate.of === "jaw")?.curve;
+      return { target, at: curve ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(curve) : () => 1 };
+    });
+    for (let a = 0; a <= 24; a += 0.25) {
+      const posed = mix([fall, height(a)], ...steps.map(({ target, at }) => [target, at(a)] as const));
+      assert.ok(SEAL.separation(posed) < 0.000015, String(a));
+    }
+    assert.ok(steps.length > 1);
+    assert.deepEqual(leaves, []);
+  });
 
   test("parts an expression that crosses the lips by itself", (): void => {
     const targets: ReturnType<typeof run> = run([lift("press", -1, 0.004)]);
@@ -170,11 +346,13 @@ describe("prepareHumanMouthTargets", (): void => {
     const solve = (
       across?: Int32Array,
       expressions: readonly IAutoMovieMeshMorphTarget[] = face,
+      gains?: Readonly<Record<string, number>>,
     ): { readonly targets: IAutoMovieMeshMorphTarget[]; readonly solved: number } => {
       let solved: number = 0;
       const targets: IAutoMovieMeshMorphTarget[] = prepareHumanMouthTargets({
         accuracy: HUMAN_SKIN_ACCURACY, seal, positions: SHEETS.positions, face: expressions,
         ...(across === undefined ? {} : { partners: across }),
+        ...(gains && { gains }),
         shape: (...given) => {
           ++solved;
           return shape(...given);
@@ -196,6 +374,17 @@ describe("prepareHumanMouthTargets", (): void => {
     const uneven: IAutoMovieMeshMorphTarget[] = face.map((target) => target.name.endsWith("Left")
       ? { ...target, positions: Array.from(target.positions, (shift: number): number => 0.99 * shift) } : target);
     assert.equal(solve(partners, uneven).solved, solve(undefined, uneven).solved);
+
+    // Even a difference below the dropped shift is deliberate when one side
+    // has its own gain. No solved expression may replace that side.
+    const gains = { pressLeft: 0.99999, raiseLeft: 0.99999, dropLeft: 0.99999 };
+    const slight = face.map((target) => target.name.endsWith("Left")
+      ? { ...target, positions: Array.from(target.positions, (v) => v * gains.pressLeft) }
+      : target);
+    const independent = solve(undefined, slight, gains);
+    const shared = solve(partners, slight, gains);
+    assert.equal(shared.solved, independent.solved);
+    assert.deepEqual(shared.targets, independent.targets);
   });
 
   test("leaves a pair alone whose crossing no one sees", (): void => {
@@ -271,15 +460,61 @@ describe("prepareHumanMouthTargets", (): void => {
     assert.ok(SEAL.separation(posed) < 1e-9, `PP-like mix left ${SEAL.separation(posed)} m`);
   });
 
-  test("groups repeated jaw flexions, probes only rim edges, skips storage on rejected probes, and matches full-mesh skinning bit-for-bit", (): void => {
+  test("keeps PP closed with both rolls and a narrowing jaw", () => {
+    // Hold the bones still. Give each material point a known linear
+    // travel, so any remaining gap is in the combination of shapes.
+    function turn(name: string, side: 1 | -1, x: number, y: number, z: number): IAutoMovieMeshMorphTarget {
+      const target = lift(name, side, y);
+      const positions = target.positions.map((value, i) => {
+        const v = target.indices![Math.floor(i / 3)]!;
+        const u = SHEETS.positions[3 * v + 2]! / 0.025;
+        const w = 1 - u * u;
+        return i % 3 === 0 ? x * w : i % 3 === 2 ? z * u * w : value;
+      });
+      return { ...target, positions };
+    }
+    const corrective = turn("jaw_open_corrective", -1, -0.007, -0.025, -0.004);
+    const targets = run([
+      turn("mouthRollUpper", 1, -0.004, -0.0005, -0.001),
+      turn("mouthRollLower", -1, -0.002, 0.0005, 0.001),
+    ], {
+      corrective, full: 20, limit: 30,
+      pose: (_, active) => ({
+        skin: Float64Array.from(mix(...active)),
+        turnBack: (_, shift, out) => {
+          for (let i = 0; i < 3; ++i) out[i] = shift[i]!;
+        },
+      }),
+    });
+    const gaps = [0, 0.13, 0.5, 1, 1.5].map((drive) => {
+      const weights: Record<string, number> = {
+        mouthRollUpper: 0.6, mouthRollLower: 0.22, mouthClose: 1, jaw: 20 * drive,
+      };
+      const active = [...targets.values()].map((target) => {
+        const weight = target.weight?.factors.reduce((w, { coordinate, curve }) =>
+          w * AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(curve)(weights[coordinate.of]!), 1,
+        ) ?? weights[target.name]!;
+        return [target, weight] as const;
+      });
+      const skin = mix([corrective, drive], ...active);
+      return 1000 * SEAL.separation(skin);
+    });
+    assert.ok(gaps.every((gap) => gap < 1e-9), JSON.stringify(gaps));
+  });
+
+  test.each([0, 4, 8])("groups repeated jaw flexions, probes only rim edges, skips storage on rejected probes, and matches full-mesh skinning bit-for-bit with %i remote triangles driven", (count): void => {
     const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const positions: number[] = [...SHEETS.positions];
     const indices: number[] = [...SHEETS.indices];
     // Append a remote triangle disconnected from the lips to prove probes and
     // stored correctives never skin remote vertices.
     const remoteBase: number = SHEETS.count;
-    positions.push(0.5, 0.5, 0.5, 0.52, 0.5, 0.5, 0.5, 0.52, 0.5);
-    indices.push(remoteBase, remoteBase + 1, remoteBase + 2);
+    for (let i = 0; i < Math.max(1, count); ++i) {
+      const x = 0.5 + 0.05 * i;
+      const first = remoteBase + 3 * i;
+      positions.push(x, 0.5, 0.5, x + 0.02, 0.5, 0.5, x, 0.52, 0.5);
+      indices.push(first, first + 1, first + 2);
+    }
     const totalVertices: number = positions.length / 3;
     const boneIndices: number[] = new Array<number>(4 * totalVertices).fill(0);
     const weights: number[] = new Array<number>(4 * totalVertices).fill(0);
@@ -348,11 +583,19 @@ describe("prepareHumanMouthTargets", (): void => {
       makeExpr("lowerDrop", -1, -0.005, -0.003),
       makeExpr("upperSlight", 1, 0, 0.00004),
     ];
+    const work = { rim: 0, closure: 0, halo: 0 };
+    let stage: keyof typeof work | undefined;
+    const remote = Array.from({ length: 3 * count }, (_, i) => remoteBase + i);
     const corrective: IAutoMovieMeshMorphTarget = {
       name: "jaw_open_corrective",
-      indices: [],
-      positions: [],
-      normals: [],
+      indices: new Proxy(remote, {
+        get(target, key, receiver) {
+          if (stage && typeof key === "string" && /^\d+$/u.test(key)) ++work[stage];
+          return Reflect.get(target, key, receiver);
+        },
+      }),
+      positions: remote.flatMap(() => [0.0001, 0, 0]),
+      normals: new Array<number>(3 * remote.length).fill(0),
     };
     const turnVertices: number[] = AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(
       indices,
@@ -395,6 +638,37 @@ describe("prepareHumanMouthTargets", (): void => {
     const rimSet: ReadonlySet<number> = new Set(seal.edges);
     const closureSet: ReadonlySet<number> = new Set([...seal.edges, ...seal.vertices]);
     const fanRequested: Set<number> = new Set();
+    const observe = (subset: Int32Array, pose: typeof rawPose): typeof rawPose =>
+      (flexion, active) => {
+        distinctFlexions.add(flexion);
+        if (subset.length === rimSet.size) {
+          ++probeCalls;
+          for (const v of subset) assert.ok(rimSet.has(v));
+        } else {
+          for (const v of subset) assert.ok(closureSet.has(v));
+        }
+        stage = subset.length === rimSet.size ? "rim" : "closure";
+        const result = pose(flexion, active, subset);
+        stage = undefined;
+        // Remote vertices are never touched in the scoped workspace buffer.
+        assert.equal(result.skin[3 * remoteBase], 0);
+        return {
+          ...result,
+          ensure: (moved) => {
+            stage = "halo";
+            result.ensure?.(moved);
+            stage = undefined;
+          },
+        };
+      };
+    const counted: typeof rawPose = (flexion, active, subset) => {
+      assert.ok(subset !== undefined);
+      return observe(subset, rawPose)(flexion, active);
+    };
+    counted.prepare = (subset) => {
+      assert.ok(rawPose.prepare);
+      return observe(subset, rawPose.prepare(subset));
+    };
     const actual: IAutoMovieMeshMorphTarget[] = prepareHumanMouthTargets({
       accuracy: HUMAN_SKIN_ACCURACY,
       seal,
@@ -420,20 +694,7 @@ describe("prepareHumanMouthTargets", (): void => {
         corrective,
         full: 18,
         limit: 24,
-        pose: (flexion, active, subset) => {
-          distinctFlexions.add(flexion);
-          assert.ok(subset !== undefined);
-          if (subset.length === rimSet.size) {
-            ++probeCalls;
-            for (const v of subset) assert.ok(rimSet.has(v));
-          } else {
-            for (const v of subset) assert.ok(closureSet.has(v));
-          }
-          const result = rawPose(flexion, active, subset);
-          // Remote vertices are never touched in the scoped workspace buffer.
-          assert.equal(result.skin[3 * remoteBase], 0);
-          return result;
-        },
+        pose: counted,
       },
     });
 
@@ -478,5 +739,8 @@ describe("prepareHumanMouthTargets", (): void => {
         const { skin } = fullPose(flexion, targets.map((target) => [target, weigh(target, flexion)] as const));
         assert.ok(seal.separation(skin) < 1.5e-5, `${targets.length} shapes leave ${seal.separation(skin)} m at ${flexion} degrees`);
       }
+    // Each fixed set may visit the unrelated sparse rows only once.
+    // Dynamic normal fans have a separate, pose-dependent support.
+    assert.ok(work.rim <= remote.length && work.closure <= remote.length, JSON.stringify(work));
   });
 });

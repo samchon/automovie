@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { setTimeout as wait } from "node:timers/promises";
+import { setTimeout } from "node:timers/promises";
 
 import { isProcessAlive } from "../file/isProcessAlive";
 import { readErrorCode } from "../file/readErrorCode";
@@ -57,7 +57,7 @@ export async function reserveRenderOutput(
           `Could not reserve ${out} within ${patience} ms: ${cause instanceof Error ? cause.message : String(cause)}`,
           { cause },
         );
-      await wait(PAUSE);
+      await setTimeout(PAUSE);
     }
   }
 }

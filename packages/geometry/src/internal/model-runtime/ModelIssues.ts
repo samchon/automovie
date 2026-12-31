@@ -6,6 +6,7 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import { FormFailure } from "../model-form/FormFailure";
+import { SolverRefusal } from "../refusal/SolverRefusal";
 import { LeftOut } from "./LeftOut";
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
@@ -16,11 +17,25 @@ type Path = readonly (string | number)[];
  * this evaluation. A failed statement is left out with what can only be read through
  * it, and the rest is built.
  */
-export class ModelIssues {
+export class ModelIssues extends Error {
   public readonly errors: Finding[] = [];
   public readonly warnings: Finding[] = [];
   /** The finding for which each part was left out. */
   public readonly blocked: Map<string, Finding | undefined> = new Map();
+  private formFindings?: Set<string>;
+
+  /** A single question can visit many poses with the same defect of one form. */
+  public firstFormFinding(
+    id: string, severity: "errors" | "warnings", kind: IAutoMovieModelReader.Finding,
+    segments: Path, reason: string,
+  ): boolean {
+    this.formFindings ??= new Set<string>();
+    const known = this.formFindings;
+    const key: string = JSON.stringify([id, severity, kind, segments, reason]);
+    if (known.has(key)) return false;
+    known.add(key);
+    return true;
+  }
 
   /** Tell a difference and go on. */
   public tell(
@@ -85,7 +100,7 @@ export class ModelIssues {
         producer,
         "reference",
         segments,
-        `The ${error.what} ${error.id} is left out.`,
+        error.message,
         error.id,
         error.cause,
       );
@@ -99,6 +114,16 @@ export class ModelIssues {
     if (error instanceof FormFailure) {
       for (const item of error.errors)
         this.errors.push({ ...item, via: [{ segments }, ...(item.via ?? [])] });
+      return;
+    }
+    if (error instanceof SolverRefusal) {
+      this.tell(
+        producer,
+        error.termination === "nonfinite" || error.termination === "invalidInput" ? "range" : "undecided",
+        segments,
+        error.message,
+        error.termination,
+      );
       return;
     }
     if (!(error instanceof RangeError)) throw error;

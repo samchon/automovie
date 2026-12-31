@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
@@ -11,7 +11,7 @@ export function bindTie(
   const law = tied === null
     ? tie.rig.couplings[0]!
     : tied.state.engaged
-      ? Room.engageTies(tie.rig, [tied.state]).couplings[0]!
+      ? AutoMovieGeometryRigRoomOperations.engageTies(tie.rig, [tied.state]).couplings[0]!
       : null;
   return {
     type: "tie",

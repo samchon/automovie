@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
 import { DEPTH_OFFSET_KEY } from "../../internal/render-order/DEPTH_OFFSET_KEY";
-import { sortTransparentByDepth as sortTransparentByDepthInternal } from "../../internal/render-order/sortTransparentByDepth";
+import { sortTransparentByDepth } from "../../internal/render-order/sortTransparentByDepth";
 
 /** The order in which a renderer draws the transparent things of a scene. */
 export namespace AutoMovieRenderSceneOrder {
@@ -15,7 +15,7 @@ export namespace AutoMovieRenderSceneOrder {
   export function sortByDepth(
     renderer: Pick<THREE.WebGLRenderer, "render" | "setTransparentSort">,
   ): void {
-    sortTransparentByDepthInternal(renderer);
+    sortTransparentByDepth(renderer);
   }
 
   /**

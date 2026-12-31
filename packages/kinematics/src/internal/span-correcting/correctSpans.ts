@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import { tellAt } from "../finding-placing/tellAt";
 import { holdLocks } from "../joint-keeping/holdLocks";
 import type { ICorrected } from "../leg-solving/ICorrected";
@@ -14,8 +15,11 @@ import type { IRetiming } from "../leg-solving/IRetiming";
 import type { ITimed } from "../leg-solving/ITimed";
 import { checkMovement } from "../leg-solving/checkMovement";
 import { compareScores } from "../leg-solving/compareScores";
+import { laterStretches } from "../leg-solving/laterStretches";
 import { playMovement } from "../leg-solving/playMovement";
 import { scoreMovement } from "../leg-solving/scoreMovement";
+import { stretchesOf } from "../leg-solving/stretchesOf";
+import { sameValue } from "../motion-measuring/sameValue";
 import { repeatSolve } from "../span-recalling/repeatSolve";
 import { tieCorners } from "../stated-ties/tieCorners";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
@@ -24,12 +28,13 @@ import type { ISpanWork } from "./ISpanWork";
 import { askBefore } from "./askBefore";
 import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
+import { leadsEveryLoad } from "./leadsEveryLoad";
 import { leastApart } from "./leastApart";
 import { lookUntil } from "./lookUntil";
 import { mendableSpans } from "./mendableSpans";
 import { planSpans } from "./planSpans";
 import { prepareCorrections } from "./prepareCorrections";
-import { readSpanReach } from "./readSpanReach";
+import { prepareSpanReach } from "./prepareSpanReach";
 import { relevantCorrections } from "./relevantCorrections";
 import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";
@@ -69,6 +74,17 @@ export function correctSpans(
   const larger: IAutoMovieResolvedSpan[] = [];
   // A correction changes no mass, no run and no gap of the start, so each span reads the same in every round.
   const reaches: Map<IAutoMovieResolvedSpan, ISpanReach> = new Map();
+  const readReach = prepareSpanReach(timed, start);
+  let releases: Map<number, number> | undefined;
+  // A continuing contact ends with its law. Only an earlier return to the free drive has a release corner.
+  for (const { meeting, outside, a, b } of timed.touches ?? []) {
+    // A moving root can change the velocity of the plane as the other supports are solved.
+    if (outside === undefined || !timed.staging.bodies[a.body]?.fixed || !timed.staging.bodies[b.body]?.fixed)
+      continue;
+    const goal = timed.staging.statements[outside]!;
+    if (goal.to === timed.staging.statements[meeting]!.to) continue;
+    (releases ??= new Map()).set(outside, timed.schedule.seconds[goal.to]!);
+  }
   let works: readonly ISpanWork[] = [];
   // Only a join made here against the unchanged starting movement can
   // answer the endpoint part of the first refinement.
@@ -76,12 +92,30 @@ export function correctSpans(
   let movement: IMovement = start;
   let last: ILook | null = previous;
   let measured: ILook["distances"] | null = distances;
+  // Where masses lead whatever weighs, no miss of the balance opens a span. A look then reads it only
+  // where it decides something: a tie of all stronger ranks, or the movement that is returned.
+  const defer: boolean = leadsEveryLoad(timed, start.masses, until);
+  const balanceRank = AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
+  /** Read the balance that a look has put off. It goes on from that look, so everything else in it stands. */
+  const complement = (
+    movement: IMovement,
+    look: ILook,
+  ): IAutoMovieStagingResult<ILook> => {
+    if (look.supported === undefined) return { success: true, value: look };
+    const full = checkMovement(timed, movement, step, look, [], until, look.distances);
+    if (!full.success) return full;
+    last = full.value;
+    measured = full.value.distances;
+    return full;
+  };
   // At a stretched contact a newly solved tangent may improve the
   // velocity at the knot but move the whole link outside its range
   // between knots. Keep the best complete attempt while the ordinary
   // subdivision budget explores the remaining gaps. The movement,
   // evidence and solved spans are one answer and must travel together.
-  let best: (Pick<ICorrected, "movement" | "works" | "look"> & {
+  type Candidate = Pick<ICorrected, "movement" | "works" | "look">;
+  let complete: Candidate | undefined;
+  let best: (Candidate & {
     readonly score: ReturnType<typeof scoreMovement>;
   }) | undefined;
   for (let grown: number = 0; ; ) {
@@ -93,12 +127,13 @@ export function correctSpans(
       [],
       until,
       measured,
+      defer,
     );
     if (!looked.success) return looked;
-    const look: ILook = looked.value;
+    let look: ILook = looked.value;
     last = look;
     measured = look.distances;
-    const { checked } = look;
+    let { checked } = look;
     const spans: readonly IAutoMovieResolvedSpan[] = mendableSpans(
       cutSpans(
         timed,
@@ -116,8 +151,11 @@ export function correctSpans(
       const { next }: IRetiming = asked.length === 0
         ? { next: null, rounds: [] }
         : stretch(asked);
-      if (next !== null)
-        return { success: true, value: { movement, works, look, grown, larger, rounds: [], next } };
+      if (next !== null) {
+        const full = complement(movement, look);
+        if (!full.success) return full;
+        return { success: true, value: { movement, works, look: full.value, grown, larger, rounds: [], next } };
+      }
     }
     const plan: ReturnType<typeof planSpans> = planSpans(
       works,
@@ -128,25 +166,65 @@ export function correctSpans(
       known,
       targets,
       timed.staging.staging.tolerance,
-      (statement, within, worst) =>
+      (statement, within, worst, apart) =>
         tieCorners(
           { ...timed, pieces: look.pieces, tracks: look.tracks },
           statement,
           within,
           worst,
+          apart,
         ),
       look.timing.splits,
       ({ unknowns }) => leastApart(timed.staging, unknowns),
+      releases,
     );
-    if (checked.untested.length || !checked.violations.length) best = undefined;
-    else if (works.length && (best || (plan.works && works.some(({ span }) =>
-      span.statements.some((index) => timed.staging.statements[index]?.statement.type === "relation"))))) {
-      const score = scoreMovement(timed.staging, checked);
-      if (!best || compareScores(score, best.score) <= 0)
-        best = { movement, works, look, score };
+    const needsScore: boolean =
+      works.length > 0 &&
+      (best !== undefined ||
+        (plan.works !== null &&
+          works.some(({ span }) =>
+            span.statements.some((index) => timed.staging.statements[index]?.statement.type === "relation"),
+          )));
+    /** Whether a rank stronger than the balance already decides against this attempt. */
+    const losesBefore = (against: ReturnType<typeof scoreMovement>): boolean => {
+      const score = scoreMovement(timed.staging, checked, undefined, against);
+      return score.length > 0 && score.at(-1)!.rank < balanceRank && compareScores(score, against) > 0;
+    };
+    if (plan.works === null ||
+      (needsScore && !checked.untested.length && (best === undefined || !losesBefore(best.score)))) {
+      const full = complement(movement, look);
+      if (!full.success) return full;
+      look = full.value;
+      checked = look.checked;
+    }
+    // A lost measurement is not evidence that the miss went away. Keep
+    // the last fully measured candidate until another complete check can
+    // replace it. Without one, return the actual untested result below.
+    if (!checked.untested.length) {
+      if (!checked.violations.length ||
+        (best && !plan.works && onlyLater(checked, best.look.checked))) best = undefined;
+      else if (needsScore) {
+        const score = scoreMovement(timed.staging, checked, undefined, best?.score);
+        if (!best || compareScores(score, best.score) <= 0)
+          best = { movement, works, look, score };
+      }
+      // The starting movement has no solved spans to rank. Its measurements
+      // still count if the very first correction loses a reading.
+      complete = !best && plan.works ? { movement, works, look } : undefined;
     }
     const end = (): IAutoMovieStagingResult<ICorrected> => {
-      const selected = best ?? { movement, works, look };
+      let selected: Candidate | undefined = best;
+      if (selected === undefined) {
+        const full = complement(movement, look);
+        if (!full.success) return full;
+        selected = { movement, works, look: full.value };
+        // An earlier attempt replaces a lost reading only where its own balance was read too.
+        if (full.value.checked.untested.length && complete && complete.movement !== movement) {
+          const earlier = complement(complete.movement, complete.look);
+          if (!earlier.success) return earlier;
+          if (!earlier.value.checked.untested.length) selected = { ...complete, look: earlier.value };
+        }
+      }
       // ReportRound describes the attempts that actually ran. Its final
       // residual can differ from the retained movement's measured answers.
       // Findings from rejected joins, in contrast, belong to no answer.
@@ -161,6 +239,10 @@ export function correctSpans(
         },
       };
     };
+    // Subdividing a covered miss can leave the original window and growth
+    // count unchanged. The plan still has work in that case. Only an empty
+    // plan ends the search, and the retained movement must keep the look
+    // that measured it even if the last subdivision made its score worse.
     if (plan.works === null) return end();
     if (plan.grown) {
       ++grown;
@@ -189,6 +271,7 @@ export function correctSpans(
       start,
       plan.works,
       checked,
+      targets,
     );
     const { put, beside }: ReturnType<typeof prepareCorrections> = prepareCorrections(
       plan.works,
@@ -204,7 +287,7 @@ export function correctSpans(
       const { span } = work;
       const reachOf = (): ISpanReach => {
         const known: ISpanReach = reaches.get(span) ??
-          readSpanReach(timed, span, start);
+          readReach(span);
         reaches.set(span, known);
         return known;
       };
@@ -296,7 +379,55 @@ export function correctSpans(
     });
     if (!played.success) return stop(played, next[0]!);
     works = next;
-    movement = played.value;
+    movement = played.value;  }
+
+  /**
+   * A stationary follower can make a poorer fit of its leader look better
+   * until the follower has had its own turn. Keep a fully solved leader
+   * when every remaining miss has a later owner or was carried unchanged
+   * from an independent, finished step. Leave the complete check
+   * with the movement so the next step still has to answer every miss.
+   */
+  function onlyLater(
+    { spans, violations }: AutoMovieKinematicsBaseChecking.IChecked,
+    previous: AutoMovieKinematicsBaseChecking.IChecked,
+  ): boolean {
+    if (step + 1 >= timed.steps.length || !spans.length) return false;
+    const now = new Set(stretchesOf(timed, step).map(({ body }) => body));
+    const later = new Map<number, { start: number; end: number }[]>();
+    for (const { body, interval } of laterStretches(timed, step)) {
+      const list = later.get(body);
+      if (list) list.push(interval);
+      else later.set(body, [interval]);
+    }
+    const pending = new Set<number>();
+    const earlier = new Set<number>();
+    for (const span of spans) {
+      if (!span.unknowns.length) return false;
+      for (const { body } of span.unknowns) {
+        const list = later.get(body);
+        if (now.has(body)) return false;
+        for (const index of span.violations) {
+          const { worst } = violations[index]!;
+          if (!list) earlier.add(index);
+          else if (!list.some(({ start, end }) => start <= worst && worst <= end)) return false;
+          pending.add(index);
+        }
+      }
+    }
+    if (pending.size !== violations.length) return false;
+    // Both checks list misses in time and statement order. Match each
+    // earlier miss once, even when its measurement was rebuilt.
+    if (!earlier.size) return true;
+    let cursor = 0;
+    for (const [index, miss] of violations.entries()) {
+      if (!earlier.has(index)) continue;
+      while (cursor < previous.violations.length && !sameValue(previous.violations[cursor], miss))
+        ++cursor;
+      if (cursor === previous.violations.length) return false;
+      ++cursor;
+    }
+    return true;
   }
 }
 

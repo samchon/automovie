@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import type { AutoMovieArchetypeSpacecraft } from "../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 
 /** Authored colors of a spacecraft, which its author may replace. */
 export const SPACECRAFT_COLORS: Readonly<Record<AutoMovieArchetypeSpacecraft.Colored, string>> = {

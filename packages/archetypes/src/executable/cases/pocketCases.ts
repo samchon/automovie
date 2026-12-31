@@ -2,22 +2,23 @@ import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { INSTRUMENT_INPUTS } from "./internal/INSTRUMENT_INPUTS";
 import { PROJECTILE_INPUTS } from "./internal/PROJECTILE_INPUTS";
-import { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
-import { AutoMovieArchetypeChoppingBlock } from "../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
-import { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
-import { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
-import { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
-import { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
-import { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
-import { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
-import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
-import { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
+import { AutoMovieArchetypeBugle } from "../../templates/music/AutoMovieArchetypeBugle";
+import { AutoMovieArchetypeChoppingBlock } from "../../templates/props/AutoMovieArchetypeChoppingBlock";
+import { AutoMovieArchetypeCigarette } from "../../templates/props/AutoMovieArchetypeCigarette";
+import { AutoMovieArchetypeFireExtinguisher } from "../../templates/props/AutoMovieArchetypeFireExtinguisher";
+import { AutoMovieArchetypeToothbrush } from "../../templates/props/AutoMovieArchetypeToothbrush";
+import { AutoMovieArchetypeChopsticks } from "../../templates/props/AutoMovieArchetypeChopsticks";
+import { AutoMovieArchetypeLighter } from "../../templates/props/AutoMovieArchetypeLighter";
+import { AutoMovieArchetypeScissors } from "../../internal/models/props/tool/AutoMovieArchetypeScissors";
+import { AutoMovieArchetypeProjectile } from "../../templates/weapons/AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeStageCasing } from "../../internal/models/weapons/AutoMovieArchetypeStageCasing";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A casing by its author's own measures. */
 const CASING = {
@@ -49,7 +50,7 @@ function casingOf(
 
 /** A 10 lb unit under a larger head of an author's own sizes. */
 function ownHead(head: Partial<AutoMovieArchetypeFireExtinguisher.IHead>) {
-  return AutoMovieArchetypeFireExtinguisher.create({
+  return AutoMovieArchetypeFireExtinguisher.part({
     kind: "lb10",
     head: {
       headHeight: 0.1,
@@ -131,8 +132,8 @@ function placed(
 
 /** A brush whose author chose its bristles. */
 function ownToothbrush(change: Partial<AutoMovieArchetypeToothbrush.IParams>) {
-  return AutoMovieArchetypeToothbrush.create({
-    ...CARE_INPUTS.toothbrush,
+  return AutoMovieArchetypeToothbrush.part({
+    ...CARE_INPUTS.toothbrush, kg: CARE_INPUTS.toothbrush.mass,
     length: 0.16,
     width: 0.013,
     bristleHeight: 0.012,
@@ -143,12 +144,12 @@ function ownToothbrush(change: Partial<AutoMovieArchetypeToothbrush.IParams>) {
 
 /** A brass table lighter of an author's sizes. */
 function ownLighter(change: Partial<AutoMovieArchetypeLighter.IParams>) {
-  return AutoMovieArchetypeLighter.create({
+  return AutoMovieArchetypeLighter.part({
     model: "specimen",
     length: 0.09,
     width: 0.036,
     diameter: 0.02,
-    mass: 0.06,
+    kg: 0.06,
     buttonTravel: 0.004,
     flameHeight: 0.02,
     ...change,
@@ -157,7 +158,7 @@ function ownLighter(change: Partial<AutoMovieArchetypeLighter.IParams>) {
 
 /** A long pair whose author states every size. */
 function ownChopsticks(change: Partial<AutoMovieArchetypeChopsticks.IParams>) {
-  return AutoMovieArchetypeChopsticks.create({
+  return AutoMovieArchetypeChopsticks.part({
     fixed: { length: 0.27, diameter: 0.008, hold: 0.1, gripLength: 0.05, spread: 20, mass: 0.03 },
     ...change,
   });
@@ -167,7 +168,7 @@ function ownChopsticks(change: Partial<AutoMovieArchetypeChopsticks.IParams>) {
 export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-chopsticks": {
     create: () =>
-      AutoMovieArchetypeChopsticks.create({
+      AutoMovieArchetypeChopsticks.part({
       }),
     promises: [
       spans("z", "length", ["lower"]),
@@ -189,7 +190,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-chopstick-alone": {
     create: () =>
-      AutoMovieArchetypeChopsticks.create({
+      AutoMovieArchetypeChopsticks.part({
         kind: "single",
       }),
     promises: [
@@ -220,7 +221,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "pocket-chopping-block": {
     create: () =>
-      AutoMovieArchetypeChoppingBlock.create({
+      AutoMovieArchetypeChoppingBlock.part({
         ...ACCESSORY_INPUTS.choppingBlock,
       }),
     promises: [
@@ -231,7 +232,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-fire-extinguisher": {
     create: () =>
-      AutoMovieArchetypeFireExtinguisher.create({
+      AutoMovieArchetypeFireExtinguisher.part({
       }),
     promises: [
       RESTING,
@@ -246,7 +247,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-fire-extinguisher-20-lb": {
     create: () =>
-      AutoMovieArchetypeFireExtinguisher.create({
+      AutoMovieArchetypeFireExtinguisher.part({
         kind: "lb20",
       }),
     promises: [
@@ -301,7 +302,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "pocket-lighter": {
     create: () =>
-      AutoMovieArchetypeLighter.create({
+      AutoMovieArchetypeLighter.part({
         model: "J26",
       }),
     promises: [
@@ -360,11 +361,11 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "pocket-cigarette-held-at-its-middle": {
     create: () =>
-      AutoMovieArchetypeCigarette.create({
+      AutoMovieArchetypeCigarette.part({
         length: 0.1,
         diameter: 0.006,
         filter: 0.03,
-        mass: 0.0008,
+        kg: 0.0008,
         pinch: 0.5,
       }),
     promises: [
@@ -381,7 +382,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-cigarette-held-beyond-its-paper-faulty": {
     create: () =>
-      AutoMovieArchetypeCigarette.create({
+      AutoMovieArchetypeCigarette.part({
         ...ACCESSORY_INPUTS.smoking.cigarette,
         pinch: 1.2,
       }),
@@ -389,7 +390,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-cigarette": {
     create: () =>
-      AutoMovieArchetypeCigarette.create({
+      AutoMovieArchetypeCigarette.part({
         ...ACCESSORY_INPUTS.smoking.cigarette,
       }),
     promises: [
@@ -400,7 +401,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-toothbrush": {
-    create: () => AutoMovieArchetypeToothbrush.create({ ...CARE_INPUTS.toothbrush }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeToothbrush.part({ ...CARE_INPUTS.toothbrush, kg: CARE_INPUTS.toothbrush.mass }), { seed: 1 }),
     promises: [RESTING, spans("z", "length"), spans("x", "width")],
   },
   "pocket-toothbrush-with-long-bristles": {
@@ -430,21 +431,19 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "pocket-bugle": {
     create: () =>
-      AutoMovieArchetypeBugle.create({
-        ...INSTRUMENT_INPUTS.bugle,
+      AutoMovieArchetypeBugle.part({
+        ...INSTRUMENT_INPUTS.bugle, kg: INSTRUMENT_INPUTS.bugle.mass,
       }),
     // It lies on its side on the bell's rim.
     promises: [RESTING, spans("y", "bell")],
   },
   "pocket-stage-ball": {
     create: () =>
-      AutoMovieArchetypeProjectile.create(
+      asPartCase("case", AutoMovieArchetypeProjectile.part(
         {
           kind: "ball",
-          ...PROJECTILE_INPUTS.ball,
-        },
-        1,
-      ),
+          ...PROJECTILE_INPUTS.ball, kg: PROJECTILE_INPUTS.ball.mass,
+        }), { seed: 1 }),
     promises: [
       RESTING,
       spans("x", "diameter"),
@@ -463,13 +462,11 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-cartridge": {
     create: () =>
-      AutoMovieArchetypeProjectile.create(
+      asPartCase("case", AutoMovieArchetypeProjectile.part(
         {
           kind: "cartridge",
           ...PROJECTILE_INPUTS.cartridge,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -582,13 +579,11 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "pocket-stage-grenade": {
     create: () =>
-      AutoMovieArchetypeProjectile.create(
+      asPartCase("case", AutoMovieArchetypeProjectile.part(
         {
           kind: "grenade",
           ...PROJECTILE_INPUTS.grenade,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       RESTING,
       spans("x", "diameter"),
@@ -608,13 +603,11 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-round": {
     create: () =>
-      AutoMovieArchetypeProjectile.create(
+      asPartCase("case", AutoMovieArchetypeProjectile.part(
         {
           kind: "roundShot",
           ...PROJECTILE_INPUTS.roundShot,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       RESTING,
       spans("x", "diameter"),
@@ -633,13 +626,11 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-stone": {
     create: () =>
-      AutoMovieArchetypeProjectile.create(
+      asPartCase("case", AutoMovieArchetypeProjectile.part(
         {
           kind: "stone",
           ...PROJECTILE_INPUTS.stone,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       RESTING,
       spans("x", "diameter"),

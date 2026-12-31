@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { layApproach } from "../internal/approach-laying/layApproach";
@@ -42,6 +43,12 @@ export namespace AutoMovieKinematicsApproachLaying {
 
   /** What moves of one body. */
   export interface IUnknown extends IAutoMovieResolvedPart.IUnknown {
+    /**
+     * The root moves relative to its bearer when present, in the world otherwise.
+     * A forward movement in the world can reverse in the moving frame.
+     */
+    readonly in?: "bearer";
+
     /**
      * By how much each of `coordinates` may pass a turning point without being named,
      * in their order and each in its own unit.
@@ -228,8 +235,14 @@ export namespace AutoMovieKinematicsApproachLaying {
    * second does not follow the one before is left out. A time is brought to the nearest one
    * that a movement can have. Movements that overlap too far to decide their sizes follow
    * one another. A body without any pose gets no pieces.
+   *
+   * @param work Optional observer of this laying alone, charged before each lookup, attempt and sum. It is not
+   *   kept and changes no answer. One that throws leaves no answer.
    */
-  export function lay(props: IProps): IAutoMovieStagingResult<ILaid, ILaid> {
-    return layApproach(props);
+  export function lay(
+    props: IProps,
+    work?: IAutoMovieWorkObserver,
+  ): IAutoMovieStagingResult<ILaid, ILaid> {
+    return layApproach(props, work);
   }
 }

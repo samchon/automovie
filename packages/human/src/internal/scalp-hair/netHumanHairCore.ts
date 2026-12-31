@@ -78,7 +78,8 @@ export function netHumanHairCore(
           }
           ++crossed;
         }
-        const name: number = names[at] = cells.length;
+        const name: number = cells.length;
+        names[at] = name;
         const place: number[] = sum.map(
           (value: number): number => value / crossed,
         );

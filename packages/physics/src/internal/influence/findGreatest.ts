@@ -43,5 +43,5 @@ export function findGreatest(
   return one > two ? [first, one] : [other, two];
 }
 
-/** Most readings: they leave less than a millionth of the length. */
-const MOST: number = 30;
+/** Most readings: golden-section reduction `phi^40 < 4.5e-9` of the bracket length. */
+const MOST: number = 40;

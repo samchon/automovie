@@ -1,129 +1,129 @@
-# src/services/AutoMovieKinematicsFindingPlacing.ts#AutoMovieKinematicsFindingPlacing.read
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The result is decided by an answer with its findings and the statements of the declaration. The call path has 3 declarations in 3 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: returns the errors of an answer followed by its warnings, or its warnings alone. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
-
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsFindingPlacing.test.ts` (2 cases). It reads no geometry; the case varies answers with and without a value. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
-
-- satisfied: true
-
 # src/services/AutoMovieKinematicsFindingPlacing.ts#AutoMovieKinematicsFindingPlacing.distinct
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by an answer with its findings and the statements of the declaration. The call path has 3 declarations in 3 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: keeps the first occurrence of each finding, in the order of telling. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Deduplicates staging findings while preserving first-seen order (`src/internal/finding-placing/distinctFindings.ts`). General across all finding producers, severities, kinds, and paths with no motion- or rig-specific branches. Delegates full-object tie-break digests to `AutoMovieGeometryPlainContentOperations.digestPlainContent` and runs zero solves.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. Short-circuits `findings.length <= 1` by identity without allocating a `Map`, and computes full `digestPlainContent` only when two non-identical finding objects collide on `(producer, severity, kind, segments, reason)` (`placeKey`); unique findings incur zero digest calls.
+- Direct calculation: reviewed and applied. Single linear pass over `findings` using a `Map<string, StagedFinding | Set<string>>` and injective length-prefixed `placeKey`.
+- Solving: reviewed and not applicable. Pure deduplication with no solver or simulation.
+- Decomposition: reviewed and applied. Two-tier key check separates cheap scalar/segment identity (`placeKey`) from deep value/expected/fix comparison (`digestPlainContent`).
+- Bounds: reviewed and not applicable. Single O(n) pass bounded by `findings.length`.
+- Simplification: reviewed and applied. Fast-paths `findings.length <= 1`, checks object reference equality (`prior === finding`) before hashing, and upgrades a `Map` slot to a `Set<string>` only on `placeKey` collision.
+- Approximation: reviewed and not applicable. Exact structural deduplication.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsFindingPlacing.test.ts` (2 cases). It reads no geometry; the case varies order and repetition. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+Stateless per call with no module-level cache or `WeakMap`; preserves exact declared/first-seen finding order and returns `length <= 1` arrays unchanged by identity.
 
 - satisfied: true
 
 # src/services/AutoMovieKinematicsFindingPlacing.ts#AutoMovieKinematicsFindingPlacing.locate
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by an answer with its findings and the statements of the declaration. The call path has 6 declarations in 4 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: replaces each statement number in a finding by the address that the author wrote. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Rewrites resolved statement indices (`["statements", number, ...]`) in a service result's errors and warnings back to declaration paths inside nested groups, cycles, and choices (`src/internal/finding-placing/locateFindings.ts`). General across all services and statement types with zero solves.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. `src/internal/finding-placing/locateFindings.ts` returns `answer` unchanged by identity when `answer.success && !answer.warnings?.length`, leaves non-statement findings (`segments[0] !== "statements"`) unchanged by identity with zero `locateStatement` calls, and skips `warnings` mapping when `answer.warnings === undefined`.
+- Direct calculation: reviewed and applied. Maps each error and warning directly through `locateStatement`.
+- Solving: reviewed and not applicable. No solver or simulation runs.
+- Decomposition: reviewed and applied. Delegates declaration path lookup to `locateStatement`.
+- Bounds: reviewed and not applicable. Linear in finding count times statement-tree depth.
+- Simplification: reviewed and applied. Fast-paths warningless success by identity and caches `locateStatement(staging.statements, statement.address)` per resolved statement in a lazy call-local `paths` `Map`.
+- Approximation: reviewed and not applicable. Exact path mapping.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsFindingPlacing.test.ts` (2 cases). It reads no geometry; the case locates statements nested in groups and cycles. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+Reuses `locateStatement` with call-local memoization (`paths`) and identity fast paths for clean results and non-statement findings, with no global cache or `WeakMap`, requiring zero preparation and zero playback solves.
 
 - satisfied: true
 
 # src/services/AutoMovieKinematicsFindingPlacing.ts#AutoMovieKinematicsFindingPlacing.locateStatement
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by an answer with its findings and the statements of the declaration. The call path has 4 declarations in 2 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: walks the declaration along an address and returns the steps to the statement. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Resolves a `IAutoMovieStagingAddress` (path through groups, cycles, and choices) to its declaration segment array inside `staging.statements` (`src/internal/finding-placing/locateStatement.ts`, `findDeclaration.ts`). General across all statement kinds and cycle passes with zero solves.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. Walks only the path segments in `address.path` without inspecting unrelated subtrees.
+- Direct calculation: reviewed and applied. Direct wrapper returning `findDeclaration(statements, address).at`.
+- Solving: reviewed and not applicable. Pure AST address lookup.
+- Decomposition: reviewed and applied. Delegates declaration search to `findDeclaration`.
+- Bounds: reviewed and not applicable. Bounded by `address.path.length` and sibling counts at each nesting level.
+- Simplification: reviewed and applied. Single-line delegation to `findDeclaration`. Adding a separate prepared address index on public `locateStatement` was reviewed and rejected because `locateFindings` (`AutoMovieKinematicsFindingPlacing.locate`) already memoizes `locateStatement` per resolved statement in a call-local `paths` `Map`, and monorepo callers invoke `locateStatement` only on sparse diagnostic or decision-boundary paths.
+- Approximation: reviewed and not applicable. Exact path lookup.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsFindingPlacing.test.ts` (2 cases). It reads no geometry; the case locates statements nested in groups and cycles. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+Stateless lookup delegating directly to `findDeclaration` (shared with `locateFindings` and `declaredCycle`) with no global cache or `WeakMap`, requiring zero preparation and zero playback solves.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsFindingPlacing.ts#AutoMovieKinematicsFindingPlacing.read
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Collects all errors (when `!answer.success`) and warnings from any `IAutoMovieStagingResult` in order (`src/internal/finding-placing/findingsOf.ts`). General across every kinematics service result, with zero solves.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: reviewed and applied. Returns shared frozen `NONE` immediately on clean warningless success (`answer.success && !answer.warnings?.length`) and reads only `answer.errors` (when failed) and `answer.warnings`.
+- Direct calculation: reviewed and applied. Single spread concatenation in O(errors + warnings).
+- Solving: reviewed and not applicable. Pure projection helper.
+- Decomposition: reviewed and applied. Single shared helper used across kinematics services.
+- Bounds: reviewed and not applicable. Bounded by finding count.
+- Simplification: reviewed and applied. `src/internal/finding-placing/findingsOf.ts` returns shared frozen `NONE` on clean warningless success without allocating transient arrays.
+- Approximation: reviewed and not applicable. Exact collection helper.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless helper with shared frozen `NONE` fast path and no global cache or `WeakMap`, shared by internal and public callers, requiring zero preparation and zero playback solves.
 
 - satisfied: true
 
 # src/services/AutoMovieKinematicsFindingPlacing.ts#AutoMovieKinematicsFindingPlacing.write
 
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-The result is decided by an answer with its findings and the statements of the declaration. The call path has 2 declarations in 2 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The method and rule: forms one finding record from its parts. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+Constructs a normalized compiler-domain staging finding (`domain: "compiler"`, default `severity: "error"`, default `producer: "AutoMovieKinematicsFindingPlacing.write"`) from caller-supplied fields (`src/internal/finding-placing/stagingFinding.ts`, updated to remove prior hardcoded compiler producer coupling). General across all finding kinds and staging paths, with zero solves.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+- Demand: reviewed and applied. Performs zero extra work beyond constructing one finding record.
+- Direct calculation: reviewed and applied. Single O(1) object literal with spread.
+- Solving: reviewed and not applicable. Pure record constructor.
+- Decomposition: reviewed and applied. Centralizes default finding metadata in one Kinematics-owned factory (`producer: "AutoMovieKinematicsFindingPlacing.write"`).
+- Bounds: reviewed and not applicable. Constant time.
+- Simplification: reviewed and applied. Direct O(1) object literal construction.
+- Approximation: reviewed and not applicable. Exact record construction.
 
 - satisfied: true
 
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsFindingPlacing.test.ts` (2 cases). It reads no geometry; the case builds a finding at a path. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+Stateless factory with no global cache or `WeakMap` shared across Kinematics finding producers, requiring zero preparation and zero playback solves.
 
 - satisfied: true

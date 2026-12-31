@@ -1,18 +1,28 @@
 import type {
-  IAutoMovieCompilerFilm, IAutoMovieFilmView, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieSequenceShot, IAutoMovieShotPredicate,
+  IAutoMovieCompilerFilm, IAutoMovieCompilerModel, IAutoMovieCompilerQueryContext, IAutoMovieCompilerRequest, IAutoMovieFilmView, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieSequence, IAutoMovieSequenceShot, IAutoMovieShotPredicate,
   IAutoMovieStagedMotion, IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IBinding } from "../binding/IBinding";
+import { projectStaging } from "../binding/projectStaging";
+import { exposure } from "../camera/exposure";
+import { placeCamera } from "../camera/placeCamera";
+import { projection } from "../camera/projection";
+import { exactSeconds } from "../edit-clock/exactSeconds";
+import { layoutEdit } from "../edit-clock/layoutEdit";
 import type { IStagedScene } from "../staged/IStagedScene";
+import { prepareStages } from "../staged/prepareStages";
 import { existsFrom } from "../test/staged/existsFrom";
 import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
 import { prepareTestScene } from "../test/staged/prepareTestScene";
+import { contactParticipants } from "./contactParticipants";
 import { eventFact } from "./eventFact";
 import type { IEventMeasure } from "./IEventMeasure";
+import { preparePlay } from "./preparePlay";
 import { stagedContinuity } from "./stagedContinuity";
 import { stagedFacts } from "./stagedFacts";
 import { stagedOccurrence } from "./stagedOccurrence";
@@ -171,6 +181,64 @@ function heard(motion: IAutoMovieStagedMotion, events: readonly object[]): Param
   } as unknown as Parameters<typeof stagedOccurrence>[0];
 }
 
+test("one and two contacts of the same bodies share one reader in either order", (): void => {
+  for (const count of [1, 2]) {
+    const motion = knock();
+    const reads: string[] = [];
+    const bodies = [...motion.bodies, { ...motion.bodies[1]!, id: "beside" }];
+    const reader = heard({
+      ...motion,
+      bodies: bodies.map((body) => ({
+        ...body,
+        get coordinates(): Int32Array {
+          reads.push(body.id);
+          return body.coordinates;
+        },
+      })),
+      orders: motion.orders.map((order) => ({ ...order, bodies: Int32Array.of(0, 1, 2) })),
+    }, []);
+    reads.length = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const staged = { ...motion.events[0]!, bodies: i ? Int32Array.of(1, 0) : Int32Array.of(0, 1) };
+      const heardAt = stagedOccurrence(reader, {
+        id: "knock", filmSecond: staged.second, staged,
+      } as unknown as IAutoMovieCompilerFilm.IEvent, "events.knock");
+      assert.ok(heardAt.success && heardAt.value);
+      assert.ok(Math.abs(heardAt.value.contact!.impactSpeed - 2) < 1e-9);
+    }
+    assert.deepEqual(reads, ["post", "wall"]);
+  }
+});
+
+test("an arrival reads only its subject and follows it at each event second", (): void => {
+  const motion = knock();
+  const prepared: string[] = [];
+  const reader = heard({
+    ...motion,
+    bodies: motion.bodies.map((body) => ({
+      ...body,
+      get coordinates(): Int32Array {
+        prepared.push(body.id);
+        return body.coordinates;
+      },
+    })),
+  }, [{ id: "near", kind: "arrival", subjects: ["post"] }]);
+  prepared.length = 0;
+  let whole: number = 0;
+  const staged = { ...reader.staged, read: (...args: Parameters<IStagedScene["read"]>) => {
+    ++whole;
+    return reader.staged.read(...args);
+  } };
+  for (const filmSecond of [1.5, 1.7]) {
+    const result = stagedOccurrence({ ...reader, staged },
+      { id: "near", filmSecond } as unknown as IAutoMovieCompilerFilm.IEvent, "events.near");
+    assert.ok(result.success && result.value);
+    assert.ok(Math.abs(result.value.emitter.x - (2 * filmSecond - 4)) < 1e-9);
+  }
+  assert.equal(whole, 0);
+  assert.deepEqual(prepared, ["post"]);
+});
+
 test("a declared contact sounds when and where the bodies meet, as fast as they do", (): void => {
   function sound(event: object): ReturnType<typeof stagedOccurrence> {
     return stagedOccurrence(heard(knock(), [{ id: "bang", ...event }]), { id: "bang", filmSecond: 1.7 } as unknown as IAutoMovieCompilerFilm.IEvent, "events.bang");
@@ -237,4 +305,165 @@ test("a touch sounds although no shot declares it, once for its bodies and never
     rule: { type: "mass", bodies: ["post"] }, of: [], bodies: Int32Array.of(0), statements: new Int32Array(), moment: -1 } }]);
   assert.ok(mass.success && mass.value === null);
   assert.deepEqual(mass.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "knock"]]);
+});
+
+test("registered subjects named orchard, toString and constructor yield identical contact products and sound (#8752)", (): void => {
+  const motion: IAutoMovieStagedMotion = knock();
+  const outputs = (["orchard", "toString", "constructor"] as const).map((kind) => {
+    const requested: string[] = [];
+    const context = {
+      index: () => [],
+      member: () => undefined,
+    } as unknown as IAutoMovieCompilerQueryContext;
+    const stagingMember = {
+      field: (name: string) => ({
+        value: name === "bodies"
+          ? [{ id: "wall", rig: { type: "reference", target: kind, id: "grove" }, replaces: null }]
+          : { distance: 0.01, angle: 0.1, time: 0.001 },
+      }),
+    } as unknown as Parameters<typeof projectStaging>[2];
+    const projected = projectStaging(context, { target: "staging", id: "st", scope: [] }, stagingMember, null, false);
+    assert.deepEqual(projected.models, [
+      { id: "wall", selection: { target: kind, id: "grove", scope: [] } },
+    ]);
+    const model = {
+      product(selection: { readonly target: string; readonly id: string }, ask: { readonly type: string }) {
+        requested.push(`${selection.target}:${selection.id}:${ask.type}`);
+        if (ask.type === "acoustic") return { success: true, value: "wood" };
+        if (ask.type === "restExtent")
+          return { success: true, value: { min: { x: 0, y: 0, z: 0 }, max: { x: 0.4, y: 0.2, z: 0.1 } } };
+        return { success: true, value: null };
+      },
+    } as unknown as IAutoMovieCompilerModel;
+    const baseReader = heard(motion, [{ id: "bang", kind: "contact", subjects: ["post", "wall"], window: { from: 0.5, to: 1 } }]);
+    const binding = { ...baseReader.binding, models: projected.models } as unknown as IBinding;
+    const contacts = contactParticipants(model, binding, null, new Map());
+    const result = stagedOccurrence(
+      { ...baseReader, binding, contacts },
+      { id: "bang", filmSecond: 1.7 } as unknown as IAutoMovieCompilerFilm.IEvent,
+      "events.bang",
+    );
+    assert.ok(result.success && result.value);
+    return {
+      requestedCount: requested.length,
+      requestedTypes: requested.map((entry) => entry.split(":")[2]),
+      participants: result.value.contact!.participants,
+      warnings: result.warnings ?? [],
+    };
+  });
+  for (const out of outputs) {
+    assert.equal(out.requestedCount, 2);
+    assert.deepEqual(out.requestedTypes, ["acoustic", "restExtent"]);
+    assert.deepEqual(out.participants[1], { subject: "wall", material: "wood", edges: [0.4, 0.2, 0.1] });
+    assert.deepEqual(out.warnings, []);
+  }
+  assert.deepEqual(outputs[1]!.participants, outputs[0]!.participants);
+  assert.deepEqual(outputs[2]!.participants, outputs[0]!.participants);
+});
+
+test("excludes trimmed contacts before requesting model acoustic and restExtent products (#8754)", (): void => {
+  for (const count of [8, 16]) {
+    const play = {
+      type: "play",
+      id: "p0",
+      shot: { type: "reference", target: "shot", id: "s0" },
+      trim: { type: "seconds", start: 1, duration: 1 },
+      playbackRate: 1,
+      transition: null,
+    } as const;
+    const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+      id: "seq",
+      name: null,
+      type: "sequence",
+      rate: { numerator: 24, denominator: 1 },
+      entries: [play],
+    };
+    const motion = postMotion(ORIGIN, ORIGIN);
+    const models = Array.from({ length: count }, (_, i) => ({
+      id: `prop-${i}`,
+      selection: { target: "model" as const, id: `m-${i}`, scope: [] },
+    }));
+    const runPrepared = (eventSecond: number): { readonly calls: readonly string[]; readonly contactsSize: number } => {
+      const events = Array.from({ length: count / 2 }, (_, i) => ({
+        id: `c-${i}`,
+        second: exactSeconds(eventSecond),
+      }));
+      const edit = layoutEdit(sequence, new Map([["p0", { start: exactSeconds(0), end: exactSeconds(3), events }]]));
+      assert.ok(edit.success);
+      const calls: string[] = [];
+      const request = {
+        model: {
+          product(selection: { readonly id: string }, ask: { readonly type: string }) {
+            calls.push(`${selection.id}:${ask.type}`);
+            if (ask.type === "acoustic") return { success: true, value: "wood" };
+            if (ask.type === "restExtent")
+              return { success: true, value: { min: ORIGIN, max: { x: 0.2, y: 0.2, z: 0.2 } } };
+            return { success: true, value: null };
+          },
+        },
+        environment: { compile: () => ({ success: true, value: null }) },
+      } as unknown as IAutoMovieCompilerRequest;
+      const binding = {
+        selection: { target: "shot", id: "s0", scope: [] },
+        scene: { target: "scene", id: "sc0", scope: [] },
+        sceneName: null,
+        environment: null,
+        models,
+        before: [],
+        range: { start: exactSeconds(0), end: exactSeconds(3), events },
+        staging: {
+          selection: { target: "staging", id: "st0", scope: [] },
+          tolerance: { distance: 0.01, angle: 0.1, time: 0.001 },
+          replaces: new Map(),
+          grounds: new Set(),
+          asked: { staging: { target: "staging", id: "st0", scope: [] } },
+          compiled: { motion, report: { statements: [] } },
+        },
+        shot: {
+          type: "shot",
+          id: "s0",
+          name: null,
+          source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 3 } },
+          subjects: [],
+          editorialMarkers: [],
+          practicalSurfaces: [],
+          surfaceGraphics: [],
+          fonts: [],
+          flames: [],
+          events: Array.from({ length: count / 2 }, (_, i) => ({
+            id: `c-${i}`,
+            kind: "contact",
+            subjects: [`prop-${2 * i}`, `prop-${2 * i + 1}`],
+          })),
+          placement: { type: "fixed", frame: { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+          solve: { type: "continuous" },
+          lens: { near: 0.1, far: 100, focalLength: 50, sensorWidth: 50, sensorHeight: 50, shiftX: 0, shiftY: 0 },
+          focus: { type: "distance", metres: 4 },
+          exposure: { aperture: 5.6, shutter: 0.02, iso: 100, circleOfConfusion: 0.03 },
+          adjustments: [],
+          clearance: { type: "refuse", radius: 0 },
+          lightSet: null,
+        },
+      } as unknown as IBinding;
+      const stages = prepareStages(request);
+      const queries = {
+        projection: (_req: unknown, lens: Parameters<typeof projection>[0]) => ({ success: true, value: projection(lens) }),
+        exposure: (_req: unknown, input: Parameters<typeof exposure>[0]) => ({ success: true, value: exposure(input) }),
+        placement: (_req: unknown, key: Parameters<typeof placeCamera>[0]) => ({ success: true, value: placeCamera(key) }),
+      } as unknown as Parameters<typeof preparePlay>[2];
+      const prepared = preparePlay(request, stages, queries, binding, edit.value, edit.value.spans[0]!);
+      assert.ok(prepared.success);
+      return { calls, contactsSize: prepared.value.contacts.size };
+    };
+
+    // All contacts at 0.5 s lie strictly before trim [1, 2): zero model product requests (vs 2N before).
+    const trimmedOut = runPrepared(0.5);
+    assert.equal(trimmedOut.calls.length, 0);
+    assert.equal(trimmedOut.contactsSize, 0);
+
+    // Moving the contacts inside [1, 2) requests acoustic + restExtent for all N subjects.
+    const activeIn = runPrepared(1.5);
+    assert.equal(activeIn.calls.length, 2 * count);
+    assert.equal(activeIn.contactsSize, count);
+  }
 });

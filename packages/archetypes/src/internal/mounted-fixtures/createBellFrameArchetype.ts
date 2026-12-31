@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
+import type { AutoMovieArchetypeBellFrame } from "../models/architecture/structure/AutoMovieArchetypeBellFrame";
 import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -35,14 +35,14 @@ export function createBellFrameArchetype(
           reason: "The side beams run from post to post.",
         },
         {
-          terms: { bellDiameter: 0.5 * crown, bellWall: -1 },
+          terms: { bellDiameter: { operator: "*", left: 0.5, right: crown }, bellWall: -1 },
           minimum: 0,
           open: "minimum",
           reason: "The bell is hollow up to its crown.",
         },
         {
           terms: {
-            bellHeight: 1 - flareHeight - lipHeight,
+            bellHeight: { operator: "-", left: { operator: "-", left: 1, right: flareHeight }, right: lipHeight },
             bellWall: -1,
           },
           minimum: 0,

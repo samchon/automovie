@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
+import type { AutoMovieArchetypeForestAxe } from "../models/props/tool/AutoMovieArchetypeForestAxe";
 
 /** Authored colors of a forest axe, which its author may replace. */
 export const FOREST_AXE_COLORS: Readonly<

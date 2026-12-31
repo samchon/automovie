@@ -1,7 +1,4 @@
-import {
-  AutoMovieArchetypeDie,
-  AutoMovieArchetypeTable,
-} from "@automovie/archetypes";
+import * as archetypes from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieBodySide,
@@ -15,6 +12,7 @@ import {
   AutoMovieMotionSelectiveSetDown,
 } from "@automovie/motions";
 
+import { declareArchetype } from "../internal/declareArchetype";
 import { sdkBody } from "../internal/sdkBody";
 import { sdkFrames } from "../internal/sdkFrames";
 import { sdkGrasp } from "../internal/sdkGrasp";
@@ -31,18 +29,28 @@ import type { IMotionStage } from "./IMotionStage";
  */
 export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
   const human: IAutoMovieHumanInput = sdkBody("worker");
-  const bench = AutoMovieArchetypeTable.create(
-    {
+  const bench = declareArchetype(archetypes, "Table", "bench", {
+    create: {
       kind: "workbench",
       id: "bench",
       height: TOP,
       mass: 52,
     },
-    1,
-  );
-  const cube = AutoMovieArchetypeDie.create({
-    id: "die",
-    mass: 0.005,
+    seed: 1,
+    part: {
+      kind: "workbench",
+      height: TOP,
+      mass: 52,
+    },
+  });
+  const cube = declareArchetype(archetypes, "Die", "die", {
+    create: {
+      id: "die",
+      mass: 0.005,
+    },
+    part: {
+      kg: 0.005,
+    },
   });
   const extent = compiler.model.product(cube, { type: "restExtent" });
   if (!extent.success) throw new Error(JSON.stringify(extent.errors));

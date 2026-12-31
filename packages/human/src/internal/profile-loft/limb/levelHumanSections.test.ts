@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -14,7 +14,7 @@ const LEVEL = { until: 1.4, turned: 2.2 } as const;
 const bones: ReturnType<typeof frameHumanLimb> = frameHumanLimb(JOINTS, AHEAD);
 const frame: ReturnType<typeof frameHumanLimb> = levelHumanSections(bones, LEVEL);
 /** Way between two directions of unit length. */
-const apart = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => V.norm(V.sub(a, b));
+const apart = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(a, b));
 
 test("the lower sections lie level and the upper ones across the bones, all about the middle of the limb", (): void => {
   for (const place of [0, 0.7, LEVEL.until]) {
@@ -30,11 +30,11 @@ test("the sections turn from level to across the bones without a step, and stay 
   for (let place: number = 1.3; place < 2.3; place += 0.01) {
     assert.ok(lean(place + 0.01) >= lean(place) - 1e-12 && lean(place + 0.01) - lean(place) < 0.02, `${place}`);
     const { along, front, side }: IHumanRigFrame = frame(place);
-    assert.ok(Math.max(Math.abs(V.dot(along, front)), Math.abs(V.dot(along, side)), Math.abs(V.dot(front, side))) < 1e-12);
+    assert.ok(Math.max(Math.abs(AutoMovieGeometrySolidVector.dot(along, front)), Math.abs(AutoMovieGeometrySolidVector.dot(along, side)), Math.abs(AutoMovieGeometrySolidVector.dot(front, side))) < 1e-12);
   }
 });
 
 test("a point lies ahead of a level section by its height over it", (): void => {
   const { origin }: IHumanRigFrame = frame(1);
-  assert.ok(Math.abs(frame.ahead(V.add(origin, [7, 3, -40]), 1) - 3) < 1e-12);
+  assert.ok(Math.abs(frame.ahead(AutoMovieGeometrySolidVector.add(origin, [7, 3, -40]), 1) - 3) < 1e-12);
 });

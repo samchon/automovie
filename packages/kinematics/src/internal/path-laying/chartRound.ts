@@ -4,7 +4,12 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { Bounds } from "../path-playing/Bounds";
+import { chainBounds } from "../path-playing/chainBounds";
 import type { ISurfaceChart } from "./ISurfaceChart";
+import { UNIT_CIRCLE } from "./UNIT_CIRCLE";
+import { boundPolynomial } from "./boundPolynomial";
+import { scaleBounds } from "./scaleBounds";
 
 /**
  * The side of a round body about an axis, unrolled into a plane.
@@ -83,6 +88,21 @@ export function chartRound(
       return {
         direction: radial,
         change: V.scale(tangent, turning! / distance),
+      };
+    },
+    bounds: ([along, metres], from, to) => {
+      const axial: Bounds = boundPolynomial(along!, from, to).sizes;
+      const radial: Bounds = chainBounds(
+        UNIT_CIRCLE,
+        scaleBounds(boundPolynomial(metres!, from, to).sizes, 1 / distance),
+      );
+      const circular: Bounds = scaleBounds(radial, distance);
+      return {
+        place: [
+          axial[0] + circular[0], axial[1] + circular[1], axial[2] + circular[2],
+          axial[3] + circular[3], axial[4] + circular[4],
+        ],
+        up: radial,
       };
     },
     period: 2 * Math.PI * distance,

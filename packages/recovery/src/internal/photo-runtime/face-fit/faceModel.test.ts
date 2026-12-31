@@ -4,6 +4,7 @@ import path from "node:path";
 import { test } from "vitest";
 
 import type { IPhotoPartEstimate } from "../../../photo/IPhotoPartEstimate";
+import { AutoMovieRecoveryPhotoCoefficients } from "../../../photo/AutoMovieRecoveryPhotoCoefficients";
 import type { IPhotoFaceFit } from "../../../photo/fit/IPhotoFaceFit";
 import { fitPhotoFace } from "../../../photo/fit/fitPhotoFace";
 import { createPhotoFace } from "../../test/createPhotoFace";
@@ -57,14 +58,19 @@ test("shared predictions survive reuse of the host buffer and attempted edits to
   const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(await readFile(path.join(INSTALL_DIR, FACE_FIT_FILE)));
   const expected: IFaceModel = await decodeFaceFit(bytes.buffer, "preview");
   const read = (): Promise<ArrayBuffer> => Promise.resolve(bytes.buffer);
-  const pending: Promise<IFaceModel> = loadFaceFit(read);
-  queueMicrotask(() => bytes.fill(0));
-  const verified: IFaceModel = await pending;
-  assert.equal(Reflect.set(verified.weights[0]!, "0", 1), false);
-  assert.equal(Reflect.set(verified.enabled, "0", false), false);
-  assert.equal(Reflect.set(verified.axes, "0", LIP), false);
-  assert.equal(Reflect.set(verified, "weights", []), false);
-  assert.deepEqual(await loadFaceFit(read), expected);
+  const store = new AutoMovieRecoveryPhotoCoefficients();
+  try {
+    const pending: Promise<IFaceModel> = store.loadFaceFit(read);
+    queueMicrotask(() => bytes.fill(0));
+    const verified: IFaceModel = await pending;
+    assert.equal(Reflect.set(verified.weights[0]!, "0", 1), false);
+    assert.equal(Reflect.set(verified.enabled, "0", false), false);
+    assert.equal(Reflect.set(verified.axes, "0", LIP), false);
+    assert.equal(Reflect.set(verified, "weights", []), false);
+    assert.deepEqual(await store.loadFaceFit(read), expected);
+  } finally {
+    store.close();
+  }
 });
 
 test("both storage paths reject a changed gzip header and retry with the installed bytes", async () => {
@@ -77,15 +83,54 @@ test("both storage paths reject a changed gzip header and retry with the install
   async function read(): Promise<ArrayBuffer> {
     return ++calls === 1 ? changed.buffer : original.buffer;
   }
-  await assert.rejects(loadFaceFit(read), /do not match/);
-  const model: IFaceModel = await loadFaceFit(read);
-  assert.deepEqual(model, expected);
-  assert.equal(await loadFaceFit(read), model);
-  assert.equal(calls, 2);
-  // The URL fragment keeps the appended model key out of the in-memory response body.
-  function address(bytes: Uint8Array): string {
-    return "data:application/gzip;base64," + Buffer.from(bytes).toString("base64") + "#";
+  const storeA = new AutoMovieRecoveryPhotoCoefficients();
+  const storeB = new AutoMovieRecoveryPhotoCoefficients();
+  try {
+    await assert.rejects(storeA.loadFaceFit(read), /do not match/);
+    const model: IFaceModel = await storeA.loadFaceFit(read);
+    assert.deepEqual(model, expected);
+    assert.equal(await storeA.loadFaceFit(read), model);
+    assert.equal(calls, 2);
+
+    // Independent owner storeB does not share state with storeA.
+    let callsB: number = 0;
+    const readB = async (): Promise<ArrayBuffer> => {
+      ++callsB;
+      return original.buffer;
+    };
+    const modelB: IFaceModel = await storeB.loadFaceFit(readB);
+    assert.deepEqual(modelB, expected);
+    assert.equal(callsB, 1);
+    assert.equal(await storeA.loadFaceFit(read), model);
+    assert.equal(calls, 2);
+
+    // Explicit close() releases storeA so the next read loads fresh.
+    storeA.close();
+    const afterClose: IFaceModel = await storeA.loadFaceFit(read);
+    assert.deepEqual(afterClose, expected);
+    assert.notEqual(afterClose, model);
+    assert.equal(calls, 3);
+    assert.equal(await storeB.loadFaceFit(readB), modelB);
+    assert.equal(callsB, 1);
+
+    // Stateless loadFaceFit retains no module cache across calls.
+    let statelessCalls: number = 0;
+    const statelessRead = async (): Promise<ArrayBuffer> => {
+      ++statelessCalls;
+      return original.buffer;
+    };
+    assert.deepEqual(await loadFaceFit(statelessRead), expected);
+    assert.deepEqual(await loadFaceFit(statelessRead), expected);
+    assert.equal(statelessCalls, 2);
+
+    // The URL fragment keeps the appended model key out of the in-memory response body.
+    function address(bytes: Uint8Array): string {
+      return "data:application/gzip;base64," + Buffer.from(bytes).toString("base64") + "#";
+    }
+    await assert.rejects(loadFaceFit(address(changed)), /do not match/);
+    assert.deepEqual(await loadFaceFit(address(original)), expected);
+  } finally {
+    storeA.close();
+    storeB.close();
   }
-  await assert.rejects(loadFaceFit(address(changed)), /do not match/);
-  assert.deepEqual(await loadFaceFit(address(original)), expected);
 });

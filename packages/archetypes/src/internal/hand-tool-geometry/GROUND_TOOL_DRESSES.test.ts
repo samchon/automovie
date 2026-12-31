@@ -4,11 +4,12 @@ import { test } from "vitest";
 
 import { LONG_TOOL_INPUTS } from "../../executable/cases/internal/LONG_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
-import { AutoMovieArchetypeBroom } from "../../models/props/tool/AutoMovieArchetypeBroom";
-import { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
-import { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
-import { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
-import { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBroom } from "../../templates/props/tool/AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeForestAxe } from "../../templates/props/tool/AutoMovieArchetypeForestAxe";
+import { AutoMovieArchetypeMop } from "../../templates/props/tool/AutoMovieArchetypeMop";
+import { AutoMovieArchetypeRake } from "../../templates/props/tool/AutoMovieArchetypeRake";
+import { AutoMovieArchetypeShovel } from "../../templates/props/tool/AutoMovieArchetypeShovel";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 type Points = readonly IAutoMovieVector3[];
@@ -32,8 +33,12 @@ function assertPole(points: Points, diameter: number, foot: number, end: number)
 
 for (const params of [LONG_TOOL_INPUTS.broom, OWN_LONG_TOOL_INPUTS.broom])
   test(`high detail rounds the back of a ${params.width} m broom and spreads its tufts at the floor`, () => {
+    const { kind: _kind, mass: kg, ...rest } = params;
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeBroom.create({ ...params, ...options }),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeBroom.part({ ...rest, kg }),
+        { ...options, seed: 7 },
+      ),
       ["head", "tuftA", "tuftB", "tuftC", "tuftD", "shaft"],
       0.02,
     );
@@ -47,8 +52,12 @@ for (const params of [LONG_TOOL_INPUTS.broom, OWN_LONG_TOOL_INPUTS.broom])
 
 for (const params of [LONG_TOOL_INPUTS.mop, OWN_LONG_TOOL_INPUTS.mop])
   test(`high detail rounds the pad and the joint of a ${params.width} m mop`, () => {
+    const { kind: _kind, mass: kg, ...rest } = params;
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeMop.create({ ...params, ...options }),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeMop.part({ ...rest, kg }),
+        { ...options, seed: 7 },
+      ),
       ["head", "foot", "cross", "shaft"],
       0.02,
     );
@@ -63,8 +72,12 @@ for (const params of [LONG_TOOL_INPUTS.mop, OWN_LONG_TOOL_INPUTS.mop])
 
 for (const params of [LONG_TOOL_INPUTS.shovel, OWN_LONG_TOOL_INPUTS.shovel])
   test(`high detail gives a ${params.width} m shovel a socket and a swelled grip`, () => {
+    const { kind: _kind, mass: kg, ...rest } = params;
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeShovel.create({ ...params, ...options }),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeShovel.part({ ...rest, kg }),
+        { ...options, seed: 7 },
+      ),
       ["tread", "shaft", "grip"],
       0.01,
     );
@@ -78,8 +91,12 @@ for (const params of [LONG_TOOL_INPUTS.shovel, OWN_LONG_TOOL_INPUTS.shovel])
 
 for (const params of [OWN_LONG_TOOL_INPUTS.rake, OWN_LONG_TOOL_INPUTS.hoe])
   test(`high detail thins the working end of a ${params.kind}`, () => {
+    const { mass: kg, ...rest } = params;
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeRake.create({ ...params, ...options }),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeRake.part({ ...rest, kg }),
+        { ...options, seed: 7 },
+      ),
       ["head", "tines", "handle"],
       0.025,
     );
@@ -99,8 +116,18 @@ for (const params of [OWN_LONG_TOOL_INPUTS.rake, OWN_LONG_TOOL_INPUTS.hoe])
 
 for (const params of [LONG_TOOL_INPUTS.forestAxe, OWN_LONG_TOOL_INPUTS.forestAxe])
   test(`high detail forges the head of a forest axe${"edge" in params ? " of its author's sizes" : ""}`, () => {
+    const { kind: _kind, ...rest } = params;
+    const axeParams = "mass" in rest
+      ? (() => {
+          const { mass: kg, ...sizes } = rest;
+          return { ...sizes, kg };
+        })()
+      : rest;
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeForestAxe.create({ ...params, ...options }, 1),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeForestAxe.part(axeParams),
+        { ...options, seed: 1 },
+      ),
       ["head"],
       0.02,
     )("head");

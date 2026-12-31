@@ -42,7 +42,7 @@ import { vesselOf } from "./vesselOf";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { upright } from "./upright";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import { after } from "../../../internal/statement/after";
 
 /**
@@ -65,14 +65,14 @@ function putDown(side: AutoMovieBodySide, turned: number = 0): IStagedCase {
     does: () => [
       picks({ side, holds: at("puts/leaves"), carried: { x: 0.1, y: 0.92, z: 0.42 } }),
       puts(side, turned),
-      seen.apart(`${side}Palm`, onPart("load", `${side}Grip`), "puts/end", { least: limbs.metre(0.1) }),
+      bodySeen.apart(`${side}Palm`, onPart("load", `${side}Grip`), "puts/end", { least: limbs.metre(0.1) }),
     ],
   });
 }
 
 /** A carton that is taken, and what becomes of it when the act is left early. */
 function takes(): readonly IStagedCase[] {
-  const stays = seen.moved(onPart("load"), STAGE_START.id, at("way", 0.6), { most: 0.001 });
+  const stays = bodySeen.moved(onPart("load"), STAGE_START.id, at("way", 0.6), { most: 0.001 });
   return [
     companyCase("handling-pick-up-carried", { seconds: 2.4, tables: [TABLE], things: () => [carton()], does: () => [picks({ side: "right", holds: null, carried: { x: 0, y: 1, z: 0.4 } })] }),
     companyCase("handling-pick-up-cut-before-grip", {
@@ -92,7 +92,7 @@ function takes(): readonly IStagedCase[] {
       does: () => [
         picks({ side: "right", holds: null, carried: null }),
         // Nobody says more than that the hand keeps the carton off the table.
-        seen.past(onPart("load"), onPart("table", "top"), AXES.up, at("picks/lifts", 0.6), { least: 0.01 }),
+        bodySeen.past(onPart("load"), onPart("table", "top"), AXES.up, at("picks/lifts", 0.6), { least: 0.01 }),
       ],
     }),
     companyCase("handling-put-down-cut-released", {
@@ -123,7 +123,7 @@ function bottle(): IStagedCase {
       }),
       goesAlong({ id: "walks", from: at("picks/end"), carries: ["bottle"], ...walk }),
       propAct.puts({ id: "puts", from: at("walks/end"), thing: "bottle", on: tableAt.spot({ z: -0.05 }, 0, "shelf"), clear: 0.04, arrives: 0.8, returns: null }),
-      seen.moved(onPart("a"), STAGE_START.id, "walks/end", { least: 0.5 }, AXES.ahead),
+      bodySeen.moved(onPart("a"), STAGE_START.id, "walks/end", { least: 0.5 }, AXES.ahead),
     ],
   });
 }

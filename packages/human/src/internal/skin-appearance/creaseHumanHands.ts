@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations as U,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
@@ -45,14 +45,14 @@ export function creaseHumanHands(
     const at = (name: string): IAutoMovieVector3 =>
       bones.find(({ bone }: IAutoMovieResolvedBone): boolean => bone === side + name)!.worldPosition;
     const [hand, index, little]: readonly IAutoMovieVector3[] = [at("Hand"), at("IndexProximal"), at("LittleProximal")];
-    const middle: IAutoMovieVector3 = V.scale(V.add(index!, little!), 0.5);
-    const along: IAutoMovieVector3 = V.normalize(V.subtract(middle, hand!));
-    const across: IAutoMovieVector3 = V.normalize(V.cross(along, out));
-    const sign: number = Math.sign(V.dot(across, V.subtract(little!, index!)));
-    const breadth: number = 1000 * V.distance(index!, little!);
-    const length: number = 1000 * V.distance(middle, hand!);
+    const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(index!, little!), 0.5);
+    const along: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(middle, hand!));
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(along, out));
+    const sign: number = Math.sign(AutoMovieGeometryVector3.dot(across, AutoMovieGeometryVector3.subtract(little!, index!)));
+    const breadth: number = 1000 * AutoMovieGeometryVector3.distance(index!, little!);
+    const length: number = 1000 * AutoMovieGeometryVector3.distance(middle, hand!);
     return [{
-      hand: hand!, out, along, across: V.scale(across, sign),
+      hand: hand!, out, along, across: AutoMovieGeometryVector3.scale(across, sign),
       lines: LINES.map((
         line: (typeof LINES)[number],
       ): IPalmLine => {
@@ -103,7 +103,7 @@ export function creaseHumanHands(
   ): number {
     nearest.square = limitSquare;
     for (const { hand, out, along, across, lines } of palms) {
-      if (square(point, hand) > SPAN * SPAN || V.dot(normal, out) < PALMAR)
+      if (square(point, hand) > SPAN * SPAN || AutoMovieGeometryVector3.dot(normal, out) < PALMAR)
         continue;
       const x: number = wayTo(hand, point, across);
       const y: number = wayTo(hand, point, along);
@@ -137,12 +137,12 @@ export function creaseHumanHands(
       let finger: number = 0;
       if (joint !== null) {
         const line: number = lineOf(joint, point);
-        const facing: number = V.dot(normal, joint.back);
+        const facing: number = AutoMovieGeometryVector3.dot(normal, joint.back);
         const strength: number = Math.max(
           joint.place === "root"
             ? 0
-            : BACK * U.smoothstepBetween(-0.24, 0.54, facing),
-          FRONT * U.smoothstepBetween(-0.24, 0.54, -facing),
+            : BACK * AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.24, 0.54, facing),
+          FRONT * AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.24, 0.54, -facing),
         );
         const second: number = joint.place === "root"
           ? 0
@@ -151,7 +151,7 @@ export function creaseHumanHands(
       }
       const away: number = cross(point, normal);
       if (away === Infinity) return finger;
-      const end: number = U.smoothstepBetween(0, 0.12, nearest.along) * (1 - U.smoothstepBetween(0.8, 1, nearest.along));
+      const end: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.12, nearest.along) * (1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(0.8, 1, nearest.along));
       return Math.max(
         finger,
         FRONT * end * AutoMovieGeometryMath.exp(-away / (0.59 * 0.59)),

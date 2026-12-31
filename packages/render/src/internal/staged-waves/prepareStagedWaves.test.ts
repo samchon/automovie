@@ -5,10 +5,9 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
-import { divideEdges } from "./divideEdges";
 import { prepareStagedWaves } from "./prepareStagedWaves";
 
 /** The positions of a shape are single precision numbers of a few metres. */
@@ -152,15 +151,22 @@ describe("prepareStagedWaves", () => {
     const normal = water.geometry.getAttribute("normal") as THREE.BufferAttribute;
     position.onUploadCallback();
     normal.onUploadCallback();
+    // Mark every floor vertex so a whole-buffer reset is observable even with a manual loop.
+    const floor: number[] = [];
+    for (let i: number = 0; i < position.count; ++i)
+      if (position.getY(i) === -0.5) {
+        floor.push(i);
+        position.setX(i, 123);
+        normal.setX(i, 0.375);
+      }
+    assert.ok(floor.length > 0);
     const beforePos: Float32Array = Float32Array.from(position.array);
-    const setSpy = vi.spyOn(Float32Array.prototype, "set");
-    try {
-      draw(0.5);
-      // Must not bulk-copy the entire static rest arrays on every frame.
-      assert.equal(setSpy.mock.calls.length, 0);
-    } finally {
-      setSpy.mockRestore();
+    draw(0.5);
+    for (const i of floor) {
+      assert.equal(position.getX(i), 123);
+      assert.equal(normal.getX(i), 0.375);
     }
+    assert.notDeepEqual(position.array, beforePos);
     assert.ok(position.updateRanges.length > 0);
     assert.ok(normal.updateRanges.length > 0);
     const uploadedPos: number = position.updateRanges.reduce((sum, r) => sum + r.count, 0);
@@ -174,18 +180,93 @@ describe("prepareStagedWaves", () => {
     assert.deepEqual(normal.updateRanges, []);
   });
 
-  test("subdivides edges in divideEdges without per-triangle Array.prototype.map allocations", (): void => {
-    const plane: THREE.PlaneGeometry = new THREE.PlaneGeometry(4, 4, 2, 2);
-    const mapSpy = vi.spyOn(Array.prototype, "map");
-    let divided: THREE.BufferGeometry;
-    try {
-      divided = divideEdges(plane, (a, b): number => a.distanceTo(b), 0.5);
-      assert.equal(mapSpy.mock.calls.length, 0);
-    } finally {
-      mapSpy.mockRestore();
+  test("Restore wave surfaces once when leaving all active intervals and allow failed seek retries", (): void => {
+    // 1. N=8 and 2N=16 inactive seconds after leaving the active interval:
+    //    only 1 rest restoration on exit and 0 version increments / scalar resets thereafter.
+    for (const steps of [8, 16]) {
+      const { object, water } = pool();
+      const draw = prepareStagedWaves({ object }, STILL)(motion(surface({ interval: { start: 0, end: 2 } })), 0);
+      assert.ok(draw);
+      const posAttr = water.geometry.getAttribute("position") as THREE.BufferAttribute;
+      const normAttr = water.geometry.getAttribute("normal") as THREE.BufferAttribute;
+      // Inclusive endpoints work and backward seek works.
+      draw(0);
+      const atZero = Float32Array.from(posAttr.array);
+      draw(2);
+      draw(0);
+      assert.deepEqual(posAttr.array, atZero);
+
+      // Leave active interval once -> restores rest and bumps version once.
+      const beforeExitPos: number = posAttr.version;
+      const beforeExitNorm: number = normAttr.version;
+      draw(3);
+      assert.equal(posAttr.version, beforeExitPos + 1);
+      assert.equal(normAttr.version, beforeExitNorm + 1);
+      for (const { y } of cornersOf(water))
+        assert.ok([0, 1].some((at) => Math.abs(y - at) <= EPSILON));
+
+      // N / 2N further distinct inactive seconds perform 0 additional restores / uploads
+      // (old code performed 2*steps version increments).
+      const afterExitPos: number = posAttr.version;
+      const afterExitNorm: number = normAttr.version;
+      for (let i: number = 1; i <= steps; ++i) draw(3 + i);
+      assert.equal(posAttr.version, afterExitPos);
+      assert.equal(normAttr.version, afterExitNorm);
+      assert.ok(2 * steps > (posAttr.version - afterExitPos) + (normAttr.version - afterExitNorm));
+
+      // Re-entering an active second updates normally again.
+      draw(0);
+      assert.deepEqual(posAttr.array, atZero);
+      assert.equal(posAttr.version, afterExitPos + 1);
     }
-    assert.ok(divided.index !== null && divided.index.count > plane.index!.count);
-    divided.dispose();
-    plane.dispose();
+
+    // 2. Overlapping N=8 and 2N=16 surfaces targeting one mesh append in declaration order
+    //    without spreading prior entries, and the last declared active surface wins on overlap.
+    for (const count of [8, 16]) {
+      const { object, water } = pool();
+      const surfaces: IAutoMovieStagedSurface[] = Array.from({ length: count }, (_, i: number) =>
+        surface({
+          statement: { path: [`swell-${i}`], passes: [] },
+          interval: { start: 0, end: 2 },
+          waves: {
+            type: "gerstner",
+            level: 0,
+            waves: [{ amplitude: 0.01 * (i + 1), length: 4, direction: { x: 1, y: 0, z: 0 }, steepness: 0 }],
+          },
+        }),
+      );
+      const draw = prepareStagedWaves({ object }, STILL)(motion(...surfaces), 0);
+      assert.ok(draw);
+      draw(0);
+      const expectedCrest: number = 1 + 0.01 * count;
+      const maxY: number = Math.max(...cornersOf(water).map(({ y }) => y));
+      assert.ok(Math.abs(maxY - expectedCrest) <= EPSILON, `${maxY} vs ${expectedCrest}`);
+    }
+
+    // 3. Retry after a thrown seek succeeds because `drawn` is not committed before sampling finishes.
+    const { object, water } = pool();
+    const s = surface({ interval: { start: 0, end: 2 } });
+    let failOnce: boolean = true;
+    const throwingSurface: IAutoMovieStagedSurface = {
+      ...s,
+      interval: {
+        get start(): number {
+          return 0;
+        },
+        get end(): number {
+          if (failOnce) {
+            failOnce = false;
+            throw new Error("transient sampler fault");
+          }
+          return 2;
+        },
+      },
+    };
+    const draw = prepareStagedWaves({ object }, STILL)(motion(throwingSurface), 0);
+    assert.ok(draw);
+    assert.throws(() => draw(0.5), /transient sampler fault/u);
+    // Retrying the exact same second succeeds now.
+    draw(0.5);
+    assert.ok(Math.max(...cornersOf(water).map(({ y }) => y)) > 1.05);
   });
 });

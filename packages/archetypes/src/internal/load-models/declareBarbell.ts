@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
+import type { AutoMovieArchetypeBarbell } from "../models/gym/AutoMovieArchetypeBarbell";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -29,6 +29,7 @@ import { LOAD_COLORS } from "./LOAD_COLORS";
 export function declareBarbell(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBarbell.Dimension>,
   params: AutoMovieArchetypeBarbell.IParams,
+  loaded: IAutoMovieModelDeclaration.IExpression<never>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBarbell.Affordance,
   AutoMovieArchetypeBarbell.Dimension
@@ -92,8 +93,8 @@ export function declareBarbell(
       id: `sleeve-${name}`, color: colors.sleeves,
       shape: {
         type: "strut", radius: sleeveRadius,
-        from: { part: null, offset: { x: scaled(side * 0.5, between) } },
-        to: { part: null, offset: { x: { operator: "*", left: side * 0.5, right: length } } },
+        from: { part: null, offset: { x: scaled(scaled<Dimension>(side, 0.5), between) } },
+        to: { part: null, offset: { x: { operator: "*", left: scaled<Dimension>(side, 0.5), right: length } } },
       },
     })),
   ];
@@ -110,9 +111,11 @@ export function declareBarbell(
     inner: sleeveRadius,
     outer: { operator: "*", left: 0.5, right: disc },
   } as const;
-  const loaded = params.load === 0 ? [] : sides;
-  /** From the bar's middle to the outer face of what is on a sleeve. */
-  const seat = params.load === 0 ? face : sum(face, stack);
+  // The same condition selects the bearing's payload and the next plate seat.
+  const mounts = [
+    { enabled: { operator: "-", left: 1, right: loaded }, seat: face, discs: false },
+    { enabled: loaded, seat: sum(face, stack), discs: true },
+  ] as const;
   return {
     type: "model", location: params.location, id: params.id ?? "barbell",
     name: params.kind === undefined ? "barbell" : BARBELL_NAMES[params.kind],
@@ -124,7 +127,7 @@ export function declareBarbell(
         // A level round bar has its own X upward, so this lowers its two ends.
         about: { x: 0, y: 0, z: -1 },
         sag: whip,
-        longest: scaled(1 / 8, between),
+        longest: scaled(0.125, between),
         halvings: 3,
         held: 0.5,
         form: [
@@ -141,7 +144,8 @@ export function declareBarbell(
     }),
     parts: [
       ...pieces,
-      ...loaded.map(({ name }): Part => ({
+      ...sides.map(({ name }): Part => ({
+        enabled: loaded,
         id: `discs-${name}`, color: colors.discs, mass: load,
         shape: {
           type: "tube",
@@ -149,48 +153,53 @@ export function declareBarbell(
         },
       })),
     ],
-    connections: loaded.map(({ name, side }) => ({
+    connections: sides.map(({ name, side }) => ({
+      enabled: loaded,
       parent: {
         part: null, offset: { x: scaled(side, face) },
-        turn: { z: -90 * side },
+        turn: { z: scaled<Dimension>(-90, side) },
       },
       child: { part: `discs-${name}`, align: { y: "min" as const } },
     })),
-    joints: sides.map(({ name, spin, side }) => ({
-      id: spin, kind: "hinge" as const, endless: true as const,
-      at: {
-        ...along(scaled(side * 0.5, between)),
-        facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
-      },
-      radius: sleeveRadius,
-      strength: FREE_AXLE,
-      carries: [`sleeve-${name}`, ...(params.load === 0 ? [] : [`discs-${name}`])],
-    })),
+    joints: sides.flatMap(({ name, spin, side }) =>
+      mounts.map(({ enabled, discs }) => ({
+        enabled,
+        id: spin, kind: "hinge" as const, endless: true as const,
+        at: {
+          ...along(scaled(scaled<Dimension>(side, 0.5), between)),
+          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        radius: sleeveRadius,
+        strength: FREE_AXLE,
+        carries: [`sleeve-${name}`, ...(discs ? [`discs-${name}`] : [])],
+      })),
+    ),
     sites: touching(sides.flatMap(({ site, sleeve, spin, end, side }): Site[] => [
       {
         id: site, symmetry: "round",
         at: {
-          ...along(scaled(0.5 * side, grip)),
+          ...along(scaled(scaled<Dimension>(0.5, side), grip)),
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: diameter, length: hand,
       },
-      {
+      ...mounts.map(({ enabled, seat }): Site => ({
+        enabled,
         id: sleeve,
         at: {
           part: null,
-          offset: { x: { operator: "*", left: side, right: seat } },
-          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: -side } },
+          offset: { x: scaled(side, seat) },
+          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: scaled<Dimension>(-1, side) } },
         },
         radius: sleeveRadius,
         rides: spin,
-      },
+      })),
       {
         id: end,
         at: {
           part: null,
-          offset: { x: { operator: "*", left: side * 0.5, right: length } },
-          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: -side } },
+          offset: { x: { operator: "*", left: scaled<Dimension>(side, 0.5), right: length } },
+          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: scaled<Dimension>(-1, side) } },
         },
         radius: sleeveRadius,
         rides: null,

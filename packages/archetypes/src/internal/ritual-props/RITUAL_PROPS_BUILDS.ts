@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import type { AutoMovieArchetypeRitualProps } from "../models/props/household/AutoMovieArchetypeRitualProps";
 
 /** The builds of the ritual props. The sizes are estimates that an author can state over. */
 export const RITUAL_PROPS_BUILDS: AutoMovieArchetypeRitualProps.IBuilds = {

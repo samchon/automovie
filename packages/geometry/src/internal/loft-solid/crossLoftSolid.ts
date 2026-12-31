@@ -1,6 +1,7 @@
 import type { ILoftSolid } from "./ILoftSolid";
 
-const stack: Int32Array = new Int32Array(128);
+// Non-re-entrant traversal stack reused across flat BVH ray-segment walks.
+let crossStack: Int32Array = new Int32Array(256);
 
 /**
  * How many more times a segment leaves a solid than it enters it, among the
@@ -139,6 +140,11 @@ export function crossLoftSolid(
         const ad: number = positions[a + depth]! - od;
         const bd: number = positions[b + depth]! - od;
         const cd: number = positions[c + depth]! - od;
+        if (posLong) {
+          if ((ad <= 0 && bd <= 0 && cd <= 0) || (ad > long && bd > long && cd > long)) continue;
+        } else {
+          if ((ad >= 0 && bd >= 0 && cd >= 0) || (ad < long && bd < long && cd < long)) continue;
+        }
         const au: number = positions[a + u]! - ou - su * ad;
         const av: number = positions[a + v]! - ov - sv * ad;
         const bu: number = positions[b + u]! - ou - su * bd;
@@ -163,6 +169,7 @@ export function crossLoftSolid(
     return sum;
   }
 
+  let stack: Int32Array = crossStack;
   let top: number = 0;
   stack[top++] = root;
   while (top > 0) {
@@ -239,6 +246,12 @@ export function crossLoftSolid(
     const first: number = nodes[2 * node]!;
     const second: number = nodes[2 * node + 1]!;
     if (second > 0) {
+      if (top + 2 > stack.length) {
+        const grown: Int32Array = new Int32Array(stack.length * 2);
+        grown.set(stack);
+        crossStack = grown;
+        stack = grown;
+      }
       stack[top++] = first;
       stack[top++] = second;
       continue;
@@ -250,6 +263,11 @@ export function crossLoftSolid(
       const ad: number = positions[a + depth]! - od;
       const bd: number = positions[b + depth]! - od;
       const cd: number = positions[c + depth]! - od;
+      if (posLong) {
+        if ((ad <= 0 && bd <= 0 && cd <= 0) || (ad > long && bd > long && cd > long)) continue;
+      } else {
+        if ((ad >= 0 && bd >= 0 && cd >= 0) || (ad < long && bd < long && cd < long)) continue;
+      }
       const au: number = positions[a + u]! - ou - su * ad;
       const av: number = positions[a + v]! - ov - sv * ad;
       const bu: number = positions[b + u]! - ou - su * bd;

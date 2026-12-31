@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieViewerInspector, AutoMovieViewerInspectorPlayhead } from "../../index";
+import { joinInspectorCommands } from "./joinInspectorCommands";
 
 describe("inspector keyboard controls", (): void => {
   function playhead(duration: number = 4): AutoMovieViewerInspectorPlayhead {
@@ -107,6 +108,39 @@ describe("inspector keyboard controls", (): void => {
       1,
     );
     assert.equal(press(control, "l", 24, { target: { closest: () => null } }).seconds, 2);
+  });
+
+  test("keeps named keys literal and preserves first conflicts for shift wildcards", () => {
+    const control = playhead();
+    const command = (id: string, key: AutoMovieViewerInspector.ICommandKey, seconds: number):
+      AutoMovieViewerInspector.ICommand => ({
+        id, label: id, keys: [key], run: ({ dispatch }) => dispatch({ type: "time", seconds }),
+      });
+    const bindings = [
+      command("upper", { key: "Custom" }, 1), command("lower", { key: "custom" }, 2),
+      command("alt", { key: "Custom", alt: true }, 3),
+    ];
+    assert.equal(press(control, "Custom", 24, {}, bindings).seconds, 1);
+    assert.equal(press(control, "custom", 24, {}, bindings).seconds, 2);
+    assert.equal(press(control, "Custom", 24, { altKey: true }, bindings).seconds, 3);
+    const shifted = [command("first", { key: "Q", shift: true }, 2),
+      command("second", { key: "q", shift: false }, 1)];
+    assert.equal(press(control, "q", 24, {}, shifted).seconds, 1);
+    assert.throws(() => joinInspectorCommands([...shifted, command("any", { key: "q" }, 3)]),
+      /"first" and "any" both answer/u);
+  });
+
+  test("reads distinct host keys once when joining commands", () => {
+    const counts = [8, 16].map((size) => {
+      let reads = 0;
+      joinInspectorCommands(Array.from({ length: size }, (_, at) => ({
+        id: `host.${at}`, label: "host",
+        keys: [{ get key(): string { ++reads; return `Input${at}`; } }],
+        run: () => {},
+      })));
+      return reads;
+    });
+    assert.deepEqual(counts, [8, 16]);
   });
 
   test("runs a host's added command and its replacement of an own one", (): void => {

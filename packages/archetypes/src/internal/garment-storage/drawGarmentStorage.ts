@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import type { AutoMovieArchetypeGarmentStorage } from "../models/furniture/AutoMovieArchetypeGarmentStorage";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { scaled } from "../authored-measures/scaled";
 import { GARMENT_STORAGE_UNITS } from "./GARMENT_STORAGE_UNITS";

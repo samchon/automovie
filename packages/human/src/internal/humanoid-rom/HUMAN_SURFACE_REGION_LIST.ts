@@ -81,7 +81,7 @@ export const HUMAN_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (() 
   // its direction are estimates: a little below the neck's joint, so that
   // the ray leaves the thorax and not the neck, and 17 degrees back of
   // straight up, since the trapezius falls backward there.
-  add("yoke", chest(0.95), AutoMovieGeometryVector3.create(0, 1, -0.3));
+  add("yoke", { ...chest(0.95), frontTangent: "end" }, AutoMovieGeometryVector3.create(0, 1, -0.3));
   add("abdomen", spine(0.4), AutoMovieGeometryVector3.create(0, 0, 1));
   add("lowerBack", spine(0.4), AutoMovieGeometryVector3.create(0, 0, -1));
   add(

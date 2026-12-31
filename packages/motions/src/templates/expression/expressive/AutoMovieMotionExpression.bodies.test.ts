@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import { at } from "../../../internal/statement/at";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { gazeMiss } from "../../../internal/test/staging/gazeMiss";
 import { placeGesturer } from "../../../internal/test/staging/placeGesturer";
@@ -36,7 +37,7 @@ describe("Faces and blinks that a head plays", (): void => {
     seconds: 1.6, bodies: BODIES,
     statements: [AutoMovieMotionExpression.show({
       ...START, ...TIMES, id: "smiles", intensity: 0.5,
-      face: { intensity: 1, times: [0.3, 0.8, 0.3], shows: { mouthSmileLeft: 0.8 } }, ...more,
+      face: { shows: { mouthSmileLeft: 0.8 } }, ...more,
     })],
   });
 
@@ -62,11 +63,12 @@ describe("Faces and blinks that a head plays", (): void => {
   test("a joint goes with the face, and what follows it lags behind it and lingers after it", (): void => {
     const played = show({
       face: {
-        intensity: 1, times: [0.3, 0.8, 0.3], shows: { mouthSmileLeft: 0.8 }, turns: { "head.flexion": 6 },
+        shows: { mouthSmileLeft: 0.8 }, turns: { "head.flexion": 6 },
         follow: { lag: 0.1, linger: 0.15, shows: { cheekSquintLeft: 0.6 } },
       },
     });
     assertNear(played.second("smiles/end"), 1.55, "the end waits for what follows");
+    assertJoined(played, "a", ["head"], ["smiles/shown", "smiles/leaves", "smiles/gone", "smiles/end"]);
     for (const [second, degrees] of [[0, 0], [0.3, 6], [1.1, 6], [1.4, 0]] as const) assertNear(played.value("a", "head", second, "flexion"), degrees, `the head at ${second} s`, 1e-4);
     for (const [second, weight] of [[0, 0], [0.1, 0], [0.4, 0.3], [1.1, 0.3], [1.55, 0]] as const) assertNear(played.value("a", "cheekSquintLeft", second), weight, `the cheek at ${second} s`, EXACT);
     // The mouth is there while the cheek still comes, and it has gone while the cheek still goes.
@@ -88,12 +90,77 @@ describe("Faces and blinks that a head plays", (): void => {
     }
   });
 
+  test("a blink tied to the release follows the hold when it lengthens", (): void => {
+    for (const holds of [0.6, 0.8]) {
+      const played = show({
+        holds, blinks: { at: at("smiles/leaves", -0.3), blinks: { count: 1, gap: 0.08, close: 0.08, dwell: 0.04, open: 0.1 } },
+      });
+      const begin = played.second("smiles/way/blinks/begin");
+      assertNear(begin, holds, "the blink starts 0.3 s before release");
+      assertNear(played.second("smiles/way/blinks/end"), played.second("smiles/leaves"), "the gap ends at release");
+      for (const lid of ["eyeBlinkLeft", "eyeBlinkRight"]) {
+        assertNear(played.value("a", lid, begin + 0.1), 1, lid, EXACT);
+        assertNear(played.value("a", lid, begin + 0.22), 0, lid, EXACT);
+      }
+    }
+  });
+
+  test("a face keeps its own hold when a blink has a slower clock", () => {
+    const played = show({ blinks: { at: 0.1, blinks: { count: 1, close: 0.08, dwell: 0.04, open: 0.1, gap: 0.08, period: 0.6 } } });
+    assertNear(played.second("smiles/way/blinks/begin"), 0.4, "blink within the hold", EXACT);
+    assertNear(played.second("smiles/way/blinks/end"), 1, "doubled blink", EXACT);
+    assertNear(played.second("smiles/leaves"), 1.1, "unchanged hold", EXACT);
+    for (const lid of ["eyeBlinkLeft", "eyeBlinkRight"])
+      for (const [second, shut] of [[0.4, 0], [0.56, 1], [0.64, 1], [0.84, 0], [1, 0]] as const)
+        assertNear(played.value("a", lid, second), shut, `${lid} at ${second}`, EXACT);
+  });
+
+  test("interrupting a closing blink ends its voice while both lids are moving", () => {
+    const second = 0.05;
+    const blink = { ...START, id: "blink", blinks: { count: 2, close: 0.1, dwell: 0.1, open: 0.1, gap: 0.1 } };
+    const play = (cut: boolean) => playActs({
+      seconds: 1, bodies: BODIES,
+      statements: [AutoMovieMotionExpression.blink({ ...blink, ...(cut ? { until: { ...STAGE_START, offset: second } } : {}) })],
+    });
+    const whole = play(false);
+    const cut = play(true);
+    const events = cut.motion.events.filter(({ statement }) => statement.path.at(-1) === "voice0");
+    assert.deepEqual(events.map(({ kind, second: when }) => [kind, when]), [["begin", 0], ["end", second]]);
+    for (const lid of ["eyeBlinkLeft", "eyeBlinkRight"]) {
+      const index = cut.motion.bodies[0]!.rig.coordinates.findIndex(({ of }) => of === lid);
+      assert.ok(index >= 0);
+      const value = whole.value("a", lid, second);
+      const speed = (whole.value("a", lid, second + 1e-6) - whole.value("a", lid, second - 1e-6)) / 2e-6;
+      assert.ok(value > 0 && value < 1 && speed > 0);
+      for (const side of ["left", "right"] as const) {
+        const state = cut.reader.read({ second, side, rates: true }).bodies[0];
+        assert.ok(state?.type === "present" && state.rates);
+        assertNear(state.values[index]!, value, lid + " at cut from " + side, EXACT);
+        assertNear(state.rates[index]!, speed, lid + " rate from " + side, EXACT);
+      }
+    }
+  });
+
   test("lids blink as often as stated, each time after the gap", (): void => {
     const played = playActs({
       seconds: 1, bodies: BODIES,
       statements: [AutoMovieMotionExpression.blink({ ...START, id: "blinks", blinks: { count: 2, gap: 0.2, close: 0.08, dwell: 0.04, open: 0.1 } })],
     });
     assertNear(played.second("blinks/end"), 0.84, "two passes of 0.42 s");
+    const edges = played.motion.events.filter(({ statement }) => statement.path.at(-1) === "voice0");
+    assert.deepEqual(edges.map(({ kind, statement }) => [kind, statement.passes[0]]), [["begin", 0], ["end", 0], ["begin", 1], ["end", 1]]);
+    assert.equal(edges[1]!.second, edges[2]!.second);
+    assertNear(edges[1]!.second, 0.42, "the second pass begins as the first ends");
+    for (const side of ["left", "right"] as const) {
+      const state = played.reader.read({ second: edges[1]!.second, side, rates: true }).bodies[0];
+      assert.ok(state?.type === "present" && state.rates);
+      for (const lid of ["eyeBlinkLeft", "eyeBlinkRight"]) {
+        const index = played.motion.bodies[0]!.rig.coordinates.findIndex(({ of }) => of === lid);
+        assert.ok(index >= 0);
+        assertNear(state.values[index]!, 0, `${lid} is open on the ${side}`, EXACT);
+        assertNear(state.rates[index]!, 0, `${lid} rests on the ${side}`, EXACT);
+      }
+    }
     for (const lid of ["eyeBlinkLeft", "eyeBlinkRight"]) {
       for (const begun of [0, 0.42])
         for (const [second, shut] of [[0, 0], [0.08, 1], [0.12, 1], [0.22, 0], [0.32, 0]] as const) assertNear(played.value("a", lid, begun + second), shut, `${lid} ${second} s after ${begun} s`, EXACT);
@@ -120,6 +187,14 @@ describe("Faces and blinks that a head plays", (): void => {
     const [, early, late, there] = values(played, "mouthSmileLeft", [0, 0.4, 0.7, 1]) as [number, number, number, number];
     assert.ok(early > 0 && early < late && late < there, `the mouth goes on: ${early}, ${late}, ${there}`);
     assertNear(there, 0.5, "the mouth arrives", EXACT);
+    assertJoined(played, "a", ["head"], ["nods/key1", "nods/key2"]);
+    const mouth = played.motion.bodies[0]!.rig.coordinates.findIndex(({ of }) => of === "mouthSmileLeft");
+    assert.ok(mouth >= 0);
+    for (const side of ["left", "right"] as const) {
+      const state = played.reader.read({ second: played.second("nods/key1"), side, rates: true }).bodies[0];
+      assert.ok(state?.type === "present" && state.rates);
+      assert.ok(state.rates[mouth]! > 0, `the mouth moves through the head key on the ${side}`);
+    }
     assert.ok(jump(played, "mouthSmileLeft", 1.2) <= 0.01 && jump(played, "head", 1.2, "flexion") <= 0.5, "nothing jumps");
   });
 });

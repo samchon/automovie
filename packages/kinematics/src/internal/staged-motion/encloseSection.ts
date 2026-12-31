@@ -39,11 +39,16 @@ export function encloseSection(
   free: MotionBox,
   halvings: number = HALVINGS,
   boxesOnly: boolean = false,
+  beginsOverride?: AutoMovieKinematicsTreeSweep.ISweep,
+  askedLinks?: readonly number[],
+  lastSweepLinks?: Int32Array,
+  lastActiveCoords?: Int32Array,
+  placeAt?: (second: number, side: "left" | "right") => AutoMovieKinematicsTreeSweep.ISweep,
 ): IEnclosedSection {
   const { start, end } = interval;
   const seconds: number = end - start;
   const rows: readonly ILinkRates[] | null = seconds > 0
-    ? boundLinks(chain, interval)
+    ? boundLinks(chain, interval, boxesOnly)
     : null;
   if (seconds > 0 && !rows) {
     const middle: number = start + seconds / 2;
@@ -59,6 +64,11 @@ export function encloseSection(
       free,
       halvings - 1,
       boxesOnly,
+      beginsOverride,
+      askedLinks,
+      lastSweepLinks,
+      lastActiveCoords,
+      placeAt,
     );
     if (early.failed) return early;
     const late: IEnclosedSection = encloseSection(
@@ -71,6 +81,11 @@ export function encloseSection(
       free,
       halvings - 1,
       boxesOnly,
+      early.endSweep,
+      askedLinks,
+      lastSweepLinks,
+      lastActiveCoords,
+      placeAt,
     );
     return late.failed
       ? late
@@ -79,20 +94,35 @@ export function encloseSection(
           rates: boxesOnly
             ? []
             : early.rates.map(([begin], link) => [begin, late.rates[link]![1]]),
+          ...(late.endSweep !== undefined && { endSweep: late.endSweep }),
         };
   }
-  const begins: AutoMovieKinematicsTreeSweep.ISweep = placeLast(
-    chain,
-    start,
-    sides[0],
-  );
-  const ends: AutoMovieKinematicsTreeSweep.ISweep = placeLast(
-    chain,
-    end,
-    sides[1],
-  );
+  const begins: AutoMovieKinematicsTreeSweep.ISweep =
+    beginsOverride ??
+    (placeAt
+      ? placeAt(start, sides[0])
+      : placeLast(chain, start, sides[0], lastSweepLinks, lastActiveCoords));
+  const ends: AutoMovieKinematicsTreeSweep.ISweep =
+    seconds === 0 && sides[0] === sides[1]
+      ? begins
+      : placeAt
+        ? placeAt(end, sides[1])
+        : placeLast(chain, end, sides[1], lastSweepLinks, lastActiveCoords);
   const nLinks: number = sizes.length;
   const maps: ILinkMaps[] = new Array<ILinkMaps>(nLinks);
+  if (askedLinks !== undefined && boxesOnly) {
+    for (let i: number = 0; i < askedLinks.length; ++i) {
+      const link: number = askedLinks[i]!;
+      const map: ILinkMaps = mapLink(begins, ends, link, seconds, true);
+      maps[link] = map;
+      const solids: readonly ISolidSize[] = sizes[link]!;
+      const linkRates: ILinkRates | null = rows ? rows[link]! : null;
+      const box: MotionBox = boxes[link]!;
+      for (let s: number = 0; s < solids.length; ++s)
+        encloseSolid(solids[s]!, map, linkRates, box, true);
+    }
+    return { failed: null, rates: [], endSweep: ends };
+  }
   for (let link: number = 0; link < nLinks; ++link) {
     const map: ILinkMaps = mapLink(begins, ends, link, seconds, boxesOnly);
     maps[link] = map;
@@ -143,13 +173,13 @@ export function encloseSection(
           },
     );
   }
-  if (boxesOnly) return { failed: null, rates: [] };
+  if (boxesOnly) return { failed: null, rates: [], endSweep: ends };
   const outRates: (readonly [Float64Array, Float64Array])[] = new Array(nLinks);
   for (let link: number = 0; link < nLinks; ++link) {
     const r = maps[link]!.rates;
     outRates[link] = [r[0]!, r[r.length - 1]!];
   }
-  return { failed: null, rates: outRates };
+  return { failed: null, rates: outRates, endSweep: ends };
 }
 
 /**
@@ -164,10 +194,14 @@ function placeLast(
   chain: readonly IBoundChain[],
   second: number,
   side: "left" | "right",
+  lastSweepLinks?: Int32Array,
+  lastActiveCoords?: Int32Array,
 ): AutoMovieKinematicsTreeSweep.ISweep {
+  const lastIndex: number = chain.length - 1;
   return chain.reduce<AutoMovieKinematicsTreeSweep.ISweep | null>(
     (holder, { rig, curves }, index) => {
       const next: IBoundChain | undefined = chain[index + 1];
+      const isLast: boolean = index === lastIndex;
       return placeBody(
         rig,
         curves,
@@ -177,7 +211,8 @@ function placeLast(
         holder,
         undefined,
         undefined,
-        next && Int32Array.of(next.curves.link),
+        next ? Int32Array.of(next.curves.link) : lastSweepLinks,
+        isLast ? lastActiveCoords : undefined,
       );
     },
     null,

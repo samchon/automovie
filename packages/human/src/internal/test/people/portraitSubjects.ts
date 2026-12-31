@@ -1,7 +1,6 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
-import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
+import { AutoMovieRenderCaptureRecord, type IAutoMovieRenderDrawSubject } from "@automovie/render";
 
-import { HUMAN_CAPTURE_ADULT_AGE } from "../../../executable/capture/HUMAN_CAPTURE_ADULT_AGE";
 import { HUMAN_CAPTURE_PEOPLE } from "../../../executable/capture/HUMAN_CAPTURE_PEOPLE";
 import type { IHumanCapturePerson } from "../../../executable/capture/IHumanCapturePerson";
 import { bareHumanParameters } from "../../../executable/capture/bareHumanParameters";
@@ -10,23 +9,26 @@ import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { M_FINISHED_PARAMETERS } from "../../../executable/capture/people/M_FINISHED_PARAMETERS";
 import { F_FINISHED_PARAMETERS } from "../../../executable/capture/skin-appearance/F_FINISHED_PARAMETERS";
 import { createHumanCommissionedSubject } from "../../../executable/createHumanCommissionedSubject";
-import { subjects as shapeSubjects } from "../../../executable/shapeSubjects";
+import * as shapeSubjectsModule from "../../../executable/shapeSubjects";
 import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
+import { repeatHumanHeadViews } from "./repeatHumanHeadViews";
 
 /**
- * Offer the adult comparison subjects to the capture host: `<name>` clothed, and
- * `<name>@head` in pictures that end at the neck and need no clothes. `<name>.shape@head` is the same
- * head in clay, without its skin finish, hair, brows and lashes, under the same cameras and lights, and
- * `<name>.shape@mannequin` the whole figure in clay. Add `.edges` after `.shape` to
- * trace the restored and posed meshes. `f1` is here by her head alone.
+ * Offer a studio portrait only when the person has an authored finish.
+ *
+ * Each cast member keeps the head and mannequin comparisons. The prepared
+ * poses require sportswear for minors even on a head camera. Add `.edges`
+ * after `.shape` to trace the restored and posed meshes. `f1` is here by
+ * her head alone.
  *
  * The original adults keep their own measurements. Their survey records
  * state no ages, so the list below states that they are adults. The child belongs
  * to the numerical checks alone.
  *
+ * @param record Optional earlier head record.json passed through capture --props.
  * @internal
  */
-export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
+export function subjects(record?: unknown): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
   const offered: Record<string, IAutoMovieRenderDrawSubject> = {};
   function clay(name: string, pose: "head" | "mannequin", person: IHumanCapturePerson): void {
     const bare = { ...person, parameters: bareHumanParameters(person.parameters) };
@@ -36,8 +38,10 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
       createHumanCommissionedSubject(id, pose, bare, undefined, inspect));
   }
   function offer(name: string, person: Omit<IHumanCapturePerson, "shape">): void {
-    if (Object.hasOwn(offered, name)) throw new Error(`Duplicate portrait name ${name}.`);
-    offered[name] = createHumanCommissionedSubject(name, "portrait", { ...person, shape: name });
+    if (Object.hasOwn(offered, name) || Object.hasOwn(offered, `${name}@head`))
+      throw new Error(`Duplicate portrait name ${name}.`);
+    if (person.parameters.appearance !== undefined)
+      offered[name] = createHumanCommissionedSubject(name, "portrait", { ...person, shape: name });
     offered[`${name}@head`] = createHumanCommissionedSubject(name, "head", { ...person, shape: name });
     for (const pose of ["head", "mannequin"] as const) clay(name, pose, { ...person, shape: name });
   }
@@ -51,7 +55,7 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
   ];
   for (const name of adults) {
     const parameters: IAutoMovieHumanParameters = HUMAN_TEST_PEOPLE[name].params;
-    for (const [region, subject] of Object.entries(shapeSubjects(parameters))) {
+    for (const [region, subject] of Object.entries(shapeSubjectsModule.subjects(parameters))) {
       const id: string = `${name}.${region}`;
       if (Object.hasOwn(offered, id)) throw new Error(`Duplicate portrait name ${id}.`);
       offered[id] = subject;
@@ -63,8 +67,13 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
     });
   }
   for (const [name, { parameters }] of Object.entries(HUMAN_CAST)) {
-    const age: number | undefined = parameters.body.ageYears;
-    if (age !== undefined && age >= HUMAN_CAPTURE_ADULT_AGE) offer(name, { parameters });
+    offer(name, { parameters });
   }
-  return offered;
+  if (record === undefined || record === null) return offered;
+  const earlier = AutoMovieRenderCaptureRecord.comparison(record);
+  const subject = typeof record === "object" && "subject" in record ? record.subject : undefined;
+  const name = subject && typeof subject === "object" && "name" in subject ? subject.name : undefined;
+  if (!earlier || typeof name !== "string" || !name.endsWith("@head") || !Object.hasOwn(offered, name))
+    throw new Error("Expected an earlier record of a head in this survey.");
+  return { [name]: repeatHumanHeadViews(offered[name]!, earlier.rows) };
 }

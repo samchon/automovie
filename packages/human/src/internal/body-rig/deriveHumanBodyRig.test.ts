@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -181,7 +181,7 @@ function assertShares(
       const { x, y, z }: Vector3 = axis.clone()
         .applyQuaternion(quaternion(boneOf(rest, side + turned).worldRotation).invert());
       const root = bones.find(({ parent }) => parent === null)!.rest;
-      const poser: RigPose.IRigPoser = RigPose.prepareRigPoser({
+      const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser({
         rig: {
           type: "rig",
           id: "tube",
@@ -214,7 +214,7 @@ function assertShares(
           };
         }),
       });
-      const posed: readonly IAutoMovieResolvedBone[] = RigPose.linkBones(
+      const posed: readonly IAutoMovieResolvedBone[] = AutoMovieGeometryRigPoseOperations.linkBones(
         poser.rig,
         poser.pose({
           root: null,

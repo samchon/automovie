@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -43,8 +43,8 @@ export function createHumanSkinTubeMesh(scale: number = 1): Pick<
   ): AutoMovieVector3Tuple[] {
     const helper: AutoMovieVector3Tuple =
       Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
-    const u: AutoMovieVector3Tuple = V.unit(V.cross(axis, helper))!;
-    const w: AutoMovieVector3Tuple = V.cross(axis, u);
+    const u: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.cross(axis, helper))!;
+    const w: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(axis, u);
     const out: AutoMovieVector3Tuple[] = [];
     for (let k: number = 0; k < segments; ++k) {
       const phase: number = (2 * Math.PI * k) / segments;
@@ -73,8 +73,8 @@ export function createHumanSkinTubeMesh(scale: number = 1): Pick<
     first: number | null,
     mirror: boolean,
   ): number {
-    const axis: AutoMovieVector3Tuple = V.unit(V.sub(end, start))!;
-    const length: number = V.distance(start, end);
+    const axis: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(end, start))!;
+    const length: number = AutoMovieGeometrySolidVector.distance(start, end);
     const rings: number = Math.max(2, Math.ceil(length / 0.01) + 1);
     const o: number = ownerOf(owner);
     const own: number = first === null ? 0 : 1;

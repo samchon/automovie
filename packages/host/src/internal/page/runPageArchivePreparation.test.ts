@@ -1,6 +1,8 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import type * as Esbuild from "esbuild";
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import fsPromises from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
@@ -13,6 +15,7 @@ import { createStandInChild } from "../test/process/createStandInChild";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
+import { runResolvedArchive } from "./runResolvedArchive";
 
 const IDENTITY: string = `sha256:${"a".repeat(64)}`;
 
@@ -90,6 +93,119 @@ function ending(code: number, lines: readonly string[]): (child: IStandInChild) 
 const report = (value: unknown): string => `automovie.archive.prepare ${JSON.stringify(value)}`;
 
 describe("runPageArchivePreparation", (): void => {
+  test("charges UTF-8 pipe transfers and releases the queued input and report on failure", async () => {
+    const trial = AutoMovieCompiler.createJobTrial({ traversed: 1 });
+    let sent = 0;
+    let received = 0;
+    play = (child) => {
+      child.stdin!.on("finish", () => {
+        const bytes = Buffer.concat(child.input);
+        sent = bytes.length;
+        const { limits } = JSON.parse(bytes.toString()) as { limits: IAutoMovieCompilerJobRequest.ILimits };
+        const worker = AutoMovieCompiler.createJobTrial(limits);
+        const message = report({ failure: "échec", usage: worker.usage() });
+        received = Buffer.byteLength(message);
+        child.stdout!.write(message.slice(0, 8));
+        child.stdout!.write(message.slice(8));
+        child.exit(1);
+      });
+    };
+    const failure = await prepare({ trial, spec: "東京" });
+    assert.ok(!failure.success && failure.type === "run");
+    assert.match(failure.message, /échec/u);
+    const usage = trial.usage();
+    assert.equal(usage.exceeded, "traversed");
+    assert.equal(usage.spent.traversed, sent + received);
+    assert.ok(usage.peak.live >= Math.max(sent, received));
+    assert.equal(usage.incomplete, false);
+    assert.equal(usage.live, 0);
+  });
+
+  test("cancellation after a report preserves observed work but invalidates the trial", async () => {
+    const trial = AutoMovieCompiler.createJobTrial();
+    const controller = new AbortController();
+    play = (child) => {
+      child.on("killed", (signal: string) => child.exit(null, signal));
+      child.stdin!.on("finish", () => {
+        const { limits } = JSON.parse(Buffer.concat(child.input).toString()) as {
+          readonly limits: IAutoMovieCompilerJobRequest.ILimits;
+        };
+        const worker = AutoMovieCompiler.createJobTrial(limits);
+        worker.debit("attempts", 3);
+        child.stdout!.write(report({ identity: IDENTITY, bytes: 4, usage: worker.usage() }));
+        controller.abort();
+      });
+    };
+    assert.deepEqual(await prepare({ trial, signal: controller.signal }), {
+      success: false, type: "run", message: "preparation aborted",
+    });
+    assert.deepEqual(children[0]!.kills, ["SIGKILL"]);
+    assert.equal(trial.usage().incomplete, true);
+    assert.equal(trial.usage().spent.attempts, 3);
+    assert.equal(trial.usage().live, 0);
+  });
+
+  test("charges a failed child's final report and refuses to certify missing usage", async () => {
+    const trial = AutoMovieCompiler.createJobTrial({ dependencies: 2 });
+    trial.debit("dependencies");
+    play = (child) => {
+      child.stdin!.on("finish", () => {
+        const { limits } = JSON.parse(Buffer.concat(child.input).toString()) as {
+          readonly limits: IAutoMovieCompilerJobRequest.ILimits;
+        };
+        assert.equal(limits.dependencies, 1);
+        assert.equal(limits.operations, trial.usage().limits.operations - 1);
+        const worker = AutoMovieCompiler.createJobTrial(limits);
+        worker.debit("dependencies", 2);
+        worker.sample("rss", 101);
+        child.stdout!.write(report({ failure: "child refused", usage: worker.usage() }));
+        child.exit(1);
+      });
+    };
+    const failed = await prepare({ trial });
+    assert.ok(!failed.success);
+    assert.equal(trial.usage().spent.dependencies, 3);
+    assert.equal(trial.usage().exceeded, "dependencies");
+    assert.equal(trial.usage().peak.rss, 101);
+    assert.equal(trial.usage().incomplete, false);
+
+    const missing = AutoMovieCompiler.createJobTrial();
+    play = ending(0, [report({ identity: IDENTITY, bytes: 4 })]);
+    assert.deepEqual(await prepare({ trial: missing }), { success: true, identity: IDENTITY, bytes: 4 });
+    assert.equal(missing.usage().incomplete, true);
+  });
+
+  test("shares stage storage and reports retained bytes for ordinary and resolved programs", async () => {
+    const folder = path.join(root, "stages");
+    const kept: number[] = [];
+    const stages = { folder, wrote: (bytes: number): void => void kept.push(bytes) };
+    const inputs: string[] = [];
+    const wholes: (string | undefined)[] = [];
+    const archive = Buffer.alloc(48, 7);
+    fs.mkdirSync(path.dirname(output));
+    play = (child) => {
+      child.stdin!.on("finish", () => {
+        const request = JSON.parse(Buffer.concat(child.input).toString());
+        inputs.push(request.stages);
+        wholes.push(request.whole);
+        fs.writeFileSync(request.output, archive);
+        child.stdout!.write(report({ identity: IDENTITY, bytes: archive.length, kept: 7 }) + "\n");
+        child.exit(0);
+      });
+    };
+    const result = await prepare({ stages, script: "child();" });
+    assert.ok(result.success);
+    const resolved = await runResolvedArchive(
+      { success: true, root, script: "child();", esbuild: builder() },
+      "paint", { identity: IDENTITY }, { stages, output, timeoutMs: 60_000 },
+    );
+    assert.deepEqual(resolved, { identity: IDENTITY, bytes: new Uint8Array(archive) });
+    assert.deepEqual(inputs, [folder, folder]);
+    assert.deepEqual(kept, [7, 7]);
+    // The resolved entry lists no stage, so its whole script keys them. SHA-256 of "child();".
+    assert.deepEqual(wholes, [undefined, createHash("sha256").update("child();").digest("hex")]);
+  });
+
   test("hands the entry's bundle and the input to a child, and answers with its last report", async (): Promise<void> => {
     const asked: Esbuild.BuildOptions[] = [];
     const forwarded: string[] = [];

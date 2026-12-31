@@ -3,7 +3,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import type { AutoMovieArchetypeStageBayonet } from "../models/weapons/AutoMovieArchetypeStageBayonet";
+import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
 /**
@@ -23,12 +28,17 @@ export function declareSocketBayonet(
   AutoMovieArchetypeStageBayonet.Dimension
 > {
   const { blade, socket, crank, width, wall, gap, slot, slotEnd } = build;
-  const bore: number = barrelRadius + gap;
-  const outer: number = 2 * bore + 2 * wall;
-  const half: number = 0.5 * width;
+  type Dimension = AutoMovieArchetypeStageBayonet.Dimension;
+  const diameter = quantity<Dimension>("bore");
+  const bore = scaled<Dimension>(0.5, diameter);
+  const outside = sum<Dimension>(bore, wall);
+  const outer = scaled<Dimension>(2, outside);
+  const half = scaled<Dimension>(0.5, width);
+  const left = scaled<Dimension>(-0.5, slot);
+  const right = scaled<Dimension>(0.5, slot);
   const steel: string = colors.socket;
   // The socket's mouth, one crank behind the blade.
-  const mouth = { part: null, offset: { z: -crank } } as const;
+  const mouth = { part: null, offset: { z: scaled<Dimension>(-1, crank) } } as const;
   return {
     type: "model",
     location,
@@ -37,7 +47,8 @@ export function declareSocketBayonet(
     draw: {
       family: "stageBayonet",
       units: { blade: "m", socket: "m", bore: "m" },
-      fixed: { blade, socket, bore: 2 * bore },
+      fixed: { blade, socket },
+      laws: { bore: scaled<Dimension>(2, sum<Dimension>(barrelRadius, gap)) },
     },
     parts: [
       // Four wall slabs stand for the open tube, so its bore stays clear for the muzzle.
@@ -46,7 +57,7 @@ export function declareSocketBayonet(
           ({
             id: `socket-${side}`,
             color: steel,
-            shape: { type: "box", width: wall, height: socket, depth: 2 * bore },
+            shape: { type: "box", width: wall, height: socket, depth: diameter },
           }) as const,
       ),
       {
@@ -56,14 +67,14 @@ export function declareSocketBayonet(
         shape: {
           type: "extrusion",
           outer: [
-            { x: -0.5 * outer, y: -socket },
-            { x: -0.5 * slot, y: -socket },
-            { x: -0.5 * slot, y: -slotEnd },
-            { x: 0.5 * slot, y: -slotEnd },
-            { x: 0.5 * slot, y: -socket },
-            { x: 0.5 * outer, y: -socket },
-            { x: 0.5 * outer, y: 0 },
-            { x: -0.5 * outer, y: 0 },
+            { x: scaled<Dimension>(-1, outside), y: scaled<Dimension>(-1, socket) },
+            { x: left, y: scaled<Dimension>(-1, socket) },
+            { x: left, y: scaled<Dimension>(-1, slotEnd) },
+            { x: right, y: scaled<Dimension>(-1, slotEnd) },
+            { x: right, y: scaled<Dimension>(-1, socket) },
+            { x: outside, y: scaled<Dimension>(-1, socket) },
+            { x: outside, y: 0 },
+            { x: scaled<Dimension>(-1, outside), y: 0 },
           ],
           depth: wall,
         },
@@ -81,7 +92,7 @@ export function declareSocketBayonet(
           type: "box",
           width: half,
           height: build.crankHeight,
-          depth: Math.max(wall, crank - bore - wall),
+          depth: larger<Dimension>(wall, difference<Dimension>(crank, outside)),
         },
       },
       {
@@ -90,8 +101,8 @@ export function declareSocketBayonet(
         shape: {
           type: "convex",
           points: [
-            { x: -half, y: 0, z: -build.back },
-            { x: half, y: 0, z: -build.back },
+            { x: scaled<Dimension>(-1, half), y: 0, z: scaled<Dimension>(-1, build.back) },
+            { x: half, y: 0, z: scaled<Dimension>(-1, build.back) },
             { x: 0, y: 0, z: build.ridge },
             { x: 0, y: blade, z: 0 },
           ],
@@ -102,8 +113,8 @@ export function declareSocketBayonet(
       ...(
         [
           ["left", { x: bore }, { x: "min" }],
-          ["right", { x: -bore }, { x: "max" }],
-          ["upper", { z: -bore }, { z: "max" }],
+          ["right", { x: scaled<Dimension>(-1, bore) }, { x: "max" }],
+          ["upper", { z: scaled<Dimension>(-1, bore) }, { z: "max" }],
           ["lower", { z: bore }, { z: "min" }],
         ] as const
       ).map(
@@ -128,7 +139,7 @@ export function declareSocketBayonet(
         symmetry: "round",
         at: {
           ...mouth,
-          offset: { y: -0.5 * socket, z: -crank },
+          offset: { y: scaled<Dimension>(-0.5, socket), z: scaled<Dimension>(-1, crank) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: outer,

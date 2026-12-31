@@ -1,0 +1,161 @@
+name: profile
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/profile.yml"
+      - "test/src/benchmarks/motion/**"
+      - "packages/*/src/**"
+      - "packages/*/package.json"
+      - "pnpm-lock.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  cases:
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - id: list
+        run: |
+          'names=["audit-2","audit-2-fresh","audit-1","wall-4","people-2","people-1","wall-2","wall-1","human-first","human-stacks"]' >> $env:GITHUB_OUTPUT
+
+  capture:
+    needs: cases
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: ${{ fromJSON(needs.cases.outputs.names) }}
+    # Leave time after a step timeout to publish the last complete sample.
+    timeout-minutes: 35
+    env:
+      PROFILE_CASE: ${{ matrix.case }}
+      CAPTURE_MINUTES: "25"
+      NODE_OPTIONS: --max-old-space-size=4096
+      GOMAXPROCS: 2
+      ESBUILD_WORKER_THREADS: "0"
+    steps:
+      - name: Record the run and the checkout
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'motion-profile' $env:PROFILE_CASE
+          New-Item -ItemType Directory -Path $folder -Force | Out-Null
+          "MOTION_PROFILE_DIRECTORY=$folder" >> $env:GITHUB_ENV
+          @{
+            case = $env:PROFILE_CASE
+            revision = $env:REVISION
+            run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/attempts/$env:GITHUB_RUN_ATTEMPT"
+            started = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+          } | ConvertTo-Json > (Join-Path $folder 'run.json')
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Capture ${{ matrix.case }} in one process
+        timeout-minutes: ${{ fromJSON(env.CAPTURE_MINUTES) }}
+        run: |
+          "CAPTURE_STARTED=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())" >> $env:GITHUB_ENV
+          if ((git rev-parse HEAD) -ne $env:REVISION) { throw 'Unexpected checkout' }
+          $case = $env:PROFILE_CASE
+          $folder = $env:MOTION_PROFILE_DIRECTORY
+          $kind, $size, $part = $case.Split('-')
+          $options = if ($kind -eq 'human') {
+            '--workload', 'human-construction'
+            if ($case -eq 'human-stacks') { '--profile' }
+          } else {
+            '--seed', '307', '--input', "count=$size"
+            if ($kind -eq 'audit') {
+              '--workload', 'walk-audit', '--owner-counts'
+              if ($size -eq '2') {
+                if (!$part) { $part = 'retained' }
+                '--input', "sessions=$part"
+              }
+            } else {
+              '--workload', 'cast', '--input', 'subjects=person'
+              if ($kind -eq 'people') { '--profile' }
+            }
+          }
+          Write-Host "Starting $case"
+          $started = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/src/benchmarks/motion/run.cts @options > (Join-Path $folder 'result.jsonl')
+          $code = $LASTEXITCODE
+          @{ exit = $code; wallMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $started } |
+            ConvertTo-Json > (Join-Path $folder 'completion.json')
+          Write-Host "Finished $case with exit $code"
+          exit $code
+      - name: Report this case before uploading it
+        if: ${{ always() }}
+        env:
+          PROFILE_ROOT: ${{ runner.temp }}/motion-profile
+        run: |
+          $folder = $env:MOTION_PROFILE_DIRECTORY
+          if ($env:CAPTURE_STARTED -and !(Test-Path -LiteralPath (Join-Path $folder 'completion.json'))) {
+            @{
+              elapsedMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [long]$env:CAPTURE_STARTED
+              limitMs = [int]$env:CAPTURE_MINUTES * 60000
+            } | ConvertTo-Json > (Join-Path $folder 'interruption.json')
+          }
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/src/benchmarks/motion/profile.ts
+      - name: Save this case even after interruption
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: profile-case-${{ env.REVISION }}-${{ github.run_attempt }}-${{ matrix.case }}
+          path: ${{ runner.temp }}/motion-profile
+          if-no-files-found: error
+
+  profile:
+    needs: [cases, capture]
+    if: ${{ always() && needs.cases.result == 'success' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: profile-case-${{ env.REVISION }}-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/motion-profile
+          merge-multiple: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ always() }}
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+          sparse-checkout: test/src/benchmarks/motion
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: ${{ always() }}
+        with:
+          node-version: 22.x
+      - name: Summarize completed phases and partial stacks
+        if: ${{ always() }}
+        env:
+          PROFILE_CASES: ${{ needs.cases.outputs.names }}
+          PROFILE_ROOT: ${{ runner.temp }}/motion-profile
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/src/benchmarks/motion/profile.ts
+      - name: Save phase records, CPU stacks and resource use
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: motion-profile-${{ env.REVISION }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/motion-profile
+          if-no-files-found: error

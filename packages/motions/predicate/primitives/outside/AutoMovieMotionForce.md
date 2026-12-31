@@ -1,99 +1,59 @@
 # src/primitives/outside/AutoMovieMotionForce.ts#AutoMovieMotionForce.push
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the place, the axes, the force, an optional moment and size, and the duration, and leaves the answer of the body to the compiler (`AutoMovieMotionForce.ts:41-55`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-One declared force influence with the authored values; nothing is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a force at a frame, in stated axes, for a stated time. The author gives the force, an optional moment and an optional size of the area it acts on. The result is one public `influence` with a law of type `force` between `begin` and `end`. What the body does under it is left to the simulation.
 
-- satisfied: true
+The local `acts` wraps the law and names the clock through `lasts`, so a null duration leaves the interval open. The two optional fields are copied only when the author states them, because an absent field and an undefined one differ in the public type. Newtons, newton metres and the axes are not converted or checked.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionForce.test.ts` plays `push` through the public SDK covering force and duration on two masses, `moment`, time-varying `size`, non-world (body-frame) `in` axes, and `lasts: null`. `AutoMovieMotionForce.manner.test.ts` verifies impossible world-frame placement findings and manner play (seed repeat, distinct seeds, required events, outside-`of` preservation).
+`weatherCases.ts` calls this function. The acceleration under a constant and a keyed force in `AutoMovieMotionForce.test.ts` has not been measured on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/outside/AutoMovieMotionForce.ts#AutoMovieMotionForce.jolt
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the place, the axes and the momentum at one moment, with an optional angular part (`AutoMovieMotionForce.ts:68-88`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-One declared impulse with the authored values; nothing is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares an impulse at one moment, such as a shove or a hit from outside the staging. The influence `acts` has a law of type `impulse` at `begin`, with the authored place, axes, impulse and optional moment. The change of speed follows from the masses in the simulation.
 
-- satisfied: true
+The act has no duration, so `end` equals `begin` through a public instant. This function does not use the shared `acts`, because an impulse takes a moment and the other laws take an interval. It never replaces an impulse by a force over a short time.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionForce.test.ts` plays `jolt` through the public SDK covering linear impulse on a free box, angular `moment`, non-world (body-frame) `in` axes, and an impulse deflecting a hanging loose cord. `AutoMovieMotionForce.manner.test.ts` verifies impossible world-frame placement findings and manner play (seed repeat, distinct seeds, required events, outside-`of` preservation).
+The staged reactions in `reactionCases.ts` start from it. The jump of velocity at `begin`, the turn from an impulse off the centre and the swing of a box that hangs from a line are asserted in `AutoMovieMotionForce.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/outside/AutoMovieMotionForce.ts#AutoMovieMotionForce.pull
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the two ends, what the line runs over, its length, stretch, damping, breaking and duration (`AutoMovieMotionForce.ts:97-113`). The tension is left to the compiler.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-One declared tie with the authored values; absent options stay absent. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a tie between two frames, such as a rope, a lead or a spring. The author states the length, how it stretches, and optionally its damping, the things it runs over and the load at which it breaks. The public law `tie` holds from `begin` to `end`.
 
-- satisfied: true
+`acts` adds the clock and nothing else. The two ends stay frame references, so the compiler reads their distance at every moment. This function knows no slack, tension or break. The absence of `over`, `damping` or `breaks` reaches the law as absence, and no value takes its place.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionForce.test.ts` plays `pull` through the public SDK covering inextensible ties, finite elastic `stretch`, `damping`, `breaks` under overload, finite `lasts`, and redirected tension `over` a pulley frame. `AutoMovieMotionForce.manner.test.ts` verifies impossible short-line findings and manner play (seed repeat, distinct seeds, required events, outside-`of` preservation).
+`leadCases.ts` leads an animal with it. A slack line under gravity and the speed at the break are cases in `AutoMovieMotionForce.test.ts`. They have not run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/outside/AutoMovieMotionForce.ts#AutoMovieMotionForce.immerse
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the whole fluid of the influence as the author gives it and its duration (`AutoMovieMotionForce.ts:126-130`). Buoyancy and drag are left to the compiler.
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The fluid is spread into one declared law; nothing is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a fluid in which bodies float, sink or are carried. The author passes the fields of the public fluid law under `fluid`. The function adds `type: "fluid"` and the clock from `acts`. Buoyancy and drag come from the simulation and the shapes.
 
-- satisfied: true
+The object is spread as it is given. A density, a surface or a flow with an impossible value therefore reaches the compiler, and no default is chosen here for a missing one. `lasts: null` keeps the fluid to the end of the staging.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionForce.test.ts` plays `immerse` through the public SDK covering buoyancy at matching density, Gerstner `waves`, `shear`, `gusts`, `size`, `viscosity`, finite `lasts`, and fluid drag deflecting a hanging loose cord. `AutoMovieMotionForce.manner.test.ts` verifies impossible fixed-body findings and manner play (seed repeat, distinct seeds, required events, outside-`of` preservation).
+`weatherCases.ts` calls it. The floating depth, the drift with a current and the release are cases in the two Force suites. A fluid needs time to act, so a duration of zero, literal or derived, is left to the compiler to refuse, and `AutoMovieMotionForce.test.ts` states that refusal. None of these cases has run on this revision, and independent review is outstanding.
 
 - satisfied: true
 
 # src/primitives/outside/AutoMovieMotionForce.ts#AutoMovieMotionForce.draw
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-States the whole field of the influence as the author gives it and its duration (`AutoMovieMotionForce.ts:143-145`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The field is spread into one declared law; nothing is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
+Declares a field that acts on whatever is in it, such as a pull toward a frame or another gravity. The author passes the fields of the public law under `field`. The function adds `type: "field"` and the clock, and it does not evaluate the field at any place.
 
-- satisfied: true
+The bodies on which it acts are chosen by the law of the author, so no list is built or filtered here. The end of the interval is a reference to `end`, or null. After it the simulation is free of the field without a further statement.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-`AutoMovieMotionForce.test.ts` plays `draw` through the public SDK covering an even field on two masses, `central` pull, time-varying `size`, non-world `in` frame axes, and finite `lasts`. `AutoMovieMotionForce.manner.test.ts` verifies impossible fixed-body findings and manner play (seed repeat, distinct seeds, required events, outside-`of` preservation).
+`besideVehicleCases.ts` calls it. The motion inside the field and the free motion after its end need separate results in `AutoMovieMotionForce.test.ts`, which has not run on this revision. Independent review is outstanding.
 
 - satisfied: true

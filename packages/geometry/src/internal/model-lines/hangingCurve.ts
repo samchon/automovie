@@ -30,8 +30,9 @@ export function hangingCurve(
     const cosh: number = (pos + neg) / 2;
     const now: number = sinh / x;
     const change: number = (now - ratio) * x / (cosh - now);
-    if (Math.abs(change) <= stop * x) break;
+    // The last step costs no reading and leaves only the square of what it changes.
     x -= change;
+    if (Math.abs(change) <= stop * x) break;
   }
   return x;
 }

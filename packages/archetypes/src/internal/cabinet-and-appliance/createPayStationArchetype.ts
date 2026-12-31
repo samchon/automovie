@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
+import type { AutoMovieArchetypePayStation } from "../models/architecture/structure/AutoMovieArchetypePayStation";
+import { scaled } from "../authored-measures/scaled";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
@@ -54,9 +56,9 @@ export function createPayStationArchetype(
   const cabinet = declareServiceCabinet(colors.cabinet, density);
   const buttons = BUTTONS.map((id) => ({ id, ...build.buttons[id] }));
   const slots = SLOTS.map((id) => ({ id, ...build.slots[id] }));
-  const face: number = head.depth / 2;
+  const face = scaled<Dimension>(0.5, head.depth);
   const middle = (y: number) =>
-    sum<Dimension>(quantity("height"), spacer + head.height / 2 + y);
+    sum<Dimension>(quantity("height"), sum<Dimension>(sum<Dimension>(spacer, scaled<Dimension>(0.5, head.height)), y));
   const out = { x: 0, y: 0, z: 1 } as const;
   return {
     type: "model",
@@ -83,7 +85,7 @@ export function createPayStationArchetype(
             type: "box",
             width: head.width,
             height: head.height,
-            depth: head.depth - pocket,
+            depth: difference<Dimension>(head.depth, pocket),
           },
           color: colors.cabinet,
         },
@@ -105,7 +107,7 @@ export function createPayStationArchetype(
             type: "box",
             width: display.width,
             height: display.height,
-            depth: pocket - display.recess,
+            depth: difference<Dimension>(pocket, display.recess),
           },
           color: colors.display,
         },
@@ -118,7 +120,7 @@ export function createPayStationArchetype(
               from: { part: null, offset: { x, y: middle(y), z: face } },
               to: {
                 part: null,
-                offset: { x, y: middle(y), z: face + button.proud },
+                offset: { x, y: middle(y), z: sum(face, button.proud) },
               },
             },
             color: colors.button,
@@ -129,11 +131,11 @@ export function createPayStationArchetype(
     connections: [
       ...cabinet.connections,
       placeAt<Dimension>("spacer", { y: quantity("height") }, { y: "min" }),
-      placeAt<Dimension>("head", { y: middle(0), z: -face }, { z: "min" }),
+      placeAt<Dimension>("head", { y: middle(0), z: scaled(-1, face) }, { z: "min" }),
       placeAt<Dimension>("head-front", { y: middle(0), z: face }, { z: "max" }),
       placeAt<Dimension>(
         "display",
-        { x: display.x, y: middle(display.y), z: face - display.recess },
+        { x: display.x, y: middle(display.y), z: difference(face, display.recess) },
         { z: "max" },
       ),
     ],
@@ -151,7 +153,7 @@ export function createPayStationArchetype(
         label: "button",
         at: {
           part: null,
-          offset: { x, y: middle(y), z: face + button.proud },
+          offset: { x, y: middle(y), z: sum(face, button.proud) },
           facing: { out },
         },
         travel: button.travel,

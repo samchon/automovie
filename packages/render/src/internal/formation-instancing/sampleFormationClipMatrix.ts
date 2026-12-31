@@ -24,11 +24,25 @@ export function sampleFormationClipMatrix(
       `Formation cycle part ${part} is outside 0..${cycle.names.length - 1}.`,
     );
   const { samples, once }: IAutoMovieRenderFormationClipTake = take;
-  const scaled: number = once
-    ? Math.min(Math.max(position, 0), 1) * (samples - 1)
-    : (position - Math.floor(position)) * samples;
-  const first: number = Math.floor(scaled);
-  const blend: number = scaled - first;
+  let first: number;
+  let blend: number;
+  if (once) {
+    const scaled: number = Math.min(Math.max(position, 0), 1) * (samples - 1);
+    first = Math.min(Math.floor(scaled), samples - 1);
+    blend = scaled - first;
+  } else {
+    // `position - Math.floor(position)` can round to `1` for tiny negative
+    // values such as `-Number.EPSILON / 4`; wrap `scaled >= samples` back to 0.
+    const wrapped: number = position - Math.floor(position);
+    const scaled: number = wrapped * samples;
+    if (scaled >= samples) {
+      first = 0;
+      blend = 0;
+    } else {
+      first = Math.floor(scaled);
+      blend = scaled - first;
+    }
+  }
   const second: number = once
     ? Math.min(first + 1, samples - 1)
     : (first + 1) % samples;

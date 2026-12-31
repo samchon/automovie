@@ -32,6 +32,12 @@ export namespace AutoMovieKinematicsLoadReading {
       second: number,
       side: AutoMovieCompilerSide,
     ) => readonly (Load | null)[];
+
+    /**
+     * Search a bound as in {@link over}. A subinterval of a proved standing span
+     * reuses its force. A moving span still checks each side and drawn frame and bounds the time between them.
+     */
+    readonly over: (query: Pick<IOverProps, "relation" | "interval" | "most">) => IOver;
   }
 
   /** What is read. */
@@ -69,6 +75,14 @@ export namespace AutoMovieKinematicsLoadReading {
 
     /** What is missing to know its force up to there, or `null`. */
     readonly missing: string | null;
+
+    /**
+     * The time before the crossing, or before the end of what was asked, in which no bound proves the force.
+     *
+     * An earlier and shorter crossing can lie in it between two readings. It is absent where a bound holds at
+     * every second, and where something is missing.
+     */
+    readonly unproved?: IAutoMovieMotionInterval;
   }
 
   /** What one relation bears at the second. */
@@ -121,7 +135,8 @@ export namespace AutoMovieKinematicsLoadReading {
    *
    * It is read on both sides of each interior motion cut, between cuts and at drawn
    * frames. A crossing is narrowed to the time tolerance or two adjacent representable
-   * seconds. An excursion between readings can go unseen.
+   * seconds. Between these readings the whole load is bounded from the curves of the motion, where the
+   * relation alone bears it. The rest of the time is told as `unproved`.
    */
   export function over(props: IOverProps): IOver {
     return findLoadOver(props);

@@ -94,7 +94,7 @@ export namespace IAutoMovieHeightRule {
   /**
    * Evaluate a relief cut and filled around level or evenly sloping beds.
    *
-   * A bed keeps its own height. Away from every bed the ground climbs or falls
+   * Before border blending a bed keeps its own height. Away from every bed the ground climbs or falls
    * from them at their rates until it meets the relief: the lowest cut where the
    * relief is higher, the highest fill where it is lower.
    */
@@ -106,10 +106,17 @@ export namespace IAutoMovieHeightRule {
     extent: IExtent;
 
     /** The ground before any grading. */
-    relief: IPlane | INoise;
+    relief: IPlane | INoise | IShaped;
 
     /** The graded beds. Two of them never ask for different heights. */
     beds: IBed[];
+
+    /**
+     * World-space edge profiles blended as one set of shaped lines after
+     * relief, noise and beds. The first exact hit in declaration order wins.
+     * Outside their falloff widths, or when omitted or empty, grading stands.
+     */
+    readonly borderBlends?: readonly IShapedLine[];
 
     /**
      * Greatest height in metres between this rule and a mesh drawn from it.
@@ -231,6 +238,42 @@ export namespace IAutoMovieHeightRule {
      * @exclusiveMinimum 0
      */
     fill: number;
+  }
+
+  /** One world-space height line shaping a ridge, rim, cone or profile. */
+  export interface IShapedLine {
+    /** Ordered world XZ vertices, metres. */
+    readonly points: readonly IBedCorner[];
+    /** Target world Y elevation at each vertex (same length as {@link points}), metres. */
+    readonly heights: readonly number[];
+    /** Closes the last vertex back to the first when `true`. */
+    readonly closed?: boolean;
+    /** Horizontal blend distance from the line into surrounding relief, metres. */
+    readonly falloffWidth: number;
+  }
+
+  /** World-space regular grid of target elevations. */
+  export interface IShapedGrid {
+    readonly originX: number;
+    readonly originZ: number;
+    readonly along?: IBedCorner;
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+    readonly cols: number;
+    readonly rows: number;
+    readonly heights: readonly number[];
+  }
+
+  /** Authored relief combining a base plane, optional height lines/grid and optional noise in stated order. */
+  export interface IShaped {
+    readonly kind: "shaped";
+    readonly base: IPlane;
+    readonly lines?: readonly IShapedLine[];
+    readonly grid?: IShapedGrid;
+    readonly noise?: INoise;
+    readonly order: "shapes-then-noise" | "noise-then-shapes";
   }
 
   /** A corner of a bed. */

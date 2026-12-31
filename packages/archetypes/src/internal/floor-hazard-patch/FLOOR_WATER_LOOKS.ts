@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import type { AutoMovieArchetypeFloorHazardPatch } from "../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 
 /** The look of each water where the author states none. Authored. */
 export const FLOOR_WATER_LOOKS: Readonly<

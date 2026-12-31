@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
@@ -6,6 +7,7 @@ import type {
 import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import { ballOfSwing } from "../motion-measuring/ballOfSwing";
 import { keepSwing } from "./keepSwing";
 import { prescribedAt } from "./prescribedAt";
@@ -19,6 +21,8 @@ import { prescribedAt } from "./prescribedAt";
  *
  * @param corrections What solves have laid on the joints. It is in `pieces` already.
  * @param stopped Receives the curves before the rest where a later correction will be added.
+ * @param tell Receives for the first number of a swing the time in which the way along its border was compared at
+ * single seconds alone.
  */
 export function keepSwings(
   timed: ITimed,
@@ -27,6 +31,10 @@ export function keepSwings(
   stopped: (
     body: number,
     curves: ReadonlyMap<number, IAutoMovieStagedCurve>,
+  ) => void,
+  tell?: (
+    body: number,
+    unproved: ReadonlyMap<number, IAutoMovieMotionInterval>,
   ) => void,
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging } = timed;
@@ -37,6 +45,7 @@ export function keepSwings(
     if (interval.start >= interval.end) return one;
     let coordinates: (IAutoMovieStagedCurve | null)[] | undefined;
     const before: Map<number, IAutoMovieStagedCurve> = new Map();
+    const unproved: Map<number, IAutoMovieMotionInterval> = new Map();
     for (const [x, { motion }] of rig.coordinates.entries()) {
       const y: number = x + 1;
       if (
@@ -53,6 +62,7 @@ export function keepSwings(
       ) =>
         other.body === one.body && other.interval.start <= second && second <= other.interval.end &&
         (other.coordinates[x] !== null || other.coordinates[y] !== null));
+      const spans: IAutoMovieMotionInterval[] = [];
       const kept: ReturnType<typeof keepSwing> = keepSwing(
         ballOfSwing(rig, x),
         { x: rig.coordinates[x]!, y: rig.coordinates[y]! },
@@ -61,8 +71,17 @@ export function keepSwings(
         AutoMovieKinematicsCoordinateTolerance.allowance({ rig, coordinate: x, tolerance }),
         SLACK,
         tolerance.time,
+        (start: number, end: number): void => {
+          spans.push({ start, end });
+        },
+        requestedInstants(timed.passes),
       );
       if (kept === null) continue;
+      if (spans.length > 0)
+        unproved.set(x, {
+          start: Math.min(...spans.map(({ start }) => start)),
+          end: Math.max(...spans.map(({ end }) => end)),
+        });
       coordinates ??= [...one.coordinates];
       kept.forEach((curve, slot) => {
         coordinates![x + slot] = curve;
@@ -71,6 +90,7 @@ export function keepSwings(
     }
     if (coordinates === undefined) return one;
     stopped(one.body, before);
+    if (unproved.size > 0) tell?.(one.body, unproved);
     return { ...one, coordinates };
   });
 }

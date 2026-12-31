@@ -32,6 +32,71 @@ function vessel(stated: IAutoMovieRigMass | null): IAutoMovieResolvedRig {
 describe("What the links weigh with their contents", (): void => {
   const rested: readonly IAutoMovieRigMass[] = [mass(2, 0.05)];
 
+  test("deduplicates shared coordinate reads across filled links and restores masses after edits", (): void => {
+    const sample = vessel(rested[0]);
+    for (const count of [4, 8]) {
+      let readCalls: number = 0;
+      const links = Array.from({ length: count }, (_, k) => ({ ...sample.rig.links[0], id: String(k) }));
+      const rig = {
+        ...sample,
+        rig: { ...sample.rig, links },
+        links: links.map(({ id }) => ({ ...sample.links[0], id })),
+      };
+      const masses = links.map(() => rested[0]);
+      let value: number = 0.5;
+      const initial = fillMasses(rig, masses, () => value);
+      for (const next of [-0.5, 0.25, 0.5]) {
+        value = next;
+        readCalls = 0;
+        const measured = fillMasses(rig, masses, () => {
+          ++readCalls;
+          return value;
+        });
+        assert.equal(readCalls, 1);
+        const fresh = fillMasses(structuredClone(rig), structuredClone(masses), () => value);
+        assert.deepEqual(measured, fresh);
+        if (next === 0.5) assert.deepEqual(measured, initial);
+      }
+    }
+  });
+
+  test("filled links share one coordinate index and keep the first channel of each name", (): void => {
+    const sample = vessel(rested[0]);
+    for (const count of [4, 8]) {
+      let visits = 0;
+      const links = Array.from({ length: count }, (_, k) => ({ ...sample.rig.links[0], id: String(k) }));
+      const coordinates = links.map(() => ({ ...sample.coordinates[0], get of() {
+        ++visits;
+        return "filling";
+      } }));
+      const rig = { ...sample, rig: { ...sample.rig, links }, coordinates,
+        links: links.map(({ id }) => ({ ...sample.links[0], id })) };
+      const masses = links.map(() => rested[0]);
+      const full = fillMasses(rig, masses, (index) => index === 0 ? 0.5 : -0.5);
+      assert.ok(full.every(({ mass }) => mass === 3));
+      assert.equal(visits, count);
+      visits = 0;
+      const fixed = links.map((link) => ({ ...link, contents: link.contents?.map((room) => ({ ...room, channels: [] })) ?? [] }));
+      assert.deepEqual(fillMasses({ ...rig, rig: { ...rig.rig, links: fixed } }, masses, () => 0), masses);
+      assert.equal(visits, 0);
+    }
+  });
+
+  test("an unchanged fill reads no rows and preserves the stated mass exactly", () => {
+    const rig = vessel(rested[0]);
+    const link = rig.rig.links[0]!;
+    const room = link.contents![0]!;
+    let reads = 0;
+    const measured = { ...room, get rows() { ++reads; return room.rows; } };
+    const tracked = { ...rig, rig: { ...rig.rig, links: [{ ...link, contents: [measured] }] } };
+    const still = fillMasses(tracked, rested, () => 0);
+    assert.equal(reads, 0);
+    assert.deepEqual(still, rested);
+    assert.equal(fillMasses(tracked, rested, () => 0.5)[0]!.mass, 3);
+    assert.ok(reads > 0);
+    assert.deepEqual(fillMasses(tracked, rested, () => 0), rested);
+  });
+
   test("weighs a vessel by the share that is full", (): void => {
     const [still] = fillMasses(vessel(rested[0]), rested, () => 0);
     assert.ok(nclose(still.mass, 2, 1e-9), "at rest");
@@ -107,6 +172,28 @@ describe("What the links weigh with their contents", (): void => {
     const [scaledFrame, scaledTank] = fillMasses(scaled.rig, scaled.masses, () => 0.5);
     assert.equal(baseFrame, base.masses[0]);
     assert.equal(scaledFrame, scaled.masses[0]);
+    // Absolute parallel-axis check at base scale (share rises 0.25 -> 0.75: adds +0.5 of full contents):
+    // m1=4 at (0.1, 0.2, -0.05) + m2=3 at (0.3, -0.1, 0.2) -> M=7, C=(1.3/7, 0.5/7, 0.4/7).
+    const m1: number = 4;
+    const m2: number = 3;
+    const mTot: number = m1 + m2;
+    const cx: number = (m1 * 0.1 + m2 * 0.3) / mTot;
+    const cy: number = (m1 * 0.2 + m2 * -0.1) / mTot;
+    const cz: number = (m1 * -0.05 + m2 * 0.2) / mTot;
+    const [d1x, d1y, d1z] = [0.1 - cx, 0.2 - cy, -0.05 - cz];
+    const [d2x, d2y, d2z] = [0.3 - cx, -0.1 - cy, 0.2 - cz];
+    const expIx: number = 0.2 + 0.25 + m1 * (d1y * d1y + d1z * d1z) + m2 * (d2y * d2y + d2z * d2z);
+    const expIy: number = 0.3 + 0.2 + m1 * (d1z * d1z + d1x * d1x) + m2 * (d2z * d2z + d2x * d2x);
+    const expIz: number = 0.25 + 0.3 + m1 * (d1x * d1x + d1y * d1y) + m2 * (d2x * d2x + d2y * d2y);
+    const expPx: number = 0.02 - 0.015 - m1 * (d1y * d1z) - m2 * (d2y * d2z);
+    assert.ok(nclose(baseTank!.mass, mTot, 1e-12));
+    assert.ok(nclose(baseTank!.centre.x, cx, 1e-12));
+    assert.ok(nclose(baseTank!.centre.y, cy, 1e-12));
+    assert.ok(nclose(baseTank!.centre.z, cz, 1e-12));
+    assert.ok(nclose(baseTank!.moments.x, expIx, 1e-12));
+    assert.ok(nclose(baseTank!.moments.y, expIy, 1e-12));
+    assert.ok(nclose(baseTank!.moments.z, expIz, 1e-12));
+    assert.ok(nclose(baseTank!.products.x, expPx, 1e-12));
     assert.ok(nclose(scaledTank!.mass / baseTank!.mass, sM, 1e-12));
     assert.ok(nclose(scaledTank!.centre.x / baseTank!.centre.x, sL, 1e-12));
     assert.ok(nclose(scaledTank!.centre.z / baseTank!.centre.z, sL, 1e-12));

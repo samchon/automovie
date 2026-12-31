@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDisjointSetOperations as DisjointSet } from "@automovie/geometry";
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 
 import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCurl } from "./ILooseCurl";
@@ -16,7 +16,7 @@ export function listGripped(
   count: number,
 ): ReadonlySet<number> {
   if (clamps.length === 0) return new Set();
-  const labels: readonly number[] = DisjointSet.labelDisjointSet(
+  const labels: readonly number[] = AutoMovieGeometryDisjointSetOperations.labelDisjointSet(
     count,
     curls.flatMap(
       ({ pieces: [a, b], twist }): readonly [number, number][] => (twist > 0

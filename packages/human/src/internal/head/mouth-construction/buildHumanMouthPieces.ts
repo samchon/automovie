@@ -1,5 +1,6 @@
-import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
@@ -9,6 +10,7 @@ import type {
 import type { IHumanSkinPiece } from "../../skin-rig/IHumanSkinPiece";
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import { checkHumanTuskSpace } from "./checkHumanTuskSpace";
+import { meshClosedLoftSketch } from "./meshClosedLoftSketch";
 import { meshHumanCrowns } from "./meshHumanCrowns";
 import { reflectHumanTooth } from "./reflectHumanTooth";
 import { sketchHumanGum } from "./sketchHumanGum";
@@ -59,6 +61,15 @@ export function buildHumanMouthPieces(
       positions: [],
       indices: [],
     };
+    // Keep just the spans already written to the jaw. Each opposite
+    // crown can reuse its partner without retaining a second mesh.
+    const placed = new Map<string, {
+      tooth: IAutoMovieHumanToothPlacement;
+      left: boolean;
+      first: number;
+      end: number;
+      indices: Uint32Array;
+    }>();
     for (const tooth of row) {
       if (tooth.crown.missing) continue;
       const tusk = replacements?.get(tooth.name);
@@ -75,7 +86,21 @@ export function buildHumanMouthPieces(
         }
       }
       const left: boolean = tooth.side === "left";
-      append(crowns, meshOf(left ? reflectHumanTooth(tooth) : tooth), left);
+      const right = left ? reflectHumanTooth(tooth) : tooth;
+      const pair = placed.get(right.name);
+      if (pair && pair.left !== left && samePlacement(pair.tooth, right)) {
+        const { positions } = crowns;
+        const base = positions.length / 3;
+        for (let i = pair.first; i < pair.end; i += 3)
+          positions.push(positions[i]!, positions[i + 1]!, -positions[i + 2]!);
+        appendFaces(crowns.indices, base, pair.indices, left);
+        placed.delete(right.name);
+      } else {
+        const mesh = meshOf(right);
+        const first = crowns.positions.length;
+        append(crowns, mesh, left);
+        placed.set(right.name, { tooth: right, left, first, end: crowns.positions.length, indices: mesh.indices });
+      }
     }
     return [
       crowns,
@@ -111,6 +136,19 @@ export function buildHumanMouthPieces(
   return pieces;
 }
 
+/** Compare the inputs of the crown loft in the same right-hand frame. */
+function samePlacement(a: IAutoMovieHumanToothPlacement, b: IAutoMovieHumanToothPlacement): boolean {
+  const x = a.crown;
+  const y = b.crown;
+  return x.kind === y.kind && x.width === y.width && x.height === y.height &&
+    x.depth === y.depth && x.neck === y.neck && x.wear === y.wear && x.recession === y.recession &&
+    samePoint(a.neck, b.neck) && samePoint(a.axis, b.axis) && samePoint(a.out, b.out) && samePoint(a.along, b.along);
+}
+
+function samePoint(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): boolean {
+  return Object.is(a[0], b[0]) && Object.is(a[1], b[1]) && Object.is(a[2], b[2]);
+}
+
 interface IHumanMouthPiece extends IHumanSkinPiece {
   positions: number[];
   indices: number[];
@@ -121,15 +159,7 @@ function loft(
   sketch: AutoMovieGeometryLoftAssembly.ISketch,
 ): IHumanMouthPiece {
   const piece: IHumanMouthPiece = { ...carried, positions: [], indices: [] };
-  append(
-    piece,
-    AutoMovieGeometryLoftAssembly.mesh({
-      type: "part",
-      name: carried.name,
-      sketch,
-    }),
-    false,
-  );
+  append(piece, meshClosedLoftSketch(sketch), false);
   return piece;
 }
 
@@ -142,9 +172,13 @@ function append(
     piece.positions.push(
       positions[i]! / 1000, positions[i + 1]! / 1000, (reflected ? -1 : 1) * positions[i + 2]! / 1000,
     );
+  appendFaces(piece.indices, base, indices, reflected);
+}
+
+function appendFaces(target: number[], base: number, indices: Uint32Array, reflected: boolean): void {
+  const [b, c]: [number, number] = reflected ? [2, 1] : [1, 2];
   for (let i: number = 0; i < indices.length; i += 3) {
-    const [b, c]: [number, number] = reflected ? [2, 1] : [1, 2];
-    piece.indices.push(
+    target.push(
       base + indices[i]!,
       base + indices[i + b]!,
       base + indices[i + c]!,

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
+import type { AutoMovieArchetypeTableware } from "../models/props/household/AutoMovieArchetypeTableware";
 
 /** White porcelain. */
 const PORCELAIN = {

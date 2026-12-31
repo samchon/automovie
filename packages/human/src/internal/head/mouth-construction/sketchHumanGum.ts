@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySolidVector,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type {
@@ -39,7 +39,7 @@ export function sketchHumanGum(
     half: number, crest: number, bare: number, outline: readonly AutoMovieVector2Tuple[],
   ): AutoMovieVector3Tuple[] => outline.map(
     ([outward, rise]): AutoMovieVector3Tuple =>
-      V.combine([
+      AutoMovieGeometrySolidVector.combine([
         [1, origin],
         [outward * half, out],
         [
@@ -54,7 +54,7 @@ export function sketchHumanGum(
     tooth: IAutoMovieHumanToothPlacement,
     sign: 1 | -1,
   ): AutoMovieVector3Tuple =>
-    V.add(tooth.neck, V.scale(tooth.along, (sign * tooth.crown.width) / 2));
+    AutoMovieGeometrySolidVector.add(tooth.neck, AutoMovieGeometrySolidVector.scale(tooth.along, (sign * tooth.crown.width) / 2));
   const half = ({ crown }: IAutoMovieHumanToothPlacement): number => crown.depth / 2 +
     gum.thickness;
 
@@ -63,9 +63,9 @@ export function sketchHumanGum(
   const contact = (
     a: IAutoMovieHumanToothPlacement, b: IAutoMovieHumanToothPlacement, from: 1 | -1,
   ): AutoMovieVector3Tuple[] => row(
-    V.scale(V.add(side(a, from), side(b, -1)), 0.5),
-    V.unit(V.add(a.out, b.out))!,
-    V.unit(V.add(a.axis, b.axis))!,
+    AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.add(side(a, from), side(b, -1)), 0.5),
+    AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.add(a.out, b.out))!,
+    AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.add(a.axis, b.axis))!,
     (half(a) + half(b)) / 2,
     a.crown.missing || b.crown.missing
       ? MARGIN
@@ -103,7 +103,7 @@ export function sketchHumanGum(
       ];
     },
   );
-  const close = (last: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple => V.combine(
+  const close = (last: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.combine(
     [
       [1, side(last, 1)],
       [BEHIND, last.along],

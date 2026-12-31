@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
-import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeFireRing } from "../models/nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 
 /** The color of every part, by its name. */
 const colorsOf = (

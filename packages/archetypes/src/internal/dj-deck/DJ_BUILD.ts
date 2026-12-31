@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
+import type { AutoMovieArchetypeDjDeck } from "../models/music/AutoMovieArchetypeDjDeck";
 
 /** The build of a console. The sizes are estimates that an author can state over. */
 export const DJ_BUILD: AutoMovieArchetypeDjDeck.IBuild = {

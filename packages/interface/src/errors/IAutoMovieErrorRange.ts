@@ -15,6 +15,9 @@ export interface IAutoMovieErrorRange {
   /** Whether only whole numbers are feasible. */
   readonly whole?: boolean;
 
+  /** Positive divisor required of each feasible whole count, when specified. */
+  readonly multipleOf?: number;
+
   /** Excluded finite bounds. Both bounds are included when absent. */
   readonly open?: "minimum" | "maximum" | "both";
 }

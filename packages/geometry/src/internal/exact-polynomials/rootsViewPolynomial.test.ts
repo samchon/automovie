@@ -42,4 +42,43 @@ describe("rootsViewPolynomial", () => {
     for (const [k, root] of roots.entries())
       assert.ok(Math.abs(root - (1 - Math.cos(((2 * k + 1) * Math.PI) / 24)) / 2) <= 1e-7);
   });
+
+  test("certifies near-tangency root counts exactly across degrees 2, 6 and 12 (#8011)", () => {
+    const eps: number = Math.pow(2, -48);
+    const multiplyByOnePlusPower = (
+      poly: readonly number[],
+      power: number,
+    ): number[] => {
+      const out: number[] = new Array<number>(poly.length + power).fill(0);
+      for (let i: number = 0; i < poly.length; ++i) {
+        out[i]! += poly[i]!;
+        out[i + power]! += poly[i]!;
+      }
+      return out;
+    };
+    for (const extraPower of [0, 4, 10]) {
+      for (const [delta, expectedCount] of [
+        [eps, 0],
+        [0, 1],
+        [-eps, 2],
+      ] as const) {
+        const base: number[] = [0.25 + delta, -1, 1];
+        const poly: number[] =
+          extraPower === 0 ? base : multiplyByOnePlusPower(base, extraPower);
+        const roots: number[] = rootsViewPolynomial(poly);
+        assert.equal(
+          roots.length,
+          expectedCount,
+          `deg=${2 + extraPower} delta=${delta} got ${JSON.stringify(roots)}`,
+        );
+        if (expectedCount === 1) {
+          assert.ok(Math.abs(roots[0]! - 0.5) <= 1e-12);
+        } else if (expectedCount === 2) {
+          const halfGap: number = Math.pow(2, -24);
+          assert.ok(Math.abs(roots[0]! - (0.5 - halfGap)) <= 1e-12);
+          assert.ok(Math.abs(roots[1]! - (0.5 + halfGap)) <= 1e-12);
+        }
+      }
+    }
+  });
 });

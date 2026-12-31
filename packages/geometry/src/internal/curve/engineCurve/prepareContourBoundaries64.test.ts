@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { prepareContourBoundaries64 } from "./prepareContourBoundaries64";
+import { refineContourInteractions64 } from "./refineContourInteractions64";
 import type {
   IAutoMoviePrepareContourBoundaries64,
 } from "../../../geometry/curve/IAutoMoviePrepareContourBoundaries64";
@@ -110,6 +111,64 @@ describe("prepareContourBoundaries64", () => {
     assert.equal(entry.qualified, false);
     assert.equal(entry.diagnostics.length, 1);
     assert.match(entry.diagnostics[0]!, /^Source interaction arithmetic unresolved: .*; geometry retained; work observation incomplete$/);
+  });
+
+  test("searches the rings of a section once for both slabs that select them, and again after a change", () => {
+    let reads: number = 0;
+    // Only a search reads the coordinates of these points.
+    const watch = (ring: Ring): Ring => ({
+      ...ring,
+      points: ring.points.map((p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => new Proxy(p, {
+        get(target: AutoMovieVector3Tuple, key: string | symbol): unknown {
+          if (key === "0") ++reads;
+          return Reflect.get(target, key);
+        },
+      })),
+    });
+    const branched = (s: number): Ring[] => [0, 5, 10].map((x: number): Ring => watch(square(`${s}.${x}`, x)));
+    const slit = ([first]: Ring[]): void => {
+      if (first!.points.length === 4) first!.points.splice(1, 0, [0.5, 0, 0]);
+    };
+    /** The reads of one search. */
+    const cost = (selection: number[], cut: boolean): number => {
+      const section: Ring[] = branched(1);
+      if (cut) slit(section);
+      reads = 0;
+      refineContourInteractions64<Ring>(section, selection, (): undefined => undefined, (): void => {}, 0.25);
+      return reads;
+    };
+    // Every second section has three rings. The slab before it takes the first two, and the slab after it takes `next`.
+    const prepare = (branches: number, next: number[], cut: boolean): { reads: number; observations: number } => {
+      const rings: Ring[][] = Array.from({ length: 2 * branches + 1 }, (_: unknown, s: number): Ring[] =>
+        s % 2 === 0 ? [square(`${s}`, 0)] : branched(s));
+      const plans = rings.slice(1).map((_: Ring[], s: number) => ({
+        k: s + 1,
+        groups: [s % 2 === 0 ? { a: [0], b: [0, 1] } : { a: next, b: [0] }] as Group[],
+      }));
+      reads = 0;
+      const { observations } = prepareContourBoundaries64<Ring, Group>(
+        plans, rings, rings.map((_: Ring[], s: number): number => 5 * s),
+        (): undefined => undefined, (): void => {}, cut ? slit : (): void => {}, 0.25,
+      );
+      return { reads, observations: observations.length };
+    };
+    const once: number = cost([0, 1], false);
+    const again: number = cost([0, 1], true);
+    assert.ok(once > 0 && again > 0);
+    for (const branches of [1, 2]) {
+      const shared = prepare(branches, [0, 1], false);
+      assert.equal(shared.observations, 2 * branches);
+      assert.ok(shared.reads <= branches * once, `${shared.reads} reads, ${once} a search`);
+      // Another selection of the same section is another search.
+      const other = prepare(branches, [1, 2], false);
+      assert.equal(other.observations, 2 * branches);
+      assert.ok(other.reads > branches * once, `${other.reads} reads, ${once} a search`);
+      // A point that a slit adds to the first ring asks for one more search, which both slabs share again.
+      const changed = prepare(branches, [0, 1], true);
+      assert.equal(changed.observations, 4 * branches);
+      assert.ok(changed.reads > branches * once, `${changed.reads} reads, ${once} a search`);
+      assert.ok(changed.reads <= branches * (once + again), `${changed.reads} reads, ${once} and ${again} a search`);
+    }
   });
 
   test("skips untouched slabs on follow-up refinement passes (NM10)", () => {

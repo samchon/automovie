@@ -5,7 +5,9 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
+  IAutoMovieStagingReport,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsApproachLaying,
@@ -46,8 +48,12 @@ import {
   AutoMoviePhysicsWaySearch,
 } from "@automovie/physics";
 
+import type { IAutoMovieCompilerJobRequest } from "../../session";
+import { boundTrial } from "../job/boundTrial";
 import { equalValues } from "../records/equalValues";
 import { borrowSurfaces } from "./borrowSurfaces";
+import { measureFlightForces } from "./measureFlightForces";
+import { registerFitting } from "./registerFitting";
 import { registerSurfaces } from "./registerSurfaces";
 
 /**
@@ -65,12 +71,22 @@ import { registerSurfaces } from "./registerSurfaces";
  */
 export function registerPasses(
   records: IAutoMovieCompilerRecords,
+  currentTrial?: () => IAutoMovieCompilerJobRequest.ITrial | undefined,
 ): (
   context: IAutoMovieCompilerQueryContext,
 ) => AutoMovieKinematicsStepPlaying.IPasses {
   const surfaces: ReturnType<typeof registerSurfaces> = registerSurfaces(
     records,
   );
+  // The record belongs to the session. Select the observer only when its
+  // service actually runs, including a revalidation under a later request.
+  function measured<Input, Output>(
+    service: (props: Input, work?: IAutoMovieWorkObserver) => Output,
+  ): (props: Input) => Output {
+    return currentTrial
+      ? (props) => service(props, boundTrial(currentTrial(), "an engine calculation"))
+      : service;
+  }
   const keep = <Props, Value, Fallback>(
     name: string,
     service: (props: Props) => IAutoMovieStagingResult<Value, Fallback>,
@@ -117,7 +133,6 @@ export function registerPasses(
     {
       readonly rig: IAutoMovieRig;
       readonly prepared?: IAutoMovieResolvedRig;
-      readonly digest: string;
       readonly keep: readonly string[];
     },
     IAutoMovieResolvedRig,
@@ -126,7 +141,7 @@ export function registerPasses(
   >({
     name: "stagingCompilation.rig",
     settled: true,
-    key: ({ rig, digest, keep }) => (digest ? [digest, keep] : { rig, keep }),
+    key: ({ rig, prepared, keep }) => prepared ? [prepared, keep] : { rig, keep },
     compute: (_context, { rig, prepared, keep }) =>
       prepared
         ? AutoMovieKinematicsRigAdmission.project(prepared, keep)
@@ -134,16 +149,30 @@ export function registerPasses(
   });
 
   // Per-rig clearance solid BVH preparation shared across all stagings and sessions.
+  // A digest is a lookup hint. Keep declared and resolved limits with the
+  // ordered solids so a different admissible motion cannot alias this rig.
+  const rigKey = ({ digest, rig, links, coordinates, couplings }: IAutoMovieResolvedRig) => ({
+    digest,
+    declared: rig.links,
+    relations: rig.relations,
+    joints: rig.joints,
+    channels: rig.channels,
+    ties: rig.couplings,
+    links,
+    coordinates,
+    couplings,
+  });
+  type RigKey = ReturnType<typeof rigKey>;
   const prepareRigClearance = records.record<
-    IAutoMovieResolvedRig,
+    { readonly rig: IAutoMovieResolvedRig; readonly key: RigKey },
     AutoMovieKinematicsClearanceMeasuring.IPrepared,
     AutoMovieStagingFindingKind,
     AutoMovieKinematicsClearanceMeasuring.IPrepared
   >({
     name: "stagingCompilation.rigClearance",
     settled: true,
-    key: (rig) => rig.digest || rig,
-    compute: (_context, rig) =>
+    key: ({ key }) => key,
+    compute: (_context, { rig }) =>
       AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rig] }),
   });
 
@@ -152,7 +181,7 @@ export function registerPasses(
   // instead of re-encoding and re-cloning every BVH tree and solid core per pose.
   const prepareClearanceBodies = records.record<
     {
-      readonly rigs: readonly IAutoMovieResolvedRig[];
+      readonly keys: readonly RigKey[];
       readonly parts: readonly ClearancePart[];
     },
     AutoMoviePhysicsClearancePreparing.IPrepared,
@@ -161,7 +190,7 @@ export function registerPasses(
   >({
     name: "stagingCompilation.clearanceBodies",
     settled: true,
-    key: ({ rigs }) => rigs.map((rig) => rig.digest || rig),
+    key: ({ keys }) => keys,
     compute: (_context, { parts }) => ({
       success: true,
       value: AutoMoviePhysicsClearancePreparing.join({
@@ -174,17 +203,28 @@ export function registerPasses(
   // per immutable ordered rig selection so repeated `prepareClearance` calls across legs,
   // steps and pose rounds perform zero re-allocation, parent rebasing, or finding shifting.
   const prepareAssembledClearance = records.record<
-    readonly IAutoMovieResolvedRig[],
+    { readonly rigs: readonly IAutoMovieResolvedRig[]; readonly keys: readonly RigKey[] },
     AutoMovieKinematicsClearanceMeasuring.IPrepared,
     AutoMovieStagingFindingKind,
     AutoMovieKinematicsClearanceMeasuring.IPrepared
   >({
     name: "stagingCompilation.clearanceAssembly",
     settled: true,
-    key: (rigs) => rigs.map((rig) => rig.digest || rig),
-    compute: (context, rigs) => {
-      const parts = rigs.map((rig) => prepareRigClearance(context, rig));
-      const bodies = prepareClearanceBodies(context, { rigs, parts });
+    key: ({ keys }) => keys,
+    compute: (context, { rigs, keys }) => {
+      // Only the single-rig preparation is shared. Joining still needs every
+      // occurrence in order, including its offset and its shifted findings.
+      const prepared = new Map<string, { key: RigKey; part: ClearancePart }>();
+      const parts = rigs.map((rig, index) => {
+        const key = keys[index]!;
+        if (!key.digest) return prepareRigClearance(context, { rig, key });
+        const known = prepared.get(key.digest);
+        if (known && equalValues(known.key, key)) return known.part;
+        const part = prepareRigClearance(context, { rig, key });
+        if (!known) prepared.set(key.digest, { key, part });
+        return part;
+      });
+      const bodies = prepareClearanceBodies(context, { keys, parts });
       return AutoMovieKinematicsClearanceMeasuring.join({
         parts,
         bodies: bodies.value,
@@ -192,9 +232,12 @@ export function registerPasses(
     },
   });
 
-  const readStaging = keep("reading", AutoMovieKinematicsStagingReading.read);
+  const readStaging = keep("reading", (props: AutoMovieKinematicsStagingReading.IProps) => {
+    const debit = boundTrial(currentTrial?.(), "a staging reading")?.debit;
+    return AutoMovieKinematicsStagingReading.read(props, debit && (() => debit("occurrences")), debit);
+  });
   const findReads = keep("reads", AutoMovieKinematicsStatementReads.find);
-  const layWay = keep("way", AutoMovieKinematicsPathLaying.lay);
+  const layWay = keep("way", measured(AutoMovieKinematicsPathLaying.lay));
   const timeWay = keep("wayTiming", AutoMovieKinematicsPathTiming.time);
   const playWay = keep("wayPlayed", AutoMovieKinematicsPathPlaying.play);
   const solveTimes = keep("times", AutoMovieKinematicsMomentTimes.solve);
@@ -222,11 +265,23 @@ export function registerPasses(
   // nor a context from an earlier execution may enter that reading.
   type Question = Omit<AutoMovieKinematicsPoseSolve.IProps, "boundReach">;
   type Answer = ReturnType<typeof AutoMovieKinematicsPoseSolve.solve>;
+  // Kinematics numbers the bodies, statements and moments of a solve together.
+  // Keep that exact scope once, so each pose owns only its varying inputs and
+  // a reference to the detached scope. The store charges and releases both.
+  const poseScope = records.record<
+    IAutoMovieResolvedStaging, IAutoMovieResolvedStaging, AutoMovieStagingFindingKind, never
+  >({
+    name: "stagingCompilation.poseScope",
+    settled: true,
+    identity: (scope) => scope.staging.id,
+    compute: (_context, scope) => ({ success: true, value: scope }),
+  });
+  const solveOnce = measured(AutoMovieKinematicsPoseSolve.solve);
   const cold = (
     current: IAutoMovieCompilerQueryContext,
     input: Question,
   ): Answer =>
-    AutoMovieKinematicsPoseSolve.solve(staged(current, input));
+    solveOnce(staged(current, input));
   let solving = cold;
   const solvePose = records.record<
     { readonly unit: string; readonly props: Question },
@@ -256,7 +311,7 @@ export function registerPasses(
         boundReach !== undefined &&
         boundReach !== AutoMovieKinematicsReach.bound
       )
-        return context.service("stagingCompilation.pose", AutoMovieKinematicsPoseSolve.solve, staged(context, props));
+        return context.service("stagingCompilation.pose", solveOnce, staged(context, props));
       const outer = solving;
       try {
         solving = active ? cold : (current, owned) => {
@@ -267,12 +322,12 @@ export function registerPasses(
           const last = previous;
           previous = undefined;
           try {
-            const prepared = last && owned.rounds === 0 && last.original === props.staging &&
-                equalValues(last.owned, owned.staging)
+            const prepared = last && last.original === props.staging &&
+                equalValues(last.owned, owned.staging, true)
               ? last.prepared
               : current.service("stagingCompilation.poseSurfaces", prepare, owned.staging);
             const answer = loans.during(current, () =>
-              (solve ??= AutoMovieKinematicsPoseSolve.bind({ kept: true }))({ ...owned, staging: prepared }),
+              (solve ??= measured(AutoMovieKinematicsPoseSolve.bind({ kept: true })))({ ...owned, staging: prepared }),
             );
             if (answer.success)
               previous = { original: props.staging, owned: owned.staging, prepared };
@@ -281,27 +336,65 @@ export function registerPasses(
             active = false;
           }
         };
+        // Compare the detached snapshot, even for the same source object. A
+        // caller can change a typed array between two questions in one play.
+        input.staging = previous && equalValues(previous.owned, input.staging, true)
+          ? previous.owned
+          : poseScope(context, input.staging).value;
         return solvePose(context, { unit, props: input });
       } finally {
         solving = outer;
       }
     };
   }
-  const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
-  const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
-  const fly = keep("flight", AutoMoviePhysicsFlight.fly);
-  const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
-  const followLoose = keep("lag", AutoMoviePhysicsLooseFollowing.follow);
+  const layApproach = keep("approach", measured(AutoMovieKinematicsApproachLaying.lay));
+  const moveMass = keep("mass", measured(AutoMovieKinematicsMassMovement.move));
+  const measureClearances = measured(AutoMovieKinematicsClearanceMeasuring.measure);
+  const fly = measured(AutoMoviePhysicsFlight.fly);
+  const plainFlight = keep("flight", fly);
+  let fitting: ReturnType<typeof registerFitting> | undefined;
+  const simulate = measured(AutoMoviePhysicsLooseSimulation.simulate);
+  const simulateLoose = keep("loose", simulate);
+  const followLoose = keep("lag", measured(AutoMoviePhysicsLooseFollowing.follow));
+  const findWay = measured(AutoMoviePhysicsWaySearch.find);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
-  const reportStaging = keep(
-    "report",
-    AutoMovieKinematicsStagingReporting.report,
-    (context, props) => ({
-      ...staged(context, props),
-      motion: surfaces(context)(props.motion),
-    }),
-  );
+  // Keep the raw excursions with their report so the store accounts for
+  // them and an equal answer or a shared hit also supplies its own facts.
+  interface IMeasuredReport {
+    readonly report: IAutoMovieStagingReport;
+    readonly facts?: AutoMovieKinematicsStagingReporting.ICorrectionFacts;
+  }
+  const reportStaging = records.record<
+    { readonly unit: string; readonly props: Omit<AutoMovieKinematicsStagingReporting.IProps, "onCorrections"> },
+    IMeasuredReport,
+    AutoMovieStagingFindingKind,
+    null
+  >({
+    name: "stagingCompilation.report",
+    settled: true,
+    identity: ({ unit }) => unit,
+    compute: (context, { props }, before) => {
+      let captured: AutoMovieKinematicsStagingReporting.ICorrectionFacts | undefined;
+      const prior = before?.facts;
+      const answer = AutoMovieKinematicsStagingReporting.report({
+        ...staged(context, props),
+        motion: surfaces(context)(props.motion),
+        ...(props.previousCorrections === undefined && prior !== undefined
+          ? { previousCorrections: prior }
+          : {}),
+        onCorrections: (facts) => {
+          captured = facts;
+        },
+      }, boundTrial(currentTrial?.(), "a staging report"));
+      if (!answer.success) return { ...answer, value: null };
+      return {
+        ...answer,
+        value: { report: answer.value, ...(captured !== undefined && { facts: captured }) },
+      };
+    },
+  });
 
+  const check = measured(AutoMovieKinematicsBaseChecking.check);
   // Only looks in this particular execution can share a surface loan.
   // A later record must acquire its own lines and gaps on first use.
   const checkFor = (
@@ -313,26 +406,42 @@ export function registerPasses(
       staging: IAutoMovieResolvedStaging;
       requirements: AutoMovieKinematicsBaseChecking.IAnswers["requirements"];
     } | undefined;
+    let balanced: AutoMovieKinematicsBaseChecking.IAnswers["requirements"] | undefined;
     return (_unit, props) => {
       const known = previous?.source === props.staging ? previous : undefined;
       const staging = known?.staging ?? wrap(props.staging);
       // Retiming can replace the violations without replacing the requirement rows.
-      const last = props.last?.staging === props.staging &&
-        props.last.checked.answers.requirements === known?.requirements
-        ? { ...props.last, staging } : props.last;
-      const result = context.service("stagingCompilation.check", AutoMovieKinematicsBaseChecking.check, {
+      const own = (look: AutoMovieKinematicsBaseChecking.ILast, rows: typeof balanced): boolean =>
+        rows !== undefined && look.staging === props.staging && look.checked.answers.requirements === rows;
+      let last = props.last;
+      if (last && known && own(last, known.requirements))
+        last = {
+          ...last,
+          staging,
+          // A look that put the balance off names the one that read it last.
+          ...(last.supported && own(last.supported, balanced) && { supported: { ...last.supported, staging } }),
+        };
+      const result = context.service("stagingCompilation.check", check, {
         ...props,
         staging,
         last,
         ...(last && props.last && props.beside?.includes(props.last)
           ? { beside: props.beside.map((one) => one === props.last ? last : one) } : {}),
       });
-      if (result.success) previous = { source: props.staging, staging, requirements: result.value.answers.requirements };
+      if (result.success) {
+        const { requirements } = result.value.answers;
+        // Rows of another staging belong to another wrapped one.
+        if (props.skipSupports !== true) balanced = requirements;
+        else if (known === undefined) balanced = undefined;
+        previous = { source: props.staging, staging, requirements };
+      }
       return result;
     };
   };
 
   return (context) => {
+    const recordedFlight = plainFlight(context);
+    const recordedLoose = simulateLoose(context);
     const prepareContextSurfaces = surfaces(context);
     const wrapped: Map<object, object> = new Map();
     const wrapStage = <
@@ -347,7 +456,13 @@ export function registerPasses(
       }
       return known as Stage;
     };
+    const trial = currentTrial?.();
+    // A bounded trial ends the play at the charge it cannot pay, before a
+    // further attempt or draft begins. Observation leaves the play as it is.
+    const debit = boundTrial(trial, "a staging play")?.debit;
     return {
+      ...(debit && { debit }),
+      ...(trial && { onFallback: () => trial.dispatch("fallbacks") }),
       admitRig: (_unit, props) => {
         const stripped: IAutoMovieRig = stripLocation(props.rig);
         const canonical = admitCanonical(context, stripped);
@@ -365,7 +480,6 @@ export function registerPasses(
         return admitKeep(context, {
           rig: stripped,
           ...(isClean && { prepared: canonical.value }),
-          digest: isClean ? canonical.value.digest : "",
           keep: normalized,
         });
       },
@@ -383,20 +497,73 @@ export function registerPasses(
       solvePose: poseFor(context),
       layApproach: layApproach(context),
       moveMass: moveMass(context),
-      fly: fly(context),
-      simulateLoose: simulateLoose(context),
+      // The reader's read and release functions capture the laws and link
+      // trajectories. Its public bounds alone cannot identify those forces.
+      fly: (unit, props) => props.outside === null
+        ? recordedFlight(unit, props)
+        : context.service("stagingCompilation.flight", fly,
+            trial ? { ...props, outside: measureFlightForces(props.outside, trial) } : props),
+      fitLayer: (dressing, layer) =>
+        (fitting ??= registerFitting(records))(context, trial)(dressing, layer),
+      // A fitted support samples the current carrier on the solver's clock.
+      // Its targets cannot be identified by the sheet's neutral shape.
+      simulateLoose: (unit, props) => {
+        if (!props.supports?.length) return recordedLoose(unit, props);
+        if (!trial) return context.service("stagingCompilation.loose", simulate, props);
+        // Each support can retain its last target through the next read.
+        const held = new Map<number, () => void>();
+        const supports = props.supports.map((support, index): AutoMoviePhysicsLooseSimulation.ISupport => ({
+          ...support,
+          read(second, side) {
+            trial.debit("operations");
+            const row = support.read(second, side);
+            const drop = row && trial.hold(row.buffer);
+            held.get(index)?.();
+            if (row && drop) {
+              held.set(index, drop);
+              trial.debit("traversed", row.byteLength);
+              trial.debit("operations", row.length);
+            } else held.delete(index);
+            return row;
+          },
+        }));
+        try {
+          return context.service("stagingCompilation.loose", simulate, { ...props, supports });
+        } finally {
+          for (const release of held.values()) release();
+        }
+      },
       followLoose: followLoose(context),
-      prepareClearance: (_unit, { rigs }) =>
-        rigs.length === 0
-          ? AutoMovieKinematicsClearanceMeasuring.prepare({ rigs })
-          : prepareAssembledClearance(context, rigs),
+      prepareClearance: (_unit, { rigs }) => {
+        if (rigs.length === 0) return AutoMovieKinematicsClearanceMeasuring.prepare({ rigs });
+        if (rigs.length === 1) {
+          const rig = rigs[0]!;
+          return prepareRigClearance(context, { rig, key: rigKey(rig) });
+        }
+        return prepareAssembledClearance(context, { rigs, keys: rigs.map(rigKey) });
+      },
       // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing. Observers still see each run.
       measureClearances: (_unit, props) =>
-        context.service("stagingCompilation.clearances", AutoMovieKinematicsClearanceMeasuring.measure, props),
+        context.service("stagingCompilation.clearances", measureClearances, props),
       checkBase: checkFor(context, wrapStage),
       writeMotion: writeMotion(context),
-      reportStaging: reportStaging(context),
-      cutPhases: AutoMovieKinematicsPhaseCut.cut,
+      reportStaging: (unit, props) => {
+        const { onCorrections, ...plainProps } = props;
+        const answer = reportStaging(context, { unit, props: plainProps });
+        if (!answer.success) return answer;
+        const { report, facts } = answer.value;
+        if (facts !== undefined) onCorrections?.(facts);
+        return { ...answer, value: report };
+      },
+      cutPhases: debit
+        ? (props) => AutoMovieKinematicsPhaseCut.cut({
+            ...props,
+            onBoundary: () => {
+              debit("boundaries");
+              props.onBoundary?.();
+            },
+          })
+        : AutoMovieKinematicsPhaseCut.cut,
       readHolders: AutoMovieKinematicsHolderReading.read,
       orderStretches: AutoMovieKinematicsStretchOrder.bind(),
       orderSolve: AutoMovieKinematicsSolveOrder.order,
@@ -406,7 +573,7 @@ export function registerPasses(
       shapeStep: AutoMovieKinematicsEasedStep.shape,
       joinPoses: AutoMovieKinematicsPoseJoining.join,
       readClearances: AutoMovieKinematicsClearanceMeasuring.read,
-      findWay: AutoMoviePhysicsWaySearch.find,
+      findWay,
       foldMotion: AutoMovieKinematicsMotionFolding.fold,
       sweepTree: AutoMovieKinematicsTreeSweep.sweep,
       placeFrames: (props) => AutoMovieKinematicsFrameReading.place(wrapStage(props)),

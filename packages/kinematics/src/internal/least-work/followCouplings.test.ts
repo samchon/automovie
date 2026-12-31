@@ -11,10 +11,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsBaseLaying } from "../../services/AutoMovieKinematicsBaseLaying";
+import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import { drawRig } from "../test/drawRig";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { stageBases } from "../test/stageBases";
+import { followCouplings } from "./followCouplings";
 import { followRange } from "./followRange";
+import { prepareTablePieces } from "./prepareTablePieces";
 
 interface IChain {
   readonly reads: number;
@@ -25,6 +28,56 @@ interface IStart {
   readonly of: string;
   readonly value: number;
 }
+
+test.each([8, 16])("siblings share the moving leader's pieces across %i different tables", (count) => {
+  const couplings: IAutoMovieRigCouplingTable[] = Array.from({ length: count }, (_, i) => ({
+    type: "table", id: "law" + i, leader: { of: "j1" }, follower: { of: "j" + (i + 2) },
+    rows: [0, 3, 6, 8 + i / 8, 12].map((leader) => ({
+      leader, follower: leader * (leader - i) / 4,
+    })),
+  }));
+  const { staging } = stageBases([{
+    ...drawRig([-1, ...Array<number>(count + 1).fill(0)], (link) =>
+      link === 1 ? { range: { least: 0, most: 12 } } : {}), couplings,
+  }], [[]], [], 2);
+  const coefficients = Float64Array.of(0, 0, 36, -24, 12, 0, -36, 24);
+  let reads = 0;
+  const leader = {
+    kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1, 2),
+    get coefficients() { ++reads; return coefficients; },
+  };
+  const run = (selected: readonly IAutoMovieResolvedRig.ICoupling[]) => {
+    const body = staging.bodies[0]!;
+    return followCouplings({
+      ...staging, bodies: [{ ...body, rig: { ...body.rig, couplings: selected } }],
+    }, 0, { start: 0, end: 2 }, new Set([0]), {
+      coordinates: [leader, ...Array<null>(count).fill(null)], still: new Float64Array(count + 1),
+    });
+  };
+  const laws = staging.bodies[0]!.rig.couplings;
+  const together = run(laws);
+  const shared = reads;
+  reads = 0;
+  for (const [i, law] of laws.entries()) {
+    const alone = run([law]);
+    assert.ok(alone.coordinates[i + 1]);
+    assert.deepEqual(together.coordinates[i + 1], alone.coordinates[i + 1]);
+  }
+  assert.ok(reads >= 2 * count);
+  assert.ok(shared <= 2, String(shared));
+
+  const table = prepareTablePieces(listLedCoordinates(staging.bodies[0]!.rig));
+  assert.ok(table);
+  const first = table(0, leader, 0, 1)!;
+  const crossed = first.interior(3);
+  assert.equal(crossed.length, 1);
+  assert.equal(table(0, leader, 0, 1)!.interior(3), crossed);
+  assert.notDeepEqual(table(0, leader, 1, 1)!.interior(3), crossed);
+  assert.equal(table(0, leader, 0, 0.1)!.interior(3).length, 0);
+  const stationary = { ...leader, coefficients: new Float64Array(8) };
+  assert.equal(table(0, stationary, 0, 1)!.interior(3).length, 0);
+  assert.equal(table(1, leader, 0, 1), undefined);
+});
 
 test("a one-way tie takes its follower along forward and leaves it there on the way back", (): void => {
   const { carryTies, engageTies } = AutoMovieGeometryRigRoomOperations;

@@ -11,12 +11,14 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieGarmentWearer } from "../human";
 import type { IAutoMovieHumanProducts } from "../human/IAutoMovieHumanProducts";
+import type { IAutoMoviePartFrame } from "../part-model/IAutoMoviePartFrame";
 import type { IAutoMovieCombinePhysicalMassProperties } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieRigContents } from "../rig/IAutoMovieRigContents";
 import type { IAutoMovieRigEnd } from "../rig/IAutoMovieRigEnd";
+import type { IAutoMovieRigForm } from "../rig/IAutoMovieRigForm";
 import type { IAutoMovieRigJointMotion } from "../rig/IAutoMovieRigJointMotion";
 import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieRigSite } from "../rig/IAutoMovieRigSite";
@@ -26,10 +28,12 @@ import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
 import type { IAutoMovieHingeResistance } from "./IAutoMovieHingeResistance";
 import type { IAutoMovieMesh } from "./IAutoMovieMesh";
 import type { IAutoMovieModel } from "./IAutoMovieModel";
+import type { IAutoMovieModelFit } from "./IAutoMovieModelFit";
 import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor";
 import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
+import type { IAutoMovieModelRelation } from "./declaration/IAutoMovieModelRelation";
 import type { IAutoMovieModelRig } from "./declaration/IAutoMovieModelRig";
 import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubstance";
 
@@ -50,6 +54,15 @@ import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubs
  *     }
  */
 export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
+  /**
+   * Bound relations in occurrence and declaration order. Findings identify
+   * missed or unavailable samples. Samples give no interval proof.
+   */
+  readonly relations: readonly IAutoMovieModelRelation[];
+
+  /** Resolved allowances in the same order, with overlap findings at the sampled poses. */
+  readonly fits: readonly IAutoMovieModelFit[];
+
   /** Lossless mapping from authored features to published part and cell ids. */
   readonly features: readonly IAutoMovieModelProducts.IFeature[];
 
@@ -64,6 +77,12 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
 
   /** Named contact points and unit outward normals at rest in model space. */
   readonly contacts: readonly IAutoMovieModelProducts.IContact[];
+
+  /** Rolling contact surfaces by public band name in the assembled part model. */
+  readonly rollingBands: Readonly<Record<string, IAutoMovieModelProducts.IRollingBand>>;
+
+  /** Sets of parts that a hit can break off, empty for an intact model. */
+  readonly fractures: IAutoMovieCompiledModel["fractures"];
 
   /** Rest affordances in model space. */
   readonly affordances: readonly IAutoMovieModelPlace[];
@@ -120,6 +139,12 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
    */
   readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
 
+  /**
+   * Solids that a channel changes, by the link that carries them. `solids` holds them at
+   * rest, and a prepared reader takes them at the value that its state gives the channel.
+   */
+  readonly forms: readonly IAutoMovieModelProducts.IForm[];
+
   /** Qualified parts welded directly or transitively to the root. */
   readonly fixedParts: readonly string[];
 
@@ -138,17 +163,17 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Local endpoints. The reader resolves their spans at a pose. */
   readonly lines: IAutoMovieCompiledModel["spans"];
 
+  /** Compiled drawn-only webs anchored to moving links. The reader evaluates posed web meshes on demand (#8841). */
+  readonly webs: readonly IAutoMovieCompiledModel.IWeb[];
+
   /** Wind-loaded elastic beams by part. */
   readonly beams: IAutoMovieCompiledModel["stems"];
 
-  /**
-   * The neutral surface that clothes lie on. A generator whose bodies wear clothes gives it of
-   * each body, and a dressing that of its wearer.
-   */
-  readonly wearer: Omit<IAutoMovieGarmentWearer, "accepts">;
-  /** The wearer's drawn skin with what carries it through every pose. Refuse a wearer without bones. */
+  /** Carrier surface and landmarks at the requested stance, in the same frame. */
+  readonly wearer: IAutoMovieModelProducts.IWearer;
+  /** Weighted skin. A missing rig produces a finding and no skin binding. */
   readonly wearerSkin: IAutoMovieModelProducts.IWearerSkin;
-  /** Measure the neutral surface before cutting any layer. Refuse missing landmarks. */
+  /** Measure the neutral surface before cutting any layer. Report missing landmarks. */
   readonly garmentMeasurements: IAutoMovieGarmentMeasurements;
   readonly section: IAutoMovieGarmentSection;
   readonly cut: IAutoMovieGarmentCut;
@@ -156,6 +181,13 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   readonly layers: readonly IAutoMovieModelProducts.ILayer[];
   /** Bind neutral topology once. Measure coverage on the exact posed draw buffers. */
   readonly fit: IAutoMovieGarmentStretchFit;
+  /**
+   * Neutral layers, assembled scene and pose reader from one dressing request.
+   * The three projections agree with separate reads of the same declaration.
+   * Use the ordered cuts to map the reader's draw rows onto physical points.
+   * A failed projection leaves no joint result. Read each separately for partial output.
+   */
+  readonly fittedLayers: Pick<IAutoMovieModelProducts, "layers" | "scene" | "fit">;
   /** Posed draw copy and per-layer coverage before any renderer-specific upload. */
   readonly dressed: IAutoMovieModelProducts.IDressed;
 
@@ -214,6 +246,72 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  /** Validated rolling contact band transformed into its turning link frame. */
+  export interface IRollingBand {
+    /** Link identifier carrying the band surface. */
+    readonly link: string;
+
+    /** Internal hinge joint identifier turning the band. */
+    readonly joint: string;
+
+    /** Band port frame in its owning link's local coordinates. */
+    readonly frame: IAutoMovieTransform;
+
+    /** Tuple-encoded band port frame in its owning link's local coordinates. */
+    readonly partFrame: IAutoMoviePartFrame;
+
+    /** Unit band axis vector (`+Y` of band port) in its owning link's local coordinates. */
+    readonly axisInLink: IAutoMovieVector3;
+
+    /** Band port frame in the turning joint's local coordinates. */
+    readonly jointFrame: IAutoMovieTransform;
+
+    /** Band port frame in model rest coordinates. */
+    readonly restFrame: IAutoMovieTransform;
+
+    /** Effective rolling radius in metres. */
+    readonly radius: number;
+
+    /** Ordered `[low, high]` axial offsets in metres along band port `+Y`. */
+    readonly interval: readonly [number, number];
+
+    /** Midpoint offset `(low + high) / 2` in metres along band port `+Y`. */
+    readonly centerOffset: number;
+
+    /** Axial band width `high - low` in metres. */
+    readonly width: number;
+
+    /** Center of the band in the turning joint's frame. */
+    readonly centerInJoint: IAutoMovieVector3;
+
+    /** Material identifier of the rolling face. */
+    readonly material: string;
+
+    /** Maximum permitted perpendicular axis separation in metres. */
+    readonly coaxialGap: number;
+
+    /** Maximum permitted directed angular separation in degrees. */
+    readonly coaxialAngle: number;
+
+    /** Measured perpendicular axis separation over `interval` in metres. */
+    readonly measuredGap: number;
+
+    /** Measured directed angular separation in degrees. */
+    readonly measuredAngle: number;
+
+    /** Stable occurrence path owning the band surface. */
+    readonly occurrence: readonly string[];
+  }
+
+  /** The changing solids of one leaf on the link that carries it. */
+  export interface IForm {
+    /** Id of the link. */
+    readonly link: string;
+
+    /** The solids by the value of their channel, in the frame of the link. */
+    readonly form: IAutoMovieRigForm;
+  }
+
   /** What lies in one room, by the share that is full. */
   export interface IFill extends Pick<
     IAutoMovieRigContents,
@@ -257,6 +355,23 @@ export namespace IAutoMovieModelProducts {
     extends
       Omit<IAutoMovieRigEnd, "rest">,
       Partial<Pick<IAutoMovieRigEnd, "rest">> {}
+
+  /** Surface shared by measuring, fitting and placement. */
+  export interface IWearer extends Omit<IAutoMovieGarmentWearer, "accepts"> {
+    /** Source vertex subset for placement and coverage. Omit for all, empty for none. */
+    readonly vertices?: readonly number[];
+    /** Id of the carrying mesh, when available independently of the drawing. */
+    readonly skin?: string;
+    /** Matching scene on demand. Omitted when unrequested or unavailable with a finding. */
+    readonly drawing?: IWearerDrawing;
+  }
+
+  /** Drawing containing the selected surface in the same vertex order. */
+  export interface IWearerDrawing {
+    readonly model: IAutoMovieModel;
+    /** Id of the carrying part in this drawing. */
+    readonly skin: string;
+  }
 
   /** A skin that bears clothes while its wearer moves. */
   export interface IWearerSkin {

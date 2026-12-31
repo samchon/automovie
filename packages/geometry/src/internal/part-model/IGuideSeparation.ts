@@ -8,8 +8,8 @@ export interface IGuideSeparation {
 
   /**
    * Whether the bound is no more than the asked gap, or the greatest distance is more than it
-   * and lies within a hundredth of a millimetre of the bound. Otherwise the search ended
-   * before that.
+   * and lies within a hundredth of a millimetre and half a percent of the bound. Otherwise the
+   * search ended before that.
    */
   readonly settled: boolean;
 

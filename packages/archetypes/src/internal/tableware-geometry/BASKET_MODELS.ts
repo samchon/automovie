@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
+import type { AutoMovieArchetypeCarryBasket } from "../models/props/container/AutoMovieArchetypeCarryBasket";
 
 /**
  * Each carry basket whole, width x depth x height:

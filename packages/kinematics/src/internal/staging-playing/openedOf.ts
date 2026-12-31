@@ -3,6 +3,8 @@ import type {
   IAutoMovieStagedState,
 } from "@automovie/interface";
 
+import { sameRigStructure } from "../staging-opening/sameRigStructure";
+
 /**
  * The closed loops of joints that hold nothing any more when a leg begins, by the id of their body.
  *
@@ -15,10 +17,22 @@ export function openedOf(
   { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
   state: IAutoMovieStagedState | null,
 ): ReadonlyMap<string, readonly number[]> {
+  let stateById: Map<string, IAutoMovieStagedState.IBody[]> | undefined;
+  if (state !== null && state.bodies.length > 0) {
+    stateById = new Map();
+    for (const one of state.bodies) {
+      let list = stateById.get(one.id);
+      if (list === undefined) {
+        list = [];
+        stateById.set(one.id, list);
+      }
+      list.push(one);
+    }
+  }
   return new Map(
     bodies.flatMap(({ id, rig, start }) => {
-      const sample = state?.bodies.find(
-        (one) => one.id === id && one.rig.digest === rig.digest,
+      const sample = stateById?.get(id)?.find(
+        (one) => one.rig.digest === rig.digest && sameRigStructure(one.rig, rig),
       )?.sample;
       const open: ReadonlySet<number> = new Set([
         ...(start?.loose?.opened ?? []),

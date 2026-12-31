@@ -14,7 +14,9 @@ export function perturbHumanSurvey(
   const known: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
   const highHip = (): number => {
     const joints = humanCanonicalJointsOf(person);
-    const sketches = drawHumanTestHips(joints, known, humanHeadAnatomyResolve(person, known));
+    const sketches = drawHumanTestHips(
+      joints, known, humanHeadAnatomyResolve(person, known), undefined, undefined, person.extremities?.legs,
+    );
     return readHumanSketchLandmarks(sketches, joints, known).highHip;
   };
   // Perry et al. 2021 (Front. Robot. AI 8:576783, Table 3) give the half axes of six forearms.

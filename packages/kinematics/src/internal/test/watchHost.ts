@@ -23,7 +23,8 @@ export function watchHost<Answer>(
   Object.defineProperty(owner, name, {
     ...own,
     value(this: unknown, ...values: unknown[]): unknown {
-      calls.push(values);
+      // Recording Array.prototype.push must not call the watched method.
+      calls[calls.length] = values;
       return Reflect.apply(answer, this, values);
     },
   });
@@ -37,6 +38,7 @@ export function watchHost<Answer>(
 export namespace watchHost {
   /** What the host itself has. No module of the workspace can be watched. */
   export type Owner =
+    | typeof Object
     | typeof Math
     | typeof Number
     | typeof Array.prototype

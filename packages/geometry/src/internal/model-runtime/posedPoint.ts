@@ -31,7 +31,8 @@ export function posedPoint(
   if ("site" in value) {
     if (!sites.has(value.site))
       throw new RangeError(`Unprepared site ${value.site}`);
-    const index: number = record.model.affordances.findIndex((a) => a.id === value.site);
+    const index: number = posed.pointIndex?.site(value.site) ??
+      record.model.affordances.findIndex((a) => a.id === value.site);
     const site = index >= 0
       ? (posed.site ? posed.site(index) : posed.affordances[index])
       : posed.affordances.find((a) => a.id === value.site);
@@ -40,7 +41,8 @@ export function posedPoint(
     return siteFrame(site, value).translation;
   }
   if ("part" in value) {
-    const index: number = record.model.parts.findIndex((p) => p.id === value.part);
+    const index: number = posed.pointIndex?.part(value.part) ??
+      record.model.parts.findIndex((p) => p.id === value.part);
     const part = index >= 0
       ? (posed.part ? posed.part(index) : posed.parts[index])
       : posed.parts.find((p) => p.id === value.part);
@@ -53,12 +55,13 @@ export function posedPoint(
     if (!record.joints.length) return properties.centerOfMass;
     let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let mass: number = 0;
+    let count: number = 0;
     for (const [i, part] of posed.parts.entries()) {
       if (!Object.hasOwn(record.moments, part.id)) continue;
       const row = record.moments[part.id]!;
       const delta: IAutoMovieTransform = compose(
         part.transform ?? identity(),
-        invertFrame(record.model.parts[i]!.transform ?? identity()),
+        posed.pointIndex?.inverse(i) ?? invertFrame(record.model.parts[i]!.transform ?? identity()),
       );
       const at = preparePoint({
         position: delta.translation,
@@ -66,14 +69,17 @@ export function posedPoint(
       });
       first = add(first, scale(at(row.centerOfMass), row.mass));
       mass += row.mass;
+      ++count;
     }
-    if (mass <= 0 || mass !== properties.mass)
+    const massTol: number =
+      (count + 2) * 4 * Number.EPSILON * Math.max(mass, properties.mass);
+    if (mass <= 0 || Math.abs(mass - properties.mass) > massTol)
       throw new RangeError("Incomplete posed mass table");
     return scale(first, 1 / mass);
   }
   const ids = "parts" in value ? value.parts : [value.center];
   const align = "parts" in value ? value.align : undefined;
-  const { min, max } = restExtent(posedParts(record, posed.parts, ids, tell));
+  const { min, max } = restExtent(posedParts(record, posed, ids, tell));
   const point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const key of ["x", "y", "z"] as const)
     point[key] =

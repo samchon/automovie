@@ -9,9 +9,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import * as prepareEnvironmentMediaModule from "../internal/lighting/prepareEnvironmentMedia";
 import { listPlaybackGaps } from "../internal/presentation/listPlaybackGaps";
 import { placeRequest } from "../internal/presentation/placeRequest";
 import { readShownEntry } from "../internal/presentation/readShownEntry";
+import * as prepareCrossingRouteModule from "../internal/reader/prepareCrossingRoute";
+import * as preparePlacePopulationModule from "../internal/reader/preparePlacePopulation";
+import * as prepareWallReleasesModule from "../internal/reader/prepareWallReleases";
+import * as selectShotOccurrencesModule from "../internal/reader/selectShotOccurrences";
 
 /** Tell which frames, entries and pictures of a finished film were shown at a second. */
 export namespace AutoMovieFilmPresentation {
@@ -95,7 +100,8 @@ export namespace AutoMovieFilmPresentation {
    * A request takes in every frame that it touches. Edits are compared on whole frames, and
    * only a transition that reaches beyond its entry on seconds.
    *
-   * @returns A `presentation` finding when the request lies outside the film.
+   * @returns A `presentation` finding when the request lies outside the film or ends no later
+   *   than it starts.
    */
   export function place(
     props: IPlaceProps,
@@ -151,5 +157,57 @@ export namespace AutoMovieFilmPresentation {
     props: IEntryProps,
   ): IAutoMovieResult<IAutoMovieFilmView.IStaged, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null> {
     return readShownEntry(props);
+  }
+
+  /**
+   * Prepare a crossing-interval route evaluator over separately declared spaces
+   * joined by moving ports and timed controls (`#8813`).
+   */
+  export function prepareCrossingRoute(
+    props: prepareCrossingRouteModule.prepareCrossingRoute.IProps,
+  ): prepareCrossingRouteModule.prepareCrossingRoute.IHandle {
+    return prepareCrossingRouteModule.prepareCrossingRoute(props);
+  }
+
+  /**
+   * Select the conservative subset of compiled environment placements and rest
+   * draws demanded by a shot's active pass volumes (`#8819`).
+   */
+  export function selectShotOccurrences(
+    props: selectShotOccurrencesModule.selectShotOccurrences.IProps,
+  ): selectShotOccurrencesModule.selectShotOccurrences.IResult {
+    return selectShotOccurrencesModule.selectShotOccurrences(props);
+  }
+
+  /**
+   * Prepare the timed releasable wall pieces of a compiled environment once per
+   * shot, evaluating only the walls that hold an accepted piece (`#8818`).
+   *
+   * @returns The walls beside every error of the layout, or `null` without either.
+   */
+  export function prepareWallReleases(
+    props: prepareWallReleasesModule.prepareWallReleases.IProps,
+  ): prepareWallReleasesModule.prepareWallReleases.IHandle | null {
+    return prepareWallReleasesModule.prepareWallReleases(props);
+  }
+
+  /**
+   * Resolve a place-bound population across seats, lanes, ground surfaces,
+   * clear-area exclusions, and timed hero handoffs (`#8817`, `#8820`).
+   */
+  export function preparePlacePopulation(
+    props: preparePlacePopulationModule.preparePlacePopulation.IProps,
+  ): preparePlacePopulationModule.preparePlacePopulation.IResult {
+    return preparePlacePopulationModule.preparePlacePopulation(props);
+  }
+
+  /**
+   * Prepare shared water (`#8829`) and enclosed-air (`#8831`) media and
+   * precipitation queries once per environment declaration.
+   */
+  export function prepareEnvironmentMedia(
+    decl: Parameters<typeof prepareEnvironmentMediaModule.prepareEnvironmentMedia>[0],
+  ): prepareEnvironmentMediaModule.prepareEnvironmentMedia.IHandle | null {
+    return prepareEnvironmentMediaModule.prepareEnvironmentMedia(decl);
   }
 }

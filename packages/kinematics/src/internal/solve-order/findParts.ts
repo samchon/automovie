@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type { IAutoMovieResolvedPart } from "@automovie/interface";
 
 import { listUnknowns } from "../staging-reading/listUnknowns";
@@ -27,7 +27,7 @@ export function findParts(
     ...rows.map(({ own }): readonly number[] => own),
     ...ties,
   ];
-  const labels: readonly number[] = Dependency.group(
+  const labels: readonly number[] = AutoMovieGeometryDependency.group(
     roots[roots.length - 1]!,
     together.flatMap((unknowns): readonly (readonly [number, number])[] =>
       unknowns.slice(1).map((unknown: number) => [unknowns[0]!, unknown]),

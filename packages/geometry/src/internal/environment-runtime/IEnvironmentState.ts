@@ -9,9 +9,11 @@ import type {
   IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentPlanPoint,
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieEnvironmentSpaceLink,
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
   IAutoMovieHeightRule,
+  IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMoviePhysicalShapeBox,
@@ -26,8 +28,14 @@ import type {
 
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IPathTree } from "../path-tree/IPathTree";
+import type { preparePhysicalShapeBoundsFromFrame } from "../physical-bounds/preparePhysicalShapeBoundsFromFrame";
+import type { ICompiledWaterBody } from "./ICompiledWaterBody";
+import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
+import type { IHollowedMatter } from "./IHollowedMatter";
 import type { IOpeningLeaf } from "./IOpeningLeaf";
 import type { IRoomFace } from "./IRoomFace";
+import type { IRoomOpenSide } from "./IRoomOpenSide";
+import type { reconcileTerrainBorders } from "./reconcileTerrainBorders";
 
 export interface IEnvironmentState {
   readonly layout: IAutoMovieCompiledEnvironment;
@@ -36,28 +44,66 @@ export interface IEnvironmentState {
   /** The grounds of the placed models, which move with them. */
   readonly grounds: IEnvironmentState.IGround[];
   readonly collisions: IAutoMovieEnvironmentCollisionShape[];
+  /** A local definition's readers for measuring the same solids at other frames. */
+  readonly shapeBounds?: ReadonlyMap<
+    IAutoMovieEnvironmentCollisionShape["geometry"],
+    ReturnType<typeof preparePhysicalShapeBoundsFromFrame>
+  >;
   /** The name of the collision shapes by their content. */
   readonly worldKey: string;
   readonly lights: IAutoMovieEnvironmentLightSet.IEmitter[];
   readonly sets: IAutoMovieEnvironmentLightSet[];
   readonly drawings: IAutoMovieCompilerEnvironment.IDraw[];
+  /** Generated material ids whose appearance comes from the building's own finish. */
+  buildingFinish?: Map<string, true>;
   readonly terrain: IEnvironmentState.ITerrain[];
   readonly instances: IAutoMovieCompilerEnvironment.IInstances[];
+  /** Drawn rest models for instanced prototypes, keyed by publication key. */
+  readonly instanceModels?: { readonly key: string; readonly model: IAutoMovieModel }[];
   readonly props: IAutoMoviePropSpec[];
-  readonly fixtures: IPathTree<string, IAutoMovieEnvironmentMechanism>;
+  /** Exact landing space of each qualified anchor, retained for passage edits. */
+  readonly landings?: Map<string, string>;
+  /** The outlines of each room's floor from the room's anchor, retained by an entry laid out alone. */
+  readonly interiors?: Map<string, IAutoMovieVector3[][]>;
+  /** The outlines in the world that a ground can grade around, by entry, retained by an entry laid out alone. */
+  readonly footprints?: Map<string, { boundary: IAutoMovieVector3[]; holes: IAutoMovieVector3[][] }[]>;
+  /** The box of each placed scene in its own frame, by placement, from which a turned one is bounded. */
+  readonly extents?: Map<string, IAutoMovieModelProducts.IExtent>;
+  readonly fixtures: IPathTree<string, IEnvironmentState.IFixture>;
   /** Thickness of the wall in which the middle of each opening lies, metres, by the opening's path. */
   readonly hosts: IPathTree<string, number>;
   readonly tracks: IPathTree<string, IAutoMovieEnvironmentTrack>;
   readonly portals: IAutoMovieEnvironmentRouteGraph.IPortal[];
   readonly links: IAutoMovieEnvironmentRouteGraph.ILink[];
   readonly layers: IAutoMovieSpaceLayer[];
-  readonly rooms: { readonly spaceId: string; readonly faces: readonly IRoomFace[] }[];
+  readonly rooms: {
+    readonly spaceId: string;
+    readonly faces: readonly IRoomFace[];
+    readonly openSides?: readonly IRoomOpenSide[];
+  }[];
+  /** Compiled enclosed or partially open region records for spatial containment, overlap and acoustic queries. */
+  readonly regions?: IEnvironmentRegionRecord[];
+  /** Declared inter-space traversal links retained for instant moving-port and control-range route queries (#8813). */
+  readonly spaceLinks?: IAutoMovieEnvironmentSpaceLink[];
   readonly mounts: IAutoMovieWallMount[];
   readonly sweeps: IEnvironmentState.ISweeps;
   readonly mechanism: IEnvironmentState.IMechanism;
+  /** Evaluated sight answers when declared sights exist; omitted when none are declared. */
+  readonly sights?: readonly IAutoMovieCompilerEnvironment.ISight[];
+  /** Compiled shared water bodies for ground, route wading, buoyancy, and underwater camera media (#8829). */
+  readonly waters?: ICompiledWaterBody[];
+  /** Compiled hollowed ground/matter results for terrain or mass entries declaring `hollows` (#8838). */
+  readonly hollows?: Omit<IHollowedMatter, "floorAt" | "faults">[];
+  /** Border feature continuations across adjacent terrain parcels (#8816). */
+  readonly borderContinuations?: reconcileTerrainBorders.IContinuation[];
 }
 
 export namespace IEnvironmentState {
+  export interface IFixture extends IAutoMovieEnvironmentMechanism {
+    /** Centred width in metres at the opening anchor, zero when shut. */
+    readonly passageWidth?: number;
+  }
+
   /** The joints of the things that couplings tie and of the cars, and what they follow. */
   export interface IMechanism {
     readonly joints: IJoint[];
@@ -114,6 +160,8 @@ export namespace IEnvironmentState {
     readonly frame: IAutoMovieRigidTransform;
     readonly rule: IAutoMovieHeightRule.IGraded;
     readonly finish: IAutoMovieEnvironmentFinish;
+    /** Clipped paths without an authored finish, for border matching only. */
+    readonly pathFaces?: ITerrain["faces"];
     readonly faces: {
       name: string;
       finish: IAutoMovieEnvironmentFinish | null;
@@ -132,6 +180,7 @@ export namespace IEnvironmentState {
     readonly site?: string;
   }
   export interface IPatch {
+    readonly layerFrame?: IAutoMovieRigidTransform;
     readonly support: IAutoMovieEnvironmentSupport;
     readonly rule: IAutoMovieHeightRule;
     readonly walkable: boolean;

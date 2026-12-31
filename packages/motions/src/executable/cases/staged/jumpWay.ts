@@ -5,14 +5,13 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionJump } from "../../../templates/locomotion/airborne/AutoMovieMotionJump";
 
 /** `AutoMovieMotionJump` for the person `a` while the hands do something else: the act `goes`. */
-export function jumpWay({ from = STAGE_START, still = STILL, dips = 0.215, sinks, pushes = PUSHES, step, ...jump }: jumpWay.IJump): IAutoMovieStagingGroup {
+export function jumpWay({ from = STAGE_START, still = 0.3, low = { hips: { y: -0.215, z: -0.172 }, chest: { z: 0.0455 } }, sinks = 0.45, pushes = 0.3, step, ...jump }: jumpWay.IJump): IAutoMovieStagingGroup {
   return AutoMovieMotionJump.jump({
     ...jump, id: "goes", location: here(), from, body: "a", stood: STAGE_START,
-    still, sinks: sinks ?? (step === undefined ? SINKS : 0.14), pushes,
-    low: { hips: { y: -dips, z: -(step === undefined ? 0.8 * dips : 0.054) }, chest: { z: 0.11 - 0.3 * dips } },
+    still, sinks, pushes, low,
     absorbed: { hips: { y: -0.215, z: -0.15 }, chest: { z: 0.032 } },
     absorbs: 0.3, stands: 0.5,
-    ...(step === undefined ? {} : { step: { ...step, loads: 0.35, passes: 0.18, plants: 0.17, lift: 0.11, airBends: { hip: 90, knee: 90 } } }),
+    ...(step === undefined ? {} : { step: { ...step, loads: 0.35, passes: 0.18, plants: 0.17, lift: 0.11, landingShare: 0.45, airBends: { hip: 90, knee: 90 } } }),
   });
 }
 export namespace jumpWay {
@@ -23,17 +22,7 @@ export namespace jumpWay {
     readonly still?: number;
     readonly sinks?: number;
     readonly pushes?: number;
-    readonly dips?: number;
+    readonly low?: AutoMovieMotionJump.IPose;
     readonly step?: { readonly free: AutoMovieBodySide; readonly z: number };
   }
-
-  /** Seconds until the highest place of a jump off both feet with the usual times. */
-  export function top(flight: number): number {
-    return STILL + SINKS + PUSHES + flight / 2;
-  }
 }
-
-/** Seconds of standing, of the way down and of the push of a jump off both feet. */
-const STILL: number = 0.3;
-const SINKS: number = 0.45;
-const PUSHES: number = 0.3;

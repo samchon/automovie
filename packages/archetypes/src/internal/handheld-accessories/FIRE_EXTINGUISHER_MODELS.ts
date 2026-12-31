@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
+import type { AutoMovieArchetypeFireExtinguisher } from "../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
 
 /**
  * One maker's dry-chemical extinguishers by the pounds of agent they hold.

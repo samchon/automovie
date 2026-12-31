@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+import type { AutoMovieArchetypeLaceUpShoe } from "../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
 
 /** Authored colors of a lace-up shoe, which its author may replace. */
 export const LACE_UP_SHOE_COLORS: Readonly<

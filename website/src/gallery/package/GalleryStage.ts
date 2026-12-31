@@ -1,4 +1,3 @@
-import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import type { IAutoMovieError, IAutoMovieMark, IAutoMovieResult } from "@automovie/interface";
 import {
   AutoMovieRenderInspection,
@@ -9,7 +8,7 @@ import {
   type IAutoMovieRenderInspectionHandle,
   type IAutoMovieRenderModelObject,
 } from "@automovie/render";
-import { AutoMovieViewer } from "@automovie/viewer";
+import type { AutoMovieViewer } from "@automovie/viewer";
 import * as THREE from "three";
 
 import type { IGalleryAdapter } from "../IGalleryAdapter";
@@ -21,6 +20,7 @@ import { lightSubject } from "../../stage/lightSubject";
 import { tokenColor } from "../../stage/tokenColor";
 import { viewAngles } from "../../stage/viewAngles";
 import { GalleryArchetype } from "./GalleryArchetype";
+import { prepareGalleryMarks } from "./prepareGalleryMarks";
 
 /**
  * The gallery's drawing: one subject on a floor grid, turned by an orbiting
@@ -68,18 +68,22 @@ export namespace GalleryStage {
    *
    * @param canvas The canvas.
    * @param labels The element over the canvas that holds the affordance ids.
+   * @param start The viewer's frame loop.
    * @returns The stage.
    */
   export function mount(
     canvas: HTMLCanvasElement,
     labels: HTMLElement,
+    start: (...args: Parameters<typeof AutoMovieViewer.mount>) => Pick<AutoMovieViewer.IHandle, "stop">,
   ): IGalleryAdapter.IStage {
     const scene: THREE.Scene = new THREE.Scene();
     lightSubject(scene);
 
     // The viewport's colours follow the page's theme through two custom
     // properties, read again whenever the theme changes.
+    let dirty = true;
     function paint(): void {
+      dirty = true;
       scene.background = tokenColor(canvas, "--am-viewport");
       gridColor.copy(tokenColor(canvas, "--am-viewport-grid"));
     }
@@ -114,7 +118,7 @@ export namespace GalleryStage {
     const tags: Map<string, ITag> = new Map();
     const projected: THREE.Vector3 = new THREE.Vector3();
 
-    const viewer: AutoMovieViewer.IHandle = AutoMovieViewer.mount(
+    const viewer = start(
       canvas,
       scene,
       camera,
@@ -172,6 +176,12 @@ export namespace GalleryStage {
         // The stage only moves the camera and its tags; the mount draws.
         return false;
       },
+      {
+        shouldDraw: () => dirty,
+        onDrawn: () => {
+          dirty = false;
+        },
+      },
     );
 
     // Dragging turns the camera; the wheel and a pinch change its distance.
@@ -211,6 +221,7 @@ export namespace GalleryStage {
     canvas.addEventListener("wheel", wheel, { passive: false });
 
     function orbit(byAzimuth: number, byElevation: number, zoom: number): void {
+      dirty = true;
       azimuth = (azimuth + byAzimuth) % 360;
       elevation = Math.min(89, Math.max(-20, elevation + byElevation));
       distance = ViewReach.distance(camera, radius, distance * zoom);
@@ -219,14 +230,14 @@ export namespace GalleryStage {
 
     /** Put the camera where the whole subject fits the view. */
     function whole(view: NamedView.Name): void {
+      dirty = true;
       ({ azimuth, elevation } = viewAngles(view));
       distance = ViewReach.whole(camera, radius);
       ViewReach.fitDepth(camera, radius, distance);
     }
 
     /** Put the camera back on the whole subject and lay the floor under it. */
-    function frame(object: THREE.Object3D): void {
-      const box: THREE.Box3 = new THREE.Box3().setFromObject(object);
+    function frame(box: THREE.Box3): void {
       box.expandByPoint(new THREE.Vector3(box.min.x, 0, box.min.z));
       // A model without a drawn part still has a size to frame.
       radius = Math.max(1e-3, box.getSize(new THREE.Vector3()).length() / 2);
@@ -235,10 +246,7 @@ export namespace GalleryStage {
 
       gridCell = ViewReach.cell(radius);
       const lines: number[] = ViewReach.floor(box, gridCell);
-      if (grid !== null) {
-        grid.removeFromParent();
-        grid.geometry.dispose();
-      }
+      removeGrid();
       grid = new THREE.LineSegments(
         new THREE.BufferGeometry().setAttribute(
           "position",
@@ -251,35 +259,47 @@ export namespace GalleryStage {
       scene.add(grid);
     }
 
+    function removeGrid(): void {
+      grid?.removeFromParent();
+      grid?.geometry.dispose();
+      grid = null;
+    }
+
     function clear(): void {
+      dirty = true;
       inspection?.restore();
       inspection = null;
       content?.object.removeFromParent();
       content?.release();
       content = null;
-      for (const { element } of tags.values()) element.remove();
+      labels.replaceChildren();
       tags.clear();
     }
 
-    return {
-      show: async (
-        request: IGalleryRequest,
-        reframe: boolean,
-      ): Promise<IAutoMovieResult<IGalleryView, IAutoMovieError, IGalleryView | null>> => {
-        // Let the page paint its busy state before the synchronous build.
-        await new Promise((resolve: (value: void) => void): void => {
-          setTimeout(resolve, 30);
-        });
-        const prepared: ReturnType<typeof archetype> = archetype(request);
+    let revision = 0;
+    async function show(
+      request: IGalleryRequest,
+      reframe: boolean,
+    ): Promise<IAutoMovieResult<IGalleryView, IAutoMovieError, IGalleryView | null>> {
+      const current = ++revision;
+      // Let the page paint its busy state before the synchronous build.
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
+      if (current !== revision) throw new DOMException("The request was superseded.", "AbortError");
+      clear();
+      try {
+        const prepared = archetype(request);
         let made: IArchetypeView;
         if (prepared.success) made = prepared.value;
         else if (prepared.value !== null) made = prepared.value;
-        else return { ...prepared, value: null };
-        clear();
+        else {
+          removeGrid();
+          return { ...prepared, value: null };
+        }
         content = made.content;
         scene.add(content.object);
         content.object.updateMatrixWorld(true);
-        if (reframe || grid === null) frame(content.object);
+        if (reframe || grid === null)
+          frame(made.bounds ?? new THREE.Box3().setFromObject(content.object));
 
         if (request.affordances && content.marks.length !== 0) {
           inspection = AutoMovieRenderInspection.apply({
@@ -309,10 +329,19 @@ export namespace GalleryStage {
           }
         }
         return { ...prepared, value: { ...made.view, grid: gridCell } };
-      },
+      } catch (error) {
+        clear();
+        removeGrid();
+        throw error;
+      }
+    }
+
+    return {
+      show,
       orbit,
       view: whole,
       unmount: (): void => {
+        ++revision;
         themed.disconnect();
         canvas.removeEventListener("pointerdown", down);
         canvas.removeEventListener("pointermove", move);
@@ -320,7 +349,7 @@ export namespace GalleryStage {
         canvas.removeEventListener("pointercancel", up);
         canvas.removeEventListener("wheel", wheel);
         clear();
-        if (grid !== null) grid.geometry.dispose();
+        removeGrid();
         gridMaterial.dispose();
         viewer.stop();
       },
@@ -330,6 +359,7 @@ export namespace GalleryStage {
   /** A drawn model and its display listing. */
   interface IArchetypeView {
     content: IContent;
+    bounds: THREE.Box3 | undefined;
     view: Omit<IGalleryView, "grid">;
   }
 
@@ -343,22 +373,15 @@ export namespace GalleryStage {
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     model.object.name = "subject";
+    const { marks, anchors, bounds } = prepareGalleryMarks(
+      built.archetype, model.object, request.affordances,
+    );
     const value: IArchetypeView = {
+      bounds,
       content: {
         object: model.object,
-        marks: AutoMovieGeometryAffordanceMarks.of({
-          path: "subject",
-          affordances: built.archetype.affordances,
-          bounds: new THREE.Box3().setFromObject(model.object),
-        }),
-        anchors: built.archetype.affordances.map((affordance) => ({
-          id: affordance.id,
-          at: new THREE.Vector3(
-            affordance.frame.translation.x,
-            affordance.frame.translation.y,
-            affordance.frame.translation.z,
-          ),
-        })),
+        marks,
+        anchors,
         release: AutoMovieRenderSceneResource.createSubtreeRetirement(
           model.object,
         ),

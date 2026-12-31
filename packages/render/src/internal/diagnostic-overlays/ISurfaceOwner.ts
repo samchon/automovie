@@ -7,6 +7,9 @@ export interface ISurfaceOwner {
   /** The mesh that holds the geometry. */
   readonly object: THREE.Mesh;
 
+  /** Digest of this frame's stored indices or unindexed positions. */
+  readonly topology: () => string;
+
   /** The index ranges drawn under the owner's path. */
   readonly ranges: readonly IDrawnMaterialRange[];
 

@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IImpactMovement } from "./IImpactMovement";
@@ -21,7 +21,7 @@ import type { IImpactMovement } from "./IImpactMovement";
 export function composeMass(
   links: readonly AutoMoviePhysicsImpact.ILink[],
   movements: readonly IImpactMovement[],
-  origin: Vector,
+  origin: IAutoMovieVector3,
 ): Float64Array {
   const size: number = movements.length;
   const matrix: Float64Array = new Float64Array(size * size);

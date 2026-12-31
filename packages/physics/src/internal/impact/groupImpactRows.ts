@@ -1,4 +1,4 @@
-import { AutoMovieGeometryDisjointSetOperations as Sets } from "@automovie/geometry";
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 
 import type { IImpactShare } from "./IImpactShare";
 
@@ -16,7 +16,7 @@ export function groupImpactRows(
   touches: number,
   rows: readonly (readonly IImpactShare[])[],
 ): readonly (readonly [label: number, indices: readonly number[]])[] {
-  const labels: readonly number[] = Sets.labelDisjointSet(
+  const labels: readonly number[] = AutoMovieGeometryDisjointSetOperations.labelDisjointSet(
     count,
     rows.flatMap((sides) => {
       const [a, b] = sides.filter(({ read }) => read.length > 0);

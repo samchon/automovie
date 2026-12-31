@@ -9,6 +9,19 @@ const [first, second]: readonly IAutoMovieError[] = ["part", "own"].map((reason)
   humanFinding("human.layers", "uncertain", [], "a rest", reason),
 );
 
+test("checks passHumanFindings against an independent control", (): void => {
+  const partial = Object.freeze({ id: "retained" });
+  for (const [a, b] of [[first!, second!], [second!, first!], [first!, second!]] as const)
+    for (const value of [partial, null]) {
+      const result = passHumanFindings(
+        { success: false, value: null, errors: [a], warnings: [b] },
+        value, { success: false, value: null, errors: [b], warnings: [a] },
+      );
+      assert.deepEqual(result, { success: false, value, errors: [a, b], warnings: [b, a] });
+      assert.equal(result.value, value);
+    }
+});
+
 test("what was made keeps the errors of its part and its own, in that order", (): void => {
   assert.deepEqual(
     passHumanFindings({ success: false, value: 1, errors: [first!] }, 2, { success: false, value: null, errors: [second!] }),

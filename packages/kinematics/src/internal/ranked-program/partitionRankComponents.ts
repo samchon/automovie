@@ -79,8 +79,8 @@ export function partitionRankComponents(
         origLast[gRow] = lastNz;
         if (firstNz <= lastNz && peak > 0) {
           let sumSq: number = 0;
-          for (let t: number = 0; t < lineTouched.length; ++t) {
-            const u: number = lineTouched[t]!;
+          // `lineTouched` can name an unknown twice when its shares cancel on the way.
+          for (let u: number = firstNz; u <= lastNz; ++u) {
             const raw: number = lineScratch[u]!;
             if (raw === 0) continue;
             if (u !== firstNz) unionCols(firstNz, u);

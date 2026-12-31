@@ -5,6 +5,7 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import { keyedAt } from "../joint-keeping/keyedAt";
 import { statedUntil } from "../joint-keeping/statedUntil";
 import type { ITimed } from "../leg-solving/ITimed";
+import { boundDifference } from "../motion-measuring/boundDifference";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { approachOf } from "./approachOf";
 import { wishedValue } from "./wishedValue";
@@ -108,7 +109,7 @@ export function clearEntry(
     ...start,
     values: start.values.map((value, i) => value + share * change[i]!),
   });
-  const gap = (pose: IAutoMovieResolvedPose.IBody): number | null => {
+  const gap = (pose: IAutoMovieResolvedPose.IBody, side: "near" | "far"): number | null => {
     if (!place(pose)) return null;
     const found = read(places);
     if (
@@ -118,16 +119,16 @@ export function clearEntry(
     )
       return null;
     return found.value.reduce(
-      (least, one) => Math.min(least, one.distance),
+      (least, one) => Math.min(least, one[side]),
       Infinity,
     );
   };
   const { least } = statement.aim.within;
-  const initial = gap(start);
+  const initial = gap(start, "far");
   if (initial === null || initial >= least) return null;
-  const required: number = least + solids.slack;
+  const required: number = boundDifference(least, -solids.slack, 0, true);
   let entry = along(1);
-  let distance = gap(entry);
+  let distance = gap(entry, "near");
   if (distance === null || distance < required) return null;
   let low: number = 0;
   let high: number = 1;
@@ -139,7 +140,7 @@ export function clearEntry(
   ) {
     const mid: number = (low + high) / 2;
     const trial = along(mid);
-    const measured = gap(trial);
+    const measured = gap(trial, "near");
     if (measured === null) return null;
     if (measured < required) low = mid;
     else {

@@ -8,6 +8,8 @@ export function equalCurves(
   b: IAutoMovieStagedCurve,
 ): boolean {
   if (a === b) return true;
+  if (a.terminal !== b.terminal &&
+    (!a.terminal || !b.terminal || !equalNumbers(a.terminal, b.terminal))) return false;
   if (
     !equalNumbers(a.times, b.times) ||
     !equalNumbers(a.coefficients, b.coefficients)

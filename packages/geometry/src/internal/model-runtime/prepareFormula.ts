@@ -12,6 +12,7 @@ import {
   sinBinary64,
   tanBinary64,
 } from "../binary64/binary64Operations";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { modelFunction } from "../model-draw/modelFunction";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
@@ -29,17 +30,318 @@ type Node =
   | { readonly kind: "unary"; readonly fn: Fn; readonly of: Node };
 
 /**
- * Compile a coupling formula AST once into a folded evaluator with affine detection
- * and outward-rounded value/derivative/domain interval enclosure.
+ * Compile a coupling formula AST once into a folded evaluator with affine,
+ * quadratic and piecewise-affine detection plus outward-rounded value,
+ * derivative and domain interval enclosure.
  */
 export function prepareFormula(term: Term): IPreparedFormula {
   const root: Node = compile(term);
+  const affine: boolean = isAffine(root);
+  const quadratic: IQuadratic | null = affine ? null : extractQuadratic(root);
+  const piecewise: readonly IPiecewiseAffine[] | null =
+    affine || quadratic !== null ? null : extractPiecewiseAffine(root);
+  const kinks: number[] | undefined =
+    piecewise === null
+      ? undefined
+      : piecewise.slice(0, -1).map(({ to }) => to);
   return {
-    affine: isAffine(root),
+    affine,
+    ...(quadratic !== null && quadratic.a !== 0 ? { quadratic } : {}),
+    ...(kinks !== undefined ? { piecewiseAffineKinks: kinks } : {}),
     read: (leader: number): number => evaluate(root, leader),
     enclose: (lo: number, hi: number): IFormulaEnclosure =>
       encloseNode(root, lo, hi),
+    maxMagnitude: (lo: number, hi: number): number =>
+      encloseMaxMagnitude(root, lo, hi),
   };
+}
+
+/** Outward upper bound on maximum intermediate magnitude across all AST subexpressions on `[xLo, xHi]`. */
+function encloseMaxMagnitude(node: Node, xLo: number, xHi: number): number {
+  let maxMag: number = Math.max(Math.abs(xLo), Math.abs(xHi));
+  const visit = (n: Node): IFormulaEnclosure => {
+    switch (n.kind) {
+      case "const": {
+        const m: number = Math.abs(n.value);
+        if (m > maxMag) maxMag = m;
+        return valid(n.value, n.value, 0, 0);
+      }
+      case "leader":
+        return valid(xLo, xHi, 1, 1);
+      case "unary": {
+        const u: IFormulaEnclosure = visit(n.of);
+        const res: IFormulaEnclosure = encloseUnary(n.fn, u);
+        if (res.domain !== "valid") {
+          maxMag = Infinity;
+        } else {
+          const m: number = Math.max(Math.abs(res.lo), Math.abs(res.hi));
+          if (m > maxMag) maxMag = m;
+        }
+        return res;
+      }
+      case "binary": {
+        const a: IFormulaEnclosure = visit(n.left);
+        if (a.domain !== "valid") {
+          maxMag = Infinity;
+          return a;
+        }
+        const b: IFormulaEnclosure = visit(n.right);
+        if (b.domain !== "valid") {
+          maxMag = Infinity;
+          return b;
+        }
+        const res: IFormulaEnclosure = encloseBinary(n.op, a, b);
+        if (res.domain !== "valid") {
+          maxMag = Infinity;
+        } else {
+          const m: number = Math.max(Math.abs(res.lo), Math.abs(res.hi));
+          if (m > maxMag) maxMag = m;
+        }
+        return res;
+      }
+    }
+  };
+  visit(node);
+  return maxMag;
+}
+
+interface IQuadratic {
+  readonly a: number;
+  readonly b: number;
+  readonly c: number;
+}
+
+const SAFE_NORMAL: number = powerOfTwo(-900);
+
+function isRealFinite(x: number): boolean {
+  return Math.abs(x) < Infinity;
+}
+
+function safeMul(x: number, y: number): number | null {
+  if (x === 0 || y === 0) return 0;
+  const prod: number = x * y;
+  if (!isRealFinite(prod) || Math.abs(prod) < SAFE_NORMAL) return null;
+  return prod;
+}
+
+function safeDiv(x: number, y: number): number | null {
+  if (y === 0) return null;
+  if (x === 0) return 0;
+  const quot: number = x / y;
+  if (!isRealFinite(quot) || Math.abs(quot) < SAFE_NORMAL) return null;
+  return quot;
+}
+
+function extractQuadratic(node: Node): IQuadratic | null {
+  switch (node.kind) {
+    case "const":
+      return isRealFinite(node.value) ? { a: 0, b: 0, c: node.value } : null;
+    case "leader":
+      return { a: 0, b: 1, c: 0 };
+    case "unary":
+      return null;
+    case "binary": {
+      const l: IQuadratic | null = extractQuadratic(node.left);
+      const r: IQuadratic | null = extractQuadratic(node.right);
+      if (l === null || r === null) return null;
+      let a: number | null;
+      let b: number | null;
+      let c: number | null;
+      switch (node.op) {
+        case "+":
+          a = l.a + r.a;
+          b = l.b + r.b;
+          c = l.c + r.c;
+          break;
+        case "-":
+          a = l.a - r.a;
+          b = l.b - r.b;
+          c = l.c - r.c;
+          break;
+        case "*":
+          if (l.a === 0 && l.b === 0) {
+            a = safeMul(l.c, r.a);
+            b = safeMul(l.c, r.b);
+            c = safeMul(l.c, r.c);
+          } else if (r.a === 0 && r.b === 0) {
+            a = safeMul(l.a, r.c);
+            b = safeMul(l.b, r.c);
+            c = safeMul(l.c, r.c);
+          } else if (l.a === 0 && r.a === 0) {
+            a = safeMul(l.b, r.b);
+            const t1: number | null = safeMul(l.b, r.c);
+            const t2: number | null = safeMul(l.c, r.b);
+            b = t1 !== null && t2 !== null ? t1 + t2 : null;
+            c = safeMul(l.c, r.c);
+          } else {
+            return null;
+          }
+          break;
+        case "/":
+          if (r.a !== 0 || r.b !== 0 || r.c === 0) return null;
+          a = safeDiv(l.a, r.c);
+          b = safeDiv(l.b, r.c);
+          c = safeDiv(l.c, r.c);
+          break;
+        case "^":
+          if (r.a !== 0 || r.b !== 0) return null;
+          if (r.c === 0) {
+            a = 0;
+            b = 0;
+            c = 1;
+          } else if (r.c === 1) {
+            a = l.a;
+            b = l.b;
+            c = l.c;
+          } else if (r.c === 2 && l.a === 0) {
+            a = safeMul(l.b, l.b);
+            const bc: number | null = safeMul(l.b, l.c);
+            b = bc !== null ? 2 * bc : null;
+            c = safeMul(l.c, l.c);
+          } else {
+            return null;
+          }
+          break;
+        case "min":
+        case "max":
+          return null;
+      }
+      if (a === null || b === null || c === null) return null;
+      return isRealFinite(a) && isRealFinite(b) && isRealFinite(c)
+        ? { a, b, c }
+        : null;
+    }
+  }
+}
+
+interface IPiecewiseAffine {
+  readonly from: number;
+  readonly to: number;
+  readonly a: number;
+  readonly b: number;
+}
+
+const MAX_PIECEWISE_PIECES: number = 64;
+
+function extractPiecewiseAffine(node: Node): readonly IPiecewiseAffine[] | null {
+  switch (node.kind) {
+    case "const":
+      return isRealFinite(node.value)
+        ? [{ from: -Infinity, to: Infinity, a: 0, b: node.value }]
+        : null;
+    case "leader":
+      return [{ from: -Infinity, to: Infinity, a: 1, b: 0 }];
+    case "unary":
+      return null;
+    case "binary": {
+      const l: readonly IPiecewiseAffine[] | null = extractPiecewiseAffine(node.left);
+      const r: readonly IPiecewiseAffine[] | null = extractPiecewiseAffine(node.right);
+      if (l === null || r === null) return null;
+      if (node.op === "*" || node.op === "/") {
+        if (node.op === "/" && (r.length !== 1 || r[0]!.a !== 0 || r[0]!.b === 0))
+          return null;
+        if (node.op === "/") {
+          const d: number = r[0]!.b;
+          const out: IPiecewiseAffine[] = [];
+          for (const p of l) {
+            const a: number | null = safeDiv(p.a, d);
+            const b: number | null = safeDiv(p.b, d);
+            if (a === null || b === null) return null;
+            out.push({ from: p.from, to: p.to, a, b });
+          }
+          return out;
+        }
+        const scaleSide = (
+          pieces: readonly IPiecewiseAffine[],
+          k: number,
+        ): readonly IPiecewiseAffine[] | null => {
+          const out: IPiecewiseAffine[] = [];
+          for (const p of pieces) {
+            const a: number | null = safeMul(p.a, k);
+            const b: number | null = safeMul(p.b, k);
+            if (a === null || b === null) return null;
+            out.push({ from: p.from, to: p.to, a, b });
+          }
+          return out;
+        };
+        if (l.length === 1 && l[0]!.a === 0) return scaleSide(r, l[0]!.b);
+        if (r.length === 1 && r[0]!.a === 0) return scaleSide(l, r[0]!.b);
+        return null;
+      }
+      if (node.op === "^") return null;
+      return mergePiecewiseAffine(l, r, node.op);
+    }
+  }
+}
+
+function mergePiecewiseAffine(
+  left: readonly IPiecewiseAffine[],
+  right: readonly IPiecewiseAffine[],
+  op: "+" | "-" | "min" | "max",
+): readonly IPiecewiseAffine[] | null {
+  const out: IPiecewiseAffine[] = [];
+  let i: number = 0;
+  let j: number = 0;
+  let cur: number = -Infinity;
+  const push = (from: number, to: number, a: number, b: number): boolean => {
+    if (!isRealFinite(a) || !isRealFinite(b)) return false;
+    const prev: IPiecewiseAffine | undefined = out[out.length - 1];
+    if (prev !== undefined && prev.a === a && prev.b === b) {
+      out[out.length - 1] = { from: prev.from, to, a, b };
+    } else {
+      out.push({ from, to, a, b });
+    }
+    return out.length <= MAX_PIECEWISE_PIECES;
+  };
+  while (i < left.length && j < right.length) {
+    const lp: IPiecewiseAffine = left[i]!;
+    const rp: IPiecewiseAffine = right[j]!;
+    const end: number = Math.min(lp.to, rp.to);
+    if (op === "+" || op === "-") {
+      const a: number = op === "+" ? lp.a + rp.a : lp.a - rp.a;
+      const b: number = op === "+" ? lp.b + rp.b : lp.b - rp.b;
+      if (!push(cur, end, a, b)) return null;
+    } else {
+      const da: number = lp.a - rp.a;
+      const db: number = lp.b - rp.b;
+      if (da === 0) {
+        const takeLeft: boolean = op === "min" ? db <= 0 : db >= 0;
+        if (!push(cur, end, takeLeft ? lp.a : rp.a, takeLeft ? lp.b : rp.b))
+          return null;
+      } else {
+        const cross: number = -db / da;
+        if (!isRealFinite(cross)) return null;
+        // For x < cross, (lp - rp) has opposite sign to da; for x > cross, same sign as da.
+        const leftWinsBefore: boolean = op === "min" ? da > 0 : da < 0;
+        const leftWinsAfter: boolean = !leftWinsBefore;
+        if (cross > cur && cross < end) {
+          if (
+            !push(
+              cur,
+              cross,
+              leftWinsBefore ? lp.a : rp.a,
+              leftWinsBefore ? lp.b : rp.b,
+            ) ||
+            !push(
+              cross,
+              end,
+              leftWinsAfter ? lp.a : rp.a,
+              leftWinsAfter ? lp.b : rp.b,
+            )
+          )
+            return null;
+        } else {
+          const takeLeft: boolean = cross >= end ? leftWinsBefore : leftWinsAfter;
+          if (!push(cur, end, takeLeft ? lp.a : rp.a, takeLeft ? lp.b : rp.b))
+            return null;
+        }
+      }
+    }
+    cur = end;
+    if (lp.to === end) ++i;
+    if (rp.to === end) ++j;
+  }
+  return out;
 }
 
 function compile(term: Term): Node {

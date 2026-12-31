@@ -2,18 +2,19 @@ import type {
   IAutoMovieExplicitInstanceTransform,
   IAutoMoviePopulationMembers,
   IAutoMoviePopulationSlot,
-  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
-import { preparePopulationHeading } from "../population-formation/preparePopulationHeading";
-import { UP } from "../vectors/vector3/UP";
+import type { IFormationRest } from "../population-formation/IFormationRest";
+import { assertFormationSlot } from "../population-formation/assertFormationSlot";
+import { createPreparedLayouts } from "../population-formation/createPreparedLayouts";
+import { prepareFormationPlacement } from "../population-formation/prepareFormationPlacement";
 import { instanceAddress } from "./instanceAddress";
-import { prepareSeededInstanceRotation } from "./prepareSeededInstanceRotation";
+import { prepareInstanceTransform } from "./prepareInstanceTransform";
+import { preparePopulationTerrain } from "./preparePopulationTerrain";
 import { prepareSelectInstancePrototype } from "./prepareSelectInstancePrototype";
+import { replacesWholeShot } from "./replacesWholeShot";
 import { stableInterpolate } from "./stableInterpolate";
 import { statedPopulationMember } from "./statedPopulationMember";
 
@@ -23,34 +24,38 @@ import { statedPopulationMember } from "./statedPopulationMember";
  */
 export function preparePopulationSlot(
   population: IAutoMoviePopulationMembers,
-  position: (slot: number) => IAutoMovieVector3 =
-    AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition(
-      population,
-    ),
+  position?: (slot: number) => IAutoMovieVector3,
 ): (slot: number) => IAutoMoviePopulationSlot {
   const { id, seed, facingDeg, variation } = population;
+  // The slot of a timed hero is a member of the crowd outside its interval.
   const actors: ReadonlyMap<number, string> = new Map(
-    (population.heroes ?? []).map(({ slot, actor }): [number, string] => [
-      slot,
-      actor,
-    ]),
+    (population.heroes ?? [])
+      .filter(replacesWholeShot)
+      .map(({ slot, actor }): [number, string] => [slot, actor]),
   );
-  const stand = AutoMovieGeometryPopulationFormation.prepareFormationSlotRotation(
+  // The motion reader already owns this population's paths and terrain.
+  // A caller-supplied position, in contrast, is already raised.
+  const rest: IFormationRest | undefined = position;
+  const shared = rest?.standing?.(population);
+  const prepared = shared?.layouts ?? createPreparedLayouts(population);
+  const place = shared?.position ?? position ?? prepareFormationPlacement(
     population,
+    prepared.frame!.world,
+    prepared,
   );
-  const heading = preparePopulationHeading(population);
-  const yaw = AutoMovieGeometryQuaternion.prepareAxisAngle(UP);
-  const turn = prepareSeededInstanceRotation(population);
+  const ground = shared?.terrain ??
+    preparePopulationTerrain(population, position === undefined, true);
+  const transform = prepareInstanceTransform(population, prepared);
   const prototypeOf = prepareSelectInstancePrototype(population);
   return (slot: number): IAutoMoviePopulationSlot => {
-    // It refuses a slot that the population does not have.
-    const at: IAutoMovieVector3 = position(slot);
+    if (position !== undefined && shared === undefined) assertFormationSlot(population, slot);
+    const at: IAutoMovieVector3 = place(slot);
     const stated: IAutoMovieExplicitInstanceTransform | undefined =
       statedPopulationMember(population, slot);
     function draw(from: number, to: number, ...salt: number[]): number {
       return stableInterpolate(from, to, seededValue(seed, slot, ...salt));
     }
-    const { palette: swatches, scale3: axes } = variation;
+    const { palette: swatches } = variation;
     const palette: string | undefined =
       stated?.palette ??
       swatches[
@@ -69,14 +74,9 @@ export function preparePopulationSlot(
       0x7363616c,
     );
     const prototype = prototypeOf(slot, stated?.prototype);
-    const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
-      AutoMovieGeometryQuaternion.multiply(
-        heading === null
-          ? stand(at)
-          : AutoMovieGeometryQuaternion.multiply(stand(at), yaw(heading(slot))),
-        stated?.rotation ?? turn(slot),
-      ),
-    );
+    const normal: IAutoMovieVector3 | null = ground(at, true);
+    shared?.hold(slot, normal);
+    const { rotation, scale3 } = transform(slot, normal, stated, scale);
     const actor: string | null = actors.get(slot) ?? null;
     return {
       slot,
@@ -88,15 +88,7 @@ export function preparePopulationSlot(
       facingDeg,
       rotation,
       scale,
-      scale3:
-        stated?.scale ??
-        (axes === undefined
-          ? { x: scale, y: scale, z: scale }
-          : {
-              x: draw(axes.min.x, axes.max.x, 0x73637878),
-              y: draw(axes.min.y, axes.max.y, 0x73637979),
-              z: draw(axes.min.z, axes.max.z, 0x73637a7a),
-            }),
+      scale3,
       visible:
         stated?.visible ??
         (variation.visibleProbability === undefined ||

@@ -44,6 +44,7 @@ import { configureDrawRaster } from "./configureDrawRaster";
 import { createDrawFilm } from "./createDrawFilm";
 import { frameDrawPlacement } from "./frameDrawPlacement";
 import { inspectDrawPlacement } from "./inspectDrawPlacement";
+import { observePlacedInspection } from "./observePlacedInspection";
 import { prepareDrawFilm } from "./prepareDrawFilm";
 import { prepareDrawPicture } from "./prepareDrawPicture";
 import { preparePlacedScene } from "./preparePlacedScene";
@@ -84,7 +85,6 @@ async function submit(
   deep?: "srgb" | "pq" | "hlg",
 ): Promise<ISubmittedDrawCall> {
   const { scene, renderer, placement, beauty, port }: ILoaded = loaded;
-  const inspection = loaded.inspection.begin();
   const steps: readonly IAutoMovieRenderDrawScene.IPlacedStep[] =
     readPlacedSteps(scene);
   const { pass, values }: ReturnType<typeof settleRequestPass> =
@@ -161,8 +161,8 @@ async function submit(
     | undefined
   )[] = [];
   function drawSurface(camera: THREE.Camera): void {
-    const shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw =
-      (loaded.shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw());
+    loaded.shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw();
+    const shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw = loaded.shadeDraw;
     // A pass writes alpha 1 where it draws, so over a clear to alpha 0 its
     // alpha is the coverage.
     renderWithoutBackdrop(scene.scene, alpha, (): void =>
@@ -246,15 +246,14 @@ async function submit(
     placement,
     { ...call.request, stroke: call.request.stroke * factor },
     call.seconds,
-    (placed, forget): void => {
+    (_placed, forget): void => {
       if (call.omitInspectionDiagnostics !== true)
-        diagnostics = inspection.observe(
+        diagnostics = observePlacedInspection(
           scene,
           call.seconds,
           delivery ? "delivery" : "capture",
           { renderer, factor: beautyScale },
           picture.byShot,
-          placed,
           forget,
           call.witnessWindow,
           call.request.collisions,
@@ -424,6 +423,5 @@ async function submit(
   } finally {
     if (deepTarget !== undefined) renderer.setRenderTarget(null);
   }
-  inspection.complete();
   return { parts };
 }

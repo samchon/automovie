@@ -5,8 +5,8 @@ import { afterAll, describe, test } from "vitest";
 
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeJerseyBarrier } from "../../templates/architecture/AutoMovieArchetypeJerseyBarrier";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 
 const fixture = openPartFixture({
   barrier: AutoMovieArchetypeJerseyBarrier.part({ length: 3, massPerMetre: 740 }),

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { findReads } from "./findReads";
+import { prepareSolidOwners } from "./prepareSolidOwners";
 import { prepareWays } from "./prepareWays";
 import { prepareWishes } from "./prepareWishes";
 import { readStatementUnknowns } from "./readStatementUnknowns";
@@ -28,11 +29,12 @@ export function appendReads(
     staging.statements.some(({ statement }, index) => index < known.statements.length && statement.type === "coupling"))
     return findReads(staging);
   const wished = prepareWishes(staging);
+  const ownersOf = prepareSolidOwners();
   const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const first: number = known.statements.length;
   const added: readonly IAutoMovieResolvedReads.IStatement[] = extra.map(
     (_, index) =>
-      readStatementUnknowns(staging, roots, ways, first + index, wished),
+      readStatementUnknowns(staging, roots, ways, first + index, wished, ownersOf),
   );
   // Invert just the new incidences. A root uses slot zero, its coordinates follow.
   const changed = new Map<number, Map<number, number[]>>();

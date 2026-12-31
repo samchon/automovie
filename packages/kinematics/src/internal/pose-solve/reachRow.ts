@@ -22,7 +22,8 @@ const TURNS: readonly ["turnX", "turnY", "turnZ"] = ["turnX", "turnY", "turnZ"];
  *
  * The slope of a bent joint says that the limb goes on growing, and at full stretch it says nothing. So by the
  * rows of the place alone a step takes the root beyond the limb and turns the joint through its straight pose.
- * The distance from the first joint to the wanted place has a limit that does not depend on any joint of the limb.
+ * The same holds where the limb is folded as far as it goes. The distance from the first joint to the wanted
+ * place has two limits that do not depend on any joint of the limb.
  *
  * Wherever the place is met this holds as well. So it asks for nothing of its own and has next to no weight, and
  * what it misses is told by the rows of the place.
@@ -34,7 +35,7 @@ export function reachRow(
   { freedoms }: Pick<IPoseProblem, "freedoms">,
   scene: IMeasuringScene,
   ask: StatementAsk,
-  { placed: { a, b, extent, turned }, from, arm, most }: IPoseProblem.ILimb,
+  { placed: { a, b, extent, turned }, from, arm, least, most }: IPoseProblem.ILimb,
   own: readonly IPoseRow[],
 ): IPoseRow | null {
   const { rotateVector, inverse, multiply, fromAxisAngleVector, DEG2RAD } = AutoMovieGeometryQuaternion;
@@ -86,7 +87,8 @@ export function reachRow(
     jointPlace.value.at.position,
   );
   const far: number = length(way);
-  if (!(far > NEAR * most)) return null;
+  // No single step comes to either end from here. A place at the first joint itself gives no direction.
+  if (far === 0 || (far <= NEAR * most && NEAR * far >= least)) return null;
 
   const joint = moveFrameColumns(scene, from);
   if (!joint.success) return null;
@@ -103,7 +105,7 @@ export function reachRow(
     unit: "m",
     tolerance,
     weight: WEIGHT,
-    lower: -Infinity,
+    lower: (least - far) / tolerance,
     upper: (most - far) / tolerance,
     change: Float64Array.from(freedoms, ({ scale }, unknown): number =>
       (-dot(way, { x: columns[unknown]!, y: columns[count + unknown]!, z: columns[2 * count + unknown]! }) * scale) / (far * tolerance)),
@@ -126,7 +128,7 @@ function liftOf(
     Math.min(least, AutoMovieGeometryQuaternion.rotateVector(attitude, point).y), Infinity);
 }
 
-/** Part of the greatest distance below which no single step comes to the end of a limb. */
+/** Part of a limit within which no single step comes to the end of a limb. */
 const NEAR: number = 0.5;
 
 /** Weight beside the rows of the place itself, so that it does not count what they miss twice. */

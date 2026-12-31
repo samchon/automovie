@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import type { AutoMovieArchetypeLoad } from "../models/furniture/AutoMovieArchetypeLoad";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -97,13 +97,13 @@ interface ILoadForm {
   connections: readonly Node<IAutoMovieModelConnection>[];
 
   /** What each extent stays above, metres, and why; for `mass`, the reason alone. */
-  limits: Record<"length" | "height" | "depth", readonly [number, string]> & { mass: string };
+  limits: Record<"length" | "height" | "depth", readonly [IAutoMovieModelDeclaration.IExpression<never>, string]> & { mass: string };
 
   /** What the contents may weigh. */
   load: IAutoMovieModelLimit<Dimension>;
 
   /** Where two hands take it, at `+X` and at `-X`. */
-  holds: Record<"left" | "right", IAutoMovieModelAnchor>;
+  holds: Record<"left" | "right", Node<IAutoMovieModelAnchor>>;
 
   /** How much of each end a hand may take, metres. */
   held: Value;

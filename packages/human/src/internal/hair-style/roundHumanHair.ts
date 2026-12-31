@@ -30,6 +30,7 @@ export function roundHumanHair(
   const count: number = path.length / 3;
   const reach: number = Math.round(REACH / step);
   if (reach < 1) return;
+  const clearance: Float64Array = new Float64Array(3);
   const ways: Float64Array = new Float64Array(3 * count);
   for (let pass: number = 0; pass < PASSES; ++pass) {
     for (let k: number = 1; k < count; ++k)
@@ -70,7 +71,7 @@ export function roundHumanHair(
           path[at]! += 0.22 * step * side;
         stepHumanHair(path, at, step);
       }
-      holdHumanHair(path, at, step, shell, body, margin, side);
+      holdHumanHair(path, at, step, shell, body, margin, side, clearance);
     }
   }
 }

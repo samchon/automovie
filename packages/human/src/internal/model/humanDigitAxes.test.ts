@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -29,11 +29,11 @@ const THUMB: readonly string[] = ["Metacarpal", "Proximal", "Distal"];
 /** Way in which a clinical value carries the end of a bone at first. */
 function carried(bone: string, axes: IHumanJointAxes, along: IAutoMovieVector3, name: "flexion" | "abduction"): IAutoMovieVector3 {
   const sign: number = HUMANOID_REST_FRAMES[bone]?.[name]?.sign ?? 1;
-  return V.cross(V.scale(axes[name], sign), along);
+  return AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.scale(axes[name], sign), along);
 }
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): void {
-  assert.ok(V.distance(a, b) < 1e-12, `${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(a, b) < 1e-12, `${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
 }
 
 describe("humanDigitAxes", (): void => {
@@ -54,10 +54,10 @@ describe("humanDigitAxes", (): void => {
       const axes: ReadonlyMap<string, IHumanJointAxes> = humanDigitAxes(bones);
       for (const { bone, rest } of bones) {
         const own: IHumanJointAxes = axes.get(bone)!;
-        const along: IAutoMovieVector3 = V.normalize(rest.translation);
-        assert.ok(Math.abs(Math.abs(V.dot(own.twist, along)) - 1) < 1e-12);
+        const along: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(rest.translation);
+        assert.ok(Math.abs(Math.abs(AutoMovieGeometryVector3.dot(own.twist, along)) - 1) < 1e-12);
         for (const [a, b] of [[own.flexion, own.abduction], [own.abduction, own.twist], [own.twist, own.flexion]] as const)
-          assert.ok(Math.abs(V.dot(a, b)) < 1e-12);
+          assert.ok(Math.abs(AutoMovieGeometryVector3.dot(a, b)) < 1e-12);
         if (bone.startsWith("right")) continue;
         const other: string = `right${bone.slice("left".length)}`;
         for (const axis of ["flexion", "abduction"] as const) {
@@ -85,9 +85,9 @@ describe("humanDigitAxes", (): void => {
     const whole: readonly IHumanDigitBone[] = digit("Middle", FINGER, way);
     const [bone] = whole;
     const [x, y, z] = way;
-    const along: IAutoMovieVector3 = V.normalize({ x, y, z });
+    const along: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize({ x, y, z });
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const rotation = Q.prepareAxisAngle(V.normalize(V.cross(up, along)))(AutoMovieGeometryMath.acos(along.y) * 180 / Math.PI);
+    const rotation = AutoMovieGeometryQuaternion.prepareAxisAngle(AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(up, along)))(AutoMovieGeometryMath.acos(along.y) * 180 / Math.PI);
     const alone = humanDigitAxes([{ ...bone!, anatomicalToRest: { rotation } }]).get(bone!.bone)!;
     const among = humanDigitAxes(whole).get(bone!.bone)!;
     for (const axis of ["flexion", "abduction", "twist"] as const) near(alone[axis], among[axis]);

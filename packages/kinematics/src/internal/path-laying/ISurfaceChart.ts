@@ -3,6 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { Bounds } from "../path-playing/Bounds";
+
 /**
  * A surface with coordinates in which the shortest way between two places is straight.
  *
@@ -30,17 +32,34 @@ export interface ISurfaceChart {
     direction: IAutoMovieVector3,
   ) => readonly number[];
 
-  /** The place in space of coordinates that change at a rate, with its own rate. */
+  /**
+   * The place in space of coordinates that change at a rate, with its own rate. Where the bend of
+   * the surface jumps, the side of the coordinates `toward` counts. Absent, either one does.
+   */
   readonly lift: (
     at: readonly number[],
     rate: readonly number[],
+    toward?: readonly number[],
   ) => { readonly place: IAutoMovieVector3; readonly rate: IAutoMovieVector3 };
 
-  /** The outward direction at coordinates that change at a rate, with its change. */
+  /** The outward direction at coordinates that change at a rate, with its change on the same side. */
   readonly up: (
     at: readonly number[],
     rate: readonly number[],
+    toward?: readonly number[],
   ) => { readonly direction: IAutoMovieVector3; readonly change: IAutoMovieVector3 };
+
+  /**
+   * Greatest sizes of the derivatives of both over the share of an interval, or `null` when they
+   * have no bound. No jump of the bend lies inside the interval.
+   *
+   * @param terms Coefficients of each coordinate from the lowest order up.
+   */
+  readonly bounds: (
+    terms: readonly (readonly number[])[],
+    from: number,
+    to: number,
+  ) => { readonly place: Bounds; readonly up: Bounds } | null;
 
   /** After how much the last coordinate comes to the same place, or `null`. */
   readonly period: number | null;

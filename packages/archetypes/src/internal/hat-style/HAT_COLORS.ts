@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import type { AutoMovieArchetypeHat } from "../models/props/equipment/AutoMovieArchetypeHat";
 
 /** Authored color of each hat; no product was matched. */
 export const HAT_COLORS: Readonly<

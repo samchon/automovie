@@ -27,6 +27,8 @@ import { applySceneMedia } from "../volumetric-lighting/applySceneMedia";
 import { buildCamera } from "./buildCamera";
 import { buildSceneSpace } from "./buildSceneSpace";
 import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
+import type { IEnvironmentDrawGroups } from "./IEnvironmentDrawGroups";
+import { prepareEnvironmentDrawGroups } from "./prepareEnvironmentDrawGroups";
 
 /**
  * Build a `three.js` scene from a compiled display.
@@ -65,6 +67,7 @@ export function buildScene(
   getModelObject: (modelId: string) => IAutoMovieRenderModelObject | undefined,
   environmentTexture?: THREE.Texture,
   softFrame?: readonly IAutoMovieRenderSoftPropFrame[],
+  environmentDrawGroupInput?: Parameters<typeof prepareEnvironmentDrawGroups>[0],
 ): IAutoMovieRenderSceneObject {
   const root: THREE.Scene<THREE.Object3DEventMap> = new THREE.Scene();
 
@@ -113,6 +116,14 @@ export function buildScene(
     root.add(spaceGroup);
   }
 
+  let environmentDrawGroups: IEnvironmentDrawGroups | undefined;
+  if (environmentDrawGroupInput !== undefined) {
+    environmentDrawGroups = prepareEnvironmentDrawGroups(
+      environmentDrawGroupInput,
+    );
+    root.add(environmentDrawGroups.root);
+  }
+
   // The atmosphere is a scene property, not an object.
   applySceneFog(root, scene.fog);
   applySceneMedia(root, scene.media);
@@ -121,15 +132,24 @@ export function buildScene(
   applyShadowParticipation(root);
 
   const cameras: THREE.Camera[] = scene.cameras.map(buildCamera);
+  const extras =
+    environmentDrawGroups === undefined ? {} : { environmentDrawGroups };
   if (softFrame === undefined)
-    return { scene: root, cameras, lights, lightPatterns };
+    return { scene: root, cameras, lights, lightPatterns, ...extras };
   const softProps: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(root);
   try {
     softProps.update(softFrame);
   } catch (error) {
-    restoreRenderModeState([softProps.dispose, lightPatterns.dispose], {
-      error,
-    });
+    restoreRenderModeState(
+      [
+        softProps.dispose,
+        lightPatterns.dispose,
+        ...(environmentDrawGroups === undefined
+          ? []
+          : [environmentDrawGroups.dispose]),
+      ],
+      { error },
+    );
   }
-  return { scene: root, cameras, lights, softProps, lightPatterns };
+  return { scene: root, cameras, lights, softProps, lightPatterns, ...extras };
 }

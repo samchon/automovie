@@ -1,23 +1,26 @@
 import type { IAutoMovieResolvedFrame } from "@automovie/interface";
-
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
-import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
+import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { IMovementSource } from "./IMovementSource";
+import { heldByPhaseOf } from "./heldByPhaseOf";
 
 /** List the relations of a phase that carry a body, each with the side that gives the place. */
 export function listCarriers(
   { staging, schedule, phase }: Pick<IMovementSource, "staging" | "schedule" | "phase">,
+  prepared?: ReturnType<typeof heldByPhaseOf>,
 ): readonly AutoMovieKinematicsFrameReading.IRelation[] {
-  const held = AutoMovieKinematicsHolderReading.read({ staging, schedule });
-  if (!held.success) return [];
-  const here: readonly AutoMovieKinematicsHolderReading.IHeld[] = held.value.filter(
-    (one) => one.phase === phase,
-  );
+  const relations: Int32Array = schedule.phases[phase]!.relations;
+  if (relations.length === 0) return [];
+  const byPhase = prepared === undefined ? heldByPhaseOf(staging, schedule) : prepared;
+  if (byPhase === null) return [];
+  const here: readonly AutoMovieKinematicsHolderReading.IHeld[] =
+    byPhase.get(phase) ?? [];
+  if (here.length === 0) return [];
   const names = (frame: IAutoMovieResolvedFrame, body: number): boolean =>
     (frame.type === "derived"
       ? frame.of.some((one) => names(one, body)) || frame.bodies.includes(body)
       : frame.body === body);
-  return Array.from(schedule.phases[phase]!.relations).flatMap((relation) => {
+  return Array.from(relations).flatMap((relation) => {
     const [a, b] = staging.statements[relation]!.frames;
     const [givesB, givesA]: readonly boolean[] = [b!, a!].map((frame) =>
       here.some(

@@ -1,17 +1,18 @@
 ---
 name: multi-agent
-description: Coordinates supervisors, coordinators, workers, auditors and opt-in researchers.
+description: Assigns authorized work, coordinates dependencies and audits delivery.
 ---
 
 # Multi-agent
 
-| Read | For |
+| Read | To |
 | --- | --- |
-| [Every role](every-role.md) | Follow shared rules and send messages |
-| [Supervisor](supervisor.md) | As main agent, talk with the user, relay orders and manage all direct children |
-| [Coordinator](coordinator.md) | Assign work, verify it and push |
-| [Worker](worker.md) | Deliver an assignment |
-| [Auditor](auditor.md) | Find violations |
-| [Researcher](researcher.md) | Run an independent read-only investigation when the user explicitly mentions or authorizes research subagents |
-| [Slots](slots.md) | Limit concurrent owners |
-| [Continuing](continuing.md) | As supervisor, resume an agent stopped by its context limit |
+| [Every role](every-role.md) | Follow shared authority, naming and messaging rules |
+| [Supervisor](supervisor.md) | Relay orders, staff the team and recover interrupted work |
+| [Coordinator](coordinator.md) | Assign outcomes, write briefs, track status and push |
+| [Worker](worker.md) | Implement an assigned outcome and integrate dependencies |
+| [Auditor](auditor.md) | Check actual work against orders and instructions |
+| [Researcher](researcher.md) | Check authority for independent research or investigate read-only |
+| [T3 Code queue](t3-code.md) | Deliver queued messages and handle a backlog |
+| [Slots](slots.md) | Count owners and assign ready work |
+| [Continuing](continuing.md) | Resume a subagent after a context stop or reuse an idle one |

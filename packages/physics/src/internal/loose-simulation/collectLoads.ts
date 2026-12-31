@@ -26,6 +26,7 @@ export function collectLoads(
   frames: readonly Pick<ILooseFrame, "start" | "end" | "steps">[],
 ): Pick<AutoMoviePhysicsLooseSimulation.ISimulated, "loads" | "pushed"> {
   const { movers, rigids } = one;
+  let branches: ReturnType<typeof findRoot> | undefined;
   const free: ReadonlySet<number> = new Set(
     rigids.filter(({ link }) => link === 0).map(({ body }) => body),
   );
@@ -51,7 +52,10 @@ export function collectLoads(
       ): void {
         if (rigid < 0 && mover < 0) return;
         // While the step was made what comes off at its end still belonged to it.
-        if (rigid >= 0 && findRoot(one, rigid, own - length / 2) >= 0) return;
+        if (rigid >= 0) {
+          branches ??= findRoot(one);
+          if (!branches.led(rigid, own - length / 2)) return;
+        }
         const { body, link }: { readonly body: number; readonly link: number } = rigid < 0
           ? movers[mover]
           : rigids[rigid];

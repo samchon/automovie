@@ -1,88 +1,85 @@
 # Instrument
 
-The inspector in `viewer` and the capture host in `host` drive this package's core with the same request text. This page states what the instrument draws, plans, records and omits; the [capture request reference](capture-requests.md) documents the request keys.
+Use Render's [capture request format](capture-requests.md) in both the viewer inspector and the capture host.
 
 ## Drawing
 
 ### One request, one picture
 
-The inspector URL, CLI and component props use the same text request parsed by `render`. Copy its serialized request to reproduce a view in another host.
+To repeat a drawn view, copy the serialized request from the inspector URL, CLI or component props. Keep the subject and inputs fixed. On a single-picture page, show the first view and pass and report the remaining count. Check the capture record for every planned combination.
+
+Set the same explicit [`collisions` mode](capture-requests.md#drawn-content) when comparing the inspector and capture. Report unequal coverage separately.
 
 ### Selection by identity
 
-Use scene paths joined with `/` to [select](../../../.agents/skills/visual-debugging/capture.md#subject), hide, label, color or frame objects and marks. An empty match is refused.
+Use scene paths joined with `/` to [select](../../../.agents/skills/visual-debugging/capture.md#subject), hide, label, color or frame objects and marks. Refuse empty matches.
 
-A sweep expands a pattern into units and plans each unit alone and with the neighbors whose boxes lie within a stated margin; a unit with no neighbor is drawn once.
+For a sweep, expand each pattern into units. Plan each unit alone and with neighbors whose boxes lie within the margin. Draw a unit without neighbors only once.
 
 ### Marks
 
-Owners supply [marks](../../../.agents/skills/visual-debugging/capture.md#passes) as paths, kinds, legend labels, colors, points, polylines, segments or arrows, anomaly flags and followed objects.
+Have each owner supply [marks](../../../.agents/skills/visual-debugging/capture.md#passes) with paths, kinds, legend labels, colors, anomaly flags and followed objects. Use points, polylines, segments or arrows. Measure mesh edges, defects and trails. Flag failed bounds.
 
-The instrument measures mesh edges, defects and trails. Flag failed bounds.
+For every rig, mark staged bodies from compiled motion at the displayed second.
 
-A film marks the bodies of a staged play from its compiled motion, in the same way for every rig. `joint` draws a point at each joint, `bone` a line along each link, `contact` a point at each relation that holds at that second and `force` an arrow for the force that passes there, computed for that second alone. The longest arrow of the picture is a quarter of it high, and the legend tells its newtons. Where the force cannot be told, a flagged point names what is missing. A limb drawn away from its contact point has missed it.
+| Kind | Draw |
+| --- | --- |
+| `joint` | Place a point at each joint. |
+| `bone` | Draw a line along each link. |
+| `contact` | Mark each active relation with a point. Check apparent gaps against the physical query at that instant before judging contact. |
+| `force` | Draw the force at each relation for that second alone. Scale the longest arrow to a quarter of the picture height. Give its magnitude in newtons in the legend. For an unknown force, flag the point and name the missing input. |
 
-`--section` with `--layers` cuts any drawn meshes by any plane at the captured second, such as clothes over a body, a wall with its insulation or a motor. Each path pattern of `layers` is one layer with a line color of its own, and a flagged point stands where the lines of two layers cross. The marks need no entry in `marks`. A layer that selects no drawn mesh is refused. A subject can pass surfaces that it does not draw to `AutoMovieRenderInspection.markSectionLayers` and return the marks.
+Use `--section` with `--layers` to cut drawn meshes by a plane at the captured second. Give each layer pattern its own line color. Flag intersections of different layers. Require no separate entry in `marks`. Refuse a layer that selects no drawn mesh. For undrawn surfaces, pass them to `AutoMovieRenderInspection.markSectionLayers` and return the marks.
 
-Refuse unsupported mark kinds before drawing. Give each kind a distinct color and count. Flagged marks use the flag color. Keep labels apart and report dropped labels.
+Refuse unsupported mark kinds before drawing. Give each kind a distinct color and count. Use the flag color for flagged marks. Keep labels apart and report dropped labels.
 
-`labelFont` of a draw scene or a film production names the decoded font that its labels, legends and captions are stamped in. No font is shipped. Without one, a built-in set of dots draws ASCII and any other letter is spelled as its code points, such as `[d55c]`. The capture plan names each letter that the font lacks. Letters stand from left to right and are not joined, so Arabic and other joined writing is not shaped.
+To supply a decoded font for labels, legends and captions, set `labelFont` on the draw scene or film production. Bundle no font with Render. Without a supplied font, draw ASCII with the built-in dots and spell other characters as code points such as `[d55c]`. List missing characters in the capture plan. Expect left-to-right text without shaping or joined letters.
 
-The authoring inspector plays the mounted film and shows its findings at the displayed film sample. A host reviewing a standalone take can pass its SDK result as `validation` to `AutoMovieRenderInspectionOverlay.createDiagnosticOverlay().render`. Located errors draw in red and warnings in amber, over every mark. Confirmed route and motion errors have translucent red fills. A placed packet supplies the displayed film second. A standalone take can pass `filmTime` for timed points and use `holdMotionWitnesses: true` to keep route and motion errors visible through playback. Untimed world points appear on every picture.
+In the authoring inspector, play the mounted film and show its findings at the displayed sample. Take the film second from the placed packet. For a standalone take, pass its SDK result as `validation` to `AutoMovieRenderInspectionOverlay.createDiagnosticOverlay().render`. Supply `filmTime` for timed points and use `holdMotionWitnesses: true` to retain route and motion errors through playback.
+
+Draw located errors in red and warnings in amber over all marks. Fill confirmed route and motion errors with translucent red. Show untimed world points on every picture.
 
 ### Views and passes
 
-A view is one of three things:
+Choose the subject's delivery camera, a fixed eye and target, a subject view name or a named direction fitted to the drawing. Borrow the delivery lens for other views. For parallel delivery, retain the camera height in metres.
 
-- the subject's delivery camera, of any kind;
-  - Every other view borrows its lens, so a parallel delivery camera gives parallel views at its own height in metres.
-- a fixed camera given by its point and target
-  - An orthographic camera may specify scale and roll.
-- a subject's own view name or a named direction fitted to the drawing
+Use orthographic views for scale-true lengths. Use a fixed orthographic camera to specify scale and roll. Fit a named direction to all geometry, a selected part or flagged marks. Use `side` or `right` for the right profile.
 
-A named direction may be orthographic for scale-true lengths, and may frame only a selected part or only the flagged marks. `side` is another name for the `right` profile.
-
-A named direction uses one camera fitted across the planned times. A follow view fits each time separately. Use trails to track travel in follow views.
+Fit a named direction once across planned times. For a follow view, refit at every second and use trails to track travel.
 
 Reuse each recorded camera's fixed request text in later [comparisons](../../../.agents/skills/visual-debugging/comparison.md#matched-cells).
 
-A pass combines shade and marks. It can hide or section surfaces or draw marks through them. Set mark width in output pixels. Keep the same camera across passes of a view.
+Combine shade and marks in each pass. Use inspection controls to hide or section surfaces or draw marks through them. Set mark width in output pixels. At a [transition](capture-requests.md#passes), check which shots and cameras each pass used. Apply the [pass comparison rules](../../../.agents/skills/visual-debugging/capture.md#passes) to distinguish the delivery mix from single-shot pictures.
 
 ### Motion
 
-Read stills in [time order](../../../.agents/skills/visual-debugging/capture.md#times). Trails mark selected paths with a tick per sample and highlight the captured instant.
+Read stills in [time order](../../../.agents/skills/visual-debugging/capture.md#times). On trails, mark selected paths with one tick per sample and highlight the captured instant.
 
 ## Capture output
 
 ### Plan
 
-Plan cells before drawing, ordered by selection, time, view and pass, with stable names. Use five samples a second snapped to source frames by default, or exact times. Include all frames in each event window, three before and after by default.
+Before drawing, assign stable names to cells in stage, selection, time, view and pass order. Merge [event and cut windows](capture-requests.md#times-and-views) with the sampled frames. Check planned indices against the [review cadence](../../../.agents/skills/visual-debugging/capture.md#times).
 
-The plan refuses, naming the cause:
-
-- a view the subject does not offer;
-- a mark kind the subject does not supply;
-- a sweep that matches nothing;
-- a time outside the subject;
-- two cells that would take one name.
+Report the cause of every refusal in the plan. Check for unavailable views, passes or mark kinds, invalid pass settings, unmatched sweeps, out-of-range times, ambiguous cues and duplicate cell names.
 
 ### Reader budget
 
-Follow the [reader budget](../../../.agents/skills/visual-debugging/capture.md#stills-and-sheets). The [sheet keys](capture-requests.md#still-sheets-and-comparison) set its defaults; the reader downsizes a sheet over either limit. Captions count toward sheet size outside the cell. Downsample by averaging or nearest pixel for exact values. Keep stills at or below source size.
+Follow the [reader budget](../../../.agents/skills/visual-debugging/capture.md#stills-and-sheets) and [sheet limits](capture-requests.md#still-sheets-and-comparison). Count captions outside cells toward sheet size. Downsize sheets over either limit. Use area averaging or select the nearest pixel for exact values. Keep stills at or below source size.
 
 ### Record
 
-Write stills, sheets and record in the capture or round folder. List files before writing and mark complete after the last write. Refuse folders with unlisted files. Replace an interrupted capture on rerun, unless `--resume` asks to reuse the stills it proved for the same plan and source; resuming needs the production in a git checkout.
+Write stills, sheets and record in the capture or round folder. List files before writing and mark complete after the last write. Refuse folders with unlisted files. Choose a distinct round unless authorized to replace an interrupted capture. In a production git checkout, use `--resume` to reuse stills verified for the same plan and source.
 
-Record revision, request, budget, layout, times and event windows. Record each cell's outcome by `success`. Per drawn cell, record path, hash, backend, camera, topmost matches and counts for each pattern, the build-up stage it draws when the plan draws stages, and what lies under each requested pick. Record each failed cell with its cause.
+Record revision, request, budget, layout, times and event windows. Record each cell's outcome in `success` and every failure's cause. For each drawn cell, record path, hash, backend, camera, topmost matches and counts per pattern, any requested build-up stage and hits under each requested pick. Check the contents and faults before accepting a successful cell. Leave missing, stale or substituted pictures unverified.
 
-A subject or film that states `costLimits` has every picture measured from the renderer itself, over all its passes. The record lists each cost over its limit with the objects that took most of it, and a cost that could not be measured as such. A limit stops a delivery only with `blocks: true`. `AutoMovieRenderBudgetPreflight.measurePicture` and `recordAllocations` give the same numbers to a page of your own.
+When a subject or film states `costLimits`, measure each picture on the renderer across all passes. Record every exceeded limit with the largest contributing objects. Identify unmeasurable costs. Block delivery on an exceeded limit only with `blocks: true`. On a custom page, use `AutoMovieRenderBudgetPreflight.measurePicture` and `recordAllocations` for the same measurements.
 
-`AutoMovieRenderInspectionCamera.decodeRecorded` reads the camera text from a drawn cell. Read `value` on success and `errors` on failure. Each error identifies the invalid input field and the repair. A camera with descriptive settings and no projection identity can still decode.
+Decode camera text from a drawn cell with `AutoMovieRenderInspectionCamera.decodeRecorded`. Read `value` on success and `errors` on failure. Identify the invalid field and repair in each error. Never infer projection identity from successful decoding of descriptive settings.
 
 ### Comparison
 
-Match cells under [comparison](../../../.agents/skills/visual-debugging/comparison.md#matched-cells). Compare same-backend pixels at the stated tolerance. Show the earlier still, later still and difference for each changed pair.
+[Match cells](../../../.agents/skills/visual-debugging/comparison.md#matched-cells) and compare same-backend pixels at the stated tolerance. Show the earlier still, later still and difference for each changed pair.
 
 ### Video files
 
@@ -90,14 +87,11 @@ Sample the video itself. Detect cuts at the `threshold` key's FFmpeg score. Extr
 
 ## Left out by decision
 
-| Capability | Reason |
-| --- | --- |
-| Field shades and raking lights | Coarse form by silhouette and structure |
-| Ghost poses | Use time-ordered stills and trails |
-| In-page comparison | The capture writes sheets for still inspection |
-| Sound | The instrument draws pictures; a film's sound is judged by listening |
-
-Supply skin weights, UVs and curvature as marks.
+- Judge coarse form by silhouette and structure. Exclude field shades and raking lights.
+- Use time-ordered stills and trails. Omit ghost poses.
+- Compare capture sheets outside the page.
+- Judge sound by listening to the film. Keep captures silent.
+- Supply skin weights, UVs and curvature as marks.
 
 ## Hosts
 
@@ -105,14 +99,14 @@ Supply skin weights, UVs and curvature as marks.
 
 Mount the viewer inspector with `AutoMovieViewerInspector.mountPage` over the same subject module as capture.
 
-The page's state is one request: every panel edits it, the address carries it, and the page shows the capture command that repeats the picture. An address the grammar refuses opens the request that asks for nothing and shows the refusal.
+Keep one request across all panels. Encode it in the address and show the corresponding capture command. Match [collision coverage](#one-request-one-picture) before comparing findings. For an invalid address, open an empty request and show the refusal.
 
-Use the CLI's inspect mode for modules without their own page. It serves the inspector page from the Vite dev server of the production or package, prints its address and serves until Ctrl+C stops it.
+For modules without their own page, use the CLI's inspect mode. Serve the inspector from the production or package Vite dev server. Print its address and serve until Ctrl+C.
 
 ### The capture command
 
-Run `automovie` in the production folder. Use the [request keys](capture-requests.md) and select the subject module or video and the browser backend. The command reads the production or package in its working directory.
+Run `automovie` in the production folder. Read the production or package in the working directory. Use the [request keys](capture-requests.md) to select a subject module or video and the browser backend.
 
-Serve the production's page from its own Vite dev server without a build, prepare Human skins in a Node child process, and draw in headless Chromium. Default to the GPU, draw with SwiftShader on request, and record the backend. Sample video via FFmpeg from the production's file or the environment-named path, using its clock and size.
+Serve the production page from its own Vite dev server without a build. Prepare Human skins in a Node child process and draw in headless Chromium. Default to the GPU, draw with SwiftShader on request and record the backend. Sample video via FFmpeg from the production file or the path specified in the environment, using the file's clock and size.
 
 Record the production commit and whether the working tree differs from it. Exit with failure for any missing cell. Print failures and causes, and list unmatched or changed pairs.

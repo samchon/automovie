@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelRoundSection,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
+import type { AutoMovieArchetypePourVessel } from "../models/props/container/AutoMovieArchetypePourVessel";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -70,8 +70,8 @@ export function createPourVesselArchetype(
   const rim: Quantity = scaled(0.5, dim("diameter"));
   const base: Quantity = scaled(build.base, rim);
   const spout: Quantity = scaled(build.spout.reach, rim);
-  const back: Quantity = difference(scaled(-1, rim), opening + bar);
-  const rise: number = loop * 0.5 + bar;
+  const back: Quantity = difference(scaled(-1, rim), sum<never>(opening, bar));
+  const rise = sum<never>(scaled<never>(0.5, loop), bar);
   const middle: Quantity = scaled(0.5, height);
   const lipped: Quantity = difference(height, floor);
   const inside: Quantity = difference(rim, wall);
@@ -114,7 +114,10 @@ export function createPourVesselArchetype(
   const over = {
     y: height,
     // Without a spout it pours over the inside of its rim.
-    z: build.spout.reach > 0 ? sum(rim, spout) : inside,
+    z: sum<Dimension>(inside, scaled<Dimension>(
+      { operator: ">", left: build.spout.reach, right: 0 },
+      sum<Dimension>(wall, spout),
+    )),
   };
   // The hollow between the floor and the rim, with the hollow of the spout.
   const hollow = [foot(difference(base, wall)), lip(inside)];
@@ -186,7 +189,7 @@ export function createPourVesselArchetype(
           IAutoMovieModelElement,
           Dimension
         > => {
-          const y: Quantity = sum(middle, mount.side * rise);
+          const y: Quantity = sum(middle, scaled<never>(mount.side, rise));
           return {
             id: `handle-${mount.id}`,
             shape: {
@@ -201,7 +204,7 @@ export function createPourVesselArchetype(
                   stop: "exit",
                 },
                 axes: "model",
-                offset: { z: wall * 0.5 },
+                offset: { z: scaled<never>(0.5, wall) },
               },
               to: { part: null, offset: { y, z: back } },
             },
@@ -229,7 +232,7 @@ export function createPourVesselArchetype(
     // The handle's stubs start in the wall and end in its axis.
     fits: [
       { parts: ["handle", ...MOUNTS.map(({ id }) => `handle-${id}`)], depth: bar },
-      { parts: ["wall", ...MOUNTS.map(({ id }) => `handle-${id}`)], depth: 0.5 * wall },
+      { parts: ["wall", ...MOUNTS.map(({ id }) => `handle-${id}`)], depth: scaled<never>(0.5, wall) },
     ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
@@ -259,7 +262,7 @@ export function createPourVesselArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        aperture: bar * 2,
+        aperture: scaled<never>(2, bar),
         length: loop,
       },
       {

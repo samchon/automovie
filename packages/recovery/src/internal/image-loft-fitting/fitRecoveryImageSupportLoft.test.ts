@@ -9,6 +9,7 @@ import type {
 
 import { recoveryReasons } from "../test/recoveryReasons";
 import { fitRecoveryImageSupportLoft } from "./fitRecoveryImageSupportLoft";
+import { measureRecoverySupportCandidate } from "./measureRecoverySupportCandidate";
 
 describe("fitRecoveryImageSupportLoft", (): void => {
   const support: IAutoMovieRecoverySupportFitPolicy = {
@@ -171,6 +172,108 @@ describe("fitRecoveryImageSupportLoft", (): void => {
       [failed.operator, failed.success, failed.type, failed.value, recoveryReasons(failed)],
       ["image-support-loft-v1", false, "failed", null, ["probe broke"]],
     );
+  });
+
+  test("walks distinct support loft spans linearly with exact baseline parity, left-inclusive seams and descending reset", (): void => {
+    function baselineResidual(
+      spans: readonly { readonly interval: { readonly lowerY: number; readonly upperY: number }; readonly offsets: readonly (readonly number[])[] }[],
+      samples: readonly { readonly yMm: number; readonly values: readonly number[] }[],
+      pitchMm: number,
+    ): number {
+      let worst: number = 0;
+      for (const { yMm, values } of samples) {
+        const y: number = yMm / 1000;
+        const found = spans.find(({ interval }) => y <= interval.upperY) ?? spans[spans.length - 1]!;
+        const t: number = (y - found.interval.lowerY) / (found.interval.upperY - found.interval.lowerY);
+        const u: number = 1 - t;
+        const w0 = u * u * u, w1 = 3 * t * u * u, w2 = 3 * t * t * u, w3 = t * t * t;
+        for (let k: number = 0; k < 2; ++k) {
+          const q = found.offsets[k]!;
+          const off = q[0]! * w0 + q[1]! * w1 + q[2]! * w2 + q[3]! * w3;
+          worst = Math.max(worst, Math.abs(off * 1000 - values[k]!) / pitchMm);
+        }
+      }
+      return worst;
+    }
+
+    for (const spanCount of [8, 16]) {
+      let upperReads: number = 0;
+      const plainSpans = Array.from({ length: spanCount }, (_, i) => {
+        const lowerY: number = i / 64;
+        const upperY: number = (i + 1) / 64;
+        // Distinct non-constant cubic offset per span so wrong seam ownership shifts the residual.
+        const a: number = 0.02 + 0.004 * i;
+        const b: number = a + 0.001;
+        const c: number = a + 0.0025;
+        const d: number = a + 0.003;
+        return {
+          interval: { lowerY, upperY },
+          offsets: [
+            [a, b, c, d],
+            [a + 0.002, b + 0.002, c + 0.002, d + 0.002],
+          ],
+        };
+      });
+      const spans = plainSpans.map((span) => ({
+        interval: {
+          lowerY: span.interval.lowerY,
+          get upperY(): number {
+            ++upperReads;
+            return span.interval.upperY;
+          },
+        },
+        offsets: span.offsets,
+      }));
+      const loft = {
+        planes: [
+          { normal: [1, 0] as [number, number] },
+          { normal: [-1, 0] as [number, number] },
+        ],
+        spans,
+      } as unknown as Parameters<typeof measureRecoverySupportCandidate>[0];
+
+      // Non-constant query returning the exact section polygon for the evaluated offsets.
+      const query = (offsets: readonly number[]) =>
+        ({
+          success: true,
+          value: [
+            { point: [offsets[0]!, 0] },
+            { point: [-offsets[1]!, 0] },
+          ],
+        }) as unknown as ReturnType<Parameters<typeof measureRecoverySupportCandidate>[3]>;
+
+      // Two ordered rows per span (interior + exact left-inclusive upper seam), plus one past last span.
+      const samples = [
+        ...Array.from({ length: spanCount }, (_, i) => {
+          const base = 20 + 4 * i;
+          return [
+            { yMm: (i + 0.5) * 15.625, values: [base + 1.7, base + 3.7] },
+            { yMm: (i + 1) * 15.625, values: [base + 3.05, base + 5.05] },
+          ];
+        }).flat(),
+        { yMm: (spanCount + 0.5) * 15.625, values: [20 + 4 * (spanCount - 1) + 4.5, 20 + 4 * (spanCount - 1) + 6.5] },
+      ];
+      const expected = baselineResidual(plainSpans, samples, 10);
+      const measured = measureRecoverySupportCandidate(loft, samples, [10], query, 100);
+      assert.ok(measured.success);
+      assert.ok(Math.abs(measured.value - expected) < 1e-12, `actual=${measured.value} expected=${expected}`);
+      // Each span's upperY is read exactly once across all sorted rows (linear vs O(spanCount^2) findIndex).
+      assert.equal(upperReads, spanCount);
+
+      // Descending query landing on current span's lowerY must select the left span (left-inclusive seam).
+      const descendingSamples = [
+        { yMm: 1.5 * 15.625, values: [25.6875, 27.6875] },
+        { yMm: 1.0 * 15.625, values: [23, 25] },
+      ];
+      const descendingExpected = baselineResidual(plainSpans, descendingSamples, 10);
+      const descendingMeasured = measureRecoverySupportCandidate(loft, descendingSamples, [10], query, 100);
+      assert.ok(descendingMeasured.success);
+      assert.ok(
+        Math.abs(descendingMeasured.value - descendingExpected) < 1e-12,
+        `descending actual=${descendingMeasured.value} expected=${descendingExpected}`,
+      );
+      assert.ok(descendingMeasured.value < 1e-12, `expected seam hit on span 0, got ${descendingMeasured.value}`);
+    }
   });
 
   /** Every plane stands at one distance from the axis, in metres. */

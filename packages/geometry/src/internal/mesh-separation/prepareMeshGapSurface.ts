@@ -2,6 +2,7 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
 import type { IMeshGapSurface } from "./IMeshGapSurface";
 import type { IMeshGapTriangle } from "./IMeshGapTriangle";
 
@@ -57,7 +58,7 @@ export function prepareMeshGapSurface(
       corners: allCorners.subarray(off, off + 9),
       low: [lx, ly, lz],
       high: [hx, hy, hz],
-      centre: [(lx + hx) / 2, (ly + hy) / 2, (lz + hz) / 2],
+      centre: [midpoint(lx, hx), midpoint(ly, hy), midpoint(lz, hz)],
     };
   }
   return { root: buildMeshQueryHierarchy(triangles) };

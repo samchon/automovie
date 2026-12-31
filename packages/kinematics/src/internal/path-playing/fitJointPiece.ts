@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IWayJoint } from "../way-playing/IWayJoint";
 
@@ -23,16 +23,16 @@ export function fitJointPiece(
   if (speed === Infinity && acceleration === Infinity) return null;
   const gain: number = Math.max(
     Math.abs(2 * cubic[2]!),
-    Math.abs(Cubic.cubicAcceleration(cubic, 0, h)),
+    Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(cubic, 0, h)),
   );
-  const range = Cubic.cubicRange(cubic, 0, 0, h, 1);
+  const range = AutoMovieGeometryCubicPieceOperations.cubicRange(cubic, 0, 0, h, 1);
   if (gain <= acceleration && Math.max(-range.least, range.greatest) <= speed)
     return null;
   // For a cubic the excess of mean speed over mean endpoint speed is −c₃h²/2.
   const sign: number = cubic[3]! < 0 ? 1 : -1;
   const d: number = Math.abs(cubic[3]!) * h * h / 2;
   const p: number = sign * cubic[1]!;
-  const q: number = sign * Cubic.cubicRate(cubic, 0, h);
+  const q: number = sign * AutoMovieGeometryCubicPieceOperations.cubicRate(cubic, 0, h);
   const mean: number = (p + q) / 2;
   if (
     d === 0 ||
@@ -55,11 +55,11 @@ export function fitJointPiece(
     const span: number = to - from;
     times.push(from);
     coefficients.push(position, sign * rate, sign * push / 2, 0);
-    delta[0] = Cubic.cubicValue(cubic, 0, from) - position;
-    delta[1] = Cubic.cubicRate(cubic, 0, from) - sign * rate;
-    delta[2] = (Cubic.cubicAcceleration(cubic, 0, from) - sign * push) / 2;
+    delta[0] = AutoMovieGeometryCubicPieceOperations.cubicValue(cubic, 0, from) - position;
+    delta[1] = AutoMovieGeometryCubicPieceOperations.cubicRate(cubic, 0, from) - sign * rate;
+    delta[2] = (AutoMovieGeometryCubicPieceOperations.cubicAcceleration(cubic, 0, from) - sign * push) / 2;
     delta[3] = cubic[3]!;
-    const miss = Cubic.cubicRange(delta, 0, 0, span, 0);
+    const miss = AutoMovieGeometryCubicPieceOperations.cubicRange(delta, 0, 0, span, 0);
     error = Math.max(error, -miss.least, miss.greatest);
     position += sign * span * (rate + span * push / 2);
   };
@@ -84,7 +84,7 @@ export function fitJointPiece(
   }
 
   // The end velocities alone cannot enclose the needed area.
-  const change: number = 2 * d + Math.sqrt(4 * d * d + difference * difference);
+  const change: number = 2 * d + AutoMovieGeometryMath.hypot(2 * d, difference);
   let peak: number = mean + change / 2;
   let gainNeeded: number = change / h;
   let first: number = (h + difference / gainNeeded) / 2;

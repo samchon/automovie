@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -98,6 +98,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
         },
         { parts: ["pole", "pole-pin", "hound-left", "hound-right"], depth: scaled(0.5, hound) },
       ],
+      opposed: ["frontAxle"],
       joints: [
         {
           id: "frontAxle",

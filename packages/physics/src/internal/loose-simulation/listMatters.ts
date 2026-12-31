@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRigLooseCord,
   IAutoMovieRigLooseSheet,
@@ -40,8 +40,19 @@ export function listMatters(
   { bodies, tolerance }: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies" | "tolerance">,
   meshes: readonly IPartMesh[],
 ): IListed {
-  const moved: ILooseMatter[] = [];
+  const moved: { matter: ILooseMatter; weights: Weights }[] = [];
   const carried: ILooseMatter[] = [];
+  const byBody = new Map<number, Map<number, IPartMesh[]>>();
+  for (const entry of meshes) {
+    let parts = byBody.get(entry.body);
+    if (!parts) {
+      parts = new Map();
+      byBody.set(entry.body, parts);
+    }
+    const own = parts.get(entry.loose);
+    if (own) own.push(entry);
+    else parts.set(entry.loose, [entry]);
+  }
   for (const [index, { body, rig: { rig }, loose }] of bodies.entries())
     for (const part of loose) {
       const found = rig.loose?.[part];
@@ -56,6 +67,12 @@ export function listMatters(
         continue;
       }
       if (found.type === "joints") continue;
+      const cut = byBody.get(body)?.get(part) ?? [];
+      const same = cut.length === 1 ? cut[0]!.previous : undefined;
+      if (same && same.matter.index === index && same.matter.mesh === cut[0]!.mesh) {
+        moved.push({ matter: same.matter, weights: same });
+        continue;
+      }
       const dense: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = fillDensity(
         report,
         body,
@@ -71,10 +88,7 @@ export function listMatters(
         rest,
       };
       const whole: ILooseMesh = createMesh(declared);
-      const cut: readonly ILooseMesh[] = meshes.flatMap(
-        (one) => (one.body === body && one.loose === part ? [one.mesh] : []),
-      );
-      const mesh: ILooseMesh = cut.find((one) => fits(one, whole)) ?? whole;
+      const mesh: ILooseMesh = cut.find((one) => fits(one.mesh, whole))?.mesh ?? whole;
       if (cut.length > 0 && mesh === whole)
         report.tell(
           "conflict",
@@ -110,12 +124,14 @@ export function listMatters(
           weights.every((weight) => weight >= 0 && weight !== Infinity);
         if (!heavy)
           report.tell("range", [body, part], "cells with an extent", `Loose part "${declared.id}" of body ${body} has no extent that could move. It keeps its rest shape, goes with the root of its body and touches nothing.`, "Keep the points of its cells apart.");
-        (heavy ? moved : carried).push(own);
+        if (heavy) moved.push({ matter: own, weights });
+        else carried.push(own);
         continue;
       }
+      const weights = weighMatter(matter);
       const flat: number = mesh.parents.length === 0
         ? 0
-        : weighMatter(matter).findIndex(
+        : weights.findIndex(
             // Products of linear density and length can overflow.
             (weight) => weight <= 0 || weight === Infinity,
           );
@@ -130,22 +146,22 @@ export function listMatters(
         carried.push(matter);
         continue;
       }
-      moved.push(matter);
+      moved.push({ matter, weights });
     }
   let first: number = 0;
-  const matters: readonly ILooseMatter[] = [true, false].flatMap((strung) => moved.filter((
-    { declared: { type } },
-  ) => (type === "cord") === strung)).map(
-    (matter) => {
-      const own: ILooseMatter = { ...matter, first };
+  const masses: Weights[] = [];
+  const matters: ILooseMatter[] = [];
+  for (const strung of [true, false])
+    for (const { matter, weights } of moved) {
+      if ((matter.declared.type === "cord") !== strung) continue;
+      matters.push({ ...matter, first });
+      masses.push(weights);
       first += matter.count;
-      return own;
-    },
-  );
-  return { matters, carried };
+    }
+  return { matters, carried, masses };
 }
 
-/** List the materials that a part names, each once. */
+/** Runs with the same material id can have different surface treatments. */
 function listMaterials(
   known: readonly IAutoMovieRigMaterial[],
   declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume,
@@ -153,20 +169,35 @@ function listMaterials(
   const runs: readonly IAutoMovieRigLooseSheet.IPanel[] = declared.type === "sheet"
     ? (declared.panels ?? [])
     : [];
-  const ids: ReadonlySet<string> = new Set([
-    declared.material,
-    ...runs.map(({ material }) => material ?? declared.material),
-  ]);
-  return Array.from(ids, (id) => ({
-    id,
-    material: known.find((one) => one.id === id) ?? null,
-  }));
+  const seen = new Map<string, Set<number | undefined>>();
+  const result: ILooseMaterial[] = [];
+  add(declared.material);
+  for (const run of runs) add(run.material ?? declared.material, run.friction);
+  return result;
+
+  function add(id: string, friction?: number): void {
+    let coefficients = seen.get(id);
+    if (!coefficients) seen.set(id, coefficients = new Set());
+    if (coefficients.has(friction)) return;
+    coefficients.add(friction);
+    result.push({
+      id,
+      material: known.find((one) => one.id === id) ?? null,
+      ...(friction !== undefined && { friction }),
+    });
+  }
 }
+
+/** Cell weights on a fresh mesh, assembled point weights on an unchanged one. */
+type Weights = Float64Array | NonNullable<IPartMesh["previous"]>;
 
 /** The loose parts that are made of points. */
 interface IListed {
   /** What is moved: the cords, then sheets and volumes. */
   readonly matters: readonly ILooseMatter[];
+
+  /** Kilograms per cell or the previous part with its assembled masses, loads and radii. */
+  readonly masses: readonly Weights[];
 
   /** What is only carried by the root of its body, in its rest shape. */
   readonly carried: readonly ILooseMatter[];
@@ -195,7 +226,7 @@ function keepLoss<Matter extends { readonly id: string; readonly damping?: numbe
 ): Matter {
   const { id, damping } = matter;
   if (damping === undefined || (damping >= 0 && damping < 1)) return matter;
-  const nearest: number = damping >= 1 ? Math3.adjacentFloat64(1, false) : 0;
+  const nearest: number = damping >= 1 ? AutoMovieGeometryMath.adjacentFloat64(1, false) : 0;
   report.tell(
     "range",
     [damping, nearest],

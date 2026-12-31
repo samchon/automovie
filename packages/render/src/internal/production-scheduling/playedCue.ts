@@ -5,6 +5,8 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
+import type { listStagedPlays } from "./listStagedPlays";
+
 /**
  * One staged event of the film as a cue that a capture finds by its id, or null
  * for an event that no staging holds.
@@ -12,15 +14,15 @@ import type {
 export function playedCue(
   event: IAutoMovieCompilerFilm.IEvent,
   reader: Pick<IAutoMovieProductionReader, "entryIndex" | "staging">,
+  plays?: ReturnType<typeof listStagedPlays>,
 ): IAutoMoviePlaybackEvent | null {
   const { staged }: IAutoMovieCompilerFilm.IEvent = event;
   if (!staged) return null;
   const entry: number | undefined = reader.entryIndex(event.entryId);
   if (entry === undefined)
     throw new Error("Unknown event occurrence " + event.entryId);
-  const staging: ReturnType<IAutoMovieProductionReader["staging"]> = reader.staging(
-    event.entryId,
-  );
+  const staging: ReturnType<IAutoMovieProductionReader["staging"]> =
+    plays?.read(event.entryId) ?? reader.staging(event.entryId);
   const known: IAutoMovieStagedMotion["bodies"] = staging.success
     ? staging.value.motion.bodies
     : [];

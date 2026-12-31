@@ -1,0 +1,7 @@
+# src/templates/props/AutoMovieArchetypeLaptop.ts#AutoMovieArchetypeLaptop.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates to `src/internal/templates/laptop/device-forms/declareLaptopPart.ts#declareLaptopPart`, passing `params`, `MODELS`, `REFERENCE`, and `BUILD`. The public template and its reachable helper closure under `src/internal/templates/laptop/` import only `@automovie/interface`, public primitives (`AutoMovieArchetypeMatter`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`), public templates (`AutoMovieArchetypeDesktopKeyboard`, `AutoMovieArchetypeKeyField`, `AutoMovieArchetypeShell`), and own helpers. `declareLaptopPart` resolves the selected model row from `MODELS` via `ownSizes`, constructs the base keyboard deck via `keyboardDeck` and `layKeys(KEYBOARD_BLOCKS.main)` (using `pressedKeys`/`pressedKeyBank` with `JSON.stringify` solely as a request-local `Map` key to group equal cap shapes into banks, not as a cache or store), adds the hinged `lid` with drawn `display` glass, sliding `powerKey` (`powerButton`), optional drawn `trackpad` and `palmRestSteady`/`trackpad` sites when `params.palmRest` is present, and `face`/`lid`/`lidGrip`/`powerButtonPush` sites via `declareObjectPart`. All coordinates stay symbolic (`scaled`, `sum`, `difference`). Geometry, key-bank repetition, mass allocation, hinge and power-key travel, and findings belong to the compiler, geometry, kinematics, and physics owners without local solving or persistent stores.
+
+- satisfied: true

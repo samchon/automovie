@@ -1,21 +1,16 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
   IAutoMovieResolvedFrameFixed,
-  IAutoMovieResolvedRig,
-  IAutoMovieRigRelationCovered,
-  IAutoMovieRigSite,
   IAutoMovieRigidTransform,
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import { refuseWay } from "../path-laying/refuseWay";
-import { measureCover } from "../rig-asking/measureCover";
-import { placeInLink } from "../rig-asking/placeInLink";
-import { walkBetweenLinks } from "../rig-asking/walkBetweenLinks";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { AskedDirection } from "../statement-measuring/AskedDirection";
 import type { IPoseProblem } from "./IPoseProblem";
+import type { preparePoseRig } from "./preparePoseRig";
 import { RIG_SHARE } from "./RIG_SHARE";
 
 /**
@@ -31,6 +26,7 @@ export function findJoints(
   tolerance: IAutoMovieTolerance,
   begin: number,
   findings: StagedFinding[],
+  layouts: readonly ReturnType<typeof preparePoseRig>[],
 ): readonly IPoseProblem.IKeptFrames[] {
   const found: IPoseProblem.IKeptFrames[] = [];
   const held = (value: number): AskedDirection => ({
@@ -41,8 +37,9 @@ export function findJoints(
     mostRate: 0,
   });
   for (const [place, { body, rig, columns }] of bodies.entries()) {
-    const moves = (a: number, b: number): boolean =>
-      walkBetweenLinks(rig, a, b).some((link: number): boolean => {
+    const { loops, covers } = layouts[place]!;
+    const moves = (links: readonly number[]): boolean =>
+      links.some((link: number): boolean => {
         const { first, count } = rig.links[link]!;
         return columns.subarray(Math.max(first, 0), Math.max(first, 0) + count).some(
           (column: number): boolean => column >= 0,
@@ -59,9 +56,8 @@ export function findJoints(
       transform,
     });
 
-    for (const [index, coupling] of rig.couplings.entries()) {
-      if (coupling.type !== "loop" || !moves(coupling.a.link, coupling.b.link))
-        continue;
+    for (const { coupling, index, links } of loops) {
+      if (!moves(links)) continue;
       found.push({
         number: begin - found.length,
         body: place,
@@ -72,7 +68,7 @@ export function findJoints(
           a: fixed(coupling.a.link, coupling.a.transform),
           b: fixed(coupling.b.link, coupling.b.transform),
           surfaces: null,
-          directions: Reading.DIRECTION_NAMES.map((name): AskedDirection =>
+          directions: AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.map((name): AskedDirection =>
             askDirection(coupling.hold[name]),
           ),
           tolerance: {
@@ -83,9 +79,7 @@ export function findJoints(
       });
     }
 
-    for (const [index, relation] of (rig.rig.relations ?? []).entries()) {
-      if (relation.type !== "covered") continue;
-      const cover = measureCover(rig, relation);
+    for (const { relation, index, cover, links, points } of covers) {
       if (typeof cover === "string") {
         findings.push(...refuseWay("AutoMovieKinematicsPoseSolve.solve", {
           kind: "missing", value: relation.id, expected: cover,
@@ -94,12 +88,25 @@ export function findJoints(
         }, ["bodies", body, "rig", "relations", index]).errors);
         continue;
       }
-      if (!moves(cover.a, cover.b)) continue;
+      if (!moves(links)) continue;
+      const distance: number = relation.tolerance ?? AutoMovieGeometryRigReadingOperations.PLACEMENT_ACCURACY;
       // The plane and edge rows give exact local directions at a flat contact.
       // The additional row asks about the whole surface, even between those points.
-      found.push(
-        ...coverFrames(rig, relation, place, begin - found.length, fixed, held),
-      );
+      for (const { lower, upper, at, corner, outline, radius } of points())
+        found.push({
+          number: begin - found.length,
+          body: place,
+          part: relation.id,
+          outline,
+          ask: {
+            type: "hold",
+            surfaces: null,
+            a: fixed(lower, at),
+            b: fixed(upper, corner),
+            directions: [null, held(radius), null, null, null, null],
+            tolerance: { distance, angle: distance },
+          },
+        });
       const identity: IAutoMovieRigidTransform = {
         position: { x: 0, y: 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -116,7 +123,7 @@ export function findJoints(
           a: fixed(cover.b, identity),
           b: fixed(cover.a, identity),
           directions: [null, null, null, null, null, null],
-          tolerance: { distance: relation.tolerance, angle: tolerance.angle },
+          tolerance: { distance, angle: tolerance.angle },
         },
       });
     }
@@ -143,61 +150,4 @@ function askDirection(
     leastRate: 0,
     mostRate: 0,
   };
-}
-
-/** One pair of frames for each corner of the upper surface: that of the lower one, and one at the corner. */
-function coverFrames(
-  { rig, sites }: IAutoMovieResolvedRig,
-  { id, of, on, tolerance }: IAutoMovieRigRelationCovered,
-  body: number,
-  begin: number,
-  fixed: (
-    link: number,
-    transform: IAutoMovieRigidTransform,
-  ) => IAutoMovieResolvedFrameFixed,
-  held: (value: number) => AskedDirection,
-): readonly IPoseProblem.IKeptFrames[] {
-  const siteOf = (
-    name: string,
-  ): { readonly link: number; readonly at: IAutoMovieRigidTransform; readonly site: IAutoMovieRigSite } | null => {
-    const site: IAutoMovieRigSite = rig.sites!.find((one) => one.id === name)!;
-    return site.on.type === "link"
-      ? {
-          link: sites.find((one) => one.id === name)!.link,
-          at: site.on.frame,
-          site,
-        }
-      : null;
-  };
-  const [upper, lower] = [siteOf(of), siteOf(on)];
-  if (upper === null || lower === null || lower.site.surface.type !== "patch")
-    return [];
-  const { surface } = upper.site;
-  const [corners, radius] = surface.type === "patch"
-    ? [surface.outline.map(({ x, z }) => ({ x, y: 0, z })), 0]
-    : surface.type === "line"
-      ? [surface.points, surface.radius]
-      : [[], 0];
-  const outline = lower.site.surface.outline.map(
-    ({ x, z }): readonly [number, number] => [x, z],
-  );
-  return corners.map(
-    (corner, index: number): IPoseProblem.IKeptFrames => ({
-      number: begin - index,
-      body,
-      part: id,
-      outline,
-      ask: {
-        type: "hold",
-        surfaces: null,
-        a: fixed(lower.link, lower.at),
-        b: fixed(upper.link, {
-          position: placeInLink(upper.at, corner),
-          rotation: upper.at.rotation,
-        }),
-        directions: [null, held(radius), null, null, null, null],
-        tolerance: { distance: tolerance, angle: tolerance },
-      },
-    }),
-  );
 }

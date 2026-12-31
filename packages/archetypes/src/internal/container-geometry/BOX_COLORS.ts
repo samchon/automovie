@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import type { AutoMovieArchetypeBox } from "../models/props/container/AutoMovieArchetypeBox";
 
 /** Authored colors of a carton; no carton was matched. */
 export const BOX_COLORS: Readonly<Record<AutoMovieArchetypeBox.Colored, string>> = {

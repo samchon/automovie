@@ -107,5 +107,21 @@ describe("tessellateSurface", (): void => {
     assert.deepEqual(both.map(({ success }) => success), [true, false]);
     assert.ok(!both[1]!.success);
     assert.deepEqual(both[1]!.errors.map(({ path }) => path), ["$input.surfaces[1].polygon"]);
+
+    // A self-crossing bow-tie footprint preserves drawable regions and its original crossing finding.
+    const bowtie = tessellateSurface({
+      id: "bowtie",
+      kind: "platform",
+      polygon: [
+        { x: 0, y: 0, z: 0 },
+        { x: 2, y: 0, z: 2 },
+        { x: 2, y: 0, z: 0 },
+        { x: 0, y: 0, z: 2 },
+      ],
+      height: { kind: "constant", value: 1 },
+    });
+    assert.ok(!bowtie.success && bowtie.value !== null);
+    assert.ok(bowtie.value.indices.length >= 6);
+    assert.ok(bowtie.errors.some(({ reason }) => /crosses itself/u.test(reason)));
   });
 });

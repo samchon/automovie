@@ -10,13 +10,7 @@ import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine"
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { identity, of } from "../rigid-transforms/transform";
-import {
-  DEG2RAD,
-  multiply,
-  prepareAxisAngle,
-  rotateVector,
-  normalize as unit,
-} from "../rotation/quaternion";
+import * as quaternion from "../rotation/quaternion";
 import {
   add,
   cross,
@@ -186,7 +180,7 @@ export function growLimbs(rule: IGrowthRule): growLimbs.IGrown {
           parent: owner.index,
           address: foot.address,
           translation: foot.translation,
-          rotation: multiply(foot.rotation, multiply(yaw(turn), pitch(lean))),
+          rotation: quaternion.multiply(foot.rotation, quaternion.multiply(yaw(turn), pitch(lean))),
           radius: foot.radius * radius,
           size: own,
           length: reach * extended,
@@ -217,21 +211,21 @@ export function growLimbs(rule: IGrowthRule): growLimbs.IGrown {
       rows.push({ ...of(translation, rotation), radius });
       if (i === sections) break;
       translation =
-        add(translation, scale(rotateVector(rotation, UP), stepLength));
+        add(translation, scale(quaternion.rotateVector(rotation, UP), stepLength));
       if (gnarl) {
         const wander: number = gnarl * Math.max(1, 1 / Math.sqrt(radius));
         const x: number = (2 * random.float(draw++) - 1) * wander;
         const z: number = (2 * random.float(draw++) - 1) * wander;
-        const bent: IAutoMovieQuaternion = multiply(pitch(x), roll(z));
-        rotation = unit(
-          multiply(rotation, twistQ ? multiply(bent, twistQ) : bent),
+        const bent: IAutoMovieQuaternion = quaternion.multiply(pitch(x), roll(z));
+        rotation = quaternion.normalize(
+          quaternion.multiply(rotation, twistQ ? quaternion.multiply(bent, twistQ) : bent),
         );
       } else {
         draw += 2;
-        if (twistQ) rotation = unit(multiply(rotation, twistQ));
+        if (twistQ) rotation = quaternion.normalize(quaternion.multiply(rotation, twistQ));
       }
       if (!target || !pull) continue;
-      const direction: IAutoMovieVector3 = rotateVector(rotation, UP);
+      const direction: IAutoMovieVector3 = quaternion.rotateVector(rotation, UP);
       const axis: IAutoMovieVector3 = cross(direction, target);
       const sine: number = length(axis);
       if (sine <= 0) continue;
@@ -243,7 +237,7 @@ export function growLimbs(rule: IGrowthRule): growLimbs.IGrown {
         Math.min(turn, pull.strength / radius),
       );
       if (!step) continue;
-      writeSineCosine((step * DEG2RAD) / 2, PULL_SC, 0);
+      writeSineCosine((step * quaternion.DEG2RAD) / 2, PULL_SC, 0);
       const s: number = PULL_SC[0]! / sine;
       const pullQ: IAutoMovieQuaternion = {
         x: axis.x * s,
@@ -251,7 +245,7 @@ export function growLimbs(rule: IGrowthRule): growLimbs.IGrown {
         z: axis.z * s,
         w: PULL_SC[1]!,
       };
-      rotation = unit(multiply(pullQ, rotation));
+      rotation = quaternion.normalize(quaternion.multiply(pullQ, rotation));
     }
     return rows;
   }
@@ -303,6 +297,6 @@ interface IBud extends IFoot {
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const PULL_SC: Float64Array = new Float64Array(2);
-const yaw = prepareAxisAngle(UP);
-const pitch = prepareAxisAngle({ x: 1, y: 0, z: 0 });
-const roll = prepareAxisAngle({ x: 0, y: 0, z: 1 });
+const yaw = quaternion.prepareAxisAngle(UP);
+const pitch = quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+const roll = quaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });

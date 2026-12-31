@@ -152,12 +152,14 @@ export namespace AutoMoviePhysicsInfluenceMeasuring {
    * is known. So a limb that is led through water and a stone that sinks beside it
    * feel one fluid. A solve reads the answer as something that is given.
    *
-   * Between the seconds that were computed the curves stay within the tolerance. A
+   * Between the seconds that were computed the curves stay within the tolerance, by a bound on how fast each force can
+   * change. Where nothing gives such a bound, or it does not suffice, the error is estimated. A
    * tie that is pulled beyond its limit parts and does nothing afterwards. The cost
    * grows with the solids, with the pieces of the movements and with the tolerance.
    *
    * There are curves for every request. Findings tell beside them what was assumed or
-   * left out, and where a curve misses its force by more than the tolerance.
+   * left out, where a curve misses its force by more than the tolerance, and as `undecided` from which second on
+   * the error is only estimated.
    */
   export function measure(
     props: IProps,

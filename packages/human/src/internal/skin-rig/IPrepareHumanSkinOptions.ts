@@ -21,6 +21,9 @@ import type { IHumanStageKeeper } from "./IHumanStageKeeper";
 
 /** Inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {
+  /** Observe the work that produces the final mesh within this construction request. */
+  observe?: <T>(stage: string, operation: () => T) => T;
+
   /** Revision key identifying the shape input (default `"default"`). */
   revision?: string;
 

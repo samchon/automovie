@@ -61,6 +61,7 @@ describe("inspectInspectorRequest", (): void => {
         request,
         marks: undefined,
       }),
+      /Inspection marks patterns match no kind: contact/u,
     );
   });
 
@@ -74,6 +75,7 @@ describe("inspectInspectorRequest", (): void => {
         request: readInspectorAddress("marks=nothing"),
         marks: [InspectorMountRecording.CONTACT],
       }),
+      /Inspection marks patterns match no kind: nothing/u,
     );
     assert.deepEqual(
       scene.children.map(({ name }: { name: string }): string => name),

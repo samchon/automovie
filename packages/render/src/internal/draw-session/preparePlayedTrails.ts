@@ -26,13 +26,14 @@ import { selectTrailChannels } from "./selectTrailChannels";
  * Prepare the trails of one subject for several drawn seconds. What a
  * sampling read of a tick is kept while the window holds that tick, and the
  * followed paths, the production, the channels and the picture's shape stay,
- * so the next drawn second places itself and the ticks that enter the window.
+ * so the next drawn second places the ticks that enter the window and itself.
  *
  * @returns Samples the trails around a drawn second. An empty trail request
  *   takes no placements, and an invalid time rejects before placement. The
- *   caller must place the drawn second again before observing or painting it.
- *   An optional current check stops obsolete work between placements and
- *   discards its results.
+ *   drawn second is placed last, as `planDrawPicture` plans it, so the subject
+ *   stands at it afterwards. An optional current check stops obsolete work
+ *   between placements and discards its results, and then the subject stands
+ *   at the last second placed.
  */
 export function preparePlayedTrails(
   name: string,
@@ -134,14 +135,12 @@ export function preparePlayedTrails(
       camera = copy(scene.camera, shape);
       return entryIndex;
     }
-    const scope: number | null = await seek(seconds);
-    if (current?.() === false) return [];
     return await sampleInspectionTrails({
       scene: scene.scene,
       patterns: request.trail,
       times,
       seek,
-      placed: { seconds, scope },
+      last: seconds,
       kept,
       ...(interrupted === undefined ? {} : { interrupted }),
       inspect: (path, object, origin) => {

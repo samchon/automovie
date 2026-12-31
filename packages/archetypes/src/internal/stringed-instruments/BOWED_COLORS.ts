@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 
 /** Authored colors that a cello and a violin share; none was matched to a product. */
 export const BOWED_COLORS: Readonly<

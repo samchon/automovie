@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { PHYSICAL_HULL_COORDS } from "./PHYSICAL_HULL_COORDS";
 import { buildPhysicalHullFaces } from "./buildPhysicalHullFaces";
 import { copyPhysicalHullFaces } from "./copyPhysicalHullFaces";
 
@@ -21,7 +20,7 @@ describe("copyPhysicalHullFaces", (): void => {
   test("copies oriented incidences and the burial of a discarded point", (): void => {
     const source: IAutoMoviePhysicalHullFaces.IHull = buildPhysicalHullFaces(tetrahedron);
     const copy: IAutoMoviePhysicalHullFaces.IHull = copyPhysicalHullFaces(source);
-    for (const key of ["flat", "edges", PHYSICAL_HULL_COORDS])
+    for (const key of ["flat", "edges"])
       for (const hull of [source, copy])
         assert.equal(typeof Object.getOwnPropertyDescriptor(hull, key)?.get, "function");
     // The interior point is exactly 1/8 m under the three coordinate planes.
@@ -46,7 +45,7 @@ describe("copyPhysicalHullFaces", (): void => {
       assert.ok(x * (a.x - 0.25) + y * (a.y - 0.25) + z * (a.z - 0.25) > 0);
     }
     assert.deepEqual(copy, source);
-    assert.notEqual(Reflect.get(copy, PHYSICAL_HULL_COORDS), Reflect.get(source, PHYSICAL_HULL_COORDS));
+    for (const hull of [source, copy]) assert.deepEqual(Object.getOwnPropertySymbols(hull), []);
     assert.notEqual(copy.flat, source.flat);
     assert.notEqual(copy.edges, source.edges);
     copy.vertices[0]!.x = 19;
@@ -58,7 +57,7 @@ describe("copyPhysicalHullFaces", (): void => {
   test("a frozen hull still has its tables, each computed once", (): void => {
     const open: IAutoMoviePhysicalHullFaces.IHull = buildPhysicalHullFaces(tetrahedron);
     const hull: IAutoMoviePhysicalHullFaces.IHull = Object.freeze(buildPhysicalHullFaces(tetrahedron));
-    for (const key of ["flat", "edges", PHYSICAL_HULL_COORDS]) {
+    for (const key of ["flat", "edges"]) {
       assert.deepEqual(Reflect.get(hull, key), Reflect.get(open, key));
       assert.equal(Reflect.get(hull, key), Reflect.get(hull, key));
     }

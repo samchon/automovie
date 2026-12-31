@@ -462,6 +462,12 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
       );
       expect(heat.weights.length).toBe(2);
       const vCount: number = cyl.positions.length / 3;
+      for (let side = 0; side < 6; ++side) {
+        const other = vCount - 6 + side;
+        expect(heat.weights[0]![side]!).toBeGreaterThan(heat.weights[1]![side]!);
+        expect(heat.weights[1]![other]!).toBeGreaterThan(heat.weights[0]![other]!);
+        expect(heat.weights[0]![side]!).toBeCloseTo(heat.weights[1]![other]!, 5);
+      }
       for (let v: number = 0; v < vCount; ++v) {
         const sum: number = heat.weights[0]![v]! + heat.weights[1]![v]!;
         expect(sum).toBeCloseTo(1, 5);

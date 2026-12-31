@@ -16,7 +16,7 @@ import { adult, WOMAN } from "./adult";
 import { FIRM } from "./holds";
 import { lives } from "./lives";
 import { both, type IShown, rest } from "./postures";
-import { type IStaged, stage } from "./stage";
+import { type ISpot, type IStaged, stage } from "./stage";
 import { walks } from "./walks";
 
 const { beside, facing, held, moment, on, turned } = AutoMovieMotionFrame;
@@ -28,17 +28,6 @@ const HEIGHT: number = 0.92;
 
 /** Static friction of the ceramic mug on the wooden workbench. Chosen, not measured: enough that it does not slide as it is set down. */
 const BENCH_FRICTION: number = 0.5;
-
-/**
- * The mug's place on the bench, where it also returns: just behind the edge and
- * beside the body, with the handle to the drinker's right. An adult of any size
- * brings it to the mouth without a step.
- */
-const PLACE = beside(
-  on("bench", "top"),
-  { x: -0.24, z: 0.06 - DEPTH / 2 },
-  turned("y", 180),
-);
 
 /**
  * How long an adult reaches for a cup, brings it to the mouth, drinks, takes it
@@ -63,7 +52,21 @@ const SMILE: IShown = both({ mouthSmile: 0.4 });
  * and the handle, the mouth and the lip of the mug, the mug and the bench. The
  * compiler finds the body between them.
  */
-export function mugBeat(): IStaged {
+export function mugBeat({
+  depth = DEPTH,
+  height = HEIGHT,
+  at = { x: 0, y: 0, z: EDGE + depth / 2, facing: 0 },
+}: {
+  readonly depth?: number;
+  readonly height?: number;
+  readonly at?: ISpot & { readonly y: number };
+} = {}): IStaged {
+  // The mug stands six centimetres behind the front edge, handle to the drinker's right.
+  const place = beside(
+    on("bench", "top"),
+    { x: -0.24, z: 0.06 - depth / 2 },
+    turned("y", 180),
+  );
   const palm = on("ana", "rightPalm");
   return stage({
     id: "mugBeat",
@@ -75,13 +78,13 @@ export function mugBeat(): IStaged {
           AutoMovieArchetypePart.use(
             AutoMovieArchetypeTable.part({
               kind: "workbench",
-              height: HEIGHT,
-              depth: DEPTH,
+              height,
+              depth,
               mass: 52,
             }),
           ),
         ),
-        at: { x: 0, y: 0, z: EDGE + DEPTH / 2, facing: 0 },
+        at,
         fixed: true,
       },
       {
@@ -98,7 +101,7 @@ export function mugBeat(): IStaged {
             }),
           ),
         ),
-        at: { x: -0.24, y: HEIGHT, z: EDGE + 0.06, facing: 180 },
+        at: place,
         fixed: false,
       },
     ],
@@ -119,7 +122,7 @@ export function mugBeat(): IStaged {
         from: moment("walks/end"),
         // She lifts it clear of the bench before it moves aside.
         support: {
-          a: PLACE,
+          a: place,
           b: facing(on("mug")),
           clear: 0.08,
           friction: BENCH_FRICTION,
@@ -135,6 +138,7 @@ export function mugBeat(): IStaged {
         loads: 0.12,
         // Each digit closes until it touches the mug. The numbers are chosen, not measured.
         closes: AutoMovieMotionGrip.closes({
+          ...AutoMovieMotionGrip.CUPPED,
           body: "ana",
           side: "right",
           on: "mug",
@@ -186,7 +190,7 @@ export function mugBeat(): IStaged {
         // The act `picks` holds the mug until it stands and is let go.
         grip: null,
         place: {
-          a: PLACE,
+          a: place,
           b: facing(on("mug")),
           clear: 0.05,
           friction: BENCH_FRICTION,

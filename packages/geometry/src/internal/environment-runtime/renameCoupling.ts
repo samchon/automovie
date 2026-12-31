@@ -2,6 +2,18 @@ import type { IAutoMovieEnvironmentCoupling } from "@automovie/interface";
 
 /** The same coupling with other names for the joints that it ties. */
 export function renameCoupling(
+  coupling: IAutoMovieEnvironmentCoupling.IResolved,
+  name: (
+    joint: IAutoMovieEnvironmentCoupling.IJoint,
+  ) => IAutoMovieEnvironmentCoupling.IJoint,
+): IAutoMovieEnvironmentCoupling.IResolved;
+export function renameCoupling(
+  coupling: IAutoMovieEnvironmentCoupling,
+  name: (
+    joint: IAutoMovieEnvironmentCoupling.IJoint,
+  ) => IAutoMovieEnvironmentCoupling.IJoint,
+): IAutoMovieEnvironmentCoupling;
+export function renameCoupling(
   coupling: IAutoMovieEnvironmentCoupling,
   name: (
     joint: IAutoMovieEnvironmentCoupling.IJoint,

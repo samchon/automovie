@@ -14,12 +14,14 @@ export namespace strideWay {
   export type IStride = Pick<AutoMovieMotionStance.IStep, "side" | "to"> & Partial<typeof USUAL>;
 }
 
-/** The seconds, the depth and the share of the step of these cases. */
-const USUAL: Pick<AutoMovieMotionStance.IStep, "still" | "loads" | "swings" | "bears" | "sinks" | "share"> = {
+/** The seconds, the depth, the height and the shares of the step of these cases. */
+const USUAL: Pick<AutoMovieMotionStance.IStep, "still" | "loads" | "swings" | "bears" | "sinks" | "share" | "lift" | "landingShare"> = {
   still: 0.3,
   loads: 0.4,
   swings: 0.4,
   bears: 0.35,
   sinks: limbs.leg(0.065),
   share: 0.7,
+  lift: 0.086,
+  landingShare: 0.45,
 };

@@ -14,7 +14,7 @@ import { AutoMovieMotionExchange } from "../../../templates/interaction/handling
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
-import { bodySeen as seen } from "./bodySeen";
+import { bodySeen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -62,7 +62,7 @@ function shaken(name: string, { one, other, side = "right", pumps = 2, seconds =
         },
         returns: [goesHome({ person: "a", side, arrives: 0.45 }), goesHome({ person: "b", side, arrives: 0.45 })],
       }),
-      seen.past(palms[0]!, onPart("a"), AXES.up, "shakes/contact", { least: limbs.metre(-0.1), most: limbs.metre(0.45) }),
+      bodySeen.past(palms[0]!, onPart("a"), AXES.up, "shakes/contact", { least: limbs.metre(-0.1), most: limbs.metre(0.45) }),
     ],
   });
 }
@@ -77,7 +77,7 @@ function refused(): IStagedCase {
         offers: { end: onPart("a", "rightPalm"), target: gripOf({ on: worldAt({ x: -0.03, y: 1, z: 0.42 }), out: AXES.right, fingers: AXES.ahead }).b, arrives: 0.45, hold: tilted(15), stance: UNSTATED },
         returns: [goesHome({ arrives: 0.45 })],
       }),
-      seen.moved(onPart("b", "rightPalm"), STAGE_START.id, "shakes/leaves", { most: 0.05 }),
+      bodySeen.moved(onPart("b", "rightPalm"), STAGE_START.id, "shakes/leaves", { most: 0.05 }),
     ],
   });
 }
@@ -116,8 +116,8 @@ function handed(name: string, { one, other, answer = "takes", bows = false }: {
         },
         returns: answer === "takes" ? [goesHome({ arrives: 0.6 })] : [comesTo(bottle, worldAt({ x: -0.15, y: 1, z: 0.3 }), 0.6)],
       }),
-      ...(answer === "takes" ? [] : [seen.apart(shifted(bottle, { y: LOW }), "rightPalm", "hands/end", { most: 0.05 })]),
-      ...(bows ? [seen.past("chest", chest, AXES.ahead, "hands/offered", { least: limbs.metre(0.05) })] : []),
+      ...(answer === "takes" ? [] : [bodySeen.apart(shifted(bottle, { y: LOW }), "rightPalm", "hands/end", { most: 0.05 })]),
+      ...(bows ? [bodySeen.past("chest", chest, AXES.ahead, "hands/offered", { least: limbs.metre(0.05) })] : []),
     ],
   });
 }

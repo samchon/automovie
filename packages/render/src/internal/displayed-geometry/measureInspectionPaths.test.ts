@@ -6,6 +6,88 @@ import * as THREE from "three";
 import { measureInspectionPaths } from "./measureInspectionPaths";
 
 describe("measureInspectionPaths", (): void => {
+  test("joins children upwards without including siblings in their own bounds", (): void => {
+    const parent: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2));
+    const child: THREE.Mesh = new THREE.Mesh(parent.geometry);
+    const other: THREE.Mesh = new THREE.Mesh(parent.geometry);
+    const bridge: THREE.Group = new THREE.Group();
+    child.position.x = 6;
+    other.position.x = -3;
+    bridge.add(child);
+    parent.add(bridge, other);
+    const measured = measureInspectionPaths({
+      objects: [{ path: "child", object: child }, { path: "parent", object: parent }],
+      marks: [],
+      choose: (): boolean => true,
+    });
+    assert.deepEqual(measured, [
+      { path: "child", min: { x: 5, y: -1, z: -1 }, max: { x: 7, y: 1, z: 1 } },
+      { path: "parent", min: { x: -4, y: -1, z: -1 }, max: { x: 7, y: 1, z: 1 } },
+    ]);
+  });
+
+  test("poses the leaf once for nested selections in either order and again after motion", (): void => {
+    const reads: number[] = [];
+    for (const depth of [8, 16]) {
+      const objects = Array.from({ length: depth }, (_, i) => ({
+        path: String(i),
+        object: new THREE.Mesh(),
+      }));
+      for (let i: number = 1; i < depth; ++i) {
+        objects[i]!.object.position.x = 1;
+        objects[i - 1]!.object.add(objects[i]!.object);
+      }
+      const leaf: THREE.Mesh = objects[depth - 1]!.object;
+      leaf.geometry.setAttribute("position", new THREE.Float32BufferAttribute([0, 1, 2, 3, 4, 5], 3));
+      const pose = leaf.getVertexPosition.bind(leaf);
+      let calls: number = 0;
+      leaf.getVertexPosition = (index: number, point: THREE.Vector3): THREE.Vector3 => {
+        ++calls;
+        return pose(index, point);
+      };
+      for (const y of [0, 5]) {
+        objects[0]!.object.position.y = y;
+        const selected = y === 0 ? objects : objects.slice().reverse();
+        const measured = measureInspectionPaths({ objects: selected, marks: [], choose: () => true });
+        assert.deepEqual(measured, selected.map(({ path }) => ({
+          path,
+          min: { x: depth - 1, y: y + 1, z: 2 },
+          max: { x: depth + 2, y: y + 4, z: 5 },
+        })));
+        reads.push(calls);
+        calls = 0;
+      }
+    }
+    assert.deepEqual(reads, [2, 2, 2, 2]);
+  });
+
+  test("keeps independent instance bounds below hidden parents and skips empty paths", (): void => {
+    const root: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2));
+    root.position.x = 1;
+    const hidden: THREE.Group = new THREE.Group();
+    hidden.visible = false;
+    hidden.position.x = 10;
+    root.add(hidden);
+    const leaf: THREE.InstancedMesh = new THREE.InstancedMesh(root.geometry, root.material, 2);
+    leaf.setMatrixAt(1, new THREE.Matrix4().makeTranslation(3, 0, 0));
+    hidden.add(leaf);
+    const measured = measureInspectionPaths({
+      objects: [
+        { path: "part", object: new THREE.Mesh() },
+        { path: "whole", object: root },
+        { path: "part", object: leaf },
+        { path: "alias", object: leaf },
+      ],
+      marks: [],
+      choose: () => true,
+    });
+    assert.deepEqual(measured, [
+      { path: "whole", min: { x: 0, y: -1, z: -1 }, max: { x: 2, y: 1, z: 1 } },
+      { path: "part", min: { x: 10, y: -1, z: -1 }, max: { x: 15, y: 1, z: 1 } },
+      { path: "alias", min: { x: 10, y: -1, z: -1 }, max: { x: 15, y: 1, z: 1 } },
+    ]);
+  });
+
   const arrow: IAutoMovieMark = {
     path: "body",
     kind: "axis",

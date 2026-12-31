@@ -11,6 +11,13 @@ import { readTrackTurn } from "./readTrackTurn";
 
 type Turn = (ratio: number) => IAutoMovieQuaternion;
 
+interface ISpanCursor {
+  left: number;
+  right: number;
+  leftTime: number;
+  rightTime: number;
+}
+
 /**
  * Play the written curve at every observed instant between the keys.
  *
@@ -33,6 +40,13 @@ export function replayTrack(track: IMeasuredTrack): {
   const own: ReadonlySet<number> = new Set(seconds);
   const actual: number[] = new Array<number>(width);
   const declared: number[] = new Array<number>(width);
+  const timeCursor: ISpanCursor = createSpanCursor(times);
+  const secondCursor: ISpanCursor | null = sampled || interpolation === "CUBICSPLINE"
+    ? null
+    : createSpanCursor(seconds);
+  const splineCursor: ISpanCursor | null = !sampled && spline !== null
+    ? createSpanCursor(spline.times)
+    : null;
   // Refinement can revisit an interval out of order. Binary32 rounding
   // moves both keys and times, so keep the source and recipient arcs apart.
   const packedArcs: Map<number, Turn> = new Map();
@@ -50,19 +64,23 @@ export function replayTrack(track: IMeasuredTrack): {
 
   function check(time: number, observed: ArrayLike<number>): void {
     const elapsed: number = time - start;
-    const left: number = floorKey(times, elapsed);
-    const right: number = Math.min(left + 1, times.length - 1);
-    const duration: number = times[right]! - times[left]!;
+    const left: number = locateSpan(times, elapsed, timeCursor);
+    const right: number = timeCursor.right;
+    const leftTime: number = timeCursor.leftTime;
+    const rightTime: number = timeCursor.rightTime;
+    const duration: number = rightTime - leftTime;
     const ratio: number = duration === 0
       ? 0
-      : (elapsed - times[left]!) / duration;
+      : (elapsed - leftTime) / duration;
     if (interpolation === "STEP")
       for (let k: number = 0; k < width; ++k) actual[k] = data[width * left + k]!;
     else if (interpolation === "CUBICSPLINE")
       hermite(
         actual,
-        data.subarray(3 * width * left, 3 * width * (left + 1)),
-        data.subarray(3 * width * right, 3 * width * (right + 1)),
+        data,
+        3 * width * left,
+        data,
+        3 * width * right,
         duration,
         ratio,
       );
@@ -79,8 +97,10 @@ export function replayTrack(track: IMeasuredTrack): {
     } else
       straight(
         actual,
-        data.subarray(width * left, width * (left + 1)),
-        data.subarray(width * right, width * (right + 1)),
+        data,
+        width * left,
+        data,
+        width * right,
         ratio,
       );
     if (!sampled && !agrees(time, observed)) contradiction ??= time;
@@ -91,13 +111,13 @@ export function replayTrack(track: IMeasuredTrack): {
     // in the budget, including the smaller ones after a larger witness.
     if (residual > 0 && !changed) {
       changed = interpolation !== "LINEAR" || turns ||
-        seconds[left]! - start !== times[left] || seconds[right]! - start !== times[right];
+        seconds[left]! - start !== leftTime || seconds[right]! - start !== rightTime;
       for (let k: number = 0; k < width && !changed; ++k) {
         const x: number = data[left * width + k]!;
         const y: number = data[right * width + k]!;
         const value: number = observed[k]!;
         changed = value !== actual[k] && value !== (1 - ratio) * x + ratio * y &&
-          value !== x + (elapsed - times[left]!) * (y - x) / duration;
+          value !== x + (elapsed - leftTime) * (y - x) / duration;
       }
     }
     if (residual > maximum) {
@@ -116,19 +136,25 @@ export function replayTrack(track: IMeasuredTrack): {
    */
   function agrees(time: number, observed: ArrayLike<number>): boolean {
     if (interpolation === "STEP")
-      return measureChannelDifference(measure, keys[floorKey(seconds, time)]!, observed) === 0;
+      return measureChannelDifference(
+        measure,
+        keys[locateSpan(seconds, time, secondCursor!)]!,
+        observed,
+      ) === 0;
     let scale: number = 0;
     if (interpolation === "CUBICSPLINE") {
       const elapsed: number = time - start;
-      const lo: number = floorKey(spline!.times, elapsed);
-      const hi: number = Math.min(lo + 1, spline!.times.length - 1);
-      const span: number = spline!.times[hi]! - spline!.times[lo]!;
+      const lo: number = locateSpan(spline!.times, elapsed, splineCursor!);
+      const hi: number = splineCursor!.right;
+      const span: number = splineCursor!.rightTime - splineCursor!.leftTime;
       scale = hermite(
         declared,
         spline!.values[lo]!,
+        0,
         spline!.values[hi]!,
+        0,
         span,
-        span === 0 ? 0 : (elapsed - spline!.times[lo]!) / span,
+        span === 0 ? 0 : (elapsed - splineCursor!.leftTime) / span,
       );
       // Dividing a short polynomial by its length magnifies its rounding.
       if (turns)
@@ -140,17 +166,17 @@ export function replayTrack(track: IMeasuredTrack): {
         );
       return near();
     }
-    const lo: number = floorKey(seconds, time);
-    const hi: number = Math.min(lo + 1, seconds.length - 1);
+    const lo: number = locateSpan(seconds, time, secondCursor!);
+    const hi: number = secondCursor!.right;
     const a: ArrayLike<number> = keys[lo]!;
     const b: ArrayLike<number> = keys[hi]!;
     const ratio: number = lo === hi
       ? 0
-      : (time - seconds[lo]!) / (seconds[hi]! - seconds[lo]!);
+      : (time - secondCursor!.leftTime) / (secondCursor!.rightTime - secondCursor!.leftTime);
     for (let k: number = 0; k < width; ++k)
       scale = Math.max(scale, Math.abs(a[k]!) + Math.abs(b[k]!));
     if (!turns) {
-      straight(declared, a, b, ratio);
+      straight(declared, a, 0, b, 0, ratio);
       return near();
     }
     let ways: readonly Turn[] | undefined = sourceArcs.get(lo);
@@ -178,17 +204,19 @@ export function replayTrack(track: IMeasuredTrack): {
   function hermite(
     target: number[],
     a: ArrayLike<number>,
+    aOffset: number,
     b: ArrayLike<number>,
+    bOffset: number,
     duration: number,
     u: number,
   ): number {
     let scale: number = 0;
     const v: number = 1 - u;
     for (let k: number = 0; k < width; ++k) {
-      const x: number = a[width + k]!;
-      const y: number = b[width + k]!;
-      const m: number = duration * a[2 * width + k]!;
-      const n: number = duration * b[k]!;
+      const x: number = a[aOffset + width + k]!;
+      const y: number = b[bOffset + width + k]!;
+      const m: number = duration * a[aOffset + 2 * width + k]!;
+      const n: number = duration * b[bOffset + k]!;
       scale = Math.max(scale, Math.abs(x) + Math.abs(y) + Math.abs(m) + Math.abs(n));
       target[k] = v * v * ((1 + 2 * u) * x + u * m) + u * u * ((1 + 2 * v) * y - v * n);
     }
@@ -198,11 +226,15 @@ export function replayTrack(track: IMeasuredTrack): {
   function straight(
     target: number[],
     a: ArrayLike<number>,
+    aOffset: number,
     b: ArrayLike<number>,
+    bOffset: number,
     u: number,
   ): void {
-    for (let k: number = 0; k < width; ++k)
-      target[k] = a[k]! + u * (b[k]! - a[k]!);
+    for (let k: number = 0; k < width; ++k) {
+      const startValue: number = a[aOffset + k]!;
+      target[k] = startValue + u * (b[bOffset + k]! - startValue);
+    }
   }
 
   function write(target: number[], { x, y, z, w }: IAutoMovieQuaternion): void {
@@ -211,6 +243,58 @@ export function replayTrack(track: IMeasuredTrack): {
     target[2] = z;
     target[3] = w;
   }
+}
+
+function createSpanCursor(keys: ArrayLike<number>): ISpanCursor {
+  const leftTime: number = keys.length > 0 ? keys[0]! : 0;
+  const right: number = keys.length > 1 ? 1 : 0;
+  return {
+    left: 0,
+    right,
+    leftTime,
+    rightTime: right === 1 ? keys[1]! : leftTime,
+  };
+}
+
+/** Advance a monotonic span cursor, falling back to binary search on jumps or reversals. */
+function locateSpan(
+  keys: ArrayLike<number>,
+  time: number,
+  cursor: ISpanCursor,
+): number {
+  const last: number = keys.length - 1;
+  if (last <= 0) return 0;
+  if (cursor.left === last) {
+    if (time >= cursor.leftTime) return last;
+  } else if (time < cursor.rightTime && (cursor.left === 0 || time >= cursor.leftTime)) {
+    return cursor.left;
+  } else if (time >= cursor.rightTime) {
+    const nextLeft: number = cursor.right;
+    const nextLeftTime: number = cursor.rightTime;
+    if (nextLeft === last) {
+      cursor.left = last;
+      cursor.right = last;
+      cursor.leftTime = nextLeftTime;
+      cursor.rightTime = nextLeftTime;
+      return last;
+    }
+    const nextRightTime: number = keys[nextLeft + 1]!;
+    if (time < nextRightTime) {
+      cursor.left = nextLeft;
+      cursor.right = nextLeft + 1;
+      cursor.leftTime = nextLeftTime;
+      cursor.rightTime = nextRightTime;
+      return nextLeft;
+    }
+  }
+  const found: number = floorKey(keys, time);
+  const right: number = Math.min(found + 1, last);
+  const leftTime: number = keys[found]!;
+  cursor.left = found;
+  cursor.right = right;
+  cursor.leftTime = leftTime;
+  cursor.rightTime = right === found ? leftTime : keys[right]!;
+  return found;
 }
 
 /** The last key at or before an instant, or the first one. */

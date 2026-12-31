@@ -1,22 +1,21 @@
-import { writeAttitude } from "../influence/writeAttitude";
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { IFlightCase } from "./IFlightCase";
+import { STATE } from "./STATE";
 import { solveInertia } from "./solveInertia";
 import { turnInertia } from "./turnInertia";
-import { writeRoot } from "./writeRoot";
+import { writeRootInto } from "./writeRootInto";
 
 /** Give a body the pushes that are stated for one second. The state is about its centre of mass. */
 export function pushBody(
   { body, mass, outside }: Pick<IFlightCase, "body" | "mass" | "outside">,
   state: Float64Array,
   second: number,
+  pushes: readonly AutoMoviePhysicsInfluencePreparing.IPush[] = outside?.pushes.filter((push) => push.second === second) ?? [],
 ): Float64Array {
-  const pushes = outside?.pushes.filter((push) => push.second === second) ?? [];
   if (pushes.length === 0) return state;
-  const root: Float64Array = writeRoot(body, second, state, 1);
   const shape: Float64Array = new Float64Array(15);
   const turn: Float64Array = new Float64Array(9);
-  body.read(second, shape);
-  writeAttitude(state[3], state[4], state[5], state[6], turn, 0);
+  const root = writeRootInto(body, second, state, 1, shape, turn, new Float64Array(STATE));
   const inertia: Float64Array = turnInertia(shape, 6, turn);
   const [x, y, z]: readonly number[] = [0, 1, 2].map(
     (axis) => root[axis] - state[axis],

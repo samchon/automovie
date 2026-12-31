@@ -21,13 +21,11 @@ export function handLoose(
   return answerWith(
     {
       ...state,
-      memory: Float64Array.from(
-        mesh === null
-          ? []
-          : writeMesh(
-              continues ? mesh : { ...mesh, sides: [], laid: [], parted: [] },
-            ),
-      ),
+      memory: mesh === null
+        ? new Float64Array(0)
+        : continues
+          ? memory.slice(0, 1 + memory[0]!)
+          : Float64Array.from(writeMesh({ ...mesh, sides: [], laid: [], parted: [] })),
     },
     read === null
       ? [createFinding(

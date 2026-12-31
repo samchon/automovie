@@ -2,6 +2,7 @@ import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftGap } from "./ILoftGap";
 import type { ILoftGapSkin } from "./ILoftGapSkin";
 import { LOFT_ROOM } from "./LOFT_ROOM";
+import { resolveLoftBlendDetail } from "./resolveLoftBlendDetail";
 import { slopeLoftReading } from "./slopeLoftReading";
 
 const ZERO_GAP: ILoftGap = Object.freeze({ filled: 0, behind: 0 });
@@ -22,6 +23,8 @@ export function measureLoftGap(
   passing: boolean = true,
   /** Distance to the nearest of all these skins. */
   nearest: number = before.reduce((least, { reading: { distance } }) => Math.min(least, distance), beside.reading.distance),
+  /** Optional local cell-size ceiling for the enclosing blend operation. */
+  detail?: number,
 ): ILoftGap {
   let filled: number = 0;
   let behind: number = 0;
@@ -29,7 +32,7 @@ export function measureLoftGap(
   for (let i: number = 0; i < before.length; ++i) {
     const skin: ILoftGapSkin = before[i]!;
     const one: ILoftComposition.IReading = skin.reading;
-    const cell: number = Math.min(finest, skin.cell);
+    const cell: number = resolveLoftBlendDetail(detail, Math.min(finest, skin.cell));
     // Behind a ball the distances to both skins add up to less than its width.
     if (one.distance + next.distance >= 2 * LOFT_ROOM * cell) continue;
     skin.slope ??= slopeLoftReading(one);

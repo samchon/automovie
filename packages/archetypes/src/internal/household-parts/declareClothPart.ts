@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
+import type { AutoMovieArchetypeCloth } from "../models/props/household/AutoMovieArchetypeCloth";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
@@ -38,7 +38,7 @@ export function declareClothPart(
   const thickness: Measure = params.thickness ?? own.thickness;
   const corner = (x: 1 | -1, z: 1 | -1): Omit<IObjectPart.ISite, "on"> =>
     clothPinch(
-      [scaled<string>(0.5 * x, width), scaled<string>(0.5, thickness), scaled<string>(0.5 * z, length)],
+      [scaled<string>(scaled<never>(0.5, x), width), scaled<string>(0.5, thickness), scaled<string>(scaled<never>(0.5, z), length)],
       thickness,
     );
   return declareLoosePart({
@@ -79,7 +79,7 @@ function flag(
   /** A place of the seam: how far up from the middle of the hoist it lies, of the hoist. */
   const sewn = (up: number): { readonly own: IObjectPart.Point; readonly at: IObjectPart.Point } => ({
     own: [scaled<string>(up, hoist), 0, seam],
-    at: [radius, difference<string>(tall, scaled<string>(0.5 - up, hoist)), 0],
+    at: [radius, difference<string>(tall, scaled<string>(difference<never>(0.5, up), hoist)), 0],
   });
   const middle = sewn(0);
   return declareObjectPart({

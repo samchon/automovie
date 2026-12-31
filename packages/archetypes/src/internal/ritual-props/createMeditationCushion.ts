@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import type { AutoMovieArchetypeRitualProps } from "../models/props/household/AutoMovieArchetypeRitualProps";
+import { difference } from "../authored-measures/difference";
 import { inscribedSquare } from "../authored-measures/inscribedSquare";
 import { scaled } from "../authored-measures/scaled";
 import { sitting } from "../contact-surfaces/sitting";
@@ -40,15 +41,15 @@ export function createMeditationCushion(
       type: "tube",
       stations: stations.map(({ at, radius }) => ({
         y: scaled(at, height),
-        outer: scaled(0.5 * radius, diameter),
-        inner: scaled(0.5 * edge, diameter),
+        outer: scaled(scaled<never>(0.5, radius), diameter),
+        inner: scaled(scaled<never>(0.5, edge), diameter),
       })),
     },
     color: painted.piping,
     drawn: true,
   });
   const mirrored = (stations: readonly Station[]): readonly Station[] =>
-    [...stations].reverse().map(({ at, radius }) => ({ at: 1 - at, radius }));
+    [...stations].reverse().map(({ at, radius }) => ({ at: difference<never>(1, at), radius }));
 
   return {
     type: "model",
@@ -79,7 +80,7 @@ export function createMeditationCushion(
             ...mirrored(build.panel),
           ].map(({ at, radius }) => ({
             y: scaled(at, height),
-            outer: scaled(0.5 * radius, diameter),
+            outer: scaled(scaled<never>(0.5, radius), diameter),
           })),
         },
         color: painted.cloth,
@@ -107,4 +108,4 @@ export function createMeditationCushion(
 type Affordance = AutoMovieArchetypeRitualProps.Affordance;
 type Dimension = AutoMovieArchetypeRitualProps.Dimension;
 
-type Station = AutoMovieArchetypeRitualProps.IRing;
+type Station = IAutoMovieModelDeclaration.IBind<AutoMovieArchetypeRitualProps.IRing, never>;

@@ -1,10 +1,15 @@
 import type { IAutoMovieConstructionLoft } from "../../construction";
+import type { AutoMovieVector2Tuple } from "../../geometry/primitive/AutoMovieVector2Tuple";
 import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieSweep } from "../../geometry/sweep/IAutoMovieSweep";
 import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelDrawingFinish } from "./IAutoMovieModelDrawingFinish";
 import type { IAutoMovieModelDrawingTruncate } from "./IAutoMovieModelDrawingTruncate";
+import type { IAutoMovieModelEllipticArc } from "./IAutoMovieModelEllipticArc";
+import type { IAutoMovieModelScaleProfile } from "./IAutoMovieModelScaleProfile";
+import type { IAutoMovieModelShapeLoft } from "./IAutoMovieModelShapeLoft";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
 /**
@@ -34,10 +39,12 @@ export interface IAutoMovieModelDrawing {
 
 export namespace IAutoMovieModelDrawing {
   export type IForm =
-    | IAutoMovieConstructionLoft
+    | ILoft
     | ISweep
     | IRevolve
     | IBevel
+    | IPadded
+    | ITube
     | IGroup
     | IAutoMovieModelDrawingTruncate
     | IAutoMovieMeshGeometry;
@@ -63,6 +70,84 @@ export namespace IAutoMovieModelDrawing {
     readonly form: Exclude<IForm, IAutoMovieModelDrawingTruncate>;
   }
 
+  /** A construction loft with optional curves between drawing sections. */
+  export interface ILoft extends Omit<IAutoMovieConstructionLoft, "loops"> {
+    loops: ILoop[];
+  }
+
+  /** The sections of one drawn surface, in increasing station order. */
+  export interface ILoop extends Omit<IAutoMovieConstructionLoft.ILoop, "sections"> {
+    sections: ISection[];
+
+    /**
+     * Select and order sections and their corresponding knots before
+     * adding curves. Knot keys require explicit knots without arcs.
+     * Without keys the stated order applies.
+     */
+    readonly order?: IAutoMovieModelShapeLoft.IOrder;
+  }
+
+  /** A knot at a stated end of an elliptic arc. */
+  export type IEndpoint = Pick<IAutoMovieConstructionLoft.IKnot, "mark" | "corner">;
+
+  /**
+   * An arc in section metres, with x along u and y along v. Its samples are
+   * smooth knots except at a stated corner. A whole ellipse stands alone
+   * and has only a start. Neighbouring arcs share a common endpoint once.
+   */
+  export interface ISectionArc extends IAutoMovieModelEllipticArc {
+    readonly start?: IEndpoint;
+    readonly end?: IEndpoint;
+  }
+
+  /** A section of a drawn loft. */
+  export interface ISection extends Omit<IAutoMovieConstructionLoft.ISection, "outline"> {
+    /** Knots and arcs in order round the section. */
+    outline: (IAutoMovieConstructionLoft.IKnot | ISectionArc)[];
+
+
+    /**
+     * Add sections between this one and the next. Their outlines must
+     * have equal knot counts, with matching corners and marks in order.
+     * Omit on the last section. Absent, draw through the stated sections.
+     */
+    readonly curve?: ICurve;
+  }
+
+  /**
+   * Divide the interval into equal steps of a parameter `t` from 0 to 1.
+   * The station and each pair of corresponding knots follow the curve.
+   */
+  export type ICurve = {
+    /**
+     * Number of steps.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    readonly segments: number;
+  } & (
+    | {
+        /**
+         * Offset of the midpoint in section metres along `u` and `v`.
+         * At station fraction `t`, add `4t(1-t)` times this offset to
+         * the linear interpolation of each knot.
+         */
+        readonly bow: Readonly<AutoMovieVector2Tuple>;
+        readonly quarter?: never;
+      }
+    | {
+        /**
+         * Quarter ellipse tangent to the station axis at the named end.
+         * For angle `90t` degrees, the fractions along the station axis
+         * and between knots are `(sin, 1-cos)` at `start` and
+         * `(1-cos, sin)` at `end`.
+         */
+        readonly quarter: "start" | "end";
+        readonly bow?: never;
+      }
+  );
+
   /** Carry the profile along its spine and close both ends. */
   export interface ISweep {
     readonly type: "sweep";
@@ -77,17 +162,147 @@ export namespace IAutoMovieModelDrawing {
     readonly type: "revolve";
     /**
      * Radius x and height y in metres, from bottom to top. A ring runs up its outside
-     * and down its inside.
+     * and down its inside. An elliptic arc contributes its points in that
+     * same plane. Count a shared endpoint once. A single full ellipse
+     * closes on itself. The expanded profile needs at least two points.
      *
-     * @minItems 2
+     * @minItems 1
      */
-    readonly profile: readonly IAutoMovieVector2[];
+    readonly profile: readonly (IAutoMovieVector2 | IAutoMovieModelEllipticArc | IRadialSpan)[];
+
+    /** Join the last expanded point to the first to close the meridian. */
+    readonly closed?: true;
 
     /**
      * Part of the circle it covers, closed by a flat face at each end, as a fender, a hood
      * or a vault is; the whole circle when absent.
      */
     readonly arc?: IAutoMovieModelShapeTube.IArc;
+  }
+
+  /**
+   * A length of meridian with a linearly tapered radius multiplied by
+   * the sampled scale. Insert points at the two cuts and at every sample
+   * strictly between them, in order. Interpolate the scale at both cuts.
+   */
+  export interface IRadialSpan extends IAutoMovieModelScaleProfile {
+    /** Increasing unitless positions of the cuts within the sample range. */
+    readonly span: readonly [from: number, to: number];
+
+    /**
+     * Height in metres from the lower cut at local Y zero to the upper
+     * cut. Height varies linearly with position between the cuts.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly length: number;
+
+    /**
+     * Nonnegative radii in metres at the cuts before scaling. Interpolate
+     * these in local height before applying each point's scale.
+     */
+    readonly radii: readonly [lower: number, upper: number];
+  }
+
+  /**
+   * A block centred at the origin with independently rounded ends and sides.
+   * The full dimensions include the crown.
+   */
+  export interface IPadded {
+    readonly type: "padded";
+
+    /**
+     * Full size along X, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+
+    /**
+     * Full size along Y, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly height: number;
+
+    /**
+     * Full size along Z, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly depth: number;
+
+    /** Axis from the lower to the upper end. Defaults to Y. */
+    readonly along?: "x" | "y" | "z";
+
+    /**
+     * Radius at both ends, metres. Its diameter must be less than each
+     * transverse size and the axial length below the crown.
+     *
+     * @minimum 0
+     */
+    readonly round: number;
+
+    /**
+     * Radius of the four lengthwise edges, metres. Its diameter must be less
+     * than both transverse sizes. Defaults to `round`.
+     *
+     * @minimum 0
+     */
+    readonly corner?: number;
+
+    /**
+     * Rise of the centre of the positive end above its rim, metres.
+     * Omit or use zero for a flat end.
+     *
+     * @minimum 0
+     */
+    readonly crown?: number;
+  }
+
+  /** A circular section carried along straight runs and tangent bends. */
+  export interface ITube {
+    readonly type: "tube";
+
+    /** Centre of the first end in the drawing's local frame, metres. */
+    readonly start: IAutoMovieVector3;
+
+    /**
+     * Runs in travel order. Consecutive runs may continue straight but
+     * cannot reverse direction.
+     *
+     * @minItems 1
+     */
+    readonly runs: readonly IRun[];
+
+    /**
+     * Radius of the circular section, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly radius: number;
+
+    /**
+     * Distance from each turn to the tangency point on either run, metres.
+     * The two trims must fit in each run and the bend's centreline radius
+     * must exceed `radius`. Omit or use zero for sharp turns.
+     *
+     * @minimum 0
+     */
+    readonly setback?: number;
+  }
+
+  /** A straight run measured before either end is trimmed for a bend. */
+  export interface IRun {
+    /** Unit direction in the drawing's local axes. */
+    readonly toward: IAutoMovieVector3;
+
+    /**
+     * Length, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly length: number;
   }
 
   /** Box centred at the origin with each edge cut back equally on both faces. */

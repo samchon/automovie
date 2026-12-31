@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeskBoomMic } from "../../models/music/AutoMovieArchetypeDeskBoomMic";
+import type { AutoMovieArchetypeDeskBoomMic } from "../models/music/AutoMovieArchetypeDeskBoomMic";
 
 /** Authored colors of a boom arm; none was matched to a product. */
 export const BOOM_MIC_COLORS: Readonly<

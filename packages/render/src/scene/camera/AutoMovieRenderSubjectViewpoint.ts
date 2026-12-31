@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { applyViewerSubjectPose } from "../../internal/camera-inspection/applyViewerSubjectPose";
-import { captureSnapshot as captureSnapshotInternal } from "../../internal/camera-inspection/captureSnapshot";
+import * as captureSnapshotModule from "../../internal/camera-inspection/captureSnapshot";
 import { captureViewerSubjectView } from "../../internal/camera-inspection/captureViewerSubjectView";
 import { formatViewerSubjectKey } from "../../internal/camera-inspection/formatViewerSubjectKey";
 import { parseViewerSubjectKey } from "../../internal/camera-inspection/parseViewerSubjectKey";
@@ -31,7 +31,7 @@ export namespace AutoMovieRenderSubjectViewpoint {
     camera: THREE.Camera,
     options?: IAutoMovieRenderViewerSnapshotOptions,
   ): IAutoMovieRenderViewerSnapshot {
-    return captureSnapshotInternal(renderer, scene, camera, options);
+    return captureSnapshotModule.captureSnapshot(renderer, scene, camera, options);
   }
 
   /** Set a parallel camera to the frame a perspective one has at its target. */

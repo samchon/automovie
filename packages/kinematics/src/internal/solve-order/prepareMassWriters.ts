@@ -12,8 +12,12 @@ import { weighLinks } from "../tree-sweep/weighLinks";
  * A column that happens to vanish in the current pose can still matter
  * after a turn. Keep all columns for coupled coordinates, changing
  * masses and inferred weights whose sweep must still give its findings.
+ *
+ * @param weigh Gives what the caller has weighed already.
  */
-export function prepareMassWriters(): (
+export function prepareMassWriters(
+  weigh: (rig: IAutoMovieResolvedRig) => ReturnType<typeof weighLinks> = weighLinks,
+): (
   rig: IAutoMovieResolvedRig,
   unknown: IAutoMovieResolvedPart.IUnknown,
 ) => boolean {
@@ -22,15 +26,17 @@ export function prepareMassWriters(): (
     if (root) return true;
     let branches = known.get(rig);
     if (!branches) {
-      branches = weightedBranches(rig);
+      branches = weightedBranches(rig, weigh(rig));
       known.set(rig, branches);
     }
     return coordinates.some((index) => branches[rig.coordinates[index]!.link] !== 0);
   };
 }
 
-function weightedBranches(rig: IAutoMovieResolvedRig): Uint8Array {
-  const { masses, findings } = weighLinks(rig);
+function weightedBranches(
+  rig: IAutoMovieResolvedRig,
+  { masses, findings }: ReturnType<typeof weighLinks>,
+): Uint8Array {
   const branches = Uint8Array.from(masses, ({ mass }) => Number(mass !== 0));
   if (rig.couplings.length || findings.length || rig.rig.loose?.length ||
     rig.rig.links.some(({ contents }) => contents?.length) ||

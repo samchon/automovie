@@ -1,7 +1,7 @@
 import { quadraticRoots } from "./quadraticRoots";
 
 /**
- * Normalize finite derivative coefficients before solving, retaining tiny
+ * Balance finite derivative coefficients while solving, retaining tiny
  * nonzero curves; select roots strictly inside (0,1), with stable paired roots
  * avoiding subtraction cancellation.
  */
@@ -10,9 +10,7 @@ export function interiorQuadraticRoots(
   b: number,
   c: number,
 ): number[] {
-  const scale: number = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
-  if (scale === 0) return [];
-  return quadraticRoots(a / scale, b / scale, c / scale).filter(
+  return quadraticRoots(a, b, c).filter(
     (root: number): boolean => root > 0 && root < 1,
   );
 }

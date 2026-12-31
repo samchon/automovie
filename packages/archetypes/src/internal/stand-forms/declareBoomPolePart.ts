@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import type { AutoMovieArchetypeProductionGear } from "../models/props/instrument/AutoMovieArchetypeProductionGear";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -36,7 +36,7 @@ export function declareBoomPolePart(
   const inner: Measure = times(0.5, size.innerDiameter);
   const mic: Measure = times(0.5, micDiameter);
   const sleeveLength: Measure = times(sleeve.length, outerLength);
-  const sleeveRadius: Measure = times(sleeve.diameter / 2, diameter);
+  const sleeveRadius: Measure = times(times(0.5, sleeve.diameter), diameter);
   // It lies on the thicker of its microphone and its sleeves.
   const lying = (x: Measure) => ({
     at: [x, most(sleeveRadius, mic), 0] as IObjectPart.Point,
@@ -62,7 +62,7 @@ export function declareBoomPolePart(
         outerTube: rodPiece(tube, outerLength, { ...TUBES, bore: inner, ...lying(0) }),
         lowerSleeve: grip(places.lower),
         upperSleeve: grip(places.upper),
-        lockCollar: rodPiece(times(collar / 2, diameter), diameter, {
+        lockCollar: rodPiece(times(times(0.5, collar), diameter), diameter, {
           matter: "aluminium",
           bore: tube,
           ...lying(less(front, tube)),
